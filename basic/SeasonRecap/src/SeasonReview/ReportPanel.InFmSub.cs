@@ -252,7 +252,7 @@ namespace SeasonReview
 
             // Only the six-second card samples geometry. No scene walk, allocations,
             // scoreboard lookup or changes to PP, the other notices or saved offsets.
-            Span<SubBounds> blocked = stackalloc SubBounds[IpSlotCount + 8];
+            Span<SubBounds> blocked = stackalloc SubBounds[IpSlotCount + 11];
             int n = 0;
             if (_ppVisible)
             {
@@ -267,6 +267,12 @@ namespace SeasonReview
             if (_cVisible) blocked[n++] = SubObstacle(_coinObject, _coinFlashBox, root);
             if (_luVisible) blocked[n++] = SubObstacle(_luObject, _luCard, root);
             if (_ogShown > 0 && !_ogDirty && _ogPaused == default) blocked[n++] = SubObstacle(_ogObject, _ogBox, root);
+            if (_sevenId != null)
+            {
+                if (_quick != null && !_quick.Parked && !_quick.GearHidden) blocked[n++] = SubObstacle(_quick.Host, _quick.Box, root);
+                if (_pkVisible) blocked[n++] = SubObstacle(_pkObject, _pkCard, root);
+                if (_barVisible) blocked[n++] = SubObstacle(_barObject, _barBox, root);
+            }
             foreach (var slot in _ipSlots)
                 if (slot?.Visible == true) blocked[n++] = SubObstacle(_ipObject, slot.Card, root);
 

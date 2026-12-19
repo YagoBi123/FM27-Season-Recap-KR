@@ -649,6 +649,73 @@ namespace Yagobi
         private readonly WebView2 _web;
         private readonly System.Windows.Forms.Timer _retry = new System.Windows.Forms.Timer { Interval = 2000 };
         private bool _ready, _onDashboard, _checking, _mini;
+        private bool _deskMini;
+        private Size _deskRestore;
+        [DllImport("user32.dll", EntryPoint = "ReleaseCapture")] private static extern bool DeskReleaseCapture();
+        [DllImport("user32.dll", EntryPoint = "SendMessageW", ExactSpelling = true)] private static extern IntPtr DeskSend(IntPtr h, uint m, IntPtr w, IntPtr l);
+        private async void DeskSave()
+        {
+            if (!_mini || !_deskMini || WindowState != FormWindowState.Normal) return;
+            try
+            {
+                await _web.CoreWebView2.ExecuteScriptAsync("window.__y7Windows&&window.__y7Windows.miniPlace(" +
+                    Left.ToString(CultureInfo.InvariantCulture) + "," + Top.ToString(CultureInfo.InvariantCulture) + ")");
+            }
+            catch (Exception) { }
+        }
+        private void DeskMini(string message)
+        {
+            if (!_mini) return;
+            if (message == "mini:y7bar") { _deskMini = true; return; }
+            if (!_deskMini) return;
+            if (message == "mini:y7grab")
+            {
+                // The native move loop belongs to our form only. No game input or FM handle.
+                DeskReleaseCapture(); DeskSend(Handle, 0x00A1, new IntPtr(2), IntPtr.Zero); DeskSave(); return;
+            }
+            if (message.StartsWith("mini:y7place:", StringComparison.Ordinal))
+            {
+                var xy = message.Split(':');
+                if (xy.Length == 4 && int.TryParse(xy[2], out int x) && int.TryParse(xy[3], out int y) &&
+                    x >= -100000 && x <= 100000 && y >= -100000 && y <= 100000)
+                {
+                    Rectangle work = Screen.FromPoint(new Point(x, y)).WorkingArea;
+                    Location = new Point(Math.Max(work.Left, Math.Min(x, work.Right - Width)), Math.Max(work.Top, Math.Min(y, work.Bottom - Height)));
+                }
+                return;
+            }
+            if (message == "mini:y7fold" && _deskRestore.IsEmpty)
+            {
+                _deskRestore = Size; MinimumSize = Size.Empty;
+                Size = new Size((int)Math.Ceiling(216 * DeviceDpi / 96f), (int)Math.Ceiling(32 * DeviceDpi / 96f));
+            }
+            else if (message == "mini:y7open" || message == "mini:y7off")
+            {
+                if (!_deskRestore.IsEmpty)
+                {
+                    MinimumSize = _tiny ? new Size(240, 120) : new Size(300, 360);
+                    var work = Screen.FromControl(this).WorkingArea;
+                    Bounds = new Rectangle(Math.Max(work.Left,Math.Min(Left,work.Right-_deskRestore.Width)),
+                        Math.Max(work.Top,Math.Min(Top,work.Bottom-_deskRestore.Height)),_deskRestore.Width,_deskRestore.Height);
+                    _deskRestore = Size.Empty;
+                }
+                if (message == "mini:y7off") _deskMini = false;
+            }
+        }
+        private void DeskSettings()
+        {
+            if (IsDisposed || Disposing || !IsHandleCreated) return;
+            try { BeginInvoke((Action)(() => {
+                try
+                {
+                    if (!Visible) Show();
+                    if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+                    Activate();
+                    if (_web != null && _web.CoreWebView2 != null) _web.CoreWebView2.ExecuteScriptAsync("window.YG&&window.YG.openSettings&&window.YG.openSettings('match')");
+                }
+                catch (Exception) { }
+            })); } catch (Exception) { }
+        }
         /// <summary>off-view-v1: the dashboard page is up, from FM or from a kept snapshot (FM off).</summary>
         private bool OnPage { get { return _onDashboard || _offline; } }
         // Mini window see-through level (the page asks for it; 1 = solid). Only the mini window uses it.
@@ -1347,6 +1414,7 @@ namespace Yagobi
             // final place when a drag ends, so a stall can still be matched to a window move.
             int locLogAt = Environment.TickCount - 5000;
             LocationChanged += (s, e) => { int now = Environment.TickCount; if (unchecked(now - locLogAt) < 2000) return; locLogAt = now; YLog.Write("[창] 위치 " + Left + "," + Top); };
+            ResizeEnd += (s, e) => DeskSave();
             ResizeEnd += (s, e) => YLog.Write("[창] 위치 끝 " + Left + "," + Top + " " + Width + "x" + Height);
             // focus-1click-v1 (PC 12-05: the first click on an inactive Yagobi only brought the window up, a second click was needed):
             // the activation hands the keyboard focus straight to the page, so the click that activated it lands as well.
@@ -1617,6 +1685,7 @@ namespace Yagobi
             void OnPageMessage(string message)
             {
                 if (message != null && message != "pop:keep" && message != "win:keep" && message != "glue:on" && !message.StartsWith("overlay:place", StringComparison.Ordinal) && !SameOnAgain(message)) YLog.Write("[화면] " + (message.Length > 60 ? message.Substring(0, 60) : message));
+                if (message != null && message.StartsWith("mini:y7", StringComparison.Ordinal)) { DeskMini(message); return; }
                 if (message == "mini:on") SetMini(true, false);
                 else if (message == "mini:tiny") SetMini(true, true);
                 else if (message == "mini:off") SetMini(false, false);
@@ -2220,6 +2289,7 @@ namespace Yagobi
         private void SetMini(bool on, bool tiny)
         {
             if (!_ready) return;
+            if (!on && _deskMini) { DeskSave(); DeskMini("mini:y7off"); }
             if (!on) SetGhost(false);
             float scale = DeviceDpi / 96f;
             if (on && _mini)

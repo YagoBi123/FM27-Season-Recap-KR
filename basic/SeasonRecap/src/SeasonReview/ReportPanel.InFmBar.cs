@@ -75,6 +75,15 @@ namespace SeasonReview
                 if (_barObject == null || _barBuiltPlace != _barPlace) { if (_barObject != null) HideInFmBar("place changed"); BuildInFmBar(); }
                 if (!_moveBroken) _mvBar.Tick(this, barMk, _barVisible, () => SetBarVisible(false));
                 if (!_moveBroken && _mvBar.IsClosed(barMk)) { SetBarVisible(false); return; }
+                if (_sevenId != null && !_moveBroken && _mvBar.Folded)
+                {
+                    var c = card.Value;
+                    SetBarVisible(!IsHalfTimePeriod(c.Period) && !IsFullTimePeriod(c.Period)
+                        && !IsDressingRoomBreak(c.Period, c.Min)
+                        && !(_pktrackOn && IsShootoutOrBreak(c.Period, c.Min)));
+                    _barNextLook = default;
+                    return;
+                }
                 if (now >= _barNextLook) { _barNextLook = now.AddMilliseconds(250); InspectInFmBar(now, HoldForSpoiler(now, card.Value)); }
                 if (_barVisible) { UpdateBarScoreFlash(now); _barShownFrames++; }
                 TickBarGoals(now, card.Value.MineHome, _barPrevHs, _barPrevAs, _barBoxScale);   // bar-goals-v1

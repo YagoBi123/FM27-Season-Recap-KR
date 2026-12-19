@@ -265,7 +265,7 @@ namespace SeasonReview
                 box.RegisterCallback(miss, TrickleDown.TrickleDown);
                 _sizeCallbacks.Add(miss);
                 _cornerFolded = Id == "month" ? owner._moMin : Folded;
-                _sizeHover = new HoverSet { Box = box, Btns = _handles, Edges = true };
+                _sizeHover = new HoverSet { Box = box, Btns = _handles, Edges = true, Seven = this };
                 owner._hovSets.Add(_sizeHover);
                 SetHov(_sizeHover, false);
                 SetGripsVisible(!_cornerFolded);

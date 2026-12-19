@@ -1349,8 +1349,9 @@ namespace SeasonReview
             _scorerAgeTick = now;
             double age = (now - _scorerShownAt).TotalSeconds;
             if (age >= _scorerHold) { DismissInFmScorer(); return; }
+            if (_sevenId != null && (_mvScorer.SevenShelved || _mvScorer.Folded)) return;
             _scorerShownFrames++;
-            if (_fjView.Playing) AnimateFjIntro(_fjView, (now - _fjView.IntroAt).TotalSeconds);
+            if (_fjView.Playing) AnimateFjIntro(_fjView, _sevenId == null ? (now - _fjView.IntroAt).TotalSeconds : 30d);
             PlaceScorerRace(now);
         }
 

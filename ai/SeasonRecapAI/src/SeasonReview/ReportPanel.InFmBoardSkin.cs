@@ -126,7 +126,7 @@ namespace SeasonReview
 
             box.style.paddingLeft = box.style.paddingRight = box.style.paddingTop = box.style.paddingBottom = new StyleLength(0f);
             box.style.borderTopWidth = box.style.borderRightWidth = box.style.borderBottomWidth = box.style.borderLeftWidth = new StyleFloat(1f);
-            box.style.backgroundColor = new StyleColor(Set51.Head);
+            box.style.backgroundColor = new StyleColor(_sevenId != null && PieceId("top") == _sevenId ? _sevenLook.Head : Set51.Head);
             Round(box, ComboPx(5.5f));
 
             _barTopBand = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -448,6 +448,16 @@ namespace SeasonReview
             bool userBgChanged = !ReferenceEquals(ctx?.UserBg, _cbAppliedUserBg);
             string kind = ctx?.Kind ?? "league";
             var pal = ResolveComboPalette(kind);
+            if (_sevenId != null && PieceId("top") == _sevenId)
+            {
+                var desk = _sevenLook;
+                pal.TopBg = desk.Head;
+                pal.Border = pal.BotSep = desk.Border;
+                pal.ScoreBg = desk.Bg; pal.ScoreFg = desk.Accent;
+                pal.ClockBg = desk.Cell; pal.ClockFg = desk.Assist;
+                pal.BotBg = desk.Bg; pal.BotFg = desk.Dim;
+                if (kind == "league") pal.TagBg = pal.PillBg = desk.Accent;
+            }
 
             if (verOrSideChanged || flashChanged || userBgChanged)
             {
@@ -498,8 +508,8 @@ namespace SeasonReview
                 Color hKit = mineHome ? ourKit : oppKit, aKit = mineHome ? oppKit : ourKit;
                 // Keep native club colours at full saturation on the lower rail only.
                 // The lower-contrast tint under the club names uses the same navy as the scorer.
-                Color hFill = Color.Lerp(Set51.Head, hCol, .22f);
-                Color aFill = Color.Lerp(Set51.Head, aCol, .22f);
+                Color hFill = Color.Lerp(pal.TopBg, hCol, .22f);
+                Color aFill = Color.Lerp(pal.TopBg, aCol, .22f);
                 _cbHomeCell.style.backgroundColor = new StyleColor(hasBg ? Color.clear : hFill);
                 _cbAwayCell.style.backgroundColor = new StyleColor(hasBg ? Color.clear : aFill);
                 _cbHomeCell.style.borderBottomColor = new StyleColor(hasBg ? Color.clear : hCol);

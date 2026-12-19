@@ -1,10 +1,5 @@
-/* Yagobi v5.18 — 🤖 AI 편집국: when the person's own AI is connected, the pieces that read better written fresh
-   (the newspaper's four pages, the analyst's word after a match, a career-book chapter, the war-room memo, a legend's
-   story, the dressing-room report, the search box that understands a sentence…) are written by that AI.
-   Without it, or before it has written, every screen keeps its built-in writing.
-   Every request is a "piece": the page gives the task and the JSON shape, the mod adds the rules and the team.
-   The server answers one request at a time, so the pieces wait in a queue here. Answers are copied into this PC's
-   Yagobi store (careerKey 'aipc') so they outlive the season file. */
+/* Yagobi v5.18 — AI 편집국. One queued piece at a time. Built-in text stays
+   available and responses persist in the career's aipc store. */
 (function () {
   'use strict';
   var Y = window.YG; if (!Y) return;
@@ -79,6 +74,8 @@
     if (ST && ST.asking) return; // another request is running (a diary, the coach chat…): the status will call us again
     while (Q.length && Q[0].eligible && !Q[0].eligible()) Q.shift();
     if (!Q.length) return;
+    // Delay fan-only queues. A wake-up rechecks the live queue without copying its jobs.
+    if (window.__y7Windows?.deferFan?.(Q.every(j => family(j.id) === 'fanchat') ? pump : null)) return;
     var j = Q[0]; BUSY = 'piece:' + j.id; INFLIGHT = true; if (family(j.id) !== 'wt20') SENT[j.id] = j; delete FAIL[j.id]; // v5.18.0: a status poll that lands before the server took the request must not count as done
     fetch('/api/ai/ask', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(j.wait ? { kind: 'piece', id: j.id, task: j.task, text: j.text, timeout: j.wait } : { kind: 'piece', id: j.id, task: j.task, text: j.text }) })
       .then(function (r) { return r.json(); })

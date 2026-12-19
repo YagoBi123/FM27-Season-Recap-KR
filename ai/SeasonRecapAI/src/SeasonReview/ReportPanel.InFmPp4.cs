@@ -663,7 +663,7 @@ namespace SeasonReview
             // Keep the hover controls off the clock, tabs and player names.
             var live = v.Clock = P4Box(line, 22 * u, true, 8 * u);
             live.style.minWidth = 44 * u;
-            live.style.marginLeft = 48 * u;
+            live.style.marginLeft = (_sevenId != null ? 71 : 48) * u;
             live.style.justifyContent = Justify.Center;
             Round(live, 5 * u);
             live.style.backgroundColor = new StyleColor(P4GreenBg);
@@ -1093,7 +1093,7 @@ namespace SeasonReview
                 c.Value = next;
                 SetPpText(c.Current, ref c.CurrentCache, next < 0 ? "—" : ScoreText(next));
             }
-            if (previous >= 0 && next > previous)
+            if (_sevenId == null && previous >= 0 && next > previous)
             {
                 SetPpText(c.Old, ref c.OldCache, ScoreText(previous));
                 MovePp4Counter(c, 0f);

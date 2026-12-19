@@ -89,6 +89,7 @@ namespace SeasonReview {
                 if (!_moveBroken && _pkObject != null) _mvPk.Tick(this, mk, _pkVisible, () => SetPkVisible(false));
                 if (_mvPk.IsClosed(mk)) { SetPkVisible(false); return; }
                 if (_pkEnded && (now - _pkEndAt).TotalSeconds >= PkEndHoldSec) { SetPkVisible(false); return; }
+                if (_sevenId != null && _pkVisible && _mvPk.Folded) { _pkNextLook = default; return; }
                 if (now >= _pkNextLook) { _pkNextLook = now.AddMilliseconds(250); InspectInFmPk(now, m); }
                 if (_pkVisible) _pkShownFrames++;
             } catch (Exception e) {

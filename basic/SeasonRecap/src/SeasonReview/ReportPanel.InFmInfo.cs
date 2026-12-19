@@ -143,6 +143,15 @@ namespace SeasonReview
                         : (_infoBuildTop ??= () => BuildInFmInfo(false));
                     EnqueueBuild("info", build, true); return;   // buildspike-v1
                 }
+                else if (_sevenId != null && (_infoHasStats || _infoHasTable) && ShouldShowInFmNote(now, inPlay: true)) { SetInfoVisible(false); return; }
+                else if (_sevenId != null && mvInfoOn && (_mvInfo.SevenShelved || _mvInfo.Folded) &&
+                         (_infoHasStats || _infoHasTable))
+                {
+                    SetInfoVisible(true);
+                    _mvInfo.Tick(this, infoMk, true, _infoCloseAction ??= () => SetInfoVisible(false));
+                    _infoNextData = default;
+                    return;
+                }
                 else if (belowBar != _infoBelowBar && (!(_moveOn && _mvInfo.HasCustomPos) || (belowBar && InfoTopUnderBar())))
                 {
                     _infoBelowBar = belowBar;
@@ -386,7 +395,7 @@ namespace SeasonReview
 
         private void AnimateInFmInfoFade(DateTime now)
         {
-            if (_infoFadeAt == DateTime.MinValue)
+            if (_sevenId != null || _infoFadeAt == DateTime.MinValue)
             {
                 if (_infoLastOpacity != 1f) { _infoLastOpacity = 1f; _infoCard.style.opacity = new StyleFloat(1f); }
                 return;
@@ -600,7 +609,7 @@ namespace SeasonReview
         private InFmLook ResolveInfoLookB()
         {
             if (_partsOn && _activeTopPart != TopPartKind.None) return TopPartLook;
-            bool customSet = _setsOn && !string.Equals(_setsActiveId, "muk", StringComparison.OrdinalIgnoreCase);
+            bool customSet = (_setsOn || _sevenId != null) && !string.Equals(_setsActiveId, "muk", StringComparison.OrdinalIgnoreCase);
             return GroundInfo ? InFmLook.FamilyById("g") : customSet ? _igLook : Set51.Standard;
         }
 

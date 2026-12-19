@@ -65,6 +65,7 @@ namespace SeasonReview
                 string htMk = OverlayMatchKey;
                 if (_moveOn && _mvHt.IsClosed(htMk)) { if (_htObject != null) HideInFmHt("closed for match"); return; }
                 if (_moveOn && _htObject != null) _mvHt.Tick(this, htMk, true, _htCloseForMatch ??= () => HideInFmHt("closed for match"));
+                if (_sevenId != null && (_mvHt.IsClosed(htMk) || (_htObject != null && _mvHt.Folded))) return;
                 if (_htObject != null) _htShownFrames++;
                 if (now < _htNextLook && _htObject != null) return;
                 _htNextLook = now.AddSeconds(1);

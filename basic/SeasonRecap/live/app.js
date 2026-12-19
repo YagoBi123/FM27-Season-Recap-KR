@@ -156,7 +156,7 @@
     var s = Math.max(0, Math.round((Date.now() - t) / 1000));
     return s < 60 ? s + '초 전' : s < 3600 ? Math.round(s / 60) + '분 전' : Math.round(s / 3600) + '시간 전';
   }
-  function ckRelay() { return !isOverlay && !isMini && state.ckHost && state.ckHost !== 'ovck:off'; }
+  function ckRelay() { return !isOverlay && !isMini && (state.y7CkRelay || (state.ckHost && state.ckHost !== 'ovck:off')); }
   function api(path, opts) {
     // Keep the original version timeout for the checklist host.
     var ms = path === '/api/version' ? 10000 : path.indexOf('/api/live') === 0 ? 45000 : 0, ac = null, timer = 0;
@@ -591,26 +591,48 @@
   }
   // end lightguard
 
-  // Self-recovery: one polling chain at a time (pollGen); a watchdog starts a new one when the chain stopped,
-  // e.g. an error inside an error handler skipped the step that asks again.
+  // One polling chain. A hidden host may precede the asynchronous window module.
   var pollGen = 0, pollAt = 0;
+  function y7Paused() { return (isOverlay || isMini) && (document.hidden || window.__y7Windows?.held()); }
+  // A retained chat WebView can outlive its last enabled layer.
+  var quietWake, chatOff;
+  function quietChat() {
+    return chatOff && !state.ovMove;
+  }
+  function checkChat() {
+    var c = loadJson('yagobi.overlay', {}) || {};
+    chatOff = c.on === false && c.cap === false && !c.strip && !fanOn();
+    if (!quietChat()) {
+      window.__y7Source.refresh?.();
+      if (quietWake) { var resume = quietWake; quietWake = null; resume(); }
+    } else if (state.data && ovSent !== 'ov:hide') hostMessage(ovSent = 'ov:hide');
+  }
   function poll(gen) {
     if (gen == null) gen = pollGen; else if (gen !== pollGen) return;
+    if (state.data && quietChat()) { pollAt = 0; quietWake = () => poll(gen); return; }
+    if (y7Paused()) {
+      pollAt = 0;
+      var wake = () => poll(gen);
+      if (window.__y7Windows?.active) window.__y7Windows.sleep(wake);
+      else document.addEventListener('visibilitychange', wake, { once: true });
+      return;
+    }
     pollAt = Date.now();
-    function nextPoll() { var lv = state.data && state.data.liveMatch && state.data.liveMatch.match; setTimeout(function () { poll(gen); }, state.offline ? 5000 : state.fails ? 3000 : lv && lv.live && !lv.done ? (ovrRest() ? 500 : 200) : 1500); }
+    function nextPoll() { if (y7Paused()) return poll(gen); var lv = state.data?.liveMatch?.match; setTimeout(() => poll(gen), state.offline ? 5000 : state.fails ? 3000 : lv?.live && !lv.done ? (ovrRest() ? 500 : 200) : 1500); }
     try { var slot = lightSlot(); if (slot) { slot.then(nextPoll, nextPoll); return; } } catch (e) { }
-    api('/api/version').then(function (v) {
+    api('/api/version').then(v => {
+      if (y7Paused()) return;
       if (!(v.version > 0) || v.version < (state.seenVersion || 0)) state.liveFull = null;   // live-part-v1: another FM run (or no save yet): never splice into the old full answer
-      if (state.fails > 1) setTimeout(function () { try { checkUpdate(); } catch (e) { } }, 2000);   // ver-stale-v1: back after the game was away
+      if (!isOverlay && !isMini && state.fails > 1) setTimeout(() => { try { checkUpdate(); } catch (e) { } }, 2000);   // ver-stale-v1: back after the game was away
       state.fails = 0; state.lastOk = Date.now(); try { if (v.offline != null) offOn(v.offline); else if (state.fmOffAsked) fmOffTick(); } catch (e) { }
       setLive('on');
       try { if (isOverlay && !(v.version > 0)) ovGone(); } catch (e) { }   // ov-gone-v1
       if (isOverlay && state.data && v.version > 0) state.ovSeen = Date.now();   // ov-pause-v1: a paused match still answers
       if (v.html != null) state.htmlVersion = v.html;
       // Version flags drive the FM/Yagobi switch.
-      try { if (v.flags && window.YG && window.YG.mods && window.YG.mods.pitch && window.YG.mods.pitch.flags) window.YG.mods.pitch.flags(v.flags); } catch (e) { }
+      try { if (v.flags && window.YG?.mods?.pitch?.flags) window.YG.mods.pitch.flags(v.flags); } catch (e) { }
       try { if (v.rb) state.fmRbAt = Date.now(); } catch (e) { }   // flag-busy-v1
-      try { state.fmTcAt = v.tc || v.fp ? Date.now() : 0; } catch (e) { } try { if (!!v.fp !== !!state.fpWas) { state.fpWas = !!v.fp; if (v.fp && isOverlay && /[?&]overlay=1/.test(location.search) && !/[?&](note|cap|pp|fj|goal)=1/.test(location.search) && (state.fpLogN = (state.fpLogN || 0) + 1) <= 12) fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[ovaside] fp on (FM card) tc=' + (v.tc ? 1 : 0) + ' min=' + (((state.data || {}).liveMatch || {}).match || {}).time }).catch(function () { }); } } catch (e) { }   // tac-hide-v1 / fp-hide-v1: yield to FM cards (chat logs at most 12 times)
+      try { state.fmTcAt = v.tc || v.fp ? Date.now() : 0; } catch (e) { } try { if (!!v.fp !== !!state.fpWas) { state.fpWas = !!v.fp; if (v.fp && isOverlay && /[?&]overlay=1/.test(location.search) && !/[?&](note|cap|pp|fj|goal)=1/.test(location.search) && (state.fpLogN = (state.fpLogN || 0) + 1) <= 12) fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[ovaside] fp on (FM card) tc=' + (v.tc ? 1 : 0) + ' min=' + (((state.data || {}).liveMatch || {}).match || {}).time }).catch(() => { }); } } catch (e) { }   // tac-hide-v1 / fp-hide-v1: yield to FM cards (chat logs at most 12 times)
       try { if (v.flags && v.flags.n !== state.fmFlN) { state.fmFlN = v.flags.n; state.fmFl = v.flags; state.fmFlAt = Date.now(); gmPauseSync(); try { fmFlTick(); } catch (e2) { } } else if (isOverlay && state.fmFl) fmFlTick(1); gmStallTick(); } catch (e) { } // gm-pause-v1 / flag-stale-v1: expire quiet flags after 1.8s
       state.problem = v.problem || '';
       try { mvTick(v); } catch (e) { }   // hot-v1
@@ -619,6 +641,7 @@
         if (at > (state.ckAskAt || 0) && age >= 0 && age < 5000) {
           localStorage.setItem('yagobi.ovckask', JSON.stringify({ quick: true, at: at }));
           state.ckAskAt = at;
+          if (state.y7CkRelay) { state.y7CkOpen = true; overlayHostTick(state.data); }
         }
       } catch (e) { }
       try { compatTick(v.compat); } catch (e) { }   // hold-v1: hold overlays too
@@ -628,7 +651,7 @@
       if (state.data && !isOverlay && !isMini) { if (state.problem || state.offline || !(v.version > 0)) efExpire(true); else efOpponent(); }
       if (v.version > 0 && v.version !== state.seenVersion) { state.seenVersion = v.version; state.wantFv = v.fv; return load().then(function () { state.loadFails = 0; try { offAuto(); } catch (e) { } }, function (e) { state.seenVersion = 0; efExpire(true); state.loadFails = (state.loadFails || 0) + 1; state.loadErr = String((e && e.message) || e).slice(0, 200); diagNote('읽기 실패 ' + state.loadFails + ' · ' + state.loadErr); if (!state.data && state.loadFails >= 3) overlayStuck(); }); } // v5.21.1 (무한로딩): the game answers, so this is not "연결 중": after 3 tries the reason shows // a read that failed or timed out is asked again
       if (!state.data) overlayNoSave();
-    }).catch(function () {
+    }).catch(function () {      if (y7Paused()) return;
       state.liveFull = null;   // live-part-v1: FM may come back as another run
       state.fails++; efExpire(true);
       try { if (isOverlay && state.fails > 1) ovGone(); } catch (e) { }
@@ -704,6 +727,7 @@
   // ov-once-v1: the match-part steps of load() for a window over FM whose rest of the answer was kept (same order as load()).
   var OV_ONCE = 1;
   function liveOverlayRead(d) {
+    if (y7Paused()) return;
     state.data = d; state.version = d.version; state.ovSeen = Date.now();
     // These views can run without a visible strip or a running desktop. GOAL uses
     // gsTrack with its held snapshot in gwConcede. Note and fjwin track before drawing.
@@ -725,22 +749,22 @@
   }
   function liveFetch() {
     var fv = state.wantFv, L = state.liveFull;
-    if (fv != null && L && L.fv === fv) return api('/api/live?m=1').then(function (m) {
+    if (fv != null && L && L.fv === fv) return api('/api/live?m=1').then(m => {
+      if (y7Paused()) return;
       if (!m || !(m.version > 0) || m.fv !== fv || !('liveMatch' in m)) { state.liveFull = null; return liveFetch(); }
-      // ov-once-v1 (오버레이 업그레이드 12-13: every window over FM parsed the ~0.7 MB answer again and ran the whole tidy chain each second):
-      //   a window over FM keeps what that chain made of the rest of the answer (same fv) and lays only the fresh match part over a copy.
+      // ov-once-v1: reuse the normalized base for the same fv.
       var B = isOverlay && state.ovBase; if (B && B.fv === fv && B.ver === OV_ONCE) { var o = Object.assign({}, B.d); o.next = B.next ? B.next.slice() : B.d.next; o.gameDate = B.gameDate;
-        ['liveMatch', 'vizFm', 'vizHt', 'fmDay'].forEach(function (k) { if (m[k] != null) o[k] = m[k]; else delete o[k]; }); delete o.gameDateRead; o.version = m.version; o._ovLite = 1; return o; }
+        ['liveMatch', 'vizFm', 'vizHt', 'fmDay'].forEach(k => { if (m[k] != null) o[k] = m[k]; else delete o[k]; }); delete o.gameDateRead; o.version = m.version; o._ovLite = 1; return o; }
       var d = JSON.parse(L.text);
-      ['liveMatch', 'vizFm', 'vizHt', 'fmDay'].forEach(function (k) { if (m[k] != null) d[k] = m[k]; else delete d[k]; });   // rep-viz-v2: the break maps come with the match part
+      ['liveMatch', 'vizFm', 'vizHt', 'fmDay'].forEach(k => { if (m[k] != null) d[k] = m[k]; else delete d[k]; });   // rep-viz-v2: the break maps come with the match part
       d.version = m.version; return d;
     });
-    var ms = 45000, ac = typeof AbortController === 'function' ? new AbortController() : null, timer = ac ? setTimeout(function () { try { ac.abort(); } catch (e) { } }, ms) : 0;
-    return fetch('/api/live', Object.assign({ cache: 'no-store' }, ac ? { signal: ac.signal } : {})).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
-      .then(function (t) { clearTimeout(timer); var d = JSON.parse(t); state.liveFull = fv != null ? { fv: fv, text: t } : null; return d; }, function (e) { clearTimeout(timer); throw e; });
+    var ms = 45000, ac = typeof AbortController === 'function' ? new AbortController() : null, timer = ac ? setTimeout(() => { try { ac.abort(); } catch (e) { } }, ms) : 0;
+    return fetch('/api/live', Object.assign({ cache: 'no-store' }, ac ? { signal: ac.signal } : {})).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(t => { clearTimeout(timer); if (y7Paused()) return; var d = JSON.parse(t); state.liveFull = fv != null ? { fv: fv, text: t } : null; return d; }, e => { clearTimeout(timer); throw e; });
   }
   function load() {
-    return liveFetch().then(function (d) { try { if (d && d._ovLite) { nmDeep(d.liveMatch, 1); nmDeep(d.vizFm, 1); } else nmDeep(d, 0); } catch (e) { }   // name-mark-v2 · ov-once-v1: the kept part was marked already
+    return liveFetch().then(function (d) { if (y7Paused()) { state.seenVersion = 0; return; } try { if (d && d._ovLite) { nmDeep(d.liveMatch, 1); nmDeep(d.vizFm, 1); } else nmDeep(d, 0); } catch (e) { }   // name-mark-v2 · ov-once-v1: the kept part was marked already
       try { if (d && d.vizHt) state.vizHt = d.vizHt; } catch (e) { }   // viz-ht-v2 (PC 12-12: YG.data() had no vizHt at HT): keep FM's first-half maps from the raw read, whatever gate holds the rest
       if (!d || !d.version) return;
       var first = !state.data, phaseChanged = state.data && state.data.phase !== d.phase;
@@ -1537,7 +1561,7 @@
       var pdAe = document.activeElement, pdTyp = pdAe && pdAe !== document.body && $('drawer').contains(pdAe) && /^(input|textarea|select)$/i.test(pdAe.tagName), pdLm = d.liveMatch && d.liveMatch.match, pdNow = Date.now();
       if (!pdTyp && (first || phaseChanged || !(pdLm && pdLm.live && !pdLm.done) || pdNow - (state.pdAt || 0) >= 5000)) { state.pdAt = pdNow; try { openPlayer(state.player); } catch (e) { closePlayer(); } }
     }
-    if (isMini) { try { renderMini(d); } catch (e) { } try { miniGhostTick(d); } catch (e) { } }
+    if (isMini) { state.y7MiniPaint = renderMini; try { renderMini(d); } catch (e) { } try { miniGhostTick(d); } catch (e) { } }
     if (window.YG && YG.mods && YG.mods.gfx61) YG.mods.gfx61.sync();
     else if (state.view === 'now' && !state.userChose && !state.gfxAuto && !state.gfxAutoT && !isMini && !isOverlay) state.gfxAutoT = gfx61Auto(0);   // Fable S-2: save loaded late / theme switched → arm again
     if (first) setMode('live', false); // Completion changes the lobby card, never the active room.
@@ -5268,23 +5292,19 @@
     return 'ov:show:' + Math.ceil(OVW.w * OVK.x) + 'x' + Math.ceil(OVW.h * OVK.y);
   }
   function ovFitLearn() {
+    if (y7Paused()) return;
     try {
       if (!OVW || Date.now() - OVW.at < 900 || window.innerWidth < 40 || window.innerHeight < 20) return;
       var cx = OVW.w * OVK.x < 895 && OVW.w >= 120, cy = OVW.h * OVK.y < (+window.__ovMax >= 300 ? +window.__ovMax : 560) - 5 && OVW.h >= 24, ex = OVW.w / window.innerWidth, ey = OVW.h / window.innerHeight, ch = false;
-      // ov-fit-v2 (jacob 12-08 17:16 KST "밑에 남는공간은 머지": the chat window stood about 65px taller than its content). Two holes: a factor
-      // learned too big was never unlearned once the asked size reached the host's cap, and while the host stood still for a few
-      // seconds the page compared its new wish with the old window and learned a wrong factor. Now a window that is BIGGER than
-      // asked always corrects the factor down, and nothing is learned unless the window answered this message (its size moved) or
-      // the same size was asked twice in a row.
+      // ov-fit-v2: calibrate only after resize or a repeated request. Correct oversize even at the host cap.
       var rx = window.innerWidth !== OVW.iw || (OVW.pw === OVW.w && (!isNoteW || Date.now() - OVW.wat > 4000)) /* hug-v1: the top window's width changes per page, so 'asked twice' counts only once the size has been steady for 4 s */, ry = window.innerHeight !== OVW.ih || OVW.ph === OVW.h;
       if (rx && ((cx && ex > 1.03) || (ex < 0.97 && OVW.w >= 200 && OVK.x > 0.76))) { OVK.x = Math.max(ex < 1 ? 0.75 : 0.5, Math.min(3, OVK.x * ex)); ch = true; }
       if (ry && ((cy && ey > 1.03) || (ey < 0.97 && OVW.h >= 200 && OVK.y > 0.76))) { OVK.y = Math.max(ey < 1 ? 0.75 : 0.5, Math.min(3, OVK.y * ey)); ch = true; }
-      // band-fill-v1: if the window still stands taller than the chat after the factor is right (the host keeps its own size), the
-      // chat box grows into the spare room, so the space holds chat lines and never an empty band
-      try { var ff = document.getElementById('ovFan'), bx = ff && ff.firstElementChild; if (!ch && ry && bx && bx.classList.contains('ov-fan') && !bx.classList.contains('ovf-chip') && OVW.h >= 200 && window.innerHeight - OVW.h > 8) { ovFitMsg.tall = (ovFitMsg.tall || 0) + 1; if (ovFitMsg.tall >= 5) { ovFitMsg.tall = 0; ff.style.setProperty('--ovfl', Math.round(bx.offsetHeight + window.innerHeight - OVW.h) + 'px'); } } else ovFitMsg.tall = 0; } catch (e) { }
+      // band-fill-v1: fill spare host height with chat rows.
+      try { var ff = $('ovFan'), bx = ff?.firstElementChild; if (!ch && ry && bx && bx.classList.contains('ov-fan') && !bx.classList.contains('ovf-chip') && OVW.h >= 200 && window.innerHeight - OVW.h > 8) { ovFitMsg.tall = (ovFitMsg.tall || 0) + 1; if (ovFitMsg.tall >= 5) { ovFitMsg.tall = 0; ff.style.setProperty('--ovfl', Math.round(bx.offsetHeight + window.innerHeight - OVW.h) + 'px'); } } else ovFitMsg.tall = 0; } catch (e) { }
       if (!ch) return;
       try { localStorage.setItem('yagobi.ovk', JSON.stringify(OVK)); } catch (e) { }
-      var w0 = OVW.w, h0 = OVW.h; hostMessage('ov:show:' + w0 + 'x' + h0);
+      if (window.__y7Windows?.active) window.__y7Windows.fit(); else hostMessage('ov:show:' + OVW.w + 'x' + OVW.h);
     } catch (e) { }
   }
   // ov-rest-v1 (fps thread 12-08: the windows over FM kept asking and drawing while nothing was on screen): a window over FM that shows
@@ -5307,14 +5327,14 @@
   /* aa-gate-v2 (Fable c14 G-1): auto-arrange default on, localStorage yagobi.autoarr '0' = off (setting row under 오버레이 모드) */
   function aaOn() { try { return localStorage.getItem('yagobi.autoarr') !== '0'; } catch (e) { return true; } }   /* jacob 03:52 (G-1 rec): on for everyone, off in 설정 › 경기 오버레이 */
   function ovArrangeMsg(text) {
-    if (!aaOn()) return;
+    if (!aaOn()) return text;
     if (state.ovAA) { if (!isOverlay && text === 'overlay:off') ovPlaceSent = ''; return state.ovAA(text); }
     if (!state.ovAALoad && !isCK && !isRepW && (isOverlay ? /^ov:show:/.test(text) : /^(overlay|goalfx|pnote|fjwin|ppov|caption):on:/.test(text))) {
       state.ovAALoad = true;
-      loadMod('autoarrange', function () {
+      loadMod('autoarrange', () => {
         if (!aaOn() || !YG.mods.autoarrange) { state.ovAALoad = false; return; }
-        state.ovAA = YG.mods.autoarrange.connect(isOverlay ? ovzKind : '', state, function () { return OVR.vis && OVW; },
-          [ovSent, state.gwHost, state.pnHost, state.fjHost, state.ppHost, capSent], function (changed) {
+        state.ovAA = YG.mods.autoarrange.connect(isOverlay ? ovzKind : '', state, () => OVR.vis && OVW,
+          [ovSent, state.gwHost, state.pnHost, state.fjHost, state.ppHost, capSent], changed => {
             // Reuse the usual live, settings and visibility gates, including off and Ctrl+F6. Never toggle a setting.
             if (state.fails || !state.data || state.ovMove) return;
             if (changed.chat) ovSent = ovPlaceSent = '';
@@ -5325,13 +5345,17 @@
             if (changed.cap) capSent = '';
             overlayHostTick(state.data);
           });
-      }, function () { state.ovAALoad = false; });
+      }, () => { state.ovAALoad = false; });
     }
     return text;
   }
   function hostMessage(text) {
+    if (window.__y7Windows?.active) {
+      text = window.__y7Windows.message(text);
+      if (text == null) return true;
+    }
     /* Fable c22 F-1: no 94 floor for worn sets, the 진하기 slider works on every window */
-    ovrNote(text); try { if (window.chrome && window.chrome.webview) { try { text = ovArrangeMsg(text); } catch (a) { } window.chrome.webview.postMessage(ovFitMsg(text)); return true; } } catch (e) { } return false; }
+    ovrNote(text); try { var host = window.chrome?.webview; if (host) { try { text = ovArrangeMsg(text); } catch (a) { } host.postMessage(ovFitMsg(text)); return true; } } catch (e) { } return false; }
   // win-v2 (jacob 12-07 "진행이랑 경기 중 전환 새로 만들어서 고쳐보자 · 에러 안 나게"): one door to the window pairing in
   // Yagobi.exe (WinDirector). The window tells the page where it stands after every change (yWin), so no module guesses
   // whether a switch worked. ask('layer:run') / ask('fm') resolve with that answer (null: no window program, an older
@@ -5393,7 +5417,7 @@
     miniOff = want ? miniOff + 1 : 0;
     miniGhostSet(want && miniOff >= 2); // two answers in a row before hiding; showing again is immediate
   }
-  if (isMini) setInterval(function () { if (miniGhost && Date.now() - miniSeen > 6000) miniGhostSet(false); }, 2000); // no news from the game: show
+  if (isMini) setInterval(function () { if (!y7Paused() && miniGhost && Date.now() - miniSeen > 6000) miniGhostSet(false); }, 2000); // no news from the game: show
   function miniOpacity() { var v = 100; try { v = parseInt(localStorage.getItem('yagobi.miniOpacity') || '100', 10) || 100; } catch (e) { } return v; }
   function miniWin(run, failed) {
     return pane('miniwin', function () { return {
@@ -5407,6 +5431,7 @@
   }
   function resetMiniOff() { miniOff = 0; }
   function renderMini(d) {
+    if (y7Paused()) return;
     if (PANES.miniwin) return PANES.miniwin.renderMini(d);
     miniWin(function (m) { if (isMini) m.renderMini(state.data || d); });
   }
@@ -5437,10 +5462,11 @@
     if ($('verInstall')) $('verInstall').onclick = function () { showUpdate(u); };
   }
   function askUpdateCheck(byUser) {
+    if (y7Paused() || (!byUser && window.__y7Windows?.active)) return;
     if (byUser && state.upd) renderVersion(Object.assign({}, state.upd, { checking: true }));
-    api('/api/update/check', { method: 'POST' }).then(renderVersion).catch(function () { });
+    api('/api/update/check', { method: 'POST' }).then(u => { if (!y7Paused()) renderVersion(u); }).catch(() => { });
     // the answer from GitHub takes a moment
-    [2500, 6000, 15000].forEach(function (ms) { setTimeout(checkUpdate, ms); });
+    [2500, 6000, 15000].forEach(ms => { setTimeout(checkUpdate, ms); });
   }
 
   // ver-stale-v1 (PC 12-05: files swapped with 야고비 left open, the chip still said v5.24.5 · 최신 until F5): the mod's version is
@@ -5452,25 +5478,26 @@
     if (!state.verToast) { state.verToast = 1; try { toast('⬆', 'v' + u.current + ' 설치됨', '경기가 끝나면 화면을 새로 불러와요 · 지금 하려면 F5'); } catch (e) { } }
     setTimeout(checkUpdate, 30000); return true;
   }
-  setInterval(function () { try { checkUpdate(); } catch (e) { } }, 600000);
+  if (!/[?&](overlay|mini)=1(?:&|$)/.test(location.search)) setInterval(function () { try { checkUpdate(); } catch (e) { } }, 600000);
   function checkUpdate() {
-    api('/api/update').then(function (u) {
-      if (verStale(u)) return;
+    if (y7Paused() || window.__y7Windows?.active) return;
+    api('/api/update').then(u => {
+      if (y7Paused() || verStale(u)) return;
       try { renderVersion(u); } catch (e) { }
       var chip = $('updateChip');
       if (u.available && !chip) {
         chip = document.createElement('button'); chip.id = 'updateChip'; chip.type = 'button'; chip.className = 'ghost';
         chip.style.borderColor = 'rgba(var(--acc-rgb),.8)'; chip.textContent = (updHot(u) ? '🩹 핫픽스 ' : '⬆ 새 버전 ') + u.latest + (autoUpdOn() ? ' · 자동 설치 예정' : '');
         if (autoUpdOn()) chip.title = (hotUpdOn() ? '경기 중이 아닐 때 FM을 끄지 않아도 알아서 바뀌어요' : 'FM27을 끈 뒤 야고비를 다시 켜거나 끄면 알아서 설치돼요') + ' · 누르면 지금 내용 보기';
-        chip.onclick = function () { showUpdate(u); };
+        chip.onclick = () => { showUpdate(u); };
         $('refresh').parentNode.insertBefore(chip, $('refresh'));
       }
       var dismissed = null; try { dismissed = localStorage.getItem('motta.update.later'); } catch (e) { }
       // upd-live-v1: never pop the install window over a match in play (QA 12-05 링컨전); the chip stays, the window opens after full time
-      var inPlay = false; try { var lm = state.data && state.data.liveMatch && state.data.liveMatch.match; inPlay = !!(lm && lm.live && !lm.done); } catch (e) { }
+      var inPlay = false; try { var lm = state.data?.liveMatch?.match; inPlay = !!(lm && lm.live && !lm.done); } catch (e) { }
       // auto-update-v1: with 자동 업데이트 on nothing pops up (it installs itself once FM27 is closed); the chip stays.
       if (u.available && !state.updateShown && dismissed !== u.latest && !inPlay && !autoUpdOn()) { state.updateShown = true; showUpdate(u); }
-    }).catch(function () { });
+    }).catch(() => { });
   }
 
   function updateNotesOf(text) {
@@ -5742,7 +5769,7 @@
   // unpark switch (PC test kits and rollbacks): a file 'mod-unpark.js' with the word 'unpark' in the live folder (the server only
   // serves mod-*.js from there; it is never shipped) → nothing is parked, and every parked save and season goes back to
   // localStorage at start, without loading any FM save. Parking waits until this check has answered (PK.chk).
-  if (!isOverlay && !isMini) setTimeout(function () { try { fetch('/mod-unpark.js', { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }, function () { return ''; }).then(function (t) { PK.chk = true; if (!/unpark/i.test(String(t || ''))) return; PK.off = true; sjLog('park: mod-unpark.js found, parking off');
+  if (!isMini && !/[?&]overlay=1/.test(location.search)) setTimeout(function () { try { fetch('/mod-unpark.js', { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }, function () { return ''; }).then(function (t) { PK.chk = true; if (!/unpark/i.test(String(t || ''))) return; PK.off = true; sjLog('park: mod-unpark.js found, parking off');
     if (Object.keys(pkIdx()).length) loadMod('park', function () { var m = window.YG.mods.park; if (m) m.restoreAll(); }); }).catch(function () { }); } catch (e) { } }, 3000);
   if (!isOverlay && !isMini) { setTimeout(function () { try { pkTick(state.data); } catch (e) { } }, 95000); setInterval(function () { try { pkTick(state.data); } catch (e) { } }, 610000); }   // also when FM's data does not move
   // bk-auto-v1 (jacob 2026-12-04): a snapshot of each save when it is first seen and at every new season (mod-backup.js).
@@ -21706,6 +21733,17 @@
   // ══ v5.14: the panel over the 3D match (Yagobi window only). This page opened with "?overlay=1" is the panel's
   // inside: the coach's line when he speaks and a thin row of match numbers. The window follows what we post.
   var isOverlay = /[?&]overlay=1/.test(location.search);
+  if (isOverlay || isMini) {
+    window.__y7Source = {
+      idle: quietChat,
+      post: hostMessage,
+      paint: function () {
+        if (!state.data || y7Paused()) return;
+        try { if (isMini) state.y7MiniPaint?.(state.data); else overlayTick(state.data); }
+        catch (e) { modDiag('window', e); }
+      }
+    };
+  }
   // match-set-web · Only the main view runs mod-infm. Exchange the last server
   // response with its web panels, including panels that opened after the poll.
   // No durable preference, polling loop or overlay redraw is needed here.
@@ -22119,6 +22157,15 @@
     var x = pl === 'tc0' ? Math.max(0, (1 - fjCardSz().w / W) / 2) : 16 / W;
     return 'free:' + x.toFixed(4) + ':' + y.toFixed(4);
   }
+  if (!isOverlay && !isMini) window.addEventListener('storage', function (e) {
+    if (!state.y7CkRelay || !state.data) return;
+    if (e.key === 'yagobi.ovckask' && e.newValue && e.newValue !== 'null') {
+      try { var t = JSON.parse(e.newValue).at; if (!t || Date.now() - t >= 5000 || t > Date.now()) return; } catch (_) { return; }
+      state.y7CkOpen = true;
+    } else if (e.key === 'yagobi.yg5.ckdone') state.y7CkOpen = false;
+    else if (e.key !== 'yagobi.ovckpill') return;
+    overlayHostTick(state.data);
+  });
   function overlayHostTick(d) {
     if (isOverlay || !(window.chrome && window.chrome.webview)) return;
     fjCheckOwner(d);
@@ -22138,7 +22185,13 @@
     if (ppw !== state.ppHost || (ppw !== 'ppov:off' && Date.now() - (state.ppHostAt || 0) > 15000)) { state.ppHost = ppw; state.ppHostAt = Date.now(); hostMessage(ppw); }
     var fjw = fjSplit() && !ifPc('scorer') && m && m.live && !m.done ? 'fjwin:on:' + eventPlace(fjPlace(), true) : 'fjwin:off'; if (fjw !== state.fjHost || (fjw !== 'fjwin:off' && Date.now() - (state.fjHostAt || 0) > 15000)) { state.fjHost = fjw; state.fjHostAt = Date.now(); hostMessage(fjw); }   // fj-win-v1
     // ov-ck-v1: the 👁 button over FM (its own small window), while a match is on and the button is wanted (설정 › 경기 중 › 오버레이 버튼 (FM 위))
-    var ckw = ovckIs('ck') && m && m.live && !m.done && ovAllows('ck') ? 'ovck:on:' + ovckPlace() : 'ovck:off';
+    // The gear opens the checklist on demand. The optional floating eye still lives for the whole match.
+    var ckAllowed = !!(ovckIs('ck') && m && m.live && !m.done && ovAllows('ck'));
+    state.y7CkRelay = ckAllowed && document.body.classList.contains('yg5');
+    if (!ckAllowed) state.y7CkOpen = false;
+    var lazy = false;
+    try { lazy = state.y7CkRelay && localStorage.getItem('yagobi.ovckpill') !== '1'; } catch (e) {}
+    var ckw = ckAllowed && (!lazy || state.y7CkOpen) ? 'ovck:on:' + ovckPlace() : 'ovck:off';
     if (ckw !== state.ckHost || (ckw !== 'ovck:off' && Date.now() - (state.ckHostAt || 0) > 15000)) { state.ckHost = ckw; state.ckHostAt = Date.now(); hostMessage(ckw); }
     // #166 (5.24.4): with "채팅창 고정" the line is drawn inside the fan chat, so the caption window is not opened at all
     // (it used to stay up as an empty box on some PCs).
@@ -23917,6 +23970,7 @@
   }
   function sendCaption(msg) { if (msg !== ovSent) { ovSent = msg; hostMessage(msg); } }
   function capTick(d) {
+    if (y7Paused()) return;
     if (PANES.captionview) return PANES.captionview.capTick(d);
     captionView(function (m) { if (isCap) m.capTick(state.data || d); });
   }
@@ -24237,13 +24291,14 @@
     document.addEventListener('wheel', function (e) { var r = $('ovRoot'); if (!r || !r.classList.contains('alt') || isCap || ovLook() === 'c') return; e.preventDefault(); var fc = loadJson('yagobi.fanchat', null) || {}, n = ovChatLines(fc), n2 = Math.max(3, Math.min(28, n + (e.deltaY < 0 ? 1 : -1))); if (n2 === n) return; fc.ovn = n2; saveJson('yagobi.fanchat', fc); try { overlayTick(state.data); } catch (er) { } }, { passive: false });
   // pp-ov-v1: the 선수 기록 판 shows with FM's 3D scenes (or the whole match when 보이는 때 = 경기 중 계속), never after full time
   function ppTick(d) {
-    var m = d && d.liveMatch && d.liveMatch.match, live = !!(m && m.live && !m.done), now = Date.now();
+    if (y7Paused()) return;
+    var m = d?.liveMatch?.match, live = !!(m?.live && !m.done), now = Date.now();
     var away = !!(live && fmAway(now)), on3d = live && !away && (m.highlight == null || (m.highlight === 'True' && m.overview !== 'True') || fmOn3d(now));
     if (on3d) state.pp3dAt = now; if (away) state.pp3dAt = 0;
     if (m && m.time !== state.ppClk) { state.ppClk = m.time; state.ppClkAt = now; }
     var ppRun = live && !away && (now - (state.ppClkAt || 0) < 8000 || (fmFlFresh(now) || {}).p === 1);   // pp-when-v1 (jacob 12-13 18:11 KST '선수기록도 정보다 채팅창처럼 하이라이트 중간에 안 내려가게'): 경기 중 계속 = the chat's rule (clock running, FM in front, no tactics/team talk/pause)
     var show = ovAllows('pp') && ppOn() && live && !ppAside(d) && !/^FullTime$/i.test(m.period || '') && (on3d || (ovCfg().when === 'match' && ppRun) || (m.overview !== 'True' && now - (state.pp3dAt || 0) < 4000));   // pp-3d-v1 (PC stage 221: the panel sat over FM's formation widget on the 2D screen) → pp-when-v1: 3D clips, or the whole running match when 보이는 때 = 경기 중 계속
-    var P = YG.mods && YG.mods.pptab; if (!P) { if (show) loadMod('pptab', function () { try { ppTick(state.data); } catch (e) { } }); else if (!state.ppHid) { state.ppHid = 1; hostMessage('ov:hide'); } return; }
+    var P = YG.mods && YG.mods.pptab; if (!P) { if (show) loadMod('pptab', () => { try { ppTick(state.data); } catch (e) { } }); else if (!state.ppHid) { state.ppHid = 1; hostMessage('ov:hide'); } return; }
     var opm = 'ov:op:' + gsOp(); if (show && (state.ppOpSent !== opm || Date.now() - (state.ppOpAt || 0) > 15000)) { state.ppOpSent = opm; state.ppOpAt = Date.now(); hostMessage(opm); }   // pp-op-v1 (jacob 12-12 22:55 KST '채팅같이 통일 · 투명도'): the panel wears the same 진하기 as the chat (was the exe's 86 %)
     var inf = '', merge = ovAllows('info') ? ppMerge() : 'off';   // pp-merge-v1: the info board on top (A) or as the head line (B)
     if (show && merge !== 'off') { try { gsClickOn(); var ish = gsLive(d, now, gs4Enabled() ? 'pp' : true, true); if (ish && ish.pages && ish.pages.length) { var gX = state.gsX; if (!(gX && gX.id === mcId(m) && (gX.n >= 2 || now < gX.until))) inf = ysStory(ish, gsSkinHtml(ish, merge === 'line')); } } catch (e) { inf = ''; } }
@@ -24267,16 +24322,16 @@
     if (css && css !== R.css) { R.css = css; var st = $('repCss'); if (!st) { st = document.createElement('style'); st.id = 'repCss'; document.head.appendChild(st); }
       var small = (screen.height || 1080) <= 820;   // the window is as big as its content, so the page's own screen-size rules read the monitor instead
       st.textContent = css.replace(/@media \(max-height:820px\)/g, small ? '@media all' : '@media not all').replace(/@media \((?:max|min)-width:[^{]*\{/g, '@media not all{')
-        + 'html.repwin,html.repwin body{background:transparent!important;overflow:hidden!important;margin:0}#ovRoot.repw{position:absolute;left:0;top:0;padding:0}#ovRoot.repw .ht-pop.hti{width:' + ((screen.availWidth || 1920) < 1500 ? 1180 : 1440) + 'px;margin:0;max-height:none;zoom:1}'
+        + 'html.repwin,html.repwin body{background:transparent!important;overflow:hidden!important;margin:0}html.repwin #ovRoot.repw{position:absolute;left:0;top:0;padding:0;width:max-content!important}#ovRoot.repw .ht-pop.hti{width:' + ((screen.availWidth || 1920) < 1500 ? 1180 : 1440) + 'px;margin:0;max-height:none;zoom:1}'
         + '#ovRoot.repw .ht-hd{cursor:move}#ovRoot.repw .ht-hd button{cursor:pointer}#ovRoot.repw [data-ht="fm"],#ovRoot.repw [data-mcsel]{display:none}.rep-fd{background:none;border:1px solid #ffffff33;color:var(--mu,#8a98ad);border-radius:6px;font-size:14px;line-height:1;padding:3px 9px;margin-left:6px}'
         + '.rep-fold{display:inline-flex;align-items:center;gap:10px;padding:9px 14px;border-radius:12px;background:var(--card,#121c2c);border:1px solid var(--line,#223047);color:var(--text,#e8eef7);font-size:14px;font-weight:800;white-space:nowrap;cursor:pointer;box-shadow:0 6px 18px #0008}.rep-fold b{font-size:12px;color:#f5c96b}'; }
     document.documentElement.classList.add('repwin');
     var fold = R.fold === P.id, h = fold ? '<div class="rep-fold" data-rep="open">📊 ' + (P.mode === 'ft' ? '경기 끝 리포트' : '하프타임 리포트') + ' <b>펼치기 ▸</b></div>' : P.html;
     if (R.h !== h) { R.h = h; root.innerHTML = h; var x = root.querySelector('.ht-hd .ht-x'); if (x) x.insertAdjacentHTML('beforebegin', '<button class="rep-fd" data-rep="fold" title="접기 · FM 화면을 쓸 때">–</button>'); }
-    var el = root.firstElementChild; if (!el) return; var r = el.getBoundingClientRect(), w = Math.ceil(r.width), hh = Math.ceil(r.height), sz = 'ov:show:' + w + 'x' + hh;
+    var el = root.firstElementChild; if (!el) return; var r = el.getBoundingClientRect(), w = Math.ceil(r.width), hh = Math.ceil(r.height), sz = 'ov:show:' + w + 'x' + (hh + el.offsetTop);
     if (sz !== R.sz || now - (R.szAt || 0) > 5000) { R.sz = sz; R.szAt = now; hostMessage(sz); }   // Fable r1 #4: said again every 5 s (the 8 s no-data guard may have hidden the window)
     if (!R.z0 && !fold) { R.z0 = 1; try { if (!(loadJson('yagobi.ovzoom', {}) || {}).rep) { var sw = screen.availWidth || 1920, sh = screen.availHeight || 1080, up = sw >= 3200 && sh >= 1700 ? 1.5 : sw >= 2200 && sh >= 1150 ? 1.2 : 1, fz = Math.min(up, sw * 0.96 / Math.max(1, w), sh * 0.94 / Math.max(1, hh), 1200 / Math.max(1, hh)); if (Math.abs(fz - 1) > 0.02) hostMessage('ov:zoom:' + Math.max(60, Math.round(fz * 100))); } } catch (e) { } }   // Fable r1 #7: fits a small game screen at first show · S-2 (Fable 6.0.23): and grows on big ones (1440p 1.2 · 4K 1.5; 1080p stays 1.0 = the Yagobi copy's size)
-    var hot = 'ov:hot:0:0:' + w + ':' + hh; if (hot !== R.hot) { R.hot = hot; hostMessage(hot); }   // the whole report takes the mouse (FM waits behind it)
+    var hot = ['ov:hot', Math.max(0, Math.floor(r.left)), Math.max(0, Math.floor(r.top)), w, hh].join(':'); if (hot !== R.hot) { R.hot = hot; hostMessage(hot); }   // the whole report takes the mouse (FM waits behind it)
     if (now - R.op > 15000) { R.op = now; hostMessage('ov:op:100'); }
   }
   if (isRepW) {
@@ -24289,6 +24344,7 @@
   }
   // ov-ck-v1: the 👁 button shows with FM's 3D scenes like the other windows; an open checklist stays until it is closed (or the match ends)
   function ckTick(d) {
+    if (y7Paused()) return;
     var m = d && d.liveMatch && d.liveMatch.match, live = !!(m && m.live && !m.done);
     var P = YG.mods && YG.mods.ovck;
     var show = ovAllows('ck') && ovckIs('ck') && live && !/^FullTime$/i.test(m.period || '');   // jacob 12-13 14:07 KST '오버레이설정은 계속 켜있어야': the whole match, highlights or not (hiding it = 설정 only)
@@ -24322,6 +24378,11 @@
     }
   }
   function overlayTick(d) {
+    if (y7Paused()) return;
+    if (quietChat()) {
+      if (ovSent !== 'ov:hide') hostMessage(ovSent = 'ov:hide');
+      return;
+    }
     try { ovSetSync(); } catch (e) { }   // ov-sets-v1
     try { ovLookSync(); } catch (e) { }   // ov-look-v1
     if (isPP) return ppTick(d);
@@ -24333,7 +24394,7 @@
       state.ovModeHidden = true; return;
     }
     state.ovModeHidden = false;
-    if (!isGoalW && !isCap) try { var akd = isNoteW ? 'note' : 'chat'; if (YG.art) YG.art.ov(akd); else if (!state.artAsk && localStorage.getItem('yagobi.art') !== 'off') { state.artAsk = 1; YG.artWant = function () { YG.art.ov(akd); }; loadMod('art'); } } catch (e) { }   // mg-art-v1: 팬 채팅 뒤 관중석 · 중계 노트 뒤 경기장
+    if (!isGoalW && !isCap) try { var akd = isNoteW ? 'note' : 'chat'; if (YG.art) YG.art.ov(akd); else if (!state.artAsk && localStorage.getItem('yagobi.art') !== 'off') { state.artAsk = 1; YG.artWant = () => { YG.art.ov(akd); }; loadMod('art'); } } catch (e) { }   // mg-art-v1: 팬 채팅 뒤 관중석 · 중계 노트 뒤 경기장
     try { ovPartSync(); } catch (e) { }   // ov-parts-v1
     if (!isGoalW && window.YG.mods && YG.mods.ovuni) YG.mods.ovuni.sync(hostMessage, ovCfg().op);   // ov-uni-v1
     if (isFjW) return fjwTick(d);   // fj-win-v1
@@ -24343,15 +24404,15 @@
     if (!ovAllows('chat')) { if (ovSent !== 'ov:hide') { ovSent = 'ov:hide'; hostMessage(ovSent); } return; }
     var root = $('ovRoot'); if (!root) { root = document.createElement('div'); root.id = 'ovRoot'; root.innerHTML = '<div id="ovHead"></div><div id="ovStrip"></div><div id="ovChat"></div>'; document.body.appendChild(root); }
     var head = $('ovHead'), chat = $('ovChat'), strip = $('ovStrip');
-    var c = ovCfg(), m = d && d.liveMatch && d.liveMatch.match, ev = null, list = state.ovList || (state.ovList = []), live = !!(m && m.live && !m.done);
+    var c = ovCfg(), m = d?.liveMatch?.match, ev = null, list = state.ovList || (state.ovList = []), live = !!(m?.live && !m.done);
     try { ev = coachMatchTick(d); } catch (e) { }
     if (ev) {
-      if (list.some(function (x) { return x.ev && x.ev.text === ev.text; })) ev = null;
+      if (list.some(x => { return x.ev && x.ev.text === ev.text; })) ev = null;
     }
     if (ev) {
       var it = { ev: ev, id: 'ovm' + (++ovSeq), at: Date.now(), min: m ? mcMinute(m) : null, mid: m ? mcId(m) : '' }, holdMs = ovHoldMs(ev); ev.hold = holdMs; list.push(it);
       while (list.length > 3) list.shift();
-      if (holdMs) setTimeout(function () { var k = list.indexOf(it); if (k >= 0) { list.splice(k, 1); try { overlayTick(state.data); } catch (e) { } } }, holdMs);
+      if (holdMs) setTimeout(() => { var k = list.indexOf(it); if (k >= 0) { list.splice(k, 1); try { overlayTick(state.data); } catch (e) { } } }, holdMs);
     }
     if (!live && list.length) list.length = 0;
     // v5.16.10: a line also leaves on the tick, by the hold set now (a changed setting applies at once; a timer can be
@@ -24371,9 +24432,9 @@
     var ovRun = live && !away && (now - (state.ovClkAt || 0) < 8000 || (fmFlFresh(now) || {}).p === 1);
     var near3d = on3d || (live && c.when === 'match' && ovRun) || (live && m.overview !== 'True' && now - (state.ov3dAt || 0) < 4000);
     // v5.18.0 (jacob): after the final whistle (FM's full-time screens) the bar would cover FM's own panels: it goes.
-    if (live && state.coPrev && state.coPrev.over && !(m.hInc || []).concat(m.aInc || []).some(function (q) { return q && (String(q.type) === '7' || String(q.type) === '8'); })) near3d = false;
+    if (live && state.coPrev && state.coPrev.over && !(m.hInc || []).concat(m.aInc || []).some(q => { return q && (String(q.type) === '7' || String(q.type) === '8'); })) near3d = false;
     // …and it never sits over Yagobi's own window (the main window says when it is in front).
-    var coachHtml = function (e) { var cLb = bsvOn() ? coCatLbl(e) : ''; return coachAv() + '<div class="ov-cb"><div class="ov-ch"><b>' + esc(coachName()) + '</b>' + (bsvOn() && cLb ? coCatChip(cLb, coToneOf(e)) : ((e.title || OV_TITLES[e.k]) ? '<i>' + (e.title || OV_TITLES[e.k]) + '</i>' : '')) + (e.when ? '<small>' + esc(coWhen(e.when)) + '</small>' : '') + '</div><p>' + (e.reply ? '<small>↳ 답장 · ' + esc(e.reply.question) + '</small><br>' : '') + coNums(e.text) + '</p>' + coNxHtml(e) + ((e.chips || []).length ? '<div class="ov-chips">' + e.chips.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>' : '') + '</div>' + (e.hold ? '<u class="ov-life" style="animation-duration:' + (e.hold / 1000) + 's"></u>' : ''); };
+    var coachHtml = e => { var cLb = bsvOn() ? coCatLbl(e) : ''; return coachAv() + '<div class="ov-cb"><div class="ov-ch"><b>' + esc(coachName()) + '</b>' + (bsvOn() && cLb ? coCatChip(cLb, coToneOf(e)) : ((e.title || OV_TITLES[e.k]) ? '<i>' + (e.title || OV_TITLES[e.k]) + '</i>' : '')) + (e.when ? '<small>' + esc(coWhen(e.when)) + '</small>' : '') + '</div><p>' + (e.reply ? '<small>↳ 답장 · ' + esc(e.reply.question) + '</small><br>' : '') + coNums(e.text) + '</p>' + coNxHtml(e) + ((e.chips || []).length ? '<div class="ov-chips">' + e.chips.map(x => { return '<span>' + x + '</span>'; }).join('') + '</div>' : '') + '</div>' + (e.hold ? '<u class="ov-life" style="animation-duration:' + (e.hold / 1000) + 's"></u>' : ''); };
     var set = function (el, html) { if (el.__h !== html) { el.__h = html; el.innerHTML = html; } };
     // legends QA r56: the number strip sat over FM's team-talk screen; it now steps away like the fan chat and the 비서.
     // ovchip-v2 (블랙번 7/17: '팬 채팅은 팀 대화 뒤 다시 나와요' stayed after kick-off): 'stopped' comes from FM's fast flags when fresh (the 20 s
@@ -24388,7 +24449,7 @@
       want = c.cap ? [] : [{ id: 'ovm-s1', ev: { cls: 'bad', title: '견본', when: "55'", text: '먼저 나온 한마디는 이렇게 ' + (c.dir === 'up' ? '위에' : '아래에') + ' 남아요.' } }, { id: 'ovm-s2', ev: { cls: 'good', title: '견본', when: "62'", text: '새 한마디는 ' + (c.dir === 'up' ? '아래에' : '맨 위에') + ' 나와요. 원하는 곳에 놓고 완료를 누르세요.', chips: ['점유 54%', '슈팅 13 : 9'] } }];
     } else if (c.on && live) {
       if (near3d) want = c.style === 'pop' ? list.slice(-1) : list.slice();
-      else want = list.filter(function (x) { return x.ev.k === 'half'; });
+      else want = list.filter(x => { return x.ev.k === 'half'; });
       if (!ovAllows('cap') || (c.cap && (capAlive() || capPinHost() || capPpHost() || capFmDock())) || capOffX()) want = [];   /* cap-off-v1: switched off by hand = no 비서 line here either */   // capchat-v1: pinned in the fan chat instead   // the 비서 has its own caption now (only when that window really runs)
       if (c.style === 'pop') want = want.slice(-1);
       try { if (ovcChat()) want = []; } catch (e) { }   // ov-look-v1: in C the 비서 line is the top window's card
@@ -24404,8 +24465,8 @@
     if (chat.className !== chatCls) chat.className = chatCls;
     ovStripSync(strip, stripHtml);
     // the lines: add the new ones, drop the ones that left, never touch the ones that stay
-    var ids = want.map(function (x) { return x.id; });
-    [].slice.call(chat.children).forEach(function (el) { if (ids.indexOf(el.id) < 0) chat.removeChild(el); });
+    var ids = want.map(x => { return x.id; });
+    [].slice.call(chat.children).forEach(el => { if (ids.indexOf(el.id) < 0) chat.removeChild(el); });
     want.forEach(function (x, k) {
       var el = document.getElementById(x.id);
       if (!el) { el = document.createElement('div'); el.id = x.id; el.innerHTML = coachHtml(x.ev); if (x.ev.hold) el.style.setProperty('--popd', (x.ev.hold / 1000) + 's'); chat.appendChild(el); }
@@ -24416,7 +24477,7 @@
     // legends QA 12-03 (fan chat thread + legends: the chat sat over FM's team-talk lines for the 8-second grace): on FM's
     // talk screen (no overview, no highlight, no play, the clock standing 2 s) the chat steps aside at once.
     var fanWant = live && (near3d || (c.when === 'match' && ovRun)); try { fanWant = ovFanSteady(fanWant, live, mv, now, m, { away: away, run: ovRun, n3: near3d }); } catch (e) { }   /* chat-steady-v1 (jacob 12-16 '채팅창이 깜박깜박'): a short drop of the show rule keeps the chat 2.5 s + [ovchat] flip log */
-    var fanHtml = ''; try { fanHtml = mv ? (window.__ovAll ? ovFanSample() : '') : talkNow ? '' : fanOvHtml(fanWant, m, !near3d && !(state.fanSt && state.fanSt.held)); var fcOff = (function () { var q = loadJson('yagobi.fanchat', null) || {}; return q.on === false || q.ov === false; })(); if (fcOff) state.fanLast = null;   /* Fable c54 FIX-1: chat switched off = gone at once, never the held copy */ if (fanHtml && !mv) { state.fanLast = fanHtml; state.fanLastAt = now; } else if (!fanHtml && !fcOff && fanWant && !mv && !talkNow && live && state.fanLast && now - (state.fanLastAt || 0) < 60000) fanHtml = state.fanLast;   /* chat-hold-v1: a stale feed or an empty pass keeps the last drawn chat (≤60 s) instead of a blank */   /* Fable C1 */ if (!fanHtml && !mv && !(live && (near3d || (c.when === 'match' && ovRun)))) ovChatWhy('show off live=' + !!live + ' near3d=' + !!near3d + ' when=' + c.when + ' run=' + !!ovRun); else if (!fanHtml && talkNow) ovChatWhy('talk'); } catch (e) { fanHtml = ''; }
+    var fanHtml = ''; try { fanHtml = mv ? (window.__ovAll ? ovFanSample() : '') : talkNow ? '' : fanOvHtml(fanWant, m, !near3d && !(state.fanSt && state.fanSt.held)); var fcOff = (() => { var q = loadJson('yagobi.fanchat', null) || {}; return q.on === false || q.ov === false; })(); if (fcOff) state.fanLast = null;   /* Fable c54 FIX-1: chat switched off = gone at once, never the held copy */ if (fanHtml && !mv) { state.fanLast = fanHtml; state.fanLastAt = now; } else if (!fanHtml && !fcOff && fanWant && !mv && !talkNow && live && state.fanLast && now - (state.fanLastAt || 0) < 60000) fanHtml = state.fanLast;   /* chat-hold-v1: a stale feed or an empty pass keeps the last drawn chat (≤60 s) instead of a blank */   /* Fable C1 */ if (!fanHtml && !mv && !(live && (near3d || (c.when === 'match' && ovRun)))) ovChatWhy('show off live=' + !!live + ' near3d=' + !!near3d + ' when=' + c.when + ' run=' + !!ovRun); else if (!fanHtml && talkNow) ovChatWhy('talk'); } catch (e) { fanHtml = ''; }
     // ovchip-v3 (블랙번 8/7 ㊹: the chip stayed all match top right and covered 방송 플러그인's pre-match title): it says why for 8 s each time the chat
     // steps away, and never before the clock has run
     var chipOk = true; try { if (fanHtml || mv) state.ovChipAt = 0; else if (!state.ovChipAt) state.ovChipAt = now; chipOk = !!state.ovChipAt && now - state.ovChipAt < 8000 && (mcMinute(m) || 0) >= 1; } catch (e) { }
@@ -24426,11 +24487,11 @@
     try { var oneE3 = $('ovOne'), oneB = oneE3 && oneE3.firstElementChild; if (oneB && now - (state.ovOneUpAt || 0) > 1000) { state.ovOneUpAt = now; localStorage.setItem('yagobi.ovoneup', String(now)); }
       if (window.__ovHot) {
         var hm = 'ov:hot:', zones = [];
-        if (!mv) [].forEach.call(fe.querySelectorAll('.ovf-h .co-tools, .ovf-h .ovf-gear:not(.co-tools *), .ovf-pin .cap-acts, .ovf-capln .cap-acts'), function (bt) {
+        if (!mv) [].forEach.call(fe.querySelectorAll('.ovf-h .co-tools, .ovf-h .ovf-gear:not(.co-tools *), .ovf-pin .cap-acts, .ovf-capln .cap-acts'), bt => {
           var r = bt.getBoundingClientRect();
           if (r.width && r.height) zones.push([Math.max(0, Math.round(r.left) - 2), Math.max(0, Math.round(r.top) - 2), Math.round(r.width) + 4, Math.round(r.height) + 4].join(':'));
         });
-        hm += zones.join(';') + (oneB && zones.length ? ';' : ''); if (oneB) { gsClickOn(); hm += [].slice.call(oneB.querySelectorAll('.gn,.pg')).map(function (x) { var r = x.getBoundingClientRect(); return r.width > 0 ? [Math.max(0, Math.round(r.left) - 3), Math.max(0, Math.round(r.top) - 4), Math.round(r.width) + 6, Math.round(r.height) + 8].join(':') : ''; }).filter(Boolean).join(';'); } if (hm !== state.ovHotSent) { state.ovHotSent = hm; hostMessage(hm); document.documentElement.classList.add('ov-hot'); } } } catch (e) { }   /* one-hot-v1: only ‹ › and the dots take clicks, measured after the chat is drawn; everything else still passes to FM */ try { var ovx = Math.max(140, (+window.__ovMax >= 300 ? +window.__ovMax : 400) - Math.max(0, root.offsetHeight - fe.offsetHeight)) + 'px'; if (fe.__mx !== ovx) { fe.__mx = ovx; fe.style.setProperty('--ovmx', ovx); } } catch (e) { }   // ov-steady-v1: the box itself stops at the window's height (no lines are taken out of the page for it any more)
+        hm += zones.join(';') + (oneB && zones.length ? ';' : ''); if (oneB) { gsClickOn(); hm += [].slice.call(oneB.querySelectorAll('.gn,.pg')).map(x => { var r = x.getBoundingClientRect(); return r.width > 0 ? [Math.max(0, Math.round(r.left) - 3), Math.max(0, Math.round(r.top) - 4), Math.round(r.width) + 6, Math.round(r.height) + 8].join(':') : ''; }).filter(Boolean).join(';'); } if (hm !== state.ovHotSent) { state.ovHotSent = hm; hostMessage(hm); document.documentElement.classList.add('ov-hot'); } } } catch (e) { }   /* one-hot-v1: only ‹ › and the dots take clicks, measured after the chat is drawn; everything else still passes to FM */ try { var ovx = Math.max(140, (+window.__ovMax >= 300 ? +window.__ovMax : 400) - Math.max(0, root.offsetHeight - fe.offsetHeight)) + 'px'; if (fe.__mx !== ovx) { fe.__mx = ovx; fe.style.setProperty('--ovmx', ovx); } } catch (e) { }   // ov-steady-v1: the box itself stops at the window's height (no lines are taken out of the page for it any more)
     if (window.__ovGrip) { var gb = mv ? null : fe.querySelector('.ovf-grip'), gm = 'ov:grip:0:0:0:0'; if (gb) { var gr = gb.getBoundingClientRect(); if (gr.width > 0) gm = 'ov:grip:' + Math.max(0, Math.round(gr.left)) + ':' + Math.max(0, Math.round(gr.top)) + ':' + Math.round(gr.width) + ':' + Math.round(gr.height); } if (gm !== state.ovGripSent) { state.ovGripSent = gm; hostMessage(gm); } }   // grip-v1
     var any = !!(headHtml || stripHtml || want.length || fanHtml);
     // ov-mon-v1: no blanket hide on Yagobi focus; the window hides a panel only where Yagobi really covers it (any monitor setup)
@@ -24463,7 +24524,7 @@
       var ui = window.YG.mods.ovuni;
       if (ui && ui.edit) ui.edit(state.ovMove, edge, ovEditHeight());
     };
-    window.__ovMove = function (on) { state.ovMove = !!on; state.ovMoveAt = Date.now(); if (on) hostMessage('ov:moving'); try { overlayTick(state.data); } catch (e) { } ovEditMeter(); };
+    window.__ovMove = function (on) { state.ovMove = !!on; if (on && chatOff) checkChat(); state.ovMoveAt = Date.now(); if (on) hostMessage('ov:moving'); try { overlayTick(state.data); } catch (e) { } ovEditMeter(); };
     window.__ovMoved = function (fx, fy, moved) { state.ovMove = false; ovPreview = null; ovBoxApply(); window.__ovCorner(false); if (isFjW) { if (moved !== 0 && fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) saveJson('yagobi.ovfj', { v: 7, fx: +fx, fy: +fy }); state.ovMove = false; try { overlayTick(state.data); } catch (e) { } return; }   /* fj-win-v1 */ if (isCK) { if (fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) saveJson('yagobi.ovckp', { fx: +fx, fy: +fy }); state.ovMove = false; return; }   if (isRepW) { if (moved !== 0 && fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) saveJson('yagobi.ovrep', { fx: +fx, fy: +fy }); state.ovMove = false; return; }   /* rep-ov-v1 */   /* ov-ck-v1 */ if (isPP) { if (fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) saveJson('yagobi.ovpp', { fx: +fx, fy: +fy }); state.ovMove = false; try { overlayTick(state.data); } catch (e) { } return; }   /* pp-ov-v1 */ if (moved !== 0) /* drag-keep-v2: 0 = the sample was not touched */ ovMine(isNoteW ? 'gs' : isGoalW ? 'goal' : isCap ? 'cap' : 'chat', fx, fy); if (isNoteW) { if (fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) saveJson('yagobi.ovnote', { fx: +fx, fy: +fy }); state.ovMove = false; try { overlayTick(state.data); } catch (e) { } return; } if (isGoalW) { if (fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) saveJson('yagobi.ovgoal', { fx: +fx, fy: +fy }); state.ovMove = false; try { overlayTick(state.data); } catch (e) { } return; } if (isCap) { if (fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) saveJson('yagobi.ovcap', { fx: +fx, fy: +fy }); state.ovMove = false; try { overlayTick(state.data); } catch (e) { } return; } if (fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) { ovSet('fx', +fx); ovSet('fy', +fy); ovSet('place', 'free'); } state.ovMove = false; try { overlayTick(state.data); } catch (e) { } };
     var ovDrag = null, ovEnd = function () { ovDrag = null; if (window.__ovAll) hostMessage('ov:alldone'); hostMessage('ov:movedone'); };   // layout-v1: 모두 완료
     // ov-rsz-v1 (jacob 12-12 "모서리쪽 누르면서 움직이면 크기조정" · "그런건 모든 오버레이 다 적용"): every window over FM grows or shrinks
@@ -24499,7 +24560,7 @@
       ovEditMeter(!fin);
     };
     ovBoxApply();
-    setInterval(function () { if (ovzKind === 'chat' && document.documentElement.classList.contains('ov-bh')) { var r = document.getElementById('ovRoot'); if (r && r.scrollHeight > r.clientHeight) r.scrollTop = r.scrollHeight; try { var bg = r && getComputedStyle(r).backgroundColor; if (bg && bg !== r._bgv) { r._bgv = bg; r.style.setProperty('--ovrbg', /rgba\([^)]*,\s*0(\.0*)?\)$/.test(bg) ? 'rgb(22,22,22)' : bg.replace(/rgba\(([^,]+),([^,]+),([^,]+),[^)]*\)/, 'rgb($1,$2,$3)')); } } catch (e) { } } }, 1000);   // a shorter chat keeps its newest lines
+    setInterval(function () { if (!y7Paused() && ovzKind === 'chat' && document.documentElement.classList.contains('ov-bh')) { var r = document.getElementById('ovRoot'); if (r && r.scrollHeight > r.clientHeight) r.scrollTop = r.scrollHeight; try { var bg = r && getComputedStyle(r).backgroundColor; if (bg && bg !== r._bgv) { r._bgv = bg; r.style.setProperty('--ovrbg', /rgba\([^)]*,\s*0(\.0*)?\)$/.test(bg) ? 'rgb(22,22,22)' : bg.replace(/rgba\(([^,]+),([^,]+),([^,]+),[^)]*\)/, 'rgb($1,$2,$3)')); } } catch (e) { } } }, 1000);   // a shorter chat keeps its newest lines
     window.__ovZoomed = function (z) { z = +z; if (!(z >= 0.6 && z <= 2)) return; window.__ovZ = z; var k = loadJson('yagobi.ovzoom', {}) || {}; if (Math.abs(z - ovzDef) < 0.01) delete k[ovzKind]; else k[ovzKind] = Math.round(z * 100) / 100; saveJson('yagobi.ovzoom', k); document.documentElement.classList.remove('ov-rsz'); ovEditMeter(false); };
     setTimeout(function () { if ((loadJson('yagobi.ovzoom', {}) || {})[ovzKind] || ovzDef !== 1) ovzSend(); }, 400);
     window.__ovzRe = function () { ovzDef = ovzCalc(); ovzSend(); };   // fj-calm-v1: the look changed in 설정 → the goal window's default size follows
@@ -29319,7 +29380,7 @@
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-sxrep]'); if (!b) return; e.preventDefault(); e.stopPropagation(); loadMod('scoutx', function () { try { window.YG.mods.scoutx.repPop(state.data, b.getAttribute('data-sxrep'), b); } catch (er) { modDiag('scoutx.rep', er); } }); }, true); // v5.24 🔁 대체 후보 (mod-scoutx.js)
   window.__coachChat = function () { try { openCoachChat(); } catch (e) { diagNote('cochat ' + e); } };
   document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-cochat]')) { e.preventDefault(); e.stopPropagation(); openCoachChat(); } }, true);
-  setInterval(function () { if (state.data && state.fails === 0) setLive('on'); }, 5000);
+  if (!isOverlay && !isMini) setInterval(() => { if (state.data && state.fails === 0) setLive('on'); }, 5000);
   setMode('live', false);
   // v5.17: screens that live in their own files (mod-*.js), loaded the first time they are needed.
   // They get the shared helpers through window.YG and give back their screens through YG.mods.
@@ -29566,7 +29627,7 @@
   /* fb-all-v1 (6.0.30, jacob 12-16 'ㅇㅋㅇㅋ'): FM 하단 바 자동 숨기기 for 선수 기록 판 users without the lab switch. One config read per
      session tells the patch-notes choice row whether it applies (no lab switch file) and whether it was already chosen (json ui.bottom set). */
   var FB = window.YG.fbot = { ready: false, lab: false, has: false, on: false };
-  FB.probe = function () { if (FB.busy || !window.chrome || !window.chrome.webview) return; FB.busy = 1;
+  FB.probe = function () { if (y7Paused() || FB.busy || !window.chrome?.webview) return; FB.busy = 1;
     fetch('/api/infm/config', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { FB.busy = 0; if (!j) return;
       var u = j.cfg && j.cfg.ui; FB.lab = !!String(j.txt || '').trim(); FB.has = !!(u && typeof u.bottom === 'boolean'); FB.on = !!(u && u.bottom === true); FB.ready = true; }).catch(function () { FB.busy = 0; }); };
   FB.set = function (on) { on = !!on; try { localStorage.setItem('yagobi.fbot', on ? '1' : '0'); } catch (e) { }
@@ -29699,11 +29760,12 @@
   // the keyboard, and start again the moment Yagobi is used. The panel over FM (overlay) has no focus by nature: there
   // they move at 24 frames a second, and stop altogether when the PC runs on battery.
   (function animSaver() {
+    if (isOverlay || isMini) { document.documentElement.classList.add('y7-static'); return; }
     var blurAt = document.hasFocus() ? 0 : Date.now(), onBattery = false, stepping = [], stepTimer = 0, lastStep = 0, state = '';
     try { if (navigator.getBattery) navigator.getBattery().then(function (b) { var f = function () { onBattery = !b.charging; tick(); }; f(); b.addEventListener('chargingchange', f); }).catch(function () { }); } catch (e) { }
     function loops() { try { return document.getAnimations().filter(function (a) { var t = a.effect && a.effect.getTiming && a.effect.getTiming(); return t && t.iterations === Infinity; }); } catch (e) { return []; } }
     function want() {
-      if (document.hidden) return 'stop';
+      if (document.hidden || (window.__y7Windows?.active)) return 'stop';
       if (isOverlay) return onBattery ? 'stop' : 'step';
       return !document.hasFocus() && blurAt && Date.now() - blurAt > 3000 ? 'stop' : 'run';
     }
@@ -29712,6 +29774,7 @@
       stepping.forEach(function (a) { try { if (a.playState === 'paused') a.currentTime = (a.currentTime || 0) + dt; } catch (e) { } });
     }
     function tick() {
+      if (y7Paused() && !stepTimer) return;
       var w = want(), list = loops();
       if (w === 'run') { list.forEach(function (a) { try { if (a.playState === 'paused' && a.__ySaver) { a.__ySaver = 0; a.play(); } } catch (e) { } }); stepping = []; }
       else list.forEach(function (a) { try { if (a.playState === 'running') { a.pause(); a.__ySaver = 1; } } catch (e) { } });
@@ -29730,6 +29793,7 @@
   // GitHub #159: the top bar folds step by step (short labels → icons → less used buttons) so the window buttons
   // (─ ☐ ✕) stay on screen. A change in the pills can only fold more (one layout read); a resize works it out again.
   (function topFit() {
+    if (isOverlay || isMini) return;
     var top = document.querySelector('header.top'), st = top && top.querySelector('.state'); if (!st) return;
     var N = 5, n = 0, t = 0, full = false;
     function over() {
@@ -29789,8 +29853,16 @@
   window.YG.cdItems = function (d) { try { return cdItems(d); } catch (e) { return []; } };
   window.YG.recGo = recGo; window.YG.recPush = recPush; window.YG.recChip = recChip;
   try { window.YG.cupAggOf = cupAggOf; window.YG.mStage = mStage; } catch (e) { }   /* mStage: cup-next-v1 (FT report) */   // cup-agg-v1: the big v6 board (mod-rooms → mod-sbslim op.line)
+  if (isOverlay && !isPP && !isCK && !isRepW && !isFjW && !isNoteW && !isGoalW && !isCap) {
+    checkChat();
+    window.addEventListener('storage', e => {
+      if (!e.key || e.key === 'yagobi.overlay' || e.key === 'yagobi.fanchat') checkChat();
+    });
+  }
   poll();
-  setTimeout(checkUpdate, 1500);
-  setTimeout(function () { askUpdateCheck(false); }, 3000); // a fresh look at GitHub each time the window opens
-  setInterval(checkUpdate, 30 * 60 * 1000);
+  if (!isOverlay && !isMini) {
+    setTimeout(checkUpdate, 1500);
+    setTimeout(function () { askUpdateCheck(false); }, 3000);
+    setInterval(checkUpdate, 30 * 60 * 1000);
+  }
 })();

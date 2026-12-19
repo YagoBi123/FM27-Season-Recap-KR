@@ -23,11 +23,26 @@
   function prevSet(v) { UI.prev = v; try { localStorage.setItem('yagobi.uiskin.prev', v); } catch (e) { } }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   var HOME = 'claude-classic';   // sk-def-v1: 먹빛 = the default skin (nothing chosen → 먹빛)
-  function all() { var h = SKINS.filter(function (s) { return s.id === HOME; }); return h.concat([DEF], SKINS.filter(function (s) { return s.id !== HOME; })); }
+  // Layout presets. SKINS between the generator markers remains untouched.
+  var S7='yagobi-seven', L6='yg6-legacy';
+  function layouts() {
+    var ink=SKINS.find(function(s){return s.id===HOME;});
+    if(!ink || !Y.mods.rooms?.bridge?.choose7 || Y.state?.data?.archive)return [];
+    return [
+      {id:S7,name:'새 야고비',author:'7.0',desc:'다섯 방 · 짙은 남색과 청록 데이터 데스크',modes:DEF.modes,r:1,
+       pv:{dark:['#0c192a','#12243a','#1a3148','#31506a','#f1f6ff','#bacdda','#f5b849'],black:['#000000','#10151c','#18232e','#384957','#ffffff','#c6d3e2','#f5b849'],light:['#e9eff3','#ffffff','#f1f5f7','#c7d4df','#12243a','#40576b','#177267']}},
+      Object.assign({},ink,{id:L6,name:'먹빛 · 구버전',author:'야고비 6',desc:'예전 야고비 6 화면 그대로 써요. 새 기능은 새 야고비에서만 보여요.'})
+    ];
+  }
+  function all() { var h = SKINS.filter(function (s) { return s.id === HOME; }); return layouts().concat(h,[DEF], SKINS.filter(function (s) { return s.id !== HOME; })); }
   function listed(c) { return all().filter(function (s) { var f = famOf(s.id); return s.id === 'default' ? c === 'default' || UI.sel === 'default' : !f || f[0] === s.id; }).sort(function (x, y) { var r = function (s) { return s.id === HOME ? 0 : famOf(s.id) ? 1 : 2; }; return r(x) - r(y); }); }   // 먹빛 → 분석실 → 나머지   // th-tidy-v1: 기존 야고비 = 비상용 (쓰는 중일 때만 보임)
   function byId(id) { return all().filter(function (s) { return s.id === id; })[0] || DEF; }
   // sk-def-v1b (Fable): nothing chosen + 먹빛 failed to load → the screen shows the old look, so the picker says so too
-  function cur() { try { var v = localStorage.getItem('yagobi.uiskin') || ''; if (!v) { var a = ''; try { a = Y.uiSkin(); } catch (e) { a = HOME; } return a === HOME ? HOME : 'default'; } return v === 'default' || SKINS.some(function (s) { return s.id === v; }) ? v : 'default'; } catch (e) { return 'default'; } }
+  function cur() { try {
+    var kind=Y.mods.rooms?.bridge?.theme7?.();
+    if(layouts().length && kind===S7)return S7;
+    if(layouts().length && kind==='legacy' && (localStorage.getItem('yagobi.uiskin')||HOME)===HOME)return L6;
+    var v = localStorage.getItem('yagobi.uiskin') || ''; if (!v) { var a = ''; try { a = Y.uiSkin(); } catch (e) { a = HOME; } return a === HOME ? HOME : 'default'; } return v === 'default' || SKINS.some(function (s) { return s.id === v; }) ? v : 'default'; } catch (e) { return 'default'; } }
   function theme() { var t = document.documentElement.getAttribute('data-theme'); return t === 'light' || t === 'black' ? t : 'dark'; }
   function bad() { try { var b = (localStorage.getItem('yagobi.uiskin.bad') || '').split('|'); return b[0] && Date.now() - (+b[2] || 0) < 7 * 864e5 ? b[0] : ''; } catch (e) { return ''; } }
   function accNow() { return (getComputedStyle(document.documentElement).getPropertyValue('--acc') || '').trim() || '#f2ad3d'; }
@@ -57,7 +72,7 @@
   }
   function card1(s, c, b, on, sel) {
     return '<button type="button" class="usk-card' + (on ? ' on' : '') + (sel ? ' sel' : '') + '" data-uisk="' + esc(s.id) + '" aria-pressed="' + (sel ? 'true' : 'false') + '" title="' + esc(s.name + ' · ' + s.desc) + '">'
-      + pvHtml(s) + '<span class="usk-t"><b>' + esc(s.name) + (famOf(s.id) ? (famOf(s.id)[0] === HOME ? ' · 기본' : '') : s.id === HOME ? ' · 기본' : '') + '</b><i class="usk-by">' + esc(s.author) + '</i></span><small>' + esc(s.desc) + '</small>'
+      + pvHtml(s) + '<span class="usk-t"><b>' + esc(s.name) + (s.id===HOME ? ' · 5방' : '') + '</b><i class="usk-by">' + esc(s.author) + '</i></span><small>' + esc(s.desc) + '</small>'
       + (on ? '<em class="usk-on">✓ 사용 중</em>' : sel ? '<em class="usk-sv">👁 미리보는 중</em>' : '') + (b === s.id && !on ? '<em class="usk-bad">⚠ 지난번에 못 불러왔어요</em>' : '')
       + (!has(s, theme()) ? '<em class="usk-mn">' + (theme() === 'light' ? '화이트에선 기본 모양' : '다크 전용') + '</em>' : '') + '</button>';
   }
@@ -102,14 +117,14 @@
     var h = '';
     // th-main-v1 (jacob 12-17 16:58 KST "우리는 두개를 메인으로 … 픽셀이랑 먹빛"): 먹빛 + 픽셀 타운 = big main cards on top, the rest below as 다른 테마
     var mh = '';
-    listed(c).forEach(function (s) { var f = famOf(s.id), m = s.id === HOME || (f && f[0] === HOME) || s.id === 'pixel-town'; if (m) mh += '<div class="usk-mc' + (s.id === 'pixel-town' ? ' pt' : '') + '">' + card(s, c, b) + '</div>'; else h += card(s, c, b); });
+    listed(c).forEach(function (s) { var f = famOf(s.id), m = s.id === S7 || s.id === L6 || s.id === HOME || (f && f[0] === HOME) || s.id === 'pixel-town'; if (m) mh += '<div class="usk-mc' + (s.id === 'pixel-town' ? ' pt' : '') + '">' + card(s, c, b) + '</div>'; else h += card(s, c, b); });
     h = (mh ? '<div class="usk-mh">메인 테마</div><div class="usk-main">' + mh + '</div><div class="usk-mh sub">다른 테마</div>' : '') + h;
     var s = byId(UI.sel), same = s.id === c;
     host.innerHTML = '<div class="usk-wrap"><div class="usk-grid">' + h + '</div>'
       + '<div class="usk-prev"><div class="usk-ph"><b>' + esc(s.name) + '</b><span class="usk-by">' + esc(s.author) + '</span>' + seg(VW, UI.vw, 'data-uskvw', '미리볼 화면') + seg(TH, UI.th, 'data-uskth', '미리볼 밝기') + '</div>'
       + big(s, UI.th, UI.vw)
       + '<div class="usk-act">' + (same ? '<span class="usk-now">✓ 지금 쓰는 테마예요</span>' : '<button type="button" class="primary sm" data-uskapply="' + esc(s.id) + '">적용</button><span class="usk-now">적용하기 전까진 지금 테마(' + esc(byId(c).name) + ') 그대로예요</span>')
-      + (c !== HOME ? '<button type="button" class="ghost sm" data-uskapply="' + HOME + '">↺ 기본 테마(먹빛)으로</button>' : '')
+      + (c !== HOME ? '<button type="button" class="ghost sm" data-uskapply="' + HOME + '">↺ 먹빛 5방으로</button>' : '')
       + (UI.prev && UI.prev !== c ? '<button type="button" class="ghost sm" data-uskapply="' + esc(UI.prev) + '">↶ 바로 전 (' + esc(byId(UI.prev).name) + ')</button>' : '') + '</div></div></div>'
       + '<div class="usk-msg" role="status">' + (host._msg || '카드를 누르면 미리보기만 바뀌어요 · [적용]을 눌러야 저장돼요 · 테마 파일이 고장 나면 저절로 기존 야고비 모습으로 돌아가요') + '</div>';
   }
@@ -170,7 +185,11 @@
   function apply(host, id) {
     var was = cur(); if (id === was) return;
     prevSet(was); UI.sel = id; host._msg = id === 'default' || id === HOME ? '' : '바꾸는 중…'; paint(host);
-    try { Y.uiSkin(id); } catch (e) { }
+    try {
+      if (layouts().length) {
+        if(Y.mods.rooms.bridge.choose7(id)) { host._msg='✓ '+byId(id).name+' 적용';paint(host); }
+      } else Y.uiSkin(id);
+    } catch (e) {host._msg='테마를 바꾸지 못했어요.';paint(host);}
     if (id === 'default') { host._msg = '✓ 기존 야고비 모습으로 돌아왔어요'; paint(host); }
   }
   function focusBack(host, sel) { var e = host.querySelector(sel); if (e) try { e.focus(); } catch (er) { } }

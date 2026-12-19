@@ -25,6 +25,19 @@ namespace SeasonReview
         // with its own hover handlers that a panel re-render does not clear.
         private bool _toastHot, _toastLmbWasDown;
         private readonly List<object> _toastHover = new();
+        private InFmMover _sevenToastMove;
+        private VisualElement _sevenToastCard;
+        private Action _sevenToastClose;
+        private bool _sevenToastParked;
+
+        private void ParkSevenToast(bool park)
+        {
+            if (_sevenToastCard == null || _sevenToastParked == park) return;
+            _sevenToastParked = park;
+            _sevenToastCard.style.display = new StyleEnum<DisplayStyle>(park ? DisplayStyle.None : DisplayStyle.Flex);
+            if (park) _sevenToastMove.ClearHot();
+            DirtySeven();
+        }
 
         private void TickToast()
         {
@@ -37,7 +50,13 @@ namespace SeasonReview
                         HideToast();
                         return;
                     }
-                    var lmbDown = IsDown(VkLButton) && GameHasFocus();
+                    if (_sevenToastCard != null)
+                    {
+                        ParkSevenToast(_ifAside || _ifAsideChanged || _open);
+                        if (!_sevenToastParked)
+                            _sevenToastMove.Tick(this, "", true, _sevenToastClose ??= () => _toastUntil = DateTime.MinValue);
+                    }
+                    var lmbDown = _sevenToastCard == null && IsDown(VkLButton) && GameHasFocus();
                     if (_toastHot && _toastLmbWasDown && !lmbDown)
                     {
                         Plugin.L.LogInfo("Notice: closed by its × (pointer up).");
@@ -47,6 +66,7 @@ namespace SeasonReview
                 }
                 if (_toastObject != null && DateTime.UtcNow >= _toastUntil) HideToast();
                 if (_toastObject != null || !GameHasFocus()) return;
+                if (_sevenId != null && (_ifAside || _ifAsideChanged || _open)) return;
                 if (_controller.HasAchievementToast)
                 {
                     if (_controller.TakeAchievementToast() is { } toast) ShowToast(toast);
@@ -88,6 +108,8 @@ namespace SeasonReview
 
             var best = toast.Badges.Count > 0 ? toast.Badges[0].Tier : BadgeTier.Gold;
             var accent = MedalColor(best);
+            bool seven = _sevenId != null && _moveOn && !_moveBroken;
+            if (seven) accent = _sevenLook.Accent;
             var card = Keep(new VisualElement());
             card.style.width = new StyleLength(390f);
             var (padRight, padBottom) = TaskbarInset();   // toast-taskbar-v1
@@ -96,7 +118,12 @@ namespace SeasonReview
             // Auto margins push the card into the bottom-right corner of the full-screen root.
             card.style.marginTop = new StyleLength(StyleKeyword.Auto);
             card.style.marginLeft = new StyleLength(StyleKeyword.Auto);
-            card.style.backgroundColor = new StyleColor(BoxBg);
+            if (seven)
+            {
+                card.style.position = new StyleEnum<Position>(Position.Absolute);
+                card.style.marginLeft = card.style.marginRight = card.style.marginTop = card.style.marginBottom = new StyleLength(0f);
+            }
+            card.style.backgroundColor = new StyleColor(seven ? _sevenLook.Bg : BoxBg);
             card.style.borderTopWidth = card.style.borderBottomWidth = card.style.borderRightWidth = new StyleFloat(1f);
             card.style.borderTopColor = card.style.borderBottomColor = card.style.borderRightColor =
                 new StyleColor(new Color(accent.r, accent.g, accent.b, 0.55f));
@@ -110,13 +137,15 @@ namespace SeasonReview
             if (_rows) head.style.flexDirection = _rowDirection;
             head.style.alignItems = new StyleEnum<Align>(Align.Center);
             head.style.marginBottom = new StyleLength(6f);
-            var title = Keep(Text(PanelText.Bold(_toastPlain ? toast.Title : "★ " + toast.Title), 17f, AccentColor, rich: true, wrap: false));
+            var title = Keep(Text(PanelText.Bold(_toastPlain ? toast.Title : "★ " + toast.Title), 17f, seven ? _sevenLook.Accent : AccentColor, rich: true, wrap: false));
             title.style.flexGrow = new StyleFloat(1f);
             title.style.flexShrink = new StyleFloat(1f);
             title.style.minWidth = new StyleLength(0f);
             head.Add(title);
-            Try(() => head.Add(ToastCloseButton()));
+            if (!seven) Try(() => head.Add(ToastCloseButton()));
             card.Add(head);
+            var content = seven ? Keep(new VisualElement()) : card;
+            if (seven) card.Add(content);
 
             foreach (var badge in toast.Badges)
             {
@@ -141,22 +170,31 @@ namespace SeasonReview
                 copy.Add(Keep(Text(PanelText.Bold(badge.Name), 14.5f, TextColor, rich: true, wrap: false)));
                 if (!string.IsNullOrEmpty(badge.Detail)) copy.Add(Keep(Text(badge.Detail, 12f, DimColor)));
                 line.Add(copy);
-                card.Add(line);
+                content.Add(line);
             }
             if (!string.IsNullOrEmpty(toast.More))
             {
                 var more = Keep(Text(toast.More, 12f, DimColor, wrap: _toastPlain));
                 more.style.marginTop = new StyleLength(6f);
-                card.Add(more);
+                content.Add(more);
             }
             if (!string.IsNullOrEmpty(toast.Hint))
             {
                 var hint = Keep(Text(toast.Hint, 11f, DimColor));
                 hint.style.marginTop = new StyleLength(8f);
-                card.Add(hint);
+                content.Add(hint);
             }
             foreach (var element in created) element.pickingMode = PickingMode.Ignore;
             root.Add(card);
+            if (seven)
+            {
+                _sevenToastCard = card;
+                _sevenToastParked = false;
+                _sevenToastMove ??= new InFmMover("toast", true, true) { OnlyThis = true };
+                _sevenToastMove.AttachHeader(this, head, card, card, _sevenLook, true, 28f + padRight, 158f, 390f,
+                    fold => content.style.display = new StyleEnum<DisplayStyle>(fold ? DisplayStyle.None : DisplayStyle.Flex));
+                ParkSevenToast(_ifAside || _ifAsideChanged || _open);
+            }
         }
 
         /// <summary>The "×" in the notice's corner. It only marks the notice as over; the next tick removes it
@@ -236,6 +274,13 @@ namespace SeasonReview
 
         private void HideToast()
         {
+            if (_sevenToastCard != null)
+            {
+                try { _sevenToastMove.Detach(); } catch (Exception) { }
+                _sevenToastCard = null;
+                _sevenToastParked = false;
+                DirtySeven();
+            }
             _monthToastVisible = false;
             try { if (_toastObject != null) UnityEngine.Object.Destroy(_toastObject); }
             catch (Exception e) { Plugin.L.LogWarning("Could not remove the achievement notice: " + e.Message); }

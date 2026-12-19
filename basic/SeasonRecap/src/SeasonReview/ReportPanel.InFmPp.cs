@@ -443,7 +443,7 @@ namespace SeasonReview
                 // ppmix-v1: rebuild cleanly if scale, thin mode, or pp.cols selection/order changed
                 if (_ppObject != null && (_ppBuiltFour != wantFour || _ppBuiltThin != wantThin || _ppBuilt720 != want720
                     || (_ppBuiltFour && Math.Abs(_ppBuiltScale - PpPanelScale()) > .001f)
-                    || (now >= _ppNextData && _ppBuiltColsSig != CurrentPpColsSig())))
+                    || ((_sevenId == null || !_mvPp.Folded) && now >= _ppNextData && _ppBuiltColsSig != CurrentPpColsSig())))
                     HideInFmPp("scale/thin/cols switch");
                 if (_ppObject == null || _ppSteps != null)
                 {
@@ -452,6 +452,14 @@ namespace SeasonReview
 
                 _mvPp.Tick(this, ppKey, _ppVisible, _ppCloseAction ??= () => SetPpVisible(false));
                 if (_mvPp.IsClosed(ppKey)) return;
+                if (_sevenId != null && _mvPp.Folded)
+                {
+                    // Leave the handle live. Discard unpublished rows and don't ask for new players.
+                    if (_ppPending != null) DropPpData();
+                    _ppNextData = default;
+                    SetPpVisible(true);
+                    return;
+                }
                 TickInFmPpBench();
                 TickPpOverlapWhy(ppKey, now);   // pp-overlap-why-v1 (lab, log only)
                 if (_pp4?.RepeatScroll == true) ApplyPp4Scroll(_pp4, false);

@@ -106,6 +106,7 @@ namespace SeasonReview {
             {
                 if (_owner == null || !ReferenceEquals(_owner._activeResize, this)) return;
                 _owner._activeResize = null;
+                _owner.DirtySeven();
                 if (!save) { _saveAfterFit = false; return; }
                 // The last resize can arrive in the same frame as mouse-up.
                 // Wait for Yoga to resolve the actual opposite edge before saving.
@@ -132,6 +133,7 @@ namespace SeasonReview {
             internal void SyncResize(ReportPanel owner, VisualElement host, VisualElement box, bool right)
             {
                 right = Id == "bar" && owner._fmBoard == "cover" && !HasCustomPos ? false : right;
+                if (owner._sevenId != null && SevenHidden && ReferenceEquals(box, _scaleBox) && box != null && !Placing) return;
                 if (_fitResize && ReferenceEquals(box, _scaleBox) && box != null) FinishResizeLayout();
                 try {
                     bool same = ReferenceEquals(host, _scaleHost) && ReferenceEquals(box, _scaleBox);
@@ -238,12 +240,13 @@ namespace SeasonReview {
                         return;
                     }
                     PinEdge(r);
-                    float left = r.xMin - _nudgeX, top = r.yMin - _nudgeY;
+                    float left = r.xMin - _nudgeX - _sevenX, top = r.yMin - _nudgeY - _sevenY;
                     float desired = left + PpPx(Axes.OffsetX);
                     float wantedTop = top + PpPx(Axes.OffsetY);
                     if (Id == "push-bc") sh = Mathf.Min(sh, PpPx(822f));
                     float x = r.width > sw && _rightCorner ? sw - r.width : Mathf.Clamp(desired, 0f, Mathf.Max(0f, sw - r.width));
                     Nudge(x - left, LimitTop(wantedTop, sh - r.height) - top);
+                    _owner?.DirtySeven();
                     if (_saveAfterFit && !_pin) { _saveAfterFit = false; SaveResize(); }
                 } catch (Exception ex) { FailResize(ex); }
             }
@@ -251,7 +254,7 @@ namespace SeasonReview {
             private void Nudge(float x, float y)
             {
                 if (Mathf.Abs(x - _nudgeX) < .1f && Mathf.Abs(y - _nudgeY) < .1f) return;
-                _scaleHost.style.translate = new StyleTranslate(new Translate(new Length(x), new Length(y), 0f));
+                TranslateSeven(x, y);
                 _nudgeX = x; _nudgeY = y;
             }
 
@@ -310,11 +313,14 @@ namespace SeasonReview {
                     header.pickingMode = PickingMode.Position; RegisterHover(header, v => _hdrHot = v);
                     // win-gear-v1 (jacob 12-19 14:18 KST '창마다 ⚙ (칩 없앰)'): ⚙ before –/× opens the same 경기 화면에 띄우는 것 list
                     _gearBtn = MakeBtn(p, "", look, () => _gearAsk = true, 8f);
-                    GearGlyph(_gearBtn, look.Light ? new Color(0.1f, 0.1f, 0.12f, 1f) : Color.white, look.Light ? new Color(1f, 1f, 1f, 0.96f) : new Color(0.05f, 0.06f, 0.08f, 0.92f));   // win-gear-v2: FM UI font has no ⚙ (PC m7 tofu)
+                    if (p._sevenId != null) GearGlyph(_gearBtn, p._sevenLook.Bg, p._sevenLook.Accent);
+                    else GearGlyph(_gearBtn, look.Light ? new Color(0.1f, 0.1f, 0.12f, 1f) : Color.white, look.Light ? new Color(1f, 1f, 1f, 0.96f) : new Color(0.05f, 0.06f, 0.08f, 0.92f));   // win-gear-v2: FM UI font has no ⚙ (PC m7 tofu)
                     _minBtn = MakeBtn(p, Folded ? "+" : "–", look, () => _minAsk = true, 4f);
                     _xBtn = MakeBtn(p, "×", look, () => _closeAsk = true, 4f);
                     header.Add(_gearBtn); header.Add(_minBtn); header.Add(_xBtn);
+                    if (p._sevenId != null) p.SevenFrame(_box, _gearBtn, _minBtn, _xBtn);
                     _headerHover = p.HoverReveal(_box, _gearBtn, _minBtn, _xBtn);   // hover-btn-v1 (jacob 12-14 15:15 '최소화랑 x 마우스 올려놔야 나오게')
+                    if (_headerHover != null) _headerHover.Seven = this;
                     SyncResize(p, _holder, _box, UseRight);
                     if (AlwaysPlace || HasCustomPos) ApplyPlace();
                     ApplyFold();
@@ -344,6 +350,7 @@ namespace SeasonReview {
                 {
                     PlaceButtons(_box);
                     _gripHover = p.HoverReveal(_box, _grip);
+                    if (_gripHover != null) _gripHover.Seven = this;
                     if (_holder != null && !ReferenceEquals(_holder, _box) && _headerHover != null)
                         _headerHover.Editor = this;
                     ApplyFold();
@@ -404,7 +411,7 @@ namespace SeasonReview {
                 { UndockEdit(); return false; }
 
                 float font = Mathf.Max(14f, 12f / (k * u));
-                float inset = 13f + 2f * (band - 5f);
+                float inset = _owner?._sevenId == null ? 13f + 2f * (band - 5f) : 18f + 3f * (band - 5f);
                 Rect local = _box.layout;
                 float above = r.yMin - gap - h, below = r.yMax + gap;
                 bool top = StripClear(r, above, h, screenH);
@@ -478,6 +485,7 @@ namespace SeasonReview {
 
             public void Tick(ReportPanel p, string matchKey, bool visible, Action onClosed) {
                 if (Id != "subq" && (p._ifAside || p._ifAsideChanged)) return;
+                if (p._sevenId != null && SevenShelved && !Placing) return;
                 if (visible && _fitResize && _scaleBox != null) FinishResizeLayout();
                 if (Id == "subq" && ReferenceEquals(p._activeResize, this) && p._ifAside) DragResize();
                 if (_holder != null && _scaleHost != null && !_resizeFailed && ((_corner != null) != _resizeOn))
@@ -495,6 +503,7 @@ namespace SeasonReview {
                     bool lmb = IsDown(VkLButton) && GameHasFocus();
                     if (lmb && !_lmbWas && (_hdrHot || _editHot) && !_btnHot && !_rszHot && !ReferenceEquals(p._activeResize, this)
                         && (Id != "pp" || !p._mvSub.Placing) && GetCursorPos(out var pt)) {
+                        AdoptSevenOffset();
                         if (_nudgeX != 0f || _nudgeY != 0f)
                         {
                             if (HasCustomPos || AlwaysPlace)
@@ -520,7 +529,7 @@ namespace SeasonReview {
                         _x = Mathf.Clamp(UseRight ? _dragX - dx : _dragX + dx, 0f, Mathf.Max(0f, refW - w));
                         _y = LimitTop(_dragY + dy, refH - CurrentHeight());
                         HasCustomPos = true; ApplyPlace();
-                    } else if (!lmb && _dragging) { _dragging = false; Save(); }
+                    } else if (!lmb && _dragging) { _dragging = false; Save(); p.DirtySeven(); }
                     _lmbWas = lmb;
                 } catch (Exception e) { if (Id == "subcard") p.FailSub(e); else p.FailInFmMove(Id, e); }
                 finally { try { p.RecordMoveTicks(t0); } catch (Exception) { } }
@@ -582,6 +591,7 @@ namespace SeasonReview {
             }
 
             public void ApplyFold() {
+                _owner?.DirtySeven();
                 UndockEdit();
                 if (_minBtn != null) _minBtn.text = Folded ? "+" : "–";
                 if (_foldLbl != null) _foldLbl.style.display = new StyleEnum<DisplayStyle>(Folded ? DisplayStyle.Flex : DisplayStyle.None);
@@ -597,6 +607,7 @@ namespace SeasonReview {
             }
 
             public void Detach() {
+                ReleaseSevenOffset();
                 // Header and thin grip have independent hover records. Drop just
                 // those owned by this attachment, never another piece on this box.
                 if (_headerHover != null) _owner?._hovSets.Remove(_headerHover);
@@ -723,7 +734,7 @@ namespace SeasonReview {
 
         // hover-btn-v1 (jacob 12-14 15:15): –/× show only while the mouse is over that piece (settings 'ui.hover', txt '-hoverbtn' = always shown).
         // One cursor read per 80 ms for all pieces; buttons use visibility so nothing moves when they appear.
-        private sealed class HoverSet { public InFmMover Editor; public VisualElement Box; public VisualElement[] Btns; public bool Shown = true, Edges; }
+        private sealed class HoverSet { public InFmMover Editor, Seven; public VisualElement Box; public VisualElement[] Btns; public bool Shown = true, Edges; }
         private readonly List<HoverSet> _hovSets = new();
         private int _hovAt; private bool _uiHover = true, _uiThin = true;
         // win-gear-v2: the settings mark drawn from boxes (three rails + knobs, same idea as the 빠른 설정 icon), sized in % of its button.
@@ -826,6 +837,8 @@ namespace SeasonReview {
                 var h = _hovSets[i];
                 try {
                     if (h.Box == null) { _hovSets.RemoveAt(i); continue; }   // hover-fix-v1 (PC 005b63fc: '.panel' through the game's wrapper dropped every set → buttons never came back)
+                    if (_sevenId != null && ((h.Seven != null && h.Seven.SevenHidden)
+                        || (!_moVisible && ReferenceEquals(h.Box, _moCard)))) continue;
                     bool show = !h.Edges && !_uiHover;
                     if (!show && have) {
                         if (!ReferenceEquals(measured, h.Box)) { bounds = h.Box.worldBound; measured = h.Box; }

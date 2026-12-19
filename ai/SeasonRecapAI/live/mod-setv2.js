@@ -152,6 +152,73 @@
     main.prepend(title,home);
     const api={ov,root,main,b,nav,q,home,title,icon,esc,hooks,basic,group:()=>current,go,jump,refresh,openResult:null};
     let current='home';
+    // Main settings and the in-match checklist share one owner and one event path.
+    // Keep the old full editors as drill-downs, including the lab visibility checks.
+    let combined=false, board=null, bar=null;
+    const duo=one(home,'.sv-duo'), entry=one(nav,'[data-sv-go="web"]'), original=duo.innerHTML, titleWeb=entry.innerHTML;
+    function leaveBoard() { if (board) Y.mods.ovck?.leaveSettings?.(board); }
+    function openBoard() {
+      if(!board)return;
+      board.textContent='표시 항목을 읽는 중…';
+      const ready=()=>ov.isConnected && current==='board' && !b.hidden;
+      const fail=()=>{if(ready())board.textContent='목록을 열지 못했어요. 위의 상세 설정에서 창과 FM 안 표시를 각각 확인하세요.'};
+      hooks.loadMod('ovck',()=>{
+        if(!ready())return;
+        if(!Y.ovck||!Y.mods.ovck?.mountSettings)return fail();
+        Y.mods.ovck.mountSettings(board);
+      },fail);
+    }
+    function setupDeck() {
+      const enabled=document.body.classList.contains('yg5');
+      if(!ov.isConnected || combined===enabled)return;
+      combined=enabled;
+      one(nav,'[data-sv-go="fm"]').hidden=combined;
+      if(!combined) {
+        leaveBoard();board.remove();bar.remove();bar=board=null;
+        entry.innerHTML=titleWeb;duo.innerHTML=original;
+        if(current==='board')go('web');
+        else if(current==='home')shortcuts();
+        return;
+      }
+      board=mark(document.createElement('section'),'board',true);
+      bar=document.createElement('div');
+      bar.hidden=!['board','web','fm'].includes(current);
+      board.classList.add('sv-away');
+      entry.innerHTML=icon('web')+'경기 오버레이';
+      duo.innerHTML='<button type="button" data-sv-go="web" class="sv-well sv-hero sv-bridge">'+
+        '<span class="sv-bar">'+icon('web')+'<strong>경기 오버레이</strong><span data-sv-status="web"></span><span data-sv-status="fm"></span></span>'+
+        '<span class="sv-blurb"><b>FM 위 별도 창과 FM 안 빠른 설정</b>22개 항목에서 창을 켜고, 자막·선수 기록 판·골 연출을 어디에 띄울지 고르세요.'+icon('arrow')+'</span></button>';
+      board.classList.add('sv-board');board.setAttribute('aria-label','경기 오버레이 통합 설정');
+      bar.className='sv-wide sv-deck';
+      bar.innerHTML=[['board','한눈에 보기'],['web','별도 창 상세'],['fm','FM 안 상세']].map(([k,label])=>
+        '<button type="button" data-sv-deck="'+k+'">'+label+'</button>').join('');
+      bar.onclick=e=>{const key=e.target.closest('button')?.dataset.svDeck;if(key)go(key,true)};
+      title.appendChild(bar);b.prepend(board);
+
+      css(`html[data-y7skin="yagobi-seven"] .sv-open.st-ov .st-box.sv2{
+          --sv-bg:var(--seven-bg,#0b192b);--sv-p:var(--seven-panel,#12243a);--sv-f:var(--seven-ink,#f1f6ff);--sv-m:var(--seven-dim,#c0d1e3);
+          --sv-a:var(--seven-hot,#f5b849);--sv-h:var(--seven-line,#31506a);--sv-x:var(--seven-soft,#1a3148);--bg2:var(--seven-bar,#0e2035)}
+        .st-ov .sv2 .sv-deck{display:flex;gap:4px;flex-wrap:wrap;flex:none;margin-left:auto}
+        .st-ov .sv2 .sv-head:has(.sv-deck:not([hidden])){flex-wrap:wrap}
+        .st-ov .sv2 .sv-head:has(.sv-deck:not([hidden]))>div:first-child{flex:1 1 420px}
+        .st-ov .sv2 .sv-deck button{padding:7px 11px;background:var(--sv-p);border:1px solid var(--sv-h);border-radius:8px;color:var(--sv-f);font:inherit;font-weight:650}
+        .st-ov .sv2 .sv-deck button:hover{border-color:var(--sv-a)}
+        .st-ov .sv2 .sv-deck button[aria-pressed=true]{background:var(--sv-a);color:var(--sv-bg);border-color:var(--sv-a)}
+        .st-ov .sv2 .sv-bridge{grid-column:1/-1}
+        .st-ov .sv2 .sv-bridge .sv-bar{padding-bottom:0}
+        .st-ov .sv2 .sv-bridge [data-sv-status=fm]{margin-left:0;border-left:1px solid var(--sv-h);padding-left:12px}
+        .st-ov .sv2[data-sv-page=board] .sv-body{gap:9px}
+        @media(max-height:760px){.st-ov .sv2[data-sv-page=board] .sv-kicker{display:none}.st-ov .sv2[data-sv-page=board] .sv-head{margin-bottom:7px}
+        .st-ov.st-tabs .sv2[data-sv-page=board] .st-main{padding-top:8px;padding-bottom:6px}
+        .st-ov.st-tabs .sv2[data-sv-page=board] .sv-head h2{font-size:22px;margin:2px 0}
+        .st-ov.st-tabs .sv2[data-sv-page=board] .sv-head p{font-size:13px;line-height:1.4}}`,'sv2-deck');
+      if(current==='home')shortcuts();
+    }
+    setupDeck();
+    const layoutWatch=new MutationObserver(setupDeck);
+    layoutWatch.observe(document.body,{attributes:true,attributeFilter:['class']});
+    ov.addEventListener('sv2-close',()=>{layoutWatch.disconnect();leaveBoard()},{once:true});
+
     function shortcuts() {
       const opts=[
         ['screen','font','화면 배율','[data-nszoom]',one(root,'[data-nszoom].on')?.textContent],
@@ -179,24 +246,33 @@
       if(api.sync&&basic()&&one(main,'.sv-result[data-sv-at=ai]'))api.sync();
     }
     function go(k, focus) {
-      if(!Object.hasOwn(meta,k)||k==='ai'&&basic())k='home';
+      const view=board && k==='board';
+      if((!view&&!Object.hasOwn(meta,k))||k==='ai'&&basic())k='home';
+      if(board){
+        leaveBoard();
+        bar.hidden=!['web','fm','board'].includes(k);
+        many(bar,'button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.svDeck===k?'true':'false'));
+      }
       current=k;ov.classList.remove('sv-legacy');
       many(root,'.sv-mark').forEach(n=>n.classList.remove('sv-mark'));
       if(api.hideResults)api.hideResults();
       if(q.value){q.value='';hooks.filter()}
-      one(title,'h2').textContent=meta[k][0];one(title,'p').textContent=meta[k][2];one(title,'.sv-kicker').textContent=meta[k][1];
+      const heading=view?['경기 오버레이','MATCH DISPLAY','자막·선수 기록 판·골 연출은 별도 창과 FM 안 중 한쪽만 고르세요.']:meta[k];
+      one(title,'h2').textContent=heading[0];one(title,'p').textContent=heading[2];one(title,'.sv-kicker').textContent=heading[1];
       home.hidden=k!=='home'; b.hidden=!home.hidden;
       root.dataset.svPage=k;
-      many(nav,'[data-sv-go]').forEach(x=>x.setAttribute('aria-current',x.dataset.svGo===k?'page':'false'));
+      many(nav,'[data-sv-go]').forEach(x=>x.setAttribute('aria-current',x.dataset.svGo===(board&&!bar.hidden?'web':k)?'page':'false'));
       many(b,'[data-sv-owner]').forEach(x=>x.classList.toggle('sv-away',x.dataset.svOwner!==k));
       const fold=one(root,'#st-infmset');
       if(fold)fold.open=k==='fm';
+      if(view)openBoard();
       if(api.onGroup)api.onGroup(k);
       refresh(); main.scrollTop=0;
       if(focus)one(title,'h2').focus({preventScroll:true});
     }
     function jump(s,g) {
       const target=typeof s==='string'?one(root,s):s;
+      if(board&&target===board)return go('board',true);
       const owner=section(target);
       go(owner?.dataset.svOwner||g||'home');
       if(!target||!target.isConnected)return;
@@ -211,7 +287,7 @@
     }
     root.addEventListener('click',e=>{
       const t=e.target.closest('[data-sv-go]');
-      if(t)go(t.dataset.svGo,true);
+      if(t)go(combined&&['web','fm'].includes(t.dataset.svGo)?'board':t.dataset.svGo,true);
       if(e.target.closest('[data-sv-help]'))jump('[data-nshelp]','basic');
     });
     nav.addEventListener('keydown',e=>{
@@ -234,9 +310,9 @@
     installAI(api);
     installReset(api);
     installWeight(api);
-    api.onGroup = k => { one(title,'[data-sv-reset]').hidden=k==='home'; };
+    api.onGroup = k => { one(title,'[data-sv-reset]').hidden=k==='home'||k==='board'; };
     const name=typeof goSec==='string'&&Object.hasOwn(legacy,goSec)?goSec:'';
-    go(legacy[name]||'home');
+    go(board&&name==='match'?'board':legacy[name]||'home');
     if(name==='about'||name==='tools')jump('[data-nshelp]','basic');
     else if(name==='lab')jump('#st-labf','advanced');
     else if(name==='fm')jump('[data-nsfm]','basic');
@@ -330,6 +406,8 @@
         if(seen.has(k)||!meta[g]||!name||g==='ai'&&api.basic())return;
         seen.add(k);rows.push({g,name,t,desc,id,inner,words:norm(name+' '+keys+' '+meta[g][0])});
       };
+      const desk=one(b,'.sv-board');
+      if(desk)add('web','경기 오버레이 통합 설정','FM 안 빠른 설정 FM 위 표시 야고비 창 오버레이',desk,'22개 표시 항목');
       for(const n of many(b,'[data-sttxt]')){
         const own=section(n);
         if(!own||n.closest('#st-infmset,.st-fjhide')||own.closest('.sv-layout')||n.closest('[hidden]')&&n.closest('[hidden]')!==b)continue;
@@ -457,6 +535,8 @@
       stop();saved=null;back.hidden=true;
       if(q.value!==value)q.value=value;
       const f=one(b,'#st-infmset');if(f)f.open=false;
+      const desk=one(b,'.sv-board');
+      if(desk)Y.mods.ovck?.leaveSettings?.(desk);
       b.hidden=home.hidden=title.hidden=true;view.hidden=false;
       if(dirty||changes.takeRecords().length){index=scan();dirty=false}
       const terms=val.split(/\s+/).map(norm).filter(Boolean);

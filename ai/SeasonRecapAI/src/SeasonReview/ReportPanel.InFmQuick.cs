@@ -83,6 +83,7 @@ namespace SeasonReview
             _quickLook = look;
             _quickMask = bits;
             _quickOn = Screen.width >= 480 && Screen.height >= 300 && InFmCfg.QuickEnabledFor(bits != 0);
+            if (!_quickOn) _sevenQuickHiddenSession = long.MinValue;
             var q = _quick;
             if (InFmCfg.TakePlaceReset("quick"))
             {
@@ -266,7 +267,9 @@ namespace SeasonReview
             q.Head = QuickBox(q.Box, u, 0, 0, QuickClosedW, 37);
             // qk-icon-v1 (jacob 12-18 picked C '아이콘만' + '가로 좀 줄여도'): a drawn slider icon + 빠른 설정 only while folded;
             // the style (gold keycap + name) shows in the header once it is open. Folded width 183 → 136.
-            q.Icon = QuickSliders(q.Head, u, 8, 0);
+            // Keep the existing slider icon. Its sibling header still takes drag gestures.
+            q.Icon = QuickSliders(_sevenId == null ? q.Head : q.Box, u, 8, 0);
+            if (_sevenId != null) QuickBind(q, q.Icon, AskSevenSettings);
             QuickLabel(q.Head, u, 35, 0, 69, 37, "빠른 설정", 14, QuickText);
             q.LookKey = QuickLabel(q.Head, u, 110, 9, 19, 19, "", 11.5f, QuickInk, true);
             Round(q.LookKey, 4 * u);
@@ -284,7 +287,11 @@ namespace SeasonReview
             q.Min = QuickLabel(q.Box, u, 252, 2, 32, 33, "–", 18, QuickText, true);
             q.Close = QuickLabel(q.Box, u, 284, 2, 32, 33, "×", 18, QuickText, true);
             QuickBind(q, q.Min, () => ExpandQuick(q, false));
-            QuickBind(q, q.Close, () => ExpandQuick(q, false));
+            QuickBind(q, q.Close, () =>
+            {
+                if (_sevenId == null) ExpandQuick(q, false);
+                else _sevenQuickHiddenSession = OverlayMatchSerial;
+            });
             q.Rule = QuickBox(b, u, 12, 0, 298, 1);
             q.Rule.style.backgroundColor = new StyleColor(new Color(1f, 1f, 1f, .18f));
             QuickLabel(b, u, 13, 4, 175, 26, "중계 스타일", 12, QuickMute);
@@ -323,6 +330,15 @@ namespace SeasonReview
             Color accent = g ? P4Rgb(0xFFD786) : P4Rgb(0xFFCA64);
             var tile = new StyleColor(g ? P4Rgb(0x26403B) : P4Rgb(0x273644));
             q.Box.style.backgroundColor = new StyleColor(g ? P4Rgb(0x192D29) : P4Rgb(0x121C28));
+            if (_sevenId != null)
+            {
+                accent = _sevenLook.Accent;
+                tile = new StyleColor(_sevenLook.Cell);
+                q.Box.style.backgroundColor = new StyleColor(_sevenLook.Bg);
+                q.Head.style.backgroundColor = new StyleColor(_sevenLook.Head);
+                Round(q.Box, _sevenLook.Radius * q.U);
+                Round(q.Head, _sevenLook.Radius * q.U);
+            }
             string look = (q.Open ? QuickNames : QuickShort)[_quickLook];
             P4Show(q.Look, q.Open); P4Show(q.LookKey, q.Open);   // qk-icon-v1: style shows only when open
             q.LookKey.text = look.Substring(0, 1);
@@ -383,7 +399,8 @@ namespace SeasonReview
             float gap = 5f / q.K, top = Mathf.Max(60 * q.U, sh * (56f / 819f));
             float w = (q.Open ? 322 : QuickClosedW) * q.U, h = (q.Open ? 282 : 37) * q.U;
             float x = Mathf.Clamp(_mvQuick.PosX, gap, sw - gap - w);
-            float y = Mathf.Clamp(_mvQuick.PosY, top, sh - gap - h);
+            float bottom = _sevenId == null ? sh - gap : Mathf.Max(top + h, sh * .89f);
+            float y = Mathf.Clamp(_mvQuick.PosY, top, bottom - h);
             q.HadPp = _ppVisible && _ppBuiltFour;
             if (q.HadPp)
             {
@@ -395,18 +412,21 @@ namespace SeasonReview
                     if (left >= gap && (right + w > sw - gap || x - left < right - x)) x = left;
                     else if (right + w <= sw - gap) x = right;
                     else if (r.yMin - gap - h >= top) y = r.yMin - gap - h;
-                    else y = Mathf.Min(sh - gap - h, r.yMax + gap);
+                    else y = Mathf.Min(bottom - h, r.yMax + gap);
                 }
             }
             if (q.X != x) { q.X = x; q.Box.style.left = x; }
             if (q.Y != y) { q.Y = y; q.Box.style.top = y; }
             q.Width = w; q.Height = h;
+            DirtySeven();
         }
 
         internal int _gearSeenAt = Environment.TickCount - 60000;
         // win-gear-v1: a window's ⚙ → the web list (LiveServer relay); if no 👁 host is up, the in-FM 빠른 설정 opens instead.
         internal void OpenOverlayList()
         {
+            // Both the existing mover gear and the standalone info gear use this path.
+            if (_sevenId != null) { AskSevenSettings(); return; }
             if (LiveServer.TryOpenChecklist()) return;
             var q = _quick;
             if (q == null || q.Parked || !_quickOn) return;
@@ -430,7 +450,7 @@ namespace SeasonReview
         private void ServiceQuick(bool live)
         {
             var q = _quick;
-            if (!live || !_quickOn || _quickBroken)
+            if (!live || !_quickOn || _quickBroken || (_sevenId != null && _sevenQuickHiddenSession == OverlayMatchSerial))
             {
                 if (q != null) DropQuick();
                 return;

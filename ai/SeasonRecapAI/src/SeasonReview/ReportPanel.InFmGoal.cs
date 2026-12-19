@@ -433,6 +433,7 @@ namespace SeasonReview
             int cfgSig = 0;
             bool flowOn = Plugin.InFmFlow?.Value == true, subQ = false;
             bool uiHover = true, uiThin = true, fmBottom = false; string fmBoard = "cover";
+            string shell = null;
             _ngEnabled = true; // ng-default-v1 (6.0.29, PC kc35 17/19 instant, 0 wrong): FM goal-popup read ON whenever the GOAL band or scorer card is on; switch word nativegoal=off turns it off
             bool labMaster = false, cost = false, costOff = false;
             HashSet<string> swNamed = null; DateTime swMt = DateTime.MinValue;   // switch-wins-v1 (c20 PC: settings json kept 'scorer' off + 'pktrack' on against a newer kit switch)
@@ -533,6 +534,9 @@ namespace SeasonReview
                 if (labMaster && InFmCfg.ReloadFromDisk() && InFmCfg.MasterOn)
                 {
                     bool jm = true;
+                    // Follow the unified panel only when FM drawing was explicitly enabled.
+                    if (InFmCfg.GetBool("ui", "yg5", false))
+                        shell = SevenTheme(InFmCfg.GetStr("ui", "yg5theme", "yagobi-seven"));
                     goalOn = InFmCfg.PieceOn("goal"); barOn = InFmCfg.PieceOn("bar"); infoOn = InFmCfg.PieceOn("info"); scorerOn = InFmCfg.PieceOn("scorer"); ppOn = InFmCfg.PieceOn("pp");
                     mcardOn = InFmCfg.PieceOn("mcard"); noticeOn = InFmCfg.PieceOn("notice"); htOn = InFmCfg.PieceOn("ht"); ftOn = InFmCfg.PieceOn("ft"); capOn = InFmCfg.PieceOn("cap"); noteOn = InFmCfg.PieceOn("note"); recapOn = InFmCfg.PieceOn("recap");
                     bool HasSwitch(string id) => InFmCfg.GetStr(id, "on", null) != null;
@@ -583,6 +587,10 @@ namespace SeasonReview
             Say(infoOn, _infoOn, "info", infoPlace); Say(scorerOn, _scorerOn, "scorer", scorerPlace); Say(ppOn, _ppOn, "pp", "tr");
             Say(pushOn, _pushOn, "push", null); Say(mcardOn, _mcardOn, "mcard", null); Say(noticeOn, _noticeOn, "notice", null);
             Say(htOn, _htOn, "ht", null); Say(ftOn, _ftOn, "ft", null); Say(capOn, _capOn, "cap", "bc"); Say(noteOn, _noteOn, "note", infoPlace); Say(recapOn, _recapOn, "recap", null); Say(moveOn, _moveOn, "move", null); Say(fmmodalOn, _fmmodalOn, "fmmodal", null); Say(monthOn, _monthOn, "month", null); Say(weblookOn, _weblookOn, "weblook", null); Say(sbskinOn, _sbskinOn, "sbskin", chosenSkin); Say(lineupOn, _lineupOn, "lineup", "tr"); Say(pktrackOn, _pktrackOn, "pktrack", "tc");
+            if (shell != null) subQ = false; // never expose the lab command path in the new shell
+            _sevenReadOnly = shell != null;
+            if (shell != null && R3KickHold()) shell = _sevenId;
+            bool shellChanged = SetSevenTheme(shell);
             bool mvChanged = moveOn != _moveOn, wlChanged = weblookOn != _weblookOn; _moveOn = moveOn; _weblookOn = weblookOn;
             _ifOn = stripOn; _ifPlace = P(_mvStrip); _igOn = goalOn; _igPlace = "c";
             _barOn = barOn; _barPlace = P(_mvBar); _infoOn = infoOn; _infoPlace = infoPlace; _scorerOn = scorerOn; _scorerPlace = scorerPlace; _ppOn = ppOn;
@@ -591,7 +599,7 @@ namespace SeasonReview
             if (fmBottom != _fmBottomOn) { _fmBottomOn = fmBottom; if (!fmBottom) ShowFmBottom("setting off"); Plugin.L.LogInfo("In-FM: FM card bar " + (fmBottom ? "hidden (bottom edge shows it)" : "shown") + "."); }
             if (uiHover != _uiHover) { _uiHover = uiHover; _hovAt = 0; Plugin.L.LogInfo("In-FM (lab): –/× " + (uiHover ? "on hover only" : "always shown") + "."); }
             if (fmBoard != _fmBoard) { if (fmBoard != "hide") RestoreFmBoard("setting " + fmBoard); _fmBoard = fmBoard; _fmSbTries = 0; _fmSbNext = DateTime.MinValue; if (_barObject != null) HideInFmBar("fm board " + fmBoard); }
-            if (mvChanged) ResetInFmMoveViews();
+            if (mvChanged && !shellChanged) ResetInFmMoveViews();
             _hasSwitchDelay = hasDelay; _switchDelay = delay;
             if (_flowOn && !flowOn) CloseFlow();
             _flowOn = flowOn;
@@ -607,7 +615,7 @@ namespace SeasonReview
                 || (coin && !InFmCfg.MasterExplicitlyOff);
             _partsOn = partsOn;
             _othergoalOn = othergoalOn; _otherAll = otherAll;
-            if (cfgSig != _infmCfgSig) { _infmCfgSig = cfgSig; RebuildInFmForSet(); }
+            if (cfgSig != _infmCfgSig) { _infmCfgSig = cfgSig; if (!shellChanged) RebuildInFmForSet(); }
             if (InFmCfg.HasJson && InFmCfg.MasterOn) LogInFmSetCfgMinute(DateTime.UtcNow, Stopwatch.GetTimestamp() - st0);
             bool CoinOption(string key) => coinJson ? InFmCfg.GetBool("coin", key, InFmExtraOn("coin" + key)) : InFmExtraOn("coin" + key);
             var cm = coin ? LiveMatch.MatchNow : null;
@@ -627,9 +635,19 @@ namespace SeasonReview
             _setsSwitchId = setWord;
             _skinSwitch = partsOn ? new SkinParts(partScorer, partPp, partTopWord, partGoalWord, partCap, partOther) : default;
             UpdateInFmSet(setsOn);
+            if (shellChanged)
+            {
+                // Invalidate a mounted header once. Keep the same move, wallet and event stores.
+                RebuildInFmForSet();
+                if (!_moveOn && _ipObject != null) HideInFmPush("overlay theme");
+                if (!_moveOn && _ifObject != null) HideInFm("overlay theme");
+                if (_coinObject != null) DestroyCoinDocument("overlay theme");
+                if (_flowBox != null) CloseFlow();
+                if (_quick != null) DropQuick();
+            }
             UpdateInFmParts(partsOn, EffectWord(partGoalWord), EffectWord(partTopWord));
             InFmPushStore.SetState(IsInFmPushChannelOn() || SubQListening || _scorerOn || _igOn || InFmCoinStore.Enabled, BuildInFmWordsJson());
-            if (wlChanged) { RebuildInFmForSet(); if (_ifObject != null) HideInFm("weblook switch"); if (_igObject != null) HideInFmGoal("weblook switch"); if (_ipObject != null) HideInFmPush("weblook switch"); }
+            if (wlChanged && !shellChanged) { RebuildInFmForSet(); if (_ifObject != null) HideInFm("weblook switch"); if (_igObject != null) HideInFmGoal("weblook switch"); if (_ipObject != null) HideInFmPush("weblook switch"); }
             if (_setsOn) { _setsChecks++; _setsTicks += Stopwatch.GetTimestamp() - st0; }
             if (_weblookOn) { _weblookChecks++; _weblookTicks += Stopwatch.GetTimestamp() - st0; }
         }
@@ -916,6 +934,7 @@ namespace SeasonReview
                 DismissInFmGoal();
                 return;
             }
+            if (_sevenId != null && (_mvGoal.SevenShelved || _mvGoal.Folded)) return;
             if (_igBind != GoalBind.None)
             {
                 if (!AdvanceGoalBind(now)) return;
@@ -1296,6 +1315,12 @@ namespace SeasonReview
             if (R3KickHold()) return;
             var set = _styleFeed || on ? _setsPushId ?? (on ? _setsSwitchId : null) : null;
             _igLook = InFmLook.FromName(set, out _setsActiveId, _weblookOn);
+            // Explicit purchased/piece skins still win. Only the unskinned surface inherits the desk.
+            if (_sevenId != null && _setsActiveId == "muk")
+            {
+                _igLook = _sevenLook;
+                _setsActiveId = _sevenId;
+            }
             var prev = _skinIds;
             var next = new SkinParts(ResolveSkinPart("scorer"), ResolveSkinPart("pp"), ResolveSkinPart("top"),
                                      ResolveSkinPart("goal"), ResolveSkinPart("cap"), ResolveSkinPart("other"));
@@ -1344,7 +1369,7 @@ namespace SeasonReview
             box.style.borderTopWidth = box.style.borderRightWidth = box.style.borderBottomWidth = new StyleFloat(1f);
             box.style.borderTopColor = box.style.borderRightColor = box.style.borderBottomColor = new StyleColor(look.Border);
             box.style.borderLeftWidth = new StyleFloat(edgeW); box.style.borderLeftColor = new StyleColor(edge);
-            Round(box, rad);
+            Round(box, _sevenId != null && look.Id == _sevenId ? _sevenLook.Radius : rad);
         }
         private static void StyleWebMinPill(Label lbl, InFmLook look, bool active = true) {
             lbl.style.backgroundColor = new StyleColor(active ? look.Accent : look.CloseBg);

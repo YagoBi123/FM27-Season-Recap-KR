@@ -323,6 +323,18 @@
       .row .rating,.stm b {font-family:var(--yg-num)}
       .row .rating {box-shadow:inset 0 0 0 1px #676b5a}
     }
+    /* The overlay shell owns the frame, never paid player art, shirts or the ratings palette. */
+    ${freeBoard}:host-context(html.y7-window) .panel {
+      --yg-head:var(--y7-w-navy);--yg-rule:var(--y7-w-line);--yg-key:var(--y7-w-gold);
+      border-radius:0 0 var(--y7-w-r) var(--y7-w-r);background:var(--y7-w-navy);color:var(--y7-w-ink);
+      .header {background:var(--y7-w-band);color:var(--y7-w-ink)}
+      .header .score,.header .score b {color:var(--y7-w-ink)}
+      .header .score .live,.header .score .live b {background:var(--y7-w-gold);color:#122036}
+      .header .score .live i {background:currentColor}
+      .tabs,.cols {background:var(--y7-w-base);color:var(--y7-w-ink)}
+      .tabs .nav,.cols .col-hd {color:var(--y7-w-sub);font-size:12px}
+      .tabs .nav[aria-pressed="true"] {background:var(--y7-w-gold);color:#161f27}
+    }
   `;
   function txt(el, value) {
     value = value == null ? '' : String(value);

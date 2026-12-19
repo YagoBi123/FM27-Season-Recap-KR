@@ -48,7 +48,10 @@ namespace Yagobi
                 }
             }
             catch (Exception e) { YLog.Write("[메모리] " + e.Message); }
-            return new OverlayForm(url);
+            // Bind once per new overlay. Reused/parked windows keep the same MainForm target.
+            var form = new OverlayForm(url);
+            form.DeskSettingsWanted += DeskSettings;
+            return form;
         }
 
         private void MemTick()

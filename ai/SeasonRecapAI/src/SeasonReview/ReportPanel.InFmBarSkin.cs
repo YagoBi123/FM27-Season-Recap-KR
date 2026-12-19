@@ -110,7 +110,7 @@ namespace SeasonReview
         private InFmLook ResolveBarSkinLook(string skin)
         {
             var baseLook = TopPartLook;
-            bool customSet = (_setsOn && !string.Equals(_setsActiveId, "muk", StringComparison.OrdinalIgnoreCase)) || (_partsOn && _activeTopPart != TopPartKind.None);
+            bool customSet = ((_setsOn || _sevenId != null) && !string.Equals(_setsActiveId, "muk", StringComparison.OrdinalIgnoreCase)) || (_partsOn && _activeTopPart != TopPartKind.None);
             if (skin == "led")
             {
                 return customSet && baseLook.Light ? baseLook

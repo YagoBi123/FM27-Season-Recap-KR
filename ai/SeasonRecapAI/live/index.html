@@ -18,6 +18,7 @@
 })();
 </script>
 <link rel="stylesheet" href="/v6-bsv.css">
+<style>.y7-static *,.y7-static *::before,.y7-static *::after{animation-iteration-count:1!important}</style>
 </head>
 <body>
 <header class="top">
@@ -227,6 +228,26 @@ document.write('<script src="' + window.__ygEntry + '" onerror="window.__ygMissi
 </script>
 <script>
 if (window.__ygMissing && window.__ygEntry !== '/app.js') document.write('<script src="/app.js"><\/script>');
+</script>
+<script>
+(function () {
+  var q=location.search;
+  if (!/[?&](overlay|mini)=1(?:&|$)/.test(q)) return;
+  var id='mod-yg5windows',root=document.documentElement;
+  function refresh() {
+    try {
+      var enabled=localStorage.getItem('yagobi.yg5')==='1';
+      var skin=localStorage.getItem('yagobi.yg5.skin')||localStorage.getItem('yagobi.uiskin')||'claude-classic';
+      root.dataset.y7skin=enabled?skin:'legacy';
+      if (enabled && !window.__y7Source?.idle() && !document.getElementById(id)) {
+        var s=document.createElement('script');s.id=id;s.src='/mod-yg5windows.js';document.head.appendChild(s);
+      }
+    } catch (_) {}
+  }
+  if(window.__y7Source) window.__y7Source.refresh=refresh;
+  refresh();
+  window.addEventListener('storage',function(e){if(!e.key||e.key==='yagobi.uiskin'||e.key.indexOf('yagobi.yg5')===0) refresh();});
+})();
 </script>
 </body>
 </html>

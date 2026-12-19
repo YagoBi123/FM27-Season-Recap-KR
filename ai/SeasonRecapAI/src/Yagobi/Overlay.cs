@@ -50,6 +50,27 @@ namespace Yagobi
         public event Action MoveDone;
         /// <summary>Alt + right click on the panel: the user wants the coach settings.</summary>
         public event Action SettingsWanted;
+        public event Action DeskSettingsWanted;
+        private const int DeskHead = 32;
+        private bool _deskBar, _deskRaw, _deskHeld;
+        private enum DeskFold : byte { Open, AwaitSize, Folded }
+        private DeskFold _deskFold;
+        // A user-hidden or covered window must sleep. A window waiting for a goal is a different state:
+        // its event renderer may still need a wake-up before it has a rectangle to show.
+        private async void DeskVisibility(bool newPage = false)
+        {
+            bool hold = _deskBar && !_moving && (_muted || _userHidden || !_fgOk);
+            // A reloaded document starts awake, even if the previous document was held.
+            if (_deskHeld == hold && !(newPage && hold)) return;
+            try
+            {
+                var core = _web.CoreWebView2;
+                if (core == null) return;
+                _deskHeld = hold;
+                await core.ExecuteScriptAsync("window.__y7Windows&&window.__y7Windows.visibility(" + (hold ? "true" : "false") + ")");
+            }
+            catch (Exception) { if (_deskHeld == hold) _deskHeld = !hold; }
+        }
         /// <summary>grip-v1 (jacob 12-05 "처음 쓰는 사람도 알기 쉽게"): the ✥ button on the fan chat was clicked: move every pop-up.</summary>
         public event Action GripWanted;
         // grip-v1: where the page drew the ✥ button (CSS px inside the window); the mouse over it takes the click, nothing else does.
@@ -130,7 +151,7 @@ namespace Yagobi
         {
             if (IsDisposed || !IsHandleCreated) return;
             if (++_fgEvery >= 6) { _fgEvery = 0; bool ok = ForegroundOk(); if (ok != _fgOk) { _fgOk = ok; ApplyOpacity(); } }
-            if (_fgEvery == 0) VisPush();   // cap-once-fm-v1
+            if (_fgEvery == 0) { VisPush(); if (_deskBar) DeskVisibility(); }   // cap-once-fm-v1
             if (_fgEvery == 0) GoalWatch();   // goal-park-v1
             if (_fgEvery == 0) WinWhy();   // ov-why-v1
             if (_noteWin && _noteHover && (!_shown || _moving)) { _noteHover = false; if (!_moving) ClickThrough(true); NoteHover(false); }   // pnote-v1
@@ -165,9 +186,9 @@ namespace Yagobi
             }
             else
             {
-                bool want = _addon == null && alt && Bounds.Contains(cursor);
+                bool want = _addon == null && alt && (!_deskBar || Opacity > 0.05) && Bounds.Contains(cursor);
                 // grip-v1: over the ✥ button (and the panel really showing) the window takes the click; a press asks for 위치 조정.
-                bool grip = !alt && Opacity > 0.05 && GripWanted != null && GripRect().Contains(cursor);
+                bool grip = !alt && Opacity > 0.05 && GripWanted != null && GripRect().Contains(cursor) && !DeskHeaderAt(cursor);
                 if (grip != _gripHot) { _gripHot = grip; GripHint(grip); }
                 if (want != _altOn) { _altOn = want; AltHint(want); }
                 bool hot = !alt && !grip && Opacity > 0.05 && HotAt(cursor);   // one-hot-v1
@@ -183,8 +204,17 @@ namespace Yagobi
         // height limit is 760 CSS px or three quarters of FM's screen, whichever is smaller; the page reads it as __ovMax and fits its lines.
         private int HCap() { try { float sc = DeviceDpi / 96f; int h = (int)(GameArea().Height * 0.75f / sc); return Math.Max(300, Math.Min(760, h)); } catch (Exception) { return 560; } }
 
+        private bool DeskHeaderAt(Point p) => _deskBar && Bounds.Contains(p) &&
+            (_deskFold != DeskFold.Open || p.Y - Top < (int)Math.Ceiling(DeskHead * Sc));
+        // A compact header has no body to resize. Keep a thin top edge when expanded.
+        private bool DeskResizeAt(Point p) => !_deskBar || (_deskFold == DeskFold.Open &&
+            (!DeskHeaderAt(p) || p.Y - Top < Math.Max(1, (int)(2f * Sc))));
+
         private bool HotAt(Point cursor)
         {
+            // Keep the original four/eight content hit targets and all other FM clicks intact.
+            if (DeskHeaderAt(cursor)) return true;
+            if (_deskFold != DeskFold.Open) return false;
             var hs = _hots; if (hs.Length == 0) return false;
             try { float sc = Sc; var o = new Point(0, 0); ClientToScreen(Handle, ref o); foreach (var h in hs) if (new Rectangle(o.X + (int)(h.X * sc), o.Y + (int)(h.Y * sc), (int)(h.Width * sc), (int)(h.Height * sc)).Contains(cursor)) return true; }
             catch (Exception) { }
@@ -209,7 +239,7 @@ namespace Yagobi
         private static bool SideR(int m) { return m == 2 || m == 7; }
         private static bool SideT(int m) { return m == 5 || m == 6 || m == 7; }
         private static bool SideB(int m) { return m == 3 || m == 8; }
-        private bool InEdge(Point p) { return CornerRect().Contains(p) || HotSide(p) != 0; }
+        private bool InEdge(Point p) { return DeskResizeAt(p) && (CornerRect().Contains(p) || HotSide(p) != 0); }
         private void EdgeDrag(Point cur)
         {
             try
@@ -230,6 +260,7 @@ namespace Yagobi
         }
         private async void BoxToPage(int w, int h, bool fin)
         {
+            if (_deskBar && h > 0) h = Math.Max(24, h - DeskHead);
             try { if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__ovBox&&window.__ovBox(" + w + "," + h + "," + (fin ? "true" : "false") + ")"); } catch (Exception) { }
         }
         /// <summary>ov-edge4-v2: which side or corner is under the mouse. The caption's height follows its line (sides only); the
@@ -259,7 +290,7 @@ namespace Yagobi
                 else EndResize();
                 _leftBefore = left; return true;
             }
-            int hm = _addon == null && Opacity > 0.05 && !_drag && !_ckWin /* ov-ck-v1: fixed size (no corner/edge) */ && GetAsyncKeyState(0x12) >= 0 ? (CornerRect().Contains(cur) ? 1 : _goalWin ? 0 : HotSide(cur)) : 0;
+            int hm = _addon == null && Opacity > 0.05 && !_drag && !_ckWin /* ov-ck-v1: fixed size (no corner/edge) */ && GetAsyncKeyState(0x12) >= 0 && DeskResizeAt(cur) ? (CornerRect().Contains(cur) ? 1 : _goalWin ? 0 : HotSide(cur)) : 0;
             bool hot = hm != 0;
             if (hm != _rszHotMode) { _rszHotMode = hm; _rszHot = hot; CornerHint(hm); ClickThrough(!hot && !(_noteWin && _noteHover)); if (_shape != null) Round(); }
             if (!hot) return false;
@@ -368,7 +399,7 @@ namespace Yagobi
         private int _visEvery; private int _visSent = -1;
         private async void VisPush()
         {
-            int v = Opacity > 0.01 && _shown ? 1 : 0; if (v == _visSent && ++_visEvery < 8) return; _visEvery = 0; _visSent = v;
+            int v = _deskFold == DeskFold.Open && Opacity > 0.01 && _shown ? 1 : 0; if (v == _visSent && ++_visEvery < 8) return; _visEvery = 0; _visSent = v;
             try { if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__ovVis&&window.__ovVis(" + (v == 1 ? "true" : "false") + ")"); } catch (Exception) { }
         }
         /* goal-park-v1 (PC 12-13 20:57, cup test: after the 23′ GOAL a black frame with a see-through hole stayed in the middle of FM for minutes,
@@ -377,7 +408,7 @@ namespace Yagobi
            back on the next show), and (2) a GOAL window whose page has not said 'show' for 8 s (it repeats every 3 s while a goal shows) hides itself. */
         private DateTime _showSaidAt = DateTime.MinValue;
         private void GoalPark() { if (!_goalWin || _shown || _moving || _drag) return; try { if (Left > -30000) Location = new Point(-32000, -32000); } catch (Exception) { } }
-        private void GoalWatch() { if (!_goalWin || !_shown || _moving || _drag || _rsz) return; if ((DateTime.UtcNow - _showSaidAt).TotalSeconds < 8) return; UiOp.Note(Kind + " hide (no word from the page for 8 s)"); YLog.Write("골 연출 창: 8초 동안 신호가 없어 닫음"); MarkHidden(); ApplyOpacity(); GoalPark(); }
+        private void GoalWatch() { if (_deskFold != DeskFold.Open || !_goalWin || !_shown || _moving || _drag || _rsz) return; if ((DateTime.UtcNow - _showSaidAt).TotalSeconds < 8) return; UiOp.Note(Kind + " hide (no word from the page for 8 s)"); YLog.Write("골 연출 창: 8초 동안 신호가 없어 닫음"); MarkHidden(); ApplyOpacity(); GoalPark(); }
         /* ov-why-v1 (PC kit9 m6 12-19: chat, 비서 and note windows stayed blank most of the 2nd half while every page logged '[ovvis] show';
            the exe wrote nothing, same as kit10 ~12′ and Leyton 12-18 02:19). Every 3 s a window its page wants shown checks what the user really
            gets and writes '[ovwin]' to Yagobi.log when that changes (at most 40 lines per window per run): its opacity, the foreground check,
@@ -421,6 +452,7 @@ namespace Yagobi
             // CreateParams keeps WS_EX_LAYERED, so a window without a colour key turns fully see-through. Such windows stop at 0.99.
             try { double op = _goalWin ? _goalOp : _glass ? 1.0 : _noteOp; if (op > 0.99 && TransparencyKey.IsEmpty) op = 0.99; Opacity = !_shown ? 0 : _moving ? 0.98 : _fgOk && !_userHidden ? op : 0; } catch (Exception) { }
             GlassSync();
+            if (_deskBar) DeskVisibility();
         }
 
         /// <summary>Ctrl+Shift+H: the user hides the panel (or shows it again) until the next match.</summary>
@@ -491,6 +523,18 @@ namespace Yagobi
         private void OnPage(string message)
         {
             if (message == null) return;
+            if (message == "ov:y7:bar" || message == "ov:y7:raw" || message == "ov:y7:off")
+            {
+                _deskRaw = message == "ov:y7:raw";
+                _deskBar = message != "ov:y7:off"; _deskFold = DeskFold.Open;
+                _sizeHeld = null;
+                DeskVisibility(true); Round(); return;
+            }
+            if (_deskBar && message == "ov:y7:settings") { DeskSettingsWanted?.Invoke(); return; }
+            if (_deskBar && message == "ov:y7:fold") { _deskFold = DeskFold.AwaitSize; _sizeHeld = null; _hideHeld = false; return; }
+            if (_deskBar && message == "ov:y7:open") { _deskFold = DeskFold.Open; _showSaidAt = DateTime.UtcNow; return; }
+            if (_deskFold != DeskFold.Open && message == "ov:hide") return;
+            if (_deskFold == DeskFold.Folded && message.StartsWith("ov:show:", StringComparison.Ordinal)) return;
             if (message == "ov:alldone") { if (AllDoneAsked != null) AllDoneAsked(); else EndMove(); return; }   // layout-v1
             if (message == "ov:undo") { if (UndoAsked != null) UndoAsked(); else EndMove(); return; }
             if (message == "ov:movedone") { if (_moving && !_moveAck) return; /* goal-move-v2 */ EndMove(); return; }
@@ -560,7 +604,7 @@ namespace Yagobi
             if (_muted) return;
             if (_rsz && _rszMode >= 2) return;   // ov-edge-v1: the user's drag sets the size until the button comes up   // stall-ab-v1 keepnote: a kept window stays hidden until it is wanted again
             // stall-ab-v1 sizegate: a size change within 250 ms of the last one waits, and only the newest is applied
-            if (_shown && StallLab.Has("sizegate"))
+            if (_shown && _deskFold == DeskFold.Open && StallLab.Has("sizegate"))
             {
                 double since = (DateTime.UtcNow - _sizeAt).TotalMilliseconds;
                 if (since < 250)
@@ -575,6 +619,15 @@ namespace Yagobi
             var parts = message.Substring(8).Split('x');
             if (parts.Length != 2 || !int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out int w)
                 || !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out int h)) return;
+            // The page posts the size immediately after the fold intent. ovFitMsg may apply
+            // independent DPI correction (0.4 < k < 3.1) before native zoom is applied.
+            if (_deskFold == DeskFold.AwaitSize)
+            {
+                if (w < 81 || w > 627 || h < 13 || h > 100) return;
+                _deskFold = DeskFold.Folded;
+            }
+            // Older lean pages do not include the header in their measurements.
+            if (_deskRaw && _deskFold == DeskFold.Open && w > 0 && h > 0 && h <= 4096) { h += DeskHead; w = Math.Max(202, w); }
             _addonCss = new Size(w, h);
             // A parked overlay can first appear after the dashboard saved its layout.
             if (Main is MainForm owner && owner.AddonActive) SyncAddon(owner, false);
@@ -624,6 +677,7 @@ namespace Yagobi
                 path.CloseFigure(); n++;
             }
             if (n == 0) { path.Dispose(); path = null; return false; }
+            if (_deskBar) path.AddRectangle(new RectangleF(0, 0, Width, DeskHead * s));
             return true;
         }
 

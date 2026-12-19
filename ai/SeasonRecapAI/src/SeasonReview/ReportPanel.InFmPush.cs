@@ -165,7 +165,7 @@ namespace SeasonReview
                 }
                 // The board can close between snapshots. Request one ordinary budgeted
                 // poll on a managed flag change, never inspect a native style per frame.
-                bool hostReady = _ppCapStyle && _capOn && _ppOn && _ppVisible && _ppBuiltFour && _pp4 is { Ready: true };
+                bool hostReady = _ppCapStyle && _capOn && _ppOn && _ppVisible && (_sevenId == null || !_mvPp.Folded) && _ppBuiltFour && _pp4 is { Ready: true };
                 if (hostReady != _ppCapReady) { _ppCapReady = hostReady; _ipNextLook = default; }
                 // Retry next frame without consuming the snapshot or advancing the poll on denial.
                 // Builds have their own turn. Expiry animations and pointer handling still run every frame.
@@ -180,7 +180,7 @@ namespace SeasonReview
                 if (_noteOn)
                 {
                     if (_ipNoteFadeAt != DateTime.MinValue) AnimateInFmNoteFade(now);
-                    TickNoteCardBTtlBar(now);
+                    if (_sevenId == null) TickNoteCardBTtlBar(now);
                 }
                 if (_ipObject != null && AnyPushSlotVisible()) _ipShownFrames++;
             }
@@ -252,7 +252,7 @@ namespace SeasonReview
                 var slot = _ipSlots[s];
                 if (slot == null || slot.Id == null) continue;
                 bool isCap = slot.Kind == "caption";
-                bool canSlideOutCap = isCap && !slot.PpDocked && slot.Visible && inPlay && _capOn && !goalOrScorer && CapUrgencyEnabled();
+                bool canSlideOutCap = _sevenId == null && isCap && !slot.PpDocked && slot.Visible && inPlay && _capOn && !goalOrScorer && CapUrgencyEnabled();
                 if (!slot.Keep && now >= slot.ExpiresAt)
                 {
                     if (canSlideOutCap && slot.LastAlpha > 0.08f && (!slot.CapClosing || now < slot.CapCloseEndAt))
@@ -342,7 +342,7 @@ namespace SeasonReview
         {
             var slot = _ipObject != null ? _ipSlots[PlaceIndex(_infoPlace ?? "tr")] : null;
             if (slot == null || slot.Id != "note" || !slot.Visible) { _ipNoteFadeAt = DateTime.MinValue; return; }
-            double age = (now - _ipNoteFadeAt).TotalSeconds;
+            double age = _sevenId == null ? (now - _ipNoteFadeAt).TotalSeconds : 1d;
             float q = age >= 0.25 ? 1f : PieceStock("top")
                 ? Mathf.Round(Mathf.Clamp01(0.25f + 0.75f * (float)(age / 0.25)) * 16f) / 16f
                 : 0.94f + Mathf.Clamp01((float)(age / 0.25)) * 0.06f;
@@ -1388,6 +1388,13 @@ namespace SeasonReview
                 return; // do not animate an invisible second copy
             }
 
+            if (_sevenId != null)
+            {
+                if (_mvPush[5].SevenShelved || _mvPush[5].Folded) return;
+                if (slot.LastAlpha != 1f) { slot.LastAlpha = 1f; slot.Card.style.opacity = new StyleFloat(1f); }
+                ApplyCapSlideOffset(slot, 0f);
+                return;
+            }
             float slideDist = slideOn ? IpCapSlideDist : 0f;
             float alpha = 1f, ty = 0f;
             if (slideOn)

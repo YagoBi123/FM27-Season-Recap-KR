@@ -248,6 +248,7 @@ namespace SeasonReview
                 if (InFmStepAside() || wasAside)
                 {
                     StopNativeGoal();
+                    if (_sevenToastCard != null) ParkSevenToast(true);
                     // Hide immediately. On close, let FM finish its own layout first.
                     _inFmBudget.Hold();
                     StopKickWindow();
@@ -285,6 +286,7 @@ namespace SeasonReview
                 if (_flowOn) TickInFmFlow();
                 TickInFmMonth();  // infm-month-v1 (lab, Gemini, default off)
                 if (_asideRestoring) RestoreAsideRoot();
+                if (_sevenId != null && !_ifAsideChanged && !_open) LayoutSeven();
                 }
                 if (wasAside == _ifAside) TickInFmRecap();  // skip both transition frames
                 using (LiveAlloc.Measure(LiveAlloc.Queue)) TickBuildQueue(); // buildspike-v1 (GPT 61)
