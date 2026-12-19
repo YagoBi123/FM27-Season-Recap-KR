@@ -575,6 +575,7 @@
         ls.setItem('yagobi.yg5.backMenu',before?'1':'0');
       }
       if (!yes) {
+        if (was) ls.setItem('yagobi.yg5.lastSkin',theme7());
         const saved=ls.getItem('yagobi.yg5.backSkin');
         skin=explicitInk?'claude-classic':saved||ls.getItem('yagobi.uiskin.prev')||ls.getItem('yagobi.uiskin');
         if (!skin || skin===seven || skin===legacy || (skin==='default' && !saved)) skin='claude-classic';
@@ -656,7 +657,13 @@
       pr.onclick = function (e) {
         var b = e.target.closest('[data-y5preview]'); if (!b) return;
         var enabled = b.dataset.y5preview === '1';
-        if(enabled!==preview() || enabled && !document.body.classList.contains('yg5')) {choose7(enabled ? seven : legacy);if ($('uiskPick')) Y.mods.uiskin?.pick($('uiskPick'));}
+        if(enabled!==preview() || enabled && !document.body.classList.contains('yg5')) {
+          let lastSkin;
+          try {lastSkin=localStorage.getItem('yagobi.yg5.lastSkin');} catch {}
+          if (!/^[a-z][a-z0-9-]{1,19}$/.test(lastSkin||'') || lastSkin===legacy || lastSkin==='legacy') lastSkin='';
+          choose7(enabled ? lastSkin||seven : legacy);
+          if ($('uiskPick')) Y.mods.uiskin?.pick($('uiskPick'));
+        }
         setRow();
       };
     }
