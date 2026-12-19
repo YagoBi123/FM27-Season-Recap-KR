@@ -1,9 +1,4 @@
-/* Yagobi — 🎯 영입 센터: one front door for transfers ("영입 추천을 한 곳에서").
-   스쿼드 구멍 (from the 스쿼드 플랜 needs) → 추천 후보 for the chosen hole (the same 추천 순위 engine as 스카우팅) →
-   the 영입 보드 as a pipeline (관찰 · 스카우팅 · 협상 · 완료, same data as 스카우팅's board, so both stay in step) →
-   this season's signings with a grade, the players we missed, and the scouting diary. Other modules can add
-   recommendation sources with YG.xfer.addSource(fn) — the AI 영입 추천 of the next update lands here.
-   Visible values only (no CA/PA, no hidden attributes); nothing is sent to FM. */
+/* 영입 센터. Shared scouting board, visible values only. Extensions use YG.xfer.addSource(fn). */
 (function () {
   'use strict';
   var Y = window.YG; if (!Y || Y.mods.xfer) return;

@@ -161,7 +161,7 @@
     var comparison = K.between(club(d.club,me,'a') + club(f.opp,op,'b')) + (paired ? paired + (tOld ? '<small class="g61-old">' + e(String(d._tableOld).slice(0,10)) + ' 저장 순위 기준</small>' : '') : K.empty('같은 리그의 두 팀 기록이 있을 때 비교합니다.'));
     var matches = Array.isArray(f.meetings) ? f.meetings.filter(function (x) { return x && K.n(x.gf) != null && K.n(x.ga) != null; }) : [];
     var last = matches.sort(function (a,b) { return String(b.date).localeCompare(String(a.date)); })[0];
-    var score = last ? '<div class="g61-h2h">' + K.chip(d.club,true) + '<b>' + e(last.gf) + ' – ' + e(last.ga) + '</b>' + K.chip(f.opp,true) + '</div>' +
+    var score = last ? '<div class="g61-h2h">' + '<span>' + e(d.club) + '</span><b>' + e(last.gf) + ' – ' + e(last.ga) + '</b>' + '<span>' + e(f.opp) + '</span>' + '</div>' +
       K.between('<small>' + e(String(last.date || '').slice(0,10).replace(/-/g,'.')) + '</small>' +
       K.tag(last.home == null ? '우리 팀 기준' : last.home ? '홈' : '원정', 'muted')) : K.empty('확인된 맞대결이 없습니다.');
     var hurt = Array.isArray(d.squad) ? d.squad.filter(function (p) { return p && p.injured && p.name; }) : [];
@@ -214,7 +214,12 @@
         if (field==='points') current=n(d.status.points);
         if (field==='pos' && n(d.status.position)>0) current=n(d.status.position);
       }
-      var tag=current!=null && current!==last ? '현재 '+current+unit : last!=null ? last+unit : '';
+      var separate=current!=null && (current!==last || end && games && games!==end);
+      var tag=separate ? '현재 '+(games ? games+'경기 ' : '')+current+unit : last!=null ? last+unit : '';
+      if (separate && last!=null) {
+        var round=set[vals.lastIndexOf(last)].round;
+        line += '<small>그래프 끝　'+(n(round)>0 ? K.e(round)+'R · ' : '')+K.e(last)+unit+'</small>';
+      }
       return K.panel(id,label,note,line,tag ? K.tag(tag,tone) : '');
     }
     var result = K.empty('확인된 승무패가 없습니다.');

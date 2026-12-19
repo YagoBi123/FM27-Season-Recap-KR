@@ -1,10 +1,4 @@
-/* Yagobi v5.18 — 💬 팬 채팅: a streaming-style chat of our supporters while our match is live.
-   Twelve kinds of viewers, each with its own voice: 찐팬, 분탕, 상대 팬, 훈수 전술가, 비관러, 스탯충, 뉴비,
-   올드팬, 선수 가족, 드립러, 예언가, and the 🛡️ 채팅 매니저 who mutes the trolls. They react to what the game shows
-   (goals with scorer and assist, cards, subs, big chances, possession, ratings, half-time, the final whistle,
-   the table) and chat about nothing in the quiet spells. Donations and subscriptions come in too (play money).
-   All lines are written for Yagobi; with the person's own AI connected, the AI adds fresh lines for each match.
-   Settings (speed, trolls, rival fans, donations, off) live in this browser only: localStorage 'yagobi.fanchat'. */
+/* Fan chat. Match reactions, simulated donations and optional AI lines. Preferences: yagobi.fanchat. */
 (function () {
   'use strict';
   var Y = window.YG; if (!Y) return;
@@ -3794,7 +3788,7 @@
     if (!open) return '<div class="fc-pred">' + hd + opts + '</div>';
     var chips = [0.25, 0.5, 1].map(function (f) { var v = Math.max(1000, Math.floor(cap * f / 1000) * 1000); return '<button type="button" class="fp-a' + (U.amt === v ? ' on' : '') + '" data-fcamt="' + v + '"' + (cap < 100 ? ' disabled' : '') + '>' + won(v) + '</button>'; }).join('');
     var ok = U.pick && U.amt > 0 && U.amt <= cap;
-    return '<div class="fc-pred">' + hd + opts + '<div class="fp-am"><span>걸 금액 <small>한도 ' + won(U.pick === 'l' ? P.capL : P.cap) + (U.pick === 'l' ? ' · 상대 승은 1/4, 배당 최대 ×1.6' : '') + '</small></span><div>' + chips + '</div></div><button type="button" class="primary fp-go" data-fcbet="1"' + (ok ? '' : ' disabled') + '>' + (ok ? PRED_L[U.pick] + '에 ' + won(U.amt) + ' 걸기' : '결과와 금액을 골라 주세요') + '</button></div>';
+    return '<div class="fc-pred">' + hd + opts + '<div class="fp-am"><span>걸 금액(Y코인) <small>한도 ' + won(U.pick === 'l' ? P.capL : P.cap) + (U.pick === 'l' ? ' · 상대 승은 1/4, 배당 최대 ×1.6' : '') + '</small></span><div>' + chips + '</div></div><button type="button" class="primary fp-go" data-fcbet="1"' + (ok ? '' : ' disabled') + '>' + (ok ? PRED_L[U.pick] + '에 ' + won(U.amt) + ' 걸기' : '결과와 금액을 골라 주세요') + '</button></div>';
   }
   function predPlace() {
     var s = shop(), P = predInfo(), U = C && C.pp; if (!s || !P || P.fr || !U || !U.pick || !predOpen() || predBet()) return;
@@ -3840,7 +3834,7 @@
     if (!open) return '<div class="fc-pred">' + hd + opts + scr + '</div>';
     var chips = '<button type="button" class="fp-a' + (!U.amt ? ' on' : '') + '" data-fcamt="0">안 걸기</button>' + [0.25, 0.5, 1].map(function (f) { return Math.max(1000, Math.floor(cap * f / 1000) * 1000); }).filter(function (v, i, a) { return a.indexOf(v) === i; }).map(function (v) { return '<button type="button" class="fp-a' + (U.amt === v ? ' on' : '') + '" data-fcamt="' + v + '"' + (cap < 1000 ? ' disabled' : '') + '>' + won(v) + '</button>'; }).join('');
     var ok = U.pick && (U.amt > 0 ? U.amt <= cap : !!U.sc);
-    return '<div class="fc-pred">' + hd + opts + scr + '<div class="fp-am"><span>걸 금액 <small>보유 ' + won(shWallet()) + ' · 딴 코인은 바로 지갑으로</small></span><div>' + chips + '</div></div><button type="button" class="primary fp-go" data-fcbet="1"' + (ok ? '' : ' disabled') + '>' + (ok ? (U.amt > 0 ? PRED_L[U.pick] + (U.sc ? ' ' + U.sc[0] + '-' + U.sc[1] : '') + '에 ' + won(U.amt) + ' 걸기' : PRED_L[U.pick] + ' ' + U.sc[0] + '-' + U.sc[1] + ' 예측하기 (코인 없이)') : U.pick && !U.amt ? '코인 없이 하려면 스코어를 골라 주세요' : '결과와 금액을 골라 주세요') + '</button></div>';
+    return '<div class="fc-pred">' + hd + opts + scr + '<div class="fp-am"><span>걸 금액(Y코인) <small>보유 ' + won(shWallet()) + ' · 딴 코인은 바로 지갑으로</small></span><div>' + chips + '</div></div><button type="button" class="primary fp-go" data-fcbet="1"' + (ok ? '' : ' disabled') + '>' + (ok ? (U.amt > 0 ? PRED_L[U.pick] + (U.sc ? ' ' + U.sc[0] + '-' + U.sc[1] : '') + '에 ' + won(U.amt) + ' 걸기' : PRED_L[U.pick] + ' ' + U.sc[0] + '-' + U.sc[1] + ' 예측하기 (코인 없이)') : U.pick && !U.amt ? '코인 없이 하려면 스코어를 골라 주세요' : '결과와 금액을 골라 주세요') + '</button></div>';
   }
   function dpPlaced(U, amt, P) {
     var n = C.ctx.cs, big = amt >= P.cap * 0.9, sc = U.sc ? ' ' + U.sc[0] + '-' + U.sc[1] : ''; var said = U.pick + sc; if (C.dpSaid === said) return; var chg = !!C.dpSaid; C.dpSaid = said;
@@ -3946,7 +3940,7 @@
     var chips = (fok ? '<button type="button" class="fp-a fpt-fr' + (U.free ? ' on' : '') + '" data-fcta="free" title="' + (ttFreeWk(s) ? '일주일(게임 날짜)에 한 장' : '🛟 하나 빗나가도 · 4경기 중 하나만 틀려서 받은 장') + ' · 코인을 안 써요">' + (ttFreeWk(s) ? '🎁' : '🛟') + ' 무료 ' + won(TT_FREE) + (ybFxN(s) > (ttFreeWk(s) ? 0 : 1) ? ' <small>+' + (ybFxN(s) - (ttFreeWk(s) ? 0 : 1)) + '</small>' : '') + '</button>' : '') + ybChips().map(function (v) { return '<button type="button" class="fp-a' + (U.amt === v && !U.free ? ' on' : '') + '" data-fcta="' + v + '">' + (v === cap ? '최대 ' : '') + won(v) + '</button>'; }).join('');
     return '<div class="fpt-box">' + hd('같은 날 ' + G.length + '경기 중 2~' + Math.min(TT_MAX, G.length) + '개 · 전부 맞혀야 당첨 · 10분까지') + list
       + '<div class="fpt-tot"><span>' + legs.length + '경기 합친 배당' + (od >= TT_ODD ? ' <small>(최대 · 더 담아도 같아요)</small>' : '') + '</span><b>×' + od.toFixed(2) + '</b></div>'
-      + '<div class="fp-am"><span>걸 금액 <small>보유 ' + won(shWallet()) + ' · ' + ybCapTx() + '</small></span><div>' + chips + '</div></div>'
+      + '<div class="fp-am"><span>걸 금액(Y코인) <small>보유 ' + won(shWallet()) + ' · ' + ybCapTx() + '</small></span><div>' + chips + '</div></div>'
       + '<button type="button" class="primary fp-go" data-fctgo="1"' + (ok ? '' : ' disabled') + '>' + (ok ? '🎫 ' + (U.free ? '🎁 무료 한 장 ' : won(U.amt) + ' ') + '걸기 · 맞히면 +' + won(Math.min(Math.round(U.amt * (od - 1) / 1000) * 1000, left)) : legs.length < 2 ? '2경기 이상 골라 주세요' : s && !ttSeaLeft(s) ? '이번 시즌 YagoBet 상금을 다 받았어요' : '금액을 골라 주세요') + '</button></div>';
   }
   function ttPick(v) { if (!ttOpen()) return; var i = v.lastIndexOf('#'), key = v.slice(0, i), k = +v.slice(i + 1), U = C.tp || (C.tp = { p: {}, amt: 0 }), G = ttGames(Y.state && Y.state.data); Object.keys(U.p).forEach(function (q) { if (!G.some(function (g) { return g.key === q && !g.shut; })) delete U.p[q]; }); if (!G.some(function (g) { return g.key === key && !g.shut; })) return; if (U.p[key] === k) delete U.p[key]; else if (U.p[key] != null || Object.keys(U.p).length < TT_MAX) U.p[key] = k; }
@@ -4081,7 +4075,7 @@
     var chips = (fok ? '<button type="button" class="fp-a fpt-fr' + (YBP.free ? ' on' : '') + '" data-ybpa="free" title="' + (ttFreeWk(s) ? '일주일(게임 날짜)에 한 장' : '🛟 하나 빗나가도 · 4경기 중 하나만 틀려서 받은 장') + ' · 코인을 안 써요">' + (ttFreeWk(s) ? '🎁' : '🛟') + ' 무료 ' + won(TT_FREE) + (ybFxN(s) > (ttFreeWk(s) ? 0 : 1) ? ' <small>+' + (ybFxN(s) - (ttFreeWk(s) ? 0 : 1)) + '</small>' : '') + '</button>' : '') + ybChips().map(function (v) { return '<button type="button" class="fp-a' + (YBP.amt === v && !YBP.free ? ' on' : '') + '" data-ybpa="' + v + '">' + (v === cap ? '최대 ' : '') + won(v) + '</button>'; }).join('');
     return '<div class="card gmd-c ybp"><div class="fpt-box">' + hd('이번 라운드 미리 걸기 · ' + G.length + '경기 중 2~' + Math.min(TT_MAX, G.length) + '개 · 우리 경기 킥오프 전까지') + '<div class="fpt-ls">' + list + '</div>'
       + (legs.length >= 2 ? '<div class="fpt-tot"><span>' + legs.length + '경기 합친 배당' + (od >= TT_ODD ? ' <small>(최대 · 더 담아도 같아요)</small>' : '') + '</span><b>×' + od.toFixed(2) + '</b></div>' : '<div class="fpt-tot"><span>2경기 이상 고르면 배당이 곱해져요</span></div>')
-      + '<div class="fp-am"><span>걸 금액 <small>보유 ' + won(shWallet()) + ' · ' + ybCapTx() + ' · ' + (many0 ? '고른 경기 날이 되기 전까지' : '킥오프 전까지') + ' 취소할 수 있어요</small></span><div>' + chips + '</div></div>'
+      + '<div class="fp-am"><span>걸 금액(Y코인) <small>보유 ' + won(shWallet()) + ' · ' + ybCapTx() + ' · ' + (many0 ? '고른 경기 날이 되기 전까지' : '킥오프 전까지') + ' 취소할 수 있어요</small></span><div>' + chips + '</div></div>'
       + '<button type="button" class="primary fp-go" data-ybpgo="1"' + (ok ? '' : ' disabled') + '>' + (ok ? '🎫 ' + (YBP.free ? '🎁 무료 한 장 ' : won(YBP.amt) + ' ') + '미리 걸기 · 맞히면 +' + won(Math.min(Math.round(YBP.amt * (od - 1) / 1000) * 1000, left)) : legs.length < 2 ? '경기를 골라 주세요' : !left ? '이번 시즌 YagoBet 상금을 다 받았어요' : '금액을 골라 주세요') + '</button></div></div>';
   }
   document.addEventListener('click', function (e) {

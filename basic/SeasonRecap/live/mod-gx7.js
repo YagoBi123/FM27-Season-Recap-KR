@@ -513,21 +513,35 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       }
       return wins > 0 && wins === losses && draws % 2 === 0 || wins === 0 && draws > 0 && draws % 2 === 0;
     }
-    function lrMast(d, s, ppg) {
+    function lrMast(d, s, ppg, rows) {
+      const complete = r => r && [r.won,r.drawn,r.lost].every(x=>lrInt(x)&&+x>=0) &&
+        +r.won + +r.drawn + +r.lost === +s.played;
+      if (!complete(s)) {
+        const row = rows && rows.find(r => r.mine);
+        if (complete(row)) {
+          s = {...s, won:row.won, drawn:row.drawn, lost:row.lost, goalsFor:row.gf, goalsAgainst:row.ga, form:row.form};
+          if (+s.played > 0) ppg = +row.points / +s.played;
+        } else s = {...s, won:null, drawn:null, lost:null, goalsFor:null, goalsAgainst:null};
+      }
       const part = (k, v, cls) => '<span>' + esc(k) + '<b class="gx7-' + cls + '">' + esc(v) + '</b></span>';
       const form = String(s.form || '').slice(-Math.min(5, +s.played));
-      const recent = (Array.isArray(d.recent) ? d.recent : []).filter(g => g && g.league === true).slice(0, form.length).reverse();
-      const tips = recent.length === form.length && recent.every((g, i) =>
-        g.season && g.season === d.season && lrInt(g.gf) && lrInt(g.ga) && +g.gf >= 0 && +g.ga >= 0 &&
-        form[i] === (+g.gf === +g.ga ? 'D' : +g.gf > +g.ga ? 'W' : 'L'));
+      const recent = (Array.isArray(d.recent) ? d.recent : []).filter(g => g && g.league === true).slice(0, form.length);
+      const tips = new Map();
+      for (const [i,g] of recent.entries()) {
+        const at = form.length - i - 1;
+        if (!g.opp || !g.date || (g.season && g.season !== d.season) ||
+            (g.comp && d.division && g.comp !== d.division) || !lrInt(g.gf) || !lrInt(g.ga) || g.gf < 0 || g.ga < 0 ||
+            form[at] !== (+g.gf === +g.ga ? 'D' : +g.gf > +g.ga ? 'W' : 'L')) break;
+        tips.set(at,g);
+      }
       const flags = /^[WDL]+$/.test(form) ? '<div class="lr-form"><span>최근 ' + form.length + '</span>' +
         Array.from(form, (c,i) => {
-          const g = recent[i], word = {W:'승', D:'무', L:'패'}[c];
-          const tip = tips ? [word, g.opp, g.gf + '–' + g.ga].filter(Boolean).join(' · ') : word;
-          return '<b class="gx7-' + {W:'up', D:'mute', L:'down'}[c] + '" title="' + esc(tip) + '">' + word + '</b>';
+          const g = tips.get(i), word = {W:'승', D:'무', L:'패'}[c];
+          const tip = g ? [word, String(g.date).slice(0,10),g.opp,g.gf + '–' + g.ga].join(' · ') : word + ' · 경기 상세 미확인';
+          return '<b class="gx7-' + {W:'up', D:'mute', L:'down'}[c] + '" tabindex="0" aria-label="' + esc(tip) + '" title="' + esc(tip) + '">' + word + '</b>';
         }).join('') + '</div>' : '';
-      const wdl = [s.won, s.drawn, s.lost].every(lrInt) ?
-        part('', fmt(s.won)+'승','up') + part('', fmt(s.drawn)+'무','ink') + part('', fmt(s.lost)+'패','mute') : '';
+      const wdl = complete(s) ?
+        part('', fmt(s.won)+'승','up') + part('', fmt(s.drawn)+'무','ink') + part('', fmt(s.lost)+'패','mute') : '<span>승무패 집계 확인 중</span>';
       const gd = s.goalsFor - s.goalsAgainst;
       const goals = lrInt(s.goalsFor) && lrInt(s.goalsAgainst) ?
         part('득점',fmt(s.goalsFor),'ink') + part('실점',fmt(s.goalsAgainst),'ink') +
@@ -836,7 +850,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       const top = '<div class="lr-grid lr-n' + cards.filter(Boolean).length + '">' + cards.join('') + '</div>';
       const squad = (Array.isArray(d.squad) ? d.squad : []).filter(p => p && p.name);
       const detail = lrDetail(template, original, rows, sides, weather);
-      return '<section class="gx7 gx7-today lr-desk">' + lrMast(d, d.status, ppg) + top + lrBoards(squad, d) +
+      return '<section class="gx7 gx7-today lr-desk">' + lrMast(d, d.status, ppg, rows) + top + lrBoards(squad, d) +
         (detail ? '<details class="gx7-aux"><summary>시즌 상세 펼쳐보기</summary>' + detail + '</details>' : '') + '</section>';
     }
     // A single delegated handler, installed once with the module. Clicks still use data-go.

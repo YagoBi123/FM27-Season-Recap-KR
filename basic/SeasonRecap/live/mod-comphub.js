@@ -136,14 +136,14 @@
   function kv(c) {
     var it = [];
     it.push(['이사회 목표', c.obj ? esc(c.obj) + (c.lg ? '' : objDone(c) ? ' <em class="ch-ok">✓ 달성</em>' : '') : '없음']);
-    if (c.lg && c.me) { var gd = c.me.gd != null ? c.me.gd : c.me.gf - c.me.ga; it.push(['득실', (gd > 0 ? '+' : '') + gd]); }
+    if (c.lg && c.me) { it.push(['득실', goalDiff(c.me)]); }
     it.push(['다음', c.next ? (c.lg ? '' : esc(stg(c.next.stage) || '') + ' · ') + nextTxt(c.next) : c.st === 'wait' ? waitTxt(c) : c.st === 'pre' ? '아직 없음' : '–']);
     return '<div class="ch-kv">' + it.map(function (x) { return '<div><span>' + x[0] + '</span><b>' + x[1] + '</b></div>'; }).join('') + '</div>';
   }
   function objDone(c) { var o = String(c.obj || ''), g = (c.run && c.run.games) || [], r = o.match(/(\d+)\s*라운드/); if (c.st === 'win') return true; if (!r || !g.length) return false;
     var need = +r[1], reach = 0; g.concat(c.next ? [c.next] : []).forEach(function (x) { var m = String(x.stage || '').match(/(\d+)\s*라운드/); if (m) reach = Math.max(reach, +m[1]); else if (/16강|8강|4강|준결승|결승|quarter|semi|final/i.test(x.stage || '')) reach = 99; }); return reach >= need; }
   function plHtml(c, d) {
-    if (!c.pl || !c.pl.length) return '<div class="ch-pls"><h4>이 대회에서 잘한 우리 선수</h4><p class="ch-empty">' + (c.st === 'pre' ? '경기를 치르면 나와요' : '야고비에 저장된 이 대회 경기 기록이 없어요') + '</p></div>';
+    if (!c.pl || !c.pl.length) return '<div class="ch-pls"><h4>이 대회에서 잘한 우리 선수</h4><p class="ch-empty">' + (c.st === 'pre' ? '경기를 치르면 나와요' : '이 대회의 선수별 기록은 아직 없어요') + '</p></div>';
     return '<div class="ch-pls"><h4>이 대회에서 잘한 우리 선수</h4><div class="ch-plg">' + c.pl.map(function (p) {
       var sq = (d.squad || []).filter(function (x) { return x && cn(x.name) === p.n; })[0], face = '';
       try { face = Y.faceHtml ? Y.faceHtml(sq && sq.id != null ? sq.id : p.id, p.n, 'ch-face') : ''; } catch (e) { face = ''; }   // ch-face-v1 (PC 207: a 'c' instead of the photo): faceHtml(id, name, cls)
@@ -162,13 +162,18 @@
     while (idx.length < 8) { var lo = idx[idx.length - 1] + 1; if (lo < n) idx.push(lo); else break; }
     return { rows: idx.map(function (k) { return T[k]; }), idx: idx };
   }
+  function goalDiff(t) {
+    var known = [t.gf,t.ga].every(function (x) { return Number.isInteger(x) && x >= 0; });
+    var gd = Number.isInteger(t.gd) ? t.gd : known ? t.gf-t.ga : null;
+    return gd == null ? '–' : (gd>0?'+':'') + gd + (known && gd!==t.gf-t.ga ? ' (확인)' : '');
+  }
   function table(c, full) {
     if (!c.table.length) return '<p class="ch-empty">순위표는 리그 첫 경기 뒤에 나와요</p>';
     var R = rowsOf(c, full), last = -1, h = '<table class="ch-tb"><thead><tr><th>#</th><th>팀</th><th>경기</th><th>승</th><th>무</th><th>패</th><th>득실</th><th>승점</th><th class="ch-fmh">최근</th></tr></thead><tbody>';
     R.rows.forEach(function (t, j) {
       var at = R.idx ? R.idx[j] : j; if (R.idx && last >= 0 && at > last + 1) h += '<tr class="ch-gap"><td colspan="9">· · · ' + (last + 2) + '–' + at + '위 · · ·</td></tr>'; last = at;
-      var gd = t.gd != null ? t.gd : t.gf - t.ga;
-      h += '<tr class="' + zc(t.zone) + (t.mine ? ' me' : '') + '"><td class="ps">' + (t.pos || at + 1) + '</td><td class="tm">' + logo(t.logo, t.team) + '<span>' + esc(t.team) + '</span></td><td>' + (t.played | 0) + '</td><td>' + (t.won | 0) + '</td><td>' + (t.drawn | 0) + '</td><td>' + (t.lost | 0) + '</td><td>' + (gd > 0 ? '+' : '') + gd + '</td><td class="pt">' + (t.points != null ? t.points : '') + '</td><td class="ch-fmh">' + fm(t.form) + '</td></tr>';
+      var gd = goalDiff(t);
+      h += '<tr class="' + zc(t.zone) + (t.mine ? ' me' : '') + '"><td class="ps">' + (t.pos || at + 1) + '</td><td class="tm">' + logo(t.logo, t.team) + '<span>' + esc(t.team) + '</span></td><td>' + (t.played | 0) + '</td><td>' + (t.won | 0) + '</td><td>' + (t.drawn | 0) + '</td><td>' + (t.lost | 0) + '</td><td>' + gd + '</td><td class="pt">' + (t.points != null ? t.points : '') + '</td><td class="ch-fmh">' + fm(t.form) + '</td></tr>';
     });
     if (R.idx && last < c.table.length - 1) h += '<tr class="ch-gap"><td colspan="9">· · · ' + (last + 2) + '–' + c.table.length + '위 · · ·</td></tr>';
     h += '</tbody></table>';
