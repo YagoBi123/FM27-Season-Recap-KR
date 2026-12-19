@@ -1152,3 +1152,65 @@ html:not([data-theme="light"]) body.v6 .ol-otrend span { color:white !important;
 body.v6 .trl-ti .x i { color:var(--ink) !important; }
 html[data-uiskin="pixel-town"]:not([data-theme="light"]) body.v6 :is(.lgx-chk em.n,.dk-tag.bad,.ch-pl.out,.nw-why.bad,.yg-p em[style*="#e5604f"],.fmt-sq td span.dn,.ns-td b.bad,.yl-checks em.down) { color:#ffafa5 !important; }
 html[data-uiskin="pixel-town"]:not([data-theme="light"]) body.v6 .ys-cp { color:color-mix(in srgb,var(--c) 55%,white) !important; }
+@media(min-width:1500px) and (min-height:800px){html[data-uiskin=split-time] body.v6:not(.yg5) #v6rooms .sub[data-v6room=play] span{font-size:13px!important}}
+body.v6 #view-tactic :is(.tl-kick,.te-link,.te-kpis span){font-size:13px}
+body.v6 #view-tactic .te-kpis b.z0{color:var(--ink)!important;opacity:1!important}
+html[data-theme=light] body.v6 #view-tactic :is(.tl-kick,.te-link){color:#23456b!important}
+/* Allow the full age, position and contract note at the larger type sizes. */
+body.v6 #view-desk .dk-suc small,body.v6 #view-squad .mn-row small{white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.35;min-width:0}
+body.v6 #view-desk .dk-suc small{font-size:13px}
+body.v6:not(.yg5) #v6rooms .sub small{font-size:13px!important;opacity:1!important}
+body.v6:not(.yg5) #v6rooms .sub span{white-space:normal!important;overflow-wrap:anywhere;min-width:0}
+body.v6:not(.yg5) #v6rooms .v6fold span{font-size:13px!important}
+/* v7: isolate popup text from the dark toolbar and player masthead in light mode. */
+html[data-theme=light] body.v6 #v6morep .v6lay>span,
+html[data-theme=light] body.v6 #v6morep>#achPopBtn,
+html[data-theme=light] body.v6 #v6morep>#achPopBtn span {color:#172d48!important}
+html[data-theme=light] body.v6 #v6morep #lvBtn i,
+html[data-theme=light] body.v6 .bmp-box .bm-kind,
+html[data-theme=light] body.v6 .sp-box .sp-g .ha {background:#e5edf8!important;color:#193556!important}
+html[data-theme=light] body.v6 #drawer .cmp-add2 {background:#fff!important;color:#123356!important;border-color:#72859a!important}
+html[data-theme=light] body.v6 :is(.hp-box .hp-kick,.hp-box .hp-ref,.mn-box .mn-kick,#ynote .yn-kick) {color:#274b76!important}
+html:not([data-theme=light]) body.v6 #ynote .ynote td.up {color:#7cebc8!important}
+html:not([data-theme=light]) body.v6 .sp-box .sp-g .ha {color:#e2ecfc!important;background:#203656!important}
+body.v6 .sp-box :is(.sp-g,.sp-info) .r {background:transparent!important;color:inherit!important}
+body.v6 .sp-box :is(.sp-g,.sp-info) .r u {color:white!important;background:#44536d!important}
+body.v6 .sp-box :is(.sp-g,.sp-info) .r.W u {background:#086744!important}
+body.v6 .sp-box :is(.sp-g,.sp-info) .r.L u {background:#a6213c!important}
+body.v6 .np-ov .np-form i.d {background:#685f4e!important;color:#fff!important}
+body.v6 .np-ov .np-aipv .ai-badge {background:#274b76!important;color:#fff!important}
+body.v6 .d10p-ov .d10-btn.p {
+  background:color-mix(in srgb,var(--acc,#326caf) 45%,#102036)!important;color:#fff!important
+}
+html:not([data-theme=light]) body.v6 .hp-box .hp-ref {color:#a9dcff!important}
+html[data-theme=light] body.v6 #drawer .ct-split span {color:#274b76!important}
+@media screen and (max-height:760px) {
+  body.v6 .d10p-ov .d10p-sheet {zoom:.82;width:420px;height:568px;max-height:none;margin-inline:auto}
+}
+/* Light shop themes retain the dark product stage, with pale margins around it. */
+html[data-theme=light][data-uiskin=split-time] body.v6 #ys2 .ys2-head .ys2-brand button,
+html[data-theme=light][data-uiskin=split-time] body.v6 #ys2 :is(.ys2-sample-bar,.ys2-sample-bar .ys2-sample,.ys2-where,.ys2-where .ys2-hidden span) {color:#eff8ff!important}
+html[data-theme=light][data-uiskin=split-time] body.v6 #ys2 .ys2-sample select {color:#eff8ff!important;background:#192b42!important}
+html[data-theme=light][data-uiskin=split-time] body.v6 #ys2 .ys2-where strong {color:#83edd4!important}
+html[data-theme=light][data-uiskin=split-time] body.v6 #ys2 .ys2-where .ys2-gold {color:#ffe09c!important}
+html[data-theme=light][data-uiskin=split-time] body.v6 #ys2 .ysl-cards .ys2-panel .ys2-btn[data-do=detail] {color:#184284!important;text-decoration:underline}
+html[data-theme=light][data-uiskin=season-pass] body.v6 #ys2 :is(.ysl-head h2,.ysl-head .ysl-note,.ysl>.ysl-note,.ys2-crumbs,.ys2-crumbs :is(button,b,svg)) {color:#153c35!important}
+html[data-theme=light] body.v6 :is(.kh-box .mn-kick,.ct-box .ct-split span,.ct-box tr.ours td.ct-cl,.ct-box .ct-sea b) {color:#274b76!important}
+html[data-uiskin=split-time][data-theme=light] body.v6 #ys2 :is(.ys2-filters button[aria-pressed=true],.ys2-badge.ys2-gold,.ys2-badge.ys2-mint) {color:#fff!important}
+html[data-uiskin=season-pass][data-theme=light] body.v6 #ys2 :is(.ys2-tabs button,.ys2-tabs button span,.ys2-filters .ys2-link,.ys2-title h1,.ys2-title h2,.ys2-title>span,.ys2-title .ys2-link,.ys2-mine>.ys2-scroll>.ys2-link,.ys2-mine>.ys2-scroll>.ys2-caption,.ys2-mine>.ys2-safe,.ys2-mine>.ys2-scroll>.ys2-note,.ys2-empty .ys2-note) {color:#153c35!important}
+html[data-uiskin=season-pass][data-theme=light] body.v6 #ys2 .ys2-tabs button[aria-pressed=true] {border-bottom-color:#815520!important}
+html[data-uiskin=season-pass][data-theme=light] body.v6 #ys2 .ys2-mine>.ys2-scroll>.ys2-btn {color:#fff!important}
+html[data-uiskin=split-time]:not([data-theme=light]) body.v6 .ct-box tr.ours td.ct-cl {color:#ffb09f!important}
+/* Keep auxiliary controls readable without resizing artwork, cards or charts. */
+html body.v6 #v6morep :is(.v6lay>span,button), html body.v6 #thqPop>b,
+html body.v6 #yqAl :is(.yq-hd small,.yq-sm,.yq-chips button),
+html body.v6 :is(.fb-pop .fb-x,.hp-box .hp-cats button,.hp-box .hp-old button,.hp-box .hp-kick,.hp-hd small,.yf-g,.yf-t small,.yf-go),
+html body.v6 :is(.mn-box .mn-kick,.mn-box .mn-g,.kh-box .mn-kick,.kh-box h4 small,.kh-box .kh-k kbd,.pc-box .cb-kicker),
+html body.v6 :is(.diag-note,.bk-opt,.bka-empty,.bka-head span,.lv-box .lv-kick,.lv-box .lv-xp,.lv-box .lv-main em),
+html body.v6 :is(.cc-box .cc-kick,.cc-head small,.cc-box .cc-trust,.cc-box .cc-memb,.cc-foot small,.cc-chips button,.cc-memo-list small),
+html body.v6 :is(.bmp-box .bm-kind,.bmp-box .bmp-when small,.bmp-box .bmp-side small,.bfp-box .td-chip,.bfp-box h3 small),
+html body.v6 :is(.sp-box .sp-t b,.sp-box .sp-t small,.sp-box .sp-g .ha,.sp-box .sp-g em,.np-ov .np-mast span,.np3-k small),
+html body.v6 :is(.sx-pop .hint,.sx-pop .sx-note,.sx-pop h4 small,.ynote .yn-kick,.ynote .yn-tags span,.ct-box .ct-k span),
+html body.v6 #drawer :is(.cmp-add2,.pd-rt span,.d8c-st .d8-btn,.d8c-led .d8-lb),
+html body.v6 .d10p-ov :is(h2 small,.d10p-side dl,.d10p-side label),
+html body.v6 #md-prog :is(.mp-tzt small,.mp-ft small,.d8o-cp small,.d8-row .d8-btn) {font-size:13px!important}
