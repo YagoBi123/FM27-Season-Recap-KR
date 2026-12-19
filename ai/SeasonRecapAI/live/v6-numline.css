@@ -1,61 +1,61 @@
 /* numline-v1 · compact history and the optional full season ledger. */
-#view-records .nl-board {
+#main .nl-board {
   --nl-ink:#f4f8ff; --nl-sub:#b7c9e2; --nl-accent:#79ebd4; --nl-edge:#2a425e;
   margin:14px 0; scroll-margin-top:64px; min-width:0; overflow:hidden; border-radius:12px; color:var(--nl-ink);
   background:#0f2035; border:1px solid var(--nl-edge); font-variant-numeric:tabular-nums;
   font-size:14px; line-height:1.3;
 }
-#view-records .nl-board header {
+#main .nl-board header {
   display:flex; align-items:center; gap:14px; padding:14px 18px; background:linear-gradient(110deg,#153a5c,#142c46);
   border-bottom:2px solid var(--nl-accent); color:var(--nl-sub); font-size:13px;
 }
-#view-records .nl-board h3 { display:flex; align-items:center; gap:8px; font-size:17px; font-weight:800; color:var(--nl-ink); margin:0 }
-#view-records .nl-board h3 i { font-size:18px; font-style:normal }
-#view-records .nl-board header small { margin-left:auto; font-size:12px; color:var(--nl-sub) }
-#view-records .nl-board summary {
+#main .nl-board h3 { display:flex; align-items:center; gap:8px; font-size:17px; font-weight:800; color:var(--nl-ink); margin:0 }
+#main .nl-board h3 i { font-size:18px; font-style:normal }
+#main .nl-board header small { margin-left:auto; font-size:12px; color:var(--nl-sub) }
+#main .nl-board summary {
   display:flex; list-style:none; align-items:center; padding:6px 16px; min-height:44px;
   gap:14px; cursor:pointer; border-bottom:1px solid var(--nl-edge); color:var(--nl-ink);
 }
-#view-records .nl-board summary::-webkit-details-marker { display:none }
-#view-records .nl-board summary::after { content:'⌄'; color:var(--nl-sub); font-size:17px; transform:translateY(-2px) }
-#view-records .nl-board details[open] > summary::after { transform:rotate(180deg) translateY(-2px) }
-#view-records .nl-board details[open] > summary, #view-records .nl-board summary:hover { background:#183451 }
-#view-records .nl-board summary:focus-visible { outline:2px solid var(--nl-accent); outline-offset:-2px }
-#view-records .nl-shirt {
+#main .nl-board summary::-webkit-details-marker { display:none }
+#main .nl-board summary::after { content:'⌄'; color:var(--nl-sub); font-size:17px; transform:translateY(-2px) }
+#main .nl-board details[open] > summary::after { transform:rotate(180deg) translateY(-2px) }
+#main .nl-board details[open] > summary, #main .nl-board summary:hover { background:#183451 }
+#main .nl-board summary:focus-visible { outline:2px solid var(--nl-accent); outline-offset:-2px }
+#main .nl-shirt {
   flex:0 0 38px; height:33px; text-align:center; line-height:35px; font-size:16px; font-weight:900;
   clip-path:polygon(29% 0,39% 9%,61% 9%,71% 0,100% 18%,91% 43%,81% 40%,81% 100%,19% 100%,19% 40%,9% 43%,0 18%);
   color:#112743; background:#cbdef8;
 }
-#view-records .nl-row[open] .nl-shirt { background:var(--nl-accent) }
-#view-records .nl-track { display:flex; flex:1; min-width:0; align-items:center; gap:12px }
-#view-records .nl-cell {
+#main .nl-row[open] .nl-shirt { background:var(--nl-accent) }
+#main .nl-track { display:flex; flex:1; min-width:0; align-items:center; gap:12px }
+#main .nl-cell {
   min-width:0; flex:1; display:grid; grid-template-columns:minmax(0,1fr) auto;
   column-gap:6px; align-items:center; border-radius:6px; padding:4px 10px;
 }
-#view-records .nl-period { grid-column:1/3; display:flex; align-items:center; gap:6px; font-size:12px; color:var(--nl-sub) }
-#view-records .nl-period b { color:inherit; font-weight:800 }
-#view-records .nl-board strong { font-size:14px; font-weight:700; min-width:0; color:var(--nl-ink); text-overflow:ellipsis; overflow:hidden; white-space:nowrap }
-#view-records .nl-stat { color:#c3d9f4; font-weight:700; font-size:13px }
-#view-records .nl-active { background:#123d47 }
-#view-records .nl-active b, #view-records .nl-active .nl-stat { color:var(--nl-accent) }
-#view-records .nl-arrow { color:#91afcf; font-size:17px }
-#view-records .nl-extra { min-width:48px; color:var(--nl-sub); font-size:12px; text-align:right }
-#view-records .nl-board .nl-more > summary { justify-content:center; color:#c6e0ff; font-size:13px; font-weight:700; background:#152b43 }
-#view-records .nl-stats { background:#0c192b; padding:5px 28px 5px 76px }
-#view-records .nl-data {
+#main .nl-period { grid-column:1/3; display:flex; align-items:center; gap:6px; font-size:12px; color:var(--nl-sub) }
+#main .nl-period b { color:inherit; font-weight:800 }
+#main .nl-board strong { font-size:14px; font-weight:700; min-width:0; color:var(--nl-ink); text-overflow:ellipsis; overflow:hidden; white-space:nowrap }
+#main .nl-stat { color:#c3d9f4; font-weight:700; font-size:13px }
+#main .nl-active { background:#123d47 }
+#main .nl-active b, #main .nl-active .nl-stat { color:var(--nl-accent) }
+#main .nl-arrow { color:#91afcf; font-size:17px }
+#main .nl-extra { min-width:48px; color:var(--nl-sub); font-size:12px; text-align:right }
+#main .nl-board .nl-more > summary { justify-content:center; color:#c6e0ff; font-size:13px; font-weight:700; background:#152b43 }
+#main .nl-stats { background:#0c192b; padding:5px 28px 5px 76px }
+#main .nl-data {
   display:grid; grid-template-columns:82px minmax(0,1fr) repeat(3,68px) 84px; gap:10px; align-items:center;
   padding:7px 4px; color:var(--nl-sub); font-size:13px;
 }
-#view-records .nl-data + .nl-data { border-top:1px solid #21354c }
-#view-records .nl-data span:not(:first-child) { text-align:right }
-#view-records .nl-data strong { font-size:13px }
+#main .nl-data + .nl-data { border-top:1px solid #21354c }
+#main .nl-data span:not(:first-child) { text-align:right }
+#main .nl-data strong { font-size:13px }
 @media(max-width:1400px) {
-  #view-records .nl-board summary, #view-records .nl-track { gap:7px }
-  #view-records .nl-board summary { padding:4px 10px }
-  #view-records .nl-cell { padding:3px 7px }
+  #main .nl-board summary, #main .nl-track { gap:7px }
+  #main .nl-board summary { padding:4px 10px }
+  #main .nl-cell { padding:3px 7px }
 }
 @media(max-width:1000px) {
-  #view-records .nl-board header small, #view-records .nl-extra { display:none }
-  #view-records .nl-stats { padding:4px }
-  #view-records .nl-data { grid-template-columns:65px minmax(0,1fr) repeat(3,52px) 68px; gap:4px }
+  #main .nl-board header small, #main .nl-extra { display:none }
+  #main .nl-stats { padding:4px }
+  #main .nl-data { grid-template-columns:65px minmax(0,1fr) repeat(3,52px) 68px; gap:4px }
 }

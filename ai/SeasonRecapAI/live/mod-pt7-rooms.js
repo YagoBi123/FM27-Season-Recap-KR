@@ -354,7 +354,7 @@
     paint()
   }
   function hide(){
-    $('#pt7More')?.remove();$('#pt7Groups')?.remove();$('#y5Nav')?.removeAttribute('data-plaza');
+    $('#pt7More')?.remove();$('#pt7Groups')?.remove();$('#y5Rail')?.removeAttribute('data-plaza');
     if(body.classList.contains('pt7-front'))body.classList.remove('pt7-front');box?.remove();returnBtn?.remove();box=returnBtn=null
   }
   function off(){
@@ -368,8 +368,7 @@
   }
   const owner=d=>JSON.stringify([d.career,d.club,d.clubId,d.season]);
   function heading(rail,d){
-    const header=$('#y5Nav');
-    if(header)header.dataset.plaza=({game:'경기',story:'라운지',cards:'라운지',fans:'라운지',lobby:'기록',ach:'기록'}[key]||'팀')+'　 /　 '+pages[key];
+    rail.dataset.plaza=nav.rooms[nav.roomFor(key)]+'　 /　 '+pages[key];
     if(!['market','squad@list'].includes(key)||$('#pt7Groups'))return;
     const groups=[
       ['선수 명단','squad@list','squad@now','squad@xi','squad@mins','squad@grow'],
@@ -404,7 +403,7 @@
     body.classList.toggle('pt7-front',!native);box.hidden=native;returnBtn.hidden=!native;
     if(native)return;
     box._data=d;box._date=d.gameDate;
-    const more=plus(d),host=$('#y5Nav');
+    const more=plus(d),host=rail;
     if(host){
       let strip=$('#pt7More');
       if(!strip&&more){strip=document.createElement('div');strip.id='pt7More';strip.onclick=click;host.prepend(strip)}
@@ -445,7 +444,8 @@
         if(!dock.isConnected||!body.classList.contains('pt7')||body.classList.contains('y5-town'))return;
         // All measurements share the same zoom. Only the content pane scrolls.
         const z=parseFloat(getComputedStyle(body).zoom)||1;
-        const avail=Math.floor((dock.getBoundingClientRect().top-layout.getBoundingClientRect().top)/z-14);
+        const bottom=dock.offsetHeight?dock.getBoundingClientRect().top:window.innerHeight;
+        const avail=Math.floor((bottom-layout.getBoundingClientRect().top)/z-14);
         const room=Math.floor(avail-rail.offsetHeight-26);
         if(avail>140)layout.style.setProperty('--p7-available',avail+'px');
         if(room>100)layout.style.setProperty('--p7-room',room+'px')
@@ -480,7 +480,7 @@
     if(!enabled()&&['duo','notes','past','collectpage','cup'].includes(sub))sub='';
     if(!link){
       const css=link=document.createElement('link');
-      css.rel='stylesheet';css.href='/v6-pt7-rooms.css?v=7026';
+      css.rel='stylesheet';css.href='/v6-pt7-rooms.css?v=7100';
       css.onload=()=>{if(css===link){ready=true;YgTown.draw()}};
       css.onerror=()=>{if(css===link)off()};
       document.head.append(css)

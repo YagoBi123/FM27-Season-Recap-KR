@@ -1,8 +1,4 @@
-/* Yagobi — ❓ 도움말 (mod-help.js), loaded by app.js only when the ❓ button, 설정 › 도움 · 문제 해결 › 도움말,
-   the ? 단축키 window or the waiting screen asks for it. Nothing here runs at start.
-   The questions come from docs/faq/faq.json (tools/faq.py writes them into this file and into FAQ.md), so the
-   app and GitHub say the same thing. Answers describe the released version only; each says from which version.
-   One window (no new pop-ups): search box, room chips, folded answers, buttons that open the screen that fixes it. */
+/* Lazy help. tools/faq.py syncs docs/faq/faq.json with FAQ.md. Menu directions follow the active layout. */
 (function () {
   'use strict';
   var Y = window.YG; if (!Y) return;
@@ -47,11 +43,11 @@
       .replace(/\[([^\]\[]+)\]\((https:\/\/[^)\s"]+)\)/g, '<a href="#" class="hp-url" data-hpurl="$2">$1 ↗</a>')   // faq-v6: [글](https://…) opens in the browser
       .replace(/\[\[([a-z0-9-]+)\]\]/g, function (x, id) { var it = FAQ.items.filter(function (y) { return y.id === id; })[0]; return it ? '<a href="#" class="hp-ref" data-hpgo="' + id + '">→ ' + esc(it.q) + '</a>' : ''; });
   }
-  // answer lines: "1. " numbered, "- " bullet, anything else a paragraph
   function body(lines) {
     var h = '', list = '';
     var close = function () { if (list) { h += '</' + list + '>'; list = ''; } };
     lines.forEach(function (l) {
+      if(document.body.classList.contains('yg5')) l=l.replace('기록실 › 팀 기록','시즌 데이터 › 팀 기록').replace('기록실 → 시즌 결산','결산·커리어 → 결산 책');
       var m = /^(\d+)\.\s+(.*)$/.exec(l), b = /^-\s+(.*)$/.exec(l), want = m ? 'ol' : b ? 'ul' : '';
       if (want !== list) { close(); if (want) { h += '<' + want + '>'; list = want; } }
       h += want ? '<li>' + inl(m ? m[2] : b[1]) + '</li>' : '<p>' + inl(l) + '</p>';
@@ -62,7 +58,12 @@
   function hay(it) { return it._h || (it._h = norm(it.q + ' ' + it.kw + ' ' + it.a.join(' '))); }
   function shown() {
     var toks = H.q.toLowerCase().split(/\s+/).filter(Boolean).map(norm);
-    var L = FAQ.items.filter(function (it) {
+    const nav=document.body.classList.contains('yg5') && Y.mods.yg5;
+    var L = FAQ.items.map(it=>nav && it.id==='menu' ? {...it,_h:null,since:'7.1',menu7:true,a:[
+      ...Object.entries(nav.rooms).map(([id,n],i)=>(i+1)+'. **'+n+'** · '+nav.order[id].map(k=>nav.title(k)).join(' · ')),
+      '숫자 키 **1~6**으로 방을 옮기고 **[** **]** 키로 탭을 넘겨요. **Ctrl+K**로 바로 찾을 수 있어요.',
+      '설정에서 이전 메뉴로 돌아갈 수 있어요.'
+    ]} : it).filter(function (it) {
       if (!toks.length && H.cat !== 'all' && it.cat !== H.cat) return false;
       return toks.every(function (t) { return hay(it).indexOf(t) >= 0; });
     });
@@ -77,7 +78,7 @@
     ov.querySelector('.hp-list').innerHTML = L.length ? L.map(function (it) {
       return '<details class="hp-it" data-hpid="' + it.id + '"' + (H.open === it.id || (H.q && L.length === 1) ? ' open' : '') + '><summary>' + esc(it.q) + (it.since ? '<em>v' + esc(it.since) + '부터</em>' : '') + '</summary><div class="hp-a">' + body(it.a)
         + (it.act && it.act.length ? '<div class="hp-acts">' + it.act.map(function (a) { return '<button type="button" data-hpact="' + a[0] + '"' + (a[0] === 'ai' ? ' data-aisetup=""' : '') + '>' + esc(a[1]) + '</button>'; }).join('') + '</div>' : '')
-        + '<div class="hp-ver">최신 v' + esc(FAQ.latest) + ' 기준' + (it.since ? ' · v' + esc(it.since) + '부터 이렇게 돼요' : '') + '</div></div></details>';
+        + '<div class="hp-ver">' + (it.menu7?'새 야고비':'최신 v' + esc(FAQ.latest) + ' 기준') + (it.since ? ' · v' + esc(it.since) + '부터 이렇게 돼요' : '') + '</div></div></details>';
     }).join('') : '<p class="hp-none">검색어를 바꿔 보세요. 그래도 없으면 오류 신고에서 문의해 주세요.</p>';
     if (H.open) { var o = ov.querySelector('[data-hpid="' + H.open + '"]'); if (o && o.scrollIntoView) o.scrollIntoView({ block: 'nearest' }); }
   }

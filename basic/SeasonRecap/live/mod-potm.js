@@ -404,8 +404,8 @@
     var open = false; try { open = localStorage.getItem('yagobi.pm.leadOpen') === '1'; } catch (e) { }
     return '<details class="pm-home pm-lead-f"' + (open ? ' open' : '') + '><summary>📊 ' + (+at.slice(5)) + '월 기록 리더</summary>' + stats + '</details>';
   }
-  // pm-pair-v1 (jacob 12-16 '이달의선수를 왼쪽끝으로 옮기고 골을 오른쪽으로 … 딱 맞게'): shelf left, ranking right in one row
-  function records(d) { var a = shelf(d, sync(d, false)), b = ranking(d, picked); if (!a && b) a = emptyShelf(d); return a && b ? '<div class="pm-pair">' + a + b + '</div>' : a + b; }
+  // Split the shelf by season only in the new menu.
+  function records(d) { var a = shelf(d, sync(d, false), document.body?.classList?.contains('yg5') ? false : null), b = ranking(d, picked); if (!a && b) a = emptyShelf(d); return a && b ? '<div class="pm-pair">' + a + b + '</div>' : a + b; }
   // pm-pair-v2 (PC 230: no award yet → the ranking sat alone, narrow and centred): an empty shelf for this season holds the left side
   function emptyShelf(d) {
     var season = String(d.season || ''), first = /^\d{4}$/.test(season) ? 1 : 7, tiles = '';
@@ -480,13 +480,14 @@
           '</b><small>' + esc([p.pos, p.stat].filter(Boolean).join(' · ')) + '</small></div>';
       }).join('') + '</div></section>';
   }
-  function shelf(d, s) {
+  function shelf(d, s, past) {
     var groups = {}, ids = published(d, s);
     ids.forEach(function (k) {
       var season = s[k].season || Y.seasonOfDate(k);
+      if (past != null && past !== (String(season) !== String(d.season))) return;
       (groups[season] = groups[season] || {})[+k.slice(5)] = k;
     });
-    if (!ids.length) return '';
+    if (!Object.keys(groups).length) return '';
     return '<section class="pm-shelf"' + paint() + '><h2>이달의 선수 <small>진열장</small></h2>' + Object.keys(groups).sort().reverse().map(function (season) {
       var row = groups[season], first = /^\d{4}$/.test(season) ? 1 : 7, tiles = '';
       for (var i = 0; i < 12; i++) {
@@ -522,6 +523,6 @@
         '<p class="pm-no">이 항목의 기록이 아직 없어요.</p>') + '</section>';
   }
   Y.potm = Y.mods.potm = { lead: lead, month: month, leaders: leaders, lgTop: lgTop, isLast: isLast, months: months, cup: cup,
-    home: home, records: records, chip: chip, triple: triple, recap: recap, line: line, embed: embed, screen: screen,
+    home: home, records: records, past: d=>shelf(d,sync(d,false),true), chip: chip, triple: triple, recap: recap, line: line, embed: embed, screen: screen,
     poster: poster, candidates: candidates, shelf: shelf, ranking: ranking, leaderHtml: leaderHtml };
 })(window.YG);

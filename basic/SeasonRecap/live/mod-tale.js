@@ -1,7 +1,4 @@
-/* Yagobi 6 — 재미 기능 2탄 Top 3 (mod-tale.js, jacob 12-05 "다넣어줘")
-   · ⚑ 오늘의 징크스 · 저주 깨기  (경기 › 경기 리포트, 접힌 카드 + 오늘 홈 놀이터 줄)
-   · ✎ 선수 서사                 (선수단 › 스쿼드, 접힌 카드)
-   · ▲ 기록 추격전               (기록 › 팀 기록, 접힌 카드)
+/* 징크스 · 선수 서사 · 역대 기록 추격전
    Reads only what 야고비 already keeps: the career match log (recordMatches), the season ratings log (perfAll),
    the match-centre records (mcStore), the club ledger (lgAll), squad and fixtures. No hidden values, nothing written to FM.
    Work happens once per FM day (memo on day + last result), never during a match. News goes to the 🔔 알림함 only
@@ -320,19 +317,20 @@
     var right = done.length ? '<p class="tz-sub">깨진 날</p>' + done.map(function (b) { return '<div class="tz-paper"><small>RECORD · ' + esc(String(b.date).slice(0, 10)) + '</small><b>' + esc(b.head) + '</b><span>' + esc(b.sub) + '</span></div>'; }).join('') : '';
     return fold('chase', 'tz-chase', sum, (big ? big + '<div style="height:10px"></div>' : '') + '<div class="tz-cols"><div>' + (rows || '') + '</div><div>' + (right || '<p class="tz-sub">깨진 날</p><p class="tz-empty">기록이 깨지면 그날이 여기에 남아요.</p>') + '</div></div><p class="tz-note">야고비가 기록을 모은 시즌만 세요. FM 구단 기록 화면과 다를 수 있어요.</p>');
   }
+  const recordTarget=()=>document.body?.classList.contains('yg5')?'trophy@year':'records';
   function chaseTick(d, S) {
     var C = chases(d), seen = S.ch.seen = S.ch.seen || {}, first = !S.ch.init; S.ch.init = 1; S.ch.done = S.ch.done || [];
     C.forEach(function (c) {
       if (c.kind === 'chance' || c.kind === 'own') return;
       var k = c.id + '|' + c.rec, was = seen[k];
-      if (c.now > c.rec && !was && !first) { var head = c.t + ' 새 기록 · ' + c.by, sub = num(c.now) + c.u + ' (이전 ' + num(c.rec) + c.u + ' · ' + c.holder + ')'; S.ch.done.push({ date: String(d.gameDate || '').slice(0, 10), head: head, sub: sub }); note('▲', '구단 기록 경신 · ' + c.t, c.by + ' ' + num(c.now) + c.u, 'records'); }
+      if (c.now > c.rec && !was && !first) { var head = c.t + ' 새 기록 · ' + c.by, sub = num(c.now) + c.u + ' (이전 ' + num(c.rec) + c.u + ' · ' + c.holder + ')'; S.ch.done.push({ date: String(d.gameDate || '').slice(0, 10), head: head, sub: sub }); note('▲', '구단 기록 경신 · ' + c.t, c.by + ' ' + num(c.now) + c.u, recordTarget()); }
       if (c.now > c.rec) seen[k] = 1;
-      else if (!first && c.rec - c.now === 1 && !seen[k + '|1'] && c.kind !== 'chance') { seen[k + '|1'] = 1; note('▲', c.t + ' 타이까지 1' + c.u, c.by + ' · 기록 ' + num(c.rec) + c.u, 'records'); }
+      else if (!first && c.rec - c.now === 1 && !seen[k + '|1'] && c.kind !== 'chance') { seen[k + '|1'] = 1; note('▲', c.t + ' 타이까지 1' + c.u, c.by + ' · 기록 ' + num(c.rec) + c.u, recordTarget()); }
     });
     if (S.ch.done.length > 20) S.ch.done = S.ch.done.slice(-20);
   }
   function chaseNews(d) { if (document.body && document.body.classList.contains('v6')) return '';   // cd-one-v1: under 6 the home 이정표 카운트다운 card shows the chase (one number, '경신까지')
-    var c = chases(d).filter(function (c) { return c.kind !== 'chance' && c.kind !== 'own' && c.rec - c.now >= 0 && c.rec - c.now <= 2; }).sort(function (a, b) { return (a.rec - a.now) - (b.rec - b.now); })[0]; return c ? '<button type="button" data-v6tab="records">▲ ' + esc(c.t + ' ' + gapTxt(c)) + '</button>' : ''; }
+    var c = chases(d).filter(function (c) { return c.kind !== 'chance' && c.kind !== 'own' && c.rec - c.now >= 0 && c.rec - c.now <= 2; }).sort(function (a, b) { return (a.rec - a.now) - (b.rec - b.now); })[0]; return c ? '<button type="button" data-v6tab="'+recordTarget()+'">▲ ' + esc(c.t + ' ' + gapTxt(c)) + '</button>' : ''; }
 
   // ══ ✎ 3. 선수 서사 ═══════════════════════════════════════
   // Per player this season: games in order (perf log), each {date, opp, m, r, g, a}. Arc = a pattern of those.
@@ -513,7 +511,7 @@
     var bar = function (lbl, v, cls) { return '<div class="tz-jb"><span>' + lbl + '</span><i><u class="' + cls + '" style="width:' + Math.round((v || 0) / 3 * 100) + '%"></u></i><b>' + f2(v) + '</b></div>'; };
     var side = '<div><p class="tz-sub">경기당 승점 (3점 만점)</p>' + (a != null ? bar('부임 전', a, 'pre') : '') + bar('부임 뒤', b, 'post')
       + (left && b != null ? '<p class="tz-jp">남은 리그 <b>' + left + '경기</b> · 이 페이스면 시즌 끝 약 <b>' + Math.round((J.pre.pts + J.post.pts) + b * left) + '점</b>' + (a != null ? '<br><small>부임 전 페이스였다면 약 ' + Math.round((J.pre.pts + J.post.pts) + a * left) + '점</small>' : '') + '</p>' : '') + '</div>';
-    var body = big + '<div class="tz-cols">' + tbl + side + '</div><p class="tz-note">' + (say ? say + ' · ' : '') + '리그만 · 부임 전 = FM 시즌 기록 − 야고비가 저장한 부임 뒤 경기 · 순위 그래프는 기록실 › 시즌 전망</p>';
+    var body = big + '<div class="tz-cols">' + tbl + side + '</div><p class="tz-note">' + (say ? say + ' · ' : '') + '리그만 · 부임 전 = FM 시즌 기록 − 야고비가 저장한 부임 뒤 경기 · 순위 그래프는 시즌 전망에서 봐요</p>';
     var open = true; try { open = localStorage.getItem('yagobi.tale.open.join') !== '0'; } catch (e) { }
     return '<details class="card tz-card tz-joinc" style="margin:0 0 14px" data-tlfold="join"' + (open ? ' open' : '') + '><summary>' + sum + '</summary><div class="tz-body">' + body + '</div></details>';
   }

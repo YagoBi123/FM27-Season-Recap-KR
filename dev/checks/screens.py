@@ -153,7 +153,12 @@ def run_profile(args):
         ctx.add_init_script(init)
         pg = ctx.new_page()
         pg.on('pageerror', lambda e: errs.append('script error: ' + str(e)[:140]))
-        pg.goto(opts['url']); pg.wait_for_timeout(3000)
+        # The live review opener was retired from the newspaper. Expose the
+        # same test-only review hook used by formations.py on the local mock.
+        from urllib.parse import urlsplit, urlunsplit
+        u = urlsplit(opts['url'])
+        query = '&'.join(filter(None, (u.query, 'ydev=1')))
+        pg.goto(urlunsplit(u._replace(query=query))); pg.wait_for_timeout(3000)
         def closeall():
             for _ in range(30):
                 if not pg.evaluate("!!document.querySelector('.celebrate .cb-x,.ik-x,.tw-ov .tw-x')"): break
@@ -174,7 +179,7 @@ def run_profile(args):
         opened = set()
         views = pg.evaluate("[...document.querySelectorAll('#subs .sub[data-view]')].map(x=>x.getAttribute('data-view'))")
         # 야고비 6 방 탭에만 있는 화면 (옛 메뉴에 버튼이 없음): YG.navGo 로 연다
-        V6ONLY = [x for x in pg.evaluate("['rival'].filter(v=>document.getElementById('view-'+v))") if x not in views]
+        V6ONLY = [x for x in pg.evaluate("['rival','lab','records','lobby'].filter(v=>document.getElementById('view-'+v))") if x not in views]
         views = views + V6ONLY
         if opts['views']: views = [v for v in views if v in opts['views']]
         TABSEL = "#view-%s .seg button, #view-%s .ytabs button, #view-%s .cd-tabs button, #view-%s [data-tab]"
@@ -184,6 +189,9 @@ def run_profile(args):
             else: pg.evaluate("v=>document.querySelector('#subs .sub[data-view='+v+']').click()", v)
             pg.wait_for_timeout(500); closeall()
             pg.evaluate("document.querySelector('#main') && (document.querySelector('#main').scrollTop=0)")
+            if v == 'lab':
+                try: pg.wait_for_selector('#view-lab .lab-tabs button', state='visible', timeout=5000)
+                except Exception as e: errs.append('lab tabs: ' + str(e)[:100])
             scan(v, True)
             # 이 화면에 있는 팝업 여는 버튼(data-…open)을 종류마다 하나씩 눌러 본다
             if not opts['quick']:
@@ -193,7 +201,9 @@ def run_profile(args):
                     try:
                         pg.evaluate("([v,a])=>{var e=[...document.querySelectorAll('#view-'+v+' ['+a+']')].find(x=>x.offsetParent); e&&e.click()}", [v, attr]); pg.wait_for_timeout(700)
                         scan('팝업-' + attr.replace('data-', ''), True); esc()
-                        pg.evaluate("v=>document.querySelector('#subs .sub[data-view='+v+']').click()", v); pg.wait_for_timeout(300); closeall()
+                        if v in V6ONLY: pg.evaluate("v=>window.YG.navGo(v)", v)
+                        else: pg.evaluate("v=>document.querySelector('#subs .sub[data-view='+v+']').click()", v)
+                        pg.wait_for_timeout(300); closeall()
                     except Exception as e: errs.append('opener ' + attr + ': ' + str(e)[:80]); esc()
             if opts['quick']: continue
             n = pg.evaluate("s=>document.querySelectorAll(s).length", TABSEL % (v, v, v, v))
@@ -220,8 +230,14 @@ def run_profile(args):
                 if view: pg.evaluate("v=>document.querySelector('#subs .sub[data-view='+v+']').click()", view); pg.wait_for_timeout(350); closeall()
                 if js: pg.evaluate(js)
                 if sel:
-                    if not pg.evaluate("s=>!!document.querySelector(s)", sel): errs.append('popup not found: ' + name); return
-                    pg.evaluate("s=>document.querySelector(s).click()", sel)
+                    if pg.evaluate("s=>!!document.querySelector(s)", sel):
+                        pg.evaluate("s=>document.querySelector(s).click()", sel)
+                    elif name == '리뷰' and pg.evaluate("!!window.__ydev?.review && document.body.classList.contains('v6')"):
+                        pg.evaluate("window.__ydev.review()")
+                    else:
+                        errs.append('popup not found: ' + name); return
+                    if name == '리뷰':
+                        pg.wait_for_selector('.sr-ov .sr-page', state='visible', timeout=4000)
                 pg.wait_for_timeout(700); scan('팝업-' + name, True)
                 if after: after()
                 esc()

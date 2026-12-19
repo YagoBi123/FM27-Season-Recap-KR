@@ -34,6 +34,7 @@
     match: '<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.8"/><path d="M2.5 9.5h2.5v5H2.5M21.5 9.5H19v5h2.5"/>',
     squad: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5c.6-3.4 3-5.3 6-5.3s5.4 1.9 6 5.3"/><circle cx="17" cy="9.5" r="2.4"/><path d="M16.2 14.3c2.6-.2 4.4 1.5 4.9 4.4"/>',
     buy: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5M10.5 7.8v5.4M7.8 10.5h5.4"/>',
+    career: '<path d="M6 4h12v5a6 6 0 0 1-12 0V4Zm0 2H3q0 6 4 6m11-6h3q0 6-4 6m-5 3v5m-5 0h10"/>',
     rec: '<path d="M4 20V10M10 20V5M16 20v-7M22 20H2"/><path d="M4 7.5l6-3.5 6 6 5-4" stroke-dasharray="0"/>',
     play: '<path d="M12 3.5l2.2 4.8 5.2.5-3.9 3.5 1.1 5.1L12 14.8l-4.6 2.6 1.1-5.1-3.9-3.5 5.2-.5z"/><path d="M19 3v3M17.5 4.5h3"/>'
   };
@@ -367,7 +368,6 @@
     if (HOW[r.k]) html += '<button type="button" class="v6q' + (howOpen ? ' on' : '') + '" data-v6how="' + r.k + '" aria-controls="v6how" aria-expanded="' + howOpen + '" aria-label="방 안내" title="이 방에서 할 수 있는 것">?</button>';
     if (bar._h !== html) { bar.innerHTML = html; bar._h = html; }
     var sb = $('v6sub'), sh = g && g[3] ? g[3].filter(function (m) { return has(m[0]) && (!hidden(m[0]) || m[0] === key); }).map(function (m) { return '<button type="button" data-v6tab="' + m[0] + '" class="' + (m[0] === key ? 'on' : '') + '">' + esc(String(label(m)).replace(/^[^\s가-힣A-Za-z0-9]+\s*/, '')) + '</button>'; }).join('') : '';
-    // The book already owns its chapter row. Extra shortcuts never change the owner of a view.
     if (key === '@report') sh = '';
     if (key === 'lobby') {
       sh = '<button type="button" class="on" data-v6tab="lobby">이어서 읽기</button>'
@@ -389,7 +389,9 @@
     }
     if (!sb) { sb = document.createElement('div'); sb.id = 'v6sub'; sb.setAttribute('role', 'tablist'); bar.parentNode.insertBefore(sb, bar.nextSibling); }
     if (sb._h !== sh) { sb.innerHTML = sh; sb._h = sh; } sb.style.display = sh ? '' : 'none';
-    var hw = $('v6how'), hh = howOpen ? '<b>' + esc(r.n) + '에서 할 수 있는 것</b>' + HOW[r.k].map(function (x, i) { return '<span><i>' + (i + 1) + '</i>' + esc(x) + '</span>'; }).join('') + (HOWQ[r.k] ? '<span class="v6how-q"><em>자주 묻는 것</em>' + HOWQ[r.k].map(function (q) { return '<button type="button" data-faq="' + q[0] + '">' + esc(q[1]) + '</button>'; }).join('') + '</span>' : '') + '<button type="button" data-v6how="' + r.k + '">접기</button>' : '';
+    var nav7=howOpen && (r.k==='rec'||r.k==='play') && document.body.classList.contains('yg5') && Y.mods.yg5;
+    var area=nav7 && nav7.roomFor(key), tips=area ? nav7.order[area].map(k=>nav7.title(k,live)) : HOW[r.k];
+    var hw = $('v6how'), hh = howOpen ? '<b>' + esc(area ? nav7.rooms[area] : r.n) + '에서 할 수 있는 것</b>' + tips.map(function (x, i) { return '<span><i>' + (i + 1) + '</i>' + esc(x) + '</span>'; }).join('') + (area!=='season' && HOWQ[r.k] ? '<span class="v6how-q"><em>자주 묻는 것</em>' + HOWQ[r.k].map(function (q) { return '<button type="button" data-faq="' + q[0] + '">' + esc(q[1]) + '</button>'; }).join('') + '</span>' : '') + '<button type="button" data-v6how="' + r.k + '">접기</button>' : '';
     // 홈 체크리스트는 안내를 접어도 유지.
     try {
       var HL = r.k === 'today' && key === 'now' && !welc ? Y.homeLine : null;
@@ -404,7 +406,6 @@
     if (hw._h !== hh) { hw.innerHTML = hh; hw._h = hh; }
     if (hw.style.display !== (hh ? '' : 'none')) hw.style.display = hh ? '' : 'none';
   }
-  // room badge = the old menu's badges (hidden in 6) added up for that room's tabs
   function count(k) {
     var R = ROOMS.filter(function (x) { return x.k === k; })[0], o = { n: 0, w: 0, t: '' }; if (!R) return o;
     flat(R).forEach(function (t) {
@@ -453,7 +454,7 @@
     var insTx = function (h) { return String(h || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(); };
     var insH = INS.length ? '<span class="nf-ins' + (NF.insOpen ? ' on' : '') + '"><b>💡 인사이트</b><span class="nf-it">' + esc(insTx(INS[0][1])) + '</span>' + '<button type="button" class="nf-ia" data-nfins="1" aria-expanded="' + !!NF.insOpen + '">' + (NF.insOpen ? '접기 ▴' : '전부 보기 ' + INS.length + ' ›') + '</button>'
       + (NF.insOpen ? '<div class="nf-insp">' + INS.map(function (f) { return '<p><span>' + f[0] + '</span> ' + f[1] + '</p>'; }).join('') + '</div>' : '') + '</span>' : '';
-    // head-one-v1: the 🔔 알림함's two worked-out groups as counts at the right end (one click opens it); the status line (NF.hl) at the left
+    // Status at left, notice counts at right.
     var cnt = gN || gP ? '<button type="button" class="nf-cnt" data-nfbell="1" title="알림함에서 지금 처리할 일 보기">' + (gN ? '<span class="nf-g1">오늘 할 일 ' + gN + '건</span>' : '') + (gP ? '<span class="nf-g2">다음 경기 전 ' + gP + '건</span>' : '') + '<em>알림함 →</em></button>' : '';
     var html = (NF.hl ? '<span class="nf-hl">' + NF.hl + '</span>' : '') + (fold ? '<button type="button" class="nf-c nf-n" data-nfall="1" aria-expanded="' + allOpen + '">소식 ' + list.length + '개 ' + (allOpen ? '접기 ▴' : '펼치기 ▾') + '</button><span class="nf-chips">' + list.map(function (x, i) { return '<button type="button" class="nf-chip' + (!allOpen && x === NF.one ? ' on' : '') + '" data-nfi="' + i + '" aria-pressed="' + (!allOpen && x === NF.one) + '">' + chipTxt(x) + '</button>'; }).join('') + '</span>'
       : '') + insH + cnt;
@@ -682,8 +683,8 @@
     if(S.data?.archive)return;
     let pr=$('y5Preview');
     if(!pr){
-      pr=make('y5Preview','새 야고비 구버전 이전 메뉴 돌아가기 5방 6방 메뉴 화면','야고비 화면','메뉴를 바꾸면 마지막으로 쓴 테마도 돌아와요.',
-        'y5preview',[0,'이전 메뉴'],[1,'새 야고비 · 5방'],g.firstChild);
+      pr=make('y5Preview','새 야고비 구버전 이전 메뉴 돌아가기 6방 메뉴 화면 시즌 데이터 결산 커리어','야고비 화면','메뉴를 바꾸면 마지막으로 쓴 테마도 돌아와요.',
+        'y5preview',[0,'이전 메뉴'],[1,'새 야고비 · 6방'],g.firstChild);
       pr.onclick=e=>{
         const b=e.target.closest('[data-y5preview]');
         if(!b)return;
@@ -748,7 +749,7 @@
     var want = on() && !!hero && !!m && m.live && !m.done && !sbBig();
     document.body.classList.toggle('sbslim', want); document.body.classList.toggle('sbhero', want && sbHero());   // mc-desk-v1: 큰 점수판 2 아래 배치 (CSS는 mod-sbslim 안)
     var host = $('sbSlim'), tg2 = $('sbBigT'), show = on() && S.view === 'game' && !!hero && !!m && m.live && !m.done;
-    // the bar lives just above #view-game (outside what the app redraws every second), so it is written only when its numbers change
+    // Outside #view-game, update on change only.
     if (show) {
       if (!host) { host = document.createElement('div'); host.id = 'sbSlim'; host.className = 'sbs'; v.parentNode.insertBefore(host, v); if (Y.sbSlim) Y.sbSlim._S.sig = ''; }
       if (!tg2) { tg2 = document.createElement('button'); tg2.type = 'button'; tg2.id = 'sbBigT'; tg2.className = 'sbs-bigt'; v.parentNode.insertBefore(tg2, v); }
@@ -772,15 +773,21 @@
       try { var cb = v.querySelector('.mtc-sb .sbx-co .co-b'), cp = cb && cb.querySelector('p'), ct = cb && cb.querySelector('b small'), cc = cb && cb.querySelector('.co-cat'), cn = cb && cb.querySelector('.co-nx'); if (cp && cp.textContent.trim()) op.co = [ct ? ct.textContent.trim() : '', cp.textContent.trim(), cc ? cc.textContent.trim() : '', cc ? (cc.getAttribute('data-tone') || '') : '', cn ? cn.textContent.trim() : '']; } catch (e) { }
     }
     try { Y.sbSlim.render(host, m, op); } catch (e) { }
-    // co-one-v2 (Fable 12-08): the 비서 photo pop-up goes only when it says what the board's 비서 strip already says; other lines still pop up
+    // Suppress duplicate assistant messages.
     try { if (op.co && op.co[1]) { var k0 = op.co[1].replace(/\s+/g, '').slice(0, 24); [].forEach.call(document.querySelectorAll('.co-toast'), function (t) { if (k0 && (t.textContent || '').replace(/\s+/g, '').indexOf(k0) >= 0) t.remove(); }); } } catch (e) { }
   }
   function go(key) { if (key === '@report') { if (Y.reviewOpen) { Y.reviewOpen('home', 'live'); setTimeout(draw, 0); return; } var rb = document.querySelector('.mode[data-mode="report"]'); if (rb) rb.click(); setTimeout(draw, 0); return; } if (key === 'shop') { try { Y.navGo('ach'); } catch (e) { } var b = document.querySelector('[data-hub="shop"]'); if (b) b.click(); else { try { window.YG.shop.open(''); } catch (e) { } } return; } try { Y.navGo(key); } catch (e) { } setTimeout(draw, 0); }
+  function refresh() {
+    const views={records:true,trophy:true,lab:true,lobby:true};
+    Object.assign(S.dirty||={},views);
+    if(views[S.view] && S.mode==='live' && S.data?.club && !S.data.archive) Y.navGo(S.view);
+  }
   function openRoom(k) {
+    if(document.body.classList.contains('yg5') && Y.mods.yg5.rooms[k]) return Y.mods.yg5.room(k);
     var r = ROOMS.filter(function (x) { return x.k === k; })[0]; if (!r) return;
     if (k === 'rec' && has('lobby') && !hidden('lobby')) { go('lobby'); return; }
     var last = LAST[k], first = flat(r).filter(function (t) { return has(t[0]) && t[0] !== 'shop' && !hidden(t[0]); })[0];
-    // nsp-v1 (jacob 12-09 '시즌 끝나고 이적시장에 다음 시즌 준비'): the first visit to 이적시장 once a season is over opens 다음 시즌 준비 (once per save and season, Fable 12-09)
+    // Open next-season planning once per completed season.
     try { var dd = S.data || {}, sk = String(dd.career || dd.club || '') + '|' + String(dd.season || dd.gameDate || '').slice(0, 9); if (k === 'buy' && has('nsp') && dd.seasonComplete && (LAST.nspSeen || {})[sk] !== 1) { var NS0 = LAST.nspSeen && typeof LAST.nspSeen === 'object' ? LAST.nspSeen : {}; NS0[sk] = 1; var ks = Object.keys(NS0); if (ks.length > 40) delete NS0[ks[0]]; LAST.nspSeen = NS0; try { localStorage.setItem('yagobi.v6.last', JSON.stringify(LAST)); } catch (e) { } go('nsp'); return; } } catch (e) { }
     go(last && has(last) && last !== 'shop' ? last : first ? first[0] : 'now');
   }
@@ -855,17 +862,16 @@
     if (e.key === 'Escape' && $('v6tour')) { $('v6tour').remove(); return; }
     if (document.querySelector('.tw-ov,.diag-ov,.modal:not([hidden]),.rs-ov,.rs-card,#yb-share-panel[open]')) return;   // recshow-v1: not under 감상 모드
     if (a && a.closest && a.closest('#v6bar,#v6sub') && roomOf(curKey())?.k === 'rec' && a.hasAttribute('data-v6tab') && /^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key)) {
-      var peers = Array.from(a.parentNode.querySelectorAll('button[data-v6tab]'));
+      var peers = Array.from(a.parentNode.querySelectorAll('button[data-v6tab]')).filter(b=>b.getClientRects().length);
       var index = e.key === 'Home' ? 0 : e.key === 'End' ? peers.length - 1 : (peers.indexOf(a) + (e.key === 'ArrowLeft' ? -1 : 1) + peers.length) % peers.length;
       if (peers[index]) { e.preventDefault(); e.stopImmediatePropagation(); peers[index].focus(); }
       return;
     }
-    // In the book the existing numeric shortcuts address chapters, not rooms.
     if (S.mode === 'report' && /^[1-8]$/.test(e.key)) return;
     if (document.body.classList.contains('yg5') && /^[1-6]$/.test(e.key)) {
       if (document.querySelector('dialog[open]')) return;
       e.preventDefault(); e.stopImmediatePropagation();
-      if (e.key !== '6') Y.mods.yg5.room(['today','match','team','rec','lounge'][+e.key-1]);
+      Y.mods.yg5.room(Object.keys(Y.mods.yg5.rooms)[+e.key-1]);
       return;
     }
     var r = ROOMS.filter(function (x) { return x.key === e.key; })[0];
@@ -876,10 +882,9 @@
   window.addEventListener('yagobi:uiskin', draw);
   window.addEventListener('yagobi:view', function () { setTimeout(draw, 0); });
   setInterval(function () { if (on() && !document.hidden) draw(); }, 4000);   /* cons-tick-v1: nothing to redraw while 야고비 is hidden/minimized */
-  // 홈 > 오늘 is redrawn by the app; put the 클럽하우스 line back right after (only while 6 is on)
   (function () { var g = $('view-game'); if (!g || !window.MutationObserver) return; var q = 0; new MutationObserver(function () { if (q) return; q = 1; setTimeout(function () { q = 0; try { slim(); } catch (e) { } }, 400); }).observe(g, { childList: true, subtree: true }); })(); // at most one look per 0.4 s; draws only when the bar's numbers change
   ['view-now', 'view-matches', 'view-predict', 'view-squad'].forEach(function (id) { var v = $(id); if (!v || !window.MutationObserver) return; var q = 0; new MutationObserver(function () { if (q || !on() || id !== 'view-' + S.view) return; q = 1; try { var lm = S.data && S.data.liveMatch && S.data.liveMatch.match; if (!v.contains($('v6news'))) news(!!(lm && lm.live && !lm.done)); if (FMT[S.view] && !v.contains($('v6fmt'))) fmt(); } catch (e) { } q = 0; }).observe(v, { childList: true }); });
-  Y.mods = Y.mods || {}; Y.mods.rooms = { ROOMS: ROOMS, bridge: { alerts:()=>NF.count||0, prep:last=>['matches','comps'].includes(last.match||LAST.match), strip, choose7:choose7, theme7:theme7, key: curKey, go: go, has: has, hidden: hidden, label: label, icon: icon, sheet: sheet, prefs: setRow, reviewTabs: reviewTabs }, currentRoom: function(){return roomOf(curKey())?.k}, tick: function(d){ if(retry7 && !joining) enter7(); if(window.YgTown) window.YgTown.tick(d); }, draw: draw, open: openRoom, on: on };
+  Y.mods = Y.mods || {}; Y.mods.rooms = { ROOMS: ROOMS, bridge: { refresh, alerts:()=>NF.count||0, prep:last=>['matches','comps'].includes(last.match||LAST.match), strip, choose7:choose7, theme7:theme7, key: curKey, go: go, has: has, hidden: hidden, label: label, icon: icon, sheet: sheet, prefs: setRow, reviewTabs: reviewTabs }, currentRoom: function(){return roomOf(curKey())?.k}, tick: function(d){ if(retry7 && !joining) enter7(); if(window.YgTown) window.YgTown.tick(d); }, draw: draw, open: openRoom, on: on };
   // Disable obsolete pitch reads once.
   window.__v6no2d = on();
   if (on()) try { fetch('/api/perf', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.pitch === true) fetch('/api/perf?pitch=0', { method: 'POST' }).catch(function () { }); }).catch(function () { }); } catch (e) { }

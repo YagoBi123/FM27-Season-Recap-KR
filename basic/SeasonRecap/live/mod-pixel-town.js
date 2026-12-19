@@ -2186,7 +2186,12 @@ function attach(method){
        if(roomIndex===4)return hubShirt.render(d)+hubRoomNav(4);
        if(roomIndex<0)return hubAll(d);
        if(roomIndex===0)return hubPub.render(d)+hubRoomNav(0);
-       const i=roomIndex,[n,who,k,a,k2,b]=roomsData[i],facts=details(i,d);
+       const i=roomIndex,facts=details(i,d);
+       let [n,who,k,a,k2,b]=roomsData[i];
+       if(body.classList.contains('yg5')){
+         if(i===1){k='trophy@year';a='지난 시즌 · 원정 티켓'}
+         if(i===5){k='trophy@room';b='공유 보기'}
+       }
        return '<div class="wt-room" style="--seal:'+i+'" data-place="'+i+'"><div class="wt-picture">'+district(i)+'<strong>'+esc(n)+'</strong></div><article><div class="wt-head"><span>'+esc(who)+'</span><h3>'+esc(facts[0])+'</h3></div><div class="wt-speech">'+esc(facts[answer+1])+'</div>'+
        facts.slice(3).map(([n,v])=>line(n,v)).join('')+'<div class="wt-row">'+btn('talk',answer?'처음 대화':'더 듣기 ▸')+btn('go:'+k2,b)+btn('go:'+k,a,'wt-on')+'</div>'+bonus(i,d)+'</article></div>'+
          hubRoomNav(i)
@@ -9565,9 +9570,8 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
 
 
 
-    // Five rooms share a single address space. The older six-room skin never mounts this shell.
+    // Reuse the top navigation when in town.
     const plaza=(()=>{
-      const labels={today:'오늘',match:'경기',team:'팀',rec:'기록',lounge:'라운지'};
       const sites={ground:'game',sq:'training',academy:'youth',rc:'lobby',buy:'market',pub:'story'};
       const icon=n=>`<i aria-hidden="true" style="background-position:${n%4*100/3}% ${Math.floor(n/4)*50}%"></i>`;
       const el=(tag,id,host,content)=>{
@@ -9609,9 +9613,9 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
       function mount(){
         abort=new AbortController();
         const listen=(obj,type,fn,capture=false)=>obj.addEventListener(type,fn,{capture,signal:abort.signal});
-        dock=el('nav','pt7Dock',body,Object.keys(labels).map((k,i)=>
-          `<button type="button" data-room="${k}" aria-keyshortcuts="${i+1}">${icon([0,1,2,4,5][i])}${labels[k]}<kbd>${i+1}</kbd></button>`).join(''));
-        dock.setAttribute('aria-label','다섯 방');
+        dock=el('nav','pt7Dock',body,Object.entries(Y.mods.yg5.rooms).map(([k,name],i)=>
+          `<button type="button" data-room="${k}" aria-keyshortcuts="${i+1}">${icon([0,1,2,4,8,5][i])}${name}<kbd>${i+1}</kbd></button>`).join(''));
+        dock.setAttribute('aria-label','여섯 방');
         dock.onclick=e=>{const b=e.target.closest('button');if(b)Y.mods.yg5.room(b.dataset.room)};
         head=el('section','pt7Head',root,`<div>${icon(9)}<strong></strong><button aria-pressed="true" data-do="town">마을</button><button data-do="summary">요약</button></div><div><button data-do="find">찾기 <kbd>Ctrl K</kbd></button><button data-do="tools" aria-controls="ptMenu">화면 도구</button><button data-do="settings">설정</button><button data-do="bell" aria-controls="yqAl">알림 <b></b></button></div>`);
         extras=el('section','pt7Links',root,`<button data-do="centre">${icon(0)}구단 본부</button><button data-do="shop">${icon(6)}마을 꾸미기</button>`);

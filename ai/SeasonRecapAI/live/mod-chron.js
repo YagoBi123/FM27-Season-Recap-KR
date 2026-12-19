@@ -604,7 +604,8 @@
       if (view && view._yagobiSame) return;   // Fable M-1: an unchanged page keeps the user's scroll
       if (wrap && activeYear.rows === rows) centerYear(wrap,rows,sel);
     });
-    return '<div class="cyr-wrap"><div class="cyr-title"><h2>커리어 연감</h2><span>' + yt(rows[sel].club) + '</span>'
+    const heading=document.body?.classList?.contains('yg5') ? (rows.length===1 && rows[0].open ? '첫 시즌을 기록하고 있어요' : '지난 시즌 기록') : '커리어 연감';
+    return '<div class="cyr-wrap"><div class="cyr-title"><h2>' + heading + '</h2><span>' + yt(rows[sel].club) + '</span>'
       + '<details><summary>기록 범위 보기</summary><p>설치 전에는 FM에 남은 기록만 보여요. 야고비가 모은 경기는 저장된 공식전만 집계해요. 출처가 불확실하면 요약으로 표시해요.</p></details></div>'
       + '<div class="cyr-grid">' + yearGrid(rows,sel) + '</div><div class="cyr-foot">설치 전에는 FM에 남은 자료만 볼 수 있어요. 야고비가 모은 경기의 자세한 기록은 저장한 구간만 보여요.</div></div>';
   }

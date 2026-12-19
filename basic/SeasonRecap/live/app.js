@@ -1127,7 +1127,9 @@
   function hubOf(view) { var cur = hubCur(view), hit = null; Object.keys(HUBS).forEach(function (h) { if (HUBS[h].some(function (x) { return x[0] === cur; })) hit = h; }); return hit; }
   function navMark(view) { var h = hubOf(view) || view; [].forEach.call(document.querySelectorAll('#subs .sub'), function (b) { b.classList.toggle('on', b.getAttribute('data-view') === h); }); }
   // A tab of a hub, or the sidebar: 'desk@ledger' opens 스쿼드 플랜's tab under 이적시장; the plain items leave those tabs.
+  function seasonRooms() { return document.body?.classList.contains('yg5'); }
   function navGo(key) {
+    if (seasonRooms()) key=window.YG?.mods.yg5?.alias(key)||key;
     if (key === 'nsp@plan') state.nspOpenPlan = true;
     if (key === '@report') return reviewOpen('home', 'live');
     if (key === 'recap') return rvGo('recap');
@@ -1154,7 +1156,7 @@
   }
   function hubSync() {
     var bar = $('hubbar');
-    if (!bar) { var ct = document.querySelector('.content'), first = ct && ct.querySelector('.view'); if (!ct || !first) return; bar = document.createElement('div'); bar.id = 'hubbar'; bar.className = 'hubbar'; bar.hidden = true; first.parentNode.insertBefore(bar, first); }
+    if (!bar) { var first=document.querySelector('.content .view'); if (!ct || !first) return; bar = document.createElement('div'); bar.id = 'hubbar'; bar.className = 'hubbar'; bar.hidden = true; first.parentNode.insertBefore(bar, first); }
     var h = state.mode === 'live' ? hubOf(state.view) : null, cur = hubCur();
     if (!h) { bar.hidden = true; bar.innerHTML = ''; hubBadge(); return; }
     var html = '<div class="hb-tabs">' + HUBS[h].map(function (x) { return '<button type="button" data-hub="' + x[0] + '" class="' + (x[0] === cur ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>';
@@ -3930,7 +3932,7 @@
     return { show: function () { ready = true; mount(); }, bind: function (node) { slot = node; mount(); } };
   }
   function renderRecords(d) {
-    var v = $('view-records'), r = d.records, html = d.club ? modPiece('potm', 'records', [d]) : '';
+    var split=seasonRooms(), v = $('view-records'), r = d.records, html = d.club ? modPiece('potm', 'records', [d]) : '';
     var jump = v6On() && d.club ? rcSituJump(v) : null;
     function gameLine(g) { return g ? (g.home ? '홈 ' : '원정 ') + esc(g.opp) + ' <b>' + g.gf + '-' + g.ga + '</b>' : '–'; }
     if (d.clubJoined && d.clubJoinSea) html += modPiece('tale', 'joinCmp', [d]);   // join-cmp-v1 (A1): the season he came in mid-way
@@ -3970,8 +3972,8 @@
     }
     // cut-v1 (12-11): the signpost line ('부문별 TOP 3는 …에 있어요') is gone under 6 — the tabs already say where things are   // dup-v1 (K2): one place for our leaders
     else html += '<div class="sec-title">우리 팀 선수 기록<small>선수를 누르면 상세 정보</small></div>' + leadersHtml(d.squad || [])
-      + '<p class="note">다른 팀 선수까지 포함한 리그 전체 순위는 <b>기록실 → 리그 TOP</b>에서 볼 수 있어요.</p>';
-    if (d.club && state.view === 'records') html += modPiece('numline', 'card', [d]);   // numline-v1
+      + '<p class="note">다른 팀 선수까지 포함한 리그 전체 순위는 <b>선수 기록 → 리그 TOP</b>에서 볼 수 있어요.</p>';
+    if (!split && d.club && state.view === 'records') html += modPiece('numline', 'card', [d]);   // numline-v1
     html += monthTimeline(d);
     // Awards
     var aw = d.awards || [], club = d.clubAwards || [];
@@ -3983,14 +3985,14 @@
         var id = ids[a.winner];
         return '<div class="award"' + (id != null || ids.hasOwnProperty(a.winner) ? ' data-pid="' + esc(a.winner) + '"' : '') + '><span class="trophy">' + esc(a.icon || '🏅') + '</span><div><b>' + esc(a.name) + '</b><span>' + esc(a.winner || '') + (a.detail ? ' · ' + esc(a.detail) : '') + '</span></div>' + (id != null ? faceHtml(id, a.winner) : '') + '</div>';
       }).join('') + '</div>' : '<p class="empty">경기가 쌓이면 팀 내 시상이 나와요.</p>') + '</div></div>';
-    var extra = (v6On() ? safeCard(function () { return jinxCard(d, jump); }) /* club6-v1: 징크스 · 명경기 · 상황별 성적표 moved here from 신문 */ : safeCard(function () { return rivalDiaryCard(d); })) + safeCard(function () { return seasonsCard(d); }) + safeCard(function () { return crowdCard(d); });
+    var extra = (v6On() ? safeCard(function () { return jinxCard(d, jump); }) /* club6-v1: 징크스 · 명경기 · 상황별 성적표 moved here from 신문 */ : safeCard(function () { return rivalDiaryCard(d); })) + (split ? '' : safeCard(function () { return seasonsCard(d); })) + safeCard(function () { return crowdCard(d); });
     // rec-cols-v1 (jacob 12-16 '여기도' empty right side): under 6 the left column is 징크스 · 명경기 (+ 상황별 성적표), the right one
     //   시즌 비교 → 홈 관중 → 상대 전적, so both end near the same line (balanceCols may still move a card across)
-    var jxH = v6On() ? safeCard(function () { return jinxCard(d, jump); }) : '', h2hH = safeCard(function () { return h2hCard(d); });
-    if (jxH) { html += '<div class="cols v5cols rc2"><div class="stack">' + jxH + '</div><div class="stack">' + safeCard(function () { return seasonsCard(d); }) + safeCard(function () { return crowdCard(d); }) + h2hH + '</div></div>'; h2hH = ''; }
+    var jxH = v6On() ? safeCard(function () { return jinxCard(d, jump); }) : '', h2hH = split ? '' : safeCard(function () { return h2hCard(d); });
+    if (jxH) { html += '<div class="cols v5cols rc2"><div class="stack">' + jxH + '</div><div class="stack">' + (split ? '' : safeCard(function () { return seasonsCard(d); })) + safeCard(function () { return crowdCard(d); }) + h2hH + '</div></div>'; h2hH = ''; }
     else if (extra) html += '<div class="cols v5cols">' + extra + '</div>';
-    html += h2hH + modPiece('tale', 'chase', [d]);   // tale-v1
-    if (v6On() && html) html += modPiece('desk8', 'passport', [d]) + modPiece('desk9', 'away', [d]);   // desk9-v1 ⑳: 원정 부진 진단서 under the passport   // desk8-v1 ⑪: 원정 티켓 여권 (야고비 경기 기록의 원정 경기)
+    if (!split) html += h2hH + modPiece('tale', 'chase', [d]);   // tale-v1
+    if (!split && v6On() && html) html += modPiece('desk8', 'passport', [d]) + modPiece('desk9', 'away', [d]);   // desk9-v1 ⑳: 원정 부진 진단서 under the passport   // desk8-v1 ⑪: 원정 티켓 여권 (야고비 경기 기록의 원정 경기)
     v.innerHTML = html || '<div class="card"><p class="empty">경기 기록이 쌓이면 나와요.</p></div>';
     if (jump) jump.bind(v.querySelector('[data-rc-jump]'));
   }
@@ -7711,12 +7713,12 @@
     };
     if (cdX.length) return '<div class="card miles-card cd-one"><h3>이정표 카운트다운<small>시즌 · 통산 · 구단 기록 중 곧 나올 것</small></h3><div class="miles">' + items.slice(0, cdN).map(cdRow).join('') + '</div>'
       + '<details class="cd-x"><summary>+ ' + cdX.length + '개 더 <small>' + cdX.map(function (x) { return esc(x.n ? lastName(x.n) : '') ; }).filter(Boolean).join(' · ') + '</small></summary><div class="miles">' + cdX.map(cdRow).join('') + '</div></details>'
-      + ((nr || (tl && tl._)) ? '<button type="button" class="linkbtn cd-more" data-v6tab="records">기록실 팀 기록에서 전체 보기 ›</button>' : '') + '</div>';
+      + ((nr || (tl && tl._)) ? (seasonRooms() ? '<button type="button" class="linkbtn cd-more" data-v6tab="trophy@year">지난 시즌 기록에서 전체 보기 ›</button>' : '<button type="button" class="linkbtn cd-more" data-v6tab="records">기록실 팀 기록에서 전체 보기 ›</button>') : '') + '</div>';
     return '<div class="card miles-card cd-one"><h3>이정표 카운트다운<small>시즌 · 통산 · 구단 기록 중 곧 나올 것</small></h3><div class="miles">' + items.slice(0, 6).map(function (x) {
       var C = CD_CAT[x.cat];
       return '<div class="mile"' + (x.n ? ' data-pid="' + esc(x.n) + '"' : '') + '>' + (x.n ? faceHtml(x.id, x.n) : '<span class="initials">' + (x.cat === 'r' ? '▲' : '🎯') + '</span>') + '<span class="cd-t"><i class="cd-c ' + C[1] + '">' + C[0] + '</i>' + x.t + (x.sub ? '<small>' + esc(x.sub) + '</small>' : '') + '</span>'
         + (x.left != null ? '<span class="cd-n"><b>' + x.left + '</b>' + esc(x.u) + '</span>' : '<span class="cd-n go">진행 중</span>') + '</div>';
-    }).join('') + '</div>' + (v6On() && (nr || (tl && tl._)) ? '<button type="button" class="linkbtn cd-more" data-v6tab="records">기록실 팀 기록에서 전체 보기 ›</button>' : '') + '</div>';
+    }).join('') + '</div>' + (v6On() && (nr || (tl && tl._)) ? (seasonRooms() ? '<button type="button" class="linkbtn cd-more" data-v6tab="trophy@year">지난 시즌 기록에서 전체 보기 ›</button>' : '<button type="button" class="linkbtn cd-more" data-v6tab="records">기록실 팀 기록에서 전체 보기 ›</button>') : '') + '</div>';
   }
 
   // ── 🎯 목표 (merge K, next major): every "to do / to reach" in one list — 추천 목표 · 시즌 미션 · 챌린지 · 감독 공약 ·
@@ -12546,6 +12548,10 @@
       + '<span class="dlc-foot">Yagobi Data Lab</span></div>';
   }
   // Data cards: each is a small ranked list with a headline, built from one corner of the data.
+  function labSeasonRank(d) {
+    var sl = (d.seasonLines || []).filter(function (x) { return x && x.played > 0 && x.points != null; });
+    if (sl.length >= 3) return ({ id: 'seasons', kick: '이 세이브의 역대 시즌', title: '경기당 승점이 높았던 시즌', sub: '리그 기준', rows: sl.map(function (x) { return { x: x, v: x.points / x.played }; }).sort(function (a, b) { return b.v - a.v; }).slice(0, 6).map(function (z) { return { pic: '<i class="lc-pos">' + (z.x.pos || '–') + '</i>', name: z.x.season + ' · ' + (z.x.club || ''), small: (z.x.division || '') + ' · ' + z.x.won + '승 ' + z.x.drawn + '무 ' + z.x.lost + '패', val: num(z.v, 2), mine: z.x.season === d.season }; }) });
+  }
   function labCards(d, squadOnly) {
     var league = state.labLeagueDay ? labLeague(d) : null;
     var cards = [], add = function (c) { if (c && c.rows && c.rows.length >= 2) cards.push(c); };
@@ -12577,8 +12583,7 @@
     var L = labPlayers(d), squadTop = function (id, key, title, kick, unit, dec) { var l = L.filter(function (x) { return x.v[key] != null && x.v[key] > 0; }).sort(function (a, b) { return b.v[key] - a.v[key]; }).slice(0, 10); if (l.length >= 3) add({ id: id, kick: kick, title: title, sub: '90분당 · 180분 이상 뛴 선수', rows: l.map(function (x) { return { pic: faceHtml(x.p.id, x.p.name, 'face xs', 'me'), name: cleanName(x.p.name), small: posName(x.p.pos) || '', val: num(x.v[key], dec == null ? 2 : dec) + (unit || '') + labLeagueRank(league, x.p, key, x.v[key]), pid: x.p.name, mine: false }; }) }); };
     squadTop('cc', 'cc', '기회를 만드는 선수', '우리 팀', '', 2); squadTop('xg', 'xg', '골 냄새를 맡는 선수', '우리 팀 · xG', '', 2); squadTop('drb', 'drb', '드리블 장인', '우리 팀', '', 2); squadTop('tkc', 'tkc', '태클 머신', '우리 팀', '', 2);
     // sfa-v1: '결정력 순위' (골 − xG) moved into 기록실 › 선수 기록 › 🎯 기대 대비 결과 (mod-sfa.js), which also shows 0-goal players
-    var sl = (d.seasonLines || []).filter(function (x) { return x && x.played > 0 && x.points != null; });
-    if (sl.length >= 3) add({ id: 'seasons', kick: '이 세이브의 역대 시즌', title: '경기당 승점이 높았던 시즌', sub: '리그 기준', rows: sl.map(function (x) { return { x: x, v: x.points / x.played }; }).sort(function (a, b) { return b.v - a.v; }).slice(0, 6).map(function (z) { return { pic: '<i class="lc-pos">' + (z.x.pos || '–') + '</i>', name: z.x.season + ' · ' + (z.x.club || ''), small: (z.x.division || '') + ' · ' + z.x.won + '승 ' + z.x.drawn + '무 ' + z.x.lost + '패', val: num(z.v, 2), mine: z.x.season === d.season }; }) });
+    if (!seasonRooms()) add(labSeasonRank(d));
     try { labMoreCards(d, add, logoOf); } catch (e) { }
     try { labEvCards(d, add, logoOf); } catch (e) { }
     try { labExtraCards(d, add, logoOf); } catch (e) { }
@@ -16022,12 +16027,23 @@
     var bySeason = {}; all.forEach(function (x) { (bySeason[x.season] = bySeason[x.season] || []).push(x); });
     var bestSeason = Object.keys(bySeason).sort(function (a, b) { return bySeason[b].length - bySeason[a].length; })[0];
     var top = shelves.slice().sort(function (a, b) { return (b.wins || []).length - (a.wins || []).length; })[0];
-    const tabs = [['year','커리어 연감'],['room','🏆 트로피룸'],['chron','📖 감독 연대기'],['book','📚 커리어 북'],['legend','🏛️ 레전드관'],['stat2','📊 통산 · 비교']];
+    const tabs = [['year',seasonRooms()?'지난 시즌 기록':'커리어 연감'],['room','🏆 트로피룸'],['chron','📖 감독 연대기'],['book','📚 커리어 북'],['legend','🏛️ 레전드관'],['stat2','📊 통산 · 비교']];
     if (v6On()) tabs.push(['kits','👕 유니폼·매치볼']);
     const tab = tabs.some(([k]) => k === state.trTab) ? state.trTab : 'room';
     var trTabs = state.trTab === 'wall' ? '' : '<div class="segs ch-tabs">' + tabs.map(([k,title]) =>
       '<button type="button" data-trtab="' + k + '" class="' + (k === tab ? 'on' : '') + '">' + title + '</button>').join('') + '</div>';
-    if (tab === 'year') { setView(v, trTabs + modPiece('chron','yearbook',[d])); return; }
+    if (tab === 'year') {
+      var year = trTabs + modPiece('chron','yearbook',[d]);
+      if (seasonRooms() && d.club) {
+        var rank = labSeasonRank(d);
+        year += modPiece('numline','card',[d]) + modPiece('potm','past',[d])
+          + safeCard(function(){return seasonsCard(d);})
+          + (rank ? '<div class="lab-cards" style="display:block;max-width:540px;margin:12px auto">'+labCardHtml(rank,true)+'</div>' : '')
+          + safeCard(function(){return h2hCard(d);}) + modPiece('tale','chase',[d])
+          + modPiece('desk8','passport',[d]) + modPiece('desk9','away',[d]);
+      }
+      setView(v, year); return;
+    }
     if (state.trTab === 'wall') { setView(v, trTabs + modPiece('wall', 'html', [d])); return; }
     if (state.trTab === 'book') { setView(v, trTabs + modPiece('book', 'html', [d])); return; }
     if (state.trTab === 'kits' && v6On()) { setView(v, trTabs + modPiece('desk10', 'balls', [d]) + modPiece('desk8', 'kits', [d])); return; }   /* desk10-v1 ㉕ 기념 매치볼 */   // desk8-v1 ⑫: 시즌별 유니폼 보관실
@@ -29098,59 +29114,93 @@
   function renderLobby(d) { var v = $('view-lobby'); if (!v) return; if (state.view !== 'lobby') { state.dirty = state.dirty || {}; state.dirty.lobby = true; return; } var m = window.YG.mods.lobby; if (m) { try { m.paint(d); } catch (e) { modDiag('lobby', e); } } else { if (!v.firstChild) v.innerHTML = '<div class="card"><p class="empty">기록 로비를 여는 중이에요…</p></div>'; loadMod('lobby', function () { try { if (state.view === 'lobby') window.YG.mods.lobby.paint(state.data); } catch (e) { modDiag('lobby', e); } }); } }
   // lobby-v1: what was looked at in 기록실 lately (기록 로비 › 최근 본 기록), newest first, 6 kept
   var REC_SEEN_T = { predict: '시즌 전망', stats: '선수 기록', records: '팀 기록', rival: '라이벌', lab: '데이터 랩', recap: '시즌 리캡', diary: '다이어리', mcard: '감독 카드' }, REC_TR_T = { year: '커리어 연감', room: '트로피룸', chron: '감독 연대기', book: '커리어 북', legend: '레전드관', kits: '유니폼 · 매치볼', stat2: '통산 순위 · 시즌 비교' };
+  function recTab(tr) {
+    return Object.hasOwn(REC_TR_T,tr) ? tr : 'room';
+  }
+  function recTitle(tr) {
+    return tr==='year' && seasonRooms() ? '지난 시즌 기록' : REC_TR_T[recTab(tr)];
+  }
   function recSeen(view) {
     try {
-      var t = REC_SEEN_T[view], tr = '';
-      if (view === 'trophy') { tr = /^(year|chron|book|legend|kits|stat2)$/.test(state.trTab || '') ? state.trTab : 'room'; t = REC_TR_T[tr]; if (tr === 'chron' && localStorage.getItem('yagobi.chwiki') === '1') t = '클럽 위키'; }
-      if (!t) return;
-      var L = JSON.parse(localStorage.getItem('yagobi.rec.seen') || '[]') || []; if (L[0] && L[0].v === view && (L[0].tr || '') === tr && L[0].t === t) return;
-      L = L.filter(function (x) { return x && !(x.v === view && (x.tr || '') === tr); }); L.unshift({ v: view, tr: tr, t: t }); localStorage.setItem('yagobi.rec.seen', JSON.stringify(L.slice(0, 6)));
-    } catch (e) { }
+      const key='yagobi.rec.seen', tr=view==='trophy'?recTab(state.trTab):'';
+      const t=tr ? (tr==='chron' && recWikiOn() ? '클럽 위키' : recTitle(tr)) : REC_SEEN_T[view];
+      if(!t)return;
+      const L=loadJson(key,[]), same=x=>x?.v===view && (x.tr||'')===tr;
+      if(!same(L[0]) || L[0].t!==t)
+        localStorage.setItem(key,JSON.stringify([{v:view,tr,t},...L.filter(x=>x&&!same(x)).slice(0,5)]));
+    } catch(e){}
   }
   // rec-link-v1 (기록실 업그레이드 ③): names · seasons · clubs in 기록실 open their page (클럽 위키 player/season/club, 라이벌, 경기 기록),
   // and a ◀ 뒤로 chip with the path walked (지나온 길) takes you back one step. The trail lives only while you stay in 기록실.
-  var REC_VIEWS = { lobby: 1, predict: 1, stats: 1, records: 1, rival: 1, lab: 1, recap: 1, trophy: 1, matches: 1, diary: 1, mcard: 1 };
-  function recWk() { try { return JSON.parse(localStorage.getItem('yagobi.wiki') || '{}') || {}; } catch (e) { return {}; } }
+  var REC_VIEWS = {...REC_SEEN_T,lobby:1,trophy:1,matches:1};
+  function recWk() { return loadJson('yagobi.wiki',{}); }
+  function recWikiOn() { try{return localStorage.getItem('yagobi.chwiki')==='1';}catch(e){return false;} }
+  function recWikiSet(on) { try{localStorage.setItem('yagobi.chwiki',on?'1':'0');}catch(e){} }
   function recLoc() {
-    var v = state.view, tr = v === 'trophy' ? state.trTab || '' : '', wk = null, t = REC_SEEN_T[v] || (v === 'lobby' ? '기록 로비' : v === 'matches' ? '경기 기록' : v);
-    if (v === 'trophy') { t = REC_TR_T[/^(year|chron|book|legend|kits|stat2)$/.test(tr) ? tr : 'room'] || '명예의 전당'; var on = false; try { on = localStorage.getItem('yagobi.chwiki') === '1'; } catch (e) { } if (tr === 'chron' && on) { wk = recWk(); var h2 = document.querySelector('#wk-wrap .wk-page h2'); t = '위키 · ' + (h2 && h2.textContent.trim() || '문서'); } }
-    return { v: v, tr: tr, wk: wk, t: String(t).slice(0, 40) };
+    const v=state.view, tr=v==='trophy'?state.trTab||'':'';
+    let wk=null, t=REC_SEEN_T[v] || ({lobby:'기록 로비',matches:'경기 기록'})[v] || v;
+    if(v==='trophy') {
+      t=recTitle(tr);
+      if(tr==='chron' && recWikiOn()){
+        wk=recWk();
+        t='위키 · '+(document.querySelector('#wk-wrap .wk-page h2')?.textContent.trim()||'문서');
+      }
+    }
+    return {v,tr,wk,t:String(t).slice(0,40)};
   }
   function recPush() {
     if (!REC_VIEWS[state.view]) return; var L = state.recBack = state.recBack || [], c = recLoc(), top = L[L.length - 1];
     if (top && top.v === c.v && top.tr === c.tr && JSON.stringify(top.wk) === JSON.stringify(c.wk)) return;
     L.push(c); if (L.length > 12) L.shift();
   }
+  function recVisit(key) {
+    const [v,tr]=key.split('@'), same=v==='trophy' && state.view===v && state.trTab===(tr||'');
+    navGo(key);
+    if(same && state.data)try{renderTrophy(state.data);}catch(e){}
+  }
   function recWiki(ui) {
-    try { localStorage.setItem('yagobi.chwiki', '1'); } catch (e) { }
-    var W = window.YG.mods.wiki; if (W && W.show) W.show(ui); else { try { var o = recWk(); Object.keys(ui).forEach(function (k) { o[k] = ui[k]; }); localStorage.setItem('yagobi.wiki', JSON.stringify(o)); } catch (e) { } }
-    var same = state.view === 'trophy' && state.trTab === 'chron'; navGo('trophy@chron'); if (same && state.data) { try { renderTrophy(state.data); } catch (e) { } }
+    recWikiSet(true);
+    const W=window.YG.mods.wiki;
+    if(W?.show)W.show(ui);
+    else try{localStorage.setItem('yagobi.wiki',JSON.stringify({...recWk(),...ui}));}catch(e){}
+    recVisit('trophy@chron');
   }
   function recGo(to) {
-    var m = /^(pl|ss|club|v):(.*)$/.exec(String(to || '')); if (!m || !state.data) return;
-    recPush(); state.recWalk = true;
-    try {
-      if (m[1] === 'pl') recWiki({ t: 'player', p: cleanName(m[2]) });
-      else if (m[1] === 'ss') recWiki({ t: 'season', s: m[2] });
-      else if (m[1] === 'club') recWiki({ t: 'club' });
-      else { var k = m[2]; if (k === 'wiki' || k === 'chron') { try { localStorage.setItem('yagobi.chwiki', k === 'wiki' ? '1' : '0'); } catch (e) { } k = 'trophy@chron'; } var same = k === 'trophy@chron' && state.view === 'trophy' && state.trTab === 'chron'; navGo(k); if (same) { try { renderTrophy(state.data); } catch (e) { } } }
-    } finally { state.recWalk = false; }
+    const m=/^(pl|ss|club|v):(.*)$/.exec(to||'');
+    if(!m||!state.data)return;
+    recPush();
+    state.recWalk=true;
+    try{
+      const [,type,k]=m;
+      if(type==='pl')recWiki({t:'player',p:cleanName(k)});
+      else if(type==='ss')recWiki({t:'season',s:k});
+      else if(type==='club')recWiki({t:'club'});
+      else if(k==='wiki'||k==='chron'){recWikiSet(k==='wiki');recVisit('trophy@chron');}
+      else recVisit(k);
+    }finally{state.recWalk=false;}
     recChip();
   }
   function recBack() {
-    var L = state.recBack || [], c = L.pop(); if (!c) return; state.recWalk = true;
-    try {
-      if (c.wk) { try { localStorage.setItem('yagobi.wiki', JSON.stringify(c.wk)); } catch (e) { } recWiki(c.wk); }
-      else { if (c.v === 'trophy' && c.tr === 'chron') { try { localStorage.setItem('yagobi.chwiki', '0'); } catch (e) { } } var same = state.view === c.v && (c.v !== 'trophy' || state.trTab === c.tr); navGo(c.v + (c.tr ? '@' + c.tr : '')); if (same && c.v === 'trophy' && state.data) { try { renderTrophy(state.data); } catch (e) { } } }
-    } finally { state.recWalk = false; }
+    const c=state.recBack?.pop();
+    if(!c)return;
+    state.recWalk=true;
+    try{
+      if(c.wk){
+        try{localStorage.setItem('yagobi.wiki',JSON.stringify(c.wk));}catch(e){}
+        recWiki(c.wk);
+      }else{
+        if(c.v==='trophy'&&c.tr==='chron')recWikiSet(false);
+        recVisit(c.v+(c.tr?'@'+c.tr:''));
+      }
+    }finally{state.recWalk=false;}
     recChip();
   }
   function recChip() {
     var L = state.recBack || [], el = $('recBack');
-    if (!REC_VIEWS[state.view]) { if (!state.recWalk) L.length = 0; if (el) el.hidden = true; return; }
-    if (!L.length) { if (el) el.hidden = true; return; }
+    if (!REC_VIEWS[state.view] && !state.recWalk) L.length=0;
+    if (!REC_VIEWS[state.view] || !L.length) { if (el) el.hidden = true; return; }
     if (!el) { var ct = document.querySelector('.content'), first = ct && ct.querySelector('.view'); if (!first) return; el = document.createElement('div'); el.id = 'recBack'; el.className = 'rec-back'; first.parentNode.insertBefore(el, first); }
-    var top = L[L.length - 1], trail = L.slice(-3).map(function (x) { return esc(x.t); }).join(' › ');
+    var top = L[L.length - 1], trail = L.slice(-3).map(x=>esc(x.t)).join(' › ');
     el.innerHTML = '<button type="button" data-recback="1">◀ 뒤로 · ' + esc(top.t) + '</button><span class="rb-trail" title="지나온 길">' + (L.length > 3 ? '… › ' : '') + trail + ' › <b>지금</b></span><button type="button" class="rb-x" data-recclear="1" title="지나온 길 지우기">✕</button>';
     el.hidden = false;
   }

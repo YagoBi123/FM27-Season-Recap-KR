@@ -5,8 +5,8 @@ html.ypt200 body.pt7.yg5{
  &.pt7-front{
   background:#091e27!important;
   & header.top,& #y5Rail,& .layout,& .layout .content,& #main{background:#091e27!important;border-color:#496873!important;box-shadow:none!important}
-  & #y5Rail button{color:#fff5df!important;font-size:max(14px,.95vw)!important}
-  & #y5Rail button[aria-current=page]{background:#214e50!important;border-color:#ffda84!important;color:#ffda84!important}
+  & :is(#y5Rail,#y5Nav) button{color:#fff5df!important;font-size:max(14px,.95vw)!important}
+  & :is(#y5Rail,#y5Nav) button[aria-current=page]{background:#214e50!important;border-color:#ffda84!important;color:#ffda84!important}
   & #main #y5Desk,& #main #y5Match,& #main #views>.view.on,& #main .view.on,& #pt,& #pxStage{display:none!important}
   & .layout>.content{padding-bottom:0!important}
   & #main{padding-inline:2.8vw!important;padding-bottom:0!important}
@@ -102,13 +102,13 @@ html.ypt200 body.pt7.yg5{
  & #pt7Groups{display:none}
  &.pt7-front{
   & footer.foot{margin-top:16vh!important;margin-bottom:14vh!important}
-  & #y5Nav::before{content:attr(data-plaza);margin:0 auto 0 .1em;color:#ffdc8f;font:700 clamp(17px,1.25vw,29px)/1.26 PT11,sans-serif}
+  & #y5Rail::before{content:attr(data-plaza);margin:0 auto 0 .1em;color:#ffdc8f;font:700 clamp(17px,1.25vw,29px)/1.26 PT11,sans-serif}
   & #y5Rail #pt7Groups{display:flex;gap:.6em;margin-inline-end:auto}
   & #y5Rail #pt7Groups+.y5-tabs{display:none!important}
   & #pt7Groups select{font:700 max(14px,1vw)/1.3 var(--pt-data,sans-serif);padding:.34em .66em;background:#102c3a;border:1px solid #59808b;color:#f3f8ee;border-radius:0}
   & #pt7Groups select.p7-active{background:#1a484d;color:#ffdb8b;border-color:#e3ba69}
   @media(max-width:920px){
-   & header.top .who,& #y5Nav::before{display:none!important}
+   & header.top .who,& #y5Rail::before{display:none!important}
    & #y5Rail #pt7Groups{max-width:60vw;overflow:auto}
   }
  }
@@ -160,7 +160,7 @@ html.ypt200 body.pt7.yg5.pt7-front{
 
 html.ypt200 body.pt7.yg5{
  & #pt7More{display:none}
- &.pt7-front #y5Nav #pt7More{display:block;flex:none;order:0;
+ &.pt7-front #y5Rail #pt7More{display:block;flex:none;order:0;
   & .p7-more{display:flex;gap:.4em}
   & button{display:block;border:1px solid #7e9ba4;border-radius:0;color:#fff2c9;background:#113342!important;
    padding:.48em .7em;font-size:max(14px,.96vw);white-space:nowrap}
@@ -181,7 +181,7 @@ html.ypt200 body.pt7.yg5{
   & .p7-flag{color:#fff5dd;background:#254963;border-block:4px double #ccad6c;font:700 1.25em PT11;padding:.86em}
   & .p7-flag[data-tone="1"]{background:#81332f}
  }
- @media(max-width:1220px){&.pt7-front #y5Nav:has(#pt7More)::before{font-size:0;margin:0}}
+ @media(max-width:1500px){&.pt7-front #y5Rail::before{display:none}}
 }
 
 /* Keep the club and its season together before allocating space to the room title. */
@@ -195,17 +195,14 @@ html.ypt200 body.v6.yg5.pt7:not(.y5-town)>header.top:has(#y5Nav){
   & #club{color:var(--text);font:700 clamp(18px,1.3vw,32px)/1.18 PT11,sans-serif!important}
   & #sub{color:var(--muted);font:600 clamp(14px,.87vw,21px)/1.26 var(--pt-data,sans-serif)!important}
  }
- & #y5Nav{display:flex;min-width:0;flex:1 1 0!important;gap:.46em;justify-content:flex-end;flex-wrap:wrap}
- & #y5Nav::before{white-space:normal}
- & #y5Nav #pt7More button{padding-inline:.58em}
+ & #y5Nav{display:flex;min-width:0;flex:1 1 0!important;gap:clamp(1px,.25vw,6px);justify-content:center;flex-wrap:nowrap}
  & #y5Nav [data-y5settings]{flex:none;padding-inline:.6em;height:auto;min-height:34px}
  & .state{flex:0 0 auto}
  @media(max-width:1720px){& .state :is(#helpBtn,#thqBtn,#fbBtn,#pinBtn,#yqBell,#coachOn) span{display:none!important}}
- @media(max-width:1400px){& #y5Nav #pt7More button{padding-inline:.41em;font-size:14px!important}}
- @media(max-width:1180px){& #y5Nav::before{display:none!important}}
+ @media(max-width:1500px){& #y5Nav button{padding-inline:7px;font-size:14px!important}& #y5Nav button svg{display:none}}
  @media(max-width:940px){flex-wrap:wrap;&>.brand{flex:auto!important}}
 }
-/* Each interior scrolls as one page, with its own dock clearance and focus margin. */
+/* Each interior scrolls as one page. */
 html.ypt200 body.v6.yg5.pt7:not(.y5-town)[data-pt]{
  --p7-readable:clamp(14px,.96vw,21px);
  --p7-good:#a8eac4;--p7-bad:#ffb6aa;--p7-warn:#ffdb89;--p7-live:#9cd2ff;--p7-rule:#91b6bd;

@@ -14,8 +14,11 @@
   function viewOk(v) { return !!(v && document.getElementById('view-' + String(v).split('@')[0])); }
   function menuName(v) {
     if (v === 'trophy@gone') return '✈️ 떠난 선수 근황';   // gone-link-v1
-    // al-name-v6-v1 (Fable 12-12): under 6 a notice says where it goes in the room words ('기록실 › 데이터 랩'), never the old menu name or a code name ('lab', 'track')
     try { var RM = Y.mods && Y.mods.rooms; if (RM && RM.on && RM.on() && RM.ROOMS) { var k0 = { track: 'ach', pledge: 'ach', yach: 'ach', mcard: 'mcard', report: '@report' }[v] || v, hit = '';
+      if (document.body.classList.contains('yg5')) {
+        const n=Y.mods.yg5,key=n.alias(k0),tab=n.order[n.roomFor(key)].includes(key)?key:key.split('@')[0];
+        if(n.order[n.roomFor(tab)].includes(tab)) return n.rooms[n.roomFor(tab)]+' › '+n.title(tab);
+      }
       RM.ROOMS.forEach(function (r) { r.tabs.forEach(function (t) { (t[3] || [t]).forEach(function (m) { if (!hit && (m[0] === k0 || String(m[0]).split('@')[0] === k0 && m[0].indexOf('@') < 0)) hit = r.n + ' › ' + String(m[1]).replace(/^[^\s가-힣A-Za-z0-9]+\s*/, ''); }); }); });
       if (hit) return hit; } } catch (e) { }
     var b = document.querySelector('#subs .sub[data-view="' + v + '"]'); if (b) { var sp = b.querySelector('span'), ic = b.querySelector('i'); if (sp && sp.textContent.trim()) return ((ic ? ic.textContent.trim() + ' ' : '') + sp.textContent.trim()); var t = strip(b.textContent).replace(/[\s★☆⭐]*([A-Z0-9][\s★☆⭐]*)?$/, '').trim(); if (t) return t; }
@@ -72,7 +75,7 @@
     var st = document.querySelector('.top .state'); if (!st) return null;
     b = document.createElement('button'); b.type = 'button'; b.id = 'yqBell'; b.className = 'ghost yq-bell'; b.title = '알림함: 지나간 알림 · 비서 말 · 지난 경기 브리핑';
     b.innerHTML = '🔔<span>알림</span><b class="yq-n" hidden></b>';
-    // bell-ins-v2 (PC 12-12: bell landed right of ─ ☐ ✕ = misclick on close): before 비서, else before 맨 위 고정 / 미니 / the window buttons, never after them
+    // Place the bell before the window controls.
     var at = null; ['coachOn', 'pinBtn', 'miniOn', 'refresh', 'winBtns'].some(function (id) { var x = document.getElementById(id); if (x && x.parentNode === st) { at = x; return true; } return false; });
     st.insertBefore(b, at);   // bell-ins-v1: #coachOn can sit elsewhere while the top bar redraws (chaos 400-player scene)
     b.onclick = function (e) { e.stopPropagation(); alToggle(); };
@@ -108,7 +111,7 @@
     if ((gNow.length || gPre.length) && (B || L.length)) h += '<div class="yq-sec yq-gr">읽어볼 소식</div>';
     if (B && alFil === 'all') {
       var r = B.res || {};
-      // inb-old-v1 (블랙번 7/20 ㉗: '지난 경기 뒤 바뀐 것 · 왓퍼드 2-0' was the May league game; friendlies don't count): an older band says which game it means
+      // Identify the last eligible match on older notices.
       var bd = String(B.day || '').slice(0, 10), old = bd && today && Date.parse(String(today).slice(0, 10)) - Date.parse(bd) > 14 * 864e5, newSea = old && (function () { var y = +bd.slice(0, 4), m = +bd.slice(5, 7), ty = +String(today).slice(0, 4), tm = +String(today).slice(5, 7); return (m >= 7 ? y : y - 1) !== (tm >= 7 ? ty : ty - 1); })();
       h += '<div class="yq-sec">⚡ ' + (newSea ? '지난 시즌 마지막 경기 뒤 바뀐 것' : old ? '마지막 공식 경기 뒤 바뀐 것' : '지난 경기 뒤 바뀐 것') + (r.opp ? ' · ' + esc(r.opp) + ' ' + (r.gf != null ? r.gf + '-' + r.ga : '') : '') + (old ? ' (' + md(bd) + ' · 친선전은 빼요)' : '') + '</div>'
         + B.top.concat(B.more || []).slice(0, 5).map(function (x) { return '<button type="button" class="yq-it brief" data-yqgo="' + esc(x.go || '') + '"><i>' + (x.ic || '•') + '</i><span><b>' + strip(x.h) + '</b><small>' + strip(x.s) + '</small></span></button>'; }).join('');

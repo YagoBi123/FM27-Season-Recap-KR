@@ -1,4 +1,3 @@
-/* Opt-in navigation. Source skins own the palette and all semantic colours. */
 html body.v6.yg5 {
   --sidew:0px!important; --y5-ink:var(--ink); --y5-muted:color-mix(in srgb,var(--ink) 76%,var(--panel));
   --y5-bg:var(--bg); --y5-line:var(--line); --y5-card:var(--panel);
@@ -13,6 +12,7 @@ html body.v6.yg5>.layout aside.side,html body.v6.yg5 #yfBtn,
 html body.v6.yg5[data-y5key=now]:not(.y5-news) #main #v6alerts,
 html body.v6.yg5:not(.y5-tools) #main :is(#v6bar,#v6how),
 html body.v6.yg5:not([data-y5key=trophy]) #main #v6sub,
+html body.v6.yg5 #main #v6sub :is([data-trtab=year],[data-trtab=stat2],[data-v6tab=diary],[data-v6tab=mcard],.v6sub-sep),
 html body.v6.yg5 #main #v6bar>:is(.bc-room,[data-v6tab]) {display:none!important}
 html body.v6.yg5 #main #v6bar{justify-content:flex-start}
 html.ypt200 body.v6.yg5[data-pt]:not(.y5-town)>header.top:has(#y5Nav),
@@ -62,7 +62,7 @@ html body.v6.yg5 #y5Exit {position:fixed;right:16px;bottom:12px;z-index:1400;pad
  html body.v6.yg5 #y5Rail {margin-bottom:8px;padding-block:5px}
  html body.v6.yg5 #y5Rail button {padding-inline:8px}
 }
-@media(max-width:1160px) {
+@media(max-width:1350px) {
  html body.v6.yg5 #y5Nav button svg,html body.v6.yg5 #y5Rail kbd{display:none}
  html body.v6.yg5 #y5Nav button {font-size:14px}
 }
@@ -77,7 +77,7 @@ html body.v6.yg5 #main #rsubs button {flex:0 0 auto;width:auto;color:var(--y5-mu
 html body.v6.yg5 #main #rsubs button.on {color:var(--y5-ink);background:var(--y5-soft);box-shadow:inset 0 -2px var(--y5-accent)}
 html body.v6.yg5 #y5Rail .y5-util small{font-size:max(13px,.92em);font-weight:500}
 
-/* 7.0 · 네 테마의 5방 패널과 판 제목. 테마별 모서리와 색은 스킨에서 정한다. */
+/* 7.1 방 패널 */
 html:is([data-y7skin=yagobi-seven],[data-uiskin=split-time],[data-uiskin=season-pass],[data-uiskin=claude-classic]) body.v6.yg5 {
   --y5-edge-color:var(--line);
   --y5-title:clamp(14px,.88vw,17px);

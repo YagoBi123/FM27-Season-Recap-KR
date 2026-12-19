@@ -46,15 +46,19 @@
       line('게임 날짜',esc(d.gameDate || '—'))+line('다음 상대',game ? stamp(game.date)+' · '+esc(game.opp || '미정') : '일정 미정')+'</div></section>';
   }
   function routeCard() {
-    const rooms = [
-      ['today','오늘','now','순위 · 일정 · 최근 결과'],
-      ['match','경기','game','경기 준비 · 라이브 · 리포트'],
-      ['squad','팀','squad@list','명단 · 훈련 · 보강 계획 · 영입 센터'],
-      ['rec','기록','lobby','시즌 전망 · 통계 · 업적'],
-      ['play','라운지','story','신문 · 팬 광장 · 상점']
-    ];
-    return panel('방을 골라 바로 열기', '<div class="y5l-paths">'+rooms.filter(r=>usable(r[2])).map(([id,name,k,sub])=>
-      go(k,B.icon(id)+'<span><b>'+name+'</b><small>'+sub+'</small></span>')).join('')+'</div>');
+    const {rooms,order}=Y.mods.yg5;
+    const paths = {
+      today:['today','순위 · 일정 · 최근 결과'],
+      match:['match','경기 준비 · 라이브 · 리포트'],
+      team:['squad','명단 · 훈련 · 보강 계획 · 영입 센터'],
+      season:['rec','데이터 랩 · 전망 · 선수와 팀 기록'],
+      rec:['career','결산 책 · 지난 시즌 · 통산 기록'],
+      lounge:['play','신문 · 팬 광장 · 상점']
+    };
+    return panel('방을 골라 바로 열기', '<div class="y5l-paths">'+Object.entries(rooms).map(([id,name])=>{
+      const [icon,sub]=paths[id], k=order[id].find(usable);
+      return k ? go(k,B.icon(icon)+'<span><b>'+name+'</b><small>'+sub+'</small></span>') : '';
+    }).join('')+'</div>');
   }
   function careerCard(d, mine) {
     const hist = list(d.careerSeasons).filter(h=>h.season && (h.season!==d.season || h.club && h.club!==d.club)).slice(-3);
@@ -62,7 +66,7 @@
     const rows = hist.map(h=>'<div class="y5l-season'+(h.current?' y5l-now':'')+'"><b>'+esc(h.season)+'</b><span>'+
       esc(h.club && h.club!==d.club ? h.club : h.division || h.club || '—')+'</span><b>'+esc(h.position || '—')+'</b></div>').join('');
     return panel('감독 경력', (rows || muted('시즌 기록이 쌓이면 여기에 표시합니다.'))+
-      '<div class="y5l-about"><b>기록은 그대로 이어집니다.</b><p>이적시장은 팀에서, 클럽하우스는 라운지에서 찾을 수 있어요.</p>'+
+      '<div class="y5l-about"><b>기록은 그대로 이어져요.</b><p>이번 시즌 숫자는 시즌 데이터에서, 지난 기록은 결산·커리어에서 봐요.</p>'+
       '<p>설정 → 화면에서 언제든 먹빛 클래식을 선택할 수 있어요.</p></div>');
   }
   function intro() {
@@ -72,7 +76,7 @@
     const {mine} = table(d);
     const n = document.createElement('dialog');
     n.id = 'y5Guide'; n.setAttribute('aria-labelledby','y5GuideTitle'); n.setAttribute('aria-modal','true');
-    n.innerHTML = '<div class="y5l-heading"><div><span>새 야고비 · 7.0</span><h2 id="y5GuideTitle">다섯 방으로 시작하기</h2></div>'+
+    n.innerHTML = '<div class="y5l-heading"><div><span>새 야고비 · 7.1</span><h2 id="y5GuideTitle">여섯 방으로 시작하기</h2></div>'+
       '<button type="button" autofocus data-y5l-close aria-label="닫기">✕</button></div><div class="y5l-grid">'+clubCard(d,mine)+routeCard()+careerCard(d,mine)+
       '</div><div class="y5l-foot"><button type="button" data-y7-old>이전 메뉴로</button>'+
       '<button type="button" data-y5l-settings>설정 열기</button><button type="button" data-y5l-close>현재 화면 보기'+arrow+'</button></div>';
@@ -96,7 +100,7 @@
     if (!mine || !opp || next.league===false) {
       const s = d.status || {};
       return panel(title,line('순위',val(mine?.pos ?? s.position,'위'))+line('승점',val(mine?.points ?? s.points))+
-        line('득점',val(mine?.gf ?? s.goalsFor))+line('실점',val(mine?.ga ?? s.goalsAgainst)),go('lobby','기록 홈'));
+        line('득점',val(mine?.gf ?? s.goalsFor))+line('실점',val(mine?.ga ?? s.goalsAgainst)),go('lab','데이터 랩'));
     }
     const head = '<div class="y5l-versus"><b>'+esc(d.club)+'</b><span>대</span><b>'+esc(next.opp)+'</b></div>';
     const values = [['points','승점'],['gf','득점'],['ga','실점'],['won','승리']].map(([k,label])=>{
@@ -153,12 +157,12 @@
     if (!active() || !api?.home || api.home.querySelector('#y5Prefs')) return;
     const target = document.createElement('div'); target.id='y5Prefs';
     const help = {
-      guide:'다섯 방과 현재 구단 보기', '#y5Preview':'새 야고비 5방 · 이전 메뉴', '[data-stkeys]':'방 이동 · 경기 창 단축키',
+      guide:'여섯 방과 현재 구단 보기', '#y5Preview':'새 야고비 · 이전 메뉴', '[data-stkeys]':'방 이동 · 경기 창 단축키',
       screen:'화면 배율 · 글꼴 · 접근성', noti:'큰 팝업과 작은 알림 따로 고르기', basic:'FM과 함께 시작하거나 닫기',
       '[data-stbackup]':'카드 · 업적 · 설정 내보내기', '[data-nsdiag]':'창 전환과 연결 상태 확인', '[data-nshelp]':'자주 묻는 질문과 기록 위치'
     };
     const items = [
-      ['화면 전환','today',[['처음 안내 다시 보기','guide'],['5방과 6방 전환','#y5Preview'],['단축키','[data-stkeys]']]],
+      ['화면 전환','today',[['처음 안내 다시 보기','guide'],['새 야고비와 이전 메뉴 전환','#y5Preview'],['단축키','[data-stkeys]']]],
       ['화면과 알림','match',[['테마와 글자 크기','screen'],['팝업과 소리','noti'],['앱 실행과 업데이트','basic']]],
       ['기록과 도움','rec',[['기록 백업','[data-stbackup]'],['문제 진단','[data-nsdiag]'],['도움말','[data-nshelp]']]]
     ];

@@ -160,13 +160,14 @@
       + '<button type="button" class="lh-open rgo" data-rgo="' + E('pl:' + player.name) + '">선수 경력 열기   ›</button></article>';
   }
 
+  const newMenu=()=>document.body.classList.contains('yg5');
   function yearbook(d, M, final) {
     var tabs = M.index.shown.map(function (c) {
       var source = M.index.scope(c), result = c.live ? (final ? '시즌 종료' : '진행 중') : c.outcome || '시즌 종료';
       return '<button type="button" class="lh-row' + (c.live ? ' lh-current' : '') + '" data-lbchapter="home" data-lbseason="' + E(c.live ? 'live' : pastId(d, c.season)) + '">'
         + '<b>' + E(c.season) + '</b><span>' + E(c.division) + '</span><b>' + E(c.position) + '</b><span>' + E(result) + '</span><small>' + E(source) + '</small></button>';
     }).join('');
-    return '<article class="lh-card lh-years"><div class="lh-title"><h3>구단 연감</h3><button class="lh-open" type="button" data-lbgo="years" aria-haspopup="dialog">선수와 함께 보기</button><button type="button" data-lbgo="trophy@year">커리어 연감  ›</button></div>'
+    return '<article class="lh-card lh-years"><div class="lh-title"><h3>구단 연감</h3><button class="lh-open" type="button" data-lbgo="years" aria-haspopup="dialog">선수와 함께 보기</button><button type="button" data-lbgo="trophy@year">' + (newMenu()?'지난 시즌 기록':'커리어 연감') + '  ›</button></div>'
       + (tabs ? '<div class="lh-row lh-labels"><span>시즌</span><span>리그</span><span>순위</span><span>결과</span><span>기록 출처</span></div>' + tabs : '<p>구단을 맡고 시즌을 시작하면 이곳에서 연감을 볼 수 있어요.</p>') + '</article>';
   }
   function competition(d, M) {
@@ -175,7 +176,7 @@
     var c = runs.find(function (r) { return /UEFA|유럽|유로파|챔피언스|컨퍼런스|Europa|Champions|Conference/i.test(r.name); }) || runs[0];
     var list = c ? c.games : M.L.filter(function (g) { return g.club === d.club && g.season === d.season; });
     var games = list.filter(usable).slice(-2);
-    if (!games.length) return '<article class="lh-card lh-resume">' + titleBar('시즌 전망', d.season) + '<div class="lh-res-body"><h3>' + E(d.division || d.club) + '</h3><span>경기가 끝나면 대회 결과가 여기에 쌓여요.</span></div><button type="button" class="lh-open" data-lbgo="predict">시즌 전망 보기  ›</button></article>';
+    if (!games.length) return '<article class="lh-card lh-resume">' + titleBar('시즌 전망', d.season) + '<div class="lh-res-body"><h3>' + E(d.division || d.club) + '</h3><span>경기가 끝나면 대회 결과가 여기에 쌓여요.</span></div><button type="button" class="lh-open" data-lbgo="predict">' + (newMenu()?'시즌 데이터 · ':'') + '시즌 전망 보기  ›</button></article>';
     return '<article class="lh-card lh-comp">' + titleBar('다시 보는 대회', d.season) + '<b>' + E(c ? c.name : '최근 공식 경기') + '</b>'
       + games.map(function (g) {
         var result = g.penWin || g.pen === 'W' ? '승부차기 승' : g.penLoss || g.pen === 'L' ? '승부차기 패' : g.res ? resKo(g.res) : '';
@@ -205,7 +206,7 @@
       return '<tr class="' + (p.me ? 'me' : '') + '"><td>' + E(p.s) + (many ? ' <small>' + E(p.club) + '</small>' : '') + (p.me ? ' <em>지금</em>' : '') + '</td><td class="r"><b>' + p.pts + '</b>점</td><td class="r">' + (p.gd > 0 ? '+' : '') + p.gd + '</td></tr>'; }).join('') + '</table></div>';
     var seen = []; try { seen = JSON.parse(localStorage.getItem('yagobi.rec.seen') || '[]') || []; } catch (e) { seen = []; }
     seen = seen.filter(function (x) { return x && x.v && x.t; }).slice(0, 4);
-    if (seen.length) out += '<div class="lb-card"><h4>🕘 최근 본 기록</h4><div class="lb-seen">' + seen.map(function (x) { return '<button type="button" data-lbseen="' + E(x.v) + '" data-lbtr="' + E(x.tr || '') + '">' + E(x.t) + '</button>'; }).join('') + '</div></div>';
+    if (seen.length) out += '<div class="lb-card"><h4>🕘 최근 본 기록</h4><div class="lb-seen">' + seen.map(function (x) { return '<button type="button" data-lbseen="' + E(x.v) + '" data-lbtr="' + E(x.tr || '') + '">' + E(newMenu() && x.tr==='year' ? '지난 시즌 기록' : x.t) + '</button>'; }).join('') + '</div></div>';
     var cd = []; try { cd = (Y.cdItems ? Y.cdItems(d) || [] : []).filter(function (x) { return x && x.t && x.left > 0; }).slice(0, 3); } catch (e) { cd = []; }
     if (cd.length) out += '<div class="lb-card"><h4>⏳ 다가오는 이정표</h4><div class="lb-cd">' + cd.map(function (x) { return '<div>' + x.t + ' <em>' + x.left + (x.u || '') + ' 남음</em></div>'; }).join('') + '</div></div>';
     return out;
@@ -217,7 +218,7 @@
     var careerSpan = (d.careerSeasons || []).map(function (c) { return c && c.season; }).filter(Boolean).sort();
     var period = careerSpan.length ? careerSpan[0] + (careerSpan.length > 1 ? ' – ' + careerSpan[careerSpan.length - 1] : '') : '연감 수록분';
     var nums = [['기록한 공식전', M.n], ['승', M.w], ['무', M.dr], ['패', M.lo], ['연감 트로피 · ' + period, M.tro], ['연감 승격 · ' + period, M.up]];
-    return '<div class="lb-wrap lh-home"><div class="lh-top"><h2>기록실 홈</h2><span>' + E([offline ? 'FM 없이 보기' : '', date ? date + (offline ? ' 저장본' : ' 기준') : ''].filter(Boolean).join(' · ')) + '</span>'
+    return '<div class="lb-wrap lh-home"><div class="lh-top"><h2>' + (newMenu()?'기록 홈':'기록실 홈') + '</h2><span>' + E([offline ? 'FM 없이 보기' : '', date ? date + (offline ? ' 저장본' : ' 기준') : ''].filter(Boolean).join(' · ')) + '</span>'
       + '<button type="button" data-lbgo="show">커리어 감상 모드  ›</button></div>'
       + '<div class="lh-grid">' + hero(d, M, final) + resume(d, M) + yearbook(d, M, final) + competition(d, M) + '</div>'
       + '<details class="lh-guide"><summary><strong>항상 켜 둬야 하나요?</strong> 결산은 나중에도 볼 수 있어요. 경기 중 흐름을 남기려면 시작부터 종료까지 야고비를 켜 두세요.</summary>'

@@ -1,4 +1,4 @@
-/* numline-v1 · 기록실 › 팀 기록. shirtsTick and lgTick continue recording before
+/* numline-v1 · 등번호 계보. shirtsTick and lgTick continue recording before
    this room has ever opened. Index those records on demand, then update just
    the current squad on the existing shirt tick. No new FM reads or timers. */
 (function (Y) {
@@ -176,13 +176,15 @@
   }, true);
   function jump(n) {
     if (!valid(n)) return;
-    Y.state.dirty = Y.state.dirty || {}; Y.state.dirty.records = true; Y.navGo('records');
-    var line = document.querySelector('#view-records [data-nl="' + Number(n) + '"]');
+    const archive=document.body.classList.contains('yg5'), key=archive?'trophy':'records';
+    (Y.state.dirty||={})[key]=true;
+    Y.navGo(archive?'trophy@year':key);
+    var line = document.querySelector('#view-'+key+' [data-nl="' + Number(n) + '"]');
     if (!line) return;
     var more = line.closest('.nl-more'); if (more) more.open = true;
     line.open = true;
     var focus = function () {
-      if (Y.state.view !== 'records' || !line.isConnected) return;
+      if (Y.state.view !== key || !line.isConnected) return;
       line.querySelector('summary').focus({ preventScroll: true });
       line.scrollIntoView({ block: 'center' });
     };

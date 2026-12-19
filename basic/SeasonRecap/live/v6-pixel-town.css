@@ -4193,8 +4193,8 @@ html.ypt200{
 html.ypt200 body.pt7.yg5{
  --p7-paper:#fff5db;--p7-gold:#ffda84;--p7-wall:#123343;--p7-sea:#0a202c;
  --p7-type:clamp(14px,1.03vw,23px);--p7-edge:0 0 0 3px #091d29,inset 0 0 0 3px #123443,0 6px #081a2599;
- & #toasts:not(.tf-open),& #pt #ptDock,& #y5Nav [data-y5room],& #y5Exit{display:none!important}
- & .layout>.content{padding-bottom:max(110px,12vh)!important}
+ & #toasts:not(.tf-open),& #pt #ptDock,&:not(.y5-town) #pt7Dock,& #y5Exit{display:none!important}
+ &.y5-town .layout>.content{padding-bottom:max(110px,12vh)!important}
  & :is(#pt7Head,#pt7Links,#pt7Dock){
   box-sizing:border-box;position:fixed;display:flex;background:var(--p7-wall);border:1px solid #c6bd8e;
   box-shadow:var(--p7-edge);color:var(--p7-paper);font:700 var(--p7-type)/1.4 var(--pt-data,sans-serif);gap:.2em;padding:.34em;
