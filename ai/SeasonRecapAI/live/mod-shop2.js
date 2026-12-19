@@ -815,6 +815,7 @@
     if(v.view==='detail'){
       const i=v.selected=entry(ui.selected);
       if(!i){nav('home');return model();}
+      if(v.confirm?.pace&&(i.own||i.key!==v.confirm.pace||!(i.due>0)))v.confirm=pending=null;
       const actual=worn.find(w=>w.cat===i.cat&&(multiple(i.cat)?w.id===i.id:true));
       v.currentItem=(i.six&&overrides.find(w=>w.slot===ui.slot))||(i.cat==='ovgoal'&&ribbon)||actual||(returnsToSet(i)?currentSet:entry(i.cat+'.base'))||i;
       i.extra=(extras()?extras().extra(i):'')+(feature.controls?feature.controls(i):'');
@@ -848,6 +849,11 @@
     Object.assign(ui,{view:'detail',selected:k,slot:Math.max(0,i.slot),current:false,menu:false});
   }
   function back(){
+    if(pending?.pace){
+      pending=null;draw();
+      root.querySelector('[data-do="pace"]')?.focus({preventScroll:true});
+      return;
+    }
     if(pending)pending=null;
     else if(ui.menu)ui.menu=false;
     else if(ui.back)ui=ui.back;
@@ -1250,7 +1256,8 @@
         },{passive:true});
       }
       if(old&&root.querySelector('.ys2-crumbs'))root.querySelector('.ys2-scroll').scrollTop=old;
-      if(pending&&!prev)root.querySelector('.ys2-actions [data-do=cancel]')?.focus({preventScroll:true});
+      if(pending?.pace&&!prev)root.querySelector('.ys2-pace [data-do=cancel]')?.focus({preventScroll:true});
+      else if(pending&&!prev)root.querySelector('.ys2-actions [data-do=cancel]')?.focus({preventScroll:true});
       else if(op)Array.from(root.querySelectorAll('[data-do]')).find(n=>n.dataset.do===op&&n.dataset.val===val)?.focus({preventScroll:true});
       const i=v.selected;
       if(!awaiting&&!Y.shopImg&&i&&(/^(dth|ltb)$/.test(i.cat)||i.cat==='ovset'&&!i.six)){
@@ -1276,6 +1283,11 @@
     if(op.startsWith('sp-'))return extras()?.handle(op,t.dataset.val,t,e);
     if(e.type!==(t.tagName==='SELECT'?'change':'click'))return;
     e.preventDefault();e.stopPropagation();
+    if(pending?.pace){
+      if(op==='cancel')return back();
+      if(op==='pace-mode'&&['0','1','2'].includes(k)){pending.mode=+k;draw();}
+      return;
+    }
     if(pending&&op!=='cancel'&&op!=='accept')return;
     ui.arrival=ui.notice='';const stopping=op==='listen'&&stopDemo;quietDemo();if(stopping)return draw();
     if(op==='close')return quit();
@@ -1303,6 +1315,13 @@
     else if(op==='collect'){nav('all');ui.collection=k;ui.extra='absent';}
     else if(op==='owned'){nav('mine');ui.tab='owned';}
     else if(op==='compare')ui.current=k==='current';
+    else if(op==='pace'&&ui.view==='detail'&&k===ui.selected){
+      const i=entry(k);
+      if(!i||i.cat!=='big'||i.own||!(i.due>0))return;
+      const artOn=readOpt('art')!=='off';
+      if(artOn)Y.esCss('mga-arch1','v6-art-arch1.css');
+      pending={pace:k,mode:1,artOn};
+    }
     else if(op==='buy')return startBuy(k);
     else if(op==='accept')return accept();
     else if(op==='cancel')pending=null;
@@ -1555,9 +1574,10 @@ function page(v) {
     const condition = info?'<div class="ys2-info"><b>'+ico('eye')+text(set?labels[seq]+' 표시 조건':'적용 안내')+'</b>'+note(info)+'</div>':'';
     const trim = i.own && Z.LV.includes(i.cat) ? i.extra : '';
     const more = (trim?'':i.extra || '')+(i.cat==='jar'?link('go','ledger','장부에서 보기'):'')+(i.own?link('owned','','보유 상품'):i.wish?link('go','wish','찜 목록'):'')+(i.refundable ? button('refund',i.key,'환불 조건 보기','ys2-link ys2-gold') : '');
+    const pace = i.cat==='big'&&!i.own&&i.due>0 ? button('pace',i.key,ico('clock')+'목표까지 몇 경기','ys2-btn ys2-pace-go') : '';
     const aside = panel('ys2-aside ys2-detail-panel','<div class="ys2-receipt-body ys2-scroll" tabindex="0" role="region" aria-label="상품 상세 정보">'+
       '<div class="ys2-caption"><span>'+cats(i)+'</span>'+heart(i)+'</div><div class="ys2-flex"><h3>'+text(i.name)+'</h3>'+
-      (i.isNew||i.fresh?badge('신규','ys2-mint'):'')+'</div>'+where(i)+trim+meta+condition+note(i.blocked)+more+priceLines(i,true)+'</div>'+cta(i));
+      (i.isNew||i.fresh?badge('신규','ys2-mint'):'')+'</div>'+pace+where(i)+trim+meta+condition+note(i.blocked)+more+priceLines(i,true)+'</div>'+cta(i));
     return '<div class="ys2-detail"><div class="ys2-crumbs">'+back+(i.own?'':button('back','',ico('close')+'시착 끝내기','ys2-btn'))+'</div>'+
       '<div class="ys2-columns">'+scene+aside+'</div></div>';
   }
@@ -1588,6 +1608,7 @@ function page(v) {
       (report?'첫 표시는 장착한 구매품 중 표시나 득점 조건이 확인된 상품만 세요. 꺼진 상품은 따로 표시해요.':'벗어도 상품은 계속 보유해요. 저장한 룩은 그대로 남아요.')+'</div></div>';
   }
   function dialog(c) {
+    if(c.pace&&sel)return paceDialog(c,sel,v.wallet);
     const i = c.item;
     let body = '';
     if(i) {
@@ -1634,12 +1655,77 @@ function page(v) {
     return value;
   };
   feature.estimate=i=>{
-    if(!i.need || i.blocked)return;
+    if(!i.need || i.blocked || i.cat==='big')return; // Large goals compare three rates on demand.
     const logs=(liveShop().log||[]).filter(r=>r&&!r.qr&&!r.pot&&(!r.source || /^(direct|match)$/.test(r.source))).slice(0,10);
     const per=logs.length>=3 ? logs.reduce((v,r)=>v+(+r.total||0),0)/logs.length : X.perMatch();
     if(per>0) i.matches=Math.ceil(i.need*X.CUR.per/per);
     i.basis=logs.length>=3?'최근 정산 기준':'초기 추정';
   };
+
+  // Old direct settlements have no source flag. Never count a jar, correction,
+  // or the donation component a second time. Convert ledger units only once.
+  function pacePlan(log,unit,due,wallet,remaining){
+    const count=[0,0], sum=[0,0];
+    for(const r of Array.isArray(log)?log.slice(0,60):[]){
+      if(!r||r.pot||r.fix||(r.source&&!/^(direct|match|qr|quick)$/.test(r.source)))continue;
+      const total=typeof r.total==='string'&&r.total.trim()?Number(r.total):r.total;
+      if(!Number.isSafeInteger(total)||total<0)continue;
+      const k=r.qr||r.source==='qr'||r.source==='quick'?1:0;
+      count[k]++;sum[k]+=total;
+    }
+    const direct=count[0]>=3?sum[0]/count[0]/unit:875;
+    const quick=count[1]>=3?sum[1]/count[1]/unit:240;
+    const sample=count[0]<3||count[1]<3;
+    const mix=sample?[36,10]:count;
+    const avg=(direct*mix[0]+quick*mix[1])/(mix[0]+mix[1]);
+    const left=Number.isSafeInteger(remaining)&&remaining>=0?remaining:null;
+    const need=Math.max(0,due-wallet);
+    const rows=[direct,avg,quick].map((income,i)=>{
+      const rate=Math.round(income);
+      return {rate,example:i===1?sample:count[i/2]<3,
+        games:!need?0:rate>0?Math.ceil(need/rate):null,
+        balance:left===null?null:wallet+left*rate};
+    });
+    return {rows,need,left,mix,sample,count};
+  }
+
+  function paceDialog(c,i,wallet){
+    const d=data(), plan=pacePlan(liveShop().log,X.CUR.per,i.due,wallet,d.status?.remaining);
+    const {rows,need,left,mix,sample}=plan, names=['직관','혼합','즉결'];
+    const chosen=rows[c.mode], amount=chosen.balance;
+    const percent=n=>Math.min(100,Math.max(0,n/i.due*100));
+    const meter=n=>'<div class="yp-track" aria-hidden="true"><i style="width:'+percent(n)+'%"></i></div>';
+    const comparison=rows.map((r,j)=>'<tr'+(j===c.mode?' class="yp-picked"':'')+'><th scope="row">'+
+      '<button type="button" data-do="pace-mode" data-val="'+j+'" aria-pressed="'+(j===c.mode)+'">'+names[j]+
+      (r.example?' <span>예시</span>':'')+'</button></th><td>'+fmt(r.rate)+'</td><td>'+
+      (r.games===null?'계산 보류':r.games?'약 '+r.games+'경기':'목표 달성')+'</td><td>'+
+      (r.balance===null?'미확인':fmt(r.balance))+'</td></tr>').join('');
+    const basis=sample?'정산이 3건 미만인 방식은 예시예요. 혼합은 직관 '+mix[0]+'경기와 즉결 '+mix[1]+'경기 비율이에요.':
+      '이 지갑의 최근 정산에서 직관 '+mix[0]+'경기와 즉결 '+mix[1]+'경기를 섞은 평균이에요.';
+    const forecast=amount===null?'남은 경기 수를 확인하면 시즌 말 잔액을 보여요.':
+      !need?'지금 모은 코인으로 목표 금액을 채웠어요.':
+      !left?'남은 리그 경기가 없어요. '+fmt(need)+'가 더 필요해요.':
+      names[c.mode]+' 기준으로 '+(amount<i.due?fmt(i.due-amount)+'가 더 필요해요.':'남은 리그 경기 안에 목표 금액을 채울 수 있어요.');
+    const fixtures=left&&Array.isArray(d.next)?d.next.filter(g=>g?.league===true&&g.opp&&
+      /^\d{4}-\d\d-\d\d$/.test(g.date)&&(!d.gameDate||g.date>=d.gameDate)).slice(0,left):[];
+    const schedule=fixtures.length?'<details><summary>남은 일정 보기</summary><ul>'+
+      fixtures.map(g=>'<li>'+esc(g.date.slice(5).replace('-','.'))+'　'+esc(g.opp)+(g.home===true?' 홈':g.home===false?' 원정':'')+'</li>').join('')+
+      '</ul>'+(fixtures.length<left?'받은 리그 일정만 보여요.':'')+'</details>':'';
+    const title=i.key==='big.museum'?'클럽 박물관':i.name;
+    return '<div class="ys2-veil"><div class="ys2-dialog ys2-pace" role="dialog" aria-modal="true" aria-labelledby="yp-title">'+
+      '<div class="yp-line"><div><b>Y코인 상점　/　큰 목표</b><h3 id="yp-title">'+esc(title)+'까지 몇 경기 남았나요?</h3></div>'+
+      '<button type="button" aria-label="닫기" data-do="cancel">×</button></div>'+
+      '<div class="yp-grid"><div class="yp-cover'+(c.artOn?' yp-photo':'')+'"><b>구단 기념물</b><strong>'+esc(i.name)+'</strong>'+fmt(i.due)+'</div>'+
+      '<div class="yp-rates"><h4>관전 방식별 예상</h4><table aria-label="관전 방식별 예상 수입과 기간"><thead><tr>'+
+      '<th>관전 방식</th><th>경기당</th><th>필요한 경기</th><th>'+(left===null?'시즌 말 잔액':left+'경기 뒤 잔액')+'</th></tr></thead>'+
+      '<tbody>'+comparison+'</tbody></table><div class="yp-basis">'+basis+'</div></div>'+
+      '<div class="yp-amount"><div class="yp-line">지금 모은 코인<b>목표의 '+(need?Math.min(99,Math.round(percent(wallet))):100)+'%</b></div>'+
+      '<div><strong>'+fmt(wallet)+'</strong>　/　'+fmt(i.due)+'</div>'+meter(wallet)+'<div class="yp-line">더 모을 금액<b>'+fmt(need)+'</b></div></div>'+
+      '<div class="yp-season" aria-live="polite"><div class="yp-line"><h4>이번 시즌에 살 수 있나요?</h4><b>'+
+      (left===null?'리그 일정 미확인':'리그 '+left+'경기 남음')+'</b></div><div>'+forecast+'</div>'+
+      (amount===null?'':meter(amount)+'<div class="yp-line">시즌 말 예상 잔액<b>'+fmt(amount)+'　/　'+fmt(i.due)+'</b></div>')+'</div></div>'+
+      '<div class="yp-line yp-foot">컵과 시즌 말 보상은 빼고, 추가 지출 없이 계산했어요.'+schedule+'</div></div></div>';
+  }
 
 
   function inScope(k,group){
