@@ -3951,7 +3951,7 @@
     var misses = 0, open = false, voided = false;
     T.legs.forEach(function (l) { if (!l.r) open = true; else if (l.r === 'l') misses++; else if (l.r === 'v') voided = true; });
     var rescue = !T.free && T.legs.length === 4 && misses < 2 && !voided;
-    if (open && C && C.id !== T.id && !ybpPend(T) && (rescue ? !ybpDay(T.pre || T.id) : !misses)) { T.legs.forEach(function (l) { if (!l.r) l.r = 'v'; }); open = false; }
+    if (open && C && C.id !== T.id && !ybpPend(T) && ((rescue && misses) ? !ybpDay(T.pre || T.id) : !misses)) { T.legs.forEach(function (l) { if (!l.r) l.r = 'v'; }); open = false; }
     if (open && rescue && misses) { T.res = 'l'; T.win = 0; }   // loss is final, but three wins can still earn one free slip
     else if (misses || !open) { ttFinish(T, !!misses, here); if (!here) ybpNote(T); ybpFlag(); return; }
     if (ch || adopt) { shop().rev = Date.now(); fcSave(true); }

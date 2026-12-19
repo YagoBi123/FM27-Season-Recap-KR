@@ -269,7 +269,7 @@ const clip = async (pg, secs) => { for (let i = 0; i < secs * 4; i++) { await fl
   await clear(pg); await pg.evaluate(() => { const H = window.__H; H.fg = 'me'; H.tell('', true); }); await sleep(300);
   ok('E5e', await pg.evaluate(() => { const x = document.getElementById('ypt-fmb'); return !!x && !x.hidden && YG.mods.pitch.state.popped === true; }), '야고비를 눌러 활성이 돼도 FM으로 돌아가기 버튼이 그대로 있음');
   // brk-go-v1: 경기 화면의 "⏸ … · FM에서 진행" 버튼이 진짜로 FM을 앞으로
-  const gp = await pg.evaluate(() => { const g = document.querySelector('.gm-pause[data-st="ht"]'); if (!g) return 'none'; g.click(); return g.textContent; }); await sleep(300);
+  const gp = await pg.evaluate(() => { const g = document.querySelector('[data-gm-report]'); if (!g) return 'none'; g.click(); return g.textContent; }); await sleep(300);
   ok('E5f', gp === 'none' || (/90분 끝/.test(gp) && (await msgs(pg, /^win:fm/)).length === 1), '경기 화면의 "' + gp + '" 버튼을 누르면 FM이 앞으로');
   if (gp !== 'none') { await pg.evaluate(() => YG.mods.pitch.hold(false)); await run(1.5, { o: 0, h: 0 }, T); }
   await clear(pg); await pg.evaluate(() => document.querySelector('#ypt-fmb .ypt-fmb-m').click()); await sleep(300);
