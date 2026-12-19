@@ -238,7 +238,7 @@
     } else if (vs.length) {
       h2 = 'v' + esc(vs[0].v) + ' · ' + esc(vs[0].t); sub = md(vs[0].d) + (S.tab === 'new' ? ' · 이번 업데이트' : '');
     } else { h2 = 'v' + esc(S.cur); sub = '바뀐 것이 없어요'; }
-    if (S.tab === 'all') { h2 = '전체 기록'; sub = (vs.length ? '선택한 버전 v' + esc(vs[0].v) + ' · ' : '') + '지금 v' + esc(S.cur); }
+    if (S.tab === 'all') { h2 = '버전별 변경 사항'; sub = (vs.length ? '선택한 버전 v' + esc(vs[0].v) + ' · ' : '') + '지금 v' + esc(S.cur); }
     else { try { var an = window.__yagobiAuto && window.__yagobiAuto.news; if (an && an.result === 'ok' && norm(an.to) === S.cur) sub = '🔄 자동 업데이트됨' + (an.from ? ' (v' + esc(an.from) + '에서)' : '') + ' · ' + sub; } catch (e) { } }
     return '<div><span class="pn-k">PATCH NOTES</span><h2>' + h2 + (big && S.tab === 'new' ? ' <span class="pn-big">🚀 대규모 업데이트</span>' : '') + '</h2><small>' + sub + '</small></div>'
       + (!S.card && scope.kinds.length ? '<div class="pn-sum">' + scope.kinds.map(function (k) { return '<span><b>' + c[k] + '</b><i>' + TYPES[k][1] + '</i></span>'; }).join('') + '</div>' : '');
@@ -262,7 +262,7 @@
       return '<div class="pn-body">' + choicesHtml() + h + groups(rows, vs.length > 1) + '</div>';
     }
     var all = shipped(S.cur), sel = byV(S.sel) || all[0], seen = seenVer();
-    if (!sel) return '<div class="pn-body"><div class="pn-empty">기록이 없어요</div></div>';
+    if (!sel) return '<div class="pn-body"><div class="pn-empty">' + (DATA.versions.length ? '현재 버전 v' + esc(S.cur) + '까지의 패치 노트가 목록에 없어요.' : '패치 노트 목록을 불러오지 못했어요.') + '</div></div>';
     var rail = all.map(function (v) {
       var c = cnt(notesOf(v, S.d)), tag = v.v === S.cur ? '<span class="pn-tagv now">지금</span>' : (v.k === 'major' ? '<span class="pn-tagv">🚀 대규모</span>' : '');
       if (seen && vk(v.v) > vk(seen)) tag = '<span class="pn-tagv nw">NEW</span>';
@@ -278,7 +278,7 @@
   }
   function byV(v) { for (var i = 0; i < DATA.versions.length; i++) if (DATA.versions[i].v === v) return DATA.versions[i]; return null; }
   function footHtml() {
-    return '<small>버그 수정은 모아서 하루 한 번 나와요</small><button type="button" class="pn-btn pri" data-pnok="1">확인</button>';
+    return '<small>설치된 버전까지의 변경 사항을 표시해요</small><button type="button" class="pn-btn pri" data-pnok="1">확인</button>';
   }
   function draw() {
     if (!S.ov) return;

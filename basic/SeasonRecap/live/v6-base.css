@@ -1128,20 +1128,20 @@ body.v6 #view-predict .pv6o > .card, body.v6 #view-predict .pv6o > #ypl-race > *
 body.v6 .mtc-live .ef-p5.ef-in .ef-seg.seg { flex-wrap: wrap; height: auto; min-height: 30px; }
 body.v6 .mtc-live .ef-p5.ef-in .ef-seg.seg button.ef-seg-btn { padding: 0 4px; }
 
-/* 7.0 A4 · Let descriptive text wrap at either width. Keep scores and names on one line. */
+
 body.v6 :is(.dp-card,.ypl-card,.lgx-lc) h3 > small,
 body.v6 :is(.tg-main p,.lr-footnote p,.te-kpis small,.xf-h > span,.lgx-nm small,.ch-row .nx b) {
   white-space:normal !important; word-break:keep-all; overflow-wrap:break-word; line-height:1.35; min-width:0;
 }
-/* Small annotations on desktop only. Compact windows retain their sizing and v6-xl owns 2200px+. */
+/* Desktop labels */
 @media (min-width:1501px) and (max-width:2199px) {
   @layer ygLegibility { body.v6 #view-desk :is(.ypl-card,.lgx-lc) h3 > small { font-size:13px !important; } }
   body.v6 :is(.xw-row,.ol-wprice,.np3-box,.co-b,.trl-famr,.ra-tut,.fl-out) small,
   body.v6 :is(.bf-tg,:is(#view-cards,#view-deck,.yc-big) :is(.yc-rk,.yc-kind),.cc-kick,.cb-kicker,.yf-g,.ef-stale,.yz-chip,.sq-nmw .tag.new,.ygp-leg,.ol-scrapb,.bf-jump,.hh-r1,.ybx-6r,.stx-pwl,.yu5-tlow,.yu5-p-legend,.yu5-delta,.ach-xg,.pw2-note,.st-ai,.sv-total,.hp-kick,.yh-kick,.dbs-v,.rt3-ft),
   body.v6 :is(.ol-folio > span,.ol-card .ft > span,.ol-otrend span,.in-k > span,.yu5-foot span,.trl-ti .x i,.ch6-src > div,.ch-kv span,.ra-tut small b,.gl-sc button,.cd-dx em,.dp-hero .cmp-add2,.st-opt .seg button,.ah-foot p,.ypo-hd .mut,.cd-legend-d summary),
   body.v6 :is(.dp-card h3 > small,.tg-main p,.lr-footnote p,.xf-h > span,.lgx-nm small,.te-kpis small,.ch-row .nx b,.dk-tag.bad,.ch-pl.out,.nw-why.bad,.yg-p em,.fmt-sq td span.dn,.yl-checks em.down,.ys-cp,.v6st-go,.hti .ht-tag:not(.pre)) { font-size:13px !important; }
+  body.v6 :is(span.ef-stale,.yz-chip,.ol-scrapb,.bf-jump,.gl-sc button,.st-opt .seg button,.dp-hero .cmp-add2,.v6st-go){height:auto;min-height:1.54em;line-height:1.3;white-space:nowrap}
 }
-/* Paired foreground and background for status actions and selected tabs. */
 html:not([data-theme="light"]) body.v6 .v6st .v6st-go { color:#ffe3a8 !important; background:#302817 !important; }
 body.v6 .hti .ht-tag:not(.pre) { color:white !important; background:#95392f !important; }
 body.v6 .ach-tabs button.on { color:white !important; background:#28537f !important; text-decoration:underline; }

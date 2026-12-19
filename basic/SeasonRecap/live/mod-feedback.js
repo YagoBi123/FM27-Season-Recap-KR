@@ -10,7 +10,7 @@
    - the mod, Yagobi and install logs (the same set as 🧰 문제 보고).
    The game mod writes it to BepInEx\SeasonRecap-logs\feedback (the newest 30 are kept) and takes personal data out first:
    the Windows user and PC name, e-mail addresses and anything shaped like an API key or token. Nothing leaves the PC by
-   itself: "GitHub에도 올리기" opens a filled-in issue form and the folder, and the person drops the zip in. */
+   itself: "GitHub 양식 열기" opens a filled-in issue form and the folder, and the person drops the zip in. */
 (function () {
   'use strict';
   var Y = window.YG; if (!Y) return;
@@ -23,22 +23,30 @@
   function ver() { try { var d = Y.data() || {}, v = d.mod && (d.mod.version || d.mod); return typeof v === 'string' ? v : ''; } catch (e) { return ''; } }
 
   function close() { if (F.busy && F.mk) return; closeNow(); }
-  function closeNow() { if (F.pop) { F.pop.remove(); F.pop = null; } document.removeEventListener('keydown', onKey, true); document.removeEventListener('mousedown', onOut, true); if (F.anchor) F.anchor.classList.remove('on'); }
+  function closeNow() { if (F.pop) { F.pop.close(); F.pop.remove(); F.pop = null; } document.removeEventListener('keydown', onKey, true); if (F.anchor) F.anchor.classList.remove('on'); }
   function onKey(e) { if (e.key === 'Escape' && F.pop) { e.stopPropagation(); close(); } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && F.pop && F.pop.querySelector('#fbSend')) { e.preventDefault(); send(); } }
-  function onOut(e) { if (F.pop && !F.pop.contains(e.target) && !(F.anchor && F.anchor.contains(e.target)) && !F.busy) close(); }
-  function place() {
-    if (!F.pop || !F.anchor) return;
-    var r = F.anchor.getBoundingClientRect(), w = F.pop.offsetWidth || 360;
-    F.pop.classList.toggle('fb-free', !r.width);   // the anchor is hidden (mini mode, stuck screen): centred near the top
-    if (!r.width) { F.pop.style.top = '72px'; F.pop.style.left = Math.round(Math.max(8, (window.innerWidth - w) / 2)) + 'px'; return; }
-    F.pop.style.top = Math.round(r.bottom + 8) + 'px';
-    F.pop.style.left = Math.round(Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2))) + 'px';
+  function onOut(e) {
+    if (!F.pop || F.busy || e.target !== F.pop) return;
+    var rect = F.pop.getBoundingClientRect();
+    if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) close();
+  }
+
+  function check(note, ok, shot) {
+    return '<div class="fb-check" role="status"><b>' + (ok ? 'GitHub에 직접 첨부해 주세요' : '첨부할 파일 없음') +
+      '</b> · ' + (ok && shot ? '캡처 포함' : '캡처 없음') + '<br>설명　' + esc(note || '입력하지 않음') + '</div>';
   }
 
   function open(anchor) {
     if (F.pop) { if (F.busy) return; closeNow(); return; }
     F.anchor = anchor || document.getElementById('fbBtn'); if (F.anchor) F.anchor.classList.add('on');
-    var p = document.createElement('div'); p.className = 'fb-pop'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', '오류 신고');
+    var p = document.createElement('dialog'); p.className = 'fb-pop';
+    p.oncancel = function (e) { e.preventDefault(); close(); };
+    p.style.cssText = 'inset:0;margin:auto;color:inherit;max-height:calc(100vh - 24px);overflow:auto;overflow-wrap:anywhere';
+    if (!document.getElementById('fbModalStyle')) {
+      var css = document.createElement('style'); css.id = 'fbModalStyle';
+      css.textContent = 'dialog.fb-pop::backdrop{background:rgba(7,14,24,.67)}dialog.fb-pop[style*="visibility: hidden"]::backdrop{background:transparent}dialog.fb-pop::before{display:none}dialog.fb-pop :is(.fb-lead,.fb-note,.fb-opt em,kbd,.fb-done em,.fb-how,.fb-check){font-size:13px;line-height:1.45;white-space:normal}dialog.fb-pop :is(.fb-opt,.fb-done b,.fb-kinds button,.fb-lead code,.fb-send,.fb-ghost){font-size:13px}dialog.fb-pop .fb-send{background:#f0bc52!important;color:#211802!important}dialog.fb-pop .fb-send kbd{opacity:1}dialog.fb-pop .fb-done b{white-space:normal;overflow-wrap:anywhere}dialog.fb-pop .fb-check{white-space:pre-wrap;max-height:7em;overflow:auto}';
+      document.head.appendChild(css);
+    } p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', '오류 신고');
     var mk = mkOk();
     p.innerHTML = '<div class="fb-hd"><b>🐞 오류 신고 · 의견 보내기</b><button type="button" class="fb-x" aria-label="닫기">✕</button></div>'
       + '<div class="fb-kinds" role="radiogroup">' + KINDS.map(function (k) { return '<button type="button" role="radio" data-k="' + k[0] + '" aria-checked="' + (F.kind === k[0]) + '" class="' + (F.kind === k[0] ? 'on' : '') + '"><i>' + k[1] + '</i>' + k[2] + '</button>'; }).join('') + '</div>'
@@ -47,12 +55,11 @@
       + '<label class="fb-opt"><input type="checkbox" id="fbShot"' + (hostShot() ? ' checked' : ' disabled') + '> 📸 지금 화면 캡처 넣기' + (hostShot() ? '' : ' <em>(야고비 프로그램에서만)</em>') + '</label>'
       + '<button type="button" class="fb-send" id="fbSend">' + (mk ? '📨 신고 파일 만들고 GitHub 열기' : '📦 신고 파일 만들기') + ' <kbd>Ctrl+Enter</kbd></button>'
       + '<p class="fb-note">🔒 세이브 · 계정 · AI 키는 안 넣고, 사용자 이름 · PC 이름 · 이메일은 가려요. 캡처는 야고비 창만.' + (mk ? ' 신고 파일은 자동으로 전송되지 않아요.' : '') + '</p>';
-    document.body.appendChild(p); F.pop = p; place();
+    document.body.appendChild(p); F.pop = p; p.showModal();
     p.querySelector('.fb-x').onclick = close;
     p.querySelector('.fb-kinds').onclick = function (e) { var b = e.target.closest('[data-k]'); if (!b) return; F.kind = b.getAttribute('data-k'); [].forEach.call(this.children, function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); }); };
     p.querySelector('#fbSend').onclick = send;
-    document.addEventListener('keydown', onKey, true); document.addEventListener('mousedown', onOut, true);
-    if (!F.rs) { F.rs = 1; window.addEventListener('resize', place); }
+    document.addEventListener('keydown', onKey, true); p.addEventListener('click', onOut);
     setTimeout(function () { var t = p.querySelector('#fbNote'); if (t) t.focus(); }, 30);
   }
 
@@ -90,21 +97,23 @@
     if (!F.pop) return;
     var p = F.pop, k = KINDS.filter(function (x) { return x[0] === F.kind; })[0] || KINDS[0];
     p.innerHTML = '<div class="fb-hd"><b>' + (ok ? '✅ 피드백을 담았어요' : '⚠️ 신고용 압축 파일을 만들지 못했어요') + '</b><button type="button" class="fb-x" aria-label="닫기">✕</button></div>'
-      + (ok ? '<div class="fb-done"><i>' + k[1] + '</i><span><b>' + esc(r.name || '') + '</b><em>' + (r.shot ? '화면 캡처 · ' : '') + '기록 · 설정이 들어 있어요 · 개인 정보는 뺐어요</em></span></div>'
-        + '<p class="fb-lead">야고비 기록 폴더의 <code>feedback</code>에 파일을 저장했어요. 아래 버튼으로 GitHub 신고 양식을 열고 파일을 끌어다 놓으세요.</p>'
+      + (ok ? '<div class="fb-done"><i>' + k[1] + '</i><span><b>' + esc(r.name || '파일명 미확인') + '</b><em>' + (r.shot ? '화면 캡처 · ' : '') + '기록 · 설정이 들어 있어요 · 개인 정보는 뺐어요</em></span></div>'
+        + '<p class="fb-lead">야고비 기록 폴더의 <code>feedback</code>에 파일을 저장했어요. 아래 버튼으로 GitHub 신고 양식을 열고 파일을 끌어다 놓아 주세요.</p>'
         : '<p class="fb-lead">' + esc(why) + '</p>')
-      + '<div class="fb-acts"><button type="button" class="fb-send" id="fbGh">🐙 GitHub에도 올리기</button>' + (ok ? '<button type="button" class="fb-ghost" id="fbFolder">📂 폴더 열기</button>' : '<button type="button" class="fb-ghost" id="fbAgain">↻ 신고 파일 다시 만들기</button>') + '</div>';
+      + check(note, !!(r && r.ok), r && r.shot)
+      + '<div class="fb-acts"><button type="button" class="fb-send" id="fbGh">🐙 GitHub 양식 열기</button>' + (ok ? '<button type="button" class="fb-ghost" id="fbFolder">📂 폴더 열기</button>' : '<button type="button" class="fb-ghost" id="fbAgain">↻ 신고 파일 다시 만들기</button>') + '</div>';
     p.querySelector('.fb-x').onclick = close;
     p.querySelector('#fbGh').onclick = function () { if (ok) openFolder(); window.open(issueUrl(ok ? r : null, note), '_blank'); };
     if (ok) p.querySelector('#fbFolder').onclick = openFolder; else p.querySelector('#fbAgain').onclick = function () { close(); open(F.anchor); var t = F.pop && F.pop.querySelector('#fbNote'); if (t) t.value = note; };
-    place();
+    p.querySelector('.fb-x').focus();
   }
   function openFolder() { try { fetch('/api/diag/feedback/open', { method: 'POST', cache: 'no-store', body: '' }).catch(function () { }); } catch (e) { } }
 
   function send() {
     if (!F.pop || F.busy) return;
     var note = (F.pop.querySelector('#fbNote').value || '').trim(), wantShot = F.pop.querySelector('#fbShot').checked && hostShot();
-    var b = F.pop.querySelector('#fbSend'); F.busy = true; b.disabled = true; b.textContent = '⏳ 담는 중…';
+    var b = F.pop.querySelector('#fbSend'); F.busy = true;
+    [].forEach.call(F.pop.querySelectorAll('.fb-kinds button, textarea, input'), function (el) { el.disabled = true; }); b.disabled = true; b.textContent = '⏳ 담는 중…';
     var id = 'fb' + Date.now().toString(36);
     var post = function (shot) {
       if (F.anchor) F.anchor.classList.add('on');
@@ -114,7 +123,7 @@
         try { Y.store.sjLog && fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[feedback] ' + F.kind + ' ' + r.name + (r.shot ? ' +shot' : '') }).catch(function () { }); } catch (e) { }
       }).catch(function (e) {
         F.busy = false;
-        result(false, null, note, String(e && e.message) === '404' ? '설치된 모드가 오래돼 신고 파일을 만들지 못했어요. 야고비를 업데이트하거나 GitHub 양식에 상황과 캡처를 첨부하세요.' : 'FM27이 응답하지 않아 기록을 압축하지 못했어요. 실행 상태를 확인하고 다시 시도하거나 GitHub 양식에 직접 적어 주세요.');
+        result(false, null, note, String(e && e.message) === '404' ? '설치된 모드가 오래돼 신고 파일을 만들지 못했어요. 야고비를 업데이트하거나 GitHub 양식에 상황과 캡처를 첨부해 주세요.' : 'FM27이 응답하지 않아 기록을 압축하지 못했어요. 실행 상태를 확인하고 다시 시도하거나 GitHub 양식에 직접 적어 주세요.');
       });
     };
     if (mkOk()) return make(note, wantShot);
@@ -144,14 +153,15 @@
     if (!F.pop) return;
     var p = F.pop, k = KINDS.filter(function (x) { return x[0] === F.kind; })[0] || KINDS[0];
     p.innerHTML = '<div class="fb-hd"><b>' + (r.ok ? '✅ 신고 파일을 만들었어요' : '⚠️ 파일을 만들지 못했어요') + '</b><button type="button" class="fb-x" aria-label="닫기">✕</button></div>'
-      + (r.ok ? '<div class="fb-done"><i>' + k[1] + '</i><span><b title="' + esc(r.shown || '') + '">' + esc(r.name || '') + '</b><em>문서 › 야고비 오류 신고 · ' + (r.shot ? '화면 캡처 · ' : '') + (r.dump ? '충돌 기록 · ' : '') + '기록 ' + (r.count || 0) + '개 · 개인 정보는 가렸어요</em></span></div>'
+      + (r.ok ? '<div class="fb-done"><i>' + k[1] + '</i><span><b title="' + esc(r.shown || '') + '">' + esc(r.name || '파일명 미확인') + '</b><em>문서 › 야고비 오류 신고 · ' + (r.shot ? '화면 캡처 · ' : '') + (r.dump ? '충돌 기록 · ' : '') + '기록 ' + (r.count || 0) + '개 · 개인 정보는 가렸어요</em></span></div>'
         + '<p class="fb-lead">폴더와 GitHub 양식을 열었어요. 양식에 무슨 일이 있었는지 적고, <b>맨 아래 칸에 이 파일을 끌어다 놓은 뒤 Create</b>를 누르면 끝이에요. GitHub 계정이 없으면 무료로 만들 수 있어요.</p>'
         : '<p class="fb-lead">' + esc(r.why || '파일을 만들지 못했어요') + '. GitHub 양식은 열어 뒀어요. 무슨 일이 있었는지만 적어 주셔도 큰 도움이 돼요.</p>')
+      + check(note, !!(r && r.ok), r && r.shot)
       + '<div class="fb-acts"><button type="button" class="fb-send" id="fbGh">🐙 양식 다시 열기</button><button type="button" class="fb-ghost" id="fbFolder">📂 파일 위치</button></div>';
     p.querySelector('.fb-x').onclick = closeNow;
     p.querySelector('#fbGh').onclick = function () { try { window.chrome.webview.postMessage('fb:issue'); } catch (e) { } };
     p.querySelector('#fbFolder').onclick = function () { try { window.chrome.webview.postMessage('fb:reveal'); } catch (e) { } };
-    place();
+    p.querySelector('.fb-x').focus();
   }
 
   window.YG.mods.feedback = { open: open, close: closeNow };

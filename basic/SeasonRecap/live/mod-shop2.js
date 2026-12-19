@@ -476,7 +476,7 @@
       detach(s);
     });
     if(ok)forgetUndo();
-    notify(ok?(was?'벗었어요':'입었어요'):'저장에 실패했어요. 잔액과 보유 목록을 다시 확인하세요.');
+    notify(ok?(was?'벗었어요':'입었어요'):'저장에 실패했어요. 잔액과 보유 목록을 다시 확인해 주세요.');
     return ok;
   }
 
@@ -824,7 +824,7 @@
         const target=ui;
         Y.loadMod('shop10',()=>{if(root&&target===ui&&X.isOpen()&&Y.mods.shop10){detail(k);draw();}});
       }
-      ui.notice='상품 정보를 읽지 못했어요. 목록에서 다시 선택하세요.';return;
+      ui.notice='상품 정보를 읽지 못했어요. 목록에서 다시 선택해 주세요.';return;
     }
     if(ui.view!=='detail')ui.back={...ui,scroll:root.querySelector('.ys2-grid')?.scrollTop||0};
     Object.assign(ui,{view:'detail',selected:k,slot:Math.max(0,i.slot),current:false,menu:false});
@@ -997,7 +997,7 @@
     try{ok=c.run();}catch(_){ok=false;}
     if(ok&&!c.keepUndo)forgetUndo();
     if(ok&&c.switchWallet)firstWear.open();
-    notify(ok?c.done||'저장했어요':'저장하지 못했어요. Y코인 잔액과 보유 상품을 확인하세요.');
+    notify(ok?c.done||'저장했어요':'저장하지 못했어요. Y코인 잔액과 보유 상품을 확인해 주세요.');
   }
   function switchMode(){
     const shared=B.shared(), current=liveShop(), readTarget=()=>shared?liveShop():Y.loadJson('yagobi.shopall',null);

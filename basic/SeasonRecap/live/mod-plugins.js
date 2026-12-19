@@ -15,7 +15,7 @@
   function draw(box, S) {
     if (!S || !S.ok) {
       box.innerHTML = '<p class="pc-empty"' + (S && S.error ? ' title="' + esc(S.error) + '"' : '') +
-        '>플러그인 정보를 읽지 못했어요. FM27 연결을 확인하세요.</p>';
+        '>플러그인 진단 자료를 받지 못했어요. FM 연결 상태는 메인 화면 위쪽에서 따로 확인해 주세요.</p>';
       return;
     }
     var L = (S.plugins || []).map(function (p) { p.g = grade(p); return p; });

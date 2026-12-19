@@ -420,11 +420,8 @@
     // "Waiting for a save" is not loading: after a while the spinner stops and the ways out are shown.
     try { $('overlay').classList.toggle('idle', !!(show && waiting)); if ($('overlayActs')) $('overlayActs').hidden = !(show && waiting); } catch (e) { }
   }
-  // Connected to the game, but it has no season to give yet (main menu, a save still loading, or a manager without a club).
-  // v5.21.1 (무한로딩): connected, data on the way, but this screen could not use it: say why and how to get out.
   function overlayStuck() {
-    // v5.21.5 (FM코리아 "화면을 여는 중에 막혔다, 다시 읽기도 안 됨" · a user: "세이브 불러온 뒤 야고비를 껐다 켜면 된다"): the same as
-    // restarting Yagobi, done once by itself: the page opens again (at most once in 2 minutes, so it can never loop).
+    // At most one reload in two minutes.
     try { var sk = 'yagobi.stuckReload', st = +(sessionStorage.getItem(sk) || 0); if (Date.now() - st > 120000) { sessionStorage.setItem(sk, String(Date.now())); diagNote('막힘: 화면을 새로 열어요'); overlay(true, '화면을 새로 여는 중…', '기록을 표시하지 못해 화면을 한 번 새로 고쳐요.', false); setTimeout(function () { location.reload(); }, 800); return; } } catch (e) { }
     overlay(true, '화면을 여는 중에 막혔어요', 'FM에 연결됐지만 기록을 표시하지 못했어요' + (state.loadErr ? ' (' + state.loadErr + ')' : '') + '. ↻ 지금 다시 읽기를 눌러 보고, 그래도 같으면 🐞 오류 신고를 눌러 알려 주세요. 기록 · Y코인은 그대로예요.', true);
     try { if ($('overlayDiag')) $('overlayDiag').hidden = false; } catch (e) { }
@@ -652,7 +649,7 @@
       var ovSkip = false; try { if (v.version > 0 && v.version !== state.seenVersion) { var fk = v.flags ? [v.flags.h, v.flags.o, v.flags.r, v.flags.p].join() : ''; if (ovrRest() && state.data && fk === OVR.fk && Date.now() - OVR.loadAt < 2500) ovSkip = true; else { OVR.fk = fk; OVR.loadAt = Date.now(); } } } catch (e) { ovSkip = false; }   // ov-rest-v1
       if (ovSkip) return;
       if (state.data && !isOverlay && !isMini) { if (state.problem || state.offline || !(v.version > 0)) efExpire(true); else efOpponent(); }
-      if (v.version > 0 && v.version !== state.seenVersion) { state.seenVersion = v.version; state.wantFv = v.fv; return load().then(() => { state.loadFails = 0; try { offAuto(); } catch (e) { } }, e => { state.seenVersion = 0; efExpire(true); state.loadFails = (state.loadFails || 0) + 1; state.loadErr = String((e && e.message) || e).slice(0, 200); diagNote('읽기 실패 ' + state.loadFails + ' · ' + state.loadErr); if (!state.data && state.loadFails >= 3) overlayStuck(); }); } // v5.21.1: retry failed loads, show reason after three
+      if (v.version > 0 && v.version !== state.seenVersion) { state.seenVersion = v.version; state.wantFv = v.fv; if (!state.data && !isOverlay && !isMini) overlay(true, 'FM27 연결됨 · 첫 기록을 읽고 있어요', '구단과 시즌 정보를 받으면 화면이 열려요.', false); return load().then(function () { state.loadFails = 0; try { offAuto(); } catch (e) { } }, function (e) { state.seenVersion = 0; efExpire(true); state.loadFails = (state.loadFails || 0) + 1; state.loadErr = String((e && e.message) || e).slice(0, 200); diagNote('읽기 실패 ' + state.loadFails + ' · ' + state.loadErr); if (!state.data && state.loadFails >= 3) overlayStuck(); }); } // v5.21.1: retry failed loads, show reason after three
       if (!state.data) overlayNoSave(v.connection);
     }).catch(lost).then(nextPoll);
     function lost(explicit) {
@@ -8259,10 +8256,8 @@
     done();
     try { navFold(false); } catch (e) { }
   }
-  // v5.19: menu shortcuts can be changed too ('' = none). The key of an item that has none of its own is the default one.
   function menuKeyOf(c, e) { var k = e.getAttribute('data-mk'); return c.key[k] != null ? String(c.key[k]) : (e.getAttribute('data-okey') || ''); }
   function menuKbd(e, key) { var kb = e.querySelector('kbd'); if (!kb && key) { kb = document.createElement('kbd'); e.appendChild(kb); } if (kb) { kb.textContent = key; kb.hidden = !key; } }
-  // The item that uses a key now (other than the one asked about).
   function menuKeyOwner(c, key, except) { var hit = null; menuParts().forEach(function (e) { if (!hit && e.classList.contains('sub') && e.getAttribute('data-mk') !== except && menuKeyOf(c, e).toUpperCase() === key) hit = e; }); return hit; }
   function menuSetKey(k, key) {
     var c = menuCfg(), me = menuParts().filter(function (e) { return e.getAttribute('data-mk') === k; })[0]; if (!me) return '';
@@ -8272,11 +8267,10 @@
     Object.keys(c.key).forEach(function (x) { var e2 = menuParts().filter(function (e) { return e.getAttribute('data-mk') === x; })[0]; if (e2 && c.key[x] === (e2.getAttribute('data-okey') || '')) delete c.key[x]; });
     c.order = menuOrder(c); menuSave(c); menuApply(); return note;
   }
-  // A key typed while a shortcut box listens: a letter, a digit or a sign ('?' opens the shortcut list, so it is kept).
   function menuKeyFrom(e) { var k = e.key || ''; if (k.length !== 1 || /\s|\?/.test(k)) return null; return k.toUpperCase(); }
   function openMenuEdit() {
     var old = document.querySelector('.mn-ov'); if (old) old.remove();
-    var ov = el('<div class="tw-ov mn-ov"><div class="tw-box mn-box"><button type="button" class="tw-x" aria-label="닫기">✕</button><span class="mn-kick">🧩 메뉴 커스텀</span><h2>왼쪽 메뉴를 원하는 대로</h2><p class="mn-tip">▲▼로 순서를 옮기고(다른 묶음으로도 넘어가요), 이름과 아이콘을 바꾸고, 안 쓰는 메뉴는 숨기세요. 바꾸는 즉시 왼쪽 메뉴에 반영돼요. <b>단축키</b> 칸을 누르고 원하는 키를 누르면 바뀌어요(다른 메뉴와 겹치면 서로 바꿔요 · Delete = 없음).</p><p class="mn-keymsg" hidden></p><div class="mn-list"></div><div class="sum-acts"><button type="button" class="ghost" data-keyshelp="1">⌨️ 전체 단축키</button><button type="button" class="ghost" data-mnreset="1">↺ 기본값으로 되돌리기</button><button type="button" class="primary" data-mnok="1">완료</button></div></div></div>').firstChild;
+    var ov = el('<div class="tw-ov mn-ov"><div class="tw-box mn-box"><button type="button" class="tw-x" aria-label="닫기">✕</button><span class="mn-kick">🧩 메뉴 커스텀</span><h2>왼쪽 메뉴를 원하는 대로</h2><p class="mn-tip">▲▼로 순서를 옮기고(다른 묶음으로도 넘어가요), 이름과 아이콘을 바꾸고, 안 쓰는 메뉴는 숨기세요. 바꾸는 즉시 왼쪽 메뉴에 반영돼요. <b>단축키</b> 칸을 누르고 원하는 키를 누르면 바뀌어요(겹치면 교환 내용을 확인한 뒤 같은 키를 한 번 더 눌러요 · Delete = 없음).</p><p class="mn-keymsg" hidden></p><div class="mn-list"></div><div class="sum-acts"><button type="button" class="ghost" data-keyshelp="1">⌨️ 전체 단축키</button><button type="button" class="ghost" data-mnreset="1">↺ 기본값으로 되돌리기</button><button type="button" class="primary" data-mnok="1">완료</button></div></div></div>').firstChild;
     document.body.appendChild(ov);
     var list = ov.querySelector('.mn-list');
     var draw = function (focusKey) {
@@ -8292,14 +8286,21 @@
       if (focusKey) { var r = [].filter.call(list.children, function (x) { return x.getAttribute('data-k') === focusKey; })[0]; if (r) { r.classList.add('moved'); try { r.scrollIntoView({ block: 'nearest' }); } catch (e) { } } }
     };
     draw();
-    var listen = null, msg = ov.querySelector('.mn-keymsg'), say = function (t) { msg.textContent = t || ''; msg.hidden = !t; };
+    var swapKey = null, listen = null, msg = ov.querySelector('.mn-keymsg'), say = function (t) { msg.textContent = t || ''; msg.hidden = !t; };
     var close = function () { ov.remove(); document.removeEventListener('keydown', onKey, true); }, onKey = function (e) {
       if (listen) {
         e.preventDefault(); e.stopPropagation();
-        if (e.key === 'Escape') { listen = null; return draw(); }
+        if (e.key === 'Escape') { listen = swapKey = null; say(''); return draw(); }
         if (e.ctrlKey || e.altKey || e.metaKey) return say('메뉴 단축키는 키 하나만 돼요(Ctrl · Alt 없이).');
         var k = listen, key = e.key === 'Delete' || e.key === 'Backspace' ? '' : menuKeyFrom(e); if (key == null) return;
-        listen = null; say(menuSetKey(k, key)); return draw(k);
+        var c = menuCfg(), other = key && menuKeyOwner(c, key, k);
+        if (other && (swapKey !== key || e.repeat)) {
+          swapKey = key;
+          var me = menuParts().find(function (x) { return x.getAttribute('data-mk') === k; });
+          var label = function (x) { return c.name[x.getAttribute('data-mk')] || x.getAttribute('data-oname'); };
+          return say(label(me) + ' → ' + key + '　·　' + label(other) + ' → ' + (menuKeyOf(c, me) || '없음') + '　·　' + key + ' 다시 누르면 교환 · Esc 취소');
+        }
+        listen = swapKey = null; say(menuSetKey(k, key)); return draw(k);
       }
       if (e.key === 'Escape') close();
     };
@@ -8310,13 +8311,11 @@
       if (e.target === ov || e.target.closest('.tw-x') || e.target.closest('[data-mnok]')) return close();
       if (e.target.closest('[data-mnreset]')) { try { localStorage.removeItem('yagobi.menu'); } catch (er) { } menuApply(); say(''); return draw(); }
       var row = e.target.closest('.mn-row'); if (!row) return; var c = menuCfg(), k = row.getAttribute('data-k'), b;
-      if ((b = e.target.closest('[data-mnkey]'))) { draw(); listen = k; var b2 = [].filter.call(list.querySelectorAll('[data-mnkey]'), function (x) { return x.closest('.mn-row').getAttribute('data-k') === k; })[0]; if (b2) { b2.textContent = '키 누르기…'; b2.classList.add('on'); } say('바꿀 키를 누르세요 · Delete = 없음 · Esc = 취소'); return; }
+      if ((b = e.target.closest('[data-mnkey]'))) { draw(); swapKey = null; listen = k; var b2 = [].filter.call(list.querySelectorAll('[data-mnkey]'), function (x) { return x.closest('.mn-row').getAttribute('data-k') === k; })[0]; if (b2) { b2.textContent = '키 누르기…'; b2.classList.add('on'); } say('바꿀 키를 누르세요 · Delete = 없음 · Esc = 취소'); return; }
       if ((b = e.target.closest('[data-mnmv]'))) { var ord = menuOrder(c), i = ord.indexOf(k), j = i + (+b.getAttribute('data-mnmv')); if (j < 0 || j >= ord.length) return; ord.splice(i, 1); ord.splice(j, 0, k); c.order = ord; menuSave(c); menuApply(); return draw(k); }
       if (e.target.closest('[data-mnhide]')) { if (c.hide[k]) delete c.hide[k]; else c.hide[k] = 1; c.order = menuOrder(c); menuSave(c); menuApply(); return draw(k); }
     };
   }
-  // ══ v5.19: every shortcut in one window ('?' or the ⌨️ button): the menu keys (changed in 메뉴 꾸미기), the two keys that
-  // work everywhere (Yagobi.exe registers them; changed here, kept by Yagobi in hotkeys.txt), and the fixed ones.
   var HK_DEF = { move: 'Ctrl+Shift+Y', hide: 'Ctrl+Shift+H' };
   function hkNow() { var h = loadJson('yagobi.hotkeys', null) || {}; return { move: h.move || HK_DEF.move, hide: h.hide || HK_DEF.hide, taken: h.taken || '' }; }
   window.yHotkeys = function (move, hide, taken) { saveJson('yagobi.hotkeys', { move: move || HK_DEF.move, hide: hide || HK_DEF.hide, taken: taken || '' }); try { if (window.__hkDraw) window.__hkDraw(); } catch (e) { } };

@@ -109,7 +109,7 @@
     var cur = current(), found = {}; (s.cli || []).forEach(function (c) { found[c.id] = c.found; });
     var curName = cur === 'auto' ? '자동' : /^cli-/.test(cur) && CLI[cur.slice(4)] ? CLI[cur.slice(4)][0] : prov(cur) ? s.label : cur === 'off' ? '꺼짐' : cur === 'manual' ? '요청문 복사' : '-';
     var useName = s.using ? (s.using === 'api' ? s.label : CLI[s.using] ? CLI[s.using][0] : s.using) : '';
-    return '<div class="as-now">저장된 연결 <b>' + esc(curName) + '</b>' + (s.engine === 'api' && !s.ready ? ' <em class="as-warnb">연결 확인 필요</em>' : '') + (useName ? ' <span class="as-model">실제 사용　' + esc(cur === 'auto' ? useName + ' · ' : '') + '모델 <b>' + esc(s.usingModel || '-') + '</b></span>' : '') + '</div>'
+    return '<div class="as-now">저장된 연결 <b>' + esc(curName) + '</b>' + (s.engine === 'api' && !s.ready ? ' <em class="as-warnb">연결 확인 필요</em>' : '') + (useName ? ' <span class="as-model">실제 사용　' + esc(cur === 'auto' ? useName + ' · ' : '') + '모델 <b>' + esc(s.usingModel || '도구 기본값 또는 미확인') + '</b></span>' : '') + '</div>'
       + '<h4>구독 도구가 설치됐는지만 확인해요.</h4><div class="as-grid">'
       + tile('auto', '자동', '깔린 도구 → 저장한 API 순', cur === 'auto', '', 'sel-' + (st.sel === 'auto'))
       + ['claude', 'codex', 'gemini'].map(function (id) { return tile('cli-' + id, CLI[id][0], CLI[id][1], cur === 'cli-' + id, '<em class="as-b ' + (found[id] ? 'y' : 'n') + '">' + (found[id] ? '설치됨' : '없음') + '</em>', 'sel-' + (st.sel === 'cli-' + id)); }).join('') + '</div>'
@@ -290,13 +290,13 @@
   }
   // ai-basic-v1 (FM코리아 12-06·12-11: '설정을 읽지 못했어요: SyntaxError … "not found"'): the basic edition has no AI, so its game
   // answers 404 'not found' here. Say so in words instead of a JSON error.
-  var NO_AI = 'AI로 신문·비서 대화·분석 글을 만들려면 ‘야고비 설치·관리’에서 AI판을 선택하세요. 기존 기능도 그대로 쓸 수 있어요.';
+  var NO_AI = '기본판에서는 준비된 문장을 써요. AI 연결은 ‘야고비 설치·관리 → 판 바꾸기 → AI판’에서 선택해 주세요. 세이브·기록·Y코인·카드는 유지돼요.';
   function checkedSetup(s) {
-    if (s && s.error === NO_AI) return s;
+    if (s && (s.error === NO_AI || s.edition === false)) return { error: NO_AI };
     if (!s || !Array.isArray(s.providers) || !s.providers.every(function (p) {
       return p && typeof p.id === 'string' && p.id && typeof p.label === 'string';
     }) || (s.cli != null && (!Array.isArray(s.cli) || !s.cli.every(function (c) { return c && typeof c.id === 'string'; })))) {
-      if (s && typeof s.error === 'string' && s.error) return { error: s.error, retry: true };
+      if (s && typeof s.error === 'string' && s.error) return { error: 'AI 설정을 읽지 못했어요.', retry: true, detail: s.error.slice(0, 180) };
       return { error: 'AI 연결 목록을 확인할 수 없어요. 설정을 다시 불러와 주세요.', retry: true, detail: 'AI 설정 응답의 providers 또는 cli 목록을 확인해 주세요.' };
     }
     return s;

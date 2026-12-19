@@ -601,7 +601,7 @@
 
   var LAST_SAVED = '', pendingSizes = new Set(), pendingPlaces = new Set(), saving = false;
   function scheduleSave(resetId) {
-    if (!READ_OK) { setStatus('연결을 기다리고 있어요. 연결되면 다시 저장하세요.'); return; }
+    if (!READ_OK) { setStatus('연결을 기다리고 있어요. 연결되면 다시 저장해 주세요.'); return; }
     if (!onlySet()) applyWebCoexist();
     if (resetId) pendingPlaces.add(resetId);
     if (SAVE_T) clearTimeout(SAVE_T);
@@ -704,7 +704,7 @@
           render();
         }
         setStatus(error.message === 'size' ? '설정 용량이 8KB를 넘었어요' :
-          error.message === 'conflict' ? 'FM에서 설정이 바뀌었어요. 새 설정을 확인하고 원하는 값을 다시 고르세요.' : '⚠ 설정을 저장하지 못했어요. FM 연결을 확인하세요.');
+          error.message === 'conflict' ? 'FM에서 설정이 바뀌었어요. 새 설정을 확인하고 원하는 값을 다시 골라 주세요.' : '⚠ 설정을 저장하지 못했어요. FM 연결을 확인해 주세요.');
       });
   }
 
@@ -1192,7 +1192,7 @@
     var t = e.target; if (!t || !t.getAttribute) return;
     if (t.getAttribute('data-ifs-master')) { masterEdited = true; CFG.on = !!t.checked; render(); scheduleSave(); return; }
     if (t.getAttribute('data-ifs-setchat')) {
-      if (!READ_OK) { t.checked = !!CFG.setchat; setStatus('연결을 기다리고 있어요. 연결되면 다시 저장하세요.'); return; }
+      if (!READ_OK) { t.checked = !!CFG.setchat; setStatus('연결을 기다리고 있어요. 연결되면 다시 저장해 주세요.'); return; }
       styleOps.push(!!t.checked);
       changeStyle(CFG, !!t.checked);
       scheduleSave();

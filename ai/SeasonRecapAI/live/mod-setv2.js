@@ -78,7 +78,7 @@
     let fold=Q('#st-infmset'), bottom=container(Q('[data-fbot]')) || Q('[data-fbot]')?.closest('.st-gsx');
     const f=card('match','fm','FM 안 표시',fold?[fold]:[bottom],true);
     if (!fold) {
-      f.lastElementChild.insertAdjacentHTML('afterbegin','<p class="sv-tip">이 PC에서는 FM 안 실험 설정을 열 수 없습니다. 별도 창은 그대로 이용할 수 있습니다.</p>');
+      f.lastElementChild.insertAdjacentHTML('afterbegin','<p class="sv-tip">야고비 별도 창 설정에서 채팅과 자막을 조정할 수 있어요.</p>');
       if(!f.isConnected) match.appendChild(f);
     } else {
       f.classList.add('sv-infm'); fold.classList.add('st-flat');
@@ -258,7 +258,7 @@
       if(api.hideResults)api.hideResults();
       if(q.value){q.value='';hooks.filter()}
       const heading=view?['경기 오버레이','MATCH DISPLAY','자막·선수 기록 판·골 연출은 별도 창과 FM 안 중 한쪽만 고르세요.']:meta[k];
-      one(title,'h2').textContent=heading[0];one(title,'p').textContent=heading[2];one(title,'.sv-kicker').textContent=heading[1];
+      one(title,'h2').textContent=heading[0];one(title,'p').textContent=!view&&k==='fm'&&!one(root,'#st-infmset')?'이 PC에서는 FM 안 실험 설정을 열 수 없어요. 별도 창은 계속 쓸 수 있어요.':heading[2];one(title,'.sv-kicker').textContent=heading[1];
       home.hidden=k!=='home'; b.hidden=!home.hidden;
       root.dataset.svPage=k;
       many(nav,'[data-sv-go]').forEach(x=>x.setAttribute('aria-current',x.dataset.svGo===(board&&!bar.hidden?'web':k)?'page':'false'));
@@ -310,7 +310,7 @@
     installAI(api);
     installReset(api);
     installWeight(api);
-    api.onGroup = k => { one(title,'[data-sv-reset]').hidden=k==='home'||k==='board'; };
+    api.onGroup = k => { one(title,'[data-sv-reset]').hidden=k==='home'||k==='board'||(k==='fm'&&!one(root,'#st-infmset')); };
     const name=typeof goSec==='string'&&Object.hasOwn(legacy,goSec)?goSec:'';
     go(board&&name==='match'?'board':legacy[name]||'home');
     if(name==='about'||name==='tools')jump('[data-nshelp]','basic');
@@ -361,9 +361,9 @@
         const key=n.dataset.stovt,label=n.closest('label'),s=label&&one(label,'small');
         if(!s)return;
         const hidden=mini&&key!=='goal'||normal&&!['pp','on','goal'].includes(key);
-        const reason=!n.checked?'':only?'FM 안에 표시 중이라 별도 창은 숨깁니다.':
+        const reason=key==='gslive'&&strip&&!strip.checked?'골 순간 띠 꺼짐 · 정보창 숨김':!n.checked?'':only?'FM 안에 표시 중이라 별도 창은 숨깁니다.':
           hidden?(mini&&key==='cap'?'최소 모드에서는 긴급 자막만 보여요.':(mini?'최소':'기본')+' 모드에서 숨김'):
-          key==='gslive'&&strip&&!strip.checked?'골 순간 띠를 켜면 위쪽 정보창도 볼 수 있어요.':'';
+          key==='gslive'?'골 순간 띠 켜짐 · 경기 중 표시 가능':'';
         let r=one(label,'.sv-reason');
         if(!r&&reason){r=document.createElement('div');r.className='sv-reason';s.after(r)}
         if(r){r.textContent=reason;r.hidden=!reason}
@@ -638,8 +638,8 @@
       '.sv2 .svl .svl-pick button[aria-pressed=true]{background:var(--acc,#f2b134);color:var(--on-acc,#14100a)}' +
       '.sv2 .svl .svl-note{color:var(--muted,#b4b4b4);font-size:12px}.sv2 .svl .svl-desc{font-size:13px;display:grid;gap:3px}' +
       '.sv2 .svl-foot{border-top:1px solid var(--line,#333);font-size:12px;justify-content:flex-start;padding-block:6px}.sv2 .svl-foot button:last-child{margin-left:auto;color:var(--acc-t,var(--acc,#f2b134))}' +
-      '</style><section class="svl" aria-label="배치 미리보기">' +
-      '<div class="svl-head"><b>배치 미리보기</b><span data-svl-current></span></div>' + pitch +
+      '</style><section class="svl" aria-label="기본 배치 예시">' +
+      '<div class="svl-head"><b>기본 배치 예시</b><span data-svl-current></span></div>' + pitch +
       '<div class="svl-body">' + segment('mode', '표시 모드', modes) + segment('layout', '위쪽 정보창 배치', layouts) +
       '<div class="svl-desc" role="status" aria-live="polite"></div>' +
       '<div class="svl-note">이 그림에서만 바뀝니다. 직접 옮긴 위치와 창 크기는 생략했습니다.</div></div>' +
@@ -668,8 +668,8 @@
       var merge = /^(card|line)$/.test(read('ovmerge')) && pp;
       var state = api.hooks && api.hooks.state, live = state && state.data && state.data.liveMatch;
       var fmOnly = !!(live && live.infm === true && read('infm.only') === '1');
-      var notice = [];
-      q('[data-svl-current]').textContent = '저장값　' + modes[savedMode] + ' · ' + layouts[savedLayout];
+      var notice = ['직접 옮긴 위치와 크기는 예시에 반영되지 않아요.'];
+      q('[data-svl-current]').textContent = '저장한 모드·배치　' + modes[savedMode] + ' · ' + layouts[savedLayout];
       [].forEach.call(box.querySelectorAll('[data-svl-mode],[data-svl-layout]'), function (btn) {
         btn.setAttribute('aria-pressed', String(btn.dataset.svlMode === mode || btn.dataset.svlLayout === layout));
       });
@@ -693,7 +693,7 @@
         notice.push('위쪽 정보창은 방송 모드에서 확인할 수 있어요.');
       }
       if (fmOnly) notice.push('FM 안에서만 표시 중입니다. 그림의 별도 창은 지금 숨겨집니다.');
-      if (c.place === 'free') notice.push('실제 배치를 바꿔도 직접 옮긴 채팅 위치는 유지됩니다.');
+      if (c.place === 'free') notice.push('직접 옮긴 채팅 위치는 유지돼요.');
       var desc = q('.svl-desc');
       desc.textContent = '';
       notice.forEach(function (line) { var n = document.createElement('div'); n.textContent = line; desc.appendChild(n); });
@@ -751,7 +751,7 @@
     rename('data-stovt="on"','팬 채팅','경기 중 팬 반응을 야고비 창에 띄워요.');
     rename('data-stovt="cap"','비서 자막','비서의 한마디를 경기 화면 위에 띄워요.');
     rename('data-stovt="pp"','선수 기록 판','우리 선수의 평점과 체력을 보여 줘요.');
-    rename('data-stovt="gslive"','위쪽 정보창','경기 정보가 4초마다 바뀌어요. 누르면 카드 넘김을 멈춰요.');
+    rename('data-stovt="gslive"','위쪽 정보창','방송 모드에서 골 순간 띠를 함께 켜면 보여요. 누르면 카드 넘김을 멈춰요.');
     rename('data-stovt="goal"','골 연출 (GOAL!)','우리 팀이 골을 넣으면 GOAL!을 띄워요. 득점자 카드는 실험 기능에서 골라요.');
     rename('data-stovt="gstrip"','골 순간 띠','골과 퇴장을 알려요. 끄면 같은 창에 뜨는 위쪽 정보창도 숨겨요.');
     rename('data-stovt="fj"','방송 패널 카드');
