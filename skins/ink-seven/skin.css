@@ -448,21 +448,27 @@ html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"],[data-ys-cap],[data-
 }
 body.yg5 #y5Desk .yd-paper :is(.yd-row,.yd-result){flex:1 0 1.62em;min-height:1.5em}
 body.yg5 #view-lobby .lh-home .lh-game{grid-template-columns:3.3em 2.5em minmax(0,1fr) auto auto}
-/* Keep the existing action and status meanings on all three ink palettes. */
 body.yg5 :is(.diag-go:not(.ghost),.aip-go,.g61-c-spot .g61-chip,.mt-top .mt-day){
  background:var(--i-gold)!important;color:var(--i-key)!important
 }
 body.yg5 #drawerCard .dp-hero .dp-no{color:var(--i-gold)!important;-webkit-text-stroke:0;opacity:1}
-body.yg5 :is(.ss-c.up,.ovr-cell .up,.yl .up,.dk-tag.good,.sg2-grade){color:var(--i-jade)!important}
+body.yg5 :is(.ss-c.up,div>em.up,.ds-big .rW,.dk-tag.good,.sg2-grade){color:var(--i-jade)!important}
 body.yg5 :is(td.dn,.dk-tag.bad,.dk-suc.no em,.in-inj .pill.bad,#view-scout span.bad){color:var(--i-red)!important}
-body.yg5 :is(.dk-tag.warn,.dk-hole.warn,#view-scout span.warn,.md-go6,small button.link,small button.linkbtn){color:var(--i-gold)!important}
-body.yg5 :is(.dk-hole.warn i,.sg2.gone,.wr-cnt .z,.xc-pick .xc-add){opacity:.86!important}
-body.yg5 :is(.sg2-who em,.sg2-more summary,.sg2-more p,.sg2-n small,.sg2-n em,.sg2-n b i,.sg2 .ai-badge,.wr-cnt .z,.trn-tip i,.yg-p em,.dk-hole.warn i,.yb-more){
+body.yg5 :is(.dk-tag.warn,.dk-hole.warn,#view-scout span.warn,.md-go6,.rc-l em.y,#view-predict .l>b){color:var(--i-gold)!important}
+body.yg5 :is(.dk-hole.warn i,.sg2.gone,.wr-cnt .z,.xc-pick .xc-add,.ghost.tiny:disabled,.ch6-fk .ghost:disabled){opacity:.86!important}
+body.yg5 :is(.sg2-who em,.sg2-more summary,.sg2-more p,.sg2-n small,.sg2-n em,.sg2-n b i,.sg2 .ai-badge,.wr-cnt .z,.trn-tip i,.trl-famr .c2 small,.ach-tabs button small,.yg-p em,.dk-hole.warn i,.yb-more){
  color:var(--ink)!important;font-size:13px!important
 }
-body.yg5 :is(.dk-tag,.dk-hole,.sg2-grade,.ss-c u,.ovr-cell em,.aip-go,.xc-pick .xc-add,.dk-suc em,.ol-pnav.bot span){font-size:13px!important}
+body.yg5 :is(.dk-tag,.dk-hole,.sg2-grade,.ss-c u,.ovr-cell em,.aip-go,.xc-pick .xc-add,.dk-suc em,.ol-pnav.bot span,.rc-l em.y,.ch6-fk .ghost){font-size:13px!important}
 body.yg5 .sg2.gone{border-style:dashed}
 body.yg5 .ycab-tro .ycab-name{background:#efcb80!important;color:#251807!important;font-size:13px!important}
 body.yg5 .pb-bar s{color:#181510!important;font-size:13px!important}
 body.yg5 #view-story :is(.ol-side .ol-note,.ol-kv span,.ol-frm small){color:inherit!important;font-size:13px!important}
 body.yg5 #view-story .ol-pnav.bot>span{color:var(--ink)!important}
+
+body.yg5 .pb-bar s.zf-down{background:#92372c!important;color:white!important}
+body.yg5 :is(.ol-c-whistle i,.ach-tabs button small,.trl-famr .c2 small){font-size:13px!important;opacity:1!important}
+body.yg5 .ol-c-whistle i{color:white!important}
+body.yg5 .ol-daily .ol-kpi>div>span{color:#40301f!important;font-size:13px!important}
+body.yg5 .g61-c-shirt>span>i{color:#211908!important;background:#efcb80!important}
+body.yg5 #main h3 small :is(button.link,button.linkbtn){color:#ffdda1!important;background:#302718!important;font-size:13px!important}
