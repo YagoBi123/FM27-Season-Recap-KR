@@ -302,6 +302,40 @@
       + '<button type="button" data-labscope="lg" aria-pressed="' + (scope === 'lg') + '"' +
         (scope ? '' : ' disabled aria-describedby="dlc-hint"') + '>리그 전체</button></span>';
   }
+  // The ranking order belongs to the question. Feed the existing deck renderer
+  // plain labels and escaped values, including the popup, pin picker and export.
+  function allCards(d){
+    const base=labCards(d), league=labCardScope(d)==='lg';
+    const ranks=['01','02','03','06','08','09','11','12','13','16','17','18','19','20','21','23','24'];
+    const teamRanks=['01','08','11','12','13'];
+    for(const q of cases){
+      if(q.need||!ranks.includes(q.id)||(league&&!teamRanks.includes(q.id)))continue;
+      const line=q.id==='01';
+      if(line&&!q.scenarios)continue;
+      const rows=line?q.chart.map(x=>[x.label,x.text]):q.rows;
+      if(!rows?.length)continue;
+      const kick=teamRanks.includes(q.id)?d.division:'우리 팀';
+      const metric=line?'전승 가정 · 최대 승점':q.columns.at(-1);
+      base.push({id:'dl71-'+q.id,kick:(kick||'리그')+' · 질문 '+q.id,title:str(q.title),
+        sub:metric+(q.id==='08'?' · 가까운 순':'')+' · '+q.source,
+        rows:rows.slice(0,10).map(r=>{
+          const p=(d.squad||[]).find(x=>x&&x.name===r[0]);
+          const team=(d.table||[]).find(x=>x&&x.team===r[0]);
+          const small=r.slice(1,-1).slice(0,2).map((x,i)=>q.columns[i+1]+' '+x).join(' · ');
+          return {name:String(r[0]),small,val:str(r.at(-1)),mine:!!team?.mine,pid:p?.name,
+            pic:p?faceHtml(p.id,p.name,'face','me'):team?.logo!=null?clubLogo(team.logo):''};
+        })});
+    }
+    return base;
+  }
+  function filteredDeck(d,cards){
+    const pins=labPins();
+    const sets={all:cards,fresh:cards.filter(c=>c.id.startsWith('dl71-')),pinned:cards.filter(c=>pins.includes(c.id))};
+    if(!sets[deckFilter]?.length)deckFilter='all';
+    const bar='<div class="dl-filters">'+[['all','전체'],['fresh','새 카드'],['pinned','고정']].filter(([k])=>sets[k].length).map(([k,label])=>
+      '<button type="button" data-dl-filter="'+k+'" aria-pressed="'+(deckFilter===k)+'">'+label+' '+sets[k].length+'</button>').join('')+'</div>';
+    return (cards.length?bar:progress(0,1,'첫 경기 기록을 기다려요.'))+labDeckHtml(d,sets[deckFilter]);
+  }
   function labDeckHtml(d, cards) {
     var scope = labCardScope(d), memo = state.labLeagueDay, per = 12, pages = Math.max(1, Math.ceil(cards.length / per));
     var pg = (((state.labCard || 0) % pages) + pages) % pages, start = pg * per, show = labDeckOrder(d, cards).slice(start, start + per);
@@ -320,7 +354,7 @@
     state.labAway = button.getAttribute('data-labvenue') === 'away';
     renderLab(state.data);
     if (overlay) {
-      var card = labCards(state.data).find(function (c) { return c.id === 'x-home'; });
+      var card = allCards(state.data).find(function (c) { return c.id === 'x-home'; });
       if (card) overlay.querySelector('.dlc-card').outerHTML = labCardHtml(card, true);
     }
     var current = (overlay || $('view-lab')).querySelector('[data-labvenue][aria-pressed="true"]');
@@ -353,7 +387,7 @@
   // v5.17.1: pick the data cards to keep in front, in your own order. The rest still change every day.
   function labPickPopup(d) {
     var old = document.querySelector('.lp-ov'); if (old) old.remove();
-    var cards = []; try { cards = labCards(d); } catch (e) { cards = []; } if (!cards.length) return;
+    var cards = []; try { cards = allCards(d); } catch (e) { cards = []; } if (!cards.length) return;
     var ours = function (c) { return /^(mine|ours|fin|seasons)$/.test(c.id) || /^우리/.test(String(c.kick || '')); };
     var plain = function (t) { return String(t || '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&'); };
     var ov = el('<div class="tw-ov lp-ov"><div class="tw-box lp-box"><button type="button" class="tw-x" aria-label="닫기">✕</button><h2>📌 데이터 카드 고르기</h2><p class="lp-sub">고른 카드는 항상 맨 앞에, 고른 순서대로 나와요. 나머지는 매일 순서가 바뀌어요. ▲▼로 순서를 바꿔요.</p><div class="lp-body"></div><div class="lp-acts"><button type="button" class="ghost" data-lpclear="1">모두 풀기</button><button type="button" class="lp-done" data-lpdone="1">완료</button></div></div></div>').firstChild;
@@ -588,9 +622,9 @@
     var card = function (title, small, inner, cls) { return inner ? '<div class="card ' + (cls || '') + '"><h3>' + title + (small ? '<small>' + small + '</small>' : '') + '<button type="button" class="lab-snap" data-labsnap="1" title="이 카드를 이미지로 저장">📷</button></h3>' + inner + '</div>' : ''; };
     var deckH = '';
     if (tab === 'team') {
-      labTeamsLoad(d);
-      try { cards = labCards(d); } catch (e) { cards = []; }
-      deckH = labDeckHtml(d, cards);
+      labTeamsLoad(d, true);
+      try { cards = allCards(d); } catch (e) { cards = []; }
+      deckH = filteredDeck(d, cards);
     }
     var labPair = function (a, b, cls) { var xs = [a, b].filter(Boolean); return xs.length ? '<div class="rvx-grid g2 lab-grid lab-pair ' + cls + (xs.length < 2 ? ' one' : '') + '">' + xs.map(function (x) { return '<div class="rvx-col">' + x + '</div>'; }).join('') + '</div>' : ''; };
     function profile(p){
@@ -704,7 +738,7 @@
       if ((b = e.target.closest('[data-labpick]'))) { e.stopPropagation(); labPickPopup(state.data); return; }
       if ((b = e.target.closest('[data-lcpin]'))) { e.stopPropagation(); var pid0 = b.getAttribute('data-lcpin'), P0 = labPins(), k0 = P0.indexOf(pid0); if (k0 >= 0) P0.splice(k0, 1); else if (labCanPin(P0)) P0.unshift(pid0); else return; saveJson('yagobi.labpins', P0.slice(0, 24)); state.labCard = 0; try { renderLab(state.data); } catch (er) { } return; }
       if ((b = e.target.closest('[data-lcmore]'))) { state.labMore = state.labMore || {}; var mid = b.getAttribute('data-lcmore'); state.labMore[mid] = !state.labMore[mid]; try { renderLab(state.data); } catch (er) { } return; }
-      if ((b = e.target.closest('[data-lcard]')) && !e.target.closest('[data-pid]')) { var id = b.getAttribute('data-lcard'), cs = []; try { cs = labCards(state.data); } catch (er) { cs = []; } labOpenCard(cs.filter(function (c) { return c.id === id; })[0]); }
+      if ((b = e.target.closest('[data-lcard]')) && !e.target.closest('[data-pid]')) { var id = b.getAttribute('data-lcard'), cs = []; try { cs = allCards(state.data); } catch (er) { cs = []; } labOpenCard(cs.filter(function (c) { return c.id === id; })[0]); }
     });
     v.addEventListener('change', function (e) {
       var t = e.target; if (!t || !t.id) return;
