@@ -29098,7 +29098,7 @@
     const status=MODS[name], stamp='f'+name;
     if(status===true){if(done)done();return true;}
     if(status==='failed' && Date.now()-MOD_RE[stamp]<4000){if(failed)failed();return false;}
-    if(done||failed)(MOD_WAIT[name]??=[]).push({done,failed});
+    if(done||failed)(MOD_WAIT[name]||(MOD_WAIT[name]=[])).push({done,failed});
     if(status==='loading')return false;
     function settle(ok){
       if(!ok||!window.YG?.mods?.[name]){
@@ -29143,7 +29143,7 @@
   function renderLobby(d) {
     const v=$('view-lobby');
     if(!v || v.busy)return;
-    if(state.view!=='lobby'){(state.dirty||={}).lobby=true;return;}
+    if(state.view!=='lobby'){(state.dirty||(state.dirty={})).lobby=true;return;}
     function retry(){
       v.busy=false;
       v.innerHTML='<button type="button" class="ghost">기록 홈 다시 열기</button>';
@@ -29151,7 +29151,7 @@
     }
     function paint(){
       v.busy=false;
-      if(state.view!=='lobby'){(state.dirty||={}).lobby=true;return;}
+      if(state.view!=='lobby'){(state.dirty||(state.dirty={})).lobby=true;return;}
       try { window.YG.mods.lobby.paint(state.data||d); }
       catch(e){modDiag('lobby',e);retry();}
     }
