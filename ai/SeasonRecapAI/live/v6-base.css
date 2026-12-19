@@ -1265,3 +1265,15 @@ html body.v6 .fp-box :is(.fp-kick,.fp-hd small,.fp-lab,.fp-warn,.fp-note){font-s
 html body.v6 .fp-box .fp-kick{color:var(--ink)!important}
 html[data-theme=light] body.v6 .packpop.mompop .cb-kicker{color:#68400a!important;background:#ffedbb!important}
 @media(max-height:700px){body.v6 .packpop:not(.mompop) .pack-box>.sum-acts{position:static!important}}
+html[data-theme=light]:is([data-uiskin=split-time],[data-uiskin=season-pass]) body.v6 #ys2 .ys2-mine>.ys2-custom>small{color:#253e51!important}
+/* Keep all nine suggested questions in view when the profile is folded. */
+@media (min-width:900px){
+  body.v6 .cc-ov .cc-box:not(:has(.cc-me-list:not([hidden]))) .cc-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 6px;flex:none}
+  body.v6 .cc-ov .cc-box:not(:has(.cc-me-list:not([hidden]))) .cc-chips button{white-space:normal;word-break:keep-all;padding:4px 3px;min-width:0}
+}
+@media (min-width:1251px) and (max-height:800px){
+  body.v6 #md-prog .mp{scroll-padding-bottom:72px}
+  body.v6 #md-prog .mp .mp-ft{position:sticky;bottom:-16px;z-index:3;flex:none;padding:8px 12px;background:var(--panel,#172339);border-top:1px solid var(--line);box-shadow:0 -5px 14px #0002}
+  body.v6 #md-prog .mp .mp-ft>span{flex:none}
+  body.v6 #md-prog .mp .mp-ft small::before{content:"↕ 스크롤로 세부 기록 보기";display:block;font-weight:700;font-size:13px;margin-bottom:2px;color:var(--ink,inherit)}
+}
