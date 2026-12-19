@@ -4896,7 +4896,7 @@
   };
   function stPrefs(run, failed) {
     return pane('stprefs', function () { return {
-      ovckSet, sndChoice, sndLabel, sndSetKind, toastOptions,
+      ovckSet, sndChoice, sndLabel, sndSetKind, toastOptions, coLevel, coachCfg, toastOn,
       $, FONTS, LINK_MODES, POP_KINDS, SW_KIND, TOAST_KINDS, WINSW_HIDE, aaOn, achPopButton,
       applyLook, autoUpdHost, autoUpdOn, autoUpdSet, concedeOn, confirmUnlink, el, esc, fjAll, fjCardOn, fjLook,
       fmPref, fmPrefSet, fmjhPref, fontClean, fontHas, fontNow, gameAutoOn, gmFirstOn, goalSeqOn, gsOn,
@@ -21153,7 +21153,7 @@
     var key = d && d.club && !state.noClub && careerKey(d,'addon.alerts');
     if (key !== rulesKey) {
       rulesKey = key; pendingRules = null;
-      rules = key && (loadJson(key,null) || {cond:{on:!0,n:60,where:'caption'},inj:{on:!0,n:1,where:'toast'},card:{on:!0,n:1,where:'caption'}});
+      rules = key && (loadJson(key,null) || {cond:{on:!0,n:60,where:'toast'},inj:{on:!0,n:1,where:'toast'},card:{on:!0,n:1,where:'toast'}});
       if (YG.mods.addonalerts) YG.mods.addonalerts.reset();
       if (!rules || !Object.keys(rules).some(k => rules[k] && rules[k].on === true)) rules = null;
     }
@@ -21169,7 +21169,7 @@
       return;
     }
     YG.mods.addonalerts.run(d,rules,coEv,{mcMinute,mnMineHome,mcMarkCopy,spoilSc,mcId,coBigEvent,
-      coLevel,coachCfg,ovCfg,ovAllows,toast,esc,COACH_SRC,saveJson,loadJson,mcIncRaw,
+      coLevel,coachCfg,ovCfg,ovAllows,toast,esc,mcIncRaw,
       coQueue: function (ev) { state.addonEv = { id: mcId(d.liveMatch.match), at: Date.now(), ev: ev }; }});
   }
   window.__addonRules = function () { rulesKey = null; addonTick(state.data,null); };

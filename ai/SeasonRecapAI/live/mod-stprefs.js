@@ -642,7 +642,8 @@
           if (!ov.isConnected || key !== active()) return;
           const ui = window.YG.mods.addonbuilder;
           if (ui) ui.open({key, club:state.data.club, current:() => key === active(), apply:window.__addonRules,
-            caption:() => !!ovCfg().cap, toast:() => popOn('toast')});
+            caption:() => !!ovCfg().cap, toast:() => hooks.toastOn ? hooks.toastOn('game') : popOn('toast'),
+            coachCfg:hooks.coachCfg, coLevel:hooks.coLevel});
         }, function () { toast('⚠','조건 알림을 열지 못했어요','잠시 후 다시 시도해 주세요.',false); });
         return;
       }
