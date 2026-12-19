@@ -1,6 +1,6 @@
 'use strict';
 // Run from the repository root with node dev/checks/cases/labdata.cjs.
-// Only the projection and the bundled Bradford fixture are loaded. No browser or server.
+// Requires both shared TOP5 modules in each live directory. No browser or server.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -10,8 +10,13 @@ const read = p => fs.readFileSync(path.join(base, p), 'utf8');
 const file = read('ai/SeasonRecapAI/live/mod-labdata.js');
 assert.equal(file, read('basic/SeasonRecap/live/mod-labdata.js'), 'Keep both editions identical');
 const fixture = JSON.parse(read('dev/livetest/live_desk8_bfd.json'));
-const YG = {mods:{}};
-const context = vm.createContext({window:{YG}});
+const YG = {mods:{},posName:k=>({DCL:'CB',DCR:'CB',DMCL:'CDM',DMCR:'CDM'})[k]||k};
+const context = vm.createContext({window:{YG},document:{addEventListener(){}}});
+for(const name of ['race','expiry']){
+  const module=read('ai/SeasonRecapAI/live/mod-'+name+'.js');
+  assert.equal(module,read('basic/SeasonRecap/live/mod-'+name+'.js'));
+  vm.runInContext(module,context);
+}
 vm.runInContext(file, context);
 const {build} = YG.mods.labdata;
 const {promoLine,expiryGap} = YG.mods.labShared;
@@ -44,7 +49,61 @@ function check(d,ctx) {
 check(null);
 check({}, {});
 check({table:[null,{}],squad:[null,{}, {name:'x', minutes:null}],status:{remaining:0}}, {events:[null],games:[null],players:[null]});
+const raceCall=YG.mods.race.calc, expiryCall=YG.mods.expiry.calculate;
+let nRace=0, nExpiry=0;
+YG.mods.race.calc=(...args)=>{nRace++;return raceCall(...args)};
+YG.mods.expiry.calculate=(...args)=>{nExpiry++;return expiryCall(...args)};
 const bf=check(fixture);
+assert.equal(nRace,3);
+assert(nExpiry>0);
+assert.equal(check(fixture,{keep:[1019,1002]})(3).rows.find(r=>r[0]==='중앙 수비')[2],'500분');
+assert.match(check({...fixture,status:{...fixture.status,remaining:7}})(1).need,/6경기/);
+const otherDate=check({...fixture,squad:fixture.squad.map(p=>p.id===1019?{...p,contract:'2029-06-15'}:p)});
+assert.equal(otherDate(3).date,'2029-06-15');
+assert.equal(otherDate(3).dates.length,2);
+assert.equal(otherDate(3).rows[0][2],'785분');
+const padded={...fixture,table:fixture.table.map(t=>({...t,team:' '+t.team+' '}))};
+assert.equal(check(padded)(1).scenarios[0].limit,90);
+const missingFirst={...fixture,squad:fixture.squad.map(p=>p.id===1019?{...p,contract:'2029-06-15',minutes:null}:p)};
+const pending=check(missingFirst)(3);
+assert(pending.need);
+assert.equal(pending.dates.length,2);
+assert.equal(check(missingFirst,{expiryDate:pending.dates[1]})(3).rows[0][2],'1030분');
+const checkedInputs=[];
+YG.mods.race.calc=(input,pick,fx)=>{
+  checkedInputs.push({input,pick,fx});
+  // A fixed contract response. The consumer must never infer a new rank or verdict.
+  return {ok:true,state:'open',goal:'자동 승격',rank:6,me:{min:88},rivals:[{team:'카디프',max:90}]};
+};
+const reviewedInput=structuredClone(fixture);
+reviewedInput.table.find(t=>t.mine).points=79;
+reviewedInput.next.splice(1,0,{date:'2029-04-28',opp:'컵 상대',league:false});
+delete reviewedInput.next[0].league;
+delete reviewedInput.next[0].comp;
+const reviewed=check(reviewedInput)(1);
+assert.equal(checkedInputs.length,3);
+assert.equal(checkedInputs[0].input,reviewedInput);
+assert.equal(checkedInputs[0].fx.length,3);
+assert.equal(checkedInputs[0].fx[0].league,undefined);
+assert.equal(checkedInputs[0].pick['2029-04-26|위건'],'W');
+assert(!Object.hasOwn(checkedInputs[0].pick,'2029-04-28|컵 상대'));
+assert.equal(reviewed.rows[0][3],'6위 이내');
+assert.match(reviewed.answer,/88점.*다른 팀/);
+YG.mods.race.calc=(input,pick,fx)=>{
+  assert.equal(Object.keys(pick).length,0);
+  assert.equal(fx.length,0);
+  return {ok:true,state:'tie',goal:'자동 승격',me:{team:input.club,min:82,max:82,points:82},
+    rivals:[{team:'카디프',min:82,max:82,points:82}]};
+};
+const completed=check({...fixture,status:{...fixture.status,remaining:0}})(1);
+assert.match(completed.answer,/동점/);
+assert(!completed.scenarios);
+YG.mods.race.calc=()=>({ok:false,reason:'규정 확인 중'});
+YG.mods.expiry.calculate=()=>({dates:[],groups:[]});
+assert.equal(check(fixture)(1).need,'규정 확인 중');
+assert(check(fixture)(3).need);
+YG.mods.race.calc=raceCall;
+YG.mods.expiry.calculate=expiryCall;
 assert.equal(bf(1).scenarios[0].pts,91);
 assert.equal(bf(1).scenarios[0].limit,90);
 assert.equal(bf(1).scenarios[0].worst,2);
@@ -93,7 +152,7 @@ const lead=player(1011), other=player(1012), third=player(1016);
 const d={club,division,season,gameDate:'2029-04-21',fixtures,squad:fixture.squad,
   status:{remaining:1, size:5},
   table:[a,b,club,c,z].map((team,i)=>({team, pos:i+1, points:[15,14,13,11,10][i],
-    played:7,zone:['champion','up','playoff','',''][i],gf:11-i,ga:7+i,mine:team===club})),
+    won:[5,4,4,3,3][i],drawn:[0,2,1,2,1][i],lost:[2,1,2,2,3][i],played:7,zone:['champion','up','playoff','',''][i],gf:11-i,ga:7+i,mine:team===club})),
   past:fixture.past, stats:{club,date:'2029-04-20',
     players:[{id:lead.id,name:lead.name,s:{shots:20,xg:5,pa:200,prog:25,pcmp:180,pwon:20,plost:18,cra:40,crc:10}}]}};
 const events=fixtures.slice(0,8).map((g,i)=>({
@@ -155,12 +214,12 @@ for (const n of [5,16,17,18,19,20,22,23,24]) assert(bad(n).need,String(n));
 assert.equal(bad(7).rows.length,1);
 const early=check({...d,phase:'preseason'},ctx);
 for (const i of [1,2,3,4,5,6,7,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24]) assert(early(i).need,String(i));
-assert(check({...d,status:{remaining:2}})(1).need);
+assert(check({...d,status:{...d.status,remaining:2}})(1).need);
 assert(check({...d,past:{...d.past,club:'이전 구단'}})(21).need);
 assert(check({...d,squad:[]})(2).need);
 assert(check({...d,stats:{...d.stats,players:[{...d.stats.players[0],name:'wrong'}]}})(16).need);
-assert(check({...d,status:{remaining:0}})(1).answer);
-assert(!promoLine({...d,table:[]}));
-assert.equal(expiryGap({squad:d.squad,gameDate:'2029-04-31'}).length,0);
+assert(check({...d,status:{remaining:0,size:5},fixtures:fixtures.slice(0,-1)})(1).answer);
+assert.match(promoLine({...d,table:[]}).reason,/순위표/);
+assert.equal(expiryGap({squad:d.squad,gameDate:'2029-04-31'}),null);
 assert.equal(check({...d,stats:{...d.stats,players:[{...d.stats.players[0],s:{shots:10,xg:0}}]}})(16).chart[0].value,0);
 console.log('labdata: 24 questions, two editions, Bradford, clean/missing/stale source checks passed');

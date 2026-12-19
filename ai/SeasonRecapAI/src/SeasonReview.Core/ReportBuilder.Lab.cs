@@ -77,7 +77,7 @@ namespace SeasonReview
         private void AddLabSquadAnswers(Facts answers)
         {
             string scoring = null, renewal = null;
-            double topDifference = 0, topRisk = 0;
+            double topDifference = 0;
             var squad = _d.Squad.Where(p => p.Minutes > 0 && !string.IsNullOrWhiteSpace(p.Name));
             foreach (var group in squad.GroupBy(LabRole))
             {
@@ -100,23 +100,27 @@ namespace SeasonReview
                         }
                     }
                 }
-                if (_d.Date is not DateTime now) continue;
-                var expiring = group.Where(p => p.LoanIn != true && string.IsNullOrWhiteSpace(p.LoanFrom)
-                    && p.ContractEnd is DateTime end && (end.Date - now.Date).Days is >= 0 and <= 90)
-                    .OrderByDescending(p => p.Minutes).ToArray();
-                if (expiring.Length == 0) continue;
-                double due = expiring.Sum(p => (double)p.Minutes);
-                if (due / minutes <= topRisk) continue;
-                topRisk = due / minutes;
-                string retained = expiring.Length == 1 ? "공백이 없어요" :
-                    $"{Decimal1((due - expiring[0].Minutes) * 100 / minutes)}%가 비어요";
-                renewal = $"{role} {expiring.Length}명 · 출전 시간 {Decimal1(100 * topRisk)}% · {expiring[0].Name}만 남으면 {retained}";
+            }
+            // Offline recap: list the recorded contracts for one date. Only the
+            // shared live module projects the remaining minutes after renewals.
+            if (_d.Date is DateTime now)
+            {
+                var next = squad.Where(p => p.LoanIn != true && string.IsNullOrWhiteSpace(p.LoanFrom)
+                        && p.ContractEnd is DateTime end && (end.Date - now.Date).Days is >= 0 and <= 90)
+                    .GroupBy(p => p.ContractEnd.Value.Date).OrderBy(g => g.Key).FirstOrDefault();
+                if (next != null)
+                {
+                    var players = next.OrderByDescending(p => p.Minutes).ThenBy(p => p.Name).ToArray();
+                    string names = string.Join(", ", players.Take(3).Select(p => $"{p.Name} {p.Minutes}분"));
+                    renewal = $"{next.Key:yyyy-MM-dd} · {players.Length}명 · {names}" +
+                        (players.Length > 3 ? $" 외 {players.Length - 3}명" : "");
+                }
             }
             if (scoring != null) answers.Items.Add(("출전 비중보다 골·도움 비중이 큰 선수는요?", scoring));
-            if (renewal != null) answers.Items.Add(("90일 내 계약 만료 영향은요?", renewal));
+            if (renewal != null) answers.Items.Add(("90일 안에 가장 먼저 계약이 끝나는 선수는요?", renewal));
             if (scoring != null || renewal != null)
-                answers.Items.Add(("어떻게 셌나요?", "대표 포지션별로 1분 이상 뛴 선수를 셌어요." +
-                    (renewal != null ? " 임대로 온 선수는 만료 대상에서 뺐어요." : "")));
+                answers.Items.Add(("어떻게 셌나요?", "1분 이상 뛴 선수를 봤어요." +
+                    (renewal != null ? " 계약은 같은 만료일로 묶고 임대로 온 선수는 뺐어요." : "")));
         }
 
         private void AddLabFixtureAnswers(Facts answers)

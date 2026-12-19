@@ -38,7 +38,7 @@
     const t = Date.parse(date);
     return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === date ? date : '';
   }
-  const roleNames = {CB:'중앙 수비', FB:'측면 수비', CM:'중앙 미드필더', DM:'수비형 미드필더', AM:'공격형 미드필더', W:'측면 공격', ST:'최전방', GK:'골키퍼'};
+  const roleNames = {CB:'중앙 수비', FB:'측면 수비', CM:'중앙 미드필더', DM:'수비형 미드필더', AM:'공격형 미드필더', CDM:'수비형 미드필더',W:'측면 공격', ST:'최전방', GK:'골키퍼'};
   const positionName = code => Object.hasOwn(roleNames,code) ? roleNames[code] : code;
   const role = (p, league) => {
     if (p.keeper || p.pos === 'GK') return 'GK';
@@ -70,61 +70,51 @@
   function upcoming(d) {
     const raw = list(d.fixtures).length ? rows(d.fixtures) : rows(d.next);
     return raw.filter(g => !g.r && !g.res && g.gf == null && g.ga == null && leagueGame(d, g) && eligible(d, g, {}))
-      .map(g => ({date:day(g.d || g.date), opp:g.o || g.opp}))
+      .map(g => ({date:day(g.d || g.date), opp:g.o || g.opp,logo:g.logo}))
       .filter(g => valid(g.opp) && g.date && (!d.gameDate || g.date >= day(d.gameDate)))
       .sort((a,b) => a.date.localeCompare(b.date));
   }
 
-  // TEMP 7.1 TOP5 adapter. Replace just these two methods once the shared provider lands.
+  // TOP5 owns the points model and contract projection. Translate only inputs
+  // and display fields here, including its explicit hold and missing states.
   const shared = Y.mods.labShared || (Y.mods.labShared = {});
-  shared.promoLine ??= function (d) {
-    const T = table(d), me = myRow(d, T), left = num(d.status?.remaining);
-    const target = T.filter(t => t.zone === 'champion' || t.zone === 'up').length;
-    if (!me || !target || T.length < 2 || !count(left) || !mode(d)
-        || (d.status?.size > 0 && T.length !== +d.status.size)
-        || T.length !== new Set(T.map(x => x.team)).size
-        || T.some(t => !Number.isSafeInteger(num(t.points)) || !count(t.played))) return null;
-    const games = +me.played + left, rivals = T.filter(t => t !== me);
-    const goal = T.some(t => t.zone === 'up') ? '자동 승격' : '우승';
-    if (T.some(t => t.played > games) || !games) return null;
-    if (!left) {
-      if (T.some(t => +t.played !== games)) return null;
-      const final = T.slice().sort((a,b) => +a.pos - +b.pos);
-      if (!final[target - 1] || final.some((t,i) => +t.pos !== i+1)) return null;
-      return {goal, final, me, target, line:+final[target - 1].points};
+  // Select future fixtures for the three picks. A missing league flag is
+  // different from an explicit cup. Fx uses the compact d/o/l field names.
+  function raceFixtures(d) {
+    const raw=list(d.fixtures).length?rows(d.fixtures):rows(d.next);
+    return raw.filter(g=>!g.r && !g.res && g.gf==null && g.ga==null)
+      .map(g=>({...g,league:g.league??g.lg??g.l,date:day(g.date||g.d),opp:String(g.opp||g.o||'').trim()}))
+      .filter(g=>g.league!==false)
+      .sort((a,b)=>a.date.localeCompare(b.date));
+  }
+  shared.promoLine = function(d) {
+    if (!Y.mods.race?.calc) return {reason:'승격 계산을 불러오지 못했어요.'};
+    const left = d.status?.remaining;
+    if (!count(left) || !mode(d)) return null;
+    if (left > 6) return {reason:'남은 리그 경기가 6경기 이하가 되면 계산해요.', have:0, goal:left-6};
+    if (left===0) {
+      const run=Y.mods.race.calc(d,{},[]);
+      return run.ok ? {final:run} : {reason:run.reason};
     }
-    const fx = upcoming(d);
-    const seen = by(fx, g => g.opp);
-    if (fx.length !== left || fx.length !== new Set(fx.map(x => x.date)).size
-        || [...seen].some(([name, matches]) => !rivals.some(t => t.team === name && games - t.played >= matches.length))) {
-      return {missing:true, have:Math.min(left,fx.length), goal:left};
+    const fx=raceFixtures(d);
+    if (fx.length!==left) return {reason:'남은 리그 대진을 모두 확인해야 해요.',have:Math.min(fx.length,left),goal:left};
+    const last=fx.at(-1).opp, options=[];
+    for (const [label,end] of [['전승','W'],['마지막 무','D'],['마지막 패','L']]) {
+      const pick=Object.fromEntries(fx.map((g,i)=>[g.date+'|'+g.opp,i===fx.length-1?end:'W']));
+      const run=Y.mods.race.calc(d,pick,fx);
+      if(!run.ok) return {reason:run.reason};
+      const opponent=run.rivals.find(t=>t.team.trim()===last);
+      options.push({label,pts:run.me.min,limit:opponent?.max,
+        worst:run.rank,state:run.state,ends:run.rivals,goal:run.goal});
     }
-    const last = fx.at(-1).opp;
-    const options = ['전승','마지막 무','마지막 패'].map((label,i) => {
-      const pts = +me.points + 3 * (left - 1) + [3,1,0][i];
-      const ends = rivals.map(t => {
-        const max = +t.points + 3 * (games - t.played - (seen.get(t.team)?.length || 0))
-          + (t.team === last ? [0,1,3][i] : 0);
-        return {team:t.team,max};
-      }).sort(desc(t => t.max));
-      return {label,pts,limit:ends.find(t => t.team === last).max, ends,
-        worst:1 + ends.filter(t => t.max >= pts).length, tie:ends.some(t => t.max === pts)};
-    });
-    return {goal, target, last, left, options};
+    return {last,options};
   };
-  shared.expiryGap ??= function (d) {
-    const start = day(d.gameDate);
-    if (!start) return [];
-    const groups = by(fit(d).filter(p => !p.loanedIn), p => role(p) || (valid(p.pos) ? p.pos : ''));
-    const end = Date.parse(start) + 90 * 86400000;
-    const out = [];
-    for (const [pos, players] of groups) {
-      const eligible = players.filter(p => day(p.contract) >= start);
-      const expiring = eligible.filter(p => Date.parse(p.contract) <= end).sort(desc(p => p.minutes));
-      if (!expiring.length) continue;
-      out.push({pos, total:sum(players, p => +p.minutes), unknown:players.length - eligible.length, expiring});
-    }
-    return out;
+  shared.expiryGap = function(d,date,keep=[]) {
+    if(!Y.mods.expiry?.calculate || !mode(d))return null;
+    let x=Y.mods.expiry.calculate(d,date||undefined,keep);
+    const dates=x.dates.filter(k=>Date.parse(k)-Date.parse(x.day)<=90*86400000);
+    if(dates.length&&!dates.includes(x.date))x=Y.mods.expiry.calculate(d,dates[0],keep);
+    return dates.length?{...x,dates}:null;
   };
 
   function fixtures(d, ctx) {
@@ -189,8 +179,8 @@
 
   function models() {
     const cards = [];
-    function card(id, group, title, question, source, need, have=0, goal=1) {
-      const c = {id,group,title,question,source,need,have,goal,answer:'',detail:'',columns:[],rows:[],chart:[]};
+    function card(id, group, title, question, source, need, have=0, goal=1, controls={}) {
+      const c = {id,group,title,question,source,need,have,goal,answer:'',detail:'',columns:[],rows:[],chart:[],...controls};
       cards.push(c);
       return (answer,detail,columns,rows,chart,extra) => Object.assign(c,
         {answer,detail,columns,rows,chart,need:'',have:Math.max(goal,have)},extra);
@@ -199,28 +189,31 @@
   }
 
   function promotion(d, card) {
-    const r = Y.mods.labShared.promoLine(d);
+    const r = shared.promoLine(d);
     const finish = card('01','race','맞대결 반영 승격선',
-      r?.final ? '승점으로 본 최종 결과는 어땠나요?' : '남은 리그 경기를 다 이기면 어떻게 될까요?',
-      '리그 순위표 · 승 3점 / 무 1점 · 감점 변화 제외',
-      r?.missing ? '남은 리그 대진을 모두 확인해야 해요.' : '순위표와 남은 경기 수, 목표 순위가 필요해요.',
-      r?.missing ? r.have : 0, r?.missing ? r.goal : 1);
-    if (!r || r.missing) return;
+      d.status?.remaining===0 ? '우리 리그 일정이 끝난 지금, 승점 상황은요?' : '남은 리그 경기를 다 이기면 어떻게 될까요?',
+      '리그 순위표 · 현재 승점 기준 · 맞대결 반영',
+      r?.reason || '순위표와 남은 경기 수, 목표 순위가 필요해요.',
+      r?.have || 0, r?.reason && r.goal || 1);
+    if (!r || r.reason) return;
+    const verdict = x => ({
+      safe:x.goal+'권에 들어요.', out:x.goal+'권에 들 수 없어요.',
+      tie:'동점이라 순위 결정 규칙을 확인해야 해요.',open:'다른 팀 결과도 필요해요.'
+    })[x.state] || '판정을 기다려요.';
     if (r.final) {
-      const all = r.final, show = all.filter(t => t.mine || t === r.me || Math.abs(t.pos-r.target)<=1);
-      finish(r.goal+' 기준선과 '+sign(r.me.points-r.line)+'점 차예요.',
-        '최종 '+r.me.pos+'위예요. 승점이 같으면 실제 순위표를 따라요.',
-        ['팀','순위','승점'], show.map(t=>[t.team,t.pos+'위',t.points+'점']),
-        show.map(t=>bar(t.team,+t.points,t.points+'점')));
+      const run=r.final, show=[run.me,...run.rivals.slice(0,4)];
+      finish('우리 팀 '+run.me.min+'점, '+verdict(run),
+        '우리 팀의 리그 일정이 끝났어요. 현재 승점과 남은 일정까지 고려한 최대 승점을 함께 봐요.',
+        ['팀','현재 승점','최대 승점'],show.map(t=>[t.team,t.points+'점',t.max+'점']),
+        show.map(t=>bar(t.team,t.max,t.max+'점')));
       return;
     }
-    const lead = r.options[0], pass = lead.worst <= r.target;
-    const answer = '전승하면 '+lead.pts+'점, '+ (pass ? r.goal+'권에 들어요.' : r.goal+'을 장담할 수 없어요.');
-    const detail = r.last+'전 승리로 상대는 최대 '+lead.limit+'점이에요. '+
-      (pass ? lead.worst+'위 안에 들어요.' : '다른 팀 결과도 필요해요.') +
-      (r.options.some(o=>o.tie) ? ' 동점은 보수적으로 계산해요.' : ' 상대끼리의 대진은 제외해요.');
+    const lead=r.options[0];
+    const answer='전승하면 '+lead.pts+'점, '+verdict(lead);
+    const detail=(lead.limit==null?'':r.last+'전 승리로 상대는 최대 '+lead.limit+'점이에요. ')+
+      '우리 팀의 보장 범위는 '+lead.worst+'위 이내예요. 상대끼리의 대진은 제외해요.';
     finish(answer,detail,['우리 결과','우리 승점',r.last+' 최대','보장 범위'],
-      r.options.map(o=>[o.label,o.pts+'점',o.limit+'점',o.worst+'위 이내']),
+      r.options.map(o=>[o.label,o.pts+'점',o.limit==null?'미확인':o.limit+'점',o.worst+'위 이내']),
       [{team:d.club || myRow(d,table(d)).team,max:lead.pts},...lead.ends.slice(0,4)].sort(desc(o=>o.max))
         .map(o=>bar(o.team,o.max,o.max+'점')), {scenarios:r.options});
   }
@@ -253,28 +246,32 @@
   }
 
   function contracts(d, ctx, card) {
-    const kept = new Set(list(ctx.keep).map(String)), options = [];
-    const items = Y.mods.labShared.expiryGap(d).map(g => {
-      const missing = g.expiring.filter(p => {
-        const id = String(p.id ?? p.name), stays = kept.has(id) || kept.has(p.name);
-        options.push({id,name:p.name,minutes:+p.minutes,group:g.pos,kept:stays});
-        return !stays;
-      });
-      const mins = sum(missing,p=>+p.minutes), risk = ratio(mins,g.total);
-      return {...g,missing,mins,risk};
-    }).sort((a,b)=>b.mins-a.mins || b.risk-a.risk);
-    const finish = card('03','team','계약 만료로 비는 시간','90일 안에 출전 시간이 가장 많이 비는 자리는요?',
-      '시즌 출전 분 · 영입 임대 제외 · 만료 시 전원 이탈 가정',
-      '90일 안에 계약이 끝나는 출전 선수가 확인되면 비교해요.');
-    const top = items[0];
-    if (!top) return;
-    const player = top.missing[0];
-    const detail = player ? top.mins+' / '+top.total+'분이에요. '+player.name+'만 더 남으면 공백은 '+
-      pc(ratio(top.mins-player.minutes,top.total))+'예요.' : '선택한 선수들이 모두 남는다고 가정했어요.';
-    finish(player ? positionName(top.pos)+' '+top.missing.length+'명, 출전 시간의 '+pc(top.risk)+'예요.' : '비는 출전 시간이 없어요.',
-      detail + (items.some(g=>g.unknown) ? ' 만료일 미확인 선수는 공백에서 뺐어요.' : ''),
-      ['포지션','대상','비는 분','전체 분','공백 비중'],items.map(g=>[positionName(g.pos),g.missing.length+'명',g.mins+'분',g.total+'분',pc(g.risk)]),
-      items.map(g=>bar(positionName(g.pos),g.risk,pc(g.risk))),{options});
+    const keep = new Set(list(ctx.keep).map(String));
+    const x=shared.expiryGap(d,ctx.expiryDate,keep);
+    const finish=card('03','team','계약 만료로 비는 시간','같은 날 계약이 끝나면 어느 자리의 공백이 클까요?',
+      (x?.date||'90일 이내')+' · 명단상 포지션 · 임대로 온 선수 제외',
+      !Y.mods.expiry?.calculate?'계약 계산을 불러오지 못했어요.':x?'선택한 만료일에 포지션과 출전 분이 확인된 선수가 필요해요.':'90일 안에 계약이 끝나는 선수와 출전 시간 기록이 필요해요.',
+        0,1,x?{dates:x.dates,date:x.date}:{});
+    if(!x)return;
+    const options=x.groups.slice().sort((a,b)=>(b.due??-1)-(a.due??-1)).flatMap(g=>g.players.map(p=>({...p,group:g.pos,kept:keep.has(p.id)})));
+    const items=x.groups.filter(g=>g.pos && g.due>0 && g.remainingPct!=null)
+      .sort((a,b)=>b.remaining-a.remaining || b.due-a.due);
+    const top=items[0];
+    if(!top)return;
+    const remaining=g=>g.players.length-g.retained;
+    const player=top.players.find(p=>p.id && p.minutes>0 && !keep.has(p.id));
+    const alt=player && shared.expiryGap(d,x.date,[...keep,player.id])?.groups.find(g=>g.pos===top.pos);
+    const partial=x.groups.some(g=>g.missing || !g.pos);
+    const risk=g=>pc(g.remainingPct);
+    const detail=top.remaining+' / '+top.total+'분이에요.'+
+      (alt?.remainingPct!=null?' '+player.name+' 선수가 더 남으면 공백은 '+risk(alt)+'예요.':'')+
+      (partial?' 포지션이나 출전 시간이 미확인인 기록이 있어요. 확인된 분만 비교해요.':'')+
+      (x.unknown?' 만료일을 알 수 없는 선수는 대상에서 뺐어요.':'');
+    finish(top.remaining?positionName(top.pos)+' '+remaining(top)+'명, 출전 시간의 '+risk(top)+'예요.':
+      '확인된 출전 시간에서 비는 분은 없어요.',detail,
+      ['포지션','대상','비는 분','전체 분','공백 비중'],
+      items.map(g=>[positionName(g.pos),remaining(g)+'명',g.remaining+'분',g.total+'분',risk(g)]),
+      items.map(g=>bar(positionName(g.pos),g.remainingPct,risk(g))),{options});
   }
 
   function afterGoals(records, card) {

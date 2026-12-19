@@ -436,7 +436,7 @@
   Y.esCss('dl71Sheet','v6-lab71.css');
   const tabs = [['questions','질문'],['team','카드 덱'],['race','리그 레이스'],['player','선수'],['desk','분석 데스크']];
   const pref = 'yagobi.lab71.tab';
-  let session='', selected='', category='all', role='', pair=[], keep=[], cases=[], deckFilter='all';
+  let expiryDate='', session='', selected='', category='all', role='', pair=[], keep=[], cases=[], deckFilter='all';
   const view = ()=>$('view-lab');
   const getPref = () => { try { return localStorage.getItem(pref); } catch (_) { return ''; } };
   const str = x => esc(String(x == null || x === '' ? '–' : x));
@@ -447,7 +447,9 @@
     return '<div class="dl-wait" role="status"><b>'+str(why || '시즌 기록이 더 필요해요.')+'</b>'+
       (target>0?'<progress max="'+target+'" value="'+Math.min(n,target)+'"></progress><span>'+fmt(n)+' / '+fmt(target)+'</span>':'')+'</div>';
   };
-  function useModule(name,d) {
+  const unavailable=new Set();
+  function useModule(name,d,optional=false) {
+    if(optional && unavailable.has(name))return true;
     if (Y.mods[name]) return true;
     const box=view();
     if(box.dataset.dlLoading===name)return false;
@@ -455,6 +457,7 @@
     box.innerHTML='<div class="dl-wait" role="status">시즌 기록을 정리하고 있어요.</div>';
     const fail=()=>{
       delete box.dataset.dlLoading;
+      if(optional){unavailable.add(name);refresh();return;}
       box.innerHTML='<button type="button" class="ghost">잠시 뒤 다시 열어 주세요.</button>';
       box.firstChild.onclick=()=>renderLab(state.data || d);
     };
@@ -472,7 +475,7 @@
   function dataset(d,league) {
     const key=JSON.stringify([d.careerRaw||d.career,d.club,d.season,d.division]);
     if(key!==session){
-      session=key; category='all'; selected=''; keep=[]; role=''; pair=[]; deckFilter='all';
+      session=key; expiryDate=''; category='all'; selected=''; keep=[]; role=''; pair=[]; deckFilter='all';
       state.labCard=0; state.labWho=state.labA=state.labB='';
     }
     const read=(f,fallback)=>{try{return f()||fallback;}catch(_){return fallback;}};
@@ -483,7 +486,7 @@
       teams:memo && memo.key===labLeagueKey(d) && memo.teams || [],
       players:read(()=>perfAll(d).games,[]),
       snapshots:read(()=>loadJson(careerKey(d,'tblsnap'),null),null),
-      metric:labLeagueMetric, friendly:isFriendlyComp, pair,keep,role
+      metric:labLeagueMetric, friendly:isFriendlyComp, pair,keep,role,expiryDate
     };
     return Y.mods.labdata.build(d,ctx);
   }
@@ -529,9 +532,11 @@
       let positions=(q.roles||[]).slice().sort();
       return positions.length?'<label>대표 포지션 <select data-dl-role><option value="">자동 선택</option>'+options(positions,role)+'</select></label>':'';
     }
-    if(q.id==='03' && q.options && q.options.length){
-      return '<details class="dl-keep"'+(keep.length?' open':'')+'><summary>재계약을 가정해요 · '+keep.length+'명 선택</summary><div>'+
-        q.options.map(p=>'<label><input type="checkbox" data-dl-keep="'+str(p.id??p.name)+'"'+(p.kept?' checked':'')+'> '+str(p.name)+' · '+str(p.minutes)+'분</label>').join('')+'</div></details>';
+    if(q.id==='03' && q.dates){
+      const choose=q.dates.length>1?'<label>계약 만료일 <select data-dl-expiry>'+options(q.dates,q.date)+'</select></label>':'';
+      if(!q.options?.length)return choose;
+      return choose+'<details class="dl-keep"'+(keep.length?' open':'')+'><summary>재계약을 가정해요 · '+keep.length+'명 선택</summary><div>'+
+        q.options.map(p=>'<label><input type="checkbox" data-dl-keep="'+str(p.id)+'"'+(!p.id?' disabled':'')+(p.kept?' checked':'')+'> '+str(p.name)+' · '+(p.minutes==null?'분 미확인':str(p.minutes)+'분')+'</label>').join('')+'</div></details>';
     }
     if(q.id==='05'){
       const names=(d.squad||[]).filter(p=>p&&p.name&&!p.keeper&&p.minutes>=450).map(p=>p.name);
@@ -593,7 +598,8 @@
     });
     v.addEventListener('change',ev=>{
       const t=ev.target, a=t.dataset;
-      if(a.dlRole!==undefined)role=t.value;
+      if(a.dlExpiry!==undefined){expiryDate=t.value;keep=[];}
+      else if(a.dlRole!==undefined)role=t.value;
       else if(a.dlPair!==undefined)pair[+a.dlPair]=t.value;
       else if(a.dlKeep!==undefined){
         const option=cases.find(q=>q.id==='03')?.options?.find(x=>String(x.id??x.name)===a.dlKeep);
@@ -612,6 +618,7 @@
     state.labTab=tab;
     const needsData=['questions','team','desk'].includes(tab);
     if(needsData && !useModule('labdata',d))return;
+    if(needsData && (!useModule('race',d,true)||!useModule('expiry',d,true)))return;
     if(tab==='desk' && !useModule('labdesk',d))return;
     labLeagueStyle(); labLeagueLoad(d);
     var league = labLeague(d);
@@ -704,7 +711,7 @@
     // A clean view can reopen without a render. Refresh an expired miss or legacy baseline,
     // never a cached card deck or the hidden room.
     window.addEventListener('yagobi:view', function () {
-      if (state.view === 'lab' && state.data) { labLeagueLoad(state.data); labTeamsLoad(state.data); }
+      if (state.view === 'lab' && state.data) { if(unavailable.size){unavailable.clear();refresh();return;} labLeagueLoad(state.data); labTeamsLoad(state.data); }
     });
     v.addEventListener('click', function (e) {
       var q = e.target.closest && e.target.closest('[data-labbig]'); if (!q) return; var c = q.closest('.card'); if (!c) return; e.stopPropagation();

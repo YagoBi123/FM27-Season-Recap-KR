@@ -261,7 +261,7 @@
         compare+=smallRow([sc.label,fmt('points',sc.pts,true),fmt('max',limit,true),
           Number.isFinite(sc.worst)?sc.worst+'위 이내':'—'],+s.scenario===i?'accent':'');
       }
-      text='보장 범위는 우리 팀 기준이에요. 동점인 팀이 앞선다고 봐요.';
+      text='보장 범위는 승격 계산에서 나온 우리 팀 기준이에요.';
     } else {
       const peers=all.filter(t=>isTeam || (t.group===r.group && t.minutes>=+s.mins));
       caption=isTeam?'리그와 나란히':(roles[r.group]||r.position||'선수')+'끼리 비교';

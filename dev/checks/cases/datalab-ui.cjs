@@ -15,7 +15,7 @@ async function labCases(p) {
   await click('.dl-list [data-dl-q="'+id+'"]');
   const txt=await $('.dl-answer').innerText();
   assert(txt.includes(id)&&!(/NaN|undefined|Infinity|\[object /.test(txt)),txt);
-  if(id==='03'){await click('.dl-keep summary');await click('[data-dl-keep]');assert.match(await $('.dl-keep').innerText(),/1명 선택/)}
+  if(id==='03'){await click('.dl-keep summary');await click('[data-dl-keep="1019"]');assert.match(await $('.dl-keep').innerText(),/1명 선택/);assert.match(await $('.dl-proof').innerText(),/1030분/);await click('[data-dl-keep="1002"]');assert.match(await $('.dl-proof').innerText(),/500분/)}
  }
  console.log('24 answers + contract what-if OK');
  await click('[data-dl-group=player]');await click('.dl-list [data-dl-q="09"]');await $('[data-dl-role]').selectOption('ST');
