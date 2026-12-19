@@ -329,7 +329,24 @@
   M.tick = function (d) { if (OV) return; try { looksTick(d || dat()); } catch (e) { } try { dexGive(); } catch (e) { } try { qrTick(d || dat()); } catch (e) { } };
   // Reuse the room heartbeat. No private timer and no background grants while browsing.
   var lastPulse = 0;
+  // Old scoreboard items lack a lazy stylesheet. Only load their worn
+  // rules in the live match, including when resuming an existing outfit.
+  M.scoreWear = function(m){
+    if (OV || !m?.live || Y.mcOver(m) || !document.body.classList.contains('yg5')) return;
+    var id = Y.shop.eq('sbst');
+    if (!id || /^(nmatch|poster|emblem|kit|wood|flip|dial|tape)$/.test(id) || document.getElementById('ysWearCss')) return;
+    var link = document.createElement('link');
+    link.id = 'ysWearCss'; link.rel = 'stylesheet';
+    link.href = '/v6-shop2-wear.css?b=' + encodeURIComponent(window.BUILD_TAG || '');
+    document.head.appendChild(link);
+  };
   M.pulse = function (d) {
+    if (!OV && d) try {
+      var watch = Y.shop.shop2, match = d.liveMatch?.match;
+      if (watch?.wearEvent) watch.wearEvent(d);
+      else if (watch?.nextKickoff && match?.live && !Y.mcOver(match)) watch.nextKickoff();
+      if (match?.live && document.body.classList.contains('ysw-sbst') && !document.getElementById('ysWearCss')) M.scoreWear(match);
+    } catch (e) { }
     if (OV || !d || d.archive || Date.now() - lastPulse < 2500) return;
     lastPulse = Date.now();
     if (X.isOpen()) return;

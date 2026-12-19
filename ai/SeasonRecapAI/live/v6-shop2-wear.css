@@ -92,3 +92,111 @@ html.overlay #ovRoot.cap.sk-rule .cap-bd::before,
 html.overlay #ovRoot.cap.sk-rule p .con,
 .co-cappv .cappv.cap.sk-rule p .con,
 .ovf-pin.sk-rule p .con { color:#852c38 !important }
+
+/* Live score · legacy and owned scoreboard styles. */
+body:is(.ysk-sbst-minimal,.ysk-sbst-slim,.ysk-sbst-gloss,.ysk-sbst-split,.ysk-sbst-flat,.ysk-sbst-bcast,.ysk-sbst-arcade,
+ .ysk-sbst-neon,.ysk-sbst-led,.ysk-sbst-glitch,.ysk-sbst-sakura,.ysk-sbst-synth,.ysk-sbst-chrome,.ysk-sbst-ice,
+ .ysk-sbst-flame,.ysk-sbst-scarf,.ysk-sbst-storm,.ysk-sbst-holo,.ysk-sbst-night,.ysk-sbst-aurora,.ysk-sbst-gold,
+ .ysk-sbst-galaxy,.ysk-sbst-champ,.ysk-sbst-cosmic,.ysk-sbst-phoenix,.ysk-sbst-dragon,.ysk-sbst-eclipse) #y5Match.ym-live .ym-score {
+  --ys2-live:1;
+  padding:.45em .95em; border-radius:.55em;
+  box-shadow:inset 0 0 0 1px #ffffff42,0 3px 7px #0004;
+}
+body:is(.ysk-sbst-minimal,.ysk-sbst-slim,.ysk-sbst-gloss,.ysk-sbst-split,.ysk-sbst-flat,.ysk-sbst-bcast,.ysk-sbst-arcade,
+ .ysk-sbst-neon,.ysk-sbst-led,.ysk-sbst-glitch,.ysk-sbst-sakura,.ysk-sbst-synth,.ysk-sbst-chrome,.ysk-sbst-ice,
+ .ysk-sbst-flame,.ysk-sbst-scarf,.ysk-sbst-storm,.ysk-sbst-holo,.ysk-sbst-night,.ysk-sbst-aurora,.ysk-sbst-gold,
+ .ysk-sbst-galaxy,.ysk-sbst-champ,.ysk-sbst-cosmic,.ysk-sbst-phoenix,.ysk-sbst-dragon,.ysk-sbst-eclipse) #y5Match.ym-live .ym-hero .ym-score :is(strong,span) { color:inherit!important }
+
+/* Four retired variants inherit the flat design, as in the shop ledger. */
+body:is(.ysk-sbst-minimal,.ysk-sbst-slim,.ysk-sbst-gloss,.ysk-sbst-split,.ysk-sbst-flat) #y5Match.ym-live .ym-score {
+  color:white; background:#14161c; border-radius:3px; box-shadow:inset 0 -3px var(--ym-a);
+}
+body.ysk-sbst-bcast #y5Match.ym-live .ym-score {
+  color:#0b1020; background:linear-gradient(white,#e3e8f0); border-radius:3px;
+  box-shadow:inset 5px 0 var(--ym-a),inset -5px 0 var(--ym-b),0 4px 0 #0b1020;
+}
+body.ysk-sbst-arcade #y5Match.ym-live .ym-score {
+  color:#ffe066; background:#0d0b24; border-radius:0; font-family:Consolas,monospace;
+  box-shadow:0 0 0 3px #654bd2,0 0 0 5px #000; text-shadow:2px 2px #e0306a,-1px -1px #2bd4ff;
+}
+body.ysk-sbst-neon #y5Match.ym-live .ym-score {
+  color:#fff6ff; background:#0a0414; box-shadow:inset 0 0 0 2px #ff3df2,0 0 10px #2bf0ff;
+  text-shadow:0 0 8px #ff3df2;
+}
+body.ysk-sbst-led #y5Match.ym-live .ym-score {
+  color:#ffb21e; background:radial-gradient(#332514 1px,transparent 1.3px) 0 0/4px 4px #050505;
+  font-family:Consolas,monospace; text-shadow:0 0 6px #ff9500aa;
+}
+body.ysk-sbst-glitch #y5Match.ym-live .ym-score {
+  color:white; background:repeating-linear-gradient(#09051a 0 3px,#25122a 3px 4px);
+  border-radius:0; text-shadow:2px 0 #ff00c8,-2px 0 #00fff0;
+}
+body.ysk-sbst-sakura #y5Match.ym-live .ym-score {
+  color:#fff0f6; background:radial-gradient(ellipse at 9% 16%,#ffbdd7 3%,transparent 4%),
+    radial-gradient(ellipse at 91% 84%,#ffbdd7 3%,transparent 4%),linear-gradient(110deg,#512041,#8d3055);
+  box-shadow:inset 0 0 0 1px #f5b7d4; text-shadow:0 2px #832646;
+}
+body.ysk-sbst-synth #y5Match.ym-live .ym-score {
+  color:#ffe1f5; background:linear-gradient(#1a0638,#530b63 80%,#922861);
+  box-shadow:inset 0 2px #87deff,inset 0 -3px #ff8a3d; text-shadow:0 2px #ff2e88;
+}
+body.ysk-sbst-chrome #y5Match.ym-live .ym-score {
+  color:#eef2f7; background:linear-gradient(#4b525d,#262b33 48%,#14171c 52%,#3a404a);
+  box-shadow:0 0 0 2px #c9cfd7,0 0 0 4px #4b525d; text-shadow:0 -1px #000;
+}
+body.ysk-sbst-ice #y5Match.ym-live .ym-score {
+  color:#0a2d4a; background:repeating-linear-gradient(130deg,#fff7 0 1px,transparent 1px 15px),linear-gradient(#f8ffff,#91d8ff);
+  box-shadow:inset 0 0 0 2px white,0 0 9px #9ceaff88;
+}
+body.ysk-sbst-flame #y5Match.ym-live .ym-score {
+  color:#ffe9a8; background:radial-gradient(ellipse at bottom,#891c07,#2a0703 65%);
+  box-shadow:inset 0 -3px #ff7a1f,0 3px 10px #ff3d0080; text-shadow:0 0 6px #ff4d00;
+}
+body.ysk-sbst-scarf #y5Match.ym-live .ym-score {
+  color:#0b1020; background:repeating-linear-gradient(115deg,var(--ym-a) 0 8px,var(--ym-b) 8px 16px) top/100% 6px no-repeat,
+    repeating-linear-gradient(115deg,var(--ym-a) 0 8px,var(--ym-b) 8px 16px) bottom/100% 6px no-repeat #fafafa;
+}
+body.ysk-sbst-storm #y5Match.ym-live .ym-score {
+  color:#f4f8ff; background:linear-gradient(113deg,#13204c 80%,#729eff 81%,#13204c 83%);
+  box-shadow:inset 0 0 0 1px #9bb7ff,0 0 11px #3d6dffac; text-shadow:0 0 9px #7fb0ff;
+}
+body.ysk-sbst-holo #y5Match.ym-live .ym-score {
+  color:#f2feff; background:linear-gradient(110deg,#431749,#003942,#323017); text-shadow:-1px 0 #ff00be,1px 0 #00f0ff;
+  box-shadow:inset 0 0 0 1px #78f0ff,0 0 10px #00e5ff44;
+}
+body.ysk-sbst-night #y5Match.ym-live .ym-score {
+  color:white; background:radial-gradient(ellipse at top,#38506b,#081325 74%);
+  box-shadow:inset 0 2px #f2f9ff,inset 0 -3px #288060; text-shadow:0 0 9px #fffce688;
+}
+body.ysk-sbst-aurora #y5Match.ym-live .ym-score {
+  color:#f2fffb; background:linear-gradient(124deg,#00272d,#00544c 34%,#2c275e 72%,#443673);
+  box-shadow:inset 0 2px #66ffca,0 0 8px #658AFF99; text-shadow:0 0 7px #5effc480;
+}
+body.ysk-sbst-gold #y5Match.ym-live .ym-score {
+  color:#3d2903; background:linear-gradient(#fff1b8,#f2c94c 30%,#d4a546 62%,#e7b84a);
+  box-shadow:inset 0 2px #fff8d6,inset 0 -3px #7a5308,0 0 9px #ffcf5377;
+}
+body.ysk-sbst-galaxy #y5Match.ym-live .ym-score {
+  color:#fff6d0; background:repeating-radial-gradient(ellipse farthest-corner at 25% 90%,#211043,#522781 18%,#24134c 24%);
+  text-shadow:0 0 8px #c4b5fd;
+}
+body.ysk-sbst-champ #y5Match.ym-live .ym-score {
+  color:#1e2a5a; background:linear-gradient(#fff5ce,#f7cc69); box-shadow:0 0 0 3px #1e2a5a,0 0 0 5px #ffdf66;
+  border-radius:1.2em;
+}
+body.ysk-sbst-cosmic #y5Match.ym-live .ym-score {
+  color:white; background:radial-gradient(#bda6ff 1px,transparent 1.5px) 0 0/27px 22px,
+    radial-gradient(ellipse at 30% 20%,#5925a0,#312e81 40%,#0b0620 80%); text-shadow:0 0 8px #c4b5fd;
+}
+body.ysk-sbst-phoenix #y5Match.ym-live .ym-score {
+  color:#ffe27d; background:linear-gradient(40deg,#b04107,transparent 27%),linear-gradient(-40deg,#b04107,#480e04 27%);
+  box-shadow:inset 0 0 0 2px #ffd23e,0 0 10px #ff7a1f88; border-radius:1em 1em 2em 2em;
+}
+body.ysk-sbst-dragon #y5Match.ym-live .ym-score {
+  color:#fff3d6; background:radial-gradient(ellipse at top,#74160d,#2b0903);
+  box-shadow:inset 4px 0 #ffb21e,inset -4px 0 #ffb21e; text-shadow:0 2px #f34b04;
+}
+body.ysk-sbst-eclipse #y5Match.ym-live .ym-score {
+  color:white; background:#0b0816; border-radius:50%;
+  box-shadow:0 0 0 1px #fffbe8,0 0 0 3px #cb852e,0 0 13px #ffecaa99;
+}

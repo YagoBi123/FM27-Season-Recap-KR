@@ -43,18 +43,18 @@ body.ysk-sbst-emblem .sbs{--skbg:linear-gradient(180deg,#3a3f47,#15171b);--skac:
 
 /* FM 판은 양쪽 팀 띠 대신 배경 한 장을 쓰고, 반반 판은 점수 상자만 분리한다.
    #main 안의 실전 점수판에만 적용해 경기 모듈과 상점의 로드 순서에 영향받지 않는다. */
-body.ysk-sbst-nmatch .sbh {
+body.ysk-sbst-nmatch :is(.sbh,#y5Match.ym-live .ym-hero) {
   --s9-panel:radial-gradient(ellipse 38% 90% at 17% -18%,#b8ddff52,transparent 78%),
     radial-gradient(ellipse 38% 90% at 83% -18%,#b8ddff52,transparent 78%),linear-gradient(#101d34,#05070d);
   --s9-face:#08111f;
   --s9-edge:inset 0 0 0 1px #6982a0,0 0 16px #b7deff30;
 }
-body.ysk-sbst-poster .sbh {
+body.ysk-sbst-poster :is(.sbh,#y5Match.ym-live .ym-hero) {
   --s9-panel:radial-gradient(circle,#60472e24 1px,transparent 1.4px) 0 0/6px 6px,#f5efe0;
   --s9-face:#fffaf0;
   --s9-edge:inset 0 0 0 2px #231d12,4px 4px 0 #231d12;
 }
-body.ysk-sbst-emblem .sbh {
+body.ysk-sbst-emblem :is(.sbh,#y5Match.ym-live .ym-hero) {
   --s9-panel:repeating-linear-gradient(90deg,#ffffff0a 0 1px,transparent 1px 4px),linear-gradient(#30353c,#16181d 70%,#22242a);
   --s9-face:linear-gradient(#34383f,#141618 60%,#282c31);
   --s9-edge:inset 0 0 0 2px #d6b25e,inset 0 0 0 4px #14171c;
@@ -85,6 +85,46 @@ body.ysk-sbst-kit :is(#sbSlim,.sbd-wrap) .sbh.sbbc.sbbar.sbbar.sbbar.sbbar .sbh-
 body.ysk-sbst-kit .sbs{--skbg:#161616;--skac:#fff}
 .sh-sbst.k-kit .t{background:repeating-linear-gradient(90deg,var(--c) 0 7px,color-mix(in srgb,var(--c) 68%,#fff) 7px 14px);text-shadow:0 1px 2px #000}
 
+/* 경기 한눈에. 구단색은 실제로 받은 값 한 가지를 쓴다. */
+body.ysk-sbst-kit #y5Match.ym-live .ym-hero {
+  --s9-panel:repeating-linear-gradient(90deg,color-mix(in srgb,var(--ym-shirt) 28%,#0c1526) 0 7%,
+    color-mix(in srgb,var(--ym-shirt) 17%,#070d1a) 7% 14%);
+  --s9-face:#121926;
+  --s9-edge:0 0 0 2px #fff,0 0 0 5px #121926;
+}
+body:is(.ysk-sbst-nmatch,.ysk-sbst-poster,.ysk-sbst-emblem,.ysk-sbst-kit) #y5Match.ym-live .ym-hero {
+  background:var(--s9-panel)!important;border-color:var(--s9-rim,#a8c5df);
+}
+body:is(.ysk-sbst-nmatch,.ysk-sbst-poster,.ysk-sbst-emblem,.ysk-sbst-kit) #y5Match.ym-live .ym-score {
+  --ys2-live:1;
+  padding:.56em 1em;
+  border-radius:5px;background:var(--s9-face);box-shadow:var(--s9-edge);
+}
+body:is(.ysk-sbst-nmatch,.ysk-sbst-emblem,.ysk-sbst-kit) #y5Match.ym-live .ym-hero .ym-score strong {color:#fff}
+body.ysk-sbst-nmatch #y5Match.ym-live .ym-pair {
+  background:linear-gradient(90deg,color-mix(in srgb,var(--ym-shirt) 32%,#081426),#162440 48%,#203156);
+  box-shadow:0 -1px #8aabce70,0 1px #8aabce70;
+}
+body.ysk-sbst-nmatch #y5Match.ym-live .ym-score {position:relative}
+body.ysk-sbst-nmatch #y5Match.ym-live .ym-score::before {
+  content:"";position:absolute;bottom:calc(100% + 3px);left:10%;right:10%;height:10px;
+  background:radial-gradient(circle,#fff 0 1.5px,transparent 2px) center/8px 5px;
+  filter:drop-shadow(0 0 3px #bbe0ff);pointer-events:none;
+}
+body.ysk-sbst-poster #y5Match.ym-live .ym-hero {--s9-rim:#992938}
+body.ysk-sbst-poster #y5Match.ym-live .ym-hero :is(header,header strong,footer,.ym-score strong,.ym-score span) {color:#231d12}
+body.ysk-sbst-poster #y5Match.ym-live .ym-hero header strong::before {background:#992938}
+body.ysk-sbst-poster #y5Match.ym-live .ym-hero footer button {background:#231d12;color:#fff}
+body.ysk-sbst-poster #y5Match.ym-live .ym-pair {
+  background:radial-gradient(circle,#0003 1px,transparent 1.5px) 0 0/6px 6px,linear-gradient(112deg,#8c2431 50%,#232d3b 50%);
+  box-shadow:0 -2px #231d12,0 2px #231d12;
+}
+body.ysk-sbst-poster #y5Match.ym-live .ym-score {border-radius:0}
+body.ysk-sbst-emblem #y5Match.ym-live .ym-hero {--s9-rim:#d6b25e}
+body.ysk-sbst-emblem #y5Match.ym-live .ym-score strong {text-shadow:0 2px #101113,0 3px #8b95a5}
+body.ysk-sbst-emblem #y5Match.ym-live .ym-score span {color:#ffe3a3}
+body.ysk-sbst-kit #y5Match.ym-live .ym-pair {border-block:1px dashed #ffffff70}
+
 /* ─────────── 흐름 그래프 (flow) — the three lines ─────────── */
 :is(body.ysk-flow-nmatch :is(.mtc-live.full,#sbSlim),.sh-flow.ysk-flow-nmatch) .ln.us{stroke:#e879f9;filter:drop-shadow(0 0 3px #e879f9)}
 :is(body.ysk-flow-nmatch :is(.mtc-live.full,#sbSlim),.sh-flow.ysk-flow-nmatch) .ln.them{stroke:#22d3ee;filter:drop-shadow(0 0 3px #22d3ee)}
@@ -114,10 +154,12 @@ body.ysk-flow-emblem :is(.mtc-live.full,#sbSlim) .su0,body.ysk-flow-emblem :is(.
 :is(body.ysk-xgs-osc,.sh9.ysk-xgs-osc) .mxg .ln.them{stroke:#fbbf24!important;filter:none!important}
 
 /* ─────────── 🟩 포메이션 판 (mxp): the 매치센터 pitch (.mx-pitch) ─────────── */
+body.ysk-mxp-nmatch #y5Match.ym-live .ym-pitch,
 :is(body,.sh9).ysk-mxp-nmatch .mx-pitch.mx-pitch.mx-pitch{background:radial-gradient(50% 42% at 12% 0,rgba(255,255,255,.22),transparent),radial-gradient(50% 42% at 88% 0,rgba(255,255,255,.22),transparent),repeating-linear-gradient(180deg,#1f6b3a 0 8.33%,#24773f 8.33% 16.66%)!important;box-shadow:inset 0 0 60px rgba(0,0,0,.45)}
 :is(body,.sh9).ysk-mxp-nmatch .mx-pitch .mx-lines>*{stroke:rgba(255,255,255,.6)!important}
 :is(body,.sh9).ysk-mxp-nmatch .mx-pitch .mx-r{background:#0b0f17!important;color:#fff!important;box-shadow:0 0 0 1px rgba(255,255,255,.35),0 1px 4px rgba(0,0,0,.5)!important}
 :is(body,.sh9).ysk-mxp-nmatch .mx-pitch .mx-p.star .mx-r{box-shadow:0 0 0 2px #e0f2fe,0 0 10px rgba(224,242,254,.7)!important}
+body.ysk-mxp-poster #y5Match.ym-live .ym-pitch,
 :is(body,.sh9).ysk-mxp-poster .mx-pitch.mx-pitch.mx-pitch{background:linear-gradient(rgba(15,23,42,.07) 1px,transparent 1px) 0 0/16px 16px,linear-gradient(90deg,rgba(15,23,42,.07) 1px,transparent 1px) 0 0/16px 16px,#eceff2!important;box-shadow:inset 0 0 0 3px #1e293b}
 :is(body,.sh9).ysk-mxp-poster .mx-pitch .mx-lines>*{stroke:#1e293b!important;stroke-width:2!important}
 :is(body,.sh9).ysk-mxp-poster .mx-pitch .mx-f{background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.5),transparent 45%),var(--club-acc,var(--acc,#1e3ab1))!important;box-shadow:0 3px 4px rgba(0,0,0,.4)!important}
@@ -125,6 +167,7 @@ body.ysk-flow-emblem :is(.mtc-live.full,#sbSlim) .su0,body.ysk-flow-emblem :is(.
 :is(body,.sh9).ysk-mxp-poster .mx-pitch .mx-t :is(b,span,em){color:#111!important}
 :is(body,.sh9).ysk-mxp-poster .mx-pitch .mx-r{background:#fff!important;color:#111!important;border:1px solid #1e293b;box-shadow:none!important}
 :is(body,.sh9).ysk-mxp-poster .mx-pitch .mx-p.star .mx-r{background:#fde047!important}
+body.ysk-mxp-emblem #y5Match.ym-live .ym-pitch,
 :is(body,.sh9).ysk-mxp-emblem .mx-pitch.mx-pitch.mx-pitch{background:repeating-linear-gradient(0deg,rgba(56,189,248,.07) 0 1px,transparent 1px 4px),radial-gradient(70% 60% at 50% 50%,rgba(56,189,248,.2),transparent),#020617!important;box-shadow:inset 0 0 0 1px #38bdf8,inset 0 0 18px rgba(14,165,233,.45)}
 :is(body,.sh9).ysk-mxp-emblem .mx-pitch .mx-lines>*{stroke:#38bdf8!important;filter:drop-shadow(0 0 3px #38bdf8)}
 :is(body,.sh9).ysk-mxp-emblem .mx-pitch .mx-f{background:linear-gradient(135deg,#38bdf8,#0e7490)!important;box-shadow:0 0 12px rgba(56,189,248,.45)!important}
@@ -132,6 +175,23 @@ body.ysk-flow-emblem :is(.mtc-live.full,#sbSlim) .su0,body.ysk-flow-emblem :is(.
 :is(body,.sh9).ysk-mxp-emblem .mx-pitch .mx-r{background:rgba(2,6,23,.9)!important;color:#7dd3fc!important;box-shadow:0 0 0 1px #38bdf8!important}
 :is(body,.sh9).ysk-mxp-emblem .mx-pitch .mx-p.star .mx-r{color:#fde68a!important;box-shadow:0 0 0 1.5px #fbbf24,0 0 10px rgba(251,191,36,.6)!important}
 html.yl-lite :is(body,.sh9)[class*="ysk-mxp-"] .mx-pitch .mx-lines>*{filter:none!important}
+
+/* 경기 한눈에는 같은 바탕에 등번호와 선수명을 직접 그린다. */
+body:is(.ysk-mxp-nmatch,.ysk-mxp-poster,.ysk-mxp-emblem) #y5Match.ym-live .ym-pitch {
+  --ys2-live:1;
+}
+body:is(.ysk-mxp-nmatch,.ysk-mxp-poster,.ysk-mxp-emblem) #y5Match.ym-live .ym-pitch button>b {
+  border-radius:2px;padding-inline:.22em;text-shadow:none;
+}
+body.ysk-mxp-nmatch #y5Match.ym-live .ym-pitch button>b {color:white;background:#0b171e}
+body.ysk-mxp-nmatch #y5Match.ym-live .ym-pitch button>i {background:#fff;color:#123629;border-color:#042518}
+body.ysk-mxp-poster #y5Match.ym-live .ym-pitch svg {color:#1e293b;opacity:.68}
+body.ysk-mxp-poster #y5Match.ym-live .ym-pitch button>i {background:#98232f;color:white;border-color:#fff;box-shadow:1px 2px #1e293b}
+body.ysk-mxp-poster #y5Match.ym-live .ym-pitch button>b {background:#fff;color:#131c2a;box-shadow:0 0 0 1px #1e293b,2px 2px #1e293b}
+body.ysk-mxp-poster #y5Match.ym-live .ym-pitch button>small {background:#1e293b;color:white}
+body.ysk-mxp-emblem #y5Match.ym-live .ym-pitch svg {color:#42c4f9;opacity:.86}
+body.ysk-mxp-emblem #y5Match.ym-live .ym-pitch button>i {background:linear-gradient(#b3edff,#48c4fc);color:#081925;border-color:#c5f0ff;box-shadow:0 0 10px #38bdf85c}
+body.ysk-mxp-emblem #y5Match.ym-live .ym-pitch button>b {background:#03091e;color:#c3eeff}
 
 /* ─────────── 🏷 시즌 N호 태그 (ntag): '시즌 N호' on the band's scorer lines and the slim bar. Milestone goals (10·20·25·30·40·50호) glow once (em.ys-ms). ─────────── */
 :is(body.ysk-ntag-nmatch,.sh9.ysk-ntag-nmatch) :is(.sbh.sbbc .sbh-sl em,.sbs-gl em){background:linear-gradient(135deg,#a855f7,#fbbf24)!important;color:#fff!important;box-shadow:0 0 8px rgba(251,191,36,.45)!important;text-shadow:0 1px 1px rgba(0,0,0,.35)}
@@ -273,3 +333,53 @@ html body.ysk-ovng-neon.ysk-ovng-neon.ysk-ovng-neon.ysk-ovng-neon.ysk-ovng-neon.
 html body.ysk-ovng-hand.ysk-ovng-hand.ysk-ovng-hand.ysk-ovng-hand.ysk-ovng-hand.ysk-ovng-hand .ybng-pin,.ovpv .ysk-ovng-hand .ybng-pin,.sh9.ysk-ovng-hand .ybng-pin{background:#fefce8 linear-gradient(transparent 17px,rgba(59,130,246,.25) 18px) 0 0/100% 18px!important;color:#1e3a8a!important;font-family:"Segoe Print","Comic Sans MS",cursive!important;border-radius:3px!important}
 html body.ysk-ovng-hand.ysk-ovng-hand.ysk-ovng-hand.ysk-ovng-hand.ysk-ovng-hand.ysk-ovng-hand .ybng-pin *,.ovpv .ysk-ovng-hand .ybng-pin *,.sh9.ysk-ovng-hand .ybng-pin *{color:#1e3a8a!important;font-family:inherit!important}
 html body.ysk-ovng-hand.ysk-ovng-hand.ysk-ovng-hand.ysk-ovng-hand.ysk-ovng-hand.ysk-ovng-hand .ybng-pin :is(button,.fc-plink),.ovpv .ysk-ovng-hand .ybng-pin :is(button,.fc-plink),.sh9.ysk-ovng-hand .ybng-pin :is(button,.fc-plink){background:transparent!important;border:1.5px solid #1e3a8a!important;border-radius:12px 9px 13px 8px!important;box-shadow:none!important}
+
+/* Live stats and league · round 9. Keep all data widths and the opponent row intact. */
+body:is(.ysk-mcst-tv,.ysk-mcst-led,.ysk-mcst-chalk) #y5Match.ym-live .ym-bars {
+  --ys2-live:1;
+}
+body:is(.ysk-mcst-tv,.ysk-mcst-led,.ysk-mcst-chalk) #y5Match.ym-live .ym-bars span {
+  height:clamp(7px,1vh,11px); border-radius:1px!important;
+}
+body:is(.ysk-mcst-tv,.ysk-mcst-led,.ysk-mcst-chalk) #y5Match.ym-live .ym-bars i {
+  mask:none; transform:none; background:var(--ys-left)!important;
+}
+body:is(.ysk-mcst-tv,.ysk-mcst-led,.ysk-mcst-chalk) #y5Match.ym-live .ym-bars em+span i {
+  background:var(--ys-right)!important;
+}
+body.ysk-mcst-tv #y5Match.ym-live .ym-bars {
+  --ys-left:linear-gradient(90deg,color-mix(in srgb,var(--ym-a) 70%,#000),var(--ym-a));
+  --ys-right:linear-gradient(90deg,var(--ym-b),color-mix(in srgb,var(--ym-b) 70%,#000));
+}
+body.ysk-mcst-tv #y5Match.ym-live .ym-bars span {transform:skewX(-18deg)}
+body.ysk-mcst-chalk #y5Match.ym-live .ym-bars {
+  --ys-left:repeating-linear-gradient(95deg,#f1f5f0 0 3px,transparent 3px 5px);
+  --ys-right:repeating-linear-gradient(85deg,#aed5c6 0 3px,transparent 3px 5px);
+}
+body.ysk-mcst-chalk #y5Match.ym-live .ym-bars span {background:#153e33}
+body.ysk-mcst-led #y5Match.ym-live .ym-bars {
+  --ys-left:repeating-linear-gradient(90deg,#ffbf3c 0 5px,transparent 5px 7px);
+  --ys-right:repeating-linear-gradient(90deg,#ec9050 0 5px,transparent 5px 7px);
+}
+body.ysk-mcst-led #y5Match.ym-live .ym-bars span {background:#261c0e}
+body.ysk-mcst-led #y5Match.ym-live .ym-bars b {font-family:Consolas,monospace}
+body:is(.ysk-mclt-sheet,.ysk-mclt-tv,.ysk-mclt-scout) #y5Match.ym-live .ym-league tr.ours {
+  --ys2-live:1;
+}
+body:is(.ysk-mclt-sheet,.ysk-mclt-tv,.ysk-mclt-scout) #y5Match.ym-live .ym-league tr.ours :is(td,div,b) {
+  color:inherit!important; background:transparent;
+}
+body.ysk-mclt-sheet #y5Match.ym-live .ym-league tr.ours {
+  color:#14532d; background:#dcfce7;
+}
+body.ysk-mclt-sheet #y5Match.ym-live .ym-league tr.ours td {box-shadow:inset 0 1px #86efac,inset -1px -1px #86efac}
+body.ysk-mclt-tv #y5Match.ym-live .ym-league tr.ours {
+  color:#fff; background:linear-gradient(100deg,color-mix(in srgb,var(--club-acc,var(--ym-a)) 30%,#0a1629),#10233e);
+}
+body.ysk-mclt-tv #y5Match.ym-live .ym-league tr.ours td:first-child {box-shadow:inset 4px 0 var(--club-acc,var(--ym-a))}
+body.ysk-mclt-scout #y5Match.ym-live .ym-league tr.ours {
+  color:#3b2f1a; background:#f5f0e1; font-family:Georgia,Batang,serif;
+}
+body.ysk-mclt-scout #y5Match.ym-live .ym-league tr.ours td:last-child {
+  outline:2px solid #b91c1c; outline-offset:-3px; border-radius:50%;
+}
