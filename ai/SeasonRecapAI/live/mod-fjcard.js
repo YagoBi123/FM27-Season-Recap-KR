@@ -404,7 +404,10 @@
       if (!Array.isArray(b?.rows)) continue;
       const div=compKey(d.liveMatch?.division || d.division || d.stats?.leagueName || d.stats?.division);
       if (!rank.cup && [b.division,b.leagueName].some(v=>v && div && compKey(v)!==div)) { why('div='+compKey(b.division||b.leagueName),b); continue; }
-      const k=[b.key,b.type,b.title,b.titleLong].join(' ');
+      // race-title-v1 (PC kit9 m6: why=g:none:n=18, every board passed over by the word filter): FM's long header can add words like
+      //   'PK'/'페널티' to the plain goals board; like the 홈 leaders board, judge by the short header, the long one only when it is empty.
+      const k=[b.key,b.type,b.title||b.titleLong].join(' ');
+      if (/goal|득점|골|assist|도움/i.test(k) && /expected|기대|평균|당|90|%|xG|xA|conceded|own\s*goal|자책|[+&/]|공격포인트|penalt|페널티|승부차기|\bPK\b|headers?|헤더|프리킥|free\s*kick|실점|취소|팀|team/i.test(k)) why('word',{key:String(b.title||b.titleLong||'').slice(0,18)});
       if (/expected|기대|평균|당|90|%|xG|xA|conceded|own\s*goal|자책|[+&/]|공격포인트|penalt|페널티|승부차기|\bPK\b|headers?|헤더|프리킥|free\s*kick|실점|취소|팀|team/i.test(k)) continue;   // rank-team-v1: FM's '팀득점' board = players with their TEAM's goals
       const a=/assist|도움|어시스트/i.test(k), g=/goal|득점|골/i.test(k);
       if (a!==assist || (!a&&!g) || (a&&g)) continue;
@@ -428,7 +431,7 @@
       }
     }
     rows.sort((x,y)=>y.v-x.v);
-    if (!rows.length) { why('none',{key:'n='+boards.length}); return []; }
+    if (!rows.length) { why('none',{key:'n='+boards.length}); if (!assist) why('titles '+boards.map(x=>String(x?.title||x?.titleLong||'-').slice(0,8)).join('/').slice(0,90),{key:''}); return []; }
     const norm=n=>cn(n).toLowerCase().replace(/\./g,' ').replace(/\s+/g,' ').trim();
     const who=norm(player), last=ln(who), id=fjOne(d.squad,'name',cn(player))?.id;
     // LiveStats supplies unranked rows. If a scoped source has explicit ranks,
