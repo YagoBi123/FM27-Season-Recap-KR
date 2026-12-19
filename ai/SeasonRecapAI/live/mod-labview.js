@@ -2,7 +2,37 @@
 (function (Y) {
   'use strict';
   Y.mods.labview = function ({state, matchOnNow, labLeagueKey, api, LAB_M, labLeagueMetric, labLeagueScore, num, esc, labExpPts, clubLogo, loadJson, careerKey, ymd, getSim, zoneLabel, pct, md, zoneCuts, teamLogo, labCardScope, labCardHtml, labCards, $, toast, labPins, seedOf, el, loadMod, setMode, showView, saveJson, cleanName, perfAll, labLeague, labPlayers, posName, faceHtml, labFormTable, modPiece, gx7Slot, matchLogKey, mcThisSeason, isFriendlyComp}) {
+  const shared=Y.mods.labShared || (Y.mods.labShared={});
+  const preseason=d=>d.phase==='preseason'||d.phase==='pre';
+  // Cards, percentiles, player maps and comparisons all call the legacy ID-only
+  // labPlayers. Scope its inputs without changing the live or archived snapshot.
+  function labSource(d) {
+    const src=d.stats;
+    if (!src) return d;
+    const date=String(src.date||'').slice(0,10), today=String(d.gameDate||'').slice(0,10);
+    if (preseason(d) || src.club && src.club!==d.club || src.season && src.season!==d.season ||
+        src.career && src.career!==d.career && src.career!==d.careerRaw ||
+        date && (!/^\d{4}-\d\d-\d\d$/.test(date) || !Number.isFinite(Date.parse(date)) ||
+        new Date(date).toISOString().slice(0,10)!==date || today && date>today))
+      return {...d,stats:null};
+    if (!Array.isArray(src.players)) return {...d,stats:{...src,players:[]}};
+    const squad=(d.squad||[]).filter(p=>p && p.name);
+    const byPlayer=new Map();
+    for (const row of src.players) {
+      if (!row?.name || !row.s) continue;
+      const found=squad.filter(p=>cleanName(p.name)===cleanName(row.name) &&
+        (row.id==null || p.id==null || String(row.id)===String(p.id)));
+      if (found.length!==1) continue;
+      const p=found[0];
+      if (p.id!=null && squad.some(q=>q!==p && String(q.id)===String(p.id))) continue;
+      byPlayer.set(p,byPlayer.has(p)?null:{...row,id:p.id,name:p.name});
+    }
+    return {...d,stats:{...src,players:[...byPlayer.values()].filter(Boolean)}};
+  }
+  shared.source=labSource;
+  shared.events=mcThisSeason;
   function labLeagueLoad(d) {
+    if (preseason(d) || d.archive) return;
     var career = d.careerRaw || d.career, day = String(d.gameDate || '').slice(0, 10);
     if (state.view !== 'lab' || !career || !day || !d.division || matchOnNow()) return;
     var key = labLeagueKey(d), memo = state.labLeagueDay;
@@ -95,7 +125,7 @@
     if (!pref) { try { pref = localStorage.getItem('yagobi.lab.base'); } catch (e) { } }
     var names = { CB: '센터백', FB: '풀백·윙백', CM: '중앙 미드필더', W: '윙어', AM: '공격형 미드필더', ST: '공격수' };
     var keys = ctx.keys.slice(0, 10), labels = {};
-    if(!b && !keys.some(k=>Number.isFinite(who.v[k])))keys=['goals','assists'];
+    if(!keys.some(k=>Number.isFinite(who.v[k])))keys=['goals','assists'];
     LAB_M.forEach(function (m) { labels[m[0]] = m[1]; });
     var available = !!(p.minutes >= 450 && g && b && keys.some(function (k) { return labLeagueMetric(b, g, k, who.v[k]); }));
     var league = available && pref !== 'sq', pool = list, basis, hint = '';
@@ -111,7 +141,7 @@
     var rows = [];
     keys.forEach(function (k, i) {
       var x = who.v[k], r;
-      if (!Number.isFinite(x) || (b && !Object.keys(b.q).some(function (pos) { return b.q[pos] && b.q[pos][k]; }))) return;
+      if (!Number.isFinite(x)) return;
       if (league) r = labLeagueMetric(b, g, k, x);
       else {
         var a = pool.map(function (z) { return z.v[k]; }).filter(Number.isFinite)
@@ -280,6 +310,7 @@
     return '<div class="lab-fin-in"><div class="fin-goals">' + gHtml + '</div>' + sch + rvHtml + '</div>';
   }
   function labTeamsLoad(d,anyScope) {
+    if (preseason(d) || d.archive) return;
     if (state.view !== 'lab' || matchOnNow() || (!anyScope && (state.labTab !== 'team' || labCardScope(d) !== 'lg'))) return;
     var memo = state.labLeagueDay, career = d.careerRaw || d.career, day = String(d.gameDate || '').slice(0, 10);
     if (!career || !day || !memo || memo.key !== labLeagueKey(d) || memo.teams || memo.teamsBusy || Date.now() < memo.teamsRetry) return;
@@ -305,6 +336,7 @@
   // The ranking order belongs to the question. Feed the existing deck renderer
   // plain labels and escaped values, including the popup, pin picker and export.
   function allCards(d){
+    d=labSource(d);
     const base=labCards(d), league=labCardScope(d)==='lg';
     const ranks=['01','02','03','06','08','09','11','12','13','16','17','18','19','20','21','23','24'];
     const teamRanks=['01','08','11','12','13'];
@@ -375,7 +407,7 @@
   }
   function labOpenCard(c) {
     if (!c) return; var old = document.querySelector('.lab-ov'); if (old) old.remove();
-    var ov = el('<div class="tw-ov lab-ov"><div class="tw-box lab-box"><button type="button" class="tw-x" aria-label="닫기">✕</button>' + labCardHtml(c, true) + '<div class="lab-acts"><button type="button" class="ghost" data-labsnapbig="1">📷 이미지로 저장</button><button type="button" class="ghost" data-labgo="1">📊 Data Lab 열기</button></div></div></div>').firstChild;
+    var ov = el('<div class="tw-ov lab-ov"><div class="tw-box lab-box"><button type="button" class="tw-x" aria-label="닫기">✕</button>' + labCardHtml(c, true) + '<div class="lab-acts"><button type="button" class="ghost" data-labsnapbig="1">📷 이미지로 저장</button><button type="button" class="ghost" data-labgo="1">📊 데이터 랩 열기</button></div></div></div>').firstChild;
     document.body.appendChild(ov);
     if (c.venue) ov.addEventListener('click', function (e) {
       var b = e.target.closest('[data-labvenue]'); if (b) labSetVenue(b, ov);
@@ -458,8 +490,11 @@
     const fail=()=>{
       delete box.dataset.dlLoading;
       if(optional){unavailable.add(name);refresh();return;}
-      box.innerHTML='<button type="button" class="ghost">잠시 뒤 다시 열어 주세요.</button>';
-      box.firstChild.onclick=()=>renderLab(state.data || d);
+      box.innerHTML='<div class="dl-wait" role="status"><b>자료를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.</b>'+
+        '<button type="button" class="ghost">다시 시도</button><button type="button" class="ghost">선수 비교 열기</button></div>';
+      const [retry,players]=box.querySelectorAll('button');
+      retry.onclick=()=>renderLab(state.data || d);
+      players.onclick=()=>changeTab('player');
     };
     loadMod(name,()=>{
       if(!Y.mods[name])return fail();
@@ -472,12 +507,14 @@
   function refresh(){
     if(state.data && state.view==='lab')renderLab(state.data);
   }
-  function dataset(d,league) {
-    const key=JSON.stringify([d.careerRaw||d.career,d.club,d.season,d.division]);
+  function resetSession(d) {
+    const key=JSON.stringify([d.careerRaw||d.career,d.career,d.club,d.season,d.division,!!d.archive]);
     if(key!==session){
       session=key; expiryDate=''; category='all'; selected=''; keep=[]; role=''; pair=[]; deckFilter='all';
       state.labCard=0; state.labWho=state.labA=state.labB='';
     }
+  }
+  function dataset(d,league) {
     const read=(f,fallback)=>{try{return f()||fallback;}catch(_){return fallback;}};
     const memo=state.labLeagueDay;
     const ctx={
@@ -491,20 +528,24 @@
     return Y.mods.labdata.build(d,ctx);
   }
   function summary(d) {
-    const rows=(d.table||[]).filter(Boolean).sort((a,b)=>a.pos-b.pos);
+    const rows=preseason(d)?[]:(d.table||[]).filter(t=>t?.team).sort((a,b)=>a.pos-b.pos);
     const me=rows.find(t=>t.mine)||rows.find(t=>t.team===d.club);
-    const next=(d.next||[]).filter(g=>g && g.opp && g.league!==false && !isFriendlyComp(g.comp));
-    const remaining=d.status && d.status.remaining;
-    const line=rows.filter(t=>t.zone==='up').pop() || rows.find(t=>t.zone==='europe') || rows[0];
+    const next=Y.mods.labdata.upcoming(d);
+    const remaining=preseason(d)?null:d.status?.remaining;
+    const target=cases[0]?.scenarios?.[0];
+    const line=rows.find(t=>target?.slots && t.pos===target.slots) ||
+      rows.filter(t=>t.zone==='up').pop() || rows.find(t=>t.zone==='europe') || rows[0];
+    const label=target?.slots===line?.pos && target?.goal ? target.goal+' 기준' :
+      line?.zone==='up'?'자동 승격선':line?.pos===1?'선두와 격차':line?.pos+'위와 격차';
     const meaningful=me && okNum(me.played) && me.played>0 && okNum(me.points);
-    const useLine=meaningful && line && okNum(line.points);
+    const useLine=meaningful && line && okNum(line.points) && okNum(line.pos);
     const diff=useLine?me.points-line.points:null;
     const tile=(caption,val,desc,color,flag)=>'<div class="dl-stat"><div><span>'+str(caption)+'</span><small>'+str(flag)+'</small></div><strong class="dl-'+color+'">'+str(val)+'</strong><p>'+str(desc)+'</p></div>';
     const first=next[0];
     return '<div class="dl-kpis">'+
       tile('리그 순위',meaningful && me.pos?me.pos+'위':'집계 전',meaningful && [me.won,me.drawn,me.lost].every(okNum)?me.won+'승 '+me.drawn+'무 '+me.lost+'패':'첫 리그 결과를 기다려요','ink',rows.length?rows.length+'팀':d.season)+
       tile('현재 승점',meaningful?fmt(me.points)+'점':'집계 전',meaningful?'경기당 '+(me.points/me.played).toFixed(2)+'점':'한 경기 뒤부터 계산해요','accent',meaningful?me.played+'경기':'리그')+
-      tile(useLine?(line.zone==='up'?'자동 승격선':line.pos===1?'선두와 격차':line.pos+'위와 격차'):'순위 경계',useLine?(diff===0?'동점':Math.abs(diff)+'점 '+(diff<0?'뒤':'앞')):'집계 전',useLine?line.team+' · '+line.points+'점':'순위표가 필요해요','gold',useLine?line.pos+'위 기준':'리그')+
+      tile(useLine?label:'순위 경계',useLine?(line===me?'우리 팀':diff===0?'동점':Math.abs(diff)+'점 '+(diff<0?'뒤':'앞')):'집계 전',useLine?line.team+' · '+line.points+'점':'순위표가 필요해요','gold',useLine?line.pos+'위 기준':'리그')+
       tile('남은 리그 일정',okNum(remaining)&&remaining>=0?remaining+'경기':'확인 중',first?(first.date?md(first.date)+' · ':'')+first.opp+(first.home===true?' 홈':first.home===false?' 원정':''):remaining===0?'리그 일정이 끝났어요':'대진을 기다려요','ink',okNum(remaining)&&remaining>0?'최대 +'+3*remaining+'점':d.season)+'</div>';
   }
   function gridTable(columns,rows) {
@@ -535,11 +576,12 @@
     if(q.id==='03' && q.dates){
       const choose=q.dates.length>1?'<label>계약 만료일 <select data-dl-expiry>'+options(q.dates,q.date)+'</select></label>':'';
       if(!q.options?.length)return choose;
-      return choose+'<details class="dl-keep"'+(keep.length?' open':'')+'><summary>재계약을 가정해요 · '+keep.length+'명 선택</summary><div>'+
+      const kept=q.options.filter(p=>p.kept).length;
+      return choose+'<details class="dl-keep"'+(kept?' open':'')+'><summary>재계약을 가정해요 · '+kept+'명 선택</summary><div>'+
         q.options.map(p=>'<label><input type="checkbox" data-dl-keep="'+str(p.id)+'"'+(!p.id?' disabled':'')+(p.kept?' checked':'')+'> '+str(p.name)+' · '+(p.minutes==null?'분 미확인':str(p.minutes)+'분')+'</label>').join('')+'</div></details>';
     }
     if(q.id==='05'){
-      const names=(d.squad||[]).filter(p=>p&&p.name&&!p.keeper&&p.minutes>=450).map(p=>p.name);
+      const names=(d.squad||[]).filter(p=>!preseason(d)&&p?.name&&!p.keeper&&p.pos!=='GK'&&!p.loanedOut&&p.minutes>=450).map(p=>p.name);
       if(names.length>=2)return [0,1].map(i=>'<label>선수 '+(i+1)+' <select data-dl-pair="'+i+'"><option value="">자동 선택</option>'+options(names,pair[i])+'</select></label>').join('');
     }
     return '';
@@ -564,8 +606,9 @@
     const related=cases.filter(x=>x!==q&&!x.need&&x.group===q.group).concat(cases.filter(x=>x!==q&&!x.need&&x.group!==q.group)).slice(0,3);
     const detail='<section class="dl-panel dl-explain"><h3>어떻게 읽을까요?</h3><p>'+str(q.detail || q.need || q.source)+'</p><div class="dl-related">'+
       (related.length?'<b>이어 볼 질문</b>'+related.map(x=>'<button type="button" data-dl-q="'+str(x.id)+'">'+str(x.question||x.title)+'　›</button>').join(''):'<p>기록이 쌓이면 관련 질문이 여기에 나와요.</p>')+'</div></section>';
-    const more=rows.length?'<section class="dl-panel dl-proof"><div class="dl-head"><h3>'+(q.id==='01'?'다른 경우는 어떨까요?':'계산에 쓴 기록')+'</h3><span>'+rows.length+'개</span></div>'+gridTable(q.columns||[],rows)+'</section>':'';
-    const upcoming=(d.next||[]).filter(x=>x&&x.opp).slice(0,3);
+    const more=rows.length?'<section class="dl-panel dl-proof"><div class="dl-head"><h3>'+(q.scenarios?'다른 경우는 어떨까요?':'계산에 쓴 기록')+'</h3><span>'+rows.length+'개</span></div>'+gridTable(q.columns||[],rows)+'</section>':'';
+    const upcoming=(d.next||[]).filter(x=>x?.opp && !x.res && x.gf==null && x.ga==null &&
+      (!x.date || !d.gameDate || String(x.date).slice(0,10)>=String(d.gameDate).slice(0,10))).slice(0,3);
     const extra='<section class="dl-panel dl-next"><h3>'+(q.group==='player'?'같은 자리에서 비교해요':'다음 일정')+'</h3>'+
       (q.group==='player'?'<p>선수 탭에서는 시즌 기록과 두 선수의 90분당 값을, 분석 데스크에서는 출전 시간과 평점을 나란히 볼 수 있어요.</p>':
       upcoming.length?gridTable(['날짜','상대','장소'],upcoming.map(g=>[g.date?md(g.date):'–',g.opp,g.home===true?'홈':g.home===false?'원정':'–'])):'<p>예정된 경기가 없어요. 지금까지의 팀 기록은 카드 덱에 있어요.</p>')+
@@ -576,6 +619,7 @@
     state.labTab=t;
     try{localStorage.setItem(pref,t);}catch(_){}
     refresh();
+    view()?.querySelector('[data-labtab][aria-pressed="true"]')?.focus({preventScroll:true});
   }
   function bind(v) {
     v.addEventListener('click',ev=>{
@@ -608,6 +652,8 @@
         keep=t.checked?[...new Set(keep.concat(id))]:keep.filter(v=>v!==id);
       } else return;
       refresh();
+      const control=['data-dl-expiry','data-dl-role','data-dl-pair','data-dl-keep'].find(k=>t.hasAttribute(k));
+      if(control) v.querySelector('['+control+'="'+CSS.escape(t.getAttribute(control))+'"]')?.focus({preventScroll:true});
     });
   }
 
@@ -620,16 +666,18 @@
     if(needsData && !useModule('labdata',d))return;
     if(needsData && (!useModule('race',d,true)||!useModule('expiry',d,true)))return;
     if(tab==='desk' && !useModule('labdesk',d))return;
+    resetSession(d);
+    d=labSource(d);
     labLeagueStyle(); labLeagueLoad(d);
     var league = labLeague(d);
-    var L = [], cards = []; try { L = labPlayers(d); } catch (e) { L = []; }
+    var L = [], cards = []; try { if(!preseason(d)) L = labPlayers(d).filter(x=>x?.p&&!x.p.loanedOut&&x.p.pos!=='GK'); } catch (e) { L = []; }
     cases=needsData?dataset(d,league):[];
     var html = '<div class="dl-top"><div class="lab-tabs" role="group" aria-label="데이터 랩">'+tabs.map(([key,label])=>
       '<button type="button" data-labtab="'+key+'" aria-pressed="'+(tab===key)+'">'+label+'</button>').join('')+
       '</div><span>'+[d.club,d.division,d.season].filter(Boolean).map(str).join('　·　')+'</span></div>';
     var card = function (title, small, inner, cls) { return inner ? '<div class="card ' + (cls || '') + '"><h3>' + title + (small ? '<small>' + small + '</small>' : '') + '<button type="button" class="lab-snap" data-labsnap="1" title="이 카드를 이미지로 저장">📷</button></h3>' + inner + '</div>' : ''; };
     var deckH = '';
-    if (tab === 'team') {
+    if (tab === 'team' && !preseason(d)) {
       labTeamsLoad(d, true);
       try { cards = allCards(d); } catch (e) { cards = []; }
       deckH = filteredDeck(d, cards);
@@ -637,11 +685,11 @@
     var labPair = function (a, b, cls) { var xs = [a, b].filter(Boolean); return xs.length ? '<div class="rvx-grid g2 lab-grid lab-pair ' + cls + (xs.length < 2 ? ' one' : '') + '">' + xs.map(function (x) { return '<div class="rvx-col">' + x + '</div>'; }).join('') + '</div>' : ''; };
     function profile(p){
       const line=(label,value)=>'<div><span>'+label+'</span><strong>'+value+'</strong></div>';
-      return '<div class="dl-profile"><b>'+faceHtml(p.id,p.name,'face','me')+str(cleanName(p.name))+' · '+str(p.pos)+'</b>'+
+      return '<div class="dl-profile"><b>'+faceHtml(p.id,p.name,'face','me')+str(cleanName(p.name))+' · '+str(posName(p.pos))+'</b>'+
         line('출전 시간',fmt(p.minutes)+'분')+line('득점',fmt(p.goals))+line('도움',fmt(p.assists))+
         line('평점',okNum(p.rating)&&p.rating>0?p.rating.toFixed(2):'–')+'</div>';
     }
-    if(tab==='player'){
+    if(tab==='player'&&!preseason(d)){
     var who = L.filter(function (x) { return x.p.name === state.labWho; })[0] || L.slice().sort(function (a, b) { return (b.p.minutes || 0) - (a.p.minutes || 0); })[0];
     var opts = function (cur) { return L.slice().sort(function (a, b) { return a.p.name < b.p.name ? -1 : 1; }).map(function (x) { return '<option value="' + esc(x.p.name) + '"' + (cur && x.p.name === cur.p.name ? ' selected' : '') + '>' + esc(cleanName(x.p.name)) + ' · ' + esc(posName(x.p.pos) || '') + '</option>'; }).join(''); };
     var bars = tab === 'player' ? card('선수 백분위', '', who ? labLeagueBars(d, L, who, league, opts(who)) :
@@ -651,11 +699,11 @@
     var duel = L.length===1 ? progress(1,2,'180분 이상 뛴 필드 선수가 한 명 더 필요해요.') : '';
     if (A && B) {
       var rows = [['출전 시간', num(A.p.minutes), num(B.p.minutes), A.p.minutes, B.p.minutes], ['평점', num(A.p.rating, 2), num(B.p.rating, 2), A.p.rating, B.p.rating]].concat(LAB_M.filter(function (m) { return A.v[m[0]] != null && B.v[m[0]] != null; }).map(function (m) { var dc = m[0] === 'pcp' ? 0 : 2; return [m[1] + (m[3] ? ' /90' : ''), num(A.v[m[0]], dc), num(B.v[m[0]], dc), A.v[m[0]], B.v[m[0]]]; }));
-      duel = '<div class="lab-duel"><div class="ld-head"><span data-pid="' + esc(A.p.name) + '">' + faceHtml(A.p.id, A.p.name, 'face', 'me') + '<select id="labA">' + opts(A) + '</select></span><b>VS</b><span data-pid="' + esc(B.p.name) + '">' + faceHtml(B.p.id, B.p.name, 'face', 'me') + '<select id="labB">' + opts(B) + '</select></span></div>'
+      duel = '<div class="lab-duel"><div class="ld-head"><span data-pid="' + esc(A.p.name) + '">' + faceHtml(A.p.id, A.p.name, 'face', 'me') + '<select id="labA" aria-label="첫 번째 선수">' + opts(A) + '</select></span><b>대</b><span data-pid="' + esc(B.p.name) + '">' + faceHtml(B.p.id, B.p.name, 'face', 'me') + '<select id="labB" aria-label="두 번째 선수">' + opts(B) + '</select></span></div>'
         + rows.map(function (r) { return '<div class="ld-row"><b class="' + (r[3] > r[4] ? 'win' : '') + '">' + r[1] + '</b><span>' + esc(r[0]) + '</span><b class="' + (r[4] > r[3] ? 'win' : '') + '">' + r[2] + '</b></div>'; }).join('') + '</div>';
     }
     }
-    const ranked=tab==='race' && (d.table||[]).some(r=>r&&r.played>0);
+    const ranked=tab==='race' && !preseason(d) && (d.table||[]).some(r=>r&&r.played>0);
     if(ranked){
     var ft = labFormTable(d), formHtml = ft.length ? '<div class="lab-ft">' + ft.map(function (z, i) { return '<div class="ft-row' + (z.r.mine ? ' mine' : '') + '"><i>' + (i + 1) + '</i><span>' + (z.r.logo != null ? clubLogo(z.r.logo) : '<i class="logo"></i>') + '<b>' + esc(z.r.team) + '</b></span><em class="ft-f">' + z.f.map(function (c) { return '<b class="fb ' + c + '">' + ({ W: '승', D: '무', L: '패' }[c] || '') + '</b>'; }).join('') + '</em><u class="' + (z.r.pos - (i + 1) >= 3 ? 'up' : z.r.pos - (i + 1) <= -3 ? 'dn' : '') + '">실제 ' + z.r.pos + '위</u><strong>' + z.pts + '</strong></div>'; }).join('') + '</div>' : '';
     var fx = (d.next || []).filter(function (g) { return g && g.opp; }).slice(0, 4).map(function (g) { var r = (d.table || []).filter(function (x) { return x.team === g.opp; })[0], ppg = r && r.played ? r.points / r.played : null; return '<div class="fx-cell' + (ppg == null ? '' : ppg >= 1.9 ? ' h' : ppg >= 1.3 ? ' m' : ' e') + '"><small>' + esc(md(g.date)) + ' · ' + (g.home ? '홈' : '원정') + '</small><b>' + teamLogo(d, g.opp, 'tlogo') + esc(g.opp) + '</b><span>' + (r ? r.pos + '위 · 경기당 ' + num(ppg, 2) + '점' : esc(g.comp || '')) + '</span></div>'; }).join('');
@@ -675,14 +723,14 @@
     for (var l4 = 0; l4 < lab4.length; l4 += 2) raceH += labPair(lab4[l4], lab4[l4 + 1], l4 ? 'lab-maps' : 'lab-tabs2');
     raceH += modPiece('mlb', 'season', [d, 'imp']);   // mlb-v1: 남은 일정 중요도 · 최종 승점 띠
     }
-    if(tab==='team'){
+    if(tab==='team'&&!preseason(d)){
     var teamH = deckH + '<div class="rvx-grid g2 lab-grid lab-xn"><div class="rvx-col">' + modPiece('labx', 'xg', [d]) + '</div><div class="rvx-col">' + modPiece('labx', 'net', [d]) + '</div></div>' /* lab-xn-v1 (jacob 12-16 '가로 반씩 줄여서 한줄에'): xG 추세 | 골 연결망 */ + '<div class="rvx-grid g2 lab-grid"><div class="rvx-col">' + modPiece('mlb', 'season', [d, 'lead']) + '</div><div class="rvx-col">' + modPiece('mlb', 'drama', [d]) + '</div></div>';   // mlb-v1
     if (tab === 'team') teamH += gx7Slot('shotPaths', [d], '');
     }
     // Open the heavy player map only for the player tab. Keep the existing
     // squad-only module and FM leaderboard below the two comparisons.
     var playerH='';
-    if(tab==='player'){
+    if(tab==='player'&&!preseason(d)){
       playerH=labPair(card('선수 맞대결','90분당 기록 · 높은 쪽이 굵게',duel),
         who ? modPiece('mlb','pct',[d,who.p,true]) : '', 'lab-pl');
       playerH+='<div class="dlg-pair"><div class="rvx-col">'+bars+'</div><div class="rvx-col">'+modPiece('labx','pmap',[d,league])+'</div></div>';
@@ -691,11 +739,13 @@
     }
     if(tab==='questions')html+=questions(d);
     if(tab==='desk')html+=Y.mods.labdesk.render(d,{league,players:L,questions:cases,redraw:refresh});
-    if(tab==='team')html+=teamH;
-    if(tab==='race')html+= ranked?raceH:progress(0,1,'리그 첫 경기가 끝나면 순위와 승점 흐름을 볼 수 있어요.');
-    if(tab==='player'){
-      const best=Math.max(0,...(d.squad||[]).filter(p=>p&&!p.keeper).map(p=>Number(p.minutes)||0));
-      html+=(!L.length?progress(best,180,'필드 선수 한 명이 '+(180-best)+'분 더 뛰면 비교할 수 있어요.'):profile(who.p))+ playerH;
+    if(preseason(d) && ['team','race','player'].includes(tab)){
+      html+=progress(0,1,'프리시즌이에요. 새 시즌 공식전 기록이 쌓이면 이 탭에서 비교할 수 있어요.');
+    } else if(tab==='team')html+=teamH;
+    else if(tab==='race')html+= ranked?raceH:progress(0,1,'리그 첫 경기가 끝나면 순위와 승점 흐름을 볼 수 있어요.');
+    else if(tab==='player'){
+      const best=Math.max(0,...(d.squad||[]).filter(p=>p?.name&&!p.keeper&&!p.loanedOut&&p.pos!=='GK'&&okNum(p.minutes)).map(p=>p.minutes));
+      html+=(!L.length?progress(best,180,best<180?'필드 선수 한 명이 '+(180-best)+'분 더 뛰면 비교할 수 있어요.':'필드 선수의 출전 기록을 확인하고 있어요.'):profile(who.p))+ playerH;
     }
     const before=v.querySelector('.dl-list'), y=before?before.scrollTop:0, keepOpen=!!v.querySelector('.dl-keep[open]');
     v.innerHTML=html;

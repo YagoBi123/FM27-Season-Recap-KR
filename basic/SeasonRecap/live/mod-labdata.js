@@ -8,6 +8,7 @@
   const num = x => typeof x === 'number' ? x : typeof x === 'string' && x.trim() ? Number(x) : NaN;
   const ok = x => Number.isFinite(num(x)) && num(x) >= 0;
   const count = x => Number.isSafeInteger(num(x)) && num(x) >= 0;
+  const standing = x => Number.isSafeInteger(num(x)); // Point deductions can take a team below zero.
   const valid = s => typeof s === 'string' && !!s.trim();
   const sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
   const mean = a => sum(a, x => x) / a.length;
@@ -39,7 +40,7 @@
     return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === date ? date : '';
   }
   const roleNames = {CB:'중앙 수비', FB:'측면 수비', CM:'중앙 미드필더', DM:'수비형 미드필더', AM:'공격형 미드필더', CDM:'수비형 미드필더',W:'측면 공격', ST:'최전방', GK:'골키퍼'};
-  const positionName = code => Object.hasOwn(roleNames,code) ? roleNames[code] : code;
+  const positionName = code => Object.hasOwn(roleNames,code) ? roleNames[code] : Y.posName?.(code) || code;
   const role = (p, league) => {
     if (p.keeper || p.pos === 'GK') return 'GK';
     const code = league?.group?.(p) || p.group || p.bestPos || p.pos;
@@ -52,7 +53,7 @@
     return a.id == null || b.id == null || String(a.id) === String(b.id);
   }
   const table = d => rows(d.table).filter(t => valid(t.team));
-  const mode = d => d.phase !== 'preseason';
+  const mode = d => d.phase !== 'preseason' && d.phase !== 'pre';
   const fit = d => mode(d) ? rows(d.squad).filter(p => valid(p.name) && count(p.minutes) && +p.minutes > 0 && !p.loanedOut) : [];
   const myRow = (d, T) => T.find(t => t.mine) || T.find(t => t.team === d.club);
   function leagueGame(d, g) {
@@ -63,16 +64,13 @@
   }
   function eligible(d, g, ctx) {
     return (!g.club || g.club === d.club) && (!g.season || g.season === d.season)
-      && !g.friendly && !g.playOff && !g.replay && !g.multi
-      && !/(?:play[- ]?off|플레이오프|친선|friendly)/i.test([g.comp || g.c,g.stage || g.s].join(' '))
+      && !g.friendly && !g.playOff && !g.playoff && !g.replay && !g.multi
+      && !/(?:play[- ]?off|플레이\s*오프|승강전|친선|friendly)/i.test([g.comp || g.c,g.stage || g.st || g.s].join(' '))
       && !ctx.friendly?.(g.comp || g.c || '');
   }
   function upcoming(d) {
-    const raw = list(d.fixtures).length ? rows(d.fixtures) : rows(d.next);
-    return raw.filter(g => !g.r && !g.res && g.gf == null && g.ga == null && leagueGame(d, g) && eligible(d, g, {}))
-      .map(g => ({date:day(g.d || g.date), opp:g.o || g.opp,logo:g.logo}))
-      .filter(g => valid(g.opp) && g.date && (!d.gameDate || g.date >= day(d.gameDate)))
-      .sort((a,b) => a.date.localeCompare(b.date));
+    if (d.status?.remaining===0) return [];
+    return raceFixtures(d).filter(g=>valid(g.opp) && g.date && (!d.gameDate || g.date>=day(d.gameDate)));
   }
 
   // TOP5 owns the points model and contract projection. Translate only inputs
@@ -82,9 +80,9 @@
   // different from an explicit cup. Fx uses the compact d/o/l field names.
   function raceFixtures(d) {
     const raw=list(d.fixtures).length?rows(d.fixtures):rows(d.next);
-    return raw.filter(g=>!g.r && !g.res && g.gf==null && g.ga==null)
-      .map(g=>({...g,league:g.league??g.lg??g.l,date:day(g.date||g.d),opp:String(g.opp||g.o||'').trim()}))
-      .filter(g=>g.league!==false)
+    return raw.filter(g=>!g.r && !g.res && g.gf==null && g.ga==null && eligible(d,g,{}))
+      .map(g=>({...g,home:g.home??g.h,league:g.league??g.lg??g.l,date:day(g.date||g.d),opp:String(g.opp||g.o||'').trim()}))
+      .filter(g=>leagueGame(d,g) || (g.league==null && !g.comp && !g.c && table(d).some(t=>t.team.trim()===g.opp)))
       .sort((a,b)=>a.date.localeCompare(b.date));
   }
   shared.promoLine = function(d) {
@@ -105,7 +103,7 @@
       if(!run.ok) return {reason:run.reason};
       const opponent=run.rivals.find(t=>t.team.trim()===last);
       options.push({label,pts:run.me.min,limit:opponent?.max,
-        worst:run.rank,state:run.state,ends:run.rivals,goal:run.goal});
+        worst:run.rank,state:run.state,ends:run.rivals,near:run.near,goal:run.goal,slots:run.slots});
     }
     return {last,options};
   };
@@ -165,8 +163,9 @@
   }
   function statRows(d, players) {
     const stats = d.stats;
-    if (!stats || (stats.club && stats.club !== d.club)
-        || (stats.date && d.gameDate && (day(stats.date) > day(d.gameDate) || !day(stats.date)))) return [];
+    if (!stats || (stats.club && stats.club !== d.club) || (stats.season && stats.season!==d.season)
+        || (stats.career && stats.career!==d.career && stats.career!==d.careerRaw)
+        || (stats.date && (!day(stats.date) || (d.gameDate && day(stats.date)>day(d.gameDate))))) return [];
     const lookup = by(players, p => p.name.trim());
     const result = [];
     for (const row of rows(stats.players)) {
@@ -174,7 +173,8 @@
       const same = (lookup.get(row.name.trim()) || []).filter(p => matchPlayer(p,row));
       if (same.length === 1) result.push({p:same[0], s:row.s});
     }
-    return result;
+    const grouped=by(result,r=>r.p);
+    return result.filter(r=>grouped.get(r.p).length===1);
   }
 
   function models() {
@@ -197,13 +197,16 @@
       r?.have || 0, r?.reason && r.goal || 1);
     if (!r || r.reason) return;
     const verdict = x => ({
-      safe:x.goal+'권에 들어요.', out:x.goal+'권에 들 수 없어요.',
-      tie:'동점이라 순위 결정 규칙을 확인해야 해요.',open:'다른 팀 결과도 필요해요.'
+      safe:'다른 팀 결과와 관계없이 '+x.goal+' 조건을 충족해요.',
+      out:'승점 기준으로 '+x.goal+' 조건에 못 미쳐요.',
+      tie:x.goal+' 기준에서 동점이 될 수 있어 순위 결정 규정을 확인해야 해요.',
+      open:x.goal+' 여부는 다른 팀 결과도 봐야 해요.'
     })[x.state] || '판정을 기다려요.';
     if (r.final) {
-      const run=r.final, show=[run.me,...run.rivals.slice(0,4)];
-      finish('우리 팀 '+run.me.min+'점, '+verdict(run),
-        '우리 팀의 리그 일정이 끝났어요. 현재 승점과 남은 일정까지 고려한 최대 승점을 함께 봐요.',
+      const run=r.final, show=[run.me,...(run.near||run.rivals).slice(0,4)];
+      finish('우리 팀 '+run.me.min+'점, '+(run.official?'최종 '+run.rank+'위예요.':verdict(run)),
+        run.official ? '리그 일정이 끝나 동점 팀도 최종 순위표를 따랐어요.' :
+          '우리 팀의 리그 일정이 끝났어요. 현재 승점과 다른 팀의 남은 일정까지 고려한 최대 승점을 함께 봐요.',
         ['팀','현재 승점','최대 승점'],show.map(t=>[t.team,t.points+'점',t.max+'점']),
         show.map(t=>bar(t.team,t.max,t.max+'점')));
       return;
@@ -211,10 +214,10 @@
     const lead=r.options[0];
     const answer='전승하면 '+lead.pts+'점, '+verdict(lead);
     const detail=(lead.limit==null?'':r.last+'전 승리로 상대는 최대 '+lead.limit+'점이에요. ')+
-      '우리 팀의 보장 범위는 '+lead.worst+'위 이내예요. 상대끼리의 대진은 제외해요.';
+      '우리 팀은 '+lead.worst+'위 이내예요. '+(d.status.remaining>1?'다른 두 경우도 마지막 경기 전까지는 모두 이긴다고 봐요. ':'')+'다른 팀끼리의 대진은 제외해요.';
     finish(answer,detail,['우리 결과','우리 승점',r.last+' 최대','보장 범위'],
       r.options.map(o=>[o.label,o.pts+'점',o.limit==null?'미확인':o.limit+'점',o.worst+'위 이내']),
-      [{team:d.club || myRow(d,table(d)).team,max:lead.pts},...lead.ends.slice(0,4)].sort(desc(o=>o.max))
+      [{team:d.club || myRow(d,table(d)).team,max:lead.pts},...(lead.near||lead.ends).slice(0,4)].sort(desc(o=>o.max))
         .map(o=>bar(o.team,o.max,o.max+'점')), {scenarios:r.options});
   }
 
@@ -336,20 +339,23 @@
         if (metrics.some(Boolean)) pool.push({p,group:row[0],metrics});
       }
     }
-    const pairs = [...by(pool,q=>q.group).values()].filter(v=>v.length>1);
-    const picked = list(ctx.pair).filter(x=>x!=null && x!=='').map(String);
-    const order = p => {
-      const i=picked.findIndex(q=>q===p.name || (p.id!=null && q===String(p.id)));
-      return i<0 ? picked.length : i;
-    };
-    for (const arr of pairs) arr.sort((a,b)=>order(a.p)-order(b.p) || b.p.minutes-a.p.minutes);
-    pairs.sort((a,b)=>order(a[0].p)-order(b[0].p) || order(a[1].p)-order(b[1].p)
-      || sum(b.slice(0,2),x=>+x.p.minutes)-sum(a.slice(0,2),x=>+x.p.minutes));
+    // Keep each manual selection in its original column, including [auto, player].
+    const pairs = [], [left,right] = list(ctx.pair);
+    const fits = (p,x) => x==null || x==='' || String(x)===p.name || (p.id!=null && String(x)===String(p.id));
+    for (const group of by(pool,q=>q.group).values()) {
+      group.sort(desc(q=>q.p.minutes));
+      for (const a of group) for (const z of group) {
+        if (a.p===z.p || !fits(a.p,left) || !fits(z.p,right)) continue;
+        if (a.metrics.some((x,i)=>x && z.metrics[i])) pairs.push([a,z]);
+      }
+    }
+    pairs.sort(desc(v=>sum(v,x=>+x.p.minutes)));
     const finish = card('05','player','둘이 채우는 역할','두 선수의 강점은 얼마나 겹치나요?',
       '같은 자리 450분 이상 · 리그 백분위 75부터 강점'+(b?.date?' · '+b.date:''),
+      left && left===right ? '서로 다른 두 선수를 골라 주세요.' :
       b ? '같은 포지션에서 450분씩 뛴 두 명의 공통 기록이 필요해요.' : '경기 없는 날 모인 리그 기준과 같은 자리 두 명이 필요해요.',
       Math.min(1,Math.max(0,...[...by(enough,p=>role(p,league)).values()].map(v=>v.length))),2);
-    if (!pairs.length || picked.some((_,i)=>i>1 || order(pairs[0][i].p)!==i)) return;
+    if (!pairs.length) return;
     const [a,z] = pairs[0], result=[], chart=[];
     let both=0, one=0, low=0;
     keys.forEach((_,i)=>{
@@ -382,7 +388,7 @@
     if (!pairs.length) return;
     pairs.sort(desc(p=>p.delta));
     const describe = g => (g.home?'홈 ':'원정 ')+score(g);
-    finish('두 번째 경기에서 '+pairs.filter(x=>x.delta>0).length+'팀에 더 많은 승점을 얻었어요.',
+    finish('두 번째 경기에서 더 많은 승점을 얻은 상대는 '+pairs.filter(x=>x.delta>0).length+'팀이에요.',
       pairs.length+'팀을 두 번 만났어요. 첫 경기와 비교해 승점이 줄어든 상대는 '+pairs.filter(x=>x.delta<0).length+'팀이에요.',
       ['상대','첫 경기','두 번째','승점 차'],pairs.map(x=>[x.opp,describe(x.a),describe(x.b),sign(x.delta)+'점']),
       pairs.map(x=>bar(x.opp,x.delta,sign(x.delta)+'점')));
@@ -394,7 +400,7 @@
     const finish = card('08','race','다음 상대와 닮은 팀','다음 상대와 경기당 득실이 가까운 팀은요?',
       '이번 리그 경기당 득점·실점 · 두 차이의 절댓값 합이 작은 순',
       !next ? '다음 리그 상대와 순위표가 필요해요.' : '다음 상대와 비교할 팀의 득실 기록을 기다려요.');
-    if (!usable(next) || !me) return;
+    if (!mode(d) || !usable(next) || !me) return;
     const diff = (t,k) => Math.abs(t[k]/t.played-next[k]/next.played);
     const found = T.filter(t=>t!==me && t!==next && usable(t))
       .map(t=>({t, value:diff(t,'gf')+diff(t,'ga'),us:games.filter(g=>g.opp===t.team)}))
@@ -457,7 +463,7 @@
   }
 
   function rivalPoints(T,me,games,card) {
-    const played=me?.played, seen=by(games,g=>g.opp), other=T.filter(t=>t!==me && count(t.played) && t.played>0 && ok(t.points));
+    const played=me?.played, seen=by(games,g=>g.opp), other=T.filter(t=>t!==me && count(t.played) && t.played>0 && standing(t.points));
     const complete=me && played>0 && games.length===+played && [...seen.keys()].every(name=>other.some(t=>t.team===name));
     const finish=card('11','race','우리를 빼면 달라지는 경쟁','우리와의 경기만 빼면 누가 앞서나요?',
       '리그 · 경기당 승점 · 공식 순위와 별개',
@@ -528,16 +534,18 @@
 
   function chase(d,ctx,T,me,card) {
     const snap=ctx.snapshots;
-    const opponent = me && T.filter(t=>t!==me && ok(t.points)).sort((a,b)=>Math.abs(a.points-me.points)-Math.abs(b.points-me.points) || a.pos-b.pos)[0];
-    const history=[];
-    if (opponent && ok(me.points) && snap?.season===d.season && (!snap.div || snap.div===d.division)) {
+    const opponent = me && T.filter(t=>t!==me && standing(t.points)).sort((a,b)=>Math.abs(a.points-me.points)-Math.abs(b.points-me.points) || a.pos-b.pos)[0];
+    const months=new Map();
+    if (opponent && standing(me.points) && snap?.season===d.season && (!snap.div || snap.div===d.division)) {
       for (const rec of Object.values(snap.m||{})) {
         const a=rec?.t?.[me.team], b=rec?.t?.[opponent.team], date=day(rec?.d);
-        if (!date || date>day(d.gameDate) || !count(a?.[0]) || !count(b?.[0]) || !ok(a[6]) || !ok(b[6])) continue;
-        history.push({date,ours:+a[6],other:+b[6],n:a[0]-b[0],gap:a[6]-b[6]});
+        if (!date || date>day(d.gameDate) || !count(a?.[0]) || !count(b?.[0]) || !standing(a[6]) || !standing(b[6])) continue;
+        const key=date.slice(0,7);
+        if (!months.has(key) || months.get(key).date>date)
+          months.set(key,{date,ours:+a[6],other:+b[6],n:a[0]-b[0],gap:a[6]-b[6]});
       }
     }
-    history.sort((x,y)=>x.date.localeCompare(y.date));
+    const history=[...months.values()].sort((x,y)=>x.date.localeCompare(y.date));
     const finish=card('14','race','경쟁 팀을 따라잡은 달','가장 가까운 경쟁 팀과의 차이는 어떻게 변했나요?',
       '이번 시즌 월별 첫 저장일 · 우리 승점에서 상대 승점을 빼요.',
       '서로 다른 두 달의 순위표가 필요해요.',history.length,2);
@@ -596,7 +604,7 @@
         ['선수','슈팅','슈팅 /90','기대 골 /90','기대 골 /회'],shots.map(o=>[o.name,o.n+'회',f2(o.volume),f2(o.total),f2(o.quality)]),
         shots.map(o=>bar(o.name,o.quality,f2(o.quality))));
     }
-    const pass=card('17','player','패스 100개 중 몇 개가 전진했나','누가 가장 자주 공을 앞으로 보냈나요?',
+    const pass=card('17','player','패스 100개 중 전진 패스 비중','누가 가장 자주 공을 앞으로 보냈나요?',
       '시즌 패스 시도 100회 이상'+when,
       '패스 100회 이상과 전진 패스·성공률을 함께 확인해야 해요.',sample('pa'),100);
     if (passes.length) {
@@ -666,7 +674,7 @@
     if (rating.length) {
       const x=rating.sort(desc(o=>o.without))[0];
       remove(x.name+'의 최고점을 빼면 평균 '+f2(x.without)+'점이에요.',
-        '확인된 '+x.n+'경기 중 '+f2(x.peak)+'점 한 경기를 뺐어요. 전체 평균보다 '+f2(x.delta)+'점 낮아요.',
+        '확인된 '+x.n+'경기 중 '+f2(x.peak)+'점 한 경기를 뺐어요. '+(f2(x.avg)===f2(x.without)?'소수 둘째 자리까지 평균이 같아요.':x.delta<0.005?'평균이 0.01점 미만으로 낮아져요.':'전체 평균보다 '+f2(x.delta)+'점 낮아요.'),
         ['선수','경기 수','평균','최고','제외 후'],rating.map(t=>[t.name,t.n+'경기',f2(t.avg),f2(t.peak),f2(t.without)]),
         rating.map(t=>bar(t.name,t.without,f2(t.without))));
     }
@@ -678,14 +686,14 @@
     const full=archive?.seasonComplete && valid(archive.club) && archive.club===d.club &&
       parseInt(archive.season,10)===season-1 && (!archive.career || archive.career===d.career) && list(archive.squad).length;
     const result=[];
-    if (mode(d) && season>0 && (full || (!d.pastOff && prior?.club && prior.club===d.club))) {
+    if (mode(d) && season>0 && (full || (!d.pastOff && prior?.club && prior.club===d.club && (!prior.season || prior.season===d.season)))) {
       const index=by(rows(full?archive.squad:prior.players).filter(p=>valid(p.name)),p=>p.name.trim());
       for (const p of rows(d.squad)) {
         if (!valid(p.name) || !count(p.apps) || +p.apps<=0 || !count(p.goals) || !count(p.assists)) continue;
         const history=(index.get(p.name.trim())||[]).filter(q=>matchPlayer(p,q));
         if (history.length!==1) continue;
         const old=history[0];
-        const previous=full ? [[archive.season,season-1,old.apps,old.goals,old.assists]] : rows(old.s).filter(s=>s[1]===season-1);
+        const previous=full ? [[archive.season,season-1,old.apps,old.goals,old.assists]] : rows(old.s).filter(s=>Array.isArray(s) && s[1]===season-1);
         if (previous.length!==1) continue;
         const [,year,n,g,a]=previous[0];
         if (!count(n) || +n<=0 || !count(g) || !count(a)) continue;
@@ -714,9 +722,10 @@
       sides[+wknd].push(g.att);
     }
     const have=sum(sides,a=>Math.min(3,a.length));
+    const missing=sides.map((a,i)=>a.length<3?(i?'주말 ':'주중 ')+(3-a.length)+'경기':'').filter(Boolean);
     const finish=card('22','team','관중이 모인 요일','홈경기 관중은 주중과 주말 중 언제 더 많은가요?',
       '직접 기록한 홈 리그 · 토·일을 주말로 집계 · 관중 중간값',
-      '관중 확인이 필요해요. 주중 '+Math.max(0,3-sides[0].length)+'경기, 주말 '+Math.max(0,3-sides[1].length)+'경기가 더 필요해요.',have,6);
+      '관중 수가 확인된 홈 리그 경기가 '+missing.join(', ')+' 더 필요해요.',have,6);
     if (have<6) return;
     const data=sides.map((a,i)=>{
       a.sort((a,b)=>a-b);
@@ -735,7 +744,7 @@
     const ages=[],cross=[];
     for (const [pos,players] of groups) {
       const pair=b?.y21?.[pos], valid=players.filter(p=>count(p.age) && p.age>0);
-      if (!valid.length || pos==='GK' || !count(pair?.[0]) || !count(pair?.[1]) || !pair[1] || +pair[0]>+pair[1]) continue;
+      if (!valid.length || pos==='GK' || !count(pair?.[0]) || !count(pair?.[1]) || +pair[1]===0 || +pair[0]>+pair[1]) continue;
       const total=sum(valid,p=>+p.minutes), under=sum(valid.filter(p=>p.age<=21),p=>+p.minutes);
       const ours=ratio(under,total), league=ratio(pair[0],pair[1]);
       ages.push({pos,under,total,ours,league,delta:ours-league});
@@ -779,7 +788,7 @@
     const {cards,card}=models();
     const T=table(d), me=myRow(d,T), players=fit(d);
     const groups=by(players,p=>role(p,ctx.league));
-    const byPosition=by(players,p=>valid(p.pos)?p.pos:role(p,ctx.league));
+    const byPosition=by(players,p=>valid(p.pos)?Y.posName?.(p.pos)||p.pos:role(p,ctx.league));
     const games=mode(d)?fixtures(d,ctx):[], league=games.filter(g=>g.league);
     const records=mode(d)?recorded(d,ctx,games):[];
     const base=mode(d)?eligibleLeague(d,ctx):null;
@@ -797,7 +806,7 @@
     leagueResults(d,mode(d)?ctx:{},T,me,league,card);
     chase(d,mode(d)?ctx:{},T,me,card);
     cups(games,card);
-    details(stats,card,d.stats?.date?' · '+d.stats.date:'');
+    details(stats,card,stats.length && day(d.stats?.date)?' · '+day(d.stats.date):'');
     performance(d,mode(d)?ctx:{},games,card);
     seasonPoints(d,ctx,card);
     attendance(records,card);
@@ -805,5 +814,5 @@
     return cards.sort((a,b)=>+a.id - +b.id);
   }
 
-  Y.mods.labdata = { build };
+  Y.mods.labdata = { build, upcoming };
 })(window.YG);

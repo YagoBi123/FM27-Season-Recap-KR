@@ -36,15 +36,11 @@
   const current = () => mode === 'team' ? team : player;
   function teams(d, option) {
     const caps = new Map(list(option?.ends).map(t=>[t.team,num(t.max)]));
-    const opponents = new Set((list(d.fixtures).length ? d.fixtures : list(d.next))
-      .filter(g=>g && !g.r && !g.res && g.gf==null && g.ga==null && !g.playOff && !g.friendly &&
-        (g.league===true || g.lg===true || g.l===true || (d.division && (g.comp||g.c)===d.division)) &&
-        (!d.gameDate || clean(g.date||g.d).slice(0,10)>=clean(d.gameDate).slice(0,10)))
-      .map(g=>g.opp||g.o));
+    const opponents = new Set((Y.mods.labdata?.upcoming?.(d)||[]).map(g=>g.opp));
     return list(d.table).filter(t=>t && clean(t.team) && count(t.played)>0).map(t=>{
       const mine=!!t.mine || t.team===d.club, played=count(t.played), points=num(t.points), won=count(t.won);
       const gf=count(t.gf), ga=count(t.ga), max=mine ? num(option?.pts) : caps.get(t.team);
-      return {key:t.team,name:t.team,mine,peer:opponents.has(t.team),pos:count(t.pos)||null,points,played,won,gf,ga,
+      return {key:t.team,name:t.team,mine,peer:opponents.has(clean(t.team)),pos:count(t.pos)||null,points,played,won,gf,ga,
         max:max!=null && points!=null && max>=points ? max : null,
         ppg:per(points,played),win:won<=played ? per(won,played,100) : null,gfpg:per(gf,played),gapg:per(ga,played)};
     });
@@ -57,7 +53,7 @@
     return list(ctx.players).filter(r=>r?.p && clean(r.p.name) && !r.p.keeper && !r.p.loanedOut &&
       r.p.pos!=='GK' && count(r.p.minutes)>=180).map(({p,v,has},i)=>{
       const minutes=count(p.minutes), goals=count(p.goals), assists=count(p.assists), rating=num(p.rating);
-      const position=clean(p.pos || p.bestPos || p.group), group=ctx.league?.group?.(p) || position;
+      const position=clean(Y.posName?.(p.pos) || p.pos || p.bestPos || p.group), group=ctx.league?.group?.(p) || position;
       const row={key:p.id!=null ? 'i'+p.id : 'n'+p.name+'#'+i, id:p.id, name:p.name, position, group, number:count(p.number),
         minutes,goals,assists,rating:rating>0 && rating<=10 ? rating : null,age:count(p.age)||null,apps:count(p.apps),
         g90:per(goals,minutes,90),a90:per(assists,minutes,90),
@@ -80,7 +76,7 @@
     const scenarios=list(list(ctx.questions).find(q=>q?.id==='01')?.scenarios);
     if (!scenarios[+s.scenario]) s.scenario='0';
     const option=isTeam && scenarios[+s.scenario];
-    const all=d.phase==='preseason' ? [] : isTeam ? teams(d,option) : players(d,ctx);
+    const all=/^(preseason|pre)$/.test(d.phase) ? [] : isTeam ? teams(d,option) : players(d,ctx);
     const groups=[...new Set(all.map(r=>r.group).filter(Boolean))].sort();
     if (!groups.includes(s.role)) s.role='';
     const pool=isTeam ? all : all.filter(r=>r.minutes>=+s.mins && (!s.role || r.group===s.role));
@@ -253,7 +249,7 @@
     const {s,isTeam,selected:r,fields,all,fmt,range}=m;
     let compare='',text='',bars='',sub='',caption='',side='';
     if (range) {
-      const rival=r.mine ? all.filter(t=>!t.mine).sort((a,b)=>a.pos-b.pos)[0] : r;
+      const rival=r.mine ? all.find(t=>t.name===m.option.near?.[0]?.team) || all.filter(t=>!t.mine).sort((a,b)=>a.pos-b.pos)[0] : r;
       caption='우리 결과에 따른 최대 승점';
       compare=smallRow(['우리 결과','우리 팀',rival?.name||'경쟁 팀','보장 범위'],'muted');
       for (const [i,sc] of m.scenarios.entries()) {
@@ -291,7 +287,7 @@
     const show=ranked.slice(0,3);
     if (!isTeam && index>2) show[2]=r;
     for (const t of show) {
-      const percentage=top>0 ? 100*t[metric]/top : 0;
+      const percentage=top>0 ? Math.max(0,100*t[metric]/top) : 0;
       bars+='<div class="ld71-meter'+m.tone(t)+'"><span title="'+esc(t.name)+'">'+esc(t.name)+'</span>'+
         '<i><b style="width:'+percentage.toFixed(2)+'%"></b></i><b>'+fmt(metric,t[metric])+'</b></div>';
     }
@@ -301,20 +297,20 @@
       title('05',side)+'<div class="ld71-stack">'+bars+'</div><small>'+sub+'</small></div></div>';
   }
   function waiting(m) {
-    const preseason=m.d.phase==='preseason', need=m.isTeam?1:+m.s.mins;
-    const times=list(m.d.squad).filter(p=>p && !p.keeper && !p.loanedOut && count(p.minutes)!=null && (!m.s.role ||
+    const preseason=/^(preseason|pre)$/.test(m.d.phase), need=m.isTeam?1:+m.s.mins;
+    const times=list(m.d.squad).filter(p=>p?.name && !p.keeper && p.pos!=='GK' && !p.loanedOut && count(p.minutes)!=null && (!m.s.role ||
       (latest.ctx.league?.group?.(p) || p.pos)===m.s.role)).map(p=>count(p.minutes)||0);
     const now=preseason || m.isTeam ? 0 : Math.max(0,...times);
     const why=preseason ? '새 시즌이 시작되면 이번 시즌 기록만 비교해요.' :
-      m.isTeam ? '첫 리그 경기 뒤 순위표가 들어오면 비교해요.' :
       m.pool.length ? '함께 비교할 수 있는 시즌 기록이 두 가지 이상 필요해요.' :
+      m.isTeam ? '첫 리그 경기 뒤 순위표가 들어오면 비교해요.' :
       '필드 선수가 '+need+'분 이상 뛰면 비교해요.'+(times.length ? ' 가장 긴 출전 시간은 '+now+'분이에요.' : '');
     return '<div class="ld71-box ld71-wait"><strong>'+why+'</strong><progress aria-label="비교 준비" max="'+need+'" value="'+
       Math.min(now,need)+'"></progress><small>'+(m.isTeam?'선수 기록은 선수 탭에서 확인할 수 있어요.':'최소 출전 시간과 위치를 바꿔 보세요.')+'</small></div>';
   }
   function render(d,ctx={}) {
     d=d||{};
-    const key=JSON.stringify([d.careerRaw||d.career,d.club,d.division,d.season]);
+    const key=JSON.stringify([d.careerRaw||d.career,d.career,d.club,d.division,d.season,!!d.archive]);
     if (key!==scope) {scope=key; mode='team'; team=fresh(); player=fresh();}
     Y.esCss?.('labdesk-css','v6-labdesk.css');
     latest={d,ctx};

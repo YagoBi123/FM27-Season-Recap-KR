@@ -212,8 +212,10 @@ const bad=check({...d, stats:{...d.stats,club:'다른 구단'}},{...ctx,
   players:[{...players[0],multi:true},{...players[1],replay:true}]});
 for (const n of [5,16,17,18,19,20,22,23,24]) assert(bad(n).need,String(n));
 assert.equal(bad(7).rows.length,1);
-const early=check({...d,phase:'preseason'},ctx);
-for (const i of [1,2,3,4,5,6,7,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24]) assert(early(i).need,String(i));
+for (const phase of ['preseason','pre']) {
+  const early=check({...d,phase},ctx);
+  for (let i=1;i<=24;i++) assert(early(i).need,String(i));
+}
 assert(check({...d,status:{...d.status,remaining:2}})(1).need);
 assert(check({...d,past:{...d.past,club:'이전 구단'}})(21).need);
 assert(check({...d,squad:[]})(2).need);
@@ -222,4 +224,37 @@ assert(check({...d,status:{remaining:0,size:5},fixtures:fixtures.slice(0,-1)})(1
 assert.match(promoLine({...d,table:[]}).reason,/순위표/);
 assert.equal(expiryGap({squad:d.squad,gameDate:'2029-04-31'}),null);
 assert.equal(check({...d,stats:{...d.stats,players:[{...d.stats.players[0],s:{shots:10,xg:0}}]}})(16).chart[0].value,0);
+// A cup with an untagged league flag, a playoff and a friendly must never count as a league pick.
+const mixed={...fixture,next:[
+  {date:'2029-04-22',opp:a,comp:'FA컵'},
+  {date:'2029-04-23',opp:b,comp:division,league:true,stage:'플레이오프'},
+  {date:'2029-04-23',opp:b,comp:division,league:true,playoff:true},
+  {date:'2029-04-24',opp:c,comp:division,league:true,friendly:true},...fixture.next]};
+assert.equal(check(mixed)(1).scenarios[0].pts,91);
+assert.equal(YG.mods.labdata.upcoming(mixed)[0].opp,'위건');
+assert(check({...mixed,status:{...fixture.status,remaining:0}})(8).need);
+const race=YG.mods.race.calc;
+YG.mods.race.calc=()=>({ok:true,goal:'잔류',state:'safe',rank:17,me:{min:40},near:[{team:'잔류 경쟁 팀',max:39}],rivals:[{team:'선두',max:80}]});
+assert.equal(check(d)(1).chart[1].label,'잔류 경쟁 팀');
+YG.mods.race.calc=()=>({ok:true,official:true,rank:2,me:{team:club,points:40,min:40,max:40},rivals:[]});
+assert.match(check({...d,status:{remaining:0}})(1).answer,/최종 2위/);
+YG.mods.race.calc=race;
+assert.equal(check(d,{...ctx,pair:['',other.name]})(5).columns[2],other.name);
+assert.match(check(d,{...ctx,pair:[lead.name,lead.name]})(5).need,/서로 다른/);
+assert(check(d,{...ctx,snapshots:{...ctx.snapshots,m:{a:ctx.snapshots.m['2029-03'],b:ctx.snapshots.m['2029-03']}}})(14).need);
+const deducted=structuredClone(ctx.snapshots);
+deducted.m['2029-03'].t[club][6]=-2;
+const negative=check({...d,table:d.table.map(t=>t.team===a?{...t,points:-1}:t)},{...ctx,snapshots:deducted});
+assert(negative(11).rows.some(row=>row[0]===a));
+assert.equal(negative(14).rows[0][1],'-2점');
+for (const stats of [{...d.stats,season:'2027/28'},{...d.stats,career:'other'},
+  {...d.stats,players:[...d.stats.players,...d.stats.players]}]) {
+  const stale=check({...d,stats},ctx);
+  for (const i of [16,17,18,24]) assert(stale(i).need,String(i));
+}
+assert(check({...d,past:{...d.past,season:'2027/28'}})(21).need);
+const tied=players.map(g=>({...g,ps:g.ps.map(p=>({...p,r:7}))}));
+assert.match(check(d,{...ctx,players:tied})(20).detail,/같아요/);
+assert.doesNotMatch(check(d,{...ctx,events:events.filter(g=>![0,6].includes(new Date(g.date).getUTCDay()))})(22).need,/0경기/);
+assert(check(d,{...ctx,league:{...league,base:{...league.base,y21:{CB:['0','0']}}}})(23).need);
 console.log('labdata: 24 questions, two editions, Bradford, clean/missing/stale source checks passed');

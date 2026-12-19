@@ -37,7 +37,11 @@
   var SNAP = '<button type="button" class="lab-snap" data-labsnap="1" title="이 카드를 이미지로 저장">📷</button>';
   function card(t, sm, inner, cls) { return '<div class="card lx ' + (cls || '') + '"><h3>' + t + (sm ? '<small>' + sm + '</small>' : '') + SNAP + '</h3>' + inner + '</div>'; }
   function games(d) {
-    var L = []; try { L = (H.mcStore(d).list || []).filter(function (r) { return r && r.date && r.hs != null && !H.isFriendlyComp(r.comp); }); } catch (e) { L = []; }
+    var L = []; try { L = (Y.mods.labShared?.events?.(d) || H.mcStore(d).list || []).filter(function (r) {
+      return r && r.date && r.hs != null && r.as != null && !H.isFriendlyComp(r.comp) && !r.friendly &&
+        (!d.season || !r.season || d.season===r.season) && (!d.gameDate || String(r.date).slice(0,10)<=String(d.gameDate).slice(0,10)) &&
+        (!d.club || ((r.mineHome ?? r.home===d.club) ? r.home : r.away)===d.club);
+    }); } catch (e) { L = []; }
     return L.map(function (r) { var mh = r.mineHome != null ? !!r.mineHome : r.home === d.club, a = mh ? r.hStats : r.aStats, b = mh ? r.aStats : r.hStats;
       return { r: r, mh: mh, opp: mh ? r.away : r.home, us: +(mh ? r.hs : r['as']) || 0, th: +(mh ? r['as'] : r.hs) || 0, xf: a && a.ExpectedGoals != null ? +a.ExpectedGoals : null, xa: b && b.ExpectedGoals != null ? +b.ExpectedGoals : null }; })
       .sort(function (a, b) { return String(a.r.date).localeCompare(String(b.r.date)); });
@@ -47,7 +51,7 @@
   var XN = 5;
   function xg(d) {
     css();
-    var G = games(d).filter(function (g) { return g.xf != null && g.xa != null; });
+    var G = games(d).filter(function (g) { return Number.isFinite(g.xf) && Number.isFinite(g.xa) && g.xf>=0 && g.xa>=0; });
     if (G.length < 4) return card('📈 xG 추세', '경기마다 저장한 우리 xG · 실점 xG', '<p class="empty">야고비가 본 경기가 4경기 이상 쌓이면 그려져요 (지금 ' + G.length + '경기).</p>');
     var n = G.length, ma = function (k, i) { var s = 0, c = 0; for (var j = Math.max(0, i - XN + 1); j <= i; j++) { s += G[j][k]; c++; } return s / c; };
     var W = 760, Ht = 300, L0 = 36, R0 = 12, T0 = 12, B0 = 30, mx = Math.max(2, Math.ceil(Math.max.apply(null, G.map(function (g, i) { return Math.max(ma('xf', i), ma('xa', i), ma('us', i)); })) * 2) / 2);
@@ -66,9 +70,9 @@
     var sum = function (k, a) { return a.reduce(function (t, g) { return t + g[k]; }, 0); }, last = G.slice(-5);
     var atk = sum('us', G) - sum('xf', G), def = sum('xa', G) - sum('th', G), rec = sum('us', last) - sum('xf', last);
     var sg = function (v) { return (v > 0 ? '+' : '') + v.toFixed(1); }, cl = function (v) { return v >= 0 ? 'up' : 'dn'; };
-    var say = rec >= 2 ? '최근 5경기는 골이 xG보다 ' + rec.toFixed(1) + '골 많아요. 결정력이 버텨 주는 중이라 오래 가기 어려울 수 있어요.' : rec <= -2 ? '최근 5경기는 xG보다 ' + (-rec).toFixed(1) + '골 적게 넣었어요. 찬스는 만들고 있으니 곧 터질 수 있어요.' : '최근 5경기 골이 xG와 비슷해요. 지금 성적이 실력 그대로예요.';
+    var say = '최근 '+last.length+'경기 ' + (Math.abs(rec)>=2 ? '득점이 기대 득점보다 '+Math.abs(rec).toFixed(1)+'골 '+(rec>0?'많아요.':'적어요.') : '득점이 기대 득점과 비슷해요.');
     var kp = '<div class="lx-kp"><div class="lx-k"><span>xG (' + n + '경기)</span><b>' + sum('xf', G).toFixed(1) + '</b><em>골 ' + sum('us', G) + '</em></div><div class="lx-k"><span>실점 xG</span><b>' + sum('xa', G).toFixed(1) + '</b><em>실점 ' + sum('th', G) + '</em></div>'
-      + '<div class="lx-k"><span>🍀 공격 운 (골 − xG)</span><b class="' + cl(atk) + '">' + sg(atk) + '</b></div><div class="lx-k"><span>🧤 수비 운 (xG − 실점)</span><b class="' + cl(def) + '">' + sg(def) + '</b></div><div class="lx-k"><span>최근 5경기 운</span><b class="' + cl(rec) + '">' + sg(rec) + '</b></div></div>';
+      + '<div class="lx-k"><span>득점 − 기대 득점</span><b class="' + cl(atk) + '">' + sg(atk) + '</b></div><div class="lx-k"><span>기대 실점 − 실점</span><b class="' + cl(def) + '">' + sg(def) + '</b></div><div class="lx-k"><span>최근 '+last.length+'경기 득점 차이</span><b class="' + cl(rec) + '">' + sg(rec) + '</b></div></div>';
     var chips = '<div class="lx-sel">이동 평균 <select data-lxn="1">' + [3, 5, 10].map(function (k) { return '<option value="' + k + '"' + (k === XN ? ' selected' : '') + '>' + k + '경기</option>'; }).join('') + '</select></div>';
     return card('📈 xG 추세', XN + '경기 이동 평균 · 막대 = 실제 골 · 야고비가 본 경기', kp + chips + '<svg viewBox="0 0 ' + W + ' ' + Ht + '" role="img" aria-label="xG 추세">' + s + '</svg>'
       + '<div class="lx-leg"><span><i style="background:var(--uic5_14_1, #3fbf7f)"></i>우리 xG</span><span><i style="background:var(--uic1_13_2, #e5604f)"></i>실점 xG</span><span><i style="background:rgba(var(--uic3_16_1r, 240, 180, 60), .6);height:9px"></i>골이 xG보다 많던 구간</span></div><p class="lx-note">' + esc(say) + '</p>', 'lx-xg wide');
@@ -106,6 +110,7 @@
   var PAIRS = [['shots', 'kp'], ['xg', 'xa'], ['tkc', 'int'], ['drb', 'prog'], ['hdc', 'tkc']];
   function pmap(d, api) {
     css();
+    d=Y.mods.labShared?.source?.(d)||d;
     // Only use the room's career/date-checked memory snapshot, including on local filter changes.
     api = api || H.labLeague(d);
     var base = api.base || {}, rows = Array.isArray(base.p) ? base.p : [], seen = {}, pool = [], lab = {};
@@ -235,6 +240,7 @@
   var LR = { t: null };
   function lrank(d) {
     css();
+    d=Y.mods.labShared?.source?.(d)||d;
     var B = ((d.stats && d.stats.league) || []).filter(function (b) { return b && b.title && (b.rows || []).length; });
     if (!B.length) return card('🏅 리그 속 우리 선수', 'FM 리그 기록 순위', '<p class="empty">FM 리그 기록 화면의 순위를 읽으면 나와요.</p>');
     var S = H.loadJson(H.careerKey(d, 'lgrank'), null), mon = String(d.gameDate || '').slice(0, 7), prevK = S && S.season === d.season ? Object.keys(S.m || {}).filter(function (k) { return k < mon; }).sort().pop() : null, prev = prevK ? S.m[prevK] : null;
