@@ -53,3 +53,72 @@
 #view-review .linkbtn, #view-lab .linkbtn.lab-pickb {
   font-size:13px!important;min-height:30px;line-height:1.35;padding-block:4px;white-space:normal
 }
+/* 커리어 연감. Styles for the on-demand record view only. */
+.cyr-wrap,.cyr-note{max-width:1680px;margin:auto;color:var(--ink);font-size:14px;line-height:1.45;font-variant-numeric:tabular-nums;container-type:inline-size}
+.cyr-title,.cyr-head,.cyr-actions,.cyr-links,.cyr-main,.cyr-club>strong{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cyr-wrap h2,.cyr-wrap h3{margin:0;color:inherit;font-weight:750}
+.cyr-title{margin:3px 0 9px;justify-content:start;flex-wrap:wrap}
+.cyr-title h2{font-size:24px}
+.cyr-title span,.cyr-wrap small,.cyr-foot,.cyr-detail>span,.cyr-main span,.cyr-club>span,.cyr-wrap th{color:var(--muted)}
+.cyr-wrap small,.cyr-wrap th,.cyr-tag,.cyr-foot{font-size:12px;font-weight:500}
+.cyr-title details{margin-left:auto;position:relative}
+.cyr-title summary,.cyr-wrap button{font:inherit;border:none;background:none;color:inherit;cursor:pointer;padding:0;box-shadow:none;min-height:0;white-space:normal}
+.cyr-title summary,.cyr-actions button:first-child,.cyr-links button{padding:7px 16px;border-radius:6px;background:var(--soft);color:var(--ink);font-weight:700;font-size:13px}
+.cyr-title details p{position:absolute;right:0;width:min(360px,80vw);z-index:6;padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:8px;margin:6px 0;line-height:1.7}
+.cyr-grid{display:grid;grid-template-columns:minmax(0,1.68fr) minmax(340px,1fr);gap:12px}
+.cyr-card,.cyr-note{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);min-width:0;padding:0 18px 14px;overflow-wrap:anywhere}
+.cyr-note{padding:20px}
+.cyr-head{min-height:44px;border-bottom:1px solid var(--line)}
+.cyr-head h3{font-size:17px;flex-shrink:0}
+.cyr-head small{text-align:right}
+.cyr-head button.rgo{font-size:13px;color:var(--acc)}
+.cyr-pan,.cyr-scroll{overflow:auto;position:relative;scrollbar-width:thin}
+.cyr-pan{padding-left:36px}
+.cyr-chart{position:relative;display:flex;height:clamp(187px,26vh,296px);margin-top:7px}
+.cyr-chart>i{position:absolute;width:100%;border-top:1px solid var(--line);font-size:12px;color:var(--muted);font-style:normal}
+.cyr-chart>i span{position:absolute;right:100%;transform:translateY(-50%);padding-right:6px;white-space:nowrap}
+.cyr-chart svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;stroke:var(--acc);stroke-width:2.5}
+.cyr-chart line[stroke-dasharray]{stroke:var(--muted);stroke-width:1.6}
+.cyr-chart button{flex:1;min-width:0;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:end;padding:0 3px 4px;gap:3px;border-radius:7px}
+.cyr-chart button>span{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-size:12px}
+.cyr-chart button em{position:absolute;top:53%;color:var(--ink);background:var(--soft);border-radius:5px;padding:2px 6px;font-size:12px;font-style:normal;max-width:96%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cyr-chart button[aria-pressed=true] em{background:rgba(var(--acc-rgb),.16);color:var(--acc)}
+.cyr-chart button small{position:absolute;top:40%}
+.cyr-chart button i{position:absolute;transform:translateY(-50%);background:var(--panel);border:4px solid #5ed8ce;border-radius:50%;width:17px;height:17px}
+.cyr-chart button i b{position:absolute;right:calc(100% + 11px);top:50%;transform:translateY(-50%);font-size:14px;line-height:1.2;font-style:normal;white-space:nowrap;text-shadow:0 0 5px var(--panel)}
+.cyr-chart button[aria-pressed=true] i{border-color:var(--acc)}
+.cyr-chart button[aria-pressed=true] i b{top:auto;bottom:calc(100% + 7px);right:50%;transform:translateX(50%)}
+.cyr-chart button[aria-pressed=true],.cyr-on td{background:rgba(90,164,214,.14);color:var(--acc)}
+.cyr-wrap button:hover,.cyr-wrap summary:hover,.cyr-list tbody tr:hover,.cyr-list tbody tr:focus-within{background:rgba(var(--acc-rgb),.13);color:var(--acc)}
+.cyr-wrap button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.cyr-detail,.cyr-club{display:flex;flex-direction:column;justify-content:space-between;gap:10px}
+.cyr-detail{background:linear-gradient(115deg,rgba(64,153,222,.12),transparent),var(--panel)}
+.cyr-detail>strong,.cyr-club>strong,.cyr-main strong{font-size:18px}
+.cyr-main{justify-content:start;gap:20px}
+.cyr-main>b{font-size:52px;line-height:1.12;color:var(--acc);white-space:nowrap}
+.cyr-main>b+div{border-left:1px solid var(--line);padding-left:20px}
+.cyr-main span{display:block;font-size:13px;margin-top:4px}
+.cyr-detail>span{border-top:1px solid var(--line);padding-top:8px;font-size:13px}
+.cyr-actions button:first-child{background:var(--acc);color:var(--on-acc);min-width:45%}
+.cyr-actions button:first-child:hover{filter:brightness(1.12)}
+.cyr-tag{display:inline-block;font-weight:650;background:var(--bg2);border-radius:5px;padding:4px 10px;color:var(--ink);white-space:nowrap}
+.cyr-tag.got{color:var(--acc)}
+.cyr-scroll{max-height:clamp(186px,26vh,316px)}
+.cyr-list table{min-width:660px;width:100%;font-size:13px;border-collapse:separate;border-spacing:0}
+.cyr-list :is(td,th){text-align:left;white-space:normal;padding:5px 6px;height:clamp(37px,5.25vh,54px);border-bottom:1px solid var(--line);line-height:1.35;vertical-align:middle}
+.cyr-list th{position:sticky;top:0;background:var(--panel);z-index:2;height:30px}
+.cyr-list :is(td,th):nth-child(4),.cyr-list :is(td,th):nth-child(5),.cyr-list :is(td,th):last-child{text-align:center;white-space:nowrap}
+.cyr-list td:first-child{white-space:nowrap}
+.cyr-list td button{font-weight:750;position:static}
+.cyr-list tbody tr{position:relative}
+.cyr-list td button:after{content:"";position:absolute;inset:0;cursor:pointer}
+.cyr-stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
+.cyr-stats span{color:var(--muted);font-size:13px}
+.cyr-stats span+span{border-left:1px solid var(--line)}
+.cyr-stats b{display:block;color:var(--ink);font-size:23px}
+.cyr-club>span{text-align:center;font-size:13px}
+.cyr-links{gap:4px;border-top:1px solid var(--line);padding-top:10px}
+.cyr-links button.rgo{flex:1;font-size:12px;padding:7px 2px;text-decoration:none}
+.cyr-foot{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}
+@container (max-width:1150px){.cyr-grid{grid-template-columns:minmax(0,1fr) 34%;gap:8px}.cyr-card{padding:0 10px 10px}.cyr-head small{font-size:12px}}
+@container (max-width:1010px){.cyr-grid{grid-template-columns:minmax(0,1fr)}.cyr-wrap .cyr-head{flex-wrap:wrap}.cyr-chart{height:210px}}
+@container (min-width:1450px){.cyr-card{padding:0 24px 20px}.cyr-list table{font-size:14px}.cyr-head{min-height:55px}.cyr-grid{gap:16px}.cyr-club>span,.cyr-main span,.cyr-detail>span,.cyr-list th,.cyr-foot,.cyr-chart button>span,.cyr-head small,.cyr-tag{font-size:14px}.cyr-chart button{padding-bottom:12px}.cyr-stats b{font-size:30px}}

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Il2CppInterop.Runtime;
@@ -655,6 +656,246 @@ namespace SeasonReview
             RxDetailLink(side, "league", "대회 상세");
         }
 
+        // Journal rows are completed seasons. PositionHistory and RecapMonths belong
+        // to the open season only and cannot reconstruct last year's matching round.
+        private sealed class RxComparisonSeason
+        {
+            internal string Season, Division;
+            internal int? Rank, Points, Games, Won, Drawn, Lost, Scored, Conceded;
+            internal bool Current;
+        }
+
+        private static string RxComparisonText(string value) =>
+            value?.Replace('<', '‹').Replace('>', '›').Replace('\r', ' ').Replace('\n', ' ').Trim();
+
+        private void BookSeasonComparison(VisualElement host)
+        {
+            var d = Rx.Data;
+            bool final = d.ReadyForFinalReview;
+            bool started = d.CompetitiveMatches > 0 || d.Total?.Played > 0 || d.Matches.Any(m => !m.Friendly);
+            void Note(string text) => RxLabel(RxLine(host, RxRow), text, 13f, DimColor);
+            if (string.IsNullOrWhiteSpace(d.Club) || string.IsNullOrWhiteSpace(d.Season))
+            {
+                Note("구단과 시즌을 확인한 뒤 비교할 수 있습니다.");
+                return;
+            }
+
+            // Keep journal order (oldest first). A linked save can repeat the
+            // same club/season. Ambiguous seasons cannot supply either column.
+            var past = d.CareerJournal.Where(j => j != null && j.Club == d.Club &&
+                (!j.ClubId.HasValue || !d.ClubArtworkId.HasValue || j.ClubId == d.ClubArtworkId) &&
+                !string.IsNullOrWhiteSpace(j.Season) && j.Season != d.Season)
+                .GroupBy(j => j.Season, StringComparer.Ordinal).ToArray();
+            var finished = past.Where(g => g.Count() == 1).Select(g => g.First()).Select(j =>
+                new RxComparisonSeason
+                {
+                    Season = j.Season, Division = j.Division, Rank = j.Position > 0 ? j.Position : null,
+                    Points = j.Points, Games = j.Played, Won = j.Won, Drawn = j.Drawn, Lost = j.Lost,
+                    Scored = j.GoalsFor, Conceded = j.GoalsAgainst
+                }).ToList();
+            if (past.Length == 0)
+            {
+                // The club's own final reviews can outlive its journal. Only use
+                // their known season keys; never infer a table from player totals.
+                foreach (var group in d.PastSeasons.Where(s => !string.IsNullOrWhiteSpace(s.Season) &&
+                    s.Season != d.Season).GroupBy(s => s.Season, StringComparer.Ordinal).Reverse())
+                    if (group.Count() == 1)
+                        finished.Add(new RxComparisonSeason { Season = group.Key, Division = group.First().Division });
+            }
+            if (finished.Count == 0)
+            {
+                Note(!final && !started ? "개막 전입니다. 지난 시즌 기록이 없습니다." :
+                    "이 구단의 확정 결산이 두 시즌 쌓이면 비교할 수 있습니다.");
+                return;
+            }
+            var total = d.Total;
+            if (final)
+                finished.Add(new RxComparisonSeason
+                {
+                    Current = true, Season = d.Season, Division = d.Division,
+                    Rank = d.LeaguePosition > 0 ? d.LeaguePosition : null,
+                    Points = d.PointsFromTable ?? total?.Points, Games = total?.Played, Won = total?.Won,
+                    Drawn = total?.Drawn, Lost = total?.Lost, Scored = total?.GoalsFor, Conceded = total?.GoalsAgainst
+                });
+            var after = finished[^1];
+            var before = finished.Count > 1 ? finished[^2] : null;
+            if (!final) Note(before == null ? "같은 시점 자료가 없어 지난 시즌 최종 기록만 표시합니다." :
+                "같은 시점 자료가 없어 완료한 두 시즌만 비교합니다." + (BookWidth >= 460f ? "  ▲ 개선   ▼ 하락" : ""));
+            else Note("같은 구단의 확정 결산 기준입니다.  ▲ 개선   ▼ 하락");
+
+            var frame = RxLine(host, 0f, RxGap);
+            var left = RxStack(frame, 1f);
+            var right = RxTwoColumns ? RxStack(frame, 1.12f, RxGap) : left;
+            bool sameLeague = before != null && !string.IsNullOrWhiteSpace(before.Division) &&
+                string.Equals(before.Division, after.Division, StringComparison.Ordinal);
+            bool differentGames = before?.Games != null && after.Games != null && before.Games != after.Games;
+            bool wide = RxTwoColumns ? BookWidth >= 1020f : BookWidth >= 480f;
+            string first = RxComparisonText(before?.Season), last = RxComparisonText(after.Season);
+            var table = RxCard(left, "리그 최종 성적", 0f, RxComparisonText(d.Club));
+            int index = 0;
+            void Stat(string label, int? oldValue, int? value, bool lower = false, bool compare = true, bool marked = false)
+            {
+                if (oldValue == null && value == null) return;
+                var row = RxLedgerLine(table, index++, marked);
+                BookCell(row, label, 1.15f, false, marked ? SeasonGold : TextColor, marked);
+                if (before != null) BookCell(row, oldValue?.ToString(), 1f, true, DimColor);
+                BookCell(row, value?.ToString(), 1f, true, TextColor, true);
+                if (before == null) return;
+                int? diff = compare ? (lower ? oldValue - value : value - oldValue) : null;
+                Color tone = diff > 0 ? SeasonInk("good") : diff < 0 ? SeasonInk("bad") : DimColor;
+                if (wide)
+                {
+                    var slot = RxStack(row, .9f, 6f);
+                    if (diff.HasValue)
+                        RxBar(RxLine(slot, 5f), Math.Abs(diff.Value) /
+                            (float)Math.Max(1, Math.Max(Math.Abs(oldValue.Value), Math.Abs(value.Value))), tone);
+                }
+                BookCell(row, diff == null ? null : diff == 0 ? "같음" :
+                    (diff > 0 ? "▲ " : "▼ ") + Math.Abs(diff.Value), 1f, true, tone, true);
+            }
+            var head = RxLedgerLine(table, -1);
+            BookCell(head, "항목", 1.15f, false, DimColor);
+            if (before != null) BookCell(head, first, 1f, true, DimColor);
+            BookCell(head, last, 1f, true, SeasonGold, true);
+            if (before != null)
+            {
+                if (wide) RxStack(head, .9f, 6f);
+                BookCell(head, "변화", 1f, true, DimColor);
+            }
+            Stat("순위", before?.Rank, after.Rank, true, sameLeague, true);
+            Stat("승점", before?.Points, after.Points, false, true, true);
+            Stat("경기", before?.Games, after.Games, false, false);
+            Stat("승", before?.Won, after.Won);
+            Stat("무", before?.Drawn, after.Drawn, false, false);
+            Stat("패", before?.Lost, after.Lost, true);
+            Stat("득점", before?.Scored, after.Scored);
+            Stat("실점", before?.Conceded, after.Conceded, true);
+            Stat("득실차", before?.Scored - before?.Conceded, after.Scored - after.Conceded);
+            if (index == 0)
+            {
+                table.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                RxLabel(RxLine(left, RxRow), "이 시즌의 리그 성적은 저장되지 않았습니다.", 13f, DimColor);
+            }
+            if (before != null && !sameLeague && before.Rank != null && after.Rank != null)
+                RxLabel(RxLine(left, RxRow), "같은 리그에서만 순위 변화를 표시합니다.", 12f, DimColor);
+            if (differentGames)
+                RxLabel(RxLine(left, RxRow), "경기 수가 달라 승점과 골은 시즌 합계로 비교합니다.", 12f, DimColor);
+            if (final && d.PointsFromTable == null && total != null)
+                RxLabel(RxLine(left, RxRow), "이번 시즌 승점은 경기 결과로 계산했습니다.", 12f, DimColor);
+
+            var history = RxCard(right, "시즌별 리그 기록", RxTwoColumns ? 0f : RxGap, "확정 시즌");
+            int n = 0;
+            foreach (var item in finished.Where(s => !string.IsNullOrWhiteSpace(s.Division) ||
+                s.Rank.HasValue || s.Points.HasValue).TakeLast(4 + BookMore).Reverse())
+            {
+                var row = RxLedgerLine(history, n++, item == after);
+                BookCell(row, RxComparisonText(item.Season), 1.1f, false, item == after ? SeasonGold : TextColor, true);
+                BookCell(row, RxComparisonText(item.Division), 2.4f, false, DimColor);
+                BookCell(row, item.Rank is int rank ? rank + "위" : null, .8f, true, TextColor, true);
+                BookCell(row, item.Points is int pts ? pts + "점" : null, .9f, true, TextColor, true);
+            }
+            if (n == 0) history.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+            RxCompareLeaders(right, before, after);
+            if (!final)
+            {
+                var live = RxLine(right, RxRow, RxGap);
+                BookCell(live, RxComparisonText(d.Season) + (d.SeasonComplete ? " 확정 대기" : started ? " 진행 중" : " 개막 전"), 1.45f, false, SeasonGold, true);
+                BookCell(live, RxComparisonText(d.Division), 1.6f);
+                if (total?.Played > 0) BookCell(live, total.Played + "경기", .85f, true);
+                if (d.LeagueFixturesRemaining > 0) BookCell(live, d.LeagueFixturesRemaining + "경기 남음", 1.05f, true, DimColor);
+                var next = d.Upcoming.Where(g => g.League && !g.Friendly && !g.PlayOff &&
+                    !string.IsNullOrWhiteSpace(g.Opponent)).Take(3 + BookMore).ToArray();
+                if (next.Length > 0)
+                {
+                    var calendar = RxCard(right, "남은 리그 일정", RxGap, "상대 현재 순위");
+                    int i = 0;
+                    foreach (var game in next)
+                    {
+                        var row = RxLedgerLine(calendar, i++);
+                        var opponent = d.Standings.FirstOrDefault(q => q.Team == game.Opponent);
+                        BookCell(row, game.Date?.ToString("MM.dd"), .9f, false, DimColor);
+                        BookCell(row, RxComparisonText(game.Opponent), 2.6f, false, TextColor, true);
+                        BookCell(row, opponent.Position > 0 ? opponent.Position + "위" : null, .8f, true);
+                        BookCell(row, game.Home ? "홈" : "원정", .7f, true, game.Home ? SeasonGold : DimColor);
+                    }
+                }
+            }
+        }
+
+        private void RxCompareLeaders(VisualElement host, RxComparisonSeason before, RxComparisonSeason after)
+        {
+            // Each season has its own leaders. No joining players by name, or
+            // averaging the ratings of a group, or using a current list for the past.
+            var d = Rx.Data;
+            List<(string Name, int Games, int Goals, int Assists, double Rating)> Roster(RxComparisonSeason season)
+            {
+                var rows = new List<(string Name, int Games, int Goals, int Assists, double Rating)>();
+                if (season == null) return rows;
+                if (season.Current)
+                {
+                    foreach (var p in d.Squad)
+                        if (p.Appearances > 0 && !string.IsNullOrWhiteSpace(p.Name))
+                            rows.Add((p.Name, p.Appearances, p.Goals, p.Assists, p.AverageRating));
+                }
+                else
+                {
+                    var matches = d.PastPlayers.Where(p => p.Season == season.Season && p.Players != null).Take(2).ToArray();
+                    if (matches.Length == 1)
+                        foreach (var p in matches[0].Players)
+                            if (p.Appearances > 0 && !string.IsNullOrWhiteSpace(p.Name))
+                                rows.Add((p.Name, p.Appearances, p.Goals, p.Assists, p.AverageRating));
+                }
+                return rows;
+            }
+            var old = Roster(before);
+            var recent = Roster(after);
+            if (old.Count == 0 && recent.Count == 0)
+            {
+                RxLabel(RxLine(host, RxRow, RxGap), "저장된 시즌별 출전 선수 기록이 없습니다.", 13f, DimColor);
+                return;
+            }
+            var card = RxCard(host, "부문별 선두", RxGap, "저장된 출전 선수 기준");
+            bool compare = old.Count > 0 && recent.Count > 0 && BookWidth >= 445f;
+            var title = RxLedgerLine(card, -1);
+            BookCell(title, "부문", .8f, false, DimColor);
+            if (old.Count > 0) BookCell(title, RxComparisonText(before.Season), 2.8f, false, DimColor);
+            if (recent.Count > 0) BookCell(title, RxComparisonText(after.Season), 2.8f, false, SeasonGold, true);
+            if (compare) BookCell(title, "차이", 1.1f, true, DimColor);
+            void Category(string label, int order, Func<(string Name, int Games, int Goals, int Assists, double Rating), double> score)
+            {
+                var row = RxLedgerLine(card, order);
+                BookCell(row, label, .8f, false, DimColor);
+                double? Best(List<(string Name, int Games, int Goals, int Assists, double Rating)> players, Color ink)
+                {
+                    if (players.Count == 0) return null;
+                    double high = players.Max(score);
+                    if (!(high > 0))
+                    {
+                        BookCell(row, order == 3 ? "평점 없음" : "–", 2.8f, false, DimColor);
+                        return null;
+                    }
+                    var ties = players.Where(p => score(p) == high).ToArray();
+                    string name = RxComparisonText(ties[0].Name);
+                    if (ties.Length > 1) name += " 외 " + (ties.Length - 1) + "명";
+                    BookCell(row, name, 2.1f);
+                    BookCell(row, high.ToString(order == 3 ? "0.00" : "0"), .7f, true, ink, true);
+                    return high;
+                }
+                var previous = Best(old, TextColor);
+                var latest = Best(recent, SeasonGold);
+                if (compare)
+                {
+                    double? diff = latest - previous;
+                    string delta = diff == null ? null : diff == 0 ? "같음" :
+                        (diff > 0 ? "▲ " : "▼ ") + Math.Abs(diff.Value).ToString(order == 3 ? "0.00" : "0");
+                    BookCell(row, delta, 1.1f, true, diff > 0 ? SeasonInk("good") : diff < 0 ? SeasonInk("bad") : DimColor, true);
+                }
+            }
+            Category("득점", 0, p => p.Goals);
+            Category("도움", 1, p => p.Assists);
+            Category("출전", 2, p => p.Games);
+            Category("평점", 3, p => p.Rating > 0 && p.Rating <= 10 ? Math.Round(p.Rating, 2) : 0);
+        }
 
     }
 }

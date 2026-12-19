@@ -21,6 +21,27 @@ namespace SeasonReview
         private readonly string[] RxNames = new string[RxContentsPage + 1];
         private int _rxPeoplePane;
         private bool _rxHomeReport;
+        // Comparison borrows the active chapter's scroll slot. No ninth route or extra view cache.
+        private bool _rxComparing;
+        private Vector2 _rxChapterOffset;
+
+        private void RxToggleComparison()
+        {
+            if (_rxRoot == null || Rx == null || _rxIndex >= RxContentsPage) return;
+            if (!_rxComparing)
+                _rxChapterOffset = _rxViews[_rxIndex]?.Scroll?.scrollOffset ?? Vector2.zero;
+            _rxComparing = !_rxComparing;
+            RxShow(_rxIndex, true, _rxComparing ? Vector2.zero : _rxChapterOffset);
+        }
+
+        private void RxLeaveComparison()
+        {
+            if (!_rxComparing) return;
+            _rxComparing = false;
+            _rxChapterOffset = Vector2.zero;
+            RxDrop(_rxIndex);
+        }
+
         private void RxSetPeoplePane(int tab)
         {
             _rxPeoplePane = tab;
@@ -149,6 +170,8 @@ namespace SeasonReview
             Rx = null;
             if (forget)
             {
+                _rxComparing = false;
+                _rxChapterOffset = Vector2.zero;
                 _rxViewport = null;
                 _rxDocument = null;
                 _rxHomeReport = false; _rxPeoplePane = 0;
@@ -175,6 +198,8 @@ namespace SeasonReview
                     doc.Club == _rxDocument.Club && doc.CareerFolder == _rxDocument.CareerFolder;
                 if (!same)
                 {
+                    _rxComparing = false;
+                    _rxChapterOffset = Vector2.zero;
                     _rxPlayerDetails = _rxFlowDetails = false;
                     _rxHomeReport = false; _rxPeoplePane = 0;
                     _rxIndex = _rxTocSelection = _rxMatch = 0;
@@ -339,6 +364,7 @@ namespace SeasonReview
         private void RxNavigate(int page, string id)
         {
             if (_rxRoot == null || Rx == null) return;
+            if (id != null || page >= 0 && page < RxNames.Length) RxLeaveComparison();
             if (id != null)
             {
                 int target = RecapRcx.FindDetail(_model, id);
@@ -406,12 +432,20 @@ namespace SeasonReview
             entry.Scroll = _tabViews[0] = RxScroller(_rxStage);
             var host = entry.Scroll.contentContainer;
             if (index == RxContentsPage) RxContents(host);
+            else if (_rxComparing)
+            {
+                var heading = RxLine(host, RxRow);
+                RxLabel(heading, "지난 시즌 대비", 18f, TextColor, true);
+                RxButton(heading, "‹ " + RxNames[index], RxToggleComparison, true);
+                BookSeasonComparison(host);
+            }
             else
             {
                 var heading = RxLine(host, RxRow);
                 RxLabel(heading, index == 0 ? ReportBuilder.ReviewTitle(Rx.Data) : RxNames[index], 18f, TextColor, true);
                 if (index == 0)
                     RxButton(heading, _rxHomeReport ? "표지" : "홈 리포트", () => { _rxHomeReport = !_rxHomeReport; RxRefresh(); });
+                RxButton(heading, "상세 비교", RxToggleComparison);
                 switch (ReportBuilder.ReviewKey(index))
                 {
                     case "home":

@@ -153,7 +153,7 @@
       return '<button type="button" class="lh-row' + (c.live ? ' lh-current' : '') + '" data-lbchapter="home" data-lbseason="' + E(c.live ? 'live' : pastId(d, c.season)) + '">'
         + '<b>' + E(c.season) + '</b><span>' + E(c.division) + '</span><b>' + E(c.position) + '</b><span>' + E(result) + '</span><small>' + E(source) + '</small></button>';
     }).join('');
-    return '<article class="lh-card lh-years"><div class="lh-title"><h3>구단 연감</h3><button type="button" data-lbgo="chron">감독 연대기  ›</button></div>'
+    return '<article class="lh-card lh-years"><div class="lh-title"><h3>구단 연감</h3><button type="button" data-lbgo="trophy@year">커리어 연감  ›</button></div>'
       + (tabs ? '<div class="lh-row lh-labels"><span>시즌</span><span>리그</span><span>순위</span><span>결과</span><span>기록 출처</span></div>' + tabs : '<p>구단을 맡고 시즌을 시작하면 이곳에서 연감을 볼 수 있어요.</p>') + '</article>';
   }
   function competition(d, M) {

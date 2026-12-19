@@ -21,11 +21,14 @@
     { k: 'play', n: '클럽하우스', key: '6', low: 1, tabs: [['story', '신문', 0, [['story', '📰 오늘 신문'], ['stand', '🗞️ 가판대']]], ['club', '미디어', 0, [['club', '🎙️ 기자회견'], ['fans', '📣 팬 광장'], ['club@shirts', '🔢 등번호 계보']]], ['cards', '카드', 0, [['cards', '🎴 카드 앨범'], ['deck', '🃏 시즌 덱']]], ['ach', '업적', 0, [['ach', '🎯 업적'], ['bingo', '▦ 시즌 빙고']]], ['shop', '상점']] }
   ];
   function mem(t) { return t[3] || [t]; }
-  function flat(r) { var o = []; r.tabs.forEach(function (t) { mem(t).forEach(function (m) { o.push(m); }); }); return o; }
-  function grp(r, key) { return r ? r.tabs.filter(function (t) { return mem(t).some(function (m) { return m[0] === key; }); })[0] : null; }
-  function gShow(t, key) { return mem(t).some(function (m) { return has(m[0]) && (!hidden(m[0]) || m[0] === key); }); }
-  // 묶음 탭을 누르면 그 묶음에서 마지막으로 본 화면으로
-  function gGo(t) { var ms = mem(t).filter(function (m) { return has(m[0]) && !hidden(m[0]); }), l = LAST['g:' + t[0]]; if (l && ms.some(function (m) { return m[0] === l; })) return l; return ms[0] ? ms[0][0] : t[0]; }
+  function flat(r) { return r.tabs.flatMap(mem); }
+  function grp(r, key) { return r ? r.tabs.find(t => mem(t).some(m => m[0] === key)) : null; }
+  function gShow(t, key) { return mem(t).some(m => has(m[0]) && (!hidden(m[0]) || m[0] === key)); }
+  function gGo(t) {
+    if (t[0] === 'trophy' && has('trophy') && !hidden('trophy')) return 'trophy@year';
+    const ms = mem(t).filter(m => has(m[0]) && !hidden(m[0])), last = LAST['g:' + t[0]];
+    return last && ms.some(m => m[0] === last) ? last : (ms[0] || t)[0];
+  }
   var IC = {
     today: '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><circle cx="12" cy="14.5" r="2.2" fill="currentColor" stroke="none"/>',
     match: '<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.8"/><path d="M2.5 9.5h2.5v5H2.5M21.5 9.5H19v5h2.5"/>',
@@ -398,7 +401,7 @@
     if (key === '@report') sh = '';
     if (key === 'lobby') {
       sh = '<button type="button" class="on" data-v6tab="lobby">이어서 읽기</button>'
-        + '<button type="button" data-v6tab="trophy@chron">구단 연감</button>'
+        + '<button type="button" data-v6tab="trophy@year">구단 연감</button>'
         + '<button type="button" data-v6tab="trophy@room">트로피와 레전드</button>'
         + '<button type="button" data-v6tab="diary">다이어리</button>'
         + '<button type="button" data-v6tab="mcard">감독 카드</button>';
@@ -410,8 +413,8 @@
     } else if (g && g[0] === 'records' && has('matches')) sh += '<button type="button" data-v6tab="matches">경기 보관함</button>';
     // 트로피룸 자체 탭도 같은 칩 줄에 표시.
     if (sh && g && g[0] === 'trophy' && has('trophy')) {
-      var tt = S.trTab, tOn = function (k) { return key === 'trophy' && (k === 'room' ? !/^(chron|legend|wall|book|kits|stat2)$/.test(tt || '') : tt === k); };
-      sh = [['room', '트로피룸'], ['chron', '감독 연대기'], ['book', '커리어 북'], ['legend', '레전드관'], ['stat2', '통산 · 비교'], ['kits', '유니폼 · 매치볼']].map(function (x) { return '<button type="button" data-v6tab="trophy" data-trtab="' + x[0] + '" class="' + (tOn(x[0]) ? 'on' : '') + '">' + x[1] + '</button>'; }).join('')
+      var tt = S.trTab, tOn = function (k) { return key === 'trophy' && (k === 'room' ? !/^(year|chron|legend|wall|book|kits|stat2)$/.test(tt || '') : tt === k); };
+      sh = [['year', '커리어 연감'], ['room', '트로피룸'], ['chron', '감독 연대기'], ['book', '커리어 북'], ['legend', '레전드관'], ['stat2', '통산 · 비교'], ['kits', '유니폼 · 매치볼']].map(function (x) { return '<button type="button" data-v6tab="trophy" data-trtab="' + x[0] + '" class="' + (tOn(x[0]) ? 'on' : '') + '">' + x[1] + '</button>'; }).join('')
         + '<i class="v6sub-sep"></i>' + g[3].filter(function (m) { return m[0] !== 'trophy' && has(m[0]) && (!hidden(m[0]) || m[0] === key); }).map(function (m) { return '<button type="button" data-v6tab="' + m[0] + '" class="' + (m[0] === key ? 'on' : '') + '">' + esc(String(label(m)).replace(/^[^\s가-힣A-Za-z0-9]+\s*/, '')) + '</button>'; }).join('');
     }
     if (!sb) { sb = document.createElement('div'); sb.id = 'v6sub'; sb.setAttribute('role', 'tablist'); bar.parentNode.insertBefore(sb, bar.nextSibling); }
