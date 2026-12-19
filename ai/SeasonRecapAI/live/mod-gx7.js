@@ -282,7 +282,10 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
 .gx7-today .lr-slot small{position:absolute;top:calc(100% + 5px);font-size:max(11px,.83em);color:var(--gx-muted)}
 .gx7-today .lr-slot.lr-mine b{position:absolute;z-index:1;display:grid;place-items:center;line-height:1;min-width:1.32em;height:2em;padding-inline:2px;color:var(--on-acc,#1a1521);background:var(--gx-acc);border-radius:2px;border-bottom:4px solid var(--zone);font-size:1em;box-shadow:0 0 0 1px var(--gx-panel)}
 .gx7-today .lr-goal{position:absolute;top:-15px;bottom:-4px;width:0;border-left:2px dashed var(--gx-ink);z-index:2;pointer-events:none}
+.gx7-today .lr-scale:has(.lr-goal){padding-top:15px}
 .gx7-today .lr-goal em{position:absolute;bottom:100%;left:0;transform:translateX(-50%);font-style:normal;font-weight:700;font-size:max(11px,.8em);white-space:nowrap;color:var(--gx-ink);background:var(--gx-panel);padding:0 4px;line-height:1.3}
+.gx7-today .lr-goal.lr-gl em{transform:translateX(-6px)}
+.gx7-today .lr-goal.lr-gr em{transform:translateX(calc(6px - 100%))}
 .gx7-today .lr-slot.lr-guess i,.gx7-today .lr-gk{outline:2px solid var(--gx-acc);outline-offset:1px}
 .gx7-today .lr-gk{display:inline-block;width:7px;height:7px;border-radius:1px;margin-right:6px;vertical-align:middle}
 .gx7-today .lr-gaps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
@@ -573,7 +576,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       // Numbers only where a zone starts or ends (1·2·6·21·24), not at fixed places.
       const ticks = new Set([1, n]);
       rows.forEach((row, i) => { if (i && zoneOf(row) !== zoneOf(rows[i-1])) ticks.add(zoneOf(rows[i-1]) ? i : i+1); });
-      if (target) { ticks.delete(target-1); ticks.delete(target+1); ticks.add(target); }
+      if (target) { [target-1, target+1].forEach(t => { if (t > 1 && t < n) ticks.delete(t); }); ticks.add(target); }
       const cells = rows.map((row, i) => {
         const p = i+1, z = zoneOf(row);
         if (z && !zones.has(z)) {
@@ -590,7 +593,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
           '" aria-label="' + esc(tip) + '" role="img"><i></i>' +
           (row.mine ? '<b>' + p + '</b>' : tick ? '<small>' + p + '</small>' : '') + '</span>';
       }).join('');
-      const line = target && target < n ? '<i class="lr-goal" style="left:' + (target*100/n) + '%"><em>목표선 ' + target + '위</em></i>' : '';
+      const line = target && target < n ? '<i class="lr-goal' + (target/n < .15 ? ' lr-gl' : target/n > .85 ? ' lr-gr' : '') + '" style="left:' + (target*100/n) + '%"><em>목표선 ' + target + '위</em></i>' : '';
       const guessKey = guess && guess !== pos ? '<span><i class="lr-gk"></i>예상 최종 ' + guess + '위</span>' : '';
       return '<div class="lr-scale' + (n>24 ? ' lr-wide' : '') + '"><div class="lr-track">' + line + cells + '</div>' +
         (legend.length || guessKey ? '<div class="lr-legend">' + legend.join('') + guessKey + '</div>' : '') + '</div>';
@@ -599,10 +602,13 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
     function lrGaps(rows, pos, pts) {
       const n = rows.length, z = r => r.zone || '', me = rows[pos-1], out = [];
       const pt = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + '점';
-      for (let i = pos - 1; i >= 1; i--) {
+      let zoneLabel;
+      try { if (typeof window.YG_IN === 'function') zoneLabel = window.YG_IN().zoneLabel; } catch (_) { /* fixed names */ }
+      for (let i = z(me) === 'down' ? 0 : pos - 1; i >= 1; i--) {
         if (z(rows[i-1]) && z(rows[i-1]) !== z(me)) {
           const v = pts - rows[i-1].points;
-          out.push('<span>' + esc(({champion:'우승', up:'승격', playoff:'플레이오프', europe:'대륙 대회', europe2:'대륙 대회', europe3:'대륙 대회'})[z(rows[i-1])] || '위 구간') +
+          const zn = z(rows[i-1]);
+          out.push('<span>' + esc((zoneLabel && zoneLabel(zn)) || ({champion:'우승', up:'승격', playoff:'플레이오프', europe:'대륙 대회', europe2:'대륙 대회', europe3:'대륙 대회'})[zn] || '위 구간') +
             '선 ' + i + '위<b class="gx7-' + (v >= 0 ? 'up' : 'down') + '">' + pt(v) + '</b></span>');
           break;
         }
@@ -632,7 +638,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       const aim = !goal ? '' : '<div class="lr-aim"><span>이사회 목표　' + esc(d.division && goal.startsWith(d.division) ? goal.slice(d.division.length).replace(/^\s*에서\s*/, '') || goal : goal) + '</span>' +
         (target ? '<strong class="gx7-' + (diff >= 0 ? 'up' : 'down') + '">' +
           (sure ? '목표 확정 ✓' : diff === 0 ? '딱 목표선' : Math.abs(diff) + '계단 ' + (diff > 0 ? '위' : '아래')) +
-          '</strong><span>' + (sure ? '남은 ' + +s.remaining + '경기로 ' + target + '위 밖 불가' : '목표선 ' + target + '위' + (diff >= 0 ? '보다' : '까지')) + '</span>' : '') + '</div>';
+          '</strong><span>' + (sure ? '남은 ' + +s.remaining + '경기로 ' + target + '위 밖 불가' : '목표선 ' + target + '위' + (diff > 0 ? '보다' : diff < 0 ? '까지' : '')) + '</span>' : '') + '</div>';
       const stats = [];
       let guess = 0;
       // seasonGoalHtml already applied the active league names, cut-offs and clinches.
