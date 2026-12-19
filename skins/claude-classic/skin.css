@@ -143,3 +143,14 @@ body.v6 .pm-tabs button.on{background:var(--acc)!important;color:var(--on-acc)!i
 body.v6 :is(.v6c-fm,.v6c-h,#yfBtn,.squad th){opacity:1!important}
 
 #main .hh-fm .D{background:#43546c!important;color:white!important}
+
+/* 구버전 경기 중 홈과 매치센터 */
+body.v6:not(.yg5) #v6sidec .v6c-m{color:var(--bad)!important}
+body.v6:not(.yg5) #main :is(.obj-ok,.tg-odds b,.t3-rating .t3-big,.bmcard .bnx,.bf-tg.now,.md-h .md-dd,.gm-s.live em,.wd6 .z){background:var(--soft)!important;color:var(--ink)!important;opacity:1!important}
+body.v6:not(.yg5) #main .bm-kind{background:var(--acc)!important;color:var(--on-acc)!important}
+body.v6:not(.yg5) #main :is(.tsl-form,.sbh-fm)>:is(.rW,.W){background:#106346!important;color:white!important}
+body.v6:not(.yg5) #main :is(.tsl-form,.sbh-fm)>:is(.rD,.D){background:#43546c!important;color:white!important}
+body.v6:not(.yg5) #main :is(.tsl-form,.sbh-fm)>:is(.rL,.L){background:#90243b!important;color:white!important}
+body.v6:not(.yg5):not([class*="ysk-sbst-"]) #main #sbSlim .sbh.sbfm{background:#131b18!important}
+body.v6:not(.yg5) #main #sbSlim :is(.sbh-co>b,.sbfm-inf .pm>i,.sbh-meta .ls2){background:#193e34!important;color:#fff!important}
+body.v6:not(.yg5) #main .mx-f .mx-r.t-g{background:#10553d!important;color:white!important}
