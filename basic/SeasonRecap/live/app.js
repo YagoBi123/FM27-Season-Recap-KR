@@ -17984,10 +17984,14 @@
   var SC_FMCOLS = [[['기술', ['Technique', 'Finishing', 'Dribbling', 'Marking', 'LongShots', 'Crossing', 'Tackling', 'Passing', 'FirstTouch', 'Heading']], ['세트피스', ['LongThrows', 'Corners', 'PenaltyTaking', 'FreeKicks']]],
     [['정신', ['Bravery', 'Leadership', 'Positioning', 'Determination', 'Vision', 'Anticipation', 'Movement', 'Aggression', 'Concentration', 'Flair', 'Composure', 'Teamwork', 'Decisions', 'WorkRate']]],
     [['신체', ['Acceleration', 'Balance', 'Strength', 'Agility', 'JumpingReach', 'Pace', 'Stamina', 'NaturalFitness']]]];
+  // sc-fmord-gk-v1 (jacob 12-19 '이것도 2번사진이랑 순서같게'): the keeper column in FM's own order and Korean names too (가나다), and his
+  // outfield 기술적 능력 under 신체 as FM shows it
+  var SC_FMGK = ['Kicking', 'Throwing', 'AerialReach', 'Eccentricity', 'RushingOut', 'Reflexes', 'Handling', 'Communication', 'OneOnOnes', 'Passing', 'FirstTouch', 'TendencyToPunch', 'CommandOfArea'];
+  var SC_FMGKN = { Kicking: '골킥', Throwing: '공 던지기', AerialReach: '공중 장악력', Eccentricity: '기행', RushingOut: '돌진(빈도)', Reflexes: '반사 신경', Handling: '볼 핸들링', Communication: '수비 조율', OneOnOnes: '일대일 방어', TendencyToPunch: '펀칭(빈도)', CommandOfArea: '페널티 박스 장악력' };
   function scAttrGrid(pl, group, role, cls) {
     var cols = SC_FMCOLS, key2 = role && SC_ROLES[role] ? SC_ROLES[role][3] : [];
-    if (group === 'GK') cols = [[['골키퍼', ['Reflexes', 'Handling', 'OneOnOnes', 'CommandOfArea', 'AerialReach', 'Kicking', 'Throwing', 'Communication', 'RushingOut', 'TendencyToPunch', 'Eccentricity', 'FirstTouch', 'Passing']]], SC_FMCOLS[1], SC_FMCOLS[2]];
-    return '<div class="sc-attrs' + (cls ? ' ' + cls : '') + '">' + cols.map(function (col) { return '<div>' + col.map(function (c) { var rows = c[1].filter(function (a) { return pl.attrs[a] != null; }); return rows.length ? '<h5>' + c[0] + '</h5>' + rows.map(function (a) { var v = pl.attrs[a]; return '<p class="' + (key2.indexOf(a) >= 0 ? 'key' : '') + '"><span>' + esc(SC_FMN[a] || scAttrKo(a)) + '</span><b class="' + (v >= 15 ? 'hi' : v >= 11 ? 'mid' : v >= 8 ? 'lo' : 'bad') + '">' + esc(scAttrT(pl, a)) + '</b></p>'; }).join('') : ''; }).join('') + '</div>'; }).join('') + '</div>';
+    if (group === 'GK') cols = [[['골키퍼', SC_FMGK]], SC_FMCOLS[1], [SC_FMCOLS[2][0], ['기술적 능력', ['Technique', 'PenaltyTaking', 'FreeKicks']]]];   // sc-fmord-gk-v1
+    return '<div class="sc-attrs' + (cls ? ' ' + cls : '') + '">' + cols.map(function (col) { return '<div>' + col.map(function (c) { var rows = c[1].filter(function (a) { return pl.attrs[a] != null; }); return rows.length ? '<h5>' + c[0] + '</h5>' + rows.map(function (a) { var v = pl.attrs[a]; return '<p class="' + (key2.indexOf(a) >= 0 ? 'key' : '') + '"><span>' + esc((group === 'GK' && SC_FMGKN[a]) || SC_FMN[a] || scAttrKo(a)) + '</span><b class="' + (v >= 15 ? 'hi' : v >= 11 ? 'mid' : v >= 8 ? 'lo' : 'bad') + '">' + esc(scAttrT(pl, a)) + '</b></p>'; }).join('') : ''; }).join('') + '</div>'; }).join('') + '</div>';
   }
   // sc-ai-v1 (jacob 12-13 '이름옆에 I놓고 클릭하거나 마우스올려놓으면 능력치'): ⓘ next to a name in 추천 순위 — hover shows the
   // attributes, a click pins them (another click, Esc or a click elsewhere closes). One floating box for the whole page.
