@@ -493,6 +493,26 @@ namespace SeasonReview
                 : !SameScorer(_scorerWaitWho, who)));
             bool correctedAssist = verdict.Name.Official && (_scorerWaitAst != verdict.Assist ||
                 (_scorerWaitFj != null && fj == null && !string.IsNullOrWhiteSpace(_scorerWaitFj.Card?.Ast?.Name)));
+            // A first official assist can fill a released goal in place. A withdrawal,
+            // different player, own goal or disputed name still takes the full repair path.
+            if (!changed && correctedAssist && !verdict.Name.OwnGoal && !_scorerTheirs &&
+                _scorerShowing && !_scorerPendingGoal && _scorerBind == null && _fjView?.Pair?.Active == true &&
+                string.IsNullOrWhiteSpace(_scorerWaitAst) && ScorerNamed(verdict.Assist) &&
+                SameScorer(_scorerActiveName, who) && StillReleasedGoal(now, _scorerBindDate,
+                    _scorerHomeRaw, _scorerAwayRaw, _scorerBindHome, _scorerHs, _scorerAs))
+            {
+                string min = fj?.Card?.Score?.Min ?? verdict.OfficialMinute ?? _scorerWaitMinRaw;
+                var enriched = fj?.Card ?? NativeScorerFj(who, verdict.Assist, min, fj, c);
+                if (enriched != null && FjKnownAssist(enriched).Length > 0)
+                {
+                    _scorerWaitAst = verdict.Assist;
+                    _scorerWaitFj = fj;
+                    _scorerOfficial = true;
+                    ClearScorerRace();
+                    _scorerBind = BindScorerFj(FjLiveFix(enriched), fj, identityBound: true).GetEnumerator();
+                    return;
+                }
+            }
             if (changed || (correctedAssist && !_scorerPendingGoal))
             {
                 // Hide ALL former personal data before the first slice for the replacement.
@@ -1766,6 +1786,7 @@ namespace SeasonReview
             public float LargeW, LargeH, MiniW = 372, BaseW, BaseH;
             public float LayoutFloor, HomeEm, AwayEm, NameEm, AssistEm, DomEm, SideEm, MinuteEm, CompetitionEm;
             public bool SeasonVisible, HasSeasonCount, Ready;
+            public GoalPair Pair;
             public readonly bool[] PlotActive = new bool[4];
             public readonly FjSection[] Panes = new FjSection[4];
             public readonly (VisualElement Box, Label Cap, Label Value)[] Facts = new (VisualElement, Label, Label)[6];
@@ -2439,6 +2460,11 @@ namespace SeasonReview
             v.PlotCount = 0; v.Meter = null;
             v.FactCount = v.RankCount = v.StatCount = v.ChipCount = 0;
             v.Ready = v.SeasonVisible = v.HasSeasonCount = false;
+            if (v.Pair != null)
+            {
+                v.Pair.Active = false;
+                foreach (var slot in v.Pair.Slots) SetScorerDisplay(slot.Box, false);
+            }
             v.AssistEm = v.SideEm = 0;
             foreach (var pane in v.Panes) SetScorerDisplay(pane.Box, false);
             SetScorerDisplay(v.TodayBox, false);
@@ -2825,6 +2851,7 @@ namespace SeasonReview
             v.SideEm = R3Em(v.SmallAssist.text);
             var me = season ? FjPersonalRank(card, false) : null;
             var helper = season ? FjPersonalRank(card, true) : null;
+            BindGoalPair(card, season && !cup, me, helper, ast, wm, today);
             int nr = (me != null ? 1 : 0) + (helper != null ? 1 : 0);
             for (int i = 0; i < v.Places.Length; ++i)
             {
