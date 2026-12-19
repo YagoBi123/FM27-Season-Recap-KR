@@ -98,7 +98,7 @@
     const {d,table,mine,other}=c;
     const ordered=table;
     const rows=ordered.map(t=>'<tr class="'+(t===mine?'ours':t.team===other?'opp':'')+'"><td>'+n(t.pos)+'</td><td><div>'+crest(d,t.team)+'<b title="'+label(t.team)+'">'+label(t.team)+'</b></div></td>'+
-      [t.played,t.won,t.drawn,t.lost].map(x=>'<td>'+n(x)+'</td>').join('')+'<td>'+fmt(t.gd)+'</td><td><strong>'+n(t.points)+'</strong></td>'+(wide?'<td>'+form(t)+'</td>':'')+'</tr>').join('');
+      [t.played,t.won,t.drawn,t.lost].map(x=>'<td>'+n(x)+'</td>').join('')+'<td>'+Y.mods.yg5.goalDiff(t,fmt)+'</td><td><strong>'+n(t.points)+'</strong></td>'+(wide?'<td>'+form(t)+'</td>':'')+'</tr>').join('');
     return card('league','리그 순위',link('predict','시즌 전망'),!rows?blank('리그 순위를 받지 못했습니다.'):
       '<div class="ym-scroll"><table><thead><tr><th>#</th><th>구단</th><th>경기</th><th>승</th><th>무</th><th>패</th><th>득실</th><th>승점</th>'+(wide?'<th>흐름</th>':'')+'</tr></thead><tbody>'+rows+'</tbody></table></div>');
   }
@@ -143,7 +143,7 @@
       const tag=Number.isInteger(gap)&&gap>=0?(gap?'+'+gap+'일':'당일'):'–';
       return '<button type="button" data-ym-date="'+i+'" aria-pressed="'+(g===x)+'"><time>'+label(wide?x.date:md(x))+'</time><span>'+loc(x)+'</span>'+
         '<span>'+crest(d,x.opp)+'<b>'+label(x.opp)+'</b></span><span>'+(row?n(row.pos)+'위':'–')+'</span>'+
-        (wide?'<span>'+tag+'</span><span>'+n(row?.points)+'</span><span>'+fmt(row?.gd)+'</span><span>'+lastGame(d,x)+'</span>':'')+'</button>';
+        (wide?'<span>'+tag+'</span><span>'+n(row?.points)+'</span><span>'+Y.mods.yg5.goalDiff(row,fmt)+'</span><span>'+lastGame(d,x)+'</span>':'')+'</button>';
     }).join('');
     return card('fixtures','다가오는 경기',wide?next.length+'경기 · 날짜를 눌러 비교':link('matches','일정'),
       rows?'<div class="ym-dates ym-scroll">'+(wide?'<div><span>날짜</span><span>장소</span><span>상대</span><span>순위</span><span>간격</span><span>승점</span><span>득실</span><span>직전 맞대결</span></div>':'')+rows+'</div>':blank('다음 일정이 아직 없습니다.'));

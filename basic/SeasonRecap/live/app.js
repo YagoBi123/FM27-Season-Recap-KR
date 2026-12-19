@@ -5998,11 +5998,11 @@
   // Contract timeline, grouped by the year a contract ends (이적시장 used to show it; screen audit C1 moved it to 계약 센터).
   function ctTimeline(d) {
     var players = d.squad || [], byYear = {};
-    players.forEach(function (p) { if (p.loanedIn) return; var y = p.contract ? p.contract.slice(0, 4) : '정보 없음'; (byYear[y] = byYear[y] || []).push(p); });
+    players.forEach(function (p) { if (p.loanedIn) return; var y = !p.contract ? '정보 없음' : activeContract(d,p) ? p.contract.slice(0, 4) : '확인 필요'; (byYear[y] = byYear[y] || []).push(p); });
     var years = Object.keys(byYear).sort();
     return years.map(function (y) {
       var list = byYear[y].sort(function (a, b) { return (a.contract || '').localeCompare(b.contract || ''); });
-      return '<div class="tl"><div class="ty"><b>' + (y === '정보 없음' ? y : y + '년') + '</b><span>' + list.length + '명</span></div><div class="chips">' + list.map(function (p) {
+      return '<div class="tl"><div class="ty"><b>' + (/^\d{4}$/.test(y) ? y + '년' : y) + '</b><span>' + list.length + '명</span></div><div class="chips">' + list.map(function (p) {
         return '<button type="button" class="chip fchip ' + contractClass(p.contract, d.gameDate) + '" data-pid="' + esc(p.name) + '" title="' + esc(cleanName(p.name) + ' · ' + (p.age || '?') + '세 · 계약 ' + (p.contract || '?')) + '">' + faceHtml(p.id, p.name, 'face xs') + esc(sqName(p.name)) + (p.age ? '<em>' + p.age + '</em>' : '') + '</button>'; }).join('') + '</div></div>';
     }).join('');
   }
@@ -14180,9 +14180,9 @@
     //   This season only (o.gd): a starter out 2+ weeks, a starter's contract ending within 6 months, or a starter 32+ (keeper 35+) → at least 주의.
     if (o.gd && lv === 'good') {
       var shortOut = !o.noInj && st.some(function (p) { return (injD[cleanName(p.name)] || 0) >= 14; }), endM = null;
-      st.forEach(function (p) { var a = p.contract && Date.parse(o.gd), b = p.contract && Date.parse(String(p.contract).replace(/\./g, '-')); if (a && b) { var m = (b - a) / 2629800000; if (m < 6 && (endM == null || m < endM)) endM = m; } });
+      st.forEach(function (p) { var date = activeContract({gameDate:o.gd},p); if (date) { var m = (Date.parse(date) - Date.parse(String(o.gd).slice(0,10))) / 2629800000; if (m < 6 && (endM == null || m < endM)) endM = m; } });
       if (shortOut) { lv = 'warn'; if (!why.some(function (w) { return /부상/.test(w); })) why.push('주전 부상 중'); }
-      if (endM != null) { lv = 'warn'; why.push('주전 계약 ' + Math.max(0, Math.round(endM)) + '개월'); }
+      if (endM != null) { lv = 'warn'; why.push(endM === 0 ? '주전 계약 오늘 만료' : endM < 1 ? '주전 계약 1개월 미만' : '주전 계약 ' + Math.round(endM) + '개월'); }
       if (ga >= 32) lv = 'warn';
     }
     return { k: k, need: n, st: st, bk: bk, score: score, lv: lv, why: why, age: age, rt: rt };
@@ -14224,8 +14224,8 @@
   function dkAlerts(d) {
     var sq = d.squad || [], maxM = Math.max.apply(null, sq.map(function (p) { return p.minutes || 0; }).concat([1])), out = [];
     sq.forEach(function (p) {
-      var mo = p.contract ? dkMonths(d, p.contract) : null, key = (p.minutes || 0) >= maxM * 0.4;
-      if (mo != null && mo <= 24 && ((p.minutes || 0) >= maxM * 0.25 || (p.card || 0) >= 70)) out.push({ p: p, kind: 'contract', lv: mo <= 6 ? 'bad' : mo <= 12 ? 'warn' : 'wait', tag: mo <= 0 ? '만료' : Math.max(1, Math.round(mo)) + '개월', text: (key ? '주전' : '로테이션') + ' · 평점 ' + num(p.rating || 0, 2) + ' · 계약 ' + ymd(p.contract) + ' 만료' + (mo <= 6 ? ' · 재계약을 서두르세요' : ''), w: mo });
+      var mo = activeContract(d,p) ? Math.max(0,dkMonths(d, p.contract)) : null, key = (p.minutes || 0) >= maxM * 0.4;
+      if (mo != null && mo <= 24 && ((p.minutes || 0) >= maxM * 0.25 || (p.card || 0) >= 70)) out.push({ p: p, kind: 'contract', lv: mo <= 6 ? 'bad' : mo <= 12 ? 'warn' : 'wait', tag: mo === 0 ? '오늘 만료' : mo < 1 ? '1개월 미만' : Math.round(mo) + '개월', text: (key ? '주전' : '로테이션') + ' · 평점 ' + num(p.rating || 0, 2) + ' · 계약 ' + ymd(p.contract) + ' 만료' + (mo <= 6 ? ' · 재계약을 서두르세요' : ''), w: mo });
       if ((p.age || 0) >= 31 && key) {
         var grp = p.keeper ? 'G' : cardGroupOf(p.pos), heir = sq.filter(function (q) { return q !== p && (q.age || 99) <= 23 && (q.keeper ? 'G' : cardGroupOf(q.pos)) === grp && dkPos(q.pos) === dkPos(p.pos) && ((q.rating || 0) >= 6.6 || (q.card || 0) >= (p.card || 99) - 8); }).sort(function (a, b) { return (b.card || 0) - (a.card || 0); })[0];
         out.push({ p: p, kind: 'age', lv: heir ? 'good' : 'bad', tag: heir ? '후계자 있음' : '후계자 없음', text: p.age + '세 주전 · ' + (heir ? lastName(heir.name) + '(' + heir.age + '세)가 뒤를 이을 수 있어요' : '23세 이하 ' + DK_KO[dkPos(p.pos)] + ' 중 준비된 선수가 없어요'), w: heir ? 50 : 3 });
