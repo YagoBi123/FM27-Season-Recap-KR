@@ -5554,7 +5554,7 @@
   function sjRetry(key, v, err) {
     // save-backoff-v1 (Fable R-1 on feed-keep-v1): a save that could not fit after every step is not retried for 10 min —
     //   the steps parse and rewrite the ~10 MB match archive, so a once-a-minute retry hitched the match every minute.
-    SJ.fail = SJ.fail || {}; if (Date.now() - (SJ.fail[key] || 0) < 600000) return false;
+    SJ.fail = SJ.fail || {}; if (key.indexOf('yagobi.matches.') !== 0 && Date.now() - (SJ.fail[key] || 0) < 600000) return false;   /* the match archive itself always tries every step (Fable) */
     var cur = ''; try { cur = state.data ? careerKey(state.data, 'matches') : ''; } catch (e) { }
     var steps = [
       ['caches', function () { sjKeys().forEach(function (k) { if (k !== key && k.indexOf('yagobi.yphoto.') === 0) try { localStorage.removeItem(k); } catch (e) { } }); }],   /* feed-keep-v1 (jacob 12-19 23:41 '채팅창안보임'): the live chat/비서 feeds (a few KB) are never dropped — a failing big save retried every minute wiped yagobi.fcfeed each time and the chat window had 'no feed' all match */
