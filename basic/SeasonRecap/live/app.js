@@ -4823,7 +4823,7 @@
   }
   // pop-gate-v1 (jacob 12-05 17:29 KST '팝업 겹치지 않게'): ONE 'is a big pop-up on screen / waiting?' check for every auto pop-up
   // (빅매치 · 패치 노트 · 월간 보고 · 유스 입단식 · 데이터 카드 · mod-matchday 프로그램 · mod-pledge 공약). Before, each had its own list.
-  var POP_BUSY = '.pm-dialog[open], .celebrate:not(.out), .packpop, .tw-ov, .wn-ov, .pn-ov, .modal.on, .diag-ov, #ysk-settle, #md-prog, #pl-ov, .intake-ov, #htOv, #updateBox:not([hidden])';
+  var POP_BUSY = '.pm-dialog[open], .celebrate:not(.out), .packpop, .tw-ov, .wn-ov, .pn-ov, .modal.on, .diag-ov, #ysk-settle, #md-prog, #pl-ov, .intake-ov, #htOv, #updateBox:not([hidden]), #y5Guide[open]';
   function popBusy(skip) { try { if (celebrating || celebrateQueue.length || matchOnNow()) return true; var L = document.querySelectorAll(POP_BUSY); for (var i = 0; i < L.length; i++) if (!(skip && L[i].matches(skip))) return true; } catch (e) { } return false; }
   function popOn(k) { if (k === 'ach') return achPopOn(); try { return localStorage.getItem('yagobi.pop.' + k) !== 'off'; } catch (e) { return true; } }
   function toastInboxOnly(view) {
@@ -16837,8 +16837,10 @@
       if ($('thqPop')) return;   // two quick clicks before the module loaded
       var cur = 'claude-classic', prev = ''; try { cur = localStorage.getItem('yagobi.uiskin') || cur; prev = window.YG.mods.uiskin.prevGet() || ''; } catch (e) { }
       var m = window.YG.mods.uiskin, all = m && m.list ? m.list() : [];
-      var nm = function (id) { if (id === 'default') return '기존 야고비'; var s = all.filter(function (x) { return x.id === id; })[0]; return s ? s.name : ''; };
-      var ids = ['claude-classic', 'pixel-town', 'default']; [cur, prev].forEach(function (id) { if (id && ids.indexOf(id) < 0) ids.push(id); });
+      var B7 = window.YG.mods.rooms && window.YG.mods.rooms.bridge, k7 = B7 && B7.theme7 ? B7.theme7() : '', in7 = !!k7 && k7 !== 'legacy';   // 7.0: inside the 5-room shell the quick list switches 5-room themes
+      if (in7) cur = k7;
+      var nm = function (id) { if (id === 'yagobi-seven') return '새 야고비'; if (id === 'default') return in7 ? '' : '기존 야고비'; var s = all.filter(function (x) { return x.id === id; })[0]; return s ? s.name : ''; };
+      var ids = in7 ? ['yagobi-seven', 'claude-classic', 'pixel-town'] : ['claude-classic', 'pixel-town', 'default']; [cur, prev].forEach(function (id) { if (id && ids.indexOf(id) < 0) ids.push(id); });
       ids = ids.filter(function (id) { return nm(id); }).slice(0, 5);
       var p = document.createElement('div'); p.id = 'thqPop'; p.className = 'thq-pop'; p.setAttribute('role', 'menu');
       p.innerHTML = '<b>화면 테마</b>' + ids.map(function (id) { return '<button type="button" role="menuitem" data-thq="' + esc(id) + '"' + (id === cur ? ' class="on" aria-current="true"' : '') + '>' + (id === cur ? '✓ ' : '') + esc(nm(id)) + '</button>'; }).join('') + '<button type="button" role="menuitem" class="all" data-thq="*">전체 테마 · 색 고르기 →</button>';
@@ -16849,7 +16851,7 @@
       p.onclick = function (e) {
         var b = e.target.closest && e.target.closest('[data-thq]'); if (!b) return; var id = b.getAttribute('data-thq'); thqClose();
         if (id === '*') { try { window.YG.openSettings('look'); } catch (er) { var n = $('notiBtn'); if (n) n.click(); } return; }
-        if (id === cur) return; m.prevSet(cur); try { window.YG.uiSkin(id); } catch (er) { }
+        if (id === cur) return; m.prevSet(cur); try { if (in7) B7.choose7(id); else window.YG.uiSkin(id); } catch (er) { }
       };
     });
   }

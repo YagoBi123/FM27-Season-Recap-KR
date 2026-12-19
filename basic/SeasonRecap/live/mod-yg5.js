@@ -161,7 +161,7 @@
   function panel(name,r) {
 	const mod=Y.mods[name];
 	if(name==='yg5match'&&!['game','matches'].includes(r.view)) return mod?.off();
-	if(mod) return mod.draw(r);
+	if(mod){ try{ return mod.draw(r) }catch(err){ try{Y.diag?.(name,err)}catch(_){} try{mod.off?.()}catch(_){} if(name==='yg5desk') document.getElementById('view-now')?.y5Open?.(); return } }
 	if(loading.has(name)) return;
 	if(name==='yg5desk'&&!['now','squad@list'].includes(r.key)) return;
 	if(name==='yg5lounge'){

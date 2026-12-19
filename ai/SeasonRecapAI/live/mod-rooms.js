@@ -577,7 +577,7 @@
     document.documentElement.dataset.y7skin=id;
     if(id===seven&&!old){
       const l=document.createElement('link');l.id='y7style';l.rel='stylesheet';l.href='/v6-yg5seven.css';
-      l.onerror=()=>{l.remove();if(theme7()===seven)choose7(classic)};
+      l.onerror=()=>{l.remove();if(theme7()!==seven)return;if(!sync7.retried){sync7.retried=1;setTimeout(sync7,2000);return}Y.toast?.('⚠','새 야고비 테마를 불러오지 못했어요','먹빛으로 보여 줄게요. 다음에 켤 때 다시 시도해요.');document.documentElement.dataset.y7skin=classic;Y.uiSkin(classic)};
       document.head.appendChild(l)
     }else if(id!==seven)old?.remove()
   }

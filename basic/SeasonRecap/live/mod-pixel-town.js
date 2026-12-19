@@ -9723,7 +9723,7 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
           else if(b.hasAttribute('aria-current'))b.removeAttribute('aria-current')
         }
         if(Y.mods.pt7rooms){try{Y.mods.pt7rooms.sync(r)}catch{Y.mods.pt7rooms.off()}}
-        else if(mode!=='map')Y.loadMod('pt7-rooms',draw);
+        else if(mode!=='map')Y.loadMod('pt7-rooms',draw,()=>{if(!draw.pt7Warned){draw.pt7Warned=1;Y.toast?.('⚠','마을 화면 일부를 불러오지 못했어요','기본 화면으로 보여 줄게요.')}});
         if(mode!=='map')return;
         if(shopVisit){
           const visit=shopVisit;shopVisit='';
