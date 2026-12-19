@@ -5554,7 +5554,7 @@
   function sjRetry(key, v, err) {
     var cur = ''; try { cur = state.data ? careerKey(state.data, 'matches') : ''; } catch (e) { }
     var steps = [
-      ['caches', function () { sjKeys().forEach(function (k) { if (k !== key && (k.indexOf('yagobi.yphoto.') === 0 || k === 'yagobi.fcfeed' || k === 'yagobi.cofeed')) try { localStorage.removeItem(k); } catch (e) { } }); }],
+      ['caches', function () { sjKeys().forEach(function (k) { if (k !== key && k.indexOf('yagobi.yphoto.') === 0) try { localStorage.removeItem(k); } catch (e) { } }); }],   /* feed-keep-v1 (jacob 12-19 23:41 '채팅창안보임'): the live chat/비서 feeds (a few KB) are never dropped — a failing big save retried every minute wiped yagobi.fcfeed each time and the chat window had 'no feed' all match */
       ['old careers', function () { sjKeys().forEach(function (k) { if (k !== key && k !== cur && k.indexOf('yagobi.matches.') === 0) sjSlim(k, 10); }); }],
       ['old scouting pools', function () { sjOldPools(key); }],
       ['this career', function () { if (cur && cur !== key) sjSlim(cur, 30, true); else if (cur && cur === key) v = sjSlimV(v, 30); }],   /* pr122-i: keep the players · pr122-k: the archive itself */
