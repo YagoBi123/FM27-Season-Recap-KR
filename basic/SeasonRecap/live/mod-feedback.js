@@ -43,10 +43,10 @@
     p.innerHTML = '<div class="fb-hd"><b>🐞 오류 신고 · 의견 보내기</b><button type="button" class="fb-x" aria-label="닫기">✕</button></div>'
       + '<div class="fb-kinds" role="radiogroup">' + KINDS.map(function (k) { return '<button type="button" role="radio" data-k="' + k[0] + '" aria-checked="' + (F.kind === k[0]) + '" class="' + (F.kind === k[0] ? 'on' : '') + '"><i>' + k[1] + '</i>' + k[2] + '</button>'; }).join('') + '</div>'
       + '<textarea id="fbNote" maxlength="1500" rows="3" placeholder="무슨 일이 있었나요? 한 줄이면 충분해요 (비워도 돼요)"></textarea>'
-      + (mk ? '<ol class="fb-how"><li>📦 기록 파일을 <b>문서 › 야고비 오류 신고</b>에 만들어요</li><li>📂 그 폴더와 🐙 GitHub 신고 양식이 같이 열려요</li><li>🖱️ 파일을 양식 맨 아래 칸에 끌어다 놓고 <b>Create</b>를 누르면 끝</li></ol>' : '')
+      + (mk ? '<ol class="fb-how"><li>📦 기록 파일을 <b>문서 › 야고비 오류 신고</b>에 만들어요</li><li>📂 그 폴더와 🐙 GitHub 신고 양식이 같이 열려요</li><li>🖱️ 파일을 양식 맨 아래 칸에 끌어다 놓고 <b>Create</b>를 누르면 끝</li></ol>' : '<p class="fb-note">먼저 이 PC에 신고 파일을 만들어요. 다음 화면에서 GitHub 양식을 열고 파일을 첨부해 직접 등록해 주세요.</p>')
       + '<label class="fb-opt"><input type="checkbox" id="fbShot"' + (hostShot() ? ' checked' : ' disabled') + '> 📸 지금 화면 캡처 넣기' + (hostShot() ? '' : ' <em>(야고비 프로그램에서만)</em>') + '</label>'
-      + '<button type="button" class="fb-send" id="fbSend">' + (mk ? '📨 신고 파일 만들고 GitHub 열기' : '📨 보내기') + ' <kbd>Ctrl+Enter</kbd></button>'
-      + '<p class="fb-note">🔒 세이브 · 계정 · AI 키는 안 넣고, 사용자 이름 · PC 이름 · 이메일은 가려요. 캡처는 야고비 창만.' + (mk ? ' 저절로 보내지는 건 없어요.' : '') + '</p>';
+      + '<button type="button" class="fb-send" id="fbSend">' + (mk ? '📨 신고 파일 만들고 GitHub 열기' : '📦 신고 파일 만들기') + ' <kbd>Ctrl+Enter</kbd></button>'
+      + '<p class="fb-note">🔒 세이브 · 계정 · AI 키는 안 넣고, 사용자 이름 · PC 이름 · 이메일은 가려요. 캡처는 야고비 창만.' + (mk ? ' 신고 파일은 자동으로 전송되지 않아요.' : '') + '</p>';
     document.body.appendChild(p); F.pop = p; place();
     p.querySelector('.fb-x').onclick = close;
     p.querySelector('.fb-kinds').onclick = function (e) { var b = e.target.closest('[data-k]'); if (!b) return; F.kind = b.getAttribute('data-k'); [].forEach.call(this.children, function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); }); };
@@ -89,11 +89,11 @@
   function result(ok, r, note, why) {
     if (!F.pop) return;
     var p = F.pop, k = KINDS.filter(function (x) { return x[0] === F.kind; })[0] || KINDS[0];
-    p.innerHTML = '<div class="fb-hd"><b>' + (ok ? '✅ 피드백을 담았어요' : '⚠️ 묶지 못했어요') + '</b><button type="button" class="fb-x" aria-label="닫기">✕</button></div>'
+    p.innerHTML = '<div class="fb-hd"><b>' + (ok ? '✅ 피드백을 담았어요' : '⚠️ 신고용 압축 파일을 만들지 못했어요') + '</b><button type="button" class="fb-x" aria-label="닫기">✕</button></div>'
       + (ok ? '<div class="fb-done"><i>' + k[1] + '</i><span><b>' + esc(r.name || '') + '</b><em>' + (r.shot ? '화면 캡처 · ' : '') + '기록 · 설정이 들어 있어요 · 개인 정보는 뺐어요</em></span></div>'
-        + '<p class="fb-lead">야고비 기록 폴더의 <code>feedback</code>에 저장했어요. 개발자에게 보내려면 아래 버튼을 눌러 열리는 GitHub 양식에 이 파일을 끌어다 놓아 주세요.</p>'
+        + '<p class="fb-lead">야고비 기록 폴더의 <code>feedback</code>에 파일을 저장했어요. 아래 버튼으로 GitHub 신고 양식을 열고 파일을 끌어다 놓으세요.</p>'
         : '<p class="fb-lead">' + esc(why) + '</p>')
-      + '<div class="fb-acts"><button type="button" class="fb-send" id="fbGh">🐙 GitHub에도 올리기</button>' + (ok ? '<button type="button" class="fb-ghost" id="fbFolder">📂 폴더 열기</button>' : '<button type="button" class="fb-ghost" id="fbAgain">↻ 다시 해 보기</button>') + '</div>';
+      + '<div class="fb-acts"><button type="button" class="fb-send" id="fbGh">🐙 GitHub에도 올리기</button>' + (ok ? '<button type="button" class="fb-ghost" id="fbFolder">📂 폴더 열기</button>' : '<button type="button" class="fb-ghost" id="fbAgain">↻ 신고 파일 다시 만들기</button>') + '</div>';
     p.querySelector('.fb-x').onclick = close;
     p.querySelector('#fbGh').onclick = function () { if (ok) openFolder(); window.open(issueUrl(ok ? r : null, note), '_blank'); };
     if (ok) p.querySelector('#fbFolder').onclick = openFolder; else p.querySelector('#fbAgain').onclick = function () { close(); open(F.anchor); var t = F.pop && F.pop.querySelector('#fbNote'); if (t) t.value = note; };
@@ -114,7 +114,7 @@
         try { Y.store.sjLog && fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[feedback] ' + F.kind + ' ' + r.name + (r.shot ? ' +shot' : '') }).catch(function () { }); } catch (e) { }
       }).catch(function (e) {
         F.busy = false;
-        result(false, null, note, String(e && e.message) === '404' ? '게임 모드가 예전 버전이라 묶지 못했어요. 야고비를 업데이트하면 돼요. 지금은 GitHub 양식에 적고 화면 캡처를 붙여 주세요.' : '게임이 꺼져 있거나 답이 없어서 기록을 묶지 못했어요. FM27을 켠 뒤 다시 해 보거나, GitHub 양식에 바로 적어 주세요.');
+        result(false, null, note, String(e && e.message) === '404' ? '설치된 모드가 오래돼 신고 파일을 만들지 못했어요. 야고비를 업데이트하거나 GitHub 양식에 상황과 캡처를 첨부하세요.' : 'FM27이 응답하지 않아 기록을 압축하지 못했어요. 실행 상태를 확인하고 다시 시도하거나 GitHub 양식에 직접 적어 주세요.');
       });
     };
     if (mkOk()) return make(note, wantShot);
@@ -138,7 +138,7 @@
     var msg = [F.kind, 'app', wantShot ? '1' : '0', view.replace(/\u001f/g, ' '), note.replace(/\u001f/g, ' '), page.replace(/\u001f/g, ' ')].join('\u001f');
     requestAnimationFrame(function () { requestAnimationFrame(function () { try { window.chrome.webview.postMessage('fb:make:' + msg); } catch (e) { window.yFbMade({ ok: false, why: '야고비 프로그램에 닿지 않았어요' }); } }); });
     setTimeout(function () { show(); }, 4000);
-    setTimeout(function () { if (done) return; done = true; F.busy = false; F.mk = 0; var id = 'fb' + Date.now().toString(36); Y.api('/api/diag/feedback', { method: 'POST', body: body(id, false, note) }).then(function (r) { if (!r || !r.ok) throw 0; result(true, r, note); }).catch(function () { result(false, null, note, '기록 파일을 만들지 못했어요. 아래 버튼으로 GitHub 양식을 열어 무슨 일이 있었는지만 적어 주세요.'); }); }, 25000);
+    setTimeout(function () { if (done) return; done = true; F.busy = false; F.mk = 0; var id = 'fb' + Date.now().toString(36); Y.api('/api/diag/feedback', { method: 'POST', body: body(id, false, note) }).then(function (r) { if (!r || !r.ok) throw 0; result(true, r, note); }).catch(function () { result(false, null, note, '신고 파일을 만들지 못했어요. 아래에서 GitHub 양식을 열면 파일 없이도 신고할 수 있어요.'); }); }, 25000);
   }
   function made(r, note) {
     if (!F.pop) return;

@@ -75,7 +75,7 @@
         return (cache[ck] = { f: Math.max(0, f - pen), fit: Math.max(0, f - pen), ip: a, oop: b, pen: pen });
       },
       banner: function () { return '<div class="sx-ban"><b>🧠 전술 연구실 역할로 점수</b><small>공 있을 때 ' + w + '% + 없을 때 ' + (100 - w) + '% · 자리 칩 = 내 전술 역할 줄임말</small><em>전술을 바꾸면 순위도 바뀌어요</em></div>'; },
-      head: function (k) { var s = (by[k] || [])[0]; if (!s) return '<span class="sx-roles"><small>이 자리는 내 전술에 없어요 · 기본 역할로 계산</small></span>'; return '<span class="sx-roles"><span class="ip" title="' + esc(roleName(s.ip)) + '">' + esc(tab(s.ip)) + ' ' + esc(roleName(s.ip)) + '</span><span title="' + esc(roleName(s.oop)) + '">' + esc(tab(s.oop)) + ' ' + esc(roleName(s.oop)) + '</span><small>' + esc(pairAb(s)) + ' = 공 있을 때 / 없을 때 (FM 전술 화면과 같은 표기)</small></span>'; }
+      head: function (k) { var s = (by[k] || [])[0]; if (!s) return '<span class="sx-roles"><small>현재 전술에 없는 포지션이라 기본 역할로 적합도를 계산해요</small></span>'; return '<span class="sx-roles"><span class="ip" title="' + esc(roleName(s.ip)) + '">' + esc(tab(s.ip)) + ' ' + esc(roleName(s.ip)) + '</span><span title="' + esc(roleName(s.oop)) + '">' + esc(tab(s.oop)) + ' ' + esc(roleName(s.oop)) + '</span><small>' + esc(pairAb(s)) + ' = 공 있을 때 / 없을 때 (FM 전술 화면과 같은 표기)</small></span>'; }
     };
     LABC = { k: sig, v: api };
     return api;
@@ -104,7 +104,7 @@
     return '<div class="card sc-spot sx-spot" data-scp="' + esc(pl.key) + '"><h3>🔦 1순위 후보 vs 지금 주전<small>' + esc(Y.DK_KO[(sel || {}).k] || '') + (rk ? ' · ' + esc(lab ? tab(rk) : ab(rk)) + ' ' + esc(roleName(rk)) + lab : '') + '</small></h3>'
       + '<div class="sx-top">' + Y.scFace(pl, 'face') + '<div class="nm"><b>' + esc(pl.name) + '</b><small>' + Y.scSub(pl) + '</small></div><div class="vs"><span style="color:var(--uic3_16_1, #f0b23c)">' + (Y.scGrade ? Y.scGrade(ev.fit != null ? ev.fit : ev.total) : Math.round(ev.fit != null ? ev.fit : ev.total)) + (pl.attrR ? ' <small>추정</small>' : '') + '</span><i>vs</i><span class="b">' + (vsScore == null ? '–' : Y.scGrade ? Y.scGrade(vsScore) : vsScore) + '</span></div>'
       + (vs ? '<div class="nm r"><b>' + esc(vs.name) + '</b><small>' + (vs.age ? vs.age + '세 · ' : '') + '지금 주전</small></div>' + Y.scFace(vs, 'face') : '<div class="nm r"><b>주전 없음</b><small>이 자리</small></div>') + '</div>'
-      + (pl.attrs ? bars : '<p class="empty">아직 능력치를 못 봤어요. 스카우트를 보내면 막대가 생겨요.</p>')
+      + (pl.attrs ? bars : '<p class="empty">능력치 정보가 없어요. 스카우트 보고서가 들어오면 능력치 그래프가 나타나요.</p>')
       + '<div class="sx-ft"><div><small>시즌 평점</small><b>' + (pl.rating ? pl.rating.toFixed(2) : '–') + ' <span style="color:var(--muted);font-weight:600">vs ' + (vs && vs.rating ? vs.rating.toFixed(2) : '–') + '</span></b></div><div><small>몸값 (범위)</small><b>' + esc(Y.scMoneyText(pl)) + '</b></div><div><small>계약</small>' + ctr + '</div></div>'
       + '<p class="sx-note">점수 = 역할 적합도 (보이는 능력치만) · ? = 아직 스카우트가 못 본 능력치 · 누르면 자세히</p></div>';
   }
@@ -142,7 +142,7 @@
       + '</svg>';
     var gs = {}; P.forEach(function (x) { var g = (x.pl.groups || [])[0]; if (g) gs[g] = 1; });
     return '<div class="card sx-vmc"><h3>💷 가성비 지도<small>점수 × 예상 몸값 · 초록 = 예산 안</small></h3><div class="sx-vm">' + svg
-      + '<div><div class="sx-note" style="margin:0 0 5px">예산 안 가성비 TOP 3</div><div class="sx-top3">' + (top.length ? top.map(function (x, i) { return '<div data-scp="' + esc(x.pl.key) + '" style="cursor:pointer"><b>' + (i + 1) + '</b><span class="n">' + esc(x.pl.name) + '</span><em>' + esc(x.slot) + '</em><b style="color:var(--uic3_16_1, #f0b23c)">' + Math.round(x.score) + '</b><small style="color:var(--muted)">' + money(x.pl.value) + '</small></div>'; }).join('') : '<p class="sx-note">예산 안 후보가 없어요</p>') + '</div>'
+      + '<div><div class="sx-note" style="margin:0 0 5px">예산 안 가성비 TOP 3</div><div class="sx-top3">' + (top.length ? top.map(function (x, i) { return '<div data-scp="' + esc(x.pl.key) + '" style="cursor:pointer"><b>' + (i + 1) + '</b><span class="n">' + esc(x.pl.name) + '</span><em>' + esc(x.slot) + '</em><b style="color:var(--uic3_16_1, #f0b23c)">' + Math.round(x.score) + '</b><small style="color:var(--muted)">' + money(x.pl.value) + '</small></div>'; }).join('') : '<p class="sx-note">예산에 맞는 후보가 없어요</p>') + '</div>'
       + '<div class="sx-lg">' + Object.keys(gs).map(function (g) { return '<span><i style="background:' + (GCOL[g] || 'var(--uin28, #94a3b8)') + '"></i>' + esc(Y.SC_GKO[g] || g) + '</span>'; }).join('') + '</div></div></div>'
       + '<p class="sx-note">몸값 = FM이 보여 주는 범위의 가운데 값 · 점은 누르면 자세히</p></div>';
   }

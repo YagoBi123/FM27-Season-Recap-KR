@@ -1127,3 +1127,27 @@ body.v6 #view-predict .pv6o > .card, body.v6 #view-predict .pv6o > #ypl-race > *
 /* tidy-1219 매치센터 (screens.py hd 1366 / fhd150 1280): the 흐름 판 period switch (전체 · 최근 10분 · 그 전 10분) in the narrow side box (167–182px) needed 199px, so "그 전 10분" was cut. Buttons are a little tighter, and if the box is still too narrow the last button wraps to a second row instead of being cut. */
 body.v6 .mtc-live .ef-p5.ef-in .ef-seg.seg { flex-wrap: wrap; height: auto; min-height: 30px; }
 body.v6 .mtc-live .ef-p5.ef-in .ef-seg.seg button.ef-seg-btn { padding: 0 4px; }
+
+/* 7.0 A4 · Let descriptive text wrap at either width. Keep scores and names on one line. */
+body.v6 :is(.dp-card,.ypl-card,.lgx-lc) h3 > small,
+body.v6 :is(.tg-main p,.lr-footnote p,.te-kpis small,.xf-h > span,.lgx-nm small,.ch-row .nx b) {
+  white-space:normal !important; overflow-wrap:anywhere; line-height:1.35; min-width:0;
+}
+/* Small annotations on desktop only. Compact windows retain their sizing and v6-xl owns 2200px+. */
+@media (min-width:1501px) and (max-width:2199px) {
+  @layer ygLegibility { body.v6 #view-desk :is(.ypl-card,.lgx-lc) h3 > small { font-size:13px !important; } }
+  body.v6 :is(.xw-row,.ol-wprice,.np3-box,.co-b,.trl-famr,.ra-tut,.fl-out) small,
+  body.v6 :is(.bf-tg,:is(#view-cards,#view-deck,.yc-big) :is(.yc-rk,.yc-kind),.cc-kick,.cb-kicker,.yf-g,.ef-stale,.yz-chip,.sq-nmw .tag.new,.ygp-leg,.ol-scrapb,.bf-jump,.hh-r1,.ybx-6r,.stx-pwl,.yu5-tlow,.yu5-p-legend,.yu5-delta,.ach-xg,.pw2-note,.st-ai,.sv-total,.hp-kick,.yh-kick,.dbs-v,.rt3-ft),
+  body.v6 :is(.ol-folio > span,.ol-card .ft > span,.ol-otrend span,.in-k > span,.yu5-foot span,.trl-ti .x i,.ch6-src > div,.ch-kv span,.ra-tut small b,.gl-sc button,.cd-dx em,.dp-hero .cmp-add2,.st-opt .seg button,.ah-foot p,.ypo-hd .mut,.cd-legend-d summary),
+  body.v6 :is(.dp-card h3 > small,.tg-main p,.lr-footnote p,.xf-h > span,.lgx-nm small,.te-kpis small,.ch-row .nx b,.dk-tag.bad,.ch-pl.out,.nw-why.bad,.yg-p em,.fmt-sq td span.dn,.yl-checks em.down,.ys-cp,.v6st-go,.hti .ht-tag:not(.pre)) { font-size:13px !important; }
+}
+/* Paired foreground and background for status actions and selected tabs. */
+body.v6 .v6st .v6st-go { color:#ffe3a8 !important; background:#302817 !important; }
+body.v6 .hti .ht-tag:not(.pre) { color:white !important; background:#95392f !important; }
+body.v6 .ach-tabs button.on { color:white !important; background:#28537f !important; text-decoration:underline; }
+body.v6 .ol-card .ft { color:inherit !important; }
+body.v6 .ol-s-daily .ol-folio { color:#46372e !important; }
+body.v6 .ol-otrend span { color:white !important; background:#443450 !important; }
+body.v6 .trl-ti .x i { color:var(--ink) !important; }
+html[data-uiskin="pixel-town"]:not([data-theme="light"]) body.v6 :is(.lgx-chk em.n,.dk-tag.bad,.ch-pl.out,.nw-why.bad,.yg-p em[style*="#e5604f"],.fmt-sq td span.dn,.ns-td b.bad,.yl-checks em.down) { color:#ffafa5 !important; }
+html[data-uiskin="pixel-town"]:not([data-theme="light"]) body.v6 .ys-cp { color:color-mix(in srgb,var(--c) 55%,white) !important; }

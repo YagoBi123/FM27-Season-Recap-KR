@@ -91,14 +91,16 @@
 
   // 5-minute swings of the first half (the same sum as the match screen's 📈 경기 흐름).
   function flowBins(C) {
-    var N = C.N || 45, nb = N / 5, lim = C.ft ? N + 12 : 47, pts = C.L.pts || [], bins = [], i; for (i = 0; i < nb; i++) bins.push(0);
+    // Legacy snapshots use zero when both xG and shot data are missing.
+    if ((C.ux == null || C.tx == null) && (C.ush == null || C.tsh == null)) return [];
+    var N = C.N || 45, nb = N / 5, lim = C.ft ? N + 12 : 47, pts = C.L.pts || [], bins = [], i, sampled = false; for (i = 0; i < nb; i++) bins.push(0);
     for (i = 1; i < pts.length; i++) {
       var a = pts[i - 1], b = pts[i]; if ((b.t || 0) > lim) break;
       var dh = (b.hx - a.hx) * 6 + (b.hh - a.hh) * 0.7 + (b.hs - a.hs) * 1.5, da = (b.ax - a.ax) * 6 + (b.ah - a.ah) * 0.7 + (b['as'] - a['as']) * 1.5;
       var v = C.mh ? dh - da : da - dh, k = Math.max(0, Math.min(nb - 1, Math.floor(((b.t || 0) - 0.01) / 5)));
-      if (!isNaN(v)) bins[k] += v;
+      if (Number.isFinite(v) && +b.t > +a.t) { bins[k] += v; sampled = true; }
     }
-    return bins;
+    return sampled ? bins : [];
   }
   // 📊 경기 기록: the same team numbers as the match screen. ht-side-v1 (PC 12-05 셰필드 원정: the score line on top reads home:away,
   // this box read us·them, so away numbers swapped sides): home on the left here too, like FM and the score line; our name in bold.
@@ -139,12 +141,13 @@
       return { t: e.t || 0, ic: e.k === 'goal' ? '⚽' : e.k === 'red' ? '🟥' : '🟨', who: e.who ? last(cleanName(e.who)) : (e.k === 'goal' ? (ours ? '우리 골' : '실점') : ''), ours: ours };
     });
     if (!ev.length) {   // no stored timeline (opened mid-match): the game's own incidents
-      ((C.mh ? C.m.hInc : C.m.aInc) || []).forEach(function (i) {
-        var mn = parseInt(String(i.time || ''), 10), t = String(i.type);
-        if (!isNaN(mn) && mn > 0 && mn <= lim) ev.push({ t: mn, ic: t === '1' ? '⚽' : t === '38' ? '🟨' : t === '6' ? '✚' : '•', who: last(cleanName(i.p || '')), ours: true });
+      [true, false].forEach(function (home) {
+        ((home ? C.m.hInc : C.m.aInc) || []).forEach(function (i) {
+          var mn = parseInt(String(i.time || ''), 10), t = String(i.type);
+          if (!isNaN(mn) && mn > 0 && mn <= lim) ev.push({ t: mn, ic: t === '1' ? '⚽' : t === '38' ? '🟨' : t === '6' ? '✚' : '•', who: last(cleanName(i.p || '')), ours: home === C.mh });
+        });
       });
     }
-    C.on.forEach(function (p) { if (p.inj && !ev.some(function (e) { return e.ic === '✚'; })) ev.push({ t: C.ft ? Math.min(minute(C.m) || 90, C.N || 90) : 44, ic: '✚', who: last(p.name), ours: true }); });
     return ev.sort(function (a, b) { return a.t - b.t; });
   }
   function keyFacts(C) {
@@ -410,10 +413,11 @@
     var t = C.them.filter(function (p) { return p.rating != null && !p.red && okName(p.name); }).sort(function (a, b) { return b.rating - a.rating; })[0];
     var sh = C.them.filter(function (p) { return p.shots && !p.red && okName(p.name); }).sort(function (a, b) { return b.shots - a.shots; })[0];
     var bits = [];
-    if (C.tx != null && C.ux != null) bits.push(C.tx > C.ux ? '찬스 질은 상대가 더 좋았어요 (xG ' + C.tx.toFixed(2) + ')' : '상대 찬스는 많지 않았어요 (xG ' + C.tx.toFixed(2) + ')');
-    if (t) bits.push('가장 위협적인 선수는 <b>' + esc(last(cleanName(t.name))) + '</b> (평점 ' + (+t.rating).toFixed(1) + (sh && sh.name === t.name ? ', 슈팅 ' + sh.shots : '') + ')');
+    if (C.tx != null && C.ux != null) bits.push('전반 기대 득점은 상대 ' + C.tx.toFixed(2) + ', 우리 ' + C.ux.toFixed(2) + '예요.');
+    if (t) bits.push('상대 평점 1위는 <b>' + esc(last(cleanName(t.name))) + '</b> (평점 ' + (+t.rating).toFixed(1) + (sh && sh.name === t.name ? ', 슈팅 ' + sh.shots : '') + ')');
     else if (sh) bits.push('슈팅이 가장 많은 선수는 <b>' + esc(last(cleanName(sh.name))) + '</b> (' + sh.shots + '번)');
-    var s = sit(C); if (C.man > 0) bits.push('상대는 ' + (11 - C.oppRed) + '명이라 ' + (s === 'behind' ? '앞선 점수를 지키려 깊이 내려앉을 거예요. 폭을 넓혀 공간을 만들고 체력을 빼요' : '무리하게 나오기 어려워요. 공을 오래 돌려 체력을 빼면 후반 막판에 공간이 열려요')); else if (C.man < 0) bits.push('한 명 많은 상대는 점유를 늘리며 밀고 올 거예요. 간격을 좁히고 역습 한 번을 노려요'); else bits.push(s === 'lead' ? '뒤지고 있는 상대는 후반에 라인을 올릴 가능성이 높아요' : s === 'behind' ? '앞선 상대는 내려앉을 가능성이 높아요. 측면과 세트피스가 열쇠' : '후반 15분이 승부처예요');   // qa522v-v1
+    if (C.man) bits.push('퇴장 수는 상대 ' + C.oppRed + '명, 우리 ' + C.ourRed + '명이에요.');
+    if (!bits.length && C.ush != null && C.tsh != null) bits.push('전반 슈팅은 상대 ' + C.tsh + '회, 우리 ' + C.ush + '회예요.');
     return bits;
   }
 
@@ -582,7 +586,7 @@
   }
   // ht-info-v2: 누적 xG (the same live points as the flow bars) as two step lines, goals as dots.
   function xgRace(C) {
-    var N = C.N || 45, lim = C.ft ? N + 12 : 47, pts = (C.L.pts || []).filter(function (q) { return (q.t || 0) <= lim; }); if (pts.length < 3) return '<p class="ht-mu">' + (C.ft ? '' : '전반 ') + 'xG 기록이 없어요.</p>';
+    var N = C.N || 45, lim = C.ft ? N + 12 : 47, pts = (C.L.pts || []).filter(function (q) { return (q.t || 0) <= lim; }); if (C.ux == null || C.tx == null || pts.length < 3) return '<p class="ht-mu">' + (C.ft ? '' : '전반 ') + 'xG 기록이 없어요.</p>';
     var W = 300, Hh = 80, ux = function (q) { return +(C.mh ? q.hx : q.ax) || 0; }, tx = function (q) { return +(C.mh ? q.ax : q.hx) || 0; };
     var top = Math.max(0.5, ux(pts[pts.length - 1]), tx(pts[pts.length - 1])) * 1.1, X = function (t) { return (Math.min(N, t || 0) / N * W).toFixed(1); }, Yy = function (v) { return (Hh - v / top * Hh).toFixed(1); };
     var line = function (f) { var py = Yy(f(pts[0])), d = 'M' + X(pts[0].t) + ',' + py; pts.forEach(function (q) { var y = Yy(f(q)); d += ' L' + X(q.t) + ',' + py + ' L' + X(q.t) + ',' + y; py = y; }); return d + ' L' + W + ',' + py; };
@@ -613,13 +617,13 @@
     var proof = htEvidence(C), verdict = proof.text;
     var statsH = '<div class="ht-box hti-st' + (aw ? ' aw' : '') + '">' + statsBox(C, proof).replace(/^<div class="ht-box ht-stats">/, '').replace(/<\/div>$/, '') + (verdict ? '<p class="hti-ver">' + verdict + '</p>' : '') + '</div>';
     var mb = bins.map(function (v) { var h = Math.round(Math.abs(v) / peak * 100); return '<div class="ht-mb"><div class="ht-up">' + (v > 0 ? '<u style="height:' + h + '%"></u>' : '') + '</div><div class="ht-dn">' + (v < 0 ? '<u style="height:' + h + '%"></u>' : '') + '</div></div>'; }).join('');
-    var flowH = '<div class="ht-box hti-fl"><div class="t"><span>🌊 흐름 · 핵심 장면' + (C.ft ? ' <small>' + C.N + '분</small>' : '') + '</span><span class="hti-lg">▲ 우리 ▼ 상대</span></div><div class="ht-mbars">' + mb + '</div>'
-      + '<div class="ht-tl">' + (tl || '<span class="ht-none">아직 큰 장면이 없었어요</span>') + '</div><div class="hti-ax">' + (C.ft ? [0, 30, 60, 90, 120].filter(function (v) { return v <= C.N; }) : [0, 15, 30, 45]).map(function (v) { return '<span>' + v + '′</span>'; }).join('') + '</div>'
+    var flowH = '<div class="ht-box hti-fl"><div class="t"><span>🌊 흐름 · 핵심 장면' + (C.ft ? ' <small>' + C.N + '분</small>' : '') + '</span><span class="hti-lg">▲ 우리 ▼ 상대</span></div>' + (bins.length ? '<div class="ht-mbars">' + mb + '</div>' : '<p class="ht-mu">흐름을 비교할 구간 기록이 부족해요.</p>')
+      + (tl ? '<div class="ht-tl">' + tl + '</div><div class="hti-ax">' + (C.ft ? [0, 30, 60, 90, 120].filter(function (v) { return v <= C.N; }) : [0, 15, 30, 45]).map(function (v) { return '<span>' + v + '′</span>'; }).join('') + '</div>' : '<p class="ht-mu">장면 기록을 받지 못했어요.</p>')
       + (labels.length ? '<div class="hti-moments">' + labels.join('') + '</div>' : '')
-      + '<div class="t"><span>' + (spells.length ? '밀린 때' : '크게 밀린 때 없음') + '</span><span class="w">' + esc(spells.slice(0, 3).join(', ')) + '</span></div></div>';
+      + (bins.length ? '<div class="t"><span>' + (spells.length ? '기록상 밀린 때' : '집계 구간에서 밀린 때 없음') + '</span><span class="w">' + esc(spells.slice(0, 3).join(', ')) + '</span></div>' : '') + '</div>';
     var opp = C.ft ? [] : oppOutlook(C), wl = C.ft ? [] : watchList(C);
-    var oppH = '<div class="ht-box ht-opp"><h4>🔍 ' + esc(C.oppName || '상대') + ' 후반 예상 <small>전반 기록 기준</small></h4>' + (opp.length ? opp.map(function (o) { return '<p>' + o + '</p>'; }).join('') : '<p class="ht-mu">상대 기록을 아직 받지 못했어요.</p>') + '</div>';
-    var wlH = '<div class="ht-box hti-wl"><h4>👀 후반에 볼 것</h4>' + (wl.length ? wl.map(function (x) { return '<div class="hti-w"><span>' + x[0] + '</span><span>' + x[1] + '</span></div>'; }).join('') : '<p class="ht-mu">크게 걱정할 건 없어요.</p>')
+    var oppH = '<div class="ht-box ht-opp"><h4>🔍 ' + esc(C.oppName || '상대') + ' 전반 기록</h4>' + (opp.length ? opp.map(function (o) { return '<p>' + o + '</p>'; }).join('') : '<p class="ht-mu">상대 기록을 아직 받지 못했어요.</p>') + '</div>';
+    var wlH = '<div class="ht-box hti-wl"><h4>👀 후반에 볼 것</h4>' + (wl.length ? wl.map(function (x) { return '<div class="hti-w"><span>' + x[0] + '</span><span>' + x[1] + '</span></div>'; }).join('') : '<p class="ht-mu">기록에서 따로 짚을 항목이 없어요.</p>')
       + '<p class="hti-note">참고만 해요 · 교체와 팀 토크는 FM에서 직접 해요</p></div>';
     try { C.ghosts = crCtx(C.d, C.m).reds || []; } catch (e) { C.ghosts = []; }
     // ht-info-v4 (jacob 21:36 KST "흐름이랑 xg 반으로 줄이고 그래프나 다른정보 두개"): 🔋 체력 순위 + ⭐ 양 팀 평점 TOP 3
@@ -772,12 +776,13 @@
     var tired = C.on.filter(function (p) { return p.cond != null && p.cond <= 62 && !p.red; }).sort(function (a, b) { return a.cond - b.cond; }).slice(0, 2);
     var rcN = {}; C.on.filter(function (p) { return p.inj; }).slice(0, 2).concat(tired).forEach(function (p) { rcN[p.name] = 1; }); rcN = Object.keys(rcN).length;
     if (tired.length) rc.push('🔋 쉬게: ' + tired.map(function (p) { return esc(last(p.name)) + ' ' + p.cond + '%'; }).join(' · '));
-    var t3H = nx ? tile('', '다음 경기' + (dd != null && dd > 0 ? ' · D-' + dd : ''), esc(cleanName(nx.opp || nx.away || nx.home || '')) || '–', rc.join(' · ') || '🔋 다들 괜찮아요')
-      : tile('', '회복', rc.length ? rcN + '명 챙기기' : '다들 괜찮아요', rc.join(' · '));
+    var conditionNote = C.on.length && C.on.every(function (p) { return p.cond != null; }) ? '확인된 회복 주의 선수 없음' : '체력 기록 부족';
+    var t3H = nx ? tile('', '다음 경기' + (dd != null && dd > 0 ? ' · D-' + dd : ''), esc(cleanName(nx.opp || nx.away || nx.home || '')) || '–', rc.join(' · ') || conditionNote)
+      : tile('', '회복', rc.length ? rcN + '명 챙기기' : conditionNote, rc.join(' · '));
     // the halves go into the xG title as two chips
     var hc = '';
     try { var P2 = C.L.pts || [], a1 = P2.filter(function (q) { return (q.t || 0) <= 46; }).slice(-1)[0], a2 = P2[P2.length - 1];
-      if (a1 && a2 && a2 !== a1 && (a2.t || 0) > 60) { var g2 = function (q, ours) { return +q[(C.mh === ours ? 'h' : 'a') + 'x'] || 0; }, u1 = g2(a1, true), t1 = g2(a1, false), u2 = (C.ux != null ? C.ux : g2(a2, true)) - u1, t2 = (C.tx != null ? C.tx : g2(a2, false)) - t1, df = (u2 - t2) - (u1 - t1);
+      if (C.ux != null && C.tx != null && a1 && a2 && a2 !== a1 && (a2.t || 0) > 60) { var g2 = function (q, ours) { return +q[(C.mh === ours ? 'h' : 'a') + 'x'] || 0; }, u1 = g2(a1, true), t1 = g2(a1, false), u2 = (C.ux != null ? C.ux : g2(a2, true)) - u1, t2 = (C.tx != null ? C.tx : g2(a2, false)) - t1, df = (u2 - t2) - (u1 - t1);
         hc = '<span class="ftk-ch">전반 <b>' + u1.toFixed(1) + ' : ' + t1.toFixed(1) + '</b></span><span class="ftk-ch' + (df > 0.3 ? ' up' : df < -0.3 ? ' dn' : '') + '">후반 <b>' + u2.toFixed(1) + ' : ' + t2.toFixed(1) + '</b>' + (df > 0.3 ? ' ▲' : df < -0.3 ? ' ▼' : '') + '</span>'; } } catch (e) { hc = ''; }
     if (hc) xgH = xgH.replace('</h4>', hc + '</h4>');
     var bot = [sbH || '', avH || ''].filter(Boolean); more = more || [];   /* Fable c55: flow under the pitch (left column ended ~160 px early), 평점 TOP 3 beside the thin xG → 720p fits */

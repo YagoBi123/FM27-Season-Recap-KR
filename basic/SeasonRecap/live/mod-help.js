@@ -75,7 +75,7 @@
       return '<details class="hp-it" data-hpid="' + it.id + '"' + (H.open === it.id || (H.q && L.length === 1) ? ' open' : '') + '><summary>' + esc(it.q) + (it.since ? '<em>v' + esc(it.since) + '부터</em>' : '') + '</summary><div class="hp-a">' + body(it.a)
         + (it.act && it.act.length ? '<div class="hp-acts">' + it.act.map(function (a) { return '<button type="button" data-hpact="' + a[0] + '"' + (a[0] === 'ai' ? ' data-aisetup=""' : '') + '>' + esc(a[1]) + '</button>'; }).join('') + '</div>' : '')
         + '<div class="hp-ver">최신 v' + esc(FAQ.latest) + ' 기준' + (it.since ? ' · v' + esc(it.since) + '부터 이렇게 돼요' : '') + '</div></div></details>';
-    }).join('') : '<p class="hp-none">찾는 답이 없어요. 다른 말로 찾아보거나 아래 🐞 오류 신고로 물어봐 주세요.</p>';
+    }).join('') : '<p class="hp-none">검색어를 바꿔 보세요. 그래도 없으면 오류 신고에서 문의해 주세요.</p>';
     if (H.open) { var o = ov.querySelector('[data-hpid="' + H.open + '"]'); if (o && o.scrollIntoView) o.scrollIntoView({ block: 'nearest' }); }
   }
   function older(a, b) { var x = String(a).split('.'), y = String(b).split('.'); for (var i = 0; i < 3; i++) { var p = +x[i] || 0, q = +y[i] || 0; if (p !== q) return p < q; } return false; }

@@ -442,7 +442,7 @@
       detach(s);
     });
     if(ok)forgetUndo();
-    notify(ok?(was?'벗었어요':'입었어요'):'저장하지 못했어요. 다시 확인해 주세요.');
+    notify(ok?(was?'벗었어요':'입었어요'):'저장에 실패했어요. 잔액과 보유 목록을 다시 확인하세요.');
     return ok;
   }
 
@@ -528,7 +528,7 @@
     }
     if (!q.owned && (!(q.list >= 0) || !Number.isSafeInteger(Math.round(q.due * unit)))) q.blocked = '가격을 확인해 주세요';
     if (X.ov || (Y.state.data || {}).archive) q.blocked = '읽기 전용이에요';
-    else if (!s.ret4) q.blocked = '장부를 저장하지 못했어요';
+    else if (!s.ret4) q.blocked = 'Y코인 장부를 저장하지 못했어요';
     var records = q.linked.map(function(k){ return [k, s.paid[k]]; });
     q.token = JSON.stringify([ledgerStamp(s), key, q.key, q.list, q.due, q.blocked, q.owned, records,
       q.keys.map(function(k){ return [k, price(k)]; })]);
@@ -790,7 +790,7 @@
         const target=ui;
         Y.loadMod('shop10',()=>{if(root&&target===ui&&X.isOpen()&&Y.mods.shop10){detail(k);draw();}});
       }
-      ui.notice='이 상품을 아직 불러오지 못했어요';return;
+      ui.notice='상품 정보를 읽지 못했어요. 목록에서 다시 선택하세요.';return;
     }
     if(ui.view!=='detail')ui.back={...ui,scroll:root.querySelector('.ys2-grid')?.scrollTop||0};
     Object.assign(ui,{view:'detail',selected:k,slot:Math.max(0,i.slot),current:false,menu:false});
@@ -821,13 +821,13 @@
       '<div class="ys2-panel"><h3>사용 범위와 소리</h3><p>'+cmd('scope','',B.shared()?'모든 커리어 · 전환':'이번 커리어 · 전환')+
       cmd('sound','',s.snd===false?'효과음 켜기':'효과음 끄기')+cmd('go','all','상품 보기')+(document.querySelector('[data-pt="coins"]')?cmd('town','','마을 상점'):'')+'</p></div>'+
       '<div class="ys2-panel"><h3>구매 내역</h3><p>산 값 기준 · 자진 환불은 대상 상품만 시즌당 3회까지</p>'+
-      (rows.map(receipt).join('')+lines||'아직 구입한 상품이 없어요.')+'</div>'+
-      '<div class="ys2-panel"><h3>정리 내역</h3>'+((s.rlog||[]).slice(0,12).map(r=>'<p>'+esc(r.why||entry(r.k)?.name||r.key||r.k||'단종 환급')+'　'+fmt((r.v||0)/X.CUR.per)+'</p>').join('')||'정리 내역이 없어요.')+'</div></section>';
+      (rows.map(receipt).join('')+lines||'이 장부에 구매 기록이 없어요.')+'</div>'+
+      '<div class="ys2-panel"><h3>정리 내역</h3>'+((s.rlog||[]).slice(0,12).map(r=>'<p>'+esc(r.why||entry(r.k)?.name||r.key||r.k||'단종 환급')+'　'+fmt((r.v||0)/X.CUR.per)+'</p>').join('')||'정리된 상품이 없어요.')+'</div></section>';
   }
   function startBuy(key){
     const orig=entry(key), use=orig?.cat==='use';
     if(orig?.target&&ui.view!=='detail'){detail(key);return draw();}
-    if(!orig?.canBuy)return notify(orig?.blocked||'구매 조건을 다시 확인해 주세요.');
+    if(!orig?.canBuy)return notify(orig?.blocked||'상품 가격과 보유 여부를 다시 확인해 주세요.');
     const q=use?null:quote(key), item=use?orig:entry(q.key);
     const linked=q?.all||q?.linked||[];
     const html=linked.length?'<p>'+esc((q.all?'구성품　':'함께 묶을 단품　')+linked.map(k=>entry(k)?.name+(q.all&&!q.keys.includes(k)?' (보유)':'')).join(' · '))+'</p>':'';
@@ -850,12 +850,12 @@
     let ok=false;
     try{ok=c.run();}catch(_){ok=false;}
     if(ok&&!c.keepUndo)forgetUndo();
-    notify(ok?c.done||'저장했어요':'저장하지 못했어요. 금액과 보유 상태를 확인해 주세요.');
+    notify(ok?c.done||'저장했어요':'저장하지 못했어요. Y코인 잔액과 보유 상품을 확인하세요.');
   }
   function switchMode(){
     const shared=B.shared();
     pending={title:'사용 범위를 바꿀까요?',button:'전환하기',
-      html:'<p>'+(shared?'지금 쓰는 장부를 이번 커리어로 복사해요.':'공유 장부가 있으면 그 장부로 바꿔요. 없으면 지금 장부로 시작해요.')+'</p>',
+      html:'<p>'+(shared?'지금 쓰는 장부를 이번 커리어로 복사해요.':'기존 공유 장부로 전환해요. 공유 장부가 없으면 현재 장부를 사용해요.')+'</p>',
       run:()=>{B.mode(!shared);scopeKey=B.key();B.sync();return B.shared()!==shared;}};
     draw();
   }
@@ -1084,10 +1084,10 @@ function page(v) {
   }
   function suggestions() {
     const picks = v.suggestions || [];
-    if(!picks.length) return note('지금은 추천할 상품이 없어요.')+link('go','all','전체 상품 보기');
+    if(!picks.length) return note('지금은 추천 상품이 없어요. 전체 상품을 둘러보세요.')+link('go','all','전체 상품 보기');
     return note('기본 모습이에요. 한 곳부터 바꿔 보세요.')+picks.map(x=>
       button(x.own?'pick':'detail',x.key,itemIcon(x)+'<span><b>'+text(x.name)+'</b>'+text(shortKind(x))+' · '+text(price(x))+'</span>'+
-        '<strong>'+(x.own?'입기':'시착해 보기')+'</strong>','ys2-nowrow ys2-suggest')).join('');
+        '<strong>'+(x.own?'입기':'미리 입어 보기')+'</strong>','ys2-nowrow ys2-suggest')).join('');
   }
   function home() {
     const i = v.hero;

@@ -61,7 +61,7 @@
       else if (S.pro[n] === 'loan') { why = '임대 보낼 예정 (내 계획)'; kind = 'loanout'; }
       else if (pend[n]) { why = 'FM에서 이적 합의'; kind = 'agreed'; }
       else if (loanIn[n] && !tg.pre && !S.keep[n]) { why = '임대 끝 · ' + (loanIn[n].club || '원래 팀') + '(으)로'; kind = 'loanback'; }
-      else if (p.contract && String(p.contract).slice(0, 10) < tg.T && !tg.pre && !S.keep[n]) { why = '계약 끝 (' + String(p.contract).slice(0, 7).replace('-', '.') + ')'; kind = 'contract'; }
+      else if (Y.activeContract(d, p) && p.contract < tg.T && !tg.pre && !S.keep[n]) { why = '계약 끝 (' + String(p.contract).slice(0, 7).replace('-', '.') + ')'; kind = 'contract'; }
       var x = { p: p, n: n, k: Y.dkKey ? Y.dkKey(p) : p.keeper ? 'GK' : dkPos(p.pos), age: ageAt(p, tg), share: (p.minutes || 0) / maxM, kind: kind, why: why, src: 'sq', loanFrom: loanIn[n] ? loanIn[n].club : '' };
       x.key = x.share >= 0.4 || (p.card || 0) >= 70;
       (why ? go : stay).push(x);
@@ -208,7 +208,7 @@
     var row1 = function (k, st, bk) { try { return Y.dkRow(k, 1, st ? [asP(st)] : [], bk.map(asP), {}, { noInj: 1 }); } catch (e) { return null; } };
     SP.forEach(function (s) {
       var st = A[s.id][0], bk = A[s.id][1], why = [], lv = 'good';
-      if (!st) { lv = 'bad'; why.push('주전이 없어요'); }
+      if (!st) { lv = 'bad'; why.push('이 포지션에 주전이 없어요'); }
       else {
         var x = st.x, R = row1(s.k, x, (bk ? [bk.x] : []).concat(extra(s.k)));
         if (x.tg) why.push('영입해야 해요');
@@ -293,7 +293,7 @@
     var lo = L.PR.filter(function (x) { return x.lv === 'out' && x.plan !== 'up' && x.plan !== 'loan' && !L.used[x.n]; });
     if (lo.length) out.push({ id: 'lo-' + lo.length, lv: 'info', t: '임대 보낼 유망주 ' + lo.length + '명', s: lo.slice(0, 4).map(function (x) { return ln(x.n) + ' ' + x.age + '세'; }).join(' · ') + ' · 뛸 자리가 없으면 임대가 성장에 좋아요', b: ['desk@loan', '임대 장부'] });
     var sur = L.bench.filter(function (x) { return x.age >= 24 && x.share < 0.2; });
-    if (sur.length >= 2) out.push({ id: 'sur-' + sur.length, lv: 'info', t: '자리 없는 선수 ' + sur.length + '명', s: sur.slice(0, 4).map(function (x) { return ln(x.n); }).join(' · ') + ' · 팔거나 내보내면 주급이 생겨요', b: ['desk@value', '방출 후보'] });
+    if (sur.length >= 2) out.push({ id: 'sur-' + sur.length, lv: 'info', t: '자리 없는 선수 ' + sur.length + '명', s: sur.slice(0, 4).map(function (x) { return ln(x.n); }).join(' · ') + ' · 선수가 떠나면 주급 예산에 여유가 생길 수 있어요', b: ['desk@value', '방출 후보'] });
     // plus-v1 (시즌 사이 할 일 한 장, folded in here so 홈 has no second to-do card): long injuries · youth intake · the transfer window
     var inj = (d.injuries || []).filter(function (x) { return x && x.player && (+x.days || 0) >= 21; }).sort(function (a, b) { return b.days - a.days; });
     if (inj.length) out.push({ id: 'inj-' + inj.map(function (x) { return x.player; }).join(','), lv: inj.some(function (x) { return x.days >= 60; }) ? 'warn' : 'info', t: '오래 쉬는 부상 ' + inj.length + '명', s: inj.slice(0, 3).map(function (x) { return ln(x.player) + ' ' + (x.days >= 28 ? Math.round(x.days / 7) + '주' : x.days + '일'); }).join(' · ') + (d.seasonComplete ? ' · 새 시즌 초반에 못 뛸 수 있어요' : ' · 복귀 날짜를 보고 자리 채울 사람 정하기'), b: ['squad', '선수단 보기'] });
@@ -315,7 +315,7 @@
     var w = s.why[0] || '', x = s.st && s.st.x;
     if (/^원래 /.test(w) && x && x.k) return '원래 ' + x.k;
     if (/세$/.test(w) && x && w.indexOf(ln(x.n)) === 0) return w.slice(ln(x.n).length).trim() + (s.why[1] ? ' +' + (s.why.length - 1) : '');
-    return ({ '믿을 백업 없음': '백업 약함', '주전이 없어요': '주전 없음', '영입해야 해요': '영입 필요' })[w] || w;
+    return ({ '믿을 백업 없음': '백업 약함', '이 포지션에 주전이 없어요': '주전 없음', '영입해야 해요': '영입 필요' })[w] || w;
   }
   // nsp-rec-v1 (jacob 12-09 "스카우팅이랑 연계해서 빈자리 추천"): a red or yellow spot lists the best men from 야고비's scouting pool for that place —
   // the same ranking as 스카우팅 › 오늘의 답 (Y.scRank, '지금 주전감'), visible information only; '계획에 넣기' pins one there (plan only).
@@ -337,7 +337,7 @@
         + '<span class="ns-rs" title="스카우팅 › 오늘의 답과 같은 점수 (이 자리 적합도)"><i style="width:' + Math.max(4, Math.min(100, sc)) + '%"></i><b' + (Y.scGrade ? ' title="점수 ' + sc + '">' + Y.scGrade(sc) + (pl && pl.attrR ? ' <small>추정</small>' : '') : '>' + sc) + '</b></span>'
         + '<span class="ns-ru2 ' + (up == null ? '' : up >= 0 ? 'good' : 'bad') + '">' + (up == null ? (s.st ? '' : '빈자리') : (Y.scGradeVs ? esc(Y.scGradeVs(up, sc - up).t.replace('주전', ln((s.st && s.st.x.n) || '') || '주전')) : (up >= 0 ? '+' : '') + up + ' vs ' + esc(ln((s.st && s.st.x.n) || '')))) + '</span>'
         + '<button type="button" class="ns-btn main" data-nsrecin="' + i + '">계획에 넣기</button></div>';
-    }).join('') : '<p class="ns-none">스카우팅 목록에 이 자리 선수가 없어요. FM에서 쇼트리스트에 올리거나 스카우팅 센터를 열면 야고비가 읽어 와요.</p>';
+    }).join('') : '<p class="ns-none">이 포지션에 후보가 없어요. FM에서 선수를 관심 명단에 추가하거나 스카우팅 센터를 열어 보세요.</p>';
     return '<div class="ns-recp"><div class="ns-rh"><b>' + esc(s.k) + ' ' + esc(ko) + ' 추천</b><small>스카우팅 › 오늘의 답과 같은 기준 · 지금 주전감 · 보이는 정보만</small><button type="button" class="ns-lnk" data-nsgo="scout">스카우팅에서 더 보기 ›</button><button type="button" class="ns-lnk" data-nsrec="" title="닫기" aria-label="닫기">✕</button></div>' + body + '</div>';
   }
   function cellsHtml(F) {
@@ -370,13 +370,16 @@
     var avg = function (L0) { var a = L0.filter(function (x) { return x.age; }); return a.length ? (a.reduce(function (t, x) { return t + x.age; }, 0) / a.length).toFixed(1) : '–'; };
     var nowAvg = (function () { var a = (d.squad || []).filter(function (p) { return p.age; }); return a.length ? (a.reduce(function (t, p) { return t + p.age; }, 0) / a.length).toFixed(1) : '–'; })();
     var worst = L.SP.filter(function (s) { return s.lv === 'bad'; })[0] || L.SP.filter(function (s) { return s.lv === 'warn'; })[0];
+    var hasBudget = function (v) { return v === 0 || !!v; };
+    var useNext = hasBudget(m.transferBudgetNext) && (d.seasonComplete || !hasBudget(m.transferBudget));
+    var budget = useNext ? m.transferBudgetNext : m.transferBudget;
     var cell = function (cls, l, v, s) { return '<div class="ns-k' + (cls ? ' ' + cls : '') + '"><small>' + l + '</small><b>' + v + '</b><em>' + s + '</em></div>'; };
     return '<div class="ns-kpis">'
       + cell('hero', '이번 여름 꼭 할 것', '구멍 <span class="bad">' + bad + '</span> · 주의 <span class="warn">' + warn + '</span>', worst ? esc((DK_KO[worst.k] || worst.k) + ' · ' + worst.why.slice(0, 2).join(' · ')) : '모든 자리가 든든해요')
       + cell('', '떠나는 선수', P.go.length + '명', [c.contract ? '계약 끝 ' + c.contract : '', c.loanback ? '임대 끝 ' + c.loanback : '', c.agreed ? '이적 합의 ' + c.agreed : '', c.sell ? '팔 예정 ' + c.sell : '', c.loanout ? '임대 보냄 ' + c.loanout : ''].filter(Boolean).join(' · ') || '없어요')
       + cell('', '돌아오는 선수', P.back.length + '명', '임대 갔던 선수')
       + cell('', '남는 선수', stayN + '명', '평균 나이 ' + nowAvg + ' → ' + avg(P.stay.concat(P.back)))
-      + cell('', d.seasonComplete && m.transferBudgetNext ? '다음 시즌 예산' : '쓸 수 있는 돈', esc((d.seasonComplete && m.transferBudgetNext) || m.transferBudget || m.transferBudgetNext || '–'), m.wageLeft ? '주급 여유 ' + esc(m.wageLeft) : 'FM 재정 화면 기준')
+      + cell('', useNext ? '다음 시즌 예산' : '이적 예산', esc(hasBudget(budget) ? budget : '–'), hasBudget(m.wageLeft) ? '남은 주급 예산 ' + esc(m.wageLeft) : 'FM 재정 화면 기준')
       + '</div>';
   }
   function goList(d, L) {
@@ -386,12 +389,15 @@
     var g = {}; P.go.forEach(function (x) { (g[x.kind] = g[x.kind] || []).push(x); });
     var tb = function (x, on, lab, att) { return '<button type="button" class="ns-tg' + (on ? ' on' : '') + '" ' + att + '="' + esc(x.n) + '">' + lab + '</button>'; };
     var h = grp('계약 끝', (g.contract || []).map(function (x) { return row(x, tb(x, false, '재계약 예정', 'data-nskeep')); }))
+      + grp('계약 상태 확인 · 현재 명단 기준', P.stay.filter(function (x) {
+        return !x.p.loanedIn && x.p.contract && !Y.activeContract(d, x.p) && !S.keep[x.n];
+      }).map(function (x) { return row(x, ''); }))
       + grp('임대 끝 → 원래 팀으로', (g.loanback || []).map(function (x) { return row(x, tb(x, false, '완전 영입 예정', 'data-nskeep')); }))
       + grp('이적 합의 (FM)', (g.agreed || []).map(function (x) { return row(x, ''); }))
       + grp('내가 팔 · 임대 보낼 선수', (g.sell || []).concat(g.loanout || []).map(function (x) { return row(x, tb(x, true, '취소', x.kind === 'sell' ? 'data-nssell' : 'data-nsloanx')); }))
       + grp('남기기로 한 선수', kept.map(function (x) { return row(x, tb(x, true, '취소', 'data-nskeep')); }))
       + grp('돌아오는 선수', P.back.map(function (x) { var at = L.SP.filter(function (s) { return (s.st && s.st.x.n === x.n) || (s.bk && s.bk.x.n === x.n); })[0]; return row(x, at ? '<span class="ns-tag good">' + esc(at.k) + (at.st && at.st.x.n === x.n ? ' 주전' : ' 백업') + '</span>' : x.k ? '<span class="ns-tag good">' + esc(x.k) + '</span>' : '<span class="ns-tag" title="FM이 이 선수 포지션을 알려 주지 않았어요. 아래 칩을 경기장 자리로 끌어 놓아요.">끌어서 자리 정하기</span>'); }));
-    return '<div class="card ns-card ns-a-go"><h3>떠나는 · 돌아오는 선수<small>' + esc(L.P.tg.lab) + ' 시작 기준</small></h3>' + (h || '<p class="ns-none">떠나거나 돌아오는 선수가 없어요.</p>') + '</div>';
+    return '<div class="card ns-card ns-a-go"><h3>떠나는 · 돌아오는 선수<small>' + esc(L.P.tg.lab) + ' 시작 기준</small></h3>' + (h || '<p class="ns-none">이탈·복귀 예정 선수가 없어요.</p>') + '</div>';
   }
   function poolCard(d, L) {
     var bench = L.bench, tg = L.TG.filter(function (x) { return !L.used[x.n]; });
@@ -428,8 +434,9 @@
   function threeCard(d, L) {
     var tg = L.P.tg, yrs3 = [0, 1, 2];
     var rows = L.SP.map(function (s) {
-      var x = s.st && s.st.x, p = x && x.p || {}, ce = String(p.contract || '').slice(0, 10);
+      var x = s.st && s.st.x, p = x && x.p || {}, ce = Y.activeContract(d, p);
       return '<tr><th>' + s.k + '</th><td>' + (x ? esc(ln(x.n)) : '<span class="bad">비어 있음</span>') + '</td>' + yrs3.map(function (i) {
+        if (p.contract && !p.loanedIn && !ce) return '<td class="c warn">확인 필요</td>';
         if (!x) return '<td class="c bad">–</td>'; var a = x.age ? x.age + i : 0, end = ce && ce < tg.at(i) && i > 0, cls = end ? 'bad' : a >= 33 ? 'bad' : a >= 31 ? 'warn' : 'good';
         return '<td class="c ' + cls + '">' + (end ? '계약 끝' : a ? a + '세' : '–') + '</td>';
       }).join('') + '</tr>';

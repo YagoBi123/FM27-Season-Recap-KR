@@ -76,9 +76,9 @@
     var go = function (all) {
       var b = $(all ? 'unAll' : 'unGo'); b.disabled = true; b.textContent = '⏳ 여는 중…'; var o = $(all ? 'unGo' : 'unAll'); if (o) o.disabled = true;
       var done = false;
-      window.yUninstall = function (r) { done = true; if (r === 'ok') { var x = $('unBody'); if (x) x.innerHTML = '<p class="diag-lead">✅ 삭제 화면을 열었어요. 야고비는 곧 닫혀요.</p>'; } else manual('이 PC에는 설치·관리 프로그램이 없어요 (zip으로 설치). 아래처럼 지우면 돼요.'); };
+      window.yUninstall = function (r) { done = true; if (r === 'ok') { var x = $('unBody'); if (x) x.innerHTML = '<p class="diag-lead">✅ 삭제 화면을 열었어요. 야고비는 곧 닫혀요.</p>'; } else manual('설치·관리 프로그램을 찾지 못했어요. 아래 삭제 방법을 확인하세요.'); };
       hostMessage(all ? 'app:uninstall:all' : 'app:uninstall');
-      setTimeout(function () { if (!done) manual('삭제 화면을 열지 못했어요 (예전 야고비 프로그램). 아래처럼 지우면 돼요.'); }, 4000);
+      setTimeout(function () { if (!done) manual('삭제 화면이 열리지 않아요. 아래 방법을 따라 삭제할 수 있어요.'); }, 4000);
     };
     $('unGo').onclick = function () { go(false); };
     $('unAll').onclick = function () { go(true); };
@@ -92,7 +92,7 @@
     var row = function (keys, what, act) { return '<div class="kh-row"><span class="kh-k">' + keys + '</span><span class="kh-w">' + what + '</span>' + (act || '') + '</div>'; };
     var draw = window.__hkDraw = function () {
       var c = menuCfg(), h = hkNow(), menu = menuParts().filter(function (e) { return e.classList.contains('sub') && !e.classList.contains('mn-hide') && menuKeyOf(c, e); });
-      var gl = [['move', '위치 조정 (FM 위 팝업 전부 한 번에 옮기기 · 다시 누르면 저장)'], ['hide', '경기 화면 패널 잠깐 숨기기 / 다시 보이기']];
+      var gl = [['move', 'FM 위 창 위치 조정 · 한 번 더 누르면 저장'], ['hide', '경기 화면 패널 잠깐 숨기기 / 다시 보이기']];
       // keys-v6-v1 (Fable 12-12): under 6 the digits 1~6 open the rooms and [ ] step tabs (mod-rooms takes them first) — list those, not the old menu's digits
       var RM = window.YG && YG.mods && YG.mods.rooms, v6k = !!(RM && RM.on && RM.on() && RM.ROOMS);
       if (v6k) menu = menu.filter(function (e) { var mk = String(menuKeyOf(c, e)); return !RM.ROOMS.some(function (r) { return r.key === mk; }); });   // only 1~6 belong to rooms; 7 8 9 0 still open their screens

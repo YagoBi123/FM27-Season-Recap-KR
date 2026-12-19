@@ -143,7 +143,7 @@
   function objDone(c) { var o = String(c.obj || ''), g = (c.run && c.run.games) || [], r = o.match(/(\d+)\s*라운드/); if (c.st === 'win') return true; if (!r || !g.length) return false;
     var need = +r[1], reach = 0; g.concat(c.next ? [c.next] : []).forEach(function (x) { var m = String(x.stage || '').match(/(\d+)\s*라운드/); if (m) reach = Math.max(reach, +m[1]); else if (/16강|8강|4강|준결승|결승|quarter|semi|final/i.test(x.stage || '')) reach = 99; }); return reach >= need; }
   function plHtml(c, d) {
-    if (!c.pl || !c.pl.length) return '<div class="ch-pls"><h4>이 대회에서 잘한 우리 선수</h4><p class="ch-empty">' + (c.st === 'pre' ? '경기를 치르면 나와요' : '야고비가 본 이 대회 경기가 아직 없어요') + '</p></div>';
+    if (!c.pl || !c.pl.length) return '<div class="ch-pls"><h4>이 대회에서 잘한 우리 선수</h4><p class="ch-empty">' + (c.st === 'pre' ? '경기를 치르면 나와요' : '야고비에 저장된 이 대회 경기 기록이 없어요') + '</p></div>';
     return '<div class="ch-pls"><h4>이 대회에서 잘한 우리 선수</h4><div class="ch-plg">' + c.pl.map(function (p) {
       var sq = (d.squad || []).filter(function (x) { return x && cn(x.name) === p.n; })[0], face = '';
       try { face = Y.faceHtml ? Y.faceHtml(sq && sq.id != null ? sq.id : p.id, p.n, 'ch-face') : ''; } catch (e) { face = ''; }   // ch-face-v1 (PC 207: a 'c' instead of the photo): faceHtml(id, name, cls)
@@ -266,7 +266,7 @@
 
   function html(d) {
     var L = list(d), l = lay();
-    if (!L.length) return '<div class="ch-wrap"><div class="ch-top"><span></span>' + picker() + '</div><div class="card"><p class="empty">아직 이번 시즌 대회 정보가 없어요. FM에서 시즌이 시작되면 여기 채워져요.</p></div></div>';
+    if (!L.length) return '<div class="ch-wrap"><div class="ch-top"><span></span>' + picker() + '</div><div class="card"><p class="empty">이번 시즌 대회 정보를 아직 읽지 못했어요. FM에서 시즌이 시작된 뒤 다시 확인하세요.</p></div></div>';
     return '<div class="ch-wrap ch-l' + l + '"><div class="ch-top">' + sumRow(d, L) + picker() + '</div>' + (l === 'b' ? layB(d, L) : l === 'c' ? layC(d, L) : layA(d, L)) + '</div>';
   }
   function paint(d) {

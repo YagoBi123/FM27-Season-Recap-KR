@@ -406,7 +406,7 @@
         h0 = fw ? 'FM이 기다려요 <small>· ' + esc(fw.what ? fw.what + ' · ' : '') + fw.min + '분째</small>'
           : (six ? 'FM 연결됨' : 'FM27 연결됨') + (lm0 && lm0.live && !lm0.done ? ' <small>· 실시간</small>' : d && d.updated ? ' <small>· ' + (six ? (sec0 < 60 ? '방금 읽었어요' : esc(ago(d.updated)) + ' 기준') : esc(ago(d.updated)) + ' 갱신') + '</small>' : '');
       if (text.__h !== h0) { text.innerHTML = h0; text.__h = h0; dot.title = fw ? (fw.kind === 'go' ? 'FM이 ' + fw.min + '분째 같은 날짜예요 · FM 창에서 스페이스바(또는 계속)를 눌러야 다음 날로 넘어가요' : 'FM이 ' + (fw.what || '감독의 답') + '을 기다리며 멈춰 있어요 · FM 창에서 처리하면 다시 진행돼요') + (window.chrome && window.chrome.webview ? ' · 누르면 FM 창을 앞으로 가져와요' : '') : ''; } }
-    else if (kind === 'off') { var aOff = d && d.updated ? (Date.now() - Date.parse(d.updated) < 60000 ? '방금' : ago(d.updated)) : '', hOff = six && aOff ? '연결 끊김 <small>· ' + esc(aOff) + ' 화면 그대로</small>' : '연결 끊김'; if (text.__h !== hOff) { text.innerHTML = hOff; text.__h = hOff; dot.title = six ? 'FM에서 새 정보를 못 받고 있어요 · 마지막으로 읽은 화면을 그대로 보여 줘요 · FM을 켜면 다시 이어져요' : ''; } }
+    else if (kind === 'off') { var aOff = d && d.updated ? (Date.now() - Date.parse(d.updated) < 60000 ? '방금' : ago(d.updated)) : '', hOff = six && aOff ? '연결 끊김 <small>· ' + esc(aOff) + ' 화면 그대로</small>' : '연결 끊김'; if (text.__h !== hOff) { text.innerHTML = hOff; text.__h = hOff; dot.title = six ? '마지막으로 읽은 기록을 보여 드려요. FM에서 새 정보가 오면 갱신해요.' : ''; } }
     // chip-keep-v1 (Fable 12-12): on narrow windows the small part stays when it is the news (FM waiting / disconnected)
     if (six) { var lk = kind === 'off' || (kind === 'on' && !!fw); if (document.body.classList.contains('lt-keep') !== lk) document.body.classList.toggle('lt-keep', lk); }
     else { text.textContent = '연결 중'; text.__h = null; }
@@ -425,15 +425,15 @@
   function overlayStuck() {
     // v5.21.5 (FM코리아 "화면을 여는 중에 막혔다, 다시 읽기도 안 됨" · a user: "세이브 불러온 뒤 야고비를 껐다 켜면 된다"): the same as
     // restarting Yagobi, done once by itself: the page opens again (at most once in 2 minutes, so it can never loop).
-    try { var sk = 'yagobi.stuckReload', st = +(sessionStorage.getItem(sk) || 0); if (Date.now() - st > 120000) { sessionStorage.setItem(sk, String(Date.now())); diagNote('막힘: 화면을 새로 열어요'); overlay(true, '화면을 새로 여는 중…', '기록을 펼치지 못해서 야고비 화면을 한 번 새로 열어요.', false); setTimeout(function () { location.reload(); }, 800); return; } } catch (e) { }
-    overlay(true, '화면을 여는 중에 막혔어요', '게임과는 연결됐는데 야고비가 받은 기록을 화면에 펼치지 못했어요' + (state.loadErr ? ' (' + state.loadErr + ')' : '') + '. ↻ 지금 다시 읽기를 눌러 보고, 그래도 같으면 🐞 오류 신고를 눌러 알려 주세요. 기록 · Y코인은 그대로예요.', true);
+    try { var sk = 'yagobi.stuckReload', st = +(sessionStorage.getItem(sk) || 0); if (Date.now() - st > 120000) { sessionStorage.setItem(sk, String(Date.now())); diagNote('막힘: 화면을 새로 열어요'); overlay(true, '화면을 새로 여는 중…', '기록을 표시하지 못해 화면을 한 번 새로 고쳐요.', false); setTimeout(function () { location.reload(); }, 800); return; } } catch (e) { }
+    overlay(true, '화면을 여는 중에 막혔어요', 'FM에 연결됐지만 기록을 표시하지 못했어요' + (state.loadErr ? ' (' + state.loadErr + ')' : '') + '. ↻ 지금 다시 읽기를 눌러 보고, 그래도 같으면 🐞 오류 신고를 눌러 알려 주세요. 기록 · Y코인은 그대로예요.', true);
     try { if ($('overlayDiag')) $('overlayDiag').hidden = false; } catch (e) { }
   }
   function overlayNoSave() {
     if (!state.noDataSince) state.noDataSince = Date.now();
     // v5.17.4: the mod already knows why nothing can be read on this PC (GitHub #4, #5): say that instead of "waiting".
     var pb = String(state.problem || ''), pk = pb.split('|')[0], pd = pb.slice(pk.length + 1);
-    if (pk === 'snap') { var so = overlay(true, '야고비가 이 세이브의 기록을 정리하다 멈췄어요', '게임과 연결됐고 시즌 결산(Ctrl+F6)은 되는데, 야고비 화면에 보낼 기록을 만들다 오류가 났어요: ' + pd + '. 보통 게임이 다음 날로 넘어가면 다시 시도해요. 그래도 그대로면 🐞 오류 신고를 눌러 알려 주세요. 바로 고칠게요.', true); try { if ($('overlayDiag')) $('overlayDiag').hidden = false; } catch (e) { } return so; }
+    if (pk === 'snap') { var so = overlay(true, '야고비가 이 세이브의 기록을 정리하다 멈췄어요', '게임과 연결됐고 시즌 결산(Ctrl+F6)은 되는데, 야고비 화면에 보낼 기록을 만들다 오류가 났어요: ' + pd + '. FM에서 다음 날로 넘어가면 다시 시도해요. 오류가 계속되면 🐞 오류 신고를 눌러 주세요.', true); try { if ($('overlayDiag')) $('overlayDiag').hidden = false; } catch (e) { } return so; }
     if (pk === 'dup') return overlay(true, '시즌 결산 모드가 두 개 깔려 있어요', '예전에 설치한 시즌 결산(' + (pd && pd !== '?' ? pd : '다른 버전') + ')이 먼저 켜져서 새 버전이 시작하지 못했어요. FM27을 끄고 게임 폴더의 BepInEx\\plugins 안에서 그 파일(또는 그 폴더)을 지운 뒤 다시 켜 주세요. 설치 파일(Install_FM27)을 다시 실행해도 자동으로 꺼 줘요.', true);
     if (pk === 'oldloader' || pk === 'paths') return overlay(true, 'BepInEx가 오래된 버전이에요', '이 PC의 BepInEx' + (pk === 'oldloader' && pd ? '(' + pd + ')' : '') + '로는 게임 정보를 읽지 못해요. 그래서 Ctrl+F6에서도 "구단과 시즌을 확인할 수 없습니다"가 떠요. FM27을 끄고 야고비 설치 파일(Install_FM27)을 다시 실행하면 BepInEx를 be.793으로 바꿔 줘요.', true);
     var sec = (Date.now() - state.noDataSince) / 1000;
@@ -672,7 +672,7 @@
   }
   setInterval(function () { try { ncTick(); } catch (e) { } try { crBar(); } catch (e) { } }, 5000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden && !state.noClub) { NC.at = 0; try { ncTick(); } catch (e) { } } });   // no-club-v5: looked at again = ask now
-  setInterval(function () { if (pollAt && Date.now() - pollAt > 60000) { pollGen++; diagNote('연결 확인이 멈춰서 다시 시작'); poll(pollGen); } }, 10000);
+  setInterval(function () { if (pollAt && Date.now() - pollAt > 60000) { pollGen++; diagNote('중단된 연결 확인을 다시 시작해요'); poll(pollGen); } }, 10000);
 
   // hot-v1 (FM 켠 채 업데이트): the game switched to a newer 야고비 core while this page is open. The page's own files
   // came with it, so it loads itself again: at a quiet moment only (no match, nothing being typed, no window open),
@@ -1105,7 +1105,7 @@
     var p = String(key || '').split('@'), v = p[0], t = p[1] || '', redraw = false;
     // inbox-off-v1 (jacob 12-08 15:39 KST card '완전히 빼기'): under 야고비 6 there is no 받은 편지함 screen; mail is read and answered in FM.
     // The inbox reader still runs (FM 답장 N건 line, 비서 summaries, other features read its data); a jump to it goes to FM.
-    if (v === 'inbox' && v6On()) { try { if (window.YG && YG.fmFront && window.chrome && window.chrome.webview) YG.fmFront(); else toast('📨', 'FM 받은 편지함에서 확인해 주세요', '메일 읽기 · 답장은 FM에서 해요', false); } catch (e) { } return; }
+    if (v === 'inbox' && v6On()) { try { if (window.YG && YG.fmFront && window.chrome && window.chrome.webview) YG.fmFront(); else toast('📨', 'FM 받은 편지함에서 확인해 주세요', '메일 확인과 답장은 FM 받은 편지함에서 해 주세요.', false); } catch (e) { } return; }
     if (v === 'desk') { var dk = t || (state.dkTab === 'ledger' || state.dkTab === 'loan' ? (v6On() ? 'check' : 'room') : state.dkTab); if (dk !== state.dkTab) { state.dkTab = dk; redraw = true; } }
     if (v === 'trophy' && t === 'gone') { t = 'legend'; state.lgSeg = 'gone'; redraw = true; }   // gone-link-v1 (브라이튼: '트로피룸 →' then two more clicks to 떠난 선수 근황)
     if (v === 'trophy') { var tr = t || (state.trTab === 'wall' ? 'room' : state.trTab); if (tr !== state.trTab) { state.trTab = tr; redraw = true; } }
@@ -1783,7 +1783,7 @@
       + (n ? '<div class="hh-r1">우선 '+rows.length+'건 표시'+(same?' · '+rows[0].gn+'으로 이동':'')+'</div>'+rows.map(r => {
         const tag = r.go ? 'button' : 'div', msg = r.n ? '<b>'+esc(r.n)+'</b> '+esc(r.reason) : esc(r.t);
         return '<'+tag+' class="hh-r lv-'+r.lv+'" title="'+esc(r.t)+'"'+(r.go?' type="button" data-go="'+r.go+'"':'')+'><b>'+(r.lv==='bad'?'긴급':'확인')+'</b><span>'+msg+fmGoTag(r)+'</span><em>'+(same?'›':r.gn+(r.go?' →':''))+'</em></'+tag+'>';
-      }).join('') : '<div class="hh-r lv-ok"><b>OK</b><span>현재 확인할 항목이 없어요</span></div>')+'</div>';
+      }).join('') : '<div class="hh-r lv-ok"><b>OK</b><span>지금 점검할 항목이 없어요</span></div>')+'</div>';
   }
   function homeHero(d, matchToday, bm, entry) {
     var nx = (d.next || []).find(function (g) { return g && g.opp; }); if (!nx || state.noClub) return '';
@@ -2374,6 +2374,14 @@
   }
 
   // r2g S1/S3. Use the same contract window and the same pool for the number and its destination.
+  // The planning views must not turn stale roster entries into future deadlines.
+  function activeContract(d, p) {
+    var date = p.contract, day = String(d.gameDate || '').slice(0, 10);
+    function valid(x) {
+      return typeof x === 'string' && /^[1-9]\d{3}-\d\d-\d\d$/.test(x) && isFinite(Date.parse(x)) && new Date(x).toISOString().slice(0, 10) === x;
+    }
+    return !p.loanedIn && valid(day) && valid(date) && date >= day ? date : '';
+  }
   function sqExpiry(p, date) { return p.loanedIn ? '' : contractClass(p.contract, date); }
   function sqSameInjuries(squad, hurt, injuries) {
     if (hurt.length !== injuries.length) return false;
@@ -2551,10 +2559,13 @@
     a.earned = a.earned || []; a.near = a.near || []; a.locked = a.locked || [];
     var feed = achFeedCard(d, true);
     var pct = a.codexTotal ? Math.round(a.codexEarned * 100 / a.codexTotal) : 0;
-    var headH = '<div class="ach-head"><div class="card"><h3>이번 시즌 업적</h3><div style="font-size:24px;font-weight:900">' + esc(a.score || (a.earned.length + '개')) + '</div>'
+    // The server's score includes a medal breakdown, while the visible badges come from earned.
+    var points = String(a.score || '').match(/^\s*[\d.,]+\s*(?:점|pts|puan)/);
+    var seasonSummary = '해금 ' + a.earned.length + '개' + (points ? ' · 평가 ' + points[0] : '');
+    var headH = '<div class="ach-head"><div class="card"><h3>이번 시즌 업적</h3><div style="font-size:24px;font-weight:900">' + esc(seasonSummary) + '</div>'
       + '<p class="empty" style="padding:4px 0 10px">' + esc(a.rank || '') + '</p><div style="display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted)"><span>도감 달성률</span><b style="color:var(--ink)">' + a.codexEarned + ' / ' + a.codexTotal + ' · ' + pct + '%</b></div>'
       + '<div class="bar" style="margin-top:6px"><i style="width:' + pct + '%"></i></div></div>'
-      + '<div class="card"><h3>분류별 달성</h3><div class="cats">' + (a.categories || []).map(function (c) {
+      + '<div class="card"><h3>도감 분류별 달성</h3><div class="cats">' + (a.categories || []).map(function (c) {
         var p = c.total ? Math.round(c.earned * 100 / c.total) : 0;
         return '<div class="cat"><div><span>' + esc(c.label) + '</span><b>' + c.earned + '/' + c.total + '</b></div><div class="bar"><i style="width:' + p + '%"></i></div></div>'; }).join('') + '</div></div></div>';
     var html = headH;
@@ -2574,9 +2585,9 @@
         var cnt = {}, order = [['legend', '전설', '💎'], ['gold', '금', '🥇'], ['silver', '은', '🥈'], ['bronze', '동', '🥉']];
         (a.earned || []).forEach(function (x) { var t = String(x.tier || '').toLowerCase(); cnt[t] = (cnt[t] || 0) + 1; });
         var known = order.filter(function (o) { return cnt[o[0]]; });
-        var sum = '<div class="card ach-sum"><h3>이번 시즌 업적<small>' + esc(a.score || ((a.earned || []).length + '개 달성')) + (a.rank ? ' · ' + esc(a.rank) : '') + '</small></h3>'
+        var sum = '<div class="card ach-sum"><h3>이번 시즌 업적<small>' + esc(seasonSummary) + (a.rank ? ' · ' + esc(a.rank) : '') + '</small></h3>'
           + (known.length ? '<div class="as-tiers">' + order.map(function (o) { return '<div class="as-t t-' + o[0] + '"><i>' + o[2] + '</i><b>' + (cnt[o[0]] || 0) + '</b><span>' + o[1] + '</span></div>'; }).join('') + '</div>' : '')
-          + '<div class="cats">' + (a.categories || []).map(function (c) { var p = c.total ? Math.round(c.earned * 100 / c.total) : 0; return '<div class="cat"><div><span>' + esc(c.label) + '</span><b>' + c.earned + '/' + c.total + '</b></div><div class="bar"><i style="width:' + p + '%"></i></div></div>'; }).join('') + '</div>'
+          + '<h3>도감 분류별 달성</h3><div class="cats">' + (a.categories || []).map(function (c) { var p = c.total ? Math.round(c.earned * 100 / c.total) : 0; return '<div class="cat"><div><span>' + esc(c.label) + '</span><b>' + c.earned + '/' + c.total + '</b></div><div class="bar"><i style="width:' + p + '%"></i></div></div>'; }).join('') + '</div>'
           + '<p class="empty" style="padding:10px 0 0">도감 달성률 ' + (a.codexEarned || 0) + ' / ' + (a.codexTotal || 0) + ' · ' + pct + '%</p></div>';
         return sum;
       })();
@@ -4469,7 +4480,7 @@
     ['review', '📖', '시즌 결산 팝업', '시즌이 끝나면 뜨는 결산 안내'],
     ['trophy', '🏆', '트로피 팝업', '우승하면 뜨는 축하 카드'],
     ['challenge', '🎯', '챌린지 완료 팝업', '챌린지를 달성하면 뜨는 카드'],
-    ['whatsnew', '📋', '패치 노트 팝업', '새 버전을 설치하면 한 번 뜨는 패치 내용'],
+    ['whatsnew', '📋', '패치 노트 팝업', '업데이트 후 한 번 자동으로 열기'],
     ['bigmatch', '🔥', '빅매치 특집 팝업', '더비 · 상위권 맞대결 · 결승전 전에 한 번 (꺼도 현황에 띠로 남아요)'],
     ['program', '📜', '매치데이 프로그램', '경기 날 킥오프 전 한 장 · 순위 · 맞대결 · 오늘 걸린 기록 (꺼도 알림 한 줄로 와요)'],
     ['lab', '📊', '데이터 카드 팝업', '경기가 끝나면 그날의 데이터 카드 한 장 (꺼도 Data Lab에서 볼 수 있어요)'],
@@ -8820,7 +8831,7 @@
     return { mvp: rated[0], scorer: by('goals'), maker: by('assists'), young: rated.filter(function (p) { return p.age && p.age <= 21; })[0], flop: rated.length > 3 ? rated[rated.length - 1] : null, iron: by('minutes'), sign: sign };
   }
   function paperCard(d) {
-    var p = d.paper, news = d.news || [], end = d.seasonComplete && d.status && d.status.played;
+    var p = d.paper, news = window.YG.pressNews(d), end = d.seasonComplete && d.status && d.status.played;
     var extra = end && !matchOnNow() ? modPiece('outlets', 'season', [d, bookHtml]) : '';
     function book(list) { return '<div class="card paper"><button type="button" class="pp-zoom" data-ppzoom="1" title="신문을 크게 펼쳐 봐요">🔍 크게 보기</button>' + bookHtml('paper', list) + extra + '</div>'; }
     if (end && p) {
@@ -8998,8 +9009,8 @@
     if (!paper && !psOneOn(d)) { var ap = aiPaperPages(d, ''); if (ap.length) paper = '<div class="card paper">' + bookHtml('paper', ap) + '</div>'; }
     var one = psOneOn(d); if (one) paper = '<div class="ol-ph"></div>';   // ps-one-v1: 오늘 신문 = the 가판대 FM Sports Daily spread
     var st = d.status || {}, nx = (d.next || [])[0];
-    var sub = [d.gameDate ? ymd(d.gameDate) + ' 발행' : '', st.position ? (d.division ? d.division + ' ' : '') + st.position + '위' : '', nx ? '다음 경기 ' + md(nx.date) + (nx.home ? ' 홈 · ' : ' 원정 · ') + nx.opp : ''].filter(Boolean).join(' · ');
-    v.innerHTML = '<div class="ch6-bar"><b>이번 호</b><span class="ch6-sub">' + esc(sub) + '</span><button type="button" class="ghost" id="rewindBtn">📸 리와인드</button><button type="button" class="ghost" id="recapBtn">🖼️ 리캡 이미지</button><button type="button" class="ghost" id="shareCard">📷 자랑 카드</button>'
+    var sub = [st.position ? (d.division ? d.division + ' ' : '') + st.position + '위' : '', nx ? '다음 경기 ' + md(nx.date) + (nx.home ? ' 홈 · ' : ' 원정 · ') + nx.opp : ''].filter(Boolean).join(' · ');
+    v.innerHTML = '<div class="ch6-bar"><b class="ch6-issue">이번 호</b><span class="ch6-sub">' + esc(sub) + '</span><button type="button" class="ghost" id="rewindBtn">📸 리와인드</button><button type="button" class="ghost" id="recapBtn">🖼️ 리캡 이미지</button><button type="button" class="ghost" id="shareCard">📷 자랑 카드</button>'
       + (aiC ? '<button type="button" class="ghost ch6-aib' + (warn ? ' warn' : '') + '" data-ch6ai="1" aria-expanded="' + (open ? 'true' : 'false') + '">✍️ AI 기자실 ⚙</button>' : '') + '</div>'
       + (aiC ? '<div class="ch6-aibox' + (open ? ' on' : '') + '" id="ch6AiBox">' + aiC + '</div>' : '')
       + '<div class="ch6-pp' + (one ? ' olp' : '') + '">' + (paper || '<div class="card"><p class="empty">시즌 경기를 치르면 신문이 나와요. 이적 소식이 있으면 그것만으로도 신문이 만들어져요.</p></div>') + '<aside class="ch6-rail" data-ch6rail="1"></aside></div>'
@@ -13495,42 +13506,42 @@
     if (kind === 'pre') {
       var rival = d.extras && d.extras.rival && d.extras.rival.team, form = ((d.status && d.status.form) || '').slice(-3), star = (d.squad || []).slice().sort(function (a, b) { return (b.goals || 0) - (a.goals || 0); })[0];
       if (o === rival) qs.push(Q('라이벌 ' + o + '전입니다. 상대 감독에게 한마디?', [['humble', '좋은 감독입니다. 멋진 경기를 기대합니다'], ['bold', '우리 팬들에게 승리를 선물하겠습니다'], ['provoke', '그분 전술은 이미 다 읽었습니다'], ['joke', '끝나고 커피 한잔 하시죠. 진 쪽이 사는 걸로']]));
-      if ((form.match(/L/g) || []).length >= 2) qs.push(Q('최근 부진에 경질설까지 나옵니다. 어떻게 보시나요?', [['humble', '제 책임입니다. 결과로 보여드리겠습니다'], ['bold', '이 팀은 곧 반등합니다. 지켜보세요'], ['dodge', '그건 제가 답할 문제가 아니네요'], ['joke', '아직 짐은 안 쌌습니다']]));
-      if (tbl[o] && me && tbl[o] < me - 3) qs.push(Q('상대는 ' + tbl[o] + '위입니다. 부담되지 않나요?', [['humble', '강팀입니다. 배운다는 자세로 하겠습니다'], ['bold', '순위는 숫자일 뿐입니다'], ['provoke', '그쪽이 더 부담스러울걸요'], ['dodge', '순위 얘기는 시즌 끝나고 하죠']]));
-      else if (tbl[o] && me && tbl[o] > me + 3) qs.push(Q(o + '는 ' + tbl[o] + '위입니다. 방심은 없나요?', [['humble', '어느 팀도 쉽지 않습니다'], ['bold', '승점 3점, 가져오겠습니다'], ['provoke', '솔직히 이겨야 하는 경기죠'], ['joke', '방심하면 제가 직접 뛰겠습니다']]));
+      if ((form.match(/L/g) || []).length >= 2) qs.push(Q('최근 패배가 잦았습니다. 무엇부터 바꾸실 건가요?', [['humble', '제 책임입니다. 결과로 보여드리겠습니다'], ['bold', '이 팀은 곧 반등합니다. 지켜보세요'], ['dodge', '그건 제가 답할 문제가 아니네요'], ['joke', '아직 짐은 안 쌌습니다']]));
+      if (tbl[o] && me && tbl[o] < me - 3) qs.push(Q('상대는 ' + tbl[o] + '위입니다. 부담되지 않나요?', [['humble', '강팀입니다. 배운다는 자세로 하겠습니다'], ['bold', '순위 차는 경기장에서 좁히겠습니다'], ['provoke', '그쪽이 더 부담스러울걸요'], ['dodge', '순위 얘기는 시즌 끝나고 하죠']]));
+      else if (tbl[o] && me && tbl[o] > me + 3) qs.push(Q(o + '는 ' + tbl[o] + '위입니다. 방심은 없나요?', [['humble', '어느 팀도 쉽지 않습니다'], ['bold', '꼭 이기고 돌아오겠습니다'], ['provoke', '솔직히 이겨야 하는 경기죠'], ['joke', '방심하면 제가 직접 뛰겠습니다']]));
       if (star && star.goals >= 3) qs.push(Q(lastName(star.name) + '(' + star.goals + '골)의 컨디션이 최고라던데요?', [['humble', '팀이 함께 만든 결과입니다'], ['bold', '지금 리그 최고의 선수입니다'], ['provoke', '상대 수비수들은 오늘 밤잠 설칠 겁니다'], ['joke', '칭찬은 그만요. 연봉 올려 달라고 할까 봐요']]));
       var sd = seedOf((ctx.date || '') + o), st9 = d.status || {}, yk = (d.squad || []).filter(function (p) { return p.age && p.age <= 19 && p.apps >= 1; })[0], inj = (function () { var o = {}; (d.injuries || []).forEach(function (i) { if (i && i.player) o[cleanName(i.player)] = 1; }); (d.squad || []).forEach(function (p) { if (p.injured) o[cleanName(p.name)] = 1; }); return Object.keys(o); })(), newb = ((d.market && d.market.arrivals) || []).slice(-1)[0];
       var extra = [
-        Q('팬들에게 한마디 해 주신다면?', [['humble', '늘 감사합니다. 경기장에서 보답하겠습니다'], ['bold', '이번 주말, 목이 쉴 준비 하고 오세요'], ['joke', '티켓값 아깝지 않게 해 드릴게요. 아마도요'], ['dodge', '경기 끝나고 말씀드리겠습니다']]),
-        Q('이번 경기 선발 명단에 변화가 있나요?', [['dodge', '명단은 경기 한 시간 전에 보시죠'], ['bold', '가장 강한 11명이 나갑니다'], ['humble', '훈련에서 잘한 선수에게 기회가 갑니다'], ['joke', '제가 뛸 수도 있습니다. 농담입니다']]),
-        Q('상대 ' + o + '의 약점은 뭐라고 보시나요?', [['humble', '약점이 없는 좋은 팀입니다'], ['bold', '분석은 끝났습니다. 공략할 겁니다'], ['provoke', '수비 뒷공간이요. 다들 아는 사실 아닌가요?'], ['dodge', '그걸 여기서 말할 순 없죠']]),
-        Q('이번 시즌 목표는 여전히 유효한가요?', [['humble', '한 경기씩 보고 있습니다'], ['bold', '목표를 더 높였습니다'], ['dodge', '목표는 내부에서만 공유합니다'], ['joke', '일단 다음 경기 이기는 게 목표입니다. 그다음도요']])
+        Q('팬들에게 한마디 해 주신다면?', [['humble', '늘 감사합니다. 경기장에서 보답하겠습니다'], ['bold', '이번 경기, 목이 쉴 만큼 응원해 주세요'], ['joke', '티켓값 아깝지 않게 해 드릴게요. 아마도요'], ['dodge', '경기 끝나고 말씀드리겠습니다']]),
+        Q('이번 경기 선발 명단에 변화가 있나요?', [['dodge', '선발 명단은 발표 때까지 비밀입니다'], ['bold', '가장 강한 11명이 나갑니다'], ['humble', '훈련에서 좋은 모습을 보인 선수에게 기회를 주겠습니다'], ['joke', '제가 뛸 수도 있습니다. 농담입니다']]),
+        Q('상대 ' + o + '의 약점은 뭐라고 보시나요?', [['humble', '빈틈을 찾기 어려운 팀입니다'], ['bold', '분석은 끝났습니다. 공략할 겁니다'], ['provoke', '수비 뒷공간이요. 이번에도 거길 노릴 겁니다'], ['dodge', '그걸 여기서 말할 순 없죠']]),
+        Q('이번 시즌 목표는 여전히 유효한가요?', [['humble', '한 경기씩 보고 있습니다'], ['bold', '목표를 더 높였습니다'], ['dodge', '목표는 내부에서만 공유합니다'], ['joke', '목표는 다음 경기에서 이기는 겁니다. 그다음에도요']])
       ];
-      if (st9.position && st9.position <= 3) extra.push(Q('지금 ' + st9.position + '위입니다. 우승 경쟁, 자신 있습니까?', [['humble', '아직 시즌은 깁니다'], ['bold', '우리는 끝까지 갑니다'], ['provoke', '위에 있는 팀들, 긴장해야 할 겁니다'], ['joke', '순위표는 캡처해 뒀습니다']]));
-      if (st9.position && st9.size && st9.position > st9.size - 4) extra.push(Q('강등권 싸움입니다. 선수단 분위기는?', [['humble', '모두가 책임을 느끼고 있습니다'], ['bold', '우리는 반드시 살아남습니다'], ['dodge', '라커룸 얘기는 라커룸에 두겠습니다'], ['joke', '분위기요? 제 흰머리만 늘었습니다']]));
-      if (yk) extra.push(Q(yk.age + '세 ' + lastName(yk.name) + '에 대한 기대가 큽니다. 이번에도 기회를 주나요?', [['humble', '천천히 키울 생각입니다. 부담 주지 마세요'], ['bold', '나이는 숫자입니다. 실력으로 뜁니다'], ['provoke', '상대 수비수들이 이 이름을 기억하게 될 겁니다'], ['joke', '숙제 다 했으면 내보내겠습니다']]));
-      if (inj.length >= 2) extra.push(Q('부상자가 ' + inj.length + '명입니다. 전력 공백이 크지 않나요?', [['humble', '쉽지 않지만 핑계 대지 않겠습니다'], ['bold', '누가 나가도 우리 축구를 합니다'], ['dodge', '의료진 소관입니다'], ['joke', '저도 무릎이 좀 안 좋습니다만']]));
+      if (st9.position && st9.position <= 3) extra.push(Q('지금 ' + st9.position + '위입니다. 우승 경쟁, 자신 있습니까?', [['humble', '끝까지 지켜봐야 합니다'], ['bold', '우리는 끝까지 갑니다'], ['provoke', '위에 있는 팀들, 긴장해야 할 겁니다'], ['joke', '순위표는 캡처해 뒀습니다']]));
+      if (st9.position && st9.size && st9.position > st9.size - 4) extra.push(Q('순위가 하위권입니다. 선수단 분위기는 어떤가요?', [['humble', '모두가 책임을 느끼고 있습니다'], ['bold', '우리는 반드시 살아남습니다'], ['dodge', '라커룸 얘기는 라커룸에 두겠습니다'], ['joke', '분위기요? 제 흰머리만 늘었습니다']]));
+      if (yk) extra.push(Q(yk.age + '세 ' + lastName(yk.name) + '에 대한 기대가 큽니다. 이번에도 기회를 주나요?', [['humble', '천천히 키울 생각입니다. 부담 주지 마세요'], ['bold', '실력이 충분하다면 나이와 상관없이 출전합니다'], ['provoke', '상대 수비수들이 이 이름을 기억하게 될 겁니다'], ['joke', '숙제 다 했으면 내보내겠습니다']]));
+      if (inj.length >= 2) extra.push(Q('부상자가 ' + inj.length + '명입니다. 전력 공백이 크지 않나요?', [['humble', '쉽지 않지만 핑계 대지 않겠습니다'], ['bold', '누가 나가도 우리 축구를 합니다'], ['dodge', '선수 상태는 의료진에게 맡겼습니다'], ['joke', '저도 무릎이 좀 안 좋습니다만']]));
       if (newb) extra.push(Q('새로 온 ' + lastName(newb.player) + ', 적응은 어떤가요?', [['humble', '시간이 필요합니다. 기다려 주세요'], ['bold', '영입한 이유를 곧 보게 될 겁니다'], ['provoke', '전 소속팀이 후회할 겁니다'], ['joke', '식당 메뉴에는 벌써 적응했더군요']]));
-      if (d.gameDate && /-(01|08)-/.test(d.gameDate)) extra.push(Q('이적시장이 열려 있습니다. 추가 영입 계획은?', [['dodge', '이적 얘기는 하지 않겠습니다'], ['bold', '필요한 자리는 반드시 채웁니다'], ['humble', '지금 선수들을 믿습니다'], ['joke', '단장님 전화번호 아시는 분?']]));
+      if (d.gameDate && /-(01|08)-/.test(d.gameDate)) extra.push(Q('추가로 영입하고 싶은 선수가 있나요?', [['dodge', '이적 얘기는 하지 않겠습니다'], ['bold', '필요한 자리는 반드시 채웁니다'], ['humble', '지금 선수들을 믿습니다'], ['joke', '단장님 전화번호 아시는 분?']]));
       qs.splice(Math.min(1, qs.length), 0, extra[sd % extra.length]);
-      qs.push(Q((ctx.home ? '홈에서 ' : '원정에서 ') + o + '전을 앞둔 각오는?', [['humble', '상대를 존중하고 한 경기씩 준비하겠습니다'], ['bold', '반드시 이깁니다'], ['provoke', o + '? 솔직히 별로 걱정 안 됩니다'], ['joke', '각오요? 일단 점심부터 먹고요']]));
+      qs.push(Q((ctx.home ? '홈에서 ' : '원정에서 ') + o + '전을 앞둔 각오는?', [['humble', '상대의 강점부터 염두에 두고 준비했습니다'], ['bold', '반드시 이깁니다'], ['provoke', o + '? 솔직히 별로 걱정 안 됩니다'], ['joke', '각오요? 일단 점심부터 먹고요']]));
     } else {
       var best = ctx.best, worst = ctx.worst;
       if (ctx.res === 'W' && ctx.gf - ctx.ga >= 3) qs.push(Q(ctx.gf + '-' + ctx.ga + ' 대승입니다. 우승 후보라고 해도 될까요?', [['humble', '아직 갈 길이 멉니다'], ['bold', '우리를 막을 팀은 없습니다'], ['dodge', '우승 얘기는 아직 이릅니다'], ['joke', '후보요? 투표는 언제 하나요?']]));
-      qs.push(ctx.res === 'W' ? Q('오늘 승리 소감은?', [['humble', '선수들이 잘해 줬습니다. 저는 한 게 없어요'], ['bold', '우리가 더 강한 팀이라는 걸 보여 줬죠'], ['provoke', '상대가 생각보다 약하더군요'], ['joke', '오늘 저녁은 제가 쏩니다']])
-        : ctx.res === 'L' ? Q('오늘 패배의 원인은?', [['humble', '제 전술 실수입니다'], ['bold', '내용은 우리가 더 좋았습니다'], ['provoke', '심판 판정이 경기를 망쳤죠'], ['dodge', '영상 다시 보고 말씀드리겠습니다']])
-          : Q('무승부, 만족하시나요?', [['humble', '승점 1점도 소중합니다'], ['bold', '이겨야 할 경기를 놓쳤습니다'], ['provoke', '상대가 골문 앞에 버스를 세워 놨더군요'], ['joke', '사이좋게 1점씩 나눠 가졌죠']]));
+      qs.push(ctx.res === 'W' ? Q('오늘 이겨서 어떤 기분이신가요?', [['humble', '선수들이 잘해 줬습니다. 저는 한 게 없어요'], ['bold', '우리가 더 강한 팀이라는 걸 보여 줬죠'], ['provoke', '상대가 생각보다 약하더군요'], ['joke', '오늘 저녁은 제가 쏩니다']])
+        : ctx.res === 'L' ? Q('어떤 점이 패인이라고 보시나요?', [['humble', '제가 전술을 잘못 짰습니다'], ['bold', '내용은 우리가 더 좋았습니다'], ['provoke', '심판 판정이 경기를 망쳤죠'], ['dodge', '경기 영상을 다시 보고 답하겠습니다']])
+          : Q('무승부, 만족하시나요?', [['humble', '끝까지 버텨 낸 선수들이 대견합니다'], ['bold', '이겨야 할 경기를 놓쳤습니다'], ['provoke', '상대가 골문 앞에 버스를 세워 놨더군요'], ['joke', '오늘은 어느 쪽도 양보를 안 하더군요']]));
       if (worst && worst.r < 6.5 && ctx.res !== 'W') qs.push(Q(lastName(worst.n) + '의 부진(평점 ' + num(worst.r, 1) + '), 계속 기회를 줄 건가요?', [['humble', '제가 더 도와야 합니다. 믿습니다'], ['bold', '그는 곧 증명할 겁니다'], ['provoke', '나아지지 않으면 벤치입니다'], ['joke', '오늘은 잔디 탓으로 하죠']]));
-      if (best) qs.push(Q(lastName(best.n) + '의 활약(평점 ' + num(best.r, 1) + ') 어떻게 보셨나요?', [['humble', '팀 전체가 만든 활약입니다'], ['bold', '월드클래스입니다. 더 말이 필요한가요?'], ['provoke', '대표팀 감독님, 보고 계십니까?'], ['joke', '오늘 MOM 트로피는 제 책상에 두겠습니다']]));
+      if (best) qs.push(Q(lastName(best.n) + '의 활약(평점 ' + num(best.r, 1) + ') 어떻게 보셨나요?', [['humble', '동료들이 잘 받쳐 준 덕분입니다'], ['bold', '월드클래스입니다. 더 말이 필요한가요?'], ['provoke', '대표팀 감독님, 보고 계십니까?'], ['joke', '오늘 MOM 트로피는 제 책상에 두겠습니다']]));
       var sd2 = seedOf((ctx.id || '') + 'post'), extra2 = [
-        Q('오늘 전술 변화가 눈에 띄었습니다. 의도는?', [['humble', '선수들이 잘 이해해 준 덕입니다'], ['bold', '준비한 대로 됐습니다'], ['dodge', '전술 얘기는 비밀입니다'], ['joke', '사실 즉흥이었습니다']]),
-        Q('교체 타이밍에 대한 지적이 있습니다.', [['humble', '돌아보면 더 빨랐어야 했습니다'], ['bold', '제 판단을 믿습니다'], ['provoke', '기자님이 한번 벤치에 앉아 보시죠'], ['joke', '시계가 고장 났었습니다']]),
-        Q('다음 경기까지 일정이 빡빡합니다. 로테이션은?', [['humble', '선수 몸 상태를 먼저 보겠습니다'], ['bold', '우리 스쿼드는 충분히 두껍습니다'], ['dodge', '그건 그때 가서 정하겠습니다'], ['joke', '저부터 좀 쉬고 싶네요']]),
-        Q('오늘 경기장을 찾은 팬들에게 한마디?', [['humble', '끝까지 응원해 주셔서 감사합니다'], ['bold', '다음엔 더 큰 걸 보여 드리겠습니다'], ['joke', '집에 조심히 들어가세요. 내일 출근하셔야죠'], ['dodge', '드릴 말씀이 없습니다']])
+        Q('오늘 전술에서 가장 중요하게 본 건 뭔가요?', [['humble', '선수들이 잘 이해해 준 덕입니다'], ['bold', '준비한 대로 됐습니다'], ['dodge', '전술 얘기는 비밀입니다'], ['joke', '사실 즉흥이었습니다']]),
+        Q('오늘 교체 시점을 어떻게 판단하셨나요?', [['humble', '돌아보면 더 빨랐어야 했습니다'], ['bold', '제 판단을 믿습니다'], ['provoke', '기자님이 한번 벤치에 앉아 보시죠'], ['joke', '시계가 고장 났었습니다']]),
+        Q('다음 경기에는 선발을 바꿀 계획인가요?', [['humble', '선수 몸 상태를 먼저 보겠습니다'], ['bold', '대신 뛸 선수가 충분합니다'], ['dodge', '그건 그때 가서 정하겠습니다'], ['joke', '저부터 좀 쉬고 싶네요']]),
+        Q('오늘 경기장을 찾은 팬들에게 한마디?', [['humble', '끝까지 응원해 주셔서 감사합니다'], ['bold', '다음엔 더 큰 걸 보여 드리겠습니다'], ['joke', '조심히 들어가세요. 집에서도 응원 소리가 들리겠네요'], ['dodge', '드릴 말씀이 없습니다']])
       ];
-      if (ctx.res === 'L') extra2.push(Q('선수들에게 라커룸에서 뭐라고 하셨나요?', [['humble', '고개 들라고 했습니다. 책임은 제가 집니다'], ['bold', '이게 우리 실력이 아니라고 했습니다'], ['provoke', '몇몇은 유니폼의 무게를 알아야 한다고 했습니다'], ['dodge', '그건 우리끼리의 이야기입니다']]));
-      if (ctx.res === 'W' && ctx.ga === 0) extra2.push(Q('무실점 승리입니다. 수비진을 평가한다면?', [['humble', '11명 전원이 함께 막았습니다'], ['bold', '리그 최고의 수비입니다'], ['provoke', '상대 공격수가 누구였죠? 못 봤는데요'], ['joke', '골키퍼가 심심했다고 불평하더군요']]));
-      if (ctx.gf + ctx.ga >= 5) extra2.push(Q('골이 많이 나온 경기였습니다. 심장은 괜찮으신가요?', [['humble', '수비는 반성해야 합니다'], ['bold', '팬들은 즐거우셨을 겁니다'], ['joke', '수명이 3년쯤 줄었습니다'], ['dodge', '내용은 분석해 보겠습니다']]));
+      if (ctx.res === 'L') extra2.push(Q('선수들에게 라커룸에서 뭐라고 하셨나요?', [['humble', '고개 들라고 했습니다. 책임은 제가 집니다'], ['bold', '이게 우리 실력이 아니라고 했습니다'], ['provoke', '몇몇 선수에게는 팀을 대표한다는 책임을 강조했습니다'], ['dodge', '그건 우리끼리의 이야기입니다']]));
+      if (ctx.res === 'W' && ctx.ga === 0) extra2.push(Q('무실점 승리입니다. 수비진을 평가한다면?', [['humble', '경기에 나선 모두가 함께 막았습니다'], ['bold', '리그 최고의 수비입니다'], ['provoke', '상대 공격수가 누구였죠? 못 봤는데요'], ['joke', '골키퍼가 심심했다고 불평하더군요']]));
+      if (ctx.gf + ctx.ga >= 5) extra2.push(Q('골이 많이 터졌습니다. 벤치에서는 얼마나 긴장하셨나요?', [['humble', '수비는 반성해야 합니다'], ['bold', '팬들은 즐거우셨을 겁니다'], ['joke', '수명이 3년쯤 줄었습니다'], ['dodge', '내용은 분석해 보겠습니다']]));
       qs.push(extra2[sd2 % extra2.length]);
       if (qs.length > 3) qs.splice(1, qs.length - 3);
     }
@@ -14072,8 +14083,8 @@
     }).sort(function (a, b) { return b.v - a.v; });
     var by = sq.slice().sort(function (a, b) { return (b.minutes || 0) - (a.minutes || 0); }), tier = [0, 0, 0];
     by.forEach(function (p, i) { tier[i < 11 ? 0 : i < 18 ? 1 : 2] += p.wage; });
-    var idle = sq.filter(function (p) { return (p.minutes || 0) < maxM * 0.15; }).reduce(function (t, p) { return t + p.wage; }, 0);
-    return { rows: rows, tot: totW, tier: tier, idle: idle };
+    var confirmed = sq.filter(function (p) { return Number.isFinite(p.minutes) && p.minutes >= 0; }), idle = confirmed.filter(function (p) { return p.minutes < maxM * 0.15; }).reduce(function (t, p) { return t + p.wage; }, 0);
+    return { rows: rows, tot: totW, tier: tier, idle: idle, idleKnown: confirmed.length === sq.length && confirmed.some(function (p) { return p.minutes > 0; }) };
   }
   function dkLedgerKey(d) { return careerKey(d, 'signings'); }
   function dkLedgerTick(d) {
@@ -14303,9 +14314,9 @@
       } else
       html += (v6On() ? '' : modPiece('insight', 'wagemap', [d])) + '<div class="card"><h3>💷 주급 구조<small>주급 합계 ' + moneyRaw(d, V.tot) + '' + (bud ? ' · 예산 ' + moneyRaw(d, bud) + '' : '') + '</small></h3><div class="dk-wage">' + seg(T[0], 'a', '주전 11명') + seg(T[1], 'b', '로테이션') + seg(T[2], 'c', '벤치') + '</div>'
         + '<div class="dk-legend"><span><i class="a"></i>주전 11명 ' + moneyRaw(d, T[0]) + '</span><span><i class="b"></i>로테이션 ' + moneyRaw(d, T[1]) + '</span><span><i class="c"></i>벤치 ' + moneyRaw(d, T[2]) + '</span></div>'
-        + '<p class="dk-note">' + (V.idle ? '거의 뛰지 않는 선수(출전 시간 15% 미만)에게 주급 <b>' + moneyRaw(d, V.idle) + '</b>가 나가고 있어요.' : '주급이 뛰는 선수에게 잘 쓰이고 있어요.') + '</p></div>'
-        + '<div class="cols"><div class="card"><h3>🚪 방출 후보<small>주급에 비해 출전과 평점이 낮은 순</small></h3>' + (worst.length ? worst.map(function (r, i) { return vrow(r, i, i === 0 ? 'bad' : 'warn', i === 0 ? '가성비 최하' : '애매함'); }).join('') : '<p class="empty">주급 정보를 읽으면 나와요.</p>') + '</div>'
-        + '<div class="card"><h3>💎 가성비 최고<small>적은 주급으로 가장 많이 해 주는 선수</small></h3>' + (best.length ? best.map(function (r, i) { return vrow(r, i, 'good', i === 0 ? '가성비 1위' : (i + 1) + '위'); }).join('') : '<p class="empty">주급 정보를 읽으면 나와요.</p>') + '</div></div>'
+        + '<p class="dk-note">' + (!V.idleKnown ? '출전 시간 자료가 부족해 주급을 비교할 수 없어요.' : V.idle ? '최다 출전 시간의 15% 미만인 선수에게 주급 <b>' + moneyRaw(d, V.idle) + '</b>가 나가고 있어요.' : '최다 출전 시간의 15% 미만인 선수에게 지급한 주급이 집계되지 않았어요.') + '</p></div>'
+        + '<div class="cols"><div class="card"><h3>🚪 방출 후보<small>주급에 비해 출전과 평점이 낮은 순</small></h3>' + (worst.length ? worst.map(function (r, i) { return vrow(r, i, i === 0 ? 'bad' : 'warn', i === 0 ? '가성비 최하' : '애매함'); }).join('') : '<p class="empty">집계할 선수가 없어요. 주급 정보를 확인하세요.</p>') + '</div>'
+        + '<div class="card"><h3>💎 가성비 최고<small>주급 대비 활약이 좋은 선수</small></h3>' + (best.length ? best.map(function (r, i) { return vrow(r, i, 'good', i === 0 ? '가성비 1위' : (i + 1) + '위'); }).join('') : '<p class="empty">집계할 선수가 없어요. 주급 정보를 확인하세요.</p>') + '</div></div>'
         + (v6On() ? '' : '<div class="cols" style="margin-top:14px"><div class="stack">' + safeCard(ageCard) + '</div><div class="stack">' + safeCard(function () { return dkCalendar(d); }) + safeCard(function () { var c2 = A.filter(function (a) { return a.kind === 'contract'; }).slice(0, 6); return c2.length ? '<div class="card"><h3>📝 계약 만료 임박<small>정리·재계약을 정할 때 같이 보세요</small></h3>' + c2.map(function (a) { return '<div class="dk-row"><span class="dk-tag ' + a.lv + '">' + esc(a.tag) + '</span><div class="dk-main">' + dkWho(a.p, esc(posName(a.p.pos) || '') + ' · ' + (a.p.age || '?') + '세 · ' + esc(a.text)) + '</div></div>'; }).join('') + '</div>' : ''; }) + '</div></div>') + (v6On() ? modPiece('insight', 'wagemap', [d]) : '');   // sq-rooms-v1: the big wage map last; sell list · 방출 · 가성비 first
     } else if (tab === 'mins') {
       html += dkMinutesHtml(d);
@@ -19672,55 +19683,201 @@
   function coachOn(where) { var c = coachCfg(); return where === 'live' ? c.freq !== 'off' && c.where.live : !!c.where[where]; }
   // One line per moment and tone. {a} {b} … are filled with numbers and names from the game.
   var COACH_LINES = {
-    goal: { caster: ['자, 들어갑니다! 골! {us}-{ts}! 이 장면 다시 보시죠!', '아~ 골입니다! {us}-{ts}! 경기장이 들썩입니다!'], busan: ['마 들어갔다 아이가! {us}-{ts}! 억수로 잘했다!', '봐라 봐라! {us}-{ts}다 마! 이대로 가재이!'], cold: ['{us}-{ts}. 득점 성공. 다음 5분 실점 확률이 가장 높습니다.', '골. {us}-{ts}. 라인 유지가 최선입니다.'], butler: ['주인님, 골이옵니다. {us}-{ts}. 경하드립니다.', '{us}-{ts}이옵니다. 홍차를 한 잔 준비해 두겠습니다.'], idol: ['감독님 골이에요!! {us}-{ts} 무대 찢었다 ✨💖', '꺄 {us}-{ts}!! 오늘 센터는 우리 팀이에요 🎤✨'], sage: ['{us}-{ts}이로다. 기다린 자에게 공이 오는 법이니라.', '골이 들어갔구나. {us}-{ts}. 허나 들뜨면 흐름이 달아나느니라.'], calm: ['{min}분 골, {us}-{ts}. 지금 흐름 그대로 가죠.', '좋은 골이에요. {us}-{ts}, 라인만 유지해요.'], fire: ['골!! {us}-{ts}! 지금 몰아쳐야 해요!', '이거죠! {us}-{ts}! 한 골 더 갑시다!'], mentor: ['잘했어요, {us}-{ts}. 들뜨지 말고 하던 대로만 해요.', '준비한 대로 나왔어요. 이제 {us}-{ts}.'], short: ['골. {us}-{ts}. 유지.', '{us}-{ts}. 집중 유지.'], cheer: ['골이다아!! ⚽💕 {us}-{ts}! 완전 멋있었어 🥰', '와아 {us}-{ts}!! 🙌✨ 오늘 느낌 완전 좋아!', '꺄 들어갔다!! ⚽ {us}-{ts}! 감독님 최고 😆💖'] },
-    lead2: { caster: ['{us}-{ts}! 이제 승부의 추가 기울어집니다!'], busan: ['{us}-{ts}! 마 이제 편하게 봐도 된다!'], cold: ['{us}-{ts}. 승리 확률 90% 이상. 주전 체력 보존을 권합니다.'], butler: ['{us}-{ts}이옵니다. 이제 여유를 즐기셔도 되겠습니다.'], idol: ['{us}-{ts}!! 오늘 완전 레전드 무대예요 🎉✨'], sage: ['{us}-{ts}. 이긴 싸움에서 칼을 거두는 것도 지혜이니라.'], calm: ['{us}-{ts}. 이제 체력 관리할 시간이에요.'], fire: ['{us}-{ts}! 끝까지 방심 금지예요!'], mentor: ['{us}-{ts}, 여유가 생겼어요. 지친 선수부터 챙겨요.'], short: ['{us}-{ts}. 체력 안배.'], cheer: ['{us}-{ts}!! 🎉 이제 좀 편하게 봐도 되겠다 😊✨', '{us}-{ts} 실화야?! 😍 오늘 완전 축제다 🎊'] },
-    conceded: { caster: ['아~ 실점입니다. {us}-{ts}. 경기가 다시 알 수 없게 됩니다!'], busan: ['아이고 마, 먹혔네. {us}-{ts}. 괜찮다, 아직 시간 있다!'], cold: ['실점. {us}-{ts}. 원인은 수비 간격입니다. 5분간 라인을 내리십시오.'], butler: ['주인님, 송구하게도 실점이옵니다. {us}-{ts}.'], idol: ['앗 실점 ㅠㅠ {us}-{ts}… 괜찮아요, 다음 무대가 있어요! 💪'], sage: ['{us}-{ts}. 넘어진 자리에서 다시 일어나면 되느니라.'], calm: ['{min}분 실점, {us}-{ts}. 5분만 차분하게 가죠.', '실점했어요. {us}-{ts}, 라인 간격부터 다시 맞춰요.'], fire: ['괜찮아요! {us}-{ts}, 바로 되갚아 줍시다!', '고개 들어요! {us}-{ts}, 아직 시간 많아요!'], mentor: ['괜찮아요, {us}-{ts}. 한 번의 실수예요. 다시 하던 대로 해요.'], short: ['실점. {us}-{ts}. 재정비.'], cheer: ['앗 😢 {us}-{ts}… 그래도 괜찮아! 아직 시간 있어 💪', '으앙 먹혔다 🥲 {us}-{ts}. 괜찮아, 다시 가자! 🔥'] },
-    tired: { caster: ['{p}, 체력 {v}%! 발이 무거워 보입니다!'], busan: ['{p} 체력 {v}%다. 쟈 좀 쉬게 해 주라.'], cold: ['{p} 체력 {v}%. 교체 시점입니다.'], butler: ['주인님, {p}의 체력이 {v}%이옵니다. 교체를 고려하시지요.'], idol: ['{p} 체력 {v}%… 휴식이 필요해요 🔋💦'], sage: ['{p}의 기운이 {v}%로다. 쉬게 하는 것도 용병이니라.'], calm: ['{p} 체력 {v}%예요. 교체를 준비하죠.'], fire: ['{p} 체력 {v}%! 새 다리가 필요해요!'], mentor: ['{p}{iga} 많이 뛰었어요(체력 {v}%). 쉬게 해 줄 때예요.'], short: ['{p} 체력 {v}%. 교체.'], cheer: ['{p} 체력 {v}%래 🔋😵 좀 쉬게 해 주자~', '{p} 지쳐 보여 🥵 체력 {v}%! 교체해 줄까? 🔄'] },
-    press: { caster: ['지금은 상대 흐름입니다! 최근 10분 xG +{v}!'], busan: ['마 지금 좀 밀린다 (상대 xG +{v}). 버티라!', '저짝이 계속 들어온다 아이가 (xG +{v}). 간격 좁히라!', '쫌 밀리도 괜찮다, 여서 버티믄 된다 (상대 xG +{v})'], cold: ['최근 10분 상대 xG +{v}. 수비 간격 축소가 필요합니다.'], butler: ['주인님, 상대의 기세가 오르고 있사옵니다 (xG +{v}).'], idol: ['지금 좀 밀려요 😣 (상대 xG +{v}) 조금만 버텨요!', '상대가 계속 와요 (최근 10분 xG +{v}). 우리 같이 버텨요!', '흐름 넘어갔어요 (xG +{v}). 한 번만 끊으면 다시 우리 거예요!'], sage: ['바람이 상대 쪽으로 부는구나 (xG +{v}). 버티면 다시 돌아오느니라.'], calm: ['최근 10분은 상대 흐름이에요(xG +{v}). 수비 간격을 좁히죠.', '상대가 더 자주 슈팅하고 있어요(최근 10분 xG +{v}). 공을 오래 지키며 템포를 늦춰요.', '지금은 버틸 시간이에요. 최근 10분 상대 xG +{v}, 라인을 조금 내려도 괜찮아요.'], fire: ['밀리고 있어요! 최근 10분 상대 xG +{v}, 정신 차려야 해요!'], mentor: ['조금 밀리고 있어요(최근 10분 상대 xG +{v}). 한 템포 늦추고 공을 지켜요.'], short: ['밀림. 상대 xG +{v}. 간격 좁힘.'], cheer: ['지금 좀 밀리네 😣 (상대 xG +{v}) 조금만 버티자! 🛡️💪', '상대가 계속 두드린다 (최근 10분 xG +{v}). 라인 붙이고 한 번만 끊어 보자!', '흐름이 저쪽으로 갔어 (xG +{v}). 공 잡으면 천천히, 숨 좀 돌리자 💪', '아직 괜찮아! 최근 10분 상대 xG +{v}, 여기서 버티면 다시 우리 차례야'] },
-    ontop: { caster: ['내용은 확실히 앞서 있습니다! xG {a} 대 {b}!'], busan: ['내용은 우리가 훨씬 낫다 아이가! xG {a} 대 {b}!'], cold: ['xG {a} 대 {b}. 결정력만 남았습니다.'], butler: ['주인님, 기회는 우리가 더 많사옵니다 (xG {a} 대 {b}).'], idol: ['내용은 우리가 이겨요!! xG {a} 대 {b} ✨'], sage: ['xG {a} 대 {b}. 씨는 뿌렸으니 거두기만 하면 되느니라.'], calm: ['기회는 우리가 더 좋아요(xG {a} 대 {b}). 마무리만 남았어요.'], fire: ['계속 두드려요! xG {a} 대 {b}, 곧 터져요!'], mentor: ['내용은 충분히 좋아요(xG {a} 대 {b}). 조급해하지 않아도 돼요.'], short: ['xG {a}:{b}. 마무리만.'], cheer: ['내용은 우리가 훨씬 좋아! 📊 (xG {a} 대 {b}) 곧 들어갈 거야 ✨⚽'] },
-    halfW: { caster: '전반 종료! 계획대로 흘러간 45분이었습니다!', busan: '전반 억수로 잘했다! 후반도 이대로 가재이!', cold: '전반 평가: 계획대로. 수정 사항 없음.', butler: '주인님, 전반은 뜻하신 대로 흘렀사옵니다.', idol: '전반 무대 완벽했어요!! 👏✨', sage: '전반은 순리대로 흘렀느니라.', calm: '전반은 계획대로였어요.', fire: '전반 아주 좋았어요! 후반도 이대로 갑시다!', mentor: '전반 잘 치렀어요. 후반은 지키는 법만 생각해요.', short: '전반 양호.', cheer: '전반 진짜 잘했어!! 🥰👏 후반도 이대로 가자 ✨' },
-    halfD: { caster: '전반 종료! 팽팽한 승부, 후반이 기대됩니다!', busan: '전반 팽팽했다. 후반에 하나만 넣자 마!', cold: '전반 평가: 균형. 후반 첫 15분이 승부처입니다.', butler: '주인님, 전반은 팽팽했사옵니다.', idol: '전반 수고했어요~ 후반에 한 방 가요! 🎤', sage: '전반은 서로 칼을 겨누기만 했구나.', calm: '전반은 팽팽했어요.', fire: '아직 아무것도 안 끝났어요! 후반에 가져옵시다!', mentor: '전반은 나쁘지 않았어요. 후반에 한 걸음만 더 가요.', short: '전반 팽팽.', cheer: '전반 수고했어~ 😊 후반에 딱 하나만 넣자! ⚽🔥' },
-    halfL: { caster: '전반 종료! 쉽지 않은 45분이었습니다!', busan: '전반은 마 안 풀렸다. 후반에 뒤집자 마!', cold: '전반 평가: 미흡. 원인부터 바로잡겠습니다.', butler: '주인님, 전반은 뜻대로 되지 않았사옵니다. 후반을 준비하시지요.', idol: '전반은 아쉬웠지만 괜찮아요! 역전 무대 가요 💪✨', sage: '지는 흐름에도 끝은 있느니라. 후반을 보거라.', calm: '전반은 뜻대로 안 됐어요. 고칠 건 분명해요.', fire: '이대로는 안 돼요! 후반에 뒤집읍시다!', mentor: '괜찮아요. 전반은 잊고 후반 45분만 봐요.', short: '전반 부진. 수정 필요.', cheer: '전반은 아쉬웠지만 괜찮아 🫂 후반에 뒤집자!! 💪✨' },
-    postW: { caster: '경기 종료! {sc}! 오늘의 승자는 우리입니다!', busan: '{sc} 이겼다 아이가! 오늘 억수로 잘했다!', cold: '{sc} 승리. 목표 달성.', butler: '주인님, {sc} 승리이옵니다. 축하 만찬을 준비하겠습니다.', idol: '{sc} 승리!! 오늘 무대 레전드예요 🎉💖', sage: '{sc}. 이겼으되 교만하지 말지니라.', calm: '{sc}, 깔끔하게 이겼어요.', fire: '{sc} 승리! 오늘 정말 잘 싸웠어요!', mentor: '{sc}. 준비한 만큼 나온 경기예요. 수고했어요.', short: '{sc} 승.', cheer: '{sc} 이겼다아!! 🎉🥳 오늘 진짜 최고였어 💖' },
-    postD: { caster: '경기 종료! {sc}, 승점을 나눠 갖습니다!', busan: '{sc} 비겼네. 마 그래도 수고했다!', cold: '{sc} 무승부. 승점 1.', butler: '주인님, {sc} 무승부이옵니다.', idol: '{sc} 무승부~ 그래도 수고했어요! 🙂', sage: '{sc}. 비김도 길의 일부이니라.', calm: '{sc}, 승점 1점이에요.', fire: '{sc}. 이길 수 있었던 경기라 아쉬워요!', mentor: '{sc}. 얻은 것도 있어요. 다음엔 한 끗만 더 해요.', short: '{sc} 무.', cheer: '{sc} 비겼네~ 🙂 그래도 수고 많았어! 🍀' },
+    goal: { caster: ['자, 들어갑니다! 골! {us}-{ts}! 이 장면 다시 보시죠!', '아~ 골입니다! {us}-{ts}! 경기장이 들썩입니다!'], busan: ['마 들어갔다 아이가! {us}-{ts}! 억수로 잘했다!', '봐라 봐라! {us}-{ts}다 마! 이대로 가재이!'], cold: ['{us}-{ts}. 득점 직후 수비 집중력을 살펴보세요.', '골. {us}-{ts}. 라인 유지가 최선입니다.'], butler: ['주인님, 골이옵니다. {us}-{ts}. 경하드립니다.', '{us}-{ts}이옵니다. 홍차를 한 잔 준비해 두겠습니다.'], idol: ['감독님 골이에요!! {us}-{ts} 무대 찢었다 ✨💖', '꺄 {us}-{ts}!! 오늘 센터는 우리 팀이에요 🎤✨'], sage: ['{us}-{ts}이로다. 기다린 자에게 공이 오는 법이니라.', '골이 들어갔구나. {us}-{ts}. 허나 들뜨면 흐름이 달아나느니라.'], calm: ['{min}분 골, {us}-{ts}. 지금 흐름 그대로 가죠.', '좋은 골이에요. {us}-{ts}, 라인만 유지해요.'], fire: ['골!! {us}-{ts}! 지금 몰아쳐야 해요!', '이거죠! {us}-{ts}! 한 골 더 갑시다!'], mentor: ['잘했어요, {us}-{ts}. 들뜨지 말고 하던 대로만 해요.', '준비한 대로 나왔어요. 이제 {us}-{ts}.'], short: ['골. {us}-{ts}. 유지.', '{us}-{ts}. 집중 유지.'], cheer: ['골이다아!! ⚽💕 {us}-{ts}! 완전 멋있었어 🥰', '와아 {us}-{ts}!! 🙌✨ 오늘 느낌 완전 좋아!', '꺄 들어갔다!! ⚽ {us}-{ts}! 감독님 최고 😆💖'] },
+    lead2: { caster: ['{us}-{ts}! 이제 승부의 추가 기울어집니다!'], busan: ['{us}-{ts}! 마 이제 편하게 봐도 된다!'], cold: ['{us}-{ts}. 앞선 상황입니다. 주전 체력을 확인하세요.'], butler: ['{us}-{ts}이옵니다. 이제 여유를 즐기셔도 되겠습니다.'], idol: ['{us}-{ts}!! 오늘 완전 레전드 무대예요 🎉✨'], sage: ['{us}-{ts}. 이긴 싸움에서 칼을 거두는 것도 지혜이니라.'], calm: ['{us}-{ts}. 이제 체력 관리할 시간이에요.'], fire: ['{us}-{ts}! 끝까지 방심 금지예요!'], mentor: ['{us}-{ts}, 여유가 생겼어요. 지친 선수부터 챙겨요.'], short: ['{us}-{ts}. 체력 안배.'], cheer: ['{us}-{ts}!! 🎉 이제 좀 편하게 봐도 되겠다 😊✨', '{us}-{ts} 실화야?! 😍 오늘 완전 축제다 🎊'] },
+    conceded: { caster: ['아~ 실점입니다. {us}-{ts}. 경기가 다시 알 수 없게 됩니다!'], busan: ['아이고 마, 먹혔네. {us}-{ts}. 괜찮다, 아직 시간 있다!'], cold: ['실점했습니다. {us}-{ts}. 수비 간격이 벌어졌는지 확인해 보세요.'], butler: ['주인님, 송구하게도 실점이옵니다. {us}-{ts}.'], idol: ['앗 실점 ㅠㅠ {us}-{ts}… 괜찮아요, 다음 무대가 있어요! 💪'], sage: ['{us}-{ts}. 넘어진 자리에서 다시 일어나면 되느니라.'], calm: ['{min}분 실점, {us}-{ts}. 5분만 차분하게 가죠.', '실점했어요. {us}-{ts}, 라인 간격부터 다시 맞춰요.'], fire: ['괜찮아요! {us}-{ts}, 바로 되갚아 줍시다!', '고개 들어요! {us}-{ts}, 아직 시간 많아요!'], mentor: ['괜찮아요, {us}-{ts}. 한 번의 실수예요. 다시 하던 대로 해요.'], short: ['실점. {us}-{ts}. 재정비.'], cheer: ['앗 😢 {us}-{ts}… 그래도 괜찮아! 아직 시간 있어 💪', '으앙 먹혔다 🥲 {us}-{ts}. 괜찮아, 다시 가자! 🔥'] },
+    tired: { caster: ['{p}, 체력 {v}%! 발이 무거워 보입니다!'], busan: ['{p} 체력 {v}%다. 쟈 좀 쉬게 해 주라.'], cold: ['{p} 체력 {v}%. 교체 여유를 확인하세요.'], butler: ['주인님, {p}의 체력이 {v}%이옵니다. 교체를 고려하시지요.'], idol: ['{p} 체력 {v}%… 휴식이 필요해요 🔋💦'], sage: ['{p}의 기운이 {v}%로다. 쉬게 하는 것도 용병이니라.'], calm: ['{p} 체력 {v}%예요. 교체를 준비하죠.'], fire: ['{p} 체력 {v}%! 새 다리가 필요해요!'], mentor: ['{p}{iga} 많이 뛰었어요(체력 {v}%). 쉬게 해 줄 때예요.'], short: ['{p} 체력 {v}%. 교체.'], cheer: ['{p} 체력 {v}%래 🔋😵 좀 쉬게 해 주자~', '{p} 지쳐 보여 🥵 체력 {v}%! 교체해 줄까? 🔄'] },
+    press: { caster: ['지금은 상대 흐름입니다! {since}분 이후 xG +{v}!'], busan: ['마 지금 좀 밀린다 (상대 xG +{v}). 버티라!', '저짝이 계속 들어온다 아이가 (xG +{v}). 간격 좁히라!', '쫌 밀리도 괜찮다, 여서 버티믄 된다 (상대 xG +{v})'], cold: ['{since}분 이후 상대 xG +{v}. 수비 간격 축소가 필요합니다.'], butler: ['주인님, 상대의 기세가 오르고 있사옵니다 (xG +{v}).'], idol: ['지금 좀 밀려요 😣 (상대 xG +{v}) 조금만 버텨요!', '상대가 계속 와요 ({since}분 이후 xG +{v}). 우리 같이 버텨요!', '흐름 넘어갔어요 (xG +{v}). 한 번만 끊으면 다시 우리 거예요!'], sage: ['바람이 상대 쪽으로 부는구나 (xG +{v}). 버티면 다시 돌아오느니라.'], calm: ['{since}분 이후엔 상대 흐름이에요(xG +{v}). 수비 간격을 좁히죠.', '상대의 기대 득점이 더 늘었어요({since}분 이후 xG +{v}). 공을 오래 지키며 템포를 늦춰요.', '지금은 버틸 시간이에요. {since}분 이후 상대 xG +{v}, 라인을 조금 내려도 괜찮아요.'], fire: ['밀리고 있어요! {since}분 이후 상대 xG +{v}, 정신 차려야 해요!'], mentor: ['조금 밀리고 있어요({since}분 이후 상대 xG +{v}). 한 템포 늦추고 공을 지켜요.'], short: ['밀림. 상대 xG +{v}. 간격 좁힘.'], cheer: ['지금 좀 밀리네 😣 (상대 xG +{v}) 조금만 버티자! 🛡️💪', '상대가 계속 두드린다 ({since}분 이후 xG +{v}). 라인 붙이고 한 번만 끊어 보자!', '흐름이 저쪽으로 갔어 (xG +{v}). 공 잡으면 천천히, 숨 좀 돌리자 💪', '아직 괜찮아! {since}분 이후 상대 xG +{v}, 여기서 버티면 다시 우리 차례야'] },
+    ontop: { caster: ['내용은 확실히 앞서 있습니다! xG {a} 대 {b}!'], busan: ['내용은 우리가 훨씬 낫다 아이가! xG {a} 대 {b}!'], cold: ['기대 득점 {a} 대 {b}. 기회를 골로 연결할 수 있을지 보죠.'], butler: ['주인님, 기대 득점은 우리가 더 높사옵니다. {a} 대 {b}입니다.'], idol: ['내용은 우리가 이겨요!! xG {a} 대 {b} ✨'], sage: ['xG {a} 대 {b}. 씨는 뿌렸으니 거두기만 하면 되느니라.'], calm: ['기회는 우리가 더 좋아요(xG {a} 대 {b}). 마무리만 남았어요.'], fire: ['계속 두드려요! xG {a} 대 {b}, 곧 터져요!'], mentor: ['내용은 충분히 좋아요(xG {a} 대 {b}). 조급해하지 않아도 돼요.'], short: ['xG {a}:{b}. 마무리만.'], cheer: ['내용은 우리가 훨씬 좋아! 📊 (xG {a} 대 {b}) 곧 들어갈 거야 ✨⚽'] },
+    halfW: { caster: '전반 종료! 계획대로 흘러간 45분이었습니다!', busan: '전반 억수로 잘했다! 후반도 이대로 가재이!', cold: '전반에 앞섰습니다. 후반을 앞두고 체력을 확인하세요.', butler: '주인님, 전반은 뜻하신 대로 흘렀사옵니다.', idol: '전반 무대 완벽했어요!! 👏✨', sage: '전반은 순리대로 흘렀느니라.', calm: '전반을 앞서고 마쳤어요.', fire: '전반 아주 좋았어요! 후반도 이대로 갑시다!', mentor: '전반 잘 치렀어요. 후반은 지키는 법만 생각해요.', short: '전반 양호.', cheer: '전반 진짜 잘했어!! 🥰👏 후반도 이대로 가자 ✨' },
+    halfD: { caster: '전반 종료! 팽팽한 승부, 후반이 기대됩니다!', busan: '전반 팽팽했다. 후반에 하나만 넣자 마!', cold: '전반은 동점입니다. 후반 초반 흐름을 살펴보세요.', butler: '주인님, 전반은 팽팽했사옵니다.', idol: '전반 수고했어요~ 후반에 한 방 가요! 🎤', sage: '전반은 서로 칼을 겨누기만 했구나.', calm: '전반을 동점으로 마쳤어요.', fire: '아직 아무것도 안 끝났어요! 후반에 가져옵시다!', mentor: '전반은 나쁘지 않았어요. 후반에 한 걸음만 더 가요.', short: '전반 팽팽.', cheer: '전반 수고했어~ 😊 후반에 딱 하나만 넣자! ⚽🔥' },
+    halfL: { caster: '전반 종료! 쉽지 않은 45분이었습니다!', busan: '전반은 마 안 풀렸다. 후반에 뒤집자 마!', cold: '전반에 뒤졌습니다. 실점 장면부터 살펴보죠.', butler: '주인님, 전반은 뜻대로 되지 않았사옵니다. 후반을 준비하시지요.', idol: '전반은 아쉬웠지만 괜찮아요! 역전 무대 가요 💪✨', sage: '지는 흐름에도 끝은 있느니라. 후반을 보거라.', calm: '전반에 한 골 뒤졌어요. 같이 짚어 봐요.', fire: '이대로는 안 돼요! 후반에 뒤집읍시다!', mentor: '괜찮아요. 전반은 잊고 후반 45분만 봐요.', short: '전반 부진. 수정 필요.', cheer: '전반은 아쉬웠지만 괜찮아 🫂 후반에 뒤집자!! 💪✨' },
+    postW: { caster: '경기 종료! {sc}! 오늘의 승자는 우리입니다!', busan: '{sc} 이겼다 아이가! 오늘 억수로 잘했다!', cold: '{sc} 승리로 끝났습니다.', butler: '주인님, {sc} 승리이옵니다. 축하 만찬을 준비하겠습니다.', idol: '{sc} 승리!! 오늘 무대 레전드예요 🎉💖', sage: '{sc}. 이겼으되 교만하지 말지니라.', calm: '{sc}, 우리가 이겼어요!', fire: '{sc} 승리! 오늘 정말 잘 싸웠어요!', mentor: '{sc}. 준비한 만큼 나온 경기예요. 수고했어요.', short: '{sc} 승.', cheer: '{sc} 이겼다아!! 🎉🥳 오늘 진짜 최고였어 💖' },
+    postD: { caster: '경기 종료! {sc}, 승부를 가리지 못했습니다!', busan: '{sc} 비겼네. 마 그래도 수고했다!', cold: '{sc} 무승부.', butler: '주인님, {sc} 무승부이옵니다.', idol: '{sc} 무승부~ 그래도 수고했어요! 🙂', sage: '{sc}. 비김도 길의 일부이니라.', calm: '{sc}, 무승부로 끝났어요.', fire: '{sc}. 끝내 비겨서 아쉬워요!', mentor: '{sc}. 얻은 것도 있어요. 다음엔 한 끗만 더 해요.', short: '{sc} 무.', cheer: '{sc} 비겼네~ 🙂 그래도 수고 많았어! 🍀' },
     postL: { caster: '경기 종료! {sc}, 오늘은 아쉬운 결과입니다!', busan: '{sc} 졌다… 괜찮다 마, 다음에 갚아 주자!', cold: '{sc} 패배. 원인 분석을 시작합니다.', butler: '주인님, {sc} 패배이옵니다. 오늘은 푹 쉬시지요.', idol: '{sc} 졌지만 괜찮아요 🫂 다음 무대에서 보여 줘요!', sage: '{sc}. 진 날에 배우는 것이 가장 크니라.', calm: '{sc}, 졌어요. 원인부터 보죠.', fire: '{sc}. 오늘은 졌지만 다음 경기에 갚아 줍시다!', mentor: '{sc}. 지는 날도 있어요. 배울 것만 챙겨요.', short: '{sc} 패. 복기.', cheer: '{sc} 졌지만 괜찮아 🫂 다음엔 꼭 이기자! 💪✨' },
     dayW: { caster: '{n}연승! 이 팀, 지금 멈출 수가 없습니다!', busan: '{n}연승이다 마! 요즘 억수로 잘한다!', cold: '{n}연승. 현 패턴 유지를 권합니다.', butler: '주인님, {n}연승이옵니다. 경하드립니다.', idol: '{n}연승!! 차트 1위 각이에요 🔥✨', sage: '{n}연승이로다. 순풍일수록 돛을 살피거라.', calm: '{n}연승 중이에요. 하던 대로 준비하죠.', fire: '{n}연승! 이 기세 그대로 갑시다!', mentor: '{n}연승이에요. 잘하고 있을 때일수록 기본을 챙겨요.', short: '{n}연승. 유지.', cheer: '{n}연승이야!! 🔥🥰 요즘 우리 팀 완전 잘한다 ✨' },
     dayL: { caster: '{n}경기 무승… 반전이 필요한 시점입니다!', busan: '{n}경기째 못 이겼다. 마 이번엔 된다!', cold: '{n}경기 무승. 수비 지표부터 점검이 필요합니다.', butler: '주인님, {n}경기째 승리가 없사옵니다. 기운 내시지요.', idol: '{n}경기 무승 ㅠㅠ 이번엔 꼭 될 거예요 🍀', sage: '{n}경기 무승이로다. 겨울 뒤에는 봄이 오느니라.', calm: '{n}경기째 승리가 없어요. 수비부터 점검하죠.', fire: '{n}경기 무승, 이번엔 끊어야 해요!', mentor: '{n}경기째 못 이겼지만 흐름은 금방 바뀌어요.', short: '{n}경기 무승. 점검.', cheer: '{n}경기째 못 이겼네 🥲 이번엔 꼭 될 거야! 🍀💪' },
     dayN: { caster: '다음 경기는 {opp}전({dd})! 벌써 기대됩니다!', busan: '다음은 {opp}전({dd})이다. 같이 준비하재이!', cold: '다음 경기 {opp}전({dd}). 상대 분석을 시작합니다.', butler: '주인님, 다음은 {opp}전({dd})이옵니다.', idol: '다음 무대는 {opp}전({dd})!! 준비해요 🎤', sage: '다음은 {opp}전({dd})이로다. 적을 알면 백 번 싸워도 위태롭지 않느니라.', calm: '다음은 {opp}전({dd})이에요. 컨디션부터 확인하죠.', fire: '다음 상대는 {opp}! {dd}, 제대로 준비합시다!', mentor: '{dd} {opp}전이에요. 지친 선수는 미리 쉬게 해 줘요.', short: '{dd} {opp}전. 컨디션 확인.', cheer: '다음은 {opp}전({dd})이야! 📅 같이 준비하자 😊✨' },
-    day0: { caster: '오늘은 경기가 없는 날! 차분하게 준비해 봅시다!', busan: '오늘은 쉬는 날이다. 마 천천히 둘러보자.', cold: '오늘 일정 없음. 훈련과 컨디션 점검.', butler: '주인님, 오늘은 여유로운 하루이옵니다. 홍차 한 잔 하시지요.', idol: '오늘은 휴식 데이~ ☕✨', sage: '바쁘지 않은 날에 큰일을 준비하는 법이니라.', calm: '오늘은 큰 일정이 없어요. 훈련과 컨디션을 보죠.', fire: '쉬는 날에도 준비는 계속돼요!', mentor: '조용한 날이에요. 선수단 상태를 한번 둘러봐요.', short: '일정 없음. 점검.', cheer: '오늘은 여유로운 날~ ☕😊 천천히 둘러보자 🌸' }
+    day0: { caster: '자, 오늘은 무엇부터 살펴볼까요?', busan: '마, 차 한잔하면서 둘러보재이.', cold: '일정과 선수단을 확인해 보시죠.', butler: '주인님, 오늘은 무엇부터 보시겠습니까?', idol: '선수들 응원하러 같이 가요!', sage: '준비는 차근차근 하는 법이니라.', calm: '오늘도 같이 준비해요.', fire: '기운 내서 시작해 봐요!', mentor: '무엇부터 볼지 같이 정해 봐요.', short: '준비 사항 확인.', cheer: '오늘도 같이 가자!' }
   };
   function coachFill(t, x) { x = x || {}; return String(t).replace(/\{(\w+)\}/g, function (_, k) { return k === 'iga' ? jos(x.p || '', '이', '가').slice(String(x.p || '').length) : x[k] != null ? esc(String(x[k])) : ''; }); }
   // v5.14: five more personalities. Where one has no line of its own, the analyst's line is used with its own opener and closer.
   var COACH_LINES_X = {
-    joker: { goal: ['ㅋㅋ 들어갔다! {us}-{ts}! 상대 키퍼 지금 퇴근 준비하나요?', '{min}분 골! {us}-{ts}. 저 방금 벤치에서 춤췄어요 ㅋㅋ'], lead2: ['{us}-{ts}! 이쯤 되면 상대가 불쌍해요 ㅋㅋ 주전 좀 쉬게 하죠.'], conceded: ['앗, {us}-{ts}. 방금 건 못 본 걸로 할게요 ㅋㅋ 다시 가요!', '{min}분 실점… 수비진 잠깐 커피 마시러 갔나 봐요. {us}-{ts}, 깨워 올게요.'], tired: ['{p} 체력 {v}%예요. 다리가 "퇴근하고 싶다"고 하네요 ㅋㅋ'], press: ['요 10분은 상대 놀이터였어요(xG +{v}). 문 좀 잠그죠 ㅋㅋ'], ontop: ['xG {a} 대 {b}인데 골만 없어요. 골대랑 화해 좀 해요 ㅋㅋ'],
-      halfW: '전반 끝! 이대로면 저 오늘 할 일이 없겠는데요 ㅋㅋ', halfD: '전반 팽팽하네요. 후반엔 재밌는 거 하나 보여 줘요 ㅋㅋ', halfL: '전반은… 예고편이었다고 치죠 ㅋㅋ 본편은 후반이에요.', postW: '{sc} 승리! 오늘 저녁은 감독님이 쏘는 거죠? ㅋㅋ', postD: '{sc} 무승부. 승점 1점도 모으면 적금이에요 ㅋㅋ', postL: '{sc}… 오늘 일은 우리끼리 비밀로 해요. 다음엔 이겨요!',
-      dayW: '{n}연승이에요 ㅋㅋ 이러다 버릇돼요. 계속 가죠.', dayL: '{n}경기째 승리가 없네요. 승리가 길을 잃었나 봐요. 제가 찾아올게요.', dayN: '다음은 {opp}전({dd})이에요. 간식은 제가 챙길게요 ㅋㅋ', day0: '오늘은 한가하네요. 커피나 한잔하면서 훈련 볼까요 ㅋㅋ' },
-    tsun: { goal: ['흥, {us}-{ts}. 이제야 넣네요. …뭐, 나쁘진 않았어요.', '{min}분 골. {us}-{ts}. 당연히 넣어야 할 걸 넣은 거예요. …잘했어요.'], lead2: ['{us}-{ts}. 이 정도로 우쭐하면 곤란해요. …주전은 쉬게 해 주든가요.'], conceded: ['하, {us}-{ts}. 제가 뭐랬어요. …됐어요, 다시 하면 되죠.', '{min}분 실점. {us}-{ts}. 실망이에요. …만회할 거라고 믿긴 해요.'], tired: ['{p} 체력 {v}%예요. 쓰러지기 전에 빼요. 걱정돼서 하는 말 아니에요.'], press: ['최근 10분, 한심하게 밀렸어요(상대 xG +{v}). …간격만 좁히면 돼요.'], ontop: ['xG {a} 대 {b}. 이걸 못 넣어요? …곧 들어가긴 하겠네요.'],
-      halfW: '전반은 봐줄 만했어요. …아니, 꽤 좋았어요.', halfD: '전반은 그저 그랬어요. 후반엔 좀 보여 줘요.', halfL: '전반은 엉망이었어요. …후반에 뒤집을 수 있는 팀인 건 알아요.', postW: '{sc}. 이겼다고 들뜨지 마요. …수고했어요.', postD: '{sc}. 이길 경기를 비겼네요. …지지 않은 건 인정할게요.', postL: '{sc}. 할 말이 많지만 참을게요. …다음엔 이길 거죠?',
-      dayW: '{n}연승. 운이 좋았던 거예요. …실력도 조금은 있고요.', dayL: '{n}경기째 승리가 없어요. 이대로 둘 거예요? …같이 고쳐 봐요.', dayN: '다음은 {opp}전({dd})이에요. 준비 안 하면 혼나요.', day0: '오늘은 일정이 없어요. 쉬라는 건 아니에요. …조금은 쉬어도 돼요.' },
-    vet: { goal: ['{min}분 골, {us}-{ts}. 그래, 축구는 이렇게 하는 거야.', '{us}-{ts}. 좋아. 골 넣은 직후 5분이 제일 위험한 법이야.'], lead2: ['{us}-{ts}. 내 경험상 이럴 때 다치는 선수가 나와. 주전은 빼 주게.'], conceded: ['{us}-{ts}. 괜찮아, 내가 30년 봤는데 이런 날 뒤집는 팀이 진짜 팀이야.', '{min}분 실점. 흔들리지 말게. 축구는 90분이야.'], tired: ['{p} 체력 {v}%일세. 옛날엔 참고 뛰었지만, 요즘은 바꿔 주는 게 맞아.'], press: ['최근 10분 밀리고 있어(상대 xG +{v}). 이럴 땐 버티는 거야. 간격 좁히게.'], ontop: ['xG {a} 대 {b}. 두드리면 열려. 내가 수백 번 봤어.'],
-      halfW: '전반 좋았어. 다만 내가 본 역전패는 다 이럴 때 나왔지.', halfD: '전반은 팽팽했네. 이런 경기는 후반 15분에 갈려.', halfL: '전반은 잊게. 라커룸에서 고개 숙인 팀은 못 뒤집어.', postW: '{sc}. 좋은 승리야. 이긴 날일수록 조용히 가세.', postD: '{sc}. 승점 1점도 시즌 끝엔 크게 돌아와.', postL: '{sc}. 지는 날도 있지. 내일 훈련장에 제일 먼저 나오면 돼.',
-      dayW: '{n}연승이라. 잘 나갈 때 기본을 챙겨야 해.', dayL: '{n}경기째 못 이겼군. 이럴 땐 수비부터야. 늘 그랬어.', dayN: '다음은 {opp}전({dd})일세. 준비한 만큼 나오는 법이야.', day0: '오늘은 조용하군. 이런 날 훈련이 시즌을 만들지.' },
-    fm: { goal: ['{min}분 골! {us}-{ts}. 전술 깎은 보람이 있네요. 이 맛에 풋매 하죠.', '{us}-{ts}! 이게 갓겜이지. 하이라이트 저장각이에요.'], lead2: ['{us}-{ts}. 이 정도면 스페이스바만 눌러도 돼요. 주전 체력 아끼죠.'], conceded: ['{min}분 실점, {us}-{ts}. 아 이거 망겜… 아니에요, 세이브 로드는 참으세요.', '{us}-{ts}. 방금 그 장면, 엔진 탓은 조금만 하죠. 전술로 갚아요.'], tired: ['{p} 체력 {v}%예요. 빨간 불 들어오기 전에 교체각이에요.'], press: ['최근 10분 상대 xG +{v}. 익숙한 그 흐름이에요. 실점 장면 뜨기 전에 간격 좁혀요.'], ontop: ['xG {a} 대 {b}인데 무득점. 풋매 하다 보면 꼭 이런 날 있죠. 곧 터져요.'],
+    joker: { goal: ['ㅋㅋ 들어갔다! {us}-{ts}! 상대 키퍼 지금 퇴근 준비하나요?', '{min}분 골! {us}-{ts}. 저 방금 벤치에서 춤췄어요 ㅋㅋ'], lead2: ['{us}-{ts}! 이쯤 되면 상대가 불쌍해요 ㅋㅋ 주전 좀 쉬게 하죠.'], conceded: ['앗, {us}-{ts}. 방금 건 못 본 걸로 할게요 ㅋㅋ 다시 가요!', '{min}분 실점… 수비진 잠깐 커피 마시러 갔나 봐요. {us}-{ts}, 깨워 올게요.'], tired: ['{p} 체력 {v}%예요. 다리가 "퇴근하고 싶다"고 하네요 ㅋㅋ'], press: ['{since}분 이후엔 상대가 위협적이에요(xG +{v}). 문 좀 잠그죠 ㅋㅋ'], ontop: ['xG {a} 대 {b}. 골 하나 더 보고 싶네요 ㅋㅋ'],
+      halfW: '전반 끝! 이대로면 저 오늘 할 일이 없겠는데요 ㅋㅋ', halfD: '전반 팽팽하네요. 후반엔 재밌는 거 하나 보여 줘요 ㅋㅋ', halfL: '전반은… 예고편이었다고 치죠 ㅋㅋ 본편은 후반이에요.', postW: '{sc} 승리! 오늘 저녁은 감독님이 쏘는 거죠? ㅋㅋ', postD: '{sc} 무승부. 다음엔 골 하나만 더 부탁해요 ㅋㅋ', postL: '{sc}… 오늘 일은 우리끼리 비밀로 해요. 다음엔 이겨요!',
+      dayW: '{n}연승이에요 ㅋㅋ 이러다 버릇돼요. 계속 가죠.', dayL: '{n}경기째 승리가 없네요. 승리가 길을 잃었나 봐요. 제가 찾아올게요.', dayN: '다음은 {opp}전({dd})이에요. 간식은 제가 챙길게요 ㅋㅋ', day0: '저는 커피부터 챙겨 올게요 ㅋㅋ' },
+    tsun: { goal: ['흥, {us}-{ts}. 이제야 넣네요. …뭐, 나쁘진 않았어요.', '{min}분 골. {us}-{ts}. 당연히 넣어야 할 걸 넣은 거예요. …잘했어요.'], lead2: ['{us}-{ts}. 이 정도로 우쭐하면 곤란해요. …주전은 쉬게 해 주든가요.'], conceded: ['하, {us}-{ts}. 제가 뭐랬어요. …됐어요, 다시 하면 되죠.', '{min}분 실점. {us}-{ts}. 실망이에요. …만회할 거라고 믿긴 해요.'], tired: ['{p} 체력 {v}%예요. 쓰러지기 전에 빼요. 걱정돼서 하는 말 아니에요.'], press: ['{since}분 이후, 한심하게 밀렸어요(상대 xG +{v}). …간격만 좁히면 돼요.'], ontop: ['xG {a} 대 {b}. …다음 기회는 놓치지 마요.'],
+      halfW: '전반은 봐줄 만했어요. …아니, 꽤 좋았어요.', halfD: '전반은 그저 그랬어요. 후반엔 좀 보여 줘요.', halfL: '전반은 엉망이었어요. …후반에 뒤집을 수 있는 팀인 건 알아요.', postW: '{sc}. 이겼다고 들뜨지 마요. …수고했어요.', postD: '{sc}. 조금 아쉽네요. …지지 않은 건 인정할게요.', postL: '{sc}. 할 말이 많지만 참을게요. …다음엔 이길 거죠?',
+      dayW: '{n}연승. 운이 좋았던 거예요. …실력도 조금은 있고요.', dayL: '{n}경기째 승리가 없어요. 이대로 둘 거예요? …같이 고쳐 봐요.', dayN: '다음은 {opp}전({dd})이에요. 준비 안 하면 혼나요.', day0: '일정부터 보세요. …저도 같이 볼게요.' },
+    vet: { goal: ['{min}분 골, {us}-{ts}. 그래, 축구는 이렇게 하는 거야.', '{us}-{ts}. 좋아. 골 넣은 직후 5분이 제일 위험한 법이야.'], lead2: ['{us}-{ts}. 내 경험상 이럴 때 다치는 선수가 나와. 주전은 빼 주게.'], conceded: ['{us}-{ts}. 괜찮아, 내가 30년 봤는데 이런 날 뒤집는 팀이 진짜 팀이야.', '{min}분 실점. 흔들리지 말게. 축구는 90분이야.'], tired: ['{p} 체력 {v}%일세. 옛날엔 참고 뛰었지만, 요즘은 바꿔 주는 게 맞아.'], press: ['{since}분 이후 밀리고 있어(상대 xG +{v}). 이럴 땐 버티는 거야. 간격 좁히게.'], ontop: ['xG {a} 대 {b}. 두드리면 열려. 내가 수백 번 봤어.'],
+      halfW: '전반 좋았어. 다만 내가 본 역전패는 다 이럴 때 나왔지.', halfD: '전반은 팽팽했네. 이런 경기는 후반 15분에 갈려.', halfL: '전반은 잊게. 라커룸에서 고개 숙인 팀은 못 뒤집어.', postW: '{sc}. 좋은 승리야. 이긴 날일수록 조용히 가세.', postD: '{sc}. 비겼군. 오늘 얻은 교훈도 언젠가 도움이 될 걸세.', postL: '{sc}. 지는 날도 있지. 내일 훈련장에 제일 먼저 나오면 돼.',
+      dayW: '{n}연승이라. 잘 나갈 때 기본을 챙겨야 해.', dayL: '{n}경기째 못 이겼군. 이럴 땐 수비부터야. 늘 그랬어.', dayN: '다음은 {opp}전({dd})일세. 준비한 만큼 나오는 법이야.', day0: '선수단부터 한번 둘러보세.' },
+    fm: { goal: ['{min}분 골! {us}-{ts}. 전술 깎은 보람이 있네요. 이 맛에 풋매 하죠.', '{us}-{ts}! 이게 갓겜이지. 하이라이트 저장각이에요.'], lead2: ['{us}-{ts}. 이 정도면 스페이스바만 눌러도 돼요. 주전 체력 아끼죠.'], conceded: ['{min}분 실점, {us}-{ts}. 아 이거 망겜… 아니에요, 세이브 로드는 참으세요.', '{us}-{ts}. 방금 그 장면, 엔진 탓은 조금만 하죠. 전술로 갚아요.'], tired: ['{p} 체력 {v}%예요. 빨간 불 들어오기 전에 교체각이에요.'], press: ['{since}분 이후 상대 xG +{v}. 익숙한 그 흐름이에요. 실점 장면 뜨기 전에 간격 좁혀요.'], ontop: ['xG {a} 대 {b}인데 무득점. 풋매 하다 보면 꼭 이런 날 있죠. 곧 터져요.'],
       halfW: '전반 완벽. 전술 화면 안 건드려도 되겠어요.', halfD: '전반 팽팽. 하프타임에 전술 한 번 깎을 타이밍이에요.', halfL: '전반은 망겜이었네요. 팀 토크 한 방으로 갓겜 만들어 봐요.', postW: '{sc} 승리! 오늘 전술은 저장해 두세요. 갓겜 인정.', postD: '{sc} 무승부. 로드하고 싶은 마음 알지만, 찐 감독은 그냥 갑니다.', postL: '{sc} 패배. 세이브 로드는 안 돼요… 전술 다시 깎으러 가죠.',
-      dayW: '{n}연승. 이 전술, 다음 패치 전까지는 믿고 가죠.', dayL: '{n}경기째 승리가 없어요. 전술 다시 깎을 때가 왔어요.', dayN: '다음은 {opp}전({dd}). 상대 분석 보고서부터 보시죠.', day0: '오늘은 일정이 없네요. 스카우트 보고서 구경하기 좋은 날이에요.' },
+      dayW: '{n}연승. 이 전술, 다음 패치 전까지는 믿고 가죠.', dayL: '{n}경기째 승리가 없어요. 전술 다시 깎을 때가 왔어요.', dayN: '다음은 {opp}전({dd}). 상대 분석 보고서부터 보시죠.', day0: '스카우트 보고서부터 볼까요?' },
     mz: { goal: ['{min}분 골!! {us}-{ts}! 폼 미쳤다 진짜 ㄹㅇ', '와 {us}-{ts} 실화냐? 방금 거 도파민 터졌다 🔥', '{us}-{ts}! 이거지~ 완전 럭키비키잖아 🍀', '골 들어감 ㅋㅋ {us}-{ts}. 이 팀 아웃풋 미쳤다', '{min}분 {us}-{ts}. 마무리 그 잡채. 킹정합니다', '{us}-{ts}! 방금 장면 개추 백 개 박고 싶다'],
       lead2: ['{us}-{ts}. 이건 완전 그냥 레전드 경기. 이제 주전 좀 쉬게 하는 게 국룰~', '{us}-{ts} 됐다. 이 정도면 오늘 갓생 산 거임. 체력 관리 ㄱㄱ', '{us}-{ts}. 상대 지금 멘탈 털렸을 듯 ㅋㅋ 방심만 하지 말자'],
       conceded: ['{min}분 실점, {us}-{ts}. 아 킹받네… 근데 중꺾마 알지?', '{us}-{ts}. 실점했는데 오히려 좋아. 역전하면 도파민 두 배임', '{us}-{ts}… 방금 수비 좀 밤티였다 ㅠ 라인 다시 맞추자', '실점 {us}-{ts}. 억까 당한 느낌인데 멘탈 잡고 가보자고', '{us}-{ts}. 괜찮아 괜찮아, 이것도 서사임. 다시 가자'],
       tired: ['{p} 체력 {v}%… 배터리 빨간불 떴어요. 교체 ㄱㄱ', '{p} 지금 {v}%임. 이러다 방전각, 새 다리 넣어 주자', '{p} 체력 {v}%. 갈 때까지 간 상태라 쉬게 해 주는 게 국룰'],
-      press: ['최근 10분 좀 밀림(상대 xG +{v}). 이건 좀 아닌 듯… 간격 좁히자', '지금 상대가 폼 미침(최근 10분 xG +{v}). 일단 버티기 모드 ON', '최근 10분 상대 xG +{v}. 분위기 살짝 밤티 됨. 템포 한 번 끊자'],
+      press: ['{since}분 이후 좀 밀림(상대 xG +{v}). 이건 좀 아닌 듯… 간격 좁히자', '지금 상대가 폼 미침({since}분 이후 xG +{v}). 일단 버티기 모드 ON', '{since}분 이후 상대 xG +{v}. 분위기 살짝 밤티 됨. 템포 한 번 끊자'],
       ontop: ['xG {a} 대 {b}. 내용은 우리가 찢는 중. 골만 넣으면 완벽 그 자체', 'xG {a} 대 {b}. 솔직히 우리가 압살 중인데 골이 안 들어감 ㅋㅋ 곧 터짐', 'xG {a}:{b}. 흐름 우리 거임. 계속 두드리면 럭키비키 각'],
       halfW: ['전반 폼 미쳤다! 이 느낌 그대로 후반도 가보자고 🔥', '전반 완전 레전드. 반박 시 니 말이 맞음 ㅋㅋ 근데 진짜 잘함'], halfD: ['전반 반반이었음. 후반에 우리가 찢으면 됨 ㄱㄱ', '전반은 무난무난. 후반에 도파민 한 방 가자'], halfL: ['전반 좀 밤티였다… 근데 중꺾마! 후반에 뒤집자', '전반 킹받는 거 인정. 후반은 우리 서사 시작임'],
-      postW: ['{sc} 승리!! 오늘 완전 럭키비키 그 자체 🍀', '{sc} 이김! 폼 미쳤다 진짜. 오늘 경기 박제각', '{sc} 승! 이 맛에 감독하는 거지~ 아자스 선수들 🫶'], postD: ['{sc} 무승부. 승점 1점 챙겼으니 오히려 좋아', '{sc} 비김. 아쉽긴 한데 억까는 아님. 다음에 찢자'], postL: ['{sc} 패배… 오늘은 좀 밤티였다 ㅠ 그래도 중꺾마', '{sc} 짐. 킹받지만 다음 경기에 갚아 주면 됨. 멘탈 관리 ㄱㄱ'],
-      dayW: ['{n}연승 실화냐? 요즘 우리 팀 폼 미쳤다', '{n}연승 중. 이게 바로 갓생 축구지 ✨'], dayL: ['{n}경기째 승리가 없음… 근데 서사는 원래 이렇게 시작함. 중꺾마', '{n}경기 무승. 분위기 좀 밤티지만 한 판 이기면 바로 반등각'], dayN: ['다음은 {opp}전({dd}). 가보자고~ 🔥', '{opp}전({dd}) 다가옴. 이번엔 진짜 찢어야 됨 ㄹㅇ'], day0: ['오늘은 일정 없음. 갓생 훈련 하는 날이죠 💪', '오늘 경기 없음. 훈련으로 폼 끌어올리는 날~'] }
+      postW: ['{sc} 승리!! 오늘 완전 럭키비키 그 자체 🍀', '{sc} 이김! 폼 미쳤다 진짜. 오늘 경기 박제각', '{sc} 승! 이 맛에 감독하는 거지~ 아자스 선수들 🫶'], postD: ['{sc} 무승부. 결국 비겼네', '{sc} 비김. 아쉽긴 한데 억까는 아님. 다음에 찢자'], postL: ['{sc} 패배… 오늘은 좀 밤티였다 ㅠ 그래도 중꺾마', '{sc} 짐. 킹받지만 다음 경기에 갚아 주면 됨. 멘탈 관리 ㄱㄱ'],
+      dayW: ['{n}연승 실화냐? 요즘 우리 팀 폼 미쳤다', '{n}연승 중. 이게 바로 갓생 축구지 ✨'], dayL: ['{n}경기째 승리가 없음… 근데 서사는 원래 이렇게 시작함. 중꺾마', '{n}경기 무승. 분위기 좀 밤티지만 한 판 이기면 바로 반등각'], dayN: ['다음은 {opp}전({dd}). 가보자고~ 🔥', '{opp}전({dd}) 다가옴. 이번엔 진짜 찢어야 됨 ㄹㅇ'], day0: '시작은 선수단 체크부터!' }
   };
   Object.keys(COACH_LINES_X).forEach(function (tone) { Object.keys(COACH_LINES_X[tone]).forEach(function (k) { if (COACH_LINES[k]) COACH_LINES[k][tone] = COACH_LINES_X[tone][k]; }); });
   // qa522-v1: half time 2+ goals down: honest, not cheery ({gap} = goals behind).
-  COACH_LINES.halfLb = { caster: '전반 종료! {gap}골 차, 무거운 45분이었습니다. 후반엔 한 골부터입니다!', busan: '전반 {gap}골 차다… 마 정신 차리자. 한 골부터 따라가재이.', cold: '전반 평가: {gap}골 열세. 역전 확률 낮음. 첫 득점과 추가 실점 방지가 우선입니다.', butler: '주인님, 전반은 {gap}골 차로 크게 밀렸사옵니다. 한 골부터 차근차근 따라가시지요.', idol: '전반은 많이 힘들었어요 ㅠ {gap}골 차… 그래도 한 골씩 가요.', sage: '{gap}골을 잃었으나 아직 45분이 남았느니라. 한 걸음씩 가거라.', calm: '전반은 {gap}골 차로 크게 밀렸어요. 후반엔 한 골부터 따라가요.', fire: '{gap}골 차! 이대로 끝낼 순 없어요. 첫 골부터 빨리 갑시다!', mentor: '{gap}골 차예요. 무리하게 다 뒤집으려 말고, 한 골부터 만들어요.', short: '전반 {gap}골 열세. 첫 골 우선.', cheer: '전반은 많이 힘들었다 ㅠ {gap}골 차… 그래도 한 골씩만 따라가자.', joker: '전반은… 못 본 걸로 할게요. {gap}골 차라 농담할 때가 아니네요. 한 골부터요.', tsun: '{gap}골 차라니, 할 말이 없네요. …한 골부터 넣어요. 그다음 얘기해요.', vet: '{gap}골 차라… 이런 날도 있어. 한 골 넣으면 경기장 공기가 바뀌네.', fm: '{gap}골 차, 솔직히 망겜이에요. 전술 화면 열고 한 골부터 노려요.', mz: '{gap}골 차 실화냐… 일단 한 골만 가보자고.' };
+  COACH_LINES.halfLb = { caster: '전반 종료! {gap}골 차, 무거운 45분이었습니다. 후반엔 한 골부터입니다!', busan: '전반 {gap}골 차다… 마 정신 차리자. 한 골부터 따라가재이.', cold: '전반에 {gap}골 뒤졌습니다. 추가 실점을 막고 한 골씩 따라가야 합니다.', butler: '주인님, 전반은 {gap}골 차로 크게 밀렸사옵니다. 한 골부터 차근차근 따라가시지요.', idol: '전반은 많이 힘들었어요 ㅠ {gap}골 차… 그래도 한 골씩 가요.', sage: '{gap}골 뒤졌으나 아직 후반이 남았느니라. 한 걸음씩 가거라.', calm: '전반은 {gap}골 차로 크게 밀렸어요. 후반엔 한 골부터 따라가요.', fire: '{gap}골 차! 이대로 끝낼 순 없어요. 만회골부터 빨리 갑시다!', mentor: '{gap}골 차예요. 무리하게 다 뒤집으려 말고, 한 골부터 만들어요.', short: '전반 {gap}골 열세. 만회골 우선.', cheer: '전반은 많이 힘들었다 ㅠ {gap}골 차… 그래도 한 골씩만 따라가자.', joker: '전반은… 못 본 걸로 할게요. {gap}골 차라 농담할 때가 아니네요. 한 골부터요.', tsun: '{gap}골 차라니, 할 말이 없네요. …한 골부터 넣어요. 그다음 얘기해요.', vet: '{gap}골 차라… 이런 날도 있어. 한 골 넣으면 경기장 공기가 바뀌네.', fm: '{gap}골 차, 솔직히 망겜이에요. 전술 화면 열고 한 골부터 노려요.', mz: '{gap}골 차 실화냐… 일단 한 골만 가보자고.' };
   // VAR lines (the score went back down). Other tones fall back to calm and pass through coachVoice.
-  COACH_LINES.varus = { calm: ['VAR로 골이 취소됐어요. {us}-{ts}. 아쉽지만 흐름은 우리 쪽이에요.', '골 취소예요, {us}-{ts}. 방금 그 장면처럼만 계속 두드리죠.'], cheer: ['헉, VAR로 골 취소됐어 😣 {us}-{ts}. 괜찮아, 한 번 더 넣으면 되지!', '아깝다… 골 취소야. {us}-{ts}. 방금처럼만 하면 또 들어가!'], busan: ['마, VAR 이기 뭐꼬. {us}-{ts}. 한 골 더 넣으믄 된다!'], vet: ['VAR일세. {us}-{ts}. 이런 날도 있는 법이야. 다시 두드리게.'], fire: ['골 취소라니! {us}-{ts}. 화낼 시간에 한 골 더 넣어요!'], cold: ['VAR 판독으로 득점 취소. 현재 {us}-{ts}.'], short: ['VAR 골 취소. {us}-{ts}.'], caster: ['아~ VAR! 골이 취소됩니다! 스코어는 {us}-{ts}!'] };
+  COACH_LINES.varus = { calm: ['우리 골이 비디오 판독으로 취소됐어요. 현재 점수는 {us}-{ts}입니다.', '골 취소예요, {us}-{ts}. 방금 그 장면처럼만 계속 두드리죠.'], cheer: ['헉, VAR로 골 취소됐어 😣 {us}-{ts}. 괜찮아, 한 번 더 넣으면 되지!', '아깝다… 골 취소야. {us}-{ts}. 방금처럼만 하면 또 들어가!'], busan: ['마, VAR 이기 뭐꼬. {us}-{ts}. 한 골 더 넣으믄 된다!'], vet: ['VAR일세. {us}-{ts}. 이런 날도 있는 법이야. 다시 두드리게.'], fire: ['골 취소라니! {us}-{ts}. 화낼 시간에 한 골 더 넣어요!'], cold: ['VAR 판독으로 득점 취소. 현재 {us}-{ts}.'], short: ['VAR 골 취소. {us}-{ts}.'], caster: ['아~ VAR! 골이 취소됩니다! 스코어는 {us}-{ts}!'] };
   COACH_LINES.varthem = { calm: ['VAR로 상대 골이 취소됐어요. {us}-{ts}. 다시 집중해요.', '살았어요, 상대 골 취소예요. {us}-{ts}. 같은 장면 다시 안 나오게 해요.'], cheer: ['휴, 상대 골 취소됐어! 😮‍💨 {us}-{ts}. 이번엔 진짜 집중하자!', '살았다! VAR로 상대 골 취소야. {us}-{ts}. 방금 그 자리 꼭 막자!'], busan: ['휴, 살았다. VAR가 살맀네. {us}-{ts}. 정신 차리라!'], vet: ['운이 따랐어. {us}-{ts}. 같은 실수는 두 번 하지 말게.'], fire: ['살았어요! {us}-{ts}. 이번엔 진짜 막아야 해요!'], cold: ['VAR 판독으로 상대 득점 취소. 현재 {us}-{ts}.'], short: ['상대 골 VAR 취소. {us}-{ts}.'], caster: ['VAR! 상대의 골이 취소됩니다! {us}-{ts}!'] };
-  function coachLine(kind, x, seed) { var L = COACH_LINES[kind], t = L && (L[coachCfg().tone] || L.calm); if (!t) return ''; if (Array.isArray(t)) t = t[Math.abs(seed != null ? seed : Math.floor(Date.now() / 36e5)) % t.length]; return emoTrim(coachFill(t, x)); }
+  // One home phrase per personality plus alternatives by speech level. Keep the shared tables small.
+  (function () {
+    var extra = {
+      goal: [
+        '우리 골이에요! 지금 {us}-{ts}입니다.|들어갔어요! {us}-{ts}, 한숨 돌리겠네요.|{us}-{ts}! 방금 골은 다시 보고 싶어요.',
+        '득점입니다! 현재 {us}-{ts}입니다.|{us}-{ts}! 골이 들어갔습니다.|우리 팀이 한 골 넣었습니다. {us}-{ts}!',
+        '들어갔다! {us}-{ts}, 이 맛이지!|{us}-{ts}! 방금 골 봤어?|골이다! {us}-{ts}, 다시 집중하자.',
+        '{us}-{ts}. 득점!|골! 현재 {us}-{ts}.|우리 골. {us}-{ts}.'
+      ],
+      lead2: [
+        '{us}-{ts}! 이제 누굴 쉬게 할지 볼까요?|한 골 더 넣었어요! {us}-{ts}, 여유가 생겼네요.|{us}-{ts}! 더 달아났어요. 무리할 필요는 없겠어요.',
+        '추가 골입니다. {us}-{ts}, 앞서고 있습니다.|{us}-{ts}! 차이를 더 벌렸습니다.|여유가 생겼습니다. {us}-{ts}, 체력을 살펴보시죠.',
+        '한 골 더! {us}-{ts}, 이제 좀 숨 돌리자.|{us}-{ts}! 더 달아났어. 방심은 금물이지.|추가 골이다! {us}-{ts}, 누굴 좀 쉬게 할까?',
+        '{us}-{ts}. 추가 골.|차이를 벌렸습니다. {us}-{ts}.|{us}-{ts} 리드. 체력 확인.'
+      ],
+      conceded: [
+        '{us}-{ts}, 실점했어요. 방금 장면을 다시 볼까요?|한 골 내줬네요. {us}-{ts}, 다시 집중해요.|아쉽네요. 상대 골로 점수는 {us}-{ts}입니다.',
+        '상대 득점입니다. 현재 {us}-{ts}입니다.|{us}-{ts}. 실점 장면을 짚어보시죠.|한 골을 내줬습니다. 점수는 {us}-{ts}입니다.',
+        '아, 먹혔다. {us}-{ts}, 정신 차리자.|{us}-{ts}. 실점 장면부터 다시 보자.|한 골 내줬네. {us}-{ts}, 고개 들자.',
+        '상대 골. {us}-{ts}.|{us}-{ts}. 실점 장면 확인.|한 골 허용. {us}-{ts}.'
+      ],
+      tired: [
+        '{p} 체력이 {v}% 남았어요. 교체할 수 있을까요?|{p}, 지금 체력은 {v}%예요. 무리는 피하죠.|체력부터 봐요. {p} 선수가 {v}%까지 내려왔어요.',
+        '{p} 선수의 남은 체력은 {v}%입니다.|체력을 확인해 주십시오. {p} 선수는 {v}%입니다.|{p} 체력 {v}%. 쉬게 할 수 있는지 보시죠.',
+        '{p} 체력 {v}%네. 바꿔 줄까?|체력부터 보자. {p} 선수는 {v}% 남았어.|{p}, 이제 {v}% 남았네. 무리하진 말자.',
+        '{p} 체력 {v}%.|체력 확인. {p} {v}%.|{p} 잔여 체력 {v}%. 교체 검토.'
+      ],
+      press: [
+        '{since}분 이후 상대 xG가 {v} 늘었어요. 잠깐 숨을 돌려요.|상대가 위협적이에요. {since}분 이후 상대 xG +{v}.|상대 xG +{v}. {since}분 이후엔 수비 쪽이 신경 쓰이네요.',
+        '{since}분 이후 상대 xG가 {v} 늘었습니다.|상대 기회를 주의하시죠. {since}분 이후 상대 xG +{v}.|최근 xG 증가 폭은 상대가 큽니다. 우리 +{u}, 상대 +{v}.',
+        '{since}분부터 상대 xG +{v}. 일단 버티자.|잠깐 숨 돌리자. 상대 xG가 {v} 늘었어.|상대가 위협적이네. {since}분 이후 상대 xG +{v}.',
+        '{since}분 이후 상대 xG +{v}.|최근 xG 증가. 우리 +{u}, 상대 +{v}.|상대 기회 주의. xG +{v}.'
+      ],
+      ontop: [
+        '기대 득점은 우리가 높아요. {a} 대 {b}입니다.|xG는 {a} 대 {b}. 다음 기회를 살려 봐요.|기회는 우리 쪽이 더 좋았어요. xG {a} 대 {b}네요.',
+        '누적 xG는 {a} 대 {b}, 우리가 앞섭니다.|기대 득점은 우리 {a}, 상대 {b}입니다.|xG {a} 대 {b}. 다음 슈팅을 지켜보시죠.',
+        'xG는 {a} 대 {b}. 한 번 더 가자.|기대 득점은 우리가 위야. {a} 대 {b}네.|우리 xG {a}, 상대 {b}. 이제 골이 필요해.',
+        'xG 우세. {a} 대 {b}.|기대 득점. 우리 {a}, 상대 {b}.|누적 xG {a} 대 {b}.'
+      ],
+      halfW: [
+        '앞선 채 전반을 마쳤어요. 후반 시작이 중요해요.|전반은 우리가 앞서요. 선수들 체력을 볼까요?|지금은 우리가 앞서요. 후반에도 집중해요.',
+        '전반을 앞선 채 마쳤습니다.|전반 종료입니다. 후반에도 리드를 지킬 수 있을까요?|앞서고 있습니다. 후반을 준비하시죠.',
+        '앞선 채 전반 끝! 후반에도 집중하자.|전반은 우리가 앞섰어. 체력부터 보자.|리드를 잡고 쉬러 가네. 후반도 잘하자.',
+        '전반 종료. 리드.|전반 앞섬. 체력 확인.|리드 유지가 관건.'
+      ],
+      halfD: [
+        '동점으로 전반을 마쳤어요. 후반엔 어디부터 바꿔 볼까요?|전반은 동점이에요. 다음 골을 노려 봐요.|아직 동점이에요. 후반을 준비해요.',
+        '전반 종료입니다. 양 팀 점수가 같습니다.|동점으로 후반을 맞습니다.|전반은 동점입니다. 다음 골이 중요합니다.',
+        '전반 비겼네. 후반엔 앞서 보자.|지금은 동점이야. 쉬고 다시 가자.|아직 승부는 원점이네. 후반을 보자.',
+        '전반 동점.|전반 종료. 승부 원점.|동점. 후반 준비.'
+      ],
+      halfL: [
+        '한 골 뒤진 채 전반을 마쳤어요. 동점부터 노려요.|전반은 한 골 차였어요. 후반 초반을 잘 넘겨요.|뒤지고 있지만 한 골이면 따라잡아요.',
+        '전반은 한 골 차 열세입니다.|한 골 뒤진 채 후반을 맞습니다.|전반 종료입니다. 동점골이 필요합니다.',
+        '전반은 한 골 뒤졌어. 다시 가자.|한 골이면 따라잡아. 후반을 보자.|뒤진 채 전반 끝이네. 동점부터 만들자.',
+        '전반 한 골 열세.|한 골 차로 뒤짐.|동점골 필요. 후반 준비.'
+      ],
+      halfLb: [
+        '전반에 {gap}골 뒤졌어요. 먼저 격차를 줄여요.|{gap}골 차를 따라가려면 한 골부터 만회해야 해요.|전반에 {gap}골 차가 났어요. 어디부터 손볼까요?',
+        '전반 종료입니다. {gap}골을 따라가야 합니다.|{gap}골 차 열세입니다. 후반을 준비하시죠.|{gap}골 뒤졌습니다. 한 골씩 만회해 봅시다.',
+        '전반에 {gap}골 뒤졌네. 한 골씩 따라가자.|{gap}골 차라 쉽진 않겠어. 그래도 해 보자.|전반 끝이야. {gap}골 차부터 줄여 보자.',
+        '{gap}골 차 열세.|전반 {gap}골 뒤짐.|{gap}골 차. 만회골 필요.'
+      ],
+      postW: [
+        '{sc}, 이겼어요! 오늘 가장 기억에 남는 장면은요?|{sc} 승리예요. 기분 좋게 마쳤네요.|{sc}, 이겼네요. 감독님도 수고하셨어요.',
+        '{sc}, 우리 팀의 승리입니다.|{sc} 승리로 경기를 마칩니다.|{sc}, 이겼습니다. 고생 많으셨습니다.',
+        '{sc}, 이겼다! 오늘은 마음껏 웃자.|{sc} 승리! 다들 고생했어.|{sc}, 기분 좋은 승리네.',
+        '{sc} 승리.|{sc} 승. 경기 종료.|종료. {sc} 승리.'
+      ],
+      postD: [
+        '{sc}, 비겼어요. 어떤 장면이 가장 아쉬우세요?|{sc} 무승부네요. 다음 경기를 준비해요.|{sc}, 끝내 승부를 못 가렸어요.',
+        '{sc}, 무승부로 마쳤습니다.|{sc}, 승부를 가리지 못했습니다.|{sc} 무승부입니다. 수고하셨습니다.',
+        '{sc}, 끝내 비겼네.|{sc} 무승부야. 다음엔 이겨 보자.|{sc}, 승부를 못 냈네. 다들 고생했어.',
+        '{sc} 무승부.|종료. {sc} 무.|{sc} 동점으로 종료.'
+      ],
+      postL: [
+        '{sc}, 졌네요. 잠깐 쉬었다 돌아봐요.|{sc} 패배예요. 가장 아쉬운 장면부터 짚어 봐요.|{sc}, 이번엔 상대가 이겼어요.',
+        '{sc}, 아쉽게 패했습니다.|{sc} 패배로 마쳤습니다.|{sc}, 상대의 승리입니다. 수고하셨습니다.',
+        '{sc}, 졌네. 아쉽다.|{sc} 패배야. 다음엔 꼭 이기자.|{sc}, 오늘은 상대가 이겼네.',
+        '{sc} 패배.|종료. {sc} 패.|{sc} 상대 승리.'
+      ],
+      dayW: [
+        '{n}연승 중이에요. 다음 경기에서도 이어 가요.|벌써 {n}연승이네요! 어떤 점이 잘 맞았을까요?|{n}경기 연속으로 이겼어요. 좋은 흐름이네요.',
+        '{n}경기 연속 승리입니다.|연승 행진이 {n}경기째 이어집니다.|현재 {n}연승입니다. 다음 경기가 기대됩니다.',
+        '{n}연승이네! 한 번 더 가자.|연달아 {n}경기를 이겼어. 이 기세를 잇자.|벌써 {n}연승이야. 기분 좋지?',
+        '{n}경기 연속 승리.|연승 기록. 현재 {n}경기.|최근 {n}경기 모두 승리.'
+      ],
+      dayL: [
+        '{n}경기째 못 이겼어요. 어느 부분부터 손볼까요?|최근 {n}경기에서 승리가 없네요. 같이 짚어 봐요.|{n}경기 무승이네요. 다음 경기에선 꼭 웃어요.',
+        '최근 {n}경기에 승리가 없습니다.|무승이 {n}경기째 이어집니다. 반전이 필요합니다.|{n}경기째 이기지 못했습니다. 최근 경기를 짚어보시죠.',
+        '{n}경기째 승리를 기다리네. 힘내자.|요즘 {n}경기 동안 못 이겼어. 뭐가 아쉬웠을까?|{n}경기 무승이야. 이번엔 꼭 이기자.',
+        '최근 {n}경기 승리 없음.|무승 {n}경기째.|{n}경기 연속 무승.'
+      ],
+      dayN: [
+        '{dd} {opp}전이 기다리고 있어요.|{opp}전은 {dd}입니다. 선수단부터 볼까요?|{opp}전({dd}), 선발 명단을 생각해 볼까요?',
+        '{dd} {opp}전을 치릅니다.|다음 상대는 {opp}입니다. 일정은 {dd}입니다.|{opp}전을 준비하시죠. 경기는 {dd}입니다.',
+        '{dd} {opp}전이네. 같이 준비하자.|{opp}전({dd}), 선발은 어떻게 짤까?|다음 상대는 {opp}. {dd} 경기가 기대되네.',
+        '{dd} {opp}전.|다음 상대 {opp}. 일정은 {dd}.|{opp}전 준비. 경기일은 {dd}.'
+      ],
+      day0: [
+        '오늘은 어디부터 둘러볼까요?|선수단 상태부터 살펴볼까요?|다음 경기를 준비해 봐요.|최근 기록을 같이 볼까요?',
+        '선수단 상태를 살펴보시죠.|오늘은 무엇부터 확인하시겠습니까?|다음 경기를 준비해 보시죠.|일정부터 확인하시죠.',
+        '오늘은 어디부터 볼까?|다음 경기 준비해 보자.|선수들 상태가 궁금하네.|일정부터 한번 보자.',
+        '선수단 점검.|일정 확인.|다음 경기 준비.|최근 기록 확인.'
+      ],
+      varus: [
+        '우리 골이 취소됐네요. 다시 {us}-{ts}입니다.|아깝네요. 득점 취소로 {us}-{ts}입니다.|{us}-{ts}, 방금 우리 골은 인정되지 않았어요.',
+        '우리 득점이 취소됐습니다. 현재 {us}-{ts}입니다.|{us}-{ts}. 방금 골은 인정되지 않았습니다.|점수가 바뀌었습니다. 우리 골 취소로 {us}-{ts}입니다.',
+        '아, 우리 골 취소야. 다시 {us}-{ts}.|{us}-{ts}, 방금 골은 안 됐네.|우리 골이 취소됐어. {us}-{ts}, 다시 가자.',
+        '우리 골 취소. {us}-{ts}.|{us}-{ts}. 득점 불인정.|득점 취소 후 {us}-{ts}.'
+      ],
+      varthem: [
+        '상대 골이 취소됐네요. 다시 {us}-{ts}입니다.|{us}-{ts}. 상대 득점은 인정되지 않았어요.|상대 골 취소예요. {us}-{ts}, 다시 집중해요.',
+        '상대 득점이 취소됐습니다. 현재 {us}-{ts}입니다.|{us}-{ts}. 상대 골은 인정되지 않았습니다.|점수가 바뀌었습니다. 상대 골 취소로 {us}-{ts}입니다.',
+        '상대 골 취소네. 다시 {us}-{ts}.|{us}-{ts}. 상대 골은 인정 안 됐어.|휴, 상대 골이 취소됐어. {us}-{ts}, 다시 집중하자.',
+        '상대 골 취소. {us}-{ts}.|{us}-{ts}. 상대 골 불인정.|상대 득점 취소 후 {us}-{ts}.'
+      ]
+    };
+    Object.keys(extra).forEach(function (kind) {
+      var book = COACH_LINES[kind], variants = extra[kind].map(function (s) { return s.split('|'); });
+      Object.keys(book).forEach(function (tone) {
+        var register = tone === 'short' ? 3 : /^(cheer|vet|busan|sage|mz)$/.test(tone) ? 2 : /^(caster|cold|butler)$/.test(tone) ? 1 : 0;
+        var own = [].concat(book[tone]);
+        book[tone] = Array.from(new Set(own.concat(variants[register])));
+      });
+    });
+  })();
+  var coPressedHT = ['앞서고는 있지만 내용은 밀려요. 후반엔 수비부터 챙겨요.', '전반엔 앞섰지만 상대 기회가 신경 쓰여요.', '앞서고 있어도 방심은 금물이에요. 상대 공격을 살펴봐요.', '점수는 우리가 앞서요. 후반에는 상대 기회를 줄여 봐요.'];
+  var coRestLead = ['점수에 여유가 있네요. 주전은 쉬게 하고 벤치 선수에게 기회를 주죠.', '주전 체력을 아낄 수 있을지 살펴봐요.', '여유가 생겼어요. 누굴 먼저 쉬게 할까요?', '지금은 앞서고 있어요. 교체할 여유가 있으면 체력부터 살펴봐요.'];
+  // Keep a repeated paint stable. For a new event, skip the last two selections from this pool.
+  var coPicks = new WeakMap();
+  function coPick(pool, seed, fixture) {
+    var i = Math.abs(seed || 0) % pool.length;
+    if (!fixture || pool.length < 3) return pool[i];
+    var last = coPicks.get(pool);
+    if (last && last.fixture === fixture && last.seed === seed) return pool[last.i];
+    while (last && (i === last.i || i === last.prev)) i = (i + 1) % pool.length;
+    coPicks.set(pool, { fixture: fixture, seed: seed, i: i, prev: last && last.i });
+    return pool[i];
+  }
+  function coachLine(kind, x, seed) {
+    var L = COACH_LINES[kind], t = L && (L[coachCfg().tone] || L.calm);
+    if (!t) return '';
+    var fixture = x && x.fixture;
+    if (seed == null) seed = fixture ? ccSeed(fixture) : Math.floor(Date.now() / 36e5);
+    return emoTrim(coachFill(coPick(t, seed, fixture), x));
+  }
   function coWhen(w) { return String(w == null ? '' : w).replace(/^(\d+)'( · .*)?$/, '$1:00$2'); }   // qa522m-v1 · co-fast-v1: when 비서 spoke, as a clock ("56:00"), so it is never read as an event minute
   // ht-one-v1 (브라이튼 빌라전 0-0, HT: the 하프타임 전술 체크 said '그대로 가도 돼요' while the 비서 said '지금 흐름으로는 골이 안 나와요'):
   // one rule for a level game at half-time, used by both. → [kind ok/even/bad, short head, plan sentence]
@@ -19757,7 +19914,7 @@
   function htDraw(ux, tx, S) {
     // ht-shots-v1 (버밍엄 11~27: HT '이대로' with shots 3 : 11 because xG was close): shots and shots on target count too
     if (S && S.osh != null && S.sh != null && ((S.osh >= 2 * S.sh && S.osh - S.sh >= 4) || (S.osot != null && S.sot != null && S.osot - S.sot >= 3))) return ['bad', '동점이지만 슈팅에서 밀려요 (슈팅 ' + S.sh + ' : ' + S.osh + (S.sot != null && S.osot != null ? ', 유효 ' + S.sot + ' : ' + S.osot : '') + ')', htXgLead(ux, tx) + '슈팅을 너무 많이 줘요. ' + (htDeep() || '수비 라인을 한 칸 내리고 압박 기준선을 낮춰서 박스 앞 공간부터 막아요.') + ' 60분에도 그대로면 수비형 미드필더를 한 명 더 넣어요.'];
-    if (ux == null || tx == null) return ['even', '동점', '비슷한 흐름이에요. 60분까지 보고, 그때도 기회가 없으면 공격 쪽 교체로 변화를 줘요.'];
+    if (ux == null || tx == null) return ['even', '동점', '양 팀 기대 득점이 다 들어오면 비교해 봐요. 후반 초반 움직임부터 살피죠.'];
     if (ux > tx + 0.3) return ['ok', '동점이지만 내용은 우리', '내용은 우리가 좋아요. 바꾸지 말고 마무리에만 집중해요.'];
     if (tx > ux + 0.3) return ['bad', '동점이지만 밀려요 (xG ' + ux.toFixed(2) + ' : ' + tx.toFixed(2) + ')', '지금 흐름으로는 골이 안 나와요. 60분 전에 공격 쪽 교체나 플레이 성향 한 단계로 변화를 줘 봐요.'];
     return ['even', '비슷한 흐름 (xG ' + ux.toFixed(2) + ' : ' + tx.toFixed(2) + ')', '비슷한 흐름이에요. 60분까지 보고, 그때도 기회가 없으면 공격 쪽 교체로 변화를 줘요.'];
@@ -19852,11 +20009,12 @@
   // ht-voice-v1: the half-time word waits (up to 3 reads) for the 하프타임 전술 체크, so the 비서 and the card say one plan.
   function htReady(cur) { if (window.YG.mods && window.YG.mods.htcheck) return true; cur.htW = (cur.htW || 0) + 1; if (cur.htW >= 4) return true; try { loadMod('htcheck'); } catch (e) { } return false; }
   function coachHalfText(d, m) {   // qa522-v1
+    if (!coTalkX(m.hs) || !coTalkX(m.as) || !Number.isInteger(+m.hs) || !Number.isInteger(+m.as)) return { text: '전반 점수를 기다리고 있어요.', chips: [] };
     var mh = mnMineHome(d, m), g = function (k, mine) { return coTalkStat(m, mine ? mh : !mh, k); }, us = +(mh ? m.hs : m['as']) || 0, ts = +(mh ? m['as'] : m.hs) || 0;
     var ux = g('ExpectedGoals', 1), tx = g('ExpectedGoals', 0), sh = g('TotalShots', 1), so = g('TotalShots', 0), po = g('TotalPossession', 1);
     // ht-pressed-v1 (블랙번 7/17: 비서 '후반도 이대로 가자' beside the half-time check's '밀려요'): ahead on the score but outplayed is not '계획대로'
     var pressed = us > ts && ((ux != null && tx != null && tx >= ux + 0.5) || (sh != null && so != null && so >= 2 * sh && so - sh >= 4));
-    var out = [pressed ? '앞서고는 있지만 내용은 밀려요. 후반엔 버티는 쪽부터 챙겨요.' : coachLine(us > ts ? 'halfW' : ts - us >= 2 ? 'halfLb' : us < ts ? 'halfL' : 'halfD', { gap: ts - us })];
+    var out = [pressed ? coPick(coPressedHT, ccSeed(mcId(m)), mcId(m)) : coachLine(us > ts ? 'halfW' : ts - us >= 2 ? 'halfLb' : us < ts ? 'halfL' : 'halfD', { gap: ts - us, fixture: mcId(m) })];
     try { var hmid = mcId(m); out[0] = String(out[0]).split(/(?<=[.!?])\s+/).map(function (x) { return coVarySn(d, hmid, x); }).join(' '); } catch (e) { }   // fv-co-v2: the half-time text is HTML, so its plain sentences are varied here
     if (ux != null && tx != null) out.push(coVarySn(d, mcId(m), 'xG ' + num(ux, 2) + ' 대 ' + num(tx, 2) + (sh != null && so != null ? ', 슈팅 ' + sh + ' 대 ' + so : '') + (po != null ? ', 점유율 ' + Math.round(po) + '%' : '') + '예요.'));
     var men = ((mh ? m.hMen : m.aMen) || []).filter(function (p) { return !p.red; }), low = men.filter(function (p) { return p.rating != null; }).sort(function (a, b) { return a.rating - b.rating; })[0];
@@ -19883,11 +20041,11 @@
     var ngh = coachNextGame(d, m);
     if (ngh && ngh.opp && ngh.dd > 0) out.push(ngh.dd <= 4 ? ngh.dd + '일 뒤에 ' + esc(ngh.opp) + '전이 있어요. ' + (diff >= 2 ? '60분쯤 주전부터 쉬게 해 주죠.' : '많이 뛴 선수는 70분 전에 바꿔 주는 게 좋아요.') : '다음 ' + esc(ngh.opp) + '전까지 ' + ngh.dd + '일 남았어요. 오늘은 체력을 아끼지 않아도 돼요.');
     var plan = diff >= 2 ? '후반 계획: 템포를 조금 낮추고 공을 지키면서, 한 골 더 노리기보다 실점 없이 끝내는 쪽이에요.'
-      : diff === 1 ? ((ux != null && tx != null && tx > ux) || (g('TotalShots', 0) != null && g('TotalShots', 1) != null && g('TotalShots', 0) >= 2 * g('TotalShots', 1) && g('TotalShots', 0) - g('TotalShots', 1) >= 4) ? '후반 계획: 한 골 앞서지만 내용은 밀렸어요. 수비 간격부터 좁히고 역습으로 두 번째 골을 노려요.' : '후반 계획: 지금 하던 대로 가되, 60분 이후엔 지키는 교체를 준비해요.')
+      : diff === 1 ? ((ux != null && tx != null && tx > ux) || (g('TotalShots', 0) != null && g('TotalShots', 1) != null && g('TotalShots', 0) >= 2 * g('TotalShots', 1) && g('TotalShots', 0) - g('TotalShots', 1) >= 4) ? '후반 계획: 한 골 앞서지만 내용은 밀렸어요. 수비 간격부터 좁히고 역습으로 추가 골을 노려요.' : '후반 계획: 지금 하던 대로 가되, 60분 이후엔 지키는 교체를 준비해요.')
       : diff === 0 ? '후반 계획: ' + htDraw(ux, tx, { sh: g('TotalShots', 1), osh: g('TotalShots', 0), sot: g('ShotsOnTarget', 1), osot: g('ShotsOnTarget', 0) })[2]
       : diff <= -3 ? '후반 계획: ' + (-diff) + '골 차는 뒤집기 어려워요. 한 골부터 따라가되, 지친 주전은 60분쯤 쉬게 해서 다음 경기를 지켜요.'   // qa522-v1
-      : diff === -2 ? '후반 계획: 2골 차예요. 60분 전에 공격 카드를 쓰되, 첫 골이 나오기 전까진 뒷공간을 조심해요. 한 골이면 경기가 달라져요.'
-      : (ux != null && tx != null && ux >= tx ? '후반 계획: 지고 있지만 기회는 우리가 더 많았어요. 그대로 밀어붙이면 돼요.' : '후반 계획: 플레이 성향을 한 단계 올리고, 60분 전에 공격 카드를 써야 해요.');
+      : diff === -2 ? '후반 계획: 2골 차예요. 공격 쪽에 변화를 줄 때도 뒷공간은 조심해요. 한 골이면 경기가 달라져요.'
+      : (ux != null && tx != null && ux > tx ? '후반 계획: 점수는 뒤지지만 기대 득점은 우리가 높아요. 다음 기회를 살려 봐요.' : '후반 계획: 플레이 성향을 한 단계 올리고, 60분 전에 공격 카드를 써야 해요.');
     // ht-voice-v1 (ideas8 #7 · 툴루즈 친선 HT: 비서 '후반도 이대로' / 전술 체크 '밀려요, 라인 내려'): one voice at half-time. When the
     // 하프타임 전술 체크 is loaded, its first line IS the 비서's plan, and a 'bad' first line takes the cheerful headline away.
     try { var HP = window.YG.htPlan ? window.YG.htPlan(d, m, mh) : null; if (HP && HP.tac) { plan = '후반 계획: ' + HP.tac.p; if (HP.tac.c === 'bad' && us >= ts) out[0] = '전반 ' + us + '-' + ts + ', 점수보다 내용이 밀렸어요.'; } } catch (e) { }
@@ -20336,9 +20494,9 @@
     ['상대가 먼저 몰아쳐요.', ['초반엔 상대가 세게 나와요.', '상대가 먼저 밀고 들어와요.', '초반 흐름은 상대 거예요.']],
     ['한 번 끊고 가요.', ['흐름 한 번 끊어 줘요.', '한 템포 쉬어 가요.'], 1],
     ['아직 서로 탐색 중이에요.', ['아직 판이 안 기울었어요.', '서로 간 보는 중이에요.', '아직은 팽팽해요.']],
-    ['전반은 계획대로였어요.', ['전반은 우리 뜻대로 갔어요.', '전반 내용은 만족스러워요.', '전반은 잘 풀렸어요.']],
-    ['전반은 팽팽했어요.', ['전반은 균형이 맞았어요.', '전반은 비슷하게 주고받았어요.', '전반은 어느 쪽도 못 잡았어요.']],
-    ['전반은 뜻대로 안 됐어요.', ['전반은 생각대로 안 풀렸어요.', '전반은 우리 경기가 아니었어요.', '전반은 답답했어요.']],
+    ['전반을 앞서고 마쳤어요.', ['전반을 앞선 채 마쳤네요.', '지금은 우리가 앞서요.', '리드를 잡고 후반을 맞아요.']],
+    ['전반을 동점으로 마쳤어요.', ['전반은 같은 점수로 끝났어요.', '동점으로 후반을 맞아요.', '전반이 끝났네요. 아직 동점이에요.']],
+    ['전반에 한 골 뒤졌어요.', ['한 골 차로 전반을 내줬어요.', '지금은 한 골 뒤져요.', '동점까지 한 골 남았어요.']],
     ['고칠 건 분명해요.', ['손볼 곳이 보여요.', '고칠 데가 있어요.'], 1],
     ['xG 0.61 대 0.10, 슈팅 3 대 2, 점유율 57%예요.', ['전반 숫자는 슈팅 $3 대 $4, xG $1 대 $2, 점유율 $5%.', '점유율 $5%, 슈팅 $3 대 $4, xG $1 대 $2였어요.', '전반 동안 슈팅 $3 대 $4, xG $1 대 $2, 공은 $5% 우리 쪽.']],
     ['홈에서 Barnsley전이에요.', ['안방에서 $1 상대해요.', '오늘 상대 $1, 장소는 우리 홈.', '홈 경기예요. 상대는 $1.', '홈에서 맞는 상대는 $1.']],
@@ -20916,7 +21074,7 @@
     if (ev.text || !/^(goal|lead2|conceded|varus|varthem|ontop|press)$/.test(ev.k) || ev.k === 'press' && !third) return;
     var seed = ccSeed(cur.id + '|' + ev.k) + x.min + x.us + x.ts;
     var brief = c.tone === 'short' || coLevel(c, ev.id || ev.k, ev.pr) === 'brief';
-    var line = api && api.line(ev.k, x, seed, brief);
+    var line = api && api.line(ev.k, x, seed, brief, coPick, cur.id);
     if (!line && /^(goal|lead2|conceded)$/.test(ev.k)) line = x.us + '-' + x.ts + (ev.k === 'conceded' ? ' 실점.' : ' 득점!');
     if (third && third.coLine) line = third.coLine(ev.k, x, seed, brief, line, cur);
     if (!line) return;
@@ -20975,7 +21133,7 @@
     var spz = spoilSc(m, true); us = mh ? spz.hs : spz.as; ts = mh ? spz.as : spz.hs;
     if (!P || P.id !== id || min < P.min - 20) P = state.coPrev = { id: id, min: min, us: us, ts: ts, low: Object.keys(low), hist: [], said: -99, half: false, log: [], tipSaid: {}, tips: [] };
     var rev = state.gs && state.gs.id === id && state.gs.cut;
-    var cur = P, ev = null, x = { min: min, us: us, ts: ts }, gap = c.freq === 'chatty' ? 2 : c.freq === 'often' ? 3 : 8, quiet = min - cur.said < gap;
+    var cur = P, ev = null, x = { min: min, us: us, ts: ts, fixture: id }, gap = c.freq === 'chatty' ? 2 : c.freq === 'often' ? 3 : 8, quiet = min - cur.said < gap;
     // Penalty shoot-out (or the wait after the final whistle): nothing left to advise on. Known from the game's own
     // shoot-out kicks (types 7 and 8), or from a clock that has stood still past the 90th minute.
     var ck = String(m.time || '') + '|' + us + '-' + ts + (m.replay === 'True' ? '|r' + Date.now() : ''); if (cur.ckT !== ck) { cur.ckT = ck; cur.ckAt = Date.now(); }   // qa522b-v1: a goal or a replay holds the clock, that is not full time
@@ -21015,7 +21173,7 @@
     if (min >= 40 && min <= 46 && !coachSecondHalfOn(m)) { var b0 = {}, bc = 0; ((mh ? m.hMen : m.aMen) || []).forEach(function (p) { if (p.body) { b0[p.name] = p.body; bc++; } }); if (bc) cur.bodyHT = b0; }
     if (c.freq !== 'off' && c.where.live) {
       // talk2-advice-v1 (jacob 12-18 '조언도'): 3-goal lead keeps its rest-the-starters advice
-      if (us > cur.us && us - ts >= 3) ev = { k: 'lead2', cls: 'goal', text: coachWrap({ text: us + '-' + ts + '. 점수에 여유가 있네요. 주전은 쉬게 하고 벤치 선수에게 기회를 주죠.', short: us + '-' + ts + '. 주전 휴식.' }, min) };
+      if (us > cur.us && us - ts >= 3) ev = { k: 'lead2', cls: 'goal', text: coachWrap({ text: us + '-' + ts + '. ' + coPick(coRestLead, min, id), short: us + '-' + ts + '. 주전 휴식.' }, min) };
       else if (us > cur.us) ev = { k: us - ts >= 2 ? 'lead2' : 'goal', cls: 'goal' };
       else if (rev && rev !== cur.retracted && rev.us === us && rev.ts === ts && rev.n === (rev.ours ? cur.us : cur.ts)) {
         cur.retracted = rev; cur.t2Lead = us - ts;
@@ -21213,7 +21371,7 @@
     if (P && P.id === mcId(m) && P.over) { var so9 = (m.hInc || []).concat(m.aInc || []).some(function (i) { return i && (String(i.type) === '7' || String(i.type) === '8'); }), us9 = +(mineHome ? m.hs : m['as']) || 0, ts9 = +(mineHome ? m['as'] : m.hs) || 0;   // qa522-v1: full time gets the result line
       var pk9 = null; if (so9) try { var day9 = String(m.date || d.gameDate || '').slice(0, 10), g9 = (d.recent || []).filter(function (r) { return r && String(r.date || '').slice(0, 10) === day9; })[0]; pk9 = g9 && (g9.penWin ? 'W' : g9.penLoss ? 'L' : null); } catch (e) { }   // pso-res-v1: once FM has the shootout result, say it
       var tie9 = tieOf(d, String(m.date || d.gameDate || '')); if (tie9 && (tie9.out || tie9.thru) && (!so9 || pk9)) ev = { text: coachVoice(tieSay(tie9, venueKo(d, m, mineHome) + us9 + '-' + ts9)), when: '경기 종료' }; else
-      ev = pk9 ? { text: coachLine(pk9 === 'W' ? 'postW' : 'postL', { sc: venueKo(d, m, mineHome) + us9 + '-' + ts9 + (pk9 === 'W' ? ' (승부차기 승)' : ' (승부차기 패)') }), when: '경기 종료' } : so9 ? { text: coachVoice('승부차기예요. 이제 선수들을 믿고 지켜볼 시간이에요.'), when: '지금' } : { text: (function () { var b9 = coachLine(us9 > ts9 ? 'postW' : us9 < ts9 ? 'postL' : 'postD', { sc: venueKo(d, m, mineHome) + us9 + '-' + ts9 }), c9 = postCtx(m, mineHome, us9, ts9); return c9 ? postMix(b9, c9) : b9; })(), when: '경기 종료' }; }
+      ev = pk9 ? { text: coachLine(pk9 === 'W' ? 'postW' : 'postL', { fixture: mcId(m), sc: venueKo(d, m, mineHome) + us9 + '-' + ts9 + (pk9 === 'W' ? ' (승부차기 승)' : ' (승부차기 패)') }), when: '경기 종료' } : so9 ? { text: coachVoice('승부차기예요. 이제 선수들을 믿고 지켜볼 시간이에요.'), when: '지금' } : { text: (function () { var b9 = coachLine(us9 > ts9 ? 'postW' : us9 < ts9 ? 'postL' : 'postD', { sc: venueKo(d, m, mineHome) + us9 + '-' + ts9 }), c9 = postCtx(m, mineHome, us9, ts9); return c9 ? postMix(b9, c9) : b9; })(), when: '경기 종료' }; }
     // tip-done-v1 (버밍엄 11~27, jacob 12-06 '1' 고름: 이미 적용한 조언을 또 권함): '✓ 했어요' hides that advice for the rest of the match
     var CD = (state.coDone && state.coDone.id === mcId(m)) ? state.coDone.k : {};
     var tips = (P && P.id === mcId(m) && P.tips || []).filter(function (t) { return !(t.shot && P.ask && !P.ask.seq) && !/^card/.test(t.id || '') && !CD[t.id] && !(ev && (ev.title === t.title || String(ev.text || '').indexOf(t.text) >= 0)); }).slice(0, 4);
@@ -21263,6 +21421,7 @@
     return ev.sort(function (a, b) { return a.t - b.t; }); }
   function postCtx(m, mh, us, ts) { try { if (held('post-ctx')) return ''; var g = postGoals(m); if (g.length !== us + ts) return '';
       var u = 0, t = 0, led = false, trailed = false, last = g[g.length - 1]; g.forEach(function (e) { if (e.h === mh) u++; else t++; if (e !== last) { if (u > t) led = true; if (u < t) trailed = true; } });
+      if (u !== us || t !== ts || g.some(function (e) { return !Number.isFinite(e.t) || e.t < 0; })) return '';
       if (us < ts) { var lastLoser = g.filter(function (e) { return e.h !== mh; }).pop();
         if (lastLoser && lastLoser.t >= 88 && ts - us === 1 && g.filter(function (e) { return e.h === mh && e.t < lastLoser.t; }).length === us) return '마지막 순간에 내준 골이라 더 아프네요. 끝까지 버티는 힘을 다시 봐요.';
         if (led) return '앞서다가 뒤집힌 경기예요. 리드를 지키는 법부터 다시 봐요.';
@@ -21272,14 +21431,15 @@
         if (lw && lw.t >= 88 && us - ts === 1 && last === lw) return '막판 결승골! 끝까지 밀어붙인 보람이 있어요.';
         if (trailed) return '지고 있다가 뒤집었어요. 이런 역전승은 팀을 더 단단하게 만들어요.';
         return ''; }
-      if (last && last.t >= 88 && last.h === mh) return '막판 동점골로 승점 1을 지켜 냈어요.';
+      if (last && last.t >= 88 && last.h === mh) return '막판에 동점골을 넣었어요.';
       if (last && last.t >= 88 && last.h !== mh) return '다 잡은 경기를 막판에 놓쳤어요.';
       return ''; } catch (e) { return ''; } }
   function coachPostLine(d, r) {
+    if (!coTalkX(r.hs) || !coTalkX(r.as) || !Number.isInteger(+r.hs) || !Number.isInteger(+r.as)) return '경기 결과를 기다리고 있어요.';
     var mh = r.mineHome != null ? r.mineHome : r.home === d.club, us = +(mh ? r.hs : r['as']) || 0, ts = +(mh ? r['as'] : r.hs) || 0;
     var pk = us === ts ? caPk(d, r) : null;
     var tie = tieOf(d, String(r.date || d.gameDate || '')); if (tie && (tie.out || tie.thru)) return coachVoice(tieSay(tie, venueKo(d, r, mh) + us + '-' + ts));
-    var cx = pk ? '' : postCtx(r, mh, us, ts), base = coachLine(us > ts || pk === 'W' ? 'postW' : us < ts || pk === 'L' ? 'postL' : 'postD', { sc: venueKo(d, r, mh) + us + '-' + ts + (pk ? (pk === 'W' ? ' (승부차기 승)' : ' (승부차기 패)') : '') });
+    var cx = pk ? '' : postCtx(r, mh, us, ts), base = coachLine(us > ts || pk === 'W' ? 'postW' : us < ts || pk === 'L' ? 'postL' : 'postD', { fixture: mcId(r), sc: venueKo(d, r, mh) + us + '-' + ts + (pk ? (pk === 'W' ? ' (승부차기 승)' : ' (승부차기 패)') : '') });
     var line = cx ? postMix(base, cx) : base;
     return coachCfg().tone === 'custom' ? coachWrap({ text: line }, ccSeed(r.date), {}) : line;
   }
@@ -21291,10 +21451,10 @@
   }
   function coachDayBase(d) {
     var f = String((d.status || {}).form || ''), w = (f.match(/W+$/) || [''])[0].length, nw = (f.match(/[DL]+$/) || [''])[0].length, next = (d.next || [])[0];
-    if (w >= 3) return coachLine('dayW', { n: w });
-    if (nw >= 3) return coachLine('dayL', { n: nw });
-    if (next && next.opp && next.date && topDate(d)) { var dd = Math.round((Date.parse(next.date) - Date.parse(topDate(d))) / 864e5); if (dd >= 0 && dd <= 14) return coachLine('dayN', { opp: next.opp, dd: dd === 0 ? '오늘' : dd === 1 ? '내일' : dd + '일 뒤' }); }
-    return coachLine('day0');
+    if (w >= 3) return coachLine('dayW', { fixture: d.gameDate, n: w });
+    if (nw >= 3) return coachLine('dayL', { fixture: d.gameDate, n: nw });
+    if (next && next.opp && next.date && topDate(d)) { var dd = Math.round((Date.parse(next.date) - Date.parse(topDate(d))) / 864e5); if (dd >= 0 && dd <= 14) return coachLine('dayN', { fixture: d.gameDate, opp: next.opp, dd: dd === 0 ? '오늘' : dd === 1 ? '내일' : dd + '일 뒤' }); }
+    return coachLine('day0', { fixture: d.gameDate });
   }
   // Settings: picture, name, tone, how often, where. The picture is shrunk and kept in this browser only.
   // Three ready-made ways the 비서 talks; the buttons below still fine-tune each part.
@@ -29424,12 +29584,33 @@
   window.YG.store = { pkOff: function () { return !!PK.off; }, pkReset: pkReset, pkIdx: pkIdx, MD: MD, mdRecs: mdRecs, mdSig: mdSig, mdSplit: mdSplit, mdIsKey: mdIsKey, mdAll: mdAll, sjKeys: sjKeys, sjLog: sjLog, sjSize: sjSize, diagPage: diagPage };   // bk-auto-v1 · fb-v1
   window.YG.cmpModel = cmpModel; window.YG.cmpCandidates = cmpCandidates;
   window.YG.notes = { list: notesOf, add: function (d, t) { addNote(d, t); try { rerenderNotes(); } catch (e) { } } }; window.YG.daysBetween = daysBetween; window.YG.topDate = topDate; window.YG.icoBall = ICO_BALL; window.YG.icoBoot = ICO_BOOT; window.YG.gaIco = gaIco;   /* dday-one-v1 (PC 196: 작전 보드 D-6 vs header D-4): mods count days from the same date as the header */   // qol-v1: 오늘 한 판 · 내 카드
+  window.YG.activeContract = activeContract;
+  // A news headline can outlive its winning streak. Check the finished run, not the win total.
+  window.YG.pressNews = function (d) {
+    var news = Array.isArray(d.news) ? d.news.filter(Boolean) : [];
+    if (d.seasonComplete || d.archive) return news;
+    return news.map(function (n) {
+      var claim = [n.kicker, n.title, n.text].join(' '), count = claim.match(/(\d+)\s*연승/);
+      if (!count || /연승\s*(도전|실패|마감|종료|저지)/.test(claim)) return n;
+      var isLeague = /리그\s*\d+\s*연승/.test(claim);
+      var games = (d.recent || []).filter(function (g) {
+        return g && typeof g.date === 'string' && g.date && g.date <= d.gameDate && /^\d+$/.test(g.gf) && /^\d+$/.test(g.ga) && (!isLeague || g.league === true);
+      }).sort(function (a, b) { return b.date.localeCompare(a.date); });
+      var wins = 0;
+      while (wins < games.length && +games[wins].gf > +games[wins].ga) wins++;
+      if (wins >= +count[1]) return n;
+      var played = games.slice(0, 5);
+      return { kicker: isLeague ? '리그' : '최근 경기', title: played.length ? '최근 ' + played.length + '경기 ' +
+        played.filter(function (g) { return +g.gf > +g.ga; }).length + '승' : '연승 기록 확인 중',
+        text: played.length ? played.map(function (g) { return +g.gf > +g.ga ? '승' : +g.gf < +g.ga ? '패' : '무'; }).join(' · ') + ' (최신순)' : '경기별 결과가 필요해요.' };
+    });
+  };
   /* ps-one-v1 (jacob 12-11 card 'B + 가판대 업그레이드 ①–④'): 오늘 신문 = the 가판대's FM Sports Daily spread. Its 3–6면 take the parts
      the old 오늘 신문 book had (AI 기사 · 스튜디오 · 이적·루머 · 칼럼 · 만평 · 독자 · 응원가); mod-outlets asks for them here, once per issue. */
   window.YG.paperParts = function (d) {
     var sf = function (f) { try { return f(d) || ''; } catch (e) { return ''; } };
     var sd = 0, sk = (d.gameDate || '') + (d.club || ''); for (var q = 0; q < sk.length; q++) sd = (sd * 31 + sk.charCodeAt(q)) % 100003;
-    var news = (d.news || []).length ? '<div class="pp-news">' + d.news.map(function (n) { return '<div><span>' + esc(n.kicker || '') + '</span><b>' + esc(String(n.title || '').replace(/\u00B4/g, '')) + '</b><p>' + esc(String(n.text || '').replace(/\u00B4/g, '')) + '</p></div>'; }).join('') + '</div>' : '';
+    var items = window.YG.pressNews(d), news = items.length ? '<div class="pp-news">' + items.map(function (n) { return '<div><span>' + esc(n.kicker || '') + '</span><b>' + esc(String(n.title || '').replace(/\u00B4/g, '')) + '</b><p>' + esc(String(n.text || '').replace(/\u00B4/g, '')) + '</p></div>'; }).join('') + '</div>' : '';
     var ai = aiOn(d), a = (d && d.ai) || {}, lm = ai ? aiFor(d, 'last') : null, nm = ai ? aiFor(d, 'next') : null, last = (d.recent || [])[0];
     // ai-paper-v2 (PC 12-11: 3면 said '쓰는 중' forever while the AI had written this edition's column): '쓰는 중' only while it is writing;
     //   at season end (no 5면 column) the AI's column for this match stands in as the 경기 기사; otherwise one line says where it is
