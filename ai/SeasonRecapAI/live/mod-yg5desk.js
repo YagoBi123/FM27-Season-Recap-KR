@@ -115,6 +115,7 @@
     } else if(a.detail){
       const p=rows(S.data.squad).find(x=>id(x)===a.detail);if(p)Y.openPlayer({name:p.name,id:p.id,row:p,chosen:true});
     } else if('source' in a){
+      if (!detail) host.y5Open?.();
       detail=!detail;redraw();
       root.querySelector('[data-source]')?.focus({preventScroll:true});window.scrollTo(0,0);
     }
