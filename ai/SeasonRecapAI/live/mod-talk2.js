@@ -75,7 +75,7 @@
       type = /^(yel|red)/.test(k) ? 'rcard' : /^(idle|kick|derby)/.test(k) ? 'rival' : 'r' + k;
       return pick(P[type],allowed);
     }
-    if (k === 'conc') type = x.beat === 0 ? 'conc0' : x.beat === 2 ? 'conc2' : !d ? 'caught' : d > 0 ? 'cushion' : 'behind';
+if(k==='conc')type=x.beat===0?'conc0':x.beat===2?'conc2':!d?'caught':d>0?'cushion':'behind';
     else if (k === 'goal') {
       if (s.scorerOK && Math.random() < .31) {
         var name = pick(P.named,allowed);

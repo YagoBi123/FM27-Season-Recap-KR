@@ -107,7 +107,7 @@ html.y7-window[data-y7skin=yagobi-seven]{
   // The mini card while our match is on: score and minute, where we would finish, then one of three tabs.
   function miniLiveHero(d, m, tblHtml, othersHtml) {
     var mh = mnMineHome(d, m), S = state.mcS || {}, L = S.live && S.live.id === mcId(m) ? S.live : null, ux = mcSt(m, mh, 'ExpectedGoals'), tx = mcSt(m, !mh, 'ExpectedGoals'), pos = mnLivePos(d), tab = miniTab(), men = mnMen(d, m);
-    var html = mnScore(d, m, '<i class="mtc-lv"><u></u>LIVE' + (m.time ? ' ' + esc(m.time) : '') + '</i>', esc(m.comp || '') + (ux != null && tx != null ? (m.comp ? ' · ' : '') + 'xG ' + num(mh ? ux : tx, 2) + ' : ' + num(mh ? tx : ux, 2) : ''));
+var html=mnScore(d,m,'<i class="mtc-lv"><u></u>LIVE'+(m.time?' '+esc(m.time):'')+'</i>',esc(m.comp||'')+(ux!=null&&tx!=null?(m.comp?' · ':'')+'xG '+num(mh?ux:tx,2)+' : '+num(mh?tx:ux,2):''));
     if (pos) html += '<div class="mnl-pos"><span>' + pos.html + '</span><span>승점 ' + pos.points + '</span></div>';
     html += '<div class="mnl-tabs">' + [['sum', '요약'], ['men', '평점 ' + men.length + '명'], ['tbl', '순위 · 다른 경기']].map(t => '<button type="button" data-mntab="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('') + '</div>';
     if (tab === 'men') return html + '<div class="mini-sec"><h4><span>⭐ 지금 평점</span><span>체력 · FM · 야고비</span></h4>' + (men.length ? men.map(mnRow).join('') : '<div class="mrow">경기 기록이 집계되면 평점이 표시됩니다.</div>') + '</div>';
@@ -129,7 +129,7 @@ html.y7-window[data-y7skin=yagobi-seven]{
     try { P = mcReview(d, r) || []; } catch (e) { }
     try { T = mrTable(d, r) || []; } catch (e2) { }
     try { packs = ((cardsAll(d) || {}).packs || []).length; } catch (e3) { }
-    var html = mnScore(d, r, '<i class="mnl-end ' + (us > ts ? 'w' : us < ts ? 'l' : 'd') + '">🏁 ' + (us > ts ? '승리' : us < ts ? '패배' : '무승부') + '</i>', esc([r.date ? md(r.date) : '', r.comp].filter(Boolean).join(' · ')) + (s.position ? ' · ' + s.position + '위' : ''));
+var html=mnScore(d,r,'<i class="mnl-end '+(us>ts?'w':us<ts?'l':'d')+'">🏁 '+(us>ts?'승리':us<ts?'패배':'무승부')+'</i>',esc([r.date?md(r.date):'',r.comp].filter(Boolean).join(' · '))+(s.position?' · '+s.position+'위':''));
     if (P.length) html += '<div class="mini-sec"><h4><span>📝 한 줄 리뷰</span></h4><p class="mnl-rv">' + P[0] + '</p></div>';
     T = T.filter(e => e.m.rating != null).sort((a, b) => b.m.rating - a.m.rating);
     if (T.length) html += '<div class="mini-sec"><h4><span>⭐ 평점 TOP 3</span><span>FM 평점</span></h4>' + T.slice(0, 3).map(e => mnRow({ p: { name: e.m.name, rating: e.m.rating, red: e.m.red, yellow: e.m.yellow, cond: null }, ps: posName(e.q.pos) || '', ys: e.s })).join('') + '</div>';
@@ -156,7 +156,7 @@ html.y7-window[data-y7skin=yagobi-seven]{
     else {
       var nw = cur.low.filter(n => P.low.indexOf(n) < 0)[0];
       if (nw) { var q = low[nw]; msg = '🔋 <b>' + esc(lastName(nw)) + ' 체력 ' + q.cond + '%</b>' + (q.rating != null ? ' · 평점 ' + num(q.rating, 1) : '') + ' · 교체를 생각해 보세요'; cls = 'bad'; }
-      else if (cur.pos != null && P.pos != null && cur.pos !== P.pos) { msg = '📡 <b>다른 경기 결과</b>로 우리 순위 ' + (cur.pos < P.pos ? '▲' + (P.pos - cur.pos) : '▼' + (cur.pos - P.pos)) + ' (' + cur.pos + '위)'; cls = cur.pos < P.pos ? 'good' : 'bad'; }
+else if(cur.pos!=null&&P.pos!=null&&cur.pos!==P.pos){msg='📡 <b>다른 경기 결과</b>로 우리 순위 '+(cur.pos<P.pos?'▲'+(P.pos-cur.pos):'▼'+(cur.pos-P.pos))+' ('+cur.pos+'위)';cls=cur.pos<P.pos?'good':'bad';}
     }
     if (!msg || (coachOn('live') && cls !== 'good' && msg.indexOf('📡') < 0)) return;
     var old = document.querySelector('.mnl-toast'); if (old) old.remove();
@@ -239,7 +239,7 @@ html.y7-window[data-y7skin=yagobi-seven]{
     } else if (next) {
       var odds = matchOdds(strengths(d) || { map: {} }, myTeamName(d), next.opp, next.home);
       var dd = topDate(d) && next.date ? Math.round((Date.parse(next.date) - Date.parse(topDate(d))) / 86400000) : null;
-      main = '<em class="t-d">' + (dd === 0 ? '오늘' : dd != null ? 'D-' + dd : md(next.date)) + '</em><span>' + (next.home ? '홈 ' : '원정 ') + '<b>' + esc(next.opp) + '</b></span>' + (odds ? '<em>승 ' + pct(odds.win) + '</em>' : '');
+main='<em class="t-d">'+(dd===0?'오늘':dd!=null?'D-'+dd:md(next.date))+'</em><span>'+(next.home?'홈 ':'원정 ')+'<b>'+esc(next.opp)+'</b></span>'+(odds?'<em>승 '+pct(odds.win)+'</em>':'');
       sub = (s.position ? '<b>' + s.position + '위</b> · ' : '') + num(s.points) + '점 · ' + (s.position === 1 ? '2위와 ' : '선두와 ') + (s.gap == null ? '–' : (s.gap > 0 ? '+' : '') + s.gap);
     } else { main = '<b>' + (s.position || '–') + '위</b><span>' + num(s.points) + '점</span>'; }
     v.innerHTML = '<div class="tiny"><div class="t-top">' + (d.hasCrest ? '<img src="/img/crest" alt="" onerror="this.remove()">' : '') + '<b class="t-club">' + esc(d.club || '') + '</b>' + newsSlot + '<span class="t-form">' + form + '</span>'
@@ -260,17 +260,17 @@ html.y7-window[data-y7skin=yagobi-seven]{
     // One line of where we stand (instead of three big boxes).
     var head = '<div class="mini-head2">' + (d.hasCrest ? '<img src="/img/crest" alt="" onerror="this.remove()">' : '') + '<div class="mh-t"><b>' + esc(d.club || '') + '</b><span>' + esc(ymd(d.gameDate)) + '</span>' + newsSlot + '</div>'
       + '<span class="mini-tag ' + phase + '" id="miniPhase" title="상황에 맞게 자동으로 바뀌어요 (눌러서 다른 화면)">' + tags[phase][0] + ' ' + tags[phase][1] + '</span>'
-      + '<div class="mh-btn"><button type="button" id="miniBell" class="' + (miniToastOn() ? '' : 'off') + '" title="경기 중 알림 한 줄 (골 · 체력 · 순위 변화) ' + (miniToastOn() ? '켜짐' : '꺼짐') + '">' + (miniToastOn() ? '🔔' : '🔕') + '</button><button type="button" id="miniSize" title="제일 작게">▁</button>' + (hasHost ? '<button type="button" id="miniAuto" class="' + (miniAuto() === 'live3d' ? 'on' : '') + '" title="' + (miniAuto() === 'live3d' ? '자동 숨김: 3D 경기 장면에서만 보여요 (눌러서 항상 켜기)' : '항상 켜기 (눌러서 3D 경기 장면에서만 보이기)') + '">' + (miniAuto() === 'live3d' ? '🎬' : '👁') + '</button>' : '') + (hasHost ? '<button type="button" id="miniOp" title="투명도 ' + miniOpacity() + '%">◐</button>' : '') + '<button type="button" id="miniBack" title="큰 화면">⤢</button></div></div>'
++'<div class="mh-btn"><button type="button" id="miniBell" class="'+(miniToastOn()?'':'off')+'" title="경기 중 알림 한 줄 (골 · 체력 · 순위 변화) '+(miniToastOn()?'켜짐':'꺼짐')+'">'+(miniToastOn()?'🔔':'🔕')+'</button><button type="button" id="miniSize" title="제일 작게">▁</button>'+(hasHost?'<button type="button" id="miniAuto" class="'+(miniAuto()==='live3d'?'on':'')+'" title="'+(miniAuto()==='live3d'?'자동 숨김: 3D 경기 장면에서만 보여요 (눌러서 항상 켜기)':'항상 켜기 (눌러서 3D 경기 장면에서만 보이기)')+'">'+(miniAuto()==='live3d'?'🎬':'👁')+'</button>':'')+(hasHost?'<button type="button" id="miniOp" title="투명도 '+miniOpacity()+'%">◐</button>':'')+'<button type="button" id="miniBack" title="큰 화면">⤢</button></div></div>'
       + '<div class="mini-line"><b>' + (s.position || '–') + '위</b><span>' + num(s.points) + '점</span><span>' + (s.position === 1 ? '2위와 ' : '선두와 ') + (s.gap == null ? '–' : (s.gap > 0 ? '+' : '') + s.gap) + '</span><span class="t-form">' + formDots + '</span></div>';
     var hero = '';
     if (phase === 'live' && d.liveMatch) {
       var lm = d.liveMatch, ms = (lm.scores || []).find(x => x.mine), lme = (lm.table || []).find(r => r.mine);
-      hero = (ms ? '<div class="mini-score"><span class="h">' + esc(ms.home) + '</span><b>' + esc(ms.hs || '0') + ' - ' + esc(ms['as'] || '0') + '</b><span class="a">' + esc(ms.away) + '</span><em>● ' + esc(ms.time || '') + (lme ? ' · 지금 끝나면 ' + lme.pos + '위' + (s.position && lme.pos !== s.position ? (lme.pos < s.position ? ' ▲' + (s.position - lme.pos) : ' ▼' + (lme.pos - s.position)) : '') : '') + '</em></div>' : '')
+hero=(ms?'<div class="mini-score"><span class="h">'+esc(ms.home)+'</span><b>'+esc(ms.hs||'0')+' - '+esc(ms['as']||'0')+'</b><span class="a">'+esc(ms.away)+'</span><em>● '+esc(ms.time||'')+(lme?' · 지금 끝나면 '+lme.pos+'위'+(s.position&&lme.pos!==s.position?(lme.pos<s.position?' ▲'+(s.position-lme.pos):' ▼'+(lme.pos-s.position)):''):'')+'</em></div>':'')
         + otherScores(lm,5);
     } else if (phase === 'post' && last) {
       var yl = yTracks(d).filter(x => x.t.last && last.date && x.t.last.D >= last.date && !x.t.left);
-      hero = '<div class="mini-result res-' + last.res + '"><span class="lbl">' + ({ W: '승리', D: '무승부', L: '패배' }[last.res] || '') + ' · ' + md(last.date) + (last.comp ? ' · ' + esc(last.comp) : '') + '</span><div><b>' + esc(d.club || '') + '</b><strong>' + last.gf + ' - ' + last.ga + '</strong><b>' + esc(last.opp) + '</b></div></div>'
-        + (yl.length ? '<div class="mini-youth"><span class="lbl">🌱 유망주 리포트</span>' + yl.slice(0, 3).map(function (x) { var l = x.t.last; return '<div><b>' + esc(x.t.name) + '</b><em>' + l.Minutes + '분' + (l.Rating ? ' · ' + num(l.Rating, 1) : '') + (l.Goals ? ' · ⚽' + l.Goals : '') + (l.Assists ? ' · 👟' + l.Assists : '') + '</em></div>'; }).join('') + '</div>' : '');
+hero='<div class="mini-result res-'+last.res+'"><span class="lbl">'+({W:'승리',D:'무승부',L:'패배'}[last.res]||'')+' · '+md(last.date)+(last.comp?' · '+esc(last.comp):'')+'</span><div><b>'+esc(d.club||'')+'</b><strong>'+last.gf+' - '+last.ga+'</strong><b>'+esc(last.opp)+'</b></div></div>'
++(yl.length?'<div class="mini-youth"><span class="lbl">🌱 유망주 리포트</span>'+yl.slice(0,3).map(function(x){var l=x.t.last;return'<div><b>'+esc(x.t.name)+'</b><em>'+l.Minutes+'분'+(l.Rating?' · '+num(l.Rating,1):'')+(l.Goals?' · ⚽'+l.Goals:'')+(l.Assists?' · 👟'+l.Assists:'')+'</em></div>';}).join('')+'</div>':'');
     } else if (next) {
       var odds = matchOdds(strengths(d) || { map: {} }, myTeamName(d), next.opp, next.home), oppRow = (d.table || []).find(r => r.team === next.opp);
       var meet = (next.meetings || []).map(m => (m.home ? '홈 ' : '원정 ') + m.gf + '-' + m.ga).join(', ');
@@ -295,7 +295,7 @@ html.y7-window[data-y7skin=yagobi-seven]{
     var mi = -1; rows.forEach(function (r, k) { if (r.mine) mi = k; });
     var tbl = mi >= 0 ? '<div class="mini-sec"><h4>' + (phase === 'live' ? '실시간 순위' : '순위') + '</h4>' + rows.slice(Math.max(0, Math.min(mi - 2, rows.length - 5)), Math.max(0, Math.min(mi - 2, rows.length - 5)) + 5).map(function (r) {
       var me = rows[mi], diff = r.mine ? '' : (r.points - me.points > 0 ? '+' : '') + (r.points - me.points);
-      return '<div class="mrow t' + (r.mine ? ' me' : '') + '"><em>' + r.pos + '</em>' + (r.arrow ? '<i class="arr ' + r.arrow + '">' + (r.arrow === 'up' ? '▲' : '▼') + '</i>' : '') + '<b>' + esc(r.team) + '</b><small>' + r.points + '점' + (diff ? ' (' + diff + ')' : '') + '</small></div>';
+return'<div class="mrow t'+(r.mine?' me':'')+'"><em>'+r.pos+'</em>'+(r.arrow?'<i class="arr '+r.arrow+'">'+(r.arrow==='up'?'▲':'▼')+'</i>':'')+'<b>'+esc(r.team)+'</b><small>'+r.points+'점'+(diff?' ('+diff+')':'')+'</small></div>';
     }).join('') + '</div>' : '';
     // Things to look at: promises running out, unhappy players, injuries, contracts.
     var todo = [];

@@ -3,7 +3,7 @@
 'use strict';
 var T={},choices=new Map();
 function num(v){
-return(typeof v === 'number'||typeof v === 'string'&&!!v.trim())&&Number.isFinite(+v)&&+v >= 0;
+return(typeof v==='number'||typeof v==='string'&&!!v.trim())&&Number.isFinite(+v)&&+v>=0;
 }
 function count(v){return num(v)&&Number.isInteger(+v);}
 T.pick=function(s,seed){
@@ -25,7 +25,7 @@ T.flow=function(m,mh){
 var a=mh?m.hStats:m.aStats,b=mh?m.aStats:m.hStats;
 if(!a||!b)return '';
 var u=a.TotalPossession,t=b.TotalPossession;
-var pos=num(u)&&num(t)&&+u <= 100&&+t <= 100&&Math.abs(+u + +t - 100)<= 1?u - t:0;
+var pos=num(u)&&num(t)&&+u<=100&&+t<=100&&Math.abs(+u+ +t-100)<=1?u-t:0;
 var sh=count(a.TotalShots)&&count(b.TotalShots)?a.TotalShots - b.TotalShots:0;
 var x=num(a.ExpectedGoals)&&num(b.ExpectedGoals)?a.ExpectedGoals - b.ExpectedGoals:0;
 if(pos >= 18&&sh <= -2)return 'sterileU';
@@ -45,7 +45,7 @@ T.derby=function(d,m,mh){return !!rival(d,m,mh);};
 T.local=function(d,m,mh){return rival(d,m,mh)=== 2;};
 T.race=function(d,m,mh){
 var rows=d&&d.table,st=d&&d.status,n=rows&&rows.length;
-if(!st||!count(st.remaining)||st.remaining < 1||st.remaining > 4||!(n >= 4)||
+if(!st||!count(st.remaining)||st.remaining<1||st.remaining>4||!(n>=4)||
 st.size&&+st.size !== n||!Y.mcLeagueMatch||!Y.mcLeagueMatch(d,m))return '';
 var at=[],me=0,opp=false,up=0,down=n;
 for(var i=0;i < n;i++){
@@ -60,7 +60,7 @@ if(r.zone === 'down'||r.zone === 'relegation')down=Math.min(down,p-1);
 if(!me||!opp)return '';
 for(i=2;i<=n;i++)if(+at[i].points > +at[i-1].points)return '';
 function close(c){
-if(!c||c >= n||me !== c&&me !== c+1)return false;
+if(!c||c>=n||me!==c&&me!==c+1)return false;
 var gap=at[c].points - at[c+1].points;
 return gap >= 0&&gap <= 3;
 }
@@ -77,7 +77,7 @@ var z=a[i];
 if(!z)continue;
 if(count(z.goals))sum += +z.goals;
 if(!z.name||z.red||z.gone||z.off != null||z._mtOff||z.on > min||z.injured)continue;
-if(kind === 'risk'&&(z.yellow === true||z.yellow === 1))return z.name;
+if(kind==='risk'&&(z.yellow===true||z.yellow===1))return z.name;
 if(kind === 'multi'&&count(z.goals)&&z.goals >= 2)name=z.name;
 if(kind !== 'return'&&kind !== 'first'||!sq)continue;
 if(kind === 'first'&&(!count(z.goals)||+z.goals !== 1||!m.comp||/친선|friendl|프리시즌|pre-?season|testimonial/i.test(m.comp)))continue;
@@ -91,7 +91,7 @@ if(!q)continue;
 if(kind === 'first'&&count(q.goals)&&+q.goals === 0)name=z.name;
 if(kind === 'return'&&!q.injured){
 var r=med[z.name],end=Date.parse(r.d),age=Date.parse(m.date)- end;
-if(age >= 0&&age <= 7*864e5&&end - Date.parse(r.from)>= 28*864e5)return z.name;
+if(age>=0&&age<=7*864e5&&end-Date.parse(r.from)>=28*864e5)return z.name;
 }
 }
 return sum <= +u?name:'';
@@ -152,7 +152,7 @@ var where=(m.mineHome === h||(h?m.home:m.away)=== d.club&&d.club)?h?'홈':'원�
 var period=m.period||'',first=/first|1st|^전반|^1h$/i.test(period),second=/second|2nd|^후반|^2h$/i.test(period);
 var phase=T.added(m)?(first?'전반 ':second?'후반 ':'')+ '추가시간'
 :/extra/i.test(period)?'연장':n <= 12?'경기 초반'
-:first&&n >= 39?'전반 막판':second&&n <= 54?'후반 초반':n >= 78?'경기 막판':'';
+:first&&n>=39?'전반 막판':second&&n<=54?'후반 초반':n>=78?'경기 막판':'';
 var late=n >= 78&&!/extra/i.test(period);
 var score=diff > 0?late&&diff === 1?'close':'lead'
 :diff < 0?late&&diff === -1?'chase':'trail':n <= 12&&!a?'open':late&&T.added(m)?'addD':'draw';
@@ -167,7 +167,7 @@ if(goal){
 if(fj&&goal.ours&&who&&(S.subMin[who]||ev.today > 1))return;
 them=!goal.ours;
 if(ev.one !== true)return;
-tag=them?'실점':a + b === 1?'선제골':diff === 0?'동점골':diff < 0?'추격골':diff > 1?'추가골':'득점';
+tag=them?'실점':a+b===1?'선제골':diff===0?'동점골':diff<0?'추격골':diff>1?'추가골':'득점';
 key=them?(diff === 0?'caught':diff > 0?'narrow':diff === -1?'concede':'minus')
 :(diff === 0?'equal':diff < 0?'cut':diff === 1?'go':'plus');
 if(goal.ours&&who&&ev.today <= a){
@@ -193,7 +193,7 @@ key='sub';tag='교체';
 slot=key + ':' +(who||'')+ ':' + n;
 if(who)title=H.cleanName(who).split(' ').pop().slice(0,16);
 }else{
-if(fj&&(n >= 25&&n <= 29||n >= 70&&n <= 74))return;
+if(fj&&(n>=25&&n<=29||n>=70&&n<=74))return;
 if(n <= 20&&!off.rival&&!S.shown.t3rival&&T.derby(d,m,h)){
 key='rival';group='rival';tag=T.local(d,m,h)?'더비':'라이벌';
 title=c.oppName.slice(0,16);
@@ -205,8 +205,8 @@ slot='table';group='season';tag='순위';
 key='back';tag='복귀';title=H.cleanName(who).split(' ').pop().slice(0,16);
 }else{
 var o=c.old;
-if(off.num||n < 10||!o||o.mh !== h||o.usGoals !== a||o.theirGoals !== b||
-!(o.min <= n&&o.min >= n - 3)||(S.shown.t3last&&n - S.shown.t3last < 6))return;
+if(off.num||n<10||!o||o.mh!==h||o.usGoals!==a||o.theirGoals!==b||
+!(o.min<=n&&o.min>=n-3)||(S.shown.t3last&&n-S.shown.t3last<6))return;
 var flow=T.flow({hStats:o.us,aStats:o.th},true);
 if(!flow)return;
 them=flow.endsWith('T');
@@ -215,7 +215,7 @@ group='num';tag='흐름';
 title=(them?'상대':'우리 팀')+ ' · ' + o.min + '분 기준';
 var k=key === 'xg'?'ExpectedGoals':key === 'pos'?'TotalPossession':'TotalShots';
 side=key === 'xg'?'xG':key === 'pos'?'점유율 %':'슈팅';
-value=key === 'xg'?o.us[k].toFixed(2)+ '–' + o.th[k].toFixed(2):Math.round(o.us[k])+ '–' + Math.round(o.th[k]);
+value=key==='xg'?o.us[k].toFixed(2)+'–'+o.th[k].toFixed(2):Math.round(o.us[k])+'–'+Math.round(o.th[k]);
 sub='우리 팀 – 상대';
 }
 }
@@ -231,7 +231,7 @@ if(i === 6)return;
 S.shown[id]=S.shown['t3/' + text]=1;
 if(key === 'back')S.shown.t3back=1;
 if(group === 'num')S.shown.t3last=n;
-title=!known?where||title:title?title +(phase&&group !== 'num'?' · ' + phase:''):(phase||where||'현재')+ ' · ' + gap;
+title=!known?where||title:title?title+(phase&&group!=='num'?' · '+phase:''):(phase||where||'현재')+' · '+gap;
 return{_id:'t3' + key,_cat:group,_col:them?c.T.col:c.U.col,_opp:c.T.col,
 tag:tag,t:H.esc(title),l1:'<em>' + text + '</em>',l2:'',them:them,
 goal:goal||undefined,goalMin:ev&&ev.goalMin,pic:{type:'kv',k:side,v:value,sub:sub},
@@ -418,11 +418,11 @@ T.guide=function(id,x,cur,m,h,seed){
 var diff=x.us - x.ts;
 var k=id === 'lead60'||id === 'protect'?'protect':/^chase(?:0|75|2)?$/.test(id)?'chase':
 id === 'hold'||id === 'calm'?id:/^push(?:85)?$/.test(id)?'push':'';
-if(!k||(k === 'protect'&&diff !== 1)||(k === 'chase'&&diff !== -1)||
-(k === 'hold'&&diff > -2)||(k === 'calm'&&diff < 2)||(k === 'push'&&diff))return '';
+if(!k||(k==='protect'&&diff!==1)||(k==='chase'&&diff!==-1)||
+(k==='hold'&&diff>-2)||(k==='calm'&&diff<2)||(k==='push'&&diff))return'';
 var f=T.flow(m,h);
 var approach=k === 'hold'?'break':k === 'protect'?(/^(xgT|shotT)$/.test(f)?'cover':'keep'):
-k === 'calm'?'keep':id === 'chase2'||id === 'chase75'||id === 'push85'?'urgent':'find';
+k==='calm'?'keep':id==='chase2'||id==='chase75'||id==='push85'?'urgent':'find';
 var advice=fresh(cur,approach,seed);
 if(!advice)return '';
 return T.pick(margin[k],seed).replace('#',Math.abs(diff))+ ' ' + advice;
@@ -436,13 +436,13 @@ T.coLine=function(k,x,seed,brief,line,cur){
 var lead=x.us - x.ts,late=x.min >= 80;
 if(k === 'press'){
 if(!count(x.since)||+x.since < 0||!num(x.u)||!num(x.v)||+x.u < 0||+x.v <= +x.u)return line;
-line=x.since + '분 이후 xG +' + x.u + ' 대 +' + x.v + '.';
+line=x.since+'분 이후 xG +'+x.u+' 대 +'+x.v+'.';
 }
-if(k === 'ontop'&&(!num(x.a)||!num(x.b)||+x.b < 0||+x.a <= +x.b||lead > 0))return line;
-if(!line||brief||/^var/.test(k)||(k !== 'press'&&k !== 'ontop'&&x.du + x.dt !== 1))return line;
+if(k==='ontop'&&(!num(x.a)||!num(x.b)||+x.b<0||+x.a<=+x.b||lead>0))return line;
+if(!line||brief||/^var/.test(k)||(k!=='press'&&k!=='ontop'&&x.du+x.dt!==1))return line;
 var playKey=k === 'press'?(lead < 0?'break':'cover'):
-lead > 1?(x.min < 55?'cover':'rest'):lead > 0?(late?'keep':'cover'):lead < 0&&late?'urgent':'find';
-return(line + ' ' + fresh(cur,playKey,Math.floor(seed / 3)+ x.min)).trim();
+lead>1?(x.min<55?'cover':'rest'):lead>0?(late?'keep':'cover'):lead<0&&late?'urgent':'find';
+return(line+' '+fresh(cur,playKey,Math.floor(seed/3)+x.min)).trim();
 };
 T.coRead=function(d,m,mh,cur,min,us,ts,seed,noSub){
 var used=cur.t3Used||{},lead=us - ts,second=/second|2nd|2h|후반/i.test(m.period),
@@ -472,7 +472,7 @@ if(!fact[kind])return;
 var gap=lead?(Math.abs(lead)=== 1?'한':Math.abs(lead)=== 2?'두':Math.abs(lead))+
 (Math.abs(lead)<= 2?' 골 ':'골 ')+(lead > 0?'앞서 있어요.':'뒤져 있어요.'):'동점이에요.';
 var push=phase === 'added'||phase === 'late';
-if(!key)key=lead > 0?(push||phase === 'firstEnd'||phase === 'addedFirst'?'keep':'cover'):lead < 0&&push?'urgent':'find';
+if(!key)key=lead>0?(push||phase==='firstEnd'||phase==='addedFirst'?'keep':'cover'):lead<0&&push?'urgent':'find';
 var line=dealt(fact[kind],seed),head=line.replace('#',gap);
 if(name)head=Y.esc(name)+ ', ' + head;
 if(fact[kind].indexOf(line)>=6)return{k:'touch',cls:'chat',t3:kind,cid:cid,
