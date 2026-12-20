@@ -18,9 +18,11 @@ for(const edition of ['ai/SeasonRecapAI','basic/SeasonRecap']){
     localStorage:{getItem:k=>k===career?stored:null}};
   let stored='', writes=0, fail=false;
   Y.saveJson=(k,v)=>{assert.equal(k,career);if(fail)return false;stored=JSON.stringify(v);writes++;return true;};
+  const buyGuard=fan.match(/\bnoBuy\s*:\s*(function\s*\(\s*\)\s*\{[^{}]*\})/);
+  assert(buyGuard,'live shop purchase guard');
   vm.runInNewContext(part('function noPay()', 'var esc=')+
     part('function shLedgerKey()', 'function shLedgerSync()')+
-    'this.noBuy='+part('noBuy: function ()', '/* buy-replay-v1').slice('noBuy: '.length)+';',fixture);
+    'this.noBuy='+buyGuard[1]+';',fixture);
   const X=Y.shop.__x={shop:()=>s, CUR:{per:1000}, hide:{}, hideIt:{},
     item:()=>['museum','클럽 박물관 한 칸',30000000], noPay:fixture.noPay, noBuy:fixture.noBuy,
     bridge:{family:()=>false,key:fixture.shLedgerKey,store:fixture.shStore}};

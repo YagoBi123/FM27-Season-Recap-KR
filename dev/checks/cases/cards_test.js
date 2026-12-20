@@ -58,7 +58,10 @@ m.date='2028-02-02';m.hs='0';m.as='0';m.time='01:00';m.period='FirstHalf';m.hMen
 let sh=box.gsLive(d,now);assert.equal(sh.pages[sh.i].nk.id,'t3rival');
 m.time='05:00';now+=5000;sh=box.gsLive(d,now);
 assert.equal(sh.pages[sh.i].nk.id,'t3open');
-assert.ok(sh.pages.find(x=>x.t==='card').talk3);assert.ok(sh.pages.find(x=>x.t==='flow').talk3);
+assert.ok(sh.pages.find(x=>x.t==='card').talk3);
+assert.ok(!sh.pages.some(x=>x.t==='flow'),'four minutes and no new shots');
+m.time='06:00';m.hStats.TotalShots+=3;m.aStats.TotalShots+=1;now+=5000;sh=box.gsLive(d,now);
+assert.ok(sh.pages.find(x=>x.t==='flow').talk3,'five minutes and four shots from both sides');
 m.time='09:00';m.hStats.ExpectedGoals=' ';now+=5000;sh=box.gsLive(d,now);assert.ok(!sh.pages.some(x=>x.mid||x.t==='flow'))
 m.time='10:00';m.hs='';m.as='';m.hMen=[];now+=16000;
 let old=M._S.vis0,cell=M.board(d,'any');

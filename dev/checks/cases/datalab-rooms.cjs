@@ -101,7 +101,7 @@ for (const dir of editions) {
   nav.go('@report');flush();press('4');assert.equal(nav.route().key,'@report');
   nav.go('lab');flush();
   const search=read(dir,'mod-find.js');
-  const screens=vm.runInNewContext(search.slice(search.indexOf('var ALIAS ='),search.indexOf('function people('))+'screens()',context);
+  const screens=vm.runInNewContext(search.slice(search.search(/var ALIAS\s*=/),search.indexOf('function people('))+'screens()',context);
   assert.equal(screens.filter(s=>s.s==='시즌 데이터').length,season.length);
   assert.equal(screens.filter(s=>s.s==='결산·커리어').length,career.length);
   screens.find(s=>s.t==='지난 시즌 기록').go();flush();assert.equal(nav.route().key,'trophy@year');
