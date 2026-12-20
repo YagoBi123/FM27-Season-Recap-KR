@@ -175,6 +175,12 @@
   function skipText(n) { return n ? ' · 맞지 않는 애드온 설정 ' + n + '개는 건너뛰었어요' : ''; }
 
   function mine(k, w) {
+    if (k.indexOf('yagobi.scobs.') === 0) return k === 'yagobi.scobs.' + (w.id || w.c || w.club);
+    if (k.indexOf('yagobi.slprof.') === 0) return k === 'yagobi.slprof.' + (w.id || w.c || w.club);
+    if (k.indexOf('yagobi.scout.') === 0) return k === 'yagobi.scout.' + (w.id || w.c || w.club);
+    if (k.indexOf('yagobi.slxp.') === 0) return k === 'yagobi.slxp.' + (w.id || w.c || w.club);
+    if (k.indexOf('yagobi.desk10.') === 0) return k === 'yagobi.desk10.' + (w.id || w.c || w.club);
+    if (k.indexOf('yagobi.slxr.') === 0) return k === 'yagobi.slxr.' + (w.id || w.c || w.club);
     if (k.indexOf(ADDON) === 0) return addonMine(k, w.id || w.c || w.club);
     if (k.indexOf(T4) === 0) return !!(w.id || w.c) && k === T4 + (w.id || w.c);
     if (k.indexOf('yagobi.') !== 0 || SKIP.test(k)) return false;
@@ -255,6 +261,12 @@
     var career = (opt.replace || who(Y.data && Y.data())).id;
     var skip = scrubAddons(items,opt.allSaves ? null : career), cb0 = cb; cb = function (r) { if (r && r.ok) r.addonSkip = skip; cb0(r); };
     var copy = Object.assign({},items);
+    if (!opt.allSaves) Object.keys(copy).forEach(function (k) { if (k.indexOf('yagobi.scobs.') === 0 && k !== 'yagobi.scobs.' + career) delete copy[k]; });
+    if (!opt.allSaves) Object.keys(copy).forEach(function (k) { if (k.indexOf('yagobi.slprof.') === 0 && k !== 'yagobi.slprof.' + career) delete copy[k]; });
+    if (!opt.allSaves) Object.keys(copy).forEach(function (k) { if (k.indexOf('yagobi.scout.') === 0 && k !== 'yagobi.scout.' + career) delete copy[k]; });
+    if (!opt.allSaves) Object.keys(copy).forEach(function (k) { if (k.indexOf('yagobi.slxp.') === 0 && k !== 'yagobi.slxp.' + career) delete copy[k]; });
+    if (!opt.allSaves) Object.keys(copy).forEach(function (k) { if (k.indexOf('yagobi.desk10.') === 0 && k !== 'yagobi.desk10.' + career) delete copy[k]; });
+    if (!opt.allSaves) Object.keys(copy).forEach(function (k) { if (k.indexOf('yagobi.slxr.') === 0 && k !== 'yagobi.slxr.' + career) delete copy[k]; });
     toonFilter(copy,career);
     if (copy[T4 + career] != null) return toonTransfer({items:copy,toon4:opt.toon4,toon4Digest:opt.toon4Digest},career,true)
       .then(function () { applyReady(copy,mdet,opt,cb); },function () { cb({ok:false,why:'toon4'}); });

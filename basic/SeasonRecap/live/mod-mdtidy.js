@@ -479,24 +479,15 @@
   // previewCard is home-first. Show the managed club first in ALL hero fields, including the score.
   function hero(src, d, g, P, folds) {
     const sides = many(src, '.pv .pv-side'), odds = one(src, '.preview .odds');
-    const labels = many(odds, '.olab b'), bars = many(odds, '.obar i');
     const score = text(one(odds, '.omore b')).split('-');
-    if (!g.home) { sides.reverse(); labels.reverse(); bars.reverse(); score.reverse(); }
+    if (!g.home) { sides.reverse(); score.reverse(); }
     const mid = div('mt-mid');
-    if (odds && labels.length === 3 && bars.length === 3) {
+    if (odds) {
       // These are matchOdds.xg/xga (already ours first), independent of the edition's label order.
       const xg = (odds.dataset.mdXg || '').split(' ');
       if (xg.length === 2 && xg.every(Boolean)) {
         mid.append(div('mt-xg', node('b', '', xg[0]), node('span', '', '예상 득점 (xG)'), node('b', '', xg[1])));
       }
-      const strip = div('mt-bar'), probs = div('mt-probs');
-      ['우리 승', '무승부', '상대 승'].forEach((title, i) => {
-        const bar = node('i');
-        bar.style.flexGrow = String(parseFloat(bars[i].style.width) || 0);
-        strip.append(bar);
-        probs.append(node('span', '', title + ' ', labels[i]));
-      });
-      mid.append(probs, strip);
       if (score.length === 2) mid.append(node('small', '', '가장 유력한 스코어 ' + score.join('–')));
       const detail = one(odds, '.odetail');
       if (detail) {
@@ -727,7 +718,7 @@
       if (when && who && chance) game.replaceChildren(node('b','',text(when)),text(who),node('small','',text(chance)));
       bar.append(game);
     });
-    return card('Run-in','앞으로 ' + games.length + '경기','색 = 우리 승리 확률',
+    return card('Run-in','앞으로 ' + games.length + '경기','상대와 경기 일정',
       bar,foot(text(one(src,'.hx-cap span')),...actions));
   }
   const titles = {readiness:'출전 점검 · 경기 감각',xi:'선발 비교 · 설명',odds:'확률 자세히',map:'지난 맞대결 상대 지도',

@@ -104,6 +104,12 @@
   function skipText(n) { return n ? ' · 맞지 않는 애드온 설정 ' + n + '개는 건너뛰었어요' : ''; }
 
   function mine(k, w) {
+    if (k.indexOf('yagobi.scobs.') === 0) return !!(w.id || w.c || w.club) && k === 'yagobi.scobs.' + (w.id || w.c || w.club);
+    if (k.indexOf('yagobi.slprof.') === 0) return !!(w.id || w.c || w.club) && k === 'yagobi.slprof.' + (w.id || w.c || w.club);
+    if (k.indexOf('yagobi.scout.') === 0) return !!(w.id || w.c || w.club) && k === 'yagobi.scout.' + (w.id || w.c || w.club);
+    if (k.indexOf('yagobi.slxp.') === 0) return !!(w.id || w.c || w.club) && k === 'yagobi.slxp.' + (w.id || w.c || w.club);
+    if (k.indexOf('yagobi.desk10.') === 0) return !!(w.id || w.c || w.club) && k === 'yagobi.desk10.' + (w.id || w.c || w.club);
+    if (k.indexOf('yagobi.slxr.') === 0) return !!(w.id || w.c || w.club) && k === 'yagobi.slxr.' + (w.id || w.c || w.club);
     if (k.indexOf(ADDON) === 0) return addonMine(k, w.id || w.c || w.club);
     if (k.indexOf('yagobi.') !== 0 || SKIP.test(k)) return false;
     if (k.indexOf('yagobi.outlets.full.') === 0) return !!w.id && k === 'yagobi.outlets.full.' + w.id;
@@ -176,8 +182,17 @@
   // items: {key: string}. mdet: {matchesKey: {id: pts}}. opt.replace: a save whose other keys are removed (a snapshot restore).
   function apply(items, mdet, opt, cb) {
     opt = opt || {}; mdet = mdet || {};
-    var skip = scrubAddons(items,opt.allSaves ? null : (opt.replace || who(Y.data && Y.data())).id), cb0 = cb; cb = function (r) { if (r && r.ok) r.addonSkip = skip; cb0(r); };
-    var W = {}, keys = Object.keys(items || {}).filter(function (k) { return typeof items[k] === 'string' && k.indexOf('yagobi.') === 0 && (!SKIP.test(k) || k === 'yagobi.coach.photo' || k.indexOf('yagobi.yphoto.') === 0); });
+    var career = opt.allSaves ? null : (opt.replace || who(Y.data && Y.data())).id;
+    var skip = scrubAddons(items,career), cb0 = cb; cb = function (r) { if (r && r.ok) r.addonSkip = skip; cb0(r); };
+    var W = {}, keys = Object.keys(items || {}).filter(function (k) {
+      if (!opt.allSaves && k.indexOf('yagobi.scobs.') === 0 && (!career || k !== 'yagobi.scobs.' + career)) return false;
+      if (!opt.allSaves && k.indexOf('yagobi.slprof.') === 0 && (!career || k !== 'yagobi.slprof.' + career)) return false;
+      if (!opt.allSaves && k.indexOf('yagobi.scout.') === 0 && (!career || k !== 'yagobi.scout.' + career)) return false;
+      if (!opt.allSaves && k.indexOf('yagobi.slxp.') === 0 && (!career || k !== 'yagobi.slxp.' + career)) return false;
+      if (!opt.allSaves && k.indexOf('yagobi.desk10.') === 0 && (!career || k !== 'yagobi.desk10.' + career)) return false;
+      if (!opt.allSaves && k.indexOf('yagobi.slxr.') === 0 && (!career || k !== 'yagobi.slxr.' + career)) return false;
+      return typeof items[k] === 'string' && k.indexOf('yagobi.') === 0 && (!SKIP.test(k) || k === 'yagobi.coach.photo' || k.indexOf('yagobi.yphoto.') === 0);
+    });
     if (!keys.length) return cb({ ok: false, why: 'empty' });
     keys.forEach(function (k) { W[k] = items[k]; });
     // report charts: into IndexedDB first, so the localStorage copy is the slim one
