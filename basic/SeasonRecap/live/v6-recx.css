@@ -253,3 +253,15 @@ body.v6.yg5 .sr-ov .book .bk-tabs button.on{background:#24517b;color:white}
 #view-records .pm-ranked .pm-lg-art{min-height:120px}
 @media(max-width:820px){#view-records .pm-ranked .pm-lg-b{grid-template-columns:1fr}#view-records .pm-ranked .pm-lg-art{display:none}}
 #view-records :is(.tz-k,.yk-tag,.yk-sub),#view-records .sfa-leg.lt span,#view-records .sfa-leg.lt,#view-records .sfa-opp,#view-records .in-tab th,#view-records .in-s,#view-records .in-tab .in-gh td{font-size:12px!important}
+
+#view-trophy .lg-tbl .tbl-wrap>table{width:auto;table-layout:auto;margin:auto}
+#view-trophy .lg-tbl .tbl-wrap :is(th,td){padding-inline:.48em;width:auto}
+#view-trophy .lg-tbl th:is(:first-child,:nth-child(n+4):nth-child(-n+8)){text-align:right}
+@media(min-width:1460px){
+ body.v6.yg5 #view-trophy.on:has(>.lg-boards+.lg-tbl){
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:14px;align-items:start;
+  &>*{grid-column:1/-1;min-width:0}
+  &>.lg-boards{grid-column:1;grid-template-columns:repeat(2,minmax(0,1fr));order:0}
+  &>.lg-tbl{grid-column:2;order:0}
+ }
+}

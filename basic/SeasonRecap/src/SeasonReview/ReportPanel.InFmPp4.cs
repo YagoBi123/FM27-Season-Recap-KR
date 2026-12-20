@@ -402,6 +402,7 @@ namespace SeasonReview
             public string DrawnName;
             public float NameSpace, NameSize;
             public bool? Keeper;
+            public bool Podium;
             public bool TableRow;   // Position text is bound separately, including layouts with no position chip.
             public (int Count, int Rank, int Row, int Rows, bool Narrow)? Geometry;
             public float LastRating = -2;
@@ -689,22 +690,25 @@ namespace SeasonReview
             P4Paint(v.Pod, Set51.Sub, P4Tone.Head);
             for (int i = 0; i < 3; i++)
             {
-                var tile = v.Top[i] = new Pp4Tile();
+                var tile = v.Top[i] = new Pp4Tile { Podium = true };
                 tile.Root = P4Box(v.Pod, 38 * u, false, 4 * u);
                 P4Grow(tile.Root);
                 if (i > 0) tile.Root.style.marginLeft = 3 * u;
                 tile.Root.style.justifyContent = Justify.Center;
                 P4Paint(tile.Root, Set51.Cell, P4Tone.Cell);
                 Round(tile.Root, 5 * u);
-                P4Text(tile.Root, i == 0 ? "오늘 1위" : i == 1 ? "2위" : "3위", 11.5f, i == 0 ? P4Amber : P4Muted, i == 0 ? P4Tone.Accent : P4Tone.Dim, true);
-                var data = P4Box(tile.Root, 17 * u, true);
-                tile.Name = BuildPp4Name(data, u);
-                P4Grow(tile.Name);
-                P4TrackName(tile, 13);
-                tile.Rating = P4Text(data, "", 12, Color.white, true, true);
+                // Keep the surname on its own line, even on a narrow three-place podium.
+                var rank = P4Box(tile.Root, 17 * u, true);
+                string place = i == 0 ? (v.Width < 300 * u ? "1위" : "오늘 1위") : i == 1 ? "2위" : "3위";
+                P4Grow(P4Text(rank, place, 11.5f, i == 0 ? P4Amber : P4Muted, i == 0 ? P4Tone.Accent : P4Tone.Dim, true));
+                tile.Rating = P4Text(rank, "", 12, Color.white, true, true);
                 tile.Rating.enableRichText = true;
                 tile.Rating.style.width = 32 * u;
                 tile.Rating.style.height = 17 * u;
+                tile.Name = BuildPp4Name(P4Box(tile.Root, 17 * u, true), u);
+                tile.Name.style.marginRight = 0;
+                P4Grow(tile.Name);
+                P4TrackName(tile, 13);
                 P4Rate(tile);
                 P4Click(tile.Root, () => P4Select(v, tile));
                 yield return ("pp", "BuildMvp");
@@ -1210,7 +1214,15 @@ namespace SeasonReview
                     width = BandEm(value);
                     if (floor * width > room)
                     {
-                        value = P4Initials(tile.NameCache.StartsWith("#", StringComparison.Ordinal) ?
+                        if (tile.Podium)
+                        {
+                            // Retain a readable surname, never a bare monogram. The label
+                            // already has end ellipsis for unusually narrow user sizes.
+                            int dash = value.IndexOf('-');
+                            if (dash > 1 && dash + 1 < value.Length)
+                                value = StringInfo.GetNextTextElement(value) + "." + value.Substring(dash);
+                        }
+                        else value = P4Initials(tile.NameCache.StartsWith("#", StringComparison.Ordinal) ?
                             value : tile.NameCache);
                         width = BandEm(value);
                     }

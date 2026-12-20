@@ -573,11 +573,21 @@ namespace SeasonReview
             var standings = f.Window(f.TableCount);
             bool paired = BookWidth >= 930f && standings.Length > 16 && RxHeight < standings.Length * RxLedgerHeight + 110f;
             var frame = RxLine(host);
+            // Use the chapter viewport, never a fixed pixel height. Keep small pages scrollable.
+            bool fill = RxFillPage(host, frame);
             var left = RxStack(frame, 1.22f);
-            var side = RxTwoColumns ? RxStack(frame, 1f, RxGap) : left;
+            bool split = RxTwoColumns && (Rx.Data.Home?.Played > 0 || Rx.Data.Away?.Played > 0 ||
+                Rx.Data.Upcoming.Count > 0 || Rx.Data.Matches.Any(m => !m.Friendly));
+            var side = split ? RxStack(frame, 1f, RxGap) : left;
             var grid = RxCard(left, Rx.Data.ReadyForFinalReview ? "리그 최종 순위" : "리그 전체 순위", 0f,
                 standings.Length + "팀   /   " + Rx.Data.Division);
             var lanes = RxLine(grid);
+            if (fill)
+            {
+                grid.style.flexGrow = new StyleFloat(1f);
+                lanes.style.flexGrow = new StyleFloat(1f);
+                lanes.style.alignItems = new StyleEnum<Align>(Align.Stretch);
+            }
             int count = paired ? (standings.Length + 1) / 2 : standings.Length;
             int ceiling = Math.Max(1, standings.Max(q => q.Points ?? 0));
             var zones = Rx.Doc.Sections.Where(q => q.Id == "league" || q.Id == "now")
@@ -591,6 +601,7 @@ namespace SeasonReview
                     var q = k < 0 ? null : standings[ix];
                     bool mine = q?.IsOurs == true;
                     var row = RxLedgerLine(lane, k, mine);
+                    if (fill && k >= 0) RxGrowRow(row);
                     string zone = q != null && zones != null && zones.Rows[ix].Contains(q.Team) &&
                         zones.RowZones.TryGetValue(ix, out var mark) ? Convert.ToString(mark) : null;
                     Color ink = mine ? SeasonGold : k < 0 ? DimColor : TextColor;
@@ -608,6 +619,11 @@ namespace SeasonReview
                         BookCell(row, k < 0 ? "승" : q.Record?.Won.ToString(), .7f, true, ink);
                         BookCell(row, k < 0 ? "무" : q.Record?.Drawn.ToString(), .7f, true, ink);
                         BookCell(row, k < 0 ? "패" : q.Record?.Lost.ToString(), .7f, true, ink);
+                        if (BookWidth >= 1210f)
+                        {
+                            BookCell(row, k < 0 ? "득" : q.Record?.GoalsFor.ToString(), .76f, true, ink);
+                            BookCell(row, k < 0 ? "실" : q.Record?.GoalsAgainst.ToString(), .76f, true, ink);
+                        }
                         BookCell(row, k < 0 ? "득실차" : (q.Record?.GoalsFor - q.Record?.GoalsAgainst)?.ToString(), 1.25f, true, ink);
                     }
                     var meter = RxStack(row, 1.2f, 5f);
@@ -661,6 +677,19 @@ namespace SeasonReview
                 }
             }
             if (cupMatches.Length == 0 || BookMore >= 2) BookGames(side, 4 + BookMore, RxGap);
+            // Reserve headings and navigation before using spare rows for actual league results.
+            if (fill && split)
+            {
+                int cupRows = cupMatches.Length == 0 ? 0 :
+                    4 + cupMatches.Select(m => m.Competition).Distinct().Count() + Math.Min(cupMatches.Length, 5 + BookMore);
+                int games = cupMatches.Length == 0 || BookMore >= 2
+                    ? Math.Min(4 + BookMore, Rx.Data.Upcoming.Count > 0 ? Rx.Data.Upcoming.Count : Rx.Data.Matches.Count(g => !g.Friendly)) : 0;
+                int available = (int)(RxHeight / RxLedgerHeight) - cupRows - games - 14;
+                if (available >= 2 && f.KeyRounds.Length > 0)
+                    RxFlowKeys(side, Math.Min(available, 8), RxGap);
+                if (f.Matches.Length > 0 && count < 12 && RxHeight > 24f * RxLedgerHeight)
+                    RxFlowDetail(left, RxGap);
+            }
             if (BookMore >= 4 && f.Months.Length > 0) RxFlowMonths(left, RxGap, .53f);
             RxDetailLink(side, "league", "대회 상세");
         }

@@ -583,52 +583,52 @@
       + '<span>' + (n ? '저장한 공식전 ' + n + '경기　·　' + sum('w') + '승　' + sum('dr') + '무　' + sum('loss') + '패' : '공식전을 저장하면 승·무·패를 집계해요.') + '</span>'
       + '<div class="cyr-links">' + rg('v:trophy@room','트로피룸') + rg('v:wiki','클럽 위키') + rg('v:diary','다이어리') + rg('v:mcard','감독 카드') + '</div></section>';
   }
-  function yearTable(rows,sel) {
-    return '<section class="cyr-card cyr-list">' + yh('모든 시즌','<small>행을 누르면 그 시즌 결산이 열려요.</small>')
-      + '<div class="cyr-scroll"><table><thead><tr>' + ['시즌','구단','리그','순위','승점','결과','기록 출처'].map(function (s) { return '<th scope="col">' + s + '</th>'; }).join('')
-      + '</tr></thead><tbody>' + rows.map(function (r,i) {
-        return '<tr' + (i === sel ? ' class="cyr-on"' : '') + '><td><button type="button" data-yropen="' + yt(r.id) + '" aria-label="' + yt(r.season + ' ' + r.club + ' 시즌 결산') + '">' + yt(r.season) + '</button></td>'
-          + [r.club || '구단 미확인',r.division || '리그 미확인',r.position || '미집계',r.points ?? '미제공',r.result].map(function (t) { return '<td>' + yt(t) + '</td>'; }).join('')
-          + '<td>' + ytag(r) + '</td></tr>';
-      }).join('') + '</tbody></table></div></section>';
-  }
-  var activeYear;
-  function yearbook(d) {
-    var rows = yearRows(d);
-    if (!rows.length) return '<div class="cyr-note">시즌 정보가 들어오면 커리어 연감이 열려요.</div>';
-    var id = JSON.stringify([d.career,d.club,d.season]), sel = activeYear && activeYear.id === id ? rows.findIndex(function (s) { return s.id === activeYear.season; }) : -1;
-    if (sel < 0) sel = Math.max(0,rows.length - (rows[rows.length-1].open ? 2 : 1));
-    activeYear = {id:id,season:rows[sel].id,rows:rows};
-    if (rows.length > 4) requestAnimationFrame(function () {
-      var view = document.getElementById('view-trophy'), wrap = view && view.querySelector('.cyr-wrap');
-      if (view && view._yagobiSame) return;   // Fable M-1: an unchanged page keeps the user's scroll
-      if (wrap && activeYear.rows === rows) centerYear(wrap,rows,sel);
-    });
-    const heading=document.body?.classList?.contains('yg5') ? (rows.length===1 && rows[0].open ? '첫 시즌을 기록하고 있어요' : '지난 시즌 기록') : '커리어 연감';
-    return '<div class="cyr-wrap"><div class="cyr-title"><h2>' + heading + '</h2><span>' + yt(rows[sel].club) + '</span>'
-      + '<details><summary>기록 범위 보기</summary><p>설치 전에는 FM에 남은 기록만 보여요. 야고비가 모은 경기는 저장된 공식전만 집계해요. 출처가 불확실하면 요약으로 표시해요.</p></details></div>'
-      + '<div class="cyr-grid">' + yearGrid(rows,sel) + '</div><div class="cyr-foot">설치 전에는 FM에 남은 자료만 볼 수 있어요. 야고비가 모은 경기의 자세한 기록은 저장한 구간만 보여요.</div></div>';
-  }
-  function yearGrid(rows,i) {
-    return yearChart(rows,i) + yearDetail(rows,i) + yearTable(rows,i) + yearClub(rows,i);
-  }
-  document.addEventListener('click', function (e) {
-    var b = e.target.closest && e.target.closest('[data-yrpick],[data-yropen]'), wrap = b && b.closest('.cyr-wrap');
-    if (!wrap || !activeYear) return;
-    if (b.hasAttribute('data-yropen')) { Y.reviewOpen('home',b.dataset.yropen); return; }
-    var i = Number(b.dataset.yrpick), rows = activeYear.rows;
-    if (!rows[i]) return;
-    activeYear.season = rows[i].id;
-    wrap.querySelector('.cyr-title span').textContent = rows[i].club;
-    wrap.querySelector('.cyr-grid').innerHTML = yearGrid(rows,i);
-    var current = wrap.querySelector('.cyr-chart [aria-pressed=true]') || wrap.querySelector('[data-yropen]');
-    current.focus({preventScroll:true});
-    centerYear(wrap,rows,i);
-  });
-  function centerYear(wrap,rows,i) {
-    var pan = wrap.querySelector('.cyr-pan'), tab = wrap.querySelector('.cyr-scroll');
-    if (pan) pan.scrollLeft = (i+.5)*pan.scrollWidth/rows.length - pan.clientWidth/2;
-    var selected = tab.querySelector('.cyr-on');
+	function yearTable(rows,sel) {
+		return '<section class="cyr-card cyr-list">' + yh('모든 시즌','<small>행을 누르면 그 시즌 결산이 열려요.</small>')
+			+ '<div class="cyr-scroll"><table><thead><tr>' + ['시즌','구단','리그','순위','승점','결과','기록 출처'].map(function (s) { return '<th scope="col">' + s + '</th>'; }).join('')
+			+ '</tr></thead><tbody>' + rows.map(function (r,i) {
+				return '<tr' + (i === sel ? ' class="cyr-on"' : '') + '><td><button type="button" data-yropen="' + yt(r.id) + '" aria-label="' + yt(r.season + ' ' + r.club + ' 시즌 결산') + '">' + yt(r.season) + '</button></td>'
+					+ [r.club || '구단 미확인',r.division || '리그 미확인',r.position || '미집계',r.points ?? '미제공',r.result].map(function (t,i) { return '<td>'+(!i&&r.club?Y.teamLogo?.(Y.state.data,r.club)||'':'') + yt(t) + '</td>'; }).join('')
+					+ '<td>' + ytag(r) + '</td></tr>';
+			}).join('') + '</tbody></table></div></section>';
+	}
+	var activeYear;
+	function yearbook(d) {
+		var rows = yearRows(d);
+		if (!rows.length) return '<div class="cyr-note">시즌 정보가 들어오면 커리어 연감이 열려요.</div>';
+		var id = JSON.stringify([d.career,d.club,d.season]), sel = activeYear && activeYear.id === id ? rows.findIndex(function (s) { return s.id === activeYear.season; }) : -1;
+		if (sel < 0) sel = Math.max(0,rows.length - (rows[rows.length-1].open ? 2 : 1));
+		activeYear = {id:id,season:rows[sel].id,rows:rows};
+		if (rows.length > 4) requestAnimationFrame(function () {
+			var view = document.getElementById('view-trophy'), wrap = view && view.querySelector('.cyr-wrap');
+			if (view && view._yagobiSame) return;   // Fable M-1: an unchanged page keeps the user's scroll
+			if (wrap && activeYear.rows === rows) centerYear(wrap,rows,sel);
+		});
+		const heading=document.body?.classList?.contains('yg5') ? (rows.length===1 && rows[0].open ? '첫 시즌을 기록하고 있어요' : '지난 시즌 기록') : '커리어 연감';
+		return '<div class="cyr-wrap"><div class="cyr-title"><h2>' + heading + '</h2><span>' + yt(rows[sel].club) + '</span>'
+			+ '<details><summary>기록 범위 보기</summary><p>설치 전에는 FM에 남은 기록만 보여요. 야고비가 모은 경기는 저장된 공식전만 집계해요. 출처가 불확실하면 요약으로 표시해요.</p></details></div>'
+			+ '<div class="cyr-grid">' + yearGrid(rows,sel) + '</div><div class="cyr-foot">설치 전에는 FM에 남은 자료만 볼 수 있어요. 야고비가 모은 경기의 자세한 기록은 저장한 구간만 보여요.</div></div>';
+	}
+	function yearGrid(rows,i) {
+		return yearChart(rows,i) + yearDetail(rows,i) + yearTable(rows,i) + yearClub(rows,i);
+	}
+	document.addEventListener('click', function (e) {
+		var b = e.target.closest && e.target.closest('[data-yrpick],[data-yropen]'), wrap = b && b.closest('.cyr-wrap');
+		if (!wrap || !activeYear) return;
+		if (b.hasAttribute('data-yropen')) { Y.reviewOpen('home',b.dataset.yropen); return; }
+		var i = Number(b.dataset.yrpick), rows = activeYear.rows;
+		if (!rows[i]) return;
+		activeYear.season = rows[i].id;
+		wrap.querySelector('.cyr-title span').textContent = rows[i].club;
+		wrap.querySelector('.cyr-grid').innerHTML = yearGrid(rows,i);
+		var current = wrap.querySelector('.cyr-chart [aria-pressed=true]') || wrap.querySelector('[data-yropen]');
+		current.focus({preventScroll:true});
+		centerYear(wrap,rows,i);
+	});
+	function centerYear(wrap,rows,i) {
+		var pan = wrap.querySelector('.cyr-pan'), tab = wrap.querySelector('.cyr-scroll');
+		if (pan) pan.scrollLeft = (i+.5)*pan.scrollWidth/rows.length - pan.clientWidth/2;
+		var selected = tab.querySelector('.cyr-on');
     tab.scrollTop = selected.offsetTop - tab.clientHeight/2;
   }
   Y.mods.chron = { top: top, model: model, yearRows: yearRows, yearbook: yearbook };

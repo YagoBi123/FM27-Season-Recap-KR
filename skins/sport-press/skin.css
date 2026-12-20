@@ -248,9 +248,9 @@ body.v6.yg5 #y5Desk{
  & .yd-standing{height:auto;min-height:1.9em;padding:3px 7px;line-height:1.32}
  & .yd-standing.yd-label{background:var(--s7-soft);position:sticky;top:0;z-index:1;color:var(--s7-muted)}
  & .yd-mine{color:var(--s7-key);background:var(--s7-soft)}
- & .yd-form i{background:#e4ede9;color:#114736;font-size:12px}
- & .yd-form i[data-res=L]{background:#f5dee2;color:#721c2a}
- & .yd-form i[data-res=D]{background:#e4e7ef;color:#293746}
+ & .yd-form i{background:#00432f;color:#fff;font-size:14px;width:1.45em}
+ & .yd-form i[data-res=L]{background:#83182b}
+ & .yd-form i[data-res=D]{background:#28394e}
  & .yd-row,& .yd-result{padding:5px 10px;min-height:2em}
  & .yd-vs{min-height:128px;background:var(--s7-soft);color:var(--s7-ink)}
  & .yd-vs :is(b,span,strong){color:var(--s7-ink)}

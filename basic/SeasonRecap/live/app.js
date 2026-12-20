@@ -6899,77 +6899,77 @@ try{ window.addEventListener('resize', function () { if (!zoomAuto()) return; va
     var y = d.youth || {}, ps = (y.players || []).filter(function (p) { return p && p.name && !p.borrowed; }), st = yStore(d);
     if (!ps.length) return '<div class="card"><p class="empty">유소년 선수 정보를 읽으면 육성 보드가 채워져요.</p></div>';
     var sel = ps.filter(function (p) { return yKey(p) === state.ydevSel; })[0] || ps.slice().sort(function (a, b) { return (b.score || b.ovr || 0) - (a.score || a.ovr || 0); })[0]; state.ydevSel = yKey(sel);
-    var info = ps.map(function (p) { return { p: p, pace: yPace(d, p), v: yVerdict(d, p), plan: st.plan[yKey(p)] || null }; });
-    var when = intakeWhen(d, y);
-    var G = { G: 0, D: 0, M: 0, A: 0 }, GK = { G: '골키퍼', D: '수비', M: '미드필더', A: '공격' }, need = { G: 3, D: 8, M: 7, A: 6 };
-    (d.squad || []).concat(ps.filter(function (p) { return !p.firstTeam; }).map(function (p) { return { pos: p.pos, keeper: /GK/.test(p.pos || '') }; })).forEach(function (p) { var g = p.keeper ? 'G' : cardGroupOf(String(p.pos || '').replace(/\s*\(.*\)/, '')); if (G[g] != null) G[g]++; });
-    var thin = Object.keys(G).filter(function (k) { return G[k] < need[k]; }).map(function (k) { return GK[k] + ' ' + G[k] + '명'; });
-    var intake = '<div class="card yd-in"><h3>다음 입단<small>' + esc(when.status) + '</small></h3><div class="yd-cnt"><b>' + (when.left || '–') + '</b><span>' + (y.candidates ? '후보 ' + y.candidates + '명' : '후보 정보 없음') + '</span></div>' + (y.previewValid && y.previewTitle ? '<p><b>' + esc(y.previewTitle) + '</b>' + (y.previewText ? '<br>' + esc(y.previewText) : '') + '</p>' : '') + '<p class="yd-want">' + (thin.length ? '🧩 인원이 적은 자리: <b>' + esc(thin.join(' · ')) + '</b> — 이 자리 후보를 눈여겨보세요' : '🧩 포지션별 인원은 고른 편이에요') + '</p></div>';
-    var up = info.filter(function (x) { return x.pace[1] === 'good'; }).slice(0, 4), stall = info.filter(function (x) { return x.pace[1] === 'bad'; }).slice(0, 4);
-    var mini = function (x, note, cls) { return '<div class="fm-row" data-ydevsel="' + esc(yKey(x.p)) + '">' + faceHtml(x.p.id, x.p.name, 'face xs', 'me') + '<b>' + esc(lastName(x.p.name)) + '</b><span>' + esc(note) + '</span><em class="' + (cls || '') + '">' + x.p.ovr + '</em></div>'; };
-    var growth = '<div class="card"><h3>요즘 성장<small>달마다 능력을 기억해서 비교</small></h3><div class="fm-cols"><div><h4>📈 잘 크는 선수</h4>' + (up.map(function (x) { return mini(x, x.pace[2], 'up'); }).join('') || '<p class="empty">아직 없어요</p>') + '</div><div><h4>⏸️ 멈춘 선수</h4>' + (stall.map(function (x) { return mini(x, x.pace[2], 'dn'); }).join('') || '<p class="empty">없어요 👍</p>') + '</div></div></div>';
-    var todo = info.filter(function (x) { return x.v[1] === 'warn' || x.v[1] === 'bad' || /승격|복귀/.test(x.v[0]); }).slice(0, 6);
-    var decide = '<div class="card"><h3>결정이 필요한 선수<small>' + todo.length + '명</small></h3>' + (todo.map(function (x) { return mini(x, x.v[0] + ' — ' + x.v[2], x.v[1] === 'good' ? 'up' : x.v[1] === 'bad' ? 'dn' : ''); }).join('') || '<p class="empty">지금 급한 결정은 없어요.</p>') + '</div>';
-    var bq = state.ydevQ || (state.ydevQ = { sort: 'ovr', open: {} }), moves = st.move || (st.move = {});
-    var COLS = [['youth', '유스', '🌱', function (p) { return !p.firstTeam && !p.onLoan; }], ['loan', '임대', '✈️', function (p) { return p.onLoan; }],
-      ['rot', '1군 로테이션', '🔄', function (p) { return p.firstTeam && !p.onLoan && (p.share || 0) < 50; }], ['start', '주전', '⭐', function (p) { return p.firstTeam && !p.onLoan && (p.share || 0) >= 50; }]];
-    var colOf = function (p) { for (var i = 0; i < COLS.length; i++) if (COLS[i][3](p)) return COLS[i][0]; return 'youth'; };
-    var SORTS = { ovr: ['능력순', function (a, b) { return b.p.ovr - a.p.ovr; }], grow: ['성장순', function (a, b) { return ((b.p.first != null ? b.p.ovr - b.p.first : -99) - (a.p.first != null ? a.p.ovr - a.p.first : -99)) || b.p.ovr - a.p.ovr; }],
-      age: ['어린순', function (a, b) { return (a.p.age || 0) - (b.p.age || 0) || b.p.ovr - a.p.ovr; }], score: ['재능순', function (a, b) { return (b.p.score || 0) - (a.p.score || 0); }] };
-    var sorter = (SORTS[bq.sort] || SORTS.ovr)[1];
-    var ACT = { '주전 굳히기': ['🔒', 'good'], '1군 승격 후보': ['🚀', 'good'], '복귀시켜 1군 경쟁': ['↩️', 'good'], '임대 추천': ['✈️', 'warn'], '임대 유지': ['✈️', 'info'], '임대지 점검': ['⚠️', 'bad'],
-      '재계약 먼저': ['📝', 'warn'], '정리 후보': ['✂️', 'bad'], '유스에서 성장': ['🌱', ''], '1군 로테이션': ['🔄', 'info'] };
-    var PACE = { '빠름': 'fast', '보통': 'mid', '정체': 'stall', '기록 중': 'new' };
-    var COLKO = { youth: '유스', loan: '임대', rot: '1군 로테이션', start: '주전' };
-    var cardH = function (x, ghost) {
-      var p = x.p, k = yKey(p), dl = p.first != null ? p.ovr - p.first : null, pc = yPlanPct(p, x.plan), a = ACT[x.v[0]] || ['•', x.v[1] || ''], mv = moves[k];
-      return '<button type="button" class="yd-card' + (k === state.ydevSel ? ' on' : '') + (ghost ? ' ghost' : '') + '" data-ydevsel="' + esc(k) + '"' + (ghost ? '' : ' draggable="true" data-ydrag="' + esc(k) + '"') + '>'
-        + '<span class="yd-av">' + youthFace(p) + '</span><b>' + esc(lastName(p.name)) + (st.star[k] ? ' ⭐' : '') + '</b><span class="yd-sub">' + p.age + '세 · ' + esc(p.pos || GROUP_KO[p.group] || '') + '</span>'
-        + '<em class="yd-num" title="능력: 보이는 능력치로 계산한 카드 능력이에요 (숨겨진 CA 아님)' + (p.first != null ? '\n처음 본 때 ' + p.first + ' → 지금 ' + p.ovr : '') + '"><small>능력</small>' + p.ovr + (dl ? '<i class="' + (dl > 0 ? 'up' : 'dn') + '">' + (dl > 0 ? '▲' : '▼') + Math.abs(dl) + '</i>' : '') + '</em>'
-        + '<span class="yd-chips"><u class="yd-pace p-' + (PACE[x.pace[0]] || 'new') + '" title="성장 속도: ' + esc(x.pace[0]) + '\n' + esc(x.pace[2]) + '">' + esc(x.pace[0]) + '</u>'
-        + (ghost ? '<u class="yd-act good" title="' + esc(x.v[2]) + '">🚀 승격 후보</u>' : '<u class="yd-act ' + a[1] + '" title="다음 행동: ' + esc(x.v[0]) + '\n' + esc(x.v[2]) + '">' + a[0] + ' ' + esc(x.v[0]) + '</u>') + '</span>'
-        + (mv && !ghost ? '<span class="yd-mv" title="야고비에만 저장된 계획이에요. 게임에는 적용되지 않아요">📌 ' + esc(COLKO[mv] || mv) + ' 계획<i data-ydunplan="' + esc(k) + '" title="계획 지우기">✕</i></span>' : '')
-        + (pc != null ? '<i class="rvx-bar good yd-bar" title="육성 계획 진행 ' + pc + '%"><u style="width:' + pc + '%"></u></i>' : '') + '</button>';
-    };
-    var GRP = [['G', '🧤 골키퍼'], ['D', '🛡️ 수비'], ['M', '⚙️ 미드필더'], ['A', '⚡ 공격']];
-    var grpOf = function (p) { var g = yPosCls(p).slice(3); return g === 'X' ? 'A' : g; };
-    var board = '<div class="card yd-boardc"><div class="yd-bhead"><h3>육성 보드<small>카드를 다른 칸으로 끌어 놓으면 계획으로 표시돼요 · 게임에는 적용되지 않아요</small></h3>'
-      + '<div class="seg small" id="ydSort">' + Object.keys(SORTS).map(function (s) { return '<button type="button" data-ydsort="' + s + '" class="' + (bq.sort === s ? 'on' : '') + '">' + SORTS[s][0] + '</button>'; }).join('') + '</div></div>'
-      + '<div class="yd-flow">' + COLS.map(function (c, i) { var n = info.filter(function (x) { return c[3](x.p); }).length; return (i ? '<i class="yd-arr">→</i>' : '') + '<span class="yd-step s' + i + '"><b>' + (i + 1) + '</b>' + c[2] + ' ' + c[1] + '<em>' + n + '</em></span>'; }).join('') + '</div>'
-      + '<div class="yd-board">' + COLS.map(function (c, ci) {
-        var l = info.filter(function (x) { return c[3](x.p); }).sort(sorter), planned = info.filter(function (x) { return moves[yKey(x.p)] === c[0] && colOf(x.p) !== c[0]; }), body = '';
-        if (c[0] === 'youth' && l.length > 6) {
-          body = GRP.map(function (g) { var gl = l.filter(function (x) { return grpOf(x.p) === g[0]; }); if (!gl.length) return ''; var open = bq.open[g[0]] != null ? bq.open[g[0]] : false, show = open ? gl : gl.slice(0, 3);
-            return '<div class="yd-grp"><button type="button" class="yd-gh" data-ydgrp="' + g[0] + '">' + g[1] + ' <span>' + gl.length + '명</span><i>' + (gl.length > 3 ? (open ? '접기 ▴' : (gl.length - 3) + '명 더 보기 ▾') : '') + '</i></button>' + show.map(function (x) { return cardH(x); }).join('') + '</div>'; }).join('');
-        } else body = l.map(function (x) { return cardH(x); }).join('');
-        if (!l.length && c[0] === 'rot') {
-          var cand = info.filter(function (x) { return !x.p.firstTeam && !x.p.onLoan && (/승격/.test(x.v[0]) || (x.p.age >= 18 && /^[SA]/.test(x.p.grade || ''))); }).sort(function (a, b) { return (b.p.score || 0) - (a.p.score || 0); }).slice(0, 3);
-          if (!cand.length) cand = info.filter(function (x) { return !x.p.firstTeam && !x.p.onLoan && x.p.age >= 18; }).sort(function (a, b) { return b.p.ovr - a.p.ovr; }).slice(0, 2);
-          body = '<p class="yd-empty">지금 이 칸은 비어 있어요. 올려 볼 만한 선수예요</p>' + cand.map(function (x) { return cardH(x, true); }).join('');
-        } else if (!l.length) body = '<p class="yd-empty">없음</p>';
-        if (planned.length) body += '<div class="yd-plan-l"><h5>📌 계획한 이동 ' + planned.length + '</h5>' + planned.map(function (x) { return '<div class="yd-pl" data-ydevsel="' + esc(yKey(x.p)) + '">' + youthFace(x.p) + '<b>' + esc(lastName(x.p.name)) + '</b><span>' + x.p.ovr + '</span><i data-ydunplan="' + esc(yKey(x.p)) + '" title="계획 지우기">✕</i></div>'; }).join('') + '</div>';
-        return '<div class="yd-col c' + ci + '" data-ydrop="' + c[0] + '"><h4><span class="yd-ci">' + c[2] + '</span>' + c[1] + '<span>' + l.length + '</span></h4>' + body + '</div>'; }).join('') + '</div></div>';
-    // 3) the chosen player
-    var p = sel, line = yGrowLine(d, p), pl = st.plan[yKey(p)] || {}, pace = yPace(d, p), v = yVerdict(d, p), svg = '';
-    var pts = line.slice(); if (p.first != null && (!pts.length || pts[0][1] !== p.first)) pts.unshift(['입단', p.first, null, 0]);
-    if (pts.length >= 2) {
-      var W = 520, H = 170, lo = Math.min.apply(null, pts.map(function (z) { return z[1]; }).concat(pl.ovr ? [pl.ovr] : [])) - 2, hi = Math.max.apply(null, pts.map(function (z) { return z[1]; }).concat(pl.ovr ? [pl.ovr] : [])) + 2;
-      var X = function (i) { return 34 + i * (W - 60) / (pts.length - 1); }, Y = function (o) { return 14 + (hi - o) * (H - 44) / Math.max(1, hi - lo); };
-      svg = '<svg class="yd-svg" viewBox="0 0 ' + W + ' ' + H + '">' + (pl.ovr ? '<line x1="30" x2="' + (W - 20) + '" y1="' + Y(pl.ovr).toFixed(1) + '" y2="' + Y(pl.ovr).toFixed(1) + '" class="tg"/><text x="' + (W - 22) + '" y="' + (Y(pl.ovr) - 5).toFixed(1) + '" text-anchor="end" class="tgt">목표 ' + pl.ovr + '</text>' : '')
-        + '<polyline points="' + pts.map(function (z, i) { return X(i).toFixed(1) + ',' + Y(z[1]).toFixed(1); }).join(' ') + '"/>' + pts.map(function (z, i) { return '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(z[1]).toFixed(1) + '" r="4"/><text x="' + X(i).toFixed(1) + '" y="' + (Y(z[1]) - 9).toFixed(1) + '" text-anchor="middle" class="v">' + z[1] + '</text>' + (i === 0 || i === pts.length - 1 || pts.length <= 8 ? '<text x="' + X(i).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle">' + esc(/^\d{4}-\d{2}$/.test(z[0]) ? z[0].slice(2).replace('-', '.') : z[0]) + '</text>' : ''); }).join('') + '</svg>';
-    }
-    var base = null; for (var bi = 0; bi < line.length; bi++) if (line[bi][2]) { base = line[bi]; break; }
-    var prevA = line.length >= 2 && line[line.length - 2][2] ? line[line.length - 2] : null, attrs = p.attrs || {}, keys = Object.keys(attrs);
-    var attrRows = keys.sort(function (a, b) { return attrs[b] - attrs[a]; }).map(function (k) {
-      var all = base && base[2] && base[2][k] != null ? attrs[k] - base[2][k] : null, mo = prevA && prevA[2][k] != null ? attrs[k] - prevA[2][k] : null, foc = (pl.focus || []).indexOf(k) >= 0;
-      var ch = function (x) { return x == null ? '<td class="r muted">–</td>' : '<td class="r ' + (x > 0 ? 'up' : x < 0 ? 'dn' : 'muted') + '">' + (x > 0 ? '+' : '') + x + '</td>'; };
-      return '<tr class="' + (foc ? 'foc' : '') + '"><td><button type="button" class="yd-foc' + (foc ? ' on' : '') + '" data-ydevfocus="' + esc(k) + '" title="키울 능력으로 고르기 (최대 3개)">' + (foc ? '🎯' : '○') + '</button>' + esc(attrKo(k)) + ((p.focus || []).indexOf(k) >= 0 ? ' <i class="yfocus">훈련</i>' : '') + '</td><td class="r num"><b>' + attrs[k] + '</b></td>' + ch(mo) + ch(all) + '</tr>'; }).join('');
-    var pc0 = yPlanPct(p, pl), monthsTo = pl.by && d.gameDate ? Math.round((Date.parse(pl.by + '-01') - Date.parse(d.gameDate)) / 2629800000) : null;
-    var detail = '<div class="card yd-detail"><h3>' + esc(cleanName(p.name)) + '<small>' + esc([p.age + '세', p.pos, p.firstTeam ? '1군' : p.onLoan ? '임대 · ' + (p.loanClub || '') : (p.team || '유스'), p.cohort ? 'Class of ' + p.cohort : ''].filter(Boolean).join(' · ')) + '</small></h3>'
-      + '<div class="yd-two"><div><div class="yd-verd ' + v[1] + '"><b>' + esc(v[0]) + '</b><span>' + esc(v[2]) + '</span></div><div class="yd-verd ' + pace[1] + '"><b>성장 속도: ' + pace[0] + '</b><span>' + esc(pace[2]) + '</span></div>'
-      + (svg || '<p class="empty">달이 바뀌면 성장 그래프가 그려져요. 지금 능력 ' + p.ovr + (p.first != null ? ' · 입단 때 ' + p.first : '') + '</p>')
-      + '<div class="yd-plan"><h4>육성 계획' + (pc0 != null ? '<small>진행 ' + pc0 + '%' + (monthsTo != null ? (monthsTo >= 0 ? ' · ' + monthsTo + '개월 남음' : ' · 기한 지남') : '') + '</small>' : '') + '</h4>' + (pc0 != null ? '<i class="rvx-bar good"><u style="width:' + pc0 + '%"></u></i>' : '')
-      + '<div class="yd-form"><label>목표 포지션<input type="text" data-ydevin="pos" maxlength="20" placeholder="예: CM" value="' + esc(pl.pos || '') + '"></label><label>목표 능력<input type="number" data-ydevin="ovr" min="1" max="99" placeholder="' + Math.min(99, p.ovr + 6) + '" value="' + (pl.ovr || '') + '"></label><label>언제까지<input type="month" data-ydevin="by" value="' + esc(pl.by || '') + '"></label></div>'
+		var info = ps.map(function (p) { return { p: p, pace: yPace(d, p), v: yVerdict(d, p), plan: st.plan[yKey(p)] || null }; });
+		var when = intakeWhen(d, y);
+		var G = { G: 0, D: 0, M: 0, A: 0 }, GK = { G: '골키퍼', D: '수비', M: '미드필더', A: '공격' }, need = { G: 3, D: 8, M: 7, A: 6 };
+		(d.squad || []).concat(ps.filter(function (p) { return !p.firstTeam; }).map(function (p) { return { pos: p.pos, keeper: /GK/.test(p.pos || '') }; })).forEach(function (p) { var g = p.keeper ? 'G' : cardGroupOf(String(p.pos || '').replace(/\s*\(.*\)/, '')); if (G[g] != null) G[g]++; });
+		var thin = Object.keys(G).filter(function (k) { return G[k] < need[k]; }).map(function (k) { return GK[k] + ' ' + G[k] + '명'; });
+		var intake = '<div class="card yd-in"><h3>다음 입단<small>' + esc(when.status) + '</small></h3><div class="yd-cnt"><b>' + (when.left || '–') + '</b><span>' + (y.candidates ? '후보 ' + y.candidates + '명' : '후보 정보 없음') + '</span></div>' + (y.previewValid && y.previewTitle ? '<p><b>' + esc(y.previewTitle) + '</b>' + (y.previewText ? '<br>' + esc(y.previewText) : '') + '</p>' : '') + '<p class="yd-want">' + (thin.length ? '🧩 인원이 적은 자리: <b>' + esc(thin.join(' · ')) + '</b> — 이 자리 후보를 눈여겨보세요' : '🧩 포지션별 인원은 고른 편이에요') + '</p></div>';
+		var up = info.filter(function (x) { return x.pace[1] === 'good'; }).slice(0, 4), stall = info.filter(function (x) { return x.pace[1] === 'bad'; }).slice(0, 4);
+		var mini = function (x, note, cls) { return '<div class="fm-row" data-ydevsel="' + esc(yKey(x.p)) + '">' + faceHtml(x.p.id, x.p.name, 'face xs', 'me') + '<b>' + esc(lastName(x.p.name)) + '</b><span>' + esc(note) + '</span><em class="' + (cls || '') + '">' + x.p.ovr + '</em></div>'; };
+		var growth = '<div class="card"><h3>요즘 성장<small>달마다 능력을 기억해서 비교</small></h3><div class="fm-cols"><div><h4>📈 잘 크는 선수</h4>' + (up.map(function (x) { return mini(x, x.pace[2], 'up'); }).join('') || '<p class="empty">아직 없어요</p>') + '</div><div><h4>⏸️ 멈춘 선수</h4>' + (stall.map(function (x) { return mini(x, x.pace[2], 'dn'); }).join('') || '<p class="empty">없어요 👍</p>') + '</div></div></div>';
+		var todo = info.filter(function (x) { return x.v[1] === 'warn' || x.v[1] === 'bad' || /승격|복귀/.test(x.v[0]); }).slice(0, 6);
+		var decide = '<div class="card"><h3>결정이 필요한 선수<small>' + todo.length + '명</small></h3>' + (todo.map(function (x) { return mini(x, x.v[0] + ' — ' + x.v[2], x.v[1] === 'good' ? 'up' : x.v[1] === 'bad' ? 'dn' : ''); }).join('') || '<p class="empty">지금 급한 결정은 없어요.</p>') + '</div>';
+		var bq = state.ydevQ || (state.ydevQ = { sort: 'ovr', open: {} }), moves = st.move || (st.move = {});
+		var COLS = [['youth', '유스', '🌱', function (p) { return !p.firstTeam && !p.onLoan; }], ['loan', '임대', '✈️', function (p) { return p.onLoan; }],
+			['rot', '1군 로테이션', '🔄', function (p) { return p.firstTeam && !p.onLoan && (p.share || 0) < 50; }], ['start', '주전', '⭐', function (p) { return p.firstTeam && !p.onLoan && (p.share || 0) >= 50; }]];
+		var colOf = function (p) { for (var i = 0; i < COLS.length; i++) if (COLS[i][3](p)) return COLS[i][0]; return 'youth'; };
+		var SORTS = { ovr: ['능력순', function (a, b) { return b.p.ovr - a.p.ovr; }], grow: ['성장순', function (a, b) { return ((b.p.first != null ? b.p.ovr - b.p.first : -99) - (a.p.first != null ? a.p.ovr - a.p.first : -99)) || b.p.ovr - a.p.ovr; }],
+			age: ['어린순', function (a, b) { return (a.p.age || 0) - (b.p.age || 0) || b.p.ovr - a.p.ovr; }], score: ['재능순', function (a, b) { return (b.p.score || 0) - (a.p.score || 0); }] };
+		var sorter = (SORTS[bq.sort] || SORTS.ovr)[1];
+		var ACT = { '주전 굳히기': ['🔒', 'good'], '1군 승격 후보': ['🚀', 'good'], '복귀시켜 1군 경쟁': ['↩️', 'good'], '임대 추천': ['✈️', 'warn'], '임대 유지': ['✈️', 'info'], '임대지 점검': ['⚠️', 'bad'],
+			'재계약 먼저': ['📝', 'warn'], '정리 후보': ['✂️', 'bad'], '유스에서 성장': ['🌱', ''], '1군 로테이션': ['🔄', 'info'] };
+		var PACE = { '빠름': 'fast', '보통': 'mid', '정체': 'stall', '기록 중': 'new' };
+		var COLKO = { youth: '유스', loan: '임대', rot: '1군 로테이션', start: '주전' };
+		var cardH = function (x, ghost) {
+			var p = x.p, k = yKey(p), dl = p.first != null ? p.ovr - p.first : null, pc = yPlanPct(p, x.plan), a = ACT[x.v[0]] || ['•', x.v[1] || ''], mv = moves[k];
+			return '<button type="button" class="yd-card' + (k === state.ydevSel ? ' on' : '') + (ghost ? ' ghost' : '') + '" data-ydevsel="' + esc(k) + '"' + (ghost ? '' : ' draggable="true" data-ydrag="' + esc(k) + '"') + '>'
+				+ '<span class="yd-av">' + youthFace(p) + '</span><b>' + esc(lastName(p.name)) + (st.star[k] ? ' ⭐' : '') + '</b><span class="yd-sub">' + p.age + '세 · ' + esc(p.pos || GROUP_KO[p.group] || '') + '</span>'
+				+ '<em class="yd-num" title="능력: 보이는 능력치로 계산한 카드 능력이에요 (숨겨진 CA 아님)' + (p.first != null ? '\n처음 본 때 ' + p.first + ' → 지금 ' + p.ovr : '') + '"><small>능력</small>' + p.ovr + (dl ? '<i class="' + (dl > 0 ? 'up' : 'dn') + '">' + (dl > 0 ? '▲' : '▼') + Math.abs(dl) + '</i>' : '') + '</em>'
+				+ '<span class="yd-chips"><u class="yd-pace p-' + (PACE[x.pace[0]] || 'new') + '" title="성장 속도: ' + esc(x.pace[0]) + '\n' + esc(x.pace[2]) + '">' + esc(x.pace[0]) + '</u>'
+				+ (ghost ? '<u class="yd-act good" title="' + esc(x.v[2]) + '">🚀 승격 후보</u>' : '<u class="yd-act ' + a[1] + '" title="다음 행동: ' + esc(x.v[0]) + '\n' + esc(x.v[2]) + '">' + a[0] + ' ' + esc(x.v[0]) + '</u>') + '</span>'
+				+ (mv && !ghost ? '<span class="yd-mv" title="야고비에만 저장된 계획이에요. 게임에는 적용되지 않아요">📌 ' + esc(COLKO[mv] || mv) + ' 계획<i data-ydunplan="' + esc(k) + '" title="계획 지우기">✕</i></span>' : '')
+				+ (pc != null ? '<i class="rvx-bar good yd-bar" title="육성 계획 진행 ' + pc + '%"><u style="width:' + pc + '%"></u></i>' : '') + '</button>';
+		};
+		var GRP = [['G', '🧤 골키퍼'], ['D', '🛡️ 수비'], ['M', '⚙️ 미드필더'], ['A', '⚡ 공격']];
+		var grpOf = function (p) { var g = yPosCls(p).slice(3); return g === 'X' ? 'A' : g; };
+		var board = '<div class="card yd-boardc"><div class="yd-bhead"><h3>육성 보드<small>카드를 다른 칸으로 끌어 놓으면 계획으로 표시돼요 · 게임에는 적용되지 않아요</small></h3>'
+			+ '<div class="seg small" id="ydSort">' + Object.keys(SORTS).map(function (s) { return '<button type="button" data-ydsort="' + s + '" class="' + (bq.sort === s ? 'on' : '') + '">' + SORTS[s][0] + '</button>'; }).join('') + '</div></div>'
+			+ '<div class="yd-flow">' + COLS.map(function (c, i) { var n = info.filter(function (x) { return c[3](x.p); }).length; return (i ? '<i class="yd-arr">→</i>' : '') + '<span class="yd-step s' + i + '"><b>' + (i + 1) + '</b>' + c[2] + ' ' + c[1] + '<em>' + n + '</em></span>'; }).join('') + '</div>'
+			+ '<div class="yd-board">' + COLS.map(function (c, ci) {
+				var l = info.filter(function (x) { return c[3](x.p); }).sort(sorter), planned = info.filter(function (x) { return moves[yKey(x.p)] === c[0] && colOf(x.p) !== c[0]; }), body = '';
+				if (c[0] === 'youth' && l.length > 6) {
+					body = GRP.map(function (g) { var gl = l.filter(function (x) { return grpOf(x.p) === g[0]; }); if (!gl.length) return ''; var open = bq.open[g[0]] != null ? bq.open[g[0]] : false, show = open ? gl : gl.slice(0, 3);
+						return '<div class="yd-grp"><button type="button" class="yd-gh" data-ydgrp="' + g[0] + '">' + g[1] + ' <span>' + gl.length + '명</span><i>' + (gl.length > 3 ? (open ? '접기 ▴' : (gl.length - 3) + '명 더 보기 ▾') : '') + '</i></button>' + show.map(function (x) { return cardH(x); }).join('') + '</div>'; }).join('');
+				} else body = l.map(function (x) { return cardH(x); }).join('');
+				if (!l.length && c[0] === 'rot') {
+					var cand = info.filter(function (x) { return !x.p.firstTeam && !x.p.onLoan && (/승격/.test(x.v[0]) || (x.p.age >= 18 && /^[SA]/.test(x.p.grade || ''))); }).sort(function (a, b) { return (b.p.score || 0) - (a.p.score || 0); }).slice(0, 3);
+					if (!cand.length) cand = info.filter(function (x) { return !x.p.firstTeam && !x.p.onLoan && x.p.age >= 18; }).sort(function (a, b) { return b.p.ovr - a.p.ovr; }).slice(0, 2);
+					body = '<p class="yd-empty">지금 이 칸은 비어 있어요. 올려 볼 만한 선수예요</p>' + cand.map(function (x) { return cardH(x, true); }).join('');
+				} else if (!l.length) body = '<p class="yd-empty">없음</p>';
+				if (planned.length) body += '<div class="yd-plan-l"><h5>📌 계획한 이동 ' + planned.length + '</h5>' + planned.map(function (x) { return '<div class="yd-pl" data-ydevsel="' + esc(yKey(x.p)) + '">' + youthFace(x.p) + '<b>' + esc(lastName(x.p.name)) + '</b><span>' + x.p.ovr + '</span><i data-ydunplan="' + esc(yKey(x.p)) + '" title="계획 지우기">✕</i></div>'; }).join('') + '</div>';
+				return '<div class="yd-col c' + ci + '" data-ydrop="' + c[0] + '"><h4><span class="yd-ci">' + c[2] + '</span>' + c[1] + '<span>' + l.length + '</span></h4>' + body + '</div>'; }).join('') + '</div></div>';
+		// 3) the chosen player
+		var p = sel, line = yGrowLine(d, p), pl = st.plan[yKey(p)] || {}, pace = yPace(d, p), v = yVerdict(d, p), svg = '';
+		var pts = line.slice(); if (p.first != null && (!pts.length || pts[0][1] !== p.first)) pts.unshift(['입단', p.first, null, 0]);
+		if (pts.length >= 2) {
+			var W = 520, H = 170, lo = Math.min.apply(null, pts.map(function (z) { return z[1]; }).concat(pl.ovr ? [pl.ovr] : [])) - 2, hi = Math.max.apply(null, pts.map(function (z) { return z[1]; }).concat(pl.ovr ? [pl.ovr] : [])) + 2;
+			var X = function (i) { return 34 + i * (W - 60) / (pts.length - 1); }, Y = function (o) { return 14 + (hi - o) * (H - 44) / Math.max(1, hi - lo); };
+			svg = '<svg class="yd-svg" viewBox="0 0 ' + W + ' ' + H + '">' + (pl.ovr ? '<line x1="30" x2="' + (W - 20) + '" y1="' + Y(pl.ovr).toFixed(1) + '" y2="' + Y(pl.ovr).toFixed(1) + '" class="tg"/><text x="' + (W - 22) + '" y="' + (Y(pl.ovr) - 5).toFixed(1) + '" text-anchor="end" class="tgt">목표 ' + pl.ovr + '</text>' : '')
+				+ '<polyline points="' + pts.map(function (z, i) { return X(i).toFixed(1) + ',' + Y(z[1]).toFixed(1); }).join(' ') + '"/>' + pts.map(function (z, i) { return '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(z[1]).toFixed(1) + '" r="4"/><text x="' + X(i).toFixed(1) + '" y="' + (Y(z[1]) - 9).toFixed(1) + '" text-anchor="middle" class="v">' + z[1] + '</text>' + (i === 0 || i === pts.length - 1 || pts.length <= 8 ? '<text x="' + X(i).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle">' + esc(/^\d{4}-\d{2}$/.test(z[0]) ? z[0].slice(2).replace('-', '.') : z[0]) + '</text>' : ''); }).join('') + '</svg>';
+		}
+		var base = null; for (var bi = 0; bi < line.length; bi++) if (line[bi][2]) { base = line[bi]; break; }
+		var prevA = line.length >= 2 && line[line.length - 2][2] ? line[line.length - 2] : null, attrs = p.attrs || {}, keys = Object.keys(attrs);
+		var attrRows = keys.sort(function (a, b) { return attrs[b] - attrs[a]; }).map(function (k) {
+			var all = base && base[2] && base[2][k] != null ? attrs[k] - base[2][k] : null, mo = prevA && prevA[2][k] != null ? attrs[k] - prevA[2][k] : null, foc = (pl.focus || []).indexOf(k) >= 0;
+			var ch = function (x) { return x == null ? '<td class="r muted">–</td>' : '<td class="r ' + (x > 0 ? 'up' : x < 0 ? 'dn' : 'muted') + '">' + (x > 0 ? '+' : '') + x + '</td>'; };
+			return '<tr class="' + (foc ? 'foc' : '') + '"><td><button type="button" class="yd-foc' + (foc ? ' on' : '') + '" data-ydevfocus="' + esc(k) + '" title="키울 능력으로 고르기 (최대 3개)">' + (foc ? '🎯' : '○') + '</button>' + esc(attrKo(k)) + ((p.focus || []).indexOf(k) >= 0 ? ' <i class="yfocus">훈련</i>' : '') + '</td><td class="r num"><b>' + attrs[k] + '</b></td>' + ch(mo) + ch(all) + '</tr>'; }).join('');
+		var pc0 = yPlanPct(p, pl), monthsTo = pl.by && d.gameDate ? Math.round((Date.parse(pl.by + '-01') - Date.parse(d.gameDate)) / 2629800000) : null;
+		var detail = '<div class="card yd-detail"><h3>' + esc(cleanName(p.name)) + '<small>' + esc([p.age + '세', p.pos, p.firstTeam ? '1군' : p.onLoan ? '임대 · ' + (p.loanClub || '') : (p.team || '유스'), p.cohort ? 'Class of ' + p.cohort : ''].filter(Boolean).join(' · ')) + '</small></h3>'
+			+ '<div class="yd-two"><div><div class="yd-verd ' + v[1] + '"><b>' + esc(v[0]) + '</b><span>' + esc(v[2]) + '</span></div><div class="yd-verd ' + pace[1] + '"><b>성장 속도: ' + pace[0] + '</b><span>' + esc(pace[2]) + '</span></div>'
+			+ (svg || '<p class="empty">달이 바뀌면 성장 그래프가 그려져요. 지금 능력 ' + p.ovr + (p.first != null ? ' · 입단 때 ' + p.first : '') + '</p>')
+			+ '<div class="yd-plan"><h4>육성 계획' + (pc0 != null ? '<small>진행 ' + pc0 + '%' + (monthsTo != null ? (monthsTo >= 0 ? ' · ' + monthsTo + '개월 남음' : ' · 기한 지남') : '') + '</small>' : '') + '</h4>' + (pc0 != null ? '<i class="rvx-bar good"><u style="width:' + pc0 + '%"></u></i>' : '')
+			+ '<div class="yd-form"><label>목표 포지션<input type="text" data-ydevin="pos" maxlength="20" placeholder="예: CM" value="' + esc(pl.pos || '') + '"></label><label>목표 능력<input type="number" data-ydevin="ovr" min="1" max="99" placeholder="' + Math.min(99, p.ovr + 6) + '" value="' + (pl.ovr || '') + '"></label><label>언제까지<input type="month" data-ydevin="by" value="' + esc(pl.by || '') + '"></label></div>'
       + '<p class="yd-fnote">키울 능력: ' + ((pl.focus || []).length ? pl.focus.map(function (k) { return '<b>' + esc(attrKo(k)) + '</b>'; }).join(' · ') : '오른쪽 표에서 ○를 눌러 최대 3개') + '</p><div class="yd-acts"><button type="button" class="primary" data-ydevsave="1">계획 저장</button>' + (st.plan[yKey(p)] ? '<button type="button" class="ghost" data-ydevclear="1">계획 지우기</button>' : '') + '<button type="button" class="ghost" data-pid="' + esc(p.name) + '">선수 창 열기</button></div></div></div>'
       + '<div>' + (attrRows ? '<table class="ytable yd-attrs"><thead><tr><th>능력</th><th class="r">지금</th><th class="r">지난달</th><th class="r">기록 후</th></tr></thead><tbody>' + attrRows + '</tbody></table>' : '<p class="empty">능력 정보를 읽지 못했어요.</p>') + '</div></div></div>';
     return '<div class="yd-top">' + intake + growth + decide + '</div>' + board + detail;
@@ -7003,7 +7003,7 @@ try{ window.addEventListener('resize', function () { if (!zoomAuto()) return; va
         + '<td><span class="player">' + youthFace(p) + '<span><b>' + esc(p.name) + '</b><small>' + p.age + '세 · ' + esc((ARCH_KO[p.arch] || [''])[0]) + '</small></span></span></td>'
         + '<td>' + esc(p.pos || GROUP_KO[p.group] || '') + '</td><td><span class="ybadge s-' + sg[1] + '">' + esc(sg[0]) + '</span></td>'
         + '<td class="r"><span class="ovr-cell"><span class="ovr">' + p.ovr + '</span><em class="up">' + (grow ? '+' + grow : '') + '</em></span></td><td class="c"><span class="ygrade g-' + esc(p.grade) + '">' + esc(p.grade) + '</span></td>'
-        + '<td><span class="ynext p-' + path[1] + (st.next[k] ? ' mine' : '') + '">' + esc(st.next[k] || path[0]) + '</span></td></tr>';
+        + '<td class="r">'+(p.apps??"–")+'</td><td class="r">'+(p.goals??"–")+'</td><td class="r">'+(p.assists??"–")+'</td><td><span class="ynext p-' + path[1] + (st.next[k] ? ' mine' : '') + '">' + esc(st.next[k] || path[0]) + '</span></td></tr>';
     }).join('');
     var talent = function (maxAge, label) {
       var pool = all.filter(function (p) { return (p.age || 99) <= maxAge && p !== u21top; }).sort(function (a, b) { return (b.score || 0) - (a.score || 0) || (b.ovr || 0) - (a.ovr || 0); }); if (!pool.length) return '';
@@ -7028,7 +7028,7 @@ try{ window.addEventListener('resize', function () { if (!zoomAuto()) return; va
     var regHtml = regulars.length ? '<div class="card yregulars yreg-v"><h3>🔥 1군 영건<small>' + regulars.length + '명 · 출전 비중 순</small></h3>' + regulars.sort(function (a, b) { return (b.share || 0) - (a.share || 0) || (b.mins || 0) - (a.mins || 0); }).map(function (p) { var r = p.rating;
       return '<div class="yrv" data-ynote="' + esc(yKey(p)) + '">' + youthFace(p) + '<div class="yrv-n"><b>' + esc(p.name) + '</b><small>' + p.age + '세 · ' + esc(p.pos || GROUP_KO[p.group] || '') + ' · ' + (p.apps || 0) + '경기 · ' + (p.goals || 0) + '골 ' + (p.assists || 0) + '도움</small></div><div class="yrv-bar" title="1군 출전 비중 ' + (p.share || 0) + '%"><i style="width:' + Math.min(100, p.share || 0) + '%"></i><span>' + (p.share || 0) + '%</span></div><em class="rtc ' + (r == null ? '' : r >= 7.3 ? 'hi' : r >= 6.9 ? 'mid' : r >= 6.5 ? 'lo' : 'bad') + '">' + (r ? num(r, 2) : '–') + '</em></div>'; }).join('') + '</div>' : '';
     html += '<div class="yroom-cols"><div class="card yroster"><h3>육성 중인 유망주 ' + list.length + '명<small>줄을 누르면 성장 노트(다음 결정 적기) · ☆로 집중 육성</small></h3><div class="seg small" id="youthFilter">' + seg.map(function (f) { return '<button type="button" data-f="' + esc(f[0]) + '" class="' + (q.f === f[0] ? 'on' : '') + '">' + esc(f[1]) + '</button>'; }).join('') + '</div>'
-      + '<div style="overflow:auto"><table class="ytable"><thead><tr><th></th><th>선수</th><th>포지션</th><th>육성 단계</th><th class="r">능력</th><th class="c">등급</th><th>다음 결정</th></tr></thead><tbody>'
+      + '<div style="overflow:auto"><table class="ytable"><thead><tr><th></th><th>선수</th><th>포지션</th><th>육성 단계</th><th class="r">능력</th><th class="c">등급</th><th class="r">1군 경기</th><th class="r">골</th><th class="r">도움</th><th>다음 결정</th></tr></thead><tbody>'
       + (rows || '<tr><td colspan="7" class="empty">조건에 맞는 선수가 없어요.</td></tr>') + '</tbody></table></div></div>'
       + '<div class="stack">' + intakeCard(d) + heroHtml + regHtml + recHtml + youthLastCard(d)
       + (risers.length ? '<div class="card ylist"><h3>📈 성장 TOP<small>Yagobi가 처음 본 뒤</small></h3>' + risers.slice(0, 5).map(function (p) { return '<div class="yl" data-ynote="' + esc(yKey(p)) + '"><span class="player">' + youthFace(p) + '<b>' + esc(p.name) + '</b></span><em class="up">+' + (p.ovr - p.first) + '</em></div>'; }).join('') + '</div>' : '')
@@ -14267,10 +14267,9 @@ try{ window.addEventListener('resize', function () { if (!zoomAuto()) return; va
     var rows = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return (pos[a.opp] || 99) - (pos[b.opp] || 99) || (b.a[0] + b.a[1] + b.a[2]) - (a.a[0] + a.a[1] + a.a[2]); });
     if (!rows.length) return '';
     var f = function (t) { return t[0] + t[1] + t[2] ? t[0] + '승 ' + t[1] + '무 ' + t[2] + '패' : '–'; };
-    // cut-v1 (12-11): while every game is from this season the 통산 columns repeat 이번 시즌 word for word → one pair of columns
     var one = rows.every(function (o) { return o.s.join() === o.a.join(); });
-    return '<div class="card' + (one ? ' h2h-one' : '') + '"><h3>🤜🤛 상대 전적<small>Yagobi가 기록한 경기 기준 · ' + rows.length + '팀' + (one ? ' · 모두 이번 시즌' : '') + '</small></h3><style>.h2h-one table.h2h th:nth-child(4),.h2h-one table.h2h th:nth-child(5),.h2h-one table.h2h td:nth-child(4),.h2h-one table.h2h td:nth-child(5){display:none}</style><div class="tbl"><table class="h2h"><thead><tr><th>상대</th><th>이번 시즌</th><th class="r">득실</th><th>통산</th><th class="r">득실</th><th>최근</th></tr></thead><tbody>'
-      + rows.slice(0, 30).map(function (o) { var tot = o.a[0] + o.a[1] + o.a[2], wr = tot ? o.a[0] / tot : 0; return '<tr class="in-opp" data-inopp="' + esc(o.opp) + '" title="눌러서 상대 페이지"><td><b>' + esc(o.opp) + '</b>' + (pos[o.opp] ? ' <i>' + pos[o.opp] + '위</i>' : '') + (tot >= 3 && wr >= 0.67 ? ' <i class="g">밥</i>' : tot >= 3 && o.a[2] / tot >= 0.67 ? ' <i class="b">천적</i>' : '') + '</td><td>' + f(o.s) + '</td><td class="r">' + (o.s[0] + o.s[1] + o.s[2] ? o.s[3] + '-' + o.s[4] : '') + '</td><td>' + f(o.a) + '</td><td class="r">' + o.a[3] + '-' + o.a[4] + '</td><td class="h2h-f">' + o.last.slice(-5).map(function (r) { return '<b class="' + r + '">' + { W: '승', D: '무', L: '패' }[r] + '</b>'; }).join('') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+    return '<div class="card' + (one ? ' h2h-one' : '') + '"><h3>🤜🤛 상대 전적<small>Yagobi가 기록한 경기 기준 · ' + rows.length + '팀' + (one ? ' · 모두 이번 시즌' : '') + '</small></h3><style>.h2h-one table.h2h th:nth-child(4),.h2h-one table.h2h th:nth-child(5),.h2h-one table.h2h td:nth-child(4),.h2h-one table.h2h td:nth-child(5){display:none}</style><div class="tbl"><table class="h2h"><thead><tr><th>상대</th><th>이번 시즌</th><th class="r">득실</th><th>통산</th><th class="r">득실</th><th class="r">통산 승률</th><th>최근</th></tr></thead><tbody>'
+      + rows.slice(0, 30).map(function (o) { var tot = o.a[0] + o.a[1] + o.a[2], wr = tot ? o.a[0] / tot : 0; return '<tr class="in-opp" data-inopp="' + esc(o.opp) + '" title="눌러서 상대 페이지"><td>'+teamLogo(d,o.opp)+'<b>' + esc(o.opp) + '</b>' + (pos[o.opp] ? ' <i>' + pos[o.opp] + '위</i>' : '') + (tot >= 3 && wr >= 0.67 ? ' <i class="g">밥</i>' : tot >= 3 && o.a[2] / tot >= 0.67 ? ' <i class="b">천적</i>' : '') + '</td><td>' + f(o.s) + '</td><td class="r">' + (o.s[0] + o.s[1] + o.s[2] ? o.s[3] + '-' + o.s[4] : '') + '</td><td>' + f(o.a) + '</td><td class="r">' + o.a[3] + '-' + o.a[4] + '</td><td class="r">'+Math.round(wr*100)+'%</td><td class="h2h-f">' + o.last.slice(-5).map(function (r) { return '<b class="' + r + '">' + { W: '승', D: '무', L: '패' }[r] + '</b>'; }).join('') + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
   }
   // Today's one card: what matters right now, on top of the first tab.
   // The season's goal on one line: every league place as a small cell (coloured by what it leads to),
@@ -16568,8 +16567,7 @@ try{ window.addEventListener('resize', function () { if (!zoomAuto()) return; va
       var B7 = window.YG.mods.rooms && window.YG.mods.rooms.bridge, k7 = B7 && B7.theme7 ? B7.theme7() : '', in7 = !!k7 && k7 !== 'legacy';   // 7.0: inside the 5-room shell the quick list switches 5-room themes
       if (in7) cur = k7;
       var nm = function (id) { if (id === 'yagobi-seven') return '새 야고비'; if (id === 'default') return in7 ? '' : '기존 야고비'; var s = all.filter(function (x) { return x.id === id; })[0]; return s ? s.name : ''; };
-      var ids = in7 ? ['yagobi-seven', 'claude-classic', 'pixel-town'] : ['claude-classic', 'pixel-town', 'default']; [cur, prev].forEach(function (id) { if (id && ids.indexOf(id) < 0) ids.push(id); });
-      ids = ids.filter(function (id) { return nm(id); }).slice(0, 5);
+      var ids = [...new Set([in7 ? 'yagobi-seven' : '', 'ink-seven', 'claude-classic', 'pixel-town', in7 ? '' : 'default', cur, prev])].filter(id => id && nm(id));
       var p = document.createElement('div'); p.id = 'thqPop'; p.className = 'thq-pop'; p.setAttribute('role', 'menu');
       p.innerHTML = '<b>화면 테마</b>' + ids.map(function (id) { return '<button type="button" role="menuitem" data-thq="' + esc(id) + '"' + (id === cur ? ' class="on" aria-current="true"' : '') + '>' + (id === cur ? '✓ ' : '') + esc(nm(id)) + '</button>'; }).join('') + '<button type="button" role="menuitem" class="all" data-thq="*">전체 테마 · 색 고르기 →</button>';
       document.body.appendChild(p);

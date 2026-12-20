@@ -1,2 +1,15 @@
 #y5Desk.yd-team{grid-template-columns:2.3fr 1fr 1fr;grid-template-rows:1.09fr 1fr 1fr;grid-template-areas:"list profile profile" "list contract rate" "list ap ap"}#y5Desk.yd-team .yd-profile .yd-body{display:grid;grid-template-columns:1.7fr 1fr;align-items:center}#y5Desk.yd-team .yd-kpis{grid-area:auto;grid-template-columns:1fr 1fr;height:100%;align-content:center}html body.v6.yg5 #y5Desk .yd-person{display:grid;align-items:center;width:100%;grid-template-columns:1fr 9% 6% 6% 6% 6% 16% 7% 13%;text-align:right;gap:0;padding:0 .5em;border:0;border-bottom:1px solid var(--y5-line);border-radius:0;min-height:2.1em;flex:1 0 auto}html body.v6.yg5 #y5Desk button.yd-person{font-weight:550;background:transparent}html body.v6.yg5 #y5Desk button.yd-person:is(:hover,[aria-pressed=true]){background:var(--yd-hit);font-weight:750;box-shadow:inset 3px 0 var(--yd-club)}#y5Desk .yd-person>:first-child{text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:750}#y5Desk .yd-person>span:first-child>i{display:inline-block;width:2em;color:var(--y5-muted);font-style:normal}#y5Desk .yd-bio{display:flex;align-items:center;gap:1em}#y5Desk .yd-bio>div{display:grid;gap:.55em;font-weight:700}#y5Desk .yd-bio strong{font-size:1.55em;overflow-wrap:anywhere;line-height:1.12}
 @media(max-width:1600px),(max-height:820px){html body.v6.yg5 #y5Desk .yd-person{min-height:1.92em;grid-template-columns:1fr 8% 6% 6% 5% 6% 14% 7% 14%}}@media(max-height:820px){#y5Desk .yd-bio>div{gap:2px}}
+
+@media(min-width:1540px){
+ body.v6.yg5 #view-squad.view.on:not(.yd-under):has(>.squad-wrap>.squad:not(.stats)):has(>.dp-fold){
+  display:grid!important;grid-auto-flow:dense;grid-template-rows:auto min-content min-content 1fr;grid-template-columns:fit-content(65%) minmax(0,1fr);gap:8px 14px;align-items:start;
+  &>*{grid-column:1/-1;min-width:0}
+  &>.squad-wrap{grid-column:1;grid-row:span 3;align-self:start;width:auto;overflow:auto}
+  &>.squad-wrap>.squad{width:auto;table-layout:auto}
+  &>.squad-wrap>.squad :is(th,td){width:auto;padding-inline:.48em}
+  &>:is(.dp-fold,.tz-arcs){grid-column:2!important;align-self:start!important;height:auto!important;overflow:auto}
+  &>#v6fmt{grid-column:2!important;align-self:start!important;height:auto!important}
+  &>.dp-fold .dp-fg{grid-template-columns:minmax(0,1fr)!important}
+ }
+}

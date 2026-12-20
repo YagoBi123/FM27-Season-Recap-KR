@@ -1,18 +1,10 @@
-/* 야고비 · 🎨 화면 스킨 고르기 (ui-skin-v2) — 설정 › 기본 › 화면 스킨 을 열 때만 불러온다.
- * 스킨 목록(SKINS)은 tools/skins.py build 가 skins/<id>/skin.json 에서 만들어 아래 BEGIN~END 사이에 적는다. 손으로 고치지 않는다.
- * 고르는 흐름 (jacob 12-08 22:38): 카드를 누르면 '미리보기'만 바뀐다 (지금 쓰는 스킨은 그대로) → 홈 · 경기 중 · 팝업 × 다크 · 블랙 · 화이트 로 둘러보고
- *   [적용] 을 눌러야 localStorage yagobi.uiskin 에 저장 → app.js(YG.uiSkin)가 그 스킨 파일 하나만 불러온다. 기본 = 파일 없음. 재시작해도 그대로.
- * 미리보기는 스킨 파일을 불러오지 않고 skin.json 의 색 · 모서리 값(데이터)으로만 그린다 (가볍고, 지금 화면에 영향 없음).
- * 이 파일의 색은 스킨이 바꾸지 않아야 하니 tokenize.js 도 이 파일은 건너뛴다.
- * 자리는 기본 + 7칸 (jacob 12-09 '5가지 정도만' + 'GPT 최대 3개': Claude 3 · GPT 4 = 전광판 + 새 GPT 3칸). 아직 안 들어온 자리는 점선 칸.
- */
+/* 설정 테마 · SKINS는 tools/skins.py, 오늘 그림은 tools/theme-thumbs.cjs에서 생성. */
 (function () {
   'use strict';
   var Y = window.YG; if (!Y) return;
   var DEF = { id: 'default', name: '기존 야고비', author: '야고비', desc: '예전 기본 모습', modes: ['black', 'dark', 'light'], r: 1,
     pv: { dark: ['#0d0f12', '#13161b', '#191d23', '#242a32', '#eef1f4', '#a3abb5', ''], black: ['#000000', '#0b0b0d', '#141417', '#26262c', '#eef1f4', '#a6a6b0', ''], light: ['#eef1f6', '#ffffff', '#f2f5fa', '#d5dce8', '#111827', '#465163', ''] } };
   /*SKINS:BEGIN*/var SKINS = [{"id":"ink-seven","name":"먹빛","author":"GPT","ver":"1.0.0","desc":"새 야고비 · 먹으로 그린 산과 금빛 활자, 붉은 낙관","modes":["black","dark","light"],"pv":{"dark":["#131414","#20211f","#2b2c29","#49483f","#fcf7e9","#d0ccbf","#efc477"],"black":["#030404","#101111","#1b1b1a","#3b3b36","#fffbef","#d6d2ca","#ffd481"],"light":["#ebe5d7","#fffaf0","#f3eede","#c1b59d","#211f1a","#504b42","#784807"]},"r":1,"font":""},{"id":"claude-claret","name":"먹빛 · 클라렛","author":"Claude","ver":"1.0.0","desc":"먹빛 배치 그대로 · 남색 바탕, 방마다 맨 위 한 장만 클라렛","modes":["black","dark","light"],"pv":{"dark":["#0b0d16","#131624","#1a1e30","#262c44","#f2f4fa","#b9bfd6","#f5b52e"],"black":["#05060c","#0e1020","#151829","#22273d","#f0f2f8","#b6bcd3","#f5b52e"],"light":["#e9eaf1","#f8f8fc","#eeeff6","#cfd2e0","#141624","#383c50","#8a5a00"]},"r":1.25,"font":""},{"id":"claude-classic","name":"먹빛 클래식","author":"Claude","ver":"1.1.0","desc":"FM 스킨처럼 어두운 판 · 얇은 선 · 촘촘한 표, 읽기 편한 기본기","modes":["black","dark","light"],"pv":{"dark":["#121212","#1c1c1c","#242424","#2e2e2e","#ededed","#b4b4b4","#f2b134"],"black":["#080808","#141414","#1c1c1c","#282828","#ececec","#b0b0b0","#f2b134"],"light":["#e4e4e0","#f6f6f3","#ebebe7","#cbcbc6","#171716","#3c3c39","#9a6400"]},"r":0.3,"font":""},{"id":"claude-glass","name":"유리","author":"Claude","ver":"1.0.0","desc":"색 번짐 위에 뜬 반투명 유리판 · 파랑→하늘 알약 단추","modes":["black","dark","light"],"pv":{"dark":["#0c1226","#18213f","#1f2a4d","#34416b","#f5f7ff","#c3cbe6","#59b8ff"],"black":["#060914","#111833","#18203f","#2b365c","#f5f7ff","#bdc6e2","#59b8ff"],"light":["#e6ecfb","#ffffff","#f2f5fd","#c8d2ee","#101830","#3a4668","#1f6fd6"]},"r":1.9,"font":""},{"id":"claude-pitch","name":"작전판","author":"Claude","ver":"1.2.0","desc":"감독 브리핑과 자석 보드, 구역별 전술 피치","modes":["black","dark","light"],"pv":{"dark":["#0a130f","#12201a","#192a22","#2d4437","#f0f7f2","#b6ccbf","#c3ef5c"],"black":["#050b08","#0e1812","#15231b","#283c30","#eef6f1","#b1c7ba","#c3ef5c"],"light":["#e9f1eb","#ffffff","#f3f8f4","#c2d3c7","#0e1c15","#3a4d42","#2e7a22"]},"r":0.25,"font":""},{"id":"claude-trophy","name":"진열장","author":"Claude","ver":"1.0.0","desc":"나무 진열장 · 금빛 단추 · 트로피 방 같은 묵직한 화면","modes":["black","dark","light"],"pv":{"dark":["#24130b","#3a1f10","#452614","#6e3f20","#fff4e2","#dcc6a6","#f2b33d"],"black":["#120905","#24130a","#2e180c","#55301a","#fff4e2","#d8c2a2","#f2b33d"],"light":["#efe3c8","#fbf4e2","#f4e9cf","#c9ad7c","#2a1a0b","#5a4226","#9a5d0c"]},"r":1.1,"font":""},{"id":"gemini-atelier","name":"분석실 · 인디고","author":"Gemini","ver":"2.0.0","desc":"분석실 · 3단 정보 판, 차분한 인디고","modes":["black","dark","light"],"pv":{"dark":["#0c0d14","#161926","#1f2334","#2f3550","#f3f4fa","#bcc3df","#818cf8"],"black":["#06070b","#10121c","#181b2a","#272d44","#f4f5fb","#b6bdd9","#818cf8"],"light":["#f2f4fa","#ffffff","#f6f7fc","#cdd3e8","#131626","#343b57","#4f46e5"]},"r":1.5,"font":""},{"id":"gemini-broadcast","name":"분석실 · 에메랄드","author":"Gemini","ver":"2.0.0","desc":"분석실 · 3단 정보 판, 중계 화면 같은 에메랄드","modes":["black","dark","light"],"pv":{"dark":["#090c12","#131924","#1b2332","#2c374b","#f1f5f9","#b6c1d2","#10b981"],"black":["#040609","#0e121a","#161c28","#273144","#f3f6fa","#b1bdd0","#10b981"],"light":["#eef2f7","#ffffff","#f3f6fb","#cbd5e1","#0f172a","#334155","#047857"]},"r":1.1,"font":""},{"id":"gemini-dugout","name":"분석실 · 라임","author":"Gemini","ver":"2.0.0","desc":"분석실 · 3단 정보 판, 벤치 모니터 같은 라임","modes":["black","dark","light"],"pv":{"dark":["#0c0f0c","#171c17","#202720","#313b31","#f2f6f2","#bdc8bd","#a3e635"],"black":["#050705","#111511","#191f19","#293229","#f3f7f3","#b6c1b6","#a3e635"],"light":["#eef2ee","#ffffff","#f3f6f3","#c6d2c6","#111811","#303e30","#4d7c0f"]},"r":0.65,"font":""},{"id":"gemini-hud","name":"분석실 · 하늘","author":"Gemini","ver":"2.0.0","desc":"분석실 · 3단 정보 판, 심해 네이비 + 하늘색 계기판","modes":["black","dark","light"],"pv":{"dark":["#070e18","#101c2e","#17263e","#273d60","#eef5ff","#b7c8e3","#38bdf8"],"black":["#03070d","#0c1422","#131f33","#223654","#f0f6ff","#b1c3df","#38bdf8"],"light":["#eaf1f8","#ffffff","#f0f6fb","#bfd1e5","#0b1626","#2b3f5c","#0284c7"]},"r":0.75,"font":""},{"id":"gemini-matchbook","name":"연감","author":"Gemini","ver":"2.0.0","desc":"에디토리얼 클럽 연감 · 종이 질감과 세리프 헤드라인","modes":["black","dark","light"],"pv":{"dark":["#121210","#1f201c","#282924","#3d3f37","#f5f2ea","#c7c9bd","#e0b973"],"black":["#080807","#161714","#1f201c","#34362e","#f6f3eb","#c1c3b7","#e0b973"],"light":["#f3efe5","#fffdf8","#f6f2e8","#c8c0ae","#191713","#3d392f","#0f5c44"]},"r":0.35,"font":""},{"id":"gpt-floodlight","name":"전광판","author":"GPT","ver":"1.3.0","desc":"경기장 전광판 · 다음 경기가 맨 위, 꺾쇠 판과 얇은 숫자","modes":["black","dark","light"],"pv":{"dark":["#131414","#222323","#2d2e2e","#535555","#f9f9f3","#cdcfca","#ff9a57"],"black":["#090a0a","#191a1a","#242525","#494b4a","#f8f9f4","#c6c9c2","#ff9a57"],"light":["#f2f1ed","#fffefa","#faf9f5","#bbb9b2","#20201c","#494640","#b4531a"]},"r":0.2,"font":""},{"id":"pixel-town","name":"픽셀 타운","author":"GPT","ver":"7.0.0","desc":"우리 팀과 함께 자라는 축구 도시","modes":["black","dark","light"],"pv":{"dark":["#171025","#281b3a","#382650","#684d77","#fff6e4","#d7c5da","#ffe177"],"black":["#0d0914","#1d142b","#322543","#583e65","#fff6e4","#d7c5da","#ffe177"],"light":["#e8dac8","#fff7df","#f8eacc","#b89a7d","#301d39","#533a55","#8b293b"]},"r":0.1,"font":""},{"id":"season-pass","name":"시즌 패스","author":"GPT","ver":"1.0.0","desc":"한 장씩 잇는 시즌 입장권 · 둥근 홈과 절취선, 선명한 잉크 스탬프","modes":["black","dark","light"],"pv":{"dark":["#0d1d1e","#1c3433","#25403d","#50706a","#fff5df","#c3d6ca","#ffb183"],"black":["#000000","#101615","#1a2421","#415a52","#fff7e7","#c9dbcf","#ffbd89"],"light":["#e0e8e3","#fffdf7","#edf3ed","#a1b5aa","#142f30","#394f4b","#96391f"]},"r":1,"font":""},{"id":"split-time","name":"스플릿 타임","author":"GPT","ver":"1.0.0","desc":"사선으로 가른 중계석 · 구단색 띠와 라임색 구역 번호","modes":["black","dark","light"],"pv":{"dark":["#0b1024","#182344","#22305a","#465b8b","#f6f9ff","#c4d3f5",""],"black":["#000000","#0c1120","#161e32","#3b4e73","#f8fbff","#c1d0ed",""],"light":["#e4ebfa","#ffffff","#eff3ff","#adbfdf","#0c193d","#33466e",""]},"r":0,"font":""},{"id":"sport-press","name":"스포츠 신문","author":"GPT","ver":"7.1.0","desc":"크림색 지면에 큰 활자와 버건디색으로 전하는 구단 소식","modes":["black","dark","light"],"pv":{"dark":["#181211","#2b1e1e","#352a25","#584337","#fff9e9","#e3d1bf","#ffc3a2"],"black":["#181211","#2b1e1e","#352a25","#584337","#fff9e9","#e3d1bf","#ffc3a2"],"light":["#f6f0df","#fff9e9","#fbf4e5","#b8a88e","#241c1a","#65534a","#842337"]},"r":1,"font":""},{"id":"team-rank","name":"팀 내 백분위","author":"GPT","ver":"7.1.0","desc":"선수단 순위와 비교 막대를 밝은 통계표로 읽어요.","modes":["black","dark","light"],"pv":{"dark":["#0a1625","#17283e","#203650","#405975","#f5f5ee","#ccdae6","#fcaf94"],"black":["#0a1625","#17283e","#203650","#405975","#f5f5ee","#ccdae6","#fcaf94"],"light":["#f4f2ea","#fffef9","#f7f7f2","#c2c9cd","#102946","#485f75","#a02c31"]},"r":1,"font":""}];/*SKINS:END*/
-  // th-tidy-v1 (jacob 12-16 05:22 KST card A '7개 + 색 고르기'): 색만 다른 테마는 카드 하나 + 색 동그라미. 동그라미 = 그 테마 파일 하나 (파일 구조 그대로)
   var FAM = [['claude-classic', '먹빛 클래식', [['claude-classic', '금색', '#f2b134'], ['claude-claret', '클라렛', '#a3263f']], 'FM처럼 어두운 판 · 얇은 선 · 촘촘한 표'],
     ['gemini-hud', '분석실', [['gemini-hud', '하늘', '#38bdf8'], ['gemini-broadcast', '에메랄드', '#10b981'], ['gemini-dugout', '라임', '#a3e635'], ['gemini-atelier', '인디고', '#818cf8']], '중계 분석 화면처럼 3단 정보 판 · 색 4가지']];
   function famOf(id) { return FAM.filter(function (f) { return f[2].some(function (t) { return t[0] === id; }); })[0] || null; }
@@ -52,14 +44,30 @@
   function pal(s, t) { if(daytime7(s.id))t='light';var p = s.pv[t] || (t === 'black' && s.pv.dark) || null, off = !p; if (!p) { s = DEF; p = DEF.pv[t]; } return { p: p, off: off, acc: p[6] || accNow() }; }
   function rad(s, base) { return Math.max(0, Math.min(base * 2.2, Math.round(base * (s.r == null ? 1 : s.r)))); }
   function club() { try { var d = Y.state.data; return { me: d.club || '우리 팀', opp: (d.next && d.next[0] && d.next[0].opp) || '상대 팀' }; } catch (e) { return { me: '우리 팀', opp: '상대 팀' }; } }
-  // 작은 그림 (카드 안): 왼쪽 메뉴 · 카드 두 장
+  const tags = {
+    'ink-seven':'먹빛 산수|금빛 활자|붉은 낙관', 'yagobi-seven':'구단색 띠|비교 그래프|상단 메뉴',
+    'yg6-legacy':'왼쪽 메뉴|먹빛 배경|예전 6방', 'pixel-town':'축구 도시|픽셀 그림|성장 단계',
+    'sport-press':'크림 지면|신문 제호|세리프', 'team-rank':'밝은 통계표|백분위|비교 막대',
+    'season-pass':'시즌 입장권|절취선|스탬프', 'split-time':'사선 구획|라임 번호|구단색 띠',
+    'claude-classic':'얇은 선|금색 강조|촘촘한 표', 'claude-claret':'남색 바탕|클라렛 강조|촘촘한 표',
+    'gemini-hud':'3단 분석|하늘색|계기판', 'gemini-broadcast':'3단 분석|에메랄드|중계 화면',
+    'gemini-dugout':'3단 분석|라임|벤치 모니터', 'gemini-atelier':'3단 분석|인디고|둥근 모서리',
+    'claude-glass':'반투명 패널|파란 그라데이션|둥근 단추', 'claude-pitch':'전술 피치|자석 보드|잔디색',
+    'claude-trophy':'나무 진열장|황금색|짙은 갈색', 'gemini-matchbook':'종이 질감|세리프|연감',
+    'gpt-floodlight':'전광판|꺾쇠 구획|가는 숫자', default:'기본 패널|간결한 표'
+  };
   function pvHtml(s) {
-    if (s.id === 'pixel-town') return '<span class="usk-pv usk-ptv" aria-hidden="true"><i class="usk-ptb">✦ 픽셀</i></span>';   // th-main-v1: real town picture (CSS background → loads only while the picker is shown)
-    var q = pal(s, theme()), p = q.p, rr = rad(s, 4), bx = function (x) { return 'background:' + x; };
-    return '<span class="usk-pv' + (q.off ? ' off' : '') + '" style="' + bx(p[0]) + ';border-color:' + p[3] + '">'
-      + '<i class="usk-sd" style="' + bx(p[1]) + ';border-color:' + p[3] + '"><u style="' + bx(q.acc) + '"></u><u style="' + bx(p[5]) + '"></u><u style="' + bx(p[5]) + '"></u></i>'
-      + '<i class="usk-c" style="' + bx(p[1]) + ';border-color:' + p[3] + ';border-radius:' + rr + 'px"><u class="a" style="' + bx(q.acc) + '"></u><u style="' + bx(p[4]) + '"></u><u class="s" style="' + bx(p[5]) + '"></u></i>'
-      + '<i class="usk-c b" style="' + bx(p[2]) + ';border-color:' + p[3] + ';border-radius:' + rr + 'px"><u class="a" style="' + bx(q.acc) + '"></u><u style="' + bx(p[4]) + '"></u><u class="s" style="' + bx(p[5]) + '"></u></i></span>';
+    return '<img class="usk-shot" width="320" height="180" loading="lazy" decoding="async" alt="'+esc(s.name)+' 오늘 화면" data-thumb="theme-'+esc(s.id)+'.webp">';
+  }
+  function loadShots(host) {
+    host._shots?.disconnect();
+    const show = img => {img.src = '/' + img.dataset.thumb;};
+    if (window.IntersectionObserver) host._shots = new IntersectionObserver(entries => {
+      for (const x of entries) if (x.isIntersecting && host.contains(x.target)) {
+        show(x.target); host._shots?.unobserve(x.target);
+      }
+    });
+    host.querySelectorAll('[data-thumb]').forEach(img => host._shots ? host._shots.observe(img) : show(img));
   }
   function card(s, c, b) {
     var f = famOf(s.id);
@@ -74,7 +82,7 @@
   }
   function card1(s, c, b, on, sel) {
     return '<button type="button" class="usk-card' + (on ? ' on' : '') + (sel ? ' sel' : '') + '" data-uisk="' + esc(s.id) + '" aria-pressed="' + (sel ? 'true' : 'false') + '" title="' + esc(s.name + ' · ' + s.desc) + '">'
-      + pvHtml(s) + '<span class="usk-t"><b>' + esc(s.name) + (s.id===HOME ? ' · 새 메뉴' : '') + '</b><i class="usk-by">' + esc(s.author) + '</i></span><small>' + esc(s.desc) + '</small>'
+      + pvHtml(s) + '<span class="usk-t"><b>' + esc(s.name) + (s.id===HOME ? ' · 새 메뉴' : '') + '</b><i class="usk-by">' + esc(s.author) + '</i></span><span class="usk-tags" aria-label="다른 점">' + (tags[s.id]||s.desc).split('|').map(t=>'<span>'+esc(t)+'</span>').join('') + '</span>'
       + (on ? '<em class="usk-on">✓ 사용 중</em>' : sel ? '<em class="usk-sv">👁 미리보는 중</em>' : '') + (b === s.id && !on ? '<em class="usk-bad">⚠ 지난번에 못 불러왔어요</em>' : '')
       + (!has(s, theme()) ? '<em class="usk-mn">' + (theme() === 'light' ? '화이트에선 기본 모양' : '다크 전용') + '</em>' : '') + '</button>';
   }
@@ -93,6 +101,7 @@
     return hex(fallback) && ok(fallback) ? fallback : b / .05 >= 1.05 / b ? '#000000' : '#ffffff';
   }
   function big(s, t, vw) {
+    if(vw==='home')return '<div class="usk-big usk-real">'+pvHtml(s)+'</div>';
     var q = pal(s, t), p = q.p, a = q.acc, r = rad(s, 8), rs = rad(s, 5), k = club();
     var st = '--b:' + p[0] + ';--p:' + p[1] + ';--s:' + p[2] + ';--l:' + p[3] + ';--i:' + p[4] + ';--m:' + p[5] + ';--a:' + a + ';--r:' + r + 'px;--rs:' + rs + 'px';
     st += ';--ub-btn-ink:' + previewInk(p[0], a) + ';--ub-time-ink:' + previewInk(a, p[2], p[4]);
@@ -122,14 +131,15 @@
     var mh = '', nw = '';
     listed(c).forEach(function (s) { var m = daytime7(s.id) || s.id === S7 || s.id === L6 || s.id === 'ink-seven' || s.id === 'pixel-town'; if (m) mh += '<div class="usk-mc' + (s.id === 'pixel-town' ? ' pt' : '') + '">' + card(s, c, b) + '</div>'; else if (s.id === 'split-time' || s.id === 'season-pass') nw += card(s, c, b); else h += card(s, c, b); });
     h = (mh ? '<div class="usk-mh">메인 테마</div><div class="usk-main">' + mh + '</div>' : '') + (nw ? '<div class="usk-mh sub">7.0 새 테마</div>' + nw : '') + (mh || nw ? '<div class="usk-mh sub">다른 테마</div>' : '') + h;
-    var s = byId(UI.sel), same = s.id === c;
-    host.innerHTML = '<div class="usk-wrap"><div class="usk-grid">' + h + '</div>'
-      + '<div class="usk-prev"><div class="usk-ph"><b>' + esc(s.name) + '</b><span class="usk-by">' + esc(s.author) + '</span>' + seg(VW, UI.vw, 'data-uskvw', '미리볼 화면') + (daytime7(s.id)?'<small>밝은 지면 고정</small>':seg(TH, UI.th, 'data-uskth', '미리볼 밝기')) + '</div>'
+    var s = byId(UI.sel);
+    host.innerHTML = '<div class="usk-hint"><b>카드를 누르면 바로 적용돼요</b> · 브래드포드 시티의 오늘 화면</div><div class="usk-wrap"><div class="usk-grid">' + h + '</div>'
+      + '<div class="usk-prev"><div class="usk-ph"><b>' + esc(s.name) + '</b><span class="usk-by">' + esc(s.author) + '</span>' + seg(VW, UI.vw, 'data-uskvw', '미리볼 화면') + (UI.vw==='home'?'':daytime7(s.id)?'<small>밝은 지면 고정</small>':seg(TH, UI.th, 'data-uskth', '미리볼 밝기')) + '</div>'
       + big(s, UI.th, UI.vw)
-      + '<div class="usk-act">' + (same ? '<span class="usk-now">✓ 지금 쓰는 테마예요</span>' : '<button type="button" class="primary sm" data-uskapply="' + esc(s.id) + '">적용</button><span class="usk-now">적용하기 전까진 지금 테마(' + esc(byId(c).name) + ') 그대로예요</span>')
+      + '<div class="usk-act"><span class="usk-now">현재 테마 · ' + esc(byId(c).name) + '</span>'
       + (c !== HOME ? '<button type="button" class="ghost sm" data-uskapply="' + HOME + '">↺ 먹빛 클래식 · 새 메뉴로</button>' : '')
       + (UI.prev && UI.prev !== c ? '<button type="button" class="ghost sm" data-uskapply="' + esc(UI.prev) + '">↶ 바로 전 (' + esc(byId(UI.prev).name) + ')</button>' : '') + '</div></div></div>'
-      + '<div class="usk-msg" role="status">' + (host._msg || '카드를 누르면 미리보기만 바뀌어요 · [적용]을 눌러야 저장돼요 · 테마 파일이 고장 나면 저절로 기존 야고비 모습으로 돌아가요') + '</div>';
+      + '<div class="usk-msg" role="status">' + esc(host._msg) + '</div>';
+    loadShots(host);
   }
   function css() {
     if (document.getElementById('uskCss')) return;
@@ -142,16 +152,16 @@
       '.usk-grid .usk-mh{padding:0!important}.usk-card.on:not(.sel){border-style:dashed}.usk-mc.pt>.usk-card.on:not(.sel){border-color:#e7ab67;box-shadow:none}.usk-mh{grid-column:1/-1;font-size:12px;font-weight:800;letter-spacing:.04em;color:var(--muted);margin:2px 0 -2px}.usk-mh.sub{margin-top:6px}',
       '.usk-main{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.usk-mc{min-width:0}.usk-mc>.usk-card,.usk-mc>.usk-fam>.usk-card{padding:9px 9px 10px;border-width:2px}',
       '.usk-mc>.usk-card,.usk-mc>.usk-fam{width:100%}.usk-main .usk-mc .usk-pv,.st-card .usk-main .usk-mc .usk-pv{height:clamp(64px,7vw,104px)}.usk-mc .usk-t b{font-size:15px}.usk-mc .usk-card small{font-size:12.5px}',
-      '.usk-ptv{border:0!important;background:#2b1d3a url(/pt-small.webp) 50% 42%/cover no-repeat;image-rendering:pixelated}.usk-ptv .usk-ptb{position:absolute;left:6px;top:6px;padding:1px 7px;border:1px solid #ffdc87;border-radius:2px;background:#2e193dcc;color:#ffe9a8;font:800 11.5px/1.5 var(--font,inherit);font-style:normal}',
       '.usk-mc.pt>.usk-card{border-color:#e7ab67;background:linear-gradient(180deg,#3a2448,#241732);color:#fff1cd}.usk-mc.pt>.usk-card small,.usk-mc.pt .usk-by{color:#e9d6b4}.usk-mc.pt>.usk-card.sel{border-color:#ffdc87;box-shadow:0 0 0 2px #ffdc8766,inset 0 0 0 1px #ffdc87}',
       '.usk-grid{align-items:start}.usk-fam{display:flex;flex-direction:column;gap:4px;min-width:0}.usk-dots{display:flex;flex-wrap:wrap;align-items:center;gap:2px;min-width:0}.usk-dot{display:inline-grid;place-items:center;width:20px;height:20px;padding:0;border:2px solid transparent;border-radius:50%;background:none;cursor:pointer}.usk-dot i{width:13px;height:13px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.35)}.usk-dot.use{border-color:var(--line)}.usk-dot.on{border-color:var(--acc)}.usk-dot:focus-visible{outline:2px solid var(--acc);outline-offset:1px}.usk-tn{margin-left:3px;font-size:12px;color:var(--muted);white-space:nowrap}.st-csk .usk-tn{display:none}',
       '.usk-card{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:3px;min-width:0;padding:7px 7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--ink);text-align:left;font:inherit;cursor:pointer}',
       '.usk-card:hover{border-color:var(--muted)}.usk-card:focus-visible{outline:2px solid var(--acc);outline-offset:2px}',
       '.usk-card.on{border-color:var(--acc)}.usk-card.sel{box-shadow:inset 0 0 0 2px var(--acc)}',
-      '.usk-pv{position:relative;display:block;height:58px;border:1px solid;border-radius:5px;overflow:hidden}.usk-pv.off{opacity:.55}',
-      '.usk-pv i{position:absolute;display:block;border:1px solid}.usk-sd{left:0;top:0;bottom:0;width:22%;border-width:0 1px 0 0!important}',
-      '.usk-sd u{display:block;height:4px;margin:7px 5px 0;border-radius:2px}.usk-c{left:28%;right:5%;top:7px;height:20px}.usk-c.b{top:31px}',
-      '.usk-c u{position:absolute;left:8px;height:3px;border-radius:2px;top:6px;width:46%}.usk-c u.a{left:0;top:4px;bottom:4px;width:3px;height:auto;border-radius:0}.usk-c u.s{top:12px;width:30%;opacity:.8}',
+      '#uiskPick .usk-grid,#uiskPick .usk-main{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;align-items:start}',
+      '#uiskPick .usk-card{padding:7px;gap:5px;width:100%;border-radius:6px}#uiskPick .usk-t b{font-size:14px}#uiskPick .usk-card .usk-on{display:block;position:absolute;right:12px;top:12px;background:#152338;color:#fff!important;padding:3px 7px;border-radius:3px}',
+      '#uiskPick .usk-main{grid-template-columns:repeat(auto-fit,minmax(min(100%,max(26%,242px)),1fr))}',
+      '.usk-hint{font-size:13px;color:var(--ink);line-height:1.6;margin-bottom:8px}.usk-tags{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.usk-tags span{font:500 12px/1.55 var(--font, sans-serif);border:1px solid var(--line);border-radius:4px;color:inherit;padding:0 5px;white-space:nowrap}',
+      '#uiskPick .usk-shot{display:block;width:100%;max-width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;background:var(--panel);border-radius:3px}#uiskPick .usk-real.usk-big{width:100%;height:auto;min-height:0;max-width:640px;align-self:center}',
       '.usk-t{display:flex;align-items:center;gap:6px;min-width:0;margin-top:3px}.usk-fam [data-uisk^="claude-"] .usk-t{flex-wrap:wrap}.usk-t b{font-size:13px;font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '.usk-by{flex:none;margin-left:auto;padding:0 6px;border:1px solid var(--line);border-radius:999px;font-size:11.5px;font-style:normal;color:var(--muted)}',
       '.usk-card small{font-size:12px;color:var(--muted);line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}',
@@ -187,29 +197,32 @@
   }
   function apply(host, id) {
     var was = cur(); if (id === was) return;
-    if (id!==L6 && id!==S7 && was!==L6 && was!==S7) prevSet(was);
+    prevSet(was);
     UI.sel = id; host._msg = id === 'default' || id === HOME ? '' : '바꾸는 중…'; paint(host);
     try {
       if (layouts().length) {
-        if(Y.mods.rooms.bridge.choose7(id,id===L6) && (Y.mods.yg5 || id===L6)) { host._msg='✓ '+byId(id).name+' 적용';paint(host); }
+        const ok = Y.mods.rooms.bridge.choose7(id,id===L6);
+        if (!ok && cur()!==id) { UI.sel=cur();host._msg='테마를 바꾸지 못했어요.';paint(host); }
+        else if (Y.mods.yg5 || id===L6) { prevSet(was);host._msg='✓ '+byId(id).name+' 적용';paint(host); }
       } else Y.uiSkin(id);
     } catch (e) {host._msg='테마를 바꾸지 못했어요.';paint(host);}
     if (id === 'default') { host._msg = '✓ 기존 야고비 모습으로 돌아왔어요'; paint(host); }
   }
-  function focusBack(host, sel) { var e = host.querySelector(sel); if (e) try { e.focus(); } catch (er) { } }
+  function focusBack(host, sel) { var e = host.querySelector(sel); if (e) try { e.focus({preventScroll:true}); } catch (er) { } }
   function pick(host) {
     if (!host) return; css(); host._msg = ''; UI.sel = null; UI.th = null; paint(host);
     if (host._wired) return; host._wired = 1;
+    host.addEventListener('error',e=>{const img=e.target;if(img.matches?.('.usk-shot')){img.alt='미리보기 없음';img.removeAttribute('src');}},true);
     host.addEventListener('click', function (e) {
-      var k = e.target.closest('[data-uisk]'); if (k) { UI.sel = k.getAttribute('data-uisk'); host._msg = ''; paint(host); focusBack(host, '[data-uisk="' + UI.sel + '"]'); return; }
+      var k = e.target.closest('[data-uisk]'); if (k) { var id=k.dataset.uisk,button=k.classList.contains('usk-dot')?'.usk-dot':'.usk-card'; apply(host,id); focusBack(host, button+'[data-uisk="'+id+'"]'); return; }
       var v = e.target.closest('[data-uskvw]'); if (v) { UI.vw = v.getAttribute('data-uskvw'); paint(host); focusBack(host, '[data-uskvw="' + UI.vw + '"]'); return; }
       var t = e.target.closest('[data-uskth]'); if (t) { UI.th = t.getAttribute('data-uskth'); paint(host); focusBack(host, '[data-uskth="' + UI.th + '"]'); return; }
       var a = e.target.closest('[data-uskapply]'); if (a) { apply(host, a.getAttribute('data-uskapply')); focusBack(host, '[data-uisk="' + UI.sel + '"]'); }
     });
     var on = function (e) {
-      if (!document.body.contains(host)) { window.removeEventListener('yagobi:uiskin', on); return; }
+      if (!document.body.contains(host)) { host._shots?.disconnect(); window.removeEventListener('yagobi:uiskin', on); return; }
       var d = e.detail || {}; host._msg = d.fail ? '⚠ "' + byId(d.fail).name + '" 테마를 불러오지 못해 기존 야고비 모습으로 돌아왔어요' : d.id ? '✓ 적용했어요 · 모든 화면과 팝업에 같이 입혀지고, 다시 켜도 그대로예요' : host._msg;
-      if (d.fail) UI.sel = 'default';
+      UI.sel = cur();
       var f = document.activeElement && host.contains(document.activeElement) ? document.activeElement.outerHTML.match(/data-(uisk|uskvw|uskth|uskapply)="([^"]*)"/) : null;
       paint(host); if (f) focusBack(host, '[data-' + f[1] + '="' + f[2] + '"]');
     };
