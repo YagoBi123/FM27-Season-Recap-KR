@@ -1,10 +1,4 @@
-/* Yagobi v5.18 — 💬 팬 채팅: a streaming-style chat of our supporters while our match is live.
-   Twelve kinds of viewers, each with its own voice: 찐팬, 분탕, 상대 팬, 훈수 전술가, 비관러, 스탯충, 뉴비,
-   올드팬, 선수 가족, 드립러, 예언가, and the 🛡️ 채팅 매니저 who mutes the trolls. They react to what the game shows
-   (goals with scorer and assist, cards, subs, big chances, possession, ratings, half-time, the final whistle,
-   the table) and chat about nothing in the quiet spells. Donations and subscriptions come in too (play money).
-   All lines are written for Yagobi; with the person's own AI connected, the AI adds fresh lines for each match.
-   Settings (speed, trolls, rival fans, donations, off) live in this browser only: localStorage 'yagobi.fanchat'. */
+/* Yagobi v5.18 · simulated match chat and donations. Settings: yagobi.fanchat. */
 (function () {
   'use strict';
   var Y = window.YG; if (!Y) return;
@@ -1764,6 +1758,7 @@
       if (P.coClock !== coClock) { P.coClock = coClock; currentAsk(); }
     }
     if (TIMER && !LEAD) return;   // another window runs the room right now
+    if (C.evWarm && s.min > C.evWarm) { C.evWarm = 0; if (!Y.fcEvt) evGo(); }
     if (!s.so && !s.done) try { raceChat(d); } catch (e87) { C.race87 = null; }
     try { var ck = String(m.time || '').split(':'), gs = (+ck[0] || 0) * 60 + (+ck[1] || 0), nw = Date.now(); if (C.rt && gs > C.rt.g && !s.paused) { var r = (gs - C.rt.g) / Math.max(0.2, (nw - C.rt.at) / 1000); if (r < 400) C.gps = C.gps ? C.gps * 0.6 + r * 0.4 : r; } if (!C.rt || gs !== C.rt.g) C.rt = { g: gs, at: nw }; } catch (e) { }   // chat-sync-v1: how fast the match clock runs
     if (!P) {
@@ -4486,7 +4481,9 @@
         }
         fcSave(true);
       }
-      evGo('bigDon', j);
+      // A late join's first donation only preloads events. Wait for play to resume.
+      if (!Y.fcEvt && C.snap && C.snap.min > 8) C.evWarm = C.snap.min;
+      else evGo('bigDon', j);
     }
     if (bj && !j.chain && (tickMode() ? q === 3 : q >= 2 || chance(0.4))) {
       var pool = q === 3 ? (t === 5 ? DQ_THX_LEG : DQ_THX_BIG) : DQ_THX;
