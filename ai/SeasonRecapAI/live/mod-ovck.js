@@ -810,6 +810,6 @@ html.y7-window .ovk7.ovk-ov{--accent:var(--y7-w-gold);--panel:var(--y7-w-navy);-
   Y.mods.ovck = { refresh: redraw, syncShell: syncShell, mountSettings: mountSettings, leaveSettings: leaveSettings, toggleMc: toggleMc, close: close, ovTick: ovTick, isOpen: active, listHtml: listHtml };
   if (isOv) {
     var pending = saved('yagobi.ovckask');
-    if (pending && (pending.quick === true || skin)) ask(pending);
+    if (pending) ask(pending);
   }
 })();

@@ -592,10 +592,32 @@ var S=Y.state;
 			document.head.appendChild(l)
 		}else if(id!==seven)old?.remove()
 	}
-	function publish7(){
-    if(!S.data?.club||S.data.archive||S.mode==='report')return;
-    Y.loadMod('ovck',()=>{const k=theme7();
-      Y.mods.ovck?.syncShell?.(k)?.catch(()=>{})})
+	let shellQueue = Promise.resolve();
+  function publish7(auto){
+    if(!S.data?.club || S.data.archive || S.mode==='report')return;
+    // The first launch normally keeps the legacy theme. Only an active in-game panel needs syncing then.
+    if(auto && !S.data.liveMatch?.infm && read('yagobi.infm') !== '1')return;
+    const theme=theme7(), enabled=theme!=='legacy', api='/api/infm/config';
+    async function sync(retry){
+      if(theme!==theme7())return;
+      const res=await fetch(api,{cache:'no-store'});
+      if(!res.ok)return;
+      const j=await res.json(), cfg=j?.cfg, txt=String(j?.txt||'').trim();
+      if(!cfg || typeof cfg.on!=='boolean' || j.ok===false || txt&&!/^(1|on)(?:[\s,]|$)/i.test(txt) ||
+         !/^[a-f0-9]{64}$/i.test(j.cfgTag||''))return;
+      const ui=cfg.ui||{};
+      if(typeof ui!=='object' || Array.isArray(ui) || ui.yg5===enabled&&ui.yg5theme===theme)return;
+      if(cfg.pieces && (typeof cfg.pieces!=='object' || Array.isArray(cfg.pieces) ||
+          Object.values(cfg.pieces).some(p=>!p||typeof p!=='object'||Array.isArray(p))))return;
+      for(const k of ['resetPlace','resetSize','cfgTag','moved','sizes','txt','panelStatus','ok'])delete cfg[k];
+      cfg.ui=ui;ui.yg5=enabled;ui.yg5theme=theme;delete ui.panelFamily;
+      cfg.baseCfgTag=j.cfgTag;
+      const body=JSON.stringify(cfg);
+      if(theme!==theme7() || new TextEncoder().encode(body).length>8192)return;
+      const saved=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body});
+      if((saved.ok||saved.status===409) && !retry && (await saved.json())?.conflict)return sync(true);
+    }
+    shellQueue=shellQueue.then(()=>sync(false)).catch(()=>{});
   }
   let retry7=true,joining,retryAt=0,fails=0,pending7,queued7;
   function finish7(){
@@ -648,7 +670,7 @@ var S=Y.state;
       Y.navGo(S.view||'now');Y.rerender()
     }else $('view-now')?.y5Open?.();
     if(pending7&&!auto&&id!==town){pending7=false;finish7()}
-    setRow();publish7();return true
+    setRow();publish7(auto);return true
   }
   function enter7(){
     if(!S.data?.club||skip7())return;
@@ -676,6 +698,10 @@ var S=Y.state;
   });
   function connect5(id,auto){
     if(joining||Date.now()<retryAt||skip7()||!id&&(!on()||!preview()))return;
+    if (auto && id === legacy && !preview()) {
+      if (choose7(id, false, true) && retry7) finish7();
+      return true;
+    }
     joining=true;
     let from;
     try{from=read(ui)}catch{}

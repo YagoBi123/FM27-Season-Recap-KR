@@ -235,6 +235,7 @@ var enabled=localStorage.getItem('yagobi.yg5')==='1';
 var skin=localStorage.getItem('yagobi.yg5.skin')||localStorage.getItem('yagobi.uiskin')||'claude-classic';
 root.dataset.y7skin=enabled?skin:'legacy';
 if (!window.__y7Source?.idle() && !document.getElementById(id)) {
+if(window.__y7Bundle){window.__y7Bundle();return;}
 var s=document.createElement('script');s.id=id;s.src='/mod-yg5windows.js';document.head.appendChild(s);
 }
 } catch (_) {}

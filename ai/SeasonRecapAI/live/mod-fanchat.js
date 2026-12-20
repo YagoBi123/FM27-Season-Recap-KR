@@ -587,11 +587,10 @@ var ACH_CUT = { sub: 1, club: 1, chat: 1, coin: 1, win: 1, streak: 1, cs: 1, goa
   // First live tick. Keep the built-in lines available while the books load.
   function matchBooks(m) {
     if (Y.fcLines && !voicesReady) matchVoices();
-    if ((Y.fcLines && Y.fcPhase && Y.talk2 && Y.mods && Y.mods.talk3) || !Y.loadMod || Date.now() < bookRetry) return;
+    if ((Y.fcPhase && Y.talk2 && Y.mods && Y.mods.talk3) || !Y.loadMod || Date.now() < bookRetry) return;
     bookRetry = Date.now() + 4000;
     if (!(Y.mods && Y.mods.talk3) && (!m || Y.mcMinute && Y.mcMinute(m)>0)) try { Y.loadMod('talk3'); } catch (e) { }
     if (!Y.talk2) try { Y.loadMod('talk2'); } catch (e) { }
-    if (!Y.fcLines) try { Y.loadMod('fclines', matchVoices); } catch (e) { }
     if (!Y.fcPhase) try { Y.loadMod('fcphase'); } catch (e) { }
   }
   function poolPlus(pool, per, sit) { try { var X = Y.fcLines; if (!FV_PER.test(per) || (C.ai && C.ai[per])) return pool;
@@ -1734,6 +1733,9 @@ var ACH_CUT = { sub: 1, club: 1, chat: 1, coin: 1, win: 1, streak: 1, cs: 1, goa
     if (!m || !m.live) { genFixPay(d); aiPre(d); if (C && !C.over && C.prev) finish(d, m); if (C && C.waitPk && (!TIMER || LEAD)) resolvePk(d); if (C && C.qf) qfTry(d); if (C && C.over) bfAfter(d,m); return; }
     if (!c.on) return;
     matchBooks(m);
+    const clock = String(m.time || '');
+    if (voiceClock && voiceClock !== clock) voiceRunning = true;
+    voiceClock = clock;
     var mh = m.mineHome != null ? !!m.mineHome : m.home === d.club, id = [m.date, m.home, m.away].join('|');
     // rep-ft-v1 (PC log 12-04 17:33-17:35, 카디프): after our settle FM keeps the match 'live' on its post-match screen (clock 90:00) for
     // up to 2 min. That read was taken for a replay of a paid match: the chat restarted with '이미 정산한 경기' and every coin (card
@@ -2376,7 +2378,14 @@ var ACH_CUT = { sub: 1, club: 1, chat: 1, coin: 1, win: 1, streak: 1, cs: 1, goa
     j.t3=0;
     return Y.talk2 ? Y.talk2.choose(j.sit,who,s,x,allowed) : '';
   }
+  var voiceRetry = 0, voiceClock = '', voiceRunning = false;
   function emitLine(j) {
+    // A passive window only mirrors the feed. Load the extra lines in the speaking window.
+    if (voiceRunning && !Y.fcLines && Y.loadMod && C && C.snap && !C.snap.paused && (!TIMER || LEAD) &&
+        cfg().on && Date.now() >= voiceRetry) {
+      voiceRetry = Date.now() + 4000;
+      try { Y.loadMod('fclines', matchVoices); } catch (e) {}
+    }
     if (C.spW && !j.don && !j.subMsg && (!j.sys || !j.x || !j.x.raw)) return;
     if (j.x && j.x.race87 && ((Y.raceOn && !Y.raceOn()) || (Y.ovAllows && (!Y.ovAllows('extra') || !Y.ovAllows('chat'))))) return;
     var msg;
