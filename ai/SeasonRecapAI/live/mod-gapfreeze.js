@@ -9,6 +9,7 @@
   }
   function available(x, d) {
     if (!conceded(x) || (x.ck && x.ck !== Y.careerKey(d, ''))) return false;
+    if (typeof x.readClip === 'function') return true;
     var f = x.clip && x.clip.f;
     return Array.isArray(f) && f.length >= 2 && f.some(function (v) { return v && v[1] && v[1].length >= 39; });
   }
@@ -124,14 +125,30 @@
       var opp = x.mine ? x.away : x.home;
       b.innerHTML = '<small>' + Y.esc(Y.md(x.date)) + '</small><b>' + Y.esc(opp) + '</b><em>' + Y.esc(minute) + '</em>';
     } else b.textContent = '⏸ 멈춤 그림';
-    b.addEventListener('click', function () {
+    b.addEventListener('click', async function toggle() {
+      // The map can offer this control before the 2D player has been requested.
+      if (!Y.mods.goalclip) {
+        b.disabled = true;
+        Y.loadMod('goalclip', function () {
+          b.disabled = false;
+          if (b.isConnected && Y.mods.goalclip) toggle();
+        }, function () { b.disabled = false; });
+        return;
+      }
       var open = b.getAttribute('aria-expanded') === 'true';
       var old = box.querySelector('.gzp-map'), selected = box.querySelector('.gzp-btn[aria-expanded="true"]');
       if (old) old.remove();
       if (selected) selected.setAttribute('aria-expanded', 'false');
       box.classList.remove('gzp-open');
       if (open) return;
-      var html = picture(widest(x, r));
+      var source = x;
+      if (x.readClip) {
+        b.disabled = true;
+        try { source = await x.readClip(); } catch (e) { source = null; }
+        b.disabled = false;
+        if (!b.isConnected || box.querySelector('.gzp-map')) return;
+      }
+      var html = picture(widest(source, r));
       if (!html) {
         if (lab) b.remove(); else { var pair = b.parentNode; pair.replaceWith(pair.firstElementChild); }
         if (lab && !box.querySelector('.gzp-btn')) box.hidden = true;

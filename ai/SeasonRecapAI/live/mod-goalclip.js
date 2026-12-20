@@ -268,5 +268,5 @@
     ].join('');
     document.head.appendChild(s);
   }
-  Y.mods.goalclip = { tick: tick, strip: strip, open: open, _: { decode: decode, teams: teams, keep: keep, idx: idx, mkey: mkey, byMatch: byMatch, sortClips: sortClips, show: show, put: put } };
+  Y.mods.goalclip = { tick: tick, strip: strip, open: open, fromReport: function (x, r) { S.r = r; show(x); }, _: { decode: decode, teams: teams, keep: keep, idx: idx, mkey: mkey, byMatch: byMatch, sortClips: sortClips, show: show, put: put } };
 })();
