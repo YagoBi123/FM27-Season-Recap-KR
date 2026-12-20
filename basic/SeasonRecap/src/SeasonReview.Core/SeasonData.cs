@@ -55,6 +55,8 @@ namespace SeasonReview
         public string Name;
         public uint? PersonId;
         public int Age, Appearances, Goals, Assists, Minutes;
+        // Scorer only. Keep missing FM fields distinct from a measured zero.
+        internal int? ScorerApps, ScorerGoals, ScorerAssists;
         // rcu-3: FM can report a true zero. Keep missing stats distinct without changing the old numeric fields.
         public bool MinutesReported, AppearancesReported;
         public int? Starts;
@@ -1195,15 +1197,18 @@ namespace SeasonReview
                 {
                     var name = Text(p.Get("Name"));
                     if (name == null || firstTeam.Contains(name) || data.YouthPlayers.Any(y => y.Name == name)) continue;
+                    int? scorerApps = Int(p.Get("ClubAppearancesThisSeason"));
+                    int? scorerGoals = Int(p.Get("ClubGoalsThisSeason"));
+                    int? scorerAssists = Int(p.Get("ClubAssistsThisSeason"));
                     var player = new PlayerSeason
                     {
                         Name = name,
                         PersonId = MatchLineups.ReadPersonId(p.Get(MatchLineups.PersonId)),
                         Age = Int(p.Get("Age")) ?? 0,
-                        Appearances = Int(p.Get("ClubAppearancesThisSeason")) ?? 0,
+                        Appearances = scorerApps ?? 0, ScorerApps = scorerApps,
                         Starts = FmStarts(p),
-                        Goals = Int(p.Get("ClubGoalsThisSeason")) ?? 0,
-                        Assists = Int(p.Get("ClubAssistsThisSeason")) ?? 0,
+                        Goals = scorerGoals ?? 0, ScorerGoals = scorerGoals,
+                        Assists = scorerAssists ?? 0, ScorerAssists = scorerAssists,
                         AverageRating = Math.Round(Number(p.Get("ClubAverageRatingThisSeason")) ?? 0, 2),
                         Minutes = Int(p.Get("Minutes.PropertyValue")) ?? 0,
                         ContractEnd = Date(p.Get("FullContract.EndDate")),
@@ -1327,16 +1332,18 @@ namespace SeasonReview
                 if (name == null) continue;
                 var minutes = Int(p.Get("Minutes.PropertyValue"));
                 var appearances = Int(p.Get("ClubAppearancesThisSeason"));
+                int? scorerGoals = Int(p.Get("ClubGoalsThisSeason"));
+                int? scorerAssists = Int(p.Get("ClubAssistsThisSeason"));
                 data.Players.Add(new PlayerSeason
                 {
                     Name = name,
                     PersonId = MatchLineups.ReadPersonId(p.Get(MatchLineups.PersonId)),
                     Age = Int(p.Get("Age")) ?? 0,
-                    Appearances = appearances ?? 0,
+                    Appearances = appearances ?? 0, ScorerApps = appearances,
                     AppearancesReported = appearances.HasValue,
                     Starts = FmStarts(p),
-                    Goals = Int(p.Get("ClubGoalsThisSeason")) ?? 0,
-                    Assists = Int(p.Get("ClubAssistsThisSeason")) ?? 0,
+                    Goals = scorerGoals ?? 0, ScorerGoals = scorerGoals,
+                    Assists = scorerAssists ?? 0, ScorerAssists = scorerAssists,
                     AverageRating = Math.Round(Number(p.Get("ClubAverageRatingThisSeason")) ?? 0, 2),
                     Minutes = minutes ?? 0,
                     MinutesReported = minutes.HasValue,

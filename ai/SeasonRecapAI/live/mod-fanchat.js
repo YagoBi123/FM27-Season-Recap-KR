@@ -3655,7 +3655,7 @@
           localStorage.setItem('yagobi.ovset', ov0); ovChanged = true;
         }
       } catch (e) { }
-      try { if (ovChanged && Y.mods.infmset && Y.mods.infmset.wornChanged) Y.mods.infmset.wornChanged(); } catch (e) { }
+      try { if(ovChanged){Y.mods.infm?.worn?.();Y.mods.infmset?.wornChanged?.()} } catch (e) { }
     }
     // 🖼️ 비서 액자 and ⚽ 골 대사 (read by the 비서 side; committed values only)
     if (!IS_OV) { try { var fr0 = shEq('frame') || 'base'; if (localStorage.getItem('yagobi.coframe') !== fr0) localStorage.setItem('yagobi.coframe', fr0);

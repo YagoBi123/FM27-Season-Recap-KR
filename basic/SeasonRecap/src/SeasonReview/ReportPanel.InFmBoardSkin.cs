@@ -97,6 +97,7 @@ namespace SeasonReview
             }
         }
 
+        private string _cbLookId;
         private void BuildComboBoardContent(VisualElement box, InFmLook look, Color edge)
         {
             long t0 = Stopwatch.GetTimestamp();
@@ -126,7 +127,8 @@ namespace SeasonReview
 
             box.style.paddingLeft = box.style.paddingRight = box.style.paddingTop = box.style.paddingBottom = new StyleLength(0f);
             box.style.borderTopWidth = box.style.borderRightWidth = box.style.borderBottomWidth = box.style.borderLeftWidth = new StyleFloat(1f);
-            box.style.backgroundColor = new StyleColor(_sevenId != null && PieceId("top") == _sevenId ? _sevenLook.Head : Set51.Head);
+            _cbLookId = null;
+            box.style.backgroundColor = new StyleColor(look.Modern ? look.Head : Set51.Head);
             Round(box, ComboPx(5.5f));
 
             _barTopBand = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -449,6 +451,8 @@ namespace SeasonReview
             string kind = ctx?.Kind ?? "league";
             var pal = ResolveComboPalette(kind);
             var desk = PieceLook("top");
+            bool paletteChanged = _cbLookId != desk.Id;
+            _cbLookId = desk.Id;
             if (desk.Modern)
             {
                 pal.TopBg = desk.Head;
@@ -465,7 +469,7 @@ namespace SeasonReview
                 }
             }
 
-            if (verOrSideChanged || flashChanged || userBgChanged)
+            if (paletteChanged || verOrSideChanged || flashChanged || userBgChanged)
             {
                 _cbAppliedVersion = ver;
                 _cbMineHome = mineHome;

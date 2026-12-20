@@ -514,6 +514,8 @@ namespace SeasonReview
                     fields["gAuto"] = JsonSerializer.SerializeToElement(take);
                 }
                 fields["goallook"] = JsonSerializer.SerializeToElement(id);
+                ui["panelFamily"] = JsonSerializer.SerializeToElement(true);
+                fields["ui"] = JsonSerializer.SerializeToElement(ui);
             }
 
             if (on.HasValue || !hasMaster) fields["pieces"] = JsonSerializer.SerializeToElement(pieces);

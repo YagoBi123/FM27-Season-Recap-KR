@@ -123,13 +123,12 @@
       auto = cfg.setchat !== true;
       if (auto) cfg.setchat = true;
     } else if (action !== 'g' && auto) cfg.setchat = false;
-    cfg.goallook = action;
+    cfg.goallook = action; (cfg.ui ||= {}).panelFamily = true;
     cfg.gAuto = action === 'g' && auto;
   }
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
 
-  // ppmix-v1: normalize pp.cols (supports array or comma-separated string, migrates legacy goal/ast->ga and inj->card, preserves user order)
   function normPpCols(raw, condFlag) {
     var list = Array.isArray(raw) ? raw : (typeof raw === 'string' ? raw.split(',') : null);
     if (!list) return null;
@@ -146,7 +145,6 @@
       tokens.forEach(function (t) { has[t] = 1; });
       if (has.pos) out.push('pos');
       if (has.card || has.inj) out.push('card');
-      // Fable S-2: the old 8-col default saved 'body' for everyone → 컨디션 글자 starts off after the move (user can turn it back on)
       if (has.goal || has.ast || has.ga) out.push('ga');
       if (has.cond && condFlag !== false) out.push('cond');
       if (has.rt) out.push('rt');
@@ -663,6 +661,10 @@
           if (typeof payload.ui.quick !== 'boolean' && (shouldKeep || anyPiece(payload))) payload.ui.quick = true;
         }
         ops.forEach(function (op) { changeStyle(payload, op); });
+        var shell=Y.mods.rooms?.bridge?.theme7?.();
+        if(payload.on&&!payload.ui?.yg5theme&&shell&&shell!=='legacy'){
+          (payload.ui||={}).yg5=true;payload.ui.yg5theme=shell;
+        }
         if (place) payload.resetPlace = place;
         if (sizes.length) payload.resetSize = sizes;
         if (/^[a-f0-9]{64}$/i.test(fresh.cfgTag || '')) payload.baseCfgTag = fresh.cfgTag;

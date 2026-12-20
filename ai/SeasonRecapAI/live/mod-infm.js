@@ -504,7 +504,6 @@
       var key = capRiskKey(ev, fd.tip), text = typeof ev.text === 'string' ? ev.text.trim() : '';
       var token = at + ':' + key;
       // urgent-hold-v1 (PC kit-089c503e ❌: a 35′ injury opened FM's tactics popup; the 6 s FM caption ran out while FM was stopped
-      //   and the in-FM pieces stood aside): while FM is stopped the alert waits (up to 60 s from the 비서 line), then its 6 s start when play resumes
       var stopped = m.playing === 'False' || m.overview === 'True';
       if (key && text && token !== ALERT.seen && stopped) { if (ALERT.hold !== token) { ALERT.hold = token; ALERT.skip.set(text, at + 60000); } }
       else if (key && text && token !== ALERT.seen) {
@@ -968,7 +967,7 @@
       if (r.ok) Y.mods.infmcoin.ack(bodyObj.coin, Date.now()); else S.lastSig = '';
     }).catch(function () { if (bodyObj.set || bodyObj.parts || flushing || bodyObj.coin || alertSig) S.lastSig = ''; }).then(function () {
       S.pushBusy = false;
-      if (S.varDirty) sendIfNeeded(S.lastData); // previous snapshot was already in flight
+      if (S.varDirty || S.labChanged) sendIfNeeded(S.lastData); // previous snapshot was already in flight
     });
   }
 
@@ -1221,7 +1220,6 @@
   function poll(d) {
     var now = Date.now();
     // merge 12-14: with the lab switch off and no live match, ask /api/infm only every 15 s (one tiny GET), not every second
-    // Fable 611 FIX-1: 1 s only while the lab channel is on; 30 s otherwise (also in a match); an old DLL (404) stops asking this session
     if (S.dead) return;
     var gap = S.on || (d && d.liveMatch && d.liveMatch.infm === true && liveMatchOf(d)) ? 900 : 30000;
     if (S.pollBusy || now - S.pollAt < gap) { sendIfNeeded(d); return; }
@@ -1308,7 +1306,9 @@
     if (e.target && e.target.getAttribute && e.target.getAttribute('data-nslab') === '1') subqSwitch();
   });
   window.addEventListener('storage', function (e) { if (e.key === 'yagobi.lab.inmatch') subqSwitch(); });
-  Y.mods.infm = { tick: tick, cancelGoal: cancelGoal, refresh: function () {
+  function worn(){if(S.on&&hasWord('sets')){S.labChanged=true;sendIfNeeded(S.lastData)}}
+  window.addEventListener('storage',e=>{if(e.key==='yagobi.ovset'||e.key==='yagobi.ovparts')worn()});
+  Y.mods.infm = { worn:worn, tick: tick, cancelGoal: cancelGoal, refresh: function () {
     if (S.dead || !S.lastData) return;
     S.pollAt = 0; poll(S.lastData);
   } };

@@ -56,10 +56,11 @@ namespace SeasonReview
         private const string QuickMoveHint = "제목을 끌어 이동";
         private static readonly Color QuickPale = P4Rgb(0xF4F7FB), QuickSoft = P4Rgb(0xBCC9D3),
             QuickGreen = P4Rgb(0x79F0C9), QuickDark = P4Rgb(0x11202B);
-        private Color QuickText => _sevenLook.LightSeven ? _sevenLook.Text : QuickPale;
-        private Color QuickMute => _sevenLook.LightSeven ? _sevenLook.Dim : QuickSoft;
-        private Color QuickMint => _sevenLook.LightSeven ? _sevenLook.Assist : QuickGreen;
-        private Color QuickInk => _sevenLook.LightSeven ? _sevenLook.OnAccent : QuickDark;
+        private InFmLook QuickPalette => _igLook;
+        private Color QuickText => QuickPalette.Modern ? QuickPalette.Text : QuickPale;
+        private Color QuickMute => QuickPalette.Modern ? QuickPalette.Dim : QuickSoft;
+        private Color QuickMint => QuickPalette.Modern ? QuickPalette.Assist : QuickGreen;
+        private Color QuickInk => QuickPalette.Modern ? QuickPalette.OnAccent : QuickDark;
 
         // All identifiers below are the web editor's pieces keys, never FM commands.
         private bool QuickLegacy(string id) => id switch
@@ -195,8 +196,8 @@ namespace SeasonReview
         {
             var icon = QuickBox(parent, u, x, y, 24, 37);
             icon.pickingMode = PickingMode.Ignore;
-            Color gold = _sevenLook.LightSeven ? _sevenLook.Accent : P4Rgb(0xFFCA64);
-            Color back = _sevenLook.LightSeven ? _sevenLook.Head : P4Rgb(0x121C28);
+            Color gold = QuickPalette.Modern ? QuickPalette.Accent : P4Rgb(0xFFCA64);
+            Color back = QuickPalette.Modern ? (QuickPalette.Id == "b" ? QuickPalette.Cell : QuickPalette.Head) : P4Rgb(0x121C28);
             float[] rows = { 13f, 18.5f, 24f }, knobs = { 8f, 15f, 10f };
             for (int i = 0; i < 3; i++)
             {
@@ -302,14 +303,14 @@ namespace SeasonReview
                 else _sevenQuickHiddenSession = OverlayMatchSerial;
             });
             q.Rule = QuickBox(b, u, 12, 0, 298, 1);
-            q.Rule.style.backgroundColor = new StyleColor(_sevenLook.LightSeven ? _sevenLook.Divider : new Color(1f, 1f, 1f, .18f));
+            q.Rule.style.backgroundColor = new StyleColor(QuickPalette.Modern ? QuickPalette.Divider : new Color(1f, 1f, 1f, .18f));
             QuickLabel(b, u, 13, 4, 175, 26, "중계 스타일", 12, QuickMute);
             for (int i = 0; i < 7; i++)
             {
                 int slot = i;
                 var chip = q.Chip[i] = QuickLabel(b, u, 12 + i * 43, 33, 39, 32,
                     QuickIdsLook[i].ToUpperInvariant(), 14, QuickText, true);
-                Round(chip, (_sevenLook.Broadcast7 ? 2 : 5) * u);
+                Round(chip, (QuickPalette.Broadcast7 ? 2 : 5) * u);
                 QuickBind(q, chip, () => QuickChange(q, QuickIdsLook[slot], -1));
             }
 
@@ -317,8 +318,8 @@ namespace SeasonReview
             var back = QuickLabel(b, u, 203, 71, 30, 28, "‹", 18, QuickText, true);
             q.Page = QuickLabel(b, u, 233, 71, 47, 28, QuickPages[0].Page, 12, QuickText, true);
             var next = QuickLabel(b, u, 280, 71, 30, 28, "›", 18, QuickText, true);
-            back.style.backgroundColor = next.style.backgroundColor = new StyleColor(_sevenLook.LightSeven ? _sevenMark : new Color(1f, 1f, 1f, .09f));
-            Round(back, (_sevenLook.Broadcast7 ? 2 : 5) * u); Round(next, (_sevenLook.Broadcast7 ? 2 : 5) * u);
+            back.style.backgroundColor = next.style.backgroundColor = new StyleColor(QuickPalette.Modern ? _sevenMark : new Color(1f, 1f, 1f, .09f));
+            Round(back, (QuickPalette.Broadcast7 ? 2 : 5) * u); Round(next, (QuickPalette.Broadcast7 ? 2 : 5) * u);
             QuickBind(q, back, () => { q.PageIndex = (q.PageIndex + QuickPages.Length - 1) % QuickPages.Length; PaintQuick(q); });
             QuickBind(q, next, () => { q.PageIndex = (q.PageIndex + 1) % QuickPages.Length; PaintQuick(q); });
             for (int i = 0; i < 6; i++)
@@ -339,18 +340,18 @@ namespace SeasonReview
             Color accent = g ? P4Rgb(0xFFD786) : P4Rgb(0xFFCA64);
             var tile = new StyleColor(g ? P4Rgb(0x26403B) : P4Rgb(0x273644));
             q.Box.style.backgroundColor = new StyleColor(g ? P4Rgb(0x192D29) : P4Rgb(0x121C28));
-            if (_sevenId != null)
+            if (QuickPalette.Modern)
             {
-                accent = _sevenLook.Accent;
-                tile = new StyleColor(_sevenLook.Cell);
-                q.Box.style.backgroundColor = new StyleColor(_sevenLook.Bg);
-                q.Head.style.backgroundColor = new StyleColor(_sevenLook.Head);
-                Round(q.Box, _sevenLook.Radius * q.U);
-                Round(q.Head, _sevenLook.Radius * q.U);
-                if (_sevenLook.Broadcast7)
+                accent = QuickPalette.Accent;
+                tile = new StyleColor(QuickPalette.Cell);
+                q.Box.style.backgroundColor = new StyleColor(QuickPalette.Bg);
+                q.Head.style.backgroundColor = new StyleColor((QuickPalette.Id == "b" ? QuickPalette.Cell : QuickPalette.Head));
+                Round(q.Box, QuickPalette.Radius * q.U);
+                Round(q.Head, QuickPalette.Radius * q.U);
+                if (QuickPalette.Broadcast7)
                 {
                     var club = Set51.Club(accent);
-                    var band = Color.Lerp(_sevenLook.Bg, club, .14f);
+                    var band = Color.Lerp(QuickPalette.Bg, club, .14f);
                     q.Head.style.backgroundColor = new StyleColor(band);
                     BroadcastKey(q.Head, ClubStripe(club, band, accent), 4f * q.U);
                 }
@@ -379,10 +380,10 @@ namespace SeasonReview
                 P4Show(q.Cells[i], index >= 0);
                 if (index < 0) continue;
                 q.Cells[i].style.backgroundColor = tile;
-                if (_sevenLook.Broadcast7)
+                if (QuickPalette.Broadcast7)
                 {
                     Round(q.Cells[i], 2f * q.U);
-                    BroadcastKey(q.Cells[i], (_quickMask & (1 << index)) != 0 ? QuickMint : _sevenLook.Border, 3f * q.U);
+                    BroadcastKey(q.Cells[i], (_quickMask & (1 << index)) != 0 ? QuickMint : QuickPalette.Border, 3f * q.U);
                 }
                 q.Names[i].text = QuickItems[index].Name;
                 bool on = (_quickMask & (1 << index)) != 0;
@@ -522,6 +523,26 @@ namespace SeasonReview
             _quickOn = false;
             DropQuick();
             try { Plugin.L.LogWarning("[quick] disabled this session: " + error.GetType().Name); } catch (Exception) { }
+        }
+
+        private void RefreshQuickPalette()
+        {
+            var old = _quick;
+            if (old == null) return;
+            try
+            {
+                DropQuick();
+                if (old.Parked || !_quickOn || _ifAside || _open || !LiveMatch.LiveNow) return;
+                BuildQuick();
+                var next = _quick;
+                if (next == null) return;
+                next.PageIndex = old.PageIndex;
+                next.MouseDown = old.MouseDown;
+                next.Pending = old.Pending;
+                if (old.Open) ExpandQuick(next, true);
+                if (old.GearHidden && !old.Open) { next.GearHidden = true; P4Show(next.Box, false); }
+            }
+            catch (Exception ex) { QuickFailure(ex); }
         }
 
         private void DropQuick()

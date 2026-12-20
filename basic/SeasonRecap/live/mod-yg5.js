@@ -61,16 +61,16 @@ m=feed?.match||feed?.scores?.find?.(g=>g?.mine&&g.live&&!Y.mcOver(g));
 return{key,room:roomFor(key),view,done:m&&Y.mcOver(m)&&!(m.date<S.data.gameDate),live:!!(m?.live&&!Y.mcOver(m)),
 host:doc.getElementById('view-'+view)};
 }
-const moved=new Set();
-doc.addEventListener('scroll',e=>{if(active()&&cur?.host?.contains(e.target))moved.add(e.target);},{capture:true,passive:true});
+const moved=new Map();
+let x=scrollX,y=scrollY;
+doc.addEventListener('scroll',({target:t})=>{
+if(t===doc){x=scrollX;y=scrollY}
+else if(cur?.host?.contains(t))moved.set(t,[t,t.scrollLeft,t.scrollTop])
+},true);
 function point(){
-const r=cur,el=doc.activeElement;
-const p={row:M.yg5.row,key:r.key,y:scrollY,x:scrollX,focus:r.host?.contains(el)?el:null,inner:[]};
-for(const e of moved){
-const{scrollTop:y,scrollLeft:x}=e;
-if((x||y)&&r.host?.contains(e))p.inner.push([e,x,y]);
-}
-moved.clear();saved.set(r.key,p);
+let r=cur,el=doc.activeElement;
+saved.set(r.key,{row:M.yg5.row,key:r.key,y,x,focus:r.host?.contains(el)&&el,inner:[...moved.values()].filter(([e])=>e.isConnected)});
+moved.clear();
 }
 function restore(p,back){
 if(cur?.key!==p.key)return;
@@ -103,8 +103,8 @@ return false;
 function room(k){
 if(!Object.hasOwn(order,k))return;
 if(cls.contains('pt7')&&origins[k]!=='rec')return go(order[k][0]);
-const target=[last[k],...order[k]].map(alias).find(t=>order[k].includes(t)&&t!=='shop'&&t!=='@report'&&usable(t));
-if(target)go(target);
+let v=[last[k],...order[k]].map(alias).find(t=>order[k].includes(t)&&t!=='shop'&&t!=='@report'&&usable(t));
+if(v)go(v);
 }
 function step(dir){
 const r=route(),tabs=B.strip(order[r.room]).filter(k=>k!=='shop' && usable(k));
@@ -112,12 +112,16 @@ if(tabs.length)go(tabs[(Math.max(0,tabs.indexOf(r.key))+dir+tabs.length)%tabs.le
 }
 function hash(){
 if(!active()||!location.hash)return;
-try{const key=alias(decodeURIComponent(location.hash));if(key&&key!==page())go(key);}catch{}
+try{let k=alias(decodeURIComponent(location.hash));if(k&&k!==page())go(k)}catch{}
 }
 function view(){
 if(!active())return;
 closeTown();
-if(cur&&cur.key!==page()&&!ret)point();
+let k=page();
+if(cur?.key!==k){
+if(cur&&!ret)point();
+if(M.yg5match&&/^(game|matches)$/.test(k))cls.add('y5-match-short')
+}
 sync();
 }
 function bar(id,label,before){
@@ -131,7 +135,7 @@ const replace=B.replaceRail;
 function show(r){
 if(!nav?.isConnected)nav=bar('Nav','야고비 방','header.top .state');
 if(!rail?.isConnected)rail=bar('Rail','화면 선택','#v6bar');
-const icon=path=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+path+'</svg>';
+const icon=d=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg>';
 const html=keys.map(k=>{
 const badge=k==='match'&&r.live?'<small>중계 중</small>':'';
 return button('data-y5room="'+k+'"',B.icon(k==='rec'?'career':origins[k])+rooms[k]+badge,k===r.room);
@@ -160,11 +164,7 @@ const links=utility+controls+'<div class="y5-tabs">'+tabs.map(tab).join('')+home
 (pinned.length?'<span class="y5-star">★ 고정</span>'+pinned.map(tab).join(''):'')+'</div>'+(prep?link('game',r.live?'⚽ 라이브 ↗':'⚽ 경기 준비 ↗'):'')+tools;
 if(rail._html!==links){
 replace(rail,links);
-const selected=rail.querySelector('[aria-current]');
-if(selected){
-const row=selected.parentNode;
-row.scrollLeft=Math.max(0,selected.offsetLeft-row.clientWidth+selected.clientWidth+10);
-}
+return rail.querySelector('[aria-current]')
 }
 }
 const loading=new Set(),panels=['yg5desk','yg5match','yg5lounge'];
@@ -213,12 +213,13 @@ Y.loadMod('edition',()=>{loading.delete('edition');sync()});
 if(seven&&next.room!=='today')B.sheet('v6-gfx7',true);
 body.style.setProperty('--g-club',/^#[0-9a-f]{6}$/i.test(g)?(c=>{const n=parseInt(c.slice(1),16);return(.2126*(n>>16&255)+.7152*(n>>8&255)+.0722*(n&255))/255>.5?'color-mix(in srgb,'+c+' 45%,#101826)':c})(g):'var(--acc)');
 body.dataset.y5key=next.key;body.dataset.y5section=next.room;
-B.reviewTabs();show(next);
+B.reviewTabs();let tab=show(next);
 const t=$('#toasts');
 if(t&&seven&&t.previousElementSibling!==rail)rail.after(t);else if(t&&!seven&&t.parentElement!==body)body.append(t);
 if(skin.uiskin==='pixel-town'&&changed)window.YgTown?.draw();
 for(const name of panels)panel(name,next);
 M.edition?.mast();M.charts?.draw?.(next.key);
+if(tab)requestAnimationFrame(()=>tab.scrollIntoView({block:'nearest',inline:'nearest',container:'nearest'}))
 if(changed&&dest)requestAnimationFrame(()=>restore(dest,prev));
 }
 function sync(){
@@ -282,7 +283,7 @@ window.addEventListener('keydown',e=>{
 },true);
 function goalDiff(row,fmt){
 	const {gf,ga,gd}=row||{};
-	const valid=x=>x!=null && String(x).trim()!=='' && Number.isInteger(+x);
+	let valid=x=>x!=null && String(x).trim()!=='' && Number.isInteger(+x);
 	if(!valid(gf)||!valid(ga)||gf<0||ga<0)return fmt(gd);
 	const value=gf-ga,text=fmt(value);
 	if(!valid(gd)||+gd===value)return text;

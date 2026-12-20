@@ -9,6 +9,28 @@ namespace SeasonReview
         // Resolved on the settings poll. No file reads, parsing or textures on this path.
         internal static InFmLook Seven(string id) => id switch
         {
+            "claude-claret" => new(id, 0x0B0D16, 0x131624, 0x1A1E30, 0x262C44, 0xF2F4FA, 0xB9BFD6, 0xB9BFD6, 0xF5B52E, 0x8EDFD9, 0xFFA5A2, 0f, false),
+            "claude-glass" => new(id, 0x0C1226, 0x18213F, 0x1F2A4D, 0x34416B, 0xF5F7FF, 0xC3CBE6, 0xC3CBE6, 0x59B8FF, 0x8EDFD9, 0xFFA5A2, 8f, false),
+            "claude-pitch" => new(id, 0x0A130F, 0x12201A, 0x192A22, 0x2D4437, 0xF0F7F2, 0xB6CCBF, 0xB6CCBF, 0xC3EF5C, 0xADD7FF, 0xFFA5A2, 4f, false),
+            "claude-trophy" => new(id, 0x24130B, 0x3A1F10, 0x452614, 0x6E3F20, 0xFFF4E2, 0xDCC6A6, 0xDCC6A6, 0xF2B33D, 0x8EDFD9, 0xFFA5A2, 4f, false),
+            "gemini-atelier" => new(id, 0x0C0D14, 0x161926, 0x1F2334, 0x2F3550, 0xF3F4FA, 0xBCC3DF, 0xBCC3DF, 0xA7AEFF, 0x8EDFD9, 0xFFA5A2, 8f, false),
+            "gemini-broadcast" => new(id, 0x090C12, 0x131924, 0x1B2332, 0x2C374B, 0xF1F5F9, 0xB6C1D2, 0xB6C1D2, 0x42DBA0, 0xADD7FF, 0xFFA5A2, 4f, false),
+            "gemini-dugout" => new(id, 0x0C0F0C, 0x171C17, 0x202720, 0x313B31, 0xF2F6F2, 0xBDC8BD, 0xBDC8BD, 0xA3E635, 0xADD7FF, 0xFFA5A2, 4f, false),
+            "gemini-hud" => new(id, 0x070E18, 0x101C2E, 0x17263E, 0x273D60, 0xEEF5FF, 0xB7C8E3, 0xB7C8E3, 0x38BDF8, 0x8EDFD9, 0xFFA5A2, 4f, false),
+            "gemini-matchbook" => new(id, 0x121210, 0x1F201C, 0x282924, 0x3D3F37, 0xF5F2EA, 0xC7C9BD, 0xC7C9BD, 0xE0B973, 0x8EDFD9, 0xFFA5A2, 0f, false),
+            "gpt-floodlight" => new(id, 0x131414, 0x222323, 0x2D2E2E, 0x535555, 0xF9F9F3, 0xCDCFCA, 0xCDCFCA, 0xFF9A57, 0x8EDFD9, 0xFFA5A2, 0f, false),
+            // The seven historic wardrobe sets did not carry Id, so Modern used to fall through to stock.
+            "night" => new(id, 0x080E1A, 0x0F1D33, 0x122438, 0x345D78, 0xE4F1FB, 0xB1C5D9, 0x9DB4C8, 0x6FD0FF, 0xA3E8F4, 0xFFA4A1, 3f, false),
+            "hall" => new(id, 0x14110F, 0x251F18, 0x32271B, 0x886A37, 0xF3EAD6, 0xE2D5B8, 0xCBBE9C, 0xDEB968, 0xA3D9BD, 0xFFB6A2, 2f, false),
+            "terrace" => new(id, 0x17101A, 0x2F1826, 0x361D31, 0x773654, 0xFBEFE8, 0xE7CCD9, 0xD8B6C6, 0xF2B632, 0xFF9BC1, 0xFFA298, 7f, false),
+            "chalk" => new(id, 0x14221B, 0x203528, 0x243B2D, 0x5C7566, 0xF3F6EF, 0xDCE9DB, 0xC3CFBF, 0xFFD86B, 0x9BE6D4, 0xFFACA2, 0f, false),
+            "led" => new(id, 0x060606, 0x1A1206, 0x211908, 0x5C4012, 0xFFE8B0, 0xFFCF73, 0xEABD74, 0xFFB000, 0x97ECF6, 0xFF9187, 0f, false),
+            "paper" => new(id, 0xEFE9DC, 0xE7DFD0, 0xE6DBCA, 0xA89079, 0x16130F, 0x4E463C, 0x5C4B3D, 0xA10D25, 0x164C49, 0x8B2022, 0f, true),
+            "day" => new(id, 0xF8FAFC, 0xE2ECF7, 0xECF1F8, 0x9CB1C9, 0x0F172A, 0x334155, 0x465C72, 0xA6122F, 0x155381, 0x94212A, 5f, true),
+            "default" => new(id, 0x181D26, 0x253145, 0x263346, 0x465976, 0xF8FBFF, 0xCDD8EA, 0xBFCFE4, 0x7DC6FF, 0x97DDCB, 0xFFA4AF, 5f, false),
+            "balance-studio" => new(id, 0xFFFFFF, 0xE7EDF4, 0xF3F6FA, 0x8BA0B4, 0x10253D, 0x314B66, 0x435871, 0x8B2331, 0x245785, 0x9A2938, 5f, true),
+            "arena-vision" => new(id, 0x101116, 0x1C1E26, 0x252833, 0x626B7B, 0xFFFFFF, 0xE5E8EE, 0xBDC7D5, 0xFFBF36, 0x83D7FF, 0xFF9688, 3f, false),
+            "stat-terminal" => new(id, 0x091622, 0x102030, 0x12293B, 0x3E6477, 0xEDF5FF, 0xCCDAEA, 0xACC0D2, 0x66DFC9, 0x8FC6FF, 0xFFA387, 0f, false),
             "team-rank" => new(id, 0xFFFEF9, 0xE8EFF5, 0xEFF6FC, 0x9AB5CA, 0x102946, 0x28445E, 0x3A5266, 0x1D5988, 0x006058, 0xA02C31, 5f, true),
             "sport-press" => new(id, 0xFFF9E9, 0xEDE1CA, 0xF8F0DC, 0xAA886F, 0x241C1A, 0x432E25, 0x584234, 0x842337, 0x244C42, 0x98241A, 0f, true),
             "ink-seven" => new(id, 0x131414, 0x20211F, 0x2B2C29, 0x49483F, 0xFCF7E9, 0xDED9CB, 0xC5BFAE, 0xEFC477, 0xA8DCC4, 0xFF9B89, 3f, false),
@@ -19,9 +41,14 @@ namespace SeasonReview
             _ => new(id, 0x161B25, 0x23354F, 0x202735, 0x39465C, 0xF6F8FC, 0xD5DFEB, 0xB6C3D6, 0xFFBD26, 0x7AB6FF, 0xFFAFB5, 2f, false)
         };
         internal bool Broadcast7 => Id == "yagobi-seven";
-        internal bool LightSeven => Id is "team-rank" or "sport-press";
+        internal bool LightSeven => Id is "team-rank" or "sport-press" or "balance-studio" or "day" or "paper";
+        // Dark layouts also supply explicit colours for headers, controls and on-accent text.
+        internal bool TintedSeven => Modern && !Family && Id is not ("bcast" or "sprint" or "orbit" or "folio");
         internal static Color SevenMark(string id) => Hex(id switch
         {
+            "balance-studio" => 0xD3E3F1,
+            "arena-vision" => 0x493932,
+            "stat-terminal" => 0x1C3B48,
             "team-rank" => 0xCDE2F7,
             "sport-press" => 0xE6CFB0,
             "ink-seven" => 0x684F29,
@@ -48,7 +75,12 @@ namespace SeasonReview
         private static string SevenTheme(string id) => id switch
         {
             "legacy" => null,
-            "split-time" or "season-pass" or "claude-classic" or "ink-seven" or "pixel-town" or "team-rank" or "sport-press" => id,
+            "default" or "balance-studio" or "arena-vision" or "stat-terminal" or
+            "ink-seven" or "claude-claret" or "claude-classic" or "claude-glass" or
+            "claude-pitch" or "claude-trophy" or "gemini-atelier" or "gemini-broadcast" or
+            "gemini-dugout" or "gemini-hud" or "gemini-matchbook" or "gpt-floodlight" or
+            "pixel-town" or "season-pass" or "split-time" or "sport-press" or
+            "team-rank" => id,
             _ => "yagobi-seven"
         };
 
@@ -66,11 +98,20 @@ namespace SeasonReview
             _sevenLook = id == null ? default : InFmLook.Seven(id);
             _sevenMark = id == null ? default : InFmLook.SevenMark(id);
             _sevenQuickAsked = _sevenLayoutFailed = false;
-            _sevenQuickHiddenSession = long.MinValue;
+            if (id == null) _sevenQuickHiddenSession = long.MinValue;
             _sevenMask = _sevenPass = 0;
             if (id == null) _sevenReserved = null;
             else _sevenReserved ??= new Rect[24];
             return true;
+        }
+
+        // Preserve active incidents, expiry and folds. Repaint existing header buttons without rebinding callbacks.
+        private void RefreshDeskFrames()
+        {
+            if (_sevenId == null) return;
+            _mvPp.PaintFrame(this); _mvGoal.PaintFrame(this); _mvScorer.PaintFrame(this);
+            _mvOther.PaintFrame(this); _mvPk.PaintFrame(this); _mvHt.PaintFrame(this); _mvFt.PaintFrame(this);
+            foreach (var m in _mvPush) m.PaintFrame(this);
         }
 
         // Pointer handlers enqueue an intent. Only the existing main panel tick may open a view.
@@ -130,6 +171,13 @@ namespace SeasonReview
 
         private sealed partial class InFmMover
         {
+            internal void PaintFrame(ReportPanel p)
+            {
+                if (_gearBtn == null || _minBtn == null || _xBtn == null) return;
+                _gearBtn.Clear();
+                GearGlyph(_gearBtn, p._sevenLook.Bg, p._sevenLook.Accent);
+                p.SevenFrame(_box, _gearBtn, _minBtn, _xBtn);
+            }
             private float _sevenX, _sevenY;
             internal bool SevenShelved { get; private set; }
             private bool _sevenAbsent;

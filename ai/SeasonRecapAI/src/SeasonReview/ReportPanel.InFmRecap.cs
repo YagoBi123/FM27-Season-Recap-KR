@@ -122,14 +122,27 @@ namespace SeasonReview {
         private static void AddRecapTop(List<(string Name, string Val)> dst, int rank, LiveMatch.Man m) {
             if (m != null) dst.Add((rank.ToString(CultureInfo.InvariantCulture) + ". " + ShortPerson(m.name), m.rating is double r ? r.ToString("0.0", CultureInfo.InvariantCulture) : "-"));
         }
+        private WeakReference<VisualElement> _paletteRecap;
+        private void RefreshRecapPalette()
+        {
+            if (!_open || _paletteRecap == null || !_paletteRecap.TryGetTarget(out var host) || host.parent == null) return;
+            host.Clear();
+            if (_recapOn && !_recapBroken) RenderInFmRecap(host);
+        }
         private void AddInFmRecapSection(VisualElement page) {
             if (_recapBroken || page == null) return;
             if (DateTime.UtcNow >= _ifNextSwitch) { _ifNextSwitch = DateTime.UtcNow.AddSeconds(3); try { SyncInFmSwitches(); } catch (Exception) { } }
             if (!_recapOn) return;
+            var host = new VisualElement();
+            page.Add(host);
+            _paletteRecap = new WeakReference<VisualElement>(host);
+            RenderInFmRecap(host);
+        }
+        private void RenderInFmRecap(VisualElement page) {
             long t0 = Stopwatch.GetTimestamp();
             try {
                 if (!string.IsNullOrWhiteSpace(_model?.Club)) SyncRecapClubOwner(ShortClub(_model.Club));
-                var look = _sevenId == null ? Set51.Standard : _sevenLook;
+                var look = _igLook.Modern ? _igLook : Set51.Standard;
                 var edge = look.ResolveClubEdge(Set51.Club(TryGetOurClubColor() ?? look.ClubEdge));
                 var sec = MakeRecapCardBox(edge, look.Bg, 12f, 10f);
                 sec.style.marginTop = new StyleLength(10f);
@@ -137,9 +150,9 @@ namespace SeasonReview {
                 listWrap.style.display = new StyleEnum<DisplayStyle>(_recapFolded ? DisplayStyle.None : DisplayStyle.Flex);
                 Label foldChevron = null;
                 var headBtn = MakeRecapRowButton(look.Id == "muk" ? Set51.Head : look.Head, () => { _recapFolded = !_recapFolded; listWrap.style.display = new StyleEnum<DisplayStyle>(_recapFolded ? DisplayStyle.None : DisplayStyle.Flex); if (foldChevron != null) foldChevron.text = _recapFolded ? "펼치기 ▼" : "접기 ▲"; });
-                headBtn.Add(GoalLabel("최근 경기", 19f, look.Text, bold: true));
-                var cntLbl = GoalLabel("  ·  최근 " + ScoreText(_recapMatches.Count) + "경기 보관", 18f, look.Accent, bold: true); cntLbl.style.flexGrow = new StyleFloat(1f);
-                foldChevron = GoalLabel(_recapFolded ? "펼치기 ▼" : "접기 ▲", 18f, look.Dim, bold: true);
+                headBtn.Add(GoalLabel("최근 경기", 19f, look.HeadText, bold: true));
+                var cntLbl = GoalLabel("  ·  최근 " + ScoreText(_recapMatches.Count) + "경기 보관", 18f, look.HeadAccent, bold: true); cntLbl.style.flexGrow = new StyleFloat(1f);
+                foldChevron = GoalLabel(_recapFolded ? "펼치기 ▼" : "접기 ▲", 18f, look.Id == "b" ? look.HeadText : look.Dim, bold: true);
                 headBtn.Add(cntLbl); headBtn.Add(foldChevron); sec.Add(headBtn);
                 if (_recapMatches.Count == 0) listWrap.Add(GoalLabel("이번 실행에서 끝난 경기가 아직 없습니다. 경기가 끝나면 결과 카드와 전반 요약이 최대 5경기까지 남습니다.", 18f, look.Dim, bold: false));
                 else for (int i = 0; i < _recapMatches.Count; i++) listWrap.Add(BuildInFmRecapMatchRow(_recapMatches[i], look, edge));

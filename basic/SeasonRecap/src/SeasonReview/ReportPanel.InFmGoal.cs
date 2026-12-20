@@ -583,7 +583,7 @@ namespace SeasonReview
             Say(htOn, _htOn, "ht", null); Say(ftOn, _ftOn, "ft", null); Say(capOn, _capOn, "cap", "bc"); Say(noteOn, _noteOn, "note", infoPlace); Say(recapOn, _recapOn, "recap", null); Say(moveOn, _moveOn, "move", null); Say(fmmodalOn, _fmmodalOn, "fmmodal", null); Say(monthOn, _monthOn, "month", null); Say(weblookOn, _weblookOn, "weblook", null); Say(sbskinOn, _sbskinOn, "sbskin", chosenSkin); Say(lineupOn, _lineupOn, "lineup", "tr"); Say(pktrackOn, _pktrackOn, "pktrack", "tc");
             if (shell != null) subQ = false; // never expose the lab command path in the new shell
             _sevenReadOnly = shell != null;
-            if (shell != null && R3KickHold()) shell = _sevenId;
+            bool shellModeChanged = (_sevenId == null) != (shell == null);
             bool shellChanged = SetSevenTheme(shell);
             bool mvChanged = moveOn != _moveOn, wlChanged = weblookOn != _weblookOn; _moveOn = moveOn; _weblookOn = weblookOn;
             _ifOn = stripOn; _ifPlace = P(_mvStrip); _igOn = goalOn; _igPlace = "c";
@@ -593,7 +593,7 @@ namespace SeasonReview
             if (fmBottom != _fmBottomOn) { _fmBottomOn = fmBottom; if (!fmBottom) ShowFmBottom("setting off"); Plugin.L.LogInfo("In-FM: FM card bar " + (fmBottom ? "hidden (bottom edge shows it)" : "shown") + "."); }
             if (uiHover != _uiHover) { _uiHover = uiHover; _hovAt = 0; Plugin.L.LogInfo("In-FM (lab): –/× " + (uiHover ? "on hover only" : "always shown") + "."); }
             if (fmBoard != _fmBoard) { if (fmBoard != "hide") RestoreFmBoard("setting " + fmBoard); _fmBoard = fmBoard; _fmSbTries = 0; _fmSbNext = DateTime.MinValue; if (_barObject != null) HideInFmBar("fm board " + fmBoard); }
-            if (mvChanged && !shellChanged) ResetInFmMoveViews();
+            if (mvChanged && !shellModeChanged) ResetInFmMoveViews();
             _hasSwitchDelay = hasDelay; _switchDelay = delay;
             if (_flowOn && !flowOn) CloseFlow();
             _flowOn = flowOn;
@@ -602,11 +602,13 @@ namespace SeasonReview
             if (_sqPlan?.Closed == true && (!subQ || !_sqPlan.Same(LiveMatch.MatchNow ?? LiveMatch.FullTimeNow))) DisposeSubQ();
             _sqOn = subQ;
             _styleFeed = goalOn || scorerOn || ppOn || capOn || infoOn || noteOn || othergoalOn
+                || barOn || lineupOn || subcardOn || monthOn || flowOn || recapOn || stripOn
+                || (labMaster && InFmCfg.MasterOn && InFmCfg.QuickEnabledFor(false))
                 || htOn || ftOn || pktrackOn || noticeOn || mcardOn
                 || (coin && !InFmCfg.MasterExplicitlyOff);
             _partsOn = partsOn;
             _othergoalOn = othergoalOn; _otherAll = otherAll;
-            if (cfgSig != _infmCfgSig) { _infmCfgSig = cfgSig; if (!shellChanged) RebuildInFmForSet(); }
+            if (cfgSig != _infmCfgSig) { _infmCfgSig = cfgSig; if (!shellModeChanged) RebuildInFmForSet(); }
             if (InFmCfg.HasJson && InFmCfg.MasterOn) LogInFmSetCfgMinute(DateTime.UtcNow, Stopwatch.GetTimestamp() - st0);
             bool CoinOption(string key) => coinJson ? InFmCfg.GetBool("coin", key, InFmExtraOn("coin" + key)) : InFmExtraOn("coin" + key);
             var cm = coin ? LiveMatch.MatchNow : null;
@@ -623,10 +625,12 @@ namespace SeasonReview
             var goalOnly = _igOn && !_igBroken && (!_scorerOn || _scorerBroken) ? LiveMatch.MatchNow : null;
             InFmFjStore.SetGoalFixture(goalOnly == null || string.Equals(goalOnly.replay, "True", StringComparison.OrdinalIgnoreCase)
                 ? null : goalOnly.date + "|" + goalOnly.home + "|" + goalOnly.away);
+            // A newly persisted set must not be masked permanently by the preceding push.
+            if (_setsSwitchId != setWord && _setsSwitchId != null) _setsPushId = null;
             _setsSwitchId = setWord;
             _skinSwitch = partsOn ? new SkinParts(partScorer, partPp, partTopWord, partGoalWord, partCap, partOther) : default;
-            UpdateInFmSet(setsOn);
-            if (shellChanged)
+            UpdateInFmSet(setsOn, shellChanged);
+            if (shellModeChanged)
             {
                 // Invalidate a mounted header once. Keep the same move, wallet and event stores.
                 RebuildInFmForSet();
@@ -638,7 +642,7 @@ namespace SeasonReview
             }
             UpdateInFmParts(partsOn, EffectWord(partGoalWord), EffectWord(partTopWord));
             InFmPushStore.SetState(IsInFmPushChannelOn() || SubQListening || _scorerOn || _igOn || InFmCoinStore.Enabled, BuildInFmWordsJson());
-            if (wlChanged && !shellChanged) { RebuildInFmForSet(); if (_ifObject != null) HideInFm("weblook switch"); if (_igObject != null) HideInFmGoal("weblook switch"); if (_ipObject != null) HideInFmPush("weblook switch"); }
+            if (wlChanged && !shellModeChanged) { RebuildInFmForSet(); if (_ifObject != null) HideInFm("weblook switch"); if (_igObject != null) HideInFmGoal("weblook switch"); if (_ipObject != null) HideInFmPush("weblook switch"); }
             if (_setsOn) { _setsChecks++; _setsTicks += Stopwatch.GetTimestamp() - st0; }
             if (_weblookOn) { _weblookChecks++; _weblookTicks += Stopwatch.GetTimestamp() - st0; }
         }
@@ -1400,33 +1404,54 @@ namespace SeasonReview
             UpdateInFmSet(_setsOn);
         }
 
-        private void UpdateInFmSet(bool on)
+        private void UpdateInFmSet(bool on, bool shellChanged = false)
         {
             _setsOn = on;
-            // The periodic sync re-enters with the latest switch and push values.
-            // Keep mounted pieces warm through the kick-off window.
-            if (R3KickHold()) return;
+            // Both save paths request the existing main-thread poll. Do not discard that
+            // notification at kick-off. Expensive cold builders still use their own gates.
+            var before = _setsActiveId;
             var set = _styleFeed || on ? _setsPushId ?? (on ? _setsSwitchId : null) : null;
             _igLook = InFmLook.FromName(set, out _setsActiveId, _weblookOn);
-            // Explicit purchased/piece skins still win. Only the unskinned surface inherits the desk.
-            if (_sevenId != null && _setsActiveId == "muk")
+            string family = InFmCfg.GoalLook;
+            if (_setsActiveId == "muk")
             {
-                _igLook = _sevenLook;
-                _setsActiveId = _sevenId;
+                // A deliberate A–G choice wins over the app default until the next app theme change.
+                // The shell stays mounted. Piece overrides and purchased sets still take precedence.
+                if (InFmCfg.GetBool("ui", "panelFamily", false))
+                {
+                    _igLook = InFmLook.FamilyById(family);
+                    _setsActiveId = family;
+                }
+                else if (_sevenId != null)
+                {
+                    _igLook = InFmLook.Seven(_sevenId);
+                    _setsActiveId = _sevenId;
+                }
+            }
+            else if (!_igLook.Modern) _igLook = InFmLook.Seven(_setsActiveId);
+            bool frameChanged = shellChanged || before != _setsActiveId;
+            if (frameChanged)
+            {
+                _sevenLook = _sevenId == null ? default : _igLook;
+                _sevenMark = _igLook.Light || _igLook.Family || !_igLook.TintedSeven
+                    ? _igLook.Cell : InFmLook.SevenMark(_setsActiveId);
             }
             var prev = _skinIds;
             var next = new SkinParts(ResolveSkinPart("scorer"), ResolveSkinPart("pp"), ResolveSkinPart("top"),
                                      ResolveSkinPart("goal"), ResolveSkinPart("cap"), ResolveSkinPart("other"));
-            string family = InFmCfg.GoalLook;
             bool changed = family != _familyId;
             bool groundChanged = changed && (family == "g" || _familyId == "g");
-            if (prev == next && !changed) return;
+            if (prev == next && !changed && !frameChanged) return;
             _skinIds = next;
             _familyId = family;
 
             // A family change uses the normal band/scorer polls, which preserve
             // the active incident and its expiry. No cfgSig invalidation or replay.
-            if (prev.Goal != next.Goal) RefreshGoalLook();
+            if (prev.Goal != next.Goal)
+            {
+                RefreshGoalLook();
+                if (_igBand is { Ready: true, Styled: true }) LayoutR3Band();
+            }
             if (prev.Other != next.Other) RefreshOtherLook();
             if (prev.Other != next.Other || (changed && PieceStock("other")))
             {
@@ -1436,11 +1461,39 @@ namespace SeasonReview
             bool top = prev.Top != next.Top || (changed && PieceStock("top"));
             bool capChanged = prev.Cap != next.Cap || (groundChanged && PieceStock("cap"));
             if (top || capChanged) RefreshPushLook(top, capChanged);
-            if (prev.Top != next.Top && _barObject != null) HideInFmBar("board palette");
+            if (prev.Top != next.Top && _barObject != null)
+            {
+                HideInFmBar("board palette");
+                _barNextLook = _barRetryAt = default;
+            }
             if (_infoObject != null && (groundChanged || prev.Top != next.Top))
-                HideInFmInfo("ground light"); // rebuild via the existing queue, preserving saved placement
+            {
+                HideInFmInfo("board palette");
+                _infoNextData = _infoRetryAt = default;
+            }
             if (prev.Pp != next.Pp || (changed && PieceStock("pp"))) RefreshPpLook();
             if (prev.Scorer != next.Scorer) RefreshScorerLook();
+            if (!frameChanged) return;
+            // Refresh surviving views without clearing the incident, close state or spoiler delay.
+            if (_subObject != null) DropSubView();
+            if (_luObject != null) HideInFmLineup("board palette");
+            if (_coinObject != null) DestroyCoinDocument("board palette");
+            if (_moObject != null) DestroyMonthDocument("board palette");
+            if (_ifObject != null) ApplyStripGoalLook();
+            RefreshQuickPalette();
+            RefreshRecapPalette();
+            RefreshDeskFrames();
+            if (_flowBox != null && LiveMatch.CardNow is { } card)
+            {
+                var expiry = _flowEnd;
+                CloseFlow();
+                if (DateTime.UtcNow < expiry)
+                {
+                    DrawFlow(DateTime.UtcNow, card.MineHome);
+                    _flowEnd = expiry;
+                }
+            }
+            DirtySeven();
         }
 
         private InFmLook GoalChrome() => FamilyLook("goal");

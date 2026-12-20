@@ -191,7 +191,7 @@
 	const scope=()=>JSON.stringify([S.data.career,S.data.club,S.data.season]);
 	function paint(){
 		tick=0;
-		if(!root||!host||!host.classList.contains('on')||!bc.contains('yg5')) return;
+		if(!root||!host?.classList.contains('on')||!bc.contains('yg5'))return;
 		const key=scope();
 		if(owner!==key){owner=key; selected=version=''; states.clear();saved.clear();}
 		const desk=Y.mods.yg5desk;
@@ -217,12 +217,11 @@
 		const html=open?btn+'class="ym-return" data-ym-detail aria-expanded="true">← '+(mode==='schedule'?'일정 요약':mode==='live'?'경기 한눈에':'경기 준비')+'</button>'+overlay+(more||''):more||display(c);
 		if(root._markup!==html){
 	const scrolls=open?[]:(root.querySelector('.ym-scroll')?positions():saved.get(mode)||[]);
-	const focus=root.contains(document.activeElement)?[...root.querySelectorAll('button')].indexOf(document.activeElement):-1;
+	const focus=[...root.querySelectorAll('button')].indexOf(document.activeElement);
 	root.innerHTML=root._markup=html;
-	root.querySelectorAll('.ym-scroll').forEach((e,i)=>{e.scrollTop=scrolls[i]||0;});
+	root.querySelectorAll('.ym-scroll').forEach((e,i)=>{e.onscroll=()=>e._top=e.scrollTop;if(scrolls[i])e.scrollTop=e._top=scrolls[i]});
 	const league=root.querySelector('.ym-league .ym-scroll'), own=league?.querySelector('tr.ours');
-	if(!scrolls.length&&own&&own.offsetTop > league.clientHeight-45)
-		league.scrollTop=own.getBoundingClientRect().top-league.getBoundingClientRect().top-league.clientHeight*.5;
+	if(!scrolls.length&&own&&own.offsetTop>league.clientHeight-45)league.scrollTop=own.getBoundingClientRect().top-league.getBoundingClientRect().top-league.clientHeight*.5;
 	if(focus>=0)root.querySelectorAll('button')[focus]?.focus({preventScroll:true});
 	root._clock=root.querySelector('.ym-score span');
 		}
@@ -268,9 +267,9 @@
 	if(host.id!=='view-matches')Y.mods.yg5.go('matches');else sync();
 		}
 	}
-	const positions=()=>Array.from(root.querySelectorAll('.ym-scroll'),e=>e.scrollTop);
+	const positions=()=>Array.from(root.querySelectorAll('.ym-scroll'),e=>e._top||0);
 	function remember(){
-		if(!open&&root?.querySelector('.ym-scroll')) saved.set(version,positions());
+		if(!open&&root){let a=positions();if(a.length)saved.set(version,a)}
 	}
 	function off(){
 		remember();
@@ -280,10 +279,10 @@
 		root?.remove();root=host=null;version='';
 	}
 	function draw(route){
-		if(!['game','matches'].includes(route?.key)||!route.host||!S.data||!bc.contains('yg5')) return off();
+		if(!route?.host||!['game','matches'].includes(route.key)||!S.data||!bc.contains('yg5'))return off();
 		if(host!==route.host||!root?.isConnected){
 	off();host=route.host;root=document.createElement('div');root.id='y5Match';
-	root.addEventListener('click',click);host.before(root);
+	root.onclick=click;host.before(root);
 	observer=new MutationObserver(()=>{if(!tick&&(!open||version==='live'))tick=requestAnimationFrame(sync);});
 	observer.observe(host,{childList:true,subtree:true,characterData:true});
 		}

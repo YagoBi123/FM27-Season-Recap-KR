@@ -19,7 +19,7 @@ namespace SeasonReview
         private int _ppChipsShown, _ppSubsShown;
 
         // Same tones in the compact board's optional bench footer.
-        private bool PpBenchThemed => _ppLook.Family || _ppLook.LightSeven;
+        private bool PpBenchThemed => _ppLook.Family || _ppLook.TintedSeven;
         private Color PpBenchBg => PpBenchThemed ? _ppLook.Cell : Set51.Sub;
         private Color PpBenchChipBg => PpBenchThemed ? _ppLook.Bg : Set51.Cell;
         private Color PpBenchBtnBg => PpBenchThemed ? _ppLook.Accent : Set51.Gold;

@@ -296,7 +296,7 @@ namespace SeasonReview
             _infoHasTable = tblCount > 0;
             Color mineBg = new Color(edge.r, edge.g, edge.b, 0.20f);
             Color clearBg = new Color(0f, 0f, 0f, 0f);
-            Color upCol = look.LightSeven ? look.Assist : look.Id == "muk" ? Set51.Mint : new Color(0.373f, 0.878f, 0.561f, 1f);
+            Color upCol = look.TintedSeven ? look.Assist : look.Id == "muk" ? Set51.Mint : new Color(0.373f, 0.878f, 0.561f, 1f);
 
             for (int i = 0; i < InfoTableRows; i++)
             {
@@ -846,7 +846,7 @@ namespace SeasonReview
             teamsRow.style.alignItems = new StyleEnum<Align>(Align.Center);
             teamsRow.style.height = headH;
             teamsRow.style.flexShrink = 0f;
-            Color head = look.Id == "muk" ? Set51.Head : look.Head;
+            Color head = look.Id == "muk" ? Set51.Head : look.Id == "b" ? look.Cell : look.Head;
             teamsRow.style.backgroundColor = new StyleColor(head);
             Pad(teamsRow, IbPx(12f), 0f);
 

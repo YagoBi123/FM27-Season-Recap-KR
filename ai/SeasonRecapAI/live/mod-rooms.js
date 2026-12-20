@@ -296,26 +296,27 @@ var S=Y.state;
     }
     if (top && lastPage !== (S.rvPage || 'home')) {
       var b = nav.querySelector('.on');
-      if (b) { lastPage = b.dataset.rv; b.scrollIntoView({block:'nearest',inline:'nearest',container:'nearest'}); }
+      if(b){lastPage=b.dataset.rv;requestAnimationFrame(()=>b.scrollIntoView({block:'nearest',inline:'nearest',container:'nearest'}))}
     }
   }
   smallReview.addEventListener('change', reviewTabs);
-  function narrowNow() { try { var z = parseFloat(document.body.style.zoom) || 1; return window.innerWidth / z <= 1150; } catch (e) { return false; } }
+  function narrowNow(){return innerWidth/(parseFloat(document.body.style.zoom)||1)<=1150}
   var NARROW = null;
   window.addEventListener('resize', function () { var n = narrowNow(); if (n !== NARROW) { NARROW = n; if (on()) draw(); } });
-  function leadCard() {
-    try {
-      var v = document.querySelector('.view.on'); if (!v) return;
-      var cur = v.querySelector('.card.v6-lead'); if (cur && cur.offsetParent) return;
-      var cs = v.querySelectorAll('.card'), pick = null;
-      for (var i = 0; i < cs.length && i < 12; i++) { if (cs[i].offsetParent && cs[i].querySelector('h3')) { pick = cs[i]; break; } }
-      if (cur && cur !== pick) cur.classList.remove('v6-lead');
-      if (pick) pick.classList.add('v6-lead');
+  function leadCard(){
+    try{
+      let v=document.querySelector('.view.on');
+      if(!v||v.matches('body.y5-match-short :is(#view-game,#view-matches),.yd-under'))return;
+      let cur=v.querySelector('.card.v6-lead');if(cur?.offsetParent)return;
+      let cs=v.querySelectorAll('.card'),pick;
+      for(let i=0;cs[i]&&i<12;i++)if(cs[i].querySelector('h3')&&cs[i].offsetParent){pick=cs[i];break}
+      if(cur!=pick)cur?.classList.remove('v6-lead');
+      pick?.classList.add('v6-lead');
     } catch (e) { }
   }
   // Tint only the logo glow and active room indicator.
   var CT = { k: null };
-  function artWanted() { try { return localStorage.getItem('yagobi.art') !== 'off'; } catch (e) { return true; } }
+  function artWanted(){try{return localStorage.getItem('yagobi.art') !== 'off'; } catch (e) { return true; } }
   function clubTintOn() { try { return localStorage.getItem('yagobi.clubtint') !== 'off'; } catch (e) { return true; } }
   function clubTintColor(hex, theme) {
     if (!/^#[0-9a-f]{6}$/i.test(hex || '')) return '';
@@ -382,7 +383,7 @@ var S=Y.state;
     var fb = document.querySelector('#v6rooms .v6fold'), foldLabel = fo ? '메뉴 펼치기' : '메뉴 접기 (아이콘만, 본문이 넓어져요)', expanded = fo ? 'false' : 'true';
     if (fb && fb.title !== foldLabel) fb.title = foldLabel;
     if (fb && fb.getAttribute('aria-expanded') !== expanded) fb.setAttribute('aria-expanded', expanded);
-    var lay = layout(); document.body.classList.toggle('yl', lay === 'lite'); sheet('v6-base', true); sheet('v6-read', true); sheet('v6-lite', lay === 'lite'); sheet('v6-polish', true); sheet('v6-dense', true); clubTint(true); leadCard();
+    var lay = layout(); document.body.classList.toggle('yl', lay === 'lite'); sheet('v6-base', true); sheet('v6-read', true); sheet('v6-lite', lay === 'lite'); sheet('v6-polish', true); sheet('v6-dense', true); clubTint(true);requestAnimationFrame(leadCard);
     var key = curKey(), r = roomOf(key), live = false;
     sheet('v6-bcast', !!r);
     try { var lm = S.data && S.data.liveMatch && S.data.liveMatch.match; live = !!(lm && lm.live && !lm.done && !/^\s*full\s*-?\s*time\s*$/i.test(String(lm.period || ''))); } catch (e) { }   // pso-ft-v1: FM's FullTime ends the LIVE chip too
@@ -626,7 +627,7 @@ var S=Y.state;
   function publish7(){
     if(!S.data?.club||S.data.archive||S.mode==='report')return;
     Y.loadMod('ovck',()=>{const k=theme7();
-      Y.mods.ovck?.syncShell?.(['split-time','season-pass','team-rank','sport-press','legacy',classic,'ink-seven',town].includes(k)?k:seven)?.catch(()=>{})})
+      Y.mods.ovck?.syncShell?.(k)?.catch(()=>{})})
   }
   let retry7=true,joining,retryAt=0,fails=0,pending7,queued7;
   function finish7(){

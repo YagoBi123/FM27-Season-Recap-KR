@@ -75,11 +75,7 @@ let root,host,key,choice,scope,markup,detail=false;
 const memory=new Map(),listSel='.yd-roster .yd-body,.yd-league .yd-body';
 const $=s=>root.querySelector(s);
 function off(){
-if(root){
-const list=$(listSel);
-if(list)memory.set(key,list.scrollTop);
-root.remove();
-}
+root?.remove()
 host?.classList.remove('yd-under');root=host=markup=key=null;detail=false;
 }
 const shell=Y.mods.yg5,redraw=()=>draw(shell.route());
@@ -134,19 +130,19 @@ detail=true;
 }
 const ps=rows(d.squad).filter(x=>x.name);
 const html=detail?btn('data-source','← 요약으로 돌아가기'):key==='now'?today(d,ps,r.live):squad(d,ps);
+host.classList.toggle('yd-under',!detail);
 if(markup!==html){
-const y=$(listSel)?.scrollTop??memory.get(key)??0;
-memory.set(key,y);
+const y=memory.get(key)||0;
 root.className=detail?'yd-detail':key==='now'?'yd-home':'yd-team';
 root.style.setProperty('--yd-club',/^#[a-f0-9]{6}$/i.test(d.color)?d.color:'var(--y5-accent)');
 root.innerHTML=markup=html;
 const list=$(listSel);if(list){
-list.scrollTop=y;
+list.onscroll=()=>memory.set(r.key,list.scrollTop);
+if(y)list.scrollTop=y;
 if(key==='now'&&!y&&$('.yd-mine')&&list.scrollHeight>list.clientHeight)list.scrollTop=Math.max(0,$('.yd-mine').offsetTop-list.offsetTop-list.clientHeight/2);
 if(key===LIST&&choice&&!y)showTeam?.reveal(root);
 }
 }
-host.classList.toggle('yd-under',!detail);
 }
 Y.mods.yg5desk={draw,off};
 })(window.YG);

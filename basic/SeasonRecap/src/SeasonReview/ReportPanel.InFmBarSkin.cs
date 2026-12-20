@@ -111,6 +111,8 @@ namespace SeasonReview
         {
             var baseLook = TopPartLook;
             bool customSet = !PieceStock("top") || (_partsOn && _activeTopPart != TopPartKind.None);
+            // The skin chooses geometry. The active palette supplies surface and ink.
+            if (customSet && baseLook.Modern) return baseLook;
             if (skin == "led")
             {
                 return customSet && baseLook.Light ? baseLook
@@ -181,7 +183,7 @@ namespace SeasonReview
             float minFs = 12f / PpPanelScale(), h = slim ? 36f : stack ? 62f : 42f;
             Round(box, slim ? 18f : look.Broadcast7 ? 2f : family ? 8f : led || split || wings || sk == "band" ? 4f : paper ? 2f : 6f);
             Pad(box, slim ? 12f : wings || split ? 8f : 12f, !_moveBroken ? 4f : (stack ? 4f : 2f));
-            box.style.backgroundColor = new StyleColor(family ? Set51.Panel : ribbon ? Pc(12, 24, 52, 0.96f) : split || wings ? Pc(26, 10, 38, 0.96f) : look.Bg);
+            box.style.backgroundColor = new StyleColor(look.Modern ? look.Bg : family ? Set51.Panel : ribbon ? Pc(12, 24, 52, 0.96f) : split || wings ? Pc(26, 10, 38, 0.96f) : look.Bg);
             box.style.borderLeftWidth = new StyleFloat(slim || split || wings ? 1f : paper ? 3f : 4f);
             box.style.borderRightWidth = new StyleFloat(sk == "band" ? 4f : 1f);
             box.style.borderLeftColor = new StyleColor(slim || split || wings ? look.Border : edge);
@@ -263,6 +265,7 @@ namespace SeasonReview
                 _sbScorePill.style.marginLeft = _sbScorePill.style.marginRight = new StyleLength(slim ? 8f : 10f);
                 Color spBg = slim ? Color.clear : ribbon ? Pc(10, 20, 46) : split ? Pc(8, 228, 132) : wings ? Pc(24, 9, 36) : led ? Pc(18, 13, 4) : sk == "band" && !look.Light ? Pc(18, 18, 18, 0.98f) : look.CloseBg;
                 if (family && !slim) spBg = split ? Set51.Mint : Set51.Ink;
+                if (look.Modern && !slim) spBg = split ? look.Accent : look.Cell;
                 _sbScorePill.style.backgroundColor = new StyleColor(spBg);
                 if (!slim)
                 {
@@ -283,12 +286,14 @@ namespace SeasonReview
             _barClockPill = new VisualElement { pickingMode = PickingMode.Ignore }; _barClockPill.style.flexDirection = FlexDirection.Row; _barClockPill.style.alignItems = new StyleEnum<Align>(Align.Center);
             Color clkBg = slim ? Color.clear : split ? Pc(246, 248, 252, 0.98f) : underClock ? Pc(18, 12, 30, 0.96f) : paper && look.Light ? Pc(226, 217, 200) : sk == "stack" ? new Color(edge.r, edge.g, edge.b, 0.16f) : look.CloseBg;
             if (family && !stack && !slim) clkBg = split ? Set51.Text : Set51.Cell;
+            if (look.Modern && !slim) clkBg = look.Cell;
             _barClockPill.style.backgroundColor = new StyleColor(clkBg); Round(_barClockPill, 4f); Pad(_barClockPill, slim ? 4f : 8f, 2f);
             Color minCol = split ? Pc(16, 20, 32) : underClock ? Color.white : look.Accent;
             Color perCol = split ? Pc(66, 76, 94) : underClock ? Pc(214, 220, 232) : look.Dim;
             if (family && !split) { minCol = Set51.Mint; perCol = Set51.Muted; }
+            if (look.Modern) { minCol = look.Accent; perCol = look.Dim; }
             _barMin = GoalLabel("", Mathf.Max(slim ? 16.5f : 18f, minFs), minCol, bold: true); _barMin.style.marginRight = new StyleLength(5f);
-            _sbStopChip = GoalLabel("", Mathf.Max(15f, minFs), split ? Pc(180, 20, 42) : family ? Set51.Gold : Pc(255, 204, 78), bold: true); _sbStopChip.style.marginRight = new StyleLength(5f); _sbStopChip.style.display = DisplayStyle.None;
+            _sbStopChip = GoalLabel("", Mathf.Max(15f, minFs), look.Modern ? look.Assist : split ? Pc(180, 20, 42) : family ? Set51.Gold : Pc(255, 204, 78), bold: true); _sbStopChip.style.marginRight = new StyleLength(5f); _sbStopChip.style.display = DisplayStyle.None;
             _barPeriod = GoalLabel("", Mathf.Max(14.5f, minFs), perCol, bold: true);
             _barClockPill.Add(_barMin); _barClockPill.Add(_sbStopChip); _barClockPill.Add(_barPeriod);
 
@@ -363,6 +368,15 @@ namespace SeasonReview
                 _sbHomeWing.style.backgroundColor = _sbAwayWing.style.backgroundColor = new StyleColor(look.Id == "muk" ? Set51.Head : Pc(34, 11, 46));
                 _barHome.style.color = _barAway.style.color = new StyleColor(Color.white);
                 _barHs.style.color = _barDash.style.color = _barAs.style.color = new StyleColor(Pc(16, 8, 24));
+            }
+            if (look.Modern && (split || ribbon || wings))
+            {
+                if (!wings && _sbHomeWing != null && _sbAwayWing != null)
+                {
+                    _sbHomeWing.style.backgroundColor = _sbAwayWing.style.backgroundColor = new StyleColor(look.Head);
+                    _barHome.style.color = _barAway.style.color = new StyleColor(look.HeadText);
+                }
+                _barHs.style.color = _barDash.style.color = _barAs.style.color = new StyleColor(split ? look.OnAccent : look.Accent);
             }
             static Color cCol(bool ours, Color e, Color o) => ours ? e : o;
         }

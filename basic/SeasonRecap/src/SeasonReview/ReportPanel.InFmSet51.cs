@@ -66,7 +66,7 @@ namespace SeasonReview
         // Snapshot on the ordinary switch cadence so one render never mixes two HTTP saves.
         private string _familyId = InFmCfg.DefaultGoalLook;
         private string R3Style(string piece) =>
-            PieceStock(piece) || (_sevenId != null && PieceId(piece) == _sevenId) ? _familyId : string.Empty;
+            PieceStock(piece) || PieceLook(piece).Family || (_sevenId != null && PieceId(piece) == _sevenId) ? _familyId : string.Empty;
         private InFmLook FamilyLook(string piece) => PieceStock(piece)
             ? InFmLook.FamilyById(_familyId) : PieceLook(piece);
 

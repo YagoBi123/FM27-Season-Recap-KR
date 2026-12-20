@@ -90,7 +90,6 @@ var raw=j &&(j.cfg ||(typeof j.on==='boolean'?j:null));
 if(!obj(raw)|| j.ok===false ||(raw.pieces !=null && !obj(raw.pieces))||(raw.ui !=null && !obj(raw.ui)))throw Error('read');
 var cfg=copy(raw),txt=String(j.txt || '').trim().toLowerCase(),words=txt.split(/[\s,]+/);
 ['resetPlace','resetSize','baseCfgTag','cfgTag','moved','sizes','txt','panelStatus','ok'].forEach(function(k){delete cfg[k];});
-      // An empty HTTP envelope without an effective config is not permission to seed a new file.
       var locked=own(j,'txt')&& !/^(1|on)$/.test(words[0]);
 if(!Object.keys(cfg).length && !own(j,'txt'))throw Error('read');
 var styleBase=null;
@@ -114,7 +113,7 @@ bar:{fmBoard:has('-hidefm')?'both':has('hidefmonly')?'hide':'cover'}};
 IDS.forEach(function(k){c.pieces[k]=Object.assign({ on: has(k) || (k === 'bar' && !!board) }, extra[k], c.pieces[k]); });
   }
   // Keep even unknown fields from the last read, never promote TXT to JSON here.
-  var shellQueue=Promise.resolve(),themes='yagobi-seven split-time season-pass claude-classic ink-seven pixel-town team-rank sport-press legacy'.split(' ');
+  var shellQueue=Promise.resolve(),themes='yagobi-seven legacy default balance-studio arena-vision stat-terminal ink-seven claude-claret claude-classic claude-glass claude-pitch claude-trophy gemini-atelier gemini-broadcast gemini-dugout gemini-hud gemini-matchbook gpt-floodlight pixel-town season-pass split-time sport-press team-rank'.split(' ');
   function syncShell(theme) {
     if (isOv||!themes.includes(theme)) return Promise.resolve(false);
     function apply(retry) {
@@ -122,7 +121,7 @@ IDS.forEach(function(k){c.pieces[k]=Object.assign({ on: has(k) || (k === 'bar' &
         if (!fresh.persisted || fresh.locked || fresh.styleBase || !/^[a-f0-9]{64}$/i.test(fresh.tag || '')) return false;
         var cfg = fresh.cfg, ui = cfg.ui || {}, enabled = theme !== 'legacy';
         if (ui.yg5 === enabled && ui.yg5theme === theme) return true;
-        cfg.ui = ui; ui.yg5 = enabled; ui.yg5theme = theme;
+        cfg.ui = ui; ui.yg5 = enabled; ui.yg5theme = theme; delete ui.panelFamily;
         cfg.baseCfgTag = fresh.tag;
         var body = JSON.stringify(cfg);
         if (new TextEncoder().encode(body).length > 8192) return false;
@@ -174,7 +173,7 @@ IDS.forEach(function(k){c.pieces[k]=Object.assign({ on: has(k) || (k === 'bar' &
     var was = c.goallook, auto = was === 'g' && c.setchat === true && (typeof c.gAuto === 'boolean' ? c.gAuto : gAuto());
     if (v === 'g' && was !== 'g') { auto = c.setchat !== true; c.setchat = true; }
     else if (v !== 'g' && auto) c.setchat = false;
-    c.gAuto = v === 'g' && auto; c.goallook = v;
+    c.gAuto = v === 'g' && auto; c.goallook = v; (c.ui ||= {}).panelFamily=true;
   }
   // Replay only explicit edits on conflict.
   function project(source, ops) {
@@ -220,7 +219,6 @@ IDS.forEach(function(k){c.pieces[k]=Object.assign({ on: has(k) || (k === 'bar' &
   function count(v, rows) { return rows.filter(function (r) { return checked(v, r[0]); }).length; }
   function total(v) { return G.reduce(function (n, g) { return n + count(v, g[1]); }, 0); }
   function writeWeb(values) {
-    // ovckSet('on') may implicitly enable a missing caption, and gslive may enable gstrip.
     if (own(values, 'on') && !own(values, 'cap')) values.cap = K().is('cap');
     if (values.on && values.cap === false && (saved('yagobi.overlay') || {}).cap == null) K().set('cap', false);
     WEB.forEach(function (k) { if (own(values, k)) K().set(k, !!values[k]); });
@@ -233,7 +231,7 @@ IDS.forEach(function(k){c.pieces[k]=Object.assign({ on: has(k) || (k === 'bar' &
   }
   function schedule(op) {
     queued.push(op); S.msg = '저장 중…';
-    clearTimeout(timer); timer = setTimeout(flush, 450);
+    clearTimeout(timer); timer = setTimeout(flush, op.style?80:350);
   }
   function flush() {
     timer = 0;
@@ -249,11 +247,13 @@ IDS.forEach(function(k){c.pieces[k]=Object.assign({ on: has(k) || (k === 'bar' &
         payload = copy(fresh.styleBase);
         flight.forEach(function (op) { applyLook(payload, op.style); });
       }
+      if(payload.on&&!(payload.ui||{}).yg5theme&&palette()){
+        (payload.ui||={}).yg5=true;payload.ui.yg5theme=palette();
+      }
       if (v.resets.length) payload.resetPlace = v.resets.length === 1 ? v.resets[0] : v.resets;
       if (/^[a-f0-9]{64}$/i.test(fresh.tag || '')) payload.baseCfgTag = fresh.tag;
       var body = JSON.stringify(payload);
       if (new TextEncoder().encode(body).length > 8192) throw Error('size');
-      // Break before make. In the opposite direction web-on waits for a confirmed FM-off.
       TWINS.forEach(function (k) {
         if (live(v.cfg, k) && v.web[k] === false && K().is(k)) { paused[k] = true; K().set(k, false); }
       });
@@ -282,7 +282,6 @@ IDS.forEach(function(k){c.pieces[k]=Object.assign({ on: has(k) || (k === 'bar' &
         });
     }
     readConfig().then(function (fresh) { return send(fresh, false); }).catch(function (err) {
-      // A lost response may already have committed. Never turn a twin back on speculatively.
       if (!posted && latest && err.message !== 'conflict') Object.keys(paused).forEach(function (k) { if (!live(latest.cfg, k)) K().set(k, true); });
       if (attemptedUndo && !posted) store(PREV, oldPrev);
       base = !posted && latest ? latest : null;
@@ -594,7 +593,6 @@ IDS.forEach(function(k){c.pieces[k]=Object.assign({ on: has(k) || (k === 'bar' &
     var root = document.getElementById('ovRoot'); if (!root) { root = document.createElement('div'); root.id = 'ovRoot'; document.body.appendChild(root); }
     root.className = 'ckwin';
     if (!show) { S.open = false; if (S.sent !== 'ov:hide') { S.sent = 'ov:hide'; S.hot = ''; send('ov:hide'); } return; }
-    // Click-through can lose mouseleave. Bound idle time using clicks and motion.
     if (S.open && S.leftAt && Date.now() - S.leftAt > 8000) { S.open = false; S.leftAt = 0; }
     if (S.open && S.mvAt && Date.now() - S.mvAt > 25000) { S.open = false; S.leftAt = 0; }
     if (S.open && S.useAt && Date.now() > Math.max((S.openAt || 0) + 25000, S.useAt + 15000)) { S.open = false; S.leftAt = 0; S.useAt = 0; }

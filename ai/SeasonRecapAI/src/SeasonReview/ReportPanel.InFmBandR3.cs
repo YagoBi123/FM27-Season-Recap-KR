@@ -319,9 +319,10 @@ namespace SeasonReview
                     v.Plate.style.borderBottomWidth = new StyleFloat(3f * u);
                     v.Plate.style.borderBottomColor = new StyleColor(s.Theirs ? side : _sevenLook.Accent);
                 }
-                else if (!s.Cancel && _sevenLook.LightSeven && PieceId("goal") == _sevenId)
+                else if (!s.Cancel && _sevenLook.TintedSeven && PieceId("goal") == _sevenId)
                 {
-                    // Keep the selected goal artwork and team edge. Only tint its lower rule.
+                    // A theme change preserves the in-progress artwork and the club edge.
+                    v.Plate.style.borderBottomWidth = new StyleFloat(4f * u);
                     var surface = InFmLook.FamilyById(s.Style).Bg;
                     v.Plate.style.borderBottomColor = new StyleColor(ClubStripe(_sevenLook.Accent, surface, _sevenLook.Bg));
                 }
