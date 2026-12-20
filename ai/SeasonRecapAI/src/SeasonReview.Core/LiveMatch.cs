@@ -83,6 +83,9 @@ namespace SeasonReview
             /// <summary>Team numbers by the game's own names (TotalShots, ExpectedGoals, ...), home and away.</summary>
             public Dictionary<string, double> hStats, aStats;
             public List<Man> hMen, aMen;
+            // The compact clock tick updates period, but not player totals. Only a full
+            // read during the break can supply a half-time baseline for a watch card.
+            public string menPeriod;
             /// <summary>v5.18: unused substitutes still on the bench (name, shirt number, condition), for the bench row and Quick Sub.</summary>
             public List<Bench> hBench, aBench;
             /// <summary>v5.18.4: our subs and substitution windows left, as our match tactic says (null when not read yet).</summary>
@@ -482,6 +485,8 @@ namespace SeasonReview
         internal sealed class Man
         {
             public string name;
+            public uint? id;
+            public int? cross; // CrossAttempts in x omits genuine zeros. Missing is distinct from zero at half time.
             public int? no, goals, assists, shots, onTarget, passes, passesOk, keyPasses, dribbles, tackles, interceptions, lost, fouls, saves;
             public double? rating, xg, xa, km;
             public int? aerialOk, aerial; // preserve real 0/3, distinct from missing extras
@@ -652,6 +657,7 @@ namespace SeasonReview
                 var man = new Man
                 {
                     name = name, no = Whole(p.Get("SquadNumber")),
+                    id = MatchLineups.ReadPersonId(p.Get(MatchLineups.PersonId)), cross = Whole(p.Get("CrossAttempts")),
                     rating = rating is double r && r > 0 && r <= 10 ? Math.Round(r, 1) : null,
                     goals = Whole(p.Get("Goals")), assists = Whole(p.Get("Assists")), shots = Whole(p.Get("ShotAttempts")),
                     onTarget = Whole(p.Get("ShotsOnTarget")), xg = Num(p.Get("ExpectedGoals")), xa = Num(p.Get("ExpectedAssists")),
@@ -893,6 +899,7 @@ namespace SeasonReview
                 {
                     det.hMen = WithSquad(MenOf(Side(f, SeasonSpec.MatchPlayersHome)), f, SeasonSpec.MatchPlayersHome);
                     det.aMen = WithSquad(MenOf(Side(f, SeasonSpec.MatchPlayersAway)), f, SeasonSpec.MatchPlayersAway);
+                    if ((det.mineHome ? det.hMen : det.aMen) != null) det.menPeriod = det.period;
                     det.hBench = BenchOf(f, SeasonSpec.MatchPlayersHome);
                     det.aBench = BenchOf(f, SeasonSpec.MatchPlayersAway);
                     det.hInc = IncOf(f, null, SeasonSpec.MatchPlayersHome + SeasonSpec.MatchIncidents);
@@ -1027,7 +1034,11 @@ namespace SeasonReview
                 if (result.match == null) { result.match = m; continue; }
                 var best = result.match;
                 if (m.home != best.home || m.away != best.away) continue; // only the same match may fill gaps
-                if (best.hMen == null && m.hMen != null) { best.hMen = m.hMen; best.aMen = m.aMen ?? best.aMen; }
+                if (best.hMen == null && m.hMen != null)
+                {
+                    best.hMen = m.hMen; best.aMen = m.aMen ?? best.aMen;
+                    if (best.mineHome || m.aMen != null) best.menPeriod = best.date == m.date ? m.menPeriod : null;
+                }
                 if (best.hBench == null && m.hBench != null) { best.hBench = m.hBench; best.aBench = m.aBench ?? best.aBench; }
                 if (best.date == m.date)
                 {

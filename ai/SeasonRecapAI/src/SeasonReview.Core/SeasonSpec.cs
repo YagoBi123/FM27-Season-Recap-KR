@@ -514,8 +514,8 @@ namespace SeasonReview
                 // "Stats" is one small record (name -> number) handed over in one piece: asked for as a value, the reader
                 // flattens it into "Stats.TotalShots" and so on (seen in the real game: it cannot be listed).
                 .Value("Stats")
-                .List("PlayerMatchStatsOnPitch", new Spec().Context("isHomeTeam", home).Value(MatchPlayerAll()), 14, playersKey)
-                .List("PlayerMatchStats", new Spec().Context("isHomeTeam", home).Value(MatchPlayerAll()), 24, playersKey + MatchPlayersFull)
+                .List("PlayerMatchStatsOnPitch", new Spec { PlayerPath = "Player" }.Context("isHomeTeam", home).Value(MatchPlayerAll()), 14, playersKey)
+                .List("PlayerMatchStats", new Spec { PlayerPath = "Player" }.Context("isHomeTeam", home).Value(MatchPlayerAll()), 24, playersKey + MatchPlayersFull)
                 // The match's events. ("TeamIncidents" and the match's own player lists were tried in the real game: the first is
                 // always empty and the second has no minutes on/off or body language; the player list is asked again below for its live condition.)
                 .Context("ShowAllEventTypes", true)

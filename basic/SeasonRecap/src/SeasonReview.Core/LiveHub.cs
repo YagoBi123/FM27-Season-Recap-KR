@@ -1906,7 +1906,8 @@ namespace SeasonReview
         }
         internal sealed class YouthRow
         {
-            public string name, team, group, arch, role, pos, grade, path, reason, cohort, loanClub, height, scoutBest, scoutWorst, homeGrown, blocker;
+            public string name, team, group, arch, role, pos, foot, grade, path, reason, cohort, loanClub, height, scoutBest, scoutWorst, homeGrown, blocker;
+            public bool? cohortGuess;
             public long? id;
             public int age, ovr, apps, mins, goals, assists, gap, score;
             public int? prev, first, loanApps, share;
@@ -2797,7 +2798,7 @@ namespace SeasonReview
                 youth.players.Add(new YouthRow
                 {
                     name = p.Name, id = p.PersonId, team = p.Team, group = p.Group, arch = p.Archetype, role = p.Role, pos = p.Position,
-                    grade = p.Grade, path = p.Path, reason = p.Reason, cohort = p.Cohort, loanClub = p.LoanClub, height = p.Height,
+                    grade = p.Grade, path = p.Path, reason = p.Reason, cohort = p.Cohort, foot = p.Foot, cohortGuess = p.Book?.CohortGuess, loanClub = p.LoanClub, height = p.Height,
                     scoutBest = p.ScoutBest, scoutWorst = p.ScoutWorst, homeGrown = p.HomeGrown, blocker = p.Blocker,
                     age = p.Age, ovr = p.Overall, apps = p.Apps, mins = p.Minutes, goals = p.Goals, assists = p.Assists, gap = p.Gap, score = p.Score,
                     prev = p.Previous, first = p.First, loanApps = p.LoanApps, share = p.MinutesShare, rating = p.Rating, loanRating = p.LoanRating,

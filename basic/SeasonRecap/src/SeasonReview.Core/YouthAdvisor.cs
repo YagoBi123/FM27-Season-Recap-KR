@@ -18,7 +18,7 @@ namespace SeasonReview
     {
         internal sealed class Plan
         {
-            public string Name, Team, Group, Archetype, Role, Position, Grade, Path, Reason, Cohort, LoanClub, Height, ScoutBest, ScoutWorst, HomeGrown, Blocker;
+            public string Name, Team, Group, Archetype, Role, Position, Foot, Grade, Path, Reason, Cohort, LoanClub, Height, ScoutBest, ScoutWorst, HomeGrown, Blocker;
             public uint? PersonId;
             public int Age, Overall, Apps, Minutes, Goals, Assists, Gap, Score;
             public int? Previous, First, LoanApps, MinutesShare;
@@ -266,7 +266,7 @@ namespace SeasonReview
                 {
                     Name = p.Name, PersonId = p.PersonId, Age = p.Age, Group = group, Overall = overall.Value,
                     Team = inFirstTeam ? null : p.YouthTeam, FirstTeam = inFirstTeam,
-                    Role = p.BestRole, Position = p.BestPosition, Height = p.Height, ScoutBest = p.ScoutBest, ScoutWorst = p.ScoutWorst, HomeGrown = p.HomeGrown,
+                    Role = p.BestRole, Position = p.BestPosition, Foot = p.Foot, Height = p.Height, ScoutBest = p.ScoutBest, ScoutWorst = p.ScoutWorst, HomeGrown = p.HomeGrown,
                     Apps = p.Appearances, Minutes = p.Minutes, Goals = p.Goals, Assists = p.Assists, Rating = p.AverageRating,
                     LoanClub = p.LoanClubName ?? p.LoanClub, LoanApps = p.LoanApps, LoanRating = p.LoanRating,
                     OnLoan = p.LoanedOut || p.LoanClubName != null && (p.LoanApps ?? 0) > 0,
