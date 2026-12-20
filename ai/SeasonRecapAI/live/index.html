@@ -6,10 +6,10 @@
 <title>Yagobi</title>
 <script>
 (function () {
-var q = location.search, full = /[?&]ovfull=1(?:&|$)/.test(q);
-var ov = !full && /[?&]overlay=1(?:&|$)/.test(q);
-var mini = !full && /[?&]mini=1(?:&|$)/.test(q);
-window.__ygEntry = ov ? '/mod-ovlean.js' : mini ? '/mod-minilean.js' : '/app.js';
+var q=location.search, full=/[?&]ovfull=1(?:&|$)/.test(q);
+var ov=!full && /[?&]overlay=1(?:&|$)/.test(q);
+var mini=!full && /[?&]mini=1(?:&|$)/.test(q);
+window.__ygEntry=ov?'/mod-ovlean.js':mini?'/mod-minilean.js':'/app.js';
 document.write(ov
 ? '<link rel="stylesheet" href="/v6-ovlean.css" onerror="this.onerror=null;this.href=\'/app.css\'">'
 : '<link rel="stylesheet" href="/app.css">');
@@ -177,27 +177,27 @@ document.write(ov
 
 <script>
 (function () {
-var errs = []; window.__yBootErrs = errs;
-window.addEventListener('error', function (e) { try { errs.push(String(e.message || 'error') + (e.filename ? ' @ ' + String(e.filename).split('/').pop() + ':' + e.lineno : '')); } catch (x) { } });
+var errs=[]; window.__yBootErrs=errs;
+window.addEventListener('error', function (e) { try { errs.push(String(e.message || 'error') + (e.filename?' @ ' + String(e.filename).split('/').pop() + ':' + e.lineno:'')); } catch (x) { } });
 setTimeout(function () {
 if (window.__yReady) return;
-var o = document.getElementById('overlay'), t = document.getElementById('overlayTitle'), p = document.getElementById('overlayText'), a = document.getElementById('overlayActs');
+var o=document.getElementById('overlay'), t=document.getElementById('overlayTitle'), p=document.getElementById('overlayText'), a=document.getElementById('overlayActs');
 if (!o || !t || !p) return;
-o.hidden = false; o.classList.add('idle'); t.textContent = '야고비 화면을 시작하지 못했어요';
-p.textContent = '화면을 준비하다 멈췄어요' + (errs.length ? ' (' + errs[0] + ')' : '') + '. 다시 불러와도 같으면 🐞 오류 신고를 눌러 알려 주세요. 기록 · Y코인은 그대로예요.';
+o.hidden=false; o.classList.add('idle'); t.textContent='야고비 화면을 시작하지 못했어요';
+p.textContent='화면을 준비하다 멈췄어요' + (errs.length?' (' + errs[0] + ')':'') + '. 다시 불러와도 같으면 🐞 오류 신고를 눌러 알려 주세요. 기록 · Y코인은 그대로예요.';
 if (!a) return;
-a.hidden = false; a.innerHTML = '<button type="button" class="primary" id="bootReload">↻ 다시 불러오기</button> <button type="button" class="ghost" id="bootDiag">🐞 오류 신고</button><p id="bootOut"></p>';
-document.getElementById('bootReload').onclick = function () { location.reload(); };
-document.getElementById('bootDiag').onclick = function () {
-var out = document.getElementById('bootOut'); out.textContent = '만드는 중…';
+a.hidden=false; a.innerHTML='<button type="button" class="primary" id="bootReload">↻ 다시 불러오기</button> <button type="button" class="ghost" id="bootDiag">🐞 오류 신고</button><p id="bootOut"></p>';
+document.getElementById('bootReload').onclick=function () { location.reload(); };
+document.getElementById('bootDiag').onclick=function () {
+var out=document.getElementById('bootOut'); out.textContent='만드는 중…';
 if (window.__yagobiReport && window.chrome && window.chrome.webview) {
-window.yFbMade = function (r) { out.textContent = r && r.ok ? '✅ 문서 › 야고비 오류 신고에 ' + r.name + ' 파일을 만들었어요. 열린 GitHub 양식 맨 아래 칸에 끌어다 놓고 Create를 누르면 끝이에요.' : '파일을 만들지 못했어요. 열린 GitHub 양식에 무슨 일이 있었는지만 적어 주세요.'; };
+window.yFbMade=function (r) { out.textContent=r && r.ok?'✅ 문서 › 야고비 오류 신고에 ' + r.name + ' 파일을 만들었어요. 열린 GitHub 양식 맨 아래 칸에 끌어다 놓고 Create를 누르면 끝이에요.':'파일을 만들지 못했어요. 열린 GitHub 양식에 무슨 일이 있었는지만 적어 주세요.'; };
 try { window.chrome.webview.postMessage('fb:make:bug\u001fboot\u001f1\u001f시작 실패\u001f\u001f[Yagobi 시작 실패]\n' + navigator.userAgent + '\n' + errs.join('\n')); } catch (x) { }
 return;
 }
 fetch('/api/diag/bundle', { method: 'POST', body: '[Yagobi 시작 실패]\n' + navigator.userAgent + '\n' + errs.join('\n') }).then(function (r) { return r.json(); })
-.then(function (r) { out.textContent = r && r.ok ? '✅ 바탕화면에 ' + r.name + ' 파일을 만들었어요. GitHub 이슈나 FM코리아 댓글로 보내 주세요.' : '만들지 못했어요.'; })
-.catch(function () { out.textContent = '만들지 못했어요. 게임이 켜져 있는지 확인해 주세요.'; });
+.then(function (r) { out.textContent=r && r.ok?'✅ 바탕화면에 ' + r.name + ' 파일을 만들었어요. GitHub 이슈나 FM코리아 댓글로 보내 주세요.':'만들지 못했어요.'; })
+.catch(function () { out.textContent='만들지 못했어요. 게임이 켜져 있는지 확인해 주세요.'; });
 };
 }, 25000);
 })();
@@ -234,7 +234,7 @@ try {
 var enabled=localStorage.getItem('yagobi.yg5')==='1';
 var skin=localStorage.getItem('yagobi.yg5.skin')||localStorage.getItem('yagobi.uiskin')||'claude-classic';
 root.dataset.y7skin=enabled?skin:'legacy';
-if (enabled && !window.__y7Source?.idle() && !document.getElementById(id)) {
+if ((enabled||/[?&]cap=1/.test(q)&&!/[?&]goal=1/.test(q)) && !window.__y7Source?.idle() && !document.getElementById(id)) {
 var s=document.createElement('script');s.id=id;s.src='/mod-yg5windows.js';document.head.appendChild(s);
 }
 } catch (_) {}

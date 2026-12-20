@@ -3,22 +3,16 @@
   'use strict';
   window.YG.mods.caplook = function (api) {
     const { esc, coNums, coToneOf, coCatLbl, coNxHtml, capShort, coachName, coachAv, capActsHtml,
-      capMinute, capSkin, ovCfg, state, hostMessage, sendCaption, bsvOn } = api;
+      capMinute } = api;
     // A worn shop set or caption part always takes precedence over the web set.
     const setScope = k => 'html[data-yg-set' + (k ? '="' + k + '"' : '') +
       '] body:not(.ysw-ovset):not([class*="ysk-ovset-"]):not([class*="ysk-cap-"]):not([data-ys-cap]) ';
-    const setFor = k => setScope(k) + ':is(#ovRoot,#ovFan,.co-cappv):not(.skn) .cl-card';
-    const legacy = setScope() + '#ovRoot.cap:not(.bsv):not(.skn)';
+    const setFor = k => setScope(k) + ':is(#ovRoot,#ovFan,.co-cappv):not(.skn) .cl-card' + (k ? ':not(.cl-air)' : '');
     const setCard = ':is(' + setFor() + ',html.overlay body:is(.ysw-ovset,[data-ys-cap]):not(.ysw-cap) #ovRoot:not(.skn) .cl-card)';
     const style = document.createElement('style');
     style.id = 'capLookCss';
     style.textContent = `
-html.overlay:not(.ov-bw) #ovRoot.cap.cl-active:not(.skn), .co-cappv .cappv.cl-preview {
-  display:block!important; width:580px!important; max-width:580px!important; min-width:0!important;
-  padding:0!important; border:0!important; background:transparent!important; box-shadow:none!important
-}
-html.overlay.ov-bw #ovRoot.cap.cl-active {display:block!important; width:var(--ovbw)!important; max-width:none!important; padding:0!important; min-width:0!important; background:transparent!important; border:0!important}
-.co-cappv .cappv.cl-preview {max-width:100%!important}
+.co-cappv .cappv.cl-preview {width:464px;max-width:100%}
 .co-cappv .cappv.cl-preview.st-pin {width:440px!important; padding:8px!important; background:#141e30!important; color:#d9e2f0}
 .co-cappv .cl-card .cap-acts {pointer-events:none}
 .co-cappv .cl-card .cap-acts button {pointer-events:none!important}
@@ -244,14 +238,49 @@ html.overlay.ov-bw body #ovRoot#ovRoot.cap.cl-active {width:clamp(280px,var(--ov
   .cl-card.cl-c.cl-long .cl-photo {grid-row:1}
   .cl-card.cl-c.cl-long .cl-body {grid-column-start:1}
 }
-${legacy} .cap-row {--capc:var(--yg-key)}
-${legacy}:is(.st-c,.st-line) .cap-row, ${legacy} .cap-bd>p {
-  background:var(--yg-paper)!important; color:var(--yg-ink)!important;
-  border-color:var(--yg-rim)!important; font-family:var(--yg-font)
+html[data-y7skin=legacy] body:not(.ysw-ovset,[data-ys-cap]) #ovRoot#ovRoot.cap .cl-air{--yg-paper:#262421;--yg-ink:#fff8eb;--yg-sub:#e6d8c4;--yg-key:#f6ce7d}
+ /* Standalone lower third and its settings preview. Chat keeps its compact looks. */
+:is(#ovRoot#ovRoot,.co-cappv .cappv) .cl-card.cl-air {
+ --cl-type:clamp(18px,4.3cqw,22px);--cl-rail:2px;--cl-base:78px;
+ --cl-size:min(calc(var(--cl-base)*var(--cl-z)),21cqw);
+ --air-ink:var(--yg-ink,#f6fbff);--air-sub:var(--yg-sub,#d1e1ed);
+ --air-key:color-mix(in srgb,var(--yg-key,#ffc154) 62%,var(--air-ink));
+ align-items:center;gap:clamp(9px,3cqw,16px);display:flex!important;
+ min-height:min(25cqw,128px)!important;padding:10px clamp(10px,2.7cqw,16px)!important;margin:0!important;
+ border:0!important;border-left:6px solid var(--g-club,var(--capc,var(--air-key)))!important;
+ outline:0!important;box-shadow:none!important;border-radius:0!important;
+ &:where(div){background-color:var(--yg-paper,#121822);color:var(--air-ink)}
+ &::before,&::after{content:none!important}
+ & .cl-main,& .cl-headline,& .cl-body,& .cl-text,& .cl-follow{display:block;min-width:0}
+ & .cl-top{font:750 13px/1.3 Pretendard,"Malgun Gothic",sans-serif;gap:3px 9px;margin:0 0 5px;
+    padding:0!important;border:none!important;min-height:20px;padding-right:104px!important}
+ & .cl-name{font-weight:850;color:var(--air-ink);padding:1px 4px}
+ & .cl-minute{color:var(--air-key);font-weight:850}
+ & .cl-tag{color:var(--air-sub)}
+ & .cl-photo{width:var(--cl-size);height:var(--cl-size);background:var(--air-key);box-shadow:none;border-radius:50%}
+ &.air-c{--cl-base:60px;--cl-type:17px}
+ &.air-d .cl-photo{border-radius:8px}
+ & .cl-text{font-size:max(15px,calc(var(--cl-type)*var(--cl-f)));font-weight:780;line-height:1.33;letter-spacing:-.025em;color:var(--air-ink)}
+ & .cl-follow{font-size:max(13px,calc(var(--cl-type)*var(--cl-f)*.8));margin-top:4px;color:var(--air-sub)}
+ & .cl-text .con{color:var(--air-key)}
+ & .cl-reply{color:var(--air-ink)}
 }
-${legacy} .cap-nm b {background:var(--yg-key)!important; color:var(--yg-inv)!important; box-shadow:none!important}
-${legacy} .cap-nm i, ${legacy} .cl-link {background:var(--yg-inset)!important; color:var(--yg-ink)!important}
-${legacy} .cap-bd>p .con {color:var(--yg-key)!important}
+@container coach (max-width:390px){
+ :is(#ovRoot#ovRoot,.co-cappv .cappv) .cl-air .cl-top{padding-right:0!important;margin-top:23px}
+}
+:is(#ovRoot#ovRoot,.co-cappv .cappv).skn .cl-air {
+ max-width:100%!important;transform:none!important;animation:none!important;text-shadow:none!important;--air-ink:currentColor;--air-sub:currentColor;--air-key:currentColor;
+ & .cl-photo{background:var(--g-club,#7f91ab)}
+ & :is(.cl-minute,.cl-name,.cl-tag,.cl-text,.cl-follow,.cl-text .con){color:inherit!important}
+}
+:is(#ovRoot#ovRoot,.co-cappv .cappv).sk-cast .cl-air{background:#0d121c!important;color:white!important}
+
+:is(#ovRoot#ovRoot,.co-cappv .cappv).sk-pitch .cl-air{background:repeating-linear-gradient(90deg,#1d5822 0 22px,#28692b 22px 44px)!important}
+:is(#ovRoot#ovRoot,.co-cappv .cappv).sk-fire .cl-air{background:linear-gradient(120deg,#70270b,#993905 80%,#ac4012)!important}
+:is(#ovRoot#ovRoot,.co-cappv .cappv).sk-glass .cl-air{background:#182538!important}
+:is(#ovRoot#ovRoot,.co-cappv .cappv).sk-team .cl-air{background:color-mix(in srgb,var(--g-club,#245486) 32%,#111727)!important;color:white!important}
+:is(#ovRoot#ovRoot,.co-cappv .cappv).sk-wood .cl-air{background:linear-gradient(#855427,#684220)!important}
+
 `;
     document.head.appendChild(style);
 
@@ -293,16 +322,16 @@ ${legacy} .cap-bd>p .con {color:var(--yg-key)!important}
       return prevCopy;
     }
 
-    function card(e, cfg, compact, sample) {
-      const look = cfg.capLook;
+    function card(e, cfg, compact, sample, skin) {
+      const look = compact ? cfg.capLook : 'air';
       const tn = coToneOf(e) || 'n';
-      const category = String(e.catLbl || coCatLbl(e) || '').replace(/^[^가-힣A-Za-z0-9]+/, '');
+      const category = /^(idle|move|mute)$/.test(e.k) ? '' : String(e.catLbl || coCatLbl(e) || '').replace(/^[^가-힣A-Za-z0-9]+/, '');
       const stamp = e.k === 'half' ? '하프타임' : capMinute(e.when);
       const name = esc(coachName());
       const who = '<span class="cl-name">' + name + '</span>';
       const tag = category ? '<span class="cl-tag">' + esc(category) + '</span>' : '';
       const minute = stamp ? '<span class="cl-minute">' + esc(stamp) + '</span>' : '';
-      const acts = capActsHtml();
+      const acts = compact ? capActsHtml() : "";
       const line = copy(e, cfg), values = chipsOf(e);
       // Never infer a missing side or invent a zero. Preserve the producer's order.
       const chips = coNums(values.slice(0, 2).join(''));
@@ -314,11 +343,13 @@ ${legacy} .cap-bd>p .con {color:var(--yg-key)!important}
       const ticker = look === 'c';
       const long = ticker && (e.reply || String(e.text || '').length > (compact ? 23 : 42) || nx || chips);
       const inside = ticker ? (tag || who) + text + minute + acts :
-        '<div class="cl-main"><div class="cl-top">' + who + tag + minute + acts + '</div>' + text + '</div>';
+        '<div class="cl-main"><div class="cl-top">' + who + (compact ? tag + minute : minute + tag) + acts + '</div>' + text + '</div>';
       const size = '--cl-p:' + ({ s:.8, m:1, l:1.15, xl:1.32 }[cfg.capPh] || 1) +
         ';--cl-f:' + ({ s:.9, m:1, l:1.08, xl:1.16 }[cfg.capFs] || 1);
+      if (skin) return '<p class="cl-card cl-air" style="' + size + '">' +
+        (ph + inside).replace(/<(\/?)(?:div|p)\b/g,'<$1span') + '</p>';
       return '<div class="cl-card cl-' + look + ' cl-t-' + tn + (compact ? ' cl-small' : '') +
-        (long ? ' cl-long' : '') + (sample ? ' cl-sample' : '') + '" style="' + size + '" data-start="' + (+e.at || 0) + '" data-hold="' +
+        (long ? ' cl-long' : '') + (!compact ? ' air-' + cfg.capLook : '') + (sample ? ' cl-sample' : '') + '" style="' + size + '" data-start="' + (+e.at || 0) + '" data-hold="' +
         (+e.hold || 0) + '">' + ph + inside + '</div>';
     }
 
@@ -334,103 +365,6 @@ ${legacy} .cap-bd>p .con {color:var(--yg-key)!important}
       }
     }
 
-    // The host clips a separate window to a union of circles and rounded rectangles.
-    // Keep the photo and the little speech tail inside that region. Chat needs no shape.
-    function geometry(root, el) {
-      const shape = [], hot = [];
-      function add(sel, rad) {
-        const part = el.matches(sel) ? el : el.querySelector(sel);
-        if (!part) return;
-        const r = part.getBoundingClientRect();
-        const box = [Math.round(r.left), Math.round(r.top), Math.round(r.right) - Math.round(r.left), Math.round(r.bottom) - Math.round(r.top)];
-        shape.push(rad == null ? 'c,' + box.join(',') : 'r,' + box.join(',') + ',' + rad);
-      }
-      // V2 has one solid outer frame. Use its real radius for the host's existing clip.
-      if (el.matches(setCard)) {
-        add('.cl-card', parseFloat(getComputedStyle(el).borderTopRightRadius) || 0);
-      } else if (el.classList.contains('cl-d')) {
-        add('.cl-photo'); add('.cl-top', 7); add('.cl-body', 12);
-        // Four narrow strips follow the solid triangle without including the black corners.
-        const b = el.querySelector('.cl-body').getBoundingClientRect();
-        for (let i = 0; i < 4; i++) shape.push('r,' + [Math.round(b.left)-8+i*2, Math.round(b.top)+18-i*2, 3, 2+i*4, 0].join(','));
-      } else if (el.classList.contains('cl-b')) {
-        add('.cl-photo'); add('.cl-main', 14);
-      } else add('.cl-card', el.classList.contains('cl-c') ? 23 : 4);
-      if (window.__ovHot) el.querySelectorAll('.cap-acts button').forEach(function (button) {
-        const r = button.getBoundingClientRect();
-        if (r.width && r.height) hot.push([Math.max(0, Math.round(r.left)-1), Math.max(0, Math.round(r.top)-1),
-          Math.ceil(r.width)+2, Math.ceil(r.height)+2].join(':'));
-      });
-      return { shape: 'ov:shape:' + shape.join(';'), hot: 'ov:hot:' + hot.join(';'),
-        size: 'ov:show:' + Math.ceil(root.offsetWidth) + 'x' + Math.ceil(root.offsetHeight) };
-    }
-
-    // captionview owns visibility, event selection, undo, pause and goal suppression.
-    // Use its public hooks to paint only the selected event, before the native show.
-    function bind(h) {
-      let root, current, feed, active = false, last, shape, hot;
-      const load = h.loadJson, size = h.capSize;
-      h.coWhen = capMinute;
-      h.loadJson = function (key, fallback) {
-        const value = load(key, fallback);
-        if (key === 'yagobi.cofeed' && value && value.ev && value.id === state.capMid) feed = value;
-        return value;
-      };
-      // The four looks render their own question. Skins use the caption window's paragraph.
-      h.capReply = function (ev) { return current === ev ? '' : reply(ev); };
-      h.capShort = function (ev) {
-        const bsv = bsvOn();
-        if (state.ovMove || (!bsv && !ev.reply)) return schedule(ev);
-        // Older captionview copies only a subset of the event. Never borrow another line's chips.
-        if (feed && feed.id === state.capMid && feed.seq === state.capSeq && feed.ev.text === ev.text &&
-            feed.ev.id === ev.id && !ev.chips && feed.ev.chips) ev.chips = feed.ev.chips;
-        if (capSkin() || !bsv) {
-          const extra = badges(ev);
-          const answer = ev.reply ? '<span class="cl-answer">' + schedule(ev) + '</span>' : schedule(ev);
-          return answer + (extra ? '<span class="cl-skin-facts">' + extra + '</span>' : '');
-        }
-        current = ev;
-        return '<span data-cl-pending></span>';
-      };
-      h.capSize = function (node) {
-        size(node);
-        root = node;
-        const next = !!current && !state.ovMove && !node.classList.contains('skn');
-        if (state.capShape == null) shape = null;
-        if (next !== node.classList.contains('cl-active')) node.classList.toggle('cl-active', next);
-        if (next !== active) {
-          if (!next && hot && hot !== 'ov:hot:') hostMessage('ov:hot:');
-          active = next;
-          last = shape = hot = null;
-          // Let the pane re-issue its own geometry on return to a worn skin or move mode.
-          state.capShape = state.capHot = null;
-        }
-      };
-      h.hostMessage = function (msg) {
-        if (!active || !/^ov:(shape|hot):/.test(msg)) hostMessage(msg);
-      };
-      h.sendCaption = function (msg) {
-        const e = current;
-        current = null;
-        if (!state.ovMove && root && (root.classList.contains('empty') || (e && !String(e.text || '').trim()))) {
-          if (window.__ovHot && hot !== 'ov:hot:') hostMessage(hot = 'ov:hot:');
-          return sendCaption('ov:hide');
-        }
-        if (!active || !e || !/^ov:show:/.test(msg)) return sendCaption(msg);
-        const cfg = ovCfg();
-        const markup = card(cfg.hold === 0 && e === state.capEv ? Object.assign({}, e, {hold:0}) : e, cfg, false, false);
-        if (last !== markup || !root.firstElementChild || !root.firstElementChild.classList.contains('cl-card')) {
-          root.innerHTML = last = markup;
-        }
-        const el = root.firstElementChild;
-        progress(el);
-        const geo = geometry(root, el);
-        if (shape !== geo.shape) hostMessage(shape = geo.shape);
-        if (window.__ovHot && hot !== geo.hot) hostMessage(hot = geo.hot);
-        sendCaption(geo.size);
-      };
-      return h;
-    }
-    return { bind, card, badges, reply, progress };
+    return { card, badges, reply, progress };
   };
 })();

@@ -206,9 +206,9 @@ namespace Yagobi
 
         private bool DeskHeaderAt(Point p) => _deskBar && Bounds.Contains(p) &&
             (_deskFold != DeskFold.Open || p.Y - Top < (int)Math.Ceiling(DeskHead * Sc));
-        // A compact header has no body to resize. Keep a thin top edge when expanded.
+        // Caption drag includes both top corners. Its side grips start below the controls.
         private bool DeskResizeAt(Point p) => !_deskBar || (_deskFold == DeskFold.Open &&
-            (!DeskHeaderAt(p) || p.Y - Top < Math.Max(1, (int)(2f * Sc))));
+            (!DeskHeaderAt(p) || ((!_capWin || _goalWin) && p.Y - Top < Math.Max(1, (int)(2f * Sc)))));
 
         private bool HotAt(Point cursor)
         {
@@ -741,6 +741,13 @@ namespace Yagobi
         private bool ShapePath(out GraphicsPath path)
         {
             path = new GraphicsPath { FillMode = FillMode.Winding };
+            // A single caption rectangle fills the corrected WebView client size at any DPI.
+            if (_capWin && !_goalWin && _deskBar && !_deskRaw && _shape.IndexOf(';') < 0 &&
+                _shape.StartsWith("r,", StringComparison.Ordinal) && _shape.EndsWith(",0", StringComparison.Ordinal))
+            {
+                path.AddRectangle(ClientRectangle);
+                return true;
+            }
             float s = Sc; int n = 0;
             foreach (var item in _shape.Split(';'))
             {
