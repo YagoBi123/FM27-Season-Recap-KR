@@ -375,7 +375,7 @@ namespace SeasonReview
             slot.style.alignItems = new StyleEnum<Align>(Align.Center);
             slot.style.borderLeftWidth = new StyleFloat(u);
             slot.style.borderLeftColor = new StyleColor(stock ? Set51.Line : look.Divider);
-            slot.style.backgroundColor = new StyleColor(stock ? Set51.Sub : look.Head);
+            slot.style.backgroundColor = new StyleColor(stock ? Set51.Sub : look.Id == "b" ? look.Cell : look.Head);
         }
 
         private IEnumerable<(string Piece, string Op)> BuildSubSteps()

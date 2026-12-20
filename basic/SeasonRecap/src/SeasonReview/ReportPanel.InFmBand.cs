@@ -421,7 +421,7 @@ namespace SeasonReview
             if (_igTheirs)
             {
                 // A quiet solid fill leaves the pre-baked home artwork intact for the next goal.
-                var ink = Pc(9, 21, 39);
+                var ink = PieceStock("goal") ? Pc(9, 21, 39) : DarkenForContrast(PieceLook("goal").Head, .15f);
                 BandSurface(v.Plate, null, Color.Lerp(ink, _igTheirColor, .24f));
                 BandSurface(v.ScorePlate, null, ink);
                 _igBandScore.style.color = new StyleColor(Color.white);

@@ -1,0 +1,25 @@
+{
+  "id": "arena-vision",
+  "name": "그래픽 위주",
+  "author": "GPT",
+  "version": "7.1.0",
+  "description": "선수 유니폼과 경기장, 큰 기록판을 앞에 놓아요.",
+  "modes": {
+    "dark": {
+      "bg": "#101116",
+      "bg2": "#16171e",
+      "panel": "#1c1e26",
+      "soft": "#2c303c",
+      "line": "#525b6f",
+      "faint": "#aebace",
+      "muted": "#d4d8e3",
+      "ink": "#ffffff",
+      "accent": "#ffbf36"
+    }
+  },
+  "saturation": 1,
+  "layout": {
+    "radius": 1,
+    "density": 1
+  }
+}

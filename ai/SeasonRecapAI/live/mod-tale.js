@@ -531,8 +531,7 @@
     // 야고비 6 오늘 홈 '놀이터 소식' 줄 (mod-rooms news() calls this): short buttons only
     newsItems: function (d) {
       if (!d) return []; try { tick(d); } catch (e) { }
-      // 재미 3탄: the story director folds the jinx / record / tradition lines into one '오늘의 줄거리' button
-      var P = Y.mods.plot; if (P && P.newsItem) { var one = ''; try { one = P.newsItem(d); } catch (e) { } if (one) return [one]; } else if (Y.loadMod && !(Y.matchOn && Y.matchOn())) { try { Y.loadMod('plot'); } catch (e) { } }
+      var P = Y.mods.plot; if (P && P.newsItem) { var one = ''; try { one = P.newsItem(d); } catch (e) { } if (one) return [one]; } else if (Y.loadMod && !(Y.matchOn && Y.matchOn()) && document.documentElement.dataset.y7skin&&!Y.rich7()) { try { Y.loadMod('plot'); } catch (e) { } }
       var out = []; try { var j = jinxNews(d); if (j) out.push(j); } catch (e) { } try { var c = chaseNews(d); if (c) out.push(c); } catch (e) { } return out; },
     // for the newspaper, 비서 and fan chat to quote (later): this season's player stories
     arcsOf: function (d) { try { return arcsOf(d).map(function (a) { return { name: cn(a.p.name), id: a.p.id, tag: ARC[a.kind][0], kind: a.kind, why: a.why }; }); } catch (e) { return []; } },

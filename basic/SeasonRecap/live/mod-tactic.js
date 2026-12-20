@@ -2561,6 +2561,13 @@
     try { var xk = Y.careerKey(d, 'labxi'), xo = { at: String(d.gameDate || '').slice(0, 10), form: t.form, name: t.name, xi: E.rows.map(function (r) { return [r.s.lab || r.s.k, r.s.k, r.cur ? Y.cleanName(r.cur.pl.name) : '']; }) }, xs = JSON.stringify(xo); if (S.xiSaved !== xs) { S.xiSaved = xs; localStorage.setItem(xk, xs); } } catch (e) { }   // pre-check-v1: the lab's eleven for 매치센터 › ✅ 경기 전 확인 (it never loads this file)
     var noAttr = !E.P.mine.length, W3 = wayGet(), wOpen = S.wayOpen != null ? !!S.wayOpen : W3 === 1;   // tl-easy-v1: ②'s keyword board opens by itself, ①/③'s detail on '자세히'
     var head = ezHead(d, s, t, E, C, ti, W3, wOpen);
+    if(noAttr && Y.rich7()){
+      const marks=E.rows.map(({s})=>'<b style="left:'+s.x+'%;top:'+s.y+'%">'+esc(s.lab)+'</b>').join('');
+      const roles=E.rows.map(({s,r})=>'<div><b>'+esc(s.lab)+'</b><span>'+esc(roleName(r.ip,1))+'</span><span>'+esc(roleName(r.oop,1))+'</span></div>').join('');
+      return '<div class="tl-wrap">'+head+(S.guide?guideHtml(d,t,E,ti):'')+recentConceded(d)+
+        '<section class="card g7-shape"><div><h3>'+esc(formShow(t.form))+' · 기본 위치</h3><p>선수 능력치를 받으면 자리별 추천이 나와요. FM에서 스쿼드 화면을 한 번 열어 주세요.</p><div class="g7-field">'+marks+'</div></div>'+
+        '<div class="g7-roles"><div><b>위치</b><b>공 있을 때</b><b>공 없을 때</b></div>'+roles+'</div></section></div>';
+    }
     if (noAttr) return '<div class="tl-wrap">' + head + (S.guide ? guideHtml(d, t, E, ti) : '') + recentConceded(d) + '</div>' + '<div class="card"><div class="yes">' + (Y.esArt ? Y.esArt('tactic') : '') + '<b>선수 능력치를 아직 못 받았어요</b><span>FM에서 스쿼드 화면을 한 번 열면 채워져요 · 그다음 우리 선수에 맞춘 추천이 나와요</span></div></div>';
     var chk = '<div class="card tl-chk"><h3>🔎 비서 체크<small>능력치(보이는 값)로 본 전술 궁합</small></h3>' + C.map(function (c) { return '<div class="tl-c ' + c[0] + '"><b>' + (c[0] === 'warn' ? '⚠️' : c[0] === 'good' ? '✅' : 'ℹ️') + ' ' + esc(c[1]) + '</b><span>' + esc(c[2]) + '</span></div>'; }).join('') + '</div>';
     var gd = S.guide ? guideHtml(d, t, E, ti) : '';

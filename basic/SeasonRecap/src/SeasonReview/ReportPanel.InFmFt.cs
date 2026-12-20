@@ -54,6 +54,12 @@ namespace SeasonReview
             s.borderTopColor = new StyleColor(look.Id is "a" or "c" ? look.Accent : look.Rim);
             Round(card, look.Radius * u);
             header.style.backgroundColor = new StyleColor(look.Head);
+            if (look.Broadcast7)
+            {
+                s.borderTopColor = new StyleColor(ClubStripe(Set51.Club(look.Assist), look.Head, look.Accent));
+                s.borderTopWidth = new StyleFloat(3f * u);
+                BroadcastKey(header, look.Accent, 4f * u);
+            }
             header.style.borderBottomWidth = new StyleFloat(u);
             header.style.borderBottomColor = new StyleColor(paper ? look.Text : look.Divider);
             stamp.style.backgroundColor = new StyleColor(look.Accent);
@@ -609,6 +615,10 @@ namespace SeasonReview
                     var aImg = Pick(d.awayLogo, d.away, !d.mineHome);
                     if (hImg != null || aImg != null)
                     {
+                        try { Plugin.LoadArtworkDecoder(); } catch (Exception) { hImg = aImg = null; }
+                    }
+                    if (hImg != null || aImg != null)
+                    {
                         string keyCopy = mk;
                         // Worker thread rule: System.* + SeasonReview.Core ONLY (zero UnityEngine.* calls).
                         _ftCrestTask = Task.Run(() =>
@@ -618,7 +628,6 @@ namespace SeasonReview
                             {
                                 using (DiskWrites.Forbid(PanelRead.Reason))
                                 {
-                                    Plugin.LoadArtworkDecoder();
                                     if (hImg?.Bytes != null) hPix = ArtworkPixels.Decode(hImg, 64);
                                     if (aImg?.Bytes != null) aPix = ArtworkPixels.Decode(aImg, 64);
                                 }
@@ -954,7 +963,7 @@ namespace SeasonReview
                     {
                         SetPicture(_ftTblDeltaTri[i], rowDelta > 0 ? (r.Mine ? _ftTexUpGold : _ftTexUpGreen) : _ftTexDownRed);
                         SetFtText(_ftTblDelta[i], ScoreText(Math.Abs(rowDelta)));
-                        _ftTblDelta[i].style.color = new StyleColor(rowDelta > 0 ? (r.Mine ? accentCol : look.Light ? Pc(21, 113, 92) : Set51.Mint) : look.CancelEdge);
+                        _ftTblDelta[i].style.color = new StyleColor(rowDelta > 0 ? (r.Mine ? accentCol : look.TintedSeven ? look.Assist : look.Light ? Pc(21, 113, 92) : Set51.Mint) : look.CancelEdge);
                     }
 
                     SetFtText(_ftTblGd[i], (r.Gd > 0 ? "+" : "") + ScoreText(r.Gd));
@@ -1180,7 +1189,9 @@ namespace SeasonReview
 
         private void ShowFtGroundStats(InFmLook look)
         {
-            if (look.Id != "g")
+            // Full-width result headers keep their single line. Use the existing
+            // two-row body grid in the broadcast skin and the stadium set.
+            if (look.Id != "g" && !(look.Broadcast7 && _ftShotsLbl != null))
             {
                 if (_ftGroundGrid != null)
                 {
@@ -1203,15 +1214,15 @@ namespace SeasonReview
                     cell.style.width = new StyleLength(Length.Percent(50));
                     cell.style.minWidth = 8.1f * fs;
                     cell.style.flexGrow = 1;
-                    Pad(cell, 3 * u, u);
+                    Pad(cell, 3 * u, .5f * u);
                     var nums = _ftGroundNum[i] = GoalLabel("", fs, look.Text, bold: true);
                     nums.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
                     cell.Add(nums);
                     var track = MakeFtRow();
-                    track.style.height = 3 * u;
+                    track.style.height = 4 * u;
                     _ftGroundH[i] = BandBox(track);
                     _ftGroundA[i] = BandBox(track);
-                    _ftGroundH[i].style.height = _ftGroundA[i].style.height = 3 * u;
+                    _ftGroundH[i].style.height = _ftGroundA[i].style.height = 4 * u;
                     _ftGroundWidths[i] = -1;
                     cell.Add(track);
                     grid.Add(cell);
@@ -1223,11 +1234,13 @@ namespace SeasonReview
             {
                 var stat = _ftGroundStats[i];
                 string title = i == 1 ? "유효" : HtStatDefs[i].Label;
+                if (look.Broadcast7) title = ChartStatGap(stat, ShortenLookBStatLabel(title), compact: true);
                 SetFtText(_ftGroundNum[i], stat.Any
-                    ? StatSide(stat, true) + "  " + title + "  " + StatSide(stat, false)
+                    ? StatSide(stat, true) + " " + title + " " + StatSide(stat, false)
                     : title + " · 기록 대기");
-                _ftGroundH[i].style.backgroundColor = new StyleColor(_ftGroundMineHome ? look.Accent : look.OpponentEdge);
-                _ftGroundA[i].style.backgroundColor = new StyleColor(_ftGroundMineHome ? look.OpponentEdge : look.Accent);
+                _ftGroundNum[i].style.color = new StyleColor(look.Text);
+                _ftGroundH[i].style.backgroundColor = new StyleColor(_ftGroundMineHome ? look.Accent : ChartOpponent(look));
+                _ftGroundA[i].style.backgroundColor = new StyleColor(_ftGroundMineHome ? ChartOpponent(look) : look.Accent);
                 GroundBarPair(_ftGroundH[i], _ftGroundA[i], stat, ref _ftGroundWidths[i]);
             }
         }

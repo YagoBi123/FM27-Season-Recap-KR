@@ -1432,9 +1432,9 @@ namespace SeasonReview
                 bar.style.flexGrow = new StyleFloat(1f);
                 bar.style.flexBasis = new StyleLength(0f);
                 bar.style.marginRight = new StyleLength(2f);
-                // A match without a recorded position still shows its result, as a short bar.
-                float share = !positions ? 1f : round.Position is int position ? (teams - position + 1f) / teams : 0.15f;
-                bar.style.height = new StyleLength(Math.Max(4f, height * share));
+                // Unrecorded position: a result tick on the baseline, no invented rank.
+                float share = !positions ? 1f : round.Position is int position ? (teams - position + 1f) / teams : 0f;
+                bar.style.height = new StyleLength(share > 0f ? height * share : 2f);
                 bar.style.backgroundColor = new StyleColor(round.Outcome == 'W' ? WinBar : round.Outcome == 'D' ? DrawBar : LossBar);
                 bars.Add(bar);
             }

@@ -857,7 +857,7 @@ namespace SeasonReview
                 if (cTone != _ppCondTier[r])
                 {
                     _ppCondTier[r] = cTone;
-                    _ppCond[r].style.color = new StyleColor(cTone == 4 ? _ppLook.CancelEdge : cTone == 3 ? PpCardRed : cTone == 2 ? PpRedRing : P4Stock ? PpFitNumCol : _ppLook.Text);
+                    _ppCond[r].style.color = new StyleColor(cTone >= 2 ? (P4Stock ? PpRedRing : _ppLook.CancelEdge) : P4Stock ? PpFitNumCol : _ppLook.Text);
                 }
             }
 
@@ -1604,8 +1604,8 @@ namespace SeasonReview
             if (_ppLook.Modern)
             {
                 _ppBoard.style.borderLeftColor = new StyleColor(_ppLook.ResolveClubEdge(pal.Left));
-                _ppHeaderBand.style.backgroundColor = new StyleColor(pal.Left);
-                _ppHeaderTitle.style.color = new StyleColor(pal.Kicker);
+                _ppHeaderBand.style.backgroundColor = new StyleColor(_ppLook.TintedSeven ? _ppLook.Head : pal.Left);
+                _ppHeaderTitle.style.color = new StyleColor(_ppLook.TintedSeven ? _ppLook.HeadText : pal.Kicker);
                 _ppCrestIni.style.color = new StyleColor(P4Contrast(_ppLook.Accent));
                 return;
             }

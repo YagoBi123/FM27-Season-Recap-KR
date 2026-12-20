@@ -260,21 +260,28 @@ namespace SeasonReview
                 else TickInFmPush();   // infm-push-v1 (lab, Gemini, default off)
                 TickInFmOther();
                 TickInFmLineup(); // infm-lineup-v1 (lab, Gemini, default off)
-                TickInFmHt();     // infm-ht-v1 (lab, Gemini, default off)
+                using (InFmPerf.Enabled && _htOn ? new InFmPerf.Timer(PerfPart.Ht) : default) TickInFmHt();
                 // The FT tree is timed by the queue. Its later in-place pane rebuilds run in this tick.
                 using (_hitchLab && _ftObject != null ? TimeHitch("ft", "TickInFmFt") : default)
                     TickInFmFt();     // infm-ft-v1 (lab, Gemini, default off)
                 if (_flowOn) TickInFmFlow();
-                TickInFmMonth();  // infm-month-v1 (lab, Gemini, default off)
+                using (InFmPerf.Enabled && _monthOn ? new InFmPerf.Timer(PerfPart.Month) : default) TickInFmMonth();
                 if (_asideRestoring) RestoreAsideRoot();
                 if (_sevenId != null && !_ifAsideChanged && !_open) LayoutSeven();
                 }
-                if (wasAside == _ifAside) TickInFmRecap();  // skip both transition frames
+                if (wasAside == _ifAside)  // skip both transition frames
+                    using (InFmPerf.Enabled && _recapOn ? new InFmPerf.Timer(PerfPart.Recap) : default) TickInFmRecap();
                 TickBuildQueue(); // buildspike-v1 (GPT 61)
                 NoteKickFrame(kickStart, !wasPlaying && _kickPlayed);
                 if (_measureIn > 0 && --_measureIn == 0) LogLayout();
                 if (_closeAsk) { _closeAsk = false; if (_open) { _openedByUser = false; Guarded("close", () => Close()); } }   // close-btn-v2
                 if (_resizeAsk) { _resizeAsk = false; if (_open && _box != null) Guarded("resize", () => { var keep = _model; int page = _pageIndex; Teardown(); CreateHost(); if (keep != null) Render(keep, page); }); }
+                if (_reviewPaletteDirty)
+                {
+                    _reviewPaletteDirty = false;
+                    if (_open && !_loading && _model != null && _box != null)
+                        Guarded("review palette", () => Render(_model, _pageIndex));
+                }
                 if (_rxPending != null || _rxMeasure) Guarded("recap events", RxDrain);
                 if (_open || _freshBusySeen || _freshRestoreTicks > 0) Guarded("recap fresh", FreshTick);   // recap-fresh-v1 (v2: only while open)
                 if (_controller.HasCompletedPanel && GameHasFocus()
@@ -1434,6 +1441,7 @@ namespace SeasonReview
             _sideNav = false;   // rcfm Fable S: set again only where the left list is built
             if (!_pngRebuilding) CancelPng();
             try { Plugin.LoadArtworkDecoder(); } catch (Exception) { } // the club colour comes from the crest
+            _reviewPaletteDirty = false;
             ChoosePalette(model?.Document);
             Trail.Mark("render " + (model?.Tabs.Count ?? 0) + " tabs, page " + initialPage);
             _recapStrings ??= Plugin.LoadStrings();
@@ -1654,7 +1662,11 @@ namespace SeasonReview
             var bar = new VisualElement();
             bar.style.backgroundColor = new StyleColor(TitleBg);
             bar.style.flexShrink = new StyleFloat(0f);
-            Pad(bar, 10f, 6f);
+            // Same outside height and hit targets. The two rules use existing header padding.
+            BroadcastKey(bar, ReviewStripe(model.Document), 6f);
+            bar.style.borderBottomWidth = new StyleFloat(2f);
+            bar.style.borderBottomColor = new StyleColor(SeasonGold);
+            Pad(bar, 8f, 5f);
             if (_rows) bar.style.flexDirection = _rowDirection;
             var title = Text(PanelText.Bold(model.Title), 21f, TextColor, rich: true);
             title.style.flexGrow = new StyleFloat(1f);
@@ -1722,6 +1734,7 @@ namespace SeasonReview
                 theme = MakeButton(ThemeLabel(), TabBg, () =>
                 {
                     if (Plugin.PanelTheme != null) Plugin.PanelTheme.Value = PanelPalette.Next(Plugin.PanelTheme.Value);
+                    _reviewThemeOverride = PanelPalette.Normalize(Plugin.PanelTheme?.Value) != "muk";
                     if (_model != null) Render(_model, _pageIndex);
                 });
                 theme.style.marginRight = new StyleLength(8f);
@@ -1967,7 +1980,7 @@ namespace SeasonReview
                 tile.style.backgroundColor = new StyleColor(TileBg);
                 tile.style.marginRight = new StyleLength(8f);
                 tile.style.borderTopWidth = new StyleFloat(2f);
-                tile.style.borderTopColor = new StyleColor(sign == AmountSign.None ? TabActiveBg : TileBg);
+                tile.style.borderTopColor = new StyleColor(sign == AmountSign.None ? AccentColor : TileBg);
                 if (tileWidth > 0f) tile.style.width = new StyleLength(tileWidth);
                 else tile.style.minWidth = new StyleLength(compact ? 96f : (Plugin.RecapOnly ? 0f : 120f));
                 if (!compact && tileWidth <= 0f)
@@ -1985,7 +1998,7 @@ namespace SeasonReview
                     Pad(tile, 14f, compact ? 7f : 10f);
                 }
                 tile.style.borderTopLeftRadius = tile.style.borderTopRightRadius =
-                    tile.style.borderBottomLeftRadius = tile.style.borderBottomRightRadius = new StyleLength(6f);
+                    tile.style.borderBottomLeftRadius = tile.style.borderBottomRightRadius = new StyleLength(2f);
                 tile.Add(Text(label, 12f, DimColor));
                 string shown = sign == AmountSign.None ? PanelText.Bold(value) : PanelText.SignedAmount(value, sign);
                 tile.Add(Text(shown, compact ? 19f : (Plugin.RecapOnly ? 21f : 24f), TextColor, rich: true));
@@ -2041,7 +2054,7 @@ namespace SeasonReview
                     var heading = Text(PanelText.Bold(row.Text), 16f, AccentColor, rich: true);
                     heading.style.borderBottomWidth = new StyleFloat(1f);
                     heading.style.borderBottomColor = new StyleColor(CardBorder);
-                    heading.style.borderLeftWidth = new StyleFloat(3f);
+                    heading.style.borderLeftWidth = new StyleFloat(5f);
                     heading.style.borderLeftColor = new StyleColor(AccentColor);
                     heading.style.paddingLeft = new StyleLength(9f);
                     heading.style.paddingBottom = new StyleLength(7f);
@@ -2066,7 +2079,7 @@ namespace SeasonReview
                         chip.style.borderTopColor = chip.style.borderBottomColor =
                             chip.style.borderLeftColor = chip.style.borderRightColor = new StyleColor(AccentColor);
                         chip.style.borderTopLeftRadius = chip.style.borderTopRightRadius =
-                            chip.style.borderBottomLeftRadius = chip.style.borderBottomRightRadius = new StyleLength(12f);
+                            chip.style.borderBottomLeftRadius = chip.style.borderBottomRightRadius = new StyleLength(2f);
                         Pad(chip, 12f, 4f);
                         chip.style.marginRight = new StyleLength(8f);
                         chip.style.marginBottom = new StyleLength(4f);

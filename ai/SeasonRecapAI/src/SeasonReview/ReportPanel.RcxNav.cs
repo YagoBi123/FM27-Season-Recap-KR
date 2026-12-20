@@ -44,7 +44,11 @@ namespace SeasonReview
                 split.Add(left);
                 var rail = RxScroller(left).contentContainer;
                 rail.style.paddingLeft = new StyleLength(RxUnit(8f));   // xi-pitch-v2: rail titles never touch the window edge
-                RxLabel(RxLine(rail, RxRow), "시즌 결산", 16f, SeasonGold, true);
+                var mast = RxLine(rail, RxRow);
+                mast.style.backgroundColor = new StyleColor(RxSurface.HeadRowBg);
+                BroadcastKey(mast, SeasonGold, RxUnit(4f));
+                Pad(mast, RxUnit(7f), 0f);
+                RxLabel(mast, "시즌 결산", 16f, TextColor, true);
                 for (int i = 0; i < RxNames.Length; ++i)
                 {
                     int page = i;
@@ -264,7 +268,9 @@ namespace SeasonReview
                     var graph = RxLine(first, height - RxLedgerHeight);
                     int[] values = Rx.Flow.Rounds.Select(r => r.Points).ToArray();
                     RxCoverPath(graph, values, Math.Max(1, values.Max()), SeasonGold);
-                    BookCell(RxLine(first, RxLedgerHeight), $"{n}R   {values[^1]}점", 1f, true, SeasonGold, true);
+                    var end = RxLine(first, RxLedgerHeight);
+                    BookCell(end, "1R", .45f, false, DimColor);
+                    BookCell(end, $"{n}R   {values[^1]}점   {values[^1] - values[^2]:+0;-0;0}점", 1.55f, true, SeasonGold, true);
                 }
                 var pair = RxLine(side, 0f, RxGap);
                 if (Rx.Flow.TableCount > 0) BookTable(RxStack(pair), 4 + BookMore);

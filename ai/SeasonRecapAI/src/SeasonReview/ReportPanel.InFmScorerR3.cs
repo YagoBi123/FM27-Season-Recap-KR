@@ -83,57 +83,11 @@ namespace SeasonReview
 
         // Only published facts are eligible. Measurements of zero (e.g. key passes)
         // are real; a missing measurement must never become a zero or a dummy tile.
-        private void FinishR3Panels(FjCard card, FjData source, bool season, bool goals, bool games, bool shots, bool ratings)
+        private void FinishR3Panels(bool goals, bool games, bool shots, bool ratings)
         {
             var v = _fjView;
             v.PlotActive[0] = goals; v.PlotActive[1] = games;
             v.PlotActive[2] = shots; v.PlotActive[3] = ratings;
-            v.FactCount = 0;
-            bool usedRate = false;
-            void Fact(string label, string value, int color = FjText)
-            {
-                if (v.FactCount == v.Facts.Length) return;
-                var cell = v.Facts[v.FactCount++];
-                cell.Cap.text = label;
-                cell.Value.text = value;
-                cell.Value.style.color = new StyleColor(v.Palette.Ink(color));
-            }
-            if (v.PlotCount <= 1)
-            {
-                var g = card.Graphs;
-                int? scored = FjTodayGoals(card, source);
-                int? tries = FjShotCount(card, source, scored);
-                double? xg = FjShotXg(card, source);
-                double? rate = g?.Rate ?? source?.Tdy?.R;
-                bool validRate = rate is > 0 and <= 10;
-                bool target = g?.OnTarget is >= 0 and <= 200 && (!tries.HasValue || g.OnTarget <= tries) && !(g.OnTarget < scored);   // fj-stale-v1
-                bool touch = g?.Touches is >= 0 and <= 999;
-                bool key = g?.KeyPasses is >= 0 and <= 999;
-                bool pass = g?.Passes is > 0 and <= 999 && g.PassesOk >= 0 && g.PassesOk <= g.Passes;
-                int known = (target ? 1 : 0) + (touch ? 1 : 0) + (key ? 1 : 0) +
-                    (pass ? 1 : 0) + (xg.HasValue ? 1 : 0) + (validRate ? 1 : 0);
-                bool six = known >= 6 || (known == 5 && tries.HasValue);
-                if (tries.HasValue && known < 6) Fact("슈팅", FjCount(tries, "회"));
-                if (target && (six || !tries.HasValue)) Fact("유효 슈팅", FjCount(g.OnTarget, "회"));
-                if (xg.HasValue) Fact("xG", FjDecimal(xg.Value), FjGold);
-                int room = (six ? 6 : 3) - (validRate ? 1 : 0);
-                if (key && v.FactCount < room) Fact("키패스", FjCount(g.KeyPasses, "회"));
-                if (touch && v.FactCount < room) Fact("터치", FjCount(g.Touches, "회"));
-                if (pass && v.FactCount < room) Fact("패스 성공", FjNum(g.PassesOk.Value) + "/" + FjNum(g.Passes.Value));
-                if (target && tries.HasValue && !six && v.FactCount < room) Fact("유효 슈팅", FjCount(g.OnTarget, "회"));
-                if (validRate)
-                {
-                    Fact("평점", FjDecimal(rate.Value, "0.0"), 0x69e7c5);
-                    usedRate = true;
-                }
-            }
-            if (usedRate && !string.IsNullOrEmpty(v.Chips[3].text))
-            {
-                SetScorerDisplay(v.Chips[3], false);
-                --v.ChipCount;
-            }
-            for (int i = 0; i < v.Facts.Length; i++) SetScorerDisplay(v.Facts[i].Box, i < v.FactCount);
-            SetScorerDisplay(v.TodayBox, v.FactCount > 0);
             v.Ready = true;
             UpdateR3Size(v);
         }
@@ -164,7 +118,7 @@ namespace SeasonReview
             string totals = me == null ? "" : FjCount(me.V, "골");
             if (card.Rank?.OpponentAssists is int assists && assists >= 0)
                 totals += (me == null ? "" : " · ") + FjCount(assists, "도움");
-            if (totals.Length != 0) Tile(me == null ? "이번 시즌 리그 도움" : "이번 시즌 리그", totals, FjGold);   // opp-ast-v1 (PC 12-20)
+            if (totals.Length != 0) Tile(me == null ? "리그 도움" : "리그 합계", totals, FjGold);   // opp-ast-v1 (PC 12-20)
             if (me != null) Tile("리그 득점", FjPosition(me), FjGold);
             if (g?.Shots is int shots) Tile("오늘 슈팅", FjCount(shots, "회"));
             if (g?.OnTarget is int on) Tile("유효 슈팅", FjCount(on, "회"));
@@ -172,7 +126,6 @@ namespace SeasonReview
             if (g?.Rate is double rate) Tile("오늘 평점", FjDecimal(rate, "0.0"));
             for (int i = 0; i < v.Facts.Length; i++) SetScorerDisplay(v.Facts[i].Box, i < v.FactCount);
             v.OpponentTiles = v.FactCount > 0;
-            SetScorerDisplay(v.TodayTitle, !v.OpponentTiles);
             SetScorerDisplay(v.TodayBox, v.OpponentTiles);
             string gap = FjLeaderGap(card, me);
             v.ChipCount = gap == null ? 0 : 1;
@@ -181,7 +134,8 @@ namespace SeasonReview
             UpdateR3Size(v);
         }
 
-        private static bool R3HasLower(ScorerFjView v) => v.PlotCount > 0 || (!v.OpponentTiles && v.FactCount > 0);
+        private static bool R3HasLower(ScorerFjView v) => v.PlotCount > 0;
+        private const float GoalPlotH = 140f, GoalTeamH = 34f;
         private static float R3HeaderH(string style) => style switch { "c" => 48f, "e" => 50f, "f" => 60f, _ => 46f };
         private static float R3Header(ScorerFjView v) => v.Height * R3HeaderH(v.Style) / Mathf.Max(1f, v.BaseH);
 
@@ -210,9 +164,14 @@ namespace SeasonReview
             else v.MiniW = Mathf.Clamp(210f + v.DomEm * 20 + v.MinuteEm * 16, 416f, 852f);
             float w = v.Compact ? v.MiniW : v.LargeW;
             float h = !v.Compact ? v.LargeH : v.Style switch { "d" => 60, "e" => 62, "f" or "g" => 64, _ => ScorerCompactH };
-            if (!v.Compact)
+            if (!v.Compact && v.Pair?.Active == true)
             {
-                // Name first: never paint the unbound numbers of an earlier incident.
+                bool fourLines = !string.IsNullOrEmpty(v.Pair.Assist.text) && !string.IsNullOrEmpty(v.Pair.Live.text);
+                h = R3HeaderH(v.Style) + (v.FactCount > 3 ? 126 : fourLines ? 116 : 102)
+                    + (R3HasLower(v) ? GoalPlotH : 0) + (v.TopWant > 0 ? GoalTeamH : 0) + (v.ChipCount > 0 ? R3StripH(v.Style) : 0);
+            }
+            else if (!v.Compact)
+            {
                 if (!R3HasLower(v)) h -= R3PlotH(v.Style);
                 if (desk && !v.SeasonVisible) h -= 54;
                 if (v.ChipCount == 0) h -= R3StripH(v.Style);
@@ -316,96 +275,261 @@ namespace SeasonReview
         }
 
 
-        // top10-04: two people inside the existing large card. Build only on a
-        // released goal; folding, zoom and late updates reuse these six labels.
+        // 9-p6. A late assist or leaderboard updates the existing identity. Neither
+        // the league rank nor the presence of a second name selects a layout.
         private sealed class GoalPair
         {
             internal bool Active;
-            internal readonly (VisualElement Box, Label Role, Label Name, Label Record)[] Slots =
-                new (VisualElement, Label, Label, Label)[2];
+            internal VisualElement Box;
+            internal Label Tag, Name, Assist, Live;
         }
 
-        private void BindGoalPair(FjCard card, bool allowed, FjRankRow goal, FjRankRow assist,
-            string helper, int? seasonGoals, int? today)
+        private GoalPair NewGoalPair(ScorerFjView v)
+        {
+            var box = new VisualElement { pickingMode = PickingMode.Ignore };
+            box.style.position = Position.Absolute;
+            box.style.backgroundColor = new StyleColor(v.Palette.Ink(FjPlate));
+            Label Line(int token)
+            {
+                var line = GoalLabel("", v.FontFloor, v.Palette.Ink(token), true);
+                line.style.position = Position.Absolute;
+                line.style.unityTextAlign = TextAnchor.MiddleLeft;
+                line.style.minWidth = line.style.minHeight = 0;
+                line.style.overflow = Overflow.Hidden;
+                line.style.whiteSpace = WhiteSpace.NoWrap;
+                line.style.textOverflow = TextOverflow.Ellipsis;
+                line.enableRichText = false;
+                box.Add(line);
+                return line;
+            }
+            var pair = new GoalPair { Box = box, Tag = Line(FjGold), Name = Line(FjText),
+                Assist = Line(0x84def8), Live = Line(FjText) };
+            pair.Tag.style.backgroundColor = new StyleColor(v.Palette.Ink(0x3f3022));
+            pair.Tag.style.unityTextAlign = TextAnchor.MiddleCenter;
+            v.Main.Add(box);
+            return pair;
+        }
+
+        // Only use the already published lineup for this exact score. Suppress
+        // ambiguous surnames, stale counters and snapshots of a different club.
+        private static LiveMatch.Man GoalPlayer(FjCard card, string name, int? goals)
+        {
+            var m = LiveMatch.MatchNow;
+            var score = card.Score;
+            bool home = score.Side == "h";
+            if (m == null || m.done || m.replay == "1" || string.Equals(m.replay, "True", StringComparison.OrdinalIgnoreCase) ||
+                m.mineHome != home || score.Home != m.home || score.Away != m.away ||
+                Whole(m.hs) != score.Hs || Whole(m.@as) != score.As) return null;
+            var players = home ? m.hMen : m.aMen;
+            if (players == null) return null;
+            LiveMatch.Man found = null;
+            int best = 0;
+            foreach (var p in players)
+            {
+                int quality = FjPersonMatch(p?.name, name);
+                if (quality == 0 || quality < best) continue;
+                found = quality > best ? p : null;
+                best = quality;
+            }
+            return found?.goals > 0 && (!goals.HasValue || found.goals == goals) &&
+                found.goals <= (home ? score.Hs : score.As) ? found : null;
+        }
+
+        private static PlayerSeason GoalSeason(string team, string name)
+        {
+            var data = LiveHub.LastSeasonData;
+            if (data == null || string.IsNullOrWhiteSpace(team) ||
+                (!string.Equals(team, data.Club, StringComparison.OrdinalIgnoreCase) &&
+                 !string.Equals(team, data.ClubLongName, StringComparison.OrdinalIgnoreCase))) return null;
+            var m = LiveMatch.MatchNow;
+            if (m != null && DateTime.TryParseExact(m.date, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out var date) && (data.Date > date || data.Matches.Exists(r => r.Date >= date))) return null;
+            PlayerSeason found = null;
+            foreach (var list in new[] { data.Players, data.YouthPlayers })
+            {
+                if (list == null) continue;
+                foreach (var p in list)
+                {
+                    if (p == null || p.LoanedOut || !string.Equals(p.Name?.Trim(), name, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (found != null) return null;
+                    found = p;
+                }
+            }
+            return found;
+        }
+
+        private string GoalSituation(FjCard card, bool reversal = false)
+        {
+            if (_scorerTheirs && _scorerOwnGoal) return "자책골";
+            var s = card.Score;
+            int us = s.Side == "a" ? s.As : s.Hs, them = s.Side == "a" ? s.Hs : s.As;
+            if (us <= 0 || them < 0) return "";
+            if (us == 1 && them == 0) return "선제골";
+            if (us == them) return "동점골";
+            if (us == them + 1)
+                return reversal || card.Tags?.Exists(t => t?.T == "역전골") == true ? "역전골" : "앞서가는 골";
+            if (us < them) return "만회골";
+            string minute = (s.Min ?? "").TrimEnd('′', '\'').Split('+')[0];
+            return us - them >= 3 || (int.TryParse(minute, out var n) && n >= 75) ||
+                card.Tags?.Exists(t => t?.T == "쐐기골") == true ? "쐐기골" : "달아나는 골";
+        }
+
+        private void BindGoalPair(FjCard card, FjData source, bool season, FjRankRow goal, FjRankRow assist,
+            string helper, int? seasonGoals, int? apps, int? today, PlayerSeason pre)
         {
             var v = _fjView;
-            // The assist board can focus the scorer himself when there is no
-            // helper. It is never proof of a second person's identity.
-            bool known = helper.Length > 0;
-            if (!allowed || (_scorerTheirs && _scorerOwnGoal) ||
-                (!known && _scorerOfficial) ||
-                (goal == null && (!known || assist == null)))
+            var pair = v.Pair ??= NewGoalPair(v);
+            pair.Active = true;
+            v.Highlight = pair.Tag.style;
+            pair.Tag.style.color = new StyleColor(v.Palette.Ink(FjGold));
+            string scorer = (FjPlain(card.Who.First) + " " + FjPlain(card.Who.Last)).Trim();
+            if (string.Equals(scorer, _scorerActiveName, StringComparison.OrdinalIgnoreCase)) scorer = _scorerActiveName;
+            pair.Name.text = scorer;
+            string kind = IsAllowedGoalKind(source?.Kind, out var verified) ? verified : _scorerGoalPen && !_scorerTheirs && !_scorerPreviewMode ? "PK" : "";
+            bool reversal = false;
+            if (!_scorerPreviewMode && !_scorerOwnGoal &&
+                (kind.Length == 0 || card.Score.Hs > 0 && card.Score.As > 0 && Math.Abs(card.Score.Hs - card.Score.As) == 1))
             {
-                if (v.Pair != null) v.Pair.Active = false;
+                var evidence = FjMoments.GoalEvidence(card, scorer);
+                if (kind.Length == 0) kind = evidence.Kind ?? "";
+                reversal = evidence.Reversal;
+            }
+            string tag = GoalSituation(card, reversal);
+            if (kind.Length > 0) tag = tag.Length > 0 ? tag + " · " + kind : kind;
+            pair.Tag.text = (_scorerTheirs && !_scorerOwnGoal ? "상대 " : "") + (tag.Length > 0 ? tag : "득점") +
+                (string.IsNullOrEmpty(v.MomentNo) ? "" : "  #" + v.MomentNo);
+            pair.Assist.text = "";
+            if (helper.Length > 0)
+            {
+                string number = _scorerPreviewMode ? null : ScorerShirt(helper, _scorerTheirs);
+                string note = !string.IsNullOrEmpty(_scorerMoment?.AssistTag) ? FjPlain(_scorerMoment.AssistTag) :
+                    assist != null ? (assist.Lb == 1 ? "모든 대회 " : FjCup(card) ? "대회 " : "리그 ") +
+                        FjCount(assist.V, "도움 ") + FjPosition(assist) : FjAssistText(card.Ast, season).TrimStart(' ', '·');
+                pair.Assist.text = "도움 " + (number == null ? "" : "#" + number + " ") + helper +
+                    (note.Length > 0 ? " · " + note : "");
+            }
+            var parts = new List<string>(3);
+            if (today > 0) parts.Add("오늘 " + FjCount(today, "골"));
+            v.SeasonGoals = null;
+            if (_scorerTheirs)
+            {
+                pair.Live.text = string.Join(" · ", parts);
                 return;
             }
-            if (v.Pair == null)
+            var live = _scorerPreviewMode ? null : GoalPlayer(card, scorer, today);
+            int? scored = today ?? live?.goals;
+            int teamGoals = card.Score.Side == "h" ? card.Score.Hs : card.Score.As;
+            if (!today.HasValue && scored > 0) parts.Add("오늘 " + FjCount(scored, "골"));
+            double? rating = card.Graphs?.Rate ?? source?.Tdy?.R ?? live?.rating;
+            double? xg = FjShotXg(card, source) ?? live?.xg;
+            if (rating is > 0 and <= 10) parts.Add("평점 " + FjDecimal(rating.Value, "0.0"));
+            if (xg is >= .005 and <= 200) parts.Add("xG " + FjDecimal(xg.Value));
+            pair.Live.text = string.Join(" · ", parts);
+
+            v.FactCount = 0;
+            void Fact(string caption, string value, int ink = FjText)
             {
-                var pair = new GoalPair();
-                for (int i = 0; i < 2; ++i)
-                {
-                    var box = new VisualElement { pickingMode = PickingMode.Ignore };
-                    box.style.position = Position.Absolute;
-                    box.style.backgroundColor = new StyleColor(v.Palette.Ink(i == 0 ? FjPlate : FjCell));
-                    box.style.borderLeftColor = new StyleColor(v.Palette.Ink(FjLine));
-                    box.style.borderLeftWidth = 1;
-                    Label Line(int ink)
-                    {
-                        var line = GoalLabel("", v.FontFloor, v.Palette.Ink(ink), true);
-                        line.style.position = Position.Absolute;
-                        line.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleLeft);
-                        line.style.minWidth = line.style.minHeight = 0;
-                        line.enableRichText = false;
-                        box.Add(line);
-                        return line;
-                    }
-                    pair.Slots[i] = (box, Line(i == 0 ? FjGold : 0x84def8), Line(FjText), Line(FjText));
-                    v.Main.Add(box);
-                }
-                v.Pair = pair;
+                if (v.FactCount >= v.Facts.Length || string.IsNullOrWhiteSpace(value) || value == "—") return;
+                var cell = v.Facts[v.FactCount++];
+                cell.Cap.text = caption;
+                cell.Value.text = value;
+                cell.Value.style.color = new StyleColor(v.Palette.Ink(ink));
             }
-            v.Pair.Active = true;
-            var left = v.Pair.Slots[0];
-            var right = v.Pair.Slots[1];
-            string Record(FjRankRow row, string unit, string fallback) => row == null ? fallback :
-                (row.Lb == 1 ? "시즌 " : "리그 ") + FjNum(row.V) + unit + " · " + FjPosition(row);
-            string scorer = FjPlain((card.Who.First + " " + card.Who.Last).Trim());
-            string number = known && !_scorerPreviewMode ? ScorerShirt(helper, _scorerTheirs) : null;
-            left.Role.text = (_scorerTheirs ? "상대 득점" : "득점") + (string.IsNullOrEmpty(v.MomentNo) ? "" : "  #" + v.MomentNo);
-            left.Name.text = string.Equals(scorer, _scorerActiveName, StringComparison.OrdinalIgnoreCase)
-                ? _scorerActiveName : scorer;
-            left.Record.text = Record(goal, "골", seasonGoals > 0 ? "시즌 " + FjCount(seasonGoals, "골")
-                : today > 0 ? "오늘 " + FjCount(today, "골") : "");
-            right.Role.text = "도움" + (number == null ? "" : "  #" + number);
-            if (known && !string.IsNullOrEmpty(_scorerMoment?.AssistTag))
-                right.Role.text += " · " + FjPlain(_scorerMoment.AssistTag);
-            right.Name.text = known ? helper : "확인 중";
-            right.Record.text = known ? Record(assist, "도움", FjAssistText(card.Ast, true).TrimStart(' ', '·'))
-                : "확인되면 여기에 표시해요.";
+            if (season)
+            {
+                if (!seasonGoals.HasValue && pre?.ScorerGoals >= 0) seasonGoals = pre.ScorerGoals + scored;
+                if (seasonGoals > 0 && !(seasonGoals < scored))
+                {
+                    Fact("모든 대회", FjCount(seasonGoals, "골"), FjGold);
+                    v.SeasonGoals = v.Facts[0].Value;
+                }
+                if (apps > 0) Fact("시즌 출전", FjCount(apps, "경기"));
+                if (pre?.ScorerAssists is int a && a >= 0)
+                {
+                    bool known = live?.assists >= 0 && live.assists <= teamGoals - scored;
+                    Fact(known ? "시즌 도움" : "경기 전 도움", FjCount(known ? a + live.assists : a, "도움"));
+                }
+                if (pre?.AverageRating is > 0 and <= 10 && pre.Appearances > 0)
+                    Fact("시즌 평균", FjDecimal(pre.AverageRating));
+                // Car.G includes today. VsOpp excludes today. Never add today's goal twice.
+                if (source?.Car?.G is > 0 && seasonGoals > 0 && source.Car.G >= seasonGoals)
+                    Fact("구단 통산", FjCount(source.Car.G, "골"));
+                if (source?.VsOpp is >= 0 and <= 65535 && scored > 0 && !(source.VsOpp + scored > source.Car?.G))
+                    Fact("상대 누적", FjCount(source.VsOpp + scored, "골"));
+                if (goal != null && !(goal.V > seasonGoals))
+                    Fact(goal.Lb == 1 ? "시즌 순위" : FjCup(card) ? "대회 득점" : "리그 득점", FjPosition(goal));
+            }
+            int? shots = FjShotCount(card, source, scored) ?? live?.shots;
+            if (shots is > 0 and <= 200 && !(shots < scored)) Fact("오늘 슈팅", FjCount(shots, "회"));
+            int? on = card.Graphs?.OnTarget ?? live?.onTarget;
+            if (on is > 0 and <= 200 && !(on > shots) && !(on < scored)) Fact("유효 슈팅", FjCount(on, "회"));
+            var g = card.Graphs;
+            int? passes = g?.Passes ?? live?.passes, passed = g?.Passes != null ? g.PassesOk : live?.passesOk;
+            if (passes is > 0 and <= 999 && passed >= 0 && passed <= passes)
+                Fact("패스 성공", FjNum(passed.Value) + "/" + FjNum(passes.Value));
+            int? key = g?.KeyPasses ?? live?.keyPasses;
+            if (key is >= 0 and <= 999) Fact("키패스", FjCount(key, "회"));
+            if (g?.Touches is >= 0 and <= 999) Fact("터치", FjCount(g.Touches, "회"));
+            // On a sparse frame, move the same confirmed total beside the season count.
+            if (v.FactCount < 2 && scored > 0 && parts.Count > 0)
+            {
+                Fact("오늘 득점", FjCount(scored, "골"));
+                parts.RemoveAt(0);
+                pair.Live.text = string.Join(" · ", parts);
+            }
+            for (int i = 0; i < v.Facts.Length; i++) SetScorerDisplay(v.Facts[i].Box, i < v.FactCount);
+            SetScorerDisplay(v.TodayBox, v.FactCount > 0);
         }
 
         private static void LayoutGoalPair(ScorerFjView v, float w, float head, float rowH, float k, float floor)
         {
-            float photoW = Mathf.Min(101 * k, rowH);
+            var pair = v.Pair;
+            float photoW = Mathf.Min(112 * k, rowH);
             R3CardRect(v.Body, 0, head, photoW, rowH);
             v.Portrait.style.width = photoW;
             v.Portrait.style.marginBottom = v.PhotoBox.style.marginRight = 0;
             v.PhotoBox.style.width = v.PhotoBox.style.height = photoW - 10 * k;
-            for (int i = 0; i < 2; i++)
+
+            // Leave no reserved column or row for an unknown statistic or assist.
+            int count = v.FactCount;
+            float gridW = count == 0 ? 0 : count == 1 ? w * .19f : count == 2 ? w * .34f : w * .49f;
+            float textW = w - photoW - gridW, pad = 9 * k, room = textW - 2 * pad;
+            R3CardRect(pair.Box, photoW, head, textW, rowH);
+            bool assisted = !string.IsNullOrEmpty(pair.Assist.text);
+            bool live = !string.IsNullOrEmpty(pair.Live.text);
+            float total = 26 + 35 + (assisted ? 24 : 0) + (live ? 24 : 0);
+            float unit = Mathf.Min(k, (rowH - 6 * k) / total), top = (rowH - total * unit) / 2;
+            void Place(Label line, float size, float height, bool badge = false)
             {
-                var slot = v.Pair.Slots[i];
-                float left = i == 0 ? photoW : w * .5f;
-                float width = (i == 0 ? w * .5f : w) - left;
-                R3CardRect(slot.Box, left, head, width, rowH);
-                float pad = 11 * k, lineW = width - 2 * pad - 1;
-                void Place(Label label, float top, float height, float size)
-                {
-                    R3CardRect(label, pad, top * rowH, lineW, height * rowH);
-                    R3FitText(label, size * k, floor, lineW, R3Em(label.text));
-                }
-                Place(slot.Role, .02f, .29f, 17);
-                Place(slot.Name, .29f, .38f, 26);
-                Place(slot.Record, .66f, .31f, 19);
+                bool on = !string.IsNullOrEmpty(line.text);
+                SetScorerDisplay(line, on);
+                if (!on) return;
+                float em = R3Em(line.text), font = Mathf.Max(floor, size * k);
+                float width = badge ? Mathf.Min(room, em * font + 16 * k) : room;
+                R3CardRect(line, pad, top, width, height * unit);
+                R3FitText(line, font, floor, width - 3 * k, em);
+                top += height * unit;
+            }
+            Place(pair.Tag, 16, 26, true);
+            Place(pair.Name, 25, 35);
+            Place(pair.Assist, 16, 24);
+            Place(pair.Live, 16, 24);
+            if (count == 0) return;
+            int rows = count > 3 ? 2 : 1;
+            int first = (count + rows - 1) / rows;
+            float inner = gridW - 12 * v.K, rh = rowH / rows;
+            R3CardRect(v.TodayBox, w - gridW, head, gridW, rowH);
+            for (int i = 0; i < count; ++i)
+            {
+                var cell = v.Facts[i];
+                int row = i / first, col = i % first;
+                float cw = inner / (row == 0 ? first : count - first);
+                R3CardRect(cell.Box, col * cw, row * rh, cw, rh);
+                cell.Box.style.borderLeftWidth = col == 0 ? 0 : k;
+                cell.Box.style.borderTopWidth = row == 0 ? 0 : k;
+                cell.Box.style.borderTopColor = new StyleColor(v.Palette.Ink(FjLine));
+                R3FitText(cell.Cap, 16 * k, floor, cw - 6 * k, R3Em(cell.Cap.text));
+                R3FitText(cell.Value, 21 * k, floor, cw - 6 * k, R3Em(cell.Value.text));
             }
         }
 
@@ -454,22 +578,25 @@ namespace SeasonReview
             if (v.Pair != null)
             {
                 bool paired = v.Pair.Active;
-                foreach (var slot in v.Pair.Slots) SetScorerDisplay(slot.Box, paired);
+                SetScorerDisplay(v.Pair.Box, paired);
+                SetScorerDisplay(v.TopList, paired && v.TopWant > 0);
                 SetScorerDisplay(v.Metrics, !paired && v.SeasonVisible);
                 SetScorerDisplay(v.BigTotal, !paired && v.HasSeasonCount);
                 SetScorerDisplay(v.Hero, !paired);
                 SetScorerDisplay(v.Detail, !paired);
                 if (paired)
                 {
-                    float chart = lower ? R3PlotH(v.Style) * y : 0;
-                    LayoutGoalPair(v, w, head, middle - chart, k, floor * (13f / 12f));
+                    float chart = lower ? GoalPlotH * y : 0;
+                    float teamH = v.TopWant > 0 ? GoalTeamH * y : 0;
+                    LayoutGoalPair(v, w, head, middle - chart - teamH, k, floor * (13f / 12f));
+                    if (teamH > 0) R3CardRect(v.TopList, 0, h - strip - teamH, w, teamH);
                     R3CardRect(v.Strip, 0, h - strip, w, strip);
                     foreach (var chip in v.Chips) chip.style.height = 28 * k;
                     SetScorerDisplay(v.Strip, strip > 0);
                     SetScorerDisplay(v.Graphs, lower);
                     if (lower)
                     {
-                        R3CardRect(v.Graphs, 0, h - strip - chart, w, chart);
+                        R3CardRect(v.Graphs, 0, h - strip - teamH - chart, w, chart);
                         LayoutR3Plots(v, w, chart, k, floor);
                     }
                     return;
@@ -566,37 +693,7 @@ namespace SeasonReview
             SetScorerDisplay(v.Strip, strip > 0);
             foreach (var chip in v.Chips) chip.style.height = 28 * k;
 
-            SetScorerDisplay(v.Graphs, lower || v.OpponentTiles);
-            if (v.OpponentTiles)
-            {
-                float width = w - contentW, inner = width - 12 * v.K;
-                R3CardRect(v.Graphs, contentW, head + ruleGap, width, contentH - ruleGap);
-                float height = contentH - ruleGap - 2 * k;
-                R3CardRect(v.TodayBox, 0, 0, width, height);
-                // One to three rows. Give a combined season total more room on a
-                // three-cell row and keep the grid centred on non-uniform resizes.
-                int rows = v.FactCount <= 3 ? 1 : v.FactCount == 6 ? 3 : 2;
-                float rowH = Mathf.Min(height / rows, .60f * inner);
-                float grid = Mathf.Min(inner, (v.FactCount == 1 ? 4 : 8) * rowH);
-                for (int i = 0; i < v.FactCount; ++i)
-                {
-                    var cell = v.Facts[i];
-                    int row = Math.Min(i / 2, rows - 1), col = i - row * 2;
-                    int cols = row == rows - 1 ? v.FactCount - row * 2 : 2;
-                    float cw = grid / cols, start = col * cw;
-                    if (v.FactCount == 3)
-                    {
-                        cw = grid * (i == 0 ? .40f : .30f);
-                        start = i == 0 ? 0 : grid - (3 - i) * cw;
-                    }
-                    R3CardRect(cell.Box, (inner - grid) / 2 + start, (height - rows * rowH) / 2 + row * rowH, cw, rowH);
-                    cell.Box.style.borderLeftWidth = col == 0 ? 0 : k;
-                    cell.Box.style.borderTopWidth = row == 0 ? 0 : k;
-                    cell.Box.style.borderTopColor = new StyleColor(v.Palette.Ink(FjLine));
-                    R3FitText(cell.Value, 21 * k, floor, cw - 6 * k, R3Em(cell.Value.text));
-                }
-                return;
-            }
+            SetScorerDisplay(v.Graphs, lower);
             if (!lower) return;
             float graphW = night ? w - left : w;
             R3CardRect(v.Graphs, night ? left : 0, night ? head : h - plotHeight - (footer ? strip : 0), graphW, plotHeight);
@@ -605,62 +702,33 @@ namespace SeasonReview
 
         private static void LayoutR3Plots(ScorerFjView v, float w, float h, float k, float floor)
         {
-            bool night = v.Style == "c" && v.Pair?.Active != true, desk = v.Style == "b", facts = v.FactCount != 0;
-            float gap = Mathf.Max(1f, k);
-            h -= gap;
-            bool thin = facts && v.PlotCount == 1;
-            float split = night ? w * (v.PlotActive[2] ? .39f : .50f) : w * .255f;
+            float gap = Mathf.Max(1f, k), pw = w / Mathf.Max(1, v.PlotCount);
             int index = 0;
             for (int i = 0; i < v.Panes.Length; ++i)
             {
                 if (!v.PlotActive[i]) continue;
                 var section = v.Panes[i];
-                float pw = thin ? split : w / Mathf.Max(1, v.PlotCount);
-                float px = index * pw, py = 0, ph = h;
-                if (night && v.PlotCount >= 2)
-                {
-                    bool span = v.PlotCount == 2 || (v.PlotCount == 3 && index == 2);
-                    pw = span ? w : w * .5f;
-                    ph = h * .5f;
-                    px = span ? 0 : (index % 2) * pw;
-                    py = (v.PlotCount == 2 ? index : index / 2) * ph;
-                }
-                R3CardRect(section.Box, px, py, pw - gap, ph - gap);
-                section.Box.style.paddingLeft = section.Box.style.paddingRight = k * (pw < 172 * k ? 5 : 9);
-                section.Box.style.paddingTop = section.Box.style.paddingBottom = (desk ? 4 : 6) * k;
-                bool narrow = pw < 10.7f * floor;
-                section.Title.style.fontSize = section.Head.style.fontSize = Mathf.Max(floor, (narrow ? 16 : 17) * k);
+                R3CardRect(section.Box, index++ * pw, 0, pw - gap, h - 2 * gap);
+                section.Box.style.paddingLeft = section.Box.style.paddingRight = 8 * k;
+                section.Box.style.paddingTop = section.Box.style.paddingBottom = 5 * k;
+                // The title and value occupy separate rows, even after a narrow resize.
+                float room = pw - 28 * k;
+                SetScorerDisplay(section.Head, !string.IsNullOrEmpty(section.Head.text));
+                section.Title.style.height = section.Head.style.height = Mathf.Max(floor * 1.35f, 23 * k);
+                R3FitText(section.Title, 17 * k, floor, room, R3Em(section.Title.text));
+                R3FitText(section.Head, 16 * k, floor, room, R3Em(section.Head.text));
                 if (section == v.Attempts)
                 {
-                    bool vertical = night && thin;
-                    float ring = vertical ? Mathf.Min(105 * k, pw - 16 * k) :
-                        Mathf.Min((desk ? 58 : 70) * k, Mathf.Min(ph - 38 * k, pw * .42f));
+                    float ring = Mathf.Min(68 * k, pw * .38f);
                     v.Ring.style.width = v.Ring.style.height = ring;
-                    v.Percentage.style.fontSize = Mathf.Max(floor, (vertical ? 26 : (v.Style is "e" or "f") ? 22 : 17) * k);
-                    section.Canvas.style.flexDirection = vertical ? FlexDirection.Column : FlexDirection.Row;
+                    R3FitText(v.Percentage, 18 * k, floor, ring - 4 * k, R3Em(v.Percentage.text));
                     section.Canvas.style.justifyContent = Justify.Center;
                     v.ShotText.style.flexGrow = 0;
                     v.ShotText.style.flexBasis = new StyleLength(StyleKeyword.Auto);
-                    v.ShotText.style.marginTop = vertical ? 8 * k : 0;
+                    float space = room - (!string.IsNullOrEmpty(section.Head.text) ? ring : 0);
+                    R3FitText(v.ShotGoals, 24 * k, floor, space, R3Em(v.ShotGoals.text));
+                    R3FitText(v.ShotXg, 16 * k, floor, space, R3Em(v.ShotXg.text));
                 }
-                ++index;
-            }
-            if (!facts) return;
-            float start = v.PlotCount > 0 ? split : 0;
-            R3CardRect(v.TodayBox, start, 0, w - start, h);
-            float inner = w - start - 12 * v.K;
-            int cols = night ? (v.FactCount > 3 ? 2 : 1) : v.FactCount;
-            int rows = (v.FactCount + cols - 1) / cols;
-            float rowH = (h - 6 * v.K - 1.44f * Mathf.Max(17 * k, floor)) / rows;
-            for (int i = 0; i < v.FactCount; i++)
-            {
-                var cell = v.Facts[i];
-                float cw = inner / cols;
-                R3CardRect(cell.Box, i % cols * cw, (i / cols) * rowH, cw, rowH);
-                cell.Value.style.fontSize = Mathf.Max(floor, (v.FactCount > 3 ? 22 : 26) * k);
-                cell.Box.style.borderLeftWidth = i % cols == 0 ? 0 : gap;
-                cell.Box.style.borderTopWidth = i < cols ? 0 : gap;
-                cell.Box.style.borderTopColor = new StyleColor(v.Palette.Ink(FjLine));
             }
         }
 

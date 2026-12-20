@@ -1,0 +1,25 @@
+{
+  "id": "stat-terminal",
+  "name": "데이터 위주",
+  "author": "GPT",
+  "version": "7.1.0",
+  "description": "좁은 열과 추세선으로 많은 숫자를 한 번에 읽어요.",
+  "modes": {
+    "dark": {
+      "bg": "#091622",
+      "bg2": "#0d1b28",
+      "panel": "#102030",
+      "soft": "#193449",
+      "line": "#39546d",
+      "faint": "#aac0d5",
+      "muted": "#c3d5e4",
+      "ink": "#f1f8ff",
+      "accent": "#66dfc9"
+    }
+  },
+  "saturation": 1,
+  "layout": {
+    "radius": 1,
+    "density": 1
+  }
+}

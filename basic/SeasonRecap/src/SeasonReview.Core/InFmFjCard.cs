@@ -131,12 +131,40 @@ namespace SeasonReview
                 "header" or "headed" or "헤딩" or "헤더" => "헤더",
                 "pk" or "pen" or "penalty" or "penaltykick" or "페널티" or "페널티킥" or "패널티" or "패널티킥" => "PK",
                 "freekick" or "directfreekick" or "프리킥" or "직접프리킥" => "프리킥",
-                "longrange" or "longshot" or "중거리" or "박스밖" => "중거리",
+                "longrange" or "longshot" or "outsidebox" or "outsidethebox" or "outsidepenaltyarea" or "중거리" or "박스밖" => "중거리",
                 "leftfoot" or "leftfooted" or "왼발" => "왼발",
                 "rightfoot" or "rightfooted" or "오른발" => "오른발",
                 "rebound" or "리바운드" => "리바운드",
                 _ => ""
             };
+        }
+
+        // Match the released native incident when the web sender has no shot type
+        // or goal chronology. The cached managed frame is read only at goal bind.
+        internal static (string Kind, bool Reversal) GoalEvidence(FjCard card, string who)
+        {
+            var m = LiveMatch.MatchNow;
+            var s = card.Score;
+            if (m == null || m.done || Same(m.replay, "True") || m.replay == "1" ||
+                !Same(s.Home, m.home) || !Same(s.Away, m.away) || !int.TryParse(m.hs, out int h) ||
+                !int.TryParse(m.@as, out int a) || s.Hs != h || s.As != a) return default;
+            bool home = s.Side == "h";
+            int ours = home ? h : a;
+            var events = home ? m.hInc : m.aInc;
+            var last = LiveMatch.LastGoalNow(home);
+            if (events == null || last == null || last.Value.OwnGoal || last.Value.Count != ours ||
+                !Same(who, last.Value.Scorer)) return default;
+            string minute = Minute(s.Min);
+            if (minute.Length == 0 || Minute(last.Value.Min) != minute) return default;
+            LiveMatch.Inc match = null;
+            foreach (var e in events)
+            {
+                if (!Same(e?.p, who) || Minute(e.time) != minute || LiveMatch.GoalIncidentKind(e.type) != 1) continue;
+                if (match != null) return default;
+                match = e;
+            }
+            return match == null ? default : (Shot(match.type),
+                CameFromBehind(events, home ? m.aInc : m.hInc, ours, home ? a : h));
         }
 
         internal static FjMoment Resolve(FjCard card, FjData source, int? today, string period,

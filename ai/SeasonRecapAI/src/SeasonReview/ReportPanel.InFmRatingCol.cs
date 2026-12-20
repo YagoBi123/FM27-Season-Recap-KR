@@ -9,7 +9,7 @@ namespace SeasonReview
     /// </summary>
     internal sealed partial class ReportPanel
     {
-        // ppmix-v1: FM default rating chip background colours (white foreground)
+        // Preserve the FM fills. The lighter greens need dark rating numbers.
         private static readonly Color PpFmRtLow = new Color(0.784f, 0.259f, 0.235f, 1f);      // #c8423c (< 6.0)
         private static readonly Color PpFmRtMid = new Color(0.353f, 0.376f, 0.420f, 1f);      // #5a606b (6.0 – 6.9)
         private static readonly Color PpFmRtGood = new Color(0.235f, 0.604f, 0.373f, 1f);     // #3c9a5f (7.0 – 7.9)
@@ -36,7 +36,7 @@ namespace SeasonReview
             float r1 = Mathf.Round(rating * 10f) * 0.1f;
             if (TryGetFmRatingColour(r1, out bg, out fg)) return;
 
-            fg = Color.white;
+            fg = r1 >= 7.0f ? Color.black : Color.white;
             bg = r1 >= 8.0f ? PpFmRtTop
                 : r1 >= 7.0f ? PpFmRtGood
                 : r1 >= 6.0f ? PpFmRtMid

@@ -45,12 +45,13 @@ namespace SeasonReview
             return h - (_loading ? 26f : 0f);
         }
 
-        private static Color SeasonGold => _palette.Light ? new Color(.46f, .29f, .03f) : new Color(1f, .81f, .40f);
+        private static Color SeasonGold => _palette.OverlayLabel != null ? AccentColor :
+            _palette.Light ? new Color(.46f, .29f, .03f) : new Color(1f, .741f, .149f);
         private static Color SeasonInk(string tone) => tone switch
         {
             "us" => SeasonGold,
-            "good" => _palette.Light ? new Color(.02f, .35f, .20f) : new Color(.47f, .87f, .67f),
-            "bad" => _palette.Light ? new Color(.63f, .10f, .14f) : new Color(1f, .57f, .57f),
+            "good" => _palette.Light ? new Color(.02f, .35f, .20f) : new Color(.47f, .93f, .74f),
+            "bad" => _palette.Light ? new Color(.63f, .10f, .14f) : new Color(1f, .69f, .71f),
             "neutral" => DimColor,
             _ => TextColor
         };

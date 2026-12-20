@@ -1,0 +1,47 @@
+{
+  "id": "sport-press",
+  "name": "스포츠 신문",
+  "author": "GPT",
+  "version": "7.1.0",
+  "description": "크림색 지면에 큰 활자와 버건디색으로 전하는 구단 소식",
+  "modes": {
+    "light": {
+      "bg": "#f6f0df",
+      "bg2": "#e9e0ca",
+      "panel": "#fff9e9",
+      "soft": "#fbf4e5",
+      "line": "#b8a88e",
+      "faint": "#736250",
+      "muted": "#65534a",
+      "ink": "#241c1a",
+      "accent": "#842337"
+    },
+    "dark": {
+      "bg": "#181211",
+      "bg2": "#211915",
+      "panel": "#2b1e1e",
+      "soft": "#352a25",
+      "line": "#584337",
+      "faint": "#c9b69c",
+      "muted": "#e3d1bf",
+      "ink": "#fff9e9",
+      "accent": "#ffc3a2"
+    },
+    "black": {
+      "bg": "#181211",
+      "bg2": "#211915",
+      "panel": "#2b1e1e",
+      "soft": "#352a25",
+      "line": "#584337",
+      "faint": "#c9b69c",
+      "muted": "#e3d1bf",
+      "ink": "#fff9e9",
+      "accent": "#ffc3a2"
+    }
+  },
+  "saturation": 0.68,
+  "layout": {
+    "radius": 1,
+    "density": 1
+  }
+}

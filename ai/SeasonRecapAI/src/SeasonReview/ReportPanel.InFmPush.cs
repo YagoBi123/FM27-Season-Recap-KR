@@ -945,6 +945,7 @@ namespace SeasonReview
             else
             {
                 Set51.Frame(card, edge, IpPx(1f));
+                if (look.Broadcast7) Round(card, IpPx(2f));
                 if (!stock) card.style.borderRightColor = card.style.borderBottomColor = card.style.borderLeftColor = new StyleColor(look.Border);
             }
             card.style.backgroundColor = new StyleColor(look.Bg);
@@ -1057,7 +1058,7 @@ namespace SeasonReview
             : string.Equals(tone, "dim", StringComparison.OrdinalIgnoreCase) ? look.Dim
             : string.Equals(tone, "bad", StringComparison.OrdinalIgnoreCase) ? look.CancelEdge
             : string.Equals(tone, "good", StringComparison.OrdinalIgnoreCase)
-                ? look.Id == "muk" ? Set51.Mint : (look.Light ? new Color(0.11f, 0.48f, 0.27f, 1f) : new Color(0.32f, 0.86f, 0.54f, 1f))
+                ? look.TintedSeven ? look.Assist : look.Id == "muk" ? Set51.Mint : (look.Light ? new Color(0.11f, 0.48f, 0.27f, 1f) : new Color(0.32f, 0.86f, 0.54f, 1f))
             : look.Text;
 
         private static int PlaceIndex(string place)

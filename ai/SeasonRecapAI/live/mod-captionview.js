@@ -3,11 +3,11 @@
   'use strict';
   window.YG.mods.captionview = function (hooks) {
   const {
-    $, CO_CAT, bsvOn, capActsHtml, capHead, capOffX, capPinHost, capShort, capSize, capWorthy, ccSeed, cleanName,
-    coBigM, coBreak, coCatChip, coCatLbl, coCatOf, coLevel, coMuteBtn, coNext, coNums, coNxHtml, coReplyLive, coToneOf, coWhen,
+    $, capOffX, capPinHost, capShort, capSize, capWorthy, ccSeed, cleanName, coBigM, coBreak,
+    coCatLbl, coCatOf, coLevel, coReplyLive, capMinute,
     coachAv, coachCfg, coachFlavor, coachFrame, coachMatchTick, coachName, coachSizeApply, coachVoice, emoTrim,
     esc, fjAll, fmPause3d, fmTac, gsBusy, gwOnNow, hostMessage, ifPc, jos, loadJson, logoSrc, mcId, mcIsFT, mcMinute,
-    mnMineHome, ovAllows, ovCapBeat, ovCfg, ovGearHtml, ovMvBtns, sendCaption, sbxCol, state
+    mnMineHome, ovAllows, ovCapBeat, ovCfg, ovMvBtns, sendCaption, sbxCol, state, capSkin, lower
   } = hooks;
 
   // v5.18.7: the quiet line before the 비서's first word of the match, picked once a
@@ -26,7 +26,35 @@
     try { t = emoTrim(coachFlavor(coachVoice(t))); } catch (e) { }
     state.capIdleId = mcId(m); state.capIdleT = t; return t;
   }
-  function capFirst(t) { t = String(t || ''); var pl = t.replace(/<[^>]*>/g, ''), m1 = /^(.{8,}?[.!?…~])(\s|$)/.exec(pl); return m1 && m1[1].length < pl.length ? esc(m1[1]) : t; }
+  // The existing native 32px hit area now sits on the picture itself.
+  const style = document.createElement('style');
+  style.textContent = `
+html.overlay.capwin {
+ & body #ovRoot#ovRoot.cap.cl-active {
+   display:block!important;box-sizing:border-box;min-width:0!important;max-width:none!important;
+   padding:0!important;border:0!important;background:none!important;box-shadow:none!important;
+   margin-block:0!important;opacity:1!important;translate:var(--y7-x,0px) var(--y7-y,0px)!important;
+   width:var(--air-w,464px)!important
+ }
+ & #ovRoot.cap::before{content:none!important}
+ &.ov-bw body #ovRoot#ovRoot.cap.cl-active {width:clamp(280px,var(--ovbw),var(--ov-limit,900px))!important}
+ &.y7-window:is(.y7-fold,.y7-closed) body #ovRoot#ovRoot.cap.cl-active {display:none!important}
+ &.y7-window:not(.y7-fold) body #y7Window:not([hidden]){
+   left:0!important;right:0;margin-inline:auto;
+   background:none!important;border:0;box-shadow:none;cursor:grab;padding:4px 5px 0 0;gap:0;
+   & .y7-grab{border:none}
+   & .y7-grab>*{display:none}
+   & button[data-y7w]{background:#141c2c;border-radius:0;width:27px;height:26px}
+   & button[data-y7w=sound]{border-radius:5px 0 0 5px}
+   & button[data-y7w=close]{border-radius:0 5px 5px 0}
+   &:not(:hover,:focus-within) button{opacity:0;pointer-events:none}
+ }
+ & #y7Window button[data-coquiet].on svg{background:linear-gradient(-45deg,transparent 44%,currentColor 46% 53%,transparent 55%)}
+ &.y7-fold #y7Window button[data-coquiet]{display:none}
+}
+`;
+  document.head.appendChild(style);
+  document.documentElement.style.setProperty('--air-w', (screen.width >= 2400 ? 512 : screen.width < 1550 ? 416 : 464) + 'px');
 
   function capTick(d) {
     var root = $('ovRoot'); if (!root) { root = document.createElement('div'); root.id = 'ovRoot'; root.className = 'cap'; document.body.appendChild(root); }
@@ -87,14 +115,6 @@
     // the 3D match only (default), or the whole match when '경기 중 계속' is picked.
     if (m) { var on3c = live && (m.highlight == null || (m.highlight === 'True' && m.overview !== 'True') || fmPause3d(now)); if (on3c) state.cap3dAt = now; if (!(on3c || ovCfg().when === 'match' || (live && m.overview !== 'True' && now - (state.cap3dAt || 0) < 4000))) show = false; }
     if (state.ovMove) { show = true; E = { text: window.__ovAll ? '비서 자막 · 여기를 잡고 끌어서 옮기세요' : '여기를 잡고 끌어서 옮기세요 · 완료는 Esc', k: 'move', when: '' }; }
-    // v5.18.5 (jacob: "보기 너무 별로고 사진은 더 크게", picked B): a big round photo and a speech bubble, the name
-    // line (name · 비서 · minute) over it. Numbers stand out without italics.
-    var cmn = !E ? '' : E.k === 'half' ? '하프타임' : E.when && E.k !== 'idle' && E.k !== 'move' ? E.when : '';
-    // v5.18.5 (jacob: "비서 말하는 거 3개 위로 올라가면서 쌓이는 모드"): the two lines before the newest stay above it,
-    // small and dim without the photo, each until its own time is up (or all match with '항상 유지').
-    // v5.18.7 (FM's team talk covered by a 6–8 line stack): while the clock stands with FM's talk screen up (no overview,
-    // no highlight, no play), the caption shrinks to the newest line's first sentence, without the older lines.
-    // A pause in open play has the same flags as a team talk. Require a break too.
     var talk = !!(m && live && coBreak(m) && m.overview === 'False' && m.highlight === 'False' && m.playing === 'False' && now - (state.capCkAt || now) > 3000) && !state.ovMove;
     root.classList.toggle('talk', talk);
     // legends QA 12-03 (jacob's rule: no 비서 on FM's team-talk screens): it sat over the reactions column, so it now steps away.
@@ -103,65 +123,41 @@
     if (!state.ovMove && (disabled || capPinHost() || (E && E.goal && !capWorthy(E)))) show = false;
     // A hidden caption must not tell the other displays that it owns this line.
     if (show && E && E.text && E.k !== 'idle' && !capEmpty && now - E.at < (E.hold || 0)) ovCapBeat(E.text, E.goal);
-    var olds = '';
-    // v5.18.8: one caption at a time (stacked bubbles covered the 3D view), so the older lines are no longer drawn.
-    var bsv = bsvOn(), cLbl = show && bsv && E && E.k !== 'idle' && E.k !== 'empty' && E.k !== 'move' ? (E.catLbl || coCatLbl(E)) : '';
-    var nmMeta = bsv
-      ? (cLbl ? coCatChip(cLbl, coToneOf(E)) : '') + (cmn ? '<i>' + esc(coWhen(cmn)) + '</i>' : '') + (!capEmpty ? capActsHtml() : '')
-      : (cmn || (E && E.cat) ? '<i>' + (E.cat ? CO_CAT[E.cat] + (cmn ? ' · ' : '') : '') + esc(cmn ? coWhen(cmn) : '') + '</i>' : '') + (state.ovMove || capEmpty ? '' : '<span class="co-tools" style="pointer-events:auto">' + ovGearHtml('cap', 'co-gear') + coMuteBtn() + '</span>');
-    var nxLine = show && bsv && E && !capEmpty && !talk && E.k !== 'idle' && E.k !== 'move' ? coNxHtml(E) : '';
-    var body = show ? coNums(talk ? capFirst(E.text) : capHead(capShort(E))) : '';
-    // Keep nicknames and questions outside the number highlighter (e.g. O'Neil27).
-    if (show && E.reply) body = (hooks.capReply ? hooks.capReply(E) : '💬 팬 질문 · ') + body;
-    var html = show ? (olds ? '<div class="cap-olds">' + olds + '</div>' : '') + '<div class="cap-row"><span class="cap-ph">' + coachAv() + '</span><div class="cap-bd"><div class="cap-nm"><b>' + esc(coachName()) + '</b>' + nmMeta + '</div><p>' + body + (bsv ? '' : coNext(E)) + (false && E.h2h && E.h2h.length ? '<span class="cap-h2h"><span>최근 맞대결</span>' + E.h2h.map(function (g) { return '<b class="r-' + esc(String(g.r || '').toLowerCase()) + '">' + (g.r === 'W' ? '승' : g.r === 'L' ? '패' : '무') + ' ' + esc(g.sc) + '</b>'; }).join('') + '</span>' : '') + '</p>' + nxLine + (state.ovMove ? ovMvBtns() : '') + '</div></div>' : '';
-    root.classList.toggle('bsv', bsv);
-    // capchat-v1: four styles; 'pin' is drawn in the fan chat panel instead (when that panel is on)
-    ['a', 'c', 'line', 'pin'].forEach(function (k) { root.classList.toggle('st-' + k, ovCfg().capStyle === k); });
-    // v5.18.5 (jacob: "저 종류도 여러 가지 살 수 있게"): the caption skin bought in the 꾸미기 상점 (the shop writes the worn one here).
-    var skin = ''; try { skin = String(localStorage.getItem('yagobi.capskin') || ''); } catch (e) { } if (!/^[a-z0-9]{2,12}$/.test(skin) || skin === 'base') skin = '';
-    if (root.__sk !== skin) { if (root.__sk) root.classList.remove('sk-' + root.__sk); if (skin) root.classList.add('sk-' + skin); root.classList.toggle('skn', !!skin); root.__sk = skin; }
-    // v5.18.8 (jacob: "흰색 주변 테두리에 얇은 띠를, 팀색으로"): the bubbles and the name chips get a thin solid line in our
-    // club's colour (from our badge, like the scoreboard), so they stand off the grass. Solid only: the window is colour-keyed.
-    try { if (m) { var mhC = mnMineHome(state.data || {}, m), tcC = sbxCol(logoSrc(mhC ? m.homeLogo : m.awayLogo, mhC ? m.home : m.away)); if (tcC && root.__tc !== tcC) { root.__tc = tcC; root.style.setProperty('--capc', tcC); } } } catch (e) { }
-    capSize(root);
-    var frN = coachFrame(); if (root.__fr !== frN) { root.__fr = frN; try { coachSizeApply(); } catch (e) { } }
-    if (root.__h !== html) { root.__h = html; root.innerHTML = html; root.classList.remove('out'); }
-    root.classList.toggle('fade', !!(show && !keep && E.hold && now - E.at > E.hold - 1200));
-    var fg = 'ov:fg:' + (ovCfg().top === 'any' ? 'any' : 'game'); if (state.ovFgSent !== fg) { state.ovFgSent = fg; hostMessage(fg); }
-    var msg = show ? 'ov:show:' + Math.ceil(root.offsetWidth) + 'x' + Math.ceil(root.offsetHeight) : 'ov:hide';
-    if (!show) {
-      if (window.__ovHot && state.capHot && state.capHot !== 'ov:hot:') { state.capHot = 'ov:hot:'; hostMessage('ov:hot:'); }
-      sendCaption(msg);
-    }   // cap-order-v1: a show waits until the outline below is sent, so the window never appears for a moment with the old outline (a dark box)
-    // v5.18.5b (jacob: "뒤에 검정 박스 안 없애?"): tell Yagobi.exe the outline of what is drawn (photo, name, bubbles), so the
-    // window is cut to that shape and nothing of a box is left over the game. While moving, the whole window stays grabbable.
-    if (show) {
-      var shp = ''; try {
-        var rb = root.getBoundingClientRect(), add = function (k, el, grow, rad) { if (!el) return; var r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return; var g = grow || 0, x0 = g < 0 ? Math.ceil(r.left - g) : Math.round(r.left - g), y0 = g < 0 ? Math.ceil(r.top - g) : Math.round(r.top - g), x1 = g < 0 ? Math.floor(r.right + g) : Math.round(r.right + g), y1 = g < 0 ? Math.floor(r.bottom + g) : Math.round(r.bottom + g); if (x1 - x0 < 2 || y1 - y0 < 2) return; shp += (shp ? ';' : '') + k + ',' + x0 + ',' + y0 + ',' + (x1 - x0) + ',' + (y1 - y0) + (k === 'r' ? ',' + Math.max(0, Math.round((rad || 0) + g)) : ''); };
-        // v5.18.7 (jacob: "끝에 검은 거"): the window is cut 1 px inside every bubble and tag, so the soft edge pixels (drawn
-        // against the window's key colour) never show as a dark rim; the photo is cut at the outside of its own ring.
-        var ringOf = function (el) { var mx = 0; try { String(getComputedStyle(el).boxShadow || '').replace(/rgba?\([^)]*\)/g, '').split(',').forEach(function (part) { var n = part.match(/-?[\d.]+px/g) || []; if (n.length >= 4 && !parseFloat(n[2])) mx = Math.max(mx, parseFloat(n[3]) || 0); }); } catch (e) { } return mx; };
-        if (!state.ovMove) {
-          var avEl = root.querySelector('.cap-ph .co-av'), zp = root.__zp || 1; if (avEl) add('c', avEl, root.__fr === 'laurel' || root.__fr === 'trophy' ? Math.max(16 * zp, ringOf(avEl) * zp) : Math.max(0, ringOf(avEl) * zp - 0.5));
-          if (bsv) { if (root.classList.contains('st-a') && !root.classList.contains('skn')) add('r', root.querySelector('.cap-bd'), -1, 4); } else add('r', root.querySelector('.co-tools'), 0, 2);
-          add('r', root.querySelector('.cap-nm b'), -1, 3); add('r', root.querySelector('.cap-nm i'), -1, 3);
-          [].forEach.call(root.querySelectorAll('.cap-nm .co-cat, .cap-acts button, .cap-bd > .co-nx'), function (x) { add('r', x, -1, 3); });
-          [].forEach.call(root.querySelectorAll('.cap-bd > p, p.cap-o'), function (p) { var cs = getComputedStyle(p), zz = p.classList.contains('cap-o') ? (root.__zf || 1) : (root.__zf || 1), rad = (parseFloat(cs.borderTopRightRadius) || 0) * zz; add('r', p, -1, rad); });
-          var cw = root.querySelector('.cap-row'); if (cw && (root.classList.contains('sk-cast') || root.classList.contains('st-c') || root.classList.contains('st-line'))) { shp = ''; add('r', cw, root.classList.contains('st-c') ? -1 : 0, root.classList.contains('st-c') ? 12 : 0); var co = root.querySelector('.cap-olds'); add('r', co, 0, 0); }
-        }
-      } catch (e) { shp = ''; }
-      if (shp !== state.capShape) { state.capShape = shp; hostMessage('ov:shape:' + shp); }
-      if (window.__ovHot) {   // biseo-merge: one hot message for ⚙·🔕 (.co-tools) and 조용히·⚙ (.cap-acts), one state key
-        var hc = [];
-        if (!state.ovMove) [].forEach.call(root.querySelectorAll('.co-tools button, .cap-acts button'), function (bt) {
-          var br = bt.getBoundingClientRect();
-          if (br.width > 0 && br.height > 0 && hc.length < 4) hc.push([Math.max(0, Math.round(br.left) - 2), Math.max(0, Math.round(br.top) - 2), Math.min(160, Math.round(br.width) + 4), Math.min(60, Math.round(br.height) + 4)].join(':'));
-        });
-        var hmsg = 'ov:hot:' + hc.join(';');
-        if (hmsg !== state.capHot) { state.capHot = hmsg; hostMessage(hmsg); }
-      }
-      sendCaption(msg);
+    const cfg = ovCfg(), skin = capSkin();
+    show = !!(show && !capEmpty && E && String(E.text || '').trim());
+    root.classList.add('cl-active');
+    if (root.__sk !== skin) {
+      if (root.__sk) root.classList.remove('sk-' + root.__sk);
+      if (skin) root.classList.add('sk-' + skin);
+      root.classList.toggle('skn', !!skin);
+      root.__sk = skin;
     }
+    capSize(root);
+    const frame = coachFrame();
+    if (root.__fr !== frame) { root.__fr = frame; coachSizeApply(); }
+    if (show && m && !root.style.getPropertyValue('--capc')) {
+      try {
+        const home = mnMineHome(d,m), color = sbxCol(logoSrc(home ? m.homeLogo : m.awayLogo,home ? m.home : m.away));
+        if (color) root.style.setProperty('--capc', color);
+      } catch {}
+    }
+    let html = '';
+    if (show) {
+      html = lower ? lower(E, cfg, false, false, skin) :
+        '<div class="cap-row">' + coachAv() + '<div class="cap-bd"><b>' +
+        esc(coachName() + ' ' + capMinute(E.when)) + '</b><p>' + capShort(E) + '</p></div></div>';
+      if (state.ovMove) html += ovMvBtns();
+    }
+    if (root.__h !== html) { root.__h = html; root.innerHTML = html; root.classList.remove('out'); }
+
+    var fg = 'ov:fg:' + (ovCfg().top === 'any' ? 'any' : 'game'); if (state.ovFgSent !== fg) { state.ovFgSent = fg; hostMessage(fg); }
+    if (!show) return sendCaption('ov:hide');
+    // The webview and its clip share the same rounded CSS pixel bounds.
+    const r = root.getBoundingClientRect(), w = Math.ceil(r.width), h = Math.ceil(r.height);
+    const shape = state.ovMove ? '' : ['r', Math.round(r.left), Math.round(r.top), w, h, 0].join(',');
+    if (shape !== state.capShape) hostMessage('ov:shape:' + (state.capShape = shape));
+    if (window.__ovHot && state.capHot !== 'ov:hot:') hostMessage(state.capHot = 'ov:hot:');
+    sendCaption('ov:show:' + w + 'x' + h);
   }
 
   return { capTick };

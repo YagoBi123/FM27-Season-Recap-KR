@@ -684,6 +684,31 @@ namespace SeasonReview
                 case "/pt-corridor9.webp": SendFile(stream, "pt-corridor9.webp", "image/webp", inm); return;
                 case "/pt-street9.webp": SendFile(stream, "pt-street9.webp", "image/webp", inm); return;
                 case "/pt-crafts9.webp": SendFile(stream, "pt-crafts9.webp", "image/webp", inm); return;
+                // Static Today previews requested only by the theme picker.
+                case "/theme-yagobi-seven.webp":
+                case "/theme-yg6-legacy.webp":
+                case "/theme-default.webp":
+                case "/theme-ink-seven.webp":
+                case "/theme-claude-claret.webp":
+                case "/theme-claude-classic.webp":
+                case "/theme-claude-glass.webp":
+                case "/theme-claude-pitch.webp":
+                case "/theme-claude-trophy.webp":
+                case "/theme-gemini-atelier.webp":
+                case "/theme-gemini-broadcast.webp":
+                case "/theme-gemini-dugout.webp":
+                case "/theme-gemini-hud.webp":
+                case "/theme-gemini-matchbook.webp":
+                case "/theme-gpt-floodlight.webp":
+                case "/theme-pixel-town.webp":
+                case "/theme-season-pass.webp":
+                case "/theme-split-time.webp":
+                case "/theme-sport-press.webp":
+                case "/theme-team-rank.webp":
+                case "/theme-balance-studio.webp":
+                case "/theme-arena-vision.webp":
+                case "/theme-stat-terminal.webp":
+                    SendFile(stream, path.Substring(1), "image/webp", inm); return;
                 case "/pt-deco10.webp": SendFile(stream, "pt-deco10.webp", "image/webp", inm); return;
             }
             if (path.StartsWith("/mod-", StringComparison.Ordinal) && path.EndsWith(".js", StringComparison.Ordinal)

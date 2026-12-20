@@ -35,6 +35,7 @@
   function rivalOf(d) { var r = d.extras && d.extras.rival; return r && r.team ? r : null; }
   // derby-real-v1 (PC 12-20: Birmingham v QPR called 라이벌전/더비): the rival card is the side met most, so only 6+ meetings count as a derby
   function isDerby(d, g) { var r = rivalOf(d); return !!(r && g && (+r.played || 0) >= 6 && (r.team === g.opp || Y.cleanName(r.team) === Y.cleanName(g.opp))); }
+  function recordOf(d, g) { var r = d.extras && d.extras.rival; return r && r.team && Y.cleanName(r.team) === Y.cleanName(g.opp) ? r : null; }
   function lastRes(d, n) { return (d.recent || []).slice(0, n).map(function (m) { return m.res; }); }
   function editionOf(d, g) {
     if (!g) return 'regular';
@@ -81,7 +82,7 @@
   // ── What the paper says ──
   function build(d, g0) {
     var g = g0 || nextGame(d); if (!g) return null;   // rb-v1: the card's own game when given
-    var ed = editionOf(d, g), E = EDITIONS[ed], rnd = seeded(gid(g) + ed), me = meRow(d), op = oppRow(d, g), s = d.status || {};
+    var ed = editionOf(d, g), R = ed === 'derby' ? recordOf(d, g) : null, E = EDITIONS[ed], rnd = seeded(gid(g) + ed), me = meRow(d), op = oppRow(d, g), s = d.status || {};
     var odds = null; try { odds = Y.matchOdds(Y.strengths(d), Y.myTeamName(d), g.opp, g.home); } catch (e) { odds = null; }
     var squad = (d.squad || []).filter(function (p) { return p && p.name; });
     var hurt = (d.injuries || []).map(function (x) { return x.player; });
@@ -111,7 +112,7 @@
       var bits = [];
       if (me && op) { var gap = (+me.points || 0) - (+op.points || 0); bits.push('두 팀의 승점 차는 ' + Math.abs(gap) + '점' + (gap > 0 ? ', 우리가 앞서 있다.' : gap < 0 ? ', 상대가 앞서 있다.' : ', 똑같다.')); }
       if (winP != null) bits.push('야고비 계산으로 승리 확률은 ' + winP + '%.');
-      if (ed === 'derby' && rivalOf(d)) { var R = rivalOf(d); bits.push('라이벌전 통산 ' + R.won + '승 ' + R.drawn + '무 ' + R.lost + '패.'); }
+      if (R) { bits.push('라이벌전 통산 ' + R.won + '승 ' + R.drawn + '무 ' + R.lost + '패.'); }
       if (hurt.length) bits.push('부상 ' + hurt.length + '명이 빠진다.');
       return bits.join(' ');
     })();
@@ -206,7 +207,7 @@
     var briefs = (Y.pressNews ? Y.pressNews(d) : d.news || []).slice(0, 3).map(function (n) { return { k: n.kicker || '단신', t: n.title || '', x: n.text || '' }; });
     var crowd = g.home && d.crowd && d.crowd.average ? '예상 관중 약 ' + Math.round(d.crowd.average / 1000) + '천 명' : (g.home ? '홈 경기' : '원정 · 원정석 매진 예상');
     return { g: g, ed: ed, E: E, headline: headline, sub: sub, lead: lead, star: star, oppStar: oppStar, inForm: inForm, hurt: d.injuries || [], miles: miles, xi: xi, formation: (Y.formLabel ? Y.formLabel(d.formation, d.lineup) : d.formation) || '',
-      odds: odds, winP: winP, oppInfo: oppInfo, around: around, me: me, op: op, takes: takes, board: board, fans: fans, briefs: briefs, crowd: crowd, rival: ed === 'derby' ? rivalOf(d) : null, meetings: g.meetings || [] };
+      odds: odds, winP: winP, oppInfo: oppInfo, around: around, me: me, op: op, takes: takes, board: board, fans: fans, briefs: briefs, crowd: crowd, rival: R, meetings: g.meetings || [] };
   }
   // A guest in the studio for the big nights (invented people).
   function guestOf(d, g, ed) {

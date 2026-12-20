@@ -79,7 +79,7 @@ namespace SeasonReview
             ? ResolvePartLook(_igLook, GetGoalPartSpec(_activeGoalPart, _igLook, _igLook.ResolveClubEdge(TryGetOurClubColor()))) : _igLook;
 
         private InFmLook TopPartLook => _partsOn && _activeTopPart != TopPartKind.None
-            ? ResolvePartLook(_igLook, GetTopPartSpec(_activeTopPart, _igLook.ResolveClubEdge(TryGetOurClubColor()))) : _igLook;
+            ? ResolvePartLook(_igLook, GetTopPartSpec(_activeTopPart, _igLook.ResolveClubEdge(TryGetOurClubColor()))) : PieceLook("top");
 
         internal void ApplyInFmPushParts(string goalId, string topId)
         {
@@ -185,7 +185,7 @@ namespace SeasonReview
                 Color cand = Color.Lerp(fg, target, step / 20f);
                 if (ContrastRatio(cand, bg) >= minRatio) return cand;
             }
-            return target;
+            return P4Contrast(bg);
         }
 
         private void DecorateGoalPart(VisualElement card, InFmLook look)

@@ -1001,6 +1001,10 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
           .map(function (p) { return p.x; }).sort(function (a, b) { return b - a; });
         return sample.length >= 4 ? sample[2] : Infinity;
       });
+      // 고정 비율 축 또는 현재 열의 유효한 최댓값. 음수와 작은 표본은 원문으로 남겨요.
+      var ceilings = cols.map(function (c,j) {
+        return c.pct ? 100 : Math.max(0,...cells.map(row => row[j].mute ? 0 : row[j].x));
+      });
       var body = rows.map(function (r, i) {
         return '<tr class="click" data-pid="' + esc(r.name) + '"><td><span class="player"><span class="gx-idx">' + (i + 1) +
           '</span>' + face(r.id, r.name) + '<span class="gx-name" title="' + esc(r.name) + '">' + esc(r.name) +
@@ -1009,7 +1013,9 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
           var hi = p.rank && p.x > 0 && p.x >= best[j];
           var tip = c.minN ? c.minN[2] + ' ' + c.minN[1] + '회 이상' : '상대 유효슈팅 수 미제공';
           return '<td class="r num' + divider(c) + (q.sort === c.k ? ' gx-key' : '') + (p.mute ? ' gx-thin' : hi ? ' topv' : '') + '">' +
-            esc(text(p.x, c, q.per90)) + (sample ? '<small title="' + esc(tip) + '">n=' + fmt(p.n) + '</small>' : '') + '</td>';
+            (Y.charts && ceilings[j] && !p.mute && p.x >= 0 && !c.sign && (c.k === q.sort || (cat.lead || []).includes(c.k))
+              ? Y.charts.cell(p.x, ceilings[j], {label:c.t + (q.per90 && !c.raw && !c.pct && !c.noPer ? ' · 90분당' : ''), text:text(p.x,c,q.per90)})
+              : esc(text(p.x, c, q.per90))) + (sample ? '<small title="' + esc(tip) + '">n=' + fmt(p.n) + '</small>' : '') + '</td>';
         }).join('') + '</tr>';
       }).join('');
       var mode = q.per90 ? '90분당' : '합계';

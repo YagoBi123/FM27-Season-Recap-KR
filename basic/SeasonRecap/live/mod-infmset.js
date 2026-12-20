@@ -1,14 +1,11 @@
-/* Yagobi — infm-infmset-v1: piece-by-piece in-FM overlay settings (lazy-loaded only when fold is opened).
-   Saves <= 8 KB JSON via POST /api/infm/config -> BepInEx\config\yagobi-infm.json (applied within <= 3 s).
-   Zero startup weight when folded/off; zero win probability anywhere. */
+/* Lazy in-game settings. POST at most 8 KiB to /api/infm/config. */
 (function () {
   'use strict';
   var Y = window.YG; if (!Y) return;
   Y.mods = Y.mods || {};
   if (Y.mods.infmset) return;
 
-  /* set-only-v1 (Fable c60 FIX-1): app settings mount only the 중계 스타일 row (data-ifs-set-only) for every user, also with
-     the lab off. That fold shows just the style row, never the FM 안에 그리기 editor, and pushes a saved style to the web pieces. */
+  // The style-only fold never mounts the editor.
   function onlySet() { return !!(HOST_EL && HOST_EL.hasAttribute && HOST_EL.hasAttribute('data-ifs-set-only')); }
   function syncSet(next) {
     if (!next || !CFG || styleOps.length || !HOST_EL || !HOST_EL.isConnected || saving || SAVE_T || LAST_SAVED !== JSON.stringify(CFG)) return;
@@ -65,7 +62,6 @@
   var PIECES = PIECE_GROUPS.reduce(function (all, group) { return all.concat(group.items); }, []);
   var pieceTitles = Object.create(null);
   PIECES.forEach(function (piece) { pieceTitles[piece.id] = piece.t; });
-  // ui-opts-v1 (jacob 12-14 15:17 '이 모든건 개별적으로 오버레이 세팅에서 키고끄고'): shared options for every piece
   var UI_OPTS = [
     ['quick', '빠른 설정 패널', '경기 화면에서 빠른 설정을 누르면 야고비 창과 FM 안의 표시 항목을 한 목록에서 바꿀 수 있어요.'],
     ['compare', '두 득점 연출 비교', '켜면 함께 보기로 바뀌고 골 연출과 득점자 카드를 양쪽에 표시해요.'],
@@ -98,7 +94,7 @@
 
   var NOTICE_K = [['inj', '부상'], ['trf', '이적'], ['rec', '기록'], ['con', '계약']];
   var SB_SKINS = [
-    ['fm', 'FM 기본'], ['band', '방송 띠'], ['slim', '슬림 캡슐'], ['led', '전광판'],
+    ['fm', 'FM 기본'], ['band', '방송 띠'], ['combo', '기본 중계판'], ['slim', '슬림 캡슐'], ['led', '전광판'],
     ['paper', '신문 1면'], ['stack', '클래식 2단'], ['ribbon', '슬랜트 리본'], ['split', '모던 블록'], ['wings', '클럽 컬러 윙']
   ];
 
@@ -127,13 +123,12 @@
       auto = cfg.setchat !== true;
       if (auto) cfg.setchat = true;
     } else if (action !== 'g' && auto) cfg.setchat = false;
-    cfg.goallook = action;
+    cfg.goallook = action; (cfg.ui ||= {}).panelFamily = true;
     cfg.gAuto = action === 'g' && auto;
   }
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
 
-  // ppmix-v1: normalize pp.cols (supports array or comma-separated string, migrates legacy goal/ast->ga and inj->card, preserves user order)
   function normPpCols(raw, condFlag) {
     var list = Array.isArray(raw) ? raw : (typeof raw === 'string' ? raw.split(',') : null);
     if (!list) return null;
@@ -150,7 +145,6 @@
       tokens.forEach(function (t) { has[t] = 1; });
       if (has.pos) out.push('pos');
       if (has.card || has.inj) out.push('card');
-      // Fable S-2: the old 8-col default saved 'body' for everyone → 컨디션 글자 starts off after the move (user can turn it back on)
       if (has.goal || has.ast || has.ga) out.push('ga');
       if (has.cond && condFlag !== false) out.push('cond');
       if (has.rt) out.push('rt');
@@ -359,7 +353,7 @@
   }
 
   // infmset-fix-v1 (Fable FIX-3): only show a control where the DLL really uses it
-  var CAN = { place: { bar: 1, info: 1 }, scale: { info: 1, pp: 1, scorer: 1 }, alpha: { info: 1, pp: 1 } };
+  var CAN = { place: { bar: 1, info: 1, scorer: 1 }, scale: { info: 1, pp: 1, scorer: 1 }, alpha: { info: 1, pp: 1 } };
   var MOVERS = { bar: 1, info: 1, pp: 1, goal: 1, scorer: 1, ht: 1, ft: 1,
     subcard: 1, othergoal: 1, lineup: 1, pktrack: 1, flow: 1, coin: 1 };
   var NEW_PIECES = ['subcard', 'othergoal', 'lineup', 'pktrack', 'weblook', 'month', 'flow', 'coin'];
@@ -481,7 +475,6 @@
     pcs.othergoal.all = false;
     pcs.info.stats = ['poss', 'xg', 'shots', 'sot', 'chances', 'corners'];
     pcs.info.table = true; pcs.info.rot = 8;
-    // ppmix-v1: default pp.cols matches mock order ('pos,card,ga,cond,rt'; body off by default, bench folded by default)
     pcs.pp.rows = 11; pcs.pp.sort = 'pos'; pcs.pp.cond = true; pcs.pp.bench = false; pcs.pp.subbtn = false; pcs.pp.cap = false;   /* cap-dock-v1: 비서 한 줄 on the in-FM 선수 기록 판 (follows 비서 모양 '선수 기록 판 위') */ pcs.pp.cols = PP_DEF_COLS.slice();
     pcs.goal.hold = 7;
     pcs.coin.chip = false; pcs.coin.cards = pcs.coin.flash = true;
@@ -561,7 +554,7 @@
       if (!s || typeof s !== 'object') return;
       if (typeof s.on === 'boolean') d.on = s.on;
       if (typeof s.place === 'string' && s.place) d.place = s.place;
-      if (p.id === 'scorer' && p.pl.indexOf(s.place7) >= 0) d.place7 = s.place7;
+      if (p.id === 'scorer') { d.place = p.pl.indexOf(s.place7) >= 0 ? s.place7 : p.defPl; if (d.place === s.place7) d.place7 = s.place7; }
       if (s.scale === 90 || s.scale === 100 || s.scale === 115) d.scale = s.scale;
       if (s.alpha === 1 || s.alpha === 2 || s.alpha === 3) d.alpha = s.alpha;
       if (p.id === 'subcard' && typeof s.theirs === 'boolean') d.theirs = s.theirs;
@@ -592,6 +585,7 @@
       if (p.id === 'bar' && (s.fmBoard === 'hide' || s.fmBoard === 'cover' || s.fmBoard === 'both')) d.fmBoard = s.fmBoard;
       if (p.id === 'bar' && (s.goals === 'on' || s.goals === 'off')) d.goals = s.goals;   // bar-goals-v1 (Fable S-1): its own switch
     });
+    if (raw.board && /^(fm|off|none)$/i.test(base.board)) base.pieces.bar.on = false;
     syncPpUiOrder(base.pieces.pp.cols);
     return base;
   }
@@ -664,9 +658,14 @@
           if (typeof raw.on !== 'boolean') keepExtras(payload, baseline);
           mergeEdits(payload, baseline, chosen, true);
           if (!payload.ui || typeof payload.ui !== 'object' || Array.isArray(payload.ui)) payload.ui = {};
+          if(payload.on&&!payload.ui.ovhost)payload.ui.ovhost='hybrid';
           if (typeof payload.ui.quick !== 'boolean' && (shouldKeep || anyPiece(payload))) payload.ui.quick = true;
         }
         ops.forEach(function (op) { changeStyle(payload, op); });
+        var shell=Y.mods.rooms?.bridge?.theme7?.();
+        if(payload.on&&!payload.ui?.yg5theme&&shell&&shell!=='legacy'){
+          (payload.ui||={}).yg5=true;payload.ui.yg5theme=shell;
+        }
         if (place) payload.resetPlace = place;
         if (sizes.length) payload.resetSize = sizes;
         if (/^[a-f0-9]{64}$/i.test(fresh.cfgTag || '')) payload.baseCfgTag = fresh.cfgTag;
@@ -1214,7 +1213,11 @@
       return;
     }
     var pid = t.getAttribute('data-ifs-pon');
-    if (pid && CFG.pieces[pid]) { selected = pid; CFG.pieces[pid].on = !!t.checked; render(); scheduleSave(); }
+    if (pid && CFG.pieces[pid]) {
+      selected = pid; CFG.pieces[pid].on = !!t.checked;
+      if (pid === 'bar' && t.checked && /^(fm|off|none)$/i.test(CFG.board)) CFG.board = 'band';
+      render(); scheduleSave();
+    }
   }
 
   function mount(el, ov) {

@@ -56,3 +56,7 @@ body.v6 .gx-v.gx-yb .yb-ledger{padding:16px;min-height:116px;margin:0}
 body.v6 .gx-v.gx-yb .yb-ledger small{font-size:14px;color:#d2e0f0}
 body.v6 .gx-v.gx-yb .yb-ledger .yb-level{font-size:13px}
 @media(max-width:800px){body.v6 :is(.gx.gx-yb,.ybfb)>.gx-v.gx-yb:has(>.yb-side){grid-template-columns:1fr!important}}
+body.v6 .gx-v.gx-yb>.gx-col{min-width:0}
+@media(min-width:1500px){
+ body.v6 .gx-v.gx-yb:has(>.gx-col:nth-child(2) .ybp,>.gx-col:nth-child(2) .ybx-6){display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}

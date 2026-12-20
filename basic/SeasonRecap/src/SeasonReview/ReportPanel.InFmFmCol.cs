@@ -115,6 +115,12 @@ namespace SeasonReview {
         private void FmColPut(SortedList<int, FmColSample> s, int v, Color a, Color b, string what)
         {
             if (s.TryGetValue(v, out var old) && ColNear(old.A, a) && ColNear(old.B, b)) return;
+            // Resolve each new rating sample once. Keep condition samples unchanged.
+            if (ReferenceEquals(s, _fmRtS))
+            {
+                a.a = b.a = 1f;
+                if (ContrastRatio(b, a) < 4.5f) b = P4Contrast(a);
+            }
             s[v] = new FmColSample { V = v, A = a, B = b };
             if (_fmColLogs++ < 30) Plugin.L.LogInfo("[fmcol] " + what + " = #" + ColorUtility.ToHtmlStringRGB(a) + (ColNear(a, b) ? "" : " / #" + ColorUtility.ToHtmlStringRGB(b)));
         }

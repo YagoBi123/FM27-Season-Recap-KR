@@ -119,7 +119,7 @@ namespace SeasonReview
 
             Color ownBar = look.Accent;
             bool ground = look.Id == "g";
-            Color other = ground ? look.OpponentEdge : look.Muted;
+            Color other = ground || look.Broadcast7 ? ChartOpponent(look) : look.Muted;
             Color homeBar = c.MineHome ? ownBar : other, awayBar = c.MineHome ? other : ownBar;
             int proof = InFmExtraOn("htadvice") ? HtEvidence(d) : -1;
             int shownStats = 0;
@@ -136,7 +136,9 @@ namespace SeasonReview
                 SetHtDisplay(_htStatRows[i], true);
                 _htStatName[i].style.backgroundColor = new StyleColor(i == proof ? look.Accent : Color.clear);
                 _htStatName[i].style.color = new StyleColor(i == proof ? look.OnAccent : look.Dim);
-                SetHtText(_htStatName[i], ref _htNameCache[i], ground && !stat.Any ? def.Label + " · 기록 대기" : def.Label);
+                string caption = ground && !stat.Any ? def.Label + " · 기록 대기" : def.Label;
+                if (look.Broadcast7) caption = ChartStatGap(stat, ShortenLookBStatLabel(def.Label), compact: true);
+                SetHtText(_htStatName[i], ref _htNameCache[i], caption);
                 SetHtText(_htStatHome[i], ref _htHomeCache[i], ground && !stat.Any ? "" : StatSide(stat, true));
                 SetHtText(_htStatAway[i], ref _htAwayCache[i], ground && !stat.Any ? "" : StatSide(stat, false));
                 _htStatHome[i].style.color = new StyleColor(c.MineHome && stat.HomeLead ? look.Accent : look.Text);
@@ -144,23 +146,7 @@ namespace SeasonReview
                 _htBarHome[i].style.backgroundColor = new StyleColor(homeBar);
                 _htBarAway[i].style.backgroundColor = new StyleColor(awayBar);
 
-                if (ground)
-                {
-                    GroundBarPair(_htBarHome[i], _htBarAway[i], stat, ref _htPctCache[i]);
-                    continue;
-                }
-                if (_htPctCache[i] >= 1000)
-                {
-                    _htBarHome[i].style.position = _htBarAway[i].style.position = Position.Relative;
-                    _htBarHome[i].style.left = _htBarAway[i].style.left = 0;
-                }
-                int hPct = HtBarPercent(stat);
-                if (_htPctCache[i] != hPct)
-                {
-                    _htPctCache[i] = hPct;
-                    _htBarHome[i].style.width = new StyleLength(new Length(hPct < 0 ? 0 : hPct, LengthUnit.Percent));
-                    _htBarAway[i].style.width = new StyleLength(new Length(hPct < 0 ? 0 : 100 - hPct, LengthUnit.Percent));
-                }
+                GroundBarPair(_htBarHome[i], _htBarAway[i], stat, ref _htPctCache[i]);
             }
             SetHtDisplay(_htStats, shownStats > 0);
 
@@ -200,7 +186,7 @@ namespace SeasonReview
 
         private static string HtAdvice(LiveMatch.Detail d, int proof, bool mineHome)
         {
-            if (proof < 0) return "양 팀 비교 기록 미집계";
+            if (proof < 0) return "양 팀 기록이 들어오면 전반을 비교해요";
             var pair = HtStatOf(d, proof);
             string us = StatSide(pair, mineHome), them = StatSide(pair, !mineHome);
             string verdict = us == them ? "동일" : (pair.Home > pair.Away) == mineHome ? "우리 우세" : "상대 우세";
@@ -213,26 +199,45 @@ namespace SeasonReview
             return LiveMatch.ReadStat(d?.hStats, d?.aStats, def.Key1, def.Key2, (byte)(def.Kind == 1 ? 2 : 0), def.Kind == 2);
         }
 
-        // Negative means no comparison. Do not paint an advantage when one side is missing.
-        private static int HtBarPercent(in LiveMatch.StatSnap s) =>
-            !s.Both || s.Home + s.Away <= 0 ? -1 :
-            Mathf.Clamp(Mathf.RoundToInt((float)(100 * s.Home / (s.Home + s.Away))), 0, 100);
-
-        // Same home/away order at HT and FT. Both halves have a common
-        // maximum. No pair or two zeroes leaves both tracks empty.
-        private static void GroundBarPair(VisualElement home, VisualElement away, in LiveMatch.StatSnap stat, ref int cache)
+        // Compare the rounded values the reader actually sees. A percentage
+        // difference is in points. Keep the original sides on very narrow rows.
+        private static string ChartStatGap(in LiveMatch.StatSnap pair, string label, bool compact = false)
         {
-            double high = stat.Both && stat.Home >= 0 && stat.Away >= 0 ? Math.Max(stat.Home, stat.Away) : 0;
-            int h = high > 0 ? Mathf.RoundToInt((float)(stat.Home * 49 / high)) : 0;
-            int a = high > 0 ? Mathf.RoundToInt((float)(stat.Away * 49 / high)) : 0;
-            int key = 1000 + 50 * h + a;
+            if (!pair.Both || pair.Home < 0 || pair.Away < 0 || label.Length > 3 ||
+                !double.IsFinite(pair.Home) || !double.IsFinite(pair.Away)) return label;
+            double h = Math.Round(pair.Home, pair.Decimals), a = Math.Round(pair.Away, pair.Decimals);
+            double gap = Math.Abs(h - a);
+            if (gap >= 1000 || (compact && (pair.Decimals > 0 || gap >= 100))) return label;
+            return label + " 차" + FormatStatNumber(gap, pair.Decimals, false) + (pair.Percent ? "p" : "");
+        }
+
+        // The same scale in the live board, halftime, result and recap.
+        // Each side starts at centre. Missing readings and 0 vs 0 have no fill.
+        private static (float Home, float Away) ChartExtents(in LiveMatch.StatSnap pair)
+        {
+            if (!pair.Both || pair.Home < 0 || pair.Away < 0) return default;
+            double high = Math.Max(pair.Home, pair.Away);
+            if (!(high > 0) || !double.IsFinite(high)) return default;
+            return ((float)(pair.Home / high), (float)(pair.Away / high));
+        }
+
+        private static Color ChartOpponent(InFmLook look) => look.Broadcast7 ? look.Assist : look.OpponentEdge;
+
+        private static void GroundBarPair(VisualElement home, VisualElement away, in LiveMatch.StatSnap stat, ref int cache) =>
+            ChartPair(home, away, ChartExtents(stat), ref cache);
+
+        private static void ChartPair(VisualElement home, VisualElement away, (float Home, float Away) extent, ref int cache)
+        {
+            // Hundredths of a percentage point, reserving 2% for the centre gap.
+            int h = Mathf.RoundToInt(extent.Home * 4900f), a = Mathf.RoundToInt(extent.Away * 4900f);
+            int key = 4901 * h + a;
             if (key == cache) return;
             cache = key;
             home.style.position = away.style.position = Position.Absolute;
-            home.style.left = new StyleLength(Length.Percent(49 - h));
-            away.style.left = new StyleLength(Length.Percent(51));
-            home.style.width = new StyleLength(Length.Percent(h));
-            away.style.width = new StyleLength(Length.Percent(a));
+            home.style.left = new StyleLength(Length.Percent(49f - h / 100f));
+            away.style.left = new StyleLength(Length.Percent(51f));
+            home.style.width = new StyleLength(Length.Percent(h / 100f));
+            away.style.width = new StyleLength(Length.Percent(a / 100f));
         }
 
         private static void PickHtPlayers(List<LiveMatch.Man> men, out LiveMatch.Man best, out LiveMatch.Man warn)
@@ -261,6 +266,8 @@ namespace SeasonReview
         {
             string value = m.rating is double rv && rv > 0 ? rv.ToString("0.0", CultureInfo.InvariantCulture) : "";
             if (m.cond.HasValue) value += (value.Length > 0 ? " · " : "") + m.cond.Value.ToString(CultureInfo.InvariantCulture) + "%";
+            if (m.shots > 0 && m.onTarget >= 0 && m.onTarget <= m.shots && !(showCard && m.yellow))
+                value += (value.Length > 0 ? " · " : "") + $"유효 {m.onTarget}/{m.shots}";
             return showCard && m.yellow ? (value.Length > 0 ? "경고 · " + value : "경고") : value;
         }
 
@@ -345,7 +352,7 @@ namespace SeasonReview
                 var wrap = new VisualElement { pickingMode = PickingMode.Ignore };
                 wrap.style.flexBasis = new StyleLength(Length.Percent(50f));
                 wrap.style.minWidth = new StyleLength(9.4f * fs);
-                Pad(wrap, 6f * u, 4f * u);
+                Pad(wrap, 6f * u, 3f * u);
                 wrap.style.flexGrow = new StyleFloat(1f);
                 wrap.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
                 var nums = MakeHtRow();
@@ -355,14 +362,13 @@ namespace SeasonReview
                 nums.Add(_htStatAway[i] = GoalLabel("", Mathf.Max(fs, 16f * u), look.Text, bold: true));
 
                 var track = MakeHtRow();
-                track.style.height = new StyleLength(4f * u);
+                track.style.height = new StyleLength(6f * u);
                 track.style.marginTop = new StyleLength(2f * u);
                 _htBarHome[i] = new VisualElement { pickingMode = PickingMode.Ignore };
-                _htBarHome[i].style.height = new StyleLength(4f * u);
-                _htBarHome[i].style.marginRight = new StyleLength(2f * u);
+                _htBarHome[i].style.height = new StyleLength(6f * u);
                 _htBarHome[i].style.flexShrink = new StyleFloat(1f);
                 _htBarAway[i] = new VisualElement { pickingMode = PickingMode.Ignore };
-                _htBarAway[i].style.height = new StyleLength(4f * u);
+                _htBarAway[i].style.height = new StyleLength(6f * u);
                 _htBarAway[i].style.flexShrink = new StyleFloat(1f);
                 Round(_htBarHome[i], 2f * u); Round(_htBarAway[i], 2f * u);
                 track.Add(_htBarHome[i]); track.Add(_htBarAway[i]);
@@ -451,8 +457,8 @@ namespace SeasonReview
             {
                 _htStatName[i].style.color = new StyleColor(look.Dim);
                 _htStatHome[i].style.color = _htStatAway[i].style.color = new StyleColor(look.Text);
-                _htBarHome[i].style.backgroundColor = new StyleColor(_htMineHome ? look.Accent : look.Id == "g" ? look.OpponentEdge : look.Muted);
-                _htBarAway[i].style.backgroundColor = new StyleColor(!_htMineHome ? look.Accent : look.Id == "g" ? look.OpponentEdge : look.Muted);
+                _htBarHome[i].style.backgroundColor = new StyleColor(_htMineHome ? look.Accent : (look.Id == "g" || look.Broadcast7) ? ChartOpponent(look) : look.Muted);
+                _htBarAway[i].style.backgroundColor = new StyleColor(!_htMineHome ? look.Accent : (look.Id == "g" || look.Broadcast7) ? ChartOpponent(look) : look.Muted);
             }
             _htBestRow.style.backgroundColor = _htWarnRow.style.backgroundColor = new StyleColor(look.Cell);
             _htBestName.style.color = _htWarnName.style.color = new StyleColor(look.Text);

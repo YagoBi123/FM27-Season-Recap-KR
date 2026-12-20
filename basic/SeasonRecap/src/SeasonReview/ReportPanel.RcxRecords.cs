@@ -248,8 +248,15 @@ namespace SeasonReview
                 var row = RxLine(card, RxRow + 6f);
                 RxLabel(row, goals.Label, RxRecordText, TextColor, true, 1f);
                 var bars = RxStack(row, 1.65f, 4f);
-                RxBar(RxLine(bars, 6f), goals.Scored / (float)max, SeasonInk("good"), 5f);
-                RxBar(RxLine(bars, 6f, 3f), goals.Conceded / (float)max, SeasonInk("bad"), 5f);
+                var track = RxLine(bars, 8f);
+                track.style.backgroundColor = new StyleColor(RxSurface.CardBorder);
+                var scored = BandBox(track);
+                var conceded = BandBox(track);
+                scored.style.height = conceded.style.height = new StyleLength(RxUnit(8f));
+                scored.style.backgroundColor = new StyleColor(SeasonInk("good"));
+                conceded.style.backgroundColor = new StyleColor(SeasonInk("bad"));
+                int stamp = -1;
+                ChartPair(scored, conceded, (goals.Scored / (float)max, goals.Conceded / (float)max), ref stamp);
                 RxLabel(row, $"{goals.Scored} / {goals.Conceded}", RxRecordText, TextColor, true, 1.3f, true);
                 int diff = goals.Scored - goals.Conceded;
                 RxLabel(row, diff.ToString("+0;-0;0", System.Globalization.CultureInfo.InvariantCulture),
@@ -490,18 +497,29 @@ namespace SeasonReview
             var chart = RxCard(host, "이적료와 평점", RxGap, values.Count + "건");
             var graph = RxLine(chart, _rxGraphics ? 130f : 94f);
             graph.style.backgroundColor = new StyleColor(RxSurface.TabBg);
+            // Put the guides on the same coordinate system as the dot centres.
+            for (int i = 0; i < 3; i++)
+            {
+                var guide = BandBox(graph);
+                guide.style.top = new StyleLength(Length.Percent(7f + i * 43f));
+                guide.style.left = guide.style.right = new StyleLength(Length.Percent(3f));
+                guide.style.height = new StyleLength(RxUnit(1f));
+                guide.style.backgroundColor = new StyleColor(RxSurface.CardBorder);
+            }
             foreach (var point in values)
             {
                 var dot = new VisualElement { pickingMode = PickingMode.Ignore };
                 dot.style.position = new StyleEnum<Position>(Position.Absolute);
-                dot.style.left = new StyleLength(Length.Percent(2f + 95f * (float)(point.Fee / maximum)));
-                dot.style.top = new StyleLength(Length.Percent(4f + 85f * (float)((top - point.Rating) / (top - bottom))));
-                dot.style.width = dot.style.height = new StyleLength(RxUnit(7f));
-                dot.style.backgroundColor = new StyleColor(SeasonGold);
-                Round(dot, RxUnit(4f));
+                dot.style.left = new StyleLength(Length.Percent(3f + 94f * (float)(point.Fee / maximum)));
+                dot.style.top = new StyleLength(Length.Percent(7f + 86f * (float)((top - point.Rating) / (top - bottom))));
+                float radius = RxUnit(point.Fee == maximum ? 5f : 3.5f);
+                dot.style.marginLeft = dot.style.marginTop = new StyleLength(-radius);
+                dot.style.width = dot.style.height = new StyleLength(2f * radius);
+                dot.style.backgroundColor = new StyleColor(point.Fee == maximum ? SeasonGold : DimColor);
+                Round(dot, radius);
                 graph.Add(dot);
             }
-            RxPair(chart, "가로  0 ~ " + largestLabel, "세로  " + RxFlowRate(bottom) + " ~ " + RxFlowRate(top), 0);
+            RxPair(chart, "이적료  0 ~ " + largestLabel, "평점  " + RxFlowRate(bottom) + " ~ " + RxFlowRate(top), 0);
         }
 
 
@@ -554,7 +572,7 @@ namespace SeasonReview
                     BookCell(row, t.Loan ? "임대" : t.Fee > 0 ? "이적" : "자유 계약", .95f, false, DimColor);
                     var amount = RxStack(row, 1.5f);
                     BookCell(RxLine(amount, 17f), BookFee(Math.Max(0, t.Fee)), 1f, true, tone, true);
-                    if (t.Fee > 0) RxBar(RxLine(amount, 4f), (float)(t.Fee / highest), tone, 3f);
+                    if (t.Fee > 0) RxBar(RxLine(amount, 4f), (float)(t.Fee / highest), tone, 4f);
                     PlayerSeason player = null;
                     if (entry.Incoming && t.PersonId.HasValue && !string.IsNullOrWhiteSpace(t.Player))
                     {

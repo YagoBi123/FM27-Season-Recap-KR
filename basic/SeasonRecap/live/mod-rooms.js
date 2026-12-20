@@ -1,11 +1,11 @@
 /* 야고비 6 방 메뉴 · 기존 화면/탭을 재사용. 1~6 방, [ ] 탭. */
-(function () {
-  'use strict';
-  var Y = window.YG; if (!Y || window.__yRooms) return; window.__yRooms = true;
-  var S = Y.state;
+(function(){
+'use strict';
+var Y=window.YG;if(!Y || window.__yRooms)return;window.__yRooms=true;
+var S=Y.state;
   // [탭 키(navGo), 이름, (선택) 이 탭이 켜진 상태인지 판별]
-  var ROOMS = [
-    { k: 'today', n: '홈', key: '1', tabs: [['now', '오늘']] },
+  var ROOMS=[
+{k:'today',n: '홈', key: '1', tabs: [['now', '오늘']] },
     { k: 'match', n: '매치센터', key: '2', tabs: [['game', '경기 중'], ['matches', '일정 · 리포트'], ['comps', '참가 대회']] },   // comp-hub-v1
     // 묶음 탭의 4번째 칸은 #v6sub 목록. 이전 desk 링크는 navGo에서 변환.
     { k: 'squad', n: '선수단', key: '3', tabs: [['squad@now', '한눈에'], ['squad@list', '선수', 0, [['squad@list', '📋 목록'], ['squad@xi', '⭐ 베스트 11 · TOP 3'], ['squad@mins', '⏱️ 출전 시간'], ['squad@grow', '📈 성장 기록']]], ['tactic', '전술'], ['desk@check', '스쿼드 플랜', 0, [['desk@check', '🩺 뎁스 · 나이'], ['desk@alert', '📝 계약'], ['desk@value', '💷 주급 · 팔 선수']]], ['training', '훈련'], ['youth', '아카데미']] },
@@ -296,26 +296,27 @@
     }
     if (top && lastPage !== (S.rvPage || 'home')) {
       var b = nav.querySelector('.on');
-      if (b) { lastPage = b.dataset.rv; b.scrollIntoView({block:'nearest',inline:'nearest',container:'nearest'}); }
+      if(b){lastPage=b.dataset.rv;requestAnimationFrame(()=>b.scrollIntoView({block:'nearest',inline:'nearest',container:'nearest'}))}
     }
   }
   smallReview.addEventListener('change', reviewTabs);
-  function narrowNow() { try { var z = parseFloat(document.body.style.zoom) || 1; return window.innerWidth / z <= 1150; } catch (e) { return false; } }
+  function narrowNow(){return innerWidth/(parseFloat(document.body.style.zoom)||1)<=1150}
   var NARROW = null;
   window.addEventListener('resize', function () { var n = narrowNow(); if (n !== NARROW) { NARROW = n; if (on()) draw(); } });
-  function leadCard() {
-    try {
-      var v = document.querySelector('.view.on'); if (!v) return;
-      var cur = v.querySelector('.card.v6-lead'); if (cur && cur.offsetParent) return;
-      var cs = v.querySelectorAll('.card'), pick = null;
-      for (var i = 0; i < cs.length && i < 12; i++) { if (cs[i].offsetParent && cs[i].querySelector('h3')) { pick = cs[i]; break; } }
-      if (cur && cur !== pick) cur.classList.remove('v6-lead');
-      if (pick) pick.classList.add('v6-lead');
+  function leadCard(){
+    try{
+      let v=document.querySelector('.view.on');
+      if(!v||v.matches('body.y5-match-short :is(#view-game,#view-matches),.yd-under'))return;
+      let cur=v.querySelector('.card.v6-lead');if(cur?.offsetParent)return;
+      let cs=v.querySelectorAll('.card'),pick;
+      for(let i=0;cs[i]&&i<12;i++)if(cs[i].querySelector('h3')&&cs[i].offsetParent){pick=cs[i];break}
+      if(cur!=pick)cur?.classList.remove('v6-lead');
+      pick?.classList.add('v6-lead');
     } catch (e) { }
   }
   // Tint only the logo glow and active room indicator.
   var CT = { k: null };
-  function artWanted() { try { return localStorage.getItem('yagobi.art') !== 'off'; } catch (e) { return true; } }
+  function artWanted(){try{return localStorage.getItem('yagobi.art') !== 'off'; } catch (e) { return true; } }
   function clubTintOn() { try { return localStorage.getItem('yagobi.clubtint') !== 'off'; } catch (e) { return true; } }
   function clubTintColor(hex, theme) {
     if (!/^#[0-9a-f]{6}$/i.test(hex || '')) return '';
@@ -351,7 +352,7 @@
     var fb = document.querySelector('#v6rooms .v6fold'), foldLabel = fo ? '메뉴 펼치기' : '메뉴 접기 (아이콘만, 본문이 넓어져요)', expanded = fo ? 'false' : 'true';
     if (fb && fb.title !== foldLabel) fb.title = foldLabel;
     if (fb && fb.getAttribute('aria-expanded') !== expanded) fb.setAttribute('aria-expanded', expanded);
-    var lay = layout(); document.body.classList.toggle('yl', lay === 'lite'); sheet('v6-base', true); sheet('v6-read', true); sheet('v6-lite', lay === 'lite'); sheet('v6-polish', true); sheet('v6-dense', true); clubTint(true); leadCard();
+    var lay = layout(); document.body.classList.toggle('yl', lay === 'lite'); sheet('v6-base', true); sheet('v6-read', true); sheet('v6-lite', lay === 'lite'); sheet('v6-polish', true); sheet('v6-dense', true); clubTint(true);requestAnimationFrame(leadCard);
     var key = curKey(), r = roomOf(key), live = false;
     sheet('v6-bcast', !!r);
     try { var lm = S.data && S.data.liveMatch && S.data.liveMatch.match; live = !!(lm && lm.live && !lm.done && !/^\s*full\s*-?\s*time\s*$/i.test(String(lm.period || ''))); } catch (e) { }   // pso-ft-v1: FM's FullTime ends the LIVE chip too
@@ -459,7 +460,7 @@
     if (!on()) { bar?.remove(); return; }
     var list = [];
     if (v && S.view === 'now') {
-      var stop = v.querySelector(':scope > .card.hh, :scope > .gx7-today, :scope > .card.today, :scope > .card.livematch, :scope > .cols, :scope > .card.brief, :scope > .gpt-home, :scope > .g61');   // gfx61-home-v1: the 6.1 summary box is the first card, not a notice   // gpt-today-v1: GPT 홈 배치 묶음은 알림 접기에 안 들어가요
+      var stop = v.querySelector(':scope > :is(.ib-top,.card.hh,.gx7-today,.card.today,.card.livematch,.cols,.card.brief,.gpt-home,.g61)');   // gfx61-home-v1: the 6.1 summary box is the first card, not a notice   // gpt-today-v1: GPT 홈 배치 묶음은 알림 접기에 안 들어가요
       for (var e = v.firstElementChild; e && e !== stop; e = e.nextElementSibling) if (!e.matches('style,script,#ys-check,[data-nav="nsp@plan"],.ycfront,.locker-home,.mp-cover,.yb-welcome,.pm-home,.cap-box') && !e.querySelector(':scope > .yb-welcome') && !e.hidden && (e.textContent || '').trim()) list.push(e);
       [].forEach.call(v.querySelectorAll(':scope > .nf'), function (x) { if (list.indexOf(x) < 0) x.classList.remove('nf'); });
       if (!NF.mo && window.MutationObserver) { NF.mo = new MutationObserver(function () { if (NF.t) return; NF.t = requestAnimationFrame(function () { NF.t = 0; nfold(); }); }); NF.mo.observe(v, { childList: true }); }
@@ -578,25 +579,23 @@
     put=(k,v)=>localStorage.setItem(k,v),put7=(k,v)=>put(five+'.'+k,v),
     skip7=()=>S.data?.archive||S.mode==='report'||/[?&](mini|overlay|note|win|report|review|break|only)=/.test(location.search);
   function preview(){try{return read(five)==='1'}catch{return false}}
-  function theme7(){
-    try{if(preview())return get7('skin')||read(ui)||classic}catch{}
-    return 'legacy'
-  }
-  function sync7(){
-    const id=theme7(),old=$('y7style');
-    document.documentElement.dataset.y7skin=id;
-    if(id===seven&&!old){
-      const l=document.createElement('link');l.id='y7style';l.rel='stylesheet';l.href='/v6-yg5seven.css';
-      l.onerror=()=>{l.remove();if(theme7()!==seven)return;if(!sync7.retried){sync7.retried=1;setTimeout(sync7,2000);return}Y.toast?.('⚠','새 야고비 테마를 불러오지 못했어요','먹빛으로 보여 줄게요. 다음에 켤 때 다시 시도해요.');document.documentElement.dataset.y7skin=classic;Y.uiSkin(classic)};
-      document.head.appendChild(l)
-    }else if(id!==seven)old?.remove()
-  }
-  function publish7(){
+	function theme7(){
+		try{if(preview())return get7('skin')||read(ui)||classic}catch{}
+		return 'legacy'
+	}
+	function sync7(){
+		const id=theme7(),old=$('y7style');
+		document.documentElement.dataset.y7skin=id;
+		if(id===seven&&!old){
+			const l=document.createElement('link');l.id='y7style';l.rel='stylesheet';l.href='/v6-yg5seven.css';
+			l.onerror=()=>{l.remove();if(theme7()!==seven)return;if(!sync7.retried){sync7.retried=1;setTimeout(sync7,2000);return}Y.toast?.('⚠','새 야고비 테마를 불러오지 못했어요','먹빛으로 보여 줄게요. 다음에 켤 때 다시 시도해요.');document.documentElement.dataset.y7skin=classic;Y.uiSkin(classic)};
+			document.head.appendChild(l)
+		}else if(id!==seven)old?.remove()
+	}
+	function publish7(){
     if(!S.data?.club||S.data.archive||S.mode==='report')return;
-    Y.loadMod('ovck',()=>{
-      const k=theme7();
-      Y.mods.ovck?.syncShell?.(['split-time','season-pass','legacy',classic].includes(k)?k:seven)?.catch(()=>{})
-    })
+    Y.loadMod('ovck',()=>{const k=theme7();
+      Y.mods.ovck?.syncShell?.(k)?.catch(()=>{})})
   }
   let retry7=true,joining,retryAt=0,fails=0,pending7,queued7;
   function finish7(){
@@ -656,7 +655,6 @@
     if(pending7)return finish7();
     try{
       const old=read(ui),active=preview()&&get7('skin'),back=get7('backSkin')===town,empty=!old||old==='default';
-      // Auto-switch has no lastSkin.
       const restore=back&&empty&&(!active||active===seven)&&get7('lastSkin')!==seven;
       const chosen=active!==seven&&(back||old===town)&&active;
       if(get7('release')!=='7'){
@@ -673,7 +671,7 @@
       const id=e.detail.id||'default';
       if(id!==read(ui)||id==='default'&&theme7()!==town)return;
       if(id!==town&&pending7)retry7=pending7=false;
-      put7('skin',id);sync7()
+      if(theme7()!==id){put7('skin',id);sync7();publish7()}
     }catch{}
   });
   function connect5(id,auto){

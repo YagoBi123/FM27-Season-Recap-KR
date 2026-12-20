@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.RegularExpressions;
@@ -38,6 +39,11 @@ namespace SeasonReview
         private float _cbTeamPadNorm, _cbTeamPadCrest, _cbClockPadNorm, _cbClockPadPill;
         private bool _cbMineHome, _cbMineSet, _cbNamesSet, _cbWasFlashing, _cbFlashResolved, _cbFlashLineDirty, _cbUserBgApplied, _cbHomeHasCrest, _cbAwayHasCrest;
         private readonly LiveMatch.StatSnap[] _cbStatBuf = new LiveMatch.StatSnap[6];
+        private int _cbFixture = -1;
+        private ComboNews _cbNews;
+        private string _cbNewsLine;
+        private HashSet<int> _cbSeen, _cbPrevious, _cbOlder;
+        private readonly record struct ComboNews(int Step, int H, int A, bool Held, string Legacy);
 
         private static readonly Regex ComboHighlightRe = new(
             @"(\d+위(?:\s*[▲▼]\d+)?|시즌\s*\d+호|\d+승\s*\d+무\s*\d+패|\d+\s*:\s*\d+|\d+분|결승|준결승|승격|우승|[▲▼]\d+)",
@@ -97,6 +103,7 @@ namespace SeasonReview
             }
         }
 
+        private string _cbLookId;
         private void BuildComboBoardContent(VisualElement box, InFmLook look, Color edge)
         {
             long t0 = Stopwatch.GetTimestamp();
@@ -126,7 +133,8 @@ namespace SeasonReview
 
             box.style.paddingLeft = box.style.paddingRight = box.style.paddingTop = box.style.paddingBottom = new StyleLength(0f);
             box.style.borderTopWidth = box.style.borderRightWidth = box.style.borderBottomWidth = box.style.borderLeftWidth = new StyleFloat(1f);
-            box.style.backgroundColor = new StyleColor(_sevenId != null && PieceId("top") == _sevenId ? _sevenLook.Head : Set51.Head);
+            _cbLookId = null;
+            box.style.backgroundColor = new StyleColor(look.Modern ? look.Head : Set51.Head);
             Round(box, ComboPx(5.5f));
 
             _barTopBand = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -351,8 +359,18 @@ namespace SeasonReview
         {
             if (_cbTopRow == null) return;
 
-            if (c.Home != _cbMatchHome || c.Away != _cbMatchAway)
+            if (_cbFixture != OverlayMatchSerial || c.Home != _cbMatchHome || c.Away != _cbMatchAway)
             {
+                if (_cbFixture != OverlayMatchSerial)
+                {
+                    _cbFixture = OverlayMatchSerial;
+                    var recycle = _cbOlder;
+                    _cbOlder = _cbPrevious;
+                    _cbPrevious = _cbSeen;
+                    _cbSeen = recycle ?? new HashSet<int>();
+                    _cbSeen.Clear();
+                }
+                _cbLastCtx = null; _cbNewsLine = null;
                 _cbMatchHome = c.Home; _cbMatchAway = c.Away; _cbMatchStart = now;
                 _cbPrevOurGoals = -1;
                 _cbOurGoalFloor = LiveMatch.LastGoalNow(c.MineHome)?.Count ?? 0;
@@ -426,7 +444,9 @@ namespace SeasonReview
             {
                 _cbNextCtxAt = now.AddSeconds(ComboCtxPollSec);
                 if (TryGetBoardCtx(out var fresh) && fresh != null) _cbLastCtx = fresh;
-                if ((_cbLastCtx?.Info?.Length ?? 0) == 0)
+                int turn = ComboStep(now);
+                if (turn % 4 == 0 && (_cbLastCtx?.Info?.Length ?? 0) == 0 &&
+                    (_cbNews.Step != turn || _cbNewsLine == null || _cbNews.H != hs || _cbNews.A != @as))
                     _cbFallbackLine = BuildComboFallbackInfoLine(c, hs, @as, _cbLastCtx?.Kind);
                 polled = true;
             }
@@ -448,18 +468,27 @@ namespace SeasonReview
             bool userBgChanged = !ReferenceEquals(ctx?.UserBg, _cbAppliedUserBg);
             string kind = ctx?.Kind ?? "league";
             var pal = ResolveComboPalette(kind);
-            if (_sevenId != null && PieceId("top") == _sevenId)
+            var desk = PieceLook("top");
+            bool paletteChanged = _cbLookId != desk.Id;
+            _cbLookId = desk.Id;
+            if (desk.Modern)
             {
-                var desk = _sevenLook;
                 pal.TopBg = desk.Head;
                 pal.Border = pal.BotSep = desk.Border;
                 pal.ScoreBg = desk.Bg; pal.ScoreFg = desk.Accent;
-                pal.ClockBg = desk.Cell; pal.ClockFg = desk.Assist;
+                pal.ClockBg = desk.Broadcast7 ? desk.Accent : desk.Cell;
+                pal.ClockFg = desk.Broadcast7 ? desk.OnAccent : desk.Assist;
                 pal.BotBg = desk.Bg; pal.BotFg = desk.Dim;
-                if (kind == "league") pal.TagBg = pal.PillBg = desk.Accent;
+                if (desk.Overlay) pal.HlHex = desk.Id switch { "ov-b" => "#6af2cb", "ov-c" => "#9a2034", _ => "#ffc253" };
+                else if (desk.Light) pal.HlHex = "#143f87";
+                if (kind == "league")
+                {
+                    pal.TagBg = pal.PillBg = desk.Accent;
+                    pal.TagFg = pal.PillFg = desk.OnAccent;
+                }
             }
 
-            if (verOrSideChanged || flashChanged || userBgChanged)
+            if (paletteChanged || verOrSideChanged || flashChanged || userBgChanged)
             {
                 _cbAppliedVersion = ver;
                 _cbMineHome = mineHome;
@@ -468,7 +497,8 @@ namespace SeasonReview
 
                 Color yellow = Set51.Gold, darkInk = Set51.Ink;
 
-                // UserBg stretches across the top row; when present (and not flashing), child fills clear so the image shows through.
+                // Keep a translucent ink plate under text even on a custom white image.
+                var plate = Pc(10, 22, 42, .78f);
                 var ubg = ctx?.UserBg;
                 if (userBgChanged)
                 {
@@ -490,7 +520,7 @@ namespace SeasonReview
                 Color borderCol = flashing ? yellow : pal.Border;
                 _barBox.style.borderTopColor = _barBox.style.borderRightColor = _barBox.style.borderBottomColor = _barBox.style.borderLeftColor = new StyleColor(borderCol);
 
-                Color tagBg = flashing ? yellow : (hasBg ? Color.clear : pal.TagBg);
+                Color tagBg = flashing ? yellow : (hasBg ? plate : pal.TagBg);
                 Color tagFg = flashing ? darkInk : (hasBg ? Color.white : pal.TagFg);
                 _cbTagCell.style.backgroundColor = new StyleColor(tagBg);
                 _cbTagLbl.style.color = new StyleColor(tagFg);
@@ -510,21 +540,21 @@ namespace SeasonReview
                 // The lower-contrast tint under the club names uses the same navy as the scorer.
                 Color hFill = Color.Lerp(pal.TopBg, hCol, .22f);
                 Color aFill = Color.Lerp(pal.TopBg, aCol, .22f);
-                _cbHomeCell.style.backgroundColor = new StyleColor(hasBg ? Color.clear : hFill);
-                _cbAwayCell.style.backgroundColor = new StyleColor(hasBg ? Color.clear : aFill);
+                _cbHomeCell.style.backgroundColor = new StyleColor(hasBg ? plate : hFill);
+                _cbAwayCell.style.backgroundColor = new StyleColor(hasBg ? plate : aFill);
                 _cbHomeCell.style.borderBottomColor = new StyleColor(hasBg ? Color.clear : hCol);
                 _cbAwayCell.style.borderBottomColor = new StyleColor(hasBg ? Color.clear : aCol);
                 _cbHomeKit.style.backgroundColor = new StyleColor(hKit);
                 _cbAwayKit.style.backgroundColor = new StyleColor(aKit);
-                _cbHomeName.style.color = new StyleColor(hasBg ? Color.white : EnsureContrast(Set51.Text, hFill, 4.5f, false));
-                _cbAwayName.style.color = new StyleColor(hasBg ? Color.white : EnsureContrast(Set51.Text, aFill, 4.5f, false));
+                _cbHomeName.style.color = new StyleColor(hasBg ? Color.white : EnsureContrast(desk.Modern ? desk.Text : Set51.Text, hFill, 4.5f, desk.Light));
+                _cbAwayName.style.color = new StyleColor(hasBg ? Color.white : EnsureContrast(desk.Modern ? desk.Text : Set51.Text, aFill, 4.5f, desk.Light));
 
-                Color scBg = flashing ? yellow : (hasBg ? Color.clear : pal.ScoreBg);
+                Color scBg = flashing ? yellow : (hasBg ? plate : pal.ScoreBg);
                 Color scFg = flashing ? darkInk : (hasBg ? yellow : pal.ScoreFg);
                 _cbScoreCell.style.backgroundColor = new StyleColor(scBg);
                 _cbHsLbl.style.color = _cbDashLbl.style.color = _cbAsLbl.style.color = new StyleColor(scFg);
 
-                _cbClockCell.style.backgroundColor = new StyleColor(hasBg ? Color.clear : (flashing ? Set51.Ink : pal.ClockBg));
+                _cbClockCell.style.backgroundColor = new StyleColor(hasBg ? plate : (flashing ? Set51.Ink : pal.ClockBg));
                 _cbClockLbl.style.color = new StyleColor(hasBg || flashing ? Set51.Text : pal.ClockFg);
 
                 string pill = ctx?.Pill ?? "";
@@ -554,7 +584,9 @@ namespace SeasonReview
 
             // Bottom line rotation (every 15 s) or 2 s our-goal flash line; falls back to live match line when ctx.Info is empty.
             int infoLen = ctx?.Info?.Length ?? 0;
-            int infoIdx = infoLen > 0 ? (int)(Math.Max(0.0, (now - _cbMatchStart).TotalSeconds) / ComboInfoRotateSec) % infoLen : -1;
+            int step = ComboStep(now);
+            // Every fourth slot retains the full legacy rotation, including its live fallback.
+            int infoIdx = step % 4 != 0 ? -3 - step % 4 : infoLen > 0 ? step / 4 % infoLen : -1;
             if (flashing)
             {
                 if (flashChanged || _cbFlashLineDirty)
@@ -565,12 +597,17 @@ namespace SeasonReview
                     _cbBotRow.style.display = fl.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
                 }
             }
-            else if (verOrSideChanged || flashChanged || infoIdx != _cbInfoIdx || (infoIdx < 0 && polled))
+            else if (verOrSideChanged || flashChanged || infoIdx != _cbInfoIdx || polled)
             {
                 _cbInfoIdx = infoIdx;
-                string rawLine = (infoIdx >= 0 && ctx?.Info != null && infoIdx < ctx.Info.Length)
+                string legacy = infoIdx < -2 ? null
+                    : (infoIdx >= 0 && ctx?.Info != null && infoIdx < ctx.Info.Length)
                     ? (ctx.Info[infoIdx] ?? "")
                     : (_cbFallbackLine ?? "");
+                var before = _cbNewsLine;
+                string rawLine = ComboNewsLine(step, legacy);
+                if (!flashChanged && !paletteChanged && rawLine == before && _cbInfoCache != null &&
+                    _cbBotRow.style.display != DisplayStyle.None) return;
                 string richLine = FormatComboRichInfo(rawLine, pal.HlHex, isFlash: false);
                 SetComboRichText(_cbInfoLbl, ref _cbInfoCache, richLine);
                 _cbBotRow.style.display = richLine.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
@@ -615,6 +652,169 @@ namespace SeasonReview
             return ComboHighlightRe.Replace(clean, $"<color={hlHex}>$1</color>");
         }
 
+        private int ComboStep(DateTime now) => (int)(Math.Max(0.0, (now - _cbMatchStart).TotalSeconds) / ComboInfoRotateSec);
+
+        // Cache a selected sentence for a rotation. A goal correction or spoiler hold overrides it.
+        private string ComboNewsLine(int step, string legacy)
+        {
+            var m = LiveMatch.MatchNow;
+            bool held = m == null || !m.live || InFmStatsHeld || m.replay == "True" ||
+                (_ifDelay > 0 && (_igSpoilH != _cbHsInt || _igSpoilA != _cbAsInt));
+            int hs = held ? -1 : _cbHsInt, away = held ? -1 : _cbAsInt;
+            var news = new ComboNews(step, hs, away, held, held ? null : legacy);
+            if (_cbNewsLine != null && _cbNews == news) return _cbNewsLine;
+            _cbNews = news;
+            int bank = Math.Max(0, _cbFixture) % 3, slot = step % 4;
+            int minute = FirstMinuteNumber(_cbMinRaw);
+            string home = ShortClub(_cbMatchHome), visitor = ShortClub(_cbMatchAway);
+            string when = minute is > 0 and <= 150 ? $"{minute}분 기준 · " : "";
+            if (!held && TryComboNews(legacy)) return _cbNewsLine;
+
+            // Only actual, released events from the two live incident lists can enter this strip.
+            if (!held && minute >= 0)
+            {
+                int slice = Math.Min(m.cs ?? int.MaxValue, m.lcs ?? int.MaxValue);
+                for (int side = 0; side < 2; ++side)
+                {
+                    var incidents = side == 0 ? m.hInc : m.aInc;
+                    if (incidents == null) continue;
+                    for (int i = incidents.Count - 1; i >= 0; i--)
+                    {
+                        var evt = incidents[i];
+                        if (evt == null || string.IsNullOrWhiteSpace(evt.p) || Whole(evt.slice) > slice) continue;
+                        int at = FirstMinuteNumber(evt.time);
+                        if (at < 0 || at > minute || at < minute - 7) continue;
+                        string type = evt.type ?? "";
+                        string what = type is "YellowCard" or "Yellow Card" or "Yellow" or "경고" ? "경고" :
+                            type is "RedCard" or "Red Card" or "Second Yellow" or "퇴장" ? "퇴장" :
+                            type is "Sub" or "Substitution" or "교체" ? "교체" : null;
+                        if (what == null || what == "교체" && string.IsNullOrWhiteSpace(evt.p2)) continue;
+                        int plus = evt.time.IndexOf('+');
+                        if (plus > 0 && (at == minute && _cbMinRaw.IndexOf('+') < 0 ||
+                            at == minute && FirstMinuteNumber(evt.time.Substring(plus + 1)) >
+                                FirstMinuteNumber(_cbMinRaw.Substring(_cbMinRaw.IndexOf('+') + 1)))) continue;
+                        string mark = FormatMinute(evt.time);
+                        string team = side == 0 ? home : visitor;
+                        string who = what == "교체" ? ShortPerson(evt.p) + " ↔ " + ShortPerson(evt.p2) : ShortPerson(evt.p);
+                        if (TryComboNews(bank switch
+                        {
+                            0 => $"{mark} {team} · {what} {who}",
+                            1 => $"{team} {what} · {mark} {who}",
+                            _ => $"{what} 기록 · {who} ({team}, {mark})"
+                        })) return _cbNewsLine;
+                    }
+                }
+            }
+
+            bool scores = hs >= 0 && away >= 0 && FormatKoreanPeriod(_cbPerRaw, _cbMinRaw) != "승부차기";
+            string score = null;
+            if (scores && slot == 1)
+            {
+                string leader = hs > away ? home : visitor;
+                int gap = Math.Abs(hs - away);
+                score = hs == away ? bank switch
+                {
+                    0 => hs == 0 ? "아직 득점 없이 0 : 0" : $"두 팀 모두 {hs}골 · 동점",
+                    1 => $"{home} · {visitor} · {hs} : {away} 균형",
+                    _ => hs == 0 ? "첫 골은 아직 · 0 : 0" : $"나란히 {hs}골씩 기록 중"
+                } : bank switch
+                {
+                    0 => $"{leader} · {gap}골 차 리드",
+                    1 => $"현재 {hs} : {away} · 앞서가는 {leader}",
+                    _ => $"양 팀 합계 {hs + away}골 · {leader} 우세"
+                };
+                if (TryComboNews(score)) return _cbNewsLine;
+            }
+
+            // Prefer a new stat, then compare two stats from this same sample. Never synthesize
+            // a missing side as zero. No reads or formatting on ordinary frames between turns.
+            int n = held ? 0 : LiveMatch.CopyMatchStats(_cbStatBuf);
+            string first = null, sample = null;
+            for (int i = 0; i < n; i++)
+            {
+                var s = _cbStatBuf[(bank + step + i) % n];
+                if (!s.Both || s.Home + s.Away <= 0 || s.Percent && (s.Home > 100 || s.Away > 100)) continue;
+                string label = s.Label, h = ComboValue(s.Home, s), a = ComboValue(s.Away, s);
+                if (i == 0 && slot % 2 != 0 && s.Home != s.Away &&
+                    label is ("슈팅" or "유효 슈팅" or "기회 창출" or "코너킥"))
+                {
+                    string team = s.Home > s.Away ? home : visitor;
+                    int high = (int)Math.Max(s.Home, s.Away);
+                    int total = (int)(s.Home + s.Away), diff = (int)Math.Abs(s.Home - s.Away);
+                    if (TryComboNews(bank switch
+                    {
+                        0 => $"{label} 합계 {total}회 · {team} {diff}회 우세",
+                        1 => $"{team} {label} {high}회 · 양 팀 차이 {diff}회",
+                        _ => $"양 팀 {label} {total}회 중 {high}회는 {team}"
+                    })) return _cbNewsLine;
+                }
+                string line = bank switch
+                {
+                    0 => $"{label} · {home} {h} : {a} {visitor}",
+                    1 => $"{home} {h} · {visitor} {a}   |   {label}",
+                    _ => $"홈 {h}   {label}   원정 {a}"
+                };
+                if (TryComboNews(line)) return _cbNewsLine;
+                if (first == null)
+                {
+                    first = $"{label} {h}:{a}";
+                    sample = line;
+                }
+                else
+                {
+                    string second = $"{label} {h}:{a}";
+                    string pair = bank switch
+                    {
+                        0 => $"홈 : 원정 · {first} / {second}",
+                        1 => $"{first} · {second}   |   홈 : 원정",
+                        _ => $"{home} : {visitor} · {first} · {second}"
+                    };
+                    if (TryComboNews(pair)) return _cbNewsLine;
+                }
+            }
+
+            string comp = string.IsNullOrWhiteSpace(m?.comp) ? m?.stage : m.comp;
+            if (!string.IsNullOrWhiteSpace(comp) && TryComboNews(bank switch
+            {
+                0 => $"오늘의 경기 · {comp}",
+                1 => $"{comp} · {home} 홈 경기",
+                _ => $"{comp} · 원정 {visitor}"
+            })) return _cbNewsLine;
+            string fixture = bank switch
+            {
+                0 => $"홈 {home} · 원정 {visitor}",
+                1 => $"오늘의 대진 · {home} vs {visitor}",
+                _ => $"{visitor} 원정 경기 · 홈팀은 {home}"
+            };
+            if (TryComboNews(fixture)) return _cbNewsLine;
+            // In a quiet spell anchor a snapshot to its actual game minute. If all facts are
+            // unchanged keep the same line rather than inventing changes on a paused clock.
+            string snapshot = sample ?? score ?? (scores ? $"{home} {hs} : {away} {visitor}" : fixture);
+            if (when.Length != 0 && TryComboNews(when + snapshot)) return _cbNewsLine;
+            if (scores && sample != null && when.Length != 0 && TryComboNews(when + (bank switch
+            {
+                0 => $"{home} {hs} : {away} {visitor}",
+                1 => $"홈 {hs}골 · 원정 {away}골",
+                _ => $"{home} {hs}골 · {visitor} {away}골"
+            }))) return _cbNewsLine;
+            return _cbNewsLine = when + snapshot;
+        }
+
+        private static string ComboValue(double value, LiveMatch.StatSnap stat) =>
+            value.ToString(stat.Decimals == 2 ? "0.00" : "0", CultureInfo.InvariantCulture) + (stat.Percent ? "%" : "");
+
+        private bool TryComboNews(string line)
+        {
+            if (string.IsNullOrWhiteSpace(line)) return false;
+            int key = StringComparer.Ordinal.GetHashCode(line);
+            if (_cbPrevious?.Contains(key) == true || _cbOlder?.Contains(key) == true ||
+                _cbSeen == null || _cbSeen.Contains(key)) return false;
+            // At most 3 x 512 hashes. Never retain names, raw incidents or disk history.
+            if (_cbSeen.Count < 512) _cbSeen.Add(key);
+            _cbNewsLine = line;
+            return true;
+        }
+
         private string BuildComboFallbackInfoLine(
             (string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) c,
             int hs, int @as, string kind)
@@ -627,7 +827,7 @@ namespace SeasonReview
                 ? (comp + " · " + stage)
                 : (comp.Length > 0 ? comp : stage);
 
-            if (!spoilerHeld)
+            if (!spoilerHeld && !InFmStatsHeld && det?.replay != "True")
             {
                 var g = LiveMatch.LastGoalNow(c.MineHome) ?? LiveMatch.LastGoalNow(!c.MineHome);
                 if (g.HasValue && g.Value.Count > 0 && !string.IsNullOrWhiteSpace(g.Value.Scorer))
@@ -645,6 +845,7 @@ namespace SeasonReview
                     for (int i = 0; i < sc; i++)
                     {
                         var st = _cbStatBuf[i];
+                        if (!st.Both) continue;
                         if (st.Label == "xG")
                             xgPart = "xG " + st.Home.ToString("0.0", CultureInfo.InvariantCulture) + " : " + st.Away.ToString("0.0", CultureInfo.InvariantCulture);
                         else if (st.Label == "슈팅")

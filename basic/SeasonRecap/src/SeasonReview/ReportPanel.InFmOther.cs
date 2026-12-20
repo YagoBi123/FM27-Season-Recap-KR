@@ -296,7 +296,7 @@ namespace SeasonReview
                 bool scored = _ogScored >= 0 && (_ogScored & (1 << i)) != 0;
                 _ogLabels[2 + i].style.color = new StyleColor(scored ? (stock ? OgRgb(0x78eacf) : look.Accent) : ink);
                 _ogCrestChips[i].style.backgroundColor = new StyleColor(stock ? OgRgb(0x163b41) : look.Head);
-                _ogLabels[5 + i].style.color = new StyleColor(ink);
+                _ogLabels[5 + i].style.color = new StyleColor(look.Id == "b" ? look.HeadText : ink);
             }
         }
 

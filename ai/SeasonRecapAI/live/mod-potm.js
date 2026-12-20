@@ -509,13 +509,13 @@
     var boards = ['g','a','kp','tk','r'].map(k => lgTop(d,k)).filter(b => b.rows.length);
     if (!boards.length) return '';
     var top = boards.find(b => b.key === stat) || boards[0], rows = top.rows, keys = boards.map(b => b.key);
-    var hero = rows.find(function (r) { return r.us; }) || rows[0];
+    var peak=Math.max(...rows.map(r=>r.value)),hero=rows.find(r=>r.us)||rows[0];
     return '<section class="pm-lg"' + paint() + '><div class="pm-lg-h"><h2>' + top.label + ' <small>' + top.title + '</small></h2><span>' +
       esc([d.season, top.league ? d.division : d.club].filter(Boolean).join(' · ')) + '</span></div>' +
       '<div class="pm-tabs" role="group" aria-label="순위 항목">' + keys.map(function (k) {
         return '<button type="button" data-pm-rank="' + k + '" aria-pressed="' + (top.key === k) + '">' + PM_LABEL[k] + '</button>';
       }).join('') + '</div>' + (hero ? '<div class="pm-lg-b"><ol>' + rows.map(function (r) {
-        return '<li' + (r.us ? ' class="us"' : '') + '><i>' + ('0' + r.rank).slice(-2) + '</i><b title="' + esc(r.n) + '">' +
+        return '<li style="--pm-share:' + (r.value / Math.max(1e-9, peak) * 100).toFixed(2) + '%"' + (r.us ? ' class="us"' : '') + '><i>' + ('0' + r.rank).slice(-2) + '</i><b title="' + esc(r.n) + '">' +
           short(r) + '</b><small>' + esc(r.team) + '</small><u>' + (top.key === 'r' ? r.value.toFixed(2) : esc(r.value)) + '</u></li>';
       }).join('') + '</ol><div class="pm-lg-art">' + photo(hero, 'pm-lg-fig') + '<strong>' + short(hero) + '</strong></div></div>' :
         '<p class="pm-no">이 항목의 기록이 아직 없어요.</p>') + '</section>';

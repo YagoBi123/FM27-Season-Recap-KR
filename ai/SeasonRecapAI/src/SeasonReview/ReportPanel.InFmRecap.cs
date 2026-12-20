@@ -9,8 +9,8 @@ namespace SeasonReview {
     internal sealed partial class ReportPanel {
         private const int RecapMaxMatches = 5;
         private sealed class RecapHtSnap {
-            public string MatchPair, ScoreLine, BestName, BestVal, WarnName, WarnVal, SubsLine;
-            public readonly List<(string Label, string Home, string Away, int HomePct, bool HomeLead, bool AwayLead)> Stats = new(4);
+            public string MatchPair, ScoreLine, ShortScore, BestName, BestVal, WarnName, WarnVal, SubsLine;
+            public readonly List<(string Label, string Home, string Away, (float Home, float Away) Extent, bool HomeLead, bool AwayLead)> Stats = new(4);
         }
         private sealed class RecapMatchEntry {
             public string Key, PairKey, HomeClub, AwayClub, ResText, ScoreLine, OppLine, DateText, Comp, MomName, MomVal, AttLine;
@@ -77,13 +77,15 @@ namespace SeasonReview {
         private void CaptureInFmRecapHt((string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) c, LiveMatch.Detail d) {
             string pair = (c.Home ?? "") + "|" + (c.Away ?? "");
             var snap = _recapPendingHt != null && _recapPendingHt.MatchPair == pair ? _recapPendingHt : (_recapPendingHt = new RecapHtSnap { MatchPair = pair });
-            snap.ScoreLine = ShortClub(c.Home) + " " + ScoreText(Whole(c.Hs)) + " - " + ScoreText(Whole(c.As)) + " " + ShortClub(c.Away);
+            snap.ShortScore = string.IsNullOrWhiteSpace(c.Hs) || string.IsNullOrWhiteSpace(c.As) ? null
+                : ScoreText(Whole(c.Hs)) + "–" + ScoreText(Whole(c.As));
+            snap.ScoreLine = ShortClub(c.Home) + " " + (snap.ShortScore ?? "집계 중") + " " + ShortClub(c.Away);
             snap.Stats.Clear();
             for (int i = 0; i < HtStatDefs.Length; i++) {
                 var def = HtStatDefs[i];
                 var stat = HtStatOf(d, i);
                 if (!stat.Any) continue;
-                snap.Stats.Add((def.Label, StatSide(stat, true), StatSide(stat, false), HtBarPercent(stat),
+                snap.Stats.Add((ChartStatGap(stat, ShortenLookBStatLabel(def.Label)), StatSide(stat, true), StatSide(stat, false), ChartExtents(stat),
                     c.MineHome && stat.HomeLead, !c.MineHome && stat.AwayLead));
             }
             PickHtPlayers(d == null ? null : (c.MineHome ? d.hMen : d.aMen), out var best, out var warn);
@@ -120,24 +122,44 @@ namespace SeasonReview {
         private static void AddRecapTop(List<(string Name, string Val)> dst, int rank, LiveMatch.Man m) {
             if (m != null) dst.Add((rank.ToString(CultureInfo.InvariantCulture) + ". " + ShortPerson(m.name), m.rating is double r ? r.ToString("0.0", CultureInfo.InvariantCulture) : "-"));
         }
+        private WeakReference<VisualElement> _paletteRecap;
+        private void RefreshRecapPalette()
+        {
+            if (!Plugin.RecapOnly)
+            {
+                _reviewThemeOverride = false;
+                // Defer to the outer UI tick. A settings refresh may come from the report itself.
+                _reviewPaletteDirty = _open;
+                return;
+            }
+            if (!_open || _paletteRecap == null || !_paletteRecap.TryGetTarget(out var host) || host.parent == null) return;
+            host.Clear();
+            if (_recapOn && !_recapBroken) RenderInFmRecap(host);
+        }
         private void AddInFmRecapSection(VisualElement page) {
             if (_recapBroken || page == null) return;
             if (DateTime.UtcNow >= _ifNextSwitch) { _ifNextSwitch = DateTime.UtcNow.AddSeconds(3); try { SyncInFmSwitches(); } catch (Exception) { } }
             if (!_recapOn) return;
+            var host = new VisualElement();
+            page.Add(host);
+            _paletteRecap = new WeakReference<VisualElement>(host);
+            RenderInFmRecap(host);
+        }
+        private void RenderInFmRecap(VisualElement page) {
             long t0 = Stopwatch.GetTimestamp();
             try {
                 if (!string.IsNullOrWhiteSpace(_model?.Club)) SyncRecapClubOwner(ShortClub(_model.Club));
-                var look = Set51.Standard;
+                var look = _igLook.Modern ? _igLook : Set51.Standard;
                 var edge = look.ResolveClubEdge(Set51.Club(TryGetOurClubColor() ?? look.ClubEdge));
                 var sec = MakeRecapCardBox(edge, look.Bg, 12f, 10f);
                 sec.style.marginTop = new StyleLength(10f);
                 var listWrap = new VisualElement(); listWrap.style.marginTop = new StyleLength(8f);
                 listWrap.style.display = new StyleEnum<DisplayStyle>(_recapFolded ? DisplayStyle.None : DisplayStyle.Flex);
                 Label foldChevron = null;
-                var headBtn = MakeRecapRowButton(Set51.Head, () => { _recapFolded = !_recapFolded; listWrap.style.display = new StyleEnum<DisplayStyle>(_recapFolded ? DisplayStyle.None : DisplayStyle.Flex); if (foldChevron != null) foldChevron.text = _recapFolded ? "펼치기 ▼" : "접기 ▲"; });
-                headBtn.Add(GoalLabel("최근 경기", 19f, look.Text, bold: true));
-                var cntLbl = GoalLabel("  ·  최근 " + ScoreText(_recapMatches.Count) + "경기 보관", 18f, look.Accent, bold: true); cntLbl.style.flexGrow = new StyleFloat(1f);
-                foldChevron = GoalLabel(_recapFolded ? "펼치기 ▼" : "접기 ▲", 18f, look.Dim, bold: true);
+                var headBtn = MakeRecapRowButton(look.Id == "muk" ? Set51.Head : look.Head, () => { _recapFolded = !_recapFolded; listWrap.style.display = new StyleEnum<DisplayStyle>(_recapFolded ? DisplayStyle.None : DisplayStyle.Flex); if (foldChevron != null) foldChevron.text = _recapFolded ? "펼치기 ▼" : "접기 ▲"; });
+                headBtn.Add(GoalLabel("최근 경기", 19f, look.HeadText, bold: true));
+                var cntLbl = GoalLabel("  ·  최근 " + ScoreText(_recapMatches.Count) + "경기 보관", 18f, look.HeadAccent, bold: true); cntLbl.style.flexGrow = new StyleFloat(1f);
+                foldChevron = GoalLabel(_recapFolded ? "펼치기 ▼" : "접기 ▲", 18f, look.Id == "b" ? look.HeadText : look.Dim, bold: true);
                 headBtn.Add(cntLbl); headBtn.Add(foldChevron); sec.Add(headBtn);
                 if (_recapMatches.Count == 0) listWrap.Add(GoalLabel("이번 실행에서 끝난 경기가 아직 없습니다. 경기가 끝나면 결과 카드와 전반 요약이 최대 5경기까지 남습니다.", 18f, look.Dim, bold: false));
                 else for (int i = 0; i < _recapMatches.Count; i++) listWrap.Add(BuildInFmRecapMatchRow(_recapMatches[i], look, edge));
@@ -151,7 +173,7 @@ namespace SeasonReview {
             b.style.marginLeft = b.style.marginRight = b.style.marginTop = b.style.marginBottom = new StyleLength(0f);
             b.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row); b.style.alignItems = new StyleEnum<Align>(Align.Center);
             b.style.borderTopWidth = b.style.borderBottomWidth = b.style.borderLeftWidth = b.style.borderRightWidth = new StyleFloat(0f);
-            Round(b, 5f); Pad(b, 12f, 8f); return b;
+            Round(b, 2f); Pad(b, 10f, 7f); return b;
         }
         private VisualElement BuildInFmRecapMatchRow(RecapMatchEntry e, InFmLook look, Color edge) {
             var wrap = new VisualElement(); wrap.style.marginTop = new StyleLength(6f);
@@ -160,15 +182,22 @@ namespace SeasonReview {
             detail.style.display = new StyleEnum<DisplayStyle>(open ? DisplayStyle.Flex : DisplayStyle.None);
             if (open) PopulateInFmRecapDetail(detail, e, look, edge);
             Label arrow = null;
-            var rowBtn = MakeRecapRowButton(Set51.Cell, () => { bool nowOpen = detail.style.display != DisplayStyle.Flex; _recapExpandedKey = nowOpen ? e.Key : null; if (nowOpen && detail.childCount == 0) PopulateInFmRecapDetail(detail, e, look, edge); detail.style.display = new StyleEnum<DisplayStyle>(nowOpen ? DisplayStyle.Flex : DisplayStyle.None); if (arrow != null) arrow.text = nowOpen ? "▲" : "▼"; });
+            var rowBtn = MakeRecapRowButton(look.Cell, () => { bool nowOpen = detail.style.display != DisplayStyle.Flex; _recapExpandedKey = nowOpen ? e.Key : null; if (nowOpen && detail.childCount == 0) PopulateInFmRecapDetail(detail, e, look, edge); detail.style.display = new StyleEnum<DisplayStyle>(nowOpen ? DisplayStyle.Flex : DisplayStyle.None); if (arrow != null) arrow.text = nowOpen ? "▲" : "▼"; });
             Color badgeBg = e.ResTone > 0 ? Set51.Mint : e.ResTone < 0 ? Set51.Red : Set51.Muted;
+            BroadcastKey(rowBtn, badgeBg, 4f);
             var badge = GoalLabel(e.ResText, 18f, Set51.Ink, bold: true);
             badge.style.backgroundColor = new StyleColor(badgeBg);
             badge.style.marginRight = new StyleLength(10f);
             badge.style.flexShrink = new StyleFloat(0f);
             Round(badge, 4f); Pad(badge, 8f, 2f);
-            var score = GoalLabel(e.ScoreLine, 19f, look.Accent, bold: true); score.style.marginRight = new StyleLength(12f);
-            var opp = GoalLabel(e.OppLine + (e.Comp.Length > 0 ? "  ·  " + e.Comp : ""), 18f, look.Text, bold: false); opp.style.flexGrow = opp.style.flexShrink = new StyleFloat(1f);
+            var score = GoalLabel(e.ScoreLine, 22f, look.Accent, bold: true); score.style.marginRight = new StyleLength(12f);
+            string context = WidePage ? (e.MineHome ? "홈" : "원정") : e.OppLine;
+            if (e.Comp.Length > 0) context += "  ·  " + e.Comp;
+            if (WidePage && e.Ht?.ShortScore != null) context += "  ·  전반 " + e.Ht.ShortScore;
+            if (WidePage && e.Top3.Count > 0) context += "  ·  팀 최고 " + e.Top3[0].Name + " " + e.Top3[0].Val;
+            var opp = GoalLabel(context, WidePage ? 16f : 18f, look.Text, bold: false);
+            opp.style.minWidth = new StyleLength(0f);
+            opp.style.flexGrow = opp.style.flexShrink = new StyleFloat(1f);
             var dt = GoalLabel(e.DateText, 18f, look.Dim, bold: false); dt.style.marginLeft = dt.style.marginRight = new StyleLength(10f);
             arrow = GoalLabel(open ? "▲" : "▼", 18f, look.Accent, bold: true);
             rowBtn.Add(badge); rowBtn.Add(score); rowBtn.Add(opp); rowBtn.Add(dt); rowBtn.Add(arrow);
@@ -176,7 +205,7 @@ namespace SeasonReview {
         }
         private void PopulateInFmRecapDetail(VisualElement host, RecapMatchEntry e, InFmLook look, Color edge) {
             var grid = new VisualElement(); if (WidePage) grid.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
-            var ftBox = MakeRecapSubCard(edge, WidePage ? 8f : 0f);
+            var ftBox = MakeRecapSubCard(look, edge, WidePage ? 8f : 0f);
             ftBox.Add(GoalLabel("최종 결과  ·  " + (e.Comp.Length > 0 ? e.Comp : e.ScoreLine), 18f, look.Accent, bold: true));
             var sidesWrap = new VisualElement { pickingMode = PickingMode.Ignore };
             using (TimeHitch("ft", nameof(RebuildFtSidesDom)))
@@ -188,21 +217,27 @@ namespace SeasonReview {
                 for (int i = 0; i < e.Top3.Count; i++) { var r = MakeFtRow(); r.style.marginTop = new StyleLength(3f); var nm = GoalLabel(e.Top3[i].Name, 18f, look.Text, bold: false); nm.style.flexGrow = new StyleFloat(1f); r.Add(nm); r.Add(GoalLabel(e.Top3[i].Val, 18f, i == 0 ? look.Accent : look.Text, bold: true)); ftBox.Add(r); }
             }
             if (e.AttLine.Length > 0) { var att = GoalLabel(e.AttLine, 18f, look.Dim, bold: false); att.style.marginTop = new StyleLength(6f); ftBox.Add(att); }
-            var htBox = MakeRecapSubCard(look.OpponentEdge, 0f); if (!WidePage) htBox.style.marginTop = new StyleLength(6f);
+            var htBox = MakeRecapSubCard(look, look.OpponentEdge, 0f); if (!WidePage) htBox.style.marginTop = new StyleLength(6f);
             if (e.Ht == null) { htBox.Add(GoalLabel("전반 종료 요약", 18f, look.Accent, bold: true)); var em = GoalLabel("전반 종료 시점 기록이 없습니다.", 18f, look.Dim, bold: false); em.style.marginTop = new StyleLength(6f); htBox.Add(em); }
             else {
                 var hHead = MakeFtRow(); var hTitle = GoalLabel("전반 종료 요약", 18f, look.Accent, bold: true); hTitle.style.flexGrow = new StyleFloat(1f);
                 hHead.Add(hTitle); hHead.Add(GoalLabel(e.Ht.ScoreLine, 18f, look.Text, bold: true)); htBox.Add(hHead);
                 if (e.Ht.Stats.Count > 0) {
-                    htBox.Add(MakeFtSep(look)); Color hBar = e.MineHome ? Set51.Gold : look.OpponentEdge, aBar = e.MineHome ? look.OpponentEdge : Set51.Gold;
+                    htBox.Add(MakeFtSep(look)); Color hBar = e.MineHome ? look.Accent : ChartOpponent(look), aBar = e.MineHome ? ChartOpponent(look) : look.Accent;
                     for (int i = 0; i < e.Ht.Stats.Count; i++) {
                         var st = e.Ht.Stats[i]; var sw = new VisualElement { pickingMode = PickingMode.Ignore }; if (i > 0) sw.style.marginTop = new StyleLength(5f);
                         var nums = MakeFtRow(); Try(() => nums.style.justifyContent = new StyleEnum<Justify>(Justify.SpaceBetween));
                         nums.Add(GoalLabel(st.Home, 18f, st.HomeLead ? look.Accent : look.Text, bold: true)); nums.Add(GoalLabel(st.Label, 18f, look.Dim, bold: false)); nums.Add(GoalLabel(st.Away, 18f, st.AwayLead ? look.Accent : look.Text, bold: true));
-                        var trk = MakeFtRow(); trk.style.height = new StyleLength(5f); trk.style.marginTop = new StyleLength(2f);
-                        var bL = new VisualElement { pickingMode = PickingMode.Ignore }; bL.style.height = new StyleLength(5f); bL.style.marginRight = new StyleLength(2f); bL.style.backgroundColor = new StyleColor(hBar); bL.style.width = new StyleLength(new Length(st.HomePct < 0 ? 0 : st.HomePct, LengthUnit.Percent)); Round(bL, 2f);
-                        var bR = new VisualElement { pickingMode = PickingMode.Ignore }; bR.style.height = new StyleLength(5f); bR.style.backgroundColor = new StyleColor(aBar); bR.style.width = new StyleLength(new Length(st.HomePct < 0 ? 0 : 100 - st.HomePct, LengthUnit.Percent)); Round(bR, 2f);
-                        bL.style.flexShrink = bR.style.flexShrink = new StyleFloat(1f);
+                        var trk = MakeFtRow();
+                        trk.style.height = new StyleLength(7f);
+                        trk.style.backgroundColor = new StyleColor(look.Cell);
+                        var bL = new VisualElement { pickingMode = PickingMode.Ignore };
+                        var bR = new VisualElement { pickingMode = PickingMode.Ignore };
+                        bL.style.height = bR.style.height = new StyleLength(7f);
+                        bL.style.backgroundColor = new StyleColor(hBar);
+                        bR.style.backgroundColor = new StyleColor(aBar);
+                        int stamp = -1;
+                        ChartPair(bL, bR, st.Extent, ref stamp);
                         trk.Add(bL); trk.Add(bR); sw.Add(nums); sw.Add(trk); htBox.Add(sw);
                     }
                 }
@@ -220,8 +255,8 @@ namespace SeasonReview {
             Set51.Frame(b, edge, 1f); Pad(b, px, py);
             return b;
         }
-        private static VisualElement MakeRecapSubCard(Color edge, float rightMargin) {
-            var b = MakeRecapCardBox(edge, Set51.Sub, 12f, 10f);
+        private static VisualElement MakeRecapSubCard(InFmLook look, Color edge, float rightMargin) {
+            var b = MakeRecapCardBox(edge, look.Id == "muk" ? Set51.Sub : look.Cell, 12f, 10f);
             b.pickingMode = PickingMode.Ignore; b.style.flexGrow = b.style.flexShrink = new StyleFloat(1f); b.style.flexBasis = new StyleLength(0f);
             if (rightMargin > 0f) b.style.marginRight = new StyleLength(rightMargin);
             return b;

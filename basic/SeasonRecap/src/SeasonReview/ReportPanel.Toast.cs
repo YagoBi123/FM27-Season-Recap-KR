@@ -165,7 +165,7 @@ namespace SeasonReview
                 line.style.marginTop = new StyleLength(5f);
                 line.style.paddingTop = line.style.paddingBottom = new StyleLength(5f);
                 line.style.paddingLeft = line.style.paddingRight = new StyleLength(8f);
-                line.style.backgroundColor = new StyleColor(Color.Lerp(TileBg, color, 0.14f));
+                line.style.backgroundColor = new StyleColor(seven ? _sevenLook.Cell : Color.Lerp(TileBg, color, 0.14f));
                 Round(line, 6f);
 
                 var medal = Keep(Medal(badge.Tier, badge.TierLabel, 38f, picture: false));
@@ -176,20 +176,20 @@ namespace SeasonReview
                 copy.style.flexGrow = new StyleFloat(1f);
                 copy.style.flexShrink = new StyleFloat(1f);
                 copy.style.minWidth = new StyleLength(0f);
-                copy.Add(Keep(Text(PanelText.Bold(badge.Name), 14.5f, TextColor, rich: true, wrap: false)));
-                if (!string.IsNullOrEmpty(badge.Detail)) copy.Add(Keep(Text(badge.Detail, 12f, DimColor)));
+                copy.Add(Keep(Text(PanelText.Bold(badge.Name), 14.5f, seven ? _sevenLook.Text : TextColor, rich: true, wrap: false)));
+                if (!string.IsNullOrEmpty(badge.Detail)) copy.Add(Keep(Text(badge.Detail, 12f, seven ? _sevenLook.Dim : DimColor)));
                 line.Add(copy);
                 content.Add(line);
             }
             if (!string.IsNullOrEmpty(toast.More))
             {
-                var more = Keep(Text(toast.More, 12f, DimColor, wrap: _toastPlain));
+                var more = Keep(Text(toast.More, 12f, seven ? _sevenLook.Dim : DimColor, wrap: _toastPlain));
                 more.style.marginTop = new StyleLength(6f);
                 content.Add(more);
             }
             if (!string.IsNullOrEmpty(toast.Hint))
             {
-                var hint = Keep(Text(toast.Hint, 11f, DimColor));
+                var hint = Keep(Text(toast.Hint, 11f, seven ? _sevenLook.Dim : DimColor));
                 hint.style.marginTop = new StyleLength(8f);
                 content.Add(hint);
             }

@@ -5,7 +5,6 @@
   var esc = Y.esc || function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var RECENT = 'yagobi.find.recent', providers = [], ov = null, sel = 0, hits = [], PAGE = 24, total = 0;
 
-  // Text matching
   var CHO = ['ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
   function cho(s) { var o = ''; for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i) - 0xAC00; o += c >= 0 && c < 11172 ? CHO[Math.floor(c / 588)] : s[i]; } return o; }
   function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').normalize('NFC').replace(/[\s·・\-_.'’]+/g, ''); }
@@ -18,7 +17,6 @@
     if (it.exact?.includes(q) || (q.length>1 && isCho(q) && it.exact?.some(t=>cho(t)===q))) return 104;
     if (isCho(q)) { var c = it._c || (it._c = cho(t + (it.k ? ' ' + norm(it.k) : ''))); var ci = c.indexOf(q); return ci < 0 ? 0 : (ci === 0 ? 60 : 40) + (it.set ? 20 : 0); }
     if (t === q || (it._k0 || (it._k0 = norm(String(it.k || '').split(' ')[0]))) === q) return 100;
-    // find-words-v1: 'xG (기대 득점)' is an exact hit for 'xg', above 'xG 허용'
     if ((it._tp != null ? it._tp : (it._tp = norm(String(it.t || '').split(/\s*[(（]/)[0]))) === q) return 98;
     if (it.set && q.length >= 3 && t.indexOf(q) >= 0) return t.indexOf(q) === 0 ? 97 : 96;   // set-find-v1: a settings row whose own name holds the words beats a shop item of the same name
     if (t.indexOf(q) === 0) return 90 - Math.min(20, t.length - q.length);
@@ -28,7 +26,6 @@
     return j === q.length && q.length >= 3 ? 20 : 0;
   }
 
-  // What can be found
   var SETS = [['look', '🎨', '화면 · 밝기 · 테마 · 글자 크기'], ['match', '⚽', '경기 중 화면'], ['fm', '🔗', 'FM과 함께'], ['cont', '▶️', '진행'], ['player', '👤', '선수 정보'], ['noti', '🔔', '팝업 · 알림'], ['tools', '🤖', 'AI · 단축키'], ['lab', '🧪', '실험 기능'], ['about', 'ℹ️', '정보 · 도구 · 백업']];
   var ALIAS = { now: '홈 현황 대시보드 첫 화면', game: '라이브 중계 경기중', matches: '지난 경기 기록 리포트 결과', predict: '예측 전망 순위 예상', squad: '선수단 선수 목록', desk: '영입 데스크 계약 부상 메디컬', training: '훈련 트레이닝', youth: '유스 유소년 아카데미 유망주 인테이크', scout: '스카우트 스카우팅 쇼트리스트 영입 후보', market: '이적 이적시장 이적료 영입 방출', story: '뉴스 신문 칼럼 뉴스룸', fans: '팬 팬광장 서포터', diary: '다이어리 일기 감독 일지', stats: '기록 스탯 선수 기록', trophy: '트로피 트로피룸 우승 박물관 레전드', recap: '시즌 결산 리캡 요약', ach: '업적 도전 미션', cards: '카드 앨범 도감', deck: '덱 시즌 덱', shop: '상점 꾸미기 Y코인 스킨 코인' };
   function screens(d) {
@@ -134,7 +131,6 @@
     return all;
   }
 
-  // The box
   var GB = { '바로 하기': 30, '화면': 25, '우리 선수': 12, '설정': 6, '스카우트 · 영입 후보': 4, '유스': 4, '상점': -12 };
   var GROUP_ORDER = ['바로 하기', '화면', '우리 선수', '스카우트 · 영입 후보', '유스', '설정', '상점'];
   function recent() { var r = Y.loadJson ? Y.loadJson(RECENT, []) : []; return Array.isArray(r) ? r : []; }
@@ -148,8 +144,9 @@
   function fixtureTerm(q) {
     return norm(String(q).trim().replace(/^((?:\d{4}[./-])?\d{1,2}[./-]\d{1,2})\.?$/, (_,s)=>s.replace(/[.-]/g,'/')));
   }
-  function search(q) {
+  function search(q,filter) {
     var all = index(), nq = norm(q); total = all.length;
+    if(filter){all=all.filter(filter);if(!nq)return all;}
     if (!nq) {
       var rc = recent(), byKey = {};
       all.forEach(it=>{for(const n of [it.t,it.stable,...(it.was||[])])if(n)byKey[it.g+'|'+n]=it;});
@@ -159,7 +156,6 @@
       return first.concat(quick).concat(scr);
     }
     var res = [];
-    // find-words-v1 (PC 12-04 스토크: '뜻 xG' found nothing): with several words, every word must match on its own
     var words = String(q).trim().split(/\s+/), ws = words.map(norm).filter(Boolean);
     var fq = fixtureTerm(q), fw = words.map(fixtureTerm).filter(Boolean);
     all.forEach(function (it) {
@@ -168,7 +164,6 @@
       if (s) res.push([s + (GB[it.g] || 0), it]);
     });
     res.sort(function (a, b) { return b[0] - a[0]; });
-    // keep the groups together in a fixed order, best groups first
     var out = [], per = {};
     res.forEach(function (x) { var g = x[1].g; per[g] = per[g] || []; per[g].push(x); });
     var order = Object.keys(per).sort(function (a, b) { return per[b][0][0] - per[a][0][0] || GROUP_ORDER.indexOf(a) - GROUP_ORDER.indexOf(b); });
@@ -182,16 +177,19 @@
     var n = q.trim().length; return esc(t.slice(0, i)) + '<mark>' + esc(t.slice(i, i + n)) + '</mark>' + esc(t.slice(i + n));
   }
   function draw(reuse) {
+    if(ov.stale?.())return close();
+    Y.mods.findrooms?.filters?.(ov,()=>{sel=0;draw();});
     var q = ov.querySelector('input').value, box = ov.querySelector('.yf-list');
-    if (!reuse) hits = search(q);
+    if (!reuse) hits = search(q,ov.filter);
     sel = Math.max(0, Math.min(sel, hits.length - 1));
     var start = Math.floor(sel / PAGE) * PAGE, end = Math.min(start + PAGE, hits.length);
-    var info = norm(q) ? (hits.length ? (start + 1) + '–' + end + ' / ' : '') + hits.length + '건' : total + '개 중에서 찾아요';
+    var info = norm(q)||ov.filter ? (hits.length ? (start + 1) + '–' + end + ' / ' : '') + hits.length + '건' : total + '개 중에서 찾아요';
     function turn(step, name, off) {
       return '<button type="button" class="ghost" data-yfpage="' + step + '"' + (off ? ' disabled' : '') + '>' + name + '</button>';
     }
     ov.querySelector('.yf-n').innerHTML = hits.length > PAGE ?
       turn(-1, '이전', start === 0) + info + turn(1, '다음', end === hits.length) : info;
+    if (!hits.length && ov.filter) {box.innerHTML='<div class="yf-empty">이 종류에는 결과가 없어요. 전체에서 다시 찾아보세요.</div>';return;}
     if (!hits.length) { box.innerHTML = '<div class="yes yf-empty">' + (Y.esArt ? Y.esArt('search') : '') + '<b>“' + esc(q) + '” 검색 결과가 없어요</b><span>' + (Y.state?.data?.next?.length ? '상대 이름이나 날짜로도 찾아보세요.' : '아직 경기 일정이 없어요.') + '</span></div>'; return; }
     var h = '', g0 = null;
     hits.slice(start, end).forEach(function (it, offset) {
@@ -205,7 +203,7 @@
     box.innerHTML = h;
     var on = box.querySelector('.yf-it.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' });
   }
-  function pick(i) { var it = hits[i]; if (!it) return; close(); remember(it.g0 ? Object.assign({}, it, { g: it.g0 }) : it); try { it.go(); } catch (e) { if (Y.diag) Y.diag('find', e); } }
+  function pick(i) { if(ov?.stale?.())return close(); var it = hits[i]; if (!it) return; close(); remember(it.g0 ? Object.assign({}, it, { g: it.g0 }) : it); try { it.go(); } catch (e) { if (Y.diag) Y.diag('find', e); } }
   function close() {
     if (!ov) return;
     const source=ov._source;
@@ -233,6 +231,7 @@
     });
     ov.addEventListener('keydown', function(e) {
       if(e.isComposing)return;
+      if(e.target.closest('[data-yfrange]'))pending=false;
       e.stopPropagation();
       if(e.key==='Escape'){
         e.preventDefault();
@@ -267,8 +266,6 @@
     Y.loadMod('findrooms',()=>Y.mods.findrooms?.prepare ? Y.mods.findrooms.prepare(done) : done(),done);
     if (Y.mods.fxfind) done(); else Y.loadMod('fxfind',done,done);
   }
-  /* find-blur-v1 (브라이튼 테스트: 'Rup' typed for FM's search box landed in this box): the box closes when 야고비's window loses focus,
-     so going back to FM never leaves an open box to catch stray keys */
   window.addEventListener('blur', function () { if (ov) { try { close(); } catch (e) { } } });
   // The room keys are handled on document capture, before a focused result button.
   window.addEventListener('keydown',function(e){
@@ -276,7 +273,7 @@
   },true);
   document.addEventListener('keydown', function (e) {
     if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && /^(k|ㅏ)$/i.test(e.key)) {
-      if (document.querySelector('.st-ov, .tw-ov input:focus, dialog[open]')) return; // modal dialogs own the focus
+      if (document.querySelector('.st-ov, .tw-ov input:focus, dialog[open]')) return;
       e.preventDefault(); if (ov) close(); else open('');
     }
   }, true);

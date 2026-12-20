@@ -267,6 +267,8 @@ namespace SeasonReview
             if (shares) RxLabel(head, "공식전 출전 비율", 14f, DimColor, false, 1.6f, true);
 
             float rowHeight = (RxWide ? 32f : RxSmall ? 26f : 34f) * Math.Max(1f, TextScale);
+            // Keep a single goal/assist scale across all pages and sort orders.
+            int countHigh = Math.Max(data.MaxGoals, data.MaxAssists);
             for (int i = start; i < end; i++)
             {
                 var player = rows[i];
@@ -279,8 +281,21 @@ namespace SeasonReview
                 RxLabel(line, number + PlayerView.Mark(player), RcxPlayerText, active ? SeasonGold : TextColor, true, 2.15f);
                 if (data.HasPosition) RxLabel(line, player.Position ?? "", RcxPlayerText, DimColor, false, .95f);
                 RxLabel(line, player.Appearances.ToString(), RcxPlayerText, TextColor, false, .8f, true);
-                RxLabel(line, player.Goals.ToString(), RcxPlayerText, TextColor, true, .8f, true);
-                RxLabel(line, player.Assists.ToString(), RcxPlayerText, TextColor, false, .8f, true);
+                void CountCell(int count, bool goals)
+                {
+                    if (RxSmall || countHigh <= 0)
+                    {
+                        RxLabel(line, count.ToString(), RcxPlayerText, TextColor, goals, .8f, true);
+                        return;
+                    }
+                    var box = RxStack(line, .8f);
+                    RxLabel(RxLine(box, rowHeight - 5f), count.ToString(), RcxPlayerText, TextColor, goals, 1f, true);
+                    var track = RxLine(box, 5f);
+                    track.style.paddingLeft = new StyleLength(RxUnit(6f));
+                    RxBar(track, count / (float)countHigh, goals ? SeasonGold : SeasonInk("good"), 3f);
+                }
+                CountCell(player.Goals, true);
+                CountCell(player.Assists, false);
                 if (data.HasRating) RxLabel(line, RcxRating(player), RcxPlayerText,
                     player.AverageRating >= 7 ? SeasonInk("good") : TextColor, true, .85f, true);
                 int contributions = player.Goals + player.Assists;
@@ -888,9 +903,15 @@ namespace SeasonReview
             var detail = RxLine(profile, RxLedgerHeight);
             if (goals.Length > 1)
             {
-                BookCell(detail, "시즌별 골 · 이번 시즌", 1.8f, false, DimColor);
+                BookCell(detail, "시즌별 골", 1.15f, false, DimColor);
                 BookSpark(detail, goals, SeasonGold);
                 BookCell(detail, selected.Goals + "골", .75f, true, SeasonGold);
+                if (BookWidth >= 1050f)
+                {
+                    var totals = RxLine(profile, RxLedgerHeight);
+                    BookCell(totals, $"이번 시즌 {selected.Appearances}경기 · {selected.Assists}도움", 2.1f, false, TextColor);
+                    BookCell(totals, $"직전 기록 대비 {goals[^1] - goals[^2]:+0;-0;0}골", 1.75f, true, SeasonGold);
+                }
             }
             else BookCell(detail, $"{selected.Appearances}경기   {selected.Goals}골   {selected.Assists}도움");
             if (selected.JoinedMidSeason && BookMore < 4)

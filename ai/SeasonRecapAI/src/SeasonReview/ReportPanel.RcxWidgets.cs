@@ -23,7 +23,7 @@ namespace SeasonReview
         private float RxLedgerHeight => (RxWide ? 26f : 23f) * Math.Max(1f, TextScale);
         private bool RxTwoColumns => RxWidth >= 850f * Math.Max(1f, TextScale);
         // Scope the two surfaces to this deck, keeping the user's paper/club palette legible.
-        private PanelPalette RxSurface => _palette.Light ? _palette : _rxGraphics ? PanelPalette.Classic : PanelPalette.Muk;
+        private PanelPalette RxSurface => _palette.Light || _palette.OverlayLabel != null ? _palette : _rxGraphics ? PanelPalette.Classic : PanelPalette.Muk;
 
         // rcx-fill-v2 (PC m8 2560: 결산 3·4쪽 아래 ~40 % 빔): a tall two-column chapter is one screen high and its
         //   main row stretches; cards that opt in share the rest, their rows grow up to 2× (never a few giant stripes).
@@ -49,7 +49,8 @@ namespace SeasonReview
             var row = RxLine(card, height > 0 ? height : RxLedgerHeight);
             row.style.backgroundColor = new StyleColor(marked ? Color.Lerp(RxSurface.TileBg, SeasonGold, .15f)
                 : index < 0 ? RxSurface.HeadRowBg : (index & 1) == 1 ? RxSurface.AltRowBg : RxSurface.TitleBg);
-            Pad(row, RxUnit(5f), 0f);
+            if (marked) BroadcastKey(row, SeasonGold, RxUnit(3f));
+            Pad(row, RxUnit(marked ? 3.5f : 5f), 0f);
             if (!_rxGraphics)
             {
                 row.style.borderBottomColor = new StyleColor(RxSurface.CardBorder);
@@ -73,7 +74,7 @@ namespace SeasonReview
                 card.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
                 return;
             }
-            RxLabel(RxLine(card, RxRow), "기록 없음", 14f, DimColor);
+            RxLabel(RxLine(card, RxRow), "목차에서 다른 기록을 확인해요", 13f, DimColor);
         }
         private VisualElement RxDetailLink(VisualElement host, string id, string caption)
         {
@@ -189,20 +190,16 @@ namespace SeasonReview
             s.borderLeftWidth = s.borderRightWidth = s.borderTopWidth = s.borderBottomWidth = new StyleFloat(RxUnit(1f));
             s.borderTopColor = s.borderBottomColor = s.borderLeftColor = s.borderRightColor = new StyleColor(RxSurface.CardBorder);
             s.borderTopLeftRadius = s.borderTopRightRadius = s.borderBottomLeftRadius =
-                s.borderBottomRightRadius = new StyleLength(RxUnit(_rxGraphics ? 9f : 3f));
+                s.borderBottomRightRadius = new StyleLength(RxUnit(2f));
             Pad(card, pad, pad);
             parent.Add(card);
             if (!string.IsNullOrWhiteSpace(title))
             {
                 var line = RxLine(card, RxRow);
                 Pad(line, RxUnit(6f), 0f);
-                if (_rxGraphics)
-                {
-                    line.style.borderLeftColor = new StyleColor(SeasonGold);
-                    line.style.borderLeftWidth = new StyleFloat(RxUnit(3f));
-                }
-                else line.style.backgroundColor = new StyleColor(RxSurface.HeadRowBg);
-                RxLabel(line, title, _rxGraphics ? 15f : 14f, TextColor, true);
+                line.style.backgroundColor = new StyleColor(RxSurface.HeadRowBg);
+                BroadcastKey(line, SeasonGold, RxUnit(_rxGraphics ? 4f : 3f));
+                RxLabel(line, title, _rxGraphics && RxWide ? 16f : 14f, TextColor, true);
                 if (!string.IsNullOrWhiteSpace(hint)) RxLabel(line, hint, 12f, DimColor, false, hint.Length > 16 ? 1.4f : 1f, true);
                 line.style.marginBottom = new StyleLength(RxUnit(2f));
             }
@@ -217,7 +214,7 @@ namespace SeasonReview
             s.backgroundColor = new StyleColor(selected ? SeasonGold : RxSurface.TileBg);
             s.marginLeft = new StyleLength(RxUnit(4f));
             s.borderTopLeftRadius = s.borderTopRightRadius = s.borderBottomLeftRadius =
-                s.borderBottomRightRadius = new StyleLength(RxUnit(4f));
+                s.borderBottomRightRadius = new StyleLength(RxUnit(2f));
             Pad(key, RxUnit(RxWide ? 11f : 8f), 0f);
             if (weight > 0f) SeasonShare(key, weight);
             var label = RxLabel(key, caption, 13f,
@@ -227,12 +224,68 @@ namespace SeasonReview
             return key;
         }
 
-        private void RxBar(VisualElement parent, float fraction, Color ink, float height = 5f)
+        // The full plot and the small history plots share one scale convention:
+        // zero at the top, one at the bottom. A missing rank breaks the line.
+        private static void ChartTrace(MeshGenerationContext ctx, float[] values, float x0, float dx,
+            float y0, float h, float px, Color ink, Color wash, int chosen = -1, bool compact = false)
+        {
+            var p = ctx.painter2D;
+            int last = values.Length - 1;
+            while (last >= 0 && values[last] < 0f) last--;
+            if (last < 0) return;
+            Vector2 Point(int i) => new Vector2(x0 + i * dx, y0 + values[i] * h);
+            // Only cumulative points have a meaningful area down to zero.
+            if (wash.a > 0f && last > 0)
+            {
+                p.fillColor = wash;
+                p.BeginPath();
+                p.MoveTo(new Vector2(x0, y0 + h));
+                for (int i = 0; i <= last; i++) p.LineTo(Point(i));
+                p.LineTo(new Vector2(x0 + last * dx, y0 + h));
+                p.LineTo(new Vector2(x0, y0 + h));
+                p.Fill();
+            }
+            p.strokeColor = ink;
+            p.lineWidth = (compact ? 1.8f : 2.7f) * px;
+            p.BeginPath();
+            for (int i = 0; i <= last; i++)
+            {
+                if (values[i] < 0f) continue;
+                if (i == 0 || values[i - 1] < 0f) p.MoveTo(Point(i));
+                else p.LineTo(Point(i));
+            }
+            p.Stroke();
+            for (int i = 0; i <= last; i++)
+            {
+                if (values[i] < 0f) continue;
+                bool highlight = i == chosen || i == last;
+                if (!highlight && (compact || (dx < px * 9f && i > 0 && values[i - 1] >= 0f))) continue;
+                if (highlight && !compact)
+                {
+                    p.fillColor = new Color(ink.r, ink.g, ink.b, .24f);
+                    p.BeginPath(); p.Arc(Point(i), (i == chosen ? 7f : 5f) * px, 0f, 360f); p.Fill();
+                }
+                p.fillColor = ink;
+                p.BeginPath();
+                p.Arc(Point(i), (compact ? 2.6f : i == chosen ? 4.6f : i == last ? 3.5f : 2f) * px, 0f, 360f);
+                p.Fill();
+            }
+        }
+
+        private Color ChartWash(Color ink)
+        {
+            var tone = Color.Lerp(ink, ReviewStripe(_model?.Document), .52f);
+            return new Color(tone.r, tone.g, tone.b, .16f);
+        }
+
+        private void RxBar(VisualElement parent, float fraction, Color ink, float height = 6f)
         {
             if (!float.IsFinite(fraction)) return;
             var rail = new VisualElement { pickingMode = PickingMode.Ignore };
             var fill = new VisualElement { pickingMode = PickingMode.Ignore };
-            rail.style.backgroundColor = new StyleColor(CardBorder);
+            rail.style.backgroundColor = new StyleColor(Color.Lerp(RxSurface.CardBorder, RxSurface.TitleBg, .28f));
+            rail.style.borderTopRightRadius = rail.style.borderBottomRightRadius =
+                fill.style.borderTopRightRadius = fill.style.borderBottomRightRadius = new StyleLength(RxUnit(Math.Min(2f, height * .4f)));
             rail.style.height = fill.style.height = new StyleLength(RxUnit(height));
             rail.style.minWidth = new StyleLength(0f);
             rail.style.flexGrow = new StyleFloat(1f);

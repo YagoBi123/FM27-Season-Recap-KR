@@ -86,7 +86,9 @@ namespace Yagobi
 
         // Alt held over the panel: it takes the mouse so it can be dragged; otherwise clicks go to the game.
         private readonly Timer _altTimer = new Timer { Interval = 40 };
-        private bool _altOn, _drag, _leftBefore, _rightBefore;
+        private static int DeskSnap(int x, int span) =>
+            x <= 12 ? 0 : x >= span - 12 ? span : Math.Abs(x - span / 2) <= 8 ? span / 2 : x;
+        private bool _deskLocked, _altOn, _drag, _leftBefore, _rightBefore;
         // drag-keep-v1 (jacob 12-09 "골 연출 옮기면 기억하게 해줘" · "모든 오버레이가"): a window that hid while it was being Alt-dragged
         // (the goal pop-up lasts 4.6 s, the chat and the top window hide when FM leaves the match picture) dropped the drag without
         // saving, so it came back at the old place. Now the hide waits for the drop, and a drag never ends unsaved.
@@ -180,6 +182,12 @@ namespace Yagobi
                     var area = ClampArea();   // ov-area-v2
                     int nx = Math.Max(area.Left, Math.Min(area.Right - Width, cursor.X - _dragOffset.X));
                     int ny = Math.Max(area.Top, Math.Min(area.Bottom - Height, cursor.Y - _dragOffset.Y));
+                    if (_deskBar)
+                    {
+                        int dx = Math.Max(0, area.Width - Width), dy = Math.Max(0, area.Height - Height);
+                        nx = area.Left + DeskSnap(nx - area.Left, dx);
+                        ny = area.Top + DeskSnap(ny - area.Top, dy);
+                    }
                     if (Left != nx || Top != ny) Location = new Point(nx, ny);
                 }
                 else { _drag = false; SavePlace(); if (_hideHeld) { _hideHeld = false; if (_shown) UiOp.Note(Kind + " hide (after drag)"); MarkHidden(); ApplyOpacity(); } }
@@ -194,7 +202,7 @@ namespace Yagobi
                 bool hot = !alt && !grip && Opacity > 0.05 && HotAt(cursor);   // one-hot-v1
                 if ((want || grip || hot) == _clickThrough) ClickThrough(!(want || grip || hot));
                 if (grip && left && !_leftBefore) { _gripHot = false; GripHint(false); try { GripWanted?.Invoke(); } catch (Exception) { } }
-                if (want && left && !_leftBefore) { _drag = true; _dragOffset = new Point(cursor.X - Left, cursor.Y - Top); }
+                if (want && !_deskLocked && left && !_leftBefore) { _drag = true; _dragOffset = new Point(cursor.X - Left, cursor.Y - Top); }
                 else if (want && right && !_rightBefore) { try { SettingsWanted?.Invoke(); } catch (Exception) { } }
             }
             _leftBefore = left; _rightBefore = right;
@@ -206,9 +214,9 @@ namespace Yagobi
 
         private bool DeskHeaderAt(Point p) => _deskBar && Bounds.Contains(p) &&
             (_deskFold != DeskFold.Open || p.Y - Top < (int)Math.Ceiling(DeskHead * Sc));
-        // A compact header has no body to resize. Keep a thin top edge when expanded.
+        // Caption drag includes both top corners. Its side grips start below the controls.
         private bool DeskResizeAt(Point p) => !_deskBar || (_deskFold == DeskFold.Open &&
-            (!DeskHeaderAt(p) || p.Y - Top < Math.Max(1, (int)(2f * Sc))));
+            (!DeskHeaderAt(p) || ((!_capWin || _goalWin) && p.Y - Top < Math.Max(1, (int)(2f * Sc)))));
 
         private bool HotAt(Point cursor)
         {
@@ -549,6 +557,9 @@ namespace Yagobi
                 };
             }
             catch (Exception) { }
+            // popwin-v1 (jacob 12-20 사진: 작업 보기에 빈 'Yagobi' 창 ~10개): an overlay page's window.open (the mini toggle in the
+            // lean copy) made WebView2's own default popup, a normal top-level window, one more each time. Overlays open no windows.
+            core.NewWindowRequested += (s, e) => { e.Handled = true; try { YLog.Write("[popwin] 오버레이 새 창 막음: " + e.Uri); } catch (Exception) { } };
             core.WebMessageReceived += (s, e) =>
             {
                 string message = null;
@@ -655,7 +666,8 @@ namespace Yagobi
             if (message.StartsWith("ov:gop:", StringComparison.Ordinal)) { if (_goalWin && int.TryParse(message.Substring(7), NumberStyles.None, CultureInfo.InvariantCulture, out int gop) && gop >= 50 && gop <= 100) { _goalOp = gop / 100.0; ApplyOpacity(); } return; }   // gw-op-v1
             if (message.StartsWith("ov:op:", StringComparison.Ordinal)) { if (!_goalWin && int.TryParse(message.Substring(6), NumberStyles.None, CultureInfo.InvariantCulture, out int op)) { _noteOp = Math.Max(0, Math.Min(100, op)) / 100.0; ApplyOpacity(); } return; }   // pnote-v1
             // pp-ov-v1: a press on the panel's title strip (a hot spot) starts the same drag as Alt + drag; the release saves the place.
-            if (message == "ov:grab") { if (_addon == null && !_moving && !_rsz && !_rszHot && !(!_goalWin && !_ckWin && InEdge(Cursor.Position)) && GetAsyncKeyState(0x01) < 0) { var gc = Cursor.Position; _drag = true; _dragOffset = new Point(gc.X - Left, gc.Y - Top); } return; }
+            if (message == "ov:lock:1" || message == "ov:lock:0") { _deskLocked = message == "ov:lock:1"; return; }
+            if (message == "ov:grab") { if (!_deskLocked && _addon == null && !_moving && !_rsz && !_rszHot && !(!_goalWin && !_ckWin && InEdge(Cursor.Position)) && GetAsyncKeyState(0x01) < 0) { var gc = Cursor.Position; _drag = true; _dragOffset = new Point(gc.X - Left, gc.Y - Top); } return; }
             if (message.StartsWith("ov:zoom:", StringComparison.Ordinal)) { if (int.TryParse(message.Substring(8), NumberStyles.None, CultureInfo.InvariantCulture, out int zm) && zm >= 60 && zm <= 200 && !_rsz) { if (_addon == null) ApplyZoom(zm / 100.0); else { _addonOldZoom = zm / 100.0; PushAddonView(); } } return; }   // ov-rsz-v1
             if (message == "ov:moveall") { if (_noteWin || _ckWin /* ov-ck-v2: ✥ 끌어서 옮기기 in the 👁 list */) try { MoveAllWanted?.Invoke(); } catch (Exception) { } return; }
             if (message.StartsWith("ov:glass:", StringComparison.Ordinal)) { if (int.TryParse(message.Substring(9), NumberStyles.None, CultureInfo.InvariantCulture, out int gl)) SetGlass(gl); return; }   // glass-v1
@@ -741,6 +753,13 @@ namespace Yagobi
         private bool ShapePath(out GraphicsPath path)
         {
             path = new GraphicsPath { FillMode = FillMode.Winding };
+            // A single caption rectangle fills the corrected WebView client size at any DPI.
+            if (_capWin && !_goalWin && _deskBar && !_deskRaw && _shape.IndexOf(';') < 0 &&
+                _shape.StartsWith("r,", StringComparison.Ordinal) && _shape.EndsWith(",0", StringComparison.Ordinal))
+            {
+                path.AddRectangle(ClientRectangle);
+                return true;
+            }
             float s = Sc; int n = 0;
             foreach (var item in _shape.Split(';'))
             {

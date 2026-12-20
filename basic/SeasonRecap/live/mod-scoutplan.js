@@ -178,6 +178,59 @@
         + '<span class="scf-i" title="' + esc(tipT) + '">ⓘ 어디서 읽나</span></div>';
     }
 
+    // The home tab can help prepare a shortlist before the first scouting report.
+    // Keep academy observations and internal options separate from registered targets.
+    function scoutContext(d,slots,model) {
+      const own=(Array.isArray(d.squad)?d.squad:[]).filter(p=>p&&p.name);
+      const list=model?.list||[], youth=d.youth;
+      const observed=(!youth?.club||youth.club===d.club)&&Array.isArray(youth?.scouts)?youth.scouts.filter(p=>p?.name):[];
+      const options=list.length?list:observed.length?observed:own.filter(p=>p.age>0&&p.age<=21).sort((a,b)=>(b.minutes||0)-(a.minutes||0));
+      const parts=[];
+      const val=x=>x==null||x===''?'–':esc(String(x));
+      function panel(title,go,link,head,rows){
+        if (!rows.length)return;
+        const line=(a,tag)=>'<tr>'+a.map(s=>'<'+tag+'>'+s+'</'+tag+'>').join('')+'</tr>';
+        parts.push('<section class="card sc9"><div><strong>'+title+'</strong><button type="button" class="ghost sm" '+go+'>'+link+' ↗</button></div><div><table><thead>'+line(head,'th')+'</thead><tbody>'+rows.map(r=>line(r,'td')).join('')+'</tbody></table></div></section>');
+      }
+      const need=urgList(slots), posts=[...need,...slots.filter(s=>s.lv==='good')];
+      panel(slots.summer?'다음 시즌 자리별 점검':'포지션별 보강 점검','data-nav="desk@check"','뎁스',['자리','점검','주전 기준','필요'],
+        posts.map(s=>[val(DK_KO[s.k]||s.k),s.lv==='bad'?'<b>급함</b>':s.lv==='good'?'탄탄':'주의',
+          (s.st||[]).map(p=>val(p.name)).join(' · ')||'–',val(s.n)]));
+      const date=d.gameDate||'';
+      const exp=own.filter(p=>/^\d{4}-\d\d-\d\d$/.test(p.contract)&&p.contract>=date).sort((a,b)=>a.contract.localeCompare(b.contract));
+      const player=p=>'<button type="button" data-pid="'+esc(p.name)+'"'+(p.id!=null?' data-puid="'+val(p.id)+'"':'')+'>'+esc(p.name)+'</button>';
+      panel('계약 만료가 가까운 순','data-nav="desk@alert"','계약',['선수','위치','만료일','나이','선발','골','도움'],
+        exp.slice(0,9).map(p=>[player(p),val(p.pos),val(p.contract),val(p.age),val(p.starts),val(p.goals),val(p.assists)]));
+      if (list.length||observed.length) {
+        const first=options.slice(0,8), skills={Dribbling:'드리블',Pace:'주력',Crossing:'크로스',Passing:'패스',Finishing:'결정력',Tackling:'태클',Handling:'볼 처리',Technique:'개인기',Acceleration:'순간 속도'};
+        const attr=(p,k)=>{const a=p.attrs||p.raw?.attrs,v=a?.[k];return v>=1&&v<=20&&!p.attrR?.[k]&&!p.raw?.arng?.[k]&&!p.arng?.[k]?val(v):'–'};
+        const cols=Object.keys(skills).filter(k=>first.slice(0,2).some(p=>attr(p,k)!=='–')).slice(0,4);
+        panel(list.length?(cols.length?'후보 명단 · 확인한 능력치':'영입 후보 명단'):'유소년 관찰 · 후보 명단과 별개',list.length?'data-sctab="pool"':'data-nav="youth"',list.length?'명단':'유스',
+          ['선수','소속','위치','나이'],first.map(p=>[val(p.name),val(p.club),val(p.raw?.pos||p.pos||p.group||p.raw?.group||p.groups?.[0]),val(p.age)]));
+        if(cols.length){
+          const last=parts.pop();
+          parts.push(last.replace('</table>','</table><table><thead><tr><th>능력치 / 20</th>'+first.slice(0,2).map(p=>'<th>'+val(p.name)+'</th>').join('')+'</tr></thead><tbody>'+cols.map(k=>'<tr><td>'+skills[k]+'</td>'+first.slice(0,2).map(p=>'<td>'+attr(p,k)+'</td>').join('')+'</tr>').join('')+'</tbody></table>'));
+        }
+      } else panel('21세 이하 내부 자원','data-nav="squad@mins"','출전',['선수','위치','나이','경기','선발','출전분'],
+        options.slice(0,9).map(p=>[player(p),val(p.pos),val(p.age),val(p.apps),val(p.starts),val(p.minutes)]));
+      if(!parts.length)return '';
+      if(!document.getElementById('sc9style')){
+        const style=document.createElement('style');style.id='sc9style';
+        style.textContent=`#view-scout .sc9-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));align-items:start;gap:12px;margin-top:12px}
+#view-scout .sc9{margin:0;min-width:0;padding:14px 18px;overflow:hidden}
+#view-scout .sc9>div:first-child{display:flex;gap:8px;align-items:center;justify-content:space-between}
+#view-scout .sc9>div+div{overflow:auto}
+#view-scout .sc9 table{width:auto;margin:8px auto 0;table-layout:auto;border-collapse:collapse;color:inherit}
+#view-scout .sc9 :is(th,td){white-space:nowrap;text-align:right;color:inherit;font-size:clamp(13px,.76vw,17px);padding:clamp(4px,.62vh,9px) .47em;line-height:1.35;border:0;border-bottom:1px solid var(--line)}
+#view-scout .sc9 :is(th,td):first-child{text-align:left}
+#view-scout .sc9 td button{background:none;color:var(--acc);border:0;padding:0;font:inherit;cursor:pointer}
+#view-scout .sc9 td button:hover{text-decoration:underline}
+@media(max-height:1150px){#view-scout .sc9{padding:9px 12px}#view-scout .sc9 :is(th,td){padding-block:3px;font-size:14px;line-height:1.25}}`;
+        document.head.append(style);
+      }
+      return '<div class="sc9-grid">'+parts.join('')+'</div>';
+    }
+
     // v5.16.7: an empty shortlist is not an error: one clear guide instead of a pitch full of "후보 없음".
     function scEmptyHtml(d, slots, today) {
       const intro = !today ? '' : slots.summer ? needLine(d, slots, true) :
@@ -186,7 +239,7 @@
       return intro + '<div class="card sc-empty"><div class="sce-ico">🔭</div><h2>영입 후보 명단이 비어 있어요</h2><p>FM <b>선수 검색</b>이나 <b>스카우트 보고</b>가 있으면 자리별로 정리해 드려요.</p>'
         + '<ol class="sce-steps"><li><b>1</b><span>FM <em>선수 검색</em>에서 포지션·나이·몸값으로 걸러 두거나, 선수를 <em>쇼트리스트에 추가</em>해요</span></li><li><b>2</b><span>야고비가 바로 읽어서 <em>자리별 추천 순위</em>를 만들어요</span></li><li><b>3</b><span>스카우트 리포트가 쌓일수록 <em>점수가 정확</em>해져요</span></li></ol>'
         + (need.length && (state.scTab || 'today') !== 'today' ? '<div class="sce-need"><small>먼저 찾아볼 자리 · 스쿼드 진단 기준 · ' + urgCount(need) + '</small><div>' + need.map(function (s) { return '<span class="' + esc(s.lv) + '">' + esc(DK_KO[s.k] || s.k) + '</span>'; }).join('') + '</div></div>' : '')
-        + '<p class="sce-note">야고비는 게임의 명단을 읽기만 하고 바꾸지 않아요.</p></div>';
+        + '<p class="sce-note">야고비는 게임의 명단을 읽기만 하고 바꾸지 않아요.</p></div>' + (today?scoutContext(d,slots):'');
     }
 
     function scWatch(main, shown, more) {
@@ -264,7 +317,7 @@
       }
       ans += '</section>';
       return ans + '<div class="sc-today2">' + (scChgHtml(d, M) || (window.YG.mods.scchg && '<div class="card sc-chg0"><h3>🔄 지난번 본 뒤 바뀐 후보</h3><p class="empty">아직 바뀐 후보가 없어요. 게임 날짜가 지나면서 몸값 · 부상 · 계약 · 평점이 바뀐 후보가 여기에 떠요.</p></div>') || '') + scTodo(d, M, S, slots, c0) + '</div>'
-        + '<div class="sc-sum"><small>한 줄 요약 · 후보가 어떻게 좁혀지나</small>' + scFunnel(d, M, S, sel, purpose, cache, wN, FO, LC) + '</div>';
+        + '<div class="sc-sum"><small>한 줄 요약 · 후보가 어떻게 좁혀지나</small>' + scFunnel(d, M, S, sel, purpose, cache, wN, FO, LC) + '</div>' + scoutContext(d,slots,M);
     }
 
     // 📝 이번 주 할 일: men to scout (good numbers, attributes unknown) for the spots that need help · saved-search hits this week · board in play

@@ -73,6 +73,13 @@ async function fixture(browser, opts = {}) {
     const note = (...args) => { TEST_NOTES.push(args); };
     window.YG = {
       state: { data: d }, mods: {}, loadMod, careerKey,
+      mcOver(m) { return !!m?.done; }, mcStore() { return {list:[]}; }, cleanName: String, cardsAll() { return {list:[], seen:{}, packs:[], rt:{}}; },
+      esCss(id, href) {
+        if (document.getElementById(id)) return;
+        const link = document.createElement('link');
+        Object.assign(link, {id, href, rel:'stylesheet'});
+        document.head.append(link);
+      },
       loadJson(key, fallback) {
         try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
         catch { return fallback; }

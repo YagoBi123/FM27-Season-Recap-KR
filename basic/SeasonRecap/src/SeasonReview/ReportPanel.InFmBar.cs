@@ -204,7 +204,10 @@ namespace SeasonReview
         private void UpdateBarScoreFlash(DateTime now)
         {
             string sk = ActiveBarSkin; if (sk == "split" || sk == "combo") { if (sk == "combo") TickComboBoardFrame(now); return; }
-            var baseCol = (sk == "ribbon" || sk == "wings") ? Color.white : ResolveBarSkinLook(sk).Accent; var litCol = new Color(1f, 0.93f, 0.68f, 1f);
+            bool darkPill = sk == "ribbon" || sk == "wings";
+            var look = darkPill ? default : ResolveBarSkinLook(sk);
+            var baseCol = darkPill ? Color.white : look.Accent;
+            var litCol = look.Light ? look.CancelEdge : new Color(1f, 0.93f, 0.68f, 1f);
             ApplyScoreDigitFlash(_barHs, ref _barHomeFlashAlpha, _barHomeFlashUntil > now ? (float)((_barHomeFlashUntil - now).TotalSeconds / BarFlashSeconds) : 0f, baseCol, litCol);
             ApplyScoreDigitFlash(_barAs, ref _barAwayFlashAlpha, _barAwayFlashUntil > now ? (float)((_barAwayFlashUntil - now).TotalSeconds / BarFlashSeconds) : 0f, baseCol, litCol);
         }

@@ -75,12 +75,14 @@ namespace SeasonReview
             Try(() => CoverArt(card));
             var top = RxLine(card);
             var copy = RxStack(top);
+            BroadcastKey(copy, ReviewStripe(_model?.Document), RxUnit(5f));
+            copy.style.paddingLeft = new StyleLength(RxUnit(8f));
             var identity = string.Join("  ·  ", new[] { v.Club, v.Season, v.SeasonStatus }
                 .Where(t => !string.IsNullOrWhiteSpace(t)));
             RxLabel(RxLine(copy, RxRow), identity, RxWide ? 18f : 15f, TextColor, true);
             if (!string.IsNullOrWhiteSpace(v.Kicker))
                 RxLabel(RxLine(copy, RxSmall ? 41f : 51f, 3f), v.Kicker, compact ? 23f : RxSmall ? 28f : 33f, SeasonGold, true);
-            RxLabel(RxLine(copy, RxSmall ? 54f : 68f), v.Hero, compact ? 29f : RxSmall ? 37f : 45f, TextColor, true);
+            RxLabel(RxLine(copy, RxSmall ? 48f : 57f), v.Hero, compact ? 29f : RxSmall ? 37f : 43f, TextColor, true);
             if (compact && !string.IsNullOrWhiteSpace(v.League))
                 RxLabel(RxLine(copy, RxRow), v.League, 14f, DimColor);
             float size = RxUnit(compact ? 68f : RxSmall ? 102f : 139f);
@@ -90,13 +92,15 @@ namespace SeasonReview
                 top.Add(badge);
             }
             if (v.Position == null && v.Points == null && v.Total == null) return;
-            var stats = RxLine(card, 0f, 9f);
-            stats.style.backgroundColor = new StyleColor(new Color(BoxBg.r, BoxBg.g, BoxBg.b, .86f));
+            var stats = RxLine(card, 0f, 4f);
+            stats.style.backgroundColor = new StyleColor(BoxBg);
+            stats.style.borderTopColor = new StyleColor(SeasonGold);
+            stats.style.borderTopWidth = new StyleFloat(RxUnit(2f));
             void Metric(string name, string value, float weight, float sizePx)
             {
                 var lane = RxStack(stats, weight, 5f);
                 RxLabel(RxLine(lane, RxSmall ? 23f : 27f), name, 14f, DimColor);
-                RxLabel(RxLine(lane, RxSmall ? 34f : 41f), value, sizePx, TextColor, true);
+                RxLabel(RxLine(lane, RxSmall ? 30f : 35f), value, sizePx, TextColor, true);
             }
             float big = compact ? 19f : RxSmall ? 24f : 29f;
             if (v.Position is int pos) Metric(v.Final ? "최종 순위" : "리그 순위", $"{pos}위", 1f, big);
@@ -105,6 +109,27 @@ namespace SeasonReview
             {
                 Metric("리그 전적", $"{total.Won}승 {total.Drawn}무 {total.Lost}패", 2.2f, compact ? 16f : big - 4f);
                 Metric("득실차", (total.GoalsFor - total.GoalsAgainst).ToString("+0;-0;0", CultureInfo.InvariantCulture), 1f, big);
+                CoverRates(card, total, compact || BookWidth < 1050f);
+            }
+        }
+
+        // Use only the league record that owns these goals, not a cup-inclusive
+        // match count. The same strip fits the book and the graphical cover.
+        private void CoverRates(VisualElement card, LeagueRecord record, bool compact)
+        {
+            if (record == null || record.Played <= 0 || record.Played != record.Won + record.Drawn + record.Lost) return;
+            var row = RxLine(card, RxLedgerHeight, 2f);
+            row.style.backgroundColor = new StyleColor(RxSurface.HeadRowBg);
+            BroadcastKey(row, ReviewStripe(_model?.Document), RxUnit(3f));
+            row.style.paddingLeft = new StyleLength(RxUnit(6f));
+            double count = record.Played;
+            BookCell(row, $"승률 {100d * record.Won / count:0}%", .9f, false, SeasonGold, true);
+            BookCell(row, $"경기당 득점 {record.GoalsFor / count:0.00}", 1.4f, false, TextColor);
+            BookCell(row, $"경기당 실점 {record.GoalsAgainst / count:0.00}", 1.4f, false, TextColor);
+            if (!compact)
+            {
+                BookCell(row, $"무패 {record.Won + record.Drawn}경기", 1.15f, false, DimColor);
+                BookCell(row, $"득실차 {record.GoalsFor - record.GoalsAgainst:+0;-0;0}", 1.05f, false, DimColor);
             }
         }
 
@@ -132,7 +157,7 @@ namespace SeasonReview
 
         private void RxCoverBand(VisualElement card, LeagueRecord team)
         {
-            var row = RxLine(card, 8f);
+            var row = RxLine(card, 10f);
             void Slice(int n, string tone)
             {
                 if (n <= 0) return;
@@ -179,6 +204,8 @@ namespace SeasonReview
             {
                 var card = RxCard(parent, v.Final ? "시즌의 선수" : "현재 최고 평점", 0f, "야고비 선정");
                 var actor = RxLine(card, RxSmall ? 80f : 92f);
+                actor.style.backgroundColor = new StyleColor(RxSurface.TileBg);
+                BroadcastKey(actor, ReviewStripe(_model?.Document), RxUnit(4f));
                 float size = RxUnit(RxSmall ? 72f : 88f);
                 var artwork = _model?.Artwork;
                 actor.Add(Picture(artwork?.MvpPortrait ?? artwork?.Kit, size, size) ??
@@ -244,8 +271,11 @@ namespace SeasonReview
         // and this tiny immutable line series are retained, never the FM data.
         private void RxCoverPath(VisualElement plot, int[] points, int ceiling, Color ink)
         {
-            if (points.Length < 2) return;
-            float pen = RxUnit(2f);
+            if (points.Length < 2 || ceiling <= 0) return;
+            float px = RxUnit(1f);
+            var values = new float[points.Length];
+            for (int i = 0; i < values.Length; i++) values[i] = 1f - points[i] / (float)ceiling;
+            Color wash = ChartWash(ink), grid = RxSurface.CardBorder;
             bool failed = false;
             var group = _rxBinding;
             void Collapse()
@@ -257,23 +287,30 @@ namespace SeasonReview
                 var draw = DelegateSupport.ConvertDelegate<Il2CppSystem.Action<MeshGenerationContext>>(
                     new Action<MeshGenerationContext>(ctx =>
                     {
-                        if (failed) return;
+                        if (failed || group?.Retired == true) return;
                         try
                         {
                             var painter = ctx.painter2D;
                             var r = plot.contentRect;
-                            if (painter == null || r.width <= 6f || r.height <= 6f) return;
-                            painter.strokeColor = ink;
-                            painter.lineWidth = pen;
-                            painter.BeginPath();
-                            painter.MoveTo(new Vector2(3f, r.height - 3f));
-                            for (int i = 0; i < points.Length; ++i)
+                            bool mini = r.height < 45f * px;
+                            float pad = (mini ? 3f : 6f) * px;
+                            float w = r.width - pad * 2f, h = r.height - pad * 2f;
+                            if (painter == null || !(w > 0f && h > 0f)) return;
+                            if (!mini)
                             {
-                                float x = 3f + (r.width - 6f) * (i + 1) / points.Length;
-                                float y = 3f + (r.height - 6f) * (1f - (float)points[i] / ceiling);
-                                painter.LineTo(new Vector2(x, y));
+                                painter.strokeColor = grid;
+                                painter.lineWidth = px;
+                                painter.BeginPath();
+                                for (int j = 0; j <= 2; j++)
+                                {
+                                    float y = pad + h * j / 2f;
+                                    painter.MoveTo(new Vector2(pad, y));
+                                    painter.LineTo(new Vector2(pad + w, y));
+                                }
+                                painter.Stroke();
                             }
-                            painter.Stroke();
+                            ChartTrace(ctx, values, pad, w / (values.Length - 1), pad, h, px, ink,
+                                mini ? default : wash, -1, mini);
                         }
                         catch (Exception)
                         {
@@ -487,6 +524,8 @@ namespace SeasonReview
             bool complete = rows.Count > 1 && rows.Count == data.LeagueSize &&
                 rows.All(x => x.Record != null && x.Points.HasValue);
             var band = RxCard(host);
+            band.style.borderTopWidth = new StyleFloat(RxUnit(3f));
+            band.style.borderTopColor = new StyleColor(ReviewStripe(_model?.Document));
             var strip = RxLine(band);
             int tile = 0;
             void Metric(string name, int? value, double? average, string unit = "")
@@ -494,7 +533,9 @@ namespace SeasonReview
                 if (!value.HasValue) return;
                 if (tile == 3 && BookWidth < 760f) strip = RxLine(band, 0f, RxGap);
                 var cell = RxStack(strip, 1f, tile++ == 0 ? 0f : RxGap);
-                RxLabel(RxLine(cell, 18f), name, 12f, DimColor, true);
+                cell.style.backgroundColor = new StyleColor(RxSurface.TileBg);
+                Pad(cell, RxUnit(4f), 0f);
+                RxLabel(RxLine(cell, 18f), name, 13f, DimColor, true);
                 var row = RxLine(cell, 42f);
                 if (tile == 1) BookValue(row, value + unit);
                 else RxLabel(row, value + unit, 22f, TextColor, true, .75f);
@@ -504,7 +545,7 @@ namespace SeasonReview
                     var suffix = (delta > 0 ? " ▲" : delta < 0 ? " ▼" : " =") + Math.Abs(delta).ToString("0.#");
                     RxLabel(row, "평균 " + mean.ToString("0.#") + suffix, 12f,
                         SeasonInk((name == "실점" ? -delta : delta) >= 0 ? "good" : "bad"), true, 1.65f, true);
-                    RxBar(RxLine(cell, 4f), (float)(value.Value / Math.Max(1d, mean * 1.5)), SeasonGold, 3f);
+                    RxBar(RxLine(cell, 6f), (float)(value.Value / Math.Max(1d, mean * 1.5)), SeasonGold, 6f);
                 }
             }
             Metric(data.ReadyForFinalReview ? "최종 순위" : "현재 순위", data.LeaguePosition, null, "위");
@@ -515,6 +556,7 @@ namespace SeasonReview
                 Metric("남은 리그 경기", data.LeagueFixturesRemaining, null, "경기");
             else Metric("리그 경기", rec?.Played, null, "경기");
             if (tile == 0) band.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+            else CoverRates(band, rec, BookWidth < 760f);
             var split = RxLine(host, 0f, RxGap);
             var left = RxStack(split, 1.13f);
             var players = Rx.Players.Rows.Where(p => p.Appearances > 0 && !p.LoanedOut).ToArray();
@@ -544,13 +586,17 @@ namespace SeasonReview
                     var list = players.OrderByDescending(Score).ThenByDescending(p => p.Appearances).Take(5 + BookMore).ToArray();
                     var stack = RxStack(ranks, 1f, goals ? 0f : RxGap);
                     var first = RxLedgerLine(stack, -1);
-                    BookCell(first,"선수", 2f, false, DimColor); BookCell(first,goals ? "골" : "도움",1f,true,DimColor);
+                    bool showGames = BookWidth >= 1160f;
+                    BookCell(first, "선수", 3.5f, false, DimColor);
+                    if (showGames) BookCell(first, "출전", 1f, true, DimColor);
+                    BookCell(first, goals ? "골" : "도움", 1.85f, true, DimColor);
                     int i = 0;
                     foreach (var player in list)
                     {
                         bool pick = player == hot;
                         var row = RxLedgerLine(stack, i++, pick);
                         BookCell(row, player.Name, 3.5f, false, pick ? SeasonGold : TextColor, true);
+                        if (showGames) BookCell(row, player.Appearances + "경기", 1.25f, true, DimColor);
                         RxBar(row, Score(player) / (float)Math.Max(1, Score(list[0])), pick ? SeasonGold : SeasonInk("good"));
                         BookCell(row, Score(player).ToString(), .65f, true, pick ? SeasonGold : TextColor, true);
                         RxAction(row, () => RxShowPlayer(player));
