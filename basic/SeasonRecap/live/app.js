@@ -1843,6 +1843,137 @@
     return rows;
   }
   function stripKey(d) { return 'yagobi.hh642.'+JSON.stringify([d.career,d.club]); }
+  // N3 race. Never count a points tie as a secured place. The table can include points deductions.
+  function raceN3(d,aligned,rows,me,left,day,end) {
+    const s=d.status||{}, n=rows.length, number=Number.isInteger;
+    const table=rows.slice().sort((a,b)=>a.pos-b.pos);
+    const full=aligned && n>=2 && s.size===n && table.every((r,i)=>r.pos===i+1 && number(r.points) &&
+      (!i || table[i-1].points>=r.points)) && new Set(rows.map(r=>r.team)).size===n;
+    let title='🎯 다음 목표', tag='', big='', sub='', bars='', note='', detail='';
+    const card=()=>'<article class="n3"><header>'+title+'<b>'+esc(tag)+'</b></header>'+
+      (big?'<div class="b1total"><strong>'+esc(big)+'</strong><span>'+esc(sub)+'</span></div>':'')+
+      (bars?'<div class="n3bars">'+bars+'</div>':'')+(note?'<footer>'+esc(note)+'</footer>':'')+
+      (detail?'<footer>'+esc(detail)+'</footer>':'')+'</article>';
+    if (!full) {
+      note=s.played===0?'첫 리그 경기 뒤 순위 경쟁을 확인하세요.':'리그 순위표가 갱신되면 목표가 표시됩니다.';
+      return card();
+    }
+    const pos=me.pos, pts=me.points, above=table[pos-2], below=table[pos];
+    const total=me.played+left, cap=pts+3*left;
+    const active=!end && !d._nxHeld && number(left) && left>0 && number(me.played) && total<=100;
+    const valid=active && table.every(r=>
+      number(r.played) && r.played>=0 && r.played<=total) && (!s.played || s.played===me.played);
+    const next=(Array.isArray(d.fixtures) && d.fixtures.length ?
+      d.fixtures.filter(g=>g?.l && !g.r && g.gf==null && g.ga==null).map(g=>({date:g.d,opp:g.o,home:g.h})):
+      (d.next||[]).filter(g=>g?.league && !g.friendly && !g.res && g.gf==null && g.ga==null))
+      .filter(g=>g.opp && /^\d{4}-\d\d-\d\d$/.test(g.date) && day && g.date>=day.slice(0,10))
+      .sort((a,b)=>a.date.localeCompare(b.date));
+    const rank=new Map(table.map(r=>[r.team,r.pos]));
+    const schedule=active && next.length===left && new Set(next.map(g=>g.date)).size===left &&
+      next.every(g=>rank.has(g.opp) && g.opp!==me.team);
+    const direct=new Map();
+    if (schedule) for (const g of next) direct.set(g.opp,(direct.get(g.opp)||0)+1);
+    const rivals=table.filter(r=>!r.mine).map(r=>({r,max:r.points+3*(total-r.played),h:direct.get(r.team)||0}));
+    // At x points, (floor(x/3) wins, x%3 draws) is the most wins possible. Put wins away from
+    // each challenger first, then draws. Every win forced into a meeting cuts its ceiling by 3,
+    // every draw by 2. These independent ceilings are sufficient even if rivals play each other.
+    function threat(t,x) {
+      const other=left-t.h, wins=Math.floor(x/3);
+      return t.max-3*Math.max(0,wins-other)-2*Math.max(0,x%3-Math.max(0,other-wins));
+    }
+    function secure(k) {
+      if (!valid || !k || k>=n || rivals.some(t=>t.h>total-t.r.played)) return null;
+      // A higher total can hide a head-to-head loss (one win instead of two draws).
+      // Scan from all wins down to guarantee every attainable total at or above the line.
+      let guaranteed=null;
+      for (let x=left*3;x>=0;x--) {
+        if (Math.floor(x/3)+x%3>left) continue;
+        let count=0;
+        for (const t of rivals) if (threat(t,x)>=pts+x && ++count>=k) break;
+        if (count>=k) break;
+        guaranteed=x;
+      }
+      return guaranteed;
+    }
+    const first=table[0], margin=first.points-pts;
+    let auto=0, po=0, drop=0;
+    // Follow contiguous bands marked by the standings. Bottom play-offs are not promotion places.
+    for (const r of table) {
+      if (r.zone==='up' && (r.pos===1 || r.pos===2 && first.zone==='champion' || r.pos===auto+1)) auto=r.pos;
+      if (r.zone==='playoff' && r.pos===(po||auto||1)+1) po=r.pos;
+    }
+    if (po && !auto && table[1].zone==='playoff' && first.zone==='champion') auto=1;
+    for (let i=n-1;i>0;i--) {
+      if (table[i].zone==='down' || drop && table[i].zone==='playoff' && table[i].pos>po) drop=i+1;
+      else break;
+    }
+    const safe=drop-1, line=drop && table[drop-1];
+    const titlePts=secure(1);
+    const homeStretch=active && pos<=3 && margin<=6 && cap>=first.points;
+    const promoted=auto && secure(auto)===0, inPlayoffs=po && secure(po)===0;
+    let rival=null;
+    if (homeStretch) {
+      title='🏆 우승 레이스'; tag='선두 경쟁';
+      rival=pos===1?below:first;
+      if (titlePts===0) {
+        big='우승 확정'; sub='2위도 남은 경기로 따라잡을 수 없습니다.';
+      } else if (titlePts!=null) {
+        big=titlePts+'점'; sub='남은 '+left+'경기에서 자력 우승까지';
+        note='승점 동률 제외 · '+rival.pos+'위 '+rival.team+' '+rival.points+'점';
+      } else {
+        big=Math.abs(rival.points-pts)+'점'; sub=rival.pos+'위 '+rival.team+' 승점 차 · '+left+'경기 남음';
+        if (schedule && valid && rivals.every(t=>t.h<=total-t.r.played)) {
+          const block=rivals.find(t=>threat(t,3*left)>=cap);
+          if (block) note='전승 시 '+cap+'점 · '+(threat(block,3*left)===cap?'승점 동률 가능':block.r.team+' 승점 손실 필요');
+        }
+      }
+    } else if (valid && (auto||po) && !promoted && !(inPlayoffs && auto && cap<table[auto-1].points) &&
+        pos<=(po||auto)+3 && pts+6>=table[(po||auto)-1].points && cap>=table[(po||auto)-1].points) {
+      title='⬆ 승격 레이스'; tag=po?(auto?'자동 승격 · PO':'PO'):'자동 승격';
+      const k=auto && (pos<=auto || cap>=table[auto-1].points && table[auto-1].points-pts<=6)?auto:po||auto;
+      const label=k===auto?'자동 승격':'PO 진출', need=secure(k);
+      rival=pos>k?table[k-1]:table[k];
+      big=need===0?'확정':(need??Math.abs(rival.points-pts))+'점';
+      sub=need!=null?label+' 자력 확정선 · '+left+'경기 남음':rival.pos+'위 '+rival.team+' 기준 승점 차';
+      const play=po && k!==po?secure(po):null;
+      note=play!=null?'PO '+(play?'자력 확정까지 '+play+'점':'진출권 확보'):'순위표 기준 · '+label+' '+k+'위 이내';
+    } else if (valid && drop && pos>po && (pos>=drop || pts-line.points<=6) && secure(safe)!==0) {
+      title='⚠ 잔류 레이스'; tag=line.zone==='playoff'?'강등 PO 경계':'강등권';
+      rival=pos>=drop?table[safe-1]:line;
+      const need=secure(safe);
+      big=Math.abs(pts-rival.points)+'점';
+      sub=rival.pos+'위 '+rival.team+(pts===rival.points?' 동률':pts>rival.points?'보다 앞섬':'보다 뒤짐')+' · '+left+'경기 남음';
+      note=need!=null?'자력 잔류 확정까지 '+need+'점':cap<table[safe-1].points?'잔류선까지 승점이 부족합니다.':'잔류선 '+safe+'위 · 승점 동률 제외';
+    } else {
+      const past=(d.seasonLines||[]).filter(r=>r && !r.current && r.season && r.season!==d.season &&
+        r.club===d.club && r.played>0 && number(r.points));
+      const record=past.length?Math.max(...past.map(r=>r.points)):null;
+      const upper=above && above.points-pts, lower=below && pts-below.points;
+      tag=end?'시즌 종료':'승점 차';
+      if (record!=null) {
+        big=pts>record?'경신':(record+1-pts)+'점';
+        sub='구단 최고 승점 '+record+'점 '+(pts>record?'돌파':'경신까지')+' · 기록된 '+past.length+'시즌 기준';
+      } else if (above || below) {
+        big=(upper??lower)+'점'; sub=(above||below).pos+'위 '+(above||below).team+' 기준 승점 차';
+      }
+      const locked=valid && (!above||above.points>cap) && rivals.every(t=>t.r.pos<pos || t.max<pts);
+      note=[locked?pos+'위 확정':'',above?'위로 '+upper+'점':'',below?'아래로 '+lower+'점':''].filter(Boolean).join(' · ');
+      const goals=past.filter(r=>number(r.gf)).map(r=>r.gf);
+      if (goals.length && number(me.gf) && Math.max(...goals)>=me.gf) detail='구단 득점 기록 경신까지 '+(Math.max(...goals)+1-me.gf)+'골';
+      if (s.unbeatenRun>0) detail+=(detail?' · ':'')+s.unbeatenRun+'경기 무패';
+      return card();
+    }
+    function bar(row,sum) {
+      const remaining=total-row.played;
+      if (!number(sum) || !remaining || sum<remaining || sum>remaining*n) return '';
+      const avg=sum/remaining;
+      return '<div><span>'+esc(row.mine?'우리':row.team)+' 남은 상대</span><i style="--rank:'+100*avg/n+'%"></i><b>평균 '+Math.round(avg*10)/10+'위</b></div>';
+    }
+    bars=bar(me,schedule?next.reduce((v,g)=>v+rank.get(g.opp),0):me.oppRankSum)+bar(rival,rival.oppRankSum);
+    const duel=!d._nxHeld && next.find(g=>g.opp===rival.team);
+    if (duel) detail='맞대결 · '+duel.date.slice(5).replace('-','.')+' '+rival.team+(duel.home==null?'':duel.home?' 홈':' 원정');
+    return card();
+  }
   function homeHero(d, matchToday, bm, entry) {
     if (state.noClub || !d.club) return '';
     const day=topDate(d), status=d.status||{}, end=d.seasonComplete || d.phase==='review', held=d._nxHeld;
@@ -1871,7 +2002,7 @@
       (span>0?'사이 '+Math.max(0,span-1)+'일':'첫 일정')+'</b><span>'+(today?'경기일':('다음 '+esc(dateStr(nx.date))))+'</span></div>'+
       '<div class="b1line" style="--pass:'+elapsed+'%"><i></i></div><div><b>◆ 오늘 '+(today?'':esc(dateStr(day)))+'</b><span>'+(span>0?'두 경기일 제외':'확정 일정 기준')+'</span></div></div>':
       '<div class="b1time">'+(end?'이번 시즌 기록과 다음 시즌 준비':held?'다음 일정이 확인되면 다시 표시됩니다.':'확정된 경기 일정이 들어오면 표시됩니다.')+'</div>';
-    const first='<article class="b1fixture"><header><b>▣</b>'+label(usable?((pre?'프리시즌 · ':'')+(nx.comp||'다음 경기')):(d.division||'구단 일정'))+
+    const first='<article class="b1fixture"><header><b>▣</b>'+label(usable?((pre?'프리시즌 · ':'')+(nx.comp?nx.comp+(today||pre?'':' · 다음 경기'):'다음 경기')):(d.division||'구단 일정'))+
       (usable?'<span data-ef-opp></span>':'')+'</header><div class="b1versus"><div><strong>'+dt+'</strong><span>'+esc(usable?(today?dateStr(nx.date)+venue:venue.trim()||'일정'):d.season||'')+'</span></div>'+
       (usable?teamLogo(d,nx.opp,'b1logo'):'')+label(usable?cleanName(nx.opp):end?'시즌 결산':pre?'시즌 준비':d.club,usable && String(nx.opp).length>14?'b1opp long':'b1opp')+'</div>'+timeline+'</article>';
     function kpi(t,v,u){
@@ -1909,7 +2040,7 @@
       (end?'<button data-nav="@report">시즌 결산 ↗</button>':!usable?'<button data-nav="squad">선수단 점검</button>':'<button data-hhone="1">경기 전 한 장 ↗</button>')+
       (bm && usable?'<button data-bmopen="1">빅매치 특집</button>':'')+entry+
       (usable?set(open?'fold':'open',open?'접기 ⌃':'펼치기 ⌄'):'')+(mode!=='auto'?set('auto','자동'):'')+set('off','끄기 ×');
-    return '<section class="h642 '+(off?'off':open?'full':'fold')+'"><div class="b1642">'+first+race+cluster+'</div><div class="b1foot">'+extra+'<div>'+buttons+'</div></div></section>';
+    return '<section class="h642 '+(off?'off':open?'full':'fold')+'"><div class="b1642">'+first+race+cluster+raceN3(d,aligned,table,me,left,day,end)+'</div><div class="b1foot">'+extra+'<div>'+buttons+'</div></div></section>';
   }
 
 
@@ -25847,7 +25978,7 @@
     var vizOn = vizHas(d, r.id);   // viz-v2: the map card (계획 · 공격 때 · 수비 때 · 패스 연결) sits under 📊 경기 기록 and carries the 포메이션 card as its 계획 tab
     var top5 = (function () { var T = []; try { T = mrTable(d, r); } catch (e) { } if (!T.length) return ''; return '<div class="card gmd-c gmd-y5"><h4><span>🎴 야고비 점수 TOP 5</span><small>포지션별 계산 · 카드 추첨</small></h4><div class="mtc-ys">' + T.slice(0, 5).map(function (e, i) { return '<div class="mtc-y"><i>' + (i + 1) + '</i><span class="nm"><b>' + esc(e.m.name) + '</b><small>' + MR_ROLE_KO[e.role] + (e.why.length ? ' · ' + esc(e.why.join(' · ')) : '') + '</small></span><em>' + (e.m.rating != null ? '평점 ' + num(e.m.rating, 1) : '') + '</em><strong>' + num(e.s, 1) + '</strong></div>'; }).join('') + '</div></div>'; })();
     var ftB = v6On() ? gxFtBoard(r, Math.max(640, Math.round(((document.getElementById('view-matches') || {}).clientWidth || 1400) * 0.6))) : '';   // mc-arch-v1: 일정·리포트 uses the same big FT board as 지난 경기 (old TV board + comp logo gone)
-    return '<div class="gmd-wrap"><div class="gmd gmd-rep"><div class="gmd-sb' + (ftB ? ' gx-ft' : '') + '">' + (ftB || mcScore(r, false)) + (meta || r.id ? '<p class="mtc-meta">' + meta + shareBtn(r) + '</p>' : '') + '</div>' + gcStrip(d, r)
+    return '<div class="gmd-wrap"><div class="gmd gmd-rep"><div class="gmd-sb' + (ftB ? ' gx-ft' : '') + '">' + (ftB || mcScore(r, false)) + (meta || r.id ? '<p class="mtc-meta">' + meta + shareBtn(r) + '</p>' : '') + '</div>' + modPiece('shot642', 'legacy', [d, r])
       + (r.potm && fjAll() ? (function () { try { fjHelp(); } catch (e) { } return modPiece('fjcard', 'mom', [d, r], 'fjm-wait'); })() : '')   // fj-mom-v1: MOM block right under the score ('끄기' = 원래처럼: none)
       + '<div class="gmd-b">' + (co ? '<div class="card gmd-c gmd-co">' + co + '</div>' : '') + (htrxHas(d, r.id) ? modPiece('htrx', 'card', [d, r], 'htx-wait') : '') + mcTacCard(r, mh) + '<div class="card gmd-c gmd-fl"><h4>' + mlbFlowHead() + '</h4>' + (mlbFlm() === 'wp' ? mlbFlowBody(d, r, r.pts, mh, r.ev, false) : fl) + '</div>'
       + ((r.ev || []).length ? '<div class="card gmd-c gmd-tl"><h4>⏱️ 타임라인</h4><div class="mtc-evs">' + mcTimeline(r, r.ev, mh) + '</div></div>' : '') + ((r.ev || []).length ? modPiece('mlb', 'report', [d, r]) : '') + '</div>'

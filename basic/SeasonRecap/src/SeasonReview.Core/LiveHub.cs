@@ -155,7 +155,11 @@ namespace SeasonReview
         // dlg-cards-v1. One detached fixture table, replaced as a unit. Never part of
         // LiveSnapshot/MatchPart. Workers only project these values, never GameRecord.
         internal sealed record LabTeam(string Name, long? ClubId, int Mine, (int Day, int Home, int Gf, int Ga)[] Games);
-        internal sealed record LabTable(string Career, DateTime Day, string Division, string Season, int Played, LabTeam[] Teams);
+        internal sealed record LabTable(string Career, DateTime Day, string Division, string Season, int Played, LabTeam[] Teams)
+        {
+            // Detached, unique home/away pairs. Never serialized to the lab or live endpoints.
+            internal (DateTime Day, string Home, string Away)[] RunIn { get; init; }
+        }
         internal static volatile LabTable LabResults;
 
         private static LabTable LabFor(string career, DateTime? day, string division, string season)
@@ -1192,6 +1196,7 @@ namespace SeasonReview
                     (club == live.Club || club == live.ClubLongName) && raw.Get("IsDuringMatch") == "False" &&
                     raw.Get("IsViewingMatch") == "False" ? new List<LiveHub.LabTeam>(rows.Count) : null;
                 var round = new Dictionary<string, LiveSnapshot.RoundFx>(StringComparer.Ordinal);
+                var runIn = lab == null ? null : new HashSet<(DateTime Day, string Home, string Away)>();
                 foreach (var row in rows)
                 {
                     string team = SeasonDataBuilder.Text(row.Get("Team.Name"));
@@ -1201,7 +1206,7 @@ namespace SeasonReview
                     var games = new List<(DateTime When, int Home, int Gf, int Ga)>();
                     foreach (var f in row.Items(SeasonSpec.LeagueFixTeam).SelectMany(t => t.Items(SeasonSpec.LeagueFixList)))
                     {
-                        try { AddRound(round, f, division, today); } catch (Exception) { }
+                        try { AddRound(round, f, division, today, runIn); } catch (Exception) { }
                         if (!SeasonDataBuilder.Bool(f.Get("HasResult")) || SeasonDataBuilder.Bool(f.Get("IsLiveMatch"))) continue;
                         if (SeasonDataBuilder.Bool(f.Get("Competition.IsFriendly")) || SeasonDataBuilder.Bool(f.Get("IsPlayOffs"))) continue;
                         if (SeasonDataBuilder.Text(f.Get("Competition.Name")) != division) continue;
@@ -1236,7 +1241,8 @@ namespace SeasonReview
                     LiveHub.LabResults = lab != null && lab.Count == rows.Count && lab.Count == live.Standings.Count &&
                         lab.Count(t => t.Mine == 1) == 1 && lab.Select(t => t.Name).Distinct(StringComparer.Ordinal).Count() == lab.Count &&
                         sum > 0 && sum % 2 == 0 && sig == _tableSig && _fixtureCareer == career
-                        ? new LiveHub.LabTable(career, today.Value.Date, division, season, sum / 2, lab.ToArray()) : null;
+                        ? new LiveHub.LabTable(career, today.Value.Date, division, season, sum / 2, lab.ToArray())
+                            { RunIn = runIn?.ToArray() } : null;
                     if (found.Count * 2 < rows.Count) { LiveHub.Trace?.Invoke($"Yagobi table form: fixture lists gave results for {found.Count} of {rows.Count} teams"); return found.Count; }
                     _exact = found;
                     _exactSig = sig;
@@ -1247,7 +1253,8 @@ namespace SeasonReview
             catch (Exception) { return 0; }
         }
 
-        private static void AddRound(Dictionary<string, LiveSnapshot.RoundFx> round, GameRecord f, string division, DateTime? today)
+        private static void AddRound(Dictionary<string, LiveSnapshot.RoundFx> round, GameRecord f, string division, DateTime? today,
+            HashSet<(DateTime Day, string Home, string Away)> runIn)
         {
             if (today == null || SeasonDataBuilder.Bool(f.Get("Competition.IsFriendly")) || SeasonDataBuilder.Bool(f.Get("IsPlayOffs"))) return;
             if (SeasonDataBuilder.Text(f.Get("Competition.Name")) != division) return;
@@ -1255,6 +1262,8 @@ namespace SeasonReview
             string home = SeasonDataBuilder.Text(f.Get("HomeTeam.Name")), away = SeasonDataBuilder.Text(f.Get("AwayTeam.Name"));
             if (when == null || home == null || away == null) return;
             double days = (when.Value.Date - today.Value.Date).TotalDays;
+            if (runIn != null && days >= 0 && f.Get("HasResult") == "False" && f.Get("IsLiveMatch") == "False")
+                runIn.Add((when.Value.Date, home, away));
             if (days < -10 || days > 21) return;
             string day = when.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), key = day + "|" + home + "|" + away;
             bool live = SeasonDataBuilder.Bool(f.Get("IsLiveMatch")), done = SeasonDataBuilder.Bool(f.Get("HasResult")) && !live;
@@ -1920,6 +1929,7 @@ namespace SeasonReview
         internal sealed class Row
         {
             public int? pos, points, logo;
+            public int? oppRankSum; // N3, only when the entire remaining schedule verifies.
             public string team, zone;
             public int played, won, drawn, lost, gd, gf, ga;
             public bool mine;
@@ -2297,6 +2307,54 @@ namespace SeasonReview
                 string form = added.mine ? ours : row.Team != null && forms.TryGetValue(row.Team, out var known) ? known : null;
                 if (!string.IsNullOrEmpty(form)) added.form = form.Length > 5 ? form.Substring(form.Length - 5) : form;
             }
+            RunInRanks(d, snap.table);
+        }
+
+        // N3. The fixture walk already required for form is the only source of other teams' schedules.
+        // An incomplete division, a changed table or a stale date invalidates the whole comparison.
+        private static void RunInRanks(SeasonData d, List<Row> rows)
+        {
+            var source = LiveHub.LabResults;
+            if (source?.RunIn == null || source.RunIn.Length == 0 || d.Date is not DateTime date || date.Date < source.Day ||
+                source.Career != (d.SaveName ?? d.Career) + "|" + (d.CareerStart ?? "") ||
+                source.Division != d.Division || source.Season != d.Season || rows.Count != source.Teams.Length ||
+                d.LeagueFixturesRemaining <= 0 || rows.Count < 2) return;
+            var indexes = new Dictionary<string, int>(StringComparer.Ordinal);
+            int length = 0;
+            for (int i = 0; i < rows.Count; i++)
+            {
+                var row = rows[i];
+                if (row.team == null || row.pos != i + 1 || !indexes.TryAdd(row.team, i)) return;
+                if (row.mine) length = row.played + d.LeagueFixturesRemaining;
+            }
+            if (length == 0) return;
+            // A rearranged fixture on our own calendar can precede the next league-wide refresh.
+            var mine = rows.First(row => row.mine).team;
+            var upcoming = d.Upcoming.Where(m => m.League && !m.PlayOff && !m.Friendly && m.Date.HasValue)
+                .Select(m => (m.Date.Value.Date, m.Home ? mine : m.Opponent, m.Home ? m.Opponent : mine)).ToHashSet();
+            if (upcoming.Count != d.LeagueFixturesRemaining ||
+                !upcoming.SetEquals(source.RunIn.Where(g => g.Home == mine || g.Away == mine))) return;
+            var counts = new int[rows.Count];
+            var sums = new int[rows.Count];
+            foreach (var team in source.Teams)
+            {
+                if (!indexes.TryGetValue(team.Name, out int i) || rows[i].mine != (team.Mine == 1) ||
+                    rows[i].played != team.Games.Length) return;
+            }
+            foreach (var game in source.RunIn)
+            {
+                if (game.Day < date.Date || !indexes.TryGetValue(game.Home, out int home) ||
+                    !indexes.TryGetValue(game.Away, out int away) || home == away) return;
+                counts[home]++;
+                counts[away]++;
+                sums[home] += away + 1;
+                sums[away] += home + 1;
+            }
+            for (int i = 0; i < rows.Count; i++)
+                if (counts[i] + rows[i].played != length) return;
+            if (!ReferenceEquals(LiveHub.LabResults, source)) return;
+            for (int i = 0; i < rows.Count; i++)
+                if (counts[i] > 0) rows[i].oppRankSum = sums[i];
         }
 
         private static string _formNote;

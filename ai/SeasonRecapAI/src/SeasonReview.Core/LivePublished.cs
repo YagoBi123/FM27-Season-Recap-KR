@@ -144,7 +144,11 @@ namespace SeasonReview
         // dlg-cards-v1. One detached fixture table, replaced as a unit. Never part of
         // LiveSnapshot/MatchPart. Workers only project these values, never GameRecord.
         internal sealed record LabTeam(string Name, long? ClubId, int Mine, (int Day, int Home, int Gf, int Ga)[] Games);
-        internal sealed record LabTable(string Career, DateTime Day, string Division, string Season, int Played, LabTeam[] Teams);
+        internal sealed record LabTable(string Career, DateTime Day, string Division, string Season, int Played, LabTeam[] Teams)
+        {
+            // Detached, unique home/away pairs. Never serialized to the lab or live endpoints.
+            internal (DateTime Day, string Home, string Away)[] RunIn { get; init; }
+        }
         internal static volatile LabTable LabResults;
 
         internal static LabTable LabFor(string career, DateTime? day, string division, string season)
