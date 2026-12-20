@@ -130,8 +130,15 @@
     function bound(right){let l=0,r=sorted.length;while(l<r){const m=(l+r)>>1;if(sorted[m]<v||(right&&sorted[m]===v))l=m+1;else r=m;}return l;}
     return (bound(false)+bound(true))*50/sorted.length;
   }
-  function assess({rows,group,anchor,budget}){
-    const weights=profiles[group];if(!weights)return [];
+  const scoreCache=new Map();
+  let scoreOwner='';
+  function scoreRows(rows,group,weights,d){
+    const owner=d?JSON.stringify([d.careerRaw,d.career,d.club,d.season,d.division,d.gameDate]):'';
+    if(owner!==scoreOwner){scoreCache.clear();scoreOwner=owner;}
+    // Keep one public-stat vector per group. Same-day edits and changed observations invalidate it.
+    const stamp=d&&JSON.stringify([weights,rows.map(r=>[r.key,r.league,r.minutes,r.ageDays,r.stats,r.tries])]);
+    const hit=scoreCache.get(group);
+    if(hit&&hit.stamp===stamp)return hit.out;
     const buckets=new Map();
     for(const r of rows){
       if(!r.league||!(r.minutes>=450)||r.ageDays>14)continue;
@@ -141,13 +148,37 @@
     }
     for(const b of buckets.values())for(const ar of Object.values(b.values))ar.sort((a,b)=>a-b);
     const out=rows.map(r=>{
-      const b=buckets.get(r.league),parts=[],f=r.fit,c=r.price;
+      const b=buckets.get(r.league),parts=[];
       let w=0,avg=0;
       if(b&&r.minutes>=450&&r.ageDays<=14)for(const [k,weight] of Object.entries(weights)){
         const values=b.values[k],v=r.stats[k];if(v==null||!values||values.length<8)continue;
         const pct=percentile(values,v);parts.push({k,v,pct,n:values.length,weight,tries:r.tries&&r.tries[k]});w+=weight;avg+=pct*weight;
       }
       const form=w>=60&&parts.length>=2?50+(avg/w-50)*r.minutes/(r.minutes+900):null;
+      const samples=Object.fromEntries(Object.keys(weights).map(k=>[k,b&&b.values[k]?b.values[k].length:0]));
+      return {samples,n:b?b.n:0,form,parts,coverage:w,league:r.league};
+    });
+    // A display percentile only. The shrunk score and recommendation order stay intact.
+    const forms=new Map();
+    for(const r of out)if(Number.isFinite(r.form)){
+      if(!forms.has(r.league))forms.set(r.league,[]);
+      forms.get(r.league).push(r.form);
+    }
+    for(const a of forms.values())a.sort((a,b)=>a-b);
+    for(const r of out)if(Number.isFinite(r.form)){
+      const a=forms.get(r.league);
+      if(a.length>=8){r.formPctl=percentile(a,r.form);r.formN=a.length;}
+    }
+    if(stamp)scoreCache.set(group,{stamp,out});
+    return out;
+  }
+  function assess({rows,group,anchor,budget}){
+    const weights=profiles[group];if(!weights)return [];
+    const d=Y?.state?.data;
+    if(d&&yeLocked(d))return [];
+    const stats=scoreRows(rows,group,weights,d);
+    const out=rows.map((r,i)=>{
+      const f=r.fit,c=r.price,{form}=stats[i];
       const reasons=[],blocks=[],holds=[];
       const costKnown=!!(budget&&c&&budget.unit===c.unit);
       if(r.blocked)blocks.push('매각 불가 표시');
@@ -169,20 +200,8 @@
       if(r.injured)holds.push('부상 상태 확인');
       if(form!=null&&form<60)holds.push('경기 지수 60점 미만');
       const status=blocks.length?'red':reasons.length?'gray':holds.length?'amber':'green';
-      const samples=Object.fromEntries(Object.keys(weights).map(k=>[k,b&&b.values[k]?b.values[k].length:0]));
-      return {...r,group,samples,n:b?b.n:0,anchor,form,parts,coverage:w,status,why:[...blocks,...reasons,...holds],costKnown};
+      return {...r,...stats[i],group,anchor,status,why:[...blocks,...reasons,...holds],costKnown};
     });
-    // A display percentile only. The shrunk score and recommendation order stay intact.
-    const forms=new Map();
-    for(const r of out)if(Number.isFinite(r.form)){
-      if(!forms.has(r.league))forms.set(r.league,[]);
-      forms.get(r.league).push(r.form);
-    }
-    for(const a of forms.values())a.sort((a,b)=>a-b);
-    for(const r of out)if(Number.isFinite(r.form)){
-      const a=forms.get(r.league);
-      if(a.length>=8){r.formPctl=percentile(a,r.form);r.formN=a.length;}
-    }
     // The price signal uses only comparable, sufficiently observed candidates, including the candidate.
     const priceGroups=new Map();
     for(const r of out)if(r.form!=null&&r.form>=55&&r.minutes>=900&&r.price&&!r.blocked){

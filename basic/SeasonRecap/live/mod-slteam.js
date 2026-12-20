@@ -727,8 +727,12 @@ function teamData(d, ourGames) {
     return JSON.stringify([d.careerRaw,d.career,d.club,d.clubJoined,d.division,d.season,d.gameDate,!!state.noClub,!!d.noClub,!!d.jobless,!!d.unemployed]);
   }
   function signature(d) {
-    const table=Array.isArray(d.table) ? d.table.map(t=>t && [t.team,t.logo,t.mine,t.points,t.played,t.gf,t.ga]) : null;
-    return JSON.stringify([table,d.recent,d.fixtures,d.roundFx,d.next,d.status?.size,d.status?.played,d.status?.remaining,
+    const table=Array.isArray(d.table) ? d.table.map(t=>t && [t.team,t.logo,t.mine,t.points,t.played,t.gf,t.ga,t.pos,t.zone]) : null;
+    // Ignore transient clocks, commentary and unrelated display metadata in poll responses.
+    const games=a=>Array.isArray(a)?a.map(g=>g&&[g.mid,g.date,g.d,g.l,g.league,g.comp,g.c,g.r,g.res,g.home,g.h,g.a,
+      g.opp,g.o,g.logo,g.oppId,g.gf,g.ga,g.hs,g.as,g.season,g.club,g.career,g.division,g.done,g.friendly,g.penWin,
+      g.penLoss,g.cancelled,g.postponed,g.live,g.lv]):null;
+    return JSON.stringify([table,games(d.recent),games(d.fixtures),games(d.roundFx),games(d.next),d.status?.size,d.status?.played,d.status?.remaining,
       d.chart?.teams,d.chart?.length,!!d.seasonComplete,!!d._tableOld]);
   }
   function context(d,check=false) {
@@ -761,7 +765,7 @@ function teamData(d, ourGames) {
   function slot(d,k,b,labMap) {
     if (locked(state.data) || !room(k) || d!==state.data) return '';
     if (emptyClub(d)) return k==='flow' || k==='band' ? '' : lack('현재 맡은 구단이 있어야 분석할 수 있어요.');
-    const c=context(d);
+    const c=context(d,!!cache?.sig && (k==='season'||k==='flow'||k==='tenure'));
     if (k==='map') c.labMap=labMap;
     c.base[k]=b||'';
     if (c.shown[k] && !c.output[k] && !c.jobs[k]) c.shown[k]=false;
@@ -944,12 +948,13 @@ function teamData(d, ourGames) {
     }
     const show=key===k && (!labels[k] || !c.shown[k]);
     c.shown[k]=show;
-    if (!show) { delete c.jobs[k]; paint(c,k); return; }
+    // A quick toggle shares the pending run. Leaving the room or entering a match still cancels it.
+    if (!show) { if(k!=='season')delete c.jobs[k]; paint(c,k); return; }
     if (labels[k]) readHistory(c,d);
     if (c.output[k] || c.jobs[k]) { paint(c,k); return; }
     const token=c.jobs[k]={};
     const alive=()=>c===cache && c.jobs[k]===token && room(k) && !locked(state.data) && !emptyClub(state.data) &&
-      c.shown[k] && scope(state.data)===c.key && (state.data===c.data || signature(state.data)===c.sig);
+      (k==='season'||c.shown[k]) && scope(state.data)===c.key && (state.data===c.data || signature(state.data)===c.sig);
     paint(c,k);
     try {
       let html;
@@ -958,8 +963,9 @@ function teamData(d, ourGames) {
         const s=getModel(c,d), f=c.fit;
         if (k==='map') html=mapHtml(c,s,f);
         if (k==='season') {
-          const v=await model.simulate(s.teams,f,s.fixtures,alive);
-          if (!v || !alive()) return;
+          const v=c.sim || await model.simulate(s.teams,f,s.fixtures,alive);
+          if (!v || !alive() || signature(state.data)!==c.sig) return;
+          c.sim=v;
           c.output.band=bandHtml(s,v);
           html=seasonHtml(s,f,v);
         }

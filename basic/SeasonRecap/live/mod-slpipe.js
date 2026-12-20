@@ -178,13 +178,25 @@
     return array(c.desk.decisions).filter(r=>r.club===c.d.club&&day(r.date)!=null&&r.date<=date(c.d)&&slots.includes(r.slot)&&typeof r.key==='string');
   }
   let lastPool, ui={}, ctx, lastMarket;
+  const emptyWorld=[];
+  // The host keeps one immutable world array per read. Incoming scout lists may
+  // be replaced even on a quiet tick, so compare only the public inputs used here.
+  function poolStamp(d,H,meta,world){
+    const deep=Y.state.scDeep;
+    const list=rows=>array(rows).map(p=>[p.id,p.name,p.clubId,p.club,p.pos,p.group,p.lg,p.age,p.contract,p.minutes,
+      p.wage,p.wageText,H.scOriginalPrice?.get(p)||[p.valueMin,p.valueMax],p.attrs,p.arng]);
+    return JSON.stringify([owner(d),meta?.date,meta?.at,world.length,array(d.squad).map(pid),list(d.scouting),
+      list(d.scouted),list(d.scoutSearch),deep?.at,deep?.date,deep?.owner,list(deep?.players)]);
+  }
   function context(d,H){
-    const store=Y.scStore(d),world=Y.scWorldRows(d)||[],meta=Y.scWorldMeta(d),age=days(meta?.date,date(d)),sig=owner(d);
-    const deep=Y.state.scDeep?.at;
-    if(lastPool?.d!==d||lastPool.sig!==sig||lastPool.world!==world||lastPool.age!==age||lastPool.deep!==deep){
-      lastPool={d,sig,world,age,deep,by:catalog(d,H,world,age)};
+    if(locked(d))return null;
+    const store=Y.scStore(d),world=Y.scWorldRows(d)||emptyWorld,meta=Y.scWorldMeta(d),age=days(meta?.date,date(d)),sig=owner(d);
+    const stamp=poolStamp(d,H,meta,world);
+    if(lastPool?.world!==world||lastPool.stamp!==stamp){
+      lastPool={stamp,world,by:catalog(d,H,world,age)};
+      lastMarket=ui.market=null;
     }
-    const c={d,H,store,world,meta,age,sig,by:lastPool.by,lab:H.scLabCur(d),profiles:{},
+    const c={d,H,store,world,meta,age,sig,pool:lastPool,by:lastPool.by,lab:H.scLabCur(d),profiles:{},
       book:Y.loadJson(key(d,'slprof'),{})||{},desk:Y.loadJson(key(d,'desk10'),{})||{}};
     // A board label from another player must never inherit the current holder's attributes.
     for(const [id,b] of Object.entries(store.board)){
@@ -203,6 +215,7 @@
   }
   // One position, one currency and one ceiling across leagues. Only local ranks enter the summary.
   function market(c,k,unit,limit,E){
+    if(!c||locked(c.d))return {why:'경기 후 확인해 주세요.'};
     if(!unit||count(limit,1e15)==null)return {why:'같은 통화의 비교 금액을 먼저 정해 주세요.'};
     if(c.age==null||c.age<0||c.age>14||!c.world.length)return {why:'14일 안에 훑은 전체 선수 기록이 필요해요.'};
     const rows=[],group=Y.SC_DK2G[k];
@@ -323,7 +336,19 @@
   const ratio=(value,max)=>max>0?Math.max(0,Math.min(100,value*100/max)):0;
   const bar=(v,max,mark=null)=>'<span class="slpf-meter" aria-hidden="true"><i style="width:'+ratio(v,max)+'%"></i>'+
     (mark==null?'':'<em style="left:'+ratio(mark,max)+'%"></em>')+'</span>';
-  function flowChart(c,k,groups,stages,ix){
+  // One pass over all positions on the first funnel request for each membership stamp.
+  // Cache keys, not rendered controls or board objects (checks can change between clicks).
+  function funnelIndex(c){
+    const stamp=JSON.stringify([Object.keys(c.store.board),c.rows.map(r=>[r.key,r.k,r.b.st,r.age])]);
+    if(c.pool.index?.stamp===stamp)return c.pool.index;
+    const lists=new Map([...slots,'?'].map(t=>[t,[[],[],[],[]]]));
+    for(const x of c.by.values())if(!c.store.board[x.key])for(const t of x.slots)lists.get(t)[0].push(x.key);
+    for(const r of c.rows.slice().sort((a,b)=>(b.age??-1)-(a.age??-1)))
+      lists.get(r.k||'?')[active.indexOf(r.b.st)+1].push(r.key);
+    const counts=[...lists].map(([t,g])=>[t,g.map(a=>a.length)]);
+    return c.pool.index={stamp,lists,counts};
+  }
+  function flowChart(index,k,groups,stages,ix,info){
     // The left side counts everyone still at or beyond a stage. On the right, columns are exclusive.
     const current=groups.map(g=>g.length),n=current.map((_,i)=>current.slice(i).reduce((x,y)=>x+y,0));
     const chart=stages.map((s,i)=>{
@@ -332,14 +357,7 @@
       return `<div class="slpf-rung"><span>${['전체','보드','심층 이상','결정'][i]}</span>
         <svg aria-hidden="true" viewBox="0 0 100 20" preserveAspectRatio="none">${shape}</svg><b>${n[i]}명</b></div>`;
     }).join('');
-    const data=new Map(slots.map(t=>[t,[0,0,0,0]]));
-    for(const x of c.by.values())if(!c.store.board[x.key])for(const t of x.slots)data.get(t)[0]++;
-    for(const r of c.rows){
-      const t=r.k||'?';
-      if(!data.has(t))data.set(t,[0,0,0,0]);
-      data.get(t)[stages.indexOf(r.b.st)]++;
-    }
-    const rows=[...data].filter(([t,v])=>t===k||v.some(Boolean)),max=stages.map((_,i)=>Math.max(1,...rows.map(([,v])=>v[i])));
+    const rows=index.counts.filter(([t,v])=>t===k||v.some(Boolean)),max=stages.map((_,i)=>Math.max(1,...rows.map(([,v])=>v[i])));
     const bySlot=rows.map(([t,v])=>`<div class="slpf-lane${t===k?' is-current':''}">
       ${btn('funnel',t==='?'?'미정':t,t,'aria-pressed="'+(t===k)+'"')}
       ${v.map((a,i)=>`<span role="img" aria-label="${t} ${names[stages[i]]} ${a}명" style="--slpf-size:${ratio(a,max[i])}%">${a}</span>`).join('')}</div>`).join('');
@@ -348,12 +366,13 @@
         <small>해당 단계와 다음 단계에 있는 선수까지 세요.</small>
         <div class="slpf-shape">${chart}</div>
         <small>띠 윗변은 전체 후보 중 해당 인원의 비율이에요.</small>
+        <div class="slp-steps">${stages.map((s,i)=>btn('stage',`<span>${i+1}　${names[s]}</span><strong>${current[i]}</strong>`,s,'aria-pressed="'+(i===ix)+'"')).join('')}</div>
+        <small>${info}</small>
       </div>
       <div class="slpf-box"><b>자리별 현재 인원</b><small>열마다 가장 많은 자리를 기준으로 비교해요. 여러 자리에 뛸 수 있으면 풀에 중복돼요.</small>
         <div class="slpf-lane slpf-labels"><b>자리</b><b>넓은 풀</b><b>후보</b><b>심층</b><b>결정</b></div>${bySlot}
       </div>
-    </div>
-    <div class="slp-steps">${stages.map((s,i)=>btn('stage',`<span>${i+1}　${names[s]}</span><strong>${current[i]}</strong>`,s,'aria-pressed="'+(i===ix)+'"')).join('')}</div>`;
+    </div>`;
   }
   function trend(c,r){
     const target=count(r.targetMins),items=[180,365].map(n=>r.results?.[n]);
@@ -373,17 +392,16 @@
       <small>${pair&&items[0].season!==items[1].season?'시즌이 달라 출전 분을 합치지 않아요.':'시점별 기록을 그대로 비교해요.'} 경기 출전 예측값은 없어요.</small></div>`;
   }
 
+  const funnelNav=(c,k)=>`<div class="slp-line slpf-nav">${select('slSlot','자리',options([...slots,...(c.rows.some(t=>!t.k)?['?']:[])],k,v=>v==='?'?'미정':slotLabel(v)))}
+      ${tab('world','전체 선수 훑기')}${tab('kw','조건으로 찾기')}${tab('board','영입 보드')}${tab('evidence','영입 분석실')}</div>`;
   function funnel(c,k){
-    const wide=[...c.by.values()].filter(x=>x.slots.includes(k)&&!c.store.board[x.key]);
-    const rows=c.rows.filter(t=>k==='?'?!t.k:t.k===k);
-    const stages=['wide',...active],groups=[wide.map(x=>({x,key:x.key})),...active.map(a=>rows.filter(t=>t.b.st===a))];
+    const index=funnelIndex(c),groups=index.lists.get(k),stages=['wide',...active];
     const ix=stages.includes(ui.stage)?stages.indexOf(ui.stage):Math.max(0,groups.findIndex((g,i)=>i&&g.length));
-    const data=groups[ix].slice().sort((a,b)=>(b.age??-1)-(a.age??-1));
-    const start=Math.min(ui.page||0,Math.max(0,Math.ceil(data.length/8)-1))*8;
-    const page=data.slice(start,start+8);
-    const head=`<div class="slp-line">${select('slSlot','자리',options([...slots,...(c.rows.some(t=>!t.k)?['?']:[])],k,v=>v==='?'?'미정':slotLabel(v)))}
-      ${tab('world','전체 선수 훑기')}${tab('kw','조건으로 찾기')}${tab('board','영입 보드')}${tab('evidence','영입 분석실')}</div>
-      ${flowChart(c,k,groups,stages,ix)}`;
+    const data=groups[ix],start=Math.min(ui.page||0,Math.max(0,Math.ceil(data.length/8)-1))*8;
+    const page=data.slice(start,start+8).map(key=>ix?rowOf(c,key):{key,x:c.by.get(key)});
+    const stuck=c.rows.filter(r=>(r.k||'?')===k&&r.age>=30).length;
+    const info='관찰 중 → 스카우팅 중 → 협상 중 순으로 보드와 연동돼요. 게임 명단·입찰·입단에 따라 자동으로 바뀌고, 직접 옮길 수도 있어요. 30일 이상 머문 후보가 '+stuck+'명이에요.';
+    const head=flowChart(index,k,groups,stages,ix,info);
     const items=page.map(t=>{
       const {x,b,key,age}=t;
       const who=x?btn('detail',esc(x.p.name),key):esc(b?.name);
@@ -394,8 +412,8 @@
         ${b?`<div class="slp-line">${checks.map((s,i)=>`<label class="slp-check"><input type="checkbox" data-slcheck="${i}" data-id="${esc(key)}"${b.slChecks&(1<<i)?' checked':''}>${s}</label>`).join('')}</div>`:'<span>'+esc(x.p.lg||'리그 미상')+'</span>'}
         <div class="slp-line">${!b?btn('add','후보 명단에 담기',key):((ix>1?move(stages[ix-1],'이전 단계'):'')+(ix<3?move(stages[ix+1],names[stages[ix+1]]+' ▸'):btn('decide','결정 카드',key)))}${b?move('drop','포기'):''}</div></div>`;
     }).join('');
-    return head+note('관찰 중 → 스카우팅 중 → 협상 중 순으로 보드와 연동돼요. 게임 명단·입찰·입단에 따라 자동으로 바뀌고, 직접 옮길 수도 있어요. 30일 이상 머문 후보가 '+rows.filter(x=>x.age>=30).length+'명이에요.')+
-      (items||(!c.by.size?lack('전체 선수·검색·명단에 확인 가능한 선수가 없어요.') :note('이 단계에 후보가 없어요. 다른 단계나 자리를 골라 보세요.')))+
+    return head+
+      (items?'<div class="slpf-items">'+items+'</div>':(!c.by.size?lack('전체 선수·검색·명단에 확인 가능한 선수가 없어요.') :note('이 단계에 후보가 없어요. 다른 단계나 자리를 골라 보세요.')))+
       (data.length>8?`<div class="slp-line">${start?btn('page','이전',start/8-1):''} ${start+1}–${start+page.length} / ${data.length} ${start+8<data.length?btn('page','다음',start/8+1):''}</div>`:'');
   }
   function marketView(c,k){
@@ -492,8 +510,10 @@
   function panel(c){
     if(!pages[ui.view])return '';
     const [title,render]=pages[ui.view];
-    return `<section class="card slp-body" aria-label="${title}"><div class="slp-title"><h3>${title}</h3>${btn('close','접기')}</div>
-      <div class="slp-status" role="status">${esc(ui.message)}</div>${render(c,ui.slot)}</section>`;
+    const flow=ui.view==='funnel',status=`<div class="slp-status" role="status">${esc(ui.message)}</div>`;
+    return `<section class="card slp-body" aria-label="${title}"><div class="slp-title"><h3>${title}</h3>
+      ${flow?funnelNav(c,ui.slot)+status:''}${btn('close','접기')}</div>
+      ${flow?'':status}${render(c,ui.slot)}</section>`;
   }
   const css=`
 #view-scout :is(.slp-body,.slp-strip,.slp-fit),.sc-ov .slp-fit{--yg-ink:var(--ink);--yg-paper:var(--panel);--yg-key:var(--acc-t,var(--acc));--yg-rule:var(--line)}
@@ -539,14 +559,31 @@ body #view-scout .card.slp-body :is(button,select,small,summary,.slp-fit),body #
 .slp-body{--slpf-tone:var(--yg-good,var(--ok,var(--yg-key)));--slpf-tint:color-mix(in srgb,var(--yg-key) 6%,var(--yg-paper))}
 .slpf-view,.slpf-cards,.slpf-gauges,.slpf-trend,.slpf-id,.slpf-lane,.slpf-rung{display:grid;align-items:center;gap:.75em;font-variant-numeric:tabular-nums}
 .slpf-view,.slpf-cards{align-items:stretch;margin-block:1em}
-.slpf-view{grid-template-columns:minmax(0,4fr) minmax(0,6fr)}
+.slp-body:has(>.slpf-view)>*{max-width:none;margin-inline:0}
+.slpf-view{grid-template-columns:minmax(0,9fr) minmax(0,11fr);align-items:start}
+.slpf-view .slp-steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:.45em;margin:.35em 0}
+.slpf-view .slp-steps button.ghost{padding:.55em .7em;width:100%;aspect-ratio:4;min-height:3em}
+@container(min-width:86em){.slpf-view .slp-steps{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@container(max-width:24em){.slpf-view .slp-steps{grid-template-columns:1fr}}
+.slp-body .slpf-nav>label{display:flex;align-items:center;flex:0 1 auto}
+.slp-body .slpf-nav select{width:auto;max-width:100%}
+.slp-body:has(>.slpf-view) .slp-title{justify-content:flex-start;gap:.5em 1em;margin-bottom:.6em}
+.slp-title .slp-status{margin:0;padding-block:.15em;flex:1 1 9em}
+@container(max-width:60em){.slpf-nav{order:2;flex-basis:100%}}
+.slp-title .slp-status:empty{display:none}
+.slp-title [data-slp=close]{margin-inline-start:auto}
+.slpf-items{display:grid;gap:0 1.8em;grid-template-columns:repeat(auto-fit,minmax(min(100%,49em),1fr))}
+.slpf-items>.slpipe-row{margin:0;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) auto}
+@container(max-width:62em){.slpf-items>.slpipe-row{grid-template-columns:1fr auto}}
+@container(max-width:36em){.slpf-items>.slpipe-row{grid-template-columns:1fr}}
 .slpf-cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,23em),1fr))}
 .slpf-box,.slpf-trend{min-width:0;border-radius:.7em;border:1px solid var(--yg-rule);background:var(--slpf-tint);padding:.9em}
-.slpf-box:first-child:not(.slpf-person){display:grid;align-content:center;gap:.3em}
-.slpf-shape{margin:.6em auto;width:100%;max-width:30em}
+.slpf-view>.slpf-box:first-child{display:grid;align-self:stretch;grid-template-rows:auto auto 1fr auto auto auto;gap:.3em}
+.slpf-view>.slpf-box:last-child{display:grid;grid-template-rows:auto auto auto;grid-auto-rows:minmax(min-content,1fr);align-self:stretch}
+.slpf-shape{margin:.4em 0;display:grid;grid-template-rows:repeat(4,minmax(2em,1fr))}
 .slpf-rung{grid-template-columns:4.25em minmax(0,1fr) minmax(4em,auto);gap:.4em}
 .slpf-rung>b{text-align:right}
-.slpf-rung svg{width:100%;height:2.25em;fill:var(--yg-key)}
+.slpf-rung svg{width:100%;height:100%;contain:size;min-height:2em;fill:var(--yg-key)}
 .slpf-rung:first-child svg{opacity:.5}
 .slpf-rung:nth-child(2) svg{opacity:.76}
 .slpf-rung:last-child svg{fill:var(--slpf-tone)}
@@ -801,9 +838,10 @@ body #view-scout .card.slp-body :is(button,select,small,summary,.slp-fit),body #
       if(a==='compute'){
         const box=t.closest('.slp-body'),unit=box.querySelector('[name=slUnit]').value,s=box.querySelector('[name=slLimit]').value;
         withE(c,E=>{
-          const limit=E.amount(s,unit),k=ui.slot;
-          if(!lastMarket||lastMarket.stamp!==c.sig||lastMarket.world!==c.world||lastMarket.k!==k||lastMarket.unit!==unit||lastMarket.limit!==limit)
-            lastMarket={...market(c,k,unit,limit,E),stamp:c.sig,world:c.world,k,unit,limit};
+          const limit=E.amount(s,unit),k=ui.slot,now=context(Y.state.data,c.H);
+          if(!now)return;
+          if(!lastMarket||lastMarket.stamp!==now.sig||lastMarket.world!==now.world||lastMarket.k!==k||lastMarket.unit!==unit||lastMarket.limit!==limit)
+            lastMarket={...market(now,k,unit,limit,E),stamp:now.sig,world:now.world,k,unit,limit};
           ui.market=lastMarket;redraw();
         });return;
       }

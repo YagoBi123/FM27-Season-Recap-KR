@@ -13,16 +13,17 @@
   const probability=p=>Array.isArray(p)&&p.length===3&&p.every(x=>Number.isFinite(x)&&x>=0&&x<=1)&&Math.abs(p[0]+p[1]+p[2]-1)<1e-8;
   const expected=p=>p[0]*3+p[1],pts=i=>[3,1,0][i];
   const brier=(p,i)=>p.reduce((s,v,k)=>s+(v-Number(k===i))**2,0);
-  const ownerOk=d=>!Y.state.noClub&&text(d?.career)&&text(d.club)&&text(d.division)&&text(d.season)&&date(today(d))&&!d.unemployed&&!d.jobless;
+  const ownerOk=d=>!Y.state.noClub&&!d?.noClub&&text(d?.career)&&text(d.club)&&text(d.division)&&text(d.season)&&date(today(d))&&!d.unemployed&&!d.jobless;
   // slxp is the shared immutable contract. Scoring metadata stays in slxr.
   const mid=r=>JSON.stringify([r.scope,r.date,r.opp,r.home]);
   const pack=r=>({mid:mid(r),date:r.date,comp:'league',opp:r.opp,oppId:r.oppId??null,home:r.home,
     xp:expected(r.p),pW:r.p[0],pD:r.p[1],pL:r.p[2],model:'xp1',fixedAt:r.at});
-  function storage(d){
-    const id=key(d),aux=Y.careerKey(d,'slxr'),raw=localStorage.getItem(id),more=localStorage.getItem(aux);
+  const fits=s=>Math.max(new TextEncoder().encode(s).length,s.length*2)<=maxBytes;
+  const read=k=>localStorage.getItem(k);
+  function decode(d,raw,more){
     const x=raw==null?{v:1,rows:[]}:JSON.parse(raw);
     const y=more==null?{v:1,assistant:false,meta:{}}:JSON.parse(more);
-    if(x?.v!==1||!Array.isArray(x.rows)||x.rows.length>maxRecords||y?.v!==1||!y.meta||typeof y.meta!=='object')throw Error('data');
+    if(x?.v!==1||!Array.isArray(x.rows)||x.rows.length>maxRecords||y?.v!==1||!y.meta||typeof y.meta!=='object'||Array.isArray(y.meta))throw Error('data');
     const seen=new Set(),rows=x.rows.map(v=>{
       if(typeof v?.mid!=='string'||seen.has(v.mid)||v.comp!=='league'||v.model!=='xp1'||!text(v.opp)||!date(v.date)||!date(v.fixedAt)||
          v.fixedAt>v.date||typeof v.home!=='boolean'||v.oppId!==null&&(!Number.isSafeInteger(v.oppId)||v.oppId<=0))throw Error('data');
@@ -34,19 +35,54 @@
       return r;
     });
     const future=rows.some(r=>r.at>today(d)||r.done&&r.done.at>today(d));
-    return {book:{rows,assistant:y.assistant===true},id,raw,aux,more,future};
+    return {book:{rows,assistant:y.assistant===true},future};
   }
-  function persist({book,id,raw,aux,more}){
-    const value=JSON.stringify({v:1,rows:book.rows.map(pack)});
+  // One bounded snapshot per career. Recover syntax failures only, never a deleted or newer record.
+  const copy=(id,x,y)=>'[1,'+JSON.stringify(id)+','+x+','+y+']';
+  function storage(d){
+    const id=key(d),aux=Y.careerKey(d,'slxr'),good=Y.careerKey(d,'slxg'),raw=read(id),more=read(aux);
+    const store={id,raw,aux,more,good};
+    try{return {...store,...decode(d,raw,more)};}
+    catch(error){
+      if(!(error instanceof SyntaxError))throw error;
+      const saved=read(good);
+      if(!saved||!fits(good+saved))throw error;
+      const [v,owner,x,y]=JSON.parse(saved);
+      if(v!==1||owner!==id||(!x&&!y))throw error;
+      function repair(current,old){
+        let parsed;
+        try{parsed=JSON.parse(current);}catch(_){if(old!=null)return JSON.stringify(old);throw error;}
+        if(JSON.stringify(parsed)!==JSON.stringify(old))throw error;
+        return current;
+      }
+      const a=repair(raw,x),b=repair(more,y);
+      return {...store,...decode(d,a,b),recover:{a,b,saved}};
+    }
+  }
+  function commit({id,aux,good,raw,more},value,extra,snapshot){
+    if(read(id)!==raw||read(aux)!==more)throw Error('conflict');
+    let a=false,b=false;
+    try{
+      if(extra!==more){localStorage.setItem(aux,extra);a=true;}
+      if(value!==raw){localStorage.setItem(id,value);b=true;}
+      if(snapshot!=null&&read(good)!==snapshot)localStorage.setItem(good,snapshot);
+    }catch(e){
+      const undo=(k,v)=>v==null?localStorage.removeItem(k):localStorage.setItem(k,v);
+      if(b)undo(id,raw);
+      if(a)undo(aux,more);
+      throw e;
+    }
+  }
+  function persist(store,changeRows=false){
+    const {book,id,raw,aux,more,good}=store;
+    const value=changeRows?JSON.stringify({v:1,rows:book.rows.map(pack)}):raw;
     const extra=JSON.stringify({v:1,assistant:book.assistant,meta:Object.fromEntries(book.rows.map(r=>[mid(r),{ref:r.ref,done:r.done}]))});
-    const both=id+value+aux+extra;
-    if(book.rows.length>maxRecords||Math.max(new TextEncoder().encode(both).length,both.length*2)>maxBytes){
+    if(value===raw&&extra===more)return;
+    const snapshot=copy(id,value,extra);
+    if(book.rows.length>maxRecords||!fits(id+value+aux+extra)||!fits(good+snapshot)){
       notice='보관 한도에 닿았어요. 오래된 기록을 정리한 뒤 다시 시도해 주세요.';return;
     }
-    if(raw!==localStorage.getItem(id)||more!==localStorage.getItem(aux))throw Error('conflict');
-    if(more!==extra)localStorage.setItem(aux,extra);
-    try{if(value!==raw&&(raw!=null||book.rows.length))localStorage.setItem(id,value);}
-    catch(e){if(more==null)localStorage.removeItem(aux);else localStorage.setItem(aux,more);throw e;}
+    commit(store,value,extra,snapshot);
   }
   function prospect(d,a,strengths,matchOdds){
     if(!a.ok)return {reason:'리그 기록을 확인할 때까지 새 전망을 보류해요.'};
@@ -122,8 +158,10 @@
     const rows=(book?.rows||[]).filter(r=>r.scope===scope(d)&&r.at<=today(d)&&(!r.done||r.done.at<=today(d)));
     const fixed=next.row&&rows.find(r=>match(r,next.row));
     const r=fixed||next.row;
-    const writable=!!store&&!store.future&&!!navigator.locks?.request;
-    current={id:identity(d),at:today(d),d,strengths,matchOdds,r,writable};
+    const allowed=!!store&&!store.future&&!!navigator.locks?.request;
+    const writable=allowed&&!store.recover;
+    if(writable&&(store.raw||store.more)&&seeded!==store.id&&!read(store.good))seed(d,store);
+    current={id:identity(d),at:today(d),d,strengths,matchOdds,r,writable,recovery:store?.recover&&allowed?store:null};
     let s=head;
     if(!r)s+='<p class="slnote">자료 부족 · '+next.reason+'</p>';
     else s+='<p><b>'+title(r)+'</b> · '+r.at+' 기준'+(fixed?' · 고정됨':'')+'</p>'+strip(r)+
@@ -131,6 +169,7 @@
       (!fixed&&writable?button('lock','경기 전 전망 고정'):'')+'</div>';
     if(!store)s+='<p>기록을 읽지 못해요. 저장된 내용은 그대로 두었어요.</p>';
     else if(store.future)s+='<p>되돌린 날짜보다 나중 기록은 숨겼어요. 앞선 날짜의 기록은 변경하지 않아요.</p>';
+    else if(store.recover)s+='<p>원본 기록을 읽지 못해 마지막 정상 사본을 보여 드려요. '+(allowed?button('restore','마지막 정상 기록 복구'):'')+'</p>';
     else if(!writable)s+='<p>다른 창과 안전하게 저장할 수 없어 읽기만 가능해요.</p>';
     s+='<p role="status">'+esc(notice)+'</p>'+history(d,rows,!!book?.assistant,writable);
     if(writable&&book.rows.length)s+='<div class="slrow slsep"><small>커리어 기록 '+book.rows.length+' / '+maxRecords+'건 · 최대 480 KB</small>'+
@@ -143,7 +182,46 @@
     el.outerHTML=panel(c.d,c.strengths,c.matchOdds);
     if(focus)document.querySelector('#view-lab [data-slab="'+focus+'"]')?.focus({preventScroll:true});
   }
+  function grade(d,book){
+    let n=0;
+    for(const r of book.rows)if(r.scope===scope(d)&&!r.done){const z=scored(d,r);if(z){r.done=z;n++;}}
+    return n;
+  }
+  let seeded='',last='';
+  const ready=d=>ownerOk(d)&&!active(d)&&!Y.state.holdFrom;
+  // Migrate records written before this copy existed, without changing either primary key.
+  function seed(d,s){
+    if(!ready(d))return;
+    seeded=s.id;
+    navigator.locks.request(s.id,()=>{
+      if(!ready(Y.state.data)||key(Y.state.data)!==s.id||read(s.good))return;
+      const snapshot=copy(s.id,s.raw,s.more);
+      if(fits(s.good+snapshot))commit(s,s.raw,s.more,snapshot);
+    }).catch(()=>{notice='정상 사본을 남기지 못했어요. 저장 공간을 확인해 주세요.';});
+  }
+  function stamp(d){
+    if(!ready(d))return '';
+    const games=(Array.isArray(d.recent)?d.recent:[]).filter(g=>g?.league===true&&sameLeague(d,g)&&date(g.date)&&g.date<=today(d));
+    return games.some(final)?JSON.stringify([identity(d),games.map(g=>[g.date,g.home,g.opp,g.oppId,g.res,!!final(g)])]):'';
+  }
+  function archive(d){
+    if(!navigator.locks?.request||d!==Y.state.data)return;
+    const token=stamp(d);
+    if(!token){last='';return;}
+    if(token===last)return;
+    last=token;
+    const id=key(d);
+    navigator.locks.request(id,()=>{
+      const now=Y.state.data;
+      if(token!==last||stamp(now)!==token||key(now)!==id)return;
+      const store=storage(now);
+      if(store.recover||store.future||!grade(now,store.book))return;
+      persist(store);
+      if(current?.d===now)redraw(current);
+    }).catch(()=>{notice='채점 결과를 보관하지 못했어요. 저장 공간과 기록을 확인해 주세요.';});
+  }
   function sync(d){
+    archive(d);
     if(current&&(!ownerOk(d)||identity(d)!==current.id||active(d)||current.at!==today(d))){
       current=null;notice='';confirmKey='';
       document.querySelector('#view-lab .sllab')?.remove();
@@ -158,7 +236,7 @@
       page+=action==='next'?1:-1;
       focus=action;redraw(c);return;
     }
-    if(!c.writable)return;
+    if(!c.writable&&action!=='restore')return;
     focus=action;notice='';
     if(action==='ask'||action==='cancel'){confirmKey=action==='ask'?key(c.d):'';focus=action==='ask'?'remove':'ask';redraw(c);return;}
     const toggle=el.checked;
@@ -167,20 +245,26 @@
         if(c!==current||!ownerOk(c.d)||c.d!==Y.state.data||!inRoom()||active(c.d)||today(c.d)!==c.at||identity(c.d)!==c.id)return;
         const store=storage(c.d),{book,id,future}=store;
         if(future)return;
+        if(store.recover){
+          const {a,b,saved}=store.recover;
+          if(action!=='restore'||!c.recovery||read(store.good)!==saved||c.recovery.recover.saved!==saved||
+            c.recovery.raw!==store.raw||c.recovery.more!==store.more)return;
+          commit(store,a,b);last='';notice='마지막 정상 기록을 복구했어요.';return;
+        }
+        if(!c.writable)return;
         if(action==='lock'){
           const now=prospect(c.d,inspect(c.d),c.strengths,c.matchOdds).row;
           if(!now||JSON.stringify(now)!==JSON.stringify(c.r))return;
           if(book.rows.some(r=>r.scope===now.scope&&match(r,now))){notice='이미 고정한 경기예요.';return;}
           page=0;book.rows.push(now);notice='경기 전 전망을 고정했어요.';
         }else if(action==='score'){
-          let n=0;
-          for(const r of book.rows)if(r.scope===scope(c.d)&&!r.done){const z=scored(c.d,r);if(z){r.done=z;n++;}}
+          const n=grade(c.d,book);
           if(!n)return;
           notice=n+'경기의 채점 결과를 보관했어요.';
         }else if(action==='assistant'){book.assistant=!!toggle;notice=toggle?'이 분석실에서만 경기 후 문구를 보여 드려요.':'경기 후 문구를 껐어요.';}
         else if(action==='remove'&&confirmKey===id){book.rows.shift();confirmKey='';notice='가장 오래된 기록 1건을 정리했어요.';}
         else return;
-        persist(store);
+        persist(store,action==='lock'||action==='remove');
       });
     }catch(_){notice='저장하지 못했어요. 공간과 다른 창의 변경 사항을 확인해 주세요.';}
     if(c===current)redraw(c);

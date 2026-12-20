@@ -181,6 +181,7 @@
     if (k.indexOf('yagobi.slxp.') === 0) return k === 'yagobi.slxp.' + (w.id || w.c || w.club);
     if (k.indexOf('yagobi.desk10.') === 0) return k === 'yagobi.desk10.' + (w.id || w.c || w.club);
     if (k.indexOf('yagobi.slxr.') === 0) return k === 'yagobi.slxr.' + (w.id || w.c || w.club);
+    if (k.indexOf('yagobi.slxg.') === 0) return k === 'yagobi.slxg.' + (w.id || w.c || w.club);
     if (k.indexOf(ADDON) === 0) return addonMine(k, w.id || w.c || w.club);
     if (k.indexOf(T4) === 0) return !!(w.id || w.c) && k === T4 + (w.id || w.c);
     if (k.indexOf('yagobi.') !== 0 || SKIP.test(k)) return false;
@@ -267,6 +268,7 @@
     if (!opt.allSaves) Object.keys(copy).forEach(function (k) { if (k.indexOf('yagobi.slxp.') === 0 && k !== 'yagobi.slxp.' + career) delete copy[k]; });
     if (!opt.allSaves) Object.keys(copy).forEach(function (k) { if (k.indexOf('yagobi.desk10.') === 0 && k !== 'yagobi.desk10.' + career) delete copy[k]; });
     if (!opt.allSaves) Object.keys(copy).forEach(function (k) { if (k.indexOf('yagobi.slxr.') === 0 && k !== 'yagobi.slxr.' + career) delete copy[k]; });
+    if (!opt.allSaves) Object.keys(copy).forEach(function (k) { if (k.indexOf('yagobi.slxg.') === 0 && k !== 'yagobi.slxg.' + career) delete copy[k]; });
     toonFilter(copy,career);
     if (copy[T4 + career] != null) return toonTransfer({items:copy,toon4:opt.toon4,toon4Digest:opt.toon4Digest},career,true)
       .then(function () { applyReady(copy,mdet,opt,cb); },function () { cb({ok:false,why:'toon4'}); });

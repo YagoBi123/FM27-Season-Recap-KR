@@ -79,8 +79,15 @@
     if(!active(d)||!r)return '';
     css();
     const list=contributions(r.visible,[m.roles[m.I],m.roles[m.O]]).slice(0,3);
+    const pair=x=>x.delta.map((v,i)=>(i?'수비 ':'공격 ')+(v==null?'해당 없음':v.toFixed(2))).join(' · ');
+    const label=x=>esc(ko[x.k]||x.k)+' '+x.pair.join('–')+(x.core===2?' · 공통 핵심':'');
+    if(list.length && list.every(x=>pair(x)===pair(list[0]))){
+      const prefix=['','','두 항목 모두 같은 폭 ','세 항목 모두 같은 폭 '][list.length];
+      return '<div class="ye-box slwatch"><strong>다시 관찰할 항목 · '+esc(r.name)+'</strong><p>'+
+        list.map(label).join(', ')+'</p><b>'+prefix+'('+pair(list[0])+')</b></div>';
+    }
     const top=Math.max(.01,...list.flatMap(x=>x.delta));
-    const content=list.map(x=>'<div class="slwatch-row"><b>'+esc(ko[x.k]||x.k)+' '+x.pair.join('–')+(x.core===2?' · 공통 핵심':'')+'</b>'+
+    const content=list.map(x=>'<div class="slwatch-row"><b>'+label(x)+'</b>'+
       x.delta.map((v,i)=>'<span>'+(i?'수비':'공격')+' '+(v==null?'해당 없음':v.toFixed(2)+'점<i style="--sw:'+Math.min(100,100*v/top)+'%"></i>')+'</span>').join('')+'</div>').join('');
     return '<div class="ye-box slwatch"><strong>다시 관찰할 항목 · '+esc(r.name)+'</strong><p>'+
       (list.length?'범위가 한 값으로 확정될 때 줄어드는 역할 점수 폭이에요. 공개된 항목만 반영하고 두 역할의 공통 핵심부터 보여 드려요.':

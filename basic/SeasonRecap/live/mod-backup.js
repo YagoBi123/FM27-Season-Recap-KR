@@ -110,6 +110,7 @@
     if (k.indexOf('yagobi.slxp.') === 0) return !!(w.id || w.c || w.club) && k === 'yagobi.slxp.' + (w.id || w.c || w.club);
     if (k.indexOf('yagobi.desk10.') === 0) return !!(w.id || w.c || w.club) && k === 'yagobi.desk10.' + (w.id || w.c || w.club);
     if (k.indexOf('yagobi.slxr.') === 0) return !!(w.id || w.c || w.club) && k === 'yagobi.slxr.' + (w.id || w.c || w.club);
+    if (k.indexOf('yagobi.slxg.') === 0) return !!(w.id || w.c || w.club) && k === 'yagobi.slxg.' + (w.id || w.c || w.club);
     if (k.indexOf(ADDON) === 0) return addonMine(k, w.id || w.c || w.club);
     if (k.indexOf('yagobi.') !== 0 || SKIP.test(k)) return false;
     if (k.indexOf('yagobi.outlets.full.') === 0) return !!w.id && k === 'yagobi.outlets.full.' + w.id;
@@ -191,6 +192,7 @@
       if (!opt.allSaves && k.indexOf('yagobi.slxp.') === 0 && (!career || k !== 'yagobi.slxp.' + career)) return false;
       if (!opt.allSaves && k.indexOf('yagobi.desk10.') === 0 && (!career || k !== 'yagobi.desk10.' + career)) return false;
       if (!opt.allSaves && k.indexOf('yagobi.slxr.') === 0 && (!career || k !== 'yagobi.slxr.' + career)) return false;
+      if (!opt.allSaves && k.indexOf('yagobi.slxg.') === 0 && (!career || k !== 'yagobi.slxg.' + career)) return false;
       return typeof items[k] === 'string' && k.indexOf('yagobi.') === 0 && (!SKIP.test(k) || k === 'yagobi.coach.photo' || k.indexOf('yagobi.yphoto.') === 0);
     });
     if (!keys.length) return cb({ ok: false, why: 'empty' });

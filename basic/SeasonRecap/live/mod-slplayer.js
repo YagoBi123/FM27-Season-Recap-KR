@@ -1113,16 +1113,22 @@
       Y.diag?.('slplayer',err);
     }
   }
-  function open(entry){
-    const root=entry.closest('[data-slp]'),d=Y.state.data;
-    if(!valid(root,d))return;
+  function open(entry,restore=false){
+    const original=entry.closest('[data-slp]'),d=Y.state.data;
+    const tacticCard=original?.dataset.slp==='tactic';
+    // Resolve the current card again after *each* lazy load. A close supersedes a pending open.
+    const target=()=>tacticCard ? Y.mods.tactic?.slp?.absenceTarget?.()?.closest('[data-slp]') : original;
+    if(!valid(target(),d))return;
     const token=stamp(d);
     const ready=()=>{
-      if(!valid(root,d)||token!==stamp(d))return;
-      run(root,d,entry.dataset.keep?{keep:entry.dataset.keep}:null);
-      root.scrollIntoView({block:'start'});
+      const root=target(),now=Y.state.data;
+      if(!valid(root,now)||token!==stamp(now)||(!tacticCard&&now!==d))return;
+      run(root,now,entry.dataset.keep?{keep:entry.dataset.keep}:null);
+      if(!restore)root.scrollIntoView({block:'start'});
     };
-    if(Y.mods.evidence)ready();else Y.loadMod('evidence',ready,()=>{entry.textContent='공개 자료 다시 열기';});
+    if(Y.mods.evidence)ready();else Y.loadMod('evidence',ready,()=>{
+      const b=target()?.querySelector('[data-slp-open]');if(b)b.textContent='공개 자료 다시 열기';
+    });
   }
   function events(e){
     const d=Y.state.data;
