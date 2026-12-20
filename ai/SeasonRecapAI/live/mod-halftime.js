@@ -58,7 +58,7 @@
     // FM uses zero while a player still has no match rating.
     var on=(c?c.on:men.slice(0,11).map(function(p){return{name:cleanName(p.name),pos:'',cond:p.cond,rating:p.rating,yellow:!!p.yellow};})).map(function(p){
 			var raw=byName[p.name]||{},q=sq[p.name]||{},x=lu[p.name]|| null,bp='',bs=null;try{bp=Y.mcBitPos(raw)|| '';bs=Y.mcBitSlot?Y.mcBitSlot(raw):null;}catch(e){}
-      // Use FM side bits before usual-XI positions unless the mask lacks side data.
+      // Prefer available FM side bits.
       var sl=bs &&(!p.pos || p.pos===bs.pos)&&(pk || !x || x.pos !==bs.pos || bs.side !==0)?{raw:bs.raw,line:bs.line,pos:bs.pos}:x?{raw:x.raw || x.pos,line:x.line,pos:x.pos}:null;
 			return{name:p.name,pos:p.pos || bp ||(x && x.pos)|| '',slot:sl,cond:p.cond,rating:+p.rating>0 && +p.rating<=10?+p.rating:null,yellow:p.yellow || !!raw.yellow,red:!!raw.red,goals:raw.goals || 0,assists:raw.assists || 0,id:p.id || q.id,inj:!!p.inj,
 				body:raw.body || '',morale:q.morale || '',km:raw.km,shots:raw.shots || 0,passes:raw.passes,passesOk:raw.passesOk,tackles:raw.tackles || 0};
@@ -1353,7 +1353,7 @@ html[data-y7skin=yagobi-seven] body:not(.ysw-ovset,[class*="ysk-ovset-"],[data-y
 .ht-pop.hti .hti-main .hti-w{margin-bottom:1px}
 }
 
-html:is([data-uiskin=team-rank],[data-uiskin=sport-press]) #htOv .ht-pop.hti{
+html:is([data-uiskin=team-rank],[data-uiskin=sport-press],[data-uiskin=balance-studio]) #htOv .ht-pop.hti{
  --tx:var(--oi);--mu:var(--om);--ln:var(--ol);--cd:var(--op);--cd2:var(--os);background:var(--op);color:var(--oi);
  .ht-box,.ht-hd,.ht-ft,.ht-proof,.ftk-ch{background:var(--os);border-color:var(--ol);border-radius:2px}
  .ht-box h4,.ht-box .t{border-left:3px solid var(--oa);padding-left:6px}

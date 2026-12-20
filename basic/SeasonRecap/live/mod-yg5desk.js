@@ -113,7 +113,7 @@ if('inkGame' in t)Y.loadMod('matchlinks',()=>Y.mods.matchlinks.open(d.recent[+t.
 function draw(r){
 const d=S.data;
 if(!r.host||!['now',LIST].includes(r.key)||!d?.club)return off();
-if(r.key==='now'&&!r.live&&document.documentElement.dataset.y7skin==='yagobi-seven'){
+if(r.key==='now'&&!r.live&&Y.rich7()){
 if(root)off();
 r.host.classList.remove('yd-under');
 r.host.y5Open?.();return;

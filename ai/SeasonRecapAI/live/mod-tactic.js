@@ -2561,7 +2561,7 @@
     try { var xk = Y.careerKey(d, 'labxi'), xo = { at: String(d.gameDate || '').slice(0, 10), form: t.form, name: t.name, xi: E.rows.map(function (r) { return [r.s.lab || r.s.k, r.s.k, r.cur ? Y.cleanName(r.cur.pl.name) : '']; }) }, xs = JSON.stringify(xo); if (S.xiSaved !== xs) { S.xiSaved = xs; localStorage.setItem(xk, xs); } } catch (e) { }   // pre-check-v1: the lab's eleven for 매치센터 › ✅ 경기 전 확인 (it never loads this file)
     var noAttr = !E.P.mine.length, W3 = wayGet(), wOpen = S.wayOpen != null ? !!S.wayOpen : W3 === 1;   // tl-easy-v1: ②'s keyword board opens by itself, ①/③'s detail on '자세히'
     var head = ezHead(d, s, t, E, C, ti, W3, wOpen);
-    if(noAttr && document.documentElement.dataset.y7skin==='yagobi-seven'){
+    if(noAttr && Y.rich7()){
       const marks=E.rows.map(({s})=>'<b style="left:'+s.x+'%;top:'+s.y+'%">'+esc(s.lab)+'</b>').join('');
       const roles=E.rows.map(({s,r})=>'<div><b>'+esc(s.lab)+'</b><span>'+esc(roleName(r.ip,1))+'</span><span>'+esc(roleName(r.oop,1))+'</span></div>').join('');
       return '<div class="tl-wrap">'+head+(S.guide?guideHtml(d,t,E,ti):'')+recentConceded(d)+

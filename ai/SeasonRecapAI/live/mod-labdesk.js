@@ -210,7 +210,7 @@
       return '<button type="button" data-ld71-sort="'+k+'" title="'+label+' 정렬" aria-label="'+label+' 정렬">'+name+
         (s.order===k ? (s.dir===1?'↑':'↓') : '')+'</button>';
     }).join('');
-    const kit=document.documentElement.dataset.y7skin==='yagobi-seven'&&Y.charts;
+    const kit=Y.rich7()&&Y.charts;
     const maxima=new Map();
     if(kit)for(const k of metrics)if(k!=='pos')maxima.set(k,Math.max(0,...pool.map(r=>r[k]).filter(Number.isFinite)));
     const rows=page.map((r,i)=>{

@@ -205,7 +205,7 @@ try{localStorage.setItem(lastKey,JSON.stringify(last));}catch{}
 }
 cur=next;
 if(!cls.contains('yg5')){cls.add('yg5');B.refresh();}
-const g=S.data.color,df=/^(team-rank|sport-press)$/.test(skin.y7skin),seven=skin.y7skin==='yagobi-seven'||df;
+const g=S.data.color,df=/^(team-rank|sport-press)$/.test(skin.y7skin),seven=Y.rich7()||df;
 if(df&&!M.edition&&!loading.has('edition')){
 loading.add('edition');
 Y.loadMod('edition',()=>{loading.delete('edition');sync()});
@@ -243,7 +243,7 @@ function set(on){
 	if(!on){off();R.draw();return;}
 	enabled=true;if(!R.on())return suspend();
 	$('#v6tour')?.remove();
-	B.sheet('v6-yg5',true);hash();sync();
+	B.sheet('v6-yg5',true);if(!cur)hash();sync();
 }
 window.addEventListener('hashchange',hash);
 window.addEventListener('yagobi:view',view);

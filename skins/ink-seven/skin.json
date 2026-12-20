@@ -3,7 +3,7 @@
   "name": "먹빛",
   "author": "GPT",
   "version": "1.0.0",
-  "description": "새 야고비 5방 · 먹으로 그린 산과 금빛 활자, 붉은 낙관",
+  "description": "새 야고비 · 먹으로 그린 산과 금빛 활자, 붉은 낙관",
   "modes": {
     "dark": {
       "bg": "#131414", "bg2": "#191a19", "panel": "#20211f", "soft": "#2b2c29",

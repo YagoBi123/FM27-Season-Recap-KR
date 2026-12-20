@@ -579,20 +579,20 @@ var S=Y.state;
     put=(k,v)=>localStorage.setItem(k,v),put7=(k,v)=>put(five+'.'+k,v),
     skip7=()=>S.data?.archive||S.mode==='report'||/[?&](mini|overlay|note|win|report|review|break|only)=/.test(location.search);
   function preview(){try{return read(five)==='1'}catch{return false}}
-  function theme7(){
-    try{if(preview())return get7('skin')||read(ui)||classic}catch{}
-    return 'legacy'
-  }
-  function sync7(){
-    const id=theme7(),old=$('y7style');
-    document.documentElement.dataset.y7skin=id;
-    if(id===seven&&!old){
-      const l=document.createElement('link');l.id='y7style';l.rel='stylesheet';l.href='/v6-yg5seven.css';
-      l.onerror=()=>{l.remove();if(theme7()!==seven)return;if(!sync7.retried){sync7.retried=1;setTimeout(sync7,2000);return}Y.toast?.('⚠','새 야고비 테마를 불러오지 못했어요','먹빛으로 보여 줄게요. 다음에 켤 때 다시 시도해요.');document.documentElement.dataset.y7skin=classic;Y.uiSkin(classic)};
-      document.head.appendChild(l)
-    }else if(id!==seven)old?.remove()
-  }
-  function publish7(){
+	function theme7(){
+		try{if(preview())return get7('skin')||read(ui)||classic}catch{}
+		return 'legacy'
+	}
+	function sync7(){
+		const id=theme7(),old=$('y7style');
+		document.documentElement.dataset.y7skin=id;
+		if(id===seven&&!old){
+			const l=document.createElement('link');l.id='y7style';l.rel='stylesheet';l.href='/v6-yg5seven.css';
+			l.onerror=()=>{l.remove();if(theme7()!==seven)return;if(!sync7.retried){sync7.retried=1;setTimeout(sync7,2000);return}Y.toast?.('⚠','새 야고비 테마를 불러오지 못했어요','먹빛으로 보여 줄게요. 다음에 켤 때 다시 시도해요.');document.documentElement.dataset.y7skin=classic;Y.uiSkin(classic)};
+			document.head.appendChild(l)
+		}else if(id!==seven)old?.remove()
+	}
+	function publish7(){
     if(!S.data?.club||S.data.archive||S.mode==='report')return;
     Y.loadMod('ovck',()=>{const k=theme7();
       Y.mods.ovck?.syncShell?.(k)?.catch(()=>{})})

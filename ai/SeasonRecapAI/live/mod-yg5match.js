@@ -2,7 +2,7 @@
 	'use strict';
 	if(!Y?.mods||Y.mods.yg5match)return;
 	const S=Y.state,esc=Y.esc,bc=document.body.classList;
-	const gfx=()=>/^(team-rank|sport-press|yagobi-seven)$/.test(document.documentElement.dataset.y7skin);
+	const gfx=()=>Y.rich7()||/^(team-rank|sport-press)$/.test(document.documentElement.dataset.y7skin);
 	const btn='<button type="button" ';
 	const overlay=btn+'data-ym-ov aria-haspopup="dialog" title="빠른 표시 6개 · 전체 22개">경기 오버레이 ↗</button>';
 	const arr=a=>Array.isArray(a)?a.filter(Boolean):[];

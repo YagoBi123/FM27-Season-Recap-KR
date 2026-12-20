@@ -218,7 +218,7 @@
     var zs = []; sim.forEach(function (r) { Object.keys(r.zones || {}).forEach(function (z) { if (zs.indexOf(z) < 0 && zoneLabel(z)) zs.push(z); }); });
     var ord = ['champion', 'up', 'europe', 'playoff', 'europe2', 'europe3', 'down']; zs.sort(function (a, b) { return ord.indexOf(a) - ord.indexOf(b); });
     var cols = [['우승', function (r) { return r.probs?.[0]; }, 0]].concat(zs.filter(function (z) { return z !== 'champion'; }).map(function (z) { return [zoneLabel(z), function (r) { return r.zones?.[z]; }, z === 'down' ? 1 : 0]; }));
-    const charts=document.documentElement.dataset.y7skin==='yagobi-seven'&&Y.charts;
+    const charts=Y.rich7()&&Y.charts;
     var cell = function (p, bad, label) {
     if(charts)return '<td class="ld5-prob'+(bad?' ld5-down':'')+'">'+
       (okNum(p)&&p>=0&&p<=1?charts.cell(p,1,{text:p?pct(p):'0%',label}):'–')+'</td>';
@@ -467,7 +467,7 @@
     // the 5-game average and the season line stay in the 퍼센타일 카드's 롤링 평점 (one number per page); here only what the bars add
     var best = L.reduce(function (m, x) { return !m || x.r > m.r ? x : m; }, null), hiN = L.filter(function (x) { return x.r >= 7.5; }).length, loN = L.filter(function (x) { return x.r < 6.8; }).length;
     var tile = function (t, v) { return '<div class="lf-t"><small>' + t + '</small><b>' + v + '</b></div>'; };
-    const trend=Y.charts&&document.documentElement.dataset.y7skin==='yagobi-seven'?
+    const trend=Y.charts&&Y.rich7()?
     Y.charts.line(L.map(x=>x.r),{label:cleanName(p.name)+' 평점',labels:L.map(x=>x.g.date?md(x.g.date):x.g.opp||'–'),
       unit:'점',min:Math.min(5,...L.map(x=>Math.floor(x.r))),max:10}):'<div class="lf-bars">'+bars+'</div>';
     return trend+'<div class="lf-ts">' + tile('최고 경기', num(best.r, 1) + ' <small>' + esc((best.g.home ? '' : '@ ') + (best.g.opp || '')) + '</small>') + tile('7.5 이상', '<em class="up">' + hiN + '</em> / ' + L.length + '경기') + tile('6.8 미만', '<em class="dn">' + loN + '</em> / ' + L.length + '경기') + '</div>';
@@ -538,7 +538,7 @@
   // Keep those records separate and never synthesize a path to the current position.
   function labOverview(d,rows,me){
     const kit=Y.charts;
-    if(!kit || document.documentElement.dataset.y7skin!=='yagobi-seven'||preseason(d))return null;
+    if(!kit || !Y.rich7()||preseason(d))return null;
     const series=d.chart||{}, games=new Map(), teams=series.teams;
     const valid=(!series.club||series.club===d.club)&&(!series.season||series.season===d.season)&&
     (!series.career||series.career===d.career||series.career===d.careerRaw);
@@ -747,7 +747,7 @@
     cases=needsData?dataset(d,league):[];
     var html = '<div class="dl-top"><div class="lab-tabs" role="group" aria-label="데이터 랩">'+tabs.map(([key,label])=>
     '<button type="button" data-labtab="'+key+'" aria-pressed="'+(tab===key)+'">'+label+'</button>').join('')+
-    '</div>'+(tab==='questions'&&Y.charts&&document.documentElement.dataset.y7skin==='yagobi-seven'?'<button type="button" data-ld5-jump>오늘의 질문 ↓</button>':'')+'<span>'+[d.club,d.division,d.season].filter(Boolean).map(str).join('　·　')+'</span></div>';
+    '</div>'+(tab==='questions'&&Y.charts&&Y.rich7()?'<button type="button" data-ld5-jump>오늘의 질문 ↓</button>':'')+'<span>'+[d.club,d.division,d.season].filter(Boolean).map(str).join('　·　')+'</span></div>';
     var card = function (title, small, inner, cls) { return inner ? '<div class="card ' + (cls || '') + '"><h3>' + title + (small ? '<small>' + small + '</small>' : '') + '<button type="button" class="lab-snap" data-labsnap="1" title="이 카드를 이미지로 저장">📷</button></h3>' + inner + '</div>' : ''; };
     var deckH = '';
     if (tab === 'team' && !preseason(d)) {

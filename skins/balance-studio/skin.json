@@ -1,0 +1,36 @@
+{
+  "id": "balance-studio",
+  "name": "균형",
+  "author": "GPT",
+  "version": "7.1.0",
+  "description": "구단색 매치 카드와 촘촘한 기록표를 함께 봐요.",
+  "modes": {
+    "light": {
+      "bg": "#e7edf4",
+      "bg2": "#dce4ee",
+      "panel": "#ffffff",
+      "soft": "#f3f7fb",
+      "line": "#b7c7d8",
+      "faint": "#52667c",
+      "muted": "#3b536b",
+      "ink": "#10253d",
+      "accent": "#892635"
+    },
+    "dark": {
+      "bg": "#091622",
+      "bg2": "#0d1b28",
+      "panel": "#102030",
+      "soft": "#193449",
+      "line": "#39546d",
+      "faint": "#aac0d5",
+      "muted": "#c3d5e4",
+      "ink": "#f1f8ff",
+      "accent": "#66dfc9"
+    }
+  },
+  "saturation": 1,
+  "layout": {
+    "radius": 1,
+    "density": 1
+  }
+}

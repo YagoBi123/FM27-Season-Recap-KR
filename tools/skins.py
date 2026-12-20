@@ -17,7 +17,7 @@ SKINS = os.path.join(ROOT, 'skins')
 LIVES = [os.path.join(ROOT, 'ai', 'SeasonRecapAI', 'live'), os.path.join(ROOT, 'basic', 'SeasonRecap', 'live')]
 CLUB_DESIGNS = set()   # jacob 12-10 '7~11 다 없앨까': all GPT club concept skins (라커룸 · 팬진 · 매치 포스터 · 클럽 에디션 · 터치라인 다큐) removed
 ID_RE = re.compile(r'^[a-z][a-z0-9-]{1,19}$')
-MAX_SKINS = 17           # 기존 15종 + 팀 내 백분위와 스포츠 신문
+MAX_SKINS = 20           # 기존 17종 + 균형, 그래픽 위주, 데이터 위주
 MAX_CSS = 40 * 1024      # skin.css 크기 한도
 MAX_TEX = 50 * 1024      # 질감 그림 하나 (tex-*.webp) 한도 · jacob 12-09 Magnific 질감
 MAX_TEX_ALL = 120 * 1024 # 한 스킨의 질감 그림 합계 한도
@@ -182,6 +182,9 @@ def load(d):
         css = open(cssp, encoding='utf-8').read()
         if sid in CLUB_DESIGNS:
             with open(os.path.join(SKINS, '_club-common.css'), encoding='utf-8') as shared:
+                css = shared.read() + '\n' + css
+        if sid in ('balance-studio', 'arena-vision', 'stat-terminal'):
+            with open(os.path.join(SKINS, '_studio.css'), encoding='utf-8') as shared:
                 css = shared.read() + '\n' + css
         E += css_rules(css, s.get('id', sid))
     used = set(re.findall(r'tex:(tex-[\w-]+\.webp)', css)); tot = 0

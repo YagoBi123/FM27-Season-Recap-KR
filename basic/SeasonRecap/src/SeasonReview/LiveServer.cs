@@ -615,6 +615,9 @@ namespace SeasonReview
                 case "/theme-split-time.webp":
                 case "/theme-sport-press.webp":
                 case "/theme-team-rank.webp":
+                case "/theme-balance-studio.webp":
+                case "/theme-arena-vision.webp":
+                case "/theme-stat-terminal.webp":
                     SendFile(stream, path.Substring(1), "image/webp", inm); return;
                 case "/pt-deco10.webp": SendFile(stream, "pt-deco10.webp", "image/webp", inm); return;
             }

@@ -454,7 +454,7 @@ add('youth',function(root,d,K){
 			if(!p)return K.panel(2,'두 번째 후보','',K.empty('같은 포지션의 후보를 기다립니다.'));
 			var role=p.arch==='insideforward'?'인사이드 포워드':p.arch==='classic'?'전통 윙어':names[group];
 			var desc=K.row(K.chip(p.name)+'<b>'+e(role)+'</b>'+(p.club?'<span>'+e(p.club)+'</span>':''));
-			var seven=document.documentElement.dataset.y7skin==='yagobi-seven';
+			var seven=Y.rich7();
 			var metrics=keys.filter(function(k){return seven?pair.some(x=>value(x,k)!=null):k!==shared&&value(p,k)!=null;}).slice(0,5).map(function(k){
 				var v=value(p,k);
 				if(v==null)return '<div class="g61-sattr g7-missing"><span>'+attrs[k]+'</span><span>미확인</span></div>';
@@ -465,7 +465,7 @@ add('youth',function(root,d,K){
 		var comparison=K.empty('두 후보 모두에게 확인된 항목이 필요합니다.');
 		if(shared){
 			var a=value(pair[0],shared),b=value(pair[1],shared);
-			comparison=document.documentElement.dataset.y7skin==='yagobi-seven'?
+			comparison=Y.rich7()?
 				'<div class="g7-duel"><b>'+attrs[shared]+' · 20점 기준</b><div><strong>A　'+a+'</strong><strong>'+b+'　B</strong></div><div class="g7-split"><i style="width:'+100*a/(a+b)+'%"></i></div>'+K.tag(a===b?'동일':(a>b?'A':'B')+' +'+Math.abs(a-b),a>=b?'a':'b')+'</div>':
 				K.between('<strong>'+attrs[shared]+'</strong>'+K.tag(a===b?'동일':(a>b?'A':'B')+' +'+Math.abs(a-b),a>=b?'a':'b'))+K.bars([a,b],['A','B'],['a','b']);
 		}

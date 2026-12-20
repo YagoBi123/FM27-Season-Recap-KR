@@ -463,7 +463,7 @@ const val=e=>e?.textContent?.trim()||'';
 const stat=(label,n,unit='',max,k=0)=>[label,show(n,unit,k),max,n];
 const modes=new WeakSet();
 function popup(ov,model){
- if(!ov?.matches||!ov.isConnected||!document.body.classList.contains('yg5')||document.documentElement.dataset.y7skin!=='yagobi-seven')return;
+ if(!ov?.matches||!ov.isConnected||!document.body.classList.contains('yg5')||!Y.rich7())return;
  try{
  const q=s=>ov.querySelector(s),all=s=>Array.from(ov.querySelectorAll(s)),d=Y.state?.data||{};
  function put(place,rows,how='before',name=''){
