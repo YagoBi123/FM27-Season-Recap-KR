@@ -4,7 +4,7 @@
   const grade=p=>p.apps>0&&p.rating>0&&p.rating<=10 ? (+p.rating).toFixed(2):'—';
   const chosen=root=>root.querySelector('.yd-person[aria-pressed=true]');
   const reveal=root=>chosen(root)?.scrollIntoView({block:'nearest'});
-  let current=[],caption='',byContract=false,selected;
+  let current=[],caption='',byContract=false,selected,hk='',hd=0;   // hk/hd: header sort (jacob 12-20: 기본 → 많은 게 위 → 적은 게 위 → 기본)
   function click(root,b,a,target) {
     if(a.pick){
       const cell=target?.closest('.yd-person>span');
@@ -14,6 +14,11 @@
       redraw();
       if(focus)chosen(root)?.focus({preventScroll:true});
       reveal(root);
+    } else if(a.ydh){
+      if(hk!==a.ydh){hk=a.ydh;hd=1;}else hd=(hd+1)%3;
+      if(!hd)hk='';
+      const key=a.ydh;redraw();
+      root.querySelector('[data-ydh="'+key+'"]')?.focus({preventScroll:true});
     } else if(a.detail){
       const p=rows(Y.state.data.squad).find(x=>id(x)===a.detail);
       const tab=Number(selected?.id===a.detail?selected.contract:byContract);
@@ -40,7 +45,7 @@
       };
       root.onchange=e=>{
         if(!e.target.matches('.yd-sort'))return;
-        setOrder(e.target.value);
+        hk='';hd=0;setOrder(e.target.value);
         redraw();
         reveal(root);
         root.querySelector('.yd-sort').focus({preventScroll:true});
@@ -58,15 +63,19 @@
     const val=p=>rank(p)??-Infinity;
     const labels={apps:'출전 많은 순',rating:'평점 높은 순',goals:'득점 많은 순',points:'공격 P 높은 순',minutes:'출전 시간순',contract:'계약 만료순'};
     const sort='<select aria-label="명단 정렬" class="yd-sort">'+Object.entries(labels).map(([k,v])=>'<option value="'+k+'"'+(order===k?' selected':'')+'>'+v+'</option>').join('')+'</select>';
-    const sorted=ps.slice().sort((a,b)=>val(b)-val(a)||(+b.apps||0)-(+a.apps||0)||points(b)-points(a));
-    if(caption!==labels[order])selected=null;
-    caption=labels[order];current=sorted;byContract=order==='contract';
+    let sorted=ps.slice().sort((a,b)=>val(b)-val(a)||(+b.apps||0)-(+a.apps||0)||points(b)-points(a));
+    const head=['선수','위치','나이','출전','골','도움','출전 시간','평점','계약 만료'], keys=['','','age','apps','goals','assists','minutes','rating','contract'];
+    const hv={age:p=>num(p.age),apps:p=>num(p.apps),goals:p=>num(p.goals),assists:p=>num(p.assists),minutes:p=>p.minutes>0?+p.minutes:null,rating:p=>num(grade(p)),contract:p=>active(p)?Date.parse(p.contract):null};
+    if(hk&&hv[hk]){const f=hv[hk];sorted=sorted.sort((a,b)=>{const x=f(a),y=f(b);return x==null?(y==null?0:1):y==null?-1:hd===1?y-x:x-y;});}
+    const capNow=hk?head[keys.indexOf(hk)]+(hd===1?' 많은 순':' 적은 순'):labels[order];
+    if(caption!==capNow)selected=null;
+    caption=capNow;current=sorted;byContract=order==='contract';
     const p=ps.find(x=>id(x)===choice)||sorted[0];
     const max=Math.max(1,...ps.map(x=>num(x.minutes)||0));
-    const head=['선수','위치','나이','출전','골','도움','출전 시간','평점','계약 만료'];
-    const cols={apps:3,goals:4,minutes:6,rating:7,contract:8};
-    const grid=r=>r.map((x,i)=>'<span'+(i===cols[order]?' class="yd-order"':'')+'>'+x+'</span>').join('');
-    const list='<div class="yd-person yd-label">'+grid(head)+'</div>'+sorted.map(x=>{
+    const cols={apps:3,goals:4,minutes:6,rating:7,contract:8}, on=hk?keys.indexOf(hk):cols[order];
+    const grid=r=>r.map((x,i)=>'<span'+(i===on?' class="yd-order"':'')+'>'+x+'</span>').join('');
+    const hcell=(t,i)=>!keys[i]?t:'<button type="button" class="yd-hs" data-ydh="'+keys[i]+'" aria-sort="'+(hk===keys[i]?hd===1?'descending':'ascending':'none')+'" title="누를 때마다 많은 순 → 적은 순 → 기본 순서">'+t+(hk===keys[i]?hd===1?' ▼':' ▲':'')+'</button>';
+    const list='<div class="yd-person yd-label">'+grid(head.map(hcell))+'</div>'+sorted.map(x=>{
       const r=x===p;
       return '<button type="button" class="yd-person" aria-pressed="'+r+'" data-pick="'+esc(id(x))+'" title="'+esc(x.name)+'">'+
         grid(['<i>'+esc(x.number)+'</i> '+esc(x.name)+(x.injured?' ✚':''),esc(x.pos),fmt(x.age),fmt(x.apps),fmt(x.goals),fmt(x.assists),

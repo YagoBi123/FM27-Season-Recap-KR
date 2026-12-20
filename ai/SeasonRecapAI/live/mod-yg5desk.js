@@ -52,7 +52,9 @@
     const until=ps.filter(p=>!p.loanedIn && p.contract).map(p=>Y.activeContract(d,p)?gap(p.contract,date):-1),hurt=ps.filter(p=>p.injured);
     const gf=m.gf??m.goalsFor,ga=m.ga??m.goalsAgainst;
     const fx=fixtures.slice(0,6).map(f=>cell(esc(md(f.date)),btn('data-fx="'+esc([f.date,f.opp,f.home,f.comp].join('|'))+'"',esc(f.opp)+' ↗'),how(f),!early&&num(find(f.opp)?.pos)>0?fmt(find(f.opp).pos)+'위':'—')).join('');
-    const all=ts.map(t=>'<div class="yd-standing'+(t===mine?' yd-mine':'')+'">'+spans([early?'—':fmt(t.pos),esc(t.team),form(t.form),fmt(t.won),fmt(t.drawn),fmt(t.lost),shell.goalDiff(t,fmt),'<b>'+fmt(t.points)+'</b>'])+'</div>').join('');
+    // FM sometimes gives recent form only for our club; then the column stays empty for everyone instead of one lone row (jacob 12-20).
+    const formOk=ts.filter(t=>/[WDL]/i.test(String(t.form||''))).length>=Math.min(3,ts.length);
+    const all=ts.map(t=>'<div class="yd-standing'+(t===mine?' yd-mine':'')+'">'+spans([early?'—':fmt(t.pos),esc(t.team),formOk?form(t.form):'',fmt(t.won),fmt(t.drawn),fmt(t.lost),shell.goalDiff(t,fmt),'<b>'+fmt(t.points)+'</b>'])+'</div>').join('');
     const feed=rows(d.news).filter(x=>x.title).slice(0,4);
     const results=past(d.recent).filter(x=>x.opp).slice(0,4-feed.length);
     const change=rounds[0]?.val-rounds.at(-1)?.val;
@@ -62,7 +64,7 @@
       box('alerts',2,'오늘 확인할 일',go('desk@alert','계약 보기')+(d.seasonComplete&&!live?go('nsp','보강 계획 열기'):''),(ps.length?pair('부상 표시',hurt.map(x=>x.name).join(' · ')||'없음')+pair('6개월 내 계약 만료',until.filter(v=>v>=0&&v<=183).length+'명')+pair('만료일 확인 필요',until.filter(v=>v<0).length+'명'):empty('선수 명단이 들어오면 부상과 계약을 확인해요.'))+pair('주급 여유',d.market?.wageLeft??'—'))+
       box('fx',3,'다음 일정',go('matches','전체 일정'),fx||empty('예정된 경기가 없어요.'))+
       '<div class="yd-kpis">'+[['리그 순위',early?'개막 전':rank?rank+'위':'—'],['승점',fmt(m.points)],['경기',fmt(m.played)],['승 · 무 · 패',[m.won,m.drawn,m.lost].map(fmt).join(' · ')],['득점',fmt(gf)],['실점',fmt(ga)],['득실차',fmt(num(gf)!=null&&num(ga)!=null?gf-ga:null)],['경기당 승점',m.played>0&&num(m.points)!=null?(m.points/m.played).toFixed(2):'—']].map(x=>tile(...x)).join('')+'</div>'+
-      box('league',4,'리그 순위',esc(d.division||'')+'　'+btn('data-source','홈 상세'),all?'<div class="yd-standing yd-label">'+spans('순위 구단 최근 승 무 패 득실 승점'.split(' '))+'</div>'+all:empty('첫 순위표를 기다리고 있어요.'))+
+      box('league',4,'리그 순위',esc(d.division||'')+'　'+btn('data-source','홈 상세'),all?'<div class="yd-standing yd-label">'+spans(['순위','구단',formOk?'최근':'','승','무','패','득실','승점'])+'</div>'+all:empty('첫 순위표를 기다리고 있어요.'))+
       box('race',5,early?'리그 개막 전':'선두 경쟁',!early&&leader&&mine&&num(leader.points)!=null&&num(mine.points)!=null?'선두와 '+fmt(leader.points-mine.points)+'점 차':'승점',early?empty('첫 리그 경기 뒤에 선두와의 승점 차를 보여 줘요.'):ts.slice(0,5).map(t=>cell(esc(t.team),bar(t.points,leader.points),'<b>'+fmt(t.points)+'</b>')).join('')||empty('승점 기록 대기 중'))+
       box('trend',6,'순위 흐름',rounds.length?rounds[0].label+' – '+rounds.at(-1).label+'　'+drift:'',plot(rounds,true))+
       box('leaders',7,'공격 포인트',go(LIST,'명단'),ps.length?leaders(ps):empty('명단을 기다리고 있어요.'))+

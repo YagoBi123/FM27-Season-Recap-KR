@@ -135,3 +135,5 @@ html[data-uiskin=season-pass] body.v6.yg5 #y5Desk .yd-row{border-bottom-style:da
 #y5Desk .yd-league .yd-standing:not(.yd-label,.yd-mine):nth-child(odd),#y5Desk .yd-roster button.yd-person:not(:hover,[aria-pressed=true]):nth-child(odd){background:color-mix(in srgb,var(--y5-soft) 43%,transparent)}
 #y5Desk .yd-roster .yd-min{gap:4px;padding-left:5px}
 @media(max-height:820px){#y5Desk .yd-bio>div{gap:2px}#y5Desk .yd-result{gap:.35em}}
+/* roster header sort (jacob 12-20): 누를 때마다 많은 순 → 적은 순 → 기본 */
+#y5Desk .yd-label button.yd-hs{appearance:none;background:none!important;border:0!important;box-shadow:none!important;min-height:0!important;height:auto!important;margin:0;padding:2px 0!important;font:inherit;color:inherit;cursor:pointer;white-space:nowrap;border-radius:4px;justify-self:inherit}#y5Desk .yd-label .yd-hs:hover{color:var(--y5-ink,#fff);text-decoration:underline}#y5Desk .yd-label .yd-hs:focus-visible{outline:2px solid currentColor;outline-offset:2px}#y5Desk .yd-label .yd-hs[aria-sort=descending],#y5Desk .yd-label .yd-hs[aria-sort=ascending]{color:var(--y5-accent,#5fd0b0)}
