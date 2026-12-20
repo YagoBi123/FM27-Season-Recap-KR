@@ -11230,6 +11230,7 @@ html.ov-glass .gs-mid .gm-chip,html.ov-glass .gs.gs-live .gn,html.ov-glass #ovFa
 #ovFan .ov-fan .ovf-alrow > .ovf-al .fc-al span,#ovFan .ov-fan .ovf-alrow > .ovf-al .fc-al small,#ovFan .ov-fan .ovf-alrow > .ovf-al .fc-al > u,#ovFan .ov-fan .ovf-alrow > .ovf-al .fc-al u{display:none!important}
 /* band-fill-v1: the chat box grows into a window that the host keeps taller than asked (no empty band under the lines) */
 #ovFan > .ov-fan:not(.ovf-chip){height:max(var(--ovfl,0px),min(calc(var(--ovn,10) * 19px + 46px), var(--ovmx, 400px)))}
+#ovFan > .ov-fan:not(.ovf-chip){height:max(var(--ovfl,0px),min(calc(min(calc(var(--ovn,10) * 19px + 46px), var(--ovmx, 400px)) + var(--ovx, 0px)), 560px))}   /* chat-room-v1 */
 /* pk-rar-v1: 희귀도 strip in the card-pack popup (small; the cards stay the focus) */
 .pk-rar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; margin: -4px auto 12px; font-size: 13px; color: var(--muted); }
 .pk-rar > b { font-weight: 700; margin-right: 4px; color: var(--muted); }
@@ -11578,7 +11579,7 @@ body.v6 #sbSlim .sbh-wp { display: none; }
    A pinned caption must not use the space reserved for that message. */
 html.overlay:not(.ovl-c) #ovFan .ov-fan .ovf-rl .fc-m:last-child,
 html.overlay:not(.ovl-c) #ovFan .ov-fan .ovf-rl .fc-m.don:last-child .fc-t{-webkit-line-clamp:100!important}
-html.overlay:not(.ovl-c) #ovFan>.ov-fan:not(.ovf-chip,.ov-fan-sample):has(>.ovf-pin.cl-slot){min-height:min-content;max-height:var(--ovmx,400px)}
+html.overlay:not(.ovl-c) #ovFan>.ov-fan:not(.ovf-chip,.ov-fan-sample):has(>.ovf-pin.cl-slot){min-height:min-content;max-height:min(calc(var(--ovmx,400px) + var(--ovx,0px)),560px)}
 html.overlay:not(.ovl-c) #ovFan>.ov-fan:not(.ovf-chip,.ov-fan-sample):has(>.ovf-pin.cl-slot)>.ovf-row{min-height:96px!important}
 /* Same seven demo messages, including during the host's first size transition. */
 html.overlay:not(.ovl-c) #ovFan .ov-fan-sample .ovf-row{container:move-preview / size}
