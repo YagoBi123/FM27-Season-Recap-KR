@@ -528,7 +528,7 @@ body #view-scout .card.slp-body :is(button,select,small,summary,.slp-fit),body #
 .slp-body button.ghost:hover,.slp-strip button.ghost:hover,.slp-strip button.ghost[aria-pressed=true],.slp-body button.ghost[aria-pressed=true],.slp-body button.ghost[type=submit]{background:color-mix(in srgb,var(--yg-key) 12%,var(--yg-paper));border-color:var(--yg-key)}
 .slp-strip strong,.slp-body strong{font-variant-numeric:tabular-nums;font-weight:750}
 .slp-body{padding:clamp(1em,2vw,1.65em);container-type:inline-size;overflow-wrap:anywhere}
-.slp-body>*{max-width:84rem;margin-inline:auto}
+.slp-body>*{max-width:none;margin-inline:0}
 .slp-body .slp-title{justify-content:space-between;border-bottom:1px solid var(--yg-rule);padding-bottom:.8em;margin-bottom:1em}
 .slp-body h3,.slp-body h4{font-size:1.12em;color:var(--yg-ink);margin:0;padding:0}
 .slp-body h4{margin-block:1.15em .6em}

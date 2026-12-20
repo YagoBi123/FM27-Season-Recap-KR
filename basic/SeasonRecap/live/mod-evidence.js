@@ -1354,7 +1354,7 @@
  --yg-good:color-mix(in srgb,var(--ok) 82%,var(--ink));--yg-bad:color-mix(in srgb,var(--bad) 68%,var(--ink));
  --yg-warn:var(--warn);--yg-mid:var(--yg-warn);--yg-r:var(--r);
  --yg-track:color-mix(in srgb,var(--line) 86%,var(--ink));--yg-average:var(--soft);
- container-type:inline-size;max-width:98rem;margin-inline:auto;color:var(--yg-ink);font-size:1rem;line-height:1.45;font-family:inherit;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+ container-type:inline-size;max-width:none;margin-inline:0;color:var(--yg-ink);font-size:1rem;line-height:1.45;font-family:inherit;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .yev *{box-sizing:border-box;min-width:0}
 .yev b,.yev strong{font-family:inherit;font-weight:700}
 .yev .ye-id b{font-family:inherit;font-size:1.06em}
@@ -1578,7 +1578,8 @@ html[data-uiskin="pixel-town"] .yev .ye-studio>strong{font-family:PT11,var(--yg-
         v.innerHTML='<p class="empty" role="status">자료 부족 · 맡은 구단을 확인하면 영입 분석실을 다시 열 수 있어요.</p>';
         return;
       }
-      v.innerHTML='<p class="empty" role="status">경기 종료 후 커리어와 날짜가 확인되면 영입 근거를 다시 보여 드려요.</p>';
+      let head='';try{const st=Y.scStore(d);head=h.scHeader(d,{list:[]},st,'evidence',h.scLabCur(d),h.scFormOf(d,st));}catch(_){}
+      v.innerHTML=head+'<p class="empty" role="status">경기 종료 후 커리어와 날짜가 확인되면 영입 근거를 다시 보여 드려요.</p>';
       return;
     }
     const key=yeOwner(d),same=panelOwner===key&&v.querySelector('.yev'),y=window.scrollY,top=v.scrollTop;
