@@ -407,60 +407,9 @@ add('youth',function(root,d,K){
 
 // 1501 | Keep the native budget strip, contract centre, war room and saved folders.
   add('market',function(root,d,K){
-    var at=root.querySelector(':scope > .mk-strip'), m=d.market||{}, e=K.e, n=K.n;
+    var at=root.querySelector(':scope > .mk-strip'), m=d.market||{};
     if(!at||m.club&&m.club!==d.club)return;
-    function date(x){
-      var a=String(x||'').slice(0,10);
-      return /^\d{4}-\d\d-\d\d$/.test(a)&&isFinite(Date.parse(a))&&new Date(a).toISOString().slice(0,10)===a?a:'';
-    }
-    var day=date(d.gameDate), past=[], future=[], years=Object.create(null);
-    if(day&&Array.isArray(d.squad))d.squad.forEach(function(p){
-      var t=p&&p.name&&!p.loanedIn&&date(p.contract);
-      if(!t)return;
-      if(t<day)past.push(p);
-      else{future.push(p);var y=t.slice(0,4);years[y]=(years[y]||0)+1;}
-    });
-    future.sort(function(a,b){return date(a.contract).localeCompare(date(b.contract));});
-    var first=future.length?date(future[0].contract):'', due=future.filter(function(p){return date(p.contract)===first;});
-    due.sort(function(a,b){return (n(b.wage)||0)-(n(a.wage)||0);});
-    function who(p){
-      return '<button type="button" class="g61-xwho" data-pid="'+e(p.name)+'"'+(p.id!=null?' data-puid="'+e(p.id)+'"':'')+'>'+K.chip(p.name)+'<b>'+e(p.name)+'</b></button>';
-    }
-    var labels=Object.keys(years), values=labels.map(function(y){return years[y];});
-    if(labels.length>6){labels=labels.slice(0,5).concat(labels[5]+'+');values=values.slice(0,5).concat(values.slice(5).reduce(function(s,x){return s+x;},0));}
-    if(past.length){labels.unshift('경과');values.unshift(past.length);}
-    var bars=values.length?K.bars(values,labels,labels.map(function(l){return l==='경과'?'r':l===first.slice(0,4)?'a':'b';})):K.empty('경기 날짜와 계약 만료일이 확인되면 표시합니다.');
-    var distribution=K.panel(1,'계약 만료 시점','계약일 확인 · 임대 영입 제외',bars,K.tag('단위 명','muted'));
-    var wages=n(m.wagesRaw), cap=n(m.budgetRaw), ratio=cap>0&&wages!=null&&wages>=0?100*wages/cap:null;
-    // Compare only unambiguous amounts. Do not substitute a sum of listed deals for season totals.
-    function amount(raw,label){
-      var v=n(raw), match=String(label||'').replace(/,/g,'').trim().match(/^[£€$₩]?\s*(\d+(?:\.\d+)?)\s*([KMB]?)$/i);
-      if(v!==null)return v;
-      return match?+match[1]*({'':1,K:1e3,M:1e6,B:1e9})[match[2].toUpperCase()]:null;
-    }
-    var paid=amount(m.paidRaw,m.paid), received=amount(m.receivedRaw,m.received), max=Math.max(1,paid,received,Math.abs(n(m.netRaw)||0));
-    function flow(title,text,v,c){
-      if(!text&&v==null)return '';
-      return '<div class="g61-xflow"><span>'+title+'</span>'+(v==null?'':K.bar(100*v/max,c))+'<b>'+e(text||(v!=null?v.toLocaleString('ko-KR'):''))+'</b></div>';
-    }
-    var deals='';   // Fable 2 FIX-4: 지출·수입 already shown on the same screen; keep only the wage ring + 예산 내역
-    if(deals)deals='<div class="g61-xdeals">'+deals+'</div>';
-    if(false&&m.net)deals+=flow(n(m.netRaw)<0?'순수입':'순지출',m.net,Math.abs(n(m.netRaw)||0),'a');
-    var meter=ratio==null?'':'<div class="g61-xcap">'+K.ring(ratio,ratio.toFixed(1)+'%',ratio>100?'r':'b')+'<div>주급 예산 사용률'+(m.wageBudget?'<small>한도 '+e(m.wageBudget)+'</small>':'')+'</div></div>';
-    if(meter&&n(m.wageLeftRaw)!=null&&Math.abs(cap-wages-n(m.wageLeftRaw))>1)meter+='<small>표시된 여유액과 차이가 있어 총주급과 한도로 계산했습니다.</small>';
-    if(m.spend)meter+='<details class="g61-xbudget"><summary>예산 내역</summary>'+K.between('<span>시작 대비 사용액</span><b>'+e(m.spend)+'</b>')+'</details>';
-    var finances=document.documentElement.getAttribute('data-uiskin')==='pixel-town'?'':K.panel(2,'이적료와 주급','시즌 누계',deals+meter||K.empty('이적료와 주급 예산을 기다립니다.'));
-    var top=due.length?n(due[0].wage):0;
-    function row(p){
-      var w=n(p.wage), label=p.wageText||(w!=null?w.toLocaleString('ko-KR'):'—');
-      return '<div class="g61-xline">'+who(p)+'<span>'+e(p.pos||'—')+'</span><span>'+e(p.age>0?p.age+'세':'—')+'</span>'+(w!=null&&top>0?K.bar(w*100/top,'a'):'<span></span>')+'<b>'+e(label)+'</b></div>';
-    }
-    var list=due.length?'<div class="g61-xline g61-xhead"><span>선수</span><span>위치</span><span>나이</span><span></span><span>주급</span></div>'+due.slice(0,7).map(row).join(''):K.empty('예정된 계약 만료일이 없습니다.');
-    if(due.length>7)list+='<details><summary>나머지 '+(due.length-7)+'명</summary>'+due.slice(7).map(row).join('')+'</details>';
-    if(past.length)list+='<div class="g61-xpast">'+K.tag('계약일 경과','r')+past.slice(0,3).map(who).join('')+(past.length>3?' 외 '+(past.length-3)+'명':'')+'</div>';
-    // tidy-all-1219: contract chart/list duplicate gx7 contracts below
-    // wage ring duplicates 이적 작전실; keep the g61 surface classes only
-    void distribution; void list; void finances;
+    // The contract centre and war room already own these figures.
     return {at:at,after:true,html:'<i class="g61-xnone" hidden></i>'};
   });
 
@@ -500,8 +449,10 @@ add('youth',function(root,d,K){
       if(!p)return K.panel(2,'두 번째 후보','',K.empty('같은 포지션의 후보를 기다립니다.'));
       var role=p.arch==='insideforward'?'인사이드 포워드':p.arch==='classic'?'전통 윙어':names[group];
       var desc=K.row(K.chip(p.name)+'<b>'+e(role)+'</b>'+(p.club?'<span>'+e(p.club)+'</span>':''));
-      var metrics=keys.filter(function(k){return k!==shared&&value(p,k)!=null;}).slice(0,5).map(function(k){
+      var seven=document.documentElement.dataset.y7skin==='yagobi-seven';
+      var metrics=keys.filter(function(k){return seven?pair.some(x=>value(x,k)!=null):k!==shared&&value(p,k)!=null;}).slice(0,5).map(function(k){
         var v=value(p,k);
+        if(v==null)return '<div class="g61-sattr g7-missing"><span>'+attrs[k]+'</span><span>미확인</span></div>';
         return '<div class="g61-sattr"><span>'+attrs[k]+'</span>'+K.bar(v*5,i?'b':'a')+'<b>'+v+'</b></div>';
       }).join('');
       return K.panel(i+1,p.name,n(p.age)>0?p.age+'세':'',desc+(metrics||K.empty(shared?'공통 비교 외의 세부 능력치는 미확인입니다.':'관찰한 능력치가 아직 없습니다.')),K.tag(i?'B':'A',i?'b':'a'));
@@ -509,7 +460,9 @@ add('youth',function(root,d,K){
     var comparison=K.empty('두 후보 모두에게 확인된 항목이 필요합니다.');
     if(shared){
       var a=value(pair[0],shared), b=value(pair[1],shared);
-      comparison=K.between('<strong>'+attrs[shared]+'</strong>'+K.tag(a===b?'동일':(a>b?'A':'B')+' +'+Math.abs(a-b),a>=b?'a':'b'))+K.bars([a,b],['A','B'],['a','b']);
+      comparison=document.documentElement.dataset.y7skin==='yagobi-seven'?
+        '<div class="g7-duel"><b>'+attrs[shared]+' · 20점 기준</b><div><strong>A　'+a+'</strong><strong>'+b+'　B</strong></div><div class="g7-split"><i style="width:'+100*a/(a+b)+'%"></i></div>'+K.tag(a===b?'동일':(a>b?'A':'B')+' +'+Math.abs(a-b),a>=b?'a':'b')+'</div>':
+        K.between('<strong>'+attrs[shared]+'</strong>'+K.tag(a===b?'동일':(a>b?'A':'B')+' +'+Math.abs(a-b),a>=b?'a':'b'))+K.bars([a,b],['A','B'],['a','b']);
     }
     var resources=squad.filter(function(p){return pos[group].test(String(p.pos||'').toUpperCase());}).sort(function(a,b){return (n(b.minutes)||0)-(n(a.minutes)||0);});
     var peak=resources.length?n(resources[0].minutes):0;

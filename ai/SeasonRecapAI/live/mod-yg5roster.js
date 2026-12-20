@@ -72,14 +72,16 @@
     caption=capNow;current=sorted;byContract=order==='contract';
     const p=ps.find(x=>id(x)===choice)||sorted[0];
     const max=Math.max(1,...ps.map(x=>num(x.minutes)||0));
+    const total=ps.reduce((n,x)=>n+Math.max(0,num(x.minutes)),0);
+    const seven=document.documentElement.dataset.y7skin==='yagobi-seven';
     const cols={apps:3,goals:4,minutes:6,rating:7,contract:8}, on=hk?keys.indexOf(hk):cols[order];
     const grid=r=>r.map((x,i)=>'<span'+(i===on?' class="yd-order"':'')+'>'+x+'</span>').join('');
     const hcell=(t,i)=>!keys[i]?t:'<button type="button" class="yd-hs" data-ydh="'+keys[i]+'" aria-sort="'+(hk===keys[i]?hd===1?'descending':'ascending':'none')+'" title="누를 때마다 많은 순 → 적은 순 → 기본 순서">'+t+(hk===keys[i]?hd===1?' ▼':' ▲':'')+'</button>';
     const list='<div class="yd-person yd-label">'+grid(head.map(hcell))+'</div>'+sorted.map(x=>{
-      const r=x===p;
+      const r=x===p,g=grade(x);
       return '<button type="button" class="yd-person" aria-pressed="'+r+'" data-pick="'+esc(id(x))+'" title="'+esc(x.name)+'">'+
         grid(['<i>'+esc(x.number)+'</i> '+esc(x.name)+(x.injured?' ✚':''),esc(x.pos),fmt(x.age),fmt(x.apps),fmt(x.goals),fmt(x.assists),
-        '<span class="yd-min">'+bar(x.minutes,max)+(x.minutes>0?fmt(x.minutes):'—')+'</span>',grade(x),esc(expiry(x))])+'</button>';
+        '<span class="yd-min">'+bar(x.minutes,max)+(x.minutes>0?fmt(x.minutes):'—')+'</span>',seven&&g!=='—'?'<b class="g7-rate" style="--share:'+Math.round(x.rating*10)+'%">'+g+'</b>':g,esc(expiry(x))])+'</button>';
     }).join('');
     const left=box('roster',1,'1군 명단',(sorted.indexOf(p)+1)+' / '+ps.length+'명 '+sort+btn('data-source','전체 표'),list);
     const shirt='<svg class="y5-shirt" viewBox="0 0 126 125" aria-hidden="true"><path d="M42 5L11 16 1 48 25 57 29 45V119H97V45L101 57 125 48 115 16 84 5Q63 25 42 5Z" fill="var(--yd-club)" stroke="currentColor" stroke-width="2"/><path d="M32 9V113M47 12V113M79 12V113M94 9V113" stroke="#fff" opacity=".3" stroke-width="6"/><path d="M42 5Q63 35 84 5M4 43L25 51M122 43L101 51" fill="none" stroke="currentColor" stroke-width="4"/><text x="63" y="78" text-anchor="middle" fill="white" stroke="#151e2e" stroke-width="5" paint-order="stroke" font-size="45" font-weight="900">'+esc(p.number)+'</text></svg>';
@@ -96,7 +98,7 @@
     const mins=p.minutes>0?fmt(p.minutes)+'분':p.apps?'집계 대기':'—';
     return left+box('profile y5-hero',2,'선수 프로필',btn('data-detail="'+esc(id(p))+'"','선수 창 열기 ↗'),bio+
       '<div class="yd-kpis">'+[['출전',p.apps],['득점',p.goals],['도움',p.assists],['공격 P',points(p)]].map(x=>tile(...x)).join('')+'</div>')+
-      box('contract',3,'계약과 출전',go('desk@alert','계약'),pair('만료일',expiry(p))+timeline+pair('주급',p.wageText)+pair('출전 시간',mins)+pair('선발',p.apps&&p.minutes===0?'집계 대기':fmt(p.starts)))+
+      box('contract',3,'계약과 출전',go('desk@alert','계약'),pair('만료일',expiry(p))+timeline+pair('주급',p.wageText)+pair('출전 시간',mins)+(seven&&total&&p.minutes>0?pair('팀 내 비중',(100*p.minutes/total).toFixed(1)+'%'):'')+pair('선발',p.apps&&p.minutes===0?'집계 대기':fmt(p.starts)))+
       box('ratings',4,history.length?'경기별 평점':'선수단 평점 분포','개인　'+avg,history.length>1?plot(history):history.length?pair(history[0].label,history[0].val):fallback)+
       box('leaders',5,'공격 포인트',go('squad@now','한눈에'),leaders(ps));
   }
