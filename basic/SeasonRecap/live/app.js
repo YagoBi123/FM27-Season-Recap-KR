@@ -22329,7 +22329,12 @@
     if (!G || G.id !== id) { G = state.gs = { id: id, u: u, t: t, us: menOf(mh ? m.hMen : m.aMen), them: menOf(mh ? m.aMen : m.hMen), behind: u < t, ahead: u > t, cur: null }; return null; }   // joined late / reloaded: old goals never replay
     // gs-var-v1: exactly one goal taken off the displayed score. Never use an incident
     // disappearing by itself: incidents can lag, or still be present after VAR.
-    if (!sp.wait && u + t === G.u + G.t - 1 && u <= G.u && t <= G.t) {
+    // dip-hold-v1 (PC b642 BOL 2-3 BIR 60′: FM's score read 1-2 → 0-2 for 29 s while the clock ran, then 1-2 again; the goal stood):
+    //   a goal coming off the score must hold 40 s before it is called cancelled. A score back in time = nothing was ever said.
+    var dipNow = !sp.wait && u + t === G.u + G.t - 1 && u <= G.u && t <= G.t;
+    if (!dipNow) G.dip = null;
+    else { var dk = u + '-' + t; if (!G.dip || G.dip.k !== dk) G.dip = { k: dk, at: Date.now() }; if (Date.now() - G.dip.at < 40000) return G.cur; G.dip = null; }
+    if (dipNow) {
       var cut = u < G.u, sc0 = mh ? [u, t] : [t, u], mn0 = mcMinute(m), previous = G.cur;
       if (cut) { G.smReview = (G.smReview || 0) + 1; fjSmDrop(previous); }
       if (previous && previous.ours === cut && !previous.var) {
