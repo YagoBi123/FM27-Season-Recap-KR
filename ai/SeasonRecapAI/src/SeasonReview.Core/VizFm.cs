@@ -8,7 +8,7 @@ namespace SeasonReview
 {
     /// <summary>
     /// viz-fm-v1 (jacob 12-07 "평균 위치 · 패스 연결 · 공격 시 / 수비 시"): FM's own post-match analysis for our last match
-    /// (평균 위치 전체 · 공 소유 시 · 공 미소유 시, 패스 연결, 구역별 패스), read once per played match through the normal
+    /// (평균 위치 전체 · 공 소유 시 · 공 미소유 시, 패스 연결, 구역별 패스), read after a played match through the normal
     /// reader on FM's main thread (PC probe round 3: all of it answers with no analysis screen open). Read only.
     /// The page gets it as "vizFm" (app.js vizFmTick → mod-viz putFm):
     ///   { id, date, home, away, weHome, hs, as, hShots?, aShots?, gcRun?, form, raw: { len, wid, us: { all, att, def: [[shirt, name, X, Y]], pass: [[shirt, name, X, Y, total, pct, [[partner, colour, size?]]]],
@@ -25,6 +25,10 @@ namespace SeasonReview
         private static string _json, _maps;
         private static Zones _home, _away;
         private static int? _hShots, _aShots;
+        // A partial response may contain only opponents, or only the shot grid.
+        // Keep the strongest usable snapshot until all three report parts arrive.
+        private const int Positions = 1, BothPhases = 2, PassLinks = 4, Ready = Positions | BothPhases | PassLinks;
+        private static int _mapParts = -1; // -1 = no positions, 0 = incomplete
         private static bool _complete;
         private static DateTime _next = DateTime.MinValue;
         private static int _tries;
@@ -79,12 +83,19 @@ namespace SeasonReview
                 if (next == _played && !Conflict(homeShots, _hShots) && !Conflict(awayShots, _aShots))
                 {
                     if ((homeShots == null || _hShots.HasValue) && (awayShots == null || _aShots.HasValue)) return;
-                    homeShots ??= _hShots;
-                    awayShots ??= _aShots;
+                    // A previously unknown total is not a new fixture. Revalidate any
+                    // partial grid without resetting the retry budget or dropping the maps.
+                    _hShots ??= homeShots;
+                    _aShots ??= awayShots;
+                    _home = Choose(_home, null, _hShots);
+                    _away = Choose(_away, null, _aShots);
+                    Refresh(next);
+                    return;
                 }
                 _played = next;
                 _hShots = homeShots; _aShots = awayShots;
                 _json = _maps = null;
+                _mapParts = -1;
                 _home = _away = null;
                 _complete = false;
                 _tries = 0;
@@ -111,7 +122,7 @@ namespace SeasonReview
         public static Spec Build()
         {
             bool zonesOnly;
-            lock (Gate) { _reading = _played; zonesOnly = _maps != null; }
+            lock (Gate) { _reading = _played; zonesOnly = _mapParts == Ready; }
             var us = new Spec().Context("team", Spec.Self).Context("human", Spec.Human).Context("TeamRequestingReport", Spec.Self)
                 .Value("Name", "LastFixture.FixtureDate", "LastFixture.HomeTeam.Name", "LastFixture.AwayTeam.Name",
                     "LastFixture.HasResult", "LastFixture.IsLiveMatch", "LastFixture.HomeScore", "LastFixture.AwayScore",
@@ -179,6 +190,7 @@ namespace SeasonReview
                 int n = Side(sb, us, weHome ? "Home" : "Away");
                 sb.Append(",\"op\":");
                 n += Side(sb, us, weHome ? "Away" : "Home");
+                int parts = n == 0 ? -1 : MapParts(us, weHome ? "Home" : "Away");
                 bool changed = false;
                 string note;
                 lock (Gate)
@@ -191,11 +203,16 @@ namespace SeasonReview
                         _aShots ??= a;
                         _home = Choose(_home, home, _hShots);
                         _away = Choose(_away, away, _aShots);
-                        _complete = Complete(_home, _hShots) && Complete(_away, _aShots);
-                        if (n > 0) _maps = sb.ToString();
-                        // A newly answered total can invalidate the only previously accepted side.
-                        string json = _maps == null && _home == null && _away == null ? null : Pack(f, weHome, _maps ?? sb.ToString());
-                        if (json != _json) { _json = json; changed = true; }
+                        // A zones-only retry has no position rows. Never erase a better
+                        // map, or combine incompatible partial snapshots.
+                        if (_maps == null || parts >= 0 && (_mapParts <= 0 || (parts & _mapParts) == _mapParts))
+                        {
+                            _maps = sb.ToString();
+                            _mapParts = parts;
+                        }
+                        string previous = _json;
+                        Refresh(f);
+                        changed = _json != previous;
                         note = "LastFixture positions " + n + ", ShotMap home/away rows:sum/total " + Summary(home, _hShots) + " " + Summary(away, _aShots)
                             + ", accepted rows " + (_home?.Rows ?? 0) + "/" + (_away?.Rows ?? 0) + ", attempt " + _tries;
                     }
@@ -205,6 +222,35 @@ namespace SeasonReview
                 log?.Invoke("Yagobi viz: " + f.Day + " " + f.Home + "–" + f.Away + " " + f.Hs + "-" + f.As + ", " + note);
             }
             catch (Exception e) { log?.Invoke("Yagobi viz read failed: " + e.Message); }
+        }
+
+        // Use the same seven-player minimum as mod-viz.fromFm / repAvg.
+        private static int MapParts(GameRecord us, string side)
+        {
+            bool Enough(int view) => us.Items(side + ":" + Views[view]).Count(p =>
+                Num(p.Get("SquadNumber"), out _) && Num(p.Get("AveragePosition.XaxisData"), out _)
+                && Num(p.Get("AveragePosition.YaxisData"), out _)) >= 7;
+            if (!Enough(0)) return 0;
+            int parts = Positions;
+            if (Enough(1) && Enough(2)) parts |= BothPhases;
+            var pass = us.Items(side + ":pass");
+            if (pass.Count > 1)
+            {
+                var names = new HashSet<string>(pass.Where(p => Num(p.Get("PlayerMatchData.SquadNumber"), out _))
+                    .Select(p => Name(p.Get("PlayerMatchData.Player.Name"))).Where(s => s != null), StringComparer.Ordinal);
+                if (pass.Any(p => names.Contains(Name(p.Get("PlayerMatchData.Player.Name"))) &&
+                    p.Items("PassCombinations").Any(c => names.Contains(Name(c.Get("Player.Name")))))) parts |= PassLinks;
+            }
+            return parts;
+        }
+
+        // Gate is held. SawPlayed runs during a full publication, while Take signals
+        // a changed partial response after releasing the lock.
+        private static void Refresh(Fixture f)
+        {
+            _complete = _mapParts == Ready && Complete(_home, _hShots) && Complete(_away, _aShots);
+            _json = _maps != null && (_mapParts >= 0 || _home != null || _away != null)
+                ? Pack(f, f.Home == f.Club, _maps) : null;
         }
 
         private static string Summary(Zones z, int? total) => (z == null ? "-:-" : z.Rows + ":" + z.Total) + "/" + (total?.ToString() ?? "-");
@@ -303,7 +349,7 @@ namespace SeasonReview
         // half-time (FM stopped, on FM's main thread like every read), from the root "Match" object (probe-properties: Match has
         // Home/AwayAveragePositionMap · PassMap · HeatMap). Served as "vizHt". rep-viz-v1: on for everyone, at half-time and on the
         // full-time result screen (key '|ft'); BepInEx/SeasonReview/viz-ht-off.flag turns it off. The heat-map values are unknown yet: their raw text goes to the log for the PC check.
-        private static string _htJson, _htFor, _htNext;
+        private static string _htJson, _htFor, _htNext, _htRun;
         private static int _htTries;
         private static DateTime _htAt = DateTime.MinValue, _flagAt = DateTime.MinValue;
         private static bool _flag;
@@ -329,10 +375,18 @@ namespace SeasonReview
         {
             if (matchKey == null || !IsBreak(period)) return false;
             if (!FlagOn()) return false;
+            // BreakKey is public and stays unchanged. Scope the cache to the play
+            // as well, including a replay of the same fixture after reloading.
+            var play = LiveMatch.ClipNow;
+            string run = play.HasValue && play.Value.Key == matchKey ? play.Value.Run : null;
             matchKey = BreakKey(matchKey, period);
             lock (Gate)
             {
-                if (matchKey != _htNext) { _htNext = matchKey; _htTries = 0; _htJson = null; }
+                if (matchKey != _htNext || _htRun != run)
+                {
+                    if (_htRun != run) _htFor = null;
+                    _htRun = run; _htNext = matchKey; _htTries = 0; _htJson = null;
+                }
                 return _htFor != matchKey && _htTries < 2 && DateTime.UtcNow >= _htAt;
             }
         }
@@ -378,7 +432,7 @@ namespace SeasonReview
             return spec;
         }
 
-        /// <summary>Half-time read → "vizHt" { key, min, home, away, weHome, raw: same shape as vizFm's raw (+ heat: raw text for the PC check) }. Never throws.</summary>
+        /// <summary>Half-time read → "vizHt" { key, gcRun?, min, home, away, weHome, raw: same shape as vizFm's raw (+ heat: raw text for the PC check) }. Never throws.</summary>
         public static void TakeHt(GameRecord raw, string matchKey, bool weHome, Action<string> log)
         {
             try
@@ -386,10 +440,20 @@ namespace SeasonReview
                 var m = raw?.Items("Us").FirstOrDefault();
                 if (m == null) { log?.Invoke("Yagobi viz-ht: no match in the read"); return; }
                 string home = Name(m.Get("HomeTeam.Name")), away = Name(m.Get("AwayTeam.Name"));
+                var play = LiveMatch.ClipNow;
+                bool ft = matchKey != null && matchKey.EndsWith("|ft", StringComparison.Ordinal);
+                var day = Day(SeasonDataBuilder.Date(m.Get("FixtureDate")));
+                if (day != null && home != null && away != null &&
+                    home + "|" + away + "|" + day + (ft ? "|ft" : "") != matchKey) return;
+                string run;
+                lock (Gate) { if (_htNext != matchKey) return; run = _htRun; }
+                if (run != null && (!play.HasValue || play.Value.Run != run || play.Value.Key + (ft ? "|ft" : "") != matchKey)) return;
                 string usSide = weHome ? "Home" : "Away", opSide = weHome ? "Away" : "Home";
                 var sb = new StringBuilder();
-                sb.Append("{\"key\":").Append(Q(matchKey)).Append(",\"min\":").Append(Q(m.Get("MatchTime"))).Append(",\"home\":").Append(Q(home)).Append(",\"away\":").Append(Q(away))
-                  .Append(",\"weHome\":").Append(weHome ? "true" : "false").Append(",\"ft\":").Append(matchKey != null && matchKey.EndsWith("|ft", StringComparison.Ordinal) ? "true" : "false").Append(",\"raw\":{");
+                sb.Append('{');
+                if (run != null) sb.Append("\"gcRun\":").Append(Q(run)).Append(',');
+                sb.Append("\"key\":").Append(Q(matchKey)).Append(",\"min\":").Append(Q(m.Get("MatchTime"))).Append(",\"home\":").Append(Q(home)).Append(",\"away\":").Append(Q(away))
+                  .Append(",\"weHome\":").Append(weHome ? "true" : "false").Append(",\"ft\":").Append(ft ? "true" : "false").Append(",\"raw\":{");
                 sb.Append("\"len\":").Append(N(m.Get("HomePassMap.TeamMatchVisualisationData.PitchLength"), 105))
                   .Append(",\"wid\":").Append(N(m.Get("HomePassMap.TeamMatchVisualisationData.PitchWidth"), 68));
                 int n = 0;

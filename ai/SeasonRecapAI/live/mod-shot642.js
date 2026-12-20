@@ -47,10 +47,16 @@
             belongs(cache) && (!sources.length || (v.gcRun||'')===(cache.gcRun||''))) sources.push(cache);
       } catch (_) {}
     }
+    // Finalise the denominators before scoring either map. Do not backfill one
+    // side from a cached snapshot that already contradicts the other team's total.
     const areas={us:[],op:[]};
     for(const x of sources) {
+      if(!belongs(x)) continue;
       if(!count(totals[0]) && count(x.hShots)) totals[0]=x.hShots;
       if(!count(totals[1]) && count(x.aShots)) totals[1]=x.aShots;
+    }
+    for(const x of sources) {
+      if(!belongs(x)) continue;
       for(const k of ['us','op']) {
         const rows=byZone((x===cache?x.shots:x.raw?.shots)?.[k]);
         const total=totals[(k==='us')===home?0:1];
@@ -81,12 +87,12 @@
   }
   const desc=c=>[time(c.minute),c.who,c.hs+'–'+c.as,'골 2D 다시 보기'].filter(Boolean).join(' · ');
   function half(ctx,key,mode,hi){
-    const {d,r,home,clips,areas,id}=ctx, h=key==='us'?home:!home;
+    const {d,r,home,areas,id}=ctx, h=key==='us'?home:!home;
     const name=h?r.home:r.away, stats=(h?r.hStats:r.aStats)||{}, data=areas[key];
     const plays=ctx.positions.filter(c=>c.home===h);
     const total=ctx.totals[h?0:1], on=stats.ShotsOnTarget, has=data.some(Boolean);
     const available=count(total) && total>0 && count(on) && on<=total;
-    const coverage=has ? '구역 '+sum(data)+(count(total)?'/'+total:'') : count(total)&&total>0?'구역 미수신':'';
+    const coverage=has ? '구역 '+sum(data)+(count(total)?'/'+total:'회') : count(total)&&total>0?'구역 미수신':'';
     const detail=[coverage, plays.length?'골 위치 '+plays.length+'/'+(h?r.hs:r.as):''].filter(Boolean).join(' · ');
     const logo=Y.logoSrc((h?r.homeLogo:r.awayLogo)??arr(d.table).find(t=>t?.team===name)?.logo,name);
     const values=[count(total)?'슈팅 '+total:'',count(stats.ShotsOnTarget)?'유효 '+stats.ShotsOnTarget:'',

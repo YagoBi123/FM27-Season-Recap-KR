@@ -238,7 +238,8 @@
       !sameRun({...mr,gcRun:v.gcRun,hShots:mr.hStats?.TotalShots,aShots:mr.aStats?.TotalShots},v))) return;
     const meta={id,date,home,opp:home?v.away:v.home,club:d.club,season:d.season,form:v.form||mr?.form||d.formation||'',
       gcRun:v.gcRun,hs:v.hs,as:v.as,hShots:v.hShots,aShots:v.aShots};
-    const stamp=JSON.stringify([key(d,'viz'),meta,v.raw.us?.all?.length,v.raw.op?.all?.length,v.raw.shots]);
+    // A later read may fill in links or phases without changing either line-up.
+    const stamp=JSON.stringify([key(d,'viz'),meta,v.raw]);
     if (file.last===stamp) return;
     if (putFm(d,v.raw,meta)) file.last=stamp;
   }
@@ -600,13 +601,33 @@
   // (contract with the half-time thread: each box .hts-c.hts-map, h4 13px, box ≤160 px, picture ≤120 px tall — HT thread 12-12 for 1456×819). FM's first-half maps (d.vizHt,
   // read once at half-time) go through the same fromFm/meters/pairs as the post-match card: one calculator. Not stored.
   // Pitches lie on their side here (attack →) so two fit in the short box. Heat map: added once the PC check shows FM's values.
-  var HTC = { k: '', r: null };
-  function htRec(d, m) {
-    var v = d && d.vizHt; if (!v || !v.raw || !v.key) return null;
-    if (m && m.home && m.away && (v.key.indexOf(m.home + '|' + m.away) !== 0)) return null;   // another match's read
-    if (HTC.k === v.key + '|' + v.min) return HTC.r;
-    var r = fromFm(d, v.raw, { id: 'ht|' + v.key, date: '', opp: v.weHome ? v.away : v.home, home: !!v.weHome, club: d.club, season: d.season, form: '' });
-    HTC.k = v.key + '|' + v.min; HTC.r = r; return r;
+  // A compact update brings a new raw object even when the teams, clock and
+  // final score are unchanged. Reuse work only within that particular answer.
+  const breakMaps = new WeakMap();
+  function breakRecord(d, v, id, home) {
+    if (!v.raw || typeof v.raw !== 'object') return null;
+    const known = breakMaps.get(v.raw);
+    if (known && known.id === id && known.home === home) return known;
+    const r = fromFm(d, v.raw, { id, date: v.date || '', opp: home ? v.away : v.home, home, club: d.club, season: d.season, form: '' });
+    if (r?.links?.length && r.pos.att.length >= 7 && r.pos.def.length >= 7) breakMaps.set(v.raw, r);
+    return r;
+  }
+  function matchesReport(d, m, v, atBreak) {
+    if (!m?.home || !m.away || !m.date || !v?.raw || (m.gcRun && m.gcRun !== v.gcRun)) return false;
+    const date = String(m.date).slice(0,10);
+    const home = m.mineHome == null ? m.home === d.club : !!m.mineHome;
+    if ((home ? m.home : m.away) !== d.club || (v.weHome != null && v.weHome !== home)) return false;
+    if (atBreak) {
+      const key = [m.home,m.away,date].join('|');
+      return (v.key === key || v.key === key+'|ft') && (!v.home || v.home === m.home) && (!v.away || v.away === m.away);
+    }
+    return v.home === m.home && v.away === m.away && String(v.date).slice(0,10) === date &&
+      sameRun({gcRun:v.gcRun,hs:m.hs,as:m.as,hShots:m.hStats?.TotalShots,aShots:m.aStats?.TotalShots},v);
+  }
+  function htRec(d, m, ft=false) {
+    const v = d?.vizHt;
+    if (!matchesReport(d,m,v,true) || !!(v.ft || v.key.endsWith('|ft')) !== !!ft) return null;
+    return breakRecord(d,v,'ht|'+v.key+'|'+(v.gcRun||''),v.weHome ?? (m.home===d.club));
   }
   var HW = 200, HH = 130;
   function hx(x) { return 6 + x * (HW - 12); }
@@ -1373,21 +1394,22 @@
   // rep-ov-v1 (jacob 12-14 22:35 KST "선 굵기나 색으로 어디가 연결 잘되는지" · "넣자그럼"): the half-time / full-time report draws our
   // busiest pass links on its own formation, so it asks only for names + strength (one calculator: the same fromFm/pairs/band as the
   // maps), plus average places (in / out of possession) for the full-time box. HT = d.vizHt (read once at half-time), FT = d.vizFm.
-  var RPC = { k: '', r: null };
-  function repRec(d, m, ft) {
-    var hv = d && d.vizHt, hft = !!(hv && (hv.ft || /\|ft$/.test(String(hv.key || ''))));
-    if (!ft) return hft ? null : htRec(d, m);
-    var v = d && d.vizFm; if (!v || !v.raw || !v.date || (m && m.home && m.away && (v.home !== m.home || v.away !== m.away))) return (repRec._ft = hft ? htRec(d, m) : null);   // rep-viz-v1 (PC 228): on FM's result screen the after-match read is not there yet → the full-time break read (vizHt ft)
-    var k = [v.date, v.home, v.away].join('|'); if (RPC.k === k) return RPC.r;
-    var home = m && m.mineHome != null ? !!m.mineHome : v.home === d.club;
-    RPC.k = k; RPC.r = fromFm(d, v.raw, { id: 'ft|' + k, date: v.date, opp: home ? v.away : v.home, home: home, club: d.club, season: d.season, form: '' }); return RPC.r;
+  function repRec(d, m, ft, links) {
+    if (!ft) return htRec(d,m);
+    const v = d?.vizFm;
+    if (matchesReport(d,m,v,false)) {
+      const r = breakRecord(d,v,'ft|'+mid(m)+'|'+(v.gcRun||''),v.home===d.club);
+      if (links ? r?.links?.length : r?.pos?.att?.length >= 7 && r?.pos?.def?.length >= 7) return r;
+    }
+    // A shot-only post-match read must not suppress the full-time break map.
+    return htRec(d,m,true);
   }
   function repLinks(d, m, ft) {
     try {
-      var r = repRec(d, m, ft); if (!r || !r.links || !r.links.length) return null;
+      var r = repRec(d, m, ft, true); if (!r || !r.links || !r.links.length) return null;
       var rr = isR(r), P = players(r, r.pos.pas ? 'pas' : 'all').st, at = {}; P.forEach(function (q) { at[q.no] = q; });
       var L = pairs(r).filter(function (o) { return at[o.a] && at[o.b]; }).slice(0, 14).map(function (o) { return { a: ln(at[o.a].nm), b: ln(at[o.b].nm), band: band(o.n, rr), n: o.n }; });
-      return L.length ? { links: L, min: d.vizHt && d.vizHt.min && (!ft || r === repRec._ft) ? String(d.vizHt.min).split(':')[0] : '' } : null;
+      return L.length ? { links: L, min: d.vizHt && d.vizHt.min && r.id.startsWith('ht|') ? String(d.vizHt.min).split(':')[0] : '' } : null;
     } catch (e) { return null; }
   }
   function repAvg(d, m, ft) {

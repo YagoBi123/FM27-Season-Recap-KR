@@ -1781,18 +1781,21 @@
     var lead = hero || (h3Entry ? '<div class="card hh" style="display:block;padding:8px 14px">' + h3Entry + '</div>' : '');
     html = lead + (otherGames ? liveToday : '') + tdHtml + thHtml + (otherGames ? '' : liveToday) + deadlineToday + html + (matchToday && !hero ? mdayHtml : '') + (hero ? '' : featureToday);   // the big-match feature opens from the hero's ① line
 
-    // Paint the race and today's brief first. Keep their nodes when adding the tables.
+    // Paint the top first, then finish from the same inputs if they have not changed.
     if (hero && !liveToday && !matchToday && !v.firstChild && !matchOnNow() && !gptTodayTheme() && !potmWorth(d) && UISK.id !== 'pixel-town') {
       setView(v, html);
       v._landing=html;
-      // Coalesce the first module refresh with the lower tables. A missing plugin must not hold them up.
+      const w=innerWidth,h=innerHeight;
       setTimeout(function () {
         if (!v._landing || !state.data) return;
-        if (state.view==='now') renderNow(state.data);
-        else state.dirty.now=true;
-      }, fanOn() && !window.YG.mods.ybx ? 550 : 32);
+        if (state.view!=='now') state.dirty.now=true;
+        else if(state.data!==d || w!==innerWidth || h!==innerHeight || state.gx7Intent || matchOnNow()) renderNow(state.data);
+        else finish();
+      },32);
       return;
     }
+    finish();
+    function finish() {
     if (!matchOnNow() && s.played >= 3) html += window.YG.mods && window.YG.mods.dash ? modPiece('dash', 'lastYear', [d]) : !(d.seasonLines || []).some(function (x) { return x && x.club === d.club && x.season !== d.season; }) ? '' : '<button type="button" class="ghost sm dy-open" data-dyopen="1" title="작년 같은 경기 수와 승점·득실·순위를 비교해요">📅 작년 이맘때와 비교</button>';
     var now4 = false; // retired under the width cap
     if (document.body.classList.contains('now4') !== now4) document.body.classList.toggle('now4', now4);
@@ -1824,6 +1827,7 @@
     [].forEach.call(v.querySelectorAll('#predTabs button'), function (b) { b.onclick = function () { state.predTab = b.getAttribute('data-t'); renderNow(state.data); }; });
     var all = $('predAll'); if (all) all.onclick = function () { state.userChose = true; showView('predict'); window.scrollTo(0, 0); };
     [].forEach.call(v.querySelectorAll('[data-mdtab]'), function (b) { b.onclick = function () { state.mdTab = b.getAttribute('data-mdtab'); renderNow(state.data); }; });
+    }
   }
 
   // Home, briefing and inbox share the ranked summary. Preserve the raw checks.
@@ -18750,8 +18754,7 @@
         S.list = S.list.filter(function (r) { return gone.indexOf(r) < 0; });
         Object.keys(keepD).forEach(function (id) { if (S.list.indexOf(keepD[id]) < 0) { took.push(keepD[id]); S.list.push(keepD[id]); } });
         if (gone.length || took.length) { S.list.sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); }); S.later = gone.concat((S.later || []).filter(function (r) { return took.indexOf(r) < 0; })).slice(0, 20); ch = true; diagNote('rec-dup: ' + (n1 - S.list.length + took.length) + ' duplicate reports set aside'); } } } catch (eD) { }
-    // flow-keep-v1 (idle QA 3/20: '29'부터 읽기 시작' became '66'부터' — the graph never filled): the live points are kept in memory
-    // too, so a save that did not land (a full store, another Yagobi window writing the same archive) never starts them again.
+    // flow-keep-v1: memory retains points after a failed or competing write.
     var mk0 = careerKey(d, 'matches'), ML = state.mcLiveMem && state.mcLiveMem.k === mk0 ? state.mcLiveMem.L : null;
     if (ML && (!S.live || S.live.id === ML.id && S.live.gcRun===ML.gcRun && (S.live.pts || []).length < (ML.pts || []).length)) { S.live = ML; ch = true; }
     if (lm && lm.live && lm.home && lm.away) {
@@ -18768,8 +18771,7 @@
       if (!state.mcProt || state.mcProt.id !== id) { state.mcProt = { id: id, ver: +d.version || 0 }; var fm0 = d.lastMatch; state.mcFm0 = fm0 && fm0.home ? mcId(fm0) + ' ' + fm0.hs + '-' + fm0['as'] : ''; }   // late-rec-v1 (rbTick); ft-flash-v1: FM's report as it stood at kick-off
       var L = S.live, last = L.pts[L.pts.length - 1], min = mcMinute(lm);
       try { if (!L.shape || (min != null && min <= 46)) { var lsh = menShape(d, lm, true); if (lsh && lsh !== L.shape) { L.shape = lsh; ch = true; } } } catch (eSh) { }   // rec-shape-v2: the shape we started in (first half), kept with the match
-      // The clock went far back: what we had was left over from before kick-off, so start again.
-      // flow-keep-v1: only a real restart (the clock back near kick-off at 0-0); any other clock that reads far back is a misread minute.
+      // Only an untagged restart near kick-off at 0-0 may reset a clock that jumped back.
       if (last && min != null && min < last.t - 20) { if (min <= 5 && +lm.hs===0 && +lm.as===0 && !lm.gcRun) { S.live = L = { id, pts: [], ev: [], seen: {}, gcSeen:Date.now() }; last = null; ch = true; } else min = null; }
       var pt = { t: min != null ? min : last ? last.t : 0, hs: +lm.hs || 0, as: +lm.as || 0, hx: mcSt(lm, true, 'ExpectedGoals') || 0, ax: mcSt(lm, false, 'ExpectedGoals') || 0, hh: mcSt(lm, true, 'TotalShots') || 0, ah: mcSt(lm, false, 'TotalShots') || 0, hp: mcSt(lm, true, 'TotalPossession'), hc: mcSt(lm, true, 'ChancesCreated'), ac: mcSt(lm, false, 'ChancesCreated') };
       if (Array.isArray(lm.tacTl)) {
@@ -18813,41 +18815,50 @@
       if (L.ev.length > 60) L.ev = L.ev.slice(-60);
     }
     if (lm && !lm.live && S.live && lm.tacTl && S.live.id === mcId(lm) && mcTacKeep(S.live, lm.tacTl)) ch = true;
-    var fm = d.lastMatch;
-    if (lm?.live && lm.gcRun && fm && mcId(fm)===mcId(lm)) fm=null;
-    // late-rec-v1 (idle QA 12-04/05: records, card packs, level-ups and the diary a match late): FM often hands over only one
-    // half of the last fixture until the NEXT match. When the match Yagobi followed live ended 90 s ago and FM's report has
-    // not come, it is filed from the final live view (both teams' numbers and players), with its flow; FM's own report
-    // replaces it when it comes (no second pack).
+    var fm=d.lastMatch, play=S.live, prior=play?.gcRun && S.list.find(r=>r.id===play.id);
+    var again=prior && prior.gcRun!==play.gcRun;
+    if (fm && (!fm.done || !(fm.hStats&&fm.aStats || fm.hMen?.length&&fm.aMen?.length))) fm=null;
+    if (fm && play?.gcRun && mcId(fm)===play.id) {
+      // LastMatch can still be the previous result, including a tie on score.
+      const prev=again && (prior.gcRun||prior.ev||prior.hStats) ? prior : prior?.gcOld;
+      if (lm?.live || (fm.gcRun ? fm.gcRun!==play.gcRun : prev && +prev.hs===+fm.hs && +prev.as===+fm.as &&
+          (!fm.scorers || !prev.scorers || fm.scorers===prev.scorers || again && (!mcIsFT(lm) || lm.gcRun!==play.gcRun)))) fm=null;
+    }
+    // late-rec-v1: after 90 s use a confirmed final for a replay. No duplicate reward.
     try {
       // Preserve a complete final across reloads, except future results from an abandoned play.
       if (S.fin && S.fin.m && (function (t, g) { return !!t && /^\d{4}-\d{2}-\d{2}$/.test(g) && t > g; })(String(S.fin.m.date || '').slice(0, 10), mcGd(d))) {
         try { ftLog('kept final ' + S.fin.id + ' dropped · dated after FM date ' + mcGd(d)); } catch (e) { }
         if (state.mcFinal && state.mcFinal.id === S.fin.id) state.mcFinal = null; if (state.mcSeenLive && state.mcSeenLive.id === S.fin.id && !(lm && lm.live)) state.mcSeenLive = null; delete S.fin; ch = true; }
-      if (!state.mcSeenLive && S.fin && S.fin.id && S.fin.m && !(lm && lm.live) && Date.now() - (S.fin.at || 0) < 6 * 3600000 && !S.list.some(function (r) { return r.id === S.fin.id; })) {
+      var filed9=S.fin && S.list.find(r=>r.id===S.fin.id && !(again && prior===r));
+      if (!state.mcSeenLive && S.fin?.id && S.fin.m && !lm?.live && Date.now()-S.fin.at<21600000 && !filed9) {
         state.mcSeenLive = { id: S.fin.id, m: S.fin.m, at: Math.min(S.fin.at || 0, Date.now() - 91000) }; state.mcFinal = { id: S.fin.id, m: S.fin.m }; try { ftLog('restored ' + S.fin.id + ' from storage after a reload'); } catch (e) { } }
-      if (S.fin && (Date.now() - (S.fin.at || 0) > 6 * 3600000 || S.list.some(function (r) { return r.id === S.fin.id && !r.fromLive; }))) { delete S.fin; ch = true; }
+      if (S.fin && (Date.now()-(S.fin.at||0)>21600000 || filed9&&!filed9.fromLive)) { delete S.fin; ch=true; }
       var J0 = state.mcSeenLive, fin = lm && !lm.live && lm.home && lm.away && J0 && mcId(lm) === J0.id ? lm : null;
-      if (fin && (fin.done || (fin.hMen || []).length)) { state.mcFinal = { id: J0.id, m: fin };
-        var nF = (fin.hMen || []).length + (fin.aMen || []).length; if (!S.fin || S.fin.id !== J0.id || S.fin.n !== nF) { S.fin = { id: J0.id, at: J0.at, n: nF, m: { gcRun:fin.gcRun,gcStart:fin.gcStart,date: fin.date, home: fin.home, away: fin.away, comp: fin.comp, stage: fin.stage, mineHome: fin.mineHome, homeLogo: fin.homeLogo, awayLogo: fin.awayLogo, att: fin.att, potm: fin.potm, potmRating: fin.potmRating, scorers: fin.scorers, hStats: fin.hStats || null, aStats: fin.aStats || null, hMen: (fin.hMen || []).slice(0, 20), aMen: (fin.aMen || []).slice(0, 20), done: fin.done } }; ch = true; } }
+      if (again && (fin?.gcRun!==play.gcRun || !mcIsFT(fin))) fin=!lm?.live && J0?.m?.gcRun===play.gcRun && mcIsFT(J0.m) ? J0.m : null;
+      if (fin && (mcIsFT(fin) || fin.hMen?.length)) { state.mcFinal = { id: J0.id, m: fin };
+        var nF = (fin.hMen || []).length + (fin.aMen || []).length; if (!S.fin || S.fin.id !== J0.id || S.fin.n !== nF || S.fin.m?.done!==mcIsFT(fin)) { S.fin = { id: J0.id, at: J0.at, n: nF, m: { gcRun:fin.gcRun,gcStart:fin.gcStart,date: fin.date, home: fin.home, away: fin.away, comp: fin.comp, stage: fin.stage, mineHome: fin.mineHome, homeLogo: fin.homeLogo, awayLogo: fin.awayLogo, att: fin.att, potm: fin.potm, potmRating: fin.potmRating, scorers: fin.scorers, hStats: fin.hStats || null, aStats: fin.aStats || null, hMen: (fin.hMen || []).slice(0, 20), aMen: (fin.aMen || []).slice(0, 20), hs:fin.hs,as:fin.as,done:mcIsFT(fin) } }; ch = true; } }
       var fmOk = fm && fm.done && J0 && mcId(fm) === J0.id;
       if (fmOk && mcId(fm) + ' ' + fm.hs + '-' + fm['as'] !== state.mcFm0) state.mcFresh = J0.id;   // ft-flash-v1: FM's own report for this game is in
       if (J0 && !fmOk && !(lm && lm.live) && !state.mcLateT && Date.now() - J0.at <= 90000) state.mcLateT = setTimeout(function () { state.mcLateT = 0; try { if (state.data) state.mcS = mcTick(state.data); } catch (e) { } }, 91000 - (Date.now() - J0.at));   // no new data needed
-      if (J0 && !fmOk && !(lm && lm.live) && Date.now() - J0.at > 90000 && Date.now() - J0.at < 6 * 3600000 && S.live && S.live.id === J0.id && !S.list.some(function (r) { return r.id === J0.id; })) {
+      if (J0 && !fmOk && !(lm && lm.live) && Date.now() - J0.at > 90000 && Date.now() - J0.at < 6 * 3600000 && S.live && S.live.id === J0.id && (again || !S.list.some(r=>r.id===J0.id))) {
         var lm9 = state.mcFinal && state.mcFinal.id === J0.id ? state.mcFinal.m : J0.m, lp9 = S.live.pts[S.live.pts.length - 1];
-        if (lm9 && lp9 && lp9.t >= 85 && (lm9.hMen || []).length && (lm9.aMen || []).length) {
+        if (lm9 && lp9 && (again ? lm9.gcRun===play.gcRun && mcIsFT(lm9) : lp9.t>=85 && lm9.hMen?.length && lm9.aMen?.length)) {
           var rl = { id: J0.id, date: lm9.date, home: lm9.home, away: lm9.away, hs: lp9.hs, as: lp9['as'], comp: lm9.comp, stage: lm9.stage, mineHome: lm9.mineHome != null ? !!lm9.mineHome : lm9.home === d.club, homeLogo: lm9.homeLogo, awayLogo: lm9.awayLogo,
             att: lm9.att, potm: lm9.potm, potmRating: lm9.potmRating, scorers: lm9.scorers, hStats: lm9.hStats || null, aStats: lm9.aStats || null, hMen: (lm9.hMen || []).slice(0, 20), aMen: (lm9.aMen || []).slice(0, 20), form: d.formation || undefined, pts: S.live.pts, ev: S.live.ev, fromLive: 1 };
           if (rl.date && String(rl.date).slice(0, 10) <= mcGd(d)) {
             run642(rl,S.live); if (S.live.tacTl) rl.tacTl = S.live.tacTl;
-            try { if (mrGive(d, rl)) packQueue(state.data || d); } catch (e1) { diagNote('mr ' + e1); }
+            if (again) {
+              rl.gcOld={hs:prior.hs,as:prior.as,scorers:prior.scorers}; rl.hs=lm9.hs??rl.hs; rl.as=lm9.as??rl.as;
+              S.list.splice(S.list.indexOf(prior),1);
+            } else try { if (mrGive(d,rl)) packQueue(state.data||d); } catch(e1) { diagNote('mr '+e1); }
             S.list.unshift(rl); S.list.sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
             if (S.list.length > 70) S.list.length = 70; ch = true; diagNote('late-rec: filed ' + J0.id + ' ' + rl.hs + '-' + rl['as'] + ' from the live view (FM report not in after 90 s)');
           }
         }
       }
     } catch (e9) { diagNote('late-rec ' + e9); }
-    if (fm && fm.done && fm.home && fm.away && ((fm.hStats && fm.aStats) || ((fm.hMen || []).length && (fm.aMen || []).length))) {   // rb-v1: both sides, never a half read
+    if (fm && fm.home && fm.away) {
       var fid = mcId(fm); try { if (state.mcMenKeep && state.mcMenKeep.id === fid) mcMenKeep(fm); } catch (e0) { }
       // The same fixture played again (an earlier save was loaded): the report follows the game, no second reward card.
       var rp = S.list.filter(function (r) { return r.id === fid; })[0];
@@ -18855,10 +18866,9 @@
         rp.att = fm.att; rp.potm = fm.potm; rp.potmRating = fm.potmRating; if (fm.hMgr) { rp.hMgr = fm.hMgr; rp.aMgr = fm.aMgr; } if (fm.scorers) rp.scorers = fm.scorers; if (fm.hStats) rp.hStats = fm.hStats; if (fm.aStats) rp.aStats = fm.aStats;
         rp.hMen = fm.hMen.slice(0, 20); rp.aMen = fm.aMen.slice(0, 20); if (fm.stage) rp.stage = fm.stage; delete rp.fromLive; ch = true;
       }
-      //   goals/MOM; this play's own full live goal list (to 85′+) that differs from the filed one means the filed record is the older play
       var gSig = function (ev) { return (ev || []).filter(function (e) { return e && e.k === 'goal'; }).map(function (e) { return (e.t || '') + (e.who || ''); }).join(','); }, lpR = S.live && S.live.pts && S.live.pts[S.live.pts.length - 1];
       var rpOld = !!(rp && state.ftReplaced !== fid + '|' + gSig(S.live && S.live.ev) && mcSameFx(S.live, fid, d) && lpR && lpR.t >= 85 && gSig(S.live.ev) && gSig(S.live.ev) !== gSig(rp.ev));
-      if (rp && S.live?.gcRun && rp.gcRun!==S.live.gcRun && S.live.id===fid && lpR && (lpR.t>=85||lm?.done)) rpOld=true;
+      if (again && rp===prior && lpR && (lpR.t>=85 || mcIsFT(lm) || fm.gcRun===play.gcRun)) rpOld=true;
       if (rpOld) { state.ftReplaced = fid + '|' + gSig(S.live.ev); delete rp.tacTl; try { ftLog('record ' + fid + ' replaced · older play of the same fixture'); } catch (e) { } }   // Fable S-1 once per play, S-2 older tactic timeline goes
       if (rp && (rpOld || String(rp.hs) !== String(fm.hs) || String(rp['as']) !== String(fm['as']) || (fm.scorers && rp.scorers !== fm.scorers))) {
         if (rp.tacTl && (String(rp.hs) !== String(fm.hs) || String(rp.as) !== String(fm.as))) delete rp.tacTl;
