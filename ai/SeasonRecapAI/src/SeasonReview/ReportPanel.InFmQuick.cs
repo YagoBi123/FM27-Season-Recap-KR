@@ -390,15 +390,15 @@ namespace SeasonReview
             if (!q.Open) return;
             for (int i = 0; i < q.Overlay.Length; i++)
             {
-                bool selected = !_quickFamily && i == _quickOverlay;
-                q.Overlay[i].style.backgroundColor = selected ? new StyleColor(accent) : tile;
-                q.Overlay[i].style.color = new StyleColor(selected ? QuickInk : QuickText);
+                bool pick = !_quickFamily && i == _quickOverlay;
+                q.Overlay[i].style.backgroundColor = pick ? new StyleColor(accent) : tile;
+                q.Overlay[i].style.color = new StyleColor(pick ? QuickInk : QuickText);
             }
             for (int i = 0; i < q.Chip.Length; i++)
             {
-                bool selected = _quickFamily && i == _quickLook;
-                q.Chip[i].style.backgroundColor = selected ? new StyleColor(accent) : tile;
-                q.Chip[i].style.color = new StyleColor(selected ? QuickInk : QuickText);
+                bool pick = _quickFamily && i == _quickLook;
+                q.Chip[i].style.backgroundColor = pick ? new StyleColor(accent) : tile;
+                q.Chip[i].style.color = new StyleColor(pick ? QuickInk : QuickText);
             }
             var page = QuickPages[q.PageIndex];
             int selected = 0;
