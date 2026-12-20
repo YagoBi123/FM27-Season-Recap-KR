@@ -20987,8 +20987,7 @@
       try { advLog(d, m, mh, selected, min, us, ts); } catch (e) { }
     }
     if (follow && /^(ack|res):/.test(ev.id)) follow.sent();   // never the same line twice in a match
-    // co-fast-v1: last line <25 s ago but 5+ match minutes back = FM running fast → hint how to catch up
-    try { var pv = cur.log[0]; if (pv && pv.at && Date.now() - pv.at < 25000 && min - (cur.said || 0) >= 5 && !/^(goal|lead2|conceded|varus|varthem)$/.test(ev.k)) ev.when = ev.when + ' · ⏸ Space로 멈춤'; } catch (e) { }   /* fast-short-v1 (Fable round 2): the hint took a third of the line before the advice */
+    // co-fast-v1 removed (jacob 12-20 15:53 KST, 비서 자막 shot): the '⏸ Space로 멈춤' hint went with 경기 멈추기
     ev.at = Date.now(); cur.said = min; cur.kAt = cur.kAt || {}; cur.kAt[ev.k] = min; if (ev.k === 'press') cur.pressV = cur.pressSw; cur.log.unshift(ev); coRec(id, ev, min); if (cur.log.length > 6) cur.log.pop();
     try {
       var seq = Date.now() + ':' + Math.random().toString(36).slice(2, 7);
