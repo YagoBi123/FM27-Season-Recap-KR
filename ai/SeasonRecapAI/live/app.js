@@ -24174,7 +24174,7 @@ try{ window.addEventListener('resize', function () { if (!zoomAuto()) return; va
         }
         state.ovFanBeatAt = now;
         localStorage.setItem('yagobi.fc.seen', String(now));
-        try { fetch('/api/infm?chat=1', { cache: 'no-store' }).catch(function () { }); } catch (e2) { }
+        try { fetch('/api/infm?chat=1'+(window.__ovChatBox||''), { cache: 'no-store' }).catch(function () { }); } catch (e2) { }
         break;
       }
     } catch (e) { }
