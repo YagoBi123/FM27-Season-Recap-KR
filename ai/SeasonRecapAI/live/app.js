@@ -1699,32 +1699,35 @@ pts.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="'+(i===pts.length-1?4.3:3.3
   });
   function homeChecklist(d) { try { var Ysd = window.YG && window.YG.sched; state.hhChk = Ysd && Ysd.check ? Ysd.check(d) : null; if (!state.hhChk && !state.hhAsk) { state.hhAsk = 1; loadMod('sched', function () { if (state.data && state.view === 'now') renderNow(state.data); }); } } catch (e) { state.hhChk = null; } }
   function atInk(){return state?.view==='now'&&document.documentElement.dataset.y7skin==='yagobi-seven'&&document.body.classList.contains('yg5')}
-  function inkBand(d){
+  function inkBand(d,lead,day){
     const t=(d.table||[]).filter(Boolean),s=d.status||{},k=d.market||{},p=(d.squad||[]).filter(Boolean),me=t.find(x=>x.mine)||{},up=t.filter(x=>x.zone==='up').at(-1),r=up&&up.pos<me.pos?up:t.find(x=>x.pos===(me.pos===1?2:me.pos-1)),
-      f=(d.next||[]).filter(x=>x?.opp&&(!x.date||!d.gameDate||x.date>=d.gameDate)),a=f[0],o=t.find(x=>x.team===a?.opp),n=+me.played+(s.remaining==null?NaN:+s.remaining),
-      card=(c,h,x)=>'<section class="card ib-'+c+'"><h3>'+h+'</h3>'+x+'</section>',
-      pair=(a,b)=>'<div><span>'+esc(a)+'</span><b>'+esc(b??'–')+'</b></div>',
-      mixed=t.length&&d.chart?.teams>0&&+d.chart.teams!==t.length?' · 별도 대회 기록':'',track=(d.chart?.rounds||[]).filter(x=>x?.pos>0).slice(-10),
-      graph=(key)=>homePlot(track.filter(x=>x[key]!=null).map(x=>({label:x.round+'R',val:x[key]})),key==='pos'),
-      race=card('race',r===up&&r?'승격 경쟁':me.pos===1?'선두 경쟁':'순위 경쟁',
-        (n>0?'<b class="ib-ring" style="--p:'+100*me.played/n+'%">'+me.played+'/'+n+'</b>':'')+
-        '<div class="ib-rank">'+[['순위',me.pos,'위'],['승점',me.points,'점'],[r===up&&r?'승격권과 차이':'승점 차',me.points!=null&&r?.points!=null?Math.abs(me.points-r.points):null,'점']].map(([l,v,u])=>'<span>'+l+'<b>'+(v==null?'–':esc(v)+u)+'</b></span>').join('')+'</div>'+
-        (r?esc(r.team)+' '+esc(r.points)+'점':'')+(s.remaining!=null?'<em>남은 '+esc(s.remaining)+'경기</em>':'')),
-      fx=card('fx','다음 일정 <button data-go="matches">전체 보기 ↗</button>',f.slice(1,4).map(x=>{
-        const y=t.find(z=>z.team===x.opp);
-        return '<button data-ink-fx="'+d.next.indexOf(x)+'">'+esc(md(x.date))+'　'+(x.home===true?'홈':x.home===false?'원정':'–')+'　<strong>'+esc(x.opp)+'</strong><span>'+(y?esc(y.pos)+'위 · '+esc(y.points)+'점':esc(x.comp))+'</span></button>';
-      }).join('')||'추가 일정이 없어요.'),
-      side=card('budget','이적 예산',pair('남은 예산',k.transferBudget)+pair('주급 여유',k.wageLeft)+pair('영입',k.paid)+pair('판매',k.received)+'<button data-go="market">이적시장 ↗</button>')+
-        card('alerts','선수단 경고등',pair('부상 표시',p.length?p.filter(x=>x.injured).length+'명':'–')+pair('계약 확인',p.length?p.filter(x=>!x.loanedIn&&x.contract&&!YG.activeContract(d,x)).length+'명':'–')+'<button data-godesk="alert">계약 보기 ↗</button>')+
-        card('temp','내 자리 온도',pair('이사회',d.board?.overall)+pair('서포터',d.supporters?.overall)+'<button data-go="fans">팬 반응 ↗</button>')+
-        card('bench',a?esc(a.opp)+'전 미리 보기':'상대 미리 보기',o&&me.played>0&&o.played>0?['gf','ga','points','won'].map((key,i)=>{
-          if(me[key]==null||o[key]==null)return '';
-          const x=me[key]/me.played,y=o[key]/o.played,fmt=v=>i===3?Math.round(v*100)+'%':v.toFixed(2);
-          return '<div>'+fmt(x)+'<span>'+['경기당 득점','경기당 실점','경기당 승점','승률'][i]+'</span>'+fmt(y)+'</div><i style="--p:'+(x+y?100*x/(x+y):0)+'%"></i>';
-        }).join(''):'상대 리그 기록 대기')+
-        card('pace','누적 승점'+mixed,graph('points'))+
-        card('last','최근 결과',(d.recent||[]).slice(0,4).map((x,i)=>x?.opp&&x.gf!=null&&x.ga!=null?'<button data-ink-game="'+i+'">'+esc(x.opp)+'<b>'+esc(x.gf)+' – '+esc(x.ga)+'</b></button>':'').join('')||'경기 결과 대기');
-    return '<aside class="ib-side">'+side+'</aside><div class="ib-band">'+race+fx+card('trend','순위 흐름'+mixed+' <button data-go="lab">데이터 랩 ↗</button>',graph('pos'))+'</div>';
+    f=(d.next||[]).filter(x=>x?.opp&&(!x.date||!d.gameDate||x.date>=d.gameDate)),a=f[0],o=t.find(x=>x.team===a?.opp),n=+me.played+(s.remaining==null?NaN:+s.remaining),
+    card=(c,h,x)=>'<section class="card ib-'+c+'"><h3>'+h+'</h3>'+x+'</section>',
+    pair=(a,b)=>'<span>'+esc(a)+'<b>'+esc(b??'–')+'</b></span>',
+    link=(to,x)=>'<button data-'+to+'>'+x+'</button>',
+    mixed=t.length&&d.chart?.teams>0&&+d.chart.teams!==t.length?' · 별도 대회 기록':'',track=(d.chart?.rounds||[]).filter(x=>x?.pos>0).slice(-10),
+    graph=k=>homePlot(track.filter(x=>x[k]!=null).map(x=>({label:x.round+'R',val:x[k]})),k==='pos'),
+    chase=r&&r===up,race=card('race',chase?'승격 경쟁':me.pos===1?'선두 경쟁':'순위 경쟁',
+      (n>0?'<b class="ib-ring" style="--p:'+100*me.played/n+'%">'+me.played+'/'+n+'</b>':'')+
+      '<div class="ib-rank">'+[['순위',me.pos,'위'],['승점',me.points,'점'],[chase?'승격권과 차이':'승점 차',me.points!=null&&r?.points!=null?Math.abs(me.points-r.points):null,'점']].map(([l,v,u])=>'<span>'+l+'<b>'+(v==null?'–':esc(v)+u)+'</b></span>').join('')+'</div>'+
+      (r?esc(r.team)+' '+esc(r.points)+'점':'')+(s.remaining!=null?'<em>남은 '+esc(s.remaining)+'경기</em>':'')),
+    fx=card('fx','다음 일정 <button data-go=matches>전체 보기 ↗</button>',f.slice(1,4).map(x=>{
+      const y=t.find(z=>z.team===x.opp);
+      return link('ink-fx='+d.next.indexOf(x),esc(md(x.date))+'　'+(x.home===true?'홈':x.home===false?'원정':'–')+'　<strong>'+esc(x.opp)+'</strong><span>'+(y?esc(y.pos)+'위 · '+esc(y.points)+'점':esc(x.comp))+'</span>');
+    }).join('')||'추가 일정이 없어요.'),
+    club=card('club','구단 상황',
+      link('go=market',pair('남은 이적 예산',k.transferBudget)+pair('주급 여유',k.wageLeft)+pair('영입',k.paid)+pair('판매',k.received))+
+      link('godesk=alert','선수단 경고등'+pair('부상 표시',p.length?p.filter(x=>x.injured).length+'명':'–')+pair('계약 확인',p.length?p.filter(x=>!x.loanedIn&&x.contract&&!YG.activeContract(d,x)).length+'명':'–'))+
+      link('go=fans','내 자리 온도'+pair('이사회',d.board?.overall)+pair('서포터',d.supporters?.overall))),
+    games=(d.recent||[]).slice(0,4).map((x,i)=>x?.opp&&x.gf!=null&&x.ga!=null?link('ink-game='+i,pair(x.opp,x.gf+' – '+x.ga)):'').join(''),
+    bench=o&&me.played>0&&o.played>0&&['gf','ga','points','won'].map((key,i)=>{
+      if(me[key]==null||o[key]==null)return '';
+      const x=me[key]/me.played,y=o[key]/o.played,fmt=v=>i===3?Math.round(v*100)+'%':v.toFixed(2);
+      return '<div>'+fmt(x)+'<span>'+['경기당 득점','경기당 실점','경기당 승점','승률'][i]+'</span>'+fmt(y)+'</div><i style="--p:'+(x+y?100*x/(x+y):0)+'%"></i>';
+    }).join(''),
+    match=card('bench',a?esc(a.opp)+'전 미리 보기':'다음 상대',(bench?'<div>우리 팀<span>'+esc(a.opp)+'</span></div>'+bench:'상대 리그 기록 대기')+'<strong>최근 결과</strong>'+(games||'경기 결과 대기')),
+    trend=card('trend','경기 흐름'+mixed+' <button data-go=lab>데이터 랩 ↗</button>','<div>순위 흐름'+graph('pos')+'</div><div>누적 승점'+graph('points')+'</div>');
+    return '<div class="ib-top"><aside class="ib-side">'+club+match+'</aside><div>'+lead+'<div class="ib-band">'+race+fx+trend+'</div>'+day+'</div></div>';
   }
   function inkXI(d){
     const a=seasonXI(d,true)?.xi?.filter(x=>x.p&&x.p.rating>0&&x.p.rating<=10);
@@ -1865,15 +1868,14 @@ pts.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="'+(i===pts.length-1?4.3:3.3
     }
     if (v) v.classList.toggle('hh-on', !!hero);
     const ink6=atInk();
-    if(ink6&&!gameLive(d)&&!liveToday&&!state.noClub)tdHtml=safeCard(()=>inkBand(d))+tdHtml;
-    else if (v6On() && !state.noClub && d.club && !gameLive(d) && !liveToday && !prsHome(d) && s.played > 0 && s.points != null) {
+    if (!ink6 && v6On() && !state.noClub && d.club && !gameLive(d) && !liveToday && !prsHome(d) && s.played > 0 && s.points != null) {
       tdHtml = gx7Slot('today', [d, false, tdHtml], tdHtml);
     }
     if (hero && motmUp6 && colB) colB = monthHtml + colB;   // hh-hero-v1: the hero took the right column's match + checklist cards, so 이달의 선수 heads it (mockup: 이달의 선수 · 다음 일정 · 할 일)
     var lead = hero || (h3Entry ? '<div class="card hh" style="display:block;padding:8px 14px">' + h3Entry + '</div>' : '');
     if (d.seasonComplete && !matchOnNow() && !state.noClub)
       lead = '<button type="button" class="ghost" data-nav="nsp@plan">보강 계획 열기 →</button>' + lead;
-    html = lead + tdHtml + thHtml + liveToday + deadlineToday + html + (matchToday && !hero ? mdayHtml : '') + (hero ? '' : featureToday);   // the big-match feature opens from the hero's ① line
+    html = (ink6&&!gameLive(d)&&!liveToday&&!state.noClub&&safeCard(()=>inkBand(d,lead,tdHtml))||lead+tdHtml) + thHtml + liveToday + deadlineToday + html + (matchToday && !hero ? mdayHtml : '') + (hero ? '' : featureToday);   // the big-match feature opens from the hero's ① line
 
     if (!matchOnNow() && s.played >= 3) html += window.YG.mods && window.YG.mods.dash ? modPiece('dash', 'lastYear', [d]) : !(d.seasonLines || []).some(function (x) { return x && x.club === d.club && x.season !== d.season; }) ? '' : '<button type="button" class="ghost sm dy-open" data-dyopen="1" title="작년 같은 경기 수와 승점·득실·순위를 비교해요">📅 작년 이맘때와 비교</button>';
     // fit-v1: fourth column retired under the 1860px cap.
