@@ -61,7 +61,6 @@ function f1(v){return v == null ? null:(Math.round(v * 10)/ 10).toFixed(1);}
     if (!c.ga1 && c.cols) { if (c.cols.length === DEF_SLIM.length && c.cols.every(function (k, i) { return k === DEF_SLIM[i]; })) cols = DEF.slice(); c.cols = cols; c.ga1 = 1; try { Y.saveJson(KEY, c); } catch (e) { } }   /* pp-ga-def-v1 (Fable FIX-1 on pp-marks-v2): no G/A marks by names any more → the untouched slim default takes 골·도움 columns, once */
     if (!c.sw1 && c.cols) { var ib = cols.indexOf('body'), ic = cols.indexOf('cond'); if (ib >= 0 && ic === ib + 1) { cols[ib] = 'cond'; cols[ic] = 'body'; } c.cols = cols; c.sw1 = 1; try { Y.saveJson(KEY, c); } catch (e) { } }   /* cond-body-swap-v1: a saved order with 컨디션 right before 체력 swaps once */ return { cols: cols.length ? cols : DEF.slice(), fold: c.fold || {}, look: c.look === 'b' ? 'b' : 'a' }; }
   function save(c) { Y.saveJson(KEY, { cols: c.cols, fold: c.fold, sw1: 1, sl1: 1, ga1: 1, look: c.look === 'b' ? 'b' : 'a' }); }   // pp-look-v1 (jacob 12-13 'b로도 바꿀수있게'): look a = 먹빛 표 (default) · b = 중계 그래픽
-
   // FM-style position codes (the mockup jacob picked)
   var POS = { GK: 'GK', SW: 'SW', CB: 'DC', LB: 'DL', RB: 'DR', LWB: 'WBL', RWB: 'WBR', CDM: 'DM', CM: 'MC', LM: 'ML', RM: 'MR', CAM: 'AMC', LW: 'AML', RW: 'AMR', ST: 'ST' };
   // 컨디션 = FM's own body-language word; colour from the word (Korean or English game text)

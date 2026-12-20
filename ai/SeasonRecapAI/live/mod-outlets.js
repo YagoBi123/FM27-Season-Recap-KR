@@ -10,7 +10,6 @@ function fmtPos642(p){return window.YG.fm642 ? window.YG.fm642(p):p;}
 var Y = window.YG;if(!Y)return;
 var esc = Y.esc,num = Y.num || function(x){return String(x);};
 var LS = 'yagobi.outlets';
-
   // ── the papers ──
   var OUT =[
 {k:'daily',name:'FM 스포츠 데일리',ico:'📰',tone:'정석 일간지',sp:0},

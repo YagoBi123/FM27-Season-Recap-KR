@@ -668,7 +668,7 @@ visible(el, on);
     model.list.forEach(function (x) {
       if (x.off || x.p.red) return;
       if (x.g === 4) { unknown = true; return; }
-      var line = x.g === 0 ? 0 : x.g === 1 ? 1 : x.g === 3 ? 5 : /^DM/.test(x.pos) ? 2 : /^AM/.test(x.pos) ? 4 : 3;
+      var line=x.g===0 ? 0:x.g===1 ? 1:x.g===3 ? 5:/^DM/.test(x.pos) ? 2:/^AM/.test(x.pos) ? 4:3;
       var pair = Math.floor((+(x.p.x || {}).Position || 0) / 1048576) % 4;
       x.side = /L$/.test(x.pos) ? -2 : /R$/.test(x.pos) ? 2 : pair === 1 ? -1 : pair === 2 ? 1 : 0;
       lines[line].push(x);
@@ -794,7 +794,7 @@ visible(el, on);
     if (!ov) box.querySelectorAll('.chip b').forEach(fitName4);
     box.addEventListener('animationend', stopGa4);
     box.addEventListener('animationcancel', stopGa4);
-    var v = { q: q, ov: ov, box: box, tab: 0, pick: false, rows: new Map(), pins: new Map(), groups: G4.map(function (g, i) {
+    var v={q:q,ov:ov,box:box,tab:0,pick:false,rows:new Map(),pins:new Map(),groups:G4.map(function (g,i) {
       return part4('group', '<span>' + g + '</span><small>' + (['GK', 'DF', 'MF', 'FW'][i] || '') + '</small>');
     }) };
     function refresh() {
@@ -914,7 +914,7 @@ visible(el, on);
     var q = v.q, c = cfg(), hasOpp = !!((mh ? m.aMen : m.hMen) || []).length, opp = hasOpp && !!c.fold.opp && !v.ov;   // pp-ours-only-v1: the board over FM = our team only
     v.box.classList.toggle('ours', !!v.ov);
     var id = [m.date, m.home, m.away, opp, mh].join('|');
-    if (v.id !== id) { v.id = id; v.sort642 = null; v.rows.clear(); v.pins.clear(); v.tab = 0; v.off = false; v.fullBench = false; v.open = null; v.tools = false; v.pick = false; q('.body').scrollTop = 0; }
+    if (v.id!==id) {v.id=id;v.sort642=null;v.rows.clear();v.pins.clear();v.tab=0;v.off=false;v.fullBench=false;v.open=null;v.tools=false;v.pick=false;q('.body').scrollTop=0;}
     v.d = d; v.m = m; v.mh = mh;
     if (!v.ov) v.box.style.maxHeight = 'min(90vh,' + cap4() + 'px)';
     var model = model4(d, m, mh, opp), home = model.home, sc = model.score, fold = v.ov && !!c.fold.all;

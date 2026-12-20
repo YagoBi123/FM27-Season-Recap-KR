@@ -6,7 +6,6 @@
 function fmtPos642(p){return window.YG.fm642 ? window.YG.fm642(p):p;}
 var Y = window.YG;if(!Y)return;
 var esc = Y.esc;
-
   // ── Editions: the paper changes its name, colours and tone with the match ──
   var EDITIONS ={
 regular:{name:'야고비 스포츠',tag:'경기 전날판',cls:'ed-regular',tone:'calm'},

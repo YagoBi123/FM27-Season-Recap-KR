@@ -11,7 +11,6 @@
 function fmtPos642(p){return window.YG.fm642 ? window.YG.fm642(p):p;}
 var Y = window.YG;if(!Y || Y.mods.tale)return;
 var esc = Y.esc,num = Y.num || function(n){return String(n);};
-
   // ── helpers ──────────────────────────────────────────────
   function key(d){return Y.careerKey(d,'tale');}
 var STC ={k:'',s:null};

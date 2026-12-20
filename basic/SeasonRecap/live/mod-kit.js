@@ -33,7 +33,6 @@ function dnum(s){var t = Date.parse(String(s || '').slice(0,10));return isNaN(t)
     return p.slice(0, 2);
   }
   var GN = { GK: '골키퍼', CB: '센터백', FB: '풀백', CM: '중앙 미드', AM: '측면·공격형', ST: '스트라이커' };
-
   function css() {
     if ($('ykit-css')) return;
     var s = document.createElement('style'); s.id = 'ykit-css';
