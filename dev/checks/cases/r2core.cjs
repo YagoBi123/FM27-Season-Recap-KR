@@ -44,7 +44,7 @@ module.exports=async function core(p,a) {
     if(id==='fax') await p.click('[data-pz-mode=extra]');
     const b=p.locator('[data-r2buy='+id+']');
     await b.click();
-    await p.waitForFunction(id=>YG.ybx_.shop().x3.r2?.[id]===1,id);
+    await p.waitForFunction(id=>YG.ybx_.shop()?.x3?.r2?.[id]===1,id);
     a.equal(await b.count(),0);
     await close();
   };
