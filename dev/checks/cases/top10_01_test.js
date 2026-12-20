@@ -39,7 +39,11 @@ for (const live of dirs) {
   model.list.pop(); paint(); toggle(); v.open = null; paint(); assert.equal(v.follow, null);
   // In-game UI checks are source guards only. Compiling and testing in FM is a separate PC step.
   const file = suffix => fs.readFileSync(path.join(live, '../src/SeasonReview/ReportPanel.InFmPp' + suffix + '.cs'), 'utf8');
-  assert.match(file('Data'), /FollowInputs\(int i\) => _text\[i\]\.Inputs/);
+  // AI reuses summary inputs, basic carries only the three follow counters.
+  if (file('Data').includes('record struct PpFollowStats')) {
+    assert.match(file('Data'), /FollowInputs\(int i\) => _text\[i\]\.Follow/);
+    assert.match(file('Data'), /\.Follow\s*=\s*new PpFollowStats\(/);
+  } else assert.match(file('Data'), /FollowInputs\(int i\) => _text\[i\]\.Inputs/);
   const board = file('4');
   assert.match(board, /BindP4Follow\(v, d, v.Order\[openRow\]\)/);
   assert.match(board, /!d.Held && !InFmStatsHeld/);

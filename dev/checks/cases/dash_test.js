@@ -18,7 +18,7 @@ const Y = {
   seasonGrowth: () => first && {first, full:true, since:'2027-07-01'}, faceHtml: () => '<img alt="">',
   mcFlow: (r,pts) => { assert.equal(pts, r.pts); flowCalls++; return '<svg id="original-flow"></svg>'; }
 };
-const document = {addEventListener(){}, getElementById(){return null;}, createElement(){return {};}, head:{appendChild(){}}};
+const document = {documentElement:{dataset:{}},addEventListener(){}, getElementById(){return null;}, createElement(){return {};}, head:{appendChild(){}}};
 const ctx = vm.createContext({YG:Y,document,console, YG_COH:()=>Y, YG_CT:()=>({lgTier:e=>e.score>=300? [300,'legend']:null})});
 ctx.window = ctx;
 const names = ['esc','num','rtChip','rtClass','careerKey','parseMoney','monthMvp','radarSvg','pdRankLabel'];
@@ -148,7 +148,7 @@ test('live gate blocks rendering, storage and PNG for both synchronous and late 
 test('no new polling, no eager script tag, park family and archive entry points',()=>{
   assert.doesNotMatch(read('mod-dash.js'),/\b(?:setInterval|setTimeout|requestAnimationFrame|MutationObserver|ResizeObserver|fetch)\s*\(/);
   assert.match(read('mod-park.js'),/var FAM = .*'pval'/);assert.match(app,/state\.mcAn/);
-  assert.match(app,/x\.first = e\.f/);assert.match(app,/modPiece\('dash', 'review'/);
+  assert.match(app,/x\.first = e\.f/);assert.match(read('mod-seasonpages.js'),/modPiece\('dash', 'review'/);
   assert.match(read('app.css'),/#drawer\.dp-wide #drawerCard.*92vw.*1180px/);
   assert.doesNotMatch(read('index.html'),/src=["'][^"']*mod-dash\.js/);
 });

@@ -1,7 +1,7 @@
 // sub-slash-v1: bench positions from FM's squad text, incl. "D/WB (R)" (PC 225: Laird showed '–'). node dev/checks/subpos_test.js
 var fs = require('fs'), path = require('path'), bad = 0;
 ['ai/SeasonRecapAI/live/mod-subs.js', 'basic/SeasonRecap/live/mod-subs.js'].forEach(function (f) {
-  var src = fs.readFileSync(path.join(__dirname, '../..', f), 'utf8');
+  var src = fs.readFileSync(path.join(__dirname, '../..', f), 'utf8').replace(/\r\n/g, '\n');
   function grab(n) { var i = src.indexOf('  function ' + n + '('), j = src.indexOf('\n  }\n', i); return src.slice(i, j + 4); }
   var Y = { posName: function (x) { return { DC: 'CB', ST: 'ST', GK: 'GK' }[x] || null; }, mcBitPos: function () { return ''; } };
   var t = eval('(function(Y){' + src.match(/  var GROUP = .*\n/)[0] + grab('posOf') + grab('posAll') + 'return {posOf:posOf,posAll:posAll};})')(Y);

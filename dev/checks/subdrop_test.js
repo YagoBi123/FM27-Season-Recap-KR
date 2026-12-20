@@ -3,7 +3,7 @@
 var fs = require('fs'), path = require('path'), bad = 0;
 function ok(c, t) { if (!c) bad++; console.log((c ? '✅ ' : '❌ ') + t); }
 ['ai/SeasonRecapAI/live/mod-subs.js', 'basic/SeasonRecap/live/mod-subs.js'].forEach(function (f) {
-  var src = fs.readFileSync(path.join(__dirname, '../..', f), 'utf8');
+  var src = fs.readFileSync(path.join(__dirname, '../..', f), 'utf8').replace(/\r\n/g, '\n');
   function grab(n) { var i = src.indexOf('  function ' + n + '('), j = src.indexOf('\n  }\n', i); return src.slice(i, j + 4); }
   var now = 1e6, S = { pend: [], queue: [] }, Y = { toast: function () { } };
   var t = eval('(function(S,Y,Date){function cleanName(n){return String(n||"").trim();}' + grab('minute') + grab('prune') + 'return {prune:prune};})')(S, Y, { now: function () { return now; } });

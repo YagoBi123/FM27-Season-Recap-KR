@@ -6,7 +6,7 @@ for(const root of ['ai/SeasonRecapAI','basic/SeasonRecap']){
   const noop=()=>{}, calls=[], queue={}, timers=new Set(), win={};
   let active,ov;
   function node(tag){
-    return {tagName:tag.toUpperCase(),setAttribute:noop,querySelector:noop,
+    return {tagName:tag.toUpperCase(),setAttribute:noop,querySelector:noop,append:noop,before:noop,closest:()=>null,
       addEventListener(type,fn){this[type]=fn;},
       focus(){active=this;},remove(){this.isConnected=false;input.isConnected=false;}};
   }
@@ -14,8 +14,9 @@ for(const root of ['ai/SeasonRecapAI','basic/SeasonRecap']){
   origin.isConnected=true;
   const document={
     addEventListener:noop,querySelectorAll:()=>[],getElementById:()=>({}),activeElement:origin,
-    body:{classList:{contains:()=>true},appendChild(){input.isConnected=true;}},
-    createElement(){
+    body:{classList:{contains:()=>true},appendChild(el){ov=el;ov.isConnected=input.isConnected=true;}},
+    createElement(tag){
+      if(tag!=='div' || ov?.isConnected)return node(tag);
       ov=node('div');ov.contains=()=>true;
       ov.querySelector=k=>k==='input'?input:node('div');
       ov.querySelectorAll=()=>[last];return ov;

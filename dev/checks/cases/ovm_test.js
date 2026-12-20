@@ -7,11 +7,11 @@ const assert = require('node:assert/strict');
 const live = process.argv[2] || path.resolve(__dirname, '../../../ai/SeasonRecapAI/live');
 const source = name => fs.readFileSync(path.join(live, name), 'utf8');
 const app = source('app.js'), moduleJs = source('mod-ovck.js');
-const start = app.indexOf('var OVCK_W ='), end = app.indexOf('var isCap = isOverlay', start);
+const start = app.indexOf('var OVCK_W'), end = app.indexOf('var isCap', start);
 assert(start >= 0 && end > start, 'locate YG.ovck bridge');
 const bridge = app.slice(start, end);
 const webKeys = 'on cap gslive pp goal gstrip fj gsq'.split(' ');
-const fmKeys = 'cap pp bar info goal scorer subcard othergoal pktrack lineup mcard ht ft notice note coin recap'.split(' ');
+const fmKeys = 'cap pp bar info goal scorer subcard othergoal pktrack lineup mcard ht ft notice note coin month recap'.split(' ');
 const twins = ['cap', 'pp', 'goal'];
 const bits = (keys, selected) => Object.fromEntries(keys.map(k => [k, selected.includes(k)]));
 const copy = x => JSON.parse(JSON.stringify(x));
@@ -136,14 +136,14 @@ async function fixture(opts = {}) {
 const cases = [];
 function test(name, fn) { cases.push({ name, fn }); }
 
-test('22개 항목 · 접기 기억 · 닫은 동안 요청 없음', async () => {
+test('23개 항목 · 접기 기억 · 닫은 동안 요청 없음', async () => {
   const x = await fixture();
-  assert(x.html().includes('경기 화면에 띄우는 것'), 'combined title');
-  assert(x.html().includes('22개'), 'total count');
+  assert(x.html().includes('경기 오버레이'), 'combined title');
+  assert(x.html().includes('23개'), 'total count');
   x.click('fold', '2');
   x.click('fold', '3');
   const ids = page => [...page.html().matchAll(/data-ovkk="([^"]+)"/g)].map(m => m[1]);
-  const order = 'on cap pp gslive bar info goal gstrip scorer subcard othergoal pktrack lineup mcard ht ft notice note coin recap fj gsq'.split(' ');
+  const order = 'on cap pp gslive bar info goal gstrip scorer subcard othergoal pktrack lineup mcard ht ft notice note coin month recap fj gsq'.split(' ');
   assert.deepEqual(ids(x), order);
   x.click('x', '1');
   const count = x.calls.length;
@@ -180,7 +180,7 @@ test('전부 끄기 → 다시 켜기 · 모드 2개와 접힌 항목 포함', a
   assert.deepEqual(x.web(), bits(webKeys, web));
   assert.equal(x.cfg().on, before.on);
   assert.deepEqual(x.cfg().pieces, before.pieces);
-  assert.deepEqual(x.cfg().ui, before.ui);
+  assert.deepEqual(x.cfg().ui, {...before.ui,ovhost:'hybrid'});
   assert.equal(x.cfg().extra, before.extra);
 });
 
@@ -193,13 +193,13 @@ test('기존 6개 키 ovckprev 읽기', async () => {
   assert(fmKeys.every(k => !x.cfg().pieces[k].on));
 });
 
-test('FM 안 다섯 번 클릭 · 마지막 입력 후 400ms 이상 · POST 한 번', async () => {
+test('FM 안 다섯 번 클릭 · 마지막 입력 후 350ms 이상 · POST 한 번', async () => {
   const x = await fixture({ master: false });
   const keys = ['bar', 'info', 'scorer', 'subcard', 'othergoal'];
   for (const key of keys) { x.click('k', key); await x.advance(50); }
-  await x.advance(349);
+  await x.advance(299);
   assert.equal(x.posts.length, 0);
-  await x.advance();
+  await x.advance(1);
   assert.equal(x.posts.length, 1);
   assert.equal(x.cfg().on, true);
   assert(keys.every(k => x.cfg().pieces[k].on));
@@ -281,14 +281,14 @@ test('저장 대기 중 닫기 · 한 번만 저장하고 대기 종료', async 
   await x.advance(60000); assert.equal(x.calls.length, n);
 });
 
-test('활성 22개 전부 포함 · 두 묶음의 4/4 표시 · 즉시 복원', async () => {
+test('활성 23개 전부 포함 · 두 묶음의 4/4 · 5/5 표시 · 즉시 복원', async () => {
   const x = await fixture({ web: webKeys.filter(k => !twins.includes(k)), fm: fmKeys });
-  assert(x.html().includes('<em>22개</em>'));
-  assert.equal((x.html().match(/>4\/4</g) || []).length, 2);
+  assert(x.html().includes('<em>23개 중 23개</em>'));
+  for (const count of ['4/4','5/5']) assert(x.html().includes('>'+count+'<'));
   x.click('all', 'off'); x.click('all', 'on');
   await x.advance();
   assert.equal(x.posts.length, 1);
-  assert(x.html().includes('<em>22개</em>'));
+  assert(x.html().includes('<em>23개 중 23개</em>'));
   assert(!x.storage.has('yagobi.ovckprev'));
 });
 

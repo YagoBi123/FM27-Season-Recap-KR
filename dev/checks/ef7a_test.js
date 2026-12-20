@@ -58,5 +58,5 @@ assert.equal(stamp(100),false); assert.equal(stamp(849),false); assert.equal(sta
 assert.equal(stamp(4849),true); assert.equal(stamp(4850),false,'normal replay after 4s');
 show(); stamp(100); assert.equal(stamp(2000),true);
 data.liveMatch.match.live=true; assert.equal(stamp(2100),false,'new match cancels the effect'); assert.equal(share.hidden,true);
-assert.equal((js('app').match(/data-nskey="gcpass"/g)||[]).length,3);
+assert.equal((js('mod-stprefs').match(/data-nskey="gcpass"/g)||[]).length,3);
 console.log('EF-7a PASS · last pass, missing data, live guards, setting, 4 s, PNG and normal canvas');

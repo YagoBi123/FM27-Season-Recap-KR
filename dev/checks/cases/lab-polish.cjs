@@ -4,7 +4,7 @@ const assert=require('node:assert/strict'), fs=require('node:fs'), path=require(
 const read=p=>fs.readFileSync(path.resolve(__dirname,'../../..',p),'utf8');
 const d=JSON.parse(read('dev/livetest/live_desk8_bfd.json'));
 const view={dataset:{},querySelector(){},querySelectorAll(){return []},addEventListener(){}};
-const state={view:'lab'}, YG={mods:{},esCss(){},posName:x=>x,esc:String,state};
+const state={view:'lab'}, YG={mods:{},rich7:()=>false,esCss(){},posName:x=>x,esc:String,state};
 const ctx=vm.createContext({
   window:{YG,addEventListener(){},YG_LB:()=>({esc:String,md:String,isFriendlyComp:()=>false})},
   document:{addEventListener(){},getElementById:()=>true}

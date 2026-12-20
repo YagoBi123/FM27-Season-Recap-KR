@@ -19,6 +19,7 @@ function decl(kind,key) {
   const needle='\n  '+kind+' '+key+(kind==='var'?' ':'(');
   let i=app.indexOf(needle);
   if (i<0 && kind==='var') i=app.indexOf('\n  var '+key+';');
+  if (i<0 && kind==='var') i=app.indexOf('\n  var '+key+'=');
   assert.ok(i>=0,'missing '+kind+' '+key);
   for(let end=i+1; (end=app.indexOf('\n',end+1))>=0;) {
     const text=app.slice(i,end);
@@ -40,10 +41,10 @@ const box={YG,localStorage:storage,sessionStorage:storage,state:YG.state,ok,
   loadMod:()=>false};
 box.window=box;
 const ctx=vm.createContext(box), run=(text,name)=>vm.runInContext(text,ctx,{filename:name||'legacy-unit.js',timeout:5000});
-const vars=('columns ACUTE_RE NM_RE CN_MEMO posMap NUMF HOLD1206 MH SPOIL MC_BITS COACH_TONES COACH_PAID COACH_WRAP COACH_EMO COACH_PLAIN EMO_RUN EMO_ONE COACH_SRC COACH_LINES CO_ALT COM CO_CAT OPP_ROW TIP_TW LG_M7 COLOG').split(' ');
+const vars=('columns ACUTE_RE NM_RE CN_MEMO posMap NUMF HOLD1206 MH SPOIL MC_BITS COACH_TONES COACH_PAID COACH_WRAP COACH_EMO COACH_PLAIN EMO_RUN EMO_ONE COACH_SRC COACH_LINES coHead coPicks CO_ALT COM CO_CAT OPP_ROW TIP_TW LG_M7 COLOG').split(' ');
 const functions=('esc hs2 cleanName lastName fixAccents posName num jos loadJson saveJson careerKey held isFriendlyComp seasonGames capsuleKept '+
  'mnMineHome mcIsFT mcMinute mcHalf mcSt mcId mcMarkMt mcFresh mcOnMin mcBitPos mcBenchHas mcAltIn mcGrp mcGrps mcOver mcDeskOn mcLeagueMatch mcLabel '+
- 'spoilFt spoilMs spoilAuto spoilHt spoilSc coachToneOwned coachCfg coNum coachFill coachLine coachVoice coachEmo emoTrim coachWrap coachFlavor coachSide '+
+ 'spoilFt spoilMs spoilAuto spoilHt spoilSc coachToneOwned coachCfg coNum coachFill coachPool coPick coachLine coachVoice coachEmo emoTrim coachWrap coachFlavor coachSide '+
  'coachNextGame coachTips oppShapeTip oppShapeOf coSubRisk lgIdx lateBase lateGear coLabel coCat coFirst coLevel coDescribe coTipEvent coMuted coBreak coSeconds coFollowEvent bsvOn tipTw '+
  'coKey coRead coSave coMemOf coAge coMark coFresh coVarySn coVarySns coVary coachKickoff ccSeed coBigM coachSecondHalfOn gpackOn '+
  'htReady coCardMake coBig coCards coachEventLine coachRemember coachRecent coachSet coQuietUntil coQuietLeftMs coQuietMin coQuietSet coQuietToggle coQuietBtnText coQuietSyncDom cancelledGoal capWorthy coShotPick coShotAnswer coTopic coHeld coSpoken coBigEvent coQAOn coRoom coDrop coPair coCool coEtAhead coachMatchTick coLoad coRec '+

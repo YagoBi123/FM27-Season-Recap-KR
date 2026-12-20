@@ -1,7 +1,7 @@
 // recap-glory-v1 (jacob 12-12 "추천 4개"): 시즌 리캡 트로피 페이지 ① 우승 순간 ② 시즌 도장 ③ 커리어 신기록 ④ 진열장 NEW — rcGlory() alone.
 // usage: node glory_test.js <live dir>
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const src = fs.readFileSync(path.join(process.argv[2] || '.', 'app.js'), 'utf8');
+const src = fs.readFileSync(path.join(process.argv[2] || '.', 'app.js'), 'utf8').replace(/\r\n/g, '\n');
 const i0 = src.indexOf('  // trophy-engrave-v1 (jacob'), i = src.indexOf('  function rcGlory(d, games) {'), j = src.indexOf('\n  }\n', i);
 if (i < 0 || j < 0) { console.log('FAIL rcGlory not found'); process.exit(1); }
 const store = {}; const ctx = { localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } }, esc: x => String(x) };

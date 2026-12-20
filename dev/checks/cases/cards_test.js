@@ -71,12 +71,14 @@ assert.equal(M.board(d,'sit'),null); // previous score already stale
 m.as='2';now+=16000;m.replay='True';assert.equal(M.board(d,'sit'),null);m.replay='False';
 assert.equal(M._cards.find(k=>k.id==='tally').make({ev:{name:'강',today:1},d:{squad:[{name:'강'}]},sc:{us:1}}),null);
 
-const pool=moduleText.slice(moduleText.indexOf('var lines = {',moduleText.indexOf('// Top window.')),moduleText.indexOf('T.cardWord ='));
-const groups=[...pool.matchAll(/^      (\w+):'([^']+)'/gm)];
+const pool=moduleText.slice(moduleText.search(/var lines\s*=\s*\{/),moduleText.search(/T\.cardWord\s*=/));
+const groups=[...pool.matchAll(/^\s*(\w+):'([^']+)'/gm)];
 assert.ok(groups.length>=32);
 for(const [_,name,text] of groups) {
-  const all=new Set(Array.from({length:6},(_,j)=>YG.mods.talk3.cardWord(name,j)));
-  assert.equal(all.size,6,name);
+  const choices=text.split('|');
+  assert.equal(choices.length,9,name);
+  const all=new Set(Array.from(choices,(_,j)=>YG.mods.talk3.cardWord(name,j)));
+  assert.equal(all.size,choices.length,name);
   assert.ok(!all.has(undefined));
 }
 console.log('PASS · gsLive, pnote.board, opta4.live ·',groups.length,'groups · lazy requests',requested);

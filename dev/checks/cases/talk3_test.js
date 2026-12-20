@@ -13,6 +13,7 @@ function decl(kind,key) {
   const needle='\n  '+kind+' '+key+(kind==='var'?' ':'(');
   let i=app.indexOf(needle);
   if (i<0 && kind==='var') i=app.indexOf('\n  var '+key+';');
+  if (i<0 && kind==='var') i=app.indexOf('\n  var '+key+'=');
   assert.ok(i>=0,'missing '+kind+' '+key);
   for(let end=i+1; (end=app.indexOf('\n',end+1))>=0;) {
     const text=app.slice(i,end);
@@ -33,10 +34,10 @@ const box={YG,localStorage:storage,sessionStorage:storage,state:YG.state,
   addEventListener:()=>{},loadMod:()=>false};
 box.window=box;
 const ctx=vm.createContext(box), run=(text,name)=>vm.runInContext(text,ctx,{filename:name||'legacy-unit.js',timeout:5000});
-const vars=('columns ACUTE_RE NM_RE CN_MEMO posMap NUMF HOLD1206 MH SPOIL MC_BITS COACH_TONES COACH_PAID COACH_WRAP COACH_EMO COACH_PLAIN EMO_RUN EMO_ONE COACH_SRC COACH_LINES CO_ALT COACH_CHAT_WRAP COM CO_CAT OPP_ROW TIP_TW LG_M7 COLOG').split(' ');
+const vars=('columns ACUTE_RE NM_RE CN_MEMO posMap NUMF HOLD1206 MH SPOIL MC_BITS COACH_TONES COACH_PAID COACH_WRAP COACH_EMO COACH_PLAIN EMO_RUN EMO_ONE COACH_SRC COACH_LINES coHead coPicks CO_ALT COACH_CHAT_WRAP COM CO_CAT OPP_ROW TIP_TW LG_M7 COLOG').split(' ');
 const functions=('esc hs2 cleanName lastName fixAccents posName num jos loadJson saveJson careerKey held isFriendlyComp seasonGames capsuleKept '+
  'mnMineHome mcIsFT mcMinute mcHalf mcSt mcId mcMarkMt mcFresh mcOnMin mcBitPos mcBenchHas mcAltIn mcGrp mcGrps mcOver mcDeskOn mcLeagueMatch mcLabel '+
- 'spoilFt spoilMs spoilAuto spoilHt spoilSc coachToneOwned coachCfg mcIncKind mcIncMin coWhen coNext coNxOf capShort capPreCut capPlain coNum coachFill coachLine coachVoice coachEmo emoTrim coachWrap coachFlavor coachSide '+
+ 'spoilFt spoilMs spoilAuto spoilHt spoilSc coachToneOwned coachCfg mcIncKind mcIncMin coWhen coNext coNxOf capShort capPreCut capPlain coNum coachFill coachPool coPick coachLine coachVoice coachEmo emoTrim coachWrap coachFlavor coachSide '+
  'coachNextGame coachTips oppShapeTip oppShapeOf coSubRisk lgIdx lateBase lateGear coLabel coCat coFirst coLevel coDescribe coTipEvent coMuted coBreak coSeconds coFollowEvent bsvOn tipTw '+
  'coKey coRead coSave coMemOf coAge coMark coFresh coVarySn coVarySns coVary coachKickoff coachHalfText htDraw coachEarly coachChat coachChatWrap matchLogKey coachH2H ccSeed coBigM coachSecondHalfOn gpackOn '+
  'htReady coCardMake coBig coCards coachEventLine coachRemember coachRecent coachSet coQuietUntil coQuietLeftMs coQuietMin coQuietSet coQuietToggle coQuietBtnText coQuietSyncDom cancelledGoal capWorthy coShotPick coShotAnswer coTopic coHeld coSpoken coBigEvent coQAOn coRoom coDrop coPair coCool coEtAhead coachMatchTick coLoad coRec '+
@@ -354,11 +355,11 @@ md.push('## 세 경기 검증','','| 경기 | 카드 | 팬 | 비서 | 경기 내
  '두 경기를 비교할 때는 줄 수가 적은 경기, 앞선 경기 전체와 비교할 때는 새 경기의 줄 수가 분모다. 공백과 문장 부호, 끝의 웃음·감탄 변형은 같은 대사로 센다.','');
 return {totals,pairs,count3,md:md.join('\n')};
 }
-// Count authored choices, not permutations. Each literal with five separators is one pool.
+// Count authored choices, not permutations. Legacy pools have six lines, three-lane decks have nine.
 const moduleSource=read(path.join(live,'mod-talk3.js'));
 const pools=[...moduleSource.matchAll(/'([^'\n]*[가-힣][^'\n]*)'/g)].map(m=>m[1].split('|')).filter(a=>a.length>=6);
 assert.ok(pools.length>=116,'missing pool '+pools.length);
-for(const a of pools)assert.ok(a.length===6 && new Set(a.map(clean)).size===6 && a.every(t=>t.trim()),a.join('/'));
+for(const a of pools)assert.ok((a.length===6 || a.length===9) && new Set(a.map(clean)).size===a.length && a.every(t=>t.trim()),a.join('/'));
 const book2=read(path.join(live,'mod-talk2.js')).split('var P = {')[1].split('};')[0];
 const oldPools=[...book2.matchAll(/\w+:\s*'([^'\n]+)'/g)].map(m=>m[1].split('/'));
 assert.equal(oldPools.length,52);for(const group of oldPools)assert.ok(new Set(group).size>=6);

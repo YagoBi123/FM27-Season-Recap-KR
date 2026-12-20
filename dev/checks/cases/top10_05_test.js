@@ -8,7 +8,7 @@ for (const edition of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   const file = path.resolve(__dirname, '../../..', edition, 'live/mod-shop2.js');
   const key = 'big.museum', data = {...bradford};
   const wallet = {ret4:1,own:{},earned:3200000,spent:150000,log:[]};
-  const shop = {__x:{shop:()=>wallet, CUR:{per:1000}, hide:{}, hideIt:{}, noPay:()=>false,
+  const shop = {__x:{shop:()=>wallet, CUR:{per:1000}, hide:{}, hideIt:{}, noPay:()=>false, noBuy:()=>!!data.archive,
     item:()=>['museum','클럽 박물관 한 칸',30000000],bridge:{family:()=>false,key:()=>'mock'}}};
   const window = {YG:{mods:{},shop,state:{data}},addEventListener(){}};
   // Reach private helpers inside a disposable VM, without a public test API in the app.

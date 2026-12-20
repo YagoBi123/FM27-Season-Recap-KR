@@ -34,7 +34,7 @@ for (const root of roots) {
     mcScore:m=>'SCORE'+m.hs,cupAggLine:empty,mcSt:(m,h,k)=>(h?m.hStats:m.aStats)[k], v6On:no
   };
   vm.createContext(ctx);
-  vm.runInContext(part('  var MC_BARS =','  // 5.23.2') + part('  function mcBarsRest(', '  // Our players in the order') + part('  function mcMenKeep(m)', '  // v5.17.7: the game also') + card + click,ctx);
+  vm.runInContext(part('  var MC_BARS =','  // 5.23.2') + part('  function mcBarsRest(', '  // Our players in the order') + part('  function mcMenKeep(m)', '  function mcQsKey(') + card + click,ctx);
   const pts = [
     {t:11,hh:1,ah:2,hx:.1,ax:.2,tv:15},{t:21,hh:4,ah:3,hx:.42,ax:.25,tv:15},{t:31,hh:6,ah:7,hx:.79,ax:.7,tv:15}
   ];

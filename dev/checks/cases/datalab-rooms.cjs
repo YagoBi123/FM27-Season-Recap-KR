@@ -14,7 +14,7 @@ for (const dir of editions) {
   const source = read(dir,'mod-rooms.js');
   const shell = read(dir,'mod-yg5.js');
   assert.equal(shell,read(editions[0],'mod-yg5.js'));
-  const legacy = vm.runInNewContext(source.slice(source.indexOf('var ROOMS = ['),source.indexOf('function mem('))+'ROOMS');
+  const legacy = vm.runInNewContext(source.slice(source.search(/var ROOMS\s*=\s*\[/),source.indexOf('function mem('))+'ROOMS');
   assert.deepEqual(Array.from(legacy,r=>r.k),['today','match','squad','buy','rec','play']);
   const oldKeys = Array.from(legacy).flatMap(r=>Array.from(r.tabs).flatMap(t=>Array.from(t[3]||[t],m=>m[0])));
   assert.deepEqual(Array.from(legacy[4].tabs,t=>t[0]),['lobby','@report','stats','records','trophy']);
@@ -25,8 +25,8 @@ for (const dir of editions) {
   const localStorage = {getItem:k=>history.get(k),setItem:(k,v)=>history.set(k,v)};
   const classes = new Set(['v6']);
   const classList = {contains:k=>classes.has(k),add:k=>classes.add(k),remove:(...ks)=>ks.forEach(k=>classes.delete(k))};
-  const body={classList,dataset:{}}, nodes={}, events={};
-  const el=()=>({isConnected:true,setAttribute:noop,remove:noop,querySelector:()=>null,before:n=>{nodes[n.id]=n;}});
+  const body={classList,dataset:{},style:{setProperty:noop,removeProperty:noop}}, nodes={}, events={};
+  const el=()=>({isConnected:true,contains:()=>false,setAttribute:noop,remove:noop,querySelector:()=>null,before:n=>{nodes[n.id]=n;}});
   const document = {
     body,documentElement:{dataset:{}},createElement:el,getElementById:()=>null,
     querySelector:s=>['#v6bar','header.top .state'].includes(s)?el():null,querySelectorAll:()=>[],
@@ -48,12 +48,15 @@ for (const dir of editions) {
     }
   };
   const panel={draw:noop,off:noop};
-  const Y={state:S,esc:String,loadJson:(k,v)=>history.has(k)?JSON.parse(history.get(k)):v,
+  const Y={rich7:()=>false,state:S,esc:String,loadJson:(k,v)=>history.has(k)?JSON.parse(history.get(k)):v,
     mods:{rooms:{bridge,ROOMS:legacy,on:()=>true,draw:noop},yg5desk:panel,yg5match:panel,yg5lounge:panel}};
   const window={YG:Y,addEventListener:document.addEventListener,scrollTo:noop,scrollX:0,scrollY:0};
   const frames=[];
-  const context={window,Y,S,document,localStorage,location:{hash:''},requestAnimationFrame:f=>frames.push(f),cancelAnimationFrame:noop,on:()=>true};
+  const context={window,scrollX:0,scrollY:0,scrollTo:noop,Y,S,document,localStorage,location:{hash:''},requestAnimationFrame:f=>frames.push(f),cancelAnimationFrame:noop,on:()=>true};
   const flush=()=>{while(frames.length) frames.shift()();};
+  Object.assign(bridge,vm.runInNewContext(
+    source.slice(source.indexOf('function pinKey('),source.indexOf('function pinsHtml('))+
+    '({pinKey,pinTitle,replaceRail})',{Y,document,has:bridge.has,ROOMS:legacy,flat:r=>r.tabs,label:bridge.label,old:noop}));
   vm.runInNewContext(shell,context);
   const nav=Y.mods.yg5;
   nav.set(true);flush();
