@@ -660,7 +660,7 @@
       const restore=back&&empty&&(!active||active===seven)&&get7('lastSkin')!==seven;
       const chosen=active!==seven&&(back||old===town)&&active;
       if(get7('release')!=='7'){
-        return connect5(chosen||(restore||old===town||active===town?town:seven),true)
+        return connect5(chosen||(restore||old===town||active===town?town:legacy),true)   // def6-v1 (jacob 12-20 16:39 KST '6이더좋아'): first 7.0 start keeps the 6 look (먹빛 + 6 rooms); 새 야고비 = a theme to pick
       }
       retry7=false;
       if(preview()&&(restore||active===town&&empty||old===town&&active!==town))return connect5(chosen||town,true)
