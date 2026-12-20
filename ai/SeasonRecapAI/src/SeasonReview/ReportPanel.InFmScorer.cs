@@ -352,7 +352,9 @@ namespace SeasonReview
         private void InspectInFmScorer(DateTime now,
             (string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) c, bool quiet)
         {
-            if (GoalReplay)
+            // replay-named-v1 (PC b642 m5 43′ Priske: goal sighted late, FM replay began at once, card waited the whole 20 s replay
+            //   with the name known): a pending goal that already has its name goes on to show during the replay; only the name wait pauses.
+            if (GoalReplay && !(_scorerPendingGoal && !_scorerRepair && _scorerWaitWho != null))
             {
                 // The old early return made the replay-wait-v2 accumulator unreachable.
                 // Pause only the name/bind wait; a visible card still expires on time.
@@ -1352,7 +1354,7 @@ namespace SeasonReview
                 }
                 else if (_momentBodyReady && now < _momentUntil) return;
             }
-            if (replay) return;
+            if (replay && !(_scorerBind != null && !_scorerShowing && !_scorerBindResume)) return;   // replay-named-v1: a first bind finishes during the replay
             if (_scorerBind == null)
             {
                 // While only waiting for a name, leave the existing 250 ms poll
@@ -1518,7 +1520,7 @@ namespace SeasonReview
                 string sender = fj?.Card == null ? fj == null ? "none" : "envelope" : "v" + FjNum(fj.Card.V);
                 int plots = model != null && !folded ? _fjView.PlotCount : 0;
                 string footer = folded ? "folded" : model == null ? "compact" : plots > 0 ? "graphs" : "fact";
-                Plugin.L.LogInfo(FormattableString.Invariant($"[goal-diag card] goal {scorerRaw} {FormatMinute(minRaw)} · name after {(_scorerNameAt - _scorerGoalAt).TotalSeconds:0.##} s · shown at {now:HH:mm:ss.fff}Z · hold {_scorerHold:0.##} s · sender={sender} season={g?.Season?.Length ?? 0} bars={g?.Games?.Count ?? 0} ratings={g?.Ratings?.Length ?? 0} shots={g?.Shots?.ToString(CultureInfo.InvariantCulture) ?? "-"} footer={footer} plots={plots} rank={(fj?.Card?.Rank == null ? "none" : (fj.Card.Rank.G?.Count ?? 0) + "/" + (fj.Card.Rank.A?.Count ?? 0) + (fj.Card.Rank.G?.Exists(r => r != null && r.Me) == true ? " me" : "") + (fj.Card.Rank.A?.Exists(r => r != null && r.As) == true ? " as" : "") + (fj.Card.Rank.Facts?.Count > 0 ? " facts" + fj.Card.Rank.Facts.Count : ""))}"));   // scorer-fit-v1: why rank tiles show or not
+                Plugin.L.LogInfo(FormattableString.Invariant($"[goal-diag card] goal {scorerRaw} {FormatMinute(minRaw)} · name after {(_scorerNameAt - _scorerGoalAt).TotalSeconds:0.##} s · replayHeld {_scorerReplayHeld:0.0} s · shown at {now:HH:mm:ss.fff}Z · hold {_scorerHold:0.##} s · sender={sender} season={g?.Season?.Length ?? 0} bars={g?.Games?.Count ?? 0} ratings={g?.Ratings?.Length ?? 0} shots={g?.Shots?.ToString(CultureInfo.InvariantCulture) ?? "-"} footer={footer} plots={plots} rank={(fj?.Card?.Rank == null ? "none" : (fj.Card.Rank.G?.Count ?? 0) + "/" + (fj.Card.Rank.A?.Count ?? 0) + (fj.Card.Rank.G?.Exists(r => r != null && r.Me) == true ? " me" : "") + (fj.Card.Rank.A?.Exists(r => r != null && r.As) == true ? " as" : "") + (fj.Card.Rank.Facts?.Count > 0 ? " facts" + fj.Card.Rank.Facts.Count : ""))}"));   // scorer-fit-v1: why rank tiles show or not
             }
         }
 
