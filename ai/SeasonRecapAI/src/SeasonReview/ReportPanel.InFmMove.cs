@@ -686,7 +686,7 @@ namespace SeasonReview {
             try {
                 if (_igObject != null) {
                     if (!AsideHide(_igObject)) HideInFmGoal(why);
-                    else if (_igMode != IgMode.None) DismissInFmGoal();
+                    else if (_igMode != IgMode.None && !dlg) DismissInFmGoal();   // dlg-keep-goal-v1: a short FM dialog only hides it
                 }
             } catch (Exception) { }
             try { if (_barObject != null) HideInFmBar(why); } catch (Exception) { }
@@ -694,7 +694,10 @@ namespace SeasonReview {
             try {
                 if (_scorerObject != null) {
                     if (!AsideHide(_scorerObject)) DestroyScorerDocument(why);
-                    else DismissInFmScorer();   // Also cancel a sliced bind before its first visible frame.
+                    // dlg-keep-goal-v1 (jacob 12-21 NOR 1-2 LEY 62′: FM '전술 변경 확인' popup came up with our goal → GOAL band + scorer
+                    // card gone for good): an FM dialog only hides the card; it comes back on close and still ends at its own time.
+                    // The tactics screen keeps the old rule (cancel, also a sliced bind before its first visible frame).
+                    else if (!dlg) DismissInFmScorer();
                 }
             } catch (Exception) { }
             try { if (_subActive != null) CloseSub(); } catch (Exception e) { FailSub(e); }
