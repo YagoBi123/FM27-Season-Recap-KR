@@ -70,9 +70,9 @@ html[data-y7skin=yagobi-seven] body.v6.yg5{
  }
  &[data-y5section=team] #main #y5Rail{
   & .y5-tabs{gap:1px;padding-top:14px;scrollbar-width:thin}
-  & .y5-tab{position:relative;padding-inline:clamp(5px,.62vw,13px)}
+  & .y5-tab{position:relative;padding-inline:clamp(4px,calc(1.4vw - 14px),13px)}
   & :is([data-y5tab="squad@list"],[data-y5tab=tactic],[data-y5tab="desk@check"],[data-y5tab=nsp]){border-left:1px solid var(--g-line);padding-left:11px;margin-left:4px}
-  & .y5-tab:before{position:absolute;top:-15px;left:9px;color:var(--g-gold);font-size:11px;letter-spacing:.07em;line-height:14px;white-space:nowrap}
+  & .y5-tab:before{position:absolute;top:-15px;left:5px;color:var(--g-gold);font-size:11px;letter-spacing:.07em;line-height:14px;white-space:nowrap}
   & [data-y5tab="squad@list"]:before{content:"선수"}
   & [data-y5tab=tactic]:before{content:"전술 · 훈련"}
   & [data-y5tab="desk@check"]:before{content:"선수단 관리"}
