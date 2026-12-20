@@ -400,9 +400,12 @@ namespace SeasonReview
         private void PlaceQuick(QuickView q)
         {
             float sw = q.ScreenW / q.K, sh = q.ScreenH / q.K;
-            float gap = 5f / q.K, top = Mathf.Max(60 * q.U, sh * (56f / 819f));
+            float gap = 5f / q.K, top = Mathf.Max(60 * q.U, sh * .10f);
             float w = (q.Open ? 322 : QuickClosedW) * q.U, h = (q.Open ? 282 : 37) * q.U;
-            float x = Mathf.Clamp(_mvQuick.PosX, gap, sw - gap - w);
+            // Reserve the FM sidebar even for a saved left-edge position and PP collision fallback.
+            float menu = Mathf.Max(.12f * sw, Mathf.Min(.25f * sw, 196f * q.U));
+            float safeLeft = Mathf.Min(menu + gap, sw - gap - w);
+            float x = Mathf.Clamp(_mvQuick.PosX, safeLeft, sw - gap - w);
             float bottom = _sevenId == null ? sh - gap : Mathf.Max(top + h, sh * .89f);
             float y = Mathf.Clamp(_mvQuick.PosY, top, bottom - h);
             q.HadPp = _ppVisible && _ppBuiltFour;
@@ -413,7 +416,7 @@ namespace SeasonReview
                 if (x < r.xMax + gap && x + w > r.xMin - gap && y < r.yMax + gap && y + h > r.yMin - gap)
                 {
                     float left = r.xMin - gap - w, right = r.xMax + gap;
-                    if (left >= gap && (right + w > sw - gap || x - left < right - x)) x = left;
+                    if (left >= safeLeft && (right + w > sw - gap || x - left < right - x)) x = left;
                     else if (right + w <= sw - gap) x = right;
                     else if (r.yMin - gap - h >= top) y = r.yMin - gap - h;
                     else y = Mathf.Min(bottom - h, r.yMax + gap);
