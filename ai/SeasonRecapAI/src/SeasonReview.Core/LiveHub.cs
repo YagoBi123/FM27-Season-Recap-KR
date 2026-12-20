@@ -724,6 +724,49 @@ namespace SeasonReview
         internal static FjLeagueRace OpponentLeagueRace(FjCard card, out FjRank rank) =>
             ScorerLeagueBoards(card, true, true, out rank);
 
+        // Only during a goal bind. A tied initial/surname in the lineup cannot
+        // be resolved by a leaderboard that may include only one of those men.
+        private static LiveMatch.Man OpponentPlayer(FjCard card, string scorer, out bool ambiguous)
+        {
+            var score = card?.Score;
+            var m = LiveMatch.MatchNow;
+            LiveMatch.Man player = null;
+            int best = 0;
+            if (m != null && !m.done && score != null && card.Who != null &&
+                score.Side == (m.mineHome ? "a" : "h") && score.Home == m.home && score.Away == m.away &&
+                int.TryParse(m.hs, out int h) && h == score.Hs && int.TryParse(m.@as, out int a) && a == score.As)
+            {
+                var men = m.mineHome ? m.aMen : m.hMen;
+                if (men != null)
+                    foreach (var man in men)
+                    {
+                        int quality = RaceNameMatch(man?.name, scorer);
+                        if (quality == 0 || quality < best) continue;
+                        player = quality > best ? man : null;
+                        best = quality;
+                    }
+            }
+            ambiguous = best != 0 && player == null;
+            return player;
+        }
+
+        internal static FjGraphs OpponentFacts(FjCard card, int? today)
+        {
+            var score = card.Score;
+            var player = OpponentPlayer(card, (card.Who.First + " " + card.Who.Last).Trim(), out _);
+            // The lineup can lag the incident. Suppress impossible shot counts and stale 0.00 xG.
+            int minimum = today ?? 1;
+            if (player == null || player.goals < minimum || player.goals > (score.Side == "h" ? score.Hs : score.As))
+                return today.HasValue ? new FjGraphs { Goals = today } : null;
+            int? shots = player.shots >= minimum && player.shots <= 200 ? player.shots : null;
+            return new FjGraphs {
+                Goals = today, Shots = shots,
+                OnTarget = player.onTarget >= minimum && player.onTarget <= 200 && !(player.onTarget > player.shots) ? player.onTarget : null,
+                Xg = player.xg is >= 0.005 and <= 200 ? player.xg : null,
+                Rate = player.rating is > 0 and <= 10 ? player.rating : null
+            };
+        }
+
         private static FjLeagueRace ScorerLeagueBoards(FjCard card, bool native, bool theirs, out FjRank opponentRank)
         {
             opponentRank = null;
@@ -781,16 +824,18 @@ namespace SeasonReview
                     if (result.League && !result.Friendly && result.Date is DateTime when && when.Date > kept.Date && (!dated || when.Date < day.Date)) return RaceOff("r10");
 
             string scorer = (card.Who.First + " " + card.Who.Last).Trim();
+            if (theirs)
+            {
+                var player = OpponentPlayer(card, scorer, out bool ambiguous);
+                if (ambiguous) return null;
+                if (player != null && RaceNameSpecificity(player.name) > RaceNameSpecificity(scorer))
+                    scorer = player.name;
+            }
             string helper = card.Ast?.Name?.Trim();
             if (helper is "?" or "？" or "–" or "—" or "-" || RaceNameMatch(scorer, helper) > 0) helper = null;
 
-            FjRankRow[] Full(List<ScorerEntry> board, List<FjRankRow> sample, string player, bool assist)
+            int Focus(List<ScorerEntry> board, string player)
             {
-                if (theirs && (board == null || string.IsNullOrWhiteSpace(player))) return null;
-                if (board == null || board.Count < (theirs ? 1 : 2) || board.Count > 30) { RaceOff("r8"); return null; }
-                // A web excerpt can be newer than the cache. Verify actual
-                // ranked rows for this category; never mix two different totals.
-                if (!native && !RaceSampleMatches(board, sample)) { RaceOff("r9"); return null; }
                 int best = 0, chosen = -1;
                 if (!string.IsNullOrWhiteSpace(player))
                     for (int i = 0; i < board.Count; ++i)
@@ -805,12 +850,23 @@ namespace SeasonReview
                         chosen = quality > best ? i : -1; // a same-team ambiguity has no focus
                         best = quality;
                     }
+                return chosen;
+            }
+
+            FjRankRow[] Full(List<ScorerEntry> board, List<FjRankRow> sample, string player, bool assist)
+            {
+                if (theirs && (board == null || string.IsNullOrWhiteSpace(player))) return null;
+                if (board == null || board.Count < (theirs ? 1 : 2) || board.Count > 30) { RaceOff("r8"); return null; }
+                // A web excerpt can be newer than the cache. Verify actual
+                // ranked rows for this category; never mix two different totals.
+                if (!native && !RaceSampleMatches(board, sample)) { RaceOff("r9"); return null; }
+                int chosen = Focus(board, player);
                 if (theirs && (chosen < 0 || board[chosen].Value <= 0)) return null;
                 var rows = new FjRankRow[board.Count];
                 for (int i = 0; i < board.Count; ++i)
                 {
                     var r = board[i];
-                    rows[i] = new FjRankRow { Rk = r.Rank, N = r.Name, Team = r.Code, V = r.Value,
+                    rows[i] = new FjRankRow { Rk = r.Rank, N = r.Name, Team = string.IsNullOrEmpty(r.Code) ? r.Team : r.Code, V = r.Value,
                         Me = !assist && i == chosen, As = assist && i == chosen };
                 }
                 return rows;
@@ -821,8 +877,10 @@ namespace SeasonReview
             _raceOff = null;   // Fable S-5: a later failure for the same reason logs again
             var goals = Full(boards.Goals, rank?.G, scorer, false);
             var assists = Full(boards.Assists, rank?.A, helper, true);
-            if (theirs && (goals != null || assists != null))
+            int scorerAssistIndex = theirs && boards.Assists != null ? Focus(boards.Assists, scorer) : -1;
+            if (theirs && (goals != null || assists != null || scorerAssistIndex >= 0))
                 opponentRank = new FjRank { N = 4, Competition = match.Comp, League = match.Comp,
+                    OpponentAssists = scorerAssistIndex >= 0 ? boards.Assists[scorerAssistIndex].Value : null,
                     G = goals?.ToList(), A = assists?.ToList() };
             return FjLeagueRace.Pick(goals, assists, !match.Cup, played);
         }
@@ -850,14 +908,20 @@ namespace SeasonReview
             return ranked;
         }
 
+        private static int RaceNameCut(string s) => s.Length > 2 && s[1] == '.' && s[2] != ' ' ? 1 : s.LastIndexOf(' ');
+
+        private static int RaceNameSpecificity(string name)
+        {
+            int i = RaceNameCut(name);
+            return i < 0 ? 1 : name.AsSpan(0, i).TrimEnd('.').Length == 1 ? 2 : 3;
+        }
+
         private static int RaceNameMatch(string a, string b)
         {
             if (string.IsNullOrWhiteSpace(a) || string.IsNullOrWhiteSpace(b)) return 0;
-            static int Cut(string s) => s.Length > 2 && s[1] == '.' && s[2] != ' ' ? 1 : s.LastIndexOf(' ');
-            int i = Cut(a), j = Cut(b);
             // Abbreviated exact strings cannot break a same-club ambiguity.
-            if (string.Equals(a, b, StringComparison.OrdinalIgnoreCase))
-                return i < 0 ? 1 : a[..i].TrimEnd('.').Length == 1 ? 2 : 3;
+            if (string.Equals(a, b, StringComparison.OrdinalIgnoreCase)) return RaceNameSpecificity(a);
+            int i = RaceNameCut(a), j = RaceNameCut(b);
             if (!string.Equals(a[(i + 1)..], b[(j + 1)..], StringComparison.OrdinalIgnoreCase)) return 0;
             if (i < 0 || j < 0) return 1;
             return (a[..i].TrimEnd('.').Length == 1 || b[..j].TrimEnd('.').Length == 1) &&

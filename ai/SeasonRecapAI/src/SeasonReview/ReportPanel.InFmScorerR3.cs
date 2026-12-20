@@ -138,9 +138,51 @@ namespace SeasonReview
             UpdateR3Size(v);
         }
 
-        private static bool R3HasLower(ScorerFjView v) => v.PlotCount > 0 || v.FactCount > 0;
-        private static float R3Header(ScorerFjView v) => v.Height *
-            (v.Style switch { "c" => 48f, "e" => 50f, "f" => 60f, _ => 46f }) / Mathf.Max(1f, v.BaseH);
+        // Reuse the six measured-fact cells, without creating a plot or replacing
+        // the scorer with the assist provider. The league board is never incremented.
+        private void BindOpponentTiles(FjCard card, bool retry = false)
+        {
+            var v = _fjView;
+            v.PendingOpponent = null;
+            FjGraphs g;
+            try { g = LiveHub.OpponentFacts(card, card.Graphs?.Goals); }
+            catch (Exception) { g = card.Graphs; }
+            if (retry && g == card.Graphs) return;
+            if (!retry && (g?.Shots == null || g.OnTarget == null || g.Xg == null || g.Rate == null))
+                v.PendingOpponent = card with { Graphs = g };
+
+            v.FactCount = 0;
+            void Tile(string caption, string value, int ink = FjText)
+            {
+                var cell = v.Facts[v.FactCount++];
+                cell.Cap.text = caption;
+                cell.Value.text = value;
+                cell.Value.style.color = new StyleColor(v.Palette.Ink(ink));
+            }
+            var me = FjPersonalRank(card, false);
+            string totals = me == null ? "" : FjCount(me.V, "골");
+            if (card.Rank?.OpponentAssists is int assists && assists >= 0)
+                totals += (me == null ? "" : " · ") + FjCount(assists, "도움");
+            if (totals.Length != 0) Tile("이번 시즌 리그", totals, FjGold);
+            if (me != null) Tile("리그 득점", FjPosition(me), FjGold);
+            if (g?.Shots is int shots) Tile("오늘 슈팅", FjCount(shots, "회"));
+            if (g?.OnTarget is int on) Tile("유효 슈팅", FjCount(on, "회"));
+            if (g?.Xg is double xg) Tile("오늘 xG", FjDecimal(xg));
+            if (g?.Rate is double rate) Tile("오늘 평점", FjDecimal(rate, "0.0"));
+            for (int i = 0; i < v.Facts.Length; i++) SetScorerDisplay(v.Facts[i].Box, i < v.FactCount);
+            v.OpponentTiles = v.FactCount > 0;
+            SetScorerDisplay(v.TodayTitle, !v.OpponentTiles);
+            SetScorerDisplay(v.TodayBox, v.OpponentTiles);
+            string gap = FjLeaderGap(card, me);
+            v.ChipCount = gap == null ? 0 : 1;
+            v.Chips[0].text = gap ?? "";
+            SetScorerDisplay(v.Chips[0], gap != null);
+            UpdateR3Size(v);
+        }
+
+        private static bool R3HasLower(ScorerFjView v) => v.PlotCount > 0 || (!v.OpponentTiles && v.FactCount > 0);
+        private static float R3HeaderH(string style) => style switch { "c" => 48f, "e" => 50f, "f" => 60f, _ => 46f };
+        private static float R3Header(ScorerFjView v) => v.Height * R3HeaderH(v.Style) / Mathf.Max(1f, v.BaseH);
 
         // Natural row heights are shared by the initial identity, enrichment and
         // manual edge reflow. A missing row gives all of its space back to FM.
@@ -173,6 +215,9 @@ namespace SeasonReview
                 if (!R3HasLower(v)) h -= R3PlotH(v.Style);
                 if (desk && !v.SeasonVisible) h -= 54;
                 if (v.ChipCount == 0) h -= R3StripH(v.Style);
+                if (v.OpponentTiles)
+                    h = Mathf.Max(h, R3HeaderH(v.Style) + (v.FactCount == 6 ? 180 : 154) +
+                        (v.ChipCount > 0 ? R3StripH(v.Style) : 0));
             }
             if (force || v.BaseW != w || v.BaseH != h)
             {
@@ -376,6 +421,7 @@ namespace SeasonReview
             float contentW = desk || night ? left : w - metrics;
             float contentH = night ? middle - metrics : middle - plotHeight - (desk ? metrics : 0);
             if (night && !lower && v.SeasonVisible) { contentW = w - 324 * x; contentH = middle; }
+            if (v.OpponentTiles) contentW = w * (v.FactCount == 1 ? .68f : .50f);
             R3CardRect(v.Header, 0, 0, w, head);
 
             // The old fixed score thirds could clip the last word of either club.
@@ -519,7 +565,37 @@ namespace SeasonReview
             SetScorerDisplay(v.Strip, strip > 0);
             foreach (var chip in v.Chips) chip.style.height = 28 * k;
 
-            SetScorerDisplay(v.Graphs, lower);
+            SetScorerDisplay(v.Graphs, lower || v.OpponentTiles);
+            if (v.OpponentTiles)
+            {
+                float width = w - contentW, inner = width - 12 * v.K;
+                R3CardRect(v.Graphs, contentW, head + ruleGap, width, contentH - ruleGap);
+                float height = contentH - ruleGap - 2 * k;
+                R3CardRect(v.TodayBox, 0, 0, width, height);
+                // One to three rows. Give a combined season total more room on a
+                // three-cell row and keep the grid centred on non-uniform resizes.
+                int rows = v.FactCount <= 3 ? 1 : v.FactCount == 6 ? 3 : 2;
+                float rowH = Mathf.Min(height / rows, .60f * inner);
+                float grid = Mathf.Min(inner, (v.FactCount == 1 ? 4 : 8) * rowH);
+                for (int i = 0; i < v.FactCount; ++i)
+                {
+                    var cell = v.Facts[i];
+                    int row = Math.Min(i / 2, rows - 1), col = i - row * 2;
+                    int cols = row == rows - 1 ? v.FactCount - row * 2 : 2;
+                    float cw = grid / cols, start = col * cw;
+                    if (v.FactCount == 3)
+                    {
+                        cw = grid * (i == 0 ? .40f : .30f);
+                        start = i == 0 ? 0 : grid - (3 - i) * cw;
+                    }
+                    R3CardRect(cell.Box, (inner - grid) / 2 + start, (height - rows * rowH) / 2 + row * rowH, cw, rowH);
+                    cell.Box.style.borderLeftWidth = col == 0 ? 0 : k;
+                    cell.Box.style.borderTopWidth = row == 0 ? 0 : k;
+                    cell.Box.style.borderTopColor = new StyleColor(v.Palette.Ink(FjLine));
+                    R3FitText(cell.Value, 21 * k, floor, cw - 6 * k, R3Em(cell.Value.text));
+                }
+                return;
+            }
             if (!lower) return;
             float graphW = night ? w - left : w;
             R3CardRect(v.Graphs, night ? left : 0, night ? head : h - plotHeight - (footer ? strip : 0), graphW, plotHeight);
@@ -608,7 +684,7 @@ namespace SeasonReview
             internal Label Title, Note, Unit, Gap;
             internal readonly RaceSlot[] Rows = new RaceSlot[6];
             internal int Count;
-            internal string FullTitle, SmallTitle, Stamp;
+            internal string FullTitle, SmallTitle, MarkedTitle;
             internal float TeamEm, ScoreEm, GapEm;
             internal Color Accent, Back, Text, Muted, OnAccent;
         }
@@ -678,7 +754,8 @@ namespace SeasonReview
                 t.SmallTitle = goal ? "리그 득점" : "리그 도움";
                 t.Title = Cell(t.Heading, TextAnchor.MiddleLeft);
                 t.Title.style.color = new StyleColor(t.Accent);
-                t.Note = Cell(t.Heading, TextAnchor.MiddleRight);
+                t.Note = Cell(t.Heading);
+                t.Note.text = "소속";
                 t.Note.style.color = new StyleColor(t.Muted);
                 t.Unit = Cell(t.Heading);
                 t.Unit.text = goal ? "골" : "도움";
@@ -727,7 +804,7 @@ namespace SeasonReview
         // race-fix-v1: a long club name keeps its first word ('레이턴'), else its first 3 letters, never '—'.
         private static string RaceClub(string club)
         {
-            if (club.Length == 0 || club == "—") return "—";
+            if (club is "" or "—" or "–" or "-" or "?" or "？") return "";
             if (RaceEm(club) <= 4.5f) return club;
             int space = club.IndexOf(' ');
             if (space > 0 && RaceEm(club[..space]) <= 4.5f) return club[..space];
@@ -755,7 +832,7 @@ namespace SeasonReview
             t.Count = Math.Min(lines.Length, t.Rows.Length);
             t.ScoreEm = t.GapEm = 2.48f;
             t.TeamEm = 0;
-            t.Stamp = "최근 집계";
+            t.MarkedTitle = null;
             for (int i = 0; i < t.Rows.Length; i++)
             {
                 var r = t.Rows[i];
@@ -780,17 +857,17 @@ namespace SeasonReview
                 r.Gap.text = FjNum(row.Gap);
                 t.ScoreEm = Mathf.Max(t.ScoreEm, RaceEm(r.Score.text) + .25f);
                 t.GapEm = Mathf.Max(t.GapEm, RaceEm(r.Gap.text) + .25f);
-                t.TeamEm = Mathf.Max(t.TeamEm, RaceEm(r.Club.text) + .38f);
+                if (r.Club.text.Length > 0)
+                    t.TeamEm = Mathf.Max(t.TeamEm, Mathf.Max(2.6f, RaceEm(r.Club.text) + .38f));
                 // The positive event and an improvement in rank have separate evidence.
                 if (row.Focus && row.PlusOne)
-                    t.Stamp = row.Up > 0 ? "+1  ▲" + FjNum(row.Up) : "+1";
+                    t.MarkedTitle = t.FullTitle + (row.Up > 0 ? "  +1  ▲" + FjNum(row.Up) : "  +1");
                 r.Box.style.backgroundColor = new StyleColor(row.Focus ? t.Accent : t.Back);
                 r.Player.style.color = new StyleColor(row.Focus ? t.OnAccent : t.Text);
                 r.Rank.style.color = r.Club.style.color = r.Gap.style.color =
                     new StyleColor(row.Focus ? t.OnAccent : t.Muted);
                 r.Score.style.color = new StyleColor(row.Focus ? t.OnAccent : t.Accent);
             }
-            t.Note.text = t.Stamp;
         }
 
         private void BindScorerRace(FjCard card, bool native, bool season, bool cup, FjLeagueRace opponentRace = null)
@@ -845,21 +922,21 @@ namespace SeasonReview
             }
             float name = pad + (rankEm + .46f) * f;
             float club = score - t.TeamEm * f;
-            bool codes = club - name >= 4.55f * f;
+            bool codes = t.TeamEm > 0 && club - name >= 4.55f * f;
             if (!codes) club = score;
             float room = (club - name) / f - .28f;
             if (room < 3.30f) return false;
 
             R3CardRect(t.Box, left, top, width, height);
             R3CardRect(t.Heading, 0, rule, width, head - 2 * rule);
-            float titleW = score - 2 * pad;
-            float noteW = RaceEm(t.Stamp) * f;
-            bool longTitle = (RaceEm(t.FullTitle) + .28f) * f + noteW <= titleW;
-            string caption = longTitle ? t.FullTitle : t.SmallTitle;
-            if ((RaceEm(caption) + .18f) * f + noteW > titleW) return false;
+            float titleW = club - 2 * pad;
+            string caption = t.MarkedTitle != null && (RaceEm(t.MarkedTitle) + .28f) * f <= titleW ? t.MarkedTitle :
+                (RaceEm(t.FullTitle) + .28f) * f <= titleW ? t.FullTitle : t.SmallTitle;
+            if ((RaceEm(caption) + .18f) * f > titleW) return false;
             t.Title.text = caption;
-            RaceLabelRect(t.Title, pad, titleW - noteW, head - 2 * rule, f);
-            RaceLabelRect(t.Note, score - pad - noteW, noteW, head - 2 * rule, f);
+            RaceLabelRect(t.Title, pad, titleW, head - 2 * rule, f);
+            SetScorerDisplay(t.Note, codes);
+            if (codes) RaceLabelRect(t.Note, club, score - club, head - 2 * rule, f);
             RaceLabelRect(t.Unit, score, gap - score, head - 2 * rule, f);
             SetScorerDisplay(t.Gap, false);
 

@@ -394,6 +394,8 @@ namespace SeasonReview
         [JsonPropertyName("n")] public int N { get; init; }
         [JsonPropertyName("g")] public List<FjRankRow> G { get; init; }
         [JsonPropertyName("a")] public List<FjRankRow> A { get; init; }
+        // Native only. A.As still marks the player who supplied this goal.
+        [JsonIgnore] internal int? OpponentAssists { get; init; }
         [JsonPropertyName("league")] public string League { get; init; }
         [JsonPropertyName("cup")] public bool Cup { get; init; }
 
@@ -631,7 +633,12 @@ namespace SeasonReview
                 bool jump = false;
                 for (int j = prev + 1; j < source; ++j)
                     if (focus < 0 || !SamePlayer(board[focus], board[j])) { jump = true; break; }
-                lines[i] = new FjLeagueLine(r.Rk, r.N.Trim(), Code(r), r.V, board[0].V - r.V,
+                // Keep identity checks on codes. The UI can shorten a club name even without a code.
+                string team = Code(r);
+                if (team == "—") team = r.Team?.Trim() ?? "";
+                if (team is "-" or "–" or "—" or "?" or "？" || team.Contains('<') || team.Contains('>') || team.Contains('\r') || team.Contains('\n'))
+                    team = "";
+                lines[i] = new FjLeagueLine(r.Rk, r.N.Trim(), team, r.V, board[0].V - r.V,
                     mine, jump, plus, up);
                 prev = source;
             }

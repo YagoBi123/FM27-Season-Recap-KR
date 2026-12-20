@@ -534,6 +534,12 @@ namespace SeasonReview
             }
             if (!_scorerPendingGoal)
             {
+                // The lineup can trail the incident. Check it once more on the existing
+                // goal poll, only after the fixture, score and identity guards above.
+                if (OpponentPortrait && _scorerShowing && _scorerBind == null && _fjView?.PendingOpponent is { } pending &&
+                    (now - _scorerShownAt).TotalSeconds >= 2 && !InFmStatsHeld &&
+                    StillReleasedGoal(now, _scorerBindDate, _scorerHomeRaw, _scorerAwayRaw, _scorerBindHome, hs, @as))
+                    BindOpponentTiles(pending, retry: true);
                 RefreshScorerModel(fj);
                 return;
             }
@@ -1069,6 +1075,8 @@ namespace SeasonReview
             {
                 if (item.Name == ScorerHomeKey) _scorerHomeLogo = tex; else _scorerAwayLogo = tex;
                 if (_scorerShowing && _fjView != null) BindScorerTeamLogos();
+                if (_scorerShowing && OpponentPortrait && _scorerBoundFace == null && _fjView?.Face != null)
+                    ApplyScorerFace(null);
                 RefreshBandArtwork();
                 return;
             }
@@ -1108,17 +1116,30 @@ namespace SeasonReview
 
         private void ApplyScorerFace(Texture2D tex)
         {
+            // A crest must not suppress the normal face retry or late upload.
             _scorerBoundFace = tex;
             if (tex != null)
             {
                 SetFacePicture(_fjView.Face, tex);
                 SetFacePicture(_fjView.SmallFace, tex);
             }
+            else if (OpponentPortrait)
+            {
+                var logos = ScorerTeamLogos();
+                tex = _fjView.AwaySide ? logos.Away : logos.Home;
+                if (tex != null)
+                {
+                    ClearFaceFit(_fjView.Face);
+                    ClearFaceFit(_fjView.SmallFace);
+                    SetPicture(_fjView.Face, tex);
+                    SetPicture(_fjView.SmallFace, tex);
+                }
+            }
             SetScorerDisplay(_fjView.SmallFace, tex != null);
             SetScorerDisplay(_fjView.SmallInitials, tex == null);
             SetScorerDisplay(_fjView.Face, tex != null);
             SetScorerDisplay(_fjView.Initials, tex == null);
-            if (_fjView.GroundKit != null) SetScorerDisplay(_fjView.GroundKit, tex == null);
+            if (_fjView.GroundKit != null) SetScorerDisplay(_fjView.GroundKit, tex == null && !OpponentPortrait);
         }
 
         private void RefreshActiveScorerFace(DateTime now)
@@ -1469,8 +1490,7 @@ namespace SeasonReview
             yield return 0;
             if (theirs)
             {
-                // Reuse the identity, body and existing rank slots. A sparse card has
-                // no plot placeholders, invented season total or celebration.
+                // Keep the left summary separate from the opponent's live tiles.
                 bool season = !ownGoal && ShowScorerSeason() && !FjCup(shown);
                 int? today = ownGoal ? null : ConfirmedGoalsToday(scoringHome, scoringHome ? _scorerHs : _scorerAs, scorerRaw, null);
                 FjRank rank = null;
@@ -1786,6 +1806,8 @@ namespace SeasonReview
             public float LargeW, LargeH, MiniW = 372, BaseW, BaseH;
             public float LayoutFloor, HomeEm, AwayEm, NameEm, AssistEm, DomEm, SideEm, MinuteEm, CompetitionEm;
             public bool SeasonVisible, HasSeasonCount, Ready;
+            public bool OpponentTiles;
+            public FjCard PendingOpponent;
             public GoalPair Pair;
             public readonly bool[] PlotActive = new bool[4];
             public readonly FjSection[] Panes = new FjSection[4];
@@ -2459,6 +2481,9 @@ namespace SeasonReview
             var v = _fjView;
             v.PlotCount = 0; v.Meter = null;
             v.FactCount = v.RankCount = v.StatCount = v.ChipCount = 0;
+            v.PendingOpponent = null;
+            if (v.OpponentTiles) SetScorerDisplay(v.TodayTitle, true);
+            v.OpponentTiles = false;
             v.Ready = v.SeasonVisible = v.HasSeasonCount = false;
             if (v.Pair != null)
             {
@@ -2587,11 +2612,15 @@ namespace SeasonReview
             }
             BindMomentTag(v, last);
             string no = v.MomentNo = _scorerPreviewMode && !_scorerPreviewSparse ? "11" : ScorerShirt(actual, theirs: OpponentPortrait);
-            if (v.GroundKit != null && !string.IsNullOrEmpty(no)) v.Initials.text = no;
+            if (v.GroundKit != null)
+            {
+                v.Initials.style.color = new StyleColor(OpponentPortrait ? Color.white : p.Look.OnAccent);
+                if (!OpponentPortrait && !string.IsNullOrEmpty(no)) v.Initials.text = no;
+            }
             // shirt-name-v1 (jacob 12-18 '골화면 등번호가 사진가리는거 등번호 좀 옮겨줘'): face-big-v1 made the photo fill the portrait, so the
             //   '#10' tag on its bottom-right sat on the face/kit. The number now leads the name line in the card's gold ink, the photo stays clear.
             SetScorerDisplay(v.Shirt, false);
-            if (v.GroundKit == null && !string.IsNullOrEmpty(no))
+            if ((v.GroundKit == null || OpponentPortrait) && !string.IsNullOrEmpty(no))
             {
                 var ink = v.Palette.Ink(FjGold);
                 string pre = "<color=#" + ((int)(ink.r * 255)).ToString("X2") + ((int)(ink.g * 255)).ToString("X2") + ((int)(ink.b * 255)).ToString("X2") + ">#" + no + "</color> ";
@@ -2849,6 +2878,11 @@ namespace SeasonReview
             }
             if (_scorerMoment != null) v.SmallAssist.text = _scorerMoment.Label;
             v.SideEm = R3Em(v.SmallAssist.text);
+            if (_scorerTheirs && !_scorerOwnGoal)
+            {
+                BindOpponentTiles(card);
+                return;
+            }
             var me = season ? FjPersonalRank(card, false) : null;
             var helper = season ? FjPersonalRank(card, true) : null;
             BindGoalPair(card, season && !cup, me, helper, ast, wm, today);
@@ -3505,11 +3539,9 @@ namespace SeasonReview
             }
         }
 
-        private void BindScorerTeamLogos()
+        private (Texture2D Home, Texture2D Away) ScorerTeamLogos()
         {
-            var v = _fjView;
-            if (v?.HomeLogo == null) return;
-            bool managerAway = v.AwaySide != _scorerTheirs;
+            bool managerAway = _fjView.AwaySide != _scorerTheirs;
             var home = _scorerHomeLogo ?? (!managerAway ? _scorerCrest : null);
             var away = _scorerAwayLogo ?? (managerAway ? _scorerCrest : null);
             if (_scorerTheirs && _ppHomeRaw == _scorerHomeRaw && _ppAwayRaw == _scorerAwayRaw &&
@@ -3518,6 +3550,14 @@ namespace SeasonReview
                 home ??= _ppCrestTex[0];
                 away ??= _ppCrestTex[1];
             }
+            return (home, away);
+        }
+
+        private void BindScorerTeamLogos()
+        {
+            var v = _fjView;
+            if (v?.HomeLogo == null) return;
+            var (home, away) = ScorerTeamLogos();
             if (home != null) SetPicture(v.HomeLogo, home);
             if (away != null) SetPicture(v.AwayLogo, away);
             SetScorerDisplay(v.HomeLogo, home != null);
