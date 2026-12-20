@@ -493,6 +493,7 @@ namespace SeasonReview
             internal Label LineKey, LineRank, LineUp, LineGap;
             internal string GapLong, GapShort;
             internal float FillPart, TickPart;
+            internal bool TeamOnly;   // race-team-v1: the line is the team-internal fallback, not the league board
             internal readonly RaceSlot[] Rows = new RaceSlot[6];
             internal int Count;
             internal string FullTitle, SmallTitle, Stamp;
@@ -622,6 +623,7 @@ namespace SeasonReview
             if (pane == null) return;
             pane.Bound = pane.Enabled = pane.Positioned = pane.Slide = false;
             pane.Goals.Count = pane.Assists.Count = 0;
+            pane.Goals.TeamOnly = pane.Assists.TeamOnly = false;
             pane.Reveal = -1;
             HideRaceWindow(pane);
         }
@@ -736,7 +738,58 @@ namespace SeasonReview
             t.TickPart = Mathf.Clamp01((float)rival.Value / top);
         }
 
-        private static bool HasRaceLine(RaceTable t) => t.Count > 0 && t.GapLong != null;
+        private static bool HasRaceLine(RaceTable t) => (t.Count > 0 || t.TeamOnly) && t.GapLong != null;
+
+        // race-team-v1 (jacob 12-21 'ㅇㅇ ㄱㄱ'): a scorer who is not on FM's league scorer board still gets a line,
+        // from the card's own 팀 득점 순위 tile: '팀 내 득점 · 2위 · bar vs the team's top scorer · 시즌 3골 · 1위 X까지 4골'.
+        // The season count is every competition (as the card's 시즌 득점). No tile rank = no line.
+        private static void BindTeamLine(RaceTable t, FjCard card)
+        {
+            t.TeamOnly = false;
+            t.GapLong = t.GapShort = null;
+            var tile = card?.Tiles?.Find(x => x.Label == "팀 득점 순위");
+            string rank = FjPlain(tile?.Value ?? "").Trim();
+            bool tied = rank.StartsWith("공동 ", StringComparison.Ordinal);
+            int? pos = FjValue(tied ? rank[3..] : rank, "위");
+            if (pos is not > 0) return;
+            FjTopRow me = null, first = null, next = null;
+            if (tile.Top != null)
+                foreach (var r in tile.Top)
+                {
+                    if (r == null || r.V is not >= 0) continue;
+                    if (r.Me) me ??= r;
+                    else if (first == null) first = r;
+                    else next ??= r;
+                }
+            int? goals = FjSeasonCount(card, null) ?? me?.V;
+            if (goals is not > 0) return;
+            string Family(string n)
+            {
+                n = FjPlain(n ?? "").Trim();
+                int sp = n.LastIndexOf(' ');
+                return sp > 0 ? n[(sp + 1)..] : n;
+            }
+            string season = "시즌 " + FjNum(goals.Value) + "골";
+            t.LineKey.text = "팀 내 득점";
+            t.LineRank.text = (tied ? "공동 " : "") + FjNum(pos.Value) + "위";
+            t.LineUp.text = "";
+            t.GapLong = t.GapShort = season;
+            t.FillPart = t.TickPart = -1;   // no bar without the team's leader
+            var rival = first;
+            if (rival?.V is int rv && rv > 0 && Family(rival.N).Length > 0)
+            {
+                int diff = goals.Value - rv;
+                bool lead = pos == 1;
+                if (lead && diff >= 0)
+                    t.GapLong = season + (diff == 0 ? " · " + Family(rival.N) + "와 동률" : " · 팀 2위 " + Family(rival.N) + "와 +" + FjNum(diff));
+                else if (!lead && diff < 0)
+                    t.GapLong = season + " · 팀 1위 " + Family(rival.N) + "까지 " + FjNum(-diff) + "골";
+                int top = Math.Max(goals.Value, rv);
+                t.FillPart = Mathf.Clamp01((float)goals.Value / top);
+                t.TickPart = Mathf.Clamp01((float)rv / top);
+            }
+            t.TeamOnly = true;
+        }
 
         // race-line-v1: one row, height h. Drops the rival's name, then the bar, before giving up.
         private static bool LayoutRaceLine(RaceTable t, float top, float width, float h, float f)
@@ -760,7 +813,7 @@ namespace SeasonReview
                 gapText = t.GapShort;
                 barW = width - 2 * pad - keyW - rankW - upW - gapW - 3 * gapX;
             }
-            bool bar = barW >= 2.2f * f;
+            bool bar = barW >= 2.2f * f && t.FillPart >= 0;
             if (!bar) barW = 0;
             if (width - 2 * pad - keyW - rankW - upW - gapW - 2 * gapX < 0) return false;
             float x = pad;
@@ -789,17 +842,21 @@ namespace SeasonReview
         {
             ClearScorerRace();
             var pane = _scorerSideRace;
-            if (pane == null || !season || cup || _scorerPreviewMode || card?.Rank == null) return;
+            if (pane == null || !season || cup || _scorerPreviewMode) return;
             try
             {
                 if (InFmCfg.HasJson && !InFmCfg.GetBool("scorer", "race", true)) return;
                 // race-line-v1: 'line' (default) or the 6.0.42 two tables via scorer.racelook = table.
                 pane.Line = !InFmCfg.HasJson || InFmCfg.GetStr("scorer", "racelook", "line") != "table";
-                var source = _scorerTheirs ? opponentRace : LiveHub.ScorerLeagueRace(card, native);
-                if (source == null) return;
-                BindRaceTable(pane.Goals, source.G);
-                BindRaceTable(pane.Assists, source.A);
-                pane.Bound = pane.Goals.Count + pane.Assists.Count > 0;
+                var source = card?.Rank == null ? null : _scorerTheirs ? opponentRace : LiveHub.ScorerLeagueRace(card, native);
+                if (source != null)
+                {
+                    BindRaceTable(pane.Goals, source.G);
+                    BindRaceTable(pane.Assists, source.A);
+                }
+                // race-team-v1: off the league board (or no board at all) → the team-internal line, our goals only.
+                if (pane.Line && !_scorerTheirs && !HasRaceLine(pane.Goals)) BindTeamLine(pane.Goals, card);
+                pane.Bound = pane.Goals.Count + pane.Assists.Count > 0 || pane.Goals.TeamOnly;
             }
             catch (Exception)
             {
