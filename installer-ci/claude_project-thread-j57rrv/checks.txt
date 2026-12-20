@@ -49,7 +49,7 @@ PASS  go back: kept version reinstalled
 PASS  go back: history says 되돌리기
 PASS  go back: BepInEx + other mod untouched
 PASS  go back: mod settings kept
-PASS  Yagobi.exe: update found + setup downloaded + SHA-256 ok
+FAIL  Yagobi.exe: update found + setup downloaded + SHA-256 ok
 PASS  recap: install exit code 0
 PASS  recap: mod DLL in place
 PASS  recap: recap-only.txt beside the DLL

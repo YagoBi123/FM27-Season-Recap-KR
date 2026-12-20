@@ -1,5 +1,3 @@
-check: error=- edition=Basic installed=? latest=6.0.42 newer=True
-setup: Yagobi-Setup-v6.0.42.exe size=34473984 sha256=b54345bc6c00dbbd627eb69021f2db77c97bb0d5eccca8ea9d11e15b9f68049f
-downloaded: C:\Users\runneradmin\AppData\Local\Yagobi\setup\versions\Yagobi-Setup-v6.0.42.exe ready=True
-second call reuses: True
-OK
+check: error=net:The remote server returned an error: (403) Forbidden. edition=Basic installed=? latest= newer=False
+setup: - size=0 sha256=-
+FAILED
