@@ -84,6 +84,13 @@ const pct=(a,b)=>ratio(a,b,100)==null?'—':fmt(ratio(a,b,100))+'%';
 const options=new Map(),seen=new Set(),get=k=>document.getElementById(k);
 let root,model,key,scope,stamp;
 const goto=k=>Y.mods.yg5?.go(k);
+function currentMatch(d){
+const m=d.liveMatch?.match;
+if(!m?.live||m.done||Y.mcOver?.(m))return null;
+if(m.date&&d.gameDate&&String(m.date).slice(0,10)!==String(d.gameDate).slice(0,10))return null;
+if(d.club&&m.home!==d.club&&m.away!==d.club)return null;
+return m;
+}
 function teamData(d,k){
 const table=list(d.table),me=table.find(x=>x.mine||x.team===d.club)||{},next=list(d.next).filter(g=>g.opp&&(!g.date||g.date>=d.gameDate)),away=table.find(x=>x.team===next[0]?.opp);
 const recent=list(d.recent).filter(x=>x.opp&&(!x.date||x.date<=d.gameDate)&&num(x.gf)!=null&&num(x.ga)!=null).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
@@ -123,7 +130,7 @@ const per=t=>Object.fromEntries(metrics.map(([,k])=>[k,ratio(t[k],t.played)]));
 const league=compare(per(me),Object.fromEntries(metrics.map(([,k])=>[k,avg(k)])),metrics,'경기당 · 우리 / 타 구단 평균');
 const opp=away?compare(me,away,metrics,'리그 합계 · 우리 / '+away.team):league;
 const previous=yr.at(-1);
-const formTable=headers('경기일 상대 홈/원정 결과 득점 실점',...recent.map(m=>row({match:m},[m.date,m.opp,m.home?'홈':'원정',({W:'승',D:'무',L:'패'})[m.res],m.gf,m.ga])));
+const formTable=headers('경기일 상대 홈/원정 결과 득점 실점',...recent.map(m=>row({match:m},[m.date,m.opp,m.home==null?'—':m.home?'홈':'원정',({W:'승',D:'무',L:'패'})[m.res],m.gf,m.ga])));
 const distribution=(title,a)=>({legend:title,pairs:a.map(([s,n,total])=>[s,num(n),num(total),true])});
 const awards=distribution('업적 · 달성 / 전체',list(ach.categories).map(x=>[x.label,x.earned,x.total]));
 const resultShare=distribution('리그 결과 · 경기 수',[['승',me.won,me.played],['무',me.drawn,me.played],['패',me.lost,me.played],['잔여',d.status?.remaining,num(me.played)!=null&&num(d.status?.remaining)!=null?+me.played+(+d.status.remaining):null]]);
@@ -148,7 +155,7 @@ const exp=[['6개월 이내 만료',contract.length?near.length+'명':null],['�
 const chart=hist.length>1?C.kpi(differs?'별도 대회 기록 · 순위':'기록 구간 순위',hist.map(m=>m.pos),{reverse:true,unit:'위',labels}):'';
 switch(k){
 case 'game':{
-if(d.liveMatch?.match?.live)return[];
+if(currentMatch(d))return[];
 const g=next[0],st=me.team&&away&&Y.strengths?.(d),o=st?.map&&Y.matchOdds?.(st,me.team,g.opp,g.home);
 return o?[outcome('예상 득점',[o.xg.toFixed(1),o.xga.toFixed(1)]),outcome('예측 승·무·패',[o.win,o.draw,o.loss].map(z=>Math.round(100*z)+'%'))]:lastFive;
 }
@@ -211,10 +218,11 @@ case 'scout':case 'nsp':return blocks(k==='scout'?'영입 전 확인할 자리':
 case 'market':case 'xfer':case 'desk@ledger':return blocks('영입과 급여',money,'',splitFin,marketTable,'scout','스카우팅','영입 내역');
 case 'tactic':return blocks('선발과 배치',sqInfo,'',depth,profile(active,'fit'),'squad@xi','선발 비교');
 case 'game':{
-const m=d.liveMatch?.match;
-if(!m||!m.live)return blocks('다음 경기의 변수',team,form,opp,formTable,'matches','일정');
-const a=m.mineHome?m.hStats:m.aStats,b=m.mineHome?m.aStats:m.hStats;
-const men=list(m.mineHome?m.hMen:m.aMen);
+const m=currentMatch(d);
+if(!m)return blocks('다음 경기의 변수',team,form,opp,formTable,'matches','일정');
+const home=m.mineHome??(m.home===d.club);
+const a=home?m.hStats:m.aStats,b=home?m.aStats:m.hStats;
+const men=list(home?m.hMen:m.aMen).slice();
 return blocks(m.home+' '+m.hs+' – '+m.as+' '+m.away,[['경기 시간',m.time],['점유율',a?.TotalPossession!=null?a.TotalPossession+'%':null],['기회',a?.ChancesCreated],['슈팅',a?.TotalShots]],'',compare(a,b,[['xG','ExpectedGoals'],['패스 %','PassCompletionPercentage'],['태클','TackleCompleted'],['코너킥','Corners']],'이번 경기 · 우리 / 상대'),headers('선수 골 도움 슈팅 패스성공 키패스 평점',...men.sort((a,b)=>b.rating-a.rating).map(p=>row({player:sq.find(t=>t.name===p.name)},[p.name,p.goals,p.assists,p.shots,pct(p.passesOk,p.passes),p.keyPasses,p.rating]))),'stats','선수 기록');
 }
 case 'comps':case 'matches':return blocks('일정과 전적',games,form,opp,results,'game','경기 준비');
@@ -419,7 +427,8 @@ const host=document.querySelector('#main .view.on')||document.querySelector('.vi
 if(!host)return;
 let here=[d.career,d.club,d.season].join('|');
 if(here!==scope){options.clear();scope=here;seen.clear()}
-const marker=[here,d.version,d.gameDate,k,d.liveMatch?.match?.time,host.id,b.dataset.y5key,document.documentElement.dataset.y7skin].join('|');
+const game=currentMatch(d);
+const marker=[here,d.version,d.gameDate,k,game?.time,game?.home,game?.away,game?.hs,game?.as,host.id,b.dataset.y5key,document.documentElement.dataset.y7skin].join('|');
 improve(host);
 if(marker===stamp&&root?.isConnected)return;
 model=teamData(d,k);key=k;stamp=marker;

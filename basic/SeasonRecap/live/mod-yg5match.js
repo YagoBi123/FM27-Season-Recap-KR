@@ -31,7 +31,9 @@
 	function model(d,schedule){
 		const feed=d.liveMatch||{}, raw=feed.match||arr(feed.scores).find(g=>g.mine===true&&g.live&&!g.done);
 		const done=Y.mcOver(raw);
-		const m=!schedule&&raw&&(raw.live||done)&&!(done&&raw.date&&raw.date<d.gameDate?.slice(0,10))?raw:null;
+		const sameDay=!raw?.date||!d.gameDate||String(raw.date).slice(0,10)===String(d.gameDate).slice(0,10);
+		const ours=raw&&(!d.club||raw.home===d.club||raw.away===d.club||(!raw.home&&!raw.away&&raw.mine===true));
+		const m=!schedule&&sameDay&&ours&&(raw.live||done)?raw:null;
 		const next=arr(d.next).filter(g=>g.opp&&(!g.date||!d.gameDate||g.date>=d.gameDate.slice(0,10)));
 		const g=(schedule&&next.find(x=>keyOf(x)===selected))||next[0]||{};
 		const table=Y.mods.yg5.beforeLeague(d)?[]:arr(d.table), mine=table.find(x=>x.mine||x.team===d.club);
