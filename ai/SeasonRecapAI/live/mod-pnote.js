@@ -1236,7 +1236,7 @@
     var minute = q && q.min != null ? q.min : min;
     minute = minute == null ? '' : /^\d+(?:\+\d+)?$/.test(minute) ? minute + '′' : String(minute).replace(/'/g,'′');
     var pic = k.pic, html = '', needsArt = chartNeeded(q, o);
-    if (needsArt) picture({needsArt:true});
+    if (needsArt) picture({needsArt:true,key:o.key,pin:o.pin});
     if (q && Y.pn6Art) html = Y.pn6Art(Object.assign({min:parseInt(min,10)},q,palette));
     if (!html && q && q.type==='stat' && !q.stats?.length) html = pn4Rows([{k:'기대 득점',v:big+' – '+sub}]);
     if (!html && q && q.stats && q.stats.length) html = pn4Rows(q.stats.map(x=>({k:x[0],v:x[1]+' – '+x[2]+x[3]})));
@@ -1534,7 +1534,7 @@
       + vz + pg + ctl + '</div>';
   }
   // Retry on demand, at most once per 4.1 s. Never replace the selected card.
-  var retryPic = 0;
+  var retryPic = 0, chartKey = '', chartAt = 0, PIC_RETRY = 4100;
   function picture(k) {
     if (!k || (!k.needsArt && (!k.pic || !k.pic.type || k.pic.type === 'kv'))) return;
     if (Y.pnPic) {
@@ -1543,7 +1543,14 @@
     }
     var now = Date.now();
     if (!Y.loadMod || now < retryPic) return;
-    retryPic = now + 4100;
+    // Rotating live notes already show the data as inline rows. Upgrade a chart
+    // only if the same page is still on screen at a later refresh. No timer or
+    // work for abandoned cards. Pinned notes and match events stay immediate.
+    if (k.key && k.key.indexOf('L4|') === 0 && !k.pin) {
+      if (chartKey !== k.key) { chartKey = k.key; chartAt = now; }
+      if (now - chartAt < PIC_RETRY || document.hidden) return;
+    }
+    retryPic = now + PIC_RETRY;
     try { Y.loadMod('pnotepic', pictureReady); } catch (_) { /* keep the inline graphic */ }
   }
   function pictureReady() {
