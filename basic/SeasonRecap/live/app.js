@@ -3168,7 +3168,7 @@
      'all' (기본) = 야고비가 다: GOAL 팝업 → 득점 카드, 25′/70′ 주인공, 구단 기록 · 복귀 · 영입 · 지난 시즌 · 상대 경계 cards, MOM 칸.
      'off' = 끄기 (원래처럼): none of those. The older preview setting (yagobi.fmjh) is separate and untouched.
      Names (jacob 12-12 16:52 KST: no other program's name in settings, own name + two modes, card 16:53 KST): 📺 야고비 방송 패널 · 다 보여주기 / 원래처럼. */
-  function fjMode() { var v = 'off'; try { v = localStorage.getItem('yagobi.fjmode') || 'off'; } catch (e) { } return v === 'all' ? 'all' : 'off'; }   // fj-def-v1 (jacob 12-14 03:17 KST '완벽해지기 전까지는 그걸 디폴트로'): release default = 원래처럼 (야고비 정보창 + the other broadcast plugins); 다 보여주기 only when picked. Becomes the default again once ours is judged ready.
+  function fjMode() { var v = null; try { v = localStorage.getItem('yagobi.fjmode'); } catch (e) { } if (v == null) return fmjhOn() ? 'off' : 'all'; return v === 'all' ? 'all' : 'off'; }   // fj-def-v2 (jacob 12-20 14:05 KST 'ㅇㅇ 켜둬'): 7.0 default = on, off by itself when another score plugin (FMJH) is found; a stored choice always wins   // fj-def-v1 (jacob 12-14 03:17 KST '완벽해지기 전까지는 그걸 디폴트로'): release default = 원래처럼 (야고비 정보창 + the other broadcast plugins); 다 보여주기 only when picked. Becomes the default again once ours is judged ready.
   function fjAll() { return fjMode() === 'all'; }
   /* goal-only-v1 (jacob 12-13 21:29 KST '가운데 goal 만나오게' · '선수정보는 실험실에'): at our goal only the GOAL in the middle (score + minute, no
      scorer card, no goal strip in the info window); the 득점 카드 is a 🧪 실험 switch, off by default */
@@ -4820,7 +4820,7 @@
   // v5.19 release: the in-match control set (window switch, 야고비 subs/tactics board/half-time popup that write to FM)
   // is a beta for a later update. Off unless switched on in 설정 → 실험 기능; off means those mods never load.
   // v5.19.0: ▶ 진행 / 경기 날까지 is a beta too in this release (off by default) while the Yagobi stall with it is open.
-  function labOn(k) { if (k === 'pnote') return false; if (!k || k === 'inmatch') return false;   /* no-fm-cmd-v1 (jacob 12-14 21:36 KST '야고비에서 에펨에 명령해서 하는건 다 안하는걸로'): the in-match FM control lab (교체 · 전술판 · 전술 조정 · 위기 대응 · 팀 토크) is gone for good; the code stays, nothing turns it back on */   /* pn-one-v1 (jacob 12-13 22:41 KST 'ㅇㅋ'): the 중계 노트 lab is gone; its cards already feed the 정보창 board, so one window shows them */ try { return localStorage.getItem('yagobi.lab.' + (k || 'inmatch')) === '1'; } catch (e) { return false; } }
+  function labOn(k) { if (k === 'pnote') return false; if (!k || k === 'inmatch') return false;   /* no-fm-cmd-v1 (jacob 12-14 21:36 KST '야고비에서 에펨에 명령해서 하는건 다 안하는걸로'): the in-match FM control lab (교체 · 전술판 · 전술 조정 · 위기 대응 · 팀 토크) is gone for good; the code stays, nothing turns it back on */   /* pn-one-v1 (jacob 12-13 22:41 KST 'ㅇㅋ'): the 중계 노트 lab is gone; its cards already feed the 정보창 board, so one window shows them */ try { var lv = localStorage.getItem('yagobi.lab.' + (k || 'inmatch')); if (lv == null && k === 'fjcard') return !fmjhOn(); return lv === '1'; } catch (e) { return false; } }
   // 🧠 전술 연구실 settings (one set for every save). The lab only reads and suggests: none of these sends anything to FM.
   var TAC_DEF = { zone: 1, pair: 1, subs: 1, cmp: 1, ab: 0, roles: 1, on: 1, ai: 1, ti: 1, pi: 1, move: 1, autoplay: 0, opp: 1, checks: 1, meta: 1, pool: 1, youth: 1, recruit: 1, fit: 60 };
   function tacCfg() { var c = {}; try { c = JSON.parse(localStorage.getItem('yagobi.tac.cfg') || '{}') || {}; } catch (e) { c = {}; } var o = {}; for (var k in TAC_DEF) o[k] = c[k] == null ? TAC_DEF[k] : c[k]; return o; }
