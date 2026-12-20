@@ -1748,7 +1748,14 @@
     var briefHtml = colA || nxR ? '' : topLead || topB ? '<div class="now-top">' + topLead + topB + '</div>' : '';
     var xiNext = ''; if (colA && colA === mdayHtml && infoLow && infoLow === nextCard) { colB = (kpRow ? kL : '') + mdayHtml + topB; xiNext = nextCard; infoLow = ''; colA = ''; }
     var thHtml = '';   // thermo-v1 strip → side-cards-v1 (jacob 12-08): 내 자리 온도 is a small card under the menu now
-    var liveToday = gameLive(d) ? safeCard(function () { return gameBanner(d); }) : safeCard(function () { return liveMatchCard(d); });
+    // Scores elsewhere in the league do not put this club into a live match.
+    var lm = d.liveMatch, otherGames = v6On() && !gameLive(d) && !state.noClub && d.club && lm && ((lm.table || []).length || (lm.scores || []).length);
+    var liveToday;
+    if (otherGames) {
+      var lmKey = JSON.stringify([d.career,d.club,topDate(d)]), lmOpen = state.lmKey642 === lmKey;
+      var lmText = [(lm.table || []).length ? '실시간 순위' : '', (lm.scores || []).length ? '다른 경기 '+lm.scores.length+'건' : ''].filter(Boolean).join(' · ');
+      liveToday = '<details class="card lm642"'+(lmOpen?' open':'')+' style="padding:9px 12px;margin-bottom:10px"><summary style="cursor:pointer;font-size:13px;font-weight:700;color:var(--ink)">'+lmText+'</summary><div>'+(lmOpen?safeCard(function(){return liveMatchCard(d);}):'')+'</div></details>';
+    } else liveToday = gameLive(d) ? safeCard(function () { return gameBanner(d); }) : safeCard(function () { return liveMatchCard(d); });
     var dlNow = !gameLive(d) && safeCard(function () { return deadlineOf(d); });
     var deadlineToday = dlNow ? safeCard(function () { return deadlineCard(d, dlNow); }) : '';   // dlstrip hides .dlcard while its strip shows; after its ✕ the card comes back (Fable night re-check)
     var featureToday = safeCard(function () { return bigMatchCard(d); });
@@ -1760,13 +1767,17 @@
       }
       hero = safeCard(function () { return homeHero(d, matchToday, !!featureToday, hero ? '' : h3Entry); }) + hero;
     }
+    if (otherGames) {
+      state.hhChk = null; try { state.hhChk = window.YG?.sched?.check?.(d) || null; } catch (_) {}
+      hero = safeCard(function () { return homeHero(d, matchToday, !!featureToday, ''); });
+    }
     if (v) v.classList.toggle('hh-on', !!hero);
     if (v6On() && !state.noClub && d.club && !gameLive(d) && !liveToday && !prsHome(d) && s.played > 0 && s.points != null) {
       tdHtml = gx7Slot('today', [d, false, tdHtml], tdHtml);
     }
     if (hero && motmUp6 && colB) colB = monthHtml + colB;   // hh-hero-v1: the hero took the right column's match + checklist cards, so 이달의 선수 heads it (mockup: 이달의 선수 · 다음 일정 · 할 일)
     var lead = hero || (h3Entry ? '<div class="card hh" style="display:block;padding:8px 14px">' + h3Entry + '</div>' : '');
-    html = lead + tdHtml + thHtml + liveToday + deadlineToday + html + (matchToday && !hero ? mdayHtml : '') + (hero ? '' : featureToday);   // the big-match feature opens from the hero's ① line
+    html = lead + (otherGames ? liveToday : '') + tdHtml + thHtml + (otherGames ? '' : liveToday) + deadlineToday + html + (matchToday && !hero ? mdayHtml : '') + (hero ? '' : featureToday);   // the big-match feature opens from the hero's ① line
 
     if (!matchOnNow() && s.played >= 3) html += window.YG.mods && window.YG.mods.dash ? modPiece('dash', 'lastYear', [d]) : !(d.seasonLines || []).some(function (x) { return x && x.club === d.club && x.season !== d.season; }) ? '' : '<button type="button" class="ghost sm dy-open" data-dyopen="1" title="작년 같은 경기 수와 승점·득실·순위를 비교해요">📅 작년 이맘때와 비교</button>';
     // fit-v1: fourth column retired under the 1860px cap.
@@ -1787,6 +1798,14 @@
     var wh = window.innerWidth + 'x' + window.innerHeight; if (state.nowWH && state.nowWH !== wh) v._yagobiHtml = '';   // clk-only-v1 (Fable R-1): a new window size draws 홈 fresh, so the folds follow it
     if (d.club && !state.noClub && !matchOnNow() && potmWorth(d)) { html = modPiece('potm', 'home', [d]) + html; var pmL = modPiece('potm', 'lead', [d]), pmAt = mdayHtml ? html.indexOf(mdayHtml) : -1; html = pmAt >= 0 ? html.slice(0, pmAt + mdayHtml.length) + pmL + html.slice(pmAt + mdayHtml.length) : html + pmL; }
     setView(v, html); try { homeKsPlace(v, d); } catch (e) { }
+    if (otherGames) {
+      var panel = v.querySelector('details.lm642');
+      if (panel) panel.ontoggle = function () {
+        if (!panel.isConnected) return;
+        state.lmKey642 = panel.open ? lmKey : null;
+        if (panel.open && !panel.lastElementChild.firstChild) panel.lastElementChild.innerHTML = liveMatchCard(state.data || d);
+      };
+    }
     if (v._yagobiSame && state.nowWH === wh) return; state.nowWH = wh;
     try { homeTblFold(v, d); } catch (e) { } try { xlApply(v, d); } catch (e) { } try { homeLowFold(v); } catch (e) { } try { homeCkFill(v); } catch (e) { } try { homeTblFill(v); } catch (e) { } fitMidCol(); setTimeout(fitMidCol, 450);
     [].forEach.call(v.querySelectorAll('#predTabs button'), function (b) { b.onclick = function () { state.predTab = b.getAttribute('data-t'); renderNow(state.data); }; });
