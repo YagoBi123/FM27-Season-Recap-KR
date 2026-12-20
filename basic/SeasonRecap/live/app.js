@@ -10419,9 +10419,9 @@
   // ── 5. Big-match special, with how the forecast moved ──
   function bigMatchOf(d) {
     var g = (d.next || [])[0]; if (!g) return null;
-    var derby = d.extras && d.extras.rival && d.extras.rival.team, row = (d.table || []).filter(function (r) { return r.team === g.opp; })[0];
+    var row = (d.table || []).filter(function (r) { return r.team === g.opp; })[0];
     var final = /결승|final|Final/.test(g.comp || '') && !/준결승|semi/i.test(g.comp || '');
-    var rv = g.opp === derby ? { tier: 'derby' } : rivalOf(d, g.opp); if (rv && rv.tier === 'area') rv = null;
+    var rv = rivalOf(d, g.opp); if (rv && rv.tier === 'area') rv = null;
     var kind = rv ? ['⚔️', rv.tier === 'derby' ? '더비 매치' : '라이벌전'] : final ? ['🏆', '결승전'] : row && row.pos <= 4 && d.status && d.status.position <= 6 ? ['🔥', '상위권 맞대결'] : row && row.pos === 1 ? ['👑', '선두와의 대결'] : null;
     if (!kind) return null;
     var days = Math.round((Date.parse(String(g.date).slice(0, 10)) - Date.parse(String(d.gameDate || g.date).slice(0, 10))) / 86400000);   // rv-day-v1: by day, so match day = 오늘
@@ -23898,7 +23898,7 @@
   // clip (.ovf-rows). A new line is added at the bottom and the whole strip glides up by that line's height (transform only, 180 ms);
   // nothing fades or blinks. Several new lines come in one at a time, 210 ms apart, so the list never jumps a few lines at once.
   function ovCalm() { try { return document.documentElement.classList.contains('ov-rest') || !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return true; } }
-  function ovGlide(rl, e) { var h0 = rl.offsetHeight; rl.appendChild(e); if (ovCalm() || !rl.animate) return; var h = rl.offsetHeight - h0; if (!(h > 0) || h > 80) return; try { rl.animate([{ transform: 'translateY(' + h + 'px)' }, { transform: 'translateY(0)' }], { duration: 180, easing: 'cubic-bezier(.2,.7,.3,1)' }); } catch (x) { } }
+  function ovGlide(rl, e) { var h0 = rl.offsetHeight; rl.appendChild(e); if (ovCalm() || !rl.animate) return; var h = rl.offsetHeight - Math.max(h0,rl.parentNode.clientHeight); if (!(h > 0) || h > 80) return; try { rl.animate([{ transform: 'translateY(' + h + 'px)' }, { transform: 'translateY(0)' }], { duration: 180, easing: 'cubic-bezier(.2,.7,.3,1)' }); } catch (x) { } }
   function ovFanList(c, n) {
     var strip = function (el) { for (var i = 0; i < el.children.length; i++) if (el.children[i].classList.contains('ovf-rows')) return el.children[i].firstElementChild; return null; }, pinOf = function (el) { var l = el.lastElementChild; return l && l.classList.contains('ovf-capln') ? l : null; };
     var rl = strip(c), nrl = strip(n); clearTimeout(c.__qt); if (!rl || !nrl) { c.innerHTML = n.innerHTML; return; }
@@ -23977,7 +23977,9 @@
     // Saved counts take precedence over the historical 14/17/20/21/24 default migrations.
     if (!ovAllows('extra') && (F.al || F.px)) F = Object.assign({}, F, { al: null, px: null });
     if (F.al && ifPc('coin') && !/\bfc-al ach\b/.test(F.al.html || '')) F = Object.assign({}, F, { al: null });
-    var n = ovChatLines(fc), rows0 = (F.rows || []).filter(function (r) { return !cancelledGoal(r.goal); }), rows = rows0.filter(function (r) { return Date.now() - r.at < 240000; }); if (!rows.length) rows = rows0.slice(-3);   /* chat-hold-v1: 4 quiet minutes no longer empty the chat */ rows = rows.slice(-Math.max(3, Math.round(n * 19 / 27))); if (fc.fold === true && F.hot > 0 && !(F.hot > Date.now()) && !(F.al && Date.now() < F.al.until)) { }   /* chatlive-v1 '조용할 땐 3줄' retired by chat-size-v1 (jacob 12-17 '사이즈 유지하게'): the box keeps its set height and stays filled with the recent lines (Fable c50: 3 lines in a full box only left an empty panel over the pitch) */   /* chatcalm-v1: bigger text, same height */ if (lean && !(F.al && Date.now() < F.al.until)) { rows = rows.slice(-2); n = Math.min(n, 4); }   /* ov3-v1 채팅 1: FM's own info screen is up ('경기 중 계속'): two lines, so FM's right-hand panels stay readable */ if (!rows.length && !F.al) { ovChatWhy('no rows (' + (F.rows || []).length + ' in feed) room ' + JSON.stringify(F.dbg || {})); return ''; }
+    // Preserve this fixture's recent history across quiet spells. The clip trims by real line height.
+    var n = ovChatLines(fc), rows = (F.rows || []).filter(function (r) { return !cancelledGoal(r.goal); }).slice(-n);
+    if (lean && !(F.al && Date.now() < F.al.until)) { rows = rows.slice(-2); n = Math.min(n, 4); }   /* ov3-v1 채팅 1: FM's own info screen is up ('경기 중 계속'): two lines, so FM's right-hand panels stay readable */ if (!rows.length && !F.al) { ovChatWhy('no rows (' + (F.rows || []).length + ' in feed) room ' + JSON.stringify(F.dbg || {})); return ''; }
     var std = sh3().stand;   // sh3-v1 🧣 우리 응원석 이름
     var lkC = ovLook() === 'c', lkRace = lkC || !ovAllows('extra') ? '' : ovlRace(state.data, m); if (lkC) { n = 2; rows = rows.slice(-2); }   // ov-look-v1
     // A worn frame opts into the reader. Never load it for the free crest, the default, or the small C widget.
@@ -23986,7 +23988,7 @@
       cf = YG.mods.chatframes;
       if (!cf) YG.loadMod('chatframes');
     }
-    return '<div class="ov-fan' + (cf ? cf.frame(wear[1]) : '') + '" style="--ovn:' + n + '"><div class="ovf-h"><i></i><b>팬 채팅</b>' + (std ? '<small class="ovf-std">' + esc(std) + '</small>' : '') + (function () { var o = null; try { o = loadJson(careerKey(state.data, 'wtitle'), null); } catch (e) { } return o && o.id && o.id !== 'base' && o.name ? '<small class="ovf-std ovf-ttl" title="내 감독 칭호">' + esc((o.icon || '🎖') + ' ' + o.name) + '</small>' : ''; })()   /* title-show-v1: the worn 감독 칭호 on the overlay chat header */ + '<span>👁 ' + esc(String(F.viewers || '')) + '</span>' + (lkRace ? '<span class="ovf-race">' + lkRace + '</span>' : '') + ovGripHtml(F.mood) + '</div>' + (function () { var pin = ''; try { pin = lkC && ovcChat() ? '' : capPinHtml(m); } catch (e) { pin = ''; } var ln = pin && pin.indexOf('ovf-capln') > 0, al = !lkC && F.al && Date.now() < F.al.until; if (al && rows.length > 4) rows = rows.slice(2); if (ln && rows.length > 3 && !(cf && cf.styled(wear[1]))) rows = rows.slice(pin.length > 150 ? 2 : 1); return (ln ? '' : pin) + (F.px ? '<div class="ovf-px">' + F.px + '</div>' : '') + '<div class="ovf-row ovf-alrow">' + (al ? '<div class="ovf-al">' + F.al.html + '</div>' : '') + '<div class="ovf-list"><div class="ovf-rows"><div class="ovf-rl">' + (cf ? cf.read(F.id, rows, pin && state.pinEv && state.pinEv.reply, ovlNick) : rows.map(function (r) { return ovlNick(r.html); }).join('')) + '</div></div>' + (ln ? pin : '') + '</div></div></div>'; })();   // al-row-v1 (jacob's photo 12-08: the '구독 시작!' card covered the chat lines): the alert is a bar above the lines, never over them
+    return '<div class="ov-fan' + (cf ? cf.frame(wear[1]) : '') + '" style="--ovn:' + n + '"><div class="ovf-h"><i></i><b>팬 채팅</b>' + (std ? '<small class="ovf-std">' + esc(std) + '</small>' : '') + (function () { var o = null; try { o = loadJson(careerKey(state.data, 'wtitle'), null); } catch (e) { } return o && o.id && o.id !== 'base' && o.name ? '<small class="ovf-std ovf-ttl" title="내 감독 칭호">' + esc((o.icon || '🎖') + ' ' + o.name) + '</small>' : ''; })()   /* title-show-v1: the worn 감독 칭호 on the overlay chat header */ + '<span>👁 ' + esc(String(F.viewers || '')) + '</span>' + (lkRace ? '<span class="ovf-race">' + lkRace + '</span>' : '') + ovGripHtml(F.mood) + '</div>' + (function () { var pin = ''; try { pin = lkC && ovcChat() ? '' : capPinHtml(m); } catch (e) { pin = ''; } var ln = pin && pin.indexOf('ovf-capln') > 0, al = !lkC && F.al && Date.now() < F.al.until; return (ln ? '' : pin) + (F.px ? '<div class="ovf-px">' + F.px + '</div>' : '') + '<div class="ovf-row ovf-alrow">' + (al ? '<div class="ovf-al">' + F.al.html + '</div>' : '') + '<div class="ovf-list"><div class="ovf-rows"><div class="ovf-rl">' + (cf ? cf.read(F.id, rows, pin && state.pinEv && state.pinEv.reply, ovlNick) : rows.map(function (r) { return ovlNick(r.html); }).join('')) + '</div></div>' + (ln ? pin : '') + '</div></div></div>'; })();   // al-row-v1 (jacob's photo 12-08: the '구독 시작!' card covered the chat lines): the alert is a bar above the lines, never over them
   }
   var OV_TITLES = { chat: '잡담', goal: '골', lead2: '골', conceded: '실점', half: '하프타임', press: '흐름 주의', ontop: '흐름 좋음' };
   // The panel is drawn in two parts that change on their own: the coach's lines (a short chat: the newest at the
@@ -24845,7 +24847,7 @@
   // rival-v1: one answer for "is this opponent a rival, and which kind" (FM fierce/rivals, a real derby pair, or one 야고비 saw being born: mod-rival.js)
   function rivalOf(d, opp) {
     if (!d || !opp) return null; var same = function (n) { return !!n && (n === opp || sameTeam(n, opp)); }, dn = derbyName(d.club || '', opp);
-    if ((d.rivalsFierce || []).some(same) || dn && dn.pair) return { tier: 'derby', name: dn ? dn.ko : '' };
+    if (dn && dn.pair || (d.rivalsFierce || []).some(function (n) { return n && dbyNorm(n) === dbyNorm(opp); })) return { tier: 'derby', name: dn ? dn.ko : '' };
     if ((d.rivals || []).some(same)) return { tier: 'fm', name: dn ? dn.ko : '' };
     if ((rvCache(d).born || []).some(same)) return { tier: 'born', name: '' };
     return dn ? { tier: 'area', name: dn.ko } : null;
