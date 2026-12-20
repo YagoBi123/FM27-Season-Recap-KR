@@ -73,6 +73,9 @@
     return withClubs(list,d,owner.matches||'경기',norm);
   };
   function withClubs(list,d,room,norm){
+    list.push({g:'화면',id:'ybrecord',stable:'#ybrecord',icon:'🎫',t:'야고벳 기록',s:'라운지 › YagoBet',
+      k:'YagoBet 야고뱃 야고벳 기록 통산 시즌별 등급 적중 업적',exact:['야고벳 기록','YagoBet'].map(norm),
+      go:()=>Y.loadMod('fanchat',()=>Y.ybRecords())});
     for(const opp of clubs(d))list.push({
       g:'상대 전적',icon:'⚽',t:opp,s:room+' › 일정 · 리포트',
       k:'상대 구단 맞대결',exact:[norm(opp)],go:()=>{

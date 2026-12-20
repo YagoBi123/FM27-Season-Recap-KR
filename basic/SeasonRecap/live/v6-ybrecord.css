@@ -1,0 +1,138 @@
+/* Loaded by mod-ybrecord only. Follow the active shell surface and typography. */
+.ybr-ov {
+  position:fixed;inset:0;z-index:100002;display:grid;place-items:center;
+  background:rgba(3,10,22,.68);-webkit-app-region:no-drag
+}
+#ybrDialog {
+  --yb-card:var(--panel,#151b24);--yb-ink:var(--ink,#eef3fb);
+  --yb-line:color-mix(in srgb,var(--yb-ink) 15%,var(--yb-card));
+  --yb-muted:color-mix(in srgb,var(--yb-ink) 79%,var(--yb-card));
+  --yb-soft:color-mix(in srgb,var(--yb-ink) 6%,var(--yb-card));
+  --yb-win:#77e5ac;--yb-loss:#ff999c;--yb-radius:var(--y5-radius,9px);
+  --yb-gap:clamp(12px,.8vw,17px);--yb-pad:clamp(15px,1.1vw,22px);
+  display:flex;flex-direction:column;width:min(93vw,1420px);max-height:94vh;
+  background:var(--bg,#0c1018);border:1px solid var(--yb-line);border-radius:var(--yb-radius);
+  color:var(--yb-ink);font-size:clamp(13px,.8vw,16px);line-height:1.42;font-variant-numeric:tabular-nums;
+  box-shadow:0 24px 84px #0007;overflow:hidden;word-break:keep-all;overflow-wrap:anywhere
+}
+html[data-theme=light] #ybrDialog{--yb-win:#006640;--yb-loss:#a22738}
+#ybrDialog *{box-sizing:border-box;min-width:0}
+#ybrDialog :is(h2,h3,p,dl,dd,ul,ol){margin:0;padding:0;color:inherit}
+#ybrDialog :is(small,dt,th,p){font-size:.94em;color:var(--yb-muted)}
+#ybrDialog h3{font-size:1.16em;font-weight:800}
+#ybrDialog :is(.ybr-bar,.ybr-line,.ybr-controls,.ybr-toggle,.ybr-pager){display:flex;align-items:center;gap:.65em;flex-wrap:wrap}
+#ybrDialog .ybr-line{justify-content:space-between}
+#ybrDialog .ybr-bar{padding:var(--yb-gap) var(--yb-pad);border-bottom:1px solid var(--yb-line);background:var(--yb-card)}
+#ybrDialog h2{margin-right:auto;font-size:1.42em;font-weight:800;letter-spacing:-.04em}
+#ybrDialog h2 i{font:italic 900 1.17em/1 "Segoe UI",system-ui,sans-serif;padding-right:.15em}
+#ybrDialog h2 span,#ybrDialog .ybr-win{color:var(--yb-win)}
+#ybrDialog .ybr-loss{color:var(--yb-loss)}
+#ybrDialog :is(button,select){
+  padding:.38em .8em;min-height:32px;border-radius:calc(var(--yb-radius)*.7);
+  color:var(--yb-ink);background:var(--yb-card);border:1px solid var(--yb-line);cursor:pointer;
+  font:inherit;font-weight:650;line-height:1.35;text-shadow:none;box-shadow:none
+}
+#ybrDialog .ybr-toggle{gap:2px;background:var(--yb-soft);padding:3px;border-radius:var(--yb-radius)}
+#ybrDialog .ybr-toggle button{background:transparent;border:0;color:var(--yb-muted)}
+#ybrDialog :is(button,select):is(:hover,:focus-visible):enabled{background:var(--yb-line);color:var(--yb-ink)}
+#ybrDialog button[aria-pressed=true]:enabled{background:var(--yb-ink);color:var(--yb-card)}
+#ybrDialog :is(button,select):focus-visible{outline:2px solid var(--yb-ink);outline-offset:1px}
+#ybrDialog button:disabled{background:var(--yb-soft);color:var(--yb-muted);cursor:default}
+#ybrDialog [data-ybr-close]{height:38px;width:38px;padding:0;font-size:1.14em}
+#ybrDialog .ybr-body{overflow:auto;overscroll-behavior:contain;padding:var(--yb-gap)}
+#ybrDialog .ybr-grid{display:grid;grid-template-columns:minmax(338px,1fr) minmax(0,2fr);gap:var(--yb-gap)}
+#ybrDialog .ybr-grid+.ybr-grid{margin-top:var(--yb-gap)}
+#ybrDialog section{border:1px solid var(--yb-line);border-radius:var(--yb-radius);background:var(--yb-card);padding:var(--yb-pad)}
+#ybrDialog .ybr-ranks+section{display:flex;flex-direction:column;justify-content:space-around;min-height:min(15.4vw,232px)}
+#ybrDialog dl{display:grid;grid-template-columns:repeat(4,1fr);margin-top:1em}
+#ybrDialog dl>div{padding-right:.7em}
+#ybrDialog dl>div:nth-child(n+5){border-top:1px solid var(--yb-line);padding-top:.82em;margin-top:.82em}
+#ybrDialog dd{font-size:1.52em;font-weight:800;letter-spacing:-.02em;line-height:1.26;margin-top:.15em}
+#ybrDialog .ybr-ranks{
+  background:repeating-linear-gradient(116deg,#ffffff05 0 10px,transparent 10px 23px),linear-gradient(125deg,#142a3e,#0d2535 67%,#153d48);
+  color:#f4fbff;display:grid;align-content:space-evenly;gap:.6em;border-color:#35525b
+}
+#ybrDialog .ybr-rank{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:1.1em;color:#d6e5ed}
+#ybrDialog .ybr-rank+.ybr-rank{border-top:1px solid #ffffff38;padding-top:.65em}
+#ybrDialog [data-level]{--yb-metal:#a6e5ca}
+#ybrDialog [data-level="2"]{--yb-metal:#f1b083}
+#ybrDialog [data-level="3"]{--yb-metal:#cbdcf3}
+#ybrDialog [data-level="4"]{--yb-metal:#ffda78}
+#ybrDialog [data-level="5"]{--yb-metal:#64eed5}
+#ybrDialog [data-level="6"]{--yb-metal:#7bd7ff}
+#ybrDialog [data-level="7"]{--yb-metal:#e2bbff}
+#ybrDialog .ybr-medal{
+  position:relative;display:grid;place-items:center;isolation:isolate;
+  clip-path:polygon(50% 0,96% 19%,90% 71%,50% 100%,10% 71%,4% 19%);
+  background:var(--yb-metal);color:#0f2237;width:2em;height:2.2em;
+  font:900 1.87em/1 "Segoe UI",system-ui,sans-serif
+}
+#ybrDialog .ybr-medal::before,#ybrDialog .ybr-medal::after{
+  content:"";position:absolute;inset:6%;clip-path:inherit;z-index:-1;background:#173144
+}
+#ybrDialog .ybr-medal::after{inset:12%;background:linear-gradient(135deg,#fff8,transparent 56%,#0002 57%),var(--yb-metal)}
+#ybrDialog .ybr-rank b{font-size:1.26em;color:var(--yb-metal)}
+#ybrDialog .ybr-rank .ybr-line:last-child{font-size:.94em}
+#ybrDialog .ybr-track{background:#ffffff38;border-radius:4px;margin:.4em 0;height:6px}
+#ybrDialog .ybr-track i{display:block;height:100%;background:var(--yb-metal);border-radius:inherit}
+#ybrDialog :is(.ybr-history,.ybr-seasons){display:flex;flex-direction:column;gap:.7em}
+#ybrDialog .ybr-history{min-height:min(51vh,31em)}
+#ybrDialog .ybr-seasons>.ybr-line{min-height:38px}
+#ybrDialog table{table-layout:fixed;width:100%;border-collapse:collapse}
+#ybrDialog :is(td,th){padding:.56em .36em;white-space:normal;text-align:right;border-bottom:1px solid var(--yb-line)}
+#ybrDialog td,#ybrDialog tbody th{font-size:inherit;color:var(--yb-ink)}
+#ybrDialog :is(td,th):first-child{text-align:left}
+#ybrDialog thead th{font-weight:650;background:var(--yb-soft)}
+#ybrDialog td small{display:block}
+#ybrDialog .ybr-scroll{max-height:23em;overflow:auto;overscroll-behavior:contain}
+#ybrDialog .ybr-scroll thead th{position:sticky;top:0}
+#ybrDialog .ybr-seasons th:first-child{width:29%}
+#ybrDialog .ybr-seasons th:nth-child(4){width:21%}
+#ybrDialog .ybr-seasons th:last-child{width:24%}
+#ybrDialog .ybr-now{background:color-mix(in srgb,var(--yb-win) 9%,var(--yb-card))}
+#ybrDialog .ybr-note{margin-top:auto;padding:1em;background:var(--yb-soft);border-radius:var(--yb-radius);line-height:1.55}
+#ybrDialog .ybr-note p{margin-top:.38em}
+#ybrDialog .ybr-controls{font-size:.96em}
+#ybrDialog #ybrSlips :is(td,th){text-align:left}
+#ybrDialog #ybrSlips :is(td,th):last-child{text-align:right}
+#ybrDialog #ybrSlips th:first-child{width:17%}
+#ybrDialog #ybrSlips th:nth-child(2){width:28%}
+#ybrDialog #ybrSlips th:nth-child(4){width:13%}
+#ybrDialog #ybrSlips th:last-child{width:18%}
+#ybrDialog #ybrSlips .ybr-reason td{text-align:left;color:var(--yb-muted);font-size:.94em}
+#ybrDialog .ybr-empty{text-align:center;padding:2.5em 1em;margin-top:auto}
+#ybrDialog .ybr-pager{margin-top:auto;justify-content:flex-end}
+#ybrDialog .ybr-pager span{margin-right:auto;color:var(--yb-muted);font-size:.94em}
+#ybrDialog #ybrAwards section{display:flex;flex-direction:column}
+#ybrDialog .ybr-ladder{margin:1em 0}
+#ybrDialog .ybr-ladder li{display:flex;gap:.8em;align-items:center;padding:.5em;border-bottom:1px solid var(--yb-line)}
+#ybrDialog .ybr-ladder b{margin-right:auto}
+#ybrDialog .ybr-ladder .ybr-medal{font-size:1em}
+#ybrDialog .ybr-badges{display:grid;flex:1;grid-template-columns:repeat(3,1fr);column-gap:1em;margin-top:.5em}
+#ybrDialog .ybr-badges li{display:grid;grid-template-columns:auto 1fr;gap:.65em;align-items:center;padding:.85em 0;border-bottom:1px solid var(--yb-line)}
+#ybrDialog .ybr-badges li>span{font-size:1.55em}
+#ybrDialog .ybr-badges li :is(small,strong){margin-left:.7em;font-size:.94em}
+#ybrDialog .ybr-badges p{margin-top:.23em}
+@media(max-height:820px){
+  #ybrDialog{--yb-gap:10px;--yb-pad:13px}
+  #ybrDialog dl{margin-top:.72em}
+  #ybrDialog :is(td,th){padding-block:.42em}
+  #ybrDialog .ybr-ladder{margin:.48em 0}
+  #ybrDialog .ybr-ladder li{padding-block:.21em}
+  #ybrDialog .ybr-badges li{padding-block:.32em}
+  #ybrDialog .ybr-note{padding:.72em}
+}
+@media(max-width:1100px){
+  #ybrDialog .ybr-grid{grid-template-columns:1fr}
+  #ybrDialog .ybr-badges{grid-template-columns:1fr 1fr}
+  #ybrDialog .ybr-ranks+section{min-height:23vw}
+  #ybrDialog .ybr-ranks{grid-template-columns:1fr 1fr;gap:2em}
+  #ybrDialog .ybr-rank+.ybr-rank{border:0;padding-top:0}
+}
+@media(max-width:725px){
+  #ybrDialog :is(.ybr-ranks,.ybr-badges){grid-template-columns:1fr;gap:.6em}
+  #ybrDialog dl{grid-template-columns:1fr 1fr;row-gap:1em}
+  #ybrDialog .ybr-bar .ybr-toggle{order:3}
+  #ybrDialog .ybr-history{overflow-x:auto}
+  #ybrDialog #ybrSlips{min-width:545px}
+}

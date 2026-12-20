@@ -157,6 +157,7 @@
 	  button('data-y5more aria-expanded="'+cls.contains('y5-tools')+'"','화면 도구',0,'방 안내 · 배치');
 	const utility=cls.contains('y5-tools')&&Y.mods.yg5tools?.(r.key,button,pin)||'';
 	const links=utility+controls+'<div class="y5-tabs">'+tabs.map(tab).join('')+home+
+	  (r.room==='lounge'&&!S.data?.archive?button('class="y5-tab" data-y5-record','야고벳 기록 ↗',false,'YagoBet · 통산과 시즌별 기록'):'')+
 	  (pinned.length ? '<span class="y5-star">★ 고정</span>'+pinned.map(tab).join('') : '')+'</div>'+(prep?link('game',r.live?'⚽ 라이브 ↗':'⚽ 경기 준비 ↗'):'')+tools;
 	if (rail._html!==links) {
 	  replace(rail,links);
@@ -244,6 +245,7 @@
 	const a=b.dataset;
 	if (a.y5room) room(a.y5room);
 	else if (a.y5tab) go(a.y5tab);
+	else if ('y5Record' in a) Y.loadMod('fanchat',()=>Y.ybRecords());
 	else if ('y5back' in a) back();
 	else if ('y5settings' in a) Y.openSettings();
 	else if ('y5find' in a) Y.loadMod('find',()=>$('#yfBtn')?.click());

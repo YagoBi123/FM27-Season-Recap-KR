@@ -25429,7 +25429,7 @@
     var id = last ? mcId(last) : 'first|' + String(nx && nx.date || '').slice(0, 10);
     var since = last && last.date && topDate(d) ? daysBetween(String(last.date).slice(0, 10), topDate(d)) : null;
     var fc = window.YG && window.YG.mods && window.YG.mods.fanchat, link = '';
-    try { if (fc && fc.ybHome && fc.ybLink && !(nx && !nx.league)) link = fc.ybLink(d) || ''; } catch (e) { }   // yb-cup-v1: no YagoBet door on a cup match
+    try { if (fc && fc.ybHome && fc.ybLink) link = fc.ybLink(d) || ''; } catch (e) { }
     if (state.gxView === 'yb' && state.gxFor === '*') state.gxFor = id;
     var view = state.gxFor === id && state.gxView ? state.gxView : (since != null && since <= 1 ? 'last' : 'next');
     if ((view === 'last' && !last) || (view === 'yb' && !link)) view = 'next';

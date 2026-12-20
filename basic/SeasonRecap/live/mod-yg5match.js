@@ -69,7 +69,7 @@
     const color=/^#[0-9a-f]{6}$/i.test(d.color||'')?d.color:'var(--y5-accent)';
     return '<section class="ym-hero" style="--ym-shirt:'+color+'"><header><b>'+label(title)+'</b><strong>'+phase+'</strong>'+overlay+'</header>'+
       '<div class="ym-pair">'+team(left)+'<div class="ym-score"><strong>'+score+'</strong><span>'+label(tm)+'</span></div>'+team(right)+'</div>'+
-      '<footer><span>'+sub+'</span>'+(!schedule&&!finished&&!(m&&m.live)&&g.league&&Y.mods.fanchat?.ybLink?.(d)?'<button type="button" data-ym-bet>🎫 YagoBet ↗</button>':'')+(finished&&other?'<button type="button" data-ym-report>경기 결과 · 리포트 ↗</button>':'')+'<button type="button" data-ym-detail aria-expanded="false">'+(schedule?'일정 · 리포트 전체':m&&!d.liveMatch.match?'기존 매치센터':'경기 상세')+' ↗</button></footer></section>';
+      '<footer><span>'+sub+'</span>'+(!schedule&&!finished&&!(m&&m.live)&&g.opp&&!g.friendly&&!Y.isFriendlyComp(g.comp)&&Y.mods.fanchat?.ybLink?.(d)?'<button type="button" data-ym-bet>🎫 YagoBet ↗</button>':'')+(finished&&other?'<button type="button" data-ym-report>경기 결과 · 리포트 ↗</button>':'')+'<button type="button" data-ym-detail aria-expanded="false">'+(schedule?'일정 · 리포트 전체':m&&!d.liveMatch.match?'기존 매치센터':'경기 상세')+' ↗</button></footer></section>';
   }
   function pitch(c) {
     const {d,pitchPlayers, situated}=c, groups=new Map();
