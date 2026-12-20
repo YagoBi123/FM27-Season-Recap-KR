@@ -44,7 +44,9 @@ namespace SeasonReview
         private const int MaxScopes = 4000;        // safety cap on objects visited
         private const int MaxAwardEntries = 480;
 
-        private sealed class Scope
+        // The queue owns these descriptors. OpenScope reads the descriptor and
+        // updates only the referenced record. No per-row wrapper or object pool.
+        private struct Scope
         {
             public Bindings.Key Root;
             public Spec Spec;
@@ -80,6 +82,7 @@ namespace SeasonReview
         private readonly HashSet<string> _competitionsRead = new(StringComparer.OrdinalIgnoreCase);
         private readonly List<Scope> _injuryPlayers = new();
         private readonly Queue<Request> _open = new();
+        private readonly Stack<Request> _freeRequests = new();
         private Bindings _bindings;
         private Il2CppSystem.Object _owner;
         private Il2CppSystem.Object _human; // v5.15: the human manager, for the "human" context
@@ -150,7 +153,7 @@ namespace SeasonReview
                     if (context.Value is bool flag) SetContext(container, context.Key, TypedValue.Create(flag));
                     else if (!ReferenceEquals(context.Value, Spec.Self) && !ReferenceEquals(context.Value, Spec.Human)) SetContext(container, context.Key, TypedValue.Create(Convert.ToInt32(context.Value)));
                 }
-                var span = Il2CppMemory.AsSpan(container + ".src");
+                var span = Il2CppMemory.AsSpan(SourceName(container, _privateCount - 1));
                 var key = _bindings.Set(ref span, ReferenceValue(payload), Bindings.NodeFlags.None, (Bindings.SetFlags)0);
                 _scopes.Enqueue(new Scope { Root = key, Spec = global.Item, GameRecord = record,
                     TeamContext = global.Item.MatchTeamContext ? payload : null });
@@ -413,6 +416,7 @@ namespace SeasonReview
         private void OpenScope(Scope scope)
         {
             if (++_scopeCount > MaxScopes) return;
+            if (scope.Spec.Values.Count > 3) scope.GameRecord.Values.EnsureCapacity(scope.Spec.Values.Count);
             foreach (var path in scope.Spec.Values) Bind(scope, path, null);
             foreach (var list in scope.Spec.Lists) Bind(scope, list.Path, list);
             if (scope.Spec.CompetitionIdPath is string competition && GameBindings.CompetitionIdProperty() is string id)
@@ -529,11 +533,14 @@ namespace SeasonReview
                 var root = scope.Root;
                 var span = Il2CppMemory.AsSpan(path);
                 var key = _bindings.Bind(ref root, ref span, _owner, _callback);
-                _open.Enqueue(new Request
-                {
-                    Key = key, Path = resultPath, GameRecord = scope.GameRecord, List = list, Deadline = _frames + _requestFrames,
-                    TeamContext = scope.TeamContext,
-                });
+                if (!_freeRequests.TryPop(out var request)) request = new Request();
+                request.Key = key;
+                request.Path = resultPath;
+                request.GameRecord = scope.GameRecord;
+                request.List = list;
+                request.Deadline = _frames + _requestFrames;
+                request.TeamContext = scope.TeamContext;
+                _open.Enqueue(request);
                 _requested++;
             }
             catch (Exception e)
@@ -614,11 +621,10 @@ namespace SeasonReview
                 }
                 int skip = r.List.Skip;
                 bool worldKey = r.List.Key != null && r.List.Key.StartsWith("World", StringComparison.Ordinal);
-                items = Enumerate(obj, limit + skip, out int whole, worldKey);
+                items = Enumerate(obj, limit, out int whole, worldKey, skip);
                 // world-v1: a chunk of a long list (전체 선수 훑기) passes over the items read before and says how long the list is.
                 if (worldKey)
                     r.GameRecord.Values["#n:" + r.List.Key] = whole.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                if (skip > 0 && items != null) items = items.Count > skip ? items.GetRange(skip, items.Count - skip) : new List<Il2CppSystem.Object>();
                 if (r.List.Item.AwardEntry && items != null) _awardEntries += items.Count;
             }
             catch (Exception e)
@@ -632,6 +638,7 @@ namespace SeasonReview
                 return;
             }
 
+            if (items.Count > records.Capacity) records.Capacity = items.Count;
             r.Expanding = true;
             _lists.Enqueue(new ListWork { Request = r, Items = items, Records = records, TypeName = typeName });
         }
@@ -700,7 +707,7 @@ namespace SeasonReview
                     else contextValue = TypedValue.Create(Convert.ToInt32(context.Value));
                     SetContext(container, context.Key, contextValue);
                 }
-                var span = Il2CppMemory.AsSpan(container + ".src");
+                var span = Il2CppMemory.AsSpan(SourceName(container, _privateCount - 1));
                 var key = _bindings.Set(ref span, holder, Bindings.NodeFlags.None, (Bindings.SetFlags)0);
 
                 var record = new GameRecord
@@ -767,32 +774,39 @@ namespace SeasonReview
 
         private static List<Il2CppSystem.Object> Enumerate(Il2CppSystem.Object obj, int max) => Enumerate(obj, max, out _, false);
 
-        /// <param name="whole">The list's whole size when the game says it (an indexed list), else the items seen (at most max).</param>
-        private static List<Il2CppSystem.Object> Enumerate(Il2CppSystem.Object obj, int max, out int whole, bool probe)
+        // Do not materialize wrappers for the entire prefix of every world chunk.
+        // Indexed reads touch only the requested range. A forward-only collection
+        // must advance over the prefix, but Current is only read for returned rows.
+        private static List<Il2CppSystem.Object> Enumerate(Il2CppSystem.Object obj, int max, out int whole, bool probe, int skip = 0)
         {
             var result = new List<Il2CppSystem.Object>();
-
             var list = obj.TryCast<Il2CppCollections.IList>();
             var collection = obj.TryCast<Il2CppCollections.ICollection>();
             if (list != null && collection != null)
             {
                 whole = collection.Count;
-                int count = Math.Min(collection.Count, max);
-                for (int i = 0; i < count; i++) result.Add(list[i]);
+                if (skip >= whole || max <= 0) return result;
+                int count = Math.Min(whole - skip, max);
+                result.Capacity = count;
+                for (int i = 0; i < count; i++) result.Add(list[skip + i]);
                 return result;
             }
 
             var enumerable = obj.TryCast<Il2CppCollections.IEnumerable>();
             if (enumerable == null || obj.TryCast<Il2CppSystem.String>() != null)
             {
-                result.Add(obj); // a single object: a list of one
+                if (skip == 0) result.Add(obj); // a single object: a list of one
                 whole = 1;
                 return result;
             }
             var enumerator = enumerable.GetEnumerator();
-            while (result.Count < max && enumerator.MoveNext()) result.Add(enumerator.Current);
-            // cut at max with more behind it: the size is not known (-1), so a chunked read does not take this as the end
-            whole = result.Count >= max && (!probe || enumerator.MoveNext()) ? -1 : result.Count;   // the extra look only for chunked world reads
+            int seen = 0;
+            while (result.Count < max && enumerator.MoveNext())
+            {
+                if (seen++ >= skip) result.Add(enumerator.Current);
+            }
+            // Preserve absolute size on the final chunk and -1 for a truncated one.
+            whole = result.Count >= max && (!probe || enumerator.MoveNext()) ? -1 : seen;
             return result;
         }
 
@@ -823,9 +837,32 @@ namespace SeasonReview
                 if (key.IsValid()) _bindings.Unbind(ref key, _callback);
             }
             catch (Exception) { /* node may already be gone */ }
+
+            if (_freeRequests.Count >= 384) return;
+            request.Key = default;
+            request.Path = null;
+            request.GameRecord = null;
+            request.List = null;
+            request.TeamContext = null;
+            request.Expanding = false;
+            request.Deadline = 0;
+            _freeRequests.Push(request);
         }
 
-        private string ContainerName(int index) => PrivateRoot + "." + index.ToString("X");
+        // Names are private to each reader, independent of the save and game object IDs.
+        // Reuse the same string at creation and removal without retaining a binding.
+        private readonly string[] _containers = new string[128];
+        private readonly string[] _sources = new string[128];
+        private string SourceName(string container, int index)
+        {
+            if ((uint)index >= (uint)_sources.Length) return container + ".src";
+            return _sources[index] ??= container + ".src";
+        }
+        private string ContainerName(int index)
+        {
+            if ((uint)index >= (uint)_containers.Length) return PrivateRoot + "." + index.ToString("X");
+            return _containers[index] ??= PrivateRoot + "." + index.ToString("X");
+        }
 
         private void RemoveNode(string path)
         {

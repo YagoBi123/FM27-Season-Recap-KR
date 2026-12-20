@@ -149,11 +149,27 @@ namespace SeasonReview
             string method = verb.Equals("GET".AsSpan(), StringComparison.OrdinalIgnoreCase) ? "GET"
                 : verb.Equals("POST".AsSpan(), StringComparison.OrdinalIgnoreCase) ? "POST"
                 : verb.Equals("HEAD".AsSpan(), StringComparison.OrdinalIgnoreCase) ? "HEAD" : verb.ToString().ToUpperInvariant();
-            string target = url.ToString();
-            int q = target.IndexOf('?');
-            request = new Head(method, target, q < 0 ? target : target.Substring(0, q), etag, length, rest)
+            int q = url.IndexOf('?');
+            string path = PollPath(q < 0 ? url : url.Slice(0, q));
+            string target = q < 0 ? path
+                : url.SequenceEqual("/api/version?ovck=1".AsSpan()) ? "/api/version?ovck=1"
+                : url.SequenceEqual("/api/live?m=1".AsSpan()) ? "/api/live?m=1"
+                : url.SequenceEqual("/api/infm?chat=1".AsSpan()) ? "/api/infm?chat=1"
+                : url.ToString();
+            request = new Head(method, target, path, etag, length, rest)
                 { ToonSite = site, ToonPost = toon && json && origin != 0 && origin == site };
             return 200;
+        }
+
+        // Reuse only fixed, exact routes. Never intern arbitrary client input.
+        private static string PollPath(ReadOnlySpan<char> path)
+        {
+            if (path.SequenceEqual("/api/version".AsSpan())) return "/api/version";
+            if (path.SequenceEqual("/api/live".AsSpan())) return "/api/live";
+            if (path.SequenceEqual("/api/infm".AsSpan())) return "/api/infm";
+            if (path.SequenceEqual("/api/infm/push".AsSpan())) return "/api/infm/push";
+            if (path.SequenceEqual("/api/pitch".AsSpan())) return "/api/pitch";
+            return path.ToString();
         }
 
         internal static string ReadBody(Stream stream, byte[] rest, int length, int maxBytes)

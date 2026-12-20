@@ -274,10 +274,7 @@ namespace SeasonReview
                     if (path == "/api/pitch/clips") { int qq = target.IndexOf('?'); Send(stream, 200, "application/json; charset=utf-8", GoalClip.Json(qq >= 0 ? target.Substring(qq + 1) : null)); return; }   // gclip-v1
                     if (path == "/api/pitch")
                     {
-                        long since = 0;
-                        int q = target.IndexOf("since=", StringComparison.Ordinal);
-                        if (q >= 0) long.TryParse(target.Substring(q + 6).Split('&')[0], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out since);
-                        Send(stream, 200, "application/json; charset=utf-8", PitchFeed.Json(since));
+                        Send(stream, 200, "application/json; charset=utf-8", PitchWire.Json(PitchWire.Since(target)));
                         return;
                     }
                     if (method == "POST" && path == "/api/refresh")
@@ -890,6 +887,9 @@ namespace SeasonReview
             if (input == null)
             {
                 if (SameTag(inm, etag)) NotModified(stream, etag, policy);
+                // Optional local switches are absent on a normal installation.
+                // Only these two probes may succeed with an empty response.
+                else if (name == "mod-ystatcfg.js" || name == "mod-unpark.js") Send(stream, 200, type, "");
                 else Send(stream, 404, "text/plain", "missing " + name);
                 return;
             }

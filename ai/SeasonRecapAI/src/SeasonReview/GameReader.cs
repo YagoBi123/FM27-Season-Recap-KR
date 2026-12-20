@@ -45,7 +45,9 @@ namespace SeasonReview
         private const int MaxScopes = 4000;        // safety cap on objects visited
         private const int MaxAwardEntries = 480;
 
-        private sealed class Scope
+        // The queue owns these descriptors. OpenScope reads the descriptor and
+        // updates only the referenced record. No per-row wrapper or object pool.
+        private struct Scope
         {
             public Bindings.Key Root;
             public Spec Spec;
@@ -713,11 +715,10 @@ namespace SeasonReview
                 }
                 int skip = r.List.Skip;
                 bool worldKey = r.List.Key != null && r.List.Key.StartsWith("World", StringComparison.Ordinal);
-                items = Enumerate(obj, limit + skip, out int whole, worldKey);
+                items = Enumerate(obj, limit, out int whole, worldKey, skip);
                 // world-v1: a chunk of a long list (전체 선수 훑기) passes over the items read before and says how long the list is.
                 if (worldKey)
                     r.GameRecord.Values["#n:" + r.List.Key] = whole.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                if (skip > 0 && items != null) items = items.Count > skip ? items.GetRange(skip, items.Count - skip) : new List<Il2CppSystem.Object>();
                 if (r.List.Item.AwardEntry && items != null) _awardEntries += items.Count;
             }
             catch (Exception e)
@@ -893,33 +894,39 @@ namespace SeasonReview
 
         private static List<Il2CppSystem.Object> Enumerate(Il2CppSystem.Object obj, int max) => Enumerate(obj, max, out _, false);
 
-        /// <param name="whole">The list's whole size when the game says it (an indexed list), else the items seen (at most max).</param>
-        private static List<Il2CppSystem.Object> Enumerate(Il2CppSystem.Object obj, int max, out int whole, bool probe)
+        // Do not materialize wrappers for the entire prefix of every world chunk.
+        // Indexed reads touch only the requested range. A forward-only collection
+        // must advance over the prefix, but Current is only read for returned rows.
+        private static List<Il2CppSystem.Object> Enumerate(Il2CppSystem.Object obj, int max, out int whole, bool probe, int skip = 0)
         {
             var result = new List<Il2CppSystem.Object>();
-
             var list = obj.TryCast<Il2CppCollections.IList>();
             var collection = obj.TryCast<Il2CppCollections.ICollection>();
             if (list != null && collection != null)
             {
                 whole = collection.Count;
-                int count = Math.Min(whole, max);
-                if (count > 0) result.Capacity = count;
-                for (int i = 0; i < count; i++) result.Add(list[i]);
+                if (skip >= whole || max <= 0) return result;
+                int count = Math.Min(whole - skip, max);
+                result.Capacity = count;
+                for (int i = 0; i < count; i++) result.Add(list[skip + i]);
                 return result;
             }
 
             var enumerable = obj.TryCast<Il2CppCollections.IEnumerable>();
             if (enumerable == null || obj.TryCast<Il2CppSystem.String>() != null)
             {
-                result.Add(obj); // a single object: a list of one
+                if (skip == 0) result.Add(obj); // a single object: a list of one
                 whole = 1;
                 return result;
             }
             var enumerator = enumerable.GetEnumerator();
-            while (result.Count < max && enumerator.MoveNext()) result.Add(enumerator.Current);
-            // cut at max with more behind it: the size is not known (-1), so a chunked read does not take this as the end
-            whole = result.Count >= max && (!probe || enumerator.MoveNext()) ? -1 : result.Count;   // the extra look only for chunked world reads
+            int seen = 0;
+            while (result.Count < max && enumerator.MoveNext())
+            {
+                if (seen++ >= skip) result.Add(enumerator.Current);
+            }
+            // Preserve absolute size on the final chunk and -1 for a truncated one.
+            whole = result.Count >= max && (!probe || enumerator.MoveNext()) ? -1 : seen;
             return result;
         }
 
