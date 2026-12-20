@@ -116,8 +116,8 @@ body.v6.yg5{
 #view-comps .ch-bd u,#view-xfer span small,#main abbr sup,.bf-where .bf-tg,.ct-col :is(b,em,u),.ct-split span{font-size:max(11px,.84em)}
 #yqBell .yq-n{font-size:12px!important;background:#a2263b!important;color:white!important}
 }
-/* The growth table participates in the squad flex column. fit-content sizes
-   it from its contained heading, collapsing the grid at desktop widths. */
+/* Keep press tables on paper. */
+body.v6 .ol-sheet :is(.ol-it,.ol-htab) tr:not(.us){background:transparent!important}
 body.v6.yg5 #main #view-squad>.sgr.card {
   align-self:center!important;
   width:min(100%,1440px)!important;
