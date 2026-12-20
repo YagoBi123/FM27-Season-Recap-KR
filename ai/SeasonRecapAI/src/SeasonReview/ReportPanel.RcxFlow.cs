@@ -171,6 +171,7 @@ namespace SeasonReview
             plot.style.height = new StyleLength(RxUnit(chartHeight));
 
             Color stroke = SeasonGold, grid = CardBorder, good = SeasonInk("good");
+            var wash = rank ? default(Color) : ChartWash(stroke);
             int up = rank ? f.PromotionEnd : 0, po = rank ? f.PlayoffEnd : 0;
             float px = RxUnit(1f);
             var group = _rxBinding;
@@ -205,9 +206,10 @@ namespace SeasonReview
                         p.strokeColor = grid;
                         p.lineWidth = px;
                         p.BeginPath();
-                        for (int j = 0; j <= 4; j++)
+                        int guides = h >= 110f * px ? 4 : 2;
+                        for (int j = 0; j <= guides; j++)
                         {
-                            float y = y0 + h * j / 4f;
+                            float y = y0 + h * j / guides;
                             p.MoveTo(new Vector2(0f, y)); p.LineTo(new Vector2(width, y));
                         }
                         p.Stroke();
@@ -226,28 +228,11 @@ namespace SeasonReview
                                 p.BeginPath(); p.MoveTo(new Vector2(0f, y)); p.LineTo(new Vector2(width, y)); p.Stroke();
                             }
                         }
-                        p.strokeColor = stroke;
+                        p.strokeColor = new Color(stroke.r, stroke.g, stroke.b, .64f);
                         p.lineWidth = px;
                         float at = (chosen + .5f) * dx;
                         p.BeginPath(); p.MoveTo(new Vector2(at, 0f)); p.LineTo(new Vector2(at, rect.height)); p.Stroke();
-                        p.lineWidth = 2.6f * px;
-                        p.BeginPath();
-                        for (int i = 0; i < n; i++)
-                        {
-                            if (values[i] < 0f) continue;
-                            var point = new Vector2((i + .5f) * dx, y0 + values[i] * h);
-                            if (i == 0 || values[i - 1] < 0f) p.MoveTo(point);
-                            else p.LineTo(point);
-                        }
-                        p.Stroke();
-                        p.fillColor = stroke;
-                        for (int i = 0; i < n; i++)
-                        {
-                            if (values[i] < 0f) continue;
-                            p.BeginPath();
-                            p.Arc(new Vector2((i + .5f) * dx, y0 + values[i] * h), (i == chosen ? 6f : 3f) * px, 0f, 360f);
-                            p.Fill();
-                        }
+                        ChartTrace(ctx, values, dx * .5f, dx, y0, h, px, stroke, wash, chosen);
                     }
                     catch (Exception) { OnFailure(); }
                 }));
@@ -274,11 +259,19 @@ namespace SeasonReview
             });
             var tick = RxLine(parent, 22f);
             RxFixed(RxStack(tick), axisWidth);
-            RxLabel(tick, "1번째 경기", 14f, DimColor);
+            RxLabel(tick, "1R", 14f, DimColor);
             var picked = f.Rounds[chosen];
             string value = rank ? picked.Position is int position ? $" · {position}위" : " · 순위 미확인" : $" · {picked.Points}점";
-            RxLabel(tick, (chosen + 1) + "번째" + value, 14f, SeasonGold, true, 0f);
-            RxLabel(tick, "1–" + n + "R", 14f, DimColor, false, 1f, true);
+            if (chosen > 0 && !RxSmall)
+            {
+                var previous = f.Rounds[chosen - 1];
+                int? delta = rank ? previous.Position - picked.Position : picked.Points - previous.Points;
+                if (delta.HasValue) value += rank
+                    ? delta.Value.ToString("  ▲0;  ▼0;  –", CultureInfo.InvariantCulture)
+                    : delta.Value.ToString("  +0점;  -0점;  +0점", CultureInfo.InvariantCulture);
+            }
+            RxLabel(tick, (chosen + 1) + "R" + value, 14f, SeasonGold, true, 0f);
+            RxLabel(tick, n + "R", 14f, DimColor, false, 1f, true);
         }
 
         private void RxFlowStrip(VisualElement parent, int firstRound, int count, float width)

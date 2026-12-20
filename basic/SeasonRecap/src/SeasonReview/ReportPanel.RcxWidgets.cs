@@ -224,12 +224,68 @@ namespace SeasonReview
             return key;
         }
 
+        // The full plot and the small history plots share one scale convention:
+        // zero at the top, one at the bottom. A missing rank breaks the line.
+        private static void ChartTrace(MeshGenerationContext ctx, float[] values, float x0, float dx,
+            float y0, float h, float px, Color ink, Color wash, int chosen = -1, bool compact = false)
+        {
+            var p = ctx.painter2D;
+            int last = values.Length - 1;
+            while (last >= 0 && values[last] < 0f) last--;
+            if (last < 0) return;
+            Vector2 Point(int i) => new Vector2(x0 + i * dx, y0 + values[i] * h);
+            // Only cumulative points have a meaningful area down to zero.
+            if (wash.a > 0f && last > 0)
+            {
+                p.fillColor = wash;
+                p.BeginPath();
+                p.MoveTo(new Vector2(x0, y0 + h));
+                for (int i = 0; i <= last; i++) p.LineTo(Point(i));
+                p.LineTo(new Vector2(x0 + last * dx, y0 + h));
+                p.LineTo(new Vector2(x0, y0 + h));
+                p.Fill();
+            }
+            p.strokeColor = ink;
+            p.lineWidth = (compact ? 1.8f : 2.7f) * px;
+            p.BeginPath();
+            for (int i = 0; i <= last; i++)
+            {
+                if (values[i] < 0f) continue;
+                if (i == 0 || values[i - 1] < 0f) p.MoveTo(Point(i));
+                else p.LineTo(Point(i));
+            }
+            p.Stroke();
+            for (int i = 0; i <= last; i++)
+            {
+                if (values[i] < 0f) continue;
+                bool highlight = i == chosen || i == last;
+                if (!highlight && (compact || (dx < px * 9f && i > 0 && values[i - 1] >= 0f))) continue;
+                if (highlight && !compact)
+                {
+                    p.fillColor = new Color(ink.r, ink.g, ink.b, .24f);
+                    p.BeginPath(); p.Arc(Point(i), (i == chosen ? 7f : 5f) * px, 0f, 360f); p.Fill();
+                }
+                p.fillColor = ink;
+                p.BeginPath();
+                p.Arc(Point(i), (compact ? 2.6f : i == chosen ? 4.6f : i == last ? 3.5f : 2f) * px, 0f, 360f);
+                p.Fill();
+            }
+        }
+
+        private Color ChartWash(Color ink)
+        {
+            var tone = Color.Lerp(ink, ReviewStripe(_model?.Document), .52f);
+            return new Color(tone.r, tone.g, tone.b, .16f);
+        }
+
         private void RxBar(VisualElement parent, float fraction, Color ink, float height = 6f)
         {
             if (!float.IsFinite(fraction)) return;
             var rail = new VisualElement { pickingMode = PickingMode.Ignore };
             var fill = new VisualElement { pickingMode = PickingMode.Ignore };
-            rail.style.backgroundColor = new StyleColor(CardBorder);
+            rail.style.backgroundColor = new StyleColor(Color.Lerp(RxSurface.CardBorder, RxSurface.TitleBg, .28f));
+            rail.style.borderTopRightRadius = rail.style.borderBottomRightRadius =
+                fill.style.borderTopRightRadius = fill.style.borderBottomRightRadius = new StyleLength(RxUnit(Math.Min(2f, height * .4f)));
             rail.style.height = fill.style.height = new StyleLength(RxUnit(height));
             rail.style.minWidth = new StyleLength(0f);
             rail.style.flexGrow = new StyleFloat(1f);

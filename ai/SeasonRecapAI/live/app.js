@@ -108,7 +108,7 @@
     try {
       // the player drawer is not an -ov window: it is shown / hidden in place
       var dr = document.getElementById('drawer');
-      if (dr) new MutationObserver(function () { if (!dr.hidden && !dr._dlgOn) { dr._dlgOn = 1; var a = document.activeElement; dr._op = a && a !== document.body && !dr.contains(a) ? a : lastPtr; dr._opk = key(dr._op); dr._dlg = 1; LIVE.push(dr); if (!dr.hasAttribute('tabindex')) dr.tabIndex = -1; setTimeout(function () { try { if (!dr.contains(document.activeElement)) dr.focus({ preventScroll: true }); } catch (e) { } }, 40); } else if (dr.hidden && dr._dlgOn) { dr._dlgOn = 0; closed(dr); } }).observe(dr, { attributes: true, attributeFilter: ['hidden'] });
+      if (dr) new MutationObserver(function () { if (!dr.hidden && !dr._dlgOn) { dialogGraphics(); dr._dlgOn = 1; var a = document.activeElement; dr._op = a && a !== document.body && !dr.contains(a) ? a : lastPtr; dr._opk = key(dr._op); dr._dlg = 1; LIVE.push(dr); if (!dr.hasAttribute('tabindex')) dr.tabIndex = -1; setTimeout(function () { try { if (!dr.contains(document.activeElement)) dr.focus({ preventScroll: true }); } catch (e) { } }, 40); } else if (dr.hidden && dr._dlgOn) { dr._dlgOn = 0; closed(dr); } }).observe(dr, { attributes: true, attributeFilter: ['hidden'] });
     } catch (e) { }
     window.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape' || e.shiftKey || e.defaultPrevented) return;
@@ -1265,7 +1265,25 @@
       });
     } catch (ignore) { }
   }
+  function dialogGraphics() {
+    if (!isMini && !isOverlay && document.documentElement.dataset.y7skin==='yagobi-seven' && !$('v6s-v6-gfx7'))
+      window.YG?.mods?.rooms?.bridge?.sheet('v6-gfx7',true);
+  }
+  // The chart kit is requested only by rooms with a plot. Never block the room on a failed asset.
+  function chartRoom(view) {
+    if (isOverlay || isMini || !/^(lab|predict|game|stats|squad|training|desk|market|xfer|trophy|records|review|recap|lobby|report|matches|comps|youth|mcard)$/.test(view)) return;
+    if (MODS.charts) return;
+    esCss('v6s-v6-gfx7','v6-gfx7.css');
+    loadMod('charts',function(){
+      const k=state.view;
+      if (!state.data || k==='now' || !state.dirty) return;
+      state.dirty[k]=true;
+      renderDirty(k);
+    });
+  }
   function showView(view) {
+    chartRoom(view);
+    if (/^(mcard|stats|records)$/.test(view)) dialogGraphics();
     if (view === 'shop') { navShop(); return; }
     if (/^(review|trophy|lab|diary|mcard|predict|records|rival|lobby|stats|recap)$/.test(view)) esCss('recxCss', 'v6-recx.css');   // recap-major-1219
     if (view === 'yach') { state.achTab = 'ch'; view = 'ach'; try { if (state.data) renderAch(state.data); } catch (e) { } }   // ach-one-v1
@@ -1555,6 +1573,7 @@
     // v5.16.5: only the screen on show is drawn on new data; the others are drawn when opened (all of them every
     // second during a match made clicks slow).
     state.dirty = state.dirty || {};
+    chartRoom(state.view);
     viewRenderers().forEach(function (t) {
       // v5.17.8: the first data draws only the screen on show too (setMode → showView draws it); the other screens
       // wait until opened. Drawing all 25 at start put ~25,000 hidden elements on the page.
@@ -10422,12 +10441,8 @@
   }
   function predTrendSvg(d, W, H) {
     var h = oddsHistory(d).filter(function (x) { return x.likely && x.pos; }); if (h.length < 2) return '';
-    var n = (d.status && d.status.size) || 20, p0 = h[0].p, p1 = h[h.length - 1].p, span = Math.max(1, p1 - p0);
-    var x = function (p) { return 30 + (p - p0) / span * (W - 44); }, y = function (v) { return 10 + (v - 1) / Math.max(1, n - 1) * (H - 30); };
-    var line = function (k) { return h.map(function (pt, i) { return (i ? 'L' : 'M') + x(pt.p).toFixed(1) + ' ' + y(pt[k]).toFixed(1); }).join(' '); };
-    var ticks = [1, Math.ceil(n / 2), n].map(function (v) { return '<text x="22" y="' + (y(v) + 4) + '" text-anchor="end">' + v + '위</text>'; }).join('');
-    return '<svg viewBox="0 0 ' + W + ' ' + H + '" class="pt-svg">' + ticks + '<path d="' + line('pos') + '" class="pt-now"/><path d="' + line('likely') + '" class="pt-pred"/>'
-      + '<text x="' + (W - 10) + '" y="' + (H - 4) + '" text-anchor="end">' + p1 + '경기</text><text x="30" y="' + (H - 4) + '">' + p0 + '경기</text></svg>';
+    return window.YG.charts?.line(h.map(x=>x.pos),{unit:'위',reverse:true,min:1,max:d.status?.size,
+      label:'현재 순위',x:h.map(x=>x.p),labels:h.map(x=>x.p+'경기'),other:{label:'예상 순위',values:h.map(x=>x.likely)}})||'';
   }
   // Big-match special: a popup once per match (and whenever the band on 현황 is clicked).
   function openBigMatch(d) {
@@ -15029,14 +15044,12 @@
     var impSeen = {}, impOnce = function (L) { return L.filter(function (m) { var k = m.date + '|' + m.opp; if (impSeen[k]) return false; impSeen[k] = 1; return true; }); };   // imp-once-v1 (볼턴 5-1 = 대승 + 난타전): one row per game
     var imp = impOnce(bigW).map(function (m) { return mrow(m, '💥 대승'); }).concat(impOnce(giant).map(function (m) { return mrow(m, '⚡ 거인 사냥'); }), impOnce(derbies).map(function (m) { return mrow(m, '⚔️ 더비'); }), impOnce(thriller).map(function (m) { return mrow(m, '🎢 난타전'); }), impOnce(heavy).map(function (m) { return mrow(m, '😱 대패'); }));
     if (!imp.length && (r.biggestWin || r.heaviestDefeat)) { if (r.biggestWin) imp.push(mrow(r.biggestWin, '🥳 최고의 날')); if (r.heaviestDefeat) imp.push(mrow(r.heaviestDefeat, '😱 최악의 날')); }
-    var rounds = ((d.chart && d.chart.rounds) || []).filter(function (x) { return x.pos; }), chart = '';
-    if (rounds.length >= 3) {
-      var CW = 520, CH = 120, px = function (i) { return 16 + i * (CW - 32) / Math.max(1, rounds.length - 1); }, py = function (p) { return 12 + (p - 1) * (CH - 24) / Math.max(1, size - 1); };
-      var pts = rounds.map(function (x, i) { return px(i).toFixed(1) + ',' + py(x.pos).toFixed(1); }).join(' '), lastR = rounds[rounds.length - 1];
-      chart = '<svg viewBox="0 0 ' + CW + ' ' + CH + '" class="srv-chart" preserveAspectRatio="none"><line x1="0" x2="' + CW + '" y1="' + py(1).toFixed(1) + '" y2="' + py(1).toFixed(1) + '" class="g"/><line x1="0" x2="' + CW + '" y1="' + py(size - 2).toFixed(1) + '" y2="' + py(size - 2).toFixed(1) + '" class="r"/><polyline points="' + pts + '"/><circle cx="' + px(rounds.length - 1).toFixed(1) + '" cy="' + py(lastR.pos).toFixed(1) + '" r="5"/></svg>'
-        + '<div class="srv-chart-k"><span>' + esc(String(rounds[0].round || 1)) + 'R</span><span>최고 ' + Math.min.apply(null, rounds.map(function (x) { return x.pos; })) + '위 · 최저 ' + Math.max.apply(null, rounds.map(function (x) { return x.pos; })) + '위</span><span>' + esc(String(lastR.round || rounds.length)) + 'R</span></div>';
+    var rounds=d.chart?.rounds||[], recorded=rounds.map(x=>x?.pos>0?x.pos:null), chart='';
+    if(recorded.filter(Boolean).length>=2&&window.YG.charts){
+      chart=YG.charts.line(recorded,{label:'순위',min:1,max:d.chart.teams||d.chart.size||size,reverse:true,unit:'위',
+        labels:rounds.map(x=>x?.round?x.round+'R':'기록 없음')});
     }
-    var side = '<div class="srv-c srv-side">' + H2('📊 숫자로 본 시즌', '', 'stats') + joinTxt + nums + (chart ? H2('📈 순위 흐름', (rounds[0].round || 1) + '–' + (lastR.round || rounds.length) + 'R · 초록 1위 · 빨강 강등권') + chart : '') + (imp.length ? H2('🎬 임팩트 경기') + '<div class="srv-ms">' + imp.slice(0, 6).join('') + '</div>' : '') + '</div>';
+    var side = '<div class="srv-c srv-side">' + H2('📊 숫자로 본 시즌', '', 'stats') + joinTxt + nums + (chart ? H2('📈 순위 흐름', (rounds[0]?.round||1)+'–'+(rounds.at(-1)?.round||rounds.length)+'R · 위쪽이 상위권') + chart : '') + (imp.length ? H2('🎬 임팩트 경기') + '<div class="srv-ms">' + imp.slice(0, 6).join('') + '</div>' : '') + '</div>';
     var page1 = hero + '<div class="srv-grid1">' + xiBox + awBox + side + '</div>';
     // ── Page 2: the column and the voices ──
     var colHtml = ''; try { colHtml = seasonColumnHtml(d, live, { mvp: mvp, scorer: scorer, maker: maker, young: young, flop: flop, iron: iron, sign: sign }); } catch (e) { diagNote('column ' + e); }
@@ -15081,7 +15094,10 @@
     if (popOn('review')) summaryCard({ cls: 'rw-sum', go: '시즌 결산 보기', onGo: function () { openSeasonReview(state.data || d, id); }, go2: popOn('rewind') ? '⏪ 시즌 리와인드' : '', onGo2: function () { openRewind(state.data || d); },
       html: '<span class="cb-kicker">📖 시즌 결산</span><h2>' + esc(d.season || '') + ' ' + esc(d.club || '') + '</h2><p>“' + esc(seasonSubtitle(d)) + '”</p><div class="sum-big"><b>' + ((d.status && d.status.position) || '?') + '</b><span>위</span></div><p>⭐ 베스트 11 · 🏅 시상식 · 🎬 임팩트 경기 · 📝 칼럼 · 📋 성적표 · 💬 팬 소감</p>' });
   }
-  function openSeasonReview(d, id) {
+  function openSeasonReview(d, id, loaded) {
+    if(id==='live'&&!loaded&&!MODS.charts){
+      dialogGraphics();loadMod('charts',()=>openSeasonReview(d,id,true));return;
+    }
     var html, list = loadJson(srKey(d), []);
     if (id === 'live') html = seasonReviewHtml(d, true);
     else { var x = list.filter(function (r) { return r.id === id; })[0]; if (!x) return; html = x.html; }
@@ -18988,8 +19004,9 @@
   var MC_LOWER = { FoulsMade: 1, Offsides: 1 };
   function mcSplitOn() { try { return !!(document.body && document.body.classList.contains('v6')); } catch (e) { return false; } }
   function mcSplitRow(b, u, t, f, mh) {   /* us-grey-v1 (jacob 12-12 '막대도 우리색'): mh = we are home → our bar takes --acc, theirs grey */
-    var tot = u + t, pu = tot > 0 ? Math.round(u / tot * 100) : 50, lo = !!MC_LOWER[b[0]], hu = u !== t && (lo ? u < t : u > t), ht = u !== t && !hu;
-    return '<div class="mtc-bar sp' + (lo ? ' lo' : '') + (mh == null ? '' : mh ? ' mh' : ' ma') + '"><b class="h' + (hu ? ' mlead' : '') + '">' + f(u) + '</b><em>' + b[1] + '</em><b class="a' + (ht ? ' mlead' : '') + '">' + f(t) + '</b>'
+    const both=u!=null&&t!=null, show=f; f=x=>x==null?'—':show(x);
+    var tot = both ? u + t : 0, pu = tot > 0 ? Math.round(u / tot * 100) : 0, lo = !!MC_LOWER[b[0]], hu = both && u !== t && (lo ? u < t : u > t), ht = both && u !== t && !hu;
+    return '<div title="'+esc(b[1]+' · '+f(u)+' 대 '+f(t))+'" class="mtc-bar sp' + (lo ? ' lo' : '') + (mh == null ? '' : mh ? ' mh' : ' ma') + '"><b class="h' + (hu ? ' mlead' : '') + '">' + f(u) + '</b><em>' + b[1] + '</em><b class="a' + (ht ? ' mlead' : '') + '">' + f(t) + '</b>'
       + (tot > 0 ? '<span class="spb"><i class="h" style="width:' + pu + '%"></i><i class="a" style="width:' + (100 - pu) + '%"></i></span>'   /* bar-one-v1 (jacob 12-11 '색상 통일이 안되는듯'): each team keeps one colour in every row; the better number alone is bold */ : '<span class="spb z"></span>') + '</div>';   // tc-bar-v1: 0:0 = one dim empty track
   }
   // mc-desk-v3: the 경기 기록 rows the big board does not already show (점유율 · 슈팅 · 유효 슈팅 · xG are on it)
@@ -19015,8 +19032,8 @@
   function mcBarsRest(m, all) {
     var rows = MC_BARS.slice(all ? 0 : 4).map(function (b) {
       var u = mcSt(m, true, b[0]), t = mcSt(m, false, b[0]); if (u == null && t == null) return '';
-      u = u || 0; t = t || 0; var tot = u + t, pu = tot > 0 ? u / tot * 100 : 50, f = function (v) { return b[2] === '%' ? Math.round(v) + '%' : num(v, b[2] === 2 ? 2 : 0); };
-      return mcSplitOn() ? mcSplitRow(b, u, t, f, m.mineHome == null ? null : !!m.mineHome) : '<div class="mtc-bar"><b class="' + (u > t ? 'mlead' : '') + '">' + f(u) + '</b><span class="tr l"><i style="width:' + pu.toFixed(0) + '%"></i></span><em>' + b[1] + '</em><span class="tr r"><i style="width:' + (100 - pu).toFixed(0) + '%"></i></span><b class="' + (t > u ? 'mlead' : '') + '">' + f(t) + '</b></div>';
+      var tot = u!=null&&t!=null?u+t:0, pu = tot > 0 ? u / tot * 100 : 0, f = function (v) { return v==null?'—':b[2] === '%' ? Math.round(v) + '%' : num(v, b[2] === 2 ? 2 : 0); };
+      return mcSplitOn() || !tot ? mcSplitRow(b, u, t, f, m.mineHome == null ? null : !!m.mineHome) : '<div class="mtc-bar"><b class="' + (u > t ? 'mlead' : '') + '">' + f(u) + '</b><span class="tr l"><i style="width:' + pu.toFixed(0) + '%"></i></span><em>' + b[1] + '</em><span class="tr r"><i style="width:' + (tot>0?100-pu:0).toFixed(0) + '%"></i></span><b class="' + (t > u ? 'mlead' : '') + '">' + f(t) + '</b></div>';
     }).join('');
     // st-move-v1: with all rows (점유율 · 슈팅 · xG on top) the card names both sides, home left like the board
     return rows ? '<h4>경기 기록</h4>' + (all ? '<div class="mtc-bhd' + (m.mineHome == null ? '' : m.mineHome ? ' mh' : ' ma') + '"' + mcOppSt(m) + '><b class="h" title="' + esc(m.home || '') + '">' + esc(/[가-힣]/.test(m.home || '') ? sbxKo(m.home) : m.home || '') + (m.mineHome ? ' <small>우리</small>' : '') + '</b><b class="a">' + (m.mineHome ? '' : '<small>우리</small> ') + esc(/[가-힣]/.test(m.away || '') ? sbxKo(m.away) : m.away || '') + '</b></div>' : '') + '<div class="mtc-bars sbh-bars"' + mcOppSt(m) + '>' + rows + '</div>' : '';
@@ -19029,8 +19046,8 @@
     // Same order as the big scoreboard: home on the left, away on the right. Our side carries the club colour.
     var rows = MC_BARS.map(function (b) {
       var u = mcSt(m, true, b[0]), t = mcSt(m, false, b[0]); if (u == null && t == null) return '';
-      u = u || 0; t = t || 0; var tot = u + t, pu = tot > 0 ? u / tot * 100 : 50, f = function (v) { return b[2] === '%' ? Math.round(v) + '%' : b[2] === 2 ? num(v, 2) : num(v, 0); };
-      return mcSplitOn() ? mcSplitRow(b, u, t, f, mineHome == null ? null : !!mineHome) : '<div class="mtc-bar"><b class="' + (u > t ? 'mlead' : '') + '">' + f(u) + '</b><span class="tr l"><i style="width:' + pu.toFixed(0) + '%"></i></span><em>' + b[1] + '</em><span class="tr r"><i style="width:' + (100 - pu).toFixed(0) + '%"></i></span><b class="' + (t > u ? 'mlead' : '') + '">' + f(t) + '</b></div>';
+      var tot = u!=null&&t!=null?u+t:0, pu = tot > 0 ? u / tot * 100 : 0, f = function (v) { return v==null?'—':b[2] === '%' ? Math.round(v) + '%' : b[2] === 2 ? num(v, 2) : num(v, 0); };
+      return mcSplitOn() || !tot ? mcSplitRow(b, u, t, f, mineHome == null ? null : !!mineHome) : '<div class="mtc-bar"><b class="' + (u > t ? 'mlead' : '') + '">' + f(u) + '</b><span class="tr l"><i style="width:' + pu.toFixed(0) + '%"></i></span><em>' + b[1] + '</em><span class="tr r"><i style="width:' + (tot>0?100-pu:0).toFixed(0) + '%"></i></span><b class="' + (t > u ? 'mlead' : '') + '">' + f(t) + '</b></div>';
     }).join('');
     // bars-wait-v1 (버밍엄 링컨전 1/23: FM ran two more days straight after full time; for ~2 min the report said '받지 못했어요' though the
     // stats came at the next read): a match newer than FM's last result is still being read
@@ -26012,10 +26029,11 @@
     return (d.squad || []).filter(function (p) { return p.name; }).map(function (p) { var t = by[p.name] || {}, h = (S.r[p.name] || []).slice(-28).map(function (x) { return x[1]; });
       return { p: p, t: t, rating: t.rating != null ? t.rating : null, hist: h, sharp: t.sharp != null ? t.sharp : p.sharp, cond: p.cond, mr: mr[p.name] || null }; });
   }
-  function trBar(txt, f) { f = Math.max(0, Math.min(1, +f || 0)); return '<em class="trn-bv">' + txt + '</em><u class="trn-bar"><u style="width:' + Math.round(f * 100) + '%"></u></u>'; }
+  function trBar(txt, f) { f = Math.max(0, Math.min(1, +f || 0)); return '<em class="trn-bv" title="'+esc(txt)+'">' + txt + '</em><u class="trn-bar"><u style="width:' + Math.round(f * 100) + '%"></u></u>'; }
   function trRateCls(v) { return v == null ? '' : v >= 7.5 ? 'ok' : v <= 6.5 ? 'bad' : v < 7 ? 'warn' : ''; }
   function trSpark(h) {
     if (!h || h.length < 2) return '<span class="trn-sp none"></span>';
+    if(window.YG.charts)return YG.charts.spark(h,{label:'최근 평점'}).replace('gc-spark','gc-spark trn-sp');
     var W = 64, H = 18, lo = 5.5, hi = 9, x = function (i) { return (i * (W - 2) / (h.length - 1) + 1).toFixed(1); }, y = function (v) { return (H - 1 - (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * (H - 2)).toFixed(1); };
     return '<svg class="trn-sp ' + (h[h.length - 1] - h[0] >= 0.15 ? 'up' : h[h.length - 1] - h[0] <= -0.15 ? 'dn' : 'fl') + '" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" aria-hidden="true"><path d="' + h.map(function (v, i) { return (i ? 'L' : 'M') + x(i) + ' ' + y(v); }).join(' ') + '"/></svg>';
   }
@@ -29641,7 +29659,9 @@
   function pfClamp(box, x, y) { box.style.translate = '0px 0px'; var r = box.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight, m = 8;
     x = Math.max(m - r.left, Math.min(W - m - r.right, x)); y = Math.max(m - r.top, Math.min(H - m - r.bottom, y)); box.style.translate = Math.round(x) + 'px ' + Math.round(y) + 'px'; return [x, y]; }
   function pfApply(ov) {
-    if (!ov || ov.nodeType !== 1 || ov._pf || !v6On()) return; var cn = String(ov.className || ''); if (!PF_OV.test(cn) || PF_SKIP.test(cn)) return;
+    if (!ov || ov.nodeType !== 1 || ov._pf || !v6On()) return; var cn = String(ov.className || '');
+    if (/(?:-ov|-pop|pm-dialog|celebrate|packpop|modal|ypo)(?: |$)/.test(cn)) dialogGraphics();
+    if (!PF_OV.test(cn) || PF_SKIP.test(cn)) return;
     var box = ov.querySelector(':scope > [class*="-box"], :scope > .card, :scope > div'); if (!box) return; ov._pf = 1; ov.classList.add('pf-on');
     var br = box.getBoundingClientRect(), w = br.width, H = window.innerHeight, cap = w >= 900 ? 860 : w >= 560 ? 720 : 0, cs = getComputedStyle(box);
     var room = H - Math.max(20, br.top) - 20, own = cs.overflow === 'hidden' || /flex|grid/.test(cs.display);   // a window that lays out its own scrolling list keeps it

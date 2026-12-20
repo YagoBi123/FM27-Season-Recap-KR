@@ -250,8 +250,11 @@ namespace SeasonReview
         // and this tiny immutable line series are retained, never the FM data.
         private void RxCoverPath(VisualElement plot, int[] points, int ceiling, Color ink)
         {
-            if (points.Length < 2) return;
-            float pen = RxUnit(2f);
+            if (points.Length < 2 || ceiling <= 0) return;
+            float px = RxUnit(1f);
+            var values = new float[points.Length];
+            for (int i = 0; i < values.Length; i++) values[i] = 1f - points[i] / (float)ceiling;
+            Color wash = ChartWash(ink), grid = RxSurface.CardBorder;
             bool failed = false;
             var group = _rxBinding;
             void Collapse()
@@ -263,23 +266,30 @@ namespace SeasonReview
                 var draw = DelegateSupport.ConvertDelegate<Il2CppSystem.Action<MeshGenerationContext>>(
                     new Action<MeshGenerationContext>(ctx =>
                     {
-                        if (failed) return;
+                        if (failed || group?.Retired == true) return;
                         try
                         {
                             var painter = ctx.painter2D;
                             var r = plot.contentRect;
-                            if (painter == null || r.width <= 6f || r.height <= 6f) return;
-                            painter.strokeColor = ink;
-                            painter.lineWidth = pen;
-                            painter.BeginPath();
-                            painter.MoveTo(new Vector2(3f, r.height - 3f));
-                            for (int i = 0; i < points.Length; ++i)
+                            bool mini = r.height < 45f * px;
+                            float pad = (mini ? 3f : 6f) * px;
+                            float w = r.width - pad * 2f, h = r.height - pad * 2f;
+                            if (painter == null || !(w > 0f && h > 0f)) return;
+                            if (!mini)
                             {
-                                float x = 3f + (r.width - 6f) * (i + 1) / points.Length;
-                                float y = 3f + (r.height - 6f) * (1f - (float)points[i] / ceiling);
-                                painter.LineTo(new Vector2(x, y));
+                                painter.strokeColor = grid;
+                                painter.lineWidth = px;
+                                painter.BeginPath();
+                                for (int j = 0; j <= 2; j++)
+                                {
+                                    float y = pad + h * j / 2f;
+                                    painter.MoveTo(new Vector2(pad, y));
+                                    painter.LineTo(new Vector2(pad + w, y));
+                                }
+                                painter.Stroke();
                             }
-                            painter.Stroke();
+                            ChartTrace(ctx, values, pad, w / (values.Length - 1), pad, h, px, ink,
+                                mini ? default : wash, -1, mini);
                         }
                         catch (Exception)
                         {

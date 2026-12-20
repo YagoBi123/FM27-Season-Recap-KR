@@ -116,7 +116,7 @@
 			const text=x=>x==null?'–':k==='ExpectedGoals'?x.toFixed(2):x+(/Possession|Percentage/.test(k)?'%':'');
 			if(gfx()){
 				const ratio=a!=null&&b!=null&&a>=0&&b>=0&&a+b?' style="--split:'+100*a/(a+b)+'%"':'';
-				return '<div'+ratio+'><b>'+text(a)+'</b><em>'+label+'</em><b>'+text(b)+'</b></div>';
+				return '<div'+(window.YG.charts?.split(a,b,label,text(a),text(b))??ratio)+'><b>'+text(a)+'</b><em>'+label+'</em><b>'+text(b)+'</b></div>';
 			}
 			return '<div><b>'+text(a)+'</b>'+part(a)+'<em>'+label+'</em>'+part(b)+'<b>'+text(b)+'</b></div>';
 		}).join('');

@@ -10,7 +10,7 @@ namespace SeasonReview {
         private const int RecapMaxMatches = 5;
         private sealed class RecapHtSnap {
             public string MatchPair, ScoreLine, BestName, BestVal, WarnName, WarnVal, SubsLine;
-            public readonly List<(string Label, string Home, string Away, int HomePct, bool HomeLead, bool AwayLead)> Stats = new(4);
+            public readonly List<(string Label, string Home, string Away, (float Home, float Away) Extent, bool HomeLead, bool AwayLead)> Stats = new(4);
         }
         private sealed class RecapMatchEntry {
             public string Key, PairKey, HomeClub, AwayClub, ResText, ScoreLine, OppLine, DateText, Comp, MomName, MomVal, AttLine;
@@ -83,7 +83,7 @@ namespace SeasonReview {
                 var def = HtStatDefs[i];
                 var stat = HtStatOf(d, i);
                 if (!stat.Any) continue;
-                snap.Stats.Add((def.Label, StatSide(stat, true), StatSide(stat, false), HtBarPercent(stat),
+                snap.Stats.Add((def.Label, StatSide(stat, true), StatSide(stat, false), ChartExtents(stat),
                     c.MineHome && stat.HomeLead, !c.MineHome && stat.AwayLead));
             }
             PickHtPlayers(d == null ? null : (c.MineHome ? d.hMen : d.aMen), out var best, out var warn);
@@ -195,15 +195,21 @@ namespace SeasonReview {
                 var hHead = MakeFtRow(); var hTitle = GoalLabel("전반 종료 요약", 18f, look.Accent, bold: true); hTitle.style.flexGrow = new StyleFloat(1f);
                 hHead.Add(hTitle); hHead.Add(GoalLabel(e.Ht.ScoreLine, 18f, look.Text, bold: true)); htBox.Add(hHead);
                 if (e.Ht.Stats.Count > 0) {
-                    htBox.Add(MakeFtSep(look)); Color hBar = e.MineHome ? look.Accent : look.OpponentEdge, aBar = e.MineHome ? look.OpponentEdge : look.Accent;
+                    htBox.Add(MakeFtSep(look)); Color hBar = e.MineHome ? look.Accent : ChartOpponent(look), aBar = e.MineHome ? ChartOpponent(look) : look.Accent;
                     for (int i = 0; i < e.Ht.Stats.Count; i++) {
                         var st = e.Ht.Stats[i]; var sw = new VisualElement { pickingMode = PickingMode.Ignore }; if (i > 0) sw.style.marginTop = new StyleLength(5f);
                         var nums = MakeFtRow(); Try(() => nums.style.justifyContent = new StyleEnum<Justify>(Justify.SpaceBetween));
                         nums.Add(GoalLabel(st.Home, 18f, st.HomeLead ? look.Accent : look.Text, bold: true)); nums.Add(GoalLabel(st.Label, 18f, look.Dim, bold: false)); nums.Add(GoalLabel(st.Away, 18f, st.AwayLead ? look.Accent : look.Text, bold: true));
-                        var trk = MakeFtRow(); trk.style.height = new StyleLength(5f); trk.style.marginTop = new StyleLength(2f);
-                        var bL = new VisualElement { pickingMode = PickingMode.Ignore }; bL.style.height = new StyleLength(7f); bL.style.marginRight = new StyleLength(0f); bL.style.backgroundColor = new StyleColor(hBar); bL.style.width = new StyleLength(new Length(st.HomePct < 0 ? 0 : st.HomePct, LengthUnit.Percent)); Round(bL, 2f);
-                        var bR = new VisualElement { pickingMode = PickingMode.Ignore }; bR.style.height = new StyleLength(7f); bR.style.backgroundColor = new StyleColor(aBar); bR.style.width = new StyleLength(new Length(st.HomePct < 0 ? 0 : 100 - st.HomePct, LengthUnit.Percent)); Round(bR, 2f);
-                        bL.style.flexShrink = bR.style.flexShrink = new StyleFloat(1f);
+                        var trk = MakeFtRow();
+                        trk.style.height = new StyleLength(7f);
+                        trk.style.backgroundColor = new StyleColor(look.Cell);
+                        var bL = new VisualElement { pickingMode = PickingMode.Ignore };
+                        var bR = new VisualElement { pickingMode = PickingMode.Ignore };
+                        bL.style.height = bR.style.height = new StyleLength(7f);
+                        bL.style.backgroundColor = new StyleColor(hBar);
+                        bR.style.backgroundColor = new StyleColor(aBar);
+                        int stamp = -1;
+                        ChartPair(bL, bR, st.Extent, ref stamp);
                         trk.Add(bL); trk.Add(bR); sw.Add(nums); sw.Add(trk); htBox.Add(sw);
                     }
                 }

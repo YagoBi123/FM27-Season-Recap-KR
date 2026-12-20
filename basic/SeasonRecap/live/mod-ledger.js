@@ -213,8 +213,10 @@
     var L = R.filter(pass).sort(function (a, b) { var pa = a.t === 'past' ? 1 : 0, pb = b.t === 'past' ? 1 : 0; return pa - pb || (a.t === 'loan') - (b.t === 'loan') || String(b.date || b.y || '').localeCompare(String(a.date || a.y || '')); });
     if (!L.length) return '<p class="empty">' + (UI.f === 'all' ? '영입 · 방출이 생기면 여기에 쌓여요. 시즌이 지나도 계속 추적해요.' : '이 칸에 해당하는 기록이 아직 없어요.') + '</p>';
     var g0 = null, h = '';
+    const fees=L.slice(0,120).filter(r=>r.t==='in'||r.t==='out'||r.t==='past');
+    const max=Math.max(0,...fees.map(r=>+r.amt||0));
     L.slice(0, 120).forEach(function (r) { var g = group(r, d); if (g !== g0) { h += '<div class="lgx-gh">' + esc(g) + '</div>'; g0 = g; }
-      h += '<div class="lgx-row' + (UI.sel === r.k ? ' on' : '') + '" data-lgxsel="' + esc(r.k) + '">' + face(r.id, r.n) + '<span class="lgx-nm"><b>' + esc(r.n) + '</b><small>' + esc(sub(r)) + '</small></span>' + tag(r) + '</div>'; });
+      h += '<div class="lgx-row' + (UI.sel === r.k ? ' on' : '') + '" data-lgxsel="' + esc(r.k) + '">' + face(r.id, r.n) + '<span class="lgx-nm"><b>' + esc(r.n) + '</b><small>' + (Y.charts&&max&&r.amt>0&&fees.includes(r)?Y.charts.cell(r.amt,max,{label:'표시된 거래 내 이적료 · '+r.n,text:sub(r)}):esc(sub(r))) + '</small></span>' + tag(r) + '</div>'; });
     return h;
   }
 

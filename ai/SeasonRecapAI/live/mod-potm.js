@@ -195,7 +195,7 @@
       p.base = pmRound(pmScore(p), 1000); high = Math.max(high, p.base); low = Math.min(low, p.base); best = Math.max(best, p.votes);
     });
     eligible.forEach(function (p) {
-
+      // The existing fan poll records percentages (100 votes per match) and the manager's one pick.
       var w = best ? PM_WEIGHT.fan : 0, fan = best ? low + p.votes / best * Math.max(1, high - low) : 0;
       p.score = pmRound((1 - w) * p.base + w * fan, 1000); p.stat = pmStat(p);
     });
@@ -251,7 +251,7 @@
     return { key: key, label: PM_LABEL[key], title: league ? '리그 Top 10' : '팀 안 순위', league: league, rows: rows };
   }
 
-
+  // The only new persisted state is the career's {YYYY-MM: award} map.
   var esc = Y.esc, dlg = null, picked = 'kp', scanned = '';
   function storeKey(d) { return Y.careerKey(d, 'potm'); }
   function book(d) {

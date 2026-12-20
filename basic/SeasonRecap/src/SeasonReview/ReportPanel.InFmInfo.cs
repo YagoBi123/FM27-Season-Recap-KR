@@ -531,8 +531,8 @@ namespace SeasonReview
                 var bars = _infoBarTracks[i] = new VisualElement { pickingMode = PickingMode.Ignore };
                 _infoComparable[i] = true;
                 bars.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
-                bars.style.height = new StyleLength(3.5f);
-                bars.style.marginTop = new StyleLength(1.5f);
+                bars.style.height = new StyleLength(4.5f);
+                bars.style.marginTop = new StyleLength(.5f);
                 var leftTrack = BuildBarTrack(look.CloseBg, rightMargin: 3f, leftMargin: 0f, alignEnd: true, out _infoBarH[i]);
                 var rightTrack = BuildBarTrack(look.CloseBg, rightMargin: 0f, leftMargin: 3f, alignEnd: false, out _infoBarA[i]);
                 bars.Add(leftTrack); bars.Add(rightTrack);
@@ -633,11 +633,9 @@ namespace SeasonReview
                 _infoComparable[i] = stat.Both;
                 _infoBarTracks[i].style.opacity = stat.Both ? 1f : 0f;
             }
-            // Each half is flex-sized. Changing the width needs no re-read of match data.
-            double sum = Math.Max(.001, stat.Home + stat.Away);
-            bool compare = stat.Both && (stat.Home > 0 || stat.Away > 0);
-            float hw = compare ? Mathf.Clamp01((float)(stat.Home / sum)) * 100f : 0f;
-            float aw = compare ? Mathf.Clamp01((float)(stat.Away / sum)) * 100f : 0f;
+            // Each fill has its own half-track with a shared centre.
+            var extent = ChartExtents(stat);
+            float hw = extent.Home * 100f, aw = extent.Away * 100f;
             if (hw != _infoBarHWidth[i]) { _infoBarHWidth[i] = hw; _infoBarH[i].style.width = new StyleLength(Length.Percent(hw)); }
             if (aw != _infoBarAWidth[i]) { _infoBarAWidth[i] = aw; _infoBarA[i].style.width = new StyleLength(Length.Percent(aw)); }
             if (_infoBarHCol[i] != home) { _infoBarHCol[i] = home; _infoBarH[i].style.backgroundColor = new StyleColor(home); }
@@ -697,8 +695,8 @@ namespace SeasonReview
             Color leadCol = look.Id == "g" || look.Broadcast7 ? look.Accent : look.Text;
             Color trailCol = look.Id == "g" ? look.Text : look.Dim;
             Color tieCol = look.Id == "muk" ? Color.Lerp(look.Dim, look.Text, .55f) : look.Dim;
-            Color home = mineHome ? look.Accent : look.OpponentEdge;
-            Color away = mineHome ? look.OpponentEdge : look.Accent;
+            Color home = mineHome ? look.Accent : ChartOpponent(look);
+            Color away = mineHome ? ChartOpponent(look) : look.Accent;
 
             for (int i = 0; i < InfoMaxStats; i++)
             {
@@ -910,9 +908,9 @@ namespace SeasonReview
                 var bars = _infoBarTracks[i] = new VisualElement { pickingMode = PickingMode.Ignore };
                 _infoComparable[i] = true;
                 bars.style.flexDirection = FlexDirection.Row;
-                bars.style.height = IbPx(3f);
+                bars.style.height = IbPx(4f);
                 bars.style.flexShrink = 0f;
-                bars.style.marginBottom = IbPx(1f);
+                bars.style.marginBottom = 0f;
                 bars.Add(BuildBarTrack(look.Cell, IbPx(2f), 0f, true, out _infoBarH[i]));
                 bars.Add(BuildBarTrack(look.Cell, 0f, IbPx(2f), false, out _infoBarA[i]));
                 stat.Add(bars);
@@ -1062,7 +1060,7 @@ namespace SeasonReview
             track.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
             track.style.marginRight = new StyleLength(rightMargin);
             track.style.marginLeft = new StyleLength(leftMargin);
-            float height = _infoBuiltLookB ? IbPx(3f) : 3.5f;
+            float height = _infoBuiltLookB ? IbPx(4f) : 4.5f;
             track.style.backgroundColor = new StyleColor(bg); track.style.height = new StyleLength(height); Round(track, 2f);
             if (alignEnd) Try(() => track.style.justifyContent = new StyleEnum<Justify>(Justify.FlexEnd));
             fill = new VisualElement { pickingMode = PickingMode.Ignore }; fill.style.height = new StyleLength(height); fill.style.width = new StyleLength(0f); Round(fill, 2f);

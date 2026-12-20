@@ -210,10 +210,15 @@
       return '<button type="button" data-ld71-sort="'+k+'" title="'+label+' 정렬" aria-label="'+label+' 정렬">'+name+
         (s.order===k ? (s.dir===1?'↑':'↓') : '')+'</button>';
     }).join('');
+    const kit=document.documentElement.dataset.y7skin==='yagobi-seven'&&Y.charts;
+    const maxima=new Map();
+    if(kit)for(const k of metrics)if(k!=='pos')maxima.set(k,Math.max(0,...pool.map(r=>r[k]).filter(Number.isFinite)));
     const rows=page.map((r,i)=>{
       const cells=columns.map(k=>{
         const value=k==='name' || k==='position' || k==='number' ? r[k] || '—' : m.fmt(k,r[k]);
-        return '<span'+(k===s.order ? ' class="ld71-order"' : '')+'>'+esc(value)+'</span>';
+        const bar=maxima.get(k)>0&&Number.isFinite(r[k])&&r[k]>=0?
+          kit.cell(r[k],maxima.get(k),{text:value,label:r.name+' · '+fields[k][0],unit:fields[k][3]||''}):esc(value);
+        return '<span'+(k===s.order ? ' class="ld71-order"' : '')+'>'+bar+'</span>';
       }).join('');
       return '<button type="button" class="ld71-row'+m.tone(r)+'" aria-pressed="'+(r===selected)+'" data-ld71-select="'+i+
         '" title="'+esc(r.name)+' 선택">'+cells+'</button>';

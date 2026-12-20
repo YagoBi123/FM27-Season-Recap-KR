@@ -1186,7 +1186,9 @@ namespace SeasonReview
 
         private void ShowFtGroundStats(InFmLook look)
         {
-            if (look.Id != "g")
+            // Full-width result headers keep their single line. Use the existing
+            // two-row body grid in the broadcast skin and the stadium set.
+            if (look.Id != "g" && !(look.Broadcast7 && _ftShotsLbl != null))
             {
                 if (_ftGroundGrid != null)
                 {
@@ -1209,15 +1211,15 @@ namespace SeasonReview
                     cell.style.width = new StyleLength(Length.Percent(50));
                     cell.style.minWidth = 8.1f * fs;
                     cell.style.flexGrow = 1;
-                    Pad(cell, 3 * u, u);
+                    Pad(cell, 3 * u, .5f * u);
                     var nums = _ftGroundNum[i] = GoalLabel("", fs, look.Text, bold: true);
                     nums.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
                     cell.Add(nums);
                     var track = MakeFtRow();
-                    track.style.height = 3 * u;
+                    track.style.height = 4 * u;
                     _ftGroundH[i] = BandBox(track);
                     _ftGroundA[i] = BandBox(track);
-                    _ftGroundH[i].style.height = _ftGroundA[i].style.height = 3 * u;
+                    _ftGroundH[i].style.height = _ftGroundA[i].style.height = 4 * u;
                     _ftGroundWidths[i] = -1;
                     cell.Add(track);
                     grid.Add(cell);
@@ -1232,8 +1234,9 @@ namespace SeasonReview
                 SetFtText(_ftGroundNum[i], stat.Any
                     ? StatSide(stat, true) + "  " + title + "  " + StatSide(stat, false)
                     : title + " · 기록 대기");
-                _ftGroundH[i].style.backgroundColor = new StyleColor(_ftGroundMineHome ? look.Accent : look.OpponentEdge);
-                _ftGroundA[i].style.backgroundColor = new StyleColor(_ftGroundMineHome ? look.OpponentEdge : look.Accent);
+                _ftGroundNum[i].style.color = new StyleColor(look.Text);
+                _ftGroundH[i].style.backgroundColor = new StyleColor(_ftGroundMineHome ? look.Accent : ChartOpponent(look));
+                _ftGroundA[i].style.backgroundColor = new StyleColor(_ftGroundMineHome ? ChartOpponent(look) : look.Accent);
                 GroundBarPair(_ftGroundH[i], _ftGroundA[i], stat, ref _ftGroundWidths[i]);
             }
         }

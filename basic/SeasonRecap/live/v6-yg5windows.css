@@ -1,28 +1,30 @@
 html.y7-window{
 --y7-w-navy:#121822;--y7-w-base:#202735;--y7-w-accent:#4b78b5;--y7-w-gold:#ffbf38;--y7-w-ink:#f6fbff;--y7-w-sub:#d1e1ed;--y7-w-line:#394253;--y7-w-r:3px;--y7-w-band:linear-gradient(108deg,var(--y7-w-navy) 52%,var(--y7-w-accent) 52% 53%,var(--y7-w-base) 53%);
-&[data-y7skin=yagobi-seven]{--y7-w-accent:var(--y7-w-gold);--y7-w-band:linear-gradient(111deg,color-mix(in srgb,var(--g-club,#245486) 46%,#111827) 43%,#1f2838 43.2%)}
+&[data-y7skin=yagobi-seven]{--y7-w-accent:var(--y7-w-gold);--y7-w-band:linear-gradient(111deg,color-mix(in srgb,var(--g-club,#245486) 46%,#111827) 43%,#1f2838 43.2%);
+#y7Window{.y7-grab{& i{width:5px;height:15px;transform:skew(-17deg);background:var(--y7-w-gold);box-shadow:4px 0 #f8c34144}
+& strong{font-weight:800;letter-spacing:.02em}}
+& button[data-y7w]{border-radius:2px}}}
 &[data-y7skin=split-time]{--y7-w-navy:#14215e;--y7-w-base:#1a2871;--y7-w-accent:#465ded;--y7-w-gold:#ffc2a9;--y7-w-line:#5869b8;--y7-w-r:2px;--y7-w-band:linear-gradient(113deg,#283ca7 0 42%,#4055cf 42% 46%,#192766 46% 49%,#334bc8 49% 51%,#111e55 51%)}
 &[data-y7skin=season-pass]{--y7-w-navy:#123936;--y7-w-base:#16332f;--y7-w-accent:#19695f;--y7-w-gold:#ffcc72;--y7-w-line:#4a7366;--y7-w-r:12px;--y7-w-band:radial-gradient(circle at 0 50%,#0b1516 4px,transparent 5px),linear-gradient(90deg,#134c46 0 52%,#112d2b 52%)}
 &[data-y7skin=claude-classic]{--y7-w-navy:#171717;--y7-w-base:#232323;--y7-w-accent:#705322;--y7-w-line:#4f4e49;--y7-w-r:6px;--y7-w-band:linear-gradient(90deg,#292620,#191919)}
 &[data-y7skin=ink-seven]{--y7-w-navy:#20211f;--y7-w-base:#2b2c29;--y7-w-accent:#87503b;--y7-w-gold:#efc477;--y7-w-ink:#fcf7e9;--y7-w-sub:#d0ccbf;--y7-w-line:#49483f}
 &[data-y7skin=pixel-town]{--y7-w-navy:#281b3a;--y7-w-base:#382650;--y7-w-accent:#875678;--y7-w-gold:#ffe177;--y7-w-ink:#fff6e4;--y7-w-sub:#d7c5da;--y7-w-line:#684d77;--y7-w-r:1px}
 & body #y7Window:not([hidden]){position:fixed!important;z-index:2147483000;top:0;left:0;translate:var(--y7-x,0px) var(--y7-y,0px);display:flex!important;align-items:center;gap:1px;padding:0 7px 0 9px;height:32px;box-sizing:border-box;border:1px solid var(--y7-w-line);border-bottom:2px solid var(--y7-w-accent);border-radius:var(--y7-w-r) var(--y7-w-r) 0 0;background:var(--y7-w-band)!important;color:var(--y7-w-ink)!important;font:650 13px/1.2 Pretendard,"Malgun Gothic",sans-serif;letter-spacing:-.2px;pointer-events:auto!important;user-select:none;touch-action:none;overflow:hidden;max-width:100vw}
-& #y7Window .y7-grab{
+#y7Window .y7-grab{
 display:flex;align-items:center;gap:7px;flex:1;height:100%;min-width:0;cursor:grab;touch-action:none;
 &:active{cursor:grabbing}
 & strong{font:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 & i{width:8px;height:12px;flex:none;background:radial-gradient(circle,var(--y7-w-gold) 1px,transparent 1.2px) 0 0/4px 4px}}
 &[data-y7skin=split-time] #y7Window .y7-grab i{transform:skew(-19deg);background:#ff997b}
 &[data-y7skin=season-pass] #y7Window .y7-grab{border-right:1px dashed #eace89}
-& body #y7Window{
-& button[data-y7w]{all:unset;display:grid;place-items:center;box-sizing:border-box;width:30px;height:28px;flex:none;cursor:pointer;color:var(--y7-w-ink)!important;border-radius:4px;-webkit-app-region:no-drag}
-& button[data-y7w]:is(:hover,:focus-visible){color:#101926!important;background:var(--y7-w-gold)!important;outline:1px solid #fff;outline-offset:-1px}
-& button[data-y7w=close]:is(:hover,:focus-visible){background:#a8213b!important;color:white!important}}
-& #y7Window svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;width:17px;height:17px}
-& #view-mini{padding-top:32px!important;box-sizing:border-box}
-&.y7-fold #y7Window:not([hidden]){border-radius:var(--y7-w-r);border-color:var(--y7-w-gold)}
+& body #y7Window button[data-y7w]{
+all:unset;display:grid;place-items:center;box-sizing:border-box;width:30px;height:28px;flex:none;cursor:pointer;color:var(--y7-w-ink)!important;border-radius:4px;-webkit-app-region:no-drag;
+&:is(:hover,:focus-visible){color:#101926!important;background:var(--y7-w-gold)!important;outline:1px solid #fff;outline-offset:-1px}
+&[data-y7w=close]:is(:hover,:focus-visible){background:#a8213b!important;color:white!important}}
+#y7Window svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;width:17px;height:17px}
+#view-mini{padding-top:32px!important;box-sizing:border-box}
 &:is(.y7-fold,.y7-closed) body :is(#ovRoot,#view-mini,#ovEditSize){display:none!important}
-& #ovRoot *{&, &::before,&::after{animation-iteration-count:1!important}}
+#ovRoot *,&[data-y7window=mini] body *{&,&::before,&::after{animation-iteration-count:1!important}}
 & body:not(.ysw-ovset) #ovRoot{
 --yg-paper:var(--y7-w-navy);--yg-inset:var(--y7-w-base);--yg-head:var(--yg-inset);--yg-headink:var(--y7-w-ink);
 --yg-rim:var(--y7-w-line);--yg-key:var(--y7-w-gold);--yg-lead:var(--yg-key);--yg-assist:#a7dafa;
@@ -32,32 +34,32 @@ display:flex;align-items:center;gap:7px;flex:1;height:100%;min-width:0;cursor:gr
 --yg-alt:color-mix(in srgb,var(--yg-paper) 94%,white)}
 & body:not(.ysw-ovset,.ysw-ovchat) #ovRoot :is(.ovf-h,.ov-ch),
 & body:not(.ysw-ovset,[data-ys-pp]) #ovRoot .pp-grab,
-& #ovRoot :is(.ov-move,.gs-mv,.fjw-mv,.gw-mv,.rep-fold,.ht-hd),
-& #view-mini :is(.mini-head2,.tiny .t-top){background:var(--y7-w-band)!important;color:var(--y7-w-ink)!important;border-color:var(--y7-w-line)!important}
+#ovRoot :is(.ov-move,.gs-mv,.fjw-mv,.gw-mv,.rep-fold,.ht-hd),
+#view-mini :is(.mini-head2,.tiny .t-top){background:var(--y7-w-band)!important;color:var(--y7-w-ink)!important;border-color:var(--y7-w-line)!important}
 & body:not(.ysw-ovset,.ysw-ovchat) #ovRoot :is(.ovf-list,.ov-coach,.ov-fan),
 & body:not(.ysw-ovset,[data-ys-top],.ysw-ovtop) #ovRoot .pp-info,
 & body:not(.ysw-ovset) #ovRoot #ovStrip,
-& #ovRoot :is(.ht-pop,.ht-box,.gw-concede),
-& #view-mini :is(.tiny,.mini-card,.mini-hero){color:var(--y7-w-ink)!important;background-color:var(--y7-w-navy)!important;border-color:var(--y7-w-line)!important;border-radius:var(--y7-w-r)!important;font-variant-numeric:tabular-nums}
+#ovRoot :is(.ht-pop,.ht-box,.gw-concede),
+#view-mini :is(.tiny,.mini-card,.mini-hero){color:var(--y7-w-ink)!important;background-color:var(--y7-w-navy)!important;border-color:var(--y7-w-line)!important;border-radius:var(--y7-w-r)!important;font-variant-numeric:tabular-nums}
 & body:not(.ysw-ovset,[data-ys-goal],.ysw-ovgoal) #ovRoot .gw.gs-band:not([class*=" gi-"]){
 --g1:var(--y7-w-navy);--g2:var(--y7-w-base);--gt:var(--y7-w-ink);--p2:var(--y7-w-gold);--pt:#101926;
-& .gw-mean{background:var(--p2)!important;color:var(--pt)!important}}
+.gw-mean{background:var(--p2)!important;color:var(--pt)!important}}
 & body:not(.ysw-ovset,[data-ys-goal],.ysw-ovgoal) #ovRoot .fjq.g1,
 & body:not(.ysw-ovset,[data-ys-scorer],.ysw-ovfjc) #ovRoot .fjq:not(.g1){
 background:var(--yg-paper);color:var(--yg-ink);border-color:var(--yg-rule);
-& :is(.m,.r i,.fjq-l2,.fjq-l1 .f){color:var(--yg-sub)}
-& :is(.r b.on,.fjq-l1 b,.fjq-l1 .a){color:var(--yg-key)}
-& :is(.m em,.fjq-mn,.fjq-tm i){background:var(--yg-key);color:var(--yg-inv)}}
+:is(.m,.r i,.fjq-l2,.fjq-l1 .f){color:var(--yg-sub)}
+:is(.r b.on,.fjq-l1 b,.fjq-l1 .a){color:var(--yg-key)}
+:is(.m em,.fjq-mn,.fjq-tm i){background:var(--yg-key);color:var(--yg-inv)}}
 & body:not([data-ys-scorer],.ysw-ovfjc) #ovRoot .f7.fjc{
 --gold:var(--y7-w-gold);--mist:var(--y7-w-sub);--edge:1px solid var(--y7-w-line);
 background:var(--y7-w-navy);color:var(--y7-w-ink);
-& :is(.f7head,.fjc-bt,.f7charts,.f7tiles,.f7rank){background:var(--y7-w-base)}}
-& #ovRoot.repw .ht-pop{--tx:var(--yg-ink);--mu:var(--yg-sub);--ln:var(--yg-rule);--cd:var(--yg-paper);--cd2:var(--yg-inset)}
+:is(.f7head,.fjc-bt,.f7charts,.f7tiles,.f7rank){background:var(--y7-w-base)}}
+#ovRoot.repw .ht-pop{--tx:var(--yg-ink);--mu:var(--yg-sub);--ln:var(--yg-rule);--cd:var(--yg-paper);--cd2:var(--yg-inset)}
 & body:not(.ysw-ovset,[data-ys-top],.ysw-ovtop,.ysw-ovrank) #ovRoot .gs-live.gt:not(.ys-other){
 --ga:var(--yg-key);--pn-bg:var(--yg-paper);background:var(--yg-paper)!important;color:var(--yg-ink)!important;
-& .gt-tab{background:var(--yg-head)!important}}
-& #ovRoot [data-ovgear]{display:none!important}
-& #y7MiniOptions{
+.gt-tab{background:var(--yg-head)!important}}
+#ovRoot [data-ovgear]{display:none!important}
+#y7MiniOptions{
 &:not([hidden]){position:fixed;z-index:2147483001;top:32px;right:3px;display:flex;gap:4px;padding:5px;background:var(--y7-w-navy);border:1px solid var(--y7-w-line);border-radius:var(--y7-w-r)}
 & button{font-size:13px;padding:6px;background:var(--y7-w-base);color:var(--y7-w-ink);border:1px solid var(--y7-w-line)}
 & button:hover{border-color:var(--y7-w-gold)}}
@@ -65,19 +67,19 @@ background:var(--y7-w-navy);color:var(--y7-w-ink);
 &.goalwin #ovRoot#ovRoot.gwin{bottom:32px!important}
 & body:not(.ysw-ovset,[data-ys-top],.ysw-ovtop,[data-ys-other]) #ovRoot .pn4{
 --pn-rival:var(--yg-assist);--pn-save:var(--yg-good)}
-& body:not(.ysw-ovset,.ysw-ovchat) #ovRoot #ovChat .ov-coach{
-&.old,& .ov-ch :is(b,small,time){color:var(--yg-ink)!important;opacity:1!important}}
-&[data-y7window=mini] body *{&,&::before,&::after{animation-iteration-count:1!important}}
-&.y7-fold #y7Window [data-y7w=fold]{background:var(--y7-w-accent)}
-&.y7-fold #y7Window .y7-grab i{width:3px;background:#fc6;box-shadow:5px 0 #fc6}
+&.y7-fold #y7Window{
+&:not([hidden]){border-radius:var(--y7-w-r);border-color:var(--y7-w-gold)}
+[data-y7w=fold]{background:var(--y7-w-accent)}
+.y7-grab i{width:3px;background:#fc6;box-shadow:5px 0 #fc6}}
 &.overlay[data-y7window=note] #ovRoot#ovRoot.gsroot{translate:calc(var(--y7-x,0px) / var(--gsz,1)) calc((32px + var(--y7-y,0px)) / var(--gsz,1))!important}
 &[data-y7skin=season-pass] body:not(.ysw-ovset,.ysw-ovchat) #ovRoot #ovFan .ov-fan .ovf-row .fc-m .fc-n{color:var(--pass-ink)!important}
 &[data-y7skin=season-pass] body:not(.ysw-ovset,[data-ys-top],.ysw-ovtop,[data-ys-other]) #ovRoot .pn4-mid{
 --pn-tx:var(--pass-ink);--pn-mu:var(--pass-copy);--pn-ac:var(--pass-punch);
-& :is(.pn4-main,.pn4-ctx) :is(b,.unit,.vs){color:var(--pass-ink)!important}}
-& body:not(.ysw-ovset,.ysw-ovchat) #ovRoot {
-& #ovChat .ovf-list .fc-t{color:var(--yg-ink)!important;font-size:max(13px,1em);text-shadow:none!important}
-& :is(.ovf-h>b,.ov-ch b){color:var(--yg-key)!important}}
-& #ovRoot .fjw-mv>span{color:var(--y7-w-ink)}
-& #ovRoot .gw-concede :is(div:first-child,span){color:var(--y7-w-sub)}
+:is(.pn4-main,.pn4-ctx) :is(b,.unit,.vs){color:var(--pass-ink)!important}}
+& body:not(.ysw-ovset,.ysw-ovchat) #ovRoot{
+#ovChat .ov-coach{&.old,.ov-ch :is(b,small,time){color:var(--yg-ink)!important;opacity:1!important}}
+#ovChat .ovf-list .fc-t{color:var(--yg-ink)!important;font-size:max(13px,1em);text-shadow:none!important}
+:is(.ovf-h>b,.ov-ch b){color:var(--yg-key)!important}}
+#ovRoot .fjw-mv>span{color:var(--y7-w-ink)}
+#ovRoot .gw-concede :is(div:first-child,span){color:var(--y7-w-sub)}
 }
