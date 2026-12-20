@@ -1,0 +1,38 @@
+/* Shared frame for album games. Match overlays are rendered separately without a window. */
+#r2-stage,[data-r2-door]{--r2-gold:#ffc64b;--r2-muted:#d0cfd7;--r2-line:#4a4854;--r2-mint:#83f0c0;color:#fcfbf8;font:500 14px/1.48 "Pretendard","Malgun Gothic",sans-serif;text-align:left;letter-spacing:-.02em;color-scheme:dark}
+#r2-stage{position:fixed;inset:0;width:min(1120px,94vw);max-width:94vw;max-height:94vh;padding:0;margin:auto;overflow:hidden;border:1px solid #57545f;border-radius:21px;background:radial-gradient(ellipse 58% 62% at 15% -22%,#493627,transparent),#15151b;box-shadow:0 24px 100px #000c}
+#r2-stage::backdrop{background:rgba(5,6,12,.78);backdrop-filter:blur(4px)}
+#r2-stage *,[data-r2-door] *{box-sizing:border-box}
+#r2-stage button,[data-r2-door] button,#r2-stage select{font:inherit;cursor:pointer}
+#r2-stage button:focus-visible,#r2-stage select:focus-visible,[data-r2-door] button:focus-visible{outline:2px solid #ffe28a;outline-offset:2px}
+#r2-stage button:disabled{cursor:default}
+#r2-stage [hidden]{display:none!important}
+.r2-shell{display:flex;flex-direction:column;max-height:calc(94vh - 3px);padding:24px 28px 26px;gap:17px}
+.r2-head{display:flex;align-items:center;gap:14px}
+.r2-head small{font-size:13px;font-weight:650;color:#d5d3d9;letter-spacing:.02em}
+#r2-heading{display:block;padding:0 0 0 13px;border-left:5px solid var(--r2-gold);font-size:clamp(23px,2.15vw,30px);line-height:1.14;font-weight:850;color:#fff;margin:9px 0 0}
+.r2-head .r2-close{display:grid;place-items:center;background:#28272f;color:#faf8f7;border:1px solid #555260;border-radius:50%;height:40px;width:40px;font:500 26px/1 Arial,sans-serif!important}
+.r2-status{margin-left:auto;max-width:400px;color:var(--r2-mint);font-weight:700}
+.r2-tabs,[data-r2-door]{display:flex;flex-wrap:wrap;gap:8px}
+[data-r2-door]{position:relative;align-items:center;margin:10px 0;grid-column:1/-1}
+[data-r2-door] button,.r2-tabs button,#r2-stage .r2-btn,#r2-stage .r2-select{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;line-height:1.3;font-weight:750;border:1px solid #555260;color:#f8f8fb;background:#2b2a33;border-radius:9px;padding:8px 14px}
+[data-r2-door] button{min-height:44px;font-size:13px;padding:9px 12px}
+[data-r2-door] button:before{content:"";display:block;width:11px;height:14px;border:1.5px solid var(--r2-gold);border-radius:2px;box-shadow:-3px 2px 0 -1px #9d7531;transform:rotate(9deg)}
+#r2-stage .r2-tabs button{font-size:14px;min-height:38px}
+#r2-stage .r2-btn:hover:not(:disabled),.r2-head .r2-close:hover,[data-r2-door] button:hover,.r2-tabs button:hover{background:#3c3944;border-color:#dbb05e}
+#r2-stage .r2-btn[aria-pressed=true],#r2-stage .r2-tabs button[aria-pressed=true]{background:#3d301e;color:#ffda81;border-color:#eabb57}
+#r2-stage .r2-btn.r2-primary{background:linear-gradient(125deg,#ffdb70,#ffbb38);color:#241603;border-color:#ffcf62;min-height:42px}
+#r2-stage .r2-btn.r2-primary:hover:not(:disabled){background:#ffe38a}
+#r2-stage .r2-btn:disabled{border-color:#54535c;background:#35343d;color:#d0cfd7;opacity:1}
+#r2-stage .r2-select{max-width:100%;padding-right:8px}
+#r2-body{min-height:0;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain}
+.r2-panel{background:#22212a;border:1px solid #45434e;padding:18px;border-radius:15px;min-width:0}
+#r2-stage .r2-title{font-size:19px;line-height:1.35;font-weight:800;margin:0;color:#fff}
+#r2-stage .r2-sub{font-size:13px;line-height:1.5;color:var(--r2-muted);margin:0}
+.r2-check{min-width:230px;display:grid;gap:7px;padding:10px 0 0;border-top:1px solid #504d56;align-self:stretch}
+.r2-check>div{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.r2-check small,.r2-check span{font-size:12px;color:#e0dfe6}
+.r2-check b{font-size:14px;color:var(--r2-mint)}
+#r2-stage .r2-check .r2-btn{font-size:13px;padding-inline:10px}
+@media(max-height:760px){.r2-shell{padding:18px 25px 21px;gap:13px}}
+@media(max-width:860px){.r2-shell{padding:14px}.r2-head small{font-size:12px}.r2-tabs{gap:5px}.r2-tabs button{padding:7px 9px}}

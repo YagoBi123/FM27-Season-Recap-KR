@@ -208,6 +208,7 @@
         league.scrollTop=own.getBoundingClientRect().top-league.getBoundingClientRect().top-league.clientHeight*.5;
       if(focus>=0)root.querySelectorAll('button')[focus]?.focus({preventScroll:true});
       root._clock=root.querySelector('.ym-score span');
+      if (!open) Y.mods.round2?.summary(root);
     }
     if(!open&&c.m&&root._clock){
       const t=c.finished?'종료':String(c.m.time||'시간 미수신');

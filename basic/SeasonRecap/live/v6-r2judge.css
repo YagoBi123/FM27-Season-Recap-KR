@@ -1,0 +1,76 @@
+/* Finished-match cards. Colour supplements each text label and numeric score. */
+#r2-stage .rj {--rj-edge:#555760;--rj-ink:#f9f7f3;--rj-mint:#88eed1;color:var(--rj-ink);font-variant-numeric:tabular-nums}
+#r2-stage .rj-head,#r2-stage .rj-actions {display:flex;align-items:center;gap:10px;justify-content:space-between}
+#r2-stage .rj-head {margin-bottom:12px}
+#r2-stage .rj-head select {max-width:73%}
+#r2-stage .rj-grid {display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px}
+#r2-stage .rj-col {display:flex;flex-direction:column;gap:10px;min-width:0;justify-content:center}
+#r2-stage .rj-col:first-child {justify-content:flex-start}
+#r2-stage .rj-col :where(p,h3) {margin:0}
+#r2-stage .rj-col :where(b,strong) {font-weight:750}
+#r2-stage .rj :is(.rj-roster,.rj-plays,.rj-table) {display:grid;gap:8px;overflow-y:auto;max-height:320px;align-content:start;padding:3px;margin:-3px}
+#r2-stage .rj-roster {grid-template-columns:repeat(3,minmax(0,1fr))}
+#r2-stage .rj-plays {grid-template-columns:repeat(2,minmax(0,1fr))}
+#r2-stage .rj :is(.rj-player,.rj-plays button,.rj-table button) {
+  font:inherit;color:var(--rj-ink);font-size:14px;display:flex;align-items:center;gap:9px;text-align:left;
+  padding:9px;min-height:70px;background:linear-gradient(120deg,#32333d,#282932);border:1px solid var(--rj-edge);border-radius:10px;
+}
+#r2-stage .rj-player:not(:disabled):hover,#r2-stage .rj-plays button:hover,#r2-stage .rj-table button:hover {border-color:#f1ca81}
+#r2-stage .rj button[aria-pressed=true],#r2-stage .rj .rj-A {background:#392f21;color:#ffda95;border-color:var(--r2-gold);opacity:1}
+#r2-stage .rj .rj-B {background:#1a3937;color:#acf6e3;border-color:#68ccba;opacity:1}
+#r2-stage .rj :is(.rj-plays,.rj-player) b {display:block;font-size:14px;line-height:1.24;overflow-wrap:anywhere}
+#r2-stage .rj-player small {display:block;font-size:12px;font-weight:700;line-height:1.25;margin-top:4px;color:var(--rj-mint)}
+#r2-stage .rj-player.rj-A small {color:#ffda95}
+#r2-stage .rj-shirt {display:grid;place-items:center;flex:none;width:40px;height:44px;
+  background:linear-gradient(180deg,#f9cc7a 0 10%,#ba5866 10% 26%,#7e223c 26% 78%,#aa4e5f 78% 91%,#f9cc7a 91%);
+  clip-path:polygon(0 21%,32% 3%,39% 10%,50% 13%,61% 10%,68% 3%,100% 21%,91% 43%,79% 37%,79% 96%,21% 96%,21% 37%,9% 43%);
+}
+#r2-stage .rj-shirt i {font:800 15px/1 Arial,sans-serif;color:white;letter-spacing:-.04em}
+#r2-stage .rj-star,#r2-stage .rj-tally,#r2-stage .rj-score {display:flex;align-items:center;gap:18px;min-width:0;padding:12px 18px;
+  border:1px solid var(--rj-edge);border-radius:12px;background:repeating-linear-gradient(125deg,#ffffff04 0 16px,transparent 16px 32px),#171821}
+#r2-stage .rj-star .rj-shirt {width:70px;height:76px}
+#r2-stage .rj-star .rj-shirt i {font-size:25px}
+#r2-stage .rj-star b {display:block;font-size:22px;line-height:1.24;margin-top:4px}
+#r2-stage .rj-marks,#r2-stage .rj-slots {display:grid;gap:6px}
+#r2-stage .rj-marks .r2-btn {justify-content:flex-start;gap:12px}
+#r2-stage .rj-marks .r2-btn:before {display:block;content:"";width:10px;height:10px;border-radius:50%;background:var(--rj-mint)}
+#r2-stage .rj-marks .r2-btn:nth-child(2):before {background:#c1c4ef}
+#r2-stage .rj-marks .r2-btn:nth-child(3):before {background:#ffa99e}
+#r2-stage .rj .rj-table button {display:grid;grid-template-columns:1fr 1fr 115px;min-height:44px}
+#r2-stage .rj-table strong,#r2-stage .rj-tally strong {text-align:right;color:var(--r2-gold)}
+#r2-stage .rj-result {display:grid;gap:10px;text-align:center;padding:22px 8px;background:#13151a;border-radius:10px}
+#r2-stage .rj-result strong,#r2-stage .rj-tally strong {font-size:23px;color:var(--r2-gold)}
+#r2-stage .rj-slots div {display:flex;align-items:center;gap:10px;color:#d7d7dd}
+#r2-stage .rj-slots span {display:grid;place-items:center;border-radius:50%;font-size:13px;background:#49434a;color:#ffe0a4;width:24px;height:24px}
+#r2-stage .rj-slots b {color:var(--rj-ink)}
+#r2-stage .rj-stats>div,#r2-stage .rj-round {display:grid;grid-template-columns:minmax(0,1.7fr) repeat(3,minmax(0,1fr));text-align:center;gap:4px;padding:12px 8px;border-bottom:1px solid #50505b;align-items:center}
+#r2-stage .rj-stats b {text-align:left}
+#r2-stage .rj-stats>div:first-child {background:#171821;color:#d9d9e2;border-radius:8px}
+#r2-stage .rj-stats .rj-top {color:var(--rj-mint);font-size:20px;font-weight:800}
+#r2-stage .rj .rj-win {background:#3b311f;border-radius:10px;border:1px solid #d7ae67}
+#r2-stage .rj-tally strong {margin-left:auto;white-space:nowrap}
+#r2-stage .rj-weight {display:grid;grid-template-columns:1fr 46px 56px 46px;align-items:center;gap:8px;background:#181922;padding:7px 10px;border-radius:9px}
+#r2-stage .rj-weight strong {text-align:center;color:var(--r2-gold);font-size:19px}
+#r2-stage .rj-weight .r2-btn {padding:4px;font-size:22px}
+#r2-stage .rj-hands {display:grid;gap:4px}
+#r2-stage .rj-hands>div {display:flex;gap:8px;align-items:center;background:#171821;border-radius:8px;padding:6px 10px;color:var(--r2-gold)}
+#r2-stage .rj-hands>div+div {color:var(--rj-mint)}
+#r2-stage .rj-hands b {font-size:20px;width:27px}
+#r2-stage .rj-hands>div>i {display:grid;place-items:center;width:40px;height:44px;border:1px dashed #64636c;border-radius:7px}
+#r2-stage .rj-actions>* {flex:1}
+#r2-stage .rj-score {justify-content:space-around;font-size:38px;font-weight:850}
+#r2-stage .rj-score span:first-child {color:var(--r2-gold)}
+#r2-stage .rj-score span:last-child {color:var(--rj-mint)}
+#r2-stage .rj-round {grid-template-columns:1fr 40px 80px 40px 1fr;padding:6px;gap:4px}
+#r2-stage .rj-round small {font-size:13px;color:#dddde4}
+#r2-stage .rj-round strong {font-size:19px;color:var(--r2-gold)}
+@media(max-width:1000px) {
+  #r2-stage .rj-grid {grid-template-columns:1fr}
+  #r2-stage .rj-roster {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+#r2-stage .rj-marks{grid-template-columns:repeat(3,1fr)}
+#r2-stage .rj-marks .r2-btn{flex-direction:column;justify-content:center;gap:9px;min-height:88px;text-align:center;word-break:keep-all;padding:9px;white-space:normal}
+#r2-stage .rj-col>.r2-btn{min-height:48px;width:min(100%,184px);align-self:center;white-space:normal;word-break:keep-all}
+#r2-stage .rj-actions .r2-btn{min-height:48px;max-width:184px}
+#r2-stage .rj-col>.r2-btn[data-rj=cast]{font-size:13px;padding-inline:7px}
+#r2-stage .rj-plays button{min-height:55px}

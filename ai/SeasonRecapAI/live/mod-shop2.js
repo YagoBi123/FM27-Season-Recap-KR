@@ -1117,10 +1117,11 @@
       }
       var G = Object.assign(B.merge(list.map(x => x[1])), maps);
       // Each ticket already includes the career. Keep every album on first wallet consolidation.
-      for (const [,w] of list) if (w.x3?.away || w.x3?.t8) {
+      for (const [,w] of list) if (w.x3?.away || w.x3?.t8 || w.x3?.r2) {
         const x=G.x3||(G.x3={});
         if (w.x3.away) x.away={...x.away,...w.x3.away};
         if (w.x3.t8) x.t8={...x.t8,...w.x3.t8};
+        if (w.x3.r2) x.r2={...x.r2,...w.x3.r2};
       }
       G.eq = list[0][1].eq || {}; G.snd = list[0][1].snd !== false;
       if (![G.earned,G.spent,G.gift,cash].every(valid) || cash !== G.earned - G.spent) return bad;
