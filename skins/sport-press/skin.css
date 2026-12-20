@@ -391,6 +391,8 @@ html.overlay body:not(.ysw-ovset):not([class*="ysk-ovset-"]) #ovRoot#ovRoot{
 & .ov-st em{background:var(--oa)}
 & .ov-st em u{background:var(--ok7)}
 &:before{background:var(--oa)!important}
+& .ovf-rows{-webkit-mask-image:none;mask-image:none}
+& .ovf-rl>.fc-m:first-child:not(:last-child){opacity:1}
 & .fc-m:nth-child(odd){background:var(--os)}
 & .cl-card{background:var(--op)!important;color:var(--oi)!important;border-block-end:3px double var(--ok7);font-family:var(--s7-head)}
 & .cl-card :is(.cl-top,.cl-headline,.cl-text,.cl-tag,.cl-body){background:none!important;color:var(--oi)!important;text-shadow:none}

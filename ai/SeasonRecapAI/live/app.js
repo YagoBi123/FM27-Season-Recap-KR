@@ -2440,7 +2440,7 @@ pts.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="'+(i===pts.length-1?4.3:3.3
       return '<tr class="' + (r.mine ? 'mine' : '') + (r.team === nextOpp ? ' nxrow' : '') + '"><td class="zone ' + (r.zone ? 'z-' + r.zone : '') + '"></td><td class="num pos">' + (r.pos || '') + '</td>'
         + '<td><span class="team">' + logo + '<span class="tn">' + esc(r.team) + '</span>' + (r.team === nextOpp ? '<span class="nx-tag sm" title="다음 상대">⚔️</span>' : '') + '</span></td>'
         + '<td class="r num">' + r.played + '</td><td class="r num">' + r.won + '</td><td class="r num">' + r.drawn + '</td><td class="r num">' + r.lost + '</td>'
-        + '<td class="r num dim gfa">' + (r.gf != null ? r.gf + '-' + r.ga : '') + '</td><td class="r num">' + (r.gd > 0 ? '+' : '') + (r.gd == null ? '–' : esc(r.gd)) + (Number.isInteger(r.gf) && Number.isInteger(r.ga) && Number.isInteger(r.gd) && r.gd !== r.gf-r.ga ? ' (확인)' : '') + '</td>'
+        + '<td class="r num dim gfa">' + (r.gf != null ? r.gf + '-' + r.ga : '') + '</td><td class="r num">' + (r.gd > 0 ? '+' : '') + (r.gd == null ? '–' : esc(r.gd)) + '</td>'
         + '<td class="r num pts">' + (r.points == null ? '' : r.points) + '</td>' + (XG ? ltXgCells(XG[r.team], xgA, +r.played >= 10) : '') + '<td class="formcol"><span class="fbs">' + boxes + '</span></td></tr>';
     }).join('');
     var legend = Object.keys(zones).map(function (z) { return '<span><i class="dot z-' + z + '"></i>' + zoneLabel(z) + '</span>'; }).join('');
