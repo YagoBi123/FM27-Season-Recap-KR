@@ -349,11 +349,22 @@ namespace SeasonReview
                         return;
                     }
                 }
-                if (!_open) PrefetchTick();
+                if (!_open && LiveMatch.CardNow != null)
+                {
+                    // Discard this fixture's pre-match snapshot even on a same-day result.
+                    if (_prefetching) { _controller.CancelPanelRead(); _prefetching = false; }
+                    _lastShown = null; _lastShownPre = false; _idleSince = DateTime.MaxValue;
+                }
+                else if (!_open) PrefetchTick();
                 if (_hotkey.PressedThisFrame())
                 {
                     if (_open) { _openedByUser = false; Guarded("close", () => Close()); }
                     else if (_openWhenIdle) { _openWhenIdle = false; if (_queuedToast) HideToast(); }
+                    else if (LiveMatch.CardNow != null && _controller.GameBusy())
+                    {
+                        _openedByUser = true;
+                        Guarded("match review", Open);
+                    }
                     else if (_controller.GameBusy()) { _openWhenIdle = true; _openedByUser = true; Plugin.L.LogInfo("Panel: hotkey while the game is busy, opens when idle."); ShowQueuedToast(summary: true); }
                     else { _openedByUser = true; Plugin.L.LogInfo("Panel: opened by the hotkey."); Guarded("open", Open); }
                     return;
@@ -429,6 +440,25 @@ namespace SeasonReview
             CreateHost();
             _open = true;
             _escWasDown = _leftWasDown = _rightWasDown = true; // an Esc held while opening must be released first
+            // Explicit match hotkey: open the normal closeable panel with a
+            // spoiler-safe snapshot, without running a season read during play.
+            // FreshTick refreshes in place after FM finishes processing.
+            if (LiveMatch.CardNow is { } raw && _controller.GameBusy())
+            {
+                var match = HoldForSpoiler(DateTime.UtcNow, raw);
+                bool ko = strings.Code == "ko";
+                var preview = PanelModelBuilder.Message(strings, "panel.loading");
+                preview.Title = ko ? "경기 중 · 시즌 결산" : "Match in progress · Season review";
+                int h = Whole(match.Hs), a = Whole(match.As);
+                string score = h >= 0 && a >= 0 ? h + " – " + a : "vs";
+                preview.Message = match.Home + "   " + score + "   " + match.Away + "    " + match.Min + "\n\n" +
+                    (ko ? "열었을 때의 경기 상황이에요. 이 창을 열어 두면 경기와 처리가 끝난 뒤 새 결산으로 바뀝니다."
+                        : "Snapshot at opening. Keep this window open for a new review after match processing ends.");
+                _statusSlot = _loading = false;
+                _freshBusySeen = true;
+                Render(preview);
+                return;
+            }
             // panel-last-v1 (screens-up ⑤; PC test 211: every Ctrl+F6 sat ~50 s on '불러오는 중'): the review seen last time opens at once
             // with a line saying so, and the fresh read replaces it when it ends (on the page the player is on). Only within this FM run.
             _periodPicked = _recapSettings = false;
@@ -565,7 +595,7 @@ namespace SeasonReview
             var now = _controller.FmDayNow();
             if (now == null) return true;
             double days = (now.Value.Date - kept.Value.Date).TotalDays;
-            if (days >= 0 && days <= 14) return true;
+            if (days == 0) return true;
             Plugin.L.LogInfo("Panel: kept review is from " + kept.Value.ToString("yyyy-MM-dd") + ", FM is on " + now.Value.ToString("yyyy-MM-dd") + "; opening fresh.");
             return false;
         }

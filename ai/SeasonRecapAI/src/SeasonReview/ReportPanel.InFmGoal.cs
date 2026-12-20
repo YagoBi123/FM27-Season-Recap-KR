@@ -904,7 +904,7 @@ namespace SeasonReview
         // incident details into the latest name binding, then reveal the whole band.
         private bool AdvanceGoalBind(DateTime now)
         {
-            if (GoalReplay) return false;
+            if (GoalReplay || _effectDip.Pending || _igDip.Pending) return false;
             if (!StillReleasedGoal(now, _igBindDate, _igHomeRaw, _igAwayRaw, _igHomeScored != _igTheirs, _igHs, _igAs))
             {
                 DismissInFmGoal();

@@ -983,7 +983,8 @@ namespace SeasonReview
                 Round(top.Root, (look.Family || look.Id == "stat-terminal" ? Mathf.Min(5, look.Radius) : 5) * v.Unit);
                 top.Root.style.borderLeftWidth = (look.Family || look.Broadcast7 || look.Id == "stat-terminal") && i > 0 ? v.Unit : 0f;
                 top.Root.style.borderLeftColor = new StyleColor(look.Divider);
-                top.Name.style.color = new StyleColor(look.Family && i == 0 ? look.Accent : look.Text);
+                if (look.Overlay) top.Root.style.backgroundColor = new StyleColor(i == 1 ? look.Head : look.Cell);
+                top.Name.style.color = new StyleColor((look.Family || look.Overlay) && i == 0 ? look.Accent : look.Text);
             }
             if (v.Detail != null) v.Detail.style.borderLeftColor = new StyleColor(edge);
             if (v.Ready) { P4Tabs(v); SyncSubsTab(); }
@@ -1057,6 +1058,16 @@ namespace SeasonReview
                 r.Root.style.borderLeftColor = new StyleColor(r.Expanded == true ?
                     cue != P4Cue.None ? ink : _ppLook.Accent : Color.clear);
                 if (r.Name != null) r.Name.style.color = new StyleColor(ink);
+                return;
+            }
+            if (_ppLook.Overlay)
+            {
+                Color surface = r.Hot || r.Expanded == true ? _ppLook.Head : r.Even ? _ppLook.Cell : _ppLook.Bg;
+                r.Root.style.backgroundColor = new StyleColor(surface);
+                r.Root.style.borderLeftColor = new StyleColor(r.Expanded == true ? _ppLook.Accent : surface);
+                if (r.Name != null) r.Name.style.color = new StyleColor(_ppLook.Text);
+                if (r.Summary != null) r.Summary.style.color = new StyleColor(_ppLook.Dim);
+                if (r.Body != null) r.Body.style.color = new StyleColor(_ppLook.Dim);
                 return;
             }
             bool high = r.Tile.LastRating >= 7f;
@@ -1320,7 +1331,9 @@ namespace SeasonReview
                         r.Ring.style.alignItems = Align.Center;
                         r.Ring.style.justifyContent = Justify.Center;
                         fitness.Add(r.Ring);
-                        r.Cond = P4Text(r.Ring, "", 12, P4Muted, P4Tone.Dim, true, true);
+                        r.Cond = P4Text(r.Ring, "–", 12, P4Muted, P4Tone.Dim, true, true);
+                        r.Cond.style.width = P4RingW * u;
+                        r.Cond.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.NoWrap);
                         Pad(r.Cond, 0, 0);
                         r.Cond.enableRichText = true;
                         break;
@@ -2535,7 +2548,7 @@ namespace SeasonReview
             var stats = key.Stats;
             var old = r.Stamp;
             if (r.Cond != null && old?.Cond != key.Cond)
-                SetPpText(r.Cond, ref r.CondCache, d.Fitness[index]);
+                SetPpText(r.Cond, ref r.CondCache, !p.HasCond || string.IsNullOrEmpty(d.Fitness[index]) ? "–" : d.Fitness[index]);
             bool cueChanged = r.Tile.Cue != key.Cue;
             r.Tile.Cue = key.Cue;
             SetPpText(r.No, ref r.ChipCache, string.IsNullOrEmpty(pos) ? "–" : pos);

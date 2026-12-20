@@ -282,7 +282,7 @@ namespace SeasonReview
             // 11 px when the expanded panel fits between the two protected match strips.
             float fit = Mathf.Min((q.ScreenW - 12f) / 322f, (q.ScreenH * .89f - 5f) / (QuickOpenH + 60f));
             float column = Mathf.Max(Mathf.Min(.96f, fit), (q.ScreenW * .25f - 12f) / 322f);
-            q.U = Mathf.Min(Mathf.Clamp(q.ScreenH / 819f, 1f, 1.45f), column) / q.K;
+            q.U = Mathf.Min(Mathf.Clamp(q.ScreenH / 819f, 1f, 1.45f), Mathf.Min(column, fit)) / q.K;
             float u = q.U;
             var (host, root, _) = CreateDocument(OwnName + "InFmQuick", 3.1f, out var settings);
             q.Host = host; q.Settings = settings;
@@ -481,6 +481,37 @@ namespace SeasonReview
                     else if (right + w <= sw - gap) x = right;
                     else if (r.yMin - gap - h >= top) y = r.yMin - gap - h;
                     else y = Mathf.Min(bottom - h, r.yMax + gap);
+                }
+            }
+            // The native PP and the external chat are separate obstacles. Never
+            // persist this temporary nudge as the user's preferred drag position.
+            if (_sevenId != null && LiveServer.ChatBounds is { Fresh: true } box)
+            {
+                Rect chat = new Rect(box.X * sw, box.Y * sh, box.W * sw, box.H * sh);
+                bool Hits(Rect r, float a, float b) => a < r.xMax + gap && a + w > r.xMin - gap &&
+                    b < r.yMax + gap && b + h > r.yMin - gap;
+                if (Hits(chat, x, y))
+                {
+                    Rect pp = _quickPpBounds;
+                    if (q.HadPp && pp.width <= 0 && _ppBoard != null) pp = _ppBoard.worldBound;
+                    float best = float.MaxValue, nx = x, ny = y;
+                    for (int i = 0; i < 8; i++)
+                    {
+                        float a = i switch { 0 => chat.xMin - gap - w, 1 => chat.xMax + gap,
+                            2 => x, 3 => safeLeft, 4 => sw - gap - w, 5 => (sw - w) / 2,
+                            6 => pp.xMax + gap, _ => pp.xMin - gap - w };
+                        if (a < safeLeft || a + w > sw - gap) continue;
+                        for (int j = 0; j < 7; j++)
+                        {
+                            float b = j switch { 0 => y, 1 => top, 2 => bottom - h,
+                                3 => chat.yMin - gap - h, 4 => chat.yMax + gap,
+                                5 => pp.yMin - gap - h, _ => pp.yMax + gap };
+                            if (b < top || b + h > bottom || Hits(chat, a, b) || (q.HadPp && Hits(pp, a, b))) continue;
+                            float cost = Mathf.Abs(x - a) + Mathf.Abs(y - b);
+                            if (cost < best) { best = cost; nx = a; ny = b; }
+                        }
+                    }
+                    x = nx; y = ny;
                 }
             }
             if (q.X != x) { q.X = x; q.Box.style.left = x; }

@@ -408,6 +408,7 @@ namespace SeasonReview
                 if (chatChanged && _overlayStack && _ppBuiltFour && !_mvPp.Placing && !_mvPp.HasCustomPos)
                     _mvPp.ApplyPlace();
                 float k = PpPanelScale(), w = Screen.width / k, h = Screen.height / k, gap = 6f / k;
+                if (chatChanged && quick) PlaceQuick(_quick);
                 if (quick) ReserveSeven(new Rect(_quick.X, _quick.Y, _quick.Width, _quick.Height));
                 if (_moVisible && _moCard != null) ReserveSeven(_moCard.worldBound);
                 // The native score replacement and PP layout already have their own

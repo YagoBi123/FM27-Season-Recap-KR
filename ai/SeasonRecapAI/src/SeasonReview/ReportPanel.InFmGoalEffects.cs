@@ -9,7 +9,7 @@ namespace SeasonReview
         private bool GoalReaward => _goalEffects.Reaward;
         private int _effectMinute = -1;
         private bool _effectClearCoins, _effectClearCaptions;
-        private long _effectClearScorer;   // dip-guard-v1b (Fable N-1): tick of the first lower look; the card clears only if the dip still holds 1.5 s later
+        private readonly ScoreDipGuard _effectDip = new();
         private long _effectAt, _effectNext;
         private string _effectPeriod;
         private int _effectH = -1, _effectA = -1;
@@ -37,6 +37,14 @@ namespace SeasonReview
             if (hs < 0 || away < 0) return;
             long session = OverlayMatchSerial;
             bool reset = _goalEffects.Session != session;
+            // Never invalidate the feed, captions, native portrait or delayed
+            // bind for a transient low sample. Record a restoration even on
+            // an otherwise unchanged frame so two short dips cannot add up.
+            if (reset) _effectDip.Clear();
+            else if (_effectDip.Pending || hs < _goalEffects.Hs || away < _goalEffects.Away)
+            {
+                if (_effectDip.Hold(DateTime.UtcNow, _goalEffects.Hs, _goalEffects.Away, hs, away, -1)) return;
+            }
             // Unchanged frames only compare values. Avoid minute formatting,
             // regexes, Trim and release-gate polling on the animation path.
             if (!reset && hs == _goalEffects.Hs && away == _goalEffects.Away && c.Period == _effectPeriod &&
@@ -86,10 +94,6 @@ namespace SeasonReview
                         if (ours < previous) _ngWindow.BlockNext = true;
                         if (opposing < previousOpp) _ngWindow.TheirDownAt = Environment.TickCount64;
                         try { DropNativeResult(); } catch (Exception) { StopNativeGoal(); }
-                    }
-                    if (_scorerPendingGoal || _scorerShowing || _scorerResume || _scorerBind != null)
-                    {
-                        if (!_scorerPreviewMode && (_scorerHs > hs || _scorerAs > away) && _effectClearScorer == 0) _effectClearScorer = Environment.TickCount64;
                     }
                     // Force both ordinary observers through their rollback branch
                     // this frame. The band alone owns the single withdrawal message.

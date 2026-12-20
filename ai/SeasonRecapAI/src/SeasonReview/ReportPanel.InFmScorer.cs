@@ -176,18 +176,6 @@ namespace SeasonReview
             try
             {
                 _scorerFrames++;
-                if (_effectClearScorer != 0 && Environment.TickCount64 - _effectClearScorer >= 1500)
-                {
-                    _effectClearScorer = 0;
-                    var dipNow = LiveMatch.CardNow is { } dc ? HoldForSpoiler(DateTime.UtcNow, dc) : default;
-                    int dh = Whole(dipNow.Hs), da = Whole(dipNow.As);
-                    if (dh >= 0 && da >= 0 && (dh < _scorerHs || da < _scorerAs))
-                    {
-                        _scorerWaitWho = _scorerWaitAst = _scorerFaceAsked = null;
-                        _scorerWaitFj = null;
-                        DismissInFmScorer();
-                    }
-                }
                 if (_scorerDismissAsk) { _scorerDismissAsk = false; DismissInFmScorer(); }
                 else if (_scorerShowing && (_scorerHot || _scorerLmbWasDown))
                 {
@@ -646,18 +634,19 @@ namespace SeasonReview
 
         // Separate baselines: the GOAL band and scorer can each run alone and poll in either order.
         // dip-guard-v1 (Fable on opp-goal-v1, PC m11 90' 3-3 -> 2-3 -> 3-3): a lower score must be seen on 2+ looks
-        // over 1.5 s before the band/card treat it as VAR; a rise back to the pre-drop score within 30 s restores quietly.
+        // over 2.5 s before the band/card treat it as VAR; a rise back to the pre-drop score within 30 s restores quietly.
         private sealed class ScoreDipGuard
         {
             private int _hs = -1, _as = -1, _looks, _dropHs = -1, _dropAs = -1, _dropMin = -1;
             private DateTime _seenAt, _dropAt;
+            internal bool Pending => _looks != 0;
             internal void Clear() { _looks = 0; _hs = _as = _dropHs = _dropAs = -1; }
             internal bool Hold(DateTime now, int curHs, int curAs, int hs, int @as, int min)
             {
                 if (curHs < 0 || curAs < 0 || (hs >= curHs && @as >= curAs)) { _looks = 0; return false; }
                 if (_looks == 0 || hs != _hs || @as != _as) { _hs = hs; _as = @as; _seenAt = now; _looks = 1; return true; }
                 _looks++;
-                if ((now - _seenAt).TotalSeconds < 1.5) return true;
+                if ((now - _seenAt).TotalSeconds < 2.5) return true;
                 _looks = 0; _dropHs = curHs; _dropAs = curAs; _dropAt = now; _dropMin = min;
                 return false;
             }
@@ -1088,7 +1077,10 @@ namespace SeasonReview
                     { _scorerUploadQueue = batch.Results; _scorerUploadIndex = 0; }
                 }
             }
-            if (_scorerUploadQueue == null) return;
+            // Never combine a portrait texture upload and a new goal/card
+            // layout slice in one frame. Keep the existing budget for other frames.
+            if (_scorerUploadQueue == null || _scorerBind != null || _igBind != GoalBind.None ||
+                _effectDip.Pending || !InFmTimeLeft()) return;
             if (_scorerUploadIndex >= _scorerUploadQueue.Count) { _scorerUploadQueue = null; return; }
             if (!TryInFmWork(InFmWork.Scorer)) return;
             var item = _scorerUploadQueue[_scorerUploadIndex++];
@@ -1380,6 +1372,7 @@ namespace SeasonReview
 
         private void AdvanceScorerBind(DateTime now)
         {
+            if (!_scorerPreviewMode && (_effectDip.Pending || _scorerDip.Pending)) return;
             bool replay = !_scorerPreviewMode && GoalReplay;
             if (_momentUntil != DateTime.MinValue)
             {
