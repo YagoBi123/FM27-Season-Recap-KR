@@ -7,6 +7,82 @@
 //       must not drop the jar / bring the bet back
 //   END season over → half the jar once; reload → not again; the next season starts with nothing owed
 // usage: node coin_test.js <live dir> [port]
+// YB_CUP=1 uses the supplied livetest data on port 28701, without the optional perf mock.
+if (process.env.YB_CUP === '1') return require('./yb_cup.cjs')(cupCoins);
+
+async function cupCoins(page, assert) {
+  // Start a real chat room on a synthetic match. Exercise the 7.x lazy prediction tab.
+  await page.evaluate(() => {
+    const {F, d, start, live} = cup;
+    const g = start('2028-10-28', {league: true, comp: d.division, opp: d.table.find(t => !t.mine).team});
+    live(g);
+    F.tick(d);
+    YG.navGo('game');
+    YG.rerender();
+  });
+  await page.locator('.ym-hero [data-ym-detail]').click();
+  await page.locator('[data-lcol2="chat"]:visible').first().click();
+  await page.locator('.card.fc [data-fctab="don"]:visible').first().click();
+  await page.waitForFunction(() => cup.H.lead() && document.querySelector('.card.fc .fc-pred [data-fcbet]'));
+  const checks = await page.evaluate(() => {
+    const {F, X, H, d, start, live, click, place, shop, slip, check} = cup;
+    const room = document.querySelector('.card.fc');
+    check(room.querySelector('[data-ybrecord]'), 'chat records entry');
+    function legacyPick(us, them) {
+      const spent = shop().spent;
+      for (let i = 0; i < us; i++) click(room, '[data-fcsc="u+"]');
+      for (let i = 0; i < them; i++) click(room, '[data-fcsc="t+"]');
+      click(room, '[data-fcamt]:not([data-fcamt="0"])');
+      click(room, '[data-fcbet]');
+      const b = shop().bet;
+      check(b && b.amt > 0 && shop().spent - spent === b.amt && b.sc.join('-') === us + '-' + them, 'M1 stake');
+      return b;
+    }
+    function finish(fields) {
+      const C = F._debug();
+      Object.assign(d.liveMatch.match, {period: 'FullTime', done: true, time: '90:00'}, fields);
+      C.over = 1;
+      const sn = {...C.snap, min: 90, us: fields.hs, ts: fields.as};
+      F._settle(sn);
+      check(YG.shop.__x.paid()[C.id] && C.settled, 'FC.paid');
+      return sn;
+    }
+    const spent = shop().spent, paid = () => shop().ybE || 0, before = paid();
+    const b = legacyPick(2, 1);
+    const expect = Math.round(b.amt * (b.odds - 1) / 1000) * 1000;
+    finish({hs: 2, as: 1});
+    check(!shop().bet && shop().spent === spent && paid() - before === expect && shop().betLog.length === 1, 'M1 settlement');
+    const g = start('2028-11-04');
+    place('R#d');
+    live(g);
+    F.tick(d);
+    X.tick(d);
+    check(!slip().done && slip().id === F._debug().id, 'adopt at kick-off');
+    click(room, '[data-fctab="don"]');
+    const draw = legacyPick(1, 1);
+    const predWin = Math.round(draw.amt * (draw.odds - 1) / 1000) * 1000;
+    const beforeCup = paid();
+    const sn = finish({hs: 2, as: 1, hs90: 1, as90: 1, aet: true, time: '120:00'});
+    check(slip().res === 'w' && slip().sc === '1-1' && shop().spent === spent &&
+      paid() - beforeCup === slip().win + predWin && slip().win > 0, 'cup payout in econSettle');
+    const rows = H.records().log.filter(t => t.day === g.date && t.cup && t.res === 'w');
+    check(!shop().bet && rows.length === 2 && rows.some(t => t.kind === 'p') && rows.some(t => t.kind === 'b'), 'both paid slips logged');
+    const snapshot = () => JSON.stringify([shop().spent, shop().earned, paid(), H.records().all, H.records().log, shop().ach?.hid]);
+    const once = snapshot();
+    F._settle(sn);
+    X.tick(d);
+    check(snapshot() === once, 'duplicate full time');
+    live(g);
+    F.tick(d);
+    check(F._debug().rep && !X.bCard(d).includes('data-ybxbgo'), 'FC.paid blocks replay');
+    X.settle({...sn, us: 0, ts: 0});
+    X.tick(d);
+    check(snapshot() === once, 'replay must not pay, log or unlock');
+    return {paid: Object.keys(YG.shop.__x.paid()).length};
+  });
+  assert.equal(checks.paid, 2);
+}
+
 const { chromium } = require('playwright'); const fs = require('fs'), cp = require('child_process'), path = require('path'), os = require('os');
 const LIVE = process.argv[2], PORT = +(process.argv[3] || 27461), RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'coin-')), SRV = path.resolve(__dirname, '../../perf/mock/srv.py');
 const sleep = ms => new Promise(r => setTimeout(r, ms)); let pass = 0, n = 0, SRVP = null; const ok = (id, c, t) => { n++; if (c) pass++; console.log((c ? '✅ ' : '❌ ') + id + ' · ' + t); };
@@ -24,14 +100,21 @@ const SNAP = () => { const X = YG.shop.__x, s = X.shop(), sea = String(YG.state.
     await p.waitForFunction(() => window.YG && YG.shop && YG.shop.__x && YG.state && YG.state.data, null, { timeout: 60000 }).catch(() => { }); return p; };
   let p = await open(); await p.evaluate(() => YG.shop.__x.ensure()); await sleep(1500);
   const snap = pg => pg.evaluate(SNAP);
-  const toGame = async pg => { await pg.evaluate(() => { const g = document.querySelector('[data-go="game"]'); if (g) g.click(); }); await pg.waitForSelector('.card.fc[data-fc]', { timeout: 30000 }).catch(() => { }); };
+  const toGame = async pg => { await pg.evaluate(() => { if (YG.navGo) YG.navGo('game'); else document.querySelector('[data-go="game"]')?.click(); }); };
   const waitC = async (pg, f, ms) => { for (let t = 0; t < ms; t += 500) { if (await pg.evaluate(f).catch(() => false)) return true; await sleep(500); } return false; };
   const fast = async pg => { const m = await pg.evaluate(() => { const C = YG.mods.fanchat._debug(); return (C && C.snap && C.snap.min) || 10; }); const c = JSON.parse(fs.readFileSync(path.join(RUN, 'ctl.json'))); ctl(Object.assign(c, { t0: Date.now() / 1000, start: m + 1, speed: SPEED })); };
-  const bet = async (pg, amtIx, sc) => { await pg.evaluate(() => { const t = document.querySelector('.card.fc [data-fctab="don"]'); if (t) t.click(); }); await sleep(500);
-    const clk = async sel => { await pg.evaluate(s => { const x = document.querySelector('.card.fc ' + s); if (x) x.click(); }, sel); await sleep(200); };
+  const bet = async (pg, amtIx, sc) => {
+    await pg.evaluate(() => {
+      YG.mods.yg5match?.detail();
+      document.querySelector('[data-lcol2="chat"]:not(.on)')?.click();
+    });
+    await pg.locator('.card.fc [data-fctab="don"]').first().evaluate(t => t.click(), undefined, { timeout: 6000 });
+    await pg.waitForSelector('.card.fc .fc-pred [data-fcbet]', { state: 'attached', timeout: 6000 });
+    const clk = async sel => { await pg.evaluate(s => document.querySelector('.card.fc .fc-pred ' + s).click(), sel); };
     for (let i = 0; i < sc[0]; i++) await clk('[data-fcsc="u+"]'); for (let i = 0; i < sc[1]; i++) await clk('[data-fcsc="t+"]');
-    const chip = await pg.evaluate(i => { const c = document.querySelectorAll('.card.fc .fp-a')[i]; return c ? c.getAttribute('data-fcamt') : null; }, amtIx); if (chip != null) await clk('.fp-a[data-fcamt="' + chip + '"]');
-    await clk('.fp-go'); await sleep(400); const r = await pg.evaluate(() => YG.shop.__x.shop().bet || null); await fast(pg); return r; };
+    const chip = await pg.evaluate(i => document.querySelectorAll('.card.fc .fc-pred [data-fcamt]')[i].getAttribute('data-fcamt'), amtIx);
+    await clk('[data-fcamt="' + chip + '"]');
+    await clk('[data-fcbet]'); const r = await pg.evaluate(() => YG.shop.__x.shop().bet || null); await fast(pg); return r; };
   const settled = pg => waitC(pg, () => { const C = YG.mods.fanchat._debug(); return !!(C && C.over && C.settled); }, 90000);
 
   // ── M1 ──

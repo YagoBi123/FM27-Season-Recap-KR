@@ -4,6 +4,78 @@
 // 🚀 one boost a round · ▲▼ arrows · 팬 % · 🛟 4-game slip with one miss → a free slip · cap = max(300, 50%) · floor 300 once a day ·
 // unread match → void (all back) · 예측 off → open builder back · replay never settles.
 // usage: node ybx_test.js <live dir> [port]
+// YB_CUP=1 uses dev/livetest on 28701 instead of the optional perf rig.
+if (process.env.YB_CUP === '1') return require('./yb_cup.cjs')(cupMarkets);
+
+async function cupMarkets(page, assert) {
+  const results = await page.evaluate(() => {
+    const {F, X, H, d, shop, slip, start, place, live, offset, check} = cup;
+    const notes = [];
+    YG.onNote = (...args) => notes.push(args.join(' '));
+    const out = [];
+    function scenario(name, fields, pick, run, expected, score) {
+      const date = offset('2028-10-28', 7 * out.length), g = start(date, fields);
+      const model = X._m(), label = name + ' ' + g.comp;
+      check(model && Object.keys(model.R).length === 3 && model.X['1-1'], label + ' markets');
+      check([...Object.values(model.R), ...Object.values(model.X)].every(v => Number.isFinite(v) && v >= 1.05 && v <= 230), label + ' odds');
+      check(F.ybMine(d).includes('90분 결과 기준') && X.bCard(d).includes('90분 결과 기준'), label + ' rule');
+      const wallet = H.wallet(), spent = shop().spent, before = H.records(), n0 = notes.length;
+      const nLog = before.log.length, nSlips = before.all.slips;
+      const b = place(pick);
+      check(b.day === date && b.legs[0].k === pick.split('#')[1], label + ' selection');
+      run(g);
+      X.tick(d);
+      const result = slip(), log = H.records(), q = log.log[0];
+      check(result.done && result.res === expected && (score == null || score === result.sc),
+        label + ' expected ' + expected + ' ' + (score || '') + ', got ' + result.res + ' ' + result.sc);
+      const net = expected === 'w' ? Math.round(b.amt * (b.odds - 1) / 1000) * 1000 : expected === 'l' ? -b.amt : 0;
+      check(shop().spent === spent + (expected === 'l' ? b.amt : 0) && H.wallet() === wallet + net, label + ' wallet');
+      check(log.log.length === nLog + 1 && q.cup && q.day === date && q.comp === g.comp &&
+        q.sea === H.sea() && q.kind === 'b' && q.res === expected && q.net === net / 1000, label + ' ledger ' + JSON.stringify(q));
+      check(log.all.slips === nSlips + (expected === 'v' ? 0 : 1), label + ' summary');
+      if (expected === 'v') check(/돌려|환불/.test(notes.slice(n0).join(' ') + (q.why || '')), label + ' refund message');
+      X.tick(d);
+      check(H.wallet() === wallet + net && H.records().log.length === nLog + 1, label + ' duplicate poll');
+      out.push(name);
+    }
+    const recent = row => g => {
+      d.next = []; d.gameDate = offset(g.date, 2); d.recent = [{...g, ...row}];
+    };
+    const ft = row => g => {
+      live(g, {done: true, period: 'FullTime', time: '90:00', ...row});
+    };
+    const table = d.table;
+    d.table = [];
+    start('2028-10-28');
+    const home = X._m().R.w;
+    d.next[0].home = false;
+    check(home < X._m().R.w, 'fallback home advantage without a table');
+    d.table = table;
+    scenario('FT away', {home: false}, 'R#w', ft({hs: 1, as: 2}), 'w', '2-1');
+    scenario('ET', {comp: 'UEFA 유로파 리그'}, 'R#d', recent({gf: 2, ga: 1, res: 'W', aet: true, gf90: 1, ga90: 1}), 'w', '1-1');
+    scenario('PK', {comp: '승격 플레이오프', league: true}, 'X#1-1',
+      ft({time: '120:00', hs: 5, as: 4, hs90: 1, as90: 1, pens: true}), 'w', '1-1');
+    scenario('stoppage time', {}, 'X#2-1', g => {
+      live(g, {hs: 1, as: 1, time: '90:00', period: 'SecondHalf'});
+      X.tick(d);
+      check(!slip().done, '90:00 is not the final whistle');
+      ft({hs: 2, as: 1, time: '90+4'})(g);
+    }, 'w', '2-1');
+    scenario('90 loss', {}, 'R#w', recent({res: 'L', gf: 0, ga: 1}), 'l', '0-1');
+    scenario('ET no 90', {}, 'R#w', recent({res: 'W', gf: 2, ga: 1, aet: true}), 'v');
+    scenario('PK no 90', {}, 'X#0-0', recent({res: 'W', gf: 5, ga: 4, pens: true}), 'v');
+    scenario('missing score', {}, 'R#d', recent({res: 'D', gf: 0, ga: null}), 'v');
+    scenario('wrong opponent', {}, 'R#w', recent({opp: '다른 구단', res: 'W', gf: 2, ga: 0}), 'v');
+    scenario('wrong competition', {}, 'R#w', recent({comp: '리그컵', res: 'W', gf: 2, ga: 0}), 'v');
+    scenario('postponed', {}, 'R#w', g => { d.next = [{...g, date: offset(g.date, 7)}]; }, 'v');
+    scenario('rewind', {}, 'R#w', g => { d.gameDate = offset(g.date, -2); }, 'v');
+    scenario('vanished', {}, 'R#w', g => { d.next = []; d.recent = []; d.gameDate = offset(g.date, 2); }, 'v');
+    return out;
+  });
+  assert.equal(results.length, 13);
+  console.log(results.join(' · '));
+}
+
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path'); const cp = require('child_process'); const os = require('os');
 const LIVE = process.argv[2], PORT = +(process.argv[3] || 27563), RUN = fs.mkdtempSync(path.join(os.tmpdir(), 'ybx-')), SRV = path.resolve(__dirname, '../../perf/mock/srv.py');
 const SD = process.env.YB_SHOTS || '';
