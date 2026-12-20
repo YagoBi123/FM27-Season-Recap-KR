@@ -92,7 +92,7 @@ html[data-y7skin=yagobi-seven][data-theme=light] body.v6.yg5 #main{
  & :is(#view-squad,#view-training,#view-desk,#view-youth,#view-nsp,#view-market,#view-xfer,#view-scout,#view-tactic,#y5Desk.yd-team) :is(.card>h3,.g61-head,.yu5-head,.gx7-cap,.i3-title,.ex-title,.y5-head){background:#d9e5f2!important;color:#10243b!important}
  & :is(.dk-hole.warn,.dk-hole.warn i,.dk-tag.bad,.tz-pick.on .tz-tag.gd){color:#652900!important;background:#ffebc3!important}
 }
-html[data-theme=light][data-y7skin=yagobi-seven] body.v6.yg5 #main #view-desk .card>h3 small{color:#1e3857!important;background:#d9e5f2!important}
+html[data-theme=light][data-y7skin=yagobi-seven] body.v6.yg5 #main :is(#view-desk,.view) .card>h3 small{color:#1e3857!important;background:#d9e5f2!important}
 
 html[data-y7skin=yagobi-seven] body.yg5 #main {
  #y5Match {
