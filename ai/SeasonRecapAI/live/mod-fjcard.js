@@ -1364,7 +1364,7 @@ ${fieldShirt}::after {
 .f7title,.f7axis,.f7key{justify-content:space-between;gap:6px}
 .f7title{font-weight:760;height:17px}.f7title strong{flex:none;color:var(--gold);font-size:14.5px}
 .f7rank .f7title{margin:0 4px 2px}.f7rank .f7title strong{font-size:13.5px}
-.f7row{display:grid;grid-template-columns:minmax(58px,max-content) 1fr 55px 32px;gap:4px;align-items:center;height:18px;padding:0 5px;color:#eef1f6}
+.f7row{display:grid;grid-template-columns:minmax(58px,max-content) 1fr 55px minmax(32px,auto);gap:4px;align-items:center;height:18px;padding:0 5px;color:#eef1f6}
 .f7row b,.f7row .f7club{text-align:right}
 .f7row .f7club{font-size:12px;color:var(--mist)}
 .f7row span:first-child{color:var(--mist)}.f7row.me{background:var(--wine);border-radius:3px;font-weight:790}

@@ -228,7 +228,18 @@ namespace SeasonReview
         // face; drop the inline cover fit so the crest is not zoomed and cut.
         private static void ClearFaceFit(VisualElement element)
         {
-            if (element is Image || !_faceCoverOk) return;
+            if (element is Image img)
+            {
+                // opp-crest-fit (Fable): a crest after a photo must not keep ScaleAndCrop
+                Try(() =>
+                {
+                    _faceScale ??= typeof(Image).GetProperty("scaleMode");
+                    if (_faceScale?.CanWrite == true && _faceScale.PropertyType.IsEnum)
+                        _faceScale.SetValue(img, Enum.Parse(_faceScale.PropertyType, "ScaleToFit"));
+                });
+                return;
+            }
+            if (!_faceCoverOk) return;
             Try(() =>
             {
                 element.style.backgroundSize = new StyleBackgroundSize(StyleKeyword.Null);

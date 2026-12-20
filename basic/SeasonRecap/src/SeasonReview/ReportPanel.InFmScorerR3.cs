@@ -147,7 +147,8 @@ namespace SeasonReview
             FjGraphs g;
             try { g = LiveHub.OpponentFacts(card, card.Graphs?.Goals); }
             catch (Exception) { g = card.Graphs; }
-            if (retry && g == card.Graphs) return;
+            if (retry && (g == card.Graphs || Filled(g) <= Filled(card.Graphs))) return;   // opp-retry-v1 (Fable): a late read never removes tiles
+            static int Filled(FjGraphs x) => x == null ? 0 : (x.Shots != null ? 1 : 0) + (x.OnTarget != null ? 1 : 0) + (x.Xg != null ? 1 : 0) + (x.Rate != null ? 1 : 0);
             if (!retry && (g?.Shots == null || g.OnTarget == null || g.Xg == null || g.Rate == null))
                 v.PendingOpponent = card with { Graphs = g };
 

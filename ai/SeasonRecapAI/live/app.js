@@ -23070,7 +23070,7 @@
     var minute = gi && gi.min || c.min, stats = d.stats || {};
     // Count alone misses a withdrawn assist or a corrected earlier scorer.
     var stamp = [who, ast, minute, !!gi, m.period, m.mscore, !!m.var, m.comp,
-      JSON.stringify([m.hInc,m.aInc]), p.goals, stats.date, stats.season, M.boardStamp(d)].join('|');
+      JSON.stringify([m.hInc,m.aInc]), p.goals, stats.date, stats.season, (M.boardStamp ? M.boardStamp(d) : '')].join('|');
     if (old && old.stamp === stamp) return old;
     fjHelp();
     var sh = { smFrozen: true, smDelta: !gi && c.fjSource === 'delta' && !c.review && !c.og, mid: c.id, review: c.review || 0, at: c.at, side: mh ? 'h' : 'a', who: who,
@@ -23302,7 +23302,7 @@
     var fjOwn = ifPc('scorer') || (isNoteW && fjWinUp()); if (fjOwn && c && !c.old && c.ours && sh === c && fjCardOn() && gwOn()) sh = null; if (c && !c.old && c.ours && sh === c && gwOnly() && gwOn()) sh = null;   /* goal-only-v1: GOAL alone */   /* fj-win-v1: our goal's card is in its own window; no strip here either */
     if (!fjOwn && gsOn()) fjPre(d);
     if (!mv && !fjOwn && c && !c.old && !c.var && (c.ours || !c.og) && fjCardOn() && gwOn()) {
-      fjq = gsFj(d, c, now); if (sh === c) sh = null;
+      fjq = gsFj(d, c, now); if (sh === c && (c.ours || (fjq && fjq !== 'wait'))) sh = null;
       if (fjq === 'wait') fjq = null;
     }
     if (c && sh === c && c.fjk) sh = null;
