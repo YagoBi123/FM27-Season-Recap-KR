@@ -1,4 +1,4 @@
-/* infm-prev-v1 · Local 1920 × 1080 example. No data requests, writes or animation loop. */
+/* 1920 × 1080 preview. Local only. */
 (function () {
   'use strict';
   if (window.YgInfmPrev) return;
@@ -9,7 +9,7 @@
     othergoal: '다른 경기 골', lineup: '선발', pktrack: '승부차기', flow: '흐름',
     recap: '최근 경기 결산', weblook: '웹 모양', month: '이달의 카드'
   };
-  const skins = ['fm', 'band', 'slim', 'led', 'paper', 'stack', 'ribbon', 'split', 'wings'];
+  const skins = ['fm', 'band', 'combo', 'slim', 'led', 'paper', 'stack', 'ribbon', 'split', 'wings'];
   const stats = {
     poss: ['점유율', '56%', '44%'], xg: ['xG', '1.26', '0.41'], shots: ['슈팅', 8, 3],
     sot: ['유효 슈팅', 4, 1], chances: ['기회', 3, 2], corners: ['코너킥', 3, 1],
@@ -23,7 +23,6 @@
     const el = document.createElement('style');
     el.id = 'yg-infm-preview';
     el.textContent = `
-      /* The wide settings card itself normally splits its children into three columns. */
       #st-infmset[open]{grid-column:1/-1!important;min-width:0}
       .ifp-host{display:grid;align-items:start;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0}
       .ifp-host>.ifs-wrap{min-width:0}
@@ -159,7 +158,7 @@
       bar: [536, 48, 'tc'], pp: [372, (p.rows === 11 ? 11 : 16) * 23 + 51, 'tr'],
       info: [330, 210, 'tr'], note: [330, 160, 'tr'], cap: [330, 160, 'bc'],
       mcard: [330, 160, 'tr'], notice: [330, 160, 'tr'], goal: [540, 155, 'tc'],
-      coin: [330,160,'tr'], scorer: [470, 175, 'tc'], subcard: [380, 140, 'tr'], othergoal: [460, 132, 'tc'],
+      coin: [330,160,'tr'], scorer: [470, 175, 'tl'], subcard: [380, 140, 'tr'], othergoal: [460, 132, 'tc'],
       lineup: [520, 332, 'tr'], pktrack: [516, 155, 'tc'], flow: [330, 160, 'tr']
     })[id];
   }
@@ -208,8 +207,7 @@
       (ghost ? '' : details.slice(0, rows - 1).map(v => row(cell(v))).join(''));
   }
 
-  // Keep the selected card at its match anchor. Other moments share slots in FM;
-  // move their translucent labels to the nearest free space in this overview.
+  // Keep the selected card anchored and pack the rest around it.
   function fit(rect, used, W, H, inset) {
     const gap = W < 435 ? 2 : 5;
     const xs = [rect.x, gap, W - rect.w - gap], ys = [rect.y, inset, H - rect.h - gap];
@@ -290,8 +288,9 @@
       let [dw,dh,place] = measures(id,p);
       // The editor seeds a dummy "tc" for pieces without a position control.
       const seeded = p.place === 'tc' && ['subcard','lineup','flow'].includes(id);
-      if (!seeded && places.includes(p.place)) place = p.place;
-      if (place === 'tr' && on('pp') && (pcs.pp.place || 'tr') === 'tr' && ['info','bar','goal','scorer'].includes(id)) place = 'tc';
+      if (id === 'scorer') place = ['tl','tc','tr','bl'].includes(p.place7) ? p.place7 : 'tl';
+      else if (!seeded && id !== 'goal' && places.includes(p.place)) place = p.place;
+      if (place === 'tr' && on('pp') && (pcs.pp.place || 'tr') === 'tr' && ['info','bar'].includes(id)) place = 'tc';
       if (isBar && cfg.board === 'slim') dw = 456;
       if (isBar && cfg.board === 'stack') dh = 86;
       const factor = (state.sizes[id] || 1) * (p.scale === 90 || p.scale === 115 ? p.scale / 100 : 1) * (isBar && thin ? 1.12 : 1);
@@ -302,13 +301,13 @@
       const bottom = place === 'bl' || place === 'bc';
       const head = moved[id] && !cover ? 14 : 0;
       const beside = place === 'tr' && id !== 'pp' && !isBar && on('pp') && used.find(r => r.id === 'pp');
-      const x = cover ? 5 : place === 'bl' ? 24*s : beside ? beside.x - w - 6 : place === 'tr' ? W - w - 20*s : (W-w)/2;
+      const x = cover ? 5 : place === 'bl' || place === 'tl' ? 24*s : beside ? beside.x - w - 6 : place === 'tr' ? W - w - 20*s : (W-w)/2;
       let y = bottom ? H - h - (place === 'bl' ? 144 : 120)*s : (id === 'pp' ? 190 : 106)*s;
-      if (cover) y = 18*s;
+      if (id === 'goal') y = (H-h)/2;
+      else if (cover) y = 18*s;
       else if (!isBar && place === 'tc' && barBottom) y = Math.max(150*s, barBottom + 6 + head);
       const inset = (place === 'tc' && !isBar && barBottom ? barBottom : 0) + head + 5;
       const base = { id, x:bound(x,5,W-w-5), y:bound(y,inset,H-h-5), w,h,head };
-      // Up to nine event labels can compete for the same space in a narrow preview.
       const mini = { ...base, w:40, h:pad+14 };
       const r = fit(base,used,W,H,inset) ||
         (ghost && (fit(mini,used,W,H,inset) || fit(mini,used,W,H,head+3) ||

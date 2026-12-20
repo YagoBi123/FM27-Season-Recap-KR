@@ -150,12 +150,8 @@
     var seg = function (attr, opts, cur) { return '<div class="seg">' + opts.map(function (o) { return '<button type="button" ' + attr + '="' + o[0] + '" class="' + (String(cur) === String(o[0]) ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>'; };
     var link = function (attr, ic, t, s) { return '<button type="button" class="st-link" ' + attr + ' data-sttxt="' + esc((t + ' ' + s + ' ' + (KW[t] || '')).toLowerCase()) + '"><span class="ns-ic">' + ic + '</span><span><b>' + t + '</b><small>' + s + '</small></span><em>›</em></button>'; };
     var sec = function (k, ic, t, sub, body, acts) { if (V6S && SECN[k]) { ic = ''; t = SECN[k][0]; } return '<section class="st-sec" id="st-' + k + '" data-stsec="' + k + '"' + (k === 'cont' || k === 'perf' ? ' hidden' : '') + '><div class="st-sh"><h3>' + (ic ? ic + ' ' : '') + t + '</h3><small>' + sub + '</small><span class="st-cnt"></span>' + (acts || '') + '</div>' + body + '</section>'; };
-    // set-tidy-v2 (jacob 12-05 21:09 KST "설정에 너무 많아 · 키고끄고 너무 많아서 한번에 알아보기 쉽게"): 12 칸 → 6 칸 + 🧪 접힘.
-    // 자주 바꾸는 것은 ⭐ 기본에 한 화면, 가끔 쓰는 것은 ▸ 접힌 칸(<details class="st-fold">) 안으로. 기능은 하나도 빼지 않았다.
-    // 켜고 끄는 것 = 스위치, 3개 이상 고르는 것 = 버튼 묶음. 예전 칸 이름(perf · cont · player · arch · tools · tactic)은 ST_ALIAS 로 새 자리를 연다.
+    // ST_ALIAS preserves links to earlier settings sections.
     var SECS = [['look', '⭐', '기본'], ['match', '⚽', '경기 중'], ['noti', '🔔', '알림 · 소리'], ['fm', '🔗', 'FM과 함께'], ['feat', '🧩', '기능 · 기록'], ['about', '🛟', '도움 · 관리'], ['lab', '🧪', '실험 기능']];
-    // set-v6-v1 (jacob 12-08 14:11 KST '설정도 좀더 다듬어야할듯 머가먼지모르겠어'): under 야고비 6 the menu says what you want to do,
-    // and the 비서 한마디 place is picked from four small pictures (no letters). Same switches and keys as before.
     var V6S = v6On(), SECN = { look: ['자주 바꾸는 것', '화면 · 테마 · 소리'], match: ['경기 중 FM 화면 위', '방송 패널 · 골 · 채팅 · 비서'], noti: ['경기 뒤 알림', '팝업 양 · 작은 알림'], fm: ['경기 화면 · FM 연결', '켜고 끄기 · 끊김 줄이기'], feat: ['기능', '전술 연구실 · 지난 기록'], about: ['도움', '도움말 · 백업 · 진단'], lab: ['실험', '기본 꺼짐'] };   // set-tabs-v1: the tab row is narrow, so short names
     if (V6S) SECS = SECS.map(function (x) { return [x[0], x[1], SECN[x[0]] ? SECN[x[0]][0] : x[2], SECN[x[0]] ? SECN[x[0]][1] : '']; });
     var capCards = function () {
@@ -518,9 +514,12 @@
       else if (t.getAttribute('data-nslab') === 'cont') { labSet(t.checked, 'cont'); toast('▶', t.checked ? '야고비 진행(베타)을 켰어요' : '야고비 진행(베타)을 껐어요', '야고비를 다시 켜면 적용돼요'); }
       else if (t.getAttribute('data-nslab')) { labSet(t.checked); labSync(); toast('🧪', t.checked ? '경기 중 FM 조작(베타)을 켰어요' : '경기 중 FM 조작(베타)을 껐어요', '다음 경기부터 적용돼요'); }
       else if (t.getAttribute('data-nssw')) { winSwSet(t.checked); }
-      else if (t.getAttribute('data-stovt')) { var ok0 = t.getAttribute('data-stovt'); if (ok0 === 'on') ovckSet(ok0, t.checked); else ovSet(ok0, t.checked);
+      else if (t.getAttribute('data-stovt')) { var ok0 = t.getAttribute('data-stovt'); if (ok0 === 'gslive' || ok0 === 'gstrip') {
+          ovckSet(ok0, t.checked);
+          ['gslive','gstrip'].forEach(function (k) { var box = ov.querySelector('[data-stovt="' + k + '"]'); if (box) box.checked = ovckIs(k); });
+        } else if (ok0 === 'on') ovckSet(ok0, t.checked); else ovSet(ok0, t.checked);
         if (ok0 === 'strip') t.closest('.st-tog').querySelector('b').textContent = '경기 숫자 줄 ' + (t.checked ? '켜짐' : '꺼짐');
-         try { if (ok0 !== 'on') overlayHostTick(state.data); } catch (er) { } }
+         try { if (ok0 !== 'on' && ok0 !== 'gslive' && ok0 !== 'gstrip') overlayHostTick(state.data); } catch (er) { } }
       else if (t.getAttribute('data-stpin')) pinSet(t.checked);
       else if (t.getAttribute('data-nstac')) tacSet(t.getAttribute('data-nstac'), t.checked ? 1 : 0);
       else if (t.getAttribute('data-stpast')) { var pon = t.checked; linkPost('past', [], function (j) { if (!j.ok) { t.checked = !pon; toast('📼', '바꾸지 못했어요', '세이브를 불러온 뒤 다시 해 주세요.', false); return; } if (state.data) state.data.pastOff = !pon; toast('📼', pon ? '연결 이전 기록을 불러와요' : '연결 이전 기록을 껐어요', pon ? 'FM이 쉴 때 조금씩 읽어요.' : '더 읽지 않고 📼 기록도 숨겨요. 다시 켜면 읽은 데서 이어가요.', false); }, undefined, { on: pon }); }
