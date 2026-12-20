@@ -117,9 +117,10 @@
     var c = cur(), b = bad(); if (!UI.sel) UI.sel = c; UI.prev = prevGet(); if (!UI.th) UI.th = theme();
     var h = '';
     // th-main-v1 (jacob 12-17 16:58 KST "우리는 두개를 메인으로 … 픽셀이랑 먹빛"): 먹빛 + 픽셀 타운 = big main cards on top, the rest below as 다른 테마
-    var mh = '';
-    listed(c).forEach(function (s) { var m = s.id === S7 || s.id === L6 || s.id === 'ink-seven' || s.id === 'pixel-town'; if (m) mh += '<div class="usk-mc' + (s.id === 'pixel-town' ? ' pt' : '') + '">' + card(s, c, b) + '</div>'; else h += card(s, c, b); });
-    h = (mh ? '<div class="usk-mh">메인 테마</div><div class="usk-main">' + mh + '</div><div class="usk-mh sub">다른 테마</div>' : '') + h;
+    // th-new70-v1 (jacob 12-20 14:28 KST "7.0에 새롭게 생긴애들은 위로 따로 뺴자"): 7.0 new themes get their own row under 메인 테마
+    var mh = '', nw = '';
+    listed(c).forEach(function (s) { var m = s.id === S7 || s.id === L6 || s.id === 'ink-seven' || s.id === 'pixel-town'; if (m) mh += '<div class="usk-mc' + (s.id === 'pixel-town' ? ' pt' : '') + '">' + card(s, c, b) + '</div>'; else if (s.id === 'split-time' || s.id === 'season-pass') nw += card(s, c, b); else h += card(s, c, b); });
+    h = (mh ? '<div class="usk-mh">메인 테마</div><div class="usk-main">' + mh + '</div>' : '') + (nw ? '<div class="usk-mh sub">7.0 새 테마</div>' + nw : '') + (mh || nw ? '<div class="usk-mh sub">다른 테마</div>' : '') + h;
     var s = byId(UI.sel), same = s.id === c;
     host.innerHTML = '<div class="usk-wrap"><div class="usk-grid">' + h + '</div>'
       + '<div class="usk-prev"><div class="usk-ph"><b>' + esc(s.name) + '</b><span class="usk-by">' + esc(s.author) + '</span>' + seg(VW, UI.vw, 'data-uskvw', '미리볼 화면') + seg(TH, UI.th, 'data-uskth', '미리볼 밝기') + '</div>'
