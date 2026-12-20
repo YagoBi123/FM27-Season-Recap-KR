@@ -180,3 +180,25 @@ body.v6 .match642 .md-deck>.s642>.s642-none{grid-area:1/1/-1/-1}
 .s642 .s642-summary i i{background:var(--label)}
 .s642 .s642-count{font-size:var(--s-font);color:var(--s-muted)}
 .s642 .s642-field>.s642-count{position:absolute;bottom:.34em;right:.4em;padding:.22em .45em;border-radius:.24em;background:#0e1822e8;pointer-events:none}
+
+/* s642-sparse: a saved score can arrive without either flows or a player list. */
+@media(min-width:1141px) {
+  body.v6 .match642 .md-deck:has(>.md-graphics:empty):not(:has(>.md-panel,.s642-no-map)){
+    grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.65fr) minmax(0,1fr)
+  }
+  body.v6 .match642 .md-deck>.md-graphics:empty{display:none}
+  body.v6 .match642 .md-deck:has(>.md-graphics:empty):not(:has(>.md-panel)) .s642-map:not([hidden]){
+    display:grid;grid-column:1/-1;grid-row:1;grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-rows:auto minmax(0,1fr) auto;column-gap:1em
+  }
+  body.v6 .match642 .md-deck:has(>.md-graphics:empty) .s642-map>:is(.s642-h,.s642-foot){grid-column:1/-1}
+  body.v6 .match642 .md-deck:has(>.md-graphics:empty):not(:has(>.md-panel)) .s642-goals{grid-area:2/1/3/-1}
+  body.v6 .match642 .md-deck:has(>.md-graphics:empty):has(.s642-no-goals) .s642-map:not([hidden]),
+  body.v6 .match642 .md-deck:has(>.md-graphics:empty):has(.s642-no-map) .s642-goals{grid-area:1/1/-1/-1}
+  body.v6 .match642 .md-deck:has(>.md-graphics:empty) .s642-rows:has(.s642-row:nth-child(3)){
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(min-content,1fr)
+  }
+  body.v6 .match642 .md-deck:has(>.md-graphics:empty) .s642-row{padding:.55em .9em}
+  body.v6 .match642 .md-deck:has(>.md-graphics:empty) .s642-side{flex-wrap:wrap}
+  body.v6 .match642 .md-deck:has(>.md-graphics:empty) .s642-summary{min-height:0}
+}
