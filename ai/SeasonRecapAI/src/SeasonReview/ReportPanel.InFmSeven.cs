@@ -9,6 +9,8 @@ namespace SeasonReview
         // Resolved on the settings poll. No file reads, parsing or textures on this path.
         internal static InFmLook Seven(string id) => id switch
         {
+            "team-rank" => new(id, 0xFFFEF9, 0xE8EFF5, 0xEFF6FC, 0x9AB5CA, 0x102946, 0x28445E, 0x3A5266, 0x1D5988, 0x006058, 0xA02C31, 5f, true),
+            "sport-press" => new(id, 0xFFF9E9, 0xEDE1CA, 0xF8F0DC, 0xAA886F, 0x241C1A, 0x432E25, 0x584234, 0x842337, 0x244C42, 0x98241A, 0f, true),
             "ink-seven" => new(id, 0x131414, 0x20211F, 0x2B2C29, 0x49483F, 0xFCF7E9, 0xDED9CB, 0xC5BFAE, 0xEFC477, 0xA8DCC4, 0xFF9B89, 3f, false),
             "pixel-town" => new(id, 0x1C1530, 0x281B3A, 0x362953, 0x655884, 0xFFF9EE, 0xE8DFF7, 0xCABAE0, 0xFFE177, 0x91E7DB, 0xFF9FAD, 0f, false),
             "split-time" => new(id, 0x14215E, 0x192766, 0x1A2871, 0x5869B8, 0xF6FBFF, 0xD1E1ED, 0xA8BAE1, 0xFF997B, 0xA3F2E2, 0xFF8D9C, 2f, false),
@@ -17,8 +19,11 @@ namespace SeasonReview
             _ => new(id, 0x161B25, 0x23354F, 0x202735, 0x39465C, 0xF6F8FC, 0xD5DFEB, 0xB6C3D6, 0xFFBD26, 0x7AB6FF, 0xFFAFB5, 2f, false)
         };
         internal bool Broadcast7 => Id == "yagobi-seven";
+        internal bool LightSeven => Id is "team-rank" or "sport-press";
         internal static Color SevenMark(string id) => Hex(id switch
         {
+            "team-rank" => 0xCDE2F7,
+            "sport-press" => 0xE6CFB0,
             "ink-seven" => 0x684F29,
             "pixel-town" => 0x644393,
             "split-time" => 0x465DED,
@@ -43,7 +48,7 @@ namespace SeasonReview
         private static string SevenTheme(string id) => id switch
         {
             "legacy" => null,
-            "split-time" or "season-pass" or "claude-classic" or "ink-seven" or "pixel-town" => id,
+            "split-time" or "season-pass" or "claude-classic" or "ink-seven" or "pixel-town" or "team-rank" or "sport-press" => id,
             _ => "yagobi-seven"
         };
 

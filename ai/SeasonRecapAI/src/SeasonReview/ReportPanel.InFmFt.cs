@@ -960,7 +960,7 @@ namespace SeasonReview
                     {
                         SetPicture(_ftTblDeltaTri[i], rowDelta > 0 ? (r.Mine ? _ftTexUpGold : _ftTexUpGreen) : _ftTexDownRed);
                         SetFtText(_ftTblDelta[i], ScoreText(Math.Abs(rowDelta)));
-                        _ftTblDelta[i].style.color = new StyleColor(rowDelta > 0 ? (r.Mine ? accentCol : look.Light ? Pc(21, 113, 92) : Set51.Mint) : look.CancelEdge);
+                        _ftTblDelta[i].style.color = new StyleColor(rowDelta > 0 ? (r.Mine ? accentCol : look.LightSeven ? look.Assist : look.Light ? Pc(21, 113, 92) : Set51.Mint) : look.CancelEdge);
                     }
 
                     SetFtText(_ftTblGd[i], (r.Gd > 0 ? "+" : "") + ScoreText(r.Gd));

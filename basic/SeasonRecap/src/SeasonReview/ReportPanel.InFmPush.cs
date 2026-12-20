@@ -1054,7 +1054,7 @@ namespace SeasonReview
             : string.Equals(tone, "dim", StringComparison.OrdinalIgnoreCase) ? look.Dim
             : string.Equals(tone, "bad", StringComparison.OrdinalIgnoreCase) ? look.CancelEdge
             : string.Equals(tone, "good", StringComparison.OrdinalIgnoreCase)
-                ? look.Id == "muk" ? Set51.Mint : (look.Light ? new Color(0.11f, 0.48f, 0.27f, 1f) : new Color(0.32f, 0.86f, 0.54f, 1f))
+                ? look.LightSeven ? look.Assist : look.Id == "muk" ? Set51.Mint : (look.Light ? new Color(0.11f, 0.48f, 0.27f, 1f) : new Color(0.32f, 0.86f, 0.54f, 1f))
             : look.Text;
 
         private static int PlaceIndex(string place)

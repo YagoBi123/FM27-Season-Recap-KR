@@ -214,11 +214,11 @@
       css(`html[data-y7skin="yagobi-seven"] .sv-open.st-ov .st-box.sv2{
           --sv-bg:var(--seven-bg,#0b192b);--sv-p:var(--seven-panel,#12243a);--sv-f:var(--seven-ink,#f1f6ff);--sv-m:var(--seven-dim,#c0d1e3);
           --sv-a:var(--seven-hot,#f5b849);--sv-h:var(--seven-line,#31506a);--sv-x:var(--seven-soft,#1a3148);--bg2:var(--seven-bar,#0e2035)}
-        .st-ov .sv2 .sv-deck{display:flex;gap:4px;flex-wrap:wrap;flex:none;margin-left:auto}
-        .st-ov .sv2 .sv-head:has(.sv-deck:not([hidden])){flex-wrap:wrap}
-        .st-ov .sv2 .sv-head:has(.sv-deck:not([hidden]))>div:first-child{flex:1 1 420px}
-        .st-ov .sv2 .sv-deck button{padding:7px 11px;background:var(--sv-p);border:1px solid var(--sv-h);border-radius:8px;color:var(--sv-f);font:inherit;font-weight:650}
-        .st-ov .sv2 .sv-deck button:hover{border-color:var(--sv-a)}
+.st-ov .sv2 .sv-deck{display:flex;gap:4px;flex-wrap:wrap;flex:none;margin-left:auto}
+.st-ov .sv2 .sv-head:has(.sv-deck:not([hidden])){flex-wrap:wrap}
+.st-ov .sv2 .sv-head:has(.sv-deck:not([hidden]))>div:first-child{flex:1 1 420px}
+.st-ov .sv2 .sv-deck button{padding:7px 11px;background:var(--sv-p);border:1px solid var(--sv-h);border-radius:8px;color:var(--sv-f);font:inherit;font-weight:650}
+.st-ov .sv2 .sv-deck button:hover{border-color:var(--sv-a)}
         html[data-y7skin=yagobi-seven] .st-ov.st-tabs .sv2:is([data-sv-page=board],[data-sv-page=web],[data-sv-page=fm]){
           & .sv-head{padding:8px 12px;background:linear-gradient(110deg,color-mix(in srgb,var(--g-club,var(--sv-a)) 22%,var(--sv-p)) 34%,var(--sv-x) 34.1%);border-left:5px solid var(--sv-a)}
           & .sv-head h2{border-left:0!important;box-shadow:none!important;padding-left:0!important}
@@ -226,10 +226,10 @@
           & .sv-body :is(.st-card,.ifs-set,.ifs-look,.sv-well){border-radius:4px}
           & .st-card>h4{border-left:4px solid var(--sv-a);padding-left:10px}
         }
-        .st-ov .sv2 .sv-bridge{grid-column:1/-1}
-        .st-ov .sv2 .sv-bridge .sv-bar{padding-bottom:0}
-        .st-ov .sv2 .sv-bridge [data-sv-status=fm]{margin-left:0;border-left:1px solid var(--sv-h);padding-left:12px}
-        .st-ov .sv2[data-sv-page=board] .sv-body{gap:9px}
+.st-ov .sv2 .sv-bridge{grid-column:1/-1}
+.st-ov .sv2 .sv-bridge .sv-bar{padding-bottom:0}
+.st-ov .sv2 .sv-bridge [data-sv-status=fm]{margin-left:0;border-left:1px solid var(--sv-h);padding-left:12px}
+.st-ov .sv2[data-sv-page=board] .sv-body{gap:9px}
         @media(max-height:760px){.st-ov .sv2[data-sv-page=board] .sv-kicker{display:none}.st-ov .sv2[data-sv-page=board] .sv-head{margin-bottom:7px}
         .st-ov.st-tabs .sv2[data-sv-page=board] .st-main{padding-top:8px;padding-bottom:6px}
         .st-ov.st-tabs .sv2[data-sv-page=board] .sv-head h2{font-size:22px;margin:2px 0}
@@ -423,7 +423,7 @@
       .sv2 .sv-find h2{margin:4px 0 8px;font-size:23px;color:inherit;overflow-wrap:anywhere}
       .sv2 .sv-find small{font-size:12px;color:var(--sv-m)}
       .sv2 .sv-locs{display:flex;gap:6px;margin:20px 0 12px;flex-wrap:wrap}
-      .st-ov .sv2 .sv-locs button{background:none;color:var(--sv-m);padding:8px 14px;border:1px solid var(--sv-h);border-radius:3px;font-size:13px}
+.st-ov .sv2 .sv-locs button{background:none;color:var(--sv-m);padding:8px 14px;border:1px solid var(--sv-h);border-radius:3px;font-size:13px}
       .st-ov .sv2 .sv-locs [aria-pressed=true]{background:var(--sv-p);color:var(--sv-f);box-shadow:inset 0 -2px var(--sv-a)}
       .st-ov .sv2 .sv-result{width:100%;display:grid;grid-template-columns:164px minmax(140px,1fr) minmax(125px,1.5fr) 24px;gap:16px;align-items:center;text-align:left;padding:17px 20px;margin:0;background:none;border-radius:0;color:var(--sv-f);font-size:15px;line-height:1.5;white-space:normal}
       .sv2 .sv-result+.sv-result{border-top:1px solid var(--sv-h)}
@@ -1206,6 +1206,7 @@
 .st-ov .sv2 .st-hd h2:before{content:'YAGOBI';font:900 18px Arial;letter-spacing:-.4px;color:var(--sv-a);margin-right:15px}
 .st-ov .sv2 .st-hd .st-q{background:var(--sv-bg);display:flex;align-items:center;flex:0 1 480px;min-width:200px;max-width:none;height:35px;margin:0;padding:0 10px;border:1px solid var(--sv-h);border-radius:4px;gap:10px;color:var(--sv-m)}
 .st-ov .sv2 .st-q:focus-within{border-color:var(--sv-a)!important}
+.sv2 .st-q input::placeholder{color:var(--sv-m);opacity:1}
 .st-ov .sv2 .st-q input{background:none;box-shadow:none;border:0;outline:0!important;font-size:13px;min-width:0;padding:0;color:var(--sv-f);flex:1}
 .st-ov .sv2 .st-q i{display:flex;position:static;transform:none}.sv2 kbd{font-size:11px;border:1px solid var(--sv-h);padding:2px 5px;border-radius:3px;white-space:nowrap}
 .st-ov .sv2 .st-hd .tw-x{position:static;color:var(--sv-f);height:32px;width:32px;padding:0;background:var(--sv-x);border:1px solid var(--sv-h);border-radius:3px;margin:0;flex:none}

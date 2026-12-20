@@ -19,16 +19,17 @@ namespace SeasonReview
         private int _ppChipsShown, _ppSubsShown;
 
         // Same tones in the compact board's optional bench footer.
-        private Color PpBenchBg => _ppLook.Family ? _ppLook.Cell : Set51.Sub;
-        private Color PpBenchChipBg => _ppLook.Family ? _ppLook.Bg : Set51.Cell;
-        private Color PpBenchBtnBg => _ppLook.Family ? _ppLook.Accent : Set51.Gold;
-        private Color PpBenchBtnFg => _ppLook.Family ? _ppLook.OnAccent : Set51.Ink;
-        private Color PpBenchRuleCol => _ppLook.Family ? _ppLook.Divider : Set51.Line;
-        private Color PpBenchTitleCol => _ppLook.Family ? _ppLook.Text : Set51.Text;
-        private Color PpBenchMetaCol => _ppLook.Family ? _ppLook.Dim : Set51.Muted;
-        private Color PpBenchSlCol => _ppLook.Family ? _ppLook.Muted : Set51.Muted;
-        private Color PpSubOffNameCol => _ppLook.Family ? _ppLook.Text : Set51.Text;
-        private Color PpSubOffMetaCol => _ppLook.Family ? _ppLook.Dim : Set51.Muted;
+        private bool PpBenchThemed => _ppLook.Family || _ppLook.LightSeven;
+        private Color PpBenchBg => PpBenchThemed ? _ppLook.Cell : Set51.Sub;
+        private Color PpBenchChipBg => PpBenchThemed ? _ppLook.Bg : Set51.Cell;
+        private Color PpBenchBtnBg => PpBenchThemed ? _ppLook.Accent : Set51.Gold;
+        private Color PpBenchBtnFg => PpBenchThemed ? _ppLook.OnAccent : Set51.Ink;
+        private Color PpBenchRuleCol => PpBenchThemed ? _ppLook.Divider : Set51.Line;
+        private Color PpBenchTitleCol => PpBenchThemed ? _ppLook.Text : Set51.Text;
+        private Color PpBenchMetaCol => PpBenchThemed ? _ppLook.Dim : Set51.Muted;
+        private Color PpBenchSlCol => PpBenchThemed ? _ppLook.Muted : Set51.Muted;
+        private Color PpSubOffNameCol => PpBenchThemed ? _ppLook.Text : Set51.Text;
+        private Color PpSubOffMetaCol => PpBenchThemed ? _ppLook.Dim : Set51.Muted;
 
         private static string PpBenchPlacePath => Path.Combine(BepInEx.Paths.ConfigPath, "yagobi-infm-ppbench.txt");
 
@@ -122,7 +123,7 @@ namespace SeasonReview
 
             _ppBenchSubWordLbl = GoalLabel("남은 교체", fsS, PpBenchMetaCol, bold: true);
             _ppBenchSubWordLbl.style.marginRight = new StyleLength(PpMixUnit(3f, is720));
-            _ppBenchSubNumLbl = GoalLabel("", fsSubNum, _ppLook.Family ? _ppLook.Accent : PpAmber, bold: true);
+            _ppBenchSubNumLbl = GoalLabel("", fsSubNum, PpBenchThemed ? _ppLook.Accent : PpAmber, bold: true);
             _ppBenchSubMaxLbl = GoalLabel("/5", fsS, PpBenchMetaCol, bold: true);
 
             _ppBenchStopWrap = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -133,7 +134,7 @@ namespace SeasonReview
 
             _ppBenchStopWordLbl = GoalLabel("기회", fsS, PpBenchMetaCol, bold: true);
             _ppBenchStopWordLbl.style.marginRight = new StyleLength(PpMixUnit(3f, is720));
-            _ppBenchStopNumLbl = GoalLabel("", fsSubNum, _ppLook.Family ? _ppLook.Accent : PpAmber, bold: true);
+            _ppBenchStopNumLbl = GoalLabel("", fsSubNum, PpBenchThemed ? _ppLook.Accent : PpAmber, bold: true);
             _ppBenchStopMaxLbl = GoalLabel("/3", fsS, PpBenchMetaCol, bold: true);
 
             _ppBenchStopWrap.Add(_ppBenchStopWordLbl);

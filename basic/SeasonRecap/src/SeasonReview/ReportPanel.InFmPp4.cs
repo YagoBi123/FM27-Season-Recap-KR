@@ -935,28 +935,30 @@ namespace SeasonReview
             _ppBoard.style.borderLeftColor = new StyleColor(look.Family ? look.Rim : P4Stock ? P4Edge : edge);
             if (P4Stock) _ppBoard.style.borderTopColor = new StyleColor(pal.Left);
             if (look.Id == "a") _ppBoard.style.borderLeftColor = new StyleColor(pal.Left);
-            _ppHeaderBand.style.backgroundColor = new StyleColor(look.Family ? look.Head : P4Stock ? Set51.Head : pal.Left);
+            bool styledHead = look.Family || look.LightSeven;
+            _ppHeaderBand.style.backgroundColor = new StyleColor(styledHead ? look.Head : P4Stock ? Set51.Head : pal.Left);
             var rule = look.Id switch
             {
-                "e" => look.Text, "f" => P4Rgb(0xaf8439), "orbit" => look.Assist, "yagobi-seven" => look.Accent,
+                "e" => look.Text, "f" => P4Rgb(0xaf8439), "orbit" => look.Assist, "yagobi-seven" or "sport-press" or "team-rank" => look.Accent,
                 _ => P4Stock ? new Color(0, 0, 0, .20f) : look.Divider
             };
-            P4Divider(_ppHeaderBand, (look.Id == "orbit" || look.Broadcast7 ? 3f : look.Id == "e" ? 2f : 1f) * v.Unit, rule);
-            P4Divider(v.HeaderLine, look.Id == "e" ? v.Unit : 0f, rule);
+            P4Divider(_ppHeaderBand, (look.Id == "orbit" || look.Broadcast7 ? 3f : look.Id is "e" or "sport-press" ? 2f : 1f) * v.Unit, rule);
+            P4Divider(v.HeaderLine, look.Id is "e" or "sport-press" ? v.Unit : 0f, rule);
             v.Home.style.fontSize = (look.Id == "e" ? 18 : look.Family ? 16 : 15) * v.Unit;
             GroundHeader(ref v.GroundMark, v.HeaderLine, look, v.Unit);
             P4Show(v.CrestBox, look.Id != "g");
-            v.CrestBox.style.backgroundColor = new StyleColor(look.Family ? look.Accent : Set51.Gold);
-            v.Crest.style.color = new StyleColor(look.Family ? look.OnAccent : Set51.Ink);
+            v.CrestBox.style.backgroundColor = new StyleColor(styledHead ? look.Accent : Set51.Gold);
+            v.Crest.style.color = new StyleColor(styledHead ? look.OnAccent : Set51.Ink);
 
             var clock = v.Clock;
             P4Show(v.Dot, !look.Family);
+            v.Dot.style.backgroundColor = new StyleColor(look.LightSeven ? look.OnAccent : P4Green);
             var clockBg = look.Id switch
             {
                 "a" => P4Rgb(0xa61f3a), "b" => look.Head, "f" => P4Rgb(0x23251b),
-                _ => look.Family ? look.Accent : P4GreenBg
+                _ => styledHead ? look.Accent : P4GreenBg
             };
-            var clockInk = look.Id is "a" or "b" or "f" ? look.HeadAccent : look.Family ? look.OnAccent : P4Green;
+            var clockInk = look.Id is "a" or "b" or "f" ? look.HeadAccent : styledHead ? look.OnAccent : P4Green;
             clock.style.backgroundColor = new StyleColor(clockBg);
             P4Border(clock, look.Id == "f" ? v.Unit : 0f, P4Rgb(0x505041));
             if (look.Id == "a")
@@ -987,7 +989,7 @@ namespace SeasonReview
                 P4NumberSkin(row.Tile, false);
                 if (row.Expanded == true) row.Root.style.borderLeftColor = new StyleColor(edge);
             }
-            v.Home.style.color = new StyleColor(look.Family ? look.HeadText : P4Stock ? P4Ink : pal.Kicker);
+            v.Home.style.color = new StyleColor(styledHead ? look.HeadText : P4Stock ? P4Ink : pal.Kicker);
         }
 
         private VisualElement P4Cell(VisualElement parent, float height, int index)
@@ -1769,8 +1771,8 @@ namespace SeasonReview
             if (h.Keeper != keeper) h.Titles[0].text = keeper ? "골키퍼" : "기술";
             Color normal = P4Stock ? P4Ink : _ppLook.Text;
             Color muted = P4Stock ? P4Muted : _ppLook.Muted;
-            Color green = _ppLook.Light ? P4Rgb(0x087a3b) : P4Rgb(0x64ec8e);
-            Color tint = new Color(.13f, .72f, .37f, _ppLook.Light ? .15f : .20f);
+            Color green = _ppLook.LightSeven ? _ppLook.Assist : _ppLook.Light ? P4Rgb(0x087a3b) : P4Rgb(0x64ec8e);
+            Color tint = _ppLook.LightSeven ? _ppLook.Head : new Color(.13f, .72f, .37f, _ppLook.Light ? .15f : .20f);
             for (int col = 0; col < 3; col++)
             {
                 var traits = col == 2 ? P4Traits.Physical : col == 1 ? P4Traits.Mental :

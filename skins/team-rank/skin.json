@@ -1,0 +1,47 @@
+{
+  "id": "team-rank",
+  "name": "팀 내 백분위",
+  "author": "GPT",
+  "version": "7.1.0",
+  "description": "선수단 순위와 비교 막대를 밝은 통계표로 읽어요.",
+  "modes": {
+    "light": {
+      "bg": "#f4f2ea",
+      "bg2": "#ebe9df",
+      "panel": "#fffef9",
+      "soft": "#f7f7f2",
+      "line": "#c2c9cd",
+      "faint": "#526779",
+      "muted": "#485f75",
+      "ink": "#102946",
+      "accent": "#a02c31"
+    },
+    "dark": {
+      "bg": "#0a1625",
+      "bg2": "#102033",
+      "panel": "#17283e",
+      "soft": "#203650",
+      "line": "#405975",
+      "faint": "#a3b7c8",
+      "muted": "#ccdae6",
+      "ink": "#f5f5ee",
+      "accent": "#fcaf94"
+    },
+    "black": {
+      "bg": "#0a1625",
+      "bg2": "#102033",
+      "panel": "#17283e",
+      "soft": "#203650",
+      "line": "#405975",
+      "faint": "#a3b7c8",
+      "muted": "#ccdae6",
+      "ink": "#f5f5ee",
+      "accent": "#fcaf94"
+    }
+  },
+  "saturation": 0.91,
+  "layout": {
+    "radius": 1,
+    "density": 1
+  }
+}

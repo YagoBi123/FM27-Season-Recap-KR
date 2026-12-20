@@ -1604,8 +1604,8 @@ namespace SeasonReview
             if (_ppLook.Modern)
             {
                 _ppBoard.style.borderLeftColor = new StyleColor(_ppLook.ResolveClubEdge(pal.Left));
-                _ppHeaderBand.style.backgroundColor = new StyleColor(pal.Left);
-                _ppHeaderTitle.style.color = new StyleColor(pal.Kicker);
+                _ppHeaderBand.style.backgroundColor = new StyleColor(_ppLook.LightSeven ? _ppLook.Head : pal.Left);
+                _ppHeaderTitle.style.color = new StyleColor(_ppLook.LightSeven ? _ppLook.HeadText : pal.Kicker);
                 _ppCrestIni.style.color = new StyleColor(P4Contrast(_ppLook.Accent));
                 return;
             }

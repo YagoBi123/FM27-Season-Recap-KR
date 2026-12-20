@@ -1,11 +1,11 @@
 /* 야고비 6 방 메뉴 · 기존 화면/탭을 재사용. 1~6 방, [ ] 탭. */
-(function () {
-  'use strict';
-  var Y = window.YG; if (!Y || window.__yRooms) return; window.__yRooms = true;
-  var S = Y.state;
+(function(){
+'use strict';
+var Y=window.YG;if(!Y || window.__yRooms)return;window.__yRooms=true;
+var S=Y.state;
   // [탭 키(navGo), 이름, (선택) 이 탭이 켜진 상태인지 판별]
-  var ROOMS = [
-    { k: 'today', n: '홈', key: '1', tabs: [['now', '오늘']] },
+  var ROOMS=[
+{k:'today',n: '홈', key: '1', tabs: [['now', '오늘']] },
     { k: 'match', n: '매치센터', key: '2', tabs: [['game', '경기 중'], ['matches', '일정 · 리포트'], ['comps', '참가 대회']] },   // comp-hub-v1
     // 묶음 탭의 4번째 칸은 #v6sub 목록. 이전 desk 링크는 navGo에서 변환.
     { k: 'squad', n: '선수단', key: '3', tabs: [['squad@now', '한눈에'], ['squad@list', '선수', 0, [['squad@list', '📋 목록'], ['squad@xi', '⭐ 베스트 11 · TOP 3'], ['squad@mins', '⏱️ 출전 시간'], ['squad@grow', '📈 성장 기록']]], ['tactic', '전술'], ['desk@check', '스쿼드 플랜', 0, [['desk@check', '🩺 뎁스 · 나이'], ['desk@alert', '📝 계약'], ['desk@value', '💷 주급 · 팔 선수']]], ['training', '훈련'], ['youth', '아카데미']] },
@@ -594,7 +594,7 @@
   function publish7(){
     if(!S.data?.club||S.data.archive||S.mode==='report')return;
     Y.loadMod('ovck',()=>{const k=theme7();
-      Y.mods.ovck?.syncShell?.(['split-time','season-pass','legacy',classic,'ink-seven',town].includes(k)?k:seven)?.catch(()=>{})})
+      Y.mods.ovck?.syncShell?.(['split-time','season-pass','team-rank','sport-press','legacy',classic,'ink-seven',town].includes(k)?k:seven)?.catch(()=>{})})
   }
   let retry7=true,joining,retryAt=0,fails=0,pending7,queued7;
   function finish7(){

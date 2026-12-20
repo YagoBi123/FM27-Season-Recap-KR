@@ -1,8 +1,8 @@
-(function (Y) {
+(function(Y){
 'use strict';
 if(!Y?.mods||Y.mods.yg5desk)return;
 const S=Y.state,LIST='squad@list',esc=x=>Y.esc(x??'—');
-const rows=a=>Array.isArray(a)?a.filter(Boolean):[];
+const rows=a=>a?.filter?.(Boolean)||[];
 const num=x=>x==null||x===''||!Number.isFinite(+x)?null:+x;
 const fmt=x=>num(x)===null?'—':Number(x).toLocaleString('ko-KR');
 const gap=(a,b)=>a&&b?Math.round((Date.parse(a)-Date.parse(b))/86400000):NaN;
@@ -17,11 +17,11 @@ const pair=(s,v)=>cell(esc(s),'<b>'+esc(v)+'</b>');
 const form=f=>'<span class="yd-form">'+(String(f||'').toUpperCase().match(/[WDL]/g)||[]).slice(-5).map(x=>'<i data-res="'+x+'">'+({W:'승',D:'무',L:'패'})[x]+'</i>').join('')+'</span>';
 const bar=(v,m)=>'<span class="yd-track"><i style="width:'+Math.max(0,Math.min(100,m>0?100*v/m:0))+'%"></i></span>';
 const tile=(k,v)=>'<div class="yd-num"><span>'+esc(k)+'</span><strong>'+esc(v)+'</strong></div>';
-function box(c,n,t,a,h) {
+function box(c,n,t,a,h){
 return '<section class="y5-panel yd-'+c+'"><div class="y5-head"><i>'+String(n).padStart(2,'0')+'</i><strong>'+esc(t)+'</strong><div>'+(a||'')+'</div></div><div class="yd-body">'+h+'</div></section>';
 }
-const plot=Y.homePlot,id=p=>String(p.id||p.name), player=p=>btn('data-pick="'+esc(id(p))+'"',esc(p.name),p.name+' 프로필');
-function leaders(ps) {
+const plot=Y.homePlot,id=p=>String(p.id||p.name),player=p=>btn('data-pick="'+esc(id(p))+'"',esc(p.name),p.name+' 프로필');
+function leaders(ps){
 return cell('선수','골','도움','공격 포인트')+ps.slice().sort((a,b)=>points(b)-points(a)).slice(0,5).map(p=>
 cell(player(p),fmt(p.goals),fmt(p.assists),'<b>'+points(p)+'</b>')).join('');
 }
@@ -44,10 +44,10 @@ news=join(rows(d.news).filter(x=>x.title).slice(0,3),x=>pair(x.kicker||'기사',
 recent=short(past(d.recent).filter(x=>x.opp),x=>'<div class="yd-result">'+form(x.res)+spans([esc(md(x.date))])+btn('data-game="'+d.recent.indexOf(x)+'"',esc(x.opp)+' ↗')+'<strong>'+fmt(x.gf)+' − '+fmt(x.ga)+'</strong></div>'),
 cmp=join(['gf','ga','points','won'],(k,i)=>{let a=avg(m,k),b=avg(o,k);if(i===3&&a&&b){a=Math.round(a*100);b=Math.round(b*100)}return a!=null&&b!=null?cell(a,['경기당 득점','경기당 실점','경기당 승점','승률 (%)'][i]+bar(+a,+a+ +b),b):''}),
 hurt=ps.filter(x=>x.injured),odd=ps.filter(x=>!x.loanedIn&&x.contract&&!Y.activeContract(d,x)).length,until=ps.filter(x=>!x.loanedIn&&x.contract&&Y.activeContract(d,x)&&gap(x.contract,date)<=183).length,
-info=(ps.length?pair('부상 '+hurt.length+'명',hurt.map(x=>x.name).join(' · ' )||'없음')+pair('6개월 내 계약 만료',until+'명')+(odd?pair('만료일 확인 필요',odd+'명'):''):'')+(d.market?.wageLeft?pair('주급 여유',d.market.wageLeft):''),
+info=(ps.length?pair('부상 '+hurt.length+'명',hurt.map(x=>x.name).join(' · ')||'없음')+pair('6개월 내 계약 만료',until+'명')+(odd?pair('만료일 확인 필요',odd+'명'):''):'')+(d.market?.wageLeft?pair('주급 여유',d.market.wageLeft):''),
 z=track[0]?.pos-track.at(-1)?.pos,line=track.length?track[0].round+' – '+track.at(-1).round+'R':'',
 b=(c,t,a,x)=>x?box(c,(['alerts','fx','league','race','trend','leaders','paper','pace','results','grade'].indexOf(c)+2),t,a,x):'';
-return box('next y5-hero',1,g?.comp||'다음 경기',go('game',live?'라이브':'경기 준비'),h?'<small>'+esc(last)+'</small>'+h:empty('다음 대진을 기다려요.'))+
+return(Y.mods.edition?.home(d,ps)||'')+box('next y5-hero',1,g?.comp||'다음 경기',go('game',live?'라이브':'경기 준비'),h?'<small>'+esc(last)+'</small>'+h:empty('다음 대진을 기다려요.'))+
 '<div class="yd-kpis">'+join([['순위',p?p+'위':'—'],['승점',fmt(m.points)],['경기당 승점',avg(m,'points')||'—'],['승 · 무 · 패',[m.won,m.drawn,m.lost].map(fmt).join(' · ')],['득점 · 실점',fmt(m.gf??m.goalsFor)+' · '+fmt(m.ga??m.goalsAgainst)],['남은 경기',fmt(s.remaining)],...[['경기',fmt(m.played)],['득실차',fmt(num(m.gf??m.goalsFor)!=null&&num(m.ga??m.goalsAgainst)!=null?(m.gf??m.goalsFor)-(m.ga??m.goalsAgainst):m.gd)]]],x=>tile(...x))+'</div>'+
 box('league',4,'리그 순위',btn('data-rank','정렬·검색')+btn('data-source','홈 상세'),rank?'<div class="yd-standing yd-label">'+spans(['순위','구단',formOk?'최근':'','승','무','패','득실','승점'])+'</div>'+rank:empty('개막 전이에요.'))+
 b('race',g?.opp+'전 미리 보기','우리 팀 · 상대',cmp)+b('fx','다음 일정',go('matches','전체 일정'),fx)+b('leaders','공격 포인트',go(LIST,'명단'),ps.length?leaders(ps):'')+
@@ -62,7 +62,7 @@ pending=true;Y.esCss('v6s-roster6','v6-roster6.css');
 const loaded=()=>{
 pending=false;
 if(Y.mods.yg5roster)showTeam=Y.mods.yg5roster({rows,num,points,md,fmt,plot,cell,bar,id,esc,box,btn,empty,pair,tile,go,leaders,redraw,pick:v=>choice=v,sort:v=>order=v});
-if(root&&key===LIST) {
+if(root&&key===LIST){
 if(!showTeam)detail=true;
 redraw();
 }
@@ -72,7 +72,7 @@ Y.loadMod('yg5roster',loaded,loaded);
 return empty('명단을 여는 중…');
 }
 let root,host,key,choice,scope,markup,detail=false;
-const memory=new Map(), listSel='.yd-roster .yd-body,.yd-league .yd-body';
+const memory=new Map(),listSel='.yd-roster .yd-body,.yd-league .yd-body';
 const $=s=>root.querySelector(s);
 function off(){
 if(root){
@@ -80,7 +80,7 @@ const list=$(listSel);
 if(list)memory.set(key,list.scrollTop);
 root.remove();
 }
-host?.classList.remove('yd-under'); root=host=markup=key=null; detail=false;
+host?.classList.remove('yd-under');root=host=markup=key=null;detail=false;
 }
 const shell=Y.mods.yg5,redraw=()=>draw(shell.route());
 function clicked(e){
@@ -89,32 +89,32 @@ const a=b.dataset;
 if('game' in a)Y.loadMod('matchlinks',()=>Y.mods.matchlinks.open(S.data.recent[+a.game]));
 else if('rank' in a){Y.loadMod('charts',()=>Y.charts?.table(root));}
 else if(a.fx){Y.mods.yg5desk.fx=a.fx;shell.go('matches');}
-else if(a.jump) {
-if(a.jump==='nsp') S.nspOpenPlan=true;
+else if(a.jump){
+if(a.jump==='nsp')S.nspOpenPlan=true;
 shell.go(a.jump);
 }
 else if(a.pick&&key==='now'){
-choice=a.pick; memory.delete(LIST); shell.go(LIST);
-} else if('source' in a){
-if (!detail) host.y5Open?.();
+choice=a.pick;memory.delete(LIST);shell.go(LIST);
+}else if('source' in a){
+if(!detail)host.y5Open?.();
 detail=!detail;redraw();
 $('[data-source]')?.focus({preventScroll:true});window.scrollTo(0,0);
-} else showTeam?.click(root,b,a,e.target);
+}else showTeam?.click(root,b,a,e.target);
 }
 document.addEventListener('click',e=>{
 const b=e.target.closest('#view-now button');if(!b)return;
 const t=b.dataset,d=S.data;
 if('dsHome' in t){
-  const table=b.closest('.ltable')?.querySelector('table');
-  if(table)Y.loadMod('charts',()=>{if(table.isConnected){Y.charts?.enhance?.(table);if(table._ds){b.closest('.ltable').classList.add('ib-filter');table.previousElementSibling?.querySelector('input')?.focus()}}});
+const table=b.closest('.ltable')?.querySelector('table');
+if(table)Y.loadMod('charts',()=>{if(table.isConnected){Y.charts?.enhance?.(table);if(table._ds){b.closest('.ltable').classList.add('ib-filter');table.previousElementSibling?.querySelector('input')?.focus()}}});
 }
 if('inkFx' in t){
-  const f=d.next?.[t.inkFx];
-  if(f){Y.mods.yg5desk.fx=[f.date,f.opp,f.home,f.comp].join('|');shell.go('matches');}
+const f=d.next?.[t.inkFx];
+if(f){Y.mods.yg5desk.fx=[f.date,f.opp,f.home,f.comp].join('|');shell.go('matches');}
 }
 if('inkGame' in t)Y.loadMod('matchlinks',()=>Y.mods.matchlinks.open(d.recent[+t.inkGame]));
 });
-function draw(r) {
+function draw(r){
 const d=S.data;
 if(!r.host||!['now',LIST].includes(r.key)||!d?.club)return off();
 if(r.key==='now'&&!r.live&&document.documentElement.dataset.y7skin==='yagobi-seven'){
@@ -128,7 +128,7 @@ if(host!==r.host||key!==r.key||!root?.isConnected){
 off();key=r.key;host=r.host;root=document.createElement('div');root.id='y5Desk';
 root.onclick=clicked;host.before(root);
 }
-if(key===LIST && S.squad?.openContractList) {
+if(key===LIST && S.squad?.openContractList){
 delete S.squad.openContractList;
 detail=true;
 }

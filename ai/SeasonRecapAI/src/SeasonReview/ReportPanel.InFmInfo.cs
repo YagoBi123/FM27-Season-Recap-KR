@@ -296,7 +296,7 @@ namespace SeasonReview
             _infoHasTable = tblCount > 0;
             Color mineBg = new Color(edge.r, edge.g, edge.b, 0.20f);
             Color clearBg = new Color(0f, 0f, 0f, 0f);
-            Color upCol = look.Id == "muk" ? Set51.Mint : new Color(0.373f, 0.878f, 0.561f, 1f);
+            Color upCol = look.LightSeven ? look.Assist : look.Id == "muk" ? Set51.Mint : new Color(0.373f, 0.878f, 0.561f, 1f);
 
             for (int i = 0; i < InfoTableRows; i++)
             {
@@ -321,7 +321,7 @@ namespace SeasonReview
                     _infoTblMineState[i] = mineState;
                     bool webRow = _weblookOn || _infoBuiltLookB;
                     Color accent = look.Accent;
-                    Color highlight = webRow ? new Color(accent.r, accent.g, accent.b, .14f) : mineBg;
+                    Color highlight = look.LightSeven ? look.Head : webRow ? new Color(accent.r, accent.g, accent.b, .14f) : mineBg;
                     _infoTblRows[i].style.backgroundColor = new StyleColor(r.Mine ? highlight : !webRow && i % 2 == 1 ? new Color(1f, 1f, 1f, .03f) : clearBg);
                     if (webRow)
                     {

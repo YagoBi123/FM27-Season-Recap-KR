@@ -114,9 +114,9 @@
     IDS.forEach(function (k) { c.pieces[k] = Object.assign({ on: has(k) || (k === 'bar' && !!board) }, extra[k], c.pieces[k]); });
   }
   // Keep even unknown fields from the last read, never promote TXT to JSON here.
-  var shellQueue = Promise.resolve(), themes = ['yagobi-seven', 'split-time', 'season-pass', 'claude-classic', 'ink-seven', 'pixel-town', 'legacy'];
+  var shellQueue=Promise.resolve(),themes='yagobi-seven split-time season-pass claude-classic ink-seven pixel-town team-rank sport-press legacy'.split(' ');
   function syncShell(theme) {
-    if (isOv || themes.indexOf(theme) < 0) return Promise.resolve(false);
+    if (isOv||!themes.includes(theme)) return Promise.resolve(false);
     function apply(retry) {
       return readConfig().then(function (fresh) {
         if (!fresh.persisted || fresh.locked || fresh.styleBase || !/^[a-f0-9]{64}$/i.test(fresh.tag || '')) return false;
@@ -143,7 +143,7 @@
       var on = localStorage.getItem('yagobi.yg5');
       if (on !== '1' && (on === '0' || localStorage.getItem('yagobi.yg5.release') !== '7')) return '';
       var choice = localStorage.getItem('yagobi.yg5.skin') || document.documentElement.dataset.y7skin;
-      return choice !== 'legacy' && themes.includes(choice) ? choice : themes[0];
+      return choice!=='legacy'&&themes.includes(choice)?choice:themes[0];
     } catch (e) { return ''; }
   }
   var skin = palette();

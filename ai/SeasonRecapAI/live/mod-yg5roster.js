@@ -86,8 +86,9 @@
     const labels={apps:'출전 많은 순',rating:'평점 높은 순',goals:'득점 많은 순',points:'공격 P 높은 순',minutes:'출전 시간순',contract:'계약 만료순'};
     const sort='<select aria-label="명단 정렬" class="yd-sort">'+Object.entries(labels).map(([k,v])=>'<option value="'+k+'"'+(order===k?' selected':'')+'>'+v+'</option>').join('')+'</select>';
     let sorted=ps.slice().sort((a,b)=>val(b)-val(a)||(+b.apps||0)-(+a.apps||0)||points(b)-points(a));
-    const rich=document.documentElement.dataset.y7skin==='yagobi-seven';
-    const head=['선수','위치','나이','출전','골','도움','출전 시간','평점','계약 만료',...rich?['선발','공격P/경기','주급']:[]], keys=['','','age','apps','goals','assists','minutes','rating','contract'];
+    const ed=Y.mods.edition,skin=document.documentElement.dataset.y7skin,percent=skin==='team-rank'&&ed?.rank(ps);
+    const rich=skin==='yagobi-seven'||ed?.active();
+    const head=['선수','위치','나이','출전','골','도움','출전 시간','평점','계약 만료',...rich?['선발','공격P/경기','주급']:[],...percent?['공격 P 백분위']:[]], keys=['','','age','apps','goals','assists','minutes','rating','contract'];
     const hv={age:p=>num(p.age),apps:p=>num(p.apps),goals:p=>num(p.goals),assists:p=>num(p.assists),minutes:p=>p.minutes>0?+p.minutes:null,rating:p=>num(grade(p)),contract:p=>active(p)?Date.parse(p.contract):null};
     if(hk&&hv[hk]){const f=hv[hk];sorted=sorted.sort((a,b)=>{const x=f(a),y=f(b);return x==null?(y==null?0:1):y==null?-1:hd===1?y-x:x-y;});}
     const capNow=hk?head[keys.indexOf(hk)]+(hd===1?' 많은 순':' 적은 순'):labels[order];
@@ -104,7 +105,7 @@
       const r=x===p,g=grade(x);
       return '<button type="button" class="yd-person" aria-pressed="'+r+'" data-pick="'+esc(id(x))+'" title="'+esc(x.name)+'">'+
         grid(['<i>'+esc(x.number)+'</i> '+esc(x.name)+(x.injured?' ✚':''),esc(x.pos),fmt(x.age),fmt(x.apps),fmt(x.goals),fmt(x.assists),
-        '<span class="yd-min">'+bar(x.minutes,max)+(x.minutes>0?fmt(x.minutes):'—')+'</span>',seven&&g!=='—'?'<b class="g7-rate" style="--share:'+Math.round(x.rating*10)+'%">'+g+'</b>':g,esc(expiry(x)),...rich?[fmt(x.starts),x.apps>0&&num(x.goals)!=null&&num(x.assists)!=null?(points(x)/x.apps).toFixed(2):'—',esc(x.wageText)]:[]])+'</button>';
+        '<span class="yd-min">'+bar(x.minutes,max)+(x.minutes>0?fmt(x.minutes):'—')+'</span>',seven&&g!=='—'?'<b class="g7-rate" style="--share:'+Math.round(x.rating*10)+'%">'+g+'</b>':g,esc(expiry(x)),...rich?[fmt(x.starts),x.apps>0&&num(x.goals)!=null&&num(x.assists)!=null?(points(x)/x.apps).toFixed(2):'—',esc(x.wageText)]:[],...percent?[ed.scale(percent.of(x),'공격 포인트')]:[]])+'</button>';
     }).join('');
     const left=box('roster',1,'1군 명단',(sorted.indexOf(p)+1)+' / '+ps.length+'명 '+(rich?'<input class="ds-roster-find" type="search" placeholder="이름·위치" aria-label="명단에서 찾기">':'')+sort+btn('data-source','전체 표'),list);
     const shirt='<svg class="y5-shirt" viewBox="0 0 126 125" aria-hidden="true"><path d="M42 5L11 16 1 48 25 57 29 45V119H97V45L101 57 125 48 115 16 84 5Q63 25 42 5Z" fill="var(--yd-club)" stroke="currentColor" stroke-width="2"/><path d="M32 9V113M47 12V113M79 12V113M94 9V113" stroke="#fff" opacity=".3" stroke-width="6"/><path d="M42 5Q63 35 84 5M4 43L25 51M122 43L101 51" fill="none" stroke="currentColor" stroke-width="4"/><text x="63" y="78" text-anchor="middle" fill="white" stroke="#151e2e" stroke-width="5" paint-order="stroke" font-size="45" font-weight="900">'+esc(p.number)+'</text></svg>';
@@ -119,7 +120,7 @@
     }).join('');
     const fallback=sampled.length?levels:empty('경기별 평점을 기다리고 있어요.');
     const mins=p.minutes>0?fmt(p.minutes)+'분':p.apps?'집계 대기':'—';
-    return left+box('profile y5-hero',2,'선수 프로필',btn('data-detail="'+esc(id(p))+'"','선수 창 열기 ↗'),bio+
+    return left+box('profile y5-hero',2,'선수 프로필',btn('data-detail="'+esc(id(p))+'"','선수 창 열기 ↗'),bio+(ed?.profile(p,ps)||'')+
       '<div class="yd-kpis">'+[['출전',p.apps],['득점',p.goals],['도움',p.assists],['공격 P',points(p)]].map(x=>tile(...x)).join('')+'</div>')+
       box('contract',3,'계약과 출전',go('desk@alert','계약'),pair('만료일',expiry(p))+timeline+pair('주급',p.wageText)+pair('출전 시간',mins)+(seven&&total&&p.minutes>0?pair('팀 출전 시간 비중',(100*p.minutes/total).toFixed(1)+'%'):'')+pair('선발',p.apps&&p.minutes===0?'집계 대기':fmt(p.starts)))+
       box('ratings',4,history.length?'경기별 평점':'선수단 평점 분포','개인　'+avg,history.length>1?plot(history):history.length?pair(history[0].label,history[0].val):fallback)+

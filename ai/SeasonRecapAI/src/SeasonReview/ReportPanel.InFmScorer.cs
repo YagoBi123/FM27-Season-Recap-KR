@@ -2056,7 +2056,10 @@ namespace SeasonReview
             if (_sevenId != null && PieceId("scorer") == _sevenId)
             {
                 head.style.borderBottomWidth = k;
-                head.style.borderBottomColor = new StyleColor(_sevenLook.Accent);
+                var stripe = _sevenLook.LightSeven
+                    ? ClubStripe(_sevenLook.Accent, palette.Ink(touch ? FjGold : end ? FjPlate : 0x081323), _sevenLook.Bg)
+                    : _sevenLook.Accent;
+                head.style.borderBottomColor = new StyleColor(stripe);
                 if (desk7)
                 {
                     head.style.borderBottomWidth = new StyleFloat(2f * k);

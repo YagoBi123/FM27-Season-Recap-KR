@@ -106,7 +106,7 @@ namespace SeasonReview
         /// <summary>R8 keeps the club hue and renders a solid edge. Legacy looks lift near-black crests.</summary>
         public Color ResolveClubEdge(Color? club)
         {
-            if (Broadcast7) return ReportPanel.ClubStripe(club ?? Accent, Bg, Accent);
+            if (Broadcast7 || LightSeven) return ReportPanel.ClubStripe(club ?? Accent, Bg, Accent);
             if (!club.HasValue) return ClubEdge;
             var c = club.Value;
             if (Modern) { c.a = 1f; return c; }

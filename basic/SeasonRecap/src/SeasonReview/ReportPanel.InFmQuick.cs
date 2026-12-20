@@ -54,8 +54,12 @@ namespace SeasonReview
         private int _quickMask, _quickLook = 4;
         private Rect _quickPpBounds;
         private const string QuickMoveHint = "제목을 끌어 이동";
-        private static readonly Color QuickText = P4Rgb(0xF4F7FB), QuickMute = P4Rgb(0xBCC9D3),
-            QuickMint = P4Rgb(0x79F0C9), QuickInk = P4Rgb(0x11202B);
+        private static readonly Color QuickPale = P4Rgb(0xF4F7FB), QuickSoft = P4Rgb(0xBCC9D3),
+            QuickGreen = P4Rgb(0x79F0C9), QuickDark = P4Rgb(0x11202B);
+        private Color QuickText => _sevenLook.LightSeven ? _sevenLook.Text : QuickPale;
+        private Color QuickMute => _sevenLook.LightSeven ? _sevenLook.Dim : QuickSoft;
+        private Color QuickMint => _sevenLook.LightSeven ? _sevenLook.Assist : QuickGreen;
+        private Color QuickInk => _sevenLook.LightSeven ? _sevenLook.OnAccent : QuickDark;
 
         // All identifiers below are the web editor's pieces keys, never FM commands.
         private bool QuickLegacy(string id) => id switch
@@ -187,11 +191,12 @@ namespace SeasonReview
         private const float QuickClosedW = 136f;
 
         // qk-icon-v1: three slider rails with knobs, drawn from boxes (no texture to load), gold like the chips.
-        private static VisualElement QuickSliders(VisualElement parent, float u, float x, float y)
+        private VisualElement QuickSliders(VisualElement parent, float u, float x, float y)
         {
             var icon = QuickBox(parent, u, x, y, 24, 37);
             icon.pickingMode = PickingMode.Ignore;
-            Color gold = P4Rgb(0xFFCA64), back = P4Rgb(0x121C28);
+            Color gold = _sevenLook.LightSeven ? _sevenLook.Accent : P4Rgb(0xFFCA64);
+            Color back = _sevenLook.LightSeven ? _sevenLook.Head : P4Rgb(0x121C28);
             float[] rows = { 13f, 18.5f, 24f }, knobs = { 8f, 15f, 10f };
             for (int i = 0; i < 3; i++)
             {
@@ -297,7 +302,7 @@ namespace SeasonReview
                 else _sevenQuickHiddenSession = OverlayMatchSerial;
             });
             q.Rule = QuickBox(b, u, 12, 0, 298, 1);
-            q.Rule.style.backgroundColor = new StyleColor(new Color(1f, 1f, 1f, .18f));
+            q.Rule.style.backgroundColor = new StyleColor(_sevenLook.LightSeven ? _sevenLook.Divider : new Color(1f, 1f, 1f, .18f));
             QuickLabel(b, u, 13, 4, 175, 26, "중계 스타일", 12, QuickMute);
             for (int i = 0; i < 7; i++)
             {
@@ -312,7 +317,7 @@ namespace SeasonReview
             var back = QuickLabel(b, u, 203, 71, 30, 28, "‹", 18, QuickText, true);
             q.Page = QuickLabel(b, u, 233, 71, 47, 28, QuickPages[0].Page, 12, QuickText, true);
             var next = QuickLabel(b, u, 280, 71, 30, 28, "›", 18, QuickText, true);
-            back.style.backgroundColor = next.style.backgroundColor = new StyleColor(new Color(1f, 1f, 1f, .09f));
+            back.style.backgroundColor = next.style.backgroundColor = new StyleColor(_sevenLook.LightSeven ? _sevenMark : new Color(1f, 1f, 1f, .09f));
             Round(back, (_sevenLook.Broadcast7 ? 2 : 5) * u); Round(next, (_sevenLook.Broadcast7 ? 2 : 5) * u);
             QuickBind(q, back, () => { q.PageIndex = (q.PageIndex + QuickPages.Length - 1) % QuickPages.Length; PaintQuick(q); });
             QuickBind(q, next, () => { q.PageIndex = (q.PageIndex + 1) % QuickPages.Length; PaintQuick(q); });
