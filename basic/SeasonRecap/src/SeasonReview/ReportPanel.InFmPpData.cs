@@ -56,12 +56,13 @@ namespace SeasonReview
             private struct RowText
             {
                 internal string Name, Display, Short, Fitness, Rating;
+                internal PpFollowStats Follow;
                 internal bool Four;
                 internal int Cond;
                 internal float Value;
             }
             private readonly RowText[] _text = new RowText[24];
-            internal PpSummaryInputs FollowInputs(int i) => _text[i].Inputs;
+            internal PpFollowStats FollowInputs(int i) => _text[i].Follow;
 
             internal PpData()
             {
@@ -193,6 +194,7 @@ namespace SeasonReview
                     while (men != null && cursor < men.Count && string.IsNullOrWhiteSpace(men[cursor]?.name)) cursor++;
                     var extra = men != null && cursor < men.Count ? men[cursor++] : null;
                     Summary[i] = P4Summary(p, extra, Position[i], PpFour.Group(Position[i], false), P4On(i, p) > 0);
+                    text.Follow = new PpFollowStats(p.Shots, extra?.keyPasses, extra?.tackles);   // basic: the three numbers 따라보기 needs (ai keeps the full PpSummaryInputs)
                 }
                 if (Four)
                 {
@@ -730,4 +732,6 @@ namespace SeasonReview
             }
         }
     }
+    // basic edition: 한 선수만 따라보기 (TOP 9 #01) reads only these three counts.
+    internal readonly record struct PpFollowStats(int Shots, int? KeyPasses, int? Tackles);
 }
