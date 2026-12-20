@@ -1405,6 +1405,8 @@
       if (issue) issue.textContent = (f.latest ? '이번 호' : '지난 호') + (f.date ? ' · ' + f.date : '');
     }
     if (pf.mode === 'one') addFolio(v,d,f,pf.cur,pm);
+     // Cached HTML can predate the lazy drawing. Reattach it on every visit to the back page.
+     if (v.querySelector('.ol-timg[data-k]:not([src])')) Y.mods.oltoon?.paint?.();
   }
   function rerender() { var d = Y.data && Y.data(), pm = ST === STP, v = pm ? HOST.paper : document.getElementById('view-stand'); if (d && v && v.isConnected) render(d, v, pm ? 'paper' : ''); }
   document.addEventListener('click', function (e) {
@@ -4066,6 +4068,7 @@
    body:has(.ol-ppov .ol-view) #fbLift.fb-lift span{display:none}
    .ol-ppov .ol-view .ol-phd{padding-right:100px}
  }
+ .ol-view .ol-tfig:not(.on){display:none}
  /* A folio has two newspaper leaves and a separate, independently readable supplement.
    Base the decision on the space inside the current reader, including the in-app sidebar. */
 body.v6 .ol-ppov .pp-box-ov:has(.of-open){width:min(2190px,100%)}

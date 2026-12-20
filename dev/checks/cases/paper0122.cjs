@@ -169,6 +169,12 @@ async function screens(p,dir){
     await root.locator('.ol-phd [data-olsp="='+i+'"]').evaluate(el=>el.click());
     await p.mouse.move(1,1);
     await p.waitForTimeout(120);
+    if(!before && i===2){
+      await p.waitForFunction(()=>{
+        const img=document.querySelector('.ol-ppov .ol-tfig.on img.ol-timg');
+        return img?.naturalWidth>0 && img.complete && img.clientHeight>0 && +getComputedStyle(img).opacity>=.99;
+      });
+    }
     await p.evaluate(()=>document.fonts.ready);
     const metrics=await root.evaluate(el=>{
      const box=x=>{const r=x.getBoundingClientRect();return [Math.round(r.x),Math.round(r.y),Math.round(r.width),x.clientHeight,x.scrollHeight];};
