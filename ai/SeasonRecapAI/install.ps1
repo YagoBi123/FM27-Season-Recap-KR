@@ -475,17 +475,48 @@ function Get-Sdk([string] $CacheFolder, [string] $WorkFolder, [bool] $Old = $fal
     Mark 'step sdk'
     Write-Host '모드를 만들 때 필요한 도구(.NET SDK, 약 300MB)를 자동으로 내려받습니다. 처음 한 번만 시간이 걸립니다(인터넷 속도에 따라 수 분~20분).'
     $zip = Join-Path $WorkFolder ("sdk-$version.zip")
-    $staged = Join-Path $WorkFolder ("sdk-$version")
+    # sdk-unzip-v1 (FM코리아 12-20 'ExtractToDirectory 호출 예외'): the SDK unzips to ~1 GB of deep paths. It now unzips next to the
+    # cache (short path, under Windows' 260-character limit even with a long user name), checks free space first, and on a failure
+    # (broken download, file held by antivirus) downloads and unzips once more before stopping with a clear message.
+    $staged = Join-Path $CacheFolder ("u" + [guid]::NewGuid().ToString('N').Substring(0, 6))
+    # Fable S-2: a closed installer leaves its unzip folder behind (install.lock keeps two installs apart, so old ones can go).
+    Get-ChildItem -LiteralPath $CacheFolder -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^u[0-9a-f]{6}$' } |
+        ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue }
     Receive-VerifiedZip $uri $zip 'SHA512' $hash
     Write-Host '압축을 풀고 있습니다. 파일이 많아 몇 분 걸릴 수 있습니다. 창을 닫지 마세요.'
     # ZipFile is much faster than Expand-Archive in Windows PowerShell 5.1.
     Add-Type -AssemblyName System.IO.Compression.FileSystem
-    [IO.Compression.ZipFile]::ExtractToDirectory($zip, $staged)
+    $free = $null
+    try { $free = (New-Object IO.DriveInfo ([IO.Path]::GetPathRoot($CacheFolder))).AvailableFreeSpace } catch { }
+    if ($null -ne $free -and $free -lt 2GB) {
+        throw ("드라이브 " + [IO.Path]::GetPathRoot($CacheFolder) + " 남은 공간이 부족합니다 (지금 " + [math]::Round($free / 1GB, 1) + "GB). 2GB 이상 비운 뒤 설치 파일을 다시 실행해 주세요.")
+    }
+    for ($try = 1; $try -le 2; $try++) {
+        try {
+            if (Test-Path -LiteralPath $staged) { Remove-Item -LiteralPath $staged -Recurse -Force -ErrorAction SilentlyContinue }
+            [IO.Compression.ZipFile]::ExtractToDirectory($zip, $staged)
+            break
+        }
+        catch {
+            $why = $_.Exception.GetBaseException().Message
+            Remove-Item -LiteralPath $staged -Recurse -Force -ErrorAction SilentlyContinue
+            if ($try -ge 2) {
+                throw ("빌드 도구 압축을 풀지 못했습니다: $why`n" +
+                    "· 드라이브 남은 공간(2GB 이상)을 확인해 주세요.`n" +
+                    "· 백신(알약·V3 등)이 막았다면 잠시 끄거나 예외로 두고 다시 실행해 주세요.`n" +
+                    "· 그래도 안 되면 %LOCALAPPDATA%\SeasonRecapKR 폴더를 지우고 다시 실행해 주세요.")
+            }
+            Write-Host "압축 풀기에 실패해서 다시 내려받습니다. ($why)" -ForegroundColor Yellow
+            Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue
+            Receive-VerifiedZip $uri $zip 'SHA512' $hash
+        }
+    }
+    Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue
     Write-Host '빌드 도구 준비 완료.'
     $stagedDotnet = Join-Path $staged 'dotnet.exe'
     # No fixed checksum for this one: the file must carry Microsoft's own signature.
-    if ($Old -and -not (Test-MicrosoftFile $stagedDotnet)) { throw '내려받은 빌드 도구의 서명을 확인하지 못했습니다. 설치 파일을 다시 실행해 주세요.' }
-    if (-not (Test-Sdk $stagedDotnet)) { throw '빌드 도구 준비에 실패했습니다.' }
+    if ($Old -and -not (Test-MicrosoftFile $stagedDotnet)) { Remove-Item -LiteralPath $staged -Recurse -Force -ErrorAction SilentlyContinue; throw '내려받은 빌드 도구의 서명을 확인하지 못했습니다. 설치 파일을 다시 실행해 주세요.' }
+    if (-not (Test-Sdk $stagedDotnet)) { Remove-Item -LiteralPath $staged -Recurse -Force -ErrorAction SilentlyContinue; throw '빌드 도구 준비에 실패했습니다.' }
     if (Test-Path -LiteralPath $sdkFolder) {
         # Recover from an unusable local cache without replacing unrelated files.
         Move-Item -LiteralPath $sdkFolder -Destination "$sdkFolder.invalid-$([guid]::NewGuid().ToString('N'))"
