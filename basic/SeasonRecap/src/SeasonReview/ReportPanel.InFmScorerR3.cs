@@ -479,7 +479,7 @@ namespace SeasonReview
             internal VisualElement Root, Host, Window, Paper;
             internal IStyle WindowStyle, PaperStyle, DividerStyle;
             internal readonly RaceTable Goals = new(), Assists = new();
-            internal bool Bound, Enabled, OnLeft, Showing, Positioned, Slide;
+            internal bool Bound, Enabled, OnLeft, Showing, Positioned, Slide, Line;   // race-line-v1: Line = one-line race (default)
             internal float Width, Height, CardWidth, CardHeight, DividerWidth, Reveal = -1;   // race-below-v1: Height = the strip under the card
         }
 
@@ -487,6 +487,12 @@ namespace SeasonReview
         {
             internal VisualElement Box, Heading;
             internal Label Title, Note, Unit, Gap;
+            // race-line-v1 (jacob 12-21 '정신없는데' → picked A 한 줄 레이스): one line for the focus player only:
+            // key · rank (▲ jump) · bar (our total against the leader, tick = the rival) · gap to the rival.
+            internal VisualElement LineBox, Track, Fill, Tick;
+            internal Label LineKey, LineRank, LineUp, LineGap;
+            internal string GapLong, GapShort;
+            internal float FillPart, TickPart;
             internal readonly RaceSlot[] Rows = new RaceSlot[6];
             internal int Count;
             internal string FullTitle, SmallTitle, Stamp;
@@ -498,8 +504,9 @@ namespace SeasonReview
         {
             internal VisualElement Box;
             internal Label Rank, Player, Club, Score, Gap;
-            internal string Short, Family, Initial, Place, Jump;
+            internal string Short, Family, Initial, Place, Jump, Rk;
             internal float ShortEm, FamilyEm, InitialEm;
+            internal int Value, Up;
             internal bool Focus;
         }
 
@@ -576,6 +583,25 @@ namespace SeasonReview
                     r.Gap = Cell(r.Box);
                     if (_kickRunning) yield return ("scorer", "RaceRow");
                 }
+                t.LineBox = Block(t.Box);
+                t.LineBox.style.backgroundColor = new StyleColor(p.Ink(FjSub));
+                t.LineKey = Cell(t.LineBox, TextAnchor.MiddleLeft);
+                t.LineKey.style.color = new StyleColor(t.Accent);
+                t.LineRank = Cell(t.LineBox, TextAnchor.MiddleLeft);
+                t.LineRank.style.color = new StyleColor(t.Text);
+                t.LineUp = Cell(t.LineBox, TextAnchor.MiddleLeft);
+                t.LineUp.style.color = new StyleColor(FjRgb(0x7fd18b));
+                t.Track = Block(t.LineBox);
+                t.Track.style.backgroundColor = new StyleColor(p.Ink(FjLine));
+                t.Fill = Block(t.Track);
+                t.Fill.style.backgroundColor = new StyleColor(t.Accent);
+                t.Fill.style.left = t.Fill.style.top = t.Fill.style.bottom = 0;
+                t.Tick = Block(t.Track);
+                t.Tick.style.backgroundColor = new StyleColor(t.Text);
+                t.LineGap = Cell(t.LineBox, TextAnchor.MiddleRight);
+                t.LineGap.style.color = new StyleColor(t.Muted);
+                SetScorerDisplay(t.LineBox, false);
+                if (_kickRunning) yield return ("scorer", "RaceLine");
             }
             pane.DividerStyle = Block(pane.Paper).style;
             pane.DividerStyle.top = pane.DividerStyle.bottom = 0;
@@ -651,6 +677,9 @@ namespace SeasonReview
                 r.FamilyEm = RaceEm(r.Family);
                 r.InitialEm = RaceEm(r.Initial);
                 r.Focus = row.Focus;
+                r.Rk = row.Rank;
+                r.Value = row.Value;
+                r.Up = row.PlusOne ? row.Up : 0;
                 r.Jump = "… " + row.Rank;
                 r.Place = row.Skipped ? r.Jump : row.Rank;
                 string club = RacePlain(row.Team);
@@ -670,6 +699,88 @@ namespace SeasonReview
                 r.Score.style.color = new StyleColor(row.Focus ? t.OnAccent : t.Accent);
             }
             t.Note.text = t.Stamp;
+            BindRaceLine(t);
+        }
+
+        // race-line-v1: words for the one line. No focus row (no assist on this goal, or our player is
+        // not on FM's board) = no line; a tie at the top is '공동 1위' and its rival is the other leader.
+        private static void BindRaceLine(RaceTable t)
+        {
+            t.GapLong = t.GapShort = null;
+            if (t.Count < 2) return;
+            int focus = -1;
+            for (int i = 0; i < t.Count; i++) if (t.Rows[i].Focus) { focus = i; break; }
+            if (focus < 0) return;
+            var me = t.Rows[focus];
+            int top = t.Rows[0].Value;
+            if (top <= 0 || me.Value <= 0) return;
+            bool assist = t.Unit.text == "도움";
+            string unit = assist ? "도움" : "골";
+            int pos = FjRank.PositionOf(new FjRankRow { Rk = me.Rk });
+            bool tied = me.Rk.StartsWith("=", StringComparison.Ordinal);
+            bool lead = me.Value >= top;
+            RaceSlot rival = null;
+            if (lead) { for (int i = 0; i < t.Count; i++) if (i != focus) { rival = t.Rows[i]; break; } }
+            else rival = t.Rows[0];
+            if (rival == null) return;
+            t.LineKey.text = assist ? "도움 " + me.Family : "득점왕";
+            t.LineRank.text = pos <= 0 ? me.Rk : (tied ? "공동 " : "") + FjNum(pos) + "위";
+            t.LineUp.text = me.Up > 0 ? "▲" + FjNum(me.Up) : "";
+            int diff = me.Value - rival.Value;
+            if (lead && diff == 0) { t.GapLong = rival.Family + "와 동률 " + FjNum(me.Value); t.GapShort = "동률"; }
+            else if (lead) { t.GapLong = "2위 " + rival.Family + "와 +" + FjNum(diff); t.GapShort = "+" + FjNum(diff); }
+            else { t.GapLong = "1위 " + rival.Family + "까지 " + FjNum(-diff) + unit; t.GapShort = "1위와 " + FjNum(-diff) + unit; }
+            t.FillPart = Mathf.Clamp01((float)me.Value / top);
+            t.TickPart = Mathf.Clamp01((float)rival.Value / top);
+        }
+
+        private static bool HasRaceLine(RaceTable t) => t.Count > 0 && t.GapLong != null;
+
+        // race-line-v1: one row, height h. Drops the rival's name, then the bar, before giving up.
+        private static bool LayoutRaceLine(RaceTable t, float top, float width, float h, float f)
+        {
+            SetScorerDisplay(t.Heading, false);
+            for (int i = 0; i < t.Rows.Length; i++) SetScorerDisplay(t.Rows[i].Box, false);
+            SetScorerDisplay(t.Box, true);
+            SetScorerDisplay(t.LineBox, true);
+            R3CardRect(t.Box, 0, top, width, h);
+            R3CardRect(t.LineBox, 0, 0, width, h);
+            float pad = .62f * f, gapX = .55f * f;
+            float keyW = Mathf.Max(RaceEm("득점왕"), RaceEm(t.LineKey.text)) * f;
+            float rankW = RaceEm("공동 10위") * f;
+            float upW = t.LineUp.text.Length > 0 ? RaceEm(t.LineUp.text) * f : 0;
+            float gapW = RaceEm(t.GapLong) * f;
+            float barW = width - 2 * pad - keyW - rankW - upW - gapW - 3 * gapX;
+            string gapText = t.GapLong;
+            if (barW < 3f * f)
+            {
+                gapW = RaceEm(t.GapShort) * f;
+                gapText = t.GapShort;
+                barW = width - 2 * pad - keyW - rankW - upW - gapW - 3 * gapX;
+            }
+            bool bar = barW >= 2.2f * f;
+            if (!bar) barW = 0;
+            if (width - 2 * pad - keyW - rankW - upW - gapW - 2 * gapX < 0) return false;
+            float x = pad;
+            RaceLabelRect(t.LineKey, x, keyW, h, .86f * f); x += keyW + gapX;
+            RaceLabelRect(t.LineRank, x, rankW, h, 1.06f * f);
+            float rankUsed = Mathf.Min(rankW, (RaceEm(t.LineRank.text) + .2f) * 1.06f * f);
+            SetScorerDisplay(t.LineUp, upW > 0);
+            if (upW > 0) RaceLabelRect(t.LineUp, x + rankUsed, upW, h, .78f * f);
+            x += rankW + upW + gapX;
+            SetScorerDisplay(t.Track, bar);
+            if (bar)
+            {
+                float th = Mathf.Max(3f, .5f * f);
+                R3CardRect(t.Track, x, (h - th) * .5f, barW, th);
+                t.Fill.style.width = barW * t.FillPart;
+                float tw = Mathf.Max(1.5f, .12f * f);
+                R3CardRect(t.Tick, Mathf.Clamp(barW * t.TickPart - tw * .5f, 0, barW - tw), -.4f * th, tw, 1.8f * th);
+                x += barW + gapX;
+            }
+            t.LineGap.text = gapText;
+            RaceLabelRect(t.LineGap, width - pad - gapW, gapW, h, .82f * f);
+            return true;
         }
 
         private void BindScorerRace(FjCard card, bool native, bool season, bool cup, FjLeagueRace opponentRace = null)
@@ -680,6 +791,8 @@ namespace SeasonReview
             try
             {
                 if (InFmCfg.HasJson && !InFmCfg.GetBool("scorer", "race", true)) return;
+                // race-line-v1: 'line' (default) or the 6.0.42 two tables via scorer.racelook = table.
+                pane.Line = !InFmCfg.HasJson || InFmCfg.GetStr("scorer", "racelook", "line") != "table";
                 var source = _scorerTheirs ? opponentRace : LiveHub.ScorerLeagueRace(card, native);
                 if (source == null) return;
                 BindRaceTable(pane.Goals, source.G);
@@ -704,6 +817,8 @@ namespace SeasonReview
         private static bool LayoutRaceTable(RaceTable t, float left, float top, float width, float height, float f, float rule)
         {
             SetScorerDisplay(t.Box, t.Count > 0);
+            SetScorerDisplay(t.LineBox, false);
+            SetScorerDisplay(t.Heading, true);
             if (t.Count == 0) return true;
             float head = Mathf.Min(1.8f * f, height * .18f);
             if (head < 1.32f * f) head = 1.32f * f;
@@ -778,11 +893,35 @@ namespace SeasonReview
                 HideRaceWindow(pane);
                 return;
             }
+            float rule = Mathf.Max(v.LayoutFloor / 14f, .8f * v.LayoutK);
+            if (pane.Line)
+            {
+                bool gl = HasRaceLine(pane.Goals), al = HasRaceLine(pane.Assists);
+                if (!gl && !al) { HideRaceWindow(pane); return; }
+                float lf = Mathf.Max(v.LayoutFloor, Mathf.Min(15f * v.LayoutK, v.Width / 30f));
+                float lh = 2.25f * lf;
+                float lineTop = 0;
+                bool ok = true;
+                if (gl) { ok = LayoutRaceLine(pane.Goals, 0, v.Width, lh, lf); lineTop = lh + rule; }
+                else SetScorerDisplay(pane.Goals.Box, false);
+                if (al) ok &= LayoutRaceLine(pane.Assists, lineTop, v.Width, lh, lf);
+                else SetScorerDisplay(pane.Assists.Box, false);
+                if (!ok) { HideRaceWindow(pane); return; }
+                float lineH = lineTop + (al ? lh : -rule);
+                pane.Width = pane.CardWidth = v.Width;
+                pane.Height = lineH;
+                pane.CardHeight = v.Height + Mathf.Max(0f, _scorerRibbonH);
+                pane.WindowStyle.width = pane.PaperStyle.width = v.Width;
+                pane.PaperStyle.height = lineH;
+                pane.DividerWidth = rule;
+                pane.DividerStyle.display = DisplayStyle.None;
+                pane.Enabled = true;
+                return;
+            }
             // race-below-v1 (jacob 12-19 "오른쪽 말고 밑으로 · 둘이 가로로"): the strip sits under the card at the card's width,
             // 득점왕 left and 도움 right (one table alone takes the full width); head + up to 5 rows.
             bool both = pane.Goals.Count > 0 && pane.Assists.Count > 0;
             float tableW = both ? .5f * v.Width : v.Width;
-            float rule = Mathf.Max(v.LayoutFloor / 14f, .8f * v.LayoutK);
             float f = Mathf.Max(v.LayoutFloor, Mathf.Min(16f * v.LayoutK, tableW / 15f));
             int rows = Mathf.Max(pane.Goals.Count, pane.Assists.Count);
             float tableH = Mathf.Max(1.8f * f, 1.32f * f) + Mathf.Min(5, rows) * (1.42f * f + rule);
