@@ -1,18 +1,19 @@
 /* Yagobi v5.17 — 📰 the pre-match newspaper (out the day before a match) and the post-match column alert.
    Everything here is built from what the game shows: the table, our squad, the fixtures, past meetings
    from our own match archive. Pundits, fans and editors are invented; no real people or media brands. */
-(function () {
-  'use strict';
-  var Y = window.YG; if (!Y) return;
-  var esc = Y.esc;
+(function(){
+'use strict';
+function fmtPos642(p){return window.YG.fm642 ? window.YG.fm642(p):p;}
+var Y = window.YG;if(!Y)return;
+var esc = Y.esc;
 
   // ── Editions: the paper changes its name, colours and tone with the match ──
-  var EDITIONS = {
-    regular: { name: '야고비 스포츠', tag: '경기 전날판', cls: 'ed-regular', tone: 'calm' },
-    opening: { name: '야고비 스포츠', tag: '개막 특집호', cls: 'ed-opening', tone: 'hope' },
-    finalday: { name: '야고비 스포츠', tag: '최종전 특집호', cls: 'ed-finalday', tone: 'drama' },
-    derby: { name: '더비 데일리', tag: '더비 특별판', cls: 'ed-derby', tone: 'taunt' },
-    cupfinal: { name: '골든 에디션', tag: '결승 특별판', cls: 'ed-final', tone: 'glory' },
+  var EDITIONS ={
+regular:{name:'야고비 스포츠',tag:'경기 전날판',cls:'ed-regular',tone:'calm'},
+opening:{name:'야고비 스포츠',tag:'개막 특집호',cls:'ed-opening',tone:'hope'},
+finalday:{name:'야고비 스포츠',tag:'최종전 특집호',cls:'ed-finalday',tone:'drama'},
+derby:{name:'더비 데일리',tag:'더비 특별판',cls:'ed-derby',tone:'taunt'},
+cupfinal:{name:'골든 에디션',tag:'결승 특별판',cls:'ed-final',tone:'glory' },
     semi: { name: '야고비 스포츠', tag: '준결승 특별판', cls: 'ed-final', tone: 'glory' },
     euro: { name: '유럽의 밤', tag: '대륙 대회 특별판', cls: 'ed-euro', tone: 'grand' },
     title: { name: '챔피언 타임스', tag: '우승 결정판', cls: 'ed-title', tone: 'glory' },
@@ -251,7 +252,7 @@
         var p = sq[x.name] || {}, gA = (+p.goals || 0), aA = (+p.assists || 0), r = +p.rating || 0;
         out += '<div class="np-pp' + (x.out ? ' out' : '') + '" style="left:' + left.toFixed(1) + '%;top:' + top.toFixed(1) + '%" data-pid="' + esc(x.name) + '" title="' + esc(Y.cleanName(x.name) + ' · ' + (x.pos || '') + (r ? ' · 평점 ' + r.toFixed(2) : '') + (gA || aA ? ' · ' + gA + '골 ' + aA + '도움' : '') + (x.out ? ' · 부상' : '')) + '">'
           + Y.faceHtml(x.id != null ? x.id : p.id, x.name, 'np-pf', 'me') + (r ? '<i class="np-pr">' + r.toFixed(1) + '</i>' : '') + (gA ? '<i class="np-pg">⚽' + gA + '</i>' : '')
-          + '<b>' + esc(shortName(x.name)) + '</b><small>' + esc(x.pos || '') + '</small></div>';
+          + '<b>' + esc(shortName(x.name)) + '</b><small>' + esc(fmtPos642(x.pos) || '') + '</small></div>';
     }
     // v5.21: the same placement as every other 야고비 pitch (FM's own sides, lopsided shapes kept). Old layout below as fallback.
     var PH = 0, XR = null; try { XR = Y.xiLayout ? Y.xiLayout(P.xi, function (x) { return x; }) : null; } catch (e) { XR = null; }

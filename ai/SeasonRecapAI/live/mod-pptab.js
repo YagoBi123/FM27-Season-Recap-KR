@@ -1,22 +1,23 @@
 /* mod-pptab.js — 매치센터 › 지금 평점 and the read-only 선수 기록 판 (?overlay=1&pp=1).
  * Both use yagobi.pp for columns, order and folds. Player actions stay in FM.
  * Keep the classic table here for opt-outs and failed loads. */
-(function () {
-  'use strict';
-  var Y = window.YG; if (!Y) return;
-  var esc = Y.esc, cleanName = Y.cleanName;
-  var KEY = 'yagobi.pp';
-  function n0(v) { return v == null || isNaN(v) ? null : +v; }
-  function xv(p, k) { var x = p && p.x; if (!x) return null; return x[k] != null ? +x[k] : 0; }   // the game sends only extras above zero
-  function pct(a, b) { return b > 0 ? Math.round(a / b * 100) : null; }
-  function f2(v) { return v == null ? null : (Math.round(v * 100) / 100).toFixed(2); }
-  function f1(v) { return v == null ? null : (Math.round(v * 10) / 10).toFixed(1); }
+(function(){
+'use strict';
+function fmtPos642(p){return window.YG.fm642 ? window.YG.fm642(p):p;}
+var Y = window.YG;if(!Y)return;
+var esc = Y.esc,cleanName = Y.cleanName;
+var KEY = 'yagobi.pp';
+function n0(v){return v == null || isNaN(v)? null:+v;}
+function xv(p,k){var x = p && p.x;if(!x)return null;return x[k]!= null ? +x[k]:0;}   // the game sends only extras above zero
+  function pct(a,b){return b > 0 ? Math.round(a / b * 100):null;}
+function f2(v){return v == null ? null:(Math.round(v * 100)/ 100).toFixed(2);}
+function f1(v){return v == null ? null:(Math.round(v * 10)/ 10).toFixed(1);}
   // [key, header, full name, group, value(p) → number|null, text(p) → string (optional)]
-  var C = [
-    ['g', '골', '골', '공격', function (p) { return n0(p.goals); }],
-    ['a', '도움', '도움', '패스', function (p) { return n0(p.assists); }],
-    ['xg', 'xG', '기대 득점 (xG)', '공격', function (p) { return n0(p.xg); }, function (p) { return f2(n0(p.xg)); }],
-    ['xa', 'xA', '기대 도움 (xA)', '패스', function (p) { return n0(p.xa); }, function (p) { return f2(n0(p.xa)); }],
+  var C =[
+['g','골','골','공격',function(p){return n0(p.goals);}],
+['a','도움','도움','패스',function(p){return n0(p.assists);}],
+['xg','xG','기대 득점 (xG)','공격',function(p){return n0(p.xg);},function(p){return f2(n0(p.xg));}],
+['xa','xA','기대 도움 (xA)','패스',function(p){return n0(p.xa);}, function (p) { return f2(n0(p.xa)); }],
     ['rt', '평점', 'FM 평점', '기본', function (p) { return n0(p.rating); }],
     ['body', '컨디션', '컨디션 (FM 표정 · 오늘 경기력)', '기본', function (p) { return p.body ? 1 : null; }],
     ['cond', '체력', '체력 (남은 %)', '기본', function (p) { return n0(p.cond); }],
@@ -100,7 +101,7 @@
     var lastG = null;
     var rows = men.map(function (p, i) {
       var g = lineOf(posOf(p)), sep = i > 0 && g != null && lastG != null && g !== lastG; if (g != null) lastG = g;
-      return '<tr class="' + (p._gone ? 'gone' : '') + (p._came ? ' came' : '') + (i === bi && men.length > 2 ? ' best' : '') + (sep ? ' gsep' : '') + '"' + (opts.menu ? ' data-ppman="' + esc(cleanName(p.name)) + '"' : '') + (SB ? SB.rowAttr(p) : '') + '><td class="c-pos">' + esc(posOf(p)) + '</td>' + (SB ? nameCell(p, cols.indexOf('body') < 0).replace(/<\/td>$/, SB.rowTag(p) + '</td>') : nameCell(p, cols.indexOf('body') < 0)) + cols.map(function (k) { return cell(k, p, d, opts.live); }).join('') + '</tr>' + (SB ? SB.after(p, cols.length + 2, d) : '');
+      return '<tr class="' + (p._gone ? 'gone' : '') + (p._came ? ' came' : '') + (i === bi && men.length > 2 ? ' best' : '') + (sep ? ' gsep' : '') + '"' + (opts.menu ? ' data-ppman="' + esc(cleanName(p.name)) + '"' : '') + (SB ? SB.rowAttr(p) : '') + '><td class="c-pos">' + esc(fmtPos642(posOf(p))) + '</td>' + (SB ? nameCell(p, cols.indexOf('body') < 0).replace(/<\/td>$/, SB.rowTag(p) + '</td>') : nameCell(p, cols.indexOf('body') < 0)) + cols.map(function (k) { return cell(k, p, d, opts.live); }).join('') + '</tr>' + (SB ? SB.after(p, cols.length + 2, d) : '');
     }).join('');
     return '<table class="pp-t"><thead>' + head + '</thead><tbody>' + rows + '</tbody></table>';
   }
@@ -163,7 +164,7 @@
     var stop = String(m.playing) === 'False', subs = Y.mods && Y.mods.subs, can = lab && subs && subs.pick && !p._gone && !p.red;
     var subNote = !lab ? '' : stop ? 'FM이 멈춰 있어요 · 경기를 다시 진행한 뒤 눌러 주세요' : p._gone ? '이미 나간 선수예요' : '';
     var box = document.createElement('div'); box.id = 'ppMenu'; box.className = 'pp-menu';
-    box.innerHTML = '<div class="pp-mw"><b>' + esc(p.name) + '</b><small>' + esc([posOf(p), p.rating != null ? '평점 ' + f1(+p.rating) : '', p.cond != null ? '체력 ' + p.cond : '', p.body || ''].filter(Boolean).join(' · ')) + '</small></div>'
+    box.innerHTML = '<div class="pp-mw"><b>' + esc(p.name) + '</b><small>' + esc([fmtPos642(posOf(p)), p.rating != null ? '평점 ' + f1(+p.rating) : '', p.cond != null ? '체력 ' + p.cond : '', p.body || ''].filter(Boolean).join(' · ')) + '</small></div>'
       + '<button type="button" class="pp-mr" data-ppcard="' + esc(p.name) + '"><span>선수 카드 · 오늘 기록</span><i class="ok">야고비</i></button>'
       // no-fm-cmd-v1 (Fable FIX-1): no 선수 교체 row and no note pointing at the removed lab setting; subs are made in FM
       + FMONLY.map(function (x) { return '<button type="button" class="pp-mr fm" data-ppfm="' + esc(x[1]) + '"><span>' + esc(x[0]) + '</span><i>FM에서</i></button>'; }).join('')
@@ -316,7 +317,7 @@
       '.pp-t tbody tr:nth-child(even) td{background:rgba(127,127,127,.06)}',
       '.pp-t tr[data-ppman]{cursor:pointer}.pp-t tr[data-ppman]:hover td{background:rgba(233,196,106,.10)}',
       '.pp-t tr.gone td{opacity:.5}',
-      '.pp-t td.c-pos{color:var(--muted,#8b95a4);font-size:11.5px;font-weight:600;width:40px}',
+      '.pp-t td.c-pos{color:var(--muted,#8b95a4);font-size:11.5px;font-weight:600;width:54px;white-space:nowrap}',
       '.pp-t td.c-nm{text-align:left;font-weight:600;width:1%}.pp-t td.c-nm u{text-decoration:none;color:var(--muted,#8b95a4);font-weight:500;font-size:11px;display:inline-block;min-width:18px;text-align:right;margin-right:6px}',
       '.pp-t .z,.pp-t td.zv{color:var(--muted,#8b95a4);opacity:.7}',
       '.pp-gi{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;background:#f2f4f7;color:#111;font-size:9px;font-style:normal;margin-left:4px;vertical-align:1px}',

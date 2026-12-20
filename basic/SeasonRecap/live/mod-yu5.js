@@ -1,34 +1,35 @@
 // yu5-form-v1: loaded on demand only. Shared per-snapshot rating index, no polling.
-(function () {
-  'use strict';
-  const Y = window.YG, esc = Y.esc;
-  const styles = [];
-  function css(text) { styles.push(text); }
-  function empty(text) { return '<p class="yu5-empty">' + esc(text) + '</p>'; }
-  function early(d) {
-    return !(d?.status?.played >= 3 || d?.recent?.length >= 3 ||
-      (d?.fixtures || []).filter(f => f && /^[WDL]$/.test(f.r)).length >= 3);
-  }
+(function(){
+'use strict';
+function fmtPos642(p){return window.YG.fm642 ? window.YG.fm642(p):p;}
+const Y = window.YG,esc = Y.esc;
+const styles =[];
+function css(text){styles.push(text);}
+function empty(text){return '<p class="yu5-empty">' + esc(text)+ '</p>';}
+function early(d){
+return !(d?.status?.played >= 3 || d?.recent?.length >= 3 ||
+(d?.fixtures ||[]).filter(f => f && /^[WDL]$/.test(f.r)).length >= 3);
+}
   // yu5-form-pro: one scale and a small type system shared by the five lazy views.
-  function tone(r) {
-    return !(r > 0) ? 'yu5-na' : 'yu5-t' + (r >= 7.5 ? 5 : r >= 7.1 ? 4 : r >= 6.8 ? 3 : r >= 6.5 ? 2 : 1);
-  }
-  function proHead(kicker, title, rightHtml = '', tagHtml = '') {
-    return '<div class="yu5-head"><div class="yu5-title"><span class="yu5-kicker">' + esc(kicker) +
-      '</span><strong>' + esc(title) + '</strong></div>' + tagHtml + '<div class="yu5-extra">' + rightHtml + '</div></div>';
-  }
-  function proFoot(leftHtml, rightHtml = '') {
-    return '<div class="yu5-foot"><span>' + leftHtml + '</span><span>' + rightHtml + '</span></div>';
-  }
-  function proStat(label, value, cls = '') {
-    return '<div class="yu5-stat"><small>' + esc(label) + '</small><b class="' + esc(cls) + '">' + esc(value) + '</b></div>';
-  }
-  function proDelta(x, decimals = 2, unit = '') {
-    if (!Number.isFinite(x)) return '';
-    const v = Math.abs(x).toFixed(decimals), sign = +v ? Math.sign(x) : 0;
-    return '<span class="yu5-delta' + (sign > 0 ? ' yu5-up">▲ +' : sign < 0 ? ' yu5-down">▼ −' : '">') + v + esc(unit) + '</span>';
-  }
-  css(`
+  function tone(r){
+return !(r > 0)? 'yu5-na':'yu5-t' +(r >= 7.5 ? 5:r >= 7.1 ? 4:r >= 6.8 ? 3:r >= 6.5 ? 2:1);
+}
+function proHead(kicker,title,rightHtml = '',tagHtml = ''){
+return '<div class="yu5-head"><div class="yu5-title"><span class="yu5-kicker">' + esc(kicker)+
+'</span><strong>' + esc(title)+ '</strong></div>' + tagHtml + '<div class="yu5-extra">' + rightHtml + '</div></div>';
+}
+function proFoot(leftHtml,rightHtml = ''){
+return '<div class="yu5-foot"><span>' + leftHtml + '</span><span>' + rightHtml + '</span></div>';
+}
+function proStat(label,value,cls = ''){
+return '<div class="yu5-stat"><small>' + esc(label)+ '</small><b class="' + esc(cls)+ '">' + esc(value)+ '</b></div>';
+}
+function proDelta(x,decimals = 2,unit = ''){
+if(!Number.isFinite(x))return '';
+const v = Math.abs(x).toFixed(decimals),sign = +v ? Math.sign(x):0;
+return '<span class="yu5-delta' +(sign > 0 ? ' yu5-up">▲ +':sign < 0 ? ' yu5-down">▼ −':'">')+ v + esc(unit)+ '</span>';
+}
+css(`
     .yu5-empty{margin:6px 0 10px;color:var(--muted);font-size:13px;line-height:1.5}
     .yu5-pro,.yu5-player{
       --yp-bg:var(--panel);--yp-soft:var(--soft);--yp-m:var(--muted);--yp-fg:var(--ink);
@@ -69,33 +70,33 @@
     .yu5-pro .yu5-foot>span:last-child{text-align:right;margin-left:auto}
     .yu5-pro .yu5-foot b{color:var(--yp-fg)}
   `);
-  const displayRating = r => r.toFixed(tone(+r.toFixed(1)) === tone(r) ? 1 : 2);
-  const validId = id => id != null && id !== '' && String(id) !== '0';
-  const keyOf = p => validId(p.id) ? String(p.id) : '@' + Y.cleanName(p.name);
-  const snapshots = new WeakMap();
-  function ratings(d) {
-    const stamp = [d.version, d.gameDate, d.career, d.club, d.season].join('|');
-    const prev = snapshots.get(d);
-    if (prev && prev.stamp === stamp) return prev;
-    const byId = new Map(), rows = new Map(), ids = new Map(), names = new Map(), sched = new Map();
-    const dict = () => Object.create(null);
-    const form = dict(), formG = dict(), mom = dict(), cs = dict(), A = dict(), subOn = dict();
-    const day = s => String(s || '').slice(0, 10);
-    const clean = s => Y.cleanName(s || '');
-    for (const p of d.squad || []) {
-      const n = clean(p.name);
-      names.set(n, names.has(n) ? null : p);
-      if (validId(p.id)) ids.set(String(p.id), p);
-    }
-    function identify(id, name) {
-      if (!validId(id)) return names.get(clean(name));
-      const p = ids.get(String(id)), other = names.get(clean(name));
-      return p || (other && !validId(other.id) ? other : null);
-    }
+const displayRating = r => r.toFixed(tone(+r.toFixed(1))=== tone(r)? 1:2);
+const validId = id => id != null && id !== '' && String(id)!== '0';
+const keyOf = p => validId(p.id)? String(p.id):'@' + Y.cleanName(p.name);
+const snapshots = new WeakMap();
+function ratings(d){
+const stamp =[d.version,d.gameDate,d.career,d.club,d.season].join('|');
+const prev = snapshots.get(d);
+if(prev && prev.stamp === stamp)return prev;
+const byId = new Map(),rows = new Map(),ids = new Map(),names = new Map(),sched = new Map();
+const dict =()=> Object.create(null);
+const form = dict(),formG = dict(),mom = dict(),cs = dict(),A = dict(),subOn = dict();
+const day = s => String(s || '').slice(0,10);
+const clean = s => Y.cleanName(s || '');
+for(const p of d.squad ||[]){
+const n = clean(p.name);
+names.set(n,names.has(n)? null:p);
+if(validId(p.id))ids.set(String(p.id),p);
+}
+function identify(id,name){
+if(!validId(id))return names.get(clean(name));
+const p = ids.get(String(id)),other = names.get(clean(name));
+return p ||(other && !validId(other.id)? other:null);
+}
     // Keep a column even if nobody received a rating. Never backfill a missing
     // team match with an older appearance. A replay must match the new result.
-    function slot(g) {
-      const date = day(g.date), opp = clean(g.opp);
+    function slot(g){
+const date = day(g.date), opp = clean(g.opp);
       if (!date || !opp || (d.gameDate && date > day(d.gameDate)) || (d.clubJoined && date < day(d.clubJoined))) return;
       const k = date + '|' + opp;
       let t = sched.get(k);
@@ -233,6 +234,7 @@
       (Y.teamLogo?.(d,m.opp,'yu5-fcrest') || '') + esc(short(m.opp)) + '</div><small>' +
       esc(m.date.slice(5,10).replace('-','.')) + (m.home == null ? '' : m.home ? ' · H' : ' · A') + '</small></div>').join('');
     function row({p,line,avg,n,base}) {
+      const ratings642 = line.filter(Number.isFinite);
       const cells = recent.map((m,i) => {
         const r = line[i];
         return '<span role="cell" class="' + tone(r) + '" title="' + title(m) + (r ? ' · ' + r.toFixed(2) : ' · 평점 없음') + '">'
@@ -240,13 +242,13 @@
       }).join('');
       const name = p ? '<div role="rowheader"><small>' + (p.number > 0 ? esc(p.number) : '') + '</small><button type="button" data-pid="' + esc(p.name) + '"'
         + (validId(p.id) ? ' data-puid="' + esc(p.id) + '"' : '') + '>' + esc(Y.cleanName(p.name)) + '</button></div>'
-        + '<small role="cell">' + esc(p.pos || '') + '</small><div role="cell" class="yu5-fmin">' +
+        + '<small role="cell">' + esc(fmtPos642(p.pos) || '') + '</small><div role="cell" class="yu5-fmin">' +
         (Number.isFinite(p.minutes) ? p.minutes.toLocaleString('ko-KR') : '–') + '</div>'
         : '<div role="cell" class="yu5-flabel">표본 평균</div><span role="cell"></span><div role="cell" class="yu5-fmin">n=' + list.length + '</div>';
       return '<div class="yu5-frow' + (p ? '' : ' yu5-fsum') + '" role="row">' + name + cells +
         '<b role="cell" title="' + n + '경기 평균">' + avg.toFixed(2) + '</b><div role="cell" title="' +
         (base == null ? '비교할 시즌 평점 없음">–' : '시즌 평균 ' + base.toFixed(2) + '">' + proDelta(avg - base)) +
-        '</div><div role="cell" class="yu5-ftrend">' + formTrace(line,base,low,high) + '</div></div>';
+        '</div><div role="cell" class="yu5-ftrend" data-sort="' + (ratings642.length > 1 ? ratings642.at(-1) - ratings642[0] : '') + '">' + formTrace(line,base,low,high) + '</div></div>';
     }
     const more = list.length - 16;
     const key = '<span class="yu5-fkey">' + ['&lt; 6.5','6.5 이상','6.8 이상','7.1 이상','7.5+'].map((t,i) =>
@@ -259,8 +261,8 @@
       (base == null ? '' : '<span>시즌 평균 평점　<b>' + base.toFixed(2) + '</b>' + (refs.length < list.length ? ' (' + refs.length + '명)' : '') + '</span>') +
       '<span>이전 → 최근　·　H 홈　A 원정</span></div>' +
       '<div role="table" aria-label="선수별 최근 경기 평점" style="--yu5-count:' + recent.length + '">' +
-      '<div role="row" class="yu5-frow yu5-fhead"><div role="columnheader">등번호　선수</div><div role="columnheader">위치</div><div role="columnheader" class="yu5-fmin">출전(분) ↓</div>' +
-      head + '<div role="columnheader">평균</div><div role="columnheader">시즌 대비</div><div role="columnheader">평점 추이</div></div>' +
+      '<div role="row" class="yu5-frow yu5-fhead"><div role="columnheader">등번호　선수</div><div role="columnheader">위치</div><div role="columnheader" class="yu5-fmin">출전(분)</div>' +
+      head + '<div role="columnheader">평균</div><div role="columnheader">시즌 대비</div><div role="columnheader" title="최근 평점에서 첫 평점을 뺀 값">평점 추이</div></div>' +
       list.slice(0,16).map(row).join('') + (more > 0 ? '<div role="rowgroup"' + (expanded ? '' : ' hidden') + '>' + list.slice(16).map(row).join('') + '</div>' : '') +
       row({line:series,avg:meanOf(sample),n:sample.length,base:refs.length === list.length ? base : null}) + '</div>' +
       proFoot('FM 선수 기록 · ' + (active ? '시즌 450분 이상 · ' : '') + '평점 없는 경기 제외',
@@ -711,7 +713,7 @@
     }
     const rows = low.map(p => {
       const attrs = p.name ? ' data-pid="' + esc(p.name) + '"' + (validId(p.id) ? ' data-puid="' + esc(String(p.id)) + '"' : '') : '';
-      return '<div class="yu5-trrow"' + attrs + '><span title="' + esc(p.name || '') + '"><small>' + esc(p.pos || '') + '</small>' +
+      return '<div class="yu5-trrow"' + attrs + '><span title="' + esc(p.name || '') + '"><small>' + esc(fmtPos642(p.pos) || '') + '</small>' +
         esc(p.name || '–') + '</span><b>' + p.cond + '%</b>' + proDelta(p.cond - c, 1, '%p') + '<b>' + p.sharp + '%</b></div>';
     }).join('');
     return '<section class="yu5-trpanel yu5-trready">' + proHead('Squad readiness', '선수단 상태', '<small>n=' + count + '</small>') +

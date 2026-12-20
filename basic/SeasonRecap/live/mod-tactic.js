@@ -6,15 +6,16 @@
    Nothing is sent to FM: the tactic is a plan with a step-by-step guide to set it in FM's own tactics screen.
    With an AI connected, the 비서 also answers free text ("역습 위주로 투톱 짜 줘") with a whole tactic (piece family 'tactic');
    without one, the same box understands formations and style words on its own. Kept per career in careerKey 'tactic'. */
-(function () {
-  'use strict';
-  var Y = window.YG; if (!Y) return;
-  var esc = Y.esc;
-  var S = { tab: 'xi', sel: null, pend: null, open: {}, fo: (function () { try { return JSON.parse(localStorage.getItem('yagobi.tl.fo') || '{}') || {}; } catch (e) { return {}; } })() };
-  function foSave() { try { localStorage.setItem('yagobi.tl.fo', JSON.stringify(S.fo)); } catch (e) { } }
+(function(){
+'use strict';
+function fmtPos642(p){return window.YG.fm642 ? window.YG.fm642(p):p;}
+var Y = window.YG;if(!Y)return;
+var esc = Y.esc;
+var S ={tab:'xi',sel:null,pend:null,open:{},fo:(function(){try{return JSON.parse(localStorage.getItem('yagobi.tl.fo')|| '{}')||{};}catch(e){return{};}})()};
+function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));}catch(e){}}
 
   // ── FM's grid: rows from the goal up, lanes left to right ──
-  var ROW_Y = { GK: 87, D: 72, DM: 58, M: 45, AM: 29, ST: 11 }, LANE_X = { L: 11, LC: 30, C: 50, RC: 70, R: 89 };
+  var ROW_Y ={GK:87,D:72,DM:58,M:45,AM: 29, ST: 11 }, LANE_X = { L: 11, LC: 30, C: 50, RC: 70, R: 89 };
   // slot = row_lane; its kind decides the label, the role list and which players are natural there.
   function kindOf(row, lane, form) {
     var wide = lane === 'L' || lane === 'R';
@@ -1176,11 +1177,11 @@
         + (pl ? '<span class="lb-rm" data-lbrm="' + x.id + '" title="빼기">✕</span>' : '') + '</button>';
     }).join('');
     var bench = '<div class="lb-bench"><div class="lb-bh"><b>🪑 후보 <u>' + L.bench.length + '/' + L.n + '</u></b><span class="lb-bn"><button type="button" data-lbn="-1" title="후보 수 줄이기">−</button><button type="button" data-lbn="1" title="후보 수 늘리기">+</button></span><small>' + esc(BK.filter(function (x) { return x[0] === k; })[0][2]) + ' 규칙에 맞춰 바꿔요</small></div><div class="lb-bs">'
-      + Array.apply(null, Array(L.n)).map(function (_, i) { var pl = by[L.bench[i]], on = sel && sel.t === 'b' && sel.i === i; return '<button type="button" class="lb-b' + (pl ? '' : ' empty') + (on ? ' sel' : '') + '" data-lbb="' + i + '">' + (pl ? face(pl, 'face') + '<span><b>' + esc(Y.lastName(pl.name)) + '<em class="lb-i sm" data-lbinfo="' + esc(pl.key) + '">i</em></b><small>' + esc(Y.posName ? (Y.posName(pl.raw.pos) || pl.raw.pos || '') : pl.raw.pos || '') + '</small></span><i class="lb-rm" data-lbrmb="' + i + '">✕</i>' : '<span><small>' + (i + 1) + '번 · 비어 있음</small></span>') + '</button>'; }).join('') + '</div></div>';
+      + Array.apply(null, Array(L.n)).map(function (_, i) { var pl = by[L.bench[i]], on = sel && sel.t === 'b' && sel.i === i; return '<button type="button" class="lb-b' + (pl ? '' : ' empty') + (on ? ' sel' : '') + '" data-lbb="' + i + '">' + (pl ? face(pl, 'face') + '<span><b>' + esc(Y.lastName(pl.name)) + '<em class="lb-i sm" data-lbinfo="' + esc(pl.key) + '">i</em></b><small>' + esc(Y.fm642 ? (fmtPos642(pl.raw.pos) || pl.raw.pos || '') : pl.raw.pos || '') + '</small></span><i class="lb-rm" data-lbrmb="' + i + '">✕</i>' : '<span><small>' + (i + 1) + '번 · 비어 있음</small></span>') + '</button>'; }).join('') + '</div></div>';
     // the squad list: FM-style columns (drag a header to move it, click to sort), i = the player window with attributes
     var fitOf = function (pl) { if (selS) { var x = fitSlot(pl, selS, t.roles[selS.id]); return x ? x.f : null; } var m = null; sl.forEach(function (x0) { var x = fitSlot(pl, x0, t.roles[x0.id]); if (x && !x.off && (m == null || x.f > m)) m = x.f; }); return m; };
     var V = {
-      pos: function (pl) { return [pl.groups[0] || '', esc(Y.posName ? (Y.posName(pl.raw.pos) || pl.raw.pos || '') : pl.raw.pos || '')]; },
+      pos: function (pl) { return [pl.groups[0] || '', esc(Y.fm642 ? (fmtPos642(pl.raw.pos) || pl.raw.pos || '') : pl.raw.pos || '')]; },
       age: function (pl) { return [pl.age || 0, pl.age ? pl.age + '' : '–']; },
       star: function (pl) { return [pl.raw.card || 0, '<b class="lb-st">' + bkStars(pl.raw.card) + '</b>']; },
       fit: function (pl) { var f = fitOf(pl); return [f == null ? -1 : f, f == null ? '–' : '<b class="' + lv(f) + '">' + Math.round(f) + '</b>']; },
@@ -1237,7 +1238,7 @@
     roles.sort(function (a, b) { return b.f - a.f; });
     var best = null; (sl || []).forEach(function (x) { var f = fitSlot(pl, x, t.roles[x.id]); if (f && (!best || f.f > best.f)) best = { lab: x.lab, f: f.f }; });
     var m = bkMonths(d, r.contract), kv = function (k, v, c) { return '<div><small>' + k + '</small><b' + (c ? ' class="' + c + '"' : '') + '>' + v + '</b></div>'; };
-    return '<div class="pf-h">' + face(pl, 'face') + '<div><b>' + esc(pl.name) + '</b><small>' + (pl.age ? pl.age + '세 · ' : '') + esc(Y.posName ? (Y.posName(r.pos) || r.pos || '') : r.pos || '') + (r.number ? ' · #' + esc(r.number) : '') + '</small></div><span class="pf-st">★ ' + bkStars(r.card) + '</span></div>'
+    return '<div class="pf-h">' + face(pl, 'face') + '<div><b>' + esc(pl.name) + '</b><small>' + (pl.age ? pl.age + '세 · ' : '') + esc(Y.fm642 ? (fmtPos642(r.pos) || r.pos || '') : r.pos || '') + (r.number ? ' · #' + esc(r.number) : '') + '</small></div><span class="pf-st">★ ' + bkStars(r.card) + '</span></div>'
       + '<div class="pf-k">' + kv('계약', esc(String(r.contract || '–').slice(0, 7)), m != null && m <= 6 ? 'lb-bad' : m != null && m <= 12 ? 'lb-warn' : '') + kv('주급', esc(r.wageText ? r.wageText.replace(/\s*p\/w$/, '') : '–')) + kv('출전', (r.apps || 0) + '경기 · ' + (Y.num ? Y.num(r.minutes || 0) : r.minutes || 0) + "'") + kv('평점', r.rating ? (+r.rating).toFixed(2) : '–') + kv('상태', r.injured ? '부상' : MR ? esc(MR[1]) : esc(r.morale ? (Y.moraleLevel ? (Y.moraleLevel(r.morale) || {}).t || r.morale : r.morale) : '좋음'), r.injured ? 'lb-bad' : MR && MR[0] !== 'good' ? 'lb-warn' : '') + '</div>'
       + pfPos(r) + (Object.keys(A).length ? '<div class="pf-a">' + cols.map(function (c) { return '<div class="pf-c"><h5>' + c[0] + '</h5>' + c[1].map(cell).join('') + '</div>'; }).join('') + '</div>' : '<p class="pf-none">능력치를 아직 못 받았어요. FM에서 이 선수 화면을 한 번 열면 채워져요.</p>')
       + (roles.length || best ? '<div class="pf-r">' + (best ? '<span class="on">이 전술 최적 <b>' + esc(best.lab) + ' ' + Math.round(best.f) + '</b></span>' : '') + roles.slice(0, 3).map(function (x) { return '<span>' + esc(roleName(x.k, 1)) + ' <b class="' + lv(x.f) + '">' + Math.round(x.f) + '</b></span>'; }).join('') + '</div>' : '')

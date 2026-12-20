@@ -8,34 +8,35 @@
    Numbers come only from the shared ones (one calculator). The projected finish uses the app's cached getSim(d) (YG_IN) and a fixture's win
    chance uses YG.winRates/winAt at minute 0 (league games). Where those are not exported the column is simply left out, and this file does
    no maths of its own. ▲▼ compares with the table kept from before our last game (localStorage yagobi.fmtab.prev, ~1KB). */
-(function () {
-  'use strict';
-  var Y = window.YG; if (!Y) return;
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function on() { return document.body.classList.contains('v6'); }
-  var ZC = { champion: '#e8c547', up: '#36c98a', europe: '#4f8dff', europe2: '#8c6cff', europe3: '#2bb5b0', playoff: '#f0a040', down: '#ff5a5a' };
-  var ZN = { champion: '우승', up: '자동 승격', europe: '유럽 대항전', europe2: '유럽 대항전 2', europe3: '유럽 대항전 3', playoff: '플레이오프', down: '강등' };
-  var ORDER = ['champion', 'up', 'europe', 'europe2', 'europe3', 'playoff', '', 'down'];
+(function(){
+'use strict';
+function fmtPos642(p){return window.YG.fm642 ? window.YG.fm642(p):p;}
+var Y = window.YG;if(!Y)return;
+function esc(s){return String(s == null ? '':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function on(){return document.body.classList.contains('v6');}
+var ZC ={champion:'#e8c547',up:'#36c98a',europe:'#4f8dff',europe2:'#8c6cff',europe3:'#2bb5b0',playoff:'#f0a040',down:'#ff5a5a'};
+var ZN ={champion:'우승',up:'자동 승격',europe:'유럽 대항전',europe2:'유럽 대항전 2',europe3:'유럽 대항전 3',playoff:'플레이오프',down:'강등'};
+var ORDER =['champion','up','europe','europe2','europe3','playoff','','down'];
 
-  var CSS = [
-    'body.v6 .fmt-sq .ap{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}body.v6 .fmt-sq td.ap b{font-weight:inherit;display:inline-block;min-width:2ch;text-align:right}body.v6 .fmt-sq .ap i{display:inline-block;width:4.2ch;margin-left:3px;text-align:left;font-style:normal;color:var(--faint)}body.v6 .fmt-sq th.ap{padding-right:calc(4.2ch + 11px)}',
-    'body.v6 .fmt{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}',
-    'body.v6 .fmt th{font-size:11px;font-weight:700;color:var(--faint);text-align:right;padding:5px 6px;border-bottom:1px solid var(--line);white-space:nowrap}',
-    'body.v6 .fmt td{padding:0 6px;height:28px;text-align:right;border-bottom:1px solid var(--hair);white-space:nowrap}',
-    'body.v6 .fmt :is(th,td).l{text-align:left}',
-    'body.v6 .fmt td.z{width:3px;padding:0}body.v6 .fmt td.z i{display:block;width:3px;height:20px;border-radius:2px}',
-    'body.v6 .fmt td.ps{width:34px;color:var(--muted);font-weight:700;text-align:left}',
-    'body.v6 .fmt td.ps em{font-style:normal;font-size:9.5px;margin-left:3px}',
-    'body.v6 .fmt .up{color:var(--ok)}body.v6 .fmt .dn{color:var(--bad)}',
-    '.fcr{position:relative;display:inline-grid;place-items:center;width:18px;height:18px;margin:-3px 7px -3px 0;vertical-align:middle}.fcr img{position:absolute;inset:0;width:18px;height:18px;object-fit:contain}.fcr i{font-style:normal;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;font-size:9px;font-weight:800;background:var(--soft);color:var(--muted)}',
-    'body.v6 .fmt td.tm{font-weight:600;max-width:180px;overflow:hidden;text-overflow:ellipsis}',
-    'body.v6 .fmt td.pt{font-weight:800;color:var(--ink)}',
-    'body.v6 .fmt.fmt tbody tr.me td{background:rgba(var(--acc-rgb),.12)}body.v6 .fmt tr.me td.tm{font-weight:800}',
-    'body.v6 .fmt tr.cut td{border-bottom:1px dashed var(--faint)}',
-    'body.v6 .fmt tr.gap td{height:14px;text-align:center;color:var(--faint);font-size:10px}',
-    'body.v6 .fmt .fm{display:inline-flex;gap:2px}body.v6 .fmt .fm b{width:15px;height:15px;line-height:15px;text-align:center;font-size:9px;font-weight:800;color:#fff;border-radius:2px}',
-    'body.v6 .fmt .fm .W{background:var(--win)}body.v6 .fmt .fm .D{background:var(--draw)}body.v6 .fmt .fm .L{background:var(--loss)}',
-    'body.v6 .fmt td.pj{color:var(--faint)}body.v6 .fmt td.pj b{color:var(--ink)}',
+  var CSS =[
+'body.v6 .fmt-sq .ap{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}body.v6 .fmt-sq td.ap b{font-weight:inherit;display:inline-block;min-width:2ch;text-align:right}body.v6 .fmt-sq .ap i{display:inline-block;width:4.2ch;margin-left:3px;text-align:left;font-style:normal;color:var(--faint)}body.v6 .fmt-sq th.ap{padding-right:calc(4.2ch + 11px)}',
+'body.v6 .fmt{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}',
+'body.v6 .fmt th{font-size:11px;font-weight:700;color:var(--faint);text-align:right;padding:5px 6px;border-bottom:1px solid var(--line);white-space:nowrap}',
+'body.v6 .fmt td{padding:0 6px;height:28px;text-align:right;border-bottom:1px solid var(--hair);white-space:nowrap}',
+'body.v6 .fmt :is(th,td).l{text-align:left}',
+'body.v6 .fmt td.z{width:3px;padding:0}body.v6 .fmt td.z i{display:block;width:3px;height:20px;border-radius:2px}',
+'body.v6 .fmt td.ps{width:34px;color:var(--muted);font-weight:700;text-align:left}',
+'body.v6 .fmt td.ps em{font-style:normal;font-size:9.5px;margin-left:3px}',
+'body.v6 .fmt .up{color:var(--ok)}body.v6 .fmt .dn{color:var(--bad)}',
+'.fcr{position:relative;display:inline-grid;place-items:center;width:18px;height:18px;margin:-3px 7px -3px 0;vertical-align:middle}.fcr img{position:absolute;inset:0;width:18px;height:18px;object-fit:contain}.fcr i{font-style:normal;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;font-size:9px;font-weight:800;background:var(--soft);color:var(--muted)}',
+'body.v6 .fmt td.tm{font-weight:600;max-width:180px;overflow:hidden;text-overflow:ellipsis}',
+'body.v6 .fmt td.pt{font-weight:800;color:var(--ink)}',
+'body.v6 .fmt.fmt tbody tr.me td{background:rgba(var(--acc-rgb),.12)}body.v6 .fmt tr.me td.tm{font-weight:800}',
+'body.v6 .fmt tr.cut td{border-bottom:1px dashed var(--faint)}',
+'body.v6 .fmt tr.gap td{height:14px;text-align:center;color:var(--faint);font-size:10px}',
+'body.v6 .fmt .fm{display:inline-flex;gap:2px}body.v6 .fmt .fm b{width:15px;height:15px;line-height:15px;text-align:center;font-size:9px;font-weight:800;color:#fff;border-radius:2px}',
+'body.v6 .fmt .fm .W{background:var(--win)}body.v6 .fmt .fm .D{background:var(--draw)}body.v6 .fmt .fm .L{background:var(--loss)}',
+'body.v6 .fmt td.pj{color:var(--faint)}body.v6 .fmt td.pj b{color:var(--ink)}',
     'body.v6 .fmt .tg{font-size:10.5px;font-weight:700;margin-left:6px}',
     'body.v6 .fmt td.rs b{display:inline-block;min-width:44px;text-align:center;font-weight:800;padding:1px 0;border-radius:3px;color:#fff}',
     'body.v6 .fmt .rt{display:inline-block;min-width:32px;text-align:center;font-weight:750;padding:1px 0;border-radius:3px;background:var(--soft)}',
@@ -121,14 +122,14 @@
   function squad(d) {
     var ps = (d.squad || []).slice(); if (!ps.length) return '';
     var cm = (window.YG && window.YG.capaView) ? window.YG.capaView(d) : 0, cc = function (v) { var c = v == null ? '' : v >= 160 ? 'c5' : v >= 140 ? 'c4' : v >= 120 ? 'c3' : v >= 100 ? 'c2' : 'c1'; return '<td>' + (v == null ? '–' : '<span class="capa ' + c + '">' + v + '</span>') + '</td>'; };   // capa-scout-v1: 🧪 CA/PA 보기 (기본 꺼짐)
-    ps.sort(function (a, b) { return (a.line - b.line) || ((a.number || 99) - (b.number || 99)); });
+    ps.sort(function (a, b) { return (Y.fmRank642 ? Y.fmRank642(a.pos || a.poss) - Y.fmRank642(b.pos || b.poss) : a.line - b.line) || ((a.number || 99) - (b.number || 99)); });
     var h = ((window.YG && window.YG.capaSeg && window.YG.capaSeg(d)) || '').replace('class="seg sq-capav"', 'class="seg sq-capav fmt-capav"') + '<table class="fmt fmt-sq"><thead><tr><th class="l">위치</th><th class="l">이름</th><th>나이</th><th class="ap" title="FM처럼 선발 (교체로 나온 경기)">출전</th><th>골</th><th>도움</th><th>평균 평점</th>' + (cm ? '<th title="게임 속 숨은 현재 능력 (실험) · 설정에서 켠 동안만">CA</th>' + (cm >= 2 ? '<th title="게임 속 숨은 잠재 능력 (실험) · 설정에서 켠 동안만">PA</th>' : '') : '') + '<th>가치</th><th>계약 만료</th><th class="l">알림</th></tr></thead><tbody>';
     ps.forEach(function (p) {
       var note = [];
       if (p.injured) note.push('<span class="dn">부상</span>');
       if (soon(p.contract, d)) note.push('<span class="dn">계약 1년 이내</span>');
       if (p.apps && p.minutes / Math.max(1, p.apps) < 30) note.push('<span>교체 위주</span>');
-      h += '<tr><td class="l" style="color:var(--faint);font-weight:700;font-size:11px">' + esc(p.pos || '') + '</td><td class="l tm">' + esc(p.name) + '</td><td>' + (p.age || '–') + '</td><td class="ap">' + (function () { var a0 = +p.apps || 0, st = p.starts != null ? Math.min(+p.starts || 0, a0) : a0, sb = a0 - st; return '<b>' + st + '</b><i>' + (sb > 0 ? '(' + sb + ')' : '') + '</i>'; })() + '</td><td>' + (p.goals || 0) + '</td><td>' + (p.assists || 0) + '</td><td>' + rt(p.apps ? p.rating : 0) + '</td>' + (cm ? cc(p.ca) + (cm >= 2 ? cc(p.pa) : '') : '') + '<td>' + esc(value(p)) + '</td><td style="' + (soon(p.contract, d) ? 'color:var(--bad);font-weight:700' : 'color:var(--muted)') + '">' + yrs(p.contract) + '</td><td class="l" style="font-size:11px">' + note.join(' · ') + '</td></tr>';
+      h += '<tr><td class="l" style="color:var(--faint);font-weight:700;font-size:11px">' + esc(fmtPos642(p.pos) || '') + '</td><td class="l tm">' + esc(p.name) + '</td><td>' + (p.age || '–') + '</td><td class="ap">' + (function () { var a0 = +p.apps || 0, st = p.starts != null ? Math.min(+p.starts || 0, a0) : a0, sb = a0 - st; return '<b>' + st + '</b><i>' + (sb > 0 ? '(' + sb + ')' : '') + '</i>'; })() + '</td><td>' + (p.goals || 0) + '</td><td>' + (p.assists || 0) + '</td><td>' + rt(p.apps ? p.rating : 0) + '</td>' + (cm ? cc(p.ca) + (cm >= 2 ? cc(p.pa) : '') : '') + '<td>' + esc(value(p)) + '</td><td style="' + (soon(p.contract, d) ? 'color:var(--bad);font-weight:700' : 'color:var(--muted)') + '">' + yrs(p.contract) + '</td><td class="l" style="font-size:11px">' + note.join(' · ') + '</td></tr>';
     });
     return h + '</tbody></table>';
   }

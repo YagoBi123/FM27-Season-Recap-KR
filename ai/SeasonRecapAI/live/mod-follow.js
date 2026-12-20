@@ -10,17 +10,18 @@
      briefing's monthly edition. Per followed one, like FM24's amount setting: 최소 / 보통 (default) / 많이 (every item).
    - 이적 장부 can auto-follow the candidates we did not buy for a year (YG.follow.auto: at most 10, inside the 30-player cap).
    - Visible values only (what FM shows on the player's profile). Hidden attributes never. Store: careerKey 'follow'. */
-(function () {
-  'use strict';
-  var Y = window.YG; if (!Y) return;
-  var esc = Y.esc, S = Y.state;
-  var MAXP = 30, MAXC = 10, MAXAUTO = 10, MAXLOG = 300, MAXDG = 12, MAXPEND = 12, LOST_DAYS = 30;
-  var LV = [['min', '최소', '피드에도 큰일만'], ['norm', '보통', '큰일은 브리핑 · 나머지는 월간 요약'], ['max', '많이', '모든 소식을 브리핑에']];
+(function(){
+'use strict';
+function fmtPos642(p){return window.YG.fm642 ? window.YG.fm642(p):p;}
+var Y = window.YG;if(!Y)return;
+var esc = Y.esc,S = Y.state;
+var MAXP = 30,MAXC = 10,MAXAUTO = 10,MAXLOG = 300,MAXDG = 12,MAXPEND = 12,LOST_DAYS = 30;
+var LV =[['min','최소','피드에도 큰일만'],['norm','보통','큰일은 브리핑 · 나머지는 월간 요약'],['max','많이','모든 소식을 브리핑에']];
   // kind → icon, filter group, Korean label
-  var K = {
-    match: ['⚽', 'match', '경기'], mile: ['🎯', 'match', '기록'], res: ['🏟️', 'match', '경기 결과'], rank: ['📈', 'match', '순위'], streak: ['🔥', 'match', '흐름'],
-    move: ['🔁', 'move', '이적'], inj: ['🩹', 'inj', '부상'], back: ['💪', 'inj', '복귀'],
-    val: ['💰', 'money', '몸값'], free: ['📝', 'money', '계약'], news: ['📰', 'news', 'FM 뉴스'], lost: ['👀', 'info', '안내'], start: ['★', 'info', '팔로우']
+  var K ={
+match:['⚽','match','경기'],mile:['🎯','match','기록'],res:['🏟️','match','경기 결과'],rank:['📈','match','순위'],streak:['🔥','match','흐름'],
+move:['🔁','move','이적'],inj:['🩹','inj','부상'],back:['💪','inj','복귀'],
+val:['💰','money','몸값'],free:['📝','money','계약'], news: ['📰', 'news', 'FM 뉴스'], lost: ['👀', 'info', '안내'], start: ['★', 'info', '팔로우']
   };
   var FILTERS = [['all', '전체'], ['big', '⭐ 큰 소식'], ['match', '⚽ 경기'], ['move', '🔁 이적'], ['inj', '🩹 부상'], ['money', '💰 몸값·계약'], ['news', '📰 FM 뉴스'], ['digest', '📬 월간 요약']];
 
@@ -359,7 +360,7 @@
     var q = Y.cleanName(S.fwQ || '').toLowerCase(), M = Y.scModel(d), out = [];
     var pl = (M.pool || []).concat(M.mine || []).filter(function (x) { return !F.p[x.key] && (!q || x.name.toLowerCase().indexOf(q) >= 0 || String(x.club || '').toLowerCase().indexOf(q) >= 0); });
     if (!q) pl = pl.filter(function (x) { return !x.mine && !(x.src && x.src.mem); }).sort(function (a, b) { return (b.rating || 0) - (a.rating || 0); });
-    pl.slice(0, q ? 6 : 3).forEach(function (x) { out.push('<div class="fw-cand">' + Y.scFace(x, 'face') + '<span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><b>' + esc(x.name) + '</b><small>' + esc([x.club, x.pos].filter(Boolean).join(' · ')) + '</small></span><button type="button" class="fw-star" data-fwon="p" data-fwk="' + esc(x.key) + '">☆ 팔로우</button></div>'); });
+    pl.slice(0, q ? 6 : 3).forEach(function (x) { out.push('<div class="fw-cand">' + Y.scFace(x, 'face') + '<span style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><b>' + esc(x.name) + '</b><small>' + esc([x.club, fmtPos642(x.pos)].filter(Boolean).join(' · ')) + '</small></span><button type="button" class="fw-star" data-fwon="p" data-fwk="' + esc(x.key) + '">☆ 팔로우</button></div>'); });
     var cl = (d.table || []).filter(function (r) { return !r.mine && !F.c[r.team] && (!q || r.team.toLowerCase().indexOf(q) >= 0); });
     cl.slice(0, q ? 4 : 2).forEach(function (r) { out.push('<div class="fw-cand">' + clubBadge(r.team) + '<span><b>' + esc(r.team) + '</b><small>' + r.pos + '위 · ' + r.points + '점</small></span><button type="button" class="fw-star" data-fwon="c" data-fwk="' + esc(r.team) + '">☆ 팔로우</button></div>'); });
     return out.join('') || '<p class="fw-hint">맞는 선수·구단이 없어요. FM에서 그 선수를 영입 명단에 넣으면 여기 나와요.</p>';

@@ -10,23 +10,24 @@
    ③ sell(d): 📈 지금 팔면 제일 비쌀 선수 for our squad (two signals or more: peak age, 31+, goals well over xG, contract ≤ 2 years,
       little play for a high value, big rise since we bought him) with 🔁 who takes over (inside the squad first, then 🎯 추천's top
       pick for the spot), and 🔒 the young regulars to keep. sellTop(d) gives the 감독 체크리스트 row its names. */
-(function () {
-  'use strict';
-  var Y = window.YG; if (!Y || Y.mods.dbuy) return;
-  var H = window.YG_LG ? window.YG_LG() : {}, esc = Y.esc || H.esc, num = Y.num || H.num || function (n) { return String(n); };
-  var UP = 12, FWD = { ST: 1, W: 1, AM: 1 };
-  var CSS = '.dbs{container-type:inline-size}.dbs h3 small{font-weight:600}'
-    + '.dbs-r{display:grid;grid-template-columns:minmax(150px,1fr) auto minmax(0,1.7fr) minmax(150px,1.05fr);gap:6px 14px;align-items:center;padding:9px 2px;border-top:1px solid var(--line)}.dbs-r:first-of-type{border-top:0}'
-    + '.dbs-who{display:flex;align-items:center;gap:8px;min-width:0}.dbs-who>span{min-width:0}.dbs-who b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dbs-who small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
-    + '.dbs-v{font-size:12px;font-weight:800;padding:3px 8px;border-radius:7px;white-space:nowrap;border:1px solid var(--line)}.dbs-v.now{background:rgba(var(--uic1_13_2r, 239, 68, 68),.16);color:var(--uic1_15_1, #ff9aa2)}.dbs-v.last,.dbs-v.renew{background:rgba(var(--uic3_17_1r, 245, 200, 75),.16);color:var(--uic3_17_1, #f2c95c)}.dbs-v.think{background:var(--soft);color:var(--ink)}'
-    + '.dbs-why{display:flex;flex-wrap:wrap;gap:4px 6px;min-width:0}.dbs-why span{font-size:12px;padding:2px 7px;border-radius:6px;background:var(--soft);border:1px solid var(--line);color:var(--ink)}.dbs-why span.k{border-color:rgba(var(--uic3_17_1r, 245, 200, 75),.6)}'
-    + '.dbs-suc{font-size:12.5px;min-width:0;display:grid;gap:3px}.dbs-suc b{font-weight:800}.dbs-suc small{color:var(--muted);font-size:12px}.dbs-suc button{justify-self:start;font:inherit;font-size:12px;padding:2px 8px;border-radius:7px;border:1px solid var(--line);background:var(--soft);color:var(--acc, var(--uic9_15_1, #7fb0ff));cursor:pointer;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dbs-suc button:hover{border-color:var(--acc, var(--uic9_15_1, #7fb0ff))}'
-    + '.dbs-keep{margin:10px 0 0;padding:8px 10px;border-radius:9px;background:var(--soft);border:1px solid var(--line);font-size:13px}.dbs-keep i{font-style:normal;font-weight:800;color:var(--uic5_14_1, #3fbf7f);margin-right:6px}.dbs-keep em{font-style:normal;color:var(--muted);font-size:12px}'
-    + '.dbs-note{font-size:12px;color:var(--faint, var(--muted));margin:8px 0 0}.dbs-none{font-size:13px;color:var(--muted);margin:4px 0}'
-    + 'html[data-theme="light"] .dbs-v.now{color:var(--uic1_9_2, #a3241a)}html[data-theme="light"] .dbs-v.last,html[data-theme="light"] .dbs-v.renew{color:var(--uic3_9_1, #7a5a00)}html[data-theme="light"] .dbs-keep i{color:var(--uic5_9_1, #14603a)}'
-    + '@container (max-width:760px){.dbs-r{grid-template-columns:minmax(0,1fr) auto}.dbs-why,.dbs-suc{grid-column:1/-1}}'
-    + '.sc-undb{font-size:12px;padding:4px 10px;margin-left:8px}.sc-undb.on{background:rgba(var(--uic5_14_1r, 63, 191, 127),.18);border-color:var(--uic5_14_1, #3fbf7f);color:var(--ink)}';
-  function css() { if (document.getElementById('dbuy-css')) return; var s = document.createElement('style'); s.id = 'dbuy-css'; s.textContent = CSS; document.head.appendChild(s); }
+(function(){
+'use strict';
+function fmtPos642(p){return window.YG.fm642 ? window.YG.fm642(p):p;}
+var Y = window.YG;if(!Y || Y.mods.dbuy)return;
+var H = window.YG_LG ? window.YG_LG():{},esc = Y.esc || H.esc,num = Y.num || H.num || function(n){return String(n);};
+var UP = 12,FWD ={ST:1,W:1,AM:1};
+var CSS = '.dbs{container-type:inline-size}.dbs h3 small{font-weight:600}'
++ '.dbs-r{display:grid;grid-template-columns:minmax(150px,1fr) auto minmax(0,1.7fr) minmax(150px,1.05fr);gap:6px 14px;align-items:center;padding:9px 2px;border-top:1px solid var(--line)}.dbs-r:first-of-type{border-top:0}'
++ '.dbs-who{display:flex;align-items:center;gap:8px;min-width:0}.dbs-who>span{min-width:0}.dbs-who b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dbs-who small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
++ '.dbs-v{font-size:12px;font-weight:800;padding:3px 8px;border-radius:7px;white-space:nowrap;border:1px solid var(--line)}.dbs-v.now{background:rgba(var(--uic1_13_2r, 239, 68, 68),.16);color:var(--uic1_15_1, #ff9aa2)}.dbs-v.last,.dbs-v.renew{background:rgba(var(--uic3_17_1r, 245, 200, 75),.16);color:var(--uic3_17_1, #f2c95c)}.dbs-v.think{background:var(--soft);color:var(--ink)}'
++ '.dbs-why{display:flex;flex-wrap:wrap;gap:4px 6px;min-width:0}.dbs-why span{font-size:12px;padding:2px 7px;border-radius:6px;background:var(--soft);border:1px solid var(--line);color:var(--ink)}.dbs-why span.k{border-color:rgba(var(--uic3_17_1r, 245, 200, 75),.6)}'
++ '.dbs-suc{font-size:12.5px;min-width:0;display:grid;gap:3px}.dbs-suc b{font-weight:800}.dbs-suc small{color:var(--muted);font-size:12px}.dbs-suc button{justify-self:start;font:inherit;font-size:12px;padding:2px 8px;border-radius:7px;border:1px solid var(--line);background:var(--soft);color:var(--acc, var(--uic9_15_1, #7fb0ff));cursor:pointer;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dbs-suc button:hover{border-color:var(--acc, var(--uic9_15_1, #7fb0ff))}'
++ '.dbs-keep{margin:10px 0 0;padding:8px 10px;border-radius:9px;background:var(--soft);border:1px solid var(--line);font-size:13px}.dbs-keep i{font-style:normal;font-weight:800;color:var(--uic5_14_1, #3fbf7f);margin-right:6px}.dbs-keep em{font-style:normal;color:var(--muted);font-size:12px}'
++ '.dbs-note{font-size:12px;color:var(--faint, var(--muted));margin:8px 0 0}.dbs-none{font-size:13px;color:var(--muted);margin:4px 0}'
++ 'html[data-theme="light"] .dbs-v.now{color:var(--uic1_9_2, #a3241a)}html[data-theme="light"] .dbs-v.last,html[data-theme="light"] .dbs-v.renew{color:var(--uic3_9_1, #7a5a00)}html[data-theme="light"] .dbs-keep i{color:var(--uic5_9_1, #14603a)}'
++ '@container (max-width:760px){.dbs-r{grid-template-columns:minmax(0,1fr) auto}.dbs-why,.dbs-suc{grid-column:1/-1}}'
++ '.sc-undb{font-size:12px;padding:4px 10px;margin-left:8px}.sc-undb.on{background:rgba(var(--uic5_14_1r, 63, 191, 127),.18);border-color:var(--uic5_14_1, #3fbf7f);color:var(--ink)}';
+function css(){if(document.getElementById('dbuy-css'))return;var s = document.createElement('style');s.id = 'dbuy-css';s.textContent = CSS; document.head.appendChild(s); }
   css();
   function money(d, v) { try { return Y.money(v, d); } catch (e) { return '£' + num(Math.round(v)); } }
   function free(pl) { var r = pl.raw || {}; return !pl.mine && (!r.club || /팀\s*없음|무소속|free\s*agent|자유\s*계약/i.test(String(r.club))); }
@@ -124,7 +125,7 @@
       var suc = (s.h ? '<span>팀 안: <b data-pid="' + esc(s.h.name) + '">' + esc(lastName(s.h.name)) + '</b> <small>' + (s.h.age || '?') + '세 · ' + (s.h.apps || 0) + '경기' + (s.h.rating ? ' · 평점 ' + num(s.h.rating, 2) : '') + '</small></span>' : '<span><small>팀 안엔 같은 자리 후배가 없어요</small></span>')
         + (s.slot ? '<button type="button" data-dbgo="' + esc(s.slot.k) + '" title="이적시장 › 스카우팅 › 자리별 추천에서 이 자리 순위를 열어요">' + (s.top ? '밖: ' + esc(lastName(s.top.pl.name)) + ' ' + (Y.scGrade(s.top.ev.total) || '') + ' · 🎯 추천 보기 →' : '🎯 이 자리 추천 보기 →') + '</button>' : '')
         + '<button type="button" data-dbsim="' + esc(x.n) + '" title="이적시장 › 스카우팅 › 🧬 닮은 선수: 이 선수와 스타일이 비슷한 후보">🧬 닮은 스타일 후보 →</button>';   // scout-up-v1 S1
-      return '<div class="dbs-r"><span class="dbs-who">' + face(p) + '<span><b data-pid="' + esc(p.name) + '">' + esc(x.n) + '</b><small>' + esc([pos, x.age ? x.age + '세' : '', (p.apps || 0) + '경기 ' + (p.goals || 0) + '골', p.rating ? '평점 ' + num(p.rating, 2) : ''].filter(Boolean).join(' · ')) + '</small></span></span>'
+      return '<div class="dbs-r"><span class="dbs-who">' + face(p) + '<span><b data-pid="' + esc(p.name) + '">' + esc(x.n) + '</b><small>' + esc([fmtPos642(pos), x.age ? x.age + '세' : '', (p.apps || 0) + '경기 ' + (p.goals || 0) + '골', p.rating ? '평점 ' + num(p.rating, 2) : ''].filter(Boolean).join(' · ')) + '</small></span></span>'
         + '<span class="dbs-v ' + x.lab[0] + '">' + x.lab[1] + '</span><span class="dbs-why">' + x.sig.map(function (g) { return '<span class="' + g[0] + '">' + esc(g[1]) + '</span>'; }).join('') + '</span><span class="dbs-suc">' + suc + '</span></div>';
     }).join('') : '<p class="dbs-none">지금은 팔 때 신호가 2개 이상인 선수가 없어요. 몸값이 오르는 중이거나 한창 뛰는 선수들이에요.</p>';
     var keep = R.keep.length ? '<p class="dbs-keep"><i>🔒 팔지 마요 · 값 오르는 중</i>' + R.keep.map(function (k) { return '<b data-pid="' + esc(k.p.name) + '">' + esc(lastName(k.p.name)) + '</b> <em>' + k.p.age + '세 · 출전 ' + Math.round(k.sh * 100) + '%' + (k.p.rating ? ' · 평점 ' + num(k.p.rating, 2) : '') + '</em>'; }).join(' · ') + '</p>' : '';

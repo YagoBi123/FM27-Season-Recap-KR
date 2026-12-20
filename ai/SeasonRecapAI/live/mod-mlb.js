@@ -5,25 +5,26 @@
    · season  🏅 예측 화면: 기여 승점 순위 · 다음 경기 중요도 · 최종 승점 범위
    The win chances are 야고비's own estimate from what it already reads (score, minute, red cards, xG so far and the
    pre-match odds from the table). It reads nothing new from the game and writes nothing. */
-(function () {
-  'use strict';
-  var Y = window.YG; if (!Y || !window.YG_LB || !window.YG_IN) return;
-  var H = window.YG_LB(), I = window.YG_IN(), esc = H.esc, num = H.num, cleanName = H.cleanName;
-  var THEM = '95,140,240';
-  var CSS = '.mlb{font-variant-numeric:tabular-nums}.mlb svg{width:100%;height:auto;display:block}.mlb svg text{fill:var(--faint);font-size:11px}.mlb svg .gl{stroke:var(--line)}.mlb svg .nm{fill:var(--ink);font-weight:700;font-size:11.5px}'
-    + '.mlb-lb{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:11px;font-weight:800;color:var(--faint);letter-spacing:.4px;margin:12px 0 6px}.mlb-lb:first-child{margin-top:0}.mlb-lb i{font-style:normal;font-weight:600;letter-spacing:0}'
-    + '.mlb-big{display:grid;grid-template-columns:repeat(auto-fit,minmax(58px,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 0 4px}.mlb-big div{padding:6px 8px 6px 0;min-width:0}.mlb-big small{display:block;font-size:11px;color:var(--faint);font-weight:700;white-space:nowrap}.mlb-big b{display:block;font-size:17px;white-space:nowrap;font-weight:800;line-height:1.25}.mlb-big em{font-style:normal;font-size:11px;color:var(--muted);white-space:nowrap}.mlb-big em.hi{color:var(--acc);font-weight:700}'
-    + '.mlb-gs{display:flex;margin:2px 0 8px}.mlb-gs div{flex:1;border-left:2px solid var(--line);padding-left:8px}.mlb-gs small{display:block;font-size:11px;color:var(--faint);font-weight:700}.mlb-gs b{font-size:19px;font-weight:800}.mlb-gs b.hi{color:var(--acc)}'
-    + '.mlb-pr{display:grid;grid-template-columns:minmax(74px,96px) minmax(0,1fr) 28px 44px;gap:8px;align-items:center;height:21px;font-size:12.5px}.mlb-pr span{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mlb-pr b{text-align:right;font-weight:800}.mlb-pr b.hi{color:var(--acc)}.mlb-pr em{font-style:normal;text-align:right;color:var(--faint);font-size:11.5px}'
-    + '.mlb-tr{height:7px;background:var(--soft);position:relative;border-radius:2px;overflow:hidden}.mlb-tr i{position:absolute;left:0;top:0;bottom:0;background:var(--acc)}'
-    + '.mlb-tb{width:100%;border-collapse:collapse;font-size:12.5px}.mlb-tb th{font-size:11px;color:var(--faint);font-weight:700;text-align:right;padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap}.mlb-tb td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.mlb-tb th:first-child,.mlb-tb td:first-child{text-align:left;padding-left:0}.mlb-tb tr.me td{font-weight:800}.mlb-tb .c{padding:1px 5px;border-radius:3px}.mlb-tb .dim{color:var(--faint)}'
-    + '.mlb .up{color:var(--uic5_14_1, #3fbf7f)}.mlb .dn{color:var(--uic1_13_2, #e5604f)}html[data-theme="light"] .mlb .up{color:var(--uic5_9_1, #14603a)}html[data-theme="light"] .mlb .dn{color:var(--uic1_9_2, #a3241a)}'
-    + '.mlb-sw{font-size:12.5px;padding:3px 0;border-bottom:1px solid var(--line)}.mlb-sw i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}'
-    + '.mlb-two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px}.mlb-wrap{container-type:inline-size}@container (max-width:640px){.mlb-two{grid-template-columns:minmax(0,1fr)}}'
-    + '.mlb-hb{height:8px;background:var(--soft);position:relative;border-radius:2px}.mlb-hb i{position:absolute;top:0;bottom:0;border-radius:2px}'
-    + '.mlb-fm{display:inline-flex;gap:2px;margin-left:8px;vertical-align:1px}.mlb-fm button{font:inherit;font-size:11px;font-weight:700;padding:1px 7px;border-radius:5px;border:1px solid var(--line);background:transparent;color:var(--faint);cursor:pointer}.mlb-fm button.on{color:var(--ink);border-color:var(--acc)}'
-    + '.mlb-wp .key{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--muted);margin-top:4px}.mlb-wp .key i{display:inline-block;width:10px;height:8px;margin-right:4px;border-radius:2px;vertical-align:0}'
-    + '.mlb-tag{font-size:10.5px;font-weight:800;padding:0 4px;border:1px solid var(--acc);color:var(--acc);border-radius:3px;margin-left:4px}'
+(function(){
+'use strict';
+function fmtPos642(p){return window.YG.fm642 ? window.YG.fm642(p):p;}
+var Y = window.YG;if(!Y || !window.YG_LB || !window.YG_IN)return;
+var H = window.YG_LB(),I = window.YG_IN(),esc = H.esc,num = H.num,cleanName = H.cleanName;
+var THEM = '95,140,240';
+var CSS = '.mlb{font-variant-numeric:tabular-nums}.mlb svg{width:100%;height:auto;display:block}.mlb svg text{fill:var(--faint);font-size:11px}.mlb svg .gl{stroke:var(--line)}.mlb svg .nm{fill:var(--ink);font-weight:700;font-size:11.5px}'
++ '.mlb-lb{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:11px;font-weight:800;color:var(--faint);letter-spacing:.4px;margin:12px 0 6px}.mlb-lb:first-child{margin-top:0}.mlb-lb i{font-style:normal;font-weight:600;letter-spacing:0}'
++ '.mlb-big{display:grid;grid-template-columns:repeat(auto-fit,minmax(58px,1fr));border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 0 4px}.mlb-big div{padding:6px 8px 6px 0;min-width:0}.mlb-big small{display:block;font-size:11px;color:var(--faint);font-weight:700;white-space:nowrap}.mlb-big b{display:block;font-size:17px;white-space:nowrap;font-weight:800;line-height:1.25}.mlb-big em{font-style:normal;font-size:11px;color:var(--muted);white-space:nowrap}.mlb-big em.hi{color:var(--acc);font-weight:700}'
++ '.mlb-gs{display:flex;margin:2px 0 8px}.mlb-gs div{flex:1;border-left:2px solid var(--line);padding-left:8px}.mlb-gs small{display:block;font-size:11px;color:var(--faint);font-weight:700}.mlb-gs b{font-size:19px;font-weight:800}.mlb-gs b.hi{color:var(--acc)}'
++ '.mlb-pr{display:grid;grid-template-columns:minmax(74px,96px) minmax(0,1fr) 28px 44px;gap:8px;align-items:center;height:21px;font-size:12.5px}.mlb-pr span{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mlb-pr b{text-align:right;font-weight:800}.mlb-pr b.hi{color:var(--acc)}.mlb-pr em{font-style:normal;text-align:right;color:var(--faint);font-size:11.5px}'
++ '.mlb-tr{height:7px;background:var(--soft);position:relative;border-radius:2px;overflow:hidden}.mlb-tr i{position:absolute;left:0;top:0;bottom:0;background:var(--acc)}'
++ '.mlb-tb{width:100%;border-collapse:collapse;font-size:12.5px}.mlb-tb th{font-size:11px;color:var(--faint);font-weight:700;text-align:right;padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap}.mlb-tb td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.mlb-tb th:first-child,.mlb-tb td:first-child{text-align:left;padding-left:0}.mlb-tb tr.me td{font-weight:800}.mlb-tb .c{padding:1px 5px;border-radius:3px}.mlb-tb .dim{color:var(--faint)}'
++ '.mlb .up{color:var(--uic5_14_1, #3fbf7f)}.mlb .dn{color:var(--uic1_13_2, #e5604f)}html[data-theme="light"] .mlb .up{color:var(--uic5_9_1, #14603a)}html[data-theme="light"] .mlb .dn{color:var(--uic1_9_2, #a3241a)}'
++ '.mlb-sw{font-size:12.5px;padding:3px 0;border-bottom:1px solid var(--line)}.mlb-sw i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}'
++ '.mlb-two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px}.mlb-wrap{container-type:inline-size}@container (max-width:640px){.mlb-two{grid-template-columns:minmax(0,1fr)}}'
++ '.mlb-hb{height:8px;background:var(--soft);position:relative;border-radius:2px}.mlb-hb i{position:absolute;top:0;bottom:0;border-radius:2px}'
++ '.mlb-fm{display:inline-flex;gap:2px;margin-left:8px;vertical-align:1px}.mlb-fm button{font:inherit;font-size:11px;font-weight:700;padding:1px 7px;border-radius:5px;border:1px solid var(--line);background:transparent;color:var(--faint);cursor:pointer}.mlb-fm button.on{color:var(--ink);border-color:var(--acc)}'
++ '.mlb-wp .key{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--muted);margin-top:4px}.mlb-wp .key i{display:inline-block;width:10px;height:8px;margin-right:4px;border-radius:2px;vertical-align:0}'
++ '.mlb-tag{font-size:10.5px;font-weight:800;padding:0 4px;border:1px solid var(--acc);color:var(--acc);border-radius:3px;margin-left:4px}'
     + '.mlb-note{font-size:11px;color:var(--faint);margin:8px 0 0}'
     // turn-v1 (GPT 아이디어 ④, jacob 12-08): 경기가 바뀐 순간 3줄 — 누르면 흐름 그래프의 그 구간 · 타임라인 줄이 켜진다
     + '.mlb-tn{display:flex;flex-direction:column;gap:4px}.mlb-tn button{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;text-align:left;font:inherit;font-size:12.5px;color:var(--ink);background:var(--soft);border:1px solid transparent;border-left:3px solid var(--line);border-radius:6px;padding:6px 8px;cursor:pointer}'
@@ -345,7 +346,7 @@
     var rated = (d.squad || []).filter(function (p) { return p.rating && (p.minutes || 0) >= 270; }).sort(function (a, b) { return b.rating - a.rating; }).map(function (p) { return cleanName(p.name); });
     var mx = Math.max(0.5, T[ks[0]].v);
     var rows = ks.map(function (k, i) { var t = T[k], p = sq[k], rr = rated.indexOf(k) + 1, tag = rr && rr - (i + 1) >= 3 && t.v >= 1 ? '<span class="mlb-tag">결정적</span>' : '';
-      return '<tr class="' + (i === 0 ? 'me' : '') + '"><td class="dim">' + (i + 1) + '</td><td style="text-align:left">' + esc(k) + (p && p.pos ? ' <span class="dim">' + esc(H.posName(p.pos)) + '</span>' : '') + '</td><td style="text-align:left;min-width:110px"><div class="mlb-hb"><i style="left:0;width:' + Math.max(2, t.v / mx * 100).toFixed(0) + '%;background:' + (i < 3 ? 'var(--acc)' : 'var(--muted)') + '"></i></div></td><td><b>+' + num(t.v, 1) + '</b></td><td>' + num(t.close, 1) + '</td><td>' + (t.clutch || '–') + '</td><td>' + t.g + '·' + t.a + '</td><td>' + (p && p.rating ? num(p.rating, 2) : '–') + '</td><td>' + (rr ? rr + '위' : '–') + tag + '</td></tr>'; }).join('');
+      return '<tr class="' + (i === 0 ? 'me' : '') + '"><td class="dim">' + (i + 1) + '</td><td style="text-align:left">' + esc(k) + (p && p.pos ? ' <span class="dim">' + esc(fmtPos642(p.pos)) + '</span>' : '') + '</td><td style="text-align:left;min-width:110px"><div class="mlb-hb"><i style="left:0;width:' + Math.max(2, t.v / mx * 100).toFixed(0) + '%;background:' + (i < 3 ? 'var(--acc)' : 'var(--muted)') + '"></i></div></td><td><b>+' + num(t.v, 1) + '</b></td><td>' + num(t.close, 1) + '</td><td>' + (t.clutch || '–') + '</td><td>' + t.g + '·' + t.a + '</td><td>' + (p && p.rating ? num(p.rating, 2) : '–') + '</td><td>' + (rr ? rr + '위' : '–') + tag + '</td></tr>'; }).join('');
     // running totals of the top three, match by match
     var top = ks.slice(0, 3), G = P.games, chart = '';
     if (G.length >= 4) {

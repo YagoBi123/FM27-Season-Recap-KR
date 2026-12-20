@@ -8,14 +8,15 @@
  * never sent to a stopped FM (half-time / pause → the buttons go grey and say so; mod-subs.send() checks it again);
  * FM brings the man on at the next stoppage, the row shows '↑ 이름 대기' until he is on.
  * Sending, the waiting list, the goal-question hint and the 용병술 장부 are mod-subs.js (loaded here on first need, nothing new sent to FM). */
-(function () {
-  'use strict';
-  var Y = window.YG; if (!Y) return;
-  var esc = Y.esc, cleanName = Y.cleanName, isPP = /[?&]overlay=1/.test(location.search) && /[?&]pp=1/.test(location.search);
-  var P = { out: null, sel: null, all: false, tab: false, so: null, si: null, q: [], msgAt: 0 };
-  var POS = { GK: 'GK', SW: 'SW', CB: 'DC', LB: 'DL', RB: 'DR', LWB: 'WBL', RWB: 'WBR', CDM: 'DM', CM: 'MC', LM: 'ML', RM: 'MR', CAM: 'AMC', LW: 'AML', RW: 'AMR', ST: 'ST' };
-  function ln(n) { try { return Y.lastName ? Y.lastName(cleanName(n)) : cleanName(n); } catch (e) { return String(n || ''); } }
-  function fpos(p) { return POS[p] || p || '–'; }
+(function(){
+'use strict';
+function fmtPos642(p){return window.YG.fm642 ? window.YG.fm642(p):p;}
+var Y = window.YG;if(!Y)return;
+var esc = Y.esc,cleanName = Y.cleanName,isPP = /[?&]overlay=1/.test(location.search)&& /[?&]pp=1/.test(location.search);
+var P ={out:null,sel:null,all:false,tab:false,so:null,si:null,q:[],msgAt:0};
+var POS ={GK:'GK',SW:'SW',CB:'DC',LB:'DL',RB:'DR',LWB:'WBL',RWB:'WBR',CDM:'DM',CM:'MC',LM:'ML',RM:'MR',CAM:'AMC',LW:'AML',RW:'AMR',ST:'ST'};
+function ln(n){try{return Y.lastName ? Y.lastName(cleanName(n)):cleanName(n);}catch(e){return String(n || ''); } }
+  function fpos(p) { return fmtPos642(POS[p] || p) || '–'; }
   function ftc(v) { return v == null ? '' : v >= 84 ? 'g' : v >= 80 ? 'l' : v >= 70 ? 'y' : v >= 60 ? 'o' : 'r'; }   // FM's own 체력 colours (fm-col-v1)
   function labOn() { return false; }   // no-fm-cmd-v1: 야고비 no longer sends subs to FM
   function redraw() { try { if (Y.ppOvRedraw) Y.ppOvRedraw(); } catch (e) { } }
@@ -141,7 +142,7 @@
       R + '.pps-pk td{padding:0!important;height:auto!important;background:#101010!important;border-top:0!important;text-align:left}',
       R + '.pps-pkb{border-left:3px solid #f2b134;border-bottom:1px solid #f2b134;padding:6px 8px 7px 9px;min-width:0}',
       R + '.pps-pkh{display:flex;justify-content:space-between;gap:10px;font-size:11.5px;color:#9a9a9a;font-weight:700;margin-bottom:4px;white-space:nowrap}' + R + '.pps-pkh b{color:#f2b134}',
-      R + '.pps-po{display:grid;grid-template-columns:34px minmax(0,1fr) auto 28px;align-items:center;gap:6px;width:100%;height:26px;padding:0 6px;margin-top:2px;border:0;border-radius:2px;background:transparent;color:#ededed;font:inherit;font-size:12.5px;text-align:left;cursor:pointer}',
+      R + '.pps-po{display:grid;grid-template-columns:45px minmax(0,1fr) auto 28px;align-items:center;gap:6px;width:100%;height:26px;padding:0 6px;margin-top:2px;border:0;border-radius:2px;background:transparent;color:#ededed;font:inherit;font-size:12.5px;text-align:left;cursor:pointer}',
       R + '.pps-po:hover{background:#1e1e1e}' + R + '.pps-po.on{background:#2a2a2a;box-shadow:inset 2px 0 0 #f2b134}',
       R + '.pps-po .p,' + R + '.pps-r .p{color:#8a8a8a;font-size:11.5px;font-weight:600}' + R + '.pps-po .n,' + R + '.pps-r .n{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       R + '.pps-po em{font-style:normal;font-size:10px;font-weight:800;background:#f2b134;color:#15100a;border-radius:2px;padding:0 4px;margin-left:5px;vertical-align:1px}',
@@ -158,7 +159,7 @@
       R + '.pps-tb{font-size:11.5px}' + R + '.pp-btns button.pps-tb.on{background:#ededed;color:#111}',
       R + '.pps-b{min-width:420px}' + R + '.pps-cols{display:grid;grid-template-columns:1fr 1fr}' + R + '.pps-cols>div+div{border-left:1px solid #2a2a2a}',
       R + '.pps-ch{display:flex;justify-content:space-between;height:22px;align-items:center;padding:0 8px;background:#121212;color:#8a8a8a;font-size:11px;font-weight:800}',
-      R + '.pps-r{display:grid;grid-template-columns:38px minmax(0,1fr) 28px;align-items:center;width:100%;height:25px;padding:0 8px;border:0;border-top:1px solid #1f1f1f;background:transparent;color:#ededed;font:inherit;font-size:12.5px;text-align:left;cursor:pointer}',
+      R + '.pps-r{display:grid;grid-template-columns:45px minmax(0,1fr) 28px;align-items:center;width:100%;height:25px;padding:0 8px;border:0;border-top:1px solid #1f1f1f;background:transparent;color:#ededed;font:inherit;font-size:12.5px;text-align:left;cursor:pointer}',
       R + '.pps-r:hover{background:#1e1e1e}' + R + '.pps-r.out{background:rgba(229,103,90,.16);box-shadow:inset 3px 0 0 #e5675a}' + R + '.pps-r.in{background:rgba(92,196,106,.16);box-shadow:inset 3px 0 0 #5cc46a}' + R + '.pps-r.dim{opacity:.38;cursor:default}',
       R + '.pps-inj{font-style:normal;font-size:10px;font-weight:800;background:#c75a2a;color:#fff;border-radius:2px;padding:0 4px;margin-left:5px;line-height:15px}' + R + '.pps-yc{display:inline-block;width:7px;height:10px;border-radius:1px;background:#f2c94c;margin-left:5px;vertical-align:-1px}',
       R + '.pps-qb{display:flex;align-items:center;flex-wrap:wrap;gap:5px;padding:6px 8px;border-top:1px solid #2a2a2a;background:#121212;font-size:12px;min-height:38px}',

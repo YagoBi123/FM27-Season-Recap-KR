@@ -16,19 +16,20 @@
  * The in-FM recap (Ctrl+F6 · 결산만 모드) gets one line from POST /api/preview/book (PreviewBook.cs): 예상 순위 + 경우의 수 맞힌 개수.
  * Weight: lazy (loaded only in pre-season home / 시즌 전망); no timers except the 4 short read retries; one prior calc per season.
  */
-(function () {
-  'use strict';
-  var Y = window.YG; if (!Y || Y.mods.prs) return;
-  var esc = Y.esc, cn = function (n) { return Y.cleanName ? Y.cleanName(n || '') : String(n || '').trim(); }, ln = function (n) { return Y.lastName ? Y.lastName(n) : String(n || '').split(' ').slice(-1)[0]; };
-  var PV = { k: '', j: null, asked: 0, tries: 0, t: 0, gave: false }, SIM = { k: '', v: null }, BOOK = { sig: '' };
-  var ZDOWN = 'down';
+(function(){
+'use strict';
+function fmtPos642(p){return window.YG.fm642 ? window.YG.fm642(p):p;}
+var Y = window.YG;if(!Y || Y.mods.prs)return;
+var esc = Y.esc,cn = function(n){return Y.cleanName ? Y.cleanName(n || ''):String(n || '').trim();},ln = function(n){return Y.lastName ? Y.lastName(n):String(n || '').split(' ').slice(-1)[0];};
+var PV ={k:'',j:null,asked:0,tries:0,t:0,gave:false},SIM ={k:'',v:null},BOOK ={sig:''};
+var ZDOWN = 'down';
 
   // ── small helpers ──
-  function yearOf(d) { var m = String(d && d.season || '').match(/(\d{4})/); return m ? +m[1] : 0; }
-  function md(iso) { var p = String(iso || '').slice(5, 10).split('-'); return p.length === 2 ? +p[0] + '.' + +p[1] : ''; }
-  function days(a, b) { var x = Date.parse(String(a || '').slice(0, 10)), y = Date.parse(String(b || '').slice(0, 10)); return isNaN(x) || isNaN(y) ? null : Math.round((y - x) / 864e5); }
-  function same(a, b) { return !!a && !!b && (a === b || cn(a) === cn(b)); }
-  function pc(v) { return v == null ? '–' : (v >= 0.995 ? '99' : v < 0.005 ? '<1' : String(Math.round(v * 100))) + '%'; }
+  function yearOf(d){var m = String(d && d.season || '').match(/(\d{4})/);return m ? +m[1]:0;}
+function md(iso){var p = String(iso || '').slice(5,10).split('-');return p.length === 2 ? +p[0]+ '.' + +p[1]:'';}
+function days(a,b){var x = Date.parse(String(a || '').slice(0,10)),y = Date.parse(String(b || '').slice(0,10));return isNaN(x)|| isNaN(y)? null:Math.round((y - x)/ 864e5);}
+function same(a,b){return !!a && !!b &&(a === b || cn(a)=== cn(b));}
+function pc(v){return v == null ? '–':(v >= 0.995 ? '99':v < 0.005 ? '<1': String(Math.round(v * 100))) + '%'; }
   function n1(v) { return v == null || isNaN(v) ? '–' : (+v).toFixed(1); }
   function n2(v) { return v == null || isNaN(v) ? '–' : (+v).toFixed(2); }
   function today(d) { return String(d.gameDate || '').slice(0, 10); }
@@ -408,14 +409,14 @@
     var h = '';
     if (W.lead.length) h += '<div class="prs-ld">' + W.lead.map(function (x) {
       var p = x.p;
-      return '<div><small>작년 ' + x.k + '</small><div class="prs-ldp">' + face(p, p.logo) + '<span><b>' + esc(cn(p.name)) + '</b><i>' + esc(cn(p.team || '')) + (p.pos ? ' · ' + esc(p.pos) : '') + '</i></span><em>' + esc(p.text || (p.value != null ? String(p.value) : '')) + '<s>' + esc(x.u) + '</s></em></div>'
+      return '<div><small>작년 ' + x.k + '</small><div class="prs-ldp">' + face(p, p.logo) + '<span><b>' + esc(cn(p.name)) + '</b><i>' + esc(cn(p.team || '')) + (p.pos ? ' · ' + esc(fmtPos642(p.pos)) : '') + '</i></span><em>' + esc(p.text || (p.value != null ? String(p.value) : '')) + '<s>' + esc(x.u) + '</s></em></div>'
         + (x.note ? '<p class="prs-ldn">' + esc(x.note) + '</p>' : '') + (x.rest.length ? '<p class="prs-ldr">' + x.rest.map(function (r, i) { return (i + 2) + '. ' + esc(ln(r.name)) + ' ' + esc(r.text || '') ; }).join(' · ') + '</p>' : '') + '</div>';
     }).join('') + '</div>';
     var cols = '';
     if (W.sign.length) cols += '<div><small>리그 기대되는 이적생 (팀별 최고 영입)</small>' + W.sign.map(function (s) { return '<span' + (s.mine ? ' class="me"' : '') + '>' + crest(d, s.team) + '<b>' + esc(cn(s.name)) + '</b><i>' + esc(cn(s.team)) + '</i><em>' + esc(s.fee || '') + '</em></span>'; }).join('') + '</div>';
     var mid = '';
     if (W.ours.length) mid += '<div><small>우리 새 얼굴</small>' + W.ours.map(function (a) { return '<span class="me">' + face({ id: a.id, name: a.player }, 'me') + '<b>' + esc(cn(a.player)) + '</b><i>← ' + esc(cn(a.club || '')) + '</i><em>' + esc(a.loan ? '임대' : a.free ? '자유' : money(a.fee, a.amount)) + '</em></span>'; }).join('') + '</div>';
-    if (W.youth.length) mid += '<div' + (W.ours.length ? ' class="prs-wl2"' : '') + '><small>우리 유망주</small>' + W.youth.map(function (p) { return '<span>' + face({ id: p.id, name: p.name }, 'me') + '<b>' + esc(cn(p.name)) + '</b><i>' + (p.age ? p.age + '세 · ' : '') + esc(p.pos || '') + '</i>' + (p.grade ? '<em class="prs-gr gr' + esc(p.grade) + '">' + esc(p.grade) + '급</em>' : '') + '</span>'; }).join('') + '</div>';
+    if (W.youth.length) mid += '<div' + (W.ours.length ? ' class="prs-wl2"' : '') + '><small>우리 유망주</small>' + W.youth.map(function (p) { return '<span>' + face({ id: p.id, name: p.name }, 'me') + '<b>' + esc(cn(p.name)) + '</b><i>' + (p.age ? p.age + '세 · ' : '') + esc(fmtPos642(p.pos) || '') + '</i>' + (p.grade ? '<em class="prs-gr gr' + esc(p.grade) + '">' + esc(p.grade) + '급</em>' : '') + '</span>'; }).join('') + '</div>';
     if (mid) cols += '<div class="prs-wlm">' + mid + '</div>';
     if (W.spend.length >= 3) { var mx = W.spend[0].spentRaw || 1; cols += '<div class="prs-spd"><small>이번 이적시장 지출' + (W.spendRank ? ' · 우리 ' + W.spendRank + '/' + W.spendN + '위' : '') + '</small>' + W.spend.map(function (t) { var mine = t.mine || same(t.team, d.club); return '<span' + (mine ? ' class="me"' : '') + '><i>' + crest(d, t.team) + '</i><b>' + esc(cn(t.team)) + '</b>' + bar(t.spentRaw / mx, mine ? 'gold' : '') + '<em>' + esc(money(t.spent, t.spentRaw)) + '</em></span>'; }).join('') + '</div>'; }
     if (cols) h += '<div class="prs-wl">' + cols + '</div>';
@@ -495,7 +496,7 @@
     c1 += '<p class="prs-foot">친선은 상대 수준이 달라 참고용 · 리그 기록엔 안 섞여요</p>';
     // 몸 만들기
     var X = RD.X.filter(function (p) { return p.sharp != null; }).sort(function (a, b) { return a.sharp - b.sharp; }).slice(0, 5);
-    var c2 = X.length ? '<div class="prs-sh">' + X.map(function (p) { var v = p.sharp / 100; return '<div><b>' + esc(ln(p.name)) + '</b><small>' + esc(p.pos || '') + '</small>' + bar(v, v < 0.5 ? 'bad' : v < 0.75 ? 'warn' : 'ok') + '<em>' + p.sharp + '%</em></div>'; }).join('') + '</div>' : '<p class="prs-note">FM이 경기 감각을 알려 주면 주전들 막대가 여기에 떠요</p>';
+    var c2 = X.length ? '<div class="prs-sh">' + X.map(function (p) { var v = p.sharp / 100; return '<div><b>' + esc(ln(p.name)) + '</b><small>' + esc(fmtPos642(p.pos) || '') + '</small>' + bar(v, v < 0.5 ? 'bad' : v < 0.75 ? 'warn' : 'ok') + '<em>' + p.sharp + '%</em></div>'; }).join('') + '</div>' : '<p class="prs-note">FM이 경기 감각을 알려 주면 주전들 막대가 여기에 떠요</p>';
     if (RD.low.length) c2 += '<p class="prs-tip">👉 ' + (S.next ? md(S.next.date) + ' ' + esc(cn(S.next.opp)) + '전' : '다음 친선') + ' 선발 추천: <b>' + RD.low.slice(0, 3).map(function (p) { return esc(ln(p.name)); }).join(' · ') + '</b><small> · 90분 가까이 (FM에서 직접)</small></p>';
     // 친선 TOP 3
     var top = function (k, lab, f) { var L = S.men.filter(function (m) { return k === 'r' ? m.r != null && m.n >= 1 : m[k] > 0; }).sort(function (a, b) { return k === 'r' ? b.r - a.r : b[k] - a[k] || (b.r || 0) - (a.r || 0); }).slice(0, 3); return '<div class="prs-t3"><small>' + lab + '</small>' + (L.length ? '<b>' + esc(ln(L[0].name)) + '</b><em>' + f(L[0]) + '</em>' + (L.length > 1 ? '<i>' + L.slice(1).map(function (m) { return esc(ln(m.name)) + ' ' + f(m); }).join(' · ') + '</i>' : '') : '<em class="no">–</em>') + '</div>'; };

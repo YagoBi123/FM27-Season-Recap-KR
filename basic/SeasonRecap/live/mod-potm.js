@@ -1,21 +1,22 @@
 /* Yagobi · potm-v1. Loaded only by the home, records, player/report or match-note views. */
-(function (Y) {
-  'use strict';
-  if (!Y || Y.mods.potm) return;
-  Y.esCss('pm-style', 'v6-potm.css');
+(function(Y){
+'use strict';
+function fmtPos642(p){return window.YG.fm642 ? window.YG.fm642(p):p;}
+if(!Y || Y.mods.potm)return;
+Y.esCss('pm-style','v6-potm.css');
   // Restrict team swatches to the panels, keeping the skin tokens as fallbacks.
-  function paint() {
-    var d = Y.state.data || {}, rules = [];
-    [d.color, d.color2].forEach(function (x, i) {
-      if (/^#?[0-9a-f]{6}$/i.test(x || '')) rules.push('--pm-kit' + i + ':#' + x.replace(/^#/, ''));
-    });
-    return rules.length ? ' style="' + rules.join(';') + '"' : '';
-  }
+  function paint(){
+var d = Y.state.data ||{},rules =[];
+[d.color,d.color2].forEach(function(x,i){
+if(/^#?[0-9a-f]{6}$/i.test(x || ''))rules.push('--pm-kit' + i + ':#' + x.replace(/^#/,''));
+});
+return rules.length ? ' style="' + rules.join(';')+ '"':'';
+}
 
   // potm-v1 · weeksAll's season log owns the appearances, minutes, goals and ratings.
   // The match centre adds only missing details. A delayed live snapshot never enters the stored results.
-  var PM_WEIGHT = { g: 0.16, a: 0.12, cs: 0.14, tk: 0.012, it: 0.014, fan: 0.30 };
-  var PM_FIELDS = { g: 'goals', a: 'assists', kp: 'keyPasses', tk: 'tackles', it: 'interceptions', sv: 'saves', dr: 'dribbles', km: 'km', r: 'rating' };
+  var PM_WEIGHT ={g:0.16,a:0.12,cs:0.14,tk:0.012,it:0.014,fan:0.30};
+var PM_FIELDS ={g:'goals',a:'assists',kp:'keyPasses',tk:'tackles',it:'interceptions',sv:'saves',dr:'dribbles',km: 'km', r: 'rating' };
   var PM_LABEL = { g: '골', a: '도움', kp: '키패스', tk: '태클', it: '가로채기', sv: '선방', dr: '드리블', km: '뛴 거리', r: '평점' };
   var pmMemo, pmHistory;
   function pmDate(s) { var t = String(s || '').slice(0, 10); return /^\d{4}-\d\d-\d\d$/.test(t) ? t : ''; }
@@ -477,7 +478,7 @@
       '<div class="pm-cand-g">' + a.cand.map(function (p, i) {
         return '<div class="pm-c' + (!i ? ' win' : '') + '"><span class="pm-c-k" title="선정 점수">' +
           (+p.score).toFixed(2) + '</span>' + photo(p, 'pm-c-fig') + '<b class="pm-c-n" title="' + esc(p.n) + '">' + short(p) +
-          '</b><small>' + esc([p.pos, p.stat].filter(Boolean).join(' · ')) + '</small></div>';
+          '</b><small>' + esc([fmtPos642(p.pos), p.stat].filter(Boolean).join(' · ')) + '</small></div>';
       }).join('') + '</div></section>';
   }
   function shelf(d, s) {
