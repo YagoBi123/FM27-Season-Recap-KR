@@ -903,9 +903,15 @@ namespace SeasonReview
             var detail = RxLine(profile, RxLedgerHeight);
             if (goals.Length > 1)
             {
-                BookCell(detail, "시즌별 골 · 이번 시즌", 1.8f, false, DimColor);
+                BookCell(detail, "시즌별 골", 1.15f, false, DimColor);
                 BookSpark(detail, goals, SeasonGold);
                 BookCell(detail, selected.Goals + "골", .75f, true, SeasonGold);
+                if (BookWidth >= 1050f)
+                {
+                    var totals = RxLine(profile, RxLedgerHeight);
+                    BookCell(totals, $"이번 시즌 {selected.Appearances}경기 · {selected.Assists}도움", 2.1f, false, TextColor);
+                    BookCell(totals, $"직전 기록 대비 {goals[^1] - goals[^2]:+0;-0;0}골", 1.75f, true, SeasonGold);
+                }
             }
             else BookCell(detail, $"{selected.Appearances}경기   {selected.Goals}골   {selected.Assists}도움");
             if (selected.JoinedMidSeason && BookMore < 4)

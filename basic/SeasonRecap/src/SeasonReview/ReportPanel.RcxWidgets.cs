@@ -74,7 +74,7 @@ namespace SeasonReview
                 card.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
                 return;
             }
-            RxLabel(RxLine(card, RxRow), "기록 없음", 14f, DimColor);
+            RxLabel(RxLine(card, RxRow), "목차에서 다른 기록을 확인해요", 13f, DimColor);
         }
         private VisualElement RxDetailLink(VisualElement host, string id, string caption)
         {

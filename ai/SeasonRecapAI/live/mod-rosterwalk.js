@@ -48,7 +48,7 @@
     drawer.classList.remove('dp-wide');
     const box=prev||document.createElement('div');
     if(!prev){box.className='rw-sheet';card.replaceChildren(box);card.scrollTop=0}
-    if(box._html!==html){box.innerHTML=html;box._html=html;
+    if(box._html!==html){box.innerHTML=html;box._html=html;Y.charts?.popup?.(drawer);
       const shirt=document.querySelector('#y5Desk .y5-shirt')?.cloneNode(true);
       if(shirt&&p.number!=null&&shirt.querySelector('text')){
         shirt.querySelector('text').textContent=p.number;

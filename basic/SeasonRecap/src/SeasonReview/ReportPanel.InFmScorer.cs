@@ -1625,7 +1625,10 @@ namespace SeasonReview
             if (age >= _scorerHold) { DismissInFmScorer(); return; }
             if (_sevenId != null && (_mvScorer.SevenShelved || _mvScorer.Folded)) return;
             _scorerShownFrames++;
-            if (_fjView.Playing) AnimateFjIntro(_fjView, _sevenId == null ? (now - _fjView.IntroAt).TotalSeconds : 30d);
+            // The first bind already checks the Windows animation preference. Reuse
+            // its clock for the 95 ms count and 200 ms fill, never on a refresh.
+            if (_fjView.Playing) AnimateFjIntro(_fjView, _sevenId == null || _sevenLook.Broadcast7
+                ? (now - _fjView.IntroAt).TotalSeconds : 30d);
             PlaceScorerRace(now);
         }
 
@@ -2021,7 +2024,7 @@ namespace SeasonReview
                 {
                     head.style.borderBottomWidth = new StyleFloat(2f * k);
                     head.style.borderTopWidth = new StyleFloat(3f * k);
-                    head.style.borderTopColor = new StyleColor(Set51.Club(_sevenLook.Assist));
+                    head.style.borderTopColor = new StyleColor(ClubStripe(Set51.Club(_sevenLook.Assist), _sevenLook.Head, _sevenLook.Accent));
                 }
             }
             head.style.alignItems = Align.Center;
@@ -3156,7 +3159,7 @@ namespace SeasonReview
                 label.text = FjDecimal(g.Ratings[i], "0.0");
                 label.style.color = new StyleColor(v.Palette.Ink(i == n - 1 ? FjGold : FjMuted));
             }
-            v.Ratings.Head.text = "평균 " + FjDecimal((double)(sum / n), "0.0");
+            v.Ratings.Head.text = FjCount(n, "경기") + " 평균 " + FjDecimal((double)(sum / n), "0.0");
             SetPicture(v.Ratings.Canvas, _fjPrepared[1]);
             return true;
         }

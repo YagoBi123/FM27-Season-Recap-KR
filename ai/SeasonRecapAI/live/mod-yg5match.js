@@ -221,6 +221,21 @@
 			if(root._clock.textContent!==t)root._clock.textContent=t;
 		}
 	}
+	function anchor(g,schedule) {
+		if(!g.date||!g.comp||!g.opp||typeof g.home!=='boolean')return;
+		const same=x=>x.date===g.date&&x.comp===g.comp&&x.opp===g.opp&&x.home===g.home;
+		if(model(S.data,schedule).next.filter(same).length!==1)return;
+		return ()=>{
+			if(!root||open||schedule!==(version==='schedule'))return;
+			const {next}=model(S.data,schedule);
+			if(next.filter(same).length!==1)return;
+			const i=next.findIndex(same);
+			if(schedule&&selected!==keyOf(next[i])){selected=keyOf(next[i]);repaint();}
+			const b=root.querySelector('[data-ym-date="'+i+'"]');
+			b?.focus({preventScroll:true});
+			b?.scrollIntoView({block:'center',behavior:'instant',container:'nearest'});
+		};
+	}
 	function click(e) {
 		const btn=e.target.closest('button'); if(!btn)return;
 		const a=btn.dataset;
@@ -238,6 +253,7 @@
 		else if(a.ymGo) Y.mods.yg5.go(a.ymGo);
 		else if('ymDate' in a) {
 			const g=model(S.data,true).next[+a.ymDate]; if(!g) return;
+			Y.mods.yg5.row=anchor({date:g.date,comp:g.comp,opp:g.opp,home:g.home},host.id==='view-matches');
 			selected=keyOf(g);states.set('schedule',false);
 			if(host.id!=='view-matches')Y.mods.yg5.go('matches');else repaint();
 		}

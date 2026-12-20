@@ -1595,86 +1595,89 @@ html[data-y7skin=yagobi-seven] body:not(.ysw-ovset,[class*="ysk-ovset-"],[class*
       (paired||`<div class="f7main f7assistLine">${name}${more}<div class="f7summary">${summary}${event}</div></div>${race?ranking():totals()}`)+'</div>';
     return `<div class="f7 fjc${card.moment?' f7special':''}" data-state="${state}"${card.moment?'':r7Intro(sh)} style="--tc:${tint};--wine:${wine}">${sm2Ribbon(card.moment)}${head}${body}${charts()}${controls}</div>`;
 
-    function totals() {
-      const tile=(key,value,gold=false)=>`<div class="f7tile"><span>${key}</span><b${gold?' class="gold"':''}>${value}</b></div>`;
-      return '<div class="f7tiles">'+(cup?tile('오늘 평점',g.rate?.toFixed(1)??'—',true):
-        (apps?tile('시즌 출전',apps+'경기'):'')+tile('시즌 득점',count+'골',true)+tile('팀 득점 순위',esc(team||'—')))+'</div>';
-    }
+function totals() {
+  const tile=(key,value,gold=false)=>`<div class="f7tile"><span>${key}</span><b${gold?' class="gold"':''}>${value}</b></div>`;
+  return '<div class="f7tiles">'+(cup?tile('오늘 평점',g.rate?.toFixed(1)??'—',true):
+    (apps?tile('시즌 출전',apps+'경기'):'')+tile('시즌 득점',count+'골',true)+tile('팀 득점 순위',esc(team||'—')))+'</div>';
+}
 
-    function ranking() {
-      const rows=r.g, me=rows.find(t=>t.me), gap=rows[0].v-me.v;
-      const rank=t=>String(t.rk).replace('=','공동 ')+'위';
-      const shown=rows.length>3?[rows[0],rows[1],me]:rows;
-      const surname=t=>ln(t.n);
-      const line=t=>`<div class="f7row${t.me?' me':''}"><span>${rank(t)}</span><span class="${units(surname(t))>15?'f7long':''}" title="${esc(t.n)}">${esc(surname(t))}</span><span class="f7club">${esc(raceClub(t.team))}</span><b>${t.v}골</b></div>`;
-      // lrank-v1b: a whole-league place (lb) counts club goals this season (FM's ClubGoalsThisSeason, all competitions),
-      // so it is labelled as such and never measured against the board leader's league goals.
-      if (me.lb) return '<div class="f7rank">'+title('시즌 득점 · 리그 선수 중',rank(me))+shown.map(line).join('')+'</div>';
-      return '<div class="f7rank">'+title('리그 득점',gap?'선두와 '+gap+'골 차':rank(me))+shown.map(line).join('')+'</div>';
-    }
+function ranking() {
+  const rows=r.g, me=rows.find(t=>t.me), gap=rows[0].v-me.v;
+  const rank=t=>String(t.rk).replace('=','공동 ')+'위';
+  const shown=rows.length>3?[rows[0],rows[1],me]:rows;
+  const surname=t=>ln(t.n);
+  const line=t=>`<div class="f7row${t.me?' me':''}"><span>${rank(t)}</span><span class="${units(surname(t))>15?'f7long':''}" title="${esc(t.n)}">${esc(surname(t))}</span><span class="f7club">${esc(raceClub(t.team))}</span><b>${t.v}골</b></div>`;
+  // lrank-v1b: a whole-league place (lb) counts club goals this season (FM's ClubGoalsThisSeason, all competitions),
+  // so it is labelled as such and never measured against the board leader's league goals.
+  if (me.lb) return '<div class="f7rank">'+title('시즌 득점 · 리그 선수 중',rank(me))+shown.map(line).join('')+'</div>';
+  return '<div class="f7rank">'+title('리그 득점',gap?'선두와 '+gap+'골 차':rank(me))+shown.map(line).join('')+'</div>';
+}
 
-    function bar(key,v,total,text,hot=false) {
-      const fill=v!=null && total>0?`<u class="${hot?'f7now':''}" style="width:${(100*v/total).toFixed(3)}%"></u>`:'';
-      return `<div class="f7bar"><span>${esc(key)}</span><i>${fill}</i><b>${esc(text)}</b></div>`;
-    }
-    function shots() {
-      const {shots:n,onTarget:k,goals:y,xg}=g;
-      if (!(n>0)) return '';
-      return '<div class="f7shots">'+title('오늘 슈팅',xg==null?'—':xg.toFixed(2)+' xG')+
-        '<div class="f7bars">'+bar('슈팅',n,n,n+'회')+bar('유효 슈팅',k,n,unit(k,'회'))+bar('득점',y,n,unit(y,'골'),true)+'</div></div>';
-    }
-    function chance() {
-      const games=g.games, n=games?.length;
-      if (!(n>=3) || games[n-1].xg!==g.xg || games[n-1].g!==today) return '';
-      const sum=games.reduce((t,v)=>t+v.xg,0);
-      if (!race) {
-        if (!(sum>0)) return '';
-        const before=games.slice(0,-1).reduce((t,v)=>t+v.xg,0);
-        return '<div class="f7pair">'+title('최근 '+n+'경기 xG','합계 '+sum.toFixed(2))+'<div class="f7bars">'+
-          bar('직전 '+(n-1)+'경기',before,sum,before.toFixed(2))+bar('오늘',g.xg,sum,g.xg.toFixed(2),true)+'</div></div>';
-      }
-      const max=Math.max(...games.map(t=>t.xg)), goals=games.reduce((t,v)=>t+v.g,0);
-      const col=(v,i)=>`<div class="f7col" title="${esc(i===n-1?'오늘':v.opp)}"><span><b>${v.xg.toFixed(2)}</b><i class="${i===n-1?'f7now':''}" style="height:${max?(21*v.xg/max).toFixed(2):0}px"></i></span>${v.g||i===n-1?v.g+'골':'<em>0골</em>'}</div>`;
-      return '<div class="f7games">'+title('최근 '+n+'경기',sum.toFixed(2)+' xG · '+goals+'골')+'<div class="f7columns">'+games.map(col).join('')+'</div></div>';
-    }
-    function ratings() {
-      const vals=g.ratings, n=vals?.length;
-      if (!(n>=3)) return '';
-      const avg=vals.reduce((t,v)=>t+v,0)/n, lo=Math.min(5.5,...vals), hi=Math.max(9,...vals);
-      const step=(race?200:296)/n, x=i=>((i+.5)*step).toFixed(2), y=v=>(35-30*(v-lo)/(hi-lo)).toFixed(2);
-      const dots=vals.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="${i===n-1?4:3}" fill="${i===n-1?'#ffc557':'#e3edf6'}"/>`).join('');
-      const path=vals.map((v,i)=>x(i)+','+y(v)).join(' ');
-      return '<div class="f7ratings">'+title('최근 평점','평균 '+(Math.round(avg*10+1e-9)/10).toFixed(1))+
-        `<svg aria-hidden="true" viewBox="0 0 ${step*n} 40" preserveAspectRatio="none"><path d="M${x(0)} 30H${x(n-1)}M${x(0)} 14H${x(n-1)}" stroke="#3f4a58"/><polyline points="${path}" fill="none" stroke="#b2c7e1" stroke-width="2.2" stroke-linejoin="round"/>${dots}</svg>`+
-        '<div class="f7stops">'+vals.map(v=>`<b>${v.toFixed(1)}</b>`).join('')+'</div></div>';
-    }
-    function season() {
-      const p=g.season, n=p?.length;
-      if (!(n>=3) || p[n-1]!==wm) return '';
-      const y=v=>(36-31*v/wm).toFixed(2), x=i=>(5+170*(g.partial?i/(n-1):(i+1)/n)).toFixed(2);
-      const path='M5 '+(g.partial?y(p[0]):36)+p.map((v,i)=>'H'+x(i)+'V'+y(v)).join('');
-      const axis=g.partial?`<span>${p[0]}골</span><b>오늘 ${wm}골</b>`:`<span>첫 경기</span><span>${Math.ceil(n/2)}경기</span><b>오늘</b>`;
-      return '<div class="f7season">'+title(g.partial?'최근 누적 득점':'시즌 누적 득점',n+'경기')+
-        `<svg role="img" aria-label="팀 경기별 누적 ${wm}골" viewBox="0 0 180 41" preserveAspectRatio="none"><path d="M5 36H175 M5 20H175" stroke="#414e5d"/><path d="${path}" fill="none" stroke="#ffc557" stroke-width="2.4" stroke-linejoin="round"/><circle cx="175" cy="5" r="4" fill="#fff4d4"/></svg><div class="f7axis">${axis}</div></div>`;
-    }
-    function cupTeam() {
-      const facts=r?.cup && compKey(r.competition)===compKey(s.comp)?list(r.facts):[];
-      const total=facts.find(t=>t.label==='팀 누적 득점')?.value;
-      const match=/^(\d+)경기 (\d+)골$/.exec(total), raw=/^(\d+)골$/.exec(facts.find(t=>t.label==='오늘 팀 득점')?.value);
-      const teamGoals=home?s.hs:s.as;
-      if (match && raw && +raw[1]===teamGoals && teamGoals>=today && +match[1]>1 && +match[2]>=teamGoals) {
-        const n=+match[1], goals=+match[2], before=goals-teamGoals;
-        const cells=goals<=40?'<div class="f7segments" aria-hidden="true">'+
-          '<i></i>'.repeat(before)+'<i class="f7now"></i>'.repeat(teamGoals)+'</div>':
-          '<div class="f7segments" aria-hidden="true">'+(before?`<i style="flex:${before}"></i>`:'')+`<i class="f7now" style="flex:${teamGoals}"></i></div>`;
-        return '<div class="f7cup">'+title(s.comp+' 팀 득점',total)+cells+
-          `<div class="f7key"><span>앞선 ${n-1}경기 <b class="f7prior">${before}골</b></span><span class="gold">오늘 <b>${teamGoals}골</b></span></div></div>`;
-      }
-      const items=[['오늘 개인 득점',goalCount],['오늘 팀 득점',teamGoals>=today?teamGoals+'골':'—']];
-      if (total && !match) items.unshift(['팀 누적 득점',total]);
-      return `<div class="f7cup">${title(s.comp+' 기록','')}${stats(items)}</div>`;
-    }
-    function stats(items) {
+function bar(key,v,total,text,hot=false) {
+  const fill=v!=null && total>0?`<u class="${hot?'f7now':''}" style="width:${(100*v/total).toFixed(3)}%"></u>`:'';
+  return `<div class="f7bar"><span>${esc(key)}</span><i>${fill}</i><b>${esc(text)}</b></div>`;
+}
+function shots() {
+  const {shots:n,onTarget:k,goals:y,xg,passes:p,passesOk:q}=g;
+  if (!(n>0)) return '';
+  const ok=p>0 && q!=null;
+  const mid=k!=null?bar('유효 슈팅',k,n,k+'회'):ok?bar('패스 성공',q,p,Math.round(100*q/p)+'%'):'';
+  return '<div class="f7shots">'+title('오늘 슈팅',xg!=null?xg.toFixed(2)+' xG':ok?'패스 '+q+'/'+p:'')+
+    '<div class="f7bars">'+bar('슈팅',n,n,n+'회')+mid+bar('득점',y,n,unit(y,'골'),true)+'</div></div>';
+}
+function chance() {
+  const games=g.games, n=games?.length;
+  if (!(n>=3) || games[n-1].xg!==g.xg || games[n-1].g!==today) return '';
+  const sum=games.reduce((t,v)=>t+v.xg,0);
+  if (!race) {
+    if (!(sum>0)) return '';
+    const before=games.slice(0,-1).reduce((t,v)=>t+v.xg,0);
+    return '<div class="f7pair">'+title('최근 '+n+'경기 xG','합계 '+sum.toFixed(2))+'<div class="f7bars">'+
+      bar('직전 '+(n-1)+'경기',before,sum,before.toFixed(2))+bar('오늘',g.xg,sum,g.xg.toFixed(2),true)+'</div></div>';
+  }
+  const max=Math.max(...games.map(t=>t.xg)), goals=games.reduce((t,v)=>t+v.g,0);
+  const col=(v,i)=>`<div class="f7col" title="${esc(i===n-1?'오늘':v.opp)}"><span><b>${v.xg.toFixed(2)}</b><i class="${i===n-1?'f7now':''}" style="height:${max?(21*v.xg/max).toFixed(2):0}px"></i></span>${v.g||i===n-1?v.g+'골':'<em>0골</em>'}</div>`;
+  return '<div class="f7games">'+title('최근 '+n+'경기',sum.toFixed(2)+' xG · '+goals+'골')+'<div class="f7columns">'+games.map(col).join('')+'</div></div>';
+}
+function ratings() {
+  const vals=g.ratings, n=vals?.length;
+  if (!(n>=3)) return '';
+  const avg=vals.reduce((t,v)=>t+v,0)/n, lo=Math.min(5.5,...vals), hi=Math.max(9,...vals);
+  const step=(race?200:296)/n, x=i=>((i+.5)*step).toFixed(2), y=v=>(35-30*(v-lo)/(hi-lo)).toFixed(2);
+  const dots=vals.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="${i===n-1?4:3}" fill="${i===n-1?'#ffc557':'#e3edf6'}"/>`).join('');
+  const path=vals.map((v,i)=>x(i)+','+y(v)).join(' ');
+  return '<div class="f7ratings">'+title('최근 평점','평균 '+(Math.round(avg*10+1e-9)/10).toFixed(1))+
+    `<svg aria-hidden="true" viewBox="0 0 ${step*n} 40" preserveAspectRatio="none"><path d="M${x(0)} 30H${x(n-1)}M${x(0)} 14H${x(n-1)}" stroke="#3f4a58"/><polyline points="${path}" fill="none" stroke="#b2c7e1" stroke-width="2.2" stroke-linejoin="round"/>${dots}</svg>`+
+    '<div class="f7stops">'+vals.map(v=>`<b>${v.toFixed(1)}</b>`).join('')+'</div></div>';
+}
+function season() {
+  const p=g.season, n=p?.length;
+  if (!(n>=3) || p[n-1]!==wm) return '';
+  const y=v=>(36-31*v/wm).toFixed(2), x=i=>(5+170*(g.partial?i/(n-1):(i+1)/n)).toFixed(2);
+  const path='M5 '+(g.partial?y(p[0]):36)+p.map((v,i)=>'H'+x(i)+'V'+y(v)).join('');
+  const axis=g.partial?`<span>${p[0]}골</span><b>오늘 ${wm}골</b>`:`<span>첫 경기</span><span>${Math.ceil(n/2)}경기</span><b>오늘</b>`;
+  return '<div class="f7season">'+title(g.partial?'최근 누적 득점':'시즌 누적 득점',n+'경기')+
+    `<svg role="img" aria-label="팀 경기별 누적 ${wm}골" viewBox="0 0 180 41" preserveAspectRatio="none"><path d="M5 36H175 M5 20H175" stroke="#414e5d"/><path d="${path}" fill="none" stroke="#ffc557" stroke-width="2.4" stroke-linejoin="round"/><circle cx="175" cy="5" r="4" fill="#fff4d4"/></svg><div class="f7axis">${axis}</div></div>`;
+}
+function cupTeam() {
+  const facts=r?.cup && compKey(r.competition)===compKey(s.comp)?list(r.facts):[];
+  const total=facts.find(t=>t.label==='팀 누적 득점')?.value;
+  const match=/^(\d+)경기 (\d+)골$/.exec(total), raw=/^(\d+)골$/.exec(facts.find(t=>t.label==='오늘 팀 득점')?.value);
+  const teamGoals=home?s.hs:s.as;
+  if (match && raw && +raw[1]===teamGoals && teamGoals>=today && +match[1]>1 && +match[2]>=teamGoals) {
+    const n=+match[1], goals=+match[2], before=goals-teamGoals;
+    const cells=goals<=40?'<div class="f7segments" aria-hidden="true">'+
+      '<i></i>'.repeat(before)+'<i class="f7now"></i>'.repeat(teamGoals)+'</div>':
+      '<div class="f7segments" aria-hidden="true">'+(before?`<i style="flex:${before}"></i>`:'')+`<i class="f7now" style="flex:${teamGoals}"></i></div>`;
+    return '<div class="f7cup">'+title(s.comp+' 팀 득점',total)+cells+
+      `<div class="f7key"><span>앞선 ${n-1}경기 <b class="f7prior">${before}골</b></span><span class="gold">오늘 <b>${teamGoals}골</b></span></div></div>`;
+  }
+  const items=[['오늘 개인 득점',goalCount],['오늘 팀 득점',teamGoals>=today?teamGoals+'골':'—']];
+  if (total && !match) items.unshift(['팀 누적 득점',total]);
+  else if (g.keyPasses!=null) items.push(['키패스',g.keyPasses+'회']);
+  return `<div class="f7cup">${title(s.comp+' 기록','')}${stats(items)}</div>`;
+}
+function stats(items) {
       return '<div class="f7stats">'+items.map(([key,v])=>`<span>${esc(key)}<b>${esc(v)}</b></span>`).join('')+'</div>';
     }
     function todayStats(limit) {

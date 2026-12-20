@@ -1,26 +1,27 @@
 /* GPT-93 W-1 · Match mini-window markup and controls. Bound once on demand by app.js. */
-(function () {
-  'use strict';
-  window.YG.mods.miniwin = function (hooks) {
-  const {
-    $, MR_ROLE, addDays, cardsAll, cleanName, coachOn, contractClass, diagNote, esc, exAtClub, hostMessage,
-    lastName, logoSrc, matchOdds, mcBitPos, mcFlow, mcId, mcListKey, mcOnPitch, mcReview, mcSt, md, miniAuto,
-    miniGhostSet, miniOpacity, miniSize, mnMineHome, morphView, mrRoleOf, mrScore, mrTable, myTeamName, num,
-    packPopup, pct, posName, resKo, sbxAttrs, sbxBug, sbxKind, spoilSc, state, strengths, toast, toggleMini,
-    topDate, yTracks, ymd, ysMode, resetMiniOff, careerKey, toastOn, sqExpiry
-  } = hooks;
+(function(){
+	'use strict';
+	window.YG.mods.miniwin=function(hooks){
+	const{
+		$,MR_ROLE,addDays,cardsAll,cleanName,coachOn,contractClass,diagNote,esc,exAtClub,hostMessage,
+		lastName,logoSrc,matchOdds,mcBitPos,mcFlow,mcId,mcListKey,mcOnPitch,mcReview,mcSt,md,miniAuto,
+		miniGhostSet,miniOpacity,miniSize,mnMineHome,morphView,mrRoleOf,mrScore,mrTable,myTeamName,num,
+		packPopup,pct,posName,resKo,sbxAttrs,sbxBug,sbxKind,spoilSc,state,strengths,toast,toggleMini,
+		topDate,yTracks,ymd,ysMode,resetMiniOff,careerKey,toastOn,sqExpiry
+	}=hooks;
 
   // Mini typography
-  if (!document.getElementById('miniReading')) {
-    var sheet = document.createElement('style');
-    sheet.id = 'miniReading';
-    sheet.textContent = `#view-mini{
+  if(!document.getElementById('miniReading')){
+		var sheet=document.createElement('style');
+		sheet.id='miniReading';
+		sheet.textContent=`#view-mini{
  & b small{font-size:11px}
  .mini-sec :is(h4,h4>span,.mrow,.mrow small){font-size:13px}
  .mini-sec .mrow{gap:6px}
  .mrow.t small{flex:none;font-variant-numeric:tabular-nums}
  .mrow:not(.t) small{max-width:40%;white-space:normal;overflow-wrap:anywhere}
 }
+@keyframes miniBar{from{scale:0 1}}
 html.y7-window[data-y7skin=yagobi-seven]{
  #view-mini{
   --bg:#0d1017;--panel:#161b25;--muted:#bac7db;--ink:#f6f8fc;--acc:#ffca47;--line:#364054;
@@ -31,6 +32,11 @@ html.y7-window[data-y7skin=yagobi-seven]{
   .mnl-tabs button.on{background:#253149;color:white;box-shadow:inset 0 -3px var(--acc)}
   .mini-sec h4{border-left:4px solid var(--acc);padding-left:7px;color:var(--ink);font-size:13px}
   .mnl-st .m{height:6px;border-radius:1px}
+  .mnl-st{font-variant-numeric:tabular-nums}
+  @media(prefers-reduced-motion:no-preference){
+    .mnl-st .m i{animation:miniBar .22s ease-out;transform-origin:left}
+    .mnl-st .l i{transform-origin:right}
+  }
   .mnl-r:nth-child(even){background:#202736}
   .mini-head2{gap:4px}
   .mh-t{min-width:0!important}
@@ -45,51 +51,51 @@ html.y7-window[data-y7skin=yagobi-seven]{
  }
 }
 `;
-    document.head.appendChild(sheet);
-  }
+		document.head.appendChild(sheet);
+	}
 
   // Mini mode (v5.0): what it shows follows the moment — before a match, during it, right after it, or any other day.
-  function miniPhase(d) {
-    var lm = d.liveMatch;
-    if (lm && lm.match && lm.match.live) return 'live';
-    if (lm && ((lm.scores || []).some(x => x.mine && x.live && !x.done) || ((lm.table || []).length && !(lm.scores || []).some(x => x.mine && x.done)))) return 'live';
-    var last = (d.recent || [])[0], next = (d.next || [])[0], today = d.gameDate;
-    if (last && today && last.date && addDays(last.date, 1) >= today) return 'post';
-    if (next && today && next.date && addDays(today, 3) >= next.date) return 'pre';
-    return 'normal';
-  }
+  function miniPhase(d){
+		var lm=d.liveMatch;
+		if(lm && lm.match && lm.match.live)return 'live';
+		if(lm &&((lm.scores ||[]).some(x=>x.mine && x.live && !x.done)||((lm.table ||[]).length && !(lm.scores ||[]).some(x=>x.mine && x.done))))return 'live';
+		var last=(d.recent ||[])[0],next=(d.next ||[])[0],today=d.gameDate;
+		if(last && today && last.date && addDays(last.date,1)>=today)return 'post';
+		if(next && today && next.date && addDays(today,3)>=next.date)return 'pre';
+		return 'normal';
+	}
   // ══ v5.13: mini mode during and right after our match (built on the match centre's data).
-  function miniTab() { return state.miniTab || 'sum'; }
-  function miniToastOn() { try { return localStorage.getItem('yagobi.mini.toast') !== 'off'; } catch (e) { return true; } }
+  function miniTab(){return state.miniTab || 'sum';}
+	function miniToastOn(){try{return localStorage.getItem('yagobi.mini.toast')!=='off';}catch(e){return true;}}
 
   // Our live league place if the match ended now: [place, html of the change against the table before kick-off].
-  function mnLivePos(d) {
-    var lm = d.liveMatch || {}, me = (lm.table || []).find(r => r.mine), s = d.status || {}; if (!me) return null;
-    var df = s.position && me.pos !== s.position ? s.position - me.pos : 0;
-    return { pos: me.pos, points: me.points, html: '지금 끝나면 <b class="' + (df > 0 ? 'up' : df < 0 ? 'down' : '') + '">' + me.pos + '위' + (df > 0 ? ' ▲' + df : df < 0 ? ' ▼' + (-df) : '') + '</b>' };
-  }
+  function mnLivePos(d){
+		var lm=d.liveMatch ||{},me=(lm.table ||[]).find(r=>r.mine),s=d.status ||{};if(!me)return null;
+		var df=s.position && me.pos !==s.position?s.position - me.pos:0;
+		return{pos:me.pos,points:me.points,html:'지금 끝나면 <b class="' +(df>0?'up':df<0?'down':'')+ '">' + me.pos + '위' +(df>0?' ▲' + df:df<0?' ▼' +(-df):'')+ '</b>'};
+	}
   // Our men in formation order with what the mini card needs.
-  function mnMen(d, m) {
-    var mh = mnMineHome(d, m), conceded = +(mh ? m['as'] : m.hs) || 0, scored = +(mh ? m.hs : m['as']) || 0, sq = {}; (d.squad || []).forEach(function (p) { sq[cleanName(p.name)] = p; });
-    return ((mh ? m.hMen : m.aMen) || []).slice(0, 11).map(function (p, i) {
-      var q = sq[cleanName(p.name)] || null, ps = mcBitPos(p) || (q ? posName(q.pos) || '' : ''), o = mcListKey(p, ps), role = MR_ROLE[mcBitPos(p)] || (q ? mrRoleOf(q.pos) : null), sc = null;
-      try { sc = role ? mrScore(p, role, conceded, scored) : null; } catch (e) { }
-      return { p, i, ps, o: o ?? (i === 0 ? 0 : 30.5), ys: sc ? sc.s : null };
-    }).sort((a, b) => a.o - b.o || a.i - b.i);
-  }
-  function mnRow(x) {
-    var p = x.p, r = p.rating, cls = r == null ? 'na' : r >= 7.5 ? 'hi' : r >= 7 ? 'mid' : r >= 6.5 ? 'lo' : 'bad';   /* cons-rt-v1: 평점 색 경계 7.5 · 7.0 · 6.5 (모든 화면 같게) */
-    return '<div class="mnl-r"><span class="p">' + esc(x.ps || (p.no != null ? p.no : '')) + '</span><b>' + esc(p.name) + (p.red ? ' 🟥' : p.yellow ? ' 🟨' : '') + '</b><span class="cd ' + (p.cond == null ? '' : p.cond <= 65 ? 'bad' : p.cond <= 72 ? 'low' : p.cond <= 80 ? 'mid' : '') + '">' + (p.cond != null ? p.cond + '%' : '') + '</span><span class="rt ' + cls + '">' + (r != null ? num(r, 1) : '–') + '</span><span class="ys rtg">' + (x.ys != null && r != null && Math.abs(x.ys - r) >= 1 && !ysMode() ? '<i title="기록으로 본 야고비 점수 ' + num(x.ys, 1) + '">' + (x.ys > r ? '▲' : '▼') + '</i>' : '') + '</span></div>';   // rt-one-v1: FM 평점 only, ▲▼ when 1+ apart
+  function mnMen(d,m){
+		var mh=mnMineHome(d,m),conceded=+(mh?m['as']:m.hs)|| 0,scored=+(mh?m.hs:m['as'])|| 0,sq={};(d.squad ||[]).forEach(function(p){sq[cleanName(p.name)]=p;});
+		return((mh?m.hMen:m.aMen)||[]).slice(0,11).map(function(p,i){
+			var q=sq[cleanName(p.name)]|| null,ps=mcBitPos(p)||(q?posName(q.pos)|| '':''),o=mcListKey(p,ps),role=MR_ROLE[mcBitPos(p)]||(q?mrRoleOf(q.pos):null),sc=null;
+			try{sc=role?mrScore(p,role,conceded,scored):null;}catch(e){}
+			return{p,i,ps,o:o??(i===0?0:30.5),ys:sc?sc.s:null};
+		}).sort((a,b)=>a.o - b.o || a.i - b.i);
+	}
+	function mnRow(x){
+		var p=x.p,r=p.rating,cls=r==null?'na':r>=7.5?'hi':r>=7?'mid':r>=6.5?'lo':'bad';   /* cons-rt-v1: 평점 색 경계 7.5 · 7.0 · 6.5 (모든 화면 같게) */
+    return '<div class="mnl-r"><span class="p">' + esc(x.ps ||(p.no !=null?p.no:''))+ '</span><b>' + esc(p.name)+(p.red?' 🟥':p.yellow?' 🟨':'')+ '</b><span class="cd ' +(p.cond==null?'':p.cond<=65?'bad':p.cond<=72?'low':p.cond<=80?'mid':'')+ '">' +(p.cond !=null?p.cond + '%':'')+ '</span><span class="rt ' + cls + '">' +(r !=null?num(r,1):'–')+ '</span><span class="ys rtg">' +(x.ys !=null && r !=null && Math.abs(x.ys - r)>=1 && !ysMode()?'<i title="기록으로 본 야고비 점수 ' + num(x.ys,1)+ '">' +(x.ys>r?'▲':'▼')+ '</i>':'')+ '</span></div>';   // rt-one-v1: FM 평점 only, ▲▼ when 1+ apart
   }
 
-  function mnChips(d, m) {
-    var mine = mcOnPitch((mnMineHome(d, m) ? m.hMen : m.aMen) || []);
+	function mnChips(d,m){
+		var mine=mcOnPitch((mnMineHome(d,m)? m.hMen : m.aMen) || []);
     var worn = mine.filter(p => p.cond != null && p.cond <= 72 && !p.red).sort((a, b) => a.cond - b.cond).slice(0, 3);
     var yel = mine.filter(p => p.yellow && !p.red).slice(0, 2), low = mine.filter(p => p.rating != null && p.rating < 6.4).sort((a, b) => a.rating - b.rating).slice(0, 1);
     return worn.map(p => '<span class="' + (p.cond <= 65 ? 'c bad' : 'c') + '">🔋 ' + esc(lastName(p.name)) + ' ' + p.cond + '%</span>').concat(yel.map(p => '<span class="y">🟨 ' + esc(lastName(p.name)) + '</span>')).concat(low.map(p => '<span class="t">🔻 ' + esc(lastName(p.name)) + ' ' + num(p.rating, 1) + '</span>'));
   }
   function mnBar(m, mh, key, label, dec, pct) {
-    var a = mcSt(m, mh, key), b = mcSt(m, !mh, key); if (a == null && b == null) return '';
+    var a = mcSt(m, mh, key), b = mcSt(m, !mh, key); if (a==null||b==null||a<0||b<0||!Number.isFinite(a+b)) return '';
     a = a || 0; b = b || 0; var t = a + b || 1, f = function (v) { return dec ? num(v, dec) : String(Math.round(v)) + (pct ? '%' : ''); };
     return '<div class="mnl-st"><b>' + f(a) + '</b><div class="m l"><i style="width:' + (a / t * 100).toFixed(0) + '%"></i></div><em>' + label + '</em><div class="m r"><i style="width:' + (b / t * 100).toFixed(0) + '%"></i></div><b>' + f(b) + '</b></div>';
   }
@@ -104,9 +110,12 @@ html.y7-window[data-y7skin=yagobi-seven]{
     var html = mnScore(d, m, '<i class="mtc-lv"><u></u>LIVE' + (m.time ? ' ' + esc(m.time) : '') + '</i>', esc(m.comp || '') + (ux != null && tx != null ? (m.comp ? ' · ' : '') + 'xG ' + num(mh ? ux : tx, 2) + ' : ' + num(mh ? tx : ux, 2) : ''));
     if (pos) html += '<div class="mnl-pos"><span>' + pos.html + '</span><span>승점 ' + pos.points + '</span></div>';
     html += '<div class="mnl-tabs">' + [['sum', '요약'], ['men', '평점 ' + men.length + '명'], ['tbl', '순위 · 다른 경기']].map(t => '<button type="button" data-mntab="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>').join('') + '</div>';
-    if (tab === 'men') return html + '<div class="mini-sec"><h4><span>⭐ 지금 평점</span><span>체력 · FM · 야고비</span></h4>' + (men.length ? men.map(mnRow).join('') : '<div class="mrow">선수 기록이 아직 없어요.</div>') + '</div>';
-    if (tab === 'tbl') return html + (tblHtml || '') + (othersHtml || '') + (!tblHtml && !othersHtml ? '<div class="mini-sec"><div class="mrow">리그 경기가 아니라 실시간 순위가 없어요.</div></div>' : '');
-    var bars = mnBar(m, mh, 'TotalPossession', '점유율', 0, true) + mnBar(m, mh, 'TotalShots', '슈팅', 0) + mnBar(m, mh, 'ExpectedGoals', 'xG', 2), chips = mnChips(d, m);
+    if (tab === 'men') return html + '<div class="mini-sec"><h4><span>⭐ 지금 평점</span><span>체력 · FM · 야고비</span></h4>' + (men.length ? men.map(mnRow).join('') : '<div class="mrow">경기 기록이 집계되면 평점이 표시됩니다.</div>') + '</div>';
+    if (tab === 'tbl') return html + (tblHtml || '') + (othersHtml || '') + (!tblHtml && !othersHtml ? '<div class="mini-sec"><div class="mrow">다른 경기 기록은 리그 경기에서 확인하세요.</div></div>' : '');
+    var bars = mnBar(m, mh, 'TotalPossession', '점유율', 0, true) + mnBar(m, mh, 'TotalShots', '슈팅', 0) + mnBar(m, mh, 'ExpectedGoals', 'xG', 2)
+      + mnBar(m,mh,'ChancesCreated','기회 창출',0)
+      + mnBar(m,mh,'PassCompletionPercentage','패스 성공',0,true)
+      + mnBar(m,mh,'Corners','코너킥',0), chips = mnChips(d, m);
     var rated = men.filter(x => x.p.rating != null).sort((a, b) => b.p.rating - a.p.rating), pick = rated.slice(0, 2).concat(rated.length > 3 ? rated.slice(-1) : []);
     if (L && L.pts && L.pts.length >= 3) html += '<div class="mini-sec mnl-flow"><h4><span>📈 경기 흐름</span><span>위 우리 · 아래 상대</span></h4>' + mcFlow(m, L.pts, mh, L.ev) + '</div>';
     if (bars) html += '<div class="mini-sec"><h4><span>📊 핵심 기록</span><span>우리 · 상대</span></h4>' + bars + '</div>';

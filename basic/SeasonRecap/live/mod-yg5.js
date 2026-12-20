@@ -1,8 +1,7 @@
-/* 7.1 */
 (function (Y){
 'use strict';
-if(!Y?.mods?.rooms||Y.mods.yg5) return;
-const R=Y.mods.rooms,B=R.bridge,S=Y.state,doc=document,body=doc.body;
+if(!Y?.mods?.rooms||Y.mods.yg5)return;
+const M=Y.mods,R=M.rooms,B=R.bridge,S=Y.state,doc=document,body=doc.body,skin=doc.documentElement.dataset;
 const $=s=>doc.querySelector(s),esc=Y.esc,cls=body.classList;
 const rooms={today:'오늘',match:'경기',team:'팀',season:'시즌 데이터',rec:'결산·커리어',lounge:'라운지'};
 const origins={today:'today',match:'match',team:'squad',season:'rec',rec:'rec',lounge:'play'};
@@ -44,7 +43,7 @@ function alias(key){
 	if(/^(squad|desk|club|trophy|cards|scout|ach|yach|pledge|track)(@[a-z0-9_-]+)?$/.test(raw)&&B.has(raw))return raw;
 	return '';
 }
-const pin=B.pinKey||alias;
+const pin=B.pinKey;
 const usable=key=>B.has(key)&&!B.hidden(key.startsWith('trophy@')?'trophy':key);
 const read=k=>({...Y.loadJson(k,{})});
 const lastKey='yagobi.yg5.last',last=read(lastKey),trail=[],saved=new Map();
@@ -53,7 +52,7 @@ for(const k of keys){
 	const key=[last.rec,prior[origins[k]],prior.buy,prior.play].map(alias).find(t=>order[k].includes(t));
 	if(key&&!order[k].includes(alias(last[k]))) last[k]=key;
 }
-let enabled=false,current=null,ret=null,frame=0,nav,rail,seen,scope;
+let enabled=false,cur,ret,frame=0,nav,rail,seen,scope;
 const active=()=>enabled&&R.on()&&!!S.data?.club&&!S.data.archive;
 const page=()=>B.key()==='trophy'&&/^(year|stat2)$/.test(S.trTab)?'trophy@'+S.trTab:B.key();
 function route(){
@@ -63,26 +62,27 @@ function route(){
 	host:doc.getElementById('view-'+view)};
 }
 const moved=new Set();
-doc.addEventListener('scroll',e=>{if(active()&&current?.host?.contains(e.target)) moved.add(e.target);},{capture:true,passive:true});
+doc.addEventListener('scroll',e=>{if(active()&&cur?.host?.contains(e.target)) moved.add(e.target);},{capture:true,passive:true});
 function point(){
-	const r=current,el=doc.activeElement;
-	const p={key:r.key,y:window.scrollY,x:window.scrollX,focus:r.host?.contains(el)?el:null,inner:[]};
-	for (const e of moved){
+	const r=cur,el=doc.activeElement;
+	const p={row:M.yg5.row,key:r.key,y:scrollY,x:scrollX,focus:r.host?.contains(el)?el:null,inner:[]};
+	for(const e of moved){
 	const{scrollTop:y,scrollLeft:x}=e;
 	if((x||y)&&r.host?.contains(e)) p.inner.push([e,x,y]);
 	}
 	moved.clear();saved.set(r.key,p);
 }
-function restore(p){
-	if(current?.key!==p.key) return;
+function restore(p,back){
+	if(cur?.key!==p.key)return;
 	if(p.focus?.isConnected) p.focus.focus({preventScroll:true});
-	for (const [el,x,y] of p.inner) if(el.isConnected) el.scrollTo(x,y);
-	window.scrollTo({left:p.x,top:p.y,behavior:'instant'});
+	for(const [el,x,y] of p.inner) if(el.isConnected) el.scrollTo(x,y);
+	scrollTo({left:p.x,top:p.y,behavior:'instant'});
+	if(back)p.row?.();
 }
 function go(raw){
 	const key=alias(raw);
 	if(!active()||!key||!B.has(key))return false;
-	if(key==='shop') Y.navGo(key);else B.go(key==='trophy'?'trophy@room':key);
+	key==='shop'?Y.navGo(key):B.go(key==='trophy'?'trophy@room':key);
 	sync();return true;
 }
 const detailBtn=()=>$('#y5Desk.yd-detail [data-source], #y5Match [data-ym-detail][aria-expanded=true]');
@@ -90,34 +90,34 @@ function closeTown(){cls.remove('y5-town');$('#y5Exit')?.remove();}
 function back(){
 	if(!active())return false;
 	const btn=detailBtn();
-	if(btn){btn.click();return true;}
+	if(btn){btn.click();M.yg5.row?.();return true;}
 	if(cls.contains('pt7')&&window.YgTown?.plaza.back())return true;
 	if(cls.contains('y5-town')){closeTown();return true;}
 	while (trail.length){
-	const p=trail.pop();if(!p||!usable(p.key)||p.key===current?.key) continue;
+	const p=trail.pop();if(!p||!usable(p.key)||p.key===cur?.key) continue;
 	ret=p;if(go(p.key))return true;
 	ret=null;
 	}
 	return false;
 }
 function room(k){
-	if(!Object.hasOwn(order,k)) return;
+	if(!Object.hasOwn(order,k))return;
 	if(cls.contains('pt7')&&origins[k]!=='rec')return go(order[k][0]);
 	const target=[last[k],...order[k]].map(alias).find(t=>order[k].includes(t)&&t!=='shop'&&t!=='@report'&&usable(t));
 	if(target) go(target);
 }
-function step(dir) {
+function step(dir){
 	const r=route(), tabs=B.strip(order[r.room]).filter(k=>k!=='shop' && usable(k));
 	if(tabs.length) go(tabs[(Math.max(0,tabs.indexOf(r.key))+dir+tabs.length)%tabs.length]);
 }
 function hash(){
-	if(!active()||!location.hash) return;
+	if(!active()||!location.hash)return;
 	try{const key=alias(decodeURIComponent(location.hash));if(key&&key!==page()) go(key);}catch{}
 }
 function view(){
-	if(!active()) return;
+	if(!active())return;
 	closeTown();
-	if(current&&current.key!==page()&&!ret) point();
+	if(cur&&cur.key!==page()&&!ret) point();
 	sync();
 }
 function bar(id,label,before){
@@ -127,7 +127,7 @@ function bar(id,label,before){
 }
 const button=(prop,text,on,tip)=>'<button type="button" '+prop+(on?' aria-current="page"':'')+
 	(tip?' title="'+esc(tip)+'"':'')+'>'+text+'</button>';
-const replace=B.replaceRail||((n,h)=>n.innerHTML=n._html=h);
+const replace=B.replaceRail;
 function show(r){
 	if(!nav?.isConnected) nav=bar('Nav','야고비 방','header.top .state');
 	if(!rail?.isConnected) rail=bar('Rail','화면 선택','#v6bar');
@@ -150,15 +150,15 @@ function show(r){
 	(today&&k==='squad@now'?'선수단 점검':esc(k==='game'&&r.done?'경기 종료':title(k,r.live)))),
 	home=today?button('data-y5news aria-expanded="'+cls.contains('y5-news')+'"'+(alerts?'':' disabled'),
 	'확인할 일 '+(alerts?B.alerts()+'건':'없음'))+quick.map(tab).join('')+
-	(doc.documentElement.dataset.uiskin==='pixel-town'?button('data-y5map','마을 지도'):''):'';
+	(skin.uiskin==='pixel-town'?button('data-y5map','마을 지도'):''):'';
 	const controls=button('data-y5back aria-label="이전 화면"'+(trail.length||detailBtn()?'':' disabled'),
 	icon('<path d="M20 12H4m7-7-7 7 7 7"/>'),false,'이전 화면 (Esc)');
 	const tools=button('data-y5find','찾기 <kbd>Ctrl K</kbd>') +
 	button('data-y5more aria-expanded="'+cls.contains('y5-tools')+'"','화면 도구',0,'방 안내 · 배치');
-	const utility=cls.contains('y5-tools')&&Y.mods.yg5tools?.(r.key,button,pin)||'';
+	const utility=cls.contains('y5-tools')&&M.yg5tools?.(r.key,button,pin)||'';
 	const links=utility+controls+'<div class="y5-tabs">'+tabs.map(tab).join('')+home+
 	(pinned.length?'<span class="y5-star">★ 고정</span>'+pinned.map(tab).join(''):'')+'</div>'+(prep?link('game',r.live?'⚽ 라이브 ↗':'⚽ 경기 준비 ↗'):'')+tools;
-	if(rail._html!==links) {
+	if(rail._html!==links){
 	replace(rail,links);
 	const selected=rail.querySelector('[aria-current]');
 	if(selected){
@@ -169,31 +169,32 @@ function show(r){
 }
 const loading=new Set(),panels=['yg5desk','yg5match','yg5lounge'];
 function panel(name,r){
-	const mod=Y.mods[name];
+	const mod=M[name];
 	if(name==='yg5match'&&!['game','matches'].includes(r.view))return mod?.off();
 	if(mod){try{return mod.draw(r)}catch(err){try{Y.diag?.(name,err)}catch(_){} try{mod.off?.()}catch(_){} if(name==='yg5desk') $('#view-now')?.y5Open?.();return}}
-	if(loading.has(name)) return;
-	if(name==='yg5desk'&&!['now','squad@list'].includes(r.key)) return;
+	if(loading.has(name))return;
+	if(name==='yg5desk'&&!['now','squad@list'].includes(r.key))return;
 	if(name==='yg5lounge'){
 	if(seen==null)try{seen=localStorage.getItem('yagobi.yg5.guide')==='1'}catch{}
 	if(seen&&r.key!=='story'&&!$('.st-ov'))return;
 	}
 	loading.add(name);B.sheet('v6-'+name,true);
 	const clear=()=>loading.delete(name);
-	Y.loadMod(name,()=>{clear();if(active()&&Y.mods[name]) panel(name,route());},clear);
+	Y.loadMod(name,()=>{clear();if(active()&&M[name]) panel(name,route());},clear);
 }
 function draw(){
 	frame=0;if(!active())return suspend();
-	if(!$('#v6bar')||!$('header.top .state')) return;
+	if(!$('#v6bar')||!$('header.top .state'))return;
 	const next=route();
 	const id=JSON.stringify([S.data.club,S.data.career,S.data.season]);
-	if(scope!==id){scope=id;trail.length=0;saved.clear();moved.clear();current=ret=null;}
-	const changed=next.key!==current?.key;
-	const dest=ret||saved.get(next.key);
+	if(scope!==id){scope=id;trail.length=0;saved.clear();moved.clear();cur=ret=null;}
+	const changed=next.key!==cur?.key;
+	const prev=ret,dest=ret||saved.get(next.key);
 	if(changed){
+	M.yg5.row=dest?.row;
 	cls.remove('y5-tools','y5-town','y5-news');
-	if(current&&!ret){
-		trail.push(saved.get(current.key)||{key:current.key,y:0,x:0,inner:[]});
+	if(cur&&!ret){
+		trail.push(saved.get(cur.key)||{key:cur.key,y:0,x:0,inner:[]});
 		if(trail.length>40) trail.shift();
 	}
 	ret=null;
@@ -202,32 +203,33 @@ function draw(){
 		try{localStorage.setItem(lastKey,JSON.stringify(last));}catch{}
 	}
 	}
-	current=next;
+	cur=next;
 	if(!cls.contains('yg5')){cls.add('yg5');B.refresh();}
-	const g=S.data.color,seven=doc.documentElement.dataset.y7skin==='yagobi-seven';
+	const g=S.data.color,seven=skin.y7skin==='yagobi-seven';
 	if(seven&&next.room!=='today')B.sheet('v6-gfx7',true);
 	body.style.setProperty('--g-club',/^#[0-9a-f]{6}$/i.test(g)?(c=>{const n=parseInt(c.slice(1),16);return (.2126*(n>>16&255)+.7152*(n>>8&255)+.0722*(n&255))/255>.5?'color-mix(in srgb,'+c+' 45%,#101826)':c})(g):'var(--acc)');
 	body.dataset.y5key=next.key;body.dataset.y5section=next.room;
 	B.reviewTabs();show(next);
 	const t=$('#toasts');
 	if(t&&seven&&t.previousElementSibling!==rail)rail.after(t);else if(t&&!seven&&t.parentElement!==body)body.append(t);
-	if(doc.documentElement.dataset.uiskin==='pixel-town'&&changed)window.YgTown?.draw();
+	if(skin.uiskin==='pixel-town'&&changed)window.YgTown?.draw();
 	for(const name of panels) panel(name,next);
-	if(changed&&dest) requestAnimationFrame(()=>restore(dest));
+	Y.mods.charts?.draw?.(next.key);
+	if(changed&&dest) requestAnimationFrame(()=>restore(dest,prev));
 }
 function sync(){
-	if(enabled&&!frame) frame=requestAnimationFrame(draw);
+	if(enabled&&!frame)frame=requestAnimationFrame(draw);
 }
 function off(){enabled=false;suspend();}
 function suspend(){
 	cancelAnimationFrame(frame);frame=0;
-	if(!nav&&!rail) return;
+	if(!nav&&!rail)return;
 	cls.remove('yg5','y5-town','y5-tools','y5-news');
 	const t=$('#toasts');if(t?.parentElement!==body&&t)body.append(t);
 	B.refresh();delete body.dataset.y5section;delete body.dataset.y5key;
 	$('#y5Exit')?.remove();nav?.remove();rail?.remove();nav=rail=null;
-	current=ret=null;saved.clear();moved.clear();trail.length=0;
-	for(const name of panels) Y.mods[name]?.off();
+	cur=ret=null;saved.clear();moved.clear();trail.length=0;
+	for(const name of panels) M[name]?.off();
 	window.YgTown?.draw();
 }
 function set(on){
@@ -241,7 +243,7 @@ function set(on){
 window.addEventListener('hashchange',hash);
 window.addEventListener('yagobi:view',view);
 doc.addEventListener('click',e=>{
-	if(!active()) return;
+	if(!active())return;
 	const b=e.target.closest('#y5Nav button,#y5Rail button');
 	if(!b){
 	if(e.target.closest('[data-source],[data-ym-detail]')) sync();
@@ -266,15 +268,15 @@ doc.addEventListener('click',e=>{
 });
 window.addEventListener('keydown',e=>{
 	if(!active()||e.defaultPrevented||e.repeat||e.key!=='Escape'||e.isComposing||
-	e.target.closest?.('input,textarea,select,[contenteditable=true]')) return;
+	e.target.closest?.('input,textarea,select,[contenteditable=true]'))return;
 	const layers=doc.querySelectorAll('dialog[open],[aria-modal=true],[role=dialog],:is(#drawer,.modal,#v6morep):not([hidden]),body>[class*="-ov"],.fb-pop,.rs-card,#yqAl,.packpop,#thqPop,.tw-ov,.yf-ov');
-	if([...layers].some(n=>n.getClientRects().length && getComputedStyle(n).visibility!=='hidden')) return;
+	if([...layers].some(n=>n.getClientRects().length && getComputedStyle(n).visibility!=='hidden'))return;
 	const open=['y5-tools','y5-news'].find(k=>cls.contains(k));
 	if(open){$(open==='y5-tools'?'[data-y5more]':'[data-y5news]')?.focus();cls.remove(open);sync();}
-	else if(!back()) return;
+	else if(!back())return;
 	e.preventDefault();e.stopImmediatePropagation();
 },true);
-function goalDiff(row,fmt) {
+function goalDiff(row,fmt){
 	const {gf,ga,gd}=row||{};
 	const valid=x=>x!=null && String(x).trim()!=='' && Number.isInteger(+x);
 	if(!valid(gf)||!valid(ga)||gf<0||ga<0)return fmt(gd);
@@ -287,5 +289,5 @@ function beforeLeague(d){
 	const rows=Array.isArray(d?.table)?d.table:[];
 	return /^(pre|preseason)$/.test(d?.phase)||(!+d?.status?.played&&rows.length>0&&rows.every(t=>t?.played!=null&&+t.played===0));
 }
-Y.mods.yg5={rooms,order,labels,alias,roomFor,title,go,back,room,route,set,off,step,sync,goalDiff,suspend,beforeLeague};
+M.yg5={rooms,order,labels,alias,roomFor,title,go,back,room,route,set,off,step,sync,goalDiff,suspend,beforeLeague};
 })(window.YG);

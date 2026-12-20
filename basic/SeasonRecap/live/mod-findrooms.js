@@ -83,6 +83,30 @@
     });
     return list;
   }
+  Y.mods.findrooms.filters=(ov,update)=>{
+    if(ov._ranges)return;
+    const scope=()=>{const d=Y.state.data;return JSON.stringify([d?.club,d?.career,d?.season]);};
+    const owner=scope();
+    ov.stale=()=>scope()!==owner;
+    const node=ov._ranges=document.createElement('div');
+    const ranges={'전체':null,'경기':['경기','상대 전적'],'선수':['우리 선수'],'후보':['스카우트 · 영입 후보','유스'],'화면':['화면'],'설정':['설정','바로 하기'],'상점':['상점']};
+    node.className='yf-ranges';
+    node.setAttribute('role','group');
+    node.setAttribute('aria-label','검색 결과 종류');
+    node.innerHTML=Object.keys(ranges).map((k,i)=>'<button type="button" data-yfrange="'+k+'" aria-pressed="'+(!i)+'">'+k+'</button>').join('');
+    const style=document.createElement('style');
+    style.textContent='.yf-ranges{display:flex;gap:5px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:10px 14px}.yf-ranges button{font:inherit;font-size:14px;font-weight:700;min-height:30px;min-width:56px;border-radius:6px;padding:4px 12px;background:var(--soft);border:1px solid var(--line);color:var(--ink)}.yf-ranges button:is(:hover,:focus-visible){outline:1px solid var(--acc)}.yf-ranges [aria-pressed=true]{background:color-mix(in srgb,var(--acc) 17%,var(--panel));border-color:var(--acc);box-shadow:inset 0 -2px var(--acc)}';
+    node.append(style);
+    ov.querySelector('.yf-list').before(node);
+    node.onclick=e=>{
+      const button=e.target.closest('[data-yfrange]');
+      if(!button)return;
+      const allowed=ranges[button.dataset.yfrange];
+      ov.filter=allowed?it=>allowed.includes(it.g):null;
+      for(const b of node.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b===button));
+      ov.querySelector('input').focus({preventScroll:true});update();
+    };
+  };
   Y.mods.findrooms.prepare=show=>{
     if(Y.state?.data)cache.delete(Y.state.data);
     Y.loadMod('matchlinks',show,show);

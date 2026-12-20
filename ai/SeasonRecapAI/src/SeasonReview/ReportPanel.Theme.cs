@@ -97,16 +97,34 @@ namespace SeasonReview
     {
         private static PanelPalette _palette = PanelPalette.Muk;
 
+        // Accent lines never carry text. Keep the club hue when possible, and
+        // use the palette accent on absent or indistinguishable swatches.
+        internal static Color ClubStripe(Color raw, Color surface, Color accent)
+        {
+            float bg = RelLum(surface) + .05f;
+            bool Visible(Color c)
+            {
+                float fg = RelLum(c) + .05f;
+                return Mathf.Max(bg, fg) >= 4.5f * Mathf.Min(bg, fg);
+            }
+            if (raw.a <= 0f) raw = accent;
+            raw.a = 1f;
+            if (Visible(raw)) return raw;
+            Color pole = bg <= .229f ? Color.white : Color.black;
+            var tint = Color.Lerp(raw, pole, .5f);
+            return Visible(tint) ? tint : Visible(accent) ? accent : pole;
+        }
+
         // The report owns its colours even in recap-only mode, with no live dashboard.
         private static Color ReviewStripe(ReportDocument report)
         {
-            if (report?.Artwork == null) return AccentColor;
+            if (report?.Artwork == null) return SeasonGold;
             try
             {
                 var (r, g, b) = report.Artwork.ClubColor;
-                return new Color(r / 255f, g / 255f, b / 255f, 1f);
+                return ClubStripe(new Color(r / 255f, g / 255f, b / 255f, 1f), TitleBg, SeasonGold);
             }
-            catch (Exception) { return AccentColor; }
+            catch (Exception) { return SeasonGold; }
         }
 
         private static Color BoxBg => _palette.BoxBg;

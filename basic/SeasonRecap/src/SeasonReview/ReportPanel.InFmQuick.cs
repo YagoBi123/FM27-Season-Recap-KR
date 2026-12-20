@@ -344,8 +344,10 @@ namespace SeasonReview
                 Round(q.Head, _sevenLook.Radius * q.U);
                 if (_sevenLook.Broadcast7)
                 {
-                    q.Head.style.backgroundColor = new StyleColor(Color.Lerp(_sevenLook.Bg, Set51.Club(_sevenLook.Head), .25f));
-                    BroadcastKey(q.Head, accent, 3f * q.U);
+                    var club = Set51.Club(accent);
+                    var band = Color.Lerp(_sevenLook.Bg, club, .14f);
+                    q.Head.style.backgroundColor = new StyleColor(band);
+                    BroadcastKey(q.Head, ClubStripe(club, band, accent), 4f * q.U);
                 }
             }
             string look = (q.Open ? QuickNames : QuickShort)[_quickLook];
@@ -359,7 +361,12 @@ namespace SeasonReview
                 q.Chip[i].style.backgroundColor = i == _quickLook ? new StyleColor(accent) : tile;
                 q.Chip[i].style.color = new StyleColor(i == _quickLook ? QuickInk : QuickText);
             }
-            q.Group.text = QuickPages[q.PageIndex].Title;
+            var page = QuickPages[q.PageIndex];
+            int selected = 0;
+            for (int slot = 0; slot < page.Count; slot++)
+                if ((_quickMask & (1 << (page.First + slot))) != 0) selected++;
+            string title = q.PageIndex == 2 ? "경기 전·중·후" : page.Title;
+            q.Group.text = $"{title}   켬 {selected}/{page.Count}";
             q.Page.text = QuickPages[q.PageIndex].Page;
             for (int i = 0; i < q.Cells.Length; i++)
             {

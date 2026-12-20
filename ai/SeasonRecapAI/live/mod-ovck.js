@@ -1,22 +1,22 @@
-(function () {
-  'use strict';
-  var Y = window.YG; if (!Y || (Y.mods && Y.mods.ovck)) return;
-  var esc = Y.esc || function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); };
-  var K = function () { return Y.ovck; };
-  var G = [
-    ['늘 떠 있는 것', [
-      ['on', '💬', '팬 채팅'], ['cap', '🗨️', '비서 자막'], ['pp', '📋', '선수 기록 판'],
-      ['gslive', '📈', '위쪽 정보창'], ['bar', '📺', '점수 띠'], ['info', '📊', '경기 기록']]],
-    ['골 · 큰 순간', [
-      ['goal', '🎆', '골 연출 (GOAL!)'], ['gstrip', '⚽', '골 순간 띠'], ['scorer', '🌟', '득점자 카드'],
-      ['subcard', '🔄', '교체 카드'], ['othergoal', '📣', '다른 경기 골'], ['pktrack', '🥅', '승부차기']]],
-    ['경기 전 · 하프타임 · 끝', [
-      ['lineup', '👕', '선발 카드'], ['mcard', '🏟️', '경기 카드'], ['ht', '⏸', '하프타임 카드'], ['ft', '🏁', '경기 끝 카드']],
-      '선발 · 경기 · 하프타임 · 경기 끝'],
-    ['알림 · 기타', [
-      ['notice', '🔔', '짧은 알림'], ['note', '🗂️', '이야기 카드'], ['coin', '🪙', '코인 후원'], ['recap', '📒', '결산 최근 경기']],
-      '알림 · 이야기 · 코인 · 결산'],
-    ['보는 방식', [['fj', '📺', '방송 패널 카드'], ['gsq', '🤫', '큰 순간만 보기']]]
+(function(){
+	'use strict';
+	var Y=window.YG;if(!Y||(Y.mods&& Y.mods.ovck))return;
+	var esc=Y.esc|| function(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');};
+	var K=function(){return Y.ovck;};
+	var G=[
+		['늘 떠 있는 것',[
+			['on','💬','팬 채팅'],['cap','🗨️','비서 자막'],['pp','📋','선수 기록 판'],
+			['gslive','📈','위쪽 정보창'],['bar','📺','점수 띠'],['info','📊','경기 기록']]],
+		['골 · 큰 순간',[
+			['goal','🎆','골 연출 (GOAL!)'],['gstrip','⚽','골 순간 띠'],['scorer','🌟','득점자 카드'],
+			['subcard','🔄','교체 카드'],['othergoal','📣','다른 경기 골'],['pktrack','🥅','승부차기']]],
+		['경기 전 · 하프타임 · 끝',[
+			['lineup','👕','선발 카드'],['mcard','🏟️','경기 카드'],['ht','⏸','하프타임 카드'],['ft','🏁','경기 끝 카드']],
+			'선발 · 경기 · 하프타임 · 경기 끝'],
+		['알림 · 기타',[
+			['notice','🔔','짧은 알림'],['note','🗂️','이야기 카드'],['coin','🪙','코인 후원'],['recap','📒','결산 최근 경기']],
+			'알림 · 이야기 · 코인 · 결산'],
+		['보는 방식',[['fj','📺','방송 패널 카드'],['gsq','🤫', '큰 순간만 보기']]]
   ];
   var PL = { tl: '왼쪽 위', tc: '위 가운데', tr: '오른쪽 위', bl: '왼쪽 아래', bc: '아래 가운데' };
   var FM = {
@@ -408,7 +408,7 @@
         h += '<button class="ovk-fold" type="button" data-ovkfold="' + i + '" aria-expanded="' + open + '"><b>' +
           (open ? '▾ ' : '▸ ') + g[0] + '</b><span>' + g[2] + '</span><em>' + count(v, g[1]) + '/4</em></button>';
         if (!open) return;
-      } else h += '<div class="ovk-g">' + g[0] + '</div>';
+      } else h += '<div class="ovk-g">' + g[0] + '<span style="float:right">' + count(v,g[1]) + '/' + g[1].length + ' 켜짐</span></div>';
       h += g[1].map(function (r) { return rowHtml(v, r); }).join('');
     });
     if (deskView) h += '</div>';
@@ -672,7 +672,7 @@ html.overlay,html.overlay body{overflow:hidden}
 .ovk.ovk7{--accent:#f5b849;--muted:#bfd1de;--line:#354b60;--panel:#12243a;--ink:#f3f7f9;--edge:#177267;--radius:8px;border-radius:var(--radius);border-color:var(--line)}
 .ovk.ovk7-yagobi-seven{
   --accent:#ffbd26;--edge:#23354f;--line:#394559;--radius:3px;--muted:#c4cfde;--panel:#161b25;
-  & .ovk-g{background:linear-gradient(109deg,#28476f 43%,#202d42 43.3%);font-weight:800}
+  & .ovk-g{background:linear-gradient(109deg,color-mix(in srgb,var(--g-club,#28476f) 52%,#182030) 43%,#202d42 43.3%);font-weight:800}
   & .ovk-quick[aria-pressed=true]{background:#23354f;box-shadow:inset 3px 0 #ffbd26}
   & .ovk-g span{color:#ffdb89}
   & .ovk-r.on b{font-weight:800}

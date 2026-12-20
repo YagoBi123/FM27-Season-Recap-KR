@@ -39,3 +39,7 @@ body.v6 .gx-v.gx-yb .ybx-b:has([data-ybxbgo])>.fpt-fx:is(.ybx-scr,:has([data-ybx
 }
 body.v6 .gx-v.gx-yb .ybx-b .fpt-t {text-wrap:balance;word-break:keep-all}
 body.v6 .gx-v.gx-yb .ybx-b .fpt-t em {display:inline-block;max-width:100%;overflow-wrap:anywhere}
+body.v6 .gx-v.gx-yb>.gx-col{min-width:0}
+@media(min-width:1500px){
+ body.v6 .gx-v.gx-yb:has(>.gx-col:nth-child(2) .ybp,>.gx-col:nth-child(2) .ybx-6){display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}

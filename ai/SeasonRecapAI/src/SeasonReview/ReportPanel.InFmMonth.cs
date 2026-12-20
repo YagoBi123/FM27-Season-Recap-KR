@@ -159,10 +159,11 @@ namespace SeasonReview {
             string nextTxt = next != null ? (next.Date is DateTime nd ? nd.ToString("M/d ", CultureInfo.InvariantCulture) : "") + (next.Home ? "홈 vs " : "원정 vs ") + ShortClub(next.Opponent) : "예정된 공식 경기 없음";
             return new MoSnap {
                 IsSeason = false, Key = key, Badge = "월간", Title = ScoreText(month) + "월 결산", Club = ShortClub(sd.Club),
-                Kpi1K = "리그 전적", Kpi1V = $"{ScoreText(w)}승 {ScoreText(d)}무 {ScoreText(l)}패", Kpi2K = "득실", Kpi2V = $"{ScoreText(gf)}득 · {ScoreText(ga)}실",
+                Kpi1K = $"리그 {w + d + l}경기", Kpi1V = $"{ScoreText(w)}승 {ScoreText(d)}무 {ScoreText(l)}패",
+                Kpi2K = $"득실차 {gf - ga:+0;-0;0}", Kpi2V = $"{ScoreText(gf)}득 · {ScoreText(ga)}실",
                 Kpi3K = "순위 변화", Kpi3V = rankTxt, DeltaTone = (sbyte)(delta > 0 ? 1 : delta < 0 ? -1 : 0),
-                HeroRole = "이달의 선수", HeroName = potm != null ? ShortPerson(potm.Name) : "집계 중 (3경기 이상)",
-                HeroSub = potm != null ? $"평균 {bestRt:0.00} · {ScoreText(bestApps)}경기" : "출전 기록 부족",
+                HeroRole = w + d + l > 0 ? $"이달의 선수   ·   팀 승률 {100d * w / (w + d + l):0}% (리그)" : "이달의 선수", HeroName = potm != null ? ShortPerson(potm.Name) : "선수 집계 중",
+                HeroSub = potm != null ? $"평균 {bestRt:0.00} · {ScoreText(bestApps)}경기" : "3경기 이상 뛴 선수부터 표시해요",
                 Face = potm?.PersonId is uint pid ? sd.Artwork?.Face(pid) : (potm != null ? LiveHub.FaceByName(potm.Name) : null),
                 Row1K = "최다 득점", Row1V = topG != null && bestGoals > 0 ? $"{ShortPerson(topG.Name)} · {ScoreText(bestGoals)}골" : "득점 없음",
                 Row2K = "다음 첫 경기", Row2V = nextTxt, Foot = "20초 뒤 닫힘 · 마우스 올리면 유지 · Ctrl+F6 전체 결산"
@@ -180,14 +181,19 @@ namespace SeasonReview {
             var tr = sd.Total;
             return new MoSnap {
                 IsSeason = true, Key = key, Badge = "시즌", Title = (string.IsNullOrWhiteSpace(sd.Season) ? "" : sd.Season.Trim() + " ") + "시즌 결산", Club = ShortClub(sd.Club),
-                Kpi1K = "최종 순위", Kpi1V = pos > 0 ? ScoreText(pos) + "위" : "—", Kpi2K = "승점", Kpi2V = ScoreText(pts) + "점",
-                Kpi3K = "리그 전적", Kpi3V = tr != null ? $"{ScoreText(tr.Won)}-{ScoreText(tr.Drawn)}-{ScoreText(tr.Lost)}" : "—",
+                Kpi1K = "최종 순위", Kpi1V = pos > 0 ? ScoreText(pos) + "위" : "순위 집계 중",
+                Kpi2K = tr?.Played > 0 ? $"승점 · 경기당 {(double)pts / tr.Played:0.00}" : "승점",
+                Kpi2V = sd.PointsFromTable.HasValue || tr != null ? ScoreText(pts) + "점" : "승점 집계 중",
+                Kpi3K = tr != null ? $"리그 {tr.Played}경기" : "리그 전적",
+                Kpi3V = tr != null ? $"{tr.Won}승{tr.Drawn}무{tr.Lost}패" : "기록 집계 중",
                 HeroRole = "평균 평점 1위", HeroName = topR != null ? ShortPerson(topR.Name) : "—",
                 HeroSub = topR != null ? $"평점 {topR.AverageRating:0.00} · {ScoreText(topR.Appearances)}경기" : "",
                 Face = topR?.PersonId is uint pid ? sd.Artwork?.Face(pid) : (topR != null ? LiveHub.FaceByName(topR.Name) : null),
                 Row1K = "최다 득점", Row1V = topG != null && topG.Goals > 0 ? $"{ShortPerson(topG.Name)} · {ScoreText(topG.Goals)}골" : "—",
                 Row2K = "최다 도움", Row2V = topA != null && topA.Assists > 0 ? $"{ShortPerson(topA.Name)} · {ScoreText(topA.Assists)}도움" : "—",
-                Foot = "Ctrl+F6 에서 전체 결산"
+                Foot = tr?.Played > 0
+                    ? $"{tr.GoalsFor}득점 · {tr.GoalsAgainst}실점 · 득실차 {tr.GoalsFor - tr.GoalsAgainst:+0;-0;0}   |   Ctrl+F6 전체 결산"
+                    : "Ctrl+F6 에서 전체 결산"
             };
         }
         private void ShowMonthSnap(MoSnap snap) {
@@ -273,9 +279,9 @@ namespace SeasonReview {
             hero.style.backgroundColor = new StyleColor(standard ? Set51.Head : look.CloseBg);
             hero.style.flexGrow = 1f;
             Round(hero, look.Broadcast7 ? 2f : 6f);
-            if (look.Broadcast7) BroadcastKey(hero, look.Accent, 4f);
             Pad(hero, 10f, 7f);
             if (_weblookOn) { hero.style.borderTopWidth = hero.style.borderBottomWidth = hero.style.borderLeftWidth = hero.style.borderRightWidth = new StyleFloat(1f); hero.style.borderTopColor = hero.style.borderBottomColor = hero.style.borderLeftColor = hero.style.borderRightColor = new StyleColor(look.Border); }
+            if (look.Broadcast7) BroadcastKey(hero, look.Accent, 4f);
             _moFaceBox = new VisualElement { pickingMode = PickingMode.Ignore }; _moFaceBox.style.width = _moFaceBox.style.height = new StyleLength(46f);
             _moFaceBox.style.marginRight = new StyleLength(10f); _moFaceBox.style.backgroundColor = new StyleColor(look.Bg);
             _moFaceBox.style.borderTopWidth = _moFaceBox.style.borderBottomWidth = _moFaceBox.style.borderLeftWidth = _moFaceBox.style.borderRightWidth = new StyleFloat(2f);
@@ -299,9 +305,9 @@ namespace SeasonReview {
         private VisualElement MakeMoKpi(InFmLook look, out Label k, out Label v, float mr) {
             var box = new VisualElement { pickingMode = PickingMode.Ignore }; box.style.flexGrow = box.style.flexShrink = new StyleFloat(1f); box.style.flexBasis = new StyleLength(0f);
             if (mr > 0f) box.style.marginRight = new StyleLength(mr);
-            box.style.backgroundColor = new StyleColor(look.CloseBg); Round(box, 5f); Pad(box, 7f, 6f);
+            box.style.backgroundColor = new StyleColor(look.CloseBg); Round(box, look.Broadcast7 ? 2f : 5f); Pad(box, 4f, 5f);
             if (_weblookOn) { box.style.borderTopWidth = box.style.borderBottomWidth = box.style.borderLeftWidth = box.style.borderRightWidth = new StyleFloat(1f); box.style.borderTopColor = box.style.borderBottomColor = box.style.borderLeftColor = box.style.borderRightColor = new StyleColor(look.Border); }
-            box.Add(k = GoalLabel("", 13.5f, look.Dim, bold: false)); v = GoalLabel("", 16.5f, look.Text, bold: true); v.style.marginTop = new StyleLength(2f); box.Add(v);
+            box.Add(k = GoalLabel("", 13f, look.Dim, bold: false)); v = GoalLabel("", 16f, look.Text, bold: true); v.style.marginTop = new StyleLength(2f); box.Add(v);
             return box;
         }
         private VisualElement MakeMoLine(InFmLook look, out Label k, out Label v, float mt) {

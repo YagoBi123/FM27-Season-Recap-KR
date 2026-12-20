@@ -9,7 +9,7 @@ namespace SeasonReview {
     internal sealed partial class ReportPanel {
         private const int RecapMaxMatches = 5;
         private sealed class RecapHtSnap {
-            public string MatchPair, ScoreLine, BestName, BestVal, WarnName, WarnVal, SubsLine;
+            public string MatchPair, ScoreLine, ShortScore, BestName, BestVal, WarnName, WarnVal, SubsLine;
             public readonly List<(string Label, string Home, string Away, (float Home, float Away) Extent, bool HomeLead, bool AwayLead)> Stats = new(4);
         }
         private sealed class RecapMatchEntry {
@@ -77,13 +77,15 @@ namespace SeasonReview {
         private void CaptureInFmRecapHt((string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) c, LiveMatch.Detail d) {
             string pair = (c.Home ?? "") + "|" + (c.Away ?? "");
             var snap = _recapPendingHt != null && _recapPendingHt.MatchPair == pair ? _recapPendingHt : (_recapPendingHt = new RecapHtSnap { MatchPair = pair });
-            snap.ScoreLine = ShortClub(c.Home) + " " + ScoreText(Whole(c.Hs)) + " - " + ScoreText(Whole(c.As)) + " " + ShortClub(c.Away);
+            snap.ShortScore = string.IsNullOrWhiteSpace(c.Hs) || string.IsNullOrWhiteSpace(c.As) ? null
+                : ScoreText(Whole(c.Hs)) + "–" + ScoreText(Whole(c.As));
+            snap.ScoreLine = ShortClub(c.Home) + " " + (snap.ShortScore ?? "집계 중") + " " + ShortClub(c.Away);
             snap.Stats.Clear();
             for (int i = 0; i < HtStatDefs.Length; i++) {
                 var def = HtStatDefs[i];
                 var stat = HtStatOf(d, i);
                 if (!stat.Any) continue;
-                snap.Stats.Add((def.Label, StatSide(stat, true), StatSide(stat, false), ChartExtents(stat),
+                snap.Stats.Add((ChartStatGap(stat, ShortenLookBStatLabel(def.Label)), StatSide(stat, true), StatSide(stat, false), ChartExtents(stat),
                     c.MineHome && stat.HomeLead, !c.MineHome && stat.AwayLead));
             }
             PickHtPlayers(d == null ? null : (c.MineHome ? d.hMen : d.aMen), out var best, out var warn);
@@ -169,7 +171,13 @@ namespace SeasonReview {
             badge.style.flexShrink = new StyleFloat(0f);
             Round(badge, 4f); Pad(badge, 8f, 2f);
             var score = GoalLabel(e.ScoreLine, 22f, look.Accent, bold: true); score.style.marginRight = new StyleLength(12f);
-            var opp = GoalLabel(e.OppLine + (e.Comp.Length > 0 ? "  ·  " + e.Comp : ""), 18f, look.Text, bold: false); opp.style.flexGrow = opp.style.flexShrink = new StyleFloat(1f);
+            string context = WidePage ? (e.MineHome ? "홈" : "원정") : e.OppLine;
+            if (e.Comp.Length > 0) context += "  ·  " + e.Comp;
+            if (WidePage && e.Ht?.ShortScore != null) context += "  ·  전반 " + e.Ht.ShortScore;
+            if (WidePage && e.Top3.Count > 0) context += "  ·  팀 최고 " + e.Top3[0].Name + " " + e.Top3[0].Val;
+            var opp = GoalLabel(context, WidePage ? 16f : 18f, look.Text, bold: false);
+            opp.style.minWidth = new StyleLength(0f);
+            opp.style.flexGrow = opp.style.flexShrink = new StyleFloat(1f);
             var dt = GoalLabel(e.DateText, 18f, look.Dim, bold: false); dt.style.marginLeft = dt.style.marginRight = new StyleLength(10f);
             arrow = GoalLabel(open ? "▲" : "▼", 18f, look.Accent, bold: true);
             rowBtn.Add(badge); rowBtn.Add(score); rowBtn.Add(opp); rowBtn.Add(dt); rowBtn.Add(arrow);

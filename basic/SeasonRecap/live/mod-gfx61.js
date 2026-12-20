@@ -85,6 +85,7 @@
 	var K={e:e,n:n,grid:grid,head:head,panel:panel,tile:tile,tag:tag,form:form,bar:bar,bars:bars,ring:ring,spark:spark,pitch:pitch,chip:chip,heat:heat,empty:empty,
 		row:function(h){return div('row',h);},between:function(h){return div('between',h);}};
 	add('now',function(root,d,K,Y){
+		if(root.classList.contains('ib'))return;
 		var skin=document.documentElement.getAttribute('data-uiskin'),s=d.status ||{},m=d.liveMatch && d.liveMatch.match;
 		if(skin==='pixel-town' || d.phase==='review' || d.seasonComplete ||(m && m.live)||
 				!d.club ||(Y.state && Y.state.noClub)|| root.querySelector('.gpt-home,.card.livematch'))return;
@@ -107,7 +108,7 @@
 		var f=String((mine && table.length && mine.form)|| s.form || '').slice(-5);
 		var first=K.panel(1,chase?'승격 경쟁':'리그 경쟁','',race,/^[WDL]+$/.test(f)?K.form(f,true):'');
 		var fixtures=!d._nxHeld && Array.isArray(d.next)?d.next.filter(function(x){return x && x.opp;}):[];
-		var nxDup=fixtures.length>1 && root.querySelector(':scope > .card.hh');   // Fable FIX-2: 다음 경기 card shows the first one
+		var nxDup=fixtures.length>1 && root.querySelector(':scope > .card.hh');
     fixtures=fixtures.slice(nxDup?1:0,nxDup?4:3);
 		var list=fixtures.map(function(x){
 			var t=x.league && table.find(function(r){return r.team===x.opp;});

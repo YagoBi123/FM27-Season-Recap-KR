@@ -56,7 +56,7 @@ namespace SeasonReview
             header.style.backgroundColor = new StyleColor(look.Head);
             if (look.Broadcast7)
             {
-                s.borderTopColor = new StyleColor(Set51.Club(look.Assist));
+                s.borderTopColor = new StyleColor(ClubStripe(Set51.Club(look.Assist), look.Head, look.Accent));
                 s.borderTopWidth = new StyleFloat(3f * u);
                 BroadcastKey(header, look.Accent, 4f * u);
             }
@@ -1231,8 +1231,9 @@ namespace SeasonReview
             {
                 var stat = _ftGroundStats[i];
                 string title = i == 1 ? "유효" : HtStatDefs[i].Label;
+                if (look.Broadcast7) title = ChartStatGap(stat, ShortenLookBStatLabel(title), compact: true);
                 SetFtText(_ftGroundNum[i], stat.Any
-                    ? StatSide(stat, true) + "  " + title + "  " + StatSide(stat, false)
+                    ? StatSide(stat, true) + " " + title + " " + StatSide(stat, false)
                     : title + " · 기록 대기");
                 _ftGroundNum[i].style.color = new StyleColor(look.Text);
                 _ftGroundH[i].style.backgroundColor = new StyleColor(_ftGroundMineHome ? look.Accent : ChartOpponent(look));

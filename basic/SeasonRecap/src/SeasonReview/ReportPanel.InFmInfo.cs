@@ -283,9 +283,7 @@ namespace SeasonReview
                     if (!show) continue;
 
                     var s = _infoStatBuf[i];
-                    SetInfoText(_infoStatH[i], ref _infoStatHCache[i], StatSide(s, true));
-                    SetInfoText(_infoStatK[i], ref _infoStatKCache[i], s.Label);
-                    SetInfoText(_infoStatA[i], ref _infoStatACache[i], StatSide(s, false));
+                    BindInfoValues(i, s, look.Broadcast7);
                     byte hTone = s.HomeLead ? (byte)2 : (byte)1, aTone = s.AwayLead ? (byte)2 : (byte)1;
                     if (hTone != _infoStatHTone[i]) { _infoStatHTone[i] = hTone; _infoStatH[i].style.color = new StyleColor(hTone == 2 ? look.Accent : look.Text); }
                     if (aTone != _infoStatATone[i]) { _infoStatATone[i] = aTone; _infoStatA[i].style.color = new StyleColor(aTone == 2 ? look.Accent : look.Text); }
@@ -626,6 +624,20 @@ namespace SeasonReview
             mark.style.backgroundColor = new StyleColor(page == index ? look.Accent : look.Border);
         }
 
+        private void BindInfoValues(int i, in LiveMatch.StatSnap stat, bool broadcast)
+        {
+            string home = StatSide(stat, true), away = StatSide(stat, false);
+            string label = broadcast || _infoBuiltLookB ? ShortenLookBStatLabel(stat.Label) : stat.Label;
+            string old = _infoStatKCache[i];
+            // Stable values do not rebuild the difference caption at every poll.
+            if (broadcast && old != null && home == _infoStatHCache[i] && away == _infoStatACache[i]
+                && old.StartsWith(label, StringComparison.Ordinal) && old.Length > label.Length
+                && old[label.Length] == ' ') return;
+            SetInfoText(_infoStatH[i], ref _infoStatHCache[i], home);
+            SetInfoText(_infoStatK[i], ref _infoStatKCache[i], broadcast ? ChartStatGap(stat, label) : label);
+            SetInfoText(_infoStatA[i], ref _infoStatACache[i], away);
+        }
+
         private void BindInfoBars(int i, in LiveMatch.StatSnap stat, Color home, Color away)
         {
             if (_infoComparable[i] != stat.Both)
@@ -706,9 +718,7 @@ namespace SeasonReview
                 if (!show) continue;
 
                 var s = _infoStatBuf[_infoLookBOrder[i]];
-                SetInfoText(_infoStatH[i], ref _infoStatHCache[i], StatSide(s, true));
-                SetInfoText(_infoStatK[i], ref _infoStatKCache[i], ShortenLookBStatLabel(s.Label));
-                SetInfoText(_infoStatA[i], ref _infoStatACache[i], StatSide(s, false));
+                BindInfoValues(i, s, look.Broadcast7);
                 BindInfoBars(i, s, home, away);
 
                 bool hLead = look.Id == "g" ? mineHome : s.HomeLead;
@@ -872,7 +882,7 @@ namespace SeasonReview
             statsList.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
             InfoStretch(statsList);
             Color midGray = look.Dim;
-            float centerKeyW = Mathf.Max(IbPx(78f), minFs * 4.4f);
+            float centerKeyW = look.Broadcast7 ? centerFs * 7.3f : Mathf.Max(IbPx(78f), minFs * 4.4f);
             for (int i = 0; i < InfoMaxStats; i++)
             {
                 var stat = _infoStatRows[i] = new VisualElement { pickingMode = PickingMode.Ignore };

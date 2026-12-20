@@ -1,13 +1,13 @@
 /* Active player board and Match Centre table. */
-(function () {
-  'use strict';
-  var Y = window.YG, esc = Y.esc, cleanName = Y.cleanName, H = Y.mods.pptab._view;
-  var { cfg, save, DEF, C, BY, GROUPS, POS, posOf, ppLast, clubTone, numOf, f1, f2, pct } = H;
-  if (Y.matchSet) Y.matchSet.board();
-  var desk4 = H.pending; H.pending = null;
-  var deskView, G4 = ['골키퍼', '수비', '미드필드', '공격', '포지션 미확인', '교체되어 나감'];
-  var freeBoard = ':host(:not([data-ys-pp])):host-context(body:not(.ysw-ovset,[class*="ysk-ovset-"],[data-ys-pp]))';
-  var css4 = `
+(function(){
+	'use strict';
+	var Y=window.YG,esc=Y.esc,cleanName=Y.cleanName,H=Y.mods.pptab._view;
+	var{cfg,save,DEF,C,BY,GROUPS,POS,posOf,ppLast,clubTone,numOf,f1,f2,pct}=H;
+	if(Y.matchSet)Y.matchSet.board();
+	var desk4=H.pending;H.pending=null;
+	var deskView,G4=['골키퍼','수비','미드필드','공격','포지션 미확인','교체되어 나감'];
+	var freeBoard=':host(:not([data-ys-pp])):host-context(body:not(.ysw-ovset,[class*="ysk-ovset-"],[data-ys-pp]))';
+	var css4=`
     :host{display:block;color-scheme:dark;text-align:left;letter-spacing:normal;width:380px;max-width:100%;min-width:0;font-family:inherit;-webkit-font-smoothing:antialiased}
     *{box-sizing:border-box;min-width:0} [hidden]{display:none!important}
     .panel>*,.kit,.rating,.stm,.crest,.live,.ev,.f-shirt,.nav,.ticker b{flex:none}
@@ -87,7 +87,7 @@
     .ga.on{color:#fff}
     .ga b{display:block;font-weight:900;transform:translateY(-50%)}
     .ga b:before{content:attr(data-old);display:block;height:22px}
-    @media(prefers-reduced-motion:no-preference){.ga b{animation-duration:400ms}}
+    @media(prefers-reduced-motion:no-preference){.ga b{animation-duration:260ms}}
     @keyframes ppUp{from{transform:none}}@keyframes ppRoll{from{transform:none}}
     .row .stm {width:30px;height:30px;position:relative;display:grid;place-items:center;font-size:11.5px;font-weight:800;margin:0 7px;background:#14181d;border-radius:50%}
     .row .stm svg {position:absolute;inset:0;width:30px;height:30px;transform:rotate(-90deg)}
@@ -178,6 +178,13 @@
     @container (max-width:318px){.nav span{display:none}}
 
     .panel.short .row{height:32px}
+    .pp-pair{display:none}
+    @container(min-width:340px){
+      :host([ov]) .pp-pair{display:grid;grid-template-columns:29px 42px;flex:none;text-align:center;font-size:12px;font-weight:650;float:right;line-height:18px}
+      :host([ov]) .pp-pair i{font-style:normal}
+      :host([ov]) .panel.extraPair .row .fc{display:none}
+      :host([ov]) .row .pp-pair i:last-child{background:linear-gradient(to right,currentColor var(--rate,0%),transparent 0) bottom left / 100% 2px no-repeat}
+    }
 
     .panel.tight .pod{display:none}.panel.tight .row{height:25px}.panel.tight .name small{display:none}
     .panel.tight .fc{width:19px;height:19px;margin-right:5px}.panel.tight .row .stm{width:22px;height:22px;font-size:11px;margin:0 9px}.panel.tight .row .stm svg{width:22px;height:22px}.panel.tight .row .rating{height:18px;font-size:12px}
@@ -367,182 +374,182 @@
       .tabs .nav[aria-pressed=true]{background:#ffbd26;color:#101723}
     }
   `;
-  function txt(el, value) {
-    value = value == null ? '' : String(value);
-    if (el.textContent !== value) el.textContent = value;
-  }
-  function attr(el, name, value) { if (el.getAttribute(name) !== String(value)) el.setAttribute(name, value); }
-  function visible(el, on) { if (el.hasAttribute('hidden') === !!on) el.toggleAttribute('hidden', !on); }
-  function num4(n) { return n == null || n === '' || !isFinite(n) ? null : +n; }
-  function valid4(p) { return p && p.name && p.name !== '?'; }
-  function initial4(n) {
-    var words = cleanName(n || '').trim().split(/\s+/);
-    return (words[0].slice(0, 1) + (words.length > 1 ? words[words.length - 1][0] : words[0].slice(1, 2))).toUpperCase();
-  }
-  function crest4(el, name, src) {
-    txt(el.firstChild, initial4(name).slice(0, 1));
-    var img = el.querySelector('img');
-    if (img._src === src) return;
-    img._src = src; img.hidden = true; el.firstChild.hidden = false;
-    if (src) { img.onload = function () { el.firstChild.hidden = true; img.hidden = false; }; img.onerror = function () { el.firstChild.hidden = false; img.hidden = true; }; img.src = src; }
-    else img.removeAttribute('src');
-  }
-  function rate4(el, v) {
-    var r = v > 0 ? +f1(v) : 0;
-    attr(el, 'class', 'rating' + (r ? ' r' + Math.max(5, Math.min(8, Math.floor(r))) : ''));
-    txt(el, r ? f1(r) : '–');
-  }
-  function face4(img, id) {
-    if (!img || img._id === id) return;
-    img._id = id; img.hidden = true; img.onload = function () { img.hidden = img.naturalWidth < 8; };
-    img.onerror = function () { img.hidden = true; };
-    if (id != null) img.src = '/img/face/' + id; else img.removeAttribute('src');
-  }
-  function condColor4(v) {
-    return v >= 90 ? '#2fae5a' : v >= 75 ? '#8fd14f' : v >= 60 ? '#f2c037' : v >= 45 ? '#f08a24' : '#e0453a';
-  }
-  function ring4(el, v) {
-    if (el._v === v) return;
-    el._v = v;
-    var arc = el.querySelectorAll('circle')[1], n = v == null ? 0 : Math.max(0, Math.min(100, v));
-    el.style.setProperty('--st-fill', n + '%');
-    arc.setAttribute('stroke-dasharray', n + ' 100');
-    arc.setAttribute('stroke', condColor4(v));
-    txt(el.querySelector('b'), v == null ? '–' : Math.round(v));
-    attr(el, 'aria-label', v == null ? '체력 미확인' : '체력 ' + Math.round(v) + '%');
-  }
-  function meter4(el, v) {
-    if (el._v === v) return;
-    el._v = v;
-    var bar = el.querySelector('i'), label = el.querySelector('b');
-    bar.style.width = (v == null ? 0 : Math.max(0, Math.min(100, v))) + '%';
-    bar.style.background = condColor4(v);
-    if (label) txt(label, v == null ? '–' : Math.round(v));
-    attr(el, 'aria-label', v == null ? '체력 미확인' : '체력 ' + Math.round(v) + '%');
-  }
-  function events4(m, minute, score) {
-    var out = [], used = [0, 0], slices = [m.cs, m.lcs].filter(function (x) { return num4(x) != null && x >= 0; });
-    var current = m.live && !m.done && slices.length ? Math.min.apply(null, slices) : null;
-    [m.hInc, m.aInc].forEach(function (list, side) {
-      (list || []).forEach(function (i) {
-        if (!i || !i.p || /disallow|cancel|overturn|withdraw|no.?goal|miss|취소|무효|실축/i.test(i.type || '')) return;
-        var k = Y.mcIncKind(i.type), t = Y.mcIncMin(i), added = /(\d+)\s*\+\s*(\d+)/.exec(i.time);
-        var label = added ? added[1] + '+' + added[2] : t;
-        if (added) {
-          var afterBreak = +added[1] === 45 && (/second|half.?time|후반|하프타임|extra|연장/i.test(m.period || '') || minute > 60 || m.done);
-          t = +added[1] + +added[2] / (afterBreak ? 100 : 1);
-        }
-        if (!/^(goal|og|yellow|red|sub)$/.test(k) || t == null || (m.live && !m.done && minute != null && t > minute) || (current != null && num4(i.slice) != null && +i.slice > current)) return;
-        var o = k === 'og', home = !side, scorer = cleanName(i.p);
-        if (o) {
-          var opposite = (home ? m.aMen : m.hMen) || [], reserves = (home ? m.aBench : m.hBench) || [];
-          if (!opposite.concat(reserves).some(p => valid4(p) && cleanName(p.name) === scorer)) home = !home;
-        }
-        out.push({ t: t, label: label, k: o ? 'goal' : k, own: o, home: home, name: scorer, help: !o && i.p2 && i.p2 !== i.p ? cleanName(i.p2) : '' });
-      });
-    });
-    [m.hMen, m.aMen].forEach(function (list, side) {
-      (list || []).forEach(function (p) {
-        if (!valid4(p)) return;
-        var t = num4(p.on != null ? p.on : p._came && p.x ? p.x.MatchTime : null);
-        if (t > 0 && (minute == null || t <= minute) && !out.some(function (e) { return e.t === t && e.k === 'sub' && e.name === cleanName(p.name); }))
-          out.push({ t: t, k: 'sub', home: !side, name: cleanName(p.name), help: '' });
-      });
-    });
-    return out.sort(function (a, b) { return a.t - b.t; }).filter(function (e) {
-      return e.k !== 'goal' || ++used[e.home ? 0 : 1] <= +(e.home ? score.hs : score.as);
-    });
-  }
-  function scorers4(ev, home) {
-    var by = new Map();
-    ev.forEach(function (e) {
-      if (e.home !== home) return;
-      var n = ppLast(e.name) + (e.own ? ' (자책)' : '');
-      by.set(n, (by.get(n) || '') + ' ' + e.label + '′');
-    });
-    return Array.from(by).map(function (a) { return a[0] + a[1]; }).join(' · ');
-  }
-  function spot4(p, q) {
-    var raw = (p._came && p._ps) || posOf(p) || p.pos || (q && (q.bestPos || q.pos)) || '';
-    var ps = String(raw).toUpperCase().split(/[ ,/]/)[0];
-    return ps === 'MC' || ps === 'CM' ? 'CM' : POS[ps] || ps;
-  }
-  function group4(ps, off) {
-    return off ? 5 : ps === 'GK' ? 0 : /^(DM|M|CM|AM)/.test(ps) ? 2 : /^(D|WB|SW)/.test(ps) ? 1 : /^(F|ST|CF)/.test(ps) ? 3 : 4;
-  }
+	function txt(el,value){
+		value=value==null?'':String(value);
+		if(el.textContent !==value)el.textContent=value;
+	}
+	function attr(el,name,value){if(el.getAttribute(name)!==String(value))el.setAttribute(name,value);}
+	function visible(el,on){if(el.hasAttribute('hidden')===!!on)el.toggleAttribute('hidden',!on);}
+	function num4(n){return n==null|| n===''|| !isFinite(n)?null:+n;}
+	function valid4(p){return p&& p.name&& p.name !=='?';}
+	function initial4(n){
+		var words=cleanName(n|| '').trim().split(/\s+/);
+		return(words[0].slice(0,1)+(words.length>1?words[words.length - 1][0]:words[0].slice(1,2))).toUpperCase();
+	}
+	function crest4(el,name,src){
+		txt(el.firstChild,initial4(name).slice(0,1));
+		var img=el.querySelector('img');
+		if(img._src===src)return;
+		img._src=src;img.hidden=true;el.firstChild.hidden=false;
+		if(src){img.onload=function(){el.firstChild.hidden=true;img.hidden=false;};img.onerror=function(){el.firstChild.hidden=false;img.hidden=true;};img.src=src;}
+		else img.removeAttribute('src');
+	}
+	function rate4(el,v){
+		var r=v>0?+f1(v):0;
+		attr(el,'class','rating' +(r?' r' + Math.max(5,Math.min(8,Math.floor(r))):''));
+		txt(el,r?f1(r):'–');
+	}
+	function face4(img,id){
+		if(!img|| img._id===id)return;
+		img._id=id;img.hidden=true;img.onload=function(){img.hidden=img.naturalWidth<8;};
+		img.onerror=function(){img.hidden=true;};
+		if(id !=null)img.src='/img/face/' + id;else img.removeAttribute('src');
+	}
+	function condColor4(v){
+		return v>=90?'#2fae5a':v>=75?'#8fd14f':v>=60?'#f2c037':v>=45?'#f08a24':'#e0453a';
+	}
+	function ring4(el,v){
+		if(el._v===v)return;
+		el._v=v;
+		var arc=el.querySelectorAll('circle')[1],n=v==null?0:Math.max(0,Math.min(100,v));
+		el.style.setProperty('--st-fill',n + '%');
+		arc.setAttribute('stroke-dasharray',n + ' 100');
+		arc.setAttribute('stroke',condColor4(v));
+		txt(el.querySelector('b'),v==null?'–':Math.round(v));
+		attr(el,'aria-label',v==null?'체력 미확인':'체력 ' + Math.round(v)+ '%');
+	}
+	function meter4(el,v){
+		if(el._v===v)return;
+		el._v=v;
+		var bar=el.querySelector('i'),label=el.querySelector('b');
+		bar.style.width=(v==null?0:Math.max(0,Math.min(100,v)))+ '%';
+		bar.style.background=condColor4(v);
+		if(label)txt(label,v==null?'–':Math.round(v));
+		attr(el,'aria-label',v==null?'체력 미확인':'체력 ' + Math.round(v)+ '%');
+	}
+	function events4(m,minute,score){
+		var out=[],used=[0,0],slices=[m.cs,m.lcs].filter(function(x){return num4(x)!=null&& x>=0;});
+		var current=m.live&& !m.done&& slices.length?Math.min.apply(null,slices):null;
+		[m.hInc,m.aInc].forEach(function(list,side){
+			(list||[]).forEach(function(i){
+				if(!i|| !i.p|| /disallow|cancel|overturn|withdraw|no.?goal|miss|취소|무효|실축/i.test(i.type|| ''))return;
+				var k=Y.mcIncKind(i.type),t=Y.mcIncMin(i),added=/(\d+)\s*\+\s*(\d+)/.exec(i.time);
+				var label=added?added[1]+ '+' + added[2]:t;
+				if(added){
+					var afterBreak=+added[1]===45&&(/second|half.?time|후반|하프타임|extra|연장/i.test(m.period|| '')|| minute>60|| m.done);
+					t=+added[1]+ +added[2]/(afterBreak?100:1);
+				}
+				if(!/^(goal|og|yellow|red|sub)$/.test(k)|| t==null||(m.live&& !m.done&& minute !=null&& t>minute)||(current !=null&& num4(i.slice)!=null&& +i.slice>current))return;
+				var o=k==='og',home=!side,scorer=cleanName(i.p);
+				if(o){
+					var opposite=(home?m.aMen:m.hMen)||[],reserves=(home?m.aBench:m.hBench)||[];
+					if(!opposite.concat(reserves).some(p=>valid4(p)&& cleanName(p.name)===scorer))home=!home;
+				}
+				out.push({t:t,label:label,k:o?'goal':k,own:o,home:home,name:scorer,help:!o&& i.p2&& i.p2 !==i.p?cleanName(i.p2):''});
+			});
+		});
+		[m.hMen,m.aMen].forEach(function(list,side){
+			(list||[]).forEach(function(p){
+				if(!valid4(p))return;
+				var t=num4(p.on !=null?p.on:p._came&& p.x?p.x.MatchTime:null);
+				if(t>0&&(minute==null|| t<=minute)&& !out.some(function(e){return e.t===t&& e.k==='sub'&& e.name===cleanName(p.name);}))
+					out.push({t:t,k:'sub',home:!side,name:cleanName(p.name),help:''});
+			});
+		});
+		return out.sort(function(a,b){return a.t - b.t;}).filter(function(e){
+			return e.k !=='goal'|| ++used[e.home?0:1]<=+(e.home?score.hs:score.as);
+		});
+	}
+	function scorers4(ev,home){
+		var by=new Map();
+		ev.forEach(function(e){
+			if(e.home !==home)return;
+			var n=ppLast(e.name)+(e.own?' (자책)':'');
+			by.set(n,(by.get(n)|| '')+ ' ' + e.label + '′');
+		});
+		return Array.from(by).map(function(a){return a[0]+ a[1];}).join(' · ');
+	}
+	function spot4(p,q){
+		var raw=(p._came&& p._ps)|| posOf(p)|| p.pos||(q&&(q.bestPos|| q.pos))|| '';
+		var ps=String(raw).toUpperCase().split(/[ ,/]/)[0];
+		return ps==='MC'|| ps==='CM'?'CM':POS[ps]|| ps;
+	}
+	function group4(ps,off){
+		return off?5:ps==='GK'?0:/^(DM|M|CM|AM)/.test(ps)?2:/^(D|WB|SW)/.test(ps)?1:/^(F|ST|CF)/.test(ps)?3:4;
+	}
 
-  function fine4(ps) {
-    var p = String(ps || '').toUpperCase(); if (!p) return 99;
-    var line = /^GK/.test(p) ? 0 : /^SW/.test(p) ? 1 : /^(WB|LWB|RWB)/.test(p) ? 3 : /^(DM|CDM)/.test(p) ? 4 : /^(AM|CAM|LW$|RW$)/.test(p) ? 6 : /^(ST|F|CF)/.test(p) ? 7 : /^(D|CB|LB|RB)/.test(p) ? 2 : /^(M|CM|LM|RM)/.test(p) ? 5 : 9;
-    var e = p.charAt(p.length - 1), side = /^(LB|RB|LM|RM|LW|RW|LWB|RWB)$/.test(p) ? (p.charAt(0) === 'R' ? 0 : 2) : e === 'R' ? 0 : e === 'L' ? 2 : 1;
-    return line * 3 + side;
-  }
-  function byRating4(a, b) {
-    return (b.rating || 0) - (a.rating || 0) || (b.p.goals || 0) - (a.p.goals || 0) || (b.p.assists || 0) - (a.p.assists || 0);
-  }
-  function model4(d, m, mh, opp) {
-    var home = opp ? !mh : mh, list = ((home ? m.hMen : m.aMen) || []).filter(valid4), squad = new Map(), played = new Set();
-    function fullName(n) { return cleanName(n).normalize('NFC').trim().replace(/\s+/g, ' '); }
-    function faceId(p) {
-      var id = p && p.id != null ? String(p.id).trim() : '';
-      return id && !/^0+$/.test(id) ? id : null;
-    }
-    if (!opp) (d.squad || []).filter(valid4).forEach(function (q) {
-      var k = fullName(q.name);
-      if (k) squad.set(k, squad.has(k) ? null : q);
-    });
-    var men = list.map(function (p) { return Object.assign({}, p); });
-    try { men = Y.mcOrder(men, men.length, d).men; } catch (e) { }
-    var replaced = new Set(), unmatched = 0;
-    men.forEach(function (q) {
-      if (q._for) replaced.add(q._for);
-      else if (q.on != null || q._came || q._cameOn) unmatched++;
-    });
-    var missing = men.filter(p=>p.gone===true && !p.red && p.off==null && !replaced.has(p)).length;
-    function item(p) {
-      var name = cleanName(p.name), q = squad.get(fullName(p.name)), ps = spot4(p, q);
-      var off = p.off != null || (!p.red && (p._gone || p.gone === true));
-      var pending = false;
-      if (m.live && !m.done && p.off == null && !p.red) {
-        pending = p.gone === true && !replaced.has(p) && missing>unmatched;
-        if (pending || (p.gone !== true && +p.slot > 0)) off = false;
-      }
-      return { key: [home, name, p.no || ''].join('|'), p: p, name: name,
-        pos: ps, g: group4(ps, off), off: !!off, rating: num4(p.rating), cond: num4(p.cond),
-        pending: pending, fid: faceId(p) || faceId(q) };
-    }
-    var active = men.map(item).sort(function (a, b) { return a.g - b.g || (a.g < 5 ? fine4(a.pos) - fine4(b.pos) : 0); });
-    active.forEach(function (x) { played.add(x.name); });
-    var bench = ((home ? m.hBench : m.aBench) || []).filter(function (p) { return valid4(p) && !played.has(cleanName(p.name)); }).map(item);
-    var ranked = active.filter(function (x) { return x.rating > 0; }).sort(byRating4);
-    var minute = Y.mcMinute(m), score = Y.spoilSc ? Y.spoilSc(m) : m;
-    var ev = events4(home ? Object.assign({}, m, { hMen: men }) : Object.assign({}, m, { aMen: men }), minute, score);
-    var goalLog = new Set(), assistLog = new Set();
-    ((home ? m.hInc : m.aInc) || []).forEach(function (i) {
-      if (!i || !i.p || Y.mcIncKind(i.type) !== 'goal') return;
-      goalLog.add(cleanName(i.p)); if (i.p2) assistLog.add(cleanName(i.p2));
-    });
-    return { home: home, goalLog: goalLog, assistLog: assistLog, list: active, hasBench: Array.isArray(home ? m.hBench : m.aBench), bench: bench, ranked: ranked, minute: minute, score: score, ev: ev, goals: ev.filter(function (e) { return e.k === 'goal'; }) };
-  }
+	function fine4(ps){
+		var p=String(ps|| '').toUpperCase();if(!p)return 99;
+		var line=/^GK/.test(p)?0:/^SW/.test(p)?1:/^(WB|LWB|RWB)/.test(p)?3:/^(DM|CDM)/.test(p)?4:/^(AM|CAM|LW$|RW$)/.test(p)?6:/^(ST|F|CF)/.test(p)?7:/^(D|CB|LB|RB)/.test(p)?2:/^(M|CM|LM|RM)/.test(p)?5:9;
+		var e=p.charAt(p.length - 1),side=/^(LB|RB|LM|RM|LW|RW|LWB|RWB)$/.test(p)?(p.charAt(0)==='R'?0:2):e==='R'?0:e==='L'?2:1;
+		return line*3 + side;
+	}
+	function byRating4(a,b){
+		return(b.rating|| 0)-(a.rating|| 0)||(b.p.goals|| 0)-(a.p.goals|| 0)||(b.p.assists|| 0)-(a.p.assists|| 0);
+	}
+	function model4(d,m,mh,opp){
+		var home=opp?!mh:mh,list=((home?m.hMen:m.aMen)||[]).filter(valid4),squad=new Map(),played=new Set();
+		function fullName(n){return cleanName(n).normalize('NFC').trim().replace(/\s+/g,' ');}
+		function faceId(p){
+			var id=p&& p.id !=null?String(p.id).trim():'';
+			return id&& !/^0+$/.test(id)?id:null;
+		}
+		if(!opp)(d.squad||[]).filter(valid4).forEach(function(q){
+			var k=fullName(q.name);
+			if(k)squad.set(k,squad.has(k)?null:q);
+		});
+		var men=list.map(function(p){return Object.assign({},p);});
+		try{men=Y.mcOrder(men,men.length,d).men;}catch(e){}
+		var replaced=new Set(),unmatched=0;
+		men.forEach(function(q){
+			if(q._for)replaced.add(q._for);
+			else if(q.on !=null|| q._came|| q._cameOn)unmatched++;
+		});
+		var missing=men.filter(p=>p.gone===true&& !p.red&& p.off==null&& !replaced.has(p)).length;
+		function item(p){
+			var name=cleanName(p.name),q=squad.get(fullName(p.name)),ps=spot4(p,q);
+			var off=p.off !=null||(!p.red&&(p._gone|| p.gone===true));
+			var pending=false;
+			if(m.live&& !m.done&& p.off==null&& !p.red){
+				pending=p.gone===true&& !replaced.has(p)&& missing>unmatched;
+				if(pending||(p.gone !==true&& +p.slot>0))off=false;
+			}
+			return{key:[home,name,p.no|| ''].join('|'),p:p,name:name,
+				pos:ps,g:group4(ps,off),off:!!off,rating:num4(p.rating),cond:num4(p.cond),
+				pending:pending,fid:faceId(p)|| faceId(q)};
+		}
+		var active=men.map(item).sort(function(a,b){return a.g - b.g||(a.g<5?fine4(a.pos)- fine4(b.pos):0);});
+		active.forEach(function(x){played.add(x.name);});
+		var bench=((home?m.hBench:m.aBench)||[]).filter(function(p){return valid4(p)&& !played.has(cleanName(p.name));}).map(item);
+		var ranked=active.filter(function(x){return x.rating>0;}).sort(byRating4);
+		var minute=Y.mcMinute(m),score=Y.spoilSc?Y.spoilSc(m):m;
+		var ev=events4(home?Object.assign({},m,{hMen:men}):Object.assign({},m,{aMen:men}),minute,score);
+		var goalLog=new Set(),assistLog=new Set();
+		((home?m.hInc:m.aInc)||[]).forEach(function(i){
+			if(!i|| !i.p|| Y.mcIncKind(i.type)!=='goal')return;
+			goalLog.add(cleanName(i.p));if(i.p2)assistLog.add(cleanName(i.p2));
+		});
+		return{home:home,goalLog:goalLog,assistLog:assistLog,list:active,hasBench:Array.isArray(home?m.hBench:m.aBench),bench:bench,ranked:ranked,minute:minute,score:score,ev:ev,goals:ev.filter(function(e){return e.k==='goal';})};
+	}
 
-  var meterHtml4 = '<span class="meter"><i></i></span>';
-  function part4(cls, html, tag) {
-    var el = document.createElement(tag || 'div'); el.className = cls; el.innerHTML = html;
-    if (tag === 'button') el.type = 'button';
-    return el;
-  }
-  function stats4(x) {
-    var p = x.p, v = p.x || {}, line = [], details = [];
-    var pair = function (a, b) { return num4(a) != null && b > 0 ? a + ' / ' + b : ''; };
-    var air = pair(p.aerialOk != null ? p.aerialOk : v.AerialDuelsCompleted, p.aerial != null ? p.aerial : v.AerialDuelsAttempted);
-    var pass = pair(p.passesOk, p.passes), accuracy = pass && pct(p.passesOk, p.passes) + '%';
-    var shot = p.shots > 0 && num4(p.onTarget) != null ? p.shots + ' / ' + p.onTarget : '';
-    var xg = f2(numOf(p, 'xg'));
-    function add(label, value, summary) {
-      if (value == null || value === '' || value === false) return;
-      line.push([label, value, summary != null ? summary : label + ' ' + value]);
-    }
-    if (x.pending) add('출전 상태', '확인 중');
+	var meterHtml4='<span class="meter"><i></i></span>';
+	function part4(cls,html,tag){
+		var el=document.createElement(tag|| 'div');el.className=cls;el.innerHTML=html;
+		if(tag==='button')el.type='button';
+		return el;
+	}
+	function stats4(x,paired){
+		var p=x.p,v=p.x||{},line=[],details=[];
+		var pair=function(a,b){return num4(a)!=null&& b>0?a + ' / ' + b:'';};
+		var air=pair(p.aerialOk !=null?p.aerialOk:v.AerialDuelsCompleted,p.aerial !=null?p.aerial:v.AerialDuelsAttempted);
+		var pass=pair(p.passesOk,p.passes),accuracy=pass&& pct(p.passesOk,p.passes)+ '%';
+		var shot=p.shots>0&& num4(p.onTarget)!=null?p.shots + ' / ' + p.onTarget:'';
+		var xg=f2(numOf(p,'xg'));
+		function add(label,value,summary){
+			if(value==null|| value===''|| value===false)return;
+			line.push([label,value,summary !=null?summary:label + ' ' + value]);
+		}
+		if (x.pending) add('출전 상태', '확인 중');
     if (x.off || p._came || p.on != null) {
       var label = x.off ? '교체 아웃' : '교체 투입', t = subTime4(x, x.off);
       if (t > 0) add(label, t + '′', label);
@@ -577,7 +584,8 @@
     if (x.pos && details[0] && details[0][0] !== '포지션') spare.push(['포지션', x.pos]);
     if (p.no > 0) spare.push(['등번호', p.no]);
     if (!details.length && !spare.length) spare.push(['경기 기록', '–']);
-    return { line: line.slice(0, 2).map(function (s) { return s[2]; }), details: details.concat(spare).slice(0, 4) };
+    const brief=paired?line.filter(([k])=>k!=='슛'&&!k.startsWith('패스 ')).slice(0,1):line.slice(0,2);
+    return { line: brief.map(s=>s[2]), details: details.concat(spare).slice(0, 4) };
   }
   function subTime4(x, off) {
     var p = x.p, t = num4(p[off ? 'off' : 'on']);
@@ -646,7 +654,7 @@
   function newEntry4(ov) {
     var node = part4('entry', '<button type="button" class="row"><span class="kit"></span><span class="fc"><img alt="" hidden></span>' +
       '<span class="name"><span class="name-line"><b><span></span></b><span class="badges">' + '<span></span>'.repeat(3) + '</span></span>' +
-      '<small><span></span></small></span>' +
+      '<small><span></span></small></span><span class="pp-pair" hidden><i></i><i></i></span>' +
       '<span class="ga g"><b>–</b></span><span class="ga a"><b>–</b></span>' +
       '<span class="stm"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.9" stroke="#383e4a"/><circle cx="10" cy="10" r="8.9" pathLength="100" stroke-dasharray="0 100"/></svg><b></b></span><span class="rating"></span></button>' +
       '<div class="extra"></div><div class="detail">' + '<span><b></b><small></small></span>'.repeat(4) + '<button type="button" class="card" data-act="card" hidden>선수 카드 ›</button></div>');
@@ -657,7 +665,7 @@
     var p = x.p, q = function (s) { return node.querySelector(s); };
     node._x = x;
     node.classList.toggle('off', x.off || !!p.red);
-    var b = q('.row'), chips = q('.badges'), marks = bench ? [] : marks4(x, model, cols, q), stats = stats4(x);
+    var b = q('.row'), chips = q('.badges'), marks = bench ? [] : marks4(x, model, cols, q), stats = stats4(x,model.pair);
     if (bench) { visible(q('.ga.g'), false); visible(q('.ga.a'), false); }
     var info = stats.line.length ? ' · ' + stats.line.join(' · ') : '';
     var last = model.ev[model.ev.length - 1];
@@ -669,10 +677,20 @@
     face4(q('.fc img'), x.fid);
     var bodyW = bench || !cols.includes('body') ? '' : String(p.body || p.perf || '').trim(); if (/^(보통|normal|average)$/i.test(bodyW)) bodyW = '';
     var bodyFull = bodyW; if (Array.from(bodyW).length > 8) bodyW = '';
+    if(node._ov){
+      const pair=q('.pp-pair');
+      visible(pair,model.pair);
+      if(model.pair){
+        const rate=num4(p.passesOk)!=null&&p.passes>0&&p.passesOk>=0&&p.passesOk<=p.passes?Math.round(100*p.passesOk/p.passes):null;
+        txt(pair.firstChild,num4(p.shots)??'–');
+        txt(pair.lastChild,rate??'–');
+        if(pair.rate!==rate){pair.rate=rate;pair.style.setProperty('--rate',(rate||0)+'%');}
+      }
+    }
     var displayName = x.name;
-    if (node._ov && !bench && !selected && (displayName.length > 18 || (displayName.length > 11 && /[가-힣]/.test(displayName)))) {
+    if (node._ov && !bench && !selected && (displayName.length > (model.pair ? 13 : 18) || (displayName.length > 11 && /[가-힣]/.test(displayName)))) {
       var family = ppLast(x.name);
-      if (family && family !== x.name) displayName = family.length > 16 ? family : Array.from(x.name)[0] + '. ' + family;
+      if (family && family !== x.name) displayName = family.length>16||model.pair&&marks.length ? family : Array.from(x.name)[0] + '. ' + family;
     }
     attr(b, 'title', [x.name, (x.pos || '–') + info].concat(marks.map(function (m) { return m[1]; })).concat(bodyFull ? [bodyFull] : []).join(' · '));
     txt(q('.name b span'), displayName); txt(q('small span'), (info + (bodyW ? ' · ' + bodyW : '')).replace(/^ · /, ''));
@@ -867,7 +885,7 @@
       '<span class="col-hd note"></span>' +
       '<div class="tools" hidden><button data-act="off"></button><button data-act="team"></button><button data-act="pick">항목</button>' +
       (ov ? '<button data-act="fold"></button><slot></slot>' : '') + '<button class="back" data-act="tools">돌아가기</button></div></div>' +
-      '<button class="col-hd cols" data-tab="1" title="평점순 정렬 전환"><b>자리</b><b>선수</b><b>골</b><b>도움</b><b>체력</b><b>평점</b><span></span></button>' +
+      '<button class="col-hd cols" data-tab="1" title="평점순 정렬 전환"><b>자리</b><b>선수<span class="pp-pair" hidden><i>슈팅</i><i>패스%</i></span></b><b>골</b><b>도움</b><b>체력</b><b>평점</b><span></span></button>' +
       '<div class="body"><div class="reserves" hidden><div class="bench-summary"><span>대기 선수<b></b></span><span>교체 가능<b></b></span><span>남은 기회<b></b></span></div></div><div class="entries"></div>' +
       '<div class="pitch" hidden><svg preserveAspectRatio="none" class="p-lines" viewBox="0 0 350 366" width="350" height="366" aria-hidden="true"><path fill="#183127" d="M0 0h350v73H0zm0 146h350v74H0zm0 147h350v73H0z"/><g fill="none" stroke="#385949" stroke-width="1.25"><path d="M12 10H338V356H12Z M12 183H338 M93 10V68H257V10 M93 356V298H257V356 M136 10V31H214V10 M136 356V335H214V356"/><path d="M148 68Q175 98 202 68 M148 298Q175 268 202 298"/><circle cx="175" cy="183" r="36"/><circle cx="175" cy="183" r="2" fill="#385949"/></g></svg></div><div class="empty"></div>' +
       '<div class="tier-bar" hidden><span><i class="r8"></i>8.0 이상</span><span><i class="r7"></i>7.0–7.9</span><span><i class="r6"></i>6.0–6.9</span><span><i class="r5"></i>6.0 미만</span></div></div>' +
@@ -1056,6 +1074,12 @@
     txt(q('[data-tab="0"] span'), ' ' + playing.length);
     txt(q('[data-tab="3"] span'), model.hasBench ? ' ' + model.bench.length : '');
     var head = q('[data-tab="1"]'), any = false;
+    // Keep the chosen columns. Only supplement the default live board.
+    const pair=v.ov&&!bench&&c.cols.length===DEF.length&&DEF.every(k=>c.cols.includes(k))
+      && playing.some(x=>x.p.passes>0||num4(x.p.shots)!=null);
+    visible(head.querySelector('.pp-pair'),pair);
+    model.pair=pair;
+    v.box.classList.toggle('extraPair',pair);
     DEF.forEach(function (key, i) {
       var on = c.cols.includes(key);
       visible(head.children[i + 2], on); any = any || on;

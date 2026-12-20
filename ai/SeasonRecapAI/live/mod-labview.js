@@ -675,7 +675,9 @@
       (q.group==='player'?'<p>선수 탭에서는 시즌 기록과 두 선수의 90분당 값을, 분석 데스크에서는 출전 시간과 평점을 나란히 볼 수 있어요.</p>':
       upcoming.length?gridTable(['날짜','상대','장소'],upcoming.map(g=>[g.date?md(g.date):'–',g.opp,g.home===true?'홈':g.home===false?'원정':'–'])):'<p>예정된 경기가 없어요. 지금까지의 팀 기록은 카드 덱에 있어요.</p>')+
       '<button type="button" class="dl-link" data-labtab="'+(q.group==='player'?'player':q.group==='race'?'race':'team')+'">'+(q.group==='player'?'선수 비교':q.group==='race'?'리그 레이스':'카드 덱')+' 열기　›</button></section>';
-    return summary(d)+'<div class="dl-grid'+(more?'':' dl-short')+'">'+nav+graph+detail+more+extra+'</div>';
+    const block=summary(d),at=block.indexOf('<div class="ld5-overview">');
+    const body='<div class="dl-grid'+(more?'':' dl-short')+'">'+nav+graph+detail+more+extra+'</div>';
+    return at<0?block+body:block.slice(0,at)+'<div class="ds-lab">'+body+block.slice(at)+'</div>';
   }
   function changeTab(t) {
     state.labTab=t;

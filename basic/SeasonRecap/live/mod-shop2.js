@@ -1272,6 +1272,11 @@
       const prev=!!root.querySelector('.ys2-veil');
       artSize.disconnect();
       root.innerHTML=page(v);
+      // A first visit can finish drawing before the shared popup module is ready.
+      if (v.view==='home') {
+        if (Y.charts?.popup) Y.charts.popup(root,v);
+        else root._pp6Home={home:v.home,wishCount:v.wishCount,overrides:v.overrides};
+      } else root._pp6Home=null;
       for(const svg of root.querySelectorAll('.s2a-art > svg'))artSize.observe(svg);
       if(v.view==='custom'&&S.eq('jar'))firstWear.jar(root.querySelector('.sh-inc-a'));
       const next=root.querySelector('.ys2-grid');

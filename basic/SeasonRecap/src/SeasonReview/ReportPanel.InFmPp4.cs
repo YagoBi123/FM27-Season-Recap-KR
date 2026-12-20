@@ -2305,10 +2305,13 @@ namespace SeasonReview
                 SetPpText(v.Stat[n], ref v.StatsCache[n], digits ? PpTabDigits(stat.Replace("/", " / "), "0.57em") : stat);
                 SetPpText(v.StatTitle[n], ref v.TitleCache[n], title);
             }
-            Add("슛 / 유효", PpFour.Stat(p, 0));
+            string Rate(string label, int part, int total) => total > 0 && part >= 0 && part <= total
+                ? label + " " + (int)Math.Round(100d * part / total, MidpointRounding.AwayFromZero) + "%"
+                : label;
+            Add(Rate("슛/유효", p.OnTarget, p.Shots), PpFour.Stat(p, 0));
             Add("개인 xG", PpFour.Stat(p, 1));
             Add(P4Pass(p) ?? "패스", PpFour.Stat(p, 2));
-            Add("공중 경합", PpFour.Stat(p, 3));
+            Add(Rate("공중볼", p.AerialOk, p.Aerial), PpFour.Stat(p, 3));
             if (used == 0)
             {
                 Add("포지션", pos, false);

@@ -33,13 +33,13 @@ html.overlay #ovRoot .ov-move{flex-wrap:wrap;gap:4px!important;
 & button{padding-inline:4px!important;margin-inline:0!important}
 .ov-lines button{height:24px;line-height:16px;padding-block:3px}
 >span:first-child{flex:1 0 140px;word-break:keep-all}}
-html.overlay.chatwin #ovRoot #ovStrip.ov-strip{display:grid;grid-template-columns:58px repeat(auto-fit,minmax(94px,1fr))}
+html.overlay.chatwin #ovRoot #ovStrip.ov-strip{display:grid;grid-template-columns:58px repeat(auto-fit,minmax(122px,1fr))}
 ${strip} .ov-tag{grid-row:span 2;min-width:0!important;padding-inline:2px;gap:3px}
 ${strip} .ov-st{padding:3px 5px}
 ${strip} .ov-st small{font-size:13px;color:#d6e0f3}
 ${strip} .ov-st>div{gap:3px}${strip} .ov-st em{min-width:8px}
 ${strip} .ov-st :is(b,span){min-width:max-content}
-@container (max-width:400px){${strip} .ov-st{padding-block:1px;line-height:16px}}
+@container(max-width:400px){${strip} .ov-st{padding-block:1px;line-height:16px}}
 
 html[data-y7skin=yagobi-seven] body:not(.ysw-ovset,.ysw-ovchat,.ysw-ovtop,.ysw-cap,.ysw-ovgoal,[class*="ysk-ovset-"],[data-ys-top],[data-ys-other],[data-ys-cap],[data-ys-goal]) #ovRoot{
 :is(.ovf-h,.pn4-tag,.gw-band,.ov-coach:not(.skn)){box-shadow:inset 3px 0 #ffbd26}
@@ -47,19 +47,18 @@ html[data-y7skin=yagobi-seven] body:not(.ysw-ovset,.ysw-ovchat,.ysw-ovtop,.ysw-c
 .ovf-h,.pn4-head{background:var(--y7-w-band)}
 .ovf-rl .fc-m:not(.don,.sys):nth-child(even){background:#ffffff07}
 .ovf-pin:not(.skn){border-left-color:#ffbd26}
-.pn4-list b,.gw-sc b{font-variant-numeric:tabular-nums}
+.pn4-list b,.gw-sc b,.cl-card .cl-top{font-variant-numeric:tabular-nums}
 .pn4-tag{border-radius:0;box-shadow:inset -4px 0 #ffbd26}
 .pn4-list>*:nth-child(even){background-color:#fff1}
 .cl-card:not(.cl-c){border-radius:3px;box-shadow:inset 4px 0 #ffbd26}
-.cl-card .cl-top{font-variant-numeric:tabular-nums}
 .gw-sc b{color:#ffda75}
 .gw-concede b{color:#ffde87}
 .gw-concede span{color:#edf2ff}
 .gw-concede{background:linear-gradient(110deg,#6d2638 38%,#142035 38%)!important;box-shadow:inset 4px 0 #ff827f}
 }
 html.y7-window[data-y7skin=yagobi-seven] body:not(.ysw-ovset,.ysw-ovchat,[data-ys-top],.ysw-ovtop) #ovRoot #ovStrip.ov-strip{
-  background:#161b25!important;color:#f6f8fc!important;font-variant-numeric:tabular-nums;border:0;box-shadow:inset 0 -1px #394354;
- .ov-tag{background:#2b3548!important;color:#ffce55!important;justify-content:center;font-weight:850;padding-right:5px;clip-path:polygon(0 0,100% 0,85% 100%,0 100%)}
+background:#161b25!important;color:#f6f8fc!important;font-variant-numeric:tabular-nums;border:0;box-shadow:inset 0 -1px #394354;
+ .ov-tag{background:var(--y7-w-band)!important;color:#ffce55!important;justify-content:center;font-weight:850;padding-right:5px;clip-path:polygon(0 0,100% 0,85% 100%,0 100%)}
  .ov-tag i{width:5px;height:5px;background:#ff8a91}
  .ov-st{border-color:#354154}
  .ov-st small{font-size:12px;color:#cbd7e5!important;letter-spacing:0}

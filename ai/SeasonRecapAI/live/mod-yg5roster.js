@@ -5,10 +5,27 @@
   const chosen=root=>root.querySelector('.yd-person[aria-pressed=true]');
   const reveal=root=>chosen(root)?.scrollIntoView({block:'nearest'});
   let current=[],caption='',byContract=false,selected,hk='',hd=0;   // hk/hd: header sort (jacob 12-20: 기본 → 많은 게 위 → 적은 게 위 → 기본)
+  function anchor(key) {
+    return ()=>{
+      const root=document.getElementById('y5Desk');
+      if(!root?.classList.contains('yd-team'))return;
+      const match=rows(Y.state.data.squad).filter(x=>x.id&&String(x.id)===key);
+      if(match.length!==1)return;
+      const row=()=>[...root.querySelectorAll('.yd-person[data-pick]')].filter(b=>b.dataset.pick===key);
+      const found=row();
+      if(found.length!==1)return;
+      if(found[0].getAttribute('aria-pressed')!=='true'){pick(key);redraw();}
+      const b=row()[0];
+      b?.focus({preventScroll:true});
+      b?.scrollIntoView({block:'center',behavior:'instant',container:'nearest'});
+    };
+  }
   function click(root,b,a,target) {
     if(a.pick){
       const cell=target?.closest('.yd-person>span');
       selected=cell?{id:a.pick,contract:cell===b.lastElementChild?true:cell===b.firstElementChild?byContract:false}:null;
+      const one=current.filter(p=>p.id&&String(p.id)===a.pick);
+      Y.mods.yg5.row=one.length===1?anchor(a.pick):null;
       pick(a.pick);
       const focus=document.activeElement===b;
       redraw();
@@ -43,6 +60,11 @@
         const n=e.key==='ArrowDown'?e.target.nextElementSibling:e.key==='ArrowUp'?e.target.previousElementSibling:null;
         if(n?.dataset.pick){e.preventDefault();n.click();chosen(root)?.focus({preventScroll:true});}
       };
+      root.oninput=e=>{
+        if(!e.target.matches('.ds-roster-find'))return;
+        const q=e.target.value.trim().toLowerCase();
+        for(const b of root.querySelectorAll('.yd-person[data-pick]'))b.hidden=![...b.children].slice(0,2).some(x=>x.textContent.toLowerCase().includes(q));
+      };
       root.onchange=e=>{
         if(!e.target.matches('.yd-sort'))return;
         hk='';hd=0;setOrder(e.target.value);
@@ -64,7 +86,8 @@
     const labels={apps:'출전 많은 순',rating:'평점 높은 순',goals:'득점 많은 순',points:'공격 P 높은 순',minutes:'출전 시간순',contract:'계약 만료순'};
     const sort='<select aria-label="명단 정렬" class="yd-sort">'+Object.entries(labels).map(([k,v])=>'<option value="'+k+'"'+(order===k?' selected':'')+'>'+v+'</option>').join('')+'</select>';
     let sorted=ps.slice().sort((a,b)=>val(b)-val(a)||(+b.apps||0)-(+a.apps||0)||points(b)-points(a));
-    const head=['선수','위치','나이','출전','골','도움','출전 시간','평점','계약 만료'], keys=['','','age','apps','goals','assists','minutes','rating','contract'];
+    const rich=document.documentElement.dataset.y7skin==='yagobi-seven';
+    const head=['선수','위치','나이','출전','골','도움','출전 시간','평점','계약 만료',...rich?['선발','공격P/경기','주급']:[]], keys=['','','age','apps','goals','assists','minutes','rating','contract'];
     const hv={age:p=>num(p.age),apps:p=>num(p.apps),goals:p=>num(p.goals),assists:p=>num(p.assists),minutes:p=>p.minutes>0?+p.minutes:null,rating:p=>num(grade(p)),contract:p=>active(p)?Date.parse(p.contract):null};
     if(hk&&hv[hk]){const f=hv[hk];sorted=sorted.sort((a,b)=>{const x=f(a),y=f(b);return x==null?(y==null?0:1):y==null?-1:hd===1?y-x:x-y;});}
     const capNow=hk?head[keys.indexOf(hk)]+(hd===1?' 많은 순':' 적은 순'):labels[order];
@@ -81,9 +104,9 @@
       const r=x===p,g=grade(x);
       return '<button type="button" class="yd-person" aria-pressed="'+r+'" data-pick="'+esc(id(x))+'" title="'+esc(x.name)+'">'+
         grid(['<i>'+esc(x.number)+'</i> '+esc(x.name)+(x.injured?' ✚':''),esc(x.pos),fmt(x.age),fmt(x.apps),fmt(x.goals),fmt(x.assists),
-        '<span class="yd-min">'+bar(x.minutes,max)+(x.minutes>0?fmt(x.minutes):'—')+'</span>',seven&&g!=='—'?'<b class="g7-rate" style="--share:'+Math.round(x.rating*10)+'%">'+g+'</b>':g,esc(expiry(x))])+'</button>';
+        '<span class="yd-min">'+bar(x.minutes,max)+(x.minutes>0?fmt(x.minutes):'—')+'</span>',seven&&g!=='—'?'<b class="g7-rate" style="--share:'+Math.round(x.rating*10)+'%">'+g+'</b>':g,esc(expiry(x)),...rich?[fmt(x.starts),x.apps>0&&num(x.goals)!=null&&num(x.assists)!=null?(points(x)/x.apps).toFixed(2):'—',esc(x.wageText)]:[]])+'</button>';
     }).join('');
-    const left=box('roster',1,'1군 명단',(sorted.indexOf(p)+1)+' / '+ps.length+'명 '+sort+btn('data-source','전체 표'),list);
+    const left=box('roster',1,'1군 명단',(sorted.indexOf(p)+1)+' / '+ps.length+'명 '+(rich?'<input class="ds-roster-find" type="search" placeholder="이름·위치" aria-label="명단에서 찾기">':'')+sort+btn('data-source','전체 표'),list);
     const shirt='<svg class="y5-shirt" viewBox="0 0 126 125" aria-hidden="true"><path d="M42 5L11 16 1 48 25 57 29 45V119H97V45L101 57 125 48 115 16 84 5Q63 25 42 5Z" fill="var(--yd-club)" stroke="currentColor" stroke-width="2"/><path d="M32 9V113M47 12V113M79 12V113M94 9V113" stroke="#fff" opacity=".3" stroke-width="6"/><path d="M42 5Q63 35 84 5M4 43L25 51M122 43L101 51" fill="none" stroke="currentColor" stroke-width="4"/><text x="63" y="78" text-anchor="middle" fill="white" stroke="#151e2e" stroke-width="5" paint-order="stroke" font-size="45" font-weight="900">'+esc(p.number)+'</text></svg>';
     const bio='<div class="yd-bio">'+shirt+'<div><span>'+esc(d.club)+'　 /　'+esc(p.pos)+'</span><strong>'+esc(p.name)+'</strong><span>'+fmt(p.age)+'세　·　'+(p.injured?'부상 표시':'부상 표시 없음')+'</span>'+
       '<span class="yd-piece">공격 기여　'+(p.apps>0&&num(p.goals)!=null&&num(p.assists)!=null?(points(p)/p.apps).toFixed(2)+' P / 경기':'집계 대기')+'</span></div></div>';

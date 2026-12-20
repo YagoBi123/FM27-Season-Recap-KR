@@ -136,7 +136,9 @@ namespace SeasonReview
                 SetHtDisplay(_htStatRows[i], true);
                 _htStatName[i].style.backgroundColor = new StyleColor(i == proof ? look.Accent : Color.clear);
                 _htStatName[i].style.color = new StyleColor(i == proof ? look.OnAccent : look.Dim);
-                SetHtText(_htStatName[i], ref _htNameCache[i], ground && !stat.Any ? def.Label + " · 기록 대기" : def.Label);
+                string caption = ground && !stat.Any ? def.Label + " · 기록 대기" : def.Label;
+                if (look.Broadcast7) caption = ChartStatGap(stat, ShortenLookBStatLabel(def.Label), compact: true);
+                SetHtText(_htStatName[i], ref _htNameCache[i], caption);
                 SetHtText(_htStatHome[i], ref _htHomeCache[i], ground && !stat.Any ? "" : StatSide(stat, true));
                 SetHtText(_htStatAway[i], ref _htAwayCache[i], ground && !stat.Any ? "" : StatSide(stat, false));
                 _htStatHome[i].style.color = new StyleColor(c.MineHome && stat.HomeLead ? look.Accent : look.Text);
@@ -184,7 +186,7 @@ namespace SeasonReview
 
         private static string HtAdvice(LiveMatch.Detail d, int proof, bool mineHome)
         {
-            if (proof < 0) return "양 팀 비교 기록 미집계";
+            if (proof < 0) return "양 팀 기록이 들어오면 전반을 비교해요";
             var pair = HtStatOf(d, proof);
             string us = StatSide(pair, mineHome), them = StatSide(pair, !mineHome);
             string verdict = us == them ? "동일" : (pair.Home > pair.Away) == mineHome ? "우리 우세" : "상대 우세";
@@ -195,6 +197,18 @@ namespace SeasonReview
         {
             var def = HtStatDefs[i];
             return LiveMatch.ReadStat(d?.hStats, d?.aStats, def.Key1, def.Key2, (byte)(def.Kind == 1 ? 2 : 0), def.Kind == 2);
+        }
+
+        // Compare the rounded values the reader actually sees. A percentage
+        // difference is in points. Keep the original sides on very narrow rows.
+        private static string ChartStatGap(in LiveMatch.StatSnap pair, string label, bool compact = false)
+        {
+            if (!pair.Both || pair.Home < 0 || pair.Away < 0 || label.Length > 3 ||
+                !double.IsFinite(pair.Home) || !double.IsFinite(pair.Away)) return label;
+            double h = Math.Round(pair.Home, pair.Decimals), a = Math.Round(pair.Away, pair.Decimals);
+            double gap = Math.Abs(h - a);
+            if (gap >= 1000 || (compact && (pair.Decimals > 0 || gap >= 100))) return label;
+            return label + " 차" + FormatStatNumber(gap, pair.Decimals, false) + (pair.Percent ? "p" : "");
         }
 
         // The same scale in the live board, halftime, result and recap.
@@ -252,6 +266,8 @@ namespace SeasonReview
         {
             string value = m.rating is double rv && rv > 0 ? rv.ToString("0.0", CultureInfo.InvariantCulture) : "";
             if (m.cond.HasValue) value += (value.Length > 0 ? " · " : "") + m.cond.Value.ToString(CultureInfo.InvariantCulture) + "%";
+            if (m.shots > 0 && m.onTarget >= 0 && m.onTarget <= m.shots && !(showCard && m.yellow))
+                value += (value.Length > 0 ? " · " : "") + $"유효 {m.onTarget}/{m.shots}";
             return showCard && m.yellow ? (value.Length > 0 ? "경고 · " + value : "경고") : value;
         }
 

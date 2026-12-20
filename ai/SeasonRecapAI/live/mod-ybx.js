@@ -1,40 +1,40 @@
 /* YagoBet · virtual coins only. mod-fanchat owns payments and persistence.
    A slip uses one joint score model. Each career stores its own slips, even with a shared wallet.
    Only the window holding the store may settle, once per item and never during replay. */
-(function () {
-  'use strict';
-  var Y = window.YG; if (!Y) return; Y.mods = Y.mods || {}; if (Y.mods.ybx) return;
-  var H = Y.ybx_; if (!H) return;
-  var esc = Y.esc, PER = 1000, K = '|';
-  var won = H.won, wonN = H.wonN;
-  function S() { return H.shop(); }
-  function D() { return Y.state && Y.state.data; }
-  function day() { return H.day(); }
-  function dn(x) { return H.dayN(x); }
-  function ck() { try { return String(H.ck() || '_'); } catch (e) { return '_'; } }
-  function hash(t) { var h = 0; t = String(t); for (var i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return Math.abs(h); }
-  function rng(seed) { var x = hash(seed) || 1; return function () { x = (x * 1103515245 + 12345) & 0x7fffffff; return x / 0x7fffffff; }; }
-  function odd(p, m) { return Math.max(1.05, Math.round((m || 0.92) / Math.max(0.004, p) * 100) / 100); }
-  function save(s) { s.rev = Date.now(); H.save(); }
-  function fresh() { H.merge(); return S(); }   // Fable: read the other window's copy right before any write
-  function on() { return !!(H.cfg().pred && !H.noPay()); }
+(function(){
+'use strict';
+var Y=window.YG;if(!Y)return;Y.mods=Y.mods ||{};if(Y.mods.ybx)return;
+var H=Y.ybx_;if(!H)return;
+var esc=Y.esc,PER=1000,K='|';
+var won=H.won,wonN=H.wonN;
+function S(){return H.shop();}
+function D(){return Y.state && Y.state.data;}
+function day(){return H.day();}
+function dn(x){return H.dayN(x);}
+function ck(){try{return String(H.ck()|| '_');}catch(e){return '_';}}
+function hash(t){var h=0;t=String(t);for(var i=0;i<t.length;i++)h=(h*31 + t.charCodeAt(i))| 0;return Math.abs(h);}
+function rng(seed){var x=hash(seed)|| 1;return function(){x=(x*1103515245 + 12345)& 0x7fffffff;return x / 0x7fffffff;};}
+function odd(p,m){return Math.max(1.05,Math.round((m || 0.92)/ Math.max(0.004,p)*100)/ 100);}
+function save(s){s.rev=Date.now();H.save();}
+function fresh(){H.merge();return S();}   // Fable: read the other window's copy right before any write
+  function on(){return !!(H.cfg().pred && !H.noPay());}
   // per-career maps (shared wallet mode: two careers never see each other's slips)
-  function mGet(s, k) { var m = s && s[k]; if (!m || typeof m !== 'object' || m.legs || m.side) return null; return m[ck()] || null; }
-  function mSet(s, k, v) { if (!s[k] || typeof s[k] !== 'object' || s[k].legs || s[k].side) s[k] = {}; if (v == null) delete s[k][ck()]; else s[k][ck()] = v; }
-  function mObj(s, k) { var o = mGet(s, k); if (!o) { o = {}; mSet(s, k, o); } return o; }
+  function mGet(s,k){var m=s && s[k];if(!m || typeof m !=='object' || m.legs || m.side)return null;return m[ck()]|| null;}
+function mSet(s,k,v){if(!s[k]|| typeof s[k]!=='object' || s[k].legs || s[k].side)s[k]={};if(v==null)delete s[k][ck()];else s[k][ck()]=v;}
+function mObj(s,k){var o=mGet(s,k);if(!o){o={};mSet(s,k,o);}return o;}
 
   // ── our match model: goals a game from the table (both rows needed: a cup tie against another league has no market) ──
-  function ourGame(d) {
-    var C = H.C(), m = d && d.liveMatch && d.liveMatch.match, nx = H.nextAny(d), T = (d && d.table) || [];
-    var me = T.filter(function (r) { return r.mine; })[0], live = !!(m && m.live && C && C.id);
-    var opp = live ? (m.mineHome != null ? (m.mineHome ? m.away : m.home) : m.home === d.club ? m.away : m.home) : nx && nx.opp, home = live ? (m.mineHome != null ? !!m.mineHome : m.home === d.club) : !!(nx && nx.home);
-    var op = T.filter(function (r) { return !r.mine && (r.team === opp || H.short(r.team) === H.short(opp || '')); })[0];
-    var sq = (d.squad || []).filter(function (p) { return p && !p.injured && (p.apps || 0) >= 3 && (p.goals || 0) > 0; }).sort(function (a, b) { return (b.goals || 0) - (a.goals || 0); })[0];
-    return { day: live ? String(m.date || '').slice(0, 10) : nx ? String(nx.date).slice(0, 10) : '', opp: opp || '', home: home, me: me, op: op, top: sq || null, live: live, nx: nx, league: live ? !!op : !!(nx && nx.league) };
-  }
-  function mus(g) { var pg = function (r, k) { return ((r && r[k]) || 0) + 1.3 * 4 > 0 && r ? (((r[k] || 0) + 1.3 * 4) / ((r.played || 0) + 4)) : 1.3; };   // Fable: pulled toward 1.3 early in the season
-    var u = (pg(g.me, 'gf') + pg(g.op, 'ga')) / 2 + (g.home ? 0.12 : -0.05), t = (pg(g.op, 'gf') + pg(g.me, 'ga')) / 2 + (g.home ? -0.05 : 0.12);
-    return { u: Math.max(0.35, Math.min(3.2, u)), t: Math.max(0.3, Math.min(3.2, t)) }; }
+  function ourGame(d){
+var C=H.C(),m=d && d.liveMatch && d.liveMatch.match,nx=H.nextAny(d),T=(d && d.table)||[];
+var me=T.filter(function(r){return r.mine;})[0],live=!!(m && m.live && C && C.id);
+var opp=live?(m.mineHome !=null?(m.mineHome?m.away:m.home):m.home===d.club?m.away:m.home):nx && nx.opp,home=live?(m.mineHome !=null?!!m.mineHome:m.home===d.club):!!(nx && nx.home);
+var op=T.filter(function(r){return !r.mine &&(r.team===opp || H.short(r.team)===H.short(opp || ''));})[0];
+var sq=(d.squad ||[]).filter(function(p){return p && !p.injured &&(p.apps || 0)>=3 &&(p.goals || 0)>0;}).sort(function(a,b){return(b.goals || 0)-(a.goals || 0);})[0];
+return{day:live?String(m.date || '').slice(0,10):nx?String(nx.date).slice(0,10):'',opp:opp || '',home:home,me:me,op:op,top:sq || null,live:live,nx:nx,league:live?!!op:!!(nx && nx.league)};
+}
+function mus(g){var pg=function(r,k){return((r && r[k])|| 0)+ 1.3*4>0 && r?(((r[k]|| 0)+ 1.3*4)/((r.played || 0)+ 4)):1.3;};   // Fable: pulled toward 1.3 early in the season
+    var u=(pg(g.me,'gf')+ pg(g.op,'ga'))/ 2 +(g.home?0.12:-0.05),t=(pg(g.op,'gf')+ pg(g.me,'ga'))/ 2 +(g.home?-0.05:0.12);
+return{u:Math.max(0.35,Math.min(3.2,u)),t:Math.max(0.3,Math.min(3.2,t))}; }
   function pmf(l, k) { var p = Math.exp(-l); for (var i = 1; i <= k; i++) p *= l / i; return p; }
   function cmb(n, k) { var r = 1; for (var i = 1; i <= k; i++) r = r * (n - k + i) / i; return r; }
   // one score grid for every leg: R 결과 (w d l, ours) · G 총 골 (u ≤2, o ≥3) · S 득점왕 (1 ≥1골, 2 ≥2골) · CS 무실점 (y n)
@@ -314,7 +314,20 @@
     else if (t.hasAttribute('data-ybs6')) s6Step(t.getAttribute('data-ybs6'));
     else if (t.hasAttribute('data-ybs6go')) s6Submit(t.getAttribute('data-ybs6go'));
     var gyb = t.closest('.gx-yb'), mdb = t.closest('.mp-ybs');   // yb-door-v1 · yb-md-v1: every open YagoBet place shows the same slip at once (tab · match-day column)
-    [].forEach.call(document.querySelectorAll('.gx-yb'), function (el) { if (el.querySelector('.gx-v.gx-yb')) return; if (el === gyb || el.childElementCount) try { el.innerHTML = Y.mods.fanchat.ybHome(D()); } catch (er) { } });
+    // Update the contents only. Keep the tab grid, columns and other scroll positions.
+    for(const el of document.querySelectorAll('.gx-v.gx-yb')){
+      if(el!==gyb&&!el.childElementCount)continue;
+      try{
+        const w=document.createElement('div');
+        w.innerHTML=Y.mods.fanchat.ybHome(D());
+        if(w.children.length===3&&el.children.length===3){
+          for(let i=0;i<3;i++){
+            const col=el.children[i],next=w.children[i];
+            if(!col.isEqualNode(next))col.replaceChildren(...next.childNodes);
+          }
+        }else if(w.firstElementChild)el.replaceChildren(...w.childNodes);
+      }catch(er){}
+    }
     [].forEach.call(document.querySelectorAll('#md-prog .mp-ybs'), function (el) { try { el.innerHTML = mdHtml(D()); } catch (er) { } });
     if (gyb) { try { H.paint(); } catch (er) { } return; }
     var box = mdb ? null : t.closest('.ybp,.ybq'); if (box && box.parentNode) { var h = ''; try { h = Y.mods.fanchat.ybPre(D()); } catch (er) { } var host = box.parentNode, all = host.querySelectorAll(':scope > .ybp, :scope > .ybq'), first = all[0]; if (first) { first.insertAdjacentHTML('beforebegin', '<i class="ybx-mark"></i>'); [].forEach.call(all, function (x) { x.remove(); }); var mk = host.querySelector(':scope > .ybx-mark'); if (mk) { mk.insertAdjacentHTML('afterend', h); mk.remove(); } } }

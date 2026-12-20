@@ -314,7 +314,7 @@ namespace SeasonReview
                 // Keep the artwork and VAR treatment. Colours are sourced from the current match.
                 if (!s.Cancel && _sevenLook.Broadcast7 && PieceId("goal") == _sevenId)
                 {
-                    var side = s.Theirs ? _igTheirColor : Set51.Club(_sevenLook.Accent);
+                    var side = ClubStripe(s.Theirs ? _igTheirColor : Set51.Club(_sevenLook.Accent), _sevenLook.Bg, _sevenLook.Accent);
                     BroadcastKey(v.Plate, side, 6f * u);
                     v.Plate.style.borderBottomWidth = new StyleFloat(3f * u);
                     v.Plate.style.borderBottomColor = new StyleColor(s.Theirs ? side : _sevenLook.Accent);
