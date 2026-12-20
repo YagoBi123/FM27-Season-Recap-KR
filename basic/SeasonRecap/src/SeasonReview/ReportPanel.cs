@@ -1654,7 +1654,11 @@ namespace SeasonReview
             var bar = new VisualElement();
             bar.style.backgroundColor = new StyleColor(TitleBg);
             bar.style.flexShrink = new StyleFloat(0f);
-            Pad(bar, 10f, 6f);
+            // Same outside height and hit targets. The two rules use existing header padding.
+            BroadcastKey(bar, ReviewStripe(model.Document), 6f);
+            bar.style.borderBottomWidth = new StyleFloat(2f);
+            bar.style.borderBottomColor = new StyleColor(SeasonGold);
+            Pad(bar, 8f, 5f);
             if (_rows) bar.style.flexDirection = _rowDirection;
             var title = Text(PanelText.Bold(model.Title), 21f, TextColor, rich: true);
             title.style.flexGrow = new StyleFloat(1f);
@@ -1967,7 +1971,7 @@ namespace SeasonReview
                 tile.style.backgroundColor = new StyleColor(TileBg);
                 tile.style.marginRight = new StyleLength(8f);
                 tile.style.borderTopWidth = new StyleFloat(2f);
-                tile.style.borderTopColor = new StyleColor(sign == AmountSign.None ? TabActiveBg : TileBg);
+                tile.style.borderTopColor = new StyleColor(sign == AmountSign.None ? AccentColor : TileBg);
                 if (tileWidth > 0f) tile.style.width = new StyleLength(tileWidth);
                 else tile.style.minWidth = new StyleLength(compact ? 96f : (Plugin.RecapOnly ? 0f : 120f));
                 if (!compact && tileWidth <= 0f)
@@ -1985,7 +1989,7 @@ namespace SeasonReview
                     Pad(tile, 14f, compact ? 7f : 10f);
                 }
                 tile.style.borderTopLeftRadius = tile.style.borderTopRightRadius =
-                    tile.style.borderBottomLeftRadius = tile.style.borderBottomRightRadius = new StyleLength(6f);
+                    tile.style.borderBottomLeftRadius = tile.style.borderBottomRightRadius = new StyleLength(2f);
                 tile.Add(Text(label, 12f, DimColor));
                 string shown = sign == AmountSign.None ? PanelText.Bold(value) : PanelText.SignedAmount(value, sign);
                 tile.Add(Text(shown, compact ? 19f : (Plugin.RecapOnly ? 21f : 24f), TextColor, rich: true));
@@ -2041,7 +2045,7 @@ namespace SeasonReview
                     var heading = Text(PanelText.Bold(row.Text), 16f, AccentColor, rich: true);
                     heading.style.borderBottomWidth = new StyleFloat(1f);
                     heading.style.borderBottomColor = new StyleColor(CardBorder);
-                    heading.style.borderLeftWidth = new StyleFloat(3f);
+                    heading.style.borderLeftWidth = new StyleFloat(5f);
                     heading.style.borderLeftColor = new StyleColor(AccentColor);
                     heading.style.paddingLeft = new StyleLength(9f);
                     heading.style.paddingBottom = new StyleLength(7f);
@@ -2066,7 +2070,7 @@ namespace SeasonReview
                         chip.style.borderTopColor = chip.style.borderBottomColor =
                             chip.style.borderLeftColor = chip.style.borderRightColor = new StyleColor(AccentColor);
                         chip.style.borderTopLeftRadius = chip.style.borderTopRightRadius =
-                            chip.style.borderBottomLeftRadius = chip.style.borderBottomRightRadius = new StyleLength(12f);
+                            chip.style.borderBottomLeftRadius = chip.style.borderBottomRightRadius = new StyleLength(2f);
                         Pad(chip, 12f, 4f);
                         chip.style.marginRight = new StyleLength(8f);
                         chip.style.marginBottom = new StyleLength(4f);

@@ -75,6 +75,8 @@ namespace SeasonReview
             Try(() => CoverArt(card));
             var top = RxLine(card);
             var copy = RxStack(top);
+            BroadcastKey(copy, ReviewStripe(_model?.Document), RxUnit(5f));
+            copy.style.paddingLeft = new StyleLength(RxUnit(8f));
             var identity = string.Join("  ·  ", new[] { v.Club, v.Season, v.SeasonStatus }
                 .Where(t => !string.IsNullOrWhiteSpace(t)));
             RxLabel(RxLine(copy, RxRow), identity, RxWide ? 18f : 15f, TextColor, true);
@@ -91,7 +93,9 @@ namespace SeasonReview
             }
             if (v.Position == null && v.Points == null && v.Total == null) return;
             var stats = RxLine(card, 0f, 9f);
-            stats.style.backgroundColor = new StyleColor(new Color(BoxBg.r, BoxBg.g, BoxBg.b, .86f));
+            stats.style.backgroundColor = new StyleColor(BoxBg);
+            stats.style.borderTopColor = new StyleColor(SeasonGold);
+            stats.style.borderTopWidth = new StyleFloat(RxUnit(2f));
             void Metric(string name, string value, float weight, float sizePx)
             {
                 var lane = RxStack(stats, weight, 5f);
@@ -132,7 +136,7 @@ namespace SeasonReview
 
         private void RxCoverBand(VisualElement card, LeagueRecord team)
         {
-            var row = RxLine(card, 8f);
+            var row = RxLine(card, 10f);
             void Slice(int n, string tone)
             {
                 if (n <= 0) return;
@@ -179,6 +183,8 @@ namespace SeasonReview
             {
                 var card = RxCard(parent, v.Final ? "시즌의 선수" : "현재 최고 평점", 0f, "야고비 선정");
                 var actor = RxLine(card, RxSmall ? 80f : 92f);
+                actor.style.backgroundColor = new StyleColor(RxSurface.TileBg);
+                BroadcastKey(actor, ReviewStripe(_model?.Document), RxUnit(4f));
                 float size = RxUnit(RxSmall ? 72f : 88f);
                 var artwork = _model?.Artwork;
                 actor.Add(Picture(artwork?.MvpPortrait ?? artwork?.Kit, size, size) ??
@@ -487,6 +493,8 @@ namespace SeasonReview
             bool complete = rows.Count > 1 && rows.Count == data.LeagueSize &&
                 rows.All(x => x.Record != null && x.Points.HasValue);
             var band = RxCard(host);
+            band.style.borderTopWidth = new StyleFloat(RxUnit(3f));
+            band.style.borderTopColor = new StyleColor(ReviewStripe(_model?.Document));
             var strip = RxLine(band);
             int tile = 0;
             void Metric(string name, int? value, double? average, string unit = "")
@@ -494,7 +502,9 @@ namespace SeasonReview
                 if (!value.HasValue) return;
                 if (tile == 3 && BookWidth < 760f) strip = RxLine(band, 0f, RxGap);
                 var cell = RxStack(strip, 1f, tile++ == 0 ? 0f : RxGap);
-                RxLabel(RxLine(cell, 18f), name, 12f, DimColor, true);
+                cell.style.backgroundColor = new StyleColor(RxSurface.TileBg);
+                Pad(cell, RxUnit(4f), 0f);
+                RxLabel(RxLine(cell, 18f), name, 13f, DimColor, true);
                 var row = RxLine(cell, 42f);
                 if (tile == 1) BookValue(row, value + unit);
                 else RxLabel(row, value + unit, 22f, TextColor, true, .75f);
@@ -504,7 +514,7 @@ namespace SeasonReview
                     var suffix = (delta > 0 ? " ▲" : delta < 0 ? " ▼" : " =") + Math.Abs(delta).ToString("0.#");
                     RxLabel(row, "평균 " + mean.ToString("0.#") + suffix, 12f,
                         SeasonInk((name == "실점" ? -delta : delta) >= 0 ? "good" : "bad"), true, 1.65f, true);
-                    RxBar(RxLine(cell, 4f), (float)(value.Value / Math.Max(1d, mean * 1.5)), SeasonGold, 3f);
+                    RxBar(RxLine(cell, 6f), (float)(value.Value / Math.Max(1d, mean * 1.5)), SeasonGold, 6f);
                 }
             }
             Metric(data.ReadyForFinalReview ? "최종 순위" : "현재 순위", data.LeaguePosition, null, "위");

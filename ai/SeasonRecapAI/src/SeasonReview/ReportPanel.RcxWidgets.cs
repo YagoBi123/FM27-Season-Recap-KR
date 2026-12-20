@@ -49,7 +49,8 @@ namespace SeasonReview
             var row = RxLine(card, height > 0 ? height : RxLedgerHeight);
             row.style.backgroundColor = new StyleColor(marked ? Color.Lerp(RxSurface.TileBg, SeasonGold, .15f)
                 : index < 0 ? RxSurface.HeadRowBg : (index & 1) == 1 ? RxSurface.AltRowBg : RxSurface.TitleBg);
-            Pad(row, RxUnit(5f), 0f);
+            if (marked) BroadcastKey(row, SeasonGold, RxUnit(3f));
+            Pad(row, RxUnit(marked ? 3.5f : 5f), 0f);
             if (!_rxGraphics)
             {
                 row.style.borderBottomColor = new StyleColor(RxSurface.CardBorder);
@@ -189,20 +190,16 @@ namespace SeasonReview
             s.borderLeftWidth = s.borderRightWidth = s.borderTopWidth = s.borderBottomWidth = new StyleFloat(RxUnit(1f));
             s.borderTopColor = s.borderBottomColor = s.borderLeftColor = s.borderRightColor = new StyleColor(RxSurface.CardBorder);
             s.borderTopLeftRadius = s.borderTopRightRadius = s.borderBottomLeftRadius =
-                s.borderBottomRightRadius = new StyleLength(RxUnit(_rxGraphics ? 9f : 3f));
+                s.borderBottomRightRadius = new StyleLength(RxUnit(2f));
             Pad(card, pad, pad);
             parent.Add(card);
             if (!string.IsNullOrWhiteSpace(title))
             {
                 var line = RxLine(card, RxRow);
                 Pad(line, RxUnit(6f), 0f);
-                if (_rxGraphics)
-                {
-                    line.style.borderLeftColor = new StyleColor(SeasonGold);
-                    line.style.borderLeftWidth = new StyleFloat(RxUnit(3f));
-                }
-                else line.style.backgroundColor = new StyleColor(RxSurface.HeadRowBg);
-                RxLabel(line, title, _rxGraphics ? 15f : 14f, TextColor, true);
+                line.style.backgroundColor = new StyleColor(RxSurface.HeadRowBg);
+                BroadcastKey(line, SeasonGold, RxUnit(_rxGraphics ? 4f : 3f));
+                RxLabel(line, title, _rxGraphics && RxWide ? 16f : 14f, TextColor, true);
                 if (!string.IsNullOrWhiteSpace(hint)) RxLabel(line, hint, 12f, DimColor, false, hint.Length > 16 ? 1.4f : 1f, true);
                 line.style.marginBottom = new StyleLength(RxUnit(2f));
             }
@@ -217,7 +214,7 @@ namespace SeasonReview
             s.backgroundColor = new StyleColor(selected ? SeasonGold : RxSurface.TileBg);
             s.marginLeft = new StyleLength(RxUnit(4f));
             s.borderTopLeftRadius = s.borderTopRightRadius = s.borderBottomLeftRadius =
-                s.borderBottomRightRadius = new StyleLength(RxUnit(4f));
+                s.borderBottomRightRadius = new StyleLength(RxUnit(2f));
             Pad(key, RxUnit(RxWide ? 11f : 8f), 0f);
             if (weight > 0f) SeasonShare(key, weight);
             var label = RxLabel(key, caption, 13f,
@@ -227,7 +224,7 @@ namespace SeasonReview
             return key;
         }
 
-        private void RxBar(VisualElement parent, float fraction, Color ink, float height = 5f)
+        private void RxBar(VisualElement parent, float fraction, Color ink, float height = 6f)
         {
             if (!float.IsFinite(fraction)) return;
             var rail = new VisualElement { pickingMode = PickingMode.Ignore };

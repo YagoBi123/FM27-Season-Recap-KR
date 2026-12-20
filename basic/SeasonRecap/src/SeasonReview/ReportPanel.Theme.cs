@@ -15,11 +15,11 @@ namespace SeasonReview
 
         public static readonly PanelPalette Classic = new PanelPalette
         {
-            BoxBg = C(0.043f, 0.067f, 0.106f), TitleBg = C(0.075f, 0.114f, 0.173f), TileBg = C(0.106f, 0.153f, 0.227f),
-            TabBg = C(0.075f, 0.114f, 0.173f), TabActiveBg = C(0.239f, 0.188f, 0.094f), PagingActionBg = C(0.949f, 0.678f, 0.239f),
-            CloseBg = C(0.106f, 0.153f, 0.227f), HeadRowBg = C(0.098f, 0.145f, 0.212f), AltRowBg = C(0.086f, 0.129f, 0.192f),
+            BoxBg = C(0.051f, 0.063f, 0.090f), TitleBg = C(0.086f, 0.106f, 0.145f), TileBg = C(0.125f, 0.153f, 0.208f),
+            TabBg = C(0.086f, 0.106f, 0.145f), TabActiveBg = C(0.137f, 0.208f, 0.310f), PagingActionBg = C(0.949f, 0.678f, 0.239f),
+            CloseBg = C(0.125f, 0.153f, 0.208f), HeadRowBg = C(0.125f, 0.153f, 0.208f), AltRowBg = C(0.086f, 0.129f, 0.192f),
             HighlightBg = C(0.094f, 0.141f, 0.208f), CardBorder = C(0.165f, 0.224f, 0.318f), TextColor = C(0.937f, 0.949f, 0.965f),
-            DimColor = C(0.600f, 0.663f, 0.749f), AccentColor = C(0.961f, 0.690f, 0.247f), NoticeColor = C(0.961f, 0.690f, 0.247f),
+            DimColor = C(0.714f, 0.765f, 0.839f), AccentColor = C(1f, 0.741f, 0.149f), NoticeColor = C(1f, 0.741f, 0.149f),
         };
 
         public static readonly PanelPalette Paper = new PanelPalette
@@ -76,7 +76,7 @@ namespace SeasonReview
             // Deep blues and purples are dark even at full brightness: take saturation out until the
             // accent reads well on the dark surfaces.
             float accentSat = Math.Min(0.75f, sat);
-            while (!neutral && accentSat > 0.2f && Luminance(Hsv(1f, accentSat)) < (Plugin.RecapOnly ? 0.52f : 0.28f)) accentSat -= 0.05f;
+            while (!neutral && accentSat > 0.2f && Luminance(Hsv(1f, accentSat)) < 0.52f) accentSat -= 0.05f;
             var accent = neutral ? C(0.91f, 0.91f, 0.93f) : Hsv(1f, accentSat);
             return new PanelPalette
             {
@@ -109,6 +109,18 @@ namespace SeasonReview
     internal sealed partial class ReportPanel
     {
         private static PanelPalette _palette = PanelPalette.Muk;
+
+        // The report owns its colours even in recap-only mode, with no live dashboard.
+        private static Color ReviewStripe(ReportDocument report)
+        {
+            if (report?.Artwork == null) return AccentColor;
+            try
+            {
+                var (r, g, b) = report.Artwork.ClubColor;
+                return new Color(r / 255f, g / 255f, b / 255f, 1f);
+            }
+            catch (Exception) { return AccentColor; }
+        }
 
         private static Color BoxBg => _palette.BoxBg;
         private static Color TitleBg => _palette.TitleBg;
