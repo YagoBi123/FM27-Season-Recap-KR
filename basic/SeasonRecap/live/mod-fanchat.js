@@ -2624,7 +2624,7 @@
   }
   // Recheck on view, size or tab changes and when settings move the controls.
   function fitBody(body) { try {
-    var v = body.closest('[id^="view-"]'), key = innerWidth + '|' + innerHeight + '|' + (v ? v.id : '') + '|' + C.tab, R = document.documentElement;
+    var v = body.closest('[id^="view-"]'), key = innerWidth + '|' + innerHeight + '|' + (v ? v.id : '') + '|' + C.tab + '|' + body.offsetTop, R = document.documentElement;   // fit-tk-v1: the 후원·구독 strip moves the list down → fit again (jacob 12-20 gap at the top)
     if (R.getAttribute('data-fcfit') === key || !body.offsetParent || body.closest('.view:not(.on)')) return;
     var b = body.closest('[data-fc]'); if (!b || b.closest('#ysk-stage,#ysk-shop')) return;
     var fr = body.getBoundingClientRect(), cr = b.getBoundingClientRect(), room = innerHeight - fr.top - Math.max(0, cr.bottom - fr.bottom) - 10;

@@ -1721,7 +1721,7 @@ namespace SeasonReview
 
             if (pKey.Length == 0 || _ppMvpFaceTask != null || !_ppMvpFaceTried.Add(pKey)) return;
             string fullName = LiveHub.FullName(pKey) ?? pKey;
-            ArtworkImage faceImg = LiveHub.FaceByName(pKey) ?? LiveHub.FaceByName(fullName);
+            ArtworkImage faceImg = LiveHub.FaceByName(pKey) ?? LiveHub.FaceByName(fullName) ?? ResolveLiveHubFace(pKey).Image;   // pp-face-v1 (FMK 꽃바람순이 12-18): match names like "B. Marshall" never hit the squad-name map; use the scorer card's initial/last-name match
             if (faceImg == null) return;
 
             try { Plugin.LoadArtworkDecoder(); } catch (Exception) { return; }
@@ -1841,7 +1841,7 @@ namespace SeasonReview
                 string key = _ppRowFaceWant.Dequeue();
                 if (_ppMvpFaceTexMap.ContainsKey(PpRowFaceMapKey(key, _ppBuiltFour))) { _ppRowFaceMiss.Remove(key); continue; }   // Fable S-1
                 string fullName = LiveHub.FullName(key) ?? key;
-                ArtworkImage faceImg = LiveHub.FaceByName(key) ?? LiveHub.FaceByName(fullName);
+                ArtworkImage faceImg = LiveHub.FaceByName(key) ?? LiveHub.FaceByName(fullName) ?? ResolveLiveHubFace(key).Image;   // pp-face-v1
                 if (faceImg == null) { _ppRowFaceMiss.TryGetValue(key, out int miss); if (miss < 10) _ppRowFaceMiss[key] = miss + 1; if (miss + 1 == 10) Plugin.L.LogInfo("[pp-face] gave up '" + key + "' (full '" + fullName + "') after 10 tries"); continue; }
                 if (_ppRowFaceMiss.TryGetValue(key, out int missed)) Plugin.L.LogInfo("[pp-face] retry hit '" + key + "' after " + missed + " miss(es)");   // PC: proves the cause (Fable)
                 _ppRowFaceMiss.Remove(key);
