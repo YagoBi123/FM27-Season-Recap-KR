@@ -409,8 +409,9 @@ namespace SeasonReview
                 if (_scorerShowing || _scorerResume || _scorerBind != null) DismissInFmScorer();
                 _scorerTheirs = prior >= 0 && LatestGoalAgainst(c.MineHome, hs, @as, prior, priorOpp);
                 _scorerOwnGoal = _scorerOfficial = false;
-                _scorerPendingGoal = !quietNow && !rollback && prior >= 0 &&
-                    (_scorerTheirs ? _goalTheirs : ours > prior);
+                // opp-goal-only-v1 (jacob 12-21 02:26 KST, Derby goal vs Leyton: "골먹힐떄 … 선수창은 나오지않게하고 goal만"): a goal against
+                // shows only the GOAL band; the scorer card (photo, name, assist, 오늘 N골) is for our goals.
+                _scorerPendingGoal = !quietNow && !rollback && prior >= 0 && !_scorerTheirs && ours > prior;
                 _scorerHs = hs; _scorerAs = @as; _scorerRepair = false;
                 _scorerWaitWho = _scorerWaitAst = _scorerFaceAsked = null;
                 _scorerWaitFj = null;
