@@ -20,8 +20,9 @@
   function season(d) { return String(d.season || '').replace('/', '-'); }
   function games(d) { var g = []; try { g = (Y.seasonGames(d) || []).filter(function (x) { return x && x.res && x.date; }); } catch (e) { g = []; } return g.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); }); }
   function zoneKo(z) { z = String(z || ''); return /champ/.test(z) ? '우승' : /promo/.test(z) ? '승격' : /playoff/.test(z) ? 'PO' : /euro/.test(z) ? '유럽' : /releg|down/.test(z) ? '강등' : ''; }
-  function posKo(p) { var g = Y.posName ? Y.posName(p.pos) || '' : String(p.pos || ''); return g; }
-  function grp(p) { var g = posKo(p); return /GK/.test(g) || p.keeper ? 'G' : /CB|LB|RB|WB|SW/.test(g) ? 'D' : /DM|CM|LM|RM|CAM|AM/.test(g) ? 'M' : 'A'; }
+  function posCode(p) { return Y.posName ? Y.posName(p.pos) || '' : String(p.pos || ''); }
+  function posKo(p) { return Y.fm642 && p.pos ? Y.fm642(p.pos) : posCode(p); }
+  function grp(p) { var g = posCode(p); return /GK/.test(g) || p.keeper ? 'G' : /CB|LB|RB|WB|SW/.test(g) ? 'D' : /DM|CM|LM|RM|CAM|AM/.test(g) ? 'M' : 'A'; }
   function facts(d) {
     var s = d.status || {}, sq = (d.squad || []).filter(function (p) { return p && p.name && !p.loanedOut; }), r = d.records || {};
     var minApps = Math.max(3, Math.round((s.played || 0) * 0.3));
@@ -319,9 +320,19 @@
     + '@media (max-width:900px){#yg-rpost .rp-g{grid-template-columns:repeat(2,minmax(0,1fr))}}';
   function close() {
     if (!ST) return; [].forEach.call(ST.el.querySelectorAll('canvas'), function (c) { c.width = c.height = 0; });
-    ST.el.remove(); document.removeEventListener('keydown', onKey, true); clearInterval(ST.poll); ST = null;
+    var focus = ST.focus; ST.el.remove(); document.removeEventListener('keydown', onKey, true); clearInterval(ST.poll); ST = null;
+    if (focus && focus.isConnected) focus.focus({ preventScroll: true });
   }
-  function onKey(e) { if (e.key === 'Escape' && ST) { e.preventDefault(); e.stopPropagation(); close(); } }
+  function onKey(e) {
+    if (!ST) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+    if (e.key !== 'Tab') return;
+    var nodes = ST.el.querySelectorAll('button:not(:disabled):not([hidden]),select,input');
+    var first = nodes[0], last = nodes[nodes.length - 1];
+    if (e.shiftKey ? document.activeElement === first : document.activeElement === last) {
+      e.preventDefault(); (e.shiftKey ? last : first).focus();
+    }
+  }
   function previews(from) {   // drawn one at a time so the window opens at once
     var i = from || 0; if (!ST || i >= PAGES.length) return;
     var cv = ST.el.querySelector('canvas[data-i="' + i + '"]'); if (cv) draw(i, PREV, cv);
@@ -332,10 +343,10 @@
     if (!d || !d.club) return;
     if (Y.state && Y.state.noClub) { Y.toast && Y.toast('🧳', '맡은 클럽이 없어요', '새 클럽을 맡으면 그 시즌으로 만들 수 있어요.'); return; }
     if (ST) close();
-    var F = facts(d); ST = { d: d, F: F, pick: defaultPicks(F), ai: null };
+    var F = facts(d); ST = { d: d, F: F, pick: defaultPicks(F), ai: null, focus: document.activeElement };
     if (!document.getElementById('yg-rpost-css')) { var st = document.createElement('style'); st.id = 'yg-rpost-css'; st.textContent = CSS; document.head.appendChild(st); }
     var aiOk = !!(Y.mods && Y.mods.ai && Y.mods.ai.on && Y.mods.ai.on(d));
-    var el = document.createElement('div'); el.id = 'yg-rpost'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '커뮤니티에 올리기');
+    var el = document.createElement('div'); el.id = 'yg-rpost'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '커뮤니티에 올리기');
     el.innerHTML = '<div class="rp"><div class="rp-h"><b>📤 커뮤니티에 올리기</b><span>' + esc(whenLabel(d, F)) + ' · 간단판 4장 · 결과 → 올해의 선수들 → 선수 스탯 ×2</span><button type="button" class="ghost rp-x" data-rp="x" title="닫기 (Esc)">✕</button></div>'
       + '<div class="rp-g">' + PAGES.map(function (p, i) {
         return '<div class="rp-c"><canvas data-i="' + i + '" width="' + Math.round(W * PREV) + '" height="' + Math.round(H * PREV) + '"></canvas><em>' + (i + 1) + ' ' + esc(p[0]) + '</em>'
@@ -346,7 +357,7 @@
       + (aiOk ? '<button type="button" class="ghost" data-rp="ai" title="AI는 문장만 다듬고, 숫자는 야고비가 넣어요">🤖 AI로 문장 다듬기</button>' : '')
       + '<button type="button" class="primary" data-rp="all">💾 4장 모두 저장</button>' + (window.__yagobiRcOpen ? '<button type="button" class="ghost" data-rp="dir" hidden>📂 폴더 열기</button>' : '') + '</div>'
       + '<p class="rp-msg" aria-live="polite"></p><p class="rp-n">감독 이름 · CA/PA · 구단 로고 · 선수 얼굴은 넣지 않아요. 등급은 야고비 시즌 리캡과 같은 계산이에요.' + (F.done ? '' : ' 시즌 중간이라 ' + (F.s.played || 0) + 'R까지의 기록이에요.') + '</p></div>';
-    document.body.appendChild(el); ST.el = el;
+    document.body.appendChild(el); ST.el = el; el.querySelector('.rp-x').focus({ preventScroll: true });
     document.addEventListener('keydown', onKey, true);
     el.addEventListener('click', function (e) {
       if (e.target === el) return close();

@@ -147,7 +147,7 @@
     if (!C.fr.length) return;
     var us = x.mine ? x.home : x.away, them = x.mine ? x.away : x.home, kUs = T ? (ours ? T.scorer : T.conceder) : null, kThem = T ? (ours ? T.conceder : T.scorer) : null;
     var dot = function (k) { var p = C.pal[k]; return p ? '<i class="gc-dot" style="background:' + p.bg + ';border-color:' + p.fg + '"></i>' : ''; };
-    var el = document.createElement('div'); el.className = 'gc-ov'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '골 2D 다시 보기');
+    var el = document.createElement('div'); el.className = 'gc-ov'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '골 2D 다시 보기'); el.setAttribute('aria-modal','true');
     el.innerHTML = '<div class="gc-box"><div class="gc-hd"><b>🎞 ' + esc(String(x.min || '').replace(/'$/, '')) + '′ ' + (w ? esc(w) + ' ' : '') + (ours ? '골' : '실점') + ' · ' + esc(x.home) + ' ' + esc(x.hs) + '-' + esc(x.as) + ' ' + esc(x.away) + '</b>'
       + '<span class="gc-lg">' + (kUs != null ? dot(kUs) + esc(us) + ' ' + dot(kThem) + esc(them) : '') + '</span><button type="button" class="gc-x" data-gcclose aria-label="닫기">✕</button></div>'
       + '<canvas class="gc-cv" width="1050" height="680"></canvas>'
@@ -155,7 +155,7 @@
       + '<button type="button" data-gcpin>' + (x.pin ? '⭐ 보관됨' : '☆ 보관') + '</button>' + (window.MediaRecorder && HTMLCanvasElement.prototype.captureStream ? '<button type="button" data-gcrec>🎬 영상 저장</button>' : '')
       + '<button type="button" data-gcpass hidden>패스 순간 공유</button>'
       + '<small>골 직전 약 ' + Math.round(((C.fr[C.fr.length - 1] || {}).t || 0) / 1000) + '초 · FM 2D 화면이 보여 준 자리 그대로 · 점선 = 공이 지나간 길</small></div></div>';
-    document.body.appendChild(el); S.el = el; S.x = x; S.C = C; S.spd = 1; S.play = true; S.t = 0; S.last = 0;
+    S.trigger=document.activeElement; document.body.appendChild(el); el.querySelector('[data-gcclose]').focus({preventScroll:true}); S.el = el; S.x = x; S.C = C; S.spd = 1; S.play = true; S.t = 0; S.last = 0;
     var cv = el.querySelector('canvas'), g = cv.getContext('2d');
     var end = (C.fr[C.fr.length - 1] || { t: 0 }).t + 800;
     var report = S.r && rKey(S.r) === x.mk ? S.r : null, share = el.querySelector('[data-gcpass]');
@@ -236,7 +236,7 @@
     var b = S.el.querySelector('[data-gcrec]'); if (b) { b.disabled = true; b.textContent = '⏺ 녹화 중…'; }
   }
   function stopRec() { if (rec && rec.state !== 'inactive') rec.stop(); S.rec = false; }
-  function close() { if (S.raf) cancelAnimationFrame(S.raf); S.raf = 0; stopRec(); if (S.el) S.el.remove(); S.el = S.fx = null; }
+  function close() { if (S.raf) cancelAnimationFrame(S.raf); S.raf = 0; stopRec(); if (S.el) S.el.remove(); if(S.trigger && S.trigger.isConnected) S.trigger.focus({preventScroll:true}); S.trigger = S.el = S.fx = null; }
   document.addEventListener('click', function (e) {
     var t = e.target, b;
     if (!t || !t.closest) return;
@@ -265,6 +265,9 @@
       '.gc-cv{display:block;width:100%;height:auto;aspect-ratio:105/68;border-radius:8px}',
       '.gc-ctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}.gc-ctl button{font:inherit;font-size:12.5px;padding:3px 10px;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}',
       '.gc-ctl button.on{background:var(--acc,var(--uic9_12_2, #3d7eff));border-color:transparent;color:var(--bg,var(--uin7, #111))}.gc-sp{display:flex;gap:4px}.gc-ctl small{color:var(--muted);font-size:11.5px;margin-left:auto}'
+      ,'.gc-ov .gc-box{max-height:calc(100dvh - 16px);overflow:auto;overflow-wrap:anywhere;overscroll-behavior:contain}'
+      ,'.gc-ov .gc-hd>b,.gc-ov .gc-lg{min-width:0}.gc-ov .gc-ctl{gap:5px}.gc-ov .gc-ctl button.on{background:#defff2;color:#10362f}'
+      ,'@media(max-height:660px){.gc-ov .gc-box{padding:7px 10px;width:min(95vw,max(310px,calc((100dvh - 135px)*105/68)))}.gc-ov .gc-hd{margin:0 0 5px;gap:5px;font-size:12px}.gc-ov .gc-ctl{margin-top:5px}.gc-ov .gc-ctl button{padding:3px 6px;font-size:12px}}'
     ].join('');
     document.head.appendChild(s);
   }

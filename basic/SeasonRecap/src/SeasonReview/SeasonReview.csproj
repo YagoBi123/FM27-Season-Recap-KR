@@ -84,7 +84,8 @@
   <Target Name="DeployToGame" AfterTargets="Build" Condition="'$(DeployToGame)' == 'true'">
     <ItemGroup>
       <LangFiles Include="../../lang/*.txt" />
-      <LiveFiles Include="../../live/*" />
+      <!-- Optional JS defaults are embedded only. Preserve any per-install overrides. -->
+      <LiveFiles Include="../../live/*" Exclude="../../live/mod-ystatcfg.js;../../live/mod-unpark.js" />
     </ItemGroup>
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(BepInExDir)/plugins/SeasonRecapKR" />
     <Copy SourceFiles="$(TargetDir)StbImageSharp.dll" DestinationFolder="$(BepInExDir)/plugins/SeasonRecapKR" />

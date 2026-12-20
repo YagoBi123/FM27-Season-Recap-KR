@@ -93,13 +93,15 @@ body.v6 .match642 .md-single{display:grid;grid-template-rows:repeat(3,1fr);gap:v
 body.v6 .view>.match642.md-matches{height:calc(var(--available) - 2.5em);grid-template-rows:29% 1fr}
 body.v6 .match642 :is(.md-upper,.md-lower,.md-context){display:grid;gap:var(--gap);grid-template-columns:repeat(2,minmax(0,1fr))}
 body.v6 .match642 .md-upper{grid-template-columns:1fr 1fr 1.14fr}
-body.v6 .match642 .md-context{grid-template-rows:1.26fr 1fr 1fr}
+body.v6 .match642 .md-context{grid-template-rows:repeat(2,minmax(0,1fr))}
 body.v6 .match642 .md-calendar{display:grid;flex:1;align-items:center;justify-items:center;grid-template-columns:repeat(7,minmax(0,1fr));min-height:max-content}
 body.v6 .match642 .md-difficulty{display:grid;grid-template-columns:3.3em 3.2em 1fr 22% 2.6em;gap:.5em;align-items:center;min-height:max-content}
 body.v6 .match642 .md-difficulty>.md-tag{text-align:center}
 body.v6 .match642 .md-schedule{padding:0;gap:0}
 body.v6 .match642 .md-schedule .md-head{padding:.64em var(--pad)}
 body.v6 .match642 .md-fx .md-note{display:block}
+body.v6 .match642 .md-grid{scroll-padding-top:2.4em}
+body.v6 .match642 .md-fx .md-btn{scroll-margin-block:.4em}
 body.v6 .match642 .md-fx tr>:first-child{min-width:5em}
 body.v6 .match642 .md-fx tr>:nth-child(3){width:23%}
 body.v6 .match642 table.md-fx .md-month td{border-top:1px solid #526886}
@@ -208,8 +210,125 @@ body.v6 .match642 .md-caph .md-badge{overflow-wrap:normal}
   body.v6 .match642 .md-caph{padding:.35em .5em}
   body.v6 .match642 :is(.md-leaders,.md-path){padding:.3em .48em}
   body.v6 .match642 table.md-fx :is(td,th),body.v6 .match642 table.md-record :is(td,th){padding:.24em .42em!important}
-  body.v6 .match642 .md-competitions{min-height:calc(var(--available) - 3em)}
+  body.v6 .match642 .md-competitions{min-height:0}
   body.v6 .match642 .md-select .md-game{padding:.24em .2em}
   body.v6 .match642 .md-competitions.n5 .md-standings tr:nth-child(n) td:nth-child(2){word-break:normal}
   body.v6 .match642 .md-competitions.n5 .md-standings tr:nth-child(n) td:nth-child(2) b{word-break:normal}
+}
+/* Match reports use an explicit minimum at compact window scales. Long lists retain their own scroll. */
+body.v6 .match642.md-trend .md-plots>.md-panel:only-child{grid-column:1/-1}
+body.v6 .match642.md-trend .md-plots>.md-panel:only-child>.md-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--pad)}
+body.v6 .match642.md-trend .md-side{margin-block:auto}
+body.v6 .match642.md-trend .md-venue{gap:.25em}
+body.v6 .match642.md-trend .md-records{min-height:125px}
+body.v6 .match642.md-trend .md-record{height:100%}
+body.v6 .match642.md-trend .md-record:has(tr:nth-last-child(3):first-child),body.v6 .match642.md-trend .md-record:not(:has(tr:nth-child(3))){height:auto}
+body.v6 .match642.md-trend .md-group .md-column>b,body.v6 .match642.md-trend .md-metrics :is(.md-head .md-tag,.md-pair b){flex:none;white-space:nowrap}
+body.v6 .match642.md-trend .md-columns{gap:.5em}
+body.v6 .match642.md-trend .md-column{width:40%}
+body.v6 .match642.md-trend .md-record :is(td,th){padding-block:.44em}
+body.v6 .match642.md-trend .md-records .md-body,.match642.md-trend .md-grid{min-width:0}
+body.v6 .match642 .md-warn{margin-top:auto;color:var(--md-gold);font-size:var(--tiny)}
+body.v6 .match642 .md-warn summary{cursor:pointer;border-top:1px solid var(--md-edge);padding-block:.36em}
+body.v6 .match642 .md-warn .md-pair{color:var(--md-paper);padding:.24em 0}
+body.v6 .match642.md-matches .md-lower{min-height:0}
+body.v6 .match642 .md-body>.md-note:only-child{margin:auto;text-align:center;padding:.38em}
+body.v6 .match642 .md-rating{margin-block:auto}
+body.v6 .match642 :is(.md-stat,.md-rating){flex:none}
+body.v6 .match642 .md-ring>b{background:var(--md-panel)}
+body.v6 #view-matches #ys-cal :is(.ys-kp small,.ys-d b){font-size:11.5px}
+body.v6 .match642 .md-initial{display:inline-grid;place-items:center;flex:none;border-radius:5px;background:#2c394c;color:#d6e1ef;font-size:var(--tiny);font-weight:700;width:1.5em;height:1.5em}
+body.v6 .match642 .md-versus .md-initial{width:3em;height:3em;font-size:1.1em;border:1px dashed #52637a}
+body.v6 .match642 .md-period>.md-note{flex:none}
+body.v6 .match642 .md-deck .md-intervals{min-height:108px}
+body.v6 .match642 .md-deck:has(.md-intervals)>.md-panel>.md-body{min-height:0;overflow:auto}
+body.v6 .match642.md-trend .md-plots .md-side{min-height:0}
+body.v6 #view-matches #ys-cal :is(.ys-kp small,.ys-kp em,.ys-dn,.ys-d em,.ys-cd h4 small){color:#c6d0e1}
+body.v6 #view-matches #ys-cal .ys-cp{color:#fff;background:color-mix(in srgb,var(--c) 42%,#141d2b)}
+body.v6 .match642 .ch-wrap .ch-bd{--s:42px;background:color-mix(in srgb,var(--chk) 50%,#071325)}
+body.v6 .match642 .ch-wrap .ch-bd.s{--s:40px}
+body.v6 .match642 .ch-wrap .ch-bd u{font-size:11px;max-width:100%;overflow-wrap:anywhere;line-height:1}
+body.v6 .match642 .ch-wrap :is(.ch-pl.out,.sc.L){color:#ffbdbd;background:#49222b}
+body.v6 .match642 .ch-wrap :is(.ch-pl.al,.sc.W){color:#97f8cd;background:#143c36}
+body.v6 .match642 .ch-wrap :is(.ch-pl.wait,.ch-pl.win,.sc.nx){color:#ffda8c;background:#453415}
+body.v6 .match642 .ch-wrap :is(.ch-li.dim,.ch-row.dim){opacity:1}
+body.v6 .match642 .ch-wrap :is(.ch-fmh,.tk,small,th){color:#c6d0e1}
+body.v6 #view-comps .match642 .ch-wrap table th{color:#c6d0e1!important;opacity:1!important}
+body.v6 .match642 .ch-wrap .ch-fm .W{background:#12704b}
+body.v6 .match642 .ch-wrap .ch-fm .D{background:#535f75}
+body.v6 .match642 .ch-wrap .ch-fm .L{background:#ad3938}
+body.v6 .match642 .ch-wrap .ch-lad{height:41px}
+body.v6 .match642 .ch-wrap .ch-lad .me b{color:#151a20;background:#ffce75}
+body.v6 .match642 .ch-wrap .ch-lad .tk:last-child{transform:translateX(-100%)}
+body.v6 .match642 .ch-wrap .ch-trk .stp:not(:last-child):after{width:50%}
+body.v6 .match642 .ch-wrap .ch-trk .stp:not(:first-child):before{content:"";position:absolute;top:7px;left:0;width:50%;height:2px;background:var(--line)}
+body.v6 .match642 .ch-wrap .ch-trk .ok+.stp:before{background:var(--ok)}
+body.v6 .match642 .md-game{flex:1 0 auto;max-height:4.5em}
+body.v6 .match642 .md-history:has(.md-game:nth-child(-n+5):last-child)>.md-select{flex:.73}
+body.v6 .match642 .md-history>.md-select:only-child{flex:0 1 auto;min-height:9em}
+body.v6 .match642 .md-cbody,.match642 .md-cbody>.md-grid{min-height:0}
+body.v6 .match642 .md-cbody>.md-grid{overflow:auto}
+body.v6 .match642 .md-path{min-height:max-content}
+body.v6 .match642 .md-competitions{min-height:0}
+body.v6 .match642 .md-competitions .md-competition{min-height:min(calc(var(--available) - 3em),39vw,870px)}
+/* Five competitions share two rows. Only the league table spans the whole height. */
+@media(min-width:1141px){
+  body.v6 .match642 .md-competitions.n5{grid-template-columns:1.22fr repeat(2,minmax(0,1fr))}
+  body.v6 .match642 .md-competitions.n5 .md-competition{min-height:0}
+  body.v6 .match642 .md-competitions.n5 .md-competition:first-child{grid-row:span 2}
+  body.v6 .match642 .md-competitions.n5 .md-grid table.md-standings{height:100%}
+  body.v6 .match642 .md-competitions.n5 .md-grid .md-standings tr>:is(:nth-child(3),:nth-child(7)){display:table-cell}
+  body.v6 .match642 .md-competitions.n5 .md-competition:not(:first-child) .md-cbody{display:grid;grid-template-columns:1fr 1.14fr}
+  body.v6 .match642 .md-competitions.n5 :is(.md-caph,.md-leaders,.md-tie,.md-path){gap:.32em;padding:.5em .68em}
+  body.v6 .match642 .md-competitions.n5 .md-path>.md-pair{padding:.35em 0}
+  body.v6 .match642 .md-competitions.n5 .md-versus>.md-flex img{width:2.35em;height:2.35em}
+  body.v6 .match642 .md-competitions.n5 .md-versus>b{white-space:nowrap;font-size:1.1em}
+  body.v6 .match642 .md-competitions.n5 .md-tie .md-tag{flex:none}
+}
+body.v6 .match642 .md-competition .md-tie{gap:.7em}
+body.v6 .match642 .md-caph>.md-pair .md-tag{flex:none}
+body.v6 .match642 .md-caph .md-badge{font-size:var(--tiny)}
+body.v6 .match642 .md-cbody>.md-grid .md-table{height:auto}
+body.v6 .match642 .md-standings .md-flex b{overflow-wrap:anywhere}
+body.v6 .match642 .md-competition .md-person:hover{background:#283646}
+@media(max-width:1140px){
+  body.v6 .view>.match642.md-trend,body.v6 #v6how:not([hidden]) ~ .view>.match642.md-trend{height:auto}
+  body.v6 .match642.md-trend .md-metrics{grid-template-columns:repeat(auto-fit,minmax(min(127px,100%),1fr));grid-auto-rows:minmax(118px,auto);flex:auto}
+  body.v6 .match642.md-trend .md-plots{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);min-height:218px;flex:auto}
+  body.v6 .match642.md-trend .md-records .md-grid{max-height:52vh}
+  body.v6 .match642.md-trend .md-records .md-body{min-height:0;flex:auto}
+  body.v6 .match642.md-trend .md-group{padding:.22em;min-width:0}
+  body.v6 .match642.md-trend .md-columns{min-height:82px}
+  body.v6 .match642.md-trend .md-tools{gap:.28em}
+  body.v6 .view>.match642.md-matches,body.v6 #v6how:not([hidden]) ~ .view>.match642.md-matches,
+  body.v6 .view>.match642.md-analysis,body.v6 #v6how:not([hidden]) ~ .view>.match642.md-analysis{height:auto;grid-template-rows:auto}
+  body.v6 .match642.md-matches .md-upper{grid-template-columns:repeat(3,minmax(0,1fr))}
+  body.v6 .match642 .md-upper>.md-panel{min-height:144px}
+  body.v6 .match642.md-matches .md-lower{grid-template-columns:1fr}
+  body.v6 .match642 .md-schedule .md-grid{max-height:max(228px,50vh)}
+  body.v6 .match642 .md-schedule .md-body{min-height:0;flex:auto}
+  body.v6 .match642 .md-history{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  body.v6 .match642 .md-history>.md-panel{max-height:max(185px,40vh)}
+  body.v6 .match642 .md-history .md-body{max-height:none}
+  body.v6 .match642 .md-history .md-stat .md-rail{margin-top:1px;height:4px}
+  body.v6 .match642 .md-context>.md-panel{min-height:146px}
+  body.v6 .match642 .md-difficulty{grid-template-columns:3.2em 2.6em minmax(0,1fr) 16% 2.4em;gap:.2em}
+  body.v6 .match642 .md-competitions .md-competition{min-height:0}
+  body.v6 .match642 .md-competitions.n5 .md-competition{min-height:0}
+  body.v6 .match642.md-comps .md-competitions:is(.n3,.n5){grid-template-columns:repeat(2,minmax(0,1fr))}
+  body.v6 .match642 .md-competitions:is(.n3,.n5) .md-competition:first-child{grid-row:span 2}
+  body.v6 .match642 .md-competitions:is(.n3,.n5) .md-competition:first-child .md-grid{max-height:none}
+  body.v6 .match642 .md-competitions:is(.n3,.n5) .md-competition:first-child .md-grid table{height:100%}
+  body.v6 .match642 .md-competitions .md-cbody>.md-grid{max-height:64vh}
+  body.v6 .match642 .md-competitions .md-versus>.md-flex{flex-direction:row}
+  body.v6 .match642 .md-versus .md-initial{width:1.7em;height:1.7em}
+  body.v6 .match642 .md-competitions .md-versus>.md-flex img{height:1.7em;width:1.7em}
+  body.v6 .match642.md-trend .md-metrics .md-head{gap:.2em}
+  body.v6 .match642.md-trend .md-metrics .md-head strong{font-size:1em}
+  body.v6 .match642.md-trend .md-metrics .md-pair{display:grid;grid-template-columns:auto 1fr;gap:.16em .5em}
+  body.v6 .match642.md-trend .md-metrics .md-pair>b:first-child{grid-column:1/-1}
+  body.v6 .match642.md-trend .md-metrics .md-pair>b:last-child{text-align:right}
+}
+@media(max-width:760px){
+  body.v6 .match642.md-matches .md-upper,body.v6 .match642 .md-context,body.v6 .match642 .md-history{grid-template-columns:minmax(0,1fr)}
 }

@@ -5,8 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Yagobi</title>
 <script>
-// Select before parsing. Only host-created ?overlay=1 pages are #ovRoot-only.
-// Bare note/win flags historically leave the desktop active. Never strip its rooms.
+// Only overlay=1 strips rooms. Fetch desktop JS alongside its CSS.
 (function () {
   var q = location.search, full = /[?&]ovfull=1(?:&|$)/.test(q);
   var ov = !full && /[?&]overlay=1(?:&|$)/.test(q);
@@ -14,7 +13,7 @@
   window.__ygEntry = ov ? '/mod-ovlean.js' : mini ? '/mod-minilean.js' : '/app.js';
   document.write(ov
     ? '<link rel="stylesheet" href="/v6-ovlean.css" onerror="this.onerror=null;this.href=\'/app.css\'">'
-    : '<link rel="stylesheet" href="/app.css">');
+    : '<link rel="stylesheet" href="/app.css">' + (mini ? '' : '<link rel=preload as=script href="/app.js">'));
 })();
 </script>
 <link rel="stylesheet" href="/v6-bsv.css">

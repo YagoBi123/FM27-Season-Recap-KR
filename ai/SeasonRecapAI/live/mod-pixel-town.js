@@ -4236,7 +4236,7 @@ function attach(method){
  'cards':[14,'카드 가게','선수 앨범'],'deck':[14,'시즌 덱','최다 출전'],'ach':[8,'업적 보관실','수집 현황'],'bingo':[15,'시즌 빙고','이번 시즌 목표'],
  'matches':[6,'원정 노선도','다음 일정'],'comps':[11,'대회 안내소','참가 대회']
  };
- const reviews={home:[11,'시즌 결산'],table:[10,'리그와 대회'],players:[14,'선수 성적표'],market:[5,'이적 결산'],honours:[8,'시상식'],story:[12,'시즌 이야기'],timeline:[6,'시즌 연표'],club:[13,'구단 결산'],next:[0,'다음 시즌'],recap:[14,'리캡 이미지'],old:[7,'예전 결산 리포트']};
+ const reviews={home:11,table:10,players:14,market:5,honours:8,club:13,story:12,next:0,timeline:6,recap:14,old:7};
  let host=null,signature='',page='',owner='',filter=0,index=0,sort='goals',focus='',fold=false;
  function stop(){host?.remove();host=null;signature=owner=page='';filter=index=0;focus='';fold=false;delete body.dataset.pxPage}
  function act(e){
@@ -4263,7 +4263,8 @@ function attach(method){
   signature='';draw();
  }
  function update({d,key,mode,label,club,col}){
-  const rev=key.startsWith('rv-')?reviews[key.slice(3)]:null,meta=key.startsWith('rv-')?rev:book[key];
+  const rev=key.startsWith('rv-')&&key.slice(3),pages=rev&&Y.reviewChapters(d),ci=rev&&pages.findIndex(p=>p.key===rev);
+  const meta=rev?[reviews[rev]??11,pages[ci]?.title||label]:book[key];
   if(mode!=='room'||!meta){if(host)stop();return false}
   if(!host?.isConnected){
    host=document.createElement('section');host.id='pxStage';host.addEventListener('click',act);
@@ -4360,11 +4361,10 @@ function attach(method){
   }
   case 'bingo':main=wrap('notes',arr(d.missions).slice(0,3).map(a=>info(a.category,a.name,a.status)).join(''));break
   }
-  if(rev){kind='review';
-   const ks=Object.keys(reviews),i=ks.indexOf(key.slice(3));
-   caption=i<9?'시즌 결산  ·  '+String(i+1).padStart(2,'0')+' / 09':'시즌 결산';
-   const turn=n=>'<button type="button" class="px-action" data-rchapter="'+ks[n]+'">'+(n<i?'◀ ':'')+esc(reviews[ks[n]][1])+(n>i?' ▶':'')+'</button>';
-   tools=(i>0&&i<9?turn(i-1):'')+(i<8?turn(i+1):turn(0));main=''}
+  if(rev&&pages.length){kind='review';
+   caption=ci<0?'시즌 결산':'시즌 결산  ·  0'+(ci+1)+' / 0'+pages.length;
+   const turn=n=>'<button type="button" class="px-action" data-rchapter="'+pages[n].key+'">'+(n<ci?'◀ ':'')+esc(pages[n].title)+(n>ci?' ▶':'')+'</button>';
+   tools=(ci>0?turn(ci-1):'')+turn((ci+1)%pages.length);main=''}
   if(key==='squad@now'&&featured)caption=club;
   if(!rev&&(!main||!main.replace(/<[^>]*>/g,'').trim())){kind='brief';main='';caption='아래에서 세부 기록 확인'}
   if(key==='training'||key==='youth'){

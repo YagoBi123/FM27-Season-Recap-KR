@@ -127,8 +127,12 @@
       const ev = Array.isArray(r.ev) ? r.ev : [];
       const all = (await read(key(r))).filter(x => valid(x, d, r));
       const clips = [];
-      for (const x of all) {
-        const home = x.side === 'h', evIndex = eventIndex(x, ev), event = ev[evIndex];
+      // Two clips can be near a single unscored minute. Preserve both as independent
+      // recordings rather than assigning a scorer and losing one replay in the event map.
+      const ids = all.map(x=>eventIndex(x,ev));
+      for (const [i,x] of all.entries()) {
+        const evIndex = ids[i]!=null && ids.indexOf(ids[i])===ids.lastIndexOf(ids[i]) ? ids[i] : null;
+        const home = x.side === 'h', event = ev[evIndex];
         const shot = point(x.clip.f, event, home ? r.hMen : r.aMen);
         const item = {
           uid:x.uid, home, minute:String(x.min ?? ''), hs:+x.hs, as:+x.as,

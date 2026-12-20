@@ -30,10 +30,12 @@
     '<option value="' + esc(k) + '"' + (k === selected ? ' selected' : '') + '>' + esc(v) + '</option>').join('') + '</select>';
   const grid = (heads, body, cls = '') => '<div class="md-grid"><table class="md-table ' + cls + '"><thead><tr>' +
     heads.map(h => '<th scope="col">' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' + body + '</tbody></table></div>';
-  const tr = (cells, cls='') => '<tr class="' + cls + '">' + cells.map(v => '<td>' + v + '</td>').join('') + '</tr>';
+  const tr = (cells, cls='', date='') => '<tr class="' + cls + '">' + cells.map((v,i) => '<td' + (!i && date?' data-sort="'+esc(date)+'"':'') + '>' + v + '</td>').join('') + '</tr>';
   function crest(d,name,id) {
     if (id == null) id = (rows(d.table).find(t => t.team === name) || {}).logo;
+    if(id==null) id=rows(d.recent).concat(rows(d.next)).find(t=>t.opp===name && t.logo!=null)?.logo;
     const src = name && Y.logoSrc(num(id),name);
+    if(!src && name) return '<span aria-hidden="true" title="로고 없음" class="md-initial">'+esc(Array.from(name.trim())[0]||'')+'</span>';
     return src ? '<img loading="lazy" class="md-logo" src="' + esc(src) + '" alt="" onerror="this.hidden=true">' : '';
   }
   const team = (d,name,id) => flex(crest(d,name,id) + b(name || '상대 미정'));
@@ -72,7 +74,7 @@
       const h = r.mineHome == null ? r.home === d.club : !!r.mineHome;
       const when = day(r.date), opp = h ? r.away : r.home;
       if ((h ? r.home : r.away) !== d.club || !opp || !valid(when) || (valid(today) && when > today)) return;
-      if (num(r.hs) == null || num(r.as) == null) return;
+      if (r.live || r.done===false || num(r.hs)==null || num(r.as)==null || +r.hs<0 || +r.as<0) return;
       const key = [when,r.home,r.away].join('|');
       if (seen.has(key)) return;
       seen.add(key);
@@ -110,9 +112,9 @@
       const top = (out ? games.at(-1) : next || games.at(-1)) || {opp:run.outBy,stage:run.outStage,logo:run.outLogo};
       const pending = next && next === top;
       const stale = pending && day(top.date) < day(d.gameDate);
-      const score = pending ? b('VS','gold') : num(top.gf) == null ? b(run.outScore || '—') : result(top.gf,top.ga);
+      const score = !top.opp ? '' : pending ? b('VS','gold') : num(top.gf) == null ? b(run.outScore || '—') : result(top.gf,top.ga);
       const hero = el('tie',pair(b(top.stage || '대진','gold') + note(stale ? '일정 갱신 대기' : md(top.date))) +
-        el('versus',team(d,d.club) + score + team(d,top.opp,top.logo)) +
+        (top.opp ? el('versus',team(d,d.club) + score + team(d,top.opp,top.logo)) : b(c.outcome || '대진 발표 전')) +
         pair(ha(top.home) + note(out ? '탈락' : c.outcome || (top.penWin?'승부차기 승':top.penLoss?'승부차기 패':pending?'대진':'지난 경기'))));
       const path = games.concat(next || []).map(g => pair(flex(note(g.stage || md(g.date)) + team(d,g.opp,g.logo)) +
         (g===next ? tag(stale?'갱신 대기':md(g.date),'blue') : g.penWin || g.penLoss ? tag(g.penWin?'PK 승':'PK 패',g.penWin?'mint':'red') : result(g.gf,g.ga)))).join('');
@@ -122,7 +124,7 @@
     }
     function card(c) {
       const tone = c.lg ? 'gold' : colors[c.kc] || 'blue';
-      const status = c.lg && c.me ? show(c.me.pos,null,'위')+' · '+show(c.me.points,null,'점') :
+      const status = c.lg && c.me ? [num(c.me.pos)>0?+c.me.pos+'위':'',num(c.me.points)!=null?+c.me.points+'점':''].filter(Boolean).join(' · ')||'순위 집계 전' :
         ({out:'탈락',pre:'시작 전',wait:'대진 대기',alive:'진행 중',old:c.outcome||'종료',win:'우승',done:'종료'})[c.st];
       const logo = '<span class="md-badge">'+esc(c.name.split(' ')[0].slice(0,3))+(c.img?'<img src="'+esc(c.img)+'" alt="" onerror="this.hidden=true">':'')+'</span>';
       const head = el('caph',flex(logo + b(c.name,tone)) + pair(note('목표 · '+(c.obj || '미정'))+tag(status,c.st==='out'?'red':tone)));
@@ -138,7 +140,7 @@
 
   const controls = {schedule:'',competition:'',season:'',site:''};
   const today = d => day((Y.topDate && Y.topDate(d)) || d.gameDate);
-  const upcoming = d => rows(d.next).filter(g=>!g.res && valid(day(g.date)) && day(g.date)>=today(d)).sort((a,c)=>day(a.date).localeCompare(day(c.date)));
+  const upcoming = d => d._nxHeld ? [] : rows(d.next).filter(g=>g.opp && !g.res && num(g.gf)==null && valid(day(g.date)) && day(g.date)>=today(d)).sort((a,c)=>day(a.date).localeCompare(day(c.date)));
   const lookup = (d,name) => rows(d.table).find(t=>t.team===name);
   function pace(d) {
     const tb = rows(d.table), me = tb.find(t=>t.mine) || {}, other = tb.find(t=>t.pos===(me.pos===1?2:1));
@@ -149,10 +151,10 @@
     const span = current ? Array.from({length:Math.min(10,+tail.round)},(_,i)=>Math.max(1,+tail.round-9)+i) : [];
     const pts = span.map(n=>num((rounds.find(g=>+g.round===n)||{}).points));
     const info = diff==null ? note('순위 집계 전') : tag(other.pos+'위와 '+Math.abs(diff)+'점 차','gold');
-    return panel('누적 승점',info,pair(b(d.club+' · '+show(me.points,null,'점'),'mint') + (other?note(other.team+' · '+show(other.points,null,'점')):'')) +
+    return panel('누적 승점',info,pair(b(d.club+(num(me.points)!=null?' · '+me.points+'점':''),'mint') + (other && num(other.points)!=null?note(other.team+' · '+other.points+'점'):'')) +
       (pts.filter(p=>p!=null).length>=2 ? plot([pts],['mint'],span.map(n=>n+'R'),false,null) +
         (pts.includes(null)?note('점선은 기록이 없는 구간입니다.'):'') :
-        pair(note('최근 리그 전적') + form(me.form)) + pair(note('현재 순위') + b(show(me.pos,null,'위'),'gold'))));
+        (me.form ? pair(note('최근 리그 전적') + form(me.form)):'') + (num(me.pos)>0 ? pair(note('현재 순위') + b(me.pos+'위','gold')):'')));
   }
   function difficulty(d,nx) {
     const n = rows(d.table).length;
@@ -169,9 +171,13 @@
     const t = lookup(d,g.opp)||{};
     const h = rows(g.meetings).sort((a,c)=>day(c.date).localeCompare(day(a.date))).slice(0,3);
     const leaders = rows(d.stats && d.stats.league).flatMap(cat=>rows(cat.rows).filter(r=>r.team===g.opp && r.name).slice(0,1));
-    return panel('다음 상대 미리보기',flex(note(md(g.date))+ha(g.home)),pair(team(d,g.opp,g.logo) + note(show(t.pos,null,'위')+' · '+show(t.points,null,'점')) + form(t.form)) +
-      pair(note('누적 득실') + b(show(t.gf)+'득 '+show(t.ga)+'실') + note('맞대결') + flex(h.length?h.map(m=>result(m.gf,m.ga)).join(''):note('—'))) +
-      pair(note('주요 선수')+b(leaders[0]?.name || '—') + note('부상 정보 미제공')));
+    const info = [num(t.pos)>0?t.pos+'위':'',num(t.points)!=null?t.points+'점':''].filter(Boolean);
+    const scores = h.filter(m=>num(m.gf)!=null && num(m.ga)!=null).map(m=>result(m.gf,m.ga));
+    return panel('다음 상대 미리보기',flex(note(md(g.date))+ha(g.home)),
+      pair(team(d,g.opp,g.logo) + (info.length?note(info.join(' · ')):'') + (t.form?form(t.form):'')) +
+      (num(t.gf)!=null && num(t.ga)!=null ? pair(note('누적 득실')+b(t.gf+'득 '+t.ga+'실')) : '') +
+      (scores.length?pair(note('맞대결')+flex(scores.join(''))):'') +
+      (leaders.length?pair(note('주요 선수')+b(leaders[0].name)):''));
   }
   function calendar(d,nx) {
     const begin = today(d);
@@ -181,7 +187,7 @@
     const cells = days.slice(0,7).map(s=>note('일월화수목금토'[new Date(s).getUTCDay()])).join('') +
       days.map(s=>{
         const f = matches.find(g=>day(g.date)===s), t=+s.slice(-2)===1 ? (+s.slice(5,7))+'/1': +s.slice(-2);
-        return f ? '<span title="'+esc(f.opp)+'">'+tag(t,f.home?'gold':'blue')+'</span>' : b(t);
+        return f ? '<span title="'+esc(f.opp)+'">'+tag(t,f.home==null?'muted':f.home?'gold':'blue')+'</span>' : b(t);
       }).join('');
     const gaps = matches.slice(1).map((g,i)=>gap(day(matches[i].date),day(g.date)));
     const shortest = gaps.length?Math.min(...gaps):null;
@@ -190,62 +196,87 @@
       (shortest && shortest<=3 ? b(shortest+'일 만에 또 경기','red'):flex(ha(true)+ha(false)))));
   }
   function availability(d,nx) {
-    const names = rows(d.injuries).map(i=>{
-      const back = ahead(today(d),num(i.days));
+    const names = rows(d.injuries).filter(i=>i.player).map(i=>{
+      const back = ahead(today(d),num(i.days)<0?null:num(i.days));
       const first = back && nx.find(g=>day(g.date)>=back);
       return pair(b(i.player || '—') + note(back?md(back):i.duration||'미정') + (first?b(first.opp+'전','mint'):note('대진 미정')));
     });
     if (Y.sched && Y.sched.amOf) {
       const mail = Y.sched.amOf(d) || {};
-      Object.entries(mail).forEach(([p,o]) => { if (o.sus) names.push(pair(b(p)+tag('징계','red')+note('복귀일 확인 필요'))); });
+      Object.entries(mail).forEach(([p,o]) => { if (o?.sus && p) names.push(pair(b(p)+tag('징계','red')+note('복귀일 확인 필요'))); });
     }
     const yc = rows(d.stats && d.stats.players).filter(p => p.s && num(p.s.yc)>=4 && p.name).sort((a,c)=>c.s.yc-a.s.yc);
-    return panel('부상·징계 복귀',tag('예상','blue'), names.join('') || note('복귀 예정 정보가 없습니다.'))+
-      panel('경고 누적 위험',tag('4장 이상','gold'),(yc.map(p=>pair(b(p.name)+tag(p.s.yc+'장','gold'))).join('') || note('확인된 누적 기록이 없습니다.'))+
-        note('출전 정지 기준은 대회마다 다릅니다.'));
+    const alerts=yc.length ? '<details class="md-warn"><summary>경고 4장 이상 · '+yc.length+'명</summary>'+
+      yc.map(p=>pair(b(p.name)+tag(p.s.yc+'장','gold'))).join('')+note('출전 정지 기준은 대회마다 다릅니다.')+'</details>' : '';
+    return panel('부상·징계 복귀',tag('예상','blue'),(names.join('')||note('복귀 예정 정보가 없습니다.'))+alerts);
   }
   function races(d,nx) {
     const tb=rows(d.table), me=tb.find(t=>t.mine), n=tb.length, st=d.status||{}, left=num(st.remaining);
-    const rivals=tb.filter(t=>!t.mine && t.pos && t.team).sort((a,c)=>a.pos-c.pos).slice(0,2);
+    const table=tb.slice().sort((a,c)=>a.pos-c.pos);
+    const validRank=t=>num(t.pos)>0 && num(t.pos)<=n;
+    const aligned=me && !d._tableOld && !d._nxHeld && validRank(me) && !d.seasonComplete &&
+      (st.position==null || +st.position===+me.pos) && (st.points==null || +st.points===+me.points) &&
+      (st.played==null || +st.played===+me.played);
+    const rivals=aligned ? table.filter(t=>!t.mine && validRank(t) && t.team)
+      .sort((a,c)=>Math.abs(a.pos-me.pos)-Math.abs(c.pos-me.pos)).slice(0,2) : [];
     const fx=rows(d.roundFx).filter(g=>!g.r && !g.lv && valid(g.d) && g.d>=today(d)).sort((a,c)=>a.d.localeCompare(c.d));
-    const fixtures=t=>t.mine?nx.filter(g=>g.league || g.comp===d.division):fx.filter(g=>g.h===t.team || g.a===t.team).map(g=>({opp:g.h===t.team?g.a:g.h,date:g.d}));
-    const compare=panel('남은 상대 평균 순위',note('확인된 일정'), [me,...rivals].filter(Boolean).map(t=>{
-      const rank=fixtures(t).map(g=>num(lookup(d,g.opp)?.pos)).filter(p=>p>0), avg=mean(rank);
-      return pair(team(d,t.team,t.logo)+(avg?bar((n+1-avg)/n*100,t.mine?'red':'blue')+note(rank.length+'경기')+b(show(avg,1,'위')):note('대진 미확인')));
-    }).join('')||note('순위표 집계 전'));
-    const games=panel('경쟁 팀 다음 경기',note('리그'),rivals.map(t=>{
+    const ours=nx.filter(g=>g.league || (d.division && g.comp===d.division));
+    const fixtures=t=>t.mine?ours:fx.filter(g=>g.h===t.team || g.a===t.team)
+      .map(g=>({opp:g.h===t.team?g.a:g.h,date:g.d})).filter(g=>g.opp);
+    const compareTeams=aligned?[me,...rivals.filter(t=>fixtures(t).some(g=>num(lookup(d,g.opp)?.pos)>0))]:[];
+    const compare=panel('남은 상대 평균 순위',note('확인된 일정'), compareTeams.map(t=>{
+      const games=fixtures(t);
+      const rank=games.map(g=>num(lookup(d,g.opp)?.pos)).filter(p=>p>0 && p<=n), avg=mean(rank);
+      if (!avg) return '';
+      const sum=pair(team(d,t.team,t.logo)+bar((n+1-avg)/n*100,t.mine?'mint':'blue')+note(rank.length+'경기')+b(show(avg,1,'위')));
+      const details=compareTeams.length===1 ? games.slice(0,3).map(g=>{
+        const opp=lookup(d,g.opp);
+        return opp && validRank(opp)?pair(note(md(g.date))+team(d,g.opp,g.logo)+b(opp.pos+'위','blue')):'';
+      }).join(''):'';
+      return sum+details;
+    }).join('')||note('순위표와 일정이 확인되면 표시됩니다.'));
+    const games=rivals.map(t=>{
       const f=fixtures(t)[0];
-      return pair(team(d,t.team,t.logo)+(f?note(md(f.date))+b(f.opp):note('일정 미확인')));
-    }).join('')||note('순위표 집계 전'));
-    // Conservative ceiling. A win over another contender reduces their maximum.
+      return f?pair(team(d,t.team,t.logo)+note(md(f.date))+b(f.opp)):'';
+    }).join('');
+    // Strict points guarantee. A win or draw forced into a head-to-head lowers that rival's ceiling.
     let calc='';
-    if (me && left!=null && left>=0 && n>1 && +st.size===n && num(me.points)!=null && num(me.played)!=null &&
-        tb.every(t=>num(t.points)!=null && num(t.played)!=null && +t.played<=+me.played+left)) {
-      const rivals=tb.filter(t=>!t.mine);
-      const upper=t=>+t.points+3*(+me.played+left-t.played);
-      const max=rivals.map(upper).sort((a,c)=>c-a);
-      const ours=fixtures(me);
-      const won=rivals.map(t=>upper(t)-3*(ours.length===left?ours.filter(g=>g.opp===t.team).length:0)).sort((a,c)=>c-a);
+    const total=me && +me.played+left;
+    if (aligned && Number.isInteger(left) && left>0 && n>1 && +st.size===n && total<=100 && table.filter(t=>t.mine).length===1 &&
+        new Set(table.map(t=>t.team)).size===n && table.every((t,i)=>t.team && t.pos===i+1 &&
+          Number.isInteger(t.points) && Number.isInteger(t.played) && t.played>=0 && t.played<=total &&
+          (!i || t.points<=table[i-1].points))) {
+      const direct=ours.length===left && new Set(ours.map(g=>g.date)).size===left &&
+        ours.every(g=>g.opp!==me.team && lookup(d,g.opp)) &&
+        table.every(t=>ours.filter(g=>g.opp===t.team).length<=total-t.played);
+      const rivals=table.filter(t=>!t.mine).map(t=>({max:t.points+3*(total-t.played),
+        other:left-(direct?ours.filter(g=>g.opp===t.team).length:0)}));
       const target=(k,name)=>{
-        const need=max[k-1]+1-me.points;
-        const desc=need<=0?'확정':need<=3*left?'+'+need+'점':won[k-1]<+me.points+3*left?'전승 시 확정':'다른 결과에 달림';
-        return pair(note(name)+b(desc,need<=0?'mint':'gold'));
+        if (!(k>0 && k<n)) return '';
+        for(let pts=0;pts<=left*3;pts++){
+          const wins=Math.floor(pts/3), draws=pts%3;
+          if (wins+draws>left) continue;
+          const above=rivals.filter(t=>t.max-3*Math.max(0,wins-t.other)-2*Math.max(0,draws-Math.max(0,t.other-wins))>=me.points+pts);
+          if (above.length<k) return pair(note(name)+b(pts?'+'+pts+'점':'확정',pts?'gold':'mint'));
+        }
+        return pair(note(name)+b('다른 결과에 달림','gold'));
       };
-      const promotion=tb.filter(t=>t.zone==='up').map(t=>num(t.pos)).filter(Boolean);
-      if (promotion.length) calc+=target(Math.max(...promotion),'자동 승격');
-      calc+=target(1,'우승')+note('승점 단독 우위 기준');
+      const promotion=table.filter(t=>t.zone==='up').map(t=>t.pos);
+      if (promotion.length && table.slice(0,Math.max(...promotion)).every(t=>t.zone==='up'||t.zone==='champion')) calc+=target(Math.max(...promotion),'자동 승격');
+      calc+=target(1,'우승')+note('자력 확정 · 승점 단독 우위 기준');
     }
-    return [compare,games+panel('승격·우승 확정',note(show(left,null,'경기 남음')),calc||note('남은 경기 수와 순위표가 필요합니다.'))];
+    return [compare,panel('순위 경쟁',left>0?note(left+'경기 남음'):'',calc+games||note('남은 경기 수와 순위표가 필요합니다.'))];
   }
   function schedule(d,games) {
     const formats = rows(d.fixtures).map(g=>({date:g.d,comp:g.c,stage:g.s,opp:g.o,home:g.h,res:g.r,gf:g.gf,ga:g.ga,league:g.l}));
     const key=g=>[day(g.date),g.opp,g.home].join('|'), all=new Map();
     const recorded=games.filter(g=>(!d.season || g.season===d.season) && !Y.isFriendlyComp(g.comp));
-    const sources=[...recorded.map(g=>({...g,date:g.when,res:'played'})),...rows(d.recent),...rows(d.next),...formats];
+    const sources=[...recorded.map(g=>({...g,date:g.when,res:'played'})),...rows(d.recent),...(d._nxHeld?[]:rows(d.next)),...formats];
     sources.forEach(g=>{
       const date=day(g.date); if (!valid(date) || Y.isFriendlyComp(g.comp)) return;
-      if (!g.res && num(g.gf)==null && date<today(d)) return;
+      if (!g.opp || !g.res && num(g.gf)==null && (d._nxHeld || date<today(d))) return;
       const k=key(g), old=all.get(k) || {};
+      if (old.res && !g.res && num(g.gf)==null) return;
       all.set(k,{...old,...g,date,logo:g.logo??old.logo,meetings:g.meetings||old.meetings});
     });
     const list=[...all.values()].sort((a,c)=>a.date.localeCompare(c.date));
@@ -259,9 +290,9 @@
       const days=gap(today(d),g.date);
       const played=g.res || num(g.gf)!=null;
       const prior=rows(g.meetings)[0];
-      const memo=g.id?button('open',g.id,'경기 분석 ›'):prior?result(prior.gf,prior.ga):note(g.stage||'—');
+      const memo=g.id?button('open',g.id,'경기 분석 ›'):prior && num(prior.gf)!=null && num(prior.ga)!=null?note('직전 맞대결')+result(prior.gf,prior.ga):note(g.stage||'—');
       return tr([note(first?m.replace('-','.'):'') + b(md(g.date)),tag(g.comp || '—',tone),team(d,g.opp,g.logo),ha(g.home),
-        played?result(g.gf,g.ga):b(days===0?'오늘':'D-'+days,'gold'),memo],g===nx[0]?'md-on':first?'md-month':'');
+        played?result(g.gf,g.ga):days==null?note('—'):b(days===0?'오늘':'D-'+days,'gold'),memo],g===nx[0]?'md-on':first?'md-month':'',g.date);
     }).join('');
     const table=panel('일정 · 결과 (FM 순서)',choice('schedule',[['','전체 대회'],...comps.map(c=>[c,c])],controls.schedule,'대회'),html?
       grid(['날짜','대회','상대','장소','결과','메모'],html,'md-fx'):note('확인된 일정이 없습니다.'),'md-schedule');
@@ -284,22 +315,22 @@
     const xs=perMinute.map(p=>xg(p,m.home)), ys=perMinute.map(p=>xg(p,!m.home));
     const pos=perMinute.map(p=>num(p.hp)>0 && +p.hp<=100 ? (m.home?+p.hp:100-p.hp) : null);
     const ticks=Array.from({length:7},(_,i)=>Math.round(i*end/6)+'′');
-    const ok=pts.some(p=>num(p.hx)>0 || num(p.ax)>0) || (num(m.us.ExpectedGoals)===0 && num(m.them.ExpectedGoals)===0);
-    const x=ok ? panel('누적 xG',flex(b(show(m.us.ExpectedGoals,2),'mint')+b(show(m.them.ExpectedGoals,2),'blue')),
+    const ok=pts.some(p=>xg(p,true)>0 || xg(p,false)>0) || (num(m.us.ExpectedGoals)===0 && num(m.them.ExpectedGoals)===0);
+    const x=ok && xs.concat(ys).filter(v=>v!=null).length>=2 ? panel('누적 xG',flex(b(show(m.us.ExpectedGoals,2),'mint')+b(show(m.them.ExpectedGoals,2),'blue')),
       plot([xs,ys],['mint','blue'],ticks,true)) : '';
     const p=pos.filter(n=>n!=null).length>=2 ? panel('점유율 흐름',note('우리 팀 · 누적'),plot([pos],['mint'],ticks,false,0,100)) : '';
     let interval='';
-    if (ok && pts.length>=6) {
+    if (x && pts.length>=6) {
       const ranges=[];
       for (let start=0;start<end;start+=15) {
         if (start>=90 && end<=100) break;
         const at=Math.min(end,start===75 && end<=100?end:start+15);
-        const delta=a=>a[at]==null || (start>0 && a[start]==null) || (!start && pts[0].t>5) ? null : Math.max(0,a[at]-(start?a[start]:0));
+        const delta=a=>a[at]==null || (start>0 && a[start]==null) || (!start && pts[0].t>5) || (start && a[at]<a[start]) ? null : a[at]-(start?a[start]:0);
         ranges.push({start,at,x:delta(xs),y:delta(ys)});
       }
       const peak=Math.max(.01,...ranges.flatMap(r=>[r.x||0,r.y||0]));
       const cell=(n,t)=>pair((n!=null?bar(100*n/peak,t):'')+b(show(n,2),t));
-      interval=panel('15분 구간별 xG',flex(b('우리','mint')+b('상대','blue')),
+      if(ranges.some(r=>r.x!=null || r.y!=null)) interval=panel('15분 구간별 xG',flex(b('우리','mint')+b('상대','blue')),
         el('intervals',ranges.map(g=>el('period',note(g.start+'–'+g.at+'′')+cell(g.x,'mint')+cell(g.y,'blue'))).join('')));
     }
     return {body:x || p ? el('flows',x+p):'',interval};
@@ -319,9 +350,9 @@
         (u!=null && v!=null && u+v>0 ? bar(100*u/(u+v)): ''));
     }).join('');
     const totalStats=stats?panel('팀 기록',note('우리 · 상대'),stats):'';
-    const score=el('score',el('meta',b(m.comp)+note(m.when+' · '+(m.home?'홈':'원정'))+(r.att?note('관중 '+Number(r.att).toLocaleString()+'명'):''))+
+    const score=el('score',el('meta',b(m.comp)+note(m.when+' · '+(m.home?'홈':'원정'))+(num(r.att)>0?note('관중 '+Number(r.att).toLocaleString()+'명'):''))+
       el('vs',team(d,d.club)+result(m.gf,m.ga)+team(d,m.opp,m.logo))+
-      el('meta',(r.potm?b('최우수 선수','gold')+b(r.potm)+note(show(r.potmRating,1)):'')+button('go','trend','시즌 흐름 ›')));
+      el('meta',(r.potm?b('최우수 선수','gold')+b(r.potm)+(num(r.potmRating)>0?note(show(r.potmRating,1)):''):'')+button('series',m.id,'시즌 흐름 ›')));
     const rating=m.players.filter(p=>num(p.rating)>0 && p.name).sort((a,c)=>c.rating-a.rating).map(p=>
       el('rating',face(d,p)+b(p.name)+bar(+p.rating*10,p.rating>=7?'mint':'blue')+b(show(p.rating,1),p.rating>=7?'mint':'blue'))).join('');
     const players=rating?panel('선수 평점',note('우리 팀 ↓'),rating):'';
@@ -353,28 +384,28 @@
       if (now==null || sample.length<3) return '';
       const avg=mean(sample), delta=now-avg, tone=(which==='them'?delta<=0:delta>=0)?'mint':'red';
       const series=list.slice(0,10).reverse().map(m=>num(m[which][key]));
-      return panel(title,tag((delta>0?'+':'')+show(delta,dp,s?'%p':''),tone),pair(b(show(now,null,s))+note('다른 '+sample.length+'경기 평균 '+show(avg,dp,s)))+
+      return panel(title,tag((delta>0?'+':'')+show(delta,dp,s?'%p':''),tone),pair(b(show(now,null,s))+note('다른 '+sample.length+'경기 평균 ')+b(show(avg,dp,s),'muted'))+
         plot([series],[tone],null,false,null));
     }).join('');
     const recent=list.slice(0,5).reverse();
     const peak=Math.max(.01,...recent.flatMap(m=>[num(m.us.ExpectedGoals)||0,num(m.them.ExpectedGoals)||0]));
     const column=(v,c)=>el('column',b(show(v,2),c)+(num(v)!=null?el('pillar','',' style="height:'+68*v/peak+'%;background:var(--md-'+c+')"'):''));
-    const compare=panel('최근 '+recent.length+'경기',flex(b('기대 득점','mint')+b('허용 xG','blue')),
+    const compare=recent.some(g=>num(g.us.ExpectedGoals)!=null || num(g.them.ExpectedGoals)!=null) ? panel('최근 '+recent.length+'경기',flex(b('기대 득점','mint')+b('허용 xG','blue')),
       el('bars',recent.map(m=>el('group',el('columns',column(m.us.ExpectedGoals,'mint')+column(m.them.ExpectedGoals,'blue'))+
-      team(d,m.opp,m.logo)+pair(note(md(m.when))+result(m.gf,m.ga)))).join('')));
+      team(d,m.opp,m.logo)+pair(note(md(m.when))+result(m.gf,m.ga)))).join(''))) : '';
     const side=panel('홈과 원정',note('승부차기 전 결과'),[true,false].map(h=>{
       const matches=list.filter(m=>m.home===h), n=matches.length;
       if (!n) return pair(ha(h)+note('기록 없음'));
       const w=matches.filter(m=>m.gf>m.ga).length, dr=matches.filter(m=>m.gf===m.ga).length;
-      const pct=Math.round(100*w/n);
+      const pct=Math.round(100*w/n), expected=mean(matches.map(m=>m.us.ExpectedGoals));
       return el('side',el('ring',b(pct+'%'),' style="--win:'+pct+'%"')+el('venue',pair(ha(h)+b(w+'승 '+dr+'무 '+(n-w-dr)+'패'))+
-        pair(note('경기당 xG')+b(show(mean(matches.map(m=>m.us.ExpectedGoals)),2),'mint'))));
+        (expected==null?'':pair(note('경기당 xG')+b(show(expected,2),'mint')))));
     }).join(''));
-    const summary=list.length>=3 && list.some(m=>Object.keys(m.us).length)?el('plots',compare+side):'';
+    const summary=list.length>=3?el('plots',compare+side):'';
     const table=grid(['날짜','대회','상대','장소','결과','xG','허용 xG','슈팅','유효','점유율','패스 성공','코너킥'],list.map(m=>
       tr([button('select',m.id,md(m.when)),tag(m.comp||'—','blue'),team(d,m.opp,m.logo),ha(m.home),result(m.gf,m.ga),
         show(m.us.ExpectedGoals,2),show(m.them.ExpectedGoals,2),show(m.us.TotalShots),show(m.us.ShotsOnTarget),
-        show(m.us.TotalPossession,null,'%'),show(m.us.PassCompletionPercentage,null,'%'),show(m.us.Corners)],active===m?'md-on':'')).join(''),'md-record');
+        show(m.us.TotalPossession,null,'%'),show(m.us.PassCompletionPercentage,null,'%'),show(m.us.Corners)],active===m?'md-on':'',m.when)).join(''),'md-record');
     return head + (cards?el('metrics',cards):'') + summary + panel('경기별 기록',note('날짜를 눌러 비교 경기 선택'),table,'md-records');
   }
 
@@ -417,13 +448,23 @@
         if (view==='comps') {
           const u=Y.mods.comphub.ui;
           if (t.dataset.chsel) u.sel=t.dataset.chsel;
-          if (t.dataset.chopen) u.open=u.open===t.dataset.chopen?'':t.dataset.chopen;
+          if (t.dataset.chopen) u.open=t.classList.contains('on')?'':t.dataset.chopen;
           if (t.dataset.chfull) {
             const name=t.dataset.chfull;
             u.full[name]=t.closest('.ch-lb')?u.full[name]===false:!u.full[name];
           }
         }
         if (command==='go') { Y.navGo(value); return; }
+        if (command==='series') {
+          const m=archive(state.data).find(x=>x.id===value);
+          if (m) {
+            state.mcSel=m.id;
+            controls.season=m.season;
+            controls.competition=controls.site='';
+          }
+          Y.navGo('trend');
+          return;
+        }
         if (command==='player') { Y.openPlayer(value); return; }
         if (command==='open' || command==='select') {
           state.mcSel=value;
@@ -468,7 +509,15 @@
     const active=root.querySelector('.md-fx .md-on');
     if (active) {
       const scroller=active.closest('.md-grid');
-      requestAnimationFrame(()=>{ if(scroller && active.isConnected) scroller.scrollTop=active.offsetTop - scroller.clientHeight*.45; });
+      requestAnimationFrame(()=>{
+        if (!scroller || !active.isConnected) return;
+        // Keep the first visible row clear of the sticky date header.
+        const head=scroller.querySelector('thead')?.offsetHeight || 0;
+        const target=Math.min(scroller.scrollHeight-scroller.clientHeight,active.offsetTop-scroller.clientHeight*.45);
+        let first=active;
+        while (first.previousElementSibling && first.offsetTop-head>target) first=first.previousElementSibling;
+        scroller.scrollTop=Math.max(0,first.offsetTop-head);
+      });
     }
   }
   Y.mods.match642={render};

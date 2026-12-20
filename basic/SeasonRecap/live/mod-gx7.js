@@ -985,7 +985,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
         return sample.length >= 4 ? sample[2] : Infinity;
       });
       var body = rows.map(function (r, i) {
-        return '<tr class="click" data-pid="' + esc(r.name) + '"><td><span class="player"><span class="gx-idx">' + (i + 1) +
+        return '<tr class="click" data-pid="' + esc(r.name) + '"' + (r.id ? ' data-puid="' + esc(r.id) + '"' : '') + '><td><span class="player"><span class="gx-idx">' + (i + 1) +
           '</span>' + face(r.id, r.name) + '<span class="gx-name" title="' + esc(r.name) + '">' + esc(r.name) +
           '</span><em class="pmeta">' + esc(fmtPos642(r.pos)) + '</em></span></td>' + cols.map(function (c, j) {
           var p = cells[i][j], sample = c.pct || c.minN;
@@ -1336,7 +1336,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
           var p = players.get(x.n) || {};
           return '<div class="gr-row gr-issue" title="' + esc([x.n,x.why,x.tip].filter(Boolean).join(' · ')) + '"><span class="gr-name">' +
             esc(x.n) + '<span class="gr-why ' + (x.lv === 'r' ? 'gx7-down">결장' : 'gx7-acc">확인') + ' · ' + esc(x.why) + '</span></span>' +
-            cell(p.pos || '–','gr-pos') + cell(pct(p.cond)) + cell(pct(p.sharp)) + '</div>';
+            cell(fmtPos642(p.pos || '–'),'gr-pos') + cell(pct(p.cond)) + cell(pct(p.sharp)) + '</div>';
         }).join('');
     }
     function distribution(known) {
@@ -1367,7 +1367,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
         low.map(function (p,i) {
           var diff = p.sharp - med;
           return '<div class="gr-row gr-low">' + cell(String(i+1).padStart(2,'0'),'gr-rank') +
-            '<span class="gr-name" title="' + esc(p.n) + '">' + esc(p.n) + '</span>' + cell(p.pos || '–','gr-pos') +
+            '<span class="gr-name" title="' + esc(p.n) + '">' + esc(p.n) + '</span>' + cell(fmtPos642(p.pos || '–'),'gr-pos') +
             '<span class="gr-meter"><i style="height:6px;width:' + p.sharp + '%"></i><u style="left:' + med + '%"></u></span>' + cell(pct(p.sharp),'gx7-acc') +
             cell((diff < 0 ? '▼ −' : diff > 0 ? '▲ +' : '') + decimal(Math.abs(diff)) + '%p','gr-diff ' + (diff < 0 ? 'gx7-down' : diff > 0 ? 'gx7-up' : 'gx7-mute')) +
             cell(pct(p.cond)) + '</div>';
@@ -1500,7 +1500,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       return '<details' + (index < 2 ? ' open' : '') + '><summary><span>' + shownWageSum(group.rows) + '</span><b class="gx7-acc">' + title + '</b>　' + group.rows.length + '명</summary>'
         + group.rows.map(function (x) {
           var p = x.p, name = Y.cleanName ? Y.cleanName(p.name) : p.name;
-          var line = [valid(p.number) && +p.number > 0 ? '#' + fmt(+p.number) : '–', name, p.pos || '–', x.minute == null ? '–' : fmt(x.minute), x.pay || '–']
+          var line = [valid(p.number) && +p.number > 0 ? '#' + fmt(+p.number) : '–', name, fmtPos642(p.pos || '–'), x.minute == null ? '–' : fmt(x.minute), x.pay || '–']
             .map(function (str) { return '<span title="' + esc(String(str)) + '">' + esc(String(str)) + '</span>'; }).join('');
           return review ? '<div class="gx5-row">' + line + '</div>'
             : '<button type="button" class="gx5-row" data-pid="' + esc(p.name) + '"' + (+p.id > 0 ? ' data-puid="' + esc(p.id) + '"' : '') + '>' + line + '</button>';

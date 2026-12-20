@@ -26,7 +26,7 @@ function ps(d) { return ((d.youth && d.youth.players) || []).filter(function (p)
   function mIdx(m) { var y = +String(m).slice(0, 4), mo = +String(m).slice(5, 7); return y * 12 + mo - 1; }
   function lab(sig) { return sig ? sig.split(',').map(H.attrKo).join(' · ') : '집중 없음'; }
   function ovrAt(line, mi) { var best = null; line.forEach(function (z) { if (/^\d{4}-\d{2}$/.test(z[0]) && mIdx(z[0]) <= mi) best = z; }); return best; }
-  // every focus change with the growth over the next 3 months
+  // Growth in the three months after a focus change
   function events(d) {
     var FF = F(d), out = [];
     ps(d).forEach(function (p) { var k = H.yKey(p), ch = FF[k] || [], line = H.yGrowLine(d, p).filter(function (z) { return /^\d{4}-\d{2}$/.test(z[0]); }); if (line.length < 2) return;
@@ -59,7 +59,7 @@ function ps(d) { return ((d.youth && d.youth.players) || []).filter(function (p)
       return { code: code, s: s, age: p.age || null, c: c, lv: c ? c.r.level : 'none', urg: (p.age || 25) + (c ? 0 : 6) }; }).filter(Boolean).sort(function (a, b) { return b.urg - a.urg; }).slice(0, 4);
     if (!R.length) return '<p class="empty">선발 라인업이 기록되면 자리마다 후계자를 보여 줘요.</p>';
     return R.map(function (r) { var l = LV[r.lv] || LV.none;
-      return '<div class="yg-p"><i>' + esc(r.code) + '</i><span><b>' + esc(H.lastName(r.s.name || '?')) + (r.age ? ' (' + r.age + ')' : '') + ' → ' + (r.c ? esc(H.cleanName(r.c.y.name)) : '후계자 없음') + '</b><small>' + (r.c ? (r.c.r.gap != null ? (r.c.r.gap <= 0 ? '이미 주전 능력' : '능력 차이 ' + r.c.r.gap) : '비교할 능력 없음') + (r.c.r.eta && r.c.r.eta <= 36 ? ' · 이 속도면 ' + r.c.r.eta + '개월' : r.c.r.eta ? ' · 이 속도로는 3년 넘게' : '') : '유스에 같은 자리 선수가 없어요') + '</small></span><em style="background:' + l[1] + '22;color:' + l[1] + '">' + l[0] + '</em></div>'; }).join('')
+      return '<div class="yg-p"><i>'+esc(fmtPos642(r.code))+'</i><span><b>' + esc(H.lastName(r.s.name || '?')) + (r.age ? ' (' + r.age + ')' : '') + ' → ' + (r.c ? esc(H.cleanName(r.c.y.name)) : '후계자 없음') + '</b><small>' + (r.c ? (r.c.r.gap != null ? (r.c.r.gap <= 0 ? '이미 주전 능력' : '능력 차이 ' + r.c.r.gap) : '비교할 능력 없음') + (r.c.r.eta && r.c.r.eta <= 36 ? ' · 이 속도면 ' + r.c.r.eta + '개월' : r.c.r.eta ? ' · 이 속도로는 3년 넘게' : '') : '유스에 같은 자리 선수가 없어요') + '</small></span><em style="background:' + l[1] + '22;color:' + l[1] + '">' + l[0] + '</em></div>'; }).join('')
       + '<p class="yg-note"><button type="button" class="linkbtn" data-ytab="succ">자리별 전체 보기 ›</button></p>';
   }
 

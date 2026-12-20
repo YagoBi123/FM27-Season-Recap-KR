@@ -4,6 +4,13 @@
   'use strict';
   if (!Y || Y.mods.shot642) return;
   Y.esCss('s642style','v6-shot642.css');
+  // Wait for the deferred CSS. A cold stylesheet must not briefly display a raw SVG or unplaced number buttons.
+  const css=document.getElementById('s642style');
+  let loaded=!css || !!css.sheet;
+  const ready=loaded?null:new Promise(resolve=>{
+    css.addEventListener('load',()=>{loaded=true;resolve(true);},{once:true});
+    css.addEventListener('error',()=>resolve(false),{once:true});
+  });
   const e=s=>Y.esc(String(s??'')), arr=a=>Array.isArray(a)?a:[];
   const valid=x=>Number.isFinite(x) && x>=0;
   const count=x=>valid(x) && Number.isInteger(x);
@@ -89,21 +96,52 @@
     field.innerHTML='<div class="s642-h"><strong>슈팅 지도</strong><div>'+choices+(goals?toggle('goals','골',ctx.visible):'')+'</div></div>'+
       half(ctx,'us',mode,hi)+half(ctx,'op',mode,hi)+
       '<div class="s642-foot">'+(all.length?'<span>'+ (mode==='n'?'구역별 슈팅':'구역별 xG')+
-      (hi?' <i></i> '+(mode==='n'?hi+'회':hi.toFixed(2)):'')+'</span>':'')+
+      (hi?' <i></i> '+(mode==='n'?hi+'회':hi<.01?'&lt;0.01':hi.toFixed(2)):'')+'</span>':'')+
       (goals?'<span class="s642-tip" title="2D 기록에서 공과 선수가 마지막으로 맞닿은 위치로, 실제 슈팅 순간과 다를 수 있습니다.">● 2D 마지막 접촉 · 골 선택 시 재생</span>':'')+'</div>';
     field.classList.toggle('s642-off',!ctx.visible);
     fit(field);
   }
-  // A jersey stays centred on the recorded location. Move count labels only, never shots.
+  // Keep the recorded path and its start point. Only move a number if another goal or the
+  // boundary would cover it. A leader connects that number to the actual point.
+  function separate(f,rect){
+    const played=[...f.querySelectorAll('.s642-dot')].filter(b=>b.offsetWidth);
+    const svg=f.querySelector('svg'),placed=[];
+    svg.querySelectorAll('.s642-lead').forEach(n=>n.remove());
+    if (!played.length) return [];
+    const side=played[0].offsetWidth, pad=side/2, step=side+4;
+    let marks='';
+    for (const b of played) {
+      const x=parseFloat(b.style.left)*rect.width/100, y=parseFloat(b.style.top)*rect.height/100;
+      let ax=x, ay=y, found=false;
+      for(let ring=0;ring<=played.length+1 && !found;ring++){
+        for (let i=0;i<Math.max(1,8*ring);i++) {
+          const angle=i*Math.PI/(4*(ring||1));
+          const u=x+ring*step*Math.cos(angle), v=y+ring*step*Math.sin(angle);
+          if(u<pad || u>rect.width-pad || v<pad || v>rect.height-pad) continue;
+          if (placed.some(([a,b])=>Math.abs(a-u)<step-1 && Math.abs(b-v)<step-1)) continue;
+          ax=u;ay=v;found=true;break;
+        }
+      }
+      placed.push([ax,ay]);
+      b.style.translate=(ax-x)+'px '+(ay-y)+'px';
+      if (ax===x && ay===y) continue;
+      const X=680/rect.width,Z=350/rect.height;
+      marks+='<g class="s642-lead" stroke="#ffda69" stroke-width="2" fill="#ffda69">'+
+        '<line x1="'+x*X+'" y1="'+y*Z+'" x2="'+ax*X+'" y2="'+ay*Z+'"/>'+
+        '<circle cx="'+x*X+'" cy="'+y*Z+'" r="4"/></g>';
+    }
+    if(marks) svg.insertAdjacentHTML('beforeend',marks);
+    return played.map(b=>b.getBoundingClientRect());
+  }
   function fit(field){
     for(const f of field.querySelectorAll('.s642-field')){
       const rect=f.getBoundingClientRect();
-      if(!rect.width) continue;
+      if(!rect.width || !rect.height) continue;
       const arrows=[...f.querySelectorAll('g>path')].filter(p=>p.getClientRects().length).map(p=>{
         const start=p.getPointAtLength(0), end=p.getPointAtLength(p.getTotalLength());
         return [start,end].map(q=>[rect.left+q.x/680*rect.width,rect.top+q.y/350*rect.height]);
       });
-      const dots=[...f.querySelectorAll('.s642-dot')].filter(b=>b.offsetWidth).map(b=>b.getBoundingClientRect());
+      const dots=separate(f,rect);
       for (const n of f.querySelectorAll('.s642-cell span')){
         const z=n.parentNode.getBoundingClientRect(), w=n.offsetWidth/2, h=n.offsetHeight/2;
         const x=z.left+z.width/2, y=z.top+z.height/2;
@@ -128,7 +166,7 @@
       if (v && (v.k==='goal'||v.k==='og')) goals.push({v,c:paired.get(i)});
     });
     clips.forEach(c=>{ if(c.evIndex==null) goals.push({v:{},c}); });
-    const t=g=>parseFloat(g.v.t??g.c?.minute) || 999;
+    const t=g=>{ const n=parseFloat(g.v.t??g.c?.minute);return Number.isFinite(n)?n:999; };
     const rows=goals.sort((a,b)=>t(a)-t(b)).map(({v,c})=>{
       const h=v.home??c?.home, ours=h===home;
       const extra=/\+\d+/.exec(v.tx||'')?.[0]||'';
@@ -201,9 +239,23 @@
     }
   }
   function mount(slot,d,r,old=false){
+    if (!loaded) {
+      const token=slot._s642wait=++seq;
+      ready.then(ok=>{
+        if (!slot.isConnected || slot._s642wait!==token) return;
+        if(ok) mount(slot,d,r,old);
+        else slot.textContent='슈팅 지도 스타일을 불러오지 못했습니다.';
+      });
+      return;
+    }
+    slot._s642wait=0;
     const home=r.mineHome==null?r.home===d.club:!!r.mineHome;
     const data=read(d,r,home);
-    const ctx={d,r,home,old,id:++seq,areas:{us:byZone(data?.us),op:byZone(data?.op)},clips:[],mode:'n',visible:true};
+    const prev=slot._s642;
+    const same=prev && prev.d.career===d.career && prev.d.club===d.club && key(prev.r)===key(r);
+    const areas={us:byZone(data?.us),op:byZone(data?.op)};
+    const mode=same && prev.mode==='x' && areas.us.concat(areas.op).some(a=>a?.x!=null)?'x':'n';
+    const ctx={d,r,home,old,id:++seq,areas,clips:[],mode,visible:same?prev.visible:true};
     slot._s642=ctx;
     slot.onclick=event=>{
       const b=event.target.closest('button[data-layer],button[data-s642]');

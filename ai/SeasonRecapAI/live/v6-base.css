@@ -1150,7 +1150,7 @@ body.v6 #view-now .chh-c i.o{background:#623142;color:#fff}
 #view-now .wx-ps sup.up,body.v6 #view-squad .rt.r6{background:#4a2e36!important;color:#ffced6!important}
 body.v6 #view-now .gx7-today{--lr-pad:8px;--lr-gap:6px;margin-bottom:6px}
 body.v6 #view-now .lr-card{min-height:0;gap:4px;padding:6px 10px;font-size:clamp(12px,.8vw,16px);line-height:1.2}
-#view-now .lr-card :is(.lr-odds,.lr-cap small,.lr-aim,.lr-key,.lr-weather-foot,.lrs-results,.lrs-grade,.lr-track~div,.lr-track em){display:none}
+#view-now .lr-card :is(.lr-odds,.lr-cap small,.lr-aim,.lr-key,.lr-track~div,.lr-track em){display:none}
 #view-now .lr-card .lr-cap b{font-size:1.1em}
 #view-now .lr-card .lr-pair{font-size:clamp(22px,1.42vw,31px);margin-top:3px}
 #view-now .lr-card .lr-track{margin:10px 0 14px;height:9px}
@@ -1172,3 +1172,28 @@ body.v6 #view-now .nx-card .mx-p.empty{opacity:1!important}
 #view-now .b1foot .b1tip{flex:1;color:#ffde92;font-size:max(11px,.95em)}
 #view-now .h642 .b1opp.long,#view-now .b1race footer .b1text{white-space:normal;overflow-wrap:anywhere;line-height:1.26}
 #view-now .h642 .b1opp.long{font-size:clamp(13px,1.05vw,21px)}
+
+/* polish642 */
+body.v6 #view-now .ltable td.num.pos{color:#88dfb0!important}
+body.v6 #view-now .ltable td.num.neg{color:#ffabb2!important}
+body.v6 #view-now u,.v6 .bfp-ov .bf-tg,.v6 #md-prog :is(.mh,.hl,.ys-pos,.ys-wd){font-size:11px!important}
+body.v6 #view-now .cd-c.r{color:#ffdc8d!important}
+body.v6 .sp-ov .sp-box u{background:#434960!important;color:#fff!important}
+body.v6 .sp-ov .sp-box strong.r.D{color:#fff!important;background:#545d71!important}
+body.v6 #md-prog .fd{background:#50576a!important;color:#fff!important}
+body.v6 #md-prog .fw{background:#166044!important;color:#fff!important}
+body.v6 #md-prog .fl{background:#922e40!important;color:#fff!important}
+body.v6 #view-now .card.ltable>.lg-head.lg-ban{margin-inline:-14px}
+body.v6 #view-now .ks-cv small,body.v6 #md-prog .mp-tzt em{color:inherit!important}
+body.v6 #md-prog :is(.ys-gap,em,small){font-size:max(11px,.85em)}
+body.v6 #md-prog .ys-hd .ys-n.r{color:#ffb1a1!important}
+body.v6 #drawerCard .pw2 .dp-hero .dp-no{opacity:1;color:var(--acc);-webkit-text-fill-color:currentColor;-webkit-text-stroke:0}
+
+body.v6 #view-now .fbs b.fb.W{background:#136046!important;color:#fff!important}
+body.v6 #view-now .fbs b.fb.D{background:#50576a!important;color:#fff!important}
+body.v6 #view-now .fbs b.fb.L{background:#982e41!important;color:#fff!important}
+body.v6 #view-now details.cd-x>summary small{font-size:11px!important}
+
+body.v6 #md-prog .mp-who small{color:#d0c6db!important}
+body.v6 #view-now .gx7-today .lr-grid.lr-n2>.lr-card{min-height:min(238px,12.7vw)}
+body.v6 #view-now .gx7-today .lr-grid .lr-card .lr-month svg{width:clamp(26px,9cqi,49px);height:auto}

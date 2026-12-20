@@ -94,3 +94,80 @@ html[data-theme=light] :is(table th.order642[aria-sort],table th.order642:hover,
 .yu5-fhead [aria-sort=descending]{box-shadow:inset 0 -2px currentColor}
 #view-desk .value642 .in-row {height:auto;min-height:30px}
 #view-desk .value642 .in-row>b {min-width:0;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.4;height:auto}
+/* Player names, secondary notes and FM position labels stay readable at 853 CSS px. */
+#view-squad :is(.mn-list .mn-row,.mn-list .mn-row small,.dk-sucbox .dk-suc small),
+#view-desk :is(.mn-list .mn-row,.mn-list .mn-row small,.dk-sucbox .dk-suc small) {white-space:normal;overflow-wrap:anywhere;height:auto;line-height:1.4;min-width:0}
+:is(#view-squad,#view-desk) .mn-list .mn-row small {min-width:76px}
+:is(#view-squad,#view-desk) .dk-sucbox .dk-suc small {word-break:keep-all}
+:is(#view-squad,#view-desk) .kpis .kpi em {height:auto!important;max-height:none!important;white-space:normal;line-height:1.4;overflow:visible;-webkit-line-clamp:unset}
+:is(#view-squad,#view-desk) .ypl-card h3,#drawerCard .dp-card h3,#view-youth .yg h3 {flex-wrap:wrap;min-height:1.6em;height:auto}
+:is(#view-squad,#view-desk) .ypl-card h3 small,#drawerCard .dp-card h3 small,#view-youth .yg h3 small,
+#view-youth :is(.yc2-top .yc2-who small,.yc2-type>span,.yc2-path>span,.yg-p b,.ygp-g>span:first-child) {max-width:100%;white-space:normal!important;word-break:keep-all;overflow-wrap:anywhere;line-height:1.45;height:auto;text-overflow:clip}
+#view-youth .ygp-g {grid-template-columns:82px 1fr 36px}
+#view-youth .yg-p i {min-width:51px;white-space:nowrap}
+#view-youth .sdot b {white-space:nowrap;font-size:clamp(11px,.92vw,12px);letter-spacing:-.35px}
+#view-youth .sdot :is(b,i,u),#view-youth .sdot.on b,#view-youth .yd-flow .yd-step>b {color:#111a20!important;text-shadow:none}
+#view-youth .sdot .sname {color:#fff!important;background:#163f32;border-radius:3px;padding:1px 4px;text-shadow:none}
+#view-youth .yd-flow .yd-step>b {background:#c6dcff}
+#view-youth .yroom-kpis .ykpi>b.z0,#view-youth .ccards .ccard.gone,#view-youth .yd-card.ghost,
+#view-squad .rm-q,#view-squad .rm-q :is(small,em) {opacity:1!important}
+#view-youth .ccards .ccard.gone {border-style:dashed}
+#view-youth .initials.yav {color:#fff!important;background:#375880!important}
+#view-youth .initials.yav.pg-M {background:#27614f!important}
+#view-youth .initials.yav.pg-A {background:#93473c!important}
+#view-youth .initials.yav.pg-G {background:#754917!important}
+#drawerCard .pw2 .dp-hero .dp-no {opacity:1;color:var(--acc);-webkit-text-fill-color:currentColor;-webkit-text-stroke:0}
+#drawerCard .dp-hero>small {padding-right:45px}
+#drawerCard .dp-hero h2 {white-space:normal;overflow-wrap:anywhere}
+#drawerCard .rt.big {color:#fff!important;background:#275a42!important}
+#drawerCard .rt.big:is(.r0,.r6) {background:#793e38!important}
+#drawerCard .rt.big.r65 {background:#675018!important}
+#drawerCard .rt.big:is(.r8,.r9) {background:#255595!important}
+:is(#view-squad,#view-desk,#view-youth,#drawerCard) :is(.lr-e small,.ct-col b,.ct-col em,.ycard .yc-prn,.ycard .yc-kind,.ycard .yc-rar,.ycard .yc-sea,.ycard .yc-ed1,.ycard .yc-rk,.pga u,.ygp-g small,.ygp-leg,.ygp-side h5 small,.cc2-ovr small,td>small) {font-size:11px!important}
+:is(#view-squad,#view-desk,#view-youth,#drawerCard) .ycard :is(.yc-pos,.yc-ovr,.yc-kind,.yc-sea,.yc-rar,.yc-name,.yc-rk,.yc-prn) {color:#fff!important;background:#182032!important;text-shadow:none;opacity:1}
+html:not([data-theme=light]) :is(#view-youth,#view-squad,#view-desk,#drawerCard) :is(.up,.yr2-b.up,.yd-pace.p-fast,.yd-act.good,.d10g-chip.ok small,.d10g-msg .ok,.dbs-keep i) {color:#8be8b6!important}
+html:not([data-theme=light]) :is(#view-youth,#view-squad,#view-desk,#drawerCard) :is(.down,.dk-suc.no em,.yg-p em,.dk-tag.bad,.dp-sig.r b,.exp.soon,.yc2-chip.bad,.yc2-chip.bad b,.ypl-ch.gap,.yu5-down) {color:#ffacae!important}
+html:not([data-theme=light]) :is(#view-youth,#view-squad,#view-desk,#drawerCard) :is(.tz-pick.on small,.xw-band em,.in-bd.y,.rm-q small,.rm-q em) {color:#d4ddea!important}
+html:not([data-theme=light]) #view-youth table th:not([aria-sort]) {color:#c9d4e5!important}
+@media(min-width:1280px) {
+ #view-youth .yroom-cols>.yroster {order:-8}
+ #view-youth .yroom-cols>.stack>.card {padding:12px 14px}
+ #view-youth .yroom-cols>.stack>.ytal.u21 {order:-7}
+ #view-youth .yroom-cols>.stack>.yrec {order:-6}
+ #view-youth .yroom-cols>.stack>.yrise642 {order:-5}
+ #view-youth .yroom-cols>.stack>.ytal.u17 {order:-4}
+ #view-youth .yroom-cols>.stack>.yregulars {order:-3}
+ #view-youth .yroom-cols>.stack>.warn {order:-2}
+ #view-youth .yroom-cols .ytal :is(h2,p) {margin-block:4px}
+}
+@media(min-width:940px) {
+ #view-youth .ynote {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px;align-content:start}
+ #view-youth .ynote>:not(.yn-memo,.card:has(.ytl)) {grid-column:1/-1}
+ #view-youth .ynote .yn-memo:last-child {grid-column:1/-1}
+ #view-youth .ynote .yn-memo-add {flex-wrap:wrap}
+ #view-youth .ynote .yn-memo-add input {min-width:0}
+}
+@media(max-width:1060px) {
+ #view-youth .yroom-cols {grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #view-youth .yroom-cols>.yroster {order:-8}
+ #view-youth .yroom-cols>.stack>.card {min-width:0}
+ #view-youth .yroom-cols .yl .player {min-width:0;flex-wrap:wrap}
+ #view-youth .yroom-cols .yrv {flex-wrap:wrap}
+ #view-youth .yroom-cols .ytable td {white-space:normal}
+}
+@media(max-width:760px) {
+ #view-youth .yroom-cols {grid-template-columns:minmax(0,1fr)!important}
+}
+
+#view-youth .yroster>div:has(>table.ytable) {max-height:clamp(255px,34vh,470px);scrollbar-gutter:stable}
+#view-youth .yroster table.ytable thead th {position:sticky;top:0;z-index:1;background:var(--panel)}
+#drawerCard .pw2 .pw2-trend:has(.empty) {display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+#drawerCard .pw2 .pw2-trend:has(.empty) :is(h3,.empty) {margin:0}
+#view-squad table.squad th[data-k]:focus-visible {outline:2px solid var(--acc);outline-offset:-3px}
+#view-youth .ygp-side :is(.ygp-g,.ygp-leg) {white-space:normal}
+
+#view-youth .succ-next>span {color:#162135!important;text-shadow:none}
+#view-squad .rm-q>b,#view-squad .pp.empty {opacity:1!important}
+#view-squad .pp.empty>b {color:#fff!important;background:#18432f;border-radius:3px;padding:1px 4px}
+#view-squad .ycard .yc-st {background:#182032!important}
+#view-squad .ycard .yc-st :is(b,i) {color:#fff!important;opacity:1}

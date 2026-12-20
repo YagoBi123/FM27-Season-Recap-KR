@@ -90,3 +90,34 @@
 .d642 .d-duo{position:relative;display:block;background:#313b4a;height:.45em;width:36%}
 .d642 .d-duo i{position:absolute;inset:0 auto 0 0;background:var(--bl)}
 .d642 .d-duo b{position:absolute;top:-.3em;height:1.05em;width:2px;background:#fff}
+
+/* polish642 */
+body.v6 .d642 table th,body.v6 .d642 table th button{color:#dbe6fb!important}
+body.v6 #view-lobby>.d642-back{background:#212d43;color:#e7efff;border:1px solid #657387;padding:.5em 1em;border-radius:5px;cursor:pointer;margin-bottom:.65em;font:inherit}
+.d642 .attack [data-pid]{cursor:pointer}
+.d642 .attack [data-pid]:hover,.d642 .attack [data-pid]:focus-within{background:#293c53}
+.d642 .attack [data-pid] button{width:100%;text-align:left}
+.d642 [data-pick]:focus-visible,.d642 button:focus-visible,.d642-back:focus-visible{outline:2px solid #ffda85;outline-offset:-2px}
+.d642 .d-rank:has(.d-empty){max-width:52em;width:100%;justify-self:center}
+.d642 .d-rank .d-empty{text-align:center;padding:2.5em 1em}
+.d642 .d-rank .d-body{scrollbar-color:#667896 #151a22}
+.d642 .d-rank table{min-width:980px}
+.d642 .d-rank td:first-child,.d642 .d-rank th:first-child{position:sticky;left:0;z-index:1;background:#1d2837}
+.d642 .d-rank td:nth-child(2),.d642 .d-rank th:nth-child(2){position:sticky;left:clamp(40px,3vw,57px);z-index:1;background:#1d2837}
+.d642 .d-rank tr.mine td:is(:first-child,:nth-child(2)){background:#493c32}
+.d642 .d-rank tr:hover td:is(:first-child,:nth-child(2)){background:#30405a}
+.d642 .d-rank th:first-child{width:clamp(40px,3vw,57px)}
+.d642 .d-recent .d-item{width:100%;margin-block:.45em;min-height:2.55em}
+.d642 .d-recent .d-line{flex:1}
+@media(min-width:1250px){
+ .d642 .archive{grid-template-columns:repeat(12,minmax(0,1fr))}
+ .d642 .archive>.d-panel{grid-column:span 6}
+ .d642 .archive>.d-panel:nth-child(n+4){grid-column:span 3}
+ .d642 .archive .d-year td{height:3em}
+ .d642 .archive :is(.d-recent,.d-hall) .d-item{gap:.35em;padding-inline:.3em}
+}
+@media(max-width:1249px){
+ .d642 .archive{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .d642 .archive>.d-year{grid-column:1/-1}
+}
+@media(max-width:900px){.d642 .archive{grid-template-columns:1fr}}

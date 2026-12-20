@@ -76,7 +76,7 @@ body.v6 .match642 .md-deck>.s642>.s642-none{grid-area:1/1/-1/-1}
 .s642 .s642-foot{flex:none;line-height:1.25;font-size:var(--s-font)}
 .s642 .s642-foot i{display:inline-block;width:3em;height:.66em;background:linear-gradient(90deg,#234238,#66daae);border-radius:2px;vertical-align:middle;margin:0 .22em}
 .s642 .s642-tip{color:var(--s-yellow)}
-.s642 .s642-goals .s642-rows{display:flex;flex-direction:column;gap:.35em;overflow:auto;scrollbar-width:thin;justify-content:safe space-evenly;flex:1}
+.s642 .s642-goals .s642-rows{display:flex;flex-direction:column;gap:.35em;overflow:auto;scrollbar-width:thin;justify-content:space-evenly;flex:1;flex-wrap:nowrap}
 .s642 .s642-rows .s642-row{
   display:flex;gap:.55em;align-items:center;border:1px solid transparent;font-size:var(--s-font);
   font-weight:500;line-height:1.45;text-align:left;flex:none;border-radius:5px;color:#f3f8fb;
@@ -115,4 +115,57 @@ body.v6 .match642 .md-deck>.s642>.s642-none{grid-area:1/1/-1/-1}
   .s642 .s642-field{min-height:190px;aspect-ratio:2}
   .s642 .s642-side{flex-wrap:wrap}
   body.v6 .match642 .md-deck .md-graphics{order:2}
+}
+.s642 .s642-field .s642-dot:focus-visible{outline-offset:1px}
+.gmd-tl .mtc-ev.s642-link>b small{font-size:11px!important;opacity:1!important;color:#c5d1e1}
+.s642 .s642-side b{overflow-wrap:anywhere;min-width:0}
+.s642 .s642-map .s642-foot{flex-wrap:wrap}
+.s642 .s642-row{overflow-wrap:anywhere}
+.s642 .s642-row span[hidden]{display:none}
+/* Standalone report, outside of the narrow game-day section. */
+.s642.s642-old:not(.s642-game){display:flex;flex-wrap:wrap;container:report642 / inline-size}
+.s642.s642-old:not(.s642-game)>.s642-map{max-width:none;flex:2.25}
+.s642.s642-old:not(.s642-game)>.s642-goals{flex:1}
+.s642.s642-old:not(.s642-game) .s642-rows{justify-content:space-evenly;flex-wrap:nowrap}
+.s642.s642-old:not(.s642-game) .s642-row{padding-block:.77em}
+@container report642 (min-width:1131px) {
+  .s642.s642-old:not(.s642-game):has(.gzp-open)>.s642-map{flex:1.35}
+  .s642.s642-old:not(.s642-game)>.s642-goals.gzp-open{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:.5em}
+  .s642.s642-old:not(.s642-game)>.s642-goals.gzp-open>.s642-h{grid-column:1/-1;grid-row:1}
+  .s642.s642-old:not(.s642-game)>.s642-goals.gzp-open>.gzp-map{grid-row:2/4;align-self:center}
+}
+@container report642 (min-width:730px){
+  .s642.s642-old:not(.s642-game)>.s642-map:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1em}
+  .s642.s642-old:not(.s642-game)>.s642-map>:is(.s642-h,.s642-foot){grid-column:1/-1}
+  .s642.s642-old:not(.s642-game) .s642-field{aspect-ratio:2;min-height:185px}
+}
+@container report642 (max-width:1130px){
+  .s642.s642-old:not(.s642-game)>:is(.s642-map,.s642-goals){flex:0 0 100%}
+  .s642.s642-old:not(.s642-game) .s642-rows .s642-row{padding:1.04em .8em}
+}
+@media(max-width:1140px){
+  body.v6 .match642 .md-deck .md-graphics{grid-template-columns:repeat(2,minmax(0,1fr));min-height:330px;flex:none}
+  body.v6 .match642 .md-report{display:contents}
+  body.v6 .match642 .md-report>.md-score{order:-1;min-height:0;padding-block:.3em}
+  body.v6 .match642 .md-deck .s642-goals .s642-row{padding:.54em .65em}
+  body.v6 .match642 .md-deck .md-graphics .md-flows>.md-panel:only-child{min-height:330px}
+  body.v6 .match642 .md-deck .md-graphics:empty{display:none}
+  body.v6 .match642 .md-deck .md-graphics .md-panel{min-height:158px}
+  body.v6 .match642 .md-deck .s642-map{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8em}
+  body.v6 .match642 .md-deck .s642-map[hidden]{display:none}
+  body.v6 .match642 .md-deck .s642-map>:is(.s642-h,.s642-foot){grid-column:1/-1}
+  body.v6 .match642 .md-deck .s642-map .s642-field{min-height:180px;aspect-ratio:auto}
+  body.v6 .match642 .md-deck:has(.md-intervals)>.md-panel>.md-body{min-height:126px}
+  body.v6 .match642 .md-deck .s642-rows{max-height:45vh}
+  body.v6 .match642 .md-report .md-deck:has(.md-intervals):has(.s642-goals:not([hidden])){
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto auto;gap:var(--gap)
+  }
+  body.v6 .match642 .md-report .md-deck:has(.md-intervals) .s642-map{grid-area:1/1/2/-1}
+  body.v6 .match642 .md-report .md-deck:has(.md-intervals) .s642-goals{grid-area:2/1/3/2;order:0}
+  body.v6 .match642 .md-report .md-deck:has(.md-intervals)>.md-panel{grid-area:2/2/3/-1;order:1;margin-left:0}
+  body.v6 .match642 .md-report .md-deck:has(.md-intervals) .md-graphics{grid-area:3/1/4/-1}
+  body.v6 .match642 .md-deck .md-period{padding:.3em;gap:.27em}
+}
+@media(max-width:780px){
+  body.v6 .match642 .md-deck .s642-map{grid-template-columns:minmax(0,1fr)}
 }

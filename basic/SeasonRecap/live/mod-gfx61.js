@@ -1,4 +1,4 @@
-/* 6.1 | Room graphics. Read-only projections; existing room nodes stay owned by their renderers. */
+/* 6.1 | Room graphics. Read-only projections of room content. */
 (function (Y) {
   'use strict';
   if (!Y || !Y.state || !Y.mods || Y.mods.gfx61) return;
@@ -261,7 +261,7 @@ add('squad',function(root,d,K,Y){
   var moodOn=mood.some(Boolean), rowClass='g61-min'+(fitness?'':' g61-no-fit')+(moodOn?'':' g61-no-mood');
   var rows=top.map(function(p){
     var c=K.n(p.cond),i=level(p);
-    return '<div class="'+rowClass+'">'+name(p,true)+'<span>'+K.e(p.pos||'–')+'</span>'+meter(100*p.minutes/ordered[0].minutes,(+p.minutes).toLocaleString('ko-KR')+'′','b')+
+    return '<div class="'+rowClass+'">'+name(p,true)+'<span>'+K.e(Y.fm642(p.pos)||'–')+'</span>'+meter(100*p.minutes/ordered[0].minutes,(+p.minutes).toLocaleString('ko-KR')+'′','b')+
       (!fitness?'':c!=null&&c>=0&&c<=100?meter(c,c+'%',c<75?'r':c<85?'a':'g'):'<span>–</span>')+(moodOn?'<span>'+(i==null?'–':K.tag(labels[i],i<=2?'g':i===4?'r':'muted'))+'</span>':'')+K.heat(p.apps>0&&p.rating>0&&p.rating<=10?p.rating:null)+'</div>'
   }).join('');
   var head='<div class="'+rowClass+' g61-mh"><span>선수</span><span>위치</span><span>출전 시간</span>'+(fitness?'<span>체력</span>':'')+(moodOn?'<span>사기</span>':'')+'<span>평점</span></div>';

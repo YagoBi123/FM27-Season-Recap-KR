@@ -7,7 +7,7 @@
   const nameOrder = new Intl.Collator('ko', {numeric:true, sensitivity:'base'});
   const skip = '[data-k],[data-sk],[data-own-sort],[data-nosort]';
   const noClick = 'button,input,select,a,textarea,[data-own-sort],[data-nosort]';
-  const units = {조:1e12, 억:1e8, 만:1e4, 천:1e3, K:1e3, M:1e6, B:1e9};
+  const units = {조:1e12, 억:1e8, 천만:1e7, 백만:1e6, 십만:1e5, 만:1e4, 천:1e3, K:1e3, M:1e6, B:1e9};
   function read(cell, label) {
     if (!cell) return null;
     if (cell.matches('[role=rowheader]')) return cell.querySelector('button')?.textContent || null;
@@ -19,16 +19,16 @@
       const grade = 'SABCD'.indexOf(text[0]);
       if (grade >= 0) return (5-grade)*10 + (text.includes('+') ? 1 : text.includes('-') ? -1 : 0);
     }
-    if (/^(?:선수|팀|구단|이름|선수명)$/.test(label))
-      return direct ?? cell.querySelector('.player b,.who b,b')?.textContent ?? cell.closest('tr')?.dataset.pid ?? text;
+    if (/^(?:등번호\s+선수|선수|팀|구단|이름|선수명)$/.test(label))
+      return direct ?? cell.closest('tr')?.dataset.pid ?? cell.querySelector('.player b,.who b,b')?.textContent ?? text;
     const date = text.match(/^(\d{4})[./년-]\s*(\d{1,2})[./월-]\s*(\d{1,2})/);
     if (date) return +date[1]*1e4 + +date[2]*100 + +date[3];
     const n = text.replace(/[,₩£€$]/g,'').replace(/−/g,'-').trim();
-    const number = n.match(/^([+-]?\d+(?:\.\d+)?)\s*([조억만천KMB])?/i);
+    const number = n.match(/^([+-]?\d+(?:\.\d+)?)\s*([천백십]만|[조억만천KMB])?/i);
     if (number) {
       if (number[2]) {
         let sum = 0;
-        for (const part of n.matchAll(/(\d+(?:\.\d+)?)\s*([조억만천KMB])/gi)) sum += +part[1] * units[part[2].toUpperCase()];
+        for (const part of n.matchAll(/(\d+(?:\.\d+)?)\s*([천백십]만|[조억만천KMB])/gi)) sum += +part[1] * units[part[2].toUpperCase()];
         return n[0] === '-' ? -sum : sum;
       }
       return +number[1];
@@ -46,8 +46,11 @@
     const table = th.closest('table,[role=table]');
     const role = table.matches('[role=table]');
     const col = role ? Array.from(th.parentElement.children).indexOf(th) : th.cellIndex, label = th.textContent.replace(/[▼▲↓↑]/g,'').trim();
-    const old = defaults.get(table);
-    const step = mode || (old?.th === th ? (old.step + 1)%3 : 1);
+    const pair = !role && table.closest('[data-sort-pair]');
+    const siblings = pair && Array.from(pair.querySelectorAll('table'));
+    const headers = pair ? siblings.map(t=>t.tHead?.rows[0]?.cells[col]).filter(Boolean) : [th];
+    const old = defaults.get(pair || table);
+    const step = mode || (old?.headers.includes(th) ? (old.step + 1)%3 : 1);
     const rising = /^(?:자리|포지션|위치|POS|등번호\s+선수|선수|팀|구단|이름|선수명)$/i.test(label) ? step === 1 : step === 2;
     const position = /^(?:자리|포지션|위치|POS)$/i.test(label);
     const baseline = old?.baseline || new WeakMap();
@@ -58,7 +61,28 @@
         (rising ? 1 : -1) * (typeof a.v === 'number' && typeof b.v === 'number' ? a.v-b.v : nameOrder.compare(a.v,b.v));
       return diff || a.i-b.i;
     };
-    if (role) {
+    if (pair) {
+      // Split roster is one sequence. Preserve each column's row count and pinned totals.
+      const all = [];
+      const halves = siblings.map(t=>{
+        const body = t.tBodies[0];
+        const rows = Array.from(body.rows);
+        const end = rows.findIndex(r=>r.matches('.total,.sum,[data-fixed]') || r.querySelector('th,td[colspan]'));
+        const size = end < 0 ? rows.length : end;
+        for (const row of rows.slice(0,size)) {
+          if (!baseline.has(row)) baseline.set(row,all.length);
+          all.push({row,i:baseline.get(row),v:read(row.cells[col],label)});
+        }
+        return {body,size,anchor:rows[size] || null};
+      });
+      all.sort(compare);
+      let i = 0;
+      for (const {body,size,anchor} of halves) {
+        const frag = document.createDocumentFragment();
+        for (let j = 0; j < size; j++) frag.append(all[i++].row);
+        body.insertBefore(frag,anchor);
+      }
+    } else if (role) {
       // Form rows 17+ belong to a collapsible group. Keep the summary pinned.
       const more = table.querySelector('[role=rowgroup]');
       const group = Array.from(table.querySelectorAll('.yu5-frow:not(.yu5-fhead,.yu5-fsum)')).map((row,i)=>{
@@ -91,17 +115,27 @@
       });
       flush(null);
     }
-    if (old?.th) old.th.removeAttribute('aria-sort');
-    th.classList.add('order642');
-    if (step) th.setAttribute('aria-sort',rising ? 'ascending' : 'descending');
-    defaults.set(table,{baseline,th,step});
-    if (table.matches('.ytable')) youthOrder = step && {col,step};
+    for (const h of old?.headers || []) h.removeAttribute('aria-sort');
+    for (const h of headers) {
+      h.classList.add('order642');
+      if (step) h.setAttribute('aria-sort',rising ? 'ascending' : 'descending');
+    }
+    defaults.set(pair || table,{baseline,headers,step});
+    if (table.matches('.yroster table.ytable')) youthOrder = step && {col,step};
   }
   let youthOrder;
   function activate(e) {
     if (e.type === 'keydown' && !['Enter',' '].includes(e.key)) return;
     const th = e.target.closest?.('th,[role=columnheader]');
-    if (!eligible(th) || e.target.closest(noClick)) return;
+    if (e.type === 'keydown' && th?.matches('#view-squad table.squad th[data-k]')) {
+      e.preventDefault();
+      if (e.repeat) return;
+      const col = th.cellIndex;
+      th.click();
+      document.querySelector('#view-squad table.squad')?.tHead?.rows[0]?.cells[col]?.focus({preventScroll:true});
+      return;
+    }
+    if (!eligible(th) || e.target.closest(noClick) || e.repeat) return;
     e.preventDefault();
     sort(th);
   }
@@ -113,18 +147,23 @@
       if (th.tabIndex < 0) th.tabIndex = 0;
       th.classList.add('order642');
     }
-    const table = el.querySelector('table.ytable');
+    const table = el.querySelector('.yroster table.ytable');
     if (youthOrder && table?.tHead && !defaults.has(table)) sort(table.tHead.rows[0].cells[youthOrder.col], youthOrder.step);
   }
   function contracts(root,d) {
     const box = root.querySelector('.contract642');
     if (!box || box.hasAttribute('data-ordered')) return;
     box.dataset.ordered = '1';
-    const dates = new Map((d?.squad || []).map(p=>[p.name,p.contract || '9999']));
+    const dates = new Map();
+    for (const p of d?.squad || []) {
+      if (p.id != null) dates.set('id:'+p.id,p.contract || '9999');
+      dates.set('name:'+p.name,p.contract || '9999');
+    }
+    const expiry = row => dates.get('id:'+row.dataset.puid) || dates.get('name:'+row.dataset.pid) || '9999';
     const page = box.querySelector('.decide');
     if (page) {
       const rows = Array.from(page.querySelectorAll('.dc-row'));
-      rows.sort((a,b)=>nameOrder.compare(dates.get(a.dataset.pid)||'9999',dates.get(b.dataset.pid)||'9999'));
+      rows.sort((a,b)=>nameOrder.compare(expiry(a),expiry(b)));
       for (const row of rows) page.append(row);
     }
     const timeline = Array.from(box.querySelectorAll('.tl'));
@@ -137,10 +176,12 @@
     if (!root) return;
     if (view === 'desk') contracts(root,d);
     if ((view === 'youth' || view === 'desk') && !root._tables642) {
-      root._tables642 = new MutationObserver(()=>{ if (view === 'desk') contracts(root,Y.state.data); else prepare(root); });
+      root._tables642 = new MutationObserver(()=>{ if (view === 'desk') contracts(root,Y.state.data); prepare(root); });
       root._tables642.observe(root, {childList:true});
     }
     prepare(root);
   }
+  const drawer = document.getElementById('drawerCard');
+  if (drawer) new MutationObserver(()=>prepare(drawer)).observe(drawer,{childList:true});
   Y.mods.sq642 = {render,sort};
 })();

@@ -122,3 +122,24 @@
 @container (max-width:1150px){.cyr-grid{grid-template-columns:minmax(0,1fr) 34%;gap:8px}.cyr-card{padding:0 10px 10px}.cyr-head small{font-size:12px}}
 @container (max-width:1010px){.cyr-grid{grid-template-columns:minmax(0,1fr)}.cyr-wrap .cyr-head{flex-wrap:wrap}.cyr-chart{height:210px}}
 @container (min-width:1450px){.cyr-card{padding:0 24px 20px}.cyr-list table{font-size:14px}.cyr-head{min-height:55px}.cyr-grid{gap:16px}.cyr-club>span,.cyr-main span,.cyr-detail>span,.cyr-list th,.cyr-foot,.cyr-chart button>span,.cyr-head small,.cyr-tag{font-size:14px}.cyr-chart button{padding-bottom:12px}.cyr-stats b{font-size:30px}}
+
+/* polish642 */
+body.v6 :is(#view-records,#view-predict,#view-lab,.lq-ov) b:is(.W,.D,.L){color:#fff!important;font-size:11px!important}
+body.v6 :is(#view-records,#view-predict,#view-lab,.lq-ov) b.W{background:#136046!important}
+body.v6 :is(#view-records,#view-predict,#view-lab,.lq-ov) b.L{background:#982e41!important}
+body.v6 :is(#view-records,#view-predict,#view-lab,.lq-ov) b.D{background:#50576a!important}
+body.v6 #view-predict td.pj{color:#d8e6f8!important}
+body.v6 .lp-ov button.lp-done{background:#ffd477!important;color:#25180a!important}
+body.v6 :is(.lp-ov,#view-lab,#view-predict) small{font-size:max(11px,.84em)}
+body.v6 #view-stats .lead .lp.g{background:#144f43!important;color:#dbfff2!important}
+body.v6 #view-stats .lead .lp.g small{color:inherit!important}
+body.v6 #view-stats th[data-sk]:focus-visible{outline:2px solid #ffe294;outline-offset:-2px}
+body.v6 #view-lab .lab-fin .fin-goals{min-width:0}
+body.v6 #view-stats .leaders:has(.lead:only-child){grid-template-columns:repeat(auto-fit,minmax(min(100%,25em),1fr))}
+@media(min-width:1550px){
+ body.v6 #view-stats:has(#statsCat [data-c=gk].on) .leaders{max-width:1450px;margin-inline:auto}
+ body.v6 #view-stats:has(#statsCat [data-c=gk].on) .lead{padding-block:1.25rem}
+}
+body.v6 #view-records .tb .lrow.me .lr{color:#f6d699!important}
+body.v6 #view-rival i{font-size:max(11px,.88em)}
+body.v6 #view-predict .dist>div>span,body.v6 #view-records .pm-t.pm-empty b{font-size:11px!important}
