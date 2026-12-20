@@ -16,7 +16,7 @@
     .cut,.scorers span,.extra,.ticker span,.sub-strip .cut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     :host([ov]) .header{cursor:move}
     .panel {
-      --claret:#8a1f30;--amber:#f2b134;--rt-8:#2563eb;--rt-7:#16a34a;--rt-6:#d97706;--rt-5:#dc2626;
+      --claret:#8a1f30;--amber:#f2b134;--rt-8:#1f5aaf;--rt-7:#086845;--rt-6:#935000;--rt-5:#b73132;
       display:flex;flex-direction:column;container-type:inline-size;user-select:none;
       width:var(--pp4w,380px);max-width:100%; border-radius:12px; overflow:hidden;
       background:#14181dee; color:#eef1f4; font-size:11.5px; line-height:1.2;
@@ -32,13 +32,12 @@
     .score,.scorers,.pod,.tabs,.group,.name-line,.stm,.ticker,
     .sub-strip,.tier-bar,.bench-names {display:flex;align-items:center}
     .score {gap:8px;font-size:15px;font-weight:800;height:24px}
-    .crest {display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--amber);font-size:12px;color:#211708}
-    .crest.opp {background:#c8d9ff}
+    .crest {display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--claret);font-size:12px;color:var(--ink)}
     .score strong {font-size:18px;letter-spacing:-.02em;font-weight:900;margin:0 1px}
     .live {display:flex;align-items:center;gap:5px;margin-left:auto;color:#fff;background:#0007;border-radius:10px;padding:2px 8px;font-size:12px}
     .live i {width:6px;height:6px;background:#43e38e;border-radius:50%}
     .scorers {height:18px;justify-content:space-between;font-weight:600}
-    .ours .score strong,.ours .score .away,.ours .crest.opp,.ours .scorers,.ours [data-act="team"] {display:none!important}   /* pp-ours-only-v1 (jacob 12-15 '스코어는 필요없고 · 버밍엄만') */
+    .ours .score strong,.ours .score .away,.ours .crest.opp,.ours .scorers,.ours [data-act="team"] {display:none!important}
     .pod {gap:6px;padding:7px 10px;background:#0f1216}
     .chip {display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:14px 17px;flex:1;height:41px;padding:5px 7px;column-gap:3px;border-radius:8px;background:#1c222a;font-size:13px;font-weight:700}
     .chip>span:first-child {grid-column:1/-1;color:#a8b4c0;font-weight:500;font-size:11.5px}
@@ -51,7 +50,7 @@
     .col-hd {color:#9aa6b2;font-weight:700;font-size:11.5px}
     .note {margin-left:auto}
     .group {height:16px;background:#20242d;padding:0 11px;color:#a8b4c8;font-weight:700;justify-content:space-between}
-    /* Shared column widths; toggling a stat releases exactly its width in both rows. */
+
     .row,.cols {width:100%;padding:0 10px}
     .cols {height:22px}
     .cols b {text-align:center;flex:none}
@@ -142,8 +141,7 @@
     .bench-names strong {margin-right:auto;color:#dde5f1}
     .bench-names b {display:grid;place-items:center;width:31px;height:28px;background:#2c3342;border-radius:4px;color:#eff4ff}
     .crest{position:relative;overflow:hidden}
-    .crest:has(img:not([hidden])){background:#fff;color:transparent}
-    .crest img{position:absolute;width:100%;height:100%;object-fit:contain}
+    .crest img{background:#fff;position:absolute;width:100%;height:100%;object-fit:contain}
     .scorers{gap:8px}.chip b{font-weight:inherit}
     .score strong{flex:none}.group small{font-size:11.5px}
     .col-hd[aria-pressed=true],.col-hd:hover,.tools button:hover,.more:hover{color:var(--amber)}
@@ -178,9 +176,9 @@
     .ticker em{font-style:normal;color:#f1f4fa}.row:disabled,.bench-names:disabled{cursor:default}
     .nav span:not(:empty){margin-left:3px}
     @container (max-width:318px){.nav span{display:none}}
-    /* Seven full rows plus the ticker at the 396px cap on 720p. */
+
     .panel.short .row{height:32px}
-    /* pp-tight-v1 (Fable FIX-1): when the starters do not fit under the cap, rows go compact and the TOP 3 strip folds away */
+
     .panel.tight .pod{display:none}.panel.tight .row{height:25px}.panel.tight .name small{display:none}
     .panel.tight .fc{width:19px;height:19px;margin-right:5px}.panel.tight .row .stm{width:22px;height:22px;font-size:11px;margin:0 9px}.panel.tight .row .stm svg{width:22px;height:22px}.panel.tight .row .rating{height:18px;font-size:12px}
     @container (max-width:340px){
@@ -198,7 +196,7 @@
     .out{flex-wrap:wrap;padding:5px 0;gap:4px}.out button{padding:4px 6px;border-radius:6px;background:#2c2d30;font-size:11.5px}
     .empty{padding:20px 12px;color:#c5c5c9;font-size:12px}
 
-    /* Overlay only. Keep long rows readable within the existing scrollable cap. */
+
     :host([ov]) .panel {
       font-size:13px;
       .crest,.nav,.nav span,.cols b,.col-hd,.rating,.row .kit,.row .stm b,.ev,.f-nm,.chip>span:first-child,.name small,.detail small,.picker,.picker>small,.picker h5,.out button,.empty {font-size:13px}
@@ -232,14 +230,28 @@
       .chip .rating {grid-row:1;grid-column:2}
       .chip b {grid-column:1/-1}
       .cut,.ticker span,.chip b {white-space:normal;overflow:visible;overflow-wrap:anywhere;text-overflow:clip}
-      /* Keep name and stat on separate lines. */
+
       .name,.name-line b,.name small {min-width:0}
       .name-line b,.name small {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
       .name-line b span,.chip b span {display:inline}
     }
 
-    /* Board skins own the panel. */
-    ${freeBoard}:host-context(html[data-yg-set]) .panel {
+
+    :host([ov]:not([data-ys-pp])):host-context(body.ysw-ovset) .panel{
+      --yg-paper:var(--os-solid);--yg-head:var(--os-bg2);--yg-inset:var(--os-solid);--yg-alt:var(--os-pin);
+      --yg-sub:var(--os-mu);--yg-ink:var(--os-tx);--yg-headink:var(--os-tx);--yg-rule:var(--os-ln);
+      --yg-key:var(--os-ac);--yg-inv:var(--os-solid);--yg-hot:var(--os-ac);--yg-hotink:var(--os-solid);
+      --yg-average:#31405b;--yg-score:white;--yg-rim:var(--os-ln);--yg-good:var(--os-tx);--yg-bad:var(--os-tx)
+    }
+    :host([ov][data-ys-pp]) .panel{
+      & .pod .chip{background:var(--ys-pp-cell)}
+      & .pod .chip .rating{color:var(--ys-pp-text)}
+      & .row .ga:not(.on){color:var(--ys-pp-dim)}
+      & .entry .row .stm{background:none}
+      & .entry .row.hot:not(.star){background:var(--ys-pp-cell)}
+    }
+    ${freeBoard}:host-context(html[data-yg-set]) .panel,
+    :host([ov]:not([data-ys-pp])):host-context(body.ysw-ovset) .panel {
       --rt-8:#1f5aaf;--rt-7:#086845;--rt-6:var(--yg-average);--rt-5:#b73132;
       background:var(--yg-paper);color:var(--yg-ink);border-radius:var(--yg-r);
       outline:2px solid var(--yg-rim);outline-offset:-2px;
@@ -273,6 +285,7 @@
       .row .stm circle[stroke="#f08a24"] {stroke:var(--yg-warn)}
       .row .stm circle[stroke="#e0453a"] {stroke:var(--yg-bad)}
       .badges .ev.in,.sub-in {color:var(--yg-good)}
+      .badges .ev.in {background:var(--yg-paper)}
       .badges .ev.down,.sub-out {color:var(--yg-bad)}
       .row.hot .rating {box-shadow:none}
       .rating {border-radius:min(5px,var(--yg-r))}
@@ -331,14 +344,10 @@
       .row .rating,.stm b {font-family:var(--yg-num)}
       .row .rating {box-shadow:inset 0 0 0 1px #676b5a}
     }
-    /* Shell only. */
     ${freeBoard}:host-context(html.y7-window) .panel {
-      --yg-head:var(--y7-w-navy);--yg-rule:var(--y7-w-line);--yg-key:var(--y7-w-gold);
       border-radius:0 0 var(--y7-w-r) var(--y7-w-r);background:var(--y7-w-navy);color:var(--y7-w-ink);
       .header {background:var(--y7-w-band);color:var(--y7-w-ink)}
-      .header .score,.header .score b {color:var(--y7-w-ink)}
       .header .score .live,.header .score .live b {background:var(--y7-w-gold);color:#122036}
-      .header .score .live i {background:currentColor}
       .tabs,.cols {background:var(--y7-w-base);color:var(--y7-w-ink)}
       .tabs .nav,.cols .col-hd {color:var(--y7-w-sub);font-size:13px}
       .ticker {background:var(--y7-w-base);border-color:var(--y7-w-line)}
@@ -362,8 +371,8 @@
     txt(el.firstChild, initial4(name).slice(0, 1));
     var img = el.querySelector('img');
     if (img._src === src) return;
-    img._src = src; img.hidden = true;
-    if (src) { img.onload = function () { img.hidden = false; }; img.onerror = function () { img.hidden = true; }; img.src = src; }
+    img._src = src; img.hidden = true; el.firstChild.hidden = false;
+    if (src) { img.onload = function () { el.firstChild.hidden = true; img.hidden = false; }; img.onerror = function () { el.firstChild.hidden = false; img.hidden = true; }; img.src = src; }
     else img.removeAttribute('src');
   }
   function rate4(el, v) {
@@ -371,7 +380,7 @@
     attr(el, 'class', 'rating' + (r ? ' r' + Math.max(5, Math.min(8, Math.floor(r))) : ''));
     txt(el, r ? f1(r) : '–');
   }
-  function face4(img, id) {   // pp-pos-face-v1
+  function face4(img, id) {
     if (!img || img._id === id) return;
     img._id = id; img.hidden = true; img.onload = function () { img.hidden = img.naturalWidth < 8; };
     img.onerror = function () { img.hidden = true; };
@@ -381,7 +390,7 @@
   function condColor4(v) {
     return v >= 90 ? '#2fae5a' : v >= 75 ? '#8fd14f' : v >= 60 ? '#f2c037' : v >= 45 ? '#f08a24' : '#e0453a';
   }
-  function ring4(el, v) {   // pp-ring-v1 (jacob 12-15 '체력은 막대말고 원 안에 숫자')
+  function ring4(el, v) {
     if (el._v === v) return;
     el._v = v;
     var arc = el.querySelectorAll('circle')[1], n = v == null ? 0 : Math.max(0, Math.min(100, v));
@@ -454,7 +463,7 @@
   function group4(ps, off) {
     return off ? 5 : ps === 'GK' ? 0 : /^(DM|M|CM|AM)/.test(ps) ? 2 : /^(D|WB|SW)/.test(ps) ? 1 : /^(F|ST|CF)/.test(ps) ? 3 : 4;
   }
-  // pos-line-v1 (jacob 12-19 '포지션순서가이상해'): inside a group, pitch line (D, WB, DM, M, AM, ST) then right, centre, left
+
   function fine4(ps) {
     var p = String(ps || '').toUpperCase(); if (!p) return 99;
     var line = /^GK/.test(p) ? 0 : /^SW/.test(p) ? 1 : /^(WB|LWB|RWB)/.test(p) ? 3 : /^(DM|CDM)/.test(p) ? 4 : /^(AM|CAM|LW$|RW$)/.test(p) ? 6 : /^(ST|F|CF)/.test(p) ? 7 : /^(D|CB|LB|RB)/.test(p) ? 2 : /^(M|CM|LM|RM)/.test(p) ? 5 : 9;
@@ -494,7 +503,7 @@
       }
       return { key: [home, name, p.no || ''].join('|'), p: p, name: name,
         pos: ps, g: group4(ps, off), off: !!off, rating: num4(p.rating), cond: num4(p.cond),
-        pending: pending, fid: faceId(p) || faceId(q) };   // pp-pos-face-v1
+        pending: pending, fid: faceId(p) || faceId(q) };
     }
     var active = men.map(item).sort(function (a, b) { return a.g - b.g || (a.g < 5 ? fine4(a.pos) - fine4(b.pos) : 0); });
     active.forEach(function (x) { played.add(x.name); });
@@ -658,10 +667,10 @@
       !last.own && last.home === model.home && last.name === x.name && last.t != null && last.t === model.minute));
     b.classList.toggle('hot', !bench && x.rating >= 7); if (b.disabled !== bench) b.disabled = bench;
     attr(b, 'aria-expanded', !bench && selected);
-    txt(q('.kit'), x.pos || '–'); q('.kit').classList.toggle('gk', x.pos === 'GK');   // pp-pos-face-v1 (jacob 12-15 '숫자말고 포지션 · 이름옆에 얼굴')
+    txt(q('.kit'), x.pos || '–'); q('.kit').classList.toggle('gk', x.pos === 'GK');
     face4(q('.fc img'), x.fid);
     var bodyW = bench || !cols.includes('body') ? '' : String(p.body || p.perf || '').trim(); if (/^(보통|normal|average)$/i.test(bodyW)) bodyW = '';
-    var bodyFull = bodyW; if (Array.from(bodyW).length > 8) bodyW = '';   // pp-narrow-v1: FM's long mood sentence ('동기 부여가 됐으며 …') leaves the stat line; it stays in the tooltip
+    var bodyFull = bodyW; if (Array.from(bodyW).length > 8) bodyW = '';
     var displayName = x.name;
     if (node._ov && !bench && !selected && (displayName.length > 18 || (displayName.length > 11 && /[가-힣]/.test(displayName)))) {
       var family = ppLast(x.name);
@@ -701,7 +710,7 @@
     v.sample = null;
     var f = v.follow;
     if (!v.open || opp || !m.live || m.done) { v.follow = null; return; }
-    if (/HalfTime|FullTime/i.test(m.period)) return;   // Fable: keep the count over half-time like the in-FM board
+    if (/HalfTime|FullTime/i.test(m.period)) return;
     if (f && (f.match !== v.id || f.key !== v.open)) f = v.follow = null;
     if (model.score.wait || m.hs != model.score.hs || m.as != model.score.as ||
         m.replay === true || m.replay === 'True' || model.minute == null) return;

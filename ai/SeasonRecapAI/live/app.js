@@ -24222,11 +24222,11 @@
       if (ovSent !== 'ov:hide') hostMessage(ovSent = 'ov:hide');
       return;
     }
-    try { ovSetSync(); } catch (e) { }   // ov-sets-v1
-    try { ovLookSync(); } catch (e) { }   // ov-look-v1
+    try { ovLookSync(); } catch {}
+    if (isCK) return ckTick(d);
+    if (isRepW) return repTick(d);
+    try { ovSetSync(); } catch {}
     if (isPP) return ppTick(d);
-    if (isCK) return ckTick(d);   // ov-ck-v1
-    if (isRepW) return repTick(d);   // rep-ov-v1
     if (isFjW || isGoalW || isNoteW) fjCheckOwner(d);
     if ((isFjW || isNoteW) && !ovAllows('info')) {
       if (!state.ovModeHidden || state.gsShown) gsHide($('ovRoot'));

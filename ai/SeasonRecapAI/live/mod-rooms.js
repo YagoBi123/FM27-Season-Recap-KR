@@ -625,10 +625,8 @@
   }
   function publish7(){
     if(!S.data?.club||S.data.archive||S.mode==='report')return;
-    Y.loadMod('ovck',()=>{
-      const k=theme7();
-      Y.mods.ovck?.syncShell?.(['split-time','season-pass','legacy',classic].includes(k)?k:seven)?.catch(()=>{})
-    })
+    Y.loadMod('ovck',()=>{const k=theme7();
+      Y.mods.ovck?.syncShell?.(['split-time','season-pass','legacy',classic,'ink-seven',town].includes(k)?k:seven)?.catch(()=>{})})
   }
   let retry7=true,joining,retryAt=0,fails=0,pending7,queued7;
   function finish7(){
@@ -688,7 +686,6 @@
     if(pending7)return finish7();
     try{
       const old=read(ui),active=preview()&&get7('skin'),back=get7('backSkin')===town,empty=!old||old==='default';
-      // Auto-switch has no lastSkin.
       const restore=back&&empty&&(!active||active===seven)&&get7('lastSkin')!==seven;
       const chosen=active!==seven&&(back||old===town)&&active;
       if(get7('release')!=='7'){
@@ -705,7 +702,7 @@
       const id=e.detail.id||'default';
       if(id!==read(ui)||id==='default'&&theme7()!==town)return;
       if(id!==town&&pending7)retry7=pending7=false;
-      put7('skin',id);sync7()
+      if(theme7()!==id){put7('skin',id);sync7();publish7()}
     }catch{}
   });
   function connect5(id,auto){

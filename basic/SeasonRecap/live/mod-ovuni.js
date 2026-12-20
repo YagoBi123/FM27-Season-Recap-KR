@@ -1,4 +1,4 @@
-/* Solid panels for colour-keyed overlay windows. Opacity is set by the host. */
+/* Host controls opacity and viewport size. */
 (function () {
   'use strict';
   var Y = window.YG = window.YG || {}, sent = '', at = 0;
@@ -56,8 +56,6 @@ ${strip} .ov-st :is(b,span){min-width:max-content}
 `;
     document.head.appendChild(st);
   } catch (e) {}
-  // The host sizes the viewport to the content. Derive the ceiling from
-  // physical display scale only, never from the last viewport width.
   var doc = document.documentElement;
   var chatWindow = doc.classList.contains('chatwin');
   if (chatWindow || (doc.classList.contains('capwin') && !doc.classList.contains('goalwin'))) {
@@ -77,6 +75,8 @@ ${caption} .cap-nm{flex-wrap:wrap!important;white-space:normal!important}
 ${fan} .ov-fan .ovf-h{flex-wrap:wrap!important;height:auto!important;row-gap:4px}
 ${fan} .ov-fan,${fan} .ov-fan .ovf-h :is(b,span,small){font-size:13px}
 ${fan} .ov-fan :is(.fc-mo,.fc-bd.bj,.fc-bd.mgr){font-size:13px!important}
+html[data-y7skin=season-pass] #ovRoot #ovChat .ov-ch .co-cat{color:#1c180e!important}
+body.ysk-ovset-paper #ovRoot #ovChat .ov-coach.good{--ovc:#136439}
 html.overlay.chatwin.ov-bh #ovRoot:has(#ovFan>.ov-fan:not(.ovf-chip,.ov-fan-sample)){max-height:none!important;overflow:hidden!important}
 html.overlay.chatwin.ov-bh #ovFan>.ov-fan:not(.ovf-chip,.ov-fan-sample){height:min(var(--ovbh),var(--ovmx,400px))}
 ${fan}>.ov-fan:not(.ovf-chip,.ov-fan-sample),
@@ -91,8 +91,6 @@ ${fan} .ov-fan .ovf-rl .fc-m.don:last-child .fc-t{
 `;
     document.head.appendChild(fit);
   }
-  // Only the last row and the pinned caption need guaranteed space. Let
-  // older rows leave the top instead of scrolling the entire frame away.
   var chatWatch;
   function watchLatest() {
     var pane = document.getElementById('ovFan');
@@ -111,13 +109,9 @@ ${fan} .ov-fan .ovf-rl .fc-m.don:last-child .fc-t{
     chatWatch.observe(pane, {childList:true, subtree:true});
     follow();
   }
-  // every non-goal window's alpha (Yagobi.exe ov:op); the note's own fade-out sets window.__pnFade while it steps the alpha down
   function sync(host, op) { if (chatWindow && !chatWatch) queueMicrotask(watchLatest); if (window.__pnFade) return; var now = Date.now(), msg = 'ov:op:' + op; if (sent !== msg || now - at > 15000) { sent = msg; at = now; host(msg); } }
-  // The movable header belongs to the window, not to its saved content box.
-  // Use the existing flow bar. An untitled live edge gets a badge only when
-  // there is real free space outside the card in the host's viewport.
+  // The movable header is outside the saved content box.
   var gauge, watched, watching;
-  // Insert the preview after the live strip, before later theme overrides.
   function preview() {
     if (!chatWindow || !st || document.getElementById('ovChatEdit')) return;
     const link = document.createElement('link');

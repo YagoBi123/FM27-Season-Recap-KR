@@ -5,16 +5,14 @@
     const { esc, coNums, coToneOf, coCatLbl, coNxHtml, capShort, coachName, coachAv, capActsHtml,
       capMinute, capSkin, ovCfg, state, hostMessage, sendCaption, bsvOn } = api;
     // A worn shop set or caption part always takes precedence over the web set.
-    // cap-own-v1 (jacob 12-17 17:25 KST '채팅은 원래버전 유지' + '비서는 새로운게 더 좋아'): the 비서 follows the style on its own; the chat switch is chat only.
     const setScope = k => 'html[data-yg-set' + (k ? '="' + k + '"' : '') +
       '] body:not(.ysw-ovset):not([class*="ysk-ovset-"]):not([class*="ysk-cap-"]):not([data-ys-cap]) ';
     const setFor = k => setScope(k) + ':is(#ovRoot,#ovFan,.co-cappv):not(.skn) .cl-card';
     const legacy = setScope() + '#ovRoot.cap:not(.bsv):not(.skn)';
-    const setCard = setFor();
+    const setCard = ':is(' + setFor() + ',html.overlay body:is(.ysw-ovset,[data-ys-cap]):not(.ysw-cap) #ovRoot:not(.skn) .cl-card)';
     const style = document.createElement('style');
     style.id = 'capLookCss';
     style.textContent = `
-/* Isolated from the old .cap-row, .cap-bd, p and coin-shop selectors. */
 html.overlay:not(.ov-bw) #ovRoot.cap.cl-active:not(.skn), .co-cappv .cappv.cl-preview {
   display:block!important; width:580px!important; max-width:580px!important; min-width:0!important;
   padding:0!important; border:0!important; background:transparent!important; box-shadow:none!important
@@ -33,7 +31,6 @@ html #ovFan>.ov-fan:not(.ovf-chip)>.ovf-pin.cl-slot:not(.skn), .cl-slot:not(.skn
   display:block!important; background:none!important; border:0!important; padding:0!important; box-shadow:none!important;
   flex:none; margin:4px 0 6px; width:100%; min-width:0; white-space:normal; overflow:visible; opacity:1
 }
-/* Give a 3-row chat room for the caption before trimming the scrolling list. */
 #ovFan>.ov-fan:not(.ovf-chip):has(.cl-slot,.ovf-pin.skn) {min-height:min-content}
 #ovFan>.ov-fan:not(.ovf-chip)>.ovf-row:has(.ovf-capln:is(.cl-slot,.skn)),
 #ovFan>.ov-fan:not(.ovf-chip) .ovf-list:has(.ovf-capln:is(.cl-slot,.skn)) {min-height:min-content!important}
@@ -135,7 +132,6 @@ html.co-sz-max .cl-card {--cl-av:1.45}
 .cl-small.cl-c .cl-facts {gap:3px}
 .cl-small.cl-c .cl-minute {font-size:13px}
 
-/* For longer ticker lines keep the badge near the photo and give the copy the full remaining width. */
 .cl-c.cl-long {display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; gap:2px 8px; align-items:center}
 .cl-c.cl-long .cl-photo {grid-area:1/1/3/2}
 .cl-c.cl-long :is(.cl-tag,.cl-name) {grid-area:1/2; justify-self:start; max-width:none; padding:1px 8px}
@@ -145,7 +141,6 @@ html.co-sz-max .cl-card {--cl-av:1.45}
 
 .cl-c.cl-small.cl-long .cl-photo {grid-area:1/1/2/2}
 .cl-c.cl-small.cl-long .cl-body {grid-column-start:1; padding-inline:9px}
-/* Keep the fan's question separate from the answer and both evidence chips. */
 .cl-reply {
   display:flex; flex-wrap:wrap; align-items:center; gap:3px 7px; width:100%; min-width:0; margin:0 0 4px;
   font:650 13px/1.4 "Malgun Gothic",sans-serif; letter-spacing:normal; text-shadow:none
@@ -164,7 +159,12 @@ html.overlay #ovFan .cl-slot .cap-acts button {pointer-events:auto!important}
 .cl-small.cl-c.cl-long {container-type:inline-size}
 .cl-small.cl-c.cl-long .cl-text {font-size:max(13px,min(calc(var(--cl-type) * var(--cl-f)),3.85cqw))}
 
-/* V2 keeps the same event, chips, interactive controls and user size factors. */
+html.overlay body:is(.ysw-ovset,[data-ys-cap]):not(.ysw-cap) #ovRoot:not(.skn) .cl-card{
+  --yg-paper:var(--ys-cap-bg,var(--os-solid));--yg-inset:var(--ys-cap-cell,var(--os-solid));
+  --yg-ink:var(--ys-cap-text,var(--os-tx));--yg-sub:var(--ys-cap-dim,var(--os-mu));
+  --yg-key:var(--ys-cap-accent,var(--os-ac));--yg-inv:var(--yg-paper);--yg-rim:var(--ys-cap-line,var(--os-ln));
+  --yg-r:var(--ys-cap-radius,5px);--yg-border:1px
+}
 ${setCard} {
   --cl-base:66px; --cl-rail:2px; --cl-type:18px; --cl-gold:var(--yg-key);
   --cl-tone:var(--yg-key); --cl-ink:var(--yg-ink);
@@ -175,7 +175,6 @@ ${setCard} {
 ${setCard}:not(.cl-small,.cl-c) {font-size:15px}
 ${setCard}:not(.cl-small,.cl-c) .cl-facts>* {font-size:14px!important}
 ${setCard}.cl-small {--cl-base:42px; --cl-type:14px; padding:6px 8px; gap:8px}
-/* Keep the ticker compact. Its long names and replies get the whole second row. */
 ${setCard}.cl-c {--cl-base:40px; --cl-type:15.5px; padding:5px 10px; gap:4px 8px}
 ${setCard}.cl-c.cl-small {--cl-base:32px; --cl-type:13.5px}
 ${setCard}.cl-c.cl-long .cl-photo {grid-row:1/2}
@@ -203,6 +202,7 @@ ${setCard} :is(.cl-tag,.cl-body):before, ${setCard} :is(.cl-main,.cl-body,.cl-ph
 ${setCard}:not(.cl-c):after {content:""; position:absolute; bottom:2px; left:14px; right:14px; height:2px;
   pointer-events:none; background:linear-gradient(90deg,var(--yg-key) var(--cl-left,100%),transparent 0)}
 
+html.y7-window[data-y7skin=ink-seven] body:not(.ysw-ovset,[data-ys-cap],.ysw-cap) #ovRoot#ovRoot .cl-card .cl-facts .con{color:var(--y7-w-gold)!important}
 ${setFor('a')}, ${setFor('c')} {border-top:3px solid var(--yg-key)}
 ${setFor('a')}, ${setFor('b')} {border-left:7px solid var(--yg-key)}
 ${setFor('e')} .cl-photo {border-radius:2px}
@@ -228,7 +228,6 @@ ${setFor('g')} .cl-facts .con, ${setFor('g')} .cl-link {color:var(--yg-assist)!i
 ${setFor('g')}:not(.cl-c)::after {background:linear-gradient(90deg,var(--yg-assist) var(--cl-left,100%),var(--yg-rule) 0)}
 ${setScope('g')} #ovRoot.cap:not(.bsv):not(.skn) .cap-nm b {background:var(--yg-assist)!important}
 
-/* The host follows the measured card, so the container must not depend on the viewport. */
 html.overlay #ovRoot.cap.cl-active, .cl-slot, .co-cappv .cappv.cl-preview {container:coach / inline-size}
 html.overlay.ov-bw body #ovRoot#ovRoot.cap.cl-active {width:clamp(280px,var(--ovbw),var(--ov-limit,900px))!important}
 .cl-card .cl-top>* {min-width:0; max-width:100%; overflow-wrap:anywhere}
@@ -245,7 +244,6 @@ html.overlay.ov-bw body #ovRoot#ovRoot.cap.cl-active {width:clamp(280px,var(--ov
   .cl-card.cl-c.cl-long .cl-photo {grid-row:1}
   .cl-card.cl-c.cl-long .cl-body {grid-column-start:1}
 }
-/* The old caption engine retains its bubble geometry and mute controls. */
 ${legacy} .cap-row {--capc:var(--yg-key)}
 ${legacy}:is(.st-c,.st-line) .cap-row, ${legacy} .cap-bd>p {
   background:var(--yg-paper)!important; color:var(--yg-ink)!important;

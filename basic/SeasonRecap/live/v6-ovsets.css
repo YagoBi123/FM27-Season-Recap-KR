@@ -1,12 +1,5 @@
-/* ov-sets-v1 (jacob 12-11 "채팅창이랑 위에 정보창 비서말 꾸밀수있는거 더 코인샵에 넣을까" → 7 sets picked):
-   📺 중계 세트 = one coin-shop slot that dresses the fan chat, the top info board + goal/red strips, the 비서 card and the caption ring.
-   Loaded only on overlay pages, only while a set is worn (YG.ovSetCss); keyed on body.ysk-ovset-<id> (the shop writes yagobi.ovset).
-   CSS only. Nothing loops: each set has one short animation when a goal strip appears (transform / opacity / background-position),
-   and prefers-reduced-motion turns it off. The base look (ov-up6) stays underneath; a set changes colour, frame and texture. */
 
-/* ── shared hooks: every set fills these variables ── */
 html body.ysw-ovset.ysw-ovset.ysw-ovset{--os-bg:#14111c;--os-bg2:#14111c;--os-ln:rgba(255,255,255,.2);--os-ac:#f2c14e;--os-tx:#eef2f8;--os-mu:#b9c0cc;--os-tab:#3a2a5c;--os-tabtx:#fff;--os-tabsub:#e3d6dc;--os-pin:#1a2233;--os-pinln:rgba(255,255,255,.18);--os-cat:#3a4660;--os-cattx:#fff;--os-off:rgba(255,255,255,.14);--os-sys:rgba(255,255,255,.08);--os-num:inherit}
-/* chat window (beats the shared ov-uni panel look, which is html.overlay.ovuni … !important) */
 html.overlay.ovuni:not(.capwin):not(.notewin) body.ysw-ovset{background:var(--os-solid,#14111c)!important}
 html body.ysw-ovset.ysw-ovset.ysw-ovset #ovRoot#ovRoot:not(.cap):before{background:var(--os-ac)!important}
 html body.ysw-ovset.ysw-ovset.ysw-ovset #ovRoot#ovRoot:not(.cap):not(.gsroot){background:var(--os-bg)!important;color:var(--os-tx)!important}
@@ -14,15 +7,23 @@ html body.ysw-ovset.ysw-ovset.ysw-ovset .ov-fan{color:var(--os-tx)!important;bor
 html body.ysw-ovset.ysw-ovset.ysw-ovset .ovf-h{color:var(--os-mu)!important}
 html body.ysw-ovset.ysw-ovset.ysw-ovset .ov-fan .fc-t{color:var(--os-tx)!important}html body.ysw-ovset.ysw-ovset.ysw-ovset .ov-fan .fc-mo{background:var(--os-cat)!important;color:var(--os-cattx)!important}html body.ysw-ovset.ysw-ovset.ysw-ovset .ovf-h b{color:var(--os-tx)!important}
 html body.ysw-ovset.ysw-ovset.ysw-ovset .ov-fan .fc-m.sys:not(.goal):not(.conc){color:var(--os-tx)!important;background:var(--os-sys)!important;border-radius:5px!important;padding:0 6px!important}
-/* 비서 card in the chat */
 html body.ysw-ovset.ysw-ovset.ysw-ovset .ovf-pin{background:var(--os-pin)!important;border-color:var(--os-pinln)!important;border-left-color:var(--os-ac)!important}
 html body.ysw-ovset.ysw-ovset.ysw-ovset .ovf-pin .co-av{box-shadow:0 0 0 2px var(--os-pin),0 0 0 3.5px var(--os-ac)!important}
 html body.ysw-ovset.ysw-ovset.ysw-ovset .ovf-pin .op-h{color:var(--os-ac)!important}html body.ysw-ovset.ysw-ovset.ysw-ovset .ovf-pin .op-h em{color:var(--os-mu)!important}
 html body.ysw-ovset.ysw-ovset.ysw-ovset .ovf-pin .op-h .op-cat{background:var(--os-cat)!important;color:var(--os-cattx)!important}
 html body.ysw-ovset.ysw-ovset.ysw-ovset .ovf-pin p,html body.ysw-ovset.ysw-ovset.ysw-ovset .ovf-pin p .op-hl{color:var(--os-tx)!important}html body.ysw-ovset.ysw-ovset.ysw-ovset .ovf-pin p .op-rs{color:var(--os-mu)!important}
-/* caption window: the photo ring + name */
 html body.ysw-ovset.ysw-ovset.ysw-ovset #ovRoot#ovRoot.cap:not(.skn) .cap-ph .co-av{box-shadow:0 0 0 4px var(--os-solid,#14111c),0 0 0 7px var(--os-ac)!important}
-/* top info board */
+html.overlay body.ysw-ovset:not(.ysw-ovgoal,[data-ys-goal]) #ovRoot#ovRoot .fjq.g1,
+html.overlay body.ysw-ovset #ovRoot #ovStrip{background:var(--os-solid)!important}
+html.overlay body.ysw-ovset:not(.ysw-ovchat) #ovRoot #ovChat .ov-coach .ov-ch{
+  &,& :is(b,small,time){color:var(--os-tx)!important;background:var(--os-solid)!important;opacity:1!important}
+}
+html.overlay body.ysw-ovset:not(.ysw-ovchat) #ovRoot #ovFan .ov-fan{
+  &,& .ovf-h,& .ovf-row .fc-m:not(.don,.goal,.conc){background:var(--os-solid)!important;color:var(--os-tx)!important}
+  & .ovf-h .ovf-race{background:#243b31!important;color:#fff!important}
+  & .ovf-h b,& .ovf-h>span:not(.ovf-race),& .ovf-row .fc-m:not(.don,.goal,.conc) .fc-t{color:var(--os-tx)!important}
+  & .ovf-row .fc-m:not(.don,.goal,.conc) .fc-n{color:var(--os-ac)!important;background:none!important}
+}
 html body.ysw-ovset.ysw-ovset.ysw-ovset .gs.gs-live.gt.gbc{--ga:var(--os-ac);background:var(--os-bg2)!important;border-color:var(--os-ln)!important;color:var(--os-tx)!important}
 html body.ysw-ovset.ysw-ovset.ysw-ovset .gt.gbc .gt-tab{background:var(--os-tab)!important}
 html body.ysw-ovset.ysw-ovset.ysw-ovset .gt.gbc .gt-tab s{color:var(--os-tabtx)!important}html body.ysw-ovset.ysw-ovset.ysw-ovset .gt.gbc .gt-tab b{color:var(--os-tabsub)!important}
@@ -31,7 +32,6 @@ html body.ysw-ovset.ysw-ovset.ysw-ovset .gt.gbc .gt-v{font-family:var(--os-num)!
 html body.ysw-ovset.ysw-ovset.ysw-ovset .gt.gbc .gt-side,html body.ysw-ovset.ysw-ovset.ysw-ovset .gt.gbc .gt-side span,html body.ysw-ovset.ysw-ovset.ysw-ovset .gt.gbc .gt-side b{color:var(--os-tx)!important}
 html body.ysw-ovset.ysw-ovset.ysw-ovset .gt.gbc .gt-side::before{background:var(--os-ln)!important}
 html body.ysw-ovset.ysw-ovset.ysw-ovset .gt.gbc .gt-pg>i{background:var(--os-off)!important}
-/* goal strip (red strip keeps its red bar; only the box takes the set) */
 html body.ysw-ovset.ysw-ovset.ysw-ovset .gsroot.gt-on .gs:not(.gs-live){border-color:var(--os-ln)!important}
 html body.ysw-ovset.ysw-ovset.ysw-ovset .gsroot.gt-on .gs.gl:not(.gs-live){background:var(--os-bg2)!important;color:var(--os-tx)!important;box-shadow:inset 0 0 0 2px var(--os-ac)!important}
 html body.ysw-ovset.ysw-ovset.ysw-ovset .gsroot.gt-on .gs.gl:not(.gs-live) .min{font-family:var(--os-num)!important;color:var(--os-tx)!important}
@@ -43,11 +43,9 @@ html body.ysw-ovset.ysw-ovset.ysw-ovset .gsroot.gt-on .gs.gl.bad:not(.gs-live){b
 html body.ysw-ovset.ysw-ovset.ysw-ovset .gsroot.gt-on .gs.gl.gx:not(.gs-live){background:var(--os-bg2)!important;box-shadow:inset 0 0 0 1px var(--os-ln),inset 5px 0 0 #ef4444!important}
 @media (prefers-reduced-motion:reduce){html body.ysw-ovset.ysw-ovset.ysw-ovset .gs.gl,html body.ysw-ovset.ysw-ovset.ysw-ovset .gs.gl .min{animation:none!important}}
 
-/* light sets: every text in the board and strip turns dark (the base board writes white or see-through white in many places) */
 html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .gt.gbc .gt-mid *:not(em):not(.nx-up),html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .gt.gbc .gt-side *:not(em):not(.nx-up),html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day .gt.gbc .gt-mid *:not(em):not(.nx-up),html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day .gt.gbc .gt-side *:not(em):not(.nx-up){color:inherit!important}
 html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .gt.gbc .gt-side,html body.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day.ysk-ovset-day .gt.gbc .gt-side{opacity:1!important}
 
-/* ══ 🌙 night · 심야 중계석 (영웅): navy glass, sky-blue signal, scan lines; goal = one light sweep ══ */
 html body.ysk-ovset-night.ysk-ovset-night.ysk-ovset-night.ysk-ovset-night{--os-solid:#0a1222;--os-bg:rgba(8,14,26,.94);--os-bg2:linear-gradient(180deg,#0d1626,#0a1020);--os-ln:rgba(111,208,255,.3);--os-ac:#6fd0ff;--os-tx:#e4f1fb;--os-mu:#9db4c8;--os-tab:linear-gradient(90deg,#123a63,#0f2c4d);--os-tabtx:#9fe1ff;--os-tabsub:#d4e8f7;--os-pin:#0f1d33;--os-pinln:rgba(111,208,255,.35);--os-cat:#23508f;--os-cattx:#e4eeff;--os-off:#1b2b44;--os-sys:rgba(111,208,255,.12)}
 html body.ysk-ovset-night.ysk-ovset-night.ysk-ovset-night.ysk-ovset-night #ovRoot#ovRoot:not(.cap):not(.gsroot),html body.ysk-ovset-night.ysk-ovset-night.ysk-ovset-night.ysk-ovset-night .gs.gs-live.gt.gbc{background-image:repeating-linear-gradient(0deg,rgba(120,200,255,.035) 0 1px,transparent 1px 3px),linear-gradient(180deg,#0d1626,#0a1020)!important}
 html body.ysk-ovset-night.ysk-ovset-night.ysk-ovset-night.ysk-ovset-night .ovf-h{border-bottom:1px solid rgba(111,208,255,.25)!important;padding-bottom:3px!important}
@@ -60,7 +58,6 @@ html body.ysk-ovset-night.ysk-ovset-night.ysk-ovset-night.ysk-ovset-night .gt.gb
 html body.ysk-ovset-night.ysk-ovset-night.ysk-ovset-night.ysk-ovset-night .gsroot.gt-on .gs.gl:not(.gs-live):not(.gx):not(.bad){background:linear-gradient(100deg,transparent 40%,rgba(111,208,255,.35) 50%,transparent 60%) -200% 0/250% 100% no-repeat,linear-gradient(90deg,#0f2c4d,#0a1222 60%)!important;box-shadow:inset 0 0 0 1px rgba(111,208,255,.5),inset 0 -3px 0 #6fd0ff!important;animation:gtgo .22s ease-out both,osNight .6s .1s ease-out 1 both}
 @keyframes osNight{from{background-position:-200% 0,0 0}to{background-position:200% 0,0 0}}
 
-/* ══ 🏛 hall · 명예의 전당 (전설): walnut, gold double frame, serif numbers; goal = gold dust settles ══ */
 html body.ysk-ovset-hall.ysk-ovset-hall.ysk-ovset-hall.ysk-ovset-hall{--os-solid:#141110;--os-bg:rgba(20,17,15,.95);--os-bg2:linear-gradient(180deg,#1c1916,#121010);--os-ln:rgba(214,178,94,.4);--os-ac:#d6b25e;--os-tx:#f3ead6;--os-mu:#cbbd9c;--os-tab:linear-gradient(180deg,#2b2419,#1d1812);--os-tabtx:#e8cf8e;--os-tabsub:#cbbd9c;--os-pin:linear-gradient(180deg,#241f18,#1a1613);--os-pinln:#8c7340;--os-cat:#4a3f2c;--os-cattx:#f1dfae;--os-off:#4a3f2c;--os-sys:rgba(214,178,94,.1);--os-num:Georgia,'Times New Roman',serif}
 html body.ysk-ovset-hall.ysk-ovset-hall.ysk-ovset-hall.ysk-ovset-hall #ovRoot#ovRoot:not(.cap):not(.gsroot){box-shadow:inset 0 0 0 1px #6e5a33,inset 0 0 0 3px rgba(20,17,15,.95),inset 0 0 0 4px rgba(214,178,94,.35)!important}
 html body.ysk-ovset-hall.ysk-ovset-hall.ysk-ovset-hall.ysk-ovset-hall .ovf-h b{color:#e8cf8e!important;letter-spacing:.3px!important}
@@ -75,7 +72,6 @@ html body.ysk-ovset-hall.ysk-ovset-hall.ysk-ovset-hall.ysk-ovset-hall .gsroot.gt
 html body.ysk-ovset-hall.ysk-ovset-hall.ysk-ovset-hall.ysk-ovset-hall .gs.gl:not(.bad) .gctx{background:linear-gradient(180deg,#f1dfae,#c79f4a)!important;color:#2a1d07!important}
 @keyframes osHall{from{background-position:0 -40px,0 0}70%{background-position:0 0,0 0}to{background-position:0 90px,0 0}}
 
-/* ══ 🧣 terrace · 테라스 (희귀): scarf stripes in the club's colour (--os-c1/--os-c2 from YG.ovSetCss); goal = scarf wave ══ */
 html body.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace{--os-solid:#17101a;--os-c1:#8a1538;--os-c2:#f2b632;--os-bg:rgba(23,16,26,.94);--os-bg2:#17101a;--os-ln:rgba(255,255,255,.16);--os-ac:var(--os-c2);--os-tx:#fbefe8;--os-mu:#d9c6c9;--os-tab:repeating-linear-gradient(-45deg,var(--os-c1) 0 10px,color-mix(in srgb,var(--os-c1) 70%,#000) 10px 20px);--os-tabtx:#fff;--os-tabsub:#ffe7b0;--os-pin:#241a26;--os-pinln:rgba(255,255,255,.14);--os-cat:color-mix(in srgb,var(--os-c1) 70%,#000);--os-cattx:#fff;--os-off:#2c2430;--os-sys:color-mix(in srgb,var(--os-c1) 45%,transparent)}
 html body.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace #ovRoot#ovRoot:not(.cap):not(.gsroot){outline:1px dashed color-mix(in srgb,var(--os-c2) 55%,transparent)!important;outline-offset:-4px!important}
 html body.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace .ovf-h{background:repeating-linear-gradient(-45deg,var(--os-c1) 0 10px,color-mix(in srgb,var(--os-c1) 70%,#000) 10px 20px)!important;margin:-7px -12px 5px!important;padding:5px 12px!important;box-shadow:inset 0 -2px 0 var(--os-c2)!important}
@@ -93,7 +89,6 @@ html body.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrac
 html body.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace.ysk-ovset-terrace .gsroot.gt-on .gs.gl:not(.gs-live):not(.gx) .min{animation:osScarf .5s ease-out 1 both;transform-origin:50% 0!important}
 @keyframes osScarf{0%{transform:skewY(0)}30%{transform:skewY(-6deg)}60%{transform:skewY(4deg)}100%{transform:skewY(0)}}
 
-/* ══ 📰 paper · 1면 헤드라인 (희귀): newsprint, serif headline, red stamp; goal = the stamp lands ══ */
 html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper{--os-solid:#efe9dc;--os-bg:rgba(239,233,220,.96);--os-bg2:#efe9dc;--os-ln:#16130f;--os-ac:#c8102e;--os-tx:#16130f;--os-mu:#4e463c;--os-tab:#c8102e;--os-tabtx:#fff;--os-tabsub:#ffe1e1;--os-pin:#fff;--os-pinln:#16130f;--os-cat:#16130f;--os-cattx:#efe9dc;--os-off:#cfc6b4;--os-sys:transparent;--os-num:Georgia,'Times New Roman',serif}
 html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper #ovRoot#ovRoot:not(.cap):not(.gsroot),html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .gs.gs-live.gt.gbc{background-image:radial-gradient(rgba(0,0,0,.07) 1px,transparent 1.3px),linear-gradient(#efe9dc,#efe9dc)!important;background-size:4px 4px,auto!important}
 html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .ovf-h{border-bottom:3px double #16130f!important;padding-bottom:3px!important;font-family:Georgia,serif!important}
@@ -119,7 +114,6 @@ html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .gsroo
 html body.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper.ysk-ovset-paper .gs.gl .l1 em{font-style:italic!important;color:#c8102e!important}
 @keyframes osStamp{from{transform:scale(1.6) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
 
-/* ══ 📋 chalk · 작전판 (영웅): green board, chalk lines; goal = a chalk ring round the minute ══ */
 html body.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk{--os-solid:#17271f;--os-bg:rgba(20,34,27,.95);--os-bg2:#17271f;--os-ln:rgba(234,240,230,.3);--os-ac:#ffd86b;--os-tx:#f3f6ef;--os-mu:#c3cfbf;--os-tab:transparent;--os-tabtx:#eaf0e6;--os-tabsub:#ffd86b;--os-pin:#203528;--os-pinln:#2d4a3b;--os-cat:#2d4a3b;--os-cattx:#eaf0e6;--os-off:rgba(234,240,230,.18);--os-sys:transparent}
 html body.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk .ovf-h{border-bottom:2px dashed rgba(234,240,230,.25)!important;padding-bottom:3px!important}
 html body.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk.ysk-ovset-chalk .ovf-h i{background:#ffd86b!important}
