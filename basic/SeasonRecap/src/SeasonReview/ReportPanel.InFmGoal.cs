@@ -422,7 +422,7 @@ namespace SeasonReview
         private bool _subTheirs = true, _goalTheirs = true;
         private HashSet<string> _infmNamed = new(StringComparer.OrdinalIgnoreCase);
         private bool InFmExtraOn(string word) => !_infmNamed.Contains("-" + word);
-        private bool _ifMasterOffSaid;
+        private bool _ifMasterOffSaid, _overlayFirstMatch;
         private void SyncInFmSwitches()
         {
             bool coin = false, coinJson = false;
@@ -440,6 +440,7 @@ namespace SeasonReview
             bool flowOn = Plugin.InFmFlow?.Value == true, subQ = false;
             bool uiHover = true, uiThin = true, fmBottom = false; string fmBoard = "cover";
             string shell = null;
+            bool hasSwitchText = false, releaseHost = false;
             _ngEnabled = true; // ng-default-v1 (6.0.29, PC kc35 17/19 instant, 0 wrong): FM goal-popup read ON whenever the GOAL band or scorer card is on; switch word nativegoal=off turns it off
             bool labMaster = false;
             HashSet<string> swNamed = null; DateTime swMt = DateTime.MinValue;   // switch-wins-v1 (c20 PC: settings json kept 'scorer' off + 'pktrack' on against a newer kit switch)
@@ -455,6 +456,7 @@ namespace SeasonReview
                     var words = File.ReadAllText(path).Trim().Split(SwitchSeparators, StringSplitOptions.RemoveEmptyEntries);
                     if (words.Length > 0)
                     {
+                        hasSwitchText = true;
                         bool master = words[0] == "1" || words[0].Equals("on", StringComparison.OrdinalIgnoreCase);
                         if (master) { try { InFmCfg.ReloadFromDisk(); if (InFmCfg.MasterOffNewerThan(File.GetLastWriteTimeUtc(path))) { master = false; if (!_ifMasterOffSaid) Plugin.L.LogInfo("In-FM (lab): settings say 'FM 안에 직접 그리기' off → all pieces off."); } } catch (Exception) { } }
                         _ifMasterOffSaid = !master && (words[0] == "1" || words[0].Equals("on", StringComparison.OrdinalIgnoreCase));
@@ -518,12 +520,30 @@ namespace SeasonReview
                 if (InFmCfg.TakePlaceReset("goal")) { _mvGoal.ForgetPlace(); HideInFmGoal("reset"); }
                 _mvCoin.CheckSizeReset();
                 if (InFmCfg.TakePlaceReset("coin")) { _mvCoin.ForgetPlace(); DestroyCoinDocument("reset"); }
-                if (labMaster && InFmCfg.ReloadFromDisk() && InFmCfg.MasterOn)
+                // A missing TXT is the release path. Neither TXT off nor an explicit
+                // master-off is permission to seed a preset. No disk writes at launch.
+                if (!hasSwitchText)
+                {
+                    _ifMasterOffSaid = false;
+                    if (_infmNamed.Count != 0) _infmNamed.Clear();
+                    bool loaded = InFmCfg.ReloadFromDisk();
+                    if (loaded) fmBottom = InFmCfg.GetBool("ui", "bottom", false);
+                    _overlayFirstMatch |= !Plugin.RecapOnly && LiveMatch.LiveNow;
+                    releaseHost = !Plugin.RecapOnly && loaded && InFmCfg.HasJson && InFmCfg.GetStr("ui", "ovhost", null) is ("hybrid" or "web");
+                    if (_overlayFirstMatch && !InFmCfg.HasSelection)
+                    {
+                        barOn = scorerOn = htOn = ftOn = sbskinOn = fmmodalOn = true;
+                        sbSkinWord = "combo";
+                        moveOn = !_moveBroken;
+                        shell = OverlayTheme();
+                    }
+                    if (releaseHost) fmmodalOn = true;
+                }
+                if (labMaster) shell = OverlayTheme();
+                if ((releaseHost || (labMaster && InFmCfg.ReloadFromDisk())) && InFmCfg.MasterOn)
                 {
                     bool jm = true;
-                    // Follow the unified panel only when FM drawing was explicitly enabled.
-                    if (InFmCfg.GetBool("ui", "yg5", false))
-                        shell = SevenTheme(InFmCfg.GetStr("ui", "yg5theme", "yagobi-seven"));
+                    shell = OverlayTheme();
                     goalOn = InFmCfg.PieceOn("goal"); barOn = InFmCfg.PieceOn("bar"); infoOn = InFmCfg.PieceOn("info"); scorerOn = InFmCfg.PieceOn("scorer"); ppOn = InFmCfg.PieceOn("pp");
                     mcardOn = InFmCfg.PieceOn("mcard"); noticeOn = InFmCfg.PieceOn("notice"); htOn = InFmCfg.PieceOn("ht"); ftOn = InFmCfg.PieceOn("ft"); capOn = InFmCfg.PieceOn("cap"); noteOn = InFmCfg.PieceOn("note"); recapOn = InFmCfg.PieceOn("recap");
                     bool HasSwitch(string id) => InFmCfg.GetStr(id, "on", null) != null;
@@ -556,14 +576,26 @@ namespace SeasonReview
                 }
             }
             catch (Exception) { }
-            // fb-all-v1 (6.0.30, jacob 12-16 OK via the patch-notes choice row): FM's bottom bar auto-hide is the one in-FM
-            // option that works without the lab switch. Only the json's ui.bottom (default false) turns it on; nothing else is drawn.
-            if (!labMaster && !_ifMasterOffSaid) { try { if (NoLabTxt() && InFmCfg.ReloadFromDisk()) fmBottom = InFmCfg.GetBool("ui", "bottom", false); } catch (Exception) { } }   // Fable R-1: ex-lab PCs (switch file kept, master off) stay as they were
 
-            string jsonBoard = labMaster ? ReadJsonBoardSkin() : null;
+            _overlayWeb = InFmCfg.GetStr("ui", "ovhost", null) == "web";
+            bool stack = InFmCfg.GetStr("ui", "ovlayout", "sides") == "stack";
+            if (_overlayStack != stack)
+            {
+                _overlayStack = stack;
+                if (_ppBuiltFour && !_mvPp.Placing && !_mvPp.HasCustomPos) _mvPp.ApplyPlace();
+                DirtySeven();
+            }
+            string jsonBoard = releaseHost ? (barOn ? NormalizeSbSkin(InFmCfg.BoardSkin) ?? "combo" : "fm")
+                : labMaster ? ReadJsonBoardSkin() : null;
             string chosenSkin = sbSkinWord ?? jsonBoard ?? (sbskinOn ? "combo" : "fm");
             if (jsonBoard != null) sbskinOn = true;
             if (sbskinOn) barOn = !string.Equals(chosenSkin, "fm", StringComparison.OrdinalIgnoreCase);
+            if (_overlayWeb)
+            {
+                barOn = scorerOn = htOn = ftOn = sbskinOn = false;
+                chosenSkin = "fm";
+                fmBoard = "both";
+            }
             string nonPpPlace = ppOn && place == "tr" ? "tc" : place;
             string infoPlace = explicitPlace ?? "tr";
             if (ppOn && infoPlace == "tr" && !(moveOn && (_mvInfo.HasSavedCustomPos() || _mvPp.HasSavedCustomPos()))) infoPlace = "tc";
@@ -654,6 +686,7 @@ namespace SeasonReview
             AddW(_ifOn, "strip"); AddW(_igOn && !_igBroken, "goal"); AddW(_pushOn, "push"); AddW(_mcardOn, "mcard"); AddW(_noticeOn, "notice"); AddW(_capOn, "cap"); AddW(_noteOn, "note"); AddW(_setsOn || _styleFeed, "sets"); AddW(_partsOn || _styleFeed, "parts"); AddW(_weblookOn, "weblook");
             if (InFmCoinStore.Enabled && !_coinBroken) { AddW(true, "coin"); AddW(!InFmCoinStore.ChipOn, "-coinchip"); AddW(!InFmCoinStore.CardsOn, "-coincards"); AddW(!InFmCoinStore.FlashOn, "-coinflash"); }
             AddW(SubQListening, "subq"); AddW(_scorerOn && !_scorerBroken, "scorer");
+            AddW(BarShown && !_barBroken, "bar"); AddW(_htOn && !_htBroken, "ht"); AddW(_ftOn && !_ftBroken, "ft");
             return sb.Append(']').ToString();
         }
 
@@ -1516,7 +1549,7 @@ namespace SeasonReview
             box.style.borderTopWidth = box.style.borderRightWidth = box.style.borderBottomWidth = new StyleFloat(1f);
             box.style.borderTopColor = box.style.borderRightColor = box.style.borderBottomColor = new StyleColor(look.Border);
             box.style.borderLeftWidth = new StyleFloat(edgeW); box.style.borderLeftColor = new StyleColor(edge);
-            if (look.Broadcast7) {
+            if (look.Broadcast7 || look.Overlay) {
                 box.style.borderTopColor = new StyleColor(look.Accent);
                 box.style.borderTopWidth = new StyleFloat(2f);
             }

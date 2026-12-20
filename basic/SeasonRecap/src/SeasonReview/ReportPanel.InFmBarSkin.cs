@@ -57,8 +57,6 @@ namespace SeasonReview
             }
         }
 
-        // fb-txt-v1 (PC 232 B1: an empty yagobi-infm.txt made the web offer the choice row but the DLL skip it): whitespace-only = no lab file, same rule as the web (FB.lab)
-        private static bool NoLabTxt() { try { string p = Path.Combine(BepInEx.Paths.ConfigPath, "yagobi-infm.txt"); return !File.Exists(p) || File.ReadAllText(p).Trim().Length == 0; } catch { return false; } }
         private string ReadJsonBoardSkin()
         {
             var now = DateTime.UtcNow;
@@ -447,12 +445,13 @@ namespace SeasonReview
                 (todo ??= new List<(int, ArtworkImage)>(3)).Add((s, img));
             }
             if (todo == null) return;
+            try { Plugin.LoadArtworkDecoder(); } catch (Exception) { return; }
             var jobs = todo.ToArray();
             _sbDecodeTask = Task.Run(() => {
                 var res = new (int, ArtworkImage, ArtworkPixels, Exception)[jobs.Length];
                 for (int i = 0; i < jobs.Length; i++) {
                     var (slot, img) = jobs[i];
-                    try { using (DiskWrites.Forbid(PanelRead.Reason)) { if (img.Bytes == null) throw new InvalidDataException("no logo"); Plugin.LoadArtworkDecoder(); res[i] = (slot, img, ArtworkPixels.Decode(img, 64), null); } }
+                    try { using (DiskWrites.Forbid(PanelRead.Reason)) { if (img.Bytes == null) throw new InvalidDataException("no logo"); res[i] = (slot, img, ArtworkPixels.Decode(img, 64), null); } }
                     catch (Exception e) { res[i] = (slot, img, null, e.GetBaseException()); }
                 }
                 return (mk, res);

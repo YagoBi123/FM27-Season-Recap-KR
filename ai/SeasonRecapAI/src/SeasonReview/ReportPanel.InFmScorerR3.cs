@@ -317,7 +317,7 @@ namespace SeasonReview
             var m = LiveMatch.MatchNow;
             var score = card.Score;
             bool home = score.Side == "h";
-            if (m == null || m.done || string.Equals(m.replay, "True", StringComparison.OrdinalIgnoreCase) ||
+            if (m == null || m.done || m.replay == "1" || string.Equals(m.replay, "True", StringComparison.OrdinalIgnoreCase) ||
                 m.mineHome != home || score.Home != m.home || score.Away != m.away ||
                 Whole(m.hs) != score.Hs || Whole(m.@as) != score.As) return null;
             var players = home ? m.hMen : m.aMen;
@@ -358,7 +358,7 @@ namespace SeasonReview
             return found;
         }
 
-        private string GoalSituation(FjCard card)
+        private string GoalSituation(FjCard card, bool reversal = false)
         {
             if (_scorerTheirs && _scorerOwnGoal) return "자책골";
             var s = card.Score;
@@ -367,7 +367,7 @@ namespace SeasonReview
             if (us == 1 && them == 0) return "선제골";
             if (us == them) return "동점골";
             if (us == them + 1)
-                return card.Tags?.Exists(t => t?.T == "역전골") == true ? "역전골" : "앞서가는 골";
+                return reversal || card.Tags?.Exists(t => t?.T == "역전골") == true ? "역전골" : "앞서가는 골";
             if (us < them) return "만회골";
             string minute = (s.Min ?? "").TrimEnd('′', '\'').Split('+')[0];
             return us - them >= 3 || (int.TryParse(minute, out var n) && n >= 75) ||
@@ -386,7 +386,15 @@ namespace SeasonReview
             if (string.Equals(scorer, _scorerActiveName, StringComparison.OrdinalIgnoreCase)) scorer = _scorerActiveName;
             pair.Name.text = scorer;
             string kind = IsAllowedGoalKind(source?.Kind, out var verified) ? verified : _scorerGoalPen && !_scorerTheirs && !_scorerPreviewMode ? "PK" : "";
-            string tag = GoalSituation(card);
+            bool reversal = false;
+            if (!_scorerPreviewMode && !_scorerOwnGoal &&
+                (kind.Length == 0 || card.Score.Hs > 0 && card.Score.As > 0 && Math.Abs(card.Score.Hs - card.Score.As) == 1))
+            {
+                var evidence = FjMoments.GoalEvidence(card, scorer);
+                if (kind.Length == 0) kind = evidence.Kind ?? "";
+                reversal = evidence.Reversal;
+            }
+            string tag = GoalSituation(card, reversal);
             if (kind.Length > 0) tag = tag.Length > 0 ? tag + " · " + kind : kind;
             pair.Tag.text = (_scorerTheirs && !_scorerOwnGoal ? "상대 " : "") + (tag.Length > 0 ? tag : "득점") +
                 (string.IsNullOrEmpty(v.MomentNo) ? "" : "  #" + v.MomentNo);
@@ -395,7 +403,7 @@ namespace SeasonReview
             {
                 string number = _scorerPreviewMode ? null : ScorerShirt(helper, _scorerTheirs);
                 string note = !string.IsNullOrEmpty(_scorerMoment?.AssistTag) ? FjPlain(_scorerMoment.AssistTag) :
-                    assist != null ? (assist.Lb == 1 ? "시즌 " : FjCup(card) ? "대회 " : "리그 ") +
+                    assist != null ? (assist.Lb == 1 ? "모든 대회 " : FjCup(card) ? "대회 " : "리그 ") +
                         FjCount(assist.V, "도움 ") + FjPosition(assist) : FjAssistText(card.Ast, season).TrimStart(' ', '·');
                 pair.Assist.text = "도움 " + (number == null ? "" : "#" + number + " ") + helper +
                     (note.Length > 0 ? " · " + note : "");
@@ -446,7 +454,7 @@ namespace SeasonReview
                 // Car.G includes today. VsOpp excludes today. Never add today's goal twice.
                 if (source?.Car?.G is > 0 && seasonGoals > 0 && source.Car.G >= seasonGoals)
                     Fact("구단 통산", FjCount(source.Car.G, "골"));
-                if (source?.VsOpp is >= 0 && scored > 0 && !(source.VsOpp + scored > source.Car?.G))
+                if (source?.VsOpp is >= 0 and <= 65535 && scored > 0 && !(source.VsOpp + scored > source.Car?.G))
                     Fact("상대 누적", FjCount(source.VsOpp + scored, "골"));
                 if (goal != null && !(goal.V > seasonGoals))
                     Fact(goal.Lb == 1 ? "시즌 순위" : FjCup(card) ? "대회 득점" : "리그 득점", FjPosition(goal));

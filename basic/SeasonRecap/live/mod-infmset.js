@@ -658,6 +658,7 @@
           if (typeof raw.on !== 'boolean') keepExtras(payload, baseline);
           mergeEdits(payload, baseline, chosen, true);
           if (!payload.ui || typeof payload.ui !== 'object' || Array.isArray(payload.ui)) payload.ui = {};
+          if(payload.on&&!payload.ui.ovhost)payload.ui.ovhost='hybrid';
           if (typeof payload.ui.quick !== 'boolean' && (shouldKeep || anyPiece(payload))) payload.ui.quick = true;
         }
         ops.forEach(function (op) { changeStyle(payload, op); });

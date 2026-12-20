@@ -223,8 +223,9 @@ namespace SeasonReview {
             { SetFacePicture(_moFaceImg, cached); _moFaceImg.style.display = DisplayStyle.Flex; _moFaceFallback.style.display = DisplayStyle.None; return; }
             _moFaceImg.style.display = DisplayStyle.None; _moFaceFallback.style.display = DisplayStyle.Flex;
             if (img == null || _moFaceTask != null || ReferenceEquals(_moFacePending, img)) return;
+            try { Plugin.LoadArtworkDecoder(); } catch (Exception) { return; }
             _moFacePending = img;
-            _moFaceTask = Task.Run(() => { try { using (DiskWrites.Forbid(PanelRead.Reason)) { if (img.Bytes == null) throw new InvalidDataException("no face"); Plugin.LoadArtworkDecoder(); return (img, ArtworkPixels.Decode(img, 128), (Exception)null); } } catch (Exception e) { return (img, (ArtworkPixels)null, e.GetBaseException()); } });
+            _moFaceTask = Task.Run(() => { try { using (DiskWrites.Forbid(PanelRead.Reason)) { if (img.Bytes == null) throw new InvalidDataException("no face"); return (img, ArtworkPixels.Decode(img, 128), (Exception)null); } } catch (Exception e) { return (img, (ArtworkPixels)null, e.GetBaseException()); } });
         }
         private void PumpMonthFace() {
             if (_moFaceTask == null || !_moFaceTask.IsCompleted) return;
@@ -348,6 +349,12 @@ namespace SeasonReview {
                 float k = PpPanelScale(), refW = Screen.width / k, refH = Screen.height / k;
                 _moRight = Mathf.Clamp(_moDragRight - (q.X - _moDragFrom.X) / k, 0f, Mathf.Max(0f, refW - w));
                 _moTop = Mathf.Clamp(_moDragTop + (q.Y - _moDragFrom.Y) / k, 0f, Mathf.Max(0f, refH - 60f));
+                if (_sevenId != null)
+                {
+                    _moRight = SnapOverlayAxis(_moRight, 0f, refW - w, 12f / k);
+                    float cardH = _moCard?.worldBound.height ?? 60f;
+                    _moTop = SnapOverlayAxis(_moTop, 0f, refH - Mathf.Max(60f, cardH), 12f / k);
+                }
                 ApplyMonthPlace();
             } else if (!lmb && _moDragging) { _moDragging = false; SaveMonthPlace(); }
             _moLmbWas = lmb;

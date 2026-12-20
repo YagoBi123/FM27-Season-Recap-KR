@@ -615,6 +615,10 @@ namespace SeasonReview
                     var aImg = Pick(d.awayLogo, d.away, !d.mineHome);
                     if (hImg != null || aImg != null)
                     {
+                        try { Plugin.LoadArtworkDecoder(); } catch (Exception) { hImg = aImg = null; }
+                    }
+                    if (hImg != null || aImg != null)
+                    {
                         string keyCopy = mk;
                         // Worker thread rule: System.* + SeasonReview.Core ONLY (zero UnityEngine.* calls).
                         _ftCrestTask = Task.Run(() =>
@@ -624,7 +628,6 @@ namespace SeasonReview
                             {
                                 using (DiskWrites.Forbid(PanelRead.Reason))
                                 {
-                                    Plugin.LoadArtworkDecoder();
                                     if (hImg?.Bytes != null) hPix = ArtworkPixels.Decode(hImg, 64);
                                     if (aImg?.Bytes != null) aPix = ArtworkPixels.Decode(aImg, 64);
                                 }

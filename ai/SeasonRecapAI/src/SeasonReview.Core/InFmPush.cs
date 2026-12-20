@@ -190,9 +190,9 @@ namespace SeasonReview
         private static readonly object Gate = new();
         private static Dictionary<string, string> _vals = new(StringComparer.OrdinalIgnoreCase);
         private static HashSet<string> _onPieces;
-        private static bool _hasJson, _masterOn, _masterOffSaid;
+        private static bool _hasJson, _masterOn, _masterOffSaid, _overlayDefaultAllowed;
         internal const string DefaultGoalLook = "e";
-        internal const string DefaultStyleFlags = "{\"goallook\":\"" + DefaultGoalLook + "\",\"setchat\":false}";
+        internal const string DefaultStyleFlags = "{\"goallook\":\"" + DefaultGoalLook + "\",\"setchat\":false,\"ovlook\":\"a\",\"ovlayout\":\"sides\",\"ovhost\":\"hybrid\",\"yg5theme\":\"yagobi-seven\"}";
         private static string _setId, _boardSkin;
         private static volatile string _clientFlagsJson = DefaultStyleFlags;
         private static volatile string _goalLook = DefaultGoalLook;
@@ -243,6 +243,7 @@ namespace SeasonReview
         internal static bool HasJson { get { lock (Gate) return _hasJson && _masterOn; } }   // infmset-fix-v2 (Fable leftover): a json with its master off changes nothing
         internal static bool MasterExplicitlyOff { get { lock (Gate) return _hasJson && _masterOffSaid; } }   // merge: only an explicit "on":false (infm-master-v1)
         internal static bool MasterOn { get { lock (Gate) return _masterOn; } }
+        internal static bool HasSelection { get { lock (Gate) return !_overlayDefaultAllowed; } }
         /// <summary>infm-master-v1 (PC a3a7b253): the settings' 'FM 안에 직접 그리기' wrote "on":false and nothing changed live. True when the
         /// json says off explicitly AND was saved after the switch file, so the switch file's '1 …' no longer wins.</summary>
         internal static bool JsonOlderThan(DateTime txtMtimeUtc) { lock (Gate) return !_hasJson || _lastMtimeUtc < txtMtimeUtc; }   // switch-wins-v1
@@ -288,7 +289,7 @@ namespace SeasonReview
         internal static readonly string[] QuickIds =
         {
             "pp", "goal", "scorer", "pktrack", "cap", "subcard", "othergoal", "recap",
-            "bar", "info", "note", "mcard", "notice", "ht", "ft", "lineup", "coin"
+            "bar", "info", "note", "mcard", "notice", "ht", "ft", "lineup", "coin", "month"
         };
         private static int _quickBusy;
         private static volatile string _quickError = "";
@@ -350,6 +351,9 @@ namespace SeasonReview
 
         internal static bool QueueQuickLook(string id, string[] legacyOn = null) =>
             (id is "a" or "b" or "c" or "d" or "e" or "f" or "g") && QueueQuick(id, null, legacyOn);
+
+        internal static bool QueueOverlayLook(string id, string[] legacyOn = null) =>
+            (id is "a" or "b" or "c" or "auto") && QueueQuick("ov:" + id, null, legacyOn);
 
         internal static bool QueueQuickPiece(string id, bool on, string[] legacyOn = null) =>
             Array.IndexOf(QuickIds, id) >= 0 && QueueQuick(id, on, legacyOn);
@@ -486,7 +490,15 @@ namespace SeasonReview
                 // A legacy TXT-only user. Never guess active IDs from web defaults.
                 // Require live evidence from the caller and a still-enabled switch.
                 if (seed == null || seed.Length == 0) return "FM 안 표시 설정을 확인해 주세요";
-                if (lab == 0) return "FM 안 표시가 꺼져 있어요";
+                if (lab == 0)
+                {
+                    // No lab switch. Only an already-live release panel may persist its defaults.
+                    if (words.Length != 0 || ui.TryGetValue("ovhost", out var host) && host.ValueEquals("web"))
+                        return "FM 안 표시가 꺼져 있어요";
+                    ui.TryAdd("ovhost", JsonSerializer.SerializeToElement("hybrid"));
+                    ui.TryAdd("fmmodal", JsonSerializer.SerializeToElement(true));
+                    fields.TryAdd("board", JsonSerializer.SerializeToElement("combo"));
+                }
                 if (!SeedQuickLegacy(words, seed, fields, ui, pieces)) return "FM 안 표시 설정을 확인해 주세요";
                 fields["on"] = JsonSerializer.SerializeToElement(true);
             }
@@ -497,9 +509,15 @@ namespace SeasonReview
                 // An explicit enable must also leave the FM-only board preset.
                 if (id == "bar" && on.Value && fields.TryGetValue("board", out var board)
                     && board.ValueKind == JsonValueKind.String && board.GetString()?.Trim().ToLowerInvariant() is "fm" or "off" or "none")
-                    fields["board"] = JsonSerializer.SerializeToElement("band");
+                    fields["board"] = JsonSerializer.SerializeToElement("combo");
                 pc["on"] = JsonSerializer.SerializeToElement(on.Value);
                 pieces[id] = JsonSerializer.SerializeToElement(pc);
+            }
+            else if (id.StartsWith("ov:", StringComparison.Ordinal))
+            {
+                ui["ovlook"] = JsonSerializer.SerializeToElement(id.Substring(3));
+                ui["panelFamily"] = JsonSerializer.SerializeToElement(false);
+                fields["ui"] = JsonSerializer.SerializeToElement(ui);
             }
             else
             {
@@ -728,9 +746,11 @@ namespace SeasonReview
             _lastCheckUtc = now;
             try
             {
-                if (!System.IO.File.Exists(p)) { lock (Gate) { _lastMtimeUtc = DateTime.MinValue; _hasJson = _masterOn = false; _masterOffSaid = false; _goalLook = DefaultGoalLook; _onPieces = null; _vals.Clear(); _clientFlagsJson = DefaultStyleFlags; } return false; }
+                if (!System.IO.File.Exists(p)) { lock (Gate) { _lastMtimeUtc = DateTime.MinValue; _hasJson = _masterOn = false; _masterOffSaid = false; _overlayDefaultAllowed = true; _goalLook = DefaultGoalLook; _setId = _boardSkin = null; _onPieces = null; _vals.Clear(); _clientFlagsJson = DefaultStyleFlags; } return false; }
                 var mt = System.IO.File.GetLastWriteTimeUtc(p);
                 if (!force && _hasJson && mt == _lastMtimeUtc) return true;
+                // A malformed config is never an invitation to enable native windows.
+                lock (Gate) _overlayDefaultAllowed = false;
                 using var doc = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(p));
                 var root = doc.RootElement;
                 if (root.ValueKind != System.Text.Json.JsonValueKind.Object) return false;
@@ -742,6 +762,7 @@ namespace SeasonReview
                 bool setChat = root.TryGetProperty("setchat", out var sc) && ParseSetChat(sc);
                 var pcs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                bool selected = onEl.ValueKind != JsonValueKind.Undefined || !string.IsNullOrWhiteSpace(bSkin);
                 string capMode = "15", noticeCsv = "inj,trf,rec,con";
                 if (root.TryGetProperty("pieces", out var pe) && pe.ValueKind == System.Text.Json.JsonValueKind.Object)
                 {
@@ -749,7 +770,11 @@ namespace SeasonReview
                     {
                         if (prop.Value.ValueKind != System.Text.Json.JsonValueKind.Object) continue;
                         string pid = prop.Name;
-                        if (prop.Value.TryGetProperty("on", out var po) && po.ValueKind == System.Text.Json.JsonValueKind.True) pcs.Add(pid);
+                        if (prop.Value.TryGetProperty("on", out var po))
+                        {
+                            selected = true;
+                            if (po.ValueKind == JsonValueKind.True) pcs.Add(pid);
+                        }
                         foreach (var kv in prop.Value.EnumerateObject())
                         {
                             string k = pid + "." + kv.Name;
@@ -774,14 +799,25 @@ namespace SeasonReview
                     }
                 if (map.TryGetValue("cap.mode", out var cm)) capMode = cm;
                 if (map.TryGetValue("notice.kinds", out var nk)) noticeCsv = nk;
+                bool webHost = map.TryGetValue("ui.ovhost", out var host) && host == "web";
                 string flags = JsonSerializer.Serialize(new
                 {
                     capMode = capMode == "pin" ? "pin" : "15", notice = noticeCsv,
                     goallook = goalLook, setchat = setChat,
+                    panelFamily = map.TryGetValue("ui.panelFamily", out var familyMode) && familyMode == "1",
+                    ovlook = map.TryGetValue("ui.ovlook", out var mode) && (mode is "b" or "c" or "auto") ? mode : "a",
+                    ovlayout = map.TryGetValue("ui.ovlayout", out var layout) && layout == "stack" ? "stack" : "sides",
+                    ovhost = webHost ? "web" : "hybrid",
+                    yg5theme = map.TryGetValue("ui.yg5theme", out var theme) && theme.Length <= 48 ? theme : "yagobi-seven",
                     gAuto = root.TryGetProperty("gAuto", out var ga) && (ga.ValueKind is JsonValueKind.True or JsonValueKind.False)
                         ? (bool?)(ga.ValueKind == JsonValueKind.True) : null
                 });
-                lock (Gate) { _lastMtimeUtc = mt; _hasJson = true; _masterOn = master; _masterOffSaid = offSaid; _setId = setId; _boardSkin = bSkin; _onPieces = pcs; _vals = map; _clientFlagsJson = flags; _goalLook = goalLook; }
+                lock (Gate)
+                {
+                    _overlayDefaultAllowed = !selected && !webHost;
+                    _lastMtimeUtc = mt; _hasJson = true; _masterOn = master; _masterOffSaid = offSaid;
+                    _setId = setId; _boardSkin = bSkin; _onPieces = pcs; _vals = map; _clientFlagsJson = flags; _goalLook = goalLook;
+                }
                 return true;
             }
             catch (Exception) { return false; }

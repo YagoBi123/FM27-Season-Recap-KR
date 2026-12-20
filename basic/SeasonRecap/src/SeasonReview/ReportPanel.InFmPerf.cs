@@ -9,7 +9,7 @@ namespace SeasonReview
     internal enum PerfPart
     {
         Goal, Bar, Info, Scorer, Pp, Push, Ft, SubQ, Move, FmBoard, FmBottom,
-        Subcard, OtherGoal, Lineup, PkTrack, Flow, Coin, Board
+        Subcard, OtherGoal, Lineup, PkTrack, Flow, Coin, Board, Ht, Quick, Month, Recap
     }
 
     // All counters have one owner, the game's main thread. HTTP sees only the last complete minute.
@@ -24,7 +24,8 @@ namespace SeasonReview
         }
 
         private static readonly string[] Names = { "goal", "bar", "info", "scorer", "pp", "push", "ft", "subq",
-            "move", "fmboard", "fmbottom", "subcard", "othergoal", "lineup", "pktrack", "flow", "coin", "board" };
+            "move", "fmboard", "fmbottom", "subcard", "othergoal", "lineup", "pktrack", "flow", "coin", "board",
+            "ht", "quick", "month", "recap" };
         private static readonly Sample[] Samples = new Sample[Names.Length];
         private const string Waiting = "{\"enabled\":true,\"frames\":0,\"rows\":[]}";
         private const string Off = "{\"enabled\":false,\"frames\":0,\"rows\":[]}";
@@ -207,6 +208,10 @@ namespace SeasonReview
             InFmPerf.State(PerfPart.Flow, _flowOn && !_flowBroken);
             InFmPerf.State(PerfPart.Coin, _coinOn && !_coinBroken, _coinCreateMs);
             InFmPerf.State(PerfPart.Board, _sbskinOn && _barOn);
+            InFmPerf.State(PerfPart.Ht, _htOn && !_htBroken, _htCreateMs);
+            InFmPerf.State(PerfPart.Quick, _quickOn && !_quickBroken);
+            InFmPerf.State(PerfPart.Month, _monthOn && !_moBroken, _moCreateMs);
+            InFmPerf.State(PerfPart.Recap, _recapOn && !_recapBroken, _recapPanelMs);
             InFmPerf.Publish(now);
         }
 

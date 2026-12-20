@@ -125,6 +125,13 @@ namespace SeasonReview {
         private WeakReference<VisualElement> _paletteRecap;
         private void RefreshRecapPalette()
         {
+            if (!Plugin.RecapOnly)
+            {
+                _reviewThemeOverride = false;
+                // Defer to the outer UI tick. A settings refresh may come from the report itself.
+                _reviewPaletteDirty = _open;
+                return;
+            }
             if (!_open || _paletteRecap == null || !_paletteRecap.TryGetTarget(out var host) || host.parent == null) return;
             host.Clear();
             if (_recapOn && !_recapBroken) RenderInFmRecap(host);

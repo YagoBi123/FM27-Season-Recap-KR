@@ -75,7 +75,10 @@ namespace SeasonReview
             }
             // The quick controller must outlive the last piece it switched off.
             if (_quickOn || _quick != null)
+            {
+                using var cost = InFmPerf.Enabled ? new InFmPerf.Timer(PerfPart.Quick) : default;
                 try { ServiceQuick(quickLive); } catch (Exception ex) { QuickFailure(ex); }
+            }
             if (_sevenQuickAsked) OpenSevenSettings();
             if (InFmCost.AllOff) return;
             SampleInFmSpoiler(start);

@@ -1,7 +1,7 @@
 (function(){
 'use strict';
-var Y=window.YG;if(!Y||(Y.mods&& Y.mods.ovck))return;
-var esc=Y.esc|| function(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');};
+var Y=window.YG;if(!Y||(Y.mods&&Y.mods.ovck))return;
+var esc=Y.esc||function(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');};
 var K=function(){return Y.ovck;};
 var G=[
 ['늘 떠 있는 것',[
@@ -14,7 +14,7 @@ var G=[
 ['lineup','👕','선발 카드'],['mcard','🏟️','경기 카드'],['ht','⏸','하프타임 카드'],['ft','🏁','경기 끝 카드']],
 '선발 · 경기 · 하프타임 · 경기 끝'],
 ['알림 · 기타',[
-['notice','🔔','짧은 알림'],['note','🗂️','이야기 카드'],['coin','🪙','코인 후원'],['recap','📒','결산 최근 경기']],
+['notice','🔔','짧은 알림'],['note','🗂️','이야기 카드'],['coin','🪙','코인 후원'],['month','🗓','월말 카드'],['recap','📒','결산 최근 경기']],
 '알림 · 이야기 · 코인 · 결산'],
 ['보는 방식',[['fj','📺','방송 패널 카드'],['gsq','🤫','큰 순간만 보기']]]
 ];
@@ -36,6 +36,7 @@ ft:['경기가 끝나면 순위와 오늘의 선수, 다음 경기를 보여줘�
 notice:['부상과 이적, 기록, 계약 소식을 짧게 알려줘요. 기본 자리는 왼쪽 아래예요.',[]],
 note:['선수와 구단 기록, 다음 경기 이야기를 전해요. 경기 기록 창과 자리를 함께 써요.',[]],
 coin:['후원과 구독을 FM 안에서 알려줘요. 내역은 팬 채팅에 남아요.',[]],
+month:['월말 요약을 FM 안에 표시해요.',[]],
 recap:['시즌 결산에서 최근 다섯 경기를 보여줘요.',[]]
 };
 var IDS=Object.keys(FM),TWINS=['cap','pp','goal'],WEB=['on','cap','pp','gslive','goal','gstrip','fj','gsq'];
@@ -52,31 +53,31 @@ fj:['득점자 카드는 실험 기능에서도 켜야 해요. 끄면 GOAL! 팝�
 gsq:['켜면 골 · 퇴장 띠와 골 · 교체 · 경고 뒤 카드만 떠요',[]],
 all:['',[['op','진하기',[['1','유리처럼'],['70','연하게'],['86','보통'],['100','진하게']]],['when','보이는 때',[['3d','하이라이트 때만'],['match','경기 중 계속']]]]]
 };
-function segs(k){var c=K(),fc=false;try{fc=localStorage.getItem('yagobi.lab.fjcard')==='1';}catch(e){}return DET[k][1].filter(function(o){return fc ||(o[0]!=='fjlook' && o[0]!=='fjdur');}).map(function(o){var cur=c.cur(o[0]);
-if(o[0]==='ovn' && cur==='2')return '<div class="ovk-o"><span>채팅 줄</span><div>최근 2줄</div></div>';
-if(o[0]==='pl.cap' && cur==='chat')return '<div class="ovk-o"><span>자리</span><div>팬 채팅 안 · <button type="button" data-ovkd="on">채팅 자리 보기</button></div></div>';
+function segs(k){var c=K(),fc=false;try{fc=localStorage.getItem('yagobi.lab.fjcard')==='1';}catch(e){}return DET[k][1].filter(function(o){return fc||(o[0]!=='fjlook'&&o[0]!=='fjdur');}).map(function(o){var cur=c.cur(o[0]);
+if(o[0]==='ovn'&&cur==='2')return '<div class="ovk-o"><span>채팅 줄</span><div>최근 2줄</div></div>';
+if(o[0]==='pl.cap'&&cur==='chat')return '<div class="ovk-o"><span>자리</span><div>팬 채팅 안 · <button type="button" data-ovkd="on">채팅 자리 보기</button></div></div>';
 var position='';
-if(o[0].startsWith('pl.')&& !o[2].some(function(v){return v[0]===cur;})){
+if(o[0].startsWith('pl.')&&!o[2].some(function(v){return v[0]===cur;})){
 position=cur==='tl0'?(c.cur('capst')==='c'?'자동 · 오른쪽 위':'자동 · 오른쪽 아래'):
 /^blu:/.test(cur)?'선수 기록 판 위':PL[cur]||(/^free/.test(cur)?'직접 옮긴 자리':'자동 배치');
 }
 return '<div class="ovk-o"><span>' + esc(o[1])+ '</span><div>' + position + o[2].map(function(v){return '<button type="button" data-ovko="' + o[0]+ '" data-v="' + esc(v[0])+ '" aria-pressed="' +(String(cur)===v[0])+ '" class="' +(String(cur)===v[0]?'on':'')+ '">' + esc(v[1])+ '</button>';}).join('')+ '</div></div>';}).join('');}
 function det(k){return '<div class="ovk-d">' +(DET[k][0]?'<p>' + esc(DET[k][0])+ '</p>':'')+ segs(k)+ '</div>';}
-var isOv=/[?&]overlay=1/.test(location.search)&& /[?&]ck=1/.test(location.search);
+var isOv=/[?&]overlay=1/.test(location.search)&&/[?&]ck=1/.test(location.search);
 function hint(k){
 var c=K();
 if(k==='on')return '경기 숫자 줄 ' +(c.is('strip')?'켜짐':'꺼짐');
-if(k==='gslive' && !c.is('gstrip'))return '골 순간 띠와 같이 켜져요';
-if(k==='gstrip' && c.is('gstrip')&& c.is('gslive'))return '끄면 위쪽 정보창도 같이 꺼져요';
-if(k==='fj' && !c.is('fj'))return '끄면 GOAL! 팝업만';
+if(k==='gslive'&&!c.is('gstrip'))return '골 순간 띠와 같이 켜져요';
+if(k==='gstrip'&&c.is('gstrip')&&c.is('gslive'))return '끄면 위쪽 정보창도 같이 꺼져요';
+if(k==='fj'&&!c.is('fj'))return '끄면 GOAL! 팝업만';
 return null;
 }
 var S={open:false,sent:'',hot:'',leftAt:0,fk:'',det:'',fold:0,sides:{},msg:''};
 var base=null,queued=[],flight=[],timer=0,loading=false,epoch=0;
 var pop=null,anchor=null,desk=null;
-function active(){return isOv?S.open:!!(pop || desk);}
+function active(){return isOv?S.open:!!(pop||desk);}
 function copy(x){return JSON.parse(JSON.stringify(x));}
-function obj(x){return x && typeof x==='object' && !Array.isArray(x);}
+function obj(x){return x&&typeof x==='object'&&!Array.isArray(x);}
 function own(x,k){return Object.prototype.hasOwnProperty.call(x,k);}
 function saved(key){try{return JSON.parse(localStorage.getItem(key));}catch(e){return null;}}
 function store(key,v){
@@ -86,381 +87,428 @@ catch(e){return false;}
 function gAuto(v){try{if(v===undefined)return localStorage.getItem('yagobi.infm.gchat')==='1';if(v)localStorage.setItem('yagobi.infm.gchat','1');else localStorage.removeItem('yagobi.infm.gchat');}catch(e){}return false;}
 function readConfig(){
 return fetch(API,{cache:'no-store'}).then(function(r){if(!r.ok)throw Error('read');return r.json();}).then(function(j){
-var raw=j &&(j.cfg ||(typeof j.on==='boolean'?j:null));
-if(!obj(raw)|| j.ok===false ||(raw.pieces !=null && !obj(raw.pieces))||(raw.ui !=null && !obj(raw.ui)))throw Error('read');
-var cfg=copy(raw),txt=String(j.txt || '').trim().toLowerCase(),words=txt.split(/[\s,]+/);
+var raw=j&&(j.cfg||(typeof j.on==='boolean'?j:null));
+if(!obj(raw)||j.ok===false||(raw.pieces !=null&&!obj(raw.pieces))||(raw.ui !=null&&!obj(raw.ui)))throw Error('read');
+var cfg=copy(raw),txt=String(j.txt||'').trim().toLowerCase(),words=txt.split(/[\s,]+/);
 ['resetPlace','resetSize','baseCfgTag','cfgTag','moved','sizes','txt','panelStatus','ok'].forEach(function(k){delete cfg[k];});
-      var locked=own(j,'txt')&& !/^(1|on)$/.test(words[0]);
-if(!Object.keys(cfg).length && !own(j,'txt'))throw Error('read');
+var locked=!!txt&&!/^(1|on)$/.test(words[0]);
+if(!Object.keys(cfg).length&&!own(j,'txt')&&!j.cfgTag)throw Error('read');
 var styleBase=null;
-if(typeof cfg.on !=='boolean' && /^(1|on)$/.test(words[0])){styleBase=copy(cfg);seedTxt(cfg,words);}
-if(cfg.pieces)IDS.forEach(function(k){if(own(cfg.pieces,k)&& !obj(cfg.pieces[k]))throw Error('read');});
-return{cfg:cfg,persisted:obj(j.cfg)&& typeof raw.on==='boolean',styleBase:styleBase,tag:j.cfgTag,locked:locked,moved:Array.isArray(j.moved)?j.moved:[]};
+if(!txt&&typeof cfg.on!=='boolean'&&!cfg.pieces){
+renew(cfg,{ovhost:'hybrid'});
+}
+if(typeof cfg.on !=='boolean'&&/^(1|on)$/.test(words[0])){styleBase=copy(cfg);seedTxt(cfg,words);}
+if(cfg.pieces)IDS.forEach(function(k){if(own(cfg.pieces,k)&&!obj(cfg.pieces[k]))throw Error('read');});
+return{cfg:cfg,persisted:obj(j.cfg)&&typeof raw.on==='boolean',styleBase:styleBase,tag:j.cfgTag,locked:locked,moved:Array.isArray(j.moved)?j.moved:[]};
 });
 }
 function seedTxt(c,words){
 function has(k){return words.indexOf(k)>=0;}
-function arg(s){var v=words.find(function(w){return w.indexOf(s + '=')===0;});return v && v.slice(s.length + 1);}
+function arg(s){var v=words.find(function(w){return w.indexOf(s + '=')===0;});return v&&v.slice(s.length + 1);}
 var board=arg('sbskin'),cols=['pos','card','ga','cond','rt'];
-if(has('ppbody')&& !has('-ppbody'))cols.push('body');
-if(has('-ppcard')&& has('-ppinj'))cols.splice(1,1);
-c.on=true;c.pieces=c.pieces ||{};c.board=c.board || board || 'fm';
-if(!c.set && arg('set'))c.set=arg('set');
+if(has('ppbody')&&!has('-ppbody'))cols.push('body');
+if(has('-ppcard')&&has('-ppinj'))cols.splice(1,1);
+c.on=true;c.pieces=c.pieces||{};c.board=c.board||board||'fm';
+if(!c.set&&arg('set'))c.set=arg('set');
 c.ui=Object.assign({compare:has('compare'),hover:!has('-hoverbtn'),thin:!has('-thinhead'),fmmodal:has('fmmodal'),bottom:has('hidebottom')},c.ui);
-var extra={coin:{chip:has('coinchip')&& !has('-coinchip'),cards:!has('-coincards'),flash:!has('-coinflash')},
-pp:{cols:cols},subcard:{theirs:!has('-subtheirs')},info:{place:words.find(function(w){return /^(tc|tr|bl)$/.test(w);})|| 'tr'},
+var extra={coin:{chip:has('coinchip')&&!has('-coinchip'),cards:!has('-coincards'),flash:!has('-coinflash')},
+pp:{cols:cols},subcard:{theirs:!has('-subtheirs')},info:{place:words.find(function(w){return /^(tc|tr|bl)$/.test(w);})||'tr'},
 bar:{fmBoard:has('-hidefm')?'both':has('hidefmonly')?'hide':'cover'}};
-IDS.forEach(function(k){c.pieces[k]=Object.assign({ on: has(k) || (k === 'bar' && !!board) }, extra[k], c.pieces[k]); });
-  }
-  // Keep even unknown fields from the last read, never promote TXT to JSON here.
-  var shellQueue=Promise.resolve(),themes='yagobi-seven legacy default balance-studio arena-vision stat-terminal ink-seven claude-claret claude-classic claude-glass claude-pitch claude-trophy gemini-atelier gemini-broadcast gemini-dugout gemini-hud gemini-matchbook gpt-floodlight pixel-town season-pass split-time sport-press team-rank'.split(' ');
-  function syncShell(theme) {
-    if (isOv||!themes.includes(theme)) return Promise.resolve(false);
-    function apply(retry) {
-      return readConfig().then(function (fresh) {
-        if (!fresh.persisted || fresh.locked || fresh.styleBase || !/^[a-f0-9]{64}$/i.test(fresh.tag || '')) return false;
-        var cfg = fresh.cfg, ui = cfg.ui || {}, enabled = theme !== 'legacy';
-        if (ui.yg5 === enabled && ui.yg5theme === theme) return true;
-        cfg.ui = ui; ui.yg5 = enabled; ui.yg5theme = theme; delete ui.panelFamily;
-        cfg.baseCfgTag = fresh.tag;
-        var body = JSON.stringify(cfg);
-        if (new TextEncoder().encode(body).length > 8192) return false;
-        return fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body })
-          .then(function (r) { return r.ok || r.status === 409 ? r.json() : null; })
-          .then(function (j) {
-            if (j && j.conflict && !retry) return apply(true);
-            return !!j && !j.conflict && j.ok === true;
-          });
-      });
-    }
-    shellQueue = shellQueue.then(function () { return apply(false); }).catch(function () { return false; });
-    return shellQueue;
-  }
-
-  function palette() {
-    try {
-      var on = localStorage.getItem('yagobi.yg5');
-      if (on !== '1' && (on === '0' || localStorage.getItem('yagobi.yg5.release') !== '7')) return '';
-      var choice = localStorage.getItem('yagobi.yg5.skin') || document.documentElement.dataset.y7skin;
-      return choice!=='legacy'&&themes.includes(choice)?choice:themes[0];
-    } catch (e) { return ''; }
-  }
-  var skin = palette();
-  function quickButton(v) {
-    var available = canFm() && !base.styleBase && v.cfg.on === true;
-    var quick = available && v.cfg.ui && v.cfg.ui.quick;
-    var on = available && (typeof quick === 'boolean' ? quick : IDS.some(function (k) { return live(v.cfg, k); }));
-    var label = !available ? (base && base.styleBase ? '기존 TXT 설정' : base && base.locked || canFm() ? 'FM 안 표시 꺼짐' : '연결 확인') : on ? '켜짐' : '꺼짐';
-    return '<button class="ovk-quick" type="button" data-ovkquick="1" aria-pressed="' + on + '"' +
-      (available ? '' : ' disabled') + '>FM 안 빠른 설정 <b>' + label + '</b></button>';
-  }
-  function begin() {
-    S.fold = (+saved(FOLD) || 0) & 12;
-    if (timer || flight.length || queued.length) return;
-    var request = ++epoch;
-    base = null; S.msg = ''; S.sides = {}; loading = true;
-    readConfig().then(function (fresh) {
-      if (request !== epoch) return;
-      base = fresh; S.msg = fresh.locked ? 'FM 안 표시가 꺼져 있어요' : '';
-    }).catch(function () { if (request === epoch) S.msg = '⚠ FM 연결 확인'; }).then(function () {
-      if (request === epoch) { loading = false; if (active()) redraw(); }
-    });
-  }
-  function canFm() { return !!base && !base.locked; }
-  function piece(cfg, k) { return cfg && cfg.pieces && cfg.pieces[k] || {}; }
-  function live(cfg, k) { return !!(cfg && cfg.on === true && piece(cfg, k).on === true && !(k === 'bar' && /^(fm|off|none)$/i.test(cfg.board))); }
-  function applyLook(c, v) {
-    var was = c.goallook, auto = was === 'g' && c.setchat === true && (typeof c.gAuto === 'boolean' ? c.gAuto : gAuto());
-    if (v === 'g' && was !== 'g') { auto = c.setchat !== true; c.setchat = true; }
-    else if (v !== 'g' && auto) c.setchat = false;
-    c.gAuto = v === 'g' && auto; c.goallook = v; (c.ui ||= {}).panelFamily=true;
-  }
-  // Replay only explicit edits on conflict.
-  function project(source, ops) {
-    var cfg = source && ops.length ? copy(source.cfg) : source && source.cfg;
-    var view = { cfg: cfg, web: {}, prev: K().prev(), resets: [], style: false };
-    function any() { return IDS.some(function (k) { return piece(cfg, k).on === true; }); }
-    var keep = cfg && any(), edited = false;
-    ops.forEach(function (op) {
-      if (op.web) Object.assign(view.web, op.web);
-      if (own(op, 'prev')) view.prev = op.prev;
-      if (!cfg) return;
-      if (op.style) { applyLook(cfg, op.style); view.style = true; }
-      if (own(op, 'quick')) { cfg.ui = cfg.ui || {}; cfg.ui.quick = op.quick; }
-      if (op.fm || op.place) { edited = true; cfg.pieces = cfg.pieces || {}; }
-      if (op.fm) Object.keys(op.fm).forEach(function (k) {
-        cfg.pieces[k] = cfg.pieces[k] || {}; cfg.pieces[k].on = op.fm[k];
-        if (k === 'bar' && !op.restore && op.fm[k] && (!cfg.board || /^(fm|off|none)$/i.test(cfg.board))) cfg.board = 'band';
-      });
-      if (own(op, 'master')) cfg.on = op.master;
-      if (op.place) {
-        var k = op.place, p = cfg.pieces[k] = cfg.pieces[k] || {};
-        p.place = op.value; if (k === 'scorer') p.place7 = op.value;
-        if (view.resets.indexOf(k) < 0) view.resets.push(k);
-      }
-    });
-    if (edited && (keep || any())) {
-      cfg.ui = cfg.ui || {};
-      if (typeof cfg.ui.quick !== 'boolean') cfg.ui.quick = true;
-    }
-    if (cfg && cfg.on && edited) TWINS.forEach(function (k) {
-      if (live(cfg, k)) view.web[k] = false;
-    });
-    return view;
-  }
-  function current() { return project(base, flight.concat(queued)); }
-  function web(v, k) {
-    if (k === 'gslive' && v.web.gstrip === false) return false;
-    return own(v.web, k) ? v.web[k] : K().is(k);
-  }
-  function inFm(v, k) { return canFm() && !!FM[k] && live(v.cfg, k); }
-  function checked(v, k) { return inFm(v, k) || (own(DET, k) && web(v, k)); }
-  function side(v, k) { return inFm(v, k) || (canFm() && !web(v, k) && S.sides[k] === 'fm') ? 'fm' : 'web'; }
-  function count(v, rows) { return rows.filter(function (r) { return checked(v, r[0]); }).length; }
-  function total(v) { return G.reduce(function (n, g) { return n + count(v, g[1]); }, 0); }
-  function writeWeb(values) {
-    if (own(values, 'on') && !own(values, 'cap')) values.cap = K().is('cap');
-    if (values.on && values.cap === false && (saved('yagobi.overlay') || {}).cap == null) K().set('cap', false);
-    WEB.forEach(function (k) { if (own(values, k)) K().set(k, !!values[k]); });
-  }
-  function broadcast(c) {
-    var next = { goallook: c.goallook, setchat: c.setchat === true, gAuto: c.gAuto === true };
-    gAuto(next.gAuto);
-    try { if (Y.matchSet) Y.matchSet.accept(next); } catch (e) { }
-    try { var bc = new BroadcastChannel('yagobi.infm.matchSet'); bc.postMessage(next); bc.close(); } catch (e) { }
-  }
-  function schedule(op) {
-    queued.push(op); S.msg = '저장 중…';
-    clearTimeout(timer); timer = setTimeout(flush, op.style?80:350);
-  }
-  function flush() {
-    timer = 0;
-    if (flight.length || !queued.length) return;
-    flight = queued; queued = [];
-    var paused = {}, latest, posted = false, attemptedUndo = false, oldPrev = K().prev();
-    function send(fresh, retry) {
-      latest = fresh;
-      if (fresh.locked) throw Error('read');
-      var v = project(fresh, flight), payload = copy(v.cfg);
-      var styleOnly = fresh.styleBase && flight.every(function (op) { return !!op.style; });
-      if (styleOnly) {
-        payload = copy(fresh.styleBase);
-        flight.forEach(function (op) { applyLook(payload, op.style); });
-      }
-      if(payload.on&&!(payload.ui||{}).yg5theme&&palette()){
-        (payload.ui||={}).yg5=true;payload.ui.yg5theme=palette();
-      }
-      if (v.resets.length) payload.resetPlace = v.resets.length === 1 ? v.resets[0] : v.resets;
-      if (/^[a-f0-9]{64}$/i.test(fresh.tag || '')) payload.baseCfgTag = fresh.tag;
-      var body = JSON.stringify(payload);
-      if (new TextEncoder().encode(body).length > 8192) throw Error('size');
-      TWINS.forEach(function (k) {
-        if (live(v.cfg, k) && v.web[k] === false && K().is(k)) { paused[k] = true; K().set(k, false); }
-      });
-      var undo = flight.some(function (op) { return !!op.prev; });
-      if (undo && v.prev) {
-        if (!store(PREV, v.prev)) throw Error('storage');
-        attemptedUndo = true;
-      }
-      posted = true;
-      return fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body })
-        .then(function (r) { if (!r.ok && r.status !== 409) throw Error('save'); return r.json(); })
-        .then(function (j) {
-          if (j && j.conflict) {
-            posted = false;
-            if (retry) throw Error('conflict');
-            return readConfig().then(function (fresh) { return send(fresh, true); });
-          }
-          if (!j || j.ok === false) { posted = false; throw Error('save'); }
-          base = { cfg: !styleOnly && obj(j.cfg) ? j.cfg : v.cfg, tag: j.cfgTag, locked: false,
-            moved: Array.isArray(j.moved) ? j.moved : fresh.moved.filter(function (k) { return v.resets.indexOf(k) < 0; }) };
-          writeWeb(v.web);
-          if (flight.some(function (op) { return own(op, 'prev'); })) store(PREV, v.prev);
-          if (v.style) broadcast(base.cfg);
-          try { if (Y.mods.infm && Y.mods.infm.refresh) Y.mods.infm.refresh(); } catch (e) { }
-          S.msg = '✓ 저장했어요';
-        });
-    }
-    readConfig().then(function (fresh) { return send(fresh, false); }).catch(function (err) {
-      if (!posted && latest && err.message !== 'conflict') Object.keys(paused).forEach(function (k) { if (!live(latest.cfg, k)) K().set(k, true); });
-      if (attemptedUndo && !posted) store(PREV, oldPrev);
-      base = !posted && latest ? latest : null;
-      S.msg = err.message === 'storage' ? '⚠ 이전 설정을 기억하지 못했어요' : err.message === 'size' ? '⚠ 설정 용량 초과' : err.message === 'conflict' ? '⚠ 다시 선택해 주세요' : '⚠ FM 연결 확인';
-    }).then(function () {
-      flight = [];
-      if (queued.length) { S.msg = '저장 중…'; if (!timer) flush(); }
-      if (active()) redraw();
-    });
-  }
-  function toggleRow(v, k, target) {
-    var twin = TWINS.indexOf(k) >= 0, on = !!target || !checked(v, k);
-    var fm = !own(DET, k) || (twin && (target || side(v, k)) === 'fm');
-    if ((fm && !canFm()) || (twin && loading)) return;
-    if (twin) S.sides[k] = fm ? 'fm' : 'web';
-    var op = {};
-    if (fm || (twin && canFm() && (on || !!piece(v.cfg, k).on || flight.length || queued.length))) {
-      op.fm = {}; op.fm[k] = fm && on;
-      if (fm && on) {
-        op.master = true;
-        if (!v.cfg.on) TWINS.forEach(function (id) {
-          if (id !== k && web(v, id) && piece(v.cfg, id).on) op.fm[id] = false;
-        });
-      }
-    }
-    if (!fm || twin) { op.web = {}; op.web[k] = !fm && on; }
-    if (on) op.prev = null;
-    if (op.fm || flight.length || queued.length) {
-      if (k === 'gslive' && on) op.web.gstrip = true;
-      schedule(op);
-    } else {
-      writeWeb(op.web); if (on) store(PREV, null);
-    }
-  }
-  function bulk(v, off) {
-    var p = v.prev, op = { web: {}, prev: null };
-    if (loading) return;
-    if (off) {
-      if (!total(v)) return;
-      p = op.prev = { version: 2 };
-      WEB.forEach(function (k) { p[k] = web(v, k) && !inFm(v, k); op.web[k] = false; });
-      // Preserve the top window's dormant switch when gstrip masks it.
-      var raw = saved('yagobi.overlay');
-      if (!p.gstrip && !own(v.web, 'gslive')) p.gslive = !raw || raw.gslive !== false;
-      if (canFm()) {
-        p.fm = { on: v.cfg.on === true, pieces: {} }; op.fm = {};
-        IDS.forEach(function (k) { p.fm.pieces[k] = piece(v.cfg, k).on === true; op.fm[k] = false; });
-      }
-    } else {
-      if (!obj(p)) p = { on: true, cap: false, pp: true, gslive: true, goal: true, gstrip: true };
-      WEB.forEach(function (k) { if (own(p, k) || K().rows.indexOf(k) >= 0) op.web[k] = p[k] === true; });
-      if (obj(p.fm) && obj(p.fm.pieces)) {
-        if (!canFm()) return;
-        op.master = p.fm.on === true; op.fm = {}; op.restore = true;
-        IDS.forEach(function (k) { op.fm[k] = p.fm.pieces[k] === true; });
-      }
-    }
-    if (op.fm || queued.length || flight.length) schedule(op);
-    else {
-      if (off && !store(PREV, p)) { S.msg = '⚠ 이전 설정을 기억하지 못했어요'; return; }
-      writeWeb(op.web); if (!off) store(PREV, null);
-    }
-  }
-  var LOOKS = [['e', '골 특보', '골특보'], ['a', '클럽 임팩트', '클럽'], ['b', '데이터 데스크', '데이터'],
-    ['c', '나이트 매치', '나이트'], ['d', '터치라인', '터치'], ['f', '홈 엔드', '홈엔드'], ['g', '그라운드 라이트', '그라운드']];
-  function styleHtml(v) {
-    var cur = String(v.cfg && v.cfg.goallook || document.documentElement.getAttribute('data-yg-set') || '').trim().toLowerCase();
-    if (!/^[a-g]$/.test(cur)) cur = 'e';
-    return '<div class="ovk-st" role="group" aria-label="중계 스타일">' + LOOKS.map(function (l) {
-      return '<button type="button" data-ovkst="' + l[0] + '" class="' + (cur === l[0] ? 'on' : '') + '" aria-pressed="' + (cur === l[0]) +
-        '" title="' + l[1] + '"' + (!canFm() ? ' disabled' : '') + '><b>' + l[0].toUpperCase() + '</b><span>' + l[2] + '</span></button>';
-    }).join('') + '</div>';
-  }
-  function fmDetail(v, k) {
-    var pc = piece(v.cfg, k), opts = FM[k][1], place = (k === 'scorer' ? pc.place7 : pc.place) || opts[0];
-    var moved = base && base.moved.indexOf(k) >= 0 && v.resets.indexOf(k) < 0;
-    return '<div class="ovk-d"><p>' + FM[k][0] + '</p>' +
-      (opts.length > 1 ? '<div class="ovk-o"><span>자리</span><div>' + (moved ? '내가 옮긴 자리' : '') + opts.map(function (p) {
-        return '<button type="button" data-ovkpl="' + k + '" data-v="' + p + '" class="' + (!moved && place === p ? 'on' : '') +
-          '" aria-pressed="' + (!moved && place === p) + '"' + (!canFm() ? ' disabled' : '') + '>' + PL[p] + '</button>';
-      }).join('') + '</div></div>' : '') + '</div>';
-  }
-  function rowHtml(v, r) {
-    var k = r[0], twin = TWINS.indexOf(k) >= 0, fm = !own(DET, k) || (twin && side(v, k) === 'fm');
-    var disabled = (fm && !canFm()) || (twin && loading), on = checked(v, k), op = S.det === k;
-    var why=on && !fm && Y.mods.ovmode?.reason?.(k);
-    var gear = fm ? FM[k][1].length > 1 : DET[k][1].length > 0;
-    var need = loading ? '불러오는 중…' : base && base.locked ? 'FM 안 표시 꺼짐' : '경기 중 FM 연결 필요';
-    var tag = twin ? '<span class="ovk-switch" role="group" aria-label="' + r[2] + ' 표시 위치">' +
-      ['web', 'fm'].map(function (place) {
-        var block = loading || (place === 'fm' && !canFm());
-        return '<button type="button" data-ovkside="' + k + '" data-v="' + place + '" aria-pressed="' + ((place === 'fm') === fm) +
-          '"' + (block ? ' disabled title="' + need + '"' : '') + '>' + (place === 'fm' ? 'FM 안' : '별도 창') + '</button>';
-      }).join('') + '</span>' : '<span class="ovk-tag ' + (fm ? 'fm' : 'web') + '">' + (disabled ? need : fm ? 'FM 안' : '별도 창') + '</span>';
-    return '<div class="ovk-rw' + (op ? ' open' : '') + (disabled ? ' muted' : '') + '"><button type="button" class="ovk-r' + (on ? ' on' : '') +
-      '" data-ovkk="' + k + '" role="checkbox" aria-checked="' + on + '" title="' + esc(disabled ? need : !fm && hint(k) || r[2]) + '"' + (disabled ? ' disabled' : '') +
-      '><i class="ovk-bx" aria-hidden="true">' + (on ? '✓' : '') + '</i><span class="ovk-ic" aria-hidden="true">' + r[1] + '</span><b>' + r[2] + '</b></button>' + tag +
-      '<button type="button" class="ovk-dt" data-ovkd="' + k + '" aria-label="' + r[2] + (gear ? ' 설정' : ' 설명') + '" aria-expanded="' + op + '"' +
-      (disabled ? ' disabled' : '') + '>' + (gear ? '⚙' : 'ⓘ') + '</button>' + (why?'<small class="ovk-reason" style="flex:0 0 100%;font-size:13px;padding:0 0 2px 23px;color:var(--muted)">'+why+'</small>':'') + (op ? fm ? fmDetail(v, k) : det(k) : '') + '</div>';
-  }
-  function listHtml(where) {
-    var deskView = where === 'desk', modern = !!skin || deskView;
-    var v = current(), n = total(v), blocked = loading || (v.prev && v.prev.fm && !canFm());
-    var only = false;
-    try { only = localStorage.getItem('yagobi.infm.only') === '1' && Y.state.data.liveMatch.infm === true; } catch (e) { }
-    var status = deskView && S.msg === '⚠ FM 연결 확인' ? 'FM 연결 전 · 별도 창만 설정 가능' : S.msg || (loading ? '불러오는 중…' : only ? 'FM 안에서만 표시 중이라 창은 숨어요' : '누르면 바로 바뀌어요');
-    var h = '<div class="ovk ' + (where === 'ov' ? 'ovk-ov' + (gearOn() ? ' ovk-g8' : '') : 'ovk-mc') +
-      (deskView ? ' ovk-desk' : '') + (modern ? ' ovk7 ovk7-' + (skin || themes[0]) : '') + '"><div class="ovk-h"><div>' +
-      '<b>👁 경기 오버레이</b><small><em>22개 중 ' + n + '개</em> 켜짐 · <span role="status">' + esc(status) + '</span></small></div>' +
-      (deskView ? '<button type="button" data-ovkreload="1"' + (loading || flight.length || queued.length ? ' disabled' : '') + '>다시 읽기</button>' :
-        '<button type="button" class="ovk-x" data-ovkx="1" aria-label="닫기">✕</button>') + '</div>' +
-      (where==='ov'?'<div class="ovk-stats"></div>':'')+
-      '<div class="ovk-all"><button type="button" class="ovk-off" data-ovkall="off"' + (n && !loading ? '' : ' disabled') + '>' +
-      (canFm() ? '전부 끄기 (창 + FM 안)' : '창 전부 끄기') + '</button><button type="button" class="ovk-on" data-ovkall="on"' +
-      ((n && !(v.prev && !v.prev.version && !K().count())) || blocked ? ' disabled' : '') +
-      (blocked ? ' title="경기 중 FM 연결 필요"' : '') + '>다시 켜기</button></div>' +
-      (modern ? quickButton(v) : '') + styleHtml(v);
-    G.forEach(function (g, i) {
-      if (deskView) {
-        if (i === 0 || i === 2) h += (i ? '</div>' : '') + '<div class="ovk-bank">';
-        h += '<div class="ovk-g"><b>' + g[0] + '</b><span>' + count(v, g[1]) + ' / ' + g[1].length + '</span></div>';
-      } else if (g[2]) {
-        var open = !!(S.fold & (1 << i));
-        h += '<button class="ovk-fold" type="button" data-ovkfold="' + i + '" aria-expanded="' + open + '"><b>' +
-          (open ? '▾ ' : '▸ ') + g[0] + '</b><span>' + g[2] + '</span><em>' + count(v, g[1]) + '/4</em></button>';
-        if (!open) return;
-      } else h += '<div class="ovk-g">' + g[0] + '<span style="float:right">' + count(v,g[1]) + '/' + g[1].length + ' 켜짐</span></div>';
-      h += g[1].map(function (r) { return rowHtml(v, r); }).join('');
-    });
-    if (deskView) h += '</div>';
-    var ao = S.det === 'all';
-    h += '<div class="ovk-f"><button type="button" data-ovkd="all" aria-expanded="' + ao + '">진하기 · 보이는 때 · 자리 ' + (ao ? '▴' : '▾') + '</button>' +
-      (where === 'ov' ? '<button type="button" data-ovkpill="1" title="Alt를 누르고 끌면 옮겨요">' + (gearOn() ? '👁 버튼 늘 띄우기' : '버튼 숨기고 창마다 ⚙') + '</button>' :
-      deskView ? '<span>FM 안 빠른 설정은 FM 안 표시가 켜진 경기에서 쓸 수 있어요.</span>' :
-      '<button type="button" data-ovkset="1">⚙ 설정 › 경기 중</button>') + '</div>';
-    if (ao) h += '<div class="ovk-d">' + segs('all') + '<div class="ovk-o"><span>자리</span><div><button type="button" data-ovkmv="1">✥ 끌어서 옮기기</button>' +
-      '<button type="button" data-ovkrs="1">↺ 처음 자리 · 크기</button></div></div></div>';
-    return h + '</div>';
-  }
-  function act(t) {
-    if (!t || t.disabled) return false;
-    var c = K(), v = current(), el;
-    if ((el = t.closest('[data-ovkk]'))) toggleRow(v, el.getAttribute('data-ovkk'));
-    else if ((el = t.closest('[data-ovkside]'))) toggleRow(v, el.getAttribute('data-ovkside'), el.getAttribute('data-v'));
-    else if ((el = t.closest('[data-ovkfold]'))) {
-      var index = +el.getAttribute('data-ovkfold');
-      S.fold ^= 1 << index; store(FOLD, S.fold);
-      if (S.fold & (1 << index)) S.showGroup = index;
-    }
-    else if ((el = t.closest('[data-ovkquick]'))) {
-      if (canFm() && v.cfg.on === true) schedule({ quick: el.getAttribute('aria-pressed') !== 'true' });
-    }
-    else if ((el = t.closest('[data-ovkall]'))) bulk(v, el.getAttribute('data-ovkall') === 'off');
-    else if ((el = t.closest('[data-ovkst]'))) {
-      var style = el.getAttribute('data-ovkst'); if (canFm() && /^[a-g]$/.test(style)) schedule({ style: style });
-    } else if ((el = t.closest('[data-ovkpl]'))) {
-      var k = el.getAttribute('data-ovkpl'), value = el.getAttribute('data-v');
-      if (canFm() && FM[k] && FM[k][1].indexOf(value) >= 0) schedule({ place: k, value: value });
-    } else if ((el = t.closest('[data-ovkd]'))) {
-      var dk = el.getAttribute('data-ovkd'); S.det = S.det === dk ? '' : dk; S.reveal = !!S.det;
-    } else if ((el = t.closest('[data-ovko]'))) c.opt(el.getAttribute('data-ovko'), el.getAttribute('data-v'));
-    else if (t.closest('[data-ovkmv]')) { c.moveAll(); close(); }
-    else if (t.closest('[data-ovkrs]')) c.reset();
-    else if (t.closest('[data-ovkset]')) { close(); c.settings(); return false; }
-    else if (t.closest('[data-ovkx]')) { close(); return false; }
-    else return false;
-    return true;
-  }
-  function flashAt(t) {
-    var r = t && t.closest && t.closest('[data-ovkk]'), k = r ? r.getAttribute('data-ovkk') : '';
-    if (k === S.fk) return; S.fk = k;
-    if (k && K().rows.indexOf(k) >= 0 && (!FM[k] || side(current(), k) === 'web')) K().flash(k);
+IDS.forEach(function(k){c.pieces[k]=Object.assign({on:has(k)||(k === 'bar'&&!!board)},extra[k],c.pieces[k]);});
+}
+var shellQueue=Promise.resolve(),themes='yagobi-seven legacy default balance-studio arena-vision stat-terminal ink-seven claude-claret claude-classic claude-glass claude-pitch claude-trophy gemini-atelier gemini-broadcast gemini-dugout gemini-hud gemini-matchbook gpt-floodlight pixel-town season-pass split-time sport-press team-rank'.split(' ');
+function syncShell(theme){
+if(isOv||!themes.includes(theme))return Promise.resolve(false);
+function apply(retry){
+return readConfig().then(function(fresh){
+if(!fresh.persisted||fresh.locked||fresh.styleBase||!/^[a-f0-9]{64}$/i.test(fresh.tag||''))return false;
+var cfg=fresh.cfg,ui=cfg.ui||{},enabled=theme !== 'legacy';
+if(ui.yg5 === enabled&&ui.yg5theme === theme)return true;
+cfg.ui=ui;ui.yg5=enabled;ui.yg5theme=theme;delete ui.panelFamily;
+cfg.baseCfgTag=fresh.tag;
+var body=JSON.stringify(cfg);
+if(new TextEncoder().encode(body).length > 8192)return false;
+return fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:body})
+.then(function(r){return r.ok||r.status === 409?r.json():null;})
+.then(function(j){
+if(j&&j.conflict&&!retry)return apply(true);
+return !!j&&!j.conflict&&j.ok === true;
+});
+});
+}
+shellQueue=shellQueue.then(function(){return apply(false);}).catch(function(){return false;});
+return shellQueue;
+}
+function palette(){
+try{
+var on=localStorage.getItem('yagobi.yg5');
+if(on !== '1'&&(on === '0'||localStorage.getItem('yagobi.yg5.release')!== '7'))return '';
+var choice=localStorage.getItem('yagobi.yg5.skin')||document.documentElement.dataset.y7skin;
+return choice!=='legacy'&&themes.includes(choice)?choice:themes[0];
+}catch(e){return '';}
+}
+var skin=palette();
+function quickButton(v){
+var available=canFm()&&!base.styleBase&&v.cfg.on === true;
+var quick=available&&v.cfg.ui&&v.cfg.ui.quick;
+var on=available&&(typeof quick === 'boolean'?quick:IDS.some(function(k){return live(v.cfg,k);}));
+var label=!available?(base&&base.styleBase?'기존 TXT 설정':base&&base.locked||canFm()?'FM 안 표시 꺼짐':'연결 확인'):on?'켜짐':'꺼짐';
+return '<button class="ovk-quick" type="button" data-ovkquick="1" aria-pressed="' + on + '"' +
+(available?'':' disabled')+ '>FM 안 빠른 설정 <b>' + label + '</b></button>';
+}
+function begin(){
+S.fold=(+saved(FOLD)||0)& 12;
+if(timer||flight.length||queued.length)return;
+var request=++epoch;
+base=null;S.msg='';S.sides={};loading=true;
+readConfig().then(function(fresh){
+if(request !== epoch)return;
+base=fresh;Y.ovck?.renew(fresh.cfg.ui);S.msg=fresh.locked?'FM 안 표시가 꺼져 있어요':'';
+}).catch(function(){if(request === epoch)S.msg='⚠ FM 연결 확인';}).then(function(){
+if(request === epoch){loading=false;if(active())redraw();}
+});
+}
+function canFm(){return !!base&&!base.locked;}
+function piece(cfg,k){return cfg&&cfg.pieces&&cfg.pieces[k]||{};}
+function webOwned(cfg,k){return cfg?.ui?.ovhost==='web'&&/^(bar|scorer|ht|ft)$/.test(k);}
+function live(cfg,k){return !!(cfg&&!webOwned(cfg,k)&&cfg.on === true&&piece(cfg,k).on === true&&!(k === 'bar'&&/^(fm|off|none)$/i.test(cfg.board)));}
+function applyLook(c,v){
+var was=c.goallook,auto=was === 'g'&&c.setchat === true&&(typeof c.gAuto === 'boolean'?c.gAuto:gAuto());
+if(v === 'g'&&was !== 'g'){auto=c.setchat !== true;c.setchat=true;}
+else if(v !== 'g'&&auto)c.setchat=false;
+c.gAuto=v === 'g'&&auto;c.goallook=v;(c.ui ||={}).panelFamily=true;
+}
+function project(source,ops){
+var cfg=source&&ops.length?copy(source.cfg):source&&source.cfg;
+var view={cfg:cfg,web:{},prev:K().prev(),resets:[],style:false};
+function any(){return IDS.some(function(k){return piece(cfg,k).on === true;});}
+var keep=cfg&&any(),edited=false;
+ops.forEach(function(op){
+if(op.web)Object.assign(view.web,op.web);
+if(own(op,'prev'))view.prev=op.prev;
+if(!cfg)return;
+if(op.renew){
+renew(cfg,op.renew);
+if(op.renew.ovlayout)for(const k of['bar','scorer','pp','info'])
+if(!view.resets.includes(k))view.resets.push(k);
+}
+if(op.style){applyLook(cfg,op.style);view.style=true;}
+if(own(op,'quick')){cfg.ui=cfg.ui||{};cfg.ui.quick=op.quick;}
+if(op.fm||op.place){edited=true;cfg.pieces=cfg.pieces||{};}
+if(op.fm)Object.keys(op.fm).forEach(function(k){
+cfg.pieces[k]=cfg.pieces[k]||{};cfg.pieces[k].on=op.fm[k];
+if(k === 'bar'&&!op.restore&&op.fm[k]&&(!cfg.board||/^(fm|off|none)$/i.test(cfg.board)))cfg.board='band';
+});
+if(own(op,'master'))cfg.on=op.master;
+if(op.place){
+var k=op.place,p=cfg.pieces[k]=cfg.pieces[k]||{};
+p.place=op.value;if(k === 'scorer')p.place7=op.value;
+if(view.resets.indexOf(k)< 0)view.resets.push(k);
+}
+});
+if(edited&&(keep||any())){
+cfg.ui=cfg.ui||{};
+if(!cfg.ui.ovhost&&cfg.on)cfg.ui.ovhost='hybrid';
+if(typeof cfg.ui.quick !== 'boolean')cfg.ui.quick=true;
+}
+if(cfg&&cfg.on&&edited)TWINS.forEach(function(k){
+if(live(cfg,k))view.web[k]=false;
+});
+return view;
+}
+function current(){return project(base,flight.concat(queued));}
+function web(v,k){
+if(k === 'gslive'&&v.web.gstrip === false)return false;
+return own(v.web,k)?v.web[k]:K().is(k);
+}
+function inFm(v,k){return canFm()&&!!FM[k]&&live(v.cfg,k);}
+function checked(v,k){return inFm(v,k)||(own(DET,k)&&web(v,k));}
+function side(v,k){return inFm(v,k)||(canFm()&&!web(v,k)&&S.sides[k]=== 'fm')?'fm':'web';}
+function count(v,rows){return rows.filter(function(r){return checked(v,r[0]);}).length;}
+function total(v){return G.reduce(function(n,g){return n + count(v,g[1]);},0);}
+function writeWeb(values){
+if(own(values,'on')&&!own(values,'cap'))values.cap=K().is('cap');
+if(values.on&&values.cap === false&&(saved('yagobi.overlay')||{}).cap == null)K().set('cap',false);
+WEB.forEach(function(k){if(own(values,k))K().set(k,!!values[k]);});
+}
+function broadcast(c){
+var next={goallook:c.goallook,setchat:c.setchat === true,gAuto:c.gAuto === true};
+gAuto(next.gAuto);
+try{if(Y.matchSet)Y.matchSet.accept(next);}catch(e){}
+try{var bc=new BroadcastChannel('yagobi.infm.matchSet');bc.postMessage(next);bc.close();}catch(e){}
+}
+function schedule(op){
+queued.push(op);S.msg='저장 중…';
+clearTimeout(timer);timer=setTimeout(flush,op.style?80:350);
+}
+function flush(){
+timer=0;
+if(flight.length||!queued.length)return;
+flight=queued;queued=[];
+var paused={},latest,posted=false,attemptedUndo=false,oldPrev=K().prev();
+function send(fresh,retry){
+latest=fresh;
+if(fresh.locked)throw Error('read');
+var v=project(fresh,flight),payload=copy(v.cfg);
+var styleOnly=fresh.styleBase&&flight.every(op=>op.style||op.renew&&!op.renew.ovhost);
+if(styleOnly){
+payload=copy(fresh.styleBase);
+flight.forEach(op=>op.style?applyLook(payload,op.style):renew(payload,op.renew));
+}
+if(payload.on&&!(payload.ui||{}).yg5theme&&palette()){
+(payload.ui||={}).yg5=true;payload.ui.yg5theme=palette();
+}
+if(v.resets.length)payload.resetPlace=v.resets.length === 1?v.resets[0]:v.resets;
+if(/^[a-f0-9]{64}$/i.test(fresh.tag||''))payload.baseCfgTag=fresh.tag;
+var body=JSON.stringify(payload);
+if(new TextEncoder().encode(body).length > 8192)throw Error('size');
+TWINS.forEach(function(k){
+if(live(v.cfg,k)&&v.web[k]=== false&&K().is(k)){paused[k]=true;K().set(k,false);}
+});
+var undo=flight.some(function(op){return !!op.prev;});
+if(undo&&v.prev){
+if(!store(PREV,v.prev))throw Error('storage');
+attemptedUndo=true;
+}
+posted=true;
+return fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:body})
+.then(function(r){if(!r.ok&&r.status !== 409)throw Error('save');return r.json();})
+.then(function(j){
+if(j&&j.conflict){
+posted=false;
+if(retry)throw Error('conflict');
+return readConfig().then(function(fresh){return send(fresh,true);});
+}
+if(!j||j.ok === false){posted=false;throw Error('save');}
+base={cfg:!styleOnly&&obj(j.cfg)?j.cfg:v.cfg,tag:j.cfgTag,locked:false,
+moved:Array.isArray(j.moved)?j.moved:fresh.moved.filter(function(k){return v.resets.indexOf(k)< 0;})};
+writeWeb(v.web);
+K().renew(base.cfg.ui,Object.assign({},...flight.map(op=>op.renew)));
+if(flight.some(function(op){return own(op,'prev');}))store(PREV,v.prev);
+if(v.style)broadcast(base.cfg);
+try{if(Y.mods.infm&&Y.mods.infm.refresh)Y.mods.infm.refresh();}catch(e){}
+S.msg='✓ 저장했어요';
+});
+}
+readConfig().then(function(fresh){return send(fresh,false);}).catch(function(err){
+if(!posted&&latest&&err.message !== 'conflict')Object.keys(paused).forEach(function(k){if(!live(latest.cfg,k))K().set(k,true);});
+if(attemptedUndo&&!posted)store(PREV,oldPrev);
+base=!posted&&latest?latest:null;
+S.msg=err.message === 'storage'?'⚠ 이전 설정을 기억하지 못했어요':err.message === 'size'?'⚠ 설정 용량 초과':err.message === 'conflict'?'⚠ 다시 선택해 주세요':'⚠ FM 연결 확인';
+}).then(function(){
+flight=[];
+if(queued.length){S.msg='저장 중…';if(!timer)flush();}
+if(active())redraw();
+});
+}
+function toggleRow(v,k,target){
+var twin=TWINS.indexOf(k)>= 0,on=!!target||!checked(v,k);
+var fm=!own(DET,k)||(twin&&(target||side(v,k))=== 'fm');
+if(webOwned(v.cfg,k)||(fm&&!canFm())||(twin&&loading))return;
+if(twin)S.sides[k]=fm?'fm':'web';
+var op={};
+if(fm||(twin&&canFm()&&(on||!!piece(v.cfg,k).on||flight.length||queued.length))){
+op.fm={};op.fm[k]=fm&&on;
+if(fm&&on){
+op.master=true;
+if(!v.cfg.on)TWINS.forEach(function(id){
+if(id !== k&&web(v,id)&&piece(v.cfg,id).on)op.fm[id]=false;
+});
+}
+}
+if(!fm||twin){op.web={};op.web[k]=!fm&&on;}
+if(on)op.prev=null;
+if(op.fm||flight.length||queued.length){
+if(k === 'gslive'&&on)op.web.gstrip=true;
+schedule(op);
+}else{
+writeWeb(op.web);if(on)store(PREV,null);
+}
+}
+function bulk(v,off){
+var p=v.prev,op={web:{},prev:null};
+if(loading)return;
+if(off){
+if(!total(v))return;
+p=op.prev={version:2};
+WEB.forEach(function(k){p[k]=web(v,k)&&!inFm(v,k);op.web[k]=false;});
+var raw=saved('yagobi.overlay');
+if(!p.gstrip&&!own(v.web,'gslive'))p.gslive=!raw||raw.gslive !== false;
+if(canFm()){
+p.fm={on:v.cfg.on === true,pieces:{}};op.fm={};
+IDS.forEach(function(k){p.fm.pieces[k]=piece(v.cfg,k).on === true;op.fm[k]=false;});
+}
+}else{
+if(!obj(p))p={on:true,cap:false,pp:true,gslive:true,goal:true,gstrip:true};
+WEB.forEach(function(k){if(own(p,k)||K().rows.indexOf(k)>= 0)op.web[k]=p[k]=== true;});
+if(obj(p.fm)&&obj(p.fm.pieces)){
+if(!canFm())return;
+op.master=p.fm.on === true;op.fm={};op.restore=true;
+IDS.forEach(function(k){op.fm[k]=p.fm.pieces[k]=== true;});
+}
+}
+if(op.fm||queued.length||flight.length)schedule(op);
+else{
+if(off&&!store(PREV,p)){S.msg='⚠ 이전 설정을 기억하지 못했어요';return;}
+writeWeb(op.web);if(!off)store(PREV,null);
+}
+}
+var LOOKS=[['e','골 특보','골특보'],['a','클럽 임팩트','클럽'],['b','데이터 데스크','데이터'],
+['c','나이트 매치','나이트'],['d','터치라인','터치'],['f','홈 엔드','홈엔드'],['g','그라운드 라이트','그라운드']];
+function styleHtml(v){
+var cur=String(v.cfg&&v.cfg.goallook||document.documentElement.getAttribute('data-yg-set')||'').trim().toLowerCase();
+if(!/^[a-g]$/.test(cur))cur='e';
+return '<div class="ovk-st" role="group" aria-label="중계 연출">' + LOOKS.map(function(l){
+return '<button type="button" data-ovkst="' + l[0]+ '" class="' +(cur === l[0]?'on':'')+ '" aria-pressed="' +(cur === l[0])+
+'" title="' + l[1]+ '"' +(!canFm()?' disabled':'')+ '><b>' + l[0].toUpperCase()+ '</b><span>' + l[2]+ '</span></button>';
+}).join('')+ '</div>';
+}
+function fmDetail(v,k){
+var pc=piece(v.cfg,k),opts=FM[k][1],place=(k === 'scorer'?pc.place7:pc.place)||opts[0];
+var moved=base&&base.moved.indexOf(k)>= 0&&v.resets.indexOf(k)< 0;
+return '<div class="ovk-d"><p>' + FM[k][0]+ '</p>' +
+(opts.length > 1?'<div class="ovk-o"><span>자리</span><div>' +(moved?'내가 옮긴 자리':'')+ opts.map(function(p){
+return '<button type="button" data-ovkpl="' + k + '" data-v="' + p + '" class="' +(!moved&&place === p?'on':'')+
+'" aria-pressed="' +(!moved&&place === p)+ '"' +(!canFm()?' disabled':'')+ '>' + PL[p]+ '</button>';
+}).join('')+ '</div></div>':'')+ '</div>';
+}
+function rowHtml(v,r){
+var k=r[0],twin=TWINS.indexOf(k)>= 0,fm=!own(DET,k)||(twin&&side(v,k)=== 'fm');
+var disabled=webOwned(v.cfg,k)||(fm&&!canFm())||(twin&&loading),on=checked(v,k),op=S.det === k;
+var why=on&&!fm&&Y.mods.ovmode?.reason?.(k);
+var gear=fm?FM[k][1].length > 1:DET[k][1].length > 0;
+var need=webOwned(v.cfg,k)?'웹 창으로 표시':loading?'불러오는 중…':base&&base.locked?'FM 안 표시 꺼짐':'경기 중 FM 연결 필요';
+var tag=twin?'<span class="ovk-switch" role="group" aria-label="' + r[2]+ ' 표시 위치">' +
+['web','fm'].map(function(place){
+var block=loading||(place === 'fm'&&!canFm());
+return '<button type="button" data-ovkside="' + k + '" data-v="' + place + '" aria-pressed="' +((place === 'fm')=== fm)+
+'"' +(block?' disabled title="' + need + '"':'')+ '>' +(place === 'fm'?'FM 안':'별도 창')+ '</button>';
+}).join('')+ '</span>':'<span class="ovk-tag ' +(fm?'fm':'web')+ '">' +(disabled?need:fm?'FM 안':'별도 창')+ '</span>';
+return '<div class="ovk-rw' +(op?' open':'')+(disabled?' muted':'')+ '"><button type="button" class="ovk-r' +(on?' on':'')+
+'" data-ovkk="' + k + '" role="checkbox" aria-checked="' + on + '" title="' + esc(disabled?need:!fm&&hint(k)||r[2])+ '"' +(disabled?' disabled':'')+
+'><i class="ovk-bx" aria-hidden="true">' +(on?'✓':'')+ '</i><span class="ovk-ic" aria-hidden="true">' + r[1]+ '</span><b>' + r[2]+ '</b></button>' + tag +
+'<button type="button" class="ovk-dt" data-ovkd="' + k + '" aria-label="' + r[2]+(gear?' 설정':' 설명')+ '" aria-expanded="' + op + '"' +
+(disabled?' disabled':'')+ '>' +(gear?'⚙':'ⓘ')+ '</button>' +(why?'<small class="ovk-reason" style="flex:0 0 100%;font-size:13px;padding:0 0 2px 23px;color:var(--muted)">'+why+'</small>':'')+(op?fm?fmDetail(v,k):det(k):'')+ '</div>';
+}
+const options={
+ovlook:['스타일',{a:'A 중계석',b:'B 터치라인',c:'C 호외',auto:'앱 따라'}],
+ovlayout:['배치',{sides:'사방 배치',stack:'한쪽 정렬'}],
+ovhost:['점수 · 골 · HT/FT',{hybrid:'FM 안',web:'웹 창'}]
+};
+function renewHtml(v){
+const ui=v.cfg?.ui||{};
+return '<div class="ovk-renew">'+Object.entries(options).map(([key,[name,values]])=>{
+const selected=ui[key]||localStorage.getItem('yagobi.'+key)||Object.keys(values)[0];
+return '<div role="group" aria-label="'+name+'"><span>'+name+'</span>'+Object.entries(values).map(([id,label])=>
+'<button type="button" data-ovkrenew="'+key+'" data-v="'+id+'" aria-pressed="'+(selected===id)+'"'+
+(loading||key==='ovhost'&&!canFm()?' disabled':'')+'>'+label+'</button>').join('')+'</div>';
+}).join('')+(canFm()?'<div><span>그리기 비용</span><button type="button" data-ovkperf aria-pressed="'+!!ui.ovperf+'">'+(ui.ovperf?'측정 중':'측정 켜기')+'</button>'+
+(ui.ovperf?'<button type="button" data-ovkread>최근 1분 보기</button>':'')+'</div>':'')+'</div>';
+}
+function renew(cfg,patch){
+let ui=cfg.ui||={};Object.assign(ui,patch);
+if(patch.ovlook)ui.panelFamily=false;
+if(patch.ovlayout&&cfg.pieces)for(const key of['bar','scorer','info','pp']){const p=cfg.pieces[key];if(p){delete p.place;delete p.place7}}
+if(patch.ovhost){
+const hybrid=patch.ovhost==='hybrid';
+if(hybrid){cfg.on=true;cfg.board='combo';}
+if(!ui.ovlook)ui.ovlook=localStorage.getItem('yagobi.ovlook')||'a';
+cfg.webMode='both';
+cfg.pieces||={};
+for(const id of['bar','scorer','ht','ft'])(cfg.pieces[id]||={}).on=hybrid;
+}
+}
+function listHtml(where){
+var deskView=where === 'desk',modern=!!skin||deskView;
+var v=current(),n=total(v),blocked=loading||(v.prev&&v.prev.fm&&!canFm());
+var only=false;
+try{only=localStorage.getItem('yagobi.infm.only')=== '1'&&Y.state.data.liveMatch.infm === true;}catch(e){}
+var status=deskView&&S.msg === '⚠ FM 연결 확인'?'FM 연결 전 · 별도 창만 설정 가능':S.msg||(loading?'불러오는 중…':only?'FM 안에서만 표시 중이라 창은 숨어요':'누르면 바로 바뀌어요');
+var h='<div class="ovk ' +(where === 'ov'?'ovk-ov' +(gearOn()?' ovk-g8':''):'ovk-mc')+
+(deskView?' ovk-desk':'')+(modern?' ovk7 ovk7-' +(skin||themes[0]):'')+ '"><div class="ovk-h"><div>' +
+'<b>👁 경기 오버레이</b><small><em>23개 중 ' + n + '개</em> 켜짐 · <span role="status">' + esc(status)+ '</span></small></div>' +
+(deskView?'<button type="button" data-ovkreload="1"' +(loading||flight.length||queued.length?' disabled':'')+ '>다시 읽기</button>':
+'<button type="button" class="ovk-x" data-ovkx="1" aria-label="닫기">✕</button>')+ '</div>' +
+(where==='ov'?'<div class="ovk-stats"></div>':'')+
+'<div class="ovk-all"><button type="button" class="ovk-off" data-ovkall="off"' +(n&&!loading?'':' disabled')+ '>' +
+(canFm()?'전부 끄기 (창 + FM 안)':'창 전부 끄기')+ '</button><button type="button" class="ovk-on" data-ovkall="on"' +
+((n&&!(v.prev&&!v.prev.version&&!K().count()))||blocked?' disabled':'')+
+(blocked?' title="경기 중 FM 연결 필요"':'')+ '>다시 켜기</button></div>' +
+renewHtml(v)+(modern?quickButton(v):'')+ styleHtml(v);
+G.forEach(function(g,i){
+if(deskView){
+if(i === 0||i === 2)h +=(i?'</div>':'')+ '<div class="ovk-bank">';
+h += '<div class="ovk-g"><b>' + g[0]+ '</b><span>' + count(v,g[1])+ ' / ' + g[1].length + '</span></div>';
+}else if(g[2]){
+var open=!!(S.fold &(1 << i));
+h += '<button class="ovk-fold" type="button" data-ovkfold="' + i + '" aria-expanded="' + open + '"><b>' +
+(open?'▾ ':'▸ ')+ g[0]+ '</b><span>' + g[2]+ '</span><em>' + count(v,g[1])+ '/' + g[1].length + '</em></button>';
+if(!open)return;
+}else h += '<div class="ovk-g">' + g[0]+ '<span style="float:right">' + count(v,g[1])+ '/' + g[1].length + ' 켜짐</span></div>';
+h += g[1].map(function(r){return rowHtml(v,r);}).join('');
+});
+if(deskView)h += '</div>';
+var ao=S.det === 'all';
+h += '<div class="ovk-f"><button type="button" data-ovkd="all" aria-expanded="' + ao + '">진하기 · 보이는 때 · 자리 ' +(ao?'▴':'▾')+ '</button>' +
+(where === 'ov'?'<button type="button" data-ovkpill="1" title="Alt를 누르고 끌면 옮겨요">' +(gearOn()?'👁 버튼 늘 띄우기':'버튼 숨기고 창마다 ⚙')+ '</button>':
+deskView?'<span>FM 안 빠른 설정은 FM 안 표시가 켜진 경기에서 쓸 수 있어요.</span>':
+'<button type="button" data-ovkset="1">⚙ 설정 › 경기 중</button>')+ '</div>';
+if(ao)h += '<div class="ovk-d">' + segs('all')+ '<div class="ovk-o"><span>자리</span><div><button type="button" data-ovkmv="1">✥ 끌어서 옮기기</button>' +
+'<button type="button" data-ovkrs="1">↺ 처음 자리 · 크기</button></div></div></div>';
+return h + '</div>';
+}
+function act(t){
+if(!t||t.disabled)return false;
+var c=K(),v=current(),el;
+if(t.closest('[data-ovkperf]')&&canFm())schedule({renew:{ovperf:!v.cfg?.ui?.ovperf}});
+else if(t.closest('[data-ovkread]')){
+fetch('/api/infm/perf',{cache:'no-store'}).then(r=>r.json()).then(j=>{
+S.msg=j.enabled&&j.frames?('평균 '+j.totalUs+' µs · 최대 '+j.worstMs+' ms'):'첫 1분 집계 대기 중';redraw();
+}).catch(()=>{S.msg='측정 연결 확인';redraw();});
+}
+else if((el=t.closest('[data-ovkrenew]'))){
+const{ovkrenew:key,v:value}=el.dataset,patch={[key]:value};
+if(!options[key]||!own(options[key][1],value))return false;
+if(canFm())schedule({renew:patch});
+else if(key!=='ovhost'){c.renew(patch,patch);if(v.cfg)renew(v.cfg,patch);}
+}
+else if((el=t.closest('[data-ovkk]')))toggleRow(v,el.getAttribute('data-ovkk'));
+else if((el=t.closest('[data-ovkside]')))toggleRow(v,el.getAttribute('data-ovkside'),el.getAttribute('data-v'));
+else if((el=t.closest('[data-ovkfold]'))){
+var index=+el.getAttribute('data-ovkfold');
+S.fold ^= 1 << index;store(FOLD,S.fold);
+if(S.fold &(1 << index))S.showGroup=index;
+}
+else if((el=t.closest('[data-ovkquick]'))){
+if(canFm()&&v.cfg.on === true)schedule({quick:el.getAttribute('aria-pressed')!== 'true'});
+}
+else if((el=t.closest('[data-ovkall]')))bulk(v,el.getAttribute('data-ovkall')=== 'off');
+else if((el=t.closest('[data-ovkst]'))){
+var style=el.getAttribute('data-ovkst');if(canFm()&&/^[a-g]$/.test(style))schedule({style:style});
+}else if((el=t.closest('[data-ovkpl]'))){
+var k=el.getAttribute('data-ovkpl'),value=el.getAttribute('data-v');
+if(canFm()&&FM[k]&&FM[k][1].indexOf(value)>= 0)schedule({place:k,value:value});
+}else if((el=t.closest('[data-ovkd]'))){
+var dk=el.getAttribute('data-ovkd');S.det=S.det === dk?'':dk;S.reveal=!!S.det;
+}else if((el=t.closest('[data-ovko]')))c.opt(el.getAttribute('data-ovko'),el.getAttribute('data-v'));
+else if(t.closest('[data-ovkmv]')){c.moveAll();close();}
+else if(t.closest('[data-ovkrs]'))c.reset();
+else if(t.closest('[data-ovkset]')){close();c.settings();return false;}
+else if(t.closest('[data-ovkx]')){close();return false;}
+else return false;
+return true;
+}
+function flashAt(t){
+var r=t&&t.closest&&t.closest('[data-ovkk]'),k=r?r.getAttribute('data-ovkk'):'';
+if(k === S.fk)return;S.fk=k;
+if (k && K().rows.indexOf(k) >= 0 && (!FM[k] || side(current(), k) === 'web')) K().flash(k);
   }
   function redraw() { if (desk) deskDraw(); else if (pop) mcDraw(); else if (S.open) ovRedraw(); }
   function gearOn() { try { return localStorage.getItem('yagobi.ovckpill') !== '1'; } catch (e) { return true; } }
   function pillHtml() {
     var c = K(), n = S.open ? total(current()) : c.count();
     if (isOv && gearOn()) return S.open ? '' : n ? '' : '<button type="button" class="ovk-pill mini none" data-ovkopen="1" title="꺼 둔 오버레이 다시 켜기">👁 빠른 표시 6개 <b>꺼짐</b></button>';
-    return '<button type="button" class="ovk-pill' + (n ? '' : ' none') + (S.open ? ' open' : '') + '" data-ovkopen="1" title="경기 오버레이 켜고 끄기">👁 ' + (S.open ? '전체 22개' : '빠른 표시 6개') + ' <b>' + (n ? n + '개 켜짐' : '꺼짐') + '</b><i>' + (S.open ? '접기 ▴' : '▾') + '</i></button>';
+    return '<button type="button" class="ovk-pill' + (n ? '' : ' none') + (S.open ? ' open' : '') + '" data-ovkopen="1" title="경기 오버레이 켜고 끄기">👁 ' + (S.open ? '전체 23개' : '빠른 표시 6개') + ' <b>' + (n ? n + '개 켜짐' : '꺼짐') + '</b><i>' + (S.open ? '접기 ▴' : '▾') + '</i></button>';
   }
 
   function paint(host, html) {
@@ -652,6 +700,12 @@ IDS.forEach(function(k){c.pieces[k]=Object.assign({ on: has(k) || (k === 'bar' &
     if (cssDone) return; cssDone = true;
     var s = document.createElement('style'); s.id = 'ovkCss';
     s.textContent = `
+.ovk-renew{display:grid;grid-column:1/-1;gap:5px;padding:8px 10px;border-block:1px solid var(--line)}
+.ovk-renew>div{display:flex;align-items:center;gap:4px;color:var(--muted);font-size:12px}
+.ovk-renew span{min-width:40px;font-weight:600}
+.ovk .ovk-renew button{flex:auto;height:26px;min-width:0;white-space:nowrap;border:1px solid var(--line);border-radius:4px;color:var(--ink);font-size:12px}
+.ovk .ovk-renew button:is(:hover,[aria-pressed=true]){color:var(--accent);border-color:currentColor;font-weight:750;background:color-mix(in srgb,currentColor 10%,transparent)}
+.ovk .ovk-renew button:disabled{opacity:.65}
 .ovk{--accent:#f5ba31;--muted:#a2aebd;--line:#2a3039;--panel:#15181d;--ink:#e9edf2;box-sizing:border-box;width:372px;max-height:640px;overflow-y:auto;overflow-x:hidden;scroll-padding-block:44px 30px;scrollbar-width:thin;scrollbar-color:#8496aa var(--panel);overscroll-behavior:contain;background:var(--panel);color:var(--ink);font-size:13px;line-height:1.25;border:1px solid #3a414b;border-radius:9px}
 .ovk *{box-sizing:border-box}.ovk button{font:inherit;cursor:pointer;color:inherit;padding:0;border:0;background:transparent;min-height:0}.ovk button:disabled{cursor:default;color:var(--muted);opacity:1}.ovk button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .ovk-h,.ovk-all,.ovk-f,.ovk-fold,.ovk-rw,.ovk-r,.ovk-switch,.ovk-switch button,.ovk-bx{display:flex;align-items:center}
@@ -727,7 +781,7 @@ html.y7-window .ovk7.ovk-ov{--accent:var(--y7-w-gold);--panel:var(--y7-w-navy);-
   & .ovk-quick[aria-pressed=false]{color:var(--ink);background:var(--panel)}
   & .ovk-st span{font-size:13px}
   & .ovk-st{padding:0;height:36px;gap:5px;grid-template-columns:auto repeat(6,minmax(0,1fr)) minmax(54px,1fr);align-items:stretch}
-  & .ovk-st:before{content:'중계 스타일';align-self:center;font-size:13px;color:var(--muted);margin-right:4px}
+  & .ovk-st:before{content:'중계 연출';align-self:center;font-size:13px;color:var(--muted);margin-right:4px}
   & .ovk-quick:disabled{color:var(--muted)}
   & .ovk-st b{display:none}
   & .ovk-st button.on{background:var(--accent)}

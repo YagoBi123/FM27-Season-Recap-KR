@@ -49,11 +49,11 @@ function strip(s) {
   for(const t of tokens){
     if(t.start>pos){
       const gap=s.slice(pos,t.start);
-      // A comma or semicolon token cannot fuse with its right neighbour.
+      // Grouping and list delimiters cannot fuse with the following token.
       // Preserve line breaks for ASI and never touch literal/template contents.
       changes.push([pos,t.start,/[\r\n\u2028\u2029]/.test(gap)?'\n':separator?'':' ']);
     }
-    separator=t.type.label===',' || t.type.label===';';
+    separator=',;:()[]{}'.includes(t.type.label);
     pos=t.end;
   }
   return rewrite(s,changes).trim()+'\n';

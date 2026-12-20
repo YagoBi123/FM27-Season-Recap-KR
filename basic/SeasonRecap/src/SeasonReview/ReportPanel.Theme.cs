@@ -10,6 +10,18 @@ namespace SeasonReview
         public Color BoxBg, TitleBg, TileBg, TabBg, TabActiveBg, PagingActionBg, CloseBg, HeadRowBg, AltRowBg, HighlightBg, CardBorder,
             TextColor, DimColor, AccentColor, NoticeColor;
         public bool Light;
+        internal string OverlayLabel;
+        internal static PanelPalette FromOverlay(InFmLook look) => new PanelPalette
+        {
+            OverlayLabel = look.Id switch { "ov-a" => "중계석", "ov-b" => "터치라인", "ov-c" => "호외", _ => "중계 세트" },
+            Light = look.Light,
+            BoxBg = look.Bg, TitleBg = look.Id == "b" ? look.Cell : look.Head, TileBg = look.Cell,
+            TabBg = look.Cell, TabActiveBg = Color.Lerp(look.Cell, look.Accent, .14f),
+            PagingActionBg = look.Accent, CloseBg = look.CloseBg, HeadRowBg = look.Cell,
+            AltRowBg = Color.Lerp(look.Bg, look.Cell, .6f), HighlightBg = Color.Lerp(look.Cell, look.Accent, .1f),
+            CardBorder = look.Border, TextColor = look.Text, DimColor = look.Dim,
+            AccentColor = look.Accent, NoticeColor = look.CancelEdge
+        };
 
         private static Color C(float r, float g, float b) => new Color(r, g, b, 1f);
 
@@ -156,15 +168,23 @@ namespace SeasonReview
         private static Color AccentColor => _palette.AccentColor;
         private static Color NoticeColor => _palette.NoticeColor;
 
-        private static string ThemeLabel() =>
+        private bool _reviewThemeOverride, _reviewPaletteDirty;
+        private static string ThemeLabel() => _palette.OverlayLabel ??
             Plugin.LoadStrings().Get("panel.theme." + PanelPalette.Normalize(Plugin.PanelTheme?.Value));
 
         /// <summary>Picks the colours for a report: the configured theme, with the club's colour for "club".</summary>
-        private static void ChoosePalette(ReportDocument document)
+        private void ChoosePalette(ReportDocument document)
         {
             try
             {
                 string theme = PanelPalette.Normalize(Plugin.PanelTheme?.Value);
+                // Keep the standalone review and its local theme cycle independent.
+                if (!Plugin.RecapOnly && !_reviewThemeOverride && (_sevenId != null || theme == "muk"))
+                {
+                    var look = _sevenId != null && _igLook.Modern ? _igLook : InFmLook.Seven(OverlayTheme());
+                    _palette = PanelPalette.FromOverlay(look);
+                    return;
+                }
                 if (theme == "muk") { _palette = PanelPalette.Muk; return; }
                 if (theme == "muk-light") { _palette = Plugin.RecapOnly ? PanelPalette.LightReview : PanelPalette.MukLight; return; }
                 if (theme == "paper") { _palette = PanelPalette.Paper; return; }

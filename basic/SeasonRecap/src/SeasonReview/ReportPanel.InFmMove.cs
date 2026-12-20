@@ -517,7 +517,7 @@ namespace SeasonReview {
                         }
                         _dragging = true; _dragFrom = pt; p._moveActions++;
                         float k = PpPanelScale(), refW = Screen.width / k;
-                        if (!HasCustomPos && !AlwaysPlace && _box != null && _box.worldBound.width > 1f) {
+                        if (!HasCustomPos && (!AlwaysPlace || IsPp4) && _box != null && _box.worldBound.width > 1f) {
                             var wb = _box.worldBound;
                             _x = UseRight ? Mathf.Max(0f, refW - wb.xMax) : Mathf.Max(0f, wb.xMin);
                             _y = Mathf.Max(0f, wb.yMin);
@@ -528,7 +528,13 @@ namespace SeasonReview {
                         if (Id == "push-bc") refH = Mathf.Min(refH, PpPx(822f));
                         float dx = (q.X - _dragFrom.X) / k, dy = (q.Y - _dragFrom.Y) / k;
                         _x = Mathf.Clamp(UseRight ? _dragX - dx : _dragX + dx, 0f, Mathf.Max(0f, refW - w));
-                        _y = LimitTop(_dragY + dy, refH - CurrentHeight());
+                        float room = refH - CurrentHeight();
+                        _y = LimitTop(_dragY + dy, room);
+                        if (p._sevenId != null)
+                        {
+                            _x = SnapOverlayAxis(_x, 0f, refW - w, 12f / k);
+                            _y = SnapOverlayAxis(_y, EventTop, room, 12f / k);
+                        }
                         HasCustomPos = true; ApplyPlace();
                     } else if (!lmb && _dragging) { _dragging = false; Save(); p.DirtySeven(); }
                     _lmbWas = lmb;
@@ -547,8 +553,19 @@ namespace SeasonReview {
                     if (view == null) return;
                     float h = (Folded ? P4FoldedH(view) : view.FixedH + view.ListHeight) * _scale;
                     float maxLeft = Mathf.Max(0f, Screen.width / PpPanelScale() - view.Width * _scale);
-                    float left = Mathf.Clamp(PosX, 0f, Mathf.Max(0f, Screen.width / PpPanelScale() - view.Width * _scale));   // pp-right-v1 (jacob 12-16 '오른쪽으로 안가'): whole screen, not the left half
+                    float left = Mathf.Clamp(PosX, 0f, maxLeft);
                     float top = Mathf.Clamp(PosY, Pp4Top(), Mathf.Max(Pp4Top(), Screen.height / PpPanelScale() - 6f / PpPanelScale() - h));   // pp-drag-low-v1 (jacob 12-15 '채팅창만큼 내리고싶은데'): drag down to the screen bottom
+                    if (_x < 0f && _owner._overlayStack && _owner._sevenId != null)
+                    {
+                        float edge = 18f * view.Unit;
+                        left = Mathf.Max(0f, maxLeft - edge);
+                        if (LiveServer.ChatBounds is { Fresh: true } chat)
+                        {
+                            float sw = Screen.width / PpPanelScale(), sh = Screen.height / PpPanelScale();
+                            if (chat.Y * sh < top + h && (chat.Y + chat.H) * sh > top && (chat.X + chat.W) * sw > left)
+                                left = Mathf.Clamp(chat.X * sw - edge - view.Width * _scale, 0f, maxLeft);
+                        }
+                    }
                     if (_x < 0f && AutoMinX > left) left = Mathf.Min(AutoMinX, maxLeft);   // pp-clear-v1: default place steps right of FM's own left tiles
                     if (_x >= 0f) _x = left;
                     if (_y >= 0f) _y = top;
@@ -777,7 +794,7 @@ namespace SeasonReview {
         {
             bool compare = _infmNamed.Contains("compare");
             InFmCfg.Compare = InFmCfg.HasJson ? InFmCfg.GetBool("ui", "compare", compare) : compare;
-            InFmPerf.SetEnabled(lab && InFmExtraOn("perf"));   // Fable P-1: lab testers only, never for ordinary users (PC 1e5: AnyInFmActive flicker kept resetting the table to "첫 1분")
+            InFmPerf.SetEnabled((lab || InFmCfg.GetBool("ui", "ovperf", false)) && InFmExtraOn("perf"));
             _resizeOn = InFmExtraOn("resize");
             _mvSub.CheckSizeReset(); _mvOther.CheckSizeReset(); _mvLineup.CheckSizeReset(); _mvPk.CheckSizeReset();
             if (_mvFlow == null && InFmCfg.TakeSizeReset("flow")) InFmCfg.ResetSavedSize("flow");

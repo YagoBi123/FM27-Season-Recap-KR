@@ -9,6 +9,9 @@ namespace SeasonReview
         // Resolved on the settings poll. No file reads, parsing or textures on this path.
         internal static InFmLook Seven(string id) => id switch
         {
+            "ov-a" => new(id, 0x101115, 0x17181C, 0x1B1C21, 0x494337, 0xFAF6EF, 0xC1C1C8, 0xB0ADB1, 0xFFC253, 0x85DFB6, 0xFF978A, 4f, false),
+            "ov-b" => new(id, 0x071A23, 0x0C252E, 0x102A34, 0x305364, 0xF1FBFA, 0xA5C0C9, 0x9AB7C4, 0x6AF2CB, 0xC6F480, 0xFFA989, 4f, false),
+            "ov-c" => new(id, 0xFCF7E9, 0xF8F0DF, 0xEEE6D5, 0xCFC3AD, 0x222026, 0x5F5753, 0x675D53, 0x9A2034, 0x116650, 0xAC3925, 4f, true),
             "claude-claret" => new(id, 0x0B0D16, 0x131624, 0x1A1E30, 0x262C44, 0xF2F4FA, 0xB9BFD6, 0xB9BFD6, 0xF5B52E, 0x8EDFD9, 0xFFA5A2, 0f, false),
             "claude-glass" => new(id, 0x0C1226, 0x18213F, 0x1F2A4D, 0x34416B, 0xF5F7FF, 0xC3CBE6, 0xC3CBE6, 0x59B8FF, 0x8EDFD9, 0xFFA5A2, 8f, false),
             "claude-pitch" => new(id, 0x0A130F, 0x12201A, 0x192A22, 0x2D4437, 0xF0F7F2, 0xB6CCBF, 0xB6CCBF, 0xC3EF5C, 0xADD7FF, 0xFFA5A2, 4f, false),
@@ -41,11 +44,13 @@ namespace SeasonReview
             _ => new(id, 0x161B25, 0x23354F, 0x202735, 0x39465C, 0xF6F8FC, 0xD5DFEB, 0xB6C3D6, 0xFFBD26, 0x7AB6FF, 0xFFAFB5, 2f, false)
         };
         internal bool Broadcast7 => Id == "yagobi-seven";
-        internal bool LightSeven => Id is "team-rank" or "sport-press" or "balance-studio" or "day" or "paper";
+        internal bool Overlay => Id is "ov-a" or "ov-b" or "ov-c";
+        internal bool LightSeven => Id is "team-rank" or "sport-press" or "balance-studio" or "day" or "paper" or "ov-c";
         // Dark layouts also supply explicit colours for headers, controls and on-accent text.
         internal bool TintedSeven => Modern && !Family && Id is not ("bcast" or "sprint" or "orbit" or "folio");
         internal static Color SevenMark(string id) => Hex(id switch
         {
+            "ov-a" => 0x494337, "ov-b" => 0x305364, "ov-c" => 0xEEE6D5,
             "balance-studio" => 0xD3E3F1,
             "arena-vision" => 0x493932,
             "stat-terminal" => 0x1C3B48,
@@ -72,6 +77,30 @@ namespace SeasonReview
         private LiveServer.ChatBox _sevenChat;
         private int _sevenChatIndex = -1;
 
+        private bool _overlayStack, _overlayWeb;
+
+        // Work in panel coordinates. The mouse enters a twelve-pixel capture zone at any DPI.
+        private static float SnapOverlayAxis(float value, float low, float high, float reach)
+        {
+            if (high <= low || value <= low + reach) return low;
+            if (value >= high - reach) return high;
+            float mid = (low + high) * .5f;
+            return Mathf.Abs(value - mid) <= reach ? mid : value;
+        }
+
+        // Automatic mode maps the app's theme families to a shared overlay geometry.
+        private static string OverlayTheme() => InFmCfg.GetStr("ui", "ovlook", "a") switch
+        {
+            "auto" => SevenTheme(InFmCfg.GetStr("ui", "yg5theme", "yagobi-seven")) switch
+            {
+                "split-time" or "team-rank" or "arena-vision" or "stat-terminal" or "gemini-hud"
+                    or "gemini-atelier" or "gemini-broadcast" or "gemini-dugout" or "claude-pitch" or "claude-glass" => "ov-b",
+                "sport-press" or "gemini-matchbook" or "season-pass" => "ov-c",
+                _ => "ov-a"
+            },
+            "b" => "ov-b", "c" => "ov-c", _ => "ov-a"
+        };
+
         private static string SevenTheme(string id) => id switch
         {
             "legacy" => null,
@@ -97,11 +126,11 @@ namespace SeasonReview
             _sevenId = id;
             _sevenLook = id == null ? default : InFmLook.Seven(id);
             _sevenMark = id == null ? default : InFmLook.SevenMark(id);
-            _sevenQuickAsked = _sevenLayoutFailed = false;
+            _sevenLayoutFailed = false;
             if (id == null) _sevenQuickHiddenSession = long.MinValue;
             _sevenMask = _sevenPass = 0;
             if (id == null) _sevenReserved = null;
-            else _sevenReserved ??= new Rect[24];
+            else { _sevenReserved ??= new Rect[24]; DirtySeven(); }
             return true;
         }
 
@@ -110,6 +139,8 @@ namespace SeasonReview
         {
             if (_sevenId == null) return;
             _mvPp.PaintFrame(this); _mvGoal.PaintFrame(this); _mvScorer.PaintFrame(this);
+            _mvBar.PaintFrame(this); _mvInfo.PaintFrame(this); _mvSub.PaintFrame(this);
+            _mvLineup.PaintFrame(this); _mvCoin.PaintFrame(this); _mvFlow?.PaintFrame(this);
             _mvOther.PaintFrame(this); _mvPk.PaintFrame(this); _mvHt.PaintFrame(this); _mvFt.PaintFrame(this);
             foreach (var m in _mvPush) m.PaintFrame(this);
         }
@@ -148,14 +179,22 @@ namespace SeasonReview
         {
             // Preserve team colours, paid body skins and the header's original hit area.
             var look = _sevenLook;
-            if (box != null) Round(box, look.Radius);
+            if (box != null)
+            {
+                Round(box, look.Radius);
+                if (look.Overlay)
+                {
+                    box.style.borderTopColor = new StyleColor(look.Accent);
+                    box.style.borderTopWidth = new StyleFloat(2f);
+                }
+            }
             var baseCell = new StyleColor(look.Cell);
             var ink = new StyleColor(look.Text);
             close.style.backgroundColor = baseCell;
             fold.style.backgroundColor = new StyleColor(_sevenMark);
             fold.style.color = close.style.color = ink;
             gear.style.backgroundColor = new StyleColor(look.Accent);
-            gear.style.color = new StyleColor(look.Bg);
+            gear.style.color = new StyleColor(look.OnAccent);
             var r = Mathf.Min(look.Radius, 5f);
             Round(fold, r); Round(close, r); Round(gear, r);
             try { gear.tooltip = "빠른 설정"; fold.tooltip = "최소화 / 펼치기"; close.tooltip = "닫기"; }
@@ -229,7 +268,9 @@ namespace SeasonReview
                 float total = b.height + strip;
                 bool up = y - strip >= h * .075f && (y + total > h * .89f || !p.ClearSeven(x, y, b.width, total, gap));
                 float top = up ? y - strip : y;
-                if (!p.FindSeven(x, top, b.width, total, w, h, gap, false, out var group)) return false;
+                bool stack = p._overlayStack && !HasCustomPos;
+                if (!p.FindSeven(stack ? w - b.width - gap : x, stack ? h * .10f : top,
+                    b.width, total, w, h, gap, false, out var group)) return false;
 
                 int before = p._sevenCount;
                 p.ReserveSeven(group);
@@ -266,7 +307,11 @@ namespace SeasonReview
                     return;
                 }
                 float x = b.x - _sevenX, y = b.y - _sevenY;
-                if (p.FindSeven(x, y, b.width, b.height, width, height, gap, Id == "push-bc", out var target))
+                // Keep the stable board, user positions and the caption lane. Use the same
+                // collision search for stacked cards, including the web chat exclusion.
+                bool stack = p._overlayStack && !HasCustomPos && Id != "push-bc";
+                if (p.FindSeven(stack ? width - b.width - gap : x, stack ? height * .10f : y,
+                    b.width, b.height, width, height, gap, Id == "push-bc", out var target))
                 {
                     OffsetSeven(target.x - x, target.y - y, false);
                     p.ReserveSeven(target);
@@ -352,13 +397,16 @@ namespace SeasonReview
             for (int i = 0; i < _ipSlots.Length; ++i)
                 if (_ipSlots[i] is { Visible: true, PpDocked: false }) mask |= 1 << (14 + i);
             var chat = mask != 0 ? LiveServer.ChatBounds : null;
-            if (_sevenMask != mask || _sevenChat != chat) { _sevenMask = mask; _sevenChat = chat; DirtySeven(); }
+            bool chatChanged = _sevenChat != chat;
+            if (_sevenMask != mask || chatChanged) { _sevenMask = mask; _sevenChat = chat; DirtySeven(); }
             if (_sevenPass == 0) return;
             if (_sevenReserved == null) { _sevenPass = 0; return; }
             --_sevenPass;
             try
             {
                 _sevenCount = 0;
+                if (chatChanged && _overlayStack && _ppBuiltFour && !_mvPp.Placing && !_mvPp.HasCustomPos)
+                    _mvPp.ApplyPlace();
                 float k = PpPanelScale(), w = Screen.width / k, h = Screen.height / k, gap = 6f / k;
                 if (quick) ReserveSeven(new Rect(_quick.X, _quick.Y, _quick.Width, _quick.Height));
                 if (_moVisible && _moCard != null) ReserveSeven(_moCard.worldBound);

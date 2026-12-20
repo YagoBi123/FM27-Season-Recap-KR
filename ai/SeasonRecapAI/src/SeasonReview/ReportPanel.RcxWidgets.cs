@@ -23,7 +23,7 @@ namespace SeasonReview
         private float RxLedgerHeight => (RxWide ? 26f : 23f) * Math.Max(1f, TextScale);
         private bool RxTwoColumns => RxWidth >= 850f * Math.Max(1f, TextScale);
         // Scope the two surfaces to this deck, keeping the user's paper/club palette legible.
-        private PanelPalette RxSurface => _palette.Light ? _palette : _rxGraphics ? PanelPalette.Classic : PanelPalette.Muk;
+        private PanelPalette RxSurface => _palette.Light || _palette.OverlayLabel != null ? _palette : _rxGraphics ? PanelPalette.Classic : PanelPalette.Muk;
 
         // rcx-fill-v2 (PC m8 2560: 결산 3·4쪽 아래 ~40 % 빔): a tall two-column chapter is one screen high and its
         //   main row stretches; cards that opt in share the rest, their rows grow up to 2× (never a few giant stripes).

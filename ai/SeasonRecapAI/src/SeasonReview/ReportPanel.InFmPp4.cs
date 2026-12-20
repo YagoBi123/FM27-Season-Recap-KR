@@ -68,7 +68,7 @@ namespace SeasonReview
                     P4Border(box, P4Stock && role == P4Tone.Crest ? 2 * _pp4.Unit : _pp4.Unit, P4Stock ? stock : _ppLook.Border);
                     break;
                 case P4Tone.Control:
-                    if (_ppLook.Family)
+                    if (_ppLook.Family || _ppLook.Overlay)
                     {
                         box.style.backgroundColor = new StyleColor(_ppLook.Head);
                         box.style.color = new StyleColor(_ppLook.HeadText);
@@ -1809,14 +1809,14 @@ namespace SeasonReview
         {
             float u = v.Unit;
             var field = v.Field = P4Box(parent, v.FieldH);
-            field.style.backgroundColor = new StyleColor(P4Rgb(0x0e2a34));
+            P4Paint(field, P4Rgb(0x0e2a34), P4Tone.Surface);
             for (int stripe = 0; stripe < 5; stripe += 2)
             {
                 var strip = P4Box(field, v.FieldH / 5);
                 strip.style.position = Position.Absolute;
                 strip.style.left = strip.style.right = 0;
                 strip.style.top = stripe * v.FieldH / 5;
-                strip.style.backgroundColor = new StyleColor(P4Rgb(0x123541));
+                P4Paint(strip, P4Rgb(0x123541), P4Tone.Cell);
             }
             var chalk = P4Rgb(0x42707a);
             VisualElement Mark(float w, float h, float top)
@@ -1826,7 +1826,7 @@ namespace SeasonReview
                 mark.style.width = new StyleLength(Length.Percent(w * 100 / 350));
                 mark.style.left = new StyleLength(Length.Percent((350 - w) * 50 / 350));
                 mark.style.top = top * u;
-                P4Border(mark, u, chalk);
+                P4Paint(mark, chalk, P4Tone.Rule);
                 return mark;
             }
             Mark(326, 346, 10);

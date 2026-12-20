@@ -30,7 +30,9 @@ function check(dir){
   vm.runInNewContext(fs.readFileSync(file,'utf8'),{window,document,localStorage:{getItem:()=>ranks?'1':'0'}},{filename:file});
   const M=window.YG.mods.fjcard, {d,sh}=fixture();
   const show=()=>M.goal(d,sh), initial=show();
-  assert.match(initial.html,/f7duo[\s\S]*득점  #10[\s\S]*Bobby Pointon[\s\S]*리그 9골 · 3위[\s\S]*도움  #8[\s\S]*Tyreik Wright[\s\S]*리그 6도움 · 5위/);
+  assert.match(initial.html,/f7name[\s\S]*#10[\s\S]*Bobby Pointon[\s\S]*도움 #8[\s\S]*Tyreik Wright[\s\S]*리그 6도움 · 5위[\s\S]*f7tiles[\s\S]*리그 9골 · 3위/);
+  assert.doesNotMatch(initial.html,/f7duo|확인 중|확인되면/);
+  assert.equal(initial.html.match(/class="f7tile"/g).length,6);
   assert.equal(initial.w,700);
   assert.equal(initial.h,208);
   const old=sh.fjIn.ast;
@@ -38,7 +40,9 @@ function check(dir){
   d.stats.league[1].rows.push({name:sh.who,value:4,mine:true});
   const pending=show();
   assert.equal(pending.h,initial.h);
-  assert.match(pending.html,/확인되면/);
+  assert.doesNotMatch(pending.html,/확인되면|확인 중|f7ast|f7duo/);
+  assert.match(pending.html,/f7tiles[\s\S]*리그 9골 · 3위/);
+  assert.equal(pending.html.match(/class="f7tile"/g).length,6);
   assert.doesNotMatch(pending.html,/Wright|4도움/);
   sh.fjIn.ast=old;
   assert.match(show().html,/리그 6도움 · 5위/);
@@ -54,6 +58,34 @@ function check(dir){
   assert.doesNotMatch(show().html,/f7duo|리그 9골/);
   sh.var=true;
   assert.equal(show(),null);
+
+  // Synthetic two-match history plus a brace today. Distinguish a league
+  // table from the all-competitions total and add today's goals only once.
+  const pair=fixture(), s=pair.sh, now=pair.d.liveMatch.match, player=pair.d.squad.find(p=>p.name===s.who);
+  pair.d.squad=[{...player,apps:2,goals:3,assists:4,rating:7.31}];
+  pair.d.stats={};
+  Object.assign(now.hMen[0],{goals:2,assists:1});
+  now.hs=s.hs=3; now.as=s.as=1;
+  Object.assign(s.fjIn,{ast:'',tdy:2,r:10,goalType:'header'});
+  s.min='90+3';
+  window.YG.fjH={
+    loadJson:()=>({club:pair.d.club,car:{[s.who]:[2,3]}}),
+    perfAll:()=>({games:[
+      {date:'2020-02-01',gf:2,opp:s.away,ps:[{n:s.who,g:2}]},
+      {date:'2020-01-01',gf:1,opp:'Other',ps:[{n:s.who,g:1}]}
+    ]})
+  };
+  const read=()=>M.goal(pair.d,s).html.replace(/<[^>]+>/g,'').replace(/\s+/g,'');
+  assert.match(read(),/쐐기골헤더.*평점10\.0.*모든대회5골시즌출전3경기시즌도움5도움시즌평균7\.31구단통산5골상대누적4골/);
+  assert.doesNotMatch(JSON.stringify(M.goalModel(pair.d,s)),/liveA|average|versus|career/);
+  s.fjIn.r=10.1;
+  assert.doesNotMatch(read(),/평점10/);
+  for (const [left,right,minute,tag] of [[1,0,17,'선제골'],[1,1,36,'동점골'],[2,1,54,'앞서가는 골'],[2,0,59,'달아나는 골'],[1,2,61,'만회골'],[3,2,88,'역전골']]) {
+    now.hs=s.hs=left; now.as=s.as=right; s.min=minute;
+    s.mean=tag==='역전골'?tag:'';
+    now.hMen[0].goals=s.fjIn.tdy=1;
+    assert.ok(read().includes(tag.replace(/\s+/g,'')),tag);
+  }
   console.log('04 OK · '+file);
 }
 if (require.main===module)

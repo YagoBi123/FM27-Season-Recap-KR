@@ -1236,6 +1236,7 @@
         S.on = !!(j && j.on);
         S.words = (j && Array.isArray(j.words)) ? j.words : [];
         S.cfg = (j && j.cfg) || null;
+        Y.ovck?.renew(S.cfg?.ui||S.cfg);
         S.ngWho = (j && typeof j.ngWho === 'string') ? j.ngWho : '';   // ng-web-v2
         if (j && Y.matchSet) Y.matchSet.accept(S.cfg, lookStamp);
         /* web-aside-v1 (PC be322ae9: at a goal the web GOAL window + web 득점 카드 showed next to the in-FM ones): the pieces drawn in FM,

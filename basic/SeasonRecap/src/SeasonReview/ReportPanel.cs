@@ -260,21 +260,28 @@ namespace SeasonReview
                 else TickInFmPush();   // infm-push-v1 (lab, Gemini, default off)
                 TickInFmOther();
                 TickInFmLineup(); // infm-lineup-v1 (lab, Gemini, default off)
-                TickInFmHt();     // infm-ht-v1 (lab, Gemini, default off)
+                using (InFmPerf.Enabled && _htOn ? new InFmPerf.Timer(PerfPart.Ht) : default) TickInFmHt();
                 // The FT tree is timed by the queue. Its later in-place pane rebuilds run in this tick.
                 using (_hitchLab && _ftObject != null ? TimeHitch("ft", "TickInFmFt") : default)
                     TickInFmFt();     // infm-ft-v1 (lab, Gemini, default off)
                 if (_flowOn) TickInFmFlow();
-                TickInFmMonth();  // infm-month-v1 (lab, Gemini, default off)
+                using (InFmPerf.Enabled && _monthOn ? new InFmPerf.Timer(PerfPart.Month) : default) TickInFmMonth();
                 if (_asideRestoring) RestoreAsideRoot();
                 if (_sevenId != null && !_ifAsideChanged && !_open) LayoutSeven();
                 }
-                if (wasAside == _ifAside) TickInFmRecap();  // skip both transition frames
+                if (wasAside == _ifAside)  // skip both transition frames
+                    using (InFmPerf.Enabled && _recapOn ? new InFmPerf.Timer(PerfPart.Recap) : default) TickInFmRecap();
                 TickBuildQueue(); // buildspike-v1 (GPT 61)
                 NoteKickFrame(kickStart, !wasPlaying && _kickPlayed);
                 if (_measureIn > 0 && --_measureIn == 0) LogLayout();
                 if (_closeAsk) { _closeAsk = false; if (_open) { _openedByUser = false; Guarded("close", () => Close()); } }   // close-btn-v2
                 if (_resizeAsk) { _resizeAsk = false; if (_open && _box != null) Guarded("resize", () => { var keep = _model; int page = _pageIndex; Teardown(); CreateHost(); if (keep != null) Render(keep, page); }); }
+                if (_reviewPaletteDirty)
+                {
+                    _reviewPaletteDirty = false;
+                    if (_open && !_loading && _model != null && _box != null)
+                        Guarded("review palette", () => Render(_model, _pageIndex));
+                }
                 if (_rxPending != null || _rxMeasure) Guarded("recap events", RxDrain);
                 if (_open || _freshBusySeen || _freshRestoreTicks > 0) Guarded("recap fresh", FreshTick);   // recap-fresh-v1 (v2: only while open)
                 if (_controller.HasCompletedPanel && GameHasFocus()
@@ -1434,6 +1441,7 @@ namespace SeasonReview
             _sideNav = false;   // rcfm Fable S: set again only where the left list is built
             if (!_pngRebuilding) CancelPng();
             try { Plugin.LoadArtworkDecoder(); } catch (Exception) { } // the club colour comes from the crest
+            _reviewPaletteDirty = false;
             ChoosePalette(model?.Document);
             Trail.Mark("render " + (model?.Tabs.Count ?? 0) + " tabs, page " + initialPage);
             _recapStrings ??= Plugin.LoadStrings();
@@ -1726,6 +1734,7 @@ namespace SeasonReview
                 theme = MakeButton(ThemeLabel(), TabBg, () =>
                 {
                     if (Plugin.PanelTheme != null) Plugin.PanelTheme.Value = PanelPalette.Next(Plugin.PanelTheme.Value);
+                    _reviewThemeOverride = PanelPalette.Normalize(Plugin.PanelTheme?.Value) != "muk";
                     if (_model != null) Render(_model, _pageIndex);
                 });
                 theme.style.marginRight = new StyleLength(8f);

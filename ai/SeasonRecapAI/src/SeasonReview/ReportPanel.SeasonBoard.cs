@@ -45,7 +45,8 @@ namespace SeasonReview
             return h - (_loading ? 26f : 0f);
         }
 
-        private static Color SeasonGold => _palette.Light ? new Color(.46f, .29f, .03f) : new Color(1f, .741f, .149f);
+        private static Color SeasonGold => _palette.OverlayLabel != null ? AccentColor :
+            _palette.Light ? new Color(.46f, .29f, .03f) : new Color(1f, .741f, .149f);
         private static Color SeasonInk(string tone) => tone switch
         {
             "us" => SeasonGold,

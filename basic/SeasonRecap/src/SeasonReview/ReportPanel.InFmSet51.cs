@@ -66,6 +66,8 @@ namespace SeasonReview
         // Snapshot on the ordinary switch cadence so one render never mixes two HTTP saves.
         private string _familyId = InFmCfg.DefaultGoalLook;
         private string R3Style(string piece) =>
+            // Overlay styles share the full stat grid. Only an actual A–G set changes geometry.
+            _igLook.Overlay && PieceId(piece) == _sevenId ? string.Empty :
             PieceStock(piece) || PieceLook(piece).Family || (_sevenId != null && PieceId(piece) == _sevenId) ? _familyId : string.Empty;
         private InFmLook FamilyLook(string piece) => PieceStock(piece)
             ? InFmLook.FamilyById(_familyId) : PieceLook(piece);

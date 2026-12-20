@@ -2946,7 +2946,7 @@ namespace SeasonReview
                 bool marked = !string.IsNullOrEmpty(_scorerMoment?.AssistTag);
                 string detail = marked ? " · " + FjPlain(_scorerMoment.AssistTag) : FjAssistText(card.Ast, season);
                 v.Detail.text = "도움 <color=#" + v.Palette.Hex(0x84def8) + ">" + ast + "</color>" +
-                    (marked ? "<color=#F2B134>" + detail + "</color>" : detail);
+                    (marked ? "<color=#" + v.Palette.Hex(FjGold) + ">" + detail + "</color>" : detail);
                 string shortName = LastPersonToken(ast);
                 v.SmallAssist.text = "도움 " + shortName;
                 v.AssistEm = R3Em("도움 " + ast) + R3Em(detail);
@@ -2994,7 +2994,7 @@ namespace SeasonReview
                 wm > 0 && wm % 10 == 0 ? "시즌 " + FjCount(wm, "골 달성") : null;
             if (milestone == null && season && today == 1 && source?.VsOpp == 0) milestone = "상대 첫 골";
             Chip(0, me != null && !(me.V > wm)
-                ? (me.Lb == 1 ? "시즌 " : cup ? "대회 " : "리그 ") + FjCount(me.V, "골 · ") + FjPosition(me)
+                ? (me.Lb == 1 ? "모든 대회 " : cup ? "대회 " : "리그 ") + FjCount(me.V, "골 · ") + FjPosition(me)
                 : cup ? FjCupFactText(card) : null);
             Chip(1, recent == streak ? null : recent);
             Chip(2, milestone);
@@ -3614,28 +3614,28 @@ namespace SeasonReview
             bar.style.left = bar.style.top = 0f;
             bar.style.flexDirection = FlexDirection.Row;
             bar.style.alignItems = Align.Stretch;
-            bar.style.backgroundColor = new StyleColor(FjRgb(0x282215));
+            bar.style.backgroundColor = new StyleColor(v.Palette.Ink(FjCell));
             bar.style.borderTopWidth = bar.style.borderBottomWidth = 1f;
-            bar.style.borderTopColor = bar.style.borderBottomColor = new StyleColor(FjRgb(0x685426));
+            bar.style.borderTopColor = bar.style.borderBottomColor = new StyleColor(v.Palette.Ink(FjLine));
             SetScorerDisplay(bar, false);
             _scorerCard.Add(bar);
             Label Run(int ink, TextAnchor align)
             {
-                var l = GoalLabel("", 16f, FjRgb(ink), true);
+                var l = GoalLabel("", 16f, v.Palette.Ink(ink), true);
                 l.style.unityTextAlign = new StyleEnum<TextAnchor>(align);
                 l.style.flexShrink = 0f;
                 bar.Add(l);
                 return l;
             }
-            v.MomentLabel = Run(0x161616, TextAnchor.MiddleCenter);
-            v.MomentLabel.style.backgroundColor = new StyleColor(FjRgb(0xf2b134));
+            v.MomentLabel = Run(FjPlate, TextAnchor.MiddleCenter);
+            v.MomentLabel.style.backgroundColor = new StyleColor(v.Palette.Ink(FjGold));
             v.MomentEdge = new VisualElement { pickingMode = PickingMode.Ignore };
             v.MomentEdge.style.flexShrink = 0f;
             bar.Add(v.MomentEdge);
-            v.MomentDetail = Run(0xfff7e9, TextAnchor.MiddleLeft);
+            v.MomentDetail = Run(FjText, TextAnchor.MiddleLeft);
             v.MomentDetail.enableRichText = true;
             FjStretch(v.MomentDetail);
-            v.MomentSide = Run(0xffce76, TextAnchor.MiddleRight);
+            v.MomentSide = Run(FjGold, TextAnchor.MiddleRight);
         }
 
         // One tiny, opaque diagonal end cap for all moments in this document.
@@ -3645,12 +3645,13 @@ namespace SeasonReview
             v.MomentTipTried = true;
             const int width = 13, height = 36;
             var tip = new BandBitmap(width, height);
+            int accent = v.Palette.Packed(FjGold), cell = v.Palette.Packed(FjCell);
             for (int y = 0; y < height; y++)
             {
                 // BandBitmap rows start at the top. Both halves are fully opaque.
                 int split = 1 + (height - 1 - y) * width / height;
-                tip.Run(y, 0, split, 0xf2b134);
-                tip.Run(y, split, width, 0x282215);
+                tip.Run(y, 0, split, accent);
+                tip.Run(y, split, width, cell);
             }
             v.MomentTip = tip.Bake(this);
             if (v.MomentTip != null) Try(() => SetPicture(v.MomentEdge, v.MomentTip));
@@ -3692,11 +3693,11 @@ namespace SeasonReview
                 else
                 {
                     int last = times.LastIndexOf(' ') + 1;
-                    detail = (sep < 0 ? "" : prefix + "  <color=#937741>│</color>  ") + times[..last] +
-                        "<color=#F2B134>" + times[last..] + "</color>";
+                    detail = (sep < 0 ? "" : prefix + "  <color=#" + v.Palette.Hex(FjMuted) + ">│</color>  ") + times[..last] +
+                        "<color=#" + v.Palette.Hex(FjGold) + ">" + times[last..] + "</color>";
                 }
             }
-            else detail = detail.Replace(" | ", "  <color=#937741>│</color>  ");
+            else detail = detail.Replace(" | ", "  <color=#" + v.Palette.Hex(FjMuted) + ">│</color>  ");
             v.MomentDetail.text = detail;
             return extra;
         }
