@@ -50,7 +50,6 @@
   }
   function arrange(ov) {
     const Q = s=>one(ov,s);
-    // Keep each row under its original .st-sec, including its delegation and finder cache.
     function card(id, group, title, items, wide) {
       const box = Q('#st-'+id+' .st-cards') || Q('#st-'+id);
       const c = mark(document.createElement('div'),group,wide);
@@ -72,7 +71,6 @@
     const sounds=Q('[data-stsnd]')?.closest('details');if(sounds)sounds.open=true;
     const empty=Q('#st-look .st-cards');
     many(empty,'.st-cg').forEach(g=>{if(!g.childElementCount)g.parentNode.remove()});
-    // Layout and accessibility rows may arrive in a microtask on a cached open.
     if (Q('#v6layrow') && !section(Q('#v6layrow'))) Q('.st-cscr .st-cg').appendChild(Q('#v6layrow'));
     const match=Q('#st-match');
     let fold=Q('#st-infmset'), bottom=container(Q('[data-fbot]')) || Q('[data-fbot]')?.closest('.st-gsx');
@@ -86,7 +84,6 @@
     }
     const quick = Q('.st-cck');
     if(quick) {
-      // Move the original rows only. A build can omit a viewing-mode control or hide it in the lab.
       const tiles=[];
       for(const [title,ids] of [
         ['늘 떠 있는 것',['on','cap','pp','gslive']],
@@ -117,7 +114,6 @@
     const lab=Q('#st-labf');
     if(lab){lab.classList.remove('st-flat');lab.open=false;mark(lab,'advanced',true)}
     many(Q('#st-about'),':scope > :not(.st-sh)').forEach(n=>mark(n,'basic',true));
-    // Any later/unrecognised card stays visible in its old category.
     many(ov,'.st-sec').forEach(s=>{
       const g=legacy[s.dataset.stsec]||'basic';
       many(s,':scope > :not(.st-sh,.st-cards),:scope > .st-cards > *').forEach(n=>{if(!n.dataset.svOwner)mark(n,g)});
@@ -168,8 +164,6 @@
     main.prepend(title,home);
     const api={ov,root,main,b,nav,q,home,title,icon,esc,hooks,basic,preview,group:()=>current,go,jump,refresh,openResult:null};
     let current='home';
-    // Main settings and the in-match checklist share one owner and one event path.
-    // Keep the old full editors as drill-downs, including the lab visibility checks.
     let combined=false, board=null, bar=null;
     const duo=one(home,'.sv-duo'), entry=one(nav,'[data-sv-go="web"]'), original=duo.innerHTML, titleWeb=entry.innerHTML;
     function leaveBoard() { if (board) Y.mods.ovck?.leaveSettings?.(board); }
@@ -219,7 +213,13 @@
         .st-ov .sv2 .sv-head:has(.sv-deck:not([hidden]))>div:first-child{flex:1 1 420px}
         .st-ov .sv2 .sv-deck button{padding:7px 11px;background:var(--sv-p);border:1px solid var(--sv-h);border-radius:8px;color:var(--sv-f);font:inherit;font-weight:650}
         .st-ov .sv2 .sv-deck button:hover{border-color:var(--sv-a)}
-        .st-ov .sv2 .sv-deck button[aria-pressed=true]{background:var(--sv-a);color:var(--sv-bg);border-color:var(--sv-a)}
+        html[data-y7skin=yagobi-seven] .st-ov.st-tabs .sv2:is([data-sv-page=board],[data-sv-page=web],[data-sv-page=fm]){
+          & .sv-head{padding:8px 12px;background:linear-gradient(110deg,color-mix(in srgb,var(--g-club,var(--sv-a)) 22%,var(--sv-p)) 34%,var(--sv-x) 34.1%);border-left:5px solid var(--sv-a)}
+          & .sv-head h2{border-left:0!important;box-shadow:none!important;padding-left:0!important}
+          & .sv-deck button{border-radius:3px;min-height:32px}
+          & .sv-body :is(.st-card,.ifs-set,.ifs-look,.sv-well){border-radius:4px}
+          & .st-card>h4{border-left:4px solid var(--sv-a);padding-left:10px}
+        }
         .st-ov .sv2 .sv-bridge{grid-column:1/-1}
         .st-ov .sv2 .sv-bridge .sv-bar{padding-bottom:0}
         .st-ov .sv2 .sv-bridge [data-sv-status=fm]{margin-left:0;border-left:1px solid var(--sv-h);padding-left:12px}
@@ -331,7 +331,6 @@
     });
     ov.addEventListener('sv2-goto',e=>{if(e.detail?.selector)jump(e.detail.selector,current)});
     root.classList.add('sv2');ov.classList.add('sv-open');ov.__sv=api;
-    // The first open can precede kit's body observer. Reuse its guarded row factory.
     if(!one(root,'[data-yka11y]'))hooks.loadMod('kit',()=>{
       if(!ov.isConnected||!Y.mods.kit?.setRows)return;
       Y.mods.kit.setRows(ov);hooks.counts();if(api.sync)api.sync();
@@ -770,7 +769,6 @@
 
   function installNames(api){
     const {b}=api;
-    // Preserve HTML labels (including lab badges) and the finder's original names.
     const rename=(key,name,help)=>{
       many(b,'['+key+']').map(n=>n.closest('[data-sttxt]')).filter((n,i,a)=>n&&a.indexOf(n)===i).forEach(n=>{
         const label=one(n,'b');
@@ -1271,7 +1269,6 @@
   .st-ov .sv2 .ovk-desk .ovk-st{grid-template-columns:repeat(4,minmax(0,1fr));height:auto;grid-auto-rows:30px}
 }
 .st-ov.st-tabs .sv2 .st-hd .st-q input:focus-visible{outline:none!important}
-.st-ov .sv2 .sv-body .st-card .st-tog .ns-sw{min-width:42px;flex:0 0 42px}
 .st-ov .sv2 .sv-body .st-card .st-link :is(span,small){white-space:normal;min-width:0;overflow-wrap:anywhere}
 .st-ov.st-tabs .sv2 .sv-body .st-card>.st-cg{display:block!important;width:100%;margin:0;min-width:0}
 .st-ov.st-tabs .sv2 .sv-body .st-card .st-tog{width:100%;max-width:100%;box-sizing:border-box}
