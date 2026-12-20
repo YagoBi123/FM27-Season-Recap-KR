@@ -46,6 +46,11 @@ html[data-y7skin=yagobi-seven] {
   & #y5Guide{color:var(--seven-ink);background:var(--seven-bg)}
  }
 }
+html[data-y7skin=yagobi-seven][data-theme=light] body.v6.yg5{
+ &>header.top>.brand{background-color:#142434}
+ & :is(.y5l-hero,.y5l-stats,.rw-head){background:#142434!important;color:white!important}
+ & #drawerCard .rw-head :is(h2,span){color:#fff!important}
+}
 
 html[data-y7skin=yagobi-seven] body.v6.yg5 #y5Desk.yd-home{
 --yd-gap:9px;--yd-p:13px;--yd-strong:var(--seven-hot);--opp:#4279ce;

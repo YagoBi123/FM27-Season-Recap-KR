@@ -64,6 +64,7 @@ html[data-y7skin=yagobi-seven] body.v6.yg5{
   & :is(.yd-form,.ch-fm,.fm,.mt-form)>:is(i,span){border-radius:3px;font-weight:750}
   & :is(.y5-chart,.g61-chart) {color:var(--g-gold);overflow:visible}
   & :is(.y5-chart,.g61-chart) text{font-size:12px;fill:var(--seven-dim)}
+  & #view-game .hx-stk .l b{color:var(--seven-ink)!important}
   & .exp.soon{color:var(--warn-t)!important}
   & .yg-p>em,& .view em.up{color:var(--win-t)!important}
   & .aip-bar.wr-ai .aip-go{background:#214175!important;color:#fff!important}
@@ -79,6 +80,19 @@ html[data-y7skin=yagobi-seven] body.v6.yg5{
   & [data-y5tab=nsp]:before{content:"이적"}
  }
 }
+html[data-y7skin=yagobi-seven][data-theme=light] body.v6.yg5 #main{
+ & :is(.ycab-hero,.ofplus.ofjump,.g61-c-spot .g61-chip){background-color:#172539!important;color:#fff!important}
+ & #y5Match :is(.ym-hero,.ym-panel>header){--g-gold:#ffcd52;--seven-ink:white;--seven-dim:#d6e6fc;color:white;background-color:#0c1b2d}
+ & #y5Match .ym-panel>header :is(h3,span){color:white!important}
+ & #y5Match .ym-panel>header h3{background:none!important}
+ & #y5Match{--ym-b:#15417d}
+ & #y5Match .ym-bars :is(b,em){color:#1c3450!important}
+ & .card>h3 small{color:#264663!important}
+ & #view-trophy .tr-kick+h2{color:white!important;background:#142434;padding:3px 6px}
+ & :is(#view-squad,#view-training,#view-desk,#view-youth,#view-nsp,#view-market,#view-xfer,#view-scout,#view-tactic,#y5Desk.yd-team) :is(.card>h3,.g61-head,.yu5-head,.gx7-cap,.i3-title,.ex-title,.y5-head){background:#d9e5f2!important;color:#10243b!important}
+ & :is(.dk-hole.warn,.dk-hole.warn i,.dk-tag.bad,.tz-pick.on .tz-tag.gd){color:#652900!important;background:#ffebc3!important}
+}
+html[data-theme=light][data-y7skin=yagobi-seven] body.v6.yg5 #main #view-desk .card>h3 small{color:#1e3857!important;background:#d9e5f2!important}
 
 html[data-y7skin=yagobi-seven] body.yg5 #main {
  #y5Match {
@@ -282,7 +296,6 @@ html[data-y7skin=yagobi-seven] body.v6.yg5 #main{
   & .fmt .fm .L{background:#992944}
   & .outlook .big{border-radius:2px;background:var(--season-us);box-shadow:inset 4px 0 var(--g-club)}
   & .outlook .big strong{color:var(--g-gold)}
-  & .l>b{color:var(--seven-ink)!important}
   & :is(.gxp-plot,.gx7-kpis,.r71-lead,.dp-pk.me){background:var(--seven-soft);border-radius:2px}
   & :is(.gxp-grid,.r71-grid) .gx7-acc{color:var(--g-gold)}
   & .pb-bar> .zf-champion{background:#ffcc59;color:#121721}
