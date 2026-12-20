@@ -39,6 +39,9 @@ ${line} p .con{color:var(--uic10_14_2, #c77dff)!important}
 ${host} #ovRoot.cap:not(.skn) p.cap-o{background:var(--uin10, #211b2e)!important;border-color:var(--uin10, #211b2e)!important;color:var(--uin33, #b9c4da)!important}
 .cappv.uni.st-a:not(.skn) p, .cappv.uni.st-c:not(.skn) p{background:var(--uin8, #16121f)!important;color:var(--uin38, #e8ecf4)!important;border-color:var(--uin18, #5a556a)!important}
 html.overlay #ovRoot :is(.ov-move,.ov-lines,.gs-mv,button[data-ovundo],button[data-ovdone],.ov-lines button,#ovEditSize){font-size:13px!important}
+html.overlay body #ovRoot.gsroot .pn4 .pn4-main em:not(.gold,.cool){background:var(--yg-inset,#12382f)!important;color:var(--yg-ink,#fff)!important}
+html.overlay body:not(.ysw-ovset,.ysw-ovtop,[data-ys-top],[data-ys-other]) #ovRoot.gsroot .pn4-tag{background:var(--pn-lead,var(--yg-key,#243755))!important;color:var(--pn-on-lead,var(--yg-inv,#fff))!important}
+html.overlay body #ovRoot.gsroot .pn4-tag :is(b,small,i){color:inherit!important}
 html.overlay body #ovRoot.gsroot .pn4[data-kind=goal] :is(.pn4-main em,.pn4-list b){font-size:13px!important}
 html.overlay #ovRoot .ov-move{flex-wrap:wrap;gap:4px!important}
 html.overlay #ovRoot .ov-move button{padding-inline:4px!important;margin-inline:0!important}html.overlay #ovRoot .ov-move .ov-lines button{height:24px;line-height:16px;padding-block:3px}

@@ -11131,8 +11131,8 @@ html.ov-rest #ovRoot, html.ov-rest #ovRoot * { animation-play-state: paused !imp
 .mfl.mfl-none { display: block; height: auto; min-height: 0; padding: 14px 12px; border: 1px dashed rgba(var(--uin24r, 127, 127, 127), .28); border-radius: 10px; }
 .mfl.mfl-none .mfl-wait { height: auto; display: block; text-align: left; font-size: 13px; line-height: 1.5; color: var(--muted); }
 /* chat-glide-v1 (jacob 12-08 "번쩍번쩍이라 어지럽다"): lines ride one strip that glides up; no fade-in, no blink on new lines, pins or alerts */
-.ovf-rows{flex:1 1 0;min-height:0;min-width:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;-webkit-mask-image:linear-gradient(transparent,#000 16px);mask-image:linear-gradient(transparent,#000 16px)}
-.ovf-rl{flex:none;min-width:0;will-change:transform}
+.ovf-rows{flex:1 1 0;min-height:0;min-width:0;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
+.ovf-rl{flex:none;min-width:0;margin-block-end:auto;will-change:transform}
 #ovFan .ov-fan .ovf-rl .fc-m,#ovFan .ov-fan .ovf-rl .fc-m *,#ovFan .ov-fan .ovf-capln,#ovFan .ov-fan .ovf-pin.fresh,#ovFan .ov-fan .ovf-al .fc-al{animation:none!important;transition:none!important}
 /* gs-crest-v1: small crests beside the club names on the info board */
 .gs-mid .gm-tm{display:flex;align-items:center;gap:6px}.gs-mid .gm-tm.r{justify-content:flex-end}.gs-mid .gm-tm u{text-decoration:none;min-width:0;overflow:hidden;text-overflow:ellipsis}
