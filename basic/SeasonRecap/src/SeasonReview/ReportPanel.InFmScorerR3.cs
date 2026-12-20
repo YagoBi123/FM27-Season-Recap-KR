@@ -716,15 +716,17 @@ namespace SeasonReview
             if (top <= 0 || me.Value <= 0) return;
             bool assist = t.Unit.text == "도움";
             string unit = assist ? "도움" : "골";
-            int pos = FjRank.PositionOf(new FjRankRow { Rk = me.Rk });
-            bool tied = me.Rk.StartsWith("=", StringComparison.Ordinal);
+            string rk = me.Rk ?? "";
+            int pos = FjRank.PositionOf(new FjRankRow { Rk = rk });
+            if (pos <= 0) return;   // race-line-v1b (Fable FIX-1): a dash row (no rank) makes no gap text
+            bool tied = rk.StartsWith("=", StringComparison.Ordinal);
             bool lead = me.Value >= top;
             RaceSlot rival = null;
             if (lead) { for (int i = 0; i < t.Count; i++) if (i != focus) { rival = t.Rows[i]; break; } }
             else rival = t.Rows[0];
             if (rival == null) return;
             t.LineKey.text = assist ? "도움 " + me.Family : "득점왕";
-            t.LineRank.text = pos <= 0 ? me.Rk : (tied ? "공동 " : "") + FjNum(pos) + "위";
+            t.LineRank.text = (tied ? "공동 " : "") + FjNum(pos) + "위";
             t.LineUp.text = me.Up > 0 ? "▲" + FjNum(me.Up) : "";
             int diff = me.Value - rival.Value;
             if (lead && diff == 0) { t.GapLong = rival.Family + "와 동률 " + FjNum(me.Value); t.GapShort = "동률"; }
