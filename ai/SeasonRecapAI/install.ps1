@@ -479,6 +479,9 @@ function Get-Sdk([string] $CacheFolder, [string] $WorkFolder, [bool] $Old = $fal
     # cache (short path, under Windows' 260-character limit even with a long user name), checks free space first, and on a failure
     # (broken download, file held by antivirus) downloads and unzips once more before stopping with a clear message.
     $staged = Join-Path $CacheFolder ("u" + [guid]::NewGuid().ToString('N').Substring(0, 6))
+    # Fable S-2: a closed installer leaves its unzip folder behind (install.lock keeps two installs apart, so old ones can go).
+    Get-ChildItem -LiteralPath $CacheFolder -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^u[0-9a-f]{6}$' } |
+        ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force -ErrorAction SilentlyContinue }
     Receive-VerifiedZip $uri $zip 'SHA512' $hash
     Write-Host '압축을 풀고 있습니다. 파일이 많아 몇 분 걸릴 수 있습니다. 창을 닫지 마세요.'
     # ZipFile is much faster than Expand-Archive in Windows PowerShell 5.1.
@@ -512,7 +515,7 @@ function Get-Sdk([string] $CacheFolder, [string] $WorkFolder, [bool] $Old = $fal
     Write-Host '빌드 도구 준비 완료.'
     $stagedDotnet = Join-Path $staged 'dotnet.exe'
     # No fixed checksum for this one: the file must carry Microsoft's own signature.
-    if ($Old -and -not (Test-MicrosoftFile $stagedDotnet)) { throw '내려받은 빌드 도구의 서명을 확인하지 못했습니다. 설치 파일을 다시 실행해 주세요.' }
+    if ($Old -and -not (Test-MicrosoftFile $stagedDotnet)) { Remove-Item -LiteralPath $staged -Recurse -Force -ErrorAction SilentlyContinue; throw '내려받은 빌드 도구의 서명을 확인하지 못했습니다. 설치 파일을 다시 실행해 주세요.' }
     if (-not (Test-Sdk $stagedDotnet)) { Remove-Item -LiteralPath $staged -Recurse -Force -ErrorAction SilentlyContinue; throw '빌드 도구 준비에 실패했습니다.' }
     if (Test-Path -LiteralPath $sdkFolder) {
         # Recover from an unusable local cache without replacing unrelated files.
