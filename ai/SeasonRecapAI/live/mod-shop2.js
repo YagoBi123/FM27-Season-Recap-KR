@@ -1117,9 +1117,10 @@
       }
       var G = Object.assign(B.merge(list.map(x => x[1])), maps);
       // Each ticket already includes the career. Keep every album on first wallet consolidation.
-      for (const [,w] of list) if (w.x3?.away) {
+      for (const [,w] of list) if (w.x3?.away || w.x3?.t8) {
         const x=G.x3||(G.x3={});
-        x.away={...x.away,...w.x3.away};
+        if (w.x3.away) x.away={...x.away,...w.x3.away};
+        if (w.x3.t8) x.t8={...x.t8,...w.x3.t8};
       }
       G.eq = list[0][1].eq || {}; G.snd = list[0][1].snd !== false;
       if (![G.earned,G.spent,G.gift,cash].every(valid) || cash !== G.earned - G.spent) return bad;
@@ -1272,6 +1273,8 @@
       const prev=!!root.querySelector('.ys2-veil');
       artSize.disconnect();
       root.innerHTML=page(v);
+      const door=root.querySelector('[data-t8-shop]');
+      if(door)Y.loadMod('top8',()=>{if(door.isConnected)Y.mods.top8.door(door,['pair','stitch','duo']);});
       for(const svg of root.querySelectorAll('.s2a-art > svg'))artSize.observe(svg);
       if(v.view==='custom'&&S.eq('jar'))firstWear.jar(root.querySelector('.sh-inc-a'));
       const next=root.querySelector('.ys2-grid');
@@ -1371,7 +1374,7 @@
     draw();
   }
   function keyboard(e){
-    if(!root||e.isComposing)return;
+    if(!root||e.isComposing||e.target.closest?.('#t8-stage'))return;
     if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();return back();}
     if(e.key==='/'&&!pending&&!/^(INPUT|TEXTAREA)$/.test(e.target.tagName)){e.preventDefault();root.querySelector('[data-search]')?.focus();}
     if(e.key==='Tab'){
@@ -1496,6 +1499,7 @@ function page(v) {
       itemIcon(x)+'<span>'+text(kindWorn(x))+'</span><strong>'+text(bare(x))+'</strong>','ys2-nowrow')).join(''):suggestions()));
     return '<div class="ys2-home ys2-scroll">'+heading('상점 홈','시착은 무료예요. 구매를 확정하면 코인을 써요.',
       button('away','',ico('ticket')+'원정 승리 기념표','ys2-link')+link('go','ledger','코인 장부'))+
+      '<div data-t8-shop hidden></div>'+
       '<div class="ys2-feature">'+feature+installed+'</div><div class="ys2-subtitle"><h3>한 곳만 바꾸기</h3>'+link('go','all','단품 전체')+'</div>'+
       '<div class="ys2-homecards">'+(v.home||[]).map(i=>tile(i,true)).join('')+'</div>'+
       button('go','calendar',ico('calendar')+'<b>'+text(String(v.season||'').replace(/^20/,''))+' 시즌 기획전</b><span>이번 시즌에 고른 디자인은 다음 시즌에도 쓸 수 있어요.</span><strong>둘러보기 '+ico('next')+'</strong>','ys2-season')+'</div>';

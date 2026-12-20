@@ -139,6 +139,9 @@
   }
   function recordBuilder(s, B) {
     record(s, B, 'b', {
+      scorer: !B.cup && /^[wl]$/.test(B.res) && B.legs.some(function (l) {
+        return l.m === 'S' && /^[wl]$/.test(l.r);
+      }) ? B.top : '',
       pick: B.legs.map(function (l) { return legName(l, B.top, B.us || '우리 팀', B.opp || '상대 팀'); }).join(' · '),
       exact: B.res === 'w' && B.legs.some(function (l) { return l.m === 'X'; }),
       upset: B.cup && B.res === 'w' && B.legs.some(function (l) { return l.m === 'R' && l.k !== 'd' && l.o >= 3; })

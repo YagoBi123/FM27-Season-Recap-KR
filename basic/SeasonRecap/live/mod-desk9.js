@@ -89,7 +89,11 @@
     var pinned = s.pin[c.n] === c.k, memo = s.memo[c.k] || '';
     var pin = '<div class="d9m-pin"><div class="d9m-row"><button type="button" class="d9-btn' + (pinned ? ' p' : '') + '" data-d9pin="' + esc(c.k) + '" data-n="' + esc(c.n) + '" aria-pressed="' + pinned + '">' + (pinned ? '📌 대표 카드 · 풀기' : '📌 대표 카드로 고정') + '</button><small>' + (pinned ? '베스트 11 진열장에서 이 카드가 먼저 서요' : '진열장은 고정한 카드를 먼저, 없으면 귀한 순으로 세워요') + '</small></div>'
       + '<label style="font-size:12px;font-weight:800;color:var(--muted)">이 카드를 아끼는 이유</label><textarea data-d9memo="' + esc(c.k) + '" maxlength="300" placeholder="한두 줄 · 이 기기에만 저장">' + esc(memo) + '</textarea><div class="d9m-row"><button type="button" class="d9-btn" data-d9memosave="' + esc(c.k) + '">메모 저장</button><small class="d9m-ok" aria-live="polite"></small></div></div>';
-    return '<div class="d9m d9-cx">' + scene + pin + '</div>';
+    if (c.id && c.club === d.club) queueMicrotask(function () {
+      var slot = document.querySelector('.yc-ov [data-t8-card]');
+      if (slot && slot.dataset.t8Card === c.k) Y.loadMod('top8', function () { Y.mods.top8.player(slot, c); });
+    });
+    return '<div class="d9m d9-cx"><div hidden data-t8-card="' + esc(c.k) + '"></div>' + scene + pin + '</div>';
   }
 
   // ═════ ㉜ 세 컷 (desk10, jacob 'Addon 30–33' 12-09): the scene as three comic panels — 01 the pass, 02 the goal minute and

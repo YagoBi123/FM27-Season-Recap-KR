@@ -914,7 +914,9 @@
       const top = '<span class="yu5-atop">' + (mile?.badge || '') + '<b>' + esc(name) + '</b><small>' + esc(type) + '</small></span>';
       const title = detail && detail !== info && !link
         ? '<details><summary>' + top + '</summary><div>' + esc(detail) + '</div></details>' : top;
-      const readout = '<span class="yu5-aread">' + meta.map(v => '<span>' + esc(v) + '</span>').join('') + '</span>';
+      const ten = link && mile?.target === '시즌 10골' && /^\d+\/10$/.test(info);
+      const readout = '<span class="yu5-aread">' + meta.map(v => '<span' +
+        (ten && v === info ? ' data-t8-ten="' + esc(g.pid) + '"' : '') + '>' + esc(v) + '</span>').join('') + '</span>';
       const right = (mile?.left || (status && !info.includes(status))) ? '<small>' + esc(mile?.left || status) + '</small>' : '';
       const percent = fraction == null ? '' : '<strong>' + Math.min(fraction < 1 ? 99 : 100, Math.round(fraction * 100)) + '%</strong>';
       const bar = fraction == null ? '' : '<span aria-hidden="true" class="yu5-abar"><i style="width:' + (fraction * 100) + '%"></i>'
@@ -926,6 +928,11 @@
     const legend = median == null ? '' : '<i class="yu5-akey"></i>진행 중인 목표의 중앙값　n=' + n + '　<b>' + Math.round(median) + '%</b>';
     const panel = '<div class="yu5-pro yu5-aobj"><div class="yu5-ach" role="list" aria-label="목표 · 달성 임박순">' + cards.join('') + '</div>'
       + proFoot('FM 기록 · 야고비 목표　' + list.length + '개', legend) + '</div>';
+    // The asynchronous objectives can arrive after the rest of the achievement page.
+    if (panel.includes('data-t8-ten') && Y.state.view === 'ach') queueMicrotask(() => {
+      const host = document.getElementById('view-ach');
+      if (host && Y.mods.top8) Y.mods.top8.links(host);
+    });
     return early(d) ? '<details class="yu5-aearly"><summary>3경기 전 · 목표와 공약 보기</summary>' + panel + '</details>' : panel;
   }
   css(`

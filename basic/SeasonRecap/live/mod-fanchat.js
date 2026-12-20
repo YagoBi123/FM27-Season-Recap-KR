@@ -4222,6 +4222,10 @@
     var ret = hit ? stake + (+x.win || 0) / CUR.per : x.res === 'c' ? (+x.co || 0) / CUR.per : back ? stake : 0;
     var q = { key: key, kind: x.kind, day: date, sea: sea, comp: x.comp || '대회 미상', cup: !!x.cup, match: x.match, pick: x.pick,
       odds: +x.odds || 0, amt: stake, net: ret - stake, res: x.res, why: x.why || '' };
+    // Keep the actual selection even after the next bet replaces the slip.
+    if (x.scorer && x.id && owner && !back && x.kind === 'b' && !x.cup) {
+      q.scorer = x.scorer; q.fixture = x.id;
+    }
     j.log.unshift(q); if (j.log.length > YB_LIMIT) j.log.length = YB_LIMIT;
     var a = j.all, r = ybSeason(j, sea);
     if (back) { a.refunds++; r.refunds++; return false; }

@@ -63,7 +63,8 @@
     const type = q.cup ? '컵' : q.kind === 'n' ? '다음 골' : q.kind === 's' ? '스코어 6' : q.kind === 't' ? '다른 경기' : '우리 경기';
     return '<tr><td>' + esc(q.day || '—') + '<small>' + type + '</small></td>' +
       '<td><b>' + esc(q.match || '—') + '</b><small>' + esc(q.comp || q.sea) + '</small></td>' +
-      '<td>' + esc(q.pick || '—') + '<small>' + odds + '</small></td>' +
+      '<td>' + esc(q.pick || '—') + '<small>' + odds + '</small>' +
+      (q.kind === 'b' && !q.cup && /^[wl]$/.test(q.res) ? '<span hidden data-t8-pick="' + esc(q.key) + '"></span>' : '') + '</td>' +
       '<td class="' + color + '">' + (results[q.res] || '—') + '</td><td>' + delta(q.net) +
       '<small>' + (q.amt ? '원금 ' + number(q.amt) : '무료') + '</small></td></tr>' +
       (q.why ? '<tr class="ybr-reason"><td colspan="5">' + esc(q.why) + '</td></tr>' : '');
@@ -114,6 +115,7 @@
       });
       const start = page * size, end = Math.min(start + size, rows.length);
       get('#ybrSlips tbody').innerHTML = rows.slice(start,end).map(slip).join('');
+      if (get('[data-t8-pick]')) Y.loadMod('top8', () => Y.mods.top8.links(ov));
       get('.ybr-empty').hidden = !!rows.length;
       get('.ybr-empty').textContent = model.log.length ? '조건에 맞는 최근 내역이 없어요.' : '예측이 정산되면 여기에 보여요.';
       get('.ybr-pager span').textContent = '최근 최대 120장 · ' + (rows.length ? (start + 1) + '–' + end + ' / ' : '') + rows.length + '장';

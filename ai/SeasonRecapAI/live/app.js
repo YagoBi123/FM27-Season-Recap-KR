@@ -2648,7 +2648,7 @@
     var v = $('view-ach'); if (!v) return;
     var tab = achTabCur(), Sh = window.YG && window.YG.shop, tabs;
     if ((tab === 'ch' || tab === 'ttl') && !(Sh && Sh.achPage && Sh.titles)) { v.innerHTML = achTabsHtml(tab, d) + '<div class="card"><p class="empty">업적을 불러오는 중이에요…</p></div>'; loadMod('fanchat', function () { try { if (state.view === 'ach') renderAch(state.data); } catch (e) { } }); return; }
-    tabs = achTabsHtml(tab, d);
+    tabs = achTabsHtml(tab, d) + t8Door('ach');
     if (tab === 'car') { setView(v, tabs + safeCard(function () { return yAchCard(d); })); return; }
     if (tab === 'ch') { setView(v, tabs + '<div class="card yach-card">' + Sh.achPage() + '</div>'); try { hubBadge(); } catch (e) { } return; }
     if (tab === 'ttl') { setView(v, tabs + achTitlesHtml()); return; }
@@ -12177,10 +12177,10 @@
     ov.onclick = function (e) { if (e.target === ov || e.target.closest('.tw-x')) close(); };
   }
 
-  // ══ Season deck and hall of fame. The deck is eleven of the season's cards on the team's own shape: filled
-  // automatically with the best card for each spot, any spot can be swapped by hand. Its score is the cards'
-  // average number plus bonuses for combinations ("synergies"), all counted from the cards themselves. When a
-  // season ends the deck and the season's signature card are kept in the hall of fame for good.
+  function t8Door(view) {
+    if (state.view === view) queueMicrotask(() => loadMod('top8', () => YG.mods.top8.mount()));
+    return '<div data-t8-door="' + view + '" hidden></div>';
+  }
   function deckKey(d) { return careerKey(d, 'deck'); }
   function deckAll(d) { var D = loadJson(deckKey(d), null); if (!D || typeof D !== 'object') D = {}; D.decks = D.decks || {}; D.hall = Array.isArray(D.hall) ? D.hall : []; return D; }
   function deckId(d) { return (d.club || '') + '|' + (d.season || ''); }
@@ -12198,9 +12198,9 @@
     if (!o || !o.id || o.id === 'base') return null;
     var ph = DECK_TTL[o.id] || 'arc'; return { id: o.id, name: o.name || '', icon: o.icon || '🎖', ph: ph, s: DECK_TTS[ph] };
   }
-  function deckBuild(d, CS) {
+  function deckBuild(d, CS, D = deckAll(d)) {
     CS = CS || cardsAll(d);
-    var D = deckAll(d), mine = (D.decks[deckId(d)] || {}).picks || {}, slots = [];
+    var mine = (D.decks[deckId(d)] || {}).picks || {}, slots = [];
     try { slots = bestXi(d, true).map(function (sl, i) { return { line: sl.line, pos: sl.pos, raw: sl.raw, index: sl.index, side: sl.side, id: i }; }); } catch (e) { slots = []; }
     var age = {}; (d.squad || []).forEach(function (p) { age[cleanName(p.name)] = p.age; });
     var val = function (c) { return (+cardShow(c, CS) || c.ovr || 0); }, rar = function (c) { return (CARD_T[c.t] || CARD_T.base).rar; };
@@ -12208,17 +12208,13 @@
     var byKey = {}; pool.forEach(function (c) { byKey[c.k] = c; });
     var used = {}, isKeep = function (sl) { return sl.line === 0 || /GK/.test(posName(sl.pos) || ''); }, grpOf = function (sl) { return isKeep(sl) ? 'G' : cardGroupOf(sl.pos); };
     var okFor = function (sl, c) { return isKeep(sl) ? !!c.kp : !c.kp; };
-    // Hand-picked spots first, then the best card left for each spot (keeper, then back to front).
+    // Lock manual picks before the three automatic passes.
     slots.forEach(function (sl) { var c = byKey[mine[sl.id]]; if (c && !used[c.n] && okFor(sl, c)) { sl.c = c; sl.manual = true; used[c.n] = 1; } });
     var rank = function (sl, c) { return val(c) * 10 + rar(c) + (posName(c.pos) === posName(sl.pos) ? 6 : cardGroupOf(c.pos) === grpOf(sl) ? 3 : 0); };
-    slots.slice().sort(function (a, b) { return (isKeep(a) ? -1 : 0) - (isKeep(b) ? -1 : 0); }).forEach(function (sl) {
-      if (sl.c) return;
-      sl.todo = true;
-    });
-    // Three passes: players in their own position, then the same line of the pitch, then anyone left.
+    // Exact position, same line, then anyone left.
     [0, 1, 2].forEach(function (pass) {
       slots.forEach(function (sl) {
-        if (sl.c || !sl.todo) return;
+        if (sl.c) return;
         var want = grpOf(sl), best = null, bs = -1;
         pool.forEach(function (c) {
           if (used[c.n] || !okFor(sl, c)) return;
@@ -12295,6 +12291,7 @@
     var html = '<div class="rvx-top"><div><b>' + (tab === 'hall' ? '🏛️ 덱 기록실' : '🃏 시즌 덱') + '</b><span>' + (tab === 'hall' ? '시즌이 끝나면 그 시즌 덱과 대표 카드가 보관돼요' : '내 카드로 짜는 베스트 11 · 자동으로 채워지고, 자리를 눌러 직접 바꿀 수 있어요') + '</span></div>'
       + '<div class="rvx-seasons"><button type="button" class="' + (tab === 'deck' ? 'on' : '') + '" data-dktab="deck">🃏 시즌 덱</button><button type="button" class="' + (tab === 'hall' ? 'on' : '') + '" data-dktab="hall">🏛️ 덱 기록실' + (hall.length ? ' ' + hall.length : '') + '</button></div></div>';
     var k = function (a, b, c) { return '<div class="rvx-k"><small>' + a + '</small><b>' + b + '</b><span>' + esc(c || '') + '</span></div>'; };
+    html += t8Door('deck');
     if (tab === 'hall') {
       var names = {}; hall.forEach(function (h) { (h.cards || []).forEach(function (c) { names[c.n] = (names[c.n] || 0) + 1; }); });
       var most = Object.keys(names).sort(function (a, b) { return names[b] - names[a]; })[0];
@@ -12336,7 +12333,14 @@
       var d0 = state.data, b, D0; if (!d0) return;
       var again = function () { try { renderDeck(state.data); } catch (er) { } };
       if ((b = e.target.closest('[data-dktab]'))) { state.deckTab = b.getAttribute('data-dktab'); state.deckPick = null; state.hallPick = null; again(); window.scrollTo(0, 0); return; }
-      if ((b = e.target.closest('[data-dkset]'))) { D0 = deckAll(d0); var id0 = deckId(d0); D0.decks[id0] = D0.decks[id0] || { picks: {} }; D0.decks[id0].picks = D0.decks[id0].picks || {}; var key = b.getAttribute('data-k'), idx = b.getAttribute('data-dkset'); Object.keys(D0.decks[id0].picks).forEach(function (i) { if (D0.decks[id0].picks[i] === key) delete D0.decks[id0].picks[i]; }); D0.decks[id0].picks[idx] = key; saveJson(deckKey(d0), D0); state.deckPick = null; again(); return; }
+      if ((b = e.target.closest('[data-dkset]'))) {
+        const slot = +b.dataset.dkset, key = b.dataset.k, old = deckBuild(d0).slots[slot]?.c;
+        if (old && old.k !== key) return loadMod('top8', () => YG.mods.top8.open('swap', {slot, key}));
+        D0 = deckAll(d0);
+        const id = deckId(d0), entry = D0.decks[id] || (D0.decks[id] = {}), picks = entry.picks || (entry.picks = {});
+        for (const i of Object.keys(picks)) if (picks[i] === key) delete picks[i];
+        picks[slot] = key; saveJson(deckKey(d0), D0); state.deckPick = null; again(); return;
+      }
       if ((b = e.target.closest('[data-dkauto]'))) { D0 = deckAll(d0); if (D0.decks[deckId(d0)] && D0.decks[deckId(d0)].picks) delete D0.decks[deckId(d0)].picks[b.getAttribute('data-dkauto')]; saveJson(deckKey(d0), D0); state.deckPick = null; again(); return; }
       if (e.target.closest('[data-dkreset]')) { D0 = deckAll(d0); delete D0.decks[deckId(d0)]; saveJson(deckKey(d0), D0); state.deckPick = null; again(); return; }
       if (e.target.closest('[data-dkclose]')) { state.deckPick = null; again(); return; }
@@ -12889,6 +12893,7 @@
     html += '<div class="seg cd-tabs">' + [['album', '📒 이번 시즌 앨범'], ['special', '✨ 스페셜'], ['players', '👥 선수별'], ['show', '🏆 진열장'], ['dex', '📖 도감']].map(function (x) { return '<button type="button" data-cdtab="' + x[0] + '" class="' + (tg === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + (loanCnt ? '<button type="button" data-cdloan="1" class="cd-loanf' + (state.cardLoan ? ' on' : '') + '" title="임대 온 선수(지금 · 예전)의 카드만 봐요">🔁 임대생만 · ' + loanCnt + '</button>' : '') + '</div>';
     if (v6On() && !state.cardLoan && mine.length) html += '<button type="button" class="ghost cd-prt" data-d10print title="고른 카드 9장을 A4 한 장에 양면으로">🖨 카드 인쇄</button>';   // desk10-v1 ㉗ 카드 인쇄소
     html = html.replace(/<div class="seg cd-tabs">([\s\S]*)$/, '<div class="cd-top"><div class="seg cd-tabs">$1') + '<details class="cd-legend-d"><summary title="카드 읽는 법">? 카드 읽는 법</summary><div class="cd-legend"><div><b>레벨</b><span><i class="st">★</i>처음</span><span><i class="st">★★</i>실버</span><span><i class="st">★★★</i>골드</span><span><i class="st">★★★★</i>홀로</span><span><i class="dia">💎</i>MAX</span><span class="cd-lvtip">같은 카드를 또 받거나 그 선수가 뛸 때마다 경험치 · 귀한 카드일수록 빨리 커요</span></div><div><b>희귀도</b><span><i class="rg g1">◆</i>일반</span><span><i class="rg g2">◆</i>고급</span><span><i class="rg g3">◆</i>희귀</span><span><i class="rg g4">◆</i>영웅</span><span><i class="rg g5">◆</i>전설</span><span><i class="rg g6">◆</i>신화</span><span class="cd-lvtip">희귀도란? 카드 종류가 얼마나 특별한지예요. 오른쪽으로 갈수록 드물게 나오고 레벨이 빨리 올라요 · 별(★)은 레벨</span></div><div><b>능력치</b><span><i>PAC</i>속도</span><span><i>SHO</i>슈팅</span><span><i>PAS</i>패스</span><span><i>DRI</i>드리블</span><span><i>DEF</i>수비</span><span><i>PHY</i>피지컬</span></div><div><b>골키퍼</b><span><i>DIV</i>다이빙</span><span><i>HAN</i>핸들링</span><span><i>KIC</i>킥</span><span><i>REF</i>반사신경</span><span><i>SPD</i>스피드</span><span><i>POS</i>위치 선정</span></div></div></details></div>' + (CDS[tg] ? '<div class="seg small cd-sub">' + CDS[tg].map(function (x) { return '<button type="button" data-cdtab="' + x[0] + '" class="' + (tab === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' : '');
+    html += t8Door('cards');
     if (tab === 'mom') {
       if (v6On() && !state.cardLoan) html += modPiece('desk9', 'cover', [d, S, { cardHtml: cardHtml, CARD_T: CARD_T, seaU: uniq(seaCards) }]);   // desk9-v1 ⑮ 시즌 세 장면
       try { if (!d.seasonComplete && !(S.mom || {})[club + '|' + (sea || '')]) { var CL = momPick(d, S); if (CL.length) html += '<div class="card mom-cand"><h3>🌟 ' + esc(sea || '') + ' 올해의 순간 · 후보<small>지금까지 경기로 고른 ' + CL.length + '장 · 시즌이 끝나면 확정돼요 (더 큰 장면이 나오면 바뀌어요)</small></h3><div class="mom-grid">' + CL.map(function (m, i) { return momHtml(m, sea, i, CL.length); }).join('') + '</div></div>'; } } catch (eMc) { }
@@ -29425,7 +29430,7 @@
     }, touchScoutOpen: scOpen, dkRow: dkRow, dkNeeds: dkNeeds, dkKey: dkKey, scFitMine: function (d, k, group, x, rk) { var LX = scLabX(d); if (LX) { var lf = LX.fit(k, x); if (lf && lf.f != null) return lf.f; } var M = scModel(d), ev = scEval(d, M, x, group, (LX && LX.ip(k)) || rk || null, 'now'); return ev && ev.fit != null ? ev.fit : null; }, scFree: scFree, regLeague: regLeague, dkUrgent: dkUrgent, DK_KO: DK_KO, posName: posName, coachName: function () { try { return coachName(); } catch (e) { return '비서'; } }, paperBack: function (d) { return [paperRatingsHtml(d), paperCartoonHtml(d), paperLettersHtml(d)]; }, esc: esc, wxIc: wxIc, el: el, md: md, ymd: ymd, faceHtml: faceHtml, loadJson: loadJson, saveJson: saveJson, saveKey: saveKey, careerKey: careerKey,
     PUNDITS: PUNDITS, punditCalls: punditCalls, pundGameTick: pundGameTick, pgKey: pgKey, matchOdds: matchOdds, winRates: winRates, winAt: winAt, psoOf: psoOf, winOddsFor: flOddsFor, mcIncKind: mcIncKind, mcIncMin: mcIncMin, strengths: strengths, myTeamName: myTeamName, seedOf: seedOf,
     cleanName: cleanName, boardGist: boardGist, cdReset: function () { CD_MEMO.k = ''; }, resKo: resKo, mcOurSubs: mcOurSubs, mcQsKey: mcQsKey, mcOver: mcOver, xferLearn: xferLearn, offersOf: offersOf, htDraw: htDraw, htDeep: htDeep, lateGear: lateGear, lateTable: lateTable, htXgLead: htXgLead, tieOf: tieOf, fmPath: fmPath, recentTransfers: recentTransfers, transferNewsHtml: transferNewsHtml, pendOut: pendOut, topDate: topDate, capPinSk: capPinSk, mcPreview: mcPreviewCard, coachAv: function () { return coachAv(); }, mcBitPos: mcBitPos, mcOrder: function (l, n, d) { var O = mcOrder(l, n, d || state.data); state.mcMenBy = state.mcMenBy || {}; (O.men || []).forEach(function (p) { if (p && p.name) state.mcMenBy[p.name] = p; }); return O; }, mcCardOpen: function (name, anchor) { mcCardOpen(name, anchor); }, ppOvRedraw: function () { try { if (state.data) ppTick(state.data); } catch (e) { } }, mcCondDrop: function (d, p, c) { return mcCondDrop(d || state.data, p, c); }, mcGkMan: function (d, p) { try { return mcGkMan(d || state.data, p); } catch (e) { return false; } }, mcMarkMt: mcMarkMt, mcMarkCopy: mcMarkCopy, mcOnAt: mcOnAt, formUse: formUse, compTier: compTier, rtClass: rtClass, popOn: popOn, popBusy: popBusy, clubLogo: clubLogo, pctText: pctText, playTone: playTone, toast: toast, bigMatchOf: bigMatchOf, openBigMatch: function (d) { try { openBigMatch(d || state.data); } catch (e) { } }, bigMatch: function (d) { return bigmOf(d); }, derbyName: derbyName, rivalOf: rivalOf, recordMatches: recordMatches, teamLogo: teamLogo, matchOn: matchOnNow, goalSound: function (k) { sbxGoalSound(k || sbxSkin()); }, uiSkin: function (id) { if (id != null) { try { localStorage.setItem('yagobi.uiskin', id || 'default'); } catch (e) { } UISK.fail = ''; } uiSkinApply(); return UISK.id; },   // ui-skin-v1 (mod-uiskin.js)
-    goalNote: goalNote, cancelledNote: cancelledNote, cancelledGoal: cancelledGoal, expiredGoalNote: expiredGoalNote,
+    goalNote, cancelledNote, cancelledGoal, expiredGoalNote, deckBuild, deckAll, deckId, renderDeck,
     goalSeqOn: function () { return goalSeqOn() && !ifPc('goal'); },
     get toon4Ready() { return !!(aiState.status && aiState.status.toon4Ready); },
     ovAllows: ovAllows,
