@@ -33,6 +33,11 @@ for (const edition of ['ai/SeasonRecapAI', 'basic/SeasonRecap']) {
   const fm = {'infm.only':'1','infm':'1','infm.pcs':',pp,'};
   assert.equal(keys(model({},fm),'all'),keys(first,'all')); // ignore stale FM status
   assert.equal(model({pp:false},fm).rest[0].where,'FM 연결 대기');
+  const nativeGoal = {...fm,'infm.pcs':',goal,','infm.only':'0'};
+  const goalState = live => model({goal:false},nativeGoal,live).rest.find(r=>r.key==='goal').where;
+  assert.equal(goalState({}),'FM 안에서 표시하도록 설정됨');
+  assert.equal(goalState({infm:true}),'FM 안에서 표시');
+  assert.equal(model({goal:false}).rest.find(r=>r.key==='goal').where,'꺼짐');
   assert.equal(keys(model({},fm,{infm:true}),'all'),'');
   assert.equal(keys(model({},{...fm,'infm.only':'0'},{infm:true}),'play'),'on,gslive');
 }
