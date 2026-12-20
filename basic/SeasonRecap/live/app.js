@@ -853,7 +853,7 @@
       try { var lmx = d.liveMatch && d.liveMatch.match; if (lmx && lmx.live && !lmx.done && labOn()) loadMod('subs', function () { loadMod('halftime'); }); } catch (e) { }
       try { var lm8 = d.liveMatch && d.liveMatch.match; if (lm8 && lm8.live && !lm8.done && v6On() && !(window.YG && window.YG.mods.desk8)) loadMod('desk8'); } catch (e) { }   // desk8-v1 ⑥: 교체 타이밍 보드 (매치센터 경기 중, 접힘)
       try { var held = document.body.classList.contains('celeb-held'), on = matchOnNow(); if (on !== held) { document.body.classList.toggle('celeb-held', on); if (!on && celebrateQueue.length && !celebrating) nextCelebration(); } } catch (e) { } // pop-ups open at kick-off step aside until full time
-      if (!H) try { var mdL = d.liveMatch && d.liveMatch.match; if (mdL && (mdL.live || mdL.done) && d.gameDate && (!d.club || mdL.home === d.club || mdL.away === d.club) && state.mdDone !== d.gameDate) { state.mdDone = d.gameDate; localStorage.setItem('yagobi.mddone.' + (d.career || d.club || ''), d.gameDate); } } catch (e) { }   // md-done-v2: noted on every read, whatever screen is open
+      if (!H) try { var mdL = d.liveMatch && d.liveMatch.match; if (mdL && (mdL.live || mdL.done) && d.gameDate && (!mdL.date || String(mdL.date).slice(0, 10) === String(d.gameDate).slice(0, 10)) && (!d.club || mdL.home === d.club || mdL.away === d.club) && state.mdDone !== d.gameDate) { state.mdDone = d.gameDate; localStorage.setItem('yagobi.mddone.' + (d.career || d.club || ''), d.gameDate); } } catch (e) { }   // md-done-v2: noted on every read, whatever screen is open
       try { ftWatch(d); } catch (e) { }   // ft-watch-v1
       try { lhFlush(); } catch (e) { }   // live-hold-v1
       try { announce(prev, d); } catch (e) { }
@@ -1677,7 +1677,7 @@
     // A match today: the match card goes across the top, so the small preview tile gives way to the league tiles.
     var nx0 = (d.next || [])[0], matchToday = !!(nx0 && nx0.date && d.gameDate && daysBetween(d.gameDate, nx0.date) === 0 && !d.liveMatch);
     var mdK = 'yagobi.mddone.' + (d.career || d.club || ''), mdLm = d.liveMatch && d.liveMatch.match;
-    if (mdLm && (mdLm.live || mdLm.done) && d.gameDate && (!d.club || mdLm.home === d.club || mdLm.away === d.club) && state.mdDone !== d.gameDate) { state.mdDone = d.gameDate; try { localStorage.setItem(mdK, d.gameDate); } catch (e) { } }
+    if (mdLm && (mdLm.live || mdLm.done) && d.gameDate && (!mdLm.date || String(mdLm.date).slice(0, 10) === String(d.gameDate).slice(0, 10)) && (!d.club || mdLm.home === d.club || mdLm.away === d.club) && state.mdDone !== d.gameDate) { state.mdDone = d.gameDate; try { localStorage.setItem(mdK, d.gameDate); } catch (e) { } }
     // ft-watch-v1: the final-whistle check moved to ftWatch() (runs on every read, whatever screen is open)
     if (matchToday || (mdLm && mdLm.done && nx0 && nx0.date && d.gameDate && daysBetween(d.gameDate, nx0.date) === 0)) { var mdSeen = state.mdDone;   // md-done-v3: also while FM is still on the full-time screens
     if (mdSeen == null) { try { mdSeen = state.mdDone = localStorage.getItem(mdK) || ''; } catch (e) { mdSeen = ''; } }
@@ -9609,9 +9609,10 @@
     if (d._nxHeld) for (const r of d.friendlies || []) {
       if (r?.date && (/^[WDL]$/.test(r.res) || (r.gf != null && r.ga != null))) played.add(key(r));
     }
+    // md-done-v4b (PC 12-20 Bolton day: the last match's finished read still sat in liveMatch and marked the NEXT match day as played) → a stale done read never counts.
     // md-done-v4 (PC 12-20: the played fixture stayed '오늘' in 경기 준비 ~1.5 FM days, the match-day popup came after the match): once the
     // live match is gone FM still lists it until its next day read; the day we saw our match live (md-done-v2 note) counts as played.
-    let mdd = ''; try { if (!(lm && !lm.done)) mdd = localStorage.getItem('yagobi.mddone.' + (d.career || d.club || '')) || ''; } catch (e) { }
+    let mdd = ''; try { if (!lm || (lm.done && (!lm.date || day(lm.date) === day(d.gameDate)))) mdd = localStorage.getItem('yagobi.mddone.' + (d.career || d.club || '')) || ''; } catch (e) { }
     const gone = g => g?.date && ((mdd && day(mdd) === day(g.date) && day(d.gameDate) >= day(mdd)) || played.has(key(g)) ||
       (fin && day(lm.date || d.gameDate) === day(g.date) &&
         [lm.home,lm.away].some(t => t === g.opp || sameTeam(t,g.opp))));
