@@ -1,5 +1,5 @@
 /* 📺 야고비 중계 노트 (pnote-v1 → note-v2, jacob 2026-12-05/06). Lab switch 'yagobi.lab.pnote', default OFF.
-   Runs only in its own window over FM ("?overlay=1&note=1"): one small broadcast-style card at a time, flush to the top
+   Separate FM window ("?overlay=1&note=1"): one small card at a time, flush to the top
    edge of FM's picture, centred; it fades out like the 비서 (jacob: "떳다가 흐려지는건어때 비서말처럼"), or stays (항상).
    · What: situation cards first (our goal → 득점왕 레이스 / 시즌 몇 호골 / 순위, their goal → 실점한 경기 성적, sub → that
      player's record, 경고 · 퇴장, early 상대 전적 · 라이벌, 42′ 전반 요약, late 체력 · 다음 경기…), otherwise a random card

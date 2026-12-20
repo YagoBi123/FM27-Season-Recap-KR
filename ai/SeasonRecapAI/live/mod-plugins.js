@@ -1,6 +1,5 @@
-/* Yagobi v5.17 — 🔌 플러그인 점검: the BepInEx plugins folder and this session's BepInEx log, read by the mod.
-   A badge per plugin (정상 · 경고 · 오류 · 꺼짐), notes from the log, and one-click off/on (after a confirm).
-   Turning a plugin off renames its DLL to .dll.off; it takes effect the next time FM27 starts. */
+/* v5.17 플러그인 점검. Reads BepInEx files and this session's log.
+   After confirmation, a DLL renamed to .dll.off is disabled at the next FM launch. */
 (function () {
   'use strict';
   var Y = window.YG; if (!Y) return;

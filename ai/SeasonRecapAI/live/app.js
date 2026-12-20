@@ -1925,6 +1925,7 @@ pts.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="'+(i===pts.length-1?4.3:3.3
     v.classList.toggle('ib',ink6&&html.includes('class="ib-side"'));
     if(ink6&&d.hasCrest)html=html.replaceAll('src="/img/crest"','src="'+esc(logoSrc(null,d.club))+'"');
     setView(v, html); try { homeKsPlace(v, d); } catch (e) { }
+    observeMonthFace(v);
     if (v._yagobiSame && state.nowWH === wh) return; state.nowWH = wh;
     try { homeTblFold(v, d); } catch (e) { } try { xlApply(v, d); } catch (e) { } try { homeLowFold(v); } catch (e) { } try { homeCkFill(v); } catch (e) { } if(ink6)requestAnimationFrame(inkLogos);else{try {homeTblFill(v)}catch(e){}fitMidCol();setTimeout(fitMidCol,450)}
     [].forEach.call(v.querySelectorAll('#predTabs button'), function (b) { b.onclick = function () { state.predTab = b.getAttribute('data-t'); renderNow(state.data); }; });
@@ -4515,6 +4516,22 @@ pts.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="'+(i===pts.length-1?4.3:3.3
     ck.before(c);
     try{v6Unemoji(c)}catch{}
   }
+  // The monthly leader may be a full page below the fold and point at a large face pack.
+  function observeMonthFace(v) {
+    const face=v.querySelector('img[data-month-face]');
+    if(v._monthFace===face)return;
+    v._monthIO?.disconnect();
+    v._monthIO=null;
+    v._monthFace=face;
+    if(!face||face.hasAttribute('src'))return;
+    const io=new IntersectionObserver(rows=>{
+      if(!rows.some(r=>r.isIntersecting))return;
+      io.disconnect();
+      if(face.isConnected)face.src=face.dataset.monthFace;
+    },{rootMargin:'32px 0px'});
+    v._monthIO=io;
+    io.observe(face);
+  }
   function monthCard(d) {
     var [m, prev] = d.months || [], p = m && monthMvp(m);
     if (!p) return '';
@@ -4528,7 +4545,7 @@ pts.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="'+(i===pts.length-1?4.3:3.3
       + (a ? row(a, label + ' 최다 도움', a.assists + '개') : '')
       + (last ? row(last, esc(monthLabel(prev)) + ' 평점 1위', num(last.rating, 2)) : '');
     return '<div class="card motm h4-month"><h3>' + label + ' 평점 1위<small>' + (m.current ? '집계 중 · ' : '') + (p.apps >= 2 ? 2 : 1) + '경기 이상 출전' + (note ? ' · ' + note : '') + '</small></h3>'
-      + '<div class="motm-main" data-pid="' + esc(name) + '" title="' + esc(name) + '">' + faceHtml(p.id, name, 'motm-face') + '<div><b>' + esc(name) + '</b><span>' + p.apps + '경기'
+      + '<div class="motm-main" data-pid="' + esc(name) + '" title="' + esc(name) + '">' + faceHtml(p.id, name, 'motm-face').replace(' src="',window.IntersectionObserver?' data-month-face="':' src="') + '<div><b>' + esc(name) + '</b><span>' + p.apps + '경기'
       + (p.goals == null ? '' : ' · ' + p.goals + '골') + (p.assists == null ? '' : ' ' + p.assists + '도움') + (p.minutes == null ? '' : ' · ' + num(p.minutes) + '분') + '</span></div>' + rtChip(p.rating, true) + '</div>'
       + (rows ? '<div class="motm-side ms3">' + rows + '</div>' : '') + '</div>';
   }

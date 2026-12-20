@@ -1,4 +1,4 @@
-/* 6.1 • scoped to enhanced surfaces. The v6 shell, skins and live board stay independent. */
+/* 6.1 surfaces */
 body.v6 .g61-surface{--g61-ink:var(--ink,#eef2f8);--g61-muted:var(--muted,#aebacb);--g61-panel:var(--panel,#151a21);--g61-soft:var(--soft,#222833);--g61-line:var(--line,#354050);--g61-radius:10px;--g61-a:#ffc462;--g61-b:#89c5ff;--g61-g:#68dfb5;--g61-r:#ff9489}
 html[data-uiskin="pixel-town"] body.v6 .g61-surface{--g61-radius:1px;--g61-a:#ffe177;--g61-b:#91d9fe;--g61-g:#81e2ae;--g61-r:#ff9d90}
 html[data-theme="light"] body.v6 .g61-surface{--g61-a:#904700;--g61-b:#175495;--g61-g:#146642;--g61-r:#a22632}
