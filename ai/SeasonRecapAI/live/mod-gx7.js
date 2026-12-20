@@ -1,26 +1,27 @@
 /* GX7 · read-only views. Requested through loadMod only on demand. */
-(function (Y) {
-  'use strict';
-  if (!Y || !Y.mods || Y.mods.gx7) return;
-  var api = {};
-  function esc(value) {
-    return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
-      return ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[c];
-    });
-  }
-  function valid(n) {
-    return (typeof n === 'number' || (typeof n === 'string' && n.trim() !== '')) && Number.isFinite(+n);
-  }
-  function fmt(n, digits) {
-    return valid(n) ? (+n).toFixed(digits || 0).replace(/\B(?=(\d{3})+(?!\d))/g, ',') : '–';
-  }
-  function blank(message) { return '<div class="gx7 gx7-empty">' + esc(message) + '</div>'; }
-  function cap(kicker, title, right) {
-    return '<div class="gx7-cap"><div><small>' + esc(kicker) + '</small><b>' + esc(title) +
-      '</b></div>' + (right ? '<div class="gx7-side">' + right + '</div>' : '') + '</div>';
-  }
-  function foot(a, b) {
-    return '<div class="gx7-foot"><span>' + esc(a) + '</span>' + (b ? '<span>' + esc(b) + '</span>' : '') + '</div>';
+(function(Y){
+'use strict';
+function fmtPos642(p){return window.YG.fm642 ? window.YG.fm642(p):p;}
+if(!Y || !Y.mods || Y.mods.gx7)return;
+var api ={};
+function esc(value){
+return String(value == null ? '':value).replace(/[&<>"']/g,function(c){
+return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];
+});
+}
+function valid(n){
+return(typeof n === 'number' ||(typeof n === 'string' && n.trim()!== ''))&& Number.isFinite(+n);
+}
+function fmt(n,digits){
+return valid(n)?(+n).toFixed(digits || 0).replace(/\B(?=(\d{3})+(?!\d))/g,','):'–';
+}
+function blank(message){return '<div class="gx7 gx7-empty">' + esc(message)+ '</div>';}
+function cap(kicker,title,right){
+return '<div class="gx7-cap"><div><small>' + esc(kicker)+ '</small><b>' + esc(title)+
+'</b></div>' +(right ? '<div class="gx7-side">' + right + '</div>':'')+ '</div>';
+}
+function foot(a,b){
+return '<div class="gx7-foot"><span>' + esc(a) + '</span>' + (b ? '<span>' + esc(b) + '</span>' : '') + '</div>';
   }
   var css = `
 .gx7 {
@@ -183,7 +184,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       function check(p, injury) {
         const metric = injury ? rate('컨디션', p.cond) : (mins(p) >= 0 ? '출전 ' + fmt(p.minutes) + '분' : '');
         const extra = injury ? rate('감각', p.sharp) : (p.wageShown === true && p.wageText ? '주급 ' + p.wageText : '');
-        return '<div class="lr-check"><span>' + esc(p.pos) + '</span>' + name(p) +
+        return '<div class="lr-check"><span>' + esc(fmtPos642(p.pos)) + '</span>' + name(p) +
           '<span>' + esc(metric) + '</span><span>' + esc(extra) + '</span></div>';
       }
       const checks = card('TEAM SHEET', '오늘의 점검', '선수단 ' + roster.length + '명',
@@ -728,7 +729,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
           where + ' 승률</div>' + totals + (venue.length ? '<div class="lrs-results">' +
           venue.slice(-5).map(score).join('') + '</div>' : '') + grade(home, core, venue) + '</div>';
       }
-      return '<div class="lr-card lr-sides" data-go="records" role="button" tabindex="0" title="기록실에서 보기">' +
+      return '<div class="lr-card lr-sides" data-go="records" role="button" tabindex="0" title="분석실에서 보기">' +
         lrCap('HOME / AWAY', '홈 요새 · 원정 군단', '전체 대회') +
         '<div class="lrs-body">' + column('home') + column('away') + '</div></div>';
     }
@@ -812,28 +813,6 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
         '<span>' + (move || '월별 상세 보기 ›') + '</span></div></div>';
     }
     // 1104 · Count other teams, not matches. Do not infer anything from a partial table.
-    function lrCluster(rows, s) {
-      if (!rows) return '';
-      const pts = +s.points, other = rows.filter(r => !r.mine && Math.abs(r.points - pts) <= 3);
-      const unequal = other.some(r => +r.played !== +s.played);
-      const lo = Math.max(pts-3, Math.min(0, ...rows.map(r => +r.points)));
-      const hi = Math.min(pts+3, Math.max(pts, ...rows.map(r => Math.max(3*r.played,+r.points))));
-      const bins = Array.from({length:hi-lo+1}, (_, i) => ({p:i+lo, teams:[]}));
-      for (const row of other) bins[row.points-lo].teams.push(row.pos + '위 ' + row.team + ' (' + row.played + '경기)');
-      const peak = Math.max(...bins.map(b => b.teams.length));
-      const plot = bins.map(({p, teams}) => {
-        const n = teams.length, tip = p + '점 · ' + n + '팀' + (n ? ' · ' + teams.join(', ') : '');
-        return '<div class="' + (p === pts ? 'lr-equal' : p < pts ? 'lr-below' : 'lr-above') +
-          '" role="img"' + (n ? ' tabindex="0"' : '') + ' aria-label="' + esc(tip) + '" title="' + esc(tip) + '"><span>' +
-          (peak > 4 ? (n ? '<b>' + n + '</b>' : '') : '<i></i>'.repeat(n)) + '</span><b>' + p + '</b></div>';
-      }).join('');
-      return '<div class="lr-card lr-cluster">' + lrCap('POINTS CLUSTER','승점 3점 이내') +
-        '<div class="lr-total"><strong>' + other.length + '<em>팀</em></strong>' +
-        '<div>우리 팀 제외<b>' + pts + '점 동률 ' + bins[pts-lo].teams.length + '팀</b></div>' +
-        '<span>동률 <i></i></span></div><div class="lr-bins">' + plot + '</div>' +
-        '<div class="lr-key">' + (unequal ? '경기 수 다름' : '승점 ' + lo + '~' + hi + '점 구간') +
-        '　·　' + (peak > 4 ? '숫자는 팀 수' : '점 1개당 1팀') + '</div></div>';
-    }
     // 1106 · Only prune direct summary children rendered above. Preserve sibling content,
     // including pre-season/capsule links, the rival widget and all season view controls.
     function lrDetail(template, original, complete, venues, weather) {
@@ -889,13 +868,20 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       } catch (_) { /* Retain supplied venue records if match history is unavailable. */ }
       const sides = lrSides(d, games);
       const weather = lrWeather(d, games);
-      const cards = [lrClub(d, rows, old), sides, weather, lrCluster(rows, d.status)];
-      const top = '<div class="lr-grid lr-n' + cards.filter(Boolean).length + '">' + cards.join('') + '</div>';
-      const squad = (Array.isArray(d.squad) ? d.squad : []).filter(p => p && p.name);
+      const cards = [sides, weather];
+      const top = !cards.some(Boolean) ? '' : '<div class="lr-grid lr-n' + cards.filter(Boolean).length + '">' + cards.join('') + '</div>';
       const detail = lrDetail(template, original, rows, sides, weather);
-      return '<section class="gx7 gx7-today lr-desk">' + lrMast(d, d.status, ppg) + top + lrBoards(squad) +
-        (detail ? '<details class="gx7-aux"><summary>시즌 상세 펼쳐보기</summary>' + detail + '</details>' : '') + '</section>';
+      return '<section class="gx7 gx7-today lr-desk">' + top + '<details class="gx7-aux"><summary>시즌 상세 · 선수단 점검</summary>' + '<div data-b1-details></div>' + detail + '</details>' + '</section>';
     }
+    // The collapsed lower boards do not contribute to the first frame.
+    document.addEventListener('toggle',function(ev){
+      const details=ev.target;
+      if(!details.open || !details.matches('#view-now .gx7-aux'))return;
+      const box=details.querySelector('[data-b1-details]'), d=Y.state.data;
+      if(!box || !d?.status || box.firstChild)return;
+      const squad=(d.squad||[]).filter(p=>p && p.name);
+      box.innerHTML=lrMast(d,d.status,d.status.ppg)+lrBoards(squad);
+    },true);
     // A single delegated handler, installed once with the module. Clicks still use data-go.
     document.addEventListener('keydown', function (e) {
       if (e.defaultPrevented || e.repeat || (e.key !== 'Enter' && e.key !== ' ')) return;
@@ -995,7 +981,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       var body = rows.map(function (r, i) {
         return '<tr class="click" data-pid="' + esc(r.name) + '"><td><span class="player"><span class="gx-idx">' + (i + 1) +
           '</span>' + face(r.id, r.name) + '<span class="gx-name" title="' + esc(r.name) + '">' + esc(r.name) +
-          '</span><em class="pmeta">' + esc(r.pos) + '</em></span></td>' + cols.map(function (c, j) {
+          '</span><em class="pmeta">' + esc(fmtPos642(r.pos)) + '</em></span></td>' + cols.map(function (c, j) {
           var p = cells[i][j], sample = c.pct || c.minN;
           var hi = p.rank && p.x > 0 && p.x >= best[j];
           var tip = c.minN ? c.minN[2] + ' ' + c.minN[1] + '회 이상' : '상대 유효슈팅 수 미제공';
@@ -1094,7 +1080,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       return '<div class="gx2-r gx2-head"><span>선수 / 출전 시간</span><span class="gx2-axis">' + labels + '</span><span>' + metric.code + '</span><span>' + metric.unit + '</span><span>차이</span></div>' +
         rows.map(function (z, i) {
           return '<button type="button" class="gx2-r" title="' + tip(z, metric) + '" data-puid="' + esc(z.id) + '" data-pid="' + esc(z.name) + '"><span class="gx2-player"><em>0' + (i+1) + '</em><b>' + esc(z.name) +
-            '</b><small>' + (z.pos ? esc(z.pos) + ' · ' : '') + fmt(z.m) + '분' + extra(z, metric) + '</small></span>' +
+            '</b><small>' + (z.pos ? esc(fmtPos642(z.pos)) + ' · ' : '') + fmt(z.m) + '분' + extra(z, metric) + '</small></span>' +
             '<svg aria-hidden="true">' + lines + '<line x1="5%" x2="95%" y1="36" y2="36" stroke="var(--gx-line)"/><line x1="' + x(z.x) + '" x2="' + x(z.y) + '" y1="36" y2="36" stroke="var(--gx-acc)" stroke-width="2.5"/>' +
             '<circle cx="' + x(z.x) + '" cy="36" r="5" fill="var(--gx-panel)" stroke="var(--gx-ink)" stroke-width="2"/><circle cx="' + x(z.y) + '" cy="36" r="6" fill="var(--gx-acc)" stroke="var(--gx-panel)"/></svg>' +
             '<span>' + fmt(z.x, 2) + '</span><b class="gx2-goal">' + fmt(z.y) + '</b><span class="' + tone(z.d) + '">' + (z.d > 0 ? '▲ ' : '▼ ') + signed(z.d) + '</span></button>';

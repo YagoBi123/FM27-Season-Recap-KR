@@ -49,11 +49,20 @@ function strip(s) {
   for(const t of tokens){
     if(t.start>pos){
       const gap=s.slice(pos,t.start);
-      changes.push([pos,t.start,/[\r\n\u2028\u2029]/.test(gap)?'\n':' ']);
+      // Punctuation delimits tokens without a space. Keep ASI boundaries and check token identity below.
+      const tight=/[,;:(){}\[\]]/.test(s[pos-1]||'') || /[,;:(){}\[\]]/.test(s[t.start]||'');
+      changes.push([pos,t.start,/[\r\n\u2028\u2029]/.test(gap)?'\n':tight?'':' ']);
     }
     pos=t.end;
   }
-  return rewrite(s,changes).trim()+'\n';
+  const lean=rewrite(s,changes).trim()+'\n';
+  let i=0;
+  parse(lean,{onToken(t){
+    const prev=tokens[i++];
+    assert(prev && prev.type===t.type && s.slice(prev.start,prev.end)===lean.slice(t.start,t.end),'token drift');
+  }});
+  assert.equal(i,tokens.length);
+  return lean;
 }
 function prune(s,debug){
   const body=block(s), funcs=new Map();

@@ -141,7 +141,7 @@
     "c9e4fa87160a3dc1": "game, training and records · toggle var t = e.target; if (t && t.classList && t.class",
     "e2a4714fbdc917e4": "game, training and records · document.addEventListener('change', function (e) { var t",
     "b83ba1677c7aafe9": "game, training and records · change var b = e.target.closest && e.target.closest('sel",
-    "383fe809f0768c17": "game, training and records · document.addEventListener('click', function (e) { if (!e",
+    "8ed0d5724420402e": "game, training and records · document.addEventListener('click', function (e) { if (!e",
     "12de438947eea437": "game, training and records · click var r = e.target.closest && e.target.closest('[dat",
     "15163d07ba1a1758": "game, training and records · click var b = e.target.closest && e.target.closest('[dat",
     "4c99bbf691b0c78b": "game, training and records · click if (e.target.closest && e.target.closest('[data-lr",
