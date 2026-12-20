@@ -162,7 +162,7 @@ namespace SeasonReview
                 v.HeaderH = (P4BandH + 4) * u;
                 return;
             }
-            board.style.backgroundColor = new StyleColor(_ppLook.Bg);
+            board.style.backgroundColor = new StyleColor(CfgBg(_ppLook.Bg, "pp"));
             P4Border(board, u, _ppLook.Border);
             board.style.borderLeftWidth = 4f * u;
             board.style.borderTopWidth = (cast ? 3f : 1f) * u;
@@ -1040,7 +1040,6 @@ namespace SeasonReview
 
         private void P4RowColour(Pp4Row r)
         {
-            r.Root.style.opacity = P4Stock && r.Dim == true ? .65f : 1f;
             if (_ppLook.Family)
             {
                 var cue = r.Tile.Cue;
@@ -1060,12 +1059,12 @@ namespace SeasonReview
                 if (r.Hot || r.Expanded == true) fill = P4Hover;
                 r.Root.style.backgroundColor = new StyleColor(fill);
                 r.Root.style.borderLeftColor = new StyleColor(r.Expanded == true ? P4Selected : Color.clear);
-                if (r.Name != null) r.Name.style.color = new StyleColor(P4Ink);
+                if (r.Name != null) r.Name.style.color = new StyleColor(r.Dim == true ? P4Muted : P4Ink);
                 return;
             }
             var bg = r.Hot || r.Expanded == true ? _ppLook.Cell : r.Even ? _ppLook.Bg
                 : Color.Lerp(_ppLook.Bg, _ppLook.Text, .025f);
-            if (high) bg = Color.Lerp(bg, P4Lead, _ppLook.Light ? .10f : .12f);
+            if (high) bg = Color.Lerp(bg, P4Lead, .065f);
             r.Root.style.backgroundColor = new StyleColor(bg);
             r.Root.style.borderLeftColor = new StyleColor(r.Expanded == true ? _ppLook.ResolveClubEdge(_ppAppliedBandPal.Left) : bg);
             if (r.Name != null) r.Name.style.color = new StyleColor(r.Dim == true ? _ppLook.Dim : _ppLook.Text);

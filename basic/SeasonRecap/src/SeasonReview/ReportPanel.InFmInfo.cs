@@ -609,8 +609,7 @@ namespace SeasonReview
         private InFmLook ResolveInfoLookB()
         {
             if (_partsOn && _activeTopPart != TopPartKind.None) return TopPartLook;
-            bool customSet = (_setsOn || _sevenId != null) && !string.Equals(_setsActiveId, "muk", StringComparison.OrdinalIgnoreCase);
-            return GroundInfo ? InFmLook.FamilyById("g") : customSet ? _igLook : Set51.Standard;
+            return InfoPalette(PieceLook("top"));
         }
 
         private static void SetInfoPageMark(VisualElement mark, InFmLook look, int page, int index)

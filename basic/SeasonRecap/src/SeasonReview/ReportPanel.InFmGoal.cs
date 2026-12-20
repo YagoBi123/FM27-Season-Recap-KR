@@ -189,7 +189,8 @@ namespace SeasonReview
             Plugin.L.LogInfo($"In-FM infmset (lab) last minute: checks {_infmCfgChecks} ({_infmCfgTicks * 1e6 / f / Math.Max(1, _infmCfgChecks):0} µs each), frames {frames:0}, our work avg {_infmCfgTicks * 1e6 / f / frames:0.00} µs/frame.");
             _infmCfgLogAt = now; _infmCfgFrame0 = Time.frameCount; _infmCfgTicks = _infmCfgChecks = 0;
         }
-        private static Color CfgBg(Color bg, string piece) => InFmCfg.HasJson ? new Color(bg.r, bg.g, bg.b, Mathf.Clamp01(bg.a * InFmCfg.AlphaFactor(piece))) : bg;
+        // Keep labels legible even against white stands or a black pitch boundary.
+        private static Color CfgBg(Color bg, string piece) => InFmCfg.HasJson ? new Color(bg.r, bg.g, bg.b, Mathf.Clamp(bg.a * InFmCfg.AlphaFactor(piece), .93f, 1f)) : bg;
         private Button _igClose;
         private Il2CppSystem.Action _igCloseHandler;
         private readonly List<object> _igHover = new();
@@ -1434,7 +1435,8 @@ namespace SeasonReview
             bool top = prev.Top != next.Top || (changed && PieceStock("top"));
             bool capChanged = prev.Cap != next.Cap || (groundChanged && PieceStock("cap"));
             if (top || capChanged) RefreshPushLook(top, capChanged);
-            if (_infoObject != null && (groundChanged || (_familyId == "g" && prev.Top != next.Top)))
+            if (prev.Top != next.Top && _barObject != null) HideInFmBar("board palette");
+            if (_infoObject != null && (groundChanged || prev.Top != next.Top))
                 HideInFmInfo("ground light"); // rebuild via the existing queue, preserving saved placement
             if (prev.Pp != next.Pp || (changed && PieceStock("pp"))) RefreshPpLook();
             if (prev.Scorer != next.Scorer) RefreshScorerLook();

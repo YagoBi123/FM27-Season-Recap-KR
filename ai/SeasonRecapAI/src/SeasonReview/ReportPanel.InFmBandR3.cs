@@ -311,6 +311,9 @@ namespace SeasonReview
                     BandRect(_igBandHero, midX - wordW * .5f, midY - wordH * .5f, wordW, wordH);
                     _igBandHero.style.fontSize = 58 * u;
                 }
+                // Preserve the chosen A–G artwork and the opponent / VAR edge.
+                if (!s.Special && _sevenId != null && PieceId("goal") == _sevenId)
+                    v.Plate.style.borderBottomColor = new StyleColor(_sevenLook.Accent);
             }
             LayoutBandTypeR3();
         }

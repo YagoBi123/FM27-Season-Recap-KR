@@ -494,6 +494,10 @@ namespace SeasonReview
             if (on.HasValue)
             {
                 var pc = QuickChild(pieces, id);
+                // An explicit enable must also leave the FM-only board preset.
+                if (id == "bar" && on.Value && fields.TryGetValue("board", out var board)
+                    && board.ValueKind == JsonValueKind.String && board.GetString()?.Trim().ToLowerInvariant() is "fm" or "off" or "none")
+                    fields["board"] = JsonSerializer.SerializeToElement("band");
                 pc["on"] = JsonSerializer.SerializeToElement(on.Value);
                 pieces[id] = JsonSerializer.SerializeToElement(pc);
             }

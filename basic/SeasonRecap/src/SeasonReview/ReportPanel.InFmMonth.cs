@@ -206,7 +206,7 @@ namespace SeasonReview {
                 _moFaceBox.style.borderTopColor = _moFaceBox.style.borderBottomColor = new StyleColor(look.Accent);
             _moBadgeLbl.text = NoEmoji(s.Badge); _moTitleLbl.text = NoEmoji(s.Title); _moClubLbl.text = NoEmoji(s.Club);
             _moK1K.text = s.Kpi1K; _moK1V.text = NoEmoji(s.Kpi1V); _moK2K.text = s.Kpi2K; _moK2V.text = NoEmoji(s.Kpi2V); _moK3K.text = s.Kpi3K; _moK3V.text = NoEmoji(s.Kpi3V);
-            _moK3V.style.color = new StyleColor(s.DeltaTone > 0 ? (standard ? Set51.Mint : PpGreen) : s.DeltaTone < 0 ? look.CancelEdge : look.Accent);
+            _moK3V.style.color = new StyleColor(s.DeltaTone > 0 ? (standard ? Set51.Mint : look.Assist) : s.DeltaTone < 0 ? look.CancelEdge : look.Accent);
             _moHeroRole.text = s.HeroRole; _moHeroName.text = NoEmoji(s.HeroName); _moHeroSub.text = NoEmoji(s.HeroSub);
             _moFaceInitial.text = s.HeroName.Length > 0 ? s.HeroName.Substring(0, 1) : "★";
             _moR1K.text = s.Row1K; _moR1V.text = NoEmoji(s.Row1V); _moR2K.text = s.Row2K; _moR2V.text = NoEmoji(s.Row2V); _moFootLbl.text = NoEmoji(s.Foot);

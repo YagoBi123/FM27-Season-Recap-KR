@@ -857,7 +857,7 @@ namespace SeasonReview
                 if (cTone != _ppCondTier[r])
                 {
                     _ppCondTier[r] = cTone;
-                    _ppCond[r].style.color = new StyleColor(cTone == 4 ? _ppLook.CancelEdge : cTone == 3 ? PpCardRed : cTone == 2 ? PpRedRing : P4Stock ? PpFitNumCol : _ppLook.Text);
+                    _ppCond[r].style.color = new StyleColor(cTone >= 2 ? (P4Stock ? PpRedRing : _ppLook.CancelEdge) : P4Stock ? PpFitNumCol : _ppLook.Text);
                 }
             }
 

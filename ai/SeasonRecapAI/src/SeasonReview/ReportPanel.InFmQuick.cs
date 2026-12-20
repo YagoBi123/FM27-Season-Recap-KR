@@ -75,7 +75,7 @@ namespace SeasonReview
             for (int i = 0; i < QuickItems.Length; i++)
             {
                 string id = QuickItems[i].Id;
-                if (json ? InFmCfg.PieceOn(id) : QuickLegacy(id)) bits |= 1 << i;
+                if (id == "bar" ? BarShown : json ? InFmCfg.PieceOn(id) : QuickLegacy(id)) bits |= 1 << i;
             }
             int look = Array.IndexOf(QuickIdsLook, InFmCfg.GoalLook);
             if (look < 0) look = 4;
@@ -255,7 +255,11 @@ namespace SeasonReview
             if (Screen.width < 480 || Screen.height < 300) return;
             var q = _quick = new QuickView { ScreenW = Screen.width, ScreenH = Screen.height,
                 Session = OverlayMatchSerial, K = PpPanelScale() };
-            q.U = Mathf.Min(Mathf.Clamp(q.ScreenH / 819f, 1f, 1.45f), (q.ScreenW * .25f - 12f) / 322f) / q.K;
+            // High DPI can leave only 853 × 480 logical pixels. Keep the smallest label at
+            // 11 px when the expanded panel fits between the two protected match strips.
+            float fit = Mathf.Min((q.ScreenW - 12f) / 322f, (q.ScreenH * .89f - 5f) / 342f);
+            float column = Mathf.Max(Mathf.Min(.96f, fit), (q.ScreenW * .25f - 12f) / 322f);
+            q.U = Mathf.Min(Mathf.Clamp(q.ScreenH / 819f, 1f, 1.45f), column) / q.K;
             float u = q.U;
             var (host, root, _) = CreateDocument(OwnName + "InFmQuick", 3.1f, out var settings);
             q.Host = host; q.Settings = settings;
@@ -383,7 +387,7 @@ namespace SeasonReview
 
         // Track the resolved PP rectangle using the mover, not a layout query in Update.
         // Reserve the whole top band for FM's score/time and match controls. Width is
-        // bounded to a quarter screen, so a half-width PP always leaves one free side.
+        // normally a quarter screen. Try above or below a centred PP at narrow widths.
         private void QuickPpMoved(float x, float y, float w, float h)
         {
             var old = _quickPpBounds;

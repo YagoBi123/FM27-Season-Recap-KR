@@ -9,6 +9,8 @@ namespace SeasonReview
         // Resolved on the settings poll. No file reads, parsing or textures on this path.
         internal static InFmLook Seven(string id) => id switch
         {
+            "ink-seven" => new(id, 0x131414, 0x20211F, 0x2B2C29, 0x49483F, 0xFCF7E9, 0xDED9CB, 0xC5BFAE, 0xEFC477, 0xA8DCC4, 0xFF9B89, 3f, false),
+            "pixel-town" => new(id, 0x1C1530, 0x281B3A, 0x362953, 0x655884, 0xFFF9EE, 0xE8DFF7, 0xCABAE0, 0xFFE177, 0x91E7DB, 0xFF9FAD, 0f, false),
             "split-time" => new(id, 0x14215E, 0x192766, 0x1A2871, 0x5869B8, 0xF6FBFF, 0xD1E1ED, 0xA8BAE1, 0xFF997B, 0xA3F2E2, 0xFF8D9C, 2f, false),
             "season-pass" => new(id, 0x123936, 0x134C46, 0x16332F, 0x4A7366, 0xFFF8E8, 0xD1E1D8, 0xB3CBC2, 0xFFCC72, 0x9DE4C0, 0xFF9283, 12f, false),
             "claude-classic" => new(id, 0x171717, 0x292620, 0x232323, 0x4F4E49, 0xEDEDED, 0xCCCCCC, 0xB4B4B4, 0xF5B849, 0x8CD6B0, 0xF09587, 6f, false),
@@ -16,6 +18,8 @@ namespace SeasonReview
         };
         internal static Color SevenMark(string id) => Hex(id switch
         {
+            "ink-seven" => 0x684F29,
+            "pixel-town" => 0x644393,
             "split-time" => 0x465DED,
             "season-pass" => 0x19695F,
             "claude-classic" => 0x705322,
@@ -38,7 +42,7 @@ namespace SeasonReview
         private static string SevenTheme(string id) => id switch
         {
             "legacy" => null,
-            "split-time" or "season-pass" or "claude-classic" => id,
+            "split-time" or "season-pass" or "claude-classic" or "ink-seven" or "pixel-town" => id,
             _ => "yagobi-seven"
         };
 
@@ -286,7 +290,7 @@ namespace SeasonReview
                 | (_moVisible ? 1 << 20 : 0) | (toast ? 1 << 21 : 0);
             for (int i = 0; i < _ipSlots.Length; ++i)
                 if (_ipSlots[i] is { Visible: true, PpDocked: false }) mask |= 1 << (14 + i);
-            var chat = (mask & 48) != 0 ? LiveServer.ChatBounds : null;
+            var chat = mask != 0 ? LiveServer.ChatBounds : null;
             if (_sevenMask != mask || _sevenChat != chat) { _sevenMask = mask; _sevenChat = chat; DirtySeven(); }
             if (_sevenPass == 0) return;
             if (_sevenReserved == null) { _sevenPass = 0; return; }
@@ -306,7 +310,7 @@ namespace SeasonReview
                 _mvPk.ReserveSeven(this, _pkVisible, true, w, h, gap);
                 // The subcard owns its bounded obstruction scan. Do not fight it with a second transform.
                 _mvSub.ReserveSeven(this, _subVisible && !_subWaitingForDrag, true, w, h, gap);
-                // Limit this temporary obstacle to the goal, scorer and its race.
+                // Keep the current chat lease for all movable pieces, including captions and info.
                 _sevenChatIndex = -1;
                 if (chat is { Fresh: true })
                 {
@@ -324,10 +328,6 @@ namespace SeasonReview
 
                 if (_sevenChatIndex >= 0)
                 {
-                    // At most two placed boxes follow the temporary reservation.
-                    for (int i = _sevenChatIndex + 1; i < _sevenCount; ++i) _sevenReserved[i - 1] = _sevenReserved[i];
-                    --_sevenCount;
-                    _sevenChatIndex = -1;
                     if (_scorerShowing && _mvScorer.SevenShelved && _fjView is { Compact: false }
                         && !ScorerFolded && !_mvScorer.Placing)
                     {

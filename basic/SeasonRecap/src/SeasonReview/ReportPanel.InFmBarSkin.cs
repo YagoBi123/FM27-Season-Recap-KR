@@ -110,7 +110,7 @@ namespace SeasonReview
         private InFmLook ResolveBarSkinLook(string skin)
         {
             var baseLook = TopPartLook;
-            bool customSet = ((_setsOn || _sevenId != null) && !string.Equals(_setsActiveId, "muk", StringComparison.OrdinalIgnoreCase)) || (_partsOn && _activeTopPart != TopPartKind.None);
+            bool customSet = !PieceStock("top") || (_partsOn && _activeTopPart != TopPartKind.None);
             if (skin == "led")
             {
                 return customSet && baseLook.Light ? baseLook
@@ -261,7 +261,7 @@ namespace SeasonReview
                 _sbHomeWing.Add(hCrest);
 
                 _sbScorePill.style.marginLeft = _sbScorePill.style.marginRight = new StyleLength(slim ? 8f : 10f);
-                Color spBg = slim ? Color.clear : ribbon ? Pc(10, 20, 46) : split ? Pc(8, 228, 132) : wings ? Pc(24, 9, 36) : led ? Pc(18, 13, 4) : sk == "band" ? Pc(18, 18, 18, 0.98f) : look.CloseBg;
+                Color spBg = slim ? Color.clear : ribbon ? Pc(10, 20, 46) : split ? Pc(8, 228, 132) : wings ? Pc(24, 9, 36) : led ? Pc(18, 13, 4) : sk == "band" && !look.Light ? Pc(18, 18, 18, 0.98f) : look.CloseBg;
                 if (family && !slim) spBg = split ? Set51.Mint : Set51.Ink;
                 _sbScorePill.style.backgroundColor = new StyleColor(spBg);
                 if (!slim)
@@ -281,7 +281,7 @@ namespace SeasonReview
             }
 
             _barClockPill = new VisualElement { pickingMode = PickingMode.Ignore }; _barClockPill.style.flexDirection = FlexDirection.Row; _barClockPill.style.alignItems = new StyleEnum<Align>(Align.Center);
-            Color clkBg = slim ? Color.clear : split ? Pc(246, 248, 252, 0.98f) : underClock ? Pc(18, 12, 30, 0.96f) : paper ? Pc(226, 217, 200) : sk == "stack" ? new Color(edge.r, edge.g, edge.b, 0.16f) : look.CloseBg;
+            Color clkBg = slim ? Color.clear : split ? Pc(246, 248, 252, 0.98f) : underClock ? Pc(18, 12, 30, 0.96f) : paper && look.Light ? Pc(226, 217, 200) : sk == "stack" ? new Color(edge.r, edge.g, edge.b, 0.16f) : look.CloseBg;
             if (family && !stack && !slim) clkBg = split ? Set51.Text : Set51.Cell;
             _barClockPill.style.backgroundColor = new StyleColor(clkBg); Round(_barClockPill, 4f); Pad(_barClockPill, slim ? 4f : 8f, 2f);
             Color minCol = split ? Pc(16, 20, 32) : underClock ? Color.white : look.Accent;
@@ -337,7 +337,7 @@ namespace SeasonReview
 
             Color hCol = mineHome ? edge : Pc(44, 78, 138);
             Color aCol = !mineHome ? edge : Pc(138, 42, 58);
-            if (_sbHomeIniBox != null && _sbAwayIniBox != null) { _sbHomeIniBox.style.backgroundColor = new StyleColor(hCol); _sbAwayIniBox.style.backgroundColor = new StyleColor(aCol); _sbHomeIni.style.color = new StyleColor(EnsureContrast(Color.white, hCol, 4.5f, RelLum(hCol) > 0.36f)); _sbAwayIni.style.color = new StyleColor(EnsureContrast(Color.white, aCol, 4.5f, RelLum(aCol) > 0.36f)); }
+            if (_sbHomeIniBox != null && _sbAwayIniBox != null) { _sbHomeIniBox.style.backgroundColor = new StyleColor(hCol); _sbAwayIniBox.style.backgroundColor = new StyleColor(aCol); _sbHomeIni.style.color = new StyleColor(P4Contrast(hCol)); _sbAwayIni.style.color = new StyleColor(P4Contrast(aCol)); }
             if (sk == "band")
             {
                 _barBox.style.borderLeftColor = new StyleColor(cCol(mineHome, edge, look.OpponentEdge));
@@ -347,8 +347,8 @@ namespace SeasonReview
             {
                 _sbHomeWing.style.backgroundColor = new StyleColor(hCol);
                 _sbAwayWing.style.backgroundColor = new StyleColor(aCol);
-                _barHome.style.color = new StyleColor(EnsureContrast(Color.white, hCol, 4.5f, RelLum(hCol) > 0.36f));
-                _barAway.style.color = new StyleColor(EnsureContrast(Color.white, aCol, 4.5f, RelLum(aCol) > 0.36f));
+                _barHome.style.color = new StyleColor(P4Contrast(hCol));
+                _barAway.style.color = new StyleColor(P4Contrast(aCol));
                 _barHs.style.color = _barDash.style.color = _barAs.style.color = new StyleColor(Color.white);
             }
             else if (ribbon && _sbHomeWing != null && _sbAwayWing != null)

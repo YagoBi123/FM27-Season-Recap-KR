@@ -448,15 +448,20 @@ namespace SeasonReview
             bool userBgChanged = !ReferenceEquals(ctx?.UserBg, _cbAppliedUserBg);
             string kind = ctx?.Kind ?? "league";
             var pal = ResolveComboPalette(kind);
-            if (_sevenId != null && PieceId("top") == _sevenId)
+            var desk = PieceLook("top");
+            if (desk.Modern)
             {
-                var desk = _sevenLook;
                 pal.TopBg = desk.Head;
                 pal.Border = pal.BotSep = desk.Border;
                 pal.ScoreBg = desk.Bg; pal.ScoreFg = desk.Accent;
                 pal.ClockBg = desk.Cell; pal.ClockFg = desk.Assist;
                 pal.BotBg = desk.Bg; pal.BotFg = desk.Dim;
-                if (kind == "league") pal.TagBg = pal.PillBg = desk.Accent;
+                if (desk.Light) pal.HlHex = "#143f87";
+                if (kind == "league")
+                {
+                    pal.TagBg = pal.PillBg = desk.Accent;
+                    pal.TagFg = pal.PillFg = desk.OnAccent;
+                }
             }
 
             if (verOrSideChanged || flashChanged || userBgChanged)
@@ -468,7 +473,8 @@ namespace SeasonReview
 
                 Color yellow = Set51.Gold, darkInk = Set51.Ink;
 
-                // UserBg stretches across the top row; when present (and not flashing), child fills clear so the image shows through.
+                // Keep a translucent ink plate under text even on a custom white image.
+                var plate = Pc(10, 22, 42, .78f);
                 var ubg = ctx?.UserBg;
                 if (userBgChanged)
                 {
@@ -490,7 +496,7 @@ namespace SeasonReview
                 Color borderCol = flashing ? yellow : pal.Border;
                 _barBox.style.borderTopColor = _barBox.style.borderRightColor = _barBox.style.borderBottomColor = _barBox.style.borderLeftColor = new StyleColor(borderCol);
 
-                Color tagBg = flashing ? yellow : (hasBg ? Color.clear : pal.TagBg);
+                Color tagBg = flashing ? yellow : (hasBg ? plate : pal.TagBg);
                 Color tagFg = flashing ? darkInk : (hasBg ? Color.white : pal.TagFg);
                 _cbTagCell.style.backgroundColor = new StyleColor(tagBg);
                 _cbTagLbl.style.color = new StyleColor(tagFg);
@@ -510,21 +516,21 @@ namespace SeasonReview
                 // The lower-contrast tint under the club names uses the same navy as the scorer.
                 Color hFill = Color.Lerp(pal.TopBg, hCol, .22f);
                 Color aFill = Color.Lerp(pal.TopBg, aCol, .22f);
-                _cbHomeCell.style.backgroundColor = new StyleColor(hasBg ? Color.clear : hFill);
-                _cbAwayCell.style.backgroundColor = new StyleColor(hasBg ? Color.clear : aFill);
+                _cbHomeCell.style.backgroundColor = new StyleColor(hasBg ? plate : hFill);
+                _cbAwayCell.style.backgroundColor = new StyleColor(hasBg ? plate : aFill);
                 _cbHomeCell.style.borderBottomColor = new StyleColor(hasBg ? Color.clear : hCol);
                 _cbAwayCell.style.borderBottomColor = new StyleColor(hasBg ? Color.clear : aCol);
                 _cbHomeKit.style.backgroundColor = new StyleColor(hKit);
                 _cbAwayKit.style.backgroundColor = new StyleColor(aKit);
-                _cbHomeName.style.color = new StyleColor(hasBg ? Color.white : EnsureContrast(Set51.Text, hFill, 4.5f, false));
-                _cbAwayName.style.color = new StyleColor(hasBg ? Color.white : EnsureContrast(Set51.Text, aFill, 4.5f, false));
+                _cbHomeName.style.color = new StyleColor(hasBg ? Color.white : EnsureContrast(desk.Modern ? desk.Text : Set51.Text, hFill, 4.5f, desk.Light));
+                _cbAwayName.style.color = new StyleColor(hasBg ? Color.white : EnsureContrast(desk.Modern ? desk.Text : Set51.Text, aFill, 4.5f, desk.Light));
 
-                Color scBg = flashing ? yellow : (hasBg ? Color.clear : pal.ScoreBg);
+                Color scBg = flashing ? yellow : (hasBg ? plate : pal.ScoreBg);
                 Color scFg = flashing ? darkInk : (hasBg ? yellow : pal.ScoreFg);
                 _cbScoreCell.style.backgroundColor = new StyleColor(scBg);
                 _cbHsLbl.style.color = _cbDashLbl.style.color = _cbAsLbl.style.color = new StyleColor(scFg);
 
-                _cbClockCell.style.backgroundColor = new StyleColor(hasBg ? Color.clear : (flashing ? Set51.Ink : pal.ClockBg));
+                _cbClockCell.style.backgroundColor = new StyleColor(hasBg ? plate : (flashing ? Set51.Ink : pal.ClockBg));
                 _cbClockLbl.style.color = new StyleColor(hasBg || flashing ? Set51.Text : pal.ClockFg);
 
                 string pill = ctx?.Pill ?? "";

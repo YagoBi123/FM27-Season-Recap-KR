@@ -2007,6 +2007,11 @@ namespace SeasonReview
                 head.style.borderTopWidth = 3 * k;
                 head.style.borderTopColor = new StyleColor(palette.Ink(FjGold));
             }
+            if (_sevenId != null && PieceId("scorer") == _sevenId)
+            {
+                head.style.borderBottomWidth = k;
+                head.style.borderBottomColor = new StyleColor(_sevenLook.Accent);
+            }
             head.style.alignItems = Align.Center;
             var tab = v.Tab = Box(head, row: true);
             tab.style.flexShrink = 0f;
