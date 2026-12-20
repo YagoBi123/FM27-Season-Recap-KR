@@ -8,7 +8,7 @@ const[title,key]={
 mini:['미니','all'],rep:['경기 리포트','all'],ck:['빠른 설정','all'],
 pp:['선수 기록','pp'],fj:['득점 카드','fj'],goal:['골 장면','goal'],
 note:['경기 정보','gslive'],cap:['비서 자막','cap'],chat:['팬 채팅','on']
-}[kind],mini=kind==='mini',cap=kind==='cap',height=cap?0:32;
+}[kind],mini=kind==='mini',cap=kind==='cap',height=cap||kind==='chat'||kind==='note'?0:32;
 const ck=kind==='ck',rep=kind==='rep',note=kind==='note',goal=kind==='goal';
 const el=id=>doc.getElementById(id),makeEl=t=>doc.createElement(t);
 const host=text=>{
@@ -283,6 +283,7 @@ closed=false;cls.remove('y7-closed');unblock();shell?.paint();
 }
 });
 doc.addEventListener('visibilitychange',unblock);
+W.addEventListener('resize',()=>{if(!held()&&main)size()});
 W.__y7Windows={refresh,message,visibility,held,miniPlace,fit:()=>{if(dim&&!held())send(dim);},sleep:fn=>{wake=fn;},
 get bodyMax(){return enabled&&!mini&&+W.__ovMax>=300?Math.floor(W.__ovMax/(+W.__ovZ||1))-height:0;},
 deferFan:fn=>!!(fan=held()?fn:null),get active(){return enabled;}};

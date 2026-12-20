@@ -2523,11 +2523,11 @@ var ACH_CUT = { sub: 1, club: 1, chat: 1, coin: 1, win: 1, streak: 1, cs: 1, goa
     return h;
   }
   // ── drawing ──
-  function nickHtml(w) {
+  function nickHtml(w, compact) {
     var col = 'hsl(' + hue(w.nick) + ' 72% 66%)';
     if (w.staff) return '<i class="fc-bd ' + w.staff + '">' + (w.staff === 'pl' ? '⚽ 선수' : w.staff === 'bj' ? 'BJ' : w.staff === 'me' ? (shTitle() ? shTitle().icon + ' ' + esc(shTitle().name) : '감독') : '매니저') + '</i><b class="fc-n st-' + w.staff + '">' + esc(w.nick) + '</b>';
     var tr = tierOf(w), f = FC && FC.fans[w.nick], lv = f ? lvOf(f) : 0;
-    var badge = (tr ? '<i class="fc-tier ' + tr[2] + '">' + tr[0] + '</i>' : '') + (w.sub ? '<i class="fc-bd sb">' + (w.sub >= 36 ? '💎' : '⭐') + '</i>' : '') + (w.sub ? '<i class="fc-mo' + (w.sub >= 12 ? ' y1' : '') + '">' + w.sub + '개월</i>' : '')   /* chat-b-v1: the month badge of the overlay chat (hidden elsewhere) */ + (lv >= 5 ? '<i class="fc-lv l' + (lv >= 40 ? 4 : lv >= 20 ? 3 : lv >= 10 ? 2 : 1) + '">' + lv + '</i>' : '');
+    var badge = compact ? (w.sub ? '<i class="fc-mo">'+w.sub+'개월</i>' : lv>=5 ? '<i class="fc-lv">Lv.'+lv+'</i>' : '') : (tr ? '<i class="fc-tier ' + tr[2] + '">' + tr[0] + '</i>' : '') + (w.sub ? '<i class="fc-bd sb">' + (w.sub >= 36 ? '💎' : '⭐') + '</i>' : '') + (w.sub ? '<i class="fc-mo' + (w.sub >= 12 ? ' y1' : '') + '">' + w.sub + '개월</i>' : '')   /* chat-b-v1: the month badge of the overlay chat (hidden elsewhere) */ + (lv >= 5 ? '<i class="fc-lv l' + (lv >= 40 ? 4 : lv >= 20 ? 3 : lv >= 10 ? 2 : 1) + '">' + lv + '</i>' : '');
     var tip = f && (tr || w.sub || lv >= 5) && Y.scTip ? ' data-mctip="' + Y.scTip((tr ? tr[0] + ' ' : '') + w.nick, [tr ? tr[1] : null, 'Lv.' + lv, f.don ? '보낸 ' + CUR.name + ' ' + wonT(f.don) : null, w.sub ? '구독 ' + w.sub + '개월' : null, '함께한 경기 ' + f.n, f.since ? '처음 온 날 ' + f.since : null, f.fav ? '최애 ' + f.fav : null].filter(Boolean).join(' · ')) + '"' : '';
     return badge + '<b class="fc-n' + (tr ? ' t-' + tr[2] : '') + '" style="--nc:' + col + '"' + tip + '>' + esc(w.nick) + '</b>';
   }
@@ -2545,7 +2545,7 @@ var ACH_CUT = { sub: 1, club: 1, chat: 1, coin: 1, win: 1, streak: 1, cs: 1, goa
     if (x.dq && x.blk) return '<div class="fc-m don dqb' + (x.yt ? ' dqr' + x.yt : '') + (x.sh && Date.now() - (x.at || 0) < 4000 ? ' dqsh' : '') + '"><div class="fc-dh"><i class="fc-tg">' + (x.yt === 5 ? '레전드 후원' : '대박 후원') + '</i>' + nickHtml(x.who) + ' <em>' + (x.t || 0) + '\'</em></div><div class="fc-db"><span class="fc-t">' + x.html + '</span>' + (x.am ? '<b class="fc-da">' + wonN(x.am) + '<small>' + CUR.mark + '</small></b>' : '') + '</div><span class="fc-dk">오늘 ' + x.blk[0] + '번째 큰 후원' + (x.blk[1] > 1 ? ' · 이번 시즌 ' + x.blk[1] + '번째' : '') + '</span></div>';   // dqb-v1 + chat-don-v1 (jacob 12-16 '코인후원 너무 안이뻐'): broadcast-caption look, tag + name, words + number
     if (x.dq) return '<div class="fc-m dq' + (x.dq >= 3 ? ' big' : '') + (x.am ? ' dqr' + (x.yt || x.dq) : '') + '"><i class="fc-tg">후원</i>' + (x.rg ? '<span class="dq-rg">단골 ' + x.rg + '회</span>' : '') + nickHtml(x.who) + ' <span class="fc-t">' + x.html + '</span>' + (x.am ? '<span class="fc-dc dqt' + (x.yt || x.dq) + '">' + wonN(x.am) + ' ' + CUR.mark + '</span>' : '') + '</div>';   // chat-don-v1
     if (x.sub) return '<div class="fc-m subm"><i class="fc-tg">구독</i>' + nickHtml(x.who) + ' <span class="fc-t">' + (x.sub === 1 ? '새로 구독했어요' : '계속 응원 중') + '</span><span class="fc-dc">' + (x.sub === 1 ? '첫 달' : x.sub + '개월') + '</span></div>';   // chat-don-v1
-    var mh0 = '<div class="fc-m' + (x.who.staff === 'bj' || x.who.staff === 'mgr' ? ' st-' + x.who.staff : '') + (x.who.mutedTill && x.who.mutedTill > Date.now() ? ' muted' : '') + (x.re ? ' re' : '') + '">' + (x.re ? '<i class="fc-re">↳@' + esc(x.re) + '</i>' : '') + nickHtml(x.who) + ' <span class="fc-t">' + x.html + '</span></div>', cc = ccx();
+    var mh0 = '<div class="fc-m' + (x.who.staff === 'bj' || x.who.staff === 'mgr' ? ' st-' + x.who.staff : '') + (x.who.mutedTill && x.who.mutedTill > Date.now() ? ' muted' : '') + (x.re ? ' re' : '') + '">' + (x.re ? '<i class="fc-re">'+(ov?'↳ ':'↳@') + esc(x.re) + '</i>' : '') + nickHtml(x.who,ov) + ' <span class="fc-t">' + x.html + '</span></div>', cc = ccx();
     // Stable per fan, even when earlier lines leave. Only show the recorded match minute.
     if (ov && !cc && x.re && !x.who.staff && /^[1-9][0-9]{0,2}$/.test(x.t))
       mh0 = mh0.replace('">', '" data-yg-clock="' + x.t + '′">');

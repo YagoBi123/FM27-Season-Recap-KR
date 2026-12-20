@@ -682,7 +682,7 @@
       col = (away ? game.acol : game.hcol) || (crest != null && sbxCol(logoSrc(crest))) || '#334563';
     }
     if (live) {
-      ms = p.t === 'rank' ? (mn >= 75 && C.clip4 ? 6e5 : GSL_ROT + 4000) : GSL_ROT;
+      ms = GSL_ROT;
       if (C.pend) { start = C.tAt; ms = 3000; }
       if (C.hold > now) ms = Math.max(ms, C.hold - start);
       if (!sh.pa || sh.pin) ms = 0;

@@ -63,7 +63,16 @@ background:var(--y7-w-navy);color:var(--y7-w-ink);
 &:not([hidden]){border-radius:var(--y7-w-r);border-color:var(--y7-w-gold)}
 [data-y7w=fold]{background:var(--y7-w-accent)}
 .y7-grab i{width:3px;background:#fc6;box-shadow:5px 0 #fc6}}
-&.overlay[data-y7window=note] #ovRoot#ovRoot.gsroot{translate:calc(var(--y7-x,0px) / var(--gsz,1)) calc((32px + var(--y7-y,0px)) / var(--gsz,1))!important}
+&.overlay:is([data-y7window=chat],[data-y7window=note]):not(.y7-fold){
+ #ovRoot#ovRoot{translate:calc(var(--y7-x,0px) / var(--gsz,1)) calc(var(--y7-y,0px) / var(--gsz,1))!important}
+ & body #y7Window:not([hidden]){padding:0 3px;opacity:0;border:0;background:transparent!important;pointer-events:none!important;
+ .y7-grab{flex:0 0 26px;margin-left:auto;justify-content:center;background:var(--y7-w-band);pointer-events:auto}
+ strong{display:none}
+ button[data-y7w]{pointer-events:auto}
+ }
+ &:has(#ovRoot:hover,#y7Window:hover,#y7Window :focus-visible) body #y7Window:not([hidden]){opacity:1}
+ & #ovRoot [data-gsx]{display:none!important}
+}
 & body:not(.ysw-ovset,.ysw-ovchat) #ovRoot{
 #ovChat .ov-coach{&.old,.ov-ch :is(b,small,time){color:var(--yg-ink)!important;opacity:1!important}}
 #ovChat .ovf-list .fc-t{color:var(--yg-ink)!important;font-size:max(13px,1em);text-shadow:none!important}

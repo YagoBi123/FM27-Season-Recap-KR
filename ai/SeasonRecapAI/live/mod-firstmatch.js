@@ -49,7 +49,7 @@
       const isGoal=key==='goal'||key==='gstrip';
       const inGame=['pp','goal','cap'].includes(key)&&pieces.includes(','+key+',');
       const masked=mini?key!=='goal':basic&&!['goal','on','pp'].includes(key);
-      const why=inGame&&connected?'FM 안에서 표시':!on?(inGame?'FM 연결 대기':'꺼짐'):fmOnly?'FM 안에서만 표시':
+      const why=inGame&&connected?'FM 안에서 표시':!on?(inGame?'FM 안에서 표시하도록 설정됨':'꺼짐'):fmOnly?'FM 안에서만 표시':
         masked?(key==='cap'&&mini?'긴급 알림만':mode+' 모드로 숨김'):reason;
       if(on&&(key!=='gslive'||strip))count++;
       const row={key,name:names[key],slot,where:why||where||slots[slot],isGoal};

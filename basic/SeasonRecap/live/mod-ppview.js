@@ -136,6 +136,31 @@ ${freeBoard}:host-context(html[data-y7skin=sport-press]) .panel{
 ${freeBoard}:host-context([data-y7skin=balance-studio]) .panel{color-scheme:light;.header{background:var(--ob);color:white!important}.crest{color:white}.score .live{margin-left:auto;order:2}.entry .kit{border-radius:1px;background:#183755;color:white}}
 ${freeBoard}:host-context([data-y7skin=arena-vision]) .panel{.header{background:var(--ob);box-shadow:inset 4px 0 #ffbf36}.chip:first-child{flex:1.25}.chip .rating{font-size:15px}.entry .rating{border-radius:12px}}
 ${freeBoard}:host-context([data-y7skin=stat-terminal]) .panel{.chip{height:36px;padding-block:2px}.cols b,.ga{border-right:1px solid var(--yg-rule)}.ticker{order:-1}.rating,.live,.ga{font-family:Consolas,monospace}.entry .rating{border-radius:0}}
+${freeBoard}:host-context(html.y7-window[data-ovrenew]) .panel{
+ --yg-inset:var(--y7-w-base);--yg-sub:var(--y7-w-sub);--yg-ink:var(--y7-w-ink);--yg-paper:var(--y7-w-navy);
+ .pod,.entry .row:not(.scored),.pod .chip{background:var(--y7-w-navy)!important;color:var(--y7-w-ink)!important}
+ .entry:nth-child(even) .row:not(.scored),.pod .chip:nth-child(even){background:var(--y7-w-base)!important}
+ .entry .row:is(.scored,:hover),.entry.expanded .row{background:#203449!important;color:white!important}
+ .entry .row :is(.name,.name-line,.name b,.name small,.stm b,.ga),.pod .chip :is(b,span,.rating){color:inherit!important;opacity:1!important;text-shadow:none!important}
+ .pod .chip:first-child{color:var(--y7-w-gold)!important}
+ .row .rating{color:white!important}
+ .header,.tabs,.cols,.ticker{background:var(--y7-w-band)!important;color:var(--y7-w-ink)!important}
+ .tabs .nav,.tabs .nav span,.cols b,.col-hd,.score .us,.pp-avg,.more,.ticker span,.ticker em{color:var(--y7-w-ink)!important}
+ .score .live,.tabs .nav[aria-pressed=true]{background:var(--y7-w-gold)!important;color:var(--or-inv)!important}
+ .score .live :is(span,b),.tabs .nav[aria-pressed=true] span{color:inherit!important}
+ &.tight{
+  .pod{display:flex;padding-block:2px}
+  .header{padding-block:3px}
+  .tabs{padding-block:1px}
+  .name small{display:block;font-size:11px;line-height:12px}
+  .row{min-height:27px!important;height:27px!important;padding-block:0}
+  .chip{min-height:38px;padding-block:0}
+  .name small{height:12px}
+  .row .stm b{font-size:11px}
+  .name-line{min-height:14px;line-height:14px}
+  .name-line b{font-size:12px}
+ }
+}
 `;
 function txt(el,value){
 value=value==null?'':String(value);
@@ -172,6 +197,7 @@ function condColor4(v){
 return v>=90?'#2fae5a':v>=75?'#8fd14f':v>=60?'#f2c037':v>=45?'#f08a24':'#e0453a';
 }
 function ring4(el,v){
+if(v==null||!Number.isFinite(+v)||+v<0)v=null;
 if(el._v===v)return;
 el._v=v;
 var arc=el.querySelectorAll('circle')[1],n=v==null?0:Math.max(0,Math.min(100,v));

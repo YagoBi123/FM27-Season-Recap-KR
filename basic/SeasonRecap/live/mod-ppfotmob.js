@@ -22,7 +22,7 @@
     if (root.className !== cls) root.className = cls;
     visible(info, inf);
     if (info._html !== inf) { info._html = inf; info.innerHTML = inf || ''; }
-    var limit = Math.max(0, Math.min(cap4(), window.__y7Windows?.bodyMax || +window.__ovMax || Infinity) - (inf ? info.offsetHeight : 0));
+    var limit = Math.max(0, Math.min(cap4(), parseFloat(document.documentElement.style.getPropertyValue('--ovbh')) || Infinity, window.__y7Windows?.bodyMax || +window.__ovMax || Infinity) - (inf ? info.offsetHeight : 0));
     v.box.style.maxHeight = Math.floor(limit) + 'px';
     paint4(v, d, m, m.mineHome != null ? !!m.mineHome : m.home === d.club);
     size4(root, send);

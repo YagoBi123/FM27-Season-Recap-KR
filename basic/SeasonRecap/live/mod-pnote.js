@@ -1378,7 +1378,7 @@ var offs= mine.slice(0, 12).map(function (o) { return o.x.m; }).filter(function 
     }
     if (p.t === 'flow' && p.bar && p.sp > 0 && Array.isArray(p.mo)) {
       var seg = p.bar.seg || [], a = seg[0], b = seg[2];
-      if (![a,b].every(n => Number.isFinite(n) && n>=0) || !(a+b>0) || !p.mo.some(Number.isFinite)) return null;
+      if (![a,b].every(n => Number.isFinite(n) && n>=0) || p.sp<5 || Math.min(a,b)*20<a+b || !(a+b>0) || !p.mo.some(Number.isFinite)) return null;
       return {type:'flow',ctx:'최근 '+p.sp+'분 · '+(p.talk3 || '공격 주도권'),big:Math.round(100*a/(a+b)),unit:'%',
         chip:p.cls===' bad'?'상대 우세':p.cls===' even'?'팽팽':'우리 팀 우세',
         values:p.mo,buckets:Math.max(1,Math.ceil(p.sp/5)),us:us,them:them,from:Math.max(0,o.min-p.sp)};
