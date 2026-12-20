@@ -13143,5 +13143,5 @@ html.y7-window[data-ovrenew][data-y7window=mini] body #view-mini#view-mini{
 .mtc-chips span{background:var(--y7-w-navy)!important;color:var(--y7-w-ink)!important;border:1px solid var(--y7-w-line)}
 .mtc-chips .bad{color:var(--or-bad)!important}}
 html.y7-window.overlay.chatwin[data-ovrenew] body #ovRoot #ovFan .ovf-pin:not(.skn){background:var(--y7-w-base)!important;color:var(--y7-w-ink)!important;border-color:var(--y7-w-line)!important}
-html.y7-window.overlay.chatwin[data-ovrenew] body #ovRoot #ovFan .ovf-pin:not(.skn) :is(p,p b,.op-h,em){color:var(--y7-w-ink)!important;text-shadow:none!important}
+html.y7-window.overlay.chatwin[data-ovrenew] body #ovRoot #ovFan .ovf-pin:not(.skn) :is(p,p *,.op-h,em){color:var(--y7-w-ink)!important;text-shadow:none!important}
 html.y7-window.overlay.chatwin[data-ovrenew] body #ovRoot #ovFan .ovf-pin:not(.skn) .op-h{color:var(--y7-w-gold)!important}
