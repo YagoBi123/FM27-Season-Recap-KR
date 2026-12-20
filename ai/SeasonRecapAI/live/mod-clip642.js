@@ -7,7 +7,7 @@
   const key = r => [day(r.date), name(r.home), name(r.away)].join('|');
   const score = v => /^\d{1,3}$/.test(String(v)) ? +v : null;
 
-  function read(mk, uid) {
+  function read(mk) {
     // The collector maintains this small index. A missing database must not be initialised by a report.
     if (!Y.loadJson('yagobi.gclip.idx', {})?.[mk]) return Promise.resolve([]);
     return new Promise((resolve, reject) => {
@@ -18,9 +18,9 @@
         const db = request.result;
         try {
           const store = db.transaction('clips', 'readonly').objectStore('clips');
-          const q = uid ? store.get(uid) : store.index('mk').getAll(mk);
+          const q = store.index('mk').getAll(mk);
           q.onerror = () => reject(q.error);
-          q.onsuccess = () => resolve(uid ? [q.result] : q.result);
+          q.onsuccess = () => resolve(q.result);
         } catch (e) { reject(e); }
         finally { db.close(); }
       };
@@ -41,23 +41,111 @@
       typeof f[1] === 'string' && f[1].length >= 4 && (f[1].length - 4) % 7 === 0 && /^[0-9a-z]+$/.test(f[1]));
   }
 
+  // A running clock is in the next numbered minute. Incident labels already use match minutes.
   function minute(v) {
-    const m = String(v ?? '').match(/^(\d+)(?:\s*\+\s*(\d+))?/);
-    return m ? +m[1] + Number(m[2] || 0) : null;
+    const m = String(v ?? '').trim().match(/^(\d{1,3})(?:\s*\+\s*(\d{1,2}))?(?::[0-5]\d)?[′']?$/);
+    if (!m || +m[1] > 150) return '';
+    const clock = m[0].includes(':') ? 1 : 0;
+    return m[2] ? +m[1] + '+' + (+m[2] + clock) : String(+m[1] + clock);
+  }
+  const atMinute = v => v ? v.split('+').reduce((s,n)=>s+Number(n),0) : null;
+  const goal = e => e && (e.k === 'goal' || e.k === 'og');
+  const tally = e => String(e.sc || '').match(/^(\d+)\s*[-–:]\s*(\d+)$/);
+  const token = x => x?.gcRun || x?.clip?.gcRun || '';
+  const start = x => +(x?.gcStart || x?.clip?.gcStart) || 0;
+  const clipId = x => +(x.clip?.id ?? x.gcId) || 0;
+  const seen = x => +x?.gcSeen || 0;
+  const stamp = x => start(x) || seen(x) || +x.at || 0;
+  // An empty latest play is significant: a previous 2D clip must never fill it.
+  function run(d,r) {
+    const mk = key(r), ck = Y.careerKey(d,'');
+    const lm = d.liveMatch?.match, live = lm && key(lm) === mk && lm.live && !lm.done;
+    let memo;
+    try { memo = Y.loadJson('yagobi.gclip.runs',{})?.[JSON.stringify([ck,mk])]; } catch (_) {}
+    if (live) return {...lm,active:true};
+    const other = lm && key(lm)===mk && token(lm) && start(lm)>start(memo) ? lm : memo;
+    if (!other) return r;
+    if (token(r) && token(other) && token(r) !== token(other)) {
+      if (start(r) && start(other) ? start(r)>start(other) : seen(r)>seen(other)) return r;
+      return {...other,conflict:true};
+    }
+    if (seen(r) && seen(other) && seen(r)!==seen(other) && (!token(r) || token(r)!==token(other))) {
+      return seen(r)>seen(other) ? r : {...other,conflict:true};
+    }
+    if (token(r) && token(r)===token(other) && !r.gcFirst && other.gcFirst) return {...r,gcFirst:other.gcFirst};
+    return token(r) || start(r)>stamp(other) ? r : other;
+  }
+  function current(d,r,raw) {
+    const mk=key(r), ck=Y.careerKey(d,''), play=run(d,r);
+    if (play.active || play.conflict) return [];
+    let rows=raw.filter(x=>x?.mk===mk && x.ck===ck && key(x)===mk &&
+      !(x.gcRun && x.clip?.gcRun && x.gcRun!==x.clip.gcRun));
+    // Partition first, before filtering by the final score. A discarded 1–6
+    // result is often the only evidence that the following 1–0 was a restart.
+    if (token(play)) {
+      if (start(play) && rows.some(x=>token(x) && token(x)!==token(play) && start(x)>start(play))) return [];
+      rows=rows.filter(x=>token(x)===token(play) && !(start(x) && start(play) && start(x)!==start(play)));
+    }
+    else {
+      if (seen(play) || start(play)) rows=rows.filter(x=>
+        seen(play) && seen(x) ? seen(x)===seen(play) :
+        start(play) && start(x) ? start(x)===start(play) : +x.at >= stamp(play));
+      const latest=rows.reduce((a,x)=>!a || stamp(x)>stamp(a) ? x : a,null);
+      if (latest && token(latest)) rows=rows.filter(x=>token(x)===token(latest));
+      else if (latest && start(latest)) rows=rows.filter(x=>start(x)===start(latest));
+      else if (latest && seen(latest)) rows=rows.filter(x=>seen(x)===seen(latest));
+      else rows=rows.filter(x=>!token(x) && !start(x) && !seen(x));
+    }
+    rows=rows.filter(x=>!(clipId(x)>0 && clipId(x)<+(play.gcFirst || x.gcFirst || x.clip?.gcFirst)));
+    const byId=rows.every(x=>clipId(x)>0), byTime=rows.every(x=>+x.at>0);
+    const marked=rows.some(x=>token(x) || start(x) || seen(x));
+    const sequence=x=>+x.hs + +x.as;
+    const order=(a,b)=>sequence(a)-sequence(b);
+    if (byId && marked) rows.sort((a,b)=>clipId(a)-clipId(b));
+    else if (byTime || byId) {
+      rows.sort((a,b)=>(byTime && a.at-b.at) || (byId && clipId(a)-clipId(b)) || order(a,b));
+      let from=0;
+      for(let i=1;i<rows.length;i++){
+        const a=rows[i-1], b=rows[i];
+        if ((clipId(a)>0 && clipId(b)>0 && clipId(b)<clipId(a)) || +b.hs<+a.hs || +b.as<+a.as) from=i;
+      }
+      rows=rows.slice(from);
+    }
+    const goals=(Array.isArray(r.ev)?r.ev:[]).filter(goal), known=new Map();
+    for (const e of goals) {
+      const sc=tally(e);
+      if (sc && typeof e.home==='boolean') known.set(Number(sc[1])+Number(sc[2]),{hs:+sc[1],as:+sc[2],home:e.home});
+    }
+    const complete=score(r.hs)!=null && score(r.as)!=null && known.size===sequence(r) && known.size===goals.length;
+    const latest=new Map();
+    for(const x of rows) {
+      if (score(r.hs)!=null && +x.hs>+r.hs || score(r.as)!=null && +x.as>+r.as) continue;
+      const target=sequence(x), e=known.get(target);
+      if (e ? e.home!==(x.side==='h') || e.hs!==+x.hs || e.as!==+x.as : complete) continue;
+      if (!marked && !byTime && !byId && latest.has(target)) {
+        // No reliable capture order. Distinguish repeated scores only when a recorded minute resolves the tie.
+        const event=goals.find(v=>{const s=tally(v);return s && +s[1]===+x.hs && +s[2]===+x.as;});
+        const expected=minute(event?.tx) || minute(event?.t), other=latest.get(target);
+        const prev=expected && expected===minute(other?.min), next=expected && expected===minute(x.min);
+        latest.set(target,next===prev ? null : next ? x : other);
+      } else latest.set(target,x);
+    }
+    return Array.from(latest.values()).filter(Boolean).sort(order);
   }
   function eventIndex(x, ev) {
-    const byScore = [], byTime = [], t = minute(x.min);
+    const byScore = [], exact = [], byTime = [], txt=minute(x.min), t=atMinute(txt);
     ev.forEach((e, i) => {
-      if (!e || (e.k !== 'goal' && e.k !== 'og') || e.home !== (x.side === 'h')) return;
-      const sc = String(e.sc || '').match(/^(\d+)\s*[-–:]\s*(\d+)$/);
+      if (!goal(e) || e.home !== (x.side === 'h')) return;
+      const sc = tally(e);
       if (sc) {
         if (+sc[1] === +x.hs && +sc[2] === +x.as) byScore.push(i);
         return;
       }
-      const at = minute(e.tx || e.t);
+      const shown=minute(e.tx) || minute(e.t), at=atMinute(shown);
+      if (txt && txt===shown) exact.push(i);
       if (t != null && at != null && Math.abs(t - at) <= 1) byTime.push(i);
     });
-    const hits = byScore.length ? byScore : byTime;
+    const hits = byScore.length ? byScore : exact.length ? exact : byTime;
     return hits.length === 1 ? hits[0] : null;
   }
 
@@ -80,14 +168,42 @@
     const diff = a.sum / a.count - b.sum / b.count;
     return Math.abs(diff) > .02 ? (diff > 0 ? a.k : b.k) : null;
   }
-  function point(frames, e, men) {
+  // A clip can be playable even when the exact kicker or last touch is ambiguous.
+  // Trace only a measured final segment. Never assign it to a shirt or a shot zone.
+  function flight(frames, e, goalFrame) {
+    if(!e || e.og || e.k!=='goal') return null;
+    const sample=i=>({x:coord(frames[i][1],0),y:coord(frames[i][1],2),t:frames[i][0]});
+    const g=goalIndex(frames.map((_,i)=>sample(i)),goalFrame);
+    if(g<0) return null;
+    const net=sample(g), right=net.x>.5;
+    const width=b=>right?b.y:1-b.y, depth=b=>right?1-b.x:b.x;
+    let start=net;
+    for(let i=g-1;i>=0 && net.t-frames[i][0]<=1100;i--){
+      const p=sample(i),dt=start.t-p.t;
+      const dist=Math.hypot((p.x-start.x)*105,(p.y-start.y)*68);
+      if(dt<=0 || dt>650 || dist>dt*.065 || depth(p)<depth(start)-.003 ||
+          depth(p)>.5 || depth(p)<0 || p.y<0 || p.y>1)break;
+      start=p;
+    }
+    const tx=width(net),ty=depth(net);
+    if(depth(start)-ty>=.025) return {x:width(start),y:depth(start),tx,ty,trace:'flight'};
+    return {x:tx,y:Math.max(0,ty),tx:null,ty:null,trace:'net'};
+  }
+  function goalIndex(ball,explicit) {
+    const mouth=b=>(b.x<=.012 || b.x>=.988) && b.y>=.40 && b.y<=.60;
+    if(explicit!=null) return Number.isInteger(explicit) && ball[explicit] && mouth(ball[explicit]) ? explicit : -1;
+    // Older clips end up to 1.5 seconds after entry. Reject multiple ambiguous crossings.
+    let g=-1;
+    for(let i=ball.length-1;i>0 && ball.at(-1).t-ball[i].t<=1600;i--){
+      if(mouth(ball[i])&&!mouth(ball[i-1])) { if(g!==-1) return -1; g=i; }
+    }
+    return g;
+  }
+  function point(frames, e, men, goalFrame) {
     if (e?.og || e?.k === 'og') return null;
     const ball = frames.map(([t, s]) => ({ t, x:coord(s, 0), y:coord(s, 2) }));
-    // GoalClip cuts up to 1.5 s after the mouth entry. A later frame may already be a restart.
-    const mouth = b => (b.x <= .012 || b.x >= .988) && b.y >= .40 && b.y <= .60;
-    let g = ball.length - 1;
-    while (g > 0 && (!mouth(ball[g]) || mouth(ball[g - 1]))) g--;
-    if (!g || ball.at(-1).t - ball[g].t > 1600) return null;
+    const g=goalIndex(ball,goalFrame);
+    if(g<=0) return null;
     const target = ball[g], right = target.x > .5;
     const attack = attackingKit(frames[0][1], right);
     const depth = p => right ? 1 - p.x : p.x;
@@ -125,7 +241,7 @@
     if (!finished(r)) return [];
     try {
       const ev = Array.isArray(r.ev) ? r.ev : [];
-      const all = (await read(key(r))).filter(x => valid(x, d, r));
+      const all = current(d,r,await read(key(r))).filter(x => valid(x, d, r));
       const clips = [];
       // Two clips can be near a single unscored minute. Preserve both as independent
       // recordings rather than assigning a scorer and losing one replay in the event map.
@@ -133,11 +249,12 @@
       for (const [i,x] of all.entries()) {
         const evIndex = ids[i]!=null && ids.indexOf(ids[i])===ids.lastIndexOf(ids[i]) ? ids[i] : null;
         const home = x.side === 'h', event = ev[evIndex];
-        const shot = point(x.clip.f, event, home ? r.hMen : r.aMen);
+        const shot = point(x.clip.f, event, home ? r.hMen : r.aMen, x.clip.goalFrame);
         const item = {
-          uid:x.uid, home, minute:String(x.min ?? ''), hs:+x.hs, as:+x.as,
+          uid:x.uid, home, minute:minute(event?.tx)||minute(event?.t)||minute(x.min), hs:+x.hs, as:+x.as,
           who:event?.who || '', evIndex, x:null, y:null, tx:null, ty:null, shirtNo:null, ...shot
         };
+        if(!shot) item.measured=flight(x.clip.f,event,x.clip.goalFrame);
         item.canFreeze = x.mine !== home && x.clip.f.some(f => f[1].length >= 39);
         clips.push(item);
       }
@@ -148,12 +265,12 @@
   async function play(d, r, uid, selected) {
     if (!uid || !finished(r)) return false;
     try {
-      const [x] = await read(key(r), uid);
+      const raw = await read(key(r)), x=current(d,r,raw).find(c=>c.uid===uid);
       if (!valid(x, d, r)) return false;
       const player = await new Promise(resolve => {
         Y.loadMod('goalclip', () => resolve(Y.mods.goalclip), () => resolve(null));
       });
-      if (!player || !valid(x, Y.data(), r)) return false;
+      if (!player || !valid(x, Y.data(), r) || !current(Y.data(),r,raw).includes(x)) return false;
       // Preserve the row's pairing, including an explicitly ambiguous (null) event.
       const ev = Array.isArray(r.ev) ? r.ev : [], i = eventIndex(x, ev);
       player.fromReport(x, r, i != null && (selected === undefined || selected === i) ? ev[i] : null);
@@ -164,11 +281,11 @@
   // Preserve the defensive freeze-frame control for conceded goals in the older report.
   function gaps(el, d, r, clips) {
     if (!el) return;
-    // The report keeps no frames. Re-read only the chosen clip on a freeze-frame click.
+    // The report keeps no frames. Recheck the active play on a freeze-frame click.
     const byId = new Map(clips.filter(c => c.canFreeze).map(c => [c.uid, {
       uid:c.uid, min:c.minute, side:c.home ? 'h' : 'a', mine:!c.home,
       readClip: async () => {
-        const [x] = await read(key(r), c.uid);
+        const x=current(Y.data(),r,await read(key(r))).find(x=>x.uid===c.uid);
         return valid(x, Y.data(), r) ? x : null;
       }
     }]));
@@ -179,5 +296,5 @@
     });
   }
 
-  Y.mods.clip642 = { list, play, gaps };
+  Y.mods.clip642 = { list, play, gaps, current, run, minute, eventIndex };
 })(window.YG);

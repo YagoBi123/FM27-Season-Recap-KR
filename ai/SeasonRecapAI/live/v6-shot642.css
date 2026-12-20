@@ -169,3 +169,14 @@ body.v6 .match642 .md-deck>.s642>.s642-none{grid-area:1/1/-1/-1}
 @media(max-width:780px){
   body.v6 .match642 .md-deck .s642-map{grid-template-columns:minmax(0,1fr)}
 }
+
+.s642 .s642-summary{
+  display:flex;flex-direction:column;justify-content:center;gap:.75em;flex:1;padding:1em 7%;min-height:7em;
+  background:linear-gradient(110deg,rgb(var(--side)/.11),rgb(var(--side)/.035));border-radius:.48em;color:var(--s-muted)
+}
+.s642 .s642-summary div{display:flex;align-items:baseline;justify-content:space-between}
+.s642 .s642-summary strong{color:var(--label);font-size:1.75em}
+.s642 .s642-summary i{display:block;height:.65em;border-radius:.4em;background:#354353}
+.s642 .s642-summary i i{background:var(--label)}
+.s642 .s642-count{font-size:var(--s-font);color:var(--s-muted)}
+.s642 .s642-field>.s642-count{position:absolute;bottom:.34em;right:.4em;padding:.22em .45em;border-radius:.24em;background:#0e1822e8;pointer-events:none}

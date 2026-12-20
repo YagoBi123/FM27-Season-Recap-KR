@@ -64,6 +64,8 @@ namespace SeasonReview
             internal bool IsPlayOff, SecondLeg;
             internal int? AggHome, AggAway;
             public string home, away, hs, @as, time, comp, stage, date, scorers, potm;
+            public string gcRun;
+            public long? gcStart;
             internal string matchClock; // MatchTime only, never a scheduled kick-off or latest-score time
             public TacticTimeline.Change[] tacTl;
             /// <summary>club-col-v1 (jacob '우리 팀 파란색이랑 정보창 파란색이랑 달라'): FM's own club primary colours (#rrggbb, what FM's scoreboard shows), null when unknown.</summary>
@@ -1021,6 +1023,7 @@ namespace SeasonReview
             }
             catch (Exception) { }
             HoldScore(result.match);
+            MarkPlay(result.match);
             if (result.match != null) AttachTimeline(result.match);
             if (result.match != null) NoteFullTimeCandidate(result.match);
             NoteFtTable(result);
@@ -1122,7 +1125,7 @@ namespace SeasonReview
 
         /// <summary>True while the last full read found our match running (the one-second tick only runs then).</summary>
         /// <summary>The match is over: forget it, so the one-second tick stops.</summary>
-        public static void Forget() => _last = null;
+        public static void Forget() { if (_play != null) _play.Closed = true; _last = null; }
         /// <summary>v5.18 Quick Sub: our club and whether it is the home side of the live match (null when no match is live).</summary>
         public static (string Club, bool Home)? Ours { get { var l = _last; return l?.match == null || !l.match.live ? null : (l.club, l.match.mineHome); } }
         private static int _miss;
@@ -1751,6 +1754,53 @@ namespace SeasonReview
             return n;
         }
 
+        // Same fixture, different play after a reload. Build/Tick publish a single identity;
+        // the frame reader and VizFm only read it. A pause or a missing tick is not a restart.
+        private sealed class Play
+        {
+            internal readonly string Date, Home, Away, Key;
+            internal readonly string Id = Guid.NewGuid().ToString("N");
+            internal readonly long Start = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            internal int Peak;
+            internal bool Closed;
+            internal Play(Detail d) { Date = d.date; Home = d.home; Away = d.away; Key = TimelineKey(d); }
+            internal bool Same(string date, string home, string away) => Date == date && Home == home && Away == away;
+        }
+        private static volatile Play _play;
+        internal static string GcRun(string date, string home, string away)
+        {
+            var p = _play;
+            return p != null && p.Same(date, home, away) ? p.Id : null;
+        }
+        private static void MarkPlay(Detail d)
+        {
+            if (d == null || !d.live || string.IsNullOrEmpty(d.date) || string.IsNullOrEmpty(d.home) || string.IsNullOrEmpty(d.away)) return;
+            var p = _play;
+            // Read MatchTime only, never scheduled kickoff. No parsing allocations on the tick.
+            string t = d.matchClock;
+            int n = 0, i = 0;
+            while (t != null && i < t.Length && i < 3 && t[i] >= '0' && t[i] <= '9') n = n * 10 + (t[i++] - '0');
+            bool same = p != null && p.Same(d.date, d.home, d.away);
+            bool kick = string.Equals(d.period, "KickOff", StringComparison.OrdinalIgnoreCase);
+            bool replay = string.Equals(d.replay, "True", StringComparison.OrdinalIgnoreCase);
+            bool fresh = same && i != 0 && n <= 5 && !d.done && !replay && Goals(d.hs) == 0 && Goals(d.@as) == 0
+                && (kick || string.IsNullOrEmpty(d.period) || string.Equals(d.period, "FirstHalf", StringComparison.OrdinalIgnoreCase))
+                && (p.Closed || p.Peak > n + 20 || (kick && n == 0 && p.Peak > 0));
+            if (!same || fresh) _play = p = new Play(d);
+            if (!replay) p.Peak = Math.Max(p.Peak, n);
+            if (string.Equals(d.period, "FullTime", StringComparison.OrdinalIgnoreCase)) p.Closed = true;
+            d.gcRun = p.Id;
+            d.gcStart = p.Start;
+        }
+        internal static (string Key, string Run, long Start, string Hs, string As, string Min)? ClipNow
+        {
+            get
+            {
+                var d = _last?.match; var p = _play;
+                if (p == null || d == null || !d.live || !LiveNow || d.gcRun != p.Id) return null;
+                return (p.Key, p.Id, p.Start, d.hs, d.@as, d.matchClock);
+            }
+        }
         /// <summary>gclip-v1: the live match (home|away|date), its score as the tick last saw it, and its clock; null with no live match.</summary>
         public static (string Key, string Hs, string As, string Min)? ScoreNow { get { var m = _last?.match; return m == null || !m.live || !LiveNow ? null : (m.home + "|" + m.away + "|" + m.date, m.hs, m.@as, m.time); } }
 
@@ -1807,6 +1857,7 @@ namespace SeasonReview
                 d.replay = m.replay ?? d.replay; d.playing = m.playing ?? d.playing;
                 d.commentary = m.commentary ?? d.commentary; d.banner = m.banner ?? d.banner;
                 d.period = m.period ?? d.period; d.mscore = m.mscore ?? d.mscore;
+                MarkPlay(d);
                 NoteFullTimeCandidate(d);
                 // v5.18.5: the tick only has the fixture's 6 running totals; merge them so the full read's other
                 // numbers (만든 기회, 패스 성공...) stay until the next full read instead of blinking out.

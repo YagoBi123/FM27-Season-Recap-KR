@@ -161,6 +161,8 @@ namespace SeasonReview
 
         /// <summary>v5.20: new past records were read: the dashboard should fetch again.</summary>
         public static void PastChanged() { lock (Gate) { _version++; _fullVersion++; } }
+        // The existing compact match response includes vizFm. Wake clients when its late read completes.
+        internal static void VizChanged() { lock (Gate) _version++; }
 
         public static void PublishStats(string json, DateTime? gameDate)
         {
@@ -298,7 +300,7 @@ namespace SeasonReview
                 if (_lastWho != null && _lastWho != who) { LiveMatch.ResetTimeline(); ClearScorerBoards(); }
                 _lastWho = who;
                 LastSeasonData = data;
-                try { VizFm.SawPlayed(data.Matches?.Where(m => m.Date != null).Select(m => m.Date).DefaultIfEmpty(null).Max()); } catch (Exception) { }   // viz-fm-v1
+                try { VizFm.SawPlayed(data); } catch (Exception) { }   // viz-fm-v1
                 _lastPlayed = played;
             }
             try

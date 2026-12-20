@@ -31,13 +31,14 @@ namespace SeasonReview
         private static DateTime _lastAsk = DateTime.MinValue;
         private static DateTime _next = DateTime.MinValue, _nextFind = DateTime.MinValue, _quietUntil = DateTime.MinValue, _cutAt = DateTime.MaxValue;
         private static int _misses, _fails, _hs = -1, _as = -1;
-        private static string _match, _note = "아직 안 읽음";
+        private static string _match, _run, _runJson, _note = "아직 안 읽음";
         private static double _lastSig = double.NaN;
         private static bool _inMouth;
         private static bool _rev;
         private struct Pending { public DateTime At; public char Side; public string Hs, As, Min; }
         private static readonly List<Pending> Waiting = new List<Pending>();
         private static Pending _cut;
+        private static int _mouthFrame = -1;
         private static readonly StringBuilder Buf = new StringBuilder(256);
         private static readonly System.Diagnostics.Stopwatch Clock = System.Diagnostics.Stopwatch.StartNew();
         private const string B36 = "0123456789abcdefghijklmnopqrstuvwxyz";
@@ -84,14 +85,22 @@ namespace SeasonReview
         // The score as the match tick last saw it: a rise is a goal FM will show soon (the tick runs ahead of the playback).
         private static void Score(DateTime now)
         {
-            var s = LiveMatch.ScoreNow;
+            var s = LiveMatch.ClipNow;
             if (s == null) return;
-            var (key, hs, @as, min) = s.Value;
+            var (key, run, start, hs, @as, min) = s.Value;
             int h = Goals(hs), a = Goals(@as);
-            if (key != _match)
+            if (key != _match || run != _run)
             {
-                _match = key; _hs = h; _as = a; Waiting.Clear(); _cutAt = DateTime.MaxValue;
-                lock (Gate) { Clips.Clear(); ClipIds.Clear(); _n = 0; Pal.Clear(); PalKeys.Clear(); }
+                _hs = h; _as = a; Waiting.Clear(); _cutAt = DateTime.MaxValue;
+                _lastSig = double.NaN; _inMouth = false; _mouthFrame = -1;
+                _sim = null; _nextFind = DateTime.MinValue; _misses = 0;
+                lock (Gate)
+                {
+                    _match = key; _run = run;
+                    _runJson = ",\"gcRun\":\"" + run + "\",\"gcStart\":" + start.ToString(CultureInfo.InvariantCulture)
+                        + ",\"gcFirst\":" + (_clipId + 1).ToString(CultureInfo.InvariantCulture);
+                    Clips.Clear(); ClipIds.Clear(); _n = 0; Pal.Clear(); PalKeys.Clear();
+                }
                 return;
             }
             if (h > _hs && _hs >= 0) Waiting.Add(new Pending { At = now, Side = 'h', Hs = hs, As = @as, Min = min });
@@ -130,6 +139,7 @@ namespace SeasonReview
             if (mouth && !_inMouth && Waiting.Count > 0 && _cutAt == DateTime.MaxValue)
             {
                 _cut = Waiting[0]; Waiting.RemoveAt(0);
+                _mouthFrame = _n - 1;
                 _cutAt = now.AddMilliseconds(1500);
             }
             _inMouth = mouth;
@@ -144,10 +154,11 @@ namespace SeasonReview
                 int count = Math.Min(_n, Ring);
                 if (count < 12) return;
                 long id = ++_clipId;
-                var l = LiveMatch.ScoreNow;
-                string key = l?.Key ?? "";
-                sb.Append("{\"id\":").Append(id.ToString(CultureInfo.InvariantCulture))
-                  .Append(",\"m\":\"").Append(Esc(key)).Append("\",\"side\":\"").Append(_cut.Side)
+                sb.Append("{\"id\":").Append(id.ToString(CultureInfo.InvariantCulture)).Append(_runJson);
+                int goalFrame = _mouthFrame - (_n - count);
+                if (goalFrame >= 0 && goalFrame < count)
+                    sb.Append(",\"goalFrame\":").Append(goalFrame.ToString(CultureInfo.InvariantCulture));
+                sb.Append(",\"m\":\"").Append(Esc(_match)).Append("\",\"side\":\"").Append(_cut.Side)
                   .Append("\",\"hs\":\"").Append(Esc(_cut.Hs)).Append("\",\"as\":\"").Append(Esc(_cut.As))
                   .Append("\",\"min\":\"").Append(Esc(_cut.Min)).Append("\",\"rev\":").Append(_rev ? '1' : '0')
                   .Append(",\"step\":").Append(StepMs).Append(",\"pal\":[");
@@ -179,9 +190,11 @@ namespace SeasonReview
                     else if (part == "on=0") On = false; else if (part == "on=1") On = true;
                 }
             var sb = new StringBuilder(1024);
-            sb.Append("{\"on\":").Append(On ? "true" : "false").Append(",\"note\":\"").Append(Esc(_note)).Append("\",\"wait\":").Append(Waiting.Count.ToString(CultureInfo.InvariantCulture)).Append(",\"max\":").Append(_clipId.ToString(CultureInfo.InvariantCulture)).Append(",\"clips\":[");
+            sb.Append("{\"on\":").Append(On ? "true" : "false").Append(",\"note\":\"").Append(Esc(_note)).Append("\",\"wait\":").Append(Waiting.Count.ToString(CultureInfo.InvariantCulture));
             lock (Gate)
             {
+                if (_runJson != null) sb.Append(_runJson).Append(",\"m\":\"").Append(Esc(_match)).Append('"');
+                sb.Append(",\"max\":").Append(_clipId.ToString(CultureInfo.InvariantCulture)).Append(",\"clips\":[");
                 bool first = true;
                 for (int i = 0; i < Clips.Count; i++)
                 {

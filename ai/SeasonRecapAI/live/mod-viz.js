@@ -127,10 +127,10 @@
     if (X.n < 60) return;   // under a minute of pictures: nothing worth a map
     var avg = function (P, k) { var n = k ? P[k + 'n'] : P.n, x = k ? P[k + 'x'] : P.x, y = k ? P[k + 'y'] : P.y; return n >= 5 ? [P.no, P.nm, +(x / n).toFixed(3), +(y / n).toFixed(3), n, P.st] : null; };
     var L3 = function (k) { return Object.keys(X.P).map(function (q) { return avg(X.P[q], k); }).filter(Boolean); };
-    var r = { id: id, date: String(m.date || '').slice(0, 10), opp: X.side === 'h' ? m.away : m.home, home: X.side === 'h', club: d.club || '', season: d.season || '',
+    var r = { id: id, gcRun:m.gcRun, date: String(m.date || '').slice(0, 10), opp: X.side === 'h' ? m.away : m.home, home: X.side === 'h', club: d.club || '', season: d.season || '',
       form: d.formation || '', src: '2d', secs: X.n, gk: X.gk, pos: { all: L3(''), att: L3('a'), def: L3('d') }, dir: X.dir };
     r.my = mirrorY(d, r.pos.all);
-    var o = rec(d, id); if (o && o.src === '2d' && o.secs) r = merge(o, r);   // Yagobi restarted mid-match: both parts count
+    var o = rec(d, id); if (o && sameRun(o,r) && o.src === '2d' && o.secs) r = merge(o, r);   // Yagobi restarted mid-match: both parts count
     put(d, id, r);
   }
   function merge(o, r) {
@@ -161,9 +161,14 @@
     return l / ln0 > r / rn ? 1 : 0;   // on the map our left side is at small y
   }
   // Put a record in (also the door for FM's own post-match numbers: src 'fm' wins over '2d').
+  function sameRun(a,b) {
+    return (a.gcRun||'')===(b.gcRun||'') && ['hs','as','hShots','aShots'].every(k=>a[k]==null || b[k]==null || +a[k]===+b[k]);
+  }
   function put(d, id, r) {
     if (!d || !id || !r) return false;
     var S = get(d), o = S.m[id];
+    if (o?.gcRun && !r.gcRun) return false;
+    if (o && !sameRun(o,r)) o=null;
     if (o && o.src === 'fm' && r.src !== 'fm') return false;
     if (o && r.src === 'fm' && !r.dir && o.dir) r.dir = o.dir;   // FM's analysis has no attack sides; the 2D ones stay
     if (o && o.shots && !r.shots && r.src === '2d') r.shots = o.shots;
@@ -223,17 +228,39 @@
     }
     return r;
   }
+  // Results may arrive in stages. A date/team match is not sufficient after replaying a save.
+  function file(d,v) {
+    const date=String(v.date).slice(0,10), id=[date,v.home,v.away].join('|');
+    const home=v.home===d.club;
+    if (!home && v.away!==d.club || v.weHome!=null && v.weHome!==home) return;
+    const mr=(Y.mcStore(d).list||[]).find(x=>x && x.id===id);
+    if (mr && (mr.gcRun && mr.gcRun!==v.gcRun || mr.mineHome!=null && !!mr.mineHome!==home ||
+      !sameRun({...mr,gcRun:v.gcRun,hShots:mr.hStats?.TotalShots,aShots:mr.aStats?.TotalShots},v))) return;
+    const meta={id,date,home,opp:home?v.away:v.home,club:d.club,season:d.season,form:v.form||mr?.form||d.formation||'',
+      gcRun:v.gcRun,hs:v.hs,as:v.as,hShots:v.hShots,aShots:v.aShots};
+    const stamp=JSON.stringify([key(d,'viz'),meta,v.raw.us?.all?.length,v.raw.op?.all?.length,v.raw.shots]);
+    if (file.last===stamp) return;
+    if (putFm(d,v.raw,meta)) file.last=stamp;
+  }
   function putFm(d, raw, meta) {
     var lm = d && d.liveMatch && d.liveMatch.match;
     if (!meta || !meta.id || !d || (lm && lm.live && !lm.done) || (Y.matchOn && Y.matchOn())) return false;
+    const old=rec(d,meta.id), prev=old && sameRun(old,meta)?old:null;
     var r = fromFm(d, raw, meta);
     // A shot-only read cannot stand in for a position map or erase one already filed.
     if (!r && raw && raw.shots) {
-      r = Object.assign({}, rec(d, meta.id) || meta, { shots: raw.shots });
+      r = Object.assign({}, prev || meta, { shots: raw.shots });
       if (raw.us && fmThirds(raw.us.thirds)) (r.zones || (r.zones = {})).us = raw.us.thirds.slice();
       if (raw.op && fmThirds(raw.op.thirds)) (r.zones || (r.zones = {})).op = raw.op.thirds.slice();
     }
-    return r ? put(d, meta.id, r) : false;
+    if (!r) return false;
+    for (const k of ['gcRun','hs','as','hShots','aShots']) if (meta[k]!=null) r[k]=meta[k];
+    if (prev?.shots && r.gcRun) {
+      const current=r.shots||{};
+      r.shots={};
+      for(const k of ['us','op']) r.shots[k]=current[k]?.length?current[k]:prev.shots[k]||[];
+    }
+    return put(d, meta.id, r);
   }
 
   // ── numbers for the screens (one calculator) ───────────────────────────────────────────────────
@@ -1370,6 +1397,6 @@
       return A.length >= 7 && D.length >= 7 ? { att: A, def: D } : null;
     } catch (e) { return null; }
   }
-  Y.mods.viz = { repLinks: repLinks, repAvg: repAvg, feed: feed, putFm: putFm, htMaps: htMaps, finish: finish, end: function (d) { if (L) finish(d); }, put: put, rec: rec, report: report, lab: lab, season: season, oppLine: oppLine,
+  Y.mods.viz = { file, repLinks: repLinks, repAvg: repAvg, feed: feed, putFm: putFm, htMaps: htMaps, finish: finish, end: function (d) { if (L) finish(d); }, put: put, rec: rec, report: report, lab: lab, season: season, oppLine: oppLine,
     _t: { players: players, shapeOf: shapeOf, meters: meters, mirrorY: mirrorY, dirOf: dirOf, blend: blend, pairs: pairs, fromFm: fromFm, fmName: fmName, touches: touches, seasonGoals: seasonGoals, sayOf: sayOf, get: get, mem: MEM, board: board, gap: gap, tris: tris, facts: facts, wantPlan: wantPlan, target: target, slotDict: slotDict, drawBody: drawBody, sceneChecks: sceneChecks, optA: optA, optB: optB, roleFor: roleFor, scMatches: scMatches, scBody: scBody, saveScene: saveScene, noteMeasure: noteMeasure, engBody: engBody, DRAW: DRAW, scLoad: scLoad, swing: swing, labSet: labSet, noteBody: noteBody, goalBody: goalBody, slotFm: slotFm } };
 })();

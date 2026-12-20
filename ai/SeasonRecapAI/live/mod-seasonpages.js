@@ -1919,6 +1919,23 @@ body.reportmode:has(#view-review.on .yb-head) #main>#rsubs:not([hidden]){margin:
 #view-review :is(.rc-mt.l .rc-mtr b,.i3-contest .out,.gr-sum .dn,.rvx-kv .dn,.gx7-down){color:#ffacaf!important}
 #view-review .gx7-contracts .gx5-heatrow b{background:#192e44;color:#f4f8ff}
 #view-review .rvx-lb .rvx-kv :is(.n,u){overflow:visible;white-space:normal;overflow-wrap:anywhere}
+
+/* Detailed records share the available width. Long names wrap without hiding numbers. */
+#view-review .rvx-rc table.rv-records{display:table;width:100%;min-width:0;table-layout:auto;border-collapse:collapse;font:inherit;overflow:visible;border-spacing:0}
+#view-review .rv-records :is(.rc-lr,.rc-tr){display:table-row;font-size:clamp(12px,.82vw,15px);line-height:1.32}
+#view-review .rv-records :is(th,td){padding:4px 3px;background:transparent;color:inherit;font:inherit;text-align:center;vertical-align:middle;white-space:normal;overflow:visible;word-break:keep-all}
+#view-review .rv-records th{padding-block:7px;font-weight:700;color:#cedbef;cursor:pointer}
+#view-review .rv-records .n,#view-review .rv-records th:nth-child(2){text-align:left;overflow-wrap:anywhere;word-break:normal}
+#view-review .rv-records .rv-record-player{display:flex;gap:.45em;align-items:center}
+#view-review .rv-records .rv-record-player b{min-width:0;overflow-wrap:anywhere}
+#view-review .rv-records .yb-person{width:1.5em;height:1.5em}
+#view-review .rv-records .yb-person .rc-face{width:100%;height:100%;border:0}
+#view-review .rv-records .rc-tr td:last-child{min-width:48px}
+#view-review .rv-records .rc-pos{min-width:4em;font-size:12px}
+#view-review .rv-records .rc-pos.gX{background:#34445a}
+#view-review .rv-records td.rc-hi{color:#ffcf75;font-weight:700}
+#view-review .rv-records .rc-lr.me{background:#234264;color:#fff;font-weight:800}
+#view-review .rv-records .rc-lr.me td{color:inherit}
 #view-review .rvx-rc .rc-pl .n{overflow:visible;white-space:normal;overflow-wrap:anywhere}
 #view-review .bk-nav button:disabled{opacity:1;color:#c5d3e7;background:#162333;cursor:not-allowed}
 #view-review .xb-ledger{overflow-x:auto;scrollbar-width:thin}
@@ -2120,12 +2137,28 @@ body.reportmode:has(#view-review.on .yb-head) #main>#rsubs:not([hidden]){margin:
     } catch (e) { }
     // 3 — squad in numbers
     var scorers = sq.filter(function (p) { return p.goals > 0; }).length, mins = 0, ageSum = 0, yMin = 0; sq.forEach(function (p) { if (p.minutes > 0 && p.age) { mins += p.minutes; ageSum += p.age * p.minutes; if (p.age <= 21) yMin += p.minutes; } });
-    var list = (played.length ? played : sq).slice().sort(function (a, b) { return (b.minutes || 0) - (a.minutes || 0); }).slice(0, o.full ? 60 : port ? 20 : 12), bestR0 = 0; var PO = ['GK', 'RB', 'RWB', 'CB', 'LB', 'LWB', 'CDM', 'CM', 'RM', 'LM', 'RW', 'CAM', 'LW', 'ST'], po = function (p) { var i = PO.indexOf(reviewPosition(p.pos) || ''); return i < 0 ? 50 : i; }; list.sort(function (a, b) { return po(a) - po(b) || (b.minutes || 0) - (a.minutes || 0); }); var bestR = Math.max.apply(null, list.map(function (p) { return p.rating || 0; })), bestG = Math.max.apply(null, list.map(function (p) { return p.goals || 0; })), bestA = Math.max.apply(null, list.map(function (p) { return p.assists || 0; }));
+    var list = (played.length ? played : sq).slice().sort(function (a, b) { return (b.minutes || 0) - (a.minutes || 0); }).slice(0, o.full ? 60 : port ? 20 : 12);
+    const role = p => p.pos || p.poss || (p.keeper ? 'GK' : '');
+    list.sort((a,b)=>window.YG.fmRank642(role(a))-window.YG.fmRank642(role(b)) || (b.minutes||0)-(a.minutes||0));
+    const known = Number.isFinite, stat = v => known(v) ? String(v) : '–';
+    // Detailed review tables use the same three-state column sorting as the book.
+    const head = (cls, labels) => '<thead><tr class="'+cls+' hd">'+labels.map(k=>'<th scope="col" tabindex="0">'+k+'</th>').join('')+'</tr></thead>';
+    var bestG = Math.max.apply(null, list.map(function (p) { return p.goals || 0; })), bestA = Math.max.apply(null, list.map(function (p) { return p.assists || 0; }));
     var tb = '<div class="rc-body rc-sq"><div class="rc-three">' + rcTile('출전한 선수', played.length + '<u>명</u>', '등록 ' + sq.length + '명 중')
       + rcTile('골을 넣은 선수', scorers + '<u>명</u>', topG && topG.goals ? lastName(topG.name) + '이 팀 득점(모든 대회)의 ' + Math.round(goalShare(d, topG) * 100) + '%' : '')
       + rcTile('뛰는 선수 평균 나이', (mins ? num(ageSum / mins, 1) : '–') + '<u>세</u>', '출전 시간 기준') + rcTile('21세 이하 출전 비중', (mins ? Math.round(yMin * 100 / mins) : 0) + '<u>%</u>', '전체 출전 시간 중') + '</div>'
-      + '<div class="rc-card rc-tb"><div class="rc-tr hd"><span class="c">포지션</span><span>선수</span><span class="c">나이</span><span class="c">경기</span><span class="c">골</span><span class="c">도움</span><span class="c">평점</span><span>출전 시간</span></div>'
-      + list.map(function (p, i) { return '<div class="rc-tr" data-pid="' + esc(cleanName(p.name)) + '"><span class="c"><u class="rc-pos g' + cardGroupOf(p.pos) + '">' + esc(reviewPosition(p.pos) || '–') + '</u></span><span class="n">' + esc(cleanName(p.name)) + '</span><span class="c">' + (p.age || '') + '</span><span class="c">' + (p.apps || 0) + '</span><span class="c' + (p.goals && p.goals === bestG ? ' rc-hi' : '') + '">' + (p.goals || 0) + '</span><span class="c' + (p.assists && p.assists === bestA ? ' rc-hi' : '') + '">' + (p.assists || 0) + '</span><span class="c">' + rcRt(p.rating) + '</span><span><div class="rc-mb"><s style="width:' + Math.round((p.minutes || 0) * 100 / maxM) + '%"></s></div></span></div>'; }).join('') + '</div></div>';
+      + '<table class="rc-card rc-tb rv-records">'+head('rc-tr',['포지션','선수','나이','경기','골','도움','평점','출전 시간'])+'<tbody>'
+      + list.map(p=>{
+        const name = esc(cleanName(p.name)), id = Number(p.id);
+        const valid = Number.isSafeInteger(id) && id>0 && !sq.some(q=>q!==p && Number(q.id)===id && q.name!==p.name);
+        const face = '<span aria-hidden="true" class="yb-person">'+rcFace(valid?id:null,p.name)+'</span>';
+        const minutes = known(p.minutes) ? '<div class="rc-mb" title="'+p.minutes+'분"><s style="width:'+Math.round(p.minutes*100/maxM)+'%"></s></div>' : '–';
+        const score = (v,top) => '<td class="'+(v && v===top?'rc-hi':'')+'">'+stat(v)+'</td>';
+        return '<tr class="rc-tr" data-pid="'+name+'"><td><u class="rc-pos g'+reviewGroup(p)+'">'+esc(reviewPosition(role(p)))+'</u></td>'
+          + '<td class="n" data-sort="'+name+'"><span class="rv-record-player">'+face+'<b>'+name+'</b></span></td>'
+          + '<td>'+stat(p.age)+'</td><td>'+stat(p.apps)+'</td>'+score(p.goals,bestG)+score(p.assists,bestA)
+          + '<td>'+rcRt(p.rating)+'</td><td data-sort="'+stat(p.minutes)+'">'+minutes+'</td></tr>';
+      }).join('') + '</tbody></table></div>';
     P.push(['선수단 기록', tb, 'squad']);
     // 4 — transfers
     var m = d.market || {}, arr = (m.arrivals || []).slice().sort(function (a, b) { return (b.amount || 0) - (a.amount || 0); }), dep = (m.departures || []).slice().sort(function (a, b) { return (b.amount || 0) - (a.amount || 0); }), capAll = o.full ? 99 : port ? 6 : 7, capOf = function (l) { return l.length <= capAll ? capAll : capAll - 1; };
@@ -2159,8 +2192,13 @@ body.reportmode:has(#view-review.on .yb-head) #main>#rsubs:not([hidden]){margin:
     var comps = rComps.slice(0, 4).map(function (c) { var cu = cupOf[nk(c.name)], out = c.league ? (s.position ? (done ? '최종 ' : '현재 ') + s.position + '위' : '리그') : cupOut(c.name), rec = c.played + '경기 ' + c.won + '승 ' + c.drawn + '무 ' + c.lost + '패';
       return '<div class="rc-cp' + (cu && cu.winner || (c.league && done && s.position === 1) ? ' win' : '') + '"><small>' + rcLogo('comp', c.name) + esc(c.name) + '</small><b>' + esc(out || c.won + '승 ' + c.drawn + '무 ' + c.lost + '패') + '</b>' + (!c.league && cupExit(c.name) ? '<span class="rc-ex">' + cupExit(c.name) + '</span>' : '') + '<span>' + (out ? rec : c.played + '경기') + (nComp >= 3 ? '' : ' · ' + c.gf + '득 ' + c.ga + '실') + '</span></div>'; }).join('');
     var T = ((d.table || []).length >= 4 ? d.table : d._tableShow || d.table || []).filter(function (x) { return x && x.team; }), zc = function (z) { return /champ/.test(z || '') ? 'zc' : /euro|promo|playoff/.test(z || '') ? 'ze' : /releg|down/.test(z || '') ? 'zr' : ''; };
-    var lt = T.length ? '<div class="rc-lt' + (T.length > 20 ? ' many' : '') + '"><div class="rc-lr hd"><span class="c">#</span><span>팀</span><span class="c">경기</span><span class="c">승</span><span class="c">무</span><span class="c">패</span><span class="c">득실</span><span class="c">승점</span></div>'
-      + T.map(function (x) { var g = x.gd != null ? x.gd : (x.gf || 0) - (x.ga || 0); return '<div class="rc-lr ' + zc(x.zone) + (x.mine ? ' me' : '') + '"><span class="c rk">' + x.pos + '</span><span class="n">' + rcLogo('club', x.logo) + esc(x.team) + '</span><span class="c">' + (x.played || 0) + '</span><span class="c">' + (x.won || 0) + '</span><span class="c">' + (x.drawn || 0) + '</span><span class="c">' + (x.lost || 0) + '</span><span class="c">' + (g > 0 ? '+' : '') + g + '</span><span class="c pt">' + (x.points || 0) + '</span></div>'; }).join('') + '</div>' : '<p class="rc-none">리그 순위표를 읽으면 여기에 나와요.</p>';
+    var lt = T.length ? '<table class="rc-lt rv-records">'+head('rc-lr',['순위','팀','경기','승','무','패','득실','승점'])+'<tbody>'
+      + T.map(x=>{
+        const g=known(x.gd)?x.gd:known(x.gf)&&known(x.ga)?x.gf-x.ga:null;
+        return '<tr class="rc-lr '+zc(x.zone)+(x.mine?' me':'')+'"><td class="rk">'+stat(x.pos)+'</td>'
+          + '<td class="n">'+reviewTeam(d,x.team,x.logo)+'</td><td>'+stat(x.played)+'</td><td>'+stat(x.won)+'</td>'
+          + '<td>'+stat(x.drawn)+'</td><td>'+stat(x.lost)+'</td><td>'+(g>0?'+':'')+stat(g)+'</td><td class="pt">'+stat(x.points)+'</td></tr>';
+      }).join('')+'</tbody></table>' : '<p class="rc-none">리그 순위표를 읽으면 여기에 나와요.</p>';
     var mo = {}, order = []; try { seasonGames(d).forEach(function (g) { if (!g.date || !g.res) return; var k = g.date.slice(0, 7); if (!mo[k]) { mo[k] = []; order.push(k); } mo[k].push(g); }); } catch (e) { }
     order.sort();
     var wx = function (w, dr, l) { var n = w + dr + l, pp = n ? (w * 3 + dr) / n : 0; return n >= 2 && w === n ? ['🌈', '전승'] : n >= 2 && l === n ? ['🌪️', '전패'] : n >= 2 && w === 0 ? ['🌫️', '무승'] : n >= 3 && l === 0 ? [pp >= 2 ? '☀️' : '🌤️', '무패'] : pp >= 2.2 ? ['☀️', '맑음'] : pp >= 1.7 ? ['🌤️', '대체로 맑음'] : pp >= 1.3 ? ['⛅', '구름 조금'] : pp >= 1 ? ['☁️', '흐림'] : pp >= 0.6 ? ['🌧️', '비'] : ['⛈️', '폭풍우']; };

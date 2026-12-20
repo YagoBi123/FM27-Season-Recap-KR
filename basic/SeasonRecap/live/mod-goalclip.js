@@ -34,7 +34,28 @@
     return dbP;
   }
   function tx(mode, fn) { return db().then(function (b) { return new Promise(function (ok, no) { var t = b.transaction('clips', mode), s = t.objectStore('clips'), out = fn(s); t.oncomplete = function () { ok(out && out.result !== undefined ? out.result : out); }; t.onerror = function () { no(t.error); }; }); }); }
-  function byMatch(mk) { return tx('readonly', function (s) { return s.index('mk').getAll(mk); }); }
+  // The recent defensive frames and the older match strip share the report's play selection.
+  // Load the report reader on demand, never in the eight-second collector.
+  const association = new WeakMap();
+  async function byMatch(mk, d, r) {
+    d = d || Y.data();
+    const reader = Y.mods.clip642 || await new Promise(resolve => {
+      Y.loadMod('clip642', () => resolve(Y.mods.clip642), () => resolve(null));
+    });
+    if (!reader || !d) return [];
+    const rows = await tx('readonly', s=>s.index('mk').getAll(mk));
+    if (!rows.length) return [];
+    const {date,home,away}=rows[0];
+    const game = r || Y.mcStore(d).list.find(g=>g && rKey(g)===mk) || {date,home,away};
+    const selected=reader.current(d,game,rows), events=Array.isArray(game.ev)?game.ev:[];
+    const links=selected.map(x=>reader.eventIndex(x,events));
+    return selected.map((x,i)=>{
+      const n=links[i], e=n!=null && links.indexOf(n)===links.lastIndexOf(n) ? events[n] : null;
+      const row={...x,min:reader.minute(e?.tx) || reader.minute(e?.t) || reader.minute(x.min)};
+      association.set(row,e);
+      return row;
+    });
+  }
   function put(c) { return tx('readwrite', function (s) { s.put(c); }); }
   function prune() {
     return tx('readwrite', function (s) {
@@ -45,28 +66,68 @@
 
   // ── following our live match ─────────────────────────────────
   var F = { since: 0, at: 0, busy: false, offSent: false, m: null, tail: 0 };
+  function notePlay(m) {
+    // An empty play supersedes earlier highlights too. Keep the old clips (and pins) intact.
+    try {
+      const k='yagobi.gclip.runs', runs=JSON.parse(localStorage.getItem(k)||'{}'), id=JSON.stringify([m.ck,m.mk]);
+      const {gcSeen,gcRun,gcStart,gcFirst}=m, old=runs[id];
+      if (old && (old.gcStart && gcStart ? old.gcStart>gcStart : old.gcSeen>gcSeen)) return;
+      delete runs[id];
+      runs[id]={gcSeen,gcRun,gcStart,gcFirst};
+      const keys=Object.keys(runs);
+      for(let i=0;i<keys.length-KEEP;i++) delete runs[keys[i]];
+      localStorage.setItem(k,JSON.stringify(runs));
+    } catch (_) {}
+  }
+  function begin(d,lm) {
+    const ck=Y.careerKey(d,''), old=F.m, current=Y.state?.mcS?.live;
+    const saved=current?.id===[lm.date,lm.home,lm.away].join('|') ? current : null;
+    const gcSeen=saved?.gcSeen || 0, gcRun=lm.gcRun || saved?.gcRun || '';
+    if (old && old.ck===ck && old.date===lm.date && old.home===lm.home && old.away===lm.away &&
+        (!gcRun || old.gcRun===gcRun) && (!gcSeen || old.gcSeen===gcSeen)) return;
+    F.since=0; F.at=0;
+    F.m={ck,mk:rKey(lm),home:lm.home,away:lm.away,date:lm.date,
+      mine:lm.mineHome!=null ? !!lm.mineHome : cn(lm.home)===cn(d.club),
+      gcSeen:gcSeen || Date.now(),gcRun,gcStart:lm.gcStart || saved?.gcStart || 0,gcFirst:0};
+    notePlay(F.m);
+  }
   function tick(d) {
     var lm = d && d.liveMatch && d.liveMatch.match, live = !!(lm && lm.live && !lm.done);
     if (!on()) { if (!F.offSent && live) { F.offSent = true; fetch('/api/pitch/clips?on=0').catch(function () { }); } return; }
     F.offSent = false;
-    if (live) { F.m = { home: lm.home, away: lm.away, date: lm.date, mine: lm.mineHome != null ? !!lm.mineHome : cn(lm.home) === cn(d.club), club: d.club }; F.tail = 3; }
+    if (live) { begin(d,lm); F.tail = 3; }
     else if (!F.tail) return;   // after the final whistle: three more reads (the last goal can be cut a little later)
+    const m=F.m;
+    if (!m || m.ck!==Y.careerKey(d,'')) return;
     var now = Date.now(); if (F.busy || now - F.at < POLL) return; F.at = now; F.busy = true;
     if (!live) F.tail--;
     fetch('/api/pitch/clips?on=1&since=' + F.since, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-      F.busy = false; if (!j) return;
+      F.busy = false; if (!j || F.m!==m) return;
+      if (j.m && j.m!==[m.home,m.away,m.date].join('|') || m.gcRun && j.gcRun!==m.gcRun) return;
+      if (j.gcRun && !m.gcRun) { m.gcRun=j.gcRun; m.gcStart=+j.gcStart || 0; }
+      if (j.gcFirst>0 && m.gcFirst!==j.gcFirst) { m.gcFirst=j.gcFirst; notePlay(m); }
       if (j.max != null && j.max < F.since) { F.since = 0; F.at = 0; return; }   // FM started again: ids count from 1
-      (j.clips || []).forEach(function (c) { if (c.id > F.since) F.since = c.id; keep(d, c); });
+      (j.clips || []).forEach(function (c) {
+        if (!c || m.gcRun && (c.gcRun!==m.gcRun || !(c.id>=m.gcFirst))) return;
+        if (c.id > F.since) F.since = c.id;
+        keep(d, c);
+      });
     }).catch(function () { F.busy = false; });
   }
   function keep(d, c) {
     var p = String(c.m || '').split('|'), M = F.m || {}, home = p[0] || M.home, away = p[1] || M.away, date = p.slice(2).join('|') || M.date;
-    var mk = mkey(home, away, date), uid = mk + '|' + c.min + '|' + c.hs + '-' + c.as + '|' + c.side;
+    const mk=mkey(home,away,date), ck=Y.careerKey(d,'');
+    if (M.mk && (mk!==M.mk || ck!==M.ck) || M.gcRun && M.gcRun!==c.gcRun) return;
+    const gcRun=c.gcRun || M.gcRun || '', gcStart=+c.gcStart || M.gcStart || 0;
+    const gcFirst=+c.gcFirst || M.gcFirst || 0, gcId=+c.id || 0;
+    if (gcFirst && gcId<gcFirst) return;
+    const uid=gcRun && gcId ? JSON.stringify([ck,mk,gcRun,gcId]) :
+      mk + '|' + c.min + '|' + c.hs + '-' + c.as + '|' + c.side;
     var mine = M.mine != null ? M.mine : cn(home) === cn(d.club);
-    var rec = { uid: uid, mk: mk, ck: (function () { try { return Y.careerKey(d, ''); } catch (e) { return ''; } })(), at: Date.now(), pin: false, home: cn(home), away: cn(away), date: day(date), mine: mine, side: c.side, min: c.min, hs: c.hs, as: c['as'], clip: c };
-    byMatch(mk).then(function (L) {
-      if ((L || []).some(function (x) { return x.uid === uid; })) return;
-      return put(rec).then(function () { var I = idx(); I[mk] = (I[mk] || 0) + 1; idxSet(I); return prune(); });
+    var rec = { uid, mk, ck, gcRun, gcStart, gcFirst, gcId, gcSeen:M.gcSeen, at: Date.now(), pin: false, home: cn(home), away: cn(away), date: day(date), mine: mine, side: c.side, min: c.min, hs: c.hs, as: c['as'], clip: c };
+    // add() is atomic across windows. A repeated response must not replace a pinned clip.
+    return tx('readwrite',s=>s.add(rec)).then(function () {
+      var I = idx(); I[mk] = (I[mk] || 0) + 1; idxSet(I); return prune();
     }).catch(function () { });
   }
 
@@ -75,10 +136,17 @@
   function strip(d, r) {
     var mk = rKey(r), n = idx()[mk]; if (!n) return '';
     addCss(); setTimeout(function () { fill(d, r, mk); }, 0);
-    return '<div class="gc-strip" data-gcmk="' + esc(mk) + '"><b>🎞 골 2D 다시 보기</b><span class="gc-list"><small>골 ' + n + '개 불러오는 중…</small></span></div>';
+    return '<div class="gc-strip" data-gcmk="' + esc(mk) + '"><b>🎞 골 2D 다시 보기</b><span class="gc-list"><small>장면을 불러오는 중…</small></span></div>';
   }
-  function minN(s) { var m = String(s || '').match(/(\d+)(?:\s*\+\s*(\d+))?/); return m ? +m[1] + (m[2] ? +m[2] / 100 : 0) : null; }
+  function minute(s) {
+    if (Y.mods.clip642) return Y.mods.clip642.minute(s);
+    const m=String(s??'').trim().match(/^(\d{1,3})(?:\s*\+\s*(\d+)|:([0-5]\d))?[′']?$/);
+    return m ? String(+m[1]+(m[3]?1:0))+(m[2]?'+'+(+m[2]):'') : '';
+  }
+  function minN(s) { var m = minute(s); return m ? m.split('+').reduce((a,b)=>a+(+b),0) : null; }
+  function label(s) { return s ? s+'′ ' : ''; }
   function who(r, c, event) {
+    if (event === undefined && association.has(c)) event=association.get(c);
     if (event === undefined) {
       var mm = minN(c.min), scores = [], times = [];
       (r && r.ev || []).forEach(function (e) {
@@ -92,14 +160,16 @@
     }
     return event && event.who ? ln(event.who) + (event.og || event.k === 'og' ? ' (자책)' : '') : '';
   }
-  function sortClips(L) { return (L || []).slice().sort(function (a, b) { return (minN(a.min) || 0) - (minN(b.min) || 0); }); }
+  function sortClips(L) { return (L || []).slice().sort((a,b)=>
+    +a.hs + +a.as - +b.hs - +b.as || a.clip?.id-b.clip?.id || (minN(a.min)??999)-(minN(b.min)??999)); }
   function fill(d, r, mk) {
-    byMatch(mk).then(function (L) {
+    byMatch(mk,d,r).then(function (L) {
       var el = document.querySelector('.gc-strip[data-gcmk="' + (window.CSS && CSS.escape ? CSS.escape(mk) : mk) + '"] .gc-list'); if (!el) return;
-      L = sortClips(L); if (!L.length) { el.innerHTML = '<small>이 경기 골 장면이 아직 없어요.</small>'; return; }
+      L = sortClips(L.filter(x=>Array.isArray(x.clip?.f) && x.clip.f.length>=2));
+      if (!L.length) { el.innerHTML = '<small>이 경기 골 장면이 아직 없어요.</small>'; return; }
       el.innerHTML = L.map(function (x) {
         var ours = x.mine === (x.side === 'h'), w = who(r, x);
-        return '<button type="button" class="gc-b' + (ours ? ' us' : '') + '" data-gcplay="' + esc(x.uid) + '">▶ ' + esc(String(x.min || '').replace(/'$/, '')) + '′ ' + (w ? esc(w) + ' ' : '') + '<em>' + esc(x.hs + '-' + x.as) + '</em>' + (x.pin ? ' ⭐' : '') + '</button>';
+        return '<button type="button" class="gc-b' + (ours ? ' us' : '') + '" data-gcplay="' + esc(x.uid) + '">▶ ' + label(minute(x.min)) + (w ? esc(w) + ' ' : '') + '<em>' + esc(x.hs + '-' + x.as) + '</em>' + (x.pin ? ' ⭐' : '') + '</button>';
       }).join('');
       S.r = r;
       // gapfreeze-v1: the report has the clips already. Don't decode any frames until a user opens one.
@@ -132,7 +202,12 @@
     return { scorer: def === ks[0] ? ks[1] : ks[0], conceder: def };
   }
   function open(uid) {
-    tx('readonly', function (s) { return s.get(uid); }).then(function (x) { if (x) show(x); }).catch(function () { });
+    const d=Y.data(), r=S.r;
+    if (!d || !r) return;
+    byMatch(rKey(r),d,r).then(function (rows) {
+      const x=rows.find(c=>c.uid===uid);
+      if (x && x.clip?.f?.length>=2 && S.r===r && Y.careerKey(Y.data(),'')===x.ck) show(x);
+    }).catch(function () { });
   }
   // EF-7a. Only the finished report can enable this. Never touch the collector or its 8-second poll.
   function afterMatch(r) {
@@ -157,7 +232,8 @@
     var us = x.mine ? x.home : x.away, them = x.mine ? x.away : x.home, kUs = T ? (ours ? T.scorer : T.conceder) : null, kThem = T ? (ours ? T.conceder : T.scorer) : null;
     var dot = function (k) { var p = C.pal[k]; return p ? '<i class="gc-dot" style="background:' + p.bg + ';border-color:' + p.fg + '"></i>' : ''; };
     var el = document.createElement('div'); el.className = 'gc-ov'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '골 2D 다시 보기'); el.setAttribute('aria-modal','true');
-    el.innerHTML = '<div class="gc-box"><div class="gc-hd"><b>🎞 ' + esc(String(x.min || '').replace(/'$/, '')) + '′ ' + (w ? esc(w) + ' ' : '') + (ours ? '골' : '실점') + ' · ' + esc(x.home) + ' ' + esc(x.hs) + '-' + esc(x.as) + ' ' + esc(x.away) + '</b>'
+    const shown=minute(event?.tx) || minute(event?.t) || minute(x.min);
+    el.innerHTML = '<div class="gc-box"><div class="gc-hd"><b>🎞 ' + label(shown) + (w ? esc(w) + ' ' : '') + (ours ? '골' : '실점') + ' · ' + esc(x.home) + ' ' + esc(x.hs) + '-' + esc(x.as) + ' ' + esc(x.away) + '</b>'
       + '<span class="gc-lg">' + (kUs != null ? dot(kUs) + esc(us) + ' ' + dot(kThem) + esc(them) : '') + '</span><button type="button" class="gc-x" data-gcclose aria-label="닫기">✕</button></div>'
       + '<canvas class="gc-cv" width="1050" height="680"></canvas>'
       + '<div class="gc-ctl"><button type="button" data-gcpp>❚❚ 멈춤</button><span class="gc-sp">' + [0.5, 1, 1.5].map(function (v) { return '<button type="button" data-gcsp="' + v + '"' + (v === 1 ? ' class="on"' : '') + '>' + v + '배</button>'; }).join('') + '</span>'
@@ -171,7 +247,7 @@
     S.fx = null;
     if (T && afterMatch(report) && Y.popOn && Y.popOn('gcpass') && Y.loadMod) Y.loadMod('gcpass', function () {
       if (S.el !== el || !afterMatch(report)) return;
-      S.fx = Y.mods.gcpass.prepare(C, T, x, report);
+      S.fx = Y.mods.gcpass.prepare(C, T, {...x,min:shown}, report);
       if (S.fx) {
         share.hidden = false;
         el.querySelector('.gc-ctl small').textContent = '노란 점선은 뛰어간 길이에요 · 마지막 패스는 공과 선수 위치로 추정해요';

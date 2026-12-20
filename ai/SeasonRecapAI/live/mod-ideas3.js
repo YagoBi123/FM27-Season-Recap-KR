@@ -32,30 +32,30 @@
   }
   function standings(v, S) {
     var grid = v.querySelector('.tablefill .rc-lt');
-    if (!grid || grid.classList.contains('i3-rank')) return;
-    var table = ((S.table || []).length >= 4 ? S.table : S._tableShow || S.table || []).filter(function (x) { return x && x.team; });
-    var mine = table.filter(function (x) { return x.mine; }), rows = grid.querySelectorAll('.rc-lr');
+    if (!grid || grid.matches('.i3-rank')) return;
+    var table = ((S.table || []).length >= 4 ? S.table : S._tableShow || S.table || []).filter(x => x?.team);
+    var mine = table.filter(x => x.mine), rows = grid.querySelectorAll('.rc-lr');
     if (rows.length !== table.length + 1) return;
     grid.classList.add('i3-rank');
-    var base = mine.length === 1 ? mine[0].points : null;
+    var base = mine.length===1 && mine[0].points;
     if (!Number.isFinite(base)) {
       grid.style.setProperty('--i3-gap', '0px');
-      rows.forEach(function (row, i) { if (i && !Number.isFinite(table[i - 1].points)) row.querySelector('.pt').textContent = '–'; });
+      rows.forEach((row, i) => { if (i && !Number.isFinite(table[i-1].points)) row.querySelector('.pt').textContent = '–'; });
       return;
     }
     grid.insertAdjacentHTML('beforebegin', '<p class="i3-base">우리 팀 승점 ' + base + '점 기준 · 앞선 팀은 +, 뒤진 팀은 −</p>');
-    rows.forEach(function (row, i) {
-      var cell = document.createElement('span'), x = table[i - 1];
+    rows.forEach((row, i) => {
+      var cell = document.createElement(row.cells ? (i ? 'td' : 'th') : 'span'), x = table[i - 1];
       cell.className = 'i3-gap';
-      if (!i) cell.textContent = '승점 차';
+      if (!i) { cell.tabIndex = 0; cell.textContent = '승점 차'; }
       else if (!Number.isFinite(x.points)) {
         row.querySelector('.pt').textContent = '–';
         cell.textContent = '–';
       } else {
-        var gap = x.points - base;
+        var gap = x.points - base; cell.dataset.sort = gap;
         cell.textContent = x.mine ? '기준' : (gap > 0 ? '+' : '') + gap;
       }
-      row.appendChild(cell);
+      row.append(cell);
     });
   }
   function competitions(v, S, page, md) {

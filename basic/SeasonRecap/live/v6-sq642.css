@@ -112,10 +112,10 @@ html[data-theme=light] :is(table th.order642[aria-sort],table th.order642:hover,
 #view-youth .yroom-kpis .ykpi>b.z0,#view-youth .ccards .ccard.gone,#view-youth .yd-card.ghost,
 #view-squad .rm-q,#view-squad .rm-q :is(small,em) {opacity:1!important}
 #view-youth .ccards .ccard.gone {border-style:dashed}
-#view-youth .initials.yav {color:#fff!important;background:#375880!important}
-#view-youth .initials.yav.pg-M {background:#27614f!important}
-#view-youth .initials.yav.pg-A {background:#93473c!important}
-#view-youth .initials.yav.pg-G {background:#754917!important}
+:is(#view-youth,.intake-ov) .initials.yav {color:#fff!important;background:#375880!important}
+:is(#view-youth,.intake-ov) .initials.yav.pg-M {background:#27614f!important}
+:is(#view-youth,.intake-ov) .initials.yav.pg-A {background:#93473c!important}
+:is(#view-youth,.intake-ov) .initials.yav.pg-G {background:#754917!important}
 #drawerCard .pw2 .dp-hero .dp-no {opacity:1;color:var(--acc);-webkit-text-fill-color:currentColor;-webkit-text-stroke:0}
 #drawerCard .dp-hero>small {padding-right:45px}
 #drawerCard .dp-hero h2 {white-space:normal;overflow-wrap:anywhere}
@@ -171,3 +171,5 @@ html:not([data-theme=light]) #view-youth table th:not([aria-sort]) {color:#c9d4e
 #view-squad .pp.empty>b {color:#fff!important;background:#18432f;border-radius:3px;padding:1px 4px}
 #view-squad .ycard .yc-st {background:#182032!important}
 #view-squad .ycard .yc-st :is(b,i) {color:#fff!important;opacity:1}
+.intake-ov .ik-front {background:var(--panel)!important}
+.intake-ov .ik-grid:has(>.ik-card:last-child:nth-child(-n+3)) {grid-template-columns:repeat(auto-fit,minmax(170px,218px));justify-content:center}
