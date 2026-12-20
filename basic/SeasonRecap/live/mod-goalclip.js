@@ -78,10 +78,19 @@
     return '<div class="gc-strip" data-gcmk="' + esc(mk) + '"><b>🎞 골 2D 다시 보기</b><span class="gc-list"><small>골 ' + n + '개 불러오는 중…</small></span></div>';
   }
   function minN(s) { var m = String(s || '').match(/(\d+)(?:\s*\+\s*(\d+))?/); return m ? +m[1] + (m[2] ? +m[2] / 100 : 0) : null; }
-  function who(r, c) {
-    var mm = minN(c.min), home = c.side === 'h', best = null;
-    (r && r.ev || []).forEach(function (e) { if (!e || (e.k !== 'goal' && e.k !== 'og') || !!e.home !== home || mm == null) return; var dt = Math.abs((+e.t || 0) - Math.floor(mm)); if (dt <= 3 && (!best || dt < best.dt)) best = { dt: dt, who: e.who, og: e.k === 'og' }; });
-    return best && best.who ? ln(best.who) + (best.og ? ' (자책)' : '') : '';
+  function who(r, c, event) {
+    if (event === undefined) {
+      var mm = minN(c.min), scores = [], times = [];
+      (r && r.ev || []).forEach(function (e) {
+        if (!e || (e.k !== 'goal' && e.k !== 'og') || e.home !== (c.side === 'h')) return;
+        var sc = /^(\d+)\s*[-–:]\s*(\d+)$/.exec(e.sc || ''), at = minN(e.tx || e.t);
+        if (sc) { if (+sc[1] === +c.hs && +sc[2] === +c.as) scores.push(e); }
+        else if (mm != null && at != null && Math.abs(at-mm) <= 1) times.push(e);
+      });
+      var hits = scores.length ? scores : times;
+      event = hits.length === 1 ? hits[0] : null;
+    }
+    return event && event.who ? ln(event.who) + (event.og || event.k === 'og' ? ' (자책)' : '') : '';
   }
   function sortClips(L) { return (L || []).slice().sort(function (a, b) { return (minN(a.min) || 0) - (minN(b.min) || 0); }); }
   function fill(d, r, mk) {
@@ -141,9 +150,9 @@
       Y.mods.share.open(Y.data(), f.report, { image: cv, minute: f.minute });
     });
   }
-  function show(x) {
+  function show(x, event) {
     close(); addCss();
-    var C = decode(x.clip), T = teams(C), ours = x.mine === (x.side === 'h'), w = who(S.r && rKey(S.r) === x.mk ? S.r : null, x);
+    var C = decode(x.clip), T = teams(C), ours = x.mine === (x.side === 'h'), w = who(S.r && rKey(S.r) === x.mk ? S.r : null, x, event);
     if (!C.fr.length) return;
     var us = x.mine ? x.home : x.away, them = x.mine ? x.away : x.home, kUs = T ? (ours ? T.scorer : T.conceder) : null, kThem = T ? (ours ? T.conceder : T.scorer) : null;
     var dot = function (k) { var p = C.pal[k]; return p ? '<i class="gc-dot" style="background:' + p.bg + ';border-color:' + p.fg + '"></i>' : ''; };
@@ -155,7 +164,7 @@
       + '<button type="button" data-gcpin>' + (x.pin ? '⭐ 보관됨' : '☆ 보관') + '</button>' + (window.MediaRecorder && HTMLCanvasElement.prototype.captureStream ? '<button type="button" data-gcrec>🎬 영상 저장</button>' : '')
       + '<button type="button" data-gcpass hidden>패스 순간 공유</button>'
       + '<small>골 직전 약 ' + Math.round(((C.fr[C.fr.length - 1] || {}).t || 0) / 1000) + '초 · FM 2D 화면이 보여 준 자리 그대로 · 점선 = 공이 지나간 길</small></div></div>';
-    S.trigger=document.activeElement; document.body.appendChild(el); el.querySelector('[data-gcclose]').focus({preventScroll:true}); S.el = el; S.x = x; S.C = C; S.spd = 1; S.play = true; S.t = 0; S.last = 0;
+    S.trigger=document.activeElement; document.body.appendChild(el); el.querySelector('[data-gcclose]')?.focus?.({preventScroll:true}); S.el = el; S.x = x; S.C = C; S.spd = 1; S.play = true; S.t = 0; S.last = 0;
     var cv = el.querySelector('canvas'), g = cv.getContext('2d');
     var end = (C.fr[C.fr.length - 1] || { t: 0 }).t + 800;
     var report = S.r && rKey(S.r) === x.mk ? S.r : null, share = el.querySelector('[data-gcpass]');
@@ -236,7 +245,7 @@
     var b = S.el.querySelector('[data-gcrec]'); if (b) { b.disabled = true; b.textContent = '⏺ 녹화 중…'; }
   }
   function stopRec() { if (rec && rec.state !== 'inactive') rec.stop(); S.rec = false; }
-  function close() { if (S.raf) cancelAnimationFrame(S.raf); S.raf = 0; stopRec(); if (S.el) S.el.remove(); if(S.trigger && S.trigger.isConnected) S.trigger.focus({preventScroll:true}); S.trigger = S.el = S.fx = null; }
+  function close() { if (S.raf) cancelAnimationFrame(S.raf); S.raf = 0; stopRec(); if (S.el) S.el.remove(); if(S.trigger && S.trigger.isConnected) S.trigger.focus?.({preventScroll:true}); S.trigger = S.el = S.fx = null; }
   document.addEventListener('click', function (e) {
     var t = e.target, b;
     if (!t || !t.closest) return;
@@ -271,5 +280,5 @@
     ].join('');
     document.head.appendChild(s);
   }
-  Y.mods.goalclip = { tick: tick, strip: strip, open: open, fromReport: function (x, r) { S.r = r; show(x); }, _: { decode: decode, teams: teams, keep: keep, idx: idx, mkey: mkey, byMatch: byMatch, sortClips: sortClips, show: show, put: put } };
+  Y.mods.goalclip = { tick: tick, strip: strip, open: open, fromReport: function (x, r, event) { S.r = r; show(x, event); }, _: { decode: decode, teams: teams, keep: keep, idx: idx, mkey: mkey, byMatch: byMatch, sortClips: sortClips, show: show, put: put } };
 })();

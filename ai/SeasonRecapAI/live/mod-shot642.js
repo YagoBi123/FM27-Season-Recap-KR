@@ -206,9 +206,10 @@
     }
   }
   async function replay(slot,ctx,uid){
-    if (ctx.busy || slot._s642!==ctx || !ctx.clips.some(c=>c.uid===uid)) return;
+    const clip=ctx.clips.find(c=>c.uid===uid);
+    if (ctx.busy || slot._s642!==ctx || !clip) return;
     ctx.busy=true;
-    const ok=await Y.mods.clip642.play(ctx.d,ctx.r,uid);
+    const ok=await Y.mods.clip642.play(ctx.d,ctx.r,uid,clip.evIndex);
     ctx.busy=false;
     if(!ok && slot._s642===ctx){
       const msg=slot.querySelector('.s642-goals .s642-h span');

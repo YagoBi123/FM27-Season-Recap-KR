@@ -236,17 +236,15 @@
   }
   // clk-only-v1: a module's band put above the page (mod-brief #yb-wrap keeps itself first) no longer counts as 'page replaced'
   // (홈 was written again every second on a real save)
-  function setView(v, html) { v._yagobiSame = true; if (v._yagobiHtml === html && v._yagobiFirst && v._yagobiFirst.parentNode === v) return; try { if (setViewClk(v, html)) return; } catch (e) { } v._yagobiSame = false; v._yagobiPrep = false; v.innerHTML = html; v._yagobiHtml = html; v._yagobiFirst = v.firstChild; try { balanceCols(v); } catch (e) { } try { zeroMute(v); } catch (e) { } }
+  function setView(v, html) { v._yagobiSame = true; if (v._yagobiHtml === html && v._yagobiFirst && v._yagobiFirst.parentNode === v) return; try { if (setViewClk(v, html)) return; } catch (e) { } v._yagobiSame = false; v._yagobiPrep = false;
+    const head=v._landing;
+    if (head) v._landing=null;
+    if (head && head===v._yagobiHtml && v._yagobiFirst?.parentNode===v && html.startsWith(head)) v.insertAdjacentHTML('beforeend', html.slice(head.length));
+    else v.innerHTML = html;
+    v._yagobiHtml = html; v._yagobiFirst = v.firstChild; try { balanceCols(v); } catch (e) { } try { zeroMute(v); } catch (e) { } }
   var ZM_SEL = '.rvx-kpis .rvx-k > b, .ykpi > b, .wr-money > div:nth-child(n+3) > b, .kpis .kpi > strong.num, .te-kpis b', ZM_RE = /^(?:[£$€₩]?\s*0(?:[.,]0+)?\s*[A-Za-z가-힣/]*|[–—-]|아직)$/;
   function zeroMute(v) { if (!v || !v.querySelectorAll) return; [].forEach.call(v.querySelectorAll(ZM_SEL), function (b) { var z = ZM_RE.test((b.textContent || '').trim()); if (b.classList.contains('z0') !== z) b.classList.toggle('z0', z); }); }
-  // Side-by-side card columns: when one column ends far above the other, cards from the bottom of the long one
-  // move under the short one, so no half of the screen stays empty. The first card of a column never moves.
-  // v5.18.0 (jacob: "네모들이 딱딱 맞아떨어졌으면"): the columns of a screen line up.
-  //  1. Balance once: a card may move from the tallest column to the shortest, but the move is remembered per
-  //     screen and window width and only re-applied after a redraw, never worked out again on every new data
-  //     (cards hopping between columns on each update looked like a card appearing and disappearing).
-  //  2. Line up: cards whose tops are close in neighbouring columns start on the same line, and the last card of
-  //     each column reaches the bottom of the tallest one. Only min-height grows: nothing is cut or hidden.
+  // Remember moves by width and card order. Align tops and bottoms with min-height only.
   function balSig(card) { var h = card.querySelector('h3, h4, .kpi > span, small'); return (card.className || '').split(' ').slice(0, 3).join('.') + '|' + (h ? (h.textContent || '').trim().slice(0, 16) : ''); }
   function colGroups(cols, stacks) {
     var colsBy = {}, keys = [];
@@ -795,6 +793,7 @@
       try { document.body.classList.toggle('has-crest', !!d.hasCrest); } catch (e) { }
       try { fixMonths(d); } catch (e) { }
       state.data = d; state.version = d.version;
+      if (first && d.club && v6On() && !matchOnNow()) loadMod('rooms');
       // cc-save-v1 (PC 12-11: after switching saves the 홈 비서 '새 이야기 N개' kept the old save's stories for 60 s+): another save
       // (career) = the 비서's waiting notices of the old one go at once; the new save's talks come from its own log
       try { if (prev && careerKey(prev, 'cc') !== careerKey(d, 'cc')) { clearTimeout(ccToast.t); ccToast.w = 0; [].forEach.call(document.querySelectorAll('.toast.cc-t, .toast.co-note'), function (t) { t.remove(); }); state.ccNew = 0; document.body.classList.remove('cc-has-new'); } } catch (e) { }
@@ -1782,6 +1781,18 @@
     var lead = hero || (h3Entry ? '<div class="card hh" style="display:block;padding:8px 14px">' + h3Entry + '</div>' : '');
     html = lead + (otherGames ? liveToday : '') + tdHtml + thHtml + (otherGames ? '' : liveToday) + deadlineToday + html + (matchToday && !hero ? mdayHtml : '') + (hero ? '' : featureToday);   // the big-match feature opens from the hero's ① line
 
+    // Paint the race and today's brief first. Keep their nodes when adding the tables.
+    if (hero && !liveToday && !matchToday && !v.firstChild && !matchOnNow() && !gptTodayTheme() && !potmWorth(d) && UISK.id !== 'pixel-town') {
+      setView(v, html);
+      v._landing=html;
+      // Coalesce the first module refresh with the lower tables. A missing plugin must not hold them up.
+      setTimeout(function () {
+        if (!v._landing || !state.data) return;
+        if (state.view==='now') renderNow(state.data);
+        else state.dirty.now=true;
+      }, fanOn() && !window.YG.mods.ybx ? 550 : 32);
+      return;
+    }
     if (!matchOnNow() && s.played >= 3) html += window.YG.mods && window.YG.mods.dash ? modPiece('dash', 'lastYear', [d]) : !(d.seasonLines || []).some(function (x) { return x && x.club === d.club && x.season !== d.season; }) ? '' : '<button type="button" class="ghost sm dy-open" data-dyopen="1" title="작년 같은 경기 수와 승점·득실·순위를 비교해요">📅 작년 이맘때와 비교</button>';
     var now4 = false; // retired under the width cap
     if (document.body.classList.contains('now4') !== now4) document.body.classList.toggle('now4', now4);
@@ -2194,7 +2205,7 @@
     var rows = pick.map(function (r) { var g = me.points - r.points; return '<div class="rr-r">' + teamLogo(d, r.team, 'tlogo') + '<b title="' + esc(r.pos + '위 ' + r.team) + '"><u>' + r.pos + '</u>' + esc(r.team) + '</b>' + f5(r.form) + '<i class="' + (g > 0 ? 'up' : g < 0 ? 'dn' : '') + '">' + (g > 0 ? '+' + g : g) + '</i></div>'; }).join('');
     var lead = me.pos === 1 && pick[0] ? me.points - pick[0].points : null;
     var say = lead == null ? (pick[0] && pick[0].pos < me.pos ? '바로 위 ' + esc(pick[0].team) + jos(pick[0].team, '과', '와').slice(String(pick[0].team).length) + ' ' + (pick[0].points - me.points) + '점 차' : '') : lead >= 9 ? '여유 있는 선두예요' : lead >= 4 ? '한 경기 반 차이로 앞서요' : lead > 0 ? '바짝 쫓아와요. 방심 금지' : '승점이 같아요. 득실이 갈라요';
-    if (mini) return '<div class="tg-riv kpi-riv" data-go="predict" title="눌러서 순위 예측 보기"><span>📡 라이벌 레이더' + rivSwap('card') + '</span>' + rows + (say ? '<em>' + say + '</em>' : '') + '</div>';
+    if (mini) return '<div class="tg-riv kpi-riv" data-go="predict" title="라이벌 레이더 · 순위 예측"><span aria-label="라이벌 레이더">' + rivSwap('card') + '</span>' + rows + (say ? '<em>' + say + '</em>' : '') + '</div>';
     return '<div class="kpi kpi-go kpi-board kpi-riv" data-go="predict" title="눌러서 순위 예측 보기"><span>📡 라이벌 레이더<u>' + me.pos + '위 · 승점 ' + me.points + '</u>' + rivSwap('goal') + '</span>' + rows + '<em>' + say + '</em></div>';
   }
   function condKpi(d) {
@@ -6255,7 +6266,7 @@
     rotation: ['1군 로테이션', 'mid'], promote: ['1군 승격 추천', 'top'], develop: ['유스팀에서 육성', 'youth'], train: ['1군 훈련 합류', 'mid'], release: ['방출 검토', 'bad'] };
   function attrKo(n) { return ATTR_KO[n] || n; }
   function gapText(g) { return (g > 0 ? '+' : '') + g; }
-  function yAge642(p){return p.age>0?p.age+'세 · ':''}
+  function yAge642(p,t){var a=p&&p.age>0?p.age+'세':'';return t?[a].concat(t).filter(Boolean).join(' · '):a?a+' · ':''}
   function yGrade642(p){return p.grade?'<span class="ygrade g-' + esc(p.grade) + '">' + esc(p.grade) + '</span>':''}
   function youthReason(p) {
     var r = p.loanRating != null ? num(p.loanRating, 2) : '', b = p.blocker ? esc(p.blocker) : '1군 주전';
@@ -6374,7 +6385,7 @@
     };
     var bestY = rowsY[0], bestS = rowsS.filter(function (s) { return s.ovr != null; }).sort(function (a, b) { return b.ovr - a.ovr; })[0];
     var verdict = bestY && bestS ? (bestY.ovr >= bestS.ovr ? '💡 우리 ' + esc(bestY.name) + '(' + bestY.ovr + ')가 영입 후보 ' + esc(bestS.name) + '(' + bestS.ovr + ')보다 이미 높아요 — 돈 쓰기 전에 기회부터!'
-      : bestY.score >= (bestS.ovr || 0) && bestY.age <= 19 ? '💡 지금은 ' + esc(bestS.name) + '가 앞서지만, ' + esc(bestY.name) + '(' + bestY.age + '세)는 성장 여지를 더하면 비슷해요. 단기 임대 영입 + 유망주 육성도 방법이에요.'
+      : bestY.score>=bestS.ovr && bestY.age>0 && bestY.age<=19 ? '💡 지금은 ' + esc(bestS.name) + '가 앞서지만, ' + esc(bestY.name) + '(' + bestY.age + '세)는 성장 여지를 더하면 비슷해요. 단기 임대 영입 + 유망주 육성도 방법이에요.'
       : '💡 ' + esc(bestS.name) + '가 ' + (bestS.ovr - bestY.ovr) + ' 앞서요. 이 자리는 영입이 빠른 길이에요.') : '';
     return '<div class="card yscout"><h3>🔍 스카우트 비교<small>게임 쇼트리스트 ' + scouts.length + '명 · 같은 포지션의 우리 유망주와 한 표에서</small></h3>'
       + '<div class="seg small" id="youthScoutGroup">' + gs.map(function (x) { return '<button type="button" data-ysg="' + x + '" class="' + (x === g ? 'on' : '') + '">' + esc(GROUP_KO[x] || x) + '</button>'; }).join('') + '</div>'
@@ -6942,7 +6953,7 @@
     var warn = [];
     if (sq && sq.age >= 30) warn.push(sq.age + '세 — 세대교체를 준비할 나이');
     if (sq && contractClass(sq.contract, d.gameDate)) warn.push('계약 ' + ymd(sq.contract) + ' 만료');
-    right += '<div class="succ-card main"><div class="sc-face">' + faceHtml(s.id, s.name, 'face big') + '</div><div><span class="ybadge s-first">1군 주전</span><b>' + esc(s.name || '–') + '</b><em>' + (sq ? sq.age + '세 · ' : '') + (so != null ? '능력 ' + so : '') + (sq && sq.rating ? ' · 평점 ' + num(sq.rating, 2) : '') + '</em>'
+    right += '<div class="succ-card main"><div class="sc-face">' + faceHtml(s.id, s.name, 'face big') + '</div><div><span class="ybadge s-first">1군 주전</span><b>' + esc(s.name || '–') + '</b><em>' + esc(yAge642(sq,[so!=null?'능력 '+so:'',sq&&sq.rating?'평점 '+num(sq.rating,2):''])) + '</em>'
       + (warn.length ? '<div class="succ-warn">⚠️ ' + warn.map(esc).join(' · ') + '</div>' : '') + '</div></div>';
     if (cand) {
       // Every candidate as a row: readiness bar, gap, and when he may be ready at his pace.
@@ -7040,7 +7051,7 @@
       + '</tbody></table></div></div>';
   }
 
-  // ── 임대 성적표 ──
+  // 임대 성적표
   function youthLoanTab(d) {
     var loans = (d.youth.players || []).filter(function (p) { return p.onLoan; }), st = yStore(d);
     if (!loans.length) return '<div class="card"><p class="empty">지금 임대 가 있는 유망주가 없어요. 선수 카드에서 \'임대 추천\'이 뜬 선수를 임대 보내면 여기서 따라가요.</p></div>';
@@ -7076,7 +7087,7 @@
     if (why.role) reasons.unshift('기대 역할 \'' + why.role + '\' → 지금은 ' + role + (met ? ' (기대대로)' : ' (기대에 못 미침)'));
     var clubs = {}; (log || []).forEach(function (l) { clubs[l.Club] = l; });
     var past = Object.keys(clubs).filter(function (c) { return c !== sel.loanClub; });
-    return pick + '<div class="card yloan"><div class="yl-photo">' + faceHtml(sel.id, sel.name, 'face huge') + '</div><div class="yl-main"><h2>' + esc(sel.name) + '</h2><p>' + sel.age + '세 · ' + esc(GROUP_KO[sel.group] || sel.pos || '') + ' · ' + esc(sel.loanClub || '') + '</p>'
+    return pick + '<div class="card yloan"><div class="yl-photo">' + faceHtml(sel.id, sel.name, 'face huge') + '</div><div class="yl-main"><h2>' + esc(sel.name) + '</h2><p>' + esc(yAge642(sel,[GROUP_KO[sel.group]||fm642(sel.pos),sel.loanClub])) + '</p>'
       + '<div class="yl-why-set" data-ykey="' + esc(yKey(sel)) + '"><label>보낸 이유 <input type="text" maxlength="60" data-ywhy="reason" value="' + esc(why.reason || '') + '" placeholder="예: 주전 경험을 쌓으려고"></label>'
       + '<label>기대 역할 ' + roles.map(function (x) { return '<button type="button" data-ywhyrole="' + x + '" class="' + (why.role === x ? 'on' : '') + '">' + x + '</button>'; }).join('') + '</label></div>'
       + '<div class="yl-kpis"><div><span>기대 역할</span><b class="' + (met === false ? 'down' : met ? 'up' : '') + '">' + esc(why.role || '미정') + '</b></div><div><span>지금 역할 (출전 기준)</span><b>' + role + '</b></div><div><span>임대지 기록</span><b>' + apps + '경기 ' + (log.length ? (log[log.length - 1].Goals || 0) + '골 ' + (log[log.length - 1].Assists || 0) + '도움' : '') + '</b></div><div><span>평균 평점</span><b>' + (r ? num(r, 2) : '–') + '</b></div></div>'
@@ -7087,7 +7098,7 @@
       + '<p class="note">게임은 임대지 경기별 출전 시간을 따로 알려 주지 않아서, Yagobi가 볼 때마다 출전 수를 기록해 변화를 보여 줘요. 실제 임대 조건(기대 역할)은 게임의 선수 화면에서 확인하세요.</p></div></div>';
   }
 
-  // ── 아카데미 시즌 결산 ──
+  // 아카데미 시즌 결산
   function youthReviewTab(d) {
     var list = (d.youth.players || []).filter(function (p) { return p.firstTeam && !p.onLoan; }), st = yStore(d);
     if (!list.length) return '<div class="card"><p class="empty">이번 시즌 1군에서 뛴 21세 이하 선수가 아직 없어요. 1군 데뷔를 시키면 여기에 아카데미 결산 카드가 생겨요.</p></div>';
@@ -7103,7 +7114,7 @@
         + '<span class="yr-bar"><i style="width:' + Math.round(100 * (p.mins || 0) / maxMin) + '%"></i></span><em class="' + (done ? 'up' : '') + '">' + num(p.mins || 0) + '분' + (done ? ' ✓' : '') + '</em></button>';
     }).join('') + '</div>';
     return '<div class="yr-cols">' + pick + '<div class="card yreview"><div class="yr-top"><div><span class="yr-kick">' + esc(d.season || '') + ' · ' + esc(d.club || '') + '</span><h3 class="yr-title">아카데미 시즌 결산</h3>'
-      + '<h2>' + esc(sel.name) + '</h2>' + (debut ? '<span class="yr-tag">1군 데뷔 시즌</span>' : '<span class="yr-tag alt">' + sel.age + '세 · ' + esc(GROUP_KO[sel.group] || '') + '</span>') + '<div class="yr-min">공식전 <b>' + num(mins) + '분</b></div></div>'
+      + '<h2>' + esc(sel.name) + '</h2>' + (debut ? '<span class="yr-tag">1군 데뷔 시즌</span>' : sel.age>0||GROUP_KO[sel.group]?'<span class="yr-tag alt">'+esc(yAge642(sel,[GROUP_KO[sel.group]]))+'</span>':'') + '<div class="yr-min">공식전 <b>' + num(mins) + '분</b></div></div>'
       + '<div class="yr-face">' + faceHtml(sel.id, sel.name, 'face huge') + '</div></div>'
       + (ms.length ? '<div class="yr-ms">' + ms.map(function (m) { return '<div><i>' + m[0] + '</i><b>' + esc(yWhen(m[2])) + '</b><span>' + m[1] + '</span></div>'; }).join('') + '</div>' : '<p class="yr-msnote">📅 첫 출전·첫 선발·첫 골·첫 도움 날짜는 Yagobi가 켜져 있을 때 생긴 순간부터 여기에 쌓여요.</p>')
       + '<div class="yr-goal"><div><span>목표</span><b>' + num(goal) + '분</b><button type="button" class="link" data-ygoal="' + esc(yKey(sel)) + '">목표 바꾸기</button></div><div><span>실제</span><b>' + num(mins) + '분</b></div><div><span>달성률</span><b class="' + (rate >= 100 ? 'up' : '') + '">' + rate + '%</b></div>'

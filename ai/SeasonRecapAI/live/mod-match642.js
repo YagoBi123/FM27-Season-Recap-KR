@@ -306,17 +306,15 @@
     if (pts.length<2) return {body:'',interval:''};
     const end=Math.ceil(pts.at(-1).t);
     if (!end) return {body:'',interval:''};
-    let idx=-1;
-    const perMinute=Array.from({length:end+1},(_,minute)=>{
-      while (idx+1<pts.length && pts[idx+1].t<=minute) idx++;
-      return pts[idx] || {};
-    });
+    // Keep gaps for plot() and require an observed cumulative value at each interval boundary.
+    const perMinute=Array(end+1).fill({});
+    for (const p of pts) perMinute[Math.ceil(p.t)]=p;
     const xg=(p,home)=>p.tv!=null && !(p.tv & (home?4:8)) ? null : num(home?p.hx:p.ax);
     const xs=perMinute.map(p=>xg(p,m.home)), ys=perMinute.map(p=>xg(p,!m.home));
     const pos=perMinute.map(p=>num(p.hp)>0 && +p.hp<=100 ? (m.home?+p.hp:100-p.hp) : null);
     const ticks=Array.from({length:7},(_,i)=>Math.round(i*end/6)+'′');
     const ok=pts.some(p=>xg(p,true)>0 || xg(p,false)>0) || (num(m.us.ExpectedGoals)===0 && num(m.them.ExpectedGoals)===0);
-    const x=ok && xs.concat(ys).filter(v=>v!=null).length>=2 ? panel('누적 xG',flex(b(show(m.us.ExpectedGoals,2),'mint')+b(show(m.them.ExpectedGoals,2),'blue')),
+    const x=ok && [xs,ys].some(a=>a.filter(v=>v!=null).length>=2) ? panel('누적 xG',flex(b(show(m.us.ExpectedGoals,2),'mint')+b(show(m.them.ExpectedGoals,2),'blue')),
       plot([xs,ys],['mint','blue'],ticks,true)) : '';
     const p=pos.filter(n=>n!=null).length>=2 ? panel('점유율 흐름',note('우리 팀 · 누적'),plot([pos],['mint'],ticks,false,0,100)) : '';
     let interval='';
@@ -326,11 +324,12 @@
         if (start>=90 && end<=100) break;
         const at=Math.min(end,start===75 && end<=100?end:start+15);
         const delta=a=>a[at]==null || (start>0 && a[start]==null) || (!start && pts[0].t>5) || (start && a[at]<a[start]) ? null : a[at]-(start?a[start]:0);
-        ranges.push({start,at,x:delta(xs),y:delta(ys)});
+        const x=delta(xs), y=delta(ys);
+        if (x!=null || y!=null) ranges.push({start,at,x,y});
       }
       const peak=Math.max(.01,...ranges.flatMap(r=>[r.x||0,r.y||0]));
       const cell=(n,t)=>pair((n!=null?bar(100*n/peak,t):'')+b(show(n,2),t));
-      if(ranges.some(r=>r.x!=null || r.y!=null)) interval=panel('15분 구간별 xG',flex(b('우리','mint')+b('상대','blue')),
+      if(ranges.length) interval=panel('15분 구간별 xG',flex(b('우리','mint')+b('상대','blue')),
         el('intervals',ranges.map(g=>el('period',note(g.start+'–'+g.at+'′')+cell(g.x,'mint')+cell(g.y,'blue'))).join('')));
     }
     return {body:x || p ? el('flows',x+p):'',interval};

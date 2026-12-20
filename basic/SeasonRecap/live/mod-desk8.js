@@ -3,7 +3,7 @@
  *   01 이적시장 전력 보드   → already built as 이적시장 › 🧩 스쿼드 보강판 › 지금 시즌 (mod-nspnow: 주전·2번째·후보 3명 나란히 + 영입 가정). Nothing here.
  *   02 선수 커리어 카드     → card(d, p): 선수 창 › 커리어 맨 위. Front = FM face · back = 통산 출전, 시즌 장부 (시즌 + 구단 한 줄, 겹치면 한 번만), 100경기 패치.
  *   03 매치데이 오프닝      → opening(d, g): 매치데이 프로그램 안 ▶ 오프닝 (터널 → 대진 → 선발, 건너뛰기). FM 지금 선발이 없으면 대진까지만.
- *   04 유소년 성장 수첩     → youth(d): 아카데미 › 육성 보드 맨 위. 강점 · 보완 · 키울 능력 · 같은 자리 1군 · 추천 경로 vs 내가 고른 경로 (저장).
+ *   04 성장 수첩 → youth(d): 육성 보드의 선수 요약과 성장 경로.
  *   05 시즌 연감 책장       → shelf(d, at): 명예의 전당 › 커리어 북 위 책장. 책등 = 시즌, 누르면 그 시즌 장으로 (mod-book 의 data-bkgo 그대로).
  *   06 교체 타이밍 보드     → live slot 'd8sub' (매치센터 경기 중, 접힘). 피치 위 · 벤치 체력 · 경고 비교, 교체안 담기 = 이 기기 메모만. FM 에는 아무것도 안 보냄.
  *   07 임대생 관찰실        → loan(d, key): 아카데미 › 임대 성적표 안. 점검 사이 출전 경기 막대 4칸 (모르면 '미확인', 0 은 0) + 점검 메모 저장.
@@ -348,8 +348,8 @@ function art(k){var A = Y.d8art;return A && A[k]? A[k]:'';}
     css(); var y = d.youth || {}, ps = (y.players || []).filter(function (p) { return p && p.name && !p.borrowed; }); if (!ps.length) return '';
     var sel = ps.filter(function (p) { return yk(p) === S.ydevSel; })[0] || ps[0];
     var list = function (a) { return (a || []).slice(0, 3).map(function (x) { return x && x.name ? attrK(x.name) + (nm(x.value) ? ' ' + x.value : '') : esc(x); }).join(' · ') || '–'; };
-    return '<div class="card d8y-card"><h3>📒 성장 수첩<small>육성 보드에서 고른 선수 · FM 에는 아무것도 안 보내요</small></h3><div class="d8y"><div class="d8y-pg"><div class="d8y-hd">' + face(sel.id, sel.name, 'face') + '<div><h3>' + esc(sel.name) + '</h3><small>' + esc([sel.age ? sel.age + '세' : '', sel.pos || ''].filter(Boolean).join(' · ')) + '</small></div></div>'
-      + '<table class="d8y-t"><tr><th>강점</th><td>' + esc(list(sel.strengths)) + '</td></tr><tr><th>보완</th><td>' + esc(list(sel.weaknesses)) + '</td></tr><tr><th>키울 능력</th><td>' + esc((sel.focus || []).map(attrK).join(' · ') || '–') + '</td></tr></table></div>'
+    return '<div class="card d8y-card"><h3>📒 성장 수첩<small>육성 보드에서 고른 선수 · FM 에는 아무것도 안 보내요</small></h3><div class="d8y"><div class="d8y-pg"><div class="d8y-hd">' + face(sel.id, sel.name, 'face') + '<div><h3>' + esc(sel.name) + '</h3><small>' + esc([sel.age>0?sel.age+'세':'',fmtPos642(sel.pos)].filter(Boolean).join(' · ')) + '</small></div></div>'
+      + '<table class="d8y-t" data-nosort><tr><th scope="row">강점</th><td>' + esc(list(sel.strengths)) + '</td></tr><tr><th scope="row">보완</th><td>' + esc(list(sel.weaknesses)) + '</td></tr><tr><th scope="row">키울 능력</th><td>' + esc((sel.focus || []).map(attrK).join(' · ') || '–') + '</td></tr></table></div>'
       + '<div class="d8y-pg">' + lbl('DEVELOPMENT · 자리와 계획') + '<div class="d8y-cl"><small>같은 자리 1군</small><b>' + esc(sel.blocker || '–') + '</b></div>'
       + '<p class="d8-note">출전 단계 계획(유스 → 임대 → 1군 로테이션 → 주전)은 바로 아래 육성 보드에서 카드를 옮겨 정해요. 이 수첩은 고른 선수의 강점 · 보완 · 키울 능력만 모아 보여줘요.</p></div></div></div>';
   }

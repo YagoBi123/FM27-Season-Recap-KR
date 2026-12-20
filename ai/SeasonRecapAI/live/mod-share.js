@@ -18,8 +18,13 @@
   function st(m, home, k) { var s = home ? m.hStats : m.aStats; return s && s[k]!=null && String(s[k]).trim() && Number.isFinite(+s[k]) && +s[k]>=0 ? +s[k] : null; }
   function score(v) { return v!=null && String(v).trim() && Number.isInteger(+v) && +v>=0 ? +v : null; }
   function mineHome(d, r) { return r.mineHome != null ? !!r.mineHome : r.home === d.club; }
-  function goalsOf(r) { return (r.ev || []).filter(function (e) { return e && e.k === 'goal'; }).slice().sort(function (a, b) { return (a.t == null ? 999 : a.t) - (b.t == null ? 999 : b.t); }); }
-  function minTxt(t) { if (t == null || !Number.isFinite(+t)) return ''; return Math.round(+t) + "'"; }
+  function extra(e) { var m = /^(\d+)\s*\+\s*(\d+)/.exec(e.tx || ''); return m && +m[1] === +e.t ? +m[2] : 0; }
+  function goalsOf(r) { return (r.ev || []).filter(function (e) { return e && (e.k === 'goal' || e.k === 'og'); }).sort(function (a, b) { return (a.t ?? 999) - (b.t ?? 999) || extra(a) - extra(b); }); }
+  function minTxt(e) {
+    if (e.t == null || !Number.isFinite(+e.t)) return '';
+    var added = extra(e);
+    return Math.round(+e.t) + (added ? '+' + added : '') + "'";
+  }
   // The matches before this one in our own record (newest first), league and cup alike; friendlies left out.
   function before(d, r) {
     var L = []; try { L = (Y.mcStore(d).list || []).filter(function (x) { return x && score(x.hs)!=null && score(x.as)!=null && !x.live && x.done!==false && x.date && (mineHome(d,x)?x.home:x.away)===d.club && !(window.YG && YG.isFriendlyComp ? YG.isFriendlyComp(x.comp) : /친선|friendl/i.test(x.comp || '')); }); } catch (e) { L = []; }
@@ -30,14 +35,14 @@
   function resOf(d, x) { var mh = mineHome(d, x), u = +(mh ? x.hs : x['as']) || 0, t = +(mh ? x['as'] : x.hs) || 0; return u > t ? 'W' : u < t ? 'L' : 'D'; }
   function story(d, r, us, ts, mh) {
     var G = goalsOf(r), cu = 0, ct = 0, low = 0, lateWin = null;
-    G.forEach(function (e) { var ours = !!e.home === mh; if (ours) cu++; else ct++; low = Math.min(low, cu - ct); if (ours && cu - ct === 1 && us - ts === 1 && cu === us) lateWin = e.t; });
+    G.forEach(function (e) { var ours = !!e.home === mh; if (ours) cu++; else ct++; low = Math.min(low, cu - ct); if (ours && cu - ct === 1 && us - ts === 1 && cu === us) lateWin = e; });
     if (cu!==us || ct!==ts || G.some(function(e){return e.home==null;})) {low=0;lateWin=null;}
     var L = before(d, r), run = 0, res = resOf(d, r);
     for (var i = 0; i < L.length && resOf(d, L[i]) === res; i++) run++;
     var away = !mh, bits = [];
     if (us > ts) {
       if (low <= -2) bits.push((-low) + '골 차 역전승'); else if (low < 0) bits.push('역전승');
-      else if (lateWin != null && lateWin >= 85) bits.push(minTxt(lateWin) + ' 극장 결승골');
+      else if (lateWin && lateWin.t >= 85) bits.push(minTxt(lateWin) + ' 극장 결승골');
       else if (us - ts >= 3) bits.push((us - ts) + '골 차 대승');
       else if (ts === 0) bits.push('무실점 승리'); else bits.push(away ? '원정 승리' : '홈 승리');
       if (run >= 3) bits.push((away && L.slice(0, run).every(function (x) { return !mineHome(d, x); }) ? '원정 ' : '') + run + '연승');
@@ -50,11 +55,22 @@
     return bits.join(' · ');
   }
   function ourScorers(d, r, mh) {
-    var by = Object.create(null), order = [];
-    goalsOf(r).forEach(function (e) { if (e.home==null || !!e.home !== mh || !e.who) return; var n = Y.lastName ? Y.lastName(e.who) : e.who; if (!by[n]) { by[n] = []; order.push(n); } by[n].push(minTxt(e.t)); });
-    if (order.length) return order.map(function (n) { return n + ' ' + by[n].filter(Boolean).join(' '); });
-    var men = (mh ? r.hMen : r.aMen) || [];
-    return men.filter(function (p) { return p && p.name && p.goals > 0; }).map(function (p) { return (Y.lastName ? Y.lastName(p.name) : p.name) + (p.goals > 1 ? ' ×' + p.goals : ''); });
+    var by = new Map();
+    goalsOf(r).forEach(function (e) {
+      if (e.home == null || !!e.home !== mh || !e.who) return;
+      if (!by.has(e.who)) by.set(e.who, []);
+      by.get(e.who).push(minTxt(e) + (e.og || e.k === 'og' ? ' (자책)' : ''));
+    });
+    var order = Array.from(by);
+    if (!order.length) ((mh ? r.hMen : r.aMen) || []).forEach(function (p) {
+      if (!p || !p.name || !(p.goals > 0)) return;
+      order.push([p.name, p.goals > 1 ? ['×' + p.goals] : []]);
+    });
+    var short = order.map(function (row) { return Y.lastName ? Y.lastName(row[0]) : row[0]; });
+    return order.map(function (row, i) {
+      var label = short.indexOf(short[i]) === short.lastIndexOf(short[i]) ? short[i] : row[0];
+      return [label].concat(row[1]).filter(Boolean).join(' ');
+    });
   }
   function best(d, r, mh) {
     var men = ((mh ? r.hMen : r.aMen) || []).filter(function (p) { return p && p.name && p.rating > 0; });

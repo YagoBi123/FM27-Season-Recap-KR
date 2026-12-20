@@ -1189,13 +1189,14 @@ body.v6 #md-prog :is(.ys-gap,em,small){font-size:max(11px,.85em)}
 body.v6 #md-prog .ys-hd .ys-n.r{color:#ffb1a1!important}
 body.v6 #drawerCard .pw2 .dp-hero .dp-no{opacity:1;color:var(--acc);-webkit-text-fill-color:currentColor;-webkit-text-stroke:0}
 
-body.v6 #view-now .fbs b.fb.W{background:#136046!important;color:#fff!important}
-body.v6 #view-now .fbs b.fb.D{background:#50576a!important;color:#fff!important}
-body.v6 #view-now .fbs b.fb.L{background:#982e41!important;color:#fff!important}
+#view-now :is(.fbs b.fb.W,.tsl-form i.rW,.tg-form b.W){background:#136046!important;color:#fff!important}
+#view-now :is(.fbs b.fb.D,.tsl-form i.rD,.tg-form b.D){background:#50576a!important;color:#fff!important}
+#view-now :is(.fbs b.fb.L,.tsl-form i.rL,.tg-form b.L){background:#982e41!important;color:#fff!important}
 body.v6 #view-now details.cd-x>summary small{font-size:11px!important}
 
 body.v6 #md-prog .mp-who small{color:#d0c6db!important}
-body.v6 #view-now .gx7-today .lr-grid.lr-n2>.lr-card{min-height:min(238px,12.7vw)}
+body.v6 #view-now .gx7-today .lr-grid.lr-n2>.lr-card{min-height:max(200px,12.6cqi)}
 body.v6 #view-now .gx7-today .lr-grid .lr-card .lr-month svg{width:clamp(26px,9cqi,49px);height:auto}
 
 #view-now .cd-now .cd-mini{height:auto;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding-bottom:10px}#view-now .cd-mini :is(.yc-kind,.yc-foot,.yc-rar,.yc-sea){font-size:11px!important}
+#view-now .tg-riv .rr-swap{font-size:11px!important}

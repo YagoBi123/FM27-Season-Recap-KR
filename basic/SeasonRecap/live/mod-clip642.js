@@ -145,7 +145,7 @@
     } catch (_) { return []; }
   }
 
-  async function play(d, r, uid) {
+  async function play(d, r, uid, selected) {
     if (!uid || !finished(r)) return false;
     try {
       const [x] = await read(key(r), uid);
@@ -154,7 +154,9 @@
         Y.loadMod('goalclip', () => resolve(Y.mods.goalclip), () => resolve(null));
       });
       if (!player || !valid(x, Y.data(), r)) return false;
-      player.fromReport(x, r);
+      // Preserve the row's pairing, including an explicitly ambiguous (null) event.
+      const ev = Array.isArray(r.ev) ? r.ev : [], i = eventIndex(x, ev);
+      player.fromReport(x, r, i != null && (selected === undefined || selected === i) ? ev[i] : null);
       return true;
     } catch (_) { return false; }
   }
