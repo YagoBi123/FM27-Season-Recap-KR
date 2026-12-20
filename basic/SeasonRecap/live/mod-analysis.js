@@ -95,7 +95,8 @@
     // an-club-v1 (블랙번 사우샘프턴전 리포트: '지난 맞대결 4-1' was a Birmingham game of the same career): only this match's club's records
     var ourOf = function (x) { var mh = x.mineHome != null ? !!x.mineHome : x.home === d.club; return String((mh ? x.home : x.away) || ''); }, rc = ourOf(r);
     var L = archive(d).filter(function (x) { return x && (!rc || ourOf(x) === rc); }), V = vsSeason(d, r, L), P = spells(d, r), F = factors(d, r), H = meetings(d, r, L), FL = formLine(d, r, L), s = sc(d, r);
-    if (!V.rows.length && !P && !F.length && !H.length && !(Y.mods.ai && Y.mods.ai.on(d))) return '';
+    var report = Y.state.view === 'game' && !r.live && r.date && !Y.matchOn?.() ? Y.modPiece('shot642','legacy',[d,r,true]) : '';
+    if (!V.rows.length && !P && !F.length && !H.length && !(Y.mods.ai && Y.mods.ai.on(d))) return report;
     var out = '<div class="mtc-review an"><h4>🔬 분석실<small>이 경기만이 아니라 시즌 전체와 견줘 봐요</small></h4>';
     try { if (Y.mods.ai && Y.mods.ai.analysis) out += Y.mods.ai.analysis(d, r, { F: F, V: V, P: P, H: H }); } catch (e) { } // v5.18: the AI analyst
     if (F.length) out += '<div class="an-f">' + F.map(function (x) { return '<div class="' + x[0] + '"><i>' + x[1] + '</i><span><small>' + esc(x[2]) + '</small><b>' + esc(x[3]) + '</b></span></div>'; }).join('') + '</div>';
@@ -120,7 +121,7 @@
       var w = H.filter(function (x) { return x.res === 'W'; }).length, dr = H.filter(function (x) { return x.res === 'D'; }).length, l = H.length - w - dr;
       out += '<h5 class="ca-h">🤝 ' + esc(J(s.opp, '과', '와')) + '의 지난 맞대결<small>야고비 기록 ' + H.length + '경기 · ' + w + '승 ' + dr + '무 ' + l + '패</small></h5><div class="an-h2h">' + H.map(function (x) { return '<span class="r' + x.res + '"><b>' + x.us + '-' + x.th + '</b><small>' + (x.h ? '홈' : '원정') + ' · ' + esc(Y.md(x.r.date)) + '</small></span>'; }).join('') + '</div>';
     }
-    return out + '</div>';
+    return report + out + '</div>';
   }
   Y.mods.analysis = { card: card, factors: factors, spells: spells, vsSeason: vsSeason };
 })();

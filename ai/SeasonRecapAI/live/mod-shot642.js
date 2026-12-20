@@ -1,0 +1,238 @@
+/* Post-match only. ShotLocationPitchReference gives counts, not shot coordinates.
+ * Goal positions are from recorded 2D samples. Never infer an individual shot from a zone. */
+(function(Y){
+  'use strict';
+  if (!Y || Y.mods.shot642) return;
+  Y.esCss('s642style','v6-shot642.css');
+  const e=s=>Y.esc(String(s??'')), arr=a=>Array.isArray(a)?a:[];
+  const valid=x=>Number.isFinite(x) && x>=0;
+  const count=x=>valid(x) && Number.isInteger(x);
+  const key=r=>[r.date,r.home,r.away].join('|');
+  let seq=0;
+  // Schematic bands based on the 13 named areas, in VizFm.cs order.
+  // Pitch width 100%, depth 100% = half the pitch. Both sides attack upwards.
+  const zones=[null,
+    [0,58,100,42,'장거리'], [20,31.4,30,26.6,'박스 밖 왼쪽 중앙'], [0,0,20,16,'왼쪽 코너 부근'],
+    [50,31.4,30,26.6,'박스 밖 오른쪽 중앙'], [80,0,20,16,'오른쪽 코너 부근'],
+    [0,16,20,42,'왼쪽 측면'], [80,16,20,42,'오른쪽 측면'],
+    [20,0,16.5,16,'박스 안 왼쪽 전방'], [20,16,16.5,15.4,'박스 안 왼쪽 모서리'],
+    [36.5,10.5,27,20.9,'페널티 지점 부근'], [63.5,0,16.5,16,'박스 안 오른쪽 전방'],
+    [63.5,16,16.5,15.4,'박스 안 오른쪽 모서리'], [36.5,0,27,10.5,'골 에어리어']
+  ];
+  function read(d,r,home){
+    const v=d.vizFm, id=key(r);
+    if ((home?r.home:r.away)!==d.club) return;
+    if (v && key(v)===id && v.raw?.shots) return v.raw.shots;
+    try {
+      const item=Y.mods.viz?.rec ? Y.mods.viz.rec(d,id) : Y.loadJson(Y.careerKey(d,'viz'),null)?.m?.[id];
+      if (!item || item.club && item.club!==d.club || item.date && item.date!==r.date ||
+          item.opp && item.opp!==(home?r.away:r.home) || item.home!=null && !!item.home!==home) return;
+      return item.shots;
+    } catch (_) {}
+  }
+  function byZone(raw){
+    const a=[];
+    for (const row of arr(raw)){
+      if (!Array.isArray(row)) continue;
+      const [i,n,x]=row;
+      if (!count(i) || !zones[i] || !count(n)) continue;
+      a[i]=a[i]===undefined ? {n,x:valid(x)&&x<=n?x:null} : null;
+    }
+    return a;
+  }
+  const point=c=>valid(c.x)&&c.x<=1&&valid(c.y)&&c.y<=.5;
+  const time=v=>v==null || v==='' ? '—' : String(v).replace(/['′]$/,'')+'′';
+  const desc=c=>[time(c.minute),c.who,c.hs+'–'+c.as,'골 2D 다시 보기'].filter(Boolean).join(' · ');
+  function half(ctx,key,mode,hi){
+    const {d,r,home,clips,areas,id}=ctx, h=key==='us'?home:!home;
+    const name=h?r.home:r.away, stats=(h?r.hStats:r.aStats)||{}, data=areas[key];
+    const plays=clips.filter(c=>c.home===h && point(c));
+    const logo=Y.logoSrc((h?r.homeLogo:r.awayLogo)??arr(d.table).find(t=>t?.team===name)?.logo,name);
+    const values=[count(stats.TotalShots)?'슈팅 '+stats.TotalShots:'',count(stats.ShotsOnTarget)?'유효 '+stats.ShotsOnTarget:'',
+      valid(stats.ExpectedGoals)?'xG '+stats.ExpectedGoals.toFixed(2):''].filter(Boolean);
+    const headline='<div class="s642-side">'+(logo?'<img src="'+e(logo)+'" alt="" onerror="this.hidden=true">':'')+
+      '<b>'+e(name)+'</b><span>'+values.join(' · ')+'</span></div>';
+    if (!data.some(Boolean) && !plays.length) return '<div class="s642-team '+key+'">'+headline+'<div class="s642-none">구역별 기록 없음</div></div>';
+    const heat=zones.map((zone,i)=>{
+      if (!zone) return '';
+      const [x,y,w,t,label]=zone, z=data[i], value=z?.[mode];
+      const tip=label+(z?' · 슈팅 '+z.n+(z.x==null?'':' · xG '+z.x.toFixed(3)):' · 기록 없음');
+      const seen=value!=null, opacity=value>0 ? .12+.56*Math.sqrt(value/hi) : 0;
+      const num=seen?(mode==='x' && value>0?(value<.01?'&lt;0.01':value.toFixed(2)):String(value)):'';
+      return '<div class="s642-cell'+(seen?'':' na')+'" data-zone="'+i+'" title="'+e(tip)+'" style="left:'+x+'%;top:'+y+'%;width:'+w+'%;height:'+t+'%;--heat:'+opacity+'">'+
+        (seen?'<span'+(value===0?' class="zero"':'')+'>'+num+'</span>':'')+'</div>';
+    }).join('');
+    const marker='s642arr'+id+key;
+    const paths=plays.filter(c=>valid(c.tx)&&c.tx<=1&&Number.isFinite(c.ty)&&c.ty<=.5).map(c=>
+      '<path d="M'+(c.x*680)+' '+(c.y*700)+' L'+(c.tx*680)+' '+Math.max(-19,c.ty*700)+'" marker-end="url(#'+marker+')"/>').join('');
+    const pitch='<svg aria-hidden="true" viewBox="0 0 680 350" preserveAspectRatio="none">'+
+      '<defs><marker id="'+marker+'" markerWidth="6" markerHeight="6" refX="5.6" refY="3" orient="auto"><path d="M0 0L6 3L0 6L1.4 3Z" fill="#ffda69"/></marker></defs>'+
+      '<path stroke="#d3e8e6" stroke-width="1.9" fill="none" d="M0 0H680V350H0Z M136 0V110H544V0 M248.2 0V36.75H431.8V0 M266 110Q340 164 414 110 M248.5 350a91.5 61 0 0 1 183 0 M13 0Q13 9 0 9 M667 0Q667 9 680 9 M303.4 0V-14H376.6V0"/>'+
+      '<circle cx="340" cy="73.33" r="3" fill="#e2efeb"/><g fill="none" stroke="#ffda69" stroke-width="3.6">'+paths+'</g></svg>';
+    const dots=plays.map(c=>'<button type="button" class="s642-dot" title="'+e(desc(c))+'" aria-label="'+e(desc(c))+'" data-s642="'+e(c.uid)+'" style="left:'+100*c.x+'%;top:'+200*c.y+'%">'+
+      (count(c.shirtNo)&&c.shirtNo>0?c.shirtNo:'▶')+'</button>').join('');
+    return '<div class="s642-team '+key+'">'+headline+'<div class="s642-field">'+heat+pitch+dots+'</div></div>';
+  }
+  function draw(slot,ctx){
+    const {areas,clips}=ctx, mode=ctx.mode;
+    const all=areas.us.concat(areas.op).filter(Boolean), goals=clips.filter(point).length;
+    const hi=Math.max(0,...all.map(a=>a[mode]||0));
+    const toggle=(k,title,on)=>'<button type="button" data-layer="'+k+'" aria-pressed="'+on+'">'+title+'</button>';
+    const choices=all.some(a=>a.x!=null)?toggle('n','슈팅',mode==='n')+toggle('x','xG',mode==='x'):'';
+    const field=slot.querySelector('.s642-map');
+    if (!all.length && !goals) {
+      field.hidden=true;
+      slot.classList.add('s642-no-map');
+      return;
+    }
+    field.hidden=false;
+    field.innerHTML='<div class="s642-h"><strong>슈팅 지도</strong><div>'+choices+(goals?toggle('goals','골',ctx.visible):'')+'</div></div>'+
+      half(ctx,'us',mode,hi)+half(ctx,'op',mode,hi)+
+      '<div class="s642-foot">'+(all.length?'<span>'+ (mode==='n'?'구역별 슈팅':'구역별 xG')+
+      (hi?' <i></i> '+(mode==='n'?hi+'회':hi.toFixed(2)):'')+'</span>':'')+
+      (goals?'<span class="s642-tip" title="2D 기록에서 공과 선수가 마지막으로 맞닿은 위치로, 실제 슈팅 순간과 다를 수 있습니다.">● 2D 마지막 접촉 · 골 선택 시 재생</span>':'')+'</div>';
+    field.classList.toggle('s642-off',!ctx.visible);
+    fit(field);
+  }
+  // A jersey stays centred on the recorded location. Move count labels only, never shots.
+  function fit(field){
+    for(const f of field.querySelectorAll('.s642-field')){
+      const rect=f.getBoundingClientRect();
+      if(!rect.width) continue;
+      const arrows=[...f.querySelectorAll('g>path')].filter(p=>p.getClientRects().length).map(p=>{
+        const start=p.getPointAtLength(0), end=p.getPointAtLength(p.getTotalLength());
+        return [start,end].map(q=>[rect.left+q.x/680*rect.width,rect.top+q.y/350*rect.height]);
+      });
+      const dots=[...f.querySelectorAll('.s642-dot')].filter(b=>b.offsetWidth).map(b=>b.getBoundingClientRect());
+      for (const n of f.querySelectorAll('.s642-cell span')){
+        const z=n.parentNode.getBoundingClientRect(), w=n.offsetWidth/2, h=n.offsetHeight/2;
+        const x=z.left+z.width/2, y=z.top+z.height/2;
+        const dx=Math.max(0,z.width/2-w-2),dy=Math.max(0,z.height/2-h-1);
+        const positions=[[0,0],[-dx*.66,0],[dx*.66,0],[-dx,0],[dx,0],[0,dy],[0,-dy],[dx,dy],[-dx,dy],[dx,-dy],[-dx,-dy]]
+          .filter(([a,b])=>dots.every(d=>x+a+w<d.left-1 || x+a-w>d.right+1 || y+b+h<d.top-1 || y+b-h>d.bottom+1));
+        const pos=positions.find(([a,b])=>arrows.every(([[ax,ay],[bx,by]])=>{
+          const tx=x+a, ty=y+b;
+          if (tx+w+4<Math.min(ax,bx) || tx-w-4>Math.max(ax,bx) || ty+h+4<Math.min(ay,by) || ty-h-4>Math.max(ay,by)) return true;
+          return Math.abs((tx-ax)*(by-ay)-(ty-ay)*(bx-ax))>(w+4)*Math.abs(by-ay)+(h+4)*Math.abs(bx-ax);
+        })) || positions[0];
+        n.style.visibility=pos?'':'hidden';
+        n.style.transform=pos?'translate('+pos[0]+'px,'+pos[1]+'px)':'';
+      }
+    }
+  }
+  function goalList(slot,ctx){
+    const {d,r,clips,home}=ctx, events=arr(r.ev);
+    const paired=new Map(clips.filter(c=>c.evIndex!=null).map(c=>[c.evIndex,c]));
+    const goals=[];
+    events.forEach((v,i)=>{
+      if (v && (v.k==='goal'||v.k==='og')) goals.push({v,c:paired.get(i)});
+    });
+    clips.forEach(c=>{ if(c.evIndex==null) goals.push({v:{},c}); });
+    const t=g=>parseFloat(g.v.t??g.c?.minute) || 999;
+    const rows=goals.sort((a,b)=>t(a)-t(b)).map(({v,c})=>{
+      const h=v.home??c?.home, ours=h===home;
+      const extra=/\+\d+/.exec(v.tx||'')?.[0]||'';
+      const at=v.t==null?time(c?.minute):time(v.t+extra);
+      const who=v.who || c?.who || (h==null?'득점':h?r.home:r.away);
+      const tag=v.og||v.k==='og'?' (자책)':v.pen?' (PK)':'';
+      const sc=v.sc || (c?c.hs+'–'+c.as:'');
+      const attr=c?'button type="button" data-s642="'+e(c.uid)+'" title="'+e(desc(c))+'"'+
+        (ctx.old?' data-gcplay="'+e(c.uid)+'"':''):'div';
+      return '<'+attr+' class="s642-row'+(c&&ctx.old?' gc-b':'')+(ours?' us':'')+'">'+
+        '<span>'+e(at)+'</span><b>'+e(who+tag)+'</b><span>'+e(sc)+'</span>'+(c?'<em>▶ 2D</em>':'')+'</'+(c?'button':'div')+'>';
+    }).join('');
+    const panel=slot.querySelector('.s642-goals');
+    if (!rows && !r.scorers){
+      panel.hidden=true;
+      slot.classList.add('s642-no-goals');
+      return;
+    }
+    panel.innerHTML='<div class="s642-h"><strong>득점 장면</strong><span>홈 – 원정</span></div>'+
+      '<div class="s642-rows'+(ctx.old?' gc-list':'')+'">'+(rows||e(r.scorers))+'</div>';
+    if(ctx.old && clips.length){
+      panel.classList.add('gc-strip');
+      Y.mods.clip642.gaps?.(panel.lastChild,d,r,clips);
+      // mcTimeline lists non-substitution events in descending match minute.
+      const parent=slot.closest('.gmd-rep,.gx-last,.gmd');
+      const nodes=parent?.querySelectorAll('.gmd-tl .mtc-ev:not(.mtc-sub)') || [];
+      const order=events.map((v,i)=>({v,i})).filter(({v})=>v && v.k!=='sub').sort((a,b)=>(b.v.t||0)-(a.v.t||0));
+      if (nodes.length===order.length) order.forEach(({i},j)=>{
+        const c=paired.get(i);
+        if (!c) return;
+        const b=nodes[j];
+        b.classList.add('s642-link');
+        b.tabIndex=0; b.role='button'; b.title=desc(c);
+        b.onclick=ev=>{ev.stopPropagation(); replay(slot,ctx,c.uid);};
+        b.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();b.click();}};
+      });
+    }
+  }
+  async function replay(slot,ctx,uid){
+    if (ctx.busy || slot._s642!==ctx || !ctx.clips.some(c=>c.uid===uid)) return;
+    ctx.busy=true;
+    const ok=await Y.mods.clip642.play(ctx.d,ctx.r,uid);
+    ctx.busy=false;
+    if(!ok && slot._s642===ctx){
+      const msg=slot.querySelector('.s642-goals .s642-h span');
+      if (msg) msg.textContent='재생 기록 없음';
+    }
+  }
+  const observer=new ResizeObserver(entries=>{
+    for(const {target} of entries){
+      if(target.isConnected) fit(target);
+      else observer.unobserve(target);
+    }
+  });
+  function paint(slot,ctx){
+    if(!slot.isConnected || slot._s642!==ctx) return;
+    const old=slot.querySelector('.s642-map');
+    if (old) observer.unobserve(old);
+    slot.classList.remove('s642-no-map','s642-no-goals');
+    slot.innerHTML='<section class="s642-map"></section><section class="s642-goals"></section>';
+    draw(slot,ctx);
+    goalList(slot,ctx);
+    const field=slot.firstChild;
+    if (!field.hidden) observer.observe(field);
+    const deck=slot.closest('.md-deck');
+    const other=deck?.querySelector('.md-graphics:not(:empty),.md-panel');
+    if(field.hidden && slot.lastChild.hidden && !other) {
+      if(ctx.old) slot.innerHTML='';
+      else slot.innerHTML='<div class="s642-none">이 경기는 결과만 남아 있습니다.</div>';
+    }
+  }
+  function mount(slot,d,r,old=false){
+    const home=r.mineHome==null?r.home===d.club:!!r.mineHome;
+    const data=read(d,r,home);
+    const ctx={d,r,home,old,id:++seq,areas:{us:byZone(data?.us),op:byZone(data?.op)},clips:[],mode:'n',visible:true};
+    slot._s642=ctx;
+    slot.onclick=event=>{
+      const b=event.target.closest('button[data-layer],button[data-s642]');
+      if (!b) return;
+      event.stopPropagation();
+      const layer=b.dataset.layer;
+      if (!layer) return replay(slot,ctx,b.dataset.s642);
+      if (layer==='goals') ctx.visible=!ctx.visible;
+      else ctx.mode=layer;
+      draw(slot,ctx);
+      slot.querySelector('[data-layer="'+layer+'"]')?.focus({preventScroll:true});
+    };
+    paint(slot,ctx);
+    if(!r.live && (home?r.home:r.away)===d.club && (+r.hs>0 || +r.as>0)){
+      Y.loadMod('clip642',async()=>{
+        if(!slot.isConnected || slot._s642!==ctx) return;
+        const clips=await Y.mods.clip642.list(d,r);
+        if(clips.length){ ctx.clips=clips; paint(slot,ctx); }
+      });
+    }
+  }
+  function legacy(d,r,narrow){
+    if(!r || !d.club || r.live || !r.date || r.done===false) return '';
+    const id='s642old'+(++seq);
+    queueMicrotask(()=>{
+      const slot=document.getElementById(id);
+      if(slot) mount(slot,d,r,true);
+    });
+    return '<div id="'+id+'" class="s642 s642-old'+(narrow?' s642-game':'')+'"></div>';
+  }
+  Y.mods.shot642={mount,legacy};
+})(window.YG);

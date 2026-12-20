@@ -270,32 +270,6 @@
       el('lower',table+el('context',calendar(d,nx)+compare+availability(d,nx)+race));
   }
 
-  function shotMap(d,m) {
-    const v=d.vizFm;
-    const direct=v && [v.date,v.home,v.away].join('|')===m.id && v.raw;
-    let shots=direct && direct.shots;
-    if (!shots) {
-      const read=Y.mods.viz?.rec ? Y.mods.viz.rec(d,m.id) : Y.loadJson(Y.careerKey(d,'viz'),null)?.m?.[m.id];
-      if (read && (!read.club || read.club===d.club)) shots=read.shots;
-    }
-    const sums=pair(b(show(m.us.TotalShots),'mint')+note('슈팅')+b(show(m.them.TotalShots),'blue')) +
-      pair(b(show(m.us.ShotsOnTarget),'mint')+note('유효 슈팅')+b(show(m.them.ShotsOnTarget),'blue'));
-    if (!shots) return panel('슈팅 기록',note('우리 · 상대'),sums+note('구역 정보가 없어 경기 합계만 표시합니다.'));
-    // 1-based ShotLocationPitchReference data. Areas, never fabricated shot coordinates.
-    const locations=[null,[90,179],[58,144],[13,27],[122,144],[167,27],[13,102],[167,102],
-      [49,48],[47,91],[90,82],[131,48],[133,91],[90,28]];
-    function half(key,offset,color) {
-      const points=rows(shots[key]).filter(p=>locations[p[0]] && num(p[1])>0);
-      const dots=points.map(p=>{
-        const [x,y]=locations[p[0]];
-        return '<circle cx="'+x+'" cy="'+y+'" r="13" fill="currentColor"/><text font-size="17" font-weight="800" text-anchor="middle" x="'+x+'" y="'+(y+6)+'" fill="#101823">'+Number(p[1])+'</text>';
-      }).join('');
-      return '<g class="md-'+color+'" transform="translate('+offset+' 0)"><rect x="1" y="12" width="178" height="188" fill="#183237" stroke="#587779"/><path d="M74 12V3H106V12 M50 12V54H130V12 M25 12V113H155V12 M58 113Q90 150 122 113 M60 200Q90 164 120 200" fill="none" stroke="#86a8a6"/>'+dots+'</g>';
-    }
-    return panel('슈팅 지도',note('구역별 횟수'),pair(b('우리','mint')+b('상대','blue'))+
-      el('pitch','<svg viewBox="0 0 370 202">'+half('us',0,'mint')+half('op',190,'blue')+'</svg>')+sums);
-  }
-
   function flow(m) {
     const pts=rows(m.r.pts).filter(p=>num(p.t)!=null && +p.t>=0 && +p.t<=150).sort((a,c)=>a.t-c.t);
     if (pts.length<2) return {body:'',interval:''};
@@ -351,12 +325,9 @@
     const rating=m.players.filter(p=>num(p.rating)>0 && p.name).sort((a,c)=>c.rating-a.rating).map(p=>
       el('rating',face(d,p)+b(p.name)+bar(+p.rating*10,p.rating>=7?'mint':'blue')+b(show(p.rating,1),p.rating>=7?'mint':'blue'))).join('');
     const players=rating?panel('선수 평점',note('우리 팀 ↓'),rating):'';
-    const events=rows(r.ev).filter(e=>e.k==='goal').sort((a,c)=>a.t-c.t).map(e=>pair(flex(
-      tag(show(e.t,null,'′'),e.home===m.home?'mint':'blue') + b(e.who || (e.home===m.home?d.club:m.opp))) + b(e.sc || '—'))).join('');
-    const goals=events || r.scorers ? panel('득점 장면',note('홈 – 원정'),events || note(r.scorers)) : '';
     const {body,interval}=flow(m);
-    const details=stats || rating || events || body || d.vizFm ? el('graphics',shotMap(d,m)+body+players):panel('경기 기록','',note('이 경기는 결과만 남아 있습니다.'));
-    return el('history',selection+totalStats)+el('report',score+details+(goals || interval?el('key',goals+interval):''));
+    const deck=el('deck',el('graphics',body+players)+interval+'<div class="s642"></div>');
+    return el('history',selection+totalStats)+el('report',score+deck);
   }
 
   function trend(d,all) {
@@ -468,21 +439,30 @@
       });
     }
     const stamp=[key,d.version,d.gameDate,state.mcSel].join('|');
-    if (!force && d.version!=null && root._stamp===stamp) return;
-    let html;
+    if (!force && d.version!=null && root._stamp===stamp && !root.querySelector('.s642:empty')) return;
+    let html, report;
     if (view==='comps') html=competition(d);
     else {
       const list=archive(d);
       if (view==='matches') html=schedule(d,list);
-      if (view==='analysis') html=analysis(d,list);
+      if (view==='analysis') { html=analysis(d,list); report=(list.find(g=>g.id===state.mcSel)||list[0])?.r; }
       if (view==='trend') html=trend(d,list);
     }
     if (html==null) return;
     root._stamp=stamp;
-    if (root._markup===html && root.firstChild) return;
+    function shots(){
+      const slot=report && root.querySelector('.s642');
+      if (!slot) return;
+      slot._match=report;
+      Y.loadMod('shot642',()=>{
+        if (slot.isConnected && slot._match===report && state.view===view) Y.mods.shot642.mount(slot,d,report);
+      },()=>{ if(slot.isConnected) slot.textContent='슈팅 지도를 불러오지 못했습니다.'; });
+    }
+    if (root._markup===html && root.firstChild) { shots(); return; }
     const scroll=root.querySelector('.md-select .md-body')?.scrollTop;
     root.innerHTML=html;
     root._markup=html;
+    shots();
     const gameList=root.querySelector('.md-select .md-body');
     if (gameList && scroll) gameList.scrollTop=scroll;
     const active=root.querySelector('.md-fx .md-on');
