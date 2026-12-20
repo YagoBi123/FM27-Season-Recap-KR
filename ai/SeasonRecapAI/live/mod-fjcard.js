@@ -192,7 +192,6 @@
       });
       var covered = recent.length - begin, scored = total - oldTotal;
       if ((fjCount(expected) && covered > expected && complete) || (fjCount(expectedGoals) && scored > expectedGoals)) uncertain = true;
-      // The first sample only seeds perfTick. Never bridge missing appearances into a previous season.
       return !uncertain && complete && covered === expected && scored === expectedGoals;
     }
     var whole = collect(d, p.apps, p.goals);
@@ -216,7 +215,6 @@
       v.streak = run + 1;
       v.checkedStreak = whole && complete;
     }
-    // Count a real zero only when all club goals reconcile. Missing scoreless appearances do not change that sum.
     if (opp && complete && fjCount(career) && fjCount(apps) && count && count <= apps &&
         total === career && (count === apps || (career > 0 && apps === p.apps && career === p.goals))) v.vsOpp = versus;
     return v;
@@ -271,8 +269,6 @@
   }
 
   function fjRankOn() { try { return localStorage.getItem('yagobi.fjrank') !== '0'; } catch (e) { return true; } }
-  // A shirt number is useful only for a single unambiguous player. A real photo
-  // continues to use the host's data-fjface slot even after a late correction.
   function shirtNo(d, sh, name) {
     if (!d || !name) return '';
     const match = fjMatch(d,sh), key = cn(name);
@@ -338,7 +334,6 @@
     if (list(d.cupRuns).some(r=>k && compKey(r?.name)===k)) return k;
     return sh.fjIn.lg===false?k||'?':'';
   }
-  // Unscoped stats.league belongs exclusively to the division.
   function boardsFor(d,key) {
     if (key==='?') return [];
     const s=d.stats||{}, out=[], scope=b=>b?.comp||b?.competition;
@@ -368,7 +363,6 @@
     const facts=[{label:'오늘 개인 득점',value:today+'골'}];
     if (us<today) return us?[{label:'오늘 팀 득점',value:us+'골'}]:[];
     facts.push({label:'오늘 팀 득점',value:us+'골'});
-    // BuildCups holds played games only. Add the released score once.
     const runs=list(d.cupRuns).filter(r=>compKey(r?.name)===key), days=new Set();
     const date=fjDay(m.date)||fjDay(String(sh.mid).split('|')[0])||fjDay(d.gameDate);
     if (key==='?' || runs.length!==1 || !date || !d.season || runs[0].season && runs[0].season!==d.season) return facts;
@@ -384,7 +378,6 @@
     if (days.size) facts.unshift({label:'팀 누적 득점',value:(days.size+1)+'경기 '+sum+'골'});
     return facts;
   }
-  // lrank-v1: one small read of the 데이터랩 league file per career/day (no FM read; the file is written outside matches).
   const LB={key:'',rk:null,busy:false,retry:0};
   function lbRanks(d) {
     const career=d.careerRaw||d.career, day=String(d.gameDate||'').slice(0,10);
@@ -392,8 +385,6 @@
     const key=[career,day,d.division,d.season].join('|');
     if (LB.key!==key && !LB.busy && Date.now()>=LB.retry) {
       LB.busy=true; LB.rk=null;
-      // lrank-v1b (Fable c44): peek=1 only reads (never turns the 데이터랩 walk on); the file must be from an earlier
-      // game day (= before this match, so today's goals are added on top) and at most 10 days old.
       fetch('/api/lab/league?peek=1&c='+encodeURIComponent(career),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(b=>{
         LB.busy=false; LB.key=key;
         const age=b && b.date ? (Date.parse(day)-Date.parse(String(b.date).slice(0,10)))/864e5 : NaN;
@@ -432,11 +423,7 @@
       if (!Array.isArray(b?.rows)) continue;
       const div=compKey(d.liveMatch?.division || d.division || d.stats?.leagueName || d.stats?.division);
       if (!rank.cup && [b.division,b.leagueName].some(v=>v && div && compKey(v)!==div)) { why('div='+compKey(b.division||b.leagueName),b); continue; }
-      // race-title-v1 (PC kit9 m6: why=g:none:n=18, every board passed over by the word filter): FM's long header can add words like
-      //   'PK'/'페널티' to the plain goals board; like the 홈 leaders board, judge by the short header, the long one only when it is empty.
       const k=[b.key,b.type,b.title||b.titleLong].join(' ');
-      // stat-keep-v1c (Fable S-1): a board kept from an older read (b.kept = its game day) is skipped once our league played after it,
-      //   so a 2–3 match old table never sits next to today's count
       if (b.kept) { const kd=fjDay(b.kept), today=fjDay(d.liveMatch?.match?.date||d.gameDate); const after=(Array.isArray(d.recent)?d.recent:[]).some(g=>{ const gd=g&&fjDay(g.date); return gd && gd>kd && (!today || gd<today); }); if (after) { why('old '+b.kept,b); continue; } }
       if (/goal|득점|골|assist|도움/i.test(k) && /expected|기대|평균|당|90|%|xG|xA|conceded|own\s*goal|자책|[+&/]|공격포인트|penalt|페널티|승부차기|\bPK\b|headers?|헤더|프리킥|free\s*kick|실점|취소|팀|team/i.test(k)) why('word',{key:String(b.title||b.titleLong||'').slice(0,18)});
       if (/expected|기대|평균|당|90|%|xG|xA|conceded|own\s*goal|자책|[+&/]|공격포인트|penalt|페널티|승부차기|\bPK\b|headers?|헤더|프리킥|free\s*kick|실점|취소|팀|team/i.test(k)) continue;   // rank-team-v1: FM's '팀득점' board = players with their TEAM's goals
@@ -444,7 +431,6 @@
       if (a!==assist || (!a&&!g) || (a&&g)) continue;
       for (const r of b.rows) {
         const v=r && (r7Count(r.text) ?? r7Count(r.value));   // race-int-v1 (PC kit9 boards=18, no race): FM's StatValueFloat can carry a fraction (16.92 for '16'); the shown count wins
-        // Do not renumber a table with missing rows or substitute a season total.
         if (!r || !fjName(r.name) || v==null) { why('row '+(r?(fjName(r.name)?'v='+String(r.value??r.text).slice(0,8):'noname'):'null'),b); rows.length=0; break; }
         const t=cn(r.club || r.team || ''), team=code(r)||teamOf(t);
         rows.push({n:cn(r.name),team,club:t,v,id:r.id,place:r.rk ?? r.rank,tie:r.tie,
@@ -510,8 +496,6 @@
     const us=r7Count(mh?sh.hs:sh.as);
     const men=Array.isArray(live) && us!=null && r7Count(mh?m.hs:m.as)===us &&
       live.reduce((v,p)=>v+(p && r7Count(p.goals) || 0),0)<=us ? live : [];
-    // A missing teammate's goal count is not a measured zero. Only rank a
-    // complete pre-match squad when all our released goals have been attributed.
     const rows=[];
     let accounted=total-r7Count(a.p.goals);
     for (const q of a.sq) {
@@ -525,7 +509,6 @@
     if (!rows.some(r=>r.n===a.k) || accounted!==us) return null;
     const pos=1+rows.filter(r=>r.v>total).length, tied=rows.filter(r=>r.v===total).length>1;
     const first=rows.reduce((x,y)=>y.v>x.v || (x.n===a.k && y.v===x.v)?y:x);
-    // top4-v1 (jacob 12-18 picked C): team scoring TOP 4 by name, our scorer always in it (gold in the card).
     const top=rows.filter(r=>r.v>0).sort((x,y)=>y.v-x.v || (x.n===a.k?-1:y.n===a.k?1:0)).slice(0,4);
     if (!top.some(r=>r.n===a.k)) top[Math.min(3,top.length)]=rows.find(r=>r.n===a.k);
     return {pos,tied,first,top:top.filter(Boolean).map(r=>({n:r.n,v:r.v,me:r.n===a.k,pos:1+rows.filter(q=>q.v>r.v).length}))};
@@ -540,7 +523,6 @@
     const date=fjDay(m.date) || fjDay(String(sh.mid || '').split('|')[0]) || fjDay(d.gameDate);
     const opp=cn(I.opp || (sh.side==='h'?sh.away:sh.home));
     if (!date || !today) return;
-    // GameOf emits untagged competitive fixtures. Use the same season boundary as app.js.
     const year=/^(\d{4})(?:$|[/-])/.exec(d.season);
     const start=year?year[1]+(year[0].length>4?'-07-01':'-01-01'):'';
     const outside=(r,day)=>day>=date || (r.season && d.season?r.season!==d.season:day<start) || /친선|friendl/i.test(r.comp||'');
@@ -548,7 +530,6 @@
     try { if (perf) games=(perf(d)||{}).games; } catch (_) {}
     try { if (store) archive=(store(d)||{}).list; } catch (_) {}
     const fixtures=new Map(), club=cn(d.club), incomplete=new Set();
-    // Only a first club goal on today's single shot gives us its exact shot number.
     let attempts=total===1 && graph.shots===1 ? 1 : null;
     for (const r of Array.isArray(archive)?archive:[]) {
       const day=r && fjDay(r.date);
@@ -559,7 +540,6 @@
       if (r.fromLive) incomplete.add(key);
       fixtures.set(key,fixtures.has(key)?null:(home?r.hMen:r.aMen));
     }
-    // Match the missing baseline against the fixture and its report.
     games=Array.isArray(games)?games.slice():[];
     const logged=new Set(games.map(g=>g && fjDay(g.date)));
     for (const g of Array.isArray(d.recent)?d.recent:[]) {
@@ -589,7 +569,6 @@
       sum+=n; leadSum+=l;
       let xg=mine?r7Number(mine.xg):null;
       if (mine && otherName && (xg==null || attempts!=null)) {
-        // perfTick stores goals, not individual xG. Join only the exact archived appearance.
         const x=fjOne(fixtures.get(day+'|'+otherName),'name',a.k,a.p.id);
         if (xg==null && x && !incomplete.has(day+'|'+otherName) && (x.goals==null || r7Count(x.goals)===n)) xg=r7Number(x.xg);
         if (attempts!=null) {
@@ -609,18 +588,10 @@
       if (item.gap) break;
       if (item.played) recent.unshift(item);
     }
-    // gap-skip-v1 (coordinator 12-16, jacob live: Swan 16 apps but '최근 1경기'): graphs use the last four MEASURED
-    // appearances and step over games with no record (no archive, replay, multi) instead of stopping there.
-    // The form chip keeps the strict unbroken run (a skipped game could hide a goal).
     const measured=[];
-    // gap-skip-v1b (Fable c45 S-1): never reach back more than 90 game days for a 'recent' bar.
     const gd=Date.parse(String(d.gameDate||'').slice(0,10)), oldest=gd>0?new Date(gd-90*864e5).toISOString().slice(0,10):'';
     for (let i=history.length-1;i>=0 && measured.length<4;i--) { const item=history[i]; if (oldest && String(item.day)<oldest) break; if (!item.gap && item.played) measured.unshift(item); }
-    // perfTick's ps.r is an estimate from season averages. Only count measured match ratings.
-    // Look back four appearances, not four non-empty ratings. Do not borrow a sixth game.
     const ratings=[];
-    // With no performance ledger yet, the match archive alone can still supply actual ratings.
-    // Do not synthesize any goals, form or xG history from this fallback.
     if (!games.length && d.season && fixtures.size) {
       let seen=0;
       for (const key of [...fixtures.keys()].sort().reverse()) {
@@ -644,7 +615,6 @@
     if (ratings.length>=3) graph.ratings=ratings;
     recent.push({opp,g:today,xg:liveXg});
     card.form=recent.map(r=>r.g);
-    // Keep a continuous suffix of measured xG, never an assumed zero.
     const bars=[{opp,xg:liveXg,g:today}];
     if (!fjName(opp) || today>200 || liveXg==null || liveXg>200) bars.length=0;
     for (let i=measured.length-1;i>=0 && bars.length && bars.length<5;i--) {
@@ -655,7 +625,6 @@
     if (bars.length>=3) graph.games=bars;
     if (total>65535 || apps==null || !history.length || history.length>=256 || (played===apps && sum!==total-today)) return;
     if (!complete || played!==apps) {
-      // Perf starts at a baseline. Anchor only the observed tail at the known total.
       if (recent.length>=3) {
         let n=total-recent.reduce((v,r)=>v+r.g,0);
         graph.season=recent.map(r=>n+=r.g);
@@ -716,7 +685,6 @@
       q.formLead='최근 '+n+'경기';
       q.formGold=sum+'골';
     }
-    // A short history can still have a real shot panel and today's stat chips.
     if (g.season && g.season.length<3) { delete g.season; delete g.leader; delete g.leaderName; }
     if (g.season || g.games || g.ratings || g.shots!=null || g.xg!=null || g.onTarget!=null || g.touches!=null ||
         g.passes>0 || g.keyPasses!=null || g.rate!=null) {
@@ -739,8 +707,6 @@
     if (g.shots) f.shots=String(g.shots);
   }
 
-  // SM2: only count a released, identified incident. Never roll counters forward:
-  // a VAR replacement may have exactly the same score, name and minute.
   const sm2Frames=new WeakMap(), sm2Stamps=new Map();
   function sm2Name(d,raw) {
     const name=fjAssistName(raw);
@@ -771,9 +737,6 @@
     if (out.every(e=>e.at!=null)) out.sort((a,b)=>a.at-b.at);
     return out;
   }
-  // Even without every historical scoring order a team's total goals in a
-  // fixture bound its largest possible lead. Accept only a strict new high
-  // above every such bound and the actual earlier leads in today's game.
   function sm2Lead(d,m,home,events,theirs) {
     const day=fjDay(m.date), lead=events.length-theirs, opp=cn(home?m.away:m.home);
     const friendly=/friendly|친선/i, played=r7Count(d.status?.played);
@@ -806,7 +769,6 @@
       const other=sm2Goals(m,!home);
       if (other.length!==theirs || other.some(e=>e.at==null) || events.some(e=>e.at==null) ||
           other.some(e=>e.at>=events[events.length-1].at)) return 0;
-      // Same-minute opponents might have scored later. Use the larger bound.
       for (let i=0;i<events.length-1;i++)
         if (i+1-other.filter(e=>e.at<events[i].at).length>=lead) return 0;
     }
@@ -823,8 +785,6 @@
         [m.hInc,m.aInc].some(rows=>list(rows).some(e=>e && /^(7|8)$|shoot.?out|승부차기/i.test(e.type)))) return null;
     const events=sm2Goals(m,home);
     if (events.length!==ours) {
-      // A single roster delta verified by the host can bridge a delayed incident.
-      // It cannot manufacture assist, goal-type, time or earlier lead evidence.
       const men=list(home?m.hMen:m.aMen), p=fjOne(men,'name',scorer);
       if (!sh.smDelta || events.length>ours || sh.review || !p || !r7Count(p.goals) ||
           r7Count(p.goals)!==r7Count(I.tdy) || men.some(q=>r7Count(q?.goals)==null) ||
@@ -835,7 +795,6 @@
     if (last.og || sm2Name(d,last.p)!==scorer ||
         (last.min && sm2Time(sh.min) && last.min!==sm2Time(sh.min))) return null;
     const assister=sm2Name(d,last.a);
-    // p2 is definitive, including a removed assist. No assist from a stale player total.
     const ast=assister!==scorer ? assister : '';
     for (const e of events) {
       e.p=e.og?'':sm2Name(d,e.p);
@@ -848,7 +807,6 @@
     let reversal=false;
     if (ahead && theirs && events.every(e=>e.at!=null)) {
       const opponents=sm2Goals(m,!home);
-      // Which side made the tie? A same-minute cross-team pair is ambiguous.
       reversal=opponents.length===theirs && opponents.every(e=>e.at!=null) &&
         events[events.length-2].at>opponents[opponents.length-1].at;
     }
@@ -871,8 +829,6 @@
       I.who,I.ast,I.ambiguous,I.tdy,I.tdyA,I.lg,m.hs,m.as,m.replay,m.period,m.mscore,m.done,m.var,
       m.hInc?.length,m.aInc?.length,d.stats?.date,d.stats?.league?.length].join('|');
     const old=sm2Frames.get(sh);
-    // Frozen web frames have a host revision. The wire producer can edit a list
-    // in place, so an equal length alone does not prove the old assist stands.
     const rev=sh.smFrozen?'':JSON.stringify([m.hInc,m.aInc]);
     if (old && old.key===key && old.rev===rev && (sh.smFrozen || old.stats===d.stats && old.squad===d.squad)) return old;
     const f={key,rev,stats:sh.smFrozen?null:d.stats,squad:sh.smFrozen?null:d.squad,facts:sm2Facts(d,sh,m)};
@@ -883,8 +839,6 @@
     const x=f?.facts;
     return !x ? sh : {...sh,fjIn:{...sh.fjIn,who:x.scorer,ast:x.ast,tdy:x.g,tdyA:x.a??0}};
   }
-  // Reconcile the complete appearance ledger with the season line. A missing
-  // appearance is not a goalless game; a missing assist is not a zero either.
   function sm2Runs(rows,p,day,opponent) {
     const empty={};
     if (!Array.isArray(rows) || !p || !rows.length || r7Count(p.apps)!==rows.length) return empty;
@@ -925,16 +879,12 @@
     const out={best:best?.[scorer],league,
       player:sm2Runs(rows?.[scorer],player,day,opp),helper:sm2Runs(rows?.[ast],helper,day,opp)};
     const mine=rank?.[scorer];
-    // lgAll exposes rows, while older pre.car producers only inspected .s.
-    // Validate the player separately: a teammate's missing history can prevent
-    // a ranking comparison without invalidating the scorer's own exact total.
     if (mine) {
       if (!Array.isArray(mine) || !fjCount(mine[0]) || !fjCount(mine[1]) || !fjCount(mine[2]) ||
           !fjCount(player?.apps) || mine[0]<player.apps || (!mine[0] && mine[1]) ||
           mine[2]!==season-g || mine[1]<mine[2] || !fjCount(mine[1]+g)) return out;
       out.clubGoals=mine[1]+g;
     }
-    // All prior goals in this match have already happened when we compare ranks.
     if (x.teamGoals.some(n=>!n || !fjCount(rank?.[n]?.[2]))) return out;
     const board=Object.entries(rank||{}), today=new Map();
     for (const n of x.teamGoals) today.set(n,(today.get(n)||0)+1);
@@ -953,8 +903,6 @@
     if (after<before) out.rank=after;
     return out;
   }
-  // Only a current, scoped leaderboard can supply the result. Keep its actual
-  // runner-up before ast-rank-v1 trims the assist list. Never add scoring twice.
   function sm2Leader(d,b,rows,me,assist,today,season,base) {
     const day=fjDay(d.liveMatch?.match?.date || d.gameDate), date=fjDay(b?.date || d.stats?.date);
     if (!me || !today || !day || date!==day || b.kept || b.preMatch || b.lb || b.live===false ||
@@ -1002,7 +950,6 @@
     if (g===2) add('멀티골','오늘 2골'+time);
     lead(leaders.g,true,false); lead(leaders.a,true,true);
     if (car===1) add('구단 첫 골',team);
-    // Only a short tag / side slot below this point, never a second centre show.
     const side=(label,detail='',assist=false)=>add(label,detail,assist,'');
     const p=record.player, h=record.helper;
     if (g===1) {
@@ -1148,8 +1095,6 @@
   function goalModel(d,sh,cache=null) {
     if (sh?.ours===false) return d && opponentModel(d,sh);
     const frame=sm2Frame(d,sh);
-    // The centre and the ribbon consume the same frozen evidence. Reuse the
-    // graphs too until the host supplies a fresh frame for a correction.
     if (sh?.smFrozen && frame?.card && !cache) return {...frame.card,score:{...frame.card.score}};
     sh=sm2Envelope(sh,frame);
     const I=sh && sh.fjIn;
@@ -1162,7 +1107,6 @@
     const total=was+today, apps=r7Count(p.apps);
     if (!fjCount(total)) return null;
     const m=fjMatch(d,sh);
-    // Only supplement the frozen envelope from the same released score, team and scorer.
     const live=m.replay!==true && m.replay!=='True' && r7Count(m.hs)===hs && r7Count(m.as)===away
       ? fjOne(sh.side==='h'?m.hMen:m.aMen,'name',k,p.id) : null;
     const rating=r7Rating(I.r) ?? r7Rating(live?.rating);
@@ -1200,8 +1144,6 @@
       const comp=compKey(m.comp || sh.comp || a.cx.cm);
       const div=compKey(d.liveMatch?.division || d.division || d.stats?.leagueName || d.stats?.division);
       const league=!!comp && (comp===div || /^(리그|league)$/.test(comp) || I.lg===true || m.league===true);
-      // LiveStats normally sends date rather than season. A cached table from
-      // before the season boundary or beyond this fixture cannot establish rank.
       const date=fjDay(m.date)||fjDay(String(sh.mid||'').split('|')[0])||fjDay(d.gameDate);
       const season=/^(\d{4})(?:$|[/-])/.exec(d.season);
       const start=season?season[1]+(season[0].length>4?'-07-01':'-01-01'):'';
@@ -1211,11 +1153,8 @@
       r7Why=[]; rank.g=r7Board(d,boards,false,k,rank,league?stakes:null);
       rank.a=key && !rank.g.length?[]:r7Board(d,boards,true,card.ast?ast:k,rank,league && card.ast?stakes:null);   // ast-rank-v1: no assister → the scorer's own assist rank
       if (key) rank.facts=cupFacts(d,sh,m,key,today,sh.side==='h'?hs:away);
-      // lrank-v1 (jacob live 12-16: Swan, 4 goals, off FM's top-30 board → no rank tile): whole-league place from the
-      // 데이터랩 league walk (league-base.json rk, our players only, as of the last league matchday = before this match).
       if (!key && league) try {
         const R=lbRanks(d);
-        // The place stays the pre-match one; the count adds today's goals (scorer only) so the leader gap is right.
         const own=(list,flag,id,name,b,plus)=>{ const e=id!=null && b?.m?.[String(id)];
           if (!e || list.some(r=>r[flag]) || !(e[0]>0) || !(e[1]>0)) return;
           list.push({rk:(e[2]?'=':'')+e[0],n:name,team:'',v:e[1]+(plus>0&&plus<20?plus:0),[flag]:true,lb:1}); };
@@ -1226,9 +1165,7 @@
         }
       } catch (e) { }
       if (rank.facts?.length || rank.g.length || rank.a.length) { card.rank=rank;
-        // race-ok-v1 (PC m10: no '[fj-rank]' line once the boards arrived = found, but nothing said so): one line per goal card
         try { const w=[date,k,today,'ok'].join('|'); if (window.__fjRkWhy!==w) { window.__fjRkWhy=w; fetch('/api/log',{method:'POST',cache:'no-store',body:'[fj-rank] ok · '+k+' g='+rank.g.length+' a='+rank.a.length+' facts='+(rank.facts?.length||0)+' boards='+boards.length+(rank.cup?' cup':'')}).catch(()=>{}); } } catch (e) { } }
-      // race-why-v1 (PC kit3 6.0.34: no race panel, card log 'rank=none'): one line per goal card says why no rank/race went out
       else try { const w=[date,k,today].join('|'); if (window.__fjRkWhy!==w) { window.__fjRkWhy=w; fetch('/api/log',{method:'POST',cache:'no-store',body:'[fj-rank] none · league='+league+' cup='+!!key+' comp='+comp+' div='+div+' stats='+(d.stats?(d.stats.date||'nodate'):'none')+' cur='+current(d.stats)+' boards='+boards.length+' start='+start+' date='+date+' why='+r7Why.join(',')}).catch(()=>{}); } } catch (e) { }
     }
     const graph={};
@@ -1236,7 +1173,6 @@
     if (xg!=null && xg<=200) graph.xg=xg;
     if (onTarget!=null && onTarget<=200 && (shots==null || onTarget<=shots)) graph.onTarget=onTarget;
     if (touches!=null && touches<=999) graph.touches=touches;
-    // today-plus-v1 (jacob 12-15 22:32 '밑 부분 더 잘' + '한두개 정보 추가'): pass accuracy, key passes, today's rating
     const passes=r7Count(live?.passes), passesOk=r7Count(live?.passesOk), keyPasses=r7Count(live?.keyPasses);
     if (passes>0 && passes<=999 && passesOk!=null && passesOk<=passes) { graph.passes=passes; graph.passesOk=passesOk; }
     if (keyPasses!=null && keyPasses<=99) graph.keyPasses=keyPasses;
@@ -1253,7 +1189,6 @@
     if (stakes) frame.moment=sm2Choose(d,sh,frame.facts,card,extra,verified,stakes);
     card.moment=frame?.moment || null;
     if (frame?.facts) card.momentAt=sm2Stamp(sh,card.moment);
-    // Wire size is validated by FjData.Valid. Only goal() returns the rendered A height.
     card.h=216+(card.ast?32:0)+(card.graphs?100:56);
     if (sh.smFrozen && frame?.facts && !cache) frame.card=card;
     return card;
@@ -1265,14 +1200,11 @@
     if (card.opponent) return opponentCard(card,sh,d,false);
     const m=fjMatch(d,sh), score=card.score, rank=card.rank;
     score.hl=m.homeLogo; score.al=m.awayLogo; score.me=d.club;
-    // The one-line GOAL tab may have shortened the competition before
-    // this web-only render. Keep the original scope of the cup board.
     if (/…$/.test(score.comp) && fjName(m.comp)) {
       const full=cn(m.comp).replace(/^(?:UEFA|EFL|유럽축구연맹|잉글랜드)\s+/i,'');
       if (rank?.competition===score.comp) rank.competition=full;
       score.comp=full;
     }
-    // Even when the rank switch is off the cup still has a distinct presentation.
     const cup=!!(rank?.cup || cupKey(d,sh,m));
     const rows=cup?[]:list(rank?.g), mine=rows.filter(t=>t.me);
     const race=mine.length===1 && mine[0].v>=3 && /^=?[1-9]\d*$/.test(mine[0].rk) &&
@@ -1282,8 +1214,6 @@
     return {html:r7Html(card,sh,state,d),w:700,h:(race?208:184)+rise,gx:!!card.graphs,hot:[491,2+rise,208,32],moment:card.moment};
   }
 
-  // The host caches the HTML and can remount it on window changes. Only decorate
-  // the first synchronous mount. Removing the card on VAR also removes all motion.
   let lastIntro='', introId=0;
   function r7Intro(sh) {
     if (sh.at==null || !document.querySelector || !window.queueMicrotask || /VAR/i.test(sh.mean||'')) return '';
@@ -1513,12 +1443,21 @@ ${fieldSet} .f7.fjc {
 .oppSmall .oppBio{gap:3px;font-size:12px}.oppSmall .oppBio strong{font-size:16px}.oppSmall .oppBio b{font-size:14px}
 .oppSmall .oppGrid{width:242px;grid-auto-rows:30px;gap:2px}.oppSmall .oppTile{font-size:13px;gap:0}
 .oppSmall .oppTile span,.oppSmall .oppBio span{font-size:11px}.oppSmall .oppGrid:has(:only-child){width:120px}
+html[data-y7skin=yagobi-seven] body:not(.ysw-ovset,[class*="ysk-ovset-"],[class*="ysk-ovfjc-"],[data-ys-fjc],[data-ys-scorer]) .f7.fjc:not(.f7special) {
+ --gold:#ffbd26;--mist:#c7d4e8;--pale:#83baff;--edge:1px solid #364459;
+ background:#101723;border-radius:3px;
+ .f7head{background:linear-gradient(110deg,color-mix(in srgb,var(--tc) 42%,#071123) 0 42%,#122237 42%);border-left-color:var(--gold)}
+ .f7score b,.f7tile b{color:#ffce6b;font-variant-numeric:tabular-nums}
+ .f7photo{background:linear-gradient(130deg,color-mix(in srgb,var(--tc) 60%,#122033),#162539)}
+ .f7main,.f7rank,.f7tiles,.f7charts{background:#172232}
+ .f7title,.f7name{box-shadow:inset 3px 0 var(--gold);padding-left:7px}
+ .f7row.me{background:#263d5f;color:#ffe2a4}
+ .f7bar i{background:#7ab6ff}
+}
 `;
     document.head.appendChild(style);
   }
 
-  // Both card sizes use the same name rule. Never shorten a family name
-  // just to make room for the first name or an assist count.
   function fjUnits(t) { return String(t).replace(/[^\x00-\x7f]/g,'xx').length; }
   function fjHelper(n) { return fjUnits(n)>13 && fn(n)?Array.from(fn(n))[0]+'. '+ln(n):n; }
 
@@ -1533,8 +1472,6 @@ ${fieldSet} .f7.fjc {
       (x.side?'<small>'+esc(x.side)+'</small>':'')+'</div>';
   }
 
-  // top10-04: the existing R7 model has already scoped and matched each
-  // board. Never reuse the scorer's assist rank for an unconfirmed helper.
   function r7Pair(card,sh,d,race) {
     const {rank:r,ast:a,who:w}=card;
     if (!r || r.cup) return '';
@@ -1559,8 +1496,6 @@ ${fieldSet} .f7.fjc {
       return '<div><header><b>'+role+'</b><strong class="f7clip" title="'+esc(who)+'">'+esc(name)+'</strong></header>'+
         '<span class="f7clip">'+esc(stat)+(tag?' <b class="f7astMoment">'+esc(tag)+'</b>':'')+'</span></div>';
     };
-    // Keep the public scoring leaders alongside the selected pair. A whole-
-    // season fallback is never compared with league-only totals.
     const leaders=race && g && !g.lb?list(r.g).filter(t=>valid(t)&&!t.lb).slice(0,3):[];
     const raceLine=leaders.length?'<aside>리그 득점'+leaders.map(t=>'<span><b>'+rank(t)+'</b><i class="f7clip">'+
       esc(ln(t.n))+'</i><b>'+esc(t.v)+'골</b></span>').join('')+'</aside>':'';
@@ -1620,8 +1555,6 @@ ${fieldSet} .f7.fjc {
     const left=logo(s.hl,s.home), right=logo(s.al,s.away);
     const clubName=(name,ours)=>{
       const limit=17-(left?2:0)-(right?2:0);
-      // club-side-web-v1 (jacob 12-17 web '맨체'): drop the club-type word first like the in-FM SideClub ('맨체스터 유나이티드' →
-      //   '맨체스터'); a derby (both sides the same after that) or a still-long name falls back to the old code/short form.
       const side=t=>cn(t).replace(/\s*(FC|AFC|시티|유나이티드|타운|United|City|Town|앤\s*호브\s*앨비언|원더러스|로버스|애슬레틱|카운티)$/i,'').trim();
       const mine=side(name), other=side(name===s.home?s.away:s.home);
       const text=units(name)<=limit?name:mine && mine!==other && units(mine)<=limit?mine:r7Club(name)||r7Short(name)||name;
@@ -1647,10 +1580,8 @@ ${fieldSet} .f7.fjc {
     const event=!card.moment&&!tag&&card.tags[0]?.t?'<b class="f7event">'+esc(card.tags[0].t)+'</b>':'';
     const helper=a&&fjHelper(a.name);
     const note=a?.line?.find(v=>/^시즌 \d+도움$/.test(v.t))?.t || a?.today || '';
-    // ast-rank-v1 (jacob 12-16 '어시순위는 안나오나'): assister's league assist rank, or the scorer's own when unassisted
     const ar=r?.a?.find(t=>t.as), arRank=ar && /^=?[1-9]\d*$/.test(ar.rk)?String(ar.rk).replace('=','공동 ')+'위':'';
     const arLg=cup?'대회':'리그', arMine=arRank && !a?arLg+' 도움 '+arRank+' ('+ar.v+'도움)':'';
-    // Reserve the second row even if the assist hasn't been released yet.
     const highlight=card.moment?.assistTag;
     const assistInfo=arRank?arLg+' '+arRank:note;
     const display=a&&units(helper)>19?ln(a.name):helper;
@@ -1763,8 +1694,6 @@ ${fieldSet} .f7.fjc {
       if (cup) {
         panels.push(shots()||todayStats(3),cupTeam());
       } else {
-        // four-graphs-v1 (jacob 12-16 picked '그래프 4개판으로'): up to four equal panels (season flow, recent xG, today's shots, ratings);
-        //   a missing one gives its place to today's stat chips, so the row never runs short.
         const four=[season(),chance(),shots(),ratings()].filter(Boolean);
         if (four.length<4) four.splice(Math.min(2,four.length),0,todayStats(four.length<=2?3:2));
         panels.push(...four.slice(0,4));
@@ -1775,7 +1704,6 @@ ${fieldSet} .f7.fjc {
     }
   }
 
-  // fj-gx-v1 · legacy chart API
   function gxFrom(G, k, p, I, seaN, pre) {
     var n = p.apps | 0, mine = [];
     (G || []).forEach(function (g) { if (!g || g.multi || !g.ps || mine.length >= Math.min(n, 60)) return; var x = g.ps.filter(function (y) { return y && cn(y.n) === k; })[0]; if (x) mine.push({ g: x.g | 0, a: x.a | 0, r: +x.r || 0, o: cn(g.opp || '') }); });
@@ -1822,7 +1750,6 @@ ${fieldSet} .f7.fjc {
       + '<div><h5>시즌 누적 골 <small>(모든 대회)</small></h5><svg viewBox="0 0 ' + W + ' ' + Hh + '" preserveAspectRatio="none">' + line + '</svg><p>' + sub2 + '</p></div>' + c3 + '</div>';
   }
   Y.fjGx = gxFrom;
-  // fj-calm-v1 · 500×128
   var CCSS = '.fjq{position:relative;width:500px;height:128px;box-sizing:border-box;display:grid;grid-template-columns:102px minmax(0,1fr);background:#161616;border:1px solid #2e2e2e;border-radius:3px;overflow:hidden;color:#ededed;font-family:inherit;letter-spacing:-.01em;font-feature-settings:"tnum"}'
     + '.fjq *{box-sizing:border-box}.fjq-e{position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--tc,#7a1f2b)}'
     + '.fjq-ph{margin-left:6px;width:96px;height:126px;background:#242424;overflow:hidden;position:relative}.fjq-ph img,.fjq-ph .initials{width:100%;height:100%;object-fit:cover;display:block;font-size:26px}'
@@ -1890,8 +1817,6 @@ ${fieldSet} .fjq {
 #ovRoot.gwin.alt .fg-goal {outline:3px dashed var(--yg-assist);outline-offset:-3px}
 `;
 
-  // No independent timer or cache. Late names/assists replace the same band,
-  // and an own goal never borrows the last player from the scorer card.
   function groundBand(sh, d, known, move) {
     ccss();
     const team = cn(sh.team || (sh.side === 'a' ? sh.away : sh.home));
@@ -1955,7 +1880,6 @@ ${fieldSet} .fjq {
     return { html: html, w: 500, h: 128, gx: false, calm: 1, moment:special };
   }
 
-  // ── MOM block on top of the match report ──
   var MCSS = '.fjm{display:grid;grid-template-columns:118px minmax(0,1fr) 250px;gap:0;padding:0;overflow:hidden}.fjm-ph{padding:14px 0 14px 14px}.fjm-ph .fjm-fc{width:104px;height:124px;border-radius:9px;overflow:hidden;background:var(--soft);border:2px solid #f2c14e;position:relative}.fjm-fc img,.fjm-fc .initials{width:100%;height:100%;object-fit:cover;display:block;font-size:28px}'
     /* fj-mom-fit-v1 (Fable 12-12 B1): the block sits in its own query box (.fjm-q). In the report's 2-column layout (@container ≤1150px) the rule
        '.gmd-rep>div>*{display:block;margin…!important}' hit the block; these win back and the box spans both columns. Below 720 px of its own width the block
@@ -1980,7 +1904,6 @@ ${fieldSet} .fjq {
     + '.fjm-ft{display:flex;align-items:center;gap:8px;margin-top:auto}.fjm-ft .chip{font-size:12px;font-weight:800;padding:2px 8px;border-radius:5px;background:#f2c14e;color:#1a1300}.fjm-ft button{margin-left:auto;font:inherit;font-size:12.5px;font-weight:700;padding:4px 12px;border-radius:6px;border:1px solid var(--line);background:var(--soft);color:inherit;cursor:pointer}';
   MCSS += '@container fjq (max-width:720px){.fjm{grid-template-columns:96px minmax(0,1fr)}.fjm-sd{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}.fjm-sd h5{padding-right:0}.fjm-ph .fjm-fc{width:84px;height:100px}.fjm-sg{grid-template-columns:repeat(3,minmax(0,1fr))}.fjm-3{grid-template-columns:1fr}.fjm-3>div{border-right:0;border-bottom:1px solid var(--line)}.fjm-nm{font-size:24px}.fjm-ft{flex-wrap:wrap}.fjm-ft button{margin-left:0}}';   // fj-mom-fit-v1: narrow layout last, so it beats the --n grid above
   function grp(p, sq) { var ps = String((sq && sq.pos) || p.pos || ''); if (/GK|골키퍼/i.test(ps) || (!ps && p.saves > 0)) return 'gk'; if (/^(D|WB)|수비|풀백|윙백/i.test(ps)) return 'df'; if (/^ST|FW|공격수|스트라이커/i.test(ps)) return 'fw'; return 'mf'; }
-  // 방송 플러그인 shows 4 fixed cells; ours: FM rating first, then cells that fit the position (with the small 'how' line and a bar where it is a rate)
   function cellsFor(p, sq, rt) {
     var C = [], pct = function (a, b) { return b > 0 ? Math.round(a / b * 100) : null; }, c = function (k, v, u, sub, bar) { if (v == null || v === '' || isNaN(+String(v).replace('/', ''))) { if (v == null) return; } C.push({ k: k, v: v, u: u || '', sub: sub || '', bar: bar }); };
     var pc = p.passes > 0 && p.passesOk != null ? pct(p.passesOk, p.passes) : null, g = grp(p, sq);
@@ -2012,7 +1935,6 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
     if (yTop && !same && T[0].m) why.push('야고비 점수 1위는 <b>' + esc(ln(T[0].m.name)) + '</b>' + (T[0].why && T[0].why.length ? ' (' + esc(T[0].why.slice(0, 2).join(' · ')) + ')' : ''));
     pm._g = grp(pm, sq); var CC = cellsFor(pm, sq, rt);
     var cells = ['<div class="rt"><span>평점</span><b>' + (r1(rt) || '–') + '</b><em>FM 공식</em></div>'].concat(CC.map(function (x) { return '<div><span>' + x.k + '</span><b>' + esc(x.v) + (x.u ? '<small>' + x.u + '</small>' : '') + '</b>' + (x.sub ? '<em>' + esc(x.sub) + '</em>' : '') + (x.bar != null ? '<u><i style="width:' + Math.max(0, Math.min(100, x.bar)) + '%"></i></u>' : '') + '</div>'; }));
-    // season count from 야고비's own match log (this club, this season)
     var cnt = {}, seasonStart = null; try { var L = h.mcStore ? (h.mcStore(d).list || []) : []; var dt = String(r.date || '').slice(0, 10), yr = +dt.slice(0, 4), mo = +dt.slice(5, 7); seasonStart = (mo >= 7 ? yr : yr - 1) + '-07-01';
       L.forEach(function (x) { if (!x || !x.potm || String(x.date || '') < seasonStart) return; var xm = x.mineHome != null ? x.mineHome : cn(x.home) === cn(d.club); if (!((xm ? x.hMen : x.aMen) || []).some(function (p) { return p && cn(p.name) === cn(x.potm); })) return; cnt[cn(x.potm)] = (cnt[cn(x.potm)] || 0) + 1; });
       if (mineM && !L.some(function (x) { return x && x.id === r.id; })) cnt[pk] = (cnt[pk] || 0) + 1; } catch (e) { }
@@ -2020,7 +1942,6 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
     var side = mineM && my ? '<div class="fjm-sd"><h5>이번 시즌 MOM 횟수 · 야고비가 본 경기</h5><div class="fjm-cnt"><b>' + my + '</b><span>번째' + (pos === 1 ? ' · 팀 1위' : pos ? ' · 팀 ' + pos + '위' : '') + '</span></div>' + rk.slice(0, 3).map(function (n) { return '<div class="fjm-mr' + (n === pk ? ' me' : '') + '"><span>' + esc(ln(n)) + '</span><span>' + cnt[n] + '</span></div>'; }).join('') + '</div>'
       : '<div class="fjm-sd"><h5>오늘 야고비 점수 TOP 3</h5>' + T.slice(0, 3).map(function (e, i) { return '<div class="fjm-mr' + (i === 0 ? ' me' : '') + '"><span>' + esc(ln(e.m.name)) + '</span><span>' + (r1(e.m.rating) || '') + '</span></div>'; }).join('') + '</div>';
     var face = function (p, cls, opp) { var q = (d.squad || []).filter(function (s) { return s && cn(s.name) === cn(p.name); })[0]; var ol = opp ? (mh ? r.awayLogo : r.homeLogo) : undefined; return h.faceHtml ? h.faceHtml(q ? q.id : (p.id != null ? p.id : null), p.name, cls, opp ? (ol != null ? ol : null) : undefined) : ''; };   // fj-mom-opp-v1 (PC 221: their MOM showed a shirt silhouette): FM gives no photo id for their men, so their club crest stands in
-    // 오늘의 3인: our best two besides the MOM (by rating), and the best of theirs (when the MOM is not already theirs)
     var oth = ours.filter(function (p) { return cn(p.name) !== pk && p.rating > 0; }).sort(function (x, y) { return y.rating - x.rating; }).slice(0, mineM ? 2 : 3);
     var opp = mineM ? theirs.filter(function (p) { return p.rating > 0; }).sort(function (x, y) { return y.rating - x.rating; })[0] : null;
     var line = function (p, isOpp) { var b = []; if (p.goals > 0) b.push(p.goals + '골'); if (p.assists > 0) b.push(p.assists + '도움'); if (p.saves > 0) b.push('선방 ' + p.saves); if (!b.length && p.keyPasses > 0) b.push('키패스 ' + p.keyPasses); if (!b.length && p.tackles > 0) b.push('태클 ' + p.tackles); return (isOpp ? '상대 최고' + (b.length ? ' · ' : '') : '') + b.join(' · '); };

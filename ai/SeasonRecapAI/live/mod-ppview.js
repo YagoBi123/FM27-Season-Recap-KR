@@ -354,6 +354,18 @@
       .ticker em,.ticker span,.ticker b.goal {color:var(--y7-w-ink)}
       .tabs .nav[aria-pressed="true"] {background:var(--y7-w-gold);color:#161f27}
     }
+    ${freeBoard}:host-context(html[data-y7skin=yagobi-seven]) .panel {
+      --amber:#ffbd26;--rt-7:#086044;--rt-8:#214f96;
+      background:#141a25;color:#f5f7fd;border-radius:3px;
+      .header {background:linear-gradient(108deg,color-mix(in srgb,var(--claret) 55%,#0b1220) 0 44%,#12253d 44%);box-shadow:inset 4px 0 #ffbd26}
+      .score .live,.score .live b {background:#ffbd26;color:#132035}
+      .cols,.tabs,.ticker {background:#202b3b}
+      .entry:nth-child(even) .row:not(.scored){background:#1a2331}
+      .entry.expanded .row,.entry .row:enabled:hover {background:#263d5f!important;box-shadow:inset 4px 0 #ffbd26}
+      .entry .detail{background:#111e30;border-left:4px solid #7ab6ff}
+      .rating,.kit{border-radius:3px}
+      .tabs .nav[aria-pressed=true]{background:#ffbd26;color:#101723}
+    }
   `;
   function txt(el, value) {
     value = value == null ? '' : String(value);
@@ -386,7 +398,6 @@
     img.onerror = function () { img.hidden = true; };
     if (id != null) img.src = '/img/face/' + id; else img.removeAttribute('src');
   }
-  // No FM bar samples in the WebView. Use PpCondDefaultFor's thresholds.
   function condColor4(v) {
     return v >= 90 ? '#2fae5a' : v >= 75 ? '#8fd14f' : v >= 60 ? '#f2c037' : v >= 45 ? '#f08a24' : '#e0453a';
   }
@@ -409,7 +420,6 @@
     if (label) txt(label, v == null ? '–' : Math.round(v));
     attr(el, 'aria-label', v == null ? '체력 미확인' : '체력 ' + Math.round(v) + '%');
   }
-  // All incidents respect the clock, playback slice and the existing score hold.
   function events4(m, minute, score) {
     var out = [], used = [0, 0], slices = [m.cs, m.lcs].filter(function (x) { return num4(x) != null && x >= 0; });
     var current = m.live && !m.done && slices.length ? Math.min.apply(null, slices) : null;
@@ -418,15 +428,12 @@
         if (!i || !i.p || /disallow|cancel|overturn|withdraw|no.?goal|miss|취소|무효|실축/i.test(i.type || '')) return;
         var k = Y.mcIncKind(i.type), t = Y.mcIncMin(i), added = /(\d+)\s*\+\s*(\d+)/.exec(i.time);
         var label = added ? added[1] + '+' + added[2] : t;
-        // 45+4 belongs before 46 once the second half has started. While the
-        // first half is still in play, keep the actual clock gate for added time.
         if (added) {
           var afterBreak = +added[1] === 45 && (/second|half.?time|후반|하프타임|extra|연장/i.test(m.period || '') || minute > 60 || m.done);
           t = +added[1] + +added[2] / (afterBreak ? 100 : 1);
         }
         if (!/^(goal|og|yellow|red|sub)$/.test(k) || t == null || (m.live && !m.done && minute != null && t > minute) || (current != null && num4(i.slice) != null && +i.slice > current)) return;
         var o = k === 'og', home = !side, scorer = cleanName(i.p);
-        // An own goal can be filed with the scorer's team or the beneficiary.
         if (o) {
           var opposite = (home ? m.aMen : m.hMen) || [], reserves = (home ? m.aBench : m.hBench) || [];
           if (!opposite.concat(reserves).some(p => valid4(p) && cleanName(p.name) === scorer)) home = !home;
@@ -484,7 +491,6 @@
       var k = fullName(q.name);
       if (k) squad.set(k, squad.has(k) ? null : q);
     });
-    // mcOrder fills substitution and injury flags on its input. Keep the raw payload pristine.
     var men = list.map(function (p) { return Object.assign({}, p); });
     try { men = Y.mcOrder(men, men.length, d).men; } catch (e) { }
     var replaced = new Set(), unmatched = 0;
@@ -511,8 +517,6 @@
     var ranked = active.filter(function (x) { return x.rating > 0; }).sort(byRating4);
     var minute = Y.mcMinute(m), score = Y.spoilSc ? Y.spoilSc(m) : m;
     var ev = events4(home ? Object.assign({}, m, { hMen: men }) : Object.assign({}, m, { aMen: men }), minute, score);
-    // If incidents exist for this player, don't let aggregate totals reveal an
-    // event still held by the clock, playback slice, or delayed scoreboard.
     var goalLog = new Set(), assistLog = new Set();
     ((home ? m.hInc : m.aInc) || []).forEach(function (i) {
       if (!i || !i.p || Y.mcIncKind(i.type) !== 'goal') return;
@@ -527,8 +531,6 @@
     if (tag === 'button') el.type = 'button';
     return el;
   }
-  // The summary and drawer use the same values. An absent observation stays absent,
-  // including the numerator of a ratio. A reported zero is a valid observation.
   function stats4(x) {
     var p = x.p, v = p.x || {}, line = [], details = [];
     var pair = function (a, b) { return num4(a) != null && b > 0 ? a + ' / ' + b : ''; };
@@ -566,7 +568,6 @@
       if (pass) details.push(['패스 ' + accuracy, pass]);
       if (air) details.push(['공중 경합', air]);
     } else if (x.pos) details.push(['포지션', x.pos]);
-    // Fill out sparse player records using only values from the current match.
     var spare = line.filter(function (s) {
       var title = ({ '슛': '슛 / 유효', 'xG': '개인 xG', '공중볼': '공중 경합' })[s[0]] || s[0];
       return !details.some(function (d) { return d[0] === title; });
@@ -583,7 +584,6 @@
     if (t == null && p.x && (off ? x.off : p._came)) t = num4(p.x.MatchTime);
     return t > 0 ? Math.round(t) : null;
   }
-  // Scale only overflowing names. Both font changes and the space left by badges can resize them.
   function fitName4(name) {
     if (!window.ResizeObserver) return;
     var fit = new ResizeObserver(function () {
@@ -604,7 +604,6 @@
     attr(el, 'aria-label', label + ' ' + n);
     txt(b, n || '–');
     attr(b, 'data-old', old || '–');
-    // Restart consecutive rises without a forced layout.
     b.style.animationName = n > old && el.isConnected ? (b.style.animationName === 'ppUp' ? 'ppRoll' : 'ppUp') : '';
   }
   function marks4(x, model, cols, row) {
@@ -661,7 +660,6 @@
     var b = q('.row'), chips = q('.badges'), marks = bench ? [] : marks4(x, model, cols, q), stats = stats4(x);
     if (bench) { visible(q('.ga.g'), false); visible(q('.ga.a'), false); }
     var info = stats.line.length ? ' · ' + stats.line.join(' · ') : '';
-    // Only the visible, clock-gated goal in the current minute can tint a row.
     var last = model.ev[model.ev.length - 1];
     b.classList.toggle('scored', !!(!bench && !model.score.wait && cols.includes('g') && last && last.k === 'goal' &&
       !last.own && last.home === model.home && last.name === x.name && last.t != null && last.t === model.minute));
@@ -678,7 +676,6 @@
     }
     attr(b, 'title', [x.name, (x.pos || '–') + info].concat(marks.map(function (m) { return m[1]; })).concat(bodyFull ? [bodyFull] : []).join(' · '));
     txt(q('.name b span'), displayName); txt(q('small span'), (info + (bodyW ? ' · ' + bodyW : '')).replace(/^ · /, ''));
-    // Keep full booking details in the tooltip beside the compact card.
     visible(chips, marks.length);
     Array.from(chips.children).forEach(function (chip, i) {
       var m = marks[i]; visible(chip, m);
@@ -705,7 +702,6 @@
       });
     }
   }
-  // One expanded row owns the baseline. Only use public live frames, never a replay or a pending goal.
   function sampleFollow4(v, model, m, opp) {
     v.sample = null;
     var f = v.follow;
@@ -757,7 +753,6 @@
     });
   }
   function place4(root, nodes) {
-    // Move existing nodes on changes of rank or position; never replace all rows.
     nodes.forEach(function (n, i) { if (root.children[i] !== n) root.insertBefore(n, root.children[i] || null); });
     while (root.children.length > nodes.length) root.lastChild.remove();
   }
@@ -771,8 +766,6 @@
       x.side = /L$/.test(x.pos) ? -2 : /R$/.test(x.pos) ? 2 : pair === 1 ? -1 : pair === 2 ? 1 : 0;
       lines[line].push(x);
     });
-    // wing-row-v1 (jacob 12-16 '양쪽 원래 윙이야'): AML/AMR keep their own band above the central midfield, as FM draws them
-    //   (DM + 2 CM + AML/AMR + ST = 4-1-2-2-1, not 4-1-4-1). A side midfielder (ML/MR) stays in the midfield band.
     var counts = lines.slice(1).map(function (r) { return r.length; }).filter(Boolean);
     return { title: unknown || !lines[0].length || !lines[1].length ? '' : counts.join('-'),
       lines: lines.reverse().filter(function (r) { return r.length; }) };
@@ -781,7 +774,6 @@
     var rows = [];
     shape.lines.forEach(function (line) {
       line.sort(function (a, b) { return a.side - b.side; });
-      // Handle an unusually crowded line without stacking one shirt on another.
       for (var k = 0; k < line.length; k += 5) rows.push(line.slice(k, k + 5));
     });
     var pitch = view.q('.pitch');
@@ -817,7 +809,6 @@
     var entered = model.list.filter(function (x) { return x.p.on != null || x.p._came; });
     var swaps = entered.map(function (x) {
       var t = subTime4(x, false);
-      // Pair only unique, same-minute substitutions.
       var outgoing = t ? model.list.filter(function (y) { return y.off && subTime4(y, true) === t; }) : [];
       var single = outgoing.length === 1 && entered.filter(function (y) { return subTime4(y, false) === t; }).length === 1;
       return { t: t, up: x, down: single ? outgoing[0] : null };
@@ -939,7 +930,6 @@
       if (!row && act !== 'tools' && act !== 'follow') body.scrollTop = 0;
       refresh();
       if ((act === 'off' || act === 'swaps') && v.off) body.scrollTop = body.scrollHeight;
-      // Reveal the selected row without moving the match centre.
       if (row || b._x || act === 'follow') {
         var item = v.rows.get(x.key);
         if (item && body.contains(item)) {
@@ -964,9 +954,6 @@
     return v;
   }
 
-  // The overlay WebView resizes to the panel. Its viewport height cannot select its own layout.
-  // This table always reads p.rating. Yagobi Stat, if installed, supplies
-  // that same FM field. Never substitute the independently computed position score.
   function ratingFeed4() {
     var cur = window.YG_YSTAT_CUR || '', other = window.YG_YSTAT_OTH || '';
     var preset = (window.YG_YSTAT || {}).preset || '';
@@ -1120,8 +1107,6 @@
     }
     tight4(v);
   }
-  // pp-tight-v1 (Fable FIX-1 c32): the 38 px rows hide starters under the 55 % / 396 px cap (720p showed 7 of 11, no scroll sign).
-  //   When the list overflows, rows go compact (25 px, no sub line, TOP 3 strip folded); they come back when the room returns.
   function tight4(v) {
     try {
       var box = v.box, body = v.q('.body'); if (!box || !body || body.hidden) return;
@@ -1130,9 +1115,6 @@
       else if (on) { box.classList.remove('tight'); if (body.scrollHeight > body.clientHeight + 4) box.classList.add('tight'); }
     } catch (e) { }
   }
-  // The ordinary stylesheet cannot reach inside the board. Mirror only the
-  // effective PP id and reuse the cached, lazy sheet inside overlay shadows.
-  // Called on mount or an equipment change, never from paint4.
   function ysMount(host) {
     var shadow = host && host.shadowRoot, sheet = document.getElementById('ysCss');
     if (!shadow) return;
