@@ -4,13 +4,13 @@
   if (!Y || Y.mods.round2) return;
   const names = {
     relay:'교체 따라가기', eye:'내 눈 평점', half:'후반만 보기', youth:'유스 도미노',
-    vote:'내 한 표의 무게', fax:'마감일 팩스 정리', cup:'한 라운드도 안 빠진 얼굴', duel:'오늘의 세 판 승부'
+    vote:'내 한 표의 무게', cup:'한 라운드도 안 빠진 얼굴', duel:'오늘의 세 판 승부'
   };
-  const labels = {relay:'교체',eye:'내 평점',half:'후반',youth:'유스',vote:'한 표',fax:'팩스',cup:'컵 출전',duel:'세 판 승부'};
-  const sections = {r2watch:['relay','half'],r2judge:['eye','vote','duel'],r2puzzle:['youth','fax'],r2cup:['cup']};
+  const labels = {relay:'교체',eye:'내 평점',half:'후반',youth:'유스',vote:'한 표',cup:'컵 출전',duel:'세 판 승부'};
+  const sections = {r2watch:['relay','half'],r2judge:['eye','vote','duel'],r2puzzle:['youth'],r2cup:['cup']};
   const order = Object.keys(names);
-  const routes = {game:sections.r2watch, cards:order, matches:['eye','vote','cup','duel'], youth:['youth'], market:['fax']};
-  const products = {youth:['고리판',800], vote:['2인 심사',800], fax:['두 구단',300], duel:['여섯 판',800]};
+  const routes = {game:sections.r2watch, cards:order, matches:['eye','vote','cup','duel'], youth:['youth']};
+  const products = {youth:['고리판',800], vote:['2인 심사',800], duel:['여섯 판',800]};
   const load = key => new Promise(done => {
     if (Y.mods[key]) return done();
     Y.loadMod(key,done,done);

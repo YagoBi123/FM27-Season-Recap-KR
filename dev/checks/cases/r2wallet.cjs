@@ -1,5 +1,5 @@
 'use strict';
-const setup=require('./round2_test.js'), puzzle=require('./r2puzzle.cjs');
+const setup=require('./round2_test.js'), puzzle=require('./r2puzzle.cjs'), judge=require('./r2judge.cjs');
 module.exports=async function wallet(p,a){
   const open=async page=>{
     await puzzle.seed(page,'youth');
@@ -55,11 +55,11 @@ module.exports=async function wallet(p,a){
     a.deepEqual(await value(other),paid);
   } finally {await other.close();}
   // Spending down another rule's balance must disable checkout without a debit.
-  await puzzle.seed(p,'fax');
+  await judge.seed(p);
   a.ok(await p.evaluate(()=>YG.shop.__x.bridge.store(s=>{s.spent=s.earned-100000;})));
-  await p.evaluate(()=>YG.mods.round2.open('fax'));
-  await p.click('[data-pz-mode=extra]');
-  a.equal(await p.locator('[data-r2buy=fax]').isDisabled(),true);
-  a.match(await p.locator('.r2-check').innerText(),/200Y 부족/);
+  await p.evaluate(()=>YG.mods.round2.open('vote'));
+  await p.waitForSelector('[data-r2buy=vote]');
+  a.equal(await p.locator('[data-r2buy=vote]').isDisabled(),true);
+  a.match(await p.locator('.r2-check').innerText(),/700Y 부족/);
   a.deepEqual(await value(p),[100,true,1]);
 };

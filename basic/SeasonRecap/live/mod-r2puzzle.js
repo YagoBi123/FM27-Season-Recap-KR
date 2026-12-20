@@ -8,7 +8,6 @@
   const valid = s => s && !/^(?:-|–|—|\?|미상|불명|없음|알 수 없음|unknown|n\/a|none)$/i.test(s);
   const day = s => typeof s==='string' && /^\d{4}-\d\d-\d\d$/.test(s) &&
     Number.isFinite(Date.parse(s)) && new Date(s).toISOString().slice(0,10)===s;
-  const clock = s => typeof s==='string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(s);
   const count = (rows,key) => {
     const m = new Map();
     for (const r of rows) m.set(r[key],(m.get(r[key])||0)+1);
@@ -66,43 +65,6 @@
     return boards.sort((a,b)=>Number(!!b.extra)-Number(!!a.extra) || b.label.localeCompare(a.label));
   }
 
-  // "Date" on a normal transfer is not its announcement. The explicit deadline feed
-  // is optional and currently absent from FM exports. Never order by fee or arrival date.
-  function faxBoards(d) {
-    const m = d.market, date = m?.deadlineDay, rows = [];
-    if (!day(date) || date>d.gameDate || !Array.isArray(m.announcements)) return null;
-    for (const a of m.announcements) {
-      if (!a || a.confirmed!==true || a.date!==date || !clock(a.time) ||
-          (date===d.gameDate && (!clock(m.asOfTime) || a.time>m.asOfTime)) ||
-          !Number.isSafeInteger(a.id) || a.id<=0 || !valid(text(a.player)) || !valid(text(a.club))) continue;
-      rows.push({name:text(a.player),id:a.id,club:text(a.club),time:a.time});
-    }
-    const sorted = unique(rows,['time','id','name']).sort((a,b)=>a.time.localeCompare(b.time));
-    const own = sorted.filter(r=>r.club===d.club), others = new Map();
-    for (const a of sorted) if (a.club!==d.club) {
-      if (!others.has(a.club)) others.set(a.club,[]);
-      others.get(a.club).push(a);
-    }
-    if (!own.length) return null;
-    const base = own.length>=3 ? own.slice(0,3) : null;
-    let extra = null;
-    for (const group of others.values()) {
-      const mixed = own.slice(0,2).concat(group.slice(0,3-Math.min(2,own.length)));
-      if (mixed.length===3) { extra=mixed.sort((a,b)=>a.time.localeCompare(b.time)); break; }
-    }
-    if (!base && !extra) return null;
-    return {label:date,base,extra};
-  }
-  function clues(rows) {
-    const [early,middle,last] = rows;
-    const hints = [
-      {label:middle.name+' 발표는 '+early.name+' 발표보다 늦어요.',ok:s=>s.indexOf(middle)>s.indexOf(early)},
-      {label:last.name+' 소식이 마지막이에요.',ok:s=>s[2]===last}
-    ];
-    const orders = [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
-    const possible = orders.map(a=>a.map(i=>rows[i])).filter(s=>hints.every(h=>h.ok(s)));
-    return possible.length===1 && possible[0].every((r,i)=>r===rows[i]) ? hints : null;
-  }
 
   const btn = (k,v,t,on) => '<button type="button" class="r2-btn" data-pz-'+k+'="'+v+'"'+
     (on==null?'':' aria-pressed="'+!!on+'"')+'>'+esc(t)+'</button>';
@@ -115,14 +77,14 @@
     const key = pack([id,label,rows,preview]);
     if (v.key!==key) {
       v.key=key;
-      v.order=rows.length===4 ? [0,2,1,3] : youth?[0,2,1]:[2,0,1];
+      v.order=rows.length===4 ? [0,2,1,3] : [0,2,1];
       v.selected=null; v.checked=false; v.complete=false; v.attempt=0;
     }
     const ordered = v.order.map(i=>rows[i]);
     const slots = (i,card) => '<button type="button" class="pz-slot" data-pz-slot="'+i+
       '" aria-pressed="'+(v.selected===i)+'"'+(preview || v.complete?' disabled':'')+'>'+card+'</button>';
     const mode = (!base || !extra || (youth && !paid)) ? '' : '<div class="pz-mode">'+
-      btn('mode','base',youth?'기본판':'한 구단',!extended)+btn('mode','extra',youth?'고리판':'두 구단',extended)+'</div>';
+      btn('mode','base','기본판',!extended)+btn('mode','extra','고리판',extended)+'</div>';
     const pay = extra && (youth || extended) ? ctx.pay(id,true,pack([label,extra])) : '';
     return {rows,ordered,extended,paid,preview,slots,mode,label,pay};
   }
@@ -158,23 +120,6 @@
       (extended||pay?'고리판은 처음과 끝도 이어요.':'야고비가 입단을 기록한 시즌별로 모았어요.')+'</div></div>'+
       '<div class="pz-actions">'+btn('action','restart','다시 놓기')+(boards.length>1?btn('action','next','다음 조합'):'')+'</div>'+pay+'</div></div>';
   }
-  function fax(ctx,b) {
-    const {v,d} = ctx, {rows,ordered,extended,preview,slots,mode,label,pay} = setup(ctx,[b],'fax');
-    const hints = clues(rows), solved = v.complete = v.checked && hints.every(h=>h.ok(ordered));
-    const notes = ordered.map((a,i)=>slots(i,
-      '<span class="pz-note'+(a.club===d.club?'':' pz-blue')+'"><span class="pz-clip"></span>'+
-      '<svg aria-hidden="true" class="pz-badge" viewBox="0 0 50 58"><path d="M25 3Q36 11 47 9V32Q45 45 25 55Q5 45 3 32V9Q14 11 25 3" fill="currentColor" stroke="#342521" stroke-width="2"/>'+
-      '<path d="M13 17H37L25 41Z" fill="none" stroke="#fff3c6" stroke-width="3"/><circle cx="25" cy="22" r="4" fill="#fff3c6"/></svg>'+
-      '<span>'+esc(a.club)+'</span><b>'+esc(a.name)+'</b>'+(solved?'<time>'+a.time+'</time>':'<i></i>')+'</span>')).join('');
-    const status = solved ? '정답이에요! 쪽지에 실제 발표 시각을 적었어요.' : preview?'두 구단의 쪽지를 한데 섞어요.' :
-      v.selected!=null?'바꿀 쪽지를 하나 더 골라요.':v.checked?'아직 순서가 달라요. 단서를 다시 읽어 보세요.':'두 쪽지를 눌러 자리를 바꿔요. 가장 이른 발표를 위에 놓아요.';
-    return '<div class="pz-fax"><div class="pz-desk"><span class="pz-pen" aria-hidden="true"></span>'+notes+'</div>'+
-      '<div class="r2-panel pz-info"><div class="pz-intro"><b>'+esc(label.replace(/-/g,'.'))+'</b>'+mode+'</div>'+
-      '<div class="pz-clue">'+(preview?'단서 예시':'단서')+'</div>'+hints.map(h=>'<div class="r2-title">'+esc(h.label)+'</div>').join('')+
-      '<div class="r2-sub">'+status+'</div>'+
-      (preview?pay:'<div class="pz-actions">'+btn('action','restart','다시 놓기')+(solved?'':'<button type="button" data-pz-action="check" class="r2-btn r2-primary">순서 확인</button>')+'</div>')+'</div></div>';
-  }
-
   function bind(ctx,boards) {
     const {root,v,refresh}=ctx;
     root.addEventListener('click',e=>{
@@ -202,9 +147,8 @@
   function items(ctx) {
     const {d,cards}=ctx;
     if (!d?.club || !day(d.gameDate)) return [];
-    const items=[], boards=youthBoards(d,cards), b=faxBoards(d);
+    const items=[], boards=youthBoards(d,cards);
     if (boards.length) items.push({id:'youth',render:c=>youth(c,boards),bind:c=>bind(c,boards)});
-    if (b && (!b.base || clues(b.base)) && (!b.extra || clues(b.extra))) items.push({id:'fax',render:c=>fax(c,b),bind:c=>bind(c,[b])});
     return items;
   }
   Y.mods.r2puzzle={items};

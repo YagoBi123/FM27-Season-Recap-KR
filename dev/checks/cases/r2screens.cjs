@@ -112,9 +112,6 @@ run(async function screens(p,a){
   await open('vote');
   await click('pick-1','pick-8','pick-10','start','add-2','add-2');
   await shot('07-25-vote',true);
-  await open('fax');
-  await p.click('[data-pz-mode=extra]');
-  await shot('08-16-fax',true);
   await open('duel');
   await click('pick-0','pick-8','pick-5','pick-2');
   await shot('10-13-duel',true);
@@ -123,12 +120,6 @@ run(async function screens(p,a){
     await p.waitForFunction(id=>YG.ybx_.shop().x3?.r2?.[id]===1,id);
   };
   const slots=async(...seq)=>{for(const i of seq) await p.locator('[data-pz-slot]').nth(i).click();};
-  await open('fax');
-  await p.click('[data-pz-mode=extra]');
-  await buy('fax');
-  await slots(0,1,1,2);
-  await p.click('[data-pz-action=check]');
-  await shot('15-16-solved',true);
   await open('youth');
   await buy('youth');
   await slots(1,2);
