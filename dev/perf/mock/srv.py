@@ -120,10 +120,13 @@ class H(http.server.SimpleHTTPRequestHandler):
         if p == '/api/club':   # nc-test: ctl 'noclub' = the plugin found no league season and no club (sacked)
             return self.j({'noClub': True, 'team': None, 'date': c.get('gdate')} if c.get('noclub') else {'noClub': False})
         if p.startswith('/api/'): return self.j({})
+        # Optional dashboard switches. A missing preset or rollback file means no override.
+        if p in ('/mod-ystatcfg.js', '/mod-unpark.js') and not os.path.isfile(os.path.join(LIVE, p[1:])):
+            return self.raw(b'', 'application/javascript')
         if p.startswith('/img/club/c-'): return self.raw(solid_png(bytes.fromhex(p[12:18])), 'image/png')
         if p.startswith('/img/club') or p.startswith('/img/crest'): return self.raw(IMG['logo'], 'image/png')
         if p.startswith('/img/face'): return self.raw(IMG['face'], 'image/png')
-        if p.startswith('/img/comp'): return self.raw(IMG['cup'], 'image/png')
+        if p.startswith(('/img/comp', '/img/trophy/')): return self.raw(IMG['cup'], 'image/png')
         if p.startswith('/img/'): return self.send_error(404)
         if p == '/': self.path = '/index.html'
         return super().do_GET()
@@ -156,4 +159,8 @@ class H(http.server.SimpleHTTPRequestHandler):
     def j(self, o): self.raw(json.dumps(o, ensure_ascii=False).encode(), 'application/json')
     def raw(self, b, t):
         self.send_response(200); self.send_header('Content-Type', t); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
-http.server.ThreadingHTTPServer(('127.0.0.1', PORT), H).serve_forever()
+class MockServer(http.server.ThreadingHTTPServer):
+    # A cold page may have several dozen pending assets before the Windows listener drains its queue.
+    request_queue_size = 64
+
+MockServer(('127.0.0.1', PORT), H).serve_forever()

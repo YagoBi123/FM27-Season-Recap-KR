@@ -30,6 +30,31 @@ function watch(pg) {
 }
 async function metrics(cdp) { const r = await cdp.send('Performance.getMetrics'); const o = {}; r.metrics.forEach(m => o[m.name] = m.value); return o; }
 async function newPage(ctx, vp) { const pg = await ctx.newPage(); if (vp) await pg.setViewportSize(vp); watch(pg); const cdp = await ctx.newCDPSession(pg); await cdp.send('Performance.enable'); return { pg, cdp }; }
+// Keep resize after the other samples. A fresh, settled home has identical starting
+// geometry on both builds. These are renderer times, not native WM_SIZE latency.
+async function resizeProbe(ctx) {
+  const { pg, cdp } = await newPage(ctx, { width: 1280, height: 720 });
+  await pg.goto(BASE + '/');
+  await pg.waitForSelector('#view-now .card, .yd-kpis', { state: 'attached', timeout: 45000 });
+  await sleep(3000);
+  const steps = [];
+  for (let width = 1536; width <= 2560; width += 256) {
+    const height = width * 9 / 16;
+    const k = await pg.evaluate(() => window.__lt.length);
+    const before = await metrics(cdp);
+    await pg.setViewportSize({ width, height });
+    await pg.evaluate(() => new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(() => ok()))));
+    await sleep(300); // include debounced resize work
+    const after = await metrics(cdp);
+    const delta = key => (after[key] - before[key]) * 1000;
+    const style = delta('RecalcStyleDuration'), layout = delta('LayoutDuration');
+    const tasks = await pg.evaluate(n => window.__lt.slice(n).map(t => t[1]), k);
+    steps.push({ width, height, style_ms: r1(style), layout_ms: r1(layout), style_layout_ms: r1(style + layout),
+      task_ms: r1(delta('TaskDuration')), worst_task_ms: Math.max(0, ...tasks) });
+  }
+  await pg.close();
+  return { from_width: 1280, steps };
+}
 (async () => {
   const out = { secs: SECS, when: new Date().toISOString() };
   // weight on disk (LIVE_DIR = the build's live folder)
@@ -117,6 +142,7 @@ async function newPage(ctx, vp) { const pg = await ctx.newPage(); if (vp) await 
     out.views_total = { longtask_ms: Math.round(sum), worst_view: worst[0], worst_freeze_ms: worst[1], heap_after_gc_mb: r1(heaps[heaps.length - 1]), heap_leak_mb: r1(heaps[heaps.length - 1] - heaps[0]), count: Object.keys(out.views).length };
     await pg.close();
   }
+  out.resize = await resizeProbe(ctx);
   await ctx.close();
   // ---------- app's own error log (POST /api/log) ----------
   let applog = []; try { applog = fs.readFileSync(path.join(RUN, 'applog.txt'), 'utf8').split('\n').filter(l => /error|오류|exception|TypeError|ReferenceError|실패/i.test(l)).map(l => l.slice(0, 200)); } catch (e) { }
