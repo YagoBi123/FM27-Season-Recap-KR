@@ -237,7 +237,12 @@ let out=rows.filter(r=>!o.q||r.values.some(v=>String(v??'').toLowerCase().includ
 if(o.col!=null)out.sort((a,b)=>{
 const x=a.values[o.col],y=b.values[o.col];
 if(x==null||y==null||x==='—'||y==='—')return +(x==null||x==='—')- +(y==null||y==='—');
-const val=x=>num(String(x).replace(/[,위%]/g,''));
+const val=x=>{
+const s=String(x).trim().replace(/[,위%]/g,'');
+const price=/^([+−-]?)[£€$¥₩]([+-]?\d+(?:\.\d+)?)\s*([KMB]?)$/i.exec(s);
+if(!price)return num(s);
+return (price[1]&&price[1]!=='+'?-1:1)*Number(price[2])*({K:1e3,M:1e6,B:1e9}[price[3].toUpperCase()]||1);
+};
 const l=val(x),r=val(y);
 return(o.asc?1:-1)*(l!=null&&r!=null?l-r:coll.compare(x,y));
 });return out;

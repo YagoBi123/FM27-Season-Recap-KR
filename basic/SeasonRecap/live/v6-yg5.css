@@ -116,3 +116,24 @@ body.v6.yg5{
 #view-comps .ch-bd u,#view-xfer span small,#main abbr sup,.bf-where .bf-tg,.ct-col :is(b,em,u),.ct-split span{font-size:max(11px,.84em)}
 #yqBell .yq-n{font-size:12px!important;background:#a2263b!important;color:white!important}
 }
+/* The growth table participates in the squad flex column. fit-content sizes
+   it from its contained heading, collapsing the grid at desktop widths. */
+body.v6.yg5 #main #view-squad>.sgr.card {
+  align-self:center!important;
+  width:min(100%,1440px)!important;
+  margin-inline:auto!important;
+  min-width:0;
+  max-width:100%;
+  box-sizing:border-box;
+}
+body.v6.yg5 #main #view-squad>.sgr.card :is(.tbl-wrap,.sgr-t){width:100%!important;max-width:100%}
+body.v6.yg5 #main #view-squad>.sgr.card .sgr-two {
+  grid-template-columns:minmax(0,1fr) minmax(16em,22em)!important;
+}
+@media(max-width:1040px){
+ body.v6.yg5 #main #view-squad>.sgr.card .sgr-two {grid-template-columns:minmax(0,1fr)!important}
+}
+body.v6.yg5 #main :is(.u9>aside,.ds-compare,.pb-lg) small,
+body.v6.yg5 #main #view-squad .pga .ko u,
+body.v6.yg5 #main .yc-foot .yc-sea,
+body.v6.yg5 #main .yc-face .yc-ed1{font-size:max(11px,.86em)!important}
