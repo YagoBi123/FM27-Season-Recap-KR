@@ -33,7 +33,8 @@
     if (!k) return null; x = R.filter(function (r) { return cn(r.team) === k; })[0]; if (x) return x;
     if (k.length < 3) return null; var L = R.filter(function (r) { var t = cn(r.team); return t.length >= 3 && (t.indexOf(k) >= 0 || k.indexOf(t) >= 0); }); return L.length === 1 ? L[0] : null; }
   function rivalOf(d) { var r = d.extras && d.extras.rival; return r && r.team ? r : null; }
-  function isDerby(d, g) { var r = rivalOf(d); return !!(r && g && (r.team === g.opp || Y.cleanName(r.team) === Y.cleanName(g.opp))); }
+  // derby-real-v1 (PC 12-20: Birmingham v QPR called 라이벌전/더비): the rival card is the side met most, so only 6+ meetings count as a derby
+  function isDerby(d, g) { var r = rivalOf(d); return !!(r && g && (+r.played || 0) >= 6 && (r.team === g.opp || Y.cleanName(r.team) === Y.cleanName(g.opp))); }
   function lastRes(d, n) { return (d.recent || []).slice(0, n).map(function (m) { return m.res; }); }
   function editionOf(d, g) {
     if (!g) return 'regular';

@@ -9609,7 +9609,10 @@
     if (d._nxHeld) for (const r of d.friendlies || []) {
       if (r?.date && (/^[WDL]$/.test(r.res) || (r.gf != null && r.ga != null))) played.add(key(r));
     }
-    const gone = g => g?.date && (played.has(key(g)) ||
+    // md-done-v4 (PC 12-20: the played fixture stayed '오늘' in 경기 준비 ~1.5 FM days, the match-day popup came after the match): once the
+    // live match is gone FM still lists it until its next day read; the day we saw our match live (md-done-v2 note) counts as played.
+    let mdd = ''; try { if (!(lm && !lm.done)) mdd = localStorage.getItem('yagobi.mddone.' + (d.career || d.club || '')) || ''; } catch (e) { }
+    const gone = g => g?.date && ((mdd && day(mdd) === day(g.date) && day(d.gameDate) >= day(mdd)) || played.has(key(g)) ||
       (fin && day(lm.date || d.gameDate) === day(g.date) &&
         [lm.home,lm.away].some(t => t === g.opp || sameTeam(t,g.opp))));
     if (!gone(next[0])) return;
@@ -25432,7 +25435,7 @@
     var id = last ? mcId(last) : 'first|' + String(nx && nx.date || '').slice(0, 10);
     var since = last && last.date && topDate(d) ? daysBetween(String(last.date).slice(0, 10), topDate(d)) : null;
     var fc = window.YG && window.YG.mods && window.YG.mods.fanchat, link = '';
-    try { if (fc && fc.ybHome && fc.ybLink) link = fc.ybLink(d) || ''; } catch (e) { }
+    try { if (fc && fc.ybHome && fc.ybLink && !(nx && !nx.league)) link = fc.ybLink(d) || ''; } catch (e) { }   // yb-cup-v1: no YagoBet door on a cup match
     if (state.gxView === 'yb' && state.gxFor === '*') state.gxFor = id;
     var view = state.gxFor === id && state.gxView ? state.gxView : (since != null && since <= 1 ? 'last' : 'next');
     if ((view === 'last' && !last) || (view === 'yb' && !link)) view = 'next';
