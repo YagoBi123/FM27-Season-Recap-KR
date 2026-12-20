@@ -1120,7 +1120,7 @@
       // total is independent from the helper highlighted in the assist race.
       const goal=opponentPlayer(g,name), assist=opponentPlayer(a,name);
       const season=[goal?.v>0?goal.v+'골':'',assist?.v>=0?assist.v+'도움':''].filter(Boolean);
-      if (season.length) tile('이번 시즌 리그',season.join(' · '));
+      if (season.length) tile(goal?.v>0?'이번 시즌 리그':'이번 시즌 리그 도움',season.join(' · '));   // opp-ast-v1 (PC 12-20: '7도움' alone under '이번 시즌 리그' read as missing goals)
       if (goal?.v>0) tile('리그 득점',goal.rk.replace('=','공동 ')+'위');
       function race(rows,focus) {
         if (!focus?.v || !rows[1]?.v) return [];
@@ -1588,7 +1588,7 @@ ${fieldSet} .f7.fjc {
     const today=card.form[0]?`<b class="gold">오늘 ${card.form[0]}골</b>`:'';
     const identity=`<div class="oppPortrait">${portrait}</div><div class="oppBio"><span>상대 득점${shirt}</span>`+
       `<strong title="${esc(who.name)}">${esc(who.name)}</strong>${helper}${today}${chase}</div>`;
-    const tile=({label,value})=>`<div class="oppTile"><span>${esc(label)}</span><b${label==='이번 시즌 리그'?' class="gold"':''}>${esc(value)}</b></div>`;
+    const tile=({label,value})=>`<div class="oppTile"><span>${esc(label)}</span><b${/^이번 시즌 리그/.test(label)?' class="gold"':''}>${esc(value)}</b></div>`;
     const grid=tiles.length?'<div class="oppGrid">'+tiles.map(tile).join('')+'</div>':'';
     function table(rows,title,unit) {
       if (!rows.length) return '';

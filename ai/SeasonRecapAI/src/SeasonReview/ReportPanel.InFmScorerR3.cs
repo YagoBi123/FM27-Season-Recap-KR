@@ -164,7 +164,7 @@ namespace SeasonReview
             string totals = me == null ? "" : FjCount(me.V, "골");
             if (card.Rank?.OpponentAssists is int assists && assists >= 0)
                 totals += (me == null ? "" : " · ") + FjCount(assists, "도움");
-            if (totals.Length != 0) Tile("이번 시즌 리그", totals, FjGold);
+            if (totals.Length != 0) Tile(me == null ? "이번 시즌 리그 도움" : "이번 시즌 리그", totals, FjGold);   // opp-ast-v1 (PC 12-20)
             if (me != null) Tile("리그 득점", FjPosition(me), FjGold);
             if (g?.Shots is int shots) Tile("오늘 슈팅", FjCount(shots, "회"));
             if (g?.OnTarget is int on) Tile("유효 슈팅", FjCount(on, "회"));
