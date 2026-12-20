@@ -459,6 +459,9 @@ namespace Yagobi
             if (Main is MainForm owner && owner.AddonActive) owner.AddonWatch(true);
             var core = _web.CoreWebView2;
             try { core.Settings.AreDefaultContextMenusEnabled = false; core.Settings.IsStatusBarEnabled = false; core.Settings.AreDevToolsEnabled = false; } catch (Exception) { }
+            // popwin-v1 (jacob 12-20 사진: 작업 보기에 빈 'Yagobi' 창 ~10개): an overlay page's window.open (the mini toggle in the
+            // lean copy) made WebView2's own default popup, a normal top-level window, one more each time. Overlays open no windows.
+            core.NewWindowRequested += (s, e) => { e.Handled = true; try { YLog.Write("[popwin] 오버레이 새 창 막음: " + e.Uri); } catch (Exception) { } };
             core.WebMessageReceived += (s, e) =>
             {
                 string message = null;
