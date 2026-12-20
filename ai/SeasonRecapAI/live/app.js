@@ -4101,24 +4101,25 @@
   }
 
   function statsAhead(d) {
-    var day = String(d.gameDate || '').slice(0,10), stamp = String(d.stats && d.stats.date || '').slice(0,10);
-    return /^\d{4}-\d\d-\d\d$/.test(day) && /^\d{4}-\d\d-\d\d$/.test(stamp) && stamp > day;
+    var day=String(d.gameDate||'').slice(0,10),stamp=String(d.stats&&d.stats.date||'').slice(0,10);
+    return /^\d{4}-\d\d-\d\d$/.test(day)&&/^\d{4}-\d\d-\d\d$/.test(stamp)&&stamp > day;
   }
   function renderStatsRoom(d) {
-    if (!d.stats || statsAhead(d) || (d.stats.club && d.club && d.stats.club !== d.club)) {
-      var pl = (d.squad || []).filter(p => p.apps > 0).sort((a,b) => b.minutes - a.minutes);
-      var intro = '<div class="card"><h3>' + esc([d.club,d.season].filter(Boolean).join(' · ')) + '<small>선수단 시즌 합계</small></h3>';
-      var hint = statsAhead(d) ? '현재 날짜보다 늦은 상세 기록은 제외했어요.' : '상세 지표와 리그 TOP은 새 자료가 들어오면 표시해요.';
-      var roster = pl.length ? '<div style="overflow:auto"><table class="recs"><thead><tr><th>선수</th><th>포지션</th><th>경기</th><th>분</th><th>골</th><th>도움</th><th>평점</th></tr></thead><tbody>' +
-        pl.map(p => '<tr data-pid="' + esc(p.name) + '"' + pdIdAttr(p.id) + '>' + [p.name,p.pos,p.apps,p.minutes,p.goals,p.assists,p.rating>0 && p.rating<=10 ? num(p.rating,2) : '평점 없음'].map(x => '<td>'+esc(x ?? '–')+'</td>').join('') + '</tr>').join('') + '</tbody></table></div>' :
+    if (!d.stats||statsAhead(d)||(d.stats.club&&d.club&&d.stats.club !== d.club)) {
+      var pl=(d.squad||[]).filter(p => p.apps > 0).sort((a,b) => b.minutes - a.minutes);
+      var intro='<div class="card"><h3>'+esc([d.club,d.season].filter(Boolean).join(' · '))+'<small>선수단 시즌 합계</small></h3>';
+      var hint=statsAhead(d)?'현재 날짜보다 늦은 상세 기록은 제외했어요.':'상세 지표와 리그 TOP은 새 자료가 들어오면 표시해요.';
+      var caps=[0,0,...['apps','minutes','goals','assists'].map(k=>Math.max(1,...pl.map(p=>+p[k]||0))),10];
+      var roster=pl.length?'<div style="overflow:auto"><table class="recs"><thead><tr><th>선수</th><th>포지션</th><th>경기</th><th>분</th><th>골</th><th>도움</th><th>평점</th></tr></thead><tbody>' +
+        pl.map(p => '<tr data-pid="'+esc(p.name)+'"'+pdIdAttr(p.id)+'>'+[p.name,p.pos,p.apps,p.minutes,p.goals,p.assists,p.rating>0&&p.rating<=10?num(p.rating,2):'평점 없음'].map((x,i)=>'<td'+(i>1&&x>0?' style="--g-stat:'+Math.min(100,x/caps[i]*100).toFixed(1)+'%"':'')+'>'+esc(x ?? '–')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>' :
         '<p>출전한 선수부터 시즌 기록이 쌓여요.</p>';
-      setView($('view-stats'),intro + '<p class="note">' + hint + '</p>' + roster + '</div>');
+      setView($('view-stats'),intro+'<p class="note">'+hint+'</p>'+roster+'</div>');
       return;
     }
     var v = $('view-stats'), q = state.statsQ || (state.statsQ = { side: 'team', cat: 'att', per90: false, sort: 'xg', asc: false });
-    var head = '<div class="toolbar"><div class="seg" id="statsSide"><button type="button" data-s="team" class="' + (q.side === 'team' ? 'on' : '') + '">우리 팀 선수</button><button type="button" data-s="league" class="' + (q.side === 'league' ? 'on' : '') + '">리그 TOP</button></div>'
-      + '<span class="hint">' + (d.stats && d.stats.date ? '기록 기준 ' + ymd(d.stats.date) + ' · 게임 날짜로 일주일마다 새로 읽어요' : '') + '</span></div>';
-    if (q.side === 'league') { v.innerHTML = head + leagueBoards(d); wireStats(v); return; }
+    var head = '<div class="toolbar"><div class="seg" id="statsSide"><button type="button" data-s="team" class="'+(q.side === 'team' ? 'on' : '')+'">우리 팀 선수</button><button type="button" data-s="league" class="'+(q.side === 'league' ? 'on' : '')+'">리그 TOP</button></div>'
+     +'<span class="hint">'+(d.stats && d.stats.date ? '기록 기준 '+ymd(d.stats.date)+' · 게임 날짜로 일주일마다 새로 읽어요' : '')+'</span></div>';
+    if (q.side === 'league') { v.innerHTML = head+leagueBoards(d); wireStats(v); return; }
 
     var cat = statCats.filter(function (c) { return c.k === q.cat; })[0] || statCats[0];
     var rows = statRows(d).filter(function (r) { return cat.keepers ? r.keeper || r.s.sv > 0 : true; });
@@ -4129,21 +4130,21 @@
       if (x == null || y == null) return (x == null) - (y == null);
       return q.asc ? x - y : y - x;
     });
-    var tools = '<div class="toolbar"><div class="seg" id="statsCat">' + statCats.map(function (c) { return '<button type="button" data-c="' + c.k + '" class="' + (q.cat === c.k ? 'on' : '') + '">' + c.t + '</button>'; }).join('') + '</div>'
-      + '<button type="button" class="ghost" data-export="stats" style="margin-left:auto">⬇ CSV</button>' + (v6On() && (cat.k === 'att' || cat.k === 'cre') ? '<span class="ps-basis">아래 기록 기준</span>' : '') + '<div class="seg small" id="statsPer"><button type="button" data-p="0" class="' + (!q.per90 ? 'on' : '') + '">시즌 합계</button><button type="button" data-p="1" class="' + (q.per90 ? 'on' : '') + '">90분당</button></div></div>';
-    if (!rows.length) { v.innerHTML = head + tools + '<p class="hint">이 분류에 해당하는 선수가 없어요.</p>'; wireStats(v); return; }
+    var tools = '<div class="toolbar"><div class="seg" id="statsCat">'+statCats.map(function (c) { return '<button type="button" data-c="'+c.k+'" class="'+(q.cat === c.k ? 'on' : '')+'">'+c.t+'</button>'; }).join('')+'</div>'
+     +'<button type="button" class="ghost" data-export="stats" style="margin-left:auto">⬇ CSV</button>'+(v6On() && (cat.k === 'att' || cat.k === 'cre') ? '<span class="ps-basis">아래 기록 기준</span>' : '')+'<div class="seg small" id="statsPer"><button type="button" data-p="0" class="'+(!q.per90 ? 'on' : '')+'">시즌 합계</button><button type="button" data-p="1" class="'+(q.per90 ? 'on' : '')+'">90분당</button></div></div>';
+    if (!rows.length) { v.innerHTML = head+tools+'<p class="hint">이 분류에 해당하는 선수가 없어요.</p>'; wireStats(v); return; }
     // three leader cards for the category's headline stats
     var picks = (cat.lead || []).map(function (k) { return cat.cols.filter(function (c) { return c.k === k; })[0]; }).filter(Boolean);
-    var cards = '<div class="leaders">' + picks.map(function (c) {
+    var cards = '<div class="leaders">'+picks.map(function (c) {
       var list = rows.filter(function (r) { var x = statValue(r, c, q.per90); return x != null && (q.per90 ? r.mins >= 270 : true) && (c.sign ? true : x > 0) && (!c.minN || (r.s[c.minN[0]] || 0) >= c.minN[1]); })   // lead-min-v1: rates need a sample (1 goal from 2 shots ≠ 50 % finisher)
         .sort(function (a, b) { return statValue(b, c, q.per90) - statValue(a, c, q.per90); });
-      var open = state.leadOpen === 'st-' + c.k, top = list.slice(0, open ? 10 : 3);
-      return '<div class="card lead"><h4>' + c.t + (q.per90 && !c.pct && !c.noPer ? ' <small>90분당</small>' : '') + (c.minN ? ' <small>' + c.minN[2] + ' ' + c.minN[1] + '개 이상</small>' : '') + '</h4>' + (top.length ? top.map(function (r, i) {
+      var open = state.leadOpen === 'st-'+c.k, top = list.slice(0, open ? 10 : 3);
+      return '<div class="card lead"><h4>'+c.t+(q.per90 && !c.pct && !c.noPer ? ' <small>90분당</small>' : '')+(c.minN ? ' <small>'+c.minN[2]+' '+c.minN[1]+'개 이상</small>' : '')+'</h4>'+(top.length ? top.map(function (r, i) {
         var txt = statText(statValue(r, c, q.per90), c, q.per90);
-        if (c.pct) txt += ' <small>n=' + num(c.minN ? r.s[c.minN[0]] : null) + '</small>';
-        return '<div class="lrow rk" data-pid="' + esc(r.name) + '"><span class="lr">' + (i + 1) + '</span>' + faceHtml(r.id, r.name) + '<span class="who"><b>' + esc(r.name) + '</b><em>' + esc([r.pos, r.age ? r.age + '세' : ''].filter(Boolean).join(' · ')) + '</em></span>'
-          + (i === 0 && c.k !== 'svp' ? '<span class="lp g">' + txt + '</span>' : '<b>' + txt + '</b>') + '</div>';
-      }).join('') : '<p class="empty">기록 없음</p>') + (list.length > 3 ? '<button type="button" class="lead-all" data-lead="st-' + c.k + '">' + (open ? '접기' : '모두') + '</button>' : '') + '</div>';
+        if (c.pct) txt += ' <small>n='+num(c.minN ? r.s[c.minN[0]] : null)+'</small>';
+        return '<div class="lrow rk" data-pid="'+esc(r.name)+'"><span class="lr">'+(i+1)+'</span>'+faceHtml(r.id, r.name)+'<span class="who"><b>'+esc(r.name)+'</b><em>'+esc([r.pos, r.age ? r.age+'세' : ''].filter(Boolean).join(' · '))+'</em></span>'
+         +(i === 0 && c.k !== 'svp' ? '<span class="lp g">'+txt+'</span>' : '<b>'+txt+'</b>')+'</div>';
+      }).join('') : '<p class="empty">기록 없음</p>')+(list.length > 3 ? '<button type="button" class="lead-all" data-lead="st-'+c.k + '">' + (open ? '접기' : '모두') + '</button>' : '') + '</div>';
     }).join('') + '</div>';
     // Keep the basic table available during a match, delayed load or failed module request.
     function plainStatsTable() {   // plain-faces-v1 (Fable U-3): faces, positions and the top-3 green kept in the fallback

@@ -1,5 +1,4 @@
-/* Yagobi — 재미 묶음의 큰 화면들 (mod-funv.js): 지난 오늘 팝업, 빙고판, 감독 카드, 카드 세트·각성, 결번식, 퍼레이드, 트로피룸 전시.
-   mod-fun.js (대시보드 조각과 기록)만 늘 올라오고, 이 파일은 화면을 열 때만 불러와요 (무게 점검 12-04). */
+/* Lazy panels for mod-fun. */
 (function () {
   'use strict';
   var Y = window.YG; if (!Y || !Y.mods.fun || Y.mods.funv) return;
@@ -186,7 +185,7 @@
     var lab = [['att', '공격'], ['def', '수비'], ['yth', '육성'], ['xfr', '이적'], ['tlk', '입담'], ['riv', '라이벌']];
     var front = '<div class="yz-mc" style="--tier:' + T[1] + '"><div style="display:flex;align-items:flex-start"><div><div class="m-ovr">' + M.ovr + '</div><div class="m-tier">MANAGER · ' + T[0] + '</div></div><div style="margin-left:auto;text-align:right">' + (function () { try { return Y.teamLogo(d, d.club, 'yz-lg'); } catch (e) { return ''; } })() + '<div class="yz-lbl" style="margin-top:4px">' + esc(String(d.season || '')) + '</div></div></div>'
       + '<div class="m-face">' + (name === '감독' ? (function () { try { return Y.teamLogo(d, d.club, 'yz-lg big'); } catch (e) { return ''; } })() || 'M' : esc(initials(name))) + '</div><div class="m-nm">' + esc(name === '감독' ? shortClub(d.club) + ' 감독' : name) + '</div><div class="m-nick">"' + esc(pick[0]) + '"</div><div class="m-why">' + esc(pick[1]) + '</div>'
-      + '<div class="m-st">' + lab.map(function (x) { return '<div><span>' + x[1] + '</span><b>' + M.st[x[0]] + '</b></div>'; }).join('') + '</div></div>';
+      + '<div class="m-st">' + lab.map(function (x) { return '<div style="--rating:'+Math.min(100,Math.max(0,+M.st[x[0]]))+'%"><span>' + x[1] + '</span><b>' + M.st[x[0]] + '</b></div>'; }).join('') + '</div></div>';
     var lines = (d.seasonLines || []).filter(function (s) { return s.played; }), cs = d.careerSeasons || [];
     // mc-now-v1: a first season (or a save whose history has no line yet) still gets its row, from the live table
     var fromTable = false;
