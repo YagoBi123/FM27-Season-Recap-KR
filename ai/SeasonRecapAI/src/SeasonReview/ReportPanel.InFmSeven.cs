@@ -14,8 +14,9 @@ namespace SeasonReview
             "split-time" => new(id, 0x14215E, 0x192766, 0x1A2871, 0x5869B8, 0xF6FBFF, 0xD1E1ED, 0xA8BAE1, 0xFF997B, 0xA3F2E2, 0xFF8D9C, 2f, false),
             "season-pass" => new(id, 0x123936, 0x134C46, 0x16332F, 0x4A7366, 0xFFF8E8, 0xD1E1D8, 0xB3CBC2, 0xFFCC72, 0x9DE4C0, 0xFF9283, 12f, false),
             "claude-classic" => new(id, 0x171717, 0x292620, 0x232323, 0x4F4E49, 0xEDEDED, 0xCCCCCC, 0xB4B4B4, 0xF5B849, 0x8CD6B0, 0xF09587, 6f, false),
-            _ => new(id, 0x12243A, 0x163F4A, 0x172D43, 0x3B546B, 0xF6FBFF, 0xD1E1ED, 0xA9BFCE, 0xF5B849, 0x62DCC6, 0xFFA093, 8f, false)
+            _ => new(id, 0x161B25, 0x23354F, 0x202735, 0x39465C, 0xF6F8FC, 0xD5DFEB, 0xB6C3D6, 0xFFBD26, 0x7AB6FF, 0xFFAFB5, 2f, false)
         };
+        internal bool Broadcast7 => Id == "yagobi-seven";
         internal static Color SevenMark(string id) => Hex(id switch
         {
             "ink-seven" => 0x684F29,
@@ -23,7 +24,7 @@ namespace SeasonReview
             "split-time" => 0x465DED,
             "season-pass" => 0x19695F,
             "claude-classic" => 0x705322,
-            _ => 0x177267
+            _ => 0x1F519F
         });
     }
 
@@ -88,6 +89,13 @@ namespace SeasonReview
                 q.MouseDown = true;
             }
             catch (Exception ex) { QuickFailure(ex); }
+        }
+
+        // Accent geometry is applied to existing, non-interactive surfaces during layout only.
+        private static void BroadcastKey(VisualElement node, Color colour, float width)
+        {
+            node.style.borderLeftColor = new StyleColor(colour);
+            node.style.borderLeftWidth = new StyleFloat(width);
         }
 
         private void SevenFrame(VisualElement box, Button gear, Button fold, Button close)

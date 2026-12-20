@@ -54,6 +54,12 @@ namespace SeasonReview
             s.borderTopColor = new StyleColor(look.Id is "a" or "c" ? look.Accent : look.Rim);
             Round(card, look.Radius * u);
             header.style.backgroundColor = new StyleColor(look.Head);
+            if (look.Broadcast7)
+            {
+                s.borderTopColor = new StyleColor(Set51.Club(look.Assist));
+                s.borderTopWidth = new StyleFloat(3f * u);
+                BroadcastKey(header, look.Accent, 4f * u);
+            }
             header.style.borderBottomWidth = new StyleFloat(u);
             header.style.borderBottomColor = new StyleColor(paper ? look.Text : look.Divider);
             stamp.style.backgroundColor = new StyleColor(look.Accent);

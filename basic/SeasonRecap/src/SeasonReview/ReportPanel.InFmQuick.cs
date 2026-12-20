@@ -304,7 +304,7 @@ namespace SeasonReview
                 int slot = i;
                 var chip = q.Chip[i] = QuickLabel(b, u, 12 + i * 43, 33, 39, 32,
                     QuickIdsLook[i].ToUpperInvariant(), 14, QuickText, true);
-                Round(chip, 5 * u);
+                Round(chip, (_sevenLook.Broadcast7 ? 2 : 5) * u);
                 QuickBind(q, chip, () => QuickChange(q, QuickIdsLook[slot], -1));
             }
 
@@ -313,7 +313,7 @@ namespace SeasonReview
             q.Page = QuickLabel(b, u, 233, 71, 47, 28, QuickPages[0].Page, 12, QuickText, true);
             var next = QuickLabel(b, u, 280, 71, 30, 28, "›", 18, QuickText, true);
             back.style.backgroundColor = next.style.backgroundColor = new StyleColor(new Color(1f, 1f, 1f, .09f));
-            Round(back, 5 * u); Round(next, 5 * u);
+            Round(back, (_sevenLook.Broadcast7 ? 2 : 5) * u); Round(next, (_sevenLook.Broadcast7 ? 2 : 5) * u);
             QuickBind(q, back, () => { q.PageIndex = (q.PageIndex + QuickPages.Length - 1) % QuickPages.Length; PaintQuick(q); });
             QuickBind(q, next, () => { q.PageIndex = (q.PageIndex + 1) % QuickPages.Length; PaintQuick(q); });
             for (int i = 0; i < 6; i++)
@@ -321,8 +321,8 @@ namespace SeasonReview
                 int slot = i;
                 var cell = q.Cells[i] = QuickBox(b, u, 12 + i % 2 * 151, 105 + i / 2 * 37, 147, 32);
                 Round(cell, 5 * u);
-                q.Names[i] = QuickLabel(cell, u, 9, 0, 108, 32, "", 12.3f, QuickText);
-                q.State[i] = QuickLabel(cell, u, 118, 0, 23, 32, "", 12.3f, QuickMint, true);
+                q.Names[i] = QuickLabel(cell, u, 6, 0, 110, 32, "", 12.6f, QuickText);
+                q.State[i] = QuickLabel(cell, u, 117, 0, 23, 32, "", 13f, QuickMint, true);
                 QuickBind(q, cell, () => QuickChange(q, null, QuickIndex(q.PageIndex, slot)));
             }
             q.Status = QuickLabel(b, u, 13, 216, 296, 25, QuickMoveHint, 11.8f, QuickMute);
@@ -342,6 +342,11 @@ namespace SeasonReview
                 q.Head.style.backgroundColor = new StyleColor(_sevenLook.Head);
                 Round(q.Box, _sevenLook.Radius * q.U);
                 Round(q.Head, _sevenLook.Radius * q.U);
+                if (_sevenLook.Broadcast7)
+                {
+                    q.Head.style.backgroundColor = new StyleColor(Color.Lerp(_sevenLook.Bg, Set51.Club(_sevenLook.Head), .25f));
+                    BroadcastKey(q.Head, accent, 3f * q.U);
+                }
             }
             string look = (q.Open ? QuickNames : QuickShort)[_quickLook];
             P4Show(q.Look, q.Open); P4Show(q.LookKey, q.Open);   // qk-icon-v1: style shows only when open
@@ -362,6 +367,11 @@ namespace SeasonReview
                 P4Show(q.Cells[i], index >= 0);
                 if (index < 0) continue;
                 q.Cells[i].style.backgroundColor = tile;
+                if (_sevenLook.Broadcast7)
+                {
+                    Round(q.Cells[i], 2f * q.U);
+                    BroadcastKey(q.Cells[i], (_quickMask & (1 << index)) != 0 ? QuickMint : _sevenLook.Border, 3f * q.U);
+                }
                 q.Names[i].text = QuickItems[index].Name;
                 bool on = (_quickMask & (1 << index)) != 0;
                 q.State[i].text = on ? "켬" : "끔";

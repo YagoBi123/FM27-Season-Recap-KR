@@ -179,7 +179,7 @@ namespace SeasonReview
             bool underClock = ribbon || split || wings;
             bool family = look.Id == "muk" && !led && !paper;
             float minFs = 12f / PpPanelScale(), h = slim ? 36f : stack ? 62f : 42f;
-            Round(box, slim ? 18f : family ? 8f : led || split || wings || sk == "band" ? 4f : paper ? 2f : 6f);
+            Round(box, slim ? 18f : look.Broadcast7 ? 2f : family ? 8f : led || split || wings || sk == "band" ? 4f : paper ? 2f : 6f);
             Pad(box, slim ? 12f : wings || split ? 8f : 12f, !_moveBroken ? 4f : (stack ? 4f : 2f));
             box.style.backgroundColor = new StyleColor(family ? Set51.Panel : ribbon ? Pc(12, 24, 52, 0.96f) : split || wings ? Pc(26, 10, 38, 0.96f) : look.Bg);
             box.style.borderLeftWidth = new StyleFloat(slim || split || wings ? 1f : paper ? 3f : 4f);
@@ -190,8 +190,8 @@ namespace SeasonReview
 
             _barTopBand = new VisualElement { pickingMode = PickingMode.Ignore };
             _barTopBand.style.position = Position.Absolute; _barTopBand.style.left = _barTopBand.style.right = _barTopBand.style.top = new StyleLength(0f);
-            _barTopBand.style.height = new StyleLength(led ? 3f : 2f);
-            _barTopBand.style.backgroundColor = new StyleColor(new Color(edge.r, edge.g, edge.b, (sk == "band" || led) ? 0.40f : 0f));
+            _barTopBand.style.height = new StyleLength(led || look.Broadcast7 ? 3f : 2f);
+            _barTopBand.style.backgroundColor = new StyleColor(new Color(edge.r, edge.g, edge.b, look.Broadcast7 ? 1f : (sk == "band" || led) ? 0.40f : 0f));
             box.Add(_barTopBand);
 
             if (led) AddLedDotStrip(box, look.Accent);
@@ -223,7 +223,7 @@ namespace SeasonReview
             Color redCol = look.Light ? EnsureContrast(Pc(196, 30, 36), look.Bg, 4.5f, true) : Pc(229, 38, 47);
             _barHomeMark = BuildRedCardMark(edge, 0f, 6f); _barHomeMark.style.display = (slim || wings) ? DisplayStyle.None : DisplayStyle.Flex; _barHomeMark.style.width = new StyleLength(4f); _barHomeMark.style.height = new StyleLength(20f);
             _barAwayMark = BuildRedCardMark(look.OpponentEdge, 6f, 0f); _barAwayMark.style.display = (slim || wings) ? DisplayStyle.None : DisplayStyle.Flex; _barAwayMark.style.width = new StyleLength(4f); _barAwayMark.style.height = new StyleLength(20f);
-            float nameFs = Mathf.Max(slim ? 16.5f : 18f, minFs), numFs = Mathf.Max(slim ? 19.5f : 22f, minFs + 2f);
+            float nameFs = Mathf.Max(slim ? 16.5f : 18f, minFs), numFs = Mathf.Max(slim ? 19.5f : look.Broadcast7 ? 24f : 22f, minFs + 2f);
             _barHome = GoalLabel("", nameFs, look.Text, bold: true); _barAway = GoalLabel("", nameFs, look.Text, bold: true);
             for (int i = 0; i < 3; i++) { _barHomeReds[i] = BuildRedCardMark(redCol, 4f, 0f); _barAwayReds[i] = BuildRedCardMark(redCol, 0f, 4f); }
             // crest-fill-v1 (jacob 12-14 17:32 KST '로고 더 키우자 · 정사각형이 네모 꽉차게'): crest = the row's full square (row height − 4), no inner padding

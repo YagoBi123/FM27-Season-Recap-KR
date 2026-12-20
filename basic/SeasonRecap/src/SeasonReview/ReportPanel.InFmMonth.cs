@@ -239,6 +239,7 @@ namespace SeasonReview {
             _moCard.style.display = DisplayStyle.None; _moCard.style.position = Position.Absolute; _moCard.style.width = isSeason ? MoSeasonW : MoMonthW;
             _moCard.style.backgroundColor = new StyleColor(look.Bg);
             Set51.Frame(_moCard, edge, 1f);
+            if (look.Broadcast7) Round(_moCard, 2f);
             if (!standard)
                 _moCard.style.borderRightColor = _moCard.style.borderLeftColor = _moCard.style.borderBottomColor = new StyleColor(look.Border);
             if (_clip) _moCard.style.overflow = _hidden;
@@ -271,7 +272,8 @@ namespace SeasonReview {
             var hero = MakeFtRow();
             hero.style.backgroundColor = new StyleColor(standard ? Set51.Head : look.CloseBg);
             hero.style.flexGrow = 1f;
-            Round(hero, 6f);
+            Round(hero, look.Broadcast7 ? 2f : 6f);
+            if (look.Broadcast7) BroadcastKey(hero, look.Accent, 4f);
             Pad(hero, 10f, 7f);
             if (_weblookOn) { hero.style.borderTopWidth = hero.style.borderBottomWidth = hero.style.borderLeftWidth = hero.style.borderRightWidth = new StyleFloat(1f); hero.style.borderTopColor = hero.style.borderBottomColor = hero.style.borderLeftColor = hero.style.borderRightColor = new StyleColor(look.Border); }
             _moFaceBox = new VisualElement { pickingMode = PickingMode.Ignore }; _moFaceBox.style.width = _moFaceBox.style.height = new StyleLength(46f);

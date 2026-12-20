@@ -941,6 +941,7 @@ namespace SeasonReview
             else
             {
                 Set51.Frame(card, edge, IpPx(1f));
+                if (look.Broadcast7) Round(card, IpPx(2f));
                 if (!stock) card.style.borderRightColor = card.style.borderBottomColor = card.style.borderLeftColor = new StyleColor(look.Border);
             }
             card.style.backgroundColor = new StyleColor(look.Bg);

@@ -454,7 +454,8 @@ namespace SeasonReview
                 pal.TopBg = desk.Head;
                 pal.Border = pal.BotSep = desk.Border;
                 pal.ScoreBg = desk.Bg; pal.ScoreFg = desk.Accent;
-                pal.ClockBg = desk.Cell; pal.ClockFg = desk.Assist;
+                pal.ClockBg = desk.Broadcast7 ? desk.Accent : desk.Cell;
+                pal.ClockFg = desk.Broadcast7 ? desk.OnAccent : desk.Assist;
                 pal.BotBg = desk.Bg; pal.BotFg = desk.Dim;
                 if (desk.Light) pal.HlHex = "#143f87";
                 if (kind == "league")

@@ -311,8 +311,15 @@ namespace SeasonReview
                     BandRect(_igBandHero, midX - wordW * .5f, midY - wordH * .5f, wordW, wordH);
                     _igBandHero.style.fontSize = 58 * u;
                 }
-                // Preserve the chosen A–G artwork and the opponent / VAR edge.
-                if (!s.Special && _sevenId != null && PieceId("goal") == _sevenId)
+                // Keep the artwork and VAR treatment. Colours are sourced from the current match.
+                if (!s.Cancel && _sevenLook.Broadcast7 && PieceId("goal") == _sevenId)
+                {
+                    var side = s.Theirs ? _igTheirColor : Set51.Club(_sevenLook.Accent);
+                    BroadcastKey(v.Plate, side, 6f * u);
+                    v.Plate.style.borderBottomWidth = new StyleFloat(3f * u);
+                    v.Plate.style.borderBottomColor = new StyleColor(s.Theirs ? side : _sevenLook.Accent);
+                }
+                else if (!s.Special && _sevenId != null && PieceId("goal") == _sevenId)
                     v.Plate.style.borderBottomColor = new StyleColor(_sevenLook.Accent);
             }
             LayoutBandTypeR3();
@@ -752,7 +759,10 @@ namespace SeasonReview
                 float size = (d ? 21 : 28) * u, rowTop = specialTop + plate;
                 if (s.Theirs && !s.Cancel)
                 {
-                    BandCopy(s.Reason, "실점", .08f*w, rowTop, .16f*w, .44f*h, (d ? 21 : 36)*u, min, standard, center);
+                    bool desk7 = _sevenLook.Broadcast7 && PieceId("goal") == _sevenId;
+                    var labelInk = desk7 ? (RelLum(_igTheirColor) >= .179f ? Color.black : Color.white) : standard;
+                    if (desk7) s.Reason.style.backgroundColor = new StyleColor(_igTheirColor);
+                    BandCopy(s.Reason, "실점", .08f*w, rowTop, .16f*w, .44f*h, (d ? 21 : 36)*u, min, labelInk, center);
                     BandCopy(_igMinute, _igMinText, .25f*w, rowTop, .16f*w, .44f*h, size, min, standard, center);
                     BandRect(_igBandWho, .43f*w, rowTop, .48f*w, .44f*h);
                     BandType(_igBandWho, standard, left);

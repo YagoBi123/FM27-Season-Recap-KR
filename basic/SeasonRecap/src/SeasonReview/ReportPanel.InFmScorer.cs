@@ -1919,6 +1919,7 @@ namespace SeasonReview
             float k = _scorerSizeK = v.K;
             var look = ResolveScorerWebLook();
             var palette = v.Palette = new FjPalette(look, v.Style);
+            bool desk7 = _sevenLook.Broadcast7 && PieceId("scorer") == _sevenId;
 
             VisualElement Box(VisualElement parent, int bg = -1, bool row = false)
             {
@@ -1967,7 +1968,7 @@ namespace SeasonReview
                 FjStretch(metric); Divide(metric);
                 metric.style.justifyContent = Justify.Center;
                 var cap = Txt(metric, 16, FjMuted, TextAnchor.MiddleCenter);
-                var value = Txt(metric, small ? 17 : desk ? 20 : 22, ink, TextAnchor.MiddleCenter);
+                var value = Txt(metric, small ? 17 : desk ? 20 : desk7 ? 24 : 22, ink, TextAnchor.MiddleCenter);
                 return (metric, cap, value);
             }
             FjSection Section(VisualElement parent, string title)
@@ -1977,6 +1978,11 @@ namespace SeasonReview
                 Pad(part.Box, 9);
                 part.Box.style.paddingTop = part.Box.style.paddingBottom = 6 * k;
                 var row = Box(part.Box, row: true);
+                if (desk7)
+                {
+                    BroadcastKey(row, palette.Ink(FjGold), 3f * k);
+                    row.style.paddingLeft = 5f * k;
+                }
                 part.Title = Txt(row, 17);
                 part.Title.text = title;
                 FjStretch(part.Title);
@@ -1985,7 +1991,7 @@ namespace SeasonReview
             }
 
             var main = v.Main = Box(_scorerCard, FjPlate);
-            Round(main, (touch ? 22 : press ? 0 : end ? 8 : 10) * k);
+            Round(main, (desk7 ? 2 : touch ? 22 : press ? 0 : end ? 8 : 10) * k);
             if (_clip) main.style.overflow = _hidden;
             var head = v.Header = Box(main, touch ? FjGold : end ? FjPlate : 0x081323, true);
             head.style.position = Position.Absolute;
@@ -2011,6 +2017,12 @@ namespace SeasonReview
             {
                 head.style.borderBottomWidth = k;
                 head.style.borderBottomColor = new StyleColor(_sevenLook.Accent);
+                if (desk7)
+                {
+                    head.style.borderBottomWidth = new StyleFloat(2f * k);
+                    head.style.borderTopWidth = new StyleFloat(3f * k);
+                    head.style.borderTopColor = new StyleColor(Set51.Club(_sevenLook.Assist));
+                }
             }
             head.style.alignItems = Align.Center;
             var tab = v.Tab = Box(head, row: true);

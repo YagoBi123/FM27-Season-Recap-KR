@@ -1492,6 +1492,10 @@ namespace SeasonReview
             box.style.borderTopWidth = box.style.borderRightWidth = box.style.borderBottomWidth = new StyleFloat(1f);
             box.style.borderTopColor = box.style.borderRightColor = box.style.borderBottomColor = new StyleColor(look.Border);
             box.style.borderLeftWidth = new StyleFloat(edgeW); box.style.borderLeftColor = new StyleColor(edge);
+            if (look.Broadcast7) {
+                box.style.borderTopColor = new StyleColor(look.Accent);
+                box.style.borderTopWidth = new StyleFloat(2f);
+            }
             Round(box, _sevenId != null && look.Id == _sevenId ? _sevenLook.Radius : rad);
         }
         private static void StyleWebMinPill(Label lbl, InFmLook look, bool active = true) {

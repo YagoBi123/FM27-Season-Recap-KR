@@ -151,7 +151,7 @@ namespace SeasonReview {
             b.style.marginLeft = b.style.marginRight = b.style.marginTop = b.style.marginBottom = new StyleLength(0f);
             b.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row); b.style.alignItems = new StyleEnum<Align>(Align.Center);
             b.style.borderTopWidth = b.style.borderBottomWidth = b.style.borderLeftWidth = b.style.borderRightWidth = new StyleFloat(0f);
-            Round(b, 5f); Pad(b, 12f, 8f); return b;
+            Round(b, 2f); Pad(b, 10f, 7f); return b;
         }
         private VisualElement BuildInFmRecapMatchRow(RecapMatchEntry e, InFmLook look, Color edge) {
             var wrap = new VisualElement(); wrap.style.marginTop = new StyleLength(6f);
@@ -162,12 +162,13 @@ namespace SeasonReview {
             Label arrow = null;
             var rowBtn = MakeRecapRowButton(look.Cell, () => { bool nowOpen = detail.style.display != DisplayStyle.Flex; _recapExpandedKey = nowOpen ? e.Key : null; if (nowOpen && detail.childCount == 0) PopulateInFmRecapDetail(detail, e, look, edge); detail.style.display = new StyleEnum<DisplayStyle>(nowOpen ? DisplayStyle.Flex : DisplayStyle.None); if (arrow != null) arrow.text = nowOpen ? "▲" : "▼"; });
             Color badgeBg = e.ResTone > 0 ? Set51.Mint : e.ResTone < 0 ? Set51.Red : Set51.Muted;
+            BroadcastKey(rowBtn, badgeBg, 4f);
             var badge = GoalLabel(e.ResText, 18f, Set51.Ink, bold: true);
             badge.style.backgroundColor = new StyleColor(badgeBg);
             badge.style.marginRight = new StyleLength(10f);
             badge.style.flexShrink = new StyleFloat(0f);
             Round(badge, 4f); Pad(badge, 8f, 2f);
-            var score = GoalLabel(e.ScoreLine, 19f, look.Accent, bold: true); score.style.marginRight = new StyleLength(12f);
+            var score = GoalLabel(e.ScoreLine, 22f, look.Accent, bold: true); score.style.marginRight = new StyleLength(12f);
             var opp = GoalLabel(e.OppLine + (e.Comp.Length > 0 ? "  ·  " + e.Comp : ""), 18f, look.Text, bold: false); opp.style.flexGrow = opp.style.flexShrink = new StyleFloat(1f);
             var dt = GoalLabel(e.DateText, 18f, look.Dim, bold: false); dt.style.marginLeft = dt.style.marginRight = new StyleLength(10f);
             arrow = GoalLabel(open ? "▲" : "▼", 18f, look.Accent, bold: true);
@@ -200,8 +201,8 @@ namespace SeasonReview {
                         var nums = MakeFtRow(); Try(() => nums.style.justifyContent = new StyleEnum<Justify>(Justify.SpaceBetween));
                         nums.Add(GoalLabel(st.Home, 18f, st.HomeLead ? look.Accent : look.Text, bold: true)); nums.Add(GoalLabel(st.Label, 18f, look.Dim, bold: false)); nums.Add(GoalLabel(st.Away, 18f, st.AwayLead ? look.Accent : look.Text, bold: true));
                         var trk = MakeFtRow(); trk.style.height = new StyleLength(5f); trk.style.marginTop = new StyleLength(2f);
-                        var bL = new VisualElement { pickingMode = PickingMode.Ignore }; bL.style.height = new StyleLength(5f); bL.style.marginRight = new StyleLength(2f); bL.style.backgroundColor = new StyleColor(hBar); bL.style.width = new StyleLength(new Length(st.HomePct < 0 ? 0 : st.HomePct, LengthUnit.Percent)); Round(bL, 2f);
-                        var bR = new VisualElement { pickingMode = PickingMode.Ignore }; bR.style.height = new StyleLength(5f); bR.style.backgroundColor = new StyleColor(aBar); bR.style.width = new StyleLength(new Length(st.HomePct < 0 ? 0 : 100 - st.HomePct, LengthUnit.Percent)); Round(bR, 2f);
+                        var bL = new VisualElement { pickingMode = PickingMode.Ignore }; bL.style.height = new StyleLength(7f); bL.style.marginRight = new StyleLength(0f); bL.style.backgroundColor = new StyleColor(hBar); bL.style.width = new StyleLength(new Length(st.HomePct < 0 ? 0 : st.HomePct, LengthUnit.Percent)); Round(bL, 2f);
+                        var bR = new VisualElement { pickingMode = PickingMode.Ignore }; bR.style.height = new StyleLength(7f); bR.style.backgroundColor = new StyleColor(aBar); bR.style.width = new StyleLength(new Length(st.HomePct < 0 ? 0 : 100 - st.HomePct, LengthUnit.Percent)); Round(bR, 2f);
                         bL.style.flexShrink = bR.style.flexShrink = new StyleFloat(1f);
                         trk.Add(bL); trk.Add(bR); sw.Add(nums); sw.Add(trk); htBox.Add(sw);
                     }

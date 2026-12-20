@@ -602,6 +602,11 @@ namespace SeasonReview
         private void FrameInfoCard(InFmLook look)
         {
             Set51.Frame(_infoCard, _infoAppliedEdge, IbPx(1f));
+            if (look.Broadcast7)
+            {
+                Round(_infoCard, IbPx(2f));
+                _infoCard.style.borderTopWidth = new StyleFloat(IbPx(4f));
+            }
             if (look.Id != "muk")
                 _infoCard.style.borderLeftColor = _infoCard.style.borderRightColor = _infoCard.style.borderBottomColor = new StyleColor(look.Border);
         }
@@ -689,7 +694,7 @@ namespace SeasonReview
                 for (int i = 0; i < cap; i++) _infoLookBOrder[outCount++] = i;
             }
 
-            Color leadCol = look.Id == "g" ? look.Accent : look.Text;
+            Color leadCol = look.Id == "g" || look.Broadcast7 ? look.Accent : look.Text;
             Color trailCol = look.Id == "g" ? look.Text : look.Dim;
             Color tieCol = look.Id == "muk" ? Color.Lerp(look.Dim, look.Text, .55f) : look.Dim;
             Color home = mineHome ? look.Accent : look.OpponentEdge;

@@ -938,10 +938,10 @@ namespace SeasonReview
             _ppHeaderBand.style.backgroundColor = new StyleColor(look.Family ? look.Head : P4Stock ? Set51.Head : pal.Left);
             var rule = look.Id switch
             {
-                "e" => look.Text, "f" => P4Rgb(0xaf8439), "orbit" => look.Assist,
+                "e" => look.Text, "f" => P4Rgb(0xaf8439), "orbit" => look.Assist, "yagobi-seven" => look.Accent,
                 _ => P4Stock ? new Color(0, 0, 0, .20f) : look.Divider
             };
-            P4Divider(_ppHeaderBand, (look.Id == "orbit" ? 3f : look.Id == "e" ? 2f : 1f) * v.Unit, rule);
+            P4Divider(_ppHeaderBand, (look.Id == "orbit" || look.Broadcast7 ? 3f : look.Id == "e" ? 2f : 1f) * v.Unit, rule);
             P4Divider(v.HeaderLine, look.Id == "e" ? v.Unit : 0f, rule);
             v.Home.style.fontSize = (look.Id == "e" ? 18 : look.Family ? 16 : 15) * v.Unit;
             GroundHeader(ref v.GroundMark, v.HeaderLine, look, v.Unit);
@@ -966,7 +966,7 @@ namespace SeasonReview
             }
             Round(clock, (look.Id == "d" ? 11 : look.Id == "c" || !look.Family ? 5 : 0) * v.Unit);
             v.Min.style.color = new StyleColor(clockInk);
-            v.Min.style.fontSize = (look.Family ? 15 : 12) * v.Unit;
+            v.Min.style.fontSize = (look.Family ? 15 : look.Broadcast7 ? 14 : 12) * v.Unit;
             if (v.RatingHeading != null) v.RatingHeading.style.color = new StyleColor(look.Family ? look.Accent : look.Dim);
             P4Divider(v.Headings, look.Family ? v.Unit : 0f, look.Text);
             for (int i = 0; i < v.Top.Length; i++)
@@ -974,7 +974,7 @@ namespace SeasonReview
                 var top = v.Top[i];
                 if (top == null) continue;
                 Round(top.Root, (look.Family ? Mathf.Min(5, look.Radius) : 5) * v.Unit);
-                top.Root.style.borderLeftWidth = look.Family && i > 0 ? v.Unit : 0f;
+                top.Root.style.borderLeftWidth = (look.Family || look.Broadcast7) && i > 0 ? v.Unit : 0f;
                 top.Root.style.borderLeftColor = new StyleColor(look.Divider);
                 top.Name.style.color = new StyleColor(look.Family && i == 0 ? look.Accent : look.Text);
             }
