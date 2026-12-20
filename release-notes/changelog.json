@@ -3,6 +3,26 @@
  "repo": "https://github.com/YagoBi123/FM27-Season-Recap-KR",
  "versions": [
   {
+   "v": "6.0.41",
+   "date": "2026-12-20",
+   "kind": "patch",
+   "title": "선수 기록 판 얼굴 · 경기일 표시 수정",
+   "items": [
+    {
+     "type": "fix",
+     "icon": "🛠️",
+     "title": "경기일 표시와 작은 오류를 고쳤어요",
+     "text": "지난 경기 기록 때문에 경기일 팝업·YagoBet이 사라지던 일, 진 경기 뒤 자이언트 킬링이 열리던 일, 팬 채팅 위쪽 빈칸을 고쳤어요. 컵 경기에는 YagoBet이 열리지 않아요."
+    },
+    {
+     "type": "fix",
+     "icon": "🛠️",
+     "title": "FM 안 선수 기록 판 얼굴 사진을 고쳤어요",
+     "text": "\"B. Marshall\"처럼 이름이 줄여 적힌 선수도 얼굴 사진이 나와요."
+    }
+   ]
+  },
+  {
    "v": "6.0.40",
    "date": "2026-12-20",
    "kind": "patch",

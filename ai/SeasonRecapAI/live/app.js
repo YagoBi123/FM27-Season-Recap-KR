@@ -831,7 +831,7 @@
       try { var lmx = d.liveMatch && d.liveMatch.match; if (lmx && lmx.live && !lmx.done && labOn()) loadMod('subs', function () { loadMod('halftime'); }); } catch (e) { }
       try { var lm8 = d.liveMatch && d.liveMatch.match; if (lm8 && lm8.live && !lm8.done && v6On() && !(window.YG && window.YG.mods.desk8)) loadMod('desk8'); } catch (e) { }   // desk8-v1 ⑥: 교체 타이밍 보드 (매치센터 경기 중, 접힘)
       try { var held = document.body.classList.contains('celeb-held'), on = matchOnNow(); if (on !== held) { document.body.classList.toggle('celeb-held', on); if (!on && celebrateQueue.length && !celebrating) nextCelebration(); } } catch (e) { } // pop-ups open at kick-off step aside until full time
-      if (!H) try { var mdL = d.liveMatch && d.liveMatch.match; if (mdL && (mdL.live || mdL.done) && d.gameDate && (!d.club || mdL.home === d.club || mdL.away === d.club) && state.mdDone !== d.gameDate) { state.mdDone = d.gameDate; localStorage.setItem('yagobi.mddone.' + (d.career || d.club || ''), d.gameDate); } } catch (e) { }   // md-done-v2: noted on every read, whatever screen is open
+      if (!H) try { var mdL = d.liveMatch && d.liveMatch.match; if (mdL && (mdL.live || mdL.done) && d.gameDate && (!mdL.date || String(mdL.date).slice(0, 10) === String(d.gameDate).slice(0, 10)) && (!d.club || mdL.home === d.club || mdL.away === d.club) && state.mdDone !== d.gameDate) { state.mdDone = d.gameDate; localStorage.setItem('yagobi.mddone.' + (d.career || d.club || ''), d.gameDate); } } catch (e) { }   // md-done-v2: noted on every read, whatever screen is open
       try { ftWatch(d); } catch (e) { }   // ft-watch-v1
       try { lhFlush(); } catch (e) { }   // live-hold-v1
       try { announce(prev, d); } catch (e) { }
@@ -1644,7 +1644,7 @@
     // A match today: the match card goes across the top, so the small preview tile gives way to the league tiles.
     var nx0 = (d.next || [])[0], matchToday = !!(nx0 && nx0.date && d.gameDate && daysBetween(d.gameDate, nx0.date) === 0 && !d.liveMatch);
     var mdK = 'yagobi.mddone.' + (d.career || d.club || ''), mdLm = d.liveMatch && d.liveMatch.match;
-    if (mdLm && (mdLm.live || mdLm.done) && d.gameDate && (!d.club || mdLm.home === d.club || mdLm.away === d.club) && state.mdDone !== d.gameDate) { state.mdDone = d.gameDate; try { localStorage.setItem(mdK, d.gameDate); } catch (e) { } }
+    if (mdLm && (mdLm.live || mdLm.done) && d.gameDate && (!mdLm.date || String(mdLm.date).slice(0, 10) === String(d.gameDate).slice(0, 10)) && (!d.club || mdLm.home === d.club || mdLm.away === d.club) && state.mdDone !== d.gameDate) { state.mdDone = d.gameDate; try { localStorage.setItem(mdK, d.gameDate); } catch (e) { } }
     // ft-watch-v1: the final-whistle check moved to ftWatch() (runs on every read, whatever screen is open)
     if (matchToday || (mdLm && mdLm.done && nx0 && nx0.date && d.gameDate && daysBetween(d.gameDate, nx0.date) === 0)) { var mdSeen = state.mdDone;   // md-done-v3: also while FM is still on the full-time screens
     if (mdSeen == null) { try { mdSeen = state.mdDone = localStorage.getItem(mdK) || ''; } catch (e) { mdSeen = ''; } }
@@ -7234,7 +7234,7 @@
     { id: 'potm3', name: '세 번의 주인공', tier: 'gold', cat: '이주의 팀 · 월간', how: '한 선수가 이달의 선수 3회 수상', quiet: true, test: function (d) { return window.YG.potm && window.YG.potm.triple(d); } },
     { id: 'giant', name: '자이언트 킬링', tier: 'gold', cat: '이변', how: '리그 순위가 8계단 이상 높은 팀을 이기기', test: function (d) {
       var table = d.table || [], me = (table.filter(function (r) { return r.mine; })[0] || {}).pos;
-      return me && (d.recent || []).some(function (g) { var o = table.filter(function (r) { return r.team === g.opp; })[0]; return g.res === 'W' && o && o.pos && me - o.pos >= 8; }); } },
+      return me && (d.recent || []).slice(0, 1).some(function (g) { var o = table.filter(function (r) { return r.team === g.opp; })[0]; return g.res === 'W' && o && o.pos && me - o.pos >= 8; }); } },   // giant-last-v1 (PC 12-20: unlocked after a 1-0 loss because an older win now looked like a giant kill on today's table): the latest result only
     { id: 'wall', name: '철벽', tier: 'silver', cat: '수비', how: '5경기 연속 무실점', test: function (d) { var r = (d.recent || []).slice(0, 5); return r.length === 5 && r.every(function (g) { return g.ga === 0; }); } },
     { id: 'fortress', name: '홈 요새', tier: 'gold', cat: '홈·원정', how: '홈 10경기 이상 무패', test: function (d) { var h = d.records && d.records.home; return h && h.played >= 10 && h.lost === 0; } },
     { id: 'roadwarrior', name: '원정 깡패', tier: 'gold', cat: '홈·원정', how: '원정 8경기 이상 승률 70% 이상', test: function (d) { var a = d.records && d.records.away; return a && a.played >= 8 && a.won / a.played >= 0.7; } },
@@ -25654,7 +25654,7 @@
     var id = last ? mcId(last) : 'first|' + String(nx && nx.date || '').slice(0, 10);
     var since = last && last.date && topDate(d) ? daysBetween(String(last.date).slice(0, 10), topDate(d)) : null;
     var fc = window.YG && window.YG.mods && window.YG.mods.fanchat, link = '';
-    try { if (fc && fc.ybHome && fc.ybLink) link = fc.ybLink(d) || ''; } catch (e) { }
+    try { if (fc && fc.ybHome && fc.ybLink && !(nx && !nx.league)) link = fc.ybLink(d) || ''; } catch (e) { }   // yb-cup-v1: no YagoBet door on a cup match
     if (state.gxView === 'yb' && state.gxFor === '*') state.gxFor = id;
     var view = state.gxFor === id && state.gxView ? state.gxView : (since != null && since <= 1 ? 'last' : 'next');
     if ((view === 'last' && !last) || (view === 'yb' && !link)) view = 'next';
