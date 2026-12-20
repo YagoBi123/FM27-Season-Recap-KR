@@ -810,7 +810,7 @@
       try { tableCache(d); } catch (e) { }
       try { if (d.liveMatch && (d.liveMatch.table || []).length) d.liveMatch.table = gmLiveTable(d); } catch (e) { }
       if((isOverlay||isMini)&&(!state.data||state.data.club!==d.club||state.data.color!==d.color))
-        document.documentElement.style.setProperty('--g-club',/^#[a-f0-9]{6}$/i.test(d.color)?d.color:/bradford|브래드포드/i.test(d.club)?'#7b213e':'#245486');
+        document.documentElement.style.setProperty('--g-club',/^#[a-f0-9]{6}$/i.test(d.color)?(c=>{const n=parseInt(c.slice(1),16);return (.2126*(n>>16&255)+.7152*(n>>8&255)+.0722*(n&255))/255>.5?'color-mix(in srgb,'+c+' 45%,#101826)':c})(d.color):'#245486');
       if (isOverlay) { liveOverlayRead(d); return; }   // the game-screen panel can run the fan chat when the main window is held back
       var prev = state.data;
       if (state.wnHold && state.wnHold !== String(d.gameDate || '').slice(0, 10)) { state.wnHold = null; state.wnAsked = false; }   // wn-mday-v1: held on a match day, asked again the next day

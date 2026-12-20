@@ -206,7 +206,7 @@ function draw(){
 	if(!cls.contains('yg5')){cls.add('yg5');B.refresh();}
 	const g=S.data.color,seven=doc.documentElement.dataset.y7skin==='yagobi-seven';
 	if(seven&&next.room!=='today')B.sheet('v6-gfx7',true);
-	body.style.setProperty('--g-club',/^#[0-9a-f]{6}$/i.test(g)?g:/브래드포드|bradford/i.test(S.data.club)?'#7b213e':'var(--acc)');
+	body.style.setProperty('--g-club',/^#[0-9a-f]{6}$/i.test(g)?(c=>{const n=parseInt(c.slice(1),16);return (.2126*(n>>16&255)+.7152*(n>>8&255)+.0722*(n&255))/255>.5?'color-mix(in srgb,'+c+' 45%,#101826)':c})(g):'var(--acc)');
 	body.dataset.y5key=next.key;body.dataset.y5section=next.room;
 	B.reviewTabs();show(next);
 	const t=$('#toasts');

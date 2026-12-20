@@ -190,7 +190,7 @@ namespace SeasonReview
             _infmCfgLogAt = now; _infmCfgFrame0 = Time.frameCount; _infmCfgTicks = _infmCfgChecks = 0;
         }
         // Keep labels legible even against white stands or a black pitch boundary.
-        private static Color CfgBg(Color bg, string piece) => InFmCfg.HasJson ? new Color(bg.r, bg.g, bg.b, Mathf.Clamp(bg.a * InFmCfg.AlphaFactor(piece), .93f, 1f)) : bg;
+        private static Color CfgBg(Color bg, string piece) => InFmCfg.HasJson ? new Color(bg.r, bg.g, bg.b, Mathf.Clamp(bg.a * InFmCfg.AlphaFactor(piece), .55f, 1f)) : bg;
         private Button _igClose;
         private Il2CppSystem.Action _igCloseHandler;
         private readonly List<object> _igHover = new();

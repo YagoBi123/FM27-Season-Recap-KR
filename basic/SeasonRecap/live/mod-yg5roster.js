@@ -98,7 +98,7 @@
     const mins=p.minutes>0?fmt(p.minutes)+'분':p.apps?'집계 대기':'—';
     return left+box('profile y5-hero',2,'선수 프로필',btn('data-detail="'+esc(id(p))+'"','선수 창 열기 ↗'),bio+
       '<div class="yd-kpis">'+[['출전',p.apps],['득점',p.goals],['도움',p.assists],['공격 P',points(p)]].map(x=>tile(...x)).join('')+'</div>')+
-      box('contract',3,'계약과 출전',go('desk@alert','계약'),pair('만료일',expiry(p))+timeline+pair('주급',p.wageText)+pair('출전 시간',mins)+(seven&&total&&p.minutes>0?pair('팀 내 비중',(100*p.minutes/total).toFixed(1)+'%'):'')+pair('선발',p.apps&&p.minutes===0?'집계 대기':fmt(p.starts)))+
+      box('contract',3,'계약과 출전',go('desk@alert','계약'),pair('만료일',expiry(p))+timeline+pair('주급',p.wageText)+pair('출전 시간',mins)+(seven&&total&&p.minutes>0?pair('팀 출전 시간 비중',(100*p.minutes/total).toFixed(1)+'%'):'')+pair('선발',p.apps&&p.minutes===0?'집계 대기':fmt(p.starts)))+
       box('ratings',4,history.length?'경기별 평점':'선수단 평점 분포','개인　'+avg,history.length>1?plot(history):history.length?pair(history[0].label,history[0].val):fallback)+
       box('leaders',5,'공격 포인트',go('squad@now','한눈에'),leaders(ps));
   }

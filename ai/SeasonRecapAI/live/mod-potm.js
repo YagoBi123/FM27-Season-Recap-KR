@@ -515,7 +515,7 @@
       '<div class="pm-tabs" role="group" aria-label="순위 항목">' + keys.map(function (k) {
         return '<button type="button" data-pm-rank="' + k + '" aria-pressed="' + (top.key === k) + '">' + PM_LABEL[k] + '</button>';
       }).join('') + '</div>' + (hero ? '<div class="pm-lg-b"><ol>' + rows.map(function (r) {
-        return '<li style="--pm-share:' + (r.value / peak * 100).toFixed(2) + '%"' + (r.us ? ' class="us"' : '') + '><i>' + ('0' + r.rank).slice(-2) + '</i><b title="' + esc(r.n) + '">' +
+        return '<li style="--pm-share:' + (r.value / Math.max(1e-9, peak) * 100).toFixed(2) + '%"' + (r.us ? ' class="us"' : '') + '><i>' + ('0' + r.rank).slice(-2) + '</i><b title="' + esc(r.n) + '">' +
           short(r) + '</b><small>' + esc(r.team) + '</small><u>' + (top.key === 'r' ? r.value.toFixed(2) : esc(r.value)) + '</u></li>';
       }).join('') + '</ol><div class="pm-lg-art">' + photo(hero, 'pm-lg-fig') + '<strong>' + short(hero) + '</strong></div></div>' :
         '<p class="pm-no">이 항목의 기록이 아직 없어요.</p>') + '</section>';
