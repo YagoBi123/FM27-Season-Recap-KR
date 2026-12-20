@@ -1,5 +1,6 @@
 html.y7-window{
---y7-w-navy:#12243a;--y7-w-base:#172d43;--y7-w-accent:#177267;--y7-w-gold:#f5b849;--y7-w-ink:#f6fbff;--y7-w-sub:#d1e1ed;--y7-w-line:#3b546b;--y7-w-r:8px;--y7-w-band:linear-gradient(108deg,var(--y7-w-navy) 0 53%,var(--y7-w-accent) 53% 54%,var(--y7-w-base) 54%);
+--y7-w-navy:#121822;--y7-w-base:#202735;--y7-w-accent:#4b78b5;--y7-w-gold:#ffbf38;--y7-w-ink:#f6fbff;--y7-w-sub:#d1e1ed;--y7-w-line:#394253;--y7-w-r:3px;--y7-w-band:linear-gradient(108deg,var(--y7-w-navy) 52%,var(--y7-w-accent) 52% 53%,var(--y7-w-base) 53%);
+&[data-y7skin=yagobi-seven]{--y7-w-accent:var(--y7-w-gold);--y7-w-band:linear-gradient(111deg,color-mix(in srgb,var(--g-club,#245486) 46%,#111827) 43%,#1f2838 43.2%)}
 &[data-y7skin=split-time]{--y7-w-navy:#14215e;--y7-w-base:#1a2871;--y7-w-accent:#465ded;--y7-w-gold:#ffc2a9;--y7-w-line:#5869b8;--y7-w-r:2px;--y7-w-band:linear-gradient(113deg,#283ca7 0 42%,#4055cf 42% 46%,#192766 46% 49%,#334bc8 49% 51%,#111e55 51%)}
 &[data-y7skin=season-pass]{--y7-w-navy:#123936;--y7-w-base:#16332f;--y7-w-accent:#19695f;--y7-w-gold:#ffcc72;--y7-w-line:#4a7366;--y7-w-r:12px;--y7-w-band:radial-gradient(circle at 0 50%,#0b1516 4px,transparent 5px),linear-gradient(90deg,#134c46 0 52%,#112d2b 52%)}
 &[data-y7skin=claude-classic]{--y7-w-navy:#171717;--y7-w-base:#232323;--y7-w-accent:#705322;--y7-w-line:#4f4e49;--y7-w-r:6px;--y7-w-band:linear-gradient(90deg,#292620,#191919)}
