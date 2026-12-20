@@ -110,8 +110,28 @@ namespace SeasonReview
                 p.SquadNumber > 0 ? p.SquadNumber.Value.ToString(CultureInfo.InvariantCulture) : null);
         }
 
+        // Only translate simple aliases for display. FM already localises compound positions.
+        private static string RcxFmPosition(string raw) => raw?.Trim().ToUpperInvariant() switch
+        {
+            null or "" => null,
+            "RB" or "DR" => "D (R)",
+            "CB" or "DC" or "DCR" or "DCL" => "D (C)",
+            "LB" or "DL" => "D (L)",
+            "WBR" or "RWB" => "WB (R)",
+            "WBL" or "LWB" => "WB (L)",
+            "CDM" or "DMC" or "DMCL" or "DMCR" => "DM",
+            "MR" or "RM" => "M (R)",
+            "MC" or "MCL" or "MCR" or "CM" => "M (C)",
+            "ML" or "LM" => "M (L)",
+            "AMR" or "RW" => "AM (R)",
+            "AMC" or "AMCL" or "AMCR" or "CAM" => "AM (C)",
+            "AML" or "LW" => "AM (L)",
+            "ST" or "STC" or "STCL" or "STCR" => "ST (C)",
+            _ => raw.Trim()
+        };
+
         private static string RcxPosition(PlayerSeason p) =>
-            string.Join(" · ", new[] { p.Position, p.SquadNumber > 0 ? p.SquadNumber.Value + "번" : null }
+            string.Join(" · ", new[] { RcxFmPosition(p.Position), p.SquadNumber > 0 ? p.SquadNumber.Value + "번" : null }
                 .Where(s => !string.IsNullOrWhiteSpace(s)));
 
         private void RcxPlayerHero(VisualElement host, PlayerView data, PlayerSeason p)
@@ -277,7 +297,7 @@ namespace SeasonReview
                 RxLabel(line, (i + 1).ToString(), 14f, DimColor, false, .54f);
                 string number = player.SquadNumber > 0 ? player.SquadNumber.Value + "　" : "";
                 RxLabel(line, number + PlayerView.Mark(player), RcxPlayerText, active ? SeasonGold : TextColor, true, 2.15f);
-                if (data.HasPosition) RxLabel(line, player.Position ?? "", RcxPlayerText, DimColor, false, .95f);
+                if (data.HasPosition) RxLabel(line, RcxFmPosition(player.Position) ?? "", RcxPlayerText, DimColor, false, 1.15f);
                 RxLabel(line, player.Appearances.ToString(), RcxPlayerText, TextColor, false, .8f, true);
                 RxLabel(line, player.Goals.ToString(), RcxPlayerText, TextColor, true, .8f, true);
                 RxLabel(line, player.Assists.ToString(), RcxPlayerText, TextColor, false, .8f, true);
@@ -379,7 +399,7 @@ namespace SeasonReview
             if (data.Rows.Count == 0) { RxBookRead(host, "outlook"); return; }
             var players = data.Rows.Select(p => new
             {
-                P = p, Position = string.IsNullOrWhiteSpace(p.Position) ? "–" : p.Position.Trim(),
+                P = p, Position = RcxFmPosition(p.Position) ?? "–",
                 Age = RxSnapshotNumber(p, "Age"), Starts = RxSnapshotNumber(p, "Starts"),
                 Minutes = RxSnapshotNumber(p, "Minutes") ?? RxSnapshotNumber(p, "MinutesPlayed")
             }).ToArray();
@@ -643,7 +663,7 @@ namespace SeasonReview
             void Head(VisualElement row, bool h, PlayerSeason p, PitchPlayer t)
             {
                 Color c = h ? DimColor : TextColor;
-                RxLabel(row, h ? "자리" : p?.Position ?? "", 13f, DimColor, false, .7f);
+                RxLabel(row, h ? "자리" : RcxFmPosition(p?.Position) ?? "", 13f, DimColor, false, 1f);
                 RxLabel(row, h ? "선수" : p?.Name ?? t.Name, 14f, h ? DimColor : TextColor, !h, 2.4f);
                 if (!slim) RxLabel(row, h ? "나이" : p == null ? "–" : p.Age.ToString(), 14f, h ? DimColor : p?.Age <= 21 ? SeasonGold : c, false, .6f, true);
                 RxLabel(row, h ? "경기" : p?.Appearances.ToString() ?? "–", 14f, c, false, .6f, true);
@@ -676,7 +696,7 @@ namespace SeasonReview
             var b = RxStack(RxLine(right, 0f, RxGap), 1f);
             if (data.Mvp is { } star)
             {
-                var card = RxCard(a, data.Final ? "올해의 선수" : "올해의 선수 후보", 0f, star.Position ?? "공식전");
+                var card = RxCard(a, data.Final ? "올해의 선수" : "올해의 선수 후보", 0f, RcxFmPosition(star.Position) ?? "공식전");
                 RxLabel(RxLine(card, RxRow + 4f), star.Name, 18f, TextColor, true);
                 var pool = data.Rows.Where(r => r.Appearances > 0).ToArray();
                 void Pct(string label, Func<PlayerSeason, double> get, string value)
@@ -800,7 +820,7 @@ namespace SeasonReview
                     bool focused = player != null && player == _rcxPlayer;
                     if (focused) slot.style.backgroundColor = new StyleColor(RxSurface.HeadRowBg);
                     Center(p.Name, diff || focused ? SeasonGold : TextColor, true);
-                    string ga = (p.Goals > 0 ? p.Goals + "골" : "") + (p.Goals > 0 && p.Assists > 0 ? " " : "") + (p.Assists > 0 ? p.Assists + "도움" : "");
+                    string ga = player == null && p.Goals == 0 && p.Assists == 0 ? "" : $"{p.Goals}골 {p.Assists}도움";
                     // Fable N-1: the stand-in keeper (named in the caption) is marked on his own plate too
                     bool standIn = i == pitch.Lines.Count - 1 && (pitch.Caption ?? "").Contains("GK") && (pitch.Caption ?? "").Contains(p.Name);
                     Center((player != null ? RcxRating(player) : p.Rating ?? "평점 없음") + (ga.Length > 0 ? " · " + ga : "") + (standIn ? " · 최다 출전" : ""), DimColor, false);

@@ -1886,7 +1886,7 @@ namespace SeasonReview
             public double? transferBudgetRaw, transferBudgetStartRaw, wageLeftRaw;
             public int? loansOut;
             public List<string> loanedOut;   // loan-flag-v2: names of our players away on loan (the squad leaves them out)
-            public double? netRaw, wagesRaw, budgetRaw;
+            public double? netRaw, ledgerNetRaw, wagesRaw, budgetRaw;
             public List<Deal> arrivals = new(), departures = new();
         }
 
@@ -2498,6 +2498,7 @@ namespace SeasonReview
             };
             // The lists' own totals (the game's season figures can also count instalments and add-ons).
             double inTotal = d.Arrivals.Sum(t => Math.Max(0, t.Fee)), outTotal = d.Departures.Sum(t => Math.Max(0, t.Fee));   // rcx-kit9-v1: loan fees count, as in 수입·지출 이적료
+            market.ledgerNetRaw = inTotal - outTotal;   // before the 40-row cap, including loan fees
             market.arrivalsTotal = inTotal > 0 ? M(inTotal) : null;
             market.departuresTotal = outTotal > 0 ? M(outTotal) : null;
             foreach (var t in d.Arrivals.OrderByDescending(t => t.Fee).Take(40)) market.arrivals.Add(Of(t));

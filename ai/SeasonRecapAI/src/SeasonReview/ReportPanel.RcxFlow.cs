@@ -425,6 +425,18 @@ namespace SeasonReview
             }
         }
 
+        // The report snapshot already owns these badges. Picture queues the existing limited decoder.
+        private void RxReviewBadge(VisualElement host, string team, bool mine = false)
+        {
+            if (!_rxGraphics || string.IsNullOrWhiteSpace(team) || Rx.Doc.Artwork == null) return;
+            var art = Rx.Doc.Artwork;
+            var badge = mine ? art.Crest : null;
+            if (badge == null && Rx.Data.TeamIds.TryGetValue(team, out var id)) badge = art.ClubLogo(id);
+            if (badge == null) return;
+            float size = RxUnit(RxSmall ? 15f : 19f);
+            if (Picture(badge, size, size) is { } icon) host.Add(icon);
+        }
+
         private void RxFlowTable(VisualElement parent, int count, float top = 0f)
         {
             var f = Rx.Flow;
@@ -447,6 +459,7 @@ namespace SeasonReview
                 void Add(string v, float w = 1f, bool right = true, bool bold = false) =>
                     RxLabel(line, v, size, color, us || bold, w, right);
                 Add(title ? "순위" : s.Position.ToString(), 1.05f, false);
+                if (!title) RxReviewBadge(line, s.Team, us);
                 Add(title ? "구단" : s.Team, wdl ? 3.3f : 4.1f, false, true);
                 if (stats) Add(title ? "경기" : rec?.Played.ToString());
                 if (wdl)
@@ -537,6 +550,7 @@ namespace SeasonReview
                         RxLabel(row, header ? label : value ?? "–", 14f, header ? DimColor : mine ? SeasonGold :
                             TextColor, mine || key, weight, right);
                     Cell("순위", s?.Position.ToString(), .85f, false);
+                    if (!header) RxReviewBadge(row, s.Team, mine);
                     Cell("구단", s?.Team, 3.9f, false, true);
                     if (records)
                     {
@@ -652,6 +666,7 @@ namespace SeasonReview
                     var row = RxLedgerLine(log, i++);
                     BookCell(row, game.Date?.ToString("MM.dd"), .85f, false, DimColor);
                     BookCell(row, game.Competition, 1.6f);
+                    RxReviewBadge(row, game.Opponent);
                     BookCell(row, game.Opponent, 1.75f, false, TextColor, true);
                     BookCell(row, game.PenaltyWin ? "승부차기 승" : game.PenaltyLoss ? "승부차기 패" : game.Stage, 1.3f, true, DimColor);
                     BookCell(row, game.Score ?? $"{game.GoalsFor}–{game.GoalsAgainst}", .95f, true, RxFlowInk(game.Outcome), true);
@@ -839,6 +854,7 @@ namespace SeasonReview
                         var row = RxLedgerLine(calendar, i++);
                         var opponent = d.Standings.FirstOrDefault(q => q.Team == game.Opponent);
                         BookCell(row, game.Date?.ToString("MM.dd"), .9f, false, DimColor);
+                        RxReviewBadge(row, game.Opponent);
                         BookCell(row, RxComparisonText(game.Opponent), 2.6f, false, TextColor, true);
                         BookCell(row, opponent.Position > 0 ? opponent.Position + "위" : null, .8f, true);
                         BookCell(row, game.Home ? "홈" : "원정", .7f, true, game.Home ? SeasonGold : DimColor);
