@@ -376,6 +376,10 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
 .gx7-today .lr-weather .lr-month :is(b:last-child,span){font-size:max(12px,.92em)}
 .gx7-today .lr-weather :is(.lr-sun strong,.lr-weather-foot b){color:var(--gx-acc)}
 .gx7-today .lr-weather .lr-weather-foot{border-top:1px solid var(--gx-line);padding-top:8px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px;font-size:max(12px,.92em);color:var(--gx-muted)}
+.gx7-today .lr-weather .lr-many .lr-month{gap:2px;padding:2px 0;font-size:max(11px,.86em);letter-spacing:-.3px}
+.gx7-today .lr-weather .lr-many .lr-month svg{width:clamp(22px,5.5cqi,34px)}
+.gx7-today .lr-weather .lr-many .lr-month strong{font-size:1em;white-space:nowrap;overflow:hidden;text-overflow:clip;max-width:100%}
+.gx7-today .lr-weather .lr-many .lr-month[data-spk].lr-now{background:var(--gx-soft)}
 @container lrwx (max-width:285px){
   .gx7-today .lr-weather .lr-months:has(>:nth-child(3)) .lr-month{font-size:12px;letter-spacing:-.5px}
 }
@@ -764,7 +768,8 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       }
       if (months.has(current) && rank(s.position)) months.get(current).pos = +s.position;
       const all = [...months.values()].sort((a, b) => a.key.localeCompare(b.key));
-      const visible = all.slice(months.has(current) ? -3 : -2);
+      // wx-all-v1 (jacob 12-21 '여기 왜 이거밖에안나오지'): every month from the season start, not the last 2–3.
+      const visible = all;
       const month = q => +q.key.slice(5) + '월';
       let best;
       for (const q of all) {
@@ -795,20 +800,21 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
         };
         return '<svg aria-hidden="true" viewBox="0 0 60 56" fill="none" stroke-linecap="round">' + shape[k] + '</svg>';
       }
+      const many = visible.length > 4;
       const tiles = visible.map(q => {
         const [label, kind] = wxKind(q), now = q.key === current;
-        const pos = q.pos ? (now ? '현재 ' : '월말 ') + q.pos + '위' : '';
-        const wdl = q.W + '승 ' + q.D + '무 ' + q.L + '패';
-        const tip = [q.key, label, wdl, pos, '경기당 ' + fmt(q.ppg, 2) + '점', '월 상세 보기'].filter(Boolean).join(' · ');
-        return '<button type="button" data-spk="' + q.key + '" class="lr-month lr-' + kind + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '">' +
-          '<b>' + month(q) + (now ? ' · 현재' : '') + '</b>' + icon(kind) + '<strong>' + label + '</strong>' +
+        const pos = q.pos ? (many ? '' : now ? '현재 ' : '월말 ') + q.pos + '위' : '';
+        const wdl = many ? q.W + '-' + q.D + '-' + q.L : q.W + '승 ' + q.D + '무 ' + q.L + '패';
+        const tip = [q.key, label, q.W + '승 ' + q.D + '무 ' + q.L + '패', q.pos ? (now ? '현재 ' : '월말 ') + q.pos + '위' : '', '경기당 ' + fmt(q.ppg, 2) + '점', '월 상세 보기'].filter(Boolean).join(' · ');
+        return '<button type="button" data-spk="' + q.key + '" class="lr-month lr-' + kind + (now ? ' lr-now' : '') + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '">' +
+          '<b>' + month(q) + (now && !many ? ' · 현재' : '') + '</b>' + icon(kind) + '<strong>' + label + '</strong>' +
           '<span>' + wdl + '</span>' + (pos ? '<b>' + pos + '</b>' : '') + '</button>';
       }).join('');
       const a = visible[visible.length - 2], b = visible[visible.length - 1];
       const delta = a && a.pos && b.pos ? a.pos - b.pos : null;
       const move = delta == null ? '' : !delta ? '리그 순위 유지' : '리그 ' + Math.abs(delta) + '계단 ' + (delta > 0 ? '상승' : '하락');
       return '<div class="lr-card lr-weather" data-sppop="wx">' + lrCap('SEASON / WEATHER', '시즌 흐름', '전체 대회') +
-        '<div class="lr-months">' + tiles + '</div>' +
+        '<div class="lr-months' + (many ? ' lr-many' : '') + '">' + tiles + '</div>' +
         '<div class="lr-weather-foot">' + (best ? '<b>최고의 달 ' + month(best) + '</b>' : '') +
         '<span>' + (move || '월별 상세 보기 ›') + '</span></div></div>';
     }
