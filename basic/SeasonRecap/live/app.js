@@ -773,7 +773,18 @@
       if (isOverlay) { liveOverlayRead(d); return; }   // the game-screen panel can run the fan chat when the main window is held back
       var prev = state.data;
       if (state.wnHold && state.wnHold !== String(d.gameDate || '').slice(0, 10)) { state.wnHold = null; state.wnAsked = false; }   // wn-mday-v1: held on a match day, asked again the next day
-      if (!state.wnAsked) { state.wnAsked = true; setTimeout(function () { try { whatsNewTick(0); } catch (e) { } }, 2500); }
+      if (!state.wnAsked) {
+        state.wnAsked = true;
+        // Let the dashboard paint first. Reuse the popup retry interval before
+        // checking automatic release notes. Explicit opens still load immediately.
+        requestAnimationFrame(function () {
+          setTimeout(function () {
+            var ask = function () { try { whatsNewTick(0); } catch (e) { } };
+            if (window.requestIdleCallback) window.requestIdleCallback(ask, {timeout:1500});
+            else ask();
+          }, 3000);
+        });
+      }
       setTimeout(function () { bigMatchTick(d, 0); }, 6000);
       try { document.body.classList.toggle('has-crest', !!d.hasCrest); } catch (e) { }
       try { fixMonths(d); } catch (e) { }
