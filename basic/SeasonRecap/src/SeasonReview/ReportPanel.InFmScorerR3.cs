@@ -778,14 +778,15 @@ namespace SeasonReview
             var rival = first;
             if (rival?.V is int rv && rv > 0 && Family(rival.N).Length > 0)
             {
-                int diff = goals.Value - rv;
+                int mine = me?.V ?? goals.Value;   // race-team-v1b (Fable S-1): gap and bar from the same tile rows as the rival
+                int diff = mine - rv;
                 bool lead = pos == 1;
                 if (lead && diff >= 0)
                     t.GapLong = season + (diff == 0 ? " · " + Family(rival.N) + "와 동률" : " · 팀 2위 " + Family(rival.N) + "와 +" + FjNum(diff));
                 else if (!lead && diff < 0)
                     t.GapLong = season + " · 팀 1위 " + Family(rival.N) + "까지 " + FjNum(-diff) + "골";
-                int top = Math.Max(goals.Value, rv);
-                t.FillPart = Mathf.Clamp01((float)goals.Value / top);
+                int top = Math.Max(mine, rv);
+                t.FillPart = Mathf.Clamp01((float)mine / top);
                 t.TickPart = Mathf.Clamp01((float)rv / top);
             }
             t.TeamOnly = true;
