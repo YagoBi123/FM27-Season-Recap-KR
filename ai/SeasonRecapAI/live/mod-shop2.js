@@ -567,7 +567,7 @@
       if (!q.owned) q.keys = [q.key];
     }
     if (!q.owned && (!(q.list >= 0) || !Number.isSafeInteger(Math.round(q.due * unit)))) q.blocked = '가격을 확인해 주세요';
-    if (X.ov || X.noPay() || (Y.state.data || {}).archive) q.blocked = '읽기 전용이에요';
+    if (X.ov || X.noBuy() || (Y.state.data || {}).archive) q.blocked = '읽기 전용이에요';
     else if (!s.ret4) q.blocked = 'Y코인 장부를 저장하지 못했어요';
     var records = q.linked.map(function(k){ return [k, s.paid[k]]; });
     q.token = JSON.stringify([ledgerStamp(s), key, q.key, q.list, q.due, q.blocked, q.owned, records,
@@ -601,7 +601,7 @@
     if (partFamily(q.key)) B.fold(s,order);
   }
   function buy(expected, extra){
-    if (X.noPay() || !expected || !expected.token || expected.blocked || expected.owned) return false;
+    if (X.noBuy() || !expected || !expected.token || expected.blocked || expected.owned) return false;
     return tx(function(s){
       var q = ledgerQuote(s, expected.requested), charge = Math.round(q.due * X.CUR.per);
       if (q.token !== expected.token || q.blocked || q.owned || charge < 0 || charge > s.earned - s.spent) return false;
@@ -613,7 +613,7 @@
   }
 
   function ledgerRefund(s, key){
-    if(X.noPay()||data().archive)return null;
+    if(X.noBuy()||data().archive)return null;
     var p = split(key), c = p[0], id = p[1], it = X.item(c,id), group = partFamily(key);
     if (!s || !it || !ledgerOwn(s,key) || id === 'base' || /^(ptdeco|ptknit|pfin|title|engr|use)$/.test(c)) return null;
     if (X.secret(c,id) || /^(trk|dex|engr):/.test(it[4]) || !(it[2] > 0) || (/^s\d\d$/.test(id) && +id.slice(1) !== Z.yy())) return null;
@@ -695,7 +695,7 @@
       req:row&&!order&&row[4]||'',desc:use&&Z.USE[id]?Z.USE[id][3]:g&&g.note||'',info:'',blocked:q.blocked||'',location:kind,motion:'정지'};
     if(order){i.creditLabel='미보유 구성품 20% 할인';i.info=q.all.map(k=>X.item(...split(k))?.[1]||k).join(' · ');}
     if(i.target&&!own)i.blocked=i.blocked||(extras()?extras().reserve(i):'준비 중');
-    if(use&&(X.noPay()||data().archive||!s.ret4))i.blocked='읽기 전용이에요';
+    if(use&&(X.noBuy()||data().archive||!s.ret4))i.blocked='읽기 전용이에요';
     if(cat==='title'&&!own)i.blocked='기록실에서 획득';
     if(six&&q.credit)i.benefit=(q.linked.length===1?places[split(q.linked[0])[0]][1]+' 보유 · ':'')+fmt(q.credit)+' 차감';
     if(six&&!i.benefit&&!wear&&!need)i.benefit='6칸 구성';
@@ -1047,7 +1047,7 @@
       '<p>환불 상품과 그에 딸린 사용권이 사라져요. 저장한 룩에서는 해당 상품만 빠져요.</p>';
   }
   function askRefund(k){
-    if(X.noPay()||data().archive)return notify('읽기 전용이에요.');
+    if(X.noBuy()||data().archive)return notify('읽기 전용이에요.');
     const r=refundInfo(k);
     if(!r||!r.left)return notify('이번 시즌 환불 가능 횟수를 확인해 주세요.');
     pending={title:'환불 확인',button:'환불하기',html:refundPreview(liveShop(),k,r)+
@@ -1161,7 +1161,7 @@
     }
   }
   function switchMode(){
-    if(X.noPay()||data().archive)return notify('읽기 전용이에요.');
+    if(X.noBuy()||data().archive)return notify('읽기 전용이에요.');
     const shared=B.shared();
     function read(){
       const current=liveShop(), target=shared?current:Y.loadJson('yagobi.shopall',null);
