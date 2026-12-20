@@ -652,26 +652,42 @@ namespace Yagobi
         private bool _deskMini;
         private Size _deskRestore;
         [DllImport("user32.dll", EntryPoint = "ReleaseCapture")] private static extern bool DeskReleaseCapture();
-        [DllImport("user32.dll", EntryPoint = "SendMessageW", ExactSpelling = true)] private static extern IntPtr DeskSend(IntPtr h, uint m, IntPtr w, IntPtr l);
-        private async void DeskSave()
+        [DllImport("user32.dll", EntryPoint = "PostMessageW", ExactSpelling = true)] private static extern bool DeskPost(IntPtr h, uint m, IntPtr w, IntPtr l);
+        private Point? _deskSaved;
+        private int _deskSaveId;
+        private async void DeskSave(bool flush = false)
         {
             if (!_mini || !_deskMini || WindowState != FormWindowState.Normal) return;
+            int id = ++_deskSaveId;
             try
             {
+                // One trailing sample, even when a DPI change produces several ResizeEnds.
+                // The explicit mini exit must still write before the dashboard navigates.
+                if (!flush && !StallLab.Has("mininodelay")) await Task.Delay(120);
+                if (id != _deskSaveId || IsDisposed || Disposing || !_mini || !_deskMini ||
+                    WindowState != FormWindowState.Normal || _deskSaved == Location) return;
+                var place = Location;
                 await _web.CoreWebView2.ExecuteScriptAsync("window.__y7Windows&&window.__y7Windows.miniPlace(" +
-                    Left.ToString(CultureInfo.InvariantCulture) + "," + Top.ToString(CultureInfo.InvariantCulture) + ")");
+                    place.X.ToString(CultureInfo.InvariantCulture) + "," + place.Y.ToString(CultureInfo.InvariantCulture) + ")");
+                if (id == _deskSaveId) _deskSaved = place;
             }
             catch (Exception) { }
         }
         private void DeskMini(string message)
         {
             if (!_mini) return;
-            if (message == "mini:y7bar") { _deskMini = true; return; }
+            if (message == "mini:y7bar") { ++_deskSaveId; _deskSaved = null; _deskMini = true; return; }
             if (!_deskMini) return;
             if (message == "mini:y7grab")
             {
                 // The native move loop belongs to our form only. No game input or FM handle.
-                DeskReleaseCapture(); DeskSend(Handle, 0x00A1, new IntPtr(2), IntPtr.Zero); DeskSave(); return;
+                // Never nest a synchronous modal move loop inside message dispatch.
+                // Pack signed screen coordinates for monitors left of or above primary.
+                if (GetAsyncKeyState(0x01) >= 0 || WindowState != FormWindowState.Normal) return;
+                var pt = Cursor.Position;
+                DeskReleaseCapture();
+                DeskPost(Handle, 0x00A1, new IntPtr(2), new IntPtr((pt.X & 0xffff) | (pt.Y << 16)));
+                return; // WM_EXITSIZEMOVE raises ResizeEnd, the single save point.
             }
             if (message.StartsWith("mini:y7place:", StringComparison.Ordinal))
             {
@@ -1406,9 +1422,16 @@ namespace Yagobi
 
             _web = new WebView2 { Dock = DockStyle.Fill, DefaultBackgroundColor = BackColor };
             Controls.Add(_web);
-            // legends 12-03 (진행 stall trace): every change of the web view's size, place or visibility, and of the window's
-            // activation, goes to the log, so a stall can be matched to the window change right before it.
-            _web.SizeChanged += (s, e) => YLog.Write("[창] 화면 크기 " + _web.Width + "x" + _web.Height);
+            // Sample a continuous resize at most twice a second. ResizeEnd below
+            // records the final dimensions even when the last sample was skipped.
+            int sizeLogAt = Environment.TickCount - 500;
+            _web.SizeChanged += (s, e) =>
+            {
+                int now = Environment.TickCount;
+                if (unchecked((uint)(now - sizeLogAt)) < 500) return;
+                sizeLogAt = now;
+                YLog.Write("[창] 화면 크기 " + _web.Width + "x" + _web.Height);
+            };
             _web.VisibleChanged += (s, e) => YLog.Write("[창] 화면 보임 " + _web.Visible);
             // log-calm-v1 (stability 12-16: a drag wrote ~2,100 '[창] 위치' lines a day): at most one line per 2 s while moving, plus the
             // final place when a drag ends, so a stall can still be matched to a window move.
@@ -2289,7 +2312,7 @@ namespace Yagobi
         private void SetMini(bool on, bool tiny)
         {
             if (!_ready) return;
-            if (!on && _deskMini) { DeskSave(); DeskMini("mini:y7off"); }
+            if (!on && _deskMini) { DeskSave(true); DeskMini("mini:y7off"); }
             if (!on) SetGhost(false);
             float scale = DeviceDpi / 96f;
             if (on && _mini)

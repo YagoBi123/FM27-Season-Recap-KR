@@ -52,24 +52,32 @@ namespace Yagobi
         public event Action SettingsWanted;
         public event Action DeskSettingsWanted;
         private const int DeskHead = 32;
-        private bool _deskBar, _deskRaw, _deskHeld;
+        // Hover controls for chat, match info and captions live inside the content.
+        // They still need a full hit zone, but add no height to body measurements.
+        private int DeskInset => AddonId == "chat" || AddonId == "note" || AddonId == "cap" ? 0 : DeskHead;
+        private bool _deskBar, _deskRaw, _deskHeld, _deskBusy;
+        private int _document;
         private enum DeskFold : byte { Open, AwaitSize, Folded }
         private DeskFold _deskFold;
         // A user-hidden or covered window must sleep. A window waiting for a goal is a different state:
         // its event renderer may still need a wake-up before it has a rectangle to show.
         private async void DeskVisibility(bool newPage = false)
         {
+            if (newPage) _deskHeld = false;
+            if (_deskBusy || _drag || _rsz || IsDisposed || Disposing) return;
             bool hold = _deskBar && !_moving && (_muted || _userHidden || !_fgOk);
-            // A reloaded document starts awake, even if the previous document was held.
-            if (_deskHeld == hold && !(newPage && hold)) return;
+            if (_deskHeld == hold) return;
+            int document = _document;
+            _deskBusy = true;
             try
             {
                 var core = _web.CoreWebView2;
                 if (core == null) return;
-                _deskHeld = hold;
                 await core.ExecuteScriptAsync("window.__y7Windows&&window.__y7Windows.visibility(" + (hold ? "true" : "false") + ")");
+                if (document == _document) _deskHeld = hold;
             }
-            catch (Exception) { if (_deskHeld == hold) _deskHeld = !hold; }
+            catch (Exception) { }
+            finally { if (document == _document) _deskBusy = false; }
         }
         /// <summary>grip-v1 (jacob 12-05 "처음 쓰는 사람도 알기 쉽게"): the ✥ button on the fan chat was clicked: move every pop-up.</summary>
         public event Action GripWanted;
@@ -153,7 +161,7 @@ namespace Yagobi
         {
             if (IsDisposed || !IsHandleCreated) return;
             if (++_fgEvery >= 6) { _fgEvery = 0; bool ok = ForegroundOk(); if (ok != _fgOk) { _fgOk = ok; ApplyOpacity(); } }
-            if (_fgEvery == 0) { VisPush(); if (_deskBar) DeskVisibility(); }   // cap-once-fm-v1
+            if (_fgEvery == 0) { if (_boxEnabled) PushChatBox(); VisPush(); if (_deskBar) DeskVisibility(); }   // cap-once-fm-v1
             if (_fgEvery == 0) GoalWatch();   // goal-park-v1
             if (_fgEvery == 0) WinWhy();   // ov-why-v1
             if (_noteWin && _noteHover && (!_shown || _moving)) { _noteHover = false; if (!_moving) ClickThrough(true); NoteHover(false); }   // pnote-v1
@@ -268,7 +276,7 @@ namespace Yagobi
         }
         private async void BoxToPage(int w, int h, bool fin)
         {
-            if (_deskBar && h > 0) h = Math.Max(24, h - DeskHead);
+            if (_deskBar && h > 0) h = Math.Max(24, h - DeskInset);
             try { if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__ovBox&&window.__ovBox(" + w + "," + h + "," + (fin ? "true" : "false") + ")"); } catch (Exception) { }
         }
         /// <summary>ov-edge4-v2: which side or corner is under the mouse. The caption's height follows its line (sides only); the
@@ -394,6 +402,39 @@ namespace Yagobi
             catch (Exception) { return true; }
         }
 
+        // The browser must never wait for this UI thread to answer a chat poll.
+        // Reuse the normal foreground sample. Clip the *outer* form (bar and zoom
+        // included) to the game's client area, then renew the lease in JS as before.
+        private bool _boxEnabled, _boxSent, _loaded;
+        private Rectangle _boxArea, _boxRect, _boxBounds;
+        private long _boxAt;
+        private void PushChatBox()
+        {
+            if (!_loaded) return;
+            try
+            {
+                var area = Rectangle.Empty;
+                var rect = Rectangle.Empty;
+                if (_shown && !_moving && !_drag && !_rsz && _deskFold == DeskFold.Open &&
+                    !_muted && !_userHidden && _fgOk && Visible && _web.Visible && Opacity > 0)
+                {
+                    long now = Stopwatch.GetTimestamp();
+                    if (_boxSent && Bounds == _boxBounds && now - _boxAt < Stopwatch.Frequency) return;
+                    area = MapArea();
+                    rect = Rectangle.Intersect(Bounds, area);
+                    _boxBounds = Bounds;
+                    _boxAt = now;
+                }
+                else _boxBounds = Rectangle.Empty;
+                if (_boxSent && rect == _boxRect && area == _boxArea) return;
+                string box = rect.Width <= 0 || rect.Height <= 0 ? "0" :
+                    FormattableString.Invariant($"{rect.X - area.X},{rect.Y - area.Y},{rect.Width},{rect.Height},{area.Width},{area.Height}");
+                _web.CoreWebView2.PostWebMessageAsString("&box=" + box);
+                _boxArea = area; _boxRect = rect; _boxSent = true;
+            }
+            catch (Exception) { _boxSent = false; }
+        }
+
         // v5.18.5c: the 비서 caption is fully solid (at 0.95 the game showed through the bubbles and the name tag).
         private bool _capWin, _goalWin;
         // pnote-v1: the note window is see-through as a whole (jacob: 반투명) and takes the mouse only under the pointer
@@ -403,33 +444,43 @@ namespace Yagobi
         public event Action MoveAllWanted;
         private async void NoteHover(bool on) { if (_glass) KeyOff(on);   /* glass-v1 */ try { if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__noteHover&&window.__noteHover(" + (on ? "true" : "false") + ")"); } catch (Exception) { } }
         // cap-once-fm-v1 (jacob 12-11 "경기화면에 자막나오면 야고비에서는 안나오게"): the page learns whether this panel is really on screen,
-        // so the Yagobi window can leave out the 비서 line the panel already shows. Sent on change and again every few ticks (a reload forgets it).
+        // so the Yagobi window can leave out the 비서 line the panel already shows. Replay on navigation. A stable panel needs no script heartbeat.
         private int _visEvery, _visSent = -1, _paintId, _paintTries, _bootCheck;
         private string _paint;
+        private bool _visBusy;
+        private int _visRetry;
+        private readonly bool _visPulse = StallLab.Has("vispulse");
+        private readonly bool _noPaintProbe = StallLab.Has("nopaintprobe");
         private bool CanWake => !IsDisposed && !Disposing && !_muted && !_userHidden && _fgOk && !_moving && !_drag && !_rsz && _deskFold == DeskFold.Open;
         private async void VisPush()
         {
+            if (!_loaded || _visBusy || _moving || _drag || _rsz) return;
             int v = _deskFold == DeskFold.Open && Opacity > 0.01 && _shown ? 1 : 0;
             bool changed = v != _visSent;
+            bool boot = !_noPaintProbe && _bootCheck != 0 && !_shown && CanWake;
+            if (changed) _visRetry = 0;
+            if (!changed && !_visPulse && !boot && _paint == null && _visRetry == 0) return;
             if (!changed && ++_visEvery < 8) return;
+            int document = _document;
+            _visBusy = true;
             _visEvery = 0; _visSent = v;
             try
             {
                 var core = _web.CoreWebView2; if (core == null) return;
                 string js = "window.__ovVis&&window.__ovVis(" + (v == 1 ? "true" : "false") + ")";
                 // A page born hidden can stop before its first show. Confirm twice, never unpark its form.
-                if (_bootCheck != 0 && !_shown && CanWake)
+                if (boot)
                 {
                     int id = ++_paintId;
                     string hidden = await core.ExecuteScriptAsync(js + ";!!(window.__ovVis && document.hidden && !window.__y7Source?.idle?.())");
-                    if (id != _paintId || _bootCheck == 0 || _shown || !CanWake) return;
+                    if (document != _document || id != _paintId || _bootCheck == 0 || _shown || !CanWake) return;
                     if (hidden == "true" && _bootCheck == 1) { _bootCheck = 2; return; }
                     _bootCheck = 0;
                     if (hidden == "true") Wake(true);
                     return;
                 }
                 // First frame only, using the existing visibility pushes. Two misses, one wake, then check recovery.
-                if (v == 0 || !CanWake) _paint = null;
+                if (_noPaintProbe || v == 0 || !CanWake) _paint = null;
                 else if (changed || _paint != null)
                 {
                     if (changed) _paintTries = 0;
@@ -441,9 +492,21 @@ namespace Yagobi
                         js += ";requestAnimationFrame(()=>{if(!document.hidden)chrome.webview.postMessage('" + _paint + "')})";
                     }
                 }
-                await core.ExecuteScriptAsync(js);
+                // A lazily loaded lean script may finish just after navigation.
+                // Retry on the existing cadence only until ready, at most twice.
+                string ready = await core.ExecuteScriptAsync(js + ";!!window.__ovVis");
+                if (document == _document)
+                    _visRetry = ready != "true" && _visRetry < 2 ? _visRetry + 1 : 0;
             }
-            catch (Exception) { }
+            catch (Exception)
+            {
+                if (document == _document)
+                {
+                    _bootCheck = 0;
+                    _visRetry = _visRetry < 2 ? _visRetry + 1 : 0;
+                }
+            }
+            finally { if (document == _document) _visBusy = false; }
         }
         /* goal-park-v1 (PC 12-13 20:57, cup test: after the 23′ GOAL a black frame with a see-through hole stayed in the middle of FM for minutes,
            through 3D and 2D, until 골 연출 was turned off; the main window had taken the focus right at the goal). The GOAL window is a colour-keyed
@@ -535,36 +598,33 @@ namespace Yagobi
             var core = _web.CoreWebView2;
             try { core.Settings.AreDefaultContextMenusEnabled = false; core.Settings.IsStatusBarEnabled = false; core.Settings.AreDevToolsEnabled = false; } catch (Exception) { }
 
-            // Attach the visible outer form to the existing chat heartbeat. Bounds
-            // already includes the desk bar, window DPI and WebView zoom.
-            if (Kind == "chat") try
-            {
-                var poll = new Uri(new Uri(_url), "/api/infm?chat=1").AbsoluteUri;
-                core.AddWebResourceRequestedFilter(poll, CoreWebView2WebResourceContext.All);
-                core.WebResourceRequested += (s, e) =>
-                {
-                    try
-                    {
-                        var request = e.Request;
-                        if (request.Uri != poll) return;
-                        var area = MapArea();
-                        var r = _shown && Visible && _web.Visible && Opacity > 0 && !_moving
-                            ? Rectangle.Intersect(Bounds, area) : Rectangle.Empty;
-                        request.Uri = poll + "&box=" + (r.Width <= 0 || r.Height <= 0 ? "0" :
-                            FormattableString.Invariant($"{r.X - area.X},{r.Y - area.Y},{r.Width},{r.Height},{area.Width},{area.Height}"));
-                    }
-                    catch (Exception) { } // An older runtime can still send the original heartbeat.
-                };
-            }
-            catch (Exception) { }
             // popwin-v1 (jacob 12-20 사진: 작업 보기에 빈 'Yagobi' 창 ~10개): an overlay page's window.open (the mini toggle in the
             // lean copy) made WebView2's own default popup, a normal top-level window, one more each time. Overlays open no windows.
             core.NewWindowRequested += (s, e) => { e.Handled = true; try { YLog.Write("[popwin] 오버레이 새 창 막음: " + e.Uri); } catch (Exception) { } };
+            // Like the main window, leave WebView2's event before moving, resizing
+            // or focusing its owner. Discard posts from the previous document.
+            bool inline = StallLab.Has("ovinline");
+            core.NavigationStarting += (s, e) =>
+            {
+                ++_document;
+                _loaded = _boxSent = _visBusy = _deskBusy = _deskHeld = false;
+                _paint = null;
+            };
             core.WebMessageReceived += (s, e) =>
             {
-                string message = null;
-                try { message = e.TryGetWebMessageAsString(); } catch (Exception) { }
-                try { OnPage(message); } catch (Exception error) { YLog.Write("오버레이 메시지 처리 실패: " + error.Message); }
+                try
+                {
+                    string message = e.TryGetWebMessageAsString();
+                    if (message == null) return;
+                    int document = _document;
+                    void Dispatch()
+                    {
+                        if (IsDisposed || Disposing || document != _document) return;
+                        try { OnPage(message); } catch (Exception error) { YLog.Write("오버레이 메시지 처리 실패: " + error.Message); }
+                    }
+                    if (inline) Dispatch(); else BeginInvoke((Action)Dispatch);
+                }
+                catch (Exception) { }
             };
             // Self-recovery: a renderer that stopped (low memory, a driver reset) comes back by itself, and a page that
             // did not load (the game was still starting) is asked for again a few times.
@@ -577,7 +637,7 @@ namespace Yagobi
             int misses = 0;
             core.NavigationCompleted += async (s, e) =>
             {
-                if (e.IsSuccess) { misses = 0; _visSent = -1; _bootCheck = _shown ? 0 : 1; _paint = null; return; }
+                if (e.IsSuccess) { _loaded = true; misses = 0; _visSent = -1; _bootCheck = _shown ? 0 : 1; _paint = null; return; }
                 if (++misses > 5) { YLog.Write("오버레이 페이지를 열지 못했어요 (" + e.WebErrorStatus + ")"); return; }
                 try { await Task.Delay(2000 * misses); if (!IsDisposed && _web.CoreWebView2 != null) _web.CoreWebView2.Navigate(_url); } catch (Exception) { }
             };
@@ -585,6 +645,13 @@ namespace Yagobi
             try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovMax=" + HCap().ToString(CultureInfo.InvariantCulture) + ";"); } catch (Exception) { }
             try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovAll=1;"); } catch (Exception) { }
             try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovGrip=1;window.__ovGlass=1;window.__ovHot=1;"); } catch (Exception) { }   // grip-v1: this exe knows ov:grip   // layout-v1: this exe knows ov:alldone / ov:undo
+            if (AddonId == "chat" && !StallLab.Has("nochatbox")) try
+            {
+                await core.AddScriptToExecuteOnDocumentCreatedAsync(
+                    "window.chrome.webview.addEventListener('message',e=>{if(typeof e.data==='string'&&e.data.startsWith('&box='))window.__ovChatBox=e.data;});");
+                _boxEnabled = true;
+            }
+            catch (Exception) { } // Older runtimes still send the original heartbeat.
             core.Navigate(_url);
         }
 
@@ -699,7 +766,7 @@ namespace Yagobi
                 _deskFold = DeskFold.Folded;
             }
             // Older lean pages do not include the header in their measurements.
-            if (_deskRaw && _deskFold == DeskFold.Open && w > 0 && h > 0 && h <= 4096) { h += DeskHead; w = Math.Max(202, w); }
+            if (_deskRaw && _deskFold == DeskFold.Open && w > 0 && h > 0 && h <= 4096) { h += DeskInset; w = Math.Max(202, w); }
             _addonCss = new Size(w, h);
             // A parked overlay can first appear after the dashboard saved its layout.
             if (Main is MainForm owner && owner.AddonActive) SyncAddon(owner, false);
