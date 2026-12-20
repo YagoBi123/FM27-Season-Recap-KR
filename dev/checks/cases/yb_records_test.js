@@ -42,7 +42,7 @@ require('./yb_cup.cjs')(async function history(page, assert) {
     return [next.all.slips, next.all.net, next.all.run, next.all.tier.level];
   });
   await page.reload();
-  await page.waitForFunction(() => !!window.YG?.ybx_?.records && YG.state.data?.club);
+  await page.waitForFunction(() => !!window.YG?.ybx_?.records && YG.state.data?.club && !!YG.mods.yg5?.go);
   assert.deepEqual(await page.evaluate(() => {
     const a = YG.ybx_.records().all;
     return [a.slips, a.net, a.run, a.tier.level];

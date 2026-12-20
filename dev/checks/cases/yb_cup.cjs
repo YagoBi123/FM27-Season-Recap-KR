@@ -4,41 +4,52 @@ const {chromium} = require('playwright');
 const fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict');
 
 module.exports = run;
-async function run(test) {
+async function run(test, options = {}) {
   const host = process.env.YB_HOST || '127.0.0.1';
   assert.match(host, /^127\.0\.0\.[12]$/);
   const origin = 'http://' + host + ':28701/';
   const dir = path.resolve(process.argv[2]);
   assert.equal(+(process.argv[3] || 28701), 28701);
   const edition = path.basename(path.dirname(dir)) === 'SeasonRecapAI';
-  const data = {...require('../../livetest/live_v52.json'), ai: {edition}, liveMatch: {scores: []},
+  const data = options.bradford ? {...require('../../livetest/live_bradford_scout.json'), ai: {edition}, liveMatch:{scores:[]}} :
+    {...require('../../livetest/live_v52.json'), ai: {edition}, liveMatch: {scores: []},
     next: [{date: '2028-10-28', comp: 'FA컵', opp: '뉴포트 카운티', league: false, home: true}]};
   const browser = await chromium.launch({executablePath: process.env.CHROME_PATH || process.env.YAGOBI_CHROME || undefined});
   try {
-    const page = await browser.newPage({locale: 'ko-KR', viewport: {width: 1600, height: 900}, serviceWorkers: 'block'});
+    const context = await browser.newContext({locale: 'ko-KR', viewport: {width: 1600, height: 900}, serviceWorkers: 'block'});
+    const page = await context.newPage();
     const errors = [];
+    const images = new Map();
     page.on('pageerror', e => errors.push(e.message));
     page.setDefaultTimeout(12000);
     // Both editions can use one mock port. Only the server's mock image routes go over HTTP.
-    await page.route('**/*', route => {
+    await page.context().route('**/*', async route => {
       const req = route.request(), url = req.url();
       if (!url.startsWith(origin) || req.method() !== 'GET') return route.abort();
       const file = new URL(url).pathname.slice(1) || 'index.html';
       if (file === 'api/live') return route.fulfill({json: data});
       if (file === 'api/version') return route.fulfill({json: {version: data.version, report: false}});
       if (file.startsWith('api/')) return route.fulfill({json: file === 'api/ai' ? {edition, ready: false, state: 'idle'} : {}});
-      if (file.startsWith('img/')) return route.continue();
+      if (file.startsWith('img/')) {
+        // The mock serves one identical placeholder per type. Avoid overflowing the
+        // single server's request queue when the album paints dozens of portraits.
+        const type = file.split('/')[1];
+        if (!options.bradford || !['club','face','crest','comp'].includes(type)) return route.continue();
+        if (!images.has(type)) images.set(type,route.fetch());
+        return route.fulfill({response:await images.get(type)});
+      }
       if (/^[\w-]+\.(css|js|html|webp|woff2)$/.test(file) && fs.existsSync(path.join(dir, file)))
         return route.fulfill({path: path.join(dir, file)});
       return route.fulfill({status: 404, body: ''});
     });
-    await page.addInitScript(() => {
+    await page.context().addInitScript(() => {
       for (const k of ['v6', 'v6.tour', 'yg5', 'yg5.guide']) localStorage.setItem('yagobi.' + k, '1');
       localStorage.setItem('yagobi.yg5.release', '7');
       localStorage.setItem('yagobi.whatsnew', '9.9.9');
     });
     await page.goto(origin);
     await page.waitForFunction(() => window.YG?.state?.data?.club && YG.mods.yg5);
+    if (options.beforeModules) await options.beforeModules(page, assert);
     await page.evaluate(() => YG.loadMod('fanchat', () => YG.loadMod('ybx')));
     await page.waitForFunction(() => !!YG.mods.ybx && !!YG.shop?.__x);
     await page.evaluate(install);
