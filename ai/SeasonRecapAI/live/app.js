@@ -9346,11 +9346,7 @@
     if (d._nxHeld) for (const r of d.friendlies || []) {
       if (r?.date && (/^[WDL]$/.test(r.res) || (r.gf != null && r.ga != null))) played.add(key(r));
     }
-    // md-done-v4b (PC 12-20 Bolton day: the last match's finished read still sat in liveMatch and marked the NEXT match day as played) → a stale done read never counts.
-    // md-done-v4 (PC 12-20: the played fixture stayed '오늘' in 경기 준비 ~1.5 FM days, the match-day popup came after the match): once the
-    // live match is gone FM still lists it until its next day read; the day we saw our match live (md-done-v2 note) counts as played.
-    let mdd = ''; try { if (!lm || (lm.done && (!lm.date || day(lm.date) === day(d.gameDate)))) mdd = localStorage.getItem('yagobi.mddone.' + (d.career || d.club || '')) || ''; } catch (e) { }
-    const gone = g => g?.date && ((mdd && day(mdd) === day(g.date) && day(d.gameDate) >= day(mdd)) || played.has(key(g)) ||
+    const gone = g => g?.date && (played.has(key(g)) ||
       (fin && day(lm.date || d.gameDate) === day(g.date) &&
         [lm.home,lm.away].some(t => t === g.opp || sameTeam(t,g.opp))));
     if (!gone(next[0])) return;
