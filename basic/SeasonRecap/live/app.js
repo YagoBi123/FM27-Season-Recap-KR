@@ -7478,7 +7478,7 @@
     { id: 'potm3', name: '세 번의 주인공', tier: 'gold', cat: '이주의 팀 · 월간', how: '한 선수가 이달의 선수 3회 수상', quiet: true, test: function (d) { return window.YG.potm && window.YG.potm.triple(d); } },
     { id: 'giant', name: '자이언트 킬링', tier: 'gold', cat: '이변', how: '리그 순위가 8계단 이상 높은 팀을 이기기', test: function (d) {
       var table = d.table || [], me = (table.filter(function (r) { return r.mine; })[0] || {}).pos;
-      return me && (d.recent || []).some(function (g) { var o = table.filter(function (r) { return r.team === g.opp; })[0]; return g.res === 'W' && o && o.pos && me - o.pos >= 8; }); } },
+      return me && (d.recent || []).slice(0, 1).some(function (g) { var o = table.filter(function (r) { return r.team === g.opp; })[0]; return g.res === 'W' && o && o.pos && me - o.pos >= 8; }); } },   // giant-last-v1 (PC 12-20: unlocked after a 1-0 loss because an older win now looked like a giant kill on today's table): the latest result only
     { id: 'wall', name: '철벽', tier: 'silver', cat: '수비', how: '5경기 연속 무실점', test: function (d) { var r = (d.recent || []).slice(0, 5); return r.length === 5 && r.every(function (g) { return g.ga === 0; }); } },
     { id: 'fortress', name: '홈 요새', tier: 'gold', cat: '홈·원정', how: '홈 10경기 이상 무패', test: function (d) { var h = d.records && d.records.home; return h && h.played >= 10 && h.lost === 0; } },
     { id: 'roadwarrior', name: '원정 깡패', tier: 'gold', cat: '홈·원정', how: '원정 8경기 이상 승률 70% 이상', test: function (d) { var a = d.records && d.records.away; return a && a.played >= 8 && a.won / a.played >= 0.7; } },
