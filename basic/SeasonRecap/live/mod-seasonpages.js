@@ -1178,7 +1178,15 @@ if(mode==='standings'||mode==='previous')return comparison();
       html+=bookPage(S,page,rcOpts().style)+'<div class="yb-extra">'+
         (page==='table'?'<button type="button" data-yb-time>경기별 타임라인</button>':'')+
         '<button type="button" aria-expanded="'+!!state.rvExpanded+'" data-yb-more>상세 기록 '+(state.rvExpanded?'접기':'펼치기')+'</button></div>';
-      if(!state.rvExpanded){v.innerHTML=html+bookFooter(page,S);bookTables(v);return;}
+      if(!state.rvExpanded){
+        html+=bookFooter(page,S);
+        // Reuse the mounted cover on return only when both the full markup and its context match.
+        const cover=page==='home'&&v.firstChild?.ybCover;
+        if(cover&&cover.sig===sig&&cover.html===html&&cover.charts===window.YG.charts)return;
+        v.innerHTML=html;bookTables(v);
+        if(page==='home'&&v.firstChild)v.firstChild.ybCover={sig,html,charts:window.YG.charts};
+        return;
+      }
     }
     if (page === 'home') html += modPiece('potm', 'line', [S, d]);
     if (page === 'market' && Array.isArray(S.squad) && S.squad.some(function (p) { return p && !p.loanedIn && p.contract; }) && window.YG.gx7Slot) html += window.YG.gx7Slot('contracts', [S, true], '');
