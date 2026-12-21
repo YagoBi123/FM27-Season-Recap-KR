@@ -215,14 +215,16 @@ namespace SeasonReview
             bool folded = _mvInfo.Folded;
             string heading = page >= 0 ? DeskTitles[page] : strip != null ? "경기 속보" : _deskCapTitle;
             bool pinned = _deskPinned && page >= 0;
+            bool alone = cap && !folded && page < 0 && strip == null;
+            int state = (page + 1) | (folded ? 8 : 0) | (strip != null ? 16 : 0) | (cap ? 32 : 0) | (_deskQuiet ? 64 : 0);
+            if (state != d.State && alone != d.CapAlone) ApplyDeskCaptionMode(d, alone);
             if (d.Heading != heading || d.Minute != _deskMinute || d.Pinned != pinned)
             {
                 d.Heading = heading; d.Minute = _deskMinute; d.Pinned = pinned;
                 d.Clock.Set(_deskMinute);
-                DeskShow(d.Clock.Box, !string.IsNullOrEmpty(_deskMinute));
-                d.Title.Set(heading + (pinned ? "   · 고정" : ""));
+                DeskShow(d.Clock.Box, !alone && !string.IsNullOrEmpty(_deskMinute));
+                d.Title.Set(alone ? "" : heading + (pinned ? "   · 고정" : ""));
             }
-            int state = (page + 1) | (folded ? 8 : 0) | (strip != null ? 16 : 0) | (cap ? 32 : 0) | (_deskQuiet ? 64 : 0);
             if (state != d.State)
             {
                 d.State = state;
@@ -233,8 +235,6 @@ namespace SeasonReview
                 DeskShow(d.Strip.Box, !folded && strip != null);
                 if (strip != null) d.Strip.Box.style.height = page < 0 && !cap
                     ? Mathf.Max(56 * d.Unit, d.Width / 4 - 32 * d.Unit) : 30 * d.Unit;
-                if (cap) d.Band.style.height = page < 0 && strip == null
-                    ? Mathf.Max(62 * d.Unit, d.Width / 4 - 32 * d.Unit) : 62 * d.Unit;
                 DeskShow(d.Band, !folded && cap);
                 d.DataChanged = true;
             }

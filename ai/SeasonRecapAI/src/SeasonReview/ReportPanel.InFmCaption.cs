@@ -244,30 +244,79 @@ namespace SeasonReview
             }
         }
 
+        // cap-one-v1 (jacob 12-22 "비주얼적으로 별로" → picked A 한 줄 자막): photo with an accent ring,
+        // a small "비서 · 52′" kicker over one big line, accent bar on the left. Alone the window drops its
+        // header row (drag + –/× stay on hover over the whole caption) and is only as wide as the line.
+        private const float CapPadAlone = 88f, CapPadStrip = 74f, CapMaxAlone = 470f, CapMinAlone = 230f;
+
         private IEnumerable<(string Piece, string Op)> DeskCaptionSteps(InfoView d)
         {
             float u = d.Unit;
-            d.Band = DeskBox(_infoCard, 62 * u, true);
-            Pad(d.Band, 12 * u, 0);
+            d.Band = DeskBox(_infoCard, 0, true);
+            d.Band.style.minHeight = 48 * u;
+            d.Band.style.paddingLeft = 10 * u;
+            d.Band.style.paddingRight = 16 * u;
+            d.Band.style.paddingTop = d.Band.style.paddingBottom = 7 * u;
+            d.Band.style.borderLeftWidth = 4 * u;
+            d.Band.style.borderLeftColor = d.CapLook.Accent;
             d.Band.style.backgroundColor = d.CapLook.Cell;
-            d.Face = DeskBox(d.Band, 34 * u);
-            d.Face.style.width = 34 * u;
+            d.Face = DeskBox(d.Band, 32 * u);
+            d.Face.style.width = 32 * u;
             d.Face.style.overflow = _hidden;
             d.Face.style.justifyContent = Justify.Center;
             d.Face.style.backgroundColor = d.CapLook.Bg;
-            Round(d.Face, 17 * u);
+            d.Face.style.marginRight = 11 * u;
+            CapRing(d.Face, d.CapLook.Accent, 2 * u);
+            Round(d.Face, 16 * u);
             d.Initial = DeskText(d.Face, 16, d.CapLook.Accent);
             yield return ("info", "Assistant");
-            d.Badge = DeskText(d.Band, 14, P4Contrast(d.CapLook.Accent));
-            d.Badge.Box.style.width = 38 * u;
-            d.Badge.Box.style.height = 22 * u;
-            d.Badge.Box.style.flexShrink = 0;
-            d.Badge.Box.style.marginLeft = 8 * u;
-            d.Badge.Box.style.marginRight = 10 * u;
-            Round(d.Badge.Box, 5 * u);
-            d.Message = DeskText(d.Band, 15, d.CapLook.Text, true, TextAnchor.MiddleLeft);
-            DeskGrow(d.Message.Box);
+            var words = DeskBox(d.Band);
+            DeskGrow(words);
+            words.style.justifyContent = Justify.Center;
+            d.Badge = DeskText(words, 12.5f, d.CapLook.Accent, true, TextAnchor.MiddleLeft);
+            d.Message = DeskText(words, 15, d.CapLook.Text, true, TextAnchor.UpperLeft, true);
             yield return ("info", "AssistantText");
+        }
+
+        private static void CapRing(VisualElement e, Color c, float w)
+        {
+            var s = e.style;
+            s.borderTopWidth = s.borderBottomWidth = s.borderLeftWidth = s.borderRightWidth = w;
+            s.borderTopColor = s.borderBottomColor = s.borderLeftColor = s.borderRightColor = c;
+        }
+
+        // Called on every state change of the window; alone = caption is the only thing shown.
+        private void ApplyDeskCaptionMode(InfoView d, bool alone)
+        {
+            float u = d.Unit;
+            d.CapAlone = alone;
+            d.FullCaption = null;
+            var h = d.Header.style;
+            if (alone)
+            {
+                h.position = Position.Absolute;
+                h.left = h.right = h.top = 0;
+                h.height = new StyleLength(Length.Percent(100));
+                h.backgroundColor = Color.clear;
+                d.Header.BringToFront();   // transparent and on top: drag + hover –/× over the whole caption
+            }
+            else
+            {
+                h.position = Position.Relative;
+                h.left = h.right = h.top = new StyleLength(StyleKeyword.Auto);
+                h.height = 32 * u;
+                h.backgroundColor = d.Look.Head;
+                _infoCard.style.width = d.Width;
+                d.Header.SendToBack();
+            }
+            DeskShow(d.Clock.Box, !alone && !string.IsNullOrEmpty(_deskMinute));
+            d.Heading = null;
+            float face = (alone ? 40 : 32) * u;
+            d.Face.style.width = d.Face.style.height = face;
+            Round(d.Face, face / 2);
+            d.Band.style.minHeight = (alone ? 58 : 48) * u;
+            d.Message.Box.style.fontSize = Mathf.Max(12.5f / PpPanelScale(), (alone ? 16.5f : 15f) * u);
+            d.Badge.Box.style.fontSize = Mathf.Max(12.5f / PpPanelScale(), (alone ? 13f : 12.5f) * u);
         }
 
         private void PaintDeskCaption(InfoView d, DateTime now)
@@ -283,21 +332,41 @@ namespace SeasonReview
             if (d.Urgent != _deskCapHighlight)
             {
                 d.Urgent = _deskCapHighlight;
-                d.Badge.Set(_deskCapHighlight ? "긴급" : "비서");
-                var badge = _deskCapHighlight ? d.CapLook.CancelEdge : d.CapLook.Accent;
-                d.Badge.Box.style.backgroundColor = badge;
-                d.Badge.Tint(P4Contrast(badge));
+                var edge = _deskCapHighlight ? d.CapLook.CancelEdge : d.CapLook.Accent;
+                d.Band.style.borderLeftColor = edge;
+                CapRing(d.Face, edge, 2 * d.Unit);
+                d.Badge.Tint(EnsureContrast(edge, d.CapLook.Cell, 3f, d.CapLook.Light));
             }
+            string who = _deskCapHighlight ? "긴급" : _deskCapTitle;
+            d.Badge.Set(d.CapAlone && !string.IsNullOrEmpty(_deskMinute) ? who + " · " + _deskMinute : who);
             if (_deskCapText != d.FullCaption)
             {
                 d.FullCaption = _deskCapText;
-                d.Lines = SplitDeskCaption(_deskCapText, (d.Width / d.Unit - 118) / 15f);
+                float u = d.Unit, size = d.CapAlone ? 16.5f : 15f, pad = d.CapAlone ? CapPadAlone : CapPadStrip;
+                float width = d.Width;
+                if (d.CapAlone)
+                {
+                    // Fit the window to one line when it can; else use the widest size and two lines.
+                    float max = Mathf.Max(d.Width, CapMaxAlone * u);
+                    float need = (pad + CaptionEm(_deskCapText) * 1.06f * size) * u;
+                    width = Mathf.Clamp(need, CapMinAlone * u, max);
+                    _infoCard.style.width = width;
+                }
+                d.Lines = SplitDeskCaption(_deskCapText, (width / u - pad) / size);
             }
             // Keep a two-line footprint. Longer messages advance in place and
             // never push the strip into the next window or shrink the type.
             double duration = Math.Max(.1, (_deskCapUntil - _deskCapAt).TotalSeconds);
             int index = Math.Clamp((int)((now - _deskCapAt).TotalSeconds / duration * d.Lines.Length), 0, d.Lines.Length - 1);
             d.Message.Set(d.Lines[index]);
+        }
+
+        private static float CaptionEm(string raw)
+        {
+            float width = 0;
+            foreach (char ch in raw ?? "")
+                width += ch >= 128 ? 1.02f : ch == ' ' ? .36f : ch is 'M' or 'W' ? 1f : .7f;
+            return width;
         }
 
         private static string[] SplitDeskCaption(string raw, float em)

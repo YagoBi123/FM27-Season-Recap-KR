@@ -58,6 +58,7 @@ namespace SeasonReview
             internal bool Pinned;
             internal string[] Lines;
             internal bool? Urgent;
+            internal bool CapAlone;
         }
 
         // PieceLook falls back to the worn set for info. A separate assistant skin
@@ -73,12 +74,14 @@ namespace SeasonReview
                 d.Initial.Tint(cap.Accent);
                 d.Message.Tint(cap.Text);
                 d.Urgent = null;
+                d.FullCaption = null;
             }
             var look = _infoOn ? PieceLook("info") : cap;
             if (look.Id == d.Look.Id && look.Bg == d.Look.Bg) return;
             d.Look = look;
             _infoCard.style.backgroundColor = look.Bg;
-            d.Header.style.backgroundColor = d.Tabs.style.backgroundColor = look.Head;
+            d.Tabs.style.backgroundColor = look.Head;
+            d.Header.style.backgroundColor = d.CapAlone ? Color.clear : look.Head;
             d.Clock.Box.style.backgroundColor = look.Accent;
             d.Clock.Tint(P4Contrast(look.Accent));
             d.Title.Tint(look.HeadText);
