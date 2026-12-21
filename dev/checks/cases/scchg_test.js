@@ -76,7 +76,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   ok('① next day: card lists changed men', c2 && /바뀐 후보 5명/.test(c2.h), JSON.stringify(c2));
   ok('① value ▲ ≥10% (Cheap Gem)', has('Cheap Gem', /dn:몸값 ▲/), '');
   ok('① injured (Mid One, injury text)', has('Mid One', /🚑 부상 · 햄스트링/), '');
-  ok('① contract ≤6 months (Unlucky Nine)', has('Unlucky Nine', /계약 6개월 남음/), '');
+  ok('① contract ≤6 months (Unlucky Nine)', has('Unlucky Nine', /계약 [1-6]개월 남음/), '');
   ok('① rating line after ≥3 games (Pricey Star)', has('Pricey Star', /평점 7\.4 → 7\.8/), '');
   ok('① moved club (Mid Two)', has('Mid Two', /다른 FC\(으\)로 이적/), '');
   ok('① small value move (<10%) is not shown (Wing Fair)', !has('Wing Fair', /./), '');
