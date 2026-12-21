@@ -241,7 +241,7 @@ namespace SeasonReview
             // recap-a3-scale-v1: only the season deck uses the 1920x1080 A3 scale; anything else gets the
             // host's own settings back (legacy/fallback/message renders).
             if (_settings == null) return;
-            bool deck = !_rxOld && RxAvailable(incoming);
+            bool deck = !_rxFallback && _rows && doc?.Data != null && incoming?.Message == null;
             if (deck && !_a3ScaleSaved)
             {
                 Try(() =>
