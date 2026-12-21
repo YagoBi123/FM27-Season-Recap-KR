@@ -1315,7 +1315,7 @@ namespace SeasonReview
         private sealed class P4HoverState
         {
             public IVisualElementScheduledItem Timer;
-            public VisualElement Source, Card, Header, Meta, Face, Window, Grid;
+            public VisualElement Source, Card, Header, Meta, Face, Window, Grid, Foot, Stats, RatingPill;
             public Pp4Row Row;
             public int Bench;
             public bool Visible, Failed;
@@ -1325,12 +1325,16 @@ namespace SeasonReview
             public P4Profile Profile;
             public readonly Dictionary<(string, int), P4Profile> Cache = new();
             public readonly Dictionary<uint, P4Profile> ById = new();
-            public Label Initials, Title, Bio, Today, Hint;
+            public Label Initials, Title, Bio, Today, Hint, Sub0, FootL, FootR;
             public readonly VisualElement[] Columns = new VisualElement[3];
             public readonly Label[] Titles = new Label[3];
+            // fm-attr-v1: slot 17*col+i. Column 0 = 13 main + 4 sub rows, column 1 = 14, column 2 = 8.
             public readonly (VisualElement Row, Label Label, Label Value)[] Cells =
-                new (VisualElement, Label, Label)[36];
+                new (VisualElement, Label, Label)[P4Slots * 3];
+            public readonly VisualElement[] FootBars = new VisualElement[12];
+            public readonly Label[] Stat = new Label[4];
         }
+        private const int P4Slots = 17;
 
         private bool P4HoverAllowed(Pp4View v) =>
             ReferenceEquals(_pp4, v) && _ppVisible && _ppHoverOn == true && !v.Picking &&
@@ -1451,8 +1455,10 @@ namespace SeasonReview
 
         private sealed class P4Profile
         {
-            public string Name, Age, Best;
-            public readonly Dictionary<string, (string Text, int Grade)> Values = new(StringComparer.Ordinal);
+            public string Name, Age, Best, Height, FootL, FootR;
+            public int Apps = -1, Starts = -1, Goals, Assists;
+            public double Rating;
+            public readonly Dictionary<string, (string Text, int Level)> Values = new(StringComparer.Ordinal);
         }
 
         private static PlayerSeason P4FindPlayer(SeasonData squad, string raw, string full, int shirt)
@@ -1491,43 +1497,61 @@ namespace SeasonReview
             // The bench may lack a shirt number or use a different form of the same name.
             if (p?.PersonId is uint idKey && idKey != 0 && h.ById.TryGetValue(idKey, out cached))
                 return h.Cache[key] = cached;
+            static string Clean(string s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
             var profile = new P4Profile
             {
                 Name = p?.Name ?? full,
                 Age = p?.Age > 0 ? p.Age + "세" : "–",
-                Best = string.IsNullOrWhiteSpace(p?.BestPosition) ? "–" : p.BestPosition.Trim()
+                Best = Clean(p?.BestPosition) ?? "–",
+                Height = Clean(p?.Height),
+                FootL = Clean(p?.FootL),
+                FootR = Clean(p?.FootR)
             };
             // A snapshot may not have arrived yet. Allow the next hover to try again.
             if (p == null) return profile;
+            // Season line from the squad snapshot already in memory (no extra FM reads).
+            profile.Apps = p.Appearances;
+            profile.Starts = p.Starts ?? -1;
+            profile.Goals = p.Goals;
+            profile.Assists = p.Assists;
+            profile.Rating = p.AverageRating;
             foreach (string id in PlayerAttributes.All)
             {
                 if (p.AttrRange != null && p.AttrRange.TryGetValue(id, out var bounds))
                 {
                     if (bounds is { Length: 2 } && bounds[0] >= 1 && bounds[0] < bounds[1] && bounds[1] <= 20)
-                        profile.Values[id] = (bounds[0] + "-" + bounds[1], bounds[0] >= 15 ? 1 : bounds[1] <= 10 ? -1 : 0);
+                        profile.Values[id] = (bounds[0] + "-" + bounds[1], (bounds[0] + bounds[1]) / 2);
                 }
                 else if (p.Attributes != null && p.Attributes.TryGetValue(id, out var n) && n is >= 1 and <= 20 && n == Math.Truncate(n))
-                    profile.Values[id] = (n.ToString("0", CultureInfo.InvariantCulture), n >= 15 ? 1 : n <= 10 ? -1 : 0);
+                    profile.Values[id] = (n.ToString("0", CultureInfo.InvariantCulture), (int)n);
             }
             if (p.PersonId is uint person && person != 0) h.ById[person] = profile;
             return h.Cache[key] = profile;
         }
 
+        // fm-attr-v1: FM's own player screen order (가나다 within each block) and FM's Korean words.
         private static class P4Traits
         {
             public static readonly (string Id, string Label)[] Technique =
             {
                 ("Technique", "개인기"), ("Finishing", "골 결정력"), ("Dribbling", "드리블"), ("Marking", "일대일 마크"),
                 ("LongShots", "중거리 슛"), ("Crossing", "크로스"), ("Tackling", "태클"), ("Passing", "패스"),
-                ("FirstTouch", "퍼스트 터치"), ("Heading", "헤더"), ("Corners", "코너킥"), ("LongThrows", "롱 스로인"),
-                ("PenaltyTaking", "페널티킥"), ("FreeKicks", "프리킥")
+                ("FirstTouch", "퍼스트 터치"), ("Heading", "헤더")
+            };
+            public static readonly (string Id, string Label)[] SetPieces =
+            {
+                ("LongThrows", "장거리 스로인"), ("Corners", "코너킥"), ("PenaltyTaking", "페널티킥"), ("FreeKicks", "프리킥")
             };
             public static readonly (string Id, string Label)[] Keeper =
             {
-                ("Reflexes", "반사신경"), ("Handling", "핸들링"), ("OneOnOnes", "1대1"), ("CommandOfArea", "공중볼 장악"),
-                ("Kicking", "킥"), ("Throwing", "던지기"), ("AerialReach", "공중 도달"), ("Communication", "의사소통"),
-                ("Eccentricity", "기행"), ("RushingOut", "돌진"), ("TendencyToPunch", "펀칭 빈도"),
-                ("Technique", "개인기"), ("Passing", "패스"), ("FirstTouch", "퍼스트 터치")
+                ("AerialReach", "공중 도달"), ("CommandOfArea", "공중볼 장악"), ("Eccentricity", "기행"), ("Throwing", "던지기"),
+                ("RushingOut", "돌진"), ("Reflexes", "반사 신경"), ("Communication", "의사소통"), ("OneOnOnes", "일대일"),
+                ("Kicking", "킥"), ("Passing", "패스"), ("FirstTouch", "퍼스트 터치"), ("TendencyToPunch", "펀칭 빈도"),
+                ("Handling", "핸들링")
+            };
+            public static readonly (string Id, string Label)[] KeeperTech =
+            {
+                ("Technique", "개인기"), ("PenaltyTaking", "페널티킥"), ("FreeKicks", "프리킥")
             };
             public static readonly (string Id, string Label)[] Mental =
             {
@@ -1542,19 +1566,67 @@ namespace SeasonReview
                 ("JumpingReach", "점프 거리"), ("Pace", "주력"), ("Stamina", "지구력"), ("NaturalFitness", "타고난 체력")
             };
 
-            // PP position masks and the common alternative short codes in the squad snapshot.
-            public static bool Key(string pos, string id) => pos switch
+            // FM marks a role's 중요 (green) and 선호 (blue) attributes. These follow FM's default
+            // role for each position (D/WB R matches FM's own WB screen).
+            private static HashSet<string> Ids(string ids) => new(ids.Split(' '), StringComparer.Ordinal);
+            private static readonly Dictionary<string, (HashSet<string> Key, HashSet<string> Pref)> Roles = new(StringComparer.Ordinal)
             {
-                "GK" => id is "Reflexes" or "Handling" or "OneOnOnes" or "CommandOfArea" or "AerialReach" or "Communication" or "Positioning" or "Agility" or "Concentration",
-                "SW" or "DC" or "DCL" or "DCR" or "CB" => id is "Heading" or "Marking" or "Tackling" or "Positioning" or "Anticipation" or "Concentration" or "Strength" or "JumpingReach",
-                "DR" or "DL" or "WBR" or "WBL" or "RB" or "LB" or "D/WBR" or "D/WBL" => id is "Crossing" or "Marking" or "Tackling" or "Positioning" or "WorkRate" or "Acceleration" or "Pace" or "Stamina",
-                "DM" or "DMC" or "CDM" => id is "Tackling" or "Marking" or "Passing" or "Positioning" or "Anticipation" or "Decisions" or "Teamwork" or "Stamina",
-                "MC" or "MCL" or "MCR" or "CM" => id is "FirstTouch" or "Passing" or "Technique" or "Vision" or "Decisions" or "Teamwork" or "WorkRate" or "Stamina",
-                "MR" or "ML" or "AMR" or "AML" or "RW" or "LW" or "RM" or "LM" => id is "Crossing" or "Dribbling" or "FirstTouch" or "Technique" or "Movement" or "Acceleration" or "Agility" or "Pace",
-                "AMC" or "AM" or "CAM" => id is "Passing" or "FirstTouch" or "Technique" or "Dribbling" or "Vision" or "Flair" or "Decisions" or "Movement",
-                "ST" or "STC" or "STL" or "STR" or "FC" or "CF" => id is "Finishing" or "Heading" or "FirstTouch" or "Movement" or "Composure" or "Anticipation" or "Acceleration" or "Pace",
-                _ => false
+                ["GK"] = (Ids("AerialReach CommandOfArea Communication Handling Kicking Reflexes Concentration Positioning"),
+                          Ids("OneOnOnes Throwing Anticipation Decisions Agility")),
+                ["CB"] = (Ids("Heading Marking Tackling Positioning JumpingReach Strength"),
+                          Ids("Aggression Anticipation Bravery Composure Concentration Decisions Pace")),
+                ["FB"] = (Ids("Crossing Marking Tackling Teamwork Decisions WorkRate Acceleration Pace Stamina"),
+                          Ids("Technique Dribbling Passing FirstTouch Positioning Anticipation Movement Concentration Balance Agility")),
+                ["DM"] = (Ids("Tackling Positioning Anticipation Concentration Decisions Teamwork"),
+                          Ids("Marking Passing Aggression Composure WorkRate Stamina Strength")),
+                ["CM"] = (Ids("FirstTouch Passing Decisions Teamwork WorkRate Stamina"),
+                          Ids("Technique Tackling Vision Anticipation Composure Concentration Movement Positioning")),
+                ["WM"] = (Ids("Crossing Dribbling Technique WorkRate Acceleration Stamina"),
+                          Ids("FirstTouch Passing Decisions Movement Teamwork Agility Pace")),
+                ["W"] = (Ids("Crossing Dribbling Technique Acceleration Agility Pace"),
+                         Ids("FirstTouch Passing Flair Movement Anticipation Balance WorkRate")),
+                ["AM"] = (Ids("FirstTouch Passing Technique Decisions Flair Movement Vision Anticipation"),
+                          Ids("Dribbling LongShots Composure Agility")),
+                ["ST"] = (Ids("Dribbling Finishing FirstTouch Technique Composure Movement Acceleration"),
+                          Ids("Passing Anticipation Decisions WorkRate Agility Balance Pace Stamina"))
             };
+            private static string Group(string pos) => pos switch
+            {
+                "GK" => "GK",
+                "SW" or "DC" or "DCL" or "DCR" or "CB" => "CB",
+                "DR" or "DL" or "WBR" or "WBL" or "RB" or "LB" or "D/WBR" or "D/WBL" or "DRL" or "WBRL" => "FB",
+                "DM" or "DMC" or "DMCL" or "DMCR" or "CDM" => "DM",
+                "MC" or "MCL" or "MCR" or "CM" => "CM",
+                "MR" or "ML" or "RM" or "LM" or "MRL" => "WM",
+                "AMR" or "AML" or "RW" or "LW" or "AMRL" => "W",
+                "AMC" or "AM" or "CAM" or "AMCL" or "AMCR" => "AM",
+                "ST" or "STC" or "STL" or "STR" or "FC" or "CF" => "ST",
+                _ => null
+            };
+            /// <summary>2 = 중요, 1 = 선호, 0 = neither.</summary>
+            public static int Mark(string pos, string id) =>
+                Group(pos) is { } g && Roles.TryGetValue(g, out var r) ? r.Key.Contains(id) ? 2 : r.Pref.Contains(id) ? 1 : 0 : 0;
+        }
+
+        // fm-attr-v1 (jacob 12-22 KST "능력치화면도 fm화면이랑 같게 … 화면이나 색상이나 모든걸"): the card copies
+        // FM's own player attribute screen in fixed FM colours (not the board theme): dark panel, zebra rows,
+        // green 중요 / blue 선호 bars, FM number colours, club-colour header, feet + season line underneath.
+        private static readonly Color P4FmBg = P4Rgb(0x1b1d22), P4FmRowA = P4Rgb(0x202329), P4FmRowB = P4Rgb(0x25282f),
+            P4FmEdge = P4Rgb(0x3b3f47), P4FmRule = P4Rgb(0x585c66), P4FmText = P4Rgb(0xe9eaec), P4FmDim = P4Rgb(0x9a9ea6),
+            P4FmKeyBg = P4Rgb(0x173a2a), P4FmKeyBar = P4Rgb(0x35c96b), P4FmPrefBg = P4Rgb(0x1a2b45), P4FmPrefBar = P4Rgb(0x3d80e0),
+            P4FmLow = P4Rgb(0x8d9098), P4FmMid = P4Rgb(0xf2f2f2), P4FmGood = P4Rgb(0x55d35f), P4FmTop = P4Rgb(0xb8f35c),
+            P4FmOff = P4Rgb(0x474b54), P4FmWeak = P4Rgb(0xf07a2e), P4FmFair = P4Rgb(0xe3c041);
+        private static Color P4FmValue(int n) => n >= 16 ? P4FmTop : n >= 11 ? P4FmGood : n >= 7 ? P4FmMid : P4FmLow;
+        private static int P4FootLevel(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return 0;
+            string t = text.Replace(" ", "");
+            if (t.Contains("매우약")) return 1;
+            if (t.Contains("매우강")) return 6;
+            if (t.Contains("약")) return 2;
+            if (t.Contains("강")) return 5;
+            if (t.Contains("꽤") || t.Contains("상당")) return 4;
+            return 3;
         }
 
         private void BuildP4Hover(Pp4View v, P4HoverState h)
@@ -1564,13 +1636,13 @@ namespace SeasonReview
             P4Show(card, false);
             card.style.position = Position.Absolute;
             card.style.overflow = _hidden;
-            P4Paint(card, P4Paper, P4Tone.Surface);
-            P4Paint(card, P4Edge, P4Tone.Rule);
-            Round(card, 8 * u);
+            card.style.backgroundColor = new StyleColor(P4FmBg);
+            P4Border(card, u, P4FmEdge);
+            Round(card, 6 * u);
 
-            Label Text(VisualElement parent, string text, Color ink, P4Tone tone, bool bold = false, float size = 11.5f)
+            Label Text(VisualElement parent, string text, Color ink, bool bold = false, float size = 11.5f)
             {
-                var label = P4Text(parent, text, size, ink, tone, bold);
+                var label = P4Text(parent, text, size, ink, bold);
                 label.pickingMode = PickingMode.Ignore;
                 label.enableRichText = false;
                 label.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.NoWrap);
@@ -1579,29 +1651,58 @@ namespace SeasonReview
                 Pad(label, 0, 0);
                 return label;
             }
+            Label Section(VisualElement parent, string text, bool gap)
+            {
+                var title = Text(parent, text, P4FmText, true, 12);
+                title.style.height = 20 * u;
+                title.style.paddingLeft = 2 * u;
+                if (gap) title.style.marginTop = 6 * u;
+                P4Divider(title, u, P4FmRule);
+                return title;
+            }
+            void Cell(VisualElement parent, int slot)
+            {
+                var row = P4Box(parent, 0, true, 6 * u);
+                row.style.borderLeftWidth = 3 * u;
+                var label = Text(row, "", P4FmText);
+                P4Grow(label);
+                var value = Text(row, "", P4FmMid, true, 12);
+                value.style.minWidth = 24 * u;
+                value.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight);
+                h.Cells[slot] = (row, label, value);
+            }
+            VisualElement Swatch(VisualElement parent, Color fill, Color bar)
+            {
+                var swatch = P4Box(parent, 13 * u);
+                swatch.style.width = 13 * u;
+                swatch.style.marginRight = 5 * u;
+                swatch.style.backgroundColor = new StyleColor(fill);
+                swatch.style.borderLeftWidth = 3 * u;
+                swatch.style.borderLeftColor = new StyleColor(bar);
+                return swatch;
+            }
 
-            var header = h.Header = P4Box(card, 46 * u, true, 9 * u);
+            var header = h.Header = P4Box(card, 52 * u, true, 10 * u);
             header.style.borderBottomWidth = u;
-            P4Paint(header, Set51.Sub, P4Tone.Head);
-            P4Paint(header, P4Edge, P4Tone.Divider);
-            var face = h.Face = P4Box(header, 31 * u);
-            face.style.width = 31 * u;
-            face.style.marginRight = 8 * u;
+            var face = h.Face = P4Box(header, 34 * u);
+            face.style.width = 34 * u;
+            face.style.marginRight = 9 * u;
             face.style.overflow = _hidden;
             face.style.justifyContent = Justify.Center;
-            Round(face, 16 * u);
-            P4Paint(face, P4Hover, P4Tone.Cell);
-            h.Initials = Text(face, "", P4Ink, P4Tone.Text, true);
+            face.style.backgroundColor = new StyleColor(P4FmRowB);
+            Round(face, 17 * u);
+            h.Initials = Text(face, "", P4FmText, true);
             h.Initials.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
             var info = P4Box(header);
             P4Grow(info);
-            var line = P4Box(info, 18 * u, true);
-            h.Title = Text(line, "", P4Ink, P4Tone.Text, true, 14);
+            var line = P4Box(info, 20 * u, true);
+            h.Title = Text(line, "", Color.white, true, 15);
             P4Grow(h.Title);
-            h.Hint = Text(line, "Shift + 휠", P4Amber, P4Tone.Accent);
+            h.Today = Text(line, "", Color.white, true, 12);
             var meta = h.Meta = P4Box(info, 16 * u, true);
-            h.Bio = Text(meta, "", P4Grey, P4Tone.Dim);
-            h.Today = Text(meta, "", P4Ink, P4Tone.Text, true);
+            h.Bio = Text(meta, "", new Color(1f, 1f, 1f, .72f));
+            P4Grow(h.Bio);
+            h.Hint = Text(meta, "Shift + 휠", P4Amber);
 
             h.Window = P4Box(card);
             h.Window.style.overflow = _hidden;
@@ -1610,34 +1711,73 @@ namespace SeasonReview
             {
                 var column = h.Columns[col] = P4Box(h.Grid);
                 column.style.position = Position.Absolute;
-                var title = h.Titles[col] = Text(column, col == 0 ? "기술" : col == 1 ? "정신" : "신체", P4Amber, P4Tone.Accent, true, 12);
-                title.style.height = 21 * u;
-                title.style.borderBottomWidth = u;
-                P4Paint(title, P4Edge, P4Tone.Divider);
-                for (int i = 0; i < (col == 2 ? 8 : 14); i++)
+                h.Titles[col] = Section(column, col == 0 ? "기술 훈련" : col == 1 ? "선수 심리 지도" : "신체적", false);
+                int rows = col == 0 ? 13 : col == 1 ? 14 : 8;
+                for (int i = 0; i < rows; i++) Cell(column, P4Slots * col + i);
+                if (col == 0)
                 {
-                    var row = P4Box(column, 0, true, 2 * u);
-                    var label = Text(row, "", P4Ink, P4Tone.Text);
-                    P4Grow(label);
-                    var value = Text(row, "", P4Ink, P4Tone.Text, true);
-                    value.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight);
-                    h.Cells[14 * col + i] = (row, label, value);
+                    h.Sub0 = Section(column, "세트피스", true);
+                    for (int i = 13; i < 17; i++) Cell(column, i);
                 }
-                if (col == 2)
+                else if (col == 1)
                 {
-                    var legend = P4Box(column, 20 * u, true);
-                    legend.style.marginTop = 9 * u;
-                    var swatch = P4Box(legend, 9 * u);
-                    swatch.style.width = 9 * u;
-                    swatch.style.marginRight = 5 * u;
-                    swatch.style.backgroundColor = new StyleColor(P4Rgb(0x37bb72));
-                    Round(swatch, 2 * u);
-                    Text(legend, "포지션 중요 능력치", P4Grey, P4Tone.Dim);
+                    var legend = P4Box(column, 22 * u, true);
+                    legend.style.marginTop = 8 * u;
+                    legend.style.paddingLeft = 4 * u;
+                    Swatch(legend, P4FmKeyBg, P4FmKeyBar);
+                    Text(legend, "중요", P4FmDim).style.marginRight = 12 * u;
+                    Swatch(legend, P4FmPrefBg, P4FmPrefBar);
+                    Text(legend, "선호", P4FmDim);
+                }
+                else
+                {
+                    Section(column, "주발", true);
+                    var foot = h.Foot = P4Box(column, 0, true);
+                    foot.style.alignItems = Align.FlexStart;
+                    foot.style.paddingTop = 3 * u;
+                    for (int side = 0; side < 2; side++)
+                    {
+                        var half = P4Box(foot);
+                        P4Grow(half);
+                        half.style.paddingLeft = 4 * u;
+                        Text(half, side == 0 ? "왼발" : "오른발", P4FmDim, false, 10.5f);
+                        var word = Text(half, "", P4FmText, true);
+                        if (side == 0) h.FootL = word; else h.FootR = word;
+                        var bars = P4Box(half, 4 * u, true);
+                        bars.style.marginTop = 2 * u;
+                        for (int s = 0; s < 6; s++)
+                        {
+                            var bar = h.FootBars[side * 6 + s] = P4Box(bars, 3 * u);
+                            bar.style.width = 9 * u;
+                            bar.style.marginRight = 3 * u;
+                            Round(bar, u);
+                        }
+                    }
+                    Section(column, "시즌 기록", true);
+                    var stats = h.Stats = P4Box(column, 0, true);
+                    for (int s = 0; s < 4; s++)
+                    {
+                        var cell = P4Box(stats);
+                        P4Grow(cell);
+                        cell.style.alignItems = Align.Center;
+                        cell.style.justifyContent = Justify.Center;
+                        var name = Text(cell, s == 0 ? "경기" : s == 1 ? "골" : s == 2 ? "도움" : "평점", P4FmDim, false, 10.5f);
+                        name.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
+                        VisualElement host = cell;
+                        if (s == 3)
+                        {
+                            host = h.RatingPill = P4Box(cell, 18 * u, true, 7 * u);
+                            host.style.marginTop = 2 * u;
+                            Round(host, 9 * u);
+                        }
+                        var value = h.Stat[s] = Text(host, "–", P4FmText, true, 13);
+                        value.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
+                    }
                 }
             }
 
             // All descendants ignore picking. Scroll from the source row only if the
-            // board is too short for 14 lines or the side gutter needs stacked columns.
+            // board is too short for every line or the side gutter needs stacked columns.
             var wheel = DelegateSupport.ConvertDelegate<EventCallback<WheelEvent>>(new Action<WheelEvent>(e =>
             {
                 if (!h.Visible || h.Source == null || h.MaxScroll <= .01f || !e.shiftKey) return;
@@ -1667,8 +1807,8 @@ namespace SeasonReview
             var board = _ppBoard.worldBound;
             float gap = 6 * u;
             float left = board.xMin - screen.xMin, right = screen.xMax - board.xMax;
-            float width = Mathf.Min(430 * u, Mathf.Max(left, right) - 2 * gap);
-            float height = Mathf.Min(340 * u, Mathf.Min(board.height, screen.height - 2 * gap));
+            float width = Mathf.Min(480 * u, Mathf.Max(left, right) - 2 * gap);
+            float height = Mathf.Min(420 * u, Mathf.Min(Mathf.Max(board.height, 300 * u), screen.height - 2 * gap));
             if (!(width >= 190 * u && height >= 112 * u && board.width > 0)) return false;
             float x = right >= left ? board.xMax + gap : board.xMin - gap - width;
             float y = Mathf.Clamp(board.yMin, screen.yMin + gap, screen.yMax - gap - height);
@@ -1683,29 +1823,31 @@ namespace SeasonReview
             card.style.height = height;
 
             bool stacked = width < 310 * u;
-            float header = (stacked ? 62 : 46) * u;
+            float header = (stacked ? 66 : 52) * u;
             h.Header.style.height = header;
             h.Meta.style.height = (stacked ? 32 : 16) * u;
             h.Meta.style.flexDirection = stacked ? FlexDirection.Column : FlexDirection.Row;
             h.Meta.style.alignItems = stacked ? Align.Stretch : Align.Center;
-            h.Bio.style.flexShrink = 1;
-            h.Bio.style.minWidth = 0;
-            h.Bio.style.marginRight = stacked ? 0 : 10 * u;
             float available = height - header - 8 * u;
             h.Window.style.height = available;
-            int across = width >= 388 * u ? 3 : width >= 264 * u ? 2 : 1;
+            int across = width >= 400 * u ? 3 : width >= 264 * u ? 2 : 1;
             float stride = (width - 10 * u) / across;
-            float line = Mathf.Clamp((available - 21 * u) / 14, 15 * u, 19 * u);
-            float block = 21 * u + line * 14;
+            // Column 0 is the tallest: two titles + up to 16 rows (keeper: 13 + 3).
+            float title = 20 * u;
+            float line = Mathf.Clamp((available - 2 * title - 14 * u) / 16, 14 * u, 19 * u);
+            float block = 2 * title + 6 * u + line * 16 + 8 * u;
+            float pair = 2 * line + 8 * u;
+            float physical = 3 * title + 12 * u + line * 8 + 2 * pair;
             for (int i = 0; i < 3; i++)
             {
                 var column = h.Columns[i];
                 column.style.left = 8 * u + i % across * stride;
-                column.style.width = stride - 6 * u;
-                column.style.top = i / across * block;
+                column.style.width = stride - 8 * u;
+                column.style.top = 6 * u + i / across * block;
             }
-            foreach (var cell in h.Cells) cell.Row.style.height = line;
-            float content = across == 3 ? block : (2 / across) * block + 50 * u + 8 * line;
+            foreach (var cell in h.Cells) if (cell.Row != null) cell.Row.style.height = line;
+            h.Foot.style.height = h.Stats.style.height = pair;
+            float content = 6 * u + (across == 3 ? Mathf.Max(block, physical) : across == 2 ? block + physical : 2 * block + physical);
             h.Grid.style.height = content;
             h.MaxScroll = Mathf.Max(0, content - available);
             P4Show(h.Hint, h.MaxScroll > .01f);
@@ -1726,8 +1868,16 @@ namespace SeasonReview
             string pos = string.IsNullOrWhiteSpace(p.Position) || p.Position is "-" or "–" or "—" ? profile.Best : p.Position;
             string code = pos.Replace(" ", "").Replace("(", "").Replace(")", "").ToUpperInvariant();
             bool keeper = code == "GK";
-            h.Title.text = pos + "  " + profile.Name;
-            h.Bio.text = profile.Age + "  ·  주 포지션 " + profile.Best;
+
+            // Header band in our club colour, as FM's player screen does.
+            var club = TryGetOurClubColor() ?? P4Rgb(0x7a2430);
+            h.Header.style.backgroundColor = new StyleColor(Color.Lerp(club, Color.black, .62f));
+            h.Header.style.borderBottomColor = new StyleColor(Color.Lerp(club, Color.black, .25f));
+            h.Title.text = (p.Shirt > 0 ? p.Shirt + ". " : "") + profile.Name;
+            string bio = profile.Age;
+            if (profile.Height != null) bio += "  ·  " + profile.Height;
+            bio += "  ·  오늘 " + pos + "  ·  주 포지션 " + profile.Best;
+            h.Bio.text = bio;
             h.Today.text = P4Today(p);
             if (_ppMvpFaceTexMap.TryGetValue(PpRowFaceMapKey(p.Name.Trim(), _ppBuiltFour), out var face) && face != null)
             {
@@ -1741,27 +1891,56 @@ namespace SeasonReview
                 P4Show(h.Initials, true);
             }
 
-            if (h.Keeper != keeper) h.Titles[0].text = keeper ? "골키퍼" : "기술";
-            Color normal = P4Stock ? P4Ink : _ppLook.Text;
-            Color muted = P4Stock ? P4Muted : _ppLook.Muted;
-            Color green = _ppLook.Light ? P4Rgb(0x087a3b) : P4Rgb(0x64ec8e);
-            Color tint = new Color(.13f, .72f, .37f, _ppLook.Light ? .15f : .20f);
-            for (int col = 0; col < 3; col++)
+            if (h.Keeper != keeper)
             {
-                var traits = col == 2 ? P4Traits.Physical : col == 1 ? P4Traits.Mental :
-                    keeper ? P4Traits.Keeper : P4Traits.Technique;
-                for (int i = 0; i < traits.Length; i++)
-                {
-                    var (id, name) = traits[i];
-                    var cell = h.Cells[14 * col + i];
-                    if (!h.Keeper.HasValue || (col == 0 && h.Keeper != keeper)) cell.Label.text = name;
-                    bool known = profile.Values.TryGetValue(id, out var value);
-                    cell.Value.text = known ? value.Text : "–";
-                    cell.Value.style.color = new StyleColor(!known || value.Grade < 0 ? muted : value.Grade > 0 ? green : normal);
-                    cell.Row.style.backgroundColor = new StyleColor(P4Traits.Key(code, id) ? tint : Color.clear);
-                }
+                h.Titles[0].text = keeper ? "골키퍼" : "기술 훈련";
+                h.Sub0.text = keeper ? "기술" : "세트피스";
             }
+            void Put(int slot, (string Id, string Label)[] traits, int index)
+            {
+                var cell = h.Cells[slot];
+                bool used = index < traits.Length;
+                P4Show(cell.Row, used);
+                if (!used) return;
+                var (id, name) = traits[index];
+                cell.Label.text = name;
+                bool known = profile.Values.TryGetValue(id, out var value);
+                cell.Value.text = known ? value.Text : "–";
+                cell.Value.style.color = new StyleColor(known ? P4FmValue(value.Level) : P4FmLow);
+                int mark = P4Traits.Mark(code, id);
+                cell.Row.style.backgroundColor = new StyleColor(mark == 2 ? P4FmKeyBg : mark == 1 ? P4FmPrefBg : index % 2 == 0 ? P4FmRowA : P4FmRowB);
+                cell.Row.style.borderLeftColor = new StyleColor(mark == 2 ? P4FmKeyBar : mark == 1 ? P4FmPrefBar : Color.clear);
+            }
+            var main = keeper ? P4Traits.Keeper : P4Traits.Technique;
+            var sub = keeper ? P4Traits.KeeperTech : P4Traits.SetPieces;
+            for (int i = 0; i < 13; i++) Put(i, main, i);
+            for (int i = 0; i < 4; i++) Put(13 + i, sub, i);
+            for (int i = 0; i < 14; i++) Put(P4Slots + i, P4Traits.Mental, i);
+            for (int i = 0; i < 8; i++) Put(2 * P4Slots + i, P4Traits.Physical, i);
             h.Keeper = keeper;
+
+            for (int side = 0; side < 2; side++)
+            {
+                string word = side == 0 ? profile.FootL : profile.FootR;
+                (side == 0 ? h.FootL : h.FootR).text = word ?? "–";
+                int level = P4FootLevel(word);
+                var lit = level >= 5 ? P4FmGood : level >= 3 ? P4FmFair : P4FmWeak;
+                for (int s = 0; s < 6; s++)
+                    h.FootBars[side * 6 + s].style.backgroundColor = new StyleColor(s < level ? lit : P4FmOff);
+            }
+
+            bool played = profile.Apps > 0;
+            int subs = profile.Starts >= 0 && profile.Starts <= profile.Apps ? profile.Apps - profile.Starts : 0;
+            h.Stat[0].text = !played ? (profile.Apps == 0 ? "0" : "–") :
+                profile.Starts >= 0 ? profile.Starts + (subs > 0 ? " (" + subs + ")" : "") : profile.Apps.ToString(CultureInfo.InvariantCulture);
+            h.Stat[1].text = played ? profile.Goals.ToString(CultureInfo.InvariantCulture) : "–";
+            h.Stat[2].text = played ? profile.Assists.ToString(CultureInfo.InvariantCulture) : "–";
+            bool rated = played && profile.Rating is > 0 and <= 10;
+            h.Stat[3].text = rated ? profile.Rating.ToString("0.00", CultureInfo.InvariantCulture) : "–";
+            // FM's rating pill: green from 7.0, grey below.
+            var pill = !rated ? Color.clear : profile.Rating >= 7.5 ? P4Rgb(0x3f9f3a) : profile.Rating >= 7.0 ? P4Rgb(0x7f9a22) : P4Rgb(0x6b6e75);
+            h.RatingPill.style.backgroundColor = new StyleColor(pill);
+            h.Stat[3].style.color = new StyleColor(rated ? Color.white : P4FmText);
         }
         #endregion
 
