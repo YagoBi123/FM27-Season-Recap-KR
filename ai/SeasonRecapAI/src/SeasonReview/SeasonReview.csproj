@@ -9,7 +9,7 @@
     <Product>SeasonRecapAI</Product>
     <Company>SeasonRecapAI</Company>
     <RootNamespace>SeasonReview</RootNamespace>
-    <Version>6.0.42</Version>
+    <Version>6.0.43</Version>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>

@@ -16,7 +16,7 @@
   // keys that never move: backups, this module's index, photos, live feeds, the wallet, cross-save links, settings without a save
   var SKIP = /^yagobi\.(bk\.|park\.|mig|coach\.photo|yphoto\.|cofeed$|fcfeed$|fcstate$|fanclub\.|linkseen\.|shopall)/;
   // families written as careerKey(d, x) = 'yagobi.x.' + career: the suffix is a save id
-  var FAM = ['matches', 'cards', 'scpool', 'training', 'aipc', 'press', 'fanvote', 'signings', 'scworld', 'xcart', 'xdl', 'pval'];
+  var FAM = ['matches', 'cards', 'scpool', 'training', 'aipc', 'press', 'fanvote', 'signings', 'scworld', 'scobs', 'slprof', 'scout', 'slxp', 'desk10', 'slxr', 'slxg', 'xcart', 'xdl', 'pval'];
 
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function log(t) { try { ST.sjLog('park: ' + t); } catch (e) { } }
@@ -42,6 +42,13 @@
 
   // the save id only as a whole key part ('.id', '.id|…', '.club.id', '.id#n'), as in mod-backup
   function part(k, id) {
+    if (k.indexOf('yagobi.scobs.') === 0) return k === 'yagobi.scobs.' + id;
+    if (k.indexOf('yagobi.slprof.') === 0) return k === 'yagobi.slprof.' + id;
+    if (k.indexOf('yagobi.scout.') === 0) return k === 'yagobi.scout.' + id;
+    if (k.indexOf('yagobi.slxp.') === 0) return k === 'yagobi.slxp.' + id;
+    if (k.indexOf('yagobi.desk10.') === 0) return k === 'yagobi.desk10.' + id;
+    if (k.indexOf('yagobi.slxr.') === 0) return k === 'yagobi.slxr.' + id;
+    if (k.indexOf('yagobi.slxg.') === 0) return k === 'yagobi.slxg.' + id;
     for (var i = k.indexOf(id); i > 0; i = k.indexOf(id, i + 1)) { var a = k.charAt(i - 1), z = k.charAt(i + id.length); if ((a === '.' || a === '|') && (z === '' || z === '|' || z === '.' || z === '#')) return true; }
     return false;
   }
@@ -58,7 +65,7 @@
   // park-v2 (12-05): seasons of the save being played that are 2+ seasons old go to the db too, one record per season
   // (id = career + SEP + season). FM loading an older save of that season brings them back the same way as a parked save.
   var SEP = '\u0002';
-  function seaOf(k) { var m = /[|.](\d{4}(?:\/\d{2,4})?)$/.exec(k); return m ? m[1] : ''; }
+  function seaOf(k) { if (/^yagobi\.(scobs|slxp|slxr|slxg|desk10|slprof|scout)\./.test(k)) return ''; var m = /[|.](\d{4}(?:\/\d{2,4})?)$/.exec(k); return m ? m[1] : ''; }
   function oldSeasons(cur, now) {
     if (!cur || !now) return [];
     var by = {};

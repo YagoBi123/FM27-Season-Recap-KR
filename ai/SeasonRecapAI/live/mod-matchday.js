@@ -197,9 +197,9 @@
     var hm = mine2(R, H);
     function mine2(R, H) { var x = H ? R.home : R.away; return x && x.played ? (x.won * 3 + x.drawn) / x.played : null; }
     var cards = [
-      ['오늘 걸린 것', sk ? sk.txt : (odds ? '승리 확률 ' + Math.round(odds.win * 100) + '%' : esc(g.comp || '')), sk ? sk.sub : '', 'gold'],
+      ['오늘 걸린 것', sk ? sk.txt : esc(g.comp || ''), sk ? sk.sub : '', 'gold'],
       ['상대 전적', mt.length ? w + '승 ' + dr + '무 ' + l + '패' : '첫 만남', mt.length ? '지난번 ' + (mt[0].home ? '홈 ' : '원정 ') + mt[0].gf + '-' + mt[0].ga : '야고비 기록 기준', ''],
-      ['승리 확률', odds ? Math.round(odds.win * 100) + '%' : '–', odds ? '무 ' + Math.round(odds.draw * 100) + '% · 패 ' + Math.round(odds.loss * 100) + '% · 유력 ' + esc(odds.score) : '', ''],
+      ['예상 스코어', odds ? esc(odds.score) : '–', odds ? '양 팀의 리그 득실 기준' : '자료 부족', ''],
       (function () { var P = null; try { P = Y.pledge && Y.pledge.state && Y.pledge.state(); } catch (e) { } var c = P && P.cur; if (!c || !c.locked || !c.list || !c.list.length) return null;
         var ok = c.list.filter(function (p) { var g = Y.pledge.prog(p); return g && (g.state === 'ok' || g.state === 'on'); }).length; return ['🤝 감독 공약', '순항 · 달성 ' + ok + ' / ' + c.list.length, c.list.map(function (p) { return p.t; }).join(' · '), '']; })() ||
       [(H ? '홈' : '원정') + ' 성적', hm != null ? num(hm, 2) + '점/경기' : '–', (function () { var x = H ? R.home : R.away; return x && x.played ? x.won + '승 ' + x.drawn + '무 ' + x.lost + '패 · 무실점 ' + (x.cleanSheets || 0) : ''; })(), '']

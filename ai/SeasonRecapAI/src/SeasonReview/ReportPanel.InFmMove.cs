@@ -669,7 +669,8 @@ namespace SeasonReview {
             _ifAsideChanged = aside != _ifAside;
             if (!_ifAsideChanged) return aside;
             _ifAside = aside;
-            if (!aside) { AsideShowAll(); Plugin.L.LogInfo("In-FM (lab): FM tactics/dialog closed, pieces back."); return false; }
+            if (!aside) { AsideShowAll(); ShiftGoalClocks(); Plugin.L.LogInfo("In-FM (lab): FM tactics/dialog closed, pieces back."); return false; }
+            _dlgAsideAt = dlg ? DateTime.UtcNow : DateTime.MinValue;
             if (_activeResize?.Id != "subq") _activeResize?.CancelDrag();
             try { ParkQuick(); } catch (Exception e) { QuickFailure(e); }
             string why = tac ? "FM tactics screen" : "FM dialog";
@@ -686,7 +687,7 @@ namespace SeasonReview {
             try {
                 if (_igObject != null) {
                     if (!AsideHide(_igObject)) HideInFmGoal(why);
-                    else if (_igMode != IgMode.None) DismissInFmGoal();
+                    else if (_igMode != IgMode.None && !dlg) DismissInFmGoal();   // dlg-keep-goal-v1: a short FM dialog only hides it
                 }
             } catch (Exception) { }
             try { if (_barObject != null) HideInFmBar(why); } catch (Exception) { }
@@ -694,7 +695,10 @@ namespace SeasonReview {
             try {
                 if (_scorerObject != null) {
                     if (!AsideHide(_scorerObject)) DestroyScorerDocument(why);
-                    else DismissInFmScorer();   // Also cancel a sliced bind before its first visible frame.
+                    // dlg-keep-goal-v1 (jacob 12-21 NOR 1-2 LEY 62′: FM '전술 변경 확인' popup came up with our goal → GOAL band + scorer
+                    // card gone for good): an FM dialog only hides the card; it comes back on close and still ends at its own time.
+                    // The tactics screen keeps the old rule (cancel, also a sliced bind before its first visible frame).
+                    else if (!dlg) DismissInFmScorer();
                 }
             } catch (Exception) { }
             try { if (_subActive != null) CloseSub(); } catch (Exception e) { FailSub(e); }
@@ -709,6 +713,17 @@ namespace SeasonReview {
             try { if (_pkObject != null) HideInFmPk(why); } catch (Exception) { }
             try { if (_coinObject != null && !AsideHide(_coinObject)) StepAsideInFmCoin(why); else _coinLastTick = DateTime.MinValue; } catch (Exception) { }   // aside-keep-v1
             return true;
+        }
+
+        // dlg-keep-goal-v1b (Fable S-1): FM is paused under its dialog, so the GOAL band / scorer card clocks skip the time it stood open (cap 30 s).
+        private DateTime _dlgAsideAt = DateTime.MinValue;
+        private void ShiftGoalClocks() {
+            if (_dlgAsideAt == DateTime.MinValue) return;
+            var gap = DateTime.UtcNow - _dlgAsideAt; _dlgAsideAt = DateTime.MinValue;
+            if (gap <= TimeSpan.Zero) return; if (gap > TimeSpan.FromSeconds(30)) gap = TimeSpan.FromSeconds(30);
+            static DateTime Sh(DateTime t, TimeSpan g) => t == DateTime.MinValue || t == DateTime.MaxValue ? t : t + g;
+            _igShownAt = Sh(_igShownAt, gap); _scorerShownAt = Sh(_scorerShownAt, gap); _scorerGoalAt = Sh(_scorerGoalAt, gap);
+            _scorerNameAt = Sh(_scorerNameAt, gap); _momentUntil = Sh(_momentUntil, gap);
         }
 
         private bool _moveOn, _moveBroken;
