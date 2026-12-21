@@ -10,6 +10,33 @@ namespace SeasonReview
     // shareable season card that the page script draws.
     internal sealed partial class HtmlRenderer
     {
+        // Also works for scriptless archived reports. Existing ink and type sizes stay with each card.
+        private const string RecapStageStyles = @"
+body[data-recap-stage=scrap] {
+ --venue-back:radial-gradient(#ebc18a60 1px,transparent 1.8px) 0 0/8px 6px,repeating-linear-gradient(128deg,#8e593a 0 3px,#a26840 4px 6px);
+ --venue-edge:#98673d; --venue-paper:repeating-linear-gradient(176deg,#87591c09 0 1px,transparent 1px 5px);
+ --venue-badge:radial-gradient(circle at 6px 6px,#d95641 0 2px,#8f2b1a 3px,transparent 4px);
+}
+body[data-recap-stage=office] {
+ --venue-back:repeating-linear-gradient(177deg,#684532 0 3px,#805336 4px,#775339 6px 8px);
+ --venue-edge:#ab9262; --venue-paper:linear-gradient(117deg,#41605416,transparent 53%);
+ --venue-badge:linear-gradient(#bca066,#987d4e) no-repeat 3px 3px/18px 2px;
+}
+body[data-recap-stage] #ygr3 .rd-0 :is(.rd-grid,.rd-metrics),
+body[data-recap-stage] :is(.season-cards,.troom) { background:var(--venue-back) }
+body[data-recap-stage] #ygr3 .rd-0 :is(.rd-metrics>div,.rd-box),
+body[data-recap-stage] :is(.season-card,.troom-shelf,.page-summary .hero) {
+ border-color:var(--venue-edge); box-shadow:inset 0 2px var(--venue-edge),0 2px 4px #1b110f55; border-radius:3px
+}
+body[data-recap-stage] #ygr3 .rd-0 :is(.rd-metrics>div,.rd-box>h3),
+body[data-recap-stage] .season-cards .season-card {
+ background-image:var(--venue-badge),var(--venue-paper)
+}
+body[data-recap-stage] #ygr3 .rd-4 .rd-box:has(.rd-plate) { border-color:var(--venue-edge); background:var(--venue-back) }
+body[data-recap-stage=scrap] #ygr3 .rd-0 :is(.rd-face,.rd-thumb),
+body[data-recap-stage=scrap] .troom .troom-crest { outline:2px solid #fff8e6; transform:rotate(-3deg) }
+";
+
         private void WriteCareerGraph(StringBuilder h, CareerGraph graph)
         {
             if (graph.Steps.Count == 0) return;
@@ -107,6 +134,10 @@ namespace SeasonReview
         private void WriteTimelineCards(StringBuilder h, CareerTimeline timeline)
         {
             if (timeline.Seasons.Count == 0) return;
+            bool ko = _doc.Language == "ko";
+            if (RecapStage.Automatic && RecapStage.Trail(_doc.Data, ko) is string trail)
+                h.Append("<p class='note' style='white-space:nowrap;overflow:auto'>")
+                    .Append(ko ? "지나온 무대　" : "Stages　").Append(E(trail)).AppendLine("</p>");
             h.AppendLine("<ol class=\"season-cards\">");
             foreach (var card in timeline.Seasons.AsEnumerable().Reverse())
             {

@@ -204,6 +204,7 @@ namespace SeasonReview
                 s.borderBottomRightRadius = new StyleLength(RxUnit(_rxGraphics ? 9f : 3f));
             s.borderTopColor = new StyleColor(Color.Lerp(TitleBg, SeasonGold, .42f));
             Pad(card, pad, RxUnit(A3Loose ? 8f : 4f));
+            if (_a3CoverStage) A3StageCard(card, !string.IsNullOrWhiteSpace(title));
             parent.Add(card);
             if (!string.IsNullOrWhiteSpace(title))
             {

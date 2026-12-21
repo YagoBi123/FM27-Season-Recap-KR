@@ -249,6 +249,10 @@
       img.src = src;
     });
   }
+  function reviewLead(S,key) {
+    const lines=S.recapHeadlines, text=lines?.[key]||(key==='club'&&lines?.story);
+    return typeof text==='string'?text.trim():'';
+  }
   function bookStory(S,key) {
     const chapters=RV_PAGES(S), i=Math.max(0,chapters.findIndex(c => c.key===key));
     const page=chapters[i], st=S.status||{}, me=daLeague(S), done=window.YG.reviewFinal(S);
@@ -379,13 +383,14 @@
       m.footTitle='상대 순위';
       m.foot=games.slice(0,3).map(g=>[g.opp,n(foe(g).pos,'위'),n(foe(g).points,'점'),club(g.logo??foe(g).logo)]);
     }
+    m.conclusion=reviewLead(S,page.key);
     return m;
   }
 
 
   function bookPaint(canvas,m,pics,port) {
     const g=canvas.getContext('2d'), W=canvas.width,H=canvas.height, hero=port?480:336;
-    const paper='#211f1e', ink='#fff4dd', gold='#ffd16f', mint='#77cbb9', muted='#cdbfa9', rule='#524536';
+    const paper=m.venue?.surface||'#211f1e', ink='#fff4dd', gold='#ffd16f', mint='#77cbb9', muted='#cdbfa9', rule=m.venue?.edge||'#524536';
     const serif='Georgia,Gungsuh,Batang,"Malgun Gothic",serif';
     const sans='Pretendard,"Segoe UI","Malgun Gothic",sans-serif';
     const box=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h);};
@@ -432,12 +437,26 @@
       box(x,0,w,h,fade(0,0,0,h,[[0,'#20161269'],[.35,'#20161200'],[.65,'#20161210'],[1,port?'#1c1611':'#17120fc9']]));
     }
     box(0,0,W,3,gold);box(0,H-2,W,2,'#715a32');
+    if (m.venue) {
+      // Keep the original photo and text in place. Add paper corners and a pin in the margin.
+      const v=m.venue, scrap=v.stage==='scrap';
+      box(0,hero-4,W,4,v.edge);
+      box(0,0,13,H,v.back);box(W-13,0,13,H,v.back);
+      if (scrap) {
+        box(W-99,13,86,5,'#f4ead4');box(W-18,13,5,76,'#f4ead4');
+        box(W-99,hero-9,86,5,'#f4ead4');box(W-18,hero-80,5,76,'#f4ead4');
+        dot(W-33,30,9,'#612715');dot(W-34,28,8,v.pin);dot(W-36,26,2,'#ffc99f');
+      } else {
+        box(13,0,2,H,v.edge);box(W-15,0,2,H,v.edge);box(13,hero-6,W-26,2,v.back);
+      }
+    }
     const X=40,dy=port?102:0, q=m.person;
     title('YAGOBI  SPORTS',X,44,183,20,gold);
     box(239,35,1,17,'#93764d');text(m.year+'    '+m.club,258,44,374,17,ink,700);
     text(String(m.i+1).padStart(2,'0')+'   '+m.page.title,X,98+dy,179,19,gold,800);
     text(m.meta,X+194,98+dy,378,16,muted,500);
     title(m.title,X,166+dy,port?852:686,port?58:49);
+    if(m.conclusion)text(m.conclusion,X,(q?220:229)+dy,port?852:682,20,ink,800);
     if(q){
       const y=267+dy;
       badge(q.img,X+29,y,29,q.name,true);
@@ -446,7 +465,7 @@
       box(397,y-24,1,48,rule);title(q.points,421,y,88,52,gold);
       text('공격 포인트',518,y,160,19,ink,700);
     } else {
-      text(m.lead,X,229+dy,682,20,ink,500);
+      if(!m.conclusion)text(m.lead,X,229+dy,682,20,ink,500);
       const y=286+dy, [a,b,c]=m.summary;
       badge(m.crest,X+17,y,17,m.club);
       let x=X+49;
@@ -559,6 +578,7 @@
   }
   function bookShare(S,key,shape) {
     const canvas=document.createElement('canvas'), m=bookStory(S,key), port=shape==='port';
+    if (m.page.key === 'home' || m.page.key === 'honours') m.venue = hooks.recapMaterial?.(S.division,state.data);
     canvas.className='yb-print rc3';canvas.dataset.print=m.page.key;
     canvas.width=port?1080:1280;canvas.height=port?1350:720;
     canvas.setAttribute('role','img');canvas.setAttribute('aria-label',[m.page.title,m.title,m.lead,m.card.title,m.list.title].filter(Boolean).join(' · '));
@@ -1798,8 +1818,10 @@
     state.rvComparedId=cur.id;state.rvComparedCareer=state.rvCareer;
     var st=(S&&S.status)||{},done=window.YG.reviewFinal(S);
     if(S && S.seasonComplete && !done) S=Object.assign({},S,{seasonComplete:false,_rvPending:true});
-    var sig = [cur.id, page, done, state.rvCompare, state.rvGoal, state.rvTimeline, state.daDetail, r3Style(), (S?.table||[]).length, (S?.chart?.rounds||[]).length, d.career, d.club, d.season, state.version, d.gameDate, st.played, st.position, document.documentElement.getAttribute('data-theme') || ''].join('|');
+    var sig = [cur.id, page, S?.division, state.recapDigital ?? d.recapDigital, done, state.rvCompare, state.rvGoal, state.rvTimeline, state.daDetail, r3Style(), (S?.table||[]).length, (S?.chart?.rounds||[]).length, d.career, d.club, d.season, state.version, d.gameDate, st.played, st.position, document.documentElement.getAttribute('data-theme') || ''].join('|');
     if (v.getAttribute('data-sig') === sig && v.firstChild) return;
+    const cover = page === 'home' && !state.rvCompare && !state.daDetail && !state.rvTimeline;
+    hooks.recapStage?.(v, cover && (S?.division || cur.row?.division), d);
     v.setAttribute('data-sig', sig);
     [].forEach.call(document.querySelectorAll('#rsubs .sub'), function (b) { b.classList.toggle('on', b.getAttribute('data-rv') === page); });
     const name=(RV_PAGES(S||d).find(ch=>ch.key===page)||{}).title;
@@ -1904,7 +1926,15 @@
     const body=daPage(S,page);
     v.innerHTML=bar+body.html+bookFooter(page,S);
     const summary=v.querySelector('.da-summary');
-    if(summary){summary.textContent=body.summary||'';summary.title=summary.textContent;}
+    if(summary){
+      // Old archives have no headlines. Never borrow a line from the running season.
+      const lead=reviewLead(S,page);
+      if(lead){
+        summary.classList.add('da-conclusion');
+        summary.textContent=lead;
+      }else if(!S.recapHeadlines)summary.textContent=body.summary||'';
+      summary.title=summary.textContent;
+    }
     // rv-lazy-v1: measure after the browser has laid the chapter out once, not inside the click. The first chapter of a
     //   session also shows its numbers and box frames first and fills the boxes one frame later, so the first style pass
     //   over the new stylesheet and the first table layout land in two frames instead of one long one (7 gate: switch lag).
@@ -2590,6 +2620,8 @@ body.da-open #view-review.da-focus.on{display:flex!important;flex-direction:colu
 #view-review .da-heading{flex:1;gap:16px;white-space:nowrap}
 #view-review .da-heading strong{font-size:1.52em;font-weight:850}
 #view-review .da-summary{font-size:1.08em;border-left:1px solid var(--da-edge);padding-left:16px;color:var(--da-gold);overflow:hidden;text-overflow:ellipsis}
+#view-review .da-summary:empty{display:none}
+#view-review .da-summary.da-conclusion{font-size:max(18px,1.18em);line-height:1.35;font-weight:800;color:var(--da-text);white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
 #view-review .da-heading small{margin-left:auto;color:var(--da-dim);font-size:1em}
 #view-review .da-tools :is(summary,button,select),#view-review .da-foot button,#view-review .da-book button{
  background:var(--da-soft);color:var(--da-text);font-size:inherit;cursor:pointer;display:inline-flex;align-items:center;
@@ -3493,6 +3525,7 @@ html[data-theme=light] :is(.merit-active,.merit-detail) [data-band=B]{--band:#92
   function r3Skip(m,k){ return !!(m.o.off||{})[k]||(k==='bxi'&&m.leaders.length<3); }
   function r3Pages(d,o) {
     const m=r3Model(d,o), art=o.style!=='data', port=o.shape==='port', w=port?1080:1280, h=port?1350:720;
+    const venue=hooks.recapMaterial?.(d.division,state.data);
     const steps=[];
     R3_KEYS.forEach((k,i)=>{
       if(r3Skip(m,k))return;
@@ -3502,6 +3535,7 @@ html[data-theme=light] :is(.merit-active,.merit-detail) [data-band=B]{--band:#92
     return steps.map(([idx,more],i)=>{
       const overlays=r3Images(m,w,h), title=LEGACY_CARD_LABELS[idx-1]+(more?' · 이어서':'');
       const draw=port?r3Portrait:(art?r3Gfx:r3Data);
+      m.venue = idx===1 || idx===7 ? venue : null;
       const body=draw(m,idx,more,i+1,steps.length);
       const base=art?'#091321':'#101215';
       return '<div class="rc-page rc3 '+(port?'port':'land')+' '+(art?'r3-gfx':'r3-data')+'" data-r3="'+R3_KEYS[idx-1]+'"><em>'+esc(title)+'</em><svg class="r3-sheet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+esc(title)+'" viewBox="0 0 '+w+' '+h+'"><rect width="'+w+'" height="'+h+'" fill="'+base+'"/>'+body+'</svg>'+overlays.join('')+'</div>';
@@ -3542,9 +3576,9 @@ html[data-theme=light] :is(.merit-active,.merit-detail) [data-band=B]{--band:#92
     const d=m.d,s=d.status||{},T=list(d.table),me=m.mine||{},S=m.sq,players=S.filter(p=>p.apps>0),allTime=players.filter(p=>p.minutes>0).sort((a,b)=>b.minutes-a.minutes);
     const uid='r3g'+idx+continuation, url=k=>'url(#'+uid+k+')';
     const grad=(id,x,y,v='1',w='1')=>`<linearGradient id="${uid+id}" x2="${v}" y2="${w}"><stop stop-color="${x}"/><stop offset="1" stop-color="${y}"/></linearGradient>`;
-    const defs='<defs>'+grad('back','#13263c','#070f1c')+grad('panel','#172c44','#0e1e32')+grad('light','#ffe4a8','#e5ac4f','1','.3')+grad('field','#124650','#0b2537','0','1')+grad('hero','#081422','#244662','1','.3')+grad('plate','#ffe5a5','#c99343')+'</defs>';
+    const defs='<defs>'+grad('back',m.venue?.back||'#13263c',m.venue?.surface||'#070f1c')+grad('panel',m.venue?.surface||'#172c44',m.venue?.surface||'#0e1e32')+grad('light','#ffe4a8','#e5ac4f','1','.3')+grad('field','#124650','#0b2537','0','1')+grad('hero','#081422','#244662','1','.3')+grad('plate','#ffe5a5','#c99343')+'</defs>';
     const block=(x,y,w,h,b)=>`<g data-block="${x} ${y} ${w} ${h}">${b}</g>`;
-    const card=(x,y,w,h,b,c=url('panel'))=>block(x,y,w,h,rect(x,y,w,h,c,14,'#2a4159')+b);
+    const card=(x,y,w,h,b,c=url('panel'))=>block(x,y,w,h,rect(x,y,w,h,c,m.venue?3:14,m.venue?.edge||'#2a4159')+(m.venue?circle(x+7,y+7,3,m.venue.pin):'')+b);
     const hd=(x,y,t,hint='',r=0)=>rect(x,y-15,4,17,gold,1.5)+text(x+13,y,t,19,white,800,'start',r?r-x-136:0)+(hint?text(r,y,hint,14,silver,500,'end',153):'');
     const initials=s=>{ let v=String(s||'–').trim(); try { v=v.normalize('NFD').replace(/[\u0300-\u036f\u02b0-\u02ff\u00a8\u00b4\u00b8]/g,'').normalize('NFC'); } catch (e) { } return v.split(/\s+/).slice(0,2).map(t=>Array.from(t)[0]).join('').toUpperCase(); };   // dia-font-v1: 'Šeško' → S, so two letters stay
     const surname=p=>p&&p.name?String(p.name).trim().split(/\s+/).pop():'–';
@@ -3842,7 +3876,7 @@ html[data-theme=light] :is(.merit-active,.merit-detail) [data-band=B]{--band:#92
   }
 
   function r3Data(m, idx, continuation, no, total) {
-    const bg='#101215',panel='#191c20',head='#26292e',h2='#1e2126',line='#363a40',row='#1e2125',light='#f2f3f5',txt='#dce0e6',mut='#aab1bc',dim='#919aa6',gold='#f3cb6b',wg='#38332a',green='#77daa4',red='#ff9390',pos='#1d332b',neg='#372427',gb='#243e33',barbg='#363b42',steel='#8b99aa',sep='#30343a',thin='#2a2e33';
+    const bg=m.venue?.back||'#101215',panel=m.venue?.surface||'#191c20',head='#26292e',h2='#1e2126',line=m.venue?.edge||'#363a40',row='#1e2125',light='#f2f3f5',txt='#dce0e6',mut='#aab1bc',dim='#919aa6',gold='#f3cb6b',wg='#38332a',green='#77daa4',red='#ff9390',pos='#1d332b',neg='#372427',gb='#243e33',barbg='#363b42',steel='#8b99aa',sep='#30343a',thin='#2a2e33';
     const L=18,R=1262,Y=103,B=683,W=1244,H=580,gutter=10;
     const rep=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join(''),map=(a,f)=>a.map(f).join(''),sum=(a,k)=>a.reduce((t,p)=>t+value(typeof k==='function'?k(p):p[k]),0),fmt=v=>typeof v==='number'?v.toLocaleString('en-US'):v;
     const rr=(x,y,w,h,c,r=0,stroke='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}" ${stroke?`stroke="${stroke}" stroke-width="1"`:''}/>`,ln=(x,y,X,Y,c=line,w=1,e='')=>`<line x1="${x}" y1="${y}" x2="${X}" y2="${Y}" stroke="${c}" stroke-width="${w}" ${e}/>`,ci=(x,y,r,c,sc='',w=1)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" ${sc?`stroke="${sc}" stroke-width="${w}"`:''}/>`,pa=(d,c,sc='',w=1)=>`<path d="${d}" fill="${c}" ${sc?`stroke="${sc}" stroke-width="${w}"`:''}/>`;
@@ -4160,8 +4194,8 @@ html[data-theme=light] :is(.merit-active,.merit-detail) [data-band=B]{--band:#92
   function r3Portrait(m,idx,cont,no,total) {
     const {d,o,sq,mine,xi,fm,yg,mvp}=m, data=o.style==='data', c=data?'#f2ca68':'#ffce72',
       white='#f1f5fb',mut=data?'#b3bac5':'#b3c7df',gr=data?'#83d5a6':'#6be2c6',bad='#ff9794',
-      bg=data?'#101215':'#091321',pane=data?'#1a1d21':'#12253b',soft=data?'#212429':'#192f49',
-      edge=data?'#373b41':'#2c435e',hi=data?'#3b3529':'#413a2c',radius=data?3:16;
+      bg=m.venue?.back||(data?'#101215':'#091321'),pane=m.venue?.surface||(data?'#1a1d21':'#12253b'),soft=data?'#212429':'#192f49',
+      edge=m.venue?.edge||(data?'#373b41':'#2c435e'),hi=data?'#3b3529':'#413a2c',radius=m.venue||data?3:16;
     const items=(a,f)=>a.map(f).join(''), valid=v=>v!=null&&v!==''&&isFinite(+v),
       nv=(v,k='')=>valid(v)?(+v).toLocaleString('en-US')+k:'–',
       rect=(x,y,w,h,f,r=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}"/>`,

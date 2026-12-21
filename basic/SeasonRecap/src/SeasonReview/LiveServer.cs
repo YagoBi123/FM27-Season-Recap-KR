@@ -253,6 +253,13 @@ namespace SeasonReview
                         return;
                     }
                     if (method == "GET" && path == "/api/infm/perf") { Send(stream, 200, "application/json; charset=utf-8", InFmPerf.Json); return; }
+                    if (method == "POST" && path == "/api/recap-stage")
+                    {
+                        bool valid = target == path + "?on=1" || target == path + "?on=0";
+                        bool ok = valid && RecapStage.SetAutomatic(target == path + "?on=1");
+                        Send(stream, ok ? 200 : 400, "application/json", ok ? "{\"ok\":true}" : "{\"ok\":false}");
+                        return;
+                    }
                     if (path == "/api/infm/config")
                     {
                         if (string.IsNullOrEmpty(InFmCfg.ConfigFolder)) InFmCfg.ConfigFolder = BepInEx.Paths.ConfigPath;

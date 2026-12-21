@@ -216,7 +216,17 @@ namespace SeasonReview
             foreach (var b in group.Blocks.OrderBy(b => b.Source is Subheading ? 0 :
                 b.Source is Facts or Table ? 1 : 2))
             {
-                if (b.Source is Subheading) { Heading(rows[b.Start].Text); continue; }
+                if (b.Source is Subheading heading)
+                {
+                    Heading(rows[b.Start].Text);
+                    if (!string.IsNullOrEmpty(heading.Conclusion))
+                    {
+                        var lead = DenseLabel(heading.Conclusion, 18f, TextColor, true);
+                        Pad(lead, 4f, 4f);
+                        card.Add(lead);
+                    }
+                    continue;
+                }
                 if (b.Source is Table t && AddLeagueOrExpiry(card, t, rows, b)) continue;
                 // Keep questions and answers together, and episodes/posts in source order.
                 // Only the title or documentary highlight is outside the fold.

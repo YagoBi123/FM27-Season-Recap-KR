@@ -76,6 +76,7 @@ namespace SeasonReview
                     s.backgroundColor = new StyleColor(hero ? Color.Lerp(TitleBg, SeasonGold, .09f) : TitleBg);
                     s.borderTopWidth = new StyleFloat(RxUnit(1f));
                     s.borderTopColor = new StyleColor(Color.Lerp(TitleBg, SeasonGold, hero ? .8f : .35f));
+                    if (_a3CoverStage) A3StageCard(tile, false);
                     if (hero) { A3Mark(tile); A3Decorate(tile, -1, true); }
                     Pad(tile, RxUnit(A3Pad), RxUnit(3f));
                     if (k == shown.Length)

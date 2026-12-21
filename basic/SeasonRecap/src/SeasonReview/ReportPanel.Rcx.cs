@@ -302,6 +302,7 @@ namespace SeasonReview
 
         private void A3Archive(VisualElement page)
         {
+            A3CareerStage(page);
             // Standalone reports can contain snapshots without any external report files.
             var past = Rx.Data.PastSeasons.Where(s => A3Layout.Known(s.Season) &&
                     s.Season != Rx.Data.Season && s.Played > 0)
@@ -356,6 +357,7 @@ namespace SeasonReview
             // Details stay inside the current stage. Never expose the projected rail.
             Rx = RecapRcx.For(model, _recapStrings);
             if (Rx == null) return false;
+            _a3Venue = RecapStage.Automatic ? RecapStage.FromDivision(Rx.Data.Division) ?? RecapStage.Digital : null;
             _pageIndex = 0;
             _rxRoute = RxNavigate;
             // Basic artwork readiness and the single-page PNG crop share this body.
