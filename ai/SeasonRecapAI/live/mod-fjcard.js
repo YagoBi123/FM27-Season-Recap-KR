@@ -1,4 +1,4 @@
-/* 득점 카드 · 경기 최우수 선수. R7 full and FjCard v2 are the same model.
+/* 득점 카드 · 경기 최우수 선수. SCE1 uses the same v2 goal on both surfaces.
    Keep calm, the goal queue, the legacy chart API and match reports independent.
    No extra module or asset request during startup. */
 (function () {
@@ -95,7 +95,7 @@
   }
   function fjAssistName(raw) {
     const name=cn(fjName(raw)||'');
-    return /^[?？—–-]+$/.test(name)?'':name;
+    return /[?？…]|\.\.\.|^(unknown|null|none|undefined|N\/A|미상|도움|없음|[-—–]+)$/i.test(name)?'':name;
   }
   function fjOne(list, key, name, id) {
     var found = null;
@@ -462,7 +462,7 @@
     if (stakes && !rank.cup && own && (own.ours || own.n===cn(player))) {
       const x=stakes.facts;
       const id=assist?'a':'g', base=stakes.record.league?.[id]?.[assist?x.ast:x.scorer];
-      stakes.leaders[id]=sm2Leader(d,source,rows,own,assist,assist?x.a:x.g,assist?stakes.seasonA:stakes.season,base);
+      stakes.leaders[id]=sm2Leader(d,source,rows,own,assist,assist?x.a:x.g,assist?stakes.seasonA:stakes.season,base,stakes);
     }
     const top=rows.slice(0,assist?1:3);
     if (own && !top.includes(own)) top.push(own);
@@ -473,7 +473,7 @@
     return result;
   }
 
-  function r7Team(d,sh,a,total,m) {
+  function r7Team(d,sh,a,total,m,facts) {
     const mh=sh.side==='h', live=mh?m.hMen:m.aMen;
     const us=r7Count(mh?sh.hs:sh.as);
     const men=Array.isArray(live) && us!=null && r7Count(mh?m.hs:m.as)===us &&
@@ -482,11 +482,14 @@
     // complete pre-match squad when all our released goals have been attributed.
     const rows=[];
     let accounted=total-r7Count(a.p.goals);
+    // A verified teammate goal may precede its roster update.
+    const scored=facts && facts.teamGoals.length===us-accounted && facts.teamGoals.every(Boolean)?new Map():null;
+    if (scored) for (const name of facts.teamGoals) scored.set(name,(scored.get(name)||0)+1);
     for (const q of a.sq) {
       if (!q || !q.name || q.loanedOut) continue;
       const n=cn(q.name), g=r7Count(q.goals);
       if (g==null) return null;
-      const p=fjOne(men,'name',n,q.id), extra=p && r7Count(p.goals);
+      const p=fjOne(men,'name',n,q.id), extra=scored && n!==a.k?(scored.get(n) || 0):p && r7Count(p.goals);
       if (n!==a.k && extra!=null) accounted+=extra;
       rows.push({n,id:q.id,was:g,apps:r7Count(q.apps),v:n===a.k?total:g+(extra ?? 0),extra});
     }
@@ -503,7 +506,7 @@
     const v=r7Number(raw);
     return v>0 && v<=10 ? v : null;
   }
-  function r7History(d,sh,a,m,team,total,today,card,graph,liveRating,liveXg) {
+  function r7History(d,sh,a,m,team,total,today,card,graph,liveRating,liveXg,columns) {
     const I=sh.fjIn, h=H(), perf=h.perfAll || Y.perfAll, store=h.mcStore || Y.mcStore;
     const date=fjDay(m.date) || fjDay(String(sh.mid || '').split('|')[0]) || fjDay(d.gameDate);
     const opp=cn(I.opp || (sh.side==='h'?sh.away:sh.home));
@@ -570,7 +573,7 @@
     }
     history.sort((x,y)=>x.day.localeCompare(y.day));
     const apps=r7Count(a.p.apps);
-    if (sum>total-today || (apps!=null && played>apps)) return;
+    if (sum>total-today || (apps!=null && played>apps) || (played===apps && sum!==total-today)) return;
     const recent=[];
     for (let i=history.length-1;i>=0 && recent.length<4;i--) {
       const item=history[i];
@@ -587,8 +590,13 @@
     // perfTick's ps.r is an estimate from season averages. Only count measured match ratings.
     // Look back four appearances, not four non-empty ratings. Do not borrow a sixth game.
     const ratings=[];
+    function reading(p,g,xg) {
+      const sh=r7Count(p?.shots);
+      return {g,sh:sh!=null && sh<=200 && (g==null || sh>=g)?sh:null,
+        xg:xg!=null && xg<=200?xg:null,r:r7Rating(p?.rating)};
+    }
     // With no performance ledger yet, the match archive alone can still supply actual ratings.
-    // Do not synthesize any goals, form or xG history from this fallback.
+    // Preserve the legacy graph contract. The table can use full archive rows.
     if (!games.length && d.season && fixtures.size) {
       let seen=0;
       for (const key of [...fixtures.keys()].sort().reverse()) {
@@ -596,17 +604,18 @@
         const player=fjOne(fixtures.get(key),'name',a.k,a.p.id);
         if (!player) continue;
         seen++;
+        columns.unshift(reading(player,r7Count(player.goals),r7Number(player.xg)));
         const rt=r7Rating(player.rating);
         if (rt!=null) ratings.unshift(rt);
       }
     }
     for (const game of measured) {
       const key=game.day+'|'+game.opp;
-      if (!game.opp || incomplete.has(key)) continue;
-      const player=fjOne(fixtures.get(key),'name',a.k,a.p.id);
-      if (!player || (player.goals!=null && r7Count(player.goals)!==game.g)) continue;
-      const rt=r7Rating(player.rating);
-      if (rt!=null) ratings.push(rt);
+      // Keep the columns aligned by fixture, even with a missing shot or rating.
+      const player=game.opp && !incomplete.has(key)?fjOne(fixtures.get(key),'name',a.k,a.p.id):null;
+      const sample=reading(player?.goals!=null && r7Count(player.goals)!==game.g?null:player,game.g,game.xg);
+      columns.push(sample);
+      if (sample.r!=null) ratings.push(sample.r);
     }
     if (liveRating!=null) ratings.push(liveRating);
     if (ratings.length>=3) graph.ratings=ratings;
@@ -823,11 +832,12 @@
     const second=/(second|2nd|후반|^2h$)/i.test(period) && !/extra|연장|break|interval/i.test(period);
     const late=second && /^(8[5-9]|90(?:\+\d+)?)$/.test(minute) && (ahead || equal);
     const score=hs+'–'+away, before=(home?hs-1:hs)+'–'+(home?away:away-1);
+    const allTimes=goals.every(e=>e.min)?goals.map(e=>e.min+'′').join(' '):'';
     const why=equal?'동점':!prior?'선제':reversal?'역전':'앞서가는 골';
     return {scorer,ast,g,a,ours,minute,score,before,late,reversal,why,lead:sm2Lead(d,m,home,events,theirs),
       teamGoals:events.filter(e=>!e.og && e.p!==scorer).map(e=>e.p),
-      freeKick:(last.kind || fjKind(I.goalType))==='프리킥',
-      times:goals.every(e=>e.min) && g<=6 ? goals.map(e=>e.min+'′').join(' ') : '',
+      shot:last.kind,freeKick:(last.kind || fjKind(I.goalType))==='프리킥',
+      allTimes,times:g<=6?allTimes:'',
       kind:g===3 && goals[0].kind && goals.every(e=>e.kind===goals[0].kind) ? goals[0].kind : '',
       scorerA:events.filter(e=>e.a===scorer).length, helperG:ast?events.filter(e=>e.p===ast).length:0,
       pair:passes.filter(e=>e.p===scorer).length};
@@ -836,7 +846,7 @@
     if (!d || !sh?.fjIn) return null;
     const I=sh.fjIn, m=fjMatch(d,sh);
     const key=[sh.mid,sh.review,sh.side,sh.hs,sh.as,sh.min,sh.var,sh.old,sh.og,sh.replay,sh.shootout,!!sh.smSkip,!!sh.smDelta,
-      I.who,I.ast,I.ambiguous,I.tdy,I.tdyA,I.lg,m.hs,m.as,m.replay,m.period,m.mscore,m.done,m.var,
+      I.who,I.ast,I.ambiguous,I.tdy,I.tdyA,I.lg,I.goalType,I.foot,I.sh,I.xg,I.r,m.mineHome,m.hs,m.as,m.replay,m.period,m.mscore,m.done,m.var,
       m.hInc?.length,m.aInc?.length,d.stats?.date,d.stats?.league?.length].join('|');
     const old=sm2Frames.get(sh);
     // Frozen web frames have a host revision. The wire producer can edit a list
@@ -923,7 +933,7 @@
   }
   // Only a current, scoped leaderboard can supply the result. Keep its actual
   // runner-up before ast-rank-v1 trims the assist list. Never add scoring twice.
-  function sm2Leader(d,b,rows,me,assist,today,season,base) {
+  function sm2Leader(d,b,rows,me,assist,today,season,base,stakes) {
     const day=fjDay(d.liveMatch?.match?.date || d.gameDate), date=fjDay(b?.date || d.stats?.date);
     if (!me || !today || !day || date!==day || b.kept || b.preMatch || b.lb || b.live===false ||
         !fjCount(season) || me.v<today || me.v>season || rows.length<2 ||
@@ -931,6 +941,7 @@
     const before=1+rows.filter(r=>r!==me && r.v>=me.v).length;
     const after=1+rows.filter(r=>r.v>me.v).length;
     const jump=before-after;
+    if (!assist && jump>0) stakes.moved=true;
     const other=rows.find(r=>r!==me);
     if (!other || !other.v || me.v<other.v || me.v-other.v>1) return jump>=3 ? {jump,after} : null;
     const tie=me.v===other.v;
@@ -1002,8 +1013,8 @@
       assistTag:first.assist?first.label:next?.assist && first.word?next.label:'',assistLead:first.assist,
       who:ln(player).toUpperCase(),number:shirtNo(d,sh,player),minute,g,a};
   }
-  function sm2Stamp(sh,moment) {
-    const key=[sh.mid,sh.side,sh.hs,sh.as,sh.review].join('|'), value=JSON.stringify(moment);
+  function sm2Stamp(sh,moment,how) {
+    const key=[sh.mid,sh.side,sh.hs,sh.as,sh.review].join('|'), value=JSON.stringify([moment,how,sh.fjIn.ast]);
     const old=sm2Stamps.get(key);
     if (old && old.value===value) return old.at;
     const at=Math.max(Date.now(),(old?.at||0)+1);
@@ -1017,8 +1028,111 @@
     return f.moment===undefined ? goalModel(d,sh)?.moment || null : f.moment;
   }
 
-  function goalModel(d,sh,cache=null) {
-    const frame=sm2Frame(d,sh);
+  // SCE1. One presentation for the web card and the v2 DLL. Preserve the old
+  // payload and its height for older readers. Table cells are built on demand.
+  function easyLeague(card) {
+    const rows=card.rank?.cup ? [] : list(card.rank?.g);
+    const me=rows.find(r=>r.me && /^=?[1-9]\d*$/.test(r.rk) && r.v>0);
+    const first=rows[0];
+    const label=r=>String(r.rk).replace(/^=/,'공동 ')+'위';
+    if (me?.lb && me.v<=card.wm) return {place:label(me),sub:'경기 전 순위'};
+    if (!me || !first || !/^=?1$/.test(first.rk) || first.v<me.v || me.v>card.wm) return {};
+    const place=label(me), gap=first.v-me.v;
+    const sub=gap?'1위와 '+gap+'골 차':rows[1] && rows[1].v<me.v?'2위와 '+(me.v-rows[1].v)+'골 차':'';
+    const left=me.v===card.wm?'시즌 ':'리그 ';
+    const race=!fjName(first.n) || /[?？]/.test(first.n)?null:{
+      left:left+me.v+'골',right:'득점왕 '+label(first)+' '+ln(first.n)+' '+first.v+'골',pct:me.v/first.v
+    };
+    return {place,sub,gap,race,goals:me.v};
+  }
+
+  function easyGoal(d,sh,card,frame,team,apps,graph,history,extra,verified) {
+    const I=sh.fjIn, f=frame?.facts, proof=frame?.proof;
+    const score=card.score, ours=sh.side==='h'?score.hs:score.as, theirs=sh.side==='h'?score.as:score.hs;
+    const total=card.wm, today=f?.g ?? r7Count(I.tdy);
+    const name=cn(I.who), minute=f?.minute || sm2Time(score.min);
+    const kind=f?.shot || fjKind(extra.kind) || fjKind(I.goalType) || fjKind(I.foot) || fjKind(card.polish?.detail?.split(' · ')[0]);
+    const helper=f?.ast ?? sm2Name(d,I.ast);
+    const ast=helper===cn(score.home) || helper===cn(score.away)?'':helper;
+    const how=[[minute && minute+'′',kind].filter(Boolean).join(' '),
+      ast && ast!==name ? '도움 '+ln(ast) : ''].filter(Boolean).join(' · ');
+    const multi=today>=2, hat=multi && today>=3;
+    const word=today===2?'멀티골':today===3?'해트트릭':today===4?'포트트릭':'다득점';
+    // Only SM2 can certify all of today's incidents. A roster delta has no times.
+    const ribbon=f && multi ? '⚽'.repeat(Math.min(today,4))+' '+word+(f.allTimes?' · 오늘 '+f.allTimes:'') : '';
+    const league=easyLeague(card), rank=team?(team.tied?'공동 ':'')+team.pos+'위':'';
+    const rival=team?.top.find(q=>!q.me && q.pos===2) || team?.top.find(q=>!q.me);
+    const next=!rival || /[?？]/.test(rival.n)?'':rival.pos===team.pos?ln(rival.n)+' · 동률':
+      rival.pos+'위 '+ln(rival.n)+' '+rival.v+'골';
+    const run=(extra.checkedStreak && extra.streak) || proof?.record.player?.goals || verified?.run;
+    const career=proof?.record.clubGoals;
+    const clubGoals=career!=null && extra.clubGoals!=null && career!==extra.clubGoals?null:career ?? extra.clubGoals;
+    const state=ours===1 && !theirs?'선제골':ours===theirs?'동점골':
+      ours===theirs+1 ? (f?.reversal?'역전골':'앞서가는 골') : ours>theirs?'추가골':'추격골';
+    const tags=[state];
+    const season=total!=null?'시즌 '+total+'호 골':'';
+    const leader=proof?.leaders.g?.label;
+    // The SM2 broadcast can feature assists or a club record. The one-line
+    // goal record has its own priority, using the same evidence as SM2.
+    let record;
+    // The ribbon already names a plain hat-trick; then the record line tells the next fact.
+    if (f && hat && (f.kind || !ribbon)) record=(f.kind?f.kind+' ':'')+word;
+    else if (f?.late) record='극장골';
+    else if (f?.reversal) record='역전골';
+    else if ([10,15,20,30].includes(total)) record=season;
+    else if ([50,100].includes(clubGoals)) record='구단 통산 '+clubGoals+'골';
+    else if (leader) record='리그 '+leader;
+    else if (run>1 && run<=(clubGoals ?? total)) record=run+'경기 연속골';
+    else if (total===1) record='시즌 첫 골';
+    else if (today===1 && extra.vsOpp===0) record='이 팀 상대 첫 골';
+    else if (proof?.moved && league.place) record='리그 득점 '+league.place+'로 ▲';
+    else record=season || state;
+
+    const form=list(card.form).slice(-4);
+    const sum=form.reduce((v,g)=>v+g,0);
+    if (form.length>=3 && sum>today && sum!==total && !record.includes('연속골'))
+      tags.push(form.length+'경기 '+sum+'골');
+    const games=apps==null?null:apps+1, avg=games && total!=null?(total/games).toFixed(2):'';
+    // A metric belongs either to the record or to a tile. Keep the event
+    // clock and the complete scoring timeline even when the minutes coincide.
+    const seasonTile=season && record===season && avg
+      ? {label:'시즌 경기당 골',value:avg,sub:games+'경기 출전'}
+      : {label:'시즌 골',value:total==null?'—':String(total),sub:avg?games+'경기 · 경기당 '+avg:''};
+    if (record===season && !avg) record=[10,15,20,30].includes(total)?'시즌 득점 이정표 달성':'시즌 득점 추가';
+    if (record===season && season && ![10,15,20,30].includes(total) && team?.pos===1)
+      record+=team.tied?' · 팀 득점 공동 선두':' · 팀 득점 선두';
+    const tiles=[seasonTile,{label:'팀 득점',value:rank || '—',sub:next}];
+    if (multi) {
+      const parts=[];
+      if (graph.shots!=null) parts.push('슈팅 '+graph.shots);
+      if (graph.xg!=null) parts.push('xG '+graph.xg.toFixed(2));
+      if (graph.rate!=null) parts.push('평점 '+graph.rate.toFixed(1));
+      tiles.push({label:'오늘',value:today+'골',sub:parts.join(' · ')});
+    } else if (league.place && record.startsWith('리그 득점 ') && league.race) {
+      tiles.push({label:league.gap?'득점왕까지':'리그 골',value:league.gap?league.gap+'골 차':league.goals+'골',
+        sub:league.gap?league.race.right.replace('득점왕 ',''):league.sub});
+    } else tiles.push({label:'리그 득점',value:league.place || '—',sub:league.sub || ''});
+    history.push({g:today,sh:graph.shots??null,xg:graph.xg??null,r:graph.rate??null});
+    return {name,number:shirtNo(d,sh,name),how,tags,ribbon,record,tiles,matches:history,race:league.race || null};
+  }
+
+  // No season baseline yet. A released, unambiguous own-team goal can
+  // still show its incident without manufacturing totals or a v2 packet.
+  function easySparseGoal(d,sh) {
+    if (!d || !sh?.fjIn || sh.var || sh.old || sh.replay || sh.shootout || sh.og || sh.fjIn.ambiguous ||
+        !['h','a'].includes(sh.side) || r7Count(sh.hs)==null || r7Count(sh.as)==null ||
+        !r7Count(sh.side==='h'?sh.hs:sh.as) || !fjName(sh.home) || !fjName(sh.away)) return null;
+    const frame=sm2Frame(d,sh), m=fjMatch(d,sh);
+    sh=sm2Envelope(sh,frame);
+    const who=sm2Name(d,sh.fjIn.who);
+    if (!who) return null;
+    const card={score:{home:sh.home,away:sh.away,hs:+sh.hs,as:+sh.as,side:sh.side,
+      min:sm2Time(sh.min),comp:fjName(m.comp)||fjName(sh.comp)||'경기'},who:{faceKey:who},wm:null};
+    card.easy=easyGoal(d,sh,card,frame,null,null,{},[],{});
+    return card;
+  }
+
+  function goalModel(d,sh,cache=null,frame=sm2Frame(d,sh)) {
     // The centre and the ribbon consume the same frozen evidence. Reuse the
     // graphs too until the host supplies a fresh frame for a correction.
     if (sh?.smFrozen && frame?.card && !cache) return {...frame.card,score:{...frame.card.score}};
@@ -1033,13 +1147,15 @@
     const total=was+today, apps=r7Count(p.apps);
     if (!fjCount(total)) return null;
     const m=fjMatch(d,sh);
+    if ((typeof m.mineHome==='boolean' && m.mineHome!==(sh.side==='h')) ||
+        (cn(d.club) && cn(sh.side==='a'?sh.home:sh.away)===cn(d.club))) return null;
     // Only supplement the frozen envelope from the same released score, team and scorer.
     const live=m.replay!==true && m.replay!=='True' && r7Count(m.hs)===hs && r7Count(m.as)===away
       ? fjOne(sh.side==='h'?m.hMen:m.aMen,'name',k,p.id) : null;
     const rating=r7Rating(I.r) ?? r7Rating(live?.rating);
     const xg=r7Number(I.xg) ?? r7Number(live?.xg), shots=r7Count(I.sh) ?? r7Count(live?.shots);
     const onTarget=r7Count(live?.onTarget), touches=r7Count(live?.touches);
-    const team=r7Team(d,sh,a,total,m), tags=[];
+    const team=r7Team(d,sh,a,total,m,frame?.facts), tags=[];
     if (fjName(sh.mean)) tags.push({t:sh.mean,b:false});
     const tiles=[{label:'이번 시즌 전체',value:String(total),unit:'호골',hl:true,
       sub:apps==null?'오늘 '+today+'골':(apps+1)+'경기 출전'}];
@@ -1050,7 +1166,7 @@
     const col=String((sh.side==='h'?m.hcol:m.acol) || sh.col || d.color || '').replace(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/,(_,r,g,b)=>'#'+((1<<24)+(r<<16)+(g<<8)+ +b).toString(16).slice(1));
     const pick=H().pick || Y.fjPick, pk=pick && pick();
     const card={v:2,col:/^#[0-9a-f]{6}$/i.test(col)?col:'#1b5ce6',
-      score:{home:sh.home,away:sh.away,hs,as:away,min:goalMinute(sh),side:sh.side,comp:fjName(m.comp)?H().gwCompNm?.(m.comp)||(compKey(a.cx.cm)===compKey(m.comp)?a.cx.cm:m.comp):fjName(sh.comp)||a.cx.cm||'경기'},
+      score:{home:sh.home,away:sh.away,hs,as:away,min:sm2Time(sh.min) || frame?.facts?.minute || '',side:sh.side,comp:fjName(m.comp)?H().gwCompNm?.(m.comp)||(compKey(a.cx.cm)===compKey(m.comp)?a.cx.cm:m.comp):fjName(sh.comp)||a.cx.cm||'경기'},
       who:{first:fn(I.who),last:ln(I.who).toUpperCase(),faceKey:fjName(I.faceName) || fjName(p.name) || k,pick:!!pk && cn(pk.name)===k},
       wm:total,tags,tiles,form:[today]};
     const ast=fjAssistName(I.ast);
@@ -1112,8 +1228,9 @@
     if (passes>0 && passes<=999 && passesOk!=null && passesOk<=passes) { graph.passes=passes; graph.passesOk=passesOk; }
     if (keyPasses!=null && keyPasses<=99) graph.keyPasses=keyPasses;
     if (rating!=null) graph.rate=rating;
+    const history=[];
     let verified;
-    try { verified=r7History(d,sh,a,m,team,total,today,card,graph,rating,xg); } catch (_) { /* retain the live figures */ }
+    try { verified=r7History(d,sh,a,m,team,total,today,card,graph,rating,xg,history); } catch (_) { /* retain the live figures */ }
     let extra=cache && cache.extra;
     if (!extra) try {
       const pre=a.pre || H().loadJson?.('yagobi.fj.pre',null);
@@ -1121,12 +1238,18 @@
       extra=fjExtra(d,sh,a,{sea:{g:total}});
     } catch (_) { /* recent records can still establish the form and streak */ }
     r7Polish(d,sh,a,m,card,graph,extra || {},apps,xg,verified);
-    if (stakes) frame.moment=sm2Choose(d,sh,frame.facts,card,extra,verified,stakes);
+    if (stakes) {
+      frame.moment=sm2Choose(d,sh,frame.facts,card,extra,verified,stakes);
+      frame.proof=stakes;
+    }
     card.moment=frame?.moment || null;
-    if (frame?.facts) card.momentAt=sm2Stamp(sh,card.moment);
-    // Wire size is validated by FjData.Valid. Only goal() returns the rendered A height.
+    card.easy=easyGoal(d,sh,card,frame,team,apps,graph,history,extra || {},verified);
+    if (frame?.facts) card.momentAt=sm2Stamp(sh,card.moment,card.easy.how);
+    // The compatibility height is part of FjData.Valid. goal() sizes the compact UI.
     card.h=216+(card.ast?32:0)+(card.graphs?100:56);
-    if (sh.smFrozen && frame?.facts && !cache) frame.card=card;
+    // The local web renderer can reuse this exact goal revision. Unfrozen
+    // wire requests still recompute, so a delayed stat fill is never lost.
+    if (frame) frame.card=card;
     return card;
   }
   function fjUnits(t) { return String(t).replace(/[^\x00-\x7f]/g,'xx').length; }
@@ -1264,5 +1387,256 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
       + side + tr + '</div></div>';
   }
   function foldOn() { if (Y.__fjmx) return; Y.__fjmx = 1; document.addEventListener('click', function (e) { var t = e.target && e.target.closest && e.target.closest('[data-fjmx]'); if (!t) return; var c = t.closest('.fjm'); if (!c) return; e.preventDefault(); e.stopPropagation(); var f = !c.classList.contains('fold'); try { localStorage.setItem('yagobi.fj.momfold', f ? '1' : '0'); } catch (er) { } [].forEach.call(document.querySelectorAll('.fjm'), function (x) { x.classList.toggle('fold', f); var b = x.querySelector('.fjm-x'); if (b) b.textContent = f ? '\u25BE' : '\u2715'; }); }, true); }
-  Y.mods = Y.mods || {}; Y.mods.fjcard = { moment, goalModel, data, mom, _leaders: leaders, _milestone: milestone };
+  // The released goal frame is also the web card. Nothing is mounted or
+  // registered by the feed, which can use goalModel in a DOM-free worker.
+  const easyCSS = `
+.fj-easy{--bg:#161616;--head:#101010;--cell:#2e2e2e;--fg:#f7f7f7;--dim:#c8c8c8;--line:#393939;--gold:#f2b84b;
+ position:relative;display:block;width:min(520px,100vw);background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:7px;
+ font:600 14px/1.25 Pretendard,"Segoe UI","Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums;text-align:left;user-select:none}
+.fj-easy[data-skin=a]{--bg:#101e33;--head:#0d1a2e;--cell:#172c46;--fg:#f6f9ff;--dim:#bdcee3;--line:#3d526d;--gold:#ffce59}
+.fj-easy[data-skin=b]{--bg:#f9fbfc;--head:#f2f7f7;--cell:#e3f0ee;--fg:#0c2944;--dim:#405b70;--line:#bdd1d4;--gold:#065d5b}
+.fj-easy[data-skin=c]{--bg:#1b1839;--head:#241f49;--cell:#2d2755;--fg:#fcfaff;--dim:#d0cbef;--line:#514879;--gold:#cefa69}
+.fj-easy[data-skin=d]{--bg:#063831;--head:#0e463f;--cell:#063831;--fg:#f6fffc;--dim:#c0ddd6;--line:#316259;--gold:#83f4cf}
+.fj-easy[data-skin=e]{--bg:#f3ddbc;--head:#f3ddbc;--cell:#f3ddbc;--fg:#271e18;--dim:#614630;--line:#bea17c;--gold:#a22a1b}
+.fj-easy[data-skin=f]{--bg:#1e2424;--head:#101514;--cell:#101514;--fg:#fff8e8;--dim:#cbd3cc;--line:#47504d;--gold:#ffbb48}
+.fj-easy[data-skin=g]{--bg:#091c20;--head:#103836;--cell:#112d31;--fg:#f4faf8;--dim:#bccfcd;--line:#42615f;--gold:#d0fb72}
+.fj-easy,.fj-easy *{box-sizing:border-box}
+.fj-easy :is(.fje-head>span,.fje-name,.fje-how,.fje-rec,.fje-tile,.fje-ribbon,.fje-race span){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.fj-easy button{font:inherit;font-size:13px;border:0;background:none;color:var(--dim);padding:0 5px;cursor:pointer;white-space:nowrap}
+.fj-easy button:hover,.fj-easy button:focus-visible{color:var(--gold);background:var(--cell)}
+.fj-easy .fje-head,.fj-easy .fje-more{display:flex;align-items:center;background:var(--head);padding:0 10px;gap:6px}
+.fj-easy .fje-head{border-radius:6px 6px 0 0;cursor:grab;touch-action:none;height:36px}
+.fj-easy .fje-head button{height:25px;flex:none;border-radius:3px}
+.fj-easy .fje-head button:first-of-type{margin-left:auto}
+.fj-easy .fje-head strong,.fj-easy .fje-name b,.fj-easy .fje-rec b,.fj-easy .fje-more b{color:var(--gold)}
+.fj-easy .fje-head>b{background:var(--cell);border-radius:4px;flex:none;font-size:17px;line-height:24px;padding:0 8px}
+.fj-easy .fje-badge{display:block;width:20px;height:20px;object-fit:contain;flex:none;pointer-events:none}
+.fj-easy .fje-crest{clip-path:polygon(0 0,100% 0,92% 72%,50% 100%,8% 72%);text-align:center;font-size:13px;line-height:17px;font-weight:800;color:#fff}
+.fj-easy .fje-ribbon{height:26px;padding:0 12px;font-size:15px;line-height:26px;background:var(--gold);color:var(--bg);font-weight:800}
+.fj-easy .fje-hero{display:flex;align-items:center;gap:12px;padding:8px 12px;height:96px}
+.fj-easy .fje-photo{width:68px;height:80px;flex:none;overflow:hidden;border-radius:5px;display:grid;place-items:center;background:var(--cell);font-size:24px}
+.fj-easy .fje-photo :is(img,span,.initials){width:100%;height:100%;object-fit:cover}
+.fj-easy .fje-hero>div:last-child{min-width:0}
+.fj-easy .fje-name{font-size:25px;line-height:31px;font-weight:800}
+.fj-easy .fje-how{margin:3px 0;font-size:16px;line-height:21px}
+.fj-easy .fje-hero small{display:inline-block;font-size:13px;font-weight:700;line-height:21px;padding:0 8px;border-radius:4px;margin-right:6px;background:var(--gold);color:var(--bg)}
+.fj-easy .fje-hero small+small{background:var(--cell);color:var(--fg)}
+.fj-easy .fje-rec{margin:0 12px;padding:0 10px;border-left:3px solid var(--gold);background:var(--cell);font-size:15px;line-height:31px;border-radius:3px}
+.fj-easy .fje-tiles{height:77px;display:grid;grid-template-columns:1fr 1fr 1.14fr;gap:6px;padding:7px 12px}
+.fj-easy .fje-tile{background:var(--cell);text-align:center;color:var(--dim);font:500 13px/17px Pretendard,"Segoe UI","Malgun Gothic",sans-serif;padding:1px 3px;border-radius:4px}
+.fj-easy:is([data-skin=d],[data-skin=e]) .fje-tile{outline:1px solid var(--line)}
+.fj-easy .fje-tile b{display:block;font-size:22px;line-height:27px;color:var(--fg)}
+.fj-easy .fje-more{justify-content:space-between;width:100%;height:28px;border-radius:0 0 6px 6px;padding:0 14px}
+.fj-easy .fje-more b{font-size:14px}
+.fj-easy .fje-detail{background:var(--bg);padding:6px 12px;height:150px;overflow:auto}
+.fj-easy.up .fje-detail{position:absolute;bottom:100%;left:-1px;right:-1px;border-radius:6px 6px 0 0}
+.fj-easy table{width:100%;border-collapse:collapse;table-layout:fixed;color:var(--fg);font:inherit;font-size:13px}
+.fj-easy :is(th,td){padding:0;height:21px;text-align:center;background:none;border:0;border-bottom:1px solid var(--line)}
+.fj-easy th{color:var(--dim);font-weight:600}
+.fj-easy tr>:first-child{text-align:left}
+.fj-easy tr>:last-child{background:var(--cell);color:var(--gold);font-weight:800}
+.fj-easy .fje-race{display:flex;gap:9px;align-items:center;height:32px;font-size:14px}
+.fj-easy .fje-race i{flex:1;min-width:40px;height:7px;background:var(--cell);border-radius:4px;overflow:hidden}
+.fj-easy .fje-race i:before{display:block;content:"";height:100%;width:var(--pct);background:var(--gold)}
+.fj-easy.mini>:not(.fje-head,.fje-hero),.fj-easy.mini small,.fj-easy.line>:not(.fje-head),.fj-easy.line .fje-head>:not([data-fj-fold]){display:none}
+.fj-easy.mini .fje-hero{height:64px}
+.fj-easy.mini .fje-photo{height:52px;width:46px;font-size:16px}
+.fj-easy.line .fje-head:before{content:attr(data-caption);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:auto}
+.fj-easy.line .fje-head{border-radius:6px}
+@media(max-width:460px){.fj-easy .fje-tiles{height:auto;grid-template-columns:1fr 1fr}.fj-easy .fje-tile:last-child{grid-column:1/-1}.fj-easy .fje-rec{font-size:13px}}
+`;
+
+  function easySetting(key, value) {
+    try {
+      const k='yagobi.fj.'+key;
+      if (value===undefined) return localStorage.getItem(k);
+      localStorage.setItem(k,value);
+    } catch (_) { /* non-persistent web view */ }
+  }
+
+  function easyDetails({matches, race}) {
+    const rows=[['골','g'],['슈팅','sh'],['xG','xg',2],['평점','r',1]];
+    const columns=matches.map((_,i)=>matches.length-i-1);
+    const cell=(v,n)=>Number.isFinite(v)?v.toFixed(n||0):'—';
+    let html='<table aria-label="최근 경기"><thead><tr><th>최근 경기</th>'+
+      columns.map(n=>'<th>'+(n>1?n+'전':n?'직전':'오늘')+'</th>').join('')+'</tr></thead><tbody>'+
+      rows.map(([title,key,n])=>'<tr><th scope="row">'+title+'</th>'+
+        matches.map(m=>'<td>'+cell(m[key],n)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+    if (race) html+='<div class="fje-race"><span>'+esc(race.left)+'</span><i style="--pct:'+
+      Math.max(0,Math.min(100,100*race.pct))+'%"></i><span>'+esc(race.right)+'</span></div>';
+    return html;
+  }
+
+  // Bind only to mounted goal cards. The host inserts the returned HTML when
+  // the goal is released and can replace the whole node for a VAR correction.
+  function easyOn() {
+    if (typeof document==='undefined') return;
+    if (!document.getElementById('fj-easy-css')) {
+      const style=document.createElement('style');
+      style.id='fj-easy-css'; style.textContent=easyCSS;
+      document.head.appendChild(style);
+    }
+    if (!window.HTMLElement || !window.customElements || window.customElements.get('yg-fj-card')) return;
+    window.customElements.define('yg-fj-card', class extends window.HTMLElement {
+      connectedCallback() {
+        // Wait until the parser has supplied the children as well as the host.
+        queueMicrotask(()=>{
+          if (!this.isConnected || this.events) return;
+          this.events=new AbortController();
+          const on=(el,type,fn)=>el.addEventListener(type,fn,{signal:this.events.signal});
+          this.more=this.querySelector('[data-fj-more]');
+          this.closedText ??= this.more.innerHTML;
+          this.head=this.querySelector('.fje-head');
+          this.fold=this.querySelector('[data-fj-fold]');
+          this.mode=this.querySelector('[data-fj-mode]');
+          const r=this.getBoundingClientRect();
+          const pos=(easySetting('pos')||'').split(',').map(Number);
+          this.sync(pos.length===2 && pos.every(Number.isFinite)?{left:pos[0],top:pos[1]}:r);
+          on(this,'click',ev=>{
+            const button=ev.target.closest('button');
+            if (!button) return;
+            ev.stopPropagation();
+            clearTimeout(this.timer);
+            if (button===this.more) this.show(!this.open,true);
+            else if (button===this.mode || button===this.fold) {
+              const key=button===this.mode?'mini':'line';
+              const anchor=this.getBoundingClientRect();
+              easySetting(key,this.classList.toggle(key)?'1':'0');
+              this.sync(anchor);
+            }
+          });
+          on(this,'pointerenter',ev=>{
+            clearTimeout(this.timer);
+            if (ev.pointerType!=='touch' && this.full && !this.open)
+              this.timer=setTimeout(()=>this.show(true),600);
+          });
+          on(this,'pointerleave',()=>{
+            clearTimeout(this.timer);
+            if (this.open) this.timer=setTimeout(()=>this.show(false),3000);
+          });
+          on(window,'keydown',ev=>{
+            if (ev.key==='Escape' && this.open && (this.matches(':hover') || this.contains(document.activeElement)))
+              this.show(false,true);
+          });
+          on(window,'resize',()=>this.show(this.open));
+          on(this.head,'pointerdown',ev=>{
+            if (ev.button!==0 || !ev.isPrimary || ev.target.closest('button')) return;
+            clearTimeout(this.timer);
+            const rect=this.getBoundingClientRect();
+            this.drag={id:ev.pointerId,x:ev.clientX-rect.left,y:ev.clientY-rect.top};
+            this.head.setPointerCapture(ev.pointerId);
+          });
+          on(this.head,'pointermove',ev=>{
+            if (this.drag?.id===ev.pointerId)
+              this.place(ev.clientX-this.drag.x,ev.clientY-this.drag.y);
+          });
+          on(this.head,'lostpointercapture',ev=>{
+            if (this.drag?.id!==ev.pointerId) return;
+            this.drag=null;
+            const {left,top}=this.getBoundingClientRect();
+            easySetting('pos',Math.round(left)+','+Math.round(top));
+          });
+        });
+      }
+      disconnectedCallback() {
+        clearTimeout(this.timer);
+        this.events?.abort(); this.events=this.drag=null;
+      }
+      get full() { return !this.matches('.line,.mini'); }
+      sync(anchor) {
+        const line=this.classList.contains('line');
+        this.fold.textContent=line?'+':'−';
+        this.fold.setAttribute('aria-label',line?'카드 펼치기':'한 줄로 접기');
+        this.mode.textContent=this.classList.contains('mini')?'크게':'작게';
+        this.show(false,false,anchor);
+        if (this.full && easySetting('detail')==='1') this.show(true);
+      }
+      place(left,top) {
+        const r=this.getBoundingClientRect();
+        const extra=this.classList.contains('up')?this.panel.offsetHeight:0;
+        this.dx=(this.dx||0)+Math.max(0,Math.min(left,window.innerWidth-r.width))-r.left;
+        this.dy=(this.dy||0)+Math.max(extra,Math.min(top,window.innerHeight-r.height))-r.top;
+        this.style.transform='translate('+this.dx+'px,'+this.dy+'px)';
+      }
+      show(open,remember=false,anchor=this.getBoundingClientRect()) {
+        clearTimeout(this.timer);
+        this.open=open && this.full;
+        if (remember) easySetting('detail',this.open?'1':'0');
+        // Measure against the closed body. Even a bottom-anchored host must
+        // keep the same header coordinates as the details change height.
+        if (this.panel) this.panel.hidden=true;
+        this.classList.remove('up');
+        if (this.open) {
+          const below=window.innerHeight-anchor.top-this.offsetHeight;
+          if (!this.panel) {
+            this.panel=document.createElement('div');
+            this.panel.className='fje-detail';
+            this.panel.innerHTML=easyDetails(JSON.parse(decodeURIComponent(this.dataset.recent)));
+            this.more.before(this.panel);
+          }
+          const up=below<150 && anchor.top>below;
+          this.classList.toggle('up',up);
+          this.panel.style.maxHeight=Math.max(0,up?anchor.top:below)+'px';
+          this.panel.hidden=false;
+        }
+        this.more.setAttribute('aria-expanded',String(this.open));
+        this.more.innerHTML=this.open?'마우스를 떼면 3초 뒤 접힘<b>접기 ▴</b>':this.closedText;
+        this.place(anchor.left,anchor.top);
+      }
+    });
+  }
+
+  function easyCard(card,skin,d={},sh={},compact=false) {
+    if (!card?.easy) return '';
+    easyOn();
+    const e=card.easy, s=card.score, m=fjMatch(d,sh), h=H();
+    const badge=(name,id,col,own)=>{
+      const logo=id!=null && h.faceHtml?.(null,name,'fje-badge',id);
+      if (logo) return logo;
+      const fill=/^#[a-f0-9]{6}$/i.test(col)?col:own?'#a53939':'#355e89';
+      return '<span class="fje-badge fje-crest" style="background:'+fill+'">'+esc(Array.from(String(name||''))[0])+'</span>';
+    };
+    const player=fjOne(d.squad,'name',cn(e.name));
+    const face=(!sh.photo && h.faceHtml?.(player?.id??null,card.who?.faceKey||e.name,'fje-img')) ||
+      portrait({photo:sh.photo,fjIn:{who:e.name}},'fje-img');
+    const minute=sm2Time(s.min);
+    const caption=[card.moment?.label||'득점',[minute && minute+'′',card.moment?.assistLead?card.moment.who:e.name].filter(Boolean).join(' ')].join(' · ');
+    const recent=encodeURIComponent(JSON.stringify({matches:e.matches,race:e.race}));
+    const theme=skin??easySetting('skin');
+    const comp={'epl':'EPL','챔피언십':'챔피언십','리그원':'리그 원','리그투':'리그 투'}[compKey(s.comp)] || s.comp;
+    const cls=compact?' mini':['mini','line'].filter(k=>easySetting(k)==='1').map(k=>' '+k).join('');
+    return '<yg-fj-card class="fj-easy'+cls+'" data-skin="'+(/^[a-g]$/.test(theme)?theme:'')+'" data-recent="'+recent+'">'+
+      '<div class="fje-head" data-caption="'+esc(caption).replace(/"/g,'&quot;')+'"><span>'+esc(comp)+'</span>'+
+      (minute?'<strong>'+minute+'′</strong>':'')+'<span>'+esc(s.home)+'</span>'+
+      badge(s.home,m.homeLogo??sh.homeLogo,m.hcol,s.side==='h')+'<b>'+esc(s.hs)+'–'+esc(s.as)+'</b>'+
+      badge(s.away,m.awayLogo??sh.awayLogo,m.acol,s.side==='a')+'<span>'+esc(s.away)+'</span>'+
+      '<button type="button" data-fj-mode>작게</button><button type="button" data-fj-fold aria-label="한 줄로 접기">−</button></div>'+
+      (e.ribbon?'<div class="fje-ribbon">'+esc(e.ribbon)+'</div>':'')+
+      '<div class="fje-hero"><div class="fje-photo">'+face+'</div><div><div class="fje-name">'+
+      (e.number?'<b>#'+esc(e.number)+'</b> ':'')+esc(e.name)+'</div>'+
+      (e.how?'<div class="fje-how">'+esc(e.how)+'</div>':'')+
+      e.tags.map(t=>'<small>'+esc(t)+'</small>').join('')+'</div></div>'+
+      '<div class="fje-rec">이 골의 기록 · <b>'+esc(e.record)+'</b></div>'+
+      '<div class="fje-tiles">'+e.tiles.map(t=>'<div class="fje-tile">'+esc(t.label)+'<b>'+esc(t.value)+'</b>'+esc(t.sub)+'</div>').join('')+'</div>'+
+      '<button type="button" class="fje-more" data-fj-more aria-expanded="false">최근 경기 표'+(e.race?' · 득점왕 경쟁':'')+'<b>자세히 ▾</b></button></yg-fj-card>';
+  }
+  function goal(d,sh,cache=null,compact=false) {
+    if (!d || !sh || sh.var || sh.old || sh.shootout || sh.replay || !['h','a'].includes(sh.side)) return null;
+    const m=fjMatch(d,sh), home=sh.side==='h';
+    if (m.var || /^(1|true)$/i.test(m.replay)) return null;
+    const mine=m.mineHome??sh.mineHome;
+    if (typeof mine==='boolean'?mine!==home:!!cn(d.club) && cn(d.club)===cn(home?sh.away:sh.home))
+      return {w:120,h:38,hot:[],html:'<strong>GOAL</strong>'};
+    if (sh.og || sh.fjIn?.ambiguous) return null;
+    const frame=sm2Frame(d,sh);
+    const card=(!cache && frame?.card) || goalModel(d,sh,cache,frame) || easySparseGoal(d,sh);
+    if (!card?.easy) return null;
+    const h=compact?102:easySetting('line')==='1'?38:easySetting('mini')==='1'?102:
+      270+(card.easy.ribbon?26:0)+(easySetting('detail')==='1'?150:0);
+    return {w:520,h,hot:[0,38,438,38],html:easyCard(card,sh.skin,d,sh,compact)};
+  }
+  // The compact host entry point shares the same released model and controls.
+  function calm(d,sh,cache=null) { return goal(d,sh,cache,true); }
+
+  Y.mods = Y.mods || {}; Y.mods.fjcard = { goal, calm, easyCard, moment, goalModel, data, mom, _leaders: leaders, _milestone: milestone };
 })();

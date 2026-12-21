@@ -47,13 +47,25 @@ namespace SeasonReview
             return copy;
         }
 
-        // Keep the new identity/receipt even when a partial refresh has fewer plots.
-        internal FjData WithHistory(FjCard older)
+        // Keep the new identity, receipt and today's column. A partial refresh
+        // may still lack some of the already verified past appearances.
+        internal FjData WithHistory(FjCard older, bool keepGraphs = true)
         {
-            if (older.Graphs == null || Card.Graphs == null || Card.Wm != older.Wm ||
-                older.Graphs.Goals != Card.Graphs.Goals) return this;
+            if (Card.Wm != older.Wm) return this;
+            var easy = Card.Easy;
+            if (older.Easy?.Matches is { } past && easy != null && past.Length > easy.Matches.Length &&
+                past[^1].G == easy.Matches[^1].G)
+            {
+                var matches = (FjEasyMatch[])past.Clone();
+                matches[^1] = easy.Matches[^1];
+                easy = easy with { Matches = matches };
+            }
+            var graphs = Card.Graphs;
+            if (keepGraphs && older.Graphs != null && graphs != null && older.Graphs.Goals == graphs.Goals)
+                graphs = older.Graphs;
+            if (ReferenceEquals(easy, Card.Easy) && ReferenceEquals(graphs, Card.Graphs)) return this;
             var copy = (FjData)MemberwiseClone();
-            copy.Card = Card with { Graphs = older.Graphs };
+            copy.Card = Card with { Graphs = graphs, Easy = easy };
             return copy;
         }
 
@@ -93,6 +105,45 @@ namespace SeasonReview
             catch (InvalidOperationException) { return card; }
         }
 
+        // This optional presentation is bounded by the same 16 KiB envelope.
+        // Invalid text or a shifted final column discards only the projection.
+        private static FjEasy ReadEasy(FjCard card, JsonElement item, JsonSerializerOptions json)
+        {
+            if (card.V != 2 || !item.TryGetProperty("easy", out var body) ||
+                body.ValueKind != JsonValueKind.Object) return null;
+            static bool Text(string s, int max)
+            {
+                if (s == null || s.Length > max) return false;
+                foreach (char c in s) if (char.IsControl(c) || c is '<' or '>' or '?' or '？') return false;
+                return true;
+            }
+            try
+            {
+                var e = body.Deserialize<FjEasy>(json);
+                if (e == null || !Text(e.Name, 128) || string.IsNullOrWhiteSpace(e.Name) ||
+                    !Text(e.Number, 3) || (e.Number.Length > 0 && (e.Number[0] == '0' ||
+                        !int.TryParse(e.Number, NumberStyles.None, CultureInfo.InvariantCulture, out _))) ||
+                    !Text(e.How, 192) || !Text(e.Ribbon, 192) || !Text(e.Record, 128) ||
+                    e.Tags == null || e.Tags.Length > 2 || Array.Exists(e.Tags, tag => !Text(tag, 48)) ||
+                    e.Tiles?.Length != 3 || Array.Exists(e.Tiles, t => t == null || !Text(t.Label, 32) ||
+                        !Text(t.Value, 48) || !Text(t.Sub ?? "", 160) || t.Top != null) ||
+                    e.Matches == null || e.Matches.Length is < 1 or > 5 ||
+                    Array.Exists(e.Matches, m => m == null || m.G is < 0 or > 200 ||
+                        m.Sh is < 0 or > 200 || m.Sh < m.G || m.Xg is < 0 or > 200 || m.R is <= 0 or > 10) ||
+                    (e.Race is { } r && (!Text(r.Left, 64) || !Text(r.Right, 180) || r.Pct is < 0 or > 1))) return null;
+                int? goals = e.Matches[^1].G;
+                int us = card.Score.Side == "h" ? card.Score.Hs : card.Score.As;
+                if (goals == null || goals <= 0 || goals > us ||
+                    (card.Form?.Length > 0 && card.Form[^1] != goals) ||
+                    (card.Graphs?.Goals is int g && g != goals) ||
+                    (e.Ribbon.Length > 0 && (goals < 2 || card.Moment?.G != goals)) ||
+                    (e.How.Contains("도움 ") && string.IsNullOrWhiteSpace(card.Ast?.Name))) return null;
+                return e;
+            }
+            catch (JsonException) { return null; }
+            catch (InvalidOperationException) { return null; }
+        }
+
         private void ReadCard(JsonElement root, JsonSerializerOptions json)
         {
             if (!root.TryGetProperty("card", out var item) || item.ValueKind == JsonValueKind.Null) return;
@@ -110,6 +161,7 @@ namespace SeasonReview
                     {
                         RawCard = raw;
                         Card = ReadMoment(card, item, json);
+                        if (ReadEasy(Card, item, json) is { } easy) Card = Card with { Easy = easy };
                         return;
                     }
                 }
@@ -400,18 +452,24 @@ namespace SeasonReview
             // Consume already matched fixture, score, player, minute and VAR review.
             // A board, a confirmed assist or its withdrawal may arrive without new
             // graphs. Only the player's existing card changes, never its receipt time.
-            if (a.Moment != null || b.Moment != null)
+            if (a.Moment != null || b.Moment != null || a.Easy != null || b.Easy != null)
             {
                 if (a.MomentAt > b.MomentAt) return old;
-                if (b.MomentAt > a.MomentAt && (a.Moment != b.Moment || a.Ast?.Name != b.Ast?.Name))
+                if (b.MomentAt > a.MomentAt && (a.Moment != b.Moment || a.Ast?.Name != b.Ast?.Name ||
+                    (b.Easy != null && a.Easy?.How != b.Easy.How)))
                 {
                     string comp = FjRank.CompetitionKey(a.Score.Comp);
                     if (comp.Length > 0 && comp != FjRank.CompetitionKey(b.Score.Comp)) return old;
-                    return richer ? next : next.WithHistory(a);
+                    return next.WithHistory(a, keepGraphs: !richer);
                 }
+                // The same receipt can gain a board or complete appearance data
+                // even if the legacy plots have exactly the same sample count.
+                if (b.Easy != null && (a.Easy == null || a.Wm == b.Wm && AddedFacts(a.Easy, b.Easy)) &&
+                    FjRank.CompetitionKey(a.Score.Comp) == FjRank.CompetitionKey(b.Score.Comp))
+                    return next.WithHistory(a, keepGraphs: !richer);
             }
             if (prev?.IsCup(a.Score.Comp) != true && incoming?.IsCup(b.Score.Comp) != true)
-                return richer ? next : old;
+                return richer ? next.WithHistory(a, keepGraphs: false) : old;
             // Never replace a scoped result with a different competition, even when the
             // second packet has more graphs. Missing rank on a full card means disabled.
             string key = FjRank.CompetitionKey(a.Score.Comp);
@@ -423,6 +481,22 @@ namespace SeasonReview
             if (richer) return quality < 0 ? next.WithRank(a) : next;
             if (quality <= 0) return old;
             return old.WithRank(b);
+        }
+
+        private static bool AddedFacts(FjEasy old, FjEasy next)
+        {
+            if (old.Race == null && next.Race != null) return true;
+            if (old.Matches.Length != next.Matches.Length) return next.Matches.Length > old.Matches.Length;
+            bool added = false;
+            for (int i = 0; i < old.Matches.Length; ++i)
+            {
+                static int Fields(FjEasyMatch m) => (m.G.HasValue ? 1 : 0) | (m.Sh.HasValue ? 2 : 0) |
+                    (m.Xg.HasValue ? 4 : 0) | (m.R.HasValue ? 8 : 0);
+                int a = Fields(old.Matches[i]), b = Fields(next.Matches[i]);
+                if ((a & b) != a) return false;
+                added |= a != b;
+            }
+            return added;
         }
 
         // A valid first card can be only a placeholder while the performance history loads.

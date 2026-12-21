@@ -165,16 +165,68 @@ function check(file) {
   expect(scene(undefined,{sm2:{rank:{[G]:[40,15,4],[B]:[40,17,3]}}}),null);
   expect(scene(undefined,{sm2:{rank:{[G]:[40,15,4],[B]:[40,15,3]}}}),'','구단 통산 1위로 ▲');
   expect(scene([hit(34,G,'','FreeKick')]),'','프리킥 골');
-  const normal=scene(), special=scene(three,{show:{smFrozen:true}});
-  expect(special,'HAT-TRICK');
-  const full=M.goal(special.d,special.sh), small=M.calm(special.d,special.sh);
-  assert.equal(full.h,220); assert.equal(full.hot[1],38); assert.match(full.html,/f7ribbon/);
-  assert.equal(small.h,128); assert.doesNotMatch(small.html,/f7ribbon/); assert.match(small.html,/해트트릭/);
-  assert.equal(M.goal(normal.d,normal.sh).h,184);
-  const withBoard=race(5,4), big=M.goal(withBoard.d,withBoard.sh);
-  assert.equal(big.h,244); assert.equal(big.hot[1],38);
-  const assistCard=scene(setup);
-  assert.match(M.goal(assistCard.d,assistCard.sh).html,/f7astMoment">도움 해트트릭/);
-  console.log(path.relative(process.cwd(),file)+': '+count+' moment cases + card layout OK');
+  // SCE1 uses the same verified incidents as the SM2 broadcast, with a
+  // separate record priority and no assist-only gold ribbon.
+  function goal(sample) {
+    const card=M.goalModel(sample.d,sample.sh);
+    assert(card?.easy);
+    return card.easy;
+  }
+  const normal=scene([hit(23,G,'','RightFoot')],{goals:0});
+  const one=goal(normal);
+  assert.equal(one.ribbon,''); assert.equal(one.tags[0],'선제골');
+  assert.equal(one.record,'시즌 첫 골');
+  assert.equal(one.how,'23′ 오른발');
+  assert.equal(M.goal(normal.d,normal.sh).h,270);
+  const comeback=scene([hit(44,B),hit(78,G,A,'Header')],{...oneDown,goals:9});
+  const header=goal(comeback);
+  assert.equal(header.how,'78′ 헤더 · 도움 Koné');
+  assert.equal(header.tags[0],'역전골');
+  assert.equal(header.record,'역전골','reversal ahead of milestone');
+  assert.equal(header.tiles[1].value,'1위','released incidents can fill a delayed roster');
+  assert.equal(goal(scene([hit(44,B),hit(89,G,A,'Header')],oneDown)).record,'극장골');
+  for(const unknown of ['미상','?','Unknown','—','...','없음']) {
+    const e=goal(scene([hit(56,G,unknown,'unknown')]));
+    assert.equal(e.how,'56′');
+    assert.doesNotMatch(e.how,/도움|[?？]/);
+  }
+  assert.equal(goal(scene([hit('90+3',G,A,'???')])).how,'90+3′ · 도움 Koné');
+  const special=scene([hit(23),hit(41),hit(64,G,A,'RightFoot')],{show:{smFrozen:true}});
+  const h=goal(special), full=M.goal(special.d,special.sh);
+  assert.equal(h.ribbon,'⚽⚽⚽ 해트트릭 · 오늘 23′ 41′ 64′');
+  assert.equal(h.how,'64′ 오른발 · 도움 Koné');
+  assert.equal(h.record,'시즌 7호 골 · 팀 득점 선두'); // ribbon already says 해트트릭
+  assert.equal(h.tiles[2].value,'3골');
+  assert.equal(full.h,296);
+  const small=M.calm(special.d,special.sh);
+  assert.equal(small.h,102);
+  assert.match(small.html,/class="fj-easy mini"/);
+  assert.match(full.html,/23′ 41′ 64′/);
+  assert.match(full.html,/자세히/);
+  assert.doesNotMatch(full.html,/<table|골 전환율|최근 평점/);
+  const ft=[h.ribbon,h.record,h.how,...h.tags,...h.tiles.flatMap(t=>[t.label,t.value,t.sub])].join(' ');
+  assert.equal((ft.match(/\b3골/g)||[]).length,1);
+  assert.equal(goal(scene(setup)).ribbon,'');
+  const missingMinute=scene([hit('??',G,'','Unknown')]);
+  missingMinute.sh.min='?';
+  assert.equal(goal(missingMinute).how,'');
+  const early=scene([hit(12),hit(34)],{show:{review:1},match:{aInc:[]}});
+  assert.equal(goal(early).ribbon,'','a stale or incomplete timeline cannot create a ribbon');
+  assert.equal(goal(scene(two)).ribbon,'⚽⚽ 멀티골 · 오늘 12′ 34′');
+  assert.equal(goal(scene([hit(13),hit(66),hit(89)],{against:[hit(15,'X'),hit(55,'Y')]})).record,'극장골'); // ribbon carries 해트트릭
+  assert.equal(goal(scene(undefined,{goals:9})).record,'시즌 10호 골');
+  assert.equal(goal(ranked([70,49,4])).record,'구단 통산 50골');
+  assert.equal(goal(history([0,1,1])).record,'3경기 연속골');
+  assert.equal(goal(race(5,4)).record,'리그 득점 단독 1위');
+  const climb=scene(undefined,{goals:7,sm2:{league:{g:{[G]:4}}},boards:[{title:'득점',
+    rows:[row('Wright',7),row('Jones',5),row(G,5)]}]});
+  assert.equal(goal(climb).record,'리그 득점 공동 2위로 ▲');
+  const fix=scene([hit(15,G,A,'Header')]);
+  const a1=M.goalModel(fix.d,fix.sh);
+  fix.m.aInc[0].p2=''; fix.m.aInc[0].goalType='LeftFoot';
+  const a2=M.goalModel(fix.d,fix.sh);
+  assert.equal(a2.easy.how,'15′ 왼발');
+  assert(a2.momentAt>a1.momentAt,'ordinary correction must replace a stale assist');
+  console.log(path.relative(process.cwd(),file)+': '+count+' SM2 cases + SCE1 projection and folded layout OK');
 }
 files.forEach(check);

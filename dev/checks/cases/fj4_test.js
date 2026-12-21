@@ -1,5 +1,5 @@
 'use strict';
-// node dev/checks/cases/fj4_test.js .
+// node dev/checks/cases/fj4_test.js . (append --model-only for a source bundle without mod-infm.js)
 // Real model and in-FM JSON sender in isolated VMs, with no browser, FM or network.
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
@@ -16,7 +16,8 @@ vm.runInNewContext(fs.readFileSync(file, 'utf8'), {
   window, localStorage:{getItem:key=>key==='yagobi.fjrank' && !rankEnabled ? '0' : null}
 }, {filename:file});
 const fj=YG.mods.fjcard;
-assert.equal(fj.goal,undefined,'no web overlay renderer');
+assert.equal(typeof fj.goal,'function','SCE1 web renderer');
+assert.equal(typeof fj.easyCard,'function');
 assert.equal(typeof fj.mom,'function','Match Centre player card retained');
 const who='Max Bird', club='Birmingham', opp='QPR', date='2027-09-28';
 const plain=x=>JSON.parse(JSON.stringify(x));
@@ -286,6 +287,59 @@ for(const invalid of [
   const {d,sh}=fixture([7],invalid);
   assert.equal(fj.goalModel(d,sh),null);
 }
+// Folded projection only. Repeated digits in e.g. a shirt number, the clock
+// and a score represent different facts. Each statistic gets just one owner.
+assert.equal(five.model.easy.ribbon,'');
+assert.equal(five.model.easy.tags[0],'선제골');
+assert.equal(five.model.easy.record,'시즌 첫 골');
+assert.equal(five.model.easy.how,'72′');
+assert.equal(five.model.easy.tiles.length,3);
+assert.deepEqual(five.model.easy.matches.map(m=>m.r),[5.9,6,7,8,8.3]);
+assert.deepEqual(five.model.easy.matches.map(m=>m.sh),[null,null,null,null,4]);
+assert.deepEqual(gap.model.easy.matches.map(m=>m.r),[6,6.5,7,7.5,8]);
+assert.equal(gap.model.easy.matches[3].xg,null);
+assert.equal(zero.model.easy.matches.at(-1).xg,0);
+assert.equal(noToday.model.easy.matches.at(-1).r,null);
+assert.equal(only.model.easy.matches.length,3);
+assert.equal(home.model.easy.how,'90+2′');
+assert.equal(top.model.easy.how,'72′ · 도움 White');
+assert.equal(top.model.easy.tiles[2].value,'2골');
+assert.equal(top.model.easy.race.pct,16/19,'use league goals against league leader');
+assert.equal(fa.model.easy.race,null,'no league race on a cup board');
+assert.equal(fa.model.easy.tiles[2].value,'—');
+const isolated=sample(marks,(d,s,p)=>{
+  race(d,s,p);
+  Object.assign(s.fjIn,{tdy:1,goalType:'RightFooted'});
+  p.goals=s.as=d.liveMatch.match.as=1;
+  d.archive[0].hMen[0].shots=0;
+  d.archive[2].hMen[0].shots=6;
+  d.archive[2].hMen[0].rating=null;
+  d.squad[0].number=12;
+});
+const easy=isolated.model.easy;
+assert.equal(easy.number,'12');
+assert.equal(easy.how,'72′ 오른발 · 도움 White');
+assert.deepEqual(easy.matches.map(m=>m.sh),[0,null,6,null,4]);
+assert.deepEqual(easy.matches.map(m=>m.r),[7.3,7.8,null,7.2,8.2]);
+assert.deepEqual(easy.tiles[2],{label:'리그 득점',value:'공동 2위',sub:'1위와 3골 차'});
+const folded=[easy.record,...easy.tags,easy.how,easy.ribbon,...easy.tiles.flatMap(t=>[t.label,t.value,t.sub])].join(' ');
+for (const fact of ['17','공동 2위','1위와 3골 차','도움 White','26경기'])
+  assert.equal(folded.split(fact).length-1,1,fact+' must be shown once');
+assert.doesNotMatch(folded,/Roque|King|골 전환율|최근 평점|기대득점|오늘 1골|[?？]/);
+const sparse=fixture([7]);
+delete sparse.d.squad[0].goals;
+assert.match(fj.goal(sparse.d,sparse.sh).html,/선제골/);
+const opponent=fixture([7]);
+opponent.d.liveMatch.match.mineHome=true;
+assert.equal(fj.goalModel(opponent.d,opponent.sh),null);
+const conceded=fj.goal(opponent.d,opponent.sh).html;
+assert.match(conceded,/GOAL/);
+assert.doesNotMatch(conceded,/Max|Bird|이 골의 기록|자세히/);
+if (process.argv.includes('--model-only')) {
+  console.log('PASS fj4 '+edition+' · '+count+' cards, history, league/cup, SCE1 folded and detail data (sender tests not run)');
+  return;
+}
+
 // Capture actual POST bodies. Expose the production sender in this VM only.
 const sender=path.join(liveDir,'mod-infm.js'), posts=[];
 const source=fs.readFileSync(sender,'utf8');
