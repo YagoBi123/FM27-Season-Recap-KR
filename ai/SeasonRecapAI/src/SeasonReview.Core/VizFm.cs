@@ -258,7 +258,10 @@ namespace SeasonReview
             _home = Choose(HomeReads, _hShots, out _homeRejected);
             _away = Choose(AwayReads, _aShots, out _awayRejected);
             _complete = _mapParts == Ready && Complete(_home, _hShots) && Complete(_away, _aShots);
-            _json = _maps != null && (_mapParts >= 0 || _home != null || _away != null || _homeRejected.HasValue || _awayRejected.HasValue)
+            // Publish a verified fixture even when both analysis maps are absent.
+            // A dashboard following this play can still have candidate shots.
+            _json = _maps != null && (_mapParts >= 0 || _home != null || _away != null || _homeRejected.HasValue || _awayRejected.HasValue
+                || f.Run != null && (_hShots > 0 || _aShots > 0 || LiveMatch.ShotResult(f.Run, f.Hs, f.As) != null))
                 ? Pack(f, f.Home == f.Club, _maps) : null;
         }
 
@@ -299,6 +302,16 @@ namespace SeasonReview
               .Append(",\"hShots\":").Append(I(_hShots)).Append(",\"aShots\":").Append(I(_aShots));
             if (f.Run != null) sb.Append(",\"gcRun\":").Append(Q(f.Run));
             sb.Append(",\"form\":\"\",\"raw\":{").Append(maps);
+            // Compact, transient input for reconciliation. The browser's archived
+            // roster may lack the woodwork field, or arrive after this publication.
+            var result = LiveMatch.ShotResult(f.Run, f.Hs, f.As);
+            if (result != null)
+            {
+                string Rows(List<LiveMatch.Man> team) => "[" + string.Join(",", (team ?? new List<LiveMatch.Man>())
+                    .Where(p => p?.no > 0 && p.shots > 0)
+                    .Select(p => "[" + I(p.no) + "," + I(p.shots) + "," + I(p.onTarget) + "," + I(p.woodwork) + "," + I(p.goals) + "]")) + "]";
+                sb.Append(",\"shotMen\":{\"h\":").Append(Rows(result.hMen)).Append(",\"a\":").Append(Rows(result.aMen)).Append('}');
+            }
             if (_home != null || _away != null || _homeRejected.HasValue || _awayRejected.HasValue)
             {
                 sb.Append(",\"shots\":{\"us\":").Append((weHome ? _home : _away)?.Json ?? "[]")

@@ -100,13 +100,20 @@ namespace SeasonReview
                     _runJson = ",\"gcRun\":\"" + run + "\",\"gcStart\":" + start.ToString(CultureInfo.InvariantCulture)
                         + ",\"gcFirst\":" + (_clipId + 1).ToString(CultureInfo.InvariantCulture);
                     Clips.Clear(); ClipIds.Clear(); _n = 0; Pal.Clear(); PalKeys.Clear();
+                    ShotTrack.Reset();
                 }
                 return;
             }
-            if (h > _hs && _hs >= 0) Waiting.Add(new Pending { At = now, Side = 'h', Hs = hs, As = @as, Min = min });
-            if (a > _as && _as >= 0) Waiting.Add(new Pending { At = now, Side = 'a', Hs = hs, As = @as, Min = min });
+            if (h > _hs && _hs >= 0) QueueGoal(new Pending { At = now, Side = 'h', Hs = hs, As = @as, Min = min });
+            if (a > _as && _as >= 0) QueueGoal(new Pending { At = now, Side = 'a', Hs = hs, As = @as, Min = min });
             if (h >= 0) _hs = h; if (a >= 0) _as = a;
             Waiting.RemoveAll(p => (now - p.At).TotalSeconds > 120);   // not shown in the highlights: no clip
+        }
+
+        private static void QueueGoal(Pending goal)
+        {
+            Waiting.Add(goal);
+            ShotTrack.Rise(goal);
         }
 
         private static void Sample(DateTime now)
@@ -133,7 +140,10 @@ namespace SeasonReview
             if (sig.Equals(_lastSig)) return;   // the picture stands still (paused, between highlights): keep the ring as it is
             _lastSig = sig;
             _note = "ok";
-            lock (Gate) { int k = _n++ % Ring; Frames[k] = sb.ToString(); Times[k] = Clock.ElapsedMilliseconds; }
+            string frame = sb.ToString();
+            lock (Gate) { int k = _n++ % Ring; Frames[k] = frame; Times[k] = Clock.ElapsedMilliseconds; }
+            try { ShotTrack.Sample(frame, now, _rev, LiveMatch.MatchNow); }
+            catch (Exception) { ShotTrack.Break(); }
             // A goal: the ball in a goal mouth (2D places run 0..1, x along the pitch). Cut 1.5 s later so the net shows.
             bool mouth = (bp.x <= 0.012 || bp.x >= 0.988) && bp.y >= 0.40 && bp.y <= 0.60;
             if (mouth && !_inMouth && Waiting.Count > 0 && _cutAt == DateTime.MaxValue)
@@ -204,6 +214,272 @@ namespace SeasonReview
                 }
             }
             return sb.Append("]}").ToString();
+        }
+
+        // This endpoint cannot start sampling or prolong the clip watchdog. Take only an
+        // immutable snapshot of the managed candidates and their play id on the HTTP thread.
+        internal static string ShotsJson()
+        {
+            try { return ShotTrack.Json(); }
+            catch (Exception) { return "{\"shotList\":[],\"confidence\":[]}"; }
+        }
+
+        // shotmap-v1. Read the same packed string as the clip player. No new simulation
+        // fields or per-frame collections. Work in metres; undo a leftward attack on output.
+        private static class ShotTrack
+        {
+            private const double Length = 105, Width = 68, Post = 3.66;
+            private struct Shot
+            {
+                public char Side, Result;
+                public int No, Kit, Defence, Min, Rank;
+                public double X, Y, EndX, EndY;
+                public DateTime At;
+                public bool Right, Mouth;
+            }
+            // Gate protects just the completed rows; all other tracking state is Tick-only.
+            private static readonly Shot[] Rows = new Shot[128];
+            private static int _count;
+            private static Shot _flight;
+            private static Pending _home, _away;
+            private static string _homeRaw, _awayRaw, _homeHex, _awayHex;
+            private static string _prev;
+            private static DateTime _last;
+            private static double _x, _y, _dx, _dy;
+            private static bool _reverse;
+
+            public static void Break() { _prev = null; _flight = default; _dx = _dy = 0; }
+            public static void Reset() { Break(); _count = 0; _home = _away = default; }
+
+            private static int Minute(string clock)
+            {
+                int n = 0, i = 0;
+                while (clock != null && i < clock.Length && i < 3 && clock[i] >= '0' && clock[i] <= '9')
+                    n = n * 10 + clock[i++] - '0';
+                if (i == 0 || n > 180) return 0;
+                if (i < clock.Length && clock[i] == ':') return n + 1;
+                if (i < clock.Length && clock[i] == '+')
+                {
+                    int extra = 0;
+                    for (i++; i < clock.Length && extra < 10 && clock[i] >= '0' && clock[i] <= '9'; i++)
+                        extra = extra * 10 + clock[i] - '0';
+                    n += extra;
+                }
+                return n <= 180 ? n : 0;
+            }
+
+            // Score ticks normally lead the pictures. A goal-line crossing can instead
+            // precede the tick; upgrade that one provisional miss, never a save or block.
+            public static void Rise(Pending goal)
+            {
+                lock (Gate)
+                {
+                    for (int i = _count - 1; i >= 0; --i)
+                    {
+                        ref Shot row = ref Rows[i];
+                        if (row.Side != goal.Side || !row.Mouth || row.Result != 'm' || (goal.At - row.At).TotalSeconds > 2.5) continue;
+                        row.Result = 'g'; row.Rank = 100;
+                        int min = Minute(goal.Min);
+                        if (min > 0) row.Min = min;
+                        return;
+                    }
+                }
+                if (goal.Side == 'h') _home = goal; else _away = goal;
+            }
+
+            private static int Digit(char c) => c <= '9' ? c - '0' : c - 'a' + 10;
+            private static int Pair(string f, int i) => 36 * Digit(f[i]) + Digit(f[i + 1]);
+            private static double X(string f, int i) => (Pair(f, i) - 100) * (Length / 1000);
+            private static double Y(string f, int i) => (Pair(f, i) - 100) * (Width / 1000);
+            private static double Sq(double x) => x * x;
+            private static bool Wears(List<LiveMatch.Man> men, int n)
+            {
+                if (men != null) foreach (var p in men) if (p.no == n) return true;
+                return false;
+            }
+
+            // Kits and rosters are from LiveMatch's already published detail. Vote
+            // across both outfield kits, since most shirt numbers occur on both sides.
+            private static Shot Launch(LiveMatch.Detail m, bool right, double speed, double aim)
+            {
+                int kit = -1, no = 0, defence = -1;
+                Span<int> counts = stackalloc int[36];
+                counts.Clear();
+                double best = Sq(1.5);
+                for (int i = 4; i + 7 <= _prev.Length; i += 7)
+                {
+                    int k = Digit(_prev[i]);
+                    counts[k]++;
+                    double d = Sq(X(_prev, i + 3) - _x) + Sq(Y(_prev, i + 5) - _y);
+                    if (d <= best) { best = d; kit = k; no = Pair(_prev, i + 1); }
+                }
+                if (kit < 0 || no == 0) return default;
+                for (int k = 0; k < counts.Length; k++)
+                    if (k != kit && counts[k] > 0 && (defence < 0 || counts[k] > counts[defence])) defence = k;
+
+                int vote = 0;
+                double attackX = 0, defenceX = 0;
+                for (int i = 4; i + 7 <= _prev.Length; i += 7)
+                {
+                    int k = Digit(_prev[i]);
+                    if (k != kit && k != defence) continue;
+                    if (k == kit) attackX += X(_prev, i + 3); else defenceX += X(_prev, i + 3);
+                    int n = Pair(_prev, i + 1);
+                    bool h = Wears(m.hMen, n), a = Wears(m.aMen, n);
+                    if (h != a) vote += h == (k == kit) ? 1 : -1;
+                }
+                // An outfield kit much deeper at the target end is probably clearing
+                // or passing back to its keeper, not attacking that goal.
+                if (defence >= 0 && counts[kit] >= 5 && counts[defence] >= 5 &&
+                    (attackX / counts[kit] - defenceX / counts[defence]) * (right ? 1 : -1) > 5) return default;
+                if (vote == 0 && kit < Pal.Count)
+                {
+                    if (_homeRaw != m.HomeKit) _homeHex = LiveMatch.HexColour(_homeRaw = m.HomeKit);
+                    if (_awayRaw != m.AwayKit) _awayHex = LiveMatch.HexColour(_awayRaw = m.AwayKit);
+                    if (_homeHex != null && string.CompareOrdinal(Pal[kit], 0, _homeHex, 1, 6) == 0) vote++;
+                    if (_awayHex != null && string.CompareOrdinal(Pal[kit], 0, _awayHex, 1, 6) == 0) vote--;
+                }
+                bool home = vote == 0 ? right != _reverse : vote > 0;
+                return new Shot { Side = home ? 'h' : 'a', No = no, Kit = kit, Defence = defence,
+                    X = _x, Y = _y, Right = right, At = _last, Min = Minute(m.matchClock),
+                    Rank = (vote == 0 ? 0 : 12) + (int)Math.Min(speed, 12) + (aim <= Post ? 10 : 0) + (best < 1 ? 6 : 0) };
+            }
+
+            private static char Contact(string frame, double x, double y, out double best)
+            {
+                int nearest = -1;
+                best = Sq(1);
+                for (int i = 4; i + 7 <= frame.Length; i += 7)
+                {
+                    int kit = Digit(frame[i]);
+                    if (kit == _flight.Kit) continue;
+                    double d = Sq(X(frame, i + 3) - x) + Sq(Y(frame, i + 5) - y);
+                    if (d <= best) { best = d; nearest = kit; }
+                }
+                if (nearest < 0) return '\0';
+                // The other outfield kit is a defender. A distinct kit at that
+                // end of the pitch is the keeper; a shirt number alone isn't a role.
+                return nearest != _flight.Defence && Math.Abs(x - (_flight.Right ? Length : 0)) <= 16.5 ? 's' : 'b';
+            }
+
+            private static void End(char result, double x, double y, DateTime now, bool mouth = false)
+            {
+                Shot s = _flight;
+                _flight = default;
+                s.EndX = x; s.EndY = y; s.At = now; s.Mouth = mouth;
+                s.Result = result;
+                // GoalClip has no height sample. An in-mouth crossing without a
+                // matching rise stays a low-confidence miss (possibly over the bar).
+                s.Rank += mouth ? 5 : result == 'p' ? 55 : result == 'm' ? 45 : 35;
+                if (mouth)
+                {
+                    ref Pending goal = ref (s.Side == 'h' ? ref _home : ref _away);
+                    if (goal.Side == s.Side && (now - goal.At).TotalSeconds <= 45)
+                    {
+                        s.Result = 'g'; s.Rank = 100;
+                        int min = Minute(goal.Min);
+                        if (min > 0) s.Min = min;
+                        goal = default;
+                    }
+                }
+                lock (Gate)
+                {
+                    if (_count < Rows.Length) Rows[_count++] = s;
+                    else
+                    {
+                        int worst = 0;
+                        for (int i = 1; i < _count; ++i) if (Rows[i].Rank < Rows[worst].Rank) worst = i;
+                        if (s.Rank > Rows[worst].Rank) Rows[worst] = s;
+                    }
+                }
+            }
+
+            private static double PostDistanceSq(double x, double y, double line) =>
+                Sq(x - line) + Sq(Math.Abs(y - Width / 2) - Post);
+
+            private static void Follow(string f, double x, double y, bool turn, bool slow, DateTime now)
+            {
+                double line = _flight.Right ? Length : 0;
+                bool crossed = _flight.Right ? x >= line || _x >= line : x <= line || _x <= line;
+                // A deflection can carry the ball over the line. Test the point
+                // where it turned first, using the nearer of keeper and post.
+                if (turn || slow && !crossed)
+                {
+                    char hit = Contact(_prev, _x, _y, out double player);
+                    double post = PostDistanceSq(_x, _y, line);
+                    if (turn && post < Sq(.85) && post <= player) { End('p', _x, _y, now); return; }
+                    if (hit != '\0') { End(hit, _x, _y, now); return; }
+                }
+                if (crossed)
+                {
+                    // At a post, wait one more sample to see if the ball bounces back.
+                    if (PostDistanceSq(x, y, line) < Sq(.85) && Math.Abs(_x - line) > .85) return;
+                    double t = x == _x ? 0 : Math.Clamp((line - _x) / (x - _x), 0, 1);
+                    double by = _y + (y - _y) * t;
+                    // A post can round to .446 or .554 on the clip's 0.001 grid.
+                    End('m', line, by, now, Math.Abs(by - Width / 2) <= Post + Width / 2000);
+                    return;
+                }
+                if (!turn && !slow) return;
+                char contact = Contact(f, x, y, out _);
+                if (contact != '\0') End(contact, x, y, now);
+                else _flight = default;
+            }
+
+            public static void Sample(string f, DateTime now, bool rev, LiveMatch.Detail m)
+            {
+                if (m == null || m.gcRun == null || m.gcRun != _run || m.replay == "True" ||
+                    m.period?.IndexOf("Shoot", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    m.period?.IndexOf("Penalties", StringComparison.OrdinalIgnoreCase) >= 0)
+                { Break(); return; }
+                double x = X(f, 0), y = Y(f, 2), dx = x - _x, dy = y - _y;
+                double move = Math.Sqrt(Sq(dx) + Sq(dy)), before = Math.Sqrt(Sq(_dx) + Sq(_dy));
+                // Exclude cuts between highlights and pauses. Never bridge a change of ends.
+                if (_prev == null || rev != _reverse || now - _last > TimeSpan.FromMilliseconds(700) || move > 16)
+                {
+                    Break(); dx = dy = 0;
+                }
+                else
+                {
+                    bool turn = before > 0 && move > .3 && dx * _dx + dy * _dy < .76 * move * before;
+                    if (_flight.No != 0 && (now - _flight.At).TotalSeconds > 2.5) _flight = default;
+                    if (_flight.No != 0) Follow(f, x, y, turn, move < .35 * before, now);
+                    else if (move >= 2.5 && (turn || move > before * 1.35) && Math.Abs(dx) > .6 &&
+                        _x > 0 && _x < Length && _y >= 0 && _y <= Width && (dx > 0 ? _x >= Length / 2 : _x <= Length / 2))
+                    {
+                        double aim = Math.Abs(_y + dy * ((dx > 0 ? Length : 0) - _x) / dx - Width / 2);
+                        if (aim <= 12)
+                        {
+                            _flight = Launch(m, dx > 0, move, aim);
+                            if (_flight.No != 0) Follow(f, x, y, false, false, now);
+                        }
+                    }
+                }
+                _prev = f; _last = now; _reverse = rev; _x = x; _y = y; _dx = dx; _dy = dy;
+            }
+
+            private static int Q(double p, double size, bool right) =>
+                (int)Math.Round(Math.Clamp(right ? p / size : 1 - p / size, 0, 1) * 1000);
+
+            public static string Json()
+            {
+                Shot[] rows; string key, run;
+                lock (Gate)
+                {
+                    key = _match; run = _run;
+                    rows = new Shot[_count]; Array.Copy(Rows, rows, _count);
+                }
+                var shotList = new object[rows.Length][];
+                var confidence = new int[rows.Length];
+                for (int i = 0; i < rows.Length; ++i)
+                {
+                    var s = rows[i];
+                    shotList[i] = new object[] { s.Side, s.No, Q(s.X, Length, s.Right), Q(s.Y, Width, s.Right),
+                        Q(s.EndX, Length, s.Right), Q(s.EndY, Width, s.Right), s.Result, s.Min };
+                    confidence[i] = s.Rank;
+                }
+                return System.Text.Json.JsonSerializer.Serialize(new { m = key, gcRun = run, shotList, confidence });
+            }
         }
 
         // 0..1 → 0..1295 in two base-36 letters (0.1 % steps; outside the pitch is clamped).

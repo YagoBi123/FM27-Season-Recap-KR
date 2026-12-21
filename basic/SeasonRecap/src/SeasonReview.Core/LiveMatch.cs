@@ -568,6 +568,7 @@ namespace SeasonReview
         {
             public string name;
             public int? no, goals, assists, shots, onTarget, passes, passesOk, keyPasses, dribbles, tackles, interceptions, lost, fouls, saves;
+            internal int? woodwork; // Keep a real zero distinct from a key absent in this build's GameRecord.
             public double? rating, xg, xa, km;
             public int? aerialOk, aerial; // preserve real 0/3, distinct from missing extras
             /// <summary>Condition in percent as the game shows it (null when it gave none).</summary>
@@ -715,6 +716,7 @@ namespace SeasonReview
                     name = name, no = Whole(p.Get("SquadNumber")),
                     rating = rating is double r && r > 0 && r <= 10 ? Math.Round(r, 1) : null,
                     goals = Whole(p.Get("Goals")), assists = Whole(p.Get("Assists")), shots = Whole(p.Get("ShotAttempts")),
+                    woodwork = Whole(p.Get("ShotHitWoodwork")),
                     onTarget = Whole(p.Get("ShotsOnTarget")), xg = Num(p.Get("ExpectedGoals")), xa = Num(p.Get("ExpectedAssists")),
                     passes = Whole(p.Get("PassAttempts")), passesOk = Whole(p.Get("PassCompleted")), keyPasses = Whole(p.Get("KeyPasses")),
                     aerial = Whole(p.Get("AerialDuelsAttempted")), aerialOk = Whole(p.Get("AerialDuelsCompleted")),
@@ -1300,6 +1302,11 @@ namespace SeasonReview
             bool fin = m.done || (!string.IsNullOrEmpty(m.period) && (m.period.Equals("FullTime", StringComparison.OrdinalIgnoreCase) || m.period.Equals("FT", StringComparison.OrdinalIgnoreCase) || m.period.IndexOf("After", StringComparison.OrdinalIgnoreCase) == 0 || m.period.IndexOf("종료", StringComparison.Ordinal) >= 0));
             if (m.live && !fin) { _ftLiveKey = k; return; }
             if (!fin || k != _ftLiveKey) return;
+            // Preserve the already materialised result for the later LastFixture pass.
+            // Keep this independent of _ftDetail, whose identity is only a date and two teams.
+            var play = _play;
+            if (play != null && play.Same(m.date, m.home, m.away) && (m.gcRun == null || m.gcRun == play.Id)
+                && (m.hMen != null || m.aMen != null)) play.ShotResult = m;
             if (_ftDetail == null || ((_ftDetail.date ?? "") + "|" + _ftDetail.home + "|" + _ftDetail.away) != k) _ftDetail = m;
             else { _ftDetail.done |= m.done; _ftDetail.homeWon |= m.homeWon; _ftDetail.awayWon |= m.awayWon; _ftDetail.mscore = m.mscore ?? _ftDetail.mscore; _ftDetail.period = m.period ?? _ftDetail.period; _ftDetail.hs = m.hs ?? _ftDetail.hs; _ftDetail.@as = m.@as ?? _ftDetail.@as; _ftDetail.potm ??= m.potm; _ftDetail.potmRating ??= m.potmRating; _ftDetail.att ??= m.att; _ftDetail.comp ??= m.comp; if ((m.hInc?.Count ?? 0) >= (_ftDetail.hInc?.Count ?? 0)) _ftDetail.hInc = m.hInc ?? _ftDetail.hInc; if ((m.aInc?.Count ?? 0) >= (_ftDetail.aInc?.Count ?? 0)) _ftDetail.aInc = m.aInc ?? _ftDetail.aInc; if ((m.hMen?.Count ?? 0) >= (_ftDetail.hMen?.Count ?? 0)) _ftDetail.hMen = m.hMen ?? _ftDetail.hMen; if ((m.aMen?.Count ?? 0) >= (_ftDetail.aMen?.Count ?? 0)) _ftDetail.aMen = m.aMen ?? _ftDetail.aMen; if (m.hStats != null && m.hStats.Count >= (_ftDetail.hStats?.Count ?? 0)) _ftDetail.hStats = m.hStats; if (m.aStats != null && m.aStats.Count >= (_ftDetail.aStats?.Count ?? 0)) _ftDetail.aStats = m.aStats; }
             _ftAt = DateTime.UtcNow;
@@ -1857,6 +1864,7 @@ namespace SeasonReview
             internal readonly long Start = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             internal int Peak;
             internal bool Closed;
+            internal Detail ShotResult;
             internal Play(Detail d) { Date = d.date; Home = d.home; Away = d.away; Key = TimelineKey(d); }
             internal bool Same(string date, string home, string away) => Date == date && Home == home && Away == away;
         }
@@ -1937,6 +1945,12 @@ namespace SeasonReview
             _whistlePacket = result;
             LiveHub.WhistleResult = d;
             return true;
+        }
+        internal static Detail ShotResult(string run, int home, int away)
+        {
+            var play = _play;
+            var m = play?.ShotResult;
+            return m != null && play.Id == run && Goals(m.hs) == home && Goals(m.@as) == away ? m : null;
         }
         internal static string GcRun(string date, string home, string away)
         {

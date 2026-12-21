@@ -232,6 +232,8 @@ namespace SeasonReview
                     var rest = request.Rest;
                     target = request.Target;
                     path = request.Path;
+                    // A snapshot only. Asking for shots must never arm or renew the 2D reader.
+                    if (method == "GET" && path == "/api/pitch/shots") { Send(stream, 200, "application/json; charset=utf-8", GoalClip.ShotsJson()); return; }
                     if (path == "/api/pitch/clips") { int qq = target.IndexOf('?'); Send(stream, 200, "application/json; charset=utf-8", GoalClip.Json(qq >= 0 ? target.Substring(qq + 1) : null)); return; }   // gclip-v1
                     if (path == "/api/pitch")
                     {
