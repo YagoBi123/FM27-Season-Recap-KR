@@ -32,7 +32,7 @@ namespace SeasonReview
                 if (_checkRewind != _controller.CareerRewind) ResetCareerCheck();
                 if (string.IsNullOrWhiteSpace(game))
                 {
-                    // FM may retain its binding tree at the main menu.
+                    // FM may retain its binding tree at the main menu. chk-once-v1: a reset here no longer re-shows the same save.
                     if (_checkGap && _checkedCareer != null) ResetCareerCheck();
                     _checkGap = true;
                     _checkRaw = _checkCandidate = null;
@@ -59,11 +59,12 @@ namespace SeasonReview
                 _checkedCareer = _checkCandidate;
                 if (_checkShows >= 3 || _checkShown.TryGetValue(_checkCandidate, out int seenAt) && seenAt == _checkRewind)
                 {
-                    if (!_checkCapLogged) { _checkCapLogged = true; Plugin.L.LogInfo("Career check: already shown for this save; not again."); }
+                    if (!_checkCapLogged) { _checkCapLogged = true; Plugin.L.LogInfo("Career check: not shown again (" + (_checkShows >= 3 ? "3 this run" : "same save, rewind " + _checkRewind) + ")."); }
                     return;
                 }
                 _checkShown[_checkCandidate] = _checkRewind;
                 _checkShows++;
+                Plugin.L.LogInfo("Career check: shown #" + _checkShows + " (rewind " + _checkRewind + ").");
                 ShowCareerCheck();
             }
             catch (Exception e)
