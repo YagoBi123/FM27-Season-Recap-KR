@@ -66,9 +66,9 @@ namespace SeasonReview.Tests
             Assert.Equal("S+", a.Grade);
             Assert.Equal(12.5d, b.Parts[0].Value);
             Assert.Equal(0d, b.Parts[1].Value);
-            Assert.Equal(7.5d, b.Parts[2].Value);
+            Assert.Equal(5d, b.Parts[2].Value);   // merit-w-v1: goals ×3, assists ×1.5 → (0·3 + .5·1.5) / 4.5 of 30
             Assert.Equal(7.5d, b.Parts[3].Value);
-            Assert.Equal(43, b.Score.Value);
+            Assert.Equal(40, b.Score.Value);
             Assert.Equal("0", b.Metrics[0].Actual);
             Assert.Equal(0d, b.Metrics[0].Value);
             Assert.True(b.Metrics.All(m => m.Benchmark.Contains("우리 팀")));

@@ -241,12 +241,13 @@ namespace SeasonReview
                 league ?? cup.Value, why);
         }
 
-        private static readonly Dictionary<string, (string Key, string Label)[]> Records = new()
+        // merit-w-v1 (PC 36bfab88: a 23-goal striker scored 68 C+): each group's main job weighs more inside 개인 기록.
+        private static readonly Dictionary<string, (string Key, string Label, double W)[]> Records = new()
         {
-            ["GK"] = new[] { ("svp","선방률"), ("sv","선방"), ("cs","무실점"), ("xgp","실점 방지"), ("psv","페널티 선방"), ("pcp","패스 성공률") },
-            ["수비"] = new[] { ("tkc","태클 성공"), ("int","가로채기"), ("hdc","헤더 성공"), ("pwon","소유권 회복"), ("cs","무실점"), ("prog","전진 패스") },
-            ["미드"] = new[] { ("kp","키패스"), ("xa","기대 도움"), ("prog","전진 패스"), ("tkc","태클 성공"), ("assists","도움"), ("goals","득점") },
-            ["공격"] = new[] { ("goals","득점"), ("assists","도움"), ("xg","기대 득점"), ("sot","유효 슛"), ("kp","키패스"), ("drb","드리블 성공") }
+            ["GK"] = new[] { ("svp","선방률",2d), ("sv","선방",1d), ("cs","무실점",1.5), ("xgp","실점 방지",2d), ("psv","페널티 선방",.5), ("pcp","패스 성공률",.5) },
+            ["수비"] = new[] { ("tkc","태클 성공",1.25), ("int","가로채기",1.25), ("hdc","헤더 성공",1.25), ("pwon","소유권 회복",1.25), ("cs","무실점",1.5), ("prog","전진 패스",.75) },
+            ["미드"] = new[] { ("kp","키패스",2d), ("xa","기대 도움",1.5), ("prog","전진 패스",1.5), ("tkc","태클 성공",1d), ("assists","도움",1.5), ("goals","득점",1d) },
+            ["공격"] = new[] { ("goals","득점",3d), ("assists","도움",1.5), ("xg","기대 득점",1d), ("sot","유효 슛",1d), ("kp","키패스",.75), ("drb","드리블 성공",.75) }
         };
 
         private static double? Measure(Entry e, string key)
@@ -278,10 +279,10 @@ namespace SeasonReview
                 }
             }
 
-            var rows = new List<(MeritMetric Metric, double Ratio)>();
+            var rows = new List<(MeritMetric Metric, double Ratio, double W)>();
             if (Records.TryGetValue(card.Group, out var keys))
             {
-                foreach (var (key, label) in keys)
+                foreach (var (key, label, w) in keys)
                 {
                     if (Measure(entry, key) is not double actual) continue;
                     var sample = peers.Select(p => Measure(p, key)).OfType<double>().OrderBy(v => v).ToArray();
@@ -293,13 +294,13 @@ namespace SeasonReview
                     {
                         Label = label, Actual = F(actual) + unit,
                         Benchmark = "우리 팀 " + card.Group + " 상위 10% " + F(target) + unit
-                    }, Clip(actual / target)));
+                    }, Clip(actual / target), w));
                 }
             }
             if (rows.Count > 0)
             {
                 var leader = rows.OrderByDescending(m => m.Ratio).First().Metric;
-                parts.Add(("개인 기록", 30, rows.Average(m => m.Ratio), leader.Label + " " + leader.Actual +
+                parts.Add(("개인 기록", 30, rows.Sum(m => m.Ratio * m.W) / rows.Sum(m => m.W), leader.Label + " " + leader.Actual +
                     " · " + leader.Benchmark));
             }
             // Club minutes before a mid-season transfer and the borrowing
@@ -324,11 +325,12 @@ namespace SeasonReview
                 bar.Value = Round(bar.Max * part.Ratio);
                 if (part.Label == "개인 기록")
                 {
-                    double last = 0;
+                    double last = 0, wsum = rows.Sum(t => t.W), wrun = 0;
                     for (int i = 0; i < rows.Count; i++)
                     {
-                        var (metric, ratio) = rows[i];
-                        double next = Round(bar.Max * (i + 1) / rows.Count);
+                        var (metric, ratio, w) = rows[i];
+                        wrun += w;
+                        double next = Round(bar.Max * wrun / wsum);
                         metric.Max = Round(next - last);
                         metric.Value = Round(metric.Max * ratio);
                         last = next;
