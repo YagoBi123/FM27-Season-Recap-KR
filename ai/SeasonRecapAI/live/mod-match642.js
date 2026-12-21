@@ -82,7 +82,15 @@
         season:r.season || Y.seasonOfDate(when), gf:+(h?r.hs:r.as), ga:+(h?r.as:r.hs),
         us:(h?r.hStats:r.aStats)||{}, them:(h?r.aStats:r.hStats)||{}, players:rows(h?r.hMen:r.aMen)});
     }
-    rows(Y.mcStore(d).list).forEach(add);
+    const filed=rows(Y.mcStore(d).list);
+    // A report may be opened on the final whistle, before the archive writer runs.
+    // Only use a confirmed final from this match day. Prefer the filed events and flow.
+    const live=d.liveMatch?.match;
+    if (live && day(live.date)===today && Y.mcConfirmedFT?.(d,live)) {
+      const stored=filed.find(r=>day(r.date)===today && r.home===live.home && r.away===live.away);
+      if (!stored || stored.restored) add({...live,live:false,done:true,fromLive:1});
+    }
+    filed.forEach(add);
     if (d.lastMatch && d.lastMatch.done) add(d.lastMatch);
     rows(d.recent).forEach(g => {
       if (!g.opp || g.home == null) return;
@@ -309,7 +317,8 @@
     // Keep gaps for plot() and require an observed cumulative value at each interval boundary.
     const perMinute=Array(end+1).fill({});
     for (const p of pts) perMinute[Math.ceil(p.t)]=p;
-    const xg=(p,home)=>p.tv!=null && !(p.tv & (home?4:8)) ? null : num(home?p.hx:p.ax);
+    const mask=p=>p.tv??p.xv;
+    const xg=(p,home)=>mask(p)!=null && !(mask(p) & (home?4:8)) ? null : num(home?p.hx:p.ax);
     const xs=perMinute.map(p=>xg(p,m.home)), ys=perMinute.map(p=>xg(p,!m.home));
     const pos=perMinute.map(p=>num(p.hp)>0 && +p.hp<=100 ? (m.home?+p.hp:100-p.hp) : null);
     const ticks=Array.from({length:7},(_,i)=>Math.round(i*end/6)+'′');
@@ -318,19 +327,40 @@
       plot([xs,ys],['mint','blue'],ticks,true)) : '';
     const p=pos.filter(n=>n!=null).length>=2 ? panel('점유율 흐름',note('우리 팀 · 누적'),plot([pos],['mint'],ticks,false,0,100)) : '';
     let interval='';
-    if (x && pts.length>=6) {
-      const ranges=[];
-      for (let start=0;start<end;start+=15) {
-        if (start>=90 && end<=100) break;
-        const at=Math.min(end,start===75 && end<=100?end:start+15);
-        const delta=a=>a[at]==null || (start>0 && a[start]==null) || (!start && pts[0].t>5) || (start && a[at]<a[start]) ? null : a[at]-(start?a[start]:0);
-        const x=delta(xs), y=delta(ys);
-        if (x!=null || y!=null) ranges.push({start,at,x,y});
+    // Skipped minutes in the cumulative trace are not zero-xG periods. A split is
+    // meaningful only with observations for both teams at every cut and at full time.
+    const last=end>=90 && end<=100 ? 90 : end>=120 && end<=130 ? 120 : 0;
+    if (x && last && pts[0].t<=5) {
+      const cuts=Array.from({length:last/15},(_,i)=>i===last/15-1?end:15*(i+1));
+      const split=(values,final)=>{
+        const expected=num(final);
+        if(expected==null || expected<0) return null;
+        let prev=0;
+        for(const value of values) {
+          if(value==null) continue;
+          if(value<prev) return null;
+          prev=value;
+        }
+        if(values[end]==null || values[end].toFixed(2)!==expected.toFixed(2)) return null;
+        const bins=[];
+        let base=0;
+        for(const at of cuts) {
+          const v=values[at];
+          // Old readers used zero for missing data when no validity mask was recorded.
+          if(v==null || (v===0 && expected>0 && mask(perMinute[at])==null)) return null;
+          const cents=Math.round(100*v);
+          bins.push((cents-base)/100);
+          base=cents;
+        }
+        return bins;
+      };
+      const us=split(xs,m.us.ExpectedGoals), them=split(ys,m.them.ExpectedGoals);
+      if(us && them) {
+        const peak=Math.max(.01,...us,...them);
+        const cell=(n,t)=>pair(bar(100*n/peak,t)+b(show(n,2),t));
+        interval=panel('15분 구간별 xG',flex(b('우리','mint')+b('상대','blue')),
+          el('intervals',cuts.map((at,i)=>el('period',note(i*15+'–'+at+'′')+cell(us[i],'mint')+cell(them[i],'blue'))).join('')));
       }
-      const peak=Math.max(.01,...ranges.flatMap(r=>[r.x||0,r.y||0]));
-      const cell=(n,t)=>pair((n!=null?bar(100*n/peak,t):'')+b(show(n,2),t));
-      if(ranges.length) interval=panel('15분 구간별 xG',flex(b('우리','mint')+b('상대','blue')),
-        el('intervals',ranges.map(g=>el('period',note(g.start+'–'+g.at+'′')+cell(g.x,'mint')+cell(g.y,'blue'))).join('')));
     }
     return {body:x || p ? el('flows',x+p):'',interval};
   }
@@ -349,7 +379,7 @@
         (u!=null && v!=null && u+v>0 ? bar(100*u/(u+v)): ''));
     }).join('');
     const totalStats=stats?panel('팀 기록',note('우리 · 상대'),stats):'';
-    const score=el('score',el('meta',b(m.comp)+note(m.when+' · '+(m.home?'홈':'원정'))+(num(r.att)>0?note('관중 '+Number(r.att).toLocaleString()+'명'):''))+
+    const score=el('score',el('meta',b(m.comp)+note(m.when+' · '+(m.home?'홈':'원정'))+(r.fromLive && m.when===day(d.gameDate)?note('종료 직후 기록'):'')+(num(r.att)>0?note('관중 '+Number(r.att).toLocaleString()+'명'):''))+
       el('vs',team(d,d.club)+result(m.gf,m.ga)+team(d,m.opp,m.logo))+
       el('meta',(r.potm?b('최우수 선수','gold')+b(r.potm)+(num(r.potmRating)>0?note(show(r.potmRating,1)):''):'')+button('series',m.id,'시즌 흐름 ›')));
     const rating=m.players.filter(p=>num(p.rating)>0 && p.name).sort((a,c)=>c.rating-a.rating).map(p=>
@@ -478,8 +508,11 @@
         render(view,state.data,true);
       });
     }
-    const stamp=[key,d.version,d.gameDate,state.mcSel].join('|');
-    if (!force && d.version!=null && root._stamp===stamp && !root.querySelector('.s642:empty')) return;
+    const lm=d.liveMatch?.match, viz=d.vizFm;
+    const stamp=[key,d.version,d.gameDate,state.mcSel,lm?.done,lm?.period,lm?.gcRun,d.lastMatch?.date].join('|');
+    // A newly attached map can have the same fixture date and version as the score.
+    const freshMap=view==='analysis' && root._viz!==viz;
+    if (!force && !freshMap && d.version!=null && root._stamp===stamp && !root.querySelector('.s642:empty')) return;
     let html, report;
     if (view==='comps') html=competition(d);
     else {
@@ -490,6 +523,7 @@
     }
     if (html==null) return;
     root._stamp=stamp;
+    if(view==='analysis') root._viz=viz;
     function shots(){
       const slot=report && root.querySelector('.s642');
       if (!slot) return;
@@ -499,12 +533,13 @@
       },()=>{ if(slot.isConnected) slot.textContent='슈팅 지도를 불러오지 못했습니다.'; });
     }
     if (root._markup===html && root.firstChild) { shots(); return; }
+    const first=root.querySelector('.md-select .md-game')?.dataset.value;
     const scroll=root.querySelector('.md-select .md-body')?.scrollTop;
     root.innerHTML=html;
     root._markup=html;
     shots();
     const gameList=root.querySelector('.md-select .md-body');
-    if (gameList && scroll) gameList.scrollTop=scroll;
+    if (gameList && scroll && first===gameList.querySelector('.md-game')?.dataset.value) gameList.scrollTop=scroll;
     const active=root.querySelector('.md-fx .md-on');
     if (active) {
       const scroller=active.closest('.md-grid');

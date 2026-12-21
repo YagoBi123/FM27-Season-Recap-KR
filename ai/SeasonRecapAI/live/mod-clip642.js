@@ -59,7 +59,8 @@
   // An empty latest play is significant: a previous 2D clip must never fill it.
   function run(d,r) {
     const mk = key(r), ck = Y.careerKey(d,'');
-    const lm = d.liveMatch?.match, live = lm && key(lm) === mk && lm.live && !lm.done;
+    const lm = d.liveMatch?.match, live = lm && key(lm) === mk && lm.live && !lm.done &&
+      !Y.mcConfirmedFT?.(d,lm);
     let memo;
     try { memo = Y.loadJson('yagobi.gclip.runs',{})?.[JSON.stringify([ck,mk])]; } catch (_) {}
     if (live) return {...lm,active:true};
