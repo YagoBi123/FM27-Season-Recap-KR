@@ -7,12 +7,11 @@ const assert = require('node:assert/strict');
 const live = process.argv[2] || path.resolve(__dirname, '../../../ai/SeasonRecapAI/live');
 const source = name => fs.readFileSync(path.join(live, name), 'utf8');
 const app = source('app.js'), moduleJs = source('mod-ovck.js');
-const start = app.indexOf('var OVCK_W ='), end = app.indexOf('var isCap = isOverlay', start);
+const start = app.indexOf('var OVCK_W ='), end = app.indexOf('// end ovck bridge', start);
 assert(start >= 0 && end > start, 'locate YG.ovck bridge');
 const bridge = app.slice(start, end);
-const webKeys = 'on cap gslive pp goal gstrip fj gsq'.split(' ');
-const fmKeys = 'cap pp bar info goal scorer subcard othergoal pktrack lineup mcard ht ft notice note coin recap'.split(' ');
-const twins = ['cap', 'pp', 'goal'];
+const webKeys = ['on'];
+const fmKeys = 'info cap pp goal scorer subcard pktrack mcard notice recap'.split(' ');
 const bits = (keys, selected) => Object.fromEntries(keys.map(k => [k, selected.includes(k)]));
 const copy = x => JSON.parse(JSON.stringify(x));
 const flush = () => new Promise(resolve => setImmediate(resolve));
@@ -24,19 +23,15 @@ async function fixture(opts = {}) {
   const fm = Object.fromEntries(fmKeys.map(k => [k, { on: (opts.fm || []).includes(k), alpha: 2 }]));
   let cfg = { on: opts.master !== false, webMode: 'both', pieces: fm, goallook: 'e',
     ui: { thin: true, quick: true }, extra: opts.large ? '한'.repeat(3000) : 'keep' };
-  const web = bits(webKeys, opts.web || []);
-  storage.set('yagobi.fjmode', web.fj ? 'all' : 'off');
-  delete web.fj;
-  storage.set('yagobi.overlay', JSON.stringify(web));
+  if (opts.cfg) cfg = copy(opts.cfg);
+  if (!opts.legacy) storage.set('yagobi.ovOne.v1', '1');
+  if (opts.fj) storage.set('yagobi.fjmode','all');
+  if (opts.legacy !== 'empty') storage.set('yagobi.overlay', JSON.stringify(opts.legacy || bits(webKeys, opts.web || [])));
   if (opts.prev) storage.set('yagobi.ovckprev', JSON.stringify(opts.prev));
 
-  function checkTwins() {
-    const o = JSON.parse(storage.get('yagobi.overlay'));
-    for (const k of twins) if (cfg.on && cfg.pieces[k].on && o[k]) errors.push(k + ' on twice');
-  }
   const localStorage = {
     getItem: k => storage.get(k) ?? null,
-    setItem(k, v) { storage.set(k, String(v)); if (k === 'yagobi.overlay') checkTwins(); },
+    setItem(k, v) { storage.set(k, String(v)); },
     removeItem: k => storage.delete(k)
   };
   const loadJson = (k, def) => storage.has(k) ? JSON.parse(storage.get(k)) : def;
@@ -62,9 +57,8 @@ async function fixture(opts = {}) {
       cfg = copy(body);
       for (const key of ['baseCfgTag', 'resetPlace', 'resetSize']) delete cfg[key];
       version++;
-      checkTwins();
     }
-    return reply({ cfg, cfgTag: tag(), moved: opts.moved || [], sizes: {}, txt: '' });
+    return reply({ cfg, cfgTag: tag(), moved: opts.moved || [], sizes: {}, txt: opts.txt || '' });
   }
   async function advance(ms = 1000) {
     const until = now + ms;
@@ -101,9 +95,6 @@ async function fixture(opts = {}) {
     // Only dependencies outside YG.ovck are stubbed. The actual set/allOff/back code runs.
     ovChatLines: () => 17, overlayHostTick: noop, ovCfg: overlay,
     ovSet: (k, v) => saveJson('yagobi.overlay', { ...overlay(), [k]: v }),
-    ppOn: () => overlay().pp !== false, gsOn: () => overlay().gstrip !== false,
-    gwOn: () => overlay().goal !== false, gsQuiet: () => overlay().gsq === true,
-    fjAll: () => storage.get('yagobi.fjmode') === 'all'
   });
   ctx.window = ctx;
   vm.runInContext(bridge, ctx, { filename: 'app.js (YG.ovck)' });
@@ -129,21 +120,20 @@ async function fixture(opts = {}) {
     fire('click', { target, preventDefault: noop, stopPropagation: noop });
   }
   await open();
-  return { click, advance, open, calls, posts, storage, html: () => root.innerHTML,
+  return { YG, click, advance, open, calls, posts, storage, html: () => root.innerHTML,
     cfg: () => cfg, web: () => Object.fromEntries(webKeys.map(k => [k, YG.ovck.is(k)])) };
 }
 
 const cases = [];
 function test(name, fn) { cases.push({ name, fn }); }
 
-test('22개 항목 · 접기 기억 · 닫은 동안 요청 없음', async () => {
+test('11개 항목 · 접기 기억 · 닫은 동안 요청 없음', async () => {
   const x = await fixture();
   assert(x.html().includes('경기 화면에 띄우는 것'), 'combined title');
-  assert(x.html().includes('22개'), 'total count');
+  assert(x.html().includes('11개'), 'total count');
   x.click('fold', '2');
-  x.click('fold', '3');
   const ids = page => [...page.html().matchAll(/data-ovkk="([^"]+)"/g)].map(m => m[1]);
-  const order = 'on cap pp gslive bar info goal gstrip scorer subcard othergoal pktrack lineup mcard ht ft notice note coin recap fj gsq'.split(' ');
+  const order = ['on', ...fmKeys];
   assert.deepEqual(ids(x), order);
   x.click('x', '1');
   const count = x.calls.length;
@@ -153,21 +143,20 @@ test('22개 항목 · 접기 기억 · 닫은 동안 요청 없음', async () =>
   assert.deepEqual(ids(reopened), order);
 });
 
-test('비서 자막 · 선수 기록 판 · 골 연출 양방향 이동', async () => {
-  const x = await fixture({ web: twins });
-  for (const side of ['fm', 'web']) {
-    for (const k of twins) x.click('side', k, side);
+test('비서 자막 · 선수 기록 판 · 골 연출은 FM 안에서만 변경', async () => {
+  const x = await fixture({ web: ['on'] });
+  assert.doesNotMatch(x.html(), /data-ovkside|ovk-switch/);
+  const original = x.storage.get('yagobi.overlay');
+  for (const on of [true,false]) {
+    for (const k of ['cap','pp','goal']) x.click('k', k);
     await x.advance();
-    for (const k of twins) {
-      assert.equal(x.cfg().pieces[k].on, side === 'fm', k + ' FM');
-      assert.equal(x.web()[k], side === 'web', k + ' web');
-    }
+    for (const k of ['cap','pp','goal']) assert.equal(x.cfg().pieces[k].on, on);
+    assert.equal(x.storage.get('yagobi.overlay'), original);
   }
 });
 
-test('전부 끄기 → 다시 켜기 · 모드 2개와 접힌 항목 포함', async () => {
-  const web = ['on', 'cap', 'gslive', 'gstrip', 'fj', 'gsq'];
-  const fm = fmKeys.filter(k => !['cap', 'coin', 'ft'].includes(k));
+test('전부 끄기 → 다시 켜기 · 양쪽과 접힌 항목 포함', async () => {
+  const web = ['on'], fm = fmKeys.filter(k => k !== 'cap');
   const x = await fixture({ web, fm });
   const before = copy(x.cfg());
   x.click('all', 'off');
@@ -185,17 +174,16 @@ test('전부 끄기 → 다시 켜기 · 모드 2개와 접힌 항목 포함', a
 });
 
 test('기존 6개 키 ovckprev 읽기', async () => {
-  const web = ['cap', 'pp', 'gstrip'];
-  const x = await fixture({ prev: bits(webKeys.slice(0, 6), web) });
+  const x = await fixture({ prev: { on: false, cap: true, pp: true, gslive: false, goal: false, gstrip: true } });
   x.click('all', 'on');
   await x.advance();
-  assert.deepEqual(x.web(), bits(webKeys, web));
-  assert(fmKeys.every(k => !x.cfg().pieces[k].on));
+  assert.deepEqual(x.web(), {on:false});
+  assert.deepEqual(fmKeys.filter(k => x.cfg().pieces[k].on), ['cap','pp']);
 });
 
 test('FM 안 다섯 번 클릭 · 마지막 입력 후 400ms 이상 · POST 한 번', async () => {
   const x = await fixture({ master: false });
-  const keys = ['bar', 'info', 'scorer', 'subcard', 'othergoal'];
+  const keys = ['pp', 'info', 'scorer', 'subcard', 'pktrack'];
   for (const key of keys) { x.click('k', key); await x.advance(50); }
   await x.advance(349);
   assert.equal(x.posts.length, 0);
@@ -208,11 +196,11 @@ test('FM 안 다섯 번 클릭 · 마지막 입력 후 400ms 이상 · POST 한 
 test('충돌 뒤 한 번만 다시 읽기 · 다른 변경 보존 · 재충돌 중단', async () => {
   for (const conflicts of [1, 2]) {
     const x = await fixture({ conflicts });
-    x.click('k', 'bar');
+    x.click('k', 'pp');
     await x.advance(5000);
     assert.deepEqual(x.calls.slice(x.calls.indexOf('POST')), ['POST', 'GET', 'POST']);
     assert.equal(x.cfg().ui.thin, false);
-    assert.equal(x.cfg().pieces.bar.on, conflicts === 1);
+    assert.equal(x.cfg().pieces.pp.on, conflicts === 1);
   }
 });
 
@@ -242,38 +230,38 @@ test('8 KB 한도는 UTF-8 바이트 기준', async () => {
   assert.equal(x.posts.length, 0);
 });
 
-test('한 묶음에서 두 번 이동 · 자리 두 곳 · 중계 스타일 G', async () => {
-  const x = await fixture({ web: ['cap'], fm: ['scorer', 'bar'], moved: ['scorer', 'bar'] });
-  x.click('side', 'cap', 'fm');
-  x.click('side', 'cap', 'web');
+test('한 묶음에서 두 번 전환 · 자리 두 곳 · 중계 스타일 G', async () => {
+  const x = await fixture({ web: ['on'], fm: ['scorer', 'info'], moved: ['scorer', 'info'] });
+  x.click('k', 'cap'); x.click('k', 'cap');
   x.click('d', 'scorer'); x.click('pl', 'scorer', 'tc');
-  x.click('d', 'bar'); x.click('pl', 'bar', 'tr');
+  x.click('d', 'info'); x.click('pl', 'info', 'tr');
   x.click('st', 'g');
   await x.advance();
   assert.equal(x.posts.length, 1);
-  assert.deepEqual(x.posts[0].resetPlace, ['scorer', 'bar']);
-  assert(x.web().cap && !x.cfg().pieces.cap.on);
-  assert.equal(x.cfg().pieces.bar.place, 'tr');
+  assert.deepEqual(x.posts[0].resetPlace, ['scorer', 'info']);
+  assert(x.web().on && !x.cfg().pieces.cap.on);
+  assert.equal(x.cfg().pieces.info.place, 'tr');
   assert.equal(x.cfg().pieces.scorer.place7, 'tc');
   assert(x.cfg().setchat && x.cfg().gAuto);
   x.click('st', 'e'); await x.advance();
   assert(!x.cfg().setchat && !x.cfg().gAuto);
 });
 
-test('마스터가 꺼져 있어도 항목별 기억 · 숨은 위쪽 정보창 스위치', async () => {
-  const x = await fixture({ master: false, fm: ['cap', 'notice'], web: ['on', 'gslive', 'gsq'] });
+test('마스터가 꺼져 있어도 항목별 기억 · 숨은 정보판 설정', async () => {
+  const x = await fixture({ master: false, fm: ['cap', 'notice'], web: ['on'] });
+  x.click('d', 'info'); x.click('info', 'gsq', '1'); x.click('info', 'gstrip', '0'); await x.advance();
   x.click('all', 'off'); await x.advance();
   x.click('all', 'on'); await x.advance();
   assert.equal(x.cfg().on, false);
   assert(x.cfg().pieces.cap.on && x.cfg().pieces.notice.on);
-  assert.equal(x.web().gslive, false);
-  assert.equal(JSON.parse(x.storage.get('yagobi.overlay')).gslive, true);
-  assert(x.web().on && x.web().gsq);
+  assert.equal(x.cfg().pieces.info.gsq, true);
+  assert.equal(x.cfg().pieces.info.gstrip, false);
+  assert(x.web().on);
 });
 
 test('저장 대기 중 닫기 · 한 번만 저장하고 대기 종료', async () => {
-  const x = await fixture({ web: ['goal'] });
-  x.click('side', 'goal', 'fm');
+  const x = await fixture();
+  x.click('k', 'goal');
   x.click('x', '1'); await x.advance();
   assert.equal(x.posts.length, 1);
   assert(x.cfg().pieces.goal.on && !x.web().goal);
@@ -281,14 +269,14 @@ test('저장 대기 중 닫기 · 한 번만 저장하고 대기 종료', async 
   await x.advance(60000); assert.equal(x.calls.length, n);
 });
 
-test('활성 22개 전부 포함 · 두 묶음의 4/4 표시 · 즉시 복원', async () => {
-  const x = await fixture({ web: webKeys.filter(k => !twins.includes(k)), fm: fmKeys });
-  assert(x.html().includes('<em>22개</em>'));
-  assert.equal((x.html().match(/>4\/4</g) || []).length, 2);
+test('활성 11개 전부 포함 · 접힌 묶음 3/3 표시 · 즉시 복원', async () => {
+  const x = await fixture({ web: webKeys, fm: fmKeys });
+  assert(x.html().includes('<em>11개</em>'));
+  assert(x.html().includes('>3/3<'));
   x.click('all', 'off'); x.click('all', 'on');
   await x.advance();
   assert.equal(x.posts.length, 1);
-  assert(x.html().includes('<em>22개</em>'));
+  assert(x.html().includes('<em>11개</em>'));
   assert(!x.storage.has('yagobi.ovckprev'));
 });
 
@@ -301,7 +289,8 @@ test('FM에만 저장한 선택은 연결이 끊겨도 복원용으로 보존', 
   assert.equal(y.storage.get('yagobi.ovckprev'), prev);
 });
 
-(async () => {
+module.exports = { fixture, fmKeys, source, live };
+if (require.main === module) (async () => {
   let pass = 0;
   for (const { name, fn } of cases) {
     try { await fn(); pass++; console.log('✅ ' + name); }

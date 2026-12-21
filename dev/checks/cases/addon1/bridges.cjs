@@ -26,12 +26,12 @@ assert.deepEqual(loads,[]); assert.equal(msgs.filter(m=>m.includes('probe')).len
 const L='yagobi.addon.layout.A', A='yagobi.addon.alerts.A', F='yagobi.cofeed';
 const s=(w,h,p)=>({key:w+'x'+h+'@'+p,w,h,scale:p/100,windows:{}});
 const fhd=s(1920,1080,100),qhd=s(2560,1440,125);
-map.set(L,{[fhd.key]:{pp:{x:.2,y:.6,zoom:1.2}},[qhd.key]:{pp:{x:.05,y:.8,zoom:.85}}});
+map.set(L,{[fhd.key]:{chat:{x:.2,y:.6,zoom:1.2}},[qhd.key]:{chat:{x:.05,y:.8,zoom:.85}}});
 ctx.layoutSync(d,true);
 assert.equal(msgs.filter(m=>m.startsWith('addon:cache:')).length,2);
 assert.deepEqual(loads,[],'no editor on restore');
 ctx.__addonScreen(fhd); const m0=msgs.at(-1);
-ctx.__addonScreen(qhd);assert.ok(msgs.at(-1).endsWith('|pp,0.050000,0.800000,0.8500'));
+ctx.__addonScreen(qhd);assert.ok(msgs.at(-1).endsWith('|chat,0.050000,0.800000,0.8500'));
 ctx.__addonScreen(fhd);assert.equal(m0,msgs.at(-1));
 let api, opens=0, invalidated=0;
 ctx.__addonEdit();assert.equal(loads.at(-1),'addonlayout');
