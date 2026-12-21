@@ -161,6 +161,10 @@
     var s = Math.max(0, Math.round((Date.now() - t) / 1000));
     return s < 60 ? s + '초 전' : s < 3600 ? Math.round(s / 60) + '분 전' : Math.round(s / 3600) + '시간 전';
   }
+  // et-live-v1 (jacob 12-21 cup 토트넘 v 레이턴, 1-1 at 90'): FM sets HasResult at the end of normal time when extra time follows; the web
+  //   took it as full time and switched every FM-top window (chat, 정보, caption) off for all of extra time. While FM still plays extra
+  //   time or penalties the match is not done.
+  function etLive(d) { try { var m = d && d.liveMatch && d.liveMatch.match; if (m && m.done && m.live !== false && /^(ExtraTime(KickOff|FirstHalf|HalfTime|SecondHalf)|Penalt\w*)$/i.test(String(m.period || ''))) m.done = false; } catch (e) { } }
   function ckRelay() { return !isOverlay && !isMini && state.ckHost && state.ckHost !== 'ovck:off'; }
   function api(path, opts) {
     // Keep the original version timeout for the checklist host.
@@ -710,7 +714,7 @@
   // ov-once-v1: the match-part steps of load() for a window over FM whose rest of the answer was kept (same order as load()).
   var OV_ONCE = 1;
   function liveOverlayRead(d) {
-    state.data = d; state.version = d.version; state.ovSeen = Date.now();
+    etLive(d); state.data = d; state.version = d.version; state.ovSeen = Date.now();
     // These views can run without a visible strip or a running desktop. GOAL uses
     // gsTrack with its held snapshot in gwConcede. Note and fjwin track before drawing.
     if (!isGoalW && !isRepW && !isCK && !isFjW && !isNoteW && gameLive(d)) {
@@ -789,7 +793,7 @@
       setTimeout(function () { bigMatchTick(d, 0); }, 6000);
       try { document.body.classList.toggle('has-crest', !!d.hasCrest); } catch (e) { }
       try { fixMonths(d); } catch (e) { }
-      state.data = d; state.version = d.version;
+      etLive(d); state.data = d; state.version = d.version;
       try { window.YG.mods.slmatch?.sync(d); } catch (_) {}
       // cc-save-v1 (PC 12-11: after switching saves the 홈 비서 '새 이야기 N개' kept the old save's stories for 60 s+): another save
       // (career) = the 비서's waiting notices of the old one go at once; the new save's talks come from its own log
