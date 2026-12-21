@@ -356,7 +356,7 @@
     var logo = function (t) { try { return Y.teamLogo(d, t, 'yz-lg'); } catch (e) { return ''; } };
     var bet = st.bet || '', locked = dd === 0 && Y.matchOn && Y.matchOn();
     var revenge = last && last.res === 'L';
-    var odds = extra && extra.o ? '<span class="yz-chip">승리 확률 ' + Math.round(extra.o.win * 100) + '%</span>' : '';
+    var odds = '';
     return '<div class="card yz-dw" data-yzdw="' + esc(dwKey(g)) + '"><div class="yz-dw-band">' + logo(d.club) + '<div style="min-width:0"><div class="k">DERBY WEEK · ' + (g.home ? '홈' : '원정') + '</div><h2>' + esc(shortClub(d.club)) + ' <span style="color:var(--faint);font-weight:600">vs</span> ' + esc(opp) + '</h2><p>' + esc(g.comp || '') + ' · ' + mdKo(g.date) + (tbl[opp] ? ' · 상대 ' + tbl[opp] + '위' : '') + '</p></div>' + logo(opp)
       + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-left:8px">' + (revenge ? '<span class="yz-chip r">복수전 · 지난 맞대결 ' + last.gf + '-' + last.ga + ' 패</span>' : '') + odds + '</div><div class="yz-dd">' + pills + '</div></div>'
       + '<div class="yz-dw-body"><div><h4>맞대결 기록<small>야고비가 본 경기 · 커리어 전체</small></h4>'

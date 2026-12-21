@@ -347,10 +347,12 @@
   var RV = { i: 0, cur: null };
   function review(d, X) {
     css(); RV.cur = X; LA.rv = [d, X];
-    var s = st(d), L = s.rv.filter(function (r) { return r && cn(r.club) === cn(d.club); }), i = Math.min(RV.i, Math.max(0, L.length - 1)), R = L[i];
-    var same = s.rv.some(function (r) { return r.at === d.gameDate && r.sk === X.sk && r.purpose === X.purpose; }), lockB = '<button type="button" class="d10-btn" data-d10rvlock>' + (same ? '📌 오늘 목록으로 다시 잠그기' : '📌 오늘 추천 잠그기') + '</button>';
+    var s = st(d), L = s.rv.filter(function (r) { return r && r.club===d.club && day(r.at)<=day(d.gameDate) && Array.isArray(r.rows); }), i = Math.min(RV.i, Math.max(0, L.length - 1)), R = L[i];
+    var same = s.rv.some(function (r) { return r && r.club===d.club && r.at === d.gameDate && r.sk === X.sk && r.purpose === X.purpose; }), lockB = '<button type="button" class="d10-btn" data-d10rvlock>' + (same ? '📌 오늘 목록으로 다시 잠그기' : '📌 오늘 추천 잠그기') + '</button>';
+    if(Y.matchOn()||document.body.classList.contains('hts-on'))return '';
+    lockB=Y.modPiece('slreview','controls',[d,X,lockB,s.rv,R]);
     var head = '<summary><b>🗓 추천 복기</b> <small>오늘 목록을 잠가 두고, 반 시즌쯤 뒤에 그 선수들이 실제로 어땠는지 봐요 · 잠근 목록 ' + L.length + '개</small></summary>';
-    if (!R) return '<details class="d10 d10-rv" open>' + head + '<p class="d10-note">' + esc(X.slot) + ' · ' + esc(X.purpose) + ' 추천 10명을 오늘 날짜로 잠가요. 잠근 목록은 그대로 남고, 나중 기록은 따로 읽어요.</p><div style="margin-top:8px">' + lockB + '</div></details>';
+    if (!R) return '<details class="d10 d10-rv" open>' + head + '<p class="d10-note">' + esc(X.slot) + ' · ' + esc(X.purpose) + ' 추천을 최대 10명까지 잠가요. 상위 5명의 이후 기록은 이적 장부에서 확인해요.</p><div style="margin-top:8px">' + lockB + '</div></details>';
     var ago = d.gameDate && R.at ? Math.round((Date.parse(d.gameDate) - Date.parse(R.at)) / 864e5) : null;
     var newSea = R.sea && R.sea !== d.season;   // FM's season numbers start again: no differences across a season change
     var rows = R.rows.map(function (r, j) { var n = X.now ? X.now(r[0]) : null, dm = n && !newSea ? n[2] - r[2] : null, dr = n && !newSea && n[6] != null && r[6] != null ? n[6] - r[6] : null;
@@ -379,7 +381,7 @@
     if ((b = t.closest('[data-d10bg]'))) { BU.g = b.getAttribute('data-d10bg'); redraw('bu', budget); var fb = document.querySelector('[data-d10bg="' + BU.g + '"]'); if (fb) fb.focus(); return; }
     if ((b = t.closest('[data-d10bm]'))) { var C = budCtx(d); if (!C) return; var n = b.getAttribute('data-d10bm'), dv = +b.getAttribute('data-v'), g = C.g; var A = C.A; A[n] = A[n] || {}; A[n][g] = Math.max(0, (A[n][g] || 0) + dv); if (!A[n][g]) delete A[n][g]; var s7 = st(d); s7.bud[C.key] = { a: A, n: C.N, at: d.gameDate }; put(d, s7); BU.g = g; redraw('bu', budget); var fm = document.querySelector('[data-d10bm="' + (window.CSS && CSS.escape ? CSS.escape(n) : n) + '"][data-v="' + dv + '"]:not([disabled])') || document.querySelector('[data-d10bm="' + (window.CSS && CSS.escape ? CSS.escape(n) : n) + '"]:not([disabled])'); if (fm) fm.focus(); return; }
     if (t.closest('[data-d10breset]')) { var C2 = budCtx(d); if (!C2) return; var s8 = st(d); delete s8.bud[C2.key]; put(d, s8); redraw('bu', budget); return; }
-    if (t.closest('[data-d10rvlock]') && RV.cur) { var s9 = st(d), X = RV.cur; s9.rv = s9.rv.filter(function (r) { return !(r.at === d.gameDate && r.sk === X.sk && r.purpose === X.purpose); }); s9.rv.unshift({ at: d.gameDate, sea: d.season, club: d.club, slot: X.slot, sk: X.sk, purpose: X.purpose, rows: X.rows.slice(0, 10) }); s9.rv = s9.rv.slice(0, 12); put(d, s9); RV.i = 0; redraw('rv', review); try { Y.toast('📌', '오늘 추천을 잠갔어요', X.slot + ' · ' + X.rows.length + '명 · 나중에 여기서 다시 봐요'); } catch (er) { } return; }
+    if (t.closest('[data-d10rvlock]') && RV.cur) return Y.mods.slreview?.lock(d,RV.cur,t.closest('[data-d10rvlock]'),function(){RV.i=0;redraw('rv',review);});
     if ((b = t.closest('[data-d10ps]'))) { PR.at = +b.getAttribute('data-d10ps'); prRedraw('[data-d10ps="' + PR.at + '"]'); return; }
     if ((b = t.closest('[data-d10pside]'))) { PR.side = b.getAttribute('data-d10pside'); prRedraw('[data-d10pside="' + PR.side + '"]'); return; }
     if (t.closest('[data-d10pgo]')) { prGo(); return; }

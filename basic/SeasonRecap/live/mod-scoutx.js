@@ -161,7 +161,7 @@
     var rows = '', tip = '';
     cand.forEach(function (x) {
       var e = x.pl.months, g = (x.pl.groups || [])[0];
-      rows += row(esc(Y.lastName(x.pl.name)), esc(x.slot) + ' ' + Math.round(x.score), '', function (i) { return i >= e ? 'fr' : i >= e - 6 ? 'pc' : ''; });
+      rows += row('<span data-slpid="' + esc(x.pl.key) + '">' + esc(Y.lastName(x.pl.name)) + '</span>', esc(x.slot) + ' ' + Math.round(x.score), '', function (i) { return i >= e ? 'fr' : i >= e - 6 ? 'pc' : ''; });
       var ours = mineOut.filter(function (o) { return (o.groups || [])[0] === g; })[0];
       if (ours) { rows += row('↳ ' + esc(Y.lastName(ours.name)), '우리 ' + esc(Y.SC_GKO[g] || g), 'me', function (i) { return i <= ours.months ? 'ex' : ''; }); if (!tip && Math.abs(ours.months - e) <= 3) tip = (ours.months <= 0 ? '이번 달' : ours.months + '개월 뒤') + ' ' + Y.lastName(ours.name) + ' 계약이 끝나요 → 그때 ' + Y.lastName(x.pl.name) + ' (' + (e <= 0 ? '자유 이적' : e + '개월 뒤 계약 끝') + ')를 사전 계약으로 노려 보세요'; }
     });

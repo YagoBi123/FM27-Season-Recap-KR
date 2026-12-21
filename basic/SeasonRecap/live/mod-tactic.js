@@ -2549,7 +2549,24 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
     } catch (e) { }
     return '';
   }
+  // Remember the user's intent before lazy modules can replace the clicked node.
+  var absenceOpen = '';
+  function absenceScope(d) {
+    return d && d.career && d.club && !d.noClub && !Y.state.noClub && !d.jobless && !d.unemployed ?
+      JSON.stringify([d.careerRaw,d.career,d.club,d.season,d.division,d.gameDate]) : '';
+  }
+  function absenceTarget() {
+    if (!absenceOpen || Y.state.view!=='tactic' || absenceScope(Y.state.data)!==absenceOpen || Y.matchOn()) return null;
+    return document.querySelector('#view-tactic [data-slp="tactic"] [data-slp-open]');
+  }
+  document.addEventListener('click', function (e) {
+    var b=e.target.closest?.('[data-slp-open],[data-slp-close]');
+    if (b && b.closest('#view-tactic [data-slp="tactic"]')) {
+      absenceOpen=b.hasAttribute('data-slp-open') && !Y.matchOn() ? absenceScope(Y.state.data) : '';
+    }
+  },true);
   function html(d) {
+    if (absenceOpen && absenceScope(d)!==absenceOpen) absenceOpen='';
     S.cfg = null; var CF = C0();
     if (d && d.club && CF.on && CF.pi && Y.state.view === 'tactic') piRead(d);
     if (!Y.mods.tacsim && !S.tsLoad && Y.loadMod) { S.tsLoad = 1; Y.loadMod('tacsim', function () { redraw(); }); }   // tsim-v1: 4 steps · 연쇄 반응 · 역할 사전 (lazy, ~30 KB)
@@ -2562,7 +2579,12 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
     try { var xk = Y.careerKey(d, 'labxi'), xo = { at: String(d.gameDate || '').slice(0, 10), form: t.form, name: t.name, xi: E.rows.map(function (r) { return [r.s.lab || r.s.k, r.s.k, r.cur ? Y.cleanName(r.cur.pl.name) : '']; }) }, xs = JSON.stringify(xo); if (S.xiSaved !== xs) { S.xiSaved = xs; localStorage.setItem(xk, xs); } } catch (e) { }   // pre-check-v1: the lab's eleven for 매치센터 › ✅ 경기 전 확인 (it never loads this file)
     var noAttr = !E.P.mine.length, W3 = wayGet(), wOpen = S.wayOpen != null ? !!S.wayOpen : W3 === 1;   // tl-easy-v1: ②'s keyword board opens by itself, ①/③'s detail on '자세히'
     var head = ezHead(d, s, t, E, C, ti, W3, wOpen);
-    if (noAttr) return '<div class="tl-wrap">' + head + recentConceded(d) + '</div>' + '<div class="card"><div class="yes">' + (Y.esArt ? Y.esArt('tactic') : '') + '<b>선수 능력치를 아직 못 받았어요</b><span>FM에서 스쿼드 화면을 한 번 열면 채워져요 · 그다음 우리 선수에 맞춘 추천이 나와요</span></div></div>';
+    var simultaneous = Y.slp('tactic','한 명이 빠지면 · 전술별 동시 배치');
+    if (absenceOpen && simultaneous) queueMicrotask(function () {
+      var button=absenceTarget();
+      if (button && Y.mods.slplayer && Y.mods.evidence) Y.mods.slplayer.open(button,true);
+    });
+    if (noAttr) return '<div class="tl-wrap">' + simultaneous + head + recentConceded(d) + '</div>' + '<div class="card"><div class="yes">' + (Y.esArt ? Y.esArt('tactic') : '') + '<b>선수 능력치를 아직 못 받았어요</b><span>FM에서 스쿼드 화면을 한 번 열면 채워져요 · 그다음 우리 선수에 맞춘 추천이 나와요</span></div></div>';
     var chk = '<div class="card tl-chk"><h3>🔎 비서 체크<small>능력치(보이는 값)로 본 전술 궁합</small></h3>' + C.map(function (c) { return '<div class="tl-c ' + c[0] + '"><b>' + (c[0] === 'warn' ? '⚠️' : c[0] === 'good' ? '✅' : 'ℹ️') + ' ' + esc(c[1]) + '</b><span>' + esc(c[2]) + '</span></div>'; }).join('') + '</div>';
     var gd = S.guide ? guideHtml(d, t, E, ti) : '';
     var tab = S.tab === 'card' || S.tab === 'leak' ? 'proof' : S.tab || 'xi', body = '';
@@ -2593,7 +2615,7 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
       : '<div class="te-steps two">' + String(EP.st2 || '').replace('<i>2</i>', '<i>1</i>') + String(EP.st3 || '').replace('<i>3</i>', '<i>2</i>') + '</div>' + fmf + gd + cmp + main();
     var match = d.liveMatch && d.liveMatch.match, show = !(match && match.live && !match.done);
     if (show) fmtFetch(false);   // read the current snapshot even if tune was the initial page
-    return '<div class="tl-wrap tl-pg-tune">' + nav + tuneHead + (show ? fmLoadCard(d, FMT.j, true) : '') + subNav + tuneBody + '</div>';
+    return '<div class="tl-wrap tl-pg-tune">' + nav + tuneHead + (show ? fmLoadCard(d, FMT.j, true) : '') + subNav + simultaneous + tuneBody + '</div>';
   }
   // ▶ the movement: base → with the ball → base → without it, by moving the nodes (no redraw)
   function setPos(v, glide) {
@@ -2948,7 +2970,7 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
   })();
   // tsim-v1: the expected shapes of the plan in use (마무리 · 공 없을 때), for 엔진 통역's 예상 ↔ 실제 line
   function expShape(d) { try { var t = load(d).cur; if (!t) return null; var ti; try { ti = tiOf(t, evaluate(d, t)); } catch (e2) { ti = t.ti || STYLES[t.st].ti; } var M = moves(t, ti); return { form: t.form, att: shapeOf(M, 'i'), def: shapeOf(M, 'o') }; } catch (e) { return null; } }
-  Y.mods.tactic = { roleAb: roleAb, tiClash: tiClash, cornerPlan: cornerPlan, sim: { MOVE_IP: MOVE_IP, MOVE_OOP: MOVE_OOP, FORMS: FORMS, slotsOf: slotsOf, newTactic: newTactic, moves: moves, shapeOf: shapeOf, tiOf: tiOf, SLOT_ROLES: SLOT_ROLES }, expShape: expShape, xi: function () { return S.d ? xiLine(load(S.d).cur) : ''; }, fold: function (id) { var m = /^tab:(\w+)$/.exec(id || ''), pg0 = pgGet(), to = m ? (Object.keys(PG_TABS).filter(function (k) { return PG_TABS[k].indexOf(m[1]) >= 0; })[0] || 'tune') : id === 'ti' ? 'tune' : id === 'run' || id === 'opp' ? 'prep' : id === 'rd' || id === 'gl' || id === 'rows' ? 'rec' : pg0; var ch = to !== pg0; if (m) { ch = ch || S.tab !== m[1]; S.tab = m[1]; if (to === 'tune' && S.tsub !== 'squad') { S.tsub = 'squad'; ch = true; } } else if (id === 'ti') { if (S.tsub !== 'ti') { S.tsub = 'ti'; ch = true; } } else if (id && !S.fo[id]) { S.fo[id] = 1; foSave(); ch = true; } if (to !== pg0) pgSet(to); if (ch) redraw(); }, page: function (v) { pgSet(v); redraw(); }, lib: { LIB: LIB, tac: libTac, name: libName, sig: function (t) { return libSig(t, tiOf(t, null)); }, guide: function (t) { return guide(t, evaluate(S.d, t), tiOf(t, null)); } }, compose: compose, parseKw: parseKw, KW: KW, html: html, cur: function (d) { return load(d).cur; }, evaluate: evaluate, sellImpact: sellImpact, recommend: recommend, parseText: parseText, FORMS: FORMS, STYLES: STYLES };
+  Y.mods.tactic = { slp: { KIND, goneOf, load, absenceTarget }, roleAb: roleAb, tiClash: tiClash, cornerPlan: cornerPlan, sim: { MOVE_IP: MOVE_IP, MOVE_OOP: MOVE_OOP, FORMS: FORMS, slotsOf: slotsOf, newTactic: newTactic, moves: moves, shapeOf: shapeOf, tiOf: tiOf, SLOT_ROLES: SLOT_ROLES }, expShape: expShape, xi: function () { return S.d ? xiLine(load(S.d).cur) : ''; }, fold: function (id) { var m = /^tab:(\w+)$/.exec(id || ''), pg0 = pgGet(), to = m ? (Object.keys(PG_TABS).filter(function (k) { return PG_TABS[k].indexOf(m[1]) >= 0; })[0] || 'tune') : id === 'ti' ? 'tune' : id === 'run' || id === 'opp' ? 'prep' : id === 'rd' || id === 'gl' || id === 'rows' ? 'rec' : pg0; var ch = to !== pg0; if (m) { ch = ch || S.tab !== m[1]; S.tab = m[1]; if (to === 'tune' && S.tsub !== 'squad') { S.tsub = 'squad'; ch = true; } } else if (id === 'ti') { if (S.tsub !== 'ti') { S.tsub = 'ti'; ch = true; } } else if (id && !S.fo[id]) { S.fo[id] = 1; foSave(); ch = true; } if (to !== pg0) pgSet(to); if (ch) redraw(); }, page: function (v) { pgSet(v); redraw(); }, lib: { LIB: LIB, tac: libTac, name: libName, sig: function (t) { return libSig(t, tiOf(t, null)); }, guide: function (t) { return guide(t, evaluate(S.d, t), tiOf(t, null)); } }, compose: compose, parseKw: parseKw, KW: KW, html: html, cur: function (d) { return load(d).cur; }, evaluate: evaluate, sellImpact: sellImpact, recommend: recommend, parseText: parseText, FORMS: FORMS, STYLES: STYLES };
   // TLX reads the same FM vocabulary, slot rules and 27.2 aggregates as this lab.
   Y.mods.tactic.tlx = Object.freeze({
     roleKey, roleName, roleAb, slotRoles, kindOf, slotsOf, fmPos, fmShapeOf, fmRoleTxt, fmMind,
