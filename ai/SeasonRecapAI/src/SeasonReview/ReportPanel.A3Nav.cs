@@ -155,6 +155,7 @@ namespace SeasonReview
             _a3Pane = 0;
             _rxOld = false;
             A3ClearArt(A3SheetSlot);
+            _a3ArtDirty = true;
             if (_rxViews[_rxIndex]?.Scroll is { } scroll)
             {
                 scroll.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex);
@@ -178,6 +179,7 @@ namespace SeasonReview
             if (_rxViews[_rxIndex]?.Scroll is { } scroll)
                 scroll.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
             _a3Sheet = _tabViews[0] = RxScroller(_rxStage);
+            A3WatchArt(_a3Sheet, _a3Layer);
             var page = _a3Sheet.contentContainer;
             try
             {

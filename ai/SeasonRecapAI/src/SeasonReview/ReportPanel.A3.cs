@@ -73,7 +73,7 @@ namespace SeasonReview
                     if (hero) { A3Mark(tile); A3Decorate(tile, -1, true); }
                     Pad(tile, RxUnit(A3Pad), RxUnit(3f));
                     bool pair = hero && value.Length <= 4 && name.Length <= 7 &&
-                        (RxWidth <= 0 || RxWidth / Math.Min(across, shown.Length) >= 223f);
+                        (RxWidth <= 0 || RxWidth / Math.Min(across, shown.Length) >= name.Length * 16f + value.Length * 24f + 42f);
                     if (pair)
                     {
                         var row = RxLine(tile, 46f);

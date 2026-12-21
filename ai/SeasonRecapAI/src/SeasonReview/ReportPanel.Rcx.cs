@@ -220,6 +220,9 @@ namespace SeasonReview
                 if (!same)
                 {
                     Array.Clear(_a3Offsets, 0, _a3Offsets.Length);
+                    _a3FirstDeal = _a3FirstPlayer = 0;
+                    _a3RosterKey = A3RosterKey.Apps;
+                    _a3Ascending = false;
                     _rxComparing = false;
                     _rxChapterOffset = Vector2.zero;
                     _rxPlayerDetails = _rxFlowDetails = false;
@@ -482,6 +485,7 @@ namespace SeasonReview
             var cached = _rxViews[index];
             if (cached != null)
             {
+                _a3ArtDirty = true;
                 _tabViews[0] = cached.Scroll;
                 _rxStage.Add(cached.Scroll);
                 Try(() => cached.Scroll.scrollOffset = offset);
@@ -492,6 +496,7 @@ namespace SeasonReview
             var entry = _rxViews[index] = new RxView();
             _rxBinding = entry.Events;
             entry.Scroll = _tabViews[0] = RxScroller(_rxStage);
+            A3WatchArt(entry.Scroll, entry.Events);
             var host = entry.Scroll.contentContainer;
             A3Title(host);
             A3Draw(host, index);

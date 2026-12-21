@@ -233,6 +233,9 @@ namespace SeasonReview
                 if (!same)
                 {
                     Array.Clear(_a3Offsets, 0, _a3Offsets.Length);
+                    _a3FirstDeal = _a3FirstPlayer = 0;
+                    _a3RosterKey = A3RosterKey.Apps;
+                    _a3Ascending = false;
                     _rxComparing = false;
                     _rxChapterOffset = Vector2.zero;
                     _rxPlayerDetails = _rxFlowDetails = false;
