@@ -911,7 +911,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       if (!review) {
         if ((Y.state && Y.state.noClub) || (d.liveMatch && d.liveMatch.match && d.liveMatch.match.live) ||
             (Y.matchOn && Y.matchOn())) return original || '';
-        return lrReport(d, original, ppg);
+        return original || lrReport(d, original, ppg);   // home-keep-v1 (jacob 12-21): keep the regular home report outside matches too
       }
       var crest = !review && Y.teamLogo ? Y.teamLogo(d,d.club,'gx7-crest') : '';
       var code = /^[a-zA-Z]{3}$/.test(d.clubCode || '') ? '<small>'+esc(d.clubCode.toUpperCase())+'</small>' : '';
