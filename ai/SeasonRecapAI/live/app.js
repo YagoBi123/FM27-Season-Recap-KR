@@ -8681,6 +8681,7 @@
   }
   function rcPng(el, cb, k, css) {   // .8 → 720p
     try {
+      if (el.matches('canvas.yb-print')) return PANES.seasonpages.bookPng(el,cb,k);
       k = k || 1; if (css == null) { if (!PANES.seasonpages) return seasonPages(() => rcPng(el, cb, k), () => cb(null)); css = PANES.seasonpages.RC_CSS;
         if (!el.classList.contains('rc3')) { css += rcPitchCss(); try { css += window.YG.mods.xbook?.css() || ''; } catch (e) { } } }
       var w = el.offsetWidth, h = el.offsetHeight, W = Math.round(w * k), H = Math.round(h * k), xml = new XMLSerializer().serializeToString(el);
