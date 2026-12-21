@@ -2,11 +2,11 @@
    jacob 12-07 22:01 KST "1,2,3우선 좋다 다듬어서 넣자" · 22:04 "공격시위치 수비시위치 / 그럼 전술만들때나 끝나고 보고서에" ·
    22:22 "패스맵은 굵기보다 색상이 다르게" · 22:23 "저런 정보들이 나오니까 더 발전시킬부분들은 발전시키고".
    v2 = Fable 검수 (plugin-ideas/fable/검수-결과.md) 반영: 선발만으로 모양, 쉬운 말 해설, 탭 한 줄, 세로 그림(포메이션 카드와 같은 방향),
-   계획 위에 실제 겹치기, 미터 숫자 세 개, 패스 3색 + 외로웠던 선수, 골 지도 반쪽 두 개 + 시즌별 보관, 경기 중 계산 초당 ~3번.
+   계획 위에 실제 겹치기, 미터 숫자 세 개, 패스 방향과 강도, 골 지도 반쪽 두 개 + 시즌별 보관, 경기 중 계산 초당 ~3번.
 
    One calculator, four places that never repeat each other:
    · 매치센터 › 지난 경기 리포트, under 📊 경기 기록: one card, one tab row 계획 · 공격 때 · 수비 때 · 패스 연결
-     (계획 = the existing 🧩 포메이션 · 패스 card; 패스 연결 only when FM's analysis gave the links).
+     (계획 = the existing 🧩 포메이션 · 패스 card; 패스 연결 shows a notice if FM supplied no links).
    · 전술 연구실 › 🔬 실전 검증: one fold, the same numbers added up over the last matches with this shape + 평소와 비교.
    · 매치센터 › 다음 경기 › 🔍 상대 분석: one line, where this opponent went for us last time (oppLine).
    · 기록실 › 팀 기록: ⚽ 시즌 골 지도 (two half pitches).
@@ -221,8 +221,7 @@
     if (archive && raw.op && fmThirds(raw.op.thirds)) (r.zones || (r.zones = {})).op = raw.op.thirds.slice();
     if (archive && raw.shots) r.shots = raw.shots;
     r.my = mirrorY(d, r.pos.all);   // safety net only: FM's frame already has our left at −X
-    // opp-map-v1 (jacob 12-12 "페이블 추천하는것들 넣자", ④ 상대 지도): the opponent's side of the same read, kept small (~1 KB)
-    // for 🔍 상대 분석 next time we meet them. Its own frame, as ours: x 0..1 toward the goal THEY attack, y 0..1 from THEIR left.
+    // The same read supplies the opponent, in their own frame: x toward THEIR target, y from THEIR left.
     var o = raw.op;
     if (o && ((o.att && o.att.length >= 7) || (archive && o.pass && o.pass.length))) {
       var sh = function (a) { var q = pt(a); return [q[0], ln(q[1]) || q[1], q[2], q[3]]; };
@@ -231,13 +230,24 @@
       if (o.pass && o.pass.length) {
         var on = {}; o.pass.forEach(function (a) { on[String(a[1])] = +a[0]; on[fmName(a[1])] = +a[0]; });
         r.op.pt = {}; r.op.links = [];
-        // Pass-map positions are independent of the in-possession shape.
-        if (archive) r.op.pas = OL('pass').slice(0, 11);
+        // Keep the directions (including weak returns and substitutes) for the report.
+        // Limit the drawing after finding each player's favourite target, never by pair.
+        if (archive) r.op.pas = OL('pass');
         var keep = {}; (r.op.pas || r.op.att).forEach(function (q) { keep[+q[0]] = 1; });
-        o.pass.forEach(function (a) { if (!keep[+a[0]]) return; r.op.pt[+a[0]] = [+a[4] || 0, +a[5] || 0]; (a[6] || []).forEach(function (c) { var bb = on[String(c[0])]; if (bb == null) bb = on[fmName(c[0])]; if (bb == null || bb === +a[0] || !keep[bb] || ((+c[1] || 0) < 0.1 && !(+c[2] > 0))) return; r.op.links.push(fmLink(a[0], bb, c, 2)); }); });
-        var strengths = archive ? r.op.links.map(function (k) { return [k[0], k[1], Math.max(k[2], k[3] || 0)]; }) : r.op.links;
-        var top = {}; pairs({ lk: 'r', links: strengths }).slice(0, 12).forEach(function (k) { top[k.a + '-' + k.b] = 1; });   // Fable: only the 12 busiest pairs are drawn, so only they are kept
-        r.op.links = r.op.links.filter(function (k) { return top[Math.min(k[0], k[1]) + '-' + Math.max(k[0], k[1])]; });
+        o.pass.forEach(function (a) {
+          if (!keep[+a[0]]) return;
+          r.op.pt[+a[0]] = [+a[4] || 0, +a[5] || 0];
+          (a[6] || []).forEach(function (c) {
+            const bb = on[String(c[0])] ?? on[fmName(c[0])];
+            if (bb == null || bb === +a[0] || !keep[bb]) return;
+            if (!archive && (+c[1] || 0) < 0.1 && !(+c[2] > 0)) return;
+            r.op.links.push(fmLink(a[0], bb, c, archive ? 3 : 2));
+          });
+        });
+        if (!archive) { // Keep the compact HT/FT view unchanged.
+          const top = new Set(pairs({ lk: 'r', links: r.op.links }).slice(0, 12).map(k => k.a + '-' + k.b));
+          r.op.links = r.op.links.filter(([a,b]) => top.has(Math.min(a,b) + '-' + Math.max(a,b)));
+        }
       }
     }
     return r;
@@ -644,8 +654,7 @@
     return '2D 경기장 기준 · FM이 보여 준 ' + Math.max(1, Math.round((r.secs || 0) / 60)) + '분 (하이라이트 장면이라 대략)';
   }
 
-  // ── ② 패스 연결 (jacob "굵기보다 색" + Fable ②): 3 colours that differ in lightness (grey · sky · yellow, colour-blind safe on the
-  //    dark grass), width barely moves; A→B and B→A drawn as one line; the 14 busiest pairs with 3 passes or more.
+  // Shared pair-based analysis for HT/FT, opponent scouting and the tactics lab.
   // FM gives each link as its own 0–1 colour scale (the busiest link of the match = 1), not a count (probe round 3):
   // records with lk 'r' band on that scale; count records (lk missing) keep the pass-count bands.
   var BANDS = ['3~6회', '7~12회', '13회 이상'], BANDR = ['적음', '보통', '많음'];
@@ -657,22 +666,157 @@
   }
   // passes each man took part in: FM's own per-player total when there (a real count), else the links added up
   function touches(r, P) { var t = {}; P.forEach(function (q) { t[q.no] = 0; }); if (r.pt) { P.forEach(function (q) { var v = r.pt[q.no]; t[q.no] = v ? +v[0] || 0 : 0; }); return t; } (r.links || []).forEach(function (k) { if (t[k[0]] != null) t[k[0]] += +k[2] || 0; if (t[k[1]] != null) t[k[1]] += +k[2] || 0; }); return t; }
-  function passBody(d, r) {
-    var rr = isR(r), P = players(r, r.pos && r.pos.pas ? 'pas' : 'all').st, at = {}; P.forEach(function (q) { at[q.no] = q; });
-    var all = pairs(r); if (P.length < 7 || !all.length) return '<p class="vz-empty">이 경기는 패스 연결 기록이 없어요.</p>';
-    var shown = all.filter(function (o) { return at[o.a] && at[o.b]; }).slice(0, 14), left = 0;
-    if (!rr) (r.links || []).forEach(function (k) { if (!at[k[0]] || !at[k[1]]) left += +k[2] || 0; });
-    var svgL = shown.slice().reverse().map(function (o) { var a = at[o.a], c = at[o.b];
-      return '<line class="vz-k s' + band(o.n, rr) + '" x1="' + sx(a.y).toFixed(1) + '" y1="' + sy(a.x).toFixed(1) + '" x2="' + sx(c.y).toFixed(1) + '" y2="' + sy(c.x).toFixed(1) + '"><title>' + esc(rr ? ln(a.nm) + ' ↔ ' + ln(c.nm) + ' · ' + BANDR[band(o.n, rr)] : ln(a.nm) + ' → ' + ln(c.nm) + ' ' + o.ab + '회 · ' + ln(c.nm) + ' → ' + ln(a.nm) + ' ' + o.ba + '회') + '</title></line>'; }).join('');
-    var leg = '<p class="vz-kl">' + (rr ? BANDR : BANDS).map(function (b, i) { return '<span><i class="s' + i + '"></i>' + b + '</span>'; }).join('') + '<span class="vz-kn">' + (rr ? '두 선수 사이 패스 양 · FM 패스맵과 같은 기준 (그 경기 가장 많은 길 = 노랑 끝)' : '두 선수가 주고받은 패스 (양쪽 합)') + '</span></p>';
-    // one plain reading FM's own map does not give: the busiest lane and the loneliest man (Fable ② 더 좋게)
-    var top = shown[0], tot = touches(r, P);
-    var g = gkOf(r, P), cand = P.filter(function (q) { return q !== g; }).sort(function (a, b) { return tot[a.no] - tot[b.no]; }), lone = cand[0];
-    var front = P.slice().sort(function (a, b) { return b.x - a.x; })[0];
-    var say = top ? '가장 많이 이어진 길: <b>' + esc(ln(at[top.a].nm)) + ' ↔ ' + esc(ln(at[top.b].nm)) + '</b>' + (rr ? '.' : ' ' + top.n + '회.') : '';
-    if (lone && cand.length > 3 && tot[lone.no] <= tot[cand[Math.floor(cand.length / 2)].no] * 0.5) say += ' <b>' + esc(ln(lone.nm)) + '</b> 선수가 가장 외로웠어요 (패스 관여 ' + tot[lone.no] + '회' + (lone === front ? ' · 맨 앞에서 동료와 떨어져 있었어요' : '') + ').';
-    var z = r.zones && r.zones.us, zl = z && z.length === 3 ? '<p class="vz-src">성공한 패스 · 우리 진영 1/3 ' + z[0] + ' · 가운데 1/3 ' + z[1] + ' · 상대 진영 1/3 ' + z[2] + '</p>' : '';
-    return '<div class="vz-row">' + pitch(P, { links: svgL, label: '패스 연결 지도' }) + '<div class="vz-side">' + (say ? '<p class="vz-say">' + say + '</p>' : '') + leg + triSide(r, P) + zl + (left ? '<p class="vz-src">교체 선수가 낀 패스 ' + left + '회는 그림에서 빠졌어요.</p>' : '') + '</div></div>';
+  // ── 패스 연결 · direction is significant both for the map and for the table ─────────────
+  const passColors = ['#6f88b8', '#1fb39a', '#46e07a', '#d4f28a'];
+  const passWidths = [1.4, 2.3, 3.2, 4];
+  const passLevels = ['적음', '보통', '많음', '가장 많음'];
+
+  function passRoutes(r, at) {
+    const scale = isR(r), routes = new Map(), best = {}, incoming = {}, outgoing = {};
+    // Collapse duplicate entries only within a direction. The optional FM size is not a count.
+    for (const [from, to, value] of r.links || []) {
+      const a = +from, b = +to, n = +value;
+      if (a === b || !Number.isFinite(a) || !Number.isFinite(b) || !Number.isFinite(n) || n <= 0) continue;
+      const key = a + '>' + b, prev = routes.get(key)?.n || 0;
+      routes.set(key, {a, b, n: scale ? Math.max(n, prev) : n + prev});
+    }
+    let omitted = 0;
+    const eligible = [];
+    for (const link of routes.values()) {
+      const {a, b, n} = link;
+      if (!best[a] || n > best[a].n) best[a] = link;
+      if (!at[a] || !at[b]) { omitted += scale ? 1 : n; continue; }
+      incoming[b] = (incoming[b] || 0) + n;
+      outgoing[a] = (outgoing[a] || 0) + n;
+      if (n < (scale ? 0.1 : 3)) continue;
+      link.level = scale ? (n >= 0.8 ? 3 : n >= 0.6 ? 2 : n >= 0.4 ? 1 : 0) : band(n, false);
+      eligible.push(link);
+    }
+    const shown = eligible.sort((x,y) => y.n - x.n).slice(0, 40);
+    const visible = new Set(shown);
+    for (const link of shown) {
+      const back = routes.get(link.b + '>' + link.a);
+      link.paired = visible.has(back);
+      link.back = back?.n || 0;
+    }
+    return {shown, best, incoming, outgoing, omitted};
+  }
+
+  function passArrow(link, dots, levels) {
+    const {a, b, paired, level} = link, from = dots[a], to = dots[b];
+    const dx = to.x - from.x, dy = to.y - from.y, distance = Math.hypot(dx, dy);
+    // The local x-axis follows the pass. Reversing direction reverses the normal too.
+    // Intersect each offset shaft with its two circles, including the arrow tip.
+    const offset = paired ? 3.6 : 0;
+    const edge = p => Math.sqrt(p.radius * p.radius - offset * offset);
+    const start = edge(from), length = distance - start - edge(to);
+    if (length <= 0) return '';
+    const w = passWidths[level] / 2, head = Math.min(7 + 2*w, length * 0.78);
+    const wing = Math.min(2.5 + 1.25*w, paired && length < 2*head ? 3.3 : 5);
+    const shaft = length - head, angle = Math.atan2(dy,dx) * 180 / Math.PI;
+    const path = 'M0 ' + (-w) + 'H' + shaft + 'V' + (-wing) + 'L' + length + ' 0L' + shaft + ' ' + wing + 'V' + w + 'H0Z';
+    return '<path data-pass-from="' + a + '" data-pass-to="' + b + '" data-pass-band="' + level
+      + '" fill="' + passColors[level] + '" transform="translate(' + from.x + ' ' + from.y + ') rotate(' + angle
+      + ') translate(' + start + ' ' + offset + ')" d="' + path + '"><title>'
+      + esc(from.name + ' → ' + to.name + ' · ' + levels[level]) + '</title></path>';
+  }
+
+  function passPitch(P, shown, levels, team) {
+    const W = 340, H = 520, dots = {};
+    P.forEach(q => {
+      dots[q.no] = {x: q.y * W, y: (1 - q.x) * H, radius: 14, name: cn(q.nm) || q.no + '번'};
+    });
+    // Only nudge centres too close for two small shirts and an arrow. Work in SVG
+    // coordinates before rendering, with no DOM measurement or layout callbacks.
+    const points = Object.values(dots);
+    const move = (p, dx, dy) => {
+      p.x = Math.max(0, Math.min(W, p.x + dx));
+      p.y = Math.max(0, Math.min(H, p.y + dy));
+    };
+    for (let step = 0; step < 4; step++) {
+      let moved = false;
+      for (let i = 1; i < points.length; i++) for (let j = 0; j < i; j++) {
+        const p = points[i], q = points[j], dx = p.x-q.x, dy = p.y-q.y, dist = Math.hypot(dx,dy);
+        if (dist >= 26.9) continue;
+        const shift = (27-dist)/2, angle = dist ? Math.atan2(dy,dx) : i * 2.4;
+        const x = shift * Math.cos(angle), y = shift * Math.sin(angle);
+        move(p,x,y);
+        move(q,-x,-y);
+        moved = true;
+      }
+      if (!moved) break;
+    }
+    for (const p of points) for (const q of points) {
+      if (p !== q) p.radius = Math.min(p.radius, Math.max(9, (Math.hypot(q.x-p.x,q.y-p.y) - 9) / 2));
+    }
+    const arrows = shown.slice().reverse().map(link => passArrow(link, dots, levels)).join('');
+    const shirts = P.map(q => {
+      const p = dots[q.no];
+      return '<g transform="translate(' + p.x + ' ' + p.y + ')"><title>' + esc(p.name)
+        + '</title><circle r="' + p.radius + '" fill="#15191e" stroke="#fff" stroke-width="1.6"/>'
+        + '<text y="0.35em" font-size="' + Math.min(12, p.radius) + '">' + esc(q.no) + '</text></g>';
+    }).join('');
+    return '<div class="vz-pm-field"><svg role="img" aria-label="' + esc(team) + ' 패스 연결 지도" viewBox="-15 -15 370 550">'
+      + lines(W,H) + arrows + shirts + '</svg>↑ 공격 방향</div>';
+  }
+
+  function passReading(r, P, at, info) {
+    const {shown, incoming, outgoing} = info, top = shown[0], a = at[top.a], b = at[top.b];
+    const name = q => esc(cn(q.nm) || q.no + '번');
+    let text = '패스는 <b>' + name(a) + ' → ' + name(b) + '</b> 방향으로 가장 많이 이어졌어요.';
+    if (top.back >= (isR(r) ? 0.6 : 13)) {
+      const side = Math.max(a.y,b.y) < 0.33 ? '왼쪽 측면에서 ' : Math.min(a.y,b.y) > 0.67 ? '오른쪽 측면에서 ' : '';
+      text += ' 두 선수가 ' + side + '패스를 자주 주고받았어요.';
+    }
+    // Compare direction strengths, never present their sums as FM pass counts.
+    const keeper = gkOf(r,P), gap = q => incoming[q.no] - (outgoing[q.no] || 0);
+    const receiver = P.filter(q => q !== keeper && incoming[q.no] >= (isR(r) ? 0.4 : 7)
+      && (outgoing[q.no] || 0) <= incoming[q.no] * 0.4).sort((x,y) => gap(y) - gap(x))[0];
+    if (receiver) text += ' <b>' + name(receiver) + '</b> 선수는 받은 패스에 비해 돌려준 패스가 적었어요.';
+    return '<p class="vz-say">' + text + '</p>';
+  }
+
+  function passTable(r, squad, best) {
+    const names = {}, totals = !isR(r) && !r.pt ? touches(r,squad.st) : {};
+    for (const q of squad.st.concat(squad.sub)) names[q.no] = cn(q.nm);
+    const total = q => r.pt?.[q.no]?.[0] ?? totals[q.no];
+    const rows = squad.st.slice().sort((x,y) => (total(y) ?? -1) - (total(x) ?? -1)).map(q => {
+      const target = best[q.no]?.b, pct = r.pt?.[q.no]?.[1];
+      const who = target == null ? '–' : target + (names[target] ? ' ' + ln(names[target]) : '번');
+      return '<tr><td><div><span>' + esc(q.no) + '</span>' + esc(names[q.no] || '–') + '</div></td>'
+        + '<td>' + esc(total(q) ?? '–') + '</td><td>' + (pct == null ? '–' : esc(pct) + '%') + '</td>'
+        + '<td title="' + esc(names[target] || '') + '">' + esc(who) + '</td></tr>';
+    }).join('');
+    return '<table class="vz-pm-table"><thead><tr><th>선수</th><th>패스 관여</th><th>성공률</th><th>가장 많이 준 상대</th></tr></thead><tbody>'
+      + rows + '</tbody></table>';
+  }
+
+  function passBody(d, r, side = 'us') {
+    const op = r.op, theirPos = op?.pas?.length >= 7 ? op.pas : op?.att;
+    const canSwitch = theirPos?.length >= 7 && op?.links?.some(k => k[2] > 0), away = canSwitch && side === 'op';
+    const us = r.club || d?.club || '우리 팀', them = r.opp || '상대 팀';
+    const toggle = canSwitch ? '<div class="vz-sh-switch" role="group" aria-label="패스 연결 팀 선택">'
+      + '<button type="button" data-vzpass="us" aria-pressed="' + !away + '">' + esc(us) + '</button>'
+      + '<button type="button" data-vzpass="op" aria-pressed="' + away + '">' + esc(them) + '</button></div>' : '';
+    // Opponent records use their own attacking frame. Older records only have att.
+    const team = away ? {pos:{pas:theirPos}, lk:'r', links:op.links, pt:op.pt} : r;
+    const squad = players(team, team.pos?.pas?.length ? 'pas' : 'all'), P = squad.st, at = {};
+    P.forEach(q => { at[q.no] = q; });
+    const info = passRoutes(team,at), scale = isR(team), levels = scale ? passLevels : BANDS;
+    const sub = info.omitted ? '<p class="vz-src">교체 선수가 낀 패스' + (scale ? '는' : ' ' + info.omitted + '회는') + ' 그림에서 빠졌어요.</p>' : '';
+    if (P.length < 7 || !info.shown.length) {
+      const message = !team.links?.length ? '이 경기는 패스 연결 기록이 없어요.'
+        : P.length < 7 ? '평균 위치 기록이 부족해서 패스 지도를 그릴 수 없어요.' : '표시 기준에 맞는 패스 연결이 없어요.';
+      return toggle + '<p class="vz-empty">' + message + '</p>' + (P.length >= 7 ? sub : '');
+    }
+    const key = '<div class="vz-pm-key">' + levels.map((label,i) => '<span><i style="background:' + passColors[i]
+      + ';height:' + passWidths[i] + 'px"></i>' + label + '</span>').join('') + '</div>';
+    const help = '<p class="vz-pm-help">원은 평균 위치, 숫자는 등번호, 화살표는 패스 방향을 뜻해요.<br>'
+      + (scale ? '굵기와 색은 FM 패스맵 기준이에요. 패스가 많을수록 화살표가 굵어요.' : '굵기와 색은 각 방향으로 보낸 패스 횟수를 나타내요.')
+      + '<br>' + P.length + '명 사이에서 패스가 많은 경로를 최대 40개까지 표시해요.</p>';
+    return '<div class="vz-pm">' + passPitch(P,info.shown,levels,away ? them : us)
+      + '<div class="vz-side">' + toggle + passReading(team,P,at,info) + key + passTable(team,squad,info.best)
+      + help + sub + '</div></div>';
   }
 
   // ── ㉒ 두 선수 (desk10, jacob 'Addon 21–27' 12-09 '동선 겹쳐보기'): two starters' average places with and without the ball.
@@ -850,7 +994,7 @@
     if (planHtml) T.push(['plan','계획']);
     if (usable(r)) {
       T.push(['att','공격 때'],['def','수비 때']);
-      if (r.src==='fm' && r.links?.length) T.push(['pass','패스 연결']);
+      if (r.src==='fm' || r.links?.length) T.push(['pass','패스 연결']);
       if (players(r,'att').st.length>=7 && players(r,'def').st.length>=7) T.push(['two','두 선수']);
     }
     if (hasShots(r)) T.push(['shot','슈팅']);
@@ -1206,13 +1350,6 @@
       if (!v) return; var bd = band(v, rr); if (!bk[from.no]) { midTo++; if (bd >= 1) midOk++; } if (bd >= 1) paths.push({ f: from, t: to, b: bd, v: v }); });
     paths.sort(function (x, y) { return y.v - x.v; });
     return { n: T.length, strong: T.filter(function (t) { return t.strong; }).length, cnt: cnt, paths: paths.slice(0, 3), midTo: midTo, midOk: midOk };
-  }
-  function triSide(r, P) {
-    var T = tris(r, P), rr = isR(r); if (!T) return '';
-    var p = T.paths.map(function (o) { return esc(ln(o.f.nm)) + ' → ' + esc(ln(o.t.nm)) + ' <small>' + (rr ? BANDR : BANDS)[o.b] + '</small>'; }).join(' · ');
-    return '<div class="vz-tri"><h5>🔺 삼각형 점검</h5><p class="vz-tr"><span><b>' + T.n + '</b>삼각형</span><span><b>' + T.strong + '</b>단단한 삼각형</span></p>'
-      + '<p class="vz-src">세 선수가 서로 모두 패스를 주고받으면 삼각형, 세 길이 모두 ‘보통’ 이상이면 단단한 삼각형이에요.</p>'
-      + '<p class="vz-say">' + (p ? '뒤에서 앞줄로 간 굵은 길: ' + p + '.' : '뒤에서 앞줄로 간 굵은 길(‘보통’ 이상)은 없었어요.') + (T.midTo >= 2 && !T.midOk ? ' 가운데에서 앞줄로 바로 간 길은 모두 ‘' + (rr ? '적음' : '3~6회') + '’이었어요.' : '') + '</p></div>';
   }
 
   // ── 전술 연구실 › 실전 검증 › tabs: 모양 · 전술판과 차이 · 내 축구 · 바꾼 뒤 · 원하는 모양 ───────────────────────────────
@@ -1662,6 +1799,14 @@
   document.addEventListener('click', function (e) {
     var t = e.target, b; if (!t.closest) return;
     if ((b = t.closest('[data-vzsgp]'))) { var dg = Y.data && Y.data(), cg = b.closest('.vz-sg'); if (dg && cg) { SGP.n = b.getAttribute('data-vzsgp'); var w0 = document.createElement('div'); w0.innerHTML = season(dg); if (w0.firstChild) { cg.replaceWith(w0.firstChild); var f0 = document.querySelector('[data-vzsgp="' + (window.CSS && CSS.escape ? CSS.escape(SGP.n) : '') + '"]'); if (f0) f0.focus(); } } return; }   // ㉝
+    if ((b = t.closest('[data-vzpass]'))) {
+      const card=b.closest('.vz-card'), data=Y.data?.(), record=card && data && rec(data,card.dataset.vzid);
+      if (!record || card.dataset.vzon!=='pass') return;
+      const bodyEl=card.querySelector('.vz-body');
+      bodyEl.innerHTML=passBody(data,record,b.dataset.vzpass);
+      bodyEl.querySelector('[data-vzpass][aria-pressed="true"]')?.focus({preventScroll:true});
+      return;
+    }
     if ((b = t.closest('[data-vzteam]'))) {
       const card=b.closest('.vz-card'), data=Y.data?.(), record=card && data && rec(data,card.dataset.vzid);
       if (!record) return;
@@ -1730,6 +1875,14 @@
     + '.vz-sh-table{border-collapse:collapse;table-layout:fixed;width:100%;margin-top:11px;font-size:13px;color:var(--ink)}.vz-sh-table th,.vz-sh-table td{text-align:right;width:13%;padding:4px;border-bottom:1px solid var(--line);white-space:normal;line-height:1.55}.vz-sh-table th{font-size:12px;font-weight:500;color:var(--muted)}.vz-sh-table tr:last-child td{border-bottom:0}.vz-sh-table :is(td,th):first-child{text-align:left;width:auto}.vz-sh-table td span{display:inline-grid;place-content:center;width:21px;height:21px;border-radius:50%;margin-right:7px;font-size:11px}'
     + '@container (max-width:800px){.vz-sh{grid-template-columns:1fr;gap:14px}}@container (max-width:365px){.vz-sh-key,.vz-sh-chips{grid-template-columns:repeat(2,minmax(0,1fr))}.vz-sh-table :is(td,th):not(:first-child){width:16%}.vz-sh-switch button{padding:5px 7px}}'
     + '@container (min-width:1250px){.vz-sh{gap:24px}.vz-sh,.vz-sh .vz-sh-note,.vz-sh-table,.vz-sh-key,.vz-sh-key b{font-size:15px}.vz-sh .vz-sh-note{padding:12px 15px}.vz-sh .vz-sh-help,.vz-sh-chips small,.vz-sh-table th{font-size:13px}.vz-sh-chips{margin:16px 0}.vz-sh-chips b{font-size:24px}.vz-sh-table td{padding:6px 4px}}'
+    + '.vz-pm{display:grid;grid-template-columns:min(39%,376px) minmax(0,1fr);gap:clamp(14px,2cqw,24px);align-items:start;color:var(--ink);font-size:13px;line-height:1.5;font-variant-numeric:tabular-nums;word-break:keep-all;overflow-wrap:anywhere}'
+    + '.vz-pm-field{min-width:0;text-align:center;color:var(--muted);font-size:12px}.vz-pm-field svg{display:block;width:100%;height:auto;max-width:376px;max-height:560px;margin:0 auto 5px;border-radius:8px;background:var(--vz-pass-pitch,#22262b)}'
+    + '.vz-pm-field .vz-l{stroke:#e6ebf0;stroke-opacity:.72;stroke-width:1.2}.vz-pm-field text{fill:#fff;text-anchor:middle;font-family:Pretendard,"Malgun Gothic",sans-serif;font-weight:800}'
+    + '.vz-pm .vz-sh-switch{margin-bottom:11px}.vz-pm .vz-say{margin:0;padding:8px 12px;border-radius:6px;font-size:inherit;line-height:1.6}.vz-pm-key{display:flex;flex-wrap:wrap;gap:6px 15px;margin:10px 0;color:var(--muted);font-size:12px}.vz-pm-key span{display:inline-flex;align-items:center;gap:6px}.vz-pm-key i{width:22px;border-radius:2px}'
+    + '.vz-pm-table{table-layout:fixed;border-collapse:collapse;width:100%;font-size:inherit;color:var(--ink)}.vz-pm-table :is(th,td){box-sizing:border-box;padding:4px;text-align:right;white-space:normal;border-bottom:1px solid var(--line);line-height:1.4}.vz-pm-table th{color:var(--muted);font-size:11.5px;font-weight:550}.vz-pm-table :is(th,td):first-child{text-align:left}.vz-pm-table th:nth-child(2){width:17%}.vz-pm-table th:nth-child(3){width:14%}.vz-pm-table th:last-child{width:29%}.vz-pm-table tr:last-child td{border:0}'
+    + '.vz-pm-table td div{display:flex;gap:7px;align-items:center}.vz-pm-table td span{display:inline-grid;place-content:center;flex:none;width:21px;height:21px;box-sizing:border-box;border-radius:50%;border:1px solid currentColor;font-size:10.5px;font-weight:700;background:var(--soft)}.vz-pm-help{margin:13px 0 0;color:var(--muted);font-size:11.5px;line-height:1.65}'
+    + '@container (max-width:650px){.vz-pm{grid-template-columns:minmax(0,1fr)}}@container (max-width:400px){.vz-card[data-vzon="pass"] .vz-hd h4 small{display:block;margin:3px 0 0;word-break:keep-all;overflow-wrap:anywhere}.vz-pm-table{font-size:12px}.vz-pm-table :is(th,td){padding:4px 2px}.vz-pm-table td div{gap:4px}.vz-pm-key{gap:5px 10px}}'
+    + '@container (min-width:1120px){.vz-pm,.vz-pm-key{font-size:14px}.vz-pm-help,.vz-pm-table th{font-size:12px}.vz-pm-table td{padding:4.5px 5px}}'
     + '.vz-p{display:block;width:100%;height:auto;max-width:320px;margin:0 auto;background:var(--uin10, #10261a);border-radius:8px}.vz-p.sm{max-width:240px}.vz-p.vz-half{max-width:none}'
     + '.vz-l{stroke:rgba(var(--uin38r, 230, 240, 250), .34);stroke-width:1.4;fill:none}.vz-pl{fill:none;stroke:rgba(var(--uin38r, 230, 240, 250), .6);stroke-width:1.6;stroke-dasharray:3 3}.vz-mv{stroke:rgba(var(--uin38r, 230, 240, 250), .45);stroke-width:1.4}'
     + '.vz-d circle{fill:var(--uin38, #e9eef4);stroke:var(--uin7, #0b1016);stroke-width:2}.vz-d.sub circle{fill:rgba(var(--uin38r, 233, 238, 244), .4);stroke-dasharray:3 2}.vz-n{font:800 11.5px Pretendard,sans-serif;fill:var(--uin7, #0b1016);text-anchor:middle}.vz-p.sm .vz-n{font-size:10.5px}'
