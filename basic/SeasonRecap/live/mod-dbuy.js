@@ -71,7 +71,7 @@ function css(){if(document.getElementById('dbuy-css'))return;var s = document.cr
       var st = pl.raw && pl.raw.st, xg = st && st.xg, g = pl.raw && pl.raw.goals;
       if (FWD[e.group] && xg != null && xg >= 3 && g != null && g <= xg - 2 && pl.minutes >= 900 && qp >= 50) { hit = true; why.push('xG ' + num(xg, 1) + '인데 ' + g + '골 · 운이 나빴던 쪽이라 몸값이 덜 올랐을 수 있어요'); }
       if (!hit) return;
-      if (pl.months != null && pl.months <= 12) why.push('계약 ' + Math.max(0, pl.months) + '개월 · 싸게 데려올 때');
+      if (pl.months != null && pl.months >= 0 && pl.months <= 12) why.push('계약 ' + pl.months + '개월 남음');
       if (pl.lvl != null && pl.lvl < 0.9) why.push('더 약한 리그 선수예요 · 성적은 리그 수준만큼 낮춰서 봤어요');
       if (pl.age && pl.age >= 19 && pl.age <= 23) why.push(pl.age + '세 · 나중에 되팔 값도 있어요');
       e.under = why.join(' · ') + ' · FM이 보여 주는 값만 써요';

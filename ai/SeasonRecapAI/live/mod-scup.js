@@ -119,7 +119,7 @@
     var card = function (k, i, sk) { var b = B[k], pl = by[k], bs = BS[k], rk = i === 0 ? '1순위' : i === 1 ? '2순위' : '플랜 B';
       return '<div class="scl-c' + (i === 0 ? ' p1' : i >= 2 ? ' pb' : '') + '"' + (pl ? ' data-scp="' + esc(k) + '"' : '') + '><span class="rk">' + rk + '</span><span class="stg">' + esc(STG[b.st] || '') + '</span>'
         + (i > 0 ? '<button type="button" class="up" data-sclup="' + esc(k) + '" data-sk="' + esc(sk) + '" title="순위 올리기">▲</button>' : '')
-        + '<b class="n">' + esc(b.name || (pl && pl.name) || '') + '</b><small>' + (pl ? (pl.age ? pl.age + '세' : '') + (/\d/.test(Y.scMoneyText(pl)) ? ' · ' + esc(Y.scMoneyText(pl)) : '') + (pl.months != null && pl.months <= 12 ? ' · 계약 ' + pl.months + '개월' : '') : '게임 명단에서 빠졌어요') + '</small>'
+        + '<b class="n">' + esc(b.name || (pl && pl.name) || '') + '</b><small>' + (pl ? (pl.age ? pl.age + '세' : '') + (/\d/.test(Y.scMoneyText(pl)) ? ' · ' + esc(Y.scMoneyText(pl)) : '') + (pl.months != null && pl.months <= 12 ? ' · ' + (pl.months < 0 ? Y.scContract(pl) : '계약 ' + Y.scContract(pl)) : '') : '게임 명단에서 빠졌어요') + '</small>'
         + (bs ? '<span class="gr">' + gradeHtml(bs.ev.total, pl) + '</span>' : '') + '</div>'; };
     var empty = function (sk, what) { return '<div class="scl-e"><span>' + what + ' · <button type="button" data-sclgo="' + esc(sk) + '">자리별 추천에서 채우기 →</button></span></div>'; };
     var html = '', calm = [], bare = [];

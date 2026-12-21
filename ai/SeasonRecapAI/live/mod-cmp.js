@@ -226,7 +226,7 @@
     var monC = '<div class="card cmp-card cmp-money"><h3>💷 돈과 시간</h3><div class="cmp-mg">'
       + mrow('몸값', info.map(function (o) { return o.p.value || null; }), function (v, j) { return esc(H.scMoneyText(info[j].p)); })
       + mrow('주급', info.map(function (o) { var t = H.scWageText(o.p); return t && t !== '–' ? o.p.wage || null : null; }), function (v, j) { return esc(H.scWageText(info[j].p)); })
-      + mrow('계약 남음', info.map(function (o) { return o.p.months != null ? Math.max(0, o.p.months) : null; }), function (v) { return v >= 12 ? Math.floor(v / 12) + '년 ' + (v % 12 ? v % 12 + '개월' : '') : v + '개월'; })
+      + mrow('계약 남음', info.map(function (o) { return o.p.months != null ? Math.max(0, o.p.months) : null; }), function (v, j) { return info[j].p.months < 0 ? Y.scContract(info[j].p) : v >= 12 ? Math.floor(v / 12) + '년 ' + (v % 12 ? v % 12 + '개월' : '') : v + '개월'; })
       + (info.some(function (o) { return o.p.age; }) ? '<div class="cmp-mrow"><span>3년 뒤 나이</span><div class="cmp-mb">' + info.map(function (o, j) { var a = o.p.age ? o.p.age + 3 : null; return '<div' + cs(j) + '><b style="color:' + COLS[j] + '">' + (a ? a + '세 · ' + (a <= 24 ? '크는 중' : a <= 29 ? '한창' : a <= 32 ? '꺾이기 시작' : '내리막') : '–') + '</b></div>'; }).join('') + '</div></div>' : '')
       + '</div>' + (buy.length ? '<p class="cmp-note">이적 예산 기준: ' + buy.map(function (o) { return nm(o) + (o.p.value <= bud ? ' 살 수 있어요' : ' 예산 넘어요'); }).join(' · ') + ' (FM 몸값 가운데 값)</p>' : '')
       + '</div>';
@@ -265,7 +265,8 @@
     var more = info.map(function (o, j) { var p = o.p, r = p.raw || {}, li = [];
       if (p.lg || r.division) li.push('<li>리그: ' + esc(p.lg || r.division) + (p.lvl != null ? ' · 우리 리그 대비 수준 ' + Math.round(p.lvl * 100) + '%' : '') + '</li>');
       if (r.cond != null || r.sharp != null) li.push('<li>컨디션 ' + (r.cond != null ? r.cond + '%' : '–') + ' · 경기 감각 ' + (r.sharp != null ? r.sharp + '%' : '–') + '</li>');
-      if (p.mine && p.months != null && p.months <= 12) li.push('<li class="m">계약 ' + Math.max(0, p.months) + '개월 남음 · 재계약을 챙기세요</li>');
+      if (p.mine && p.months < 0) li.push('<li class="m">계약 끝남 · FM에서 현재 계약을 확인하세요</li>');
+      else if (p.mine && p.months != null && p.months <= 12) li.push('<li class="m">계약 ' + p.months + '개월 남음 · 재계약을 챙기세요</li>');
       if (r.morale) { var ml = H.moraleLevel ? H.moraleLevel(r.morale) : null; li.push('<li>사기: ' + esc(ml != null ? ['아주 나쁨', '나쁨', '보통', '좋음', '좋음', '아주 좋음'][ml] : r.morale) + '</li>'); }
       if (o.ev.trend != null && Math.abs(o.ev.trend) >= 0.2) li.push('<li>' + (o.ev.trend > 0 ? '최근 능력치 ▲ 오르는 중' : '최근 능력치 ▼ 내려가는 중') + '</li>');
       if (r.poss) li.push('<li>포지션: ' + esc(r.poss) + (r.poss2 ? ' · 가능: ' + esc(r.poss2) : '') + '</li>');
