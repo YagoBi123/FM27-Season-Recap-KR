@@ -159,7 +159,7 @@ html[data-uiskin="pixel-town"] #view-scout .ez :is(.ez-panel,.ez-card,.ez-inside
 #view-scout .ez .ez-steps>div:nth-last-child(2) button:nth-child(5){border-color:#9199a6}
 #view-scout .ez .ez-steps>div:nth-last-child(2) b{display:block;font-size:18px;color:var(--ink)}
 #view-scout .ez .ez-steps .ez-clock{font-weight:700;color:var(--amber)}
-#view-scout .ez .ez-graph{max-width:1040px;width:100%;justify-self:center}
+#view-scout .ez .ez-graph{width:100%}   /* sc-tidy7: same edges as the 3 columns above */
 #view-scout .ez .ez-legend{margin:8px 0}
 #view-scout .ez .ez-legend>div{border-left:2px solid var(--pc)}
 #view-scout .ez .ez-legend b{color:var(--pc);font-size:14px}
