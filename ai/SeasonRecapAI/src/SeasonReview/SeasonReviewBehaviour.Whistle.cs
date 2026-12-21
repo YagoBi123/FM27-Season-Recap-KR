@@ -38,7 +38,9 @@ namespace SeasonReview
             }
             if (!_needResult && !_needDay) return false;
             long now = Environment.TickCount64;
-            if (!LiveMatch.SameWhistle(_whistle) || now - _whistle.At > 12000)
+            // ft-wait-v1 (PC 36bfab88: FM files the result only after the FT screen; 3 tries in 3.5 s gave up and the record waited
+            //   148 s for the day read): keep asking for up to 4 min, every 0.75 s for the first 4 tries, then every 4 s.
+            if (!LiveMatch.SameWhistle(_whistle) || now - _whistle.At > 240000)
             {
                 _needResult = _needDay = false;
                 LiveHub.RequestTableRefresh();
@@ -96,12 +98,12 @@ namespace SeasonReview
             catch (Exception e) { Plugin.L.LogWarning("[ft-read] " + e.Message); }
             finally
             {
-                _needResult = !ok && _whistleTries < 3;
-                _retryResultAt = Environment.TickCount64 + 750;
+                _needResult = !ok && _whistleTries < 64;
+                _retryResultAt = Environment.TickCount64 + (_whistleTries < 4 ? 750 : 4000);
                 bool replaying = false;
                 if (!_needDay && ok) RetryWhistleDay(ref replaying);
                 if (!_needDay && !replaying && (ok || !_needResult)) LiveHub.RequestTableRefresh();
-                Plugin.L.LogInfo($"[ft-read] result #{_whistleTries} {(ok ? "published" : "pending")} +{Environment.TickCount64 - _whistle.At} ms");
+                if (ok || _whistleTries <= 4 || _whistleTries % 10 == 0 || !_needResult) Plugin.L.LogInfo($"[ft-read] result #{_whistleTries} {(ok ? "published" : "pending")} +{Environment.TickCount64 - _whistle.At} ms");
             }
         }
     }
