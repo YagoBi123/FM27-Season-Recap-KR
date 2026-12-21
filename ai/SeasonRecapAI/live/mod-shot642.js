@@ -84,6 +84,23 @@
     }
     return a;
   }
+  // mcTick removes fromLive as soon as FM files the score. LastFixture's zone
+  // read follows separately, often after midnight. Bound the label to this run
+  // and the host's three one-minute attempts. Never start a network request.
+  let pending;
+  function waitUntil(d,r,home){
+    const age=Date.parse(day(d.gameDate))-Date.parse(day(r.date));
+    if(d.archive || r.restored || r.live || r.done===false || (home?r.home:r.away)!==d.club ||
+       (age!==0 && age!==86400000))return 0;
+    const last=d.lastMatch, id=key(r);
+    const filed=last?.done && !last.live && key(last)===id && +last.hs===+r.hs && +last.as===+r.as &&
+      (!last.gcRun || !r.gcRun || last.gcRun===r.gcRun);
+    if(!filed && !(r.fromLive && (!last?.date || day(last.date)<day(r.date))))return 0;
+    if(arr(d.recent).some(g=>g?.date && day(g.date)>day(r.date)))return 0;
+    const token=JSON.stringify([d.career,d.club,id,r.gcRun||'',+r.hs,+r.as,!!filed]);
+    if(pending?.token!==token)pending={token,until:Date.now()+180000};
+    return pending.until;
+  }
   const point=c=>valid(c.x)&&c.x<=1&&valid(c.y)&&c.y<=.5;
   function time(v){
     const m=String(v??'').trim().match(/^(\d{1,3})(?:\s*\+\s*(\d{1,2}))?(?::[0-5]\d)?['′]?$/);
@@ -110,7 +127,7 @@
     if(!has){
       const n=ctx.rejected[key];
       const why=count(n) && count(total) && n!==total ? '구역 합계 '+n+'회와 전체 슈팅 '+total+'회가 다릅니다.' :
-        total===0?'슈팅이 없습니다.':r.fromLive && day(r.date)===day(d.gameDate)?'구역 기록을 기다리고 있습니다.':'구역별 슈팅 기록이 없습니다.';
+        total===0?'슈팅이 없습니다.':ctx.until>Date.now()?'구역 기록을 기다리고 있습니다.':'구역별 슈팅 기록이 없습니다.';
       const opened=plays.length && ctx.expanded.has(key);
       const action=plays.length?'<button type="button" data-expand="'+key+'" aria-expanded="'+!!opened+'">골 위치 '+(opened?'접기':plays.length+'개 보기')+'</button>':'';
       reason='<div class="s642-gap"><span>'+e(why)+'</span>'+action+'</div>';
@@ -322,6 +339,14 @@
     const same=prev && prev.d.career===d.career && prev.d.club===d.club && key(prev.r)===key(r) && prev.r.gcRun===r.gcRun;
     const mode=same && prev.mode==='x' && areas.us.concat(areas.op).some(a=>a?.x!=null)?'x':'n';
     const ctx={d,r,home,old,id:++seq,areas,totals,rejected,expanded:same?prev.expanded:new Set(),clips:[],mode,visible:same?prev.visible:true};
+    if(prev?.expiry)clearTimeout(prev.expiry);
+    if(!areas.us.some(Boolean) || !areas.op.some(Boolean)){
+      ctx.until=waitUntil(d,r,home);
+      const left=ctx.until-Date.now();
+      if(left>0)ctx.expiry=setTimeout(()=>{
+        if(slot.isConnected && slot._s642===ctx){ctx.until=0;draw(slot,ctx);}
+      },left);
+    }
     slot._s642=ctx;
     slot.onclick=event=>{
       const b=event.target.closest('button[data-layer],button[data-s642],button[data-expand]');

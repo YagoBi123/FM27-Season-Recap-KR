@@ -110,6 +110,14 @@
     st.textContent = [
       `/* Small labels on dark panels, light rating chips and paper surfaces. */
 html[data-uiskin="claude-classic"]:not([data-theme]) body.v6:not(#uisk) {--faint:#909090}
+@media(min-width:810px) and (max-width:960px){
+ html.ypt200 body.v6 #pxStage[data-format=squad]{
+  & .px-main{display:grid;grid-template-columns:32% minmax(0,1fr);gap:8px}
+  & .px-stars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  & .px-tile{grid-template-columns:44px minmax(0,1fr)}
+ }
+ html.ypt200 body.v6 #pxStage[data-format=squad] .px-tile b{white-space:normal;overflow-wrap:anywhere}
+}
 html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="pixel-town"]) {
  & :is(#view-tactic .te-guide u,#view-scout .sce-steps b,#view-desk .lgx-g.B,#view-ach .ttl-b:not(.gh),#bkSave,.trl-age em b) {color:#191520!important}
  & :is(.np-form i.d,.sc-bdpos button.on,.ach-tabs button.on) {background:#345c91!important;color:white!important}

@@ -226,6 +226,7 @@ namespace SeasonReview
                 TickToast();
                 long kickStart = System.Diagnostics.Stopwatch.GetTimestamp();
                 _inFmBudget.Begin(UnityEngine.Time.frameCount, kickStart);
+                using var scaleFrame = BeginInFmScaleFrame();
                 bool wasPlaying = _kickPlayed, wasAside = _ifAside;
                 if (InFmStepAside() || wasAside)
                 {

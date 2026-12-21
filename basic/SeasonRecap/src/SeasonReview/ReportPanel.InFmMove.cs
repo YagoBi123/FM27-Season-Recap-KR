@@ -387,12 +387,11 @@ namespace SeasonReview {
             // Shared hover pass only. A pointer can cross the gutter to the
             // buttons without closing the strip. Keep the original grab zone
             // for a folded, clipped, very narrow or boxed-in card.
-            internal bool EditHover(bool have, float cx, float cy)
+            internal bool EditHover(bool have, float cx, float cy, VisualElement measured, Rect bounds)
             {
-                if (!have || Folded || _holder == null || _box == null ||
-                    _box.parent?.Pointer != _holder.Pointer || _holder.style.overflow.value == Overflow.Hidden)
+                if (!have || Folded || _holder == null || _box == null)
                 { UndockEdit(); return false; }
-                Rect r = _box.worldBound;
+                Rect r = ReferenceEquals(measured, _box) ? bounds : _box.worldBound;
                 float k = PpPanelScale(), u = Mathf.Max(.1f, _scale);
                 float band = Mathf.Max(24f, 20f / k) + 5f;
                 float h = band * u, gap = 3f * u, screenH = Screen.height / k;
@@ -404,6 +403,9 @@ namespace SeasonReview {
                 if (!Placing && !_editHot && !_hdrHot && !_rszHot && !_btnHot && !border && !near)
                 { UndockEdit(); return false; }
 
+                // Only enter IL2CPP for parent/style once close enough to edit.
+                if (_box.parent?.Pointer != _holder.Pointer || _holder.style.overflow.value == Overflow.Hidden)
+                { UndockEdit(); return false; }
                 float font = Mathf.Max(14f, 12f / (k * u));
                 float inset = 13f + 2f * (band - 5f);
                 Rect local = _box.layout;
@@ -647,8 +649,39 @@ namespace SeasonReview {
         /// <summary>fm-text-v1 (jacob 12-14 16:05 '글자가 다 너무 커 · FM 글자 크기에 맞게'): every in-FM piece is drawn at FM's own text size —
         /// 0.8 of the old size at 1080p and up, unchanged at 720p (readability), in between eased. Off with '-fmtext'.</summary>
         internal static bool InFmFmText = true;
-        private static float BasePanelScale() => Mathf.Max(0.1f, Mathf.Pow(Mathf.Max(1f, Screen.width) / 1920f, 0.5f) * Mathf.Pow(Mathf.Max(1f, Screen.height) / 1080f, 0.5f));
-        internal static float InFmTextK() { if (!InFmFmText) return 1f; float b = BasePanelScale(); return b >= 1f ? 0.8f : b <= 0.667f ? 1f : Mathf.Lerp(1f, 0.8f, (b - 0.667f) / 0.333f); }
+        // One lazy screen sample per UI update. Outside this scope (layout callbacks,
+        // previews, etc.) always check dimensions. Never retain UI objects here.
+        [ThreadStatic] private static int _scaleDepth, _scaleW, _scaleH;
+        [ThreadStatic] private static float _baseScale, _textScale;
+        [ThreadStatic] private static bool _scaleSampled;
+        private readonly struct InFmScaleFrame : IDisposable
+        {
+            public void Dispose() { if (--_scaleDepth == 0) _scaleSampled = false; }
+        }
+        private static InFmScaleFrame BeginInFmScaleFrame()
+        {
+            ++_scaleDepth;
+            return default;
+        }
+        private static float BasePanelScale()
+        {
+            if (_scaleSampled) return _baseScale;
+            int w = Screen.width, h = Screen.height;
+            if (_baseScale == 0f || w != _scaleW || h != _scaleH)
+            {
+                float b = Mathf.Max(0.1f, Mathf.Pow(Mathf.Max(1f, w) / 1920f, 0.5f) * Mathf.Pow(Mathf.Max(1f, h) / 1080f, 0.5f));
+                _textScale = b >= 1f ? 0.8f : b <= 0.667f ? 1f : Mathf.Lerp(1f, 0.8f, (b - 0.667f) / 0.333f);
+                _baseScale = b; _scaleW = w; _scaleH = h;
+            }
+            _scaleSampled = _scaleDepth > 0;
+            return _baseScale;
+        }
+        internal static float InFmTextK()
+        {
+            if (!InFmFmText) return 1f;
+            BasePanelScale();
+            return _textScale;
+        }
         private static float PpPanelScale() => BasePanelScale() * InFmTextK();
         /// <summary>fm-text-v2: a 1920-base left edge that centres a piece of panel width w (the mover divides by the text factor).</summary>
         private static float CentreX(float w) => (1920f - w * InFmTextK()) / 2f;
@@ -763,7 +796,7 @@ namespace SeasonReview {
         private HoverSet HoverReveal(VisualElement box, params VisualElement[] btns) {
             if (box == null || btns == null) return null;
             if (_hovSets.Count > 64) { int old = _hovSets.FindIndex(x => !x.Edges); if (old >= 0) _hovSets.RemoveAt(old); }
-            var h = new HoverSet { Box = box, Btns = btns }; _hovSets.Add(h); SetHov(h, !_uiHover); return h;
+            var h = new HoverSet { Box = box, Btns = btns }; _hovSets.Add(h); _hoverCount = -1; SetHov(h, !_uiHover); return h;
         }
         private static void SetHov(HoverSet h, bool show) {
             if (h.Shown == show) return; h.Shown = show;
@@ -812,28 +845,43 @@ namespace SeasonReview {
                 _mvPush[i].SyncResize(this, slot?.Holder, slot?.Card, IpPlaceIds[i] == "tr" || IpPlaceIds[i] == "br");
             }
         }
+        private int _hoverSweepAt, _hoverCount = -1;
+        private float _hoverX, _hoverY;
+        private bool _hoverHadPointer, _hoverMode;
         private void TickHoverReveal() {
             if (_ifAside || _ifAsideChanged) return; // No resize probes, bounds reads or hover restyling on the switch frame.
             _activeResize?.DragResize();
             int t = Environment.TickCount; if (unchecked(t - _hovAt) < 80) return; _hovAt = t;
             if (_pp4 != null) ExpireSubsNotice();
-            SyncResizeCards();
+            using (TimeHitch("move", "resize")) SyncResizeCards();
             if (_hovSets.Count == 0) return;
             long t0 = Stopwatch.GetTimestamp();
             bool have = false; float cx = 0f, cy = 0f;
+            using (TimeHitch("move", "pointer"))
             try {
                 if (GameHasFocus() && GetCursorPos(out var pt)) {
                     var o = new TbPoint();
                     if (ClientToScreen(GetForegroundWindow(), ref o)) { float k = PpPanelScale(); cx = (pt.X - o.X) / k; cy = (pt.Y - o.Y) / k; have = true; }
                 }
             } catch (Exception) { have = false; }
+            // A stationary pointer still notices moving UI within 240 ms. Motion,
+            // focus changes, new controls and resizing retain the normal cadence.
+            if (_activeResize == null && _hoverCount == _hovSets.Count && _hoverMode == _uiHover &&
+                have == _hoverHadPointer && cx == _hoverX && cy == _hoverY &&
+                unchecked((uint)(t - _hoverSweepAt)) < 240u) { RecordMoveTicks(t0); return; }
+            _hoverCount = _hovSets.Count; _hoverMode = _uiHover; _hoverHadPointer = have;
+            _hoverX = cx; _hoverY = cy; _hoverSweepAt = t;
+            using var hoverTime = TimeHitch("move", "bounds");
+            VisualElement measured = null;
+            Rect bounds = default;
             for (int i = _hovSets.Count - 1; i >= 0; i--) {
                 var h = _hovSets[i];
                 try {
                     if (h.Box == null) { _hovSets.RemoveAt(i); continue; }   // hover-fix-v1 (PC 005b63fc: '.panel' through the game's wrapper dropped every set → buttons never came back)
                     bool show = !h.Edges && !_uiHover;
                     if (!show && have) {
-                        var r = h.Box.worldBound;
+                        if (!ReferenceEquals(measured, h.Box)) { bounds = h.Box.worldBound; measured = h.Box; }
+                        var r = bounds;
                         float pad = h.Edges ? 0f : 24f;
                         show = r.width > 1f && cx >= r.xMin - pad && cx <= r.xMax + pad && cy >= r.yMin - pad && cy <= r.yMax + pad;
                         if (show && h.Edges)
@@ -845,11 +893,13 @@ namespace SeasonReview {
                     }
                     if (h.Editor != null)
                     {
-                        bool editing = h.Editor.EditHover(have, cx, cy);
+                        bool editing = h.Editor.EditHover(have, cx, cy, measured, bounds);
                         if (_uiHover) show = editing || (h.Editor.Folded && show);
+                        measured = null;
                     }
+                    if (h.Shown != show) measured = null;
                     SetHov(h, show);
-                } catch (Exception) { _hovSets.RemoveAt(i); }
+                } catch (Exception) { measured = null; _hovSets.RemoveAt(i); }
             }
             RecordMoveTicks(t0);
         }

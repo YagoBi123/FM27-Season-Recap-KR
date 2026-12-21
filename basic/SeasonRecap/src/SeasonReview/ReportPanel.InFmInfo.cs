@@ -96,6 +96,7 @@ namespace SeasonReview
         private string _infoKeyHome, _infoKeyAway, _infoKeyValue;
         private Action _infoCloseAction, _infoBuildBelow, _infoBuildTop;
 
+        private VisualElement _infoSampleHost;
         private void TickInFmInfo()
         {
             var now = DateTime.UtcNow;
@@ -154,8 +155,15 @@ namespace SeasonReview
 
                 if (now >= _infoNextData && InFmTimeLeft())
                 {
+                    // Let the document settle before its first data/layout pass.
+                    if (!ReferenceEquals(_infoSampleHost, _infoCard))
+                    {
+                        _infoSampleHost = _infoCard;
+                        return;
+                    }
                     _infoNextData = now.AddMilliseconds(1000);
-                    RefreshInFmInfoData(now, c, spoilerHeld);
+                    using (TimeHitch("info", "data")) RefreshInFmInfoData(now, c, spoilerHeld);
+                    if (!_infoVisible) return; // first show/rotation on the following tick
                 }
 
                 if (!_infoHasStats && !_infoHasTable) { SetInfoVisible(false); return; }
@@ -1096,6 +1104,7 @@ namespace SeasonReview
 
         private void HideInFmInfo(string why)
         {
+            _infoSampleHost = null;
             bool had = _infoObject != null;
             try { if (_infoObject != null) UnityEngine.Object.Destroy(_infoObject); } catch (Exception) { }
             try { if (_infoSettings != null) UnityEngine.Object.Destroy(_infoSettings); } catch (Exception) { }

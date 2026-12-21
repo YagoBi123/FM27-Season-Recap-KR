@@ -91,6 +91,15 @@ namespace SeasonReview
 
         // fm-panel-probe2: names only, ≤60 lines a match, 1 s apart; finds where FM's 경기 설정 window / 빠른 전술 panel / 선수 프로필 live
         private static readonly StringBuilder Db = new StringBuilder(512);
+        // The diagnostic already enumerates active documents. Borrow only the
+        // current live list. Callers still check the document, root and geometry.
+        internal static UnityEngine.Object[] RecentPanelDocuments()
+        {
+            if (!LiveMatch.LiveNow || _broken || _docs == null || _docs.Length == 0 ||
+                unchecked((uint)(Environment.TickCount - (_docsAt - 10000))) > 200u) return null;
+            return _docs;
+        }
+
         private static void DeepProbe(VisualElement root, int now)
         {
             Db.Clear();
@@ -106,7 +115,11 @@ namespace SeasonReview
                 for (int j = 0; j < c; j++) { var ch = el.hierarchy.ElementAt(j); if (!Shown(ch)) continue; if (w++ > 0) Db.Append(','); Db.Append(string.IsNullOrEmpty(ch.name) ? ch.GetIl2CppType().Name : ch.name); }
                 Db.Append("] ");
             }
-            if (_docs == null || unchecked(now - _docsAt) >= 0) { _docsAt = now + 10000; _docs = UnityEngine.Object.FindObjectsOfType(Il2CppType.Of<UIDocument>()); }
+            if (_docs == null || unchecked(now - _docsAt) >= 0)
+            {
+                _docs = UnityEngine.Object.FindObjectsOfType(Il2CppType.Of<UIDocument>());
+                _docsAt = now + 10000; // publish the timestamp only after a successful read
+            }
             for (int i = 0; _docs != null && i < _docs.Length && i < 16; i++)
             {
                 var d = _docs[i]?.TryCast<UIDocument>(); if (d == null || d == _doc || !d.isActiveAndEnabled) continue;

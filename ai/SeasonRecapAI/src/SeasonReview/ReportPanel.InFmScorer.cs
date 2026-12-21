@@ -212,6 +212,15 @@ namespace SeasonReview
                 }
 
                 var raw = card ?? ("브래드포드", "입스위치", "1", "0", "34′", "1st", true, "Marshall 34'");
+                // The parked card has no interactive geometry. Keep uploads flowing,
+                // and use the existing 250 ms inspection for idle style/position checks.
+                if (!_open && !wantPreview && !_scorerPreviewMode && !_scorerShowing &&
+                    !_scorerResume && !_scorerPendingGoal && _scorerBind == null &&
+                    _scorerSteps == null && _scorerObject != null && now < _scorerNextLook)
+                {
+                    PumpScorerFaceUploads();
+                    return;
+                }
                 if (((_moveOn || _uiThin) && !_moveBroken) && _scorerObject != null && _scorerSteps == null)
                     _mvScorer.Tick(this, _scorerMatchKey ?? "", _scorerShowing, _scorerDismissAction ??= DismissInFmScorer);
 

@@ -253,6 +253,7 @@ namespace SeasonReview
                 TickToast();
                 long kickStart = System.Diagnostics.Stopwatch.GetTimestamp();
                 _inFmBudget.Begin(UnityEngine.Time.frameCount, kickStart);
+                using var scaleFrame = BeginInFmScaleFrame();
                 bool wasPlaying = _kickPlayed, wasAside = _ifAside;
                 if (InFmStepAside() || wasAside)
                 {
@@ -1309,7 +1310,10 @@ namespace SeasonReview
             nameof(BindScorerSteps), nameof(FjNameOnly), nameof(ResetFjDetails), nameof(BindFjIdentity),
             nameof(BindScorerTeamLogos), nameof(RefreshActiveScorerFace), nameof(SetScorerFold),
             nameof(NativeScorerFj), nameof(BindScorerFj), nameof(BuildInFmGoalSteps),
-            nameof(AdvanceGoalBind), nameof(BindGoalSides), nameof(BindGoalDetails)
+            nameof(AdvanceGoalBind), nameof(BindGoalSides), nameof(BindGoalDetails),
+            nameof(RefreshInFmInfoData), nameof(BuildInFmInfo), nameof(InfoButtonsTick),
+            nameof(StepInFmInfoRotation), nameof(InspectInFmScorer), nameof(RefreshInFmPpData),
+            nameof(TickHoverReveal), nameof(SyncResizeCards), nameof(FindFmBottomSteps)
         };
         private int _idleJitAt;
         private static void PrepareOverlayMethod(string name)

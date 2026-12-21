@@ -434,15 +434,16 @@ namespace SeasonReview
                 // A prebuilt board needs neither a fresh snapshot nor a row job yet.
                 if (R3KickHold()) return;
                 string ppKey = _ppKeyCached;
-                { int mm = 0; foreach (char ch in raw.Min ?? "") { if (ch < '0' || ch > '9') break; mm = mm * 10 + (ch - '0'); } if (mm >= 3 && InFmBottomProbe) try { ProbeFmBottom(ppKey); } catch (Exception) { } }
+                if (InFmBottomProbe) { int mm = 0; foreach (char ch in raw.Min ?? "") { if (ch < '0' || ch > '9') break; mm = mm * 10 + (ch - '0'); } if (mm >= 3) try { ProbeFmBottom(ppKey); } catch (Exception) { } }
                 if (_mvPp.IsClosed(ppKey)) { SetPpVisible(false); return; }
 
                 bool wantThin = _uiThin && !_moveBroken;
-                bool want720 = PpPanelScale() < 0.74f;
+                float panelScale = PpPanelScale();
+                bool want720 = panelScale < 0.74f;
                 bool wantFour = !_infmNamed.Contains("-fotmob4");
                 // ppmix-v1: rebuild cleanly if scale, thin mode, or pp.cols selection/order changed
                 if (_ppObject != null && (_ppBuiltFour != wantFour || _ppBuiltThin != wantThin || _ppBuilt720 != want720
-                    || (_ppBuiltFour && Math.Abs(_ppBuiltScale - PpPanelScale()) > .001f)
+                    || (_ppBuiltFour && Math.Abs(_ppBuiltScale - panelScale) > .001f)
                     || (now >= _ppNextData && _ppBuiltColsSig != CurrentPpColsSig())))
                     HideInFmPp("scale/thin/cols switch");
                 if (_ppObject == null || _ppSteps != null)
