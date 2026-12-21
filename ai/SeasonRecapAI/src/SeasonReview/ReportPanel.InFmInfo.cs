@@ -1,181 +1,95 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
-using Il2CppInterop.Runtime;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace SeasonReview
 {
-    /// <summary>
-    /// Rotating match numbers and 5-row live standings. Push owns the separate story-card slot.
-    /// Enabled via <c>[Lab] InFmInfo</c> or the word <c>info</c> in <c>BepInEx\config\yagobi-infm.txt</c>.
-    /// Rotates every 8 s with a 0.25 s opacity cross-fade; updates data at most once per second; no win-probability page.
-    /// </summary>
+    // One match document. The five pages, event strip and assistant share a single
+    // anchor and keep all their UI Toolkit nodes between deliveries.
     internal sealed partial class ReportPanel
     {
-        private const float InfoCardW = 240f, InfoMiniW = 216f;
-        private bool _infoMini, _infoBuiltLookB;
-        private static bool WantInfoLookB() => !InFmCfg.HasJson || !string.Equals(InFmCfg.GetStr("info", "look", "b"), "old", StringComparison.OrdinalIgnoreCase);
-
-        private static float IbPx(float px1080) => px1080 / InFmTextK();
-        private static float InfoLookBW => PpPanelScale() < 0.74f
-            ? Mathf.Max(IbPx(280f), (12f / PpPanelScale()) * 19f)
-            : IbPx(280f);
-
-        private float _infoLayoutWidth, _infoLayoutHeight;
-        private bool _infoLayoutFolded, _infoExtendedStats;
-        private float _infoBaseWidth, _infoBaseHeight, _infoExtendedHeight;
-        private VisualElement _infoPageStatsMark, _infoPageTableMark;
-        private int _infoMarkedPage = -2;
-
-        private float InfoW => _infoBuiltLookB ? (_infoLayoutWidth > 0 ? _infoLayoutWidth : InfoLookBW)
-            : (_infoMini ? Mathf.Max(InfoMiniW, (12f / PpPanelScale()) * 14.4f) : Mathf.Max(InfoCardW, (12f / PpPanelScale()) * 15.6f));
-        private const float InfoWidth = 330f,   // shared frame constant for InFmFlow.cs compatibility
-                              InfoRowHeight = 22f, InfoTopY = 106f, InfoBelowBarY = 150f, InfoBottomY = 144f, InfoSideX = 24f, InfoBarMax = 128f;
-        private const double InfoRotateSeconds = 8.0, InfoFadeSeconds = 0.25;
-        private const int InfoMaxStats = 6, InfoTableRows = 5;
-
-        private GameObject _infoObject;
-        private PanelSettings _infoSettings;
-        private Label _infoVs; private string _infoVsCache; private float _infoVsFs, _infoVsScFs;
-        private VisualElement _infoHolder, _infoCard, _infoTopBand, _infoFooterRow, _infoPagePill, _infoPagePillTbl, _infoHomeMark, _infoAwayMark, _infoStatsPage, _infoTablePage;
-        private Label _infoHeaderTitle, _infoHeaderPage, _infoHeaderPageTbl, _infoFoldLbl, _infoHomeClub, _infoAwayClub;
-        private bool _infoBuiltThin, _infoBuilt720;
-        private string _infoMinDisp = "";
-        private readonly int[] _infoLookBOrder = new int[InfoMaxStats];
-
-        private readonly VisualElement[] _infoStatRows = new VisualElement[InfoMaxStats], _infoBarH = new VisualElement[InfoMaxStats], _infoBarA = new VisualElement[InfoMaxStats];
-        private readonly Label[] _infoStatH = new Label[InfoMaxStats], _infoStatK = new Label[InfoMaxStats], _infoStatA = new Label[InfoMaxStats];
-        private readonly string[] _infoStatHCache = new string[InfoMaxStats], _infoStatKCache = new string[InfoMaxStats], _infoStatACache = new string[InfoMaxStats];
-        private readonly VisualElement[] _infoBarTracks = new VisualElement[InfoMaxStats];
-        private readonly bool[] _infoComparable = new bool[InfoMaxStats];
-        private readonly float[] _infoBarHWidth = new float[InfoMaxStats], _infoBarAWidth = new float[InfoMaxStats];
-        private readonly byte[] _infoStatHTone = new byte[InfoMaxStats], _infoStatATone = new byte[InfoMaxStats];
-        private readonly Color[] _infoBarHCol = new Color[InfoMaxStats], _infoBarACol = new Color[InfoMaxStats];
-
-        private readonly VisualElement[] _infoTblRows = new VisualElement[InfoTableRows];
-        private readonly Label[] _infoTblPos = new Label[InfoTableRows], _infoTblArr = new Label[InfoTableRows], _infoTblTeam = new Label[InfoTableRows];
-        private readonly Label[] _infoTblPl = new Label[InfoTableRows], _infoTblGd = new Label[InfoTableRows], _infoTblPts = new Label[InfoTableRows];
-        private readonly string[] _infoTblPosCache = new string[InfoTableRows], _infoTblArrCache = new string[InfoTableRows], _infoTblTeamCache = new string[InfoTableRows];
-        private readonly string[] _infoTblPlCache = new string[InfoTableRows], _infoTblGdCache = new string[InfoTableRows], _infoTblPtsCache = new string[InfoTableRows];
-        private readonly byte[] _infoTblMineState = new byte[InfoTableRows];
-        private readonly sbyte[] _infoTblArrTone = new sbyte[InfoTableRows];
-
-        private readonly LiveMatch.StatSnap[] _infoStatBuf = new LiveMatch.StatSnap[InfoMaxStats];
-        private readonly LiveMatch.TableRowSnap[] _infoTblBuf = new LiveMatch.TableRowSnap[InfoTableRows];
-
-        private bool _infoBroken, _infoVisible, _infoHasStats, _infoHasTable, _infoBelowBar, _infoTeamsMineSet, _infoTeamsMineHome;
-        private int _infoPage, _infoShownPage = -1, _infoErrCount;
-        private float _infoLastOpacity = -1f;
-        private string _infoBuiltPlace, _infoHomeRaw, _infoAwayRaw, _infoHomeClubCache, _infoAwayClubCache, _infoHeaderTitleCache, _infoHeaderPageCache, _infoErrMatch;
-        private Color _infoAppliedEdge;
-        private DateTime _infoNextData = DateTime.MinValue, _infoPageAt = DateTime.MinValue, _infoFadeAt = DateTime.MinValue, _infoLogAt = DateTime.MinValue, _infoRetryAt = DateTime.MinValue;
-
-        private long _infoTicks, _infoTicksMax, _infoFrames, _infoUpdates, _infoShownFrames;
-        private double _infoCreateMs = -1;
-
         internal static float ThinBtnClearRight() => 2f * Mathf.Max(24f, 20f / PpPanelScale()) + 10f;
         internal static float ThinBtnClearHeight() => Mathf.Max(26f, 20f / PpPanelScale() + 4f);
+        private const int DeskStats = 0, DeskTable = 1, DeskFlow = 2, DeskOther = 3, DeskStory = 4;
+        private static readonly string[] DeskTitles = { "경기 기록", "실시간 순위", "경기 흐름", "다른 경기", "이야기" };
+        private static readonly string[] DeskTabs = { "기록", "순위", "흐름", "타구장", "이야기" };
+        private static readonly string[] DeskFields = { "xG", "점유율", "슈팅", "유효 슛" };
+        private readonly LiveMatch.StatSnap[] _infoStatBuf = new LiveMatch.StatSnap[4];
+        private readonly LiveMatch.TableRowSnap[] _infoTblBuf = new LiveMatch.TableRowSnap[5];
+        private GameObject _infoObject;
+        private PanelSettings _infoSettings;
+        private VisualElement _infoHolder, _infoCard;
+        private InfoView _desk;
+        private IEnumerator<(string Piece, string Op)> _deskSteps;
+        private Action _deskBuild, _infoCloseAction;
+        private bool _infoBroken, _infoVisible, _infoHasStats, _infoHasTable, _deskPinned, _deskQuiet, _deskStripEnabled;
+        private int _infoErrCount, _infoPage, _deskPeriod, _deskTableCount, _deskAsk = -1;
+        private string _infoBuiltPlace, _infoHomeRaw, _infoAwayRaw, _infoErrMatch, _deskMinute, _deskScore;
+        private DateTime _infoNextData, _infoPageAt, _infoRetryAt, _deskNextPaint, _deskLostAt;
+        private double _infoCreateMs = -1;
+        private long _deskSerial = -1;
+        private static float DeskUnit => Mathf.Max(PpPx(1f), .86f / PpPanelScale());
 
-        // info-name-v2 (jacob 20:35 '정보이상한거': '셰필드 유... 0 – 0 브래드포드...'): drop the common club suffix so both names fit the 250 px box.
-        private static readonly string[][] InfoClubSuffix = {
-            new[] { " 유나이티드", " U" }, new[] { " United", " Utd" }, new[] { " 시티", "" }, new[] { " City", "" }, new[] { " 타운", "" }, new[] { " Town", "" },
-            new[] { " 로버스", "" }, new[] { " Rovers", "" }, new[] { " 애슬레틱", "" }, new[] { " Athletic", "" }, new[] { " 앨비언", "" }, new[] { " Albion", "" },
-            new[] { " 카운티", "" }, new[] { " County", "" }, new[] { " 원더러스", "" }, new[] { " Wanderers", "" }, new[] { " 호트스퍼", "" }, new[] { " Hotspur", "" }, new[] { " FC", "" } };
-        private static string InfoClub(string club)
-        {
-            if (string.IsNullOrWhiteSpace(club)) return "?";
-            string c = club.Trim();
-            foreach (var sf in InfoClubSuffix)
-                if (c.Length > sf[0].Length + 1 && c.EndsWith(sf[0], StringComparison.Ordinal)) { c = c.Substring(0, c.Length - sf[0].Length) + sf[1]; break; }
-            return c.Length <= 8 ? c : c.Substring(0, 7) + "…";
-        }
-
-        // Button identity is needed before the 1 Hz data refresh. Keep its page-reset state separate.
-        private string _infoKeyHome, _infoKeyAway, _infoKeyValue;
-        private Action _infoCloseAction, _infoBuildBelow, _infoBuildTop;
-
-        private VisualElement _infoSampleHost;
         private void TickInFmInfo()
         {
+            if (!_infoOn && !_capOn) { if (_infoObject != null || _deskSteps != null) HideInFmInfo("off"); return; }
             var now = DateTime.UtcNow;
-            if (!_infoOn) { if (_infoObject != null) HideInFmInfo("off"); return; }
             if (!CanRunInFmPiece("info", now, ref _infoBroken, ref _infoErrMatch, ref _infoErrCount, ref _infoRetryAt)) return;
-
-            long t0 = Stopwatch.GetTimestamp();
+            long start = Stopwatch.GetTimestamp();
             try
             {
-                _infoFrames++;
-                var card = LiveMatch.CardNow;
-                if (card == null)
+                if (LiveMatch.CardNow is not { } raw)
                 {
-                    if (_infoObject != null) HideInFmInfo("no live match");
-                    _infoHomeRaw = _infoAwayRaw = null;
-                    _infoKeyHome = _infoKeyAway = _infoKeyValue = null;
+                    SetInfoVisible(false);
+                    // Ignore a short gap in the live feed, e.g. the team-talk transition.
+                    if (_deskLostAt == default) _deskLostAt = now;
+                    if (!Parked(KickPart.Info) && !_kickRunning && (now - _deskLostAt).TotalSeconds > 10 &&
+                        (_infoObject != null || _deskSteps != null)) HideInFmInfo("no match");
                     return;
                 }
-
-                var raw = card.Value;
-                if (_open || IsHalfTimePeriod(raw.Period) || IsFullTimePeriod(raw.Period))
+                _deskLostAt = default;
+                if (_deskSerial != OverlayMatchSerial) ResetDeskSession();
+                if (Parked(KickPart.Info)) { SetInfoVisible(false); return; }
+                if (_open || IsHalfTimePeriod(raw.Period) || IsFullTimePeriod(raw.Period) || IsShootoutOrBreak(raw.Period, raw.Min))
                 {
                     SetInfoVisible(false);
                     return;
                 }
-                if (InFmPushStore.WebChatOn) { SetInfoVisible(false); return; }   // chat-one-v1: the web chat's stat strip already shows these numbers
-                if (InfoButtonsTick(OverlayMatchKey)) { SetInfoVisible(false); return; }   // info-btn-v1: × = gone for this match
-
-                bool mvInfoOn = (_moveOn || _uiThin) && !_moveBroken;
-                string infoMk = OverlayMatchKey;
-                if (mvInfoOn && _mvInfo.IsClosed(infoMk)) { SetInfoVisible(false); return; }
-                bool popupSharing = !(mvInfoOn && _mvInfo.HasCustomPos) && ((IsInFmGoalShowing && _igPlace == _infoPlace)
-                    || (IsInFmScorerShowing && _scorerPlace == _infoPlace));
-                if (popupSharing) { SetInfoVisible(false); return; }
-                if (_pkVisible && _infoPlace == "tc" && !_mvPk.HasCustomPos) { SetInfoVisible(false); return; }
-
-                bool belowBar = BarShown && _barPlace == _infoPlace && _infoPlace != "bl";
-                bool wantLookB = WantInfoLookB();
-                bool want720 = PpPanelScale() < 0.74f;
-                if (_infoObject == null || _infoBuiltPlace != _infoPlace || _infoBuiltLookB != wantLookB || _infoBuiltThin != (_uiThin && !_moveBroken) || _infoBuilt720 != want720)
+                string key = OverlayMatchKey;
+                if (_mvInfo.IsClosed(key)) { SetInfoVisible(false); return; }
+                if (_desk != null && Mathf.Abs(_desk.Unit - DeskUnit) > .001f)
+                    HideInFmInfo("screen");
+                if (_desk == null || !_desk.Ready)
                 {
-                    if (_infoObject != null) HideInFmInfo("place changed");
-                    Action build = belowBar
-                        ? (_infoBuildBelow ??= () => BuildInFmInfo(true))
-                        : (_infoBuildTop ??= () => BuildInFmInfo(false));
-                    EnqueueBuild("info", build, true); return;   // buildspike-v1
+                    EnqueueBuild("info", _deskBuild ??= BuildInFmInfo, true);
+                    return;
                 }
-                else if (belowBar != _infoBelowBar && (!(_moveOn && _mvInfo.HasCustomPos) || (belowBar && InfoTopUnderBar())))
+                if (_infoBuiltPlace != _infoPlace) RepositionDesk();
+                if (!_mvInfo.HasCustomPos && ((IsInFmGoalShowing && _igPlace == _infoPlace) ||
+                    (IsInFmScorerShowing && _scorerPlace == _infoPlace) || (_pkVisible && _infoPlace == "tc" && !_mvPk.HasCustomPos)))
                 {
-                    _infoBelowBar = belowBar;
-                    _infoHolder.style.top = new StyleLength(belowBar ? InfoBelowBarY : InfoTopY);
+                    SetInfoVisible(false);
+                    return;
                 }
-
-                var c = HoldForSpoiler(now, raw);
-                bool spoilerHeld = InFmStatsHeld;
-
                 if (now >= _infoNextData && InFmTimeLeft())
                 {
-                    // Let the document settle before its first data/layout pass.
-                    if (!ReferenceEquals(_infoSampleHost, _infoCard))
+                    using (TimeHitch("info", "data"))
                     {
-                        _infoSampleHost = _infoCard;
-                        return;
+                        var safe = HoldForSpoiler(now, raw);
+                        _infoNextData = now.AddSeconds(1);
+                        RefreshInFmInfoData(safe, now);
+                        _deskNextPaint = default;
                     }
-                    _infoNextData = now.AddMilliseconds(1000);
-                    using (TimeHitch("info", "data")) RefreshInFmInfoData(now, c, spoilerHeld);
-                    if (!_infoVisible) return; // first show/rotation on the following tick
                 }
-
-                if (!_infoHasStats && !_infoHasTable) { SetInfoVisible(false); return; }
-                if (ShouldShowInFmNote(now, inPlay: true)) { SetInfoVisible(false); return; }
-                if (!_infoVisible) _infoPageAt = _infoFadeAt = now;
-
-                StepInFmInfoRotation(now);
-                SetInfoVisible(true);
-                if (mvInfoOn) _mvInfo.Tick(this, infoMk, _infoVisible, _infoCloseAction ??= () => SetInfoVisible(false));
-                else if (_infoVisible && _infoGear != null) _gearSeenAt = Environment.TickCount;   // win-gear-v1 (Fable FIX-1): only while the card is really shown
-                AnimateInFmInfoFade(now);
-                _infoShownFrames++;
+                if ((_deskAsk >= 0 || now >= _deskNextPaint) && InFmTimeLeft())
+                {
+                    _deskNextPaint = now.AddMilliseconds(200);
+                    using (TimeHitch("info", "patch")) PaintDesk(now);
+                }
+                if (_infoVisible) _mvInfo.Tick(this, key, true, _infoCloseAction ??= () => SetInfoVisible(false));
             }
             catch (Exception e)
             {
@@ -184,895 +98,229 @@ namespace SeasonReview
             }
             finally
             {
-                try
-                {
-                    long spent = Stopwatch.GetTimestamp() - t0;
-                    if (InFmPerf.Enabled) InFmPerf.Record(PerfPart.Info, spent);
-                    _infoTicks += spent;
-                    if (spent > _infoTicksMax) _infoTicksMax = spent;
-                    LogInFmInfoMinute(now);
-                }
-                catch (Exception) { }
+                if (InFmPerf.Enabled) InFmPerf.Record(PerfPart.Info, Stopwatch.GetTimestamp() - start);
             }
         }
 
-        private void RefreshInFmInfoData(DateTime now,
-            (string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) c,
-            bool spoilerHeld)
+        private void ResetDeskSession()
         {
-            if (c.Home != _infoHomeRaw || c.Away != _infoAwayRaw)
+            SetInfoVisible(false);
+            _deskSerial = OverlayMatchSerial;
+            _deskPinned = _infoHasStats = _infoHasTable = false;
+            _deskAsk = -1;
+            _infoPage = _deskTableCount = 0;
+            _infoNextData = _deskNextPaint = _infoPageAt = default;
+            _infoHomeRaw = _infoAwayRaw = _deskMinute = _deskScore = null;
+            ResetDeskFlow();
+            ResetDeskOther();
+            ResetDeskPush();
+        }
+
+        private void RefreshInFmInfoData(
+            (string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) c, DateTime now)
+        {
+            _deskMinute = DeskMinute(c.Min);
+            _deskQuiet = InFmCfg.GetBool("info", "gsq", false);
+            _deskStripEnabled = InFmCfg.GetBool("info", "gstrip", true);
+            _deskPeriod = Math.Clamp(InFmCfg.GetInt("info", "rot", 8), 4, 30);
+            RepositionDesk();
+            RefreshDeskLook(_desk);
+            if (!_infoOn || InFmStatsHeld || GoalReplay) return;
+            var m = LiveMatch.MatchNow;
+            if (m == null) return;
+            RefreshDeskClubs(_desk, m.hcol, m.acol, c.MineHome);
+            _infoHomeRaw = c.Home;
+            _infoAwayRaw = c.Away;
+            _deskScore = string.IsNullOrWhiteSpace(c.Hs) || string.IsNullOrWhiteSpace(c.As) ? "·" : c.Hs + " – " + c.As;
+            // Read the same released match snapshot for the four fixed comparisons.
+            // A legacy custom stat filter must not remove an entire comparison.
+            _infoStatBuf[0] = LiveMatch.ReadStat(m.hStats, m.aStats, "ExpectedGoals", null, 2);
+            _infoStatBuf[1] = LiveMatch.ReadStat(m.hStats, m.aStats, "TotalPossession", "Possession", 0, true);
+            _infoStatBuf[2] = LiveMatch.ReadStat(m.hStats, m.aStats, "TotalShots", "Shots");
+            _infoStatBuf[3] = LiveMatch.ReadStat(m.hStats, m.aStats, "ShotsOnTarget");
+            _infoHasStats = false;
+            foreach (var s in _infoStatBuf) _infoHasStats |= s.Any;
+            _deskTableCount = InFmCfg.GetBool("info", "table", true) ? LiveMatch.CopyLiveTableWindow(_infoTblBuf) : 0;
+            _infoHasTable = _deskTableCount > 0;
+            SampleDeskFlow(FirstMinuteNumber(c.Min), c.MineHome);
+            SampleDeskOther(now, m.comp);
+            _desk.DataChanged = true;
+        }
+
+        private static string DeskMinute(string time)
+        {
+            int colon = time?.IndexOf(':') ?? -1;
+            return FormatMinute(colon > 0 ? time.Substring(0, colon) : time);
+        }
+
+        private bool DeskAvailable(int page, DateTime now) => page switch
+        {
+            DeskStats => _infoHasStats,
+            DeskTable => _infoHasTable,
+            DeskFlow => _deskSpan > 0,
+            DeskOther => _deskGames > 0,
+            DeskStory => _deskStoryUntil > now,
+            _ => false
+        };
+
+        private void InfoButtonsTick(DateTime now)
+        {
+            int page = _deskAsk;
+            _deskAsk = -1;
+            if (_deskQuiet || !DeskAvailable(page, now)) return;
+            _deskPinned = _infoPage != page || !_deskPinned;
+            _infoPage = page;
+            _infoPageAt = now;
+        }
+
+        private int StepInFmInfoRotation(DateTime now)
+        {
+            if (!_infoOn) return -1;
+            if (_deskQuiet)
             {
-                _infoHomeRaw = c.Home;
-                _infoAwayRaw = c.Away;
-                _infoPage = 0;
-                _infoShownPage = -1;
+                _deskPinned = false;
+                return _deskStoryMajor && DeskAvailable(DeskStory, now) ? DeskStory : -1;
+            }
+            bool available = DeskAvailable(_infoPage, now);
+            if (!available) _deskPinned = false;
+            if (_deskPinned) return _infoPage;
+            if (_infoPageAt == default && available) _infoPageAt = now;
+            // Event pages have a short deadline. Give them one turn immediately.
+            if (_deskStoryNew && _deskStoryMajor && DeskAvailable(DeskStory, now))
+            {
+                _deskStoryNew = false;
                 _infoPageAt = now;
-                _infoHasStats = _infoHasTable = false;
+                return _infoPage = DeskStory;
             }
+            if (available && (now - _infoPageAt).TotalSeconds < _deskPeriod) return _infoPage;
+            for (int i = 1; i <= DeskTabs.Length; i++)
+            {
+                int page = (_infoPage + i) % DeskTabs.Length;
+                if (!DeskAvailable(page, now)) continue;
+                _infoPageAt = now;
+                return _infoPage = page;
+            }
+            return -1;
+        }
 
-            var look = _infoBuiltLookB ? ResolveInfoLookB() : InfoPalette(TopPartLook);
-            var edge = InfoAccent(look);
-            if (edge != _infoAppliedEdge)
+        private void PaintDesk(DateTime now)
+        {
+            var d = _desk;
+            if (_deskAsk >= 0) InfoButtonsTick(now);
+            int page = StepInFmInfoRotation(now);
+            string strip = _infoOn && _deskStripEnabled && !InFmStatsHeld
+                ? (_deskStripUntil > now ? _deskStripText : _deskRivalUntil > now ? _deskRival : null) : null;
+            bool cap = _capOn && now < _deskCapUntil && !IsInFmGoalShowing && !IsInFmScorerShowing;
+            if (page < 0 && strip == null && !cap) { SetInfoVisible(false); return; }
+            bool folded = _mvInfo.Folded;
+            string heading = page >= 0 ? DeskTitles[page] : strip != null ? "경기 속보" : _deskCapTitle;
+            bool pinned = _deskPinned && page >= 0;
+            if (d.Heading != heading || d.Minute != _deskMinute || d.Pinned != pinned)
             {
-                _infoAppliedEdge = edge; _infoTeamsMineSet = false;
-                _infoCard.style.borderTopColor = new StyleColor(edge);
-                if (_infoTopBand != null) _infoTopBand.style.backgroundColor = new StyleColor(new Color(edge.r, edge.g, edge.b, 0.35f));
-                for (int i = 0; i < InfoTableRows; i++) _infoTblMineState[i] = 0;
+                d.Heading = heading; d.Minute = _deskMinute; d.Pinned = pinned;
+                d.Clock.Set(_deskMinute);
+                DeskShow(d.Clock.Box, !string.IsNullOrEmpty(_deskMinute));
+                d.Title.Set(heading + (pinned ? "   · 고정" : ""));
             }
-            if (_infoBuiltLookB)
+            int state = (page + 1) | (folded ? 8 : 0) | (strip != null ? 16 : 0) | (cap ? 32 : 0) | (_deskQuiet ? 64 : 0);
+            if (state != d.State)
             {
-                string nextMin = FormatMinute(c.Min);
-                if (nextMin != _infoMinDisp) { _infoMinDisp = nextMin; UpdateInfoLookBFooterTitle(_infoShownPage >= 0 ? _infoShownPage : _infoPage); }
+                d.State = state;
+                DeskShow(d.MetricPage, !folded && page is DeskStats or DeskFlow);
+                DeskShow(d.GridPage, !folded && page is DeskTable or DeskOther);
+                DeskShow(d.NotePage, !folded && page == DeskStory);
+                DeskShow(d.Tabs, !folded && !_deskQuiet && page >= 0);
+                DeskShow(d.Strip.Box, !folded && strip != null);
+                if (strip != null) d.Strip.Box.style.height = page < 0 && !cap
+                    ? Mathf.Max(56 * d.Unit, d.Width / 4 - 32 * d.Unit) : 30 * d.Unit;
+                if (cap) d.Band.style.height = page < 0 && strip == null
+                    ? Mathf.Max(62 * d.Unit, d.Width / 4 - 32 * d.Unit) : 62 * d.Unit;
+                DeskShow(d.Band, !folded && cap);
+                d.DataChanged = true;
             }
-            // Clock and controls remain live. Never sample comparison bars, table or
-            // either look's score text while the current detail is not public.
-            if (spoilerHeld) return;
-            int statCount = LiveMatch.CopyMatchStats(_infoStatBuf);
-            _infoHasStats = statCount > 0;
-            Color homeBarCol = c.MineHome ? edge : look.OpponentEdge;
-            Color awayBarCol = c.MineHome ? look.OpponentEdge : edge;
+            if (!folded)
+            {
+                if (d.DataChanged)
+                {
+                    if (page is DeskStats or DeskFlow) PaintDeskStats(d, page == DeskFlow);
+                    if (page is DeskTable or DeskOther) PaintDeskGrid(d, page == DeskOther);
+                    if (page == DeskStory) PaintDeskStory(d);
+                    for (int i = 0; i < DeskTabs.Length; i++)
+                    {
+                        d.Tab[i].Tint(i == page ? d.Look.Accent : DeskAvailable(i, now) ? d.Look.Dim : d.Look.Muted);
+                        d.Tab[i].Set(DeskTabs[i]);
+                    }
+                    d.DataChanged = false;
+                }
+                if (strip != null) d.Strip.Set(strip);
+                if (cap) PaintDeskCaption(d, now);
+            }
+            SetInfoVisible(true);
+        }
 
-            // Club codes keep the two sides equally wide around the score.
-            SetInfoText(_infoHomeClub, ref _infoHomeClubCache, _infoBuiltLookB ? Short3Club(c.Home) : InfoClub(c.Home));
-            SetInfoText(_infoAwayClub, ref _infoAwayClubCache, _infoBuiltLookB ? Short3Club(c.Away) : InfoClub(c.Away));
+        private void PaintDeskStats(InfoView d, bool flow)
+        {
+            d.Home.Set(DeskName(_infoHomeRaw, 7.5f));
+            d.Away.Set(DeskName(_infoAwayRaw, 7.5f));
+            d.Score.Set(flow ? "최근 " + _deskSpan + "분" : _deskScore);
+            for (int i = 0; i < 4; i++)
             {
-                bool sc = !string.IsNullOrWhiteSpace(c.Hs) && !string.IsNullOrWhiteSpace(c.As);
-                string mid = _infoBuiltLookB
-                    ? (sc ? c.Hs.Trim() + " – " + c.As.Trim() : "·")
-                    : (sc ? c.Hs.Trim() + " - " + c.As.Trim() : (_infoMini ? "·" : "VS"));
-                if (_infoVs != null && mid != _infoVsCache)
-                {
-                    _infoVsCache = mid; _infoVs.text = mid;
-                    _infoVs.style.color = new StyleColor(sc ? (_infoBuiltLookB ? look.Accent : look.Text) : look.Dim);
-                    _infoVs.style.fontSize = new StyleLength(sc ? _infoVsScFs : _infoVsFs);
-                }
+                var s = (flow ? _deskFlowStats : _infoStatBuf)[i];
+                d.StatH[i].Set(StatSide(s, true));
+                d.StatA[i].Set(StatSide(s, false));
+                d.StatK[i].Set(flow && i == 1 ? "점유율 · " + _deskFlowText : DeskFields[i]);
+                float split = s.Both && s.Home + s.Away > 0 ? (float)(100 * s.Home / (s.Home + s.Away)) : -1;
+                if (split == d.Split[i]) continue;
+                d.Split[i] = split;
+                d.Rail[i].style.backgroundColor = split < 0 ? d.Look.Divider : d.AwayBar;
+                d.Fill[i].style.width = new StyleLength(Length.Percent(Mathf.Clamp(split, 0f, 100f)));
             }
-            if (!_infoTeamsMineSet || _infoTeamsMineHome != c.MineHome)
-            {
-                _infoTeamsMineSet = true; _infoTeamsMineHome = c.MineHome;
-                if (_infoHomeMark != null) _infoHomeMark.style.backgroundColor = new StyleColor(homeBarCol);
-                if (_infoAwayMark != null) _infoAwayMark.style.backgroundColor = new StyleColor(awayBarCol);
-                if (_infoBuiltLookB)
-                {
-                    Color hdText = look.Text;
-                    _infoHomeClub.style.color = new StyleColor(hdText);
-                    _infoAwayClub.style.color = new StyleColor(hdText);
-                    Try(() => _infoHomeClub.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(FontStyle.Bold));
-                    Try(() => _infoAwayClub.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(FontStyle.Bold));
-                }
-                else
-                {
-                    _infoHomeClub.style.color = new StyleColor(c.MineHome ? look.Text : look.Dim); _infoAwayClub.style.color = new StyleColor(c.MineHome ? look.Dim : look.Text);
-                    Try(() => _infoHomeClub.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(c.MineHome ? FontStyle.Bold : FontStyle.Normal));
-                    Try(() => _infoAwayClub.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(c.MineHome ? FontStyle.Normal : FontStyle.Bold));
-                }
-            }
+        }
 
-            if (_infoBuiltLookB)
+        private static readonly string[] DeskTableTitles = { "순", "", "팀", "경기", "득실", "승점" };
+        private static readonly string[] DeskOtherTitles = { "시간", "순", "홈", "점수", "원정", "순" };
+        private void PaintDeskGrid(InfoView d, bool games)
+        {
+            int count = games ? _deskGames : _deskTableCount;
+            if (d.GridCount != count)
             {
-                RefreshInfoLookBStats(statCount, look, c.MineHome);
+                d.GridCount = count;
+                d.GridPage.style.height = DeskGridHeight(d);
             }
-            else
+            for (int i = 0; i < 6; i++)
             {
-                for (int i = 0; i < InfoMaxStats; i++)
+                bool show = i <= count;
+                if (d.GridOn[i] != show) { d.GridOn[i] = show; DeskShow(d.Rows[i], show); }
+                if (!show && d.GridGames == games) continue;
+                bool mine = i > 0 && !games && _infoTblBuf[i - 1].Mine;
+                if (d.Marked[i] != mine)
                 {
-                    bool show = i < statCount;
-                    var want = show ? DisplayStyle.Flex : DisplayStyle.None;
-                    if (_infoStatRows[i].style.display != want) _infoStatRows[i].style.display = new StyleEnum<DisplayStyle>(want);
+                    d.Marked[i] = mine;
+                    d.Rows[i].style.backgroundColor = mine ? d.Look.Cell : Color.clear;
+                }
+                for (int j = 0; j < 6; j++)
+                {
+                    var cell = d.Cell[i, j];
+                    if (d.GridGames != games)
+                    {
+                        float w = (games ? DeskGameWidths : DeskTableWidths)[j];
+                        cell.Box.style.width = w * d.Unit;
+                        cell.Box.style.flexGrow = w == 0 ? 1 : 0;
+                    }
                     if (!show) continue;
-
-                    var s = _infoStatBuf[i];
-                    SetInfoText(_infoStatH[i], ref _infoStatHCache[i], StatSide(s, true));
-                    SetInfoText(_infoStatK[i], ref _infoStatKCache[i], s.Label);
-                    SetInfoText(_infoStatA[i], ref _infoStatACache[i], StatSide(s, false));
-                    byte hTone = s.HomeLead ? (byte)2 : (byte)1, aTone = s.AwayLead ? (byte)2 : (byte)1;
-                    if (hTone != _infoStatHTone[i]) { _infoStatHTone[i] = hTone; _infoStatH[i].style.color = new StyleColor(hTone == 2 ? look.Accent : look.Text); }
-                    if (aTone != _infoStatATone[i]) { _infoStatATone[i] = aTone; _infoStatA[i].style.color = new StyleColor(aTone == 2 ? look.Accent : look.Text); }
-
-                    BindInfoBars(i, s, homeBarCol, awayBarCol);
-                }
-            }
-
-            int tblCount = (!InFmCfg.HasJson || InFmCfg.GetBool("info", "table", true)) ? LiveMatch.CopyLiveTableWindow(_infoTblBuf) : 0;
-            _infoHasTable = tblCount > 0;
-            Color mineBg = new Color(edge.r, edge.g, edge.b, 0.20f);
-            Color clearBg = new Color(0f, 0f, 0f, 0f);
-            Color upCol = look.Id == "muk" ? Set51.Mint : new Color(0.373f, 0.878f, 0.561f, 1f);
-
-            for (int i = 0; i < InfoTableRows; i++)
-            {
-                bool show = i < tblCount;
-                var want = show ? DisplayStyle.Flex : DisplayStyle.None;
-                if (_infoTblRows[i].style.display != want) _infoTblRows[i].style.display = new StyleEnum<DisplayStyle>(want);
-                if (!show) continue;
-
-                var r = _infoTblBuf[i];
-                SetInfoText(_infoTblPos[i], ref _infoTblPosCache[i], r.Pos > 0 ? ScoreText(r.Pos) : "-");
-                SetInfoText(_infoTblArr[i], ref _infoTblArrCache[i], r.Arrow > 0 ? "▲" : r.Arrow < 0 ? "▼" : "");
-                sbyte arrTone = (sbyte)(r.Arrow > 0 ? 1 : r.Arrow < 0 ? -1 : 0);
-                if (arrTone != _infoTblArrTone[i]) { _infoTblArrTone[i] = arrTone; _infoTblArr[i].style.color = new StyleColor(arrTone > 0 ? upCol : arrTone < 0 ? look.CancelEdge : look.Dim); }
-                SetInfoText(_infoTblTeam[i], ref _infoTblTeamCache[i], ShortClub(r.Team));
-                SetInfoText(_infoTblPl[i], ref _infoTblPlCache[i], ScoreText(r.Played));
-                SetInfoText(_infoTblGd[i], ref _infoTblGdCache[i], r.Gd > 0 ? "+" + ScoreText(r.Gd) : r.Gd < 0 ? "-" + ScoreText(-r.Gd) : "0");
-                SetInfoText(_infoTblPts[i], ref _infoTblPtsCache[i], ScoreText(r.Points));
-
-                byte mineState = r.Mine ? (byte)2 : (byte)1;
-                if (_infoTblMineState[i] != mineState)
-                {
-                    _infoTblMineState[i] = mineState;
-                    bool webRow = _weblookOn || _infoBuiltLookB;
-                    Color accent = look.Accent;
-                    Color highlight = webRow ? new Color(accent.r, accent.g, accent.b, .14f) : mineBg;
-                    _infoTblRows[i].style.backgroundColor = new StyleColor(r.Mine ? highlight : !webRow && i % 2 == 1 ? new Color(1f, 1f, 1f, .03f) : clearBg);
-                    if (webRow)
+                    if (i == 0) { cell.Set((games ? DeskOtherTitles : DeskTableTitles)[j]); continue; }
+                    if (games) { PaintDeskGame(cell, i - 1, j); continue; }
+                    var r = _infoTblBuf[i - 1];
+                    cell.Set(j switch
                     {
-                        // A transparent rail on the other rows keeps all numeric columns aligned.
-                        _infoTblRows[i].style.borderLeftWidth = new StyleFloat(IbPx(3f));
-                        _infoTblRows[i].style.borderLeftColor = new StyleColor(r.Mine ? accent : clearBg);
-                    }
-                    _infoTblTeam[i].style.color = new StyleColor(r.Mine ? look.Accent : look.Text);
-                    _infoTblPts[i].style.color = new StyleColor(r.Mine ? look.Accent : look.Text);
-                    Try(() => _infoTblTeam[i].style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(r.Mine ? FontStyle.Bold : FontStyle.Normal));
+                        0 => ScoreText(r.Pos), 1 => r.Arrow > 0 ? "▲" : r.Arrow < 0 ? "▼" : "",
+                        2 => DeskName(r.Team, 8.7f), 3 => ScoreText(r.Played),
+                        4 => r.Gd.ToString("+0;-0;0", CultureInfo.InvariantCulture), _ => ScoreText(r.Points)
+                    });
+                    cell.Tint(j == 1 ? r.Arrow < 0 ? d.Look.CancelEdge : d.Look.Accent : mine ? d.Look.Accent : j is 3 or 4 ? d.Look.Dim : d.Look.Text);
                 }
             }
-        }
-
-        private void StepInFmInfoRotation(DateTime now)
-        {
-            int target = _infoPage;
-            if (_infoHasStats && _infoHasTable)
-            {
-                if ((now - _infoPageAt).TotalSeconds >= (InFmCfg.HasJson ? Math.Clamp(InFmCfg.GetInt("info", "rot", 8), 5, 30) : InfoRotateSeconds))
-                {
-                    target = _infoPage == 0 ? 1 : 0;
-                    _infoPage = target;
-                    _infoPageAt = _infoFadeAt = now;
-                }
-            }
-            else
-            {
-                _infoPage = target = _infoHasStats ? 0 : 1;
-            }
-
-            bool folded = ((_moveOn || _uiThin) && !_moveBroken) && _mvInfo.Folded;
-            if (target != _infoShownPage)
-            {
-                _infoShownPage = target;
-                _infoStatsPage.style.display = new StyleEnum<DisplayStyle>(!folded && target == 0 ? DisplayStyle.Flex : DisplayStyle.None);
-                _infoTablePage.style.display = new StyleEnum<DisplayStyle>(!folded && target == 1 ? DisplayStyle.Flex : DisplayStyle.None);
-                if (_infoBuiltLookB)
-                {
-                    UpdateInfoLookBFooterTitle(target);
-                }
-                else
-                {
-                    string ttl = target == 0 ? "경기 기록" : "실시간 순위";
-                    if (_infoHeaderTitle != null) SetInfoText(_infoHeaderTitle, ref _infoHeaderTitleCache, ttl);
-                    if (_infoFoldLbl != null && _infoFoldLbl.text != ttl) _infoFoldLbl.text = ttl;
-                }
-                _infoLastOpacity = -1f;
-            }
-            if (_infoBuiltLookB)
-            {
-                int marker = _infoHasStats && _infoHasTable && !_infoLayoutFolded ? target : -1;
-                if (_infoMarkedPage != marker)
-                {
-                    _infoMarkedPage = marker;
-                    var palette = ResolveInfoLookB();
-                    SetInfoPageMark(_infoPageStatsMark, palette, marker, 0);
-                    SetInfoPageMark(_infoPageTableMark, palette, marker, 1);
-                }
-                return;
-            }
-            string pgTxt = _infoHasStats && _infoHasTable ? (_infoMini ? (target == 0 ? "1/2" : "2/2") : (target == 0 ? "1 / 2" : "2 / 2")) : "";
-            if (_infoHeaderPage != null) SetInfoText(_infoHeaderPage, ref _infoHeaderPageCache, pgTxt);
-            if (_infoHeaderPageTbl != null && _infoHeaderPageTbl.text != pgTxt) _infoHeaderPageTbl.text = pgTxt;
-            var pgDisp = !folded && pgTxt.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
-            if (_infoPagePill != null && _infoPagePill.style.display != pgDisp) _infoPagePill.style.display = new StyleEnum<DisplayStyle>(pgDisp);
-            if (_infoPagePillTbl != null && _infoPagePillTbl.style.display != pgDisp) _infoPagePillTbl.style.display = new StyleEnum<DisplayStyle>(pgDisp);
-        }
-
-        private void AnimateInFmInfoFade(DateTime now)
-        {
-            if (_infoFadeAt == DateTime.MinValue)
-            {
-                if (_infoLastOpacity != 1f) { _infoLastOpacity = 1f; _infoCard.style.opacity = new StyleFloat(1f); }
-                return;
-            }
-            double age = (now - _infoFadeAt).TotalSeconds;
-            float a = age >= InfoFadeSeconds ? 1f : Mathf.Clamp01(0.25f + 0.75f * (float)(age / InfoFadeSeconds));
-            if (a >= 1f) _infoFadeAt = DateTime.MinValue;
-            float q = a >= 1f ? 1f : Mathf.Round(a * 16f) / 16f;
-            if (q != _infoLastOpacity) { _infoLastOpacity = q; _infoCard.style.opacity = new StyleFloat(q); }
-        }
-
-        private bool InfoTopUnderBar() {
-            try { var t = _infoHolder?.style.top; if (t == null || t.Value.keyword != StyleKeyword.Undefined) return false; float y = t.Value.value.value; return y < InfoBelowBarY - 4f && y > BarTopY - 40f; }
-            catch (Exception) { return false; }
-        }
-
-        private void BuildInFmInfo(bool belowBar)
-        {
-            long t0 = Stopwatch.GetTimestamp();
-            var (host, root, how) = CreateDocument(OwnName + "InFmInfo", 2.02f, out var own);
-            _infoObject = host;
-            _infoSettings = own;
-            _infoBuiltPlace = _infoPlace;
-            _infoBelowBar = belowBar;
-            _infoBuilt720 = PpPanelScale() < 0.74f;
-            root.pickingMode = PickingMode.Ignore;
-
-            _infoBuiltLookB = WantInfoLookB();
-            _infoBuiltThin = _uiThin && !_moveBroken;
-            var look = _infoBuiltLookB ? ResolveInfoLookB() : InfoPalette(TopPartLook);
-            _infoHolder = new VisualElement { pickingMode = PickingMode.Ignore };
-            _infoHolder.style.position = new StyleEnum<Position>(Position.Absolute);
-            _infoHolder.style.alignItems = new StyleEnum<Align>(_infoPlace == "tc" ? Align.Center : _infoPlace == "tr" ? Align.FlexEnd : Align.FlexStart);
-            if (_infoPlace == "bl") { _infoHolder.style.left = new StyleLength(InfoSideX); _infoHolder.style.bottom = new StyleLength(InfoBottomY); }
-            else if (_infoPlace == "tr") { _infoHolder.style.right = new StyleLength(InfoSideX); _infoHolder.style.top = new StyleLength(belowBar ? InfoBelowBarY : InfoTopY); }
-            else { _infoHolder.style.left = new StyleLength(0f); _infoHolder.style.right = new StyleLength(0f); _infoHolder.style.top = new StyleLength(belowBar ? InfoBelowBarY : InfoTopY); }
-
-            if (_infoBuiltLookB)
-            {
-                BuildInFmInfoLookB(belowBar, t0, how, root, look);
-                return;
-            }
-
-            _infoAppliedEdge = InfoAccent(look);
-            _infoCard = new VisualElement { pickingMode = PickingMode.Ignore };
-            _infoCard.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-            float minFs = 12f / PpPanelScale(), tagFs = Mathf.Max(15f, minFs), bodyFs = Mathf.Max(16.5f, minFs), valFs = Mathf.Max(17.5f, minFs + 0.5f);
-            _infoMini = _infoBuiltThin = _uiThin && !_moveBroken;
-            float mRow = _infoMini ? Mathf.Max(20.5f, minFs + 4f) : Mathf.Max(InfoRowHeight, minFs + 5f);
-            _infoCard.style.width = new StyleLength(InfoW * InFmCfg.ScaleFactor("info"));
-            _infoCard.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
-            var ibg = CfgBg(look.Bg, "info");
-            _infoCard.style.backgroundColor = new StyleColor(_infoMini ? new Color(ibg.r, ibg.g, ibg.b, Mathf.Max(ibg.a, 0.97f)) : ibg);
-            FrameInfoCard(look);
-            if (_clip) _infoCard.style.overflow = _hidden;
-            Pad(_infoCard, _infoMini ? 8f : 10f, _infoMini ? 6f : 7f);
-
-            _infoTopBand = new VisualElement { pickingMode = PickingMode.Ignore }; _infoTopBand.style.height = new StyleLength(2f); _infoTopBand.style.marginBottom = new StyleLength(4f);
-            _infoTopBand.style.backgroundColor = new StyleColor(new Color(_infoAppliedEdge.r, _infoAppliedEdge.g, _infoAppliedEdge.b, .35f));
-            _infoTopBand.style.display = DisplayStyle.None;
-            _infoCard.Add(_infoTopBand);
-            DecorateTopPart(_infoCard, _infoTopBand, look, isBar: false);
-            _infoBody = new VisualElement { pickingMode = PickingMode.Ignore };
-            _infoPagePillTbl = null; _infoHeaderPageTbl = null; _infoFoldLbl = null;
-            Action<bool> infoFold = f => { _infoShownPage = -1; if (_infoBody != null) _infoBody.style.display = new StyleEnum<DisplayStyle>(f ? DisplayStyle.None : DisplayStyle.Flex); if (f && _infoStatsPage != null && _infoTablePage != null) _infoStatsPage.style.display = _infoTablePage.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None); };
-            float infoDefY = belowBar ? InfoBelowBarY : InfoTopY, infoDefX = _infoPlace == "tc" ? CentreX(InfoW) : InfoSideX;
-            if (_infoMini)
-            {
-                var bar = _mvInfo.BuildHandleBar(this, _infoHolder, _infoCard, look, "경기 기록", _infoPlace == "tr", infoDefX, infoDefY, InfoW, infoFold);
-                if (bar.childCount > 0 && bar.ElementAt(0)?.TryCast<Label>() is { } fl) { _infoFoldLbl = fl; fl.style.fontSize = new StyleLength(tagFs); }
-                _infoCard.Add(bar);
-                var tagRow = new VisualElement { pickingMode = PickingMode.Ignore };
-                tagRow.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row); tagRow.style.alignItems = new StyleEnum<Align>(Align.Center);
-                tagRow.style.minHeight = new StyleLength(Mathf.Max(20f, ThinBtnClearHeight() - 6f));
-                tagRow.style.paddingRight = new StyleLength(ThinBtnClearRight());
-                tagRow.style.marginBottom = new StyleLength(3f);
-                _infoHeaderTitle = GoalLabel("경기 기록", tagFs, look.Dim, bold: true); _infoHeaderTitle.style.flexGrow = new StyleFloat(1f);
-                _infoPagePill = new VisualElement { pickingMode = PickingMode.Ignore }; Round(_infoPagePill, 3f); Pad(_infoPagePill, 2f, 0f); _infoPagePill.style.flexShrink = new StyleFloat(0f);
-                _infoHeaderPage = GoalLabel("", tagFs, look.Accent, bold: true); _infoPagePill.Add(_infoHeaderPage);
-                if (look.Id == "g") GroundLights(tagRow, IbPx(1f)).style.marginRight = IbPx(6f);
-                tagRow.Add(_infoHeaderTitle); tagRow.Add(_infoPagePill);
-                _infoBody.Add(tagRow);
-            }
-            else
-            {
-                var header = new VisualElement { pickingMode = PickingMode.Ignore };
-                header.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row); header.style.alignItems = new StyleEnum<Align>(Align.Center);
-                header.style.minHeight = new StyleLength(mRow); header.style.marginBottom = new StyleLength(4f);
-                header.style.borderBottomWidth = new StyleFloat(1f); header.style.borderBottomColor = new StyleColor(look.Divider);
-                _infoHeaderTitle = GoalLabel("경기 기록", tagFs, _weblookOn ? look.Dim : look.Text, bold: true); _infoHeaderTitle.style.flexGrow = new StyleFloat(1f);
-                _infoPagePill = new VisualElement { pickingMode = PickingMode.Ignore }; _infoPagePill.style.backgroundColor = new StyleColor(_weblookOn ? new Color(0f, 0f, 0f, 0f) : look.CloseBg); Round(_infoPagePill, 3f); Pad(_infoPagePill, _weblookOn ? 4f : 6f, 1f);
-                _infoHeaderPage = GoalLabel("", tagFs, look.Accent, bold: true); _infoPagePill.Add(_infoHeaderPage);
-                if (look.Id == "g") GroundLights(header, IbPx(1f)).style.marginRight = IbPx(6f);
-                header.Add(_infoHeaderTitle); header.Add(_infoPagePill);
-                if (_moveOn) _mvInfo.AttachHeader(this, header, _infoHolder, _infoCard, look, _infoPlace == "tr", infoDefX, infoDefY, InfoW, infoFold);
-                else AddInfoHeaderButtons(header, look);
-                _infoCard.Add(header);
-            }
-            _infoCard.Add(_infoBody);
-
-            _infoStatsPage = new VisualElement { pickingMode = PickingMode.Ignore };
-            _infoStatsPage.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
-            var teamsRow = new VisualElement { pickingMode = PickingMode.Ignore }; teamsRow.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row); teamsRow.style.alignItems = new StyleEnum<Align>(Align.Center);
-            teamsRow.style.backgroundColor = new StyleColor(look.CloseBg); teamsRow.style.marginBottom = new StyleLength(_infoMini ? 3f : 4f); Round(teamsRow, 3f); Pad(teamsRow, _infoMini ? 5f : 7f, 2f);
-            if (_weblookOn) StyleWebColBand(teamsRow, look);
-            _infoHomeMark = new VisualElement { pickingMode = PickingMode.Ignore }; _infoHomeMark.style.width = new StyleLength(4f); _infoHomeMark.style.height = new StyleLength(13f); _infoHomeMark.style.marginRight = new StyleLength(5f); Round(_infoHomeMark, 1.5f);
-            _infoHomeClub = GoalLabel("", bodyFs, look.Text, bold: true); _infoHomeClub.style.flexGrow = _infoHomeClub.style.flexShrink = new StyleFloat(1f);
-            var vsLbl = GoalLabel(_infoMini ? "·" : "VS", tagFs, look.Dim, bold: true); vsLbl.style.marginLeft = vsLbl.style.marginRight = new StyleLength(_infoMini ? 4f : 6f);
-            _infoAwayClub = GoalLabel("", bodyFs, look.Dim, bold: _weblookOn); _infoAwayClub.style.flexGrow = _infoAwayClub.style.flexShrink = new StyleFloat(1f); Try(() => _infoAwayClub.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
-            _infoAwayMark = new VisualElement { pickingMode = PickingMode.Ignore }; _infoAwayMark.style.width = new StyleLength(4f); _infoAwayMark.style.height = new StyleLength(13f); _infoAwayMark.style.marginLeft = new StyleLength(5f); Round(_infoAwayMark, 2f);
-            _infoVs = vsLbl; _infoVsCache = null; _infoVsFs = tagFs; _infoVsScFs = bodyFs + 1f;
-            teamsRow.Add(_infoHomeMark); teamsRow.Add(_infoHomeClub); teamsRow.Add(vsLbl); teamsRow.Add(_infoAwayClub); teamsRow.Add(_infoAwayMark);
-            _infoStatsPage.Add(teamsRow);
-            for (int i = 0; i < InfoMaxStats; i++)
-            {
-                var wrap = new VisualElement { pickingMode = PickingMode.Ignore };
-                wrap.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-                wrap.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
-                wrap.style.marginTop = new StyleLength(i == 0 ? 0f : 2f);
-
-                var line = new VisualElement { pickingMode = PickingMode.Ignore };
-                line.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
-                line.style.alignItems = new StyleEnum<Align>(Align.Center);
-                line.style.minHeight = new StyleLength(Mathf.Max(mRow, Mathf.Ceil(valFs * 1.32f)));
-                float sideValW = Mathf.Max(42f, minFs * 2.5f);
-                _infoStatH[i] = GoalLabel("", valFs, look.Text, bold: true); _infoStatH[i].style.width = new StyleLength(sideValW);
-                _infoStatK[i] = GoalLabel("", bodyFs, look.Dim, bold: _weblookOn); _infoStatK[i].style.flexGrow = new StyleFloat(1f);
-                Try(() => _infoStatK[i].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
-                _infoStatA[i] = GoalLabel("", valFs, look.Text, bold: true); _infoStatA[i].style.width = new StyleLength(sideValW);
-                Try(() => _infoStatA[i].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
-                line.Add(_infoStatH[i]); line.Add(_infoStatK[i]); line.Add(_infoStatA[i]);
-
-                var bars = _infoBarTracks[i] = new VisualElement { pickingMode = PickingMode.Ignore };
-                _infoComparable[i] = true;
-                bars.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
-                bars.style.height = new StyleLength(3.5f);
-                bars.style.marginTop = new StyleLength(1.5f);
-                var leftTrack = BuildBarTrack(look.CloseBg, rightMargin: 3f, leftMargin: 0f, alignEnd: true, out _infoBarH[i]);
-                var rightTrack = BuildBarTrack(look.CloseBg, rightMargin: 0f, leftMargin: 3f, alignEnd: false, out _infoBarA[i]);
-                bars.Add(leftTrack); bars.Add(rightTrack);
-
-                wrap.Add(line); wrap.Add(bars);
-                _infoStatsPage.Add(_infoStatRows[i] = wrap);
-                _infoStatHCache[i] = _infoStatKCache[i] = _infoStatACache[i] = null;
-                _infoBarHWidth[i] = _infoBarAWidth[i] = -1f; _infoStatHTone[i] = _infoStatATone[i] = 0; _infoBarHCol[i] = _infoBarACol[i] = default;
-            }
-
-            _infoTablePage = new VisualElement { pickingMode = PickingMode.Ignore };
-            _infoTablePage.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-            _infoTablePage.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
-            float tPosW = Mathf.Max(22f, minFs * 1.4f), tArrW = Mathf.Max(15f, minFs * 0.95f);
-            float tPlW = Mathf.Max(30f, minFs * 1.95f), tPtW = Mathf.Max(34f, minFs * 2.1f);
-            var th = new VisualElement { pickingMode = PickingMode.Ignore }; th.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row); th.style.alignItems = new StyleEnum<Align>(Align.Center); StyleWebColBand(th, look); th.style.marginBottom = new StyleLength(1f);
-            var c1 = BuildTableCell(tPosW, look.Dim, true, false, tagFs); c1.text = "순"; var c2 = BuildTableCell(tArrW, look.Dim, true, false, tagFs); var c3 = GoalLabel("팀", tagFs, look.Dim, true); c3.style.flexGrow = new StyleFloat(1f);
-            var c4 = BuildTableCell(tPlW, look.Dim, true, true, tagFs); c4.text = "경기"; var c5 = BuildTableCell(44f, look.Dim, true, true, tagFs); c5.text = "득실"; var c6 = BuildTableCell(tPtW, look.Dim, true, true, tagFs); c6.text = "승점";
-            c5.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-            th.Add(c1); th.Add(c2); th.Add(c3); th.Add(c4); th.Add(c5); th.Add(c6); _infoTablePage.Add(th);
-            for (int i = 0; i < InfoTableRows; i++)
-            {
-                var row = new VisualElement { pickingMode = PickingMode.Ignore };
-                row.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-                row.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
-                row.style.alignItems = new StyleEnum<Align>(Align.Center);
-                row.style.minHeight = new StyleLength(Mathf.Max(mRow, Mathf.Ceil(bodyFs * 1.32f)));
-                Pad(row, 3f, 0f);
-                Round(row, _weblookOn ? 2f : 3f);
-                if (_weblookOn) StyleWebHairlineRow(row, look);
-
-                _infoTblPos[i] = BuildTableCell(tPosW, look.Dim, bold: true, rightAlign: false, bodyFs);
-                _infoTblArr[i] = BuildTableCell(tArrW, look.Dim, bold: true, rightAlign: false, tagFs);
-                _infoTblTeam[i] = GoalLabel("", bodyFs, look.Text, bold: _weblookOn);
-                _infoTblTeam[i].style.flexGrow = _infoTblTeam[i].style.flexShrink = new StyleFloat(1f);
-                _infoTblPl[i] = BuildTableCell(tPlW, look.Dim, bold: false, rightAlign: true, bodyFs);
-                _infoTblGd[i] = BuildTableCell(44f, look.Dim, bold: false, rightAlign: true, bodyFs);
-                _infoTblGd[i].style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-                _infoTblPts[i] = BuildTableCell(tPtW, look.Text, bold: true, rightAlign: true, valFs);
-
-                row.Add(_infoTblPos[i]); row.Add(_infoTblArr[i]); row.Add(_infoTblTeam[i]);
-                row.Add(_infoTblPl[i]); row.Add(_infoTblGd[i]); row.Add(_infoTblPts[i]);
-                _infoTablePage.Add(_infoTblRows[i] = row);
-                _infoTblPosCache[i] = _infoTblArrCache[i] = _infoTblTeamCache[i] = _infoTblPlCache[i] = _infoTblGdCache[i] = _infoTblPtsCache[i] = null;
-                _infoTblMineState[i] = 0; _infoTblArrTone[i] = 127;
-            }
-
-            _infoBody.Add(_infoStatsPage); _infoBody.Add(_infoTablePage); ApplyInfoMin();
-            _infoHolder.Add(_infoCard);
-            root.Add(_infoHolder);
-
-            _infoVisible = _infoTeamsMineSet = false; _infoShownPage = -1; _infoLastOpacity = -1f;
-            _infoHeaderTitleCache = _infoHeaderPageCache = _infoHomeClubCache = _infoAwayClubCache = null;
-            _infoNextData = DateTime.MinValue;
-            _infoCreateMs = (Stopwatch.GetTimestamp() - t0) * 1000.0 / Stopwatch.Frequency;
-            Plugin.L.LogInfo($"In-FM info (lab): built inside FM at '{_infoPlace}' in {_infoCreateMs:0.0} ms, {how}.");
-        }
-
-        private bool GroundInfo => _familyId == "g" && PieceStock("top") &&
-            !(_partsOn && _activeTopPart != TopPartKind.None);
-        private InFmLook InfoPalette(InFmLook source) => GroundInfo ? InFmLook.FamilyById("g") :
-            source.Id == "muk" ? Set51.Standard : source;
-
-        private Color InfoAccent(InFmLook look) => look.Id == "g" ? look.Accent : look.Id == "muk"
-            ? Set51.Club(look.ClubEdge) : look.ResolveClubEdge(TryGetOurClubColor());
-
-        private void FrameInfoCard(InFmLook look)
-        {
-            Set51.Frame(_infoCard, _infoAppliedEdge, IbPx(1f));
-            if (look.Id != "muk")
-                _infoCard.style.borderLeftColor = _infoCard.style.borderRightColor = _infoCard.style.borderBottomColor = new StyleColor(look.Border);
-        }
-
-        private InFmLook ResolveInfoLookB()
-        {
-            if (_partsOn && _activeTopPart != TopPartKind.None) return TopPartLook;
-            bool customSet = _setsOn && !string.Equals(_setsActiveId, "muk", StringComparison.OrdinalIgnoreCase);
-            return GroundInfo ? InFmLook.FamilyById("g") : customSet ? _igLook : Set51.Standard;
-        }
-
-        private static void SetInfoPageMark(VisualElement mark, InFmLook look, int page, int index)
-        {
-            if (mark == null) return;
-            mark.style.display = page < 0 ? DisplayStyle.None : DisplayStyle.Flex;
-            if (page < 0) return;
-            mark.style.width = IbPx(page == index ? 13f : 5f);
-            mark.style.backgroundColor = new StyleColor(page == index ? look.Accent : look.Border);
-        }
-
-        private void BindInfoBars(int i, in LiveMatch.StatSnap stat, Color home, Color away)
-        {
-            if (_infoComparable[i] != stat.Both)
-            {
-                _infoComparable[i] = stat.Both;
-                _infoBarTracks[i].style.opacity = stat.Both ? 1f : 0f;
-            }
-            // Each half is flex-sized. Changing the width needs no re-read of match data.
-            double sum = Math.Max(.001, stat.Home + stat.Away);
-            bool compare = stat.Both && (stat.Home > 0 || stat.Away > 0);
-            float hw = compare ? Mathf.Clamp01((float)(stat.Home / sum)) * 100f : 0f;
-            float aw = compare ? Mathf.Clamp01((float)(stat.Away / sum)) * 100f : 0f;
-            if (hw != _infoBarHWidth[i]) { _infoBarHWidth[i] = hw; _infoBarH[i].style.width = new StyleLength(Length.Percent(hw)); }
-            if (aw != _infoBarAWidth[i]) { _infoBarAWidth[i] = aw; _infoBarA[i].style.width = new StyleLength(Length.Percent(aw)); }
-            if (_infoBarHCol[i] != home) { _infoBarHCol[i] = home; _infoBarH[i].style.backgroundColor = new StyleColor(home); }
-            if (_infoBarACol[i] != away) { _infoBarACol[i] = away; _infoBarA[i].style.backgroundColor = new StyleColor(away); }
-        }
-
-        private void UpdateInfoLookBFooterTitle(int page)
-        {
-            string baseTtl = page == 1 ? "실시간 순위" : "경기 기록";
-            string full = !string.IsNullOrEmpty(_infoMinDisp) ? (baseTtl + " · " + _infoMinDisp) : baseTtl;
-            if (_infoHeaderTitle != null) SetInfoText(_infoHeaderTitle, ref _infoHeaderTitleCache, full);
-            if (_infoFoldLbl != null && _infoFoldLbl.text != full) _infoFoldLbl.text = full;
-        }
-
-        private static string ShortenLookBStatLabel(string label) =>
-            string.Equals(label, "유효 슈팅", StringComparison.Ordinal) ? "유효"
-            : string.Equals(label, "점유율", StringComparison.Ordinal) ? "점유"
-            : string.Equals(label, "패스 성공률", StringComparison.Ordinal) ? "패스"
-            : label ?? "";
-
-        private void RefreshInfoLookBStats(int statCount, InFmLook look, bool mineHome)
-        {
-            bool hasCustomStats = InFmCfg.HasJson && !string.IsNullOrWhiteSpace(InFmCfg.GetStr("info", "stats", null));
-            // The settings page can change the selected stat list while this document
-            // is mounted. Switch the natural height once, preserving the saved ratios.
-            if (hasCustomStats != _infoExtendedStats) BindInfoStatLayout(hasCustomStats);
-            int outCount = 0;
-            if (!hasCustomStats)
-            {
-                // Canonical 4-row broadcast order: xG -> 슈팅 -> 유효(유효 슈팅) -> 점유(점유율)
-                int iXg = -1, iSh = -1, iSot = -1, iPoss = -1;
-                for (int i = 0; i < statCount; i++)
-                {
-                    string lb = _infoStatBuf[i].Label;
-                    if (lb == "xG") iXg = i;
-                    else if (lb == "슈팅") iSh = i;
-                    else if (lb == "유효 슈팅") iSot = i;
-                    else if (lb == "점유율") iPoss = i;
-                }
-                if (look.Id == "g" && iPoss >= 0) _infoLookBOrder[outCount++] = iPoss;
-                if (look.Id != "g" && iXg >= 0) _infoLookBOrder[outCount++] = iXg;
-                if (iSh >= 0) _infoLookBOrder[outCount++] = iSh;
-                if (look.Id == "g" && iXg >= 0) _infoLookBOrder[outCount++] = iXg;
-                if (iSot >= 0) _infoLookBOrder[outCount++] = iSot;
-                if (look.Id != "g" && iPoss >= 0) _infoLookBOrder[outCount++] = iPoss;
-                for (int i = 0; i < statCount && outCount < 4; i++)
-                {
-                    if (i != iXg && i != iSh && i != iSot && i != iPoss) _infoLookBOrder[outCount++] = i;
-                }
-            }
-            else
-            {
-                int cap = Math.Min(InfoMaxStats, statCount);
-                for (int i = 0; i < cap; i++) _infoLookBOrder[outCount++] = i;
-            }
-
-            Color leadCol = look.Id == "g" ? look.Accent : look.Text;
-            Color trailCol = look.Id == "g" ? look.Text : look.Dim;
-            Color tieCol = look.Id == "muk" ? Color.Lerp(look.Dim, look.Text, .55f) : look.Dim;
-            Color home = mineHome ? look.Accent : look.OpponentEdge;
-            Color away = mineHome ? look.OpponentEdge : look.Accent;
-
-            for (int i = 0; i < InfoMaxStats; i++)
-            {
-                bool show = i < outCount;
-                var want = show ? DisplayStyle.Flex : DisplayStyle.None;
-                if (_infoStatRows[i].style.display != want) _infoStatRows[i].style.display = new StyleEnum<DisplayStyle>(want);
-                if (!show) continue;
-
-                var s = _infoStatBuf[_infoLookBOrder[i]];
-                SetInfoText(_infoStatH[i], ref _infoStatHCache[i], StatSide(s, true));
-                SetInfoText(_infoStatK[i], ref _infoStatKCache[i], ShortenLookBStatLabel(s.Label));
-                SetInfoText(_infoStatA[i], ref _infoStatACache[i], StatSide(s, false));
-                BindInfoBars(i, s, home, away);
-
-                bool hLead = look.Id == "g" ? mineHome : s.HomeLead;
-                bool aLead = look.Id == "g" ? !mineHome : s.AwayLead;
-                byte hTone = hLead ? (byte)3 : aLead ? (byte)1 : (byte)2;
-                byte aTone = aLead ? (byte)3 : hLead ? (byte)1 : (byte)2;
-                if (hTone != _infoStatHTone[i])
-                {
-                    _infoStatHTone[i] = hTone;
-                    _infoStatH[i].style.color = new StyleColor(hTone == 3 ? leadCol : hTone == 1 ? trailCol : tieCol);
-                    Try(() => _infoStatH[i].style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(hTone == 3 ? FontStyle.Bold : FontStyle.Normal));
-                }
-                if (aTone != _infoStatATone[i])
-                {
-                    _infoStatATone[i] = aTone;
-                    _infoStatA[i].style.color = new StyleColor(aTone == 3 ? leadCol : aTone == 1 ? trailCol : tieCol);
-                    Try(() => _infoStatA[i].style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(aTone == 3 ? FontStyle.Bold : FontStyle.Normal));
-                }
-            }
-        }
-
-        // Two pages share a fixed frame. The visible data rows divide the space left
-        // between the score/column header and the single time label in the footer.
-        private void BindInfoStatLayout(bool extended)
-        {
-            _infoExtendedStats = extended;
-            _mvInfo.BindReflow(_infoBaseWidth, extended ? _infoExtendedHeight : _infoBaseHeight, LayoutInfoB);
-        }
-
-        private void LayoutInfoB(float width, float height)
-        {
-            _infoLayoutWidth = width;
-            _infoLayoutHeight = height;
-            if (_infoCard == null || !_infoBuiltLookB) return;
-            _infoCard.style.width = width;
-            _infoCard.style.height = _infoLayoutFolded ? new StyleLength(StyleKeyword.Auto) : new StyleLength(height);
-        }
-
-        private void FoldInfoB(bool folded)
-        {
-            _infoLayoutFolded = folded;
-            if (_infoLayoutWidth > 0) LayoutInfoB(_infoLayoutWidth, _infoLayoutHeight);
-        }
-
-        private static void InfoStretch(VisualElement element)
-        {
-            element.style.flexGrow = 1f;
-            element.style.flexBasis = new StyleLength(0f);
-        }
-
-        private static VisualElement InfoMark(bool left)
-        {
-            var mark = new VisualElement { pickingMode = PickingMode.Ignore };
-            mark.style.width = IbPx(4f);
-            mark.style.height = IbPx(17f);
-            if (left) mark.style.marginRight = IbPx(7f);
-            else mark.style.marginLeft = IbPx(7f);
-            Round(mark, IbPx(2f));
-            return mark;
-        }
-
-        private static VisualElement InfoPageMarker(VisualElement parent)
-        {
-            var mark = new VisualElement { pickingMode = PickingMode.Ignore };
-            mark.style.height = IbPx(5f);
-            mark.style.marginLeft = IbPx(4f);
-            mark.style.flexShrink = 0f;
-            mark.style.display = DisplayStyle.None;
-            Round(mark, IbPx(2.5f));
-            parent.Add(mark);
-            return mark;
-        }
-
-        private void BuildInFmInfoLookB(bool belowBar, long t0, string how, VisualElement root, InFmLook look)
-        {
-            float minFs = 12f / PpPanelScale();
-            float footFs = Mathf.Max(IbPx(13f), minFs), centerFs = Mathf.Max(IbPx(14f), minFs);
-            float tblHdrFs = Mathf.Max(IbPx(13f), minFs), valFs = Mathf.Max(IbPx(16f), minFs);
-            float tableFs = Mathf.Max(IbPx(14f), minFs);
-            float clubFs = valFs, scoreFs = Mathf.Max(IbPx(20f), minFs * 1.2f);
-            float headH = Mathf.Max(IbPx(36f), scoreFs * 1.4f);
-            float footH = Mathf.Max(IbPx(26f), ThinBtnClearHeight() + 2f);
-            bool extra = InFmCfg.HasJson && !string.IsNullOrWhiteSpace(InFmCfg.GetStr("info", "stats", null));
-            float statFloor = valFs * 1.18f + IbPx(4f);
-            float tableFloor = (tableFs * 1.18f + IbPx(1f)) * InfoTableRows;
-            float chrome = IbPx(4f) + headH + footH;
-            // Even a reduced height has room for all real rows and the small-screen text floor.
-            _infoBaseHeight = Mathf.Max(IbPx(198f), (chrome + Mathf.Max(statFloor * 4f, tableFloor)) / .8f);
-            _infoExtendedHeight = Mathf.Max(_infoBaseHeight, (chrome + statFloor * InfoMaxStats) / .8f);
-            float baseW = _infoBaseWidth = InfoLookBW * InFmCfg.ScaleFactor("info");
-            _infoLayoutWidth = _infoLayoutHeight = 0f;
-            _infoLayoutFolded = false;
-            _infoMarkedPage = -2;
-
-            _infoMini = false;
-            _infoAppliedEdge = InfoAccent(look);
-            _infoCard = new VisualElement { pickingMode = PickingMode.Ignore };
-            _infoCard.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-            _infoCard.style.width = new StyleLength(baseW);
-            _infoCard.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
-            _infoCard.style.backgroundColor = new StyleColor(CfgBg(look.Bg, "info"));
-            FrameInfoCard(look);
-            if (_clip) _infoCard.style.overflow = _hidden;
-            Pad(_infoCard, 0f, 0f);
-
-            _infoTopBand = new VisualElement { pickingMode = PickingMode.Ignore };
-            _infoTopBand.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-            _infoCard.Add(_infoTopBand);
-            DecorateTopPart(_infoCard, _infoTopBand, look, isBar: false);
-
-            _infoBody = new VisualElement { pickingMode = PickingMode.Ignore };
-            _infoBody.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
-            InfoStretch(_infoBody);
-            _infoPagePill = _infoPagePillTbl = null;
-            _infoHeaderPage = _infoHeaderPageTbl = _infoFoldLbl = null;
-            _infoHomeMark = _infoAwayMark = null;
-
-            // The score and comparison rows use the same left / right sides as FM.
-            _infoStatsPage = new VisualElement { pickingMode = PickingMode.Ignore };
-            _infoStatsPage.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
-            InfoStretch(_infoStatsPage);
-
-            var teamsRow = new VisualElement { pickingMode = PickingMode.Ignore };
-            teamsRow.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
-            teamsRow.style.alignItems = new StyleEnum<Align>(Align.Center);
-            teamsRow.style.height = headH;
-            teamsRow.style.flexShrink = 0f;
-            Color head = look.Id == "muk" ? Set51.Head : look.Head;
-            teamsRow.style.backgroundColor = new StyleColor(head);
-            Pad(teamsRow, IbPx(12f), 0f);
-
-            Color hdTextCol = look.Text;
-            _infoHomeMark = InfoMark(true);
-            _infoAwayMark = InfoMark(false);
-            _infoHomeClub = GoalLabel("", clubFs, hdTextCol, bold: true);
-            _infoHomeClub.style.flexGrow = new StyleFloat(1f);
-            _infoHomeClub.style.flexBasis = new StyleLength(0f);
-
-            var vsLbl = GoalLabel("·", scoreFs, hdTextCol, bold: true);
-            vsLbl.style.marginLeft = vsLbl.style.marginRight = new StyleLength(IbPx(6f));
-            vsLbl.style.flexShrink = new StyleFloat(0f);
-            Try(() => vsLbl.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
-            _infoVs = vsLbl;
-            _infoVsCache = null;
-            _infoVsFs = scoreFs;
-            _infoVsScFs = scoreFs;
-
-            _infoAwayClub = GoalLabel("", clubFs, hdTextCol, bold: true);
-            _infoAwayClub.style.flexGrow = new StyleFloat(1f);
-            _infoAwayClub.style.flexBasis = new StyleLength(0f);
-            Try(() => _infoAwayClub.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
-
-            teamsRow.Add(_infoHomeMark);
-            teamsRow.Add(_infoHomeClub);
-            teamsRow.Add(vsLbl);
-            teamsRow.Add(_infoAwayClub);
-            teamsRow.Add(_infoAwayMark);
-            _infoStatsPage.Add(teamsRow);
-
-            var statsList = new VisualElement { pickingMode = PickingMode.Ignore };
-            statsList.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
-            InfoStretch(statsList);
-            Color midGray = look.Dim;
-            float centerKeyW = Mathf.Max(IbPx(78f), minFs * 4.4f);
-            for (int i = 0; i < InfoMaxStats; i++)
-            {
-                var stat = _infoStatRows[i] = new VisualElement { pickingMode = PickingMode.Ignore };
-                stat.style.display = DisplayStyle.None;
-                stat.style.flexDirection = FlexDirection.Column;
-                InfoStretch(stat);
-                Pad(stat, IbPx(12f), 0f);
-                var line = new VisualElement { pickingMode = PickingMode.Ignore };
-                InfoStretch(line);
-                line.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
-                line.style.alignItems = new StyleEnum<Align>(Align.Center);
-                line.style.justifyContent = Justify.Center;
-
-                _infoStatH[i] = GoalLabel("", valFs, hdTextCol, bold: true);
-                _infoStatH[i].style.flexGrow = new StyleFloat(1f);
-                _infoStatH[i].style.flexBasis = new StyleLength(0f);
-
-                _infoStatK[i] = GoalLabel("", centerFs, midGray, bold: false);
-                _infoStatK[i].style.width = new StyleLength(centerKeyW);
-                _infoStatK[i].style.flexShrink = new StyleFloat(0f);
-                Try(() => _infoStatK[i].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
-
-                _infoStatA[i] = GoalLabel("", valFs, midGray, bold: false);
-                _infoStatA[i].style.flexGrow = new StyleFloat(1f);
-                _infoStatA[i].style.flexBasis = new StyleLength(0f);
-                Try(() => _infoStatA[i].style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
-
-                line.Add(_infoStatH[i]);
-                line.Add(_infoStatK[i]);
-                line.Add(_infoStatA[i]);
-                stat.Add(line);
-
-                var bars = _infoBarTracks[i] = new VisualElement { pickingMode = PickingMode.Ignore };
-                _infoComparable[i] = true;
-                bars.style.flexDirection = FlexDirection.Row;
-                bars.style.height = IbPx(3f);
-                bars.style.flexShrink = 0f;
-                bars.style.marginBottom = IbPx(1f);
-                bars.Add(BuildBarTrack(look.Cell, IbPx(2f), 0f, true, out _infoBarH[i]));
-                bars.Add(BuildBarTrack(look.Cell, 0f, IbPx(2f), false, out _infoBarA[i]));
-                stat.Add(bars);
-                statsList.Add(stat);
-                _infoStatHCache[i] = _infoStatKCache[i] = _infoStatACache[i] = null;
-                _infoBarHWidth[i] = _infoBarAWidth[i] = -1f;
-                _infoStatHTone[i] = _infoStatATone[i] = 0;
-                _infoBarHCol[i] = _infoBarACol[i] = default;
-            }
-            _infoStatsPage.Add(statsList);
-
-            // The standings have the same frame and height as the stats page.
-            _infoTablePage = new VisualElement { pickingMode = PickingMode.Ignore };
-            _infoTablePage.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-            _infoTablePage.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
-            InfoStretch(_infoTablePage);
-            float tPosW = Mathf.Max(IbPx(22f), minFs * 1.35f), tArrW = Mathf.Max(IbPx(15f), minFs * .95f);
-            float tPlW = Mathf.Max(IbPx(34f), minFs * 2.1f), tPtW = Mathf.Max(IbPx(36f), minFs * 2.15f);
-            var th = new VisualElement { pickingMode = PickingMode.Ignore };
-            th.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
-            th.style.alignItems = new StyleEnum<Align>(Align.Center);
-            th.style.height = headH;
-            th.style.flexShrink = 0f;
-            th.style.backgroundColor = new StyleColor(head);
-            Pad(th, IbPx(12f), 0f);
-            th.style.paddingLeft = IbPx(15f);
-            var c1 = BuildTableCell(tPosW, midGray, true, false, tblHdrFs); c1.text = "순";
-            var c2 = BuildTableCell(tArrW, midGray, true, false, tblHdrFs);
-            var c3 = GoalLabel("팀", tblHdrFs, midGray, true); c3.style.flexGrow = new StyleFloat(1f);
-            var c4 = BuildTableCell(tPlW, midGray, true, true, tblHdrFs); c4.text = "경기";
-            var c5 = BuildTableCell(44f, midGray, true, true, tblHdrFs); c5.text = "득실";
-            var c6 = BuildTableCell(tPtW, midGray, true, true, tblHdrFs); c6.text = "승점";
-            c5.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-            th.Add(c1); th.Add(c2); th.Add(c3); th.Add(c4); th.Add(c5); th.Add(c6);
-            _infoTablePage.Add(th);
-            for (int i = 0; i < InfoTableRows; i++)
-            {
-                var row = new VisualElement { pickingMode = PickingMode.Ignore };
-                row.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-                row.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
-                row.style.alignItems = new StyleEnum<Align>(Align.Center);
-                InfoStretch(row);
-                Pad(row, IbPx(12f), 0f);
-                row.style.borderBottomWidth = IbPx(1f);
-                row.style.borderBottomColor = new StyleColor(look.Divider);
-
-                _infoTblPos[i] = BuildTableCell(tPosW, midGray, bold: true, rightAlign: false, tableFs);
-                _infoTblArr[i] = BuildTableCell(tArrW, midGray, bold: true, rightAlign: false, tblHdrFs);
-                _infoTblTeam[i] = GoalLabel("", tableFs, hdTextCol, bold: true);
-                _infoTblTeam[i].style.flexGrow = _infoTblTeam[i].style.flexShrink = new StyleFloat(1f);
-                _infoTblPl[i] = BuildTableCell(tPlW, midGray, bold: false, rightAlign: true, tableFs);
-                _infoTblGd[i] = BuildTableCell(44f, midGray, bold: false, rightAlign: true, tableFs);
-                _infoTblGd[i].style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-                _infoTblPts[i] = BuildTableCell(tPtW, hdTextCol, bold: true, rightAlign: true, tableFs);
-
-                row.Add(_infoTblPos[i]); row.Add(_infoTblArr[i]); row.Add(_infoTblTeam[i]);
-                row.Add(_infoTblPl[i]); row.Add(_infoTblGd[i]); row.Add(_infoTblPts[i]);
-                _infoTablePage.Add(_infoTblRows[i] = row);
-                _infoTblPosCache[i] = _infoTblArrCache[i] = _infoTblTeamCache[i] = _infoTblPlCache[i] = _infoTblGdCache[i] = _infoTblPtsCache[i] = null;
-                _infoTblMineState[i] = 0; _infoTblArrTone[i] = 127;
-            }
-
-            _infoBody.Add(_infoStatsPage);
-            _infoBody.Add(_infoTablePage);
-            _infoCard.Add(_infoBody);
-
-            // Keep the clock here only. The collapsed drag label replaces this row.
-            var footer = _infoFooterRow = new VisualElement { pickingMode = PickingMode.Ignore };
-            footer.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
-            footer.style.alignItems = new StyleEnum<Align>(Align.Center);
-            footer.style.height = footH;
-            footer.style.flexShrink = 0f;
-            footer.style.backgroundColor = new StyleColor(look.Id == "muk" ? Set51.Sub : look.Cell);
-            footer.style.paddingLeft = new StyleLength(IbPx(12f));
-            footer.style.paddingRight = new StyleLength(_infoBuiltThin ? ThinBtnClearRight() + IbPx(8f) : IbPx(12f));
-            _infoHeaderTitle = GoalLabel("경기 기록", footFs, midGray, bold: true);
-            _infoHeaderTitle.style.flexGrow = new StyleFloat(1f);
-            if (look.Id == "g") GroundLights(footer, IbPx(1f)).style.marginRight = IbPx(6f);
-            footer.Add(_infoHeaderTitle);
-            _infoPageStatsMark = InfoPageMarker(footer);
-            _infoPageTableMark = InfoPageMarker(footer);
-
-            Action<bool> infoFold = f => {
-                FoldInfoB(f);
-                _infoShownPage = -1;
-                if (_infoBody != null) _infoBody.style.display = new StyleEnum<DisplayStyle>(f ? DisplayStyle.None : DisplayStyle.Flex);
-                if (_infoBuiltThin && _infoFooterRow != null) _infoFooterRow.style.display = new StyleEnum<DisplayStyle>(f ? DisplayStyle.None : DisplayStyle.Flex);
-                if (f && _infoStatsPage != null && _infoTablePage != null)
-                    _infoStatsPage.style.display = _infoTablePage.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-            };
-            float tk = InFmTextK();
-            float infoDefY = (belowBar ? InfoBelowBarY : InfoTopY) * tk;
-            float infoDefX = _infoPlace == "tc" ? CentreX(baseW) : InfoSideX * tk;
-            if (_infoBuiltThin)
-            {
-                _infoCard.Add(footer);
-                var bar = _mvInfo.BuildHandleBar(this, _infoHolder, _infoCard, look, "경기 기록", _infoPlace == "tr", infoDefX, infoDefY, baseW, infoFold);
-                if (bar.childCount > 0 && bar.ElementAt(0)?.TryCast<Label>() is { } fl)
-                {
-                    _infoFoldLbl = fl;
-                    fl.style.fontSize = new StyleLength(footFs);
-                    fl.style.marginLeft = new StyleLength(IbPx(12f));
-                }
-                _infoCard.Insert(0, bar);
-                // Dock thin –/× buttons into the bottom-right footer row (hover-revealed, clearing resize handle if bottom-right)
-                float baseRight = (_infoPlace != "tr" && _resizeOn) ? 19f : 11f;
-                float btnSz = Mathf.Max(IbPx(18f), 16f / PpPanelScale());
-                for (int ci = 0; ci < _infoCard.childCount; ci++)
-                {
-                    if (_infoCard.ElementAt(ci)?.TryCast<Button>() is { } fb)
-                    {
-                        fb.style.top = new StyleLength(StyleKeyword.Auto);
-                        fb.style.bottom = new StyleLength((footH - btnSz) * .5f);
-                        fb.style.width = fb.style.height = new StyleLength(btnSz);
-                        fb.style.fontSize = new StyleLength(Mathf.Max(13.5f, 12f / PpPanelScale()));
-                        StyleInfoButton(fb, look);
-                        bool isClose = fb.text == "×";
-                        fb.style.right = new StyleLength(isClose ? baseRight : (baseRight + btnSz + 3f));
-                    }
-                }
-            }
-            else
-            {
-                if (_moveOn) _mvInfo.AttachHeader(this, footer, _infoHolder, _infoCard, look, _infoPlace == "tr", infoDefX, infoDefY, baseW, infoFold);
-                else AddInfoHeaderButtons(footer, look);
-                _infoCard.Add(footer);
-                if (!_moveOn) ApplyInfoMin();
-            }
-
-            _infoHolder.Add(_infoCard);
-            root.Add(_infoHolder);
-            BindInfoStatLayout(extra);
-
-            _infoVisible = _infoTeamsMineSet = false; _infoShownPage = -1; _infoLastOpacity = -1f;
-            _infoHeaderTitleCache = _infoHeaderPageCache = _infoHomeClubCache = _infoAwayClubCache = null;
-            _infoMinDisp = "";
-            _infoNextData = DateTime.MinValue;
-            _infoCreateMs = (Stopwatch.GetTimestamp() - t0) * 1000.0 / Stopwatch.Frequency;
-            Plugin.L.LogInfo($"In-FM info (lab, look=b): built inside FM at '{_infoPlace}' in {_infoCreateMs:0.0} ms, {how}.");
-        }
-
-        private VisualElement BuildBarTrack(Color bg, float rightMargin, float leftMargin, bool alignEnd, out VisualElement fill)
-        {
-            var track = new VisualElement { pickingMode = PickingMode.Ignore };
-            track.style.flexGrow = new StyleFloat(1f);
-            track.style.flexBasis = new StyleLength(0f);
-            track.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
-            track.style.marginRight = new StyleLength(rightMargin);
-            track.style.marginLeft = new StyleLength(leftMargin);
-            float height = _infoBuiltLookB ? IbPx(3f) : 3.5f;
-            track.style.backgroundColor = new StyleColor(bg); track.style.height = new StyleLength(height); Round(track, 2f);
-            if (alignEnd) Try(() => track.style.justifyContent = new StyleEnum<Justify>(Justify.FlexEnd));
-            fill = new VisualElement { pickingMode = PickingMode.Ignore }; fill.style.height = new StyleLength(height); fill.style.width = new StyleLength(0f); Round(fill, 2f);
-            track.Add(fill);
-            return track;
-        }
-
-        private Label BuildTableCell(float width, Color color, bool bold, bool rightAlign, float fontSize = 0f)
-        {
-            float fs = fontSize > 0f ? fontSize : Mathf.Max(16.5f, 12f / PpPanelScale());
-            var cell = GoalLabel("", fs, color, bold);
-            cell.style.width = new StyleLength(width);
-            cell.style.flexShrink = new StyleFloat(0f);
-            if (rightAlign) Try(() => cell.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight));
-            return cell;
+            d.GridGames = games;
         }
 
         private static string StatSide(in LiveMatch.StatSnap s, bool home) =>
@@ -1089,49 +337,25 @@ namespace SeasonReview
         private void SetInfoVisible(bool on)
         {
             if (_infoCard == null || _infoVisible == on) return;
-            _infoVisible = on; if (!on) _mvInfo.ClearHot();
-            _infoCard.style.display = new StyleEnum<DisplayStyle>(on ? DisplayStyle.Flex : DisplayStyle.None);
-        }
-
-        private void SetInfoText(Label label, ref string cache, string value)
-        {
-            value ??= "";
-            if (value == cache) return;
-            cache = value;
-            label.text = NoEmoji(value);
-            _infoUpdates++;
+            if (!on) _mvInfo.ClearHot();
+            _infoVisible = on;
+            DeskShow(_infoCard, on);
         }
 
         private void HideInFmInfo(string why)
         {
-            _infoSampleHost = null;
-            bool had = _infoObject != null;
+            _deskSteps?.Dispose();
+            _deskSteps = null;
+            _mvInfo.Detach();
             try { if (_infoObject != null) UnityEngine.Object.Destroy(_infoObject); } catch (Exception) { }
             try { if (_infoSettings != null) UnityEngine.Object.Destroy(_infoSettings); } catch (Exception) { }
-            if (had) Plugin.L.LogInfo("In-FM info (lab): removed (" + why + ").");
-            _infoObject = null; _infoSettings = null;
-            _mvInfo.Detach(); _infoHolder = _infoCard = _infoTopBand = _infoFooterRow = _infoPagePill = _infoPagePillTbl = _infoHomeMark = _infoAwayMark = _infoStatsPage = _infoTablePage = null;
-            _infoHeaderTitle = _infoHeaderPage = _infoHeaderPageTbl = _infoFoldLbl = _infoHomeClub = _infoAwayClub = null;
-            _infoLayoutWidth = _infoLayoutHeight = 0f;
-            _infoPageStatsMark = _infoPageTableMark = null;
-            _infoBody = null; _infoMinBtn = null; _infoGear = null;
-            _infoBtnKeep.Clear();
-            _infoBuiltPlace = null; _infoVisible = false; _infoShownPage = -1;
-            _infoHasStats = _infoHasTable = false; _infoNextData = default;
-        }
-
-        private void LogInFmInfoMinute(DateTime now)
-        {
-            if (_infoLogAt == DateTime.MinValue) { _infoLogAt = now; return; }
-            if ((now - _infoLogAt).TotalSeconds < 60) return;
-            if (_infoOn && _infoFrames > 0)
-            {
-                double f = Stopwatch.Frequency;
-                Plugin.L.LogInfo($"In-FM info (lab) last minute: frames {_infoFrames}, shown {_infoShownFrames}, text updates {_infoUpdates}, " +
-                    $"our work avg {_infoTicks * 1e6 / f / _infoFrames:0.0} µs/frame, worst {_infoTicksMax * 1000.0 / f:0.00} ms, build {(_infoCreateMs < 0 ? "-" : _infoCreateMs.ToString("0.0"))} ms.");
-            }
-            _infoLogAt = now;
-            _infoTicks = _infoTicksMax = _infoFrames = _infoUpdates = _infoShownFrames = 0;
+            _infoObject = null;
+            _infoSettings = null;
+            _desk = null;
+            _infoHolder = _infoCard = null;
+            _infoVisible = false;
+            _deskAsk = -1;
+            _infoNextData = _deskNextPaint = default;
         }
     }
 }

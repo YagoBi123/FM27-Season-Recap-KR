@@ -14,10 +14,9 @@ namespace SeasonReview
             private readonly InFmSizeState _size = new();
             private readonly VisualElement[] _handles = new VisualElement[4];
             private InFmSizeState.Size Axes => _size.Active;
-            private float _ppCapLimit;
             private float _scale
             {
-                get => _ppCapLimit > 0f ? Mathf.Min(Axes.Zoom, _ppCapLimit) : Axes.Zoom;
+                get => Axes.Zoom;
                 set => Axes.Zoom = value;
             }
             internal float HeightRatio => Axes.Height;
@@ -71,8 +70,6 @@ namespace SeasonReview
                 if (_reflow == null) return Mathf.Clamp(value, .8f, 2f);
                 float room = height ? Screen.height / PpPanelScale() - EventTop : Screen.width / PpPanelScale();
                 float max = Mathf.Min(1.6f, room / (_scale * (height ? _naturalH : _naturalW)));
-                if (Id == "push-bc")
-                    return height ? Mathf.Clamp(value, 52f / 76f, 84f / (76f * _scale)) : Mathf.Clamp(value, 500f / 720f, Mathf.Max(500f / 720f, max));
                 float min = Id == "scorer" ? Mathf.Clamp(12f / (16f * R3Unit() * PpPanelScale() * _scale), .8f, 1f)
                     : height ? .8f : .9f;
                 return Mathf.Clamp(value, min, Mathf.Max(min, max));

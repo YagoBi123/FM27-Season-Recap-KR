@@ -1175,8 +1175,8 @@ function page(v) {
       '<div class="ys2-scenes">'+labels.map((s,j)=>button('slot',j,ico(symbols[j])+s,'','',tog(seq===j))).join('')+'</div>';
     const scene = panel('ys2-stage-panel','<div class="ys2-flex"><h3>'+text(caption)+'</h3>'+(set?badge('예시 장면'):'')+toggles+'</div>'+
       artBox(showing,'scene',seq)+(set?scenes:'<div class="ys2-caption">'+text(book?'예시 장면　·　카드 기록과 순서는 유지돼요.':'예시 장면　·　현재 착장과 사용 기록은 유지돼요.')+'</div>'));
-    const info = i.info || (set?'웹에서는 다 보여주기와 실험실 카드가 켜져 있어야 해요.':'');
-    const meta = set ? '<b>웹 오버레이　·　FM 내부</b>'+changeRows(i) :
+    const info = i.info || (set?'설정 › FM 안 그래픽에서 표시 항목을 골라요.':'');
+    const meta = set ? '<b>FM 안 그래픽</b>'+changeRows(i) :
       (i.desc?'<h4>'+text(i.desc)+'</h4>':'')+'<div class="ys2-facts">'+
       row(book?'현재 표지':'현재 착장',v.currentItem?v.currentItem.name:'기본')+
       row('적용 화면',book?'시즌 앨범':i.location || i.kind)+(i.desc.includes('움직임 없음')?'':row('움직임',i.motion==='정지'?'없음':i.motion))+'</div>';
@@ -1376,32 +1376,31 @@ function page(v) {
   function panelState(piece){
     try{
       if(!piece)return null;
-      if(Y.mods.ovmode?.allows)return !!Y.mods.ovmode.allows(piece);
-      if(/^(basic|minimal)$/.test(readOpt('ovmode')))return null;
-      return typeof Y.ovAllows==='function'?!!Y.ovAllows(piece):null;
+      if(piece==='pp'||piece==='pktrack')return null;
+      if(piece==='chat'){
+        const chat=JSON.parse(readOpt('fanchat'))||{}, overlay=JSON.parse(readOpt('overlay'))||{};
+        return chat.on!==false&&chat.ov!==false&&overlay.on!==false;
+      }
+      const pcs=readOpt('infm.pcs');
+      return pcs?piece.split('|').some(k=>pcs.includes(','+k+',')):null;
     }catch(_){return null;}
   }
   feature.guide=i=>{
     const c=i.cat, slot=i.six&&ui?.selected===i.key?ui.slot:i.slot;
-    const overlay=/^ov/.test(c)||c==='cap', score=c==='ovfjc'||i.six&&slot===0;
+    const overlay=/^ov/.test(c)||c==='cap';
     i.motion=c==='horn'?'소리':/^(opn|cer|ovwh|goal|ovgoal|ovko|ovcard|ovsub|htb|bmi|ovother|ovrank)$/.test(c)?'순간':
       /^(bg|flow|ovchat)\.(aurora|galaxy|rain|snow|laser|led)$/.test(i.key)?'지속':/^(q15|scb|engr)$/.test(c)?'확인 필요':'정지';
     i.info=i.info||(c==='voice'&&i.own?'문장 표현만 바뀌어요.':hints[c])||'';
     i.visible=!overlay&&!i.blocked;
-    const piece=score?'fj':({ovpp:'pp',ovtop:'info',ovgoal:'goal',cap:'cap',ovchat:'chat'})[i.six?slots[slot]:c];
-    const show=panelState(piece);
-    if(score){
-      const fm=typeof Y.ifPc==='function'?!!Y.ifPc('fj'):null;
-      const off=readOpt('fjmode')!=='all'||show===false||fm===true;
-      const old=!i.six&&!partFamily(i.key)&&i.id!=='margin';
-      const lab=Y.labOn?!!Y.labOn('fjcard'):null;
-      const enabled=!off&&(!old||lab!==false);
-      i.visible=enabled&&show===true&&(!old||lab===true);
-      i.info='웹 '+(!enabled?'꺼짐 · 예시만 보기':i.visible?'표시 가능':'표시 확인 필요')+'　'+
-        (old?'다 보여주기와 실험실 카드 필요 · 웹 전용':i.id==='margin'?'다 보여주기 필요 · 웹 전용':fm?'FM 담당 · 웹 창 숨김':'다 보여주기 필요 · FM 설정 별도');
-    }else if(overlay){
+    if(overlay){
+      const part=i.six?slots[slot]:c;
+      const piece=({ovfjc:'scorer', ovpp:'pp', ovtop:'notice|mcard', ovother:'pktrack', ovgoal:'goal', cap:'cap', ovchat:'chat', ovnick:'chat', ovpred:'chat', ovng:'chat', ovbadge:'chat'})[part];
+      const chat=piece==='chat';
+      const custom=part==='ovgoal'&&/^(flood|mosaic|net|sea|smoke|s[0-9][0-9])$/.test(i.id)||part==='ovtop'&&/^(board|bug|dot|flip2|pennant|scarf2|sea|slate3|ticket|s[0-9][0-9])$/.test(i.id);
+      const supported=chat||piece&&(i.six||partFamily(i.key)||custom||i.id==='base');
+      const show=supported&&panelState(piece);
       i.visible=show===true;
-      i.info=(show===false?'웹 창 꺼짐 · 예시만 보기':show===true?'웹 창 허용':'웹 창 상태 미확인')+' · '+(i.info||'FM 담당 여부는 중계 설정에서 확인해요.');
+      i.info=!supported?'이전 창 전용 · 예시만 보기':(chat?'팬 채팅':part==='ovtop'?'경기 카드 · 짧은 알림':part==='ovother'?'승부차기':'FM 안 그래픽')+(show===true?' 켜짐':show===false?' 꺼짐 · 예시만 보기':' · 설정에서 표시 여부 확인')+(i.info?' · '+i.info:'');
     }
     if(c==='horn'){
       i.visible=!isSilent();
@@ -1794,7 +1793,7 @@ function page(v) {
       i.desc='짙은 청록색 표지에 포지션별 색인을 인쇄했어요.';
       i.location='클럽하우스 · 시즌 앨범';
     }
-    if(i.key==='ovchat.sidelight'||i.key==='cap.rule')i.info='웹 전용 · 해당 창을 켜야 보여요.';
+    if(i.key==='ovchat.sidelight')i.info='팬 채팅을 켜야 보여요.';
   };
 
 })();

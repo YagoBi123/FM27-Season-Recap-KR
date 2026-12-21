@@ -81,7 +81,11 @@
     return b;
   }
   // bell-now-v1 (Fable 12-12: '모두 읽음' left a 1 on the bell): the number is unread notices only; 지금 처리 is a separate red dot
-  function bellPaint() { var b = bell(); if (!b) return; var n = unread(), k = nowN(), e = b.querySelector('.yq-n'); e.hidden = !n; e.textContent = n > 9 ? '9+' : String(n); b.classList.toggle('on', AL.open); b.classList.toggle('yq-now', k > 0); b.title = '알림함' + (n ? ' · 안 읽은 알림 ' + n : '') + (k ? ' · 지금 처리 ' + k : ''); }
+  function bellPaint() { var b = bell(); if (!b) return; var n = unread(), k = nowN(), e = b.querySelector('.yq-n'); var text = n > 9 ? '9+' : String(n), title = '알림함' + (n ? ' · 안 읽은 알림 ' + n : '') + (k ? ' · 지금 처리 ' + k : '');
+    if (e.hidden !== !n) e.hidden = !n;
+    if (e.textContent !== text) e.textContent = text;
+    b.classList.toggle('on', AL.open); b.classList.toggle('yq-now', k > 0);
+    if (b.title !== title) b.title = title; }
   function dayLabel(x, today) {
     var date = String(x.gd || '').slice(0, 10);
     if (!md(date)) return '날짜 미상';

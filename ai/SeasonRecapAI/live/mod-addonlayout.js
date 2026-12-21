@@ -3,9 +3,9 @@
    screen size. The host applies zoom; editing a sample never moves a live window. */
 (function () {
   'use strict';
-  const names = {pp:'선수 기록판', note:'정보창 · 골 띠', cap:'비서 자막', chat:'팬 채팅', goal:'골 연출', fj:'득점자 카드', ck:'빠른 설정', rep:'경기 리포트'};
-  const sizes = {pp:[394,365], note:[550,92], cap:[504,108], chat:[330,410], goal:[820,344], fj:[375,198], ck:[187,54], rep:[770,530]};
-  const spots = {pp:'bl', note:'tc0', cap:'bc', chat:'br', goal:'mid', fj:'tl', ck:'tr', rep:'mid'};
+  const names = { chat:'팬 채팅', ck:'빠른 설정' };
+  const sizes = { chat:[330,410], ck:[187,54] };
+  const spots = { chat:'br', ck:'tr' };
   const between = (n,a,b) => Number.isFinite(n) && n>=a && n<=b;
   const fit = (n,a=0,b=1) => Math.min(b,Math.max(a,n));
   const norm = n => Math.round(fit(n)*1000000)/1000000;
@@ -16,34 +16,28 @@
   function decode(s) {
     const map = s===null ? {} : JSON.parse(s);
     if ((s && s.length>131072) || !object(map) || Object.keys(map).length>64 || !Object.keys(map).every(k =>
-      validKey(k) && object(map[k]) && Object.keys(map[k]).every(id=>own(names,id) && validEntry(map[k][id])))) throw Error('배치 형식을 확인해 주세요.');
+      validKey(k) && object(map[k]) && Object.keys(map[k]).every(id=>(own(names,id) || /^(pp|cap|goal|note|fj|rep)$/.test(id)) && validEntry(map[k][id])))) throw Error('배치 형식을 확인해 주세요.');
+    // Old layout maps can contain windows that no longer exist.
+    for (const row of Object.values(map)) for (const id of Object.keys(row)) if (!own(names,id)) delete row[id];
     return map;
   }
   function read(k) { try { return JSON.parse(localStorage.getItem('yagobi.'+k))||{}; } catch (_) { return {}; } }
   function legacy() {
     // __ovPlaces() calls ovCfg(), which can migrate older saves. Even opening
     // then cancelling must be read-only. Live host geometry takes precedence.
-    const chat=read('overlay'),cap=read('ovcap'),pp=read('ovpp'),fj=read('ovfj'),note=read('ovnote'),goal=read('ovgoal');
+    const chat=read('overlay');
     const free=k=>between(k.fx,0,1)&&between(k.fy,0,1)?'free:'+k.fx+':'+k.fy:'';
     const named=p=>typeof p==='string'&&/^(?:[tb][rlc]|mid)$/.test(p)?p:'';
-    const corner=k=>k.pl==='tc'?'tc0':named(k.pl);
-    const lockedCap=chat.capStyle==='c'?'pint:0.986:0.08':'pinb:0.96:0.735';
-    let mode='';
-    try { mode=localStorage.getItem('yagobi.ovlay'); } catch (_) {}
     return {
       places:{
         chat:chat.place==='free'?free(chat):named(chat.place),
-        cap:named(cap.at)||free(cap)||lockedCap,
-        pp:corner(pp)||free(pp)||(chat.place==='bl'?'br':'bl'),
-        goal:free(goal)||corner(goal),
-        note:corner(note)||free(note)||(mode==='b'&&chat.place!=='tl'?'tl':'tc0'),
-        fj:(fj.v===7&&free(fj))||corner(fj), ck:free(read('ovckp')), rep:free(read('ovrep'))
+        ck:free(read('ovckp'))
       },
-      boxes:read('ovbox'),zooms:read('ovzoom'),pinned:chat.on!==false && chat.cap!==false && (!chat.capStyle||chat.capStyle==='pin'||chat.capStyle==='line')
+      boxes:read('ovbox'),zooms:read('ovzoom')
     };
   }
   function seed(screen,id,old) {
-    const native = (screen.windows||{})[id]||{}, kind=id==='note'?'gs':id;
+    const native = (screen.windows||{})[id]||{}, kind=id;
     const box = (old.boxes||{})[kind]||{}, z = (old.zooms||{})[kind], s=screen.scale;
     const zoom=between(native.baseZoom,.6,2)?native.baseZoom:between(z,.6,2)?z:1;
     const w=between(native.w,1,50000)?native.w:s*(between(box.w,120,3000)?box.w:sizes[id][0]);
@@ -55,7 +49,7 @@
     if (free && between(+free[2],0,1) && between(+free[3],0,1)) {
       x=+free[2]*screen.w-(free[1]==='free'?0:W);
       y=+free[3]*screen.h-(free[1]==='pinb'?H:0);
-    } else if (id!=='goal') y=Math.min(y,screen.h*.75-H);
+    } else y=Math.min(y,screen.h*.75-H);
     const base={x:between(native.baseX,0,1)?native.baseX:norm(x/(dx||1)),y:between(native.baseY,0,1)?native.baseY:norm(y/(dy||1)),zoom};
     const live={x:native.x,y:native.y,zoom:native.zoom};
     return {id,w,h,base,visible:native.visible===true,initial:validEntry(live)?live:base};
@@ -78,7 +72,7 @@
   }
   function session(screen,saved,old) {
     const win={},draft={},edit={},pin={};
-    const ids=Object.keys(names).filter(id=>id!=='rep'||(screen.windows||{}).rep);
+    const ids=Object.keys(names);
     ids.forEach(id=>{
       const w=win[id]=seed(screen,id,old);
       draft[id]=saved[id]||w.initial;
@@ -93,7 +87,6 @@
     if (!/^yagobi\.addon\.layout\..+/.test(key) || !validKey(s.screen.key)) throw Error('저장할 구단이나 화면을 확인할 수 없습니다.');
     if (store.getItem(key)!==raw) throw Error('다른 창에서 설정이 바뀌었습니다. 다시 열어 주세요.');
     const map=decode(raw), row={};
-    if (!s.ids.includes('rep') && (map[s.screen.key]||{}).rep) row.rep=map[s.screen.key].rep;
     s.ids.forEach(id=>{if (s.pin[id]) row[id]=s.draft[id];});
     if (Object.keys(row).length) map[s.screen.key]=row; else delete map[s.screen.key];
     const next=JSON.stringify(map);
@@ -103,7 +96,7 @@
   }
   function overlap(a,b) { return a.x<b.x+b.w-.1 && b.x<a.x+a.w-.1 && a.y<b.y+b.h-.1 && b.y<a.y+a.h-.1; }
   function collisions(s,id,box,guard) {
-    const others=s.ids.filter(k=>k!==id && (s.win[k].visible || s.pin[k]) && !(k==='rep'&&id==='goal'||k==='goal'&&id==='rep'));
+    const others=s.ids.filter(k=>k!==id && (s.win[k].visible || s.pin[k]));
     const hits=others.filter(k=>overlap(box,rect(s,k))).map(k=>names[k]);
     if (guard && box.y+box.h>s.screen.h*.75+.1) hits.push('FM 아래 25%');
     return hits;
@@ -146,7 +139,7 @@
     else if (!api.key) warn='구단을 확인한 뒤 다시 열어 주세요.';
     else try { raw=localStorage.getItem(api.key); map=decode(raw); } catch (_) { warn='저장된 정보를 읽지 못했습니다. 기존 배치는 유지됩니다.'; }
     const old=legacy(), s=session(screen,map[screen.key]||{},old);
-    let id='pp', grid=true, ghosts=true, guard=false, drag=null, previous=null, suggestions=[], stale=false;
+    let id='chat', grid=true, ghosts=true, guard=false, drag=null, previous=null, suggestions=[], stale=false;
     s.edit[id]=!s.pin[id];
     const root=doc.createElement('dialog');
     root.id='yg-addon-layout';
@@ -155,7 +148,7 @@
     const boxes=s.ids.map(k=>'<button type="button" data-box="'+k+'" aria-label="'+names[k]+'"><strong>'+names[k]+'</strong><small></small><i data-grip title="끌어서 배율 조정"></i></button>').join('');
     const choices=s.ids.map(k=>'<button type="button" data-pick="'+k+'"><i></i>'+names[k]+'</button>').join('');
     root.innerHTML=`
-      <div class="al-head"><div><small>설정　/　경기 중 별도 창</small><h2 id="al-title">오버레이 배치</h2></div>
+      <div class="al-head"><div><small>설정　/　팬 채팅</small><h2 id="al-title">오버레이 배치</h2></div>
         <div class="al-size"><b></b><small></small></div>${button('cancel','닫기')}</div>
       <div class="al-main"><div class="al-work">
         <div class="al-tools"><b>경기 화면 견본</b>${button('grid','격자 맞춤')}${button('guard','FM 아래 보호')}${button('ghost','숨은 창 보기')}</div>
@@ -225,7 +218,7 @@
       const hits=collisions(s,id,r,guard), note=one('.al-feedback');
       const over=s.win[id].w*z>screen.w+1 || s.win[id].h*z>screen.h+1;
       note.classList.toggle('al-caution',!!hits.length||over);
-      note.textContent=over?'화면보다 큽니다. 배율을 낮춰 주세요.':hits.length?'겹침 주의 · '+hits.join(', '):id==='cap'&&old.pinned?'채팅에 붙인 자막은 팬 채팅과 함께 움직입니다.':'선택한 창이 표시 영역 안에 있습니다.';
+      note.textContent=over?'화면보다 큽니다. 배율을 낮춰 주세요.':hits.length?'겹침 주의 · '+hits.join(', '):'선택한 창이 표시 영역 안에 있습니다.';
       suggestions=hits.length&&can?near(s,id,guard):[];
       one('.al-options').innerHTML=suggestions.map((p,i)=>'<button type="button" data-alt="'+i+'">빈자리 '+(i+1)+'</button>').join('');
     }

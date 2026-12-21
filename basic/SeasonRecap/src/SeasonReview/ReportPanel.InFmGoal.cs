@@ -199,8 +199,8 @@ namespace SeasonReview
 
         private InFmLook _igLook = InFmLook.Muk;
         private bool _igOn;
-        private bool _barOn, _infoOn, _scorerOn, _ppOn;
-        private string _igPlace = "c", _barPlace = "tc", _infoPlace = "tr", _scorerPlace = "tl";
+        private bool _infoOn, _scorerOn, _ppOn;
+        private string _igPlace = "c", _infoPlace = "tr", _scorerPlace = "tl";
         private bool IsInFmGoalShowing => _igOn && _igMode != IgMode.None;
         private DateTime _igNextLook = DateTime.MinValue, _igShownAt = DateTime.MinValue, _igLogAt = DateTime.MinValue;
 
@@ -346,8 +346,8 @@ namespace SeasonReview
         private void SampleInFmSpoiler(DateTime now)
         {
             bool channel = IsInFmPushChannelOn();
-            if (!channel && !_ifOn && !_igOn && !_scorerOn && !_ppOn && !_infoOn && !_barOn &&
-                !_subcardOn && !_othergoalOn && !_coinOn && !_flowOn && !_pktrackOn && !_htOn && !_ftOn && !_recapOn) return;
+            if (!channel && !_igOn && !_scorerOn && !_ppOn && !_infoOn &&
+                !_subcardOn && !_pktrackOn && !_recapOn) return;
             int pushed = channel ? InFmPushStore.SpoilSeconds : -1;
             _ifDelay = _hasSwitchDelay || pushed < 0 ? _switchDelay : pushed;
             var m = LiveMatch.MatchNow;
@@ -403,7 +403,7 @@ namespace SeasonReview
             if (InFmStatsHeld && !_releaseGate.StatsHeld)
             {
                 _ipSkipThrough = InFmPushStore.LatestSequence;
-                _infoNextData = _ppNextData = _ipNextLook = _ogPoll = default;
+                _infoNextData = _ppNextData = _ipNextLook = default;
             }
             InFmStatsHeld = _releaseGate.StatsHeld;
         }
@@ -417,28 +417,27 @@ namespace SeasonReview
 
         /// <summary>
         /// Shared 3-second switch reader for <c>yagobi-infm.txt</c> and <c>[Lab]</c> config entries.
-        /// Format: <c>1|0 [tc|tr|bl] [goal] [strip] [pp] ...</c>.
+        /// Format: <c>1|0 [tc|tr|bl] [goal] [info] [pp] ...</c>.
         /// </summary>
         private bool _subTheirs = true, _goalTheirs = true;
         private HashSet<string> _infmNamed = new(StringComparer.OrdinalIgnoreCase);
         private bool InFmExtraOn(string word) => !_infmNamed.Contains("-" + word);
         private bool _ifMasterOffSaid;
+        internal static volatile bool InFmRecapWanted;
         private void SyncInFmSwitches()
         {
-            bool coin = false, coinJson = false;
             long st0 = Stopwatch.GetTimestamp();
             bool subcardOn = Plugin.InFmSubcard?.Value == true;
-            bool stripOn = Plugin.InFmCard?.Value == true, goalOn = Plugin.InFmGoal?.Value == true;
-            bool barOn = Plugin.InFmBar?.Value == true, infoOn = Plugin.InFmInfo?.Value == true, scorerOn = Plugin.InFmScorer?.Value == true, ppOn = Plugin.InFmPp?.Value == true;
+            bool goalOn = Plugin.InFmGoal?.Value == true;
+            bool infoOn = true, scorerOn = Plugin.InFmScorer?.Value == true, ppOn = Plugin.InFmPp?.Value == true;
             bool pushOn = Plugin.InFmPush?.Value == true, mcardOn = Plugin.InFmMcard?.Value == true, noticeOn = Plugin.InFmNotice?.Value == true;
-            bool setsOn = Plugin.InFmSets?.Value == true, htOn = Plugin.InFmHt?.Value == true, ftOn = Plugin.InFmFt?.Value == true, capOn = Plugin.InFmCap?.Value == true, noteOn = Plugin.InFmNote?.Value == true, recapOn = Plugin.InFmRecap?.Value == true, moveOn = (Plugin.InFmMove?.Value == true) && !_moveBroken, fmmodalOn = Plugin.InFmFmmodal?.Value == true, partsOn = Plugin.InFmParts?.Value == true, monthOn = Plugin.InFmMonth?.Value == true, weblookOn = Plugin.InFmWeblook?.Value == true, sbskinOn = Plugin.InFmSbskin?.Value == true, lineupOn = Plugin.InFmLineup?.Value == true, pktrackOn = Plugin.InFmPktrack?.Value == true;
-            bool othergoalOn = Plugin.InFmOthergoal?.Value == true, otherAll = false, subTheirs = true, goalTheirs = true;
-            string place = "tc", explicitPlace = null, setWord = null, partGoalWord = null, partTopWord = null, sbSkinWord = null;
+            bool setsOn = Plugin.InFmSets?.Value == true, capOn = Plugin.InFmCap?.Value == true, recapOn = Plugin.InFmRecap?.Value == true, moveOn = !_moveBroken, fmmodalOn = Plugin.InFmFmmodal?.Value == true, partsOn = Plugin.InFmParts?.Value == true, monthOn = Plugin.InFmMonth?.Value == true, weblookOn = Plugin.InFmWeblook?.Value == true, pktrackOn = Plugin.InFmPktrack?.Value == true;
+            bool subTheirs = true, goalTheirs = true;
+            string explicitPlace = null, setWord = null, partGoalWord = null, partTopWord = null;
             string partScorer = null, partPp = null, partCap = null, partOther = null;
             int delay = 0; bool hasDelay = false;
             int cfgSig = 0;
-            bool flowOn = Plugin.InFmFlow?.Value == true, subQ = false;
-            bool uiHover = true, uiThin = true, fmBottom = false; string fmBoard = "cover";
+            bool uiHover = true, uiThin = true, fmBottom = false, hasSwitchFile = false;
             _ngEnabled = true; // ng-default-v1 (6.0.29, PC kc35 17/19 instant, 0 wrong): FM goal-popup read ON whenever the GOAL band or scorer card is on; switch word nativegoal=off turns it off
             bool labMaster = false;
             HashSet<string> swNamed = null; DateTime swMt = DateTime.MinValue;   // switch-wins-v1 (c20 PC: settings json kept 'scorer' off + 'pktrack' on against a newer kit switch)
@@ -454,6 +453,7 @@ namespace SeasonReview
                     var words = File.ReadAllText(path).Trim().Split(SwitchSeparators, StringSplitOptions.RemoveEmptyEntries);
                     if (words.Length > 0)
                     {
+                        hasSwitchFile = true;
                         bool master = words[0] == "1" || words[0].Equals("on", StringComparison.OrdinalIgnoreCase);
                         if (master) { try { InFmCfg.ReloadFromDisk(); if (InFmCfg.MasterOffNewerThan(File.GetLastWriteTimeUtc(path))) { master = false; if (!_ifMasterOffSaid) Plugin.L.LogInfo("In-FM (lab): settings say 'FM 안에 직접 그리기' off → all pieces off."); } } catch (Exception) { } }
                         _ifMasterOffSaid = !master && (words[0] == "1" || words[0].Equals("on", StringComparison.OrdinalIgnoreCase));
@@ -466,9 +466,9 @@ namespace SeasonReview
                             if (w.Equals("nativegoal=on", StringComparison.OrdinalIgnoreCase)) _ngEnabled = true;
                             else if (w.Equals("nativegoal=off", StringComparison.OrdinalIgnoreCase)) _ngEnabled = false;
                             else if (w.Equals("ppwhy", StringComparison.OrdinalIgnoreCase)) _ppWhyDiag = master;
-                            else if (w.Equals("tc", StringComparison.OrdinalIgnoreCase)) place = explicitPlace = "tc";
-                            else if (w.Equals("tr", StringComparison.OrdinalIgnoreCase)) place = explicitPlace = "tr";
-                            else if (w.Equals("bl", StringComparison.OrdinalIgnoreCase)) place = explicitPlace = "bl";
+                            else if (w.Equals("tc", StringComparison.OrdinalIgnoreCase)) explicitPlace = "tc";
+                            else if (w.Equals("tr", StringComparison.OrdinalIgnoreCase)) explicitPlace = "tr";
+                            else if (w.Equals("bl", StringComparison.OrdinalIgnoreCase)) explicitPlace = "bl";
                             else if (w.Length > 1 && (w[0] == 'd' || w[0] == 'D') && int.TryParse(w.Substring(1), out var dsec)) { delay = Math.Max(0, Math.Min(30, dsec)); hasDelay = true; }
                             else if (w.StartsWith("set=", StringComparison.OrdinalIgnoreCase) && w.Length > 4) setWord = w.Substring(4);
                             else if (w.StartsWith("part.goal=", StringComparison.OrdinalIgnoreCase) && w.Length > 10) partGoalWord = w.Substring(10);
@@ -477,94 +477,79 @@ namespace SeasonReview
                             else if (w.StartsWith("part.pp=", StringComparison.OrdinalIgnoreCase)) partPp = SkinWord(w.Substring(8));
                             else if (w.StartsWith("part.cap=", StringComparison.OrdinalIgnoreCase)) partCap = SkinWord(w.Substring(9));
                             else if (w.StartsWith("part.other=", StringComparison.OrdinalIgnoreCase)) partOther = SkinWord(w.Substring(11));
-                            else if (w.StartsWith("sbskin=", StringComparison.OrdinalIgnoreCase) && w.Length > 7) { sbSkinWord = NormalizeSbSkin(w.Substring(7)); named.Add("sbskin"); }
-                            else named.Add(w.Equals("card", StringComparison.OrdinalIgnoreCase) ? "strip" : w);
+                            else named.Add(w);
                         }
-                        bool has = false; foreach (var nw in named) if (nw.Length > 0 && nw[0] != '-') { has = true; break; }
+                        // Removed words and diagnostic flags cannot turn other pieces off.
+                        bool has = false;
+                        foreach (var item in QuickItems) if (named.Contains(item.Id)) { has = true; break; }
                         _infmNamed = named;
                         if (has) { swNamed = named; try { swMt = File.GetLastWriteTimeUtc(path); } catch (Exception) { } }
                         bool On(string n, bool cfg) => master && (has ? named.Contains(n) : cfg);
                         subcardOn = On("subcard", subcardOn);
-                        goalOn = On("goal", goalOn); barOn = On("bar", barOn); infoOn = On("info", infoOn); scorerOn = On("scorer", scorerOn); ppOn = On("pp", ppOn);
-                        pushOn = On("push", pushOn); mcardOn = On("mcard", mcardOn); noticeOn = On("notice", noticeOn); htOn = On("ht", htOn); ftOn = On("ft", false); capOn = On("cap", capOn); noteOn = On("note", noteOn); recapOn = On("recap", recapOn); moveOn = On("move", moveOn) && !_moveBroken; fmmodalOn = On("fmmodal", fmmodalOn);
+                        goalOn = On("goal", goalOn); infoOn = master && InFmExtraOn("info"); scorerOn = On("scorer", scorerOn); ppOn = On("pp", ppOn);
+                        pushOn = On("push", pushOn); mcardOn = On("mcard", mcardOn); noticeOn = On("notice", noticeOn); capOn = On("cap", capOn); recapOn = On("recap", recapOn); moveOn = master && !_moveBroken; fmmodalOn = On("fmmodal", fmmodalOn);
                         partsOn = On("parts", partsOn) || (master && (partGoalWord != null || partTopWord != null || partScorer != null || partPp != null || partCap != null || partOther != null));
                         monthOn = On("month", monthOn);
-                        othergoalOn = On("othergoal", othergoalOn);
-                        coin = master && named.Contains("coin");
                         subTheirs = InFmExtraOn("subtheirs");
                         goalTheirs = InFmExtraOn("goaltheirs");
-                        otherAll = named.Contains("otherall") && InFmExtraOn("otherall");
                         weblookOn = On("weblook", weblookOn);
-                        sbskinOn = On("sbskin", sbskinOn);
-                        lineupOn = On("lineup", lineupOn);
                         pktrackOn = On("pktrack", pktrackOn);
-                        flowOn = On("flow", flowOn);
-                        subQ = false && On("subq", false);
                         uiHover = InFmExtraOn("hoverbtn"); uiThin = InFmExtraOn("thinhead"); InFmFmText = InFmExtraOn("fmtext"); fmBottom = master && named.Contains("hidebottom");
                         cfgSig = (InFmExtraOn("ppbody") ? 1 : 0) + (InFmExtraOn("ppinj") ? 2 : 0);
-                        fmBoard = !InFmExtraOn("hidefm") ? "both" : named.Contains("hidefmonly") ? "hide" : "cover";
                         setsOn = master && (named.Contains("sets") || setWord != null || setsOn);
                         InFmOwnPanels = named.Contains("ownpanels");
                         InFmBottomProbe = named.Contains("fbprobe");   // probe-off-v1
-                        stripOn = master && named.Contains("strip");
                     }
                 }
             }
                 if (InFmCfg.TakePlaceReset("subcard")) { _mvSub.ForgetPlace(); DropSubView(); }
-                if (InFmCfg.TakePlaceReset("othergoal")) { _mvOther.ForgetPlace(); DestroyOtherView(); }
-                if (InFmCfg.TakePlaceReset("lineup")) { _mvLineup.ForgetPlace(); HideInFmLineup("reset"); }
                 if (InFmCfg.TakePlaceReset("pktrack")) { _mvPk.ForgetPlace(); HideInFmPk("reset"); }
                 if (InFmCfg.TakePlaceReset("goal")) { _mvGoal.ForgetPlace(); HideInFmGoal("reset"); }
-                _mvCoin.CheckSizeReset();
-                if (InFmCfg.TakePlaceReset("coin")) { _mvCoin.ForgetPlace(); DestroyCoinDocument("reset"); }
-                if (labMaster && InFmCfg.ReloadFromDisk() && InFmCfg.MasterOn)
+                // No kit switch is required for normal use. An explicit off in either
+                // active settings source still suppresses the default information panel.
+                if (labMaster || !hasSwitchFile) InFmCfg.ReloadFromDisk();
+                // Partial saves can hold info preferences before the first master switch write.
+                if ((labMaster || !hasSwitchFile) && !InFmCfg.MasterOn && !InFmCfg.MasterExplicitlyOff)
                 {
-                    bool jm = true;
-                    goalOn = InFmCfg.PieceOn("goal"); barOn = InFmCfg.PieceOn("bar"); infoOn = InFmCfg.PieceOn("info"); scorerOn = InFmCfg.PieceOn("scorer"); ppOn = InFmCfg.PieceOn("pp");
-                    mcardOn = InFmCfg.PieceOn("mcard"); noticeOn = InFmCfg.PieceOn("notice"); htOn = InFmCfg.PieceOn("ht"); ftOn = InFmCfg.PieceOn("ft"); capOn = InFmCfg.PieceOn("cap"); noteOn = InFmCfg.PieceOn("note"); recapOn = InFmCfg.PieceOn("recap");
+                    infoOn = InFmCfg.GetBool("info", "on", infoOn);
+                    explicitPlace = InFmCfg.GetStr("info", "place", explicitPlace);
+                }
+                if (!hasSwitchFile && InFmCfg.MasterExplicitlyOff)
+                {
+                    goalOn = infoOn = scorerOn = ppOn = subcardOn = pktrackOn = false;
+                    mcardOn = noticeOn = capOn = recapOn = pushOn = monthOn = false;
+                    moveOn = partsOn = setsOn = weblookOn = false;
+                }
+                if ((labMaster || !hasSwitchFile) && InFmCfg.MasterOn)
+                {
+                    goalOn = InFmCfg.PieceOn("goal"); infoOn = InFmCfg.PieceOn("info"); scorerOn = InFmCfg.PieceOn("scorer"); ppOn = InFmCfg.PieceOn("pp");
+                    mcardOn = InFmCfg.PieceOn("mcard"); noticeOn = InFmCfg.PieceOn("notice"); capOn = InFmCfg.PieceOn("cap"); recapOn = InFmCfg.PieceOn("recap");
                     bool HasSwitch(string id) => InFmCfg.GetStr(id, "on", null) != null;
                     if (HasSwitch("subcard")) subcardOn = InFmCfg.PieceOn("subcard");
-                    if (HasSwitch("othergoal")) othergoalOn = InFmCfg.PieceOn("othergoal");
-                    coinJson = true; if (HasSwitch("coin")) coin = InFmCfg.PieceOn("coin");
-                    if (HasSwitch("lineup")) lineupOn = InFmCfg.PieceOn("lineup");
                     if (HasSwitch("pktrack")) pktrackOn = InFmCfg.PieceOn("pktrack");
-                    if (HasSwitch("weblook")) weblookOn = InFmCfg.PieceOn("weblook");
-                    if (HasSwitch("month")) monthOn = InFmCfg.PieceOn("month");
-                    if (HasSwitch("flow")) flowOn = InFmCfg.PieceOn("flow");
                     if (InFmCfg.GetStr("ui", "fmmodal", null) != null) fmmodalOn = InFmCfg.GetBool("ui", "fmmodal", true);
                     uiHover = InFmCfg.GetBool("ui", "hover", true); uiThin = InFmCfg.GetBool("ui", "thin", true); fmBottom = InFmCfg.GetBool("ui", "bottom", false);
-                    string fb = InFmCfg.GetStr("bar", "fmBoard", "cover"); fmBoard = fb == "hide" || fb == "both" ? fb : "cover";
                     subTheirs = InFmCfg.GetBool("subcard", "theirs", subTheirs);
                     goalTheirs = InFmCfg.GetBool("goal", "theirs", InFmCfg.GetBool("scorer", "theirs", goalTheirs));
-                    otherAll = InFmCfg.GetBool("othergoal", "all", otherAll);
                     if (swNamed != null && swMt > DateTime.MinValue && InFmCfg.JsonOlderThan(swMt))
                     {   // switch-wins-v1: a kit switch written after the settings json decides the lab pieces it lists (and those it leaves out)
                         goalOn = swNamed.Contains("goal"); scorerOn = swNamed.Contains("scorer"); ppOn = swNamed.Contains("pp"); capOn = swNamed.Contains("cap");
-                        subcardOn = swNamed.Contains("subcard"); othergoalOn = swNamed.Contains("othergoal"); coin = swNamed.Contains("coin"); pktrackOn = swNamed.Contains("pktrack"); lineupOn = swNamed.Contains("lineup");
+                        subcardOn = swNamed.Contains("subcard"); pktrackOn = swNamed.Contains("pktrack");
                         fmBottom = swNamed.Contains("hidebottom");
                     }
-                    pushOn = jm && (mcardOn || noticeOn || capOn || noteOn); stripOn = false;
+                    pushOn = false; // Legacy catch-all. JSON card and notice switches are independent.
                     if (setWord == null || swMt == DateTime.MinValue || !InFmCfg.JsonOlderThan(swMt)) setWord = InFmCfg.SetId;
-                    setsOn = jm && !string.IsNullOrEmpty(setWord) && !setWord.Equals("muk", StringComparison.OrdinalIgnoreCase);
-                    explicitPlace = InFmCfg.GetStr("info", "place", "tr"); place = InFmCfg.GetStr("bar", "place", "tc");
-                    cfgSig = HashCode.Combine(InFmCfg.GetInt("bar", "scale", 100), InFmCfg.GetInt("bar", "alpha", 2), InFmCfg.GetInt("info", "scale", 100), InFmCfg.GetInt("info", "alpha", 2), InFmCfg.GetInt("pp", "scale", 100), InFmCfg.GetInt("pp", "alpha", 2), InFmCfg.GetBool("pp", "cond", true), InFmCfg.GetBool("scorer", "season", true)) ^ (InFmCfg.GetStr("pp", "cols", "") ?? "").GetHashCode();
+                    setsOn = !string.IsNullOrEmpty(setWord) && !setWord.Equals("muk", StringComparison.OrdinalIgnoreCase);
+                    explicitPlace = InFmCfg.GetStr("info", "place", "tr");
+                    cfgSig = HashCode.Combine(InFmCfg.GetInt("pp", "scale", 100), InFmCfg.GetInt("pp", "alpha", 2), InFmCfg.GetBool("pp", "cond", true), InFmCfg.GetBool("scorer", "season", true)) ^ (InFmCfg.GetStr("pp", "cols", "") ?? "").GetHashCode();
                     moveOn = !_moveBroken;
                 }
             }
             catch (Exception) { }
-            // fb-all-v1 (6.0.30, jacob 12-16 OK via the patch-notes choice row): FM's bottom bar auto-hide is the one in-FM
-            // option that works without the lab switch. Only the json's ui.bottom (default false) turns it on; nothing else is drawn.
-            if (!labMaster && !_ifMasterOffSaid) { try { if (NoLabTxt() && InFmCfg.ReloadFromDisk()) fmBottom = InFmCfg.GetBool("ui", "bottom", false); } catch (Exception) { } }   // Fable R-1: ex-lab PCs (switch file kept, master off) stay as they were
-
-            string jsonBoard = labMaster ? ReadJsonBoardSkin() : null;
-            string chosenSkin = sbSkinWord ?? jsonBoard ?? (sbskinOn ? "combo" : "fm");
-            if (jsonBoard != null) sbskinOn = true;
-            if (sbskinOn) barOn = !string.Equals(chosenSkin, "fm", StringComparison.OrdinalIgnoreCase);
-            string nonPpPlace = ppOn && place == "tr" ? "tc" : place;
+            if (!hasSwitchFile && !InFmCfg.MasterOn) fmBottom = InFmCfg.GetBool("ui", "bottom", false);
+            fmBottom = false; // fb-off-v1
             string infoPlace = explicitPlace ?? "tr";
-            if (ppOn && infoPlace == "tr" && !(moveOn && (_mvInfo.HasSavedCustomPos() || _mvPp.HasSavedCustomPos()))) infoPlace = "tc";
-            string P(InFmMover m) => moveOn && m.HasSavedCustomPos() ? place : nonPpPlace;
-            void Say(bool now, bool was, string name, string where) { if (now != was) Plugin.L.LogInfo("In-FM " + name + " (lab): " + (now ? "on" + (where != null ? " (" + where + ")" : "") : "off") + "."); }
+            void Say(bool now, bool was, string name, string where) { if (now != was) Plugin.L.LogInfo("In-FM " + name + ": " + (now ? "on" + (where != null ? " (" + where + ")" : "") : "off") + "."); }
             _subcardOn = subcardOn; _subTheirs = subTheirs;
             if (_goalTheirs && !goalTheirs)
             {
@@ -572,47 +557,29 @@ namespace SeasonReview
                 if (_scorerTheirs) DismissInFmScorer();
             }
             _goalTheirs = goalTheirs;
-            Say(stripOn, _ifOn, "card", nonPpPlace); Say(goalOn, _igOn, "goal", "c"); Say(barOn, _barOn, "bar", nonPpPlace);
+            Say(goalOn, _igOn, "goal", "c");
             string scorerPlace = InFmCfg.HasJson ? (InFmCfg.GetStr("scorer", "place7", null) ?? "tl") : "tl";   // scorer-tl-v1 (c20 PC: old json place "tc" from the small card put the R7 card top-centre): the R7 card reads its own key, default tl
             Say(infoOn, _infoOn, "info", infoPlace); Say(scorerOn, _scorerOn, "scorer", scorerPlace); Say(ppOn, _ppOn, "pp", "tr");
             Say(pushOn, _pushOn, "push", null); Say(mcardOn, _mcardOn, "mcard", null); Say(noticeOn, _noticeOn, "notice", null);
-            Say(htOn, _htOn, "ht", null); Say(ftOn, _ftOn, "ft", null); Say(capOn, _capOn, "cap", "bc"); Say(noteOn, _noteOn, "note", infoPlace); Say(recapOn, _recapOn, "recap", null); Say(moveOn, _moveOn, "move", null); Say(fmmodalOn, _fmmodalOn, "fmmodal", null); Say(monthOn, _monthOn, "month", null); Say(weblookOn, _weblookOn, "weblook", null); Say(sbskinOn, _sbskinOn, "sbskin", chosenSkin); Say(lineupOn, _lineupOn, "lineup", "tr"); Say(pktrackOn, _pktrackOn, "pktrack", "tc");
+            Say(capOn, _capOn, "cap", infoPlace); Say(recapOn, _recapOn, "recap", null); Say(moveOn, _moveOn, "move", null);
+            Say(fmmodalOn, _fmmodalOn, "fmmodal", null); Say(monthOn, _monthOn, "month", null);
+            Say(weblookOn, _weblookOn, "weblook", null); Say(pktrackOn, _pktrackOn, "pktrack", "tc");
             bool mvChanged = moveOn != _moveOn, wlChanged = weblookOn != _weblookOn; _moveOn = moveOn; _weblookOn = weblookOn;
-            _ifOn = stripOn; _ifPlace = P(_mvStrip); _igOn = goalOn; _igPlace = "c";
-            _barOn = barOn; _barPlace = P(_mvBar); _infoOn = infoOn; _infoPlace = infoPlace; _scorerOn = scorerOn; _scorerPlace = scorerPlace; _ppOn = ppOn;
-            _sbskinOn = sbskinOn; _sbskinId = chosenSkin; _pushOn = pushOn; _mcardOn = mcardOn; _noticeOn = noticeOn; _htOn = htOn; _ftOn = ftOn; _capOn = capOn; _noteOn = noteOn; _recapOn = recapOn; _fmmodalOn = fmmodalOn; _monthOn = monthOn; InFmFtWanted = ftOn || recapOn; InFmBoardWanted = barOn; _lineupOn = lineupOn; _pktrackOn = pktrackOn;
+            _igOn = goalOn; _igPlace = "c";
+            _infoOn = infoOn; _infoPlace = infoPlace; _scorerOn = scorerOn; _scorerPlace = scorerPlace; _ppOn = ppOn;
+            _pushOn = pushOn; _mcardOn = mcardOn; _noticeOn = noticeOn; _capOn = capOn; _recapOn = recapOn;
+            _fmmodalOn = fmmodalOn; _monthOn = monthOn; InFmRecapWanted = recapOn; _pktrackOn = pktrackOn;
             if (uiThin != _uiThin) { _uiThin = uiThin; mvChanged = true; Plugin.L.LogInfo("In-FM (lab): thin header " + (uiThin ? "on" : "off") + "."); }
             fmBottom = false;   // fb-off-v1 (jacob 12-22 KST): FM 하단 바 자동 숨김 removed in 7, old 'hidebottom' / ui.bottom ignored
             if (fmBottom != _fmBottomOn) { _fmBottomOn = fmBottom; if (!fmBottom) ShowFmBottom("setting off"); Plugin.L.LogInfo("In-FM: FM card bar " + (fmBottom ? "hidden (bottom edge shows it)" : "shown") + "."); }
             if (uiHover != _uiHover) { _uiHover = uiHover; _hovAt = 0; Plugin.L.LogInfo("In-FM (lab): –/× " + (uiHover ? "on hover only" : "always shown") + "."); }
-            if (fmBoard != _fmBoard) { if (fmBoard != "hide") RestoreFmBoard("setting " + fmBoard); _fmBoard = fmBoard; _fmSbTries = 0; _fmSbNext = DateTime.MinValue; if (_barObject != null) HideInFmBar("fm board " + fmBoard); }
             if (mvChanged) ResetInFmMoveViews();
             _hasSwitchDelay = hasDelay; _switchDelay = delay;
-            if (_flowOn && !flowOn) CloseFlow();
-            _flowOn = flowOn;
             SyncResizeSwitch(labMaster);
-            Say(subQ, _sqOn, "subq", null);
-            if (_sqPlan?.Closed == true && (!subQ || !_sqPlan.Same(LiveMatch.MatchNow ?? LiveMatch.FullTimeNow))) DisposeSubQ();
-            _sqOn = subQ;
-            _styleFeed = goalOn || scorerOn || ppOn || capOn || infoOn || noteOn || othergoalOn
-                || htOn || ftOn || pktrackOn || noticeOn || mcardOn
-                || (coin && !InFmCfg.MasterExplicitlyOff);
+            _styleFeed = goalOn || scorerOn || ppOn || capOn || infoOn || pktrackOn || noticeOn || mcardOn;
             _partsOn = partsOn;
-            _othergoalOn = othergoalOn; _otherAll = otherAll;
             if (cfgSig != _infmCfgSig) { _infmCfgSig = cfgSig; RebuildInFmForSet(); }
             if (InFmCfg.HasJson && InFmCfg.MasterOn) LogInFmSetCfgMinute(DateTime.UtcNow, Stopwatch.GetTimestamp() - st0);
-            bool CoinOption(string key) => coinJson ? InFmCfg.GetBool("coin", key, InFmExtraOn("coin" + key)) : InFmExtraOn("coin" + key);
-            var cm = coin ? LiveMatch.MatchNow : null;
-            bool wallet = coinJson ? InFmCfg.GetBool("coin", "chip", false)
-                : _infmNamed.Contains("coinchip") && InFmExtraOn("coinchip");
-            // Resolve config strings only on the switch cadence. The page can still mute a piece immediately.
-            _coinAllowChip = wallet && InFmExtraOn("coinchip");
-            _coinAllowCards = CoinOption("cards") && InFmExtraOn("coincards");
-            _coinAllowFlash = CoinOption("flash") && InFmExtraOn("coinflash");
-            InFmCoinStore.Configure(coin && !InFmCfg.MasterExplicitlyOff, _coinAllowChip, _coinAllowCards, _coinAllowFlash,
-                cm == null ? null : cm.date + "|" + cm.home + "|" + cm.away,
-                string.Equals(cm?.replay, "True", StringComparison.OrdinalIgnoreCase));
-            Say(InFmCoinStore.Enabled, _coinOn, "coin", null); _coinOn = InFmCoinStore.Enabled;
             var goalOnly = _igOn && !_igBroken && (!_scorerOn || _scorerBroken) ? LiveMatch.MatchNow : null;
             InFmFjStore.SetGoalFixture(goalOnly == null || string.Equals(goalOnly.replay, "True", StringComparison.OrdinalIgnoreCase)
                 ? null : goalOnly.date + "|" + goalOnly.home + "|" + goalOnly.away);
@@ -620,8 +587,8 @@ namespace SeasonReview
             _skinSwitch = partsOn ? new SkinParts(partScorer, partPp, partTopWord, partGoalWord, partCap, partOther) : default;
             UpdateInFmSet(setsOn);
             UpdateInFmParts(partsOn, EffectWord(partGoalWord), EffectWord(partTopWord));
-            InFmPushStore.SetState(IsInFmPushChannelOn() || SubQListening || _scorerOn || _igOn || InFmCoinStore.Enabled, BuildInFmWordsJson());
-            if (wlChanged) { RebuildInFmForSet(); if (_ifObject != null) HideInFm("weblook switch"); if (_igObject != null) HideInFmGoal("weblook switch"); if (_ipObject != null) HideInFmPush("weblook switch"); }
+            InFmPushStore.SetState(IsInFmPushChannelOn() || _infoOn || _scorerOn || _igOn, BuildInFmWordsJson());
+            if (wlChanged) { RebuildInFmForSet(); if (_igObject != null) HideInFmGoal("weblook switch"); if (_ipObject != null) HideInFmPush("weblook switch"); }
             if (_setsOn) { _setsChecks++; _setsTicks += Stopwatch.GetTimestamp() - st0; }
             if (_weblookOn) { _weblookChecks++; _weblookTicks += Stopwatch.GetTimestamp() - st0; }
         }
@@ -630,9 +597,8 @@ namespace SeasonReview
         {
             var sb = new System.Text.StringBuilder("[");
             void AddW(bool on, string w) { if (!on) return; if (sb.Length > 1) sb.Append(','); sb.Append('"').Append(w).Append('"'); }
-            AddW(_ifOn, "strip"); AddW(_igOn && !_igBroken, "goal"); AddW(_pushOn, "push"); AddW(_mcardOn, "mcard"); AddW(_noticeOn, "notice"); AddW(_capOn, "cap"); AddW(_noteOn, "note"); AddW(_setsOn || _styleFeed, "sets"); AddW(_partsOn || _styleFeed, "parts"); AddW(_weblookOn, "weblook");
-            if (InFmCoinStore.Enabled && !_coinBroken) { AddW(true, "coin"); AddW(!InFmCoinStore.ChipOn, "-coinchip"); AddW(!InFmCoinStore.CardsOn, "-coincards"); AddW(!InFmCoinStore.FlashOn, "-coinflash"); }
-            AddW(SubQListening, "subq"); AddW(_scorerOn && !_scorerBroken, "scorer");
+            AddW(_igOn && !_igBroken, "goal"); AddW(_pushOn, "push"); AddW(_mcardOn, "mcard"); AddW(_noticeOn, "notice"); AddW(_capOn, "cap"); AddW(_infoOn, "info"); AddW(_setsOn || _styleFeed, "sets"); AddW(_partsOn || _styleFeed, "parts"); AddW(_weblookOn, "weblook");
+            AddW(_scorerOn && !_scorerBroken, "scorer");
             return sb.Append(']').ToString();
         }
 
@@ -1403,17 +1369,13 @@ namespace SeasonReview
             // A family change uses the normal band/scorer polls, which preserve
             // the active incident and its expiry. No cfgSig invalidation or replay.
             if (prev.Goal != next.Goal) RefreshGoalLook();
-            if (prev.Other != next.Other) RefreshOtherLook();
             if (prev.Other != next.Other || (changed && PieceStock("other")))
             {
-                RefreshResultLook();
                 RefreshPkLook();
             }
             bool top = prev.Top != next.Top || (changed && PieceStock("top"));
             bool capChanged = prev.Cap != next.Cap || (groundChanged && PieceStock("cap"));
             if (top || capChanged) RefreshPushLook(top, capChanged);
-            if (_infoObject != null && (groundChanged || (_familyId == "g" && prev.Top != next.Top)))
-                HideInFmInfo("ground light"); // rebuild via the existing queue, preserving saved placement
             if (prev.Pp != next.Pp || (changed && PieceStock("pp"))) RefreshPpLook();
             if (prev.Scorer != next.Scorer) RefreshScorerLook();
         }
@@ -1468,35 +1430,14 @@ namespace SeasonReview
             try
             {
                 if (_igObject != null) HideInFmGoal("set change");
-                if (_barObject != null) HideInFmBar("set change");
-                if (_infoObject != null) HideInFmInfo("set change");
                 if (_scorerObject != null) DestroyScorerDocument("set change");
                 if (_subObject != null) DropSubView();
                 if (_ppObject != null) HideInFmPp("set change");
-                if (_htObject != null) HideInFmHt("set change");
-                if (_ftObject != null) { bool was = _ftActive; HideInFmFt("set change"); if (was) _ftShownKey = null; }
-                if (_moveOn) { if (_ifObject != null) HideInFm("set change"); if (_ipObject != null) HideInFmPush("set change"); }
+                if (_moveOn && _ipObject != null) HideInFmPush("set change");
                 if (_moObject != null) DestroyMonthDocument("set change");
-                if (_ogBox != null) DestroyOtherView();
-                if (_luObject != null) HideInFmLineup("set change");
                 if (_pkObject != null) HideInFmPk("set change");
             }
             catch (Exception) { }
-        }
-
-        private void ApplyStripGoalLook()
-        {
-            if (_ifAppliedSet == _setsActiveId || _ifStrip == null || _ifGoal == null) return;
-            _ifAppliedSet = _setsActiveId; var look = _igLook;
-            _ifStrip.style.backgroundColor = _ifGoal.style.backgroundColor = new StyleColor(look.Bg);
-            if (_weblookOn) { Round(_ifStrip, 3f); Round(_ifGoal, 3f); _ifGoal.style.borderLeftWidth = new StyleFloat(4f); }
-            _ifStrip.style.borderTopColor = _ifStrip.style.borderBottomColor = _ifStrip.style.borderLeftColor = _ifStrip.style.borderRightColor = new StyleColor(look.Border);
-            _ifGoal.style.borderTopColor = _ifGoal.style.borderRightColor = _ifGoal.style.borderBottomColor = new StyleColor(look.Border);
-            if (_ifTag != null) _ifTag.style.color = new StyleColor(look.Accent);
-            if (_ifClock != null) _ifClock.style.color = new StyleColor(look.Dim);
-            if (_ifScore != null) _ifScore.style.color = new StyleColor(look.Text);
-            if (_ifGoalScore != null) _ifGoalScore.style.color = new StyleColor(look.Text);
-            if (_ifGoalWho != null) _ifGoalWho.style.color = new StyleColor(look.Dim);
         }
 
         private void LogInFmSetsMinute(DateTime now)

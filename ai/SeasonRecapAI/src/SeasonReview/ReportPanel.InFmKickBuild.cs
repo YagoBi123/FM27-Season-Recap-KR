@@ -11,7 +11,7 @@ namespace SeasonReview
         // The live builders own the hosts, iterators, textures and movers throughout.
         // A warm turn only advances one of those iterators. No dummy panel or second tree.
         [Flags]
-        private enum KickPart { None = 0, Goal = 1, Scorer = 2, Pp = 4, Push = 8, All = 15 }
+        private enum KickPart { None = 0, Goal = 1, Scorer = 2, Pp = 4, Push = 8, Info = 16, All = 31 }
 
         private readonly record struct KickStyle((string, string) Font, int Width, int Height,
             float Text, bool Thin, bool Hover, bool Move, bool Web, int Config, SkinParts Skins,
@@ -40,6 +40,7 @@ namespace SeasonReview
         {
             var draft = _kickDraft;
             ClearKickDraft();
+            if (draft == KickPart.Info && _infoObject == null) { _deskSteps?.Dispose(); _deskSteps = null; }
             if (draft == KickPart.Goal && _igObject == null) { _igSteps?.Dispose(); _igSteps = null; }
             if (draft == KickPart.Scorer && _scorerObject == null) { _scorerSteps?.Dispose(); _scorerSteps = null; }
         }
@@ -74,6 +75,7 @@ namespace SeasonReview
         {
             "goal" => (_kickWait & KickPart.Goal) != 0,
             "scorer" => (_kickWait & KickPart.Scorer) != 0,
+            "info" => (_kickWait & KickPart.Info) != 0,
             "pp" => (_kickWait & KickPart.Pp) != 0,
             "push" => ((_kickWait | _kickWarm) & KickPart.Push) != 0 && !_ipPendingAny,
             _ => false
@@ -86,8 +88,9 @@ namespace SeasonReview
             _kickReady &= ~parts;
             if ((parts & KickPart.Goal) != 0 && (_igObject != null || _igSteps != null)) HideInFmGoal(why);
             if ((parts & KickPart.Scorer) != 0 && (_scorerObject != null || _scorerSteps != null)) DestroyScorerDocument(why);
+            if ((parts & KickPart.Info) != 0) HideInFmInfo(why);
             if ((parts & KickPart.Pp) != 0 && (_ppObject != null || _ppSteps != null)) HideInFmPp(why);
-            if ((parts & KickPart.Push) != 0 && (_ipObject != null || _ipSteps != null || _ipWanted != 0 || _ipPendingAny))
+            if ((parts & KickPart.Push) != 0 && HasFixturePushState)
             {
                 // Only notifications can outlive a fixture. HideInFmPush rebuilds their wanted
                 // mask and BindPendingPush still measures TTL from the original arrival time.
@@ -149,7 +152,8 @@ namespace SeasonReview
             if (_scorerOn && _scorerRecovery.CanRun(now) && !_infmNamed.Contains("scorerpreview")
                 && !_infmNamed.Contains("scorerpreview-sparse")) mask |= KickPart.Scorer;
             if (_ppOn && !_ppBroken) mask |= KickPart.Pp;
-            if (!_ipBroken && (_capOn || _pushOn || _noteOn || _mcardOn || _noticeOn)) mask |= KickPart.Push;
+            if (!_infoBroken && (_infoOn || _capOn)) mask |= KickPart.Info;
+            if (!_ipBroken && (_mcardOn || _noticeOn)) mask |= KickPart.Push;
             return mask;
         }
 
@@ -176,14 +180,20 @@ namespace SeasonReview
             if (!_careerLoaded && _kickCompleted.Day != default)
             {
                 _kickCompleted = default;
-                if (_ipPendingAny) HideInFmPush("career unloaded");
+                if (HasFixturePushState) HideInFmPush("career unloaded");
             }
             if (!_kickBound && _kickWarm == 0 && !_igOn && !_scorerOn && !_ppOn && !IsInFmPushChannelOn())
             {
                 StopKickWindow();
                 return;
             }
-            if (_kickDraft != 0 && ((_kickDraft == KickPart.Goal ? _igSteps == null : _scorerSteps == null)
+            if (_kickDraft != 0 && ((_kickDraft switch
+                {
+                    KickPart.Goal => _igSteps == null,
+                    KickPart.Scorer => _scorerSteps == null,
+                    KickPart.Info => _deskSteps == null,
+                    _ => true
+                })
                 || (KickEnabled() & _kickDraft) == 0 || InFmOwnPanels))
                 CancelKickDraft();
             var m = LiveMatch.MatchNow;
@@ -281,6 +291,7 @@ namespace SeasonReview
             if (_igObject == null) _kickWarm &= ~KickPart.Goal;
             if (_scorerObject == null) _kickWarm &= ~KickPart.Scorer;
             if (_ppObject == null) _kickWarm &= ~KickPart.Pp;
+            if (_infoObject == null) _kickWarm &= ~KickPart.Info;
             if (_ipObject == null) _kickWarm &= ~KickPart.Push;
             _kickReady &= _kickWarm;
             if (playing)
@@ -299,6 +310,7 @@ namespace SeasonReview
             if (_igObject != null && _igSteps == null) need &= ~KickPart.Goal;
             if (_scorerObject != null && _scorerSteps == null) need &= ~KickPart.Scorer;
             if (_ppObject != null && _ppSteps == null) need &= ~KickPart.Pp;
+            if (_infoObject != null && !Parked(KickPart.Info)) need &= ~KickPart.Info;
             if (_ipPendingAny || (_ipObject != null && !Parked(KickPart.Push))) need &= ~KickPart.Push;
             if (need == 0) { _kickQuiet = default; return; }
             _kickWait = need;
@@ -314,9 +326,9 @@ namespace SeasonReview
                 return;
             }
             // Interleave long PP and push trees, so the short goal tree is not stuck behind them.
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < 5; i++)
             {
-                var part = (KickPart)(1 << ((_kickCursor + i) & 3));
+                var part = (KickPart)(1 << ((_kickCursor + i) % 5));
                 if ((need & part) == 0) continue;
                 _kickTurn = part;
                 EnqueueBuild("warm", _kickAction ??= AdvanceKickBuild, true);
@@ -390,8 +402,23 @@ namespace SeasonReview
                         if (_ppObject == null) return;
                         done = _ppSteps == null;
                         break;
-                    case KickPart.Push:
+                    case KickPart.Info:
                         _kickCursor = 0;
+                        done = WarmInfoDesk();
+                        if (_infoObject == null)
+                        {
+                            if (_deskSteps != null)
+                            {
+                                _kickDraft = part;
+                                _kickDraftStyle = _kickStyle;
+                                _kickDraftPanel = _sharedInFmSettings;
+                            }
+                            return;
+                        }
+                        ClearKickDraft();
+                        break;
+                    case KickPart.Push:
+                        _kickCursor = 4;
                         int pending = _ipWanted;
                         for (int i = 0; i < IpSlotCount; ++i)
                             if (_ipSlots[i] == null) _ipWanted |= 1 << i;

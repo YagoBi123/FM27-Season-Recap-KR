@@ -1397,11 +1397,6 @@ namespace Yagobi
             FormClosed += (s, e) =>
             {
                 try { if (_overlay != null) { _overlay.Close(); _overlay = null; } } catch (Exception) { }
-                try { if (_caption != null) { _caption.Close(); _caption = null; } } catch (Exception) { }
-                try { if (_goal != null) { _goal.Close(); _goal = null; } } catch (Exception) { }
-                try { if (_note != null) { _note.Close(); _note = null; } } catch (Exception) { }   // pnote-v1
-                try { if (_pp != null) { _pp.Close(); _pp = null; } } catch (Exception) { }   // pp-ov-v1
-                try { if (_fj != null) { _fj.Close(); _fj = null; } } catch (Exception) { }   // fj-win-v1
                 try { if (_ck != null) { _ck.Close(); _ck = null; } } catch (Exception) { }   // ov-ck-v1
                 try { if (_tray != null) { _tray.Visible = false; _tray.Dispose(); } } catch (Exception) { }
                 // auto-update-v1: Yagobi really closing (끝내기 / FM 꺼짐 → 끄기) with FM27 closed is the quietest moment to update.
@@ -1622,22 +1617,9 @@ namespace Yagobi
                 else if (message == "mini:off") SetMini(false, false);
                 else if (message != null && message.StartsWith("overlay:on", StringComparison.Ordinal)) SetOverlay(true, message.Length > 11 ? message.Substring(11) : "tr");
                 else if (message == "overlay:off") SetOverlay(false, null);
-                else if (message != null && message.StartsWith("caption:on", StringComparison.Ordinal)) SetCaption(true, message.Length > 11 ? message.Substring(11) : "tl");
-                else if (message == "caption:off") SetCaption(false, null);
-                else if (message != null && message.StartsWith("goalfx:on", StringComparison.Ordinal)) SetGoal(true, message.Length > 10 ? message.Substring(10) : "mid");
-                else if (message == "goalfx:off") SetGoal(false, null);
-                else if (message != null && message.StartsWith("pnote:on", StringComparison.Ordinal)) SetNote(true, message.Length > 9 ? message.Substring(9) : "tc0");   // pnote-v1
-                else if (message == "pnote:off") SetNote(false, null);
-                else if (message != null && message.StartsWith("ppov:on", StringComparison.Ordinal)) SetPp(true, message.Length > 8 ? message.Substring(8) : "bl");   // pp-ov-v1
-                else if (message == "ppov:off") SetPp(false, null);
-                else if (message != null && message.StartsWith("fjwin:on", StringComparison.Ordinal)) SetFj(true, message.Length > 9 ? message.Substring(9) : "tl");   // fj-win-v1
-                else if (message == "fjwin:off") SetFj(false, null);
                 else if (message != null && message.StartsWith("ovck:on", StringComparison.Ordinal)) SetCk(true, message.Length > 8 ? message.Substring(8) : "free:0.2050:0.0120");   // ov-ck-v1
                 else if (message == "ovck:off") SetCk(false, null);
-                else if (message != null && message.StartsWith("pnote:move", StringComparison.Ordinal)) MoveNote(message.Length > 11 ? message.Substring(11) : "tc0");
                 else if (message == "overlay:moveall") MoveAllAsk();   // layout-v1
-                else if (message != null && message.StartsWith("goalfx:move", StringComparison.Ordinal)) MoveGoal(message.Length > 12 ? message.Substring(12) : "mid");
-                else if (message != null && message.StartsWith("caption:move", StringComparison.Ordinal)) MoveCaption(message.Length > 13 ? message.Substring(13) : "tl");
                 else if (message != null && message.StartsWith("overlay:place:", StringComparison.Ordinal)) _overlayPlace = message.Substring(14);
                 else if (message != null && message.StartsWith("overlay:move", StringComparison.Ordinal)) MoveOverlay(message.Length > 13 ? message.Substring(13) : "tr");
                 else if (WinMessage(message)) { }
@@ -1767,22 +1749,13 @@ namespace Yagobi
         private bool _tiny;
         private bool _ghost;
         private CoreWebView2Environment _environment;
-        // v5.18.2: the 비서's own caption over the match (top-left), apart from the panel with the numbers and the fan chat.
-        private OverlayForm _caption;
-        private bool _captionWanted, _captionStarting;
-        private string _captionPlace;
-
-        private bool _captionLive;
-        // ovmem A3. Normally an explicit :off already closes the form immediately. The safety
-        // net below is for keepnote and abandoned hidden forms, not quiet stretches of a match.
         private void StartColdOverlayCheck()
         {
             var timer = new System.Windows.Forms.Timer { Interval = 15000 };
             timer.Tick += async (s, e) =>
             {
                 if (IsDisposed || Disposing || _allMoving || _overlayForMove) return;
-                if (_overlay?.Cold != true && _caption?.Cold != true && _goal?.Cold != true &&
-                    _note?.Cold != true && _pp?.Cold != true && _fj?.Cold != true && _ck?.Cold != true) return;
+                if (_overlay?.Cold != true && _ck?.Cold != true) return;
                 timer.Stop();
                 try
                 {
@@ -1791,11 +1764,6 @@ namespace Yagobi
                     if (await MatchOrNoAnswer(requireIdle: true)) return;
                     if (IsDisposed || Disposing || _allMoving || _overlayForMove || AnyMoving()) return;
                     if (_overlay?.Cold == true) SetOverlay(false, null);
-                    if (_caption?.Cold == true) SetCaption(false, null);
-                    if (_goal?.Cold == true) SetGoal(false, null);
-                    if (_note?.Cold == true) { _noteLive = false; await NoteAsync(false, null, retire: true); }
-                    if (_pp?.Cold == true) SetPp(false, null);
-                    if (_fj?.Cold == true) SetFj(false, null);
                     if (_ck?.Cold == true) SetCk(false, null);
                 }
                 catch (Exception ex) { if (StallLab.Has("ovmem")) YLog.Write("[ovmem] " + ex.Message); }
@@ -1813,30 +1781,11 @@ namespace Yagobi
             try { form.Dispose(); } catch (Exception) { }
         }
 
-        private async void SetCaption(bool on, string place) { _captionLive = on; try { await CaptionAsync(on, place); } catch (Exception) { } }
-
-        /// <summary>"비서 자막 옮기기": shows the caption (also when no match is on) and lets the user drag it on its own.</summary>
-        private async void MoveCaption(string place)
-        {
-            if (OpenLockedLayout("cap")) return;
-            try { await CaptionAsync(true, place); if (_caption != null) { MoveAside(); _caption.BeginMove(); } }   // goal-move-v1
-            catch (Exception e) { YLog.Write("비서 자막 옮기기 실패: " + e.Message); }
-        }
-
-        // v5.19.2: the goal pop-up over FM's 3D match (scoreboard thread's page: ?overlay=1&cap=1&goal=1). The page sends
-        // goalfx:on:<place> every 15 s while our match is live, goalfx:off otherwise, goalfx:move:<place> from settings.
-        // The window shows only while a banner plays (ov:show / ov:hide), keyed and click-through like the caption.
-        private OverlayForm _goal;
-        private bool _goalWanted, _goalStarting, _goalLive;
-        // goal-move-v1 (jacob: the sample sat over Yagobi's settings): while the goal pop-up or the caption is being moved, the
-        // main window steps aside so the sample sits on the real FM screen; it comes back as it was when the move ends.
         private bool _movedAside; private FormWindowState _asideState;
         private void MoveAside() { try { if (_mini || _movedAside || !Visible || WindowState == FormWindowState.Minimized) return; _asideState = WindowState; _movedAside = true; WindowState = FormWindowState.Minimized; } catch (Exception) { } }
         private void MoveBack() { try { if (!_movedAside) return; _movedAside = false; WindowState = _asideState; Activate(); } catch (Exception) { } }
-        // layout-v1 (jacob: "경기화면에서 멈춰놓고 특정 단축기 누르면 모든 팝업이 떠서 이동가능하게"): the panel, the caption and the
-        // goal pop-up go into their move samples together; 모두 완료 / the hotkey again saves all, 되돌리기 puts all back.
         private bool _allMoving, _allHooked; private string[] _allPrev;
-        private bool AnyMoving() { return (_overlay != null && _overlay.Moving) || (_caption != null && _caption.Moving) || (_goal != null && _goal.Moving) || (_note != null && _note.Moving) || (_pp != null && _pp.Moving) || (_fj != null && _fj.Moving); }   // fj-win-v1: + 선수 기록 판, 득점 카드
+        private bool AnyMoving() => _overlay?.Moving == true || _ck?.Moving == true;
         private async void MoveAllAsk()
         {
             try
@@ -1850,52 +1799,37 @@ namespace Yagobi
                 if (_allMoving || AnyMoving()) { FinishAll(); return; }
                 if (OpenLockedLayout(null)) return;
                 _allMoving = true;
-                string ov = _overlayPlace, cap = _captionPlace, goal = _goalPlace, note = null, fjp = null, ppp = null;
-                bool noCap = false;   // mv-pin-v1: with 채팅창 고정 the 비서 is drawn in the fan chat, so no caption sample (one box, one 모두 완료)
+                string ov = _overlayPlace;
                 try
                 {
                     if (_web != null && _web.CoreWebView2 != null)
                     {
                         var js = await _web.CoreWebView2.ExecuteScriptAsync("window.__ovPlaces?window.__ovPlaces():''");
                         var p = (js ?? "").Trim('"').Split('|');
-                        if (p.Length >= 3) { if (p[0].Length > 0) ov = p[0]; if (p[1].Length > 0) cap = p[1]; if (p[2].Length > 0) goal = p[2]; }
-                        if (p.Length >= 4 && p[3].Length > 0) note = p[3];
-                        if (p.Length >= 5 && p[4] == "pin") noCap = true;   // pnote-v1: only while its lab switch is on
-                        if (p.Length >= 6 && p[5].Length > 0) fjp = p[5];   // fj-win-v1 (jacob 12-13 '스페이스바로 멈추고 모든 오버레이 옮기기'): the 득점 카드 and the 선수 기록 판 join the move
-                        if (p.Length >= 7 && p[6].Length > 0) ppp = p[6];
+                        if (p.Length > 0 && p[0].Length > 0) ov = p[0];
                     }
                 }
                 catch (Exception) { }
                 _overlayForMove = true;
                 try { if (_overlay == null) await StartOverlay(ov ?? "tr"); } finally { _overlayForMove = false; }
-                if (!noCap) await CaptionAsync(true, cap ?? "tl");
-                await GoalAsync(true, goal ?? "mid");
-                if (note != null) await NoteAsync(true, note);
-                if (fjp != null) await FjAsync(true, fjp);
-                if (ppp != null) await PpAsync(true, ppp);
                 if (!_allMoving) return;
-                _allPrev = new[] { _overlay != null ? _overlay.PlaceNow : null, _caption != null ? _caption.PlaceNow : null, _goal != null ? _goal.PlaceNow : null, _note != null ? _note.PlaceNow : null, _fj != null ? _fj.PlaceNow : null, _pp != null ? _pp.PlaceNow : null };
+                if (_overlay == null) { _allMoving = false; return; }
+                _allPrev = new[] { _overlay.PlaceNow };
                 MoveAside();
                 if (_overlay != null) _overlay.BeginMove();
-                if (_caption != null && !noCap) _caption.BeginMove();
-                if (_goal != null) _goal.BeginMove();
-                if (_note != null && !_note.Muted) _note.BeginMove();   // stall-ab-v1: a kept (hidden) note window is not part of a move
-                if (_fj != null && fjp != null) _fj.BeginMove();
-                if (_pp != null && ppp != null) _pp.BeginMove();
-                YLog.Write("위치 조정: 팝업 전부 옮기기 시작" + (noCap ? " (자막은 채팅창 고정)" : ""));
             }
             catch (Exception e) { _allMoving = false; YLog.Write("위치 조정 시작 실패: " + e.Message); }
         }
         private void FinishAll()
         {
             _allMoving = false;
-            foreach (var f in new[] { _overlay, _caption, _goal, _note, _fj, _pp }) { try { if (f != null && !f.IsDisposed && f.Moving) f.FinishMove(); } catch (Exception) { } }
+            foreach (var f in new[] { _overlay }) { try { if (f != null && !f.IsDisposed && f.Moving) f.FinishMove(); } catch (Exception) { } }
             MoveBack();
         }
         private void UndoAll()
         {
             var p = _allPrev; _allMoving = false;
-            var fs = new[] { _overlay, _caption, _goal, _note, _fj, _pp };
+            var fs = new[] { _overlay };
             for (int i = 0; i < fs.Length; i++) { try { if (fs[i] != null && !fs[i].IsDisposed && fs[i].Moving) fs[i].CancelMove(p != null ? p[i] : null); } catch (Exception) { } }
             MoveBack(); YLog.Write("위치 조정: 되돌림");
         }
@@ -1907,147 +1841,6 @@ namespace Yagobi
             try { int i = m.IndexOf(':'); if (i <= 0) return false; string k = m.Substring(0, i); bool on = m.StartsWith(k + ":on", StringComparison.Ordinal); string last; bool same = on && _onSeen.TryGetValue(k, out last) && last == m; _onSeen[k] = m; return same; }
             catch (Exception) { return false; }
         }
-        private string _goalPlace;
-        private async void SetGoal(bool on, string place) { _goalLive = on; try { await GoalAsync(on, place); } catch (Exception) { } }
-        private async void MoveGoal(string place)
-        {
-            if (OpenLockedLayout("goal")) return;
-            try { await GoalAsync(true, place); if (_goal != null) { MoveAside(); _goal.BeginMove(); } }   // goal-move-v1
-            catch (Exception e) { YLog.Write("골 연출 옮기기 실패: " + e.Message); }
-        }
-        private async System.Threading.Tasks.Task GoalAsync(bool on, string place)
-        {
-            _goalWanted = on;
-            if (on) _goal?.KeepWarm();
-            if (_goalStarting) { if (on) _goalPlace = place; return; }
-            OverlayForm form = null;
-            try
-            {
-                if (!on) { if (_goal != null && !_goal.Moving) { var old = _goal; _goal = null; old.Close(); old.Dispose(); YLog.Write("골 연출 창 끔"); } return; }
-                if (_goal != null && _goal.IsDisposed) _goal = null;
-                if (_goal != null) { if (place != _goalPlace) { _goalPlace = place; _goal.SetPlace(place); } return; }
-                if (_environment == null) return;
-                _goalStarting = true;
-                form = OvNew(_home + "?overlay=1&cap=1&goal=1");
-                _goalPlace = place;
-                form.SetPlace(place);
-                form.MoveDone += () => { try { BeginInvoke((Action)(() => { MoveBack(); if (!_goalLive) SetGoal(false, null); })); } catch (Exception) { } };
-                form.Show();
-                await form.StartAsync(_environment);
-                if (!_goalWanted || IsDisposed || Disposing) return;
-                if (_goalPlace != place) form.SetPlace(_goalPlace);
-                _goal = form;
-                YLog.Write("골 연출 창 켬 (" + place + ")");
-            }
-            catch (Exception e) { YLog.Write("골 연출 창 실패: " + e.Message); }
-            finally { _goalStarting = false; if (form != _goal) DiscardStart(form); }
-        }
-
-        // pnote-v1: the 🧪 player note window (card or ticker at the top of FM), made like the goal pop-up's window
-        private OverlayForm _note; private bool _noteWanted, _noteStarting, _noteLive; private string _notePlace;
-        private async void SetNote(bool on, string place) { _noteLive = on; try { await NoteAsync(on, place); } catch (Exception) { } }
-        private async void MoveNote(string place)
-        {
-            if (OpenLockedLayout("note")) return;
-            try { await NoteAsync(true, place); if (_note != null) { MoveAside(); _note.BeginMove(); } }
-            catch (Exception e) { YLog.Write("선수 노트 옮기기 실패: " + e.Message); }
-        }
-        private async System.Threading.Tasks.Task NoteAsync(bool on, string place, bool retire = false)
-        {
-            _noteWanted = on;
-            if (on) _note?.KeepWarm();
-            if (_noteStarting) { if (on) _notePlace = place; return; }
-            OverlayForm form = null;
-            try
-            {
-                if (!on && !retire && _note != null && !_note.IsDisposed && !_note.Moving && StallLab.Has("keepnote")) { UiOp.Note("note mute"); _note.SetMuted(true); YLog.Write("선수 노트 창 숨김 (보관)"); return; }   // stall-ab-v1
-                if (!on) { if (_note != null && !_note.Moving) { UiOp.Note("note close"); var old = _note; _note = null; old.Close(); old.Dispose(); YLog.Write("선수 노트 창 끔"); } return; }
-                if (_note != null && _note.IsDisposed) _note = null;
-                if (_note != null) { if (place != _notePlace) { _notePlace = place; _note.SetPlace(place); } if (_note.Muted) { UiOp.Note("note unmute"); _note.SetMuted(false); YLog.Write("선수 노트 창 다시 켬 (보관했던 창)"); }   /* stall-ab-v1 */ return; }
-                if (_environment == null) return;
-                _noteStarting = true;
-                form = OvNew(_home + "?overlay=1&note=1&blu=1");   // ov-lay-v2: this exe knows the blu:N place
-                _notePlace = place;
-                form.SetPlace(place);
-                form.MoveDone += () => { try { BeginInvoke((Action)(() => { MoveBack(); if (!_noteLive) SetNote(false, null); })); } catch (Exception) { } };
-                form.MoveAllWanted += () => { try { BeginInvoke((Action)(() => { YLog.Write("위치 조정: 선수 노트 ✥ 버튼"); MoveAllAsk(); })); } catch (Exception) { } };
-                form.Show();
-                await form.StartAsync(_environment);
-                if (!_noteWanted || IsDisposed || Disposing) return;
-                if (_notePlace != place) form.SetPlace(_notePlace);
-                _note = form;
-                YLog.Write("선수 노트 창 켬 (" + place + ")");
-            }
-            catch (Exception e) { YLog.Write("선수 노트 창 실패: " + e.Message); }
-            finally { _noteStarting = false; if (form != _note) DiscardStart(form); }
-        }
-
-        // pp-ov-v1 (jacob 12-12 13:29 KST, card 'A + B 둘 다'): the 선수 기록 판 over FM's 3D match (view only; moved by its title strip,
-        // resized by its corner like every other window). Made only while the user turned it on and a match is on.
-        private OverlayForm _pp; private bool _ppWanted, _ppStarting, _ppLive; private string _ppPlace;
-        private async void SetPp(bool on, string place) { _ppLive = on; try { await PpAsync(on, place); } catch (Exception) { } }
-        private async System.Threading.Tasks.Task PpAsync(bool on, string place)
-        {
-            _ppWanted = on;
-            if (on) _pp?.KeepWarm();
-            if (_ppStarting) { if (on) _ppPlace = place; return; }
-            OverlayForm form = null;
-            try
-            {
-                if (!on) { if (_pp != null && !_pp.Moving) { var old = _pp; _pp = null; old.Close(); old.Dispose(); YLog.Write("선수 기록 판 끔"); } return; }
-                if (_pp != null && _pp.IsDisposed) _pp = null;
-                if (_pp != null) { if (place != _ppPlace) { _ppPlace = place; _pp.SetPlace(place); } return; }
-                if (_environment == null) return;
-                _ppStarting = true;
-                form = OvNew(_home + "?overlay=1&pp=1");
-                _ppPlace = place;
-                form.SetPlace(place);
-                form.MoveDone += () => { try { BeginInvoke((Action)(() => { if (!_ppLive) SetPp(false, null); })); } catch (Exception) { } };
-                form.Show();
-                await form.StartAsync(_environment);
-                if (!_ppWanted || IsDisposed || Disposing) return;
-                if (_ppPlace != place) form.SetPlace(_ppPlace);
-                _pp = form;
-                YLog.Write("선수 기록 판 켬 (" + place + ")");
-            }
-            catch (Exception e) { YLog.Write("선수 기록 판 실패: " + e.Message); }
-            finally { _ppStarting = false; if (form != _pp) DiscardStart(form); }
-        }
-
-        // fj-win-v1 (jacob 12-13 17:16 KST '정보창이랑 골넣었을때 선수나오는거 따로움직이게'): the 득점 카드 has its own window and its own
-        // saved place (default top left under FM's score box), apart from the info window. Made like the note window (same hover / 진하기 rules:
-        // 'note=1' in its address), only while a match is on and the card can come; the page draws nothing in it until a goal of ours.
-        private OverlayForm _fj; private bool _fjWanted, _fjStarting, _fjLive; private string _fjPlace;
-        private async void SetFj(bool on, string place) { _fjLive = on; try { await FjAsync(on, place); } catch (Exception) { } }
-        private async System.Threading.Tasks.Task FjAsync(bool on, string place)
-        {
-            _fjWanted = on;
-            if (on) _fj?.KeepWarm();
-            if (_fjStarting) { if (on) _fjPlace = place; return; }
-            OverlayForm form = null;
-            try
-            {
-                if (!on) { if (_fj != null && !_fj.Moving) { var old = _fj; _fj = null; old.Close(); old.Dispose(); YLog.Write("득점 카드 창 끔"); } return; }
-                if (_fj != null && _fj.IsDisposed) _fj = null;
-                if (_fj != null) { if (place != _fjPlace) { _fjPlace = place; _fj.SetPlace(place); } return; }
-                if (_environment == null) return;
-                _fjStarting = true;
-                form = OvNew(_home + "?overlay=1&note=1&fj=1");
-                _fjPlace = place;
-                form.SetPlace(place);
-                form.MoveDone += () => { try { BeginInvoke((Action)(() => { MoveBack(); if (!_fjLive) SetFj(false, null); })); } catch (Exception) { } };
-                form.MoveAllWanted += () => { try { BeginInvoke((Action)(() => { YLog.Write("위치 조정: 득점 카드 ✥ 버튼"); MoveAllAsk(); })); } catch (Exception) { } };
-                form.Show();
-                await form.StartAsync(_environment);
-                if (!_fjWanted || IsDisposed || Disposing) return;
-                if (_fjPlace != place) form.SetPlace(_fjPlace);
-                _fj = form;
-                YLog.Write("득점 카드 창 켬 (" + place + ")");
-            }
-            catch (Exception e) { YLog.Write("득점 카드 창 실패: " + e.Message); }
-            finally { _fjStarting = false; if (form != _fj) DiscardStart(form); }
-        }
-
         // ov-ck-v1 (jacob 12-13 13:53 KST, card 'A + B 둘 다'): a small '👁 오버레이' button next to FM's score box; pressed, it opens the same
         // on/off checklist as 매치센터 (one list, same saved switches as 설정 › 경기 중). Only while a match is on and the button is wanted.
         private OverlayForm _ck; private bool _ckWanted, _ckStarting, _ckLive; private string _ckPlace;
@@ -2079,34 +1872,6 @@ namespace Yagobi
             }
             catch (Exception e) { YLog.Write("오버레이 켜고 끄기 버튼 실패: " + e.Message); }
             finally { _ckStarting = false; if (form != _ck) DiscardStart(form); }
-        }
-
-        private async System.Threading.Tasks.Task CaptionAsync(bool on, string place)
-        {
-            _captionWanted = on;
-            if (on) _caption?.KeepWarm();
-            if (_captionStarting) { if (on) _captionPlace = place; return; }
-            OverlayForm form = null;
-            try
-            {
-                if (!on) { if (_caption != null && !_caption.Moving) { var old = _caption; _caption = null; old.Close(); old.Dispose(); YLog.Write("비서 자막 끔"); } return; }
-                if (_caption != null && _caption.IsDisposed) _caption = null;
-                if (_caption != null) { if (place != _captionPlace) { _captionPlace = place; _caption.SetPlace(place); } return; }
-                if (_environment == null) return;
-                _captionStarting = true;
-                form = OvNew(_home + "?overlay=1&cap=1");
-                _captionPlace = place;
-                form.SetPlace(place);
-                form.MoveDone += () => { try { BeginInvoke((Action)(() => { MoveBack(); if (!_captionLive) SetCaption(false, null); })); } catch (Exception) { } };
-                form.Show();
-                await form.StartAsync(_environment);
-                if (!_captionWanted || IsDisposed || Disposing) return;
-                if (_captionPlace != place) form.SetPlace(_captionPlace);
-                _caption = form;
-                YLog.Write("비서 자막 켬 (" + place + ")");
-            }
-            catch (Exception e) { YLog.Write("비서 자막 실패: " + e.Message); }
-            finally { _captionStarting = false; if (form != _caption) DiscardStart(form); }
         }
 
         private OverlayForm _overlay;

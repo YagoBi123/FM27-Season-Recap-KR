@@ -2394,7 +2394,7 @@ namespace SeasonReview
             return chip;
         }
 
-        /// <summary>Font-independent up/down arrow icon built from pixel VisualElements (used by bench &amp; SubQ).</summary>
+        /// <summary>Font-independent up/down arrow icon built from pixel VisualElements (used by the bench).</summary>
         private static VisualElement MakePpArrowIcon(bool up, Color c, float tk)
         {
             float k = 0.85f / tk;
@@ -2449,7 +2449,6 @@ namespace SeasonReview
         private static string PpGroupTitle(byte grp) =>
             grp == 0 ? "골키퍼" : grp == 1 ? "수비" : grp == 2 ? "미드필드" : "공격";
 
-        // Retained for sibling partial compatibility (SubQ)
         private static byte PpChipRatingTier(float r)
         {
             if (r <= 0f) return 0;

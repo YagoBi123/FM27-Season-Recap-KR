@@ -46,16 +46,7 @@
       opts: [['auto', '켜기', '추천 · 큰 화면에서 잘 보여요'], ['keep', '지금처럼', '100% 그대로']],
       avail: function () { var z = null; try { z = localStorage.getItem('yagobi.zoom'); } catch (e) { } return !!window.__yagobiZoom && document.body.classList.contains('v6') && z == null; },
       cur: function () { return 'auto'; },
-      set: function (v) { try { localStorage.setItem('yagobi.zoom', v === 'auto' ? 'auto' : '100'); window.dispatchEvent(new StorageEvent('storage', { key: 'yagobi.zoom' })); } catch (e) { } } },
-    // fb-all-v1 (6.0.30, jacob 12-16): opt-in, default off; only for 선수 기록 판 users without the lab switch (lab PCs use their own row)
-    { id: 'fbot', icon: '⬇️', title: 'FM 하단 바 자동 숨기기', where: '설정 › 경기 중 › 선수 기록 판',
-      desc: '야고비 선수 기록 판을 쓰면 FM 하단 바를 자동으로 숨길까요? 화면 맨 아래에 마우스를 대면 다시 나오고, 하프타임 · 승부차기 · 전술 화면에서는 FM 그대로예요. 야고비가 건드리는 건 FM 하단 바뿐이에요.',
-      opts: [['on', '켜기', '추천 · 경기 화면이 넓어져요'], ['off', '끄기', 'FM 그대로']],
-      avail: function () { var F = window.YG && window.YG.fbot, o = null; try { o = JSON.parse(localStorage.getItem('yagobi.overlay') || '{}'); } catch (e) { }
-        return !!(F && F.ready && !F.lab && window.chrome && window.chrome.webview && !(o && o.pp === false)); },
-      done: function () { var F = window.YG && window.YG.fbot; return !!(F && F.has) || !!get('yagobi.fbot'); },
-      cur: function () { return 'off'; },   // Fable FIX-1: 확인 without a pick keeps FM as it is
-      set: function (v) { try { window.YG.fbot.set(v === 'on'); } catch (e) { } } }
+      set: function (v) { try { localStorage.setItem('yagobi.zoom', v === 'auto' ? 'auto' : '100'); window.dispatchEvent(new StorageEvent('storage', { key: 'yagobi.zoom' })); } catch (e) { } } }
   ];
   function choicesDue(d) { return CHOICES.filter(function (c) { try { return c.avail(d) && !get('yagobi.choice.' + c.id) && !(c.done && c.done()); } catch (e) { return false; } }); }
   function pick(c, v) { try { c.set(v); } catch (e) { } put('yagobi.choice.' + c.id, v); }

@@ -8,7 +8,7 @@ namespace SeasonReview
         private long GoalEffectSerial => _goalEffects.Serial;
         private bool GoalReaward => _goalEffects.Reaward;
         private int _effectMinute = -1;
-        private bool _effectClearCoins, _effectClearCaptions;
+        private bool _effectClearCaptions;
         private long _effectClearScorer;   // dip-guard-v1b (Fable N-1): tick of the first lower look; the card clears only if the dip still holds 1.5 s later
         private long _effectAt, _effectNext;
         private string _effectPeriod;
@@ -31,7 +31,7 @@ namespace SeasonReview
         // queue turn here. The panel polls may be 250 ms apart or disabled.
         private void TickGoalEffects()
         {
-            if (!_igOn && !_scorerOn && !_coinOn && !_capOn && !_noteOn) return;
+            if (!_igOn && !_scorerOn && !_capOn && !_infoOn) return;
             if (LiveMatch.CardNow is not { } c || GoalReplay) return;
             int hs = Whole(c.Hs), away = Whole(c.As);
             if (hs < 0 || away < 0) return;
@@ -98,7 +98,7 @@ namespace SeasonReview
             }
             // Each consumer invalidates its own views inside its existing error
             // boundary, before its first bind or dequeue in this same frame.
-            _effectClearCaptions = _effectClearCoins = true;
+            _effectClearCaptions = true;
         }
     }
 }

@@ -1,4 +1,4 @@
-/* Shared player rows and Shadow DOM for board and Match Centre. */
+/* Match Centre player rows and Shadow DOM. */
 (function(){
 'use strict';
 function fmtPos642(p){return window.YG.fm642 ? window.YG.fm642(p):p;}
@@ -16,7 +16,6 @@ var css4 = `
     .body[hidden]~button{display:none}
     .body,.picker{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#505057 transparent}
     .cut,.scorers span,.extra,.ticker span,.sub-strip .cut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    :host([ov]) .header{cursor:move}
     .panel {
       --claret:#8a1f30;--amber:#f2b134;--rt-8:#2563eb;--rt-7:#16a34a;--rt-6:#d97706;--rt-5:#dc2626;
       display:flex;flex-direction:column;container-type:inline-size;user-select:none;
@@ -40,7 +39,6 @@ var css4 = `
     .live {display:flex;align-items:center;gap:5px;margin-left:auto;color:#fff;background:#0007;border-radius:10px;padding:2px 8px;font-size:12px}
     .live i {width:6px;height:6px;background:#43e38e;border-radius:50%}
     .scorers {height:18px;justify-content:space-between;font-weight:600}
-    .ours .score strong,.ours .score .away,.ours .crest.opp,.ours .scorers,.ours [data-act="team"] {display:none!important}   /* pp-ours-only-v1 (jacob 12-15 '스코어는 필요없고 · 버밍엄만') */
     .pod {gap:6px;padding:7px 10px;background:#0f1216}
     .chip {display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:14px 17px;flex:1;height:41px;padding:5px 7px;column-gap:3px;border-radius:8px;background:#1c222a;font-size:13px;font-weight:700}
     .chip>span:first-child {grid-column:1/-1;color:#a8b4c0;font-weight:500;font-size:11.5px}
@@ -193,46 +191,6 @@ var css4 = `
     .picker label{display:flex;align-items:center;cursor:pointer;gap:4px;white-space:normal;word-break:keep-all}.picker input{flex:none;accent-color:#2ee6c5}
     .out{flex-wrap:wrap;padding:5px 0;gap:4px}.out button{padding:4px 6px;border-radius:6px;background:#2c2d30;font-size:11.5px}
     .empty{padding:20px 12px;color:#c5c5c9;font-size:12px}
-
-    /* Overlay only. */
-    :host([ov]) .panel {
-      .picker {max-height:calc(200cqw - 96px)}
-      font-size:12px;
-      .nav,.col-hd,.ev,.f-nm,.chip>span:first-child,.name small,.detail small,.picker>small,.picker h5,.out button {font-size:12px}
-      .row,.name-line,.sub-strip,.ticker,.chip,.score {height:auto}
-      .row {min-height:35px}
-      .row,.cols {padding-inline:6px}
-      .name-line b {font-size:12px}
-      .row .kit,.cols b:first-child,.fc {margin-right:4px}
-      &.short .row {min-height:32px}
-      &.tight .row {min-height:25px}
-      .score {min-height:24px}
-      .name-line {min-height:16px}
-      .sub-strip,.ticker {min-height:26px;line-height:16px;padding-block:3px}
-      .pitch {height:auto;min-height:366px;gap:6px}
-      &.short .pitch {min-height:0;gap:2px;padding-block:3px}
-      .f-row .marker {width:44%}
-      .f-row:has(>.marker:nth-child(3)) .marker {width:32%}
-      .f-row:has(>.marker:nth-child(4)) .marker {width:24%}
-      .f-row.dense .marker {width:20%}
-      &.short .marker {gap:1px}
-      &.short .f-nm {line-height:14px;letter-spacing:-.25px}
-      &.short .f-shirt {width:21px;height:21px;font-size:12px}
-      &.short .f-top .rating {right:-25px}
-      &.short .f-top .ev {right:22px}
-      &.short .marker .meter {height:2px}
-      &.short .f-row.stagger .marker:nth-child(2) {top:0}
-      .marker .f-nm {padding-inline:2px}
-      .chip {min-height:41px;grid-template-rows:16px auto;row-gap:2px}
-      .chip>span:first-child {grid-column:1}
-      .chip .rating {grid-row:1;grid-column:2}
-      .chip b {grid-column:1/-1}
-      .cut,.ticker span,.chip b {white-space:normal;overflow:visible;overflow-wrap:anywhere;text-overflow:clip}
-      /* Keep name and stat on separate lines. */
-      .name,.name-line b,.name small {min-width:0}
-      .name-line b,.name small {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
-      .name-line b span,.chip b span {display:inline}
-    }
 
     /* Web sets. The inherited palette follows the document through the shadow
        boundary. Equipped board skins own the whole panel, including its rows. */
@@ -599,14 +557,14 @@ visible(el, on);
     }
     return marks;
   }
-  function newEntry4(ov) {
+  function newEntry4() {
     var node = part4('entry', '<button type="button" class="row"><span class="kit"></span><span class="fc"><img alt="" hidden></span>' +
       '<span class="name"><span class="name-line"><b><span></span></b><span class="badges">' + '<span></span>'.repeat(3) + '</span></span>' +
       '<small><span></span></small></span>' +
       '<span class="ga g"><b>–</b></span><span class="ga a"><b>–</b></span>' +
       '<span class="stm"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.9" stroke="#383e4a"/><circle cx="10" cy="10" r="8.9" pathLength="100" stroke-dasharray="0 100"/></svg><b></b></span><span class="rating"></span></button>' +
       '<div class="extra"></div><div class="detail">' + '<span><b></b><small></small></span>'.repeat(4) + '<button type="button" class="card" data-act="card" hidden>선수 카드 ›</button></div>');
-    node._ov = ov; if (!ov) fitName4(node.querySelector('.name b'));
+    fitName4(node.querySelector('.name b'));
     return node;
   }
   function updateEntry4(node, x, model, cols, selected, bench, deskCard) {
@@ -626,13 +584,8 @@ visible(el, on);
     face4(q('.fc img'), x.fid);
     var bodyW = bench || !cols.includes('body') ? '' : String(p.body || p.perf || '').trim(); if (/^(보통|normal|average)$/i.test(bodyW)) bodyW = '';
     var bodyFull = bodyW; if (Array.from(bodyW).length > 8) bodyW = '';   // pp-narrow-v1: FM's long mood sentence ('동기 부여가 됐으며 …') leaves the stat line; it stays in the tooltip
-    var displayName = x.name;
-    if (node._ov && !bench && !selected && (displayName.length > 18 || (displayName.length > 11 && /[가-힣]/.test(displayName)))) {
-      var family = ppLast(x.name);
-      if (family && family !== x.name) displayName = family.length > 16 ? family : Array.from(x.name)[0] + '. ' + family;
-    }
     attr(b, 'title', [x.name, (fmtPos642(x.pos) || '–') + info].concat(marks.map(function (m) { return m[1]; })).concat(bodyFull ? [bodyFull] : []).join(' · '));
-    txt(q('.name b span'), displayName); txt(q('small span'), (info + (bodyW ? ' · ' + bodyW : '')).replace(/^ · /, ''));
+    txt(q('.name b span'), x.name); txt(q('small span'), (info + (bodyW ? ' · ' + bodyW : '')).replace(/^ · /, ''));
     // Keep full booking details in the tooltip beside the compact card.
     visible(chips, marks.length);
     Array.from(chips.children).forEach(function (chip, i) {
@@ -690,7 +643,7 @@ visible(el, on);
     });
     var pitch = view.q('.pitch');
     visible(pitch, rows.length);
-    pitch.style.height = view.ov ? 'auto' : Math.max(366, rows.length * 57 + 16) + 'px';
+    pitch.style.height = Math.max(366, rows.length * 57 + 16) + 'px';
     rows.forEach(function (row, i) {
       var line = pitch.children[i + 1];
       if (!line) { line = part4('f-row', ''); pitch.appendChild(line); }
@@ -769,7 +722,7 @@ visible(el, on);
     root.querySelectorAll('input').forEach(function (i) { i.checked = cols.includes(i.value); });
     view.q('.out').innerHTML = cols.filter(function (k) { return !DEF.includes(k); }).map(function (k) { return '<button data-move="' + k + '">‹ ' + esc(BY[k][1]) + '</button>'; }).join('');
   }
-  function create4(ov, size4) {
+  function create4() {
     var crest = '<span class="crest"><span></span><img alt="" hidden></span>';
     var box = part4(screen.height > 0 && screen.height <= 800 ? 'panel short' : 'panel',
       '<div class="header"><div class="score">' + crest + '<span class="us cut"></span><strong></strong><span class="away cut"></span>' + crest.replace('crest', 'crest opp') + '<span class="live"><i></i><span></span></span></div>' +
@@ -779,7 +732,7 @@ visible(el, on);
       '<button class="more" data-act="tools" aria-label="표시 설정과 팀 선택" title="항목 · 팀 선택 · 교체 아웃 · 표시 설정">⋯</button>' +
       '<span class="col-hd note"></span>' +
       '<div class="tools" hidden><button data-act="off"></button><button data-act="team"></button><button data-act="pick">항목</button>' +
-      (ov ? '<button data-act="fold"></button><slot></slot>' : '') + '<button class="back" data-act="tools">돌아가기</button></div></div>' +
+      '<button class="back" data-act="tools">돌아가기</button></div></div>' +
       '<button class="col-hd cols" data-tab="1" title="평점순 정렬 전환"><b>자리</b><b>선수</b><b>골</b><b>도움</b><b>체력</b><b>평점</b><span></span></button>' +
       '<div class="body"><div class="reserves" hidden><div class="bench-summary"><span>대기 선수<b></b></span><span>교체 가능<b></b></span><span>남은 기회<b></b></span></div></div><div class="entries"></div>' +
       '<div class="pitch" hidden><svg preserveAspectRatio="none" class="p-lines" viewBox="0 0 350 366" width="350" height="366" aria-hidden="true"><path fill="#183127" d="M0 0h350v73H0zm0 146h350v74H0zm0 147h350v73H0z"/><g fill="none" stroke="#385949" stroke-width="1.25"><path d="M12 10H338V356H12Z M12 183H338 M93 10V68H257V10 M93 356V298H257V356 M136 10V31H214V10 M136 356V335H214V356"/><path d="M148 68Q175 98 202 68 M148 298Q175 268 202 298"/><circle cx="175" cy="183" r="36"/><circle cx="175" cy="183" r="2" fill="#385949"/></g></svg></div><div class="empty"></div>' +
@@ -793,21 +746,14 @@ visible(el, on);
     if (window.ResizeObserver) new ResizeObserver(function ([e]) {
       if (e.contentRect.width) cols.style.width = e.contentRect.width + 'px';
     }).observe(q('.body'));
-    if (!ov) box.querySelectorAll('.chip b').forEach(fitName4);
+    box.querySelectorAll('.chip b').forEach(fitName4);
     box.addEventListener('animationend', stopGa4);
     box.addEventListener('animationcancel', stopGa4);
-    var v={q:q,ov:ov,box:box,tab:0,pick:false,rows:new Map(),pins:new Map(),groups:G4.map(function (g,i) {
+    var v={q:q,box:box,tab:0,pick:false,rows:new Map(),pins:new Map(),groups:G4.map(function (g,i) {
       return part4('group', '<span>' + g + '</span><small>' + (['GK', 'DF', 'MF', 'FW'][i] || '') + '</small>');
     }) };
     function refresh() {
       paint4(v, v.d, v.m, v.mh);
-      if (ov) size4(v.box.getRootNode().host.parentNode, v.send);
-    }
-    if (ov) {
-      q('.header').title = '끌어서 옮기기 · 모서리에서 크기 조절';
-      q('.header').addEventListener('pointerdown', function (e) {
-        if (!e.button) try { window.chrome.webview.postMessage('ov:grab'); } catch (e) { }
-      });
     }
     box.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
@@ -834,8 +780,7 @@ visible(el, on);
         if (!row) { v.tab = 0; v.off = x.off; }
       } else if (act === 'bench') v.fullBench = !v.fullBench;
       else if (act === 'card') { Y.mcCardOpen(b.closest('.entry')._x.name, b); return; }
-      else if (act === 'pick') { v.pick = !v.pick; if (ov && c.fold.all) { c.fold.all = false; save(c); } }
-      else if (act === 'fold') { c.fold.all = !c.fold.all; v.pick = false; save(c); }
+      else if (act === 'pick') v.pick = !v.pick;
       else if (act === 'team') { c.fold.opp = !c.fold.opp; save(c); }
       else if (act === 'reset') { c.cols = DEF.slice(); save(c); }
       else if (b.dataset.move) {
@@ -872,7 +817,6 @@ visible(el, on);
     return v;
   }
 
-  // The overlay WebView resizes to the panel. Its viewport height cannot select its own layout.
   // This table always reads p.rating. Yagobi Stat, if installed, supplies
   // that same FM field. Never substitute the independently computed position score.
   function ratingFeed4() {
@@ -913,13 +857,12 @@ visible(el, on);
   }
   function cap4() { return Math.floor((screen.height || 1080) * .55); }
   function paint4(v, d, m, mh) {
-    var q = v.q, c = cfg(), hasOpp = !!((mh ? m.aMen : m.hMen) || []).length, opp = hasOpp && !!c.fold.opp && !v.ov;   // pp-ours-only-v1: the board over FM = our team only
-    v.box.classList.toggle('ours', !!v.ov);
+    var q = v.q, c = cfg(), hasOpp = !!((mh ? m.aMen : m.hMen) || []).length, opp = hasOpp && !!c.fold.opp;
     var id = [m.date, m.home, m.away, opp, mh].join('|');
     if (v.id!==id) {v.id=id;v.sort642=null;v.rows.clear();v.pins.clear();v.tab=0;v.off=false;v.fullBench=false;v.open=null;v.tools=false;v.pick=false;q('.body').scrollTop=0;}
     v.d = d; v.m = m; v.mh = mh;
-    if (!v.ov) v.box.style.maxHeight = 'min(90vh,' + cap4() + 'px)';
-    var model = model4(d, m, mh, opp), home = model.home, sc = model.score, fold = v.ov && !!c.fold.all;
+    v.box.style.maxHeight = 'min(90vh,' + cap4() + 'px)';
+    var model = model4(d, m, mh, opp), home = model.home, sc = model.score;
     var us = home ? m.home : m.away, them = home ? m.away : m.home, team = clubTone((home ? m.hcol : m.acol) || (!opp && d.color) || '#8a1f30', true);
     var other = clubTone((home ? m.acol : m.hcol) || (opp && d.color) || '#2a4fa8', true);
     v.box.style.setProperty('--ink', team.t);
@@ -934,30 +877,25 @@ visible(el, on);
     txt(q('.score strong'), num4(m.hs) != null && num4(m.as) != null ? [home ? sc.hs : sc.as, home ? sc.as : sc.hs].join(' – ') : '·');
     var time = m.done ? '종료' : /HalfTime/i.test(m.period) ? 'HT' : model.minute != null ? model.minute + '′' : '';
     txt(q('.live span'), time); visible(q('.live'), time); visible(q('.live i'), m.live && !m.done);
-    var field = v.tab === 2, bench = v.tab === 3, tools = fold || v.tools;
+    var field = v.tab === 2, bench = v.tab === 3, tools = v.tools;
     var playing = model.list.filter(function (x) { return !x.off; });
     var offCount = model.list.length - playing.length, off = q('[data-act=off]');
-    visible(q('.tools'), tools); visible(q('.back'), !fold); visible(q('.more'), !tools);
+    visible(q('.tools'), tools); visible(q('.more'), !tools);
     visible(q('[data-act=team]'), hasOpp); txt(q('[data-act=team]'), opp ? '우리 팀' : '상대 팀');
-    visible(off, offCount && !fold); attr(off, 'aria-expanded', !!v.off);
+    visible(off, offCount); attr(off, 'aria-expanded', !!v.off);
     txt(off, (v.off ? '▾' : '▸') + ' 교체 OUT ' + offCount);
-    if (v.ov) {
-      txt(q('[data-act=fold]'), fold ? '펼치기' : '접기');
-      attr(q('[data-act=fold]'), 'aria-expanded', !fold);
-    }
     v.box.querySelectorAll('[data-tab]').forEach(function (btn) {
       var i = +btn.dataset.tab;
-      visible(btn, i === 1 ? !fold && !v.pick && v.tab < 2 : !tools);
+      visible(btn, i === 1 ? !v.pick && v.tab < 2 : !tools);
       attr(btn, 'aria-pressed', !v.pick && (i === v.tab || i === 0 && v.tab === 1));
       if (i === 3) attr(btn, 'aria-expanded', !v.pick && bench);
     });
     visible(q('.note'), !tools && (field || bench));
-    visible(q('.scorers'), !fold && (field || model.goals.length)); visible(q('.body'), !fold && !v.pick);
-    visible(q('.pod'), !fold && !v.pick && model.ranked.length); visible(q('.picker'), !fold && v.pick);
+    visible(q('.scorers'), (field || model.goals.length)); visible(q('.body'), !v.pick);
+    visible(q('.pod'), !v.pick && model.ranked.length); visible(q('.picker'), v.pick);
     var e = model.ev[model.ev.length - 1], feed = ratingFeed4();
-    var change = ratingChange4(v, model, m, e, feed, !fold && !v.pick && !field && !bench && c.cols.includes('rt'));
-    visible(q('.ticker'), !fold && !v.pick && !!(e || change));
-    if (fold) return;
+    var change = ratingChange4(v, model, m, e, feed, !v.pick && !field && !bench && c.cols.includes('rt'));
+    visible(q('.ticker'), !v.pick && !!(e || change));
     var a = scorers4(model.goals, home), b = scorers4(model.goals, !home);
     var swaps = field || bench ? swaps4(model) : [];
     var left = !opp && num4(m.qsSubs) != null && +m.qsSubs >= 0 ? +m.qsSubs : null;
@@ -1024,8 +962,8 @@ visible(el, on);
       list.forEach(function (x) {
         last = x.g;   // pp-flat-v1: no 골키퍼/수비/미드필드/공격 bands, one plain list
         var n = v.rows.get(x.key);
-        if (!n) { n = newEntry4(v.ov); v.rows.set(x.key, n); }
-        updateEntry4(n, x, model, c.cols, !bench && v.open === x.key, bench, !v.ov && !opp && !!Y.mcCardOpen);
+        if (!n) { n = newEntry4(); v.rows.set(x.key, n); }
+        updateEntry4(n, x, model, c.cols, !bench && v.open === x.key, bench, !opp && !!Y.mcCardOpen);
         nodes.push(n);
       });
       place4(entries, nodes); count = list.length;
@@ -1057,32 +995,17 @@ visible(el, on);
       else if (on) { box.classList.remove('tight'); if (body.scrollHeight > body.clientHeight + 4) box.classList.add('tight'); }
     } catch (e) { }
   }
-  // The ordinary stylesheet cannot reach inside the board. Mirror only the
-  // effective PP id and reuse the cached, lazy sheet inside overlay shadows.
-  // Called on mount or an equipment change, never from paint4.
-  function ysMount(host) {
-    var shadow = host && host.shadowRoot, sheet = document.getElementById('ysCss');
-    if (!shadow) return;
-    var id = document.body.getAttribute('data-ys-pp');
-    if (!id || !sheet) { host.removeAttribute('data-ys-pp'); return; }
-    if (!shadow.getElementById('ysCss')) shadow.appendChild(sheet.cloneNode(false));
-    attr(host, 'data-ys-pp', id);
-  }
-  function ysSync() {
-    document.querySelectorAll('yg-pp-four[ov]').forEach(ysMount);
-  }
   function mount4(host, view) {
     if (!host.shadowRoot) {
       var shadow = host.attachShadow({ mode: 'open' }), style = document.createElement('style');
       style.textContent = css4; shadow.appendChild(style);
     }
-    if (view.ov && view.box.parentNode !== host.shadowRoot) ysMount(host);
     if (view.box.parentNode !== host.shadowRoot) host.shadowRoot.appendChild(view.box);
   }
   if (window.customElements && !customElements.get('yg-pp-four')) customElements.define('yg-pp-four', class extends HTMLElement {
     connectedCallback() {
-      if (this.hasAttribute('ov') || !desk4) return;
-      deskView = deskView || create4(false);
+      if (!desk4) return;
+      deskView = deskView || create4();
       mount4(this, deskView); paint4(deskView, desk4.d, desk4.m, desk4.mh);
     }
   });
@@ -1091,5 +1014,5 @@ visible(el, on);
     if (deskView && deskView.box.isConnected) paint4(deskView, d, m, mh);
     return '<yg-pp-four></yg-pp-four>';
   }
-  Y.mods.ppview = { deskFour, create4, mount4, paint4, cap4, visible, ysSync };
+  Y.mods.ppview = { deskFour };
 })();

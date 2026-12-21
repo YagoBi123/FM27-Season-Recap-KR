@@ -261,7 +261,7 @@ namespace SeasonReview
                             Send(stream, 200, "application/json; charset=utf-8", InFmCfg.SaveHttpJson(ReadBody(stream, rest, length, InFmCfg.MaxConfigBytes))); return;
                         }
                     }
-                    if (method == "GET" && path == "/api/infm") { /* background HTTP thread: volatile string read only, 0 Unity/FM calls */ if (target.IndexOf("chat=1", StringComparison.Ordinal) > 0) InFmPushStore.NoteWebChat(); Send(stream, 200, "application/json; charset=utf-8", InFmPushStore.MarkPolled()); return; }
+                    if (method == "GET" && path == "/api/infm") { /* background HTTP thread: volatile string read only, 0 Unity/FM calls */ Send(stream, 200, "application/json; charset=utf-8", InFmPushStore.MarkPolled()); return; }
                     if (method == "POST" && path == "/api/infm/push")
                     {
                         // background HTTP thread: stores UTF-8 string + timestamp only, 0 Unity/FM calls.

@@ -355,7 +355,7 @@ namespace SeasonReview
             _scorerPendingGoal = _scorerPreloadDone = _scorerGoalPen = false;
             _scorerWaitFj = null; _scorerActiveFaceKey = null;
             _scorerPreloadTask = null; _scorerUploadQueue = null; _scorerNextPreloadTry = DateTime.MinValue;
-            _scorerFacesHeld = false; ClearScorerFaces(); DismissInFmScorer();
+            ClearScorerFaces(); DismissInFmScorer();
         }
 
         private void InspectInFmScorer(DateTime now,
@@ -3816,9 +3816,7 @@ namespace SeasonReview
             _scorerPreviewKey = null;
         }
 
-        private bool _scorerFacesHeld;
-        private void HideInFmScorer(string why) { DestroyScorerDocument(why); if (_ftActive) _scorerFacesHeld = true; else ClearScorerFaces(); }
-        private void ReleaseHeldScorerFaces() { if (!_scorerFacesHeld) return; _scorerFacesHeld = false; if (_scorerObject == null) ClearScorerFaces(); }
+        private void HideInFmScorer(string why) { DestroyScorerDocument(why); ClearScorerFaces(); }
 
         private void LogInFmScorerMinute(DateTime now)
         {

@@ -18,7 +18,7 @@ namespace SeasonReview
         private const float Pp4MinOpen = P4BandH + 6 + P4PodH + P4TabsH + P4HeadingsH + P4TickerH + P4RowH + P4DrawerH;
         private const float P4PosW = 40, P4CountW = 26, P4StatW = 44, P4BodyW = 31,
             P4RingW = 30, P4ChipW = 40;
-        private static float P4FoldedH(Pp4View v) => v.HeaderH + v.CapH +
+        private static float P4FoldedH(Pp4View v) => v.HeaderH +
             ((v.HasPod ? v.PodH : 0) + (v.HasTicker ? P4TickerH : 0)) * v.Unit;
         private static float P4Fixed(Pp4View v) => P4FoldedH(v) +
             (P4TabsH + (v.Tab == 0 ? P4HeadingsH : v.HasOff ? P4SwapH : 0)) * v.Unit;
@@ -451,13 +451,9 @@ namespace SeasonReview
         private sealed class Pp4View
         {
             public bool Ready, PendingLook, SplitFirstBind;
-            public readonly SubsTabState SubOpen = new();
+            public bool CanHover;
+            public long ViewMatch = long.MinValue;
             public ReportPanel Owner;
-            public VisualElement CapBoard, CapRow;
-            public Label CapText;
-            public string CapCache;
-            public float CapH;
-            public bool CapDim;
             public VisualElement HeaderLine, Clock, Dot, CrestBox, GroundMark;
             public (int Order, int Slice, bool Home, string Label, string Name) Signal;
             public DateTime SignalUntil, TrendUntil;
@@ -505,11 +501,9 @@ namespace SeasonReview
             public void ResetMatch()
             {
                 P4HoverReset(this);
-                SubOpen.Cancel();
-                SubOpen.Eligible = false;
-                SubOpen.Match = long.MinValue;
+                CanHover = false;
+                ViewMatch = long.MinValue;
                 // The board can rebind before the push channel polls the new match.
-                if (CapH > 0f && ReferenceEquals(Owner?._pp4, this)) Owner.PaintPpCaption(null, false);
                 Tab = 0; LastTab = -1;
                 Signal = default;
                 SignalUntil = TrendUntil = default;
@@ -614,7 +608,7 @@ namespace SeasonReview
             v.DetailH = P4DrawerH * u;
             v.ByRating = InFmCfg.HasJson && InFmCfg.GetStr("pp", "sort", "pos") == "rat";
 
-            var board = v.CapBoard = _ppBoard = P4Box(root);
+            var board = _ppBoard = P4Box(root);
             board.style.display = DisplayStyle.None;
             board.style.position = Position.Absolute;
             board.style.left = 18f * u;
@@ -624,24 +618,6 @@ namespace SeasonReview
             P4Frame(v);
             board.style.overflow = _hidden;
             yield return ("pp", "BuildBoard");
-
-            // First child, outside both fold targets. No new drag target or pointer hit area.
-            var cap = v.CapRow = P4Box(board, P4CapH * u, true, 10 * u);
-            P4Show(cap, false);
-            P4Paint(cap, Set51.Sub, P4Tone.Head);
-            cap.style.borderBottomWidth = u;
-            P4Paint(cap, Set51.Line, P4Tone.Divider);
-            var tag = P4Text(cap, "비서", 12f, P4Amber, P4Tone.Accent, true);
-            tag.pickingMode = PickingMode.Ignore;
-            tag.style.marginRight = 8 * u;
-            var message = v.CapText = P4Text(cap, "", 13f, P4Ink, P4Tone.Text, true);
-            message.pickingMode = PickingMode.Ignore;
-            message.enableRichText = false;
-            P4Grow(message);
-            message.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.NoWrap);
-            message.style.textOverflow = new StyleEnum<TextOverflow>(TextOverflow.Ellipsis);
-            message.style.overflow = _hidden;
-            yield return ("pp", "BuildCaptionLine");
 
             var head = P4Box(board);
             var band = _ppHeaderBand = P4Box(head, P4BandH * u, false, 12 * u);
@@ -732,12 +708,15 @@ namespace SeasonReview
             v.Columns.style.textOverflow = new StyleEnum<TextOverflow>(TextOverflow.Ellipsis);
             v.Columns.style.overflow = _hidden;
             v.Columns.style.minWidth = 0f;
-            BuildSubsTab(v, tabs, root);
             // Quick visibility controls for the configured columns. They occupy
             // the tabs' own row and do not change saved pp.cols, order or data.
             var picker = P4Box(head, P4TabsH * u, true, 6 * u);
             P4Show(picker, false);
-            var columnsButton = P4Text(tabs, "⚙ 열", 12f, P4Amber, P4Tone.Accent, true, true);
+            var columnsButton = P4Box(tabs, 25 * u, true);
+            var columnsGlyph = P4Box(columnsButton, 20 * u);
+            columnsGlyph.style.width = 20 * u;
+            GearGlyph(columnsGlyph, P4Amber, Set51.Head);
+            P4Text(columnsButton, "열", 12f, P4Amber, P4Tone.Accent, true, true);
             columnsButton.style.height = 25 * u;
             columnsButton.style.marginLeft = 4 * u;
             yield return ("pp", "BuildTabs");
@@ -823,7 +802,6 @@ namespace SeasonReview
             int before = band.childCount;
             void Fold(bool folded)
             {
-                v.SubOpen.Cancel();
                 // The leaders and last released event remain readable in either size.
                 PickColumns(false);
                 P4Show(body, !folded); P4Show(tabs, !folded); P4Show(v.Pod, v.HasPod);
@@ -831,7 +809,7 @@ namespace SeasonReview
                 _ppNextData = default;
             }
             _mvPp.AttachHeader(this, band, board, board, _ppLook, false, 18f, Pp4Top() * InFmTextK(), v.Width, Fold);
-            if (band.childCount >= before + 3)   // win-gear-v2: ⚙ – ×
+            if (band.childCount >= before + 3)   // win-gear-v2: sliders – ×
             {
                 // Attach to the first line's live indicator. This keeps both controls
                 // to its left even with a long stoppage-time value.
@@ -975,7 +953,7 @@ namespace SeasonReview
                 top.Name.style.color = new StyleColor(look.Family && i == 0 ? look.Accent : look.Text);
             }
             if (v.Detail != null) v.Detail.style.borderLeftColor = new StyleColor(edge);
-            if (v.Ready) { P4Tabs(v); SyncSubsTab(); }
+            if (v.Ready) P4Tabs(v);
             foreach (var tile in v.Pitch) if (tile != null) P4NumberSkin(tile, true);
             foreach (var row in v.Rows)
             {
@@ -1356,7 +1334,7 @@ namespace SeasonReview
 
         private bool P4HoverAllowed(Pp4View v) =>
             ReferenceEquals(_pp4, v) && _ppVisible && _ppHoverOn == true && !v.Picking &&
-            !_mvPp.Folded && v.SubOpen.Eligible && v.SubOpen.Match == OverlayMatchSerial;
+            !_mvPp.Folded && v.CanHover && v.ViewMatch == OverlayMatchSerial;
 
         private static P4HoverPlayer P4HoverTarget(Pp4View v, P4HoverState h)
         {
@@ -1952,11 +1930,10 @@ namespace SeasonReview
             int total = d.Total;
             bool viewHome = d.ViewHome, viewOurs = d.ViewOurs;
             var v = _pp4;
-            if (v.Hover != null && (v.SubOpen.Match != OverlayMatchSerial || det?.done == true)) P4HoverReset(v);
-            v.SubOpen.Match = OverlayMatchSerial;
-            v.SubOpen.Eligible = viewOurs && !d.Held && det != null && det.done != true;
-            if (!v.SubOpen.Eligible) P4HoverStop(v);
-            v.SubOpen.Empty = viewOurs && det?.qsSubs == 0;
+            if (v.Hover != null && (v.ViewMatch != OverlayMatchSerial || det?.done == true)) P4HoverReset(v);
+            v.ViewMatch = OverlayMatchSerial;
+            v.CanHover = viewOurs && !d.Held && det != null && det.done != true;
+            if (!v.CanHover) P4HoverStop(v);
             string left = viewHome ? d.Home : d.Away;
             SetPpText(v.Home, ref v.HomeCache, left);
             UpdatePpMinute(d.Min);
@@ -2032,7 +2009,7 @@ namespace SeasonReview
                 P4Tabs(v);
             }
             string starters = v.HasOff ? "출전" : "선발";
-            SetPpText(v.Tabs[0], ref v.StartersCache, v.Width < (v.SubOpen.On ? 370 : 337) * v.Unit ? starters : starters + " " + active);
+            SetPpText(v.Tabs[0], ref v.StartersCache, v.Width < 337 * v.Unit ? starters : starters + " " + active);
             yield return ("pp", "Top");
             string swaps = BindPp4Bench(v, det, total, viewHome, viewOurs);
             if (v.Tab == 0 && v.RatingHeading != null)
@@ -2496,7 +2473,7 @@ namespace SeasonReview
                     n++;
                 }
             string count = subs == null ? "–" : ScoreText(n);
-            SetPpText(v.Tabs[2], ref v.SubsCache, (v.Width < (v.SubOpen.On ? 370 : 337) * v.Unit ? "후보" : "후보 " + count) + (v.Tab == 2 ? " ▴" : " ▾"));
+            SetPpText(v.Tabs[2], ref v.SubsCache, (v.Width < 337 * v.Unit ? "후보" : "후보 " + count) + (v.Tab == 2 ? " ▴" : " ▾"));
             if (v.Tab == 0) return "";
             int used = 0, latest = 0, incoming = -1, outgoing = -1;
             for (int i = 0; i < total; i++)

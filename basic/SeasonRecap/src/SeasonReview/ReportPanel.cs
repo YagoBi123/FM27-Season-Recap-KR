@@ -148,35 +148,23 @@ namespace SeasonReview
         public void Tick()
         {
             if (InFmPerf.Enabled && !_disabled) BeginPerfFrame();
-            if ((_sqOn && _sqPlan?.Closed != true) || _sq != null)
-            {
-                if (InFmPerf.Enabled) MeasureSubQ();
-                else TickSubQ();
-            }
             if (_disabled)
             {
                 StopKickWindow();
+                if (_quick != null) DropQuick();
                 // A switched-off panel still takes its achievement notice away.
                 if (_toastObject != null) HideToast();
-                if (_ifObject != null) HideInFm("panel off");   // infm-v1 Fable FIX-1
                 if (_igObject != null) HideInFmGoal("panel off");
-                if (_barObject != null) HideInFmBar("panel off");
-                if (_infoObject != null) HideInFmInfo("panel off");
+                if (_infoObject != null || _deskSteps != null) HideInFmInfo("panel off");
                 if (_scorerObject != null || _scorerOwnedTextures.Count > 0) HideInFmScorer("panel off");
                 if (_subH != null) ResetSub();
                 if (_ppObject != null) HideInFmPp("panel off");
-                if (_ipObject != null || _ipWanted != 0 || _ipPendingAny) HideInFmPush("panel off");
-                if (_htObject != null) HideInFmHt("panel off");
-                if (_ftObject != null) HideInFmFt("panel off");
+                if (HasPushState) HideInFmPush("panel off");
                 if (_moObject != null) HideInFmMonth("panel off");
-                if (_ogKey != null) ResetOther();
-                if (_flowOn) CloseFlow();
-                if (_luObject != null) HideInFmLineup("panel off");
                 if (_pkObject != null) HideInFmPk("panel off");
-                if (_coinObject != null || _coinSteps != null || _coinQuietSince != default || _coinTexOwned.Count > 0) HideInFmCoin("panel off");
                 try { ShowFmBottom("panel off"); } catch (Exception) { }   // fm-bottom-v1 Fable FIX-1
-                try { InFmPushStore.SetState(false, "[]"); } catch (Exception) { }   // Fable W-1: the page shows its own GOAL / 득점 카드 again
-                InFmFtWanted = false;
+                try { InFmPushStore.SetState(false, "[]"); } catch (Exception) { }
+                InFmRecapWanted = false;
                 return;
             }
             // The review can be switched off independently. Close its UI once and keep only the load notice.
@@ -191,27 +179,20 @@ namespace SeasonReview
                 }
                 _checkOnly = true;
                 StopKickWindow();
+                if (_quick != null) DropQuick();
                 if (_open) Guarded("off", () => Close());
                 if (_toastObject != null) HideToast();
-                if (_ifObject != null) HideInFm("panel off");   // infm-v1 Fable FIX-1
                 if (_igObject != null) HideInFmGoal("panel off");
-                if (_barObject != null) HideInFmBar("panel off");
-                if (_infoObject != null) HideInFmInfo("panel off");
+                if (_infoObject != null || _deskSteps != null) HideInFmInfo("panel off");
                 if (_scorerObject != null || _scorerOwnedTextures.Count > 0) HideInFmScorer("panel off");
                 if (_subH != null) ResetSub();
                 if (_ppObject != null) HideInFmPp("panel off");
-                if (_ipObject != null || _ipWanted != 0 || _ipPendingAny) HideInFmPush("panel off");
-                if (_htObject != null) HideInFmHt("panel off");
-                if (_ftObject != null) HideInFmFt("panel off");
+                if (HasPushState) HideInFmPush("panel off");
                 if (_moObject != null) HideInFmMonth("panel off");
-                if (_ogKey != null) ResetOther();
-                if (_flowOn) CloseFlow();
-                if (_luObject != null) HideInFmLineup("panel off");
                 if (_pkObject != null) HideInFmPk("panel off");
-                if (_coinObject != null || _coinSteps != null || _coinQuietSince != default || _coinTexOwned.Count > 0) HideInFmCoin("panel off");
                 try { ShowFmBottom("panel off"); } catch (Exception) { }   // fm-bottom-v1 Fable FIX-1
-                try { InFmPushStore.SetState(false, "[]"); } catch (Exception) { }   // Fable W-1: the page shows its own GOAL / 득점 카드 again
-                InFmFtWanted = false;
+                try { InFmPushStore.SetState(false, "[]"); } catch (Exception) { }
+                InFmRecapWanted = false;
                 return;
             }
             _checkOnly = false;
@@ -237,34 +218,22 @@ namespace SeasonReview
                 }
                 else   // infm-aside-v1: FM's in-match tactics screen (and its dialogs) wins
                 {
-                TickInFm();   // infm-v1 (lab, default off)
+                TickInFm();
                 TickKickBuild(DateTime.UtcNow);
                 // Only observe scores / advance clocks on entry. Defer the first
                 // sample, bind, texture upload and any cold queue work until later.
                 if (!wasPlaying && _kickPlayed) _inFmBudget.Hold();
                 TickGoalEffects();
                 TickInFmGoal();   // infm-goal-v1 (lab, Gemini, default off)
-                if (InFmPerf.Enabled && (_barOn || _sbskinOn || _fmSbHidden)) MeasureBar();
-                else TickInFmBar();    // infm-bar-v1 (lab, default off)
                 TickInFmPk();     // infm-pktrack-v1 (lab, Gemini, default off)
-                TickInFmInfo();   // infm-info-v1 (lab, default off)
+                TickInFmInfo();
                 TickInFmScorer(); // infm-scorer-v1 (lab, default off)
                 TickNativeGoal(); // fm-popup-v1 (lab, nativegoal=on): after the normal release / VAR checks
-                // Both blockers must be current before showing a pop, including the first scorer frame.
-                if (InFmPerf.Enabled && _coinOn && !_coinBroken) MeasureCoin();
-                else TickInFmCoin();
                 TickInFmPp();     // infm-pp-v1 (lab, default off)
                 TickInFmSub();
                 if (InFmPerf.Enabled && IsInFmPushChannelOn() && !_ipBroken)
                     MeasurePush();
                 else TickInFmPush();   // infm-push-v1 (lab, Gemini, default off)
-                TickInFmOther();
-                TickInFmLineup(); // infm-lineup-v1 (lab, Gemini, default off)
-                TickInFmHt();     // infm-ht-v1 (lab, Gemini, default off)
-                // The FT tree is timed by the queue. Its later in-place pane rebuilds run in this tick.
-                using (_hitchLab && _ftObject != null ? TimeHitch("ft", "TickInFmFt") : default)
-                    TickInFmFt();     // infm-ft-v1 (lab, Gemini, default off)
-                if (_flowOn) TickInFmFlow();
                 TickInFmMonth();  // infm-month-v1 (lab, Gemini, default off)
                 if (_asideRestoring) RestoreAsideRoot();
                 }
@@ -744,7 +713,7 @@ namespace SeasonReview
             Plugin.L.LogWarning($"In-game panel disabled for this session after an error ({what}): {e.GetType().Name}: {e.Message}. Reports are not affected.");
             try { _controller.CancelPanelRead(); } catch (Exception) { }
             ResetSub();
-            try { HideInFmBar("panel disabled"); HideInFmCoin("panel disabled"); HideInFmInfo("panel disabled"); HideInFmScorer("panel disabled"); HideInFmPp("panel disabled"); } catch (Exception) { }
+            try { HideInFmInfo("panel disabled"); HideInFmScorer("panel disabled"); HideInFmPp("panel disabled"); } catch (Exception) { }
             Teardown();
         }
 
@@ -754,7 +723,7 @@ namespace SeasonReview
         /// A full-screen overlay document of our own, themed like the game, with a root that
         /// lets the pointer through. Used by the panel and by the achievement notice.
         /// </summary>
-        // aside-keep-v1 (PC kit-00100b28: each FM dialog destroyed pp/push/coin/ft and rebuilt them after, 40–70 ms hitches):
+        // aside-keep-v1 (PC kit-00100b28: each FM dialog destroyed pp/push/info and rebuilt them after, 40–70 ms hitches):
         // while FM's tactics screen or a dialog is up those pieces are only hidden (display none) and shown again after.
         private readonly Dictionary<IntPtr, (GameObject Host, VisualElement Root)> _docRoots = new();
         private (string Font, string Language) _resolvedFontKey;
@@ -779,7 +748,7 @@ namespace SeasonReview
             _hitchProbeDocs = _hitchPreparedDocs = null;
         }
 
-        // All three hidden builders share this breadth-first walk. No Unity work leaves the main thread.
+        // Hidden builders share this breadth-first walk. No Unity work leaves the main thread.
         // Only publish a result at the end, immediately before CreateDocument consumes it.
         private bool PrepareInFmDocument(string piece)
         {

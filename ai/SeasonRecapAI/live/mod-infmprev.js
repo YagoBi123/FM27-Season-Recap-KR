@@ -4,12 +4,10 @@
   if (window.YgInfmPrev) return;
   const panels = new WeakMap();
   const labels = {
-    bar: '점수 띠', info: '경기 기록', pp: '선수 기록', note: '이야기', cap: '비서 자막',
-    coin: '코인·후원', goal: 'GOAL', scorer: '득점자', mcard: '경기 카드', notice: '짧은 알림', subcard: '교체',
-    othergoal: '다른 경기 골', lineup: '선발', pktrack: '승부차기', flow: '흐름',
-    ht: '하프타임', ft: '경기 끝', recap: '최근 경기', weblook: '웹 모양', month: '이달의 카드'
+    info: '정보판', pp: '선수 기록', cap: '비서 자막',
+    goal: 'GOAL', scorer: '득점자', mcard: '경기 카드', notice: '짧은 알림',
+    subcard: '교체', pktrack: '승부차기', recap: '최근 경기'
   };
-  const skins = ['fm', 'band', 'slim', 'led', 'paper', 'stack', 'ribbon', 'split', 'wings'];
   const stats = {
     poss: ['점유율', '56%', '44%'], xg: ['xG', '1.26', '0.41'], shots: ['슈팅', 8, 3],
     sot: ['유효 슈팅', 4, 1], chances: ['기회', 3, 2], corners: ['코너킥', 3, 1],
@@ -75,7 +73,6 @@
       .ifp-ball{position:absolute;left:57%;top:67%;width:1%;aspect-ratio:1;border-radius:50%;background:white;box-shadow:1px 1px 2px #132313}
       .ifp-box,.ifp-native{position:absolute;display:flex;align-items:stretch;white-space:nowrap;font-size:clamp(9px,1.64cqw,14px);border-radius:4px;box-shadow:0 2px 5px #02091366;pointer-events:auto}
       .ifp-box{flex-direction:column;background:var(--ip-bg);border:1px solid var(--ip-line);border-left:3px solid #468afa;color:var(--ip-text)}
-      .ifp-box.ifp-web{border-radius:6px;border-left-color:#518fff;background-image:linear-gradient(115deg,#ffffff0d,transparent 65%)}
       .ifp-box.ifp-ghost{opacity:.77;border-radius:3px}
       .ifp-ghost .ifp-row b{color:var(--ip-text)}
       .ifp-native.ifp-picked{outline:2px solid #ffbf47;outline-offset:1px}
@@ -94,6 +91,12 @@
       .ifp-small .ifp-row{gap:1px;padding:0 2px}
       .ifp-small .ifp-row .ifp-tag{padding:1px}
       .ifp-box.ifp-mini .ifp-row{justify-content:center}
+      .ifp-box:is([data-ifp=info],[data-ifp=cap]){border-left-color:var(--ip-ac)}
+      .ifp-row .ifp-clock{flex:none;display:inline-block;padding:0 3px;background:var(--ip-ac);color:var(--ip-bg);border-radius:2px;font-weight:900}
+      .ifp-row.ifp-stat{position:relative;border:0;padding-bottom:3px}
+      .ifp-stat:after{content:"";position:absolute;bottom:0;left:3px;right:3px;height:2px;background:linear-gradient(to right,var(--ip-home) var(--share),var(--ip-away) var(--share));outline:1px solid #80808055;border-radius:2px}
+      .ifp-row.ifp-caption{background:var(--ip-cap-bg);color:var(--ip-cap-text)}
+      .ifp-row.ifp-caption b{color:var(--ip-cap-ac)}
       .ifp-row+.ifp-row{border-top:1px solid var(--ip-line)}
       .ifp-row b,.ifp-row strong{font-weight:850;color:var(--ip-ac)}
       .ifp-row span{color:var(--ip-dim)}
@@ -101,26 +104,11 @@
       .ifp-row .ifp-tag{font-size:9px;color:var(--ip-ac);background:var(--ip-line);padding:1px 3px;border-radius:3px}
       .ifp-native,.ifp-score{display:flex;align-items:stretch;overflow:hidden;color:#111833;background:white;border-radius:1px}
       .ifp-native>*,.ifp-score>*{display:flex;justify-content:center;align-items:center;flex:auto;font-weight:850;white-space:nowrap}
-      .ifp-native>:first-child{background:#003eac;color:white}
-      .ifp-native>:nth-child(3){color:white;background:#090909}
+      .ifp-native>:first-child{background:var(--ip-home);color:white;text-shadow:0 1px 2px #000}
+      .ifp-native>:nth-child(3){color:white;background:var(--ip-away);text-shadow:0 1px 2px #000}
       .ifp-score{flex:1;color:inherit;background:none;border-radius:inherit}
       .ifp-score strong,.ifp-score span{color:var(--ip-ac)}
       .ifp-score strong{background:#0002}
-      .ifp-box.ifp-band{border-right:3px solid #8390a8}
-      .ifp-box.ifp-slim{border-radius:30px;border:1px solid var(--ip-line)}
-      .ifp-slim strong{background:var(--ip-ac);color:var(--ip-bg);border-radius:20px}
-      .ifp-box.ifp-led{font-family:monospace;background:#0d0c09 radial-gradient(#ad650c55 15%,transparent 23%) 0 0/3px 3px;color:#ffe293;border:1px solid #be7410;border-radius:2px;--ip-ac:#ffb700}
-      .ifp-box.ifp-paper{font-family:Georgia,serif;color:#211e16;background:#f5eddd;border:2px solid #211e16;border-radius:0;--ip-ac:#ad112b}
-      .ifp-stack .ifp-score{display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center;background:#152e53;color:#fff}
-      .ifp-stack .ifp-score span{grid-column:1/-1;background:#091425}
-      .ifp-box.ifp-ribbon{background:#10264d;border-color:#305e96;transform:skewX(-9deg);color:white;border-radius:1px;--ip-ac:#f8d371}
-      .ifp-ribbon .ifp-score>*{transform:skewX(9deg)}
-      .ifp-ribbon strong{color:#081b45;background:#ffe183}
-      .ifp-box.ifp-split{background:#230c35;border-color:#341b4c;border-radius:0;color:#fff;--ip-ac:#6af9cc}
-      .ifp-split strong{background:#66f5cd;color:#200932}
-      .ifp-box.ifp-wings{background:#211632;color:#fff;border-width:1px;--ip-ac:#fff}
-      .ifp-wings b:first-child{background:#1059ce}
-      .ifp-wings b:last-of-type{background:#f3f6ff;color:#111a31}
       .ifp-box.ifp-go-live{border-left-color:var(--ip-ac);box-shadow:0 0 0 1px var(--ip-ac),0 4px 15px #04091299}
       .ifp-go-live .ifp-row strong{font-size:clamp(11px,2.7cqw,23px);font-style:italic}
       @media(max-width:440px){.ifp-head{padding:7px;gap:5px}.ifp-head .ifp-title,.ifp-head .ifp-play{font-size:11px}.ifp-foot{padding:6px 8px;font-size:10px}}
@@ -146,7 +134,7 @@
       '<i class="ifp-ball"></i></div>';
   }
 
-  const score = '<b>BIR</b><strong>1–0</strong><b>QPR</b><span>36:26</span>';
+  const score = '<b>BIR</b><strong>1–0</strong><b>QPR</b><span>61:26</span>';
   const row = (...items) => '<div class="ifp-row">' + items.join('') + '</div>';
   const tag = s => '<span class="ifp-tag">' + s + '</span>';
   const b = s => '<b>' + s + '</b>';
@@ -156,24 +144,27 @@
   const places = ['tc', 'tr', 'bl', 'bc'];
   function measures(id, p) {
     return ({
-      bar: [536, 48, 'tc'], pp: [372, (p.rows === 11 ? 11 : 16) * 23 + 51, 'tr'],
-      info: [330, 210, 'tr'], note: [330, 160, 'tr'], cap: [330, 160, 'bc'],
+      pp: [372, (p.rows === 11 ? 11 : 16) * 23 + 51, 'tr'],
+      info: [352, 206, 'tr'], cap: [352, 62, 'tr'],
       mcard: [330, 160, 'tr'], notice: [330, 160, 'tr'], goal: [540, 155, 'tc'],
-      coin: [330,160,'tr'], scorer: [470, 175, 'tl'], subcard: [380, 140, 'tr'], othergoal: [460, 132, 'tc'],
-      ht: [368, 160, 'tr'], ft: [650, 300, 'tc'], recap: [620, 300, 'tc'],
-      lineup: [520, 332, 'tr'], pktrack: [516, 155, 'tc'], flow: [330, 160, 'tr']
+      scorer: [470, 175, 'tl'], subcard: [380, 140, 'tr'],
+      recap: [620, 300, 'tc'], pktrack: [516, 155, 'tc']
     })[id];
   }
 
-  function example(id, p, height, width, ghost, playing, line) {
+  function example(id, p, height, width, ghost, playing, line, withCap) {
     const rows = Math.max(1, Math.floor((height - 2) / line));
     const short = width < 89;
-    if (id === 'bar') return '<div class="ifp-score">' + score + '</div>';
     if (id === 'info') {
-      const list = (p.stats || ['poss','xg','shots']).filter(k => Object.hasOwn(stats, k));
-      const n = Math.max(0, rows - 1);
-      return row(b(short ? '기록' : '경기 기록'), text(p.table ? '1/2' : '1/1')) +
-        list.slice(0, n).map(k => row(b(stats[k][1]), text(short && k === 'poss' ? '점유' : stats[k][0]), cell(stats[k][2]))).join('');
+      const list = ['xg', 'poss', 'shots', 'sot'];
+      const n = Math.max(0, Math.floor((height - 2 - line * (withCap ? 2 : 1)) / (line + 3)));
+      return row('<b class="ifp-clock">61′</b>', cell(short ? '기록' : '경기 기록')) +
+        list.slice(0, n).map(k => {
+          const [label,left,right] = stats[k], a = parseFloat(left), z = parseFloat(right);
+          const share = Math.round(100 * a / (a + z));
+          return '<div class="ifp-row ifp-stat" style="--share:' + share + '%">' + cell(left) +
+            text(short && k === 'poss' ? '점유' : label) + cell(right) + '</div>';
+        }).join('') + (withCap ? '<div class="ifp-row ifp-caption">' + b('비서') + cell(short ? '체력 확인' : '체력을 확인해요') + '</div>' : '');
     }
     if (id === 'pp') {
       const squad = [['GK','A','6.8',98],['DF','B','7.1',86],['DF','C','6.9',91],['DF','D','7.3',84],
@@ -186,33 +177,28 @@
     }
     const notice = (p.kinds || []).find(k => Object.hasOwn(kinds,k)) || 'rec';
     const cards = {
-      ht: ['전반 종료', 'BIR  1–0  QPR', 'xG  1.28–0.68', '최고  선수 I  8.1'],
-      ft: ['경기 종료', 'BIR  2–1  QPR', '오늘의 선수  ·  선수 I', '다음 경기  ·  LEE'],
       recap: ['시즌 결산', '버밍엄  2–1  QPR', '전반  1–0', '오늘의 선수  ·  선수 I'],
-      goal: ['골 때만', '선수 I · 36′', '도움  선수 F'],
-      coin: ['후원',p.chip === false ? '' : '🪙 1,573 코인',p.cards === false ? '' : '팬 후원  +30 코인'],
+      goal: ['골 때만', '선수 I · 61′', '도움  선수 F'],
       scorer: ['골 직후', '선수 I  ·  9번', p.season === false ? '버밍엄' : '오늘 1골 · 슈팅 1회 · xG 0.17'],
-      note: ['', '선수 A · 100경기', '버밍엄 소속 출전'],
       cap: ['', '왼쪽이 열렸어요', '측면을 노려봐요'],
       notice: ['알림 때', '선수 B · ' + kinds[notice], {inj:'발목 부상',trf:'영입 완료',rec:'리그 100경기',con:'계약 기간 2년'}[notice]],
       subcard: ['교체 때', '↑ 선수 L   ↓ 선수 J', p.theirs ? '양 팀' : '우리 팀'],
       mcard: ['시작 전', '버밍엄  v  QPR', '최근 5경기  3승 2무'],
-      lineup: ['시작 전', '버밍엄  4-3-3', '●  ●  ●', '●  ●  ●', '●  ●  ●  ●', '●'],
-      othergoal: ['득점 때', 'LEE  2–1  HUL', p.all ? '모든 경기' : '순위 경쟁 팀'],
       pktrack: ['PK 때', 'BIR   ● ● ●', 'QPR  ● ○ ●'],
-      flow: ['15분마다', '15–30′  슈팅 4–1', '점유율 56%']
     };
     const [when, ...details] = cards[id];
     if(id==='scorer' && !ghost && p.season!==false && rows>3 && width>138) details.push('팀 1위  Stansfield  22골');
-    const name = short ? ({othergoal:'타 구장', pktrack:'PK', notice:'알림', mcard:'경기',subcard:'교체'}[id] || labels[id]) : labels[id];
-    const hint = short ? ({flow:'15분', subcard:'교체 시', scorer:'직후', notice:'발생 시', othergoal:'골', goal:'골 때', mcard:'시작 전'}[id] || when) : when;
+    const name = short ? ({pktrack:'PK', notice:'알림', mcard:'경기',subcard:'교체'}[id] || labels[id]) : labels[id];
+    const hint = short ? ({subcard:'교체 시', scorer:'직후', notice:'발생 시', goal:'골 때', mcard:'시작 전'}[id] || when) : when;
     if (ghost && width < 59) return row(tag(name));
-    if (playing && id === 'goal') return row('<strong>GOAL</strong>', cell('1–0'), b('36′')) +
+    if (playing && id === 'goal') return row('<strong>GOAL</strong>', cell('1–0'), b('61′')) +
       (rows > 1 ? row(cell('선수 I'), text('도움  선수 F')) : '');
     return row(b(name), when && !playing ? tag(hint) : '') +
       (ghost ? '' : details.slice(0, rows - 1).map(v => row(cell(v))).join(''));
   }
 
+  // Keep the selected card at its match anchor. Other moments share slots in FM;
+  // move their translucent labels to the nearest free space in this overview.
   function fit(rect, used, W, H, inset) {
     const gap = W < 435 ? 2 : 5;
     const xs = [rect.x, gap, W - rect.w - gap], ys = [rect.y, inset, H - rect.h - gap];
@@ -231,40 +217,34 @@
     return best === Infinity ? null : { ...rect, x, y };
   }
 
-  function caption(state, active, native) {
+  function caption(state, active) {
     const { cfg, selected: id, moved } = state;
     const p = cfg.pieces[id];
     const ui = cfg.ui || {};
     if (!active) return ['FM 안 그리기 꺼짐', '기본 점수판만 표시'];
     if (id && p && Object.hasOwn(labels, id)) {
-      if (id === 'bar' && native) return [labels.bar, 'FM 기본 점수판'];
       if (!p.on) return [labels[id], '꺼짐'];
       const modes = {
-        bar: {hide:'FM 점수판 숨김',cover:'FM 자리 사용',both:'두 점수판 표시'}[p.fmBoard] || 'FM 점수판 숨김',
-        info: (p.stats || []).filter(k => Object.hasOwn(stats,k)).map(k => stats[k][0]).join(' · ') +
-          (p.table ? ' / 순위표 ' + ([8,12,20].includes(p.rot) ? p.rot : 8) + '초' : ' / 순위표 꺼짐'),
+        info: (p.gsq ? '큰 순간만' : (p.rot || 8) + '초마다') + (p.gstrip !== false ? ' · 골과 퇴장 6초' : ''),
         pp: (p.rows === 11 ? '선발 11명' : '교체 포함 16명') + (p.sort === 'rat' ? ' · 평점순' : ' · 포지션순') + (p.cond ? ' · 체력 표시' : ''),
         notice: (p.kinds || []).filter(k => Object.hasOwn(kinds,k)).map(k => kinds[k]).join(' · '),
-        cap: p.mode === 'pin' ? '다음 말까지 고정' : '15초 뒤 닫힘',
+        cap: cfg.pieces.info && cfg.pieces.info.on ? '정보판 아래' : '정보판 자리에 단독 표시',
         goal: cfg.pieces.scorer?.on ? '우리 골 2.5초 → 득점 카드' : '단독 ' + ([5,7,10].includes(p.hold) ? p.hold : 7) + '초',
         scorer: p.season === false ? '시즌 기록 숨김' : '시즌 골 · 도움 표시',
         subcard: p.theirs ? '양 팀 교체 표시' : '우리 팀 교체만 표시',
-        othergoal: p.all ? '모든 경기' : '순위 경쟁 팀만 표시',
-        ht: '전반 종료 때 표시', ft: p.auto === 0 ? '수동 닫기' : (p.auto === 120 ? '2분' : '10분') + ' 뒤 닫힘',
-        recap: '시즌 결산 아래에 표시', month: '월간 결산 때 표시', weblook: '웹 색과 테두리 적용'
+        recap: '시즌 결산 아래에 표시'
       };
       return [labels[id], (moved[id] ? '옮긴 자리 · 위치 예시   ' : '') + (modes[id] || '표시 예시')];
     }
-    return ['경기 예시', (cfg.webMode === 'infm' ? 'FM 안만' : '웹과 함께') +
+    return ['경기 예시', 'FM 안' +
       (ui.fmmodal === false ? ' · 대화창에도 표시' : ' · 대화창에서 숨김')];
   }
 
   function paint(state) {
-    const { cfg, panel, selected, moved, palette } = state;
-    const pcs = cfg.pieces || {}, ui = cfg.ui || {}, bar = pcs.bar || {};
+    const { cfg, panel, selected, moved, palette, theme } = state;
+    const pcs = cfg.pieces || {}, ui = cfg.ui || {};
     const playing = state.until > Date.now(), active = cfg.on !== false && !state.txtOff;
     const on = id => active && pcs[id] && pcs[id].on;
-    const own = !!on('bar') && skins.indexOf(cfg.board) > 0;
     const frame = panel.querySelector('.ifp-frame');
     const W = frame.clientWidth, H = W * 9 / 16, s = W / 1920;
     if (!W) return;
@@ -276,72 +256,77 @@
       const value = palette[i + 2];
       frame.style.setProperty('--ip-' + key, /^#[\da-f]{6}$/i.test(value) ? value : defaultSet[i + 2]);
     }
+    const cap = theme.cap || palette;
+    for (const [key,i] of [['bg',2],['line',3],['text',4],['dim',5],['ac',6]]) {
+      frame.style.setProperty('--ip-cap-' + key, /^#[\da-f]{6}$/i.test(cap[i]) ? cap[i] : defaultSet[i]);
+    }
+    frame.style.setProperty('--ip-home', theme.home || '#d72443');
+    frame.style.setProperty('--ip-away', theme.away || '#1959B8');
     const used = [];
     const rectStyle = r => 'left:' + r.x + 'px;top:' + r.y + 'px;width:' + r.w + 'px;height:' + r.h + 'px;';
     const boxes = [];
-    const summary = !playing && on(selected) && ['ht','ft','recap'].includes(selected);
-    if (!summary && (!own || bar.fmBoard === 'both')) {
+    const summary = !playing && on(selected) && selected === 'recap';
+    if (!summary) {
       const r = { x: 5, y: Math.max(5, 18*s), w: Math.min(W-10, Math.max(106, 420*s)), h: Math.max(16, 43*s), head: 0 };
       used.push(r);
-      boxes.push('<div class="ifp-native' + (!own && selected === 'bar' ? ' ifp-picked' : '') +
+      boxes.push('<div class="ifp-native' +
         '" style="' + rectStyle(r) + '">' + score + '</div>');
     }
-    let barBottom = 0;
     function add(id, temporary) {
-      if (!on(id) || (id === 'bar' && !own)) return;
-      const p = pcs[id], picked = selected === id && !playing;
+      if (!on(id)) return;
+      const withCap = id === 'info' && on('cap');
+      const p = pcs[id], picked = (selected === id || (withCap && selected === 'cap')) && !playing;
       const ghost = temporary && !picked && !playing;
-      const isBar = id === 'bar', cover = isBar && bar.fmBoard === 'cover';
       let [dw,dh,place] = measures(id,p);
-      const seeded = p.place === 'tc' && ['subcard','lineup','flow'].includes(id);
+      if (withCap) dh += 62;
+      const seeded = p.place === 'tc' && id === 'subcard';
+      // R7 ignores legacy scorer.place. Match ReportPanel.InFmGoal's top-left default.
       if (id === 'scorer') place = ['tl','tc','tr','bl'].includes(p.place7) ? p.place7 : 'tl';
-      else if (!seeded && id !== 'ht' && places.includes(p.place)) place = p.place;
-      if (place === 'tr' && on('pp') && (pcs.pp.place || 'tr') === 'tr' && ['info','bar','goal'].includes(id)) place = 'tc';
-      if (isBar && cfg.board === 'slim') dw = 456;
-      if (isBar && cfg.board === 'stack') dh = 86;
-      const factor = (state.sizes[id] || 1) * (p.scale === 90 || p.scale === 115 ? p.scale / 100 : 1) * (isBar && thin ? 1.12 : 1);
-      const min = summary ? 104 : isBar ? 111 : W < 360 ? 62 : id === 'pp' ? 80 : id === 'info' ? 75 : ghost ? 74 : 77;
+      else if (id === 'cap') place = (pcs.info && pcs.info.place) || 'tr';
+      else if (!seeded && places.includes(p.place)) place = p.place;
+      const factor = (state.sizes[id] || 1) * (p.scale === 90 || p.scale === 115 ? p.scale / 100 : 1);
+      const min = summary ? 104 : W < 360 ? 62 : id === 'pp' ? 80 : id === 'info' ? 75 : ghost ? 74 : 77;
       const w = ghost && tiny ? (W < 360 ? 39 : 62) : Math.min(W - 10, Math.max(ghost ? Math.min(dw*s, W*.19) : dw*s, min) * factor);
-      const minH = summary ? 4 * line + 2 : isBar ? (cfg.board === 'stack' ? 27 : 15) : id === 'pp' ? 52 : id === 'info' ? (W < 360 ? 32 : 43) : ghost ? 15 : 28;
+      const minH = summary ? 4 * line + 2 : id === 'pp' ? 52 : id === 'info' ? (withCap ? 2 : 1) * line + (W < 435 ? 2 : 4) * (line + 3) + 2 : ghost ? 15 : 28;
       const h = ghost && tiny ? pad + 14 : Math.min(H - 10, Math.max(minH, ghost ? Math.min(dh*s, 21) : dh*s) * factor + pad);
       const bottom = place === 'bl' || place === 'bc';
-      const head = moved[id] && !cover ? 14 : 0;
-      const beside = place === 'tr' && id !== 'pp' && !isBar && on('pp') && used.find(r => r.id === 'pp');
-      const x = cover ? 5 : place === 'tl' ? 18*s : place === 'bl' ? 24*s : beside ? beside.x - w - 6 : place === 'tr' ? W - w - 20*s : (W-w)/2;
+      const head = moved[id] ? 14 : 0;
+      const beside = place === 'tr' && id !== 'pp' && on('pp') && used.find(r => r.id === 'pp');
+      const x = place === 'tl' ? 18*s : place === 'bl' ? 24*s : beside ? beside.x - w - 6 : place === 'tr' ? W - w - 20*s : (W-w)/2;
       let y = bottom ? H - h - (id === 'pp' ? H/4 : (place === 'bl' ? 144 : 120)*s) : (id === 'pp' ? 190 : 106)*s;
-      if (summary) y = id === 'ht' ? 150*s : id === 'ft' ? H*.22 + 6*s : (H-h)/2;
-      else if (cover) y = 18*s;
+      if (summary) y = (H-h)/2;
       else if (id === 'scorer' && !bottom) y = 112*s;
-      else if (!isBar && place === 'tc' && barBottom) y = Math.max(150*s, barBottom + 6 + head);
-      const inset = (place === 'tc' && !isBar && barBottom ? barBottom : 0) + head + 5;
+      const inset = head + 5;
       const base = { id, x:bound(x,5,W-w-5), y:bound(y,inset,H-h-5), w,h,head };
+      // Up to nine event labels can compete for the same space in a narrow preview.
       const mini = { ...base, w:40, h:pad+14 };
       const r = fit(base,used,W,H,inset) ||
         (ghost && (fit(mini,used,W,H,inset) || fit(mini,used,W,H,head+3) ||
           fit({...mini,w:35,h:pad+13},used,W,H,head+2))) ||
         fit(base,used,W,H,head+3) || base;
       used.push(r);
-      if (isBar && !bottom && !cover) barBottom = r.y + h;
       const alpha = p.alpha === 1 ? 'be' : p.alpha === 3 ? 'fd' : 'eb';
-      const bg = frame.style.getPropertyValue('--ip-bg');
-      const classes = ['ifp-box', r.w < 89 && 'ifp-small', r.w < 59 && 'ifp-mini', isBar && 'ifp-' + cfg.board, on('weblook') && 'ifp-web',
+      const colors = id === 'cap' ? '--ip-bg:var(--ip-cap-bg);--ip-line:var(--ip-cap-line);--ip-text:var(--ip-cap-text);--ip-dim:var(--ip-cap-dim);--ip-ac:var(--ip-cap-ac)' :
+        '--ip-bg:' + frame.style.getPropertyValue('--ip-bg') + (id === 'info' ? '' : alpha);
+      const classes = ['ifp-box', r.w < 89 && 'ifp-small', r.w < 59 && 'ifp-mini',
         picked && 'ifp-picked', ghost && 'ifp-ghost', moved[id] && 'ifp-moved',
         playing && temporary && 'ifp-go-live'].filter(Boolean).join(' ');
-      boxes.push('<div class="' + classes + '" data-ifp="' + id + '" data-place="' + (cover ? 'cover' : place) +
-        '" title="' + labels[id] + '" style="' + rectStyle(r) + '--ip-bg:' + bg + alpha + '">' +
-        (moved[id] ? '<span class="ifp-badge' + (cover ? ' ifp-in' : '') + '">옮긴 자리</span>' : '') +
-        '<div class="ifp-grip"></div><div class="ifp-inside">' + example(id,p,r.h-pad,r.w,ghost,playing,line) +
-        '</div><span class="ifp-controls" aria-hidden="true">– ×</span></div>');
+      boxes.push('<div class="' + classes + '" data-ifp="' + id + '" data-place="' + place +
+        '" title="' + labels[id] + '" style="' + rectStyle(r) + colors + '">' +
+        (moved[id] ? '<span class="ifp-badge">옮긴 자리</span>' : '') +
+        '<div class="ifp-grip"></div><div class="ifp-inside">' + example(id,p,r.h-pad,r.w,ghost,playing,line,withCap) +
+        '</div><span class="ifp-controls" aria-hidden="true">– + ×</span></div>');
     }
 
-    if (!summary) { add('bar'); add('pp'); }
-    const events = ['goal','scorer','pktrack','othergoal','subcard','flow','lineup','notice','mcard','coin'];
+    if (!summary) add('pp');
+    const events = ['goal','scorer','pktrack','subcard','notice','mcard'];
     if (summary) add(selected);
     else if (playing) {
-      add(on('goal') && (!on('scorer') || state.until - Date.now() > 2500) ? 'goal' : 'scorer',true); add('cap');
+      add(on('goal') && (!on('scorer') || state.until - Date.now() > 2500) ? 'goal' : 'scorer',true);
+      add(on('info') ? 'info' : 'cap');
     } else {
       if (events.includes(selected)) add(selected,true);
-      for (const id of ['info','cap','note']) add(id);
+      add(on('info') ? 'info' : 'cap');
       for (const id of events) if (id !== selected) add(id,true);
     }
     frame.querySelector('.ifp-layer').innerHTML = boxes.join('');
@@ -353,7 +338,7 @@
       return;
     }
     const [title, desc] = playing ? ['골 장면', on('goal') || on('scorer') ? '5초 미리보기' : '켜진 득점 카드가 없어요'] :
-      caption(state,active,!own);
+      caption(state,active);
     panel.querySelector('.ifp-foot').innerHTML = b(title) + text(desc) +
       (!tiny && !playing && !selected && active ? text('반투명은 순간 카드') : '');
   }
@@ -407,11 +392,11 @@
     return state;
   }
 
-  function draw(host, cfg, moved, palette = defaultSet, selected = '', sizes = {}, txtOff = false) {
+  function draw(host, cfg, moved, palette = defaultSet, selected = '', sizes = {}, txtOff = false, theme = {}) {
     if (!host || !cfg || !cfg.pieces || host.closest('details:not([open])')) return;
     style();
     const state = panels.get(host) || create(host);
-    Object.assign(state, {cfg, moved:moved || {}, palette, selected, sizes, txtOff});
+    Object.assign(state, {cfg, moved:moved || {}, palette, selected, sizes, txtOff, theme});
     host.classList.add('ifp-host');
     if (state.panel.parentNode !== host) host.appendChild(state.panel);
     layout(state);

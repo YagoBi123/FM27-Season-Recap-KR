@@ -221,8 +221,8 @@
   function wonly() { try { return !!(Y.mods.cont && Y.mods.cont.watchOnly); } catch (e) { return false; } }
   function drawCtl() {
     var box = ctl(), d = S.d; if (!box) return;
-    if (!d || !d.club || wonly()) { box.hidden = true; return; }
-    box.hidden = false;
+    if (!d || !d.club || wonly()) { if (!box.hidden) box.hidden = true; return; }
+    if (box.hidden) box.hidden = false;
     // In a match: one press of FM's own continue (half-time, a stoppage, after a highlight). Space stays FM's play/pause.
     if (liveNow(d)) { setHtml(box, '<button type="button" class="yct-go" data-yct="press" title="FM의 계속 버튼을 한 번 눌러요 (하프타임 · 경기 중단 · 하이라이트 뒤)">' + (S.run ? '<span class="spin"></span>' : '') + '▶ 진행</button>'); return; }
     if (S.run) {

@@ -35,12 +35,8 @@
     return raw.replace(/['′\s]+$/, '') + "'";
   }
 
-  // ── Match cards hook (Task 7: mcard — pre-match, half-time, full-time; zero win probability) ──
-  var MC = {
-    calcAt: 0, cached: null, liveId: '', liveSnap: null, liveEndAt: 0,
-    prePos: null, preShownId: '', preUntil: 0, preItem: null,
-    ftShownId: '', ftUntil: 0, ftItem: null
-  };
+  // Only kick-off travels through this channel. The break and final reports stay in the app.
+  var MC = { calcAt: 0, cached: null, preShownId: '', preUntil: 0, preItem: null };
 
   function cn(s) { return Y.cleanName ? Y.cleanName(s || '') : String(s || '').trim(); }
   function ln(s) { return Y.lastName ? Y.lastName(cn(s)) : cn(s); }
@@ -103,86 +99,6 @@
       rows: rows, lines: lines
     });
   }
-
-  function buildHtCard(d, m, mh, id) {
-    if (Y.loadMod && !Y.htPlan) Y.loadMod('htcheck');
-    var sp = Y.spoilSc ? Y.spoilSc(m, true) : { hs: +m.hs || 0, as: +m['as'] || 0 };
-    var defs = [
-      ['TotalShots', 'Shots', '슈팅', 0],
-      ['ShotsOnTarget', '', '유효 슈팅', 0],
-      ['ExpectedGoals', '', 'xG', 1],
-      ['TotalPossession', 'Possession', '점유율', 2]
-    ];
-    var rows = [];
-    for (var i = 0; i < defs.length; i++) {
-      var k = defs[i], hv = stVal(m, true, k[0], k[1]), av = stVal(m, false, k[0], k[1]);
-      if (hv == null && av == null) continue;
-      var fmt = function (v) { return v == null ? '-' : k[3] === 1 ? (+v).toFixed(1) : k[3] === 2 ? Math.round(v) + '%' : String(Math.round(v)); };
-      rows.push([k[2], fmt(hv), fmt(av)]);
-    }
-    var men = ((mh ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name; });
-    var rated = men.filter(function (p) { return p.rating != null && +p.rating > 0; }).sort(function (a, b) { return b.rating - a.rating; });
-    var best = rated[0] || null;
-    var active = men.filter(function (p) { return !p.red && p.gone !== true && p.off == null && (!best || p !== best || men.length === 1); });
-    active.sort(function (a, b) { return ((a.cond != null ? a.cond : 100) - (a.yellow ? 25 : 0)) - ((b.cond != null ? b.cond : 100) - (b.yellow ? 25 : 0)); });
-    var warn = active[0] || null, lines = [];
-    if (best) lines.push({ t: '최고 · ' + ln(best.name) + ' ' + (+best.rating).toFixed(1) + (best.cond != null ? ' · 체력 ' + best.cond + '%' : ''), s: 'accent', b: true });
-    if (warn && (warn.yellow || warn.cond != null)) {
-      lines.push({ t: '주의 · ' + ln(warn.name) + (warn.yellow ? ' 경고' : '') + (warn.rating ? ' ' + (+warn.rating).toFixed(1) : '') + (warn.cond != null ? ' · 체력 ' + warn.cond + '%' : ''), s: 'bad', b: false });
-    }
-    var plan = null;
-    try { plan = Y.htPlan ? Y.htPlan(d, m, mh) : null; } catch (e) { plan = null; }
-    var tip = plan && plan.tac && plan.tac.h ? String(plan.tac.h).replace(/^[^\w가-힣]+/, '') : (plan && plan.sub ? plan.sub : '');
-    if (tip && !/확률/.test(tip)) lines.push({ t: '처방 · ' + tip, s: 'text', b: false });
-
-    return {
-      id: 'mcard-ht-' + id, kind: 'card', place: 'tr', ttl: 180, keep: true, ours: true,
-      title: '하프타임 · ' + cn(m.home) + ' ' + sp.hs + ' - ' + sp.as + ' ' + cn(m.away),
-      sub: m.comp || '전반 요약',
-      rows: rows, lines: lines
-    };
-  }
-
-  function buildFtCard(d, m, mh, id, now) {
-    var hs = +m.hs || 0, as = +m['as'] || 0, us = mh ? hs : as, them = mh ? as : hs;
-    var res = us > them ? '승' : us < them ? '패' : '무';
-    var lines = [], goals = [];
-    var pushGoals = function (incList) {
-      (incList || []).forEach(function (inc) {
-        if (!inc || !inc.p) return;
-        var k = Y.mcIncKind ? Y.mcIncKind(inc.type) : (String(inc.type) === '1' ? 'goal' : '');
-        if (k === 'goal' || k === 'og') goals.push(ln(inc.p) + (k === 'og' ? '(자책)' : '') + (inc.time ? ' ' + String(inc.time).replace(/['′\s]+$/, '') + "'" : ''));
-      });
-    };
-    pushGoals(m.hInc); pushGoals(m.aInc);
-    if (goals.length) lines.push({ t: '득점 · ' + goals.slice(0, 5).join(', '), s: 'text', b: false });
-
-    var ours = ((mh ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name && p.rating != null && +p.rating > 0; })
-      .sort(function (a, b) { return b.rating - a.rating; });
-    var momName = m.potm ? ln(m.potm) : (ours[0] ? ln(ours[0].name) : '');
-    var momRt = m.potmRating != null ? (+m.potmRating).toFixed(1) : (ours[0] && (!m.potm || cn(m.potm) === cn(ours[0].name)) ? (+ours[0].rating).toFixed(1) : '');
-    if (momName) lines.push({ t: 'MOM · ' + momName + (momRt ? ' (' + momRt + ')' : ''), s: 'accent', b: true });
-
-    var rows = ours.slice(0, 3).map(function (p, i) { return ['TOP ' + (i + 1), ln(p.name), (+p.rating).toFixed(1)]; });
-    var liveTbl = (d.liveMatch && d.liveMatch.table && d.liveMatch.table.length) ? d.liveMatch.table : d.table;
-    var nowRow = findRow(liveTbl, '__mine__'), nowPos = nowRow && +nowRow.pos;
-    if (nowPos) {
-      var rkTxt = MC.prePos && MC.prePos !== nowPos
-        ? MC.prePos + '위 -> ' + nowPos + '위 (' + (MC.prePos > nowPos ? '▲' + (MC.prePos - nowPos) : '▼' + (nowPos - MC.prePos)) + ')'
-        : nowPos + '위 유지';
-      lines.push({ t: '순위 · ' + rkTxt, s: MC.prePos && MC.prePos > nowPos ? 'good' : 'dim', b: false });
-    }
-
-    MC.ftShownId = id;
-    MC.ftUntil = now + 25000;
-    return (MC.ftItem = {
-      id: 'mcard-ft-' + id, kind: 'card', place: 'tr', ttl: 25, ours: true,
-      title: res + ' · ' + cn(m.home) + ' ' + hs + ' - ' + as + ' ' + cn(m.away),
-      sub: m.comp || '경기 종료',
-      rows: rows, lines: lines
-    });
-  }
-
   function collectMatchCards(d, now, out) {
     if (!hasWord('mcard') || !d) { MC.cached = null; return; }
     if (now - MC.calcAt < 950 && MC.cached) { out.push(MC.cached); return; }
@@ -191,41 +107,17 @@
     var rawM = d.liveMatch && d.liveMatch.match;
     if (rawM && rawM.replay === 'True') { MC.cached = null; return; }
     var m = (rawM && isOurFixture(d, rawM)) ? rawM : null;
-    if (m && m.live && !m.done && !isFtPeriod(m.period)) {
-      var lid = matchKey(m);
-      if (MC.liveId !== lid) {
-        MC.liveId = lid;
-        var mr = findRow(d.table, '__mine__');
-        MC.prePos = mr && +mr.pos ? +mr.pos : null;
-      }
-      MC.liveSnap = m;
-      MC.liveEndAt = now;
-    }
-
     var card = null;
     if (m && m.live && !m.done && !isFtPeriod(m.period)) {
       var id = matchKey(m), mh = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d.club);
       var half = Y.mcHalf ? Y.mcHalf(m) : '';
       var mn = Y.mcMinute ? Y.mcMinute(m) : null;
       if (half === 'ht') {
-        MC.preUntil = 0;   // merge 12-14: half-time card = C# 'ht' piece
+        MC.preUntil = 0;
       } else if (MC.preShownId === id && now < MC.preUntil && half === '1h') {
         card = MC.preItem;
       } else if (MC.preShownId !== id && half === '1h' && (mn == null || mn <= 1) && (+m.hs || 0) === 0 && (+m['as'] || 0) === 0) {
         card = buildPreCard(d, m, mh, id, now);
-      }
-    } else {
-      var cand = (m && (m.done || !m.live || isFtPeriod(m.period))) ? m
-        : (d.lastMatch && d.lastMatch.done && isOurFixture(d, d.lastMatch)) ? d.lastMatch
-        : MC.liveSnap;
-      if (cand && MC.liveId && matchKey(cand) === MC.liveId) {
-        var fid = MC.liveId, fmh = cand.mineHome != null ? cand.mineHome : cn(cand.home) === cn(d.club);
-        var spWait = false;
-        try { spWait = !!(Y.spoilSc && rawM && rawM.live && !rawM.done && Y.spoilSc(rawM, true).wait); } catch (e) { spWait = false; }
-        if (false && !spWait) {   // merge 12-14: full-time card = C# 'ft' piece
-          if (MC.ftShownId === fid && now < MC.ftUntil) card = MC.ftItem;
-          else if (MC.ftShownId !== fid) card = buildFtCard(d, cand, fmh, fid, now);
-        }
       }
     }
     MC.cached = card;
@@ -423,7 +315,7 @@
     if (NT.active && !busy3d) out.push(NT.active.item);
   }
 
-  // ── Assistant caption hook (Task 12: cap — reads ovCapBeat 'yagobi.ovcapup', zero new phrasing) ──
+  // The main coach feed owns the caption. No overlay WebView or heartbeat is needed.
   var CAP = { mid: '', lastText: '', lastBeatAt: 0, item: null, until: 0, rawPhoto: '', photoId: '', photoJpeg: '', busyRaw: '', sentId: '', sentAt: 0 };
   function capHash(s) {
     var h = 2166136261, st = Math.max(1, (s.length / 4096) | 0);
@@ -460,13 +352,6 @@
     return !!CAP.photoJpeg;
   }
 
-  function capIsPinned() {
-    if (S.cfg && S.cfg.capMode) return S.cfg.capMode === 'pin';
-    var ovc = (Y.loadJson && Y.loadJson('yagobi.ovcap', null)) || {};
-    return !!ovc.pin;
-  }
-
-  // Read urgent lines from the coach feed even without a standalone caption heartbeat.
   var ALERT = { seen: '', last: -Infinity, byKey: new Map(), skip: new Map(), item: null, until: 0 };
   function capRiskKey(ev, tip) {
     if (ev.tone && ev.tone !== 'r') return '';
@@ -488,7 +373,6 @@
     return capHash((kind || 'red') + ':' + player);
   }
 
-  // A slow overlay can still heartbeat the old caption after the main window saw VAR.
   function obsoleteGoal(tag, m) {
     return tag && (tag.id !== [m.date || '', m.home || '', m.away || ''].join('|') ||
       (Y.cancelledGoal && Y.cancelledGoal(tag)));
@@ -521,7 +405,7 @@
           ALERT.until = at + 6000;
           CAP.item = null;
           ALERT.goal = ev.goal;
-          ALERT.item = { id: 'cap', goalPin: !!ev.goal, kind: 'caption', place: 'bc', title: (Y.coachName && Y.coachName()) || '비서',
+          ALERT.item = { id: 'cap', goalPin: !!ev.goal, kind: 'caption', title: (Y.coachName && Y.coachName()) || '비서',
             sub: text, ours: true, urgent: true, urgentAt: at, urgentKey: key };
           if (nx) {
             ALERT.item.nx = nx;
@@ -538,7 +422,7 @@
   }
 
   function collectCaption(d, now, out) {
-    if (!hasWord('cap') || !d || d.archive || (Y.capInfoHost && Y.capInfoHost())) { CAP.item = ALERT.item = null; return; }
+    if (!hasWord('cap') || !d || d.archive) { CAP.item = ALERT.item = null; return; }
     var m = liveMatchOf(d);
     if (!m) { CAP.mid = ''; CAP.lastText = ''; CAP.item = ALERT.item = null; CAP.until = 0; return; }
     var per = String(m.period || '');
@@ -547,44 +431,24 @@
     var mid = matchKey(m);
     if (CAP.mid !== mid) { CAP.mid = mid; CAP.lastText = ''; CAP.lastBeatAt = 0; CAP.item = ALERT.item = null; CAP.until = 0; }
     if (collectUrgent(m, now, out)) return;
-
-    var hb = Y.loadJson ? Y.loadJson('yagobi.ovcapup', null) : null;
-    if (hb && obsoleteGoal(hb.goal, m)) hb = null;
-    var beatAt = hb && +hb.at ? +hb.at : 0;
-    var txt = hb && typeof hb.t === 'string' ? hb.t.trim() : '';
-    var pinned = capIsPinned();
-
-    if (txt && !ALERT.skip.has(txt) && !/승리\s*확률/.test(txt) && now - beatAt < 16000) {
-      var isNew = txt !== CAP.lastText || (!pinned && now >= CAP.until && beatAt > CAP.lastBeatAt + 16000);
-      CAP.lastBeatAt = beatAt;
-      CAP.goal = hb.goal;
-      if (isNew) {
-        CAP.lastText = txt;
-        var hasPhoto = syncCapPhoto();
-        var who = (Y.coachName ? Y.coachName() : '') || '비서';
-        var it = { id: 'cap', kind: 'caption', place: 'bc', title: who, sub: txt, img: hasPhoto ? 'face:assistant' : 'none', ours: true };
-        if (pinned) it.keep = true; else it.ttl = 15;
-        CAP.item = it;
-        CAP.until = pinned ? (now + 3600000) : (now + 15000);
-      } else if (CAP.item && CAP.lastText === txt && pinned !== !!CAP.item.keep) {
-        var upd = { id: 'cap', kind: 'caption', place: 'bc', title: CAP.item.title, sub: txt, img: CAP.item.img, ours: true };
-        if (pinned) upd.keep = true; else upd.ttl = 15;
-        CAP.item = upd;
-        CAP.until = pinned ? (now + 3600000) : Math.max(CAP.until, now + 3000);
-      }
+    var fd = Y.loadJson && Y.loadJson('yagobi.cofeed', null), ev = fd && fd.ev;
+    var at = fd && +fd.at, txt = ev && typeof ev.text === 'string' ? ev.text.trim() : '';
+    if (!txt || fd.id !== [m.date || '', m.home || '', m.away || ''].join('|') ||
+        obsoleteGoal(ev.goal, m) || ALERT.skip.has(txt) || !Number.isSafeInteger(at) ||
+        at > now || now - at >= 15000 || /승리\s*확률/.test(txt)) {
+      CAP.item = null;
+      return;
     }
-    var readyPhoto = syncCapPhoto();
-    if (CAP.item) {
-      if (!pinned && now >= CAP.until) { CAP.item = null; return; }
-      var wantImg = readyPhoto ? 'face:assistant' : 'none';
-      if (CAP.item.img !== wantImg) CAP.item = { id: 'cap', kind: 'caption', place: 'bc', title: (Y.coachName ? Y.coachName() : '') || CAP.item.title || '비서', sub: CAP.item.sub, img: wantImg, ours: true, keep: CAP.item.keep, ttl: CAP.item.ttl };
-      CAP.item.urgent = false;
-      CAP.item.goalPin = !!CAP.goal;
-      out.push(CAP.item);
+    if (!CAP.item || at !== CAP.lastBeatAt || txt !== CAP.lastText) {
+      CAP.lastBeatAt = at; CAP.lastText = txt; CAP.goal = ev.goal; CAP.until = at + 15000;
+      CAP.item = { id: 'cap', kind: 'caption', title: (Y.coachName && Y.coachName()) || '비서',
+        sub: txt, ours: true, ttl: 15, goalPin: !!ev.goal, urgent: false };
     }
+    CAP.item.img = syncCapPhoto() ? 'face:assistant' : 'none';
+    out.push(CAP.item);
   }
 
-  // ── Story cards hook (Task 13: note — forwards the story card chosen by 정보창; zero new calculation, zero win probability) ──
+  // Reuse the existing story producer and its delayed match snapshot.
   var PN = { sensitive: false, calcAt: 0, key: '', until: 0, item: null, mid: '' };
 
   // Use app.js's shared GOAL rollback. A later valid goal can have the same score and name.
@@ -607,7 +471,7 @@
       fjWhoLog(S.lastData, FJ.cur, 'cancelled');
       FJ.cur = null; FJ.sent = Object.create(null);
     }
-    if (S.on && (hasWord('cap') || hasWord('note'))) S.varDirty = true;
+    if (S.on && (hasWord('cap') || hasWord('info'))) S.varDirty = true;
   }
 
   function pnPlain(h) {
@@ -734,6 +598,7 @@
       l2 = R.length === 1 ? '거친 태클 조심 · 한 장 더 받으면 퇴장' : ('경고 ' + R.length + '명 관리 필요');
       img = R.length === 1 ? pnFaceSpec(d, '', R[0].id, R[0].n) : 'none';
     }
+    if (!l1 && N && N.g) l1 = pnPlain(N.g);
     if (!l1 || pnWinProb(tag) || pnWinProb(t) || pnWinProb(l1)) return null;
     if (pnWinProb(l2)) l2 = '';
     var head = t ? (tag && t.indexOf(tag) !== 0 ? tag + ' · ' + t : t) : (tag || '중계 노트');
@@ -743,6 +608,7 @@
       id: 'note', kind: 'note', place: 'tr', ttl: 12, ours: ours,
       title: head, sub: minuteLabel(m), img: pnWinProb(img) ? 'none' : img, lines: lines, ck: 'other'
     };
+    if (raw.rows || (N && /^(goal|red|sub|against|othergoal)/.test(N.id || N.kind || ''))) item.major = true;
     if (pnWinProb(item.sub)) return null;
     if (/^[1-9][0-9]*\/[1-9][0-9]*$/.test(raw.pg || '')) item.pg = raw.pg;
     try {
@@ -756,16 +622,15 @@
     return pnFit(item);
   }
 
-  // Single 73 card via the existing note slot. Its title and line are built by
-  // the same observer as the web card. Keep the payload stable across polls.
+  // A goal elsewhere takes precedence over a routine story.
   function collectOtherGoal(d, m, now, out) {
-    if (!hasWord('othergoal') || !m || !Y.raceLive || (d.liveMatch && d.liveMatch.infm === false)) { S.race87 = null; return false; }
+    if (!hasWord('info') || !m || !Y.raceLive || (d.liveMatch && d.liveMatch.infm === false)) { S.race87 = null; return false; }
     var ev = Y.raceLive(S, d, now);
     if (!ev || ntSpoilHolding(d)) return false;
     if (!ev.fm) {
       var item = pnBuildItem(d, m, { nk: ev.nk }); if (!item) return false;
       item.sub = ev.race + ' 경쟁'; item.ttl = 5.5;
-      ev.fm = item;
+      item.major = true; ev.fm = item;
     }
     out.push(ev.fm); return true;
   }
@@ -783,9 +648,24 @@
     return pnFit(merged) || first;
   }
 
+  // Reuse the settled score and red-card trackers. Joining a match never replays old incidents.
+  function collectStrip(d, m, now, out) {
+    if (!hasWord('info') || !m || !Y.ov3 || !Y.ov3.gsTrack || !Y.ov3.gxTrack ||
+        isFtPeriod(m.period) || (Y.mcHalf && Y.mcHalf(m) === 'ht')) return;
+    var g = Y.ov3.gsTrack(d), x = Y.ov3.gxTrack(d);
+    if (ntSpoilHolding(d) || /^(true|1)$/i.test(m.replay)) return;
+    var c = x && (!g || g.old || x.at > g.at) ? x : g;
+    if (!c || c.old || now < c.at || now - c.at >= 6000) return;
+    var red = c.kind === 'red', minute = String(c.min || '').replace(/['’]/g, '′');
+    var what = red ? (c.ours ? '우리' : '상대') + ' 퇴장 · ' + ln(c.who) + ' · ' + c.n + '명' :
+      (c.var ? 'VAR · 득점 취소' : c.mean || (c.ours ? '득점' : '실점')) + '  ' + c.hs + ' – ' + c.as;
+    out.push({ id: 'strip', kind: 'strip', at: c.at, key: [matchKey(m), c.at, red ? 'red' : what].join('|'),
+      sub: (minute + '  ' + what).trim(), goalPin: !red && !c.var, ttl: 6 });
+  }
+
   function collectNotes(d, now, out) {
     try { if (collectOtherGoal(d, liveMatchOf(d), now, out)) return; } catch (e87) { S.race87 = null; }
-    if (!hasWord('note') || !d) { PN.item = null; PN.key = ''; return; }
+    if (!hasWord('info') || !d) { PN.item = null; PN.key = ''; return; }
     var m = liveMatchOf(d);
     if (!m || isFtPeriod(m.period) || (Y.mcHalf && Y.mcHalf(m) === 'ht')) { PN.item = null; PN.key = ''; return; }
     var mid = (Y.ov3 && Y.ov3.mcId) ? Y.ov3.mcId(m) : matchKey(m);
@@ -799,18 +679,7 @@
 
     if (now - PN.calcAt >= 950) {
       PN.calcAt = now;
-      var picked = null, pKey = '', cur = null, sh = null;
-      try {
-        if (now - (+localStorage.getItem('yagobi.ovnote.hb') || 0) < 4500) {
-          var saved = JSON.parse(localStorage.getItem('yagobi.ovnote.cur') || 'null');
-          if (saved && (!saved.mid || saved.mid === mid) && now - (saved.at || 0) < 15000) {
-            var revoked = saved.nk && (Y.cancelledNote ? Y.cancelledNote(saved.nk, mid, saved.at) :
-              saved.at <= PN.cutAt && Y.goalNote && Y.goalNote(saved.nk));
-            if (!revoked) cur = saved;
-          }
-        }
-      } catch (e) { cur = null; }
-      // ovnote.cur has no page index and does not carry the xG page.
+      var picked = null, pKey = '', sh = null;
       try { if (Y.ov3 && Y.ov3.gsLive) sh = Y.ov3.gsLive(d, now, 'infm'); } catch (e) { sh = null; }
       var pages = sh && sh.pages || [], index = sh && sh.i, p = pages[index >= 0 ? index : 0];
       var pg = Number.isInteger(index) && index >= 0 && index < pages.length ? (index + 1) + '/' + pages.length : '';
@@ -820,10 +689,7 @@
       } else {
         var key = p && p.nk ? 'nk:' + (p.nk.id || p.nk.t || '') :
           p && p.t === 'card' ? 'card:' + (p.rows || []).map(function (r) { return r.n; }).join(',') : '';
-        if (cur && cur.key && !expired(cur.nk)) {
-          picked = cur; pKey = cur.key;
-          if (key === pKey || (p && p.nk && cur.nk && p.nk.id && p.nk.id === cur.nk.id)) picked.pg = pg;
-        } else if (key && !expired(p.nk)) {
+        if (key && !expired(p.nk)) {
           picked = { nk: p.nk, rows: p.rows, pg: pg };
           pKey = key;
         }
@@ -914,41 +780,54 @@
     collectMatchCards(d, now, items);
     collectNotices(d, now, items);
     collectCaption(d, now, items);
-    collectNotes(d, now, items);
-    // Keep the existing push channel and update cadence. Only the JS-drawn messages are filtered.
-    var reduced = Y.ovAllows && !Y.ovAllows('extra');
-    if (reduced) items = Y.ovAllows('urgent') ? items.filter(function (it) {
-      return it.kind === 'caption' && it.urgent === true;
-    }) : [];
+    if (m && hasWord('info')) {
+      collectStrip(d, m, now, items);
+      collectNotes(d, now, items);
+    } else {
+      PN.item = null; PN.key = ''; S.race87 = null;
+    }
     var res = { v: 1, spoil: readSpoil(), items: items };
-    if ((!reduced || items.length) && hasWord('cap') && syncCapPhoto() && (CAP.sentId !== CAP.photoId || now - CAP.sentAt >= 60000)) {
+    if (m && hasWord('cap') && items.some(function (it) { return it.id === 'cap'; }) && syncCapPhoto() && (CAP.sentId !== CAP.photoId || now - CAP.sentAt >= 60000)) {
       res.assistant = { id: CAP.photoId, img: CAP.photoJpeg };
     }
-    if (!reduced && hasWord('coin') && Y.mods.infmcoin) res.coin = Y.mods.infmcoin.data(d, now, S.words);
     if (hasWord('parts')) { var parts = readOvParts(); if (parts) res.parts = parts; }
     if (hasWord('sets')) { var set = readOvSet(); if (set) res.set = set; }
-    // The in-match write switch lives only in this window. Never infer permission from the drawing switch.
-    if (m && hasWord('subq')) {
-      res.subq = false;   // Fable S-1 / NO SUBS (jacob 12-14 21:36 KST): never a sub permit from 야고비, even with an old yagobi.lab.inmatch='1'
-    }
     return res;
   }
 
   function sendIfNeeded(d) {
     if (!S.on || S.pushBusy || !d) return;
     if (S.words.length === 1 && hasWord('scorer')) return;
+    if (!S.varDirty && !liveMatchOf(d) && !S.lastSig &&
+        S.words.every(function (w) { return w === 'info' || w === 'cap' || w === 'goal' || w === 'scorer'; })) return;
     var now = Date.now();
-    if (now - S.pushAt < (Y.state && Y.state.lightGuard ? 2000 : 1000) && !S.labChanged && !S.varDirty) return;
-    S.labChanged = false;
+    if (now - S.pushAt < (Y.state && Y.state.lightGuard ? 2000 : 1000) && !S.varDirty) return;
     var bodyObj = buildPayload(d, now);
     var sig = JSON.stringify(bodyObj);
-    var keepAlive = bodyObj.items.length > 0 && (now - S.pushAt >= 6000);
-    if (!S.varDirty && sig === S.lastSig && !keepAlive && !(bodyObj.subq && now - S.pushAt >= 2000)) return;
-    // A falling ttl must not trigger extra POSTs. On other updates never restart the six-second clock.
-    var alertSig = ALERT.item && bodyObj.items.indexOf(ALERT.item) >= 0 ? sig : '';
-    if (alertSig) { ALERT.item.ttl = (ALERT.until - now) / 1000; sig = JSON.stringify(bodyObj); }
+    // Only timed notification slots require renewal. Stories, strips and speech
+    // carry their own deadlines and must never be replayed by a heartbeat.
+    var keepAlive = now - S.pushAt >= 6000 && bodyObj.items.some(function (it) {
+      return it.id !== 'strip' && it.id !== 'note' && it.id !== 'cap';
+    });
+    if (!S.varDirty && sig === S.lastSig && !keepAlive) return;
+    // Use stable item identities for dedup and only shorten lifetimes on the wire.
+    var alertSig = '';
+    if (bodyObj.items.some(function (v) { return v.id === 'strip' || v.id === 'cap'; })) {
+      alertSig = sig;
+      sig = JSON.stringify(Object.assign({}, bodyObj, { items: bodyObj.items.map(function (v) {
+        var until = v === ALERT.item ? ALERT.until : v === CAP.item ? CAP.until :
+          v.id === 'strip' ? v.at + 6000 : 0;
+        return until ? Object.assign({}, v, { ttl: Math.max(.001, (until - now) / 1000) }) : v;
+      }) }));
+    }
     function tooLarge() { return sig.length > 64000 || (sig.length > 16000 && new TextEncoder().encode(sig).length > 64000); }
-    if (tooLarge() && bodyObj.assistant) { delete bodyObj.assistant; sig = JSON.stringify(bodyObj); }
+    if (tooLarge() && bodyObj.assistant) {
+      var wire = JSON.parse(sig);
+      delete wire.assistant;
+      delete bodyObj.assistant;
+      sig = JSON.stringify(wire);
+      if (alertSig) alertSig = JSON.stringify(bodyObj);
+    }
     if (tooLarge()) return;
     if (bodyObj.assistant) { CAP.sentId = bodyObj.assistant.id; CAP.sentAt = now; }
 
@@ -963,9 +842,7 @@
       body: sig
     }).then(function (r) {
       if ((bodyObj.set || bodyObj.parts || flushing || alertSig) && !r.ok) S.lastSig = '';
-      if (!bodyObj.coin) return;
-      if (r.ok) Y.mods.infmcoin.ack(bodyObj.coin, Date.now()); else S.lastSig = '';
-    }).catch(function () { if (bodyObj.set || bodyObj.parts || flushing || bodyObj.coin || alertSig) S.lastSig = ''; }).then(function () {
+    }).catch(function () { if (bodyObj.set || bodyObj.parts || flushing || alertSig) S.lastSig = ''; }).then(function () {
       S.pushBusy = false;
       if (S.varDirty) sendIfNeeded(S.lastData); // previous snapshot was already in flight
     });
@@ -1229,10 +1106,8 @@
     if (S.pollBusy || now - S.pollAt < gap) { sendIfNeeded(d); return; }
     S.pollBusy = true;
     S.pollAt = now;
-    var chatQ = '';   // chat-one-v1: the web fan chat is on screen (stamped by mod-fanchat.js) → FM hides its 비서 caption + 경기 기록
-    try { chatQ = Date.now() - (+localStorage.getItem('yagobi.fc.seen') || 0) < 5000 ? '?chat=1' : ''; } catch (e) { }
     var lookStamp = Y.matchSet && Y.matchSet.stamp();
-    fetch('/api/infm' + chatQ, { cache: 'no-store' })
+    fetch('/api/infm', { cache: 'no-store' })
       .then(function (r) { if (r.status === 404) S.dead = true; return r.ok ? r.json() : null; })
       .then(function (j) {
         S.pollBusy = false;
@@ -1242,12 +1117,9 @@
         S.cfg = (j && j.cfg) || null;
         S.ngWho = (j && typeof j.ngWho === 'string') ? j.ngWho : '';   // ng-web-v2
         if (j && Y.matchSet) Y.matchSet.accept(S.cfg, lookStamp);
-        /* web-aside-v1 (PC be322ae9: at a goal the web GOAL window + web 득점 카드 showed next to the in-FM ones): the pieces drawn in FM,
-           for the web windows to step aside (read by app.js ifPc) */
+        // Publish the active FM pieces to the main-window settings and chat.
         try {
-          var comparing = S.on && j.compare === true;
-          // Even in comparison mode the live scorer has exactly one owner. Keep the data feed running.
-          var pcs = S.on && !comparing ? ',' + S.words.join(',') + ',' : S.on && hasWord('scorer') ? ',scorer,' : '';
+          var pcs = S.on ? ',' + S.words.join(',') + ',' : '';
           var changed = pcs !== S.pcs || pcs !== (localStorage.getItem('yagobi.infm.pcs') || '');
           if ((j || S.dead) && now >= (+localStorage.getItem('yagobi.infm.pcsAt') || 0)) {
             localStorage.setItem('yagobi.infm.pcsAt', String(now));
@@ -1257,15 +1129,8 @@
               S.pcs = pcs;
             }
           } else changed = false;
-          if (comparing && localStorage.getItem('yagobi.infm.only') === '1') {
-            localStorage.setItem('yagobi.infm.only', '0');
-            if (Y.state) Y.state.ifoAt = 0;
-            changed = true;
-          }
           if (changed && Y.ovApply) Y.ovApply();
         } catch (e) { }
-        if (S.on && hasWord('coin')) { if (!Y.mods.infmcoin && Y.loadMod) Y.loadMod('infmcoin'); }
-        else if (Y.mods.infmcoin) Y.mods.infmcoin.stop();
         if (!S.on || !fjWanted()) FJ = null;
         else if (S.ngWho && FJ && FJ.cur && !FJ.cur.who && S.lastData) fjTick(S.lastData);   // ng-web-v2: a pending goal gets the pop-up name now, not at the next data tick
         else if (!hadScorer) {
@@ -1281,8 +1146,7 @@
 
   function shouldRun(d) {
     if (liveMatchOf(d)) return true;
-    var now = Date.now();
-    return !!(MC.liveId && (now - MC.liveEndAt < 45000 || now < MC.ftUntil)) || !!(d && d.club);
+    return !!(d && d.club);
   }
 
   function tick(d) {
@@ -1303,13 +1167,6 @@
     poll(d);
   }
 
-  function subqSwitch() {
-    if (hasWord('subq')) { S.labChanged = true; sendIfNeeded(S.lastData); }
-  }
-  document.addEventListener('change', function (e) {
-    if (e.target && e.target.getAttribute && e.target.getAttribute('data-nslab') === '1') subqSwitch();
-  });
-  window.addEventListener('storage', function (e) { if (e.key === 'yagobi.lab.inmatch') subqSwitch(); });
   Y.mods.infm = { tick: tick, cancelGoal: cancelGoal, refresh: function () {
     if (S.dead || !S.lastData) return;
     S.pollAt = 0; poll(S.lastData);

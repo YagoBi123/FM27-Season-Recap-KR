@@ -64,7 +64,7 @@ namespace Yagobi
             return true;
         }
 
-        private OverlayForm[] AddonForms() => new[] { _overlay, _caption, _goal, _note, _pp, _ck, _fj };
+        private OverlayForm[] AddonForms() => new[] { _overlay, _ck };
 
         private void RefreshAddon()
         {
@@ -231,9 +231,9 @@ namespace Yagobi
 
         private Size AddonSize(Rectangle area, float scale, double zoom, bool forPlacement = false)
         {
-            int cap = _capWin ? 700 : Math.Max(300, Math.Min(760, (int)(area.Height * 0.75 / scale)));
+            int cap = Math.Max(300, Math.Min(760, (int)(area.Height * 0.75 / scale)));
             int w = Math.Max(120, Math.Min(900, _addonCss.Width));
-            int cssHeight = forPlacement ? Math.Max(_noteHeight, _addonCss.Height) : _addonCss.Height;
+            int cssHeight = _addonCss.Height;
             int h = Math.Max(24, Math.Min((int)(cap / zoom), cssHeight));
             return new Size(Math.Min(area.Width, (int)(w * scale * zoom)),
                             Math.Min(area.Height, (int)(h * scale * zoom)));
@@ -243,7 +243,6 @@ namespace Yagobi
         {
             int w = Math.Min(area.Width, _size.Width), h = Math.Min(area.Height, _size.Height);
             int shownHeight = h;
-            if (_noteHeight > 0) h = Math.Max(h, AddonSize(area, _addonScale, _zoom, true).Height);
             int left = area.Left + (int)Math.Round(_addon.X * (area.Width - w));
             int top = area.Top + (int)Math.Round(_addon.Y * (area.Height - h));
             return new Rectangle(left, top, w, shownHeight);
@@ -278,7 +277,7 @@ namespace Yagobi
                 _drag = _rsz = _rszFlushR = false;
                 _reR = _reB = _rszMode = 0;
                 if (_rszHot) { _rszHot = false; _rszHotMode = 0; CornerHint(false); }
-                if (_hideHeld) { _hideHeld = false; MarkHidden(); ApplyOpacity(); GoalPark(); }
+                if (_hideHeld) { _hideHeld = false; MarkHidden(); ApplyOpacity(); }
                 double z = slot?.Zoom ?? _addonOldZoom;
                 if (Math.Abs(z - _zoom) > 0.00001)
                 {

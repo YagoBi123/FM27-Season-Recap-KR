@@ -21,7 +21,7 @@ namespace SeasonReview {
             public bool UseRight, HasCustomPos, Folded;
             private readonly List<object> _cb = new();
             private VisualElement _holder, _box, _grip;
-            private Button _gearBtn, _minBtn, _xBtn;   // win-gear-v1: ⚙ opens the one overlay list
+            private Button _gearBtn, _minBtn, _xBtn;   // Open the overlay list from any persistent header.
             private VisualElement _bar; private bool _thin;   // thin-head-v1
             private Label _foldLbl;
             // A sibling of the card, never part of the content's layout, pivot or saved bounds.
@@ -63,35 +63,17 @@ namespace SeasonReview {
             internal bool Placing => _dragging || (_owner != null && ReferenceEquals(_owner._activeResize, this));
             private float LimitPp4Zoom(float scale)
             {
-                // CoinFs already spends its full text margin at 720p. Respect that floor on old saves too.
-                if (Id == "coin") return Mathf.Max(scale, 11.5f / (CoinFs(11.5f) * PpPanelScale()));
-                if (Id is "scorer" or "goal" or "othergoal" or "push-bc")
-                {
-                    float minZoom = BasePanelScale() < 1f ? 1f : .8f;
-                    float maxZoom = Id == "push-bc" ? 84f / (76f * Mathf.Clamp(Axes.Height, 52f / 76f, 84f / 76f)) : 2f;
-                    return Mathf.Clamp(scale, minZoom, maxZoom);
-                }
+                // Floor 12.5px information text at 11.5px on a 720p screen.
+                if (Id == "info") return Mathf.Max(.92f, scale);
+                if (Id is "scorer" or "goal") return Mathf.Clamp(scale, BasePanelScale() < 1f ? 1f : .8f, 2f);
                 if (!IsPp4) return scale;
                 // Keep the smallest R6 text at 11.5 screen pixels, including saved resize transforms.
                 float min = Mathf.Max(.8f, 1f / (Pp4Unit() * PpPanelScale()));
                 float width = Mathf.Max(1, _owner._pp4?.Width ?? _approxW);
                 float max = Mathf.Min(2f, Screen.width / PpPanelScale() * .5f / width);
                 // The expanded player and the full 42px detail need to fit together.
-                max = Mathf.Max(min, Mathf.Min(max, Pp4Room() / (Pp4MinOpen * Pp4Unit() + (_owner._pp4?.CapH ?? 0f))));
+                max = Mathf.Max(min, Mathf.Min(max, Pp4Room() / (Pp4MinOpen * Pp4Unit())));
                 return Mathf.Clamp(scale, min, max);
-            }
-            internal void RefitPpCaption()
-            {
-                if (!IsPp4 || _scaleHost == null) return;
-                // Reflow may need a temporary height ceiling at maximum zoom.
-                // Never overwrite Axes.Zoom just because a line appeared or a fold saved.
-                float old = _scale, h = _owner._pp4.CapH;
-                float min = Mathf.Max(.8f, 1f / (Pp4Unit() * PpPanelScale()));
-                _ppCapLimit = h > 0f ? Mathf.Max(min, Pp4Room() / (Pp4MinOpen * Pp4Unit() + h)) : 0f;
-                if (old != _scale) { ApplyAxes(); ApplyResize(); }
-                else if (!Folded) _owner.FitPp4List(_scale);
-                ApplyPlace();
-                _fitResize = true;
             }
             private int _startCursorX;
             private bool _fitResize, _pivotPending;
@@ -131,7 +113,6 @@ namespace SeasonReview {
 
             internal void SyncResize(ReportPanel owner, VisualElement host, VisualElement box, bool right)
             {
-                right = Id == "bar" && owner._fmBoard == "cover" && !HasCustomPos ? false : right;
                 if (_fitResize && ReferenceEquals(box, _scaleBox) && box != null) FinishResizeLayout();
                 try {
                     bool same = ReferenceEquals(host, _scaleHost) && ReferenceEquals(box, _scaleBox);
@@ -175,7 +156,7 @@ namespace SeasonReview {
                     _owner = owner; _scaleHost = host; _scaleBox = box; _rightCorner = right;
                     if (host == null || box == null || _resizeFailed) return;
                     if (!_loaded) Load();
-                    if (_ppCapLimit <= 0f) _scale = LimitPp4Zoom(_scale);
+                    _scale = LimitPp4Zoom(_scale);
                     if (!same && (Axes.Width != 1 || Axes.Height != 1))
                     {
                         if (_reflow != null || IsPp4) ApplyAxes();
@@ -207,8 +188,8 @@ namespace SeasonReview {
             }
 
             // Only these event cards reserve the top strip. No scene/scoreboard lookup.
-            private bool EventCard => Id is "goal" or "scorer" or "coin" or "subcard" or "lineup" or "othergoal";
-            private float EventTop => Id == "scorer" ? Mathf.Max(PpPx(ScorerTopInset), 106f / PpPanelScale()) : Id == "othergoal" ? PpPx(78f) : EventCard ? Mathf.Max(PpPx(106f), 106f / PpPanelScale()) : 0f;
+            private bool EventCard => Id is "goal" or "scorer" or "subcard";
+            private float EventTop => Id == "scorer" ? Mathf.Max(PpPx(ScorerTopInset), 106f / PpPanelScale()) : EventCard ? Mathf.Max(PpPx(106f), 106f / PpPanelScale()) : 0f;
             private float LimitTop(float y, float room)
             {
                 float min = EventTop;
@@ -232,17 +213,10 @@ namespace SeasonReview {
                         if (_saveAfterFit) { _saveAfterFit = false; SaveResize(); }   // pp-rsz-v1: the late-axes path saves too
                         return;
                     }
-                    if (_owner._fmBoard == "cover" && Id == "bar" && !HasCustomPos)
-                    {
-                        _pin = false; Nudge(0, 0);
-                        if (_saveAfterFit) { _saveAfterFit = false; SaveResize(); }
-                        return;
-                    }
                     PinEdge(r);
                     float left = r.xMin - _nudgeX, top = r.yMin - _nudgeY;
                     float desired = left + PpPx(Axes.OffsetX);
                     float wantedTop = top + PpPx(Axes.OffsetY);
-                    if (Id == "push-bc") sh = Mathf.Min(sh, PpPx(822f));
                     float x = r.width > sw && _rightCorner ? sw - r.width : Mathf.Clamp(desired, 0f, Mathf.Max(0f, sw - r.width));
                     Nudge(x - left, LimitTop(wantedTop, sh - r.height) - top);
                     if (_saveAfterFit && !_pin) { _saveAfterFit = false; SaveResize(); }
@@ -309,9 +283,9 @@ namespace SeasonReview {
                     Detach(); if (!_loaded) Load(); if (!HasCustomPos || Id == "pp") UseRight = useRight;
                     _holder = holder; _box = box ?? holder; float tk0 = InFmTextK(); _defX = defX / tk0; _defY = defY / tk0;   /* fm-text-v2 (Fable R-1): places are given and saved in 1920×1080 units; only sizes shrink */ _approxW = approxW; _onFold = onFold;
                     header.pickingMode = PickingMode.Position; RegisterHover(header, v => _hdrHot = v);
-                    // win-gear-v1 (jacob 12-19 14:18 KST '창마다 ⚙ (칩 없앰)'): ⚙ before –/× opens the same 경기 화면에 띄우는 것 list
+                    // The settings control precedes minimise and close.
                     _gearBtn = MakeBtn(p, "", look, () => _gearAsk = true, 8f);
-                    GearGlyph(_gearBtn, look.Light ? new Color(0.1f, 0.1f, 0.12f, 1f) : Color.white, look.Light ? new Color(1f, 1f, 1f, 0.96f) : new Color(0.05f, 0.06f, 0.08f, 0.92f));   // win-gear-v2: FM UI font has no ⚙ (PC m7 tofu)
+                    GearGlyph(_gearBtn, look.Light ? new Color(0.1f, 0.1f, 0.12f, 1f) : Color.white, look.Light ? new Color(1f, 1f, 1f, 0.96f) : new Color(0.05f, 0.06f, 0.08f, 0.92f));   // Draw the icon geometrically to support FM fonts.
                     _minBtn = MakeBtn(p, Folded ? "+" : "–", look, () => _minAsk = true, 4f);
                     _xBtn = MakeBtn(p, "×", look, () => _closeAsk = true, 4f);
                     header.Add(_gearBtn); header.Add(_minBtn); header.Add(_xBtn);
@@ -457,7 +431,7 @@ namespace SeasonReview {
 
             private Button MakeBtn(ReportPanel p, string text, InFmLook look, Action onClick, float ml) {
                 var b = new Button { text = text, pickingMode = PickingMode.Position };
-                b.style.fontSize = new StyleLength(Id == "flow" ? Mathf.Max(15f, 12f / PpPanelScale()) : Mathf.Max(17f, 14f / PpPanelScale())); b.style.color = new StyleColor(look.Light ? new Color(0.1f, 0.1f, 0.12f, 1f) : Color.white); b.style.backgroundColor = new StyleColor(look.Light ? new Color(1f, 1f, 1f, 0.96f) : new Color(0.05f, 0.06f, 0.08f, 0.92f));   // btn-see-v1 (jacob 12-14 16:16 '안보여 · 있긴한거같은데'): white sign on a solid chip, amber edge
+                b.style.fontSize = new StyleLength(Mathf.Max(17f, 14f / PpPanelScale())); b.style.color = new StyleColor(look.Light ? new Color(0.1f, 0.1f, 0.12f, 1f) : Color.white); b.style.backgroundColor = new StyleColor(look.Light ? new Color(1f, 1f, 1f, 0.96f) : new Color(0.05f, 0.06f, 0.08f, 0.92f));   // btn-see-v1 (jacob 12-14 16:16 '안보여 · 있긴한거같은데'): white sign on a solid chip, amber edge
                 b.style.width = b.style.height = new StyleLength(22f); b.style.marginLeft = new StyleLength(ml);
                 b.style.marginRight = b.style.marginTop = b.style.marginBottom = new StyleLength(0f);
                 b.style.paddingLeft = b.style.paddingRight = b.style.paddingTop = b.style.paddingBottom = new StyleLength(0f);
@@ -480,13 +454,12 @@ namespace SeasonReview {
             }
 
             public void Tick(ReportPanel p, string matchKey, bool visible, Action onClosed) {
-                if (Id != "subq" && (p._ifAside || p._ifAsideChanged)) return;
+                if (p._ifAside || p._ifAsideChanged) return;
                 if (visible && _fitResize && _scaleBox != null) FinishResizeLayout();
-                if (Id == "subq" && ReferenceEquals(p._activeResize, this) && p._ifAside) DragResize();
                 if (_holder != null && _scaleHost != null && !_resizeFailed && ((_corner != null) != _resizeOn))
                     SyncResize(p, _holder, _box, UseRight);
                 if (_holder == null || !visible) { if (!visible) ClearHot(); _minAsk = _closeAsk = _gearAsk = false; return; }
-                if (_gearBtn != null && (Id == "pp" || Id == "info" || Id == "bar" || Id == "strip")) p._gearSeenAt = Environment.TickCount;   // win-gear-v1: a lasting window with ⚙ is up → the 빠른 설정 chip steps aside (Fable S-1: short cards never hide it)
+                if (_gearBtn != null && (Id == "pp" || Id == "info")) p._gearSeenAt = Environment.TickCount;   // A visible settings control takes the place of the quick chip.
                 if (_corner != null && Environment.TickCount - _gripTopAt > 500) { _gripTopAt = Environment.TickCount; KeepGripsOnTop(); }   // grip-top-v1
                 if (!_dragging && (AlwaysPlace || HasCustomPos) && Environment.TickCount - _fitAt > 500) { _fitAt = Environment.TickCount; FitOnScreen(); }   // pp-fit-v1
                 if (_gearAsk) { _gearAsk = false; ClearHot(); p.OpenOverlayList(); return; }   // win-gear-v1
@@ -518,7 +491,6 @@ namespace SeasonReview {
                         _dragX = PosX; _dragY = PosY;
                     } else if (lmb && _dragging && GetCursorPos(out var q)) {
                         float k = PpPanelScale(), refW = Screen.width / k, refH = Screen.height / k, w = CurrentWidth();
-                        if (Id == "push-bc") refH = Mathf.Min(refH, PpPx(822f));
                         float dx = (q.X - _dragFrom.X) / k, dy = (q.Y - _dragFrom.Y) / k;
                         _x = Mathf.Clamp(UseRight ? _dragX - dx : _dragX + dx, 0f, Mathf.Max(0f, refW - w));
                         _y = LimitTop(_dragY + dy, refH - CurrentHeight());
@@ -551,7 +523,6 @@ namespace SeasonReview {
                     return;
                 }
                 float k = PpPanelScale(), refW = Screen.width / k, refH = Screen.height / k, w = CurrentWidth();
-                if (Id == "push-bc") refH = Mathf.Min(refH, PpPx(822f));
                 if (_x >= 0f) _x = Mathf.Clamp(_x, 0f, Mathf.Max(0f, refW - w));   // Fable S-1: clamp saved place into current screen
                 if (_y >= 0f) _y = LimitTop(_y, refH - CurrentHeight());
                 if (EventCard && _nudgeY != 0f && Axes.OffsetY == 0f) Nudge(_nudgeX, 0f);
@@ -610,7 +581,6 @@ namespace SeasonReview {
                 _headerHover = _gripHover = null;
                 DropCorner(); ClearMeasured(); _scaleHost = _scaleBox = null;
                 _reflow = null; _naturalW = _naturalH = 0;
-                _ppCapLimit = 0;
                 _holder = _box = _grip = _bar = null; _gearBtn = _minBtn = _xBtn = null; _thin = false; _foldLbl = null; _onFold = null;
                 ClearHot(); _minAsk = _closeAsk = _gearAsk = false; _cb.Clear();
             }
@@ -704,7 +674,7 @@ namespace SeasonReview {
             _ifAside = aside;
             if (!aside) { AsideShowAll(); ShiftGoalClocks(); Plugin.L.LogInfo("In-FM (lab): FM tactics/dialog closed, pieces back."); return false; }
             _dlgAsideAt = dlg ? DateTime.UtcNow : DateTime.MinValue;
-            if (_activeResize?.Id != "subq") _activeResize?.CancelDrag();
+            _activeResize?.CancelDrag();
             try { ParkQuick(); } catch (Exception e) { QuickFailure(e); }
             string why = tac ? "FM tactics screen" : "FM dialog";
             Plugin.L.LogInfo("In-FM (lab): " + why + " open, pieces step aside.");
@@ -716,15 +686,13 @@ namespace SeasonReview {
             _fbNextFind = DateTime.MinValue;
             _fbAfterAside = _hitchLab ? 6 : 0;
             _fbNoWhy = null;
-            try { if (_ifObject != null) HideInFm(why); } catch (Exception) { }
             try {
                 if (_igObject != null) {
                     if (!AsideHide(_igObject)) HideInFmGoal(why);
                     else if (_igMode != IgMode.None && !dlg) DismissInFmGoal();   // dlg-keep-goal-v1: a short FM dialog only hides it
                 }
             } catch (Exception) { }
-            try { if (_barObject != null) HideInFmBar(why); } catch (Exception) { }
-            try { if (_infoObject != null) HideInFmInfo(why); } catch (Exception) { }
+            try { if (_deskSteps != null || (_infoObject != null && !AsideHide(_infoObject))) HideInFmInfo(why); } catch (Exception) { }
             try {
                 if (_scorerObject != null) {
                     if (!AsideHide(_scorerObject)) DestroyScorerDocument(why);
@@ -737,14 +705,8 @@ namespace SeasonReview {
             try { if (_subActive != null) CloseSub(); } catch (Exception e) { FailSub(e); }
             try { if (_ppObject != null && !AsideHide(_ppObject)) HideInFmPp(why); } catch (Exception) { }   // aside-keep-v1
             try { if (_ipObject != null && !AsideHide(_ipObject)) HideInFmPush(why); } catch (Exception) { }   // aside-keep-v1
-            try { if (_htObject != null) HideInFmHt(why); } catch (Exception) { }
-            try { if (_ftObject != null && !AsideHide(_ftObject)) { bool was = _ftActive; HideInFmFt(why); if (was) _ftShownKey = null; } } catch (Exception) { }   // aside-keep-v1
             try { if (_moObject != null) DestroyMonthDocument(why); } catch (Exception) { }
-            try { ResetOther(); } catch (Exception) { }
-            if (_flowOn) CloseFlow();
-            try { if (_luObject != null) HideInFmLineup(why); } catch (Exception) { }
             try { if (_pkObject != null) HideInFmPk(why); } catch (Exception) { }
-            try { if (_coinObject != null && !AsideHide(_coinObject)) StepAsideInFmCoin(why); else _coinLastTick = DateTime.MinValue; } catch (Exception) { }   // aside-keep-v1
             return true;
         }
 
@@ -762,13 +724,11 @@ namespace SeasonReview {
         private bool _moveOn, _moveBroken;
         private DateTime _moveLogAt = DateTime.MinValue;
         private long _moveTicks, _moveTicksMax, _moveFrames, _moveActions;
-        private readonly InFmMover _mvStrip = new("strip"), _mvGoal = new("goal") { OnlyThis = true }, _mvBar = new("bar"), _mvInfo = new("info", true);
+        private readonly InFmMover _mvGoal = new("goal") { OnlyThis = true }, _mvInfo = new("info", true);
         private readonly InFmMover _mvSub = new("subcard", true) { OnlyThis = true };
-        private readonly InFmMover _mvScorer = new("scorer") { OnlyThis = true }, _mvPp = new("pp", true, true), _mvHt = new("ht", true), _mvFt = new("ft");
-        private readonly InFmMover[] _mvPush = { new("push-tc") { OnlyThis = true }, new("push-tr", true) { OnlyThis = true }, new("push-bl") { OnlyThis = true }, new("push-br", true) { OnlyThis = true }, new("push-c") { OnlyThis = true }, new("push-bc") { OnlyThis = true } };
-        private readonly InFmMover _mvOther = new("othergoal") { OnlyThis = true };
-        private readonly InFmMover _mvLineup = new("lineup", true);
-        private readonly InFmMover _mvPk = new("pktrack"), _mvCoin = new("coin", true) { OnlyThis = true };
+        private readonly InFmMover _mvScorer = new("scorer") { OnlyThis = true }, _mvPp = new("pp", true, true);
+        private readonly InFmMover[] _mvPush = { new("push-tc") { OnlyThis = true }, new("push-tr", true) { OnlyThis = true }, new("push-bl") { OnlyThis = true }, new("push-br", true) { OnlyThis = true }, new("push-c") { OnlyThis = true } };
+        private readonly InFmMover _mvPk = new("pktrack");
 
         // hover-btn-v1 (jacob 12-14 15:15): –/× show only while the mouse is over that piece (settings 'ui.hover', txt '-hoverbtn' = always shown).
         // One cursor read per 80 ms for all pieces; buttons use visibility so nothing moves when they appear.
@@ -819,29 +779,19 @@ namespace SeasonReview {
         // on the existing shared hover cadence. All other boxes register in AttachHeader.
         private void SyncResizeSwitch(bool lab)
         {
-            bool compare = _infmNamed.Contains("compare");
-            InFmCfg.Compare = InFmCfg.HasJson ? InFmCfg.GetBool("ui", "compare", compare) : compare;
             InFmPerf.SetEnabled(lab && InFmExtraOn("perf"));   // Fable P-1: lab testers only, never for ordinary users (PC 1e5: AnyInFmActive flicker kept resetting the table to "첫 1분")
             _resizeOn = InFmExtraOn("resize");
-            _mvSub.CheckSizeReset(); _mvOther.CheckSizeReset(); _mvLineup.CheckSizeReset(); _mvPk.CheckSizeReset();
-            if (_mvFlow == null && InFmCfg.TakeSizeReset("flow")) InFmCfg.ResetSavedSize("flow");
-            if (_sqPlan == null && InFmCfg.TakeSizeReset("subq")) InFmCfg.ResetSavedSize("subq");
-            _mvStrip.CheckPlaceReset(); _mvBar.CheckPlaceReset(); _mvInfo.CheckPlaceReset(); _mvGoal.CheckPlaceReset();
-            _mvScorer.CheckPlaceReset(); _mvPp.CheckPlaceReset(); _mvHt.CheckPlaceReset(); _mvFt.CheckPlaceReset();
+            _mvSub.CheckSizeReset(); _mvPk.CheckSizeReset();
+            _mvInfo.CheckPlaceReset(); _mvGoal.CheckPlaceReset();
+            _mvScorer.CheckPlaceReset(); _mvPp.CheckPlaceReset();
             foreach (var mover in _mvPush) mover.CheckPlaceReset();
-            _mvFlow?.CheckPlaceReset(); _monthSize.CheckPlaceReset(); _sqPlan?.Move.CheckPlaceReset();
+            _monthSize.CheckPlaceReset();
         }
 
         private void SyncResizeCards() {
-            _mvStrip.SyncResize(this, _ifColumn, _ifStrip, _ifPlace == "tr");
             _mvGoal.SyncResize(this, _igHolder, _igCard, _igPlace == "tr");
-            _mvOther.SyncResize(this, _ogHolder, _ogBox, false);
-            _mvBar.SyncResize(this, _barHolder, _barBox, _barPlace == "tr");
             _mvInfo.SyncResize(this, _infoHolder, _infoCard, _infoPlace == "tr");
             _mvScorer.SyncResize(this, _scorerHolder, _scorerCard, _scorerPlace == "tr");
-            _mvHt.SyncResize(this, _htCard, _htCard, true);
-            if (!_moveOn && !_uiThin)
-                _mvCoin.SyncResize(this, _coinStackHolder, _coinStackBox, true);
             _mvPp.SyncResize(this, _ppBoard, _ppBoard, !_ppBuiltFour);   // pp-resize-v1 (PC 8e1/1e5: the 선수 기록 판 never had a resize handle, so nothing saved)
             _monthSize.SyncResize(this, _moCard, _moCard, true);
             if (_moCard != null && !_moDragging && (_monthWasDragging || _monthWasFolded != _moMin))
@@ -859,7 +809,6 @@ namespace SeasonReview {
             if (_ifAside || _ifAsideChanged) return; // No resize probes, bounds reads or hover restyling on the switch frame.
             _activeResize?.DragResize();
             int t = Environment.TickCount; if (unchecked(t - _hovAt) < 80) return; _hovAt = t;
-            if (_pp4 != null) ExpireSubsNotice();
             using (TimeHitch("move", "resize")) SyncResizeCards();
             if (_hovSets.Count == 0) return;
             long t0 = Stopwatch.GetTimestamp();
@@ -914,8 +863,6 @@ namespace SeasonReview {
         private void RecordMoveTicks(long t0) { long s = Stopwatch.GetTimestamp() - t0; _moveTicks += s; if (s > _moveTicksMax) _moveTicksMax = s; }
 
         private void FailInFmMove(string id, Exception e) {
-            if (id == "flow") { FailFlow(e); return; }
-            if (id == "othergoal") { FailOther(e); return; }
             if (_moveBroken) return;
             _moveBroken = true; _moveOn = false;
             try { Plugin.L.LogWarning("In-FM move (lab) switched off for this session after an error on '" + id + "': " + e.Message); } catch (Exception) { }
@@ -923,17 +870,11 @@ namespace SeasonReview {
         }
 
         private void ResetInFmMoveViews() {
-            if (_ifObject != null) HideInFm("move switch");
             if (_igObject != null) HideInFmGoal("move switch");
-            if (_barObject != null) HideInFmBar("move switch");
-            if (_infoObject != null) HideInFmInfo("move switch");
+            if (_infoObject != null || _deskSteps != null) HideInFmInfo("move switch");
             if (_scorerObject != null) DestroyScorerDocument("move switch");   // Fable S-3: preserve loaded faces
             if (_ipObject != null) HideInFmPush("move switch");
-            if (_htObject != null) HideInFmHt("move switch");
-            if (_ftObject != null) { bool was = _ftActive; HideInFmFt("move switch"); if (was) _ftShownKey = null; }
-            if (_luObject != null) HideInFmLineup("move switch");
             if (_pkObject != null) HideInFmPk("move switch");
-            if (_coinObject != null) DestroyCoinDocument("move switch");
         }
 
         private void TickInFmMove(DateTime now) {

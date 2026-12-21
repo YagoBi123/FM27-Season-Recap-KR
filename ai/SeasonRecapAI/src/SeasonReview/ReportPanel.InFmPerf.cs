@@ -8,8 +8,7 @@ namespace SeasonReview
 {
     internal enum PerfPart
     {
-        Goal, Bar, Info, Scorer, Pp, Push, Ft, SubQ, Move, FmBoard, FmBottom,
-        Subcard, OtherGoal, Lineup, PkTrack, Flow, Coin, Board
+        Goal, Info, Scorer, Pp, Push, Move, FmBottom, Subcard, PkTrack
     }
 
     // All counters have one owner, the game's main thread. HTTP sees only the last complete minute.
@@ -23,8 +22,7 @@ namespace SeasonReview
             internal bool On;
         }
 
-        private static readonly string[] Names = { "goal", "bar", "info", "scorer", "pp", "push", "ft", "subq",
-            "move", "fmboard", "fmbottom", "subcard", "othergoal", "lineup", "pktrack", "flow", "coin", "board" };
+        private static readonly string[] Names = { "goal", "info", "scorer", "pp", "push", "move", "fmbottom", "subcard", "pktrack" };
         private static readonly Sample[] Samples = new Sample[Names.Length];
         private const string Waiting = "{\"enabled\":true,\"frames\":0,\"rows\":[]}";
         private const string Off = "{\"enabled\":false,\"frames\":0,\"rows\":[]}";
@@ -190,29 +188,20 @@ namespace SeasonReview
             long now = Environment.TickCount64;
             if (!InFmPerf.NextFrame(now)) return;
             InFmPerf.State(PerfPart.Goal, _igOn && !_igBroken, _igCreateMs);
-            InFmPerf.State(PerfPart.Bar, _barOn && !_barBroken && !ShouldSkipBarForFmDefault, _barCreateMs);
-            InFmPerf.State(PerfPart.Info, _infoOn && !_infoBroken, _infoCreateMs);
+            InFmPerf.State(PerfPart.Info, (_infoOn || _capOn) && !_infoBroken, _infoCreateMs);
             InFmPerf.State(PerfPart.Scorer, _scorerOn && !_scorerBroken, _scorerCreateMs);
             InFmPerf.State(PerfPart.Pp, _ppOn && !_ppBroken, _ppCreateMs);
             InFmPerf.State(PerfPart.Push, IsInFmPushChannelOn() && !_ipBroken, _ipCreateMs);
-            InFmPerf.State(PerfPart.Ft, _ftOn && !_ftBroken, _ftCreateMs);
-            InFmPerf.State(PerfPart.SubQ, _sqOn);
             InFmPerf.State(PerfPart.Move, _moveOn && !_moveBroken);
-            InFmPerf.State(PerfPart.FmBoard, _barOn && _fmBoard != "both" && !ShouldSkipBarForFmDefault);
             InFmPerf.State(PerfPart.FmBottom, _fmBottomOn && !_fbBroken);
             InFmPerf.State(PerfPart.Subcard, _subcardOn && !_subBroken);
-            InFmPerf.State(PerfPart.OtherGoal, _othergoalOn && !_ogBroken);
-            InFmPerf.State(PerfPart.Lineup, _lineupOn && !_luBroken, _luCreateMs);
             InFmPerf.State(PerfPart.PkTrack, _pktrackOn && !_pkBroken, _pkCreateMs);
-            InFmPerf.State(PerfPart.Flow, _flowOn && !_flowBroken);
-            InFmPerf.State(PerfPart.Coin, _coinOn && !_coinBroken, _coinCreateMs);
-            InFmPerf.State(PerfPart.Board, _sbskinOn && _barOn);
             InFmPerf.Publish(now);
         }
 
         private DateTime _perfFrameUtc;
 
-        // Both legacy counters are reset by their own minute log. Time the call
+        // Push counters reset in the minute log. Time the call
         // independently around that boundary, and use their existing ticks otherwise.
         private bool NearPerfReset(DateTime last) =>
             last != default && _perfFrameUtc.Ticks - last.Ticks >= 59L * TimeSpan.TicksPerSecond;
@@ -226,49 +215,6 @@ namespace SeasonReview
             long elapsed = _ipTicks - ticks;
             if (start != 0 && _ipTicks == 0) elapsed = Stopwatch.GetTimestamp() - start;
             InFmPerf.Record(PerfPart.Push, Math.Max(0, elapsed));
-        }
-
-        private void MeasureCoin()
-        {
-            using var allocation = LiveAlloc.Measure(LiveAlloc.Coin);
-            long ticks = _coinTicks;
-            long start = NearPerfReset(_coinLogAt) ? Stopwatch.GetTimestamp() : 0;
-            TickInFmCoin();
-            long elapsed = _coinTicks - ticks;
-            if (start != 0 && _coinTicks == 0) elapsed = Stopwatch.GetTimestamp() - start;
-            InFmPerf.Record(PerfPart.Coin, Math.Max(0, elapsed));
-        }
-
-        // Keep the window implementation independent of this optional profiler.
-        private void MeasureSubQ()
-        {
-            bool creating = _sq == null;
-            long start = Stopwatch.GetTimestamp();
-            TickSubQ();
-            long elapsed = Stopwatch.GetTimestamp() - start;
-            InFmPerf.Record(PerfPart.SubQ, elapsed);
-            if (creating && _sq != null)
-                InFmPerf.State(PerfPart.SubQ, true, elapsed * 1000d / Stopwatch.Frequency);
-        }
-
-        private void MeasureBar()
-        {
-            using var allocation = LiveAlloc.Measure(LiveAlloc.Bar);
-            long bar = _barTicks, skin = _sbskinTicks, builds = _sbskinBuilds;
-            long start = NearPerfReset(_barLogAt) ? Stopwatch.GetTimestamp() : 0;
-            long native = InFmPerf.Ticks(PerfPart.FmBoard);
-            TickInFmBar();
-            long board = _sbskinTicks >= skin ? _sbskinTicks - skin : _sbskinTicks;
-            if (_sbskinOn) InFmPerf.Record(PerfPart.Board, board);
-
-            // The native-board walk and skin tick precede the bar stopwatch.
-            // A skin rebuild, on the other hand, happens inside the bar build.
-            long elapsed = _barTicks - bar;
-            if (start != 0 && _barTicks == 0)
-                elapsed = Stopwatch.GetTimestamp() - start - (InFmPerf.Ticks(PerfPart.FmBoard) - native) - board;
-            else if (_sbskinBuilds > builds)
-                elapsed -= board;
-            if (_barOn || elapsed > 0) InFmPerf.Record(PerfPart.Bar, Math.Max(0, elapsed));
         }
     }
 }
