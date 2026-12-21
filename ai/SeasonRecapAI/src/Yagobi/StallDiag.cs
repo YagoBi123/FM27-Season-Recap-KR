@@ -130,7 +130,8 @@ namespace Yagobi
     ///   nomem      the hidden-window memory saver is off
     ///   keepnote   the player note window is hidden and kept, not closed and made again
     ///   nowake     the watchdog does not send its wake-up message (stall-wake-v1 off)
-    ///   sizegate   an overlay window changes size at most once per 250 ms</summary>
+    ///   sizegate   an overlay window changes size at most once per 250 ms
+    ///   noshare    the dashboard and overlays do not share one engine renderer (ovmem A1 off, no --process-per-site)</summary>
     internal static class StallLab
     {
         private static HashSet<string> _on;

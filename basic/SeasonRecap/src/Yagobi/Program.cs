@@ -1501,7 +1501,8 @@ namespace Yagobi
             try
             {
                 Directory.CreateDirectory(Settings.Folder);
-                _ovShare = await CanShareOverlaysAsync();
+                // stall-noshare-v1 (PC 12-20/21: 6.0.42 stalled 23× in 25 min, every session paired): test switch to run without sharing.
+                _ovShare = !StallLab.Has("noshare") && await CanShareOverlaysAsync();
                 if (IsDisposed || Disposing) return;
                 YLog.Write("[ovmem] paired main / process-per-site = " + _ovShare);
                 // ov-retry-v1 (Fable so1 FIX-1): --process-per-site makes the engine arguments differ from launch to launch, and WebView2
