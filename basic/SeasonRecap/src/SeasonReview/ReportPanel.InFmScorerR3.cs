@@ -180,7 +180,9 @@ namespace SeasonReview
             float start = pad + comp + min + 2 * x;
             float score = Mathf.Max(46 * x, R3Em(v.Score.text) * 18 * k + 10 * x);
             float logo = 20 * k;
-            float names = width - start - 64 * x - 2 * logo - score - 16 * x;
+            // sce-head-v1 (PC 36bfab88): the hover ☰ – × float left of 작게; keep the away name clear of them.
+            float ctl = _uiThin && ScorerHasMover ? 84 * x : 0;
+            float names = width - start - 64 * x - ctl - 2 * logo - score - 16 * x;
             float homeW = Mathf.Clamp(v.HomeEm / Mathf.Max(1, v.HomeEm + v.AwayEm), .35f, .65f) * names;
             float centre = start + homeW + 8 * x + logo;
             R3CardRect(v.Home, start, 0, homeW, head);

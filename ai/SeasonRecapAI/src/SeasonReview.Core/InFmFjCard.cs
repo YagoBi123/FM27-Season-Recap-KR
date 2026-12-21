@@ -511,7 +511,8 @@ namespace SeasonReview
             string gapText = mine?.Lb == 1 ? "경기 전 순위" : gap > 0 ? "1위와 " + gap + "골 차" :
                 mine != null && card.Rank.G.Count > 1 && card.Rank.G[1].V < mine.V ? "2위와 " + (mine.V - card.Rank.G[1].V) + "골 차" : "";
             FjTile third;
-            if (today >= 2) third = new FjTile { Label = "오늘", Value = today + "골", Sub = TodayLine(matches[^1]) };
+            // sce-third-v1 (PC 36bfab88): outside the league top board there is no rank → today's line, never an empty '—'.
+            if (today >= 2 || (place == "—" && today >= 1)) third = new FjTile { Label = "오늘", Value = today + "골", Sub = TodayLine(matches[^1]) };
             else if (race != null && record.StartsWith("리그 득점 ", StringComparison.Ordinal))
                 third = new FjTile { Label = gap > 0 ? "득점왕까지" : "리그 골", Value = gap > 0 ? gap + "골 차" : mine.V + "골",
                     Sub = gap > 0 ? race.Right["득점왕 ".Length..] : gapText };

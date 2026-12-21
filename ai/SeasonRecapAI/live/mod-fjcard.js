@@ -1102,7 +1102,8 @@
     if (record===season && season && ![10,15,20,30].includes(total) && team?.pos===1)
       record+=team.tied?' · 팀 득점 공동 선두':' · 팀 득점 선두';
     const tiles=[seasonTile,{label:'팀 득점',value:rank || '—',sub:next}];
-    if (multi) {
+    // sce-third-v1 (PC 36bfab88): outside the league top board there is no rank → today's line, never an empty '—'.
+    if (multi || !league.place) {
       const parts=[];
       if (graph.shots!=null) parts.push('슈팅 '+graph.shots);
       if (graph.xg!=null) parts.push('xG '+graph.xg.toFixed(2));

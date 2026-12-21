@@ -306,7 +306,7 @@ assert.equal(top.model.easy.how,'72′ · 도움 White');
 assert.equal(top.model.easy.tiles[2].value,'2골');
 assert.equal(top.model.easy.race.pct,16/19,'use league goals against league leader');
 assert.equal(fa.model.easy.race,null,'no league race on a cup board');
-assert.equal(fa.model.easy.tiles[2].value,'—');
+assert.equal(fa.model.easy.tiles[2].value,'1골'); assert.equal(fa.model.easy.tiles[2].label,'오늘','sce-third-v1: no league rank → today, never —');
 const isolated=sample(marks,(d,s,p)=>{
   race(d,s,p);
   Object.assign(s.fjIn,{tdy:1,goalType:'RightFooted'});
