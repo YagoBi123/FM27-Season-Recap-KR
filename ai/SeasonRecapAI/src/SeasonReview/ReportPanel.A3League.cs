@@ -89,11 +89,27 @@ namespace SeasonReview
 
         private static string A3LgDiff(int value) => value.ToString("+0;-0;0", CultureInfo.InvariantCulture);
 
+        // recap-a3-null-v1: team-name lookups never throw on a missing (null) name; one bad row must not
+        // drop the whole deck back to the old navigation.
+        internal sealed class A3TeamMap
+        {
+            private readonly Dictionary<string, RecapRcx.FlowStanding> _map = new(StringComparer.OrdinalIgnoreCase);
+            internal int Count => _map.Count;
+            internal A3TeamMap With(string key, RecapRcx.FlowStanding value) { _map[key] = value; return this; }
+            internal bool ContainsKey(string key) => key != null && _map.ContainsKey(key);
+            internal bool TryGetValue(string key, out RecapRcx.FlowStanding value)
+            {
+                value = null;
+                return key != null && _map.TryGetValue(key, out value);
+            }
+            internal RecapRcx.FlowStanding this[string key] => _map[key];
+        }
+
         private sealed class A3Race
         {
             internal readonly RecapRcx.FlowStanding[] Table;
             internal readonly MatchResult[] Remaining;
-            internal readonly Dictionary<string, RecapRcx.FlowStanding> Opponents;
+            internal readonly A3TeamMap Opponents;
             internal readonly (int Promotion, int Playoff, int Relegation) Bands;
             internal readonly (string Name, int Rank, int Gap) Target;
             internal readonly int? Left;
@@ -106,14 +122,14 @@ namespace SeasonReview
                 var d = rx.Data;
                 var flow = rx.Flow;
                 Table = flow.Window(flow.TableCount);
-                Opponents = Table.GroupBy(t => t.Team, StringComparer.OrdinalIgnoreCase)
-                    .Where(g => g.Count() == 1).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+                Opponents = Table.GroupBy(t => t.Team ?? "", StringComparer.OrdinalIgnoreCase)
+                    .Where(g => A3LgKnown(g.Key) && g.Count() == 1).Aggregate(new A3TeamMap(), (map, g) => map.With(g.Key, g.First()));
                 CompleteTable = Table.Length > 1 && !d.LeagueFromFixtures && d.LeagueSize == Table.Length &&
                     Opponents.Count == Table.Length && Table.Count(t => t.IsOurs) == 1 &&
                     Table.Select((r, i) => r.Position == i + 1).All(valid => valid);
                 if (CompleteTable)
                 {
-                    Bands = A3LeagueRules.Bands(Table.Select(t => d.TeamZones.TryGetValue(t.Team, out var z) ? z : null).ToArray());
+                    Bands = A3LeagueRules.Bands(Table.Select(t => t.Team != null && d.TeamZones.TryGetValue(t.Team, out var z) ? z : null).ToArray());
                     var us = Table.First(t => t.IsOurs);
                     if (!d.SeasonComplete && rx.Cover.Position == us.Position && rx.Cover.Points == us.Points)
                         Target = A3LeagueRules.Target(us.Position, Table.Select(t => t.Points).ToArray(), Bands);
@@ -216,7 +232,7 @@ namespace SeasonReview
                 var titles = Rx.Data.ConfirmedTitles.Where(A3LgKnown).ToArray();
                 if (titles.Length > 0) Add("확정 트로피", titles.Length + "개", titles[0]);
                 if (race.Table.FirstOrDefault(t => t.IsOurs) is { } ours &&
-                    Rx.Data.TeamZones.TryGetValue(ours.Team, out string fate) && fate is "up" or "down")
+                    ours.Team != null && Rx.Data.TeamZones.TryGetValue(ours.Team, out string fate) && fate is "up" or "down")
                     Add("시즌 결과", fate == "up" ? "승격" : "강등", v.League);
             }
             else if (r?.Played is > 0 and <= 3)
@@ -305,7 +321,7 @@ namespace SeasonReview
         private string A3LgForm(RecapRcx.FlowStanding team)
         {
             if (team == null) return null;
-            if (Rx.Data.TeamFormRaw.TryGetValue(team.Team, out var text) && A3LeagueRules.Form(text) is string raw)
+            if (team.Team != null && Rx.Data.TeamFormRaw.TryGetValue(team.Team, out var text) && A3LeagueRules.Form(text) is string raw)
                 return raw;
             if (!team.IsOurs || Rx.Flow.Matches.Length == 0 || Rx.Flow.Matches.Length != team.Record?.Played ||
                 Rx.Flow.Matches.Any(m => !m.Date.HasValue)) return null;

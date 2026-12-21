@@ -1935,7 +1935,7 @@ namespace SeasonReview
         /// </summary>
         private void ArrowKeys()
         {
-            if (_rxRoot == null && (Plugin.PanelArrowKeys == null || !Plugin.PanelArrowKeys.Value)) return;
+            if (Plugin.PanelArrowKeys == null || !Plugin.PanelArrowKeys.Value) return; // the user turned arrows off (FM uses them too)
             bool focus = GameHasFocus();
             bool left = focus && IsDown(VkLeft), right = focus && IsDown(VkRight);
             if (left && !_leftWasDown) Guarded("previous page", () => MovePage(-1));

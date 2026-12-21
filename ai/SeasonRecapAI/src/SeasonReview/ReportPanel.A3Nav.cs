@@ -275,7 +275,7 @@ namespace SeasonReview
                             sc.contentViewport.worldBound.Contains(e.mousePosition)) return;
                         e.StopPropagation();
                         float now = Time.realtimeSinceStartup;
-                        if (now - _a3LastWheel < .18f) return;
+                        if (now - _a3LastWheel < .35f) return; // trackpad inertia must not flip several chapters
                         _a3LastWheel = now;
                         int next = A3Layout.Next(_rxIndex, e.delta.y > 0f ? 1 : -1);
                         if (next != _rxIndex) RxQueue(() => RxOpen(next));

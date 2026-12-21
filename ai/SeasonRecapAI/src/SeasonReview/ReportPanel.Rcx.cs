@@ -238,16 +238,42 @@ namespace SeasonReview
 
             // Never write the FM-provided root or another overlay's PanelSettings.
             _rxPixels = false;
-            if (_settings != null && _rows && doc?.Data != null && incoming.Message == null)
+            // recap-a3-scale-v1: only the season deck uses the 1920x1080 A3 scale; anything else gets the
+            // host's own settings back (legacy/fallback/message renders).
+            if (_settings == null) return;
+            bool deck = !_rxOld && RxAvailable(incoming);
+            if (deck && !_a3ScaleSaved)
             {
                 Try(() =>
                 {
+                    _a3SavedMode = _settings.scaleMode;
+                    _a3SavedRef = _settings.referenceResolution;
+                    _a3SavedMatchMode = _settings.screenMatchMode;
+                    _a3SavedMatch = _settings.match;
                     _settings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
                     _settings.referenceResolution = new Vector2Int(1920, 1080);
                     _settings.screenMatchMode = PanelScreenMatchMode.Expand;
+                    _a3ScaleSaved = true;
                 });
             }
+            else if (!deck && _a3ScaleSaved)
+            {
+                Try(() =>
+                {
+                    _settings.scaleMode = _a3SavedMode;
+                    _settings.referenceResolution = _a3SavedRef;
+                    _settings.screenMatchMode = _a3SavedMatchMode;
+                    _settings.match = _a3SavedMatch;
+                });
+                _a3ScaleSaved = false;
+            }
         }
+
+        private bool _a3ScaleSaved;
+        private PanelScaleMode _a3SavedMode;
+        private Vector2Int _a3SavedRef;
+        private PanelScreenMatchMode _a3SavedMatchMode;
+        private float _a3SavedMatch;
 
         private void RxHeader(VisualElement side)
         {
@@ -383,7 +409,7 @@ namespace SeasonReview
                 // report, HTML, settings and close action usable.
                 _rxFallback = true;
                 _rxOld = false;
-                Plugin.L.LogWarning("Season review reverted to detail navigation: " + e.Message);
+                Plugin.L.LogWarning("Season review reverted to detail navigation: " + e);
                 Render(_model);
             }
         }

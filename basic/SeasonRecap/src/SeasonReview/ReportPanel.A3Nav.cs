@@ -86,6 +86,11 @@ namespace SeasonReview
             string browserLabel = NoEmoji(_recapStrings.Get("panel.openhtml"));
             var textLabels = new[] { 90, 100, 115 }.Select(n =>
                 NoEmoji(_recapStrings.Get("panel.textsize." + n))).ToArray();
+            // recap-a3-keys-v1: match the period bar by its string keys (any language), not by Korean words.
+            var gearLabels = new[] { "rcu.settings", "rcu.settings.update", "rcu.settings.close" }
+                .Select(k => NoEmoji(_recapStrings.Get(k))).ToArray();
+            var periodLabels = new[] { "rcu.tab.month", "rcu.tab.half", "rcu.tab.season", "rcu.tab.history" }
+                .Select(k => NoEmoji(_recapStrings.Get(k))).ToArray();
             _a3NativeBrowser = false;
             foreach (var b in buttons)
             {
@@ -96,10 +101,10 @@ namespace SeasonReview
                 A3Hover(_a3HeaderEvents, b);
                 if (ReferenceEquals(b, close)) continue;
                 string text = b.text ?? "";
-                if (text == settingsLabel || textLabels.Contains(text)) continue;
+                if (text == settingsLabel || textLabels.Contains(text) || gearLabels.Contains(text)) continue;
                 if (text == browserLabel) _a3NativeBrowser = true;
                 bool folder = text == folderLabel || text.Contains("폴더");
-                bool archive = !folder && (text.Contains("지난 결산") || text.Contains("시즌 선택") ||
+                bool archive = !folder && (periods && periodLabels.Contains(text) || text.Contains("지난 결산") || text.Contains("시즌 선택") ||
                     text.Length >= 4 && text.Take(4).All(char.IsDigit) ||
                     periods && (text.Contains("월간") || text.Contains("반기") || text.Contains("시즌 전체") || text == "시즌" || text.Contains("월별") || text.Contains("상반기") || text.Contains("하반기")));
                 (archive ? _a3History : _a3Options).Add(b);
@@ -291,7 +296,7 @@ namespace SeasonReview
                             sc.contentViewport.worldBound.Contains(e.mousePosition)) return;
                         e.StopPropagation();
                         float now = Time.realtimeSinceStartup;
-                        if (now - _a3LastWheel < .18f) return;
+                        if (now - _a3LastWheel < .35f) return; // trackpad inertia must not flip several chapters
                         _a3LastWheel = now;
                         int next = A3Layout.Next(_rxIndex, e.delta.y > 0f ? 1 : -1);
                         if (next != _rxIndex) RxQueue(() => RxOpen(next));
