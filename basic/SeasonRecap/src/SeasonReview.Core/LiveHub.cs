@@ -2351,10 +2351,15 @@ namespace SeasonReview
             if (gameForms != null)
                 foreach (var g in gameForms)
                     if (!forms.TryGetValue(g.Key, out var have) || (have ?? "").Length < Math.Min(5, g.Value.Length)) forms[g.Key] = g.Value;
+            // zone-fate-v1 (jacob 12-22 KST '이런케이스들도있으니까'): once FM hands out qualification itself (a European or promotion
+            // place, cups moving them down the table) or the season is over, a team without a fate has none; rank rules only guess before that.
+            int teams = d.Standings.Count;
+            bool fatesOnly = d.TeamZones.Count > 0 && (d.TeamZones.Values.Any(z => z != null && (z.StartsWith("europe", StringComparison.Ordinal) || z == "up" || z == "playoff"))
+                || teams > 1 && d.Standings.All(r => (r.Record?.Played ?? 0) >= 2 * (teams - 1)));
             foreach (var row in d.Standings.OrderBy(r => r.Position ?? int.MaxValue))
             {
                 string zone = null;
-                if (row.Team != null && !d.TeamZones.TryGetValue(row.Team, out zone) && row.Position is int place)
+                if (row.Team != null && !d.TeamZones.TryGetValue(row.Team, out zone) && !fatesOnly && row.Position is int place)
                     zone = LeagueRules.Zone(d.Division, d.Standings.Count, place);
                 int? logo = row.Team != null && d.TeamIds.TryGetValue(row.Team, out var id) ? (int?)id : null;
                 snap.table.Add(new Row

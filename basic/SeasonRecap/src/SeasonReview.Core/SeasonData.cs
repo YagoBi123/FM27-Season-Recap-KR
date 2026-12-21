@@ -584,6 +584,17 @@ namespace SeasonReview
             foreach (var fate in fates)
             {
                 if (string.IsNullOrWhiteSpace(fate)) continue;
+                // zone-fate-v1 (jacob 12-22 KST FM table: 상태 C · UCL · UEL · UECL · R): FM's own short status marks, read as whole words.
+                switch (fate.Trim().Trim('(', ')', '[', ']', '.').ToUpperInvariant())
+                {
+                    case "C": case "CH": case "W": return "champion";
+                    case "UCL": case "CL": return "europe";
+                    case "UEL": case "EL": return "europe2";
+                    case "UECL": case "ECL": case "UCONF": return "europe3";
+                    case "R": case "REL": return "down";
+                    case "P": case "PRO": case "PROM": return "up";
+                    case "PO": case "PLO": return "playoff";
+                }
                 var text = fate.ToLowerInvariant();
                 bool Has(params string[] words) => words.Any(word => text.Contains(word));
                 if (Has("relegat", "강등", "düş")) return "down";
