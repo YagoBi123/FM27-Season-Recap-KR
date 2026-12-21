@@ -591,7 +591,6 @@ namespace SeasonReview
             _pushOn = pushOn; _mcardOn = mcardOn; _noticeOn = noticeOn; _capOn = capOn; _recapOn = recapOn;
             _fmmodalOn = fmmodalOn; _monthOn = monthOn; InFmRecapWanted = recapOn; _pktrackOn = pktrackOn;
             if (uiThin != _uiThin) { _uiThin = uiThin; mvChanged = true; Plugin.L.LogInfo("In-FM (lab): thin header " + (uiThin ? "on" : "off") + "."); }
-            fmBottom = false;   // fb-off-v1 (jacob 12-22 KST): FM 하단 바 자동 숨김 removed in 7, old 'hidebottom' / ui.bottom ignored
             if (fmBottom != _fmBottomOn) { _fmBottomOn = fmBottom; if (!fmBottom) ShowFmBottom("setting off"); Plugin.L.LogInfo("In-FM: FM card bar " + (fmBottom ? "hidden (bottom edge shows it)" : "shown") + "."); }
             if (uiHover != _uiHover) { _uiHover = uiHover; _hovAt = 0; Plugin.L.LogInfo("In-FM (lab): –/× " + (uiHover ? "on hover only" : "always shown") + "."); }
             if (mvChanged) ResetInFmMoveViews();
