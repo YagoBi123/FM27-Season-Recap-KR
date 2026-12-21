@@ -45,7 +45,7 @@
     const names={board:'우리 보드',pool:'전체 후보 '+M.list.length,kw:'조건으로 찾기',rec:'말로 찾기',sim:'닮은 선수',
       world:'전체 선수 훑기',follow:'계속 지켜보기'+(state.fwNew?' +'+e(state.fwNew):''),timing:'계약 시점',blind:'이름 가리고 비교'};
     const links=keys=>keys.map(k=>tabBtn(k,names[k]||sub[k],k===tab)).join('');
-    const navigation=[['today','오늘'],['rank','자리별 추천'],['kw','찾기'],['board','내 명단 <small>'+count+'</small>'],['cmp','선수 비교']];
+    const navigation=[['today','오늘'],['rank','자리별 추천'],['kw','찾기'],['board','내 명단 <small>'+count+'</small>']];   // 선수 비교 = 방 탭 (이적시장 › ⚖️ 선수 비교) 하나만
     const menu=navigation.map(([k,t])=>tabBtn(k,t,tab===k||(k==='kw'&&isFind)||(k==='board'&&list.includes(tab)))).join('');
     const details=`<div class="ez-meta">${date(d.gameDate)}　·　${FO==='lab'?e(LC?.name||LC?.form):FO==='auto'?'실전 전술 '+e(d.formation):e(FO)}　·　남은 주급 ${valid(d.market?.wageLeft)}
         ${action('guide','처음 사용 안내')}${action('how','이적시장 안내')}</div>

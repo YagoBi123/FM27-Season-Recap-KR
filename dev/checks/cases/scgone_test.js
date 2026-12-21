@@ -57,7 +57,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   await scout(pg, STK, 'now');
   const N0 = await listNames(pg);
   ok('day 1: Mid Two + Search Guy recommended', N0.includes('Mid Two') && N0.includes('Search Guy'), N0.join(','));
-  ok('day 1: no ✈️ chip, 🔄 새로고침 button beside the date', await pg.evaluate(() => !document.querySelector('#view-scout .sc-gone') && !!document.querySelector('#view-scout .sc-ctx [data-scfresh]')), '');
+  ok('day 1: no ✈️ chip, 🔄 후보 다시 읽기 button in the scouting header', await pg.evaluate(() => !document.querySelector('#view-scout .sc-gone') && !!document.querySelector('#view-scout [data-scfresh]')), '');
   await sleep(600);   // mod-pool writes its record
   // day 2: Mid Two shows a new club in FM's list, Search Guy left FM's search screen (kept 7 days), Pricey Star signed elsewhere by FM news
   const S2 = SCO.map(x => Object.assign({}, x)); S2.find(x => x.name === 'Mid Two').club = '다른 FC';
