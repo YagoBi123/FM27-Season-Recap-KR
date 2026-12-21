@@ -220,3 +220,8 @@ body.v6 #view-leaders .d-rank tbody td.d-missing{color:var(--sub);font-size:.86e
  .d642 .d-rank .d-line :is(.face,img){width:1.48em;height:1.48em}
 }
 @media(max-width:870px){.d642 .d-detail{display:grid}.d642 .d-lead{flex-basis:17em}}
+
+/* stv-cols-v1: few metric columns must not stretch into one huge bar column */
+.d642 .d-rank table.d-few{table-layout:fixed;width:100%}
+.d642 .d-rank table.d-few th:nth-child(n+2):nth-child(-n+3){width:auto}
+.d642 .d-rank table.d-few th:nth-child(n+4){width:8.5em}

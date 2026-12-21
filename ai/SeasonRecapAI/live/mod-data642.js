@@ -174,7 +174,9 @@
       <input type="search" aria-label="선수 찾기" placeholder="선수 찾기" value="${e(q.query)}"></div>`;
     const cols=[['rank','순위'],['name','선수'],['team','구단']];
     if(positions)cols.push(['pos','포지션']);
-    boards.forEach((x,j)=>cols.push([String(j),x.short]));
+    /* stv-cols-v1: only metric columns that have a value on this page (plus the ranked/sorted one), so the table is not a wall of — */
+    const vis=boards.map((_,j)=>j).filter(j=>j===ci || by===String(j) || shown.some(p=>p.vs[j]));
+    vis.forEach(j=>cols.push([String(j),boards[j].short]));
     const head=cols.map(([k,t])=>`<th scope="col" ${by===k?'aria-sort="'+(dir===1?'ascending':'descending')+'"':''}>
       <button data-dsort="${k}" title="${e(boards[k]?.title||t)}">${e(t)}${by===k?(dir===1?' ↑':' ↓'):''}</button></th>`).join('');
     const cell=(k,v)=>`<td${by===k?' class="d-sorted"':''}>${v}</td>`;
@@ -186,10 +188,10 @@
     }
     const body=shown.map(p=>`<tr class="${p.mine?'is-own':''}" data-pick="${p.idInTable}" aria-selected="${pick===p}">
       ${cell('rank',p.vs[ci]?.rank??'—')}${cell('name',`<button data-pick="${p.idInTable}">${name(p)}</button>`)}${cell('team',club(p))}
-      ${positions?cell('pos',e(p.pos||'—')):''}${boards.map((_,j)=>metric(p.vs[j],j)).join('')}</tr>`).join('');
+      ${positions?cell('pos',e(p.pos||'—')):''}${vis.map(j=>metric(p.vs[j],j)).join('')}</tr>`).join('');
     const step=(n,t,off)=>`<button data-dpage="${n}" ${off?'disabled':''}>${t}</button>`;
     const rank=`<article class="d-panel d-rank">${ctrl}<div class="d-body">
-      ${body?`<table aria-label="리그 개인 기록" style="--n:${boards.length};--fixed:${positions?32:26}em">
+      ${body?`<table aria-label="리그 개인 기록"${vis.length<=4?' class="d-few"':''} style="--n:${vis.length};--fixed:${positions?32:26}em">
         <thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`:hint('조건에 맞는 선수가 없습니다.')}
       </div><footer>${label(c.short+' 기준 순위　·　— 순위 자료 없음')}
       ${pages>1?`<span>${step(page-1,'이전',!page)}　${page+1} / ${pages}　${step(page+1,'다음',page+1>=pages)}</span>`:''}</footer></article>`;
