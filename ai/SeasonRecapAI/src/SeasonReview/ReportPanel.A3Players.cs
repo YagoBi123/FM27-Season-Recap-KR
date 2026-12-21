@@ -296,7 +296,7 @@ namespace SeasonReview
 
             var card = RxCard(host, title);
             if (RxHasDetail("lineup")) RxAction(card, () => RxDetail("lineup"));
-            float height = lines.Max(t => t.Length) == 5 ? 36f : 40f;
+            float height = lines.Max(t => t.Length) == 5 ? 44f : 48f;   // xi-ring-a3: ring face + name line + badge line
             var field = RxLine(card, Math.Max(4, lines.Max(t => t.Length)) * height);
             for (int i = 0; i < lines.Length; i++)
             {
@@ -316,19 +316,90 @@ namespace SeasonReview
                     strip.style.backgroundColor = new StyleColor(p != null && _rcxPlayer == p ?
                         Color.Lerp(RxSurface.TitleBg, SeasonGold, .14f) : RxSurface.TitleBg);
                     strip.style.marginRight = new StyleLength(RxUnit(3f));
-                    A3PlayerFace(strip, p, 24f, spot.Portrait, spot.Number, spot.Name);
+                    strip.style.paddingLeft = new StyleLength(RxUnit(3f));
+                    // xi-ring-a3 (jacob 12-22 KST 시안 C + B, PC 2560 check: names cut, words instead of icons): photo inside the
+                    // rating ring, the name gets its own line (surname only), then ⚽ goals · 👟 assists badges and the rating pill.
+                    double rv = p != null && RecapRcx.PlayerPage.Rated(p) ? p.AverageRating :
+                        double.TryParse(spot.Rating?.Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out double sv) ? sv : 0.0;
+                    int tier = RxRingTier(rv, p != null && p == Rx.Players.Mvp);
+                    var ring = new VisualElement();
+                    float ringSide = RxUnit(38f);
+                    ring.style.width = ring.style.height = new StyleLength(ringSide);
+                    ring.style.flexShrink = new StyleFloat(0f);
+                    ring.style.alignItems = new StyleEnum<Align>(Align.Center);
+                    ring.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
+                    ring.style.marginRight = new StyleLength(RxUnit(5f));
+                    var ringTex = RxRingTexture(rv, tier);
+                    if (ringTex != null) SetPicture(ring, ringTex);
+                    else
+                    {
+                        ring.style.borderTopWidth = ring.style.borderBottomWidth = ring.style.borderLeftWidth = ring.style.borderRightWidth = new StyleFloat(RxUnit(3f));
+                        ring.style.borderTopColor = ring.style.borderBottomColor = ring.style.borderLeftColor = ring.style.borderRightColor = new StyleColor(RxRingInk[tier]);
+                        RxRound(ring, ringSide / 2f);
+                    }
+                    strip.Add(ring);
+                    var clip = new VisualElement();
+                    clip.style.width = clip.style.height = new StyleLength(RxUnit(30f));
+                    clip.style.overflow = new StyleEnum<Overflow>(Overflow.Hidden);
+                    clip.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+                    RxRound(clip, RxUnit(15f));
+                    ring.Add(clip);
+                    A3PlayerFace(clip, p, 30f, spot.Portrait, spot.Number, spot.Name);
+                    if (clip.childCount > 0) clip[0].style.marginRight = new StyleLength(0f);
                     var text = RxStack(strip);
-                    var top = RxLine(text, 17f);
-                    RxLabel(top, spot.Name, 14f, TextColor, true);
+                    RxLabel(RxLine(text, 18f), A3ShortName(spot.Name), 14f, TextColor, true);
+                    var marks = RxLine(text, 19f);
+                    RxXiMini(marks, spot.Goals, true);
+                    RxXiMini(marks, spot.Assists, false);
                     if (Rating(spot) is string score)
                     {
-                        var tag = RxLabel(top, score, 14f, SeasonGold, true, 0f, true);
-                        tag.style.backgroundColor = new StyleColor(Color.Lerp(RxSurface.TitleBg, SeasonGold, .10f));
+                        var pill = RxXiPill(marks, score + (tier == 5 ? "★" : ""), RxRingInk[tier], new Color(.05f, .1f, .06f), 12f, 17f, 30f);
+                        pill.style.marginLeft = new StyleLength(StyleKeyword.Auto);
+                        pill.style.marginRight = new StyleLength(RxUnit(3f));
                     }
-                    RxLabel(RxLine(text, 16f), $"{spot.Goals}골  {spot.Assists}도움", 14f, DimColor);
                     if (p != null) RxAction(strip, () => A3ChooseProfile(p));
                 }
             }
+        }
+
+        // xi-ring-a3: surname only on the small tiles (Korean or one-word names stay whole) so names stop being cut.
+        private static string A3ShortName(string name)
+        {
+            var n = (name ?? "").Trim();
+            if (n.Length == 0 || n.Any(c => c >= '\uAC00' && c <= '\uD7A3')) return n;
+            var parts = n.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            return parts.Length > 1 ? parts[parts.Length - 1] : n;
+        }
+
+        // xi-ring-a3: a small badge = ball + goals (white) or assists + boot (blue); 0 stays, dimmed. Words only if an icon can't be made.
+        private void RxXiMini(VisualElement parent, int n, bool goals)
+        {
+            var ink = goals ? new Color(.07f, .07f, .07f) : new Color(.02f, .09f, .17f);
+            var b = new VisualElement();
+            b.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+            b.style.alignItems = new StyleEnum<Align>(Align.Center);
+            b.style.flexShrink = new StyleFloat(0f);
+            b.style.height = new StyleLength(RxUnit(17f));
+            b.style.paddingLeft = b.style.paddingRight = new StyleLength(RxUnit(4f));
+            b.style.marginRight = new StyleLength(RxUnit(4f));
+            b.style.backgroundColor = new StyleColor(goals ? Color.white : new Color(.35f, .66f, 1f));
+            RxRound(b, RxUnit(8.5f));
+            if (n == 0) b.style.opacity = new StyleFloat(.4f);
+            parent.Add(b);
+            var icon = RxXiIcon(goals);
+            VisualElement pic = null;
+            if (icon != null)
+            {
+                pic = new VisualElement();
+                pic.style.width = pic.style.height = new StyleLength(RxUnit(goals ? 11f : 13f));
+                pic.style.flexShrink = new StyleFloat(0f);
+                SetPicture(pic, icon);
+            }
+            if (goals && pic != null) { pic.style.marginRight = new StyleLength(RxUnit(2f)); b.Add(pic); }
+            var num = RxLabel(b, n.ToString(CultureInfo.InvariantCulture) + (pic == null ? (goals ? "골" : "도움") : ""), 12f, ink, true, 0f);
+            num.style.paddingTop = num.style.paddingBottom = num.style.paddingLeft = num.style.paddingRight = new StyleLength(0f);
+            num.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
+            if (!goals && pic != null) { pic.style.marginLeft = new StyleLength(RxUnit(2f)); b.Add(pic); }
         }
 
         private void A3PlayerSummary(VisualElement host, IReadOnlyList<PlayerSeason> squad, PlayerSeason selected)
