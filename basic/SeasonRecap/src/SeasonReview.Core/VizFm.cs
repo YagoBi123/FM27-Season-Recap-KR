@@ -281,7 +281,10 @@ namespace SeasonReview
         private static string Summary(Zones z, int? total) => (z == null ? "-:-" : z.Rows + ":" + z.Total) + "/" + (total?.ToString() ?? "-");
         private static bool Complete(Zones z, int? total) => z != null && (z.Rows == ShotZones.Length || z.Total == total.GetValueOrDefault(-1));
         private static bool Valid(Zones z, int? total) => z != null && (z.Total > 0 || total == 0)
-            && (!total.HasValue || (z.Total <= total.Value && (z.Rows < ShotZones.Length || z.Total == total.Value)));
+            && (!total.HasValue || (z.Total <= total.Value && (z.Rows < ShotZones.Length || z.Total == total.Value
+                // zone-gap-v1 (PC 36bfab88: opp 구역 15 vs 슈팅 16): FM leaves a shot or two out of its 13 zones (e.g. a penalty).
+                // A full read that is only a little short is kept; the page shows '구역 15/16'.
+                || total.Value - z.Total <= Math.Max(2, total.Value / 7))));
         private static Zones Choose(List<Zones> reads, int? total, out long? rejected)
         {
             Zones best = null;

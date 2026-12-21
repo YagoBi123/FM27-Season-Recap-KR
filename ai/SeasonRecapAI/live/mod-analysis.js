@@ -95,7 +95,12 @@
     // an-club-v1 (블랙번 사우샘프턴전 리포트: '지난 맞대결 4-1' was a Birmingham game of the same career): only this match's club's records
     var ourOf = function (x) { var mh = x.mineHome != null ? !!x.mineHome : x.home === d.club; return String((mh ? x.home : x.away) || ''); }, rc = ourOf(r);
     var L = archive(d).filter(function (x) { return x && (!rc || ourOf(x) === rc); }), V = vsSeason(d, r, L), P = spells(d, r), F = factors(d, r), H = meetings(d, r, L), FL = formLine(d, r, L), s = sc(d, r);
-    var report = Y.state.view === 'game' && !r.live && r.date && !Y.matchOn?.() ? Y.modPiece('shot642','legacy',[d,r,true]) : '';
+    var post = Y.state.view === 'game' && !r.live && r.date && !Y.matchOn?.();
+    // map-in-analysis-v1 (PC 36bfab88: 패스 연결 only in the FT popup): the 🗺️ 경기 지도 card (패스 연결 · 슈팅 tabs) sits in 경기 분석 too.
+    // When its 슈팅 tab has the 2D shot list it already carries the FM zones, so the zone-only card is not shown twice.
+    var vrec = null; try { vrec = post && Y.mods.viz && Y.mods.viz.rec ? Y.mods.viz.rec(d, r.id) : null; } catch (e) { vrec = null; }
+    var map = post ? Y.modPiece('viz', 'report', [d, r, '']) : '';
+    var report = (post && !(vrec && vrec.shotList && vrec.shotList.length) ? Y.modPiece('shot642','legacy',[d,r,true]) : '') + map;
     if (!V.rows.length && !P && !F.length && !H.length && !(Y.mods.ai && Y.mods.ai.on(d))) return report;
     var out = '<div class="mtc-review an"><h4>🔬 분석실<small>이 경기만이 아니라 시즌 전체와 견줘 봐요</small></h4>';
     try { if (Y.mods.ai && Y.mods.ai.analysis) out += Y.mods.ai.analysis(d, r, { F: F, V: V, P: P, H: H }); } catch (e) { } // v5.18: the AI analyst
