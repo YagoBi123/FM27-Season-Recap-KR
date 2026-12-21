@@ -206,9 +206,21 @@ namespace SeasonReview
         /// <param name="table">v5.19.7: false = leave out the live league table and the other scores (Yagobi's 경기 중 성능 setting).</param>
         /// <param name="cup">ft-cup-v3 (PC 2bac4658: cup day 'scores seen max 0'): the league's LatestScoresFixtures is empty on a cup day,
         /// so the live match's own competition list is asked too, only while the league list came back empty.</param>
-        public static Spec BuildLiveMatch(bool table = true, bool livep = true, bool cup = false)
+        public static Spec BuildLiveMatch(bool table = true, bool livep = true, bool cup = false, bool currentOnly = false)
         {
-            var spec = new Spec().Value("CurrentGameDate", Team + ".Name", Division + ".Name", "IsDuringMatch", "IsViewingMatch", "MatchTime");
+            // As in AI, these plans are immutable. Do not cache game data or handles here.
+            int slot = (table ? 1 : 0) | (livep ? 2 : 0) | (table && cup ? 4 : 0) | (currentOnly ? 8 : 0);
+            return LivePlans[slot] ??= MakeLiveMatch(table, livep, cup, currentOnly);
+        }
+
+        private static readonly Spec[] LivePlans = new Spec[16];
+
+        private static Spec MakeLiveMatch(bool table, bool livep, bool cup, bool currentOnly)
+        {
+            // Two waves of missing values at the general 240-frame deadline can occupy
+            // this reader for seconds. Keep extra grace for the recovery/first plan.
+            var spec = new Spec { RequestFrames = currentOnly ? 12 : 32 }
+                .Value("CurrentGameDate", Team + ".Name", Division + ".Name", "IsDuringMatch", "IsViewingMatch", "MatchTime");
             var row = new Spec().Value("Team.Name", "Team.Club.UniqueId", "TablePosition", "LeagueGamesPlayed", "LeagueGamesWon", "LeagueGamesDrawn",
                 "LeagueGamesLost", "LeagueGoalsFor", "LeagueGoalsAgainst", "LeaguePoints", "LeagueTableArrowState", "IsRisingUpTable", "IsFallingDownTable");
             if (table) spec.List(Division + ".CurrentLiveTableStages", new Spec().Context("LeagueTableType", 0).Value("IsLeagueStage")
@@ -240,6 +252,9 @@ namespace SeasonReview
             // (LiveMatch.WantLiveP, ≥25 s apart); the reads in between lay the last values over the men (LiveMatch.CondCache).
             if (livep) spec.Global("Match", new Spec()
                 .List("MatchPlayers", mp, 48, MatchLiveAll), MatchView + MatchLiveP);
+            // Only while a fresh, identified Match view is supplying both sides.
+            // Keep both incident lists here to reconcile VAR, cards and substitutions.
+            if (currentOnly) return spec;
             spec.Object(Team + ".NextFixture", MatchDetail(), MatchNext);
             spec.Object(Team + ".NextFixture", MatchAwaySide(), MatchNext + MatchAwayKey);
             spec.Object(Team + ".LastFixture", MatchDetail(), MatchLast);
@@ -263,15 +278,33 @@ namespace SeasonReview
 
         /// <summary>
         /// v5.13.1: the one-second look at the running match: clock, score, what is on screen and the team numbers.
-        /// No players, no tables (those come with the ten-second read). Unanswered values are dropped after 40 frames.
+        /// Ratings and condition remain on their own cadence. Incident rows ride a score-change tick only.
         /// </summary>
-        public static Spec BuildMatchTick(bool players = false, bool cond = true)
+        public static Spec BuildMatchTick(bool players = false, bool cond = true, bool incidents = false)
         {
-            var spec = new Spec { RequestFrames = 40 }
+            int slot = (players ? cond ? 2 : 1 : 0) + (incidents ? 3 : 0);
+            return ShortPlans.Ticks[slot] ??= MakeTick(players, cond, incidents);
+        }
+
+        // Shared read-only query plans. No results, FM object references or clocks belong here.
+        private static class ShortPlans
+        {
+            internal static readonly Spec[] Ticks = new Spec[6];
+            internal static readonly Spec Flags = MakeFlags();
+        }
+
+        private static Spec MakeTick(bool players, bool cond, bool incidents)
+        {
+            var spec = new Spec { RequestFrames = 12 }
             .Global("Match", new Spec().Context("isHomeTeam", true).Value("FixtureDate", "HomeTeam.Name", "AwayTeam.Name", "HasResult", "IsLiveMatch",
                 "MatchIsLive", "MatchTime", "MatchHomeScore", "MatchAwayScore", "HomeScore", "AwayScore", "MatchStatePeriod",
                 "IsInOverview", "MatchHighlightVisibility", "MatchIsInReplay", "IsPlaying", "MatchIsCommentaryOnly", "MatchEventBannerVisibility", "Stats"), MatchView)
             .Global("Match", new Spec().Context("isHomeTeam", false).Value("HasResult", "Stats"), MatchView + MatchAwayKey);
+            if (incidents)
+            {
+                AddIncidents(spec.Globals[0].Item, true, MatchPlayersHome);
+                AddIncidents(spec.Globals[1].Item, false, MatchPlayersAway);
+            }
             // pp-fast-v1 (jacob 12-13 23:22 KST: the 선수 기록 판 ran up to 15 s behind FM's own bar · '부담이 안가는 한에서 최대한 자주'): every few
             // ticks (LiveMatch.WantTickPlayers) the men on the pitch with their rating only (2 values a row) and FM's both-teams match list with
             // the live condition only. The full read no longer asks that list for the condition (it keeps it for the body word, ≥30 s apart).
@@ -287,10 +320,11 @@ namespace SeasonReview
         public const string TickHome = ".TkH", TickAway = ".TkA", TickCond = ".TkC", TickMen = "Men";
 
         /// <summary>v5.18.6: the match screen's flags alone, read five times a second for the FM/Yagobi window switch.</summary>
-        public static Spec BuildMatchFlags() => new Spec { RequestFrames = 20 }
+        public static Spec BuildMatchFlags() => ShortPlans.Flags;
+        private static Spec MakeFlags() => new Spec { RequestFrames = 8 }
             .Global("Match", new Spec().Context("isHomeTeam", true).Value("MatchTime", "IsInOverview", "MatchHighlightVisibility",
                 "MatchIsInReplay", "IsPlaying", "MatchIsCommentaryOnly", "MatchEventBannerVisibility", "MatchCurrentTimeSlice", "MatchMaximumTimeSlice",
-                "MatchHomeScore", "MatchAwayScore"), MatchFlags);   // goal-now-v2: the score rides along, so a goal is caught within one flags read
+                "MatchHomeScore", "MatchAwayScore", "MatchStatePeriod", "FixtureDate", "HomeTeam.Name", "AwayTeam.Name"), MatchFlags);   // goal-now-v2: the score rides along, so a goal is caught within one flags read
         public const string MatchFlags = "MatchFlags";
 
         public const string MatchNext = "MatchNext", MatchLast = "MatchLast", MatchView = "MatchView";
@@ -451,12 +485,18 @@ namespace SeasonReview
 
         private static Spec MatchSide(Spec spec, bool home, string statsKey, string playersKey)
         {
-            return spec.Context("isHomeTeam", home)
+            spec.Context("isHomeTeam", home)
                 // "Stats" is one small record (name -> number) handed over in one piece: asked for as a value, the reader
                 // flattens it into "Stats.TotalShots" and so on (seen in the real game: it cannot be listed).
                 .Value("Stats")
                 .List("PlayerMatchStatsOnPitch", new Spec().Context("isHomeTeam", home).Value(MatchPlayerAll()), 14, playersKey)
-                .List("PlayerMatchStats", new Spec().Context("isHomeTeam", home).Value(MatchPlayerAll()), 24, playersKey + MatchPlayersFull)
+                .List("PlayerMatchStats", new Spec().Context("isHomeTeam", home).Value(MatchPlayerAll()), 24, playersKey + MatchPlayersFull);
+            return AddIncidents(spec, home, playersKey);
+        }
+
+        private static Spec AddIncidents(Spec spec, bool home, string playersKey)
+        {
+            return spec
                 // The match's events. ("TeamIncidents" and the match's own player lists were tried in the real game: the first is
                 // always empty and the second has no minutes on/off or body language; the player list is asked again below for its live condition.)
                 .Context("ShowAllEventTypes", true)

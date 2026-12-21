@@ -18,7 +18,7 @@ namespace SeasonReview
     /// refresh publish here; the local server only hands out what was published. Nothing here
     /// touches the game or Unity, and nothing throws to the caller.
     /// </summary>
-    internal static class LiveHub
+    internal static partial class LiveHub
     {
         private static readonly object Gate = new();
         // Guarded by Gate, like _json. No reference to a live game object.
@@ -244,6 +244,8 @@ namespace SeasonReview
             lock (Gate)
             {
                 if (DateTime.UtcNow - _clientSeen > TimeSpan.FromSeconds(90) || _json == null) return false;
+                if (gameDate is DateTime changed && _gameDate is DateTime oldDay && changed.Date != oldDay.Date &&
+                    DateTime.UtcNow - _refreshStarted >= TimeSpan.FromSeconds(1)) return true;
                 if (DateTime.UtcNow - _refreshStarted < TimeSpan.FromSeconds(20)) return false;
                 if (DateTime.UtcNow - _statsStarted < TimeSpan.FromSeconds(60)) return false;
                 if (_statsRequested || _statsJson == null || LeagueForm.WantsFixtures) return true;
@@ -328,8 +330,8 @@ namespace SeasonReview
         /// </summary>
         public static void GameEvent(bool matchEnded)
         {
-            if (matchEnded) { _refreshRequested = true; _statsRequested = true; }
-            else _eventRequested = true;
+            // A whistle requests the compact calendar, not every league's player board.
+            _eventRequested = true;
         }
         private static volatile bool _eventRequested;
         /// <summary>A read the person asked for is still waiting.</summary>
@@ -391,6 +393,23 @@ namespace SeasonReview
 
         internal static volatile SeasonData LastSeasonData;
         private static string _lastWho;
+        // speed1-ft. A detached, confirmed result is valid only for this save and play.
+        private static string _whistleWho;
+        private static LiveMatch.Detail _whistleResult;
+        private static long _whistleAt;
+        internal static LiveMatch.Detail WhistleResult
+        {
+            get
+            {
+                lock (Gate)
+                {
+                    var m = _whistleResult;
+                    return m != null && _lastWho == _whistleWho && Environment.TickCount64 - _whistleAt < 30000 &&
+                        m.gcRun == LiveMatch.GcRun(m.date, m.home, m.away) ? m : null;
+                }
+            }
+            set { lock (Gate) { _whistleWho = _lastWho; _whistleAt = Environment.TickCount64; _whistleResult = value; } }
+        }
         private static int _lastPlayed, _shortReads;
 
         /// <summary>Takes a finished read. The full report page is rendered in the background.</summary>
@@ -1612,7 +1631,7 @@ namespace SeasonReview
     }
 
     /// <summary>The dashboard's data, as JSON. Field names are short and stable: the page reads them.</summary>
-    internal static class LiveSnapshot
+    internal static partial class LiveSnapshot
     {
         private static readonly JsonSerializerOptions Options = new()
         {
@@ -2138,38 +2157,7 @@ namespace SeasonReview
                 if (d.GameAwardTeams.Count > 0) snap.gameTeams = d.GameAwardTeams.Take(6).Select(t => Team(t.Name, t.Period, t.Players)).ToList();
             });
             Try(() => BuildTable(d, snap));
-            Try(() =>
-            {
-                foreach (var m in competitive.Where(m => m.Date != null).OrderByDescending(m => m.Date).Take(8)) snap.recent.Add(GameOf(m, true));
-                foreach (var m in d.Upcoming.Where(m => m.Date != null).OrderBy(m => m.Date).Take(8))
-                {
-                    var game = GameOf(m, false);
-                    // This season's earlier meetings with the same opponent (head to head).
-                    var met = competitive.Where(x => x.Opponent == m.Opponent && x.Date != null).OrderBy(x => x.Date).ToList();
-                    if (met.Count > 0)
-                        game.meetings = met.Select(x => new Meet { date = Day(x.Date), res = Res(x), gf = x.GoalsFor, ga = x.GoalsAgainst, home = x.Home }).ToList();
-                    snap.next.Add(game);
-                }
-                // mid-day-v1: our next match day (competitive or friendly), for the in-game panel not to open on it
-                try { var nd = d.Upcoming.Where(m => m.Date != null).Select(m => m.Date.Value.Date).Concat(d.NextFriendly?.Date is DateTime fd ? new[] { fd.Date } : new DateTime[0]).DefaultIfEmpty(DateTime.MinValue).Min(); LiveHub.SetNextMatchDay(nd); } catch (Exception) { }
-                if (d.NextFriendly?.Date != null) { var fg = GameOf(d.NextFriendly, false); fg.friendly = true; snap.nextFriendly = fg; }
-                var fr = d.Matches.Where(m => m.Friendly && m.Date != null).OrderByDescending(m => m.Date).Take(8).Select(m => GameOf(m, true))
-                    .Concat(d.UpcomingFriendlies.Where(m => m.Date != null).Select(m => GameOf(m, false))).OrderBy(g => g.date).ToList();
-                if (fr.Count > 0) { fr.ForEach(g => g.friendly = true); snap.friendlies = fr; }
-            });
-            Try(() =>
-            {
-                // qol-cal-v1: every competitive match of the season, played and still to come (one small row each)
-                var fx = competitive.Where(m => m.Date != null).Select(m => new Fx { d = Day(m.Date), c = m.Competition, s = m.Stage, o = m.Opponent, h = m.Home, l = m.League, r = Res(m), gf = m.GoalsFor, ga = m.GoalsAgainst })
-                    .Concat(d.Upcoming.Where(m => m.Date != null).Select(m => new Fx { d = Day(m.Date), c = m.Competition, s = m.Stage, o = m.Opponent, h = m.Home, l = m.League }))
-                    .OrderBy(x => x.d, StringComparer.Ordinal).Take(90).ToList();
-                if (fx.Count > 0) snap.fixtures = fx;
-            });
-            Try(() =>
-            {
-                foreach (var g in snap.recent.Concat(snap.next))
-                    if (g.opp != null && d.TeamIds.TryGetValue(g.opp, out var oppId)) g.logo = oppId;
-            });
+            BuildCalendar(d, snap, competitive, true);
             snap.media = d.MediaPrediction;
             Try(() =>
             {
@@ -2261,6 +2249,42 @@ namespace SeasonReview
             try { part(); } catch (Exception) { /* one part missing never loses the rest */ }
         }
 
+        private static void BuildCalendar(SeasonData d, Snap snap, List<MatchResult> competitive, bool publishNext)
+        {
+            Try(() =>
+            {
+                foreach (var m in competitive.Where(m => m.Date != null).OrderByDescending(m => m.Date).Take(8)) snap.recent.Add(GameOf(m, true));
+                foreach (var m in d.Upcoming.Where(m => m.Date != null).OrderBy(m => m.Date).Take(8))
+                {
+                    var game = GameOf(m, false);
+                    // This season's earlier meetings with the same opponent (head to head).
+                    var met = competitive.Where(x => x.Opponent == m.Opponent && x.Date != null).OrderBy(x => x.Date).ToList();
+                    if (met.Count > 0)
+                        game.meetings = met.Select(x => new Meet { date = Day(x.Date), res = Res(x), gf = x.GoalsFor, ga = x.GoalsAgainst, home = x.Home }).ToList();
+                    snap.next.Add(game);
+                }
+                // mid-day-v1: our next match day (competitive or friendly), for the in-game panel not to open on it
+                if (publishNext) try { var nd = d.Upcoming.Where(m => m.Date != null).Select(m => m.Date.Value.Date).Concat(d.NextFriendly?.Date is DateTime fd ? new[] { fd.Date } : new DateTime[0]).DefaultIfEmpty(DateTime.MinValue).Min(); LiveHub.SetNextMatchDay(nd); } catch (Exception) { }
+                if (d.NextFriendly?.Date != null) { var fg = GameOf(d.NextFriendly, false); fg.friendly = true; snap.nextFriendly = fg; }
+                var fr = d.Matches.Where(m => m.Friendly && m.Date != null).OrderByDescending(m => m.Date).Take(8).Select(m => GameOf(m, true))
+                    .Concat(d.UpcomingFriendlies.Where(m => m.Date != null).Select(m => GameOf(m, false))).OrderBy(g => g.date).ToList();
+                if (fr.Count > 0) { fr.ForEach(g => g.friendly = true); snap.friendlies = fr; }
+            });
+            Try(() =>
+            {
+                // qol-cal-v1: every competitive match of the season, played and still to come (one small row each)
+                var fx = competitive.Where(m => m.Date != null).Select(m => new Fx { d = Day(m.Date), c = m.Competition, s = m.Stage, o = m.Opponent, h = m.Home, l = m.League, r = Res(m), gf = m.GoalsFor, ga = m.GoalsAgainst })
+                    .Concat(d.Upcoming.Where(m => m.Date != null).Select(m => new Fx { d = Day(m.Date), c = m.Competition, s = m.Stage, o = m.Opponent, h = m.Home, l = m.League }))
+                    .OrderBy(x => x.d, StringComparer.Ordinal).Take(90).ToList();
+                if (fx.Count > 0) snap.fixtures = fx;
+            });
+            Try(() =>
+            {
+                foreach (var g in snap.recent.Concat(snap.next))
+                    if (g.opp != null && d.TeamIds.TryGetValue(g.opp, out var oppId)) g.logo = oppId;
+            });
+        }
+
         private static Game GameOf(MatchResult m, bool played) => new()
         {
             date = Day(m.Date), comp = m.Competition, opp = m.Opponent, stage = m.Stage, home = m.Home, league = m.League,
@@ -2302,10 +2326,16 @@ namespace SeasonReview
             return s;
         }
 
-        private static void BuildTable(SeasonData d, Snap snap)
+        private static void BuildTable(SeasonData d, Snap snap, List<Row> cached = null)
         {
-            var forms = LeagueForm.Update(d);
-            try { var rf = LeagueForm.Round; if (rf != null && rf.Count > 0) snap.roundFx = rf; } catch (Exception) { }
+            var forms = cached == null ? LeagueForm.Update(d) : new Dictionary<string, string>(StringComparer.Ordinal);
+            if (cached != null)
+            {
+                foreach (var row in cached)
+                    if (row.team != null && row.form != null && d.Standings.Any(x => x.Team == row.team && x.Record?.Played == row.played))
+                        forms[row.team] = row.form;
+            }
+            if (cached == null) try { var rf = LeagueForm.Round; if (rf != null && rf.Count > 0) snap.roundFx = rf; } catch (Exception) { }
             // Our own results come from our fixtures: exact and in order.
             string ours = new string(d.Matches.Where(m => m.League && !m.Friendly && !m.PlayOff).OrderBy(m => m.Date ?? DateTime.MaxValue)
                 .Select(m => m.Outcome).ToArray());
@@ -2313,7 +2343,7 @@ namespace SeasonReview
             // fixture list (read when the table moves on) seeds the book exactly; the game's league form value fills a
             // team the book does not know well enough yet. The all-competitions form is no longer mixed in: it was
             // only answered for a few teams, and it counted cup games beside league ones.
-            var gameForms = GameForms(d, d.TeamFormRaw, ours, "league");
+            var gameForms = cached == null ? GameForms(d, d.TeamFormRaw, ours, "league") : null;
             if (gameForms != null)
                 foreach (var g in gameForms)
                     if (!forms.TryGetValue(g.Key, out var have) || (have ?? "").Length < Math.Min(5, g.Value.Length)) forms[g.Key] = g.Value;
@@ -2335,7 +2365,7 @@ namespace SeasonReview
                 string form = added.mine ? ours : row.Team != null && forms.TryGetValue(row.Team, out var known) ? known : null;
                 if (!string.IsNullOrEmpty(form)) added.form = form.Length > 5 ? form.Substring(form.Length - 5) : form;
             }
-            RunInRanks(d, snap.table);
+            if (cached == null) RunInRanks(d, snap.table);
         }
 
         // N3. The fixture walk already required for form is the only source of other teams' schedules.

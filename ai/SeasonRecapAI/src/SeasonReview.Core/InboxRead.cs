@@ -38,6 +38,18 @@ namespace SeasonReview
             }
         }
 
+        // Coalesce on a new in-game day even if the previous day was just read.
+        // This is an automatic read. Never turn it into Open or override a force.
+        internal static void AskDay()
+        {
+            lock (Gate)
+            {
+                if (_pending || LiveMatch.LiveNow) return;
+                _pending = true;
+                _asked = DateTime.UtcNow;
+            }
+        }
+
         public static bool Take(bool allowAuto = true)
         {
             lock (Gate)

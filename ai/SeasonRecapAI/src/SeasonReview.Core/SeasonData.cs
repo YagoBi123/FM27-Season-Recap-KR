@@ -497,7 +497,7 @@ namespace SeasonReview
         /// (as happened right after the season ended: the game had moved on to the next
         /// season's table), the record is calculated from the club's league results instead.
         /// </summary>
-        private static void BuildLeague(GameRecord r, SeasonData data, Action<string> warn)
+        internal static void BuildLeague(GameRecord r, SeasonData data, Action<string> warn)
         {
             var leagueMatches = data.Matches.Where(m => m.League).ToList();
 
@@ -769,7 +769,7 @@ namespace SeasonReview
             return cands[0].Name;
         }
 
-        private static void BuildMatches(GameRecord r, SeasonData data)
+        internal static void BuildMatches(GameRecord r, SeasonData data)
         {
             var fixtures = Nested(r, SeasonSpec.Fixtures, SeasonSpec.Fixtures);
             if (fixtures.Count == 0) throw new InvalidOperationException("fixture list empty");
@@ -950,7 +950,7 @@ namespace SeasonReview
         /// <summary>The v5.0 player values: position, role, height, scouting notes, home-grown status, loan and morale.</summary>
 
         /// <summary>A shown percentage ("92%", 92, 0.92 or the game's 0-10000 scale) as 0-100; null when unreadable.</summary>
-        private static int? Percent(string raw)
+        internal static int? Percent(string raw)
         {
             if (string.IsNullOrWhiteSpace(raw)) return null;
             var m = System.Text.RegularExpressions.Regex.Match(raw, @"-?\d+(?:[.,]\d+)?");
