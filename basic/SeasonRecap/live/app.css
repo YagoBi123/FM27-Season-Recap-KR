@@ -12433,6 +12433,25 @@ body.v6 .gx.gx-next > .gx-v.gxp { display:block !important; margin-top:14px }
 .mx-pitch.xi6 .mx-p.star .mx-t { border-top-color: var(--uic3_16_1, #f2b134); background: rgba(var(--uin10r, 40, 30, 8), .92); }
 .mx-pitch.xi6 .mx-mvp{ position:absolute;left:50%;top:100%;margin-top:3px;transform:translateX(-50%);z-index:3;font-style:normal;font-size:11px;font-weight:900;color:var(--uin9, #1f1a14);background:var(--uic3_16_1, #f2b134);border-radius:5px;padding:1px 6px;white-space:nowrap;}
 [data-theme="light"] .mx-pitch.xi6 .mx-t { background: rgba(var(--uin6r, 10, 14, 20), .8); color: var(--uin40, #fff); }
+/* xi-ring-v1 (jacob 12-22 KST 시안 C '평점 고리 + 배지'): home 시즌 베스트 11 — ring round the photo = FM rating (6.0–8.5), white badge = goals, blue badge = assists (0 dimmed), position pill on top, rating pill under. Other 🎨 looks keep their own frame. */
+.mx-pitch.xi6 .mx-p { --rc: #5fb24a; }
+.mx-pitch.xi6 .mx-p.xr-1 { --rc: #21c46b; } .mx-pitch.xi6 .mx-p.xr-3 { --rc: #d9a326; } .mx-pitch.xi6 .mx-p.xr-4 { --rc: #e0573f; } .mx-pitch.xi6 .mx-p.xr-s { --rc: var(--uic3_16_1, #f2b134); } .mx-pitch.xi6 .mx-p.xr-n { --rc: #64748b; }
+.nx-card:not(.paper-xl) .mx-pitch.xi6 .mx-p .mx-f { width: 64px; height: 64px; padding: 5px; margin-bottom: 14px; background: radial-gradient(circle closest-side, #141a22 calc(100% - 5px), transparent calc(100% - 4.5px)), conic-gradient(var(--rc) calc(var(--rv, 0) * 1turn), rgba(0,0,0,.5) 0); box-shadow: 0 3px 8px rgba(0,0,0,.45); }
+.nx-card:not(.paper-xl) .mx-pitch.xi6 .mx-p .mx-f .face, .nx-card:not(.paper-xl) .mx-pitch.xi6 .mx-p .mx-f .initials { width: 54px; height: 54px; }
+.nx-card:not(.paper-xl) .mx-pitch.xi6 .mx-p.star .mx-f { background: radial-gradient(circle closest-side, #141a22 calc(100% - 5px), transparent calc(100% - 4.5px)), conic-gradient(var(--rc) calc(var(--rv, 0) * 1turn), rgba(0,0,0,.5) 0); box-shadow: 0 0 16px rgba(var(--uic3_16_1r, 242, 177, 52), .6), 0 3px 8px rgba(0,0,0,.45); }
+#view-now .nx-card:not(.paper-xl) .mx-pitch.xi6 .mx-p .mx-r, .nx-card:not(.paper-xl) .mx-pitch.xi6 .mx-p .mx-r { left: 50%; right: auto; top: auto; bottom: -11px; transform: translateX(-50%); z-index: 2; padding: 1px 7px; border-radius: 99px; border: 2px solid #10131a; background: var(--rc) !important; color: #0c1a10 !important; font-size: 12.5px; font-weight: 900; }
+.nx-card:not(.paper-xl) .mx-pitch.xi6 .mx-f .mx-pos { left: 50%; top: -10px; transform: translateX(-50%); z-index: 2; border-radius: 99px; padding: 1px 6px; white-space: nowrap; }
+.nx-card:not(.paper-xl) .mx-pitch.xi6 .mx-t { min-width: 0; padding: 0; background: none; border-top: 0; box-shadow: none; }
+.nx-card:not(.paper-xl) .mx-pitch.xi6 .mx-p.star .mx-t { background: none; }
+.nx-card:not(.paper-xl) .mx-pitch.xi6 .mx-t b { color: #fff; text-shadow: 0 1px 3px #000, 0 0 6px rgba(0,0,0,.65); }
+.mx-pitch.xi6 .mx-ba, .mx-pitch.xi6 .mx-bg { position: absolute; top: 3px; z-index: 3; min-width: 22px; height: 22px; padding: 0 4px; box-sizing: border-box; border-radius: 11px; border: 2px solid #10131a; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 12px; font-weight: 900; line-height: 1; }
+.mx-pitch.xi6 .mx-bg { right: -9px; background: #fff; color: #111; }
+.mx-pitch.xi6 .mx-ba { left: -9px; background: #59a8ff; color: #06172b; }
+.mx-pitch.xi6 .mx-ba.z, .mx-pitch.xi6 .mx-bg.z { opacity: .35; }
+.nx-note .xi-lg i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 3px 0 6px; vertical-align: -1px; }
+.nx-note .xi-lg i:first-child { margin-left: 0; } .nx-note .xi-lg .g { background: #fff; } .nx-note .xi-lg .a { background: #59a8ff; } .nx-note .xi-lg .r { background: conic-gradient(#21c46b 70%, rgba(127,127,127,.4) 0); }
+#view-now .nx-card:not(.paper-xl) .mx-pitch.xi6 .mx-p:not(.empty) .mx-f:has(>em) { background: radial-gradient(circle closest-side, #141a22 calc(100% - 5px), transparent calc(100% - 4.5px)), conic-gradient(var(--rc) calc(var(--rv, 0) * 1turn), rgba(0,0,0,.5) 0) !important; box-shadow: 0 3px 8px rgba(0,0,0,.45) !important; }
+#view-now .nx-card:not(.paper-xl) .mx-pitch.xi6 .mx-p:not(.empty) .mx-f>em { width: 54px; height: 54px; }
 /* ach-one-v1: one 업적 screen — tab row + 🎖 칭호 tab */
 .ach-tabs { display: flex; gap: 6px; margin: 0 0 12px; flex-wrap: wrap; }
 .ach-tabs button { display: inline-flex; align-items: baseline; gap: 6px; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line, rgba(255,255,255,.12)); background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
