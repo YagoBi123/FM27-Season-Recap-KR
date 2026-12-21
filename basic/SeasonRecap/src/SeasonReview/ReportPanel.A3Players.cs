@@ -61,7 +61,7 @@ namespace SeasonReview
             return !A3UsableName(high) || low == high ? low : low + " ~ " + high;
         }
 
-        private enum A3RosterKey { Apps, Points, PerGame, Rating }
+        private enum A3RosterKey { Apps, Points, PerGame, Rating, Score, Grade }
         private A3RosterKey _a3RosterKey;
         private bool _a3Ascending;
         private int _a3FirstPlayer, _a3FirstDeal;
@@ -78,10 +78,17 @@ namespace SeasonReview
 
         private void A3Players(VisualElement host)
         {
+            var review = A3Evaluation;
+            if (review == null)
+            {
+                RxLabel(host, "경기가 끝난 뒤 선수 기록을 다시 열어 주세요.", 16f, DimColor, false, 0f);
+                return;
+            }
             var data = Rx.Data;
             var squad = data.Unavailable.Contains("players") ? Array.Empty<PlayerSeason>() :
                 data.Players.Where(p => p != null && A3UsableName(p.Name)).ToArray();
-            var active = Rx.Players.Rows;
+            var active = review.Squad; // include the bench, even when minutes are zero
+            Action<VisualElement> grades = tile => A3GradeCounts(tile, review);
             if (active.Count != 0)
             {
                 var scorer = active.OrderByDescending(p => p.Goals).ThenByDescending(p => p.Assists).First();
@@ -103,23 +110,29 @@ namespace SeasonReview
                         hint += delta == 0 ? "  같은 기록" : (delta > 0 ? "  ▲ " : "  ▼ ") + Math.Abs(delta);
                     }
                 }
-                A3Stats(host,
+                A3StatStrip(host, grades,
                     (p.Goals > 0 && p.Goals == scorer.Goals ? "최다 득점" : "선택 선수 득점", p.Goals + "골", hint),
-                    ("출전", p.Appearances + "경기", p.Minutes > 0 ? p.Minutes.ToString("N0") + "분" : "모든 대회"),
+                    ("출전", p.Appearances + "경기", p.Minutes > 0 ? p.Minutes.ToString("N0") + "분" : p.Appearances == 0 ? "미출전" : "모든 대회"),
                     ("도움", p.Assists + "개", p.Name),
-                    ("공격 포인트", (p.Goals + p.Assists) + "개", "경기당 " + RecapRcx.PlayerPage.PerGame(p) + "개"),
+                    ("공격 포인트", (p.Goals + p.Assists) + "개", p.Appearances > 0 ? "경기당 " + RecapRcx.PlayerPage.PerGame(p) + "개" : null),
                     ("평균 평점", A3PlayerRate(p.AverageRating), p.Name),
                     ("최다 도움", creator.Assists > 0 ? creator.Assists + "개" : null, creator.Name),
-                    ("출전 선수", active.Count + "명", "임대 보낸 선수 제외"));
+                    ("1군 선수", active.Count + "명", "임대 보낸 선수 제외"));
 
                 A3Grid(host,
-                    (1.48f, area => A3Roster(area, squad, active)),
+                    (1.56f, area => A3Roster(area, squad, review)),
                     (1f, area =>
                     {
-                        A3BestEleven(area, active);
-                        A3PlayerSummary(area, active, p);
+                        A3ElevenModes(area, review);
+                        if (A3Columns >= 3) A3PlayerSummary(area, active, p);
                     }));
             }
+            else if (review.Loans.Length > 0) A3StatStrip(host, grades,
+                ("임대 간 선수", review.Loans.Length + "명", "임대 구단 기록"));
+            A3Loans(host, review);
+            // The short, paged roster and its pitch end together. Put the
+            // leaders and profile side by side below them on a small screen.
+            if (active.Count != 0 && A3Columns < 3) A3PlayerSummary(host, active, _rcxPlayer);
             A3Availability(host, squad);
         }
 
@@ -142,50 +155,54 @@ namespace SeasonReview
             return counts;
         }
 
-        private void A3Roster(VisualElement host, PlayerSeason[] squad, IReadOnlyList<PlayerSeason> active)
+        private void A3Roster(VisualElement host, PlayerSeason[] squad, A3MeritBoard review)
         {
+            var active = review.Squad;
             if (!Rx.Players.HasRating && _a3RosterKey == A3RosterKey.Rating) _a3RosterKey = A3RosterKey.Apps;
             double Score(PlayerSeason p) => _a3RosterKey switch
             {
                 A3RosterKey.Points => p.Goals + p.Assists,
-                A3RosterKey.PerGame => (p.Goals + p.Assists) / (double)p.Appearances,
+                A3RosterKey.PerGame => p.Appearances > 0 ? (p.Goals + p.Assists) / (double)p.Appearances : 0,
+                A3RosterKey.Score or A3RosterKey.Grade => review.ByPlayer[p].Score ?? 0,
                 A3RosterKey.Rating => p.AverageRating,
                 _ => p.Appearances
             };
-            var ordered = active.OrderBy(p => _a3RosterKey == A3RosterKey.Rating && !RecapRcx.PlayerPage.Rated(p))
-                .ThenBy(p => _a3Ascending ? Score(p) : -Score(p)).ThenByDescending(p => p.Minutes)
-                .ThenBy(p => p.Name, StringComparer.Ordinal).ToArray();
-            int size = Math.Clamp((int)((RxHeight - (RxWide ? 320f : 278f)) / RxLedgerHeight), 5, RxWide ? 22 : 18);
+            bool Missing(PlayerSeason p) => _a3RosterKey switch
+            {
+                A3RosterKey.Score or A3RosterKey.Grade => !review.ByPlayer[p].Score.HasValue,
+                A3RosterKey.PerGame => p.Appearances == 0,
+                A3RosterKey.Rating => !RecapRcx.PlayerPage.Rated(p),
+                _ => false
+            };
+            var ordered = active.OrderBy(Missing)
+                .ThenBy(p => _a3Ascending ? Score(p) : -Score(p))
+                .ThenBy(p => p.Name, StringComparer.Ordinal)
+                .ThenBy(p => review.ByPlayer[p].Id, StringComparer.Ordinal).ToArray();
+            int size = RxWide ? ordered.Length : Math.Clamp((int)((RxHeight - 278f) / A3MeritRow), 5, 18);
             bool combined = A3Columns >= 3;
             var controls = RxLine(host, RxRow);
-            if (combined) RxLabel(controls, $"시즌 출전 명단   /   {ordered.Length}명", 16f, TextColor, true, 1.8f);
+            if (combined) RxLabel(controls, $"1군 기록  /  {ordered.Length}명", 16f, TextColor, true, 1.8f);
             void Sort(A3RosterKey key, string name)
             {
                 bool selected = key == _a3RosterKey;
                 string suffix = !selected ? "" : _a3Ascending ? " ▲" : " ▼";
-                RxButton(controls, name + suffix, () =>
-                {
-                    _a3Ascending = selected && !_a3Ascending;
-                    _a3RosterKey = key;
-                    _a3FirstPlayer = 0;
-                    RxRefresh();
-                }, selected, 1f);
+                RxButton(controls, name + suffix, () => A3OrderBy(key), selected, 1f);
             }
             Sort(A3RosterKey.Apps, "출전");
             Sort(A3RosterKey.Points, "공격 포인트");
             Sort(A3RosterKey.PerGame, "경기당");
             if (Rx.Players.HasRating) Sort(A3RosterKey.Rating, "평점");
-            if (_a3FirstPlayer >= ordered.Length) _a3FirstPlayer = 0;
+            if (size >= ordered.Length || _a3FirstPlayer >= ordered.Length) _a3FirstPlayer = 0;
             var rows = ordered.Skip(_a3FirstPlayer).Take(size).ToArray();
-            A3PageKeys(A3Columns == 1 && ordered.Length > size ? RxLine(host, RxRow) : controls,
+            A3PageKeys(RxWidth < 1460f && ordered.Length > size ? RxLine(host, RxRow) : controls,
                 _a3FirstPlayer, ordered.Length, size, index => _a3FirstPlayer = index);
 
             if (combined && RxHasDetail("players")) RxButton(controls, "전체 보기", () => RxDetail("players"));
 
             var awards = A3PlayerAwards(squad);
             bool detailed = A3Columns >= 3;
-            bool compact = A3Columns == 1 && RxWidth < 660f;
-            bool meter = detailed && rows.Any(RecapRcx.PlayerPage.Rated);
+            bool compact = (A3Columns == 1 && RxWidth < 660f) || (A3Columns == 2 && RxWidth < 1010f);
+            bool meter = RxWide && rows.Any(RecapRcx.PlayerPage.Rated);
             string[] Values(PlayerSeason p) => new[]
             {
                 p.Name,
@@ -201,18 +218,27 @@ namespace SeasonReview
                 detailed && !p.WageShown ? A3Amount(p.WeeklyWage) : null,
                 detailed && p.WageShown ? A3Amount(p.WeeklyWage) : null
             };
-            A3Table(host, combined ? null : "시즌 출전 명단", new[] { "선수", "출전", "선발", "분", "골", "도움", "합계", "경기당",
+            A3Table(host, combined ? null : "1군 기록", new[] { "선수", "출전", "선발", "분", "골", "도움", "합계", "경기당",
                     "평점", "최우수", "계약 끝", "주급(파운드)", "주급(표시액)" },
                 rows.Select(Values), size, highlight: Array.IndexOf(rows, _rcxPlayer), detail: "players",
                 weights: new[] { 3.25f, .68f, .68f, .85f, .56f, .61f, .66f, .82f, .79f, .91f, 1.59f, 1.57f, 1.57f },
                 prefix: (row, index) => A3PlayerFace(row, rows[index]),
-                pick: index => RcxChoosePlayer(rows[index]),
-                suffix: meter ? (Action<VisualElement, int>)((row, index) =>
+                pick: index => A3MeritPick(review, review.ByPlayer[rows[index]]),
+                suffix: (row, index) =>
                 {
                     var player = rows[index];
-                    if (RecapRcx.PlayerPage.Rated(player))
-                        RxBar(row, (float)(player.AverageRating / 10d), player.AverageRating >= 7 ? SeasonGold : DimColor);
-                }) : null);
+                    if (meter)
+                    {
+                        var bar = RxLine(row, 12f);
+                        bar.style.marginLeft = new StyleLength(RxUnit(6f));
+                        RxFixed(bar, 44f);
+                        if (RecapRcx.PlayerPage.Rated(player))
+                            RxBar(bar, (float)(player.AverageRating / 10d), player.AverageRating >= 7 ? SeasonGold : DimColor);
+                    }
+                    A3ScoreCells(row, review.ByPlayer[player]);
+                }, height: A3MeritRow, suffixWidth: meter ? 158f : 108f,
+                suffixHead: row => A3ScoreHeader(row, meter),
+                afterRow: (card, index) => A3MeritDetail(card, review, review.ByPlayer[rows[index]]));
         }
 
         // Pitch.Lines starts at the forwards. Rotate the order, not the underlying lineup.
@@ -284,7 +310,7 @@ namespace SeasonReview
                         tag.style.backgroundColor = new StyleColor(Color.Lerp(RxSurface.TitleBg, SeasonGold, .10f));
                     }
                     RxLabel(RxLine(text, 16f), $"{spot.Goals}골  {spot.Assists}도움", 14f, DimColor);
-                    if (p != null) RxAction(strip, () => RcxChoosePlayer(p));
+                    if (p != null) RxAction(strip, () => A3ChooseProfile(p));
                 }
             }
         }
@@ -313,7 +339,7 @@ namespace SeasonReview
                 int index = 0;
                 foreach (var item in items)
                 {
-                    var row = RxLedgerLine(card, index++, selected == item.Player, split ? 52f : RxLedgerHeight);
+                    var row = RxLedgerLine(card, index++, selected == item.Player, split ? 52f : A3MeritRow);
                     A3PlayerFace(row, item.Player, split ? 32f : 24f);
                     if (split)
                     {
@@ -327,7 +353,7 @@ namespace SeasonReview
                         RxLabel(row, item.Player.Name, 16f, TextColor, true, 2f);
                     }
                     RxLabel(row, item.Result, 16f, SeasonGold, true, 1f, true);
-                    RxAction(row, () => RcxChoosePlayer(item.Player));
+                    RxAction(row, () => A3ChooseProfile(item.Player));
                 }
             }
             void Profile(VisualElement column)
@@ -343,7 +369,7 @@ namespace SeasonReview
                     RxLabel(RxLine(labels, 22f), string.Join("   ", identity.Where(A3UsableName)), 14f, DimColor);
                 RxLabel(RxLine(labels, RxRow), $"{selected.Goals}골   {selected.Assists}도움", 18f, SeasonGold, true);
                 RxLabel(RxLine(labels, 24f), selected.Appearances + "경기 출전", 16f, TextColor, true);
-                if (selected.Goals > 0)
+                if (selected.Goals > 0 && selected.Appearances > 0)
                     RxPair(profile, "한 골당 출전", $"{selected.Appearances / (double)selected.Goals:0.00}경기", 0);
                 void Rate(string label, int total, string unit)
                 {
@@ -353,15 +379,18 @@ namespace SeasonReview
                     RxLabel(line, value.ToString("0.00") + unit, 16f, TextColor, true, 1f, true);
                     RxBar(RxLine(profile, 7f), (float)value, SeasonGold, 5f);
                 }
-                Rate("경기당 득점", selected.Goals, "골");
-                Rate("경기당 도움", selected.Assists, "개");
-                Rate("경기당 공격 포인트", selected.Goals + selected.Assists, "개");
+                if (selected.Appearances > 0)
+                {
+                    Rate("경기당 득점", selected.Goals, "골");
+                    Rate("경기당 도움", selected.Assists, "개");
+                    Rate("경기당 공격 포인트", selected.Goals + selected.Assists, "개");
+                }
                 if (selected.ContractEnd.HasValue)
                     RxPair(profile, "계약 끝", selected.ContractEnd.Value.ToString("yyyy.MM.dd"), 1);
                 var value = A3Range(selected.ValueMin, selected.ValueMax);
                 if (value != null) RxPair(profile, "현재 몸값", value, 2);
             }
-            if (split) A3Grid(host, (1f, Leaders), (1f, Profile));
+            if (A3Columns == 2 || split) A3Grid(host, (1f, Leaders), (1f, Profile));
             else
             {
                 Leaders(host);
@@ -381,9 +410,8 @@ namespace SeasonReview
             }).Concat(active.Where(p => !injuries.Any(r => r.PersonId > 0 && p.PersonId > 0 ?
                     r.PersonId == p.PersonId : r.Player == p.Name))
                 .Select(p => new[] { p.Name, p.InjuryText, null, p.InjuryDays >= 0 ? p.InjuryDays + "일" : null }));
-            var loans = squad.Where(p => p.LoanedOut || p.LoanIn == true)
-                .Select(p => new[] { p.Name, p.LoanedOut ? "보냄" : "영입", p.LoanedOut ? p.LoanClub : p.LoanFrom,
-                    p.LoanedOut ? p.LoanApps?.ToString() : p.Appearances.ToString() });
+            var loans = squad.Where(p => !p.LoanedOut && p.LoanIn == true)
+                .Select(p => new[] { p.Name, p.LoanFrom, p.Appearances.ToString() });
             var youth = squad.Where(p => !p.LoanedOut && p.Age is > 0 and <= 21 && p.Appearances > 0)
                 .OrderByDescending(p => p.Appearances).ThenByDescending(p => p.Minutes)
                 .Select(p => new[] { p.Name, p.Age + "세", p.Appearances.ToString(),
@@ -392,8 +420,8 @@ namespace SeasonReview
             A3Grid(host,
                 (1f, area => A3Table(area, "부상 중", new[] { "선수", "부상", "기간", "복귀까지" }, care, limit, 2,
                     detail: RxHasDetail("injuries") ? "injuries" : "players", weights: new[] { 2f, 1.7f, 1f, 1f })),
-                (1f, area => A3Table(area, "임대 중", new[] { "선수", "구분", "상대 구단", "출전" }, loans, limit, 3,
-                    detail: "transfers", weights: new[] { 2.3f, .8f, 1.8f, .8f }, badgeBefore: 2)),
+                (1f, area => A3Table(area, "임대 영입", new[] { "선수", "원소속 구단", "출전" }, loans, limit, 2,
+                    detail: "transfers", weights: new[] { 2.3f, 1.8f, .8f }, badgeBefore: 1)),
                 (1f, area => A3Table(area, "21세 이하 출전", new[] { "선수", "나이", "경기", "분" }, youth, limit,
                     detail: "players", weights: new[] { 2.2f, .8f, .8f, .85f })));
         }

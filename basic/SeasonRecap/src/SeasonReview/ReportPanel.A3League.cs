@@ -689,6 +689,7 @@ namespace SeasonReview
         {
             var race = new A3Race(Rx);
             A3LeagueStats(host, race, true);
+            A3TopGrades(host);
             if (!Rx.Data.SeasonComplete && Rx.Cover.Total?.Played is > 0 and <= 3)
             {
                 A3Start(host, race);

@@ -52,19 +52,25 @@ namespace SeasonReview
         private float A3Zoom => _a3Zoom > 0 ? _a3Zoom : 1f;
         private float A3Pad => RxSmall ? 10f : A3Loose ? 18f : 14f;
 
-        private void A3Stats(VisualElement host, params (string Label, string Value, string Hint)[] items)
+        private void A3Stats(VisualElement host, params (string Label, string Value, string Hint)[] items) =>
+            A3StatStrip(host, null, items);
+
+        private void A3StatStrip(VisualElement host, Action<VisualElement> last,
+            params (string Label, string Value, string Hint)[] items)
         {
-            var shown = items.Where(t => A3Layout.Known(t.Label) && A3Layout.Known(t.Value)).Take(6).ToArray();
-            if (shown.Length < 2) return;
-            int across = RxWidth > 0 && RxWidth < 620f ? 2 : RxWidth > 0 && RxWidth < 1060f ? 3 : 6;
-            for (int i = 0; i < shown.Length; i += across)
+            int across = RxWidth > 0 && RxWidth < 620f ? 2 : RxWidth > 0 && RxWidth < 1060f ? 3 :
+                last != null && RxWidth >= 1480f ? 7 : 6;
+            int capacity = Math.Max(6, across) - (last == null ? 0 : 1);
+            var shown = items.Where(t => A3Layout.Known(t.Label) && A3Layout.Known(t.Value)).Take(capacity).ToArray();
+            int count = shown.Length + (last == null ? 0 : 1);
+            if (count < 2 && last == null) return;
+            for (int i = 0; i < count; i += across)
             {
                 var band = RxLine(host, 0f, i == 0 ? 0f : RxGap);
-                for (int k = i; k < Math.Min(i + across, shown.Length); ++k)
+                for (int k = i; k < Math.Min(i + across, count); ++k)
                 {
-                    var (name, value, note) = shown[k];
-                    bool hero = k == 0;
-                    var tile = RxStack(band, 1f, k == i ? 0f : RxGap);
+                    bool hero = k == 0 && shown.Length > 0;
+                    var tile = RxStack(band, k == shown.Length ? 1.12f : 1f, k == i ? 0f : RxGap);
                     var s = tile.style;
                     s.height = new StyleLength(RxUnit(A3Loose ? 86f : 76f));
                     s.backgroundColor = new StyleColor(hero ? Color.Lerp(TitleBg, SeasonGold, .09f) : TitleBg);
@@ -72,8 +78,14 @@ namespace SeasonReview
                     s.borderTopColor = new StyleColor(Color.Lerp(TitleBg, SeasonGold, hero ? .8f : .35f));
                     if (hero) { A3Mark(tile); A3Decorate(tile, -1, true); }
                     Pad(tile, RxUnit(A3Pad), RxUnit(3f));
+                    if (k == shown.Length)
+                    {
+                        last(tile);
+                        continue;
+                    }
+                    var (name, value, note) = shown[k];
                     bool pair = hero && value.Length <= 4 && name.Length <= 7 &&
-                        (RxWidth <= 0 || RxWidth / Math.Min(across, shown.Length) >= name.Length * 16f + value.Length * 24f + 42f);
+                        (RxWidth <= 0 || RxWidth / Math.Min(across, count) >= name.Length * 16f + value.Length * 24f + 42f);
                     if (pair)
                     {
                         var row = RxLine(tile, 46f);
@@ -120,7 +132,8 @@ namespace SeasonReview
             int limit, int left = 1, int highlight = -1, string detail = null, float[] weights = null,
             Action<VisualElement, int> prefix = null, Action<VisualElement, int> suffix = null,
             float height = 0f, float prefixWidth = 28f, float suffixWidth = 72f, Action<int> pick = null,
-            int badgeBefore = -1)
+            int badgeBefore = -1, Action<VisualElement> suffixHead = null,
+            Action<VisualElement, int> afterRow = null)
         {
             if (headers == null || rows == null || limit < 1) return;
             var data = rows.Select((r, index) => (r, index))
@@ -142,12 +155,13 @@ namespace SeasonReview
                 bool head = at < 0, mark = !head && at == highlight;
                 var line = RxLedgerLine(card, at, mark, head ? 28f :
                     height > 0 ? height * (A3Loose ? 1.16f : 1f) : RxLedgerHeight);
-                void Slot(Action<VisualElement, int> draw, float width)
+                void Slot(Action<VisualElement, int> draw, float width, Action<VisualElement> heading = null)
                 {
                     if (draw == null) return;
                     var span = RxLine(line, head ? 24f : RxLedgerHeight - 4f);
                     RxFixed(span, width);
-                    if (!head) draw(span, at);
+                    if (head) heading?.Invoke(span);
+                    else draw(span, at);
                 }
                 Slot(prefix, prefixWidth);
                 foreach (int field in fields)
@@ -171,11 +185,15 @@ namespace SeasonReview
                     RxLabel(line, s, head ? 14f : 16f, head ? DimColor : mark ? SeasonGold : TextColor,
                         mark || (!head && field == fields[^1]), Math.Max(.1f, weight), numeric);
                 }
-                Slot(suffix, suffixWidth);
+                Slot(suffix, suffixWidth, suffixHead);
                 if (!head && pick != null) RxAction(line, () => pick(at));
             }
             Draw(headers, -1);
-            foreach (var (row, index) in data) Draw(row, index);
+            foreach (var (row, index) in data)
+            {
+                Draw(row, index);
+                afterRow?.Invoke(card, index);
+            }
         }
 
         // Icons and diagonal lines are paths, independent of the game's font.
