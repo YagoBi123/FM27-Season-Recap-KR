@@ -8,7 +8,7 @@
    Nothing is written to FM; the picks live in state.scCmp (and careerKey 'cmp' so they survive a restart). */
 (function () {
   'use strict';
-  var Y = window.YG; if (!Y || Y.mods.cmp) return;
+  var Y = window.YG; if (!Y || !Y.mods || Y.mods.cmp) return;
   var COLS = ['#38bdf8', '#f59e0b', '#22c55e', '#e879f9'];
   var CSS = ''
     + '.cmp-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}.cmp-top h3{margin:0;font-size:16px}'
@@ -69,6 +69,62 @@
 
   function avgOf(pl, ks) { if (!pl.attrs) return null; var v = ks.map(function (k) { return pl.attrs[k]; }).filter(function (x) { return x != null; }); return v.length ? Math.round(v.reduce(function (a, b) { return a + b; }, 0) / v.length) : null; }
   function lead(vals, low) { var ok = vals.filter(function (v) { return v != null; }); if (ok.length < 2) return null; var b = low ? Math.min.apply(null, ok) : Math.max.apply(null, ok); return ok.filter(function (v) { return v === b; }).length === ok.length ? null : b; }
+  // The full tab, quick comparison and recommendation cards share these rows.
+  // A position only changes which of the tab's public attributes are shown first.
+  var wing = ['Vision','Passing','Dribbling','Crossing','Acceleration','Pace'];
+  var back = ['Crossing','Tackling','Marking','Stamina','Acceleration','Passing'];
+  var fields = {
+    LW: wing, RW: wing, LB: back, RB: back,
+    CB: ['Marking','Tackling','Heading','Strength','Positioning','JumpingReach'],
+    CDM: ['Tackling','Positioning','Passing','Decisions','Teamwork','Stamina'],
+    CM: ['Passing','Vision','FirstTouch','Decisions','Teamwork','Stamina'],
+    CAM: ['Vision','Passing','FirstTouch','Dribbling','Technique','Decisions'],
+    ST: ['Finishing','Movement','Composure','Heading','Acceleration','FirstTouch'],
+    GK: ['Reflexes','Handling','Positioning','Concentration','Kicking','Agility']
+  };
+  function slotKeys(slot) {
+    var k = slot && slot.k || slot;
+    return Object.prototype.hasOwnProperty.call(fields, k) ? fields[k].slice() : [];
+  }
+  function categories(picks) {
+    return picks.some(function (p) { return p.groups && p.groups[0] === 'GK'; }) ? CATG : CATS;
+  }
+  function differences(withA, cats) {
+    var keys = []; cats.forEach(function (c) { c[1].forEach(function (k) { if (keys.indexOf(k) < 0 && withA.every(function (o) { return o.p.attrs[k] != null; })) keys.push(k); }); });
+    var gap = keys.map(function (k) { var v = withA.map(function (o) { return o.p.attrs[k]; }); return { k: k, v: v, g: Math.max.apply(null, v) - Math.min.apply(null, v) }; }).sort(function (a, b) { return b.g - a.g; });
+    var top = gap.filter(function (x) { return x.g >= 2; }).slice(0, withA.length === 2 ? 8 : 10);
+    return { keys: keys, top: top };
+  }
+  function attributeRow(picks, k) {
+    var values = picks.map(function (pl) { return pl.attrs && pl.attrs[k] != null ? pl.attrs[k] : null; });
+    var b = lead(values);
+    return { values: values, best: values.map(function (x) { return x != null && x === b; }) };
+  }
+  function compareRows(picks, selected, H) {
+    if (!Array.isArray(picks) || !picks.length || picks.length > 4 || picks.some(function (pl) { return !pl || !pl.key; }) ||
+        new Set(picks.map(function (pl) { return pl.key; })).size !== picks.length) return [];
+    var cats = categories(picks), ks;
+    if (Array.isArray(selected)) {
+      ks = selected.filter(function (k, i) {
+        return selected.indexOf(k) === i && cats.some(function (c) { return c[1].indexOf(k) >= 0; }) &&
+          picks.some(function (pl) { return pl.attrs && pl.attrs[k] != null; });
+      });
+    } else {
+      var withA = picks.filter(function (pl) { return pl.attrs; }).map(function (pl) { return { p: pl }; });
+      if (withA.length < 2) return [];
+      ks = differences(withA, cats).top.map(function (x) { return x.k; });
+    }
+    var label = H && H.scAttrKo || Y.attrKo, text = H && H.scAttrT || Y.scAttrT;
+    return ks.map(function (k) {
+      var row = attributeRow(picks, k);
+      row.key = k; row.label = label ? label(k) : k;
+      row.cells = picks.map(function (pl, i) {
+        var x = row.values[i], best = row.best[i];
+        return { id: pl.key, value: x, text: x == null ? '–' : pl.attrR && pl.attrR[k] && text ? text(pl, k) : String(x), best: best, mark: best ? '▲' : '' };
+      });
+      return row;
+    });
+  }
   function srcTxt(pl) { if (pl.mine) return '우리 팀'; var s = pl.src || {}; return s.list ? '영입 명단' : s.focus ? '스카우트 집중' : s.scouted ? '스카우트 보고' : s.search ? 'FM 검색' : s.world ? '🌍 전체 선수' : s.mem ? '지난 기록' : '다른 팀'; }
 
   function store(d) { try { return Y.careerKey(d, 'cmp'); } catch (e) { return 'yagobi.cmp'; } }
@@ -181,7 +237,7 @@
     var head = '<div class="cmp-top"><h3>⚖️ 선수 비교 ' + n + '/4</h3>' + picks.map(function (p, j) { return '<span class="cmp-pick" style="border-color:' + COLS[j] + '">' + esc(H.lastName(p.name)) + '<button type="button" data-cmpdel="' + esc(p.key) + '" aria-label="빼기" title="비교에서 빼기">✕</button></span>'; }).join('')
       + '<div class="cmp-find"><input type="search" data-cmpq placeholder="' + (n < 4 ? '🔎 이름으로 선수 더하기 · 우리 팀 · 영입 명단 · 스카우트 · 🌍' : '비교 4/4 · 교체할 선수를 찾아보세요') + '" autocomplete="off"><div class="cmp-res" hidden></div></div></div>';
     if (n < 2) return head + '<div class="card cmp-empty"><b>' + (n ? '한 명 더 골라 주세요' : '비교할 선수를 2명 이상 골라 주세요') + '</b>위 검색칸에 이름을 치거나, 선수단 · 스카우팅 · 찾기에서 선수 옆 <b style="display:inline">⚖️</b> 버튼을 누르면 여기로 담겨요.<br>우리 선수끼리, 다른 팀 선수끼리, 섞어서 모두 돼요.</div>';
-    var GK = picks.some(function (p) { return p.groups[0] === 'GK'; }), axes = GK ? AXG : AX, cats = GK ? CATG : CATS;
+    var cats = categories(picks), GK = cats === CATG, axes = GK ? AXG : AX;
     var info = picks.map(function (p) { var s = slotOf(H, slots, p), grp = s ? s.group : p.groups[0] || 'CM', ev = H.scEval(d, M, p, grp, null, 'now'), evF = H.scEval(d, M, p, grp, null, 'future'); return { p: p, s: s, grp: grp, ev: ev, evF: evF }; });
     var cs = function (j) { return ' style="--c:' + COLS[j] + '"'; };
     // ── hero cards
@@ -233,15 +289,15 @@
     // ── 능력치 차이 큰 것부터
     var withA = info.filter(function (o) { return o.p.attrs; }), attrC = '';
     if (withA.length >= 2) {
-      var keys = []; cats.forEach(function (c) { c[1].forEach(function (k) { if (keys.indexOf(k) < 0 && withA.every(function (o) { return o.p.attrs[k] != null; })) keys.push(k); }); });
+      var diff = differences(withA, cats), keys = diff.keys, top = diff.top;
       var cnt = withA.map(function () { return 0; }), same = 0;
       keys.forEach(function (k) { var v = withA.map(function (o) { return o.p.attrs[k]; }), b = lead(v); if (b == null) same++; else v.forEach(function (x, j) { if (x === b) cnt[j]++; }); });
-      var gap = keys.map(function (k) { var v = withA.map(function (o) { return o.p.attrs[k]; }); return { k: k, v: v, g: Math.max.apply(null, v) - Math.min.apply(null, v) }; }).sort(function (a, b) { return b.g - a.g; });
-      var top = gap.filter(function (x) { return x.g >= 2; }).slice(0, withA.length === 2 ? 8 : 10), cj = function (o) { return COLS[info.indexOf(o)]; };
+      var cj = function (o) { return COLS[info.indexOf(o)]; };
       var rows = withA.length === 2 ? top.map(function (x) { var b = lead(x.v); return '<div class="cmp-bf"><span class="v' + (x.v[0] === b ? ' w' : '') + '">' + x.v[0] + '</span><div class="cmp-bar l" style="--c:' + cj(withA[0]) + '"><i style="width:' + x.v[0] * 5 + '%"></i></div><span class="k">' + esc(H.scAttrKo(x.k)) + '</span><div class="cmp-bar r" style="--c:' + cj(withA[1]) + '"><i style="width:' + x.v[1] * 5 + '%"></i></div><span class="v' + (x.v[1] === b ? ' w' : '') + '">' + x.v[1] + '</span></div>'; }).join('')
         : '<table class="cmp-tb"><tr><th></th>' + withA.map(function (o) { return '<th style="color:' + cj(o) + '">' + esc(H.lastName(o.p.name)) + '</th>'; }).join('') + '</tr>' + top.map(function (x) { var b = lead(x.v); return '<tr><td>' + esc(H.scAttrKo(x.k)) + '</td>' + x.v.map(function (v) { return '<td class="' + (v === b ? 'w' : '') + '">' + v + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>';
-      var full = '<div class="cmp-full" style="--n:' + withA.length + '">' + cats.map(function (c) { var ks = c[1].filter(function (k) { return withA.some(function (o) { return o.p.attrs[k] != null; }); }); if (!ks.length) return '';
-        return '<h5>' + c[0] + '</h5>' + ks.map(function (k) { var v = withA.map(function (o) { return o.p.attrs[k]; }), b = lead(v); return '<div class="cmp-fr"><span>' + esc(H.scAttrKo(k)) + '</span>' + v.map(function (x, j) { return '<b class="' + (x != null && x === b ? 'w' : '') + '" style="color:' + (x != null && x === b ? '' : cj(withA[j])) + '">' + (x == null ? '–' : withA[j].p.attrR && withA[j].p.attrR[k] ? H.scAttrT(withA[j].p, k) : x) + '</b>'; }).join('') + '</div>'; }).join(''); }).join('') + '</div>';
+      var known = withA.map(function (o) { return o.p; });
+      var full = '<div class="cmp-full" style="--n:' + withA.length + '">' + cats.map(function (c) { var fields = compareRows(known, c[1], H); if (!fields.length) return '';
+        return '<h5>' + c[0] + '</h5>' + fields.map(function (row) { return '<div class="cmp-fr"><span>' + esc(row.label) + '</span>' + row.cells.map(function (cell, j) { return '<b class="' + (cell.best ? 'w' : '') + '" style="color:' + (cell.best ? '' : cj(withA[j])) + '">' + esc(cell.text) + '</b>'; }).join('') + '</div>'; }).join(''); }).join('') + '</div>';
       var avgs = cats.filter(function (c) { return withA.some(function (o) { return avgOf(o.p, c[1]) != null; }); }).map(function (c) { return '<div>' + c[0] + ' ' + withA.map(function (o) { var a = avgOf(o.p, c[1]); return '<b style="color:' + cj(o) + '">' + (a == null ? '–' : a) + '</b>'; }).join(' · ') + '</div>'; }).join('');
       attrC = '<div class="card cmp-card"><h3>📊 능력치 · 차이 큰 것부터<small>FM이 보여 주는 능력치만 · 숨은 능력치는 안 봐요</small></h3>'
         + '<div class="cmp-cnt" style="--n:' + (withA.length + 1) + '">' + withA.map(function (o, j) { return '<div><b style="color:' + cj(o) + '">' + cnt[j] + '개</b>' + esc(H.lastName(o.p.name)) + '가 가장 높음</div>'; }).join('') + '<div><b>' + same + '개</b>같음</div></div>'
@@ -303,5 +359,6 @@
     var model = H.state.cmpM;
     return add(d, H, key, model && M === model.base ? model.value : M, removeKey);
   }
-  Y.mods.cmp = { candidates: candidates, tab: compareTab, add: addCandidate, search: search, setPicks: setPicks, picks: picksOf };
+  Y.mods.cmp = { candidates: candidates, tab: compareTab, add: addCandidate, search: search, setPicks: setPicks, picks: picksOf,
+    rows: compareRows, lead: lead, slotKeys: slotKeys };
 })();
