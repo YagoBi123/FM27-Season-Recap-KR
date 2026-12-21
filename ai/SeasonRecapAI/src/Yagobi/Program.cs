@@ -56,7 +56,28 @@ namespace Yagobi
                 listener.Start();
                 Application.AddMessageFilter(new LastMessage());
                 StartUiWatchdog(form);
-                Application.Run(form);
+                // loop2-v1 (12-21 day-use: 29 stalls ≥3 s, max 48.9 s, with the window thread idle in WaitMessage and even a sent WM_NULL
+                //   unanswered; the 200 ms nudge timer did not end them): StallLab 'loop2' runs the same message pump with a wait that
+                //   always returns within 100 ms and also wakes for input that was already peeked (MWMO_INPUTAVAILABLE).
+                if (StallLab.Has("loop2")) RunTimedLoop(form); else Application.Run(form);
+            }
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern uint MsgWaitForMultipleObjectsEx(uint count, IntPtr handles, uint ms, uint wake, uint flags);
+
+        /// <summary>loop2-v1: Application.Run without WaitMessage. Waits at most 100 ms (QS_ALLINPUT, MWMO_INPUTAVAILABLE), then
+        /// pumps everything queued, so a missed wake costs ≤ 0.1 s instead of seconds.</summary>
+        private static void RunTimedLoop(Form form)
+        {
+            bool done = false;
+            form.FormClosed += (s, e) => done = true;
+            YLog.Write("[시험] 메시지 대기: 0.1초 시계 (loop2)");
+            form.Show();
+            while (!done && !form.IsDisposed)
+            {
+                MsgWaitForMultipleObjectsEx(0, IntPtr.Zero, 100, 0x04FF /* QS_ALLINPUT */, 0x0004 /* MWMO_INPUTAVAILABLE */);
+                Application.DoEvents();
             }
         }
 
