@@ -9,7 +9,9 @@
   'use strict';
   var Y = window.YG; if (!Y || !window.YG_LB) return;
   var H = window.YG_LB(), esc = H.esc, num = H.num;
-  var CSS = '.lx svg{width:100%;height:auto;display:block}.lx svg text{fill:var(--faint);font-size:11px}.lx svg .gl{stroke:var(--line)}.lx svg .nm{fill:var(--ink);font-weight:700;font-size:11.5px}'
+  var CSS = '.lc-conclusion{display:block;flex:none;font-size:18px;font-weight:800;line-height:1.34;word-break:keep-all;overflow-wrap:anywhere;color:var(--ink);margin:3px 0 7px}'
+    + '.lab-deck .lab-cards>.dlc-card:has(.lc-conclusion){height:auto}.dlc-card:has(.lc-conclusion) .dlc-list{flex:auto;min-height:auto}.dlc-card:has(.lc-conclusion) .dlc-row{flex-basis:20px}'
+    + '.lx svg{width:100%;height:auto;display:block}.lx svg text{fill:var(--faint);font-size:11px}.lx svg .gl{stroke:var(--line)}.lx svg .nm{fill:var(--ink);font-weight:700;font-size:11.5px}'
     + '.lx-leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted);margin:6px 0 0}.lx-leg i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:5px;vertical-align:3px}'
     + '.lx-kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;margin:0 0 10px}.lx-k{background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:6px 10px;min-width:0}.lx-k span{display:block;font-size:11px;color:var(--faint)}.lx-k b{font-size:18px;font-weight:800}.lx-k em{font-style:normal;font-size:12px;color:var(--muted);margin-left:5px}'
     + '.lx-k b.up{color:var(--uic5_14_1, #3fbf7f)}.lx-k b.dn{color:var(--uic1_13_2, #e5604f)}html[data-theme="light"] .lx-k b.up{color:var(--uic5_9_1, #14603a)}html[data-theme="light"] .lx-k b.dn{color:var(--uic1_9_2, #a3241a)}'
@@ -36,6 +38,94 @@
   function css() { if (document.getElementById('lx-css')) return; var s = document.createElement('style'); s.id = 'lx-css'; s.textContent = CSS; document.head.appendChild(s); }
   var SNAP = '<button type="button" class="lab-snap" data-labsnap="1" title="이 카드를 이미지로 저장">📷</button>';
   function card(t, sm, inner, cls) { return '<div class="card lx ' + (cls || '') + '"><h3>' + t + (sm ? '<small>' + sm + '</small>' : '') + SNAP + '</h3>' + inner + '</div>'; }
+  // Card rows are already scoped to the selected club or league. Read only the values shown,
+  // never join a season total to a league denominator or re-query the current save.
+  function lead(text) {
+    return text && !/추정|미확인|확인 불가/.test(text) ? '<strong class="lc-conclusion">' + esc(text) + '</strong>' : '';
+  }
+  const metrics = {
+    ga: ['공격 포인트', '개'], rate: ['평균 평점', '점'], mins: ['출전 시간', '분'],
+    young: ['22세 이하 출전 시간', '분'], vet: ['30세 이상 평균 평점', '점'],
+    super: ['교체 출전', '회'], value: ['주급 하위권 평점', '점'], potm: ['경기 최우수 선수 선정', '회'],
+    cc: ['90분당 기회 창출', '회'], drb: ['90분당 드리블', '회'], tkc: ['90분당 태클 성공', '회'],
+    xg: ['90분당 기대 득점', '골'], 'x-dist': ['90분당 활동량', 'km'], 'x-spr': ['90분당 전력 질주', '회'],
+    'x-prog': ['90분당 전진 패스', '회'], 'x-pwon': ['90분당 공 탈취', '회'],
+    'x-air': ['공중볼 승률', '%p'], 'x-acc': ['유효 슈팅 비율', '%p'], 'x-fld': ['파울 유도', '회'],
+    'x-wall': ['90분당 차단과 걷어내기', '회'], 'x-bigday': ['상위권 상대 평점', '점'],
+    't-gf': ['경기당 득점', '골'], 't-dr': ['무승부', '경기'], 'ev-late': ['80분 이후 득점', '골'],
+    'ev-sub': ['교체 투입 후 공격 포인트', '개'], form: ['최근 5경기 승점', '점']
+  };
+  function cardLead(c) {
+    css();
+    const rows=c?.rows;
+    if(!rows || rows.length<2 || !rows[0] || !rows[1]) return '';
+    const a=rows[0], b=rows[1], name=a.name?.trim();
+    if(!name || !b.name || /^(?:[-–—?]|N\/A)$/.test(name))return '';
+    const read = row => {
+      const m=String(row.val).match(/^\+?(\d+(?:,\d{3})*(?:\.\d+)?)(?:분|골|무|패|점|회|번|P|km|%)?(?:<|$)/);
+      return m ? Number(m[1].replace(/,/g,'')) : NaN;
+    };
+    const x=read(a), y=read(b), gap=+(x-y).toFixed(2);
+    if(c.id==='expiry'){
+      const month = r => String(c.league?r.val:r.small).match(/^(\d{4})-(\d\d)-\d\d/)?.[0].slice(0,7);
+      const due=month(a), n=due?rows.filter(r=>month(r)===due).length:0;
+      return n>=2?lead('명단에서 '+n+'명의 계약이 '+due.slice(0,4)+'년 '+Number(due.slice(5))+'월에 끝난다.'):'';
+    }
+    if(c.id==='x-age' && rows.length===4){
+      const values=rows.map(read), high=Math.max(...values);
+      return high>=40&&values.indexOf(high)===values.lastIndexOf(high)?
+        lead('전체 출전 시간의 '+high+'%를 '+rows[values.indexOf(high)].name+' 선수가 소화했다.'):'';
+    }
+    if(c.id==='ours'){
+      const first=rows.filter(r=>r.val==='1위').length;
+      return first>=2?lead('명단에 오른 우리 선수들이 '+first+'개 부문에서 리그 선두다.'):'';
+    }
+    if(c.id==='steady'){
+      const spread = r => /^±\d+(?:\.\d+)?$/.test(r.val)?Number(r.val.slice(1)):NaN;
+      return spread(b)-spread(a)>=.05?lead(name+'의 평점 표준편차가 '+spread(a)+'점으로 가장 작았다.'):'';
+    }
+    if(c.id==='ev-first' && c.first){
+      const [w,d,l]=c.first;
+      return lead('선제골을 넣은 '+(w+d+l)+'경기 중 '+w+'경기를 이겼다.');
+    }
+    if(c.id==='ev-back' && c.recovered>=2)
+      return lead('먼저 실점한 뒤에도 '+c.recovered+'경기에서 승점을 챙겼다.');
+    if(c.id==='bigwins'){
+      const margin=String(a.val).match(/^(\d+)-(\d+)$/);
+      if(!margin || +margin[1]-margin[2]<3)return '';
+      return lead(c.league?name+'의 '+a.val+' 승리가 가장 큰 점수 차였다.':name+'전에서 '+a.val+'로 가장 크게 이겼다.');
+    }
+    if(c.id==='mine'){
+      const p=c.simMe?.probs;
+      if(!Array.isArray(p)||!p.every(v=>Number.isFinite(v)&&v>=0&&v<=1))return '';
+      const m=Math.max(...p);
+      return m>=.25&&p.indexOf(m)===p.lastIndexOf(m)?lead('모의 시즌의 '+Math.round(m*100)+'%를 '+(p.indexOf(m)+1)+'위로 마쳤다.'):'';
+    }
+    if(!Number.isFinite(gap)||x<0||y<0||name===b.name)return '';
+    if(c.metric && /^(lg|tm)\d+$/.test(c.id) && rows.length>=3 && gap>0 && gap>=.05*x &&
+       /^\d+(?:\.\d+)?%?$/.test(a.val) && /^\d+(?:\.\d+)?%?$/.test(b.val) &&
+       String(a.val).endsWith('%')===String(b.val).endsWith('%'))
+      return lead(c.metric+' 선두 '+name+', 2위와의 차이는 '+gap+(String(a.val).endsWith('%')?'%p':'')+'이다.');
+    if(c.id==='seasons' && gap>=.1)return lead(name+'의 경기당 승점이 역대 2위 기록보다 '+gap+'점 높았다.');
+    if(c.id==='ev-pk' && x>=2 && !a.mine)return lead(name+'의 페널티킥 득점이 '+x+'골에 달했다.');
+    if(c.id==='t-luck' && x>=3)return lead(name+'의 실제 승점이 득실로 본 기대 승점보다 '+x+'점 많다.');
+    if(c.id==='x-home' && c.league && gap>=.25)
+      return lead(name+'의 '+(c.venue?.away?'원정':'홈')+' 경기당 승점이 2위보다 '+gap+'점 높다.');
+    if(c.id==='x-home' && !c.league && Math.abs(gap)>=.25)
+      return lead((gap>0?'홈':'원정')+'에서 경기당 승점을 '+Math.abs(gap)+'점 더 따냈다.');
+    if(c.id==='t-ls' && gap<=-2)return lead(name+'의 패배 횟수가 다음 팀보다 '+(-gap)+'경기 적다.');
+    if(c.id==='t-ga' && gap<=-.1)return lead(name+'의 경기당 실점이 두 번째로 적은 팀보다 '+(-gap)+'골 적다.');
+    if(c.id==='gpm' && gap<=-5)return lead(name+'의 득점 간격이 2위보다 '+(-gap)+'분 짧다.');
+    if(c.id==='title' && gap>=5 && x<=100)return lead('모의 시즌에서 '+name+'의 우승 확률이 2위보다 '+gap+'%p 높다.');
+    if(c.id==='x-prey' && x>=2)return lead(name+'전에서는 경기당 승점 '+x+'점을 따냈다.');
+    if(c.id==='x-nem' && x<=1)return lead(name+'전에서는 경기당 승점이 '+x+'점에 그쳤다.');
+    if(c.id==='x-xa' && x>=1)return lead(name+'의 실제 도움이 기대 도움보다 '+x+'개 적다.');
+    const m=metrics[c.id];
+    if(!Array.isArray(m) || gap<=0 || gap<.05*x || rows.length<3 || (a.n!=null && a.n!==1))return '';
+    const scope=c.id==='potm'?'기록된 경기에서':c.league || c.id.startsWith('t-') || c.id==='form'?'리그':'우리 팀';
+    return lead(scope+' '+m[0]+' 1위 '+name+', 2위보다 '+gap+m[1]+' 앞섰다.');
+  }
+
   function games(d) {
     var L = []; try { L = (H.mcStore(d).list || []).filter(function (r) { return r && r.date && r.hs != null && !H.isFriendlyComp(r.comp); }); } catch (e) { L = []; }
     return L.map(function (r) { var mh = r.mineHome != null ? !!r.mineHome : r.home === d.club, a = mh ? r.hStats : r.aStats, b = mh ? r.aStats : r.hStats;
@@ -66,12 +156,12 @@
     var sum = function (k, a) { return a.reduce(function (t, g) { return t + g[k]; }, 0); }, last = G.slice(-5);
     var atk = sum('us', G) - sum('xf', G), def = sum('xa', G) - sum('th', G), rec = sum('us', last) - sum('xf', last);
     var sg = function (v) { return (v > 0 ? '+' : '') + v.toFixed(1); }, cl = function (v) { return v >= 0 ? 'up' : 'dn'; };
-    var say = rec >= 2 ? '최근 5경기는 골이 xG보다 ' + rec.toFixed(1) + '골 많아요. 결정력이 버텨 주는 중이라 오래 가기 어려울 수 있어요.' : rec <= -2 ? '최근 5경기는 xG보다 ' + (-rec).toFixed(1) + '골 적게 넣었어요. 찬스는 만들고 있으니 곧 터질 수 있어요.' : '최근 5경기 골이 xG와 비슷해요. 지금 성적이 실력 그대로예요.';
+    var say = Number.isFinite(rec) && Math.abs(rec)>=1 ? lead('최근 '+last.length+'경기에서 기대 득점보다 '+Math.abs(rec).toFixed(1)+'골 '+(rec>0?'더':'덜')+' 넣었다.') : '';
     var kp = '<div class="lx-kp"><div class="lx-k"><span>xG (' + n + '경기)</span><b>' + sum('xf', G).toFixed(1) + '</b><em>골 ' + sum('us', G) + '</em></div><div class="lx-k"><span>실점 xG</span><b>' + sum('xa', G).toFixed(1) + '</b><em>실점 ' + sum('th', G) + '</em></div>'
-      + '<div class="lx-k"><span>🍀 공격 운 (골 − xG)</span><b class="' + cl(atk) + '">' + sg(atk) + '</b></div><div class="lx-k"><span>🧤 수비 운 (xG − 실점)</span><b class="' + cl(def) + '">' + sg(def) + '</b></div><div class="lx-k"><span>최근 5경기 운</span><b class="' + cl(rec) + '">' + sg(rec) + '</b></div></div>';
+      + '<div class="lx-k"><span>🍀 공격 운 (골 − xG)</span><b class="' + cl(atk) + '">' + sg(atk) + '</b></div><div class="lx-k"><span>🧤 수비 운 (xG − 실점)</span><b class="' + cl(def) + '">' + sg(def) + '</b></div><div class="lx-k"><span>최근 ' + last.length + '경기 운</span><b class="' + cl(rec) + '">' + sg(rec) + '</b></div></div>';
     var chips = '<div class="lx-sel">이동 평균 <select data-lxn="1">' + [3, 5, 10].map(function (k) { return '<option value="' + k + '"' + (k === XN ? ' selected' : '') + '>' + k + '경기</option>'; }).join('') + '</select></div>';
-    return card('📈 xG 추세', XN + '경기 이동 평균 · 막대 = 실제 골 · 야고비가 본 경기', kp + chips + '<svg viewBox="0 0 ' + W + ' ' + Ht + '" role="img" aria-label="xG 추세">' + s + '</svg>'
-      + '<div class="lx-leg"><span><i style="background:var(--uic5_14_1, #3fbf7f)"></i>우리 xG</span><span><i style="background:var(--uic1_13_2, #e5604f)"></i>실점 xG</span><span><i style="background:rgba(var(--uic3_16_1r, 240, 180, 60), .6);height:9px"></i>골이 xG보다 많던 구간</span></div><p class="lx-note">' + esc(say) + '</p>', 'lx-xg wide');
+    return card('📈 xG 추세', XN + '경기 이동 평균 · 막대 = 실제 골 · 야고비가 본 경기', say + kp + chips + '<svg viewBox="0 0 ' + W + ' ' + Ht + '" role="img" aria-label="xG 추세">' + s + '</svg>'
+      + '<div class="lx-leg"><span><i style="background:var(--uic5_14_1, #3fbf7f)"></i>우리 xG</span><span><i style="background:var(--uic1_13_2, #e5604f)"></i>실점 xG</span><span><i style="background:rgba(var(--uic3_16_1r, 240, 180, 60), .6);height:9px"></i>골이 xG보다 많던 구간</span></div>', 'lx-xg wide');
   }
 
   // ═════ 🔗 골 연결망 ═════
@@ -97,7 +187,8 @@
     var f2 = Object.keys(from).sort(function (a, b) { return from[b] - from[a]; }).slice(0, 2), f2n = f2.reduce(function (t, k) { return t + from[k]; }, 0), sG = goals[star] || 1;
     var side = '<div class="lx-box"><h4>🤝 최고의 짝 <small style="color:var(--faint);font-weight:500">도움 → 골</small></h4>' + top3 + '</div>'
       + '<p class="lx-note">' + esc(H.lastName(star)) + ' 골의 <b>' + Math.round(f2n * 100 / sG) + '%</b>가 ' + esc(f2.map(H.lastName).join(' · ')) + '에게서 · 도움 없이 넣은 골 <b>' + (nG - nA) + '</b>개 · 도움 붙은 골 ' + nA + ' / ' + nG + '</p>';
-    return card('🔗 골 연결망', '선이 굵을수록 많이 · 화살표 = 도움 → 골 · 원 안 숫자 = 골', '<div class="lx-wrap"><div class="lx-two"><svg viewBox="0 0 ' + W + ' ' + Ht + '" role="img" aria-label="골 연결망">' + s + '</svg><div>' + side + '</div></div></div><p class="lx-note">FM이 도움을 붙인 골만 선으로 이어요 · 야고비가 본 경기 (' + G.length + '경기)</p>', 'lx-net wide');
+    var together = P[0].n>=2 && P[0].n>P[1].n ? lead('도움이 붙은 '+nA+'골 중 '+P[0].n+'골이 '+P[0].a+'의 패스와 '+P[0].b+'의 마무리로 나왔다.') : '';
+    return card('🔗 골 연결망', '선이 굵을수록 많이 · 화살표 = 도움 → 골 · 원 안 숫자 = 골', together + '<div class="lx-wrap"><div class="lx-two"><svg viewBox="0 0 ' + W + ' ' + Ht + '" role="img" aria-label="골 연결망">' + s + '</svg><div>' + side + '</div></div></div><p class="lx-note">FM이 도움을 붙인 골만 선으로 이어요 · 야고비가 본 경기 (' + G.length + '경기)</p>', 'lx-net wide');
   }
 
   // ═════ 🗺 선수 기록 지도 ═════
@@ -226,7 +317,8 @@
       }).join('') || '<span>없음</span>') + '</div>';
     }
     var groups = pts.length ? '<details><summary>구역별 우리 선수</summary><div class="pm-groups">' + list('둘 다 높음', q.both) + list('↑ ' + lab[Y0], q.y) + list(lab[X] + ' →', q.x) + '</div></details>' : '';
-    return wrap('<p class="pm-sum" title="' + esc(summary) + '">' + esc(summary) + '</p>' + bar
+    var conclusion = pts.length>=3 && q.both.length>0 ? lead('우리 팀 '+pts.length+'명 중 '+q.both.length+'명이 '+lab[X]+'·'+lab[Y0]+' 모두 '+ref+'보다 높았다.') : '';
+    return wrap((conclusion || '<p class="pm-sum" title="' + esc(summary) + '">' + esc(summary) + '</p>') + bar
       + '<svg viewBox="0 0 600 340" role="img" aria-label="' + esc('선수 기록 지도 · ' + ax.label + ' × ' + ay.label + ' · 점선은 ' + ref) + '">' + s + labels + '</svg>'
       + leg + note + groups, PM_GROUPS[PM.pos] + ' · 450분 이상');
   }
@@ -244,11 +336,12 @@
       var col = z.r ? (rk <= 3 ? '#e0a92e' : rk <= 6 ? '#3fbf7f' : '#4f8dff') : 'transparent';
       return '<div class="lx-pr"><span><b>' + esc(z.b.title) + '</b>' + (z.r ? '<small>' + esc(H.cleanName(z.r.name)) + '</small>' : '') + '</span><div class="bar"><i style="width:' + w + '%;background:' + col + '"></i></div><b>' + (z.r ? rk + '위' : '<small style="margin:0">순위 밖</small>') + '</b><span class="' + (mv > 0 ? 'up' : mv < 0 ? 'dn' : '') + '">' + (mv ? (mv > 0 ? '▲' : '▼') + Math.abs(mv) : z.r ? '–' : '') + '</span></div>';
     }).join('');
-    var cur = B.filter(function (b) { return b.title === LR.t; })[0] || B.filter(function (b) { return /골|득점/.test(b.title); })[0] || B[0], lead = cur.rows[0];
+    var cur = B.filter(function (b) { return b.title === LR.t; })[0] || B.filter(function (b) { return /골|득점/.test(b.title); })[0] || B[0], leader = cur.rows[0];
     var tb = '<div class="lx-sel">' + B.map(function (b) { return '<button type="button" class="ghost" data-lxlr="' + esc(b.title) + '" style="padding:3px 8px;font-size:12px' + (b === cur ? ';border-color:var(--acc);color:var(--ink)' : '') + '">' + esc(b.title) + '</button>'; }).join('') + '</div>'
       + cur.rows.map(function (r, i) { return '<div class="lx-row"' + (r.mine ? ' style="background:color-mix(in srgb,var(--acc) 10%,transparent);border-radius:6px;padding-left:6px"' : '') + '><span class="v" style="width:18px">' + (i + 1) + '</span><b>' + esc(H.cleanName(r.name)) + ' <small>' + esc(r.team || '') + '</small></b><span class="v">' + esc(r.text != null ? r.text : r.value) + '</span></div>'; }).join('');
     var inTop = best.filter(function (z) { return z.r && z.i < 10; }).length, first = best.filter(function (z) { return z.i === 0; }).length;
-    return card('🏅 리그 속 우리 선수', 'FM 리그 기록 순위 · 항목마다 우리 팀 최고 순위 · ▲▼ 지난달', '<div class="lx-kp"><div class="lx-k"><span>TOP ' + (B[0].rows.length) + ' 안</span><b>' + inTop + '</b><em>/ ' + B.length + '개 항목</em></div><div class="lx-k"><span>리그 1위</span><b>' + first + '</b><em>개 항목</em></div>' + (lead && !lead.mine ? '<div class="lx-k"><span>' + esc(cur.title) + ' 1위</span><b style="font-size:14px">' + esc(H.cleanName(lead.name)) + '</b><em>' + esc(lead.text != null ? lead.text : lead.value) + '</em></div>' : '') + '</div>'
+    var summary = B.length>=3 && first>0 ? lead('리그 기록 '+B.length+'개 항목 중 '+first+'개에서 우리 선수가 1위에 올랐다.') : '';
+    return card('🏅 리그 속 우리 선수', 'FM 리그 기록 순위 · 항목마다 우리 팀 최고 순위 · ▲▼ 지난달', summary + '<div class="lx-kp"><div class="lx-k"><span>TOP ' + (B[0].rows.length) + ' 안</span><b>' + inTop + '</b><em>/ ' + B.length + '개 항목</em></div><div class="lx-k"><span>리그 1위</span><b>' + first + '</b><em>개 항목</em></div>' + (leader && !leader.mine ? '<div class="lx-k"><span>' + esc(cur.title) + ' 1위</span><b style="font-size:14px">' + esc(H.cleanName(leader.name)) + '</b><em>' + esc(leader.text != null ? leader.text : leader.value) + '</em></div>' : '') + '</div>'
       + '<div class="lx-wrap"><div class="lx-two"><div>' + rows + '</div><div class="lx-box">' + tb + '</div></div></div><p class="lx-note">FM이 보여 주는 상위 ' + B[0].rows.length + '명 안에 없으면 "순위 밖" · 지난달 순위는 야고비가 달마다 기억해요</p>', 'lx-lr wide');
   }
 
@@ -298,5 +391,5 @@
     if ((b = e.target.closest('[data-lxpair]'))) { var p = b.getAttribute('data-lxpair').split(','); PM.x = p[0]; PM.y = p[1]; swap('.lx-pm', pmap(d)); }
     else if ((b = e.target.closest('[data-lxlr]'))) { LR.t = b.getAttribute('data-lxlr'); swap('.lx-lr', lrank(d)); }
   });
-  Y.mods.labx = { xg: xg, net: net, pmap: pmap, lrank: lrank, snap: snap };
+  Y.mods.labx = { cardLead: cardLead, xg: xg, net: net, pmap: pmap, lrank: lrank, snap: snap };
 })();

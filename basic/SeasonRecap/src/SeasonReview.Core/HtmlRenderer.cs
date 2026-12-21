@@ -654,6 +654,7 @@ namespace SeasonReview
                     break;
                 case Subheading s:
                     h.Append("<h3>").Append(E(s.Text)).AppendLine("</h3>");
+                    if (!string.IsNullOrEmpty(s.Conclusion)) RdConclusion(h, s.Conclusion);
                     break;
                 case Bullets b:
                     h.AppendLine(b.Feedback == FeedbackTone.None ? "<ul>" : "<ul class=\"rated-feedback\">");

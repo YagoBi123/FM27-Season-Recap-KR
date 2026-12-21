@@ -71,6 +71,7 @@ table { font-size:13.5px; } th,td { padding:5px 9px; }
 .level-title { font-size:18px; }
 .level-badge strong { font-size:26px; }
 .headline h4 { font-size:15px; }
+.rd-conclusion { font-size:19px; font-weight:800; line-height:1.4; overflow-wrap:anywhere; margin-bottom:8px; }
 @media (max-width:825px) {
  .hero { padding:20px; min-height:0; }
  .hero-tiles { grid-template-columns:repeat(2,minmax(0,1fr)); }
@@ -129,6 +130,8 @@ table { font-size:13.5px; } th,td { padding:5px 9px; }
                     part.Replace(RdMissing, "").Replace("<div class='rd-stack'></div>", "")
                         .Replace("<div class='rd-grid'></div>", "");
                 }
+                if (ko && _doc.RecapHeadlines.TryGetValue(ReportBuilder.ReviewKey(i), out string conclusion))
+                    RdConclusion(h, conclusion);
                 if (part.Length == 0) RdBookPreview(h, "now", "summary");
                 else h.Append(part);
                 h.Append("</section>");
@@ -176,6 +179,11 @@ table { font-size:13.5px; } th,td { padding:5px 9px; }
             }
             if (shown == 0 && data != null) Pair(data.Club, data.Division ?? data.Season);
             h.Append("</div>");
+        }
+
+        private static void RdConclusion(StringBuilder h, string text)
+        {
+            h.Append("<div class='rd-conclusion'>").Append(E(text)).Append("</div>");
         }
 
         private static string RdInitials(string value)

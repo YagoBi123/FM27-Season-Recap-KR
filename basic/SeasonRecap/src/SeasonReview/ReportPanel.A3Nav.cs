@@ -351,7 +351,18 @@ namespace SeasonReview
         {
             var head = RxLine(host, RxRow + 4f);
             A3Badge(head, Rx.Doc.Club);
-            RxLabel(head, "  " + RxNames[_rxIndex], 18f, TextColor, true);
+            // The combined fan/press chapter leaves the seventh slot for the outlook.
+            string key = _rxIndex == 6 ? "next" : ReportBuilder.ReviewKey(_rxIndex);
+            var lines = Rx.Doc.RecapHeadlines;
+            if (!lines.TryGetValue(key, out string line) && key == "club") lines.TryGetValue("story", out line);
+            bool wrap = line != null && RxWidth < 535f + line.Length * 18f;
+            RxLabel(head, "  " + RxNames[_rxIndex], 18f, TextColor, true, line == null || wrap ? 1f : 0f);
+            if (line != null)
+            {
+                var lead = RxLabel(wrap ? RxLine(host) : head, wrap ? line : "    " + line, 18f, TextColor, true);
+                if (wrap && _wrap) lead.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.Normal);
+                lead.style.fontSize = new StyleLength(Math.Max(18f / _rxPixelsPerUnit, RxType(18f)));
+            }
             string status = Rx.Data.ReadyForFinalReview ? "확정 결산" : "중간 결산";
             RxLabel(head, status + "   " + Rx.Data.Date?.ToString("yyyy.MM.dd"), 14f, SeasonGold, true, 0f);
             if (A3Parts[_rxIndex].Any(RxHasDetail))

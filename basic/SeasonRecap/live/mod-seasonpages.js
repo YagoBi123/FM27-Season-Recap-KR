@@ -249,6 +249,10 @@
       img.src = src;
     });
   }
+  function reviewLead(S,key) {
+    const lines=S.recapHeadlines, text=lines?.[key]||(key==='club'&&lines?.story);
+    return typeof text==='string'?text.trim():'';
+  }
   function bookStory(S,key) {
     const chapters=RV_PAGES(S), i=Math.max(0,chapters.findIndex(c => c.key===key));
     const page=chapters[i], st=S.status||{}, me=daLeague(S), done=window.YG.reviewFinal(S);
@@ -379,6 +383,7 @@
       m.footTitle='상대 순위';
       m.foot=games.slice(0,3).map(g=>[g.opp,n(foe(g).pos,'위'),n(foe(g).points,'점'),club(g.logo??foe(g).logo)]);
     }
+    m.conclusion=reviewLead(S,page.key);
     return m;
   }
 
@@ -438,6 +443,7 @@
     text(String(m.i+1).padStart(2,'0')+'   '+m.page.title,X,98+dy,179,19,gold,800);
     text(m.meta,X+194,98+dy,378,16,muted,500);
     title(m.title,X,166+dy,port?852:686,port?58:49);
+    if(m.conclusion)text(m.conclusion,X,(q?220:229)+dy,port?852:682,20,ink,800);
     if(q){
       const y=267+dy;
       badge(q.img,X+29,y,29,q.name,true);
@@ -446,7 +452,7 @@
       box(397,y-24,1,48,rule);title(q.points,421,y,88,52,gold);
       text('공격 포인트',518,y,160,19,ink,700);
     } else {
-      text(m.lead,X,229+dy,682,20,ink,500);
+      if(!m.conclusion)text(m.lead,X,229+dy,682,20,ink,500);
       const y=286+dy, [a,b,c]=m.summary;
       badge(m.crest,X+17,y,17,m.club);
       let x=X+49;
@@ -1904,7 +1910,15 @@
     const body=daPage(S,page);
     v.innerHTML=bar+body.html+bookFooter(page,S);
     const summary=v.querySelector('.da-summary');
-    if(summary){summary.textContent=body.summary||'';summary.title=summary.textContent;}
+    if(summary){
+      // Old archives have no headlines. Never borrow a line from the running season.
+      const lead=reviewLead(S,page);
+      if(lead){
+        summary.classList.add('da-conclusion');
+        summary.textContent=lead;
+      }else if(!S.recapHeadlines)summary.textContent=body.summary||'';
+      summary.title=summary.textContent;
+    }
     // rv-lazy-v1: measure after the browser has laid the chapter out once, not inside the click. The first chapter of a
     //   session also shows its numbers and box frames first and fills the boxes one frame later, so the first style pass
     //   over the new stylesheet and the first table layout land in two frames instead of one long one (7 gate: switch lag).
@@ -2590,6 +2604,8 @@ body.da-open #view-review.da-focus.on{display:flex!important;flex-direction:colu
 #view-review .da-heading{flex:1;gap:16px;white-space:nowrap}
 #view-review .da-heading strong{font-size:1.52em;font-weight:850}
 #view-review .da-summary{font-size:1.08em;border-left:1px solid var(--da-edge);padding-left:16px;color:var(--da-gold);overflow:hidden;text-overflow:ellipsis}
+#view-review .da-summary:empty{display:none}
+#view-review .da-summary.da-conclusion{font-size:max(18px,1.18em);line-height:1.35;font-weight:800;color:var(--da-text);white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
 #view-review .da-heading small{margin-left:auto;color:var(--da-dim);font-size:1em}
 #view-review .da-tools :is(summary,button,select),#view-review .da-foot button,#view-review .da-book button{
  background:var(--da-soft);color:var(--da-text);font-size:inherit;cursor:pointer;display:inline-flex;align-items:center;

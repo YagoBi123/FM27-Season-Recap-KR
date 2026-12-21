@@ -1662,6 +1662,7 @@ namespace SeasonReview
             public string career;
             public bool seasonComplete, readyForFinalReview, hasCrest, hasLeagueLogo;
             public ReportBuilder.ReviewChapter[] reviewChapters;
+            public Dictionary<string, string> recapHeadlines;
             public Status status;
             public List<Row> table = new();
             /// <summary>The table's form column shows all competitions (the league form was not available).</summary>
@@ -2136,6 +2137,7 @@ namespace SeasonReview
             }
             catch (Exception) { }
 
+            Try(() => snap.recapHeadlines = ReferenceEquals(doc.Data, d) ? doc.RecapHeadlines : ReportBuilder.BuildRecapHeadlines(d));
             Try(() => snap.status = BuildStatus(d));
             snap.capaMode = HiddenValues.AbilityMode;
             if (HiddenValues.AbilityMode >= 1)
