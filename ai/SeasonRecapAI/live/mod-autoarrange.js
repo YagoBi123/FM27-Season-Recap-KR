@@ -1,5 +1,4 @@
-/* Auto-arrange the six match WebViews. The app owns all saved positions and all host messages.
-   Keep the original place as the baseline; a temporary correction is never a new user preference. */
+/* Arrange WebViews without writing saved positions. */
 (function () {
   'use strict';
   var Y = window.YG;
@@ -22,7 +21,7 @@
     var y = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) + gap;
     return x > 0 && y > 0 ? x * y : 0;
   }
-  // Named anchors reproduce the app's placement conventions when the WebView cannot report screenX/Y.
+  // Estimate named anchors when screen coordinates are unavailable.
   function anchor(place, b, W, H) {
     var a = place.split(':'), p = a[0], w = b.w, h = b.h, x = (W - w) / 2;
     var floor = Math.max(106, Math.round(H * 106 / 1080));
@@ -43,15 +42,16 @@
     return r;
   }
   function valid(r, W, H) { return r.x >= 0 && r.y >= 0 && r.x + r.w <= W && r.y + r.h <= H; }
-  // Edge contacts span each free rectangle. Prefer a ten-pixel gutter, then a narrower one if space is tight.
+  // Try ten-pixel gutters, then two.
   function relocate(k, b, locked, W, H) {
     var t = ideal(k, b, W, H, locked.goal), w = t.w, h = t.h, low = Math.ceil(Math.max(106, H * 106 / 1080));
-    if (!valid(b, W, H)) { // A clipped free position first tries the nearest in-bounds point.
+    var bottom = b.reserve ? Math.floor(H * .75) : H;
+    if (!valid(b, W, bottom)) {
       t.x = Math.max(1, Math.min(b.x, W - w - 1));
-      t.y = Math.max(1, Math.min(b.y, H - h - 1));
+      t.y = Math.max(1, Math.min(b.y, bottom - h - 1));
     }
     var xs = [t.x, 16, W - w - 16, (W - w) / 2, 1, W - w - 1, Math.ceil(W / 4) + 1];
-    var ys = [t.y, low, H - h - 16, H - h - 1, 6, 0.77 * H - h], obs = Object.keys(locked).map(function (i) { return locked[i]; });
+    var ys = [t.y, low, bottom - h - 16, bottom - h - 1, 6, 0.77 * H - h], obs = Object.keys(locked).map(function (i) { return locked[i]; });
     obs.forEach(function (q) {
       [10, 2].forEach(function (gap) {
         xs.push(q.x - w - gap, q.x + q.w + gap);
@@ -61,7 +61,7 @@
     var best = null, min = Infinity;
     xs.forEach(function (x) { ys.forEach(function (y) {
       var r = rect(x, y, w, h);
-      if (!valid(r, W, H) || (r.y < low && (r.x < W / 4 || k !== 'gs' && k !== 'cap'))) return;
+      if (!valid(r, W, bottom) || (r.y < low && (r.x < W / 4 || k !== 'gs' && k !== 'cap'))) return;
       var score = Math.abs(r.x - t.x) + Math.abs(r.y - t.y), hit = 0;
       for (var j = 0; j < obs.length; j++) {
         hit += area(r, obs[j], 1);
@@ -74,17 +74,18 @@
     }); });
     return best;
   }
-  // At most six windows. Check the 64 possible sets of untouched rectangles, keeping every isolated
-  // one and favouring the user's own coordinates. Consider another set if the first has no room.
+  // Keep isolated windows and favour user coordinates.
   function plan(boxes, W, H) {
     var ids = order.filter(function (k) { return boxes[k]; }), n = ids.length, must = 0, out = 0;
     var conflicts = [], weight = [], rows = [], best = {}, loss = Infinity;
     ids.forEach(function (k, i) {
       var a = boxes[k], near = ideal(k, a, W, H), m = 0;
-      ids.forEach(function (other, j) { if (i !== j && area(a, boxes[other], 0) && !(a.pref === 2 && boxes[other].pref === 2)) m |= 1 << j; });   /* aa-hand-v1 (jacob 12-18 '위치 옮겼는데 계속 오른쪽 위로 돌아가'): two windows the user dragged by hand may overlap; neither is pushed away */
+      ids.forEach(function (other, j) { if (i !== j && area(a, boxes[other], 0) && !(a.pref === 2 && boxes[other].pref === 2)) m |= 1 << j; });
       conflicts.push(m);
-      if (!valid(a, W, H)) out |= 1 << i;
-      else if (!m || a.pref === 2) must |= 1 << i;   /* aa-hand-v1: a hand-dragged window always keeps its spot; only default-placed ones make room */
+      if (a.reserve && a.pref === 2) must |= 1 << i;
+      else if (!valid(a, W, a.reserve ? .75 * H : H) ||
+        a.reserve && a.x < W / 4 && a.y < Math.max(106, H * 106 / 1080)) out |= 1 << i;
+      else if (!m || a.pref === 2) must |= 1 << i;
       weight.push((a.pref === 2 ? 10000 : a.pref === 1 ? 1000 : 0) + 100 + n - i +
         (Math.abs(a.x - near.x) + Math.abs(a.y - near.y) < 5 ? 10 : 0) + (k === 'goal' && H <= 720 ? 100000 : 0));
     });
@@ -115,7 +116,7 @@
     return best;
   }
 
-  // The sender publishes geometry only. No football data, position keys or polling of an API.
+  // Geometry only.
   function publisher(bus, kind, state, size) {
     var timer = 0, beat = 0, last = '', at = 0;
     function send(row) {
@@ -138,6 +139,10 @@
       var w = iw > 20 && (iw !== s.iw || Math.abs(iw - s.w) < 5) ? iw : s.w;
       var h = ih > 12 && (ih !== s.ih || Math.abs(ih - s.h) < 5) ? ih : s.h;
       var b = { k: kind, W: W, H: H, left: left, top: top, w: Math.ceil(w * z), h: Math.ceil(h * z), dpr: (window.devicePixelRatio || 1) / z };
+      if (kind === 'gs' && state.infoHeight > 0) {
+        b.h = Math.ceil(state.infoHeight * z);
+        b.reserve = true;
+      }
       if (kind === 'chat') b.above = Math.round((+String(state.ovAboveSent || '').split(':')[2] || 0) * z);
       if ((x || y) && x >= 0 && y >= 0 && x < W && y < H) { b.x = x; b.y = y; }
       send(b);
@@ -189,6 +194,7 @@
         if (!current[k] && p.x != null && p.at >= since[k]) bases[k] = { tag: tag, x: p.x, y: p.y };
         var b = bases[k], r = b && b.tag === tag ? rect(b.x, b.y, p.w, p.h) : anchor(wanted[k], p, p.W, p.H);
         r.pref = own(k);
+        if (k === 'gs' && p.reserve) r.reserve = true;
         g.boxes[k] = r;
       });
       clearTimeout(expire);

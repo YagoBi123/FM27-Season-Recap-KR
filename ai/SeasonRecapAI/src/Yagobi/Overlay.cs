@@ -39,6 +39,9 @@ namespace Yagobi
         // v5.18.0: CSS height of what sits above the stats bar (the coach's pop-up). The bar is the anchor: the panel grows
         // upward from it, so the bar never jumps when a line pops up (jacob: "막대기준으로 팝업이 위로올라와야").
         private int _above;
+        // Maximum board + caption height in CSS pixels. Only placement uses this
+        // reserve. The WebView and its hit area follow the actual ov:show size.
+        private int _noteHeight;
         // v5.17.2: shown only while the game (or Yagobi) is the window in front, unless the user keeps it on top always.
         private bool _gameOnly = true, _fgOk = true, _moveAck, _moveDragged, _userHidden;   // mv-anchor-v1: _moveDragged
         private int _fgEvery;
@@ -535,6 +538,13 @@ namespace Yagobi
                 }
                 return;
             }
+            if (_noteWin && message.StartsWith("ov:noteheight:", StringComparison.Ordinal))
+            {
+                // Sent immediately before ov:show. Zero restores normal placement.
+                if (int.TryParse(message.Substring(14), NumberStyles.None, CultureInfo.InvariantCulture, out int total)
+                    && total <= 1280) _noteHeight = total;
+                return;
+            }
             if (message.StartsWith("ov:above:", StringComparison.Ordinal))
             {
                 if (int.TryParse(message.Substring(9), NumberStyles.None, CultureInfo.InvariantCulture, out int ab))
@@ -845,6 +855,10 @@ namespace Yagobi
 
         private Rectangle LegacyBounds(Rectangle area, Size size, float contentScale)
         {
+            // Work on the local Size copy so bottom anchors, stacked bars and
+            // edge clamps all reserve the same space even when the line folds.
+            int shownHeight = size.Height;
+            if (_noteHeight > 0) size.Height = Math.Max(shownHeight, (int)(_noteHeight * contentScale));
             float scale = DeviceDpi / 96f;
             int marginX = (int)(16 * scale), top = (int)(84 * scale), bottom = (int)(150 * scale);
             int x = _place.EndsWith("l", StringComparison.Ordinal) || _place == "blu" ? area.Left + marginX
@@ -870,7 +884,7 @@ namespace Yagobi
             // the caption alone keeps the safe zone even where it was dragged; it then grows upward from that line.
             else if (_capWin && _place == "free" && y + size.Height > safeBottom) y = Math.Max(area.Top, safeBottom - size.Height);
             if (_place == "blu") y = Math.Max(area.Top, Math.Min(area.Bottom - bottom, safeBottom) - _raise - size.Height);   // ov-lay-v1: on top of the panel's top edge
-            return new Rectangle(x, y, size.Width, size.Height);
+            return new Rectangle(x, y, size.Width, shownHeight);
         }
 
         /// <summary>The main Yagobi window (set by MainForm); a panel hides only where it would sit on top of it.</summary>

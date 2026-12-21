@@ -466,8 +466,7 @@
     return !!ovc.pin;
   }
 
-  // biseourgent-v1. Only the FM copy is short-lived. Read the coach feed even if the
-  // web chat has no separate caption window (and consequently no ovcapup heartbeat).
+  // Read urgent lines from the coach feed even without a standalone caption heartbeat.
   var ALERT = { seen: '', last: -Infinity, byKey: new Map(), skip: new Map(), item: null, until: 0 };
   function capRiskKey(ev, tip) {
     if (ev.tone && ev.tone !== 'r') return '';
@@ -539,7 +538,7 @@
   }
 
   function collectCaption(d, now, out) {
-    if (!hasWord('cap') || !d || d.archive) { CAP.item = ALERT.item = null; return; }
+    if (!hasWord('cap') || !d || d.archive || (Y.capInfoHost && Y.capInfoHost())) { CAP.item = ALERT.item = null; return; }
     var m = liveMatchOf(d);
     if (!m) { CAP.mid = ''; CAP.lastText = ''; CAP.item = ALERT.item = null; CAP.until = 0; return; }
     var per = String(m.period || '');

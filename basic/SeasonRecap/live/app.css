@@ -6695,7 +6695,7 @@ html.overlay #ovRoot.cap p { flex: 1 1 auto; min-width: 0; max-width: 590px; fon
 .co-set .co-sec > summary::after { content: '▸'; margin-left: auto; color: var(--muted); } .co-set details[open].co-sec > summary::after { content: '▾'; }
 .co-set .co-sec .co-row:first-of-type { border-top: 0; }
 .co-set .co-row > label { flex: 0 0 104px; font-weight: 700; font-size: 13px; }
-.co-set .co-row .co-hint { flex: 1 0 100%; margin: 0 0 0 114px; font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+.co-set .co-row .co-hint { flex: 1 1 100%; margin: 0 0 0 114px; font-size: 11.5px; color: var(--muted); line-height: 1.45; }
 @media (max-width: 640px) { .co-set .co-quick { grid-template-columns: 1fr; } .co-set .co-row .co-hint { margin-left: 0; } }
 .today .tg-ow { align-items: flex-end; }
 .today .tg-ow > .tg-odds { flex: 0 1 auto; flex-wrap: wrap; align-content: flex-end; }

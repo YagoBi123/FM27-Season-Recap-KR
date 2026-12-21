@@ -599,8 +599,9 @@
       tile('chat', !mini && chat);
       tile('pp', !mini && pp);
       tile('goal', c.goal !== false);
-      var pinned = chat && fc.on !== false && fc.ov !== false && c.capStyle !== 'a' && c.capStyle !== 'c';
-      tile('cap', full && cap, pinned || c.capStyle === 'c' ? 350 : 12, pinned ? 84 : x === 12 && y === 8 ? 58 : 8);
+      var pinned = chat && fc.on !== false && fc.ov !== false && /^(pin|line)$/.test(c.capStyle || 'pin');
+      var under = c.capStyle === 'info' && info && !merge && !c.oneb;
+      tile('cap', full && cap, under ? x : pinned || c.capStyle === 'c' ? 350 : 12, under ? y + 33 : pinned ? 84 : x === 12 && y === 8 ? 58 : 8);
       q('.svl-pitch').setAttribute('aria-label', modes[mode] + ' 모드 · ' + layouts[layout] + ' 배치 예시. 골 연출 (GOAL!)은 득점할 때 보여요.');
       if (full) {
         notice.push('방송은 선택한 항목을 모두 허용합니다.');
@@ -678,7 +679,7 @@
     rename('data-fjmode','방송 패널 카드');
     rename('data-stovt="gsq"','큰 순간만 보기');
     rename('data-nslab="fjcard"','득점자 카드','우리 골 직후 선수 사진과 기록을 띄웁니다. 기본은 끔입니다.');
-    rename('data-stov="capStyle"','자막 위치와 모양','팬 채팅과 함께 표시할지, 따로 띄울지 고릅니다.');
+    rename('data-stov="capStyle"','자막 위치와 모양','채팅, 선수 기록 판, 정보판 또는 따로 창을 고릅니다.');
     rename('data-stov="hold"','자막 유지 시간','0초로 두면 다음 말이 나올 때까지 표시합니다.');
     rename('data-stov="op"','채팅·자막·선수 기록 판 진하기','위쪽 정보창과 골 연출에는 적용되지 않아요.');
     rename('data-stov="gop"','골 연출 진하기','골 연출과 득점자 카드가 같은 값을 써요.');
