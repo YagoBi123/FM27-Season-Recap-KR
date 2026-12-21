@@ -297,7 +297,8 @@ namespace SeasonReview
                 RxFixed(left, RxSmall ? 144f : 166f);
                 left.style.backgroundColor = new StyleColor(TabBg);
                 split.Add(left);
-                var rail = RxScroller(left).contentContainer;
+                // Avoid a second scroller where all seven keys already fit.
+                var rail = RxHeight >= 460f ? left : RxScroller(left).contentContainer;
                 RxLabel(RxLine(rail, RxRow), "  목차    " + (_rxIndex + 1) + " / 7", 14f, DimColor, true);
                 for (int i = 0; i < RxContentsPage; ++i)
                 {
@@ -311,17 +312,15 @@ namespace SeasonReview
             }
             _rxStage = RxStack(split, 1f, _a3Rail ? RxGap : 0f);
             _rxStage.style.minHeight = new StyleLength(0f);
-            if (!_a3Rail)
+            if (_a3Rail) return;
+            var compact = RxLine(_rxStage);
+            compact.style.flexWrap = new StyleEnum<Wrap>(Wrap.Wrap);
+            for (int i = 0; i < RxContentsPage; i++)
             {
-                var nav = RxLine(_rxStage);
-                nav.style.flexWrap = new StyleEnum<Wrap>(Wrap.Wrap);
-                for (int i = 0; i < RxContentsPage; i++)
-                {
-                    int page = i;
-                    RxButton(nav, RxNames[i], () => RxOpen(page), _rxIndex == page);
-                }
-                A3RailOwner(nav, null);
+                int page = i;
+                RxButton(compact, RxNames[i], () => RxOpen(page), _rxIndex == page);
             }
+            A3RailOwner(compact, null);
             var body = RxStack(_rxStage);
             body.style.minHeight = new StyleLength(0f);
             _rxStage = body;

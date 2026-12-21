@@ -176,7 +176,7 @@ namespace SeasonReview
             _a3HeaderEvents?.Release();
             _a3HeaderEvents = null;
             _a3HeaderKeys.Clear();
-            _a3Options = _a3History = null;
+            _a3BasicSettings = _a3Options = _a3History = null;
             if (_rxGeometry != null)
             {
                 try { _rxRoot?.UnregisterCallback(_rxGeometry, TrickleDown.NoTrickleDown); } catch (Exception) { }
@@ -276,11 +276,26 @@ namespace SeasonReview
 
         private void A3Archive(VisualElement page)
         {
-            if (_a3History?.childCount == 0)
+            // Standalone reports can contain snapshots without any external report files.
+            var past = Rx.Data.PastSeasons.Where(s => A3Layout.Known(s.Season) &&
+                    s.Season != Rx.Data.Season && s.Played > 0)
+                .GroupBy(s => s.Season, StringComparer.Ordinal).Where(g => g.Count() == 1)
+                .OrderByDescending(g => g.Key, StringComparer.Ordinal).Select(g => g.First()).ToArray();
+            if (past.Length == 0) return;
+            int index = Array.FindIndex(past, s => s.Season == _a3Tab);
+            if (index >= 0)
             {
-                var rows = Rx.Data.PastSeasons.Select(s => new[] { s.Season, s.Division });
-                A3Table(page, "지난 시즌", new[] { "시즌", "대회" }, rows, A3Rows, 2);
+                var season = past[index];
+                A3Stats(page, ("승점", season.Points.ToString(), season.Season),
+                    ("경기", season.Played.ToString(), season.Division),
+                    ("승", season.Won.ToString(), null), ("무", season.Drawn.ToString(), null),
+                    ("패", season.Lost.ToString(), null),
+                    ("득점 / 실점", season.GoalsFor + " / " + season.GoalsAgainst, null));
             }
+            var rows = past.Select(s => new string[] { s.Season, s.Division,
+                s.Position > 0 ? s.Position + "위" : null, s.Played.ToString(), s.Points.ToString() });
+            A3Table(page, "지난 시즌", new[] { "시즌", "대회", "순위", "경기", "승점" }, rows, past.Length,
+                left: 2, highlight: index, pick: i => A3ShowPane(1, past[i].Season));
         }
 
         // Compatibility implementation is retained for hosts without the deck.

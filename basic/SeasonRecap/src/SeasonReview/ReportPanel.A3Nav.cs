@@ -11,7 +11,8 @@ namespace SeasonReview
     {
         private readonly Vector2[] _a3Offsets = new Vector2[7];
         private RxBindings _a3HeaderEvents, _a3Layer;
-        private VisualElement _a3History, _a3Options;
+        private VisualElement _a3History, _a3Options, _a3BasicSettings;
+        private bool _a3NativeBrowser;
         private readonly List<Button> _a3HeaderKeys = new();
         private ScrollView _a3Sheet;
         private int _a3Pane; // 0 chapter, 1 archive, 2 settings, 3 chapter details
@@ -81,6 +82,11 @@ namespace SeasonReview
             main.style.alignItems = new StyleEnum<Align>(Align.Center);
             main.style.flexShrink = new StyleFloat(0f);
             string folderLabel = _recapStrings.Get("panel.past.folder");
+            string settingsLabel = NoEmoji(_recapStrings.Get("recap.settings"));
+            string browserLabel = NoEmoji(_recapStrings.Get("panel.openhtml"));
+            var textLabels = new[] { 90, 100, 115 }.Select(n =>
+                NoEmoji(_recapStrings.Get("panel.textsize." + n))).ToArray();
+            _a3NativeBrowser = false;
             foreach (var b in buttons)
             {
                 _a3HeaderKeys.Add(b);
@@ -90,10 +96,12 @@ namespace SeasonReview
                 A3Hover(_a3HeaderEvents, b);
                 if (ReferenceEquals(b, close)) continue;
                 string text = b.text ?? "";
+                if (text == settingsLabel || textLabels.Contains(text)) continue;
+                if (text == browserLabel) _a3NativeBrowser = true;
                 bool folder = text == folderLabel || text.Contains("폴더");
                 bool archive = !folder && (text.Contains("지난 결산") || text.Contains("시즌 선택") ||
-                    text.Length >= 4 && char.IsDigit(text[0]) && char.IsDigit(text[1]) ||
-                    periods && (text.Contains("월간") || text.Contains("반기") || text.Contains("시즌 전체")));
+                    text.Length >= 4 && text.Take(4).All(char.IsDigit) ||
+                    periods && (text.Contains("월간") || text.Contains("반기") || text.Contains("시즌 전체") || text == "시즌" || text.Contains("월별") || text.Contains("상반기") || text.Contains("하반기")));
                 (archive ? _a3History : _a3Options).Add(b);
             }
             void Toggle(string label, int pane)
@@ -174,6 +182,9 @@ namespace SeasonReview
             A3ClosePane(false);
             _a3Layer = _rxBinding = new RxBindings();
             _a3Pane = pane;
+            // This host routes Esc through RxReturn while a secondary view is open.
+            _rxOld = true;
+            _periodPicked = true;
             _a3Tab = id;
             if (_rxViews[_rxIndex]?.Scroll is { } scroll)
                 scroll.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
@@ -231,11 +242,18 @@ namespace SeasonReview
                             A3ClosePane(true);
                         }, check.Value);
                     }
+                    if (!_a3NativeBrowser)
+                        RxButton(RxLine(page, RxRow, RxGap), "브라우저로 보기", () => OpenInBrowser(Rx.Doc, null));
                     if (_a3Options != null)
                     {
                         _a3Options.RemoveFromHierarchy();
                         page.Add(_a3Options);
                     }
+                    // Keep the standalone switches in the settings sheet. No second
+                    // navigation tree or per-open re-registration of toggle delegates.
+                    _a3BasicSettings ??= RecapSettingsRow();
+                    _a3BasicSettings.RemoveFromHierarchy();
+                    page.Add(_a3BasicSettings);
                 }
                 else
                 {
@@ -295,7 +313,8 @@ namespace SeasonReview
                 RxFixed(left, RxSmall ? 144f : 166f);
                 left.style.backgroundColor = new StyleColor(TabBg);
                 split.Add(left);
-                var rail = RxScroller(left).contentContainer;
+                // Avoid a second scroller where all seven keys already fit.
+                var rail = RxHeight >= 460f ? left : RxScroller(left).contentContainer;
                 RxLabel(RxLine(rail, RxRow), "  목차    " + (_rxIndex + 1) + " / 7", 14f, DimColor, true);
                 for (int i = 0; i < RxContentsPage; ++i)
                 {
@@ -309,17 +328,15 @@ namespace SeasonReview
             }
             _rxStage = RxStack(split, 1f, _a3Rail ? RxGap : 0f);
             _rxStage.style.minHeight = new StyleLength(0f);
-            if (!_a3Rail)
+            if (_a3Rail) return;
+            var compact = RxLine(_rxStage);
+            compact.style.flexWrap = new StyleEnum<Wrap>(Wrap.Wrap);
+            for (int i = 0; i < RxContentsPage; i++)
             {
-                var nav = RxLine(_rxStage);
-                nav.style.flexWrap = new StyleEnum<Wrap>(Wrap.Wrap);
-                for (int i = 0; i < RxContentsPage; i++)
-                {
-                    int page = i;
-                    RxButton(nav, RxNames[i], () => RxOpen(page), _rxIndex == page);
-                }
-                A3RailOwner(nav, null);
+                int page = i;
+                RxButton(compact, RxNames[i], () => RxOpen(page), _rxIndex == page);
             }
+            A3RailOwner(compact, null);
             var body = RxStack(_rxStage);
             body.style.minHeight = new StyleLength(0f);
             _rxStage = body;

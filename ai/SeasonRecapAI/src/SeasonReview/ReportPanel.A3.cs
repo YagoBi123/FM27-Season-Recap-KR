@@ -82,11 +82,15 @@ namespace SeasonReview
                     }
                     else
                     {
-                        RxLabel(RxLine(tile, 20f), name, 14f, hero ? SeasonGold : DimColor, true);
-                        RxLabel(RxLine(tile, 28f), value, value.Length > 13 ? 16f : value.Length > 9 ? 18f : 24f,
-                            hero ? SeasonGold : TextColor, true);
+                        // The tile is already a column. Give each label its own
+                        // height instead of allocating another container for it.
+                        RxLabel(tile, name, 14f, hero ? SeasonGold : DimColor, true, 0f)
+                            .style.height = new StyleLength(RxUnit(20f));
+                        RxLabel(tile, value, value.Length > 13 ? 16f : value.Length > 9 ? 18f : 24f,
+                            hero ? SeasonGold : TextColor, true, 0f).style.height = new StyleLength(RxUnit(28f));
                     }
-                    if (A3Layout.Known(note)) RxLabel(RxLine(tile, 20f), note, 14f, DimColor);
+                    if (A3Layout.Known(note))
+                        RxLabel(tile, note, 14f, DimColor, false, 0f).style.height = new StyleLength(RxUnit(20f));
                 }
             }
         }

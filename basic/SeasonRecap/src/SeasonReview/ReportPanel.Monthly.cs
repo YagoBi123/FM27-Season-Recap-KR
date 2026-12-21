@@ -17,7 +17,9 @@ namespace SeasonReview
         private Label BriefLabel(string value, float size, Color ink, bool bold = false, bool grow = false)
         {
             string plain = (value ?? "").Replace('\n', ' ').Replace('\r', ' ');
+            size = RxType(size);
             var item = Text(bold ? PanelText.Bold(plain) : plain, size, ink, rich: bold, wrap: false);
+            item.style.fontSize = new StyleLength(size);
             item.style.minWidth = new StyleLength(0f);
             item.style.marginLeft = item.style.marginRight = item.style.marginTop = item.style.marginBottom = new StyleLength(0f);
             Pad(item, 0f, 0f);
@@ -38,7 +40,7 @@ namespace SeasonReview
             var row = new VisualElement();
             if (_rows) row.style.flexDirection = _rowDirection;
             row.style.alignItems = new StyleEnum<Align>(Align.Center);
-            row.style.height = new StyleLength(height);
+            row.style.height = new StyleLength(Math.Max(RxRow, height));
             row.style.minWidth = new StyleLength(0f);
             row.style.flexShrink = new StyleFloat(0f);
             if (rule)
@@ -63,8 +65,10 @@ namespace SeasonReview
 
         private VisualElement BriefTitle(string title, string hint = null)
         {
-            var row = BriefRow(25f, true);
-            row.Add(BriefLabel(title, 13f, TextColor, true, true));
+            var row = BriefRow(RxRow, true);
+            row.style.backgroundColor = new StyleColor(RxSurface.HeadRowBg);
+            Pad(row, 6f, 0f);
+            row.Add(BriefLabel(title, 16f, TextColor, true, true));
             if (!string.IsNullOrEmpty(hint)) row.Add(BriefLabel(hint, 12f, DimColor));
             return row;
         }
@@ -75,21 +79,16 @@ namespace SeasonReview
             var col = new VisualElement();
             col.style.minWidth = new StyleLength(0f);
             col.style.flexGrow = new StyleFloat(weight);
-            if (_rows) col.style.flexBasis = new StyleLength(0f);
-            if (!first && _rows) col.style.marginLeft = new StyleLength(7f);
+            if (A3PeriodColumns) col.style.flexBasis = new StyleLength(0f);
+            if (!first && A3PeriodColumns) col.style.marginLeft = new StyleLength(RxGap);
             host.Add(col);
             return col;
         }
 
         private VisualElement BriefBlock(VisualElement col, string title = null, string hint = null)
         {
-            var card = Card();
-            Pad(card, 9f, 5f);
-            card.style.marginBottom = new StyleLength(7f);
-            card.style.minWidth = new StyleLength(0f);
-            card.style.flexShrink = new StyleFloat(0f);
-            if (title != null) card.Add(BriefTitle(title, hint));
-            col.Add(card);
+            var card = RxCard(col, title, 0f, hint);
+            card.style.marginBottom = new StyleLength(RxGap);
             return card;
         }
 
@@ -105,11 +104,7 @@ namespace SeasonReview
 
         private VisualElement BriefBand(VisualElement host, int index, bool marked = false)
         {
-            var row = BriefRow(23f);
-            if (marked || index % 2 == 0) row.style.backgroundColor = new StyleColor(marked ? HighlightBg : TileBg);
-            Pad(row, 4f, 0f);
-            host.Add(row);
-            return row;
+            return RxLedgerLine(host, index, marked);
         }
 
         private void BriefMeter(VisualElement row, float width, double ratio, Color ink)
@@ -143,12 +138,16 @@ namespace SeasonReview
             var body = new VisualElement();
             bool open = false;
             Button toggle = null;
-            toggle = MakeButton("＋  " + title, CloseBg, () =>
+            toggle = MakeButton("더 보기  " + title, CloseBg, () =>
             {
                 open = !open;
-                if (open && body.childCount == 0) populate(body);
+                if (open && body.childCount == 0)
+                {
+                    using var units = new A3PeriodUnits(this);
+                    populate(body);
+                }
                 body.style.display = new StyleEnum<DisplayStyle>(open ? DisplayStyle.Flex : DisplayStyle.None);
-                toggle.text = NoEmoji((open ? "−  " : "＋  ") + title);
+                toggle.text = NoEmoji((open ? "접기  " : "더 보기  ") + title);
             });
             SmallButton(toggle);
             host.Add(toggle);
@@ -158,6 +157,7 @@ namespace SeasonReview
         private void DrawMonthly(VisualElement parent, SeasonData d, Strings s, DateTime month,
             IReadOnlyList<MonthBook.Month> months, Action<DateTime> select)
         {
+            using var units = new A3PeriodUnits(this);
             var available = MonthlyRecap.Available(d, months);
             if (month == default) month = available.LastOrDefault();
             if (month == default)
@@ -184,9 +184,10 @@ namespace SeasonReview
             Nav("rcu.m.previous", available.LastOrDefault(m => m < view.Month));
             Nav("rcu.m.next", available.FirstOrDefault(m => m > view.Month));
             parent.Add(header);
-            parent.Add(BriefLabel(view.Summary, 12f, DimColor));
+            if (A3Layout.Known(view.Summary)) parent.Add(BriefLabel(view.Summary, 14f, DimColor));
+            if (!d.Unavailable.Contains("matches")) A3MonthSummary(parent, view, s);
             var cols = new VisualElement();
-            if (_rows) cols.style.flexDirection = _rowDirection;
+            if (A3PeriodColumns) cols.style.flexDirection = _rowDirection;
             cols.style.marginTop = new StyleLength(6f);
             cols.style.minWidth = new StyleLength(0f);
             var left = BriefColumn(cols, lines.Count > 0 ? 28f : 49f, true);
@@ -210,7 +211,7 @@ namespace SeasonReview
                 .OrderByDescending(p => p.rating - prior[BriefKey(p)].rating).Take(3).ToList();
             if (rises.Count > 0)
             {
-                var card = BriefBlock(left, "평점 상승폭", "전월 → 이달");
+                var card = BriefBlock(left, "평점 상승폭", "전월과 이달");
                 int i = 0;
                 foreach (var p in rises)
                 {
@@ -238,24 +239,31 @@ namespace SeasonReview
                         var row = BriefBand(body, i);
                         row.Add(BriefLabel(s.Get(g.Home ? "now.home" : "now.away") + "   ", 12f, DimColor));
                         row.Add(BriefLabel(g.Opponent, 12f, TextColor, true, true));
-                        BriefValue(row, g.GoalsFor + " – " + g.GoalsAgainst, 54f, TextColor, true);
+                        BriefValue(row, g.GoalsFor + " - " + g.GoalsAgainst, 54f, TextColor, true);
                         BriefValue(row, s.Get("rcu.m." + g.Outcome), 24f, g.Outcome == 'W' ? BriefGood : g.Outcome == 'L' ? BriefBad : DimColor, true);
                     }
                 });
             }
-            bool showTeam = left.childCount == 0;
-            if (showTeam) MonthlyTeam(BriefBlock(left), s, view);
+            // The six primary figures now live in the shared strip. Offer the
+            // comparison drawer only if it has additional data to present.
+            bool hasTeam = view.This.Games.Count > 0 &&
+                (view.Previous.Games.Count > 0 || view.Scorers.Count > 0 || view.This.Best != null);
+            if (left.childCount == 0) left.RemoveFromHierarchy();
             if (ordered.Count > 0)
             {
-                var mid = BriefColumn(cols, 43f);
+                var mid = BriefColumn(cols, 43f, cols.childCount == 0);
                 var ledger = BriefBlock(mid);
-                var title = BriefTitle("선수 평점", "출전 " + lines.Count + "명 · 월 3경기부터 순위");
+                bool rated = ordered.Any(BriefRated);
+                bool ranked = star != null;
+                bool comparison = ordered.Any(p => BriefEligible(p) && prior.ContainsKey(BriefKey(p)));
+                var title = BriefTitle(rated ? "선수 평점" : "출전 기록",
+                    "출전 " + lines.Count + "명" + (ranked ? " · 월 3경기부터 순위" : ""));
                 ledger.Add(title);
                 var head = BriefRow(23f);
-                head.Add(BriefLabel("순위    선수", 12f, DimColor, true, true));
+                head.Add(BriefLabel(ranked ? "순위    선수" : "선수", 12f, DimColor, true, true));
                 foreach (var col in new[] { "출전", "골", "도움" }) BriefValue(head, col, 31f, DimColor);
-                BriefValue(head, "전월 대비", 64f, DimColor);
-                BriefValue(head, "평점", 58f, DimColor);
+                if (comparison) BriefValue(head, "전월 대비", 68f, DimColor);
+                if (rated) BriefValue(head, "평점", 58f, DimColor);
                 ledger.Add(head);
                 var table = new VisualElement();
                 ledger.Add(table);
@@ -267,19 +275,25 @@ namespace SeasonReview
                         var row = BriefBand(table, i, p == star);
                         int rank = BriefEligible(p) ? ordered.FindIndex(q => q.rating == p.rating) : -1;
                         Color ink = p == star ? AccentColor : BriefEligible(p) ? TextColor : DimColor;
-                        var n = BriefLabel(BriefEligible(p) ? (rank + 1).ToString() : "—", 12f, ink);
-                        n.style.width = new StyleLength(28f);
-                        row.Add(n);
+                        if (ranked)
+                        {
+                            var n = BriefLabel(rank >= 0 ? (rank + 1).ToString() : "", 14f, ink);
+                            n.style.width = new StyleLength(28f);
+                            row.Add(n);
+                        }
                         row.Add(BriefLabel(p.name, 13f, ink, true, true));
                         foreach (int v in new[] { p.apps, p.goals, p.assists }) BriefValue(row, v.ToString(), 31f, TextColor);
-                        BriefMeter(row, 36f, BriefRated(p) ? p.rating.Value / 10 : 0, p == star ? AccentColor : BriefGood);
-                        double? delta = BriefEligible(p) && prior.TryGetValue(BriefKey(p), out var was) ? p.rating - was.rating : null;
-                        BriefValue(row, delta > 0 ? "▲" : delta < 0 ? "▼" : delta == 0 ? "=" : "—", 20f, delta > 0 ? BriefGood : delta < 0 ? BriefBad : DimColor);
-                        BriefValue(row, BriefRated(p) ? s.Decimal(p.rating.Value) : "평점 없음", 58f, ink, true);
+                        if (comparison)
+                        {
+                            double? delta = BriefEligible(p) && prior.TryGetValue(BriefKey(p), out var was) ? p.rating - was.rating : null;
+                            string diff = delta.HasValue ? (delta > 0 ? "▲" : delta < 0 ? "▼" : "") + s.Decimal(Math.Abs(delta.Value)) : "";
+                            BriefValue(row, diff, 68f, delta > 0 ? BriefGood : delta < 0 ? BriefBad : DimColor);
+                        }
+                        if (rated) BriefValue(row, BriefRated(p) ? s.Decimal(p.rating.Value) : "", 58f, ink, true);
                     }
                 });
             }
-            var right = BriefColumn(cols, ordered.Count > 0 ? 29f : 51f);
+            var right = BriefColumn(cols, ordered.Count > 0 ? 29f : 51f, cols.childCount == 0);
             if (lines.Count > 0)
             {
                 var hist = BriefBlock(right, "선수별 득점 분포", lines.Count + "명");
@@ -326,12 +340,13 @@ namespace SeasonReview
             bool showFixtures = right.childCount == 0;
             if (showFixtures) Fixtures(right);
             parent.Add(cols);
-            if (!showTeam || !showFixtures) BriefMore(parent, showFixtures ? "팀 기록" : "팀 기록 · 다음 일정 · 점검 항목", panel =>
+            if (hasTeam || !showFixtures) BriefMore(parent,
+                showFixtures ? "팀 기록" : hasTeam ? "팀 기록 · 다음 일정 · 점검 항목" : "다음 일정 · 점검 항목", panel =>
             {
                 var detail = new VisualElement();
-                if (_rows) detail.style.flexDirection = _rowDirection;
-                if (!showTeam) MonthlyTeam(BriefBlock(BriefColumn(detail, 1f, true)), s, view);
-                if (!showFixtures) Fixtures(BriefColumn(detail, 1f, showTeam));
+                if (A3PeriodColumns) detail.style.flexDirection = _rowDirection;
+                if (hasTeam) MonthlyTeam(BriefBlock(BriefColumn(detail, 1f, true)), s, view);
+                if (!showFixtures) Fixtures(BriefColumn(detail, 1f, !hasTeam));
                 panel.Add(detail);
             });
         }
@@ -339,6 +354,7 @@ namespace SeasonReview
         private void MonthlyList(VisualElement heading, VisualElement body, Strings s,
             int count, int limit, Action<int, int> draw)
         {
+            limit = Math.Min(limit, A3Rows);
             int page = 0, pages = (count + limit - 1) / limit;
             draw(0, Math.Min(count, limit));
             if (pages <= 1) return;
@@ -346,6 +362,7 @@ namespace SeasonReview
             string Caption() => s.Format("rcu.m.more", ("page", page + 1), ("pages", pages));
             more = MakeButton(Caption(), CloseBg, () =>
             {
+                using var units = new A3PeriodUnits(this);
                 page = (page + 1) % pages;
                 body.Clear();
                 draw(page * limit, Math.Min(count, (page + 1) * limit));
@@ -360,47 +377,22 @@ namespace SeasonReview
         {
             var f = view.This;
             card.Add(BriefTitle(s.Format("rcu.m.team", ("month", s.Month(view.Month.Month)))));
-            void Tile(VisualElement line, bool first, string key, string number, string note = null, Color? color = null)
-            {
-                var tile = BriefCard(1f, first);
-                tile.style.backgroundColor = new StyleColor(TileBg);
-                tile.style.height = new StyleLength(54f);
-                Pad(tile, 7f, 1f);
-                tile.Add(BriefLabel(s.Get(key), 12f, DimColor));
-                var value = BriefRow(32f);
-                value.Add(BriefLabel(number, 19f, TextColor, true));
-                if (note != null) value.Add(BriefLabel("  " + note, 12f, color ?? DimColor, true));
-                tile.Add(value);
-                line.Add(tile);
-            }
-            int? delta = view.RankFrom - view.RankTo;
-            var top = BriefRow(56f);
-            Tile(top, true, "rcu.m.league", f.LeagueGames > 0 ? f.Points.ToString() : "-",
-                f.LeagueGames > 0 ? "/ " + f.LeagueGames * 3 : null, BriefGood);
-            Tile(top, false, "rcu.m.place", view.RankTo is int at ? s.Ordinal(at) : "-",
-                delta > 0 ? "+" + delta : delta < 0 ? delta.ToString() : null, delta > 0 ? BriefGood : BriefBad);
-            card.Add(top);
-            var bottom = BriefRow(56f);
-            Tile(bottom, true, "rcu.m.goals", f.Games.Count > 0 ? f.Goals + " / " + f.Against : "-");
-            Tile(bottom, false, "rcu.m.clean", f.Games.Count > 0 ? f.Clean.ToString() : "-");
-            card.Add(bottom);
-
             if (f.Games.Count == 0) return;
             var prior = view.Previous;
-            card.Add(Spaced(BriefTitle(s.Format("rcu.m.compare", ("month", s.Month(view.Month.AddMonths(-1).Month))),
-                s.Get("rcu.m.per")), 6f, 0f));
+            if (prior.Games.Count > 0)
+                card.Add(Spaced(BriefTitle(s.Format("rcu.m.compare", ("month", s.Month(view.Month.AddMonths(-1).Month))),
+                    s.Get("rcu.m.per")), 6f, 0f));
             void Rate(string key, double? old, double? now, bool less = false)
             {
                 if (old == null || now == null) return;
                 string Decimal1(double x) => s.LocalizeDecimal(x.ToString("0.0", CultureInfo.InvariantCulture));
                 var row = BriefRow(23f, true);
                 row.Add(BriefLabel(s.Get(key), 12f, TextColor, grow: true));
-                row.Add(BriefLabel(Decimal1(old.Value) + "  →  ", 12f, DimColor));
+                row.Add(BriefLabel(Decimal1(old.Value) + "  /  ", 12f, DimColor));
                 row.Add(BriefLabel(Decimal1(now.Value), 12f,
                     old == now ? TextColor : (now > old) != less ? BriefGood : BriefBad, true));
                 card.Add(row);
             }
-            if (prior.Games.Count == 0) card.Add(BriefLabel(s.Get("rcu.m.no.compare"), 12f, DimColor));
             Rate("rcu.m.league", prior.Ppg, f.Ppg);
             Rate("rcu.m.for", prior.Gpg, f.Gpg);
             Rate("rcu.m.against", prior.GaPg, f.GaPg, true);
@@ -458,7 +450,7 @@ namespace SeasonReview
                     var when = BriefLabel(g.Date.Value.ToString("MM-dd", CultureInfo.InvariantCulture), 12f, DimColor);
                     when.style.minWidth = new StyleLength(44f); when.style.marginRight = new StyleLength(6f); when.style.flexShrink = new StyleFloat(0f);   // rcu-r1f: '12-05찰턴' ran together
                     row.Add(when);
-                    row.Add(BriefLabel(g.Opponent ?? "-", 12f, TextColor, true, true));
+                    row.Add(BriefLabel(g.Opponent, 12f, TextColor, true, true));
                     var side = BriefLabel(s.Get(g.Home ? "now.home" : "now.away"), 12f, DimColor); side.style.marginRight = new StyleLength(6f); row.Add(side);
                     if (rank is int place)
                     {
