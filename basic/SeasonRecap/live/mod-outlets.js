@@ -567,8 +567,9 @@ var LS = 'yagobi.outlets';
       + (xiOf(f) ? '<div class="ol-gx"><div class="ol-gxl">' : '') + (ev.length ? IH('골 장면', '분 · 스코어') + '<div class="ol-igl">' + ev.map(function (e) { return '<div class="' + (e.us ? 'us' : 'th') + '"><em>' + (e.m != null ? e.m + '′' : '–') + '</em><b>' + ko(e.n) + (e.og ? ' <small>자책</small>' : '') + '</b><span>' + esc(e.us ? cl : f.opp) + '</span><i>' + e.s + '</i></div>'; }).join('') + '</div>' : '')
       + (s.sh != null ? IH('경기 기록', f.home ? esc(cl) + ' · ' + esc(f.opp) + ' (홈 먼저)' : esc(f.opp) + ' · ' + esc(cl) + ' (홈 먼저)') + '<div class="ol-imir">' + mirror(homeFirst(f, [['슈팅', s.sh, s.osh], ['유효 슈팅', s.sot, s.osot], ['기대 득점', s.xg, s.oxg, s.xg != null ? num(s.xg, 2) : '', s.oxg != null ? num(s.oxg, 2) : ''], ['점유율', s.pos, s.opos, s.pos + '%', s.opos + '%'], ['패스 성공', s.pass, s.opass, s.pass + '%', s.opass + '%'], ['코너킥', s.cor, s.ocor]])) + '</div>' : '')
       + (xiOf(f) ? '</div>' + xiOf(f) + '</div>' : '')   // rate-wide-v1 (jacob 12-11 '이거 가로 줄이고 그 옆에 포메이션넣을까'): the pitch stands beside 골 장면 · 경기 기록
-      + (rows.length ? IH(xiOf(f) ? '전원 평점' : '전원 평점 · 포메이션', '10점 만점 · 뛴 시간 · 본지 기준') + '<div class="ol-rx ol-rxw"><div class="ol-rxl">' + (xiOf(f) ? '' : shapeOf(f)) + '<table class="ol-it ol-irt">' + rows.map(function (x, i) { var isSb = function (y) { return y.sb != null ? y.sb : y.m != null && y.m < 45; }, sb = isSb(x), sb0 = i > 0 && isSb(rows[i - 1]); return (sb && !sb0 ? '<tr class="ol-subh"><td colspan="3">교체로 들어온 선수</td></tr>' : '') + '<tr' + (sb ? ' class="ol-sub"' : '') + '><td><b>' + (x.r ? num(x.r, 1) : '–') + '</b></td><td>' + ko(x.n) + ' <small>' + esc(fmtPos642(x.pos) || '') + (x.m != null ? (x.pos ? ' · ' : '') + x.m + '′' : '') + '</small>' + (x.g ? ' <i class="g">' + new Array(x.g + 1).join('⚽') + '</i>' : '') + (x.a ? ' <i>도움 ' + x.a + '</i>' : '') + '</td><td>' + esc(x.line || '') + '</td></tr>'; }).join('') + '</table></div></div>' : '')
+      + (rows.length ? IH(xiOf(f) ? '전원 평점' : '전원 평점 · 포메이션', '10점 만점 · 뛴 시간 · 본지 기준') + '<div class="ol-rx ol-rxw"><div class="ol-rxl">' + (xiOf(f) ? '' : shapeOf(f)) + '<table class="ol-it ol-irt ol-irt4">' + rows.map(function (x, i) { var isSb = function (y) { return y.sb != null ? y.sb : y.m != null && y.m < 45; }, sb = isSb(x), sb0 = i > 0 && isSb(rows[i - 1]); /* rate-cols-v1 (jacob 12-22 '순서를 포지션 이름 평점 이렇게'): 포지션 · 이름 · 평점 · 한 줄 평 */ return (sb && !sb0 ? '<tr class="ol-subh"><td colspan="4">교체로 들어온 선수</td></tr>' : '') + '<tr' + (sb ? ' class="ol-sub"' : '') + '><td class="p">' + esc(fmtPos642(x.pos) || '–') + '</td><td class="n">' + ko(x.n) + (x.m != null && (sb || x.m < 90) ? ' <small>' + (x.on != null ? x.on + '′ 투입' : x.m + '′') + '</small>' : '') + (x.g ? ' <i class="g">' + new Array(x.g + 1).join('⚽') + '</i>' : '') + (x.a ? ' <i>도움 ' + x.a + '</i>' : '') + '</td><td class="r"><b>' + (x.r ? num(x.r, 1) : '–') + '</b></td><td class="l">' + esc(x.line || '') + '</td></tr>'; }).join('') + '</table></div></div>' : '')
       + (function () { var ap = sto ? null : aiPiece(f); return ap ? '<div class="ol-aip"><small>AI 기자의 시선</small><b>' + esc(ap.title || '') + '</b>' + (Y.aiParas ? Y.aiParas(ap.text) : [ap.text || '']).map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + (f.pages > 4 ? '<button type="button" class="ol-golink" data-olsp="=1">전문 · 다음 경기 프리뷰는 3면 ›</button>' : '') + '</div>' : ''; })()
+      + (pagesOf(f, 'daily').length === 6 ? '<p class="ol-sm ol-coljump"><button type="button" class="ol-golink" data-olsp="=2">칼럼 「승부의 이면」 ▶ <b>5면</b></button></p>' : '')   // col-in-v1 (jacob 12-22 A안): the 별책 column now lives on 5면
       + foot(f, '2면 · 경기 분석'));
   };
   P3.daily = function (f) {
@@ -891,8 +892,8 @@ var LS = 'yagobi.outlets';
     col: function (f) { var P = parts(f), cc = columnOf(f), c = cc ? columnHtml6(f, cc) : P.col ? colSplit(noMast(P.col)) : '', rows = tableRows(f, 10);
       if (!c) return P3.daily(f);
       var lg = '<div>' + IH('리그 순위', '오늘 기준') + tableHtml(rows) + IH('최근 흐름', '6경기') + '<div class="ol-iform">' + formStrip(f, 6) + '</div></div>';
-      if (cc) return wrapIn('daily', f, '<div class="ol-ikick">칼럼 · 리그</div>' + c + '<div class="ol-lg6">' + lg + '</div>' + foot(f, '5면 · 칼럼 · 리그'));
-      return wrapIn('daily', f, '<div class="ol-ikick">리그 · 칼럼</div><div class="ol-icols">' + lg + '<div class="ol-pp paper ol-ppcol">' + c + '</div></div>' + foot(f, '5면 · 리그 · 칼럼')); },
+      if (cc) return wrapIn('daily', f, '<div class="ol-ikick">칼럼 · 리그</div><div data-olcol>' + c + '</div><div class="ol-lg6">' + lg + '</div>' + foot(f, '5면 · 칼럼 · 리그'));
+      return wrapIn('daily', f, '<div class="ol-ikick">리그 · 칼럼</div><div data-olcol></div><div class="ol-icols">' + lg + '<div class="ol-pp paper ol-ppcol">' + c + '</div></div>' + foot(f, '5면 · 리그 · 칼럼')); },
     back: function (f) { var P = parts(f), ch = P.chant, tn = toonOf(f, P);
       return wrapIn('daily', f, '<div class="ol-ikick">만평 · 독자 · 다음 호</div>' + (tn ? '<div class="ol-two ol-two6"><div class="ol-pp">' + tn + '</div>' : '<div class="ol-two"><div class="ol-pp paper">' + (P.toon || '') + '</div>') + '<div class="ol-pp paper">' + (P.letters || '') + '</div></div>'
         + (ch ? '<div class="ol-chant"><small>🎶 이번 주 응원가 <i>AI 작사</i></small>' + ch.split(/\n+/).slice(0, 5).map(function (l) { return '<p>' + esc(l) + '</p>'; }).join('') + '</div>' : '')
@@ -1350,6 +1351,8 @@ var LS = 'yagobi.outlets';
     '.ol-cbody p{margin:0 0 10px;font:500 15px/1.75 ' + SER + ';color:var(--uin10, #24211c);word-break:keep-all}',
     '.ol-rx{display:flex;flex-wrap:wrap;align-items:flex-start;gap:14px 20px}.ol-gx{display:flex;flex-wrap:wrap;align-items:flex-start;gap:14px 22px}.ol-gxl{flex:1 1 260px;min-width:0}.ol-gx .ol-xi2{flex:0 1 250px;min-width:220px;margin-top:6px;padding-top:0;border-top:0}.ol-rx.ol-rxw .ol-rxl{flex:1 1 100%}.ol-rx.ol-rxw .ol-irt td:nth-child(1){width:44px}.ol-rx.ol-rxw .ol-irt td:nth-child(2){width:210px;white-space:nowrap;text-overflow:ellipsis}.ol-rx.ol-rxw .ol-irt td:nth-child(3){font-size:13px;line-height:1.45;padding-left:10px}.ol-rx.ol-rxw .ol-irt tr.ol-subh td{font:800 11.5px/1.2 ' + SAN + ';color:var(--uin20, #6b6151);letter-spacing:.04em;padding:12px 4px 5px;border-bottom:1px solid var(--uin30, #b9ad97);text-align:left;display:table-cell}.ol-rxl{flex:1 1 300px;min-width:0}.ol-rx .ol-xi2{flex:0 1 250px;min-width:220px;margin-top:0;padding-top:0;border-top:0}.ol-rxl .ol-irt{table-layout:fixed;width:100%}.ol-rxl .ol-irt td{white-space:normal;overflow:hidden;vertical-align:top}.ol-rxl .ol-irt td:nth-child(1){width:40px}.ol-rxl .ol-irt td:nth-child(2){width:48%}.ol-rxl .ol-irt td:nth-child(3){font-size:12.5px;line-height:1.35}',
     '.ol-col6 .ol-cst{margin:-4px 0 10px;font:800 12.5px ' + SAN + ';color:var(--uin9, #1c1a17);letter-spacing:.02em}',
+    '.ol-rxl .ol-irt.ol-irt4 td.p{width:50px;font:800 11.5px ' + SAN + ';color:var(--uin20, #6b6151);letter-spacing:.02em;white-space:nowrap}.ol-rx.ol-rxw .ol-irt.ol-irt4 td.n,.ol-rxl .ol-irt.ol-irt4 td.n{width:32%;font-size:13.5px;line-height:1.35;padding-left:0;white-space:nowrap;text-overflow:ellipsis}.ol-rx.ol-rxw .ol-irt.ol-irt4 td.r,.ol-rxl .ol-irt.ol-irt4 td.r{width:48px;text-align:right;padding:5px 12px 5px 4px;font-size:13px}.ol-irt.ol-irt4 td.r b{font:900 16px ' + SAN + ';color:var(--a);white-space:nowrap}.ol-irt.ol-irt4 tr.ol-sub td.r b{opacity:.8}.ol-rx.ol-rxw .ol-irt.ol-irt4 td.l,.ol-rxl .ol-irt.ol-irt4 td.l{text-align:left;font-weight:600;font-size:12.5px;line-height:1.4;color:var(--uin14, #3d372e);padding-left:0}.ol-coljump{text-align:right;margin:10px 0 0}',
+    '.ofplus.ofin{margin:0 0 6px;max-width:none;color:inherit}.ofplus.ofin .p3d{max-width:none;padding:0 4px;background:transparent}.ofplus.ofin .of-warn{margin:6px 0 0}',
     '.ol-lg6{margin-top:16px;padding-top:4px;border-top:3px double var(--uin9, #1c1a17)}.ol-lg6 .ol-it{font-size:13px}',
     '.ol-cbody p.ol-dc::first-letter{float:left;font:900 46px/.9 ' + SER + ';margin:4px 6px 0 0;color:var(--a,var(--uic1_8_1, #8b1a1a))}',
     '.ol-cpull{break-inside:avoid;margin:6px 0 14px;padding:10px 0;border-top:3px solid var(--uin9, #1c1a17);border-bottom:1px solid var(--uin9, #1c1a17);font:800 19px/1.4 ' + SER + ';color:var(--uin9, #1c1a17);text-align:center}',
@@ -3463,25 +3466,34 @@ var LS = 'yagobi.outlets';
         style.textContent=styles.join('\n').replace(/\.s2(?=[\s.{:#>])/g,'.ofplus').replace(/@container stand2/g,'@container ofreader');
         document.head.appendChild(style);
       }
-      const sig=scope(d)+version(d,g)+'|'+k+'|'+ST.sp+'|'+!!f.fz;
+      // col-in-v1 (jacob 12-22 '여기에 2번 칼럼을 추가', A안): in the six-page daily the 독립 칼럼 is a page of the paper (5면), not a 별책 below it
+      const six=k==='daily'&&pagesOf(f,'daily').length===6;
+      if(six&&ST.sp===0)return;
+      const slot=six&&ST.sp===2?root.querySelector('[data-olcol]'):null;
+      const sig=scope(d)+version(d,g)+'|'+k+'|'+(slot?0:ST.sp)+'|'+!!f.fz;
       let s=sessions.get(host);
-      if(!s||s.sig!==sig) { s={sig,page:0,k,spread:ST.sp,frozen:!!f.fz};sessions.set(host,s); }
+      if(!s||s.sig!==sig) { s={sig,page:0,k,spread:slot?0:ST.sp,frozen:!!f.fz};sessions.set(host,s); }
       Object.assign(s,{g,d,k,pm});
       const original=collect(root,k);
       const panel=document.createElement('section');
       panel.className='ofplus';panel.dataset.ofkey=k;panel.setAttribute('aria-label',name(k,d)+' 별책');
       panel.tabIndex=-1;
-      root.appendChild(panel);
+      if(slot){panel.classList.add('ofin');slot.insertBefore(panel,slot.firstChild);} else root.appendChild(panel);
       const anchor=root.querySelector(k==='board'?'.ol-row':'.ol-spread');
       const jump=document.createElement('div');
       jump.className='ofplus ofjump';
       jump.innerHTML=button('jump','별책　·　'+spreadLabel(k,ST.sp)+'　↓')+'<span>'+e(day(g))+'　'+e(g.opp)+'전</span>';
-      if(anchor)anchor.insertAdjacentElement(k==='board'?'afterend':'beforebegin',jump);
+      if(anchor&&!slot)anchor.insertAdjacentElement(k==='board'?'afterend':'beforebegin',jump);
       function repage(scroll) {
         const copy=renderExtra(d,g,k,s.page,s.spread,true,s,original);
         // of-empty-v1 (Fable 4 S-1): a 별책 with no article (only the 단신 score line) stays hidden, strip and box both
         const rest=String(copy||'').replace(/<article class="p3-brief" data-brief>[\s\S]*?<\/article>/g,'').replace(/<[^>]+>/g,'').replace(/\s+/g,'');
         panel.style.display=jump.style.display=rest.length<24?'none':'';
+        if(slot){ // PAPERS FULL: the paper's own column stays below; the 독립 칼럼 leads the page
+          panel.innerHTML='<div data-ofbody>'+copy+'</div><div role="status" class="of-status"></div>';
+          if(scroll){panel.focus({preventScroll:true});panel.scrollIntoView({block:'start'});}
+          return;
+        }
         panel.innerHTML='<div class="of-head"><b>별책　/　'+e(spreadLabel(k,s.spread))+'</b><span>'+e(caption(d,g))+'</span>'+
           button('up','본지로 ↑')+'</div><div data-ofbody>'+copy+'</div><div data-ofnav></div><div role="status" class="of-status"></div>';
         if(api.links)api.links(panel,s);
