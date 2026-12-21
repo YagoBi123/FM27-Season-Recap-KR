@@ -306,9 +306,12 @@ namespace SeasonReview
             var body = RxCard(host, null, host.childCount == 0 ? 0 : RxGap);
             if (goal != null)
             {
+                // recap-a3-fit-v1: goal and board view each get a full line (one row cut both).
                 var line = RxLine(body, RxRow);
-                RxLabel(line, "이사회  ·  " + goal.Name, 14f, TextColor, false, 1.65f);
-                RxLabel(line, goal.BoardView, 14f, SeasonGold, true, 1f, true);
+                RxLabel(line, "이사회 목표", 14f, DimColor, false, 0f);
+                RxLabel(line, goal.Name, 14f, TextColor, true, 1f, true);
+                var view = RxLabel(RxLine(body, 0f), goal.BoardView, 14f, SeasonGold, true);
+                if (_wrap) view.style.whiteSpace = _wrapNormal;
                 if (A3BoardProgress(goal.BoardView) is float value) RxBar(RxLine(body, 5f), value, SeasonGold);
             }
             if (A3LgKnown(latest?.Potm))
@@ -339,7 +342,10 @@ namespace SeasonReview
             var bands = race.Bands;
             bool broad = full && RxWidth >= 1150;
             bool detail = broad || !full && RxWidth >= 1000;
-            bool form = full ? RxWidth >= 800 : RxWidth >= 1100;
+            // recap-a3-fit-v1: the side table is narrow (about 460 px at 4 columns). Form only when
+            // most clubs have one and the column is wide; our own form already sits in 최근 리그 경기.
+            bool form = full ? RxWidth >= 800 :
+                RxWidth >= 1100 && A3Columns <= 3 && rows.Count(t => A3LgForm(t) != null) * 2 >= rows.Length;
             var data = rows.Select(t =>
             {
                 var r = t.Record;
@@ -356,7 +362,8 @@ namespace SeasonReview
             A3Table(host, full ? "리그 전체 순위" : "우리 팀 주변 순위",
                 new[] { "구단", "순위", "경기", "승", "무", "패", "득", "실", "득실차", "승점", "최근 5", "승점 차" },
                 data, rows.Length, highlight: focus, detail: "league",
-                weights: new[] { 3.95f, .83f, .8f, .62f, .62f, .62f, .65f, .65f, 1.05f, .84f, 1.85f, 1.14f },
+                weights: full ? new[] { 3.95f, .83f, .8f, .62f, .62f, .62f, .65f, .65f, 1.05f, .84f, 1.85f, 1.14f } :
+                    new[] { 3.3f, 1f, 1f, .74f, .74f, .74f, .7f, .7f, 1.1f, 1f, 2.3f, 1.3f },
                 prefix: (slot, i) =>
                 {
                     var t = rows[i];
@@ -761,6 +768,8 @@ namespace SeasonReview
                     if (final) A3CupLog(p, 8); else A3Fixtures(p, race, false);
                     if (!final) A3Venues(p);
                     A3SeasonNotes(p);
+                    // recap-a3-fit-v1: few league games left → cup results fill the column.
+                    if (!final && race.Remaining.Length < 6) A3CupLog(p, four ? 6 : 4);
                 }),
                 (1f, p => { A3Leaders(p, false); if (!four) A3Leaders(p, true); }),
                 (1f, four ? p => { A3Leaders(p, true); if (!final) A3MonthsAhead(p, race); } : null));
