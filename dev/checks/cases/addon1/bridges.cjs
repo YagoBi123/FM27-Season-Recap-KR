@@ -16,10 +16,10 @@ const ctx={state:new Proxy({data:d},{set(o,k,v){if(k==='addonEv'&&v)events.push(
  isMini:false,isOverlay:false,hostMessage:m=>{msgs.push(m);return true},__addonHost:1,
  setTimeout:f=>timers.push(f),paneFail:()=>assert.fail('missing module'),toast:(...a)=>toasts.push(a),
  loadMod:(id,cb)=>{loads.push(id);callbacks.push(cb)},mcId:m=>m.date,coBigEvent:e=>e?.k==='goal',
- coachCfg:()=>({}),ovCfg:()=>({cap:true}),ovAllows:()=>true,coLevel:()=>'brief',esc:s=>s.replaceAll('<','&lt;'),
+ coachCfg:()=>({}),ovCfg:()=>({on:true}),localStorage:{getItem:k=>k==='yagobi.infm.pcs'?',cap,':null},ovAllows:()=>true,coLevel:()=>'brief',esc:s=>s.replaceAll('<','&lt;'),
  COACH_SRC:'fixture',mnMineHome:(_,m)=>m.mineHome,mcMinute:m=>+m.time,mcMarkCopy:l=>structuredClone(l),spoilSc:()=>({wait:false}),mcIncRaw:t=>/inj/i.test(String(t))?'inj':''};
 ctx.window=ctx;vm.createContext(ctx);
-vm.runInContext(fragment('  function careerKey(d, what)','  function lastName(')+fragment('  var layoutKey =','  function ovMvBtns()')+fragment('  var rulesKey,','  function coachMatchTick('),ctx);
+vm.runInContext(fragment('  function careerKey(d, what)','  function lastName(')+fragment('  var layoutKey =','  function ovMvBtns()')+fragment('  function ovCaptionOn()','  function capWorthy(')+fragment('  var rulesKey,','  function coachMatchTick('),ctx);
 map.set('yagobi.addon.alerts.A',{}); // saved, all off (a save with nothing saved starts with defaults on: addon-def-v1)
 for(let i=0;i<3;i++){ctx.layoutSync(d);ctx.addonTick(d,null)}
 assert.deepEqual(loads,[]); assert.equal(msgs.filter(m=>m.includes('probe')).length,0);
