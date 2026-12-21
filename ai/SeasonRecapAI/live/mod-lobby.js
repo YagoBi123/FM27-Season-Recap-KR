@@ -140,7 +140,7 @@
     try { last = JSON.parse(localStorage.getItem('yagobi.review.last')); } catch (e) {}
     var player = M.index.player;
     if (last && last.club === d.club && (last.career || last.club) === (d.career || d.club) && last.season && last.page) {
-      var ch = (Y.reviewChapters ? Y.reviewChapters(d) : []).find(function (v) { return v.key === last.page; });
+      var ch = (Y.reviewChapters ? Y.reviewChapters(d) : []).find(function (v) { return v.key === (last.page === 'story' ? 'club' : last.page); });
       var now = last.season === d.season, id = now ? 'live' : last.seasonId && last.seasonId !== 'live' ? last.seasonId : pastId(d, last.season);
       var name = !now && last.page === 'home' ? '시즌 결과' : !now && last.page === 'next' ? '다음 시즌' : ch && ch.title;
       return '<article class="lh-card lh-resume">' + titleBar('이어서 읽기', '최근 본 결산')
