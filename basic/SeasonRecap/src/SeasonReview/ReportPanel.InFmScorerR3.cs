@@ -268,19 +268,19 @@ namespace SeasonReview
 
         private void BindScorerDetailControls(ScorerFjView v)
         {
-            var enter = DelegateSupport.ConvertDelegate<EventCallback<PointerEnterEvent>>(InFmCost.Bind<PointerEnterEvent>(_ =>
+            var enter = DelegateSupport.ConvertDelegate<EventCallback<PointerEnterEvent>>(new Action<PointerEnterEvent>(_ =>
             {
                 if (_fjView != v || !_scorerShowing) return;
                 v.Inside = true;
                 v.DetailDue = v.Expanded || v.Compact || ScorerFolded ? DateTime.MinValue : DateTime.UtcNow.AddMilliseconds(600);
             }));
-            var leave = DelegateSupport.ConvertDelegate<EventCallback<PointerLeaveEvent>>(InFmCost.Bind<PointerLeaveEvent>(_ =>
+            var leave = DelegateSupport.ConvertDelegate<EventCallback<PointerLeaveEvent>>(new Action<PointerLeaveEvent>(_ =>
             {
                 if (_fjView != v) return;
                 v.Inside = false;
                 v.DetailDue = v.Expanded ? DateTime.UtcNow.AddSeconds(3) : DateTime.MinValue;
             }));
-            var click = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(InFmCost.Bind<PointerDownEvent>(evt =>
+            var click = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(new Action<PointerDownEvent>(evt =>
             {
                 if (_fjView != v || !_scorerShowing || v.Compact || ScorerFolded || evt.button != 0) return;
                 v.DetailDue = DateTime.MinValue;

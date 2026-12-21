@@ -1263,7 +1263,7 @@ namespace SeasonReview
         private static readonly string[] IdleJitMethods =
         {
             nameof(CreateDocumentSteps), nameof(BuildInFmScorerSteps), nameof(BuildScorerFjSteps),
-            nameof(BindScorerSteps), nameof(FjNameOnly), nameof(ResetFjDetails), nameof(BindFjIdentity),
+            nameof(BindScorerSteps), nameof(FjNameOnly),
             nameof(BindScorerTeamLogos), nameof(RefreshActiveScorerFace), nameof(SetScorerFold),
             nameof(NativeScorerFj), nameof(BindScorerFj), nameof(BuildInFmGoalSteps),
             nameof(AdvanceGoalBind), nameof(BindGoalSides), nameof(BindGoalDetails),
