@@ -956,14 +956,14 @@ namespace SeasonReview
             holder.Add(under);
             string shown = rating > 0 ? rating.ToString("0.0", CultureInfo.InvariantCulture) + (tier == 5 ? "★" : "") : "–";
             RxXiPill(under, shown, RxRingInk[tier], new Color(.05f, .1f, .06f), 12.5f, 19f, 34f);
-            // goals (white, right) and assists (blue, left); 0 stays, dimmed
+            // goals (white, left) and assists (blue, right); 0 stays, dimmed
             void Badge(int n, bool goals)
             {
                 var b = RxXiPill(holder, n.ToString(CultureInfo.InvariantCulture), goals ? Color.white : new Color(.35f, .66f, 1f),
                     goals ? new Color(.07f, .07f, .07f) : new Color(.02f, .09f, .17f), 11.5f, 21f, 21f);
                 b.style.position = new StyleEnum<Position>(Position.Absolute);
                 b.style.top = new StyleLength(RxUnit(1f));
-                if (goals) b.style.right = new StyleLength(RxUnit(-9f)); else b.style.left = new StyleLength(RxUnit(-9f));
+                if (goals) b.style.left = new StyleLength(RxUnit(-9f)); else b.style.right = new StyleLength(RxUnit(-9f));   // jacob 12-22 KST: goals left, assists right
                 b.style.paddingLeft = b.style.paddingRight = new StyleLength(RxUnit(3f));
                 if (n == 0) b.style.opacity = new StyleFloat(.38f);
             }
@@ -975,7 +975,7 @@ namespace SeasonReview
         {
             var row = RxLine(card, 18f);
             row.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
-            RxLabel(row, "흰 배지 = 골 · 파란 배지 = 도움 · 사진 둘레 고리 = 평점 (6.0~8.5)", 11.5f, DimColor, false, 0f);
+            RxLabel(row, "왼쪽 흰 배지 = 골 · 오른쪽 파란 배지 = 도움 · 사진 둘레 고리 = 평점 (6.0~8.5)", 11.5f, DimColor, false, 0f);
         }
 
         private void BookPlayers(VisualElement host)
