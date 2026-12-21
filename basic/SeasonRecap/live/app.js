@@ -8741,11 +8741,20 @@
   function matchReview(d, date, want) {
     var gm = null; try { gm = perfAll(d).games.filter(function (g) { return !g.multi && g.date && (!date || g.date === date); })[0]; } catch (e) { gm = null; }
     // rb-v1: the result card names only the players of THIS match: same opponent and same score, else nothing
-    if (gm && want && ((want.opp && cleanName(gm.opp) !== cleanName(want.opp)) || (want.gf != null && String(gm.gf) !== String(want.gf)) || (want.ga != null && String(gm.ga) !== String(want.ga)))) return null;
+    if (gm && want && ((want.opp && cleanName(gm.opp) !== cleanName(want.opp)) || (want.gf != null && String(gm.gf) !== String(want.gf)) || (want.ga != null && String(gm.ga) !== String(want.ga)))) gm = null;
+    // rate-mc-v1 (jacob 12-22 '평점에 한줄리뷰 안나오고' + '포지션순으로 GK 맨위'): when the season-number record of this match is missing
+    //   (storage full → never saved, or a replay) the match centre's own record still has every man with rating, position, goals:
+    //   build the match from it, so 전원 평점 keeps the one-line verdicts and the GK-first order instead of a bare rating list
+    if ((!gm || !gm.ps || gm.ps.length < 5) && date && want && want.gf != null && want.ga != null) { try {
+      var rc0 = mcStore(d).list.filter(function (r) { return r && String(r.date || '').slice(0, 10) === String(date).slice(0, 10); })[0];
+      if (rc0) { var mh0 = rc0.mineHome != null ? !!rc0.mineHome : rc0.home === d.club, L0 = ((mh0 ? rc0.hMen : rc0.aMen) || []).slice(0, 11), sq0 = {};
+        (d.squad || []).forEach(function (p) { if (p && p.name) sq0[cleanName(p.name)] = String(p.pos || '').split(/[ ,/]/)[0]; });
+        var ps0 = L0.filter(function (m) { return m && m.name; }).map(function (m) { var n = cleanName(m.name), r0 = +m.rating, bp = ''; try { bp = mcBitPos(m) || ''; } catch (e2) { } return { n: n, pos: posName(bp || sq0[n] || m.pos || '') || '', m: null, g: +m.goals || 0, a: +m.assists || 0, r: r0 >= 3 && r0 <= 10 ? Math.round(r0 * 100) / 100 : 0 }; });
+        if (ps0.length >= 5) gm = { date: String(date).slice(0, 10), opp: want.opp || '', gf: +want.gf, ga: +want.ga, home: mh0, ps: ps0, mc: 1 }; } } catch (e) { } }
     if (!gm || !gm.ps || gm.ps.length < 5) return null;
     var sd = seedOf(gm.date + gm.opp), used = {}, pk = function (list, salt) { for (var i = 0; i < list.length; i++) { var t = list[(sd + salt * 7 + i) % list.length]; if (!used[t]) { used[t] = 1; return t; } } return null; };
     // v5.17.1: what each man actually did in this match (the match centre kept it), so a line can name it.
-    var men = {}, menIx = {}; try { var rec = mcStore(d).list.filter(function (r) { return r && r.date === gm.date; })[0]; if (rec) { var mh = rec.mineHome != null ? rec.mineHome : rec.home === d.club; ((mh ? rec.hMen : rec.aMen) || []).forEach(function (m, k) { if (m && m.name) { men[cleanName(m.name)] = m; menIx[cleanName(m.name)] = k; } }); } } catch (e) { }
+    var men = {}, menIx = {}; try { var rec = mcStore(d).list.filter(function (r) { return r && String(r.date || '').slice(0, 10) === String(gm.date).slice(0, 10); })[0]; if (rec) { var mh = rec.mineHome != null ? rec.mineHome : rec.home === d.club; ((mh ? rec.hMen : rec.aMen) || []).forEach(function (m, k) { if (m && m.name) { men[cleanName(m.name)] = m; menIx[cleanName(m.name)] = k; } }); } } catch (e) { }
     // sub-rate-v1 (jacob 12-13 2면 전원 평점 '후보는 안나와?': 76′·84′ changes, nobody who came on listed): a man with no rating worked out
     //   from the season numbers (first game of the season, or FM gave none) takes the match centre's own rating; one who still has none
     //   but played (or came on, by the match centre) is kept apart in mr.extra, so lists of everyone who played show him with '–'
