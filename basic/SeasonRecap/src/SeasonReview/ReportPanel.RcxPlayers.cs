@@ -743,6 +743,7 @@ namespace SeasonReview
             var card = RxCard(parent, title, 0f, same ? "다른 자리 강조" : null);
             var field = new VisualElement();
             card.Add(field);
+            if (_rxGraphics) Try(() => RxXiLegend(card));
             if (grow) { card.style.flexGrow = new StyleFloat(1f); field.style.flexGrow = new StyleFloat(1f); }   // rcx-fill-v2
             for (int i = 0; i < pitch.Lines.Count; ++i)
             {
@@ -752,7 +753,9 @@ namespace SeasonReview
                 //   the middle row, bigger faces, second line = rating + goals/assists instead of an unlabelled shirt number.
                 // xi-pitch-v2 (jacob 12-19 2560 shot): 데이터형 too gets name plates on the grass (no full-width bars) and taller rows.
                 float density = Math.Clamp((RxHeight - 106f) / Math.Max(1, pitch.Lines.Count), 66f, 115f);
-                var line = RxLine(field, (_rxGraphics ? 100f : density) * Math.Max(1f, TextScale));
+                // xi-ring-v1: the ring face needs ~120px a row; a short page keeps 100 and a smaller ring
+                float ringRow = Math.Clamp((RxHeight - 130f) / Math.Max(1, pitch.Lines.Count), 100f, 122f), ringBox = ringRow >= 116f ? 64f : 56f;
+                var line = RxLine(field, (_rxGraphics ? ringRow : density) * Math.Max(1f, TextScale));
                 line.style.justifyContent = new StyleEnum<Justify>(Justify.SpaceEvenly);
                 if (!_rxGraphics) line.style.alignItems = new StyleEnum<Align>(Align.Center);
                 if (grow)
@@ -792,13 +795,8 @@ namespace SeasonReview
                     }
                     bool diff = same && (p.Name != peers[j].Name || p.Number != peers[j].Number);
                     var plate = diff ? Color.Lerp(RxSurface.TitleBg, SeasonGold, .20f) : RxSurface.TitleBg;
-                    if (_rxGraphics) plate.a = .9f;
+                    if (_rxGraphics) plate.a = diff ? .55f : 0f;   // xi-ring-v1: names sit on the grass, no dark plate
                     slot.style.backgroundColor = new StyleColor(plate);
-                    if (_rxGraphics && !diff)
-                    {
-                        slot.style.borderTopWidth = new StyleFloat(RxUnit(2f));
-                        slot.style.borderTopColor = new StyleColor(SeasonGold);
-                    }
                     if (diff)
                     {
                         slot.style.borderBottomWidth = new StyleFloat(RxUnit(3f));
@@ -806,12 +804,7 @@ namespace SeasonReview
                     }
                     var matches = Rx.Players.Rows.Where(q => q.Name == p.Name).Take(2).ToArray();
                     PlayerSeason player = matches.Length == 1 ? matches[0] : null;
-                    if (_rxGraphics)
-                    {
-                        float size = RxUnit(44f);
-                        var face = player != null ? RcxPlayerPortrait(player, 44f) : Shirt(size, size, SeasonGold, p.Number);
-                        if (face != null) { face.style.alignSelf = new StyleEnum<Align>(Align.Center); slot.Add(face); }
-                    }
+                    if (_rxGraphics) RxXiRingFace(slot, p, player, ringBox, diff);
                     void Center(string text, Color ink, bool bold)
                     {
                         var label = RxLabel(RxLine(slot, 21f * Math.Max(1f, TextScale)), text, 14f, ink, bold);
@@ -819,16 +812,171 @@ namespace SeasonReview
                     }
                     bool focused = player != null && player == _rcxPlayer;
                     if (focused) slot.style.backgroundColor = new StyleColor(RxSurface.HeadRowBg);
-                    Center(p.Name, diff || focused ? SeasonGold : TextColor, true);
+                    var nameLabel = RxLabel(RxLine(slot, 21f * Math.Max(1f, TextScale)), p.Name, 14f, diff || focused ? SeasonGold : _rxGraphics ? Color.white : TextColor, true);
+                    if (_right || _rxGraphics) nameLabel.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
                     string ga = player == null && p.Goals == 0 && p.Assists == 0 ? "" : $"{p.Goals}골 {p.Assists}도움";
                     // Fable N-1: the stand-in keeper (named in the caption) is marked on his own plate too
                     bool standIn = i == pitch.Lines.Count - 1 && (pitch.Caption ?? "").Contains("GK") && (pitch.Caption ?? "").Contains(p.Name);
-                    Center((player != null ? RcxRating(player) : p.Rating ?? "평점 없음") + (ga.Length > 0 ? " · " + ga : "") + (standIn ? " · 최다 출전" : ""), DimColor, false);
+                    if (!_rxGraphics) Center((player != null ? RcxRating(player) : p.Rating ?? "평점 없음") + (ga.Length > 0 ? " · " + ga : "") + (standIn ? " · 최다 출전" : ""), DimColor, false);
+                    else if (standIn) Center("최다 출전", DimColor, false);
                     if (player != null) RxAction(slot, () => RxShowPlayer(player));
                 }
             }
         }
 
+
+        // xi-ring-v1 (jacob 12-22 KST 시안 C '평점 고리 + 배지', same as the 야고비 홈 card): the ring round the photo is the
+        // season FM rating (6.0–8.5), white badge = goals, blue badge = assists (always shown, 0 dimmed), position pill on top,
+        // rating pill underneath. Ring textures are baked once per colour and 4% step and kept (at most a few dozen, 36 KB each).
+        private readonly System.Collections.Generic.Dictionary<int, Texture2D> _rxRings = new();
+        private static readonly Color[] RxRingInk =
+        {
+            new Color(.39f, .45f, .55f), new Color(.13f, .77f, .42f), new Color(.37f, .70f, .29f),
+            new Color(.85f, .64f, .15f), new Color(.88f, .34f, .25f), new Color(.95f, .69f, .20f)
+        };
+        private static int RxRingTier(double rating, bool mvp) =>
+            mvp ? 5 : rating <= 0 ? 0 : rating >= 7.5 ? 1 : rating >= 7.0 ? 2 : rating >= 6.5 ? 3 : 4;
+
+        private Texture2D RxRingTexture(double rating, int tier)
+        {
+            int step = rating <= 0 ? 0 : (int)Math.Round(Math.Clamp((rating - 6.0) / 2.5, 0.0, 1.0) * 25.0);
+            int key = tier * 100 + step;
+            if (_rxRings.TryGetValue(key, out var cached) && cached != null) return cached;
+            const int size = 96;
+            var ink = RxRingInk[tier];
+            var pixels = new byte[size * size * 4];
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                float dx = x - 47.5f, dy = y - 47.5f, r = (float)Math.Sqrt(dx * dx + dy * dy);
+                float coverage = Math.Clamp(4.2f - Math.Abs(r - 43.5f), 0f, 1f);   // a 7px ring hugging the edge
+                if (coverage <= 0f) continue;
+                float angle = (float)(Math.Atan2(dx, dy) * 180.0 / Math.PI);       // rows are bottom-up: 0° = top, clockwise
+                if (angle < 0f) angle += 360f;
+                bool lit = angle < step * 14.4f;
+                int i = (y * size + x) * 4;
+                pixels[i] = (byte)(lit ? ink.r * 255f : 12f);
+                pixels[i + 1] = (byte)(lit ? ink.g * 255f : 15f);
+                pixels[i + 2] = (byte)(lit ? ink.b * 255f : 20f);
+                pixels[i + 3] = (byte)Math.Round(coverage * (lit ? 255f : 140f));
+            }
+            Texture2D texture = null;
+            Try(() =>
+            {
+                texture = UploadPicture(null, new ArtworkPixels(size, size, pixels), null, allowNativeFallback: false);
+                if (texture == null) return;
+                texture.hideFlags = HideFlags.HideAndDontSave;
+                texture.wrapMode = TextureWrapMode.Clamp;
+                texture.filterMode = FilterMode.Bilinear;
+            });
+            if (texture != null) _rxRings[key] = texture;
+            return texture;
+        }
+
+        private static void RxRound(VisualElement e, float radius)
+        {
+            e.style.borderTopLeftRadius = e.style.borderTopRightRadius =
+                e.style.borderBottomLeftRadius = e.style.borderBottomRightRadius = new StyleLength(radius);
+        }
+
+        private Label RxXiPill(VisualElement parent, string text, Color back, Color ink, float size, float height, float minWidth)
+        {
+            var label = RxLabel(parent, text, size, ink, true, 0f);
+            label.style.backgroundColor = new StyleColor(back);
+            label.style.height = new StyleLength(RxUnit(height));
+            label.style.minWidth = new StyleLength(RxUnit(minWidth));
+            label.style.paddingLeft = label.style.paddingRight = new StyleLength(RxUnit(5f));
+            label.style.paddingTop = label.style.paddingBottom = new StyleLength(0f);
+            label.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
+            RxRound(label, RxUnit(height / 2f));
+            var edge = new Color(.06f, .07f, .1f);
+            label.style.borderTopWidth = label.style.borderBottomWidth = label.style.borderLeftWidth = label.style.borderRightWidth = new StyleFloat(RxUnit(1.5f));
+            label.style.borderTopColor = label.style.borderBottomColor = label.style.borderLeftColor = label.style.borderRightColor = new StyleColor(edge);
+            return label;
+        }
+
+        private void RxXiRingFace(VisualElement slot, PitchPlayer p, PlayerSeason player, float box, bool diff)
+        {
+            double rating = player != null && player.Appearances > 0 && player.AverageRating > 0 && PlayerView.Rated(player) ? player.AverageRating
+                : double.TryParse(p.Rating, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed) ? parsed : 0.0;
+            int tier = RxRingTier(rating, player != null && player == Rx.Players.Mvp);
+            float side = RxUnit(box), inner = box - 10f, pad = RxUnit(5f);
+            var holder = new VisualElement();
+            holder.style.width = holder.style.height = new StyleLength(side);
+            holder.style.flexShrink = new StyleFloat(0f);
+            holder.style.alignSelf = new StyleEnum<Align>(Align.Center);
+            holder.style.marginTop = new StyleLength(RxUnit(9f));
+            holder.style.marginBottom = new StyleLength(RxUnit(11f));
+            slot.Add(holder);
+            var ring = new VisualElement();
+            ring.style.position = new StyleEnum<Position>(Position.Absolute);
+            ring.style.left = ring.style.top = new StyleLength(0f);
+            ring.style.width = ring.style.height = new StyleLength(side);
+            var texture = RxRingTexture(rating, tier);
+            if (texture != null) SetPicture(ring, texture);
+            else
+            {
+                // no texture upload on this machine: a plain coloured circle still says the tier
+                ring.style.borderTopWidth = ring.style.borderBottomWidth = ring.style.borderLeftWidth = ring.style.borderRightWidth = new StyleFloat(RxUnit(4f));
+                ring.style.borderTopColor = ring.style.borderBottomColor = ring.style.borderLeftColor = ring.style.borderRightColor = new StyleColor(RxRingInk[tier]);
+                RxRound(ring, side / 2f);
+            }
+            holder.Add(ring);
+            var clip = new VisualElement();
+            clip.style.position = new StyleEnum<Position>(Position.Absolute);
+            clip.style.left = clip.style.top = new StyleLength(pad);
+            clip.style.width = clip.style.height = new StyleLength(RxUnit(inner));
+            clip.style.overflow = new StyleEnum<Overflow>(Overflow.Hidden);
+            clip.style.backgroundColor = new StyleColor(new Color(.08f, .1f, .13f));
+            RxRound(clip, RxUnit(inner / 2f));
+            float faceSide = RxUnit(inner);
+            var face = player != null ? RcxPlayerPortrait(player, inner) : Shirt(faceSide, faceSide, SeasonGold, p.Number);
+            if (face != null) clip.Add(face);
+            holder.Add(clip);
+            // position on top, centred over the ring
+            string pos = player != null ? RcxFmPosition(player.Position) : null;
+            if (!string.IsNullOrWhiteSpace(pos))
+            {
+                var top = new VisualElement();
+                top.style.position = new StyleEnum<Position>(Position.Absolute);
+                top.style.left = top.style.right = new StyleLength(RxUnit(-20f));
+                top.style.top = new StyleLength(RxUnit(-9f));
+                top.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+                top.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
+                holder.Add(top);
+                RxXiPill(top, pos, new Color(.06f, .07f, .1f), Color.white, 10.5f, 16f, 0f);
+            }
+            // rating under the ring, in the ring colour
+            var under = new VisualElement();
+            under.style.position = new StyleEnum<Position>(Position.Absolute);
+            under.style.left = under.style.right = new StyleLength(RxUnit(-20f));
+            under.style.bottom = new StyleLength(RxUnit(-11f));
+            under.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+            under.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
+            holder.Add(under);
+            string shown = rating > 0 ? rating.ToString("0.0", CultureInfo.InvariantCulture) + (tier == 5 ? "★" : "") : "–";
+            RxXiPill(under, shown, RxRingInk[tier], new Color(.05f, .1f, .06f), 12.5f, 19f, 34f);
+            // goals (white, right) and assists (blue, left); 0 stays, dimmed
+            void Badge(int n, bool goals)
+            {
+                var b = RxXiPill(holder, n.ToString(CultureInfo.InvariantCulture), goals ? Color.white : new Color(.35f, .66f, 1f),
+                    goals ? new Color(.07f, .07f, .07f) : new Color(.02f, .09f, .17f), 11.5f, 21f, 21f);
+                b.style.position = new StyleEnum<Position>(Position.Absolute);
+                b.style.top = new StyleLength(RxUnit(1f));
+                if (goals) b.style.right = new StyleLength(RxUnit(-9f)); else b.style.left = new StyleLength(RxUnit(-9f));
+                b.style.paddingLeft = b.style.paddingRight = new StyleLength(RxUnit(3f));
+                if (n == 0) b.style.opacity = new StyleFloat(.38f);
+            }
+            Badge(p.Assists, false);
+            Badge(p.Goals, true);
+        }
+
+        private void RxXiLegend(VisualElement card)
+        {
+            var row = RxLine(card, 18f);
+            row.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
+            RxLabel(row, "흰 배지 = 골 · 파란 배지 = 도움 · 사진 둘레 고리 = 평점 (6.0~8.5)", 11.5f, DimColor, false, 0f);
+        }
 
         private void BookPlayers(VisualElement host)
         {
