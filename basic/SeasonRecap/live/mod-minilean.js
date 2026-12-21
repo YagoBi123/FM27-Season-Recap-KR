@@ -16404,7 +16404,8 @@ var tShape = null,luShape = null;
 try{if(m.live){tShape = liveShape(d);luShape = shapeOfPos(lu.slice(0,11).map(function(x){return posName(x && x.pos)|| '';}));
 var lk = mcId(m);if(tShape)state.luTs ={id:lk,s:tShape};else if(state.luTs && state.luTs.id === lk)tShape = state.luTs.s;}}catch(e){}
 if(tShape && tShape !== luShape)useLu = false;
-var shapeName = !useLu && tShape ? tShape:d.formation || '';
+var recShape = null; try { if (!m.live) recShape = (function (P) { var c = {}, n = 0; for (var i = 0; i < P.length; i++) { var p = P[i]; if (!p) return null; if (p !== 'GK') { c[p] = (c[p] || 0) + 1; n++; } } if (n !== 10) return null; var g = function (k) { return c[k] || 0; }, L = [g('CB') + g('SW') + g('LB') + g('RB') + g('LWB') + g('RWB'), g('CDM'), g('CM') + g('LM') + g('RM'), g('CAM') + g('LW') + g('RW'), g('ST')]; return L[0] >= 3 && L[0] <= 5 ? L.filter(function (v) { return v > 0; }).join('-') : null; })(st.map(mcBitPos)); } catch (e) { } if (recShape) useLu = false;
+var shapeName = !useLu && tShape ? tShape:recShape || d.formation || '';
 var X = st.map(function(s0,i){
 var cur = s0,n = 0;while(by[cleanName(cur.name)]&& n++ < 4)cur = by[cleanName(cur.name)];
 var k = li[cleanName(s0.name)],sl = useLu && k != null ? lu[k]:null,sq = sqp[cleanName(cur.name)]||{};
