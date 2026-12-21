@@ -1,0 +1,339 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Il2CppInterop.Runtime;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace SeasonReview
+{
+    internal sealed partial class ReportPanel
+    {
+        private readonly Vector2[] _a3Offsets = new Vector2[7];
+        private RxBindings _a3HeaderEvents, _a3Layer;
+        private VisualElement _a3History, _a3Options;
+        private readonly List<Button> _a3HeaderKeys = new();
+        private ScrollView _a3Sheet;
+        private int _a3Pane; // 0 chapter, 1 archive, 2 settings, 3 chapter details
+        private string _a3Tab;
+        private bool _a3Rail;
+        private float _a3LastWheel;
+        private const int A3SheetSlot = -50;
+
+        private static readonly string[][] A3Parts =
+        {
+            new[] { "now", "summary", "wrapped", "timeline", "league" },
+            new[] { "league", "timeline", "lab", "now" },
+            new[] { "players", "lineup", "injuries", "youth", "fut" },
+            new[] { "transfers", "finances" },
+            new[] { "awards", "achievements", "career", "wrapped" },
+            new[] { "fans", "board", "story", "wrapped" },
+            new[] { "outlook", "league", "career" }
+        };
+
+        private void A3Hover(RxBindings owner, VisualElement key)
+        {
+            if (owner == null || key == null) return;
+            Try(() =>
+            {
+                var idle = key.style.backgroundColor;
+                var enter = DelegateSupport.ConvertDelegate<EventCallback<PointerEnterEvent>>(
+                    new Action<PointerEnterEvent>(_ =>
+                    {
+                        if (!owner.Retired)
+                            key.style.backgroundColor = new StyleColor(Color.Lerp(idle.value, Color.white, .12f));
+                    }));
+                var leave = DelegateSupport.ConvertDelegate<EventCallback<PointerLeaveEvent>>(
+                    new Action<PointerLeaveEvent>(_ => { if (!owner.Retired) key.style.backgroundColor = idle; }));
+                key.RegisterCallback(enter, TrickleDown.NoTrickleDown);
+                owner.Detach.Add(() => key.UnregisterCallback(enter, TrickleDown.NoTrickleDown));
+                key.RegisterCallback(leave, TrickleDown.NoTrickleDown);
+                owner.Detach.Add(() => key.UnregisterCallback(leave, TrickleDown.NoTrickleDown));
+            });
+        }
+
+        // Reuse the host's native actions (including their live enabled states and
+        // the pointer-up fallback on Close). Never re-create an AI/export action.
+        private void A3Header(VisualElement side, bool periods)
+        {
+            if (side == null || _model?.Document?.Data == null || _model.Message != null ||
+                _rxFallback || !_rows || _rxViewport == null || _model.Tabs.Count == 0) return;
+            var buttons = new List<Button>();
+            void Collect(VisualElement root, int depth)
+            {
+                if (depth > 5) return;
+                for (int i = 0; i < root.childCount; ++i)
+                {
+                    var child = root.ElementAt(i);
+                    var button = child.TryCast<Button>();
+                    if (button != null) buttons.Add(button);
+                    else Collect(child, depth + 1);
+                }
+            }
+            if (!Try(() => Collect(side, 0))) return;
+            var close = buttons.FirstOrDefault(b => b.text == NoEmoji(_model.Close) || b.text == "닫기");
+            if (close == null) return;
+            _a3HeaderEvents = new RxBindings();
+            _a3Options = new VisualElement();
+            _a3History = new VisualElement();
+            var main = new VisualElement();
+            main.style.flexDirection = _rowDirection;
+            main.style.alignItems = new StyleEnum<Align>(Align.Center);
+            main.style.flexShrink = new StyleFloat(0f);
+            string folderLabel = _recapStrings.Get("panel.past.folder");
+            foreach (var b in buttons)
+            {
+                _a3HeaderKeys.Add(b);
+                b.RemoveFromHierarchy();
+                b.style.fontSize = new StyleLength(16f);
+                b.style.marginBottom = new StyleLength(4f);
+                A3Hover(_a3HeaderEvents, b);
+                if (ReferenceEquals(b, close)) continue;
+                string text = b.text ?? "";
+                bool folder = text == folderLabel || text.Contains("폴더");
+                bool archive = !folder && (text.Contains("지난 결산") || text.Contains("시즌 선택") ||
+                    text.Length >= 4 && char.IsDigit(text[0]) && char.IsDigit(text[1]) ||
+                    periods && (text.Contains("월간") || text.Contains("반기") || text.Contains("시즌 전체")));
+                (archive ? _a3History : _a3Options).Add(b);
+            }
+            void Toggle(string label, int pane)
+            {
+                var button = MakeButton(label, TileBg, () => RxQueue(() => A3ShowPane(pane)));
+                button.style.fontSize = new StyleLength(16f);
+                button.style.marginRight = new StyleLength(8f);
+                button.style.marginBottom = new StyleLength(4f);
+                _a3HeaderKeys.Add(button);
+                main.Add(button);
+                A3Hover(_a3HeaderEvents, button);
+            }
+            Toggle("지난 결산 고르기", 1);
+            Toggle("...  보기 설정", 2);
+            main.Add(close);
+            // The optional basic period bar can include the title. Keep non-button
+            // title content in place; only its actions are folded into the two drawers.
+            if (!periods) side.Clear();
+            side.Add(main);
+        }
+
+        private void A3Remember()
+        {
+            if (_rxIndex >= 0 && _rxIndex < _a3Offsets.Length && _rxViews[_rxIndex]?.Scroll is { } scroll)
+                Try(() => _a3Offsets[_rxIndex] = scroll.scrollOffset);
+        }
+
+        private void A3Restore(ScrollView scroll, Vector2 offset, RxBindings owner)
+        {
+            if (offset.y <= 0f) return;
+            // Wait for the content extent. Assigning scrollOffset to a detached
+            // ScrollView clamps it to 0 on the first layout.
+            Try(() =>
+            {
+                var content = scroll.contentContainer;
+                EventCallback<GeometryChangedEvent> ready = null;
+                bool done = false;
+                ready = DelegateSupport.ConvertDelegate<EventCallback<GeometryChangedEvent>>(
+                    new Action<GeometryChangedEvent>(_ =>
+                    {
+                        if (done || owner.Retired || content.layout.height <= 0f) return;
+                        done = true;
+                        Try(() => scroll.scrollOffset = offset);
+                    }));
+                content.RegisterCallback(ready, TrickleDown.NoTrickleDown);
+                owner.Detach.Add(() => content.UnregisterCallback(ready, TrickleDown.NoTrickleDown));
+            });
+            Try(() => scroll.scrollOffset = offset);
+        }
+
+        private void A3ClosePane(bool restore)
+        {
+            _a3Layer?.Release();
+            _a3Layer = null;
+            if (_a3Sheet == null) return;
+            _a3Sheet.RemoveFromHierarchy();
+            _a3Sheet = null;
+            _a3Tab = null;
+            _a3Pane = 0;
+            _rxOld = false;
+            A3ClearArt(A3SheetSlot);
+            if (_rxViews[_rxIndex]?.Scroll is { } scroll)
+            {
+                scroll.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex);
+                if (restore)
+                {
+                    _tabViews[0] = scroll;
+                    Try(() => scroll.scrollOffset = _a3Offsets[_rxIndex]);
+                }
+            }
+        }
+
+        private void A3ShowPane(int pane, string id = null)
+        {
+            if (_rxStage == null || Rx == null) return;
+            if (_a3Pane == pane && id == null) { A3ClosePane(true); return; }
+            if (_a3Sheet == null) A3Remember();
+            A3ClosePane(false);
+            _a3Layer = _rxBinding = new RxBindings();
+            _a3Pane = pane;
+            _a3Tab = id;
+            if (_rxViews[_rxIndex]?.Scroll is { } scroll)
+                scroll.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+            _a3Sheet = _tabViews[0] = RxScroller(_rxStage);
+            var page = _a3Sheet.contentContainer;
+            try
+            {
+                var head = RxLine(page, RxRow, 4f);
+                RxLabel(head, pane == 1 ? "지난 결산 고르기" : pane == 2 ? "보기 설정" :
+                    RxNames[_rxIndex] + "   더 보기", 18f, TextColor, true);
+                RxButton(head, "돌아가기", () => A3ClosePane(true));
+                if (pane == 3)
+                {
+                    int target = RecapRcx.FindDetail(_model, id);
+                    var links = new List<int>();
+                    foreach (var part in A3Parts[_rxIndex])
+                    {
+                        int i = RecapRcx.FindDetail(_model, part);
+                        if (i >= 0 && !links.Contains(i) && _model.Tabs[i].Id != "overview") links.Add(i);
+                    }
+                    if (target >= 0 && !links.Contains(target) && _model.Tabs[target].Id != "overview") links.Insert(0, target);
+                    if (links.Count == 0) { A3ClosePane(true); return; }
+                    if (!links.Contains(target)) target = links[0];
+                    var tabs = RxLine(page, 0f, RxGap);
+                    tabs.style.flexWrap = new StyleEnum<Wrap>(Wrap.Wrap);
+                    foreach (var i in links)
+                    {
+                        var tab = _model.Tabs[i];
+                        RxButton(tabs, RxDetailTitle(tab), () => A3ShowPane(3, tab.Id), i == target);
+                    }
+                    var selected = _model.Tabs[target];
+                    if (_sideNav) AddDensePage(page, selected);
+                    else AddPageContent(page, selected, false);
+                }
+                else if (pane == 2)
+                {
+                    var spacing = RxLine(page, RxRow, RxGap);
+                    RxLabel(spacing, "간격", 16f, DimColor);
+                    void Density(bool loose) { _a3Loose = loose; A3Reflow(); }
+                    RxButton(spacing, "촘촘하게", () => Density(false), !A3Loose);
+                    RxButton(spacing, "넓게", () => Density(true), A3Loose);
+                    var type = RxLine(page, RxRow, RxGap);
+                    RxLabel(type, "결산 글자 크기", 16f, DimColor);
+                    foreach (int pct in new[] { 100, 125, 150, 200 })
+                        RxButton(type, pct + "%", () => { _a3Zoom = pct / 100f; A3Reflow(); },
+                            Math.Abs(A3Zoom * 100f - pct) < .5f);
+                    var check = Plugin.CareerCheckToast;
+                    if (check != null)
+                    {
+                        var setting = RxLine(page, RxRow, RxGap);
+                        var text = Plugin.CheckStrings();
+                        RxButton(setting, text.Get(check.Value ? "check.toggle.on" : "check.toggle.off"), () =>
+                        {
+                            check.Value = !check.Value;
+                            A3ClosePane(true);
+                        }, check.Value);
+                    }
+                    if (_a3Options != null)
+                    {
+                        _a3Options.RemoveFromHierarchy();
+                        page.Add(_a3Options);
+                    }
+                }
+                else
+                {
+                    if (_a3History != null)
+                    {
+                        _a3History.RemoveFromHierarchy();
+                        page.Add(_a3History);
+                    }
+                    A3Archive(page);
+                }
+            }
+            finally { _rxBinding = null; }
+        }
+
+        private void A3Reflow()
+        {
+            A3ClosePane(true);
+            _rxRawWidth = 0;
+            _rxMeasure = true;
+        }
+
+        private void A3Wheel(VisualElement element, RxBindings owner)
+        {
+            Try(() =>
+            {
+                var wheel = DelegateSupport.ConvertDelegate<EventCallback<WheelEvent>>(
+                    new Action<WheelEvent>(e =>
+                    {
+                        if (owner.Retired || !_open || _a3Sheet != null || _rxStage == null ||
+                            Math.Abs(e.delta.y) < .001f || _rxPending != null) return;
+                        var sc = _rxViews[_rxIndex]?.Scroll;
+                        if (sc == null) return;
+                        // Never page through a scrollable table, even at its end.
+                        if (sc.contentContainer.layout.height > sc.contentViewport.layout.height + 1f &&
+                            sc.contentViewport.worldBound.Contains(e.mousePosition)) return;
+                        e.StopPropagation();
+                        float now = Time.realtimeSinceStartup;
+                        if (now - _a3LastWheel < .18f) return;
+                        _a3LastWheel = now;
+                        int next = A3Layout.Next(_rxIndex, e.delta.y > 0f ? 1 : -1);
+                        if (next != _rxIndex) RxQueue(() => RxOpen(next));
+                    }));
+                element.RegisterCallback(wheel, TrickleDown.TrickleDown);
+                owner.Detach.Add(() => element.UnregisterCallback(wheel, TrickleDown.TrickleDown));
+            });
+        }
+
+        private void A3Frame()
+        {
+            var split = RxLine(_rxRoot);
+            SeasonShare(split, 1f);
+            split.style.minHeight = new StyleLength(0f);
+            A3Wheel(split, _rxChrome);
+            if (_a3Rail)
+            {
+                var left = new VisualElement();
+                RxFixed(left, RxSmall ? 144f : 166f);
+                left.style.backgroundColor = new StyleColor(TabBg);
+                split.Add(left);
+                var rail = RxScroller(left).contentContainer;
+                RxLabel(RxLine(rail, RxRow), "  목차    " + (_rxIndex + 1) + " / 7", 14f, DimColor, true);
+                for (int i = 0; i < RxContentsPage; ++i)
+                {
+                    int page = i;
+                    RxButton(rail, RxNames[i], () => RxOpen(page), page == _rxIndex, icon: page);
+                }
+                var nav = RxLine(rail, RxRow, RxGap);
+                if (_rxIndex > 0) RxButton(nav, "이전", () => RxOpen(_rxIndex - 1), false, 1f);
+                if (_rxIndex < 6) RxButton(nav, "다음", () => RxOpen(_rxIndex + 1), false, 1f);
+                A3RailOwner(left, nav);
+            }
+            _rxStage = RxStack(split, 1f, _a3Rail ? RxGap : 0f);
+            _rxStage.style.minHeight = new StyleLength(0f);
+            if (!_a3Rail)
+            {
+                var nav = RxLine(_rxStage);
+                nav.style.flexWrap = new StyleEnum<Wrap>(Wrap.Wrap);
+                for (int i = 0; i < RxContentsPage; i++)
+                {
+                    int page = i;
+                    RxButton(nav, RxNames[i], () => RxOpen(page), _rxIndex == page);
+                }
+                A3RailOwner(nav, null);
+            }
+            var body = RxStack(_rxStage);
+            body.style.minHeight = new StyleLength(0f);
+            _rxStage = body;
+        }
+
+        private void A3Title(VisualElement host)
+        {
+            var head = RxLine(host, RxRow + 4f);
+            A3Badge(head, Rx.Doc.Club);
+            RxLabel(head, "  " + RxNames[_rxIndex], 18f, TextColor, true);
+            string status = Rx.Data.ReadyForFinalReview ? "확정 결산" : "중간 결산";
+            RxLabel(head, status + "   " + Rx.Data.Date?.ToString("yyyy.MM.dd"), 14f, SeasonGold, true, 0f);
+            if (A3Parts[_rxIndex].Any(RxHasDetail))
+                RxButton(head, "더 보기", () => A3ShowPane(3));
+        }
+    }
+}

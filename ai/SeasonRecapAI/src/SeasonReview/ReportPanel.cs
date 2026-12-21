@@ -380,7 +380,7 @@ namespace SeasonReview
                 var escDown = IsDown(VkEscape) && GameHasFocus();
                 if (escDown && !_escWasDown)
                 {
-                    if (_rxOld && !_rxFallback) Guarded("recap contents", () => RxReturn(RxContentsPage));
+                    if (_a3Sheet != null) Guarded("recap back", () => A3ClosePane(true));
                     else { _openedByUser = false; Guarded("close", () => Close()); }
                 }
                 _escWasDown = escDown;
@@ -1681,7 +1681,8 @@ namespace SeasonReview
                 size.style.marginRight = new StyleLength(8f);
                 size.style.fontSize = new StyleLength(13f);
                 if (!_rows) size.style.width = new StyleLength(200f);
-                actions.Add(size);
+                if (_rxFallback || !_rows || model.Document?.Data == null || _rxViewport == null || model.Tabs.Count == 0)
+                    actions.Add(size);
                 // win-full-v1 (jacob 12-09 '화면 꽉 채우게 · 너무 작아서'): the review fills the game window by default; this button goes back to the centred window
                 var winStrings = sizeStrings;
                 var win = MakeButton(winStrings.Get(_panelSize == PanelSize.Full ? "panel.winsize.full" : "panel.winsize.window"), TabBg, () =>
@@ -1789,7 +1790,10 @@ namespace SeasonReview
             OnHover(close, () => _closeHot = true, () => _closeHot = false);
             if (!_rows) close.style.width = new StyleLength(140f); // stacked under the title: do not stretch
             actions.Add(close);
-            if (side != null) AddPastSeasons(side, model.Document);
+            if (side != null && !_rxFallback && _rows && model.Document?.Data != null && _rxViewport != null &&
+                model.Tabs.Count > 0) AddReportFolder(actions, model.Document);
+            if (side != null && (_rxFallback || !_rows || model.Document?.Data == null || _rxViewport == null || model.Tabs.Count == 0))
+                AddPastSeasons(side, model.Document);
             RxHeader(side);
             _box.Add(bar);
             if (Plugin.RecapOnly && _recapSettings && model.Message == null) _box.Add(RecapSettingsRow());
@@ -1931,7 +1935,7 @@ namespace SeasonReview
         /// </summary>
         private void ArrowKeys()
         {
-            if (Plugin.PanelArrowKeys == null || !Plugin.PanelArrowKeys.Value) return;
+            if (_rxRoot == null && (Plugin.PanelArrowKeys == null || !Plugin.PanelArrowKeys.Value)) return;
             bool focus = GameHasFocus();
             bool left = focus && IsDown(VkLeft), right = focus && IsDown(VkRight);
             if (left && !_leftWasDown) Guarded("previous page", () => MovePage(-1));
@@ -1960,7 +1964,7 @@ namespace SeasonReview
             if (_model == null) return;
             if (_rxRoot != null)
             {
-                if (_rxStage != null) RxQueue(() => RxOpen(_rxIndex + step));
+                if (_rxStage != null) RxQueue(() => RxOpen(A3Layout.Next(_rxIndex, step)));
                 return;
             }
             int target = _pageIndex + step;
@@ -2609,7 +2613,7 @@ namespace SeasonReview
         /// A row of buttons for the saved season-end reports of earlier seasons (newest first);
         /// each opens its HTML file in the browser. Only files are listed: nothing is rebuilt.
         /// </summary>
-        private void AddPastSeasons(VisualElement parent, ReportDocument document)
+        private void AddPastSeasons(VisualElement parent, ReportDocument document, bool folder = true)
         {
             List<(string Label, string Path)> reports;
             try { reports = PastReports(document); }
@@ -2641,7 +2645,18 @@ namespace SeasonReview
                 SmallButton(button);
                 row.Add(button);
             }
-            var folderButton = MakeButton(strings.Get("panel.past.folder"), TabBg, () =>
+            if (folder) AddReportFolder(row, document);
+            else
+            {
+                row.style.flexWrap = new StyleEnum<Wrap>(Wrap.Wrap);
+                for (int i = 0; i < row.childCount; i++) row.ElementAt(i).style.fontSize = new StyleLength(16f);
+            }
+            parent.Add(row);
+        }
+
+        private void AddReportFolder(VisualElement row, ReportDocument document)
+        {
+            var folderButton = MakeButton(_recapStrings.Get("panel.past.folder"), TabBg, () =>
             {
                 string folder = CareerReportFolder(document);
                 if (!TryOpen(() => System.Diagnostics.Process.Start("explorer.exe", "\"" + folder + "\""), "explorer"))
@@ -2649,7 +2664,6 @@ namespace SeasonReview
             });
             SmallButton(folderButton);
             row.Add(folderButton);
-            parent.Add(row);
         }
 
         private static void SmallButton(Button button)
@@ -2723,7 +2737,8 @@ namespace SeasonReview
         private Button MakeButton(string text, Color background, Action onClick)
         {
             var handler = DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(InFmCost.Bind(() => Guarded("click", onClick)));
-            _handlers.Add(handler);
+            if (_a3Layer != null && ReferenceEquals(_rxBinding, _a3Layer)) _a3Layer.Roots.Add(handler);
+            else _handlers.Add(handler);
 
             var button = new Button();
             button.text = NoEmoji(text);
