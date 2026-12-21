@@ -278,18 +278,18 @@ html[data-uiskin="pixel-town"] #view-scout .ez :is(.ez-panel,.ez-card,.ez-inside
 #view-scout .ez [data-ez-toasts] #toasts .toast>button{position:static}
 #view-scout .ez [data-ez-toasts] #toasts .ti{flex:none}
 #view-scout .ez-head[data-ez-room="blind"] [data-ez-toasts]{display:none}
-body[data-px-page="scout"]:has(#view-scout.on .ez-head) #pt.pt-alt{height:174px!important;min-height:0!important}
-body[data-px-page="scout"]:has(#view-scout.on .ez-head) #pt .pt-heading{inset:auto 3% 8px!important;height:auto!important;min-height:0}
-body[data-px-page="scout"]:has(#view-scout.on .ez-head) #pt .pt-caption{position:static;transform:none!important;padding:6px 14px!important}
-body[data-px-page="scout"]:has(#view-scout.on .ez-head) #pt #ptTitle{font-size:18px!important}
-body[data-px-page="scout"]:has(#view-scout.on .ez-head) #pt #ptKicker{display:none}
+body[data-px-page="scout"] #pt.pt-alt{height:174px!important;min-height:0!important}
+body[data-px-page="scout"] #pt .pt-heading{inset:auto 3% 8px!important;height:auto!important;min-height:0}
+body[data-px-page="scout"] #pt .pt-caption{position:static;transform:none!important;padding:6px 14px!important}
+body[data-px-page="scout"] #pt #ptTitle{font-size:18px!important}
+body[data-px-page="scout"] #pt #ptKicker{display:none}
 #view-scout :is(.pl-row,.scu-who) .ez-face{display:inline-grid;place-items:center;position:relative;min-width:29px;width:29px;height:32px;color:#161a20;font-size:12px;border-radius:5px;background:#97d8e5}
 #view-scout :is(.pl-row,.scu-who) .ez-face i{bottom:-3px;right:-2px}
 #view-scout :is(.pl-row,.scu-who) .ez-face img{max-width:100%;max-height:100%}
 #view-scout :is(.pl-row,.scu-who) .ez-check{display:inline-flex;align-items:center;gap:4px}
 @media(max-width:1300px){
- body[data-px-page="scout"]:has(#view-scout.on .ez-head) #pt.pt-alt{height:71px!important}
- body[data-px-page="scout"]:has(#view-scout.on .ez-head) #pt .pt-heading{display:none!important}
+ body[data-px-page="scout"] #pt.pt-alt{height:71px!important}
+ body[data-px-page="scout"] #pt .pt-heading{display:none!important}
  #view-scout .ez [data-ez-toasts] #toasts .toast>div em{display:none}
  #view-scout .ez [data-ez-toasts] #toasts:not(.tf-open) .toast>div p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
 }
@@ -322,4 +322,4 @@ body[data-px-page="scout"]:has(#view-scout.on .ez-head) #pt #ptKicker{display:no
  #view-scout .ez .ez-today .ez-ground{grid-row:1}
  #view-scout .ez .ez-today .ez-compact{grid-column:2}
 }
-@media (max-width:1300px){html.ypt200 body[data-px-page="scout"]:has(#view-scout.on .ez-head) #pt #ptHall{display:none!important}}
+@media (max-width:1300px){html.ypt200 body[data-px-page="scout"] #pt #ptHall{display:none!important}}
