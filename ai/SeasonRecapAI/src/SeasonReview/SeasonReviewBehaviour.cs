@@ -1159,7 +1159,6 @@ namespace SeasonReview
                 bool lpAsk = LiveMatch.WantLiveP();   // Fable U1: stamped only when the read starts
                 if (!_reader.Start(bindings, _owner, SeasonSpec.BuildLiveMatch((MatchPerf.Table || !LiveMatch.LiveNow) && LiveHub.ClientActive, lpAsk, LiveMatch.WantCupScores && ReportPanel.InFmRecapWanted, _currentOnly), _onFull)) { if (lpAsk) LiveMatch.LivePNotSent(); return false; }
                 if (!_currentOnly) { _needFixtures = false; _lastFixtureCheck = DateTime.UtcNow; }
-                _matchReadStart = DateTime.UtcNow;
                 _bindings = bindings;
                 _job = Job.LiveMatch;
                 return true;

@@ -20,7 +20,7 @@ namespace SeasonReview
             bool active = _job == Job.WhistleResult;
             IsWhistleDay(ref active);
             return active && _bindings != null && LiveMatch.SameWhistle(_whistle) &&
-                GameReader.Peek(_bindings, "GameProcessing") != "True" && PassMapGame(_bindings) == _whistleGame;
+                GameReader.Peek(_bindings, "GameProcessing") != "True" && CurrentGamePointer(_bindings) == _whistleGame;
         }
 
         private bool TryWhistle()
@@ -50,7 +50,7 @@ namespace SeasonReview
             {
                 var b = GameReader.TryGetBindings();
                 if (b == null || GameReader.Peek(b, "GameProcessing") == "True") return false;
-                var game = PassMapGame(b);
+                var game = CurrentGamePointer(b);
                 if (game == IntPtr.Zero) return false;
                 if (_whistleGame != IntPtr.Zero && game != _whistleGame)
                 { _needDay = _needResult = false; return false; }
@@ -87,7 +87,7 @@ namespace SeasonReview
             bool ok = false;
             try
             {
-                if (raw == null || b == null || PassMapGame(b) != _whistleGame ||
+                if (raw == null || b == null || CurrentGamePointer(b) != _whistleGame ||
                     !LiveMatch.SameWhistle(_whistle) || raw.Get("GameProcessing") == "True") return;
                 var club = SeasonDataBuilder.Text(raw.Get(SeasonSpec.Team + ".Name"));
                 if (club != (_whistle.MineHome ? _whistle.Home : _whistle.Away)) return;

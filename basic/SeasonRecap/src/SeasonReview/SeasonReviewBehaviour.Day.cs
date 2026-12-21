@@ -49,7 +49,7 @@ namespace SeasonReview
         {
             if (b == null || _dayWork != null || _reader.Busy || _job != Job.None ||
                 GameReader.Peek(b, "GameProcessing") == "True") return false;
-            var game = PassMapGame(b);
+            var game = CurrentGamePointer(b);
             if (game == IntPtr.Zero || !_reader.Start(b, _owner, LiveHub.DayPlan, OnDayRefresh)) return false;
             _job = Job.DayRefresh;
             _dayAtWhistle = whistle;
@@ -68,7 +68,7 @@ namespace SeasonReview
             _dayAnswered = _reader.Answered;
             _dayRequested = _reader.Requested;
             var current = GameReader.TryGetBindings();
-            if (raw == null || current == null || PassMapGame(current) != _dayGame)
+            if (raw == null || current == null || CurrentGamePointer(current) != _dayGame)
             {
                 DayMiss("game changed");
                 return;
@@ -104,7 +104,7 @@ namespace SeasonReview
             {
                 var packet = work.GetAwaiter().GetResult();
                 var b = GameReader.TryGetBindings();
-                if (packet == null || b == null || PassMapGame(b) != _dayGame ||
+                if (packet == null || b == null || CurrentGamePointer(b) != _dayGame ||
                     (_dayAtWhistle && (_dayRun != _whistle.Run || !LiveMatch.SameWhistle(_whistle))) ||
                     GameReader.Peek(b, "GameProcessing") == "True" ||
                     (GameText.TryParseGameDate(GameReader.KeepDay(b, _owner), out var day) && day.Date != packet.Day) ||
