@@ -465,13 +465,14 @@
       return `<div class="slpf-box slpf-person">
         <div class="slpf-id"><div>${face}</div><b>${k} · ${esc(p.name)}</b><span class="slpf-chip">${ext.length?'외부 '+ext.length+'명':'외부 공석'}</span></div>
         <div class="slpf-gauges">
-          <div><b>${age?age+'세':'나이 미상'}</b>${age?bar(age,40,30)+'<small>기준선 30세 · 최대 40세</small>':''}</div>
-          <div><b>${left!=null?'계약 '+left+'개월 남음':'계약 미상'}</b>${left!=null?bar(left,36,12)+'<small>기준선 12개월 · 최대 36개월</small>':''}</div>
+          <div><b>${age?age+'세':'나이 미상'}</b>${age?bar(age,40,30)+'<small>기준 30세 · 최대 40세</small>':''}</div>
+          <div><b>${left!=null?'계약 '+left+'개월 남음':'계약 미상'}</b>${left!=null?bar(left,36,12)+'<small>기준 12개월 · 최대 36개월</small>':''}</div>
         </div>
+        <details data-succ-id="${pid(p)}" ${ui.expanded?.has(pid(p))?'open':''}><summary>내부 후보와 영입 보드</summary>
         <small>내부 후보 · 두 국면 하한 중 낮은 값</small>
         <div class="slpf-tags">${internal.length?internal.map(t=>'<span class="slpf-chip">'+esc(t.name)+' '+t.score.toFixed(1)+'</span>').join(''):lack('같은 자리의 비주전 또는 공개 능력치가 부족해요.')}</div>
         <small>외부 후보 · 영입 보드 순서</small>
-        <div class="slpf-tags">${[0,1,2].map(i=>ext[i]?btn('detail',(i+1)+' '+esc(ext[i].x.p.name)+' '+badge(c,ext[i].x,k),ext[i].key):btn('funnel',(i+1)+' 공석',k)).join('')}</div>
+        <div class="slpf-tags">${[0,1,2].map(i=>ext[i]?btn('detail',(i+1)+' '+esc(ext[i].x.p.name)+' '+badge(c,ext[i].x,k),ext[i].key):btn('funnel',(i+1)+' 공석',k)).join('')}</div></details>
       </div>`;
     }).join('')+'</div>';
 
@@ -576,7 +577,13 @@ body #view-scout .card.slp-body :is(button,select,small,summary,.slp-fit),body #
 .slpf-items>.slpipe-row{margin:0;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) auto}
 @container(max-width:62em){.slpf-items>.slpipe-row{grid-template-columns:1fr auto}}
 @container(max-width:36em){.slpf-items>.slpipe-row{grid-template-columns:1fr}}
-.slpf-cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,23em),1fr))}
+.slpf-cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,18em),1fr));align-items:start}
+.slp-body{scroll-margin-block-start:4rem}
+.slpf-box.slpf-person{padding:.7em}
+.slpf-person .slpf-gauges{align-items:start;margin:.45em 0;padding:.45em 0}
+.slpf-person summary{font-weight:650}
+.slpf-person details[open] summary{margin-bottom:.6em}
+#view-scout .slp-body:not(:has(.slpipe-row,.slpf-cards,.slpf-view,.slp-attrs,.slp-market,.slpipe-grid)){max-width:min(100%,54rem)}
 .slpf-box,.slpf-trend{min-width:0;border-radius:.7em;border:1px solid var(--yg-rule);background:var(--slpf-tint);padding:.9em}
 .slpf-view>.slpf-box:first-child{display:grid;align-self:stretch;grid-template-rows:auto auto 1fr auto auto auto;gap:.3em}
 .slpf-view>.slpf-box:last-child{display:grid;grid-template-rows:auto auto auto;grid-auto-rows:minmax(min-content,1fr);align-self:stretch}
@@ -611,7 +618,7 @@ body #view-scout .card.slp-body :is(button,select,small,summary,.slp-fit),body #
 .slpf-trend path.slpf-actual{stroke:var(--yg-key);stroke-width:3}
 .slpf-trend circle{fill:var(--yg-key);stroke:var(--yg-paper);stroke-width:1.5}
 .slpf-legend{justify-content:space-between;margin:0 auto;max-width:20em}
-@container(max-width:52em){.slpf-view,.slpf-trend{grid-template-columns:1fr}.slpf-league.slp-market{grid-template-columns:1fr 1fr}}
+@container(max-width:39em){.slpf-view,.slpf-trend{grid-template-columns:1fr}.slpf-league.slp-market{grid-template-columns:1fr 1fr}}
 @container(max-width:26em){.slpf-gauges,.slpf-league.slp-market{grid-template-columns:1fr}.slpf-box{padding:.55em}.slpf-id{grid-template-columns:3.3em minmax(0,1fr)}.slpf-id>.slpf-chip{grid-column:1/-1}.slpf-lane{gap:.15em}}
 
 `;
@@ -872,6 +879,12 @@ body #view-scout .card.slp-body :is(button,select,small,summary,.slp-fit),body #
     }catch(err){warning(err);}
   }
   if(doc){
+    doc.addEventListener('toggle',e=>{
+      const el=e.target,id=el.dataset?.succId;
+      if(!id||!el.isConnected||!el.closest('#view-scout .slpf-person'))return;
+      ui.expanded ||= new Set();
+      if(el.open)ui.expanded.add(id);else ui.expanded.delete(id);
+    },true);
     doc.addEventListener('click',click,true);
     doc.addEventListener('change',change,true);
     doc.addEventListener('submit',submit,true);

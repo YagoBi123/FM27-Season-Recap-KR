@@ -7,7 +7,7 @@
     bar: '점수 띠', info: '경기 기록', pp: '선수 기록', note: '이야기', cap: '비서 자막',
     coin: '코인·후원', goal: 'GOAL', scorer: '득점자', mcard: '경기 카드', notice: '짧은 알림', subcard: '교체',
     othergoal: '다른 경기 골', lineup: '선발', pktrack: '승부차기', flow: '흐름',
-    recap: '최근 경기 결산', weblook: '웹 모양', month: '이달의 카드'
+    ht: '하프타임', ft: '경기 끝', recap: '최근 경기', weblook: '웹 모양', month: '이달의 카드'
   };
   const skins = ['fm', 'band', 'slim', 'led', 'paper', 'stack', 'ribbon', 'split', 'wings'];
   const stats = {
@@ -159,7 +159,8 @@
       bar: [536, 48, 'tc'], pp: [372, (p.rows === 11 ? 11 : 16) * 23 + 51, 'tr'],
       info: [330, 210, 'tr'], note: [330, 160, 'tr'], cap: [330, 160, 'bc'],
       mcard: [330, 160, 'tr'], notice: [330, 160, 'tr'], goal: [540, 155, 'tc'],
-      coin: [330,160,'tr'], scorer: [470, 175, 'tc'], subcard: [380, 140, 'tr'], othergoal: [460, 132, 'tc'],
+      coin: [330,160,'tr'], scorer: [470, 175, 'tl'], subcard: [380, 140, 'tr'], othergoal: [460, 132, 'tc'],
+      ht: [368, 338, 'tr'], ft: [650, 300, 'tc'], recap: [620, 300, 'tc'],
       lineup: [520, 332, 'tr'], pktrack: [516, 155, 'tc'], flow: [330, 160, 'tr']
     })[id];
   }
@@ -185,6 +186,9 @@
     }
     const notice = (p.kinds || []).find(k => Object.hasOwn(kinds,k)) || 'rec';
     const cards = {
+      ht: ['전반 종료', 'BIR  1–0  QPR', '슈팅  8–3', '점유율  56–44%'],
+      ft: ['경기 종료', 'BIR  2–1  QPR', '오늘의 선수  ·  선수 I', '다음 경기  ·  LEE'],
+      recap: ['시즌 결산', '버밍엄  2–1  QPR', '전반  1–0', '오늘의 선수  ·  선수 I'],
       goal: ['골 때만', '선수 I · 36′', '도움  선수 F'],
       coin: ['후원',p.chip === false ? '' : '🪙 1,573 코인',p.cards === false ? '' : '팬 후원  +30 코인'],
       scorer: ['골 직후', '선수 I  ·  9번', p.season === false ? '버밍엄' : '시즌 7골  3도움'],
@@ -247,6 +251,7 @@
         scorer: p.season === false ? '시즌 기록 숨김' : '시즌 골 · 도움 표시',
         subcard: p.theirs ? '양 팀 교체 표시' : '우리 팀 교체만 표시',
         othergoal: p.all ? '모든 경기' : '순위 경쟁 팀만 표시',
+        ht: '전반 종료 때 표시', ft: p.auto === 0 ? '수동 닫기' : (p.auto === 120 ? '2분' : '10분') + ' 뒤 닫힘',
         recap: '시즌 결산 아래에 표시', month: '월간 결산 때 표시', weblook: '웹 색과 테두리 적용'
       };
       return [labels[id], (moved[id] ? '옮긴 자리 · 위치 예시   ' : '') + (modes[id] || '표시 예시')];
@@ -275,7 +280,8 @@
     const used = [];
     const rectStyle = r => 'left:' + r.x + 'px;top:' + r.y + 'px;width:' + r.w + 'px;height:' + r.h + 'px;';
     const boxes = [];
-    if (!own || bar.fmBoard === 'both') {
+    const summary = !playing && on(selected) && ['ht','ft','recap'].includes(selected);
+    if (!summary && (!own || bar.fmBoard === 'both')) {
       const r = { x: 5, y: Math.max(5, 18*s), w: Math.min(W-10, Math.max(106, 420*s)), h: Math.max(16, 43*s), head: 0 };
       used.push(r);
       boxes.push('<div class="ifp-native' + (!own && selected === 'bar' ? ' ifp-picked' : '') +
@@ -290,21 +296,25 @@
       let [dw,dh,place] = measures(id,p);
       // The editor seeds a dummy "tc" for pieces without a position control.
       const seeded = p.place === 'tc' && ['subcard','lineup','flow'].includes(id);
-      if (!seeded && places.includes(p.place)) place = p.place;
-      if (place === 'tr' && on('pp') && (pcs.pp.place || 'tr') === 'tr' && ['info','bar','goal','scorer'].includes(id)) place = 'tc';
+      // R7 ignores legacy scorer.place. Match ReportPanel.InFmGoal's top-left default.
+      if (id === 'scorer') place = ['tl','tc','tr','bl'].includes(p.place7) ? p.place7 : 'tl';
+      else if (!seeded && id !== 'ht' && places.includes(p.place)) place = p.place;
+      if (place === 'tr' && on('pp') && (pcs.pp.place || 'tr') === 'tr' && ['info','bar','goal'].includes(id)) place = 'tc';
       if (isBar && cfg.board === 'slim') dw = 456;
       if (isBar && cfg.board === 'stack') dh = 86;
       const factor = (state.sizes[id] || 1) * (p.scale === 90 || p.scale === 115 ? p.scale / 100 : 1) * (isBar && thin ? 1.12 : 1);
-      const min = isBar ? 111 : W < 360 ? 62 : id === 'pp' ? 80 : id === 'info' ? 75 : ghost ? 74 : 77;
+      const min = summary ? 104 : isBar ? 111 : W < 360 ? 62 : id === 'pp' ? 80 : id === 'info' ? 75 : ghost ? 74 : 77;
       const w = ghost && tiny ? (W < 360 ? 39 : 62) : Math.min(W - 10, Math.max(ghost ? Math.min(dw*s, W*.19) : dw*s, min) * factor);
-      const minH = isBar ? (cfg.board === 'stack' ? 27 : 15) : id === 'pp' ? 52 : id === 'info' ? (W < 360 ? 32 : 43) : ghost ? 15 : 28;
+      const minH = summary ? 4 * line + 2 : isBar ? (cfg.board === 'stack' ? 27 : 15) : id === 'pp' ? 52 : id === 'info' ? (W < 360 ? 32 : 43) : ghost ? 15 : 28;
       const h = ghost && tiny ? pad + 14 : Math.min(H - 10, Math.max(minH, ghost ? Math.min(dh*s, 21) : dh*s) * factor + pad);
       const bottom = place === 'bl' || place === 'bc';
       const head = moved[id] && !cover ? 14 : 0;
       const beside = place === 'tr' && id !== 'pp' && !isBar && on('pp') && used.find(r => r.id === 'pp');
-      const x = cover ? 5 : place === 'bl' ? 24*s : beside ? beside.x - w - 6 : place === 'tr' ? W - w - 20*s : (W-w)/2;
+      const x = cover ? 5 : place === 'tl' ? 18*s : place === 'bl' ? 24*s : beside ? beside.x - w - 6 : place === 'tr' ? W - w - 20*s : (W-w)/2;
       let y = bottom ? H - h - (place === 'bl' ? 144 : 120)*s : (id === 'pp' ? 190 : 106)*s;
-      if (cover) y = 18*s;
+      if (summary) y = id === 'ht' ? 150*s : id === 'ft' ? H*.22 + 6*s : (H-h)/2;
+      else if (cover) y = 18*s;
+      else if (id === 'scorer' && !bottom) y = 78*s;
       else if (!isBar && place === 'tc' && barBottom) y = Math.max(150*s, barBottom + 6 + head);
       const inset = (place === 'tc' && !isBar && barBottom ? barBottom : 0) + head + 5;
       const base = { id, x:bound(x,5,W-w-5), y:bound(y,inset,H-h-5), w,h,head };
@@ -328,9 +338,10 @@
         '</div><span class="ifp-controls" aria-hidden="true">– ×</span></div>');
     }
 
-    add('bar'); add('pp');
+    if (!summary) { add('bar'); add('pp'); }
     const events = ['goal','scorer','pktrack','othergoal','subcard','flow','lineup','notice','mcard','coin'];
-    if (playing) {
+    if (summary) add(selected);
+    else if (playing) {
       add('goal',true); add('scorer',true); add('cap');
     } else {
       if (events.includes(selected)) add(selected,true);

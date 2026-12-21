@@ -13112,3 +13112,17 @@ html[data-yg-set="g"] {
 .pp-cap .cl-photo { overflow: hidden; }
 .pp-cap .cl-photo > .co-av { width: 100% !important; height: 100% !important; margin: 0 !important; border-radius: inherit !important; box-shadow: none !important; background-size: cover; background-position: center top; }
 .pp-cap .ovf-pin > .co-av { width: 40px !important; height: 40px !important; }
+
+/* Keep the five budget figures together and the objective grid readable on small displays. */
+@media(max-width:1280px) {
+ #view-xfer .xf-top {grid-template-columns:repeat(6,minmax(0,1fr))}
+ #view-xfer .xf-top>div {grid-column:span 2}
+ #view-xfer .xf-top>div:nth-last-child(-n+2) {grid-column:span 3}
+ #view-xfer .xf-2c {grid-template-columns:repeat(2,minmax(0,1fr))}
+ #view-ach.g61-on-ach .cols.gl-row:not(.solo) {grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:760px) {
+ #view-xfer .xf-top>div {grid-column:span 3}
+ #view-xfer .xf-top>div:last-child {grid-column:1/-1}
+ #view-xfer .xf-2c {grid-template-columns:minmax(0,1fr)}
+}

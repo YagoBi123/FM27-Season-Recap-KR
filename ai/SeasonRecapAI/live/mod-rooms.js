@@ -108,6 +108,24 @@
     if ($('v6-css')) return;
     var st = document.createElement('style'); st.id = 'v6-css';
     st.textContent = [
+      `/* Small labels on dark panels, light rating chips and paper surfaces. */
+html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="pixel-town"]) {
+ & :is(#view-tactic .te-guide u,#view-scout .sce-steps b,#view-desk .lgx-g.B,#view-ach .ttl-b:not(.gh),#bkSave,.trl-age em b) {color:#191520!important}
+ & :is(.np-form i.d,.sc-bdpos button.on,.ach-tabs button.on) {background:#345c91!important;color:white!important}
+ & :is(#view-game .hx-stk .l b,#view-squad .t3-warn b,#view-squad .t3-warn em,#view-market .dk-tag.bad,#view-nsp .bad,#view-nsp .lv-bad .ns-empty,#view-desk .lgx-chk .n,#view-xfer .xf-h em.bad) {color:#ffafa3!important}
+ & :is(#view-trophy .ss-c.up b,#view-trophy .ss-c.up u,#view-diary .rW b,#view-desk .lgx-chk .y,#view-desk .lgx-hab .ok i,#view-desk .lgx-tg.good,#view-deck .ds-r.near strong,#view-nsp .ns-yo,#view-nsp .ns-tag.good) {color:#92dbaf!important}
+ & #view-xfer .xf-h em.warn {color:#ffdb92!important}
+ & .st-ovr button.st-ovgh {background:var(--soft);color:var(--ink)}
+ & #view-desk .lgx-lab b,& #view-nsp .ns-tag.info {color:#acd5ff!important}
+ & #view-bingo .yz-cell.on small {color:#cad6ce!important}
+ & :is(#view-story,#view-stand) {
+  & .ol-pq2 cite,& :is(.ol-c-daily,.ol-c-pitch,.ol-c-chron,.ol-c-terrace) .ft span {color:#524b50!important}
+  & .ol-c-chron .nm b.t,& .ol-n-chron .mh {color:#8f362d!important}
+  & .ol-n-board .mh {color:#245536!important}
+  & .mx-r.t-g {background:#23643f!important}
+  & .mx-r.t-o {background:#844504!important}
+ }
+}`,
       'body.v6 #subs,body.v6 #pins,body.v6 .side-tip,body.v6 #hubbar,body.v6 #menuBtn,body.v6 aside.side>.modes{display:none!important}',
       '#v6bar .v6rep .v6new{margin-left:6px;padding:1px 5px;border-radius:4px;background:var(--acc);color:var(--on-acc,#fff);font-size:10px;font-weight:900;font-style:normal;vertical-align:1px}',
       '#v6rooms{display:none;flex-direction:column;gap:2px;padding:6px 8px;flex:1;min-height:0}',

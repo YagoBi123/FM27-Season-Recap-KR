@@ -123,7 +123,7 @@ class H(http.server.SimpleHTTPRequestHandler):
         if p.startswith('/img/club/c-'): return self.raw(solid_png(bytes.fromhex(p[12:18])), 'image/png')
         if p.startswith('/img/club') or p.startswith('/img/crest'): return self.raw(IMG['logo'], 'image/png')
         if p.startswith('/img/face'): return self.raw(IMG['face'], 'image/png')
-        if p.startswith('/img/comp'): return self.raw(IMG['cup'], 'image/png')
+        if p.startswith(('/img/comp', '/img/trophy/')): return self.raw(IMG['cup'], 'image/png')
         if p.startswith('/img/'): return self.send_error(404)
         if p == '/': self.path = '/index.html'
         return super().do_GET()

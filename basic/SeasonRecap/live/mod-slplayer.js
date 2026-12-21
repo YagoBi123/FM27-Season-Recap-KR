@@ -1047,6 +1047,9 @@
 #main .slp details[open]>summary{margin-bottom:.45em;border-bottom:1px solid var(--yg-rule)}
 #main .slp :focus-visible{outline:2px solid var(--yg-key);outline-offset:2px}
 #main .slp [hidden]{display:none!important}
+#main section.slp[data-slp]{scroll-margin-block-start:4rem}
+#main #view-lab section.slp[data-slp=lab]{max-width:min(100%,76rem)}
+#main section.slp[data-slp=history]:not(:has(.slp-grid,.slp-card,details)){max-width:min(100%,25rem)}
 `;
   const titles={lab:'다음 기간 기여 · 검증',tactic:'한 명이 빠지면 · 전술별 동시 배치',history:'하한 변화 · 보고 정밀도와 상승',
     deal:'재계약과 교체 · 순매각 손익분기',compare:'검증된 기여 · 이적 경로와 성장'};

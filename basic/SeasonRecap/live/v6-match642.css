@@ -143,7 +143,17 @@ body.v6 .view>.match642.md-trend {height:var(--available);display:flex;flex-dire
 body.v6 .match642 :is(.md-plots,.md-metrics){display:grid;gap:var(--gap);grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
 body.v6 .match642 .md-metrics{flex:0 0 19%}
 body.v6 .match642 .md-plots{grid-template-columns:1.85fr 1fr;flex:0 0 32%}
+body[data-pt=room] .match642 .md-plots{grid-template-columns:minmax(0,1.28fr) minmax(0,1fr)}
 body.v6 .match642 .md-group>.md-flex{justify-content:center}
+/* Show the selected result in context only if no more detailed report was recorded. */
+body.v6 .match642 .md-result-context{display:none}
+body.v6 .match642 .md-report:has(.s642-none) .md-result-context{display:block}
+body.v6 .match642 .md-report:has(.s642-none) .md-deck{display:block;flex:none;order:1}
+body.v6 .match642 .md-report:has(.s642-none) .md-score{min-height:7em}
+body.v6 .match642 .md-result-context .md-panel{height:clamp(205px,34vh,490px)}
+body.v6 .match642 .md-result-context .md-group:last-child{box-shadow:inset 0 -3px var(--md-gold)}
+body.v6 .match642 .md-report .s642-none{padding:1em}
+body.v6 .match642 .md-history:has(>.md-select:only-child) .md-select{max-height:max-content}
 body.v6 .match642 .md-records{flex:1}
 body.v6 .match642 .md-columns{display:flex;flex:1;justify-content:center;gap:.8em;min-height:48px}
 body.v6 .match642 .md-column{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:.25em;width:26%}
@@ -296,6 +306,8 @@ body.v6 .match642 .md-competition .md-person:hover{background:#283646}
   body.v6 .match642.md-trend .md-metrics{grid-template-columns:repeat(auto-fit,minmax(min(127px,100%),1fr));grid-auto-rows:minmax(118px,auto);flex:auto}
   body.v6 .match642.md-trend .md-plots{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);min-height:218px;flex:auto}
   body.v6 .match642.md-trend .md-records .md-grid{max-height:52vh}
+  body.v6 .match642.md-trend .md-records .md-record :is(td,th){height:clamp(3em,4.4vw,4em)}
+  body.v6 .match642 .md-result-context .md-panel{height:max(205px,25vw)}
   body.v6 .match642.md-trend .md-records .md-body{min-height:0;flex:auto}
   body.v6 .match642.md-trend .md-group{padding:.22em;min-width:0}
   body.v6 .match642.md-trend .md-columns{min-height:82px}

@@ -1,4 +1,4 @@
-/* One checklist for 매치센터 and the FM overlay. No polling. The small window
+/* 매치센터 and FM overlay checklist. The window
  * can run without the settings editor, including in a lean bundle. */
 (function () {
   'use strict';
@@ -314,7 +314,7 @@
     }).join('') + '</div>';
   }
   function fmDetail(v, k) {
-    var pc = piece(v.cfg, k), opts = FM[k][1], place = (k === 'scorer' && pc.place7) || pc.place || opts[0];
+    var pc = piece(v.cfg, k), opts = FM[k][1], place = (k === 'scorer' ? pc.place7 : pc.place) || opts[0];
     var moved = base && base.moved.indexOf(k) >= 0 && v.resets.indexOf(k) < 0;
     return '<div class="ovk-d"><p>' + FM[k][0] + '</p>' +
       (opts.length > 1 ? '<div class="ovk-o"><span>자리</span><div>' + (moved ? '내가 옮긴 자리' : '') + opts.map(function (p) {
@@ -534,7 +534,7 @@
     if (cssDone) return; cssDone = true;
     var s = document.createElement('style'); s.id = 'ovkCss';
     s.textContent = [
-      ".ovk{--accent:#f5ba31;--muted:#a2aebd;--line:#2a3039;--panel:#15181d;--ink:#e9edf2;box-sizing:border-box;width:372px;max-height:640px;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#535e6d var(--panel);overscroll-behavior:contain;background:var(--panel);color:var(--ink);font-size:13px;line-height:1.25;border:1px solid #3a414b;border-radius:9px}",
+      ".ovk{--accent:#f5ba31;--muted:#a2aebd;--line:#2a3039;--panel:#15181d;--ink:#e9edf2;box-sizing:border-box;width:372px;max-height:640px;transition:none;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#535e6d var(--panel);overscroll-behavior:contain;background:var(--panel);color:var(--ink);font-size:13px;line-height:1.25;border:1px solid #3a414b;border-radius:9px}",
       ".ovk *{box-sizing:border-box}.ovk button{font:inherit;cursor:pointer;color:inherit;padding:0;border:0;background:transparent;min-height:0}.ovk button:disabled{cursor:default;opacity:.52}.ovk button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}",
       ".ovk-h,.ovk-all,.ovk-f,.ovk-fold,.ovk-rw,.ovk-r,.ovk-switch,.ovk-switch button,.ovk-bx{display:flex;align-items:center}",
       ".ovk-h,.ovk-f{justify-content:space-between;padding:0 11px;gap:6px}.ovk-h{position:sticky;top:0;z-index:2;height:47px;background:var(--panel);border-bottom:1px solid var(--line)}",

@@ -20,6 +20,7 @@
     let mine=null, complete=!!n;
     if(Y.state.noClub||!text(d?.club)||d?.unemployed||d?.jobless||!text(d?.career))add('현재 소속 구단과 커리어를 확인할 수 없어요.');
     if(!text(d?.division)||!text(d?.season)||!date(today(d)))add('리그·시즌·기준일을 확인해 주세요.');
+    if(d?._tableOld)add('저장된 순위표예요. 현재 리그 순위표가 필요해요.');
     if(!n)add('아직 순위표가 없어요.');
     else if(!int(s.size,128)||n<4||s.size!==n)add('리그 전체 구단 수와 순위표를 맞춰 볼 수 없어요.');
     for(const r of rows){

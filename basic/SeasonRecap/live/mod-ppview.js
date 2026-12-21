@@ -1,4 +1,4 @@
-/* mod-ppview.js — shared player rows and Shadow DOM. Requested only for an active board or the Match Centre table. */
+/* Shared player rows and Shadow DOM for board and Match Centre. */
 (function(){
 'use strict';
 function fmtPos642(p){return window.YG.fm642 ? window.YG.fm642(p):p;}
@@ -304,6 +304,7 @@ var css4 = `
     ${freeBoard}:host-context(html[data-yg-set="e"]) .panel {
       color-scheme:light;
       .header {box-shadow:inset 0 -1px var(--yg-ink),inset 0 -3px var(--yg-paper),inset 0 -4px var(--yg-ink)}
+      .badges .ev.in,.sub-in {color:#045d39}
       .scored .name-line b {font-family:var(--yg-font);font-style:italic}
       .ticker {border-color:var(--yg-ink)}
     }
@@ -485,10 +486,10 @@ return el;
   // including the numerator of a ratio. A reported zero is a valid observation.
   function stats4(x){
 var p = x.p,v = p.x ||{},line =[],details =[];
-var pair = function(a,b){return num4(a)!= null && b > 0 ? a + ' / ' + b:'';};
+var pair = function(a,b){return pct(a,b)!=null ? a + ' / ' + b:'';};
 var air = pair(p.aerialOk != null ? p.aerialOk:v.AerialDuelsCompleted,p.aerial != null ? p.aerial:v.AerialDuelsAttempted);
 var pass = pair(p.passesOk,p.passes),accuracy = pass && pct(p.passesOk,p.passes)+ '%';
-var shot = p.shots > 0 && num4(p.onTarget)!= null ? p.shots + ' / ' + p.onTarget:'';
+var shot = pct(p.onTarget,p.shots)!=null ? p.shots + ' / ' + p.onTarget:'';
 var xg = f2(numOf(p,'xg'));
 function add(label,value,summary){
 if(value == null || value === '' || value === false)return;

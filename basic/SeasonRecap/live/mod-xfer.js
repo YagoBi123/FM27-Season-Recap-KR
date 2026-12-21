@@ -1,9 +1,4 @@
-/* Yagobi — 🎯 영입 센터: one front door for transfers ("영입 추천을 한 곳에서").
-   스쿼드 구멍 (from the 스쿼드 플랜 needs) → 추천 후보 for the chosen hole (the same 추천 순위 engine as 스카우팅) →
-   the 영입 보드 as a pipeline (관찰 · 스카우팅 · 협상 · 완료, same data as 스카우팅's board, so both stay in step) →
-   this season's signings with a grade, the players we missed, and the scouting diary. Other modules can add
-   recommendation sources with YG.xfer.addSource(fn) — the AI 영입 추천 of the next update lands here.
-   Visible values only (no CA/PA, no hidden attributes); nothing is sent to FM. */
+/* Transfer hub. Visible attributes only. Actions stay in FM. */
 (function () {
   'use strict';
   var Y = window.YG; if (!Y || Y.mods.xfer) return;
@@ -40,10 +35,13 @@
 
   // ── this season's signings, graded by rating vs fee ──
   function signings(d) {
-    var m = d.market || {}, sq = d.squad || [], sea0 = String(d.season || '').slice(0, 4);
-    return (m.arrivals || []).filter(function (a) { return !sea0 || String(a.date || '').slice(0, 4) >= sea0 || true; }).map(function (a) {
-      var p = sq.filter(function (q) { return q.name === a.player; })[0] || {}, r = +p.rating || 0, apps = +p.apps || 0;
-      var g = !apps ? ['–', 'wait', '아직 출전 전'] : r >= 7.2 ? ['A', 'ok', '몸값 이상'] : r >= 6.9 ? ['B', 'ok', '제 몫'] : r >= 6.6 ? ['C', 'warn', '적응 중'] : ['D', 'bad', '아쉬움'];
+    const sq=d.squad||[];
+    return (d.market?.arrivals||[]).map(a=>{
+      const matches=sq.filter(q=>a.id>0&&q.id>0?+q.id===+a.id:q.name===a.player);
+      const p=matches.length===1?matches[0]:{};
+      const apps=Number.isInteger(p.apps)&&p.apps>=0?p.apps:null;
+      const r=apps>0&&Number.isFinite(p.rating)&&p.rating>0&&p.rating<=10?p.rating:null;
+      const g = !r ? ['–','wait',apps===0?'아직 출전 전':'평점 미확인'] : r >= 7.2 ? ['A', 'ok', '몸값 이상'] : r >= 6.9 ? ['B', 'ok', '제 몫'] : r >= 6.6 ? ['C', 'warn', '적응 중'] : ['D', 'bad', '아쉬움'];
       return { a: a, p: p, g: g, r: r, apps: apps };
     });
   }
@@ -78,7 +76,7 @@
     var w = null; try { w = Y.windowLive ? Y.windowLive(d) : null; } catch (e) { }
     var cells = [['💷', '이적 예산', m.transferBudget || '–', m.transferBudgetStartRaw ? '시작 ' + (m.transferBudgetStart || '') : ''], ['💰', '주급 여유', m.wageLeft || '–', m.wages ? '지금 ' + m.wages : ''],
       ['🪟', '이적시장', w ? (w.days != null ? 'D-' + w.days : '열림') : '닫힘', w ? '마감까지' : '다음 창을 준비해요'], ['👀', '관찰 · 협상', (cnt.watch || 0) + (cnt.scout || 0) + ' · ' + (cnt.talk || 0), '영입 보드'],
-      ['✍️', '이번 시즌 영입', (m.arrivals || []).length + '명', m.arrivalsTotal || '']];
+      ['✍️', '이번 시즌 영입', m.arrivals ? m.arrivals.length+(m.arrivals.length===40?'명 이상':'명') : '–', m.arrivalsTotal || '']];
     return '<div class="xf-top">' + cells.map(function (c) { return '<div><i>' + c[0] + '</i><span><small>' + c[1] + '</small><b>' + esc(String(c[2])) + '</b>' + (c[3] ? '<em>' + esc(c[3]) + '</em>' : '') + '</span></div>'; }).join('') + '</div>';
   }
   function holeRow(d, H) {
@@ -157,7 +155,7 @@
   function v_h() { var v = document.getElementById('view-xfer'); if (v) v._h = null; }
   function after(d) {
     var SG = signings(d), MS = missed(d), DY = diary(d);
-    var sg = SG.length ? SG.map(function (x) { return '<div class="xf-sg"><b class="xf-g ' + x.g[1] + '">' + x.g[0] + '</b>' + (Y.faceHtml ? Y.faceHtml(x.a.id, x.a.player, 'face sm') : '') + '<div><b>' + esc(x.a.player) + '</b><small>' + esc([x.a.loan ? '임대' : x.a.free ? '자유 이적' : x.a.fee, x.apps ? x.apps + '경기' : '', x.r ? '평점 ' + x.r.toFixed(2) : ''].filter(Boolean).join(' · ')) + '</small></div><em>' + esc(x.g[2]) + '</em></div>'; }).join('') : '<p class="xf-empty">이번 시즌 영입이 아직 없어요.</p>';
+    var sg = SG.length ? SG.map(function (x) { return '<div class="xf-sg"><b class="xf-g ' + x.g[1] + '">' + x.g[0] + '</b>' + (Y.faceHtml ? Y.faceHtml(x.a.id, x.a.player, 'face sm') : '') + '<div><b>' + esc(x.a.player) + '</b><small>' + esc([x.a.loan ? '임대' : x.a.free ? '자유 이적' : x.a.fee, x.apps ? x.apps + '경기' : '', x.r ? '평점 ' + x.r.toFixed(2) : ''].filter(Boolean).join(' · ')) + '</small></div><em>' + esc(x.g[2]) + '</em></div>'; }).join('') : '<p class="xf-empty">영입 기록이 없어요.</p>';
     var ms = MS.length ? MS.map(function (x) { return '<div class="xf-sg"><b class="xf-g bad">✕</b>' + (Y.faceHtml ? Y.faceHtml(x.id, x.n, 'face sm', x.c) : '') + '<div><b>' + esc(x.n || '') + '</b><small>' + esc(x.x || '') + '</small></div><em>' + esc(String(x.t || '').replace(/-/g, '.')) + '</em></div>'; }).join('') : '<p class="xf-empty">놓친 선수가 없어요.<small>보드 · 영입 명단에 있던 선수가 다른 팀으로 가면 여기 남아요.</small></p>';
     var dy = DY.length ? DY.map(function (x) { return '<div class="xf-dy"><i>' + x.ic + '</i><b>' + esc(x.n || '') + '</b><small>' + esc(x.x || '') + '</small><em>' + esc(String(x.t || '').slice(5).replace('-', '.')) + '</em></div>'; }).join('') : '<p class="xf-empty">후보 풀 기록이 쌓이면 보여요.</p>';
     return ['<div class="card xf-card"><h3>✍️ 이번 시즌 영입<small>평점 기준 성적</small><button type="button" class="xf-lnk" data-xfhub="desk@ledger">이적 장부 ›</button></h3>' + sg + '</div>',

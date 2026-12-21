@@ -2814,7 +2814,7 @@ html.ypt200 body[data-pt=map] #pt{
  /* Keep the same six destination actions. The seventh cell sits clear of the assistant tray. */
  & #ptDock{
   width:min(51vw,34.5em);height:3.87em;bottom:2.35%;padding:.22em .26em;gap:3px;
-  display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) minmax(0,1.14fr);
+  display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) minmax(0,1.14fr);
   background:linear-gradient(#2c465a,#172d44 42%,#0c2037);
   border:1px solid #0a172a;box-shadow:0 0 0 2px #e5c288,0 0 0 5px #0a172a,0 7px 0 4px #0b172785,inset 0 -2px #b9864d
  }
@@ -3841,8 +3841,8 @@ html.ypt200 body[data-pt=map] #pt:is([data-city],.pt-alt){
 
  /* 실제 텍스트는 버튼 안에 남겨 키보드와 터치에도 이름이 보이게 한다. */
  & #ptDock{
-  display:grid;z-index:3;grid-template-columns:85fr repeat(5,57fr) 121fr;
-  width:max(405px,calc(522 * var(--qh-u)));height:max(46px,calc(55 * var(--qh-u)));
+  display:grid;z-index:3;grid-template-columns:85fr repeat(6,57fr) 121fr;
+  width:max(448px,calc(579 * var(--qh-u)));height:max(46px,calc(55 * var(--qh-u)));
   gap:calc(2 * var(--qh-u));padding:max(4px,calc(6 * var(--qh-u)));bottom:2.5%;
   background:var(--qh-ink);box-shadow:var(--qh-frame);border:0;border-radius:2px;overflow:visible
  }
@@ -4017,4 +4017,10 @@ html.ypt200 body[data-pt=room] #pt.pt-review{--pt-keep:112px}
 html.ypt200 body[data-pt=summary] #pt{position:sticky;top:0;z-index:31}
 html.ypt200 body[data-pt=room] #ptHud{top:var(--pt-sy,0px)}
 html.ypt200 body[data-pt=room] #ptDock{transform:translateY(var(--pt-sy,0px))}
+html.ypt200 body #pt #ptDock .pt-go .pt-icon.p6{
+  background:linear-gradient(#95c6ff 22%,#3777bc 22%) 12% 84% / 20% 38%,
+    linear-gradient(#fff5ac 15%,#ffb13c 15%) 50% 84% / 20% 80%,
+    linear-gradient(#c6ffec 18%,#27af87 18%) 88% 84% / 20% 58%;
+  background-repeat:no-repeat;filter:drop-shadow(1px 1px #132b46)
+}
 html.ypt200 body[data-pt=room] #ptMenu{top:calc(56px + var(--pt-sy,0px))}

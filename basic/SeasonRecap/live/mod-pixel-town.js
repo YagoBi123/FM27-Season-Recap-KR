@@ -733,11 +733,11 @@ function attach(method){
     const by=id=>document.getElementById(id);
     const set=(id,value)=>{const el=by(id);value=String(value==null?'':value);if(el.textContent!==value){el.textContent=value;el.removeAttribute('data-ytt');if(value.length>12)el.title=value;else el.removeAttribute('title');}};
     const sprite=n=>'<i aria-hidden="true" class="pt-icon p'+n+'"></i>';
-    const houses=['today','match','squad','buy','rec','play'];
-    const names=['홈','매치센터','선수단','이적시장','기록실','클럽하우스'];
-    const scenes=['town-day','stadium-art','rooms-art','rooms-art','rooms-art','stadium-art'];
-    const bands=[0,0,0,1,2,1];
-    const first=['now','game','squad@now','scout','lobby','story'];
+    const houses=['today','match','squad','data','buy','rec','play'];
+    const names=['홈','매치센터','선수단','분석실','이적시장','기록실','클럽하우스'];
+    const scenes=['town-day','stadium-art','rooms-art','rooms-art','rooms-art','rooms-art','stadium-art'];
+    const bands=[0,0,0,1,1,2,1];
+    const first=['now','game','squad@now','insights','scout','lobby','story'];
     let root=null, overview=false, roomNow='', paintKey='', badgeKey='', lastClub='';
     const button=(action,text,style='',title='')=>'<button type="button" data-pt="'+action+'" class="'+style+'"'+(title?' title="'+title+'" aria-label="'+title+'"':'')+'>'+text+'</button>';
     // Reuse the regular home's kiosk. No subscriptions, news, or match data are written.
@@ -4159,7 +4159,7 @@ function attach(method){
         '<div class="pt-heading">'+button('venue','<small id="ptKicker"></small><strong id="ptTitle"></strong>','pt-caption pt-frame','이 방의 첫 화면')+
         button('schedule','<b id="ptGame"></b><small id="ptNext"></small>','pt-game pt-frame','일정과 경기 리포트')+'</div>'+
         '<div id="ptHall"><div class="pt-frame"><small id="ptLocation"></small><strong id="ptBuilding"></strong></div>'+button('hall','','pt-link pt-left')+button('hall','','pt-link pt-rightward')+'</div>'+
-        '<nav aria-label="야고비 주요 메뉴" id="ptDock" class="pt-frame">'+houses.map((v,i)=>button(v,sprite(i)+'<span>'+names[i]+'</span>','pt-go','')).join('')+button('mini-shop','<i aria-hidden="true"></i><span>마을 상점</span>','pc-shop-entry','마을 상점 열기')+'</nav><button type="button" id="wtSummary" class="wt-summary pt-frame" data-pt="world" data-to="years">타임머신</button>';
+        '<nav aria-label="야고비 주요 메뉴" id="ptDock" class="pt-frame">'+houses.map((v,i)=>button(v,sprite([0,1,2,6,3,4,5][i])+'<span>'+names[i]+'</span>','pt-go','')).join('')+button('mini-shop','<i aria-hidden="true"></i><span>마을 상점</span>','pc-shop-entry','마을 상점 열기')+'</nav><button type="button" id="wtSummary" class="wt-summary pt-frame" data-pt="world" data-to="years">타임머신</button>';
       const reports=document.createElement('nav');reports.id='ptReport';reports.hidden=true;
       reports.setAttribute('aria-label','시즌 결산 메뉴');
       for(const old of document.querySelectorAll('#rsubs button[data-rv]')){
@@ -9586,7 +9586,7 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
       ticket6.title=[by('ptStage').textContent,by('ptOpp').textContent,by('ptFixture').textContent,hudKnown9===false?'':clean(match?m.comp:nx.comp)].filter(Boolean).join(' · ');
       set('ptKick',match&&ft?'경기 결과  ▶':'매치센터  ▶');
       ticket6.setAttribute('aria-label',ticket6.title+' · '+(match&&ft?'경기 결과':'매치센터'));
-      set('ptKicker',report?'시즌 결산':n===1?stage:['오늘','중계석','라커룸','이적 사무실','구단 박물관','서포터스 펍'][n]);
+      set('ptKicker',report?'시즌 결산':n===1?stage:['오늘','중계석','라커룸','분석실','이적 사무실','구단 박물관','서포터스 펍'][n]);
       set('ptTitle',report?reportLabel||'결산 리포트':key!=='game'?label:goal?'우리 팀 득점!':conceded?'상대 팀 득점':ht?'하프타임':active?'경기 중':match?'경기 종료':'다음 경기');
       set('ptGame',opponent?(score?score+'  ':'vs ')+opponent:desc);
       set('ptNext',match?[m.comp,ht?'하프타임':ft?'경기 종료':m.time].filter(Boolean).join(' · '):[day(nx.date),nx.comp||d.division].filter(Boolean).join(' · '));

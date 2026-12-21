@@ -1270,6 +1270,9 @@
     if (view === 'lobby' && state.data) { state.dirty = state.dirty || {}; state.dirty.lobby = true; }   // lobby-v1: 최근 본 기록 changes without new data → paint again on every open (cheap, model is memoized)
     gaMark(view);   // ga-any-v1
     if (view !== 'game') { var gfh = document.getElementById('gmFirst'); if (gfh) gfh.hidden = true; }   // gm-first-v1
+    // Reopen a room whose deferred panel skipped painting while hidden.
+    if (state.view !== view && state.dirty && /^(lab|game|scout|desk)$/.test(state.view) &&
+        ['evidence','slpipe','slteam','slwatch','slreview','starlab','slmatch','oppflow'].some(k => MODS[k] === 'loading')) state.dirty[state.view] = true;
     if (!isRepView(view)) state.view = view;
     if (view === 'game') { try { gmFirstPut(gameLive(state.data) ? gmFirst(state.data) : ''); } catch (e) { } }   // gm-first-v1: back to 매치센터 with static data (HT · pause) shows it again
     try { window.dispatchEvent(new Event('yagobi:view')); } catch (e) { }   // pm-flow-v1
@@ -8107,15 +8110,22 @@
      clubs, had both): a man of our squad whose contract ended and who left the squad within 20 days of it joins this season's
      departures as '계약 만료' (kept per career, read only). First run: the card album's squad memory stands in for the contract
      dates during the summer window (7/1–7/20). */
-  /* pend-in-v1: incoming agreements by name → { at, due }. A pre-contract agreed in Jan–Jun joins on 7/1; any other on the next days.
-     Past due + 2 days with the man neither in the squad nor in the arrivals, the move fell through: one quiet note, then it is dropped. */
+  // These dates only set the recheck window. Mail does not confirm a joining date.
   function pendIn(d, readOnly) {
-    var K = careerKey(d, 'pendin'), PI = loadJson(K, null) || {}, gd = String(d.gameDate || '').slice(0, 10), out = {}, ch = false, here = {};
-    (d.squad || []).concat((d.market || {}).arrivals || []).forEach(function (p) { var n = p && cleanName(p.name || p.player || ''); if (n) here[n] = 1; });
-    Object.keys(PI).forEach(function (n) { var e = PI[n], at = String(e.at || ''), mo = +at.slice(5, 7), due = mo >= 1 && mo <= 6 ? at.slice(0, 4) + '-07-01' : addDays(at, 3);
-      if (here[n]) { delete PI[n]; ch = true; return; }
-      if (gd && due && gd > addDays(due, 2)) { delete PI[n]; ch = true; try { if (!readOnly && window.YG && YG.onNote) YG.onNote('⚠️', lastName(n) + ' 사전 계약이 이뤄지지 않았어요', md(due) + '이 지나도 선수단에 없어요 · FM 이적 화면에서 어디로 갔는지 확인하세요', 'scout'); } catch (e2) { } return; }
-      out[n] = { at: at, due: due }; });
+    var K = careerKey(d, 'pendin'), PI = loadJson(K, null), gd = String(d.gameDate || '').slice(0, 10), out = Object.create(null), ch = false;
+    if (!PI || !d.club || !gd || addDays(gd, 0) !== gd) return out;
+    readOnly ||= d.archive || !d.squad?.length || compatHeld();
+    var here = new Set((d.squad || []).concat(d.market?.arrivals || []).map(p => cleanName(p?.name || p?.player || '')));
+    Object.keys(PI).forEach(function (n) {
+      var e = PI[n], at = e?.at;
+      if (!at || at > gd || addDays(at, 0) !== at || e.club && e.club !== d.club) return;
+      if (here.has(n)) { delete PI[n]; ch = true; return; }
+      var due = +at.slice(5, 7) <= 6 ? at.slice(0, 4) + '-07-01' : addDays(at, 3);
+      if (gd > addDays(due, 2)) {
+        delete PI[n]; ch = true;
+        if (!readOnly) YG.onNote?.('⚠️', lastName(n) + ' 합류 미확인', '선수단과 영입 기록에 없어요. FM 이적 화면에서 확인하세요.', 'scout');
+      } else out[n] = { at: at };
+    });
     if (ch && !readOnly) saveJson(K, PI);
     return out;
   }
@@ -9391,9 +9401,9 @@
         j.items.forEach(function (it) {
           var t = String(it && it.title || ''), mi = /^([^,]{2,40}),\s*([^,]{2,40}?)(?:와|과)의 (?:사전 )?계약에 합의/.exec(t); if (!mi || !clubN) return;
           var tm = mi[2].trim(); if (!(tm === clubN || clubN.indexOf(tm) >= 0 || tm.indexOf(clubN) >= 0)) return;
-          var n = cleanName(mi[1].trim()); if (!n || sqN[n] || PI[n]) return; PI[n] = { at: g, t: t.slice(0, 80) }; ich = true;
+          var n = cleanName(mi[1].trim()); if (!n || sqN[n] || PI[n] && (!PI[n].club || PI[n].club === clubN)) return; PI[n] = { at: g, club: clubN, t: t.slice(0, 80) }; ich = true;
         });
-        if (ich) { saveJson(IK, PI); ch = true; }
+        if (ich && saveJson(IK, PI)) { state.scM = null; ch = true; }
       } catch (e) { }
       // sc-gone-v1 (jacob 12-15 "다른구단이 채가도 계속 추천"): FM's news that a man agreed with or was announced by ANOTHER club
       // ('X, 알 나스르와의 계약에 합의' · '알 나스르, X를 (대외 발표)' · 'X joins Y') is kept per career ('sctaken', name → club, day; 80 names,
@@ -17241,8 +17251,16 @@
     return state.scM;
   }
   function scTransferFlags(d, pool, PA, readOnly) {
-    try { var PI = pendIn(d, readOnly), PL = {}; Object.keys(PI).forEach(function (n) { var l = lastName(n); PL[l] = PL[l] ? -1 : PI[n]; });   // pend-in-v2 (㊾ Bednarek stayed #3 after '블랙번과의 계약에 합의'): FM's mail may name him shorter than the list
-      pool.forEach(function (x) { var c = cleanName(x.name || ''), l = lastName(c), hit = PI[x.name] || PI[c] || (l.length > 2 && PL[l] && PL[l] !== -1 ? PL[l] : null); if (hit) x.agreed = hit; }); } catch (e) { }   // pend-in-v1
+    var PLN = Object.create(null);
+    pool.forEach(function (x) { var l = lastName(x.name); PLN[l] = (PLN[l] || 0) + 1; });
+    // Only a surname-only mail may stand in for a unique full name.
+    try {
+      var PI = pendIn(d, readOnly);
+      if (Object.keys(PI).length) pool.forEach(function (x) {
+        var n = cleanName(x.name || ''), l = lastName(n), hit = PI[n] || (l.length > 2 && PLN[l] === 1 && PI[l]);
+        if (hit) x.agreed = hit;
+      });
+    } catch (e) { }
     // sc-moved-v1 (블랙번 7/13: Walsh stayed GK #1 and on the pitch after joining West Brom): a man who joined another club in the last
     // 45 days (the pool's own club history) is not a buy for this window; he stays listed with a chip, below the others
     try { var PM = PA && PA.p || (loadJson(careerKey(d, 'scpool'), null) || {}).p || {}; pool.forEach(function (x) { var e = PM[x.key], c = x.raw && x.raw.club; if (!e || !e.h || !c) return;
@@ -17253,7 +17271,6 @@
     // search rows); a row that shows the new club counts as a fresh move for 45 days, like sc-moved-v1.
     try { var TA = loadJson(careerKey(d, 'sctaken'), null); if (TA && Object.keys(TA).length) {
       // Fable 1: a mail that names only a surname (FM sometimes shortens) matches a pool man only if he is the one pool man with it
-      var PLN = {}; pool.forEach(function (x) { var l = lastName(x.name || ''); PLN[l] = (PLN[l] || 0) + 1; });
       var TL = {}; Object.keys(TA).forEach(function (n) { if (TA[n].x || lastName(n) !== cleanName(n) || n.length <= 3) return; TL[n] = TL[n] ? -1 : n; });
       var wDate = null; try { var wm0 = scWorldMeta(d); wDate = wm0 && wm0.date; } catch (e) { }
       pool.forEach(function (x) { if (x.moved || x.agreed) return; var n = x.name || '', l = lastName(n), k = TA[n] && !TA[n].x ? n : (TL[l] && TL[l] !== -1 && PLN[l] === 1 ? TL[l] : null); if (!k) return;
@@ -17584,7 +17601,7 @@
     var wOver = scWageOver(d, pl);   // sc-wage-unit-v1 (블랙번 7/28 ㉛ '주급 예산 3449원 넘음'): both sides are raw → moneyRaw (×rate)
     if (pl.moved) out.push(['w', '✈️ 방금 ' + esc(pl.moved.to || pl.raw.club || '') + ' 이적', (pl.moved.from ? esc(pl.moved.from) + '에서 ' : '') + ymd(pl.moved.at) + '쯤 옮긴 선수예요' + (pl.moved.to ? ' (FM 소식)' : '') + '. 이번 이적시장엔 데려오기 어려워서 추천에서 뺐어요']);   // sc-moved-v1 · sc-gone-v1
     if (!pl.mine && scBoardOver(d, pl)) out.push(['r', '⚠ 보드 목표: ' + scBoardAge(d) + '세 이상 영입 금지', 'FM 이사회가 정한 영입 조건이에요. 사면 보드 신뢰가 떨어질 수 있어요.']);   // board-age-v1
-    if (pl.agreed) out.push(['g', '🤝 합의됨' + (pl.agreed.due ? ' · ' + md(pl.agreed.due) + ' 합류 예정' : ''), 'FM에서 계약에 합의한 선수예요. 다른 후보와 비교할 필요가 없어요']);   // pend-in-v1
+    if (pl.agreed) out.push(['g', '🤝 합의됨 · ' + md(pl.agreed.at) + ' 확인', 'FM에서 계약에 합의한 선수예요. 다른 후보와 비교할 필요가 없어요']);   // pend-in-v1
     if (ev && ev.loanWhy) out.push(['g', '✈️ 임대 후보', ev.loanWhy]);   // loan-in-v1: a loan has no fee, so no fee-budget chip
     else if (over) out.push(['r', '이적료 예산 ' + esc(moneyShown(d, over)) + ' 넘음']); else if (pl.value != null && scBudget(d) != null && !wOver) out.push(['g', '예산 안']); else if (pl.value != null && scBudget(d) != null) out.push(['g', '이적료 예산 안']);
     if (scFree(pl)) out.push(['g', '🆓 자유계약', '소속 팀이 없어요 · 이적료 없이 주급·계약금만 맞추면 돼요']);

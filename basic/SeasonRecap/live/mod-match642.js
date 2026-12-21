@@ -6,10 +6,11 @@
 
   const state = Y.state, esc = x => Y.esc(String(x == null ? '' : x));
   const rows = l => Array.isArray(l) ? l.filter(Boolean) : [];
-  const num = n => n == null || typeof n === 'boolean' || String(n).trim() === '' || !Number.isFinite(+n) ? null : +n;
+  const num = n => (typeof n === 'number' || typeof n === 'string' && n.trim() !== '') && Number.isFinite(+n) ? +n : null;
+  const validScore = n => Number.isInteger(num(n)) && +n >= 0;
   const show = (n, dp, unit = '') => num(n) == null ? '—' : (dp == null ? +n : (+n).toFixed(dp)) + unit;
   const day = x => String(x || '').slice(0, 10);
-  const valid = s => /^\d{4}-\d\d-\d\d$/.test(s) && Number.isFinite(Date.parse(s));
+  const valid = s => /^\d{4}-\d\d-\d\d$/.test(s) && Number.isFinite(Date.parse(s)) && new Date(s).toISOString().startsWith(s);
   const md = s => valid(day(s)) ? day(s).slice(5).replace('-', '.') : '—';
   const ahead = (s,n) => valid(s) && num(n) != null && Math.abs(n) < 10000 ? new Date(Date.parse(s) + n * 86400000).toISOString().slice(0,10) : '';
   const gap = (a,b) => valid(a) && valid(b) ? Math.round((Date.parse(b)-Date.parse(a))/86400000) : null;
@@ -74,7 +75,7 @@
       const h = r.mineHome == null ? r.home === d.club : !!r.mineHome;
       const when = day(r.date), opp = h ? r.away : r.home;
       if ((h ? r.home : r.away) !== d.club || !opp || !valid(when) || (valid(today) && when > today)) return;
-      if (r.live || r.done===false || num(r.hs)==null || num(r.as)==null || +r.hs<0 || +r.as<0) return;
+      if (r.live || r.done===false || !validScore(r.hs) || !validScore(r.as)) return;
       const key = [when,r.home,r.away].join('|');
       if (seen.has(key)) return;
       seen.add(key);
@@ -367,6 +368,15 @@
 
   const fields=[['점유율','TotalPossession','%'],['슈팅','TotalShots'],['유효 슈팅','ShotsOnTarget'],
     ['기대 득점','ExpectedGoals'],['패스 성공률','PassCompletionPercentage','%'],['코너킥','Corners']];
+  // Actual goals remain available when the source has no shot or xG breakdown.
+  function recentBars(d,recent,expected,title) {
+    const values=recent.map(m=>expected?[num(m.us.ExpectedGoals),num(m.them.ExpectedGoals)]:[m.gf,m.ga]);
+    const peak=Math.max(.01,...values.flat());
+    const column=(v,c)=>el('column',b(show(v,expected?2:null),c)+(v!=null?el('pillar','',' style="height:'+68*v/peak+'%;background:var(--md-'+c+')"'):''));
+    return panel(title,flex(b(expected?'기대 득점':'득점','mint')+b(expected?'허용 xG':'실점','blue')),
+      el('bars',recent.map((m,i)=>el('group',el('columns',column(values[i][0],'mint')+column(values[i][1],'blue'))+
+      team(d,m.opp,m.logo)+pair(note(md(m.when))+result(m.gf,m.ga)))).join('')));
+  }
   function analysis(d,list) {
     if (!list.length) return panel('경기 분석','',note('경기 종료 후 기록이 여기에 표시됩니다.'));
     const m=list.find(g=>g.id===state.mcSel)||list[0], r=m.r;
@@ -387,7 +397,9 @@
     const players=rating?panel('선수 평점',note('우리 팀 ↓'),rating):'';
     const {body,interval}=flow(m);
     const deck=el('deck',el('graphics',body+players)+interval+'<div class="s642"></div>');
-    return el('history',selection+totalStats)+el('report',score+deck);
+    const prior=!body && !players && !totalStats ? list.filter(g=>g.season===m.season && g.when<m.when).slice(0,4).reverse() : [];
+    const context=prior.length?el('result-context',recentBars(d,[...prior,m],false,'선택 경기와 직전 '+prior.length+'경기')):'';
+    return el('history',selection+totalStats)+el('report',score+deck+context);
   }
 
   function trend(d,all) {
@@ -417,11 +429,8 @@
         plot([series],[tone],null,false,null));
     }).join('');
     const recent=list.slice(0,5).reverse();
-    const peak=Math.max(.01,...recent.flatMap(m=>[num(m.us.ExpectedGoals)||0,num(m.them.ExpectedGoals)||0]));
-    const column=(v,c)=>el('column',b(show(v,2),c)+(num(v)!=null?el('pillar','',' style="height:'+68*v/peak+'%;background:var(--md-'+c+')"'):''));
-    const compare=recent.some(g=>num(g.us.ExpectedGoals)!=null || num(g.them.ExpectedGoals)!=null) ? panel('최근 '+recent.length+'경기',flex(b('기대 득점','mint')+b('허용 xG','blue')),
-      el('bars',recent.map(m=>el('group',el('columns',column(m.us.ExpectedGoals,'mint')+column(m.them.ExpectedGoals,'blue'))+
-      team(d,m.opp,m.logo)+pair(note(md(m.when))+result(m.gf,m.ga)))).join(''))) : '';
+    const xg=recent.some(g=>num(g.us.ExpectedGoals)!=null || num(g.them.ExpectedGoals)!=null);
+    const compare=recentBars(d,recent,xg,'최근 '+recent.length+'경기');
     const side=panel('홈과 원정',note('승부차기 전 결과'),[true,false].map(h=>{
       const matches=list.filter(m=>m.home===h), n=matches.length;
       if (!n) return pair(ha(h)+note('기록 없음'));
@@ -509,7 +518,8 @@
       });
     }
     const lm=d.liveMatch?.match, viz=d.vizFm;
-    const stamp=[key,d.version,d.gameDate,state.mcSel,lm?.done,lm?.period,lm?.gcRun,d.lastMatch?.date].join('|');
+    const stamp=[key,d.version,d.gameDate,state.mcSel,lm?.done,lm?.period,lm?.gcRun,d.lastMatch?.date,
+      controls.season,controls.site,controls.competition,controls.schedule].join('|');
     // A newly attached map can have the same fixture date and version as the score.
     const freshMap=view==='analysis' && root._viz!==viz;
     if (!force && !freshMap && d.version!=null && root._stamp===stamp && !root.querySelector('.s642:empty')) return;

@@ -1,6 +1,4 @@
-/* mod-pptab.js — 매치센터 › 지금 평점 and the read-only 선수 기록 판 (?overlay=1&pp=1).
- * Both use yagobi.pp for columns, order and folds. Player actions stay in FM.
- * Keep the classic table here for opt-outs and failed loads. */
+/* Match Centre and overlay share player columns, order and folds. Keep the classic fallback. */
 (function(){
 'use strict';
 function fmtPos642(p){return window.YG.fm642 ? window.YG.fm642(p):p;}
@@ -9,7 +7,7 @@ var esc = Y.esc,cleanName = Y.cleanName;
 var KEY = 'yagobi.pp';
 function n0(v){return v == null || isNaN(v)? null:+v;}
 function xv(p,k){var x = p && p.x;if(!x)return null;return x[k]!= null ? +x[k]:0;}   // the game sends only extras above zero
-  function pct(a,b){return b > 0 ? Math.round(a / b * 100):null;}
+  function pct(a,b){return a!=null && String(a).trim() && +a>=0 && +a<=+b && b>0 && isFinite(b) ? Math.round(a/b*100):null;}
 function f2(v){return v == null ? null:(Math.round(v * 100)/ 100).toFixed(2);}
 function f1(v){return v == null ? null:(Math.round(v * 10)/ 10).toFixed(1);}
   // [key, header, full name, group, value(p) → number|null, text(p) → string (optional)]
@@ -27,8 +25,8 @@ function f1(v){return v == null ? null:(Math.round(v * 10)/ 10).toFixed(1);}
     ['ww', '골대', '골대 맞힘', '공격', function (p) { return xv(p, 'ShotHitWoodwork'); }],
     ['ch', '기회', '기회 창출', '패스', function (p) { return xv(p, 'ChancesCreated'); }],
     ['kp', '키패스', '키패스', '패스', function (p) { return n0(p.keyPasses); }],
-    ['ps', '패스', '패스 성공 / 시도', '패스', function (p) { return p.passes ? +p.passes : null; }, function (p) { return p.passes ? (p.passesOk || 0) + '/' + p.passes : null; }],
-    ['pp', '패스%', '패스 성공률', '패스', function (p) { return pct(p.passesOk || 0, p.passes); }, function (p) { var v = pct(p.passesOk || 0, p.passes); return v == null ? null : v + '%'; }],
+    ['ps', '패스', '패스 성공 / 시도', '패스', function (p) { return p.passes ? +p.passes : null; }, function (p) { return pct(p.passesOk,p.passes)==null ? null : p.passesOk+'/'+p.passes; }],
+    ['pp', '패스%', '패스 성공률', '패스', function (p) { return pct(p.passesOk, p.passes); }, function (p) { var v = pct(p.passesOk, p.passes); return v == null ? null : v + '%'; }],
     ['prog', '전진', '전진 패스', '패스', function (p) { return xv(p, 'ProgressivePasses'); }],
     ['f3', '파이널', '파이널 서드 패스', '패스', function (p) { return xv(p, 'OpenPlayFinalThirdPasses'); }],
     ['cr', '크로스', '크로스 성공 / 시도', '패스', function (p) { return xv(p, 'CrossAttempts'); }, function (p) { var t = xv(p, 'CrossAttempts'); return t ? (xv(p, 'CrossesCompleted') || 0) + '/' + t : t == null ? null : '0'; }],

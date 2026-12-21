@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Yagobi</title>
+<link rel="icon" href="data:,">
 <script>
-// Only overlay=1 strips rooms. Fetch desktop JS alongside its CSS.
+// Preload the desktop entry only.
 (function () {
   var q = location.search, full = /[?&]ovfull=1(?:&|$)/.test(q);
   var ov = !full && /[?&]overlay=1(?:&|$)/.test(q);

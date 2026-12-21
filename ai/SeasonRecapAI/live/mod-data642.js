@@ -2,7 +2,8 @@
 (function(Y){
   'use strict';
   const e=x=>Y.esc(String(x==null?'—':x)), list=x=>Array.isArray(x)?x.filter(Boolean):[];
-  const ok=x=>x!=null && x!=='' && Number.isFinite(+x);
+  const ok=x=>(typeof x==='number' || typeof x==='string' && x.trim()!=='') && Number.isFinite(+x);
+  const count=x=>ok(x) && Number.isInteger(+x) && +x>=0;
   const val=x=>ok(x)?+x:null;
   const label=t=>`<span class="d-name" title="${e(t)}">${e(t)}</span>`;
   const go=(k,t)=>`<button data-nav="${e(k)}">${e(t)} ›</button>`;
@@ -25,10 +26,16 @@
     return list(d.stats.league).filter(c=>list(c.rows).some(r=>r.name));
   }
   function totals(d){
-    return list(d.squad).filter(p=>p.name && (ok(p.goals)&&ok(p.assists))).map(p=>({...p,sum:+p.goals + +p.assists})).sort((a,b)=>b.sum-a.sum || b.goals-a.goals);
+    return list(d.squad).filter(p=>p.name && count(p.goals) && count(p.assists)).map(p=>({...p,sum:+p.goals + +p.assists})).sort((a,b)=>b.sum-a.sum || b.goals-a.goals);
+  }
+  function results(d){
+    const today=String(d.gameDate||'').slice(0,10);
+    return list(d.recent).filter(g=>g.opp && g.date && (!today || String(g.date).slice(0,10)<=today) &&
+      count(g.gf) && count(g.ga)).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
   }
   function recent(d){
-    const reports=Y.mcSeason(d).slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,5).reverse();
+    const reports=Y.mcSeason(d).filter(r=>!r.live && r.done!==false && count(r.hs) && count(r.as) && (!d.gameDate || r.date<=d.gameDate))
+      .sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,5).reverse();
     const games=reports.map(r=>{
       const h=r.mineHome==null?r.home===d.club:r.mineHome;
       return {team:h?r.away:r.home,x:val((h?r.hStats:r.aStats)?.ExpectedGoals),y:val((h?r.aStats:r.hStats)?.ExpectedGoals)};
@@ -37,9 +44,9 @@
     const max=Math.max(.01,...games.flatMap(r=>[r.x,r.y]));
     const one=(v,cls)=>`<i class="${cls}" style="height:${pct(v,max)}%"><b>${v==null?'—':v.toFixed(2)}</b></i>`;
     const body=known.length?`<div class="d-chart">${games.map(r=>`<div>${one(r.x,'')}${one(r.y,'away')}${label(r.team)}</div>`).join('')}</div>`:
-      list(d.recent).slice(0,5).map(g=>`<p class="d-item">${e(g.date)}${club({...g,team:g.opp})}<b>${e(g.gf)} – ${e(g.ga)}</b></p>`).join('') || hint('기록된 경기 없음');
+      results(d).slice(0,5).map(g=>`<p class="d-item">${e(g.date)}${club({...g,team:g.opp})}<b>${e(g.gf)} – ${e(g.ga)}</b></p>`).join('') || hint('기록된 경기 없음');
     const n=known.filter(r=>r.x!=null);
-    return panel('최근 5경기','<span class="d-key">기대 득점　<em>상대 기대 득점</em></span>',body,
+    return panel('최근 경기',known.length?'<span class="d-key">기대 득점　<em>상대 기대 득점</em></span>':label('우리 팀 – 상대'),body,
       `<span>${n.length?n.length+'경기 평균 xG '+(n.reduce((s,r)=>s+r.x,0)/n.length).toFixed(2):'기대 득점 기록 대기'}</span>`+go('trend','시즌 흐름'));
   }
   function insights(d){
@@ -127,7 +134,13 @@
     const year=panel('시즌별 발자취',label('최근 시즌부터'),history.length?table(['시즌','대회','순위','결과','보기'],history.map(r=>`<tr><td>${e(r.season)}</td><td>${label(r.division||r.club)}</td><td><b>${e(r.position||r.pos)}</b></td><td>${label(r.outcome||'—')}</td><td>${review(r,r.live&&!d.seasonComplete?'중간 결산':'결산')}</td></tr>`).join('')):hint('해당 구단과 시즌의 기록이 없습니다.'),label('구단 연감 기준')+go('trophy','커리어'),'d-year');
     const hall=panel('수상 · 명예의 전당',label('우승한 시즌 '+won.length+'개'),history.filter(r=>winner(r)||/승격/.test(r.outcome)).slice(0,3).map(r=>`<p class="d-item">${e(r.season)}${label(r.trophies||r.division)}${label(r.outcome)}</p>`).join('')+(history.some(r=>r.live)?list(d.awards).slice(-2).map(a=>`<p class="d-item">${label(a.name)}${label(a.winner)}</p>`).join(''):'')||hint('해당 시즌 수상 기록 대기'),go('trophy@legend','레전드관')+go('trophy@room','수상 기록'),'d-hall');
     const recent=panel('최근 경기',label(d.club),
-      list(d.recent).filter(g=>g.opp && g.date).slice(0,3).map(g=>`<button class="d-item" data-nav="analysis">${e(g.date.slice(5).replace('-','.'))}${club({...g,team:g.opp})}<strong>${e(g.gf)} – ${e(g.ga)}</strong></button>`).join('')||hint('첫 경기 대기'),
+      results(d).slice(0,3).map(g=>{
+        const date=String(g.date).slice(0,10);
+        const row=e(date.slice(5).replace('-','.'))+club({...g,team:g.opp})+`<strong>${e(g.gf)} – ${e(g.ga)}</strong>`;
+        if(g.home==null)return `<p class="d-item">${row}</p>`;
+        const id=[date,g.home?d.club:g.opp,g.home?g.opp:d.club].join('|');
+        return `<button type="button" class="d-item" data-mcsel="${e(id)}" title="${e(date)} 경기 분석">${row}</button>`;
+      }).join('')||hint('첫 경기 대기'),
       label('현재 구단')+go('diary','다이어리'),'d-recent');
     return ctrl+'<div class="d-grid archive">'+hero+resume+year+hall+recent+'</div>';
   }
@@ -135,7 +148,15 @@
     const root=document.getElementById('view-'+view), q=state(d);
     if(!root)return;
     function draw(){
+      // A live refresh must not discard an IME composition or move the search caret.
+      const input=root.querySelector('.d642 input:focus');
+      if(input && root._d642Ime===input && root._d642State===q)return;
+      const caret=input && root._d642State===q && [input.selectionStart,input.selectionEnd,input.selectionDirection];
       root.innerHTML='<div class="d642">'+({lobby,leaders,insights})[view](d,q)+'</div>';
+      root._d642State=q;
+      root._d642Ime=null;
+      const next=caret && root.querySelector('.d642 input');
+      if(next){next.focus({preventScroll:true});next.setSelectionRange(...caret)}
       root._lbH=null;
     }
     draw();
@@ -149,10 +170,14 @@
     root.oninput=ev=>{
       if(!ev.target.matches('.d642 input'))return;
       if(ev.isComposing)return;
-      const caret=ev.target.selectionStart;q.query=ev.target.value;q.page=0;q.pick=null;
-      draw();const input=root.querySelector('.d642 input');input.focus();input.setSelectionRange(caret,caret);
+      q.query=ev.target.value;q.page=0;q.pick=null;
+      draw();
     };
-    root.oncompositionend=ev=>{if(root.contains(ev.target))root.oninput(ev)};
+    if(view==='leaders' && !root._d642Bound){
+      root._d642Bound=true;
+      root.addEventListener('compositionstart',ev=>{if(ev.target.matches('.d642 input'))root._d642Ime=ev.target});
+      root.addEventListener('compositionend',ev=>{root._d642Ime=null;if(root.contains(ev.target))root.oninput(ev)});
+    }
     root.onclick=ev=>{
       const b=ev.target.closest('[data-dsort],[data-dpage],[data-pick],[data-book],[data-archive]');
       if(!b)return;
