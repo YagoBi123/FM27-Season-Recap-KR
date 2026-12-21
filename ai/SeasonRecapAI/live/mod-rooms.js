@@ -8,9 +8,9 @@
     { k: 'today', n: '홈', key: '1', tabs: [['now', '오늘']] },
     { k: 'match', n: '매치센터', key: '2', tabs: [['game', '경기 중'], ['matches', '일정 · 리포트'], ['comps', '참가 대회'], ['analysis', '경기 분석']] },   // comp-hub-v1
     // 묶음 탭의 4번째 칸은 #v6sub 목록. 이전 desk 링크는 navGo에서 변환.
-    { k: 'squad', n: '선수단', key: '3', tabs: [['squad@now', '한눈에'], ['squad@list', '선수', 0, [['squad@list', '📋 목록'], ['squad@xi', '⭐ 베스트 11 · TOP 3'], ['squad@mins', '⏱️ 출전 시간'], ['squad@grow', '📈 성장 기록']]], ['tactic', '전술'], ['desk@check', '스쿼드 플랜', 0, [['desk@check', '🩺 뎁스 · 나이'], ['desk@alert', '📝 계약'], ['desk@value', '💷 주급 · 팔 선수']]], ['training', '훈련'], ['youth', '아카데미']] },
+    { k: 'squad', n: '선수단', key: '3', tabs: [['squad@now', '한눈에'], ['squad@list', '선수', 0, [['squad@list', '📋 목록'], ['squad@xi', '⭐ 베스트 11 · TOP 3'], ['squad@mins', '⏱️ 출전 시간'], ['squad@grow', '📈 성장 기록']]], ['tactic', '전술'], ['desk@check', '스쿼드 플랜', 0, [['desk@check', '🩺 뎁스 · 나이'], ['desk@alert', '📝 계약'], ['desk@value', '💷 주급 · 팔 선수']]], ['training', '훈련'], ['youth', '아카데미'], ['scout@cmp', '⚖️ 선수 비교']] },
     { k: 'data', n: '분석실', key: '7', tabs: [['insights','한눈에'], ['lab','데이터 랩'], ['leaders','리그 TOP'], ['stats','선수 지표'], ['records','팀 기록'], ['trend','시즌 흐름'], ['predict','시즌 전망'], ['rival','라이벌']] },
-    { k: 'buy', n: '이적시장', key: '4', tabs: [['scout', '스카우팅'], ['market', '시장 현황'], ['nsp', '스쿼드 보강판'], ['desk@ledger', '이적 장부', 0, [['desk@ledger', '📒 장부 · 성적표'], ['xfer', '📔 이적 일기']]]] },
+    { k: 'buy', n: '이적시장', key: '4', tabs: [['scout', '스카우팅'], ['scout@cmp', '⚖️ 선수 비교'], ['market', '시장 현황'], ['nsp', '스쿼드 보강판'], ['desk@ledger', '이적 장부', 0, [['desk@ledger', '📒 장부 · 성적표'], ['xfer', '📔 이적 일기']]]] },
     // Preserve legacy recap links.
     { k: 'rec', n: '기록실', key: '5', tabs: [
       ['lobby', '홈'],
@@ -93,14 +93,14 @@
     if (S.mode === 'report') return '@report';
     if (v === 'desk' && (S.dkTab === 'ledger' || S.dkTab === 'loan')) return 'desk@ledger';
     if (v === 'desk') return 'desk@' + (/^(alert|value)$/.test(S.dkTab) ? S.dkTab : 'check');   // sq-rooms-v1
+    if (v === 'scout' && S.scTab === 'cmp') return 'scout@cmp';   // cmp-up-v1 (jacob 12-21 '선수비교는어디있지')
     if (v === 'squad') return 'squad@' + (/^(list|xi|mins|grow)$/.test(S.sqTab) ? S.sqTab : 'now');
     if (v === 'club' && S.chTab === 'shirts') return 'club@shirts';   // ch6-fix-v1: 등번호 계보 is its own chip under 미디어
     if (v === 'pledge' || v === 'track') return 'ach';
     return v;
   }
   function roomOf(key) {
-    var v = String(key).split('@')[0], hit = null;
-    ROOMS.forEach(function (r) { if (!hit && flat(r).some(function (t) { return t[0] === key; })) hit = r; });
+    var v = String(key).split('@')[0], hs = ROOMS.filter(function (r) { return flat(r).some(function (t) { return t[0] === key; }); }), hit = hs.filter(function (r) { return r.k === S.v6rm; })[0] || hs[0] || null;   // cmp-up-v1: a tab in two rooms stays in the room it was opened from
     if (!hit) ROOMS.forEach(function (r) { if (!hit && flat(r).some(function (t) { return t[0].split('@')[0] === v; })) hit = r; });
     return hit;
   }
@@ -384,7 +384,7 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
     if (fb && fb.title !== foldLabel) fb.title = foldLabel;
     if (fb && fb.getAttribute('aria-expanded') !== expanded) fb.setAttribute('aria-expanded', expanded);
     var lay = layout(); document.body.classList.toggle('yl', lay === 'lite'); sheet('v6-base', true); sheet('v6-read', true); sheet('v6-lite', lay === 'lite'); sheet('v6-polish', true); sheet('v6-dense', true); clubTint(true); leadCard();
-    var key = curKey(), r = roomOf(key), live = false;
+    var key = curKey(), r = roomOf(key), live = false; if (r) S.v6rm = r.k;
     sheet('v6-bcast', !!r);
     try { var lm = S.data && S.data.liveMatch && S.data.liveMatch.match; live = !!(lm && lm.live && !lm.done && !/^\s*full\s*-?\s*time\s*$/i.test(String(lm.period || ''))); } catch (e) { }   // pso-ft-v1: FM's FullTime ends the LIVE chip too
     [].forEach.call(document.querySelectorAll('#v6rooms .sub'), function (b) {

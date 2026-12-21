@@ -10883,9 +10883,9 @@ html[data-theme="light"] .today .ts-c .ts-run.hot { color: var(--uic5_11_1, #158
 #st-tactic .st-fbody > .st-grid:first-child .ns-row.st-tog small { display: none; }
 #st-tactic .st-fbody > .st-grid:first-child .ns-row.st-tog b { font-size: 12.5px; }
 /* faq-v1: ❓ 도움말 in the top bar (mod-help.js loads on the first press) */
-.top #helpBtn { white-space: nowrap; } .top #helpBtn i { font-style: normal; margin-right: 5px; }
-@media (max-width: 1640px) { .top #helpBtn span, .top #thqBtn span { display: none; } .top #helpBtn i { margin-right: 0; } }
-.top.tf1 #helpBtn span { display: none; } .top.tf1 #helpBtn i { margin-right: 0; }
+.top :is(#helpBtn,#rfBtn) { white-space: nowrap; } .top :is(#helpBtn,#rfBtn) i { font-style: normal; margin-right: 5px; }
+@media (max-width: 1640px) { .top :is(#helpBtn,#rfBtn) span, .top #thqBtn span { display: none; } .top :is(#helpBtn,#rfBtn) i { margin-right: 0; } }
+.top.tf1 :is(#helpBtn,#rfBtn) span { display: none; } .top.tf1 :is(#helpBtn,#rfBtn) i { margin-right: 0; }
 /* rpt-v1 🐞 오류 신고 (12-05): what one press does in 3 steps; centred, without the arrow, when its top-bar button is hidden */
 .fb-pop { width: 360px; }
 .fb-how { margin: 0; padding: 8px 10px 8px 28px; border-radius: 9px; background: rgba(var(--ov, 255, 255, 255), .04); border: 1px solid var(--line); display: grid; gap: 3px; font-size: 12px; color: var(--muted); line-height: 1.45; }
