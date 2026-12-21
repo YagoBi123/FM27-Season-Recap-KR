@@ -1232,7 +1232,7 @@
     const recent=lastMeet?'<div class="da-pair"><span>'+esc(games[0].opp)+'전 직전 맞대결</span><b>'+n(lastMeet.gf)+' – '+n(lastMeet.ga)+'</b></div>':'';
     const schedule=daPanel('다음 일정','경기를 눌러 카드 열기',fixtures?'<table class="da-fix"><thead><tr><th>날짜</th><th>상대</th><th>장소</th><th>순위</th><th>승점</th></tr></thead><tbody>'+fixtures+'</tbody></table><div class="da-pair"><span>'+esc(games[0]?.comp||'')+'</span><button data-rvpage="next">전체 일정 ›</button></div><div class="da-wide">'+(recent||closer)+'</div>':'<p class="da-msg">예정된 경기가 없어요.</p>');
     const months=(extra.weather||[]).filter(Boolean),board=S.board||{},grade=String(S.achievements?.rank||'').replace(/^시즌 평가\s*[:：]\s*/,'')||board.overall||'—';
-    const weather=daPanel('시즌 날씨',extra.weatherHeadline||'월별 별도 기록',daTable(['월','날씨','월 성적'],months.map(w=>[esc(w.month||'—'),esc((w.icon||'')+' '+(w.label||'—')),esc(w.record||'—')]))+'<div class="da-wide">'+months.filter(w=>w.note).map(w=>'<div class="da-pair">'+esc(w.month)+' '+esc(w.note)+'</div>').join('')+'<div class="da-pair"><span>월별 별도 집계</span><b>'+n(months.length,'개월')+'</b></div></div><div class="da-pair da-compact"><b>시즌 성적표</b><strong>'+esc(grade)+(board.overall?' · 이사회 '+esc(board.overall):'')+'</strong></div>'+daNotes(S));
+    const weather=daPanel('시즌 날씨',extra.weatherHeadline||'월별 별도 기록',daTable(['월','날씨','월 성적'],months.map(w=>[esc(w.month||'—'),esc((w.icon||'')+' '+(w.label||'—')),esc(w.record||'—')]))+'<div class="da-wide">'+months.filter(w=>w.note).map(w=>'<div class="da-pair">'+esc(w.month)+' '+esc(w.note)+'</div>').join('')+'<div class="da-pair"><span>월별 별도 집계</span><b>'+n(months.length,'개월')+'</b></div></div><div class="da-pair da-compact"><b>시즌 성적표</b><strong>'+esc(grade)+(board.overall?' · 이사회 '+esc(board.overall):'')+'</strong></div>'+daNotes(S),'da-weather');
     const split=[r.home,r.away],both=split.every(Boolean),basis=both?n(r.home.played+r.away.played,'경기'):'';
     const sides=daTable(['장소','전적','득점','실점'],split.flatMap((u,i)=>u?[[i?'원정':'홈',daRun(u),n(u.gf),n(u.ga)]]:[]));
     const moment=daPanel('시즌의 순간들','별도 기록 '+basis,[r.biggestWin,r.heaviestDefeat].map((g,i)=>'<div class="da-moment"><b>'+(i?'최다 점수 차 패배':'최다 점수 차 승리')+'</b><strong>'+n(g?.gf)+' – '+n(g?.ga)+'</strong><span>'+esc(g?[g.date?.slice(5).replace('-','.'),g.opp,g.home==null?'':g.home?'홈':'원정'].join(' '):'—')+'</span></div>').join('')+
@@ -1397,7 +1397,7 @@
       const rivals=table.filter(t=>has(t.points)&&(t.pos===1||Math.abs(t.pos-mine.pos)<=2||!mine.pos&&t.pos<=5));
       const high=Math.max(1,...rivals.map(t=>t.points)),base=Math.max(0,Math.min(high,...rivals.map(t=>t.points))-3);
       const race=rivals.map(t=>bar(t.pos+'위 '+t.team,t.points-base,high-base,t.points+'점',t===mine?'gold':'win',ink(t===mine?'우리 팀':has(gap(t))?sign(gap(t))+'점':'—','dim'))).join('');
-      const chart=panel('승점 경쟁',rivals.length?base+'점부터 · 우리 팀과 차이':'리그 기준',div('race',race)+link('timeline','경기별 타임라인'));
+      const chart=panel('승점 경쟁',rivals.length?base+'점부터 · 우리 팀과 차이':'리그 기준',div('race',race));
       const comps=list(r.comps).filter(t=>t.name&&!t.sep);
       const byComp=panel('대회별 성적','별도 집계',grid(['대회','경기','승','무','패','득점','실점','무실점'],comps.map(t=>row([txt(t.name),fmt(t.played),...[t.won,t.drawn,t.lost].map(n=>validWdl(t)?fmt(n):'—'),fmt(t.gf),fmt(t.ga),fmt(t.cleanSheets)]))));
       const runs=list(S.cupRuns), cups=runs.concat(list(S.cups).filter(c=>!runs.some(t=>t.name===c.name)));
@@ -2373,7 +2373,7 @@ body.da-open #view-review.da-focus.on{display:flex!important;flex-direction:colu
 #view-review .da-foot b{font-variant-numeric:tabular-nums}
 @media(min-width:1400px) and (min-height:800px){
  body.da-open .layout{grid-template-columns:202px minmax(0,1fr)!important}
- body.da-open:not(.v6mini) aside.side{width:202px!important}
+ body.da-open:not(.v6mini) aside.side{width:202px!important;height:auto!important;align-self:stretch}
  body.da-open aside.side #rsubs .sub[data-chapter]{min-height:43px;padding:8px;gap:8px;font-size:16px;white-space:nowrap;display:flex;align-items:center}
  body.da-open #rsubs .sub kbd{display:none}
 }
@@ -2571,6 +2571,12 @@ body.da-open .content::after{display:none!important}
 .da-book :is(.da-attack,.da-mvp)[data-pid]{cursor:pointer}
 
 #view-review .da-book :is(.nl-review,.cap-line,.xc-recap){font-size:inherit;line-height:1.4;margin:6px 0 0;padding:4px;color:var(--da-text)}
+
+@media(max-height:799px){
+ #view-review .da-weather{--da-row:30px}
+ #view-review .da-weather .da-in{padding-bottom:2px}
+ #view-review .da-weather .nl-review{margin:0;padding:0 4px}
+}
 /* Detailed chapters. Each column can scroll independently without moving the chapter controls. */
 .da-book .do-grid{--do-gap:var(--da-gap);display:grid;grid-template-columns:minmax(0,1.27fr) minmax(0,1fr);gap:var(--do-gap);height:100%;min-height:0;min-width:0;grid-template-rows:minmax(0,1fr);font-variant-numeric:tabular-nums}
 .da-book .do-table,.da-book .do-next,.da-book .do-market{grid-template-columns:minmax(0,1.53fr) minmax(0,1fr)}

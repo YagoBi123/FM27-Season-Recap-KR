@@ -1038,7 +1038,7 @@
     [].forEach.call(document.querySelectorAll('.mode'), function (b) { b.classList.toggle('on', b.getAttribute('data-mode') === mode); });
     $('subs').hidden = mode !== 'live'; if ($('pins')) $('pins').hidden = mode !== 'live'; if ($('rsubs')) $('rsubs').hidden = mode !== 'report';
     document.body.classList.toggle('reportmode', mode === 'report');
-    if (mode === 'report') { if ($('view-review')) { if (state.rvPage === 'old') state.rvPage = 'home'; showView('review'); var rv0 = $('view-review'); if (rv0) rv0.removeAttribute('data-sig'); try { renderReview(state.data); } catch (e) { } window.scrollTo(0, 0); } else { showView('report'); loadReport(false); } }
+    if (mode === 'report') { document.querySelector('.rw-sum .cb-x')?.click(); const rv0=$('view-review'); if (rv0) { if (state.rvPage === 'old') state.rvPage = 'home'; showView('review'); rv0.removeAttribute('data-sig'); try { renderReview(state.data); } catch (e) { } window.scrollTo(0, 0); } else { showView('report'); loadReport(false); } }
     else showView(state.view && !isRepView(state.view) ? state.view : defaultView(state.data || {}));
   }
 
@@ -1255,6 +1255,7 @@
     if (view === 'shop') { navShop(); return; }
     if (/^(review|trophy|lab|diary|mcard|predict|records|rival|lobby|stats|recap)$/.test(view)) esCss('recxCss', 'v6-recx.css');   // recap-major-1219
     if (view === 'yach') { state.achTab = 'ch'; view = 'ach'; try { if (state.data) renderAch(state.data); } catch (e) { } }   // ach-one-v1
+    document.body.classList.toggle('da-open', view === 'review');
     dismissRoomToast(view);
     // Local changes to the scouting board or a summer plan do not bump FM's version.
     if (view !== state.view && state.data) {
@@ -4497,7 +4498,7 @@
     if (isMini && !quiet && lhHold(view, title, text) && toastOn(view) &&
         window.YG.miniHold(icon, title, text, view)) return;
     if (!quiet) noteOut(icon, title, text, view === false ? '' : (view || toastView(title, text)));   // qol-v1: 🔔 알림함 keeps every notice (al-one-v1: queued until it is ready)
-    if (!toastOn(view)) return;
+    if (!toastOn(view) || state.mode === 'report' && view) return;
     if (lhHold(view, title, text)) { var LQ = state.lhQ || (state.lhQ = []); LQ.push([icon, title, text, view]); if (LQ.length > 20) LQ.shift(); return; }
     var box = $('toasts');
     if (!box) { box = document.createElement('div'); box.id = 'toasts'; document.body.appendChild(box); }
@@ -5161,6 +5162,7 @@
     // pm-any-v1: with two results waiting (one missed), only the newest pops; the older one is in 경기 리포트 already
     try { var isR = function (y) { return y && y.gd && y.custom && y.custom.classList && y.custom.classList.contains('matchres'); }, rg = celebrateQueue.filter(isR).map(function (y) { return y.gd; }).sort().pop();
       if (rg) { var mrDrop = celebrateQueue.filter(function (y) { return isR(y) && y.gd < rg; }); celebrateQueue = celebrateQueue.filter(function (y) { return !(isR(y) && y.gd < rg); }); pmDropNote(mrDrop); } else pmDropNote([]); } catch (e) { }
+    if(state.mode==='report')celebrateQueue=celebrateQueue.filter(x=>!x?.custom?.querySelector('.rw-sum'));
     if (PMS) { if (PMS.cur && PMS.cur.custom && !PMS.cur.custom.isConnected) pmsBack(true); pmsJoin(); return; }   // pm-sum-v1: a notice opened inside the summary closed
     if (celebOpen > 1) { celebOpen--; setTimeout(celebSlots, 0); return; } // one of several closed: the rest stay
     celebOpen = 0;
@@ -8500,6 +8502,7 @@
     }; }, run, failed);
   }
   function seasonView(view, method, d) {
+    if(view==='review'&&matchOnNow())return;
     if (PANES.seasonpages) return PANES.seasonpages[method](d);
     (state.dirty || (state.dirty = {}))[view] = true;
     seasonPages(function (pages) {
@@ -8507,25 +8510,24 @@
       state.dirty[view] = false;
       pages[method](state.data || d);
       balanceCols($('view-' + view));
-      // The view event can run before this first asynchronous draw. Restore the lead-card treatment.
-      var rooms = window.YG.mods.rooms;
+        var rooms = window.YG.mods.rooms;
       if (rooms && rooms.draw) rooms.draw();
     });
   }
   function renderReview(d) { seasonView('review', 'renderReview', d); }
   function renderRecap(d) { seasonView('recap', 'renderRecap', d); }
-  // Core publishes the canonical order. The static keyboard menu also serves old saved payloads.
   function reviewFinal(d) {
-    return !!(d && d.seasonComplete && (d.readyForFinalReview === true ||
-      (d.readyForFinalReview == null && (d.phase === 'review' || d._rvArchived))));
+    return !!(d?.seasonComplete && !(d.status?.remaining>0) &&
+      !(d.status?.remaining==null&&d.next?.some(g=>g?.league&&g.date>=d.gameDate)) &&
+      (d.readyForFinalReview??(d.phase==='review'||d._rvArchived)));
   }
+  // Use the seven display titles even with an eight-item Core payload. rvGo aliases story.
   function reviewChapters(d) {
-    var done = reviewFinal(d), nodes = Array.from(document.querySelectorAll('#rsubs [data-chapter]'));
-    var list = d && d.reviewChapters;
-    if (!Array.isArray(list) || list.length !== 8 || list.some((p,i) => !p || !nodes[i] || p.key !== nodes[i].dataset.rv || !p.title))
-      list = nodes.map(b => ({key:b.dataset.rv, title:b.dataset.chapter}));
-    return list.map(p => ({key:p.key, title:p.key === 'home' ? (done?'시즌 결과':'지금까지') :
-      p.key === 'next' ? (done?'다음 시즌':'다음 일정') : p.title}));
+    const done=reviewFinal(d);
+    return Array.from($('rsubs').querySelectorAll('[data-chapter]'),b=>{
+      const key=b.dataset.rv;
+      return {key,title:done&&key==='home'?'시즌 결과':done&&key==='next'?'다음 시즌':b.dataset.chapter};
+    });
   }
   function reviewOpen(page, seasonId) {
     const d = state.data || {};
@@ -8535,27 +8537,25 @@
   function rvGo(page) {
     if (!page) return;
     if (page === 'R' || page === 'recap') {
-      var rvEl = $('view-review'), inBook = state.mode === 'report' && state.rvPage !== 'old' && rvEl && !rvEl.hidden;   // showView never stores report views in state.view
+      var rvEl = $('view-review'), inBook = state.mode === 'report' && state.rvPage !== 'old' && rvEl && !rvEl.hidden;
       if (!inBook) reviewOpen('home', 'live');
       seasonPages(function (p) { if (state.mode === 'report') { p.renderReview(state.data); p.openBookShare(); } });
       return;
     }
-    if (page === '0' || page === 'old') {   // 0 = the previous full report, same as 더 보기 › 이전 리포트
+    if (page === '0' || page === 'old') {
       if (state.mode !== 'report') setMode('report', true);
       state.rvPage = 'old'; showView('report'); loadReport(true); return;
     }
-    state.rvCompare = '';
+    state.rvCompare = ''; state.daDetail=false;
     state.rvTimeline = page === 'timeline';
-    state.rvPage = state.rvTimeline ? 'table' : page;
-    state.rvExpanded = false;
+    state.rvPage = state.rvTimeline ? 'table' : page === 'story' ? 'club' : page;
     if (state.mode !== 'report') return setMode('report', true);
     showView('review');
-    var v = $('view-review'); if (v) v.removeAttribute('data-sig');
+    $('view-review')?.removeAttribute('data-sig');
     try { renderReview(state.data); } catch (e) { diagNote('review ' + e); }
     window.scrollTo(0, 0);
   }
 
-  // Reserve the original position in the cascade without parsing recap CSS on the home screen.
   var rcSlot = document.createComment('recap');
   document.head.appendChild(rcSlot);
   var rcImgCache = {}, rcImgWait = {};
@@ -8578,7 +8578,6 @@
     });
   }
   function rcLogo(kind, id) { return id == null || id === '' ? '' : '<i class="rc-lg" data-img="/img/' + kind + '/' + (kind === 'comp' ? encodeURIComponent(id) : id) + '"></i>'; }
-  // recap-glory-v1 (jacob 12-12 "다 잘쓰니까 더 업글할방법찾아바", picked 1~4) — the 트로피 · 수상 page, the one people share:
   // ① 우승 순간 (the match each trophy was decided in), ② 시즌 도장 (rare feats), ③ 커리어 신기록 (this season among all my
   // seasons), ④ 커리어 진열장 (every career trophy in one row, this season's NEW). Only data 야고비 already has; same rules as the
   // Ctrl+F6 결산 (ReportBuilder.Glory.cs). Pure function of the snapshot (dev/checks/cases/glory_test.js).
@@ -8674,6 +8673,7 @@
   }
   function rcPng(el, cb, k, css) {   // .8 → 720p
     try {
+      if (el.matches('canvas.yb-print')) return PANES.seasonpages.bookPng(el,cb,k);
       k = k || 1; if (css == null) { if (!PANES.seasonpages) return seasonPages(() => rcPng(el, cb, k), () => cb(null)); css = PANES.seasonpages.RC_CSS;
         if (!el.classList.contains('rc3')) { css += rcPitchCss(); try { css += window.YG.mods.xbook?.css() || ''; } catch (e) { } } }
       var w = el.offsetWidth, h = el.offsetHeight, W = Math.round(w * k), H = Math.round(h * k), xml = new XMLSerializer().serializeToString(el);
@@ -14908,7 +14908,7 @@
     var top = bk.getBoundingClientRect().top; if (top < 0) bk.scrollIntoView({ block: 'start' });
   });
 
-  // ══ v5.2: the season review — one long page per season, kept for every finished season ══
+  // Season review archive
   function formKey(d) { return saveKey(d, 'formations'); }
   function formationTick(d) {
     var g = (d.recent || [])[0]; if (!g || !d.formation) return;
@@ -15421,7 +15421,8 @@
     all.push({ id: id, season: d.season, club: d.club, pos: d.status && d.status.position, title: seasonSubtitle(d), html: html, at: d.gameDate });
     if (all.length > 25) all = all.slice(-25);
     saveJson(srKey(d), all);
-    if (popOn('review')) summaryCard({ cls: 'rw-sum', go: '시즌 결산 보기', onGo: function () { openSeasonReview(state.data || d, id); }, go2: popOn('rewind') ? '⏪ 시즌 리와인드' : '', onGo2: function () { openRewind(state.data || d); },
+    if (state.mode === 'report') noteOut('📖','시즌 결산',d.season,'review');
+    else if (popOn('review')) summaryCard({ cls: 'rw-sum', go: '시즌 결산 보기', onGo: function () { openSeasonReview(state.data || d, id); }, go2: popOn('rewind') ? '⏪ 시즌 리와인드' : '', onGo2: function () { openRewind(state.data || d); },
       html: '<span class="cb-kicker">📖 시즌 결산</span><h2>' + esc(d.season || '') + ' ' + esc(d.club || '') + '</h2><p>“' + esc(seasonSubtitle(d)) + '”</p><div class="sum-big"><b>' + ((d.status && d.status.position) || '?') + '</b><span>위</span></div><p>⭐ 베스트 11 · 🏅 시상식 · 🎬 임팩트 경기 · 📝 칼럼 · 📋 성적표 · 💬 팬 소감</p>' });
   }
   function openSeasonReview(d, id) {
@@ -16765,7 +16766,7 @@
   // idle-QA 12-04: ● LIVE during a match jumps to 경기 중 (it used to stay on the screen you were on).
   [].forEach.call(document.querySelectorAll('.mode'), function (b) { b.onclick = function () { var md = b.getAttribute('data-mode'), lmx = null; try { lmx = state.data && state.data.liveMatch && state.data.liveMatch.match; } catch (e) { } if (md === 'live' && lmx && lmx.live && !lmx.done) { if (state.mode !== 'live') setMode('live', true); state.userChose = true; showView('game'); window.scrollTo(0, 0); return; } setMode(md, true); }; });
   [].forEach.call(document.querySelectorAll('#subs .sub'), function (b) { b.onclick = function () { var v = b.getAttribute('data-view'); if (v === 'shop') return navShop(); navGo(v); }; });
-  [].forEach.call(document.querySelectorAll('#rsubs .sub'), function (b) { b.onclick = function () { rvGo(b.getAttribute('data-rv')); }; });
+  document.querySelectorAll('#rsubs .sub').forEach(b=>b.onclick=()=>rvGo(b.dataset.rv));
   // "Refresh now": the button says it is reading until new data arrives (a full read takes a few seconds,
   // and waits while the game is busy: a match being played or days being processed).
   function refreshDone(ok) {
@@ -21288,7 +21289,7 @@
     if (cancelledGoal(ev.goal)) return;
     try { var lmT = state.data && state.data.liveMatch && state.data.liveMatch.match; if (lmT && mcIsFT(lmT) && !/^(ft|full|end)/i.test(String(ev.k || ''))) return; } catch (e) { }   // co-ft-v1: no in-play advice after the whistle
     try { if (window.YG && window.YG.onNote) window.YG.onNote('💬', coachName() + ' 한마디', ev.text, 'coach'); } catch (e) { }   // qol-v1
-    // The live centre already shows the coach's line in its own panel: no popup copy on top of it.
+    if (state.mode === 'report') return;
     try { var lc = document.querySelector('.mtc-live .co-live'), hs0 = document.querySelector('.mtc-live .hts'); if ((lc && lc.offsetParent !== null && !lc.closest('.view:not(.on)')) || (hs0 && hs0.offsetParent !== null && !hs0.closest('.view:not(.on)'))) return; } catch (e) { }   // ht-sheet-v1: the half-time sheet carries the same plan
     try { var mlv = document.querySelector('.mtc-live'); if (mlv && mlv.offsetParent !== null && !mlv.closest('.view:not(.on)')) { if (!document.querySelector('.dk-ltab [data-lcol2="co"].on')) { state.coNew = (state.coNew || 0) + 1; var tb = document.querySelector('.dk-ltab [data-lcol2="co"]'); if (tb) tb.innerHTML = '비서<i class="dk-new">' + Math.min(state.coNew, 9) + '</i>'; } return; } } catch (e) { }
     var old = document.querySelector('.co-toast'); if (old) old.remove();
