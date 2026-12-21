@@ -2085,19 +2085,21 @@
       kpi('순위',current?pos:null,'위')+kpi('승점',current?pts:null,'점')+kpi(near?near.pos+'위와 차이':'승점 차',gap,'점')+ring+
       '</div><footer>'+label(near?near.team+' '+near.points+'점':pre?'리그 개막 전':d.division||'순위표 대기')+'<b>'+
       (end?'최종 결과':left!=null?left+'경기 남음':matches!=null?matches+'경기 완료':'일정 대기')+'</b></footer></article>';
-    const other=aligned?table.filter(r=>!r.mine && Math.abs(r.points-pts)<=3 && Number.isInteger(+r.points)):[];
-    const bins=Array.from({length:7},(_,i)=>({score:Number(pts)+i-3,teams:[]}));
-    for (const r of other) bins[r.points-pts+3]?.teams.push(r.pos+'위 '+r.team);
-    const peak=Math.max(...bins.map(b=>b.teams.length));
-    const plot=bins.map(({score,teams},i)=>{
-      const n=teams.length, tip=score+'점 · '+n+'팀'+(n?' · '+teams.join(', '):'');
-      return '<span class="b1bin '+(i===3?'eq':i<3?'low':'high')+'" title="'+esc(tip)+'" aria-label="'+esc(tip)+'"'+(n?' tabindex="0"':'')+'><span>'+
-        (peak>3?(n?'<b>'+n+'</b>':''):'<i></i>'.repeat(n))+'</span><b>'+score+'</b></span>';
+    // rivals-v1 (jacob 12-22 KST "승점대신은 추천해주는걸로"): the 승점 3점 이내 cluster becomes 위아래 경쟁팀 —
+    // up to 2 clubs above and 2 below us (shifted at the top/bottom), points gap from our side and each club's last 5.
+    const ranked=aligned?table.filter(r=>Number.isInteger(+r.pos)).slice().sort((x,y)=>x.pos-y.pos):[];
+    const at=ranked.findIndex(r=>r.mine), from=at<0?0:Math.max(0,Math.min(at-2,ranked.length-5));
+    const around=at<0?[]:ranked.slice(from,from+5);
+    const nextOpp=usable?cleanName(nx.opp):'', meet=around.find(r=>!r.mine && cleanName(r.team)===nextOpp);
+    const rows=around.map(r=>{
+      const g=r.mine?null:r.points-pts, tip=r.pos+'위 '+r.team+' · '+r.points+'점'+(r.mine?'':' · 우리와 '+(g>0?g+'점 위':g<0?(-g)+'점 아래':'동률'))+(r.form?' · 최근 '+String(r.form).slice(-5):'');
+      return '<div class="b1riv'+(r.mine?' me':'')+(r===meet?' next':'')+'" title="'+esc(tip)+'"><b>'+r.pos+'위</b>'+label(cleanName(r.team))+
+        '<em>'+(r.mine?r.points+'점':g>0?'+'+g+'점':g<0?g+'점':'동률')+'</em><span>'+form(r)+'</span></div>';
     }).join('');
-    const cluster='<article class="b1cluster"><header><b>POINTS CLUSTER</b>승점 3점 이내</header>'+
-      (aligned?'<div class="b1total"><strong>'+other.length+'팀</strong><span>우리 팀 제외 · '+pts+'점 동률 '+bins[3].teams.length+'팀</span></div>'+
-      '<div class="b1bins">'+plot+'</div><footer><span>승점 '+bins[0].score+'~'+bins[6].score+'점 구간</span><span>'+(peak>3?'숫자는 팀 수':'점 1개당 1팀')+'</span></footer>':
-      '<div class="b1wait">'+(pre?'첫 리그 경기 후 집계':'순위표 갱신 대기')+'</div><footer>우리 팀을 제외한 승점 ±3점 구단</footer>')+'</article>';
+    const below=meet && meet.pos>pos, rel=meet?(Math.abs(meet.pos-pos)===1?(below?'바로 아래 팀':'바로 위 팀'):(below?'아래 경쟁팀':'위 경쟁팀')):'';
+    const cluster='<article class="b1cluster b1rivals"><header><b>RIVALS AROUND</b>위아래 경쟁팀</header>'+
+      (around.length>1?'<div class="b1rivs">'+rows+'</div><footer>'+label(meet?'다음 경기 '+cleanName(meet.team)+(nx.home==null?'':nx.home?' (홈)':' (원정)')+' · '+rel:'승점 차는 우리 팀 기준')+'<span>최근 5경기</span></footer>':
+      '<div class="b1wait">'+(pre?'첫 리그 경기 후 집계':'순위표 갱신 대기')+'</div><footer>바로 위·아래 2팀씩 승점 차와 최근 폼</footer>')+'</article>';
     const op=usable && table.find(r=>cleanName(r.team)===cleanName(nx.opp));
     const check=open?hhRows(state.hhChk,2).map(r=>label(r.t)).join(''):'';
     let tip='';
