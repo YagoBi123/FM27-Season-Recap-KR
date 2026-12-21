@@ -4055,7 +4055,7 @@ function attach(method){
           if(m==='05'||m==='02'){
             add('strong',caption+(until?'   ·   '+day(until):''));
             link('이적 장부','','desk@ledger');
-            if(m==='05')link('포지션 깊이','','nsp');
+            if(m==='05')link('여름 계획','','nsp');
             link('구단 재정','','market');
             if(m==='02')link('계약 관리','','desk@alert')
           }else{
@@ -4229,7 +4229,7 @@ function attach(method){
  const book={
  'squad@now':[1,'라커룸','오늘의 선수단'],'squad@list':[14,'선수 수첩','등록 선수'],'squad@xi':[0,'선발 명단','기록된 라인업'],'squad@mins':[1,'출전 기록','출전 시간'],'squad@grow':[2,'성장 기록','어린 선수'],
  'tactic':[0,'전술 보드','기록된 라인업'],'desk@check':[3,'메디컬 센터','부상자'],'desk@alert':[7,'계약 관리','계약 만료순'],'desk@value':[5,'급여 명세서','주급 현황'],'training':[1,'훈련장','출전 부담'],'youth':[2,'아카데미','유소년 선수'],
- 'scout':[4,'스카우트 본부','포지션별 인원'],'market':[5,'이적 사무실','구단 재정'],'nsp':[6,'보강 작전실','포지션 깊이'],'desk@ledger':[7,'이적 장부','거래 내역'],'xfer':[12,'이적 일기','새로 온 선수'],
+ 'scout':[4,'스카우트 본부','포지션별 인원'],'market':[5,'이적 사무실','구단 재정'],'nsp':[6,'여름 계획','자리별 준비'],'desk@ledger':[7,'이적 장부','거래 내역'],'xfer':[12,'이적 일기','새로 온 선수'],
  'lobby':[8,'구단 박물관','시즌 기록'],'predict':[9,'순위 예측실','리그 현황'],'stats':[8,'선수 기록실','득점 · 도움'],'records':[7,'팀 기록실','시즌 최고 기록'],'rival':[10,'라이벌 관중석','순위 경쟁'],'lab':[9,'분석 컴퓨터','경기당 기록'],
  'trophy':[8,'명예의 전당','트로피 진열장'],'recap':[11,'시즌 상영관','최근 경기'],'diary':[7,'감독 일지','구단 소식'],'mcard':[14,'감독 카드','감독 프로필'],
  'story':[12,'구단 인쇄소','헤드라인'],'stand':[15,'가판대','구단 소식'],'club':[13,'기자회견장','다음 상대'],'fans':[10,'홈 응원석','서포터스 반응'],'club@shirts':[14,'유니폼 보관실','등번호순'],
@@ -4330,7 +4330,7 @@ function attach(method){
     tools=action('desk@ledger','이적 장부')+action('desk@value','주급 관리');break;
   case 'scout':case 'nsp':
     kind=key;main=wrap('depth',[1,2,3,4].map(i=>'<div>'+data(roles[i],group(i).length,'명')+wrap('dots',group(i).slice(0,14).map(p=>'<i title="'+esc(clean(p.name))+'"></i>').join(''))+'</div>').join(''));
-    tools=action('nsp','보강판')+action('desk@alert','계약 관리');break;
+    tools=action('nsp','여름 계획')+action('desk@alert','계약 관리');break;
   case 'desk@ledger':case 'xfer':{
     kind='ledger';
     const deals=(rows,t)=>wrap('notes',tag(t)+arr(rows).slice(0,3).map(v=>info(v.club,v.player,v.fee)).join(''));
@@ -9389,7 +9389,7 @@ function hSequenceAll(rows){return rows.filter(r=>!r.prior&&r.map).map(r=>r.seas
       const buttons={
         report:'시즌 결산 열기',timeline:'시즌 연표',annual:'구단 연감',compare:'시즌 결산',years:'타임머신 열기',rest:'쉬어 가기',back:'결산으로',
         'desk@ledger':'이적 장부 보기',market:'구단 재정','desk@alert':'계약 관리','squad@list':'선수 수첩','squad@mins':'출전 시간',
-        matches:'다음 일정',game:'매치센터 열기',nsp:'포지션 깊이',landscape:'풍경 보기',predict:'리그 현황 보기',rival:'순위 경쟁',
+        matches:'다음 일정',game:'매치센터 열기',nsp:'여름 계획',landscape:'풍경 보기',predict:'리그 현황 보기',rival:'순위 경쟁',
         album:'유스 앨범 열기',youth:'아카데미',debut:'1군 데뷔',parade:'우승 퍼레이드',trophy:'명예의 전당',growth:'성장 기록',club:'다음 상대',comps:'참가 대회'
       };
       function card(k,d,a){

@@ -44,7 +44,7 @@
     if (o.v && n.v && Math.abs(n.v - o.v) / o.v >= 0.1) out.push([n.v > o.v ? 'dn' : 'up', '몸값 ' + (n.v > o.v ? '▲' : '▼') + ' ' + (n.vt || ''), '지난번 ' + (o.vt || '') + ' → 지금 ' + (n.vt || '') + (n.v > o.v ? ' · 비싸졌어요' : ' · 싸졌어요')]);
     if (n.m != null && o.m != null) {
       if (n.m < 0 && o.m >= 0) out.push(['wa', '계약 끝남', 'FM에서 새 계약과 소속을 확인하세요.']);
-      else if (o.m > 6 && n.m <= 6) out.push(['up', '⏰ 계약 6개월 이하', '계약이 6개월 이하로 남았어요. 해외 구단 선수면 FM에서 사전 계약(무료 이적)이 되는지 확인해 보세요']);
+      else if (o.m > 6 && n.m <= 6) out.push(['up', '⏰ 사전 계약 검토 · 계약 6개월 남음 기준 통과 (현재 약 ' + n.m + '개월)', '계약이 6개월 이하로 남았어요. 해외 구단 선수면 FM에서 사전 계약(무료 이적)이 되는지 확인해 보세요']);
       else if (o.m > 12 && n.m <= 12) out.push(['wa', '⏰ 계약 마지막 해', '계약이 1년 안으로 남아서 이적료가 내려갈 수 있어요']);
     }
     if (n.a - o.a >= 3 && o.r != null && n.r != null && Math.abs(n.r - o.r) >= 0.2) out.push([n.r > o.r ? 'up' : 'dn', '평점 ' + o.r.toFixed(1) + ' → ' + n.r.toFixed(1), '그 사이 ' + (n.a - o.a) + '경기를 더 뛰었어요 (시즌 평균 평점)']);
@@ -60,7 +60,10 @@
     css();
     var st = load(d), now = snap(d, M), today = now.dt;
     var first = '<p class="scg-first">🔄 후보 변화 · ' + Object.keys(now.p).length + '명 기록 중 · 게임 날짜가 바뀌면 비교해요.</p>';
-    if (!st.cur) { st.cur = now; save(d, st); return first; }
+    if (!st.cur) {
+      st.cur = now; save(d, st);
+      return '<span class="scg-first scg-card">지난번 이후 바뀐 후보 없음 · ' + Object.keys(now.p).length + '명 기록 시작</span>';
+    }
     // sc-chg-v1b (Fable FIX-2): the base stays up to a week, so a change is seen for some days and '3경기 더' rating moves can show
     if (st.cur.dt !== today) { var age = days(st.prev && st.prev.dt, today); if (!st.prev || age == null || age >= 7 || age < 0) st.prev = st.cur; st.cur = now; save(d, st); savedAt = Date.now(); }
     else if (Date.now() - savedAt > 60000) { st.cur = now; save(d, st); savedAt = Date.now(); }   // same day: keep the base, refresh today (at most once a minute)
