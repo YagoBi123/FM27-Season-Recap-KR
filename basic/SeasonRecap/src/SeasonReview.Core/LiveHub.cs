@@ -1205,6 +1205,13 @@ namespace SeasonReview
         // played count they were read at. "Sig" = division + the table's total of games played: when the table
         // moves on (a round was played) the fixture lists are read again, once per change.
         private static Dictionary<string, (int Played, string Results)> _exact = new(StringComparer.Ordinal);
+        // rivals-last-v1 (jacob 12-22 KST "마우스 올리면 어떤 클럽이랑 어떤 결과"): each team's last 5 league games from the same
+        // fixture walk, as "opp|gf|ga|h|yyyymmdd" (h = 1 home, 0 away), oldest first; only served at the played count read.
+        private static Dictionary<string, (int Played, string[] Last)> _exactLast = new(StringComparer.Ordinal);
+        public static string[] Last(string team, int played)
+        {
+            lock (Gate) return team != null && _exactLast.TryGetValue(team, out var x) && x.Played == played ? x.Last : null;
+        }
         private static string _exactSig, _tableSig, _triedSig, _fixtureCareer;
 
         private static string Sig(string division, int playedSum) => (division ?? "") + "|" + playedSum.ToString(CultureInfo.InvariantCulture);
@@ -1230,6 +1237,7 @@ namespace SeasonReview
                     .OrderByDescending(l => l.Count).FirstOrDefault();
                 if (division == null || rows == null || rows.Count < 4) return 0;
                 var found = new Dictionary<string, (int, string)>(StringComparer.Ordinal);
+                var foundLast = new Dictionary<string, (int Played, string[] Last)>(StringComparer.Ordinal);
                 int sum = 0;
                 DateTime? today = SeasonDataBuilder.Date(raw.Get("CurrentGameDate"));
                 // Reuse the existing year-0 fixture pass. Bind the data to this read's own
@@ -1250,7 +1258,7 @@ namespace SeasonReview
                     int played = SeasonDataBuilder.Int(row.Get("LeagueGamesPlayed")) ?? -1;
                     if (played >= 0) sum += played;
                     if (team == null || played < 0) continue;
-                    var games = new List<(DateTime When, int Home, int Gf, int Ga)>();
+                    var games = new List<(DateTime When, int Home, int Gf, int Ga, string Opp)>();
                     foreach (var f in row.Items(SeasonSpec.LeagueFixTeam).SelectMany(t => t.Items(SeasonSpec.LeagueFixList)))
                     {
                         try { AddRound(round, f, division, today, runIn); } catch (Exception) { }
@@ -1261,7 +1269,7 @@ namespace SeasonReview
                         int? hs = SeasonDataBuilder.Int(f.Get("HomeScore")), aw = SeasonDataBuilder.Int(f.Get("AwayScore"));
                         if (hs == null || aw == null || (home != team && away != team)) continue;
                         int us = home == team ? hs.Value : aw.Value, them = home == team ? aw.Value : hs.Value;
-                        games.Add((SeasonDataBuilder.Date(f.Get("FixtureDate")) ?? DateTime.MaxValue, home == team ? 1 : 0, us, them));
+                        games.Add((SeasonDataBuilder.Date(f.Get("FixtureDate")) ?? DateTime.MaxValue, home == team ? 1 : 0, us, them, home == team ? away : home));
                     }
                     var ordered = games.OrderBy(g => g.When).ToArray();
                     if (lab != null)
@@ -1278,6 +1286,9 @@ namespace SeasonReview
                     }
                     if (ordered.Length == 0) continue;
                     found[team] = (played, new string(ordered.Select(g => g.Gf > g.Ga ? 'W' : g.Gf < g.Ga ? 'L' : 'D').ToArray()));
+                    if (ordered.Length == played)
+                        foundLast[team] = (played, ordered.Skip(Math.Max(0, ordered.Length - 5)).Select(g => (g.Opp ?? "").Replace("|", "/") + "|" + g.Gf + "|" + g.Ga + "|" + g.Home + "|" +
+                            (g.When == DateTime.MaxValue ? "" : g.When.ToString("yyyyMMdd", CultureInfo.InvariantCulture))).ToArray());
                 }
                 lock (Gate) { if (round.Count > 0) _round = round.Values.OrderBy(x => x.d).ThenBy(x => x.h).Take(120).ToList(); }
                 lock (Gate)
@@ -1292,6 +1303,7 @@ namespace SeasonReview
                             { RunIn = runIn?.ToArray() } : null;
                     if (found.Count * 2 < rows.Count) { LiveHub.Trace?.Invoke($"Yagobi table form: fixture lists gave results for {found.Count} of {rows.Count} teams"); return found.Count; }
                     _exact = found;
+                    _exactLast = foundLast;
                     _exactSig = sig;
                 }
                 LiveHub.Trace?.Invoke($"Yagobi table form: read {found.Count} of {rows.Count} teams' fixture lists");
@@ -1983,6 +1995,7 @@ namespace SeasonReview
             public int played, won, drawn, lost, gd, gf, ga;
             public bool mine;
             public string form;
+            public string[] last;   // rivals-last-v1: opp|gf|ga|h|yyyymmdd, oldest first (other clubs only)
         }
 
         internal sealed class Game
@@ -2368,6 +2381,8 @@ namespace SeasonReview
                 var added = snap.table[snap.table.Count - 1];
                 string form = added.mine ? ours : row.Team != null && forms.TryGetValue(row.Team, out var known) ? known : null;
                 if (!string.IsNullOrEmpty(form)) added.form = form.Length > 5 ? form.Substring(form.Length - 5) : form;
+                if (!added.mine && row.Team != null)
+                    try { added.last = cached == null ? LeagueForm.Last(row.Team, added.played) : cached.FirstOrDefault(c => c.team == row.Team && c.played == added.played)?.last; } catch (Exception) { }
             }
             if (cached == null) RunInRanks(d, snap.table);
         }

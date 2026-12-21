@@ -2084,10 +2084,26 @@
     const at=ranked.findIndex(r=>r.mine), from=at<0?0:Math.max(0,Math.min(at-2,ranked.length-5));
     const around=at<0?[]:ranked.slice(from,from+5);
     const nextOpp=usable?cleanName(nx.opp):'', meet=around.find(r=>!r.mine && cleanName(r.team)===nextOpp);
+    // rivals-last-v1 (jacob 12-22 KST "마우스 올리면 어떤 클럽이랑 어떤 결과"): each form box names the match —
+    // ours from our own league results, other clubs' from the table row's last 5 (opp|gf|ga|h|yyyymmdd). Old data: plain boxes.
+    const ourLast=(d.recent||[]).filter(m=>m && m.league!==false && m.res && m.opp && m.gf!=null && m.ga!=null)
+      .slice().sort((x,y)=>String(x.date||'').localeCompare(String(y.date||''))).slice(-5)
+      .map(m=>({opp:m.opp,gf:+m.gf,ga:+m.ga,home:m.home,day:String(m.date||'').slice(5,10).replace('-','.')}));
+    const rivForm=r=>{
+      const f=String(r.form||'').slice(-5).replace(/[^WDL]/g,'');
+      let games=r.mine?ourLast:(Array.isArray(r.last)?r.last:[]).map(x=>{const p=String(x).split('|');
+        return {opp:p[0],gf:+p[1],ga:+p[2],home:p[3]==='1'?true:p[3]==='0'?false:null,day:p[4]&&p[4].length===8?p[4].slice(4,6)+'.'+p[4].slice(6,8):''};});
+      const ok=games.length===f.length && games.every((m,i)=>(m.gf>m.ga?'W':m.gf<m.ga?'L':'D')===f[i]);
+      return f.split('').map((c,i)=>{
+        const m=ok?games[i]:null, w=({W:'승',D:'무',L:'패'})[c];
+        const tip=m?'vs '+cleanName(m.opp)+' '+m.gf+'-'+m.ga+' '+w+(m.home==null?'':' · '+(m.home?'홈':'원정'))+(m.day?' · '+m.day:''):'';
+        return '<i class="b1'+c+'"'+(tip?' title="'+esc(tip)+'"':'')+'>'+w+'</i>';
+      }).join('');
+    };
     const rows=around.map(r=>{
-      const g=r.mine?null:r.points-pts, tip=r.pos+'위 '+r.team+' · '+r.points+'점'+(r.mine?'':' · 우리와 '+(g>0?g+'점 위':g<0?(-g)+'점 아래':'동률'))+(r.form?' · 최근 '+String(r.form).slice(-5):'');
+      const g=r.mine?null:r.points-pts, tip=r.pos+'위 '+r.team+' · '+r.points+'점'+(r.mine?'':' · 우리와 '+(g>0?g+'점 위':g<0?(-g)+'점 아래':'동률'));
       return '<div class="b1riv'+(r.mine?' me':'')+(r===meet?' next':'')+'" title="'+esc(tip)+'"><b>'+r.pos+'위</b>'+label(cleanName(r.team))+
-        '<em>'+(r.mine?r.points+'점':g>0?'+'+g+'점':g<0?g+'점':'동률')+'</em><span>'+form(r)+'</span></div>';
+        '<em>'+(r.mine?r.points+'점':g>0?'+'+g+'점':g<0?g+'점':'동률')+'</em><span>'+rivForm(r)+'</span></div>';
     }).join('');
     const below=meet && meet.pos>pos, rel=meet?(Math.abs(meet.pos-pos)===1?(below?'바로 아래 팀':'바로 위 팀'):(below?'아래 경쟁팀':'위 경쟁팀')):'';
     const cluster='<article class="b1cluster b1rivals"><header><b>RIVALS AROUND</b>위아래 경쟁팀</header>'+
@@ -2106,7 +2122,7 @@
       (end?'<button data-nav="@report">시즌 결산 ↗</button>':!usable?'<button data-nav="squad">선수단 점검</button>':'<button data-hhone="1">경기 전 한 장 ↗</button>')+
       (bm && usable?'<button data-bmopen="1">빅매치 특집</button>':'')+entry+
       (usable?set(open?'fold':'open',open?'접기 ⌃':'펼치기 ⌄'):'')+(mode!=='auto'?set('auto','자동'):'')+set('off','끄기 ×');
-    return '<section class="h642 '+(off?'off':open?'full':'fold')+'"><div class="b1642">'+first+(pre?'':race+cluster+raceN3(d,aligned,table,me,left,day,end))+'</div><div class="b1foot">'+extra+'<div>'+buttons+'</div></div></section>';
+    return '<section class="h642 '+(off?'off':open?'full':'fold')+'"><div class="b1642">'+first+(pre?'':race+raceN3(d,aligned,table,me,left,day,end)+cluster)+'</div><div class="b1foot">'+extra+'<div>'+buttons+'</div></div></section>';
   }
 
 
@@ -14619,7 +14635,8 @@
     var place = function (t) {
       var r = t.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
       var x = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2)), y = r.bottom + 8; if (y + h > window.innerHeight - 8) y = r.top - h - 8;
-      if (t.closest('.tg-bar') && r.top - h - 8 >= 8) y = r.top - h - 8;   // tip-up-v1 (jacob 12-11 홈 시즌 목표: '1위 · 승점' tip covered 남은 리그 · 예상 chips): the ladder's tip goes above it
+      if (t.closest('.tg-bar') && r.top - h - 8 >= 8) y = r.top - h - 8;
+      var rv = t.closest('.b1rivals'); if (rv) { var c = rv.getBoundingClientRect(); x = c.right + 8 + w <= window.innerWidth - 8 ? c.right + 8 : Math.max(8, c.left - w - 8); y = Math.min(window.innerHeight - h - 8, Math.max(8, r.top + r.height / 2 - h / 2)); }   // rivals-last-v1: beside the card, never over its rows   // tip-up-v1 (jacob 12-11 홈 시즌 목표: '1위 · 승점' tip covered 남은 리그 · 예상 chips): the ladder's tip goes above it
       tip.style.left = x + 'px'; tip.style.top = Math.max(8, y) + 'px';
     };
     document.addEventListener('mouseover', function (e) {
