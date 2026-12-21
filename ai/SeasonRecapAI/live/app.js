@@ -18081,7 +18081,8 @@
   function scTodayRoom(d, M, S, slots, sel, purpose, cache, wN, FO, LC) {
     var c0 = purpose === 'now' ? cache : {};
     var ans = '<section class="sc-anss"><h3 class="sc-h">오늘의 답<small>지금 가장 먼저 볼 것 · 누르면 그 자리 추천으로 가요' + (scWorldF(d) ? ' · 🌍 좁힌 후보 기준' : '') + '</small></h3>' + (function () { try { var lb = lgBase(d); return lb && lb.F.length ? lgBaseHtml(d, lb) : ''; } catch (e) { return ''; } })() + scAnswers(d, M, slots, 'now', c0) + '</section>';
-    return ans + '<div class="sc-today2">' + scChgHtml(d, M) + scTodo(d, M, S, slots, c0) + '</div>'
+    var chg = scChgHtml(d, M);   // sc-easy-p3b: JS class instead of :has() (in-match style cost)
+    return ans + '<div class="sc-today2' + (chg.indexOf('scg-first') >= 0 ? ' scg-one' : '') + '">' + chg + scTodo(d, M, S, slots, c0) + '</div>'
       + '<div class="sc-sum"><small>한 줄 요약 · 후보가 어떻게 좁혀지나</small>' + scFunnel(d, M, S, sel, purpose, cache, wN, FO, LC) + '</div>';
   }
   function scTodo(d, M, S, slots, cache) {
