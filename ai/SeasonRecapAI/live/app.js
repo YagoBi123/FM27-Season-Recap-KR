@@ -2633,6 +2633,9 @@
   var LG_STAND = '<svg class="lg-std" viewBox="0 0 300 80" preserveAspectRatio="xMaxYMax meet" aria-hidden="true" fill="none" stroke="currentColor"><path stroke-width="1.6" d="M18 6v74M10 6h16M10 10h16M10 14h16M12 18h12"/><path stroke-width="1.4" d="M40 34 290 8M40 34v46M290 8v72M40 34l18 6M60 40 290 20"/><path stroke-width=".8" d="M58 46 290 28M58 52 290 36M58 58 290 44M58 64 290 52M58 70 290 60M58 76 290 68"/><path stroke-width=".7" stroke-dasharray="2 5" d="M60 49 290 32M60 55 290 40M60 61 290 48M60 67 290 56M60 73 290 64"/><path stroke-width="1" d="M58 40v40M120 34v46M180 28v52M240 22v58"/></svg>';
   function leagueHead(d) {
     var logo = d.hasLeagueLogo ? '<img class="lg-logo" src="/img/league" alt="" onerror="this.outerHTML=\'<span class=lg-logo>🏆</span>\'">' : '<span class="lg-logo">' + LG_TROPHY + '</span>';
+    // lg-tro-pack-v1 (jacob 12-22 KST '로고 불러와서 그래픽폴더있는 트로피보여주게'): the league's own trophy from the graphics\trophies
+    // pack (same lookup as the trophy shelves: pack picture → 야고비 drawn trophy); the logo/drawn cup above only when that fails.
+    if (d.division) logo = '<span class="lg-trp"><img src="/img/trophy/' + encodeURIComponent(d.division) + '" alt="" decoding="async" onerror="this.parentNode.classList.add(\'nopic\');this.remove()">' + logo + '</span>';
     var nation = leagueNation(d), mine = (d.table || []).filter(function (r) { return r.mine; })[0], cc = /^#[0-9a-f]{6}$/i.test(d.color || '') ? d.color : '';
     return '<div class="lg-head lg-ban"' + (cc ? ' style="--lgc:' + cc + '"' : '') + '>' + logo + '<div class="lg-tt"><b>' + esc(d.division || '리그') + '</b><span>' + esc([nation, d.season].filter(Boolean).join(' · ')) + '</span></div>'
       + (v6On() ? lgRace(d, mine) + LG_STAND : (d.leagueObjective ? '<div class="lg-obj"><u>이사회 목표</u><b>' + esc(d.leagueObjective) + '</b></div>' : '') + LG_STAND

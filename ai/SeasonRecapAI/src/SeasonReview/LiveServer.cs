@@ -757,7 +757,7 @@ namespace SeasonReview
                 try { name = Uri.UnescapeDataString(path.Substring("/img/trophy/".Length)); } catch (Exception) { name = null; }
                 var picture = !string.IsNullOrWhiteSpace(name) && name.Length <= 120 ? LivePublished.Picture("trophy", null, name) : null;
                 if (picture == null) { Send(stream, 404, "text/plain", "not found"); return; }
-                Send(stream, 200, "image/png", picture);
+                Send(stream, 200, "image/png", picture, cache: true);   // lg-tro-pack-v1: the table head asks on every redraw
                 return;
             }
             if (path.StartsWith("/img/comp/", StringComparison.Ordinal))
