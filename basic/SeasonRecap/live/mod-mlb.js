@@ -423,12 +423,13 @@
       return '<tr data-mcsel="' + esc(String(r.id)) + '" style="cursor:pointer" title="지난 경기 기록에서 열기"><td class="dim">' + (i + 1) + '</td><td style="text-align:left;white-space:nowrap">' + esc(String(r.date).slice(5, 10).replace('-', '.')) + ' <b>' + esc(opp || '') + '</b> <span class="dim">' + (mh ? '홈' : '원정') + '</span></td><td>' + res + ' ' + gu + '–' + gt + '</td><td>' + sp + '</td><td style="text-align:left;white-space:nowrap">' + bw + '</td><td><b>' + Math.round(o.x * 100) + '</b></td></tr>'; }).join('');
     return '<div class="card mlb"><h3>⚡ 가장 극적이었던 경기<small>흥분도 = 경기 중 승리 확률이 움직인 양 · 누르면 지난 경기 기록</small></h3><table class="mlb-tb"><tr><th>#</th><th style="text-align:left">경기</th><th>결과</th><th>승리 확률</th><th style="text-align:left">가장 큰 순간 (%p)</th><th>흥분도</th></tr>' + rows + '</table></div>';
   }
-  function season(d, part) {
+  function season(d, part, slot) {
     if (part === 'lead') { var lb0 = ''; try { lb0 = leaderboard(d); } catch (e) { lb0 = ''; } return '<div class="card mlb"><h3>🏅 기여 승점 순위<small>누가 승점을 만들었나 · 이번 시즌 우리 팀</small></h3>' + lb0 + '</div>'; }
     var key = (d.table || []).map(function (r) { return r.team + ':' + r.played + ':' + r.points; }).join('|') + '#' + ((d.next || [])[0] || {}).opp, id = 'mlbimp-' + (part || 'all'), imp;   // clk-only-v1: one id per place (a new number each draw made the whole 예측 room look new every second)
     if (IMP.k === key && IMP.v !== undefined && !IMP.busy) imp = impHtml(d, IMP.v);
     else { imp = '<p class="mlb-note">계산 중…</p>'; if (!(IMP.busy && IMP.k === key)) { IMP.k = key; IMP.busy = true; impCompute(d, function (v) { IMP.v = v; IMP.busy = false; var el = document.getElementById(id); if (el) el.innerHTML = impHtml(d, v); }); } else { var w = setInterval(function () { if (!IMP.busy) { clearInterval(w); var el = document.getElementById(id); if (el) el.innerHTML = impHtml(d, IMP.v); } }, 400); } }
     var bd = ''; try { bd = band(d); } catch (e) { bd = ''; }
+    if (part === 'imp' && slot) bd = slot('band',bd);
     if (part === 'imp') return '<div class="card mlb mlb-wrap"><h3>📅 남은 일정 중요도<small>다음 경기 결과에 따라 시즌 확률이 얼마나 움직이나</small></h3><div class="mlb-two"><div><div class="mlb-lb">다음 경기 중요도 <i>결과에 따른 확률 변화 · %p</i></div><div id="' + id + '">' + imp + '</div></div><div>' + bd + '</div></div></div>';
     var lb = ''; try { lb = leaderboard(d); } catch (e) { lb = ''; }
     return '<div class="card mlb mlb-wrap"><h3>🏅 기여 승점 · 남은 일정 중요도<small>야구 기록처럼: 누가 승점을 만들었고, 어떤 경기가 시즌을 흔드나</small></h3><div class="mlb-two"><div><div class="mlb-lb">기여 승점 순위 <i>이번 시즌 · 우리 팀</i></div>' + lb + '</div>'

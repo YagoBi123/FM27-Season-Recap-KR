@@ -1023,6 +1023,9 @@
     var n = 0, a = 0;
     inc.forEach(function (i) { if (scorer(i.p)) n++; if (I.ast && cn(i.p2) === I.ast) a++; });
     I.tdy = Math.max(n, I.tdy); I.tdyA = Math.max(a, I.tdyA);
+    /* tdy-lag-v1 (PC b642 BIR 4-2 NOR 73′ Priske 2nd goal sent as '오늘 1골': the pop-up name comes 4 s before rows/incidents count it):
+       the same man scoring again at a new score = at least one more than we last sent for him. Keyed by score, so a re-send adds nothing. */
+    var seenT = (g.tdyBy = g.tdyBy || {})[I.who]; if (seenT && seenT.score !== c.score) I.tdy = Math.max(I.tdy, seenT.n + 1); g.tdyBy[I.who] = { score: c.score, n: I.tdy };
     // Snapshot the spoiler-safe score before waiting for the optional module.
     var view = Y.ov3 || {}, score = c.score, batch = g.u, stamp = Date.now(), timer, sent, ready;
     var sh = { mid:g.id, t:minute, min:minute, mean:c.mean, fjIn:I, side:mh ? 'h' : 'a',
@@ -1154,7 +1157,7 @@
       var dn = Date.now(); if (!g.dropAt) { g.dropAt = dn; try { fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[goal-diag dip] ' + g.u + '→' + u + ' raw ' + m.hs + '-' + m.as + ' replay=' + m.replay }).catch(function () { }); } catch (e) { } } if (dn - g.dropAt < 5000) return;
       g.dropAt = 0;
       fjWhoLog(d, g.cur, 'cancelled');
-      g.cur = null; g.sent = Object.create(null); g.us = {}; g.review = Date.now();
+      g.cur = null; g.sent = Object.create(null); g.us = {}; g.tdyBy = {}; g.review = Date.now();
       if (Y.ov3 && Y.ov3.fjCut) Y.ov3.fjCut(g, m, mh, u);
       g.u = u; fjRemember(g, m, mh);
     }

@@ -81,9 +81,7 @@
   function strip(d, paper) {
     css();
     var N = (d.next || []), g = N[0]; if (!g) return '';
-    var o = odds(d, g), h = '<div class="hx">';
-    if (o) h += '<div class="hx-odds" title="양 팀 이번 시즌 득실로 계산한 확률"><i class="w" style="width:' + (o.win * 100).toFixed(1) + '%"></i><i class="d" style="width:' + (o.draw * 100).toFixed(1) + '%"></i><i class="l" style="width:' + (o.loss * 100).toFixed(1) + '%"></i></div>'
-      + '<div class="hx-ol"><span>승 <b>' + Math.round(o.win * 100) + '%</b></span><span>무 <b>' + Math.round(o.draw * 100) + '%</b></span><span>패 <b>' + Math.round(o.loss * 100) + '%</b></span></div>';
+    var h = '<div class="hx">';
     if (g.league !== false && (d.table || []).length && d.status && d.status.remaining) {
       var k = stakeKey(d, g);
       if (!O.stake[k] && !(O.stakeBusy && O.stakeBusy[k])) { var go = function () { runStake(d, g, k); }; if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 1500 }); else setTimeout(go, 120); }
@@ -92,10 +90,10 @@
     var F = N.slice(0, 5);
     if (F.length > 1) {
       var gap = days(F[0].date, F[1].date);
-      h += '<div class="hx-cap">앞으로 ' + F.length + '경기 · 색 = 우리 승리 확률<span>' + (gap != null && gap > 0 ? '그다음 경기는 ' + gap + '일 뒤' : '') + '</span></div><div class="hx-fx">' + F.map(function (x) {
-        var q = odds(d, x), w = q ? q.win : null, c = w == null ? 'var(--line)' : w >= 0.5 ? '#1d9152' : w >= 0.33 ? '#c9a106' : '#c8352a';
+      h += '<div class="hx-cap">앞으로 ' + F.length + '경기<span>' + (gap != null && gap > 0 ? '그다음 경기는 ' + gap + '일 뒤' : '') + '</span></div><div class="hx-fx">' + F.map(function (x) {
+        var c = 'var(--line)';
         var row = (d.table || []).filter(function (r) { return r.team === x.opp; })[0];
-        return '<div style="--c:' + c + '" title="' + esc((x.comp || '') + (x.stage ? ' · ' + x.stage : '')) + '"><small>' + md(x.date) + ' · ' + (x.home ? '홈' : '원정') + '</small><b>' + esc(x.opp) + '</b><em>' + (row ? row.pos + '위 · ' : '') + (w != null ? '승 ' + Math.round(w * 100) + '%' : esc(x.comp || '')) + '</em></div>';
+        return '<div style="--c:' + c + '" title="' + esc((x.comp || '') + (x.stage ? ' · ' + x.stage : '')) + '"><small>' + md(x.date) + ' · ' + (x.home ? '홈' : '원정') + '</small><b>' + esc(x.opp) + '</b><em>' + (row ? row.pos + '위 · ' : '') + esc(x.comp || '') + '</em></div>';
       }).join('') + '</div>';
     }
     h += '<div class="hx-act">' + (paper || '') + '<button type="button" class="linkbtn" data-goto="tactic">🧠 맞춤 전술 →</button><button type="button" class="linkbtn" data-goto="predict">🔮 시즌 전망 →</button></div>';

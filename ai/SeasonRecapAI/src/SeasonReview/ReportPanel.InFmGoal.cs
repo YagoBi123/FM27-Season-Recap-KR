@@ -305,7 +305,7 @@ namespace SeasonReview
                     // Same poll, no new timer. A graphic change must not restart a goal.
                     PollBandStyle();
                     InspectInFmGoalData(now, HoldForSpoiler(now, c));
-                    if (_igTheirs && _igMode == IgMode.Band && (!_scorerOn || _scorerBroken))
+                    if (_igTheirs && _igMode == IgMode.Band)   // opp-goal-only-v1b: no scorer card on a goal against → the band always pumps its own crest
                         PumpBandCrest();
                 }
 

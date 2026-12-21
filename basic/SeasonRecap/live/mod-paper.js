@@ -110,7 +110,6 @@
     var lead = (function () {
       var bits = [];
       if (me && op) { var gap = (+me.points || 0) - (+op.points || 0); bits.push('두 팀의 승점 차는 ' + Math.abs(gap) + '점' + (gap > 0 ? ', 우리가 앞서 있다.' : gap < 0 ? ', 상대가 앞서 있다.' : ', 똑같다.')); }
-      if (winP != null) bits.push('야고비 계산으로 승리 확률은 ' + winP + '%.');
       if (ed === 'derby' && rivalOf(d)) { var R = rivalOf(d); bits.push('라이벌전 통산 ' + R.won + '승 ' + R.drawn + '무 ' + R.lost + '패.'); }
       if (hurt.length) bits.push('부상 ' + hurt.length + '명이 빠진다.');
       return bits.join(' ');
@@ -365,9 +364,9 @@
     var g = P.g, E = P.E, oi = P.oppInfo, o = P.odds, wx = weatherNow(d), sq = {}; (d.squad || []).forEach(function (p) { if (p && p.name) sq[p.name] = p; });
     css3();
     var mast = '<div class="np-mast"><span class="np-tag">' + esc(E.tag) + '</span><b>' + esc(E.name) + '</b><span>' + esc(Y.md(d.gameDate)) + ' · 내일 ' + (g.home ? '홈' : '원정') + ' ' + esc(g.opp) + '전' + (wx ? ' · ' + wx.icon + ' ' + esc(wx.label) : '') + '</span></div>';
-    var v = myVote(d, g), pc = o ? [Math.round(o.win * 100), Math.round(o.draw * 100), Math.round(o.loss * 100)] : null, wi = whatIf(d, g);
+    var v = myVote(d, g), wi = whatIf(d, g);
     // ── the key strip: three answers a reader wants first ──
-    var K1 = '<div class="np3-k"><small>승부 예측 · 야고비 계산</small>' + (pc ? '<b>' + pc[0] + '<i>%</i></b><span class="np3-kx">이길 확률</span><div class="np3-bar"><i class="w" style="width:' + pc[0] + '%"></i><i class="d" style="width:' + pc[1] + '%"></i><i class="l" style="width:' + pc[2] + '%"></i></div><div class="np3-bl"><span>승 ' + pc[0] + '</span><span>무 ' + pc[1] + '</span><span>패 ' + pc[2] + '</span></div>' : '<span class="np3-kx">리그 기록이 더 쌓이면 나와요</span>') + '</div>';
+    var K1 = '<div class="np3-k"><small>경기 장소</small><b>' + (g.home ? '홈' : '원정') + '</b><span class="np3-kx">' + esc(g.comp || '') + '</span></div>';
     var K2 = '<div class="np3-k"><small>예상 스코어</small>' + (o ? '<b>' + esc(o.score) + '</b><span class="np3-kx">xG ' + o.xg.toFixed(2) + ' : ' + o.xga.toFixed(2) + '</span>' : '<b>–</b>') + '<div class="np-vbtn np3-vote"><span>내 예상</span>' + [['W', '승'], ['D', '무'], ['L', '패']].map(function (x) { return '<button type="button" data-npvote="' + x[0] + '" class="' + (v === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div></div>';
     var K3 = '<div class="np3-k"><small>' + (wi ? '경기 뒤 순위' : '지금') + '</small>' + (wi ? wiLine(wi, d) : P.me && +P.me.played ? '<b>' + P.me.pos + '<i>위</i></b><span class="np3-kx">승점 ' + P.me.points + '</span>' : '<b>–</b>') + (wi && P.me ? '<span class="np3-kx">지금 ' + P.me.pos + '위 · 승점 ' + P.me.points + '</span>' : '') + '</div>';
     var KEY = '<div class="np3-key">' + K1 + K2 + K3 + '</div>';

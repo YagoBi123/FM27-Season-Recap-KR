@@ -249,8 +249,19 @@
       else hint += ' · 팔 때 체크 기준은 재계약 먼저';
     } else if (chip && !warning && p.age >= 31) hint = '';
     // Fable: .dc-row .dc-hint is hidden under 야고비 6 (mod-deep) → the band sits next to it in its own row
-    return chip ? '<span class="xw-row">' + chip + (hint ? '<small>' + esc(hint) + '</small>' : '') + '</span>' : hint ? '<span class="dc-hint">' + esc(hint) + '</span>' : '';
+    var go = /^[1-9]\d{0,18}$/.test(p.id) && days>0 ? '<button class="ghost sm" type="button" data-slp-keep="' + p.id + '" data-slp-owner="' + esc(JSON.stringify([d.career,d.club,d.season,d.gameDate])) + '">매각 손익분기 ▸</button>' : '';
+    return chip || go ? '<span class="xw-row">' + chip + (hint ? '<small>' + esc(hint) + '</small>' : '') + go + '</span>' : hint ? '<span class="dc-hint">' + esc(hint) + '</span>' : '';
   };
+
+  document.addEventListener('click',function(e){
+    const b=e.target.closest?.('[data-slp-keep]'); if(!b)return;
+    e.preventDefault();e.stopImmediatePropagation();
+    const d=Y.state.data;
+    if(busy(d)||Y.state.noClub||b.dataset.slpOwner!==JSON.stringify([d.career,d.club,d.season,d.gameDate]))return;
+    const p=(d.squad||[]).find(x=>String(x?.id)===b.dataset.slpKeep); if(!p)return;
+    Y.state.slpKeep=[b.dataset.slpOwner,String(p.id),p.keeper?'GK':p.pos&&Y.dkPos(p.pos)];
+    Y.navGo('scout@evidence');
+  },true);
 
   // X3. One record per career, shared by 홈, 시장 현황 and the existing daily desk tick.
   // The window name is stable even if an FM inbox message corrects its closing date.
