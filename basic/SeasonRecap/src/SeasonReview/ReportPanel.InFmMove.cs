@@ -189,7 +189,7 @@ namespace SeasonReview {
 
             // Only these event cards reserve the top strip. No scene/scoreboard lookup.
             private bool EventCard => Id is "goal" or "scorer" or "subcard";
-            private float EventTop => Id == "scorer" ? Mathf.Max(PpPx(ScorerTopInset), 106f / PpPanelScale()) : EventCard ? Mathf.Max(PpPx(106f), 106f / PpPanelScale()) : 0f;
+            private float EventTop => Id == "scorer" ? ScorerSafeTopStatic() : EventCard ? Mathf.Max(PpPx(106f), 106f / PpPanelScale()) : 0f;
             private float LimitTop(float y, float room)
             {
                 float min = EventTop;

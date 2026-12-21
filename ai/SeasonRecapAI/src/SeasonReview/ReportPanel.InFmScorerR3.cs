@@ -385,7 +385,7 @@ namespace SeasonReview
             }
             v.Hint.text = v.Expanded ? "마우스를 떼면 3초 뒤 접힘" :
                 v.ShowRace && v.Model.Race != null ? "최근 경기 표 · 득점왕 경쟁" : "최근 경기 표";
-            v.Toggle.text = v.Expanded ? "접기 ▴" : "자세히 ▾";
+            v.Toggle.text = v.Expanded ? "접기 ▲" : "자세히 ▼"; // ▴▾ are not in FM's font (showed as □)
             float footer = ScorerMoreH(v);
             R3CardRect(v.More, 0, v.Height - footer, v.Width, footer);
             if (!v.Expanded) return;

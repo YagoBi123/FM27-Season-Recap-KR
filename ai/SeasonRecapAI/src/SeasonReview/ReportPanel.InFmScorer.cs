@@ -64,7 +64,7 @@ namespace SeasonReview
             return false;
         }
 
-        private const float ScorerSideX = 18f;
+        private const float ScorerSideX = 28f; // card-under-sb (jacob 12-22): left edge lines up with FM's scoreboard
         private const float ScorerCompactH = 68f;
 
         // Both layouts share the same fixed lifetime from the first visible frame.
@@ -160,8 +160,11 @@ namespace SeasonReview
 
         // The transient goal card owns only its document. Keep the top band clear
         // in reference coordinates without reading or attaching to any FM widget.
-        private const float ScorerTopInset = 112f;
-        private float ScorerSafeTop() => Mathf.Max(PpPx(ScorerTopInset), 106f / PpPanelScale());
+        // card-under-sb (jacob 12-22 03:22 KST "스코어보드 밑에 붙여"): FM's scoreboard ends ~48 px
+        // down at 1080p, so the card sits right under it instead of leaving a 60 px gap.
+        private const float ScorerTopInset = 56f;
+        private static float ScorerSafeTopStatic() => Mathf.Max(PpPx(ScorerTopInset), 52f / PpPanelScale());
+        private float ScorerSafeTop() => ScorerSafeTopStatic();
         private void ComputeScorerDefaultPos(out float wantX, out float wantY)
         {
             wantX = _scorerPlace == "tc" ? 0f : PpPx(ScorerSideX);
