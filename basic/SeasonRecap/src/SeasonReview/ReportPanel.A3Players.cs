@@ -124,6 +124,7 @@ namespace SeasonReview
                     (1f, area =>
                     {
                         A3ElevenModes(area, review);
+                        A3ActualPositions(area);
                         if (A3Columns >= 3) A3PlayerSummary(area, active, p);
                     }));
             }
@@ -239,6 +240,21 @@ namespace SeasonReview
                 }, height: A3MeritRow, suffixWidth: meter ? 158f : 108f,
                 suffixHead: row => A3ScoreHeader(row, meter),
                 afterRow: (card, index) => A3MeritDetail(card, review, review.ByPlayer[rows[index]]));
+        }
+
+        // The old full-time pass overlay is retired. Show one compact recap next to the XI.
+        private void A3ActualPositions(VisualElement host)
+        {
+            var board = PositionReports.Recent(Rx.Data);
+            if (board?.rows == null || board.rows.Length == 0)
+            {
+                RxLabel(RxLine(host, RxRow), "경기 후 평균 위치가 쌓이면 실제 자리를 보여 드려요.", 15f, DimColor);
+                return;
+            }
+            var form = board.forms.FirstOrDefault(f => f.id == board.form);
+            var card = RxCard(host, "실제 자리 · 최근 5경기", RxGap, (form?.label ?? "") + " · " + board.n + "경기");
+            foreach (var row in board.rows.Take(3))
+                RxLabel(RxLine(card, RxRow), row.line, 16f, row.hot ? SeasonGold : TextColor, row.hot);
         }
 
         // Pitch.Lines starts at the forwards. Rotate the order, not the underlying lineup.

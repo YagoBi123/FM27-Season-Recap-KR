@@ -351,6 +351,11 @@ namespace SeasonReview
                         Send(stream, 200, "application/json; charset=utf-8", PiProbe.Json);
                         return;
                     }
+                    if (method == "GET" && path == "/api/tactics/positions")
+                    {
+                        Send(stream, 200, "application/json; charset=utf-8", PositionReports.Json(target));
+                        return;
+                    }
                     if (path == "/api/tactics/mine")
                     {
                         // my-tac-v1: the tactic in use as FM's tactics screen shows it (read only); POST = read it again soon

@@ -19,7 +19,7 @@ namespace SeasonReview
     {
         private static readonly object Gate = new();
         // The same fixture can be played again after a reload, including on the same day.
-        private sealed record Fixture(string Career, string Club, string Day, string Home, string Away, int Hs, int As, string Run);
+        private sealed record Fixture(string Career, string Save, string Start, string Club, string Day, string Home, string Away, int Hs, int As, string Run);
         private sealed record Zones(string Json, int Rows, long Total);
         private static Fixture _played, _reading;
         private static string _json, _maps;
@@ -33,7 +33,7 @@ namespace SeasonReview
         // Keep the strongest usable snapshot until all three report parts arrive.
         private const int Positions = 1, BothPhases = 2, PassLinks = 4, Ready = Positions | BothPhases | PassLinks;
         private static int _mapParts = -1; // -1 = no positions, 0 = incomplete
-        private static bool _complete;
+        private static bool _complete, _positionsQueued;
         private static DateTime _next = DateTime.MinValue;
         private static int _tries;
 
@@ -70,7 +70,7 @@ namespace SeasonReview
             if (m != null && data.Club != null && m.Opponent != null && data.Club != m.Opponent)
             {
                 string day = Day(m.Date), home = m.Home ? data.Club : m.Opponent, away = m.Home ? m.Opponent : data.Club;
-                next = new Fixture(data.Career, data.Club, day, home, away, m.Home ? m.GoalsFor : m.GoalsAgainst,
+                next = new Fixture(data.Career, data.SaveName, data.CareerStart, data.Club, day, home, away, m.Home ? m.GoalsFor : m.GoalsAgainst,
                     m.Home ? m.GoalsAgainst : m.GoalsFor, LiveMatch.GcRun(day, home, away));
                 var last = data.LastMatchRaw;
                 if (last != null && SeasonDataBuilder.Bool(last.Get("HasResult")) && !SeasonDataBuilder.Bool(last.Get("IsLiveMatch"))
@@ -102,7 +102,7 @@ namespace SeasonReview
                 AwayReads.Clear();
                 _home = _away = null;
                 _homeRejected = _awayRejected = null;
-                _complete = false;
+                _complete = _positionsQueued = false;
                 _tries = 0;
                 _next = DateTime.MinValue;
             }
@@ -197,7 +197,8 @@ namespace SeasonReview
                 n += Side(sb, us, weHome ? "Away" : "Home");
                 int parts = n == 0 ? -1 : MapParts(us, weHome ? "Home" : "Away");
                 bool changed = false;
-                string note;
+                string note, positions = null;
+                SeasonData source = null;
                 lock (Gate)
                 {
                     if (!ReferenceEquals(f, _played) || !Current(f)) return;
@@ -218,6 +219,17 @@ namespace SeasonReview
                         string previous = _json;
                         Refresh(f);
                         changed = _json != previous;
+                        // A zones-only retry has no new positions. Wait for both phases or the last existing retry.
+                        if (!_positionsQueued && _mapParts >= Positions && ((_mapParts & BothPhases) != 0 || _tries >= 3))
+                        {
+                            source = LiveHub.LastSeasonData;
+                            if (source?.LastMatchRaw != null && source.Career == f.Career && source.Club == f.Club &&
+                                source.SaveName == f.Save && source.CareerStart == f.Start)
+                            {
+                                positions = _json;
+                                _positionsQueued = true;
+                            }
+                        }
                         note = "LastFixture positions " + n + ", ShotMap home/away rows:sum/total " + Summary(home, _hShots) + " " + Summary(away, _aShots)
                             + ", accepted rows " + (_home?.Rows ?? 0) + "/" + (_away?.Rows ?? 0)
                             + (_homeRejected.HasValue ? ", rejected home sum " + _homeRejected.Value : "")
@@ -225,6 +237,7 @@ namespace SeasonReview
                     }
                 }
                 // LiveHub publishes under its own lock and reads VizFm.Json. Never invert that order.
+                if (positions != null) PositionReports.Record(source, positions);
                 if (changed) LiveHub.VizChanged();
                 log?.Invoke("Yagobi viz: " + f.Day + " " + f.Home + "–" + f.Away + " " + f.Hs + "-" + f.As + ", " + note);
             }

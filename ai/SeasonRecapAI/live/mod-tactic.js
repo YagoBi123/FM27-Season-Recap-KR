@@ -2573,6 +2573,19 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
       absenceOpen=b.hasAttribute('data-slp-open') && !Y.matchOn() ? absenceScope(Y.state.data) : '';
     }
   },true);
+  function actualBoard(d) {
+    if (Y.state.view !== 'tactic') return '';
+    if (!Y.mods.actualpositions) {
+      if (!S.actualLoad && Y.loadMod) {
+        S.actualLoad = true;
+        Y.loadMod('actualpositions', function () { if (Y.state.view === 'tactic') redraw(); }, function () { S.actualLoad = false; });
+      }
+      return '';
+    }
+    // The no-attributes branch never opens minePage. GET the existing snapshot only.
+    if (!people(d).mine.length && !d.liveMatch?.match?.live) fmtFetch(false);
+    return Y.mods.actualpositions.html(d, function () { return currentTactic(d) ? FMT.j : null; }, fmTiVal);
+  }
   function html(d) {
     if (absenceOpen && absenceScope(d)!==absenceOpen) absenceOpen='';
     S.cfg = null; var CF = C0();
@@ -2600,7 +2613,7 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
       var button=absenceTarget();
       if (button && Y.mods.slplayer && Y.mods.evidence) Y.mods.slplayer.open(button,true);
     });
-    if (noAttr) return '<div class="tl-wrap">' + simultaneous + head + recentConceded(d) + '</div>' + '<div class="card"><div class="yes">' + (Y.esArt ? Y.esArt('tactic') : '') + '<b>선수 능력치를 아직 못 받았어요</b><span>FM에서 스쿼드 화면을 한 번 열면 채워져요 · 그다음 우리 선수에 맞춘 추천이 나와요</span></div></div>';
+    if (noAttr) return '<div class="tl-wrap">' + actualBoard(d) + simultaneous + head + recentConceded(d) + '</div>' + '<div class="card"><div class="yes">' + (Y.esArt ? Y.esArt('tactic') : '') + '<b>선수 능력치를 아직 못 받았어요</b><span>FM에서 스쿼드 화면을 한 번 열면 채워져요 · 그다음 우리 선수에 맞춘 추천이 나와요</span></div></div>';
     var chk = '<div class="card tl-chk"><h3>🔎 비서 체크<small>능력치(보이는 값)로 본 전술 궁합</small></h3>' + C.map(function (c) { return '<div class="tl-c ' + c[0] + '"><b>' + (c[0] === 'warn' ? '⚠️' : c[0] === 'good' ? '✅' : 'ℹ️') + ' ' + esc(c[1]) + '</b><span>' + esc(c[2]) + '</span></div>'; }).join('') + '</div>';
     var gd = S.guide ? guideHtml(d, t, E, ti) : '';
     var tab = S.tab === 'card' || S.tab === 'leak' ? 'proof' : S.tab || 'xi', body = '';
@@ -2618,7 +2631,7 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
     var ff = function (id, title, sub, fn) { return ezFold(id, title, sub, S.fo[id] ? (function () { try { return fn(); } catch (e) { Y.diag && Y.diag('tactic.fold.' + id, e); return '<p class="empty">이 칸을 그리지 못했어요.</p>'; } })() : ' '); };
         var main = function () { return '<div class="tl-main"><div class="tl-left">' + (CF.move ? pitch(t, E, ti) : pitch(t, E, ti).replace('class="tl-pwrap"', 'class="tl-pwrap no-move"')) + '<p class="tl-pcap">위 그림 = 지금 계획 <b>' + esc(t.form) + '</b> · 선수를 누르면 역할을 바꾸거나 다른 선수로 바꿔 볼 수 있어요</p>' + (function () { try { return clashHtml(tiClash(t, ti), 0); } catch (e) { return ''; } })() + (E.pinNo && E.pinNo.length ? '<p class="tl-pinno">💬 비서가 말한 ' + E.pinNo.map(function (x) { var r = E.rows.filter(function (y) { return y.s.id === x.sid; })[0]; return esc(x.n) + (x.side ? '은(는) FM에서 이쪽(' + esc(r ? r.s.lab : x.sid) + ')을 안 뛰어서' : '보다 맞는 선수가 있어서') + ' ' + (r && r.cur ? esc(Y.lastName(r.cur.pl.name)) : '다른 선수') + '로 세웠어요'; }).join(' · ') + '</p>' : '') + '</div><div class="tl-right">' + (S.sel ? picker(d, t, E) : '') + ezWeak(d, t, E, CF.checks && !t.my ? C : []) + chatBox(d, s, E) + '</div></div>'; };
     var nav = pgNav(pg), EP = S.ezp || {};
-    if (pg === 'mine') { fmtFetch(true); return '<div class="tl-wrap tl-pg-mine">' + nav + minePage(d, s, t, E, C, ti, CF) + '</div>'; }
+    if (pg === 'mine') { fmtFetch(true); return '<div class="tl-wrap tl-pg-mine">' + nav + actualBoard(d) + minePage(d, s, t, E, C, ti, CF) + '</div>'; }
     if (pg === 'new') return '<div class="tl-wrap tl-pg-new">' + nav + String(EP.st1 || '').replace('<h3><i>1</i>시작할 전술 고르기</h3>', '<h3>새 전술 고르기<small>야고비 계획을 새로 만들어요 · FM 전술은 그대로예요</small></h3>') + pan + cmp + cmp3Html(d, s) + '</div>';
     if (pg === 'prep') return '<div class="tl-wrap tl-pg-prep">' + nav + (opp || '') + (lg || '') + rows() + '</div>';
     if (pg === 'rec') { var mh = ''; try { mh = mineHtml(d, s, t, E); } catch (e) { Y.diag && Y.diag('tactic.mine', e); } return '<div class="tl-wrap tl-pg-rec">' + nav + recentConceded(d) + mh + rows() + '<div class="te-folds">' + ff('rd', '역할 사전', '헷갈리는 역할 8쌍 1:1 비교 · 예전 이름(FM24 이전) → FM27 역할', function () { return Y.mods.tacsim ? Y.mods.tacsim.dict() : '<p class="empty">불러오는 중이에요…</p>'; }) + ff('gl', '용어 풀이', '맞는 정도 · 써 본 결과 · 의견 갈림 · 역할 줄임말', function () { return '<dl class="te-gl">' + EZ_GL.map(function (g) { return '<div><dt>' + g[0] + '</dt><dd>' + g[1] + '</dd></div>'; }).join('') + '</dl>'; }) + '</div></div>'; }
