@@ -13126,3 +13126,19 @@ html[data-yg-set="g"] {
  #view-xfer .xf-top>div:last-child {grid-column:1/-1}
  #view-xfer .xf-2c {grid-template-columns:minmax(0,1fr)}
 }
+
+/* Limit line length on standalone instructions and notices. Keep populated tables and graphs full size. */
+#view-fans .card:has(>p.empty:only-child){--notice-width:300px}
+#view-deck .card:has(>ul.rvx-how),#view-diary .card.aidiary:has(>p.empty:last-child){--notice-width:600px}
+#view-tactic .card:has(>.yes:only-child){--notice-width:820px}
+#view-fans .card:has(>p.empty:only-child),
+#view-trophy .museum:has(>h3+p.empty:last-child),
+#view-training .yg-box:has(>h3+p.empty:last-child),
+#view-youth .yg-box:has(>h3+p.empty:last-child),
+#view-predict .in-c[data-inout]:has(>h3+p.empty:last-child),
+#view-rival .mh-card:has(>h3+p.empty):not(:has(table)),
+#view-deck .card:has(>ul.rvx-how),
+#view-diary .card.aidiary:has(>p.empty:last-child),
+#view-tactic .card:has(>.yes:only-child){
+ box-sizing:border-box;inline-size:min(100%,var(--notice-width,396px));margin-inline:auto
+}

@@ -5,7 +5,7 @@ function fmtPos642(p){return window.YG.fm642 ? window.YG.fm642(p):p;}
 var Y = window.YG,esc = Y.esc,cleanName = Y.cleanName,H = Y.mods.pptab._view;
 var{cfg,save,DEF,C,BY,GROUPS,POS,posOf,ppLast,clubTone,numOf,f1,f2,pct}= H;
 if(Y.matchSet)Y.matchSet.board();
-  // The initial desk tag may already be mounted when this custom element upgrades.
+  // Handle an existing desk tag.
   var desk4 = H.pending;H.pending = null;
 var deskView,G4 =['골키퍼','수비','미드필드','공격','포지션 미확인','교체되어 나감'];
 var freeBoard = ':host(:not([data-ys-pp])):host-context(body:not(.ysw-ovset,[class*="ysk-ovset-"],[data-ys-pp]))';
@@ -190,12 +190,13 @@ var css4 = `
     .picker>small{font-size:11.5px}
     .picker{font-size:12px;padding:4px 12px 12px}.config{padding:6px 0;position:sticky;top:0;background:#161618;z-index:1}
     .picker h5{font-size:11.5px;color:#a1afbb;margin:7px 0}.pickGroup{display:grid;grid-template-columns:repeat(2,1fr);gap:5px}
-    .picker label{display:flex;align-items:center;cursor:pointer;gap:4px}.picker input{accent-color:#2ee6c5}
+    .picker label{display:flex;align-items:center;cursor:pointer;gap:4px;white-space:normal;word-break:keep-all}.picker input{flex:none;accent-color:#2ee6c5}
     .out{flex-wrap:wrap;padding:5px 0;gap:4px}.out button{padding:4px 6px;border-radius:6px;background:#2c2d30;font-size:11.5px}
     .empty{padding:20px 12px;color:#c5c5c9;font-size:12px}
 
-    /* Overlay only. Keep long rows readable within the existing scrollable cap. */
+    /* Overlay only. */
     :host([ov]) .panel {
+      .picker {max-height:calc(200cqw - 96px)}
       font-size:12px;
       .nav,.col-hd,.ev,.f-nm,.chip>span:first-child,.name small,.detail small,.picker>small,.picker h5,.out button {font-size:12px}
       .row,.name-line,.sub-strip,.ticker,.chip,.score {height:auto}

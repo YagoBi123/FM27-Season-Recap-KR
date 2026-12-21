@@ -1546,7 +1546,7 @@ html.ypt200 #pxStage .px-press b{overflow-wrap:anywhere}
 html.ypt200 #pxStage[data-format=story] .px-press .px-line{
  padding:.8em 1.1em;background:#fff0ce;color:#162335;box-shadow:inset 5px 0 var(--pt-kit)
 }
-html.ypt200 #pxStage[data-format=story] .px-press .px-line span{color:#61403a}
+html.ypt200 #pxStage[data-format=story] .px-press .px-line :is(span,small){color:#61403a!important}
 html.ypt200 #pxStage .px-dots i{box-shadow:0 2px #0d1d2a,inset 0 2px #fff7;clip-path:polygon(0 15%,25% 0,40% 0,40% 20%,60% 20%,60% 0,75% 0,100% 15%,100% 55%,82% 55%,82% 100%,18% 100%,18% 55%,0 55%)}
 @media(min-width:1201px){
  html.ypt200 #pxStage[data-format=squad] .px-tile{grid-template-columns:clamp(50px,4.5vw,80px) minmax(0,1fr);gap:4px 9px}
