@@ -505,7 +505,6 @@
     rare('tired', 'sit', { at: [58, 85] }),
     rare('onegoal', 'sit', { at: [80, 93] }),
     rare('next', 'season', { at: [80, 93] }),
-    // ── fj-note-v1: '야고비가 다' cards (방송 플러그인 주요 선수·기록 패널 대신, jacob 12-12 16:30 KST OK). fj: 1 = only in that mode ──
     rare('fjstar1', 'sit', { fj: 1, at: [25, 29] }),
     rare('fjstar2', 'sit', { fj: 1, at: [70, 74] }),
     rare('fjdanger', 'opp', { fj: 1, at: [3, 20] }),
@@ -541,7 +540,7 @@
     rare('flow', 'num'),
     rare('sotr', 'num'),
     rare('xgg', 'num'),
-    rare('basic', 'num', { strip: 1 }),
+    rare('basic', 'num'),
     // ── 시즌·리그 (랜덤) ──
     rare('topg', 'season'),
     { id: 'topa', cat: 'season', make: function (c) { var s = (c.d.squad || []).slice().sort(function (a, b) { return (b.assists || 0) - (a.assists || 0); }), p = s[0]; if (!p || (p.assists || 0) < 2) return null; return { tag: '시즌', t: '팀 도움 1위', g: face(c, p.name, p.id), l1: '<em>' + E(ln(p.name)) + '</em> ' + p.assists + '도움', l2: s[1] ? '2위 ' + E(ln(s[1].name)) + ' ' + (s[1].assists || 0) + '도움' : '' }; } },
@@ -1723,6 +1722,10 @@
     var pool = CARDS.filter(function (k) { return !k.sit && !k.at && !S.shown[k.id] && (!k.opta4 || Y.pn4On()); });
     for (var n = pool.length - 1; n > 0; n--) { var x = Math.floor(Math.random() * (n + 1)), tmp = pool[n]; pool[n] = pool[x]; pool[x] = tmp; }
     if (BMODE) { var seenL = []; try { seenL = H.loadJson('yagobi.pnote.seen', []) || []; } catch (e) { } pool = pool.filter(function (k) { return seenL.indexOf(k.id) < 0; }).concat(pool.filter(function (k) { return seenL.indexOf(k.id) >= 0; }).sort(function (x, y) { return seenL.indexOf(x.id) - seenL.indexOf(y.id); })); }
+    // Keep the category rotation. The first numerical turn leads with the shot comparison.
+    var first = pool.findIndex(function (k) { return k.cat === 'num'; });
+    var core = pool.findIndex(function (k) { return k.id === 'basic'; });
+    if (core > first && first >= 0) pool.splice(first, 0, pool.splice(core, 1)[0]);
     return deal(pool, true);
   }
   var KEYS = ['TotalShots', 'ShotsOnTarget', 'ExpectedGoals', 'TotalPossession', 'PassCompletionPercentage', 'PassCompleted', 'PassAttempts', 'ProgressivePasses', 'FinalThirdPasses', 'DistanceRan', 'AverageRatingFloat', 'ChancesCreated', 'Corners', 'CrossesCompleted', 'CrossAttempts', 'LongShots', 'ShotsBlockedDefending', 'ShotHitWoodwork', 'TackleCompleted', 'TackleAttempts', 'FoulsMade', 'YellowCards', 'Offsides'];
@@ -1848,12 +1851,11 @@
       }
       if (S.vis0 == null) S.gl = gl; S.vis0 = vis; } catch (e) { }
   }
-  // board-v1 (jacob 12-08 22:31–22:34 KST "정보는 전에 엄청 많은 종류 만들지 않았어?" · "그걸 어떤 식으로 이용해야 잘 이용할지" → card A '상황 먼저 + 나머지 무작위'):
   // the info board over FM asks for one card per highlight. mode 'feed' only keeps the memory, 'sit' answers a goal · sub · card that is
   // 15 s old, 'any' gives the card of this minute window or else a random one that has something to say. Once a match each; cards seen in
   // the last matches come last. Not for the board: what it already has (flow, half), the numbers row, single-player cards, condition, ratings.
   var FJ_SKIP = { race: 1, tally: 1, proj: 1, mini: 1 };   // fj-note-v1: '야고비가 다' = the goal card already shows the race, the season tally and the live table line
-  var BMODE = 0, BX = { flow: 1, half: 1, basic: 1, tired: 1, avgr: 1, mini: 1 };
+  var BMODE = 0, BX = { flow: 1, half: 1, tired: 1, avgr: 1, mini: 1 };
   function board(d, mode, turnKey) {
     H = Y.pnoteH; if (!H) return null; var m = d && d.liveMatch && d.liveMatch.match; if (!m || !m.live || m.done) return null;
     var now = Date.now(), mh = H.mineHome(d, m), min = H.mcMinute(m); if (min == null) return null;

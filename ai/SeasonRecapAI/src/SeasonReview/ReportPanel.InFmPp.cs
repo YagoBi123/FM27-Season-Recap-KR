@@ -423,7 +423,8 @@ namespace SeasonReview
                     _ppKickedOff = false;
                 }
 
-                if (_open || IsHalfTimePeriod(raw.Period) || IsFullTimePeriod(raw.Period) || !_ppKickedOff)
+                if (_open || IsHalfTimePeriod(raw.Period) || IsFullTimePeriod(raw.Period) || !_ppKickedOff ||
+                string.Equals(LiveMatch.MatchNow?.overview, "True", StringComparison.OrdinalIgnoreCase))
                 {
                     SetPpVisible(false);
                     // pp-prebuild-v1: build the board, hidden, before kick-off

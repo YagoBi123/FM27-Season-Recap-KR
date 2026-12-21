@@ -106,7 +106,7 @@ cupfinal:{name:'골든 에디션',tag:'결승 특별판',cls:'ed-final',tone:'gl
     };
     var headline = pickR(rnd, H[E.tone] || H.calm);
     try { var PLv = Y.mods.plot && Y.mods.plot.voice ? Y.mods.plot.voice(d, g) : null; if (PLv && PLv.paper && E.tone !== 'glory' && E.tone !== 'drama') headline = PLv.paper; } catch (e) { }   // plot-v1: 오늘의 줄거리 1번이 1면 헤드라인
-    var sub = (me ? me.pos + '위 ' + us : us) + ' vs ' + (op ? op.pos + '위 ' + opp : opp) + ' · ' + where + ' · ' + Y.md(g.date) + (g.comp ? ' · ' + g.comp : '');
+    var sub = (me?.played ? me.pos + '위 ' + us : us) + ' vs ' + (op?.played ? op.pos + '위 ' + opp : opp) + ' · ' + where + ' · ' + Y.md(g.date) + (g.comp ? ' · ' + g.comp : '');
     var lead = (function () {
       var bits = [];
       if (me && op) { var gap = (+me.points || 0) - (+op.points || 0); bits.push('두 팀의 승점 차는 ' + Math.abs(gap) + '점' + (gap > 0 ? ', 우리가 앞서 있다.' : gap < 0 ? ', 상대가 앞서 있다.' : ', 똑같다.')); }
@@ -390,7 +390,7 @@ cupfinal:{name:'골든 에디션',tag:'결승 특별판',cls:'ed-final',tone:'gl
       + '<p class="np-foot">가상 신문 · 게임 화면에 보이는 정보로만 만들어요 · 선수를 누르면 정보가 열려요</p></section>';
     // ── page 2 ──
     var op = P.op, rk = oppRanks(d, op), tips = op ? oppTips(d, g, op, rk) : [];
-    var OPP = box3('상대 분석', op ? op.pos + '위 / ' + rows(d).length : '', (op ? '<div class="np3-oh">' + Y.clubLogo(op.logo != null ? op.logo : g.logo) + '<b>' + esc(g.opp) + '</b><span>' + op.won + '승 ' + op.drawn + '무 ' + op.lost + '패 · 승점 ' + op.points + '</span>' + formChips(op.form) + '</div>'
+    var OPP = box3('상대 분석', op?.played ? op.pos + '위 / ' + rows(d).length : '', (op ? '<div class="np3-oh">' + Y.clubLogo(op.logo != null ? op.logo : g.logo) + '<b>' + esc(g.opp) + '</b><span>' + op.won + '승 ' + op.drawn + '무 ' + op.lost + '패 · 승점 ' + op.points + '</span>' + formChips(op.form) + '</div>'
       + '<div class="np3-tiles"><span><b>' + (op.gf / Math.max(1, op.played)).toFixed(2) + '</b><small>경기당 득점' + (rk.att ? ' · ' + rk.att + '위' : '') + '</small></span><span><b>' + (op.ga / Math.max(1, op.played)).toFixed(2) + '</b><small>경기당 실점' + (rk.def ? ' · 적은 순 ' + rk.def + '위' : '') + '</small></span><span><b>' + ((+op.gd || 0) > 0 ? '+' : '') + (+op.gd || 0) + '</b><small>득실차</small></span></div>' : '<p class="np3-dim">리그 밖 상대라 순위표 정보가 없어요.</p>')
       + (oi && (oi.strong.length || oi.weak.length) ? '<div class="np3-sw">' + (oi.strong.length ? oi.strong.slice(0, 2).map(function (x) { return '<p class="s"><i>강점</i>' + esc(x) + '</p>'; }).join('') : '<p class="s"><i>강점</i>뚜렷한 강점 없음</p>') + (oi.weak.length ? oi.weak.slice(0, 2).map(function (x) { return '<p class="k"><i>약점</i>' + esc(x) + '</p>'; }).join('') : '<p class="k"><i>약점</i>뚜렷한 약점 없음</p>') + '</div>' : '')
       + (tips.length ? '<p class="np3-tip">' + esc(tips[0][1]) + '</p>' : ''));
@@ -549,9 +549,9 @@ cupfinal:{name:'골든 에디션',tag:'결승 특별판',cls:'ed-final',tone:'gl
     if (!oi) return '<p class="oc-empty">상대 정보가 아직 없어요. 순위표나 맞대결 기록이 생기면 채워져요.</p>';
     var row = oi.row;
     return '<div class="oc">'
-      + (row ? '<div class="oc-top"><span class="oc-pos"><b>' + row.pos + '위</b>승점 ' + row.points + '</span>' + formWords(row.form) + '<span class="oc-n"><b>' + ((+row.gf || 0) / Math.max(1, +row.played || 0)).toFixed(1) + '</b>경기당 득점</span><span class="oc-n"><b>' + ((+row.ga || 0) / Math.max(1, +row.played || 0)).toFixed(1) + '</b>경기당 실점</span></div>' : '')
-      + '<div class="oc-sw"><div class="good"><h5>강점</h5>' + (oi.strong.length ? oi.strong.map(function (x) { return '<p>▲ ' + esc(x) + '</p>'; }).join('') : '<p class="oc-none">⚖️ 뚜렷한 강점 없음</p>') + '</div><div class="bad"><h5>약점</h5>' + (oi.weak.length ? oi.weak.map(function (x) { return '<p>▼ ' + esc(x) + '</p>'; }).join('') : '<p class="oc-none">🛡️ 뚜렷한 약점 없음</p>')   /* no-weak-v1 (jacob 12-12 UI 키트 ★6): an empty side is a small badge, not grey filler */ + '</div></div>'
-      + (oi.men.length ? '<div class="oc-men"><h5>주의할 선수</h5>' + oi.men.map(function (m) { return '<span><b>' + esc(Y.cleanName(m.name)) + '</b><i class="oc-rt ' + Y.rtClass(m.rating) + '">' + (+m.rating ? (+m.rating).toFixed(1) : '-') + '</i></span>'; }).join('') + '</div>' : '')   // opp-row-v2: no empty '주의할 선수 3' block
+      + (row && +row.played===0 ? '<div class="oc-top"><b>개막 전</b></div>' : row ? '<div class="oc-top"><span class="oc-pos"><b>' + row.pos + '위</b>승점 ' + row.points + '</span>' + formWords(row.form) + '<span class="oc-n"><b>' + ((+row.gf || 0) / Math.max(1, +row.played || 0)).toFixed(1) + '</b>경기당 득점</span><span class="oc-n"><b>' + ((+row.ga || 0) / Math.max(1, +row.played || 0)).toFixed(1) + '</b>경기당 실점</span></div>' : '')
+      + '<div class="oc-sw"><div class="good"><h5>강점</h5>' + (oi.strong.length ? oi.strong.map(function (x) { return '<p>▲ ' + esc(x) + '</p>'; }).join('') : '<p class="oc-none">⚖️ 뚜렷한 강점 없음</p>') + '</div><div class="bad"><h5>약점</h5>' + (oi.weak.length ? oi.weak.map(function (x) { return '<p>▼ ' + esc(x) + '</p>'; }).join('') : '<p class="oc-none">🛡️ 뚜렷한 약점 없음</p>') + '</div></div>'
+      + (oi.men.length ? '<div class="oc-men"><h5>주의할 선수</h5>' + oi.men.map(function (m) { return '<span><b>' + esc(Y.cleanName(m.name)) + '</b><i class="oc-rt ' + Y.rtClass(m.rating) + '">' + (+m.rating ? (+m.rating).toFixed(1) : '-') + '</i></span>'; }).join('') + '</div>' : '')
       + '<p class="oc-foot">게임 화면에 보이는 순위표와 지난 맞대결 기록으로만 봐요 · 상대 포메이션은 게임이 미리 보여주지 않아서 빼요 · <button type="button" class="linkish" data-npopen="1">📰 신문으로 크게 보기</button></p></div>';
   }
   Y.mods.paper = { oppCard: oppCard, open: open, tick: tick, html: html, build: build, editionOf: editionOf, isDerby: isDerby, columnLine: columnLine, EDITIONS: EDITIONS };

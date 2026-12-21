@@ -159,8 +159,8 @@ namespace SeasonReview
 
         // The transient goal card owns only its document. Keep the top band clear
         // in reference coordinates without reading or attaching to any FM widget.
-        private const float ScorerTopInset = 78f;
-        private float ScorerSafeTop() => PpPx(ScorerTopInset);
+        private const float ScorerTopInset = 112f;
+        private float ScorerSafeTop() => Mathf.Max(PpPx(ScorerTopInset), 106f / PpPanelScale());
         private void ComputeScorerDefaultPos(out float wantX, out float wantY)
         {
             wantX = _scorerPlace == "tc" ? 0f : PpPx(ScorerSideX);
@@ -1372,6 +1372,9 @@ namespace SeasonReview
                     PrepareNextPlot(early, ShowScorerSeason(), requestTurn: true);
                 return;
             }
+            // The goal band owns the first beat. Keep the existing cancellation and replay checks alive above.
+            if (!_scorerPreviewMode && !_scorerShowing && _igOn && !_igBroken && !_igTheirs &&
+                    _igMode == IgMode.Band && _igHs == _scorerHs && _igAs == _scorerAs) return;
             if (!TryInFmWork(InFmWork.Scorer)) return;
             bool reveal = _momentUntil != DateTime.MinValue && _momentBodyReady;
             if (!_scorerBind.MoveNext()) CancelScorerBind();
@@ -1447,7 +1450,9 @@ namespace SeasonReview
             bool fresh = !resume && (_scorerPreviewMode || _scorerGoalAt != _momentReleasedAt);
             if (!_scorerPreviewMode) _momentReleasedAt = _scorerGoalAt;
             // sm2-fix1: no title for this card → the ordinary GOAL! band stays (goal-both-v1).
-            bool lead = fresh && !folded && !_fjView.Compact && !string.IsNullOrEmpty(_scorerMoment?.Word)
+            bool paired = !_scorerPreviewMode && _igOn && !_igBroken && !_igTheirs && _igHs == _scorerHs && _igAs == _scorerAs
+                && (_igShownAt - _scorerGoalAt).TotalSeconds >= -2;
+            bool lead = fresh && !paired && !folded && !_fjView.Compact && !string.IsNullOrEmpty(_scorerMoment?.Word)
                 && ShowMomentCentre(now, corrected);
             SetScorerDisplay(_scorerCard, !lead);
             _scorerShowing = true;
@@ -2120,7 +2125,7 @@ namespace SeasonReview
             v.TopList = Box(v.Stats[2].Box);
             var topFit = DelegateSupport.ConvertDelegate<EventCallback<GeometryChangedEvent>>(new Action<GeometryChangedEvent>(_ => FitFjTop(v)));
             v.TopList.style.alignSelf = Align.Stretch;
-            Pad(v.TopList, 7);
+            Pad(v.TopList, 3);
             for (int i = 0; i < v.TopRows.Length; ++i)
             {
                 var tr = Box(v.TopList, row: true);
@@ -2909,6 +2914,7 @@ namespace SeasonReview
             bool ok = roomy && top != null && top.Length is >= 2 and <= 4 && System.Linq.Enumerable.Count(top, r => r?.Me == true) == 1 &&
                 System.Linq.Enumerable.All(top, r => r != null && r.V is >= 0 and <= 200 && r.Pos is >= 1 and <= 99 && !string.IsNullOrWhiteSpace(r.N) &&
                     r.N.Length <= 80 && r.N.IndexOf('<') < 0 && !System.Linq.Enumerable.Any(r.N, char.IsControl));
+            v.Stats[2].Box.style.flexGrow = ok ? 1.75f : 1f;
             SetScorerDisplay(v.TopList, ok);
             SetScorerDisplay(v.Stats[2].Value, !ok);
             v.TopWant = ok ? top.Length : 0;
@@ -3122,6 +3128,20 @@ namespace SeasonReview
             while (PrepareNextPlot(plots, season)) yield return 0;
             (_fjPlots, _fjSparePlots) = (_fjSparePlots, _fjPlots);
             bool sOk = BindFjSeason(card, source, season), gOk = BindFjGames(g, today, season), tOk = BindFjShots(card, source, today, shots), rOk = BindFjRatings(g, season);
+            // A visible conversion ring already gives shots. Today's values belong with the chart when known.
+            if (tOk || sOk || gOk)
+            {
+                string goals = today.HasValue ? "오늘 " + FjCount(today, "골") : "";
+                if (sOk && today.HasValue && card.Graphs?.Season is { Length: >= 2 } bars &&
+                    bars[^1] - bars[^2] == today.Value) goals = "";
+                if (tOk) v.ShotGoals.text = "";
+                string line = goals;
+                if (!tOk && shots > 0) line += (line.Length == 0 ? "" : " · ") + "슈팅 " + FjCount(shots, "회");
+                if (tOk && v.ShotXg.text.StartsWith("xG ", StringComparison.Ordinal)) v.ShotXg.text = "";
+                if (!gOk && FjShotXg(card, source) is double xgNow)
+                    line += (line.Length == 0 ? "" : " · ") + "xG " + FjDecimal(xgNow);
+                v.Summary.text = line.Length > 0 ? line : _scorerTheirs ? "실점" : "득점";
+            }
             if (sOk && v.Chips[1].text.Length > 0)
             {
                 // sc-tidy-v1: the 최근 골 box already says the recent goals; a second window in the footer read as a contradiction
@@ -3130,7 +3150,7 @@ namespace SeasonReview
                 --v.ChipCount;
                 UpdateR3Size(v);
             }
-            bool tReal = tOk;
+
             // fb4-v1 (jacob 12-18 '4칸은 유지 · XG못읽으면 다른두개'): right after a goal FM often has no shot/xG yet → instead of
             //   dropping those two boxes, show today's passing (패스 성공 + 키패스/터치) and the season's goals per game
             if (!gOk) gOk = BindFjPlayFallback(g);
@@ -3142,11 +3162,6 @@ namespace SeasonReview
             SetScorerDisplay(v.Games.Box, gOk);
             SetScorerDisplay(v.Attempts.Box, tOk);
             SetScorerDisplay(v.Ratings.Box, rOk);
-            if (tReal && count == 1)
-            {
-                v.Attempts.Head.text = "오늘";
-                v.ShotXg.text = "슈팅 " + FjCount(shots, "회");
-            }
             v.PlotCount = count;
             // fj-panels-why-v1 (jacob 6.0.34 LEY 3-1 CAM 53′ '이거만나옴': name band only, no charts): one line per card change says which panel
             //   failed and on what (web card present, today goals/shots, season count vs the series end, last game G/xG vs today).

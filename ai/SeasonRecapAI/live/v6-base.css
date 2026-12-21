@@ -176,7 +176,7 @@ body.v6 .gx-col>.card{margin:0!important}
 body.v6 .gx-col>.card:last-child{flex:none}
 body.v6 .gx-last>.gmd-sb{margin-top:14px}
 @media (max-width:1499px){body.v6 .gx-v.gx-next,body.v6 .gx-cols{grid-template-columns:repeat(2,minmax(0,1fr))}body.v6 .gx-v.gx-next>.gx-col:last-child,body.v6 .gx-cols>.gx-col:last-child{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
-/* sb-ft-v1: no competition logo squeezed between the scores (FM logo packs often draw it clipped or blurry); the name stays */
+body.v6 .gx-v.gx-next>.gx-col:last-child>.pc-card:only-child{grid-column:1/-1}
 body.v6 .sbx .sc > .sbx-lg { display: none !important; }
 body.v6 .sbx .sc > .sbx-comp { grid-column: 1 / -1; justify-self: center; }
 body.v6 .gx-ft .sbh-wrap { margin: 0 0 4px; }
@@ -678,12 +678,10 @@ body.v6 .miles-card .cd-x { margin-top: 4px; }
 body.v6 .miles-card .cd-x > summary { cursor: pointer; font-size: 12.5px; color: var(--muted); padding: 4px 0; }
 body.v6 .miles-card .cd-x > summary small { margin-left: 6px; }
 
-/* nf-chips-v1: the folded notices as one row of chips; a chip opens only its own line */
-body.v6 #v6alerts .nf-chips { flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
-body.v6 #v6alerts .nf-chips::-webkit-scrollbar { display: none; }
-body.v6 #v6alerts .nf-chip { flex: none; display: inline-flex; align-items: baseline; gap: 6px; max-width: 360px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--soft); color: var(--ink); font: inherit; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
-body.v6 #v6alerts .nf-chip b { font-weight: 700; }
-body.v6 #v6alerts .nf-chip small { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+body.v6 #v6alerts{flex-wrap:wrap}
+body.v6 #v6alerts .nf-chips{display:flex;gap:6px;flex-wrap:wrap}
+body.v6 #v6alerts .nf-chip{display:inline-flex;align-items:baseline;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:inherit;font-size:12.5px;cursor:pointer;white-space:nowrap}
+body.v6 #v6alerts .nf-chip small{color:var(--muted);font-size:12px}
 body.v6 #v6alerts .nf-chip:hover { border-color: var(--acc); }
 body.v6 #v6alerts .nf-chip.on { border-color: var(--acc); background: rgba(var(--acc-rgb), .14); }
 body.v6 #v6alerts button.nf-c { border: 0; background: none; padding: 4px 2px; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; }
@@ -813,7 +811,8 @@ body.v6 .ycab-items:has(.ycab-tro:nth-child(4)){justify-content:flex-start}
 @media (max-width:1499px){.gxp-art:has(.gxp-tbl){display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,400px);column-gap:22px;align-items:start}.gxp-art:has(.gxp-tbl)>*{grid-column:1}.gxp-art .gxp-tbl{grid-column:2;grid-row:1 / span 6;margin-top:4px;max-width:none}.gxp-art:has(.gxp-tbl) .gxp-lede{column-count:1}}
 
 body.v6 #view-now.hh-on :is(.card.mday, .card.nb-info, .ys-band, .kpi-coach) { display: none; }
-/* B1 · match clock, league race and the seven-point interval share the top row. */
+#view-now .b1642 .b1fixture:only-child{grid-column:1/-1;min-height:0;display:grid;grid-template-columns:1fr 1.2fr 1.4fr;align-items:center;gap:2em}
+@media(max-width:960px){#view-now .b1642 .b1fixture:only-child{grid-template-columns:1fr 1fr;gap:8px}#view-now .b1fixture:only-child header{grid-column:1/-1}}
 body.v6 #view-now .h642{--h1:#ffce73;--h2:#7ee2bf;--hm:#cfd6e1;color:#f4f5f8;margin:0 0 8px;font-size:clamp(12px,.82vw,17px);font-variant-numeric:tabular-nums;line-height:1.35}
 #view-now .h642 *{box-sizing:border-box;min-width:0}
 #view-now .b1642{display:grid;grid-template-columns:1.1fr 1fr .94fr 1.14fr;gap:clamp(6px,.66vw,15px)}

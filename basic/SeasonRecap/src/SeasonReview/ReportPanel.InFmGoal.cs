@@ -157,6 +157,8 @@ namespace SeasonReview
             if (_igMode == IgMode.Moment) return 1.5;
             if (_igMode == IgMode.BandPullback) return IgBandPullback;
             if (_igMode == IgMode.Var) return IgVarTotal;
+            // A paired goal has one centre beat. Standalone and opponent bands retain the chosen hold.
+            if (_igMode == IgMode.Band && !_igTheirs && _scorerOn && !_scorerBroken) return 2.5;
             return _igBandHold;
         }
 

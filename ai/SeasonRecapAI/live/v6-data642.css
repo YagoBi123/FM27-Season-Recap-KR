@@ -225,3 +225,17 @@ body.v6 #view-leaders .d-rank tbody td.d-missing{color:var(--sub);font-size:.86e
 .d642 .d-rank table.d-few{table-layout:fixed;width:100%}
 .d642 .d-rank table.d-few th:nth-child(n+2):nth-child(-n+3){width:auto}
 .d642 .d-rank table.d-few th:nth-child(n+4){width:8.5em}
+
+.d642 .d-sample{align-self:start}
+.d642 .d-sample .d-body{overflow:visible}
+.d642 .d-fit .d-item{display:grid;grid-template-columns:1fr 1.25fr 3.5em}
+.d642 .d-fit .d-item .d-bar{width:100%}
+.d642 .d-fit b{text-align:right}
+.d642 .d-eleven{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1em}
+.d642 .d-eleven>div{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;gap:.6em;align-items:baseline;border-bottom:1px solid var(--edge);padding:.35em}
+.d642 .d-eleven .d-name:first-child{color:var(--bl);font-size:.85em}
+.d642 .d-eleven b{color:var(--mt)}
+.d642 .d-kings .d-item{padding-block:.7em}
+.d642 .d-kings .d-item b{min-width:0;max-width:70%;text-align:right;overflow-wrap:anywhere}
+.d642 .d-sample .d-name{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:1040px){.d642 .d-museum{grid-template-columns:minmax(0,1fr)}}

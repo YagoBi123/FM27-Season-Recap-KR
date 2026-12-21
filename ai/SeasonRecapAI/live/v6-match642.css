@@ -344,3 +344,19 @@ body.v6 .match642 .md-competition .md-person:hover{background:#283646}
 @media(max-width:760px){
   body.v6 .match642.md-matches .md-upper,body.v6 .match642 .md-context,body.v6 .match642 .md-history{grid-template-columns:minmax(0,1fr)}
 }
+
+/* A schedule grows with its fixtures, not the viewport. */
+body.v6 .view>.match642.md-matches,body.v6 #v6how:not([hidden]) ~ .view>.match642.md-matches{height:auto;grid-template-rows:auto;align-content:start}
+body.v6 .match642.md-matches .md-upper{grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr))}
+body.v6 .match642.md-matches .md-upper>.md-panel{min-height:0}
+body.v6 .match642.md-matches .md-lower{align-items:start}
+body.v6 .match642.md-matches .md-context{grid-template-rows:auto;align-content:start}
+body.v6 .match642 :is(.md-context,.md-lower)>.md-panel:only-child{grid-column:1/-1}
+body.v6 .match642 .md-tag.md-fr{color:#ecf0f5;background:#414955;border-color:#77818d}
+body.v6 .match642 .md-grid table.md-fx tr.md-friendly td{color:var(--md-muted)!important;background:#20262e}
+body.v6 .match642 .md-friendly :is(.md-gold,.md-blue,.md-mint,.md-red){color:var(--md-muted)}
+body.v6 .match642 .md-draws{padding:.65em 1em;border-radius:6px;background:var(--md-panel);border:1px solid var(--md-edge)}
+body.v6 .match642.md-comps .md-competitions .md-competition{min-height:0;align-self:start}
+body.v6 .match642.md-comps .md-single{grid-template-rows:auto;align-content:start}
+body.v6 .match642.md-comps .md-competition .md-cbody>.md-grid{max-height:none}
+body.v6 .match642.md-comps .md-cbody>.md-note{padding:1.15em var(--pad);line-height:1.6;font-size:var(--size)}

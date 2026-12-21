@@ -881,8 +881,10 @@ namespace Yagobi
             // zone pulled a panel dragged low back up on every resize, so it kept jumping.
             if (!_goalWin && _place != "free" && y + size.Height > safeBottom) y = Math.Max(area.Top, safeBottom - size.Height);
             // legends QA 12-03 (fan chat thread, jacob's photo: the 비서 bubble dragged low covered FM's red commentary bar):
-            // the caption alone keeps the safe zone even where it was dragged; it then grows upward from that line.
-            else if (_capWin && _place == "free" && y + size.Height > safeBottom) y = Math.Max(area.Top, safeBottom - size.Height);
+            // Reserve the player strip for captions, chat and player ratings even at a saved free position.
+            else if ((_capWin || _ppWin || Kind == "chat") && _place == "free" && y + size.Height > safeBottom)
+                y = Math.Max(area.Top, safeBottom - size.Height);
+            if (_fjWin) y = Math.Min(area.Bottom - size.Height, Math.Max(y, area.Top + Math.Max(106, area.Height * 106 / 1080)));
             if (_place == "blu") y = Math.Max(area.Top, Math.Min(area.Bottom - bottom, safeBottom) - _raise - size.Height);   // ov-lay-v1: on top of the panel's top edge
             return new Rectangle(x, y, size.Width, shownHeight);
         }

@@ -116,7 +116,7 @@
     mark(Q('.st-ctac'),'advanced',true);
     const lab=Q('#st-labf');
     if(lab){lab.classList.remove('st-flat');lab.open=false;mark(lab,'advanced',true)}
-    many(Q('#st-about'),':scope > :not(.st-sh)').forEach(n=>mark(n,'basic',true));
+    many(Q('#st-about'),':scope > :not(.st-sh)').forEach(n=>mark(n,n.id==='st-advanced'?'advanced':'basic',true));
     // Any later/unrecognised card stays visible in its old category.
     many(ov,'.st-sec').forEach(s=>{
       const g=legacy[s.dataset.stsec]||'basic';
@@ -512,15 +512,9 @@
     if (!box || box.querySelector('.svl')) return;
     var modes = {broadcast:'방송', basic:'기본', minimal:'최소'};
     var layouts = {a:'A 위 가운데', b:'B 왼쪽 위', c:'C 아래 두 칸'};
-    var savedMode, savedLayout, mode, layout;
+    var mode, layout;
     function read(k) { try { return localStorage.getItem('yagobi.' + k); } catch (e) { return null; } }
     function obj(k) { try { return JSON.parse(read(k)) || {}; } catch (e) { return {}; } }
-    function segment(name, label, choices) {
-      return '<div class="svl-pick" role="group" aria-label="' + label + ' 미리보기">' +
-        Object.keys(choices).map(function (k) {
-          return '<button type="button" data-svl-' + name + '="' + k + '">' + choices[k] + '</button>';
-        }).join('') + '</div>';
-    }
     function board(x, y, title, body, marker) {
       return '<g data-svl-tile="' + marker + '" transform="translate(' + x + ' ' + y + ')">' +
         '<rect width="118" height="42" fill="#151817" stroke="#deb259"/>' +
@@ -548,35 +542,28 @@
         '<g data-svl-tile="goal"><rect x="193" y="67" width="94" height="30" fill="#171914" stroke="#f2b134"/><text x="240" y="87" text-anchor="middle">GOAL</text></g></svg>';
     box.innerHTML = '<style>' +
       '.sv2 .svl{background:var(--panel,#1c1c1c);border:1px solid var(--line,#333);border-radius:4px;color:var(--ink,#ededed);font-size:13px;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere}' +
-      '.sv2 .svl-head,.sv2 .svl-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;padding:11px 14px}' +
+      '.sv2 .svl-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;padding:11px 14px}' +
       '.sv2 .svl-head b{font-size:15px;font-weight:800}.sv2 .svl-head span{font-size:12px;color:var(--acc-t,var(--acc,#f2b134));font-weight:600}' +
       '.sv2 .svl .svl-pitch{width:100%;height:auto;display:block;max-height:236px;background:#1e2e29}.sv2 .svl .svl-pitch text{font:700 13px Pretendard,"Malgun Gothic",sans-serif;fill:#f2f2f0;letter-spacing:0}' +
       '.sv2 .svl-body{padding:12px 14px;display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}' +
-      '.sv2 .svl-pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;background:var(--bg,#121212);border:1px solid var(--line,#333);border-radius:4px;padding:3px}' +
-      '.sv2 .svl button{margin:0;color:inherit;background:transparent;min-width:0;font:inherit;font-weight:600;line-height:1.4;white-space:normal;letter-spacing:0;padding:6px 3px;border:0;border-radius:2px;box-shadow:none;cursor:pointer}' +
-      '.sv2 .svl button:hover{background:var(--soft,#292929)}.sv2 .svl button:focus-visible{outline:2px solid currentColor;outline-offset:1px}' +
-      '.sv2 .svl .svl-pick button[aria-pressed=true]{background:var(--acc,#f2b134);color:var(--on-acc,#14100a)}' +
       '.sv2 .svl .svl-note{color:var(--muted,#b4b4b4);font-size:12px}.sv2 .svl .svl-desc{font-size:13px;display:grid;gap:3px}' +
-      '.sv2 .svl-foot{border-top:1px solid var(--line,#333);font-size:12px;justify-content:flex-start;padding-block:6px}.sv2 .svl-foot button:last-child{margin-left:auto;color:var(--acc-t,var(--acc,#f2b134))}' +
       '</style><section class="svl" aria-label="배치 미리보기">' +
       '<div class="svl-head"><b>배치 미리보기</b><span data-svl-current></span></div>' + pitch +
-      '<div class="svl-body">' + segment('mode', '표시 모드', modes) + segment('layout', '위쪽 정보창 배치', layouts) +
+      '<div class="svl-body">' +
       '<div class="svl-desc" role="status" aria-live="polite"></div>' +
-      '<div class="svl-note">이 그림에서만 바뀝니다. 직접 옮긴 위치와 창 크기는 생략했습니다.</div></div>' +
-      '<div class="svl-foot"><button type="button" data-svl-back>현재 값으로 보기</button>' +
-      '<button type="button" data-svl-link="mode">모드 설정으로</button><button type="button" data-svl-link="layout">배치 설정으로</button></div></section>';
+      '<div class="svl-note">직접 옮긴 위치와 창 크기는 생략했어요.</div><button type="button" class="ghost" data-svl-jump>화면 배치에서 모드와 위치 변경 ↓</button></div></section>';
+    box.querySelector('[data-svl-jump]').onclick=e=>e.currentTarget.dispatchEvent(new CustomEvent('sv2-goto',{bubbles:true,detail:{selector:'[data-ovmode]'}}));
     var q = function (sel) { return box.querySelector(sel); };
     function tile(key, shown, x, y) {
       var node = q('[data-svl-tile="' + key + '"]');
       node.style.display = shown ? '' : 'none';
       if (x != null) node.setAttribute('transform','translate(' + x + ' ' + y + ')');
     }
-    function sync(back) {
-      var m = read('ovmode'), a = read('ovlay');
-      if (m !== 'basic' && m !== 'minimal') m = 'broadcast';
-      if (a !== 'b' && a !== 'c') a = 'a';
-      if (back || m !== savedMode) mode = savedMode = m;
-      if (back || a !== savedLayout) layout = savedLayout = a;
+    function sync() {
+      mode=read('ovmode');
+      layout=read('ovlay');
+      if (mode!=='basic' && mode!=='minimal') mode='broadcast';
+      if (layout!=='b' && layout!=='c') layout='a';
       paint();
     }
     function paint() {
@@ -589,10 +576,7 @@
       var state = api.hooks && api.hooks.state, live = state && state.data && state.data.liveMatch;
       var fmOnly = !!(live && live.infm === true && read('infm.only') === '1');
       var notice = [];
-      q('[data-svl-current]').textContent = '저장값　' + modes[savedMode] + ' · ' + layouts[savedLayout];
-      [].forEach.call(box.querySelectorAll('[data-svl-mode],[data-svl-layout]'), function (btn) {
-        btn.setAttribute('aria-pressed', String(btn.dataset.svlMode === mode || btn.dataset.svlLayout === layout));
-      });
+      q('[data-svl-current]').textContent = '저장값　' + modes[mode] + ' · ' + layouts[layout];
       var x = layout === 'a' ? 181 : 12, y = layout === 'c' ? (pp ? 63 : 112) : 8;
       if (merge) { x = 12; y = 63; }
       tile('info', full && info, x, y);
@@ -619,30 +603,14 @@
       desc.textContent = '';
       notice.forEach(function (line) { var n = document.createElement('div'); n.textContent = line; desc.appendChild(n); });
     }
-    box.addEventListener('click', function (ev) {
-      var btn = ev.target.closest('button');
-      if (!btn || !box.contains(btn)) return;
-      ev.stopPropagation();
-      var data = btn.dataset;
-      if (data.svlLink) {
-        btn.dispatchEvent(new CustomEvent('sv2-goto', { bubbles:true, detail:{
-          selector: data.svlLink === 'layout' ? '[data-ovlay]' : '[data-ovmode]'
-        }}));
-      } else if (btn.hasAttribute('data-svl-back')) sync(true);
-      else {
-        if (data.svlLayout) layout = data.svlLayout;
-        if (data.svlMode) mode = data.svlMode;
-        paint();
-      }
-    });
     function changed(ev) {
       if (!ev.target.closest('[data-ovmode],[data-ovlay],[data-ovlayundo],[data-stovt],[data-stov],[data-ppmerge],[data-ppmg],[data-ifs]')) return;
-      Promise.resolve().then(function () { if (box.isConnected) sync(false); });
+      Promise.resolve().then(function () { if (box.isConnected) sync(); });
     }
     ov.addEventListener('click', changed);
     ov.addEventListener('change', changed);
-    ov.addEventListener('sv2-refresh', function () { sync(true); });
-    sync(true);
+    ov.addEventListener('sv2-refresh', sync);
+    sync();
   }
 
   function installNames(api){

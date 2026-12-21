@@ -6,7 +6,6 @@
 <title>Yagobi</title>
 <link rel="icon" href="data:,">
 <script>
-// Preload the desktop entry only.
 (function () {
   var q = location.search, full = /[?&]ovfull=1(?:&|$)/.test(q);
   var ov = !full && /[?&]overlay=1(?:&|$)/.test(q);
@@ -178,8 +177,7 @@
 </div>
 
 <script>
-// v5.21.1 (무한로딩): if the screen code stops while starting, the spinner would turn for ever. After 25 s this says
-// what broke and offers a reload and a report bundle; app.js sets window.__yReady once it got to the end.
+// Recover if app.js never signals readiness.
 (function () {
   var errs = []; window.__yBootErrs = errs;
   window.addEventListener('error', function (e) { try { errs.push(String(e.message || 'error') + (e.filename ? ' @ ' + String(e.filename).split('/').pop() + ':' + e.lineno : '')); } catch (x) { } });
@@ -194,7 +192,7 @@
     document.getElementById('bootReload').onclick = function () { location.reload(); };
     document.getElementById('bootDiag').onclick = function () {
       var out = document.getElementById('bootOut'); out.textContent = '만드는 중…';
-      if (window.__yagobiReport && window.chrome && window.chrome.webview) {   // rpt-v1: Yagobi.exe makes the file, opens its folder and the filled-in GitHub form
+      if (window.__yagobiReport && window.chrome && window.chrome.webview) {
         window.yFbMade = function (r) { out.textContent = r && r.ok ? '✅ 문서 › 야고비 오류 신고에 ' + r.name + ' 파일을 만들었어요. 열린 GitHub 양식 맨 아래 칸에 끌어다 놓고 Create를 누르면 끝이에요.' : '파일을 만들지 못했어요. 열린 GitHub 양식에 무슨 일이 있었는지만 적어 주세요.'; };
         try { window.chrome.webview.postMessage('fb:make:bug\u001fboot\u001f1\u001f시작 실패\u001f\u001f[Yagobi 시작 실패]\n' + navigator.userAgent + '\n' + errs.join('\n')); } catch (x) { }
         return;
@@ -207,9 +205,9 @@
 })();
 </script>
 <script>
-// Only the selected theme requests the optional module. Its CSS failure can precede YG startup.
+// Theme CSS may fail before YG starts.
 (function(){
-  if(/[?&](overlay|mini|note|win)=/.test(location.search))return;   // fable 9.3 S-3: FM overlay / mini windows stay plain
+  if(/[?&](overlay|mini|note|win)=/.test(location.search))return;
   var id='pixel-town', pending=false;
   function recover(){var st=window.YG&&YG.state;if(st&&(st.fails||st.offline))return;if(window.YG&&YG.uiSkin){YG.uiSkin('claude-classic');try{YG.toast&&YG.toast('🎨','픽셀 타운을 불러오지 못해 먹빛으로 바꿨어요','설정 › 테마에서 다시 고를 수 있어요')}catch(e){}}else pending=true}
   function theme(e){

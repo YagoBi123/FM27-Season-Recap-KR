@@ -23,7 +23,7 @@
     return '🔒 ' + (m ? (+m[2]) + '/' + (+m[3]) + ' ' : '') + '잠금';
   }
   function firstOfficial(d) {
-    // seasonGames merges our recorded matches and FM's played fixtures (including cups before MD1).
+    // Includes cups before MD1.
     var first = '', now = day(d.gameDate), seen = false;
     (Y.seasonGames(d) || []).forEach(function (g) {
       if (!g || !/^[WDL]$/.test(g.res || '') || isFr(g.comp) || g.friendly) return;
@@ -108,8 +108,7 @@
     var s = d && d.seasonComplete && read(d);
     return s && s.result ? summary(s.result) : '';
   }
-  // A cold season-end launch can finish writing the ordinary recap before this module has
-  // loaded. Also replace only this one line when the scorer table or a self-grade arrives late.
+  // Patch late results into an existing recap.
   function fillRecap(d, text) {
     var id = d.club + '|' + d.season;
     ['reviews', 'rvsnaps'].forEach(function (name) {
@@ -141,7 +140,7 @@
     if (s.result && d.seasonComplete && (changed || published !== tag(d))) {
       published = tag(d);
       fillRecap(d, summary(s.result));
-      // PRS owns the one preview/book POST. Only numeric totals cross to the panel.
+
       Y.loadMod('prs', function () {
         var fresh = Y.state.data;
         if (Y.mods.prs && fresh && tag(fresh) === tag(d) && fresh.seasonComplete) Y.mods.prs.book(fresh);
@@ -199,11 +198,14 @@
     var s = read(d), sealedNow = s && s.lockedAt;
     if (!sealedNow && (mode === 'recap' || mode === 'summary' || Y.capsuleHeld() || firstOfficial(d))) return '';
     if (mode === 'summary') return s && s.result && d.seasonComplete ? '<p class="cap-line" data-line-tag="' + esc(tag(d)) + '">' + esc(summary(s.result)) + '</p>' : '';
-    return '<section class="cap-box" data-cap-tag="' + esc(tag(d)) + '" data-cap-mode="' + esc(mode) + '">'
+    const attrs=' data-cap-tag="'+esc(tag(d))+'" data-cap-mode="'+esc(mode)+'">';
+    if (mode==='home') return '<button type="button" class="linkbtn" data-go="predict"'+attrs+
+      (s?'내 예상 '+(sealedNow?'잠금':'저장됨')+' → 시즌 전망':'예상 아직 안 함 → 하러 가기')+'</button>';
+    return '<section class="cap-box"'+attrs
       + (sealedNow ? sealed(d, s) : form(d, s)) + '</section>';
   }
   function redraw(d) {
-    [].forEach.call(document.querySelectorAll('.cap-box[data-cap-tag]'), function (el) {
+    [].forEach.call(document.querySelectorAll('[data-cap-tag]'), function (el) {
       if (el.dataset.capTag === tag(d)) el.outerHTML = render(d, el.dataset.capMode);
     });
     [].forEach.call(document.querySelectorAll('#view-review .cap-line'), function (el) {

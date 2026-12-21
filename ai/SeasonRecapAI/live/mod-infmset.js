@@ -52,7 +52,7 @@
     { title: '경기 전 · 하프타임 · 끝', fold: 'phase', items: [
       { id: 'lineup', lab: true, ic: '👕', t: '선발 카드', s: '킥오프 전에 선발 전형과 주목할 선수를 6초간 보여 줘요.', defOn: false, pl: [] },
       { id: 'mcard', lab: true, ic: '🏟️', t: '경기 카드', s: '킥오프 전 상대 흐름 · 주의 인물 요약', defOn: false, defPl: 'tr', pl: ['tr', 'tc'] },
-      { id: 'ht', lab: true, ic: '⏸', t: '하프타임 카드', s: '전반이 끝나면 두 팀의 점수와 주요 기록을 보여 줘요.', defOn: false, pl: [] },
+      { id: 'ht', lab: true, ic: '⏸', t: '하프타임 카드', s: '점수·xG·최고 평점. ＋로 상세 기록을 봐요.', defOn: true, pl: [] },
       { id: 'ft', lab: true, ic: '🏁', t: '경기 끝 카드', s: '리그 순위 · 오늘의 선수 · 다음 경기 · 패스맵 탭 (기본: 웹 경기 리포트)', defOn: false, defPl: 'tc', pl: ['tc'] },
     ] },
     { title: '알림 · 기타', fold: 'more', items: [

@@ -68,7 +68,7 @@
     if (show && !state.ovMove && E && (coLevel(coachCfg(), E.id || E.k, E.pr) === 'off' ||
         (/^(ack|res):/.test(E.id) && (coBreak(m) || mcMinute(m) >= 90)))) show = false;
     if (show && E && E.text && E.k !== 'idle' && !capEmpty && now - E.at < (E.hold || 0)) ovCapBeat(E.text);   /* cap-once-fm-v1 */
-    root.classList.toggle('full', ovCfg().capLen === 'full');   // cap-len-v1c: '자세히' lifts the 2-3 line clamp
+    root.classList.add('full');   // capShort still honors the chosen length. Never crop the last line.
     root.classList.toggle('idle', !!(keep && (E.k === 'idle' || now - E.at > E.hold)));
     // v5.18.5c: after the final whistle (FM's full-time and team-talk screens) the 비서 steps away like the panel does:
     // a clock standing past the 90th minute for 20 s, and no shoot-out going on.

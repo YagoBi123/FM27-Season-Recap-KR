@@ -1,14 +1,4 @@
-/* 야고비 6 · 🌅 프리시즌 홈 + 📖 시즌 프리뷰 (prs-v1, 2026-12-14, jacob picked "A 프리시즌 홈 + E 리그 프리뷰" + 업그레이드 9개
- * + "프리뷰는 스토리텔링도" + "승격 강등 때문에 생기거나 없어지는 더비" + "몇 년 만의 승격 · 강등 등등" + "재미있는 요소는 계속")
- *
- * 홈 (프리시즌 = 6, 공식 경기 0, 리그 개막 전): the four '데이터 없음' boxes and the all-zero table become
- *   band  = 프리시즌 띠 (D-day · 친선 n/m · 개막 준비도) + 친선 성적표 (포메이션별 xG) · 몸 만들기 (경기 감각 + 다음 친선 선발 추천)
- *           · 친선 TOP 3 · 새 얼굴 적응
- *   depth = 빈 자리 · 뎁스 (app.js dkCheck: the same answer as 선수단 › 스쿼드 진단)
- *   last  = 지난 시즌 한 장 (+ 'N년 만의 1부')
- *   card  = 시즌 프리뷰 카드 (instead of the 0-point table) with the first league games' difficulty
- * 기록실 › 시즌 전망 top: page = the whole preview before the first league game (6 chapters, story text: AI when connected, otherwise
- *   sentences with the real numbers); after it a folded '시즌 전 예상 vs 지금' card that keeps the 8 경우의 수 scored all season.
+/* 프리시즌 홈 · 분석실 시즌 전망. Keep friendly totals out of league calculations.
  * Data: FM's own last-season final table, its media prediction for every team and the league's roll of honour come from ONE small read
  *   (POST /api/preview?y=YYYY, SeasonPreview.cs; once per season, never in a match). Missing → the chapter hides. The pre-season
  *   odds are a prior from FM's media prediction only (no games yet, so the 시즌 전망 calculator has nothing to run on); after the
@@ -500,13 +490,15 @@ function pc(v){return v == null ? '–':(v >= 0.995 ? '99':v < 0.005 ? '<1': Str
     if (RD.low.length) c2 += '<p class="prs-tip">👉 ' + (S.next ? md(S.next.date) + ' ' + esc(cn(S.next.opp)) + '전' : '다음 친선') + ' 선발 추천: <b>' + RD.low.slice(0, 3).map(function (p) { return esc(ln(p.name)); }).join(' · ') + '</b><small> · 90분 가까이 (FM에서 직접)</small></p>';
     // 친선 TOP 3
     var top = function (k, lab, f) { var L = S.men.filter(function (m) { return k === 'r' ? m.r != null && m.n >= 1 : m[k] > 0; }).sort(function (a, b) { return k === 'r' ? b.r - a.r : b[k] - a[k] || (b.r || 0) - (a.r || 0); }).slice(0, 3); return '<div class="prs-t3"><small>' + lab + '</small>' + (L.length ? '<b>' + esc(ln(L[0].name)) + '</b><em>' + f(L[0]) + '</em>' + (L.length > 1 ? '<i>' + L.slice(1).map(function (m) { return esc(ln(m.name)) + ' ' + f(m); }).join(' · ') + '</i>' : '') : '<em class="no">–</em>') + '</div>'; };
-    var c3 = S.men.length ? '<div class="prs-t3s">' + top('g', '득점', function (m) { return m.g; }) + top('a', '도움', function (m) { return m.a; }) + top('r', '평점', function (m) { return n1(m.r); }) + '</div>' : '<p class="prs-note">야고비가 친선 경기 기록을 받으면 득점 · 도움 · 평점 TOP 3가 떠요</p>';
-    c3 += '<p class="prs-foot">개막하면 리그 TOP 3로 바뀌어요</p>';
+    var c3 = S.men.some(m=>m.g>0 || m.a>0 || m.r!=null && m.n>=1) ? '<div class="prs-t3s">' + top('g', '득점', function (m) { return m.g; }) + top('a', '도움', function (m) { return m.a; }) + top('r', '평점', function (m) { return n1(m.r); }) + '</div>' : '';
+    if (c3) c3 += '<p class="prs-foot">개막하면 리그 TOP 3로 바뀌어요</p>';
     // 새 얼굴 적응
     var c4 = NF.length ? '<div class="prs-nf">' + NF.map(function (x) { return '<div><b>' + esc(ln(x.name)) + '</b><small>' + esc(x.from) + (x.loan ? ' 임대' : '') + '</small><em>' + (x.n ? x.n + '경기' + (x.r != null ? ' · ' + n1(x.r) : '') + (x.g ? ' · ' + x.g + '골' : '') + (x.a ? ' · ' + x.a + '도움' : '') : '<s>아직 0경기</s>') + '</em></div>'; }).join('') + '</div>' + (NF.some(function (x) { return !x.n; }) ? '<p class="prs-tip">👉 아직 안 뛴 새 얼굴은 남은 친선에서 손발 맞추기</p>' : '') : '<p class="prs-note">이번 여름 새로 온 선수가 생기면 친선 출전 · 평점이 여기에 떠요</p>';
     var g0 = goalHtml ? '<div class="prs-goal">' + goalHtml + '</div>' : '';
-    return '<div class="card prs-band">' + strip + Y.modPiece('capsule', 'render', [d, 'home']) + '<div class="prs-g">' + g0 + cell('c-fr', '친선 성적표', S.played.length ? S.played.length + '경기' : '', c1, 'game')
-      + cell('c-sh', '몸 만들기', '경기 감각 낮은 순', c2, 'squad') + cell('c-t3', '친선 TOP 3', '득점 · 도움 · 평점', c3) + cell('c-nf', '새 얼굴 적응', NF.length ? NF.length + '명' : '', c4, 'squad') + '</div></div>';
+    return '<div class="card prs-band">' + strip + Y.modPiece('capsule', 'render', [d, 'home']) + g0 + '<div class="prs-g">' + (S.F.length ? cell('c-fr','친선 성적표',S.played.length ? S.played.length+'경기' : '',c1,'game') : '')
+      + (X.length ? cell('c-sh','몸 만들기','경기 감각 낮은 순',c2,'squad') : '')
+      + (c3 ? cell('c-t3','친선 TOP 3','득점 · 도움 · 평점',c3) : '')
+      + (NF.length ? cell('c-nf','새 얼굴 적응',NF.length+'명',c4,'squad') : '') + '</div></div>';
   }
   function depth(d) {
     css(); var K = null; try { K = Y.dkCheck(d); } catch (e) { }
@@ -635,8 +627,8 @@ function pc(v){return v == null ? '–':(v >= 0.995 ? '99':v < 0.005 ? '<1': Str
       + '.prs-band{padding:12px 14px}.prs-strip{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;padding:8px 12px;margin:-2px 0 10px;border:1px solid rgba(242,182,50,.35);border-radius:10px;background:rgba(242,182,50,.07);font-size:13px;color:var(--muted)}'
       + '.prs-strip b{color:var(--ink)}.prs-strip .prs-mode{color:var(--warn,#f2b632)}.prs-hot{color:var(--warn,#f2b632)!important}.prs-rd{display:inline-flex;align-items:center;gap:6px}.prs-rd .prs-bar{width:70px}'
       + '.prs-off{margin-left:auto;font-size:12px;color:var(--muted);background:none;border:1px solid var(--hair,rgba(255,255,255,.12));border-radius:7px;padding:3px 9px;cursor:pointer}.prs-off:hover{color:var(--ink)}'
-      + '.prs-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.prs-g .prs-goal{grid-column:1/-1}.prs-goal>*{margin:0}'
-      + '@media (max-width:1500px){.prs-g{grid-template-columns:repeat(2,minmax(0,1fr))}}'
+      + '.prs-g{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(315px,100%),1fr))}.prs-goal>*{margin:0 0 8px}'
+      + '#view-now .now3 .stack:has(.prs-last){align-content:start}#view-now .now3 .card.prs-last{flex:none;height:auto;min-height:0;margin:0}#view-now .now3 .prs-last p{font-size:clamp(14px,.8vw,21px);line-height:1.6}#view-now [data-cap-mode=home]{margin-block:0 8px;color:var(--acc-t,var(--acc))}'
       + '.prs-c{border:1px solid var(--hair,rgba(255,255,255,.1));border-radius:10px;padding:10px 12px;min-width:0;cursor:default}.prs-c[data-go]{cursor:pointer}'
       + '.prs-ch{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}.prs-ch b{font-size:14px;color:var(--ink)}.prs-ch small{font-size:12px;color:var(--muted)}.prs-tag{margin-left:auto;font-style:normal;font-size:11px;color:var(--warn,#f2b632);border:1px solid rgba(242,182,50,.4);border-radius:5px;padding:0 5px}'
       + '.prs-big{display:flex;align-items:baseline;gap:2px;margin-bottom:6px}.prs-big b{font-size:28px;line-height:1;color:var(--ink)}.prs-big s{text-decoration:none;font-size:12px;color:var(--muted);margin-right:7px}.prs-big em{font-style:normal;font-size:12px;color:var(--muted);margin-left:4px}'

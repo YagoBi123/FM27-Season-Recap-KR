@@ -49,21 +49,56 @@
     return panel('최근 경기',known.length?'<span class="d-key">기대 득점　<em>상대 기대 득점</em></span>':label('우리 팀 – 상대'),body,
       `<span>${n.length?n.length+'경기 평균 xG '+(n.reduce((s,r)=>s+r.x,0)/n.length).toFixed(2):'기대 득점 기록 대기'}</span>`+go('trend','시즌 흐름'));
   }
+  // Never infer a previous division from the promoted side's new league.
+  function lastSeason(d) {
+    if(!Y.preLeague(d))return '';
+    const year=v=>Number(String(v||'').match(/\d{4}/)?.[0]), last=year(d.season)-1;
+    const here=r=>!r.club || r.club===d.club;
+    const div=list(d.careerSeasons).find(r=>here(r)&&year(r.season)===last)?.division ||
+      (d.past && here(d.past) && list(d.past.league).find(r=>+r.y===last)?.comp);
+    return '지난 시즌'+(div?' · '+div:'');
+  }
+  function seasonNote(d) {
+    const title=lastSeason(d);
+    return title?`<div class="d-title" style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding:12px;border-left:3px solid var(--acc);background:var(--soft);margin-bottom:10px"><strong style="font-size:18px;color:var(--ink)">${e(title)}</strong><span>개막 전 · 리그 TOP과 지난 경기 통계는 이전 기록입니다.</span></div>`:'';
+  }
+  function previews(d){
+    // Use league results only. With no results yet show the confirmed opening dates.
+    const league=g=>!g.friendly && !Y.isFriendlyComp(g.comp) && (g.league || d.division && g.comp===d.division);
+    const played=results(d).filter(g=>league(g) && (!g.season || g.season===d.season)).slice(0,5);
+    const upcoming=d._nxHeld?[]:list(d.next).filter(g=>g.opp && g.date && !g.res && g.gf==null && league(g) &&
+      (!d.gameDate || String(g.date).slice(0,10)>=String(d.gameDate).slice(0,10))).slice(0,5);
+    const games=played.length?played:upcoming;
+    const points=g=>+g.gf>+g.ga?3:+g.gf===+g.ga?1:0;
+    const flow=games.length ? panel(played.length?'시즌 흐름':'리그 일정',label(d.division||'리그'),
+      games.map(g=>'<div class="d-item">'+label(String(g.date).slice(5,10).replace('-','.'))+club({...g,team:g.opp})+
+        label(g.home==null?'—':g.home?'홈':'원정')+(played.length?'<b>'+e(g.gf)+' – '+e(g.ga)+'</b>'+label('+'+points(g)+'점'):'')+'</div>').join(''),
+      label(played.length?'최근 '+played.length+'경기 · 승점 '+played.reduce((n,g)=>n+points(g),0)+'점':'확정 일정 '+games.length+'경기')+
+      (played.length?go('trend','시즌 흐름'):go('matches','일정')),'d-sample') : '';
+    const squad=list(d.squad).filter(p=>p.name && ok(p.sharp) && +p.sharp>=0 && +p.sharp<=100);
+    const buckets=[['50% 미만',0,50],['50% 이상 70% 미만',50,70],['70% 이상 90% 미만',70,90],['90% 이상',90,101]];
+    const fit=squad.length?panel('선수단 경기 감각',label('확인 '+squad.length+'명'),
+      buckets.map(([t,a,b])=>{
+        const n=squad.filter(p=>+p.sharp>=a && +p.sharp<b).length;
+        return '<div class="d-item">'+label(t)+bar(n,squad.length)+'<b>'+n+'명</b></div>';
+      }).join(''),label('평균 '+Math.round(squad.reduce((v,p)=>v+(+p.sharp),0)/squad.length)+'%')+go('squad@list','선수 목록'),'d-sample d-fit'):'';
+    return flow+fit;
+  }
   function insights(d){
     const all=d._tableOld?[]:list(d.table).filter(r=>r.team), me=all.find(r=>r.mine), up=all.filter(r=>/^(up|champion)$/.test(r.zone)).at(-1);
     const race=all.slice(0,6);
     if(me && !race.includes(me))race[5]=me;
     const values=race.filter(r=>ok(r.points)).map(r=>+r.points), low=Math.min(...values), high=Math.max(...values);
     const form=r=>String(r.form||'').slice(-5).replace(/[^WDL]/g,'').split('').map(x=>`<i class="d-${x}">${({W:'승',D:'무',L:'패'})[x]}</i>`).join('');
-    const league=panel(up && up.zone==='up'?'승격 경쟁':'리그 순위',label(d.division||''),
+    const league=Y.preLeague(d)?panel('리그 순위',label(d.division||''),hint('개막 전 · 리그 첫 경기 후 순위와 승점 차가 표시됩니다.'),go('predict','시즌 전망'),'race'):panel(up && up.zone==='up'?'승격 경쟁':'리그 순위',label(d.division||''),
       race.length?table(['순위','구단','경기','득실차','승점 비교','승점','최근 5경기'],race.map(r=>`<tr class="${r.mine?'mine':''}"><td>${e(r.pos)}</td><td>${club(r)}</td><td>${e(r.played)}</td><td>${e(r.gd)}</td><td>${ok(r.points)?bar(r.points-low+1,high-low+1):'—'}</td><td><b>${e(r.points)}</b></td><td>${form(r)}</td></tr>`).join('')):hint('순위표 수집 대기'),
       label(me&&up&&ok(me.points)&&ok(up.points)?up.pos+'위와 승점 차 '+Math.abs(up.points-me.points)+'점':'시즌 순위표')+go('records','팀 기록'),'race');
     const top=totals(d).slice(0,6);
-    const goals=panel('공격 포인트','<span class="d-key">득점　<strong>도움</strong></span>',
+    const goals=Y.preLeague(d)&&!top.some(p=>p.sum)?panel('공격 포인트',label(d.club),hint('이번 시즌 첫 공격 포인트를 기다리고 있어요.'),go('stats','선수 지표')):panel('공격 포인트','<span class="d-key">득점　<strong>도움</strong></span>',
       top.length?table(['선수','골 + 도움','골','도움','합계'],top.map(p=>`<tr data-pid="${e(p.name)}" ${p.id?'data-puid="'+e(p.id)+'"':''}><td><button type="button" aria-label="${e(p.name)} 선수 정보">${name(p)}</button></td><td>${bar(p.goals,top[0].sum,p.assists)}</td><td>${e(p.goals)}</td><td>${e(p.assists)}</td><td><b>${p.sum}</b></td></tr>`).join('')):hint('공격 기록 대기'),label(d.club+' · 전체 대회')+go('stats','선수 지표'),'attack');
     const cats=categories(d),c=cats.find(x=>x.title==='평균 평점')||cats[0], rows=list(c?.rows).slice(0,5);
     const leader=panel('리그 TOP',label(c?.title||''),rows.length?table(['순위','선수','구단',e(c.title)],rows.map((r,i)=>`<tr class="${r.mine?'mine':''}"><td>${i+1}</td><td>${name(r)}</td><td>${club(r)}</td><td><b>${e(r.text??r.value)}</b></td></tr>`).join('')):hint('현재 구단의 리그 순위를 아직 읽지 못했습니다.'),label(c?'상위 '+rows.length+'명 중 우리 팀 '+rows.filter(r=>r.mine).length+'명':'구단이 일치하는 자료만 표시')+go('leaders','리그 TOP'),'d-top');
-    return `<div class="d-title"><h2>시즌 분석</h2>${label(d.season||'')}${label(d.division||'')}${go('lab','데이터 랩')}${label(d.gameDate||'')}</div><div class="d-grid">${league+goals+recent(d)+leader}</div>`;
+    return `<div class="d-title"><h2>시즌 분석</h2>${label(d.season||'')}${label(d.division||'')}${go('lab','데이터 랩')}${label(d.gameDate||'')}</div><div class="d-grid">${league+goals+recent(d)+leader+previews(d)}</div>`;
   }
   const select=(k,title,opts,v)=>`<select aria-label="${e(title)}" data-dset="${k}">${opts.map(([a,t])=>`<option value="${e(a)}" ${String(a)===String(v)?'selected':''}>${e(t)}</option>`).join('')}</select>`;
   const options=(arr,title)=>[['',title],...Array.from(new Set(arr.filter(Boolean))).map(t=>[t,t])];
@@ -193,14 +228,53 @@
     const rank=`<article class="d-panel d-rank">${ctrl}<div class="d-body">
       ${body?`<table aria-label="리그 개인 기록"${vis.length<=4?' class="d-few"':''} style="--n:${vis.length};--fixed:${positions?32:26}em">
         <thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`:hint('조건에 맞는 선수가 없습니다.')}
-      </div><footer>${label(c.short+' 기준 순위　·　— 순위 자료 없음')}
+      </div><footer>${label((lastSeason(d)?lastSeason(d)+'　·　':'')+c.short+' 기준 순위　·　— 순위 자료 없음')}
       ${pages>1?`<span>${step(page-1,'이전',!page)}　${page+1} / ${pages}　${step(page+1,'다음',page+1>=pages)}</span>`:''}</footer></article>`;
     return leaderStrip(d,boards,q,ci)+'<div class="d-league">'+rank+(pick?leaderDetail(pick,boards,ci):'')+'</div>';
   }
 
+  function museum(d,q){
+    const club=q.club||d.club, db=Y.loadJson('yagobi.museum.'+(d.career||d.club||''),null);
+    const prior=parseInt(d.season,10)-1;
+    const year=list(db?.seasons).find(r=>r.club===club && (q.year?r.season===q.year:parseInt(r.season,10)===prior));
+    const xi=list(year?.xi).filter(p=>p.n).sort((a,b)=>Y.fmRank642(a.pos)-Y.fmRank642(b.pos));
+    const eleven=xi.length===11?panel((q.year?'':'지난 시즌 ')+'베스트 11',label(year.season),
+      '<div class="d-eleven">'+xi.map(p=>'<div>'+label(Y.fm642(p.pos)||'—')+label(p.n)+'<b>'+(val(p.r)>0?(+p.r).toFixed(2):'')+'</b></div>').join('')+'</div>',
+      label([club,year.form].filter(Boolean).join(' · '))+go('trophy@year','연감'),'d-sample'):'';
+    const caps=list(Object.values(db?.caps||{})).filter(r=>r.club===club && r.n);
+    const leaders=[];
+    if(year?.top)leaders.push([year.season+' 득점왕',year.top]);
+    if(!q.year)for(const [key,title,unit] of [['apps','최다 출전','경기'],['goals','최다 득점','골']]){
+      const top=caps.filter(r=>count(r[key]) && +r[key]>0).sort((a,b)=>b[key]-a[key]);
+      if(top.length){
+        const best=top.filter(r=>+r[key]===+top[0][key]);
+        leaders.push([title,best.map(p=>p.n).join(' · ')+'　'+top[0][key]+unit]);
+      }
+    }
+    let source='클럽 박물관 · 결산한 시즌 기준';
+    // A new local profile may have only the club's FM history, not a saved XI.
+    if(!leaders.length && !d.pastOff && d.past?.club===club){
+      const rows=[];
+      for(const p of list(d.past.players)){
+        if(!p.name)continue;
+        const r=list(p.s).find(v=>v[0] && (q.year?v[0]===q.year:parseInt(v[0],10)===prior) && +v[2]>0);
+        if(r)rows.push({name:p.name,r});
+      }
+      if(rows.length){
+        source=rows[0].r[0]+' · FM 구단 이력에 남은 선수 기준';
+        for(const [i,t,u] of [[2,'최다 출전','경기'],[3,'최다 득점','골'],[4,'최다 도움','도움']]){
+          const max=rows.reduce((n,p)=>Math.max(n,count(p.r[i])?+p.r[i]:0),0);
+          if(max>0)leaders.push([t,rows.filter(p=>+p.r[i]===max).map(p=>p.name).join(' · ')+'　'+max+u]);
+        }
+      }
+    }
+    const records=leaders.length?panel('기록왕',label(club),leaders.map(([t,v])=>'<div class="d-item">'+label(t)+'<b>'+e(v)+'</b></div>').join(''),
+      label(source)+go('trophy@legend','레전드관'),'d-sample d-kings'):'';
+    return eleven || records ? '<div class="d-grid d-museum">'+eleven+records+'</div>' : '';
+  }
   function lobby(d,q){
     const career=d.career||d.club||'', snapshots=['rvsnaps','reviews'].flatMap(k=>list(Y.loadJson('yagobi.'+k+'.'+career,[]))).filter(x=>x.id && (x.d||x.html));
-    const rows=[{season:d.season,club:d.club,division:d.division,position:d.status?.position?d.status.position+'위':'—',outcome:d.seasonComplete?'종료':'진행 중',live:true},
+    const rows=[{season:d.season,club:d.club,division:d.division,position:Y.preLeague(d)?'개막 전':d.status?.position?d.status.position+'위':'—',outcome:d.seasonComplete?'종료':'진행 중',live:true},
       ...list(d.careerSeasons).filter(r=>!r.current && (r.season!==d.season || r.club && r.club!==d.club))];
     snapshots.forEach(x=>{if(!rows.some(r=>r.season===x.season && (r.club||d.club)===(x.club||d.club)))rows.push(x)});
     const history=rows.filter(r=>(!q.club || (r.club||d.club)===q.club) && (!q.year || r.season===q.year)).sort((a,b)=>String(b.season).localeCompare(String(a.season)));
@@ -228,7 +302,7 @@
         return `<button type="button" class="d-item" data-mcsel="${e(id)}" title="${e(date)} 경기 분석">${row}</button>`;
       }).join('')||hint('첫 경기 대기'),
       label('현재 구단')+go('diary','다이어리'),'d-recent');
-    return ctrl+'<div class="d-grid archive">'+hero+resume+year+hall+recent+'</div>';
+    return ctrl+'<div class="d-grid archive">'+hero+resume+year+hall+recent+'</div>'+museum(d,q);
   }
   function render(view,d){
     const root=document.getElementById('view-'+view), q=state(d);
@@ -242,7 +316,7 @@
       const input=root.querySelector('.d642 input:focus');
       if(input && root._d642Ime===input && root._d642State===q)return;
       const caret=input && root._d642State===q && [input.selectionStart,input.selectionEnd,input.selectionDirection];
-      root.innerHTML='<div class="d642">'+({lobby,leaders,insights})[view](d,q)+'</div>';
+      root.innerHTML='<div class="d642">'+(view==='lobby'?'':seasonNote(d))+({lobby,leaders,insights})[view](d,q)+'</div>';
       root._d642State=q;
       if(view==='leaders' && root.firstElementChild){
         const page=root.firstElementChild;
@@ -312,5 +386,5 @@
       }
     };
   }
-  Y.mods.data642={render};
+  Y.mods.data642={render,seasonNote};
 })(window.YG);

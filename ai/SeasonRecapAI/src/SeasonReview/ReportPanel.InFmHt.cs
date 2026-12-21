@@ -35,7 +35,7 @@ namespace SeasonReview
         private readonly VisualElement[] _htStatRows = new VisualElement[4], _htBarHome = new VisualElement[4], _htBarAway = new VisualElement[4];
         private readonly Label[] _htStatHome = new Label[4], _htStatName = new Label[4], _htStatAway = new Label[4];
 
-        private bool _htOn, _htBroken;
+        private bool _htOn, _htBroken, _htCompact;
         private Action _htCloseForMatch;
         private DateTime _htNextLook = DateTime.MinValue, _htLogAt = DateTime.MinValue;
         private string _htHeadScoreCache, _htBestNameCache, _htBestValCache, _htWarnNameCache, _htWarnValCache, _htSubsCache, _htAdvCache;
@@ -126,7 +126,7 @@ namespace SeasonReview
             {
                 var def = HtStatDefs[i];
                 var stat = HtStatOf(d, i);
-                if (!stat.Any && !ground)
+                if ((_htCompact && i != 2) || (!stat.Any && !ground))
                 {
                     SetHtDisplay(_htStatRows[i], false);
                     continue;
@@ -164,12 +164,12 @@ namespace SeasonReview
             SetHtDisplay(_htStats, shownStats > 0);
 
             PickHtPlayers(d == null ? null : (c.MineHome ? d.hMen : d.aMen), out var best, out var warn);
-            SetHtDisplay(_htMenSep, best != null || warn != null || d?.qsSubs != null);
+            SetHtDisplay(_htMenSep, best != null || (!_htCompact && (warn != null || d?.qsSubs != null)));
             SetHtDisplay(_htBestRow, best != null);
             if (best != null) { SetHtText(_htBestName, ref _htBestNameCache, InitName(best.name)); SetHtText(_htBestVal, ref _htBestValCache, FormatHtMan(best, false)); }
-            SetHtDisplay(_htWarnRow, warn != null);
+            SetHtDisplay(_htWarnRow, !_htCompact && warn != null);
             if (warn != null) { SetHtText(_htWarnName, ref _htWarnNameCache, InitName(warn.name)); SetHtText(_htWarnVal, ref _htWarnValCache, FormatHtMan(warn, true)); }
-            SetHtDisplay(_htSubsRow, d?.qsSubs != null);
+            SetHtDisplay(_htSubsRow, !_htCompact && d?.qsSubs != null);
             if (d?.qsSubs != null)
             {
                 string subsLine = d.qsStops != null
@@ -179,7 +179,7 @@ namespace SeasonReview
             }
 
             string adv = InFmExtraOn("htadvice") ? HtAdvice(d, proof, c.MineHome) : "";
-            SetHtDisplay(_htAdvRow, adv.Length > 0);
+            SetHtDisplay(_htAdvRow, !_htCompact && adv.Length > 0);
             if (adv.Length > 0 && adv != _htAdvCache) Plugin.L.LogInfo("In-FM ht (lab): advice '" + adv + "'.");
             SetHtText(_htAdvText, ref _htAdvCache, adv);
         }
@@ -307,12 +307,15 @@ namespace SeasonReview
             _htBody = new VisualElement { pickingMode = PickingMode.Ignore };
             _htBody.style.flexGrow = _htBody.style.flexShrink = new StyleFloat(1f);
             Pad(_htBody, 12f * u, 8f * u);
+            // The default folded card retains the score, xG and our best. + restores all rows.
+            // Keep every row accessible if the move header (and its expand button) is unavailable.
+            _htCompact = _moveOn;
+            if (_moveOn) _mvHt.Folded = true;
             if (_moveOn) _mvHt.AttachHeader(this, head, _htCard, _htCard, look, true, HtRightX, HtTopY, HtWidth * u, folded =>
             {
-                SetHtDisplay(_htBody, !folded);
+                _htCompact = folded;
+                _htNextLook = DateTime.MinValue;
                 SetHtDisplay(_htComp, !folded);
-                SetHtDisplay(_htHeadScore, folded);
-                SetHtDisplay(_htHeadTag, !folded);
             });
             _htCard.Add(head);
             _htCard.Add(_htStatsSep = MakeHtSep(look));

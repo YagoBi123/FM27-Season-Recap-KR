@@ -737,7 +737,7 @@ const date = day(g.date), opp = clean(g.opp);
     // FM often gives numeric session IDs only. Keep the existing rolling seven-day forecast then.
     const named = week.some(x => text(x) || x?.intensity != null);
     const scheduled = named || week.some(x => x?.opponent);
-    if (!scheduled && (!Number.isFinite(base) || !Array.from(fixtures.keys()).some(x => x >= base - day && x <= base + 7 * day))) return '<div class="yu5-training">' + empty('이번 주 훈련 일정이 아직 없어요.') + '</div>';
+    if (!scheduled && (!Number.isFinite(base) || !Array.from(fixtures.keys()).some(x => x >= base - day && x <= base + 7 * day))) return '<div class="yu5-week-empty">이번 주 훈련 일정이 아직 없어요.</div>';
     let today = scheduled ? week.findIndex(x => x?.today) : 0;
     if (today < 0 && Number.isFinite(base)) {
       const wd = new Date(base).getUTCDay();

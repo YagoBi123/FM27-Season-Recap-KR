@@ -183,5 +183,62 @@
   }
   const drawer = document.getElementById('drawerCard');
   if (drawer) new MutationObserver(()=>prepare(drawer)).observe(drawer,{childList:true});
-  Y.mods.sq642 = {render,sort};
+
+  const roles={GK:'골키퍼',D:'수비수',WB:'윙백',DM:'수비형 미드필더',M:'미드필더',AM:'공격형 미드필더',ST:'공격수'};
+  const side={R:'오른쪽',L:'왼쪽',C:'중앙'};
+  function position(raw) {
+    return String(Y.fm642(raw)||'').split(/,\s*/).map(text=>{
+      const m=text.match(/^([A-Z/]+)(?:\s*\(([RLC]+)\))?$/);
+      if (!m) return text;
+      const parts=m[1].split('/');
+      if (!parts.every(k=>Object.hasOwn(roles,k))) return text;
+      const where=[...m[2]||''].map(k=>side[k]).join('·');
+      return (where?where+' ':'')+parts.map(k=>roles[k]).join(' / ');
+    }).join(', ');
+  }
+  function season(d,q) {
+    const key=[d.career,d.club,d.season].join('|');
+    if (q.lastKey!==key || d.status?.played>0) { q.lastKey=key; q.previous=false; }
+    if (d.seasonComplete || (d.status?.played??(/^(preseason|pre)$/.test(d.phase)?0:1))!==0) return;
+    const prev={tools:'<button type="button" data-sq-season aria-pressed="'+!!q.previous+'" class="ghost">'+(q.previous?'이번 시즌 보기':'지난 시즌 보기')+'</button>'};
+    if (!q.previous) return prev;
+    const year=parseInt(d.season,10)-1;
+    const snaps=Y.loadJson(Y.careerKey(d,'rvsnaps'),[]);
+    const snap=Array.isArray(snaps) && snaps.find(x=>x?.club===d.club && parseInt(x.season,10)===year && x.d?.club===d.club && x.d.season===x.season && x.d.squad?.length);
+    const stats=['apps','goals','assists','rating','minutes','starts'];
+    const data=new Map(), names=new Map();
+    const add=(p,row)=>{
+      if (p.id>0) data.set(String(p.id),row);
+      if (p.name) names.set(p.name,names.has(p.name)?null:{id:p.id,row});
+    };
+    if (snap) {
+      for (const p of snap.d.squad) add(p,p);
+    } else {
+      const past=!d.pastOff && d.past?.club===d.club && d.past;
+      for (const p of past?.players||[]) {
+        const a=p.s?.find(v=>v[1]===year);
+        if (a) add(p,{apps:a[2],goals:a[3],assists:a[4],rating:a[5]});
+      }
+      prev.noStarts=true;
+      if (q.filter==='regular') q.filter='all';
+    }
+    const lookup=p=>{
+      const item=names.get(p.name);
+      return data.get(String(p.id)) || (item && !(p.id>0 && item.id>0) && d.squad.filter(x=>x.name===p.name).length===1 ? item.row : null);
+    };
+    const count=(d.squad||[]).filter(lookup).length;
+    prev.apply=p=>{
+      const old=lookup(p);
+      for (const k of stats) p[k]=old?.[k]??null;
+    };
+    prev.note='<span class="hint"><b>지난 시즌</b> · 현재 명단 중 '+(count?(snap?'시즌 결산':'FM 선수 경력')+'에서 '+count+'명 확인 · 기록이 없는 칸은 –':'확인된 기록이 없어요')+'</span>';
+    return prev;
+  }
+  function wages(d, money) {
+    const paid=(d.squad||[]).filter(p=>p.name && p.wage>0).sort((a,b)=>b.wage-a.wage);
+    if (!paid.length) return '';
+    const {esc}=Y, list=paid.map(p=>'<button type="button" data-pid="'+esc(p.name)+'"><b>'+esc(p.name)+'</b><span>'+esc(p.wageText||money(d,p.wage))+'</span><i style="width:'+Math.round(100*p.wage/paid[0].wage)+'%"></i></button>');
+    return '<section class="card"><h3>선수별 주급<small>확인된 '+paid.length+'명 · 주급 높은 순</small></h3><div class="sq-pay">'+list.join('')+'</div></section>';
+  }
+  Y.mods.sq642 = {render,sort,position,season,wages};
 })();

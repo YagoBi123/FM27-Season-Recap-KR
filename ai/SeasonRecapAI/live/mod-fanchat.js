@@ -42,7 +42,6 @@
   function cfg() { var c = Y.loadJson(CFG_KEY, null) || {}; return { on: c.on !== false, ov: c.ov !== false && (Y.loadJson('yagobi.overlay', {}) || {}).on !== false, me: c.me === true, nick: String(c.nick || '감독').slice(0, 14), ovn: Y.ovck && Y.ovck.lines ? Y.ovck.lines(c) : c.ovn || 24, fold: c.fold === true,   /* fold-off-v1 (jacob 12-07 "기본값을 끄기로 해"): 조용할 땐 접기 is off unless picked */ speed: c.speed || 'mid', heat: c.heat === 'mild' || c.heat === 'hot' || c.heat === 'mid' ? c.heat : c.troll === false ? 'mild' : 'mid' /* heat-v1: 채팅 수위 순한맛 · 보통 · 매운맛 (an old '분탕 없음' = 순한맛) */, troll: c.heat ? c.heat !== 'mild' : c.troll !== false, rival: c.rival !== false, don: c.don !== false, pred: c.pred !== false, concept: /^(global|gall|away|tac)$/.test(c.concept) ? c.concept : '' /* cc-v1 채팅 컨셉 ('' = 스트리머 방) */ }; }
   function setCfg(k, v) { var c = Y.loadJson(CFG_KEY, null) || {}; c[k] = v; if (k === 'heat') HEAT = v; Y.saveJson(CFG_KEY, c);
     if (k === 'pred' && v === false) try { predOffRefund(); } catch (e) { Y.diag('fanchat', e); }   // off-v1 (jacob 12-11 "끌수있게하까"): switching 예측·프로토 off gives every open coin back
-    // v5.21.1: the chat's own "경기 화면 위 보기 / 안 보기" is the same switch as 설정 › 경기 중 화면 › 숫자 줄 · 팬 채팅 (it only fed the panel, so 보기 showed nothing while that one was off).
     if (k === 'ov') { var o = Y.loadJson('yagobi.overlay', {}) || {}; o.on = !!v; Y.saveJson('yagobi.overlay', o); }
   }
 
@@ -550,7 +549,24 @@
   // qa522b-v1: which man a {p} line is about, by what it says (a mocking line never lands on today's scorer)
   var FC_NEG = /존재감 0|왜 저럼|벤치 보내|은퇴 추천|빼주세요|팔아라|안 풀리네|컨디션 안 좋|무슨 일 있음|포지션이 안 맞|역할 바꿔|이적 각|넣는다고 달라짐|위치 좀 더/, FC_POS = /날아다님|미쳤다|잘한다|잘 뛰어서|팀 최고|MVP|MOM|최우수|국대 가자|빅클럽이 노림|잘하는 듯/;
   // qa522p-v1: the minute of our / their n-th goal from Yagobi's timeline (null until the game names it)
-  function goalMin(side, n) { try { var d = Y.data && Y.data(), S = Y.mcStore ? (Y.state.mcS || Y.mcStore(d)) : null, ev = S && S.live && S.live.ev || [], mh = !!(C.snap && C.snap.mh), L = ev.filter(function (e) { return e && e.k === 'goal' && !!e.home === (side === 'us' ? mh : !mh); }), e = L[n - 1]; return e && e.t != null && e.t !== '' ? e.t : null; } catch (e2) { return null; } }
+  function goalMin(side, n) {
+    try {
+      var d = Y.data && Y.data(), m = d && d.liveMatch && d.liveMatch.match;
+      if (!C || !C.snap || !m || C.id !== [m.date,m.home,m.away].join('|')) return null;
+      var home = side === 'us' ? !!C.snap.mh : !C.snap.mh;
+      var score = +(home ? m.hs : m.as), list = (home ? m.hInc : m.aInc) || [];
+      if (!(n > 0 && n <= score && n <= (side === 'us' ? C.snap.us : C.snap.ts))) return null;
+      var goals = list.filter(function (i) {
+        return i && /^(goal|pkGoal|long|head|free|og)$/.test(m2Kind(i.type)) && m2Minute(i.time) != null;
+      }).sort(function (a,b) { return m2Minute(a.time) - m2Minute(b.time); });
+      if (goals.length === score) return String(goals[n-1].time).trim().match(/^\d+(?:\s*\+\s*\d+)?/)[0].replace(/\s/g,'');
+      var S = Y.mcStore && (Y.state.mcS || Y.mcStore(d)), L = S && S.live;
+      if (!L || L.id && L.id !== C.id) return null;
+      var e = (L.ev || []).filter(function (e) { return e && e.k === 'goal' && !!e.home === home; })[n-1];
+      if (e && e.inc && /^\d+(?:\+\d+)?$/.test(e.tx || e.t)) return e.tx || e.t;
+    } catch (_) {}
+    return null;
+  }
   function fill(tpl, x) {
     var s = C.snap || {}, cx = C.ctx;
     var V = { k: x.k || '', gk: x.keeper || '우리 키퍼', ps: x.ps || '', c: cx.cs, o: cx.os, s: x.sc || (s.us + '-' + s.ts), m: x.gk && goalMin(x.gk, x.gn) != null ? goalMin(x.gk, x.gn) : x.m != null ? x.m : s.min, g: x.g || (s.scorerOK && s.g) || cx.cs, a: x.a || (s.scorerOK && s.a) || '', p: x.p || (FC_NEG.test(tpl) ? s.pl : FC_POS.test(tpl) ? s.ph : s.p) || cx.cs, pos: s.pos || '?', f: s.f || '',
@@ -1842,7 +1858,7 @@
       var theirTurn = P.fanGoals['them' + s.ts];
       goalJobs(theirTurn.rid, function () {
         C.mood = Math.max(0, C.mood - 22); C.hype = Math.min(1, C.hype + 0.35);
-        var cx2 = { m: s.min, gk: 'them', gn: s.ts, rid: theirTurn.rid, sc: s.us + '-' + s.ts }; sys('conc', rnd(MODL.conc), cx2, 1500); evGo('goalThem', s, undefined, theirTurn.rid); pxGo('goalThem', s, d, theirTurn.rid); concedeBurst(cx2, s.us - s.ts); if (chance(0.3)) donate('conc', {}, 7000);
+        var cx2 = { m: s.min, gk: 'them', gn: s.ts, rid: theirTurn.rid, sc: s.us + '-' + s.ts }; sys('conc', MODL.conc[0], cx2, 1500); evGo('goalThem', s, undefined, theirTurn.rid); pxGo('goalThem', s, d, theirTurn.rid); concedeBurst(cx2, s.us - s.ts); if (chance(0.3)) donate('conc', {}, 7000);
         highlight('😣', '실점 ' + hsc(s.us, s.ts)); C.hl[0].rid = theirTurn.rid;
       });
     }
@@ -2439,6 +2455,7 @@
       if (j.who.per === 'troll' && C.ctx.momOf && j.x && j.x.p === last(C.ctx.momOf)) { var mw = pickChatter('mom'); if (mw) C.q.push({ at: Date.now() + 2500, who: mw, tpl: rnd(L.mom.loR), x: j.x }); }
     }
     if (reactionId(j)) msg.rid = reactionId(j);
+    if (j.sys === 'conc' && j.x && j.x.gn) msg.against = j.x.gn;
     var fo = msg.who && fanOf(msg.who);
     if (fo && !j.demo && newBadges.delete(msg.who)) coinJoin(msg.who, msg.who.sub);
     if (fo) { fo.xp += 1; fcSave(); }
@@ -2530,6 +2547,11 @@
     }
     if (x.sys && x.px && x.px.pin) return '<div class="fc-m pxh" style="display:none"></div>';   // pin-v1: shown in the slot on top, not as a line
     if (x.sys && x.px) { try { if (Y.fcPlus) return Y.fcPlus.row(x, ov); } catch (e) { } return '<div class="fc-m sys px pxc-' + (x.px.c === 'hit' ? 'hit' : 'news') + '"><span class="fc-t">' + x.html + '</span></div>'; }   // fcp-v1 (mod-fcplus.js)
+    if (x.sys === 'conc' && x.against) {
+      // FM can publish the incident after the score. Correct the existing line, including added time.
+      var minute = goalMin('them', x.against);
+      if (minute != null) x.html = x.html.replace(/\d+(?:\+\d+)?(?=['′]\s*실점)/, minute);
+    }
     if (x.sys) return '<div class="fc-m sys ' + x.sys + '"><span class="fc-t">' + x.html + '</span></div>';
     if (x.don) return '<div class="fc-m don' + (x.don >= 30000 ? ' big' : '') + '"><div class="fc-dh">🎁 ' + nickHtml(x.who) + ' <em>' + won(x.don) + '</em></div><span class="fc-t">' + x.html + '</span></div>';
     if (x.dq && x.blk) return '<div class="fc-m don dqb' + (x.yt ? ' dqr' + x.yt : '') + (x.sh && Date.now() - (x.at || 0) < 4000 ? ' dqsh' : '') + '"><div class="fc-dh"><i class="fc-tg">' + (x.yt === 5 ? '레전드 후원' : '대박 후원') + '</i>' + nickHtml(x.who) + ' <em>' + (x.t || 0) + '\'</em></div><div class="fc-db"><span class="fc-t">' + x.html + '</span>' + (x.am ? '<b class="fc-da">' + wonN(x.am) + '<small>' + CUR.mark + '</small></b>' : '') + '</div><span class="fc-dk">오늘 ' + x.blk[0] + '번째 큰 후원' + (x.blk[1] > 1 ? ' · 이번 시즌 ' + x.blk[1] + '번째' : '') + '</span></div>';   // dqb-v1 + chat-don-v1 (jacob 12-16 '코인후원 너무 안이뻐'): broadcast-caption look, tag + name, words + number
@@ -3846,7 +3868,6 @@
     C.q.sort(function (a, c) { return a.at - c.at; });
   }
 
-  // ── dp-v1: 🎯 승부 예측 (B) · 🏆 예측 리그 (E) · 후원 한 줄 (D, ③) under QUIET ──────────────────────────────────────────
   function dpRes(sc) { return sc[0] > sc[1] ? 'w' : sc[0] < sc[1] ? 'l' : 'd'; }
   function dpScore(k) { var U = C.pp || (C.pp = { pick: '', amt: 0 }), sc = U.sc ? U.sc.slice() : [0, 0];
     var i = k.charAt(0) === 'u' ? 0 : 1; if (k !== 'set') sc[i] = Math.max(0, Math.min(9, sc[i] + (k.charAt(1) === '+' ? 1 : -1))); U.sc = sc; U.pick = dpRes(sc); }
@@ -5286,7 +5307,6 @@
     var rk = null; setInterval(function () { if (!/ysk-ltb-/.test(document.body.className)) return; var t = document.querySelector('.card.ltable tr.mine td.pos'), v = t ? t.textContent : null;
       if (v && rk && v !== rk) { var c = t.closest('.card.ltable'); c.classList.remove('ltb-ev'); void c.offsetWidth; c.classList.add('ltb-ev'); setTimeout(function () { c.classList.remove('ltb-ev'); }, 1600); } if (v) rk = v; }, 2500);
   })();
-  // ══ 코인샵 4차 · shop-new-20 (jacob 12-12 "전체적으로 코인샵 업그레이드 · 경기중화면이랑 오버레이 주로"): 20 looks — 🖥️ 스코어보드 스타일 · ⏱ 타임라인 아이콘 (new kind) ·
   // ⚽ GOAL 연출 · 💬 채팅 창 틀 · 📊 상단 창 카드. Looks only (no odds, no coin income). The look of every new item is in lazy v6-shop4.css (main window)
   // or v6-ovparts.css (the FM-over windows), loaded only while one is worn or the shop is open. Row: cat id|name|Y|icon|look|motion
   var SH4 = {}, SH4_TXT = {}, SH4_CATS = { tl: ['⏱ 타임라인 아이콘', '경기 타임라인 · 경기 기록의 골 · 카드 · 교체 아이콘 모양 · ● 0'] };
@@ -5350,7 +5370,6 @@
     });
   })();
   // myth35-v1 (v8 leftover, jacob 12-05 "ㅇ 다 고쳐줘": 신화 −35%, so a mid club reaches 신화 inside 20 seasons). The tier stays 신화: it[6] keeps the
-  // tier price (tierFor(it[6] || it[2])). Secret items, 🎥 방송 장비 (it raises income) and 🏆 큰 목표 (made 12-11 as long goals) keep their price. Nobody who already bought one loses anything (they keep it).
   SHOP.forEach(function (g) { if (g.cat === 'gear' || g.cat === 'big') return; g.items.forEach(function (it) { if (it[6] || !(it[2] > 11250000) || shSecret(g.cat, it[0])) return; it[6] = it[2]; it[2] = Math.round(it[2] * 0.65 / 10000) * 10000; }); });
   // The new designs use the same equipment, chat-pack and match sound paths.
   // Keep the old daily deal pool stable for existing saves.
@@ -6261,7 +6280,6 @@
   (function () { if (IS_OV || document.getElementById('ysk-deep3')) return; var st = document.createElement('style'); st.id = 'ysk-deep3'; st.textContent = "body.ysk-nick-rainbow .mtc-live.full .fc-m .fc-n[class*=\"t-\"]{animation:none!important;background-position:0 0!important}body.ysk-nick-rainbow .mtc-live.full .fc-m.fcnew .fc-n[class*=\"t-\"]{animation:nkSweep 1.4s ease-out 1!important}body.ysk-nick-galaxy .mtc-live.full .fc-m .fc-n[class*=\"t-\"]{animation:none!important;background-position:0 0!important}body.ysk-nick-galaxy .mtc-live.full .fc-m.fcnew .fc-n[class*=\"t-\"]{animation:nkSweep 1.4s ease-out 1!important}@keyframes nkSweep{from{background-position:100% 0}to{background-position:0 0}}.ysk-nick-rainbow.sh-nk .fc-n,.ysk-nick-galaxy.sh-nk .fc-n{animation:none!important}body.ysk-nick-galaxy .mtc-live.full .fc-m .fc-n[class*=\"t-\"]::after,.ysk-nick-galaxy.sh-nk .fc-n::after{content:\"✦\";margin-left:3px;font-size:.8em;-webkit-text-fill-color:#fde68a;color:#fde68a;text-shadow:0 0 6px #a78bfa}body.ysk-nick-fire .mtc-live.full .fc-m .fc-n[class*=\"t-\"]::after,.ysk-nick-fire.sh-nk .fc-n::after{content:\"🔥\";margin-left:2px;font-size:.78em;display:inline-block;transform:translateY(-1px)}body.ysk-nick-fire .mtc-live.full .fc-m.fcnew .fc-n[class*=\"t-\"]::after{animation:nkFlick .9s ease-out 1}@keyframes nkFlick{0%{transform:translateY(-1px) scale(1.6);filter:brightness(1.8)}100%{transform:translateY(-1px)}}body.ysk-nick-ice .mtc-live.full .fc-m .fc-n[class*=\"t-\"]::after,.ysk-nick-ice.sh-nk .fc-n::after{content:\"❄\";margin-left:3px;font-size:.78em;color:#bae6fd}body.ysk-nick-ice .mtc-live.full .fc-m.fcnew .fc-n[class*=\"t-\"]{animation:nkFrost 1s ease-out 1}@keyframes nkFrost{0%{text-shadow:0 0 14px #fff,0 0 24px var(--uic8_15_1, #38bdf8)}}"; document.head.appendChild(st); })();
   // 🧸 2026-12-03 마스코트: 평소엔 가만히 앉아 있고, 후원 알림이 뜰 때만 폴짝 (천둥새·용은 번쩍, 로봇은 삐빅)
   (function () { if (IS_OV || document.getElementById('ysk-deep4')) return; var st = document.createElement('style'); st.id = 'ysk-deep4'; st.textContent = "body.ysk-flag-gold .mtc-live.full .card.fc .fc-body::before,body.ysk-flag-cosmic .mtc-live.full .card.fc .fc-body::before{animation:none!important}body.ysk-flag-gold .mtc-live.full .card.fc:has(.fc-al) .fc-body::before{animation:yskDia 1.6s ease-out 1!important}body.ysk-flag-cosmic .mtc-live.full .card.fc:has(.fc-al) .fc-body::before{animation:mcFlash 1.4s ease-out 1!important}@keyframes mcFlash{0%{filter:brightness(1.8)}100%{filter:none}}body.ysk-cframe-prism .ycard,body.ysk-cframe-myst .ycard{animation-play-state:paused!important}body.ysk-cframe-prism .ycard:hover,body.ysk-cframe-myst .ycard:hover{animation-play-state:running!important}body.ysw-mascot .mtc-live.full .card.fc::after{animation:none!important}body.ysw-mascot .mtc-live.full .card.fc:has(.fc-al)::after{animation:mcHop .55s cubic-bezier(.3,1.6,.5,1) 2 alternate!important}@keyframes mcHop{to{transform:rotate(-4deg) translateY(-10px) scale(1.12)}}body.ysk-mascot-tbird .mtc-live.full .card.fc:has(.fc-al)::after,body.ysk-mascot-dragon .mtc-live.full .card.fc:has(.fc-al)::after{animation:mcHop .55s cubic-bezier(.3,1.6,.5,1) 2 alternate,ymZap .9s 1!important}body.ysk-mascot-robot .mtc-live.full .card.fc:has(.fc-al)::after{animation:ymRobot .8s steps(3) 2!important}"; document.head.appendChild(st); })();
-  // 🧘 2026-12-03 차분 규칙: 채팅창 · 평점 · 왕관 · 흐름 스킨의 반복 애니메이션은 평소엔 멈춤. 후원 알림이 떠 있을 때(채팅창), 마우스를 올릴 때(평점), 골 순간(흐름)에만 움직여요
   (function () { if (IS_OV || document.getElementById('ysk-calm')) return; var st = document.createElement('style'); st.id = 'ysk-calm'; st.textContent = "body.ysw-rt .mtc-live.full .mtc-man .rt,body.ysw-crown .mtc-live.full .mtc-man.ysk-mvp .rt::after{animation-play-state:paused!important}body.ysw-rt .mtc-live.full .mtc-man:hover .rt,body.ysw-crown .mtc-live.full .mtc-man.ysk-mvp:hover .rt::after{animation-play-state:running!important}body.ysw-flow :is(.mtc-live.full,#sbSlim) .ln,body.ysw-flow :is(.mtc-live.full,#sbSlim) .mpc-c i,body.ysw-flow :is(.mtc-live.full,#sbSlim) .mfl-plot{animation-play-state:paused!important}body.ysw-flow .mtc-live.full:has(.stg-goal.go) .ln,body.ysw-flow :is(.mtc-live.full,#sbSlim).ysk-goalnow :is(.ln,.mfl-plot){animation-play-state:running!important}body.ysw-chat .mtc-live.full .card.fc,body.ysw-chat .mtc-live.full .card.fc::before,body.ysw-chat .mtc-live.full .card.fc .fc-hd,body.ysw-chat .mtc-live.full .card.fc .fc-hd::before,body.ysw-chat .mtc-live.full .card.fc .fc-hd::after,body.ysw-chat .mtc-live.full .card.fc .fc-ttl{animation-play-state:paused!important}body.ysw-chat .mtc-live.full .card.fc:has(.fc-al),body.ysw-chat .mtc-live.full .card.fc:has(.fc-al)::before,body.ysw-chat .mtc-live.full .card.fc:has(.fc-al) .fc-hd,body.ysw-chat .mtc-live.full .card.fc:has(.fc-al) .fc-ttl{animation-play-state:running!important}"; document.head.appendChild(st); })();
   /* chat-one-v1: while the fan chat is on screen, stamp it so the in-FM 비서 caption + 경기 기록 step aside (one place only) */
   setInterval(function () { try { if (localStorage.getItem('yagobi.infm') !== '1') return; /* Fable FIX-1: lab testers only */ var fb = document.querySelector('[data-fc] .fc-body'); if (fb && fb.getClientRects().length) localStorage.setItem('yagobi.fc.seen', String(Date.now())); if (fb && fb.getClientRects().length && /[?&]overlay=1/.test(location.search)) fetch('/api/infm?chat=1', { cache: 'no-store' }).catch(function () { }); /* chat-one-v2 (PC kit-00100b28 ❌ 2: cap still shown with the chat up): the chat window tells the DLL itself, no shared localStorage needed */ } catch (e) { } }, 2000);

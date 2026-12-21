@@ -1339,9 +1339,9 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
   }
   function tally(d, s) {
     var L = matchList(d), ch = false; s.games = s.games || {};
-    if (s.use) L.forEach(function (g) { if (!s.games[g.id] && g.date >= s.use.from) { s.games[g.id] = s.use.name; ch = true; } });
+    if (s.use && (s.use.src!=='current' || currentTactic(d)?.name===s.use.name)) L.forEach(function (g) { if (!s.games[g.id] && g.date >= s.use.from) { s.games[g.id] = s.use.name; ch = true; } });
     if (ch) save(d, s);
-    var by = {}; L.forEach(function (g) { var n = s.games[g.id]; if (!n) return; var o = by[n] = by[n] || { n: n, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, xf: 0, xa: 0, xn: 0, last: [] }; o.p++; o.gf += g.gf; o.ga += g.ga; if (g.gf > g.ga) o.w++; else if (g.gf < g.ga) o.l++; else o.d++; if (g.xf != null && g.xa != null) { o.xf += g.xf; o.xa += g.xa; o.xn++; } o.last.push(g.gf > g.ga ? 'W' : g.gf < g.ga ? 'L' : 'D'); });
+    var by = Object.create(null); L.forEach(function (g) { var n = s.games[g.id]; if (!n) return; var o = by[n] = by[n] || { n: n, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, xf: 0, xa: 0, xn: 0, last: [] }; o.p++; o.gf += g.gf; o.ga += g.ga; if (g.gf > g.ga) o.w++; else if (g.gf < g.ga) o.l++; else o.d++; if (g.xf != null && g.xa != null) { o.xf += g.xf; o.xa += g.xa; o.xn++; } o.last.push(g.gf > g.ga ? 'W' : g.gf < g.ga ? 'L' : 'D'); });
     return Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.p - a.p; });
   }
   function days(a, b) { var x = Date.parse(a), y = Date.parse(b); return isNaN(x) || isNaN(y) ? null : Math.round((y - x) / 864e5); }
@@ -1429,7 +1429,7 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
     return '<div class="card tl-minec" data-tlminec="1"><h4>📊 써 본 전술 성적<small>' + (v === 'shape' ? '지금 전술과 전에 쓴 전술 · ' + (F ? 'FM 데이터 허브 + ' : '') + '야고비 경기 기록' : '저장한 전술 이름별 점수 · 순위 · 바꿔 볼 지침') + '</small></h4>' + (say ? '<p class="tl-msay">' + say + '</p>' : '') + seg + body + '</div>';
   }
   // tsc-v1: what mod-tacscore needs from the lab (records, the plan's instructions, saving)
-  function TCA() { return { matchList: matchList, save: save, redraw: redraw, tiOf: tiOf, evaluate: evaluate, tiClash: tiClash, expShape: expShape, META_WANT: META_WANT }; }
+  function TCA() { return { current: currentTactic, matchList: matchList, save: save, redraw: redraw, tiOf: tiOf, evaluate: evaluate, tiClash: tiClash, expShape: expShape, META_WANT: META_WANT }; }
   function cardHtml(d, s, t, E) {
     var T = tally(d, s), u = s.use, same = u && u.name === t.name;
     var dd = u ? Math.max(0, days(u.from, d.gameDate) || 0) : 0, gp = u ? (T.filter(function (x) { return x.n === u.name; })[0] || { p: 0 }).p : 0;
@@ -2212,6 +2212,14 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
     try { fetch('/mod-fmfc.js', { cache: 'no-store' }).then(function (r) { if (r.ok) Y.loadMod('fmfc', one); else one(); }, one); } catch (e) { one(); }
   }
   // A failed refresh never turns fresh again just because GET returned the same cached record.
+  // Scorecards use only the current save, club and day, never a preview slot or the newest file.
+  function currentTactic(d) {
+    const j=FMT.j, day=String(d.gameDate||'').slice(0,10);
+    if (!j?.ok || !day || day!==j.at || FMT.owner!==[d.career,d.club,d.gameDate].join('|') ||
+        (FMT.failed && !(Date.parse(j.readAt)>FMT.failed))) return null;
+    const name=[j.name,j.slotName].map(n=>typeof n==='string'?n.trim():'').find(n=>n && !(n in Object.prototype) && !/^(?:-|–|unknown|none|미상)$/i.test(n));
+    return name ? {name,at:day,ip:j.ip,oop:j.oop} : null;
+  }
   function fmtFailed() {
     FMT.failed = Date.now();
     var el = document.querySelector('#view-tactic [data-ef-mine]');
@@ -2246,9 +2254,9 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
         var current = Y.state.data || {};
         if (key !== [current.career, current.club, current.gameDate].join('|')) { FMT.busy = 0; return; }
         j = fmtSeen(j);
-        FMT.busy = 0; FMT.at = Date.now(); var ok = j && j.ok ? j : null, sig = ok ? JSON.stringify([ok.name, ok.ip, ok.oop, ok.men, ok.ti, ok.fam, ok.slot]) : '';
+        FMT.busy = 0; FMT.at = Date.now(); var ok = j && j.ok ? j : null, sig = ok ? JSON.stringify([ok.name, ok.slotName, ok.at, !!(FMT.failed && !(Date.parse(ok.readAt)>FMT.failed)), ok.ip, ok.oop, ok.men, ok.ti, ok.fam, ok.slot]) : '';
         var extra = ok ? JSON.stringify([ok.intensity, ok.setPieceTakers]) : '';
-        if (sig !== FMT.sig || extra !== (FMT.extra || '')) { FMT.extra = extra; FMT.sig = sig; FMT.j = ok; FMT.tf = null; FMT.tfp = null; S.slotView = null; if (pgGet() === 'mine' || pgGet() === 'tune' || document.querySelector('#view-tactic .tlx-host')) redraw(); }
+        if (sig !== FMT.sig || extra !== (FMT.extra || '')) { FMT.extra = extra; FMT.sig = sig; FMT.j = ok; FMT.tf = null; FMT.tfp = null; S.slotView = null; if (pgGet() === 'mine' || pgGet() === 'tune' || (pgGet()==='rec' && Y.state.view==='tactic') || document.querySelector('#view-tactic .tlx-host')) redraw(); }
       }).catch(function () { FMT.busy = 0; FMT.at = Date.now(); });
     } catch (e) { FMT.busy = 0; }
   }
@@ -2573,6 +2581,14 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
     if (!CF.on) return '<div class="card tl-offc"><h3>🧠 전술 연구실이 꺼져 있어요</h3><p class="empty">설정에서 끄면 왼쪽 메뉴와 비서 채팅의 "전술 같이 짜기"가 숨어요.</p><button type="button" class="primary" data-tlon="1">다시 켜기</button> <button type="button" class="ghost" data-tlcfg="1">⚙️ 설정 열기</button></div>';
     if (!d || !d.club) return '<div class="card"><p class="empty">세이브를 읽으면 전술 연구실이 열려요.</p></div>';
     var s = load(d);
+    if (Y.state.view==='tactic' && pgGet()==='rec' && people(d).mine.length) {
+      fmtFetch(false);
+      const fm=currentTactic(d);
+      if (fm && (!s.use || s.use.name!==fm.name || s.use.from>fm.at)) {
+        s.use={name:fm.name,from:fm.at,src:'current',form:d.formation||null,base:0};
+        save(d,s);
+      }
+    }
     if (!s.pend && s.late && Y.mods.ai && Y.mods.ai.get) { var lt = Y.mods.ai.get(d, s.late); if (lt && lt.o) { s.pend = s.late; delete s.late; } else if (Date.now() - parseInt(String(s.late).split('.')[1], 36) > 900000) { delete s.late; save(d, s); } }
     if (s.pend) { S.pend = s.pend; if (aiTake(d, s)) s = load(d); else pendTick(); }
     var t = s.cur, E = evaluate(d, t), C = checks(d, t, E), sf = styleFit(E, t.st), ST = STYLES[t.st], ti = tiOf(t, E);

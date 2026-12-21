@@ -5,7 +5,6 @@
     const { esc, coNums, coToneOf, coCatLbl, coNxHtml, capShort, coachName, coachAv, capActsHtml,
       capMinute, capSkin, ovCfg, state, hostMessage, sendCaption, bsvOn } = api;
     // A worn shop set or caption part always takes precedence over the web set.
-    // cap-own-v1 (jacob 12-17 17:25 KST '채팅은 원래버전 유지' + '비서는 새로운게 더 좋아'): the 비서 follows the style on its own; the chat switch is chat only.
     const setScope = k => 'html[data-yg-set' + (k ? '="' + k + '"' : '') +
       '] body:not(.ysw-ovset):not([class*="ysk-ovset-"]):not([class*="ysk-cap-"]):not([data-ys-cap]) ';
     const setFor = k => setScope(k) + ':is(#ovRoot,#ovFan,.co-cappv):not(.skn) .cl-card';
@@ -53,6 +52,8 @@ html.co-sz-max .cl-card {--cl-av:1.45}
   letter-spacing:-.01em; text-shadow:none; -webkit-font-smoothing:antialiased
 }
 .cl-card, .cl-card * {box-sizing:border-box}
+#ovRoot.cap .cl-card:not(.cl-small,.cl-c) {--cl-size:clamp(34px,calc(var(--cl-base) * var(--cl-z) * .72),60px)}
+#ovRoot.cap .cl-card :is(.cl-main,.cl-text,.cl-body) {max-height:none; overflow-wrap:anywhere}
 .cl-card.cl-t-g {--cl-tone:#54dc99}
 .cl-card.cl-t-o {--cl-tone:#69bdff}
 .cl-card.cl-t-r {--cl-tone:#ff7b6b}
@@ -303,7 +304,6 @@ ${legacy} .cap-bd>p .con {color:var(--yg-key)!important}
         (+e.hold || 0) + '">' + ph + inside + '</div>';
     }
 
-    // Use the existing overlay tick. No interval, animation, or elapsed time in the DOM diff key.
     function progress(el, parent) {
       if (!el || el.classList.contains('cl-c')) return;
       const hold = +el.dataset.hold, at = +el.dataset.start;

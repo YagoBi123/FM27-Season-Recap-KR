@@ -46,6 +46,7 @@
   function relocate(k, b, locked, W, H) {
     var t = ideal(k, b, W, H, locked.goal), w = t.w, h = t.h, low = Math.ceil(Math.max(106, H * 106 / 1080));
     var bottom = b.reserve ? Math.floor(H * .75) : H;
+    if (k === 'fj') t = rect(16, low, w, h);
     if (!valid(b, W, bottom)) {
       t.x = Math.max(1, Math.min(b.x, W - w - 1));
       t.y = Math.max(1, Math.min(b.y, bottom - h - 1));
@@ -135,11 +136,11 @@
       var z = +window.__ovZ || 1, W = sc.width, H = sc.height, left = sc.availLeft || 0, top = sc.availTop || 0;
       var x = window.screenX - left, y = window.screenY - top;
       var iw = window.innerWidth, ih = window.innerHeight;
-      // OVW holds CSS dimensions before ovFitMsg's DPI conversion. Prefer the actual client after resize.
       var w = iw > 20 && (iw !== s.iw || Math.abs(iw - s.w) < 5) ? iw : s.w;
       var h = ih > 12 && (ih !== s.ih || Math.abs(ih - s.h) < 5) ? ih : s.h;
       var b = { k: kind, W: W, H: H, left: left, top: top, w: Math.ceil(w * z), h: Math.ceil(h * z), dpr: (window.devicePixelRatio || 1) / z };
-      if (kind === 'gs' && state.infoHeight > 0) {
+      if (kind === 'pp' || kind === 'chat') b.reserve = true;
+    if (kind === 'gs' && state.infoHeight > 0) {
         b.h = Math.ceil(state.infoHeight * z);
         b.reserve = true;
       }

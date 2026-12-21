@@ -208,7 +208,7 @@ namespace SeasonReview {
 
             // Only these event cards reserve the top strip. No scene/scoreboard lookup.
             private bool EventCard => Id is "goal" or "scorer" or "coin" or "subcard" or "lineup" or "othergoal";
-            private float EventTop => Id == "scorer" ? PpPx(ScorerTopInset) : Id == "othergoal" ? PpPx(78f) : EventCard ? Mathf.Max(PpPx(106f), 106f / PpPanelScale()) : 0f;
+            private float EventTop => Id == "scorer" ? Mathf.Max(PpPx(ScorerTopInset), 106f / PpPanelScale()) : Id == "othergoal" ? PpPx(78f) : EventCard ? Mathf.Max(PpPx(106f), 106f / PpPanelScale()) : 0f;
             private float LimitTop(float y, float room)
             {
                 float min = EventTop;
@@ -541,7 +541,7 @@ namespace SeasonReview {
                     float h = (Folded ? P4FoldedH(view) : view.FixedH + view.ListHeight) * _scale;
                     float maxLeft = Mathf.Max(0f, Screen.width / PpPanelScale() - view.Width * _scale);
                     float left = Mathf.Clamp(PosX, 0f, Mathf.Max(0f, Screen.width / PpPanelScale() - view.Width * _scale));   // pp-right-v1 (jacob 12-16 '오른쪽으로 안가'): whole screen, not the left half
-                    float top = Mathf.Clamp(PosY, Pp4Top(), Mathf.Max(Pp4Top(), Screen.height / PpPanelScale() - 6f / PpPanelScale() - h));   // pp-drag-low-v1 (jacob 12-15 '채팅창만큼 내리고싶은데'): drag down to the screen bottom
+                    float top = Mathf.Clamp(PosY, Pp4Top(), Mathf.Max(Pp4Top(), Screen.height / PpPanelScale() - Pp4Bottom() - h));   // Keep even a saved low position above FM's player strip.
                     if (_x < 0f && AutoMinX > left) left = Mathf.Min(AutoMinX, maxLeft);   // pp-clear-v1: default place steps right of FM's own left tiles
                     if (_x >= 0f) _x = left;
                     if (_y >= 0f) _y = top;

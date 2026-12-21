@@ -518,12 +518,13 @@
     // A hubx placeholder is replaced in place. Its target stays live and the
     // fallback is still meaningful when the simulation has no result.
     const stake = one(src, '.hx-stk');
-    const gap = !P.cup && P.me && P.op && P.gap != null && Number.isFinite(P.gap);
+    const before=P.me && +P.me.played===0;
+    const gap = !before && !P.cup && P.me && P.op && P.gap != null && Number.isFinite(P.gap);
     const statement = P.cup ? g.stage || g.comp || '컵 경기' :
-      gap ? P.gap === 0 ? '승점 동률' : '승점 ' + P.gap + '점 ' + (+P.me.points > +P.op.points ? '앞섬' : '뒤짐') :
+      before ? '개막 전' : gap ? P.gap === 0 ? '승점 동률' : '승점 ' + P.gap + '점 ' + (+P.me.points > +P.op.points ? '앞섬' : '뒤짐') :
       '순위 자료 부족';
     const hint = P.cup ? '리그 승점에 반영되지 않아요.' : P.old ? '저장된 순위표 기준' :
-      gap ? '경기 전 두 팀의 승점 차' : '순위표가 확인되면 두 팀의 승점을 비교해요.';
+      before ? '리그 첫 경기 후 비교해요.' : gap ? '경기 전 두 팀의 승점 차' : '순위표가 확인되면 두 팀의 승점을 비교해요.';
     const fallback = div('mt-impact', node('b','',statement), node('small','',hint));
     zone.append(div('mt-stake', key('경기 결과의 영향'), stake, one(src, '.hx-swing'), fallback));
     return [line, zone];

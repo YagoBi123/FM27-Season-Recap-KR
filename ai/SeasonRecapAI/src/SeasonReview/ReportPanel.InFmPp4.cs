@@ -27,7 +27,7 @@ namespace SeasonReview
         private bool _ppBuiltFour;
         private static float Pp4Unit() => Mathf.Max(PpPx(1f), 1f / PpPanelScale());
         private static float Pp4Top() => Mathf.Max(PpPx(110f), 106f / PpPanelScale());
-        private static float Pp4Bottom() => Mathf.Max(PpPx(170f), 126f / PpPanelScale());
+        private static float Pp4Bottom() => Mathf.Max(PpPx(170f), Screen.height * .25f / PpPanelScale());
         private static float Pp4Room() => Mathf.Min(Screen.height * .55f / PpPanelScale(),
             Screen.height / PpPanelScale() - Pp4Top() - Pp4Bottom());
 

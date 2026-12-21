@@ -248,8 +248,7 @@
     if (OV || !d || !d.next || !d.next[0]) return; var g = d.next[0], day = String(d.gameDate || '').slice(0, 10);
     if (!day || String(g.date || '').slice(0, 10) !== day) return;
     var lm = d.liveMatch && d.liveMatch.match, key = (Y.careerKey ? Y.careerKey(d, 'mdp') + '.' : 'yagobi.mdp.' + (d.club || '') + '|') + g.date + '|' + g.opp; if (lsGet(key)) return;
-    // md-ft-v1 (QA 12-05, two matches in a row: the programme came back after full time, over the post-match summary that
-    // then took Esc): it is a pre-match screen only. Once today's match has kicked off or finished it never comes.
+    // Never open a pregame programme after kickoff.
     var lmd = d.lastMatch, ours = function (m) { return !!m && (String(m.date || '').slice(0, 10) === day || ((m.home === g.opp || m.away === g.opp) && !m.date)); },
       played = (lm && (lm.live || ((lm.done || (lm.minute || 0) > 0) && ours(lm)))) || (lmd && lmd.done && String(lmd.date || '').slice(0, 10) === day);
     if (played) { lsSet(key, 'ko'); return; }
@@ -260,6 +259,7 @@
     if ((Y.popBusy && Y.popBusy()) || document.querySelector('.tw-ov, .celebrate, .modal.on, .diag-ov, #ysk-settle, .wn-ov, .bmp, #md-prog, #pl-ov, .pms, .celebrate .pm-bar, #ysk-settle .pm-bar')) return;   // try again next tick · pop-gate-v1
     lsSet(key, '1');
     var on = Y.popOn ? Y.popOn('program') : true;
+    if(on && !tempoFast() && !Y.autoPop(d))return Y.noteOut('📜','오늘 경기',g.opp+'전 · 매치센터에서 보기','game');
     if (!on || tempoFast()) { var sk = stake(d, g), n = records(d, g).length; try { Y.toast('📜', '오늘 경기 · vs ' + g.opp + (sk ? ' · ' + sk.txt : ''), n ? '🎯 걸린 기록 ' + n + '개' : '', false); } catch (e) { } return; }
     if (big) try { localStorage.setItem('yagobi.bm.' + (d.club || '') + '|' + big.g.date + '|' + big.g.opp, '1'); } catch (e) { }
     M.program(d);

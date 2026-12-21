@@ -167,7 +167,9 @@
     const toggle=(k,title,on)=>'<button type="button" data-layer="'+k+'" aria-pressed="'+on+'">'+title+'</button>';
     const choices=all.some(a=>a.x!=null)?toggle('n','슈팅',mode==='n')+toggle('x','xG',mode==='x'):'';
     const field=slot.querySelector('.s642-map');
-    if (!all.length && !ctx.positions.length && !ctx.totals.some(count)) {
+    // Keep the live handover and diagnostics. Past totals already appear in team stats.
+    const pending=ctx.until>Date.now(), mismatch=Object.values(ctx.rejected).some(count);
+    if (!all.length && !ctx.positions.length && !pending && !mismatch) {
       field.hidden=true;
       slot.classList.add('s642-no-map');
       return;

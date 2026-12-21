@@ -1,15 +1,4 @@
-/* Yagobi — 편의성 묶음 (mod-qol.js), next major. Loaded with the other small helpers once a save is read (not in the
-   mini window or the panel over FM).
-   🔔 알림함   : every notice (toast) and 비서 line that flashed by, kept per save (last 50). The 3줄 브리핑 of the last
-                 match sits on top, so one place answers "뭐가 바뀌었지?". Visiting a screen marks its notices read.
-                 During a live match notices are only collected, nothing is drawn.
-   ◀ ▶ 이동   : back / forward between Yagobi screens (tab too): buttons by the club name, Alt+← / Alt+→, mouse side
-                 buttons, a long press (or right click) on ◀ lists the last screens.
-   📌 내 카드  : up to 4 small number cards pinned on top of 대시보드 (picked from 12 kinds), per save.
-   🌙 오늘 한 판: when FM closes, one summary of this sitting (dates, matches, rank, coins, highlights, 할 일). The next
-                 launch shows "지난번 여기까지" once under the briefing.
-   It also loads, only when needed: mod-sched.js (🧾 경기 전 점검표 · 🗓 시즌 달력) and mod-gloss.js (📖 숫자 설명 풍선).
-   Reads only what Yagobi already reads; nothing is sent to FM. */
+/* 알림함 · 이동 기록 · 내 카드 · 지난 세션 요약. 알림은 세이브당 최근 50개까지 보관. */
 (function () {
   'use strict';
   var Y = window.YG; if (!Y || Y.mods.qol) return;
@@ -108,16 +97,26 @@
     var chips = !L.length ? '' : '<div class="yq-chips"><button type="button" data-yqfil="all" class="' + (alFil === 'all' ? 'on' : '') + '">전체 ' + L.length + '</button>'
       + ['pl', 'ach', 'co', 'fw', 'etc'].filter(function (k) { return cnt[k]; }).map(function (k) { return '<button type="button" data-yqfil="' + k + '" class="' + (alFil === k ? 'on' : '') + '">' + KIND[k][0] + ' ' + KIND[k][1] + ' ' + cnt[k] + '</button>'; }).join('') + '</div>';
     var h = '<div class="yq-hd"><b>알림함</b><small>안 읽음 ' + unread() + ' · 이 세이브 · 최근 50개</small><span class="sp"></span><button type="button" class="yq-sm" data-yqread>모두 읽음</button><button type="button" class="yq-x" data-yqclose aria-label="닫기">✕</button></div>';
-    // al-one-v1 (UI redo 공통 틀): three groups, each thing once — 지금 처리 (red rows of the 감독 체크리스트) · 다음 경기 전 (the same rows as
-    //   홈's '확인할 것', Y.checkRows) · 읽어볼 소식 (the kept notices below). The first two are worked out now, not stored.
     var G = Y.checkRows ? Y.checkRows(d, Infinity) : null, gNow = G ? G.now : [], gPre = G ? G.pre.filter(function (r) { return !(r.ic && gNow.some(function (n) { return n.ic === r.ic; })); }) : [];
+    const grouped=new Map();
+    for (const r of gPre) {
+      const key=r.n && r.reason ? [r.lv,r.go,r.reason.replace(/^FM 선발 · /,'')].join('|') : r;
+      if (!grouped.has(key)) grouped.set(key,[]);
+      grouped.get(key).push(r);
+    }
+    gPre=Array.from(grouped.values());
     if (Y.gx7Slot) h += Y.gx7Slot('inboxCounters', [gNow.length, gPre.length],
       '<div class="yq-sec">지금 처리 ' + gNow.length + ' · 다음 경기 전 ' + gPre.length + '</div>');
     h += chips + '<div class="yq-body">';
     if (alFil !== 'all') { gNow = []; gPre = []; }
     var gGo = function (ic) { return ic === '📨' ? '' : /🩹|💪|🟨|🟥|🚑|🚪|⏱️|🔋|🪫/.test(ic) ? 'squad' : 'desk'; };   // go-same-v1 (Fable 12-12): same room as the 홈 chip
     if (gNow.length) h += '<div class="yq-sec yq-gn">지금 처리 ' + gNow.length + '</div>' + gNow.map(function (r) { var g = gGo(r.ic); return '<button type="button" class="yq-it yq-g" data-yqgo="' + g + '"><i>' + esc(r.ic) + '</i><span><b>' + esc(r.t) + '</b></span>' + (g ? '<em>' + esc(menuName(g)) + ' →</em>' : '') + '</button>'; }).join('');
-    if (gPre.length) h += '<div class="yq-sec yq-gp">다음 경기 전 ' + gPre.length + '</div>' + gPre.map(function (r) { return '<button type="button" class="yq-it yq-g" data-yqgo="' + esc(r.go || '') + '"><i class="yq-dot lv-' + esc(r.lv) + '"></i><span><b>' + esc(r.t) + '</b></span>' + (r.go ? '<em>' + esc(r.gn) + ' →</em>' : '') + '</button>'; }).join('');
+    const alertRow=function (r) { return '<button type="button" class="yq-it yq-g" data-yqgo="' + esc(r.go || '') + '"><i class="yq-dot lv-' + esc(r.lv) + '"></i><span><b>' + esc(r.t) + '</b></span>' + (r.go ? '<em>' + esc(r.gn) + ' →</em>' : '') + '</button>'; };
+    if (gPre.length) h += '<div class="yq-sec yq-gp">다음 경기 전 ' + gPre.length + '</div>' + gPre.map(list=>{
+      if (list.length===1) return alertRow(list[0]);
+      const r=list[0], title=r.reason.replace(/^FM 선발 · /,'').replace('실전 감각 낮음','경기 감각 낮음');
+      return '<details><summary class="yq-it yq-g"><i class="yq-dot lv-'+esc(r.lv)+'"></i><span><b>'+esc(title)+' '+list.length+'명</b></span><em>명단 ▾</em></summary>'+list.map(alertRow).join('')+'</details>';
+    }).join('');
     if ((gNow.length || gPre.length) && (B || L.length)) h += '<div class="yq-sec yq-gr">읽어볼 소식</div>';
     if (B && alFil === 'all') {
       var r = B.res || {};

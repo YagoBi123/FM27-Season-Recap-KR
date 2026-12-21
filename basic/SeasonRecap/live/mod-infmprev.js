@@ -160,7 +160,7 @@
       info: [330, 210, 'tr'], note: [330, 160, 'tr'], cap: [330, 160, 'bc'],
       mcard: [330, 160, 'tr'], notice: [330, 160, 'tr'], goal: [540, 155, 'tc'],
       coin: [330,160,'tr'], scorer: [470, 175, 'tl'], subcard: [380, 140, 'tr'], othergoal: [460, 132, 'tc'],
-      ht: [368, 338, 'tr'], ft: [650, 300, 'tc'], recap: [620, 300, 'tc'],
+      ht: [368, 160, 'tr'], ft: [650, 300, 'tc'], recap: [620, 300, 'tc'],
       lineup: [520, 332, 'tr'], pktrack: [516, 155, 'tc'], flow: [330, 160, 'tr']
     })[id];
   }
@@ -186,12 +186,12 @@
     }
     const notice = (p.kinds || []).find(k => Object.hasOwn(kinds,k)) || 'rec';
     const cards = {
-      ht: ['전반 종료', 'BIR  1–0  QPR', '슈팅  8–3', '점유율  56–44%'],
+      ht: ['전반 종료', 'BIR  1–0  QPR', 'xG  1.28–0.68', '최고  선수 I  8.1'],
       ft: ['경기 종료', 'BIR  2–1  QPR', '오늘의 선수  ·  선수 I', '다음 경기  ·  LEE'],
       recap: ['시즌 결산', '버밍엄  2–1  QPR', '전반  1–0', '오늘의 선수  ·  선수 I'],
       goal: ['골 때만', '선수 I · 36′', '도움  선수 F'],
       coin: ['후원',p.chip === false ? '' : '🪙 1,573 코인',p.cards === false ? '' : '팬 후원  +30 코인'],
-      scorer: ['골 직후', '선수 I  ·  9번', p.season === false ? '버밍엄' : '시즌 7골  3도움'],
+      scorer: ['골 직후', '선수 I  ·  9번', p.season === false ? '버밍엄' : '오늘 1골 · 슈팅 1회 · xG 0.17'],
       note: ['', '선수 A · 100경기', '버밍엄 소속 출전'],
       cap: ['', '왼쪽이 열렸어요', '측면을 노려봐요'],
       notice: ['알림 때', '선수 B · ' + kinds[notice], {inj:'발목 부상',trf:'영입 완료',rec:'리그 100경기',con:'계약 기간 2년'}[notice]],
@@ -203,6 +203,7 @@
       flow: ['15분마다', '15–30′  슈팅 4–1', '점유율 56%']
     };
     const [when, ...details] = cards[id];
+    if(id==='scorer' && !ghost && p.season!==false && rows>3 && width>138) details.push('팀 1위  Stansfield  22골');
     const name = short ? ({othergoal:'타 구장', pktrack:'PK', notice:'알림', mcard:'경기',subcard:'교체'}[id] || labels[id]) : labels[id];
     const hint = short ? ({flow:'15분', subcard:'교체 시', scorer:'직후', notice:'발생 시', othergoal:'골', goal:'골 때', mcard:'시작 전'}[id] || when) : when;
     if (ghost && width < 59) return row(tag(name));
@@ -212,8 +213,6 @@
       (ghost ? '' : details.slice(0, rows - 1).map(v => row(cell(v))).join(''));
   }
 
-  // Keep the selected card at its match anchor. Other moments share slots in FM;
-  // move their translucent labels to the nearest free space in this overview.
   function fit(rect, used, W, H, inset) {
     const gap = W < 435 ? 2 : 5;
     const xs = [rect.x, gap, W - rect.w - gap], ys = [rect.y, inset, H - rect.h - gap];
@@ -247,7 +246,7 @@
         pp: (p.rows === 11 ? '선발 11명' : '교체 포함 16명') + (p.sort === 'rat' ? ' · 평점순' : ' · 포지션순') + (p.cond ? ' · 체력 표시' : ''),
         notice: (p.kinds || []).filter(k => Object.hasOwn(kinds,k)).map(k => kinds[k]).join(' · '),
         cap: p.mode === 'pin' ? '다음 말까지 고정' : '15초 뒤 닫힘',
-        goal: '실제 표시 ' + ([5,7,10].includes(p.hold) ? p.hold : 7) + '초',
+        goal: cfg.pieces.scorer?.on ? '우리 골 2.5초 → 득점 카드' : '단독 ' + ([5,7,10].includes(p.hold) ? p.hold : 7) + '초',
         scorer: p.season === false ? '시즌 기록 숨김' : '시즌 골 · 도움 표시',
         subcard: p.theirs ? '양 팀 교체 표시' : '우리 팀 교체만 표시',
         othergoal: p.all ? '모든 경기' : '순위 경쟁 팀만 표시',
@@ -294,9 +293,7 @@
       const ghost = temporary && !picked && !playing;
       const isBar = id === 'bar', cover = isBar && bar.fmBoard === 'cover';
       let [dw,dh,place] = measures(id,p);
-      // The editor seeds a dummy "tc" for pieces without a position control.
       const seeded = p.place === 'tc' && ['subcard','lineup','flow'].includes(id);
-      // R7 ignores legacy scorer.place. Match ReportPanel.InFmGoal's top-left default.
       if (id === 'scorer') place = ['tl','tc','tr','bl'].includes(p.place7) ? p.place7 : 'tl';
       else if (!seeded && id !== 'ht' && places.includes(p.place)) place = p.place;
       if (place === 'tr' && on('pp') && (pcs.pp.place || 'tr') === 'tr' && ['info','bar','goal'].includes(id)) place = 'tc';
@@ -311,14 +308,13 @@
       const head = moved[id] && !cover ? 14 : 0;
       const beside = place === 'tr' && id !== 'pp' && !isBar && on('pp') && used.find(r => r.id === 'pp');
       const x = cover ? 5 : place === 'tl' ? 18*s : place === 'bl' ? 24*s : beside ? beside.x - w - 6 : place === 'tr' ? W - w - 20*s : (W-w)/2;
-      let y = bottom ? H - h - (place === 'bl' ? 144 : 120)*s : (id === 'pp' ? 190 : 106)*s;
+      let y = bottom ? H - h - (id === 'pp' ? H/4 : (place === 'bl' ? 144 : 120)*s) : (id === 'pp' ? 190 : 106)*s;
       if (summary) y = id === 'ht' ? 150*s : id === 'ft' ? H*.22 + 6*s : (H-h)/2;
       else if (cover) y = 18*s;
-      else if (id === 'scorer' && !bottom) y = 78*s;
+      else if (id === 'scorer' && !bottom) y = 112*s;
       else if (!isBar && place === 'tc' && barBottom) y = Math.max(150*s, barBottom + 6 + head);
       const inset = (place === 'tc' && !isBar && barBottom ? barBottom : 0) + head + 5;
       const base = { id, x:bound(x,5,W-w-5), y:bound(y,inset,H-h-5), w,h,head };
-      // Up to nine event labels can compete for the same space in a narrow preview.
       const mini = { ...base, w:40, h:pad+14 };
       const r = fit(base,used,W,H,inset) ||
         (ghost && (fit(mini,used,W,H,inset) || fit(mini,used,W,H,head+3) ||
@@ -342,7 +338,7 @@
     const events = ['goal','scorer','pktrack','othergoal','subcard','flow','lineup','notice','mcard','coin'];
     if (summary) add(selected);
     else if (playing) {
-      add('goal',true); add('scorer',true); add('cap');
+      add(on('goal') && (!on('scorer') || state.until - Date.now() > 2500) ? 'goal' : 'scorer',true); add('cap');
     } else {
       if (events.includes(selected)) add(selected,true);
       for (const id of ['info','cap','note']) add(id);
@@ -356,7 +352,7 @@
       panel.querySelector('.ifp-foot').innerHTML = '<span style="color:#a4abb4;margin:0">지금 FM 안 그리기가 꺼져 있어요</span>';
       return;
     }
-    const [title, desc] = playing ? ['골 장면', on('goal') || on('scorer') ? '3초 미리보기' : '켜진 득점 카드가 없어요'] :
+    const [title, desc] = playing ? ['골 장면', on('goal') || on('scorer') ? '5초 미리보기' : '켜진 득점 카드가 없어요'] :
       caption(state,active,!own);
     panel.querySelector('.ifp-foot').innerHTML = b(title) + text(desc) +
       (!tiny && !playing && !selected && active ? text('반투명은 순간 카드') : '');
@@ -385,7 +381,7 @@
     const state = {host, panel, until:0, timer:0, collapsed:false};
     const fold = host.closest('details');
     function stop() {
-      clearTimeout(state.timer);
+      clearTimeout(state.timer); clearTimeout(state.handoff);
       state.until = 0;
     }
     if (fold) fold.addEventListener('toggle', () => { if (!fold.open) stop(); });
@@ -397,8 +393,9 @@
       const wasPlaying = state.until > Date.now();
       stop();
       if (!wasPlaying) {
-        state.until = Date.now() + 3000;
-        state.timer = setTimeout(() => { stop(); if (panel.isConnected) paint(state); }, 3000);
+        state.until = Date.now() + 5000;
+        state.timer = setTimeout(() => { stop(); if (panel.isConnected) paint(state); }, 5000);
+        state.handoff = setTimeout(() => { if (panel.isConnected) paint(state); }, 2500);
       }
       paint(state);
     };

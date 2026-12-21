@@ -43,7 +43,7 @@ namespace SeasonReview
             public readonly VisualElement[] Cells = new VisualElement[6];
             public readonly List<object> Events = new(20);
             public int PageIndex, ScreenW, ScreenH;
-            public bool Open, MouseDown, Parked, HadPp, Pending, GearHidden;
+            public bool Open, MouseDown, Parked, HadPp, AtBreak, Pending, GearHidden;
             public float K, U, X, Y, Width, Height;
             public long Session;
         }
@@ -377,6 +377,9 @@ namespace SeasonReview
             if (q != null && !q.Parked && _ppVisible) PlaceQuick(q);
         }
 
+        private static bool QuickBreak() => LiveMatch.CardNow is { } card &&
+            (IsHalfTimePeriod(card.Period) || IsFullTimePeriod(card.Period));
+
         private void PlaceQuick(QuickView q)
         {
             float sw = q.ScreenW / q.K, sh = q.ScreenH / q.K;
@@ -384,6 +387,12 @@ namespace SeasonReview
             float w = (q.Open ? 322 : QuickClosedW) * q.U, h = (q.Open ? 282 : 37) * q.U;
             float x = Mathf.Clamp(_mvQuick.PosX, gap, sw - gap - w);
             float y = Mathf.Clamp(_mvQuick.PosY, top, sh - gap - h);
+            q.AtBreak = QuickBreak();
+            if (q.AtBreak && !q.Open)
+            {
+                x = Mathf.Clamp(sw * .66f, gap, sw - gap - w);
+                y = gap;
+            }
             q.HadPp = _ppVisible && _ppBuiltFour;
             if (q.HadPp)
             {
@@ -448,7 +457,7 @@ namespace SeasonReview
             bool hide = !q.Open && !_mvQuick.QuickHeld && unchecked(Environment.TickCount - _gearSeenAt) < 1500;
             if (hide != q.GearHidden) { q.GearHidden = hide; P4Show(q.Box, !hide); }
             if (hide) return;
-            if (q.HadPp != (_ppVisible && _ppBuiltFour)) PlaceQuick(q);
+            if (q.HadPp != (_ppVisible && _ppBuiltFour) || q.AtBreak != QuickBreak()) PlaceQuick(q);
             if (!q.Open && !_mvQuick.QuickHeld) return;
             bool down = IsDown(VkLButton);
             if (_mvQuick.QuickHeld) _mvQuick.TrackQuick(this, q, down);
