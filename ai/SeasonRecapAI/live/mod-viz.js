@@ -25,6 +25,7 @@
    before loading this file), 'vizg' = { <season>: [goals] } (kept whole, ~20 bytes a goal). Writes nothing to FM. */
 (function () {
   'use strict';
+  if (typeof window === 'undefined') return;
   var Y = window.YG; if (!Y || Y.mods.viz) return;
   var esc = Y.esc;
   var KEEP = 60, NEAR = 0.02, HOLD = 3000, STEP = 1000, TICK = 300, MIN2D = 1200;
@@ -38,6 +39,14 @@
     try { Y.saveJson(key(d, 'viz'), S); Y.saveJson(key(d, 'vizi'), ids); } catch (e) { }
   }
   var MEM = { k: '', S: null };
+  // Another dashboard may finish filing the same match first. Drop only
+  // this career's memo; the next read uses the regular validated JSON path.
+  if (typeof window.addEventListener === 'function') window.addEventListener('storage', e => {
+    if (MEM.k && (e.key === null || e.key === MEM.k)) {
+      MEM.S = null;
+      MEM.changed = true;
+    }
+  });
   function get(d) { var k = key(d, 'viz'); if (MEM.k !== k || !MEM.S) { MEM.k = k; MEM.S = load(d); } return MEM.S; }
   function rec(d, id) { var S = get(d); return S.m[id] || null; }
   function minOf(t) { var m = /^(\d+)/.exec(String(t || '')); return m ? +m[1] + (/:/.test(String(t)) ? 1 : 0) : null; }
@@ -240,8 +249,53 @@
       gcRun:v.gcRun,hs:v.hs,as:v.as,hShots:v.hShots,aShots:v.aShots};
     // A later read may fill in links or phases without changing either line-up.
     const stamp=JSON.stringify([key(d,'viz'),meta,v.raw]);
-    if (file.last===stamp) return;
+    // An unchanged payload needs re-filing only if a different window
+    // removed this record. Do not replace a newer play or keep writing at capacity.
+    const changed=MEM.changed;
+    MEM.changed=false;
+    if (file.last===stamp && (!changed || rec(d,id))) return;
     if (putFm(d,v.raw,meta)) file.last=stamp;
+  }
+  // An incoming snapshot can be shorter than the one already filed. Validate
+  // each side independently; never splice individual zones from two reads.
+  function shotSample(rows,total) {
+    if (!Array.isArray(rows) || !rows.length || rows.length > 13) return null;
+    let seen=0, sum=0, xg=0;
+    for (const row of rows) {
+      if (!Array.isArray(row)) return null;
+      const [i,n,x]=row;
+      if (!Number.isInteger(i) || i<1 || i>13 || (seen & (1<<i)) ||
+          !Number.isSafeInteger(n) || n<0) return null;
+      seen |= 1<<i;
+      sum += n;
+      if (n && Number.isFinite(x) && x>=0 && x<=n) xg++;
+    }
+    if (!Number.isSafeInteger(sum)) return null;
+    if (total!=null && (sum>total || (rows.length===13 && sum<total))) return {rejected:sum};
+    return sum || total===0 ? {rows,sum,xg} : null;
+  }
+  function keepShots(r,prev) {
+    const latest=r.shots, old=prev?.shots;
+    if (!latest && !old) return;
+    const result={};
+    for (const k of ['us','op']) {
+      const total=(k==='us')===r.home ? r.hShots : r.aShots;
+      const a=shotSample(latest?.[k],total), b=shotSample(old?.[k],total);
+      const reason=k+'Rejected';
+      if (!a?.rows && !b?.rows) {
+        result[k]=[];
+        const n=a?.rejected ?? latest?.[reason] ?? b?.rejected ?? old?.[reason];
+        if (Number.isSafeInteger(n) && n>=0 && Number.isSafeInteger(total) && total!==n) result[reason]=n;
+        continue;
+      }
+      // A complete grid has priority. With only partial answers use the
+      // largest verified coverage, keeping known xG on an equal count.
+      const earlier=b?.rows && (!a?.rows || (b.rows.length===13 && a.rows.length<13) ||
+        (a.rows.length<13 && b.sum>a.sum) || (b.sum===a.sum &&
+         (b.rows.length>a.rows.length || (b.rows.length===a.rows.length && b.xg>a.xg))));
+      result[k]=(earlier?b:a).rows;
+    }
+    r.shots=result;
   }
   function putFm(d, raw, meta) {
     var lm = d && d.liveMatch && d.liveMatch.match;
@@ -256,11 +310,10 @@
     }
     if (!r) return false;
     for (const k of ['gcRun','hs','as','hShots','aShots']) if (meta[k]!=null) r[k]=meta[k];
-    if (prev?.shots && r.gcRun) {
-      const current=r.shots||{};
-      r.shots={};
-      for(const k of ['us','op']) r.shots[k]=current[k]?.length?current[k]:prev.shots[k]||[];
-    }
+    // A date and a score alone cannot identify one play after a reload.
+    const same=prev?.gcRun && prev.club===meta.club && prev.home===meta.home && prev.opp===meta.opp ? prev : null;
+    if (same) for (const k of ['hs','as','hShots','aShots']) if (r[k]==null && same[k]!=null) r[k]=same[k];
+    keepShots(r,same);
     return put(d, meta.id, r);
   }
 

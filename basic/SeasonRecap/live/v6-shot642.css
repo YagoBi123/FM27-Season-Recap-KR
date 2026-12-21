@@ -170,14 +170,25 @@ body.v6 .match642 .md-deck>.s642>.s642-none{grid-area:1/1/-1/-1}
   body.v6 .match642 .md-deck .s642-map{grid-template-columns:minmax(0,1fr)}
 }
 
-.s642 .s642-summary{
-  display:flex;flex-direction:column;justify-content:center;gap:.75em;flex:1;padding:1em 7%;min-height:7em;
-  background:linear-gradient(110deg,rgb(var(--side)/.11),rgb(var(--side)/.035));border-radius:.48em;color:var(--s-muted)
+.s642 .s642-team.s642-brief{flex:0 0 auto;gap:.36em}
+.s642 .s642-gap,.s642 .s642-rate{
+  display:flex;align-items:center;gap:.65em;flex-wrap:wrap;color:var(--s-muted);font-size:var(--s-font)
 }
-.s642 .s642-summary div{display:flex;align-items:baseline;justify-content:space-between}
-.s642 .s642-summary strong{color:var(--label);font-size:1.75em}
-.s642 .s642-summary i{display:block;height:.65em;border-radius:.4em;background:#354353}
-.s642 .s642-summary i i{background:var(--label)}
+.s642 .s642-gap{
+  padding:.55em .75em;justify-content:space-between;background:rgb(var(--side)/.08);border-radius:5px
+}
+.s642 .s642-gap button{
+  font:inherit;font-weight:700;cursor:pointer;background:#19232d;border:1px solid #65717e;
+  border-radius:5px;color:var(--s-yellow);padding:.24em .6em
+}
+.s642 .s642-gap button:hover,.s642 .s642-gap button:focus-visible{background:#344354;color:white}
+.s642 .s642-rate strong{color:var(--label)}
+.s642 .s642-rate i{display:block;flex:1;height:.42em;border-radius:.4em;background:#354353}
+.s642 .s642-rate i i{background:var(--label)}
+.s642 .s642-foot:empty{display:none}
+.s642 .s642-map:has(.s642-brief) .s642-side{flex-wrap:wrap}
+.s642 .s642-map:has(.s642-brief+.s642-brief) .s642-team{margin-block:auto}
+body.v6 .match642 .md-deck .md-intervals:has(>.md-period:nth-child(7)){grid-template-columns:repeat(4,minmax(0,1fr))}
 .s642 .s642-count{font-size:var(--s-font);color:var(--s-muted)}
 .s642 .s642-field>.s642-count{position:absolute;bottom:.34em;right:.4em;padding:.22em .45em;border-radius:.24em;background:#0e1822e8;pointer-events:none}
 
@@ -200,5 +211,38 @@ body.v6 .match642 .md-deck>.s642>.s642-none{grid-area:1/1/-1/-1}
   }
   body.v6 .match642 .md-deck:has(>.md-graphics:empty) .s642-row{padding:.55em .9em}
   body.v6 .match642 .md-deck:has(>.md-graphics:empty) .s642-side{flex-wrap:wrap}
-  body.v6 .match642 .md-deck:has(>.md-graphics:empty) .s642-summary{min-height:0}
+}
+
+/* With totals only, let the report fill the space previously occupied by two empty pitches. */
+@media(min-width:1141px){
+  body.v6 .match642 .md-report .md-deck:has(.s642-brief+.s642-brief):has(>.md-graphics:not(:empty)){
+    grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto minmax(0,1fr) minmax(151px,26%)
+  }
+  body.v6 .match642 .md-report .md-deck:has(.s642-brief+.s642-brief):has(>.md-graphics:not(:empty)) .s642-map{
+    grid-area:1/1/2/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1.2em
+  }
+  body.v6 .match642 .md-deck:has(.s642-brief+.s642-brief) .s642-h{grid-column:1/-1}
+  body.v6 .match642 .md-report .md-deck:has(.s642-brief+.s642-brief)>.md-graphics:not(:empty){grid-area:2/1/3/-1}
+  body.v6 .match642 .md-report .md-deck:has(.s642-brief+.s642-brief):has(>.md-graphics:not(:empty)) .s642-goals{grid-area:3/1/4/2}
+  body.v6 .match642 .md-report .md-deck:has(.s642-brief+.s642-brief)>.md-panel{grid-area:3/2/4/-1}
+  body.v6 .match642 .md-report .md-deck:has(.s642-brief+.s642-brief):has(>.md-graphics:not(:empty)):not(:has(>.md-panel)) .s642-goals,
+  body.v6 .match642 .md-report .md-deck:has(.s642-brief+.s642-brief):has(.s642-no-goals)>.md-panel{grid-column:1/-1}
+  body.v6 .match642 .md-report .md-deck:has(.s642-brief+.s642-brief):has(.s642-no-goals):not(:has(>.md-panel))>.md-graphics:not(:empty){grid-row:2/-1}
+  body.v6 .match642 .md-report .md-deck:has(.s642-brief+.s642-brief):has(.md-graphics:empty){grid-template-rows:auto minmax(0,1fr)}
+}
+
+body.v6 .match642 .md-game>.md-note:first-child{white-space:nowrap}
+/* One team has a pitch. Keep it in the upper row, above the clip list. */
+@media(min-width:1141px){
+  body.v6 .match642 .md-report .md-deck:has(.s642-brief):has(.s642-field):has(.md-graphics:not(:empty)):not(:has(.s642-no-goals)){
+    grid-template-columns:minmax(0,51fr) minmax(0,49fr)
+  }
+  body.v6 .match642 .md-report .md-deck:has(.s642-brief):has(.s642-field):has(.md-graphics:not(:empty)):not(:has(.s642-no-goals)) .s642-map{grid-area:1/1/2/2}
+  body.v6 .match642 .md-report .md-deck:has(.s642-brief):has(.s642-field):has(.md-graphics:not(:empty)) .s642-goals{grid-area:2/1/3/2}
+  body.v6 .match642 .md-report .md-deck:has(.s642-brief):has(.s642-field):not(:has(.s642-no-goals))>.md-panel{grid-area:2/2/3/-1}
+  body.v6 .match642 .md-report .md-deck:has(.s642-brief):has(.s642-field):not(:has(>.md-panel))>.md-graphics:not(:empty){grid-row:1/-1}
+}
+@media(max-width:1140px){
+  body.v6 .match642 .md-deck .s642-map:has(.s642-brief):has(.s642-field){grid-template-columns:minmax(0,1fr)}
+  body.v6 .match642 .md-deck .s642-map:has(.s642-brief) .s642-field{aspect-ratio:2.2}
 }

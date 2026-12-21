@@ -12,7 +12,7 @@ namespace SeasonReview
     /// reader on FM's main thread (PC probe round 3: all of it answers with no analysis screen open). Read only.
     /// The page gets it as "vizFm" (app.js vizFmTick → mod-viz putFm):
     ///   { id, date, home, away, weHome, hs, as, hShots?, aShots?, gcRun?, form, raw: { len, wid, us: { all, att, def: [[shirt, name, X, Y]], pass: [[shirt, name, X, Y, total, pct, [[partner, colour, size?]]]],
-    ///     thirds: [D, M, F] }, op: { same }, shots?: { us: [[zone, n, xg?]], op: [...] } } }   X/Y are FM's metres as given.
+    ///     thirds: [D, M, F] }, op: { same }, shots?: { us: [[zone, n, xg?]], op: [...], usRejected?: sum, opRejected?: sum } } }   X/Y are FM's metres as given.
     /// Never reflects FM's UI objects (the 12-07 probe that walked FMPassMapPanel crashed FM).
     /// </summary>
     internal static class VizFm
@@ -23,7 +23,11 @@ namespace SeasonReview
         private sealed record Zones(string Json, int Rows, long Total);
         private static Fixture _played, _reading;
         private static string _json, _maps;
+        // At most three immutable snapshots per side of this play. A late total
+        // may validate an earlier answer rather than the most recent or largest.
+        private static readonly List<Zones> HomeReads = new(3), AwayReads = new(3);
         private static Zones _home, _away;
+        private static long? _homeRejected, _awayRejected;
         private static int? _hShots, _aShots;
         // A partial response may contain only opponents, or only the shot grid.
         // Keep the strongest usable snapshot until all three report parts arrive.
@@ -87,8 +91,6 @@ namespace SeasonReview
                     // partial grid without resetting the retry budget or dropping the maps.
                     _hShots ??= homeShots;
                     _aShots ??= awayShots;
-                    _home = Choose(_home, null, _hShots);
-                    _away = Choose(_away, null, _aShots);
                     Refresh(next);
                     return;
                 }
@@ -96,7 +98,10 @@ namespace SeasonReview
                 _hShots = homeShots; _aShots = awayShots;
                 _json = _maps = null;
                 _mapParts = -1;
+                HomeReads.Clear();
+                AwayReads.Clear();
                 _home = _away = null;
+                _homeRejected = _awayRejected = null;
                 _complete = false;
                 _tries = 0;
                 _next = DateTime.MinValue;
@@ -201,8 +206,8 @@ namespace SeasonReview
                     {
                         _hShots ??= h;
                         _aShots ??= a;
-                        _home = Choose(_home, home, _hShots);
-                        _away = Choose(_away, away, _aShots);
+                        if (home != null) HomeReads.Add(home);
+                        if (away != null) AwayReads.Add(away);
                         // A zones-only retry has no position rows. Never erase a better
                         // map, or combine incompatible partial snapshots.
                         if (_maps == null || parts >= 0 && (_mapParts <= 0 || (parts & _mapParts) == _mapParts))
@@ -214,7 +219,9 @@ namespace SeasonReview
                         Refresh(f);
                         changed = _json != previous;
                         note = "LastFixture positions " + n + ", ShotMap home/away rows:sum/total " + Summary(home, _hShots) + " " + Summary(away, _aShots)
-                            + ", accepted rows " + (_home?.Rows ?? 0) + "/" + (_away?.Rows ?? 0) + ", attempt " + _tries;
+                            + ", accepted rows " + (_home?.Rows ?? 0) + "/" + (_away?.Rows ?? 0)
+                            + (_homeRejected.HasValue ? ", rejected home sum " + _homeRejected.Value : "")
+                            + (_awayRejected.HasValue ? ", rejected away sum " + _awayRejected.Value : "") + ", attempt " + _tries;
                     }
                 }
                 // LiveHub publishes under its own lock and reads VizFm.Json. Never invert that order.
@@ -248,8 +255,10 @@ namespace SeasonReview
         // a changed partial response after releasing the lock.
         private static void Refresh(Fixture f)
         {
+            _home = Choose(HomeReads, _hShots, out _homeRejected);
+            _away = Choose(AwayReads, _aShots, out _awayRejected);
             _complete = _mapParts == Ready && Complete(_home, _hShots) && Complete(_away, _aShots);
-            _json = _maps != null && (_mapParts >= 0 || _home != null || _away != null)
+            _json = _maps != null && (_mapParts >= 0 || _home != null || _away != null || _homeRejected.HasValue || _awayRejected.HasValue)
                 ? Pack(f, f.Home == f.Club, _maps) : null;
         }
 
@@ -257,11 +266,25 @@ namespace SeasonReview
         private static bool Complete(Zones z, int? total) => z != null && (z.Rows == ShotZones.Length || z.Total == total.GetValueOrDefault(-1));
         private static bool Valid(Zones z, int? total) => z != null && (z.Total > 0 || total == 0)
             && (!total.HasValue || (z.Total <= total.Value && (z.Rows < ShotZones.Length || z.Total == total.Value)));
-        private static Zones Choose(Zones old, Zones next, int? total)
+        private static Zones Choose(List<Zones> reads, int? total, out long? rejected)
         {
-            if (!Valid(old, total)) old = null;
-            if (!Valid(next, total)) return old;
-            return old == null || next.Total > old.Total || (next.Total == old.Total && next.Rows >= old.Rows) ? next : old;
+            Zones best = null;
+            rejected = null;
+            foreach (var z in reads)
+            {
+                if (!Valid(z, total))
+                {
+                    // An empty answer or a few zero rows do not prove a mismatch.
+                    if (total is int n && (z.Total > n || (z.Rows == ShotZones.Length && z.Total < n)))
+                        rejected = z.Total;
+                    continue;
+                }
+                if (best == null || z.Rows == ShotZones.Length ||
+                    (best.Rows < ShotZones.Length && (z.Total > best.Total || (z.Total == best.Total && z.Rows >= best.Rows))))
+                    best = z;
+            }
+            if (best != null) rejected = null;
+            return best;
         }
 
         // One compact, flat identity shared by the live and archived dashboards. Counts
@@ -276,9 +299,16 @@ namespace SeasonReview
               .Append(",\"hShots\":").Append(I(_hShots)).Append(",\"aShots\":").Append(I(_aShots));
             if (f.Run != null) sb.Append(",\"gcRun\":").Append(Q(f.Run));
             sb.Append(",\"form\":\"\",\"raw\":{").Append(maps);
-            if (_home != null || _away != null)
+            if (_home != null || _away != null || _homeRejected.HasValue || _awayRejected.HasValue)
+            {
                 sb.Append(",\"shots\":{\"us\":").Append((weHome ? _home : _away)?.Json ?? "[]")
-                  .Append(",\"op\":").Append((weHome ? _away : _home)?.Json ?? "[]").Append('}');
+                  .Append(",\"op\":").Append((weHome ? _away : _home)?.Json ?? "[]");
+                if ((weHome ? _homeRejected : _awayRejected) is long us)
+                    sb.Append(",\"usRejected\":").Append(us.ToString(CultureInfo.InvariantCulture));
+                if ((weHome ? _awayRejected : _homeRejected) is long op)
+                    sb.Append(",\"opRejected\":").Append(op.ToString(CultureInfo.InvariantCulture));
+                sb.Append('}');
+            }
             return sb.Append("}}").ToString();
         }
 

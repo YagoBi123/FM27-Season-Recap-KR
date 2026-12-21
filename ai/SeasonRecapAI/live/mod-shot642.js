@@ -49,7 +49,7 @@
     }
     // Finalise the denominators before scoring either map. Do not backfill one
     // side from a cached snapshot that already contradicts the other team's total.
-    const areas={us:[],op:[]};
+    const areas={us:[],op:[]}, rejected={};
     for(const x of sources) {
       if(!belongs(x)) continue;
       if(!count(totals[0]) && count(x.hShots)) totals[0]=x.hShots;
@@ -58,14 +58,20 @@
     for(const x of sources) {
       if(!belongs(x)) continue;
       for(const k of ['us','op']) {
-        const rows=byZone((x===cache?x.shots:x.raw?.shots)?.[k]);
+        const shots=x===cache?x.shots:x.raw?.shots;
+        const rows=byZone(shots?.[k]);
         const total=totals[(k==='us')===home?0:1];
         const n=sum(rows), length=rows.filter(Boolean).length;
-        if(!length || count(total) && (n>total || n<total && (length===13 || !n))) continue;
+        if(count(shots?.[k+'Rejected'])) rejected[k]??=shots[k+'Rejected'];
+        if(!length) continue;
+        if(count(total) && (n>total || n<total && (length===13 || !n))) {
+          if(length===13 || n>total) rejected[k]??=n;
+          continue;
+        }
         if(n>sum(areas[k]) || n===sum(areas[k]) && length>areas[k].filter(Boolean).length) areas[k]=rows;
       }
     }
-    return {areas,totals};
+    return {areas,totals,rejected};
   }
   const sum=a=>a.reduce((n,z)=>n+(z?.n||0),0);
   function byZone(raw){
@@ -92,7 +98,7 @@
     const plays=ctx.positions.filter(c=>c.home===h);
     const total=ctx.totals[h?0:1], on=stats.ShotsOnTarget, has=data.some(Boolean);
     const available=count(total) && total>0 && count(on) && on<=total;
-    const coverage=has ? '구역 '+sum(data)+(count(total)?'/'+total:'회') : count(total)&&total>0?'구역 미수신':'';
+    const coverage=has ? '구역 '+sum(data)+(count(total)?'/'+total:'회') : '';
     const detail=[coverage, plays.length?'골 위치 '+plays.length+'/'+(h?r.hs:r.as):''].filter(Boolean).join(' · ');
     const logo=Y.logoSrc((h?r.homeLogo:r.awayLogo)??arr(d.table).find(t=>t?.team===name)?.logo,name);
     const values=[count(total)?'슈팅 '+total:'',count(stats.ShotsOnTarget)?'유효 '+stats.ShotsOnTarget:'',
@@ -100,11 +106,16 @@
     const headline='<div class="s642-side">'+(logo?'<img src="'+e(logo)+'" alt="" onerror="this.hidden=true">':'')+
       '<b>'+e(name)+'</b><span>'+values.join(' · ')+'</span></div>';
     const info=detail?'<span class="s642-count">'+e(detail)+'</span>':'';
-    if(!has && !plays.length){
-      const pct=available?100*on/total:null;
-      return '<div class="s642-team '+key+'">'+headline+'<div class="s642-summary">'+
-        (available?'<div><b>유효 슈팅률</b><strong>'+Math.round(pct)+'%</strong></div><i><i style="width:'+pct+'%"></i></i>':'')+
-        (info || (total===0?'슈팅 없음':'위치 기록 미수신'))+'</div></div>';
+    let reason='';
+    if(!has){
+      const n=ctx.rejected[key];
+      const why=count(n) && count(total) && n!==total ? '구역 합계 '+n+'회와 전체 슈팅 '+total+'회가 다릅니다.' :
+        total===0?'슈팅이 없습니다.':r.fromLive && day(r.date)===day(d.gameDate)?'구역 기록을 기다리고 있습니다.':'구역별 슈팅 기록이 없습니다.';
+      const opened=plays.length && ctx.expanded.has(key);
+      const action=plays.length?'<button type="button" data-expand="'+key+'" aria-expanded="'+!!opened+'">골 위치 '+(opened?'접기':plays.length+'개 보기')+'</button>':'';
+      reason='<div class="s642-gap"><span>'+e(why)+'</span>'+action+'</div>';
+      if(!opened) return '<div class="s642-team '+key+' s642-brief">'+headline+reason+
+        (available?'<div class="s642-rate">유효 슈팅률 <strong>'+Math.round(100*on/total)+'%</strong><i><i style="width:'+100*on/total+'%"></i></i></div>':'')+'</div>';
     }
     const heat=!has?'':zones.map((zone,i)=>{
       if (!zone) return '';
@@ -124,18 +135,22 @@
       '<circle cx="340" cy="73.33" r="3" fill="#e2efeb"/><g fill="none" stroke="#ffda69" stroke-width="3.6">'+paths+'</g></svg>';
     const dots=plays.map(c=>'<button type="button" class="s642-dot" title="'+e(desc(c))+'" aria-label="'+e(desc(c))+'" data-s642="'+e(c.uid)+'" style="left:'+100*c.x+'%;top:'+200*c.y+'%">'+
       (count(c.shirtNo)&&c.shirtNo>0?c.shirtNo:'▶')+'</button>').join('');
-    return '<div class="s642-team '+key+'">'+headline+'<div class="s642-field">'+heat+pitch+dots+(has && (!count(total) || sum(data)===total)?'':info)+'</div></div>';
+    return '<div class="s642-team '+key+'">'+headline+reason+'<div class="s642-field">'+heat+pitch+dots+(!has || !count(total) || sum(data)===total?'':info)+'</div></div>';
   }
   function draw(slot,ctx){
     const {areas,clips}=ctx, mode=ctx.mode;
     ctx.positions=clips.map(c=>point(c)?c:c.measured?{...c,...c.measured,shirtNo:null}:c).filter(point);
-    const all=areas.us.concat(areas.op).filter(Boolean), goals=ctx.positions.length;
-    const trace=ctx.positions.some(c=>c.trace==='flight');
+    const plotted=ctx.positions.filter(c=>{
+      const k=c.home===ctx.home?'us':'op';
+      return areas[k].some(Boolean) || ctx.expanded.has(k);
+    });
+    const all=areas.us.concat(areas.op).filter(Boolean), goals=plotted.length;
+    const trace=plotted.some(c=>c.trace==='flight');
     const hi=Math.max(0,...all.map(a=>a[mode]||0));
     const toggle=(k,title,on)=>'<button type="button" data-layer="'+k+'" aria-pressed="'+on+'">'+title+'</button>';
     const choices=all.some(a=>a.x!=null)?toggle('n','슈팅',mode==='n')+toggle('x','xG',mode==='x'):'';
     const field=slot.querySelector('.s642-map');
-    if (!all.length && !goals && !ctx.totals.some(count)) {
+    if (!all.length && !ctx.positions.length && !ctx.totals.some(count)) {
       field.hidden=true;
       slot.classList.add('s642-no-map');
       return;
@@ -147,7 +162,7 @@
       '<div class="s642-foot">'+(all.length?'<span>'+ (mode==='n'?'구역별 슈팅':'구역별 xG')+
       (hi?' <i></i> '+(mode==='n'?hi+'회':hi<.01?'&lt;0.01':hi.toFixed(2)):'')+'</span>':'')+
       (goals?'<span class="s642-tip" title="실선은 마지막 단독 접촉, 점선은 공의 마지막 이동, 점만 있으면 골문 위치입니다. 실제 슈팅 시작점과 다를 수 있습니다.">● 2D 골'+(trace?' · 점선은 공 궤적':'')+' · 선택 시 재생</span>':'')+
-      (!map?'<span>팀 합계 기준 · 구역 데이터가 들어오면 지도로 표시됩니다.</span>':'')+'</div>';
+      '</div>';
     field.classList.toggle('s642-off',!ctx.visible);
     fit(field);
   }
@@ -302,16 +317,23 @@
     }
     slot._s642wait=0;
     const home=r.mineHome==null?r.home===d.club:!!r.mineHome;
-    const {areas,totals}=read(d,r,home);
+    const {areas,totals,rejected}=read(d,r,home);
     const prev=slot._s642;
     const same=prev && prev.d.career===d.career && prev.d.club===d.club && key(prev.r)===key(r) && prev.r.gcRun===r.gcRun;
     const mode=same && prev.mode==='x' && areas.us.concat(areas.op).some(a=>a?.x!=null)?'x':'n';
-    const ctx={d,r,home,old,id:++seq,areas,totals,clips:[],mode,visible:same?prev.visible:true};
+    const ctx={d,r,home,old,id:++seq,areas,totals,rejected,expanded:same?prev.expanded:new Set(),clips:[],mode,visible:same?prev.visible:true};
     slot._s642=ctx;
     slot.onclick=event=>{
-      const b=event.target.closest('button[data-layer],button[data-s642]');
+      const b=event.target.closest('button[data-layer],button[data-s642],button[data-expand]');
       if (!b) return;
       event.stopPropagation();
+      const key=b.dataset.expand;
+      if(key){
+        if(!ctx.expanded.delete(key)) {ctx.expanded.add(key);ctx.visible=true;}
+        draw(slot,ctx);
+        slot.querySelector('[data-expand="'+key+'"]')?.focus({preventScroll:true});
+        return;
+      }
       const layer=b.dataset.layer;
       if (!layer) return replay(slot,ctx,b.dataset.s642);
       if (layer==='goals') ctx.visible=!ctx.visible;
