@@ -8,6 +8,11 @@ namespace SeasonReview
         private bool _checkOnly, _checkVisible, _checkGap;
         private int _checkRewind;
         private string _checkRaw, _checkCandidate, _checkedCareer;
+        // chk-once-v1 (#332, 6.0.43: the check card kept coming back in FM): a reset (binding gap, rewind) used to
+        // show it again for the same save, over and over if FM flickers. Once per save per FM run, at most 3 in all.
+        private readonly Dictionary<string, int> _checkShown = new();
+        private int _checkShows;
+        private bool _checkCapLogged;
 
         private void ResetCareerCheck()
         {
@@ -52,6 +57,13 @@ namespace SeasonReview
                     _controller.HasAchievementToast || UpdateNotice.Checking)) return;
 
                 _checkedCareer = _checkCandidate;
+                if (_checkShows >= 3 || _checkShown.TryGetValue(_checkCandidate, out int seenAt) && seenAt == _checkRewind)
+                {
+                    if (!_checkCapLogged) { _checkCapLogged = true; Plugin.L.LogInfo("Career check: already shown for this save; not again."); }
+                    return;
+                }
+                _checkShown[_checkCandidate] = _checkRewind;
+                _checkShows++;
                 ShowCareerCheck();
             }
             catch (Exception e)
