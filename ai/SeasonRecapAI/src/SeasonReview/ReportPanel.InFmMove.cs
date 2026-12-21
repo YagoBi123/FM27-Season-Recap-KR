@@ -513,7 +513,7 @@ namespace SeasonReview {
                     float h = (Folded ? P4FoldedH(view) : view.FixedH + view.ListHeight) * _scale;
                     float maxLeft = Mathf.Max(0f, Screen.width / PpPanelScale() - view.Width * _scale);
                     float left = Mathf.Clamp(PosX, 0f, Mathf.Max(0f, Screen.width / PpPanelScale() - view.Width * _scale));   // pp-right-v1 (jacob 12-16 '오른쪽으로 안가'): whole screen, not the left half
-                    float top = Mathf.Clamp(PosY, Pp4Top(), Mathf.Max(Pp4Top(), Screen.height / PpPanelScale() - Pp4Bottom() - h));   // Keep even a saved low position above FM's player strip.
+                    float top = Mathf.Clamp(PosY, Pp4Top(), Mathf.Max(Pp4Top(), Screen.height / PpPanelScale() - PpPx(6f) - h));   // low-drag-v1 (jacob 12-22 "창 자체를 저 밑으로 못내려"): drag down to the screen's bottom edge; the first place still starts at the top.
                     if (_x < 0f && AutoMinX > left) left = Mathf.Min(AutoMinX, maxLeft);   // pp-clear-v1: default place steps right of FM's own left tiles
                     if (_x >= 0f) _x = left;
                     if (_y >= 0f) _y = top;

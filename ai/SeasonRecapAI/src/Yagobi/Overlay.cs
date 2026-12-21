@@ -829,8 +829,9 @@ namespace Yagobi
             y = Math.Max(area.Top, Math.Min(area.Bottom - size.Height, y));
             // v5.18.8 safe zone: never reach into the bottom quarter of the game screen (FM's commentary bar and our player strip).
             int safeBottom = area.Bottom - (int)(area.Height * 0.25);
-            // Chat stays above the player strip even after a drag. The small checklist can be placed freely.
-            if ((_place != "free" || Kind == "chat") && y + size.Height > safeBottom)
+            // low-drag-v1 (jacob 12-22 "창 자체를 저 밑으로 못내려" + "채팅도"): only the default places stay above the
+            // strip; a panel the user dragged (chat included) may sit anywhere down to the bottom edge.
+            if (_place != "free" && y + size.Height > safeBottom)
                 y = Math.Max(area.Top, safeBottom - size.Height);
             if (_place == "blu") y = Math.Max(area.Top, Math.Min(area.Bottom - bottom, safeBottom) - _raise - size.Height);   // ov-lay-v1: on top of the panel's top edge
             return new Rectangle(x, y, size.Width, shownHeight);
