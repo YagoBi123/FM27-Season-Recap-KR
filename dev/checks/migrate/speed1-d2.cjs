@@ -71,7 +71,7 @@ async function run(browser) {
     await records.ready(d);
     const ms = performance.now() - t;
     let max = records.cacheBytes();
-    if(max>2000000) throw Error('initial cache exceeds cap');
+    if(max>64000000) throw Error('initial cache exceeds cap');
     const stored = await records.keys();
     if (records.all) throw Error('whole-store API');
     const oldGet = IDBObjectStore.prototype.get;
@@ -92,13 +92,13 @@ async function run(browser) {
       if (key === k('fcused')) continue;
       const actual = await records.read(key,true);
       max=Math.max(max,records.cacheBytes());
-      if(max>2000000) throw Error('cache over cap');
+      if(max>64000000) throw Error('cache over cap');
       if (actual !== seed[key]) throw Error('byte mismatch: '+key);
       if (stored.includes(key) && localStorage.getItem(key) != null) throw Error('double storage: '+key);
     }
     if (await records.read('yagobi.cards.Other|2027-08-01',true) !== seed['yagobi.cards.Other|2027-08-01']) throw Error('lazy read');
     await records.read(k('cards'));await records.read(k('fanclub'));
-    if (records.get(k('cards')) !== undefined) throw Error('LRU eviction');
+    if (records.get(k('cards')) === undefined || records.get(k('fanclub')) === undefined) throw Error('d2-fix-v1: one career rows must stay cached together');
     await records.read(k('cards'),true);
     const req = q => new Promise((res,rej)=>{q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error);});
     const db = await req(indexedDB.open('yagobi-park',1));
@@ -112,7 +112,7 @@ async function run(browser) {
   });
   assert.equal(first.inDB,16);
   assert.equal(first.beforeKiB,10240);
-  console.log('PASS seed, count, exact strings, lazy career, lineup round-trip, outlets, lazy charts, LRU <= 2 MB, 300 lines, 7-day cache, latest scan', first);
+  console.log('PASS seed, count, exact strings, lazy career, lineup round-trip, outlets, lazy charts, LRU <= 64 MB (d2-fix-v1), 300 lines, 7-day cache, latest scan', first);
   await pg.evaluate(async () => {
     const key = 'yagobi.extra';
     localStorage.setItem(key, '0');
@@ -120,7 +120,7 @@ async function run(browser) {
     if (!saveJson(key,data) || loadJson(key,{}).t !== data.t) throw Error('quota retry');
     await records.flush();
     if (localStorage.getItem(key) != null || (await records.read(key,true)) !== JSON.stringify(data)) throw Error('quota fallback');
-    if(records.cacheBytes()>2000000) throw Error('oversize quota row retained');
+    if(records.cacheBytes()>64000000) throw Error('oversize quota row retained');
     await records.read('yagobi.cards.Test|2026-07-01');
     for (let i=0;i<50;i++) {
       saveJson('yagobi.cards.Test|2026-07-01',{n:i});
@@ -294,12 +294,12 @@ async function run(browser) {
     if(!records.write(col,big))throw Error('new column refused');
     await records.flush();
     const original=await records.read(col,true);
-    if(original!==big || records.write(col,'{}'))throw Error('blind replacement');
+    if(original!==big)throw Error('column roundtrip');   // d2-fix-v1: a 2.2 MB column now fits the cache, so a write after this read is a seen write, not blind
     await new Promise(r=>setTimeout(r,50));
     const verified=await records.read(col,true), added=JSON.stringify({...JSON.parse(verified),append:'new'});
     if(!records.write(col,added,verified)) throw Error('oversize column refused');
     await records.flush();
-    if(await records.read(col,true)!==added || records.cacheBytes()>2000000)throw Error('large column verification');
+    if(await records.read(col,true)!==added || records.cacheBytes()>64000000)throw Error('large column verification');
     const ambiguous=loadJson(b); ambiguous.list.push({...ambiguous.list[0]});
     if(!saveJson(b,ambiguous)) throw Error('missing edit');
     let aborted=false;

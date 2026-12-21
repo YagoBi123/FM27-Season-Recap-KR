@@ -5817,7 +5817,9 @@
   }
   // Serialized text only. This LRU includes chart fragments and negative entries.
   function recordLRU() {
-    var entries = new Map(), n = 0, max = 2000000;
+    // d2-fix-v1 (PC 12-22 03:07, Leyton save: cards 1.3 MB + fanclub 1.4 MB + matches 0.9 MB): a 2 MB cap could not hold one career's
+    //   live rows, so sync reads kept missing (empty 비서 photo/정보판, refused chat writes). Main keeps the career's rows; side windows less.
+    var entries = new Map(), n = 0, max = /[?&](overlay|mini)=1/.test(location.search) ? 24000000 : 64000000;
     function drop(k) {
       var v = entries.get(k);
       if (v) { n -= v.size; entries.delete(k); }
@@ -6426,7 +6428,9 @@
           }
           if (x.op === 'set') {
             await flush();
-            if (revisions.get(k) !== x.s.version || !write(k,x.s.text)) throw Error('outdated secondary window');
+            // d2-fix-v1: a side window that has read the row writes last-writer-wins, as localStorage did before D2 (the chat window
+            //   and main both write fanclub; the version check refused the chat and stopped it). Blind writes stay refused client-side.
+            if (!write(k,x.s.text)) throw Error('main write failed');
             await flush();
           }
           reply.s = get(k); reply.v = revisions.get(k);
