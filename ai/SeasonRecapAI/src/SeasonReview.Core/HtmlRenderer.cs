@@ -108,6 +108,8 @@ namespace SeasonReview
             try { html.Append(ClubThemeStyles()); } catch (Exception) { /* the classic colours stay */ }
             WriteRoutes(html);
             if (review.Length > 0) html.AppendLine(ReviewStyles);
+            var venue = RecapStage.Automatic ? RecapStage.FromDivision(_doc.Data?.Division) : null;
+            if (venue is RecapStage.Scrap or RecapStage.Office) html.AppendLine(RecapStageStyles);
             foreach (var (picture, number) in _pictures)
             {
                 // Browsers drop a CSS picture of more than about 2 MB: big photos go in shrunk.
@@ -122,6 +124,7 @@ namespace SeasonReview
                     .Append(";base64,").Append(Convert.ToBase64String(bytes)).AppendLine("')}");
             }
             html.Append("</style></head><body");
+            if (venue is RecapStage.Scrap or RecapStage.Office) html.Append(" data-recap-stage='").Append(venue).Append("'");
             if (_interactive && !string.IsNullOrEmpty(_doc.KeysHint)) html.Append(" data-keys=\"").Append(E(_doc.KeysHint)).Append('"');
             html.AppendLine(">").Append(body);
             if (_interactive)

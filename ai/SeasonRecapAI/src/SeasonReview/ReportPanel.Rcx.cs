@@ -286,6 +286,7 @@ namespace SeasonReview
 
         private void A3Archive(VisualElement page)
         {
+            A3CareerStage(page);
             AddPastSeasons(page, Rx.Doc, false);
         }
 
@@ -316,6 +317,7 @@ namespace SeasonReview
             // Details stay inside the current stage. Never expose the projected rail.
             Rx = RecapRcx.For(model, _recapStrings);
             if (Rx == null) return false;
+            _a3Venue = RecapStage.Automatic ? RecapStage.FromDivision(Rx.Data.Division) ?? RecapStage.Digital : null;
             _pageIndex = 0;
             _rxRoute = RxNavigate;
             _rxRoot = new VisualElement();

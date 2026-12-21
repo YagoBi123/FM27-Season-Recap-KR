@@ -593,12 +593,13 @@
       }).join('') + '</tbody></table></div></section>';
   }
   var activeYear;
-  function yearbook(d) {
+  function yearbook(d, stage) {
     var rows = yearRows(d);
     if (!rows.length) return '<div class="cyr-note">시즌 정보가 들어오면 커리어 연감이 열려요.</div>';
     var id = String(d.career || d.club || ''), sel = activeYear && activeYear.id === id ? rows.findIndex(function (s) { return s.id === activeYear.season; }) : -1;
     if (sel < 0) sel = Math.max(0,rows.length - (rows[rows.length-1].open ? 2 : 1));
-    activeYear = {id:id,season:rows[sel].id,rows:rows};
+    activeYear = {id:id,season:rows[sel].id,rows:rows,stage:stage};
+    if (stage) stage(rows[sel].division);
     if (rows.length > 4) requestAnimationFrame(function () {
       var view = document.getElementById('view-trophy'), wrap = view && view.querySelector('.cyr-wrap');
       if (view && view._yagobiSame) return;   // Fable M-1: an unchanged page keeps the user's scroll
@@ -618,6 +619,7 @@
     var i = Number(b.dataset.yrpick), rows = activeYear.rows;
     if (!rows[i]) return;
     activeYear.season = rows[i].id;
+    if (activeYear.stage) activeYear.stage(rows[i].division);
     wrap.querySelector('.cyr-title span').textContent = rows[i].club;
     wrap.querySelector('.cyr-grid').innerHTML = yearGrid(rows,i);
     var current = wrap.querySelector('.cyr-chart [aria-pressed=true]') || wrap.querySelector('[data-yropen]');

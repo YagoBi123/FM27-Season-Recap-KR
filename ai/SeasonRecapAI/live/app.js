@@ -8545,7 +8545,7 @@
   }
   function seasonPages(run, failed) {
     return pane('seasonpages', function () { return {
-      capsuleKept, matchOnNow, modPiece, loadReport,
+      recapStage, recapMaterial, capsuleKept, matchOnNow, modPiece, loadReport,
       $, CARD_T, aiOn, bestXi, bxiData, bxiHtml, cardGroupOf, cardHtml, cardsAll, careerKey, cleanName, clvUniq,
       deckAll, deckBuild, deckId, deckTitle, diagNote, dkMonths, engFxOn, engMgrOn, engPlinth, esc, faceHtml,
       fjMomSeason, formLabel, goalShare, gradeInfo, gradeSignings, growReportCard, jerseyBack, lastName, loadJson,
@@ -16482,6 +16482,53 @@
     return '<span class="' + (cls || 'tr-pic') + '"><img src="/img/trophy/' + encodeURIComponent(name) + '" alt="" onerror="this.parentNode.classList.add(\'noimg\');this.remove()"><i>🏆</i></span>';
   }
   function seasonSortKey(s) { var m = String(s || '').match(/\d{4}/); return m ? +m[0] : 0; }
+  // Only use the division recorded in the selected season. "승격" is a result, not a new stage.
+  function recapVenue(division) {
+    if (!division || typeof division !== 'string' || division.length > 200) return '';
+    let key = division.toLowerCase().replace(/[\s.·_-]/g,'');
+    const tier = key.match(/(?:^|[^0-9])([1-9][0-9]?)부(?:리그)?(?:$|[()])/);
+    if (tier) return +tier[1] >= 4 ? 'scrap' : +tier[1] >= 2 ? 'office' : 'digital';
+    key = key.replace(/^(?:잉글랜드|잉글리시|english)?(?:스카이벳|스카이베트|skybet|vanarama|바나라마|efl)?/,'');
+    if (/^(?:리그투|leaguetwo|내셔널리그|내셔널리그북부|내셔널리그남부|내셔널리그노스|내셔널리그사우스|nationalleague|nationalleaguenorth|nationalleaguesouth|k4리그|k4league|세리에d|seried|regionalliga|레기오날리가|segundafederación)$/.test(key)) return 'scrap';
+    if (/^(?:챔피언십|챔피언쉽|championship|리그원|leagueone|k리그2|kleague2|k3리그|k3league|j2리그|j2league|j3리그|j3league|2분데스리가|2bundesliga|3liga|3리가|세리에b|serieb|세리에c|seriec|리그되|ligue2|championnatnational|세군다디비시온|laliga2|segundadivisión|primerafederación|eerstedivisie)$/.test(key)) return 'office';
+    if (/^(?:프리미어리그|premierleague|epl|k리그1|kleague1|j1리그|j1league|분데스리가|bundesliga|세리에a|seriea|리그앙|ligue1|라리가|laliga|eredivisie|에레디비시|mls|scottishpremiership|스코티시프리미어십|primeiraliga)$/.test(key)) return 'digital';
+    return '';
+  }
+  function recapMaterial(division, d) {
+    const stage = division && !(state.recapDigital ?? d?.recapDigital) && recapVenue(division);
+    if (stage === 'scrap') return {stage,back:'#362219',surface:'#221e1b',edge:'#af8157',pin:'#d95835'};
+    if (stage === 'office') return {stage,back:'#37281d',surface:'#152d29',edge:'#ae9669',pin:'#d1b67a'};
+    return null;
+  }
+  function recapStage(v, division, d) {
+    const stage = recapMaterial(division,d)?.stage;
+    if (stage === 'scrap' || stage === 'office') v.dataset.recapStage = stage;
+    else v.removeAttribute('data-recap-stage');
+  }
+  function recapYearStage(division) {
+    const view = $('view-trophy');
+    if (view) recapStage(view, division, state.data);
+  }
+  let lastRecapTrail;
+  function recapTrail(d) {
+    if (state.recapDigital ?? d.recapDigital) return '';
+    const rows = Array.isArray(d.careerSeasons) && d.careerSeasons.length ? d.careerSeasons : d.seasonLines;
+    const key = [d.career,d.club,d.season,d.division,d.pastOff,rows?.length].join('|');
+    if (lastRecapTrail?.key === key && lastRecapTrail.rows === rows) return lastRecapTrail.html;
+    const year = s => seasonSortKey(s) || (/^\d{2}[/-]\d{2}$/.test(s) ? 2000 + parseInt(s,10) : 0);
+    const end = year(d.season), steps = [], names = {scrap:'스크랩',office:'사무실',digital:'디지털'};
+    const history = (Array.isArray(rows) ? rows : []).filter(r=>r?.division && !r.current && !(d.pastOff && r.pre) &&
+      year(r.season) && year(r.season) < end);
+    history.sort((a,b)=>year(a.season)-year(b.season));
+    for (const r of history.concat(d)) {
+      const name = names[recapVenue(r.division)];
+      if (name && name !== steps[steps.length-1]) steps.push(name);
+    }
+    const path = steps.join(' → ');
+    const html = path ? '<div class="recap-trail" title="'+path+'"><b>지나온 무대</b> '+path+'</div>' : '';
+    lastRecapTrail = {key,rows,html};
+    return html;
+  }
   function trophyRoomView(d) {
     var rooms = d.trophyRooms || [], i = Math.min(state.trophyRoom || 0, Math.max(0, rooms.length - 1));
     return rooms[i] || (d.trophies ? { label: '전체', heading: d.club, total: d.trophyTotal || 0, shelves: (d.trophies || []).map(function (s) { return { name: s.name, wins: s.seasons.map(function (y) { return { season: y, club: d.club }; }) }; }), medals: [] } : null);
@@ -16513,7 +16560,10 @@
     const tab = tabs.some(([k]) => k === state.trTab) ? state.trTab : 'room';
     var trTabs = state.trTab === 'wall' ? '' : '<div class="segs ch-tabs">' + tabs.map(([k,title]) =>
       '<button type="button" data-trtab="' + k + '" class="' + (k === tab ? 'on' : '') + '">' + title + '</button>').join('') + '</div>';
-    if (tab === 'year') { setView(v, trTabs + modPiece('chron','yearbook',[d])); return; }
+    const careerView = state.trTab !== 'wall' && ['room','year','chron','book','legend'].includes(tab);
+    recapStage(v, careerView && d.division, d);
+    if (careerView) trTabs += recapTrail(d);
+    if (tab === 'year') { setView(v, trTabs + modPiece('chron','yearbook',[d,recapYearStage])); return; }
     if (state.trTab === 'wall') { setView(v, trTabs + modPiece('wall', 'html', [d])); return; }
     if (state.trTab === 'book') { setView(v, trTabs + modPiece('book', 'html', [d])); return; }
     if (state.trTab === 'kits' && v6On()) { setView(v, trTabs + modPiece('desk10', 'balls', [d]) + modPiece('desk8', 'kits', [d])); return; }   /* desk10-v1 ㉕ 기념 매치볼 */   // desk8-v1 ⑫: 시즌별 유니폼 보관실

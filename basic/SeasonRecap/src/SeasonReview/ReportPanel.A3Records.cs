@@ -74,6 +74,7 @@ namespace SeasonReview
                 {
                     if (trophies.Length == 0) return;
                     var card = RxCard(p, "트로피 진열대", 0f, Rx.Doc.Season);
+                    A3StageCard(card, true);
                     var row = RxLine(card);
                     foreach (var t in trophies.Take(A3Columns >= 3 ? 3 : 2))
                     {

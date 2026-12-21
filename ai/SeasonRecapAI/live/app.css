@@ -13163,3 +13163,67 @@ html[data-yg-set="g"] {
 #view-tactic .card:has(>.yes:only-child){
  box-sizing:border-box;inline-size:min(100%,var(--notice-width,396px));margin-inline:auto
 }
+
+
+/* Season stages are surfaces, never an app theme. No changes to the table or card geometry. */
+:is(#view-review,#view-trophy)[data-recap-stage=scrap] {
+ --venue-back:radial-gradient(ellipse at 20% 28%,#e0a77166 0 1px,transparent 1.6px) 0 0/7px 9px,
+  radial-gradient(ellipse at 64% 54%,#4c291b72 0 1px,transparent 1.8px) 0 0/9px 6px,
+  repeating-linear-gradient(115deg,#a36944 0 2px,#955c3c 3px,#976041 5px);
+ --venue-edge:#856549;--venue-rim:#4b3524;--venue-radius:2px;
+ --venue-paper:repeating-linear-gradient(173deg,#68452806 0 1px,transparent 1px 4px);
+ --venue-pin:radial-gradient(circle at 34% 29%,#ffd1a4 0 10%,#bf3e27 23%,#7b2317 72%);
+}
+:is(#view-review,#view-trophy)[data-recap-stage=office] {
+ --venue-back:repeating-linear-gradient(0deg,#21160d30 0 1px,transparent 1px 6px),
+  repeating-linear-gradient(178deg,#7e5134 0 4px,#875939 5px,#724b32 8px,#926644 13px);
+ --venue-edge:#a38959;--venue-rim:#b89e6c;--venue-radius:5px;
+ --venue-paper:linear-gradient(117deg,#ffffff06,transparent 53%);
+ --venue-pin:linear-gradient(#f8e1a3,#9c743f 64%,#efd6a0);
+}
+#view-review[data-recap-stage=scrap] .da-home {
+ --da-bg:#e2d5b9;--da-card:#f9f2df;--da-text:#27211c;--da-dim:#584c3f;--da-edge:#bfad8e;
+ --da-gold:#893421;--da-win:#14563d;--da-loss:#8a2a20;--da-tint:#efddbf;--da-soft:#ebe1cc;
+}
+#view-review[data-recap-stage=office] .da-home {
+ --da-bg:#132927;--da-card:#192f2d;--da-text:#fbf5e6;--da-dim:#c3d3ca;--da-edge:#49645e;
+ --da-gold:#f7d9a0;--da-win:#90e1bf;--da-loss:#ffa995;--da-tint:#344843;--da-soft:#253e39;
+}
+#view-review[data-recap-stage] .da-home {
+ background:var(--venue-back);color:var(--da-text);
+}
+#view-review[data-recap-stage] .da-home :is(.da-box,.da-kpi>div) {
+ border-color:var(--venue-edge);border-radius:var(--venue-radius);background-image:var(--venue-paper);
+ box-shadow:0 2px 3px #21170d52;
+}
+#view-review[data-recap-stage] .da-home .da-box>header {
+ background:linear-gradient(transparent calc(100% - 1px),var(--venue-edge));color:var(--da-text);
+}
+#view-review[data-recap-stage] .da-home .da-box>header>b:before {
+ background:var(--venue-pin);border-radius:50%;width:.55em;height:.55em;box-shadow:1px 2px 2px #30150757;
+}
+#view-review[data-recap-stage=office] .da-home .da-box>header>b:before {border-radius:1px;width:.32em;height:1em}
+#view-review[data-recap-stage=scrap] .da-home .da-box>header {box-shadow:inset 0 2px var(--venue-rim),inset 0 4px #f9f2df,inset 0 5px var(--venue-edge)}
+#view-review[data-recap-stage=scrap] .da-home .yb-emblem,
+#view-trophy[data-recap-stage=scrap] :is(.tr-crest,.tro-pic,.face.has) {
+ outline:2px solid #fffcf2;box-shadow:2px 3px 3px #38200e70;transform:rotate(-3deg);border-radius:1px;
+}
+#view-trophy .recap-trail {
+ font-size:14px;line-height:1.65;margin:0 0 12px;color:var(--ink);white-space:nowrap;overflow:auto;
+}
+#view-trophy .recap-trail b {margin-inline-end:.9em}
+#view-trophy[data-recap-stage] :is(.cabinet,.cyr-grid,.tr-stats,.tr-years,.ch-grid,.lg-grid) {
+ background:var(--venue-back)!important;
+}
+#view-trophy[data-recap-stage] :is(.card,.cyr-card,.tr-stat,.cabinet,.tr-year) {
+ border-color:var(--venue-edge)!important;border-radius:var(--venue-radius);
+ box-shadow:inset 0 2px var(--venue-rim),0 2px 3px #21170d4a;
+}
+#view-trophy[data-recap-stage] :is(.cyr-card,.tr-stat) {background:var(--venue-paper),var(--panel)}
+#view-trophy[data-recap-stage] :is(.tr-hero,.ch-hero,.lg-hero) {
+ background:var(--venue-paper),linear-gradient(100deg,#1b2524 25%,#1b2524bf),var(--venue-back)!important;
+}
+#view-trophy[data-recap-stage] :is(.tr-hero,.ch-hero,.lg-hero) :is(h2,p,b,.tr-kick,.tr-total span) {color:#fff5de!important}
+#view-trophy[data-recap-stage=scrap] :is(.cyr-card,.tr-stat,.tr-hero) {
+ background-image:radial-gradient(circle at 8px 8px,#bf3e27 2px,#74281b 3px,transparent 4px),var(--venue-paper);
+}

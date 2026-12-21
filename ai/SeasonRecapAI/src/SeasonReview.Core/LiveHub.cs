@@ -1432,6 +1432,7 @@ namespace SeasonReview
         {
             public long version;
             public string source, updated, gameDate, phase, club, season, division, color, mod, nation;
+            public bool recapDigital;
             /// <summary>Which save this is (career name and start), so Yagobi keeps each save's own notes.</summary>
             public string career;
             public bool seasonComplete, readyForFinalReview, hasCrest, hasLeagueLogo;
@@ -1887,6 +1888,7 @@ namespace SeasonReview
                 source = source,
                 mod = LivePublished.ModVersion,
                 updated = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture),
+                recapDigital = !RecapStage.Automatic,
                 gameDate = Day(d.Date),
                 club = d.Club,
                 season = d.Season,

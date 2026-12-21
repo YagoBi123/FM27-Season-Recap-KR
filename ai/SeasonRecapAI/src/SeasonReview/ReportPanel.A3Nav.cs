@@ -207,6 +207,7 @@ namespace SeasonReview
                         RxButton(tabs, RxDetailTitle(tab), () => A3ShowPane(3, tab.Id), i == target);
                     }
                     var selected = _model.Tabs[target];
+                    if (selected.Id == "career") A3CareerStage(page);
                     if (_sideNav) AddDensePage(page, selected);
                     else AddPageContent(page, selected, false);
                 }

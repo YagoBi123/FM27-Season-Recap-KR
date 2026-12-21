@@ -6,7 +6,12 @@ namespace SeasonReview
         {
             switch (index)
             {
-                case 0: A3Home(host); break;
+                case 0:
+                    A3Board(host);
+                    _a3CoverStage = A3HasStage;
+                    try { A3Home(host); }
+                    finally { _a3CoverStage = false; }
+                    break;
                 case 1: A3League(host); break;
                 case 2: A3Players(host); break;
                 case 3: A3Market(host); break;
