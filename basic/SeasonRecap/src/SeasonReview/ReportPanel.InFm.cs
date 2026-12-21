@@ -56,7 +56,7 @@ namespace SeasonReview
             return m.StartsWith("00:00", StringComparison.Ordinal) && p.Length > 0 && p.IndexOf("First", StringComparison.OrdinalIgnoreCase) < 0;
         }
 
-        private bool AnyInFmActive() => _quick != null || _igOn || _infoOn || _scorerOn || _ppOn || _recapOn || _setsOn || IsInFmPushChannelOn() || CountInFmDocs() > 0;
+        private bool AnyInFmActive() => _quick != null || _igOn || DeskEnabled || _scorerOn || _ppOn || _recapOn || _setsOn || IsInFmPushChannelOn() || CountInFmDocs() > 0;
         private int CountInFmDocs() => (_quick != null ? 1 : 0) + (_igObject != null ? 1 : 0) + (_infoObject != null ? 1 : 0) +
             (_scorerObject != null ? 1 : 0) + (_ppObject != null ? 1 : 0) + (_ipObject != null ? 1 : 0) +
             (_pkObject != null ? 1 : 0) + (_subObject != null ? 1 : 0) + (_moObject != null ? 1 : 0);

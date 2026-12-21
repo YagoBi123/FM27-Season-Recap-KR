@@ -40,7 +40,7 @@
       '<g fill="none" stroke="#a1b8ac" opacity=".45"><path d="M39 12h412v140H39zM245 12v140M39 43h56v78H39M451 43h-56v78h56M39 63h23v38H39M451 63h-23v38h23"/><circle cx="245" cy="82" r="26"/></g>'+
       [[70,84],[128,51],[142,104],[113,127],[107,22],[193,69],[203,122],[231,39],[226,88],[259,130],[281,71],[422,74],[363,41],[353,120],[351,75],[379,137],[324,51],[294,96],[306,133],[260,59],[272,111],[217,114]].map((p,i)=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4" fill="'+(i<11?'#e5b95e':'#d6dfdf')+'" stroke="#17221f"/>').join('')+
       '<circle cx="226" cy="88" r="7" fill="none" stroke="#f2b134"/><circle cx="234" cy="85" r="2" fill="#fff"/>'+
-      (fm?'<rect x="2" y="2" width="486" height="160" fill="none" stroke="#eab146" stroke-width="2"/><rect x="14" y="130" width="462" height="23" fill="#151918"/><text x="23" y="146" fill="#d5dfd7" font-size="11">FM 선수 줄</text><path d="M106 141h348" stroke="#435749" stroke-width="11" stroke-dasharray="26 6"/>'+marker(365,16,'선수 기록 판')+marker(245,16,'정보판')+marker(245,56,'비서 자막'):marker(367,114,'팬 채팅'))+
+      (fm?'<rect x="2" y="2" width="486" height="160" fill="none" stroke="#eab146" stroke-width="2"/><rect x="14" y="130" width="462" height="23" fill="#151918"/><text x="23" y="146" fill="#d5dfd7" font-size="11">FM 선수 줄</text><path d="M106 141h348" stroke="#435749" stroke-width="11" stroke-dasharray="26 6"/>'+marker(365,16,'경기 기록')+marker(245,16,'정보판')+marker(245,56,'비서 자막'):marker(367,114,'팬 채팅'))+
       '<rect x="12" y="10" width="69" height="20" fill="#111915"/><text x="22" y="24" fill="#d0dbd3" font-size="11">배치 예시</text></svg>';
   }
   function section(el) { return el && el.closest('[data-sv-owner]'); }
@@ -122,7 +122,7 @@
     title.innerHTML='<div><div class="sv-kicker"></div><h2 tabindex="-1"></h2><p></p></div><button class="sv-btn" data-sv-reset hidden>'+icon('reset')+'추천값으로 되돌리기</button>';
     const home=document.createElement('div');home.className='sv-home';
     const hero=(k,tag,desc)=>'<button type="button" data-sv-go="'+k+'" class="sv-well sv-hero"><span class="sv-bar">'+icon(k)+'<strong>'+meta[k][0]+'</strong><span data-sv-status="'+k+'"></span></span>'+pitch(k==='fm')+'<span class="sv-blurb"><b>'+tag+'</b>'+desc+icon('arrow')+'</span></button>';
-    home.innerHTML='<div class="sv-duo">'+hero('web','팬들의 반응을 별도 창에 띄웁니다.','팬 채팅의 크기, 위치와 보이는 때를 바꿔요.')+hero('fm','FM 화면 안에 직접 표시합니다.','정보판, 비서 자막, 선수 기록과 득점 카드 등을 골라요.')+'</div><h3>자주 찾는 설정</h3><div class="sv-well sv-links"></div>';
+    home.innerHTML='<div class="sv-duo">'+hero('web','팬들의 반응을 별도 창에 띄웁니다.','팬 채팅의 크기, 위치와 보이는 때를 바꿔요.')+hero('fm','FM 화면 안에 직접 표시합니다.','정보판, 경기 기록, 비서 자막, 선수 기록과 득점 카드 등을 골라요.')+'</div><h3>자주 찾는 설정</h3><div class="sv-well sv-links"></div>';
     main.prepend(title,home);
     const api={ov,root,main,b,nav,q,home,title,icon,esc,hooks,basic,group:()=>current,go,jump,refresh,openResult:null};
     let current='home';
@@ -132,7 +132,7 @@
         ['noti','noti','경기 뒤 팝업','#st-pops','알림별로 보기'],
         ['screen','screen','화면 테마','#uiskPick','테마 선택'],
         ['basic','reset','자동 업데이트','[data-nsauto]',hooks.autoUpdOn()?'켬':'끔'],
-        ['fm','cap','정보판과 비서','#st-infmset','FM 안 그래픽'],
+        ['fm','cap','정보판 · 경기 기록 · 비서','#st-infmset','FM 안 그래픽'],
         ['ai','ai','AI 연결','[data-aisetup]','연결과 사용량'],
         ['basic','basic','FM과 앱 실행','[data-nsfm]','기본'],
         ['basic','right','단축키','[data-stkeys]','조정과 숨김'],
@@ -315,8 +315,9 @@
         // Route descriptors only. Do not fetch configuration, expand a panel or start polling to index it.
         const groups=[
           ['경기 중',{
-            info:'정보판|경기 기록 정보창 순위 흐름 다른 경기 골 이야기 카드 넘김 고정 골 순간 띠 퇴장 큰 순간만 보기',
-            cap:'비서 자막|비서자막 FM 안 비서 긴급 강조 cap.urgent',
+            board:'정보판 (가운데 위)|정보창 순위 흐름 다른 경기 골 이야기 카드 넘김 고정 골 순간 띠 퇴장 큰 순간만 보기',
+            info:'경기 기록 (오른쪽 위)|경기기록 xG 점유율 슈팅 유효 슛',
+            cap:'비서 자막|비서자막 FM 안 비서 자리 정보판 아래 채팅 안 따로 긴급 cap.where',
             pp:'선수 기록 판|열 순서 자리 체력 평점 포지션 pp cols'
           }],
           ['골 · 큰 순간',{
@@ -355,7 +356,7 @@
         const sw=one(x.t,'[data-ifs-pon="'+x.id+'"]');
         const on=one(x.t,'[data-ifs-master]');
         if(sw&&on)return (sw.checked?'선택함':'선택 안 함')+' · '+(ov.dataset.sv2Panel==='off'?'결산 창 꺼짐':on.checked?'FM 안 설정':'전체 꺼짐');
-        if(x.id==='cap')return '정보판 아래 · 긴급 강조';
+        if(x.id==='cap')return '정보판 아래 · 채팅 안 · 따로';
         if(x.id==='pp')return '표시할 열과 순서';
       }
       return x.desc;

@@ -1308,7 +1308,7 @@ namespace SeasonReview
                 _idleFontSample = now;
                 bool font = !_sysFontOk && !_idleFontStop && SystemFontSelected();
                 if ((!font && (_idleJitAt >= IdleJitMethods.Length || !(_igOn || _scorerOn))) ||
-                    !(_infoOn || _igOn || _scorerOn || _ppOn || IsInFmPushChannelOn()) ||
+                    !(DeskEnabled || _igOn || _scorerOn || _ppOn || IsInFmPushChannelOn()) ||
                     _kickBound || _kickPlayed || _fmFlowState is "Processing" or "Match" or "WarmUp" or "StepOntoThePitch" ||
                     LiveMatch.LiveNow || LiveMatch.MatchNow != null || LiveMatch.FullTimeNow != null ||
                     (KickWatch.Last != 0 && unchecked((uint)(Environment.TickCount - KickWatch.Last)) < 15000u) ||

@@ -112,10 +112,10 @@ namespace SeasonReview
                 on |= enabled;
                 failed |= enabled && broken;
             }
-            Piece(_igOn, _igBroken); Piece(_infoOn || _capOn, _infoBroken); Piece(_scorerOn, _scorerBroken);
+            Piece(_igOn, _igBroken); Piece(DeskEnabled, _infoBroken); Piece(_scorerOn, _scorerBroken);
             Piece(_ppOn, _ppBroken); Piece(_recapOn, _recapBroken); Piece(_monthOn, _moBroken);
             Piece(_subcardOn, _subBroken); Piece(_pktrackOn, _pkBroken);
-            Piece(_pushOn || _capOn || _noticeOn || _mcardOn || _infoOn, _ipBroken);
+            Piece(_pushOn || _capOn || _noticeOn || _mcardOn || _boardOn, _ipBroken);
             return failed ? "check.overlay.error" : on ? null : "check.overlay";
         }
     }

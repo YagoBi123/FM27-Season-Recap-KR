@@ -36,8 +36,9 @@
   // Grouping is presentation only. Config and preview lookups still use the stable piece IDs.
   var PIECE_GROUPS = [
     { title: '경기 중', items: [
-      { id: 'info', ic: '📊', t: '정보판', s: '경기 기록 · 순위 · 흐름 · 다른 경기 · 이야기가 번갈아 떠요. 누르면 고정돼요.', defOn: true, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
-      { id: 'cap', ic: '💬', t: '비서 자막', s: '정보판 아래에 한두 줄로 떠요. 정보판이 꺼지면 그 자리에 자막만 보여요.', defOn: false, pl: [] },
+      { id: 'board', ic: '📺', t: '정보판 (가운데 위)', s: '순위 · 흐름 · 다른 경기 · 이야기 · 기록을 번갈아 보여줘요. 누르면 고정돼요.', defOn: true, pl: [] },
+      { id: 'info', ic: '📊', t: '경기 기록 (오른쪽 위)', s: '두 팀의 xG · 점유율 · 슈팅 · 유효 슛을 보여줘요.', defOn: true, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
+      { id: 'cap', ic: '💬', t: '비서 자막', s: '정보판을 끄면 가운데 위에 자막만 떠요. 채팅 안을 고르면 팬 채팅이 보일 때만 나와요.', defOn: false, pl: [] },
       { id: 'pp', ic: '📋', t: '선수 기록 판', s: '우리 팀 선수 포지션 · 평점 · 체력 표', defOn: false, defPl: 'tr', pl: ['tr'] },
     ] },
     { title: '골 · 큰 순간', goals: true, items: [
@@ -339,12 +340,13 @@
 
   // infmset-fix-v1 (Fable FIX-3): only show a control where the DLL really uses it
   var CAN = { place: { info: 1, goal: 1, scorer: 1, notice: 1, mcard: 1 }, scale: { pp: 1, scorer: 1 }, alpha: { pp: 1 } };
-  var MOVERS = { info: 1, pp: 1, goal: 1, scorer: 1, subcard: 1, pktrack: 1 };
+  var MOVERS = { board: 1, info: 1, pp: 1, goal: 1, scorer: 1, subcard: 1, pktrack: 1 };
   var NEW_PIECES = ['subcard', 'pktrack'];
   var TXT_OFF = false, SIZES = {};
   function moverId(id) {
     if (MOVERS[id]) return id;
-    return {cap:'info',mcard:'push-tr',notice:'push-bl'}[id];
+    if (id === 'cap') return CFG.pieces.cap.where === 'chat' ? null : CFG.pieces.cap.where === 'solo' ? 'cap' : 'board';
+    return {mcard:'push-tr',notice:'push-bl'}[id];
   }
   function previewSizes() {
     var sizes = {};
@@ -450,8 +452,9 @@
     });
     setGoalTheirs(pcs, true);
     pcs.subcard.theirs = true;
-    pcs.info.gstrip = true; pcs.info.gsq = false;
-    pcs.info.table = true; pcs.info.rot = 8;
+    pcs.cap.where = 'board';
+    pcs.board.gstrip = true; pcs.board.gsq = false;
+    pcs.board.table = true; pcs.board.rot = 8;
     // ppmix-v1: default pp.cols matches mock order ('pos,card,ga,cond,rt'; body off by default, bench folded by default)
     pcs.pp.rows = 11; pcs.pp.sort = 'pos'; pcs.pp.cond = true; pcs.pp.bench = false; pcs.pp.cols = PP_DEF_COLS.slice();
     pcs.goal.hold = 7;
@@ -467,7 +470,7 @@
     w.forEach(function (x) { has[x.toLowerCase()] = 1; });
     base.on = !/^(0|off)$/i.test(w[0]);
     if (!on) return base;
-    PIECES.forEach(function (p) { base.pieces[p.id].on = p.id === 'info' || !!has[p.id]; });
+    PIECES.forEach(function (p) { base.pieces[p.id].on = p.defOn || !!has[p.id]; });
     // All piece words use the loop above. The add-ons have different defaults.
     setGoalTheirs(base.pieces, !has['-goaltheirs']);
     base.pieces.subcard.theirs = !has['-subtheirs'];
@@ -511,6 +514,10 @@
     if (typeof theirs === 'boolean') setGoalTheirs(base.pieces, theirs);
     PIECES.forEach(function (p) {
       var s = rp[p.id], d = base.pieces[p.id];
+      if (p.id === 'board') {
+        var old = rp.info || {};
+        s = Object.assign({ gstrip: old.gstrip, gsq: old.gsq, table: old.table, rot: old.rot }, s);
+      }
       if (!s || typeof s !== 'object') return;
       if (typeof s.on === 'boolean') d.on = s.on;
       if (p.pl.indexOf(s.place) >= 0 && p.id !== 'scorer') d.place = s.place;
@@ -518,7 +525,7 @@
       if (CAN.scale[p.id] && (s.scale === 90 || s.scale === 100 || s.scale === 115)) d.scale = s.scale;
       if (CAN.alpha[p.id] && (s.alpha === 1 || s.alpha === 2 || s.alpha === 3)) d.alpha = s.alpha;
       if (p.id === 'subcard' && typeof s.theirs === 'boolean') d.theirs = s.theirs;
-      else if (p.id === 'info') {
+      else if (p.id === 'board') {
         if (typeof s.gstrip === 'boolean') d.gstrip = s.gstrip;
         if (typeof s.gsq === 'boolean') d.gsq = s.gsq;
         if (typeof s.table === 'boolean') d.table = s.table;
@@ -535,6 +542,7 @@
         d.cond = d.cols.indexOf('cond') >= 0;
       } else if (p.id === 'goal' && (s.hold === 5 || s.hold === 7 || s.hold === 10)) d.hold = s.hold;
       else if (p.id === 'scorer' && typeof s.season === 'boolean') d.season = s.season;
+      if (p.id === 'cap' && /^(board|chat|solo)$/.test(s.where)) d.where = s.where;
       if (p.id === 'cap' && (s.urgent === 'on' || s.urgent === 'off')) d.urgent = s.urgent;   // urgent-off-v1
       else if (p.id === 'notice' && Array.isArray(s.kinds)) d.kinds = s.kinds.filter(function (x) { return typeof x === 'string'; });
     });
@@ -692,9 +700,10 @@
       pal = GOAL_LOOKS.find(function (look) { return look[0] === CFG.goallook; }) || pal;
     var bg = pal[2], bd = pal[3], tx = pal[4], dm = pal[5], ac = pal[6];
     var op = pcfg.alpha === 1 ? '0.78' : pcfg.alpha === 3 ? '1' : '0.91';
-    if (/^([a-g]|muk|bcast|sprint|folio|orbit)$/.test(pal[0]) && /^(scorer|pp|info|goal|cap)$/.test(pid)) op = '1';
+    if (/^([a-g]|muk|bcast|sprint|folio|orbit)$/.test(pal[0]) && /^(scorer|pp|board|info|goal|cap)$/.test(pid)) op = '1';
     var st = 'style="background:' + bg + ';border-color:' + bd + ';border-left-color:' + ac + ';color:' + tx + ';opacity:' + op + '"';
     if (NEW_PIECES.indexOf(pid) >= 0) return smallPreview(pid, st, ac, dm, pcfg);
+    if (pid === 'board') return '<div class="ifs-pv" ' + st + '><div class="ifs-pv-r"><span style="color:' + ac + '">61′</span><span>경기 흐름</span></div><div style="font-size:11.5px">최근 슈팅 3–1</div></div>';
     if (pid === 'info') return '<div class="ifs-pv" ' + st + '><div class="ifs-pv-r"><span style="background:' + ac + ';color:' + bg + ';padding:0 3px;border-radius:2px">61′</span><span>56–44%</span></div>'
       + '<div class="ifs-pv-b" style="background:linear-gradient(to right,' + previewTheme.home + ' 56%,' + previewTheme.away + ' 56%)"></div></div>';
     if (pid === 'pp') return '<div class="ifs-pv" ' + st + '><div class="ifs-pv-r"><span>ST 김민준</span><span style="color:' + ac + '">8.1</span></div><div class="ifs-pv-r" style="color:' + dm + '"><span>MC 박지훈</span><span>7.4</span></div></div>';
@@ -710,10 +719,10 @@
     if (meta.pl.length && CAN.place[meta.id]) parts.push(MOVED[meta.id] ? '내가 옮긴 자리' : (PL_LBL[pcfg.place] || pcfg.place));
     if (CAN.scale[meta.id]) parts.push(pcfg.scale + '%');
     if (CAN.alpha[meta.id]) parts.push(pcfg.alpha === 1 ? '연하게' : pcfg.alpha === 3 ? '진하게' : '보통');
-    if (meta.id === 'info') parts.push(pcfg.gsq ? '큰 순간만' : pcfg.rot + '초마다');
+    if (meta.id === 'board') parts.push(pcfg.gsq ? '큰 순간만' : pcfg.rot + '초마다');
     else if (meta.id === 'pp') parts.push((pcfg.sort === 'rat' ? '평점순' : '포지션순') + ' · 항목 ' + pcfg.cols.length);
     else if (meta.id === 'goal') parts.push(CFG.pieces.scorer.on ? '우리 골 2.5초' : pcfg.hold + '초');
-    else if (meta.id === 'cap') parts.push(CFG.pieces.info.on ? '정보판 아래' : '자막만 표시');
+    else if (meta.id === 'cap') parts.push(pcfg.where === 'chat' ? '채팅 안' : pcfg.where === 'solo' ? '따로' : CFG.pieces.board.on ? '정보판 아래' : '가운데 위에 자막만');
     else if (meta.id === 'subcard') parts.push(pcfg.theirs ? '양 팀 교체' : '우리 팀만');
     else if (meta.id === 'pktrack') parts.push('킥별 성공 · 실패');
     if (MOVERS[meta.id] && !CAN.place[meta.id] && MOVED[meta.id]) parts.push('옮긴 자리');
@@ -725,11 +734,11 @@
       return '<div class="ifs-row"><span>상대 교체도 보기</span>'
         + segHtml('pbool', 'subcard.theirs', [['1', '켜기'], ['0', '끄기']], pcfg.theirs ? '1' : '0') + '</div>';
     }
-    if (id === 'info') {
-      return '<div class="ifs-row"><span>골 · 퇴장 띠 (6초)</span>' + segHtml('pbool', 'info.gstrip', [['1', '켜기'], ['0', '끄기']], pcfg.gstrip ? '1' : '0') + '</div>'
-        + '<div class="ifs-row"><span>큰 순간만 보기</span>' + segHtml('pbool', 'info.gsq', [['1', '켜기'], ['0', '끄기']], pcfg.gsq ? '1' : '0') + '</div>'
-        + '<div class="ifs-row"><span>실시간 순위표 페이지</span>' + segHtml('pbool', 'info.table', [['1', '켜기'], ['0', '끄기']], pcfg.table ? '1' : '0') + '</div>'
-        + '<div class="ifs-row"><span>페이지 넘김 시간</span>' + segHtml('pint', 'info.rot', [[4, '4초'], [8, '8초'], [12, '12초'], [20, '20초']], pcfg.rot) + '</div>';
+    if (id === 'board') {
+      return '<div class="ifs-row"><span>골 · 퇴장 띠 (6초)</span>' + segHtml('pbool', 'board.gstrip', [['1', '켜기'], ['0', '끄기']], pcfg.gstrip ? '1' : '0') + '</div>'
+        + '<div class="ifs-row"><span>큰 순간만 보기</span>' + segHtml('pbool', 'board.gsq', [['1', '켜기'], ['0', '끄기']], pcfg.gsq ? '1' : '0') + '</div>'
+        + '<div class="ifs-row"><span>실시간 순위표 페이지</span>' + segHtml('pbool', 'board.table', [['1', '켜기'], ['0', '끄기']], pcfg.table ? '1' : '0') + '</div>'
+        + '<div class="ifs-row"><span>페이지 넘김 시간</span>' + segHtml('pint', 'board.rot', [[4, '4초'], [8, '8초'], [12, '12초'], [20, '20초']], pcfg.rot) + '</div>';
     }
     if (id === 'pp') {
       // ppmix-v1: item toggle + ▲▼ / drag-and-drop ordering saved directly in pp.cols order
@@ -753,7 +762,7 @@
     }
     if (id === 'goal') return '<div class="ifs-row"><span>단독 표시 시간</span>' + segHtml('pint', 'goal.hold', [[5, '5초'], [7, '7초 (기본)'], [10, '10초']], pcfg.hold) + '</div>';
     if (id === 'scorer') return '<div class="ifs-row"><span>시즌 골 · 도움 칸</span>' + segHtml('pbool', 'scorer.season', [['1', '켜기'], ['0', '끄기']], pcfg.season ? '1' : '0') + '</div>';
-    if (id === 'cap') return '<div class="ifs-row"><span>긴급 자막 강조</span>' + segHtml('pstr', 'cap.urgent', [['off', '끄기 (보통 자막)'], ['on', '빨간 강조']], pcfg.urgent || 'off') + '</div><small>강조를 꺼도 긴급 안내는 보통 자막으로 나옵니다.</small>';   // urgent-off-v1: default off
+    if (id === 'cap') return '<div class="ifs-row"><span>비서 자리</span>' + segHtml('pstr', 'cap.where', [['board', '정보판 아래'], ['chat', '채팅 안'], ['solo', '따로']], pcfg.where) + '</div><small>긴급 안내가 있으면 빨간색으로 먼저 보여줘요.</small>';
     if (id === 'notice') {
       return '<div class="ifs-row"><span>알림 종류</span><div class="ifs-cks">'
         + NOTICE_K.map(function (nk) { var on = pcfg.kinds.indexOf(nk[0]) >= 0; return '<button type="button" class="ifs-ck' + (on ? ' on' : '') + '" data-ifs="nkind" data-v="' + nk[0] + '">' + (on ? '✓ ' : '') + esc(nk[1]) + '</button>'; }).join('')
@@ -873,7 +882,7 @@
         '</small></div><button type="button" class="ifs-ck' + (on ? ' on' : '') + '" data-ifs="ui" data-v="' + o[0] +
         '" aria-label="' + esc(o[1]) + '" aria-pressed="' + on + '">' + (on ? '켬' : '끔') + '</button></div>';
     }
-    perPiece.info = pal;
+    perPiece.board = perPiece.info = pal;
     var match = Y.state && Y.state.data && Y.state.data.liveMatch && Y.state.data.liveMatch.match || {};
     previewTheme = { cap: perPiece.cap,
       home: /^#[a-f0-9]{6}$/i.test(match.hcol) ? match.hcol : '#d72443',
@@ -890,7 +899,7 @@
       + UI_OPTS.filter(function (o) { return o[0] !== 'quick'; }).map(uiRow).join('')
       + '<div class="ifs-pref"><small>설정 파일(yagobi-infm.txt)에서 전체 표시를 끄면 이 화면의 선택과 관계없이 숨겨져요.</small></div></details>'
       + fold('looks', '중계 스타일 · 세트와 개별 장착', esc(CFG.goallook.toUpperCase() + ' · ' + pal[1]))
-      + '<div class="st-opt ifs-wardrobe" style="padding:8px 10px"><span class="st-ol"><b>FM 안 세트 · ' + esc(pal[1]) + '</b><small>정보판은 중계 세트 색을 따라요. 코인샵에서 따로 장착한 조각은 세트를 바꿔도 유지돼요.</small></span>'
+      + '<div class="st-opt ifs-wardrobe" style="padding:8px 10px"><span class="st-ol"><b>FM 안 세트 · ' + esc(pal[1]) + '</b><small>정보판과 경기 기록은 중계 세트 색을 따라요. 코인샵에서 따로 장착한 조각은 세트를 바꿔도 유지돼요.</small></span>'
       + '<div class="ifs-sets">' + SETS.map(function (s) {
         var has = !!own[s[0]];
         return '<button type="button" class="ifs-set' + (CFG.set === s[0] ? ' on' : '') + (has ? '' : ' lk') + '" data-ifs="set" data-v="' + s[0] + '"' + (has ? '' : ' disabled title="코인샵 › 중계 세트에서 구입 후 고를 수 있어요"') + '>'
@@ -906,7 +915,7 @@
         if (hasMoved) plOpts.push(['custom', '내가 옮긴 자리']);
         var curPl = hasMoved ? 'custom' : pc.place;
         var hint = ({ pp: '선수별 평점과 체력', recap: '결산 창에 최근 5경기', scorer: '득점한 선수와 경기 기록',
-          cap: '경기 중 비서 한마디', subcard: '교체 시각과 선수' })[m.id];
+          cap: pieceSummary(m, pc), subcard: '교체 시각과 선수' })[m.id];
         return '<div class="ifs-card' + (pc.on ? '' : ' is-off') + '" data-sttxt="' + esc((m.t + ' ' + m.s + ' fm 안에 그리기').toLowerCase()) + '">'
           + '<div class="ifs-hd">'
           + '<input type="checkbox" data-ifs-pon="' + m.id + '" aria-label="' + esc(m.t) + ' 켜기/끄기"' + (pc.on ? ' checked' : '') + ' title="켜기/끄기">'
@@ -919,7 +928,7 @@
             + (m.pl.length && CAN.place[m.id] ? '<div class="ifs-row"><span>자리</span><div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap">'
               + (m.pl.length > 1 || hasMoved ? segHtml('place', m.id, plOpts, curPl) : '<small style="color:var(--muted)">오른쪽 고정 (끌어서 이동)</small>')
               + '<button type="button" class="ghost sm" data-ifs="reset" data-k="' + m.id + '">↺ 처음 자리로</button>' + resetSize + '</div></div>'
-              : MOVERS[m.id] ? '<div class="ifs-row"><span>자리</span><div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap"><small style="color:var(--muted,#9aa4b5)">FM 안에서 머리줄을 끌어 옮겨요</small>'
+              : MOVERS[m.id] || (m.id === 'cap' && moverId(m.id)) ? '<div class="ifs-row"><span>자리</span><div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap"><small style="color:var(--muted,#9aa4b5)">' + (m.id === 'cap' && pc.where === 'board' ? '정보판과 자리를 공유해요' : 'FM 안에서 끌어 옮겨요') + '</small>'
                 + '<button type="button" class="ghost sm" data-ifs="reset" data-k="' + m.id + '">↺ 처음 자리로</button>' + resetSize + '</div></div>' : resetSize ? '<div class="ifs-row"><span>크기</span>' + resetSize + '</div>' : '')
             + (CAN.scale[m.id] ? '<div class="ifs-row"><span>크기</span>' + segHtml('pint', m.id + '.scale', [[90, '작게 90%'], [100, '보통'], [115, '크게 115%']], pc.scale) + '</div>' : '')
             + (CAN.alpha[m.id] ? '<div class="ifs-row"><span>바탕 진하기</span>' + segHtml('pint', m.id + '.alpha', [[1, '연하게'], [2, '보통'], [3, '진하게']], pc.alpha) + '</div>' : '')
@@ -998,7 +1007,9 @@
       if (v === 'custom') return;
       CFG.pieces[k].place = v; if (k === 'scorer') CFG.pieces[k].place7 = v; delete MOVED[k]; delete SIZES[k]; render(); scheduleSave(k); return;
     }
-    if (act === 'reset') { delete MOVED[k]; delete SIZES[k]; render(); scheduleSave(k); return; }
+    if (act === 'reset') { if (k === 'cap') k = moverId(k);
+      if (!k) return;
+      delete MOVED[k]; delete SIZES[k]; render(); scheduleSave(k); return; }
     // ppmix-v1: toggle item while keeping its exact PP_UI_ORDER slot
     if (act === 'ppcol') {
       var onSet = {};
@@ -1030,7 +1041,7 @@
     if (act === 'pint') pc[sp[1]] = +v;
     else if (act === 'pbool' && k === 'goal.theirs') setGoalTheirs(CFG.pieces, v === '1');
     else if (act === 'pbool') pc[sp[1]] = v === '1';
-    else if (act === 'pstr') pc[sp[1]] = v;
+    else if (act === 'pstr' && (k !== 'cap.where' || /^(board|chat|solo)$/.test(v))) pc[sp[1]] = v;
     render(); scheduleSave();
   }
 

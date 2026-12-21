@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Il2CppInterop.Runtime;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -8,9 +7,6 @@ namespace SeasonReview
 {
     internal sealed partial class ReportPanel
     {
-        private static readonly float[] DeskGameWidths = { 42, 22, 0, 50, 0, 22 };
-        private static readonly float[] DeskTableWidths = { 26, 20, 0, 44, 44, 44 };
-
         private sealed class DeskLabel
         {
             internal Label Box;
@@ -28,76 +24,55 @@ namespace SeasonReview
             }
         }
 
-        // Release the whole group, including callback roots, when its document is dropped.
         private sealed class InfoView
         {
-            internal readonly List<object> Callbacks = new();
-            internal float Unit, Width, BodyHeight;
-            internal int GridCount;
-            internal bool Ready, DataChanged = true;
-            internal int State = -1;
-            internal InFmLook Look, CapLook;
+            internal float Unit, Width, BoardWidth;
+            internal bool Ready, DataChanged = true, ClubsReady, MineHome;
+            internal bool? StatsFold;
+            internal InFmLook Look, CapLook, BoardLook;
             internal Color HomeBar, AwayBar;
-            internal string HomeHex, AwayHex;
-            internal bool ClubsReady, MineHome;
-            internal VisualElement Header, MetricPage, GridPage, NotePage, Tabs, Band, Face, Plot;
-            internal DeskLabel Clock, Title, Home, Away, Score, Strip, NoteTitle, Lead, Detail, Legend, Badge, Initial, Message;
-            internal readonly DeskLabel[] Tab = new DeskLabel[5];
+            internal string HomeHex, AwayHex, Minute;
+            internal VisualElement Header, MetricPage;
+            internal DeskLabel Clock, Title, Home, Away, Score;
             internal readonly DeskLabel[] StatH = new DeskLabel[4], StatA = new DeskLabel[4], StatK = new DeskLabel[4];
             internal readonly float[] Split = { -2, -2, -2, -2 };
             internal readonly VisualElement[] Rail = new VisualElement[4], Fill = new VisualElement[4];
-            internal readonly VisualElement[] Rows = new VisualElement[6];
-            internal readonly DeskLabel[,] Cell = new DeskLabel[6, 6];
-            internal readonly bool[] GridOn = new bool[6], Marked = new bool[6];
-            internal bool? GridGames;
-            internal readonly VisualElement[] Sample = new VisualElement[12], A = new VisualElement[12], B = new VisualElement[12];
-            internal int StoryRevision = -1, PortraitRetries;
+            internal readonly StripView Strip = new();
             internal readonly IpSlot Player = new();
+            internal int StoryRevision = -1, PortraitRetries;
+            internal VisualElement Band, Face, CaptionDock, SoloDock;
+            internal DeskLabel Initial, Speaker, Message, SoloFold;
             internal Texture2D Portrait;
-            internal string FullCaption, Heading, Minute;
-            internal bool Pinned;
+            internal bool CaptionShown, AtBottom, Attached, Urgent;
+            internal float CaptionWidth, CaptionHeight, CaptionMin, CaptionLine;
+            internal string FullCaption, CaptionMinute;
             internal string[] Lines;
-            internal bool? Urgent;
-            internal bool CapAlone;
         }
 
-        // PieceLook falls back to the worn set for info. A separate assistant skin
-        // can tint its band without changing the rest of the window.
         private void RefreshDeskLook(InfoView d)
         {
             var cap = PieceLook("cap");
-            if (cap.Id != d.CapLook.Id || cap.Bg != d.CapLook.Bg)
+            var board = FamilyLook("board");
+            if (cap.Id != d.CapLook.Id || cap.Bg != d.CapLook.Bg || board.Id != d.BoardLook.Id || board.Bg != d.BoardLook.Bg)
             {
                 d.CapLook = cap;
-                d.Band.style.backgroundColor = cap.Cell;
-                d.Face.style.backgroundColor = cap.Bg;
-                d.Initial.Tint(cap.Accent);
-                d.Message.Tint(cap.Text);
-                d.Urgent = null;
+                d.BoardLook = board;
                 d.FullCaption = null;
+                d.StoryRevision = -1;
+                d.SoloFold.Tint(cap.Accent);
+                d.SoloFold.Box.style.backgroundColor = cap.Cell;
+                _mvBoard.TintDeskControls(board.Accent);
+                _mvCap.TintDeskControls(cap.Accent);
             }
-            var look = _infoOn ? PieceLook("info") : cap;
+            var look = PieceLook("info");
             if (look.Id == d.Look.Id && look.Bg == d.Look.Bg) return;
             d.Look = look;
             _infoCard.style.backgroundColor = look.Bg;
-            d.Tabs.style.backgroundColor = look.Head;
-            d.Header.style.backgroundColor = d.CapAlone ? Color.clear : look.Head;
+            d.Header.style.backgroundColor = look.Head;
             d.Clock.Box.style.backgroundColor = look.Accent;
             d.Clock.Tint(P4Contrast(look.Accent));
             d.Title.Tint(look.HeadText);
             d.Score.Tint(look.Text);
-            d.Strip.Box.style.backgroundColor = look.Cell;
-            d.Strip.Tint(look.Accent);
-            d.NoteTitle.Tint(look.Accent);
-            d.Lead.Tint(look.Text);
-            d.Detail.Tint(look.Dim);
-            d.Legend.Tint(look.Dim);
-            for (int i = 0; i < d.Rows.Length; i++)
-            {
-                d.Rows[i].style.borderBottomColor = look.Divider;
-                if (d.Marked[i]) d.Rows[i].style.backgroundColor = look.Cell;
-                d.Cell[0, i].Tint(look.Dim);
-            }
             for (int i = 0; i < d.Rail.Length; i++)
             {
                 d.StatH[i].Tint(look.Text);
@@ -193,18 +168,9 @@ namespace SeasonReview
             return new DeskLabel { Box = label, Ink = colour };
         }
 
-        private void DeskPick(VisualElement element, int page)
-        {
-            element.pickingMode = PickingMode.Position;
-            var down = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(
-                new Action<PointerDownEvent>(_ => _deskAsk = page < 0 ? _infoPage : page));
-            element.RegisterCallback(down, TrickleDown.TrickleDown);
-            _desk.Callbacks.Add(down);
-        }
-
         private void BuildInFmInfo()
         {
-            if (!_infoOn && !_capOn) return;
+            if (!DeskEnabled) return;
             try { WarmInfoDesk(); }
             catch (Exception e)
             {
@@ -240,7 +206,7 @@ namespace SeasonReview
             }
             _infoBuiltPlace = null;
             root.pickingMode = PickingMode.Ignore;
-            var d = _desk = new InfoView { Unit = DeskUnit, Look = PieceLook(_infoOn ? "info" : "cap"), CapLook = PieceLook("cap") };
+            var d = _desk = new InfoView { Unit = DeskUnit, Look = PieceLook("info"), CapLook = PieceLook("cap"), BoardLook = FamilyLook("board") };
             float u = d.Unit;
             yield return ("info", "CreateDocument");
             _infoHolder = DeskBox(root);
@@ -268,7 +234,7 @@ namespace SeasonReview
             yield return ("info", "Header");
 
             d.MetricPage = DeskBox(_infoCard);
-            DeskPick(d.MetricPage, -1);
+            d.Title.Set("경기 기록");
             Pad(d.MetricPage, 14 * u, 0f);
             var matchup = DeskBox(d.MetricPage, 28 * u, true);
             d.Home = DeskText(matchup, 15, d.Look.Text, true, TextAnchor.MiddleLeft);
@@ -285,6 +251,7 @@ namespace SeasonReview
                 d.StatH[i] = DeskText(line, 16, d.Look.Text, true, TextAnchor.MiddleLeft);
                 d.StatK[i] = DeskText(line, 14, d.Look.Dim);
                 d.StatA[i] = DeskText(line, 16, d.Look.Text, true, TextAnchor.MiddleRight);
+                d.StatK[i].Set(DeskFields[i]);
                 DeskGrow(d.StatH[i].Box);
                 DeskGrow(d.StatA[i].Box);
                 yield return ("info", "StatValues");
@@ -295,73 +262,6 @@ namespace SeasonReview
                 Round(d.Rail[i], 2 * u);
                 yield return ("info", "StatBar");
             }
-            d.GridPage = DeskBox(_infoCard, 148 * u);
-            DeskPick(d.GridPage, -1);
-            for (int i = 0; i < 6; i++)
-            {
-                var row = d.Rows[i] = DeskBox(d.GridPage, 0, true);
-                Pad(row, 8 * u, 0);
-                if (i == 0) row.style.height = 23 * u;
-                else DeskGrow(row);
-                row.style.borderBottomWidth = u;
-                row.style.borderBottomColor = d.Look.Divider;
-                DeskShow(row, false);
-                yield return ("info", "GridRow");
-                for (int j = 0; j < 6; j++)
-                {
-                    var cell = d.Cell[i, j] = DeskText(row, i == 0 ? 14 : 15, i == 0 ? d.Look.Dim : d.Look.Text, j != 4);
-                    cell.Box.style.flexShrink = 0;
-                    cell.Box.style.minWidth = 0;
-                    yield return ("info", "GridCell");
-                }
-            }
-            d.NotePage = DeskBox(_infoCard);
-            DeskPick(d.NotePage, -1);
-            Pad(d.NotePage, 14 * u, 10 * u);
-            d.NotePage.style.minHeight = 118 * u;
-            d.NotePage.style.justifyContent = Justify.Center;
-            d.NoteTitle = DeskText(d.NotePage, 14, d.Look.Accent, true, TextAnchor.MiddleLeft, true);
-            var byline = DeskBox(d.NotePage, 0, true);
-            byline.style.marginTop = byline.style.marginBottom = 5 * u;
-            d.Player.ImgEl = DeskBox(byline, 44 * u);
-            d.Player.ImgEl.style.width = 36 * u;
-            d.Player.ImgEl.style.marginRight = 8 * u;
-            Round(d.Player.ImgEl, 5 * u);
-            DeskShow(d.Player.ImgEl, false);
-            d.Lead = DeskText(byline, 18, d.Look.Text, true, TextAnchor.MiddleLeft, true);
-            DeskGrow(d.Lead.Box);
-            d.Detail = DeskText(d.NotePage, 15, d.Look.Dim, false, TextAnchor.MiddleLeft, true);
-            yield return ("info", "Note");
-            d.Plot = DeskBox(d.NotePage, 32 * u, true);
-            d.Plot.style.marginTop = 5 * u;
-            d.Plot.style.alignItems = Align.FlexEnd;
-            for (int i = 0; i < 12; i++)
-            {
-                var pair = d.Sample[i] = DeskBox(d.Plot, 32 * u, true);
-                pair.style.alignItems = Align.FlexEnd;
-                pair.style.marginRight = 3 * u;
-                DeskGrow(pair);
-                d.A[i] = DeskBox(pair);
-                d.B[i] = DeskBox(pair);
-                DeskGrow(d.A[i]); DeskGrow(d.B[i]);
-                yield return ("info", "NoteSample");
-            }
-            d.Legend = DeskText(d.NotePage, 14, d.Look.Dim, true, TextAnchor.MiddleLeft, true);
-            d.Tabs = DeskBox(_infoCard, 26 * u, true);
-            d.Tabs.style.backgroundColor = d.Look.Head;
-            for (int i = 0; i < DeskTabs.Length; i++)
-            {
-                var tab = d.Tab[i] = DeskText(d.Tabs, 14, d.Look.Dim);
-                DeskGrow(tab.Box);
-                tab.Box.style.height = 26 * u;
-                DeskPick(tab.Box, i);
-                yield return ("info", "Tab");
-            }
-            d.Strip = DeskText(_infoCard, 14, d.Look.Accent);
-            d.Strip.Box.style.height = 30 * u;
-            d.Strip.Box.style.backgroundColor = d.Look.Cell;
-            yield return ("info", "Strip");
-            foreach (var step in DeskCaptionSteps(d)) yield return step;
             // Use the shared mover even when the old thin-header preference is set.
             _mvInfo.AttachHeader(this, header, _infoHolder, _infoCard, d.Look,
                 _infoPlace == "tr", 24, 106, d.Width, _ => _deskNextPaint = default);
@@ -372,20 +272,14 @@ namespace SeasonReview
                 d.Width = Mathf.Max(330 * u, w);
                 _infoCard.style.width = d.Width;
                 float body = Mathf.Max(148 * u, h);
-                d.BodyHeight = body;
-                d.GridPage.style.height = DeskGridHeight(d);
-                d.State = -1;
                 d.MetricPage.style.height = body;
                 d.MetricPage.style.justifyContent = Justify.SpaceAround;
-                d.FullCaption = null;
                 _deskNextPaint = default;
             });
             RepositionDesk();
             yield return ("info", "Fit");
+            foreach (var step in BoardSteps(root, d)) yield return step;
         }
-
-        private static float DeskGridHeight(InfoView d) =>
-            d.BodyHeight * (d.GridCount switch { 1 => 65, 2 => 95, 3 => 125, _ => 148 }) / 148f;
 
         private sealed partial class InFmMover
         {
@@ -430,7 +324,7 @@ namespace SeasonReview
             float w = _desk.Width * _mvInfo.R3Zoom;
             float x = PpPx(24f), y = PpPx(106f);
             if (_infoPlace == "tc") x = Mathf.Max(0f, (sw - w) / 2f);
-            if (_infoPlace == "bl") y = Mathf.Max(y, sh - PpPx(144) - 298 * _desk.Unit * _mvInfo.R3Zoom);
+            if (_infoPlace == "bl") y = Mathf.Max(y, sh - PpPx(144) - 180 * _desk.Unit * _mvInfo.R3Zoom);
             if (_infoPlace == "tr" && _ppVisible && _ppBoard != null)
             {
                 Rect p = _ppBoard.worldBound;
@@ -438,6 +332,17 @@ namespace SeasonReview
                 {
                     float beside = sw - p.xMin + 12 * _desk.Unit;
                     if (beside + w <= sw) x = beside;
+                }
+            }
+            if (_boardVisible && _boardCard != null && _infoPlace != "bl")
+            {
+                var board = _mvBoard.StripBounds;
+                float left = _infoPlace == "tr" ? sw - x - w : x;
+                float h = 180 * _desk.Unit * _mvInfo.R3Zoom;
+                if (board.height > 0 && board.xMin < left + w && board.xMax > left && board.yMin < y + h && board.yMax > y)
+                {
+                    float below = board.yMax + 6 * _desk.Unit;
+                    y = below + h <= sh ? below : Mathf.Max(0, board.yMin - h - 6 * _desk.Unit);
                 }
             }
             _mvInfo.SeatDesk(x, y, _infoPlace == "tr", _infoBuiltPlace != _infoPlace);
