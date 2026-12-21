@@ -903,7 +903,9 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       if (!review) {
         if ((Y.state && Y.state.noClub) || (d.liveMatch && d.liveMatch.match && d.liveMatch.match.live) ||
             (Y.matchOn && Y.matchOn())) return original || '';
-        return lrReport(d, original, ppg);
+        // home-keep-v1 (jacob 12-21 '홈이 2번처럼나와야하는데 경기중에만 2번처럼'): the season home keeps the regular cards
+        // (이사회 목표 · 홈/원정 · 시즌 흐름 tabs · TOP 3) before and after the first click; the report desk stays for the review only.
+        return original || lrReport(d, original, ppg);
       }
       var crest = !review && Y.teamLogo ? Y.teamLogo(d,d.club,'gx7-crest') : '';
       var code = /^[a-zA-Z]{3}$/.test(d.clubCode || '') ? '<small>'+esc(d.clubCode.toUpperCase())+'</small>' : '';
