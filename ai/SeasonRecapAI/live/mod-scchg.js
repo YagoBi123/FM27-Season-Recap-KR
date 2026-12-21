@@ -10,7 +10,7 @@
   var H = window.YG_LG ? window.YG_LG() : {}, esc = Y.esc || H.esc || function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var MAX = 150, SHOW = 3;
   var CSS = '.scg-card{margin:0 0 12px;padding:10px 14px}.scg-card h3{display:flex;align-items:baseline;gap:8px;margin:0 0 6px;font-size:15px}.scg-card h3 small{font-size:12px;color:var(--muted);font-weight:500}'
-    + '#view-scout .sc-today2:has(>.scg-first){display:block}#view-scout .scg-first{margin:0 0 .6em;padding:0;color:var(--ink);font-size:max(14px,.92rem);line-height:1.5}'
+    + '#view-scout .sc-today2.scg-one{display:block}#view-scout .scg-first{margin:0 0 .6em;padding:0;color:var(--ink);font-size:max(14px,.92rem);line-height:1.5}'
     + '#view-scout .scg-first+.sc-todo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.6em}#view-scout .scg-first+.sc-todo h3{grid-column:1/-1;margin:0}'
     + '#view-scout .scg-first+.sc-todo small{white-space:normal;overflow-wrap:anywhere}'
     + '.scg-row{display:grid;grid-template-columns:minmax(150px,220px) 1fr;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line);cursor:pointer}.scg-row:first-of-type{border-top:0}.scg-row:hover{background:var(--soft)}'
