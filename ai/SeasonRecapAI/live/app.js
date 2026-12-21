@@ -301,6 +301,7 @@
       return;
     }
     try { v6Unemoji(v); } catch (e) { }
+    if (v.classList.contains('da-focus')) return;   // rv-lazy-v1: the seven-chapter reader sizes itself, no page measure
     if (!v.querySelector('.cols, .bf-rows') || !v.offsetParent) return;
     try { [].forEach.call(v.querySelectorAll('.bf-rows'), function (box) { var btn = box.parentNode.querySelector('.bf-moreb'); if (!btn) return; var open = box.classList.contains('open'), over = open || box.scrollHeight > box.clientHeight + 4 || !!box.querySelector('.bf-more.c1'); btn.hidden = !over; box.classList.toggle('clip', over && !open); }); } catch (e) { }
     var W = Math.round(window.innerWidth / 40), memo = state.balMemo || (state.balMemo = {});
@@ -1067,7 +1068,7 @@
     [].forEach.call(document.querySelectorAll('.mode'), function (b) { b.classList.toggle('on', b.getAttribute('data-mode') === mode); });
     $('subs').hidden = mode !== 'live'; if ($('pins')) $('pins').hidden = mode !== 'live'; if ($('rsubs')) $('rsubs').hidden = mode !== 'report';
     document.body.classList.toggle('reportmode', mode === 'report');
-    if (mode === 'report') { document.querySelector('.rw-sum .cb-x')?.click(); const rv0=$('view-review'); if (rv0) { if (state.rvPage === 'old') state.rvPage = 'home'; showView('review'); rv0.removeAttribute('data-sig'); try { renderReview(state.data); } catch (e) { } window.scrollTo(0, 0); } else { showView('report'); loadReport(false); } }
+    if (mode === 'report') { document.querySelector('.rw-sum .cb-x')?.click(); const rv0=$('view-review'); if (rv0) { if (state.rvPage === 'old') state.rvPage = 'home'; showView('review'); try { renderReview(state.data); } catch (e) { } window.scrollTo(0, 0); } else { showView('report'); loadReport(false); } }
     else showView(state.view && !isRepView(state.view) ? state.view : defaultView(state.data || {}));
   }
 
@@ -8569,8 +8570,7 @@
     state.rvTimeline = page === 'timeline';
     state.rvPage = state.rvTimeline ? 'table' : page === 'story' ? 'club' : page;
     if (state.mode !== 'report') return setMode('report', true);
-    showView('review');
-    $('view-review')?.removeAttribute('data-sig');
+    showView('review');   // rv-lazy-v1: the page key is in the review's signature, so a chapter change redraws once without clearing it
     try { renderReview(state.data); } catch (e) { diagNote('review ' + e); }
     window.scrollTo(0, 0);
   }

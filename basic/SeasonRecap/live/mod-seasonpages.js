@@ -1674,7 +1674,12 @@
     v.innerHTML=bar+body.html+bookFooter(page,S);
     const summary=v.querySelector('.da-summary');
     if(summary){summary.textContent=body.summary||'';summary.title=summary.textContent;}
-    daFit(v);reviewImages(v);
+    // rv-lazy-v1: measure after the browser has laid the chapter out once, not inside the click. The first chapter of a
+    //   session also shows its numbers and box frames first and fills the boxes one frame later, so the first style pass
+    //   over the new stylesheet and the first table layout land in two frames instead of one long one (7 gate: switch lag).
+    const book=!v._daWarm&&v.querySelector('.da-book');
+    if(book){v._daWarm=1;book.classList.add('da-wait');}
+    requestAnimationFrame(()=>{if(v.isConnected)daFit(v);if(book)setTimeout(()=>book.classList.remove('da-wait'),0);});reviewImages(v);
   }
   // ══ Season recap images: five pages (or two for a multi-season project) drawn here from the records, in the
   // shape and colours the user picks, saved as PNG. Numbers come straight from the data; an AI, when one is
@@ -2418,6 +2423,7 @@ body.da-open #rsubs .sub[data-chapter]{font-size:var(--da-size)!important}
 
 body.da-open .content::after{display:none!important}
 #view-review .da-book .da-foundation .da-in{padding-bottom:7px}
+#view-review .da-book.da-wait .da-box>.da-in{content-visibility:hidden}
 #view-review .da-book{display:flex;flex:1;flex-direction:column;gap:var(--da-gap);min-height:0;font-size:var(--da-size);font-variant-numeric:tabular-nums}
 #view-review .da-book *{box-sizing:border-box}
 .da-kpi{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--da-gap);flex:none}
