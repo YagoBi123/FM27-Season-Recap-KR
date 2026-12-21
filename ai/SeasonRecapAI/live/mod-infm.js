@@ -124,7 +124,7 @@
     if (card) out.push(card);
   }
 
-  // ── Short notices hook (Task 8: notice — injuries, transfers/loans, milestones, contract expiry; kind 'notice', place 'bl', ttl 6) ──
+  // Short notices
   var NT = {
     seededKey: '', injKnown: {}, incKnown: {}, incMid: '', tfKnown: {}, sigKnown: {}, achKnown: {},
     queue: [], active: null, scanAt: 0, nextShowAt: 0
@@ -326,7 +326,7 @@
   function syncCapPhoto() {
     if (!hasWord('cap')) return false;
     var raw = '';
-    try { raw = localStorage.getItem('yagobi.coach.photo') || ''; } catch (e) { raw = ''; }
+    try { raw = Y.records.get('yagobi.coach.photo') || ''; } catch (e) { raw = ''; }
     if (!/^data:image\/(jpeg|png|webp);base64,/i.test(raw)) {
       CAP.rawPhoto = CAP.photoId = CAP.photoJpeg = CAP.busyRaw = CAP.sentId = ''; CAP.sentAt = 0;
       return false;
@@ -386,8 +386,7 @@
         Number.isSafeInteger(at) && at > 0 && at <= now && now - at < 60000) {
       var key = capRiskKey(ev, fd.tip), text = typeof ev.text === 'string' ? ev.text.trim() : '';
       var token = at + ':' + key;
-      // urgent-hold-v1 (PC kit-089c503e ❌: a 35′ injury opened FM's tactics popup; the 6 s FM caption ran out while FM was stopped
-      //   and the in-FM pieces stood aside): while FM is stopped the alert waits (up to 60 s from the 비서 line), then its 6 s start when play resumes
+      // Wait for FM to resume before expiring the caption.
       var stopped = m.playing === 'False' || m.overview === 'True';
       if (key && text && token !== ALERT.seen && stopped) { if (ALERT.hold !== token) { ALERT.hold = token; ALERT.skip.set(text, at + 60000); } }
       else if (key && text && token !== ALERT.seen) {

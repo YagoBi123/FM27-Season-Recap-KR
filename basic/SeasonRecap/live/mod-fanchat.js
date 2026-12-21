@@ -2,21 +2,10 @@
 (function () {
   'use strict';
   var Y = window.YG; if (!Y) return;
-  // v5.20 커리어 아카이브: an older save of the career is only recorded. Nothing is paid and no coin achievement counts.
   function noPay() { try { var d = Y.state && Y.state.data; return !!(d && d.archive) || repOn(); } catch (e) { return false; } }
-  // replay-v2: a replayed match pays nothing, also after it ends and after a Yagobi reload, until the next new match
   function repOn() { try { if (C && C.rep) return true; var R = FC && FC.rep; if (!R || !R.id || Date.now() - (R.at || 0) > 2 * 3600000) return false; return !(C && C.id && C.id !== R.id); } catch (e) { return false; } }   // replay-v1: a replayed (already settled) match pays nothing
   var esc = Y.esc;
-  // yc-quiet-v1 (jacob 12-08 21:43 KST "코인 시스템 계륵" → 조용한 수집 공간): Y코인 no longer comes from each match (정산 · 후원 ·
-  // 예측 · 감독/비서 보너스 · 즉결). What a match was worth goes into that season's jar (sh.pot) and half of it is paid once, quietly,
-  // as 🏁 시즌 기록 보상 when the season is over; achievements still pay. No coin alerts, amounts in chat or 정산 pop-ups anywhere:
-  // the wallet, the log and the shop wait in 클럽하우스. Old wallets, purchases, cards and achievements are kept as they are.
-  // coin-bal-v1 (12-12, jacob "너무 타이트하게는 만들지 말고"): still no alerts, but each match's pay (×ECON_K) now goes straight to the wallet
-  // with one line on the result card; the jar keeps a 25% season bonus (pay×0.5 ×POT_K) plus 예측 · YagoBet wins.
   var QUIET = true, POT_K = 0.5, ECON_K = 1.35, QX = { mgr: 1 };
-  // dp-v1 (jacob 12-11 15:47 KST "B D E 넣고", 15:49 card ③): 🎯 승부 예측 comes back (Y코인 on the result, winnings into the season jar, never
-  // an alert), with a score pick that feeds the season-long 🏆 예측 리그 against eight regulars; 후원 comes back as a gold chat line only (no
-  // pop-up, sound or coins; a big one shows once on the top window, twice a match at most), and the fans answer each other (mod-fcevt.js).
   // gift · gold · leg achievements count these lines again.
   var DQ_MAX = 7, DQ_BIG = 2, DQ_K = 0.5;   /* dq-num-v1: shown coins = half the gift × ECON_K, so a match's chat stays inside its bonus (Fable) */
   var ACH_CUT = { sub: 1, club: 1, chat: 1, coin: 1, win: 1, streak: 1, cs: 1, goals: 1, final: 1 };   // ach-one-v1: dead under QUIET or the same as 기록실 업적 → gone (coins already paid stay)   // QX: achievements fed only by the old coin flows
@@ -378,17 +367,57 @@
   // The fan club now lives under the save's name without that suffix, so every file of the same career shares it; the old keys stay as backups.
   function fcCanon(c) { var p = String(c).split('|'); p[0] = p[0].replace(/^"|"$/g, '').replace(/\s*(\(v?\d+\)|-\s*(copy|복사본))\s*$/i, '').replace(/\s+/g, ' ').trim(); return p.join('|'); }
   function fcKeyOf(d) { return d && d.career ? 'yagobi.fanclub.' + fcCanon(d.career) : d && d.club ? Y.careerKey(d, 'fanclub') : null; }
-  function fcSync(d) { d = d || (Y.state && Y.state.data); var k = fcKeyOf(d); if (k && (k !== FC_KEY || FC_SHARED !== shopShared())) { if (FC && FC_KEY && FC_SHARED === shopShared()) { try { fcSave(true); } catch (e) { } } fcLoad(d); } return FC; }
-  function fcAdopt(k, d) {   // first load under the new key: the richest fan club of this career (any save-file version) moves in
-    var best = null, bv = -1, me = d && d.career ? fcCanon(d.career) : null; if (!me) return null;
-    try { for (var i = 0; i < localStorage.length; i++) { var x = localStorage.key(i); if (!x || x.indexOf('yagobi.fanclub.') || x === k) continue;
-      if (fcCanon(x.slice(15)) !== me) continue; var o = Y.loadJson(x, null); if (!o) continue;
-      var v = (o.shop ? (o.shop.earned || 0) + (o.shop.spent || 0) : 0) + Object.keys(o.fans || {}).length; if (v > bv) { bv = v; best = o; best.from = x; } } } catch (e) { }
-    if (best) { try { Y.saveJson(k, best); } catch (e) { } } return best;
+  function fcSync(d) { d = d || (Y.state && Y.state.data); var k = fcKeyOf(d); if (k && (k !== FC_KEY || FC_SHARED !== shopShared())) { if (FC && FC_KEY && FC_SHARED === shopShared()) { try { fcSave(true); } catch (e) { } } return fcLoad(d); } return FC; }
+  var walletBusy = false;
+  function walletReady(k, toggle) {
+    var R = Y.records, raw = R.get(k), shared = toggle || shopShared();
+    if (raw === undefined || walletBusy) return false;
+    if (shared && R.get(SHOP_ALL) === undefined) return false;
+    var all = shared && R.get(SHOP_ALL) === null;
+    if (raw != null && !all) return true;
+    if (!R.keys) return false; // only main can establish a new wallet
+    var me = fcCanon(k.slice(15));
+    var keys = R.names().concat(Y.store.sjKeys()).filter(function (x) {
+      return x.startsWith('yagobi.fanclub.') && x !== k && (all || fcCanon(x.slice(15)) === me);
+    });
+    if (!keys.length) return true;
+    walletBusy = true;
+    (async function () {
+      var shops = new Map(), best, score = -1;
+      for (var x of new Set(keys)) {
+        var c = fcCanon(x.slice(15));
+        if (c === me && raw != null) continue;
+        var o = JSON.parse(await R.read(x,true));
+        if (!o) throw Error('wallet unavailable');
+        var t = o.shop, v = t ? (t.earned || 0) + (t.spent || 0) : 0;
+        if (c === me) {
+          v += Object.keys(o.fans || {}).length;
+          if (v > score) { score = v; best = o; best.from = x; }
+        } else if (t && (!shops.has(c) || v > shops.get(c).v)) shops.set(c,{v:v,s:t});
+      }
+      if (best && await R.read(k,true) === null) {
+        if (!Y.saveJson(k,best)) throw Error('adoption failed');
+        await R.flush();
+      }
+      if (all && await R.read(SHOP_ALL,true) === null) {
+        var cur = FC_KEY === k && FC ? FC.shop : (JSON.parse(await R.read(k,true)) || {}).shop;
+        var L = Array.from(shops.values(), function (z) { return z.s; });
+        if (cur) L.unshift(cur);
+        var G = shopMerge(L);
+        if (cur) { G.eq = cur.eq || {}; G.snd = cur.snd !== false; }
+        if (R.get(SHOP_ALL) === null && !Y.saveJson(SHOP_ALL,G)) throw Error('merge failed');
+        await R.flush();
+      }
+      walletBusy = false;
+      if (toggle && FC_KEY === k) shopMode(true);
+      else if (fcKeyOf(Y.state.data) === k) fcSync();
+    })().catch(function (e) { walletBusy = false; Y.diag('wallet',e); });
+    return false;
   }
   function fcLoad(d) {
     var k0 = fcKeyOf(d); if (!k0) return FC;
-    FC_SHARED = shopShared(); FC_KEY = k0; FC = Y.loadJson(FC_KEY, null) || fcAdopt(k0, d) || {}; FC.fans = FC.fans || {};
+    if (!walletReady(k0)) return null;
+    FC_SHARED = shopShared(); FC_KEY = k0; FC = Y.loadJson(FC_KEY, null) || {}; FC.fans = FC.fans || {};
     if (shopShared()) { var G = shopAllLoad(); if (G) FC.shop = G; }
     try { fcClub(d); } catch (e) { }
     try { fcNickSweep(d); } catch (e) { }
@@ -418,11 +447,7 @@
     Object.keys(FC.fans).forEach(function (k) { var x = nickClub(k); if (mine(x)) return; B = B || (FC.byClub = FC.byClub || {}); var O = B._old || (B._old = { fans: {} }); O.fans = O.fans || {}; O.fans[k] = FC.fans[k]; delete FC.fans[k]; n++; });
     if (FC.bj && typeof FC.bj === 'string') { var pr = /^(.{2,8}?)(?: 홍보팀|공식TV| 미디어팀)$/.exec(FC.bj) || /^홍보팀막내_(.{2,8})$/.exec(FC.bj); if (pr && !mine(pr[1])) { FC.bj = null; FC.bjPR = 0; n++; } }
     if (n) { try { fcSave(true); } catch (e) { } } }
-  function shopAllLoad() { var G = Y.loadJson(SHOP_ALL, null);
-      if (!G) { var L = [], B = {}, me = FC_KEY ? fcCanon(FC_KEY.slice(15)) : ''; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && !k.indexOf('yagobi.fanclub.') && k !== FC_KEY) { var o = Y.loadJson(k, null), c = fcCanon(k.slice(15)); if (!o || !o.shop || c === me) continue;   // wallet-v2: one shop per career, not one per save-file copy
-          var v = (o.shop.earned || 0) + (o.shop.spent || 0); if (!B[c] || v > B[c].v) B[c] = { v: v, s: o.shop }; } } } catch (e) { } Object.keys(B).forEach(function (c) { L.push(B[c].s); }); L.unshift(FC.shop);
-        var cur = FC.shop; G = L.filter(Boolean).length ? shopMerge(L) : null; if (G && cur) { G.eq = cur.eq || {}; G.snd = cur.snd !== false; } if (G) Y.saveJson(SHOP_ALL, G); }
-      return G; }
+  function shopAllLoad() { return Y.loadJson(SHOP_ALL,null); }
   function shMerge(SH, SK) { if (!FC || FC_SHARED !== shopShared()) return; if (SH == null) { SH = shopShared(); SK = SH ? SHOP_ALL : FC_KEY; }
     try { var O = Y.loadJson(SK, null), os = SH ? O : O && O.shop, ms = FC.shop;
       if (os && ms && fcAhead(os)) fcRebase(os, SH ? Y.loadJson(FC_KEY, null) : O);   // coin-2win-v1: the other window settled a match since this one read the store
@@ -471,7 +496,7 @@
     try { fcLog('save: rebased on the other window\'s settle ' + (os.last && os.last.id)); } catch (e) { }
   }
   function shopMode(all) {   // the switch in the shop's footer
-    var s = shop(); if (!s) return; try { localStorage.setItem('yagobi.shopmode', all ? 'all' : 'save'); } catch (e) { }
+    var s = shop(); if (!s || (all && !walletReady(FC_KEY,true))) return; try { localStorage.setItem('yagobi.shopmode', all ? 'all' : 'save'); } catch (e) { }
     if (shopShared() !== !!all) return false; FC_SHARED = !!all;
     if (all) { var G = shopAllLoad(); FC.shop = G ? G : s; } else { FC.shop = JSON.parse(JSON.stringify(s)); }
     FC.shop.rev = Date.now(); fcSave(true); shApply(); shDraw(); }
@@ -586,7 +611,7 @@
   function umH(t) { t = String(t); var v = UMH[t]; if (v) return v; var h = 5381; for (var i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; v = (h >>> 0).toString(36); if (t.length < 200 && t.slice(0, 3) !== 't2/') UMH[t] = v; return v; }
   function umRead(k) { var o = null; try { o = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { } return o && typeof o.n === 'number' && o.h && o.ids ? o : { n: 0, ids: {}, h: {} }; }
   // merged with what is stored (another window may have written since): the newer match number of each line wins
-  function umSave() { if (UM_T) { clearTimeout(UM_T); UM_T = 0; } if (!UM) return; try { var S = umRead(UM.k), o = UM.o; Object.keys(S.h).forEach(function (x) { if (S.h[x] >= o.n - UM_KEEP && !(o.h[x] >= S.h[x])) o.h[x] = S.h[x]; }); localStorage.setItem(UM.k, JSON.stringify(o)); } catch (e) { } }
+  function umSave() { if (UM_T) { clearTimeout(UM_T); UM_T = 0; } if (!UM) return; try { var S = umRead(UM.k), o = UM.o; Object.keys(S.h).forEach(function (x) { if (S.h[x] >= o.n - UM_KEEP && !(o.h[x] >= S.h[x])) o.h[x] = S.h[x]; }); Y.saveJson(UM.k, Y.records.recent(o)); } catch (e) { } }
   function umOk() { if (!C || !C.id) return null; if (UM && UM.id === C.id && UM.k === umKey()) return UM; if (UM) umSave();   // the last match's lines are written before switching
     var k = umKey(), o = umRead(k);
     if (!o.ids[C.id]) { o.n++; o.ids[C.id] = o.n; Object.keys(o.ids).sort(function (a, b) { return o.ids[b] - o.ids[a]; }).slice(12).forEach(function (x) { delete o.ids[x]; }); Object.keys(o.h).forEach(function (x) { if (o.h[x] < o.n - UM_KEEP) delete o.h[x]; }); }
@@ -1994,7 +2019,7 @@
       stSave(true);
     }
   }
-  function fcPin(k) { if (!k || k === FC_KEY) return; try { fcSave(true); } catch (e) { } FC_SHARED = shopShared(); FC_KEY = k; FC = Y.loadJson(k, null) || {}; FC.fans = FC.fans || {}; if (shopShared()) { var G = shopAllLoad(); if (G) FC.shop = G; } }
+  function fcPin(k) { if (!k || k === FC_KEY || !walletReady(k)) return; try { fcSave(true); } catch (e) { } FC_SHARED = shopShared(); FC_KEY = k; FC = Y.loadJson(k, null) || {}; FC.fans = FC.fans || {}; if (shopShared()) { var G = shopAllLoad(); if (G) FC.shop = G; } }
   // pr122-c: kicked off live, then 즉결 (instant result) before 85': FM's own result settles it at the 즉결 rate (30%).
   function qfTry(d) {
     if (!C || C.settled || !C.qf || C.lost) { if (C) C.qf = 0; return; } if (TIMER && !LEAD) return;
@@ -5983,10 +6008,10 @@
     if (!shWritable() || shStore.busy) return false;
     shStore.busy = true;
     try {
-      var key = shLedgerKey(), before = localStorage.getItem(key);
+      var key = shLedgerKey(), before = Y.records.get(key);
       shMerge();
       var live = FC.shop, copy = JSON.parse(JSON.stringify(live));
-      if (edit(copy) === false || live !== FC.shop || !shWritable() || key !== shLedgerKey() || localStorage.getItem(key) !== before) return false;
+      if (edit(copy) === false || live !== FC.shop || !shWritable() || key !== shLedgerKey() || Y.records.get(key) !== before) return false;
       copy.rev = Math.max(Date.now(), (+live.rev || 0) + 1);
       if (Y.saveJson(key, FC_SHARED ? copy : Object.assign({}, FC, { shop: copy })) === false) return false;
       Object.keys(live).forEach(function (k) { if (!(k in copy)) delete live[k]; });

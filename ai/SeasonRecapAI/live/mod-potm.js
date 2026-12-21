@@ -20,7 +20,7 @@ var PM_FIELDS ={g:'goals',a:'assists',kp:'keyPasses',tk:'tackles',it:'intercepti
   var PM_LABEL = { g: '골', a: '도움', kp: '키패스', tk: '태클', it: '가로채기', sv: '선방', dr: '드리블', km: '뛴 거리', r: '평점' };
   var pmMemo, pmHistory;
   function pmDate(s) { var t = String(s || '').slice(0, 10); return /^\d{4}-\d\d-\d\d$/.test(t) ? t : ''; }
-  function pmRaw(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function pmRaw(k) { try { return Y.records.get(k); } catch (e) { return null; } }
   function pmRound(n, f) { return Math.round(n * f) / f; }
   function pmName(x) { return Y.cleanName(x.n || x.name || ''); }
   function pmIndex(list) {
@@ -36,8 +36,7 @@ var PM_FIELDS ={g:'goals',a:'assists',kp:'keyPasses',tk:'tackles',it:'intercepti
     };
   }
 
-  // Read each perf season once, even when filling a whole shelf. A changed current log
-  // (including a replay or a late final whistle on the same game date) invalidates the snapshot.
+  // Refresh the snapshot on any changed report, including replays.
   function pmData(d) {
     var key = Y.saveKey(d, 'perf'), raw = pmRaw(key), today = pmDate(d.gameDate), C = pmMemo;
     if (C && C.d === d && C.key === key && C.today === today && C.raw === raw) return C;
@@ -59,8 +58,8 @@ var PM_FIELDS ={g:'goals',a:'assists',kp:'keyPasses',tk:'tackles',it:'intercepti
     if (!pmHistory || pmHistory.key !== C.key) {
       var past = {};
       try {
-        for (var i = 0; i < localStorage.length; i++) {
-          var key = localStorage.key(i);
+        for (var keys = Y.store.sjKeys().concat(Y.records.names()), i = 0; i < keys.length; i++) {
+          var key = keys[i];
           if (!key || key === C.key || key.indexOf(prefix) !== 0 || key.lastIndexOf('|') !== prefix.length - 1) continue;
           pmGroup(past, (Y.loadJson(key, {}) || {}).games, key.slice(prefix.length));
         }

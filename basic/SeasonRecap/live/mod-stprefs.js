@@ -255,6 +255,7 @@
       + sec('about', '🛟', '도움 · 관리', '패치 노트 · 백업 · 문제가 생겼을 때',
         '<div class="st-grid">' + link('data-nshelp="1"', '❓', '도움말 · 자주 묻는 질문', '삭제 · 소리 · 채팅 옮기기 · AI 연결 · 기록 위치 (F1)') + link('data-nsrpt="1"', '🐞', '오류 신고', '기록 파일 만들고 GitHub 신고 양식 열기')
         + link('data-nswn="1"', '📋', '패치 노트', '지난번 본 뒤 바뀐 것 · 전체 기록') + link('data-stwelcome="1"', '👋', '처음 안내 다시 보기', '홈 맨 위에 처음 쓰는 사람용 안내 세 칸')
+        + link('data-stspace="1" aria-haspopup="dialog"', '📊', '저장 공간', '기본 저장소와 기록 창고 사용량 확인')
         + link('data-stbackup="1"', '💾', '기록 백업 · 다른 PC로', '카드 · 기록실 · 업적 · 설정을 파일 하나로') + link('data-stface="1"', '🖼️', '얼굴 팩 폴더', '다른 드라이브에 깐 선수 얼굴 팩 연결') + link('data-stkeys="1"', '⌨️', '단축키 바꾸기', '위치 조정 ' + esc(hk.move) + ' · 잠깐 숨기기 ' + esc(hk.hide) + ' · 메뉴 키 · 게임 안 키')
         + link('data-nsdiag="1"', '🩺', '문제 진단', '창 전환 · FM 위 창 · 연결이 잘 되는지 점검') + '</div>'
         + fold('advanced','프로그램 관리','삭제','<div class="st-grid">'+link('data-nsdel="1"', '🗑️', '야고비 삭제', '프로그램 · 모드 지우기 (세이브는 그대로)')+'</div>') + YG_DISCLAIMER)
@@ -542,6 +543,9 @@
       if (tv) { tacSet(tv.getAttribute('data-nstacv'), +tv.getAttribute('data-v')); [].forEach.call(ov.querySelectorAll('[data-nstacv="' + tv.getAttribute('data-nstacv') + '"]'), function (b) { b.classList.toggle('on', b === tv); }); return; }
       if (e.target.closest('[data-stkeys]')) { close(); return openKeysHelp(); }
       if (e.target.closest('[data-nshelp]')) { close(); return openHelp(); }
+      if (e.target.closest('[data-stspace]')) return loadMod('sttools', function () {
+        if (ov.isConnected) window.YG.mods.sttools.storage();
+      }, function () { toast('⚠️', '저장 공간을 확인하지 못했어요'); });
       if (e.target.closest('[data-stbackup]')) { close(); return openBackup(); }
       if (e.target.closest('[data-stface]')) { close(); return openFacePack(); }   // face-dir-v1
       if (e.target.closest('[data-aisetup]')) { close(); return; } // the page-wide [data-aisetup] listener opens AI 고르기

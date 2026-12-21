@@ -99,6 +99,16 @@ function generate(s,mini,ref,debug){
     const b=F.get(id).body;
     changes.push([b.start,b.end,'{}']);
   }
+  // Both generated documents use the read-through client. The main-only
+  // IndexedDB implementation cannot be reached from either document.
+  if (F.has('makeRecords') && F.has('recordClient')) {
+    const init=body.find(n=>n.type==='VariableDeclaration' && text(n).startsWith('var records = '));
+    assert(init && text(init).endsWith('? recordClient() : makeRecords();'));
+    changes.push([init.start,init.end,'var records = recordClient();']);
+    const legacy=body.find(n=>n.type==='IfStatement' && text(n).startsWith('if (records.fill) try { mdOpen();'));
+    assert(legacy);
+    changes.push([legacy.start,legacy.end]);
+  }
   if(!mini){
     let branch=0;
     each(F.get('load'),n=>{
