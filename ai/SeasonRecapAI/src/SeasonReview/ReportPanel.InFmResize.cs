@@ -267,6 +267,7 @@ namespace SeasonReview
                 _cornerFolded = Id == "month" ? owner._moMin : Folded;
                 _sizeHover = new HoverSet { Box = box, Btns = _handles, Edges = true };
                 owner._hovSets.Add(_sizeHover);
+                owner._hoverCount = -1; // A replacement grip can keep the same list size.
                 SetHov(_sizeHover, false);
                 SetGripsVisible(!_cornerFolded);
             }

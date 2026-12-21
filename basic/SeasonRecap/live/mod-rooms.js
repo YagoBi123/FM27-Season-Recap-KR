@@ -129,6 +129,7 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
  & #view-bingo .yz-cell.on small {color:#cad6ce!important}
  & :is(#view-story,#view-stand) {
   & .ol-s-daily :is(.ol-folio,.ol-ear span,.ol-dl,.ol-secbar span,.ol-scrapb),& .ol-pq2 cite,& :is(.ol-c-daily,.ol-c-pitch,.ol-c-chron,.ol-c-terrace) .ft span {color:#524b50!important}
+  & .ol-s-daily :is(.ol-by span:not(.ol-ini),.ol-cap,.ol-cap i,.ol-kpi>div>span,.ol-frm small,.ol-kv span,.ol-mir span,.ol-iby,.ol-igl .us span,.ol-igl .th span,.ol-igl .th b,.ol-foot span,.ol-ih small) {color:#524452!important}
   & .ol-c-whistle .ft span {color:white!important}
   & .ol-c-chron .nm b.t,& .ol-n-chron .mh {color:#8f362d!important}
   & .ol-n-board .mh {color:#245536!important}
