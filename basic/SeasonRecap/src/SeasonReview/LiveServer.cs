@@ -609,6 +609,9 @@ namespace SeasonReview
                 case "/api/compat":
                     Send(stream, 200, "application/json; charset=utf-8", Compat.Json());
                     return;
+                case "/api/season-merit":
+                    Send(stream, 200, "application/json; charset=utf-8", LiveHub.MeritJson());
+                    return;
                 case "/api/live":
                     LiveHub.Touch();
                     if (target != null && target.EndsWith("?m=1", StringComparison.Ordinal) && !LiveHub.NoDataYet) { Send(stream, 200, "application/json; charset=utf-8", LiveHub.MatchPart); return; }   // live-part-v1

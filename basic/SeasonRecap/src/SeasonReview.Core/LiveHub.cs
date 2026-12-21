@@ -21,6 +21,30 @@ namespace SeasonReview
     internal static class LiveHub
     {
         private static readonly object Gate = new();
+        // Guarded by Gate, like _json. No reference to a live game object.
+        internal static SeasonData _meritSnapshot;
+        internal static MeritWire _meritWire;
+        private static bool MeritBlocked() =>
+            _json == null || _meritSnapshot == null ||
+            (_matchJson != null && DateTime.UtcNow - _matchAt < TimeSpan.FromMinutes(2));
+
+        internal static string MeritJson()
+        {
+            MeritWire wire;
+            lock (Gate)
+            {
+                if (MeritBlocked()) return "{}";
+                if (_meritWire == null || !ReferenceEquals(_meritWire.Stats, _statsJson))
+                    _meritWire = new MeritWire(_meritSnapshot, _statsJson);
+                wire = _meritWire;
+            }
+            // Parsing and assignment can take time. Never hold the publication
+            // lock across them or return an old career if the snapshot changed.
+            string json = wire.Body.Value;
+            lock (Gate)
+                return !MeritBlocked() && ReferenceEquals(wire, _meritWire) &&
+                    ReferenceEquals(wire.Stats, _statsJson) ? json : "{}";
+        }
         private static string _json, _html;
         private static DateTime? _peekDay;   // fm-day-v1: FM's day from the main-thread peek in TryLiveRefresh
         private static long _version, _htmlVersion;
@@ -407,6 +431,8 @@ namespace SeasonReview
                 lock (Gate)
                 {
                     _json = json;
+                    _meritSnapshot = data;
+                    _meritWire = null;
                     _version = version; _fullVersion++;
                     if (data.Date != null && (_gameDate == null || data.Date.Value.Date != _gameDate.Value.Date)) Trace?.Invoke("Yagobi: full read day " + data.Date.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " (was " + (_gameDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "-") + ", FM peek " + (_peekDay?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "-") + ")");   // fm-day-v2: when each day lands, for the stale-day hunt
                     _gameDate = data.Date;

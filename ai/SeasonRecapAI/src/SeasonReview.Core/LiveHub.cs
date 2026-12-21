@@ -189,7 +189,7 @@ namespace SeasonReview
         /// <summary>hot-v1: this core is being swapped out; the big pages it kept go, so the old copy holds little memory.</summary>
         public static void Release()
         {
-            lock (Gate) { ClearScorerBoards(); _json = null; _html = null; _facesByName = null; _seasonByName = null; _posByName = null; LivePublished.ForgetPackets(); ResetPictures(); }
+            lock (Gate) { ClearScorerBoards(); _json = null; _html = null; _facesByName = null; _seasonByName = null; _posByName = null; _meritSnapshot = null; _meritWire = null; LivePublished.ForgetPackets(); ResetPictures(); }
         }
         public static long HtmlVersion { get { lock (Gate) return _htmlVersion; } }
 
@@ -311,6 +311,8 @@ namespace SeasonReview
                 lock (Gate)
                 {
                     _json = json;
+                    _meritSnapshot = data;
+                    _meritWire = null;
                     _version = version; _fullVersion++;
                     if (data.Date != null && (_gameDate == null || data.Date.Value.Date != _gameDate.Value.Date)) Trace?.Invoke("Yagobi: full read day " + data.Date.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " (was " + (_gameDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "-") + ", FM peek " + (_peekDay?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "-") + ")");   // fm-day-v2: when each day lands, for the stale-day hunt
                     _gameDate = data.Date;

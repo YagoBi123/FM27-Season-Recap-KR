@@ -694,6 +694,9 @@ namespace SeasonReview
                 case "/api/compat":
                     Send(stream, 200, "application/json; charset=utf-8", LiveCompatSnapshot.Json());
                     return;
+                case "/api/season-merit":
+                    Send(stream, 200, "application/json; charset=utf-8", LivePublished.MeritJson());
+                    return;
                 case "/api/live":
                     var packet = LivePublished.Payload(LiveAlloc.Partial(target), true);
                     SendHeader(stream, 200, "application/json; charset=utf-8", packet.Length);

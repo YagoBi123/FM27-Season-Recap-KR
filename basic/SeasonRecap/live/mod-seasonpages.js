@@ -166,6 +166,7 @@
       if(state.rvPage==='players'&&v.querySelector('.da-roster'))daRefresh(v);
     });
     v.addEventListener('click',e=>{
+      meritClick(v,e);
       const menu=e.target.closest('details');
       if(e.target.closest('[data-da-detail]')&&!matchOnNow()){
         state.daDetail=true;renderReview(state.data);window.scrollTo(0,0);return;
@@ -175,7 +176,7 @@
     });
     v.addEventListener('keydown',e=>{
       if(e.key==='Escape')v.querySelectorAll('details[open]').forEach(t=>{t.open=false;t.querySelector('summary')?.focus();});
-      const row=e.target.closest('tr[data-pid],tr[data-da-game]');
+      const row=e.target.closest('tr[data-pid],tr[data-da-game],tr[data-merit-id]');
       if(row&&['Enter',' '].includes(e.key)){e.preventDefault();row.click();}
     });
     v.addEventListener('focusout',e=>{
@@ -1132,6 +1133,209 @@
     }
     return t;
   }
+  // A single, private snapshot. Never persist a score in live.json, the archive or the drawer.
+  // The report is the only consumer; calculation, redistribution and XI selection all belong to Core.
+  let meritCache, meritWatch;
+  function meritKey(S){
+    return JSON.stringify([S.career,S.club,S.season,S.gameDateRead??S.gameDate,S.status?.played,
+      !!(S._rvPending||S.seasonComplete),S.updated,state.liveFull?.fv]);
+  }
+  function meritCurrent(S){
+    return S&&!S._rvArchived&&meritCache?.key===meritKey(S)?meritCache.data:null;
+  }
+  function meritLoad(S,v){
+    const key=meritKey(S);
+    if(meritCache?.key===key||typeof fetch!=='function')return;
+    const ticket=meritCache={key};
+    fetch('/api/season-merit',{cache:'no-store'}).then(r=>r.ok&&r.status!==204?r.json():null).then(x=>{
+      if(!x||ticket!==meritCache||!Array.isArray(x.players)||!x.players.length||matchOnNow())return;
+      if(['club','season','career'].some(k=>String(x[k]??'')!==String(S[k]??'')))return;
+      // fmDay can advance the dashboard's clock before the next full squad snapshot.
+      if((x.gameDate??'')!==(S.gameDateRead??S.gameDate??''))return;
+      if(x.played!=null&&S.status?.played!=null&&x.played!==S.status.played)return;
+      const unique=(map,k,p)=>map.set(k,map.has(k)?null:p);
+      const nameKey=p=>rvClubKey(cleanName(p.name));
+      const ids=new Map(),names=new Map(),squad=new Map();
+      const players=x.players.filter(p=>p?.id!=null&&p.name);
+      for(const p of players){unique(ids,String(p.id),p);unique(names,nameKey(p),p);}
+      for(const p of S.squad||[])if(p?.name)unique(squad,nameKey(p),p);
+      const find=p=>{
+        if(!p?.name)return;
+        const k=nameKey(p),id=String(p.id??'');
+        if(id&&ids.has(id)){const q=ids.get(id);return q&&nameKey(q)===k?q:null;}
+        const q=names.get(k);
+        return q&&squad.get(k)&&(!id||String(q.id).startsWith('row-'))?q:null;
+      };
+      const live=new Map();
+      for(const p of S.squad||[]){const q=find(p);if(q)unique(live,q,p);}
+      const order=(a,b)=>a===b?0:a<b?-1:1;
+      const ranked=players.filter(p=>Number.isFinite(p.score)&&p.grade).sort((a,b)=>
+        b.score-a.score||order(a.name,b.name)||order(a.id,b.id));
+      const shapes=(x.shapes||[]).filter(t=>t?.name&&t.slots?.length===11);
+      ticket.data={players,ids,find,live,ranked,shapes,pending:x.pending,mode:shapes.length?'score':'usual',index:0,slot:-1};
+      if(state.mode==='report'&&state.rvSeason==='live'&&meritCurrent(state.data)&&!state.daDetail&&!state.rvCompare&&
+        ['home','players'].includes(state.rvPage||'home')){
+        v.removeAttribute('data-sig');
+        renderReview(state.data);
+      }
+    }).catch(()=>{}); // Older servers and an unavailable snapshot keep the original report.
+  }
+  function meritGrade(p){
+    if(!p?.grade||!Number.isFinite(p.score))return '—';
+    return '<strong class="merit-grade" data-band="'+esc(p.grade[0])+'">'+esc(p.grade)+'</strong>';
+  }
+  function meritDistribution(M){
+    const groups=['S','A','B','C','D','F'].map(k=>[k,M.ranked.filter(p=>p.grade[0]===k).length]);
+    const chips=groups.filter(([k,n])=>k!=='F'||n).map(([k,n])=>
+      '<span data-band="'+k+'"><b>'+k+'</b>'+n+'</span>').join('');
+    return '<div class="merit-dist"><span>등급 분포</span><small>'+(M.pending?'진행 중':'최종')+
+      ' · '+M.ranked.length+'명</small><div>'+chips+'</div></div>';
+  }
+  function meritAttr(S,M,p){
+    const q=M.live.get(p);
+    return q?daPerson(S,q):' tabindex="0" role="button" data-merit-id="'+esc(p.id)+'"';
+  }
+  function meritTop(S,M){
+    if(!M?.ranked.length)return '';
+    const top=M.ranked.slice(0,3);
+    return '<div class="merit-top"><b>이번 시즌 최고 등급 '+top.length+'명</b>'+
+      (M.pending?'<span>진행 중</span>':'')+top.map(p=>'<button type="button"'+meritAttr(S,M,p)+'>'+
+        meritGrade(p)+'<span>'+esc(cleanName(p.name))+'</span><b>'+p.score+'점</b></button>').join('')+'</div>';
+  }
+  function meritDetail(M,p){
+    const fmt=n=>Number.isFinite(n)?Number(n.toFixed(2)).toString():'—';
+    const marks=r=>'<b>'+fmt(r.value)+'</b> / '+fmt(r.max);
+    const has=Number.isFinite(p.score);
+    const head='<header>'+meritGrade(p)+'<div><strong>시즌 평가</strong>　'+esc(cleanName(p.name))+
+      '<span>'+esc([p.loan?p.club:null,p.group,M.pending?'진행 중':'최종'].filter(Boolean).join(' · '))+
+      '</span></div><b>'+daNum(p.score,'점')+'</b></header>';
+    const parts=(p.parts||[]).filter(x=>Number.isFinite(x.value)&&x.max>0).map(r=>
+      '<div><span>'+esc(r.label)+'</span><i><i style="width:'+Math.min(100,Math.max(0,100*r.value/r.max))+
+      '%"></i></i><span>'+marks(r)+'</span></div>').join('');
+    const stats=(p.metrics||[]).filter(r=>r.actual!=null&&r.benchmark!=null&&r.max>0);
+    const table=stats.length?'<div class="merit-facts">'+daTable(['개인 기록','실제','비교 기준','점수'],
+      stats.map(r=>[esc(r.label),esc(r.actual),esc(r.benchmark),marks(r)]))+'</div>':'';
+    const reasons=(p.reasons||[]).map(t=>'<li>'+esc(t)+'</li>').join('');
+    return '<section class="merit-detail">'+head+(has?'<h3>왜 이 등급?</h3><div class="merit-split"><div class="merit-marks">'+
+      parts+'</div>'+table+'</div>':'')+(reasons?'<ul>'+reasons+'</ul>':has?'':'<p>점수를 매길 출전 기록이 없습니다.</p>')+'</section>';
+  }
+  // Let the existing data-pid handler open the real card. Its profile and tab content
+  // can be replaced after the optional dashboard loads. Observe only until it closes.
+  function meritDrawer(M,p){
+    const drawer=$('drawer'),card=$('drawerCard');
+    if(!drawer||!card||typeof MutationObserver==='undefined')return;
+    meritWatch?.disconnect();
+    const observer=meritWatch=new MutationObserver(()=>{
+      if(drawer.hidden||state.mode!=='report'||state.rvSeason!=='live'||matchOnNow()||meritCurrent(state.data)!==M){
+        observer.disconnect();return;
+      }
+      if(M.find(state.player)!==p||card.querySelector('.merit-detail'))return;
+      const tabs=card.querySelector('.pd-tabs');
+      if(!tabs)return;
+      tabs.insertAdjacentHTML('afterend',meritDetail(M,p));
+      card.scrollTop=0;
+    });
+    observer.observe(drawer,{attributes:true,attributeFilter:['hidden']});
+    observer.observe(card,{childList:true});
+  }
+  function meritLoans(S,M){
+    const loans=M.players.filter(p=>p.loan);
+    if(!loans.length)return '';
+    const body=loans.map(p=>{
+      const recorded=[p.apps,p.rating,p.goals,p.assists].some(Number.isFinite);
+      const line=recorded?'<td>'+daNum(p.apps)+'</td><td>'+daNum(p.rating,'',2)+'</td><td>'+
+        daNum(p.goals)+' / '+daNum(p.assists)+'</td>':'<td colspan="3" class="merit-missing">기록 없음</td>';
+      return '<tr'+meritAttr(S,M,p)+'><td>'+daWho(p)+'</td><td>'+esc(p.club||'—')+'</td><td>'+esc(p.league||'—')+'</td>'+
+        line+'<td class="merit-score">'+daNum(p.score)+'</td><td>'+meritGrade(p)+'</td></tr>';
+    }).join('');
+    return daPanel('임대 간 선수',loans.length+'명 · 임대 구단 기록',
+      '<table data-own-sort><thead><tr><th>선수</th><th>임대 구단</th><th>리그</th><th>출전</th><th>평점</th><th>골 / 도움</th><th>점수</th><th>등급</th></tr></thead><tbody>'+
+      body+'</tbody></table>','merit-loans');
+  }
+  function meritPitch(S,M){
+    const shape=M.shapes[M.index], scoring=M.mode==='score'&&shape;
+    const tab=(key,label)=>'<button type="button" data-merit-mode="'+key+'" aria-pressed="'+(M.mode===key)+'">'+label+'</button>';
+    const tabs=tab('usual','결산 베스트 11')+(M.shapes.length?tab('score','점수 베스트 11'):'');
+    const units=new Map(),seen=new Set();
+    let title,options='',choices='',hint='';
+    if(scoring){
+      title='<strong>'+esc(shape.name)+'</strong><b>합계 '+daNum(shape.total,'점')+'</b><span>'+
+        (M.index===0?'추천 · ':'')+daNum(shape.filled)+' / 11명</span>';
+      options='<div class="merit-options">'+M.shapes.map((t,i)=>'<button type="button" data-merit-shape="'+i+
+        '" aria-pressed="'+(i===M.index)+'" title="'+esc(t.name)+' · '+daNum(t.filled)+'명"><b>'+esc(t.name)+'</b><span>'+
+        daNum(t.total,'점')+'</span></button>').join('')+'</div>';
+      // Keep empty slots in the grid. Never infer the side or line from a formation string.
+      shape.slots.forEach((slot,i)=>{
+        const row=slot.row;
+        if(!units.has(row))units.set(row,[]);
+        units.get(row).push({...slot,i,p:M.ids.get(String(slot.id))});
+      });
+      hint='자리를 누르면 후보를 볼 수 있어요';
+      const chosen=shape.slots[M.slot];
+      if(chosen){
+        const candidates=[...new Set(chosen.candidates)].map(id=>M.ids.get(String(id))).filter(Boolean).slice(0,3);
+        choices='<div class="merit-choices" aria-live="polite"><b>'+esc(chosen.role)+' 후보</b>'+
+          (candidates.map(q=>'<button type="button" title="'+esc(cleanName(q.name))+'"'+meritAttr(S,M,q)+'><span>'+esc(cleanName(q.name))+
+            '</span><b>'+daNum(q.score)+'</b></button>').join('')||'점수가 있는 후보가 없습니다.')+'</div>';
+      }
+    }else{
+      // Identical source and side ordering to the established season pitch, including asymmetrical shapes.
+      const rows=xiLayout(bestXi(S),s=>s);
+      rows.forEach((line,i)=>units.set(rows.length-i,line.map(({it},col)=>({role:it.pos,col,p:it.best}))));
+      const name=rows.slice(0,-1).map(r=>r.length).reverse().join('-');
+      title='<strong>'+esc(name)+'</strong><span>결산 선발 기준 · 평점</span>';
+      hint='선수를 누르면 카드가 열려요';
+    }
+    const lanes=[...units].sort((a,b)=>b[0]-a[0]).map(([,line])=>{
+      const cells=line.sort((a,b)=>a.col-b.col).map(t=>{
+        const p=t.p, id=p?.id??p?.name;
+        const ok=p?.name&&!seen.has(id);
+        if(ok)seen.add(id);
+        const name=ok?cleanName(p.name):'빈 자리',role=String(t.role||'');
+        const badge=ok?(scoring?daNum(p.score):daNum(p.rating,'',2)):'';
+        const sub='<b>'+esc(role)+'</b>'+(badge?'<strong>'+badge+'</strong>':'');
+        const attr=scoring?' data-merit-slot="'+t.i+'" aria-pressed="'+(t.i===M.slot)+'"':ok?daPerson(S,p):' disabled';
+        return '<button type="button" class="merit-spot'+(ok?'':' merit-vacant')+'" title="'+esc(role+' · '+name+' '+badge)+'"'+attr+'>'+
+          '<span>'+sub+'</span><span>'+esc(ok?lastName(name):name)+'</span></button>';
+      }).join('');
+      return '<div class="merit-line">'+cells+'</div>';
+    }).join('');
+    return '<section class="da-box merit-pitch"><header>'+tabs+'</header><div class="merit-selected">'+title+
+      '</div>'+options+'<div class="merit-field">'+
+      '<svg viewBox="0 0 560 310" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.7"><path d="M0 155H560 M149 0V59H411V0 M223 0V20H337V0 M149 310V251H411V310 M223 310V290H337V310"/><circle cx="280" cy="155" r="43"/><circle cx="280" cy="155" r="2"/></g></svg>'+
+      lanes+'</div>'+(choices||'<span class="merit-hint">'+hint+'</span>')+'</section>';
+  }
+  function meritClick(v,e){
+    const b=e.target.closest('[data-merit-shape],[data-merit-mode],[data-merit-slot],[data-merit-id],[data-pid]');
+    if(!b||matchOnNow()||state.rvSeason!=='live'||!v.querySelector('.merit-active'))return;
+    const S=state.data,M=meritCurrent(S);
+    if(!M)return;
+    const {pid,puid,meritShape,meritMode,meritSlot,meritId}=b.dataset;
+    if(pid){
+      const row=M.find({name:pid,id:puid});
+      if(row)meritDrawer(M,row);
+      return;
+    }
+    if(meritId){
+      // Some loan records have no row in the main squad drawer.
+      const p=M.ids.get(meritId);if(!p)return;
+      const dlg=document.createElement('dialog');
+      dlg.className='merit-dialog';
+      dlg.innerHTML='<form method="dialog"><button>닫기</button></form>'+meritDetail(M,p);
+      document.body.appendChild(dlg);
+      dlg.addEventListener('close',()=>dlg.remove(),{once:true});
+      dlg.showModal();
+      return;
+    }
+    const box=b.closest('.merit-pitch');
+    if(!box)return;
+    if(meritMode){M.mode=meritMode;M.slot=-1;}
+    if(meritShape!=null&&M.shapes[+meritShape]){M.index=+meritShape;M.slot=-1;}
+    if(meritSlot!=null)M.slot=M.slot===+meritSlot?-1:+meritSlot;
+    box.outerHTML=meritPitch(S,M);
+    const attr=meritMode?'data-merit-mode':meritShape!=null?'data-merit-shape':'data-merit-slot';
+    v.querySelector('['+attr+'="'+b.getAttribute(attr)+'"]')?.focus({preventScroll:true});
+  }
   function daRoster(S){
     const stats=S.stats,rows=stats?.club&&rvClubKey(stats.club)===rvClubKey(S.club)&&(!stats.season||stats.season===S.season)?stats.players||[]:[];
     return (S.squad||[]).filter(p=>p?.name).map(p=>{
@@ -1186,7 +1390,10 @@
   function daPage(S,key){
     const data=rcOpts().style==='data', info=key==='home'?daHome(S,data):key==='players'?daPlayers(S,data):denseOther(S,key);
     const stats=info.stats.map(([lab,value,sub])=>'<div><span>'+esc(lab)+'</span><b title="'+esc(value??'—')+'">'+esc(value??'—')+'</b><small title="'+esc(sub||'')+'">'+esc(sub||'')+'</small></div>').join('');
-    return {summary:info.summary,html:'<div class="da-book da-'+key+(data?' da-data':'')+'"><div class="da-kpi">'+stats+'</div><div class="da-main">'+info.html+'</div></div>'};
+    const M=(key==='home'||key==='players')&&meritCurrent(S);
+    const dist=key==='players'&&M?meritDistribution(M):'';
+    const top=key==='home'&&M?meritTop(S,M):'';
+    return {summary:info.summary,html:'<div class="da-book da-'+key+(data?' da-data':'')+(M?' merit-active':'')+'"><div class="da-kpi">'+stats+dist+'</div>'+top+'<div class="da-main">'+info.html+'</div></div>'};
   }
   const daNum=(n,u='',digits)=>Number.isFinite(n)?n.toLocaleString('ko-KR',digits==null?{}:{minimumFractionDigits:digits,maximumFractionDigits:digits})+u:'—';
   const daTable=(heads,rows,cls='')=>rows.length?'<table class="'+cls+'"><thead><tr>'+heads.map(t=>'<th>'+esc(t)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(t=>'<td>'+(t??'—')+'</td>').join('')+'</tr>').join('')+'</tbody></table>':'<p class="da-msg">기록 없음</p>';
@@ -1260,20 +1467,36 @@
     const match=S._rvArchived?(state.data.club===S.club&&(state.data.squad||[]).some(q=>q.name===p.name&&q.id!=null&&q.id===p.id)):true;
     return match?' tabindex="0" data-pid="'+esc(p.name)+'"'+(p.id!=null?' data-puid="'+esc(p.id)+'"':''):'';
   }
+  function meritSquad(S,M){
+    const all=daRoster(S);
+    if(!M)return all;
+    return all.map(p=>({...p,merit:M.find(p)})).filter(p=>!p.merit?.loan);
+  }
   function daList(S){
     const cols=[['name','선수'],['pos','포지션'],['apps','출전'],['starts','선발'],['minutes','시간'],['goals','골'],['assists','도움'],['ap','공격 P'],['rating','평점'],['xg','xG']];
-    const by=state.daSort, sort=by?.key||'ap',dir=by?.dir||-1,rows=daRoster(S);
-    const get=(p,key)=>key==='pos'?daPos(p.pos||p.poss):p[key];
+    const M=meritCurrent(S),rows=meritSquad(S,M);
+    if(M){
+      cols.splice(1,0,['score','점수'],['grade','등급']);
+      if(!rows.some(p=>p.xg!=null))cols.pop();
+    }
+    const by=cols.some(c=>c[0]===state.daSort?.key)?state.daSort:null;
+    const sort=by?.key||(M?'score':'ap'),dir=by?.dir||-1;
+    const get=(p,key)=>key==='score'?p.merit?.score:key==='grade'?
+      (p.merit?.grade?['F','D','D+','C','C+','B','B+','A','A+','S','S+'].indexOf(p.merit.grade):null):
+      key==='pos'?daPos(p.pos||p.poss):p[key];
     rows.sort((p,q)=>{
       const a=get(p,sort),b=get(q,sort);
       if(a==null||b==null)return (a==null)-(b==null);
-      return dir*(typeof a==='string'?a.localeCompare(String(b),'ko'):a-b)||(by?0:(q.goals-p.goals||q.apps-p.apps));
+      return dir*(typeof a==='string'?a.localeCompare(String(b),'ko'):a-b)||(sort==='grade'?dir*(p.merit.score-q.merit.score):by?0:(q.goals-p.goals||q.apps-p.apps));
     });
     const wide=innerWidth>=1780&&innerHeight>=1050,size=wide?Math.max(1,rows.length):innerHeight>=815?8:5;
     const start=state.daStart=wide?0:Math.min(Math.floor(Math.max(0,rows.length-1)/size)*size,Math.floor((state.daStart||0)/size)*size);
     const heads=cols.map(([k,lab])=>'<th aria-sort="'+(sort===k?(dir===1?'ascending':'descending'):'none')+'"><button data-da-sort="'+k+'" title="내림차순 → 오름차순 → 기본 순서">'+(sort===k?(dir===1?'↑ ':'↓ '):'')+lab+'</button></th>').join('');
     const body=rows.slice(start,start+size).map((p,i)=>'<tr'+daPerson(S,p)+(i===0&&!start?' class="mine"':'')+'>'+cols.map(([k])=>{
+      if(k==='grade')return '<td>'+meritGrade(p.merit)+'</td>';
       const v=get(p,k);
+      if(k==='score')return '<td class="merit-score">'+daNum(v)+'</td>';
+      if(M&&k==='pos')return '<td class="merit-pos" title="'+esc(v)+'">'+esc(posName(p.pos)||p.merit?.group||v)+'</td>';
       return '<td>'+(k==='name'?daWho(p):k==='pos'?esc(v):daNum(v,k==='minutes'?'분':'',k==='rating'||k==='xg'?2:0))+'</td>';
     }).join('')+'</tr>').join('');
     const move=(prev)=>'<button data-da-page="'+(prev?-size:size)+'" aria-label="'+(prev?'이전':'다음')+' 선수" '+((prev?start<=0:start+size>=rows.length)?'disabled':'')+'>'+(prev?'‹':'›')+'</button>';
@@ -1296,7 +1519,7 @@
     }
     const key=b.dataset.daSort;
     if(key){
-      const prev=state.daSort;
+      const prev=state.daSort||(meritCurrent(S)?{key:'score',dir:-1}:null);
       state.daSort=prev?.key!==key?{key,dir:-1}:prev.dir<0?{key,dir:1}:null;
       state.daStart=0;
     }else state.daStart=Math.max(0,(state.daStart||0)+Number(b.dataset.daPage));
@@ -1304,13 +1527,13 @@
     if(key)v.querySelector('[data-da-sort="'+key+'"]')?.focus({preventScroll:true});
   }
   function daPlayers(S,data){
-    const n=daNum,rows=daRoster(S),active=rows.filter(p=>p.apps>0);
+    const n=daNum,M=meritCurrent(S),rows=meritSquad(S,M),active=rows.filter(p=>p.apps>0);
     const sort=k=>active.filter(p=>p[k]!=null).sort((p,q)=>q[k]-p[k]||q.apps-p.apps);
     const best=sort('ap').sort((p,q)=>q.ap-p.ap||q.goals-p.goals||q.apps-p.apps),rated=sort('rating'),goals=sort('goals');
     const top=goals.filter(p=>p.goals===goals[0].goals&&p.goals>0);
     const leaders=top.slice(0,2).map(p=>lastName(p.name)).join(' · ');
     const stat=(title,k,u='',digits=0)=>{const p=sort(k)[0];return [title,n(p?.[k],u,digits),p?.name||'—'];};
-    const stats=[stat('공격 포인트','ap'),['득점 선두',n(goals[0]?.goals,'골'),leaders||'—'],stat('최다 도움','assists','개'),stat('최고 평점','rating','',2),stat('최다 출전','apps','경기'),stat('출전 시간','minutes','분')];
+    const stats=[stat('공격 포인트','ap'),['득점 선두',n(goals[0]?.goals,'골'),leaders||'—'],stat('최다 도움','assists','개'),stat('최고 평점','rating','',2),stat('최다 출전','apps',M&&innerWidth<=1360?'':'경기'),stat('출전 시간','minutes','분')];
     const summary=top.length>1?'나란히 '+top[0].goals+'골, '+top.length+'명의 득점 선두':best.length?best[0].name+' · 공격 포인트 '+best[0].ap+'개':'출전 기록이 쌓이면 순위가 나옵니다';
     const min=Math.max(3,Math.round((daLeague(S).played||0)*.3)),eligible=active.filter(p=>p.apps>=min),ratedMin=rated.filter(p=>p.apps>=min),mvp=ratedMin[0];
     const attack=data?daTable(['선수','골','도움','공격 P'],best.map(p=>[daWho(p),p.goals,p.assists,p.ap])):
@@ -1323,6 +1546,12 @@
     const groups=[['골키퍼',/골키퍼/],['수비수',/수비수|풀백|윙백/],['미드필더',/미드필더/],['공격수',/윙어|스트라이커/]];
     const composition=daPanel('선수단 구성','등록 포지션 기준',groups.map(([label,rx])=>{const c=rows.filter(p=>rx.test(daPos(p.pos))).length;return '<div class="da-pair">'+label+'<meter min="0" max="'+(rows.length||1)+'" value="'+c+'"></meter><b>'+c+'명</b></div>';}).join('')+'<div class="da-pair">미출전 <b>'+rows.filter(p=>p.apps===0).length+'명</b></div>','da-wide');
     const joined=daPanel('시즌 중 합류와 유스','합류 기록 기준',daTable(['선수','출전','도움','평점'],rows.filter(p=>p.joinedMid).map(p=>[daWho(p),n(p.apps),n(p.assists),n(p.rating,'',2)]))+'<div class="da-pair">유스 데뷔 <strong>'+n(S.youth?.debuts,'명')+'</strong></div>','da-wide');
+    if(M){
+      const players=squad+meritLoans(S,M)+graph;
+      const side=meritPitch(S,M)+award+ratings;
+      return {summary,stats,html:'<div class="merit-grid"><div>'+players+'</div><div>'+side+
+        '</div></div><div class="merit-more">'+starts+composition+joined+'</div>'};
+    }
     return {summary,stats,html:'<div class="da-pgrid"><div class="da-top">'+graph+award+starts+'</div><div class="da-tables">'+squad+'<div class="da-aside">'+ratings+composition+joined+'</div></div></div>'};
   }
   // Use the season's totals throughout. A truncated transfer list is not a cash ledger.
@@ -1563,6 +1792,8 @@
     if (page === 'timeline') { state.rvTimeline=true; state.rvPage=page='table'; }
     let {seasons,cur,S} = bookSelect(d);
     state.rvSeason = cur.id;
+    if(cur.kind==='live'&&(page==='players'||page==='home')&&!state.daDetail&&!state.rvCompare)
+      meritLoad(d,v);
     if(!S||state.rvComparedId!==cur.id||state.rvComparedCareer!==state.rvCareer)state.rvCompare='';
     state.rvComparedId=cur.id;state.rvComparedCareer=state.rvCareer;
     var st=(S&&S.status)||{},done=window.YG.reviewFinal(S);
@@ -2698,6 +2929,135 @@ dialog#yb-share-panel button[aria-disabled=true],dialog#yb-share-panel button:di
 #yb-share-panel [aria-current=page]::before,#yb-share-panel [data-jump]:hover::before{background:#ffd16b}
 @media(max-width:990px){dialog#yb-share-panel{width:98vw}#yb-share-panel .yb-actions{justify-content:center}#yb-share-panel .yb-actions>b{display:none}#yb-share-panel [role=status]:empty{display:none}#yb-share-panel [data-step]{min-width:0}#yb-share-panel nav{justify-content:center}}
 @media(max-width:680px){#yb-share-panel nav>div{order:3;width:100%;justify-content:center}dialog#yb-share-panel button{padding:6px 8px}#yb-share-panel .yb-actions,#yb-share-panel nav{padding:7px}}
+`;
+  RC_CSS += `
+/* Season assessment belongs to the lazy reader, including the drawer decoration. */
+:is(.merit-active,.merit-detail) [data-band]{--band:#bbbfca}
+:is(.merit-active,.merit-detail) [data-band=S]{--band:#ffd276}
+:is(.merit-active,.merit-detail) [data-band=A]{--band:#e1e8f2}
+:is(.merit-active,.merit-detail) [data-band=B]{--band:#ebae86}
+html[data-theme=light] :is(.merit-active,.merit-detail) [data-band]{--band:#49556a}
+html[data-theme=light] :is(.merit-active,.merit-detail) [data-band=S]{--band:#895406}
+html[data-theme=light] :is(.merit-active,.merit-detail) [data-band=A]{--band:#334a69}
+html[data-theme=light] :is(.merit-active,.merit-detail) [data-band=B]{--band:#924118}
+:is(.merit-active,.merit-detail) .merit-grade{display:inline-grid;place-items:center;min-width:2.35em;height:1.55em;color:var(--band);background:color-mix(in srgb,var(--band) 14%,var(--da-card));border:1px solid color-mix(in srgb,var(--band) 35%,transparent);border-radius:5px;font-size:inherit;font-weight:820;line-height:1}
+.merit-top,.merit-top button{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.merit-top{flex:none;padding:4px 12px;background:var(--da-card);border:1px solid var(--da-edge);border-radius:8px}
+.merit-top>span,.merit-selected>span,.merit-hint{color:var(--da-dim)}
+#view-review .da-book .merit-top button{justify-content:center;min-width:0;flex:1;background:none;border:none;border-left:1px solid var(--da-edge);padding-block:2px}
+.merit-top button span,.merit-choices button span,.merit-name{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.merit-top button b,.merit-choices b,.merit-score{color:var(--da-gold);font-weight:800}
+#view-review .da-players.merit-active .da-kpi{grid-template-columns:repeat(6,minmax(0,1fr)) minmax(235px,1.65fr);gap:clamp(6px,.7vw,14px)}
+#view-review .merit-active .merit-dist{padding-inline:11px}
+#view-review .merit-dist small{grid-column:auto;text-align:right}
+#view-review .merit-dist>div{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center}
+#view-review .merit-dist>div span{display:flex;align-items:center;gap:5px;color:var(--da-text)}
+#view-review .merit-dist>div b{color:var(--band);font-size:1em}
+#view-review .merit-grid,.merit-more{display:grid;grid-template-columns:minmax(0,1.64fr) minmax(415px,1fr);gap:var(--da-gap);align-items:start}
+#view-review .merit-grid>div{display:grid;gap:var(--da-gap);min-width:0;align-content:start}
+#view-review .merit-grid .da-box{min-width:0;min-height:auto;max-height:none}
+#view-review .merit-grid .da-in{flex:none;height:auto;min-height:auto;overflow:auto;max-height:none}
+#view-review .merit-grid .da-rows{flex:none}
+#view-review .merit-grid :is(th,td){padding-inline:5px;height:32px}
+#view-review .merit-grid .da-squad :is(th,td){padding-inline:4px}
+#view-review .merit-grid .da-squad td:nth-child(8){font-weight:inherit;color:inherit}
+#view-review .merit-grid td.merit-score{font-weight:800;color:var(--da-gold)}
+#view-review .merit-grid .da-in .da-name b{white-space:nowrap;max-width:clamp(110px,11vw,235px);overflow:hidden;text-overflow:ellipsis}
+#view-review .merit-grid .da-squad .merit-pos{color:var(--da-dim);max-width:6em;overflow:hidden;text-overflow:ellipsis}
+#view-review .merit-grid :is(td,th):nth-child(3),#view-review .merit-grid .merit-missing{text-align:center}
+#view-review .merit-grid .merit-missing{color:var(--da-dim)}
+#view-review .merit-grid .merit-loans :is(td,th):is(:nth-child(2),:nth-child(3)){text-align:left}
+.merit-more{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:var(--da-gap)}
+.merit-grid .da-bars.da-box{max-height:310px;overflow:auto}
+@media(max-width:1779px),(max-height:1049px){.merit-more{display:none}}
+#view-review .merit-active .merit-pitch{gap:8px;padding:11px 14px 10px}
+#view-review .merit-pitch header{display:flex;background:var(--da-bg);border-radius:7px;gap:4px;padding:3px;height:auto}
+#view-review .da-book .merit-pitch button{display:flex;flex:1;justify-content:center;font-size:inherit;padding:4px 6px;min-width:0;border:1px solid transparent;border-radius:5px;background:none}
+#view-review .da-book .merit-pitch button:is(:hover,[aria-pressed=true]){background:var(--da-tint);color:var(--da-gold);border-color:color-mix(in srgb,var(--da-gold) 60%,transparent)}
+#view-review .merit-pitch button:focus-visible{outline:2px solid var(--da-gold);outline-offset:1px}
+.merit-selected,.merit-choices{display:flex;align-items:center;gap:.8em}
+.merit-selected strong{font-size:1.3em}
+.merit-selected b{color:var(--da-gold);font-size:1.18em}
+.merit-selected span{margin-left:auto}
+.merit-options{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+#view-review .da-book .merit-pitch .merit-options button{flex-direction:column;gap:1px;padding-inline:0;line-height:1.24;background:var(--da-soft)}
+#view-review .merit-pitch .merit-options span{font-weight:500}
+.merit-field{position:relative;isolation:isolate;display:grid;gap:6px;padding:10px 7px;grid-auto-rows:1fr;background:repeating-linear-gradient(0deg,#1b3333 0%,#1b3333 12.5%,#1f3937 12.5%,#1f3937 25%);box-shadow:inset 0 0 0 1px #afcebe55;border-radius:7px}
+.merit-field svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;color:#b2e1c955}
+.merit-line{display:flex;justify-content:space-evenly;gap:4px;min-width:0}
+#view-review .da-book .merit-pitch button.merit-spot{display:grid;grid-template-columns:minmax(0,1fr);max-width:138px;min-height:49px;gap:2px;color:#f5f7f5;background:#122023e8;border-color:#668178;line-height:1.22;text-align:center;white-space:nowrap}
+#view-review .da-book .merit-pitch button.merit-spot:is([aria-pressed=true],:hover){border-color:#ffd276;background:#3b3323;color:#ffda8d}
+#view-review .merit-spot span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#view-review .merit-spot span:first-child{display:flex;align-items:center;justify-content:center;gap:6px;color:#bbd2c8}
+#view-review .merit-spot span strong{color:#ffda8d;font-size:1.07em}
+#view-review .da-book .merit-pitch button.merit-spot.merit-vacant{border-style:dashed;color:#bccdc9}
+.merit-hint,.merit-choices{min-height:30px;line-height:1.35}
+.merit-hint{display:grid;place-items:center}
+#view-review .merit-pitch .merit-choices{gap:5px}
+#view-review .da-book .merit-pitch .merit-choices button{gap:5px;background:var(--da-soft)}
+#view-review .merit-choices>b{flex:none}
+#view-review .merit-active [data-merit-id]{cursor:pointer}
+@media(min-width:1780px) and (min-height:1050px){
+ #view-review .merit-grid{grid-template-columns:minmax(0,1.8fr) minmax(530px,1fr)}
+ #view-review .merit-grid :is(th,td){height:31px}
+ #view-review .merit-active .merit-pitch{padding:17px 20px;gap:12px}
+ #view-review .da-book .merit-pitch button.merit-spot{min-height:62px}
+ .merit-field{gap:11px;padding:15px 8px}
+ .merit-line{gap:7px}
+}
+@media(max-height:799px){
+ #view-review .merit-active .merit-pitch{padding:6px 8px;gap:4px}
+ #view-review .da-book .merit-pitch button.merit-spot{min-height:42px;padding:2px 3px;gap:0}
+ #view-review .da-book .merit-pitch .merit-options button{padding-block:2px}
+ #view-review .merit-grid .da-box>header{height:34px}
+ #view-review .merit-grid :is(td,th){height:30px}
+ .merit-field{gap:4px;padding:6px}
+}
+@media(max-width:1360px){
+ #view-review .merit-active .da-kpi>div{padding-inline:7px}
+ #view-review .merit-active .da-kpi>div:not(.merit-dist)>b{font-size:1.24em}
+ #view-review .merit-grid .da-in{padding-inline:7px}
+ #view-review .merit-grid .da-box>header{padding-inline:9px}
+ #view-review .merit-spot span:first-child{gap:3px}
+ #view-review .merit-grid .da-squad :is(td,th){padding-inline:3px}
+ #view-review .merit-grid .da-squad .merit-pos{max-width:3.5em}
+ .merit-more{display:none}
+}
+@media(max-width:1050px){
+ #view-review .merit-grid{grid-template-columns:minmax(0,1fr)}
+ #view-review .da-players.merit-active .da-kpi{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #view-review .da-players.merit-active .merit-dist{grid-column:1/-1;max-width:100%}
+ .merit-top{overflow:auto}
+ #view-review .da-book .merit-top button{flex:none}
+}
+
+.merit-dialog,.merit-detail{border-radius:10px;border:1px solid var(--da-edge);background:var(--da-card);color:var(--da-text)}
+.merit-dialog{padding:10px;width:min(880px,94vw)}
+.merit-dialog::backdrop{background:#040709b8}
+.merit-dialog form{text-align:right}
+#drawerCard .merit-detail,.merit-dialog .merit-detail{margin:10px 0;padding:15px 17px;container-type:inline-size;font-size:clamp(14px,.77vw,17px);line-height:1.4;font-variant-numeric:tabular-nums}
+.merit-detail header{display:flex;align-items:center;gap:11px}
+.merit-detail header div{flex:1}
+.merit-detail header div span{display:block;color:var(--da-dim)}
+.merit-detail header strong{font-size:1.2em}
+.merit-detail header>b{color:var(--da-gold);font-size:1.62em}
+.merit-detail header .merit-grade{font-size:1.37em;min-height:2.15em}
+#drawerCard .merit-detail h3,.merit-detail h3{margin:15px 0 7px;font-size:1.07em}
+.merit-split{display:grid;grid-template-columns:minmax(0,.88fr) minmax(0,1.25fr);gap:22px}
+.merit-split>.merit-marks:only-child{grid-column:1/-1}
+.merit-marks>div{display:grid;grid-template-columns:minmax(6em,auto) 1fr auto;align-items:center;gap:9px;color:var(--da-dim);min-height:32px}
+.merit-marks>div>i,.merit-marks i>i{display:block;height:7px;border-radius:3px;background:var(--da-edge)}
+.merit-marks i>i{background:var(--da-gold)}
+.merit-marks>div>span:last-child{min-width:6.4em;text-align:right}
+.merit-detail b{color:var(--da-text)}
+.merit-detail .merit-facts{overflow:auto}
+.merit-detail .merit-facts table{border-collapse:collapse;width:100%;margin:0;font-size:inherit;color:inherit}
+.merit-detail .merit-facts :is(td,th){white-space:nowrap;font-size:inherit;line-height:1.22;padding:4px 5px;height:31px;text-align:right;border-bottom:1px solid var(--da-edge)}
+.merit-detail .merit-facts th{color:var(--da-dim);font-weight:650;background:var(--da-soft)}
+.merit-detail .merit-facts :is(td,th):first-child{text-align:left}
+.merit-detail ul{padding:10px 13px 10px 30px;margin:11px 0 0;border-radius:6px;background:var(--da-soft);line-height:1.65}
+.merit-detail li::marker{color:var(--da-gold)}
+@container(max-width:790px){.merit-split{grid-template-columns:minmax(0,1fr);gap:10px}.merit-detail .merit-facts td{white-space:normal}}
 `;
   try { var rcStyle = document.createElement('style'); rcStyle.textContent = RC_CSS; if (rcSlot && rcSlot.parentNode) rcSlot.parentNode.replaceChild(rcStyle, rcSlot); else document.head.appendChild(rcStyle); } catch (e) { }
   // The review screens reuse these blocks at four fifths of the size. Scaling the whole block with "zoom" left
