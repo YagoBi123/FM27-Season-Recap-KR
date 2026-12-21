@@ -152,7 +152,7 @@ namespace SeasonReview
             if (_scorerOn && _scorerRecovery.CanRun(now) && !_infmNamed.Contains("scorerpreview")
                 && !_infmNamed.Contains("scorerpreview-sparse")) mask |= KickPart.Scorer;
             if (_ppOn && !_ppBroken) mask |= KickPart.Pp;
-            if (!_infoBroken && (_infoOn || _capOn)) mask |= KickPart.Info;
+            if (!_infoBroken && DeskEnabled) mask |= KickPart.Info;
             if (!_ipBroken && (_mcardOn || _noticeOn)) mask |= KickPart.Push;
             return mask;
         }
@@ -182,7 +182,7 @@ namespace SeasonReview
                 _kickCompleted = default;
                 if (HasFixturePushState) HideInFmPush("career unloaded");
             }
-            if (!_kickBound && _kickWarm == 0 && !_igOn && !_scorerOn && !_ppOn && !IsInFmPushChannelOn())
+            if (!_kickBound && _kickWarm == 0 && !_igOn && !_scorerOn && !_ppOn && !DeskEnabled && !IsInFmPushChannelOn())
             {
                 StopKickWindow();
                 return;

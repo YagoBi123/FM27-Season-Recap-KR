@@ -346,7 +346,7 @@ namespace SeasonReview
         private void SampleInFmSpoiler(DateTime now)
         {
             bool channel = IsInFmPushChannelOn();
-            if (!channel && !_igOn && !_scorerOn && !_ppOn && !_infoOn &&
+            if (!channel && !_igOn && !_scorerOn && !_ppOn && !DeskEnabled &&
                 !_subcardOn && !_pktrackOn && !_recapOn) return;
             int pushed = channel ? InFmPushStore.SpoilSeconds : -1;
             _ifDelay = _hasSwitchDelay || pushed < 0 ? _switchDelay : pushed;
@@ -430,7 +430,7 @@ namespace SeasonReview
             long st0 = Stopwatch.GetTimestamp();
             bool subcardOn = Plugin.InFmSubcard?.Value == true;
             bool goalOn = Plugin.InFmGoal?.Value == true;
-            bool infoOn = true, scorerOn = Plugin.InFmScorer?.Value == true, ppOn = Plugin.InFmPp?.Value == true;
+            bool infoOn = true, boardOn = true, scorerOn = Plugin.InFmScorer?.Value == true, ppOn = Plugin.InFmPp?.Value == true;
             bool pushOn = Plugin.InFmPush?.Value == true, mcardOn = Plugin.InFmMcard?.Value == true, noticeOn = Plugin.InFmNotice?.Value == true;
             bool setsOn = Plugin.InFmSets?.Value == true, capOn = Plugin.InFmCap?.Value == true, recapOn = Plugin.InFmRecap?.Value == true, moveOn = !_moveBroken, fmmodalOn = Plugin.InFmFmmodal?.Value == true, partsOn = Plugin.InFmParts?.Value == true, monthOn = Plugin.InFmMonth?.Value == true, weblookOn = Plugin.InFmWeblook?.Value == true, pktrackOn = Plugin.InFmPktrack?.Value == true;
             bool subTheirs = true, goalTheirs = true;
@@ -507,7 +507,7 @@ namespace SeasonReview
                         if (has) { swNamed = named; try { swMt = File.GetLastWriteTimeUtc(path); } catch (Exception) { } }
                         bool On(string n, bool cfg) => master && (has ? named.Contains(n) : cfg);
                         subcardOn = On("subcard", subcardOn);
-                        goalOn = On("goal", goalOn); infoOn = master && InFmExtraOn("info"); scorerOn = On("scorer", scorerOn); ppOn = On("pp", ppOn);
+                        goalOn = On("goal", goalOn); infoOn = master && InFmExtraOn("info"); boardOn = master && InFmExtraOn("board"); scorerOn = On("scorer", scorerOn); ppOn = On("pp", ppOn);
                         pushOn = On("push", pushOn); mcardOn = On("mcard", mcardOn); noticeOn = On("notice", noticeOn); capOn = On("cap", capOn); recapOn = On("recap", recapOn); moveOn = master && !_moveBroken; fmmodalOn = On("fmmodal", fmmodalOn);
                         partsOn = On("parts", partsOn) || (master && (partGoalWord != null || partTopWord != null || partScorer != null || partPp != null || partCap != null || partOther != null));
                         monthOn = On("month", monthOn);
@@ -533,17 +533,18 @@ namespace SeasonReview
                 if ((labMaster || !hasSwitchFile) && !InFmCfg.MasterOn && !InFmCfg.MasterExplicitlyOff)
                 {
                     infoOn = InFmCfg.GetBool("info", "on", infoOn);
+                    boardOn = InFmCfg.GetBool("board", "on", boardOn);
                     explicitPlace = InFmCfg.GetStr("info", "place", explicitPlace);
                 }
                 if (!hasSwitchFile && InFmCfg.MasterExplicitlyOff)
                 {
-                    goalOn = infoOn = scorerOn = ppOn = subcardOn = pktrackOn = false;
+                    goalOn = infoOn = boardOn = scorerOn = ppOn = subcardOn = pktrackOn = false;
                     mcardOn = noticeOn = capOn = recapOn = pushOn = monthOn = false;
                     moveOn = partsOn = setsOn = weblookOn = false;
                 }
                 if ((labMaster || !hasSwitchFile) && InFmCfg.MasterOn)
                 {
-                    goalOn = InFmCfg.PieceOn("goal"); infoOn = InFmCfg.PieceOn("info"); scorerOn = InFmCfg.PieceOn("scorer"); ppOn = InFmCfg.PieceOn("pp");
+                    goalOn = InFmCfg.PieceOn("goal"); infoOn = InFmCfg.PieceOn("info"); boardOn = InFmCfg.PieceOn("board"); scorerOn = InFmCfg.PieceOn("scorer"); ppOn = InFmCfg.PieceOn("pp");
                     mcardOn = InFmCfg.PieceOn("mcard"); noticeOn = InFmCfg.PieceOn("notice"); capOn = InFmCfg.PieceOn("cap"); recapOn = InFmCfg.PieceOn("recap");
                     bool HasSwitch(string id) => InFmCfg.GetStr(id, "on", null) != null;
                     if (HasSwitch("subcard")) subcardOn = InFmCfg.PieceOn("subcard");
@@ -580,13 +581,21 @@ namespace SeasonReview
             _goalTheirs = goalTheirs;
             Say(goalOn, _igOn, "goal", "c");
             string scorerPlace = InFmCfg.HasJson ? (InFmCfg.GetStr("scorer", "place7", null) ?? "tl") : "tl";   // scorer-tl-v1 (c20 PC: old json place "tc" from the small card put the R7 card top-centre): the R7 card reads its own key, default tl
+            string capWhere = InFmCfg.GetStr("cap", "where", "board");
+            if (capWhere is not ("chat" or "solo")) capWhere = "board";
+            Say(boardOn, _boardOn, "board", "tc");
             Say(infoOn, _infoOn, "info", infoPlace); Say(scorerOn, _scorerOn, "scorer", scorerPlace); Say(ppOn, _ppOn, "pp", "tr");
             Say(pushOn, _pushOn, "push", null); Say(mcardOn, _mcardOn, "mcard", null); Say(noticeOn, _noticeOn, "notice", null);
-            Say(capOn, _capOn, "cap", infoPlace); Say(recapOn, _recapOn, "recap", null); Say(moveOn, _moveOn, "move", null);
+            Say(capOn, _capOn, "cap", capWhere); Say(recapOn, _recapOn, "recap", null); Say(moveOn, _moveOn, "move", null);
             Say(fmmodalOn, _fmmodalOn, "fmmodal", null); Say(monthOn, _monthOn, "month", null);
             Say(weblookOn, _weblookOn, "weblook", null); Say(pktrackOn, _pktrackOn, "pktrack", "tc");
             bool mvChanged = moveOn != _moveOn, wlChanged = weblookOn != _weblookOn; _moveOn = moveOn; _weblookOn = weblookOn;
             _igOn = goalOn; _igPlace = "c";
+            // Hide before the HTTP state grants ownership to chat, even on a parked document.
+            if (_capWhere != capWhere || _capOn != capOn || _boardOn != boardOn) ForceHideCaption();
+            if (_infoOn != infoOn || _capOn != capOn || _boardOn != boardOn || _capWhere != capWhere)
+                _infoNextData = _deskNextPaint = default;
+            _boardOn = boardOn; _capWhere = capWhere;
             _infoOn = infoOn; _infoPlace = infoPlace; _scorerOn = scorerOn; _scorerPlace = scorerPlace; _ppOn = ppOn;
             _pushOn = pushOn; _mcardOn = mcardOn; _noticeOn = noticeOn; _capOn = capOn; _recapOn = recapOn;
             _fmmodalOn = fmmodalOn; _monthOn = monthOn; InFmRecapWanted = recapOn; _pktrackOn = pktrackOn;
@@ -599,7 +608,7 @@ namespace SeasonReview
             // Keep the existing [gc] comparison available in both halves.
             InFmCost.Configure(this, cost && InFmExtraOn("perf"), costOff);
             SyncResizeSwitch(labMaster || costOff);
-            _styleFeed = goalOn || scorerOn || ppOn || capOn || infoOn || pktrackOn || noticeOn || mcardOn;
+            _styleFeed = goalOn || scorerOn || ppOn || FmCaptionOn || boardOn || infoOn || pktrackOn || noticeOn || mcardOn;
             _partsOn = partsOn;
             if (cfgSig != _infmCfgSig) { _infmCfgSig = cfgSig; RebuildInFmForSet(); }
             if (InFmCfg.HasJson && InFmCfg.MasterOn) LogInFmSetCfgMinute(DateTime.UtcNow, Stopwatch.GetTimestamp() - st0);
@@ -610,7 +619,7 @@ namespace SeasonReview
             _skinSwitch = partsOn ? new SkinParts(partScorer, partPp, partTopWord, partGoalWord, partCap, partOther) : default;
             UpdateInFmSet(setsOn);
             UpdateInFmParts(partsOn, EffectWord(partGoalWord), EffectWord(partTopWord));
-            InFmPushStore.SetState(IsInFmPushChannelOn() || _infoOn || _scorerOn || _igOn, BuildInFmWordsJson());
+            InFmPushStore.SetState(IsInFmPushChannelOn() || _boardOn || _capOn || _scorerOn || _igOn, BuildInFmWordsJson());
             if (wlChanged) { RebuildInFmForSet(); if (_igObject != null) HideInFmGoal("weblook switch"); if (_ipObject != null) HideInFmPush("weblook switch"); }
             if (_setsOn) { _setsChecks++; _setsTicks += Stopwatch.GetTimestamp() - st0; }
             if (_weblookOn) { _weblookChecks++; _weblookTicks += Stopwatch.GetTimestamp() - st0; }
@@ -620,7 +629,7 @@ namespace SeasonReview
         {
             var sb = new System.Text.StringBuilder("[");
             void AddW(bool on, string w) { if (!on) return; if (sb.Length > 1) sb.Append(','); sb.Append('"').Append(w).Append('"'); }
-            AddW(_igOn && !_igBroken, "goal"); AddW(_pushOn, "push"); AddW(_mcardOn, "mcard"); AddW(_noticeOn, "notice"); AddW(_capOn, "cap"); AddW(_infoOn, "info"); AddW(_setsOn || _styleFeed, "sets"); AddW(_partsOn || _styleFeed, "parts"); AddW(_weblookOn, "weblook");
+            AddW(_igOn && !_igBroken, "goal"); AddW(_pushOn, "push"); AddW(_mcardOn, "mcard"); AddW(_noticeOn, "notice"); AddW(FmCaptionOn, "cap"); AddW(_capOn && _capWhere == "chat", "capchat"); AddW(_boardOn, "board"); AddW(_setsOn || _styleFeed, "sets"); AddW(_partsOn || _styleFeed, "parts"); AddW(_weblookOn, "weblook");
             AddW(_scorerOn && !_scorerBroken, "scorer");
             return sb.Append(']').ToString();
         }
@@ -1323,7 +1332,7 @@ namespace SeasonReview
         private readonly record struct SkinParts(string Scorer, string Pp, string Top, string Goal, string Cap, string Other)
         {
             public string Get(string part) => part switch {
-                "scorer" => Scorer, "pp" => Pp, "top" => Top,
+                "scorer" => Scorer, "pp" => Pp, "top" or "board" => Top,
                 "goal" => Goal, "cap" => Cap, "other" => Other, _ => null
             };
         }

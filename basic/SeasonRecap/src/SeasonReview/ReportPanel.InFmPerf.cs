@@ -188,7 +188,7 @@ namespace SeasonReview
             long now = Environment.TickCount64;
             if (!InFmPerf.NextFrame(now)) return;
             InFmPerf.State(PerfPart.Goal, _igOn && !_igBroken, _igCreateMs);
-            InFmPerf.State(PerfPart.Info, (_infoOn || _capOn) && !_infoBroken, _infoCreateMs);
+            InFmPerf.State(PerfPart.Info, DeskEnabled && !_infoBroken, _infoCreateMs);
             InFmPerf.State(PerfPart.Scorer, _scorerOn && !_scorerBroken, _scorerCreateMs);
             InFmPerf.State(PerfPart.Pp, _ppOn && !_ppBroken, _ppCreateMs);
             InFmPerf.State(PerfPart.Push, IsInFmPushChannelOn() && !_ipBroken, _ipCreateMs);

@@ -8,7 +8,7 @@
 
   var S = {
     pollAt: 0, pollBusy: false, pushAt: 0, pushBusy: false,
-    on: false, words: [], lastSig: '', lastData: null, timer: 0
+    on: false, words: [], acceptedBoard: '', lastSig: '', lastData: null, timer: 0
   };
 
   function fjWanted() { return hasWord('scorer') || hasWord('goal'); }   // fj-goal-v1 (PC kmix8a: 'scorer' left the switch, so the GOAL band lost its name feed)
@@ -421,7 +421,7 @@
   }
 
   function collectCaption(d, now, out) {
-    if (!hasWord('cap') || !d || d.archive) { CAP.item = ALERT.item = null; return; }
+    if ((!hasWord('cap') && !hasWord('capchat')) || !d || d.archive) { CAP.item = ALERT.item = null; return; }
     var m = liveMatchOf(d);
     if (!m) { CAP.mid = ''; CAP.lastText = ''; CAP.item = ALERT.item = null; CAP.until = 0; return; }
     var per = String(m.period || '');
@@ -447,6 +447,27 @@
     out.push(CAP.item);
   }
 
+  // Only the main window sees the authoritative words. The chat WebView
+  // discards expired leases independently, even if this page is suspended.
+  var CHAT_KEY = 'yagobi.capchat.v1', chatValue;
+  function clearChatCaption() {
+    if (chatValue === '') return;
+    try { localStorage.removeItem(CHAT_KEY); chatValue = ''; } catch (_) {}
+  }
+  function relayChatCaption(d, lease) {
+    if (!S.on || !hasWord('capchat') || hasWord('cap')) { clearChatCaption(); return; }
+    var now = Date.now(), m = liveMatchOf(d), out = [];
+    if (!m || !Number.isSafeInteger(lease) || lease <= now || ntSpoilHolding(d)) {
+      clearChatCaption(); return;
+    }
+    collectCaption(d,now,out);
+    var item = out[0], until = Math.min(lease, item === ALERT.item ? ALERT.until : CAP.until);
+    if (!item || !item.sub || !(until > now)) { clearChatCaption(); return; }
+    var value = JSON.stringify({mid:[m.date || '',m.home || '',m.away || ''].join('|'),
+      text:item.sub, urgent:!!item.urgent, until:until, minute:minuteLabel(m)});
+    if (value !== chatValue) try { localStorage.setItem(CHAT_KEY,value); chatValue = value; } catch (_) {}
+  }
+
   // Reuse the existing story producer and its delayed match snapshot.
   var PN = { sensitive: false, calcAt: 0, key: '', until: 0, item: null, mid: '' };
 
@@ -470,7 +491,8 @@
       fjWhoLog(S.lastData, FJ.cur, 'cancelled');
       FJ.cur = null; FJ.sent = Object.create(null);
     }
-    if (S.on && (hasWord('cap') || hasWord('info'))) S.varDirty = true;
+    if (hasWord('capchat')) clearChatCaption();
+    if (S.on && (hasWord('cap') || hasWord('board'))) S.varDirty = true;
   }
 
   function pnPlain(h) {
@@ -544,20 +566,6 @@
   }
 
   // gsLive.race.pts is [minute, our cumulative xG, their cumulative xG], also away.
-  function pnRace(item, raw) {
-    var pts = raw.race && raw.race.pts;
-    if (!Array.isArray(pts) || pts.length < 2) return;
-    var a = [], b = [], count = Math.min(12, pts.length);
-    for (var i = 0; i < count; ++i) {
-      var p = pts[Math.round(i * (pts.length - 1) / (count - 1))];
-      if (!Array.isArray(p) || !Number.isFinite(p[1]) || !Number.isFinite(p[2]) || p[1] < 0 || p[2] < 0) return;
-      a.push(+p[1].toFixed(2)); b.push(+p[2].toFixed(2));
-    }
-    var opp = pnPlain(raw.opp);
-    item.gfx = { k: 'line', a: a, b: b, al: '우리', bl: !opp || pnWinProb(opp) ? '상대' : Array.from(opp).slice(0, 8).join('') };
-    item.big = a[count - 1].toFixed(1) + ' : ' + b[count - 1].toFixed(1);
-  }
-
   function pnFit(item) {
     var enc = new TextEncoder();
     function fits() { return enc.encode(JSON.stringify(item)).length <= 2048; }
@@ -586,16 +594,6 @@
       accent1 = /<(em|b)\b/i.test(String(N.l1 || ''));
       ours = N.id !== 'fjdanger';
       img = ours ? pnFaceSpec(d, N.g, null, '') : 'none';
-    } else if (raw.t === 'race' && raw.race) {
-      if (ntSpoilHolding(d)) return null;
-      tag = 'xG 흐름'; l1 = pnPlain(raw.l1).replace(/^xG 흐름\s*·\s*/i, ''); l2 = pnPlain(raw.l2);
-      accent1 = true;
-    } else if (raw.rows && raw.rows.length) {
-      var R = raw.rows;
-      tag = '경고'; t = '한 장 더면 퇴장'; accent1 = true;
-      l1 = R.map(function (r) { return r.n + (r.mn != null ? ' (' + r.mn + "')" : ''); }).join(' · ');
-      l2 = R.length === 1 ? '거친 태클 조심 · 한 장 더 받으면 퇴장' : ('경고 ' + R.length + '명 관리 필요');
-      img = R.length === 1 ? pnFaceSpec(d, '', R[0].id, R[0].n) : 'none';
     }
     if (!l1 && N && N.g) l1 = pnPlain(N.g);
     if (!l1 || pnWinProb(tag) || pnWinProb(t) || pnWinProb(l1)) return null;
@@ -604,15 +602,16 @@
     var lines = [{ t: l1, s: accent1 ? 'accent' : 'text', b: true }];
     if (l2 && l2 !== l1) lines.push({ t: l2, s: 'dim', b: false });
     var item = {
-      id: 'note', kind: 'note', place: 'tr', ttl: 12, ours: ours,
+      id: 'note', kind: 'note', place: 'tc', ttl: 12, ours: ours, tag:boardText(tag,20),
+      c1:boardColour(cn(m.home)===cn(d.club) ? m.hcol : m.acol),
+      c2:boardColour(cn(m.home)===cn(d.club) ? m.acol : m.hcol),
       title: head, sub: minuteLabel(m), img: pnWinProb(img) ? 'none' : img, lines: lines, ck: 'other'
     };
-    if (raw.rows || (N && /^(goal|red|sub|against|othergoal)/.test(N.id || N.kind || ''))) item.major = true;
+    if ((N && /^(goal|red|sub|against|othergoal)/.test(N.id || N.kind || ''))) item.major = true;
     if (pnWinProb(item.sub)) return null;
     if (/^[1-9][0-9]*\/[1-9][0-9]*$/.test(raw.pg || '')) item.pg = raw.pg;
     try {
-      if (raw.t === 'race' && raw.race) { item.ck = 'xg'; pnRace(item, raw); }
-      else if (N && (/^fjstar[12]$/.test(N.id) || tag === '주인공')) {
+      if (N && (/^fjstar[12]$/.test(N.id) || tag === '주인공')) {
         item.ck = 'hero'; pnHero(d, m, item, l1, l2);
       } else if (N && (N.id === 'fjclub' || tag === '구단 기록')) {
         item.ck = 'record'; pnRecord(item, l1, l2);
@@ -621,9 +620,133 @@
     return pnFit(item);
   }
 
+  // The top ribbon receives typed display values, never HTML, images or the
+  // whole match object. The match centre already computes these pages for
+  // mod-pnote, including standings scenarios, highlights and delayed scores.
+  function boardColour(c) {
+    var value = String(c || '').trim(), rgb;
+    if (/^#?[0-9a-f]{6}$/i.test(value)) return '#' + value.slice(-6).toLowerCase();
+    rgb = /^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/i.exec(value);
+    if (rgb && rgb.slice(1).every(function (n) { return +n < 256; }))
+      return '#' + rgb.slice(1).map(function (n) { return (+n).toString(16).padStart(2,'0'); }).join('');
+  }
+  function boardText(value, max) {
+    if (value == null) return '';
+    var s = String(value);
+    if (/[<&]|\s{2}/.test(s)) s = pnPlain(s);
+    else s = s.trim();
+    return s.length <= max ? s : Array.from(s).slice(0, max).join('');
+  }
+  function boardCard(d, p, teams) {
+    var k = p.t, top = teams.us + ' / ' + teams.th, tag, main, sub, a, b, bars, img;
+    var rows = [], list = (p.rows || []).slice(0,3), chips = p.chips || p.tri || [];
+    function row(left, title, right, active) {
+      var r = {a:boardText(left,26), k:boardText(title,34), b:boardText(right,26)};
+      if (active) r.on = true;
+      rows.push(r);
+      return r;
+    }
+    function pair(v) {
+      var n = boardText(v,24).replace(/^(슈팅|기대 득점)\s*/,'');
+      return n || '–';
+    }
+    switch (k) {
+      case 'stat':
+        var x = p.mid;
+        if (!x || x.a == null || x.b == null || !Number.isFinite(+x.a) || !Number.isFinite(+x.b)) return;
+        tag = '경기 기록'; main = x.k || '기대 득점'; a = (+x.a).toFixed(2); b = (+x.b).toFixed(2);
+        (x.cells || []).slice(0,3).sort(function (l,r) {
+          var order = {점유:0,슈팅:1,유효:2};
+          return order[l.k] - order[r.k];
+        }).forEach(function (cell) {
+          var units = cell.u || '', left = cell.a, right = cell.b;
+          if (left == null || right == null) return;
+          var r = row(left + units, cell.k === '점유' ? '점유율' : cell.k === '유효' ? '유효 슛' : cell.k, right + units);
+          if (+left >= 0 && +right >= 0 && +left + +right > 0) r.p = Math.round(100 * left / (+left + +right));
+        });
+        break;
+      case 'rank':
+        if (!list.length && !chips.length) return;
+        tag = '실시간 순위';
+        top = p.l1 || '지금 순위';
+        var active = chips.find(function (v) { return v.on; }) || chips[0];
+        main = active ? active.k + '  ' + active.v : p.l1;
+        sub = chips.filter(function (v) { return v !== active; }).map(function (v) {return v.k+' '+v.v;}).join(' · ') || p.l2;
+        list.forEach(function (r) { row(r.pos, r.team, r.pts, r.me); });
+        break;
+      case 'flow':
+      case 'half':
+        if (!p.bar) return;
+        tag = k === 'half' ? '후반 흐름' : '경기 흐름';
+        top = p.bar.k || p.l1;
+        main = /슈팅/.test(p.bar.a) ? '슈팅' : '기대 득점';
+        a = pair(p.bar.a); b = pair(p.bar.b);
+        var bins = (p.mo || []).slice(-18), peak = Math.max.apply(null,[.05].concat(bins.map(Math.abs)));
+        if (bins.length) bars = bins.map(function (n) {return Math.round(100*(+n || 0)/peak);});
+        else {
+          var v = p.bar.seg || [], total = +v[0] + +v[2], split = row(a, main, b);
+          if (total > 0) split.p = Math.round(100 * v[0] / total);
+        }
+        break;
+      case 'race':
+        if (!p.race || !Array.isArray(p.race.pts) || p.race.pts.length < 2) return;
+        tag = 'xG 흐름'; top = p.s || top; main = p.v || p.l1;
+        var pts = p.race.pts.slice(-18);
+        bars = pts.map(function (v) {
+          return Math.round(100 * (v[1]-v[2]) / Math.max(.1, v[1]+v[2]));
+        });
+        break;
+      case 'other':
+        if (!list.length) return;
+        tag = '타구장'; top = p.ck || '다른 경기장';
+        var first = list[0];
+        main = first.h+' '+first.hs+' – '+first.as+' '+first.a;
+        sub = [first.tm, first.ph && first.pa ? first.ph+'위 / '+first.pa+'위' : ''].filter(Boolean).join(' · ');
+        list.forEach(function (other) {
+          var r = row(other.h, other.hs+' – '+other.as, other.a, other.near <= 3);
+          r.c1 = boardColour(other.hcol); r.c2 = boardColour(other.acol);
+        });
+        break;
+      case 'card':
+        if (!list.length) return;
+        tag = '경고'; top = p.ck || '한 장 더면 퇴장'; main = p.l1 || list[0].n;
+        img = pnFaceSpec(d, '', list[0].id, list[0].n);
+        sub = p.rows.length > 3 ? p.rows.slice(3).map(function (v) {return v.n;}).join(' · ') : p.talk3;
+        list.forEach(function (v) { row(v.pos,v.n,v.mn != null ? v.mn+'′' : ''); });
+        break;
+      case 'stake':
+        if (!chips.length) return;
+        tag = '오늘 기록'; top = '오늘 걸린 기록';
+        var lit = chips.find(function (v) {return v.on;}) || chips[0];
+        main = lit.k + '  ' + lit.v;
+        chips.slice(0,3).forEach(function (v) { row('',v.k,v.v,v.on); });
+        break;
+      default: return;
+    }
+    return { k:k, tag:tag, top:boardText(top,72), main:boardText(main,86), sub:boardText(sub,88),
+      a:a, b:b, c1:teams.c1, c2:teams.c2, rows:rows.length ? rows : undefined,
+      bars:bars, img:img && img !== 'none' ? boardText(img,96) : undefined,
+      major:k === 'card' && list.some(function (v) { return v.mn != null && Math.abs(teams.min - v.mn) < 2; }) || undefined };
+  }
+  function boardDeck(d,m,sh,mid) {
+    var pages = sh && sh.pages;
+    if (!pages || ntSpoilHolding(d)) return null;
+    var tm = sh.tm || {}, mh = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d.club);
+    var teams = {min:Y.mcMinute ? Y.mcMinute(m) : NaN, us:tm.us || (mh ? m.home : m.away), th:tm.th || (mh ? m.away : m.home),
+      c1:boardColour(tm.cu || (mh ? m.hcol : m.acol)), c2:boardColour(tm.ct || (mh ? m.acol : m.hcol))};
+    var cards = [];
+    for (var i = 0; i < pages.length && cards.length < 12; i++) {
+      try {
+        var card = boardCard(d,pages[i],teams);
+        if (card && !pnWinProb(card.top+card.main+card.sub)) cards.push(card);
+      } catch (_) { /* an incomplete row must not suppress the other turns */ }
+    }
+    return cards.length ? { id:'board', kind:'board', mid:mid, cards:cards } : null;
+  }
+
   // A goal elsewhere takes precedence over a routine story.
   function collectOtherGoal(d, m, now, out) {
-    if (!hasWord('info') || !m || !Y.raceLive || (d.liveMatch && d.liveMatch.infm === false)) { S.race87 = null; return false; }
+    if (!hasWord('board') || !m || !Y.raceLive || (d.liveMatch && d.liveMatch.infm === false)) { S.race87 = null; return false; }
     var ev = Y.raceLive(S, d, now);
     if (!ev || ntSpoilHolding(d)) return false;
     if (!ev.fm) {
@@ -649,7 +772,7 @@
 
   // Reuse the settled score and red-card trackers. Joining a match never replays old incidents.
   function collectStrip(d, m, now, out) {
-    if (!hasWord('info') || !m || !Y.ov3 || !Y.ov3.gsTrack || !Y.ov3.gxTrack ||
+    if (!hasWord('board') || !m || !Y.ov3 || !Y.ov3.gsTrack || !Y.ov3.gxTrack ||
         isFtPeriod(m.period) || (Y.mcHalf && Y.mcHalf(m) === 'ht')) return;
     var g = Y.ov3.gsTrack(d), x = Y.ov3.gxTrack(d);
     if (ntSpoilHolding(d) || /^(true|1)$/i.test(m.replay)) return;
@@ -663,12 +786,11 @@
   }
 
   function collectNotes(d, now, out) {
-    try { if (collectOtherGoal(d, liveMatchOf(d), now, out)) return; } catch (e87) { S.race87 = null; }
-    if (!hasWord('info') || !d) { PN.item = null; PN.key = ''; return; }
+    if (!hasWord('board') || !d) { PN.item = null; PN.key = ''; return; }
     var m = liveMatchOf(d);
     if (!m || isFtPeriod(m.period) || (Y.mcHalf && Y.mcHalf(m) === 'ht')) { PN.item = null; PN.key = ''; return; }
     var mid = (Y.ov3 && Y.ov3.mcId) ? Y.ov3.mcId(m) : matchKey(m);
-    if (PN.mid !== mid) { PN.events = new Map(); PN.mid = mid; PN.key = ''; PN.item = null; PN.until = 0; PN.calcAt = PN.cutAt = 0; PN.goal = null; }
+    if (PN.mid !== mid) { PN.deck = PN.source = null; PN.events = new Map(); PN.mid = mid; PN.key = ''; PN.item = null; PN.until = 0; PN.calcAt = PN.cutAt = 0; PN.goal = null; }
 
     function expired(nk) {
       return nk && nk.goalMin != null && Y.expiredGoalNote(nk, Y.mcMinute(m));
@@ -680,24 +802,28 @@
       PN.calcAt = now;
       var picked = null, pKey = '', sh = null;
       try { if (Y.ov3 && Y.ov3.gsLive) sh = Y.ov3.gsLive(d, now, 'infm'); } catch (e) { sh = null; }
+      // gsLive reuses the same pages until a real change. The selected page
+      // can advance independently of the deck. An interrupt must not evict it.
+      if (ntSpoilHolding(d)) {
+        PN.deck = PN.source = null;
+      } else if (sh && sh.pages && sh.pages !== PN.source) {
+        var deck = boardDeck(d, m, sh, mid);
+        if (deck || !sh.pages.some(function (v) { return v && v.nk; })) PN.deck = deck;
+        PN.source = sh.pages;
+      } else if (!sh) { PN.deck = PN.source = null; }
       var pages = sh && sh.pages || [], index = sh && sh.i, p = pages[index >= 0 ? index : 0];
       var pg = Number.isInteger(index) && index >= 0 && index < pages.length ? (index + 1) + '/' + pages.length : '';
-      if (p && p.t === 'race' && p.race) {
-        picked = { t: 'race', race: p.race, l1: p.l1 || p.v, l2: p.l2 || p.s, opp: sh.tm && sh.tm.th || (m.mineHome ? m.away : m.home), pg: pg };
-        pKey = 'xg:' + pg;
-      } else {
-        var key = p && p.nk ? 'nk:' + (p.nk.id || p.nk.t || '') :
-          p && p.t === 'card' ? 'card:' + (p.rows || []).map(function (r) { return r.n; }).join(',') : '';
-        if (key && !expired(p.nk)) {
-          picked = { nk: p.nk, rows: p.rows, pg: pg };
-          pKey = key;
-        }
+      // The chart and booking rows already travel as typed cards. Only a story
+      // has its own image, event identity and expiry outside the rotation.
+      if (p && p.nk && !expired(p.nk)) {
+        picked = { nk:p.nk, pg:pg };
+        pKey = 'nk:' + (p.nk.id || p.nk.t || '');
       }
       if (picked && picked.nk && picked.nk.pushMatch && picked.nk.pushMatch !== mid) picked = null;
       if (picked && picked.nk && Y.cancelledNote && Y.cancelledNote(picked.nk, mid, picked.at)) picked = null;
       if (picked && pKey) {
         pKey += '|' + (picked.pg || '');
-        var sensitive = !!(picked.race || pnBlocked(picked.nk));
+        var sensitive = !!pnBlocked(picked.nk);
         if (sensitive && ntSpoilHolding(d)) { PN.key = ''; PN.item = null; }
         else if (picked.nk && picked.nk.pushMatch === mid && picked.nk.pushEvent) {
           var n = picked.nk, fresh = pnBuildItem(d, m, picked);
@@ -738,6 +864,8 @@
     if (PN.item && PN.goal && Y.cancelledNote && Y.cancelledNote(PN.goal, mid, PN.calcAt)) {
       PN.key = ''; PN.item = PN.goal = null; PN.until = 0;
     }
+    if (PN.deck && !ntSpoilHolding(d)) out.push(PN.deck);
+    try { if (collectOtherGoal(d, m, now, out)) return; } catch (e87) { S.race87 = null; }
     if (PN.item && now < PN.until) out.push(PN.item);
   }
 
@@ -778,12 +906,12 @@
     // push-test-off-v1 (jacob 12-16 shot: an empty dark '… 이 경기 FM 안 그리기 켜짐' box): the 8 s link-check card is gone; the log says it
     collectMatchCards(d, now, items);
     collectNotices(d, now, items);
-    collectCaption(d, now, items);
-    if (m && hasWord('info')) {
+    if (!hasWord('capchat')) collectCaption(d, now, items);
+    if (m && hasWord('board')) {
       collectStrip(d, m, now, items);
       collectNotes(d, now, items);
     } else {
-      PN.item = null; PN.key = ''; S.race87 = null;
+      PN.item = PN.deck = PN.source = null; PN.key = ''; PN.calcAt = 0; S.race87 = null;
     }
     var res = { v: 1, spoil: readSpoil(), items: items };
     if (m && hasWord('cap') && items.some(function (it) { return it.id === 'cap'; }) && syncCapPhoto() && (CAP.sentId !== CAP.photoId || now - CAP.sentAt >= 60000)) {
@@ -798,50 +926,57 @@
     if (!S.on || S.pushBusy || !d) return;
     if (S.words.length === 1 && hasWord('scorer')) return;
     if (!S.varDirty && !liveMatchOf(d) && !S.lastSig &&
-        S.words.every(function (w) { return w === 'info' || w === 'cap' || w === 'goal' || w === 'scorer'; })) return;
+        S.words.every(function (w) { return w === 'board' || w === 'capchat' || w === 'cap' || w === 'goal' || w === 'scorer'; })) return;
     var now = Date.now();
     if (now - S.pushAt < (Y.state && Y.state.lightGuard ? 2000 : 1000) && !S.varDirty) return;
     var bodyObj = buildPayload(d, now);
+    // Keep just one stable signature for the rotation. Compare it independently
+    // of short-lived announcements and serialize its payload only on change.
+    var i = bodyObj.items.findIndex(function (v) { return v.id === 'board'; });
+    var deck = i < 0 ? null : bodyObj.items.splice(i,1)[0];
+    var deckSig = deck ? (deck === S.lastDeck ? S.lastBoardSig : JSON.stringify(deck)) : '';
+    S.lastDeck = deck; S.lastBoardSig = deckSig;
     var sig = JSON.stringify(bodyObj);
     // Only timed notification slots require renewal. Stories, strips and speech
     // carry their own deadlines and must never be replayed by a heartbeat.
     var keepAlive = now - S.pushAt >= 6000 && bodyObj.items.some(function (it) {
-      return it.id !== 'strip' && it.id !== 'note' && it.id !== 'cap';
+      return it.id !== 'board' && it.id !== 'strip' && it.id !== 'note' && it.id !== 'cap';
     });
-    if (!S.varDirty && sig === S.lastSig && !keepAlive) return;
-    // Use stable item identities for dedup and only shorten lifetimes on the wire.
-    var alertSig = '';
-    if (bodyObj.items.some(function (v) { return v.id === 'strip' || v.id === 'cap'; })) {
-      alertSig = sig;
-      sig = JSON.stringify(Object.assign({}, bodyObj, { items: bodyObj.items.map(function (v) {
-        var until = v === ALERT.item ? ALERT.until : v === CAP.item ? CAP.until :
-          v.id === 'strip' ? v.at + 6000 : 0;
-        return until ? Object.assign({}, v, { ttl: Math.max(.001, (until - now) / 1000) }) : v;
-      }) }));
+    if (!S.varDirty && sig === S.lastSig && deckSig === S.acceptedBoard && !keepAlive) return;
+    var wire = Object.assign({}, bodyObj);
+    wire.items = bodyObj.items.map(function (v) {
+      var until = v === ALERT.item ? ALERT.until : v === CAP.item ? CAP.until :
+        v.id === 'strip' ? v.at + 6000 : 0;
+      return until ? Object.assign({}, v, { ttl: Math.max(.001, (until - now) / 1000) }) : v;
+    });
+    if (deck) {
+      if (deckSig === S.acceptedBoard && !S.varDirty) wire.boardSame = true;
+      else wire.items.splice(i,0,deck);
     }
+    var stable = sig;
+    sig = JSON.stringify(wire);
     function tooLarge() { return sig.length > 64000 || (sig.length > 16000 && new TextEncoder().encode(sig).length > 64000); }
     if (tooLarge() && bodyObj.assistant) {
-      var wire = JSON.parse(sig);
       delete wire.assistant;
       delete bodyObj.assistant;
       sig = JSON.stringify(wire);
-      if (alertSig) alertSig = JSON.stringify(bodyObj);
+      stable = JSON.stringify(bodyObj);
     }
     if (tooLarge()) return;
     if (bodyObj.assistant) { CAP.sentId = bodyObj.assistant.id; CAP.sentAt = now; }
 
-    var flushing = S.varDirty;
     S.varDirty = false;
     S.pushBusy = true;
     S.pushAt = now;
-    S.lastSig = alertSig || sig;
+    S.lastSig = stable;
     fetch('/api/infm/push', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: sig
     }).then(function (r) {
-      if ((bodyObj.set || bodyObj.parts || flushing || alertSig) && !r.ok) S.lastSig = '';
-    }).catch(function () { if (bodyObj.set || bodyObj.parts || flushing || alertSig) S.lastSig = ''; }).then(function () {
+      if (r.ok) S.acceptedBoard = deckSig;
+      else S.lastSig = S.acceptedBoard = '';
+    }).catch(function () { S.lastSig = S.acceptedBoard = ''; }).then(function () {
       S.pushBusy = false;
       if (S.varDirty) sendIfNeeded(S.lastData); // previous snapshot was already in flight
     });
@@ -1110,9 +1245,14 @@
       .then(function (r) { if (r.status === 404) S.dead = true; return r.ok ? r.json() : null; })
       .then(function (j) {
         S.pollBusy = false;
-        var hadScorer = S.on && hasWord('scorer');
+        var hadBoard = S.on && hasWord('board'), hadScorer = S.on && hasWord('scorer');
         S.on = !!(j && j.on);
         S.words = (j && Array.isArray(j.words)) ? j.words : [];
+        if (hadBoard !== (S.on && hasWord('board'))) {
+          S.lastSig = S.acceptedBoard = '';
+          PN.deck = PN.source = null; PN.calcAt = 0;
+        }
+        relayChatCaption(S.lastData || d, j && j.capChatUntil);
         S.cfg = (j && j.cfg) || null;
         S.ngWho = (j && typeof j.ngWho === 'string') ? j.ngWho : '';   // ng-web-v2
         if (j && Y.matchSet) Y.matchSet.accept(S.cfg, lookStamp);
@@ -1137,7 +1277,7 @@
           if (!FJ || S.lastData === d) fjTick(d);
           if (S.lastData !== d) fjTick(S.lastData);
         }
-        if (!S.on) { S.lastSig = ''; S.race87 = null; }
+        if (!S.on) { S.lastSig = S.acceptedBoard = ''; S.race87 = null; }
         else sendIfNeeded(S.lastData || d);
       })
       .catch(function () { S.pollBusy = false; });
@@ -1150,6 +1290,7 @@
 
   function tick(d) {
     S.lastData = d;
+    if (chatValue && !liveMatchOf(d)) clearChatCaption();
     if (S.on && fjWanted()) fjTick(d);
     if (S.varDirty) sendIfNeeded(d);
     if (!d || !d.liveMatch || !d.liveMatch.match || d.liveMatch.match.done || !d.liveMatch.match.live) S.race87 = null;

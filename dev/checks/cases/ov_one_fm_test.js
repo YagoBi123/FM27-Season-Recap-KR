@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 
-const keys = 'info cap pp goal scorer subcard pktrack mcard notice recap'.split(' ').sort();
+const keys = 'board info cap pp goal scorer subcard pktrack mcard notice recap'.split(' ').sort();
 function luminance(hex) {
   const [r, g, b] = hex.match(/../g).map(x => parseInt(x,16)/255)
     .map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4);
@@ -39,12 +39,30 @@ for (const edition of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   assert(pages.every(([,count])=>count>0 && count<=6));
   assert.match(quick,/QuickResolved\(id\)/);
   assert.match(quick,/QueueQuickPlace\(/);
+  assert.match(quick,/\("board","정보판 \(가운데 위\)"\), \("info","경기 기록 \(오른쪽 위\)"\)/);
+  assert.match(quick,/QuickCaptionPlaces = \{ "board", "chat", "solo" \}/);
+  assert.match(quick,/QueueQuickCaption\(where, seed\)/);
+  assert.match(core,/where is "board" or "chat" or "solo"/);
+  assert.match(core,/pc\["where"\] = JsonSerializer\.SerializeToElement\(where\)/);
+  assert.match(core,/KnownPlaceIds = \{ "board", "cap", "info"/);
+  assert.match(core,/!map\.ContainsKey\("board\.on"\).*pcs\.Add\("board"\)/);
+  assert.match(core,/map\.TryGetValue\("info\." \+ key,[^\n]+map\.TryAdd\("board\." \+ key/);
   assert.match(core,/if \(lab < 0\) return/);
   assert.doesNotMatch(core,/if \(lab == 0\) return/);
   assert.match(core,/!map\.ContainsKey\("info\.on"\).*pcs\.Add\("info"\)/);
   assert.match(switches,/infoOn = true/);
   assert.match(switches,/InFmCfg\.GetStr\("info", "place", "tr"\)/);
-  assert.match(switches,/AddW\(_infoOn, "info"\)/);
+  assert.match(switches,/boardOn = true/);
+  assert.match(switches,/AddW\(_boardOn, "board"\)/);
+  assert.doesNotMatch(switches,/AddW\(_infoOn, "info"\)/);
+  assert.match(switches,/GetStr\("cap", "where", "board"\)/);
+  assert.match(switches,/AddW\(FmCaptionOn, "cap"\); AddW\(_capOn && _capWhere == "chat", "capchat"\)/);
+  assert(switches.includes("ForceHideCaption();") && switches.indexOf("ForceHideCaption();") < switches.indexOf("InFmPushStore.SetState("));
+  assert.match(core,/lock \(CaptionGate\)[\s\S]*?st = _stateJson;[\s\S]*?if \(_chatCaption\)/);
+  assert.match(core,/until = DateTimeOffset\.UtcNow\.ToUnixTimeMilliseconds\(\) \+ 2200/);
+  assert.match(core,/Interlocked\.Exchange\(ref _chatUntil, until \+ 120\)/);
+  assert.match(core,/capChatUntil/);
+  assert.match(core,/_chatCaption = on && !_capEnabled/);
   assert.match(switches,/InFmCfg\.MasterExplicitlyOff/);
   for (const id of keys) assert(switches.includes('InFmCfg.PieceOn("'+id+'")'),id+' switch missing');
   for (const name of ['Coin','Ht','Ft','FtPass','FtSides','Bar','BarGoals','BarSkin','BoardSkin','BoardData',
@@ -63,12 +81,52 @@ for (const edition of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   for (const field of ['ExpectedGoals','TotalPossession','TotalShots','ShotsOnTarget','gsq','gstrip']) {
     assert(desk.includes('"'+field+'"'),field+' missing');
   }
-  assert.match(desk,/!_infoOn && !_capOn/);
+  const layout = fm("StripLayout"), move = fm("Move"), flow = fm("Flow");
+  assert.match(desk,/!DeskEnabled/);
+  assert.match(layout,/DeskEnabled => _boardOn \|\| _infoOn \|\| FmCaptionOn/);
+  assert.match(layout,/FmCaptionOn => _capOn && _capWhere != "chat"/);
+  assert.match(layout,/MayDrawCaption => FmCaptionOn && !InFmPushStore.ChatLeaseActive/);
+  assert.match(layout,/SoloCaption => FmCaptionOn && _capWhere == "solo"/);
+  assert.match(layout,/BoardVisibleNow => \(_boardOn \|\| \(FmCaptionOn && !SoloCaption\)\) && !_ifAside/);
+  assert.match(layout,/!IsInFmGoalShowing && !_pkVisible && !_mvBoard.IsClosed/);
+  assert.match(desk,/if \(_boardVisible && !BoardVisibleNow\) SetBoardVisible\(false\)/);
+  assert.match(desk,/if \(_capVisible && !SoloVisibleNow\) SetSoloVisible\(false\)/);
+  assert.match(layout,/Mathf.Max\(0f, _scaleW \* \.41f - 16f\)/);
+  assert.match(layout,/_scaleW \* \.464f \/ PpPanelScale\(\) - width \* \.5f/);
+  assert.match(layout,/Mathf.Min\(556f \* unit, BoardGapWidth\(\)\)/);
+  assert.match(layout,/_headerHover.OnlyInside = true/);
+  assert.match(move,/if \(!IsStrip \|\| _stripMoved\) Save\(\)/);
+  assert.match(move,/_onTap\?\.Invoke\(\)/);
+  assert.match(move,/_mvBoard.CheckPlaceReset\(\); _mvCap.CheckPlaceReset\(\)/);
+  assert.match(kick,/!_infoBroken && DeskEnabled/);
+  assert.doesNotMatch(build,/DeskTabs|d\.Tabs|d\.GridPage/);
+  assert.match(build,/d.Title.Set\("경기 기록"\)/);
+  assert.match(build,/BoardSteps\(root, d\)/);
+  const board = fm("Board");
+  assert.match(board,/_mvBoard\.AttachStrip\(this, _boardHolder, _boardCard,[^\n]+AskBoardPin\)/);
+  assert.match(board,/_mvCap\.AttachStrip\(this, _capHolder, _capCard,/);
+  assert.match(board,/_mvBoard\.PlaceStrip\(w, h, u, false\)/);
+  assert.match(board,/_mvCap\.PlaceStrip\(w, h, u, true\)/);
+  assert.match(board,/bool cap = MayDrawCaption .*bottom \? SoloVisibleNow : top/);
+  assert.match(board,/bool show = page != null \|\| cap && !bottom/);
+  assert.match(board,/SetSoloVisible\(bottom && cap\)/);
+  assert.match(flow,/if \(!_boardOn \|\| GoalReplay \|\| InFmStatsHeld\) return null;/);
+  assert.doesNotMatch(board,/CreateDocument(?:Steps)?\(|new (Label|VisualElement)\(/);
+  assert.match(build,/_mvBoard\.StripBounds/);
+  assert.match(core,/if \(_chatCaption\) return true;/);
+  assert.match(fm("Sub"),/SubBounds\[IpSlotCount \+ 6\]/);
+  assert.match(fm("Sub"),/SubObstacle\(_infoObject, _boardCard, root\)/);
+  assert.match(fm("Sub"),/SubObstacle\(_infoObject, _capCard, root\)/);
+  assert.match(flow,/case "board" when _boardOn/);
+  assert.match(flow,/case "cap" when FmCaptionOn/);
+  assert.match(flow,/_deskStripUntil = now\.AddSeconds\(DeskLife\(item, 6\)\)/);
+  assert.match(fm("Caption"),/Math\.Clamp\(ttl, 0, seconds\)/);
+  assert.match(fm("Caption"),/_deskCapPriority && now < _deskCapUntil && !priority/);
   assert.match(desk,/HoldForSpoiler\(/);
   assert.match(desk,/InFmStatsHeld/);
   assert.match(desk,/InFmPerf\.Record\(PerfPart\.Info/);
   assert.match(fm('Caption'),/LastCapUrgentUntil/);
-  assert.match(fm('Other'),/AddSeconds\(6\)/);
+  assert.match(fm('Other'),/ReadBoardDeck\(JsonElement item\)/);
   assert.match(kick,/case KickPart\.Info:[\s\S]*?done = WarmInfoDesk\(\)/);
   assert.match(queue,/Stopwatch\.Frequency \/ 500/);
   assert.match(build,/BuildSlice\(ref _deskSteps/);
@@ -90,8 +148,14 @@ for (const edition of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   assert(min>=4.5,'Contrast below 4.5:1');
   for (const [w,h] of [[1280,720],[1920,1080],[2203,1390]]) {
     const u=Math.min(Math.max(1,Math.min(1.45,h/819)),Math.max(1,(w*.25-12)/322));
-    for (const [,count] of pages) {
-      const height=171+37*Math.ceil(count/2);
+    // Physical pixels. The reserved edges come from the supplied FM top row.
+    const unit=Math.max(.92,Math.sqrt((w/1920)*(h/1080))), width=Math.min(556*unit,.41*w-16);
+    const left=.464*w-width/2,right=left+width;
+    assert(left>w*650/2538+8 && right<w*1700/2538-8,"score or tactics overlap");
+    assert(width>=180*unit && 12.5*unit>=11.5 && 6*unit+58*unit<h*.1);
+    for (const [start,count] of pages) {
+      const height=171+37*Math.ceil(count/2)+(start===0?37:0);
+      if(start===0) assert(253+32<=height-29 && 12+235+63<=322);
       assert(322*u < w && height*u+Math.max(60*u,h*56/819)<h);
       assert(11.5*u>=11.5);
       assert(142+37*(Math.ceil(count/2)-1)+32<=height-29);

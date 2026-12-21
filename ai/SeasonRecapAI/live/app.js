@@ -5018,7 +5018,7 @@
       applyLook, autoUpdHost, autoUpdOn, autoUpdSet, confirmUnlink, el, esc,       fmPref, fmPrefSet, fmjhPref, fontClean, fontHas, fontNow, gameAutoOn, gmFirstOn, gmPauseOn,       hkNow, hostMessage, hotUpdHost, hotUpdOn, hotUpdSet, labOn, labSet,
       lightAllowed, lightSync, linkCard, linkNm, linkOfferOn, linkPost, linkSetMode, loadJson, loadMod, modPiece,
       muted, openBackup, openCoachSettings, openDiag, openFacePack, openHelp, openKeysHelp, openUninstall,
-      openWhatsNew, ovCfg, ovLook, ovMoveAll, ovPlaceMsg,
+      openWhatsNew, ovCaptionOn, ovCfg, ovLook, ovMoveAll, ovPlaceMsg,
       ovResetPlaces, ovSet, ovckIs, overlayHostTick, packFx, pinOn, pinSet, playTone, pmBoxSync, pmPackLate, pmQuiet,
       pmStyle, popOn, popPreTxt, popPreset, popPresetOf, render, sgOn, showView,
       sndMode, sndSet, soundButton, state, tacCfg, tacSet, themeNow, toast, toastSec, v6On, winSwOn,
@@ -21782,7 +21782,7 @@
       return;
     }
     YG.mods.addonalerts.run(d,rules,coEv,{mcMinute,mnMineHome,mcMarkCopy,spoilSc,mcId,coBigEvent,
-      coLevel,coachCfg,ovCfg,ovAllows,toast,esc,COACH_SRC,saveJson,loadJson,mcIncRaw,
+      coLevel,coachCfg,ovCfg:()=>({cap:ovCaptionOn()}),ovAllows,toast,esc,COACH_SRC,saveJson,loadJson,mcIncRaw,
       coQueue: function (ev) { state.addonEv = { id: mcId(d.liveMatch.match), at: Date.now(), ev: ev }; }});
   }
   window.__addonRules = function () { rulesKey = null; addonTick(state.data,null); };
@@ -22455,15 +22455,16 @@
     function retry() { setTimeout(function () { state.ovMigrationQueued = false; }, 15000); }
     function run() {
       try {
-        var key = 'yagobi.ovOne.v1', key2 = 'yagobi.ovOne.info2';   // ov-info2-v1
-        if (localStorage.getItem(key) === '1' && localStorage.getItem(key2) === '1') return;
+        var keys = ['yagobi.ovOne.v1', 'yagobi.ovOne.info2', 'yagobi.ovOne.board3'];
+        function done() { return keys.every(function (k) { return localStorage.getItem(k) === '1'; }); }
+        if (done()) return;
         if (!localStorage.getItem('yagobi.overlay') && localStorage.getItem('yagobi.fjmode') !== 'all') {
-          localStorage.setItem(key, '1'); localStorage.setItem(key2, '1'); return;   // clean profile: nothing to carry over, keep mod-ovck lazy
+          keys.forEach(function (k) { localStorage.setItem(k, '1'); }); return;   // clean profile: nothing to carry over, keep mod-ovck lazy
         }
         loadMod('ovck', function () {
           var k = window.YG.mods.ovck;
           if (!k || !k.migrate) return retry();
-          k.migrate().then(function () { if (localStorage.getItem(key) !== '1' || localStorage.getItem(key2) !== '1') retry(); }, retry);
+          k.migrate().then(function () { if (!done()) retry(); }, retry);
         }, retry);
       } catch (e) { retry(); }
     }
@@ -22611,8 +22612,10 @@
     return { id: id, k: 'tip', cls: good ? 'good' : 'tip', title: after ? '교체 후 흐름' : '교체 확인',
       text: coLevel(c, id) === 'brief' ? short : coachWrap({id:id, text:text, short:short}, min) };
   }
-  // cap-talk-v2 (hotfix both): since capchat-v1 the fan chat panel no longer lists the 비서's lines once the caption is on
-  // (A · C · 채팅 한 줄 · 채팅창 고정), so the caption is the only place the 비서 speaks and shows the talk too (다음 경기 · 체력 안배 · 순위 경쟁).
+  function ovCaptionOn() {
+    var pcs = localStorage.getItem('yagobi.infm.pcs') || '';
+    return pcs.includes(',cap,') || (pcs.includes(',capchat,') && ovCfg().on);
+  }
   function capWorthy(ev) { return !!ev && !cancelledGoal(ev.goal) && !!(ev.text || '').trim() && coLevel(coachCfg(), ev.id || ev.k, ev.pr) !== 'off'; }
   // The half-time briefing becomes "전반 xG · 슈팅" and the second-half plan; the full version stays in 야고비.
   function capPlain(t) { var el = document.createElement('div'); el.innerHTML = String(t || '').replace(/<br\s*\/?>/gi, '\n'); return el.textContent || ''; }
@@ -23144,9 +23147,7 @@
     if (sp.wait || sp.ft || m.replay === true || m.replay === 'True') book3 = null;
     var talkSeed = min + u + 2*t + id.length;
     C.key = key; if (hasXg && (!C.hist.length || C.hist[C.hist.length - 1].min !== min)) { C.hist.push({ min: min, xu: xu, xt: xt, su: g('TotalShots', 1), st: g('TotalShots', 0) }); if (C.hist.length > 140) C.hist.shift(); }
-    var P = [], o = null; try { o = flOddsFor(d, m, mh)(u, t, min, xu, xt); } catch (e) { o = null; }
-
-    if (o) { C.wh = C.wh || []; if (!C.wh.length || C.wh[C.wh.length - 1].min !== min) { C.wh.push({ min: min, w: o.w }); if (C.wh.length > 140) C.wh.shift(); } else C.wh[C.wh.length - 1].w = o.w; }
+    var P = [];
     var su = g('TotalShots', 1), st = g('TotalShots', 0), po = g('TotalPossession', 1), so = g('ShotsOnTarget', 1), sot = g('ShotsOnTarget', 0);
 
     // the side in front in white; our club left, theirs right, with the club colours at the two ends
@@ -23413,22 +23414,21 @@
   function ovCalm() { try { return document.documentElement.classList.contains('ov-rest') || !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return true; } }
   function ovGlide(rl, e) { var h0 = rl.offsetHeight; rl.appendChild(e); if (ovCalm() || !rl.animate) return; var h = rl.offsetHeight - h0; if (!(h > 0) || h > 80) return; try { rl.animate([{ transform: 'translateY(' + h + 'px)' }, { transform: 'translateY(0)' }], { duration: 180, easing: 'cubic-bezier(.2,.7,.3,1)' }); } catch (x) { } }
   function ovFanList(c, n) {
-    var strip = function (el) { for (var i = 0; i < el.children.length; i++) if (el.children[i].classList.contains('ovf-rows')) return el.children[i].firstElementChild; return null; }, pinOf = function (el) { var l = el.lastElementChild; return l && l.classList.contains('ovf-capln') ? l : null; };
+    var strip = el => el.querySelector(':scope > .ovf-rows > .ovf-rl');
     var rl = strip(c), nrl = strip(n); clearTimeout(c.__qt); if (!rl || !nrl) { c.innerHTML = n.innerHTML; return; }
-    var pa = pinOf(c), pb = pinOf(n); if (pb && !pa) c.appendChild(pb.cloneNode(true)); else if (pa && !pb) c.removeChild(pa); else if (pa && pb && pa.outerHTML !== pb.outerHTML) c.replaceChild(pb.cloneNode(true), pa);
-    var a = [].slice.call(rl.children), b = [].slice.call(nrl.children), ak = a.map(ovFanKey), bk = b.map(ovFanKey), k, j, ok = -1;
+    var a = Array.from(rl.children), b = Array.from(nrl.children), ak = a.map(ovFanKey), bk = b.map(ovFanKey), k, j, ok = -1;
     for (k = 0; k <= ak.length && ok < 0; k++) { var len = ak.length - k; if (len > bk.length) continue; var same = true; for (j = 0; j < len; j++) if (ak[k + j] !== bk[j]) { same = false; break; } if (same) ok = k; }
     if (ok < 0 || (ok === ak.length && ak.length)) { rl.innerHTML = nrl.innerHTML; return; }
     for (j = 0; j < ok; j++) rl.removeChild(a[j]);
     var keep = ak.length - ok; for (j = 0; j < keep; j++) if (a[ok + j].className !== b[j].className) a[ok + j].className = b[j].className;
-    var add = b.slice(keep).map(function (e) { return e.cloneNode(true); }); if (!add.length) return;
-    if (!keep || add.length > 4 || ovCalm()) { add.forEach(function (e) { rl.appendChild(e); }); return; }   // the first fill, or a long gap: no show
+    var add = b.slice(keep).map(e => e.cloneNode(true)); if (!add.length) return;
+    if (!keep || add.length > 4 || ovCalm()) { rl.append(...add); return; }   // the first fill, or a long gap: no show
     var step = function () { var e = add.shift(); if (!e) return; ovGlide(rl, e); if (add.length) c.__qt = setTimeout(step, 210); }; step();
   }
   function ovFanSet(fe, html) {
     if (fe.__h === html) return; fe.__h = html;
     try { var cur = fe.firstElementChild, t = document.createElement('div'); t.innerHTML = html; var nw = t.firstElementChild;
-      if (!cur || !nw || t.children.length !== 1 || fe.children.length !== 1 || !cur.classList.contains('ov-fan') || !nw.classList.contains('ov-fan') || cur.classList.contains('ovf-chip') || nw.classList.contains('ovf-chip')) { fe.innerHTML = html; return; }
+      if (!cur || !nw || t.children.length !== 1 || fe.children.length !== 1 || !cur.matches('.ov-fan:not(.ovf-chip)') || !nw.matches('.ov-fan:not(.ovf-chip)')) { fe.innerHTML = html; return; }
       if (cur.getAttribute('style') !== nw.getAttribute('style')) cur.setAttribute('style', nw.getAttribute('style') || ''); if (cur.className !== nw.className) cur.className = nw.className;
       ovFanKids(cur, nw);
     } catch (e) { fe.innerHTML = html; }
@@ -23440,7 +23440,7 @@
     if (state.ovVis !== true || state.ovMove || document.hidden || now - (state.ovFanBeatAt || 0) < 2000) return;
     try {
       var box = fe && fe.firstElementChild;
-      if (!box || !box.classList.contains('ov-fan') || box.classList.contains('ov-fan-sample') || box.classList.contains('ovf-chip')) return;
+      if (!box || !box.matches('.ov-fan:not(.ov-fan-sample,.ovf-chip)')) return;
       var rows = box.querySelectorAll('.ovf-rows .ovf-rl > *, .ovf-pin, .ovf-capln');
       for (var i = 0; i < rows.length; i++) {
         var row = rows[i];
@@ -23606,7 +23606,6 @@
   function ovClubVars(on) { var ds = document.body.style, c = String((state.data && state.data.color) || ''), q = /^#?([0-9a-f]{6})$/i.exec(c); if (!on || !q) { ds.removeProperty('--ovp-c1'); ds.removeProperty('--ovp-c2'); return; }
     var n = parseInt(q[1], 16), r = n >> 16, g = n >> 8 & 255, b = n & 255, L = (0.299 * r + 0.587 * g + 0.114 * b) / 255, k = L > 0.34 ? 0.34 / L : 1, v = 'rgb(' + Math.round(r * k) + ',' + Math.round(g * k) + ',' + Math.round(b * k) + ')';   /* same darkening as the 중계 세트: white and amber stay readable */
     if (ds.getPropertyValue('--ovp-c1') !== v) { ds.setProperty('--ovp-c1', v); ds.setProperty('--ovp-c2', r > 180 && g > 140 && b < 120 ? '#ffffff' : '#f2b632'); } }
-  function capOnFm(m) { try { var hb = loadJson('yagobi.ovcapup', null), P = state.coPrev, ev = P && m && P.id === mcId(m) && P.log[0]; return !!(hb && ev && ev.text && Date.now() - (+hb.at || 0) < 4000 && hb.t === ev.text); } catch (e) { return false; } }
   window.__ovAlt = function (on) { var r = $('ovRoot'); if (r) r.classList.toggle('alt', !!on); };
   window.__ovGripHot = function (on) { var r = $('ovRoot'); if (r) r.classList.toggle('griphot', !!on); };   // grip-v1
   if (isOverlay) { try { var grSt = document.createElement('style'); grSt.textContent = '#ovRoot .ovf-grip{flex:none;width:22px;height:20px;margin-left:4px;padding:0;border:1px solid rgba(255,255,255,.22);border-radius:6px;background:rgba(255,255,255,.08);color:var(--uin35, #cfd8e6);font-size:13px;line-height:18px;text-align:center;cursor:pointer}#ovRoot .ov-move>span:first-child{flex:1;min-width:0}#ovRoot .ov-move button{white-space:nowrap}#ovRoot .ov-lines{flex:none;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-size:12px;color:var(--uin35, #cfd8e6)}#ovRoot .ov-lines button{width:22px;height:20px;padding:0;border:1px solid var(--uin20, #56627a);border-radius:6px;background:var(--uin13, #2a3344);color:#fff;font-weight:800;line-height:18px}#ovRoot.griphot .ovf-grip{background:var(--uic3_17_1, #f2c94c);border-color:var(--uic3_17_1, #f2c94c);color:var(--uin8, #14181f)}#ovRoot .ovf-h em.ovf-tip{color:var(--uic3_17_1, #f2c94c)}'; document.head.appendChild(grSt); } catch (e) { } }
@@ -23667,6 +23666,8 @@
     try { if (!fanHtml && !mv && c.on && live && m && !m.done && !preKo && chipOk && !away) { var fcq = loadJson('yagobi.fanchat', null) || {}, Fq = loadJson('yagobi.fcfeed', null); if (fcq.on !== false && fcq.ov !== false && Fq && Fq.id === mcId(m) && Date.now() - (Fq.at || 0) < 20000) fanHtml = '<div class="ov-fan ovf-chip" style="height:auto;min-height:0;padding:6px 12px;font-size:12px;color:var(--uin33, #b8c4d8);background:var(--uin9, #141c2b);border:1px solid var(--uin13, #2a3550);border-radius:10px">💬 ' + (talkNow ? '팬 채팅은 팀 대화 뒤 다시 나와요' : '경기 화면으로 돌아오면 채팅이 다시 나와요') + '</div>'; } } catch (e) { }   // ovchip-v1
     if (!mv && (fmTac(now) || m && m.overview === 'True' || fm2dView(now, m))) fanHtml = '';
     var fe = $('ovFan'); if (!fe) { fe = document.createElement('div'); fe.id = 'ovFan'; root.appendChild(fe); } try { if (ovLook() === 'c' && fe.style.getPropertyValue('--ovfl')) fe.style.removeProperty('--ovfl'); } catch (e) { }   /* ov-look-v1: the small chat never keeps the tall box it learned before */ ovFanSet(fe, fanHtml); try {
+      if (YG.mods.chatcaption) YG.mods.chatcaption.sync(fe, fanHtml && !mv && live && !away ? mcId(m) : '');
+      else if (fanHtml && live && !mv && localStorage.getItem('yagobi.capchat.v1')) loadMod('chatcaption', function () { if (YG.mods.chatcaption) overlayTick(state.data); });
       if (window.__ovHot) {
         var hm = 'ov:hot:', zones = [];
         if (!mv) [].forEach.call(fe.querySelectorAll('.ovf-h .co-tools, .ovf-h .ovf-gear:not(.co-tools *)'), function (bt) {

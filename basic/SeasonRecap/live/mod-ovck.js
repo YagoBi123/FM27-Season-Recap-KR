@@ -6,7 +6,7 @@
   var K = function () { return Y.ovck; };
   var G = [
     ['경기 중', [
-      ['on', '💬', '팬 채팅'], ['info', '📊', '정보판'], ['cap', '🗨️', '비서 자막'], ['pp', '📋', '선수 기록 판']]],
+      ['on', '💬', '팬 채팅'], ['board', '📺', '정보판 (가운데 위)'], ['info', '📊', '경기 기록 (오른쪽 위)'], ['cap', '🗨️', '비서 자막'], ['pp', '📋', '선수 기록 판']]],
     ['골 · 큰 순간', [
       ['goal', '🎆', '골 연출 (GOAL!)'], ['scorer', '🌟', '득점자 카드'],
       ['subcard', '🔄', '교체 카드'], ['pktrack', '🥅', '승부차기']]],
@@ -16,8 +16,9 @@
   ];
   var PL = { tl: '왼쪽 위', tc: '위 가운데', tr: '오른쪽 위', bl: '왼쪽 아래' };
   var FM = {
-    info: ['경기 기록과 순위 · 흐름 · 다른 경기 · 이야기가 번갈아 떠요. 카드를 누르면 고정돼요.', ['tr', 'tc', 'bl']],
-    cap: ['비서가 말할 때만 정보판 아래에 보여요. 정보판을 끄면 같은 자리에 자막만 떠요.', []],
+    board: ['순위 · 흐름 · 다른 경기 · 이야기 · 기록을 번갈아 보여줘요. 누르면 고정돼요.', []],
+    info: ['두 팀의 xG · 점유율 · 슈팅 · 유효 슛을 보여줘요.', ['tr', 'tc', 'bl']],
+    cap: ['정보판을 끄면 가운데 위에 자막만 떠요. 채팅 안을 고르면 팬 채팅이 보일 때만 나와요.', []],
     pp: ['우리 팀 선수의 평점과 체력을 보여줘요. FM 안에서 끌어 옮길 수 있어요.', ['tr']],
     goal: ['우리 팀이 골을 넣을 때 GOAL! 연출을 보여줘요.', ['tc', 'tr', 'bl']],
     scorer: ['득점자의 얼굴과 시즌 기록을 보여줘요.', ['tl', 'tc', 'tr', 'bl']],
@@ -77,12 +78,16 @@
     c.ui = Object.assign({ hover: !has('-hoverbtn'), thin: !has('-thinhead'), fmmodal: has('fmmodal'), bottom: false }, c.ui);
     var extra = { pp: { cols: cols }, subcard: { theirs: !has('-subtheirs') },
       info: { place: words.find(function (w) { return /^(tc|tr|bl)$/.test(w); }) || 'tr' } };
-    IDS.forEach(function (k) { c.pieces[k] = Object.assign({ on: has(k) || k === 'info' }, extra[k], c.pieces[k]); });
+    IDS.forEach(function (k) { c.pieces[k] = Object.assign({ on: has(k) || k === 'info' || k === 'board' }, extra[k], c.pieces[k]); });
   }
 
   // One browser profile, one import. A conflict must replay against the new file. Do not
   // mark completion on a read failure, a lost write or a legacy hard-off switch.
   var MIGRATION = 'yagobi.ovOne.v1', migrating;
+  function allOff(old, prev) {
+    return obj(old) && old.on === false && ((old.pp === false && old.goal === false) || (prev && prev.version === 3 && prev.fm));
+  }
+  function stripOff(old) { return obj(old) && (old.gslive === false || allOff(old, saved(PREV))); }
   function migrate() {
     if (migrating) return migrating;
     var old = saved('yagobi.overlay'), fj, prev = saved(PREV);
@@ -92,7 +97,7 @@
     } catch (e) { return Promise.resolve(); }
     function done() { try { localStorage.setItem(MIGRATION, '1'); } catch (e) {} }
     // A clean profile has no old implicit defaults to carry over. A saved all-off stays off.
-    if ((!obj(old) && !fj) || (prev && old && old.on === false && old.pp === false && old.goal === false && old.cap !== true)) {
+    if ((!obj(old) && !fj) || (prev && allOff(old, prev) && (prev.version === 3 || old.cap !== true))) {
       done(); return migrating = migrateInfo2();
     }
     var flags = obj(old) ? old : {}, want = {
@@ -108,10 +113,12 @@
         c.on = true;
         c.pieces[id] = Object.assign({}, c.pieces[id], { on: true });
       });
-      var info = c.pieces.info || {};
+      // A first TXT save seeds defaults. Apply the web opt-out before that save makes them explicit.
+      if (source.styleBase && stripOff(old) && typeof piece(source.styleBase, 'board').on !== 'boolean') c.pieces.board.on = false;
+      var board = c.pieces.board || {}, info = c.pieces.info || {};
       ['gstrip', 'gsq'].forEach(function (id) {
-        if (typeof flags[id] === 'boolean' && typeof info[id] !== 'boolean') {
-          info[id] = flags[id]; c.pieces.info = info;
+        if (typeof flags[id] === 'boolean' && typeof board[id] !== 'boolean' && typeof info[id] !== 'boolean') {
+          board[id] = flags[id]; c.pieces.board = board;
         }
       });
       if (before === JSON.stringify(c)) { done(); return; }
@@ -135,24 +142,28 @@
       .catch(function () {}).then(migrateInfo).catch(function () {}).then(function () { migrating = null; });
     return migrating;
   }
-  // ov-info2-v1 (jacob 12-22 '여기나오던 경기정보는 어디갔지'): 6.x full saves wrote pieces.info.on=false for every
-  // profile (the FM 안 경기 기록 was a default-off lab piece), so that false is not a user choice. The real choice was
-  // the web 위쪽 정보창 (gslive). Turn the FM 안 정보판 on once unless gslive was off or everything is off.
-  var MIG_INFO = 'yagobi.ovOne.info2';
+  // The records box and the new strip migrate independently. One versioned write covers both
+  // for 6.x profiles. A profile already migrated by ov-info2-v1 keeps its records choice.
+  var MIG_INFO = 'yagobi.ovOne.info2', MIG_BOARD = 'yagobi.ovOne.board3';
   function migrateInfo2() { return Promise.resolve().then(migrateInfo).catch(function () {}).then(function () { migrating = null; }); }
   function migrateInfo() {
-    try { if (localStorage.getItem(MIG_INFO) === '1') return; } catch (e) { return; }
-    function done() { try { localStorage.setItem(MIG_INFO, '1'); } catch (e) {} }
-    var old = saved('yagobi.overlay');
-    if (obj(old) && (old.gslive === false || (old.on === false && old.pp === false && old.goal === false))) { done(); return; }
+    function pending(k) { return localStorage.getItem(k) !== '1'; }
+    if (!pending(MIG_INFO) && !pending(MIG_BOARD)) return;
+    function done() { localStorage.setItem(MIG_INFO, '1'); localStorage.setItem(MIG_BOARD, '1'); }
+    var off = stripOff(saved('yagobi.overlay'));
     function apply(source, retry) {
       if (source.locked) return;
       var c = source.cfg;
       if (c.on === false) { done(); return; }
       c.pieces = c.pieces || {};
-      var info = obj(c.pieces.info) ? c.pieces.info : {};
-      if (info.on === true) { done(); return; }
-      c.pieces.info = Object.assign({}, info, { on: true });
+      var pcs = c.pieces, before = JSON.stringify(pcs);
+      if (pending(MIG_INFO) && !off) pcs.info = Object.assign({}, pcs.info, { on: true });
+      if (pending(MIG_BOARD)) {
+        // Missing board defaults on. Carry an old opt-out explicitly when no choice exists.
+        var original = (source.styleBase || c).pieces || {};
+        if (!off || typeof (original.board || {}).on !== 'boolean') pcs.board = Object.assign({}, pcs.board, { on: !off });
+      }
+      if (JSON.stringify(pcs) === before) { done(); return; }
       if (!/^[a-f0-9]{64}$/i.test(source.tag || '')) return;
       c.baseCfgTag = source.tag;
       var body = JSON.stringify(c);
@@ -182,7 +193,7 @@
   }
   function canFm() { return !!base && !base.locked; }
   function piece(cfg, k) { return cfg && cfg.pieces && cfg.pieces[k] || {}; }
-  function enabled(cfg, k) { return k === 'info' ? piece(cfg, k).on !== false : piece(cfg, k).on === true; }
+  function enabled(cfg, k) { return (k === 'info' || k === 'board') ? piece(cfg, k).on !== false : piece(cfg, k).on === true; }
   function live(cfg, k) { return !!(cfg && cfg.on === true && enabled(cfg, k)); }
   function applyLook(c, v) {
     var was = c.goallook, auto = was === 'g' && c.setchat === true && (typeof c.gAuto === 'boolean' ? c.gAuto : gAuto());
@@ -201,8 +212,9 @@
       if (own(op, 'prev')) view.prev = op.prev;
       if (!cfg) return;
       if (op.style) { applyLook(cfg, op.style); view.style = true; }
-      if (op.fm || op.place || op.info) { edited = true; cfg.pieces = cfg.pieces || {}; }
-      if (op.info) cfg.pieces.info = Object.assign({}, cfg.pieces.info, op.info);
+      if (op.fm || op.place || op.board || op.where) { edited = true; cfg.pieces = cfg.pieces || {}; }
+      if (op.board) cfg.pieces.board = Object.assign({}, cfg.pieces.board, op.board);
+      if (op.where) cfg.pieces.cap = Object.assign({}, cfg.pieces.cap, { where: op.where });
       if (op.fm) Object.keys(op.fm).forEach(function (k) {
         cfg.pieces[k] = cfg.pieces[k] || {}; cfg.pieces[k].on = op.fm[k];
       });
@@ -324,7 +336,7 @@
         op.master = !!legacy || p.fm.on === true; op.fm = {};
         if (p.fm && p.fm.pieces) IDS.forEach(function (k) { op.fm[k] = p.fm.pieces[k] === true; });
         if (legacy) ['pp', 'goal', 'fj', 'cap', 'gslive'].forEach(function (k) {
-          if (p[k] === true) op.fm[k === 'fj' ? 'scorer' : k === 'gslive' ? 'info' : k] = true;
+          if (p[k] === true) op.fm[k === 'fj' ? 'scorer' : k === 'gslive' ? 'board' : k] = true;
         });
       }
     }
@@ -347,12 +359,20 @@
   function fmDetail(v, k) {
     var pc = piece(v.cfg, k), opts = FM[k][1], place = (k === 'scorer' ? pc.place7 : pc.place) || opts[0];
     var moved = base && base.moved.indexOf(k) >= 0 && v.resets.indexOf(k) < 0;
-    var options = k !== 'info' ? '' : [['gstrip', '골 · 퇴장 띠', pc.gstrip !== false], ['gsq', '큰 순간만', pc.gsq === true]].map(function (row) {
+    if (k === 'board') pc = Object.assign({}, piece(v.cfg, 'info'), pc);
+    var options = k !== 'board' ? '' : [['gstrip', '골 · 퇴장 띠', pc.gstrip !== false], ['gsq', '큰 순간만', pc.gsq === true]].map(function (row) {
       return '<div class="ovk-o"><span>' + row[1] + '</span><div>' + [true, false].map(function (on) {
-        return '<button type="button" data-ovkinfo="' + row[0] + '" data-v="' + +on + '" class="' + (row[2] === on ? 'on' : '') +
+        return '<button type="button" data-ovkboard="' + row[0] + '" data-v="' + +on + '" class="' + (row[2] === on ? 'on' : '') +
           '" aria-pressed="' + (row[2] === on) + '">' + (on ? '켜기' : '끄기') + '</button>';
       }).join('') + '</div></div>';
     }).join('');
+    if (k === 'cap') {
+      var cur = /^(solo|chat)$/.test(pc.where) ? pc.where : 'board';
+      options = '<div class="ovk-o"><span>비서 자리</span><div>' + [['board', '정보판 아래'], ['chat', '채팅 안'], ['solo', '따로']].map(function (row) {
+        return '<button type="button" data-ovkwhere="' + row[0] + '" class="' + (cur === row[0] ? 'on' : '') +
+          '" aria-pressed="' + (cur === row[0]) + '">' + row[1] + '</button>';
+      }).join('') + '</div></div>';
+    }
     return '<div class="ovk-d"><p>' + FM[k][0] + '</p>' + options +
       (opts.length > 1 ? '<div class="ovk-o"><span>자리</span><div>' + (moved ? '내가 옮긴 자리' : '') + opts.map(function (p) {
         return '<button type="button" data-ovkpl="' + k + '" data-v="' + p + '" class="' + (!moved && place === p ? 'on' : '') +
@@ -361,14 +381,15 @@
   }
   function rowHtml(v, r) {
     var k = r[0], fm = own(FM, k), disabled = fm && !canFm(), on = checked(v, k), op = S.det === k;
-    var gear = fm ? FM[k][1].length > 1 : DET[k][1].length > 0;
+    var gear = fm ? k === 'board' || k === 'cap' || FM[k][1].length > 1 : DET[k][1].length > 0;
     var need = loading ? '불러오는 중…' : base && base.locked ? 'FM 안 표시 꺼짐' : '경기 중 FM 연결 필요';
-    var tag = '<span class="ovk-tag ' + (fm ? 'fm' : 'web') + '">' + (disabled ? need : fm ? 'FM 안' : '야고비 창') + '</span>';
+    var native = fm && !(k === 'cap' && piece(v.cfg, k).where === 'chat');
+    var tag = '<span class="ovk-tag ' + (native ? 'fm' : 'web') + '">' + (disabled ? need : native ? 'FM 안' : '야고비 창') + '</span>';
     return '<div class="ovk-rw' + (op ? ' open' : '') + (disabled ? ' muted' : '') + '"><button type="button" class="ovk-r' + (on ? ' on' : '') +
       '" data-ovkk="' + k + '" role="checkbox" aria-checked="' + on + '" title="' + esc(disabled ? need : r[2]) + '"' + (disabled ? ' disabled' : '') +
       '><i class="ovk-bx" aria-hidden="true">' + (on ? '✓' : '') + '</i><span class="ovk-ic" aria-hidden="true">' + r[1] + '</span><b>' + r[2] + '</b></button>' + tag +
       '<button type="button" class="ovk-dt" data-ovkd="' + k + '" aria-label="' + r[2] + (gear ? ' 설정' : ' 설명') + '" aria-expanded="' + op + '"' +
-      (disabled ? ' disabled' : '') + '>' + (gear ? '⚙' : 'ⓘ') + '</button>' + (op ? fm ? fmDetail(v, k) : det(k) : '') + '</div>';
+      (disabled ? ' disabled' : '') + '>' + (gear ? (op ? '▴' : '▾') : 'ⓘ') + '</button>' + (op ? fm ? fmDetail(v, k) : det(k) : '') + '</div>';
   }
   function listHtml(where) {
     var v = current(), n = total(v), blocked = loading || (v.prev && v.prev.fm && !canFm());
@@ -392,7 +413,7 @@
     var ao = S.det === 'all';
     h += '<div class="ovk-f"><button type="button" data-ovkd="all" aria-expanded="' + ao + '">채팅 진하기 · 시간 · 자리 ' + (ao ? '▴' : '▾') + '</button>' +
       (where === 'ov' ? '<button type="button" data-ovkpill="1" title="Alt를 누르고 끌면 옮겨요">' + (gearOn() ? '👁 버튼 늘 띄우기' : '채팅에서 열기') + '</button>' :
-      '<button type="button" data-ovkset="1">⚙ 설정 › 경기 중</button>') + '</div>';
+      '<button type="button" data-ovkset="1">설정 › 경기 중</button>') + '</div>';
     if (ao) h += '<div class="ovk-d">' + segs('all') + '<div class="ovk-o"><span>자리</span><div><button type="button" data-ovkmv="1">✥ 끌어서 옮기기</button>' +
       '<button type="button" data-ovkrs="1">↺ 처음 자리 · 크기</button></div></div></div>';
     return h + '</div>';
@@ -401,9 +422,12 @@
     if (!t || t.disabled) return false;
     var c = K(), v = current(), el;
     if ((el = t.closest('[data-ovkk]'))) toggleRow(v, el.getAttribute('data-ovkk'));
-    else if ((el = t.closest('[data-ovkinfo]'))) {
-      var name = el.getAttribute('data-ovkinfo');
-      if (canFm() && /^(gstrip|gsq)$/.test(name)) { var info = {}; info[name] = el.getAttribute('data-v') === '1'; schedule({ info: info }); }
+    else if ((el = t.closest('[data-ovkboard]'))) {
+      var name = el.getAttribute('data-ovkboard');
+      if (canFm() && /^(gstrip|gsq)$/.test(name)) { var board = {}; board[name] = el.getAttribute('data-v') === '1'; schedule({ board: board }); }
+    } else if ((el = t.closest('[data-ovkwhere]'))) {
+      var where = el.getAttribute('data-ovkwhere');
+      if (canFm() && /^(board|chat|solo)$/.test(where)) schedule({ where: where });
     }
     else if ((el = t.closest('[data-ovkfold]'))) {
       var index = +el.getAttribute('data-ovkfold');
@@ -513,9 +537,9 @@
     // so a click is the only sure sign of use → closes 25 s after it opened (time to read) or 15 s after the last click in it, whichever is later
     if (S.open && S.useAt && Date.now() > Math.max((S.openAt || 0) + 25000, S.useAt + 15000)) { S.open = false; S.leftAt = 0; S.useAt = 0; }
     var html = pillHtml() + (S.open ? listHtml('ov') : '');
-    if (!html) { if (S.sent !== 'ov:hide') { S.sent = 'ov:hide'; S.hot = ''; root.__h = ''; root.innerHTML = ''; send('ov:hide'); } return; }   // ov-gear-v1: nothing to show until a ⚙ asks
+    if (!html) { if (S.sent !== 'ov:hide') { S.sent = 'ov:hide'; S.hot = ''; root.__h = ''; root.innerHTML = ''; send('ov:hide'); } return; }   // ov-gear-v1: nothing to show until opened
     if (root.__h !== html) { root.__h = html; paint(root, html); }
-    // gear-head-v1 (PC 225 G1: the ⚙ list showed no title and no ✕): with no 👁 button above it, the list wears its own header (sticky while it scrolls), and the page never scrolls the window itself
+    // gear-head-v1 (PC 225 G1: the checklist showed no title and no ✕): with no 👁 button above it, the list wears its own header (sticky while it scrolls), and the page never scrolls the window itself
     try { if (window.scrollY) window.scrollTo(0, 0); } catch (e) { }
     var w = Math.ceil(root.offsetWidth), h = Math.ceil(root.offsetHeight), msg = 'ov:show:' + Math.max(120, w) + 'x' + Math.max(24, h);
     if (msg !== S.sent) { S.sent = msg; send(msg); }

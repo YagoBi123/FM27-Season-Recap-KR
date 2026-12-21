@@ -220,6 +220,19 @@ namespace SeasonReview
 
             private void AttachResizeGrips(ReportPanel owner, VisualElement box, bool right)
             {
+                // Strips keep the text rows intact. Only the corner zoom applies.
+                if (IsStrip)
+                {
+                    AddGrip(box, Grip.Corner, right);
+                    _corner = _handles[(int)Grip.Corner];
+                    _cornerFolded = Folded;
+                    _sizeHover = new HoverSet { Box = box, Btns = _handles, Edges = true };
+                    owner._hovSets.Add(_sizeHover);
+                    owner._hoverCount = -1;
+                    SetHov(_sizeHover, false);
+                    SetGripsVisible(!Folded);
+                    return;
+                }
                 for (int i = 0; i < _handles.Length; ++i) AddGrip(box, (Grip)i, right);
                 _corner = _handles[(int)Grip.Corner];
                 // edge-why-v1 (PC kit2/kit3: pp right-edge drag opened a row, no resize): a press within 24 px of the box's

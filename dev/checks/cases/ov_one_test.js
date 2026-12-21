@@ -40,22 +40,23 @@ const marker = 'yagobi.ovOne.v1';
   await new Promise(resolve=>setImmediate(resolve));
   assert.deepEqual(Array.from(ui.innerHTML.matchAll(/data-ifs-pon="(\w+)"/g),m=>m[1]),fmKeys);
   assert.match(ui.innerHTML,/data-ifs-pon="info"[^>]* checked/);
+  assert.match(ui.innerHTML,/data-ifs-pon="board"[^>]* checked/);
   for (const id of fmKeys) {
     const btn={closest:()=>btn,getAttribute:k=>({'data-ifs':'open','data-k':id})[k]};
     events.click({target:btn});
   }
-  for (const key of ['info.gsq','info.gstrip','info.table','info.rot','cap.urgent']) {
+  for (const key of ['board.gsq','board.gstrip','board.table','board.rot','cap.where']) {
     assert(ui.innerHTML.includes('data-k="'+key+'"'),key);
   }
-  assert.doesNotMatch(ui.innerHTML,/cap\.mode|실험실|경기 숫자 줄|data-ifs-pon="(coin|bar|ft|ht|subq|lineup)"/);
+  assert.doesNotMatch(ui.innerHTML,/cap\.(mode|urgent)|실험실|경기 숫자 줄|data-ifs-pon="(coin|bar|ft|ht|subq|lineup)"/);
 
   reply.cfg = {pieces:{info:{on:false,gsq:true,gstrip:false},scorer:{on:true}}};
   YG.mods.infmset.mount(ui);
   await new Promise(resolve=>setImmediate(resolve));
   assert.doesNotMatch(ui.innerHTML,/data-ifs-pon="info"[^>]* checked/);
   assert.match(ui.innerHTML,/data-ifs-pon="scorer"[^>]* checked/);
-  assert.match(ui.innerHTML,/data-k="info.gsq"[^>]*data-v="1"[^>]*class="[^"]*\bon\b/);
-  assert.match(ui.innerHTML,/data-k="info.gstrip"[^>]*data-v="0"[^>]*class="[^"]*\bon\b/);
+  assert.match(ui.innerHTML,/data-k="board.gsq"[^>]*data-v="1"[^>]*class="[^"]*\bon\b/);
+  assert.match(ui.innerHTML,/data-k="board.gstrip"[^>]*data-v="0"[^>]*class="[^"]*\bon\b/);
 
   const legacy = {on:true, pp:true, goal:true, cap:true, gstrip:false, gsq:true};
   const x = await fixture({legacy, fj:true, master:false, fm:['mcard'], conflicts:1});
@@ -65,10 +66,11 @@ const marker = 'yagobi.ovOne.v1';
   assert.equal(x.cfg().ui.thin,false);
   assert.equal(x.cfg().extra,'keep');
   assert.equal(x.cfg().on,true);
-  assert.deepEqual(fmKeys.filter(id => x.cfg().pieces[id].on).filter(id => id !== 'info'), ['cap','pp','goal','scorer','mcard']);
+  assert.deepEqual(fmKeys.filter(id => x.cfg().pieces[id].on).filter(id => id !== 'info' && id !== 'board'), ['cap','pp','goal','scorer','mcard']);
   assert.equal(x.cfg().pieces.info.on,true);
-  assert.equal(x.cfg().pieces.info.gsq,true);
-  assert.equal(x.cfg().pieces.info.gstrip,false);
+  assert.equal(x.cfg().pieces.board.on,true);
+  assert.equal(x.cfg().pieces.board.gsq,true);
+  assert.equal(x.cfg().pieces.board.gstrip,false);
   assert.equal(x.storage.get(marker),'1');
 
   x.click('k','cap');
@@ -91,8 +93,9 @@ const marker = 'yagobi.ovOne.v1';
 
   const off = await fixture({legacy:{pp:false,goal:false,cap:false},fm:['subcard']});
   assert.equal(off.posts.length,1);   // ov-info2-v1: web 위쪽 정보창 was still on → FM 안 정보판 on
-  assert.deepEqual(fmKeys.filter(id=>off.cfg().pieces[id].on).filter(id => id !== 'info'), ['subcard']);
+  assert.deepEqual(fmKeys.filter(id=>off.cfg().pieces[id].on).filter(id => id !== 'info' && id !== 'board'), ['subcard']);
   assert.equal(off.cfg().pieces.info.on,true);
+  assert.equal(off.cfg().pieces.board.on,true);
   const offInfo = await fixture({legacy:{pp:false,goal:false,cap:false,gslive:false},fm:['subcard']});
   assert.equal(offInfo.posts.length,0);
   assert.deepEqual(fmKeys.filter(id=>offInfo.cfg().pieces[id].on), ['subcard']);
@@ -104,8 +107,9 @@ const marker = 'yagobi.ovOne.v1';
   const fresh = await fixture({legacy:'empty',cfg:{}});
   assert.equal(fresh.posts.length,0);
   assert.match(fresh.html(),/data-ovkk="info"[^>]*aria-checked="true"/);
+  assert.match(fresh.html(),/data-ovkk="board"[^>]*aria-checked="true"/);
   const txt = await fixture({legacy,cfg:{},txt:'1 pktrack ppbody -subtheirs'});
-  assert(txt.cfg().pieces.pktrack.on && txt.cfg().pieces.info.on);
+  assert(txt.cfg().pieces.pktrack.on && txt.cfg().pieces.info.on && txt.cfg().pieces.board.on);
   assert.equal(txt.cfg().pieces.subcard.theirs,false);
   assert(txt.cfg().pieces.pp.cols.includes('body'));
 
@@ -116,6 +120,7 @@ const marker = 'yagobi.ovOne.v1';
     assert(retry.posts.length >= 1 && retry.posts.length <= 2, 'import (+ ov-info2-v1 정보판 on once)');
     assert.equal(retry.storage.get(marker),'1');
     assert.equal(retry.storage.get('yagobi.ovOne.info2'),'1');
+    assert.equal(retry.storage.get('yagobi.ovOne.board3'),'1');
   }
   console.log('PASS ov_one · chat + ck only · one-time import · conflicts & retry · all off / restore');
 })().catch(err => { console.error(err); process.exitCode = 1; });

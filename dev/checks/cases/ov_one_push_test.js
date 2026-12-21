@@ -8,7 +8,7 @@ async function run() {
   const m = { home:'North', away:'South', date:'2027-10-20', live:true, time:'60:59', period:'SecondHalf', playing:'True', hs:1, as:1 };
   const d = { club:m.home, liveMatch:{ match:m, infm:true } };
   const id = [m.date, m.home, m.away].join('|'), posts = [];
-  let words = ['info','cap'];
+  let words = ['board','cap'];
   const Y = { mods:{}, state:{}, cleanName:s=>s, mcMinute:()=>61, spoilSc:()=>({wait:held}),
     loadJson:key=>key==='yagobi.cofeed' ? feed : null,
     raceLive:()=>other, cancelledGoal:g=>!!g.cancelled,
@@ -29,7 +29,7 @@ async function run() {
   const say = (text,props={})=>{feed={id,at:now,ev:{text,...props}};};
   m.live = false;
   await next(0);
-  assert.equal(posts.length,0,'no info-only traffic outside the match');
+  assert.equal(posts.length,0,'no board-only traffic outside the match');
   m.live = true;
   now += 1000;
   goal = {at:now-1200, min:"61'", hs:1, as:1, mean:'동점골', ours:true};

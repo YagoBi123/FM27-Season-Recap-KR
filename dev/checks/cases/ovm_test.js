@@ -11,7 +11,7 @@ const start = app.indexOf('var OVCK_W ='), end = app.indexOf('// end ovck bridge
 assert(start >= 0 && end > start, 'locate YG.ovck bridge');
 const bridge = app.slice(start, end);
 const webKeys = ['on'];
-const fmKeys = 'info cap pp goal scorer subcard pktrack mcard notice recap'.split(' ');
+const fmKeys = 'board info cap pp goal scorer subcard pktrack mcard notice recap'.split(' ');
 const bits = (keys, selected) => Object.fromEntries(keys.map(k => [k, selected.includes(k)]));
 const copy = x => JSON.parse(JSON.stringify(x));
 const flush = () => new Promise(resolve => setImmediate(resolve));
@@ -24,7 +24,7 @@ async function fixture(opts = {}) {
   let cfg = { on: opts.master !== false, webMode: 'both', pieces: fm, goallook: 'e',
     ui: { thin: true, quick: true }, extra: opts.large ? '한'.repeat(3000) : 'keep' };
   if (opts.cfg) cfg = copy(opts.cfg);
-  if (!opts.legacy) { storage.set('yagobi.ovOne.v1', '1'); storage.set('yagobi.ovOne.info2', '1'); }   // ov-info2-v1 has its own case in ov_one_test
+  if (!opts.legacy) { storage.set('yagobi.ovOne.v1', '1'); storage.set('yagobi.ovOne.info2', '1'); storage.set('yagobi.ovOne.board3', '1'); }   // ov-info2-v1 has its own case in ov_one_test
   if (opts.fj) storage.set('yagobi.fjmode','all');
   if (opts.legacy !== 'empty') storage.set('yagobi.overlay', JSON.stringify(opts.legacy || bits(webKeys, opts.web || [])));
   if (opts.prev) storage.set('yagobi.ovckprev', JSON.stringify(opts.prev));
@@ -127,10 +127,10 @@ async function fixture(opts = {}) {
 const cases = [];
 function test(name, fn) { cases.push({ name, fn }); }
 
-test('11개 항목 · 접기 기억 · 닫은 동안 요청 없음', async () => {
+test('12개 항목 · 접기 기억 · 닫은 동안 요청 없음', async () => {
   const x = await fixture();
   assert(x.html().includes('경기 화면에 띄우는 것'), 'combined title');
-  assert(x.html().includes('11개'), 'total count');
+  assert(x.html().includes('12개'), 'total count');
   x.click('fold', '2');
   const ids = page => [...page.html().matchAll(/data-ovkk="([^"]+)"/g)].map(m => m[1]);
   const order = ['on', ...fmKeys];
@@ -143,7 +143,7 @@ test('11개 항목 · 접기 기억 · 닫은 동안 요청 없음', async () =>
   assert.deepEqual(ids(reopened), order);
 });
 
-test('비서 자막 · 선수 기록 판 · 골 연출은 FM 안에서만 변경', async () => {
+test('비서 자막 · 선수 기록 판 · 골 연출은 FM 설정으로만 변경', async () => {
   const x = await fixture({ web: ['on'] });
   assert.doesNotMatch(x.html(), /data-ovkside|ovk-switch/);
   const original = x.storage.get('yagobi.overlay');
@@ -249,13 +249,13 @@ test('한 묶음에서 두 번 전환 · 자리 두 곳 · 중계 스타일 G', 
 
 test('마스터가 꺼져 있어도 항목별 기억 · 숨은 정보판 설정', async () => {
   const x = await fixture({ master: false, fm: ['cap', 'notice'], web: ['on'] });
-  x.click('d', 'info'); x.click('info', 'gsq', '1'); x.click('info', 'gstrip', '0'); await x.advance();
+  x.click('d', 'board'); x.click('board', 'gsq', '1'); x.click('board', 'gstrip', '0'); await x.advance();
   x.click('all', 'off'); await x.advance();
   x.click('all', 'on'); await x.advance();
   assert.equal(x.cfg().on, false);
   assert(x.cfg().pieces.cap.on && x.cfg().pieces.notice.on);
-  assert.equal(x.cfg().pieces.info.gsq, true);
-  assert.equal(x.cfg().pieces.info.gstrip, false);
+  assert.equal(x.cfg().pieces.board.gsq, true);
+  assert.equal(x.cfg().pieces.board.gstrip, false);
   assert(x.web().on);
 });
 
@@ -269,14 +269,14 @@ test('저장 대기 중 닫기 · 한 번만 저장하고 대기 종료', async 
   await x.advance(60000); assert.equal(x.calls.length, n);
 });
 
-test('활성 11개 전부 포함 · 접힌 묶음 3/3 표시 · 즉시 복원', async () => {
+test('활성 12개 전부 포함 · 접힌 묶음 3/3 표시 · 즉시 복원', async () => {
   const x = await fixture({ web: webKeys, fm: fmKeys });
-  assert(x.html().includes('<em>11개</em>'));
+  assert(x.html().includes('<em>12개</em>'));
   assert(x.html().includes('>3/3<'));
   x.click('all', 'off'); x.click('all', 'on');
   await x.advance();
   assert.equal(x.posts.length, 1);
-  assert(x.html().includes('<em>11개</em>'));
+  assert(x.html().includes('<em>12개</em>'));
   assert(!x.storage.has('yagobi.ovckprev'));
 });
 

@@ -2723,7 +2723,6 @@
     var box = ' #ovFan>.ov-fan:not(.ovf-chip)', panel = host + box, head = panel + '>.ovf-h';
     var plain = host + ':not([class*="-ovnick"]):not([class*="ysk-nick-"])' + box;
     var row = panel + ' .ovf-rl>.fc-m', gift = row + ':is(.dq,.don,.subm)';
-    var pin = host + ':not([data-ys-cap]):not([class*="ysk-cap-"])' + box + ' :is(.ovf-pin,.ovf-capln):not(.skn):not(.cl-slot)';
     function set(k) { return panel.replace('[data-yg-set]', '[data-yg-set="' + k + '"]'); }
     function mark(d) {
       return 'url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27%3E%3Cpath fill=%27none%27 stroke=%27black%27 stroke-width=%271.9%27 stroke-linejoin=%27round%27 stroke-linecap=%27round%27 d=%27' + d + '%27/%3E%3C/svg%3E")';
@@ -2785,12 +2784,6 @@
       + row + ':is(.dq,.subm)>.fc-t{order:1;flex:0 0 100%;margin:0;white-space:normal!important;overflow-wrap:anywhere}'
       + panel + ' .ovf-al>.fc-al{background:var(--yg-inset)!important;border-color:var(--yg-rule)!important}'
       + panel + ' .ovf-al>.fc-al :is(b,em){color:var(--yg-ink)!important;text-shadow:none!important}'
-      // Legacy captions (the newer .cl-slot renderer owns its entire card).
-      + pin + '{background:var(--yg-inset)!important;border-color:var(--yg-rule);border-left:3px solid var(--yg-key);border-radius:min(8px,var(--yg-r));color:var(--yg-ink)}'
-      + pin + ' :is(.op-h,.con,.op-h em,.cl-t){color:var(--yg-key)}'
-      + pin + ' :is(p,.op-hl,.op-rs,.fc-t){color:var(--yg-ink);text-shadow:none}'
-      + pin + ' .fc-bd.cap{background:var(--yg-key);color:var(--yg-inv)}'
-      + pin + ' .co-av{border-radius:var(--fan-curve);box-shadow:0 0 0 2px var(--yg-key)!important}'
       // The rail shrinks around the pin/alert. Keep the inline form in short
       // and narrow windows. No JS measuring and no extra animated row nodes.
       + plain + ' .ovf-rows{container:yg-chat / size}'
@@ -3596,8 +3589,6 @@
         }
       }
     } catch (e) { } }
-    // 🗨️ the 비서 caption is its own window: it reads this key every second (only committed changes)
-    if (!IS_OV) { try { var cs = shEq('cap') || 'base'; if (localStorage.getItem('yagobi.capskin') !== cs) localStorage.setItem('yagobi.capskin', cs); } catch (e) { } }
     // Explicit free selection is muk. A never-selected shop leaves the legacy fallback available.
     if (!IS_OV) {
       try {

@@ -9,7 +9,7 @@
     hkNow, hostMessage, hotUpdHost, hotUpdOn, hotUpdSet, labOn, labSet,
     lightAllowed, lightSync, linkCard, linkNm, linkOfferOn, linkPost, linkSetMode, loadJson, loadMod, modPiece,
     muted, openBackup, openCoachSettings, openDiag, openFacePack, openHelp, openKeysHelp, openUninstall,
-    openWhatsNew, ovCfg, ovLook, ovMoveAll, ovPlaceMsg,
+    openWhatsNew, ovCaptionOn, ovCfg, ovLook, ovMoveAll, ovPlaceMsg,
     ovResetPlaces, ovSet, ovckIs, overlayHostTick, packFx, pinOn, pinSet, playTone, pmBoxSync, pmPackLate, pmQuiet,
     pmStyle, popOn, popPreTxt, popPreset, popPresetOf, render, sgOn, showView,
     sndMode, sndSet, soundButton, state, tacCfg, tacSet, themeNow, toast, toastSec, v6On, winSwOn,
@@ -611,7 +611,7 @@
           if (!ov.isConnected || key !== active()) return;
           const ui = window.YG.mods.addonbuilder;
           if (ui) ui.open({key, club:state.data.club, current:() => key === active(), apply:window.__addonRules,
-            caption:() => (localStorage.getItem('yagobi.infm.pcs') || '').indexOf(',cap,') >= 0, toast:() => popOn('toast')});
+            caption:ovCaptionOn, toast:() => popOn('toast')});
         }, function () { toast('⚠','조건 알림을 열지 못했어요','잠시 후 다시 시도해 주세요.',false); });
         return;
       }

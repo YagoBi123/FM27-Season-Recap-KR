@@ -1,59 +1,166 @@
 using System;
+using System.Text.Json;
 
 namespace SeasonReview
 {
     internal sealed partial class ReportPanel
     {
-        // Same ten-minute window and pressure threshold as gsLive. The first
-        // three observed minutes suffice if the board joined a game in progress.
-        private readonly record struct DeskObservation(int Minute, LiveMatch.StatSnap Xg,
-            LiveMatch.StatSnap Shots, LiveMatch.StatSnap Target);
-        private readonly DeskObservation[] _deskHistory = new DeskObservation[16];
-        private readonly LiveMatch.StatSnap[] _deskFlowStats = new LiveMatch.StatSnap[4];
-        private int _deskSpan, _deskObservations;
-        private string _deskFlowText;
+        private string _boardPageKey, _boardResumeKey;
+        private int _boardIndex;
+        private bool _boardPinAsked;
 
-        private void ResetDeskFlow() => _deskSpan = _deskObservations = 0;
-
-        private static LiveMatch.StatSnap DeskDelta(LiveMatch.StatSnap now, LiveMatch.StatSnap then)
+        private void ResetBoardDeck()
         {
-            now.HasHome &= then.HasHome && now.Home >= then.Home;
-            now.HasAway &= then.HasAway && now.Away >= then.Away;
-            now.Home -= then.Home;
-            now.Away -= then.Away;
-            return now;
+            _boardMatch = _boardPageKey = _boardResumeKey = null;
+            _boardCount = _boardIndex = 0;
+            _boardPinAsked = _deskPinned = false;
+            _boardStats = _boardFlash = _boardNote = null;
+            _deskStoryUntil = _deskStripUntil = default;
+            _deskStoryId = _deskStripKey = null;
+            _deskStoryNew = _deskStripGoal = _deskStoryGoal = false;
+            _infoPageAt = default;
         }
 
-        private void SampleDeskFlow(int minute, bool mineHome)
+        // Called after the existing replay/VAR gate. Every snapshot is authoritative,
+        // except the explicit unchanged-deck marker on a notification-only delivery.
+        private void BindInfoPush(JsonElement root, DateTime now)
         {
-            _deskSpan = 0;
-            if (minute < 0 || !_infoStatBuf[0].Both) return;
-            int previous = _deskObservations - 1;
-            if (previous >= 0 && minute < _deskHistory[previous & 15].Minute)
+            if (_deskSerial != OverlayMatchSerial) ResetDeskSession();
+            if (!root.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array) return;
+            bool cap = false, note = false;
+            bool keep = _boardOn && _boardMatch != null && DeskFlag(root, "boardSame");
+            foreach (var item in items.EnumerateArray())
             {
-                ResetDeskFlow();
-                previous = -1;
+                if (item.ValueKind != JsonValueKind.Object) continue;
+                switch (JsonStr(item, "id"))
+                {
+                    case "board" when _boardOn:
+                        keep = ReadBoardDeck(item);
+                        break;
+                    case "cap" when FmCaptionOn:
+                        if (AdmitInfoItem(item, now)) cap |= AcceptDeskCaption(item, now);
+                        break;
+                    case "note" when _boardOn:
+                        if (AdmitInfoItem(item, now)) note |= AcceptDeskStory(item, now);
+                        break;
+                    case "strip" when _boardOn:
+                        string text = DeskString(item, "sub");
+                        string key = JsonStr(item, "key") ?? text;
+                        if (text == "" || key == _deskStripKey || !AdmitInfoItem(item, now)) break;
+                        _deskStripKey = key;
+                        _deskStripGoal = DeskFlag(item, "goalPin");
+                        _deskStripUntil = now.AddSeconds(DeskLife(item, 6));
+                        _boardFlash = new BoardModel { Kind = "strip", Key = "strip", Tag = _deskStripGoal ? "골" : "경기 속보",
+                            Main = text, Top = "", Sub = "", Image = "none", Revision = ++_boardRevision };
+                        break;
+                }
             }
-            if (previous < 0 || _deskHistory[previous & 15].Minute < minute) _deskObservations++;
-            var current = new DeskObservation(minute, _infoStatBuf[0], _infoStatBuf[2], _infoStatBuf[3]);
-            _deskHistory[(_deskObservations - 1) & 15] = current;
-            var first = current;
-            for (int i = 1; i < Math.Min(_deskObservations, _deskHistory.Length); i++)
+            if (!keep)
             {
-                first = _deskHistory[(_deskObservations - 1 - i) & 15];
-                if (minute - first.Minute >= 10) break;
+                if (_boardCount > 0) _infoNextData = default;
+                _boardCount = 0;
+                _boardMatch = null;
+                _infoHasTable = false;
             }
-            if (minute - first.Minute < 3) return;
-            var xg = DeskDelta(current.Xg, first.Xg);
-            if (!xg.Both) return; // withdrawal or a missing side invalidates the whole comparison
-            var shots = DeskDelta(current.Shots, first.Shots);
-            _deskFlowStats[0] = xg;
-            _deskFlowStats[1] = _infoStatBuf[1]; // current possession is a percentage, never a delta
-            _deskFlowStats[2] = shots;
-            _deskFlowStats[3] = DeskDelta(current.Target, first.Target);
-            _deskSpan = minute - first.Minute;
-            double pressure = (xg.Home - xg.Away + (shots.Both ? .08 * (shots.Home - shots.Away) : 0)) * (mineHome ? 1 : -1);
-            _deskFlowText = pressure > .12 ? "우리가 밀고 있어요" : pressure < -.12 ? "상대가 밀고 있어요" : "팽팽해요";
+            if (!cap && (!_deskCapPriority || now >= _deskCapUntil))
+            {
+                _deskCapUntil = default;
+                _deskCapKey = null;
+            }
+            if (!note)
+            {
+                _deskStoryUntil = default;
+                _deskStoryId = null;
+                _deskStoryNew = false;
+            }
+            _deskNextPaint = default;
+        }
+
+        private void AskBoardPin()
+        {
+            if (!_boardOn || _desk?.Strip.HasPage != true) return;
+            _boardPinAsked = true;
+            _deskNextPaint = default;
+        }
+
+        private void InfoButtonsTick(DateTime now)
+        {
+            if (!_boardPinAsked) return;
+            _boardPinAsked = false;
+            if (_deskQuiet || _boardPageKey == null || _mvBoard.Folded ||
+                (_deskStripEnabled && _deskStripUntil > now)) return;
+            _deskPinned = !_deskPinned;
+            _infoPageAt = now;
+        }
+
+        private BoardModel BoardPage(int i, DateTime now)
+        {
+            if (i == _boardCount) return now < _deskStoryUntil ? _boardNote : null;
+            if (i > _boardCount) return _boardCount == 0 && _infoHasStats ? _boardStats : null;
+            var page = _boardCards[i];
+            return page.Kind == "rank" && (!_boardTable || !_infoHasTable) ? null : page;
+        }
+
+        private BoardModel StepInFmInfoRotation(DateTime now)
+        {
+            InfoButtonsTick(now);
+            if (!_boardOn || GoalReplay || InFmStatsHeld) return null;
+            // The 6-second incident interrupts the current view without stealing its pin.
+            if (_deskStripEnabled && _deskStripUntil > now) return _boardFlash;
+            int count = _boardCount + 2;
+            if (_deskQuiet)
+            {
+                _deskPinned = false;
+                if (_deskStoryUntil > now && _boardNote?.Major == true) return _boardNote;
+                for (int i = 0; i < _boardCount; i++) if (BoardPage(i, now)?.Major == true) return _boardCards[i];
+                return null;
+            }
+            // A model may arrive with a different ordering. Preserve the selected
+            // kind (or explicit key), never an old array index or a withdrawn note.
+            BoardModel current = null;
+            for (int i = 0; i < count; i++)
+            {
+                var page = BoardPage(i, now);
+                if (page == null || page.Key != _boardPageKey) continue;
+                _boardIndex = i;
+                current = page;
+                break;
+            }
+            if (current == null) _deskPinned = false;
+            if (_deskPinned) return current;
+            // The web producer selects one story at a time. Give an ordinary note
+            // the next turn before it expires, then continue the previous sequence.
+            bool due = current == null || (now - _infoPageAt).TotalSeconds >= _deskPeriod;
+            if (_deskStoryNew && _deskStoryUntil > now &&
+                (_boardNote.Major || due || (_deskStoryUntil - now).TotalSeconds <= 4))
+            {
+                _deskStoryNew = false;
+                if (current != null && current != _boardNote) _boardResumeKey = current.Key;
+                _boardIndex = _boardCount;
+                _boardPageKey = _boardNote.Key;
+                _infoPageAt = now;
+                return _boardNote;
+            }
+            if (!due) return current;
+            int start = current == null ? 0 : _boardIndex + 1;
+            if (_boardPageKey == "note" && _boardResumeKey != null)
+            {
+                for (int i = 0; i < _boardCount; i++)
+                    if (_boardCards[i].Key == _boardResumeKey) { start = i + 1; break; }
+                _boardResumeKey = null;
+            }
+            for (int step = 0; step < count; step++)
+            {
+                int i = (start + step) % count;
+                var page = BoardPage(i, now);
+                if (page == null || (page == _boardNote && _boardCount > 0 && !_deskStoryNew)) continue;
+                _boardIndex = i;
+                _boardPageKey = page.Key;
+                _infoPageAt = now;
+                return page;
+            }
+            _boardPageKey = null;
+            return null;
         }
     }
 }

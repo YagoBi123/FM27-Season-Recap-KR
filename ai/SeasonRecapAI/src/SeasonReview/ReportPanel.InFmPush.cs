@@ -78,7 +78,7 @@ namespace SeasonReview
         private static float PushCardW => Mathf.Max(IpPx(330f), (12f / PpPanelScale()) * 24f);
         private static float PushCardH => Mathf.Max(IpPx(160f), (12f / PpPanelScale()) * 11.5f);
 
-        private bool IsInFmPushChannelOn() => _pushOn || _mcardOn || _noticeOn || _capOn || _infoOn || _partsOn || _styleFeed;
+        private bool IsInFmPushChannelOn() => _pushOn || _mcardOn || _noticeOn || _capOn || _boardOn || _partsOn || _styleFeed;
 
         // Info-only stories also borrow the push decoder, without a notification
         // document. Player textures and queued uploads belong to one fixture.
@@ -273,7 +273,7 @@ namespace SeasonReview
 
                 // The frame's setting was already sampled before goal and info.
                 // A stale heartbeat is not permission to reveal a held score.
-                if (_capOn && root.TryGetProperty("assistant", out var asst) && asst.ValueKind == JsonValueKind.Object)
+                if (FmCaptionOn && root.TryGetProperty("assistant", out var asst) && asst.ValueKind == JsonValueKind.Object)
                     ConsiderAssistantFace(asst);
                 bool hasParts = root.TryGetProperty("parts", out var pt) && pt.ValueKind == JsonValueKind.Object;
                 var parts = hasParts ? new SkinParts(JsonStr(pt, "scorer"), JsonStr(pt, "pp"), JsonStr(pt, "top"),
@@ -284,7 +284,7 @@ namespace SeasonReview
                 // hidden recommendations, tables or xG fallbacks for a later VAR.
                 bool restrict = InFmStatsHeld || _ipSeenSeq <= _ipSkipThrough;
                 if (!root.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array) return;
-                if (!restrict && (_infoOn || _capOn)) BindInfoPush(root, now);
+                if (!restrict && (_boardOn || FmCaptionOn)) BindInfoPush(root, now);
                 if (_ipObject == null && !_ipPendingAny && items.GetArrayLength() == 0) return;
                 if (_ipObject != null && (_ipBuiltThin != (_uiThin && !_moveBroken) || _ipBuilt720 != (PpPanelScale() < 0.74f)))
                     HideInFmPush("thin/scale switch");
@@ -537,7 +537,7 @@ namespace SeasonReview
         private DateTime _ipAsstRetryAt = DateTime.MinValue;
         private void PumpAssistantFaceUpload()
         {
-            if (_ipAsstTex == null && _ipAsstTask == null && _capOn && _ipAsstLastUrl != null && DateTime.UtcNow >= _ipAsstRetryAt)
+            if (_ipAsstTex == null && _ipAsstTask == null && FmCaptionOn && _ipAsstLastUrl != null && DateTime.UtcNow >= _ipAsstRetryAt)
             {
                 _ipAsstRetryAt = DateTime.UtcNow.AddSeconds(10); _ipAsstId = null;
                 QueueAssistantFaceDecode(_ipAsstLastId, _ipAsstLastUrl);
