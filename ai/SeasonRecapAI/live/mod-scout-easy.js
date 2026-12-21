@@ -552,6 +552,7 @@
       const updates=v.querySelector('.scg-card');
       if(updates)changed.appendChild(updates);
       else changed.textContent='지난번 이후 바뀐 후보 없음';
+      changed.closest('.ez-alert')?.classList.toggle('ez-has-chg',!!updates&&!updates.classList.contains('scg-first'));   // sc-alert-fit-v1
     }
     const guide=document.querySelector('[data-v6how="buy"][aria-expanded="true"]');
     if(!ui.howHandled){ui.howHandled=true;guide?.click();}

@@ -436,6 +436,18 @@ table.recs tr.split td { border-top: 2px solid var(--line); }
 .ltable td.zone[class*="z-"] { box-shadow: inset 3px 0 0 currentColor; background: none !important; }
 .ltable td.zone.z-champion { color: var(--ce8c547, var(--uic3_17_1, #e8c547)); } .ltable td.zone.z-europe { color: var(--uic9_13_1, #5b8def); } .ltable td.zone.z-europe2 { color: var(--uic10_13_2, #9b7bea); }
 .ltable td.zone.z-europe3 { color: var(--c4fb3b3, var(--uic7_14_1, #4fb3b3)); } .ltable td.zone.z-up { color: var(--c3fbf7f, var(--uic5_14_1, #3fbf7f)); } .ltable td.zone.z-playoff { color: var(--cf0a13c, var(--uic2_15_1, #f0a13c)); } .ltable td.zone.z-down { color: var(--bad); }
+/* zone-chip-v1 (jacob 12-22 KST picked A '순위 숫자 칩'): each zone its own colour — 우승 gold · UCL blue · UEL orange · UECL green · 강등 red
+   (승격 green · PO blue); the rank number becomes a chip, the side bar 4px; 우리 팀 = ink bar + 「우리」 tag, no longer the 우승 gold. */
+.ltable { --zc-champion: #f2c94c; --zc-europe: #3d7bff; --zc-europe2: #ff8a3d; --zc-europe3: #2fd27f; --zc-up: #2fd27f; --zc-playoff: #3d7bff; --zc-down: #f0545c; }
+.ltable td.zone { width: 4px; } .ltable td.zone[class*="z-"] { box-shadow: inset 4px 0 0 currentColor; }
+.ltable td.zone.z-champion, .ltable .z-champion { color: var(--zc-champion); } .ltable td.zone.z-europe, .ltable .z-europe { color: var(--zc-europe); } .ltable td.zone.z-europe2, .ltable .z-europe2 { color: var(--zc-europe2); }
+.ltable td.zone.z-europe3, .ltable .z-europe3 { color: var(--zc-europe3); } .ltable td.zone.z-up, .ltable .z-up { color: var(--zc-up); } .ltable td.zone.z-playoff, .ltable .z-playoff { color: var(--zc-playoff); } .ltable td.zone.z-down, .ltable .z-down { color: var(--zc-down); }
+.ltable .zlegend .dot[class*="z-"] { background: currentColor; }
+.ltable .pchip { display: inline-grid; place-items: center; min-width: 22px; height: 19px; padding: 0 3px; border-radius: 5px; font-size: 12px; font-weight: 900; line-height: 1; }
+.ltable .pchip.z-champion { background: var(--zc-champion); color: #1a1400; } .ltable .pchip.z-europe, .ltable .pchip.z-playoff { background: var(--zc-europe); color: #fff; }
+.ltable .pchip.z-europe2 { background: var(--zc-europe2); color: #1d0d00; } .ltable .pchip.z-europe3, .ltable .pchip.z-up { background: var(--zc-up); color: #00180a; } .ltable .pchip.z-down { background: var(--zc-down); color: #fff; }
+.ltable tr.mine td:first-child:not([class*="z-"]) { box-shadow: inset 4px 0 0 var(--ink, #fff); }
+.ltable .me-tag { font-style: normal; font-size: 10.5px; font-weight: 900; line-height: 1; padding: 2px 4px; margin-left: 6px; border-radius: 3px; background: var(--ink, #fff); color: var(--bg, #111); vertical-align: middle; flex: none; }
 .nx-tag { margin-left: 6px; padding: 1px 6px; border-radius: 5px; font-size: 11px; font-weight: 800; background: rgba(var(--acc-rgb), .2); color: var(--cffffff, #fff); white-space: nowrap; }
 .formcol { width: 136px; }
 .fbs { display: inline-flex; gap: 3px; }

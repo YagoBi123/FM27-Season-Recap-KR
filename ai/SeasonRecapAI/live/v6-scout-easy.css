@@ -69,8 +69,8 @@ html[data-uiskin="pixel-town"] #view-scout .ez :is(.ez-panel,.ez-card,.ez-inside
 /* sc-alert-fit-v1 (jacob 12-22 KST black 스카우팅 screenshot): the changed-candidates card (overflow:auto, so no min width) sat in a
    shrink-to-fit flex item and was squeezed to a 30px scroll strip; the 알림 part now takes the row it needs, the steps wrap under it. */
 #view-scout .ez .ez-alert>div:first-child{flex:1 1 420px;min-width:0}
-#view-scout .ez .ez-alert>div:first-child:has(.scg-card:not(.scg-first)){flex-basis:100%}
-#view-scout .ez [data-ez-changes]:has(>.scg-card:not(.scg-first)){display:block;margin-top:4px}
+#view-scout .ez .ez-alert.ez-has-chg>div:first-child{flex-basis:100%}
+#view-scout .ez .ez-alert.ez-has-chg [data-ez-changes]{display:block;margin-top:4px}
 #view-scout .ez [data-ez-toasts] #toasts{position:static!important;display:flex;flex-wrap:wrap;max-height:190px;overflow:auto;max-width:100%;width:100%;margin:0;padding:0;transform:none}
 #view-scout .ez [data-ez-toasts] #toasts:empty{display:none}
 #view-scout .ez .ez-panel,#view-scout .ez .ez-card,#view-scout .ez .ez-profile,#view-scout .ez .ez-blank{border:1px solid var(--rule);border-radius:11px;background:var(--paper);padding:var(--pad);min-width:0}
