@@ -2354,13 +2354,19 @@ namespace SeasonReview
             // zone-fate-v1 (jacob 12-22 KST '이런케이스들도있으니까'): once FM hands out qualification itself (a European or promotion
             // place, cups moving them down the table) or the season is over, a team without a fate has none; rank rules only guess before that.
             int teams = d.Standings.Count;
-            bool fatesOnly = d.TeamZones.Count > 0 && (d.TeamZones.Values.Any(z => z != null && (z.StartsWith("europe", StringComparison.Ordinal) || z == "up" || z == "playoff"))
-                || teams > 1 && d.Standings.All(r => (r.Record?.Played ?? 0) >= 2 * (teams - 1)));
+            bool over = teams > 1 && d.Standings.All(r => (r.Record?.Played ?? 0) >= 2 * (teams - 1));
+            bool fatesOnly = d.TeamZones.Count > 0 && (over || d.TeamZones.Values.Any(z => z != null && (z.StartsWith("europe", StringComparison.Ordinal) || z == "up" || z == "playoff")));
             foreach (var row in d.Standings.OrderBy(r => r.Position ?? int.MaxValue))
             {
                 string zone = null;
-                if (row.Team != null && !d.TeamZones.TryGetValue(row.Team, out zone) && !fatesOnly && row.Position is int place)
+                bool fated = row.Team != null && d.TeamZones.TryGetValue(row.Team, out zone);
+                if (!fated && !fatesOnly && row.Position is int place)
                     zone = LeagueRules.Zone(d.Division, d.Standings.Count, place);
+                // zone-po-v1 (PC check 36bfab88, Championship 44/46: FM marked 1–8 all '플레이오프', legend '플레이오프 1–8'): before the
+                // season ends FM's play-off mark also covers the automatic places; where the league's rules say 우승/승격, those win.
+                else if (fated && zone == "playoff" && !over && row.Position is int top
+                         && LeagueRules.Zone(d.Division, teams, top) is string rule && (rule == "champion" || rule == "up"))
+                    zone = rule;
                 int? logo = row.Team != null && d.TeamIds.TryGetValue(row.Team, out var id) ? (int?)id : null;
                 snap.table.Add(new Row
                 {
