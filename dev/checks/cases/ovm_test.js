@@ -24,7 +24,7 @@ async function fixture(opts = {}) {
   let cfg = { on: opts.master !== false, webMode: 'both', pieces: fm, goallook: 'e',
     ui: { thin: true, quick: true }, extra: opts.large ? '한'.repeat(3000) : 'keep' };
   if (opts.cfg) cfg = copy(opts.cfg);
-  if (!opts.legacy) storage.set('yagobi.ovOne.v1', '1');
+  if (!opts.legacy) { storage.set('yagobi.ovOne.v1', '1'); storage.set('yagobi.ovOne.info2', '1'); }   // ov-info2-v1 has its own case in ov_one_test
   if (opts.fj) storage.set('yagobi.fjmode','all');
   if (opts.legacy !== 'empty') storage.set('yagobi.overlay', JSON.stringify(opts.legacy || bits(webKeys, opts.web || [])));
   if (opts.prev) storage.set('yagobi.ovckprev', JSON.stringify(opts.prev));

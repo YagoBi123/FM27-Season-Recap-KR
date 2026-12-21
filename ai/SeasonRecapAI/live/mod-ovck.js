@@ -87,13 +87,13 @@
     if (migrating) return migrating;
     var old = saved('yagobi.overlay'), fj, prev = saved(PREV);
     try {
-      if (localStorage.getItem(MIGRATION) === '1') return Promise.resolve();
+      if (localStorage.getItem(MIGRATION) === '1') return migrating = migrateInfo2();
       fj = localStorage.getItem('yagobi.fjmode') === 'all';
     } catch (e) { return Promise.resolve(); }
     function done() { try { localStorage.setItem(MIGRATION, '1'); } catch (e) {} }
     // A clean profile has no old implicit defaults to carry over. A saved all-off stays off.
     if ((!obj(old) && !fj) || (prev && old && old.on === false && old.pp === false && old.goal === false && old.cap !== true)) {
-      done(); return Promise.resolve();
+      done(); return migrating = migrateInfo2();
     }
     var flags = obj(old) ? old : {}, want = {
       pp: obj(old) && flags.pp !== false, goal: obj(old) && flags.goal !== false,
@@ -131,9 +131,42 @@
           if (Y.mods.infm && Y.mods.infm.refresh) Y.mods.infm.refresh();
         });
     }
-    migrating = readConfig().then(function (source) { return apply(source, false); })
-      .catch(function () {}).then(function () { migrating = null; });
+    migrating = (localStorage.getItem(MIGRATION) === '1' ? Promise.resolve() : readConfig().then(function (source) { return apply(source, false); }))
+      .catch(function () {}).then(migrateInfo).catch(function () {}).then(function () { migrating = null; });
     return migrating;
+  }
+  // ov-info2-v1 (jacob 12-22 '여기나오던 경기정보는 어디갔지'): 6.x full saves wrote pieces.info.on=false for every
+  // profile (the FM 안 경기 기록 was a default-off lab piece), so that false is not a user choice. The real choice was
+  // the web 위쪽 정보창 (gslive). Turn the FM 안 정보판 on once unless gslive was off or everything is off.
+  var MIG_INFO = 'yagobi.ovOne.info2';
+  function migrateInfo2() { return Promise.resolve().then(migrateInfo).catch(function () {}).then(function () { migrating = null; }); }
+  function migrateInfo() {
+    try { if (localStorage.getItem(MIG_INFO) === '1') return; } catch (e) { return; }
+    function done() { try { localStorage.setItem(MIG_INFO, '1'); } catch (e) {} }
+    var old = saved('yagobi.overlay');
+    if (obj(old) && (old.gslive === false || (old.on === false && old.pp === false && old.goal === false))) { done(); return; }
+    function apply(source, retry) {
+      if (source.locked) return;
+      var c = source.cfg;
+      if (c.on === false) { done(); return; }
+      c.pieces = c.pieces || {};
+      var info = obj(c.pieces.info) ? c.pieces.info : {};
+      if (info.on === true) { done(); return; }
+      c.pieces.info = Object.assign({}, info, { on: true });
+      if (!/^[a-f0-9]{64}$/i.test(source.tag || '')) return;
+      c.baseCfgTag = source.tag;
+      var body = JSON.stringify(c);
+      if (new TextEncoder().encode(body).length > 8192) return;
+      return fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body })
+        .then(function (r) { if (!r.ok && r.status !== 409) throw Error('save'); return r.json(); })
+        .then(function (j) {
+          if (j && j.conflict) { if (!retry) return readConfig().then(function (fresh) { return apply(fresh, true); }); return; }
+          if (!j || j.ok === false || (!j.cfg && j.ok !== true)) return;
+          done();
+          if (Y.mods.infm && Y.mods.infm.refresh) Y.mods.infm.refresh();
+        });
+    }
+    return readConfig().then(function (source) { return apply(source, false); });
   }
   function begin() {
     S.fold = (+saved(FOLD) || 0) & 4;

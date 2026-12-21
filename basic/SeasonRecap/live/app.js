@@ -22458,15 +22458,15 @@
     function retry() { setTimeout(function () { state.ovMigrationQueued = false; }, 15000); }
     function run() {
       try {
-        var key = 'yagobi.ovOne.v1';
-        if (localStorage.getItem(key) === '1') return;
+        var key = 'yagobi.ovOne.v1', key2 = 'yagobi.ovOne.info2';   // ov-info2-v1
+        if (localStorage.getItem(key) === '1' && localStorage.getItem(key2) === '1') return;
         if (!localStorage.getItem('yagobi.overlay') && localStorage.getItem('yagobi.fjmode') !== 'all') {
-          localStorage.setItem(key, '1'); return;
+          localStorage.setItem(key, '1'); localStorage.setItem(key2, '1'); return;   // clean profile: nothing to carry over, keep mod-ovck lazy
         }
         loadMod('ovck', function () {
           var k = window.YG.mods.ovck;
           if (!k || !k.migrate) return retry();
-          k.migrate().then(function () { if (localStorage.getItem(key) !== '1') retry(); }, retry);
+          k.migrate().then(function () { if (localStorage.getItem(key) !== '1' || localStorage.getItem(key2) !== '1') retry(); }, retry);
         }, retry);
       } catch (e) { retry(); }
     }

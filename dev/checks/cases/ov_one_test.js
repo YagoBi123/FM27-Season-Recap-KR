@@ -61,11 +61,12 @@ const marker = 'yagobi.ovOne.v1';
   const x = await fixture({legacy, fj:true, master:false, fm:['mcard'], conflicts:1});
   assert.deepEqual(Array.from(x.YG.ovck.rows), ['on']);
   for (const key of ['cap','goal','pp','fj','strip','gslive']) assert.equal(x.YG.ovck.is(key), false, key);
-  assert.equal(x.posts.length,2);
+  assert.equal(x.posts.length,3);   // ov-info2-v1: + one write turning the FM 안 정보판 on (6.x saves held a lab default false)
   assert.equal(x.cfg().ui.thin,false);
   assert.equal(x.cfg().extra,'keep');
   assert.equal(x.cfg().on,true);
-  assert.deepEqual(fmKeys.filter(id => x.cfg().pieces[id].on), ['cap','pp','goal','scorer','mcard']);
+  assert.deepEqual(fmKeys.filter(id => x.cfg().pieces[id].on).filter(id => id !== 'info'), ['cap','pp','goal','scorer','mcard']);
+  assert.equal(x.cfg().pieces.info.on,true);
   assert.equal(x.cfg().pieces.info.gsq,true);
   assert.equal(x.cfg().pieces.info.gstrip,false);
   assert.equal(x.storage.get(marker),'1');
@@ -89,8 +90,12 @@ const marker = 'yagobi.ovOne.v1';
   assert.deepEqual(reopened.cfg(),before);
 
   const off = await fixture({legacy:{pp:false,goal:false,cap:false},fm:['subcard']});
-  assert.equal(off.posts.length,0);
-  assert.deepEqual(fmKeys.filter(id=>off.cfg().pieces[id].on), ['subcard']);
+  assert.equal(off.posts.length,1);   // ov-info2-v1: web 위쪽 정보창 was still on → FM 안 정보판 on
+  assert.deepEqual(fmKeys.filter(id=>off.cfg().pieces[id].on).filter(id => id !== 'info'), ['subcard']);
+  assert.equal(off.cfg().pieces.info.on,true);
+  const offInfo = await fixture({legacy:{pp:false,goal:false,cap:false,gslive:false},fm:['subcard']});
+  assert.equal(offInfo.posts.length,0);
+  assert.deepEqual(fmKeys.filter(id=>offInfo.cfg().pieces[id].on), ['subcard']);
   const allOff = await fixture({legacy:{on:false,pp:false,goal:false,cap:false}, fj:true, master:false,
     prev:{version:2,web:{on:true,goal:true},fm:{info:true}}});
   assert.equal(allOff.posts.length,0);
@@ -108,8 +113,9 @@ const marker = 'yagobi.ovOne.v1';
     const page = await fixture({legacy,...options});
     assert.equal(page.storage.has(marker),false,'do not consume migration on failure or hard-off');
     const retry = await fixture({legacy,storage:page.storage});
-    assert.equal(retry.posts.length,1);
+    assert(retry.posts.length >= 1 && retry.posts.length <= 2, 'import (+ ov-info2-v1 정보판 on once)');
     assert.equal(retry.storage.get(marker),'1');
+    assert.equal(retry.storage.get('yagobi.ovOne.info2'),'1');
   }
   console.log('PASS ov_one · chat + ck only · one-time import · conflicts & retry · all off / restore');
 })().catch(err => { console.error(err); process.exitCode = 1; });
