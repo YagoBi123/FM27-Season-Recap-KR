@@ -6424,14 +6424,48 @@
     return '<div class="card ylist"><h3>🌱 지난 경기 유망주<small>' + ymd(lastDay) + '</small></h3>' + rows.slice(0, 6).map(function (x) { var l = x.t.last; return '<div class="yl"><span class="player">' + faceHtml(x.t.id, x.t.name) + '<b>' + esc(x.t.name) + '</b></span><em>' + l.Minutes + '분' + (l.Rating ? ' · ' + num(l.Rating, 1) : '') + (l.Goals ? ' · ⚽' + l.Goals : '') + (l.Assists ? ' · 👟' + l.Assists : '') + '</em></div>'; }).join('') + '</div>';
   }
 
-  function intakeNew(d) {
-    var y = d.youth || {}, today = d.gameDate;
-    return (y.players || []).filter(function (p) {
-      var t = p.track || {}; if (!t.joined || t.joined.charAt(0) === '~' || p.firstTeam || p.onLoan) return false;
-      return today && addDays(t.joined, 60) >= today && p.age>0 && p.age<=17;
-    }).sort(function (a, b) { return a.score - b.score; });
+  // intake-day-v1 (jacob 12-22 KST "시즌초에떠"): a summer batch of 4 youth signings showed up as 'Class of 2029' in September
+  // and burnt the season's one show before the real March intake. Only joiners on FM's own intake day count now: FM gives the
+  // days to the next intake (DaysUntilYouthIntake), we remember each announced day per career, and new youth players count
+  // only from that day to 10 days after. No day known yet: a year before the next one ±35 days; no FM number at all: one day
+  // with 10+ joiners (real intakes were 16-21 on PC saves, signings 4-8).
+  var IKD = { k: '', days: null };
+  function intakeDayList(d) {
+    var k = 'yagobi.intakeDays.' + (d.career || d.club || ''), y = d.youth || {};
+    if (IKD.k !== k) { IKD.k = k; IKD.days = loadJson(k, []); if (!Array.isArray(IKD.days)) IKD.days = []; }
+    if (y.intakeDays != null && y.intakeDays >= 0 && y.intakeDays <= 400 && d.gameDate) {
+      var day = addDays(d.gameDate, y.intakeDays);
+      if (day && IKD.days[IKD.days.length - 1] !== day) {
+        var near = function (a) { return Math.abs((Date.parse(a) - Date.parse(day)) / 864e5) <= 45; };
+        IKD.days = IKD.days.filter(function (a) { return !near(a); }).concat([day]).sort().slice(-6);
+        saveJson(k, IKD.days);
+      }
+    }
+    return IKD.days;
   }
-  function intakeKey(d) { return 'yagobi.intakeShown.' + (d.career || d.club || '') + '|' + (d.season || ''); }
+  function intakeDayOk(d, joined, days) {
+    var y = d.youth || {};
+    for (var i = 0; i < days.length; i++) if (joined >= addDays(days[i], -2) && joined <= addDays(days[i], 10)) return true;
+    if (y.intakeDays != null && y.intakeDays >= 0 && d.gameDate) {
+      var last = addDays(d.gameDate, y.intakeDays - 365);
+      return joined >= addDays(last, -35) && joined <= addDays(last, 35);
+    }
+    return null;   // FM gave no intake day
+  }
+  function intakeNew(d) {
+    var y = d.youth || {}, today = d.gameDate, days = intakeDayList(d), byDay = {};
+    var list = (y.players || []).filter(function (p) {
+      var t = p.track || {}; if (!t.joined || t.joined.charAt(0) === '~' || p.firstTeam || p.onLoan) return false;
+      if (!(today && addDays(t.joined, 60) >= today && p.age > 0 && p.age <= 17)) return false;
+      var ok = intakeDayOk(d, t.joined, days);
+      if (ok === null) { byDay[t.joined] = (byDay[t.joined] || 0) + 1; return true; }
+      return ok;
+    });
+    if (Object.keys(byDay).length) list = list.filter(function (p) { var j = (p.track || {}).joined; return !(j in byDay) || byDay[j] >= 10; });
+    return list.sort(function (a, b) { return a.score - b.score; });
+  }
+  // intake-day-v1: new key, so a season whose show was used up by the September signings still gets the real intake.
+  function intakeKey(d) { return 'yagobi.intakeShown2.' + (d.career || d.club || '') + '|' + (d.season || ''); }
   function checkIntake(d, quiet) {
     var list = intakeNew(d); if (list.length < 3) return;
     if (!quiet && matchOnNow()) return;   // intake-wait-v1 (PC 5.25.2: Class of 2028 covered the match at kickoff): the big show waits for the final whistle
