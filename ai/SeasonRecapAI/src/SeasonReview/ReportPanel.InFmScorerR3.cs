@@ -491,7 +491,7 @@ namespace SeasonReview
             // key · rank (▲ jump) · bar (our total against the leader, tick = the rival) · gap to the rival.
             internal VisualElement LineBox, Track, Fill, Tick;
             internal Label LineKey, LineRank, LineUp, LineGap;
-            internal string GapLong, GapShort;
+            internal string GapLong, GapShort, GapTiny;
             internal float FillPart, TickPart;
             internal bool TeamOnly;   // race-team-v1: the line is the team-internal fallback, not the league board
             internal readonly RaceSlot[] Rows = new RaceSlot[6];
@@ -708,7 +708,7 @@ namespace SeasonReview
         // not on FM's board) = no line; a tie at the top is '공동 1위' and its rival is the other leader.
         private static void BindRaceLine(RaceTable t)
         {
-            t.GapLong = t.GapShort = null;
+            t.GapLong = t.GapShort = t.GapTiny = null;
             if (t.Count < 2) return;
             int focus = -1;
             for (int i = 0; i < t.Count; i++) if (t.Rows[i].Focus) { focus = i; break; }
@@ -727,13 +727,14 @@ namespace SeasonReview
             if (lead) { for (int i = 0; i < t.Count; i++) if (i != focus) { rival = t.Rows[i]; break; } }
             else rival = t.Rows[0];
             if (rival == null) return;
-            t.LineKey.text = assist ? "도움 " + me.Family : "득점왕";
+            t.LineKey.text = assist ? "도움 " + me.Family : "리그 득점";   // sc-tidy-v1: league, not 시즌 (all competitions)
             t.LineRank.text = (tied ? "공동 " : "") + FjNum(pos) + "위";
             t.LineUp.text = me.Up > 0 ? "▲" + FjNum(me.Up) : "";
             int diff = me.Value - rival.Value;
-            if (lead && diff == 0) { t.GapLong = rival.Family + "와 동률 " + FjNum(me.Value); t.GapShort = "동률"; }
-            else if (lead) { t.GapLong = "2위 " + rival.Family + "와 +" + FjNum(diff); t.GapShort = "+" + FjNum(diff); }
-            else { t.GapLong = "1위 " + rival.Family + "까지 " + FjNum(-diff) + unit; t.GapShort = "1위와 " + FjNum(-diff) + unit; }
+            // sc-tidy-v1 (jacob 12-21 '득점왕 줄 이해하기가 어려운데'): a plain sentence right after the rank, no '+N', no long bar
+            if (lead && diff == 0) { t.GapLong = rival.Family + "와 같은 " + FjNum(me.Value) + unit; t.GapShort = "동률 " + FjNum(me.Value) + unit; t.GapTiny = "동률"; }
+            else if (lead) { t.GapLong = "2위 " + rival.Family + "보다 " + FjNum(diff) + unit + " 앞"; t.GapShort = "2위보다 " + FjNum(diff) + unit + " 앞"; t.GapTiny = FjNum(diff) + unit + " 앞"; }
+            else { t.GapLong = "1위 " + rival.Family + "보다 " + FjNum(-diff) + unit + " 뒤"; t.GapShort = "1위보다 " + FjNum(-diff) + unit + " 뒤"; t.GapTiny = FjNum(-diff) + unit + " 뒤"; }
             t.FillPart = Mathf.Clamp01((float)me.Value / top);
             t.TickPart = Mathf.Clamp01((float)rival.Value / top);
         }
@@ -746,7 +747,7 @@ namespace SeasonReview
         private static void BindTeamLine(RaceTable t, FjCard card)
         {
             t.TeamOnly = false;
-            t.GapLong = t.GapShort = null;
+            t.GapLong = t.GapShort = t.GapTiny = null;
             var tile = card?.Tiles?.Find(x => x.Label == "팀 득점 순위");
             string rank = FjPlain(tile?.Value ?? "").Trim();
             bool tied = rank.StartsWith("공동 ", StringComparison.Ordinal);
@@ -782,9 +783,9 @@ namespace SeasonReview
                 int diff = mine - rv;
                 bool lead = pos == 1;
                 if (lead && diff >= 0)
-                    t.GapLong = season + (diff == 0 ? " · " + Family(rival.N) + "와 동률" : " · 팀 2위 " + Family(rival.N) + "와 +" + FjNum(diff));
+                    t.GapLong = season + (diff == 0 ? " · " + Family(rival.N) + "와 같음" : " · 팀 2위 " + Family(rival.N) + "보다 " + FjNum(diff) + "골 앞");
                 else if (!lead && diff < 0)
-                    t.GapLong = season + " · 팀 1위 " + Family(rival.N) + "까지 " + FjNum(-diff) + "골";
+                    t.GapLong = season + " · 팀 1위 " + Family(rival.N) + "보다 " + FjNum(-diff) + "골 뒤";
                 int top = Math.Max(mine, rv);
                 t.FillPart = Mathf.Clamp01((float)mine / top);
                 t.TickPart = Mathf.Clamp01((float)rv / top);
@@ -802,28 +803,35 @@ namespace SeasonReview
             R3CardRect(t.Box, 0, top, width, h);
             R3CardRect(t.LineBox, 0, 0, width, h);
             float pad = .62f * f, gapX = .55f * f;
-            float keyW = Mathf.Max(RaceEm("득점왕"), RaceEm(t.LineKey.text)) * f;
+            float keyW = RaceEm(t.LineKey.text) * .9f * f;
             float rankW = RaceEm("공동 10위") * f;
             float upW = t.LineUp.text.Length > 0 ? RaceEm(t.LineUp.text) * f : 0;
-            float gapW = RaceEm(t.GapLong) * f;
-            float barW = width - 2 * pad - keyW - rankW - upW - gapW - 3 * gapX;
+            // sc-tidy-v1: no bar (a long thin bar with a tiny '+22' at the far end was hard to read); the words sit next to the rank
+            const float gapSize = .96f;
+            float gapW = RaceEm(t.GapLong) * gapSize * f;
             string gapText = t.GapLong;
-            if (barW < 3f * f)
+            float room = width - 2 * pad - keyW - upW - 2 * gapX;
+            float rankFit = (RaceEm(t.LineRank.text) + .2f) * 1.06f * f;
+            if (rankFit + gapW > room)
             {
-                gapW = RaceEm(t.GapShort) * f;
+                gapW = RaceEm(t.GapShort) * gapSize * f;
                 gapText = t.GapShort;
-                barW = width - 2 * pad - keyW - rankW - upW - gapW - 3 * gapX;
             }
-            bool bar = barW >= 2.2f * f && t.FillPart >= 0;
-            if (!bar) barW = 0;
-            if (width - 2 * pad - keyW - rankW - upW - gapW - 2 * gapX < 0) return false;
+            if (rankFit + gapW > room && t.GapTiny != null)
+            {
+                gapW = RaceEm(t.GapTiny) * gapSize * f;
+                gapText = t.GapTiny;
+            }
+            if (rankFit + gapW > room) return false;
+            bool bar = false;
+            float barW = 0;
             float x = pad;
             RaceLabelRect(t.LineKey, x, keyW, h, .86f * f); x += keyW + gapX;
             RaceLabelRect(t.LineRank, x, rankW, h, 1.06f * f);
             float rankUsed = Mathf.Min(rankW, (RaceEm(t.LineRank.text) + .2f) * 1.06f * f);
             SetScorerDisplay(t.LineUp, upW > 0);
             if (upW > 0) RaceLabelRect(t.LineUp, x + rankUsed, upW, h, .78f * f);
-            x += rankW + upW + gapX;
+            x += rankUsed + upW + gapX;
             SetScorerDisplay(t.Track, bar);
             if (bar)
             {
@@ -835,7 +843,9 @@ namespace SeasonReview
                 x += barW + gapX;
             }
             t.LineGap.text = gapText;
-            RaceLabelRect(t.LineGap, width - pad - gapW, gapW, h, .82f * f);
+            t.LineGap.style.unityTextAlign = TextAnchor.MiddleLeft;
+            t.LineGap.style.color = new StyleColor(t.Text);
+            RaceLabelRect(t.LineGap, x, Mathf.Max(gapW, width - pad - x), h, gapSize * f);
             return true;
         }
 

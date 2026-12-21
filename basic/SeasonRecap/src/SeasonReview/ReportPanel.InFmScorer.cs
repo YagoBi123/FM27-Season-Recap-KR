@@ -2191,7 +2191,7 @@ namespace SeasonReview
             if (touch) { Round(lower, 12 * k); if (_clip) lower.style.overflow = _hidden; }
             // goal-cols-v1 (jacob 12-18 picked B '경기별 막대+숫자' after '그래프 읽기 어려움'): the last 4 games' goals as bars
             //   with the count on top and the game under; today in gold. Plain elements, no baked plot (all styles).
-            var season = v.Season = Section(lower, "최근 경기 골");
+            var season = v.Season = Section(lower, "최근 골");   // sc-tidy-v1: short title, head = the bars' own window
             season.Canvas = Box(season.Box, row: true); FjStretch(season.Canvas);
             season.Canvas.style.justifyContent = Justify.SpaceAround;
             for (int i = 0; i < v.GoalCols.Length; ++i)
@@ -3019,10 +3019,12 @@ namespace SeasonReview
                 && (!count.HasValue || count.Value == series[^1]);
             SetScorerDisplay(v.Season.Canvas, known);
             if (!known) return false;
-            v.Season.Head.text = "시즌 " + FjCount(series[^1], "골");
             // goal-cols-v1: per-game goals = steps of the cumulative series; the last step is today (series ends at this goal)
             int games = Math.Min(v.GoalCols.Length, series.Length - 1), top = 1;
             for (int i = 0; i < games; ++i) top = Math.Max(top, series[series.Length - games + i] - series[series.Length - games + i - 1]);
+            // sc-tidy-v1 (jacob 12-21 SWA-LEY shot): head '시즌 52골' overlapped the title and repeated the 시즌 득점 tile; the footer's
+            //   '최근 5경기 8골' used another window. Head = these bars' games and goals; the footer chip is dropped when this box shows.
+            v.Season.Head.text = FjCount(games, "경기 ") + FjCount(series[^1] - series[series.Length - 1 - games], "골");
             for (int i = 0; i < v.GoalCols.Length; ++i)
             {
                 var c = v.GoalCols[i];
@@ -3031,7 +3033,7 @@ namespace SeasonReview
                 if (!on) continue;
                 int at = series.Length - games + i, goals = series[at] - series[at - 1];
                 bool today = i == games - 1;
-                c.Num.text = FjNum(goals);
+                c.Num.text = FjCount(goals, "골");   // sc-tidy-v1: unit on every bar
                 c.Num.style.color = new StyleColor(v.Palette.Ink(today ? FjGold : FjMuted));
                 // cap-short-v1 (PC m8 2560: '3경기전' ran past the 52 px column and showed as '경기?'): 오늘 · 직전 · 2전 · 3전
                 int ago = games - 1 - i;
@@ -3055,7 +3057,7 @@ namespace SeasonReview
             v.ShotGoals.text = FjCount(today, "골");
             int? on = card.Graphs?.OnTarget;
             double? xg = FjShotXg(card, source);
-            v.ShotXg.text = on >= 0 && on <= shots ? "유효 " + FjCount(on, "회")
+            v.ShotXg.text = on >= today && on <= shots ? "유효 " + FjCount(on, "회")   // sc-tidy-v1: FM's on-target lags the goal ('유효 0회' with 1골)
                 : xg.HasValue ? "xG " + FjDecimal(xg.Value) : "";
             int pct = (int)Math.Round(100d * today.Value / shots.Value, MidpointRounding.AwayFromZero);
             v.Percentage.text = FjCount(pct, "%");
@@ -3111,6 +3113,14 @@ namespace SeasonReview
             while (PrepareNextPlot(plots, season)) yield return 0;
             (_fjPlots, _fjSparePlots) = (_fjSparePlots, _fjPlots);
             bool sOk = BindFjSeason(card, source, season), gOk = BindFjGames(g, today, season), tOk = BindFjShots(card, source, today, shots), rOk = BindFjRatings(g, season);
+            if (sOk && v.Chips[1].text.Length > 0)
+            {
+                // sc-tidy-v1: the 최근 골 box already says the recent goals; a second window in the footer read as a contradiction
+                v.Chips[1].text = "";
+                SetScorerDisplay(v.Chips[1], false);
+                --v.ChipCount;
+                UpdateR3Size(v);
+            }
             bool tReal = tOk;
             // fb4-v1 (jacob 12-18 '4칸은 유지 · XG못읽으면 다른두개'): right after a goal FM often has no shot/xG yet → instead of
             //   dropping those two boxes, show today's passing (패스 성공 + 키패스/터치) and the season's goals per game
