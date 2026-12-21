@@ -26056,7 +26056,7 @@
   function vizPlan(d, r) {
     try {
       var mh = r.mineHome != null ? r.mineHome : r.home === d.club, men = ((mh ? r.hMen : r.aMen) || []).slice(0, 11); if (men.length < 7) return null;
-      var S = mcPitchSlots(d, men), rows = xiLayout(men.map(function (p, i) { return { p: p, s: S.slots[i], i: i }; }), function (x) { return x.s; }), out = [];
+      var S = mcPitchSlots(d, men, r), rows = xiLayout(men.map(function (p, i) { return { p: p, s: S.slots[i], i: i }; }), function (x) { return x.s; }), out = [];
       var DEP = [0.05, 0.2, 0.34, 0.47, 0.62, 0.78];
       rows.forEach(function (row) { row.forEach(function (q) { var p = q.it.p, l = slotLine(q.s); out.push({ no: p.no != null ? +p.no : null, nm: p.name, pos: q.s.pos, l: l, side: q.side, x: DEP[l] != null ? DEP[l] : 0.5, y: Math.max(0.04, Math.min(0.96, q.x / 100)) }); }); });
       out.exact = !!S.exact;   // bridge-v1: true only when every slot came from FM's own position mask of this match (not today's line-up)
@@ -26071,11 +26071,17 @@
   // each man's slot in this match from FM's own position mask (DMCL, MCR, AML … with its side), or, for an older
   // record without it, his slot in the game's line-up (d.lineup) when he played the same position there. The old cut
   // of "4-1-1-3-1" into rows kept the lines but dropped the sides, so a DMCL + MCR pair stood in one central column.
-  function mcPitchSlots(d, men) {
+  function mcPitchSlots(d, men, r) {
     var by = {}; ((d && d.squad) || []).forEach(function (p) { by[cleanName(p.name)] = posName(p.pos) || ''; });
     var lu = (d && d.lineup) || [], ls = sidesOf(lu), luBy = {}; lu.forEach(function (x, i) { if (x && x.name) luBy[cleanName(x.name)] = { x: x, side: ls[i] }; });
     var fromLu = 0, exact = 0, bits = men.map(mcBitSlot);
     var pairs = mcPairsKnown(bits);
+    // form-ip-v1 (jacob 12-22 Leyton 4-2-3-1 drawn as 2-7-1): FM27's match position mask is the IN-POSSESSION spot (DCL steps into
+    // midfield, AML tucks in …). For the newest match, when all eleven are the game's line-up men, the line-up (the tactic's own
+    // places, what FM's tactics screen shows) wins over the mask. Older matches keep the mask: today's line-up may differ.
+    if (men.length >= 10 && lu.length >= 10 && men.every(function (p) { return luBy[cleanName(p.name)]; }) && mcNewestRec(d, r)) {
+      return { slots: men.map(function (p) { var L = luBy[cleanName(p.name)]; return { pos: posName(L.x.pos), raw: L.x.raw || L.x.pos, line: L.x.line, side: L.side, lu: true, index: L.side }; }), exact: false, allLu: true };
+    }
     var slots = men.map(function (p, i) {
       var b = bits[i], nm = cleanName(p.name), ps = (b && b.pos) || String(by[nm] || '').split(/[ ,/]/)[0], L = luBy[nm];
       if (b && pairs) { exact++; return b; }
@@ -26096,9 +26102,14 @@
     }
     return { slots: slots, exact: exact === men.length, allLu: fromLu === men.length };
   }
+  function mcNewestRec(d, r) {
+    if (!r || !r.date) return true;
+    var top = ''; try { (mcStore(d).list || []).forEach(function (x) { if (x && x.date && String(x.date) > top) top = String(x.date); }); } catch (e) { }
+    return !top || String(r.date) >= top;
+  }
   function mcPitch(d, r) {
     var mh = r.mineHome != null ? r.mineHome : r.home === d.club, men = ((mh ? r.hMen : r.aMen) || []).slice(0, 11); if (men.length < 7) return '';
-    var S = mcPitchSlots(d, men), rows = xiLayout(men.map(function (p, i) { return { p: p, s: S.slots[i], i: i }; }), function (x) { return x.s; });
+    var S = mcPitchSlots(d, men, r), rows = xiLayout(men.map(function (p, i) { return { p: p, s: S.slots[i], i: i }; }), function (x) { return x.s; });
     // The name over the pitch: FM's own (d.formation) when this was the game's line-up man for man; otherwise the lines
     // as drawn, counted the way FM names a shape (defence first, one number per line: DMC + MC + AML/AMC/AMR = 4-1-1-3-1).
     var out = rows.filter(function (row) { return !row.every(function (q) { return slotLine(q.s) === 0; }); });
