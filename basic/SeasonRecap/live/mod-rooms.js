@@ -11,7 +11,7 @@
     { k: 'squad', n: '선수단', key: '3', tabs: [['squad@now', '한눈에'], ['squad@list', '선수', 0, [['squad@list', '📋 목록'], ['squad@xi', '⭐ 베스트 11 · TOP 3'], ['squad@mins', '⏱️ 출전 시간'], ['squad@grow', '📈 성장 기록']]], ['tactic', '전술'], ['desk@check', '스쿼드 플랜', 0, [['desk@check', '🩺 뎁스 · 나이'], ['desk@alert', '📝 계약'], ['desk@value', '💷 주급 · 팔 선수']]], ['training', '훈련'], ['youth', '아카데미']] },
     { k: 'data', n: '분석실', key: '7', tabs: [['insights','한눈에'], ['lab','데이터 랩'], ['leaders','리그 TOP'], ['stats','선수 지표'], ['records','팀 기록'], ['trend','시즌 흐름'], ['predict','시즌 전망'], ['rival','라이벌']] },
     { k: 'buy', n: '이적시장', key: '4', tabs: [['scout', '스카우팅'], ['market', '시장 현황'], ['nsp', '스쿼드 보강판'], ['desk@ledger', '이적 장부', 0, [['desk@ledger', '📒 장부 · 성적표'], ['xfer', '📔 이적 일기']]]] },
-    // Keep all legacy destinations in the group map, including the original recap key.
+    // Preserve legacy recap links.
     { k: 'rec', n: '기록실', key: '5', tabs: [
       ['lobby', '홈'],
       ['@report', '시즌 결산', 0, [['@report', '결산 책'], ['recap', '공유 보기']]],
@@ -19,7 +19,7 @@
     ] },
     { k: 'play', n: '클럽하우스', key: '6', low: 1, tabs: [['story', '신문', 0, [['story', '📰 오늘 신문'], ['stand', '🗞️ 가판대']]], ['club', '미디어', 0, [['club', '🎙️ 기자회견'], ['fans', '📣 팬 광장'], ['club@shirts', '🔢 등번호 계보']]], ['cards', '카드', 0, [['cards', '🎴 카드 앨범'], ['deck', '🃏 시즌 덱']]], ['ach', '업적', 0, [['ach', '🎯 업적'], ['bingo', '▦ 시즌 빙고']]], ['shop', '상점']] }
   ];
-  // Keep numeric shortcuts 1–6 stable. The inserted room uses the free key 7.
+  // Reserve 7 for the new room.
   ['insights','leaders','analysis','trend'].forEach(function (id) {
     var base=$('view-matches');
     if (base && !$('view-'+id)) {
@@ -282,7 +282,7 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
     if (api && api.paint) { api.paint(ROOMS, room, key, live); return; }
     if (Y.loadMod && Date.now() - (geminiLoadAt[uid] || 0) > 30000) { geminiLoadAt[uid] = Date.now(); Y.loadMod(uid, draw); }
   }
-  // 같은 버튼을 옮겨 기존 클릭, 숫자 키, 리캡과 예전 결산을 유지한다.
+  // Move existing buttons to keep bindings.
   var smallReview = matchMedia('(width < 1400px), (height < 800px)'), topReview = false, lastPage;
   function reviewTabs() {
     if (!topReview && S.mode !== 'report') return;
@@ -313,9 +313,7 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
       if (pick) pick.classList.add('v6-lead');
     } catch (e) { }
   }
-  // club-tint-v1 (6.1 디자인 꾸러미 ③): FM이 준 우리 구단 색(d.color)을 테마에 맞게 밝기·채도를 고쳐 딱 두 곳에만 써요
-  //   (로고 뒤 은은한 빛 · 지금 있는 방 막대). 점수판은 원래 구단 색이에요. 흰색·검정·회색 구단이면 스킨 색 그대로.
-  //   설정 › 기본 › '구단 색 포인트'로 끌 수 있어요 (yagobi.clubtint = 'off'). 색이나 테마가 바뀔 때만 다시 계산해요.
+  // club-tint-v1 · Tint the logo and room accent only. Keep the original scoreboard colours.
   var CT = { k: null };
   function artWanted() { try { return localStorage.getItem('yagobi.art') !== 'off'; } catch (e) { return true; } }
   function clubTintOn() { try { return localStorage.getItem('yagobi.clubtint') !== 'off'; } catch (e) { return true; } }
@@ -401,7 +399,7 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
     if (HOW[r.k]) html += '<button type="button" class="v6q' + (howOpen ? ' on' : '') + '" data-v6how="' + r.k + '" aria-controls="v6how" aria-expanded="' + howOpen + '" aria-label="방 안내" title="이 방에서 할 수 있는 것">?</button>';
     if (bar._h !== html) { bar.innerHTML = html; bar._h = html; }
     var sb = $('v6sub'), sh = g && g[3] ? g[3].filter(function (m) { return has(m[0]) && (!hidden(m[0]) || m[0] === key); }).map(function (m) { return '<button type="button" data-v6tab="' + m[0] + '" class="' + (m[0] === key ? 'on' : '') + '">' + esc(String(label(m)).replace(/^[^\s가-힣A-Za-z0-9]+\s*/, '')) + '</button>'; }).join('') : '';
-    // The book already owns its chapter row. Extra shortcuts never change the owner of a view.
+    // The book owns its chapter row.
     if (key === '@report') sh = '';
     if (key === 'lobby') {
       sh = '<button type="button" class="on" data-v6tab="lobby">이어서 읽기</button>'
@@ -438,7 +436,7 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
     if (hw._h !== hh) { hw.innerHTML = hh; hw._h = hh; }
     if (hw.style.display !== (hh ? '' : 'none')) hw.style.display = hh ? '' : 'none';
   }
-  // room badge = the old menu's badges (hidden in 6) added up for that room's tabs
+  // Sum legacy badges by room.
   function count(k) {
     var R = ROOMS.filter(function (x) { return x.k === k; })[0], o = { n: 0, w: 0, t: '' }; if (!R) return o;
     flat(R).forEach(function (t) {
@@ -448,9 +446,7 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
     });
     return o;
   }
-  // nfold-v1 (jacob 12-08 14:43 KST '이런 것들 … 그 빈자리에 알람들같은걸'): the notice bars stacked above 홈's first card
-  //   (지난 경기 뒤 바뀐 것 · 클럽하우스 소식 · 지난번 여기까지 · 경기 전 점검 · 숫자 고정 …) fold into ONE line '소식 N개 펼치기' above the room;
-  //   its own element where it puts it; only a class is set, so no module fights over the first slot.
+  // nfold-v1 · Fold home notices via classes. Each module keeps its own DOM position.
   var NF = { mo: null, t: 0 };
   function nfold() {
     var v = $('view-now'), bar = $('v6alerts');
@@ -505,7 +501,7 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
     var v = $('view-' + S.view), old = $('v6news'); if (!v) { if (old) old.remove(); return; }
     var items = [], d = S.data || {}, lab = '클럽하우스 소식';
     if (!live && S.view === 'matches' && !on()) {
-      // after the whistle: 매치센터 > 리포트 hands over to 클럽하우스 (fun things about the match just played)
+      // Match report to clubhouse.
       try { var p = (d.recent || [])[0], tp = p && Date.parse(p.date), tn = Date.parse(Y.topDate ? Y.topDate(d) : d.gameDate); if (p) { lab = (tn - tp <= 864e5 ? '방금 경기' : '지난 경기 ' + esc(p.opp || '')) + ' · 클럽하우스'; items.push('<button type="button" data-v6tab="story">📰 신문</button>', '<button type="button" data-v6tab="cards">🎴 카드</button>', '<button type="button" data-v6tab="fans">📣 팬 반응</button>'); } } catch (e) { }
     }
     if (!live && S.view === 'now') {
@@ -520,18 +516,15 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
     var html = (items.length ? '<b>' + lab + '</b>' + items.join('') : '') + tz;
     if (!html) { if (old) old.remove(); return; }
     if (!old) { old = document.createElement('div'); old.id = 'v6news'; old.className = 'v6news'; }
-    // mod-brief's observer keeps #yb-wrap first. Respect that settled order so a
-    // four-second refresh doesn't detach and reinsert both unchanged bands.
+    // Keep #yb-wrap first across refreshes.
     var anchor = v.firstChild;
     if (S.view === 'now' && anchor && anchor.id === 'yb-wrap') anchor = anchor.nextSibling;
     if (old !== anchor) v.insertBefore(old, anchor);
     if (old._h !== html) { old.innerHTML = html; old._h = html; }
   }
-  // FM 순서 표 (fmtab-v1): FM 에서 보던 표를 FM 열 순서 그대로, 접을 수 있는 칸 하나로. mod-fmtab.js 는 필요할 때만 불러온다.
-  //   기록>시즌 전망 = 전체 순위표 · 경기 리포트 = 다가오는 경기(지난 결과는 아래 지난 경기 기록과 겹쳐서 뺌) · 스쿼드 = 선수 목록(처음엔 접힘)
-  //   홈 > 오늘에는 넣지 않는다: 홈에 리그 순위표 카드가 이미 있어서 겹친다.
+  // fmtab-v1 · Load FM tables on demand. Omit duplicate fixtures and the home table.
   var FMT = { predict: ['league', {}, '순위표 (FM 순서)', 1, 'top'], matches: ['fixtures', { limit: 6, one: 1 }, '일정 · 결과 (FM 순서)', 1, 'top'], squad: ['squad', {}, '선수 목록 (FM 순서)', 0, 'top'] }, FML = 0;
-  // 야고비 Lite 는 FM 표가 먼저: 처음엔 모든 FM 표가 펼쳐져 있다 (사람이 접으면 그대로 기억)
+  // Lite opens tables until the user folds them.
   function fmtOpen(v) { var d0 = !!FMT[v][3] || layout() === 'lite'; try { var x = localStorage.getItem('yagobi.v6.fmt.' + v); return x == null ? d0 : x === '1'; } catch (e) { return d0; } }
   function fmt() {
     var old = $('v6fmt'), c = on() && S.mode === 'live' && !(S.view === 'squad' && S.sqTab !== 'list') && S.view !== 'matches' && FMT[S.view], v = c && $('view-' + S.view), d = S.data;
@@ -565,7 +558,7 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
     var tr = e.target.closest && e.target.closest('#v6fmtpair #v6fmt tbody tr'); if (!tr) return; var nm = tr.querySelector('td.tm'); if (!nm || !(Y.mods && Y.mods.desk10 && Y.mods.desk10.budPick)) return;
     [].forEach.call(document.querySelectorAll('#v6fmtpair #v6fmt tr.bp-on'), function (x) { x.classList.remove('bp-on'); }); tr.classList.add('bp-on'); Y.mods.desk10.budPick(nm.textContent.trim());
   });
-  // 설정 > 화면: 6 에서는 맨 위에 '레이아웃' 줄 (색·모양 = 화면 테마와는 따로). 설정 창이 열릴 때만 한 번 넣는다.
+  // Add the layout row when settings opens.
   function setRow() {
     var g = on() && document.querySelector('.st-ov #st-look .st-grid'); if (!g) return;
     var r = $('v6layrow');
@@ -604,11 +597,11 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
     if (want && !l) { l = document.createElement('link'); l.id = id; l.rel = 'stylesheet'; l.href = '/' + n + '.css?b=' + encodeURIComponent(window.BUILD_TAG || ''); l.onerror = function () { sheetRetry(n, id, 0); }; l.onload = function () { sheetCheck(n, id); }; document.head.appendChild(l); setTimeout(function () { sheetCheck(n, id); }, 15000); }
     else if (!want && l) { l.remove(); var si = $(id + '-inl'); if (si) si.remove(); }
   }
-  // win % comes from the app's one model (YG.winOddsFor = the same numbers as '이대로' and the 승리 확률 chart).
+  // Share YG.winOddsFor with the odds chart.
   var SB = { ld: 0 };
-  // 상점 스코어보드 꾸미기(프레임·스타일·각인)는 슬림 점수판에도 입혀짐 (mod-sbslim 6f53faa) → 기본은 슬림
+  // The slim board supports purchased styles.
   function sbBig() { try { var v = localStorage.getItem('yagobi.v6.sbbig'); return v === '1'; } catch (e) { return false; } }
-  // sb-hero-v1 (12-07 jacob '스코어보드 더 크게 · 업글'): 기본 = 큰 점수판 2 (방송 그래픽 급). 버튼 하나로 슬림 ↔ 큰 점수판 2
+  // sb-hero-v1 · Default to the large board.
   function sbHero() { try { return localStorage.getItem('yagobi.v6.sbstyle') !== 'slim'; } catch (e) { return true; } }
   function slim() {
     var v = $('view-game'), d = S.data, m = d && d.liveMatch && d.liveMatch.match, hero = v && v.querySelector('.mtc-sb');
