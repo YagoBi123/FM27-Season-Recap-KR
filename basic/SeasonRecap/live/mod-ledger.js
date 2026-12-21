@@ -272,7 +272,7 @@
     var FL = '<div class="lgx-f">' + FILT.map(function (x) { return '<button type="button" data-lgxf="' + x[0] + '" class="' + (UI.f === x[0] ? 'on' : '') + '">' + x[1] + ' ' + cnt(x[0]) + '</button>'; }).join('') + (/^sea:/.test(UI.f) ? '<button type="button" data-lgxf="all" class="on">' + esc(shortSea(UI.f.slice(4))) + ' ✕</button>' : '') + '</div>';
     if (stk != null) UI.stk = stk; stk = UI.stk || '';
     // lg-tidy-v1: the filters sit in the 장부 card they filter; 선수 주가 goes under the detail (no wide half-empty row); the data note is one ⓘ line
-    return '<div class="lgx-page">' + strip(d, R)
+    return '<div class="lgx-page">' + strip(d, R) + (Y.matchOn()||document.body.classList.contains('hts-on')?'':Y.modPiece('slreview','scorecard',[d,R]))
       + '<div class="lgx-wrap"><div class="lgx-two"><div class="card lgx-lc"><h3>📒 장부<small>최근 순 · 등급은 영입 성적표 기준</small>' + (winList(d, R).length >= 2 ? '<button type="button" class="lgx-shot sm" data-lgxshotall="1" title="이번 시즌 영입을 한 장에">📸 이번 시즌 영입 ' + winList(d, R).length + '명</button>' : '') + '</h3>' + FL + '<div class="lgx-list">' + list(d, R) + '</div></div>'
       + '<div class="lgx-rc"><div class="card lgx-dt">' + (sel ? (sel.t === 'in' ? detailIn(d, sel, R) : detailOther(d, sel)) : '<p class="empty">왼쪽에서 한 명을 고르면 그때와 지금을 나란히 보여 줘요.</p>') + '</div>' + stk + '</div></div></div>'
       + '<p class="lgx-note" title="영입 날 스냅숏 (야고비) · 경기 기록 · 영입 성적표 등급 · 📼 FM 과거 기록. 놓친 후보 기록은 FM 영입 명단 · 검색에 남은 선수만 갱신돼요 (팔로우와 같은 방식).">ⓘ 쓰는 데이터: 영입 날 스냅숏 · 경기 기록 · 영입 성적표 등급 · FM 과거 기록 <u>(올려 두면 자세히)</u></p></div>';
@@ -406,5 +406,5 @@
     if (!r) return false;
     Y.loadMod('poster', function () { Y.mods.poster.open(d, r, R, q.length ? q : null); }); return true;
   }
-  Y.mods.ledger = { page: page, habits: habits, shot: posterShot, trade: tradeRow };
+  Y.mods.ledger = { openReview:function(row){UI.f='all';UI.sel=row.k;swap();}, page: page, habits: habits, shot: posterShot, trade: tradeRow };
 })();
