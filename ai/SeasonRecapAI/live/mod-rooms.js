@@ -492,8 +492,20 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
     }
     var INS = []; if (v && S.view === 'now') { try { INS = Y.insFacts ? Y.insFacts(S.data) || [] : []; } catch (e) { INS = []; } }
     document.body.classList.toggle('nf-insb', !!INS.length);
-    var G = null; try { G = Y.checkRows ? Y.checkRows(S.data) : null; } catch (e) { }
+    var G = null; try { G = Y.checkRows ? Y.checkRows(S.data, Infinity) : null; } catch (e) { }
     var gN = G ? G.now.length : 0, gP = G ? G.pre.filter(function (r) { return !(r.ic && G.now.some(function (n) { return n.ic === r.ic; })); }).length : 0;
+    if (document.body.classList.contains('v6')) {
+      fixture(S.data);
+      var tasks = $('v6Tasks'), total = String(gN + gP);
+      if (tasks && G) {
+        if (tasks.textContent !== total) tasks.textContent = total;
+        var tip = '지금 처리 ' + gN + '건 · 다음 경기 전 ' + gP + '건';
+        if (tasks.parentNode.title !== tip) {
+          tasks.parentNode.title = tip;
+          tasks.parentNode.setAttribute('aria-label', '할 일 ' + total + '건 · ' + tip);
+        }
+      }
+    }
     // cnt-quiet-v1 (Fable 12-12): the 알림함 counts stay on quiet days
     var cntKeep = (gN || gP) && v && S.view === 'now' && !liveKey();   // only on 홈 outside a live match (the half-time sheet needs the room)
     if (list.length < 2 && !INS.length && !cntKeep) { list.forEach(function (x) { x.classList.remove('nf'); }); if (bar) bar.remove(); document.body.classList.remove('nf-has'); return; }
@@ -688,13 +700,48 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
     var T = flat(r).filter(function (t) { return has(t[0]) && t[0] !== 'shop' && !hidden(t[0]); }).map(function (t) { return t[0]; }), i = T.indexOf(curKey());
     if (i < 0) i = 0; go(T[(i + dir + T.length) % T.length]);
   }
+  // 홈과 같은 일정만 사용한다. 시각이 없는 일정에는 요일까지만 표시한다.
+  function fixture(d) {
+    var b = $('v6Next'); if (!b || !d) return;
+    var date = String(Y.topDate(d) || '').slice(0, 10), m = d.liveMatch && d.liveMatch.match;
+    var active = m && m.live && !m.done && !/^\s*full\s*-?\s*time\s*$/i.test(m.period || '');
+    var game = !S.noClub && d.club && !d._nxHeld && !d.seasonComplete && d.phase !== 'review' &&
+      (d.next || []).find(g => g && g.opp && (!g.date || String(g.date).slice(0, 10) >= date));
+    var day = game && String(game.date || '').slice(0, 10);
+    var clock = game && /^([01]?\d|2[0-3]):[0-5]\d$/.test(game.time) ? game.time : '';
+    var key = active ? 'live' : game ? [day, clock, game.opp, game.home, game.comp, date].join('|') : 'none';
+    if (b._fixture === key) return;
+    b._fixture = key;
+    b.hidden = !active && !game;
+    if (b.hidden) return;
+    var when = '일정 미정';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(Date.parse(day))) {
+      var dt = new Date(day + 'T00:00:00Z');
+      when = day === date ? '오늘' : (dt.getUTCMonth() + 1) + '.' + dt.getUTCDate() + '(' + '일월화수목금토'[dt.getUTCDay()] + ')';
+    }
+    if (clock) when += ' ' + clock;
+    var where = game && typeof game.home === 'boolean' ? (game.home ? '홈' : '원정') : '';
+    b.title = active ? '매치센터 · 경기 중' : ['매치센터 · 일정과 리포트', game.comp, when, game.opp, where].filter(Boolean).join(' · ');
+    b.innerHTML = icon('match') + (active ? '<strong>경기 중</strong> 매치센터' :
+      '<span class="v6-next-label">다음 경기</span> <time>' + esc(when) + '</time> · <strong>' + esc(game.opp) + '</strong>' + (where ? ' <small>' + where + '</small>' : ''));
+  }
   // 메뉴로 옮길 때 원본 버튼과 연결을 보존한다.
-  var MORE = ['wnBtn', 'yqNav', 'lvBtn', 'verPill', 'aiChip', 'coachOn', 'miniOn', 'refresh', 'achPopBtn'], PH = {};
+  var MORE = ['yqNav', 'soundBtn', 'coachOn', 'pinBtn', 'miniOn', 'rfBtn', 'helpBtn', 'wnBtn', 'fbBtn', 'lvBtn', 'verPill', 'aiChip', 'achPopBtn', 'ybDoor'], PH = {};
+  function closeMore(focus) {
+    var p = $('v6morep'), b = $('v6moreb'); if (!p || p.hidden) return;
+    p.hidden = true; b.setAttribute('aria-expanded', 'false');
+    if (focus) b.focus();
+  }
   function more() {
     var o = on(), m = $('v6more'), bar = $('v6tg') && $('v6tg').parentNode; if (!bar) return;
     if (o && !m) {
       m = document.createElement('span'); m.id = 'v6more'; m.innerHTML = '<button type="button" class="ghost" id="v6moreb" aria-haspopup="true" title="나머지 버튼">⋯</button><div id="v6morep" role="menu" hidden><div class="v6lay"><span>레이아웃</span><button type="button" data-v6lay="yg">야고비</button><button type="button" data-v6lay="lite">야고비 Lite (FM 느낌)</button></div></div>';
-      bar.appendChild(m);
+      bar.insertBefore(m, $('winBtns'));
+      var mb = $('v6moreb');
+      mb.setAttribute('aria-label', '더보기'); mb.setAttribute('aria-controls', 'v6morep'); mb.setAttribute('aria-expanded', 'false');
+      var next = document.createElement('button'); next.id = 'v6Next'; next.type = 'button'; next.hidden = true;
+      next.onclick = function () { Y.navGo(next._fixture === 'live' ? 'game' : 'matches'); };
+      bar.insertBefore(next, $('liveDot'));
     }
     var pan = $('v6morep'); if (pan) [].forEach.call(pan.querySelectorAll('[data-v6lay]'), function (x) { x.classList.toggle('on', x.getAttribute('data-v6lay') === layout()); });
     MORE.forEach(function (id) {
@@ -702,7 +749,7 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
       if (o && pan && e.parentNode !== pan) { if (!PH[id]) { PH[id] = document.createComment('v6:' + id); e.parentNode.insertBefore(PH[id], e); } pan.appendChild(e); }
       else if (!o && PH[id] && PH[id].parentNode && e.parentNode !== PH[id].parentNode) PH[id].parentNode.insertBefore(e, PH[id]);
     });
-    if (!o && m) m.remove();
+    if (!o && m) { m.remove(); $('v6Next').remove(); }
   }
   function tg() {
     var b = $('v6tg');
@@ -723,8 +770,8 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
     var fd = e.target && e.target.closest && e.target.closest('[data-v6fold]'); if (fd) { setFold(!folded()); draw(); try { window.dispatchEvent(new Event('resize')); } catch (er) { } return; }
     var t = e.target.closest ? e.target : null; if (!t) return;
     var mb = t.closest('#v6moreb'), mp = $('v6morep');
-    if (mb && mp) { mp.hidden = !mp.hidden; return; }
-    if (mp && !mp.hidden && !t.closest('#v6morep')) mp.hidden = true;
+    if (mb && mp) { mp.hidden = !mp.hidden; mb.setAttribute('aria-expanded', String(!mp.hidden)); return; }
+    if (mp && !mp.hidden && !t.closest('[data-v6lay],#soundBtn,#pinBtn,#achPopBtn')) closeMore(false);
     var ly = t.closest('[data-v6lay]'); if (ly) { try { localStorage.setItem('yagobi.layout', ly.getAttribute('data-v6lay')); } catch (er) { } draw(); more(); setRow(); return; }
     var b = t.closest('#v6tg'); if (b) { try { localStorage.setItem('yagobi.v6', on() ? '0' : '1'); } catch (er) { } draw(); if (on()) tour(); else { var tt = $('v6tour'); if (tt) tt.remove(); var nw = $('v6news'); if (nw) nw.remove(); var fx = $('v6fmt'); if (fx) fx.remove();   /* fmt-off-v1 (PC 12-06: the FM-order table stayed in 예전 메뉴 with no v6 CSS → giant crests) */ try { Y.navGo(S.view || 'now'); } catch (er) { } } try { if (Y.rerender) Y.rerender(); } catch (er) { } return; }   /* sq-rooms-v1: both menus redraw rooms that differ (선수단 · 스쿼드 플랜) */
     if (t.closest('[data-v6tourx]')) { var tw = $('v6tour'); if (tw) tw.remove(); return; }
@@ -742,6 +789,7 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
   });
   document.addEventListener('keydown', function (e) {
     if (!on() || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (e.key === 'Escape' && $('v6morep') && !$('v6morep').hidden) { closeMore(true); e.preventDefault(); return; }
     var a = document.activeElement, tag = a && a.tagName; if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (a && a.isContentEditable)) return;
     if (e.key === 'Escape' && $('v6tour')) { $('v6tour').remove(); return; }
     if (document.querySelector('.tw-ov,.diag-ov,.modal:not([hidden]),.rs-ov,.rs-card,#yb-share-panel[open]')) return;   // recshow-v1: not under 감상 모드
@@ -764,7 +812,7 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
   // 홈 > 오늘 is redrawn by the app; put the 클럽하우스 line back right after (only while 6 is on)
   (function () { var g = $('view-game'); if (!g || !window.MutationObserver) return; var q = 0; new MutationObserver(function () { if (q) return; q = 1; setTimeout(function () { q = 0; try { slim(); } catch (e) { } }, 400); }).observe(g, { childList: true, subtree: true }); })(); // at most one look per 0.4 s; draws only when the bar's numbers change
   ['view-now', 'view-matches', 'view-predict', 'view-squad'].forEach(function (id) { var v = $(id); if (!v || !window.MutationObserver) return; var q = 0; new MutationObserver(function () { if (q || !on() || id !== 'view-' + S.view) return; q = 1; try { var lm = S.data && S.data.liveMatch && S.data.liveMatch.match; if (!v.contains($('v6news'))) news(!!(lm && lm.live && !lm.done)); if (FMT[S.view] && !v.contains($('v6fmt'))) fmt(); } catch (e) { } q = 0; }).observe(v, { childList: true }); });
-  Y.mods = Y.mods || {}; Y.mods.rooms = { ROOMS: ROOMS, currentRoom: function(){return roomOf(curKey())?.k}, tick: function(d){ if(window.YgTown) window.YgTown.tick(d); sync13(d); }, draw: draw, open: openRoom, on: on };
+  Y.mods = Y.mods || {}; Y.mods.rooms = { ROOMS: ROOMS, currentRoom: function(){return roomOf(curKey())?.k}, tick: function(d){ if(window.YgTown) window.YgTown.tick(d); sync13(d); fixture(d); }, draw: draw, open: openRoom, on: on, more: more };
   window.__v6no2d = on();
   if (on()) try { fetch('/api/perf', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.pitch === true) fetch('/api/perf?pitch=0', { method: 'POST' }).catch(function () { }); }).catch(function () { }); } catch (e) { }
   draw();

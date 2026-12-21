@@ -30167,13 +30167,16 @@
   // (─ ☐ ✕) stay on screen. A change in the pills can only fold more (one layout read); a resize works it out again.
   (function topFit() {
     var top = document.querySelector('header.top'), st = top && top.querySelector('.state'); if (!st) return;
-    var N = 5, n = 0, t = 0, full = false;
+    var N = 5, n = 0, t = 0, full = false, rooms = false;
     function over() {
+      if (!top.clientWidth) return false;   // 픽셀 타운의 지도·방에서는 공통 상단이 숨겨져 있다.
       var pad = parseFloat(getComputedStyle(top).paddingRight) || 0;
       return st.getBoundingClientRect().right > top.getBoundingClientRect().right - pad + 1 || top.scrollWidth > top.clientWidth + 1;
     }
     function fit() {
       t = 0; var was = n;
+      var grouped = document.body.classList.contains('v6');
+      if (rooms !== grouped) { rooms = grouped; full = true; }
       if (full) { full = false; for (var i = 1; i <= N; i++) top.classList.remove('tf' + i); n = 0; }
       while (n < N && over()) { n++; top.classList.add('tf' + n); }
       if (n !== was) diagNote('위쪽 바 접기: ' + n + '단계 (창 ' + innerWidth + 'px)');

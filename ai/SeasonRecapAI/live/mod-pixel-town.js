@@ -3811,6 +3811,14 @@ function attach(method){
     }
 
     function menu(show) {
+      if(show) {
+        // 지도와 방에서는 공통 상단이 숨겨진다. 그 버튼의 현재 표시와 동작을 그대로 쓴다.
+        for(const id of ['v6Next','yqBell','yfBtn']){
+          const src=by(id), dest=by('ptMenu').querySelector('[data-shortcut="'+id+'"]');
+          dest.hidden=!src||src.hidden;
+          if(!dest.hidden)dest.textContent=id==='yqBell'?'할 일 '+by('v6Tasks').textContent:id==='yfBtn'?'찾기  Ctrl+K':src.textContent;
+        }
+      }
       by('ptMenu').hidden=!show;
       by('ptMenuButton').setAttribute('aria-expanded',String(show));
       if(show){quiet11.hide();Array.from(by('ptMenu').querySelectorAll('button')).find(b=>b.getClientRects().length)?.focus()}
@@ -3843,6 +3851,7 @@ function attach(method){
       const t=e.target.closest('[data-pt]'), key=t&&t.dataset.pt;
       if(key==='menu'){menu(by('ptMenu').hidden);return;}
       menu(false);
+      if(key==='shortcut'){e.stopPropagation();by(t.dataset.shortcut)?.click();return;}
       if(!key)return;
       if(key==='review'){
         const target=Array.from(document.querySelectorAll('#rsubs button[data-rv]')).find(b=>b.dataset.rv===t.dataset.page);
@@ -4160,6 +4169,9 @@ function attach(method){
         button('schedule','<b id="ptGame"></b><small id="ptNext"></small>','pt-game pt-frame','일정과 경기 리포트')+'</div>'+
         '<div id="ptHall"><div class="pt-frame"><small id="ptLocation"></small><strong id="ptBuilding"></strong></div>'+button('hall','','pt-link pt-left')+button('hall','','pt-link pt-rightward')+'</div>'+
         '<nav aria-label="야고비 주요 메뉴" id="ptDock" class="pt-frame">'+houses.map((v,i)=>button(v,sprite([0,1,2,6,3,4,5][i])+'<span>'+names[i]+'</span>','pt-go','')).join('')+button('mini-shop','<i aria-hidden="true"></i><span>마을 상점</span>','pc-shop-entry','마을 상점 열기')+'</nav><button type="button" id="wtSummary" class="wt-summary pt-frame" data-pt="world" data-to="years">타임머신</button>';
+      root.querySelector('#ptStatus').after(...['v6Next','yqBell','yfBtn'].map(id=>{
+        const b=document.createElement('button');b.type='button';b.dataset.pt='shortcut';b.dataset.shortcut=id;return b;
+      }));
       const reports=document.createElement('nav');reports.id='ptReport';reports.hidden=true;
       reports.setAttribute('aria-label','시즌 결산 메뉴');
       for(const old of document.querySelectorAll('#rsubs button[data-rv]')){

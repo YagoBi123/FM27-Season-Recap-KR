@@ -81,11 +81,14 @@
     var b = document.getElementById('yqBell'); if (b) return b;
     var st = document.querySelector('.top .state'); if (!st) return null;
     b = document.createElement('button'); b.type = 'button'; b.id = 'yqBell'; b.className = 'ghost yq-bell'; b.title = '알림함: 지나간 알림 · 비서 말 · 지난 경기 브리핑';
-    b.innerHTML = '🔔<span>알림</span><b class="yq-n" hidden></b>';
+    b.innerHTML = '<i class="yq-old" style="font-style:normal">🔔<span>알림</span></i><span class="yq-tasks" style="display:none">할 일 <b id="v6Tasks">–</b></span><b class="yq-n" hidden></b>';
     // bell-ins-v2 (PC 12-12: bell landed right of ─ ☐ ✕ = misclick on close): before 비서, else before 맨 위 고정 / 미니 / the window buttons, never after them
     var at = null; ['coachOn', 'pinBtn', 'miniOn', 'refresh', 'winBtns'].some(function (id) { var x = document.getElementById(id); if (x && x.parentNode === st) { at = x; return true; } return false; });
     st.insertBefore(b, at);   // bell-ins-v1: #coachOn can sit elsewhere while the top bar redraws (chaos 400-player scene)
-    b.onclick = function (e) { e.stopPropagation(); alToggle(); };
+    b.onclick = function () {
+      if (!AL.open && document.body.classList.contains('v6')) openAlarm('tasks');
+      else alToggle();
+    };
     return b;
   }
   // bell-now-v1 (Fable 12-12: '모두 읽음' left a 1 on the bell): the number is unread notices only; 지금 처리 is a separate red dot
@@ -154,7 +157,9 @@
     if (!p) { p = document.createElement('div'); p.id = 'yqAl'; p.className = 'yq-pop'; document.body.appendChild(p); }
     p.innerHTML = alHtml(d);
     var b = bell(); if (b) {
-      var r = b.getBoundingClientRect(), top = Math.max(10, Math.min(r.bottom + 8, window.innerHeight - 260));
+      var r = b.getBoundingClientRect();
+      if (!r.width && document.getElementById('ptMenuButton')) r = document.getElementById('ptMenuButton').getBoundingClientRect();
+      var top = Math.max(10, Math.min(r.bottom + 8, window.innerHeight - 260));
       p.style.top = top + 'px'; p.style.maxHeight = 'min(620px,calc(100vh - ' + (top + 10) + 'px))';
       p.style.right = Math.max(10, Math.min(window.innerWidth - 490, window.innerWidth - r.right - 60)) + 'px';
     }
@@ -203,6 +208,7 @@
     w = document.createElement('span'); w.id = 'yqNav'; w.className = 'yq-nav';
     w.innerHTML = '<button type="button" data-yqnav="-1" title="뒤로 (Alt+← · 마우스 옆 버튼) · 꾹 누르면 최근 화면">◀</button><button type="button" data-yqnav="1" title="앞으로 (Alt+→)">▶</button>';
     var st = document.querySelector('.top .state'); if (st) st.insertBefore(w, st.firstChild); else br.appendChild(w);
+    if (Y.mods.rooms && Y.mods.rooms.more) Y.mods.rooms.more();
     var hold = 0, back = w.querySelector('[data-yqnav="-1"]');
     back.addEventListener('mousedown', function () { hold = setTimeout(function () { hold = -1; nvMenu(true); }, 450); });
     back.addEventListener('mouseup', function () { if (hold > 0) clearTimeout(hold); });

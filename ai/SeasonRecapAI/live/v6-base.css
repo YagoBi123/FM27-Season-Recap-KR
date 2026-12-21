@@ -1200,3 +1200,113 @@ body.v6 #view-now .gx7-today .lr-grid .lr-card .lr-month svg{width:clamp(26px,9c
 
 #view-now .cd-now .cd-mini{height:auto;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding-bottom:10px}#view-now .cd-mini :is(.yc-kind,.yc-foot,.yc-rar,.yc-sea,.yc-prn){font-size:11px!important}
 #view-now .tg-riv .rr-swap{font-size:11px!important}
+
+/* 방 공통 상단. 메뉴와 창 단추는 원래 노드를 사용한다. */
+body.v6 header.top {
+  --bar-ink:color-mix(in srgb,var(--ink) 88%,var(--muted));
+  --bar-key:color-mix(in srgb,var(--acc) 51%,var(--ink));
+  --bar-line:color-mix(in srgb,var(--ink) 16%,var(--bg2));
+  --bar-h:36px;
+  gap:clamp(14px,1.5vw,32px);
+}
+body.v6 header.top .brand { flex:0 0 auto; }
+body.v6 header.top .state { flex:1 0 auto; gap:clamp(6px,.55vw,12px); font-variant-numeric:tabular-nums; }
+body.v6 header.top .state > * { white-space:nowrap; }
+body.v6 header.top #gameDate:not([hidden]) {
+  display:inline-flex!important; order:-6; align-items:center; height:24px;
+  padding:0 clamp(6px,.8vw,18px) 0 clamp(12px,1.4vw,26px); border:0; border-left:1px solid var(--bar-line);
+  border-radius:0; background:none; color:var(--bar-ink); font-size:14px; font-weight:700;
+}
+body.v6 header.top :is(#v6Next,#yqBell,#yfBtn,#refresh,#thqBtn,#v6moreb) {
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  height:var(--bar-h); padding:0 12px; border:1px solid var(--bar-line); border-radius:6px;
+  background:var(--panel); color:var(--ink); font-size:13px; font-weight:700; line-height:1.2;
+}
+body.v6 header.top #v6Next {
+  order:-5; gap:10px; font-size:14px; font-weight:700;
+  border-color:color-mix(in srgb,var(--acc) 46%,var(--line));
+  background:color-mix(in srgb,var(--acc) 9%,var(--panel));
+}
+body.v6 header.top #v6Next :is(svg,.v6-next-label){color:var(--bar-key)}
+body.v6 header.top #v6Next time { color:var(--bar-ink); font-size:13px; }
+body.v6 header.top #v6Next strong { font-weight:850; }
+body.v6 header.top #v6Next small {
+  padding:3px 6px; border-radius:4px; color:var(--bar-ink); font-size:12px;
+  background:color-mix(in srgb,var(--ink) 9%,transparent);
+}
+body.v6 header.top #yqBell { order:-4; }
+body.v6 header.top #yqBell .yq-old,body.v6 header.top #yqBell::after { display:none; }
+body.v6 header.top #yqBell .yq-tasks { display:inline-flex!important; align-items:center; gap:9px; margin:0; }
+body.v6 header.top #v6Tasks {
+  display:grid; place-items:center; padding:0 5px; min-width:21px; height:21px;
+  border-radius:6px; background:var(--bar-key); color:var(--bg); font-weight:900;
+}
+/* 읽지 않은 소식은 점으로, 할 일은 숫자로 구분한다. */
+body.v6 header.top #yqBell .yq-n { display:none; }
+body.v6 header.top #yqBell:has(.yq-n:not([hidden]))::before {
+  content:""; position:absolute; height:7px; width:7px; right:-3px; top:-3px; border-radius:50%;
+  background:var(--bar-key); box-shadow:0 0 0 2px var(--panel);
+}
+body.v6 header.top #yfBtn {
+  order:-3; justify-content:flex-start; width:clamp(170px,14vw,288px); background:var(--soft); color:var(--bar-ink);
+}
+body.v6 header.top #yfBtn kbd {
+  display:inline; margin-left:auto; font:600 12px/1.3 "Segoe UI",sans-serif;
+  color:var(--bar-ink); border:1px solid var(--bar-line); border-radius:4px; padding:2px 6px;
+}
+body.v6 header.top #yfBtn span { display:inline-block; font-size:0; width:13px; height:13px; border:1.8px solid; border-radius:50%; position:relative; margin:-2px 3px 0 0; }
+body.v6 header.top #yfBtn span::after { content:""; position:absolute; width:6px; height:2px; left:8px; top:10px; transform:rotate(45deg); background:currentColor; }
+body.v6 header.top #liveDot { margin-left:auto; border:0; background:none; color:var(--bar-ink); padding-inline:9px; }
+body.v6 header.top #liveText small { color:var(--bar-ink); }
+body.v6 header.top #refresh { order:1; }
+body.v6 header.top #thqBtn { order:2; }
+body.v6 header.top #v6more { order:3; }
+body.v6 header.top #v6moreb { padding:0; width:var(--bar-h); font-size:19px; }
+body.v6 header.top #winBtns { order:4; }
+body.v6 header.top :is(#v6Next,#yqBell,#yfBtn,#refresh,#thqBtn,#v6moreb):is(:hover,:focus-visible,[aria-expanded=true],.on) {
+  border-color:var(--bar-key); background:color-mix(in srgb,var(--acc) 15%,var(--panel));
+}
+body.v6 header.top #v6morep {
+  width:min(364px,92vw); grid-template-columns:repeat(2,minmax(0,1fr)); padding:9px!important;
+  gap:6px!important; max-height:calc(100vh - 86px); overflow:auto;
+}
+body.v6 header.top #v6morep > [hidden] { display:none!important; }
+body.v6 header.top #v6morep > :is(#wnBtn,#pinBtn,#helpBtn,#rfBtn,#fbBtn,#soundBtn):not([hidden]) {
+  display:inline-flex!important; align-items:center; gap:6px;
+}
+body.v6 header.top #v6morep > button:not(#aiChip) {
+  height:auto; min-height:33px!important; font-size:13px!important; white-space:normal; color:var(--ink);
+  border-radius:5px; border:1px solid var(--line);
+}
+body.v6 header.top #v6morep > button:hover { border-color:var(--bar-key)!important; background:var(--soft)!important; }
+body.v6 header.top #v6morep > :is(#soundBtn,#coachOn,#pinBtn,#miniOn,#rfBtn,#helpBtn,#wnBtn,#fbBtn) { grid-column:auto; }
+body.v6 header.top #v6morep > :is(#aiChip,#lvBtn,#yqNav,#verPill,#achPopBtn) { grid-column:1/-1; }
+body.v6 header.top #v6morep > #yqNav { order:-1; }
+body.v6 header.top #v6morep > #lvBtn { max-width:none; }
+body.v6 header.top #v6morep > #coachOn::after { top:6px; right:7px; }
+body.v6 header.top #v6morep > button > i { margin:0; font-style:normal; }
+@media (max-width:1550px) {
+  body.v6 header.top { --bar-h:32px; padding-inline:16px; }
+  body.v6 header.top #yfBtn { width:145px; }
+  body.v6 header.top :is(#v6Next,#yqBell,#yfBtn,#refresh,#thqBtn) { padding-inline:9px; gap:7px; }
+  body.v6 header.top #thqBtn span { display:inline; }
+  body.v6 header.top #v6Next .v6-next-label { display:none; }
+  body.v6 header.top #liveText small { display:none; }
+}
+@media (min-width:1201px) {
+  body.v6 header.top.tf1 { gap:10px; }
+  body.v6 header.top.tf1 #yfBtn { width:auto; }
+  body.v6 header.top.tf1 :is(#yfBtn kbd,#sub,#thqBtn span) { display:none; }
+  body.v6 header.top.tf1 #v6Next { font-size:13px; gap:6px; }
+  body.v6 header.top.tf1 #liveText small { display:none; }
+  body.v6 header.top.tf2 :is(#liveText,#yfBtn em) { display:none; }
+}
+@media (max-width:1200px) {
+  body.v6 header.top .brand { flex-shrink:1; }
+  body.v6 header.top #yfBtn { width:auto; }
+  body.v6 header.top #yfBtn kbd,body.v6 header.top #thqBtn span,body.v6 header.top #sub { display:none; }
+}
+@media (max-width:1000px) {
+  body.v6 header.top .state { flex:1 1 auto; }
+  body.v6 header.top #liveDot { margin-left:0; }
+}
