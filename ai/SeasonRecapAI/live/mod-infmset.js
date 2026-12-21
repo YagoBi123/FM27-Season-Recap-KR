@@ -71,8 +71,7 @@
     ['compare', '두 득점 연출 비교', '켜면 함께 보기로 바뀌고 골 연출과 득점자 카드를 양쪽에 표시해요.'],
     ['hover', '–/× 마우스 올릴 때만', '평소엔 숨기고, 조각 위에 마우스를 올리면 나와요'],
     ['thin', '얇은 머리줄 (더 크게)', '빈 머리줄 대신 얇은 끌기 선 · 남는 높이만큼 점수판이 커져요'],
-    ['fmmodal', 'FM 창 뜨면 비켜주기', 'FM 대화창 · 작전 지시 화면이 뜨면 잠깐 숨어요'],
-    ['bottom', 'FM 아래 선수 줄 자동 숨김', '경기 중 숨기고 화면 아래에 마우스를 대면 다시 표시합니다.']   // fm-bottom-v1 (jacob 12-14 16:32)
+    ['fmmodal', 'FM 창 뜨면 비켜주기', 'FM 대화창 · 작전 지시 화면이 뜨면 잠깐 숨어요']   // fb-off-v1: 'bottom' (FM 아래 선수 줄 자동 숨김) removed in 7
   ];
   var FMB_OPTS = [['cover', 'FM 자리에 우리 판 (기본)'], ['hide', 'FM 판만 숨기기'], ['both', '둘 다 보기']];
 
@@ -510,7 +509,7 @@
     if (has['-ppcard'] && has['-ppinj']) base.pieces.pp.cols = base.pieces.pp.cols.filter(function (c) { return c !== 'card'; });
     syncPpUiOrder(base.pieces.pp.cols);
     base.ui.compare = !!has.compare;
-    base.ui.hover = !has['-hoverbtn']; base.ui.thin = !has['-thinhead']; base.ui.fmmodal = !!has.fmmodal; base.ui.bottom = !!has.hidebottom;
+    base.ui.hover = !has['-hoverbtn']; base.ui.thin = !has['-thinhead']; base.ui.fmmodal = !!has.fmmodal; base.ui.bottom = false;
     base.pieces.bar.fmBoard = has['-hidefm'] ? 'both' : has.hidefmonly ? 'hide' : 'cover';
     var st = w.filter(function (x) { return /^set=/i.test(x); })[0]; if (st && st.length > 4) base.set = st.slice(4);   // Fable small: keep the txt set=
     var plw = w.filter(function (x) { return /^(tc|tr|bl)$/i.test(x); })[0]; if (plw) base.pieces.info.place = plw.toLowerCase();   // and the txt place word (info window)
