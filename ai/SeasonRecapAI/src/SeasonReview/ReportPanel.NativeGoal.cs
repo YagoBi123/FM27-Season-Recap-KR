@@ -296,7 +296,7 @@ namespace SeasonReview
             {
                 _ngLogged = true;
                 long assigned = System.Environment.TickCount64; _ngDiagSaid = assigned;
-                Plugin.L.LogInfo($"[native-goal] preview goal={ordinal} side={(scoringHome ? "h" : "a")} og={_ngOwnGoal} banner_ms={assigned - _ngWindow.Edge} released_ms={assigned - _ngWindow.Rise} band={band} card={peek}");
+                Plugin.L.LogInfo($"[native-goal] preview goal={ordinal} side={(scoringHome ? "h" : "a")} og={_ngOwnGoal} who={_ngName} id={_ngPlayerId} t={_ngRawMin ?? "-"} banner_ms={assigned - _ngWindow.Edge} released_ms={assigned - _ngWindow.Rise} band={band} card={peek}");
             }
         }
 
@@ -333,7 +333,9 @@ namespace SeasonReview
             bool ok = NativeGoalWindow.Eligible(p.Id, hits, others, minute, clock, active,
                 _ngRefused == _ngSerial, sameMatch, scoreOk);
             // ng-og-v1: scorer only on their side (one row, none of ours) = own goal; same time/score checks.
-            if (!ok && _ngAskOwn && hits == 0 && others == 1 && NativeGoalWindow.Eligible(p.Id, 1, 0, minute, clock, true,
+            // ng-og-v2 (PC 6.0.43rc m12 SOU 2-1 BIR 90+2′: our away goal Roberts read as own goal; the banner still named their earlier
+            //   scorer with an empty time, and ng-min-v1 lets an empty time pass as the clock): the own-goal shortcut needs the banner's own time.
+            if (!ok && _ngAskOwn && hits == 0 && others == 1 && !string.IsNullOrWhiteSpace(_ngRawMin) && NativeGoalWindow.Eligible(p.Id, 1, 0, minute, clock, true,
                 _ngRefused == _ngSerial, sameMatch, scoreOk))
             {
                 foreach (var row in them)
