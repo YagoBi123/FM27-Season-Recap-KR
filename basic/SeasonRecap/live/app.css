@@ -12444,12 +12444,14 @@ body.v6 .gx.gx-next > .gx-v.gxp { display:block !important; margin-top:14px }
 .nx-card:not(.paper-xl) .mx-pitch.xi6 .mx-t { min-width: 0; padding: 0; background: none; border-top: 0; box-shadow: none; }
 .nx-card:not(.paper-xl) .mx-pitch.xi6 .mx-p.star .mx-t { background: none; }
 .nx-card:not(.paper-xl) .mx-pitch.xi6 .mx-t b { color: #fff; text-shadow: 0 1px 3px #000, 0 0 6px rgba(0,0,0,.65); }
-.mx-pitch.xi6 .mx-ba, .mx-pitch.xi6 .mx-bg { position: absolute; top: 3px; z-index: 3; min-width: 22px; height: 22px; padding: 0 4px; box-sizing: border-box; border-radius: 11px; border: 2px solid #10131a; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 12px; font-weight: 900; line-height: 1; }
-.mx-pitch.xi6 .mx-bg { left: -9px; background: #fff; color: #111; }
-.mx-pitch.xi6 .mx-ba { right: -9px; background: #59a8ff; color: #06172b; }
-.mx-pitch.xi6 .mx-ba.z, .mx-pitch.xi6 .mx-bg.z { opacity: .35; }
+.mx-pitch.xi6 .mx-ba, .mx-pitch.xi6 .mx-bg { position: absolute; top: 2px; z-index: 3; height: 23px; padding: 0 5px; gap: 3px; box-sizing: border-box; border-radius: 12px; border: 2px solid #10131a; display: flex; align-items: center; justify-content: center; font-style: normal; line-height: 1; }   /* xi-ring-v1d (jacob 시안 B): ball = goals (left), boot = assists (right) */
+.mx-pitch.xi6 .mx-ba b, .mx-pitch.xi6 .mx-bg b { font-size: 12.5px; font-weight: 900; }
+.mx-pitch.xi6 .mx-bg svg { width: 13px; height: 13px; flex: none; } .mx-pitch.xi6 .mx-ba svg { width: 15px; height: 11px; flex: none; }
+.mx-pitch.xi6 .mx-bg { left: -22px; background: #fff; color: #111; }
+.mx-pitch.xi6 .mx-ba { right: -22px; background: #59a8ff; color: #06172b; }
+.mx-pitch.xi6 .mx-ba.z, .mx-pitch.xi6 .mx-bg.z { opacity: .4; }
 .nx-note .xi-lg i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 3px 0 6px; vertical-align: -1px; }
-.nx-note .xi-lg i:first-child { margin-left: 0; } .nx-note .xi-lg .g { background: #fff; } .nx-note .xi-lg .a { background: #59a8ff; } .nx-note .xi-lg .r { background: conic-gradient(#21c46b 70%, rgba(127,127,127,.4) 0); }
+.nx-note .xi-lg svg { width: 13px; height: 13px; margin: 0 3px 0 6px; vertical-align: -2px; } .nx-note .xi-lg svg:first-child { margin-left: 0; } .nx-note .xi-lg svg + svg, .nx-note .xi-lg svg:nth-of-type(2) { width: 15px; background: #59a8ff; border-radius: 3px; } .nx-note .xi-lg .r { background: conic-gradient(#21c46b 70%, rgba(127,127,127,.4) 0); }
 #view-now .nx-card:not(.paper-xl) .mx-pitch.xi6 .mx-p:not(.empty) .mx-f:has(>em) { background: radial-gradient(circle closest-side, #141a22 calc(100% - 5px), transparent calc(100% - 4.5px)), conic-gradient(var(--rc) calc(var(--rv, 0) * 1turn), rgba(0,0,0,.5) 0) !important; box-shadow: 0 3px 8px rgba(0,0,0,.45) !important; }
 #view-now .nx-card:not(.paper-xl) .mx-pitch.xi6 .mx-p:not(.empty) .mx-f>em { width: 54px; height: 54px; }
 /* ach-one-v1: one 업적 screen — tab row + 🎖 칭호 tab */

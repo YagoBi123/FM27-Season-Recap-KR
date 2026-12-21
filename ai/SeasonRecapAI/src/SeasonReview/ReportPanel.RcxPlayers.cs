@@ -959,23 +959,119 @@ namespace SeasonReview
             // goals (white, left) and assists (blue, right); 0 stays, dimmed
             void Badge(int n, bool goals)
             {
-                var b = RxXiPill(holder, n.ToString(CultureInfo.InvariantCulture), goals ? Color.white : new Color(.35f, .66f, 1f),
-                    goals ? new Color(.07f, .07f, .07f) : new Color(.02f, .09f, .17f), 11.5f, 21f, 21f);
+                // xi-ring-v1d (jacob 12-22 KST 시안 B '공 · 축구화 그림'): ball + number on the left = goals, number + boot on the right = assists
+                var back = goals ? Color.white : new Color(.35f, .66f, 1f);
+                var ink = goals ? new Color(.07f, .07f, .07f) : new Color(.02f, .09f, .17f);
+                var b = new VisualElement();
                 b.style.position = new StyleEnum<Position>(Position.Absolute);
-                b.style.top = new StyleLength(RxUnit(1f));
-                if (goals) b.style.left = new StyleLength(RxUnit(-9f)); else b.style.right = new StyleLength(RxUnit(-9f));   // jacob 12-22 KST: goals left, assists right
-                b.style.paddingLeft = b.style.paddingRight = new StyleLength(RxUnit(3f));
-                if (n == 0) b.style.opacity = new StyleFloat(.38f);
+                b.style.top = new StyleLength(RxUnit(2f));
+                if (goals) b.style.left = new StyleLength(RxUnit(-22f)); else b.style.right = new StyleLength(RxUnit(-22f));
+                b.style.height = new StyleLength(RxUnit(22f));
+                b.style.paddingLeft = b.style.paddingRight = new StyleLength(RxUnit(4f));
+                b.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+                b.style.alignItems = new StyleEnum<Align>(Align.Center);
+                b.style.backgroundColor = new StyleColor(back);
+                RxRound(b, RxUnit(11f));
+                var edge = new Color(.06f, .07f, .1f);
+                b.style.borderTopWidth = b.style.borderBottomWidth = b.style.borderLeftWidth = b.style.borderRightWidth = new StyleFloat(RxUnit(1.5f));
+                b.style.borderTopColor = b.style.borderBottomColor = b.style.borderLeftColor = b.style.borderRightColor = new StyleColor(edge);
+                if (n == 0) b.style.opacity = new StyleFloat(.4f);
+                holder.Add(b);
+                var icon = RxXiIcon(goals);
+                VisualElement pic = null;
+                if (icon != null)
+                {
+                    pic = new VisualElement();
+                    pic.style.width = new StyleLength(RxUnit(goals ? 13f : 15f));
+                    pic.style.height = new StyleLength(RxUnit(goals ? 13f : 15f));   // the boot sits centred in a square texture
+                    pic.style.flexShrink = new StyleFloat(0f);
+                    SetPicture(pic, icon);
+                }
+                if (goals && pic != null) { pic.style.marginRight = new StyleLength(RxUnit(3f)); b.Add(pic); }
+                var num = RxLabel(b, n.ToString(CultureInfo.InvariantCulture) + (pic == null ? (goals ? "골" : "도움") : ""), 12.5f, ink, true, 0f);
+                num.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
+                num.style.paddingTop = num.style.paddingBottom = num.style.paddingLeft = num.style.paddingRight = new StyleLength(0f);
+                if (!goals && pic != null) { pic.style.marginLeft = new StyleLength(RxUnit(3f)); b.Add(pic); }
             }
             Badge(p.Assists, false);
             Badge(p.Goals, true);
+        }
+
+        // xi-ring-v1d: the two badge icons, drawn once (ball 20×20, boot 22×16 in the web SVG's units), kept for the session.
+        private Texture2D _rxBall, _rxBoot;
+        private Texture2D RxXiIcon(bool ball)
+        {
+            var have = ball ? _rxBall : _rxBoot;
+            if (have != null) return have;
+            const int size = 64;
+            float unit = ball ? size / 20f : size / 22f, lift = ball ? 0f : (size - 16f * unit) / 2f;
+            var dark = ball ? new Color(.07f, .07f, .07f) : new Color(.02f, .09f, .17f);
+            (float X, float Y)[] pent = { (10f, 5.6f), (13.4f, 8.1f), (12.1f, 12.1f), (7.9f, 12.1f), (6.6f, 8.1f) };
+            (float X, float Y)[][] spokes = { new[] { (10f, 1f), (10f, 5.6f) }, new[] { (13.4f, 8.1f), (18.2f, 6.5f) }, new[] { (12.1f, 12.1f), (15f, 16.2f) },
+                new[] { (7.9f, 12.1f), (5f, 16.2f) }, new[] { (6.6f, 8.1f), (1.8f, 6.5f) } };
+            (float X, float Y)[] boot = { (3f, 1f), (9f, 1f), (10f, 7f), (19f, 10f), (20.6f, 11.2f), (20.6f, 13f), (18f, 14f), (2f, 14f), (.8f, 13.4f), (.6f, 12.2f) };
+            static bool Inside((float X, float Y)[] poly, float x, float y)
+            {
+                bool on = false;
+                for (int i = 0, j = poly.Length - 1; i < poly.Length; j = i++)
+                    if ((poly[i].Y > y) != (poly[j].Y > y) && x < (poly[j].X - poly[i].X) * (y - poly[i].Y) / (poly[j].Y - poly[i].Y) + poly[i].X) on = !on;
+                return on;
+            }
+            static float Seg(float x, float y, (float X, float Y) a, (float X, float Y) b)
+            {
+                float vx = b.X - a.X, vy = b.Y - a.Y, t = Math.Clamp(((x - a.X) * vx + (y - a.Y) * vy) / (vx * vx + vy * vy), 0f, 1f);
+                float dx = x - (a.X + t * vx), dy = y - (a.Y + t * vy);
+                return (float)Math.Sqrt(dx * dx + dy * dy);
+            }
+            var pixels = new byte[size * size * 4];
+            for (int py = 0; py < size; py++)
+            for (int px = 0; px < size; px++)
+            {
+                int white = 0, black = 0;
+                for (int sy = 0; sy < 3; sy++)
+                for (int sx = 0; sx < 3; sx++)
+                {
+                    // rows are bottom-up: flip so the drawing matches the web icon
+                    float x = (px + (sx + .5f) / 3f) / unit, y = (size - 1 - py + (sy + .5f) / 3f - lift) / unit;
+                    if (ball)
+                    {
+                        float r = (float)Math.Sqrt((x - 10f) * (x - 10f) + (y - 10f) * (y - 10f));
+                        if (r > 9.8f) continue;
+                        bool ink = r > 8.2f || Inside(pent, x, y) || spokes.Any(s2 => Seg(x, y, s2[0], s2[1]) < .6f);
+                        if (ink) black++; else white++;
+                    }
+                    else
+                    {
+                        bool studs = y >= 14f && y <= 16f && new[] { 4f, 9f, 14f, 18f }.Any(c => Math.Abs(x - c) < .8f);
+                        if (Inside(boot, x, y) || studs) black++;
+                    }
+                }
+                int hit = white + black;
+                if (hit == 0) continue;
+                float k = black / (float)hit;
+                var c = ball ? Color.Lerp(Color.white, dark, k) : dark;
+                int o = (py * size + px) * 4;
+                pixels[o] = (byte)(c.r * 255f); pixels[o + 1] = (byte)(c.g * 255f); pixels[o + 2] = (byte)(c.b * 255f);
+                pixels[o + 3] = (byte)Math.Round(hit / 9f * 255f);
+            }
+            Texture2D texture = null;
+            Try(() =>
+            {
+                texture = UploadPicture(null, new ArtworkPixels(size, size, pixels), null, allowNativeFallback: false);
+                if (texture == null) return;
+                texture.hideFlags = HideFlags.HideAndDontSave;
+                texture.wrapMode = TextureWrapMode.Clamp;
+                texture.filterMode = FilterMode.Bilinear;
+            });
+            if (ball) _rxBall = texture; else _rxBoot = texture;
+            return texture;
         }
 
         private void RxXiLegend(VisualElement card)
         {
             var row = RxLine(card, 18f);
             row.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
-            RxLabel(row, "왼쪽 흰 배지 = 골 · 오른쪽 파란 배지 = 도움 · 사진 둘레 고리 = 평점 (6.0~8.5)", 11.5f, DimColor, false, 0f);
+            RxLabel(row, "사진 둘레 고리 = 평점 (6.0~8.5)", 11.5f, DimColor, false, 0f);
         }
 
         private void BookPlayers(VisualElement host)
