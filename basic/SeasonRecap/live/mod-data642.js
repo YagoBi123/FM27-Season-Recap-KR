@@ -67,49 +67,135 @@
   }
   const select=(k,title,opts,v)=>`<select aria-label="${e(title)}" data-dset="${k}">${opts.map(([a,t])=>`<option value="${e(a)}" ${String(a)===String(v)?'selected':''}>${e(t)}</option>`).join('')}</select>`;
   const options=(arr,title)=>[['',title],...Array.from(new Set(arr.filter(Boolean))).map(t=>[t,t])];
-  function leaders(d,q) {
-    const cats=categories(d);if(!cats.length)return '<div class="d-title"><h2>리그 TOP</h2>'+go('stats','우리 팀 선수')+'</div>'+panel('리그 개인 기록','',hint('현재 구단과 일치하는 리그 순위가 없습니다. 기록이 들어오면 지표별 순위가 표시됩니다.'),go('insights','분석실'));
-    const ci=+q.col<cats.length?+q.col:0, c=cats[ci], index=new Map();
-    // Some imports recycle an id across different names. Require both team and name, even with an id.
-    function key(r){return JSON.stringify([r.id||'',r.name,r.team])}
-    cats.forEach((x,j)=>list(x.rows).forEach(r=>{
-      const k=key(r);if(!index.has(k))index.set(k,[]);
-      const v=index.get(k);v[j]=v[j]===undefined?r:null;
-    }));
+  // 기록마다 선수가 다를 수 있다. 같은 번호를 쓰는 다른 선수와 한 부문 안의 동명이인은 합치지 않는다.
+  function leagueData(d){
+    const index=new Map(), ambiguous=new Set(), players=[];
+    const order=['골','도움','평점','xG','클린시트'];
+    const titles=new Map([['득점','골'],['평균 평점','평점'],['기대 득점','xG'],['무실점','클린시트']]);
+    const boards=categories(d).map(c=>{
+      const seen=new Set(), rows=[];
+      for(const r of c.rows){
+        if(!r?.name)continue;
+        const display=String(r.text??'').trim(), num=val(display.replace(/,/g,'').replace(/%$/,''))??val(r.value);
+        if(num==null)continue;
+        const key=JSON.stringify([r.id??'',r.team||'',r.name]);
+        if(seen.has(key))ambiguous.add(key);
+        seen.add(key);
+        rows.push({r,key,num,text:display && /\d/.test(display)?display:String(num)});
+      }
+      rows.sort((a,b)=>b.num-a.num);
+      rows.forEach((v,i)=>v.rank=i && v.num===rows[i-1].num?rows[i-1].rank:i+1);
+      const short=titles.get(c.title)||c.title;
+      return {title:c.title,short,rows,tied:rows[1]?.rank===1,order:order.includes(short)?order.indexOf(short):order.length};
+    }).filter(c=>c.rows.length).sort((a,b)=>a.order-b.order);
     const squad=list(d.squad);
-    const all=list(c.rows).map((r,i)=>{
-      const p=r.mine && squad.find(p=>p.id && p.id===r.id && p.name===r.name);
-      const vs=(index.get(key(r))||[]).slice();vs[ci]=r;
-      const pos=r.pos||p?.pos;
-      return {...r,pos:pos?Y.fm642(pos):'',rank:i+1,vs};
+    boards.forEach((c,j)=>c.rows.forEach(({key,r},i)=>{
+      let p=index.get(key);
+      if(!p || ambiguous.has(key)){
+        const pos=r.pos||(r.mine && r.id && squad.find(s=>s.id===r.id && s.name===r.name)?.pos);
+        p={...r,pos:pos?Y.fm642(pos):'',vs:[],idInTable:players.length};
+        players.push(p);index.set(key,p);
+      }
+      if(r.mine)p.mine=true;
+      if(!p.pos && r.pos)p.pos=Y.fm642(r.pos);
+      p.vs[j]=c.rows[i];
+    }));
+    return {boards,players};
+  }
+
+  function leaderStrip(d,boards,q,ci){
+    const last=Math.max(0,boards.length-5), start=q.deck=Math.min(last,q.deck||0);
+    const arrows=last?`<span class="d-pages"><button data-deck="-1" aria-label="이전 부문" ${start?'':'disabled'}>‹</button>
+      <span>${start+1}–${start+5} / ${boards.length}</span>
+      <button data-deck="1" aria-label="다음 부문" ${start===last?'disabled':''}>›</button></span>`:'';
+    const cards=boards.slice(start,start+5).map((c,i)=>{
+      const [winner,...rest]=c.rows.slice(0,5), r=winner.r, j=i+start;
+      return `<article class="d-lead${j===ci?' is-active':''}">
+        <div class="d-topic"><b>${e(c.title)}</b>${c.tied?'<small>공동 1위</small>':''}<button data-more="${j}" aria-label="${e(c.title)} 순위 더보기">더보기 ›</button></div>
+        <div class="d-winner${r.mine?' is-own':''}">${Y.faceHtml(r.id,r.name,'face')}
+          <div>${label(r.name)}${club(r)}</div><b>${e(winner.text)}</b></div>
+        ${rest.map(v=>`<div class="d-chase${v.r.mine?' is-own':''}">
+          <span>${v.rank}</span>${label(v.r.name)}<b>${e(v.text)}</b></div>`).join('')}
+      </article>`;
     });
-    let rows=all.filter(r=>(!q.team || q.team===r.team) && (!q.pos || q.pos===r.pos) && (!q.query || String(r.name).toLowerCase().includes(q.query.toLowerCase())));
-    const cols=['rank','name','team','pos',...cats.map((_,j)=>String(j))];
-    const read=(r,k)=>cols.slice(0,4).includes(k)?(k==='pos' && r.pos?Y.fmRank642(r.pos):r[k]):val(r.vs[k]?.value);
-    if(q.sort!=null)rows.sort((a,b)=>{
-      const x=read(a,q.sort),y=read(b,q.sort);
-      if(x==null || x==='')return y==null||y===''?0:1;
+    return `<div class="d-cap"><h2>리그 TOP</h2>${label([d.division,d.stats.date && d.stats.date+' 집계'].filter(Boolean).join(' · '))}
+      <span class="d-ownkey">우리 팀</span>${go('stats','선수 지표')}${arrows}</div>
+      <div class="d-strip">${cards.join('')}</div>`;
+  }
+
+  function leaderDetail(p,boards,ci){
+    const c=boards[ci], item=p.vs[ci], best=c.rows[0];
+    const featured=panel(p.mine?'우리 팀 선수':'선수 상세',label(item?c.short+(c.tied && item.rank===1?' 공동 ':' ')+item.rank+'위':c.short+' 순위 없음'),
+      `<div class="d-winner${p.mine?' is-own':''}">${Y.faceHtml(p.id,p.name,'face')}
+        <div>${label(p.name)}${club(p)}</div><b>${e(item?.text)}</b></div>`+
+      (item?`<p class="d-item">1위와 차이<b>${+((best.num-item.num).toFixed(2))}${item.text.endsWith('%')?'%p':''}</b></p>`:'')+
+      boards.map((b,j)=>j!==ci && p.vs[j]?`<p class="d-item">${e(b.title)}<span>${p.vs[j].rank}위</span><b>${e(p.vs[j].text)}</b></p>`:'').filter(Boolean).slice(0,3).join(''));
+    const top=c.rows.slice(0,6);
+    const dist=top.length<2?'':panel(c.title+' 분포',label('상위 '+top.length+'명'),`<div class="d-chart">${top.map(v=>`<div title="${e(v.r.name)}"><i class="${v===item?'gold':''}" style="height:${pct(v.num,best.num)}%"><b>${e(v.text)}</b></i>${label(v.rank+'위')}</div>`).join('')}</div>`);
+    const ours=c.rows.filter(v=>v.r.mine);
+    const gj=boards.findIndex(b=>b.short==='골'), xj=boards.findIndex(b=>b.short==='xG');
+    const both=p.vs[gj] && p.vs[xj];
+    const comp=both?panel('골과 기대 득점',label(p.name),
+      [gj,xj].map(j=>`<p class="d-item">${e(boards[j].short)}${bar(p.vs[j].num,Math.max(p.vs[gj].num,p.vs[xj].num))}<b>${e(p.vs[j].text)}</b></p>`).join('')):
+      ours.length?panel('우리 팀 순위',label(c.short+' · '+ours.length+'명'),ours.slice(0,3).map(v=>`<p class="d-item">${v.rank}위 ${label(v.r.name)}<b>${e(v.text)}</b></p>`).join('')):'';
+    return '<div class="d-detail">'+featured+dist+comp+'</div>';
+  }
+
+  function leaders(d,q){
+    const {boards,players}=leagueData(d);
+    if(!boards.length)return `<div class="d-cap"><h2>리그 TOP</h2>${label(d.division||'')}</div>
+      <article class="d-pending"><h2>리그 개인 기록을 기다리고 있어요</h2>
+      <p>현재 구단의 리그 순위 자료가 들어오면 부문별 상위 5명과 전체 표를 볼 수 있어요.</p>
+      ${go('stats','우리 팀 선수')}${go('insights','시즌 분석')}</article>`;
+    if(!boards[q.col]){q.col=q.deck=q.page=0;q.sort=q.pick=null}
+    if(q.pos && !players.some(p=>p.pos===q.pos))q.pos='';
+    if(q.team && !players.some(p=>p.team===q.team))q.team='';
+    const ci=+q.col, c=boards[ci];
+    const positions=players.some(p=>p.pos);
+    if(q.sort==='pos' && !positions)q.sort=null;
+    const by=q.sort??String(ci), dir=q.sort==null?-1:q.dir;
+    const field=ok(by)?p=>p.vs[by]?.num:by==='rank'?p=>p.vs[ci]?.rank:
+      by==='pos'?p=>p.pos?Y.fmRank642(p.pos):null:p=>p[by];
+    const query=q.query.toLowerCase();
+    const rows=players.filter(p=>(!q.team || q.team===p.team) && (!q.pos || q.pos===p.pos) && (!query || p.name.toLowerCase().includes(query)));
+    rows.sort((a,b)=>{
+      const x=field(a), y=field(b);
+      if(x==null || x==='')return y==null || y===''?0:1;
       if(y==null || y==='')return -1;
-      return q.dir*(typeof x==='number'?x-y:String(x).localeCompare(String(y),'ko'));
+      return dir*(typeof x==='number'?x-y:String(x).localeCompare(String(y),'ko'));
     });
-    const page=Math.min(Math.max(+q.page,0),Math.max(0,Math.ceil(rows.length/10)-1)), shown=rows.slice(page*10,page*10+10);
-    const ctrl=`<div class="d-title"><h2>리그 TOP</h2>${select('col','순위 지표',cats.map((x,j)=>[j,x.title]),ci)}${select('pos','포지션',options(all.map(r=>r.pos),'전체 포지션'),q.pos)}${select('team','구단',options(all.map(r=>r.team),'구단 전체'),q.team)}<input type="search" aria-label="선수 찾기" placeholder="선수 찾기" value="${e(q.query)}">${go('stats','우리 팀 선수')}${label('선수 '+rows.length+'명')}</div>`;
-    const head=['순위','선수','구단','포지션',...cats.map(x=>x.title)].map((t,j)=>`<button data-dsort="${cols[j]}">${e(t)}${cols[j]===q.sort?(q.dir===-1?' ↓':' ↑'):''}</button>`);
-    const pick=shown.find(r=>r.rank===q.pick)||shown.find(r=>r.mine)||shown[0];
-    const body=shown.map(r=>`<tr class="${r===pick?'mine':''}" data-pick="${r.rank}"><td>${r.rank}</td><td><button data-pick="${r.rank}">${name(r)}</button></td><td>${club(r)}</td><td>${e(r.pos||'—')}</td>${cats.map((x,j)=>`<td class="${j===ci?'d-key':''}">${e(r.vs[j]?.text??r.vs[j]?.value)}</td>`).join('')}</tr>`).join('');
+    const pages=Math.max(1,Math.ceil(rows.length/10)), page=q.page=Math.min(Math.max(q.page,0),pages-1);
+    const shown=rows.slice(page*10,page*10+10);
+    const pick=shown.find(p=>p.idInTable===q.pick)||shown[0];
+    const ctrl=`<div class="d-filters"><b>선수 순위</b><span>${rows.length}명</span>
+      ${select('col','순위 지표',boards.map((x,j)=>[j,x.title]),ci)}
+      ${positions?select('pos','포지션',options(players.map(p=>p.pos),'전체 포지션'),q.pos):''}
+      ${select('team','구단',options(players.map(p=>p.team),'구단 전체'),q.team)}
+      <input type="search" aria-label="선수 찾기" placeholder="선수 찾기" value="${e(q.query)}"></div>`;
+    const cols=[['rank','순위'],['name','선수'],['team','구단']];
+    if(positions)cols.push(['pos','포지션']);
+    /* stv-cols-v1: only metric columns that have a value on this page (plus the ranked/sorted one), so the table is not a wall of — */
+    const vis=boards.map((_,j)=>j).filter(j=>j===ci || by===String(j) || shown.some(p=>p.vs[j]));
+    vis.forEach(j=>cols.push([String(j),boards[j].short]));
+    const head=cols.map(([k,t])=>`<th scope="col" ${by===k?'aria-sort="'+(dir===1?'ascending':'descending')+'"':''}>
+      <button data-dsort="${k}" title="${e(boards[k]?.title||t)}">${e(t)}${by===k?(dir===1?' ↑':' ↓'):''}</button></th>`).join('');
+    const cell=(k,v)=>`<td${by===k?' class="d-sorted"':''}>${v}</td>`;
+    function metric(v,j){
+      const k=String(j);
+      if(!v)return '<td class="d-missing'+(by===k?' d-sorted':'')+'">—</td>';
+      return cell(k,by===k && c.rows[0].num>0 && v.num>=0?
+        `<span class="d-ratio" style="--fill:${pct(v.num,c.rows[0].num)}%">${e(v.text)}</span>`:e(v.text));
+    }
+    const body=shown.map(p=>`<tr class="${p.mine?'is-own':''}" data-pick="${p.idInTable}" aria-selected="${pick===p}">
+      ${cell('rank',p.vs[ci]?.rank??'—')}${cell('name',`<button data-pick="${p.idInTable}">${name(p)}</button>`)}${cell('team',club(p))}
+      ${positions?cell('pos',e(p.pos||'—')):''}${vis.map(j=>metric(p.vs[j],j)).join('')}</tr>`).join('');
     const step=(n,t,off)=>`<button data-dpage="${n}" ${off?'disabled':''}>${t}</button>`;
-    const rank=panel('선수 순위',label((d.division||'리그')+' · 리그 경기만'),shown.length?table(head,body):hint('조건에 맞는 선수가 없습니다.'),label('— 해당 지표의 순위 자료 없음')+`<span>${step(page-1,'이전',!page)} ${page+1} / ${Math.max(1,Math.ceil(rows.length/10))} ${step(page+1,'다음',(page+1)*10>=rows.length)}</span>`,'d-rank');
-    if(!pick)return ctrl+rank;
-    const max=Math.max(.01,...shown.map(r=>+r.value||0));
-    const dist=panel(c.title+' 분포',label('현재 페이지'),`<div class="d-chart">${shown.map(r=>`<div><i class="${r===pick?'gold':''}" style="height:${pct(r.value,max)}%"><b>${e(r.text??r.value)}</b></i>${label(r.rank+'위')}</div>`).join('')}</div>`);
-    const gj=cats.findIndex(x=>/^(골|득점)$/.test(x.title)),xj=cats.findIndex(x=>/기대 득점|^xG$/i.test(x.title));
-    const both=shown.filter(r=>ok(r.vs[gj]?.value)&&ok(r.vs[xj]?.value)).slice(0,5);
-    const peak=Math.max(1,...both.flatMap(r=>[+r.vs[gj].value,+r.vs[xj].value]));
-    const duo=r=>'<span class="d-duo"><i style="width:'+pct(r.vs[gj].value,peak)+'%"></i><b style="left:'+pct(r.vs[xj].value,peak)+'%"></b></span>';
-    const comp=panel(both.length?'득점과 기대 득점':'우리 팀 선수',label(both.length?'골 / xG':c.title),
-      (both.length?both:all.filter(r=>r.mine).slice(0,5)).map(r=>`<p class="d-item">${label(r.name)}${both.length?duo(r):bar(r.value,max)}<b>${both.length?e(r.vs[gj].text||r.vs[gj].value)+' / '+e(r.vs[xj].text||r.vs[xj].value):e(r.text??r.value)}</b></p>`).join('')||hint('해당 순위에 우리 팀 선수가 없습니다.'));
-    const first=all[0], detail=panel(pick.mine?'우리 팀 선수':'선수 비교',label(pick.rank+'위'),`<div class="d-item">${name(pick)}<strong>${e(pick.text??pick.value)}</strong></div>${club(pick)}<p class="d-item">1위와 차이<b>${ok(pick.value)&&ok(first.value)?(+pick.value-first.value).toFixed(2):'—'}</b></p>`+cats.map((x,j)=>j!==ci&&pick.vs[j]?`<p class="d-item">${e(x.title)}<b>${e(pick.vs[j].text??pick.vs[j].value)}</b></p>`:'').filter(Boolean).slice(0,2).join(''));
-    return ctrl+rank+'<div class="d-three">'+dist+comp+detail+'</div>';
+    const rank=`<article class="d-panel d-rank">${ctrl}<div class="d-body">
+      ${body?`<table aria-label="리그 개인 기록"${vis.length<=4?' class="d-few"':''} style="--n:${vis.length};--fixed:${positions?32:26}em">
+        <thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`:hint('조건에 맞는 선수가 없습니다.')}
+      </div><footer>${label(c.short+' 기준 순위　·　— 순위 자료 없음')}
+      ${pages>1?`<span>${step(page-1,'이전',!page)}　${page+1} / ${pages}　${step(page+1,'다음',page+1>=pages)}</span>`:''}</footer></article>`;
+    return leaderStrip(d,boards,q,ci)+'<div class="d-league">'+rank+(pick?leaderDetail(pick,boards,ci):'')+'</div>';
   }
 
   function lobby(d,q){
@@ -147,6 +233,10 @@
   function render(view,d){
     const root=document.getElementById('view-'+view), q=state(d);
     if(!root)return;
+    // 같은 자료로 탭을 다시 열면 표와 얼굴 이미지를 그대로 쓴다. 탭이 비워졌거나 자료가 바뀌면 다시 그린다.
+    const current=root.firstElementChild;
+    if(view==='leaders' && root._d642State===q && current?._source===d &&
+        current._version===d.version && current._league===d.stats?.league)return;
     function draw(){
       // A live refresh must not discard an IME composition or move the search caret.
       const input=root.querySelector('.d642 input:focus');
@@ -154,6 +244,10 @@
       const caret=input && root._d642State===q && [input.selectionStart,input.selectionEnd,input.selectionDirection];
       root.innerHTML='<div class="d642">'+({lobby,leaders,insights})[view](d,q)+'</div>';
       root._d642State=q;
+      if(view==='leaders' && root.firstElementChild){
+        const page=root.firstElementChild;
+        page._source=d;page._version=d.version;page._league=d.stats?.league;
+      }
       root._d642Ime=null;
       const next=caret && root.querySelector('.d642 input');
       if(next){next.focus({preventScroll:true});next.setSelectionRange(...caret)}
@@ -164,7 +258,7 @@
       const k=ev.target.dataset.dset;if(!k)return;
       q[k]=ev.target.value;q.page=0;q.pick=null;
       if(k==='club')q.year='';
-      if(k==='col'){q.team=q.pos='';q.sort=null}
+      if(k==='col'){q.sort=null;q.deck=Math.floor(+q.col/5)*5}
       draw();
     };
     root.oninput=ev=>{
@@ -179,7 +273,7 @@
       root.addEventListener('compositionend',ev=>{root._d642Ime=null;if(root.contains(ev.target))root.oninput(ev)});
     }
     root.onclick=ev=>{
-      const b=ev.target.closest('[data-dsort],[data-dpage],[data-pick],[data-book],[data-archive]');
+      const b=ev.target.closest('[data-deck],[data-more],[data-dsort],[data-dpage],[data-pick],[data-book],[data-archive]');
       if(!b)return;
       const a=b.dataset;
       if(a.book)return Y.reviewOpen(a.ch||'home',a.book);
@@ -189,21 +283,32 @@
         const back=document.createElement('button');back.className='d642-back';back.type='button';back.textContent='‹ 구단 연감';back.onclick=draw;root.prepend(back);
       });
       const panel=root.querySelector('.d-rank .d-body'), left=panel?.scrollLeft, top=panel?.scrollTop;
-      if(a.dsort!=null){
-        if(q.sort!==a.dsort){q.sort=a.dsort;q.dir=-1}
-        else if(q.dir===-1)q.dir=1;
-        else q.sort=null;
-        q.page=0;
-      }else if(a.dpage!=null)q.page=+a.dpage;
+      if(a.deck!=null){
+        q.deck=Math.max(0,q.deck+5*+a.deck);
+        draw();
+        root.querySelector('[data-deck]:not(:disabled)')?.focus({preventScroll:true});
+        return;
+      }
+      if(a.dsort!=null || a.more!=null){
+        const k=a.more??a.dsort, active=q.sort??String(q.col);
+        q.dir=a.more==null && k===active?-(q.sort==null?-1:q.dir):ok(k)?-1:1;
+        q.sort=k;
+        if(ok(k)){
+          q.col=+k;
+          if(q.col<q.deck || q.col>=q.deck+5)q.deck=q.col;
+        }
+        if(a.more!=null)q.team=q.pos=q.query='';
+        q.page=0;q.pick=null;
+      }else if(a.dpage!=null){q.page=+a.dpage;q.pick=null}
       else q.pick=+a.pick;
       draw();
       const next=root.querySelector('.d-rank .d-body');
       if(next && a.dpage==null){
         next.scrollLeft=left||0;
         if(a.pick!=null)next.scrollTop=top||0;
-        const key=a.dsort!=null?'dsort':'pick';
-        const target=Array.from(next.querySelectorAll('button')).find(b=>b.dataset[key]===a[key]);
+        const target=next.querySelector(a.pick!=null?'button[data-pick="'+a.pick+'"]':'button[data-dsort="'+(a.more??a.dsort)+'"]');
         target?.focus({preventScroll:true});
+        if(a.more!=null)target?.scrollIntoView({block:'nearest',inline:'center'});
       }
     };
   }
