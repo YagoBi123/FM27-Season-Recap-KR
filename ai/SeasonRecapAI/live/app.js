@@ -27911,8 +27911,7 @@
   function lgFace(id, n, cls, logo) { return faceHtml(id, n, cls || 'face', logo); }
   function legendHtml(d) {
     var all = lgAll(d), G = gnList(d), seg = state.lgSeg === 'gone' ? 'gone' : 'hall';
-    var seasons = {}; all.forEach(function (p) { p.seasons.forEach(function (s) { seasons[s] = 1; }); });
-    var ns = Object.keys(seasons).length, legends = all.filter(function (p) { var t = lgTier(p); return t && t[1] !== 'loyal'; });
+    var ns = new Set(all.flatMap(function (p) { return p.seasons; })).size, legends = all.filter(p => { var t = lgTier(p); return t && t[1] !== 'loyal'; });
     var top = function (key, f) { return all.filter(function (p) { return f ? f(p) : p[key] > 0; }).sort(function (a, b) { return b[key] - a[key]; }); };
     var byA = top('apps'), byG = top('goals'), byX = top('assists'), byR = top('rating', function (p) { return p.rating && p.apps >= 25; });
     var holder = function (lab, p, val) { return '<div class="lg-hold" tabindex="0" title="' + (p ? esc(p.n) : '') + '">' + (p ? lgFace(p.id, p.n, 'face sm', 'me') : '<span class="initials">–</span>') + '<span><small>' + lab + '</small><b>' + (p ? esc(lastName(p.n)) : '–') + '</b><em>' + (p ? val(p) : '') + '</em></span></div>'; };
@@ -27920,6 +27919,7 @@
       + '<div class="lg-holds">' + holder('최다 출전', byA[0], function (p) { return p.apps + '경기'; }) + holder('최다 득점', byG[0], function (p) { return p.goals + '골'; }) + holder('최다 도움', byX[0], function (p) { return p.assists + '도움'; }) + holder('최고 평점', byR[0], function (p) { return num(p.rating, 2) + ' · ' + p.apps + '경기'; }) + '</div></div>'
       + '<div class="segs lg-seg"><button type="button" data-lgseg="hall" class="' + (seg === 'hall' ? 'on' : '') + '">🏛️ 명예의 전당</button><button type="button" data-lgseg="gone" class="' + (seg === 'gone' ? 'on' : '') + '">✈️ 떠난 선수 근황' + (G.length ? ' <i>' + G.length + '</i>' : '') + '</button><button type="button" data-hubgo="desk@ledger">📒 이적 장부 ›</button></div>';
     if (seg === 'gone') return html + goneHtml(d, G);
+    if (!matchOnNow()) html += modPiece('mgrcard', 'hall', [d, all, G, false]);
     if (all.length || (d.squad || []).some(function (p) { return p && p.minutes > 0; })) html += gx7Slot('arrivals', [d], '');
     if (!all.length) return html + '<div class="card"><p class="empty">우리 팀 선수가 경기에 나서면 레전드관 기록이 쌓이기 시작해요.</p></div>';
     // The wall: the eight biggest names, a card each.

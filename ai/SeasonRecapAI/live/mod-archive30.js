@@ -882,8 +882,12 @@ function create(X){
  return !n?'공식전 대기':v.gf>=2*n&&v.ga<=n?'공수 균형':v.gf>=2*n?'공격 중심':v.ga<=n?'수비 중심':'접전형'};
  function legacy(){
   const {best,title,end}=streak(),v=summary(m.games);
-  return status()+grid(block('같은 대회 최장 연속 우승',line(metric(title,best?best+'시즌 연속':'—',best?(end-best+1)+' – '+end+' 시작 시즌':''),metric('올 시즌의 색깔',voice(),v.gf+'득점 '+v.ga+'실점'))+note('동일 대회명과 연속된 시즌 시작 연도만 세요. 경기당 2득점 이상과 1실점 이하를 각각 공격과 수비 기준으로 삼았어요.')+year.slice(-8).reverse().map(x=>row(x.s,x.div||'—',x.rank?x.rank+'위':'—',x.t.join(' · ')||'')).join('')),
-  block('명예의 전당',first?line(person('A',first.id,'헌액할 선수'),zap('hall','헌액')):'' ,hall.length+'명').replace('</section>',(hall.length?hall.map(x=>line(row(x.date,x.a[0],x.a[1]),undo('hall',x))).join(''):empty('오랫동안 기억할 선수를 직접 선택하세요.'))+make('arc:book','감독의 회고록 ▸')+'</section>'))
+  const manual='<details class="ym-picks"><summary>감독이 고른 이름 ('+hall.length+'명)</summary>'
+   +(first?line(person('A',first.id,'헌액할 선수'),zap('hall','헌액')):'')
+   +(hall.length?hall.map(x=>line(row(x.date,x.a[0],x.a[1]),undo('hall',x))).join(''):empty('오랫동안 기억할 선수를 직접 선택하세요.'))
+   +make('arc:book','감독의 회고록 ▸')+'</details>';
+  const medals=Y.matchOn()?'':Y.modPiece('mgrcard','hall',[d,null,null,true]);
+  return block('명예의 전당',medals+manual)+status()+block('같은 대회 최장 연속 우승',line(metric(title,best?best+'시즌 연속':'—',best?(end-best+1)+' – '+end+' 시작 시즌':''),metric('올 시즌의 색깔',voice(),v.gf+'득점 '+v.ga+'실점'))+note('동일 대회명과 연속된 시즌 시작 연도만 세요. 경기당 2득점 이상과 1실점 이하를 각각 공격과 수비 기준으로 삼았어요.')+year.slice(-8).reverse().map(x=>row(x.s,x.div||'—',x.rank?x.rank+'위':'—',x.t.join(' · ')||'')).join(''))
  }
  function study(){
   const a=find('room'),theme=+(sel.zStyle??a[0]??0),layout=Array.from({length:4},(_,i)=>+(sel['zShelf'+i]??a[1+i]??[3,1,2,4][i]));

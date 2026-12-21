@@ -1407,12 +1407,29 @@
   function daPanel(title,subtitle,body,extraClass=''){
     return '<section class="da-box '+extraClass+'"><header><b>'+esc(title)+'</b><span>'+esc(subtitle)+'</span></header><div class="da-in">'+(body||'—')+'</div></section>';
   }
+  // Same season and tie-breaks as the in-game A3 home. Never use the live team for an archived recap.
+  let medalLine;
+  function daMedals(S){
+    if(matchOnNow() || S.liveMatch?.match?.live && !S.liveMatch.match.done)return '';
+    const stamp=[S.career,S.club,S.season,S.gameDate,S.status?.played,!!S._rvArchived].join('|');
+    if(medalLine?.stamp===stamp && medalLine.squad===S.squad)return medalLine.html;
+    const squad=(S.squad||[]).filter(p=>p?.name && p.apps>0 && !p.loanedOut && !p.youthTeam && p.youth!==true
+      && !/^(?:[-?–—]|N\/A|기록 없음|자료 없음)$|미확인|추정|확인 불가/.test(p.name.trim()));
+    const parts=['골 기계','킬패스 장인'].map((label,i)=>{
+      const k=i?'assists':'goals';
+      const p=squad.filter(x=>x[k]>0).sort((a,b)=>b[k]-a[k] || b.apps-a.apps || (a.name<b.name?-1:a.name>b.name?1:0))[0];
+      return p?label+' '+cleanName(p.name)+' '+p[k]+(i?'도움':'골'):'';
+    }).filter(Boolean);
+    const html='<div class="da-medals"><b>기록 훈장 12</b> · '+esc(parts.join(' · ')||'아직 기록 없음')+'</div>';
+    medalLine={stamp,squad:S.squad,html};
+    return html;
+  }
   function daPage(S,key){
     const data=rcOpts().style==='data', info=key==='home'?daHome(S,data):key==='players'?daPlayers(S,data):denseOther(S,key);
     const stats=info.stats.map(([lab,value,sub])=>'<div><span>'+esc(lab)+'</span><b title="'+esc(value??'—')+'">'+esc(value??'—')+'</b><small title="'+esc(sub||'')+'">'+esc(sub||'')+'</small></div>').join('');
     const M=(key==='home'||key==='players')&&meritCurrent(S);
     const dist=key==='players'&&M?meritDistribution(M):'';
-    const top=key==='home'&&M?meritTop(S,M):'';
+    const top=key==='home'?daMedals(S)+(M?meritTop(S,M):''):'';
     return {summary:info.summary,html:'<div class="da-book da-'+key+(data?' da-data':'')+(M?' merit-active':'')+'"><div class="da-kpi">'+stats+dist+'</div>'+top+'<div class="da-main">'+info.html+'</div></div>'};
   }
   const daNum=(n,u='',digits)=>Number.isFinite(n)?n.toLocaleString('ko-KR',digits==null?{}:{minimumFractionDigits:digits,maximumFractionDigits:digits})+u:'—';
@@ -2689,6 +2706,8 @@ body.da-open .content::after{display:none!important}
 #view-review .da-book.da-wait .da-box>.da-in{content-visibility:hidden}
 #view-review .da-book{display:flex;flex:1;flex-direction:column;gap:var(--da-gap);min-height:0;font-size:var(--da-size);font-variant-numeric:tabular-nums}
 #view-review .da-book *{box-sizing:border-box}
+#view-review .da-medals{flex:none;line-height:1.5;overflow-wrap:anywhere;font-weight:650}
+#view-review .da-medals b{color:var(--da-gold)}
 .da-kpi{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--da-gap);flex:none}
 .da-kpi>div,.da-book .da-box{border:1px solid var(--da-edge);border-radius:10px;min-width:0;min-height:0;background:var(--da-card)}
 .da-kpi>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 4px;padding:6px 11px;height:66px}

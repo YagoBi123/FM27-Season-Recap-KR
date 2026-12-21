@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using Il2CppInterop.Runtime;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -445,17 +446,52 @@ namespace SeasonReview
                 prefix: (slot, i) => A3Badge(slot, matches[i].Opponent));
         }
 
-        private PlayerSeason[] A3TopFive(bool assists)
+        // Reuse the cover's two rankings. A refreshed season report gets a new
+        // owner, while a resize, layout change or chapter revisit keeps the same one.
+        private sealed class A3SeasonLeaders
         {
-            int Metric(PlayerSeason player) => assists ? player.Assists : player.Goals;
-            return Rx.Players.Rows.Where(p => Metric(p) > 0 && !A3LgKnown(p.YouthTeam))
-                .OrderByDescending(Metric)
-                .Take(5).ToArray();
+            internal readonly PlayerSeason[] Scorers, Helpers;
+            internal readonly string Medals;
+
+            internal A3SeasonLeaders(RecapRcx owner)
+            {
+                PlayerSeason[] Top(Func<PlayerSeason, int> score) => owner.Players.Rows
+                    .Where(p => score(p) > 0 && A3LgKnown(p.Name) && !A3LgKnown(p.YouthTeam))
+                    .OrderByDescending(score).ThenByDescending(p => p.Appearances)
+                    .ThenBy(p => p.Name, StringComparer.Ordinal).Take(5).ToArray();
+                Scorers = Top(p => p.Goals);
+                Helpers = Top(p => p.Assists);
+                string Name(PlayerSeason p) => p.Name.Replace('<', '＜').Replace('>', '＞').Replace('\n', ' ').Replace('\r', ' ').Trim();
+                Medals = "기록 훈장 12";
+                if (Scorers.FirstOrDefault() is {} g) Medals += $" · 골 기계 {Name(g)} {g.Goals}골";
+                if (Helpers.FirstOrDefault() is {} a) Medals += $" · 킬패스 장인 {Name(a)} {a.Assists}도움";
+                if (Scorers.Length + Helpers.Length == 0) Medals += " · 아직 기록 없음";
+            }
+        }
+
+        private ConditionalWeakTable<RecapRcx, A3SeasonLeaders> _a3SeasonLeaders;
+        private A3SeasonLeaders A3Scoring()
+        {
+            if (_a3SeasonLeaders != null && _a3SeasonLeaders.TryGetValue(Rx, out var saved)) return saved;
+            if (LiveMatch.LiveNow) return null;
+            return (_a3SeasonLeaders ??= new()).GetValue(Rx, owner => new A3SeasonLeaders(owner));
+        }
+
+        private void A3MedalLine(VisualElement host)
+        {
+            var leaders = A3Scoring();
+            if (leaders == null) return;
+            var row = RxLine(host, 0f, RxGap);
+            var label = RxLabel(row, leaders.Medals, 16f,
+                leaders.Scorers.Length + leaders.Helpers.Length == 0 ? DimColor : SeasonGold, true);
+            if (_wrap) label.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.Normal);
         }
 
         private void A3Leaders(VisualElement host, bool assists)
         {
-            var top = A3TopFive(assists);
+            var leaders = A3Scoring();
+            if (leaders == null) return;
+            var top = assists ? leaders.Helpers : leaders.Scorers;
             if (top.Length == 0) return;
             int Metric(PlayerSeason player) => assists ? player.Assists : player.Goals;
             string title = assists ? "도움" : "득점";
@@ -482,8 +518,10 @@ namespace SeasonReview
 
         private void A3CompactLeaders(VisualElement host)
         {
-            var scorers = A3TopFive(false);
-            var helpers = A3TopFive(true);
+            var leaders = A3Scoring();
+            if (leaders == null) return;
+            var scorers = leaders.Scorers;
+            var helpers = leaders.Helpers;
             if (scorers.Length + helpers.Length == 0) return;
             var card = RxCard(host, "득점과 도움", host.childCount == 0 ? 0 : RxGap);
             for (int i = 0; i < Math.Max(scorers.Length, helpers.Length); i++)
@@ -690,6 +728,7 @@ namespace SeasonReview
             var race = new A3Race(Rx);
             A3LeagueStats(host, race, true);
             A3TopGrades(host);
+            A3MedalLine(host);
             if (!Rx.Data.SeasonComplete && Rx.Cover.Total?.Played is > 0 and <= 3)
             {
                 A3Start(host, race);
