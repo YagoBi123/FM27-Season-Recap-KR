@@ -1,0 +1,4 @@
+run: https://github.com/YagoBi123/FM27-Season-Recap-KR/actions/runs/50866998981
+branch: claude/low-drag-1797876899
+commit: 08519393eb13a0541dd0dddc2c1af98aa724bca2
+time: 2026-12-21T18:18:51.3788031+00:00
