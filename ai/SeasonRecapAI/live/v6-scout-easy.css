@@ -328,3 +328,10 @@ body[data-px-page="scout"] #pt #ptKicker{display:none}
  #view-scout .ez .ez-today .ez-compact{grid-column:2}
 }
 @media (max-width:1300px){html.ypt200 body[data-px-page="scout"] #pt #ptHall{display:none!important}}
+
+/* sc-light-v1: 밝은 테마에서 바탕 위에 바로 놓인 탭 · 알림 · 안내 · 펼친 상세 글자 (어두운 카드 안은 그대로) */
+html[data-theme="light"] #view-scout :is(.ez-top,.ez-alert,.ez-more,.ez-meta,.ez-old,.ez aside>p,.ez .toast,.ez .tf-pill,.ez:not(.ez-secondary)>button:not(.ez-primary)){
+ --fog:#4b5157;--ink:#1b1d20;--paper:#f7f7f3;--coal:#ecece6;--rule:#c3c6bf;
+ --blue:#1d5c8c;--green:#1c6b45;--amber:#855400;--red:#a82a33;--orange:#94470a
+}
+html[data-theme="light"] #view-scout .ez .toast{color:var(--ink)}
