@@ -837,8 +837,8 @@
       try { tidy(d); } catch (e) { diagNote('tidy ' + e); }
       try { if (d.level) d.level = levelHold(d); } catch (e) { }   // lv-hold-v1 // v5.21.1 (무한로딩): one odd field never keeps the whole screen away
       try { if (isOverlay && state.liveFull && state.liveFull.fv != null) state.ovBase = { fv: state.liveFull.fv, ver: OV_ONCE, d: Object.assign({}, d), next: d.next ? d.next.slice() : null, gameDate: d.gameDateRead || d.gameDate }; } catch (e) { state.ovBase = null; }   // ov-once-v1
+      try { ftKeep(d); } catch (e) { }   // ft-zero-v1: before the spoiler gate lowers a held score
       try { spoilGate(d); } catch (e) { diagNote('spoil ' + e); }
-      try { ftKeep(d); } catch (e) { }   // ft-zero-v1
       try { doneGate(d); } catch (e) { }
       try { var lmD = d.liveMatch && d.liveMatch.match, dD = lmD && lmD.live && String(lmD.date || '').slice(0, 10); if (/^\d{4}-\d{2}-\d{2}$/.test(dD || '')) { state.fmDate = dD; state.fmDateAt = Date.now(); } } catch (e) { }   // live-day-v1 (PC 12-09 카디프 10/17: top bar 10.16): during our match FM's day is the match's day even when FM's full read is a day behind   // done-gate-v1 (jacob 12-08 노츠 카운티: '경기 종료' at kick-off, chat ended, card stuck all match)
       try { nextHold(d); } catch (e) { }   // nx-hold-v1
@@ -4767,10 +4767,10 @@
   //   'has result'). Such a read never replaces what the match last showed: the score, team numbers, players and events stay.
   function ftKeep(d) { var m = d && d.liveMatch && d.liveMatch.match; if (!m || !m.home || !m.away) return;
     var id = mcId(m), K = state.ftKeepM, sh = function (x) { return (mcSt(x, true, 'TotalShots') || 0) + (mcSt(x, false, 'TotalShots') || 0); }, mn = mcMinute(m);
-    if (K && K.id === id && ((+m.hs || 0) < K.hs || (+m.as || 0) < K.as) && sh(m) === 0 && K.sh > 0 && (mn == null || mn >= K.min)) {
+    if (K && K.id === id && (!K.run || !m.gcRun || K.run === m.gcRun) && ((+m.hs || 0) < K.hs || (+m.as || 0) < K.as) && sh(m) === 0 && K.sh > 0 && (mn == null || mn >= K.min)) {
       ['hs', 'as', 'hStats', 'aStats', 'hMen', 'aMen', 'hInc', 'aInc', 'time', 'scorers', 'potm', 'potmRating', 'period', 'mscore'].forEach(function (k) { if (K.m[k] != null) m[k] = K.m[k]; });
       m._kept = 1; if (K.said !== 1) { K.said = 1; try { ftLog('emptied read ignored · kept ' + K.hs + '-' + K.as + ' (raw ' + (m._rawHs != null ? m._rawHs : '0') + ')'); } catch (e) { } } return; }
-    if (sh(m) > 0 || m.live) state.ftKeepM = { id: id, hs: +m.hs || 0, as: +m.as || 0, sh: sh(m), min: mn == null ? 0 : mn, m: Object.assign({}, m), said: K && K.id === id ? K.said : 0 }; }
+    if (sh(m) > 0 || m.live) state.ftKeepM = { id: id, run: m.gcRun || '', hs: +m.hs || 0, as: +m.as || 0, sh: sh(m), min: mn == null ? 0 : mn, m: Object.assign({}, m), said: K && K.id === id ? K.said : 0 }; }
   function doneGate(d) { var m = d && d.liveMatch && d.liveMatch.match; if (!m || !m.done || !m.live) return; var per = String(m.period || '');
     if (/full|extra|penalt|shoot|승부|연장|종료/i.test(per)) return; var mn = mcMinute(m); if (mn == null) return;
 
@@ -19647,7 +19647,7 @@
       ['hc', 'ac'].forEach(function (k) { if (pt[k] == null) pt[k] = last && last[k] != null ? last[k] : 0; });
       // ft-zero-v1: an emptied read (score down with every shot gone, or down once the match is over) is not a disallowed goal:
       //   nothing is struck out of the timeline and no 0-0 point is drawn
-      var torn = last && (pt.hs < last.hs || pt.as < last.as) && ((pt.hh + pt.ah === 0 && last.hh + last.ah > 0) || lm.done || !lm.live || mcIsFT(lm));
+      var torn = last && (pt.hs < last.hs || pt.as < last.as) && ((pt.hh + pt.ah === 0 && last.hh + last.ah > 0) || !lm.live || /^\s*full\s*-?\s*time\s*$/i.test(String(lm.period || '')));   // Fable: FM's own 'has result' flag is up all match, so it proves nothing
       if (torn) { if (state.mcTornLog !== id) { state.mcTornLog = id; incLog('emptied read ignored at ' + last.hs + '-' + last.as + ' (raw ' + pt.hs + '-' + pt.as + ')'); } }
       else if (!last || ['t', 'hs', 'as', 'hx', 'ax', 'hh', 'ah', 'hp', 'hc', 'ac'].some(function (k) { return last[k] !== pt[k]; })) {
         if (last) {

@@ -1298,7 +1298,7 @@ namespace SeasonReview
         /// fell to 0-0 from two or more goals: the fixture row FM empties while it closes the match, not a disallowed goal.</summary>
         private static bool Emptied(Detail now, Detail old)
         {
-            if (now == null || old == null) return false;
+            if (now == null || old == null || now.replay == "True") return false;   // a replayed goal shows an earlier score: HoldScore's case
             int nh = Math.Max(0, Goals(now.hs)), na = Math.Max(0, Goals(now.@as)), oh = Math.Max(0, Goals(old.hs)), oa = Math.Max(0, Goals(old.@as));
             if (nh >= oh && na >= oa) return false;
             // not a new play of the same fixture (a reload, then kick-off again): before the whistle the clock must not have gone back
