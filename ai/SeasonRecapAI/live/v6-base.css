@@ -1519,3 +1519,6 @@ body.v6 #main > #view-squad[data-sqt=now] > .sq-now2 > .rcare .rc-l{display:grid
 body.v6 #main > #view-squad[data-sqt=now] > .sq-now2 > .rcare .rc-l li{grid-template-columns:24px max-content minmax(0,1fr) auto!important}
 body.v6 #main > #view-squad[data-sqt=now] > .sq-now2 > .rcare .rc-l li b{font-size:15px}
 }
+
+/* sq-mins-r2 (jacob 12-22 시안 R2): 선수단 › 출전 시간 = 신호등과 선수별 출전 시간 표가 맨 위, 선발 계획 · 교체 기록은 그 아래 */
+body.v6 #main > #view-squad[data-sqt=mins].view.on > .cols{order:-1!important}
