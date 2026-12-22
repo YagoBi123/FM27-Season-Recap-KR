@@ -156,11 +156,12 @@ namespace SeasonReview
 
         // goal-stay-v3 (jacob 12-22 "goal 너무빨리사라진다"): the times below are how long the finished plate stands still. Coming in (the last
         // digit lands at 1.05 s) and going out are added on top. "길게" in the settings (10) keeps every plate three seconds longer.
-        private const double GoalStill = 4.0, SpecialStill = 4.5, AgainstStill = 3.0, PlateIn = 1.05, SpecialIn = 1.25, PlateOut = 0.2;
+        // goal-stay-v4 (jacob 12-22 "골이랑 선수카드 2초씩 더 늘리자"): two seconds more on each; the coin-shop scenes use the same times.
+        private const double GoalStill = 6.0, SpecialStill = 6.5, AgainstStill = 5.0, PlateIn = 1.05, SpecialIn = 1.25, PlateOut = 0.2;
         private double GoalTotalNow()
         {
             double more = _igBandHold >= 10 ? 3.0 : 0.0;
-            if (_igMode == IgMode.Moment) return _igBand?.Lab?.Ready == true ? (GoalFxActive ? GoalFxIn : LabPre(_igBand.Lab.Kind) + SpecialIn) + SpecialStill + PlateOut + more : 2.5;
+            if (_igMode == IgMode.Moment) return _igBand?.Lab?.Ready == true ? (GoalFxActive ? GoalFxIn : LabPre(_igBand.Lab.Kind) + SpecialIn) + SpecialStill + PlateOut + more : 4.5;
             if (_igMode == IgMode.BandPullback) return IgBandPullback;
             if (_igMode == IgMode.Var) return GoalFxActive ? GoalFxIn + 1.6 : IgVarTotal;
             return (GoalFxActive ? GoalFxIn : PlateIn) + (_igTheirs ? AgainstStill : GoalStill) + PlateOut + more;

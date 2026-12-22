@@ -29,8 +29,8 @@ ok(/지난 시즌<\/span><s><i style="width:8%/.test(q.html),'last season: measu
 q=make({sh:0,xg:0,r:6.6,arch:[5,4,3,2,1].map(n=>({date:'2029-05-0'+n,home:LEY,away:'X',mineHome:true,hMen:[{name:N,id:9,rating:6.5+n/10,goals:0}],aMen:[],hInc:[],aInc:[]}))});
 ok((q.html.match(/class="old"/g)||[]).length===4&&!/fl-g/.test(q.html),'last season\'s last matches stand in, dimmed'); ok(!/시즌 출전<\/span><s>/.test(q.html),'no bar for a figure with nothing to measure against');
 const inf=src('mod-infm.js'), i=inf.indexOf('var SCORER_UP'), j=inf.indexOf('function scorerChatLook');
-const cut=new Function('cn','ln','SCORER_MS',inf.slice(i,j)+';return {scorerUp,scorerSame,scorerCut}')(cleanName,lastName,11000), now=Date.now();
+const cut=new Function('cn','ln','SCORER_MS',inf.slice(i,j)+';return {scorerUp,scorerSame,scorerCut}')(cleanName,lastName,+/SCORER_MS = (\d+)/.exec(inf)[1]), now=Date.now();
 const deck=[{key:'star',main:'Ugalde'},{key:'rank',main:'2위'}];
 ok(cut.scorerCut(deck,now).length===2,'no goal card: board as it was'); cut.scorerUp(N);
 ok(cut.scorerCut(deck,now).map(c=>c.key).join()==='rank','goal card up: his board card steps aside'); ok(cut.scorerCut([deck[0]],now).length===1,'never an empty board');
-ok(cut.scorerCut(deck,now+12000).length===2,'back after the goal card');
+ok(cut.scorerCut(deck,now+12500).length===1,'still aside at 12.5 s'); ok(cut.scorerCut(deck,now+13500).length===2,'back after the goal card');

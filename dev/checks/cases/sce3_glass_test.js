@@ -92,6 +92,14 @@ for (const tree of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   ls2.setItem('yagobi.fjchat.v1',JSON.stringify({mid:'d|H|A',at:now,until:now+999999,html:'<p>X</p>'}));
   handlers.storage({key:'yagobi.fjchat.v1'}); assert.equal(nodes.length,1,'an end time too far ahead is ignored');
 
+  // goal-stay-v4: the reader's limit must let the writer's own end time through, from the first moment
+  { const src=fs.readFileSync(path.join(live,'mod-infm.js'),'utf8'), ms=+/SCORER_MS = (\d+)/.exec(src)[1]; assert.equal(ms,13000);
+    ls2.setItem('yagobi.fjchat.v1',JSON.stringify({mid:'d|H|A',at:now,until:now+ms,html:'<p>FULL</p>'}));
+    handlers.storage({key:'yagobi.fjchat.v1'}); assert.equal(nodes.length,2,'a full-length card shows at once');
+    now+=ms-100; handlers.storage({key:'yagobi.fjchat.v1'}); assert.ok(!nodes[1].gone,'still up just before its end');
+    now+=101; handlers.storage({key:'yagobi.fjchat.v1'}); assert.ok(nodes[1].gone);
+    assert.match(src,/'cancelled'\);[\s\S]{0,160}relayScorerChat\(\);/,'a goal taken back drops its web card'); }
+
   // wiring: page words and settings
   const infm=fs.readFileSync(path.join(live,'mod-infm.js'),'utf8'), ovck=fs.readFileSync(path.join(live,'mod-ovck.js'),'utf8');
   assert.match(infm,/hasWord\('scorerchat'\)\) \{ if \(mod\.glassLease\) relayScorerChat\(m, /);

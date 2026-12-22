@@ -594,7 +594,7 @@
   // suspended main window cannot leave a stale board on screen (the reader drops it after 6.5 s).
   // sce3-glass-v1: 득점 카드 자리 = 채팅 창 (word "scorerchat"). The card is handed to the chat window as markup
   // with its own end time; FM draws no scorer card then. Same match id as the board lease.
-  var SCORER_KEY = 'yagobi.fjchat.v1', SCORER_MS = 11000, scorerLease = false;
+  var SCORER_KEY = 'yagobi.fjchat.v1', SCORER_MS = 13000, scorerLease = false;
   function relayScorerChat(m, html, st) {
     try {
       if (!m || !html) { if (scorerLease) { localStorage.removeItem(SCORER_KEY); scorerLease = false; } return; }
@@ -2294,6 +2294,7 @@
       g.dropAt = 0;
       fjWhoLog(d, g.cur, 'cancelled');
       g.cur = null; g.sent = Object.create(null); g.us = {}; g.tdyBy = {}; g.review = Date.now();
+      relayScorerChat(); SCORER_UP = { who:'', until:0 };   // goal-stay-v4: a goal taken back takes its web card with it
       if (Y.ov3 && Y.ov3.fjCut) Y.ov3.fjCut(g, m, mh, u);
       g.u = u; fjRemember(g, m, mh);
     }

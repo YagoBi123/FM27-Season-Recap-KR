@@ -703,7 +703,7 @@
     // sce3-glass-v1: the goal-scorer card (S1/S2) arrives as its own lease with an end time (mod-infm.js relayScorerChat).
     const g = read(FJ); if (g[0] !== fjRaw) { fjRaw = g[0]; fj = g[1]; }
     const goal = fj && fj.mid === mid && typeof fj.html === 'string' && Number.isFinite(fj.until) && fj.until > now &&
-      fj.until <= now + 12000 && fj.at <= now + 2000 ? fj.html : '';
+      fj.until <= now + 15000 && fj.at <= now + 2000 ? fj.html : '';
     const guest = goal || extra;
     if (ST) {
       // Each piece in its own box: the board at the top, the 비서 line alone (or under the board), the scorer card under FM's scoreboard.

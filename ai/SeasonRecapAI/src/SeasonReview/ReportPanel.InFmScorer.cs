@@ -1486,7 +1486,7 @@ namespace SeasonReview
             if (!resume)
             {
                 _scorerShownAt = lead ? _momentUntil : now;
-                _scorerHold = GoalPresentation.Hold(true);   // card-full-v1: 12 s for every look (was 5 s outside 방송)
+                _scorerHold = GoalPresentation.Hold(true);   // card-full-v1: 15 s for every look (was 5 s outside 방송)
                 _scorerFillWait = _scorerMoment == null && fj?.Card == null && !_scorerPreviewMode; _scorerReplayExtra = 0; _scorerAgeTick = now;
             }
             if (lead)
