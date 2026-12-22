@@ -12986,6 +12986,7 @@
         var opts = (CS.list || []).filter(function (c) { return c.club === h.club && c.sea === h.season && CARD_T[c.t] && c.t !== 'shame'; }).sort(function (a, b) { return CARD_T[b.t].rar - CARD_T[a.t].rar || (b.ovr || 0) - (a.ovr || 0); }).slice(0, 24);
         return e + '<div class="card dk-picker"><h3>대표 카드 고르기<small>' + esc(h.season) + ' 카드 · 귀한 순서</small></h3>' + (opts.length ? '<div class="dk-opts">' + opts.map(function (c) { var x = ''; try { x = cardHtml(c, CS, { small: true }).replace(/ data-ycard="[^"]*"/, ''); } catch (er) { x = ''; } return '<button type="button" class="dk-opt" data-hlrep="' + esc(h.id) + '" data-k="' + esc(c.k) + '">' + x + '</button>'; }).join('') + '</div>' : '<p class="empty">이 시즌 카드가 남아 있지 않아요.</p>') + '</div>';
       }).join('');
+      html += modPiece('keepsake', 'award', [d, { redraw: function () { try { if (state.view === 'deck' && state.data) renderDeck(state.data); } catch (e) { } } }]);   // keepsake-v1: 감독이 주는 상 (once a season, for coins)
       html += list || '<div class="card"><p class="empty">아직 보관된 시즌이 없어요. 시즌이 끝나면 그 시즌의 덱 11장과 대표 카드가 여기에 영구 보관돼요.</p></div>';
       html += '<div class="card"><h3>이렇게 쌓여요</h3><ul class="rvx-how"><li><b>시즌 종료</b> 그 시즌 가장 귀한 카드 1장이 대표 카드로 뽑혀요. [대표 카드 바꾸기]로 직접 바꿀 수 있어요</li><li><b>시즌 덱</b> 시즌이 끝날 때의 덱 11장이 함께 보관돼요</li><li><b>결산 연동</b> 시즌 결산 "수상 · 업적 · 카드" 화면에서도 보여요</li><li><b>팀을 옮겨도</b> 같은 세이브 안에서는 그대로 남아요</li></ul></div>';
     } else if (!B.pool.length) {
@@ -17308,6 +17309,7 @@
     if (v6On() && yrs) html += '<div class="segs tr-cabsw"><button type="button" data-trcab="year" class="' + (cabYr ? 'on' : '') + '">📅 시즌별</button><button type="button" data-trcab="all" class="' + (cabYr ? '' : 'on') + '">🏆 진열장</button></div>';   // tr-year-first-v1 (jacob 12-11 '시즌별이 앞으로 가게 그 뒤가 진열장'): 시즌별 first and the default
     html += cabYr ? yrs + cabPlate(d) : trophyCabinet(d, shelves, medals, chances);   // ov-parts-v1b: the 명패 shows under 시즌별 too
     html += cabX(d);   // sh3-v1: 시즌 에디션 패 · 레전드 동상 · 박물관 · 슬립 액자
+    html += modPiece('keepsake', 'frames', [d, { perf: perfAll(d), redraw: function () { try { if (state.view === 'trophy' && state.data) renderTrophy(state.data); } catch (e) { } } }]);   // keepsake-v1: 명경기 액자 (coins buy a framed match on this wall)
     html += safeCard(function () { return memoryShelf(d, medals); }) + safeCard(function () { return seasonStrip(d); });
     if (!v6On()) html += trophyYears(d, shelves, room);
     html += safeCard(function () { return museumCard(d); });
