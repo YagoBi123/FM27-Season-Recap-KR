@@ -19,7 +19,7 @@
 #stBoard[data-ovt=manga][data-ovt] #ovBoard .pn>span{right:6px;bottom:7px}
 #stBoard[data-ovt=manga][data-ovt] #ovBoard :is(.v2 .tx b,.lbh b){font-size:23px;letter-spacing:0;line-height:28px}
 #stBoard[data-ovt=manga][data-ovt] #ovBoard .v2 .tx.w2 b{font-size:19px;line-height:23px}
-#stBoard[data-ovt=manga][data-ovt] #ovBoard .bn b{color:#e6202e;-webkit-text-stroke:5px #111;paint-order:stroke fill;letter-spacing:0}
+#stBoard[data-ovt=manga][data-ovt] #ovBoard .bn b{color:#e6202e!important;-webkit-text-stroke:5px #111;paint-order:stroke fill;letter-spacing:0}
 #stBoard[data-ovt=manga][data-ovt] #ovBoard .gr .tx b{font-size:20px}
 #stBoard[data-ovt=manga][data-ovt] #ovBoard .bn small,#stBoard[data-ovt=manga][data-ovt] #ovBoard .bn.rk small{color:#111}
 #stBoard[data-ovt=manga][data-ovt] #ovBoard .vn b{letter-spacing:0}
