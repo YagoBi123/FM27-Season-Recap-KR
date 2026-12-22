@@ -671,7 +671,7 @@
   var BOARD_KEY = 'yagobi.boardchat.v1', boardValue = '', boardAt = 0;
   // web-host-v1: the web look is the default only where a Yagobi window can draw it. No host (plain browser) = FM look.
   // An old exe has the host but no stage window: if the board was handed to the web for 30 s and the stage window
-  // never once reported alive, fall back to the FM look for this run. A window that was alive once is never failed
+  // never once reported a drawn piece, fall back to the FM look for this run. A window that was alive once is never failed
   // (a hidden WebView2 slows its timers, that is not a missing window).
   var WH = { since: 0, seen: false, fail: false };
   function webHostOk(now) {
@@ -680,7 +680,8 @@
     try {
       if (!WH.seen && boardValue !== '' && localStorage.getItem('yagobi.stage.where') !== 'chat') {
         var at = +localStorage.getItem('yagobi.stage.at');
-        if (at > now - 8000 && at <= now + 2000) WH.seen = true;
+        // web-host-v2: alive is not enough, the stage page must have drawn a piece ('N box · show', st-seen-v1)
+        if (at > now - 8000 && at <= now + 2000 && /^[1-9]\d* box · show/.test(localStorage.getItem('yagobi.stage.dbg') || '')) WH.seen = true;
         else if (!WH.since) WH.since = now;
         else if (now - WH.since > 30000) { WH.fail = true; return false; }
       } else if (boardValue === '') WH.since = 0;
