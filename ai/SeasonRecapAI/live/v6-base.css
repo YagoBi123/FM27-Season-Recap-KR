@@ -1365,3 +1365,5 @@ body.v6 .content main > :is(.view, #sbSlim, #v6alerts, .sbs-bigt) { max-width: n
 
 /* brief-light-v1: 경기 전 한 장(.mp)과 하프타임 창(.ht-pop)은 밝은 테마에서도 어두운 창이라, 안쪽 칸이 밝은 테마 색(흰 바탕)을 받아 흰 글씨가 안 보이던 것 */
 html[data-theme="light"] body.v6 :is(#md-prog .mp,.ht-ov .ht-pop){--bg:#141414;--bg2:#1b1b1b;--panel:#222222;--soft:#282828;--line:#333333;--hair:rgba(255,255,255,.06);--ink:#ebebeb;--muted:#bdbdbd;--faint:#9e9e9e;--ov:255,255,255;--win:#4c916b;--loss:#d3685c;--ok:#65b68c;--warn:#e7b663;--bad:#d3685c;color-scheme:dark}
+/* ltable-pos-light: 밝은 테마 홈 순위표의 7위 아래 순위 숫자가 흰 바탕에 연두색이라 안 읽히던 것 */
+html[data-theme="light"] body.v6 #view-now .ltable td.num.pos{color:var(--muted)!important}
