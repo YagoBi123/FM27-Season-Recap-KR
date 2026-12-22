@@ -255,7 +255,12 @@ namespace SeasonReview
                             bool l = px <= bb.xMin + band, r = px >= bb.xMax - band, b = py >= bb.yMax - band;
                             bool below = py >= bb.yMin + 32f * _scale && py <= bb.yMax - 13f * _scale;
                             Grip? pick = null;
-                            if (py >= bb.yMax - cb && (_rightCorner ? px <= bb.xMin + cb : px >= bb.xMax - cb)) pick = Grip.Corner;
+                            // catch-in-v1 (jacob 12-22, 7 d354ae72: 득점 카드 "접기 ▲" did nothing): children drawn outside the box
+                            //   (the scorer card's 펼친 표 + its 접기 row hang below it) are not the box's edge. A press there
+                            //   was taken as a bottom-edge resize and never reached the row. Only presses inside the box count.
+                            bool inBox = px >= bb.xMin - 1f && px <= bb.xMax + 1f && py >= bb.yMin - 1f && py <= bb.yMax + 1f;
+                            if (!inBox) { }
+                            else if (py >= bb.yMax - cb && (_rightCorner ? px <= bb.xMin + cb : px >= bb.xMax - cb)) pick = Grip.Corner;
                             else if (b) pick = Grip.Bottom;
                             else if ((l || r) && below) pick = l ? Grip.Left : Grip.Right;
                             if (pick is Grip edge)
