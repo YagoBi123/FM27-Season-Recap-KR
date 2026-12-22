@@ -84,8 +84,81 @@
       }).join(''),label('평균 '+Math.round(squad.reduce((v,p)=>v+(+p.sharp),0)/squad.length)+'%')+go('squad@list','선수 목록'),'d-sample d-fit'):'';
     return flow+fit;
   }
+
+  // in-one-v1 (jacob 12-22 "a위주로 조화롭게"): 분석실 › 한눈에 on one screen. Top = one diagnosis sentence, then small boxes that show why:
+  // chances vs results, our rank among the league per number, when and where goals come (FM 골 기록 분석, only when d.stats.hub arrived),
+  // who scores, our players on the league boards, match sharpness by name, the league as dots, the rank line by round.
+  // Only values we really have: everything league-wide comes from the table; nothing is guessed for other clubs (no xG or home/away rank).
+  function overview(d,all,me){
+    const per=(r,k)=>+r[k]/+r.played, fpts=r=>String(r.form||'').slice(-5).split('').reduce((t,x)=>t+(x==='W'?3:x==='D'?1:0),0), N=all.length;
+    const items=[['경기당 득점',r=>per(r,'gf'),1,v=>v.toFixed(2)],['경기당 실점',r=>per(r,'ga'),-1,v=>v.toFixed(2)],['득실차',r=>+r.gd,1,v=>(v>0?'+':'')+v],['승률',r=>+r.won/+r.played,1,v=>Math.round(v*100)+'%'],['최근 5경기',fpts,1,v=>v+'점']]
+      .filter(x=>all.every(r=>Number.isFinite(x[1](r)))).map(([t,f,dir,show])=>({t,rank:1+all.filter(r=>dir*(f(r)-f(me))>0).length,text:show(f(me))}));
+    const tone=r=>r<=Math.ceil(N/3)?'up':r>N-Math.ceil(N/3)?'dn':'mid';
+    const best=items.slice().sort((a,b)=>a.rank-b.rank)[0], worst=items.slice().sort((a,b)=>b.rank-a.rank)[0];
+    const say=!best?'':best.rank===worst.rank?`모든 숫자가 리그 ${best.rank}위 언저리예요.`:
+      (tone(best.rank)==='up'&&tone(worst.rank)==='up'?'모든 숫자가 리그 상위권이에요. ':tone(best.rank)==='dn'&&tone(worst.rank)==='dn'?'모든 숫자가 리그 하위권이에요. ':'')+`가장 좋은 건 ${best.t} 리그 ${best.rank}위, 가장 처지는 건 ${worst.t} 리그 ${worst.rank}위예요.`;
+    const chips=[best,worst].filter((x,i,a)=>x&&a.indexOf(x)===i).map(x=>`<div class="d-o${tone(x.rank)}"><small>${x===best?'가장 좋은 것':'가장 처지는 것'}</small><b>${e(x.t)} ${x.rank}위</b><small>${e(x.text)}</small></div>`).join('');
+    const hero=`<section class="d-ohero"><header><b>이번 시즌 한 줄 진단</b>${label([d.season,d.division,me.pos+'위',me.points+'점'].filter(Boolean).join(' · '))}${go('lab','데이터 랩')}</header><div><p>${say}</p>${chips}</div></section>`;
+    // rank line by round (B)
+    const rounds=list(d.chart&&d.chart.rounds).filter(r=>ok(r.pos)&&+r.pos>0);
+    let line='';
+    if(rounds.length>=4){
+      const W=440,H=112,X=i=>28+i*(W-44)/(rounds.length-1),Yp=p=>12+(p-1)/Math.max(1,N-1)*(H-34), hi=rounds.reduce((a,r)=>+r.pos<+a.pos?r:a), last=rounds[rounds.length-1];
+      const marks=[1,Math.round(N/2),N].map(p=>`<line x1="28" x2="${W-14}" y1="${Yp(p)}" y2="${Yp(p)}"/><text x="22" y="${Yp(p)+4}" text-anchor="end">${p}</text>`).join('');
+      line=panel('순위 흐름',label('라운드마다 리그 순위'),`<svg class="d-osvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="라운드별 순위">${marks}<polyline points="${rounds.map((r,i)=>X(i).toFixed(0)+','+Yp(+r.pos).toFixed(0)).join(' ')}"/><circle class="hi" cx="${X(rounds.indexOf(hi))}" cy="${Yp(+hi.pos)}" r="5"/><circle class="now" cx="${X(rounds.length-1)}" cy="${Yp(+last.pos)}" r="6"/><text x="28" y="${H-3}">1라운드</text><text x="${W-14}" y="${H-3}" text-anchor="end">${e(last.round||rounds.length)}라운드</text></svg>`,
+        label('최고 '+hi.pos+'위 ('+(hi.round||rounds.indexOf(hi)+1)+'라운드) · 지금 '+last.pos+'위')+go('trend','시즌 흐름'),'d-o');
+    }
+    // chances and results (A)
+    const reports=Y.mcSeason(d).filter(r=>!r.live && r.done!==false && count(r.hs) && count(r.as) && (!d.gameDate || r.date<=d.gameDate)).sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,5);
+    const games=reports.map(r=>{const h=r.mineHome==null?r.home===d.club:r.mineHome;return {date:r.date,team:h?r.away:r.home,home:h,gf:h?+r.hs:+r.as,ga:h?+r.as:+r.hs,x:val((h?r.hStats:r.aStats)?.ExpectedGoals),y:val((h?r.aStats:r.hStats)?.ExpectedGoals)};});
+    const rows5=games.length?games:results(d).slice(0,5).map(g=>({date:g.date,team:g.opp,home:g.home,gf:+g.gf,ga:+g.ga,x:null,y:null}));
+    const mx=Math.max(.01,...rows5.flatMap(g=>[g.x||0,g.y||0])), hasX=rows5.some(g=>g.x!=null||g.y!=null);
+    const res=g=>g.gf>g.ga?['W','승']:g.gf<g.ga?['L','패']:['D','무'];
+    const xg=panel('최근 경기 · 기회와 결과',hasX?'<span class="d-key">만든 기회　<em>내준 기회</em></span>':label('결과'),rows5.length?rows5.map(g=>`<div class="d-oxg"><span>${e(String(g.date).slice(5,10).replace('-','.'))}</span>${label(g.team)}<span>${g.home==null?'':g.home?'홈':'원정'}</span><i class="d-${res(g)[0]}">${res(g)[1]}</i><b>${g.gf} – ${g.ga}</b>${hasX?`<span class="d-o2"><span><b>${g.x==null?'—':g.x.toFixed(2)}</b><i style="width:${pct(g.x,mx)}%"></i></span><span class="a"><b>${g.y==null?'—':g.y.toFixed(2)}</b><i style="width:${pct(g.y,mx)}%"></i></span></span>`:''}</div>`).join(''):hint('기록된 경기 없음'),
+      label(hasX?'기회 = 기대 득점(xG) · 야고비가 본 경기':'기대 득점 기록 대기')+go('trend','시즌 흐름'),'d-o');
+    // our rank among the league, one lane per number (C)
+    const lanes=panel('리그 '+N+'팀 중 우리 자리',label('동그라미가 우리'),items.map(x=>`<div class="d-olane d-o${tone(x.rank)}"><b>${e(x.t)}</b><span>${e(x.text)}</span><span class="d-otrk"><i style="left:${((x.rank-1)/Math.max(1,N-1)*100).toFixed(1)}%">${x.rank}</i></span><strong>${x.rank}위</strong></div>`).join(''),label('순위표로 계산')+go('records','팀 기록'),'d-o');
+    // league as dots (C)
+    const P=all.map(r=>({x:per(r,'gf'),y:per(r,'ga'),mine:r.mine,team:r.team})), xs=P.map(p=>p.x), ys=P.map(p=>p.y), ax=xs.reduce((a,b)=>a+b,0)/N, ay=ys.reduce((a,b)=>a+b,0)/N;
+    const x0=Math.min(...xs)-.08,x1=Math.max(...xs)+.08,y0=Math.min(...ys)-.08,y1=Math.max(...ys)+.08, SX=v=>34+(v-x0)/(x1-x0)*392, SY=v=>10+(v-y0)/(y1-y0)*150, mp=P.find(p=>p.mine);
+    const dots=panel('리그 속 우리 위치',label('점 하나가 한 팀'),`<svg class="d-osvg d-odots" viewBox="0 0 440 190" role="img" aria-label="경기당 득점과 실점으로 본 리그 ${N}팀"><rect class="good" x="${SX(ax)}" y="10" width="${426-SX(ax)}" height="${SY(ay)-10}"/><line x1="${SX(ax)}" x2="${SX(ax)}" y1="10" y2="160"/><line x1="34" x2="426" y1="${SY(ay)}" y2="${SY(ay)}"/>${P.filter(p=>!p.mine).map(p=>`<circle cx="${SX(p.x).toFixed(0)}" cy="${SY(p.y).toFixed(0)}" r="5"><title>${e(p.team)} · 득점 ${p.x.toFixed(2)} · 실점 ${p.y.toFixed(2)}</title></circle>`).join('')}<circle class="now" cx="${SX(mp.x).toFixed(0)}" cy="${SY(mp.y).toFixed(0)}" r="8"/><text class="me" x="${SX(mp.x)+(SX(mp.x)>360?-12:12)}" y="${SY(mp.y)+4}" ${SX(mp.x)>360?'text-anchor="end"':''}>우리</text><text x="424" y="22" text-anchor="end" class="gt">많이 넣고 적게 내줌</text><text x="230" y="184" text-anchor="middle">경기당 득점 →</text><text x="12" y="85" text-anchor="middle" transform="rotate(-90 12 85)">← 경기당 실점 적음</text></svg>`,
+      label('득점은 평균보다 '+(mp.x>=ax?'많고':'적고')+' 실점은 평균보다 '+(mp.y<=ay?'적어요':'많아요')),'d-o');
+    // when and where the goals come: FM 골 기록 분석 (dh-goal-v1), shown only when it arrived
+    const hub=d.stats&&d.stats.hub&&(!d.stats.club||!d.club||d.stats.club===d.club)?d.stats.hub:null, F=hub&&hub.f, A=hub&&hub.a;
+    let when='',where='';
+    if(F&&A&&Array.isArray(F.t)&&F.t.length===7&&Array.isArray(A.t)&&A.t.length===7){
+      const bands=['1-15','16-30','31-45','46-60','61-75','76-90','90+'], m=Math.max(1,...F.t,...A.t), fi=F.t.indexOf(Math.max(...F.t)), ai=A.t.indexOf(Math.max(...A.t));
+      when=panel('골이 나는 시간',label('위 = 넣은 골 · 아래 = 내준 골'),`<svg class="d-osvg d-otime" viewBox="0 0 440 200" role="img" aria-label="15분 단위 득점과 실점">${bands.map((t,i)=>{const x=i*62+10,hf=F.t[i]/m*74,ha=A.t[i]/m*74;return `<rect class="f${i===fi?' top':''}" x="${x}" y="${92-hf}" width="44" height="${hf}" rx="3"/><text class="n" x="${x+22}" y="${88-hf}" text-anchor="middle">${F.t[i]}</text><rect class="a${i===ai?' top':''}" x="${x}" y="94" width="44" height="${ha}" rx="3"/><text class="n" x="${x+22}" y="${108+ha}" text-anchor="middle">${A.t[i]}</text><text x="${x+22}" y="196" text-anchor="middle">${t}</text>`;}).join('')}<line x1="0" x2="440" y1="93" y2="93"/></svg>`,
+        label('많이 넣는 때 '+bands[fi]+'분 · 많이 내주는 때 '+bands[ai]+'분'),'d-o');
+    }
+    if(F&&Array.isArray(F.z)&&F.z.length===13){
+      const z=F.z, Z=[['골문 앞',z[0],170,26,100,44],['박스 가운데',z[1],150,74,140,58],['박스 왼쪽',z[2]+z[4],68,36,78,96],['박스 오른쪽',z[3]+z[5],294,36,78,96],['박스 밖 가운데',z[6]+z[7]+z[8],150,138,140,46],['먼 왼쪽',z[9]+z[11],18,138,124,46],['먼 오른쪽',z[10]+z[12],298,138,124,46]], m=Math.max(1,...Z.map(q=>q[1])), tot=Z.reduce((n,q)=>n+q[1],0), topZ=Z.slice().sort((a,b)=>b[1]-a[1])[0];
+      where=panel('골을 넣는 자리',label('FM 골 기록 분석'),`<svg class="d-osvg d-opitch" viewBox="0 0 440 196" role="img" aria-label="골이 나온 슈팅 위치"><rect class="grass" x="4" y="4" width="432" height="188" rx="6"/><rect class="ln" x="60" y="4" width="320" height="132"/><rect class="ln" x="150" y="4" width="140" height="46"/><rect class="post" x="190" y="0" width="60" height="5"/>${Z.map(q=>`<rect class="z" x="${q[2]}" y="${q[3]}" width="${q[4]}" height="${q[5]}" rx="5" style="fill-opacity:${(q[1]?.15+.75*q[1]/m:.04).toFixed(2)}"/><text class="n" x="${q[2]+q[4]/2}" y="${q[3]+q[5]/2+2}" text-anchor="middle">${q[1]}</text><text class="t" x="${q[2]+q[4]/2}" y="${q[3]+q[5]/2+15}" text-anchor="middle">${q[0]}</text>`).join('')}</svg>`,
+        label(tot?tot+'골 중 '+topZ[1]+'골이 '+topZ[0]+(F.n?' · FM이 센 '+F.n+'경기':''):'골 기록 대기'),'d-o');
+    }
+    // who scores (A)
+    const top=totals(d).slice(0,5), teamGoals=list(d.squad).reduce((n,p)=>n+(count(p.goals)?+p.goals:0),0), tg=list(d.squad).filter(p=>count(p.goals)).sort((a,b)=>b.goals-a.goals)[0];
+    const who=panel('골은 누가 넣나','<span class="d-key">득점　<strong>도움</strong></span>',top.length?top.map(p=>`<div class="d-owho" data-pid="${e(p.name)}" ${p.id?'data-puid="'+e(p.id)+'"':''}><button type="button" aria-label="${e(p.name)} 선수 정보">${name(p)}</button>${bar(p.goals,top[0].sum,p.assists)}<span><b>${e(p.goals)}</b>골 ${e(p.assists)}도움</span></div>`).join(''):hint('공격 기록 대기'),
+      label(tg&&teamGoals>=5&&+tg.goals/teamGoals>=.3?tg.name+' 한 명이 팀 골의 '+Math.round(tg.goals/teamGoals*100)+'%':d.club+' · 전체 대회')+go('stats','선수 지표'),'d-o');
+    // our players on the league boards (A)
+    const mineRows=categories(d).map(c=>{const i=list(c.rows).findIndex(r=>r.mine);return i<0?null:{t:c.title,r:c.rows[i],rank:i+1};}).filter(Boolean).sort((a,b)=>a.rank-b.rank).slice(0,5);
+    const cats=categories(d), lead=cats.find(x=>x.title==='평균 평점')||cats[0], l1=lead&&list(lead.rows)[0];
+    const ownTop=cats.length?'':[['득점','goals',v=>v+'골'],['도움','assists',v=>v+'개'],['평점','rating',v=>(+v).toFixed(2)]].map(([t,k,show])=>{const b=list(d.squad).filter(p=>p.name&&+p[k]>0&&(k!=='rating'||+p.apps>=3)).sort((x,y)=>+y[k]-+x[k])[0];return b?`<div class="d-otop"><span>${t}</span>${label(b.name)}<span>${e(show(b[k]))}</span><b>팀 1위</b></div>`:'';}).join('');
+    const lg=panel('리그 TOP 속 우리 선수',label(cats.length?'부문별 리그 순위':'리그 기록 오기 전'),mineRows.length?mineRows.map(x=>`<div class="d-otop"><span>${e(x.t)}</span>${label(x.r.name)}<span>${e(x.r.text??x.r.value)}</span><b class="${x.rank<=3?'d-up':''}">리그 ${x.rank}위</b></div>`).join(''):ownTop||hint(cats.length?'리그 상위권 표에 든 우리 선수가 아직 없어요.':'현재 구단의 리그 기록을 아직 읽지 못했습니다.'),
+      label(l1?lead.title+' 리그 1위 '+l1.name+' '+(l1.text??l1.value):'')+go('leaders','리그 TOP'),'d-o');
+    // sharpness by name (A)
+    const sq=list(d.squad).filter(p=>p.name && ok(p.sharp) && +p.sharp>=0 && +p.sharp<=100).sort((a,b)=>+a.sharp-+b.sharp);
+    let sharp='';
+    if(sq.length){
+      const n=(a,b)=>sq.filter(p=>+p.sharp>=a&&+p.sharp<b).length, hi=n(90,101), mid=n(70,90), lo=n(0,70), low=sq.filter(p=>+p.sharp<70).slice(0,4), show=low.length?low:sq.slice(0,3);
+      sharp=panel('경기 감각',label(sq.length+'명 · 평균 '+Math.round(sq.reduce((v,p)=>v+(+p.sharp),0)/sq.length)+'%'),`<div class="d-osplit"><i style="flex:${hi}"></i><i style="flex:${mid}"></i><i style="flex:${lo}"></i></div><p class="d-onote">90% 이상 ${hi}명 · 70~90% ${mid}명 · <b>70% 아래 ${lo}명</b></p>`+show.map(p=>`<div class="d-owho d-oshp" data-pid="${e(p.name)}" ${p.id?'data-puid="'+e(p.id)+'"':''}><button type="button" aria-label="${e(p.name)} 선수 정보">${name(p)}</button>${bar(+p.sharp,100)}<span><b>${Math.round(+p.sharp)}%</b></span></div>`).join(''),
+        label(low.length?'감각이 낮은 순서':'70% 아래는 없어요 · 가장 낮은 3명')+go('squad@list','선수 목록'),'d-o');
+    }
+    return `<div class="d-otop2${line?'':' one'}">${hero}${line}</div><div class="d-ogrid">${xg+lanes+when+where+who+lg+sharp+dots}</div>`;
+  }
   function insights(d){
     const all=d._tableOld?[]:list(d.table).filter(r=>r.team), me=all.find(r=>r.mine), up=all.filter(r=>/^(up|champion)$/.test(r.zone)).at(-1);
+    if(me && all.length>=6 && !Y.preLeague(d) && all.every(r=>ok(r.played)&&+r.played>0&&ok(r.gf)&&ok(r.ga)&&ok(r.points)))return overview(d,all,me);
     const race=all.slice(0,6);
     if(me && !race.includes(me))race[5]=me;
     const values=race.filter(r=>ok(r.points)).map(r=>+r.points), low=Math.min(...values), high=Math.max(...values);
