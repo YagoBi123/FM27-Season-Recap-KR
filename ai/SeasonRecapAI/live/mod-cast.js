@@ -1,6 +1,6 @@
 // cast-desk-v1 (jacob 12-22 14:46–14:49 KST 시안 'A 중계석' · "상대선수대신 리그순위표" · 아래 자리 = 상대 눈여겨볼 선수):
 // 매치센터 › 경기 중, 배치 '중계석'. One screen without scrolling at 2203×1390: the big board keeps its place, its two flanks
-// carry 승리 확률 and 이대로 끝나면; under it a match-long event line, a six-number strip, then three columns —
+// carry 경기 전 순위 and 이대로 끝나면; under it a match-long event line, a six-number strip, then three columns —
 // 우리 선수 (pitch · list · 교체 체크) | 경기 흐름 · 타임라인 · 최근 10분 | 순위표 탭 · 상대 눈여겨볼 선수.
 // Nothing new is read from FM and nothing runs on a timer: every piece is drawn from the match data the desk already has,
 // inside the desk's own render. The first minutes (no numbers yet) show what is known before kick-off instead of empty boxes.
@@ -85,8 +85,6 @@
     + '.cst-fk h4{margin:0!important;font-size:13px!important;font-weight:800;color:rgba(238,242,248,.66)}'
     + '.cst-fk .big{font-size:26px;font-weight:900;letter-spacing:-.6px;line-height:30px;white-space:nowrap}.cst-fk .big em{font-style:normal;font-size:14px;margin-left:6px}.cst-fk .big em.up{color:#5fd39c}.cst-fk .big em.dn{color:#ff8e7e}'
     + '.cst-fk p{margin:0;font-size:12.5px;line-height:18px;color:rgba(238,242,248,.66);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cst-fk p b{color:var(--ink,#eee)}'
-    + '.cst-wp{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px}.cst-wp i{display:block;min-width:2px}.cst-wp .w{background:var(--club-acc,var(--acc,#e7ae52))}.cst-wp .d{background:#666}.cst-wp .l{background:#7f9bc0}'
-    + '.cst-wpt{display:flex;justify-content:space-between;font-size:12px;font-weight:800}.cst-wpt .l{color:#a9c0df}.cst-wpt .d{color:#999}'
     /* right column: the desk's own tab row and table sit in our column (이대로 끝나면 is on the board's right flank, so its line under the title goes) */
     + '.cst .cst-col .gr-top,.cst .cst-col .gr-leg{display:none}.cst .cst-col .gm-race.full .gm-rr{min-height:0;height:22px}.cst .cst-col .gm-race.full .gm-rr.gr-hd{height:22px}'
     + '.cst-col .dk-ltab{margin:0}.cst-col>.dk-card{margin:0}'
@@ -258,17 +256,17 @@
     var m = P.m, opp = P.mh ? m.away : m.home, me = tableRow(P, true), th = tableRow(P, false), c = [];
     var nx = (P.d.next || []).filter(function (x) { return x && x.opp && (x.opp === opp || String(opp).indexOf(x.opp) === 0 || String(x.opp).indexOf(opp) === 0); })[0], mt = nx && nx.meetings && nx.meetings[0];
     if (mt) c.push('<div><label>직전 맞대결</label><b>' + (mt.gf | 0) + '<i>–</i>' + (mt.ga | 0) + ' ' + (mt.res === 'W' ? '승' : mt.res === 'L' ? '패' : '무') + '</b><small>' + esc(String(mt.date || '').replace(/-/g, '.')) + (mt.home != null ? ' · ' + (mt.home ? '홈' : '원정') : '') + '</small></div>');
-    if (O) try { var p0 = Y.winAt(O.R, 0, 0, 0, 0, 0, null, null); if (p0 && p0.length === 3 && !isNaN(p0[0])) O = { w: p0[0], d: p0[1], l: p0[2], R: O.R }; } catch (e) { }   // pre-odds-v1: before the match means 0-0 at 0', not the odds now
-    if (O) c.push('<div><label>경기 전 예상 (우리 : 상대)</label><b><span class="u">' + O.R[0].toFixed(1) + '</span><i>:</i><span class="o">' + O.R[1].toFixed(1) + '</span></b><small>승 ' + Math.round(O.w * 100) + '% · 무 ' + Math.round(O.d * 100) + '% · 패 ' + Math.round(O.l * 100) + '%</small></div>');
     if (th && +th.played > 0) c.push('<div><label>상대 ' + esc(opp || '') + '</label><b>' + (th.pos != null ? th.pos + '위' : '–') + '</b><small>경기당 ' + ((+th.gf || 0) / +th.played).toFixed(1) + '골 · 실점 ' + ((+th.ga || 0) / +th.played).toFixed(1) + (th.form ? ' · ' + esc(String(th.form).slice(-5).replace(/W/g, '승').replace(/D/g, '무').replace(/L/g, '패')) : '') + '</small></div>');
     if (me && +me.played > 0) c.push('<div><label>우리 팀</label><b>' + (me.pos != null ? me.pos + '위' : '–') + ' · ' + (me.points | 0) + '점</b><small>경기당 ' + ((+me.gf || 0) / +me.played).toFixed(1) + '골 · 실점 ' + ((+me.ga || 0) / +me.played).toFixed(1) + (me.form ? ' · ' + esc(String(me.form).slice(-5).replace(/W/g, '승').replace(/D/g, '무').replace(/L/g, '패')) : '') + '</small></div>');
     return c.length ? '<div class="cst-t4 two">' + c.join('') + '</div>' : '';
   }
-  function flankL(P, O) {
-    if (!O) return '';
-    var cap = function (v) { return Math.max(1, Math.min(98, Math.round(v * 100))); }, w = cap(O.w), l = cap(O.l), dr = Math.max(1, 100 - w - l);   // never 100% while the ball is rolling
-    return '<div class="cst-fk"><h4>승리 확률</h4><div class="big">' + w + '%<em>우리</em></div><div class="cst-wp"><i class="w" style="flex:' + Math.max(1, w) + '"></i><i class="d" style="flex:' + Math.max(1, dr) + '"></i><i class="l" style="flex:' + Math.max(1, l) + '"></i></div>'
-      + '<div class="cst-wpt"><span>승 ' + w + '</span><span class="d">무 ' + dr + '</span><span class="l">패 ' + l + '</span></div><p>점수 · 남은 시간 · xG · 퇴장으로 계산</p></div>';
+  // wp-off-cast-v1 (jacob 12-08 '승리 확률 out everywhere', again 12-22 '예상말고'): no win % beside the score. The left side shows where we stand
+  // in the table before this match, the right side where we would stand if it ended now.
+  function flankL(P) {
+    var me = tableRow(P, true); if (!me || me.pos == null || !(+me.played > 0)) return '';
+    var gd = (+me.gf || 0) - (+me.ga || 0), fm = me.form ? String(me.form).replace(/[^WDL]/gi, '').toUpperCase().slice(-5).replace(/W/g, '승').replace(/D/g, '무').replace(/L/g, '패') : '';
+    return '<div class="cst-fk"><h4>경기 전 순위</h4><div class="big">' + me.pos + '위<em>' + (me.points | 0) + '점</em></div>'
+      + '<p>' + (+me.played | 0) + '경기 · 득실 <b>' + (gd > 0 ? '+' : '') + gd + '</b></p>' + (fm ? '<p>최근 <b>' + esc(fm) + '</b></p>' : '') + '</div>';
   }
   function flankR(P) {
     var pj = null; try { var m = P.m; pj = Y.liveProj ? Y.liveProj(P.d, m, +(P.mh ? m.hs : m['as']) || 0, +(P.mh ? m['as'] : m.hs) || 0) : null; } catch (e) { pj = null; }
