@@ -690,7 +690,7 @@
     const ms = many(box,'.fjp-x > span').map(label).filter(Boolean);
     box.replaceChildren(rows);
     box.title = tip;
-    return card('Watch','오늘 주목할 선수 · MOM 픽',tip.includes('지금까지') ? tip.split(' · ').pop() : '',box,foot(ms.join(' · ')));
+    return card('주목','오늘 주목할 선수 · MOM 픽',tip.includes('지금까지') ? tip.split(' · ').pop() : '',box,foot(ms.join(' · ')));
   }
   function stories(src, folds) {
     const block = one(src,'.stx-dir');
@@ -705,7 +705,7 @@
       if (text(v)) (i ? folds.coach : folds.tomorrow).append(v);
     });
     many(block,':scope > :not(.stx-hd,.stx-rows,.stx-vo)').forEach(n => folds.tomorrow.append(n));
-    return card('Story','오늘의 줄거리','',...rows);
+    return card('줄거리','오늘의 줄거리','',...rows);
   }
   function runIn(src,folds) {
     const games = many(src,'.hx-fx > div').slice(0,5);
@@ -719,7 +719,7 @@
       if (when && who && chance) game.replaceChildren(node('b','',text(when)),text(who),node('small','',text(chance)));
       bar.append(game);
     });
-    return card('Run-in','앞으로 ' + games.length + '경기','상대와 경기 일정',
+    return card('남은 일정','앞으로 ' + games.length + '경기','상대와 경기 일정',
       bar,foot(text(one(src,'.hx-cap span')),...actions));
   }
   const titles = {readiness:'출전 점검 · 경기 감각',xi:'선발 비교 · 설명',odds:'확률 자세히',map:'지난 맞대결 상대 지도',

@@ -256,7 +256,7 @@ const date = day(g.date), opp = clean(g.opp);
     const filter = starters.length > 0 && starters.length < all.length
       ? '<button type="button" class="yu5-fcut" title="시즌 출전 시간 450분 이상인 선수만 보기" aria-pressed="' + active + '">450분 이상</button>' : '';
     return '<details class="card yu5-form yu5-pro"' + (collapsed ? '' : ' open') + '><summary>' +
-      proHead('Squad form','최근 ' + recent.length + '경기 폼',key + '<span class="yu5-fop"></span>') + '</summary>' +
+      proHead('선수단 폼','최근 ' + recent.length + '경기 폼',key + '<span class="yu5-fop"></span>') + '</summary>' +
       '<div class="yu5-fmeta">' + filter + '<span>선수　<b>' + list.length + '명</b></span>' +
       (base == null ? '' : '<span>시즌 평균 평점　<b>' + base.toFixed(2) + '</b>' + (refs.length < list.length ? ' (' + refs.length + '명)' : '') + '</span>') +
       '<span>이전 → 최근　·　H 홈　A 원정</span></div>' +
@@ -398,7 +398,7 @@ const date = day(g.date), opp = clean(g.opp);
       sample += ' · 리그 승점 ' + pts + ' / ' + (3 * leagueGames);
     } else summary = proStat('최근 공식전', past.length + '경기') + proStat('득실차', (gf > ga ? '+' : '') + (gf - ga));
     return '<section class="card yu5-matches yu5-pro" aria-label="일정과 결과">'
-      + proHead('Match centre', '일정과 결과', summary)
+      + proHead('경기', '일정과 결과', summary)
       + strip('최근 결과', record, past.every(g => g.home != null) ? '왼쪽 홈　/　오른쪽 원정' : '장소 미정은 우리 팀 점수 먼저', results, 'past')
       + (next.length ? strip('다음 ' + next.length + '경기 난이도', '상대 순위와 홈·원정 반영', axis, upcoming, 'next')
         : empty('다음 경기 일정이 아직 없어요.'))
@@ -458,7 +458,7 @@ const date = day(g.date), opp = clean(g.opp);
     const avg = mean(recent), hasSeason = p.rating > 0 && p.rating <= 10;
     const ref = hasSeason ? +p.rating : mean(points), refName = hasSeason ? '시즌 평균' : '기록 평균';
     const kpi = proStat('최근 평균', avg.toFixed(2)) + (hasSeason ? proDelta(avg - ref, 2) : '');
-    const heading = proHead('PLAYER FORM', '최근 ' + recent.length + '경기 평점', kpi);
+    const heading = proHead('선수 폼', '최근 ' + recent.length + '경기 평점', kpi);
     const chips = recent.map(t => '<span title="' + t.tip + '" aria-label="' + t.tip + '"><b class="' + tone(t.r) + '">'
       + displayRating(t.r) + '</b><small>' + t.code + '</small></span>').join('');
     // Include the FM reference off the recorded range. Even a flat series needs a non-zero axis.
@@ -555,7 +555,7 @@ const date = day(g.date), opp = clean(g.opp);
     if (!bars.length) return '';
     const key = '<span class="yu5-p-legend"><i></i>비교군 평균</span><span class="yu5-p-vs">평균 대비</span>';
     const foot = 'FM 선수 통계 · ' + (gk ? '골키퍼' : '필드 선수') + ' 90분 이상';
-    return '<div class="yu5-p-ranks">' + proHead('SQUAD RANKING', '팀 안 순위', key) + bars.join('')
+    return '<div class="yu5-p-ranks">' + proHead('순위', '팀 안 순위', key) + bars.join('')
       + proFoot(foot, gates.size ? esc([...gates].join(' · ')) : '높을수록 상위') + '</div>';
   }
 
@@ -716,7 +716,7 @@ const date = day(g.date), opp = clean(g.opp);
       return '<div class="yu5-trrow"' + attrs + '><span title="' + esc(p.name || '') + '"><small>' + esc(fmtPos642(p.pos) || '') + '</small>' +
         esc(p.name || '–') + '</span><b>' + p.cond + '%</b>' + proDelta(p.cond - c, 1, '%p') + '<b>' + p.sharp + '%</b></div>';
     }).join('');
-    return '<section class="yu5-trpanel yu5-trready">' + proHead('Squad readiness', '선수단 상태', '<small>n=' + count + '</small>') +
+    return '<section class="yu5-trpanel yu5-trready">' + proHead('준비 상태', '선수단 상태', '<small>n=' + count + '</small>') +
       '<div class="yu5-travgs">' + proStat('평균 체력', c.toFixed(1) + '%') + proStat('평균 경기 감각', s.toFixed(1) + '%') + '</div>' +
       '<svg class="yu5-trscatter" role="img" aria-label="체력과 경기 감각 분포 · 점선은 선수단 평균" viewBox="0 0 320 140">' + graph +
       '<g class="yu5-trtags">' + tags.map(t => t.text).join('') + '</g></svg>' +
@@ -795,7 +795,7 @@ const date = day(g.date), opp = clean(g.opp);
     const readiness = trReadiness(d);
     return '<div class="yu5-training yu5-pro"><div class="yu5-trpair' + (readiness ? '' : ' yu5-trsolo') + '">' +
       '<section class="yu5-trpanel yu5-trload">' +
-      proHead('Weekly training load', '이번 주 훈련 강도', proStat('주간 평균', avg) + proStat('경기', games + '회')) + key +
+      proHead('훈련 강도', '이번 주 훈련 강도', proStat('주간 평균', avg) + proStat('경기', games + '회')) + key +
       '<div class="yu5-trchart">' + axes + strip + '</div>' +
       '<div class="yu5-trnote"><b>주간 구성</b>훈련·준비 ' + (7 - games - rests) + '일　경기 ' + games + '일　완전 휴식 ' + rests + '일</div>' +
       proFoot(source + ' · 7일 · 경기일 100 기준 상대 강도 추정', 'H 홈　A 원정') +
@@ -929,7 +929,7 @@ const date = day(g.date), opp = clean(g.opp);
     #view-ach .gl-row:has(.yu5-ach) .ach-sum>h3{flex-wrap:wrap;row-gap:3px;height:auto}
     #view-ach .gl-row:has(.yu5-ach) .ach-sum>h3>small{flex:1 1 100%;text-align:left!important;overflow:visible!important;white-space:normal!important;text-overflow:clip!important}
     #view-ach .glcard:has(.yu5-ach)>h2{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px;position:relative;min-height:53px;padding:18px 0 10px 16px;margin:0 0 12px;border-bottom:1px solid var(--hair,var(--line));font-size:18px;font-weight:800;line-height:1.35}
-    #view-ach .glcard:has(.yu5-ach)>h2::before{content:"SEASON OBJECTIVES";display:block;position:absolute;left:16px;top:0;font-family:inherit;font-size:11px;font-weight:800;line-height:1.2;letter-spacing:.14em;color:var(--acc-t,var(--acc));width:auto;height:auto;background:none}
+    #view-ach .glcard:has(.yu5-ach)>h2::before{content:"시즌 목표";display:block;position:absolute;left:16px;top:0;font-family:inherit;font-size:11px;font-weight:800;line-height:1.2;letter-spacing:.14em;color:var(--acc-t,var(--acc));width:auto;height:auto;background:none}
     #view-ach .glcard:has(.yu5-ach)>h2::after{content:"";position:absolute;left:0;top:1px;bottom:11px;width:3px;background:var(--acc)}
     #view-ach .glcard:has(.yu5-ach)>h2 small{font-size:11px;font-weight:600;color:var(--muted);white-space:normal;text-align:right;overflow:visible;font-variant-numeric:tabular-nums}
     #view-ach .glcard:has(.yu5-ach)>.gl-sc{gap:4px 0;margin:0 0 12px}

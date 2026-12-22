@@ -187,7 +187,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
         return '<div class="lr-check"><span>' + esc(fmtPos642(p.pos)) + '</span>' + name(p) +
           '<span>' + esc(metric) + '</span><span>' + esc(extra) + '</span></div>';
       }
-      const checks = card('TEAM SHEET', '오늘의 점검', '선수단 ' + roster.length + '명',
+      const checks = card('오늘 명단', '오늘의 점검', '선수단 ' + roster.length + '명',
         band('부상 표시', hurt.length + '명', 'lr-injury') +
         (hurt.slice(0, 2).map(p => check(p, true)).join('') || empty('부상 표시가 없습니다.')) +
         band('가장 먼저 끝나는 계약', due.length ? due[0].contract.replace(/-/g, '.') + ' · ' + due.length + '명' : '–', 'lr-expiry') +
@@ -209,7 +209,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
         return '<div class="lr-points"><span>' + (i + 1) + '</span>' + name(p) + bar +
           '<span>' + fmt(p.goals) + '</span><span>' + fmt(p.assists) + '</span><b>' + fmt(ga(p)) + '</b></div>';
       }).join('');
-      const leaders = card('PLAYER INDEX', '공격 포인트', '전체 대회',
+      const leaders = card('선수 순위', '공격 포인트', '전체 대회',
         best ? header + scores : empty(scoring.length ? '아직 골과 도움이 없습니다.' : '골과 도움 기록을 기다리고 있습니다.'),
         scoring.length ? '선수단 평균 ' + fmt(avg,2) + '개 · 동률 시 득점순' : '골과 도움이 모두 확인된 선수 기준');
 
@@ -228,7 +228,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       const distribution = bins.map((n,i) => '<div class="lr-min lr-min-' + i + '"><span>' + labels[i] +
         '</span><span class="lr-dots" aria-hidden="true">' + (dots ? '<i></i>'.repeat(n) : '') +
         '</span><b>' + n + '명</b></div>').join('');
-      const minutes = card('SQUAD MINUTES', '출전 시간 분포', '전체 대회',
+      const minutes = card('출전 시간', '출전 시간 분포', '전체 대회',
         known ? band(unknown ? '기록 확인' : '시즌 누적', summary) + distribution : empty('출전 시간 기록을 기다리고 있습니다.'),
         [dots ? '점 1개당 1명' : '', known ? '450분 미만 ' + (bins[2] + bins[3]) + '명' : '',
           unknown ? '미상 ' + unknown + '명' : ''].filter(Boolean).join(' · '));
@@ -1183,7 +1183,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       left += '<div class="gx2-note"><span>' + medianLine + metric.code + ' 중앙값 ' + fmt(center,2) + '</span>' +
         '<details class="gx2-help"><summary>' + metric.expected + ' 뜻 보기</summary><p>' + metric.help + '</p></details></div>' +
         foot('FM 선수 기록 · 시즌 합계 · 필드 선수 180분 이상', '공식전 전체');
-      var right = cap('SQUAD MAP','선수별 분포','n = ' + fmt(all.length)) +
+      var right = cap('선수 지도','선수별 분포','n = ' + fmt(all.length)) +
         '<div class="gx2-title"><span class="gx2-key"><i class="gx2-g"></i>차이 1' + metric.unit + ' 이상</span><span class="gx2-key"><i class="gx2-eq"></i>' +
         metric.unit + ' = ' + metric.code + '</span></div>' + plot(all, metric) +
         '<div class="gx7-kpis gx2-summary">' + stat('기대 초과',fmt(above)+'명','gx7-acc') + stat('기대 미만',fmt(below)+'명') + stat('차이 중앙값',signed(balance)) + '</div>' +
@@ -1413,9 +1413,9 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       var notice = meta.low && meta.low.length ? '<div class="gr-note"><b class="gx7-acc">' + basis + ' 중 경기 감각 70% 미만 ' +
         meta.low.length + '명</b>　' + meta.low.map(function (p) { return esc(p.n) + ' ' + pct(value(p.v)); }).join(' · ') + '</div>' : '';
       var label = (count ? '결장 표시 ' + count + '명　' : '') + (issues.length > count ? '확인 ' + (issues.length-count) + '명' : '');
-      var report = '<div class="gx7-box">' + cap('AVAILABILITY','출전 점검','<b class="' + (count ? 'gx7-down' : 'gx7-acc') + '">' + label + '</b>') +
+      var report = '<div class="gx7-box">' + cap('출전 가능','출전 점검','<b class="' + (count ? 'gx7-down' : 'gx7-acc') + '">' + label + '</b>') +
         issueList(issues,players) + distribution(known) + (known.length ? foot('FM 선수단 · 부상 표시 및 결장자 제외','전체 감각 분포') : '') + '</div>';
-      var table = '<div class="gx7-box">' + cap('PRE-MATCH CHECK','경기 전 확인',toggle) + notice +
+      var table = '<div class="gx7-box">' + cap('경기 전','경기 전 확인',toggle) + notice +
         '<div class="gr-all">' + sharpness(rows,'선수단 전체') + '</div>' +
         (toggle ? '<div class="gr-pick">' + sharpness(xiRows,basis) + '</div>' : '') + '</div>';
       // Only previously escaped, trusted markup from precheck.card. Keep lab control and PK details.
@@ -1557,13 +1557,13 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       }).join('') + '</div>' + heatmap + '</div></div>';
       var key = '<div class="gx5-key"><span>전체 대비 비중 · 임대 영입 제외</span><span>낮음 '
         + shades.map(function (level) { return '<i style="--gx5-shade:' + level + '%"></i>'; }).join('') + ' 높음</span></div>';
-      var summary = '<div class="gx7-box">' + cap('Contract cycle', '계약 만료 연도', '<i class="gx5-dash"></i>만료 연도 평균 ' + fmt(mean, 1) + '명')
+      var summary = '<div class="gx7-box">' + cap('계약 주기', '계약 만료 연도', '<i class="gx5-dash"></i>만료 연도 평균 ' + fmt(mean, 1) + '명')
         + '<div class="gx7-kpis">' + kpis.map(function (p, j) {
           return '<div><small>' + p[0] + '</small><b' + (j ? '' : ' class="gx7-acc"') + '>' + p[1] + '</b></div>';
         }).join('') + '</div>' + chart + key + foot('FM 선수단 · 만료일 확인 ' + validRows.length + ' / ' + list.length + '명', ys.length + '개 연도') + '</div>';
       var due = iso(d.gameDate) && valid(expiring) && valid(soon) ? '1년 이내 ' + fmt(expiring) + '명 · 6개월 이내 ' + fmt(soon) + '명' : '';
       var actions = review ? '' : '<div class="gx5-actions">' + due + '<button type="button" class="linkbtn" data-goto="desk" data-dktab="alert">계약 센터에서 결정하기 →</button></div>';
-      var detail = '<div class="gx7-box">' + cap('Next expiries', '먼저 만료되는 계약', '만료일별 펼치기')
+      var detail = '<div class="gx7-box">' + cap('곧 만료', '먼저 만료되는 계약', '만료일별 펼치기')
         + '<div class="gx5-row gx5-th"><span>번호</span><span>선수</span><span>위치</span><span>출전 (분)</span><span>주급</span></div>'
         + '<div class="gx5-list">' + byDate.map(function (g, i) { return rows(g, i, review); }).join('') + '</div>' + actions
         + foot('FM 계약 기록 · ' + (d.season || '선택 시즌'), '같은 날은 출전 시간순') + '</div>';
@@ -1652,7 +1652,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       });
       if (!parts.length) return blank('선수별 패스 기록이 쌓이면 기여도를 표시합니다.');
       return '<section class="gx7 gx7-half"><div class="gx7-box">' +
-        cap('Half share', '기록의 절반을 몇 명이 만들었나', '한 조각에 한 명　·　세로선은 집계 합계의 50%') +
+        cap('기록 쏠림', '기록의 절반을 몇 명이 만들었나', '한 조각에 한 명　·　세로선은 집계 합계의 50%') +
         '<div class="gh-row gh-head" aria-hidden="true"><span>기록</span><span class="gh-ticks"><i>0</i><i>50%</i><i>100%</i></span>' +
         '<span>누적 / 합계</span><span>비중</span><span>최소 인원</span><span>기여 선수</span></div>' + parts.join('') +
         foot('FM 선수 기록 · 현 명단 · 전체 대회' + (d.stats.date ? ' · ' + d.stats.date : ''), '기록이 있는 선수 기준 · 행을 열어 개인별 횟수 확인') + '</div></section>';
@@ -1835,7 +1835,7 @@ ${front} :is(.pp-box,.pp-nums) b{font-weight:800;font-size:14px;color:var(--gx-i
           fmt(100 * goals / target, 1) + '%</b></div>';
       }).join('');
       return '<section class="gx7 gx7-paths"><div class="gx7-box">' +
-        cap('Same target', '유효슈팅 ' + fmt(pair[0].s.sot) + '회, 두 선수의 득점 경로', legend) +
+        cap('슈팅 비교', '유효슈팅 ' + fmt(pair[0].s.sot) + '회, 두 선수의 득점 경로', legend) +
         '<div class="gp-grid gp-head"><span>선수 · 출전 시간</span><span class="gp-axis">' + ticks + '</span>' +
         '<span>슈팅</span><span>유효슈팅</span><span>골</span><span>골 / 유효슈팅</span></div>' + chart +
         foot('FM 선수 기록 · 현 명단 · 전체 대회 · 450분 이상 · 유효슈팅 5회 이상 · n=' + candidates.length,
@@ -1963,7 +1963,7 @@ ${front} :is(.pp-box,.pp-nums) b{font-weight:800;font-size:14px;color:var(--gx-i
         }
       });
       if (!rows) return '';
-      return '<div class="gx7-box gxp-goals">'+cap('RUN-IN','목표별 필요 승점','잔여 '+left+'경기')+
+      return '<div class="gx7-box gxp-goals">'+cap('남은 일정','목표별 필요 승점','잔여 '+left+'경기')+
         row(['목표','기준','추가','경기당','현재 대비'],'gxp-head')+rows+headline+
         foot('기준은 모의 시즌 평균 승점 올림','대비는 경기당 승점 차')+'</div>';
     }
@@ -1992,7 +1992,7 @@ ${front} :is(.pp-box,.pp-nums) b{font-weight:800;font-size:14px;color:var(--gx-i
       var legend = '<div class="gxp-key">'+(series.length>1?'<span>실제 승점</span>':'')+'<span class="gxp-dash">현재 페이스</span><span class="gxp-max">전승 상한</span></div>';
       var goals = compact ? '' : targetList(me, targets, maxO, now, left, ppg);
       return start+'<div class="gxp-grid'+(goals?' gxp-pair':'')+'"><div class="gx7-box gxp-main">'+
-        cap('POINTS PROJECTION','시즌 승점 전망',compact?'남은 '+left+'경기':legend)+metrics+
+        cap('끝까지 가면','시즌 승점 전망',compact?'남은 '+left+'경기':legend)+metrics+
         (compact?'':pointsChart(now, projection, limit, played, left, series))+
         foot('FM 리그 기록 · '+played+' / '+(played+left)+'경기', compact?'현재 페이스 기준 · 순위 보장 없음':'음영은 가능한 승점 범위 · 순위 보장 없음')+
         '</div>'+goals+'</div>'+stop;
@@ -2090,7 +2090,7 @@ ${front} :is(.pp-box,.pp-nums) b{font-weight:800;font-size:14px;color:var(--gx-i
       }
       var avg = rows.length > 1 ? '지표별 단순 평균 · 2명 이상' : '비교 선수 없음';
       var rating = qty(me.rating, 10);
-      var body = cap('GOALKEEPER', '골키퍼 기록', esc(c.sea) + ' · ' + fmt(+me.apps) + '경기') +
+      var body = cap('골문', '골키퍼 기록', esc(c.sea) + ' · ' + fmt(+me.apps) + '경기') +
         '<div class="gx7-kpis">' + kpi('선방', pretty(own.sv), '회') + kpi('선방률', pc(own.svp)) +
         kpi('무실점', pretty(own.cs), '경기') + kpi('평균 평점', rating > 0 ? fmt(rating, 2) : '–', '', true) + '</div>' +
         '<div class="gk-h">선방과 배급<span>' + avg + '</span></div>' +
@@ -2184,7 +2184,7 @@ ${front} :is(.pp-box,.pp-nums) b{font-weight:800;font-size:14px;color:var(--gx-i
           }).join('') + '</div></details>';
       }).join('');
       return '<section class="gx7 gx7-era"><div class="gx7-box">' +
-        cap('Arrival year', '입단 연도별 시즌 기록', esc(d.season || '') + '　·　' + players.length + '명　·　' + fmt(minutes) + '분') +
+        cap('입단 연도', '입단 연도별 시즌 기록', esc(d.season || '') + '　·　' + players.length + '명　·　' + fmt(minutes) + '분') +
         '<div class="ge-row ge-head"><span>입단 연도</span><span>인원</span><span class="ge-scale"><span>0</span><span>50%</span><span>100%</span></span>' +
         '<span>출전 시간</span><span>비중</span><span>골</span><span>도움</span><span>출전 시간순</span></div>' + body +
         foot('FM 선수단 · 현 명단 · 전체 대회' + (partial ? ' · 시간 미상 ' + partial + '명 제외' : ''), '연도를 열어 선수별 기록 확인 · 입단일의 달력 연도 기준') +
