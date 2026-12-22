@@ -578,6 +578,8 @@ namespace SeasonReview
             if (scorerChat) scorerOn = false;
             // web-default-v1: "정보판 아래" follows the board. With the board on the web the 비서 line goes there too ("따로" stays in FM).
             if (boardChat && capWhere == "board") capWhere = "chat";
+            // cap-back-v1: a 비서 line picked for the Yagobi window comes back into FM (its default place) while no window can draw it.
+            if (!webDef && capWhere == "chat") capWhere = "board";
             Say(boardOn, _boardOn, "board", "tc");
             Say(infoOn, _infoOn, "info", infoPlace); Say(scorerOn, _scorerOn, "scorer", scorerPlace); Say(ppOn, _ppOn, "pp", "tr");
             Say(pushOn, _pushOn, "push", null); Say(mcardOn, _mcardOn, "mcard", null); Say(noticeOn, _noticeOn, "notice", null);
