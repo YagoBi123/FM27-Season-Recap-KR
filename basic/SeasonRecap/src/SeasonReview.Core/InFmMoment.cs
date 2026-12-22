@@ -153,15 +153,21 @@ namespace SeasonReview
     // count decides. Shots on target against us that were no goal went up, and our keeper was busy at that time = a save. One thread, no FM objects.
     internal sealed class SaveCount
     {
-        private const double LineFirst = 4, CountFirst = 6, GoalMayFollow = 1, Settle = 15, After = 8, None = double.MinValue;
-        private string _match; private int _best;
-        private double _rise = None, _line = None, _down = None, _used = None;
+        private const double LineFirst = 3, CountFirst = 6, GoalMayFollow = 1, LineAge = 4, Settle = 15, Owed = 15, GoalQuiet = 8, None = double.MinValue;
+        private string _match; private int _best, _goals;
+        private double _rise = None, _line = None, _down = None, _owed = None, _goalAt = None;
 
         // Every read: their shots on target and their goals. A goal lifts both, one read apart at times, so it never counts. True = the count went up.
         internal bool Read(string match, int onTarget, int goals, double now)
         {
             int saved = onTarget - goals;
-            if (match != _match) { _match = match; _best = saved; _rise = _line = _down = _used = None; return false; }
+            if (match != _match) { _match = match; _best = saved; _goals = goals; _rise = _line = _down = _owed = _goalAt = None; return false; }
+            if (goals != _goals)
+            {
+                // A goal against us ends whatever was waiting; one taken back only moves the count, it is no save.
+                if (goals > _goals) _goalAt = now; else { _best = saved; _down = None; }
+                _goals = goals; _rise = _line = None;
+            }
             if (saved < _best)
             {
                 _rise = None;
@@ -171,18 +177,22 @@ namespace SeasonReview
             _down = None;
             if (saved == _best) return false;
             _best = saved;
-            if (_used == None || now - _used > After) _rise = now;   // otherwise that save has had its scene
+            // FM counts a shot up to some eight seconds late (PC m6): the first step after a scene its words started belongs to that scene.
+            if (_owed != None && now - _owed <= Owed) { _owed = None; return true; }
+            _owed = None;
+            if (!GoalNear(now)) _rise = now;
             return true;
         }
 
         internal void Line(double now) => _line = now;
-        internal void Shown(double now) { _used = now; _rise = _line = None; }
+        internal bool GoalNear(double now) => _goalAt != None && now - _goalAt < GoalQuiet;
+        internal void Shown(double now, bool counted) { _owed = counted ? None : now; _rise = _line = None; }
 
         internal bool Due(double now)
         {
             if (_rise == None || now - _rise < GoalMayFollow) return false;
             if (now - _rise > CountFirst + GoalMayFollow) { _rise = None; return false; }
-            return _line != None && _rise - _line <= LineFirst && _line - _rise <= CountFirst;
+            return !GoalNear(now) && _line != None && now - _line <= LineAge && _rise - _line <= LineFirst && _line - _rise <= CountFirst;
         }
     }
 
@@ -205,8 +215,8 @@ namespace SeasonReview
             if (!string.IsNullOrEmpty(line) && keeper != null) foreach (string name in keeper) if (Names(line, name)) return true;
             return false;
         }
-        // Anything a keeper does with his hands or to clear his goal; on its own it proves nothing (SaveCount does).
-        private static readonly Regex Hands = new(@"펀칭|주먹|걷어|클리어|처리|잡|품으로|안깁|막|쳐|튕|선방|세이브|\b(?:punch|claim|gather|hold|catch|clear|palm|push|parr)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        // Anything a keeper does with his hands (a clearance follows every catch, so it is left out); on its own it proves nothing (SaveCount does).
+        private static readonly Regex Hands = new(@"펀칭|주먹|잡|품으로|안깁|막|쳐|튕|선방|세이브|\b(?:punch|claim|gather|hold|catch|palm|push|parr)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         internal static bool Busy(string line, string[] keeper) => Mentions(line, keeper) && Hands.IsMatch(line) && !Not.IsMatch(line);
         internal static bool Holds(string line, string[] keeper) => Mentions(line, keeper) && Catch.IsMatch(line) && !Not.IsMatch(line);
 
