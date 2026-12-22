@@ -395,6 +395,7 @@
   }
   // Keep this preference even while a wardrobe piece overrides its own slot.
   var GOAL_LOOKS = [
+    ['h', '방송 유리판', '#0e1117', '#39404d', '#f1f3f7', '#c8ced8', '#f6b73c'],
     ['a', '클럽 임팩트', '#101e33', '#3d526d', '#f6f9ff', '#bdcee3', '#ffce59'],
     ['b', '데이터 데스크', '#f9fbfc', '#bdd1d4', '#0c2944', '#405b70', '#065d5b'],
     ['c', '나이트 매치', '#1b1839', '#514879', '#fcfaff', '#d0cbef', '#cefa69'],
@@ -405,10 +406,12 @@
   ];
   function normGoalLook(raw) {
     var id = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
-    return /^[a-g]$/.test(id) ? id : 'e';
+    return /^[a-h]$/.test(id) ? id : 'h';
   }
   function goalSwatch(id) {
-    var art = id === 'a'
+    var art = id === 'h'
+      ? '<defs><linearGradient id="ifsGl"><stop stop-color="#c8102e"/><stop offset=".75" stop-color="#0e1117"/></linearGradient></defs><rect width="52" height="30" rx="4" fill="#0e1117"/><path fill="url(#ifsGl)" d="M4 0h44a4 4 0 0 1 4 4v8H0V4a4 4 0 0 1 4-4z"/><path stroke="#f6b73c" stroke-width="1.5" d="M0 12.5h52"/><circle cx="9" cy="21" r="5" fill="#242a33" stroke="#f6b73c"/><path stroke="#f1f3f7" stroke-width="2" d="M5 6h18M18 19h16"/><path stroke="#c8ced8" stroke-width="1.5" d="M18 24h25"/>'
+      : id === 'a'
       ? '<rect width="52" height="30" fill="#101e33"/><path fill="#a81d43" d="M0 6h21L10 30H0z"/><path fill="#ffce59" d="M22 6h3L14 30h-3zM2 0h48v2H2z"/><circle cx="10" cy="18" r="7" fill="#1c324e" stroke="#ffce59"/><path stroke="#f6f9ff" stroke-width="2" d="M20 4h12M22 16h25M22 21h15"/>'
       : id === 'b'
       ? '<rect width="52" height="30" fill="#f9fbfc"/><path fill="#0b263f" d="M0 0h14v30H0z"/><path fill="#09a48d" d="M52 0v30H25z"/><circle cx="42" cy="15" r="7" fill="#0b5260" stroke="#fff"/><path stroke="#84edce" stroke-width="3" d="M4 10h6m-6 10h6"/><path stroke="#0c2944" stroke-width="2" d="M17 13h15m-15 5h10"/>'
@@ -427,12 +430,12 @@
     var custom = ['goal', 'scorer', 'pp', 'notice', 'pktrack'].some(function (key) { return perPiece[key][0] !== 'muk'; });
     var hint = '선수 기록 판, 골 연출, 득점자 카드, 승부차기와 짧은 알림에 함께 적용해요.';
     if (custom) hint += ' 따로 장착한 중계 세트와 조각이 우선해요.';
-    return '<section class="ifs-goallook" data-sttxt="중계 스타일 골 연출 득점 그래픽 goal 띠 득점자 카드 선수 기록 판 클럽 임팩트 데이터 데스크 나이트 매치 터치라인 골 특보 홈 엔드 그라운드 라이트">'
+    return '<section class="ifs-goallook" data-sttxt="중계 스타일 골 연출 득점 그래픽 goal 띠 득점자 카드 선수 기록 판 방송 유리판 클럽 임팩트 데이터 데스크 나이트 매치 터치라인 골 특보 홈 엔드 그라운드 라이트">'
       + '<div><b>중계 스타일</b><small>' + hint + '</small></div>'
       + '<div class="ifs-goaltypes" role="group" aria-label="중계 스타일">' + GOAL_LOOKS.map(function (look) {
         var id = look[0];
         return '<button type="button" data-ifs="goallook" data-v="' + id + '" aria-pressed="' + (CFG.goallook === id) + '">'
-          + goalSwatch(id) + '<span><b>' + id.toUpperCase() + (id === 'e' ? ' (기본)' : '') + '</b><br>' + look[1] + '</span></button>';
+          + goalSwatch(id) + '<span><b>' + id.toUpperCase() + (id === 'h' ? ' (기본)' : '') + '</b><br>' + look[1] + '</span></button>';
       }).join('') + '</div></section>'
       + '<label class="ns-row st-tog" data-sttxt="채팅 중계 스타일 V1 V2" style="margin:0">'
       + '<span class="ns-ic" aria-hidden="true">💬</span><span><b>팬 채팅도 스타일 맞추기</b>'
@@ -457,11 +460,12 @@
     pcs.board.table = true; pcs.board.rot = 8;
     // ppmix-v1: default pp.cols matches mock order ('pos,card,ga,cond,rt'; body off by default, bench folded by default)
     pcs.pp.rows = 11; pcs.pp.sort = 'pos'; pcs.pp.cond = true; pcs.pp.bench = false; pcs.pp.cols = PP_DEF_COLS.slice();
+    pcs.pp.tired = 70; pcs.pp.hurt = pcs.pp.cards = pcs.pp.team = true;   // pp-alert-v1 · pp-team-v1
     pcs.goal.hold = 7;
     pcs.scorer.season = true;
     pcs.notice.kinds = ['inj', 'trf', 'rec', 'con'];
     var wSet = shopSet();
-    return { v: 1, on: true, set: wSet || 'muk', goallook: 'e', setchat: false, ui: { hover: true, thin: true, fmmodal: true, bottom: false }, pieces: pcs };
+    return { v: 1, on: true, set: wSet || 'muk', goallook: 'h', setchat: false, ui: { hover: true, thin: true, fmmodal: true, bottom: false }, pieces: pcs };
   }
 
   // infmset-txt-v1 (PC 2bac4658): with no json yet, start from the txt lab switch so a first save never turns FM drawing off
@@ -535,6 +539,8 @@
         if (s.sort === 'pos' || s.sort === 'rat') d.sort = s.sort;
         if (typeof s.cond === 'boolean') d.cond = s.cond;
         if (typeof s.bench === 'boolean') d.bench = s.bench; // pp-bench-set-v1
+        if ([0, 60, 65, 70, 75].indexOf(s.tired) >= 0) d.tired = s.tired;
+        ['hurt', 'cards', 'team'].forEach(function (k) { if (typeof s[k] === 'boolean') d[k] = s[k]; });
         // ppmix-v1: read ordered pp.cols (array or csv string)
         var parsedCols = normPpCols(s.cols, s.cond);
         if (parsedCols) d.cols = parsedCols;
@@ -700,7 +706,7 @@
       pal = GOAL_LOOKS.find(function (look) { return look[0] === CFG.goallook; }) || pal;
     var bg = pal[2], bd = pal[3], tx = pal[4], dm = pal[5], ac = pal[6];
     var op = pcfg.alpha === 1 ? '0.78' : pcfg.alpha === 3 ? '1' : '0.91';
-    if (/^([a-g]|muk|bcast|sprint|folio|orbit)$/.test(pal[0]) && /^(scorer|pp|board|info|goal|cap)$/.test(pid)) op = '1';
+    if (/^([a-h]|muk|bcast|sprint|folio|orbit)$/.test(pal[0]) && /^(scorer|pp|board|info|goal|cap)$/.test(pid)) op = '1';
     var st = 'style="background:' + bg + ';border-color:' + bd + ';border-left-color:' + ac + ';color:' + tx + ';opacity:' + op + '"';
     if (NEW_PIECES.indexOf(pid) >= 0) return smallPreview(pid, st, ac, dm, pcfg);
     if (pid === 'board') return '<div class="ifs-pv" ' + st + '><div class="ifs-pv-r"><span style="color:' + ac + '">61′</span><span>경기 흐름</span></div><div style="font-size:11.5px">최근 슈팅 3–1</div></div>';
@@ -746,6 +752,10 @@
       pcfg.cols.forEach(function (k) { onMap[k] = 1; });
       return '<div class="ifs-row"><span>정렬 기준</span>' + segHtml('pstr', 'pp.sort', [['pos', '포지션순'], ['rat', '평점순']], pcfg.sort) + '</div>'
         + '<div class="ifs-row"><span>후보 칸 처음 모습</span>' + segHtml('pbool', 'pp.bench', [['0', '접기'], ['1', '펼치기']], pcfg.bench === true ? '1' : '0') + '</div>'
+        + '<div class="ifs-row"><span>팀 기록 한 줄 <small style="color:var(--muted,#9aa4b5)">점유율 · 슈팅 · 유효 · xG</small></span>' + segHtml('pbool', 'pp.team', [['1', '켜기'], ['0', '끄기']], pcfg.team ? '1' : '0') + '</div>'
+        + '<div class="ifs-row"><span>지친 선수 표시 <small style="color:var(--muted,#9aa4b5)">이 체력보다 낮으면 빨간색</small></span>' + segHtml('pint', 'pp.tired', [[0, '끔'], [60, '60%'], [65, '65%'], [70, '70%'], [75, '75%']], pcfg.tired) + '</div>'
+        + '<div class="ifs-row"><span>접은 판에 다친 선수</span>' + segHtml('pbool', 'pp.hurt', [['1', '켜기'], ['0', '끄기']], pcfg.hurt ? '1' : '0') + '</div>'
+        + '<div class="ifs-row"><span>접은 판에 카드 받은 선수</span>' + segHtml('pbool', 'pp.cards', [['1', '켜기'], ['0', '끄기']], pcfg.cards ? '1' : '0') + '</div>'
         + '<div class="ifs-row"><span>표시할 열과 순서</span><small style="color:var(--muted,#9aa4b5)">이름은 항상 표시 · ▲▼ 또는 끌어서 순서 변경</small>'
         + '<div class="ifs-cols">'
         + PP_UI_ORDER.map(function (cid, ix) {

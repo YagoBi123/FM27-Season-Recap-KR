@@ -354,11 +354,11 @@
       writeWeb(op.web); if (!off) store(PREV, null);
     }
   }
-  var LOOKS = [['e', '골 특보', '골특보'], ['a', '클럽 임팩트', '클럽'], ['b', '데이터 데스크', '데이터'],
+  var LOOKS = [['h', '방송 유리판', '유리판'], ['e', '골 특보', '골특보'], ['a', '클럽 임팩트', '클럽'], ['b', '데이터 데스크', '데이터'],
     ['c', '나이트 매치', '나이트'], ['d', '터치라인', '터치'], ['f', '홈 엔드', '홈엔드'], ['g', '그라운드 라이트', '그라운드']];
   function styleHtml(v) {
     var cur = String(v.cfg && v.cfg.goallook || document.documentElement.getAttribute('data-yg-set') || '').trim().toLowerCase();   // look-norm-v1: same rule as FM (InFmPush.ParseGoalLook) and mod-infmset normGoalLook
-    if (!/^[a-g]$/.test(cur)) cur = 'e';
+    if (!/^[a-h]$/.test(cur)) cur = 'h';
     return '<div class="ovk-st" role="group" aria-label="중계 스타일">' + LOOKS.map(function (l) {
       return '<button type="button" data-ovkst="' + l[0] + '" class="' + (cur === l[0] ? 'on' : '') + '" aria-pressed="' + (cur === l[0]) +
         '" title="' + l[1] + '"' + (!canFm() ? ' disabled' : '') + '><b>' + l[0].toUpperCase() + '</b><span>' + l[2] + '</span></button>';
@@ -546,7 +546,7 @@
     }
     else if ((el = t.closest('[data-ovkall]'))) bulk(v, el.getAttribute('data-ovkall') === 'off');
     else if ((el = t.closest('[data-ovkst]'))) {
-      var style = el.getAttribute('data-ovkst'); if (canFm() && /^[a-g]$/.test(style)) schedule({ style: style });
+      var style = el.getAttribute('data-ovkst'); if (canFm() && /^[a-h]$/.test(style)) schedule({ style: style });
     } else if ((el = t.closest('[data-ovkpl]'))) {
       var k = el.getAttribute('data-ovkpl'), value = el.getAttribute('data-v');
       if (canFm() && FM[k] && FM[k][1].indexOf(value) >= 0) schedule({ place: k, value: value });
@@ -709,7 +709,7 @@
       ".ovk-h b{display:block;font-size:14.5px}.ovk-h small{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}.ovk-h em{color:var(--accent);font-weight:800;font-style:normal}",
       ".ovk .ovk-x{width:26px;height:26px;font-size:15px;color:var(--muted)}.ovk .ovk-x:hover,.ovk .ovk-dt:hover{color:var(--accent)}",
       ".ovk-all{height:38px;padding:0 11px;gap:6px}.ovk-all button{flex:1;height:28px;font-weight:700;border:1px solid #566171;border-radius:5px;font-size:12.5px}.ovk-all .ovk-off{background:#2a1718;color:#ff908b;border-color:#ae4042}.ovk-all .ovk-on:enabled{background:#173a2e;color:#8fe6c3;border-color:#397e66}",
-      ".ovk-st{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:0 11px 3px;height:41px}.ovk-st button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;border:1px solid #404957;border-radius:5px;min-width:0}",
+      ".ovk-st{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:38px;gap:4px;padding:0 11px 3px}.ovk-st button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1px;border:1px solid #404957;border-radius:5px;min-width:0}",
       ".ovk-st button b{font-size:12.5px}.ovk-st span{font-size:11.5px;color:var(--muted);white-space:nowrap;letter-spacing:-.5px}.ovk-st button.on{background:#382f19;border-color:var(--accent);color:#fff}.ovk-st button.on span{color:#ffdb85}",
       ".ovk-g{height:21px;line-height:21px;color:var(--muted);padding:0 11px;font-size:11.5px;font-weight:600}",
       ".ovk-rw{flex-wrap:wrap;min-height:31px;padding:0 7px 0 11px;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent);gap:0 6px}",
