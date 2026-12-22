@@ -1729,3 +1729,35 @@ body.v6 .v6st .v6st-go{color:#2a1c00!important;background:#f2b134!important;bord
 /* rc-fold-v1: 팀 기록 아래쪽 긴 묶음 접기 */
 body.v6 #view-records>.rc-fold{margin-top:14px}
 body.v6 #view-records>.rc-fold>:nth-child(2){margin-top:0!important}
+
+/* home-strip2-v1: two more strip cells (득점 · 실점, 지금 흐름); the run and the form pips then show once, in the strip */
+#view-now .ha642 .ha-strip.gg.fl{grid-template-columns:.9fr 1.05fr 1.15fr 1.15fr 1.05fr 2.2fr 1fr}
+#view-now .ha642 .ha-strip.gg:not(.fl),#view-now .ha642 .ha-strip.fl:not(.gg){grid-template-columns:1fr 1.1fr 1.2fr 1.15fr 2.3fr 1.05fr}
+#view-now .ha642 .ha-strip .ha-gg p b>i{font-style:normal;color:#777;font-weight:700}
+#view-now .ha642 .ha-strip>div>s{display:flex;gap:3px;height:5px;margin-top:.25em;text-decoration:none;max-width:11em}
+#view-now .ha642 .ha-strip .ha-gg>s>*{border-radius:3px;min-width:4px}#view-now .ha642 .ha-strip .ha-gg>s>i{background:#5fd39c}#view-now .ha642 .ha-strip .ha-gg>s>u{background:#e0605a}
+#view-now .ha642 .ha-strip .ha-fl>s{gap:5px;height:9px}#view-now .ha642 .ha-strip .ha-fl>s>i{width:9px;height:9px;border-radius:50%;background:#8a8a8a}
+#view-now .ha642 .ha-strip .ha-fl>s>i.W{background:#5fd39c}#view-now .ha642 .ha-strip .ha-fl>s>i.L{background:#e0605a}#view-now .ha642 .ha-strip .ha-fl>s>i:last-child{box-shadow:0 0 0 2px rgba(255,255,255,.28)}
+#view-now .ha642 .ha-strip .ha-fl.w p b{color:#5fd39c}#view-now .ha642 .ha-strip .ha-fl.l p b{color:#e0605a}
+#view-now.ha-on .td-goal .tg-mood,#view-now.ha-on .td-goal .tg-form{display:none}
+@media (max-width:1750px){#view-now .ha642 .ha-strip.gg,#view-now .ha642 .ha-strip.fl{grid-template-columns:repeat(4,1fr)!important}#view-now .ha642 .ha-strip.gg.fl{grid-template-columns:repeat(5,1fr)!important}}
+@media (max-width:900px){#view-now .ha642 .ha-strip.gg,#view-now .ha642 .ha-strip.fl{grid-template-columns:repeat(2,1fr)!important}}
+@media (min-width:1751px) and (max-width:2050px){#view-now .ha642 .ha-strip.gg.fl>div{padding-left:.7em;padding-right:.7em}#view-now .ha642 .ha-strip.gg.fl p{gap:.35em}#view-now .ha642 .ha-strip.gg.fl p b{font-size:1.85em}#view-now .ha642 .ha-strip.gg.fl p em{font-size:.72em}}
+/* home-mid-v1: 이사회 목표 above the league table; 지난 경기 and 시즌 승점 전망 in the middle column */
+#view-now.ha-on .stack>.card.today.ha-gs{display:block;padding:0;margin:0}
+#view-now .card.ha-last .hl-sc{display:grid;grid-template-columns:1fr auto 1fr auto;align-items:center;gap:.8em;padding:.5em .2em .3em}
+#view-now .card.ha-last .hl-sc span{font-size:1.08em;font-weight:750;color:#cfcfcf;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#view-now .card.ha-last .hl-sc b+span{text-align:left}
+#view-now .card.ha-last .hl-sc span.me{color:#fff}
+#view-now .card.ha-last .hl-sc b{font-size:2em;font-weight:900;letter-spacing:-.02em;color:#fff;white-space:nowrap}#view-now .card.ha-last .hl-sc b i{font-style:normal;color:#777;margin:0 .22em}
+#view-now .card.ha-last .hl-sc em{font-style:normal;font-size:.78em;font-weight:800;padding:.2em .6em;border-radius:5px;background:#555;color:#fff;white-space:nowrap}
+#view-now .card.ha-last .hl-sc em.W{background:#1f8a57}#view-now .card.ha-last .hl-sc em.L{background:#b8433e}
+#view-now .card.ha-last .hl-g{margin:.3em 0 0;display:flex;flex-wrap:wrap;gap:.2em 1.2em;font-size:.84em;color:#bdbdbd}#view-now .card.ha-last .hl-g b{color:#f2b134}
+#view-now .card.ha-last .hl-go{margin-top:.6em;background:none;border:1px solid #f2b134;color:#f2b134;border-radius:6px;padding:.3em .8em;font-weight:750;font-size:.82em;cursor:pointer}
+#view-now .card.ha-out{padding:0;background:none;border:0;box-shadow:none}
+#view-now .card.ha-out .gx7-pace{margin:0}#view-now .card.ha-out .gx7-pace .gxp-grid{grid-template-columns:minmax(0,1fr)!important;gap:8px}
+#view-now .card.ha-out .gx7-kpis,#view-now .card.ha-out .gxp-goals .gx7-foot{display:none}
+#view-now .card.ha-out .gxp-plot{min-height:150px}
+@media (max-width:1750px){#view-now .ha642 .ha-strip.gg.fl{grid-template-columns:repeat(6,1fr)!important}#view-now .ha642 .ha-strip.gg.fl .ha-n3{order:9}}
+@media (max-width:1500px){#view-now .ha642 .ha-strip.gg.fl{grid-template-columns:repeat(3,1fr)!important}}
+@media (max-width:900px){#view-now .ha642 .ha-strip.gg.fl{grid-template-columns:repeat(2,1fr)!important}}
+#view-now .card.ha-out{content-visibility:auto;contain-intrinsic-size:auto 600px}
