@@ -729,7 +729,10 @@ var LS = 'yagobi.outlets';
     return (f._cc = c);
   }
   function storyOf(f) { var E = OC(); if (!E) return null; if (f._sto !== undefined) return f._sto; try { f._sto = E.story(colCtx(f), colMem(f.d)); colSave(); } catch (e) { f._sto = null; } return f._sto; }
-  function columnOf(f) { var E = OC(); if (!E) return null; if (f._col !== undefined) return f._col; try { f._col = E.column(colCtx(f), colMem(f.d)); colSave(); } catch (e) { f._col = null; } return f._col; }
+  function columnOf(f) { var E = OC(); if (!E) return null; if (f._col !== undefined) return f._col; try { f._col = E.column(colCtx(f), colMem(f.d)); colAi(f); colSave(); } catch (e) { f._col = null; } return f._col; }
+  // col-ai-v1 (jacob 12-22 card 'AI판은 AI가, 일반판은 써 둔 글'): when the AI's paper for THIS match holds a column, it prints as 승부의 이면; the written column stays underneath as the fallback
+  function colAi(f) { try { var A = ((window.YG || {}).mods || {}).ai, a = A && A.paperColumn && A.paperColumn(f.d), c = f._col; if (!a || !c || c.ai || a.opp !== f.opp || +a.gf !== +f.gf || +a.ga !== +f.ga) return; c.ai = 1; if (a.title) c.title = a.title; if (a.dek) c.dek = c.thesis = a.dek; c.paras = a.paras;
+    c.pull = String(a.paras[1] || '').split(/(?<=[.?!])\s+/).filter(function (x) { return x.length >= 14 && x.length <= 46; })[0] || a.dek || ''; c.kick = (c.kick || '칼럼') + ' · AI'; } catch (e) { } }
   function columnSeen(f) { if (!OC()) return null; var M = colMem(f.d), c = colCtx(f); return (M.done || {})['c|' + c.id] || null; }  // a back issue shows the column it had, never a new one
   // toon-two-v1: the 6면 cartoon (mod-oltoon.js): drawing + headline + match tag + punchline, no repeats in a season
   function toonOf(f, P) { var T = ((window.YG || {}).mods || {}).oltoon; if (!T) return ''; try { var c = colCtx(f), X = P.toonX || null, t = T.pick(c, X, colMem(f.d)); colSave(); return T.html(t, { ai: X && X.ai, when: c.md + ' ' + c.opp + '전' }); } catch (e) { return ''; } }
