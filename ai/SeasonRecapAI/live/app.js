@@ -21089,10 +21089,15 @@
       if (!frame && t.pid == null) return t.text;
       return emoTrim(window.YG.mods.mytone.wrap(t, seed, frame || {}));
     }
-    if (tone === 'short') return t.short || t.text; if (tone === 'cold' && t.short) { var cw = COACH_WRAP.cold[Math.abs(seed || 0) % COACH_WRAP.cold.length]; return cw[0] + t.short + cw[1]; } var w = COACH_WRAP[tone]; if (!w) return coachEmo(coachVoice(t.text), seed); w = coHabit(w, seed); var act = false; try { act = /^(sub|gear)$/.test(coLabel(t.id)); } catch (e) { act = false; } return coachEmo(coachVoice(w[0] + t.text + (act ? '' : w[1])), seed); }   // tail-act-v1 (PC 12-07 '교체를 추천해. 할 수 있어!'): an advice to act ends on the action, the personality's closing words stay for the rest
+    if (tone === 'short') return t.short || t.text; if (tone === 'cold' && t.short) { var cw = COACH_WRAP.cold[Math.abs(seed || 0) % COACH_WRAP.cold.length]; return cw[0] + t.short + cw[1]; } var w = COACH_WRAP[tone]; if (!w) return coachEmo(coachVoice(t.text), seed); w = coHabit(w, seed, t.text); var act = false; try { act = /^(sub|gear)$/.test(coLabel(t.id)); } catch (e) { act = false; } return coachEmo(coachVoice(w[0] + t.text + (act ? '' : w[1])), seed); }   // tail-act-v1 (PC 12-07 '교체를 추천해. 할 수 있어!'): an advice to act ends on the action, the personality's closing words stay for the rest
   // co-one-v1 (jacob 12-22: '헤헤', '있잖아~' 같은 말버릇은 3번에 1번만): the personality's opening or closing words came on
   // nearly every line. Two lines in three now go without them; the way of speaking itself (coachVoice) is untouched.
-  function coHabit(w, seed) { var s = Math.abs(seed || 0); return s % 3 ? ['', ''] : w[Math.floor(s / 3) % w.length]; }
+  /* co-mood-v1 (jacob PC 12-22 '걱정 마! 김민수가 공을 12번 잃었어'): the wrap words must fit the news. A light or soothing wrap is not put
+     on bad news, a worried one not on good news; the line then goes out bare. */
+  var CO_BAD = /잃|끊기|밀리|밀려|뚫|실점|지쳐|지쳤|낮아|낮습|위험|부족|막혔|막히|놓쳤|놓치|경고|퇴장|못 |안 풀|흔들|불안|부상|떨어[졌지]|뒤지|끌려/, CO_GOOD = /좋아|좋습|잘 [풀막버]|앞서|우세|통했|통하|살아났|막아냈|성공했|올라[왔갔]|리드/;
+  var CO_LIGHT = /걱정 마|헤헤|느낌 좋|럭키비키|재밌어집니다|듣길 잘했죠|레전드|스크린샷 각|지금처럼만|ㅋㅋ|가보자고|풋매의 맛/, CO_WORRY = /괜찮아요|걱정 마|웃을 일이 아니|하, 진짜|망겜|급할 것 없|손해/;
+  function coHabit(w, seed, text) { var s = Math.abs(seed || 0); if (s % 3) return ['', '']; var x = w[Math.floor(s / 3) % w.length], j = x[0] + x[1], t = String(text || '');
+    if (t && ((CO_BAD.test(t) && CO_LIGHT.test(j)) || (CO_GOOD.test(t) && !CO_BAD.test(t) && CO_WORRY.test(j)))) return ['', '']; return x; }
   function coachSide(ps) { return /^(LB|LWB|LM|LW)$/.test(ps) ? 'L' : /^(RB|RWB|RM|RW)$/.test(ps) ? 'R' : ''; }
   function coachNextGame(d, m) {
     var from = Date.parse(m.date || d.gameDate || ''); if (isNaN(from)) return null;
@@ -21354,7 +21359,7 @@
     fm: [['', ''], ['', ' 이게 풋매의 맛이죠.'], ['데이터 허브 보니까, ', ''], ['', ' 스크린샷 각이에요.']],
     mz: [['', ''], ['근데 ', ''], ['', ' 이거 완전 레전드.'], ['', ' 느낌 좋다~'], ['TMI인데 ', ''], ['', ' ㄹㅇ임.']]
   };
-  function coachChatWrap(t, seed) { var tone = coachCfg().tone, v = t.t[Math.abs(seed || 0) % t.t.length]; if (tone === 'short') return t.short || v; var w = COACH_CHAT_WRAP[tone]; if (!w) return coachEmo(coachVoice(v), seed); w = coHabit(w, (seed || 0) + t.id.length); return coachEmo(coachVoice(w[0] + v + w[1]), seed + t.id.length); }
+  function coachChatWrap(t, seed) { var tone = coachCfg().tone, v = t.t[Math.abs(seed || 0) % t.t.length]; if (tone === 'short') return t.short || v; var w = COACH_CHAT_WRAP[tone]; if (!w) return coachEmo(coachVoice(v), seed); w = coHabit(w, (seed || 0) + t.id.length, v); return coachEmo(coachVoice(w[0] + v + w[1]), seed + t.id.length); }
   function hs2(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 997; return h; }
   // fv-co-v1 (FM코리아 '똑같은 내용들이 매경기마다 반복' · jacob 12-11 "2~3경기는 겹치는 게 50% 넘지 않게"): a 비서 sentence said in this career's
   var COM = null, COM_T = 0, CO_KEEP = 10;   // fv-co-v2: the last 10 matches, least recently said first
@@ -21866,7 +21871,8 @@
     if (/^(halfshots|long|blocked|farshots|aim|xg|ontop)$/.test(k)) return 'shots';
     if (/^(keeper|gk)$/.test(k)) return 'keeper';
     if (/^(sterile|poss|quiet)$/.test(k)) return 'possession';
-    if (/^(pass|cross|press|offside|corner|air|fouls|tackle)$/.test(k)) return k;
+    if (/^(cross|air)$/.test(k)) return 'cross';   // co-topic-v2 (PC 12-22: 28' crosses, 33' low crosses, 36' high balls and crosses): one subject, one slot in ten minutes
+    if (/^(pass|press|offside|corner|fouls|tackle)$/.test(k)) return k;
     return '';
   }
   function coHeld(cur, id) {

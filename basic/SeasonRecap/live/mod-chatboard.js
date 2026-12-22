@@ -380,13 +380,22 @@
     (names || []).slice(0, 4).forEach(n => { const e = esc(n); if (e.length >= 2) h = h.split(e).join('<b>' + e + '</b>'); });
     return h.replace(/(\d+(?:\.\d+)?%|\d+(?:\.\d+)?(?=골|도움|분|명|위|점|장|번|개|회|경기))/g, '<em>$1</em>');
   }
+  function cellsHtml(cells) {   // cap-plain-v1: the half-time figures as small cells (first page only)
+    if (!Array.isArray(cells)) return '';
+    const ok = v => typeof v === 'string' && v.length <= 8 && !/[<>&]/.test(v);
+    const h = cells.slice(0, 3).filter(x => x && ok(x.k) && ok(x.a) && (x.b == null || ok(x.b))).map(x => '<span><i>' + esc(x.k) + '</i><b>' + esc(x.a) + '</b>' + (x.b != null ? '<u>:</u><b>' + esc(x.b) + '</b>' : '') + '</span>').join('');
+    return h ? '<div class="hc">' + h + '</div>' : '';
+  }
   function pages(text) {
     const parts = String(text || '').split(/(?<=[.!?。])\s+/).filter(Boolean).map(x => x + ' ');   // not inside a figure (평점 8.1)
-    if (String(text).length <= 46 || parts.length < 2) return [String(text)];
+    if (String(text).length <= 46 || parts.length < 2 || parts.filter(x => /[\p{L}\p{N}]/u.test(x)).length < 2) return [String(text)];
     const out = []; let cur = '';
     parts.forEach(s => { if (cur && (cur + s).length > 46) { out.push(cur.trim()); cur = s; } else cur += s; });
     if (cur.trim()) out.push(cur.trim());
-    return out.slice(0, 3);
+    // page-tail-v1 (PC 12-22 56': a page that was only '✨'): a piece with no letter or digit joins the page before it
+    for (let i = out.length - 1; i > 0; i--) if (!/[\p{L}\p{N}]/u.test(out[i])) { out[i - 1] += ' ' + out[i]; out.splice(i, 1); }
+    if (out.length > 3) out.splice(2, out.length - 2, out.slice(2).join(' '));
+    return out;
   }
   function capAlone(c, card) {
     const now = Date.now(), from = Number.isFinite(c.from) && c.from <= now ? c.from : now, end = Number.isFinite(c.end) && c.end > from ? c.end : from + 15000;
@@ -405,7 +414,7 @@
     const old = said.filter(x => x.mid === c.mid && x.t !== c.text).slice(0, 3).map(x => '<div>' + (x.m ? '<b>' + esc(x.m) + '</b> ' : '') + esc(x.t) + '</div>').join('');
     capOut = '<div class="cw"><div class="cs' + (c.urgent ? ' urgent' : '') + '" style="--c1:' + hex(card && card.c1, '#1d4ed8') + '">' +
       (av && av.includes('co-ph') ? av : '<span class="co-av">비</span>') + '<div class="bd"><div class="k"><span>' + (c.urgent ? '긴급' : '비서') +
-      (c.minute ? ' · ' + esc(mnt(c.minute)) : '') + '</span>' + (cat ? '<em class="' + cat[1] + '">' + cat[0] + '</em>' : '') + dots + '</div><div class="t">' + mark(pg[at], c.names) + (c.cat === 'res' ? ' <span class="ok">✓</span>' : '') + '</div></div>' +
+      (c.minute ? ' · ' + esc(mnt(c.minute)) : '') + '</span>' + (cat ? '<em class="' + cat[1] + '">' + cat[0] + '</em>' : '') + dots + '</div><div class="t">' + mark(pg[at], c.names) + (at === 0 ? cellsHtml(c.cells) : '') + (c.cat === 'res' ? ' <span class="ok">✓</span>' : '') + '</div></div>' +
       (todo ? '<div class="do"><small>지금 할 일</small>' + esc(todo) + '</div>' : '') + side +
       '<div class="tl"><i style="animation-duration:' + ((end - from) / 1000).toFixed(1) + 's;animation-delay:-' + ((now - from) / 1000).toFixed(1) + 's"></i></div></div>' + (old ? '<div class="hs">' + old + '</div>' : '') + '</div>';
     return capOut;

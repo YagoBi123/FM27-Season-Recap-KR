@@ -422,6 +422,13 @@
     return true;
   }
 
+  function capHalf(html) {
+    var cells = [], h = String(html || '');
+    h.replace(/<span class="ht-k"><i>([^<]{1,8})<\/i><b>([^<]{1,8})<\/b>(?:<u>:<\/u><b>([^<]{1,8})<\/b>)?<\/span>/g, function (_, k, a, b) { if (cells.length < 3) cells.push(b != null ? { k:k, a:a, b:b } : { k:k, a:a }); return ''; });
+    var body = h.replace(/<span class="ht-st">[\s\S]*?<\/span>\s*<\/span>/, ' ').replace(/<i>후반 계획<\/i>/, ' 후반 계획: ').replace(/<em class="ht-ic">[\s\S]*?<\/em>/g, ' ').replace(/<br\s*\/?>/gi, ' ');
+    if (cells.length) body = body.replace(/<span class="ht-k">[\s\S]*?<\/span>/g, ' ');
+    return { text: pnPlain(body), cells: cells.length ? cells : null };
+  }
   function collectCaption(d, now, out) {
     if ((!hasWord('cap') && !hasWord('capchat')) || !d || d.archive) { CAP.item = ALERT.item = null; return; }
     var m = liveMatchOf(d);
@@ -438,7 +445,14 @@
     var fd = Y.loadJson && Y.loadJson('yagobi.cofeed', null), ev = fd && fd.ev;
     if (brk && !(ev && ev.k === 'half')) { CAP.item = ALERT.item = null; return; }
     var at = fd && +fd.at, txt = ev && typeof ev.text === 'string' ? ev.text.trim() : '';
-    if (brk && txt) txt = pnPlain(txt.replace(/<br\s*\/?>/gi, ' '));   // the half-time summary is markup; the caption takes its words
+    /* cap-plain-v1 (jacob PC 12-22 46': the half-time summary stayed in the feed after the restart, the strip above only ran during the
+       break, and the caption printed '</span><span class="ht-st">…' as letters): markup never reaches the caption, whatever the period.
+       The half-time figures go as cells (xG, 슈팅, 점유), the words as plain sentences. */
+    var cells = null;
+    if (txt && /<[a-z\/!]/i.test(txt)) {
+      var hx = capHalf(txt); txt = hx.text; cells = hx.cells;
+    }
+    if (txt) txt = txt.replace(/&lt;|&gt;|<|>/g, ' ').replace(/\s+/g, ' ').trim();
     if (!txt || fd.id !== [m.date || '', m.home || '', m.away || ''].join('|') ||
         obsoleteGoal(ev.goal, m) || ALERT.skip.has(txt) || !Number.isSafeInteger(at) ||
         at > now || now - at >= 15000 || /승리\s*확률/.test(txt)) {
@@ -446,7 +460,7 @@
       return;
     }
     if (!CAP.item || at !== CAP.lastBeatAt || txt !== CAP.lastText) {
-      CAP.lastBeatAt = at; CAP.lastText = txt; CAP.goal = ev.goal; CAP.until = at + 15000; CAP.local = '';
+      CAP.lastBeatAt = at; CAP.lastText = txt; CAP.goal = ev.goal; CAP.until = at + 15000; CAP.local = ''; CAP.cells = cells;
       CAP.item = { id: 'cap', kind: 'caption', title: (Y.coachName && Y.coachName()) || '비서',
         sub: txt, ours: true, ttl: 15, goalPin: !!ev.goal, urgent: false };
     }
@@ -505,14 +519,19 @@
           : /^(save|rest|fresh|tired)/.test(id) || k === 'tired' ? 'fit' : /^(goal|lead2|conceded)$/.test(k) ? 'goal'
           : k === 'press' || k === 'early' || k === 'ontop' ? 'flow' : /^(protect|hold|chase|lead60|push85|plan|kick)/.test(id) || k === 'kickoff' ? 'plan' : '';
         var todo = capTodo(ev, tip); if (todo) more.todo = todo;
-        more.from = CAP.lastBeatAt; more.end = CAP.until;
+        more.from = CAP.lastBeatAt; more.end = CAP.until; if (CAP.cells) more.cells = CAP.cells;
       } else { more.end = ALERT.until; more.from = ALERT.until - 6000; }
       var mh = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d.club), text = String(item.sub || ''), names = [], pl = null;
+      var fid = function (p) {   // face-id-v1 (PC 12-22 '김' instead of 김민수's photo): the match row may carry no id, the squad row does
+        if (/^\d+$/.test(String(p.id))) return String(p.id);
+        var q = (d.squad || []).filter(function (x) { return x && x.name && cn(x.name) === cn(p.name); });
+        return q.length === 1 && /^\d+$/.test(String(q[0].id)) ? String(q[0].id) : '';
+      };
       ((mh ? m.hMen : m.aMen) || []).forEach(function (p) {
         var n = p && p.name ? ln(p.name) : '';
         if (n.length < 2 || names.indexOf(n) >= 0 || text.indexOf(n) < 0 || names.length >= 4) return;
         names.push(n);
-        if (!pl) pl = { n:n, id:/^\d+$/.test(String(p.id)) ? String(p.id) : '', cond:Number.isFinite(+p.cond) && +p.cond > 0 ? Math.round(p.cond) : 0 };
+        if (!pl) pl = { n:n, id:fid(p), cond:Number.isFinite(+p.cond) && +p.cond > 0 ? Math.round(p.cond) : 0 };
       });
       ((mh ? m.aMen : m.hMen) || []).forEach(function (p) {   // theirs: the name is marked, and his face shows when the line is about him
         var n = p && p.name ? ln(p.name) : '';
