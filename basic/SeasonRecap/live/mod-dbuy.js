@@ -38,7 +38,7 @@ function css(){if(document.getElementById('dbuy-css'))return;var s = document.cr
     // xai: keep the two budget lines separate, including an unknown wage.
     if (mode === 'parts') return { fee: fee, wage: wage };
     if (pl.value == null && wage == null) return null;
-    return (fee || 0) + (wage || 0) * (Y.moneyRate && Y.moneyRate() || 1) * 52 * 3 * 0.5;   // money-twice-v1: the fee is in the shown currency, the wage is raw £
+    return (fee || 0) + (Y.scWageCost ? Y.scWageCost(wage) : (wage || 0) * 52 * 3 * 0.5);   // val-money-v1: same money and same sum as scEval
   }
   function pctRank(arr, v) { if (!arr.length || v == null) return null; var lo = 0, eq = 0; arr.forEach(function (x) { if (x < v) lo++; else if (x === v) eq++; }); return Math.round((lo + eq / 2) / arr.length * 100); }
   function lastName(n) { try { return Y.lastName(n); } catch (e) { return n; } }

@@ -1884,3 +1884,5 @@ html[data-theme="light"] #view-now .ha642 .ha-fx .td-wx .wx-ps small{color:#c9c9
 html[data-theme="light"] #view-now.ha-on .ha-gs .td-goal .tg-bits>span{color:#33322e;background:#e9e7df;border-color:#cfccc0}
 html[data-theme="light"] #view-now.ha-on .ha-gs .td-goal .tg-bits>span :is(b,span){color:inherit}
 html[data-theme="light"] #view-now .nx-card>h3>select.xi-form{color:#f1f1ef;background-color:#2a2a2a;color-scheme:dark}
+/* rv-lg-v1: 라이벌 판이 화면 폭을 다 쓰게 */
+body.v6 #view-rival .card.rv{max-width:none!important;inline-size:auto!important}
