@@ -52,7 +52,7 @@ namespace SeasonReview
                 _deskLostAt = default;
                 if (_deskSerial != OverlayMatchSerial) ResetDeskSession();
                 if (Parked(KickPart.Info)) { SetInfoVisible(false); return; }
-                if (_open || IsHalfTimePeriod(raw.Period) || IsFullTimePeriod(raw.Period) || IsShootoutOrBreak(raw.Period, raw.Min))
+                if (_open || PanelWatch.TeamReport || IsHalfTimePeriod(raw.Period) || IsFullTimePeriod(raw.Period) || IsShootoutOrBreak(raw.Period, raw.Min))
                 {
                     SetInfoVisible(false);
                     return;

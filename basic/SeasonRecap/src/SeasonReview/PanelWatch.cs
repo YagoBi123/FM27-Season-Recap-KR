@@ -17,6 +17,8 @@ namespace SeasonReview
     {
         internal static volatile int OpenAt;
         internal static volatile string Why;
+        /// <summary>report-gate-v1: FM's half-time or full-time report is on screen. The match period follows seconds later (up to about 12 s seen), so pieces over its score go by this. Main thread.</summary>
+        internal static bool TeamReport { get; private set; }
         private static UIDocument _doc;
         private static int _next, _nextFind, _logged, _misses;
         private static string _sig;
@@ -30,6 +32,7 @@ namespace SeasonReview
         /// <summary>Called every frame. Never throws.</summary>
         public static void Tick()
         {
+            if (TeamReport && (_broken || !LiveMatch.LiveNow)) TeamReport = false;
             if (!LiveMatch.LiveNow) { if (OpenAt != 0 || _sig != null || _broken || _misses != 0) { OpenAt = 0; Why = null; _sig = null; _logged = 0; _broken = false; _misses = 0; _deepLogged = 0; _deepSig = null; _docs = null; } return; }
             if (_broken) return;
             int now = Environment.TickCount;
@@ -39,7 +42,7 @@ namespace SeasonReview
             {
                 if (_doc == null || _doc.WasCollected || !_doc.isActiveAndEnabled)
                 {
-                    _doc = null;
+                    _doc = null; TeamReport = false;
                     if (unchecked(now - _nextFind) < 0) return;
                     _nextFind = now + 5000;
                     var all = UnityEngine.Object.FindObjectsOfType(Il2CppType.Of<UIDocument>());
@@ -60,18 +63,21 @@ namespace SeasonReview
                     _misses = 0;
                 }
                 var root = _doc.rootVisualElement;
-                if (root == null) return;
+                if (root == null) { TeamReport = false; return; }
                 int n = Math.Min(24, root.hierarchy.childCount);
                 string hit = null;
+                bool report = false;
                 bool log = _logged < 40; if (log) Sb.Clear();
                 for (int i = 0; i < n; i++)
                 {
                     var el = root.hierarchy.ElementAt(i);
                     if (!Shown(el)) continue;
                     string nm = el.name ?? "";
+                    if (nm == "MenuBody") report = HasTeamReport(el);
                     if (log) { if (Sb.Length > 0) Sb.Append(' '); Sb.Append(nm.Length > 0 ? nm : "?"); }
                     if (hit == null) for (int k = 0; k < Hits.Length; k++) if (nm == Hits[k] && (nm != "CardBody" || HasShownChild(el))) { hit = nm; break; }   // card-empty-v1 (PC 6.0.32 Birmingham 2560: FM keeps an EMPTY 'CardBody[]' shown all match → pieces stepped aside for the 3-min cap, first seen ~17′)
                 }
+                TeamReport = report;
                 if (log)
                 {
                     string sig = Sb.ToString();
@@ -83,7 +89,7 @@ namespace SeasonReview
             }
             catch (Exception e)
             {
-                _broken = true; OpenAt = 0;
+                _broken = true; OpenAt = 0; TeamReport = false;
                 try { Plugin.L.LogWarning("[fmpanel] off: " + e.Message); } catch (Exception) { }
             }
         }
@@ -141,6 +147,16 @@ namespace SeasonReview
         {
             try { int c = Math.Min(16, el.hierarchy.childCount); for (int j = 0; j < c; j++) if (Shown(el.hierarchy.ElementAt(j))) return true; }
             catch (Exception) { }
+            return false;
+        }
+        private static bool HasTeamReport(VisualElement body)
+        {
+            int c = Math.Min(16, body.hierarchy.childCount);
+            for (int j = 0; j < c; j++)
+            {
+                var ch = body.hierarchy.ElementAt(j);
+                if ((ch?.name is "FullTimeTeamReport" or "HalfTimeTeamReport") && Shown(ch)) return true;
+            }
             return false;
         }
         private static bool Shown(VisualElement el)
