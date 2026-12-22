@@ -2229,7 +2229,7 @@
       const need=secure(safe);
       big=Math.abs(pts-rival.points)+'점';
       sub=rival.pos+'위 '+rival.team+(pts===rival.points?' 동률':pts>rival.points?'보다 앞섬':'보다 뒤짐')+' · '+left+'경기 남음';
-      note=need!=null && !(matches!=null && left>matches)?'자력 잔류 확정까지 '+need+'점':need!=null?'잔류선 '+safe+'위 · 시즌 절반부터 확정 승점을 보여요':cap<table[safe-1].points?'잔류선까지 승점이 부족합니다.':'잔류선 '+safe+'위 · 승점 동률 제외';
+      note=need!=null && !(number(+s.played) && left>+s.played)?'자력 잔류 확정까지 '+need+'점':need!=null?'잔류선 '+safe+'위 · 시즌 절반부터 확정 승점을 보여요':cap<table[safe-1].points?'잔류선까지 승점이 부족합니다.':'잔류선 '+safe+'위 · 승점 동률 제외';
     } else {
       const past=(d.seasonLines||[]).filter(r=>r && !r.current && r.season && r.season!==d.season &&
         r.club===d.club && r.played>0 && number(r.points));
@@ -2383,7 +2383,7 @@
       const stripA=pre?'':'<div class="ha-strip'+(goalsA?' gg':'')+(flowA?' fl':'')+'">'+cell('리그 순위',current?pos+'위':'—',esc(d.division||''))+
         cell('승점',current?esc(String(pts)):'—',matches!=null?matches+'경기'+(ppgA?' · 경기당 '+ppgA+'점':''):'')+goalsA+flowA+
         cell('지금 페이스면',paceA!=null && !end?paceA+'점':'—',matches!=null && left!=null && !end?(matches+left)+'경기를 다 치르면':'','a')+
-        '<div class="ha-n3">'+raceN3(d,aligned,table,me,left,day,end)+'</div>'+
+        '<div class="ha-n3">'+safeCard(()=>raceN3(d,aligned,table,me,left,day,end))+'</div>'+
         '<div class="ha-left b1642">'+ring+'<span><label>'+(end?'최종 결과':'시즌 진행')+'</label><p><b>'+(end?'종료':left!=null && matches!=null && matches+left>0?Math.round(matches/(matches+left)*100)+'%':'—')+'</b></p></span></div></div>';
       return '<div class="ha-top noks">'+heroA+'<div class="ha-ks"></div>'+fxA+'</div>'+stripA;
     })();

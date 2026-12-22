@@ -1939,10 +1939,10 @@ body.v6 #main > #view-squad[data-sqt=now] > .kpis>.kpi :is(span,em){color:#e6dcd
 @media (max-width:1100px){#view-club .shw-w{grid-template-columns:minmax(0,1fr)}}
 
 /* goal-left-v1 (jacob 12-22 '이사회목표를 30퍼정도 줄이고 남은리그경기추가 · 디자인 더 고쳐서'): 이사회 목표 = 목표 대 지금 한 줄 + 사다리의 목표선, 글자는 두 줄로 정리; 옆에 남은 리그 경기 칸 */
-.td-goal .tg-vs{display:none}
+.td-goal .tg-vs{display:none!important}
 #view-now.ha-on .stack>.card.today.ha-gs.rm{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,31%);gap:12px;align-items:stretch;background:none;border:0;box-shadow:none;min-height:0!important}
 #view-now.ha-on .ha-gs.rm>*{margin:0;border:1px solid var(--line,#303030);border-radius:8px;background:var(--panel,#1c1c1c);min-width:0}
-#view-now.ha-on .ha-gs .td-goal .tg-vs{display:flex;align-items:baseline;flex-wrap:wrap;gap:.1em .45em;font-size:.95em;font-weight:700;color:#bdbdbd;white-space:nowrap}
+#view-now.ha-on .ha-gs .td-goal .tg-vs{display:flex!important;align-items:baseline;flex-wrap:wrap;gap:.1em .45em;font-size:.95em;font-weight:700;color:#bdbdbd;white-space:nowrap}
 #view-now.ha-on .ha-gs .td-goal .tg-vs>b{display:inline;font-size:1.3em;font-weight:900;color:#fff;letter-spacing:-.02em}
 #view-now.ha-on .ha-gs .td-goal .tg-vs>b.ok{color:#5fd39c}#view-now.ha-on .ha-gs .td-goal .tg-vs>b.dn{color:#e0605a}
 #view-now.ha-on .ha-gs .td-goal .tg-vs>i{font-style:normal;color:#777}
