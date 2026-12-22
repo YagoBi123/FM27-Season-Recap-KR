@@ -1692,3 +1692,23 @@ html[data-theme=light] #view-now .ha-top3 .t3-ttl,html[data-theme=light] #view-n
 }
 #view-now .ha642 .ha-ks .ks-b{grid-template-rows:minmax(0,1fr) auto}
 #view-now .ha642 .ha-ks .ks-cv{max-height:none;height:100%}
+/* home-fix2 (jacob PC 12-22): 시즌 흐름은 좁은 칸에서 탭마다 하나만, 최근 4달만 · 최근 전적 빈 칸 접기 · 비서 줄 두 줄 · 이정표 글자 · 아래 칸 옮김 */
+#view-now .ha642 .ha-fx .td-wx:not([data-sfv=wx]) .sf-wx{display:none!important}
+#view-now .ha642 .ha-fx .sf-v:not(.sf-wx){max-height:186px}
+#view-now .ha642 .ha-fx .sf-wx>span:nth-last-of-type(n+5),#view-now .ha642 .ha-fx .sf-tile>span:nth-last-child(n+5),#view-now .ha642 .ha-fx .sf-bars>span:nth-last-child(n+5),#view-now .ha642 .ha-fx .sf-bl>span:nth-last-child(n+5),#view-now .ha642 .ha-fx .sf-tbl tr>:not(:first-child):nth-last-child(n+5){display:none!important}
+#view-now .ha642 .ha-fx .sf-mb>span:nth-last-child(n+5),#view-now .ha642 .ha-fx .sf-mb>span:nth-last-child(n+5)~span{display:none!important}
+#view-now .ha642 .ha-fx .sf-wx>span{overflow:hidden}
+#view-now .ha642 .ha-fx .sf-wx>span>strong{white-space:nowrap;font-size:1em}
+#view-now .ha642 .ha-fx .sf-wx>span>strong sup{display:none!important}
+#view-now .ltable.fmt.nofm .formcol{display:none!important}
+#view-now .ha642 .ha-todo .ha-bs.l2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;line-height:1.35}
+body.v6 .v6st .v6st-go{color:#2a1c00!important;background:#f2b134!important;border:1px solid #f2b134;border-radius:6px;padding:1px 7px;font:inherit;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap}
+@media (min-width:1500px){
+#view-now.ha-on .miles-card .mile b{font-size:15px}
+#view-now.ha-on .miles-card .mile .cd-n b{font-size:17px}
+#view-now.ha-on .miles-card .mile{padding-top:7px;padding-bottom:7px}
+#view-now.ha-on>.card.today>.card.formc{padding:14px 16px}
+#view-now.ha-on>.cols.now3>.now-side>.stack:last-of-type>:is(.dy-open,.dy-row){align-self:stretch;margin:0;text-align:left;justify-content:flex-start}
+#view-now.ha-on>.cols.now3>.now-side>.stack:last-of-type>details{margin:0}
+#view-now.ha-on>.cols.now3>.stack>.card.achfeed{margin:0}
+}
