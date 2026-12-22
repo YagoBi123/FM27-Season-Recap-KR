@@ -11,12 +11,13 @@ using UnityEngine.UIElements;
 namespace SeasonReview
 {
     // goal-lab-v1 (jacob 12-22 "큰글자가 맘에드는데 어시가있으면 어시도나오게", "특별한것들은 추가 특별애니메이션"): the centre goal in the
-    // data-lab look. One slanted plate with the word, the score rolling beside it, the scorer and the assister below. Special
-    // goals play their own short scene first. It is a second face of the GOAL band: the header, the saved place, the lifetime,
+    // data-lab look. One slanted plate with the word and the score rolling beside it. FM's own strip right below names the scorer and
+    // the assister, so this scene does not (jacob 12-22 22:47 KST). Special goals play their own short scene first. It is a second
+    // face of the GOAL band: the header, the saved place, the lifetime,
     // the VAR and the spoiler rules all stay in ReportPanel.InFmGoal.
     internal sealed partial class ReportPanel
     {
-        private const float LabBoxW = 1240f, LabBoxH = 372f, LabSize = .86f, LabTop = 90f, LabSlant = .32f;
+        private const float LabBoxW = 1240f, LabBoxH = 300f, LabSize = .86f, LabTop = 90f, LabSlant = .32f;
         private const int LabLetters = 16, LabBits = 14;
 
         private enum LabKind : byte { Goal, Against, Cancel, Hat, Many, Run, Two, Late, Back, Top, Count, Special }
@@ -56,31 +57,19 @@ namespace SeasonReview
             internal void Hide() => Pose(0f, 0f, 0f);
         }
 
-        private sealed class LabStrip
-        {
-            internal LabPart Part;
-            internal VisualElement Plate, Photo;
-            internal Label Line, Sub;
-            internal Texture2D Shown;
-            internal bool On;
-            internal float Since;   // band seconds at which this strip came in
-        }
-
         private sealed class GoalLab
         {
             internal VisualElement Root;
             internal VisualElement CoverArt;
-            internal LabPart Stage, Plate, Score, Shine, Cover, HomeCrest, AwayCrest, Dash, Tag, WordText, BigA, BigB, Sweep, Cut;
+            internal LabPart Stage, Plate, Score, Shine, Cover, HomeCrest, AwayCrest, Dash, FoldBar, Tag, WordText, BigA, BigB, Sweep, Cut;
             internal LabPart[] Letters = new LabPart[LabLetters], Balls = new LabPart[3], Bars = new LabPart[5], Rows = new LabPart[2],
                 Mins = new LabPart[4], Bits = new LabPart[LabBits], Digits = new LabPart[2];
             internal VisualElement[] LetterArt = new VisualElement[LabLetters], DigitBox = new VisualElement[2], DigitArt = new VisualElement[2];
             internal Label[] DigitText = new Label[2], RowText = new Label[2], MinText = new Label[4];
-            internal Label TagText, Word, BigAText, BigBText;
-            internal LabStrip Man = new(), Ast = new();
-            internal Texture2D Red, Gold, Purple, Dark, Strip, Ball, Glint, Digit, GoalWord, WordArt, Team;
+            internal Label TagText, Word, FoldText, BigAText, BigBText;
+            internal Texture2D Red, Gold, Purple, Dark, Ball, Glint, Digit, GoalWord, WordArt, Team;
             internal Texture2D HomeShown, AwayShown;
             internal int TeamInk = -1;
-            internal string FoeRaw, FoeAst;   // foe-face-v1: conceded goal, still without a photo
             internal bool Ready;
 
             internal LabKind Kind;
@@ -105,7 +94,7 @@ namespace SeasonReview
             internal void Release()
             {
                 DropBandTexture(ref Red); DropBandTexture(ref Gold); DropBandTexture(ref Purple); DropBandTexture(ref Dark);
-                DropBandTexture(ref Strip); DropBandTexture(ref Ball); DropBandTexture(ref Glint); DropBandTexture(ref Digit);
+                DropBandTexture(ref Ball); DropBandTexture(ref Glint); DropBandTexture(ref Digit);
                 DropBandTexture(ref GoalWord); DropBandTexture(ref WordArt); DropBandTexture(ref Team);
                 WordJob = null; Ready = false;
             }
@@ -315,7 +304,6 @@ namespace SeasonReview
             g.Purple = BakeLabPlate(0x4b1580, 0xa02a9c, 0xff4a86);
             yield return "LabPlates";
             g.Dark = BakeLabPlate(0x1b0830, 0x2b0d46, 0x3a1259, 330, 132, .32f, false, .1f);
-            g.Strip = BakeLabPlate(0x160824, 0x160824, 0x23103a, 420, 56, .3f, false, 0f);
             g.Ball = BakeLabBall();
             g.Glint = BakeLabPlate(0xffffff, 0xffffff, 0xffffff, 40, 96, .32f, false, 0f);
             yield return "LabParts";
@@ -396,19 +384,12 @@ namespace SeasonReview
             }
             g.Tag = LabLabel(stage.Box, out g.TagText, Pc(26, 6, 40));
             g.TagText.style.backgroundColor = new StyleColor(Pc(255, 94, 148));
-            foreach (var strip in new[] { g.Man, g.Ast })
-            {
-                strip.Part = LabBox(stage.Box);
-                strip.Plate = BandBox(strip.Part.Box);
-                if (g.Strip != null) SetPicture(strip.Plate, g.Strip); else strip.Plate.style.backgroundColor = new StyleColor(Pc(22, 8, 36));
-                strip.Photo = BandBox(strip.Part.Box);
-                if (_clip) strip.Photo.style.overflow = _hidden;
-                strip.Line = BandLabel(strip.Part.Box, Color.white, TextAnchor.MiddleLeft);
-                strip.Sub = BandLabel(strip.Part.Box, Pc(227, 205, 244), TextAnchor.MiddleLeft);
-            }
+            g.FoldBar = LabBox(stage.Box);
+            if (g.Dark != null) SetPicture(g.FoldBar.Box, g.Dark); else g.FoldBar.Box.style.backgroundColor = new StyleColor(Pc(27, 8, 48));
+            g.FoldText = BandLabel(g.FoldBar.Box, Color.white);
             g.Ready = true;
             RestoreOrdinaryBand();
-            yield return "LabNames";
+            yield return "LabFold";
         }
 
         private Texture2D BakeLabPixels(int w, int h, byte[] rgba)
@@ -508,74 +489,19 @@ namespace SeasonReview
             LayoutGoalLab();
         }
 
-        // Names, photos and crests. Safe to call again while the card is up: a late assist only adds its strip.
+        // Crests, the small label over the word and the folded line. Safe to call again while the card is up.
         private void BindGoalLab(FjMoment moment = null)
         {
             var v = _igBand; var g = v?.Lab;
             if (g?.Ready != true) return;
             bool cancel = _igMode is IgMode.Var or IgMode.BandPullback;
-            string raw = _igHasIncident && !_igBandOwnGoal ? _igRawName?.Trim() : null, ast = raw == null ? null : _igRawAssist?.Trim();
-            if (string.IsNullOrEmpty(ast) || SameScorer(ast, raw)) ast = null;
             GoalCrests(out var home, out var away);
             BandImage(g.HomeCrest.Box, null, ref g.HomeShown, home);
             BandImage(g.AwayCrest.Box, null, ref g.AwayShown, away);
-            var badge = _igHomeScored ? home : away;
-            string minute = (_igMinText ?? "").Trim();
-            string who = cancel ? "경기 기록 정정" : _igHasIncident ? _igBandOwnGoal ? _igRawName?.Trim() : LastPersonToken(NoEmoji(raw)) :
-                (_igHomeScored ? _igHomeRaw : _igAwayRaw)?.Trim();
-            string sub;
-            if (cancel) sub = "골이 인정되지 않았어요";
-            else if (!string.IsNullOrEmpty(moment?.Detail))
-            {
-                int bar = moment.Detail.IndexOf('|');
-                sub = (bar > 0 && g.Kind is LabKind.Hat or LabKind.Many ? moment.Detail[..bar] : moment.Detail.Replace("|", "·")).Trim();
-            }
-            else sub = LabGoalLine(raw);
-            if (minute.Length > 0 && sub != null && sub.StartsWith(minute, StringComparison.Ordinal)) sub = sub[minute.Length..].TrimStart(' ', '·');   // the line above already says it
-            var face = raw == null ? null : GoalFace(_goalVerdict?.Feed is { } feed && _goalVerdict.Name.Who == _igRawName ? ScorerFaceKey(feed, raw) : raw, raw, _igTheirs);
-            string line = (minute.Length > 0 && !cancel ? minute + "  " : "") + NoEmoji(who ?? "");
-            if (v.Folded) line = g.Text + "  " + (cancel ? "" : line + "  ") + _igHs + "–" + _igAs;   // one line has to carry it all
-            LabStripSet(g, g.Man, line, sub, face ?? badge, face != null, true);
-            string helper = ast == null ? null : LastPersonToken(NoEmoji(ast));
-            var astFace = ast == null ? null : GoalFace(ast, ast, _igTheirs);
-            g.FoeRaw = !cancel && _igTheirs && face == null ? raw : null; g.FoeAst = !cancel && _igTheirs && astFace == null ? ast : null;   // foe-face-v1
-            if (g.FoeRaw != null || g.FoeAst != null) AskFoePhotos(g.FoeRaw, g.FoeAst);
-            int? season = ast == null || _igTheirs ? null : LiveHub.SeasonByName(ast)?.Assists + (_goalVerdict?.Feed?.AstLine?.Tdy ?? 1);
-            LabStripSet(g, g.Ast, helper == null ? "" : "도움  " + helper, season > 0 ? "시즌 " + season + "도움" : "", astFace ?? badge, astFace != null, helper != null);
+            g.FoldText.text = g.Text + "  " + _igHs + " - " + _igAs;
             string tag = moment == null && !cancel && !_igTheirs ? _smChoice is { } m && string.IsNullOrEmpty(m.Word) ? m.Label : "" : moment?.Side ?? "";
             g.TagText.text = tag == moment?.Label ? "" : NoEmoji(tag ?? "");
             LayoutGoalLab();
-        }
-
-        private string LabGoalLine(string raw)
-        {
-            int ours = _igHomeScored ? _igHs : _igAs, theirs = _igHomeScored ? _igAs : _igHs;
-            string now = _igBandOwnGoal ? _igTheirs ? "우리 자책골" : "상대 자책골" : _igTheirs ?
-                theirs == ours ? "동점 허용" : theirs > ours ? "아직 앞서 있어요" : ours - theirs == 1 ? "한 골 차로 뒤져요" : ours - theirs + "골 차로 뒤져요" : BandSituation(ours, theirs);
-            if (raw == null) return now;
-            int today = LiveMatch.GoalsInMatchBy(_igHomeScored, raw);
-            if (today is > 1 and < 12) now += " · 오늘 " + today + "골";
-            if (_igTheirs) return now;
-            int? season = _goalVerdict?.Feed?.Sea?.G ?? (LiveHub.SeasonByName(raw)?.Goals + Math.Max(1, today));
-            return season > 0 ? now + " · 시즌 " + season + "호" : now;
-        }
-
-        private void LabStripSet(GoalLab g, LabStrip s, string line, string sub, Texture2D picture, bool face, bool on)
-        {
-            if (on && !s.On) { s.Since = _igMode == IgMode.None ? 0f : (float)(DateTime.UtcNow - _igShownAt).TotalSeconds; g.Settled = false; }
-            s.On = on;
-            SetScorerDisplay(s.Part.Box, on);
-            if (!on) return;
-            if (s.Line.text != line) s.Line.text = line;
-            if (s.Sub.text != sub) s.Sub.text = sub;
-            BandImage(s.Photo, null, ref s.Shown, picture, face);   // the club crest stands in for a missing photo, never initials
-        }
-
-        private Texture2D GoalFace(string key, string raw, bool theirs)
-        {
-            if (string.IsNullOrWhiteSpace(raw)) return null;
-            if (_scorerHomeRaw == _igHomeRaw && _scorerAwayRaw == _igAwayRaw && TryLookupCachedScorerFace(key, raw, out var face, theirs) && face != null) return face;
-            return !theirs && _ppHomeRaw == _igHomeRaw && _ppMvpFaceTexMap.TryGetValue(PpRowFaceMapKey(raw, _ppBuiltFour), out face) ? face : null;
         }
 
         // ---- layout ----------------------------------------------------------------------------------------------------------
@@ -591,7 +517,7 @@ namespace SeasonReview
             if (GoalLabOn) { _igCard.style.width = w; _igCard.style.height = visible; }
             BandRect(g.Root, 0, 0, w, visible);
             BandRect(g.Stage.Box, 0, 0, w, visible);
-            if (g.Digits[1] == null || g.Ast.Part == null) return;
+            if (g.Digits[1] == null || g.FoldText == null) return;
             bool against = g.Kind is LabKind.Against or LabKind.Cancel;
             float ph = g.PlateH = against ? 138f : g.Kind is LabKind.Hat or LabKind.Many ? 178f : 168f;
             float sw = g.ScoreW = 484f, ch = ph * 1.1f, ratio = g.WordMap != null ? g.WordW / (float)Math.Max(1, g.WordH) : BandEm(g.Text) * .8f;
@@ -640,13 +566,13 @@ namespace SeasonReview
             Round(g.Dash.Box, 2f * u);
             if (g.Home < 0 || g.Away < 0) SetScorerDisplay(g.Dash.Box, false);
             g.ForgetRoll();
-            // Names. With no assist the one strip takes the whole width, so nothing looks missing.
-            float ny = fold ? 0f : top + ph + 16f, total = pw + sw - 50f, nh = fold ? 50f : 84f;
-            float aw = g.Ast.On && !fold ? Mathf.Clamp(total * .4f, 330f, 420f) : 0f, mw = fold ? 480f : Mathf.Min(aw > 0f ? 620f : 760f, total - 40f - aw);
-            float nx = fold ? (w / u - mw) * .5f : left + 10f + (aw > 0f ? 0f : (total - 40f - mw) * .5f);
-            LayLabStrip(g.Man, nx * u, ny * u, mw * u, nh * u, fold);
-            if (aw > 0f) LayLabStrip(g.Ast, (nx + mw - 8f) * u, ny * u, aw * u, nh * u, false);
-            SetScorerDisplay(g.Ast.Part.Box, aw > 0f);
+            SetScorerDisplay(g.FoldBar.Box, fold);
+            if (fold)
+            {
+                BandRect(g.FoldBar.Box, (w - 300f * u) * .5f, 0, 300f * u, 50f * u);
+                BandRect(g.FoldText, 0, 0, 300f * u, 50f * u);
+                g.FoldText.style.fontSize = Mathf.Min(25f, 250f / BandEm(g.FoldText.text)) * u;
+            }
             bool tag = !fold && !string.IsNullOrEmpty(g.TagText.text);
             SetScorerDisplay(g.TagText, tag);
             if (tag)
@@ -672,24 +598,6 @@ namespace SeasonReview
             }
             LayLabScene(g, left, top, pw, ph, u);
             g.Settled = false;
-        }
-
-        private void LayLabStrip(LabStrip s, float x, float y, float w, float h, bool fold)
-        {
-            BandRect(s.Part.Box, x, y, w, h);
-            BandRect(s.Plate, 0, 0, w, h);
-            bool photo = s.Shown != null;
-            float pic = h * .92f, pad = photo ? h * .34f + pic + h * .16f : h * .42f, room = Mathf.Max(1f, w - pad - h * .34f);
-            BandRect(s.Photo, h * .32f, h * .04f, pic, pic);
-            Round(s.Photo, h * .08f);
-            bool two = !fold && !string.IsNullOrEmpty(s.Sub.text);
-            float size = Mathf.Min(h * (fold ? .5f : .38f), room / BandEm(s.Line.text));
-            BandRect(s.Line, pad, two ? h * .09f : 0f, room + h * .2f, two ? h * .46f : h);
-            s.Line.style.fontSize = size;
-            SetScorerDisplay(s.Sub, two);
-            if (!two) return;
-            BandRect(s.Sub, pad, h * .54f, room + h * .2f, h * .34f);
-            s.Sub.style.fontSize = Mathf.Min(h * .265f, room / BandEm(s.Sub.text));
         }
 
         // Everything the opening scene moves is placed once; the animation only shifts, fades and scales it.
@@ -789,22 +697,14 @@ namespace SeasonReview
             var g = _igBand.Lab;
             PumpLabWord(g);
             bool leaving = age > total - .2f;
-            if (!leaving && (g.FoeRaw != null || g.FoeAst != null)) AskFoePhotos(g.FoeRaw, g.FoeAst);
             if (_igMode == IgMode.BandPullback) { g.Stage.Pose(0, 0, 1f - Mathf.Clamp01(age / (float)IgBandPullback)); return; }
             float pre = g.Folded ? 0f : LabPre(g.Kind), t = age - pre, u = g.U;
-            bool settled = t > 1.6f && (!g.Ast.On || age - g.Ast.Since > .4f) && g.WordJob == null;
+            bool settled = t > 1.6f && g.WordJob == null;
             if (g.Settled && settled && !leaving) return;   // nothing left to move: no writes until the end
             g.Settled = settled;
             float shake = pre > 0f && age < .26f ? Mathf.Sin(age / .26f * 18f) * (1f - age / .26f) * (g.Kind is LabKind.Hat or LabKind.Many ? 13f : 8f) * u : 0f;
             g.Stage.Pose(shake * .6f, shake, leaving ? Mathf.Clamp01((total - age) / .2f) : 1f);
-            float names = LabOut(LabSeg(g.Folded ? 1f : t, .38f, .25f));
-            g.Man.Part.Pose(-(1f - names) * 60f * u, 0, names);
-            if (g.Ast.On)
-            {
-                float late = LabOut(Mathf.Min(LabSeg(t, .5f, .25f), LabSeg(age, g.Ast.Since, .25f)));
-                g.Ast.Part.Pose(-(1f - late) * 60f * u, 0, late);
-            }
-            if (g.Folded) return;
+            if (g.Folded) { g.FoldBar.Pose(0, 0, LabOut(LabSeg(age, 0f, .2f))); return; }
 
             float come = LabOut(LabSeg(age, 0f, .16f)), side = LabOut(LabSeg(age, .08f, .2f));
             g.Plate.Pose(-(1f - come) * 420f * u, 0, come);

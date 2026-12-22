@@ -766,9 +766,7 @@ namespace SeasonReview
                     bool helper = !string.Equals(correction.Assist?.Trim() ?? "", _igRawAssist?.Trim() ?? "", StringComparison.OrdinalIgnoreCase);
                     if (helper && !other && GoalLabOn && _smChoice?.AssistLead != true)
                     {
-                        // goal-lab-v1: FM names the assister a moment later. Only his strip comes in.
-                        _igRawAssist = correction.Assist;
-                        BindGoalLab(_smChoice);
+                        _igRawAssist = correction.Assist;   // goal-lab-v1: FM names the assister a moment later; the scene itself stays
                     }
                     else if ((other || helper) && (!_scorerOn || _scorerBroken)) ClearGoalMoment();
                 }

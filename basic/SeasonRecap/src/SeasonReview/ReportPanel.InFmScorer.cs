@@ -116,6 +116,7 @@ namespace SeasonReview
         private string _scorerFaceAsked;
         private readonly GoalCounts _scorerCounts = new(), _scorerTheirCounts = new();
         private bool _scorerTheirs, _scorerOwnGoal, _scorerOfficial;
+        private bool _scorerCrestsOnly;   // the last read took the crests alone: the scorer card is on the web and the centre goal shows no faces
         private bool OpponentPortrait => _scorerTheirs && !_scorerOwnGoal;
         private string _scorerMatchKey;
         private bool _scorerRepair;
@@ -332,8 +333,8 @@ namespace SeasonReview
         }
 
         // goal-face-v1 (jacob 12-22 photos: "CA", "VB", "AG" in the centre goal): with the scorer card drawn on the web this piece was
-        // off, and with it the only reader of the players' photos. The centre goal keeps them warm now: our whole squad and both
-        // crests are read once when the match appears, nothing during play.
+        // off, and with it the only reader of the pictures. The centre goal keeps them warm now, once when the match appears and nothing
+        // during play: both crests, and our squad's photos too when a worn set with a photo is on.
         private void WarmGoalFaces(DateTime now)
         {
             try
@@ -926,14 +927,6 @@ namespace SeasonReview
         // already loaded scouting lists. Never key an opponent by a squad alias.
         private (string Key, ArtworkImage Image) OpponentFace(string raw)
         {
-            // foe-face-v1: the match's own player list names the man's id, so the helper has a photo as well as the scorer.
-            if (LiveMatch.PersonInMatch(raw) is uint known)
-            {
-                var own = LiveHub.LastSeasonData?.Artwork;
-                var photo = own?.Face(known);
-                if (photo == null || ReferenceEquals(photo, own.Kit)) photo = LabFaces.MatchPhoto(known);
-                if (photo != null) return ("opp/" + known.ToString(CultureInfo.InvariantCulture), photo);
-            }
             var v = _goalVerdict;
             if (v == null || !v.Against || v.Name.OwnGoal || v.Serial != GoalEffectSerial ||
                 string.IsNullOrWhiteSpace(raw) || !string.Equals(raw, v.Name.Who, StringComparison.OrdinalIgnoreCase))
@@ -1000,6 +993,8 @@ namespace SeasonReview
 
         private void TryStartScorerFacePreload(DateTime now, string home, string away, string extraName)
         {
+            bool crestsOnly = !_scorerOn && PieceStock("goal");
+            if (crestsOnly != _scorerCrestsOnly) { _scorerCrestsOnly = crestsOnly; _scorerPreloadDone = false; }
             int count = LiveMatch.CopyOurMen(_scorerMenBuf);
             if (_scorerPreloadDone && extraName == null && count == _scorerLastMenCount) { _scorerNextPreloadTry = now.AddSeconds(2); return; }
             _scorerLastMenCount = count;
@@ -1040,8 +1035,8 @@ namespace SeasonReview
                     }
                 }
                 catch (Exception) { }
-                for (int i = 0; i < count; i++) AddCandidate(_scorerMenBuf[i].Name);
-                var squad = LiveHub.LastSeasonData?.Players;
+                for (int i = 0; i < count && !crestsOnly; i++) AddCandidate(_scorerMenBuf[i].Name);
+                var squad = crestsOnly ? null : LiveHub.LastSeasonData?.Players;
                 if (squad != null)
                     for (int i = 0; i < squad.Count && requests.Count < 28; i++)
                         if (squad[i] is { } pl && !pl.LoanedOut) AddCandidate(pl.Name);
@@ -1051,36 +1046,7 @@ namespace SeasonReview
             }
             // STRICT THREAD RULE: System.* + SeasonReview.Core ONLY inside Task.Run (zero UnityEngine.* or FM calls).
             try { Plugin.LoadArtworkDecoder(); } catch (Exception) { _scorerPreloadDone = false; return; }
-            _scorerPreloadTask = DecodeScorerBatch(home, away, requests);
-        }
-
-        // foe-face-v1: a conceded goal on screen asks for its one or two photos, decoded off the game thread. The upload binds the
-        // scene again, so the crest gives way to the face. Asked again every 300 ms while the scene has no photo (the reader may be busy).
-        private DateTime _foeAskAt;
-        private void AskFoePhotos(string raw, string helper)
-        {
-            var now = DateTime.UtcNow;
-            if (now < _foeAskAt || _scorerPreloadTask != null || _scorerUploadQueue != null ||
-                _scorerHomeRaw != _igHomeRaw || _scorerAwayRaw != _igAwayRaw) return;
-            _foeAskAt = now.AddMilliseconds(300);
-            List<(string Name, ArtworkImage Image)> requests = null;
-            for (int i = 0; i < 2; i++)
-            {
-                string who = i == 0 ? raw : helper;
-                if (string.IsNullOrWhiteSpace(who)) continue;
-                var (key, image) = OpponentFace(who);
-                if (key == null || image?.Contents == null || _scorerPortraitSources.ContainsKey(image.Contents)) continue;
-                (requests ??= new List<(string Name, ArtworkImage Image)>(2)).Add((key, image));
-            }
-            if (requests == null) return;
-            try { Plugin.LoadArtworkDecoder(); } catch (Exception) { return; }
-            _scorerPreloadTask = DecodeScorerBatch(_scorerHomeRaw, _scorerAwayRaw, requests);
-        }
-
-        private static Task<(string Home, string Away, List<(string Name, ArtworkImage Image, ArtworkPixels Pixels, Exception Error)> Results)>
-            DecodeScorerBatch(string home, string away, List<(string Name, ArtworkImage Image)> requests)
-        {
-            return Task.Run(() =>
+            _scorerPreloadTask = Task.Run(() =>
             {
                 var results = new List<(string Name, ArtworkImage Image, ArtworkPixels Pixels, Exception Error)>(requests.Count);
                 for (int i = 0; i < requests.Count; i++)
