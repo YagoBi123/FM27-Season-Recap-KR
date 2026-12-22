@@ -965,7 +965,9 @@
   var CN_MEMO = new Map();
   function cleanName(n) { if (n == null) return n; var k = String(n), v = CN_MEMO.get(k); if (v !== undefined) return v; v = fixAccents(k).replace(/[´ʹ-ʼˈ-ˋ̀́‘’`'\s]+$/, ''); if (CN_MEMO.size > 5000) CN_MEMO.clear(); CN_MEMO.set(k, v); return v; }
   var posMap = { GK: 'GK', DL: 'LB', DR: 'RB', DC: 'CB', DCL: 'CB', DCR: 'CB', WBL: 'LWB', WBR: 'RWB', DM: 'CDM', DMC: 'CDM', DMCL: 'CDM', DMCR: 'CDM',
-    ML: 'LM', MR: 'RM', MC: 'CM', MCL: 'CM', MCR: 'CM', AML: 'LW', AMR: 'RW', AMC: 'CAM', AMCL: 'CAM', AMCR: 'CAM', ST: 'ST', STC: 'ST', STCL: 'ST', STCR: 'ST' };
+    ML: 'LM', MR: 'RM', MC: 'CM', MCL: 'CM', MCR: 'CM', AML: 'LW', AMR: 'RW', AMC: 'CAM', AMCL: 'CAM', AMCR: 'CAM', ST: 'ST', STC: 'ST', STCL: 'ST', STCR: 'ST',
+    // dk-fmpos-v1: FM's own one-place text ('AM (C)'); dkBest() reads the lists ('D/WB (R)')
+    'D(L)': 'LB', 'D(R)': 'RB', 'D(C)': 'CB', 'WB(L)': 'LWB', 'WB(R)': 'RWB', 'M(L)': 'LM', 'M(R)': 'RM', 'M(C)': 'CM', 'AM(L)': 'LW', 'AM(R)': 'RW', 'AM(C)': 'CAM', 'ST(C)': 'ST' };
   // Display keys only. Positional logic, role IDs and match slots stay in the source notation.
   var fmCodes642 = ['GK','RB','CB','LB','RWB','LWB','CDM','RM','CM','LM','RW','CAM','LW','ST'];
   var fmNames642 = ['GK','D (R)','D (C)','D (L)','WB (R)','WB (L)','DM','M (R)','M (C)','M (L)','AM (R)','AM (C)','AM (L)','ST (C)'];
