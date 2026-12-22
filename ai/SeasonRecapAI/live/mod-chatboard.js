@@ -125,6 +125,7 @@
       '#stBoard #ovBoard .ag{position:absolute!important;inset:0;width:100%;height:100%;z-index:0!important;opacity:.62}#stBoard #ovBoard .gr .tx{flex:0 1 auto;background:rgba(8,9,15,.6);border-radius:12px;padding:5px 12px}',
       '#stBoard #ovBoard .rns{display:flex;gap:14px;flex:none}#stBoard #ovBoard .rn{display:flex;align-items:center;gap:7px;flex:none;font-size:12.5px;font-weight:700}#stBoard #ovBoard .rn span{max-width:74px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}',
       '#stBoard #ovBoard .rn>i{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--rc) calc(var(--v)*1%),rgba(255,255,255,.12) 0)}#stBoard #ovBoard .rn>i b{width:33px;height:33px;border-radius:50%;background:#0d1018;display:grid;place-items:center;font-size:13px;font-weight:800;font-style:normal}',
+      '#stBoard #ovBoard .ycs{flex:none;width:12px;height:17px;border-radius:2.5px;background:#facc15}#stBoard #ovBoard .rn span{max-width:110px}',
       '#stBoard #ovBoard .rn.ck>i{width:56px;height:56px}#stBoard #ovBoard .rn.ck>i b{width:45px;height:45px;font-size:14px}',
       '#stBoard #ovBoard .sc{position:relative;flex:none;width:66px;height:48px}#stBoard #ovBoard .sc .fy{position:absolute;left:24px;top:18px}#stBoard #ovBoard .sc .gl{position:absolute;left:14px;top:6px}#stBoard #ovBoard .sc .sh{position:absolute;left:36px;top:10px}',
       '#stBoard #ovBoard .sc.yw{width:40px;display:grid;place-items:center}#stBoard #ovBoard .sc.yw i{width:26px;height:36px;border-radius:4px;background:linear-gradient(160deg,#ffe066,#facc15);box-shadow:0 4px 12px rgba(250,204,21,.45);transform:rotate(-8deg)}',
@@ -281,7 +282,9 @@
     } else if (c.bars && (c.k === 'flow' || c.k === 'half' || c.k === 'race')) {
       bg = areaBg(c.bars, c1, hex(c.c2, '#7d3535')); if (bg) right = c.a && c.b ? '' : right;
     } else if (key === 'tired' && c.rows && c.rows.length) {
-      right = '<div class="rns">' + c.rows.slice(0, 3).map(r => ringHtml(pct(r.b), String(pct(r.b)), r.k, low(pct(r.b)))).join('') + '</div>';
+      // 선수 상태 (board-order-v1) mixes rows: a condition (61%) gets a ring, a booking a small yellow card, anything else plain text
+      right = '<div class="rns">' + c.rows.slice(0, 3).map(r => /^\d{1,3}%$/.test(String(r.b || '').trim()) ? ringHtml(pct(r.b), String(pct(r.b)), r.k, /^벤치/.test(r.k || '') ? '#3ddc84' : low(pct(r.b))) :
+        '<div class="rn">' + (/경고/.test(r.b || '') ? '<em class="ycs"></em>' : '') + '<span>' + esc(r.k) + (r.b ? ' ' + esc(r.b) : '') + '</span></div>').join('') + '</div>';
     } else if (c.cond && c.cond.length) {
       right = '<div class="rns">' + c.cond.slice(0, 3).map(r => ringHtml(pct(r.b), String(pct(r.b)), r.k, pct(r.b) >= 85 ? '#3ddc84' : '#f6b73c')).join('') + '</div>';
     } else if (key === 'def') {

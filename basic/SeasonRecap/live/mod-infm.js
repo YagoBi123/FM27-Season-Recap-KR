@@ -720,6 +720,20 @@
       rows:PN.item.tiles && PN.item.tiles.length ? PN.item.tiles.slice(0,3).map(function (v) { return { a:'', k:boardText(v.l,20), b:boardText(v.v,20) }; }) : undefined } : null;
     var cards = deck.cards;
     try { var more = boardWebCards(m, deck); if (more.length) cards = cards.concat(more); } catch (_) {}
+    // board-web-v2: when the deck builders of board-order-v1 are in this file (art thread: boardNewCards, boardDeepCards, boardFmTurn),
+    // the web board carries the same new cards in the same order of at most five a turn. Without them nothing changes here.
+    try {
+      if (typeof boardFmTurn === 'function') {
+        var d2 = S.lastData || {}, mh2 = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d2.club), min2 = Y.mcMinute ? Math.floor(+Y.mcMinute(m)) : NaN, extra = [];
+        if (Number.isFinite(min2)) {
+          if (typeof boardNewCards === 'function') try { extra = extra.concat(boardNewCards(m, d2, mh2, min2, BT)); } catch (_) {}
+          if (typeof boardDeepCards === 'function') try { extra = extra.concat(boardDeepCards(m, d2, mh2, min2, BT)); } catch (_) {}
+          extra = extra.filter(function (c) { return c && c.k && !pnWinProb(String(c.top || '') + String(c.main || '') + String(c.sub || '')); });
+          var turn = boardFmTurn(cards.concat(extra), min2, m, mh2);
+          if (Array.isArray(turn) && turn.length) cards = turn.slice(0, 12);
+        }
+      }
+    } catch (_) {}
     var body = JSON.stringify({ cards:cards, tm:deck.tm, lead:deck.lead || '', note:note, min:minuteLabel(m) });
     if (body === boardValue && now - boardAt < 2500) return;
     try {
