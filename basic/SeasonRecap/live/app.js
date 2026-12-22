@@ -15382,7 +15382,14 @@
           var m = tok.trim().toUpperCase().match(/^([A-Z/]+)\s*(?:\(([RLC]+)\))?$/); if (!m) return;
           m[1].split('/').forEach(function (role) { (m[2] || 'C').split('').forEach(function (sd) { var k = dkBest(role + ' (' + sd + ')'); if (k) { set[k] = 1; if (!first) first = k; } }); });
         }); });
-        if (!first) return; var played = dkPos(p.pos); if (set[played] || !FM[first]) return;
+        if (!first) return; var played = dkPos(p.pos), MIR = { LB: 'RB', RB: 'LB', LW: 'RW', RW: 'LW' };
+        // sq-pos-fit-v2 (PC 12-23 e22490be: Laird is 'D (RL), WB (R)' in FM and plays right back, the read still said 'DL' and passed as
+        //   'listed'): a read slot on the opposite flank of FM's first position gives way too. Why the read says left is not known yet.
+        //   Only when FM names one flank on its own somewhere ('WB (R)') and never the other on its own: 'AM (RL)' alone decides nothing.
+        var one = ''; [p.bestPos, p.poss, p.poss2].forEach(function (txt) { (String(scPosEn(txt || '')).toUpperCase().match(/\(([RLC]+)\)/g) || []).forEach(function (g) { var r = /R/.test(g), l = /L/.test(g); if (r !== l) { var c = r ? 'R' : 'L'; if (one.indexOf(c) < 0) one += c; } }); });
+        var flip = MIR[played] && set[MIR[played]] && one.length === 1 && 'LR'.indexOf(one) >= 0 && (played === 'LB' || played === 'LW' ? 'L' : 'R') !== one;
+        if (flip) first = MIR[played];
+        if ((set[played] && !flip) || !FM[first]) return;
         p._posFm = p.pos; p.pos = FM[first][0]; if (p.line != null) p.line = FM[first][1];
       } catch (e) { }
     });
