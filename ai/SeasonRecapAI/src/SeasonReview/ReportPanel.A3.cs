@@ -58,6 +58,13 @@ namespace SeasonReview
         private void A3StatStrip(VisualElement host, Action<VisualElement> last,
             params (string Label, string Value, string Hint)[] items)
         {
+            // recap-a3-more-v1: the chapter's first strip sits inside its team-colour hero band.
+            if (_a3Hero is { } heroText)
+            {
+                _a3Hero = null;
+                A3Hero(host, heroText, last, items);
+                return;
+            }
             int across = RxWidth > 0 && RxWidth < 620f ? 2 : RxWidth > 0 && RxWidth < 1060f ? 3 :
                 last != null && RxWidth >= 1480f ? 7 : 6;
             int capacity = Math.Max(6, across) - (last == null ? 0 : 1);

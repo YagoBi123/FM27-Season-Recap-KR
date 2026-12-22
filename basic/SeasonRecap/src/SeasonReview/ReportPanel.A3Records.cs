@@ -141,6 +141,7 @@ namespace SeasonReview
             }
             var team = Rx.Data.GameTeamOfWeek.Where(p => p != null && A3Layout.Known(p.Name)).ToArray();
             A3Grid(host,
+                (1.1f, A3PotmBoard),
                 (1.17f, p => A3Table(p, "이달의 선수와 감독", new[] { "날짜", "상 이름", "수상자" },
                     awards.Where(Monthly).Select(a => new[] { A3Day(a.Date), a.Name, a.Recipient }),
                     A3Rows, 3, detail: "awards", weights: new[] { .8f, 2.1f, 1.7f })),

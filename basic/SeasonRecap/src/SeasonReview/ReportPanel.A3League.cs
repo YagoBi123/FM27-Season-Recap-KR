@@ -710,6 +710,7 @@ namespace SeasonReview
             RxLabel(totals, RxFlowRecord(won, draw, n - won - draw), 16f, TextColor);
             RxLabel(totals, won * 3 + draw + "점", 16f, SeasonGold, true, .45f, true);
             RxBar(RxLine(card, 6f), (won * 3 + draw) / (3f * n), SeasonGold, 6f);
+            A3GoalBars(card, games);
         }
 
         private void A3Start(VisualElement host, A3Race race)
@@ -775,6 +776,7 @@ namespace SeasonReview
                 {
                     if (final) A3CupLog(p, 8); else A3Fixtures(p, race, false);
                     if (!final) A3Venues(p);
+                    A3OppTiers(p, race);
                     A3SeasonNotes(p);
                     // recap-a3-fit-v1: few league games left → cup results fill the column.
                     if (!final && race.Remaining.Length < 6) A3CupLog(p, four ? 6 : 4);
@@ -791,7 +793,9 @@ namespace SeasonReview
                 (1f, p =>
                 {
                     A3Ribbon(p, race, true);
+                    A3Ladder(p, race);
                     A3Venues(p);
+                    A3OppTiers(p, race);
                     A3CupLog(p, A3Columns == 4 ? 7 : 5);
                     if (A3Columns == 4) A3LgMonths(p, 6);
                     else A3Recent(p);
@@ -923,6 +927,7 @@ namespace SeasonReview
                         friends.Select(m => new[] { m.Opponent, m.Date?.ToString("MM.dd"), RxFlowVenue(m) }),
                         friends.Length, prefix: (slot, i) => A3Badge(slot, friends[i].Opponent));
                     A3SeasonNotes(p);
+                    A3SquadLines(p);
                 }));
                 return;
             }
@@ -941,7 +946,7 @@ namespace SeasonReview
             A3Grid(host, (1.15f, p => A3Calendar(p, race, 0, 7)), (1.15f, p => A3Calendar(p, race, 7, 7)),
                 (1f, p => A3TargetCard(p, race)));
             A3Grid(host, (1.86f, p => { A3Fixtures(p, race, true); A3CupDates(p); }),
-                (1f, p => { A3MonthsAhead(p, race); A3Scenarios(p, race); A3Contracts(p, players); }));
+                (1f, p => { A3MonthsAhead(p, race); A3Scenarios(p, race); A3Contracts(p, players); A3SquadLines(p); }));
         }
     }
 }
