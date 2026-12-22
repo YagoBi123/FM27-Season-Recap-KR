@@ -146,7 +146,7 @@ namespace SeasonReview
             var v = Rx.Cover;
             var d = Rx.Data;
             if (!(v.Position > 0)) return null;
-            int pos = v.Position;
+            int pos = v.Position.Value;
             string headline;
             if (d.MediaPrediction is int media && media > 0)
                 headline = media == pos ? $"언론 예상 그대로 {pos}위" :
