@@ -1357,3 +1357,5 @@ html body.v6:not(.v6mini) #v6rooms .sub .v6n { left: auto; right: 1px; top: 0; }
 body.v6 #view-squad .rcare .rc-l li > span { white-space: normal; overflow: visible; }
 /* 사기 분포 alone in a tall card: bars use the height */
 @media (min-width: 1700px) { .g61-squad .g61-mright .g61-panel:only-child .g61-bars { height: 190px; } }
+/* review7-v3: 경기 중 지금 평점 표 kept its 380px pop-out width and left half of its card empty */
+.view .mtc-c-men yg-pp-four { width: 100%; --pp4w: 100%; }
