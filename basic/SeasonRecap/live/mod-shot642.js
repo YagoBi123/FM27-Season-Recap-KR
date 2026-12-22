@@ -127,7 +127,7 @@
     if(!has){
       const n=ctx.rejected[key];
       const why=count(n) && count(total) && n!==total ? '구역 합계 '+n+'회와 전체 슈팅 '+total+'회가 다릅니다.' :
-        total===0?'슈팅이 없습니다.':ctx.until>Date.now()?'구역 기록을 기다리고 있습니다.':'구역별 슈팅 기록이 없습니다.';
+        total===0?'슈팅이 없습니다.':ctx.until>Date.now()?'구역 기록은 FM에서 ‘계속’을 누르면 들어옵니다.':'구역별 슈팅 기록이 없습니다.';
       const opened=plays.length && ctx.expanded.has(key);
       const action=plays.length?'<button type="button" data-expand="'+key+'" aria-expanded="'+!!opened+'">골 위치 '+(opened?'접기':plays.length+'개 보기')+'</button>':'';
       reason='<div class="s642-gap"><span>'+e(why)+'</span>'+action+'</div>';

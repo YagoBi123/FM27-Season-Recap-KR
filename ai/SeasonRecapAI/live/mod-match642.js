@@ -419,7 +419,7 @@
     const deck=el('deck',el('graphics',body+players)+interval+'<div class="s642"></div>');
     const prior=!body && !players && !totalStats ? list.filter(g=>g.season===m.season && g.when<m.when).slice(0,4).reverse() : [];
     const context=prior.length?el('result-context',recentBars(d,[...prior,m],false,'선택 경기와 직전 '+prior.length+'경기')):'';
-    return el('history',selection+totalStats)+el('report',score+deck+context);
+    return el('history',selection+totalStats)+el('report',score+deck+'<div class="mvz642" hidden></div>'+context);
   }
 
   function trend(d,all) {
@@ -538,7 +538,7 @@
       });
     }
     const lm=d.liveMatch?.match, viz=d.vizFm;
-    const stamp=[key,d.version,d.gameDate,state.mcSel,lm?.done,lm?.period,lm?.gcRun,d.lastMatch?.date,
+    const stamp=[key,d.version,d.gameDate,state.mcSel,lm?.done,lm?.period,lm?.gcRun,d.lastMatch?.date,d.vizHt?.key,
       controls.season,controls.site,controls.competition,controls.schedule].join('|');
     // A newly attached map can have the same fixture date and version as the score.
     const freshMap=view==='analysis' && root._viz!==viz;
@@ -554,13 +554,35 @@
     if (html==null) return;
     root._stamp=stamp;
     if(view==='analysis') root._viz=viz;
+    function zones(slot){
+      Y.loadMod('shot642',()=>{
+        if (slot.isConnected && slot._match===report && state.view===view) Y.mods.shot642.mount(slot,d,report);
+      },()=>{ if(slot.isConnected) slot.textContent='슈팅 지도를 불러오지 못했습니다.'; });
+    }
+    // map-in-analysis-v2 (PC 4a117ba2 #34): 경기 분석 is drawn here, not by mod-analysis. Add the 🗺️ 경기 지도 card
+    // (패스 연결 · 자리 · 슈팅) under the zone card; with per-shot dots the zone card steps aside, as in mod-analysis.
     function shots(){
       const slot=report && root.querySelector('.s642');
       if (!slot) return;
       slot._match=report;
-      Y.loadMod('shot642',()=>{
-        if (slot.isConnected && slot._match===report && state.view===view) Y.mods.shot642.mount(slot,d,report);
-      },()=>{ if(slot.isConnected) slot.textContent='슈팅 지도를 불러오지 못했습니다.'; });
+      const box=root.querySelector('.mvz642');
+      const vmr=report.id?report:{...report,id:[report.date||'',report.home||'',report.away||''].join('|')};
+      Y.loadMod('viz',()=>{
+        if (!slot.isConnected || slot._match!==report || state.view!==view) return;
+        let card='', per=false;
+        try {
+          const V=Y.mods.viz, vr=V.rec?.(d,vmr.id);
+          per=!!(vr?.shotList?.length);
+          card=V.report(d,vmr,'')||'';
+        } catch(_) { card=''; per=false; }
+        if (box) {
+          if (box._html!==card) { box.innerHTML=card; box._html=card; }
+          box.hidden=!card;
+          const c=box.querySelector('.vz-card'); if (c) c._vzmr=vmr;
+        }
+        slot.hidden=per;
+        if (!per) zones(slot);
+      },()=>zones(slot));
     }
     if (root._markup===html && root.firstChild) { shots(); return; }
     const first=root.querySelector('.md-select .md-game')?.dataset.value;

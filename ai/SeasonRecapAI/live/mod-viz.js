@@ -1018,9 +1018,16 @@
       + chips(M, M && usual(d, r, ph), ph) + '<p class="vz-lgd">' + (pl ? '<span><i class="pl"></i>' + (G ? '전술판 칸 (실제 범위에 맞춤)' : '전술판 칸') + '</span>' : '') + '<span><i class="ac"></i>실제 평균 자리</span>' + (G ? '<span><i class="ac m1"></i>4 m 넘게 떨어짐</span><span><i class="ac m2"></i>8 m 넘게</span>' : '') + (subs.length ? '<span><i class="sb"></i>교체 선수 (모양 계산에서 뺌)</span>' : '') + '</p>'
       + gapSide(d, r, G) + '</div></div>';
   }
+  // map-ft-v1 (PC 4a117ba2 #34): FM files the post-match read only after 계속. Until then 경기 지도 uses the
+  // full-time result-screen read (d.vizHt, '|ft'), the same record the FT report's pass links already use.
+  function recOr(d, mr) {
+    var r = mr && mr.id != null ? rec(d, mr.id) : null;
+    if (r || !mr || !mr.home) return r;
+    try { var f = repRec(d, mr, true, true); return f && ((f.links && f.links.length) || usable(f)) ? f : null; } catch (e) { return null; }
+  }
   function report(d, mr, planHtml) {
     css();
-    var r = rec(d, mr.id);
+    var r = recOr(d, mr);
     if (!r || (!usable(r) && !hasShots(r)) || (mr.gcRun && r.gcRun && r.gcRun!==mr.gcRun))
       return planHtml ? '<div class="card gmd-c gmd-pitch">' + planHtml + '</div>' : '';
     var T = tabsOf(r, planHtml), ph = tabPref(T);
@@ -1817,8 +1824,10 @@
     }
     if ((b = t.closest('[data-vzph]'))) {
       var c = b.closest('.vz-card'), d = Y.data && Y.data(), ph = b.getAttribute('data-vzph'); if (!c || !d) return;
-      var id = c.getAttribute('data-vzid'), r = rec(d, id); if (!r) return;
-      var mr = null; try { var M = Y.mcStore ? Y.mcStore(d) : null; ((M && M.list) || []).forEach(function (x) { if (x.id === id) mr = x; }); } catch (e2) { }
+      var id = c.getAttribute('data-vzid'), mr = null;
+      try { var M = Y.mcStore ? Y.mcStore(d) : null; ((M && M.list) || []).forEach(function (x) { if (x.id === id) mr = x; }); } catch (e2) { }
+      if (!mr && c._vzmr && c._vzmr.id === id) mr = c._vzmr;   // map-ft-v1: a just-finished match is not filed yet
+      var r = recOr(d, mr || { id: id }); if (!r) return;
       c.setAttribute('data-vzon', ph);
       c.querySelector('.vz-body').innerHTML = ph === 'plan' ? '' : body(d, r, ph, mr || { id: id });
       c.querySelectorAll('[data-vzph]').forEach(function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });

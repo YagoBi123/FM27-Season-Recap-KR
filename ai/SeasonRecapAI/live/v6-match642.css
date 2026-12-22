@@ -360,3 +360,9 @@ body.v6 .match642.md-comps .md-competitions .md-competition{min-height:0;align-s
 body.v6 .match642.md-comps .md-single{grid-template-rows:auto;align-content:start}
 body.v6 .match642.md-comps .md-competition .md-cbody>.md-grid{max-height:none}
 body.v6 .match642.md-comps .md-cbody>.md-note{padding:1.15em var(--pad);line-height:1.6;font-size:var(--size)}
+/* map-in-analysis-v2: the 🗺️ 경기 지도 card sits under the deck; the report column scrolls instead of squeezing the deck. */
+body.v6 .match642 .md-report:has(>.mvz642:not([hidden])){overflow-y:auto;overscroll-behavior:contain;padding-right:2px}
+body.v6 .match642 .md-report:has(>.mvz642:not([hidden]))>.md-deck{flex:0 0 auto;min-height:max(26em,calc(var(--available,100vh) - 10em))}
+body.v6 .match642 .md-report:has(.s642-none):has(>.mvz642:not([hidden]))>.md-deck{min-height:0}
+body.v6 .match642 .md-report>.mvz642{flex:none}
+body.v6 .match642 .md-report>.mvz642>.vz-card{margin:0}
