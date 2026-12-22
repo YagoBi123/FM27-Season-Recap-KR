@@ -16,7 +16,17 @@
     '.cc-mt{display:inline-flex;align-items:flex-end;gap:2px;height:12px;flex:none}.cc-mt i{width:3px;border-radius:1px;background:rgba(255,255,255,.28);height:4px;transition:height .5s}',
     '.cc-mt.l1 i:nth-child(-n+1),.cc-mt.l2 i:nth-child(-n+2),.cc-mt.l3 i:nth-child(-n+3),.cc-mt.l4 i:nth-child(-n+4),.cc-mt.l5 i{background:#f5b83d}',
     '.cc-mt i:nth-child(1){height:4px}.cc-mt i:nth-child(2){height:6px}.cc-mt i:nth-child(3){height:8px}.cc-mt i:nth-child(4){height:10px}.cc-mt i:nth-child(5){height:12px}',
-    '.ov-fan.ygcast .ovf-rows{-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 26px);mask-image:linear-gradient(180deg,transparent 0,#000 26px)}',
+    '.ov-fan.ygcast .ovf-rows{-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 12px);mask-image:linear-gradient(180deg,transparent 0,#000 12px)}',
+  // narrow-v1 (jacob's photo 12-22 16:51, a 440 px window): the head is always one line; when room runs out the least needed part leaves first
+  // (speed meter → worn title → the words '팬 채팅' → mood → reaction spots). LIVE, the viewers and the window buttons always stay.
+  '.ov-fan.ygcast{container-type:inline-size;container-name:ygc}',
+  '.ov-fan.ygcast .ovf-h{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:6px!important;white-space:nowrap!important;overflow:hidden!important;min-width:0}',
+  '.ov-fan.ygcast .ovf-h>*{flex:none;white-space:nowrap!important}.ov-fan.ygcast .ovf-h>b{margin:0!important}.ov-fan.ygcast .ovf-h>.ovf-ttl{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}.ov-fan.ygcast .ovf-h>em{margin-left:auto!important;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}.ov-fan.ygcast .ovf-h>em.ovf-tip{flex:0 1 auto}',
+  '@container ygc (max-width:425px){.ov-fan.ygcast .ovf-h>.ovf-std{display:none!important}}@container ygc (max-width:385px){.ov-fan.ygcast .ovf-h .cc-mt{display:none!important}}@container ygc (max-width:355px){.ov-fan.ygcast .ovf-h>b{display:none!important}}@container ygc (max-width:300px){.ov-fan.ygcast .ovf-h>em{display:none!important}}@container ygc (max-width:250px){.ov-fan.ygcast .ovf-h .cc-rx{display:none!important}}',
+  // the gift strip never runs under today's total; the pinned poll keeps to one line when the options are spots to press
+  '#ovFan .ov-fan.ygcast .fc-tick{overflow:hidden}#ovFan .ov-fan.ygcast .fc-tks{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 14px),transparent)}#ovFan .ov-fan.ygcast .fc-tksum{padding-left:4px}',
+  '@container ygc (max-width:470px){#ovFan .ov-fan.ygcast .fc-tks button.fc-tk{min-width:0!important;max-width:46%}#ovFan .ov-fan.ygcast .fc-tks button.fc-tk>span{overflow:hidden;text-overflow:ellipsis;min-width:0}}',
+  'html body #ovRoot #ovFan .ov-fan.ygcast::before{opacity:.05!important}',
     // our goal: one coloured row in the list; while it is fresh the same row stands as a banner in the pinned slot above the lines
     '.fc-m.sys.cc-g{position:relative;overflow:hidden;text-align:left!important;padding:3px 12px!important;margin:3px 0!important;border-radius:6px!important;color:#fff!important;background:linear-gradient(100deg,var(--yg-cast,#13893f),color-mix(in srgb,var(--yg-cast,#13893f) 55%,#000) 62%,#16121c)!important}',
     '.fc-m.sys.cc-g .cc-gb{display:none}.fc-m.sys.cc-g .fc-t{color:#fff!important;font-weight:800!important}',

@@ -55,10 +55,10 @@
     if (ov && p.pin) {   // pin-v1: on the game screen the slot is one line (two at most, poll-pin-v1), so it sits under a pinned 비서 card without pushing the chat away
       var t1 = p.tx || '';
       if (c === 'hit') t1 = '🎯 YagoBet 적중 · ' + p.v;
-      if (c === 'poll') { var tt = p.v.reduce(function (a, b) { return a + b; }, 0), q = String(p.q).replace(/^감독 투표 · /, '');
+      if (c === 'poll') { var tt = p.v.reduce(function (a, b) { return a + b; }, 0), q = p.k === 'join' ? p.jn + ' · ' + p.jp + ' 골' : String(p.q).replace(/^감독 투표 · /, '');
         t1 = p.res != null && p.k === 'join' ? joinRes(p) : p.res != null ? '✅ ' + q + ' ' + (p.res >= 0 ? p.o[p.res] + ' · 맞힌 사람 ' + pct(p.v[p.res], tt) + '%' : 'MOM ' + (p.why || '다른 선수')) : '📊 ' + q + ' ' + p.o.map(function (o, i) { return (p.me === i ? '✓' : '') + cutT(p.a && p.a[i] && String(p.a[i]).length < String(o).length ? p.a[i] : o, 8) + ' ' + pct(p.v[i], tt) + '%'; }).slice(0, 3).join(' · '); }   // poll-pin-v1 (jacob 12-12 '짤린당'): the shorter of the option and the crowd's word (골 안 나와요 → 무득점), long names cut, so the line fits
       if (c === 'poll' && p.res == null && p.open) {   // ov-vote-v1 (jacob 12-22 '저런 투표 저기서도 누를수없나'): over the game each option is a small button; only those spots take the click (app.js ov:hot), the rest still goes to FM
-        var tv = p.v.reduce(function (a, b) { return a + b; }, 0), qv = String(p.q).replace(/^감독 투표 · /, '');
+        var tv = p.v.reduce(function (a, b) { return a + b; }, 0), qv = p.k === 'join' ? p.jn + ' · ' + p.jp + ' 골' : String(p.q).replace(/^감독 투표 · /, '');   /* narrow-v1: the short form of a regular's promise */
         return '<div class="fc-m sys px pxone pxc-poll"><span class="fc-t">📊 ' + esc(qv) + p.o.slice(0, 3).map(function (o, i) { var me = p.me === i; return ' <u data-ovpv="' + x.id + ':' + i + '" style="text-decoration:none;cursor:pointer;display:inline-block;border:1px solid ' + (me ? '#f5b83d' : 'rgba(255,255,255,.34)') + ';background:' + (me ? 'rgba(245,184,61,.22)' : 'rgba(255,255,255,.07)') + ';border-radius:9px;padding:0 7px;margin-left:3px">' + (me ? '✓' : '') + esc(cutT(p.a && p.a[i] && String(p.a[i]).length < String(o).length ? p.a[i] : o, 8)) + ' ' + pct(p.v[i], tv) + '%</u>'; }).join('') + '</span></div>'; }
       return '<div class="fc-m sys px pxone pxc-' + c + '"><span class="fc-t">' + esc(t1) + '</span></div>'; }
     if (c === 'poll') h = pollHtml(x, ov);
