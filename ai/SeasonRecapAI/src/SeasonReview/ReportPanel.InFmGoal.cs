@@ -597,6 +597,8 @@ namespace SeasonReview
             // per-piece-v2 (jacob 12-22 "하나하나 fm안 - 웹 정할 수 있게"): the card picks its own place; unset it follows the board.
             bool scorerChat = scorerOn && webDef && InFmCfg.GetBool("scorer", "web", boardChat);
             if (scorerChat) scorerOn = false;
+            // chat-pp-v1: the chat window is showing the 선수 기록 strip right now, so the board in FM stands down (config untouched)
+            if (ppOn && InFmPushStore.ChatPp) ppOn = false;
             // web-default-v1: "정보판 아래" follows the board. With the board on the web the 비서 line goes there too ("따로" stays in FM).
             if (boardChat && capWhere == "board") capWhere = "chat";
             // cap-back-v1: a 비서 line picked for the Yagobi window comes back into FM (its default place) while no window can draw it.

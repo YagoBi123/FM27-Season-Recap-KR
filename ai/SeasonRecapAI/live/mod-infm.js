@@ -2163,11 +2163,16 @@
     // Fable 611 FIX-1: 1 s only while the lab channel is on; 30 s otherwise (also in a match); an old DLL (404) stops asking this session
     if (S.dead) return;
     var gap = S.on || (d && d.liveMatch && d.liveMatch.infm === true && liveMatchOf(d)) ? 900 : 30000;
+    // chat-pp-v1: while the chat window shows its 선수 기록 strip (a beat every 2 s) the poll says so, and FM leaves its own board out.
+    // The word must keep arriving (the core forgets it after 8 s), so the slow poll comes down to 3 s meanwhile; one last poll says it stopped.
+    var cpp = false; try { cpp = now - (+localStorage.getItem('yagobi.chatpp.at') || 0) < 6000; } catch (e) { }
+    if (cpp || S.cpp) gap = Math.min(gap, cpp ? 3000 : 0);
     if (S.pollBusy || now - S.pollAt < gap) { sendIfNeeded(d); return; }
+    S.cpp = cpp;
     S.pollBusy = true;
     S.pollAt = now;
     var lookStamp = Y.matchSet && Y.matchSet.stamp();
-    fetch('/api/infm?web=' + (webHostOk(now) ? 1 : 0), { cache: 'no-store' })
+    fetch('/api/infm?web=' + (webHostOk(now) ? 1 : 0) + '&cpp=' + (cpp ? 1 : 0), { cache: 'no-store' })
       .then(function (r) { if (r.status === 404) S.dead = true; return r.ok ? r.json() : null; })
       .then(function (j) {
         S.pollBusy = false;

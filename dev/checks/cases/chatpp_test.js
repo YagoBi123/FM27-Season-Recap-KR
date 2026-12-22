@@ -22,4 +22,8 @@ store['yagobi.chatpp'] = '{"open":true,"rt":true}'; h = P._html(m, {}, true); ok
 store['yagobi.chatpp'] = '{"open":true,"them":true}'; h = P._html(m, {}, true); ok('P7', /Them One|One/.test(h) && !/Hermansen/.test(h), '상대로 바꾸기');
 store['yagobi.chatpp'] = '{}'; const e = Object.assign({}, m, { min: 0, hStats: { TotalPossession: 100, TotalShots: 0 }, aStats: { TotalPossession: 0, TotalShots: 0 }, hMen: men.map(p => Object.assign({}, p, { rating: 6.7, _fm: [{ r: p.rating }] })) });
 h = P._html(e, {}, true); ok('P8', /킥오프/.test(h) && !/100<\/u>/.test(h) && /최근 5경기/.test(h) && /pr n/.test(h) && !/1위/.test(h), '0분: 점유율 100:0과 모두 6.7은 숨기고 최근 5경기 좋은 3명');
+// the separate board in FM stands down while the strip shows: the strip beats, the poll carries the word, the core reads it (text pins; the real thing is a PC check)
+{ const root = path.join(LIVE, '..'), rd = f => { try { return fs.readFileSync(f, 'utf8'); } catch (e) { return ''; } };
+  const infm = rd(path.join(LIVE, 'mod-infm.js')), pp = rd(path.join(LIVE, 'mod-chatpp.js')), push = rd(path.join(root, 'src/SeasonReview.Core/InFmPush.cs')), goal = rd(path.join(root, 'src/SeasonReview/ReportPanel.InFmGoal.cs'));
+  ok('P9', /yagobi\.chatpp\.at/.test(pp) && /yagobi\.chatpp\.at/.test(infm) && /'&cpp=' \+ \(cpp \? 1 : 0\)/.test(infm) && /"cpp=1"/.test(push) && /"cpp=0"/.test(push) && /if \(ppOn && InFmPushStore\.ChatPp\) ppOn = false;/.test(goal) && !/SetBool\("pp"/.test(push + goal.slice(goal.indexOf('ChatPp') - 200, goal.indexOf('ChatPp') + 200)), '띠가 보이는 동안 FM 안 판은 쉬고, 저장된 설정은 건드리지 않음'); }
 console.log(all ? 'OK chatpp' : 'FAIL chatpp'); process.exit(all ? 0 : 1);

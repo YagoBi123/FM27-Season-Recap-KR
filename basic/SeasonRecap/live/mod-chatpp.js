@@ -96,7 +96,11 @@
     return h;
   }
   function spot(fan) { var cap = fan.querySelector(':scope>.ovf-capln.top'), head = fan.querySelector(':scope>.ovf-h'); return cap || head; }
-  function clear() { if (el) { el.remove(); el = null; } sig = ''; last = null; }
+  // While the strip is on screen it says so every 2 s; mod-infm.js passes that to the core and FM leaves its own 선수 기록 판 out.
+  // No beat (chat hidden or folded, strip off, window gone) and the board in FM is back by itself; no saved setting is touched.
+  var BEAT = 'yagobi.chatpp.at', beat = 0;
+  function tell(up) { var now = Date.now(); try { if (up) { if (now - beat > 2000) { beat = now; localStorage.setItem(BEAT, String(now)); } } else if (beat) { beat = 0; localStorage.setItem(BEAT, '0'); } } catch (e) { } }
+  function clear() { if (el) { el.remove(); el = null; } sig = ''; last = null; tell(false); }
   function sync(fe, m, d, mh) {
     var fan = fe && m && on() ? fe.querySelector(':scope>.ov-fan:not(.ovf-chip)') : null;
     if (!fan || !fan.querySelector(':scope>.ovf-h')) return clear();
@@ -107,6 +111,7 @@
     if (!el) { el = document.createElement('div'); el.className = 'ovf-pp'; sig = ''; }
     if (h !== sig) { sig = h; el.innerHTML = h; }
     var after = spot(fan); if (el.parentNode !== fan || el.previousElementSibling !== after) fan.insertBefore(el, after.nextSibling);
+    tell(!document.hidden && el.offsetHeight > 0);
   }
   document.addEventListener('click', function (e) {
     var t = e.target && e.target.closest ? e.target.closest('.ovf-pp [data-ovpp]') : null; if (!t) return; e.preventDefault();

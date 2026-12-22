@@ -54,11 +54,19 @@ namespace SeasonReview
         // web-host-v1: the page says on its poll whether a Yagobi window can draw the web pieces ("?web=1"), or cannot
         // ("?web=0": plain browser, or an exe whose stage window never came up). Sticky; a poll without the field changes nothing.
         internal static volatile bool WebHost;
+        // chat-pp-v1 (jacob 12-22 'A 채팅 위 기록 띠'): while the fan chat window draws the 선수 기록 strip, FM does not draw its own
+        // board (the same numbers twice). Nothing saved changes: the piece stays on in the config and comes back within 8 s of the
+        // last poll that said so (chat hidden, strip switched off, page gone).
+        private static long _chatPpMs;
+        internal static bool ChatPp { get { long at = Interlocked.Read(ref _chatPpMs); return at != 0 && Environment.TickCount64 - at < 8000; } }
         internal static void MarkWebHost(string target)
         {
             if (target == null) return;
             if (target.IndexOf("web=1", StringComparison.Ordinal) >= 0) WebHost = true;
             else if (target.IndexOf("web=0", StringComparison.Ordinal) >= 0) WebHost = false;
+            // chat-pp-v1: "cpp=1" on every poll while the chat window shows its 선수 기록 strip; "cpp=0" the moment it stops
+            if (target.IndexOf("cpp=1", StringComparison.Ordinal) >= 0) Interlocked.Exchange(ref _chatPpMs, Environment.TickCount64);
+            else if (target.IndexOf("cpp=0", StringComparison.Ordinal) >= 0) Interlocked.Exchange(ref _chatPpMs, 0);
         }
         internal static string MarkPolled()
         {
