@@ -170,12 +170,35 @@ namespace SeasonReview
             yield return ("board", "SubtitleHandle");
         }
 
+        private static void StripScale(VisualElement box, float k)
+        {
+            box.style.flexShrink = 0f;
+            box.style.transformOrigin = new StyleTransformOrigin(new TransformOrigin(new Length(0f), new Length(0f), 0f));
+            box.style.scale = new StyleScale(new Scale(new Vector3(k, k, 1f)));
+        }
+
         private void PaintBoardAndCaption(InfoView d, DateTime now)
         {
             var s = d.Strip;
             float u = d.Unit;
-            float width = BoardSeat(u).Width;
-            if (d.BoardWidth != width) { d.BoardWidth = width; d.StoryRevision = -1; d.FullCaption = null; }
+            // strip-axes-v1: K is the type size (height drag). Rows are laid out in width / K and drawn K times larger.
+            float tall = _mvBoard.StripRatio(true), stretch = _mvBoard.StripRatio(false);
+            float width = BoardSeat(u).Width * stretch / tall;
+            if (d.BoardWidth != width || d.BoardK != tall)
+            {
+                d.BoardWidth = width; d.StoryRevision = -1; d.FullCaption = null;
+                d.BoardK = tall;
+                s.Body.style.width = width;
+                StripScale(s.Body, tall);
+                StripScale(d.CaptionDock, tall);
+                s.Body.style.marginBottom = 58 * u * (tall - 1f);
+            }
+            float capTall = _mvCap.StripRatio(true), capStretch = _mvCap.StripRatio(false) / capTall;
+            if (d.CapK != capTall || d.CapStretch != capStretch)
+            {
+                d.CapK = capTall; d.CapStretch = capStretch; d.FullCaption = null;
+                StripScale(d.SoloDock, capTall);
+            }
             bool top = BoardVisibleNow;
             var page = top ? StepInFmInfoRotation(now) : null;
             s.HasPage = page != null;
@@ -186,7 +209,7 @@ namespace SeasonReview
             bool folded = _mvBoard.Folded;
             bool attached = !bottom && page != null;
             bool paintCap = cap && !(bottom ? bottomFold : folded);
-            if (paintCap) PaintDeskCaption(d, now, attached, bottom, bottom ? 470 * u : width);
+            if (paintCap) PaintDeskCaption(d, now, attached, bottom, bottom ? 470 * u * Mathf.Max(1f, capStretch) : width, bottom ? capStretch : stretch / tall);
             else if (d.CaptionShown) DeskShow(d.Band, d.CaptionShown = false);
             int state = (show ? 1 : 0) | (folded ? 2 : 0) | (page != null ? 4 : 0) |
                 (cap ? 8 : 0) | (bottom ? 16 : 0) | (bottomFold ? 32 : 0);
@@ -213,8 +236,8 @@ namespace SeasonReview
                     }
                 }
                 else if (page != null) PaintBoardCard(d, page);
-                float w = folded ? 100 * u : page != null ? width : d.CaptionWidth;
-                float h = folded ? 28 * u : (page != null ? 58 * u : 0) + (cap && !bottom ? d.CaptionHeight : 0);
+                float w = folded ? 100 * u : (page != null ? width : d.CaptionWidth) * tall;
+                float h = folded ? 28 * u : ((page != null ? 58 * u : 0) + (cap && !bottom ? d.CaptionHeight : 0)) * tall;
                 if (w != s.Width || h != s.Height)
                 {
                     _boardCard.style.width = s.Width = w;
@@ -224,7 +247,7 @@ namespace SeasonReview
             }
             if (bottom && cap)
             {
-                float w = bottomFold ? 100 * u : d.CaptionWidth, h = bottomFold ? 28 * u : d.CaptionHeight;
+                float w = bottomFold ? 100 * u : d.CaptionWidth * capTall, h = bottomFold ? 28 * u : d.CaptionHeight * capTall;
                 if (w != s.BottomWidth || h != s.BottomHeight)
                 {
                     _capCard.style.width = s.BottomWidth = w;

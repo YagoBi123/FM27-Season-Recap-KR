@@ -42,6 +42,29 @@ namespace SeasonReview
             private Action _onTap;
             private float _stripWidth, _stripHeight, _stripUnit, _stripZoom;
             private int _stripScreenW, _stripScreenH;
+            private float _stripRight;
+
+            // strip-axes-v1: height is the size of the type, width is the room the row gets. The row is laid
+            // out in width / height units, so a narrow or tall strip drops to its short form instead of
+            // cutting text. The smallest rows that still read whole are 334 units (정보판) and 230 (비서).
+            internal float StripRatio(bool height)
+            {
+                if (!_loaded) Load();
+                return BoundStrip(height ? Axes.Height : Axes.Width, height);
+            }
+
+            private float BoundStrip(float value, bool height)
+            {
+                if (_stripUnit <= 0) return Mathf.Clamp(value, height ? .8f : .6f, 2f);
+                bool board = Id == "board";
+                float full = board ? BoardSeat(_stripUnit).Width : 470 * _stripUnit;
+                float least = Mathf.Min(1f, (board ? 334 : 230) * _stripUnit / Mathf.Max(1f, full));
+                if (height) return Mathf.Clamp(value, .8f, Mathf.Clamp(Mathf.Clamp(Axes.Width, .6f, 2f) / least, .8f, 2f));
+                float min = Mathf.Max(.6f, least * Mathf.Clamp(Axes.Height, .8f, 2f));
+                float max = Mathf.Min(2f, _scaleW / (PpPanelScale() * _scale * Mathf.Max(1f, full)));
+                return Mathf.Clamp(value, min, Mathf.Max(min, max));
+            }
+
             internal Rect StripBounds => new Rect(PosX, PosY, _stripWidth * _scale, _stripHeight * _scale);
 
             // The whole band is the handle. Keep its controls out of flex layout
@@ -97,7 +120,8 @@ namespace SeasonReview
                 var seat = BoardSeat(_stripUnit);
                 _defX = _stripBottom ? (sw - w) * .5f : seat.X + (seat.Width - w) * .5f;
                 _defY = _stripBottom ? sh * .75f - h - 8f * _stripUnit : seat.Y;
-                float x = Mathf.Clamp(PosX, 0f, Mathf.Max(0f, sw - w));
+                bool pullLeft = HasCustomPos && _edge == Grip.Left && ReferenceEquals(_owner?._activeResize, this);
+                float x = Mathf.Clamp(pullLeft ? _stripRight - w : PosX, 0f, Mathf.Max(0f, sw - w));
                 float y = Mathf.Clamp(PosY, 0f, Mathf.Max(0f, sh - h));
                 // The free subtitle may sit right under FM's toolbar (jacob 12-22 "더 위로안올라가져").
                 float belowHeader = Id == "cap" ? Mathf.Max(50f / k, 54f * _stripUnit) : Mathf.Max(72f / k, 92f * _stripUnit);

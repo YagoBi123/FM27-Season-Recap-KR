@@ -26,7 +26,7 @@ namespace SeasonReview
 
         private sealed class InfoView
         {
-            internal float Unit, Width, BoardWidth;
+            internal float Unit, Width, BoardWidth, BoardK, CapK, CapStretch;
             internal bool Ready, DataChanged = true, ClubsReady, MineHome;
             internal bool? StatsFold;
             internal InFmLook Look, CapLook, BoardLook;

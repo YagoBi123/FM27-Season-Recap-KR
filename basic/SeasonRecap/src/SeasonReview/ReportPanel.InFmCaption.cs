@@ -111,11 +111,11 @@ namespace SeasonReview
         }
 
         // LOOK-A. This is the sole style and sizing rule for attached and standalone subtitles.
-        private static void StyleCaption(InfoView d, bool attached, bool urgent, float available, string text)
+        private static void StyleCaption(InfoView d, bool attached, bool urgent, float available, string text, float stretch)
         {
             float u = d.Unit, face = attached ? 32 : 40, gutter = 4 + 10 + face + 11 + 16;
             float size = attached ? 15 : 16.5f;
-            float width = attached ? available : Mathf.Min(available, Math.Clamp(gutter + 4 + CaptionEm(text) * size, 230, 470) * u);
+            float width = attached ? available : Mathf.Min(available, Mathf.Max(230, Math.Clamp(gutter + 4 + CaptionEm(text) * size, 230, 470) * stretch) * u);
             d.Attached = attached;
             d.Urgent = urgent;
             d.CaptionWidth = width;
@@ -158,7 +158,7 @@ namespace SeasonReview
             d.CaptionHeight = 0;
         }
 
-        private void PaintDeskCaption(InfoView d, DateTime now, bool attached, bool bottom, float available)
+        private void PaintDeskCaption(InfoView d, DateTime now, bool attached, bool bottom, float available, float stretch)
         {
             if (d.AtBottom != bottom)
             {
@@ -170,7 +170,7 @@ namespace SeasonReview
             }
             if (d.FullCaption != _deskCapText || d.Attached != attached || d.Urgent != _deskCapPriority ||
                 (attached && d.CaptionWidth != available))
-                StyleCaption(d, attached, _deskCapPriority, available, _deskCapText);
+                StyleCaption(d, attached, _deskCapPriority, available, _deskCapText, stretch);
             var portrait = _deskCapPhoto ? _ipAsstTex : null;
             if (!ReferenceEquals(d.Portrait, portrait))
             {
