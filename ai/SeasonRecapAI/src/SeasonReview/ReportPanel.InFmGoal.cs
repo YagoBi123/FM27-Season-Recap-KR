@@ -154,13 +154,13 @@ namespace SeasonReview
 
         private double GoalTotalNow()
         {
-            if (_igMode == IgMode.Moment) return _igBand?.Lab?.Ready == true ? LabPre(_igBand.Lab.Kind) + 3.3 : 2.5;
+            if (_igMode == IgMode.Moment) return _igBand?.Lab?.Ready == true ? LabPre(_igBand.Lab.Kind) + 3.8 : 2.5;
             if (_igMode == IgMode.BandPullback) return IgBandPullback;
             if (_igMode == IgMode.Var) return IgVarTotal;
             // A paired goal has one centre beat. Standalone and opponent bands retain the chosen hold.
-            if (_igMode == IgMode.Band && !_igTheirs && ((_scorerOn && !_scorerBroken) || _scorerChat)) return 3.5;   // goal-stay-v1 (jacob 12-22 'goal 이랑 선수저거 둘다 1초씩 늘리자'): only the stay is longer
+            if (_igMode == IgMode.Band && !_igTheirs && ((_scorerOn && !_scorerBroken) || _scorerChat)) return 4.0;   // goal-stay-v2 (jacob 12-22 'goal 너무빨리사라진다'): only the stay is longer
             // goal-lab-v1: a goal against is short and calm unless the user picked his own hold.
-            if (_igMode == IgMode.Band && _igTheirs && GoalLabOn && _igBandHold == IgBandDefault) return 2.2;
+            if (_igMode == IgMode.Band && _igTheirs && GoalLabOn && _igBandHold == IgBandDefault) return 3.2;
             return _igBandHold;
         }
 
@@ -673,11 +673,8 @@ namespace SeasonReview
 
         private void InspectInFmGoalData(DateTime now, (string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) c)
         {
-            if (string.Equals(LiveMatch.MatchNow?.replay, "True", StringComparison.OrdinalIgnoreCase))
-            {
-                ClearGoalMoment();
-                return;
-            }
+            // goal-stay-v2: FM often starts the goal's replay at once. That used to wipe a special goal; it now ends at its own time like GOAL!.
+            if (GoalReplay) return;
             if (c.Home != _igHomeRaw || c.Away != _igAwayRaw)
             {
                 _igHomeRaw = c.Home;
@@ -851,7 +848,7 @@ namespace SeasonReview
         // incident details into the latest name binding, then reveal the whole band.
         private bool AdvanceGoalBind(DateTime now)
         {
-            if (GoalReplay) return false;
+            if (GoalReplay) return _igBind == GoalBind.Refresh;   // a late name waits, the plate already up keeps moving
             if (!StillReleasedGoal(now, _igBindDate, _igHomeRaw, _igAwayRaw, _igHomeScored != _igTheirs, _igHs, _igAs))
             {
                 DismissInFmGoal();

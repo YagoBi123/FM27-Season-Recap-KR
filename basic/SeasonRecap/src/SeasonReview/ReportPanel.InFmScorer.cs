@@ -1351,10 +1351,11 @@ namespace SeasonReview
             {
                 // Let the normal, budgeted bind slices prepare the hidden body.
                 // After that there is no work or extra match read until the cut.
-                if (_momentOnScreen && (replay || now >= _momentUntil)) HideMomentCentre();
+                if (_momentOnScreen && now >= _momentUntil) HideMomentCentre();
                 if (replay && _scorerShowing)
                 {
-                    // sm2-fix2 (Fable 12-20): FM's replay ends the title; show the card at once like an ordinary goal.
+                    // sm2-fix2 (Fable 12-20): show the card at once like an ordinary goal. goal-stay-v2: the title ends by its own clock.
+                    _momentOnScreen = false;
                     _momentUntil = DateTime.MinValue;
                     _momentBodyReady = false;
                     SetScorerDisplay(_scorerCard, true);
