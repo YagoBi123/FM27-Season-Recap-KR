@@ -169,12 +169,12 @@
     var top = SG.filter(function (x) { return x.g[0] === 'A' || x.g[0] === 'S'; }).length, mk = d.market || {};
     if (SG.length) sg += '<p class="xf-sum">' + esc(SG.length + '명' + (mk.arrivalsTotal ? ' · 쓴 돈 ' + mk.arrivalsTotal : '') + (top ? ' · ' + top + '명이 A 이상' : '')) + '</p>';
     var quiet = !MS.length && !DY.length && !Object.keys(store(d).board).length;
-    if (quiet) return ['<div class="card xf-card xf-hero"><h3>✍️ 이번 시즌 영입 성적<small>평점 기준</small><button type="button" class="xf-lnk" data-xfhub="desk@ledger">이적 장부 ›</button></h3>' + sg + '</div>',
+    if (quiet) return ['<div class="card xf-card xf-hero"><h3>✍️ 이번 시즌 영입 성적<small>이적 장부와 같은 등급</small><button type="button" class="xf-lnk" data-xfhub="desk@ledger">이적 장부 ›</button></h3>' + sg + '</div>',
       '<div class="card xf-card"><h3>📋 영입 진행 · 일지<small>기록이 생기면 상자로 펼쳐져요</small></h3>'
       + '<div class="xf-ln"><span>영입 진행</span><small>관찰 0 · 스카우팅 0 · 협상 0 · 완료 0</small><button type="button" class="xf-lnk" data-xfgo="board">영입 보드 ›</button></div>'
       + '<div class="xf-ln"><span>놓친 선수</span><small>아직 없어요. 보드나 영입 명단에 있던 선수가 다른 팀으로 가면 남아요.</small></div>'
       + '<div class="xf-ln"><span>스카우팅 일지</span><small>후보 풀 기록이 쌓이면 보여요.</small><button type="button" class="xf-lnk" data-xfgo="pool">후보 풀 ›</button></div></div>', ''];
-    return ['<div class="card xf-card xf-hero"><h3>✍️ 이번 시즌 영입 성적<small>평점 기준</small><button type="button" class="xf-lnk" data-xfhub="desk@ledger">이적 장부 ›</button></h3>' + sg + '</div>',
+    return ['<div class="card xf-card xf-hero"><h3>✍️ 이번 시즌 영입 성적<small>이적 장부와 같은 등급</small><button type="button" class="xf-lnk" data-xfhub="desk@ledger">이적 장부 ›</button></h3>' + sg + '</div>',
       '<div class="card xf-card"><h3>❌ 놓친 선수<small>보드 · 명단에 있다가 떠난 선수</small></h3>' + ms + '</div>',
       '<div class="card xf-card"><h3>📒 스카우팅 일지<small>후보 풀의 최근 변화</small><button type="button" class="xf-lnk" data-xfgo="pool">후보 풀 ›</button></h3>' + dy + '</div>'];
   }

@@ -504,7 +504,7 @@
   function saleBlock(k){
     var p = split(k), c = p[0], id = p[1], it = X.item(c,id);
     if (!it || /^(ptdeco|ptknit|pfin|title|use)$/.test(c) || X.hide[c] || X.hideIt[k]) return '판매 대상이 아니에요';
-    if (/^(cap\.(press|l3)$|q15\.|scb\.|engr\.)/.test(k)) return '표시 확인 중 · 판매 보류';
+    if (/^(cap\.(press|l3)$|q15\.|scb\.|engr\.)/.test(k)) return '준비 중 · 아직 살 수 없어요';
     if (it[4] && !X.reqOk(it[4])) return '구매 조건을 먼저 채워 주세요';
     return '';
   }
@@ -847,7 +847,7 @@
     return '<section class="ys2-books"><h2>가계부</h2><div class="ys2-panel"><h3>남은 코인　'+fmt(X.wallet()/X.CUR.per)+'</h3>'+
       '<p>번 코인　'+fmt(s.earned/X.CUR.per)+'　 ·　 쓴 코인　'+fmt(s.spent/X.CUR.per)+'</p>'+
       (first?'<p>'+(first.wish?'찜 목표':'가까운 목표')+'　'+cmd('detail',first.key,first.name)+'　'+fmt(first.due)+(first.need?'　'+fmt(first.need)+' 부족'+(first.matches?' · 약 '+first.matches+'경기':''):'　구매 가능')+'</p>':'')+
-      '<p>'+(recent.length<3?'초기 추정':'최근 정산 '+recent.length+'경기')+'　경기당 '+fmt(Math.round(X.perMatch()/X.CUR.per))+'</p></div>'+
+      '<p>'+(recent.length<3?'경기가 적어 어림값':'최근 정산 '+recent.length+'경기')+'　경기당 '+fmt(Math.round(X.perMatch()/X.CUR.per))+'</p></div>'+
       '<div class="ys2-panel"><h3>사용 범위와 소리</h3><p>'+cmd('scope','',B.shared()?'모든 커리어 · 전환':'이번 커리어 · 전환')+
       cmd('sound','',s.snd===false?'효과음 켜기':'효과음 끄기')+cmd('go','all','상품 보기')+(document.querySelector('[data-pt="coins"]')?cmd('town','','마을 상점'):'')+'</p></div>'+
       '<div class="ys2-panel"><h3>구매 내역</h3><p>산 값 기준 · 자진 환불은 대상 상품만 시즌당 3회까지</p>'+
@@ -1297,7 +1297,7 @@ function page(v) {
     const logs=(liveShop().log||[]).filter(r=>r&&!r.qr&&!r.pot&&(!r.source || /^(direct|match)$/.test(r.source))).slice(0,10);
     const per=logs.length>=3 ? logs.reduce((v,r)=>v+(+r.total||0),0)/logs.length : X.perMatch();
     if(per>0) i.matches=Math.ceil(i.need*X.CUR.per/per);
-    i.basis=logs.length>=3?'최근 정산 기준':'초기 추정';
+    i.basis=logs.length>=3?'최근 정산 기준':'경기가 적어 어림값';
   };
 
 
@@ -1548,7 +1548,7 @@ function page(v) {
       if (i.cat === 'use') {
         if (q[id]) return '다음 경기 예약 중';
         if (id === 'evt') return '신규 판매 중지';
-        if (id === 'paper' || id === 'chant') return verified[id] ? '' : '적용 확인 전 · 판매 보류';
+        if (id === 'paper' || id === 'chant') return verified[id] ? '' : '준비 중 · 아직 살 수 없어요';
         if (!/^(rem|gold|frame)$/.test(id)) return '대상 확인 필요';
       }
       const value = pick(i.key);
@@ -1772,7 +1772,7 @@ function page(v) {
         const it = X.item('title',id);
         return it ? tip(it[1]+(X.own('title',id)?' · 받음':'')) : '';
       };
-      return '<h2>도감 · '+n+' / '+total+'</h2>'+line(button('sp-rewards','','완성한 칭호 받기'))+tip('지금 모을 수 있는 상품 기준이에요. 지난 시즌과 판매 보류 상품은 제외해요.')+
+      return '<h2>도감 · '+n+' / '+total+'</h2>'+line(button('sp-rewards','','완성한 칭호 받기'))+tip('지금 모을 수 있는 상품 기준이에요. 지난 시즌 상품과 준비 중인 상품은 빼요.')+
         '<div class="ys2-sp-grid">'+[25,50,75,100].map(p=>panel('<strong>'+p+'%</strong>'+reward('dx'+p))).join('')+'</div>'+
         '<div class="ys2-sp-grid">'+rows.map(r=>panel('<strong>'+text(r.name)+'</strong>'+line('<b>'+r.count[0]+' / '+r.count[1]+'</b>'+
         '<progress aria-label="'+text(r.name)+'" value="'+r.count[0]+'" max="'+r.count[1]+'"></progress>')+reward('dx_'+r.cat))).join('')+'</div>';

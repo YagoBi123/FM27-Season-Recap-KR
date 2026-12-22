@@ -792,7 +792,10 @@
   }
   function load() {
     return liveFetch().then(async function (d) { try { if (d && d._ovLite) { nmDeep(d.liveMatch, 1); nmDeep(d.vizFm, 1); } else nmDeep(d, 0); } catch (e) { }
-      try { if (d && !d._ovLite) sqPosFit(d); } catch (e) { }   // sq-pos-fit-v1   // name-mark-v2 · ov-once-v1: the kept part was marked already
+      try { if (d && !d._ovLite) sqPosFit(d); } catch (e) { }   // sq-pos-fit-v1
+      // pace-one-v1 (PC 12-23: 시즌 흐름 '이 속도면 56점', 시즌 전망 '현재 페이스 57점'): the read's pace is made from points per game
+      //   already rounded to two places (1.23 x 46 = 57, where 54/44 x 46 = 56). One figure for every screen, from the whole numbers.
+      try { var s9 = d && !d._ovLite && d.status; if (s9 && s9.pace != null && s9.played > 0 && s9.points >= 0 && s9.remaining >= 0 && [s9.played, s9.points, s9.remaining].every(Number.isInteger)) s9.pace = Math.round(s9.points / s9.played * (s9.played + s9.remaining)); } catch (e) { }   // name-mark-v2 · ov-once-v1: the kept part was marked already
       try { if (d && d.vizHt) state.vizHt = d.vizHt; } catch (e) { }   // viz-ht-v2 (PC 12-12: YG.data() had no vizHt at HT): keep FM's first-half maps from the raw read, whatever gate holds the rest
       if (!d || !d.version) { state.seenVersion = 0; state.liveFull = null; state.ovBase = null; if (!state.data) overlayNoSave(d && d.connection); return; }
       // no-club-read-v1 (jacob 12-22 Leyton: '무직', Y코인 0, 도감 0% for a minute after the load): a read made while the save was still
