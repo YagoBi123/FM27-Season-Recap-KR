@@ -753,7 +753,11 @@ namespace SeasonReview
             bool final = Rx.Cover.Final;
             bool compact = A3Columns <= 2;
             A3Grid(host, (1.44f, p => { A3Ribbon(p, race, false); A3SeasonPath(p); }), (1f, A3Recent),
-                (1f, compact ? null : p => { if (final) A3Venues(p); else A3TargetCard(p, race); }));
+                (1f, compact ? null : p =>
+                {
+                    if (final) A3Venues(p); else { A3TargetCard(p, race); A3Safety(p, race); }
+                    if (A3Columns == 4) A3PointsMix(p, race);
+                }));
             if (compact)
             {
                 A3Grid(host,
@@ -781,8 +785,8 @@ namespace SeasonReview
                     // recap-a3-fit-v1: few league games left → cup results fill the column.
                     if (!final && race.Remaining.Length < 6) A3CupLog(p, four ? 6 : 4);
                 }),
-                (1f, p => { A3Leaders(p, false); if (!four) A3Leaders(p, true); A3PointsMix(p, race); }),
-                (1f, four ? p => { A3Leaders(p, true); if (!final) A3MonthsAhead(p, race); } : null));
+                (1f, p => { A3Leaders(p, false); if (!four) { A3Leaders(p, true); A3PointsMix(p, race); } else A3PotmBoard(p); }),
+                (1f, four ? p => { A3Leaders(p, true); if (!final) A3MonthsAhead(p, race); A3LastYear(p); } : null));
         }
 
         private void A3League(VisualElement host)
@@ -944,11 +948,20 @@ namespace SeasonReview
                 ("계약 만료 예정", count, due),
                 ("남은 홈", home.HasValue ? home + "경기" : null, null),
                 ("남은 원정", home.HasValue ? (race.Left - home) + "경기" : null, null));
-            A3NextCards(host, race);
-            A3Grid(host, (1.15f, p => A3Calendar(p, race, 0, 7)), (1.15f, p => A3Calendar(p, race, 7, 7)),
-                (1f, p => { A3TargetCard(p, race); A3Safety(p, race); }));
-            A3Grid(host, (1.86f, p => { A3Fixtures(p, race, true); A3CupDates(p); }),
-                (1f, p => { A3MonthsAhead(p, race); A3Scenarios(p, race); A3Contracts(p, players); A3SquadLines(p); }));
+            // recap-a3-fit2 (2560 PC check: empty areas with one game left): the next games are big cards;
+            // the race card joins their row when there are fewer than three; the calendars only for a longer run-in.
+            var next = race.Remaining.Take(3).ToArray();
+            Action<VisualElement> standing = p => { A3TargetCard(p, race); A3Safety(p, race); };
+            var top = next.Select(m => (1f, (Action<VisualElement>)(p => A3NextCard(p, race, m)))).ToList();
+            bool placed = next.Length < 3 || race.Remaining.Length > 3;
+            if (next.Length < 3) top.Add((1f, standing));
+            if (top.Count > 0) A3Grid(host, top.ToArray());
+            if (race.Remaining.Length > 3)
+                A3Grid(host, (1.15f, p => A3Calendar(p, race, 0, 7)), (1.15f, p => A3Calendar(p, race, 7, 7)),
+                    (1f, standing));
+            A3Grid(host, (1.4f, p => { A3Fixtures(p, race, true); A3CupDates(p); if (!placed) standing(p); }),
+                (1f, p => { A3MonthsAhead(p, race); A3Scenarios(p, race); }),
+                (1f, p => { A3Contracts(p, players); A3SquadLines(p); }));
         }
     }
 }

@@ -65,8 +65,10 @@ namespace SeasonReview
                 A3Hero(host, heroText, last, items);
                 return;
             }
-            int across = RxWidth > 0 && RxWidth < 620f ? 2 : RxWidth > 0 && RxWidth < 1060f ? 3 :
+            int across = _a3StripAcross > 0 ? _a3StripAcross :
+                RxWidth > 0 && RxWidth < 620f ? 2 : RxWidth > 0 && RxWidth < 1060f ? 3 :
                 last != null && RxWidth >= 1480f ? 7 : 6;
+            _a3StripAcross = 0;
             int capacity = Math.Max(6, across) - (last == null ? 0 : 1);
             var shown = items.Where(t => A3Layout.Known(t.Label) && A3Layout.Known(t.Value)).Take(capacity).ToArray();
             int count = shown.Length + (last == null ? 0 : 1);
@@ -79,7 +81,8 @@ namespace SeasonReview
                     bool hero = k == 0 && shown.Length > 0;
                     var tile = RxStack(band, k == shown.Length ? 1.12f : 1f, k == i ? 0f : RxGap);
                     var s = tile.style;
-                    s.height = new StyleLength(RxUnit(A3Loose ? 86f : 76f));
+                    // recap-a3-fit2: grow with the text (2560 PC check: third line clipped in every chapter).
+                    s.minHeight = new StyleLength(RxUnit(A3Loose ? 86f : 76f));
                     s.backgroundColor = new StyleColor(hero ? Color.Lerp(TitleBg, SeasonGold, .09f) : TitleBg);
                     s.borderTopWidth = new StyleFloat(RxUnit(1f));
                     s.borderTopColor = new StyleColor(Color.Lerp(TitleBg, SeasonGold, hero ? .8f : .35f));
@@ -105,12 +108,18 @@ namespace SeasonReview
                         // The tile is already a column. Give each label its own
                         // height instead of allocating another container for it.
                         RxLabel(tile, name, 14f, hero ? SeasonGold : DimColor, true, 0f)
-                            .style.height = new StyleLength(RxUnit(20f));
-                        RxLabel(tile, value, value.Length > 13 ? 16f : value.Length > 9 ? 18f : 24f,
-                            hero ? SeasonGold : TextColor, true, 0f).style.height = new StyleLength(RxUnit(28f));
+                            .style.minHeight = new StyleLength(RxUnit(20f));
+                        var big = RxLabel(tile, value, value.Length > 13 ? 16f : value.Length > 9 ? 18f : 24f,
+                            hero ? SeasonGold : TextColor, true, 0f);
+                        big.style.minHeight = new StyleLength(RxUnit(28f));
+                        if (_wrap && value.Length > 9) big.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.Normal);
                     }
                     if (A3Layout.Known(note))
-                        RxLabel(tile, note, 14f, DimColor, false, 0f).style.height = new StyleLength(RxUnit(20f));
+                    {
+                        var small = RxLabel(tile, note, 14f, DimColor, false, 0f);
+                        small.style.minHeight = new StyleLength(RxUnit(20f));
+                        if (_wrap && note.Length > 12) small.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.Normal);
+                    }
                 }
             }
         }

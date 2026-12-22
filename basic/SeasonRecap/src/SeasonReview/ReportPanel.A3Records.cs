@@ -356,17 +356,15 @@ namespace SeasonReview
                 ("시즌권", d.SeasonTicketHolders > 0 ? d.SeasonTicketHolders.Value.ToString("N0") : null, "보유 인원"),
                 ("수용 인원", d.StadiumCapacity > 0 ? d.StadiumCapacity.Value.ToString("N0") : null, d.StadiumName));
 
-            A3Grid(host,
-                (1.38f, p => A3CrowdChart(p, dated)),
-                (1f, p =>
-                {
-                    var lines = new[] { ("팬 분위기", mood), ("경기", d.Supporters?.Matches), ("선수단", d.Supporters?.Squad),
-                        ("이적", d.Supporters?.Transfers), ("구단 운영", d.Supporters?.Vision) };
-                    A3Table(p, "팬 반응", new[] { "부문", "평가" },
-                        lines.Select(l => new[] { l.Item1, l.Item2 }), 5, detail: "fans");
-                }),
-                (1.18f, p => A3FrontPage(p, paper)));
-
+            // recap-a3-fit2 (2560 PC check: empty areas): related boxes stacked per column so the
+            // columns end near each other; four columns on a wide panel, three otherwise.
+            Action<VisualElement> reaction = p =>
+            {
+                var lines = new[] { ("팬 분위기", mood), ("경기", d.Supporters?.Matches), ("선수단", d.Supporters?.Squad),
+                    ("이적", d.Supporters?.Transfers), ("구단 운영", d.Supporters?.Vision) };
+                A3Table(p, "팬 반응", new[] { "부문", "평가" },
+                    lines.Select(l => new[] { l.Item1, l.Item2 }), 5, detail: "fans");
+            };
             // These blocks do not generally carry publication dates. Never backfill one with the
             // report date. The newspaper's edition and the story's real kicker are the only bylines.
             var news = blocks.OfType<Newspaper>().Select(n => new[] { n.Edition, n.Headline, n.Subhead ?? n.Lead })
@@ -375,34 +373,41 @@ namespace SeasonReview
                 .Where(r => A3Layout.Known(r[1]) && (A3Layout.Known(r[0]) || A3Layout.Known(r[2])))
                 .GroupBy(r => r[1]).Select(g => g.First()).Take(6).ToArray();
             var gateRows = gates.OrderByDescending(g => g.Date).Where(g => A3Layout.Known(g.Opponent)).Take(A3Rows + 2).ToArray();
-            A3Grid(host,
-                (1.32f, p => A3Table(p, "경기별 홈 관중", new[] { "날짜", "상대", "점수", "관중" },
-                    gateRows.Select(g => new[] { A3Day(g.Date), g.Opponent, A3RecordScore(g), g.Attendance?.ToString("N0") }),
-                    A3Rows + 2, 2, detail: "fans", weights: new[] { .85f, 1.88f, .8f, 1.16f },
-                    prefix: (row, i) => A3Badge(row, gateRows[i].Opponent))),
-                (1.07f, A3Targets),
-                (1.14f, p => A3Table(p, "신문 기사", new[] { "발행판·분류", "제목", "요약" },
-                    news, 6, 3, detail: "story", weights: new[] { .85f, 2f, 1.2f })));
-
+            Action<VisualElement> gateTable = p => A3Table(p, "경기별 홈 관중", new[] { "날짜", "상대", "점수", "관중" },
+                gateRows.Select(g => new[] { A3Day(g.Date), g.Opponent, A3RecordScore(g), g.Attendance?.ToString("N0") }),
+                A3Rows + 2, 2, detail: "fans", weights: new[] { .85f, 1.88f, .8f, 1.16f },
+                prefix: (row, i) => A3Badge(row, gateRows[i].Opponent));
+            Action<VisualElement> newsTable = p => A3Table(p, "신문 기사", new[] { "발행판·분류", "제목", "요약" },
+                news, 6, 3, detail: "story", weights: new[] { .85f, 2f, 1.2f });
             var posts = supporters?.Posts.Where(p => p != null && A3Layout.Known(p.Text) && A3Layout.Known(p.Nick))
                 .Select(p => new[] { p.Nick, p.Text, p.Likes.ToString() });
             var home = Rx.Flow.Home;
             var away = Rx.Flow.Away;
-            A3Grid(host,
-                (1.28f, p => A3Table(p, "홈과 원정", new[] { "리그", "경기", "승", "무", "패", "득", "실", "승점" },
-                    new[] { (Name: "홈", Team: home), (Name: "원정", Team: away) }
-                        .Where(v => v.Team?.Played > 0).Select(v => new[] { v.Name, v.Team.Played.ToString(), v.Team.Won.ToString(),
-                            v.Team.Drawn.ToString(), v.Team.Lost.ToString(), v.Team.GoalsFor.ToString(),
-                            v.Team.GoalsAgainst.ToString(), v.Team.Points.ToString() }), 2, detail: "league")),
-                (1.25f, p =>
-                {
-                    if (posts != null) A3Table(p, "팬 게시판", new[] { "작성자", "글", "추천" },
-                        posts, Math.Min(A3Rows, FanFeed.Shown), 2, detail: "fans", weights: new[] { 1.1f, 2.8f, .7f });
-                }),
-                (1f, p => A3Table(p, "다가오는 홈 경기", new[] { "날짜", "상대", "대회" },
-                    d.Upcoming.Where(g => g != null && g.Home && !g.Friendly && A3Layout.Known(g.Opponent))
-                        .Select(g => new[] { A3Day(g.Date), g.Opponent, g.Competition }),
-                    A3Rows, 3, detail: "outlook", weights: new[] { .75f, 1.6f, 1.3f })));
+            Action<VisualElement> venues = p => A3Table(p, "홈과 원정", new[] { "리그", "경기", "승", "무", "패", "득", "실", "승점" },
+                new[] { (Name: "홈", Team: home), (Name: "원정", Team: away) }
+                    .Where(v => v.Team?.Played > 0).Select(v => new[] { v.Name, v.Team.Played.ToString(), v.Team.Won.ToString(),
+                        v.Team.Drawn.ToString(), v.Team.Lost.ToString(), v.Team.GoalsFor.ToString(),
+                        v.Team.GoalsAgainst.ToString(), v.Team.Points.ToString() }), 2, detail: "league");
+            Action<VisualElement> board = p =>
+            {
+                if (posts != null) A3Table(p, "팬 게시판", new[] { "작성자", "글", "추천" },
+                    posts, Math.Min(A3Rows, FanFeed.Shown), 2, detail: "fans", weights: new[] { 1.1f, 2.8f, .7f });
+            };
+            Action<VisualElement> upcoming = p => A3Table(p, "다가오는 홈 경기", new[] { "날짜", "상대", "대회" },
+                d.Upcoming.Where(g => g != null && g.Home && !g.Friendly && A3Layout.Known(g.Opponent))
+                    .Select(g => new[] { A3Day(g.Date), g.Opponent, g.Competition }),
+                A3Rows, 3, detail: "outlook", weights: new[] { .75f, 1.6f, 1.3f });
+            if (A3Columns >= 4)
+                A3Grid(host,
+                    (1.3f, p => { A3CrowdChart(p, dated); gateTable(p); }),
+                    (1f, p => { reaction(p); A3Targets(p); }),
+                    (1.15f, p => { A3FrontPage(p, paper); newsTable(p); }),
+                    (1.1f, p => { venues(p); board(p); upcoming(p); }));
+            else
+                A3Grid(host,
+                    (1.3f, p => { A3CrowdChart(p, dated); gateTable(p); venues(p); }),
+                    (1f, p => { reaction(p); A3Targets(p); upcoming(p); }),
+                    (1.15f, p => { A3FrontPage(p, paper); newsTable(p); board(p); }));
         }
     }
 }
