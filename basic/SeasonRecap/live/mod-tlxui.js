@@ -165,13 +165,14 @@
       var files = (lib && lib.files) || {}; Object.keys(files).forEach(function (k) { G.ch.push({ id: 'lib:' + k, label: '⚡ ' + (files[k].name || k) }); });
       if (!G.cmp) G.cmp = { A: 'fm', B: G.b ? 'b' : 'e' };
     }
+    if (G.e && G.e.name === 'FM 전술을 아직 못 읽어 기본 틀') G.e.name = '편집안';   // tlx-guess-v1b: the stand-in's name is not carried into an edit or a saved file
     if (G.b && !G.ch.some(function (c) { return c.id === 'b'; })) G.ch.splice(2, 0, { id: 'b', label: '담아 둔 B안' });
     if (!G.fm || !G.e) { el.innerHTML = '<p class="empty">전술을 읽지 못했어요. FM에서 전술 화면을 한 번 열어 주세요.</p>'; return; }
     var keep = function () { G.eOwn = true; X.saveSlot(ck, 'A', G.e); }, say = function (t, ok) { ST.msg = { ok: ok !== false, t: t }; };
     var draw = function () { try { (kind === 'cmp' ? compare : edit)(el, api); } catch (e) { Y.diag && Y.diag('tlxui', e); el.innerHTML = '<p class="empty">화면을 그리지 못했어요.</p>'; } };
     var api = {
       model: function () { var v = view(X, G.e, G.fm, 'e', G.e.name || 'FM 전술에서 시작'), tl = tiList(X, G.e, G.fm); v.ti = tl.rows; v.tiMore = G.tiAll ? -1 : tl.hid; v.title = '✏️ ' + (G.e.name || '편집안'); return v; },
-      summary: function () { var mm = X.metaMatch(G.e); return { changes: X.changes(G.e, G.fm), meta: mm.hit + '/' + mm.of, fam: X.famHint(G.e, G.fm), undo: X.canUndo(G.e), redo: X.canRedo(G.e), score: G.sc.e != null ? G.sc.e : null }; },
+      summary: function () { var mm = X.metaMatch(G.e); return { changes: X.changes(G.e, G.fm), meta: mm.hit + '/' + mm.of, fam: G.guess ? 'FM 전술을 못 읽어 알 수 없어요' : X.famHint(G.e, G.fm), undo: X.canUndo(G.e), redo: X.canRedo(G.e), score: G.sc.e != null ? G.sc.e : null }; },
       roleOptions: function (key, ph) {
         var s = G.e.slots.filter(function (x) { return x.key === key; })[0], cur = s && s[ph + 'Role'];
         return X.roleOptions(G.e, key, ph).map(function (o) { return { role: o.key, label: o.name, pct: o.pct != null ? Math.round(o.pct) : null, tag: o.count ? o.count + '번' : '', now: o.key === cur }; });
@@ -179,7 +180,7 @@
       setRole: function (k, ph, r) { X.setRole(G.e, k, ph, r); delete G.sc.e; keep(); },
       setTI: function (lab, v) { var f = X.tiFields().filter(function (x) { return x.name === lab; })[0]; if (f) { X.setTI(G.e, f.field, v); delete G.sc.e; keep(); } },
       undo: function () { if (!X.canUndo(G.e)) return; X.undo(G.e); delete G.sc.e; keep(); }, redo: function () { if (!X.canRedo(G.e)) return; X.redo(G.e); delete G.sc.e; keep(); },
-      resetToFM: function () { if (!X.changes(G.e, G.fm)) return; var n0 = X.canUndo(G.e); X.resetToFM(G.e); if (X.changes(G.e, G.fm)) { G.e = X.fromJSON(X.toJSON(G.fm)); say('FM 전술로 되돌렸어요'); } else say('FM 전술로 되돌렸어요' + (n0 || X.canUndo(G.e) ? ' · Ctrl+Z로 취소' : '')); delete G.sc.e; keep(); },
+      resetToFM: function () { if (!X.changes(G.e, G.fm)) return; var n0 = X.canUndo(G.e); X.resetToFM(G.e); if (X.changes(G.e, G.fm)) { G.e = X.fromJSON(X.toJSON(G.fm)); say((G.guess ? '기본 틀로' : 'FM 전술로') + ' 되돌렸어요'); } else say((G.guess ? '기본 틀로' : 'FM 전술로') + ' 되돌렸어요' + (n0 || X.canUndo(G.e) ? ' · Ctrl+Z로 취소' : '')); delete G.sc.e; keep(); },
       tiAll: function () { G.tiAll = G.tiAll ? 0 : 1; },
       toMeta: function () { ST.pop = null; ST.msg = null; try { Y.mods.tactic.fold('tab:meta'); } catch (e) { } },
       keepB: function () { X.saveSlot(ck, 'B', G.e); G.b = X.loadSlot(ck, 'B'); G.cmp.B = 'b'; say('B안으로 담았어요 · ⚖️ 비교에서 골라 볼 수 있어요'); },
