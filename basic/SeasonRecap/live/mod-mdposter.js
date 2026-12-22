@@ -49,8 +49,14 @@
   function crestOf(d, r) { return r ? '<span class="mpk-cr">' + (r.mine && d.hasCrest ? '<img class="logo" src="/img/crest" alt="" onerror="this.style.visibility=\'hidden\'">' : Y.clubLogo(r.logo)) + '</span>' : ''; }
   function meets(d, g) {   // every meeting we know: 야고비's own match log (older seasons too) + FM's list for this fixture
     var seen = {}, out = [];
-    try { (Y.recordMatches(d) || []).forEach(function (m) { if (!m || !m.date || !m.res || m.gf == null || !same(m.opp, g.opp) || (m.club && m.club !== d.club) || /친선|friendly/i.test(m.comp || '')) return; var k = String(m.date).slice(0, 10); if (seen[k]) return; seen[k] = 1; out.push({ date: k, res: String(m.res).toUpperCase().charAt(0), gf: +m.gf, ga: +m.ga, home: !!m.home }); }); } catch (e) { }
-    (g.meetings || []).forEach(function (m) { if (!m || !m.res) return; var k = String(m.date || '').slice(0, 10); if (seen[k]) return; seen[k] = 1; out.push({ date: k, res: String(m.res).toUpperCase().charAt(0), gf: m.gf, ga: m.ga, home: !!m.home }); });
+    // meets-fm-v1 (PC 12-23 버밍엄: the sheet said '1승 1무, 지난번 2-2' while 홈 said '1승 0무'; the 2-2 was a play that was never
+    //   saved): when FM lists this season's meetings they are the truth for this season. 야고비's own log then only adds older
+    //   seasons, and a log row dated on or after this fixture is never a past meeting. Nothing is removed from the log itself.
+    var fx = String(g.date || '').slice(0, 10), fm = (g.meetings || []).filter(function (m) { return m && m.res; }), fmDay = {};
+    fm.forEach(function (m) { fmDay[String(m.date || '').slice(0, 10)] = 1; });
+    (g.meetings || []).forEach(function (m) { if (!m || !m.res) return; var k = String(m.date || '').slice(0, 10); if (seen[k]) return; seen[k] = 1; out.push({ date: k, res: String(m.res).toUpperCase().charAt(0), gf: m.gf, ga: m.ga, home: !!m.home }); });   // FM's rows first: on the same day FM's score stands
+    try { (Y.recordMatches(d) || []).forEach(function (m) { if (!m || !m.date || !m.res || m.gf == null || !same(m.opp, g.opp) || (m.club && m.club !== d.club) || /친선|friendly/i.test(m.comp || '')) return; var k = String(m.date).slice(0, 10); if (seen[k]) return;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(fx) && k >= fx) return; if (fm.length && d.season && m.season === d.season && !fmDay[k]) return; seen[k] = 1; out.push({ date: k, res: String(m.res).toUpperCase().charAt(0), gf: +m.gf, ga: +m.ga, home: !!m.home }); }); } catch (e) { }
     return out.sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
   }
   function posLine(d) {   // our place round by round, one small line
