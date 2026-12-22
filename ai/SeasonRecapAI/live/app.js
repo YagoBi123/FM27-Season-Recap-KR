@@ -1986,17 +1986,31 @@
   function stripKey(d) { return 'yagobi.hh642.'+JSON.stringify([d.career,d.club]); }
   // N3 race. Never count a points tie as a secured place. The table can include points deductions.
   // home-strip2-v1 (jacob 12-22: strip said 62점, 다음 목표 said 61점): one pace value for the whole home.
+  // home-last2-v1 (jacob PC 12-22 18:50 KST: '8.14000034332275', no crests, no face, empty sides): crests by the score, our scorers
+  // with full names, the match numbers as two-sided bars, the best player with face and a one-decimal rating.
   function homeLastGame(d) {
     try {
       var g = (d.recent || []).filter(function (x) { return x && x.date && x.opp && x.gf != null && x.ga != null; }).sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); })[0];
       if (!g || !d.club) return '';
-      var dt = String(g.date).slice(0, 10), me = cleanName(d.club), op = cleanName(g.opp), away = g.home === false, rec = null;
-      try { rec = (mcStore(d).list || []).filter(function (r) { var mh = r.mineHome != null ? r.mineHome : r.home === d.club; return r && String(r.date || '').slice(0, 10) === dt && cleanName(mh ? r.away : r.home) === op; })[0] || null; } catch (e) { rec = null; }
-      var sc = rec && rec.scorers, scT = !sc ? '' : typeof sc === 'string' ? sc : Array.isArray(sc) ? sc.map(function (x) { return x && typeof x === 'object' ? (x.name || x.n || '') + (x.min != null ? ' ' + x.min + "'" : '') : String(x || ''); }).filter(Boolean).join(' · ') : '';
+      var dt = String(g.date).slice(0, 10), me = cleanName(d.club), op = cleanName(g.opp), away = g.home === false, mh = !away, rec = null, sq = d.squad || [];
+      try { rec = (mcStore(d).list || []).filter(function (r) { var h = r.mineHome != null ? r.mineHome : r.home === d.club; return r && String(r.date || '').slice(0, 10) === dt && cleanName(h ? r.away : r.home) === op; })[0] || null; } catch (e) { rec = null; }
+      var full = function (nm) { nm = cleanName(nm || ''); var m = /^(\S)\.\s*(.+)$/.exec(nm); if (!m) return nm;
+        var c = sq.filter(function (p) { var n = cleanName(p && p.name || ''); return n.charAt(0) === m[1] && n.length > m[2].length + 1 && n.slice(-m[2].length - 1) === ' ' + m[2]; }); return c.length === 1 ? cleanName(c[0].name) : nm; };
+      var goals = typeof (rec && rec.scorers) === 'string' ? rec.scorers.split(/\s*[,·]\s+(?=[^\d\s])/).map(function (x) { var m = /^(.*?)\s*((?:\d[\d+']*(?:\s*\((?:PK|pen|OG|자책|페널티)[^)]*\))?[\s,]*)+)?$/.exec(x.trim()) || [0, x, '']; return m[1] ? [full(m[1]), (m[2] || '').trim()] : null; }).filter(Boolean) : [];
       var res = g.res === 'W' ? '승' : g.res === 'L' ? '패' : '무';
-      return '<h3>지난 경기<small>' + esc(dt.slice(5).replace('-', '.') + ' · ' + (g.comp || '') + (g.stage ? ' ' + g.stage : '') + (g.home == null ? '' : away ? ' · 원정' : ' · 홈')) + '</small></h3>' +
-        '<div class="hl-sc"><span' + (away ? '' : ' class="me"') + '>' + esc(away ? op : me) + '</span><b>' + (away ? g.ga : g.gf) + '<i>–</i>' + (away ? g.gf : g.ga) + '</b><span' + (away ? ' class="me"' : '') + '>' + esc(away ? me : op) + '</span><em class="' + esc(g.res || 'D') + '">' + res + (g.penLoss ? ' · 승부차기 패' : g.penWin ? ' · 승부차기 승' : '') + '</em></div>' +
-        (scT || (rec && rec.potm) ? '<p class="hl-g">' + (scT ? '<span>득점 ' + esc(scT) + '</span>' : '') + (rec && rec.potm ? '<span>오늘의 선수 <b>' + esc(rec.potm) + (rec.potmRating ? ' ' + esc(rec.potmRating) : '') + '</b></span>' : '') + '</p>' : '') +
+      var crest = function (mine) { if (mine) return '<img class="hl-cr" src="/img/crest" alt="" onerror="this.style.visibility=\'hidden\'">'; var t = ''; try { t = teamLogo(d, g.opp, 'hl-cr') || ''; } catch (e) { t = ''; } return t || (g.logo != null ? '<img class="hl-cr" src="' + logoSrc(g.logo) + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '<i class="hl-cr"></i>'); };
+      var side = function (mine) { return '<span class="' + (mine ? 'me' : '') + '" title="' + esc(mine ? me : op) + '">' + esc(mine ? me : op) + '</span>'; };
+      var st = function (k, label, dec, pct) { var a = rec ? mcSt(rec, mh, k) : null, b = rec ? mcSt(rec, !mh, k) : null; if (a == null || b == null || !(a + b > 0)) return '';
+        if (pct) { a = Math.round(a / (a + b) * 100); b = 100 - a; } var f = function (x) { return dec ? num(x, dec) : String(Math.round(x)); }, w = Math.round(a / (a + b) * 100);
+        return '<div class="hl-st"><b' + (a > b ? ' class="up"' : '') + '>' + f(a) + (pct ? '%' : '') + '</b><span><i style="width:' + w + '%"></i><em>' + label + '</em></span><b' + (b > a ? ' class="up"' : '') + '>' + f(b) + (pct ? '%' : '') + '</b></div>'; };
+      var stats = st('TotalPossession', '점유율', 0, 1) + st('TotalShots', '슈팅') + st('ShotsOnTarget', '유효 슈팅') + st('ExpectedGoals', 'xG', 2);
+      var pm = rec && rec.potm ? cleanName(rec.potm) : '', pp = pm ? sq.filter(function (p) { return p && cleanName(p.name) === pm; })[0] : null, rt = rec && +rec.potmRating > 0 ? num(+rec.potmRating, 1) : '';
+      var gl = goals.slice(0, 4).map(function (x) { return '<li><b title="' + esc(x[0]) + '">' + esc(x[0]) + '</b>' + (x[1] ? '<i>' + esc(x[1]) + '</i>' : '') + '</li>'; }).join('') + (goals.length > 4 ? '<li class="more">+' + (goals.length - 4) + '</li>' : '');
+      return '<h3>지난 경기<small>' + esc(dt.slice(5).replace('-', '.') + ' · ' + (g.comp || '') + (g.stage ? ' ' + g.stage : '') + (g.home == null ? '' : away ? ' · 원정' : ' · 홈')) + '</small><em class="hl-res ' + esc(g.res || 'D') + '">' + res + (g.penLoss ? ' · 승부차기 패' : g.penWin ? ' · 승부차기 승' : '') + '</em></h3>' +
+        '<div class="hl-sc">' + crest(mh) + side(mh) + '<b>' + (away ? g.ga : g.gf) + '<i>–</i>' + (away ? g.gf : g.ga) + '</b>' + side(!mh) + crest(!mh) + '</div>' +
+        (stats ? '<div class="hl-sts' + (mh ? '' : ' aw') + '">' + stats + '</div>' : '') +
+        (gl || pm ? '<div class="hl-ft">' + (gl ? '<div class="hl-gl"><small>우리 득점</small><ul>' + gl + '</ul></div>' : '<div></div>') +
+          (pm ? '<div class="hl-pm" title="' + esc('오늘의 선수 ' + pm + (rt ? ' · 평점 ' + rt : '')) + '">' + faceHtml(pp ? pp.id : null, pm, 'face hl-face', pp ? null : (mh ? 'me' : null)) + '<span><small>오늘의 선수' + (pp ? '' : sq.length ? ' · 상대' : '') + '</small><b>' + esc(pm) + '</b></span>' + (rt ? '<u>' + rt + '</u>' : '') + '</div>' : '') + '</div>' : '') +
         (rec && rec.id ? '<button type="button" class="hl-go" data-mcsel="' + esc(rec.id) + '">경기 리포트 열기 →</button>' : '');
     } catch (e) { return ''; }
   }
