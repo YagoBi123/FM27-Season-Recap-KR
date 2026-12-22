@@ -36,6 +36,19 @@ var LS = 'yagobi.outlets';
   function pct(a, b) { return a + b > 0 ? Math.round(a * 100 / (a + b)) : 50; }
 
   // ── one match, as facts ──
+  // flow-fix-v1 (PC 12-22 b2121d8a: a first win after a loss and draws printed '흐름 이어 갔다'): streak words follow the results list itself.
+  //   f.rs = this match and the ones before it in the same competition (newest first); a 연승/무패 number from the status never outruns that list,
+  //   f.wless = matches without a win before today's win (0 when the list does not reach the last win), f.prevRes = the match before.
+  function flowFix(f, d) { try {
+    var all = (d.recent || []).filter(function (g) { return g && g.gf != null; }).slice(f.idx || 0), same = all.filter(function (g, i) { return i === 0 || !f.comp || !g.comp || g.comp === f.comp; });
+    var rs = same.map(function (g) { return g.res || (+g.gf > +g.ga ? 'W' : +g.gf < +g.ga ? 'L' : 'D'); }); rs[0] = f.res; f.rs = rs; f.prevRes = rs[1] || '';
+    var lead = function (ok) { var n = 0; while (n < rs.length && ok(rs[n])) n++; return n; }, cw = lead(function (r) { return r === 'W'; }), cu = lead(function (r) { return r !== 'L'; }), cl = lead(function (r) { return r === 'L'; });
+    if (cw < rs.length) f.winRun = Math.min(f.winRun || 0, cw); else f.winRun = Math.max(cw > 1 ? cw : 0, f.winRun || 0); if (f.res !== 'W') f.winRun = 0;
+    if (cu < rs.length) f.unb = Math.min(f.unb || 0, cu); if (f.res === 'L') f.unb = 0;
+    f.loseRun = cl; f.wless = 0; f.wlessOpen = false;
+    if (f.res === 'W' && rs.length > 1 && rs[1] !== 'W') { var n = 0; while (1 + n < rs.length && rs[1 + n] !== 'W') n++; f.wless = n; f.wlessOpen = 1 + n >= rs.length; }
+    f.unbEnded = 0; if (f.res === 'L') { var m = 0; while (1 + m < rs.length && rs[1 + m] !== 'L') m++; f.unbEnded = m; }
+  } catch (e) { } }
   function facts(d, idx, g0) { // scrap-open-v1: g0 = a scrapped game that has left d.recent (8 games)
     var g = g0 || (d.recent || [])[idx || 0]; if (!g || g.gf == null) return null;
     var f = { d: d, idx: idx || 0, date: g.date, opp: g.opp, home: !!g.home, gf: +g.gf, ga: +g.ga, res: g.res || (g.gf > g.ga ? 'W' : g.gf < g.ga ? 'L' : 'D'), comp: g.comp || '', club: clubName(d), latest: !g0 && !(idx > 0), fz: g0 || null };
@@ -84,7 +97,7 @@ var LS = 'yagobi.outlets';
     f.gk = f.rows.filter(function (x) { return /GK|골키퍼|GOALKEEPER/i.test(x.pos || ''); })[0] || null;
     // season numbers only for the latest match (the table is today's)
     var s = d.status || {}, me = (d.table || []).filter(function (r) { return r.mine; })[0] || null;
-    if (f.latest) { f.pos = me ? me.pos : s.position || null; f.pts = me ? me.points : s.points; f.played = me ? me.played : s.played; f.leader = s.leader || null; f.gap = s.gap != null ? s.gap : null; f.winRun = s.winRun || 0; f.unb = s.unbeatenRun || 0; f.next = (d.next || [])[0] || null; } else { var nl = (d.recent || []).filter(function (g2) { return g2 && g2.gf != null; }), ng = nl[idx - 1]; f.next = ng ? { opp: ng.opp, date: ng.date, home: !!ng.home, comp: ng.comp || '', past: true } : null; }
+    if (f.latest) { f.pos = me ? me.pos : s.position || null; f.pts = me ? me.points : s.points; f.played = me ? me.played : s.played; f.leader = s.leader || null; f.gap = s.gap != null ? s.gap : null; f.winRun = s.winRun || 0; f.unb = s.unbeatenRun || 0; f.next = (d.next || [])[0] || null; flowFix(f, d); } else { var nl = (d.recent || []).filter(function (g2) { return g2 && g2.gf != null; }), ng = nl[idx - 1]; f.next = ng ? { opp: ng.opp, date: ng.date, home: !!ng.home, comp: ng.comp || '', past: true } : null; }
     // a player's season goals (squad list)
     f.sg = function (n) { var p = (d.squad || []).filter(function (x) { return Y.cleanName(x.name) === Y.cleanName(n) || sur(x.name) === sur(n); })[0]; return p ? p.goals || 0 : 0; };
     f.num = function (n) { var p = (d.squad || []).filter(function (x) { return Y.cleanName(x.name) === Y.cleanName(n) || sur(x.name) === sur(n); })[0]; return p && p.number ? p.number : ''; };
@@ -127,7 +140,8 @@ var LS = 'yagobi.outlets';
     if (f.res === 'W' && theirMins.length && ourMins.length && Math.min.apply(null, theirMins) < Math.min.apply(null, ourMins)) t.comeback = 1;
     if (f.res === 'L' && theirMins.length && ourMins.length && Math.min.apply(null, ourMins) < Math.min.apply(null, theirMins)) t.blown = 1;
     if (f.latest && f.pos) { if (f.pos <= 4) t.top4 = 1; if (f.pos === 1) t.top = 1; if (f.pos >= 16) t.low = 1; if (f.winRun >= 3) t.wrun = 1; }
-    try { var form = String((d.status || {}).form || ''); if (f.latest && /LLL$/.test(form)) t.lrun = 1; } catch (e) { }
+    try { var form = String((d.status || {}).form || ''); if (f.latest && f.res === 'L' && (f.rs && f.rs.length >= 3 ? f.loseRun >= 3 : /LLL$/.test(form))) t.lrun = 1; } catch (e) { }
+    if (f.latest && f.rs) { if (f.res === 'W' && f.prevRes === 'W') t.cont = 1; if (f.res === 'W' && f.wless >= 3) { t.snap = 1; if (!f.wlessOpen) t.snapn = 1; } if (f.res === 'W' && f.prevRes === 'L') t.bounce = 1; if (f.res === 'L' && f.unbEnded >= 3) { t.ended = 1; if (1 + f.unbEnded < f.rs.length) t.endedn = 1; } if (f.res === 'L' && f.loseRun === 2) t.l2 = 1; }
     try { var rv = d.extras && d.extras.rival; if (rv && rv.team && (rv.team === f.opp || Y.cleanName(rv.team) === Y.cleanName(f.opp))) t.derby = 1; } catch (e) { }
     if (s.xg != null && s.oxg != null) { t.xg = 1; if (f.res === 'W' && s.xg < s.oxg) t.xgthief = 1; if (f.res === 'L' && s.xg > s.oxg) t.xgrob = 1; }
     if (s.sh != null) { t.st = 1; if (s.sh > s.osh) t.shots = 1; }
@@ -163,7 +177,7 @@ var LS = 'yagobi.outlets';
   }
   function fill(t, f, x, raw) {
     x = x || {}; var cl = shortClub(f.club), s = f.st || {};
-    var V = { opp: f.opp, club: cl, hero: f.hero ? sur(f.hero) : cl, gf: f.gf, ga: f.ga, sc: f.gf + '-' + f.ga, pos: f.pos || '', pts: f.pts || '', gk: f.gk ? sur(f.gk.n) : '골키퍼', next: f.next ? f.next.opp : '다음 상대', n: f.multiN || '', sg: f.hero ? f.sg(f.hero) : '', star: f.star ? sur(f.star.n) : cl, worst: f.worst ? sur(f.worst.n) : '', min: f.lateMin || '', att: f.att ? num(f.att) : '', xg: s.xg != null ? num(s.xg, 2) : '', oxg: s.oxg != null ? num(s.oxg, 2) : '', sh: s.sh != null ? s.sh : '', osh: s.osh != null ? s.osh : '', wrun: f.winRun || '', gap: f.gap != null ? Math.abs(f.gap) : '' };
+    var V = { opp: f.opp, club: cl, hero: f.hero ? sur(f.hero) : cl, gf: f.gf, ga: f.ga, sc: f.gf + '-' + f.ga, pos: f.pos || '', pts: f.pts || '', gk: f.gk ? sur(f.gk.n) : '골키퍼', next: f.next ? f.next.opp : '다음 상대', n: f.multiN || '', sg: f.hero ? f.sg(f.hero) : '', star: f.star ? sur(f.star.n) : cl, worst: f.worst ? sur(f.worst.n) : '', min: f.lateMin || '', wless: f.wless ? f.wless + 1 : '', unbEnded: f.unbEnded || '', att: f.att ? num(f.att) : '', xg: s.xg != null ? num(s.xg, 2) : '', oxg: s.oxg != null ? num(s.oxg, 2) : '', sh: s.sh != null ? s.sh : '', osh: s.osh != null ? s.osh : '', wrun: f.winRun || '', gap: f.gap != null ? Math.abs(f.gap) : '' };
     return String(t).replace(/\{([a-zA-Z0-9]+)(?::([^/}]*)\/([^}]*))?\}/g, function (m, k, a, b) {
       var v = x[k] != null ? x[k] : V[k]; if (v == null) return m; v = String(v);
       return (raw ? v : esc(v)) + (a != null ? jo(v, a, b) : '');
@@ -175,9 +189,9 @@ var LS = 'yagobi.outlets';
     daily: ['W+big|{club}, {opp}에 {sc} 대승', 'W+big|{club} 화력 폭발… {opp} {sc} 완파', 'W+big+multi|{hero} {n}골, {club} {opp} 대파', 'W+big|대량 득점 {club}, {opp} 크게 꺾었다', 'W+hat|{hero} 해트트릭… {club}, {opp} 완파',
       'W+multi|{hero} 멀티골, {club} {opp} 꺾었다', 'W+multi|{hero} 두 방, {club} 승점 3 챙겼다', 'W+late|{min}분 결승골, {club} {opp} 극적으로 꺾었다', 'W+late|막판 한 방… {club}, {opp}전 짜릿한 승리', 'W+comeback|선제골 내주고도… {club}, {opp}에 역전승', 'W+comeback|{club} 뒤집었다, {opp}에 {sc} 역전승',
       'W+clean|{club}, {opp}에 무실점 승리', 'W+clean|{gk} 무실점… {club} {opp} 꺾고 승점 3', 'W+wrun|{club} {wrun}연승 질주, {opp}도 넘었다', 'W+top4|{club}, {opp} 잡고 {pos}위 지켰다', 'W+derby|더비 승자는 {club}… {opp}에 {sc}', 'W+xgthief|밀리고도 이겼다… {club}, {opp}에 {sc}', 'W+away|{club}, {opp} 원정서 승점 3', 'W+home|안방 지킨 {club}, {opp} {sc} 제압',
-      'W|{hero:이/가} 갈랐다, {club} {opp}에 {sc} 승', 'W|{club}, {opp} 꺾고 승점 3', 'W|{club} {sc} 승… {opp}전 승리', 'W|{opp} 넘은 {club}, 흐름 이어 갔다', 'W|{hero} 활약 {club}, {opp}에 승리',
+      'W|{hero:이/가} 갈랐다, {club} {opp}에 {sc} 승', 'W|{club}, {opp} 꺾고 승점 3', 'W|{club} {sc} 승… {opp}전 승리', 'W+cont|{opp} 넘은 {club}, 흐름 이어 갔다', 'W+snapn|{club} {wless}경기 만의 승리, {opp} 넘었다', 'W+snap|{club}, {opp} 꺾고 긴 무승 끊었다', 'W+bounce|{club}, {opp} 잡고 분위기 바꿨다', 'W|{opp} 넘은 {club}, 승점 3 챙겼다', 'W|{hero} 활약 {club}, {opp}에 승리',
       'D+clean|{club}–{opp}, 득점 없이 비겼다', 'D+clean|0-0, {club:과/와} {opp} 승점 1씩', 'D+derby|더비는 무승부… {club}–{opp} {sc}', 'D+xgrob|더 많이 찼지만… {club}, {opp:과/와} {sc}', 'D+away|{club}, {opp} 원정서 승점 1', 'D|{club}, {opp:과/와} {sc} 무승부', 'D|승점 1씩 나눈 {club}–{opp}', 'D|{club}–{opp}, 마지막 한 끗이 모자랐다', 'D|{sc}, 웃지도 울지도 못한 {club}',
-      'L+big|{club}, {opp}에 {sc} 완패', 'L+big|무너진 {club}… {opp}에 대패', 'L+blown|앞서다 뒤집혔다… {club}, {opp}에 {sc}', 'L+xgrob|더 많이 두드리고도 졌다… {club}, {opp}에 {sc}', 'L+lrun|{club} 연패 수렁… {opp}에도 졌다', 'L+derby|더비 패배… {club}, {opp}에 {sc}', 'L+home|안방서 고개 숙인 {club}, {opp}에 {sc}', 'L|{club}, {opp}에 {sc} 덜미', 'L|{opp}에 진 {club}, 숙제 남겼다', 'L|{club} 흐름 끊겼다… {opp}에 {sc}', 'L|{club}, {opp} 벽 넘지 못했다'],
+      'L+big|{club}, {opp}에 {sc} 완패', 'L+big|무너진 {club}… {opp}에 대패', 'L+blown|앞서다 뒤집혔다… {club}, {opp}에 {sc}', 'L+xgrob|더 많이 두드리고도 졌다… {club}, {opp}에 {sc}', 'L+lrun|{club} 연패 수렁… {opp}에도 졌다', 'L+derby|더비 패배… {club}, {opp}에 {sc}', 'L+home|안방서 고개 숙인 {club}, {opp}에 {sc}', 'L|{club}, {opp}에 {sc} 덜미', 'L|{opp}에 진 {club}, 숙제 남겼다', 'L+ended|{club} 흐름 끊겼다… {opp}에 {sc}', 'L|{club}, {opp}에 {sc} 패배', 'L|{club}, {opp} 벽 넘지 못했다'],
     whistle: ['W+hat|{hero} 트리플 크라운!', 'W+hat|공 집에 가져가라, {hero}!', 'W+multi|{hero} 두 번 쐈다!', 'W+multi|{hero:이/가} 다 했다!', 'W+multi|{hero} 미쳤다!', 'W+multi|{hero} 원맨쇼!', 'W+late|{min}분의 기적!', 'W+late|막판에 터졌다!', 'W+late|심장 터질 뻔!', 'W+comeback|뒤집었다!', 'W+comeback|지는 줄 알았지?', 'W+big|{opp} 녹다운!', 'W+big|오늘 밤 {opp} 잠 못 잔다!', 'W+big|이건 경기가 아니라 학살!', 'W+clean|철벽! {opp} 0골', 'W+clean|{gk} 벽 세웠다!', 'W+derby|더비는 우리 거다!', 'W+wrun|{wrun}연승! 멈출 수 없다!', 'W+xgthief|도둑 승리! 그래도 3점!', 'W|{hero:이/가} 해냈다!', 'W|{opp} 수비 정전 사태!', 'W|{hero} 한 방에 끝!', 'W|{hero} 매직!', 'W|이겼다! 일단 이겼다!', 'W|{club} 오늘도 웃었다!',
       'D+clean|0-0… 졸았다', 'D+clean|골은 어디 갔나?', 'D|반반 치킨 같은 경기', 'D|90분 동안 뭐 했냐!', 'D|{opp:과/와} 사이좋게 1점씩', 'D|비겼다… 그게 다다', 'D+xgrob|골대가 미웠다!',
       'L+big|대참사!', 'L+big|{club} 수비 실종 신고!', 'L+big|{sc}… 말을 잃었다', 'L+blown|다 이긴 걸 놓쳤다!', 'L+lrun|또 졌다! 언제까지!', 'L+derby|더비 굴욕!', 'L+xgrob|찼는데 안 들어갔다!', 'L|이게 실화냐!', 'L|{opp}에 당했다!', 'L|{club} 팬들 단체 멘붕', 'L|오늘은 잊자!'],
@@ -194,9 +208,9 @@ var LS = 'yagobi.outlets';
       'L|진 날에도 응원가는 끝까지', 'L|오늘은 아팠다. 다음 홈경기에 또 보자', 'L+big|힘든 밤. 그래도 우리는 테라스에 선다', 'L+big|이런 날 남는 사람이 진짜 팬이다', 'L+away|먼 길 가서 졌다. 그래도 또 간다']
   };
   var DEKS = {
-    daily: ['W+clean|{hero}의 활약 속에 무실점까지 챙겼다', 'W+multi|{hero:은/는} 혼자 {n}골을 책임졌다', 'W+late|{min}분, 경기장이 한꺼번에 일어섰다', 'W+comeback|먼저 맞고도 흔들리지 않았다', 'W+top4|{pos}위, 승점 {pts}. 흐름이 이어진다', 'W+xgthief|내용에서는 밀렸지만 결정력이 갈랐다', 'W|내용과 결과를 함께 챙긴 경기였다', 'W|필요한 순간에 골이 나왔다', 'W|큰 위기 없이 경기를 닫았다',
+    daily: ['W+clean|{hero}의 활약 속에 무실점까지 챙겼다', 'W+multi|{hero:은/는} 혼자 {n}골을 책임졌다', 'W+late|{min}분, 경기장이 한꺼번에 일어섰다', 'W+comeback|먼저 맞고도 흔들리지 않았다', 'W+top4+cont|{pos}위, 승점 {pts}. 흐름이 이어진다', 'W+snapn|{wless}경기 만에 승점 3을 챙겼다', 'W+snap|오래 기다린 승리였다', 'W+bounce|지난 경기의 패배를 바로 털어 냈다', 'W+xgthief|내용에서는 밀렸지만 결정력이 갈랐다', 'W|내용과 결과를 함께 챙긴 경기였다', 'W|필요한 순간에 골이 나왔다', 'W|큰 위기 없이 경기를 닫았다',
       'D+clean|두 골키퍼 모두 바쁜 하루였다', 'D|서로 한 번씩 흐름을 주고받았다', 'D|마지막 한 끗이 모자랐다', 'D+away|원정에서 승점 1은 나쁘지 않다',
-      'L+blown|먼저 넣고도 지켜 내지 못했다', 'L+xgrob|더 많은 기회를 만들고도 졌다', 'L+lrun|연패가 길어지고 있다', 'L|내용보다 결과가 아쉬운 하루', 'L|수비 집중력이 끝까지 이어지지 않았다', 'L|다음 경기까지 고칠 게 많다'],
+      'L+blown|먼저 넣고도 지켜 내지 못했다', 'L+xgrob|더 많은 기회를 만들고도 졌다', 'L+lrun|연패가 길어지고 있다', 'L+endedn|{unbEnded}경기 이어지던 무패가 멈췄다', 'L|내용보다 결과가 아쉬운 하루', 'L|수비 집중력이 끝까지 이어지지 않았다', 'L|다음 경기까지 고칠 게 많다'],
     whistle: ['W|{opp} 수비진, 오늘 밤 악몽 예약', 'W|본지 단독 분석: 그냥 {hero:이/가} 잘함', 'W+multi|{hero} 측 “원래 이 정도는 함”', 'W+late|심장약 챙겨라! {min}분에 터졌다', 'W+clean|{gk} “공이 안 보였다고? 난 다 보였다”', 'W|{club} 팬들 귀갓길 노래 4절까지',
       'D|본지 기자 3명 중 2명 졸았다', 'D|무승부 소식에 동네 치킨집 매출 반토막', 'D|골대만 열심히 일했다',
       'L|{club} 팬들 단체로 한숨… 경기장 기온 2도 올라(목격담)', 'L|본지 긴급 진단: 이대로 괜찮나', 'L+big|감독실 불 꺼지지 않았다(목격자: 없음)', 'L|라커룸 2시간 침묵 (취재원: 청소 아저씨)']
@@ -716,7 +730,7 @@ var LS = 'yagobi.outlets';
       rows: (f.rows || []).map(function (x) { return { n: sur(x.n), r: x.r, pos: x.pos, m: x.m }; }),
       star: f.star ? { n: sur(f.star.n), r: f.star.r, pos: f.star.pos } : null, worst: f.worst ? { n: sur(f.worst.n), r: f.worst.r } : null, gk: f.gk ? { n: sur(f.gk.n), r: f.gk.r } : null,
       scorers: f.sc.filter(function (x, i, a) { return !x.og && a.map(function (y) { return sur(y.n); }).indexOf(sur(x.n)) === i; }).map(function (x) { return { n: sur(x.n), season: f.sg(x.n) }; }),
-      winRun: f.winRun || 0, unb: f.unb || 0, recent: rec.slice(f.idx).map(function (g) { return { date: g.date, opp: g.opp, gf: g.gf, ga: g.ga, res: g.res, home: !!g.home }; }),
+      winRun: f.winRun || 0, unb: f.unb || 0, wless: f.wless >= 3 ? (f.wlessOpen ? -1 : f.wless + 1) : 0, recent: rec.slice(f.idx).map(function (g) { return { date: g.date, opp: g.opp, gf: g.gf, ga: g.ga, res: g.res, home: !!g.home }; }),
       squad: sqd.map(function (p) { return { name: sur(p.name), goals: p.goals || 0, age: p.age, apps: p.apps || 0 }; }),
       cal: ((jget(LSC, {}) || {}).list || []).filter(function (x) { return x && x.id !== mid(f); }).map(function (x) {   // ai-sc-v1: an earlier run of this same match is not 'an earlier 1면'
  return { id: x.id + '|' + x.sc, md: Y.md(x.date), opp: x.opp, head: x.head }; }), ai: aiPiece(f) };
