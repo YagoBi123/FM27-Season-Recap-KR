@@ -1830,3 +1830,7 @@ html[data-theme="light"] body.v6 #view-game .msl.bad .why{color:#a8321f!importan
 html[data-theme="light"] body.v6 #view-game .gm-rr em.dn{color:#b3362a!important}
 html[data-theme="light"] body.v6 #sbSlim .sbh-meta .ls2{color:#3a3a37!important;border-color:#8d8d86!important}
 html[data-theme="light"] body.v6 #toasts .tf-pill{background:#fff!important;color:#2b2b28!important;border-color:#8d8d86!important}
+/* nxw-fit-v1 (screens.py on 8693ae3f: the 차순위 table under 베스트 11 ran out of the narrow right column at 1536–1707): names wrap, numbers stay on one line */
+#view-now.ha-on .nxw{min-width:0;overflow-x:auto}#view-now.ha-on .nxw-t{table-layout:auto}#view-now.ha-on .nxw-t td b{white-space:normal;overflow-wrap:anywhere}#view-now.ha-on .nxw-t td small{margin-left:3px}
+#view-now.ha-on .nxw-t td small{display:block;margin-left:0}#view-now.ha-on .nxw-t :is(th,td){padding-left:4px;padding-right:4px}
+@media (min-width:1500px) and (max-width:1750px){#view-now.ha-on .nx-card h3>small{display:none}}
