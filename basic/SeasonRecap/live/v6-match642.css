@@ -380,3 +380,10 @@ body.v6 .match642 .md-pchip:is(.pz-champion,.pz-europe2,.pz-europe3,.pz-up){colo
 body.v6 .match642 .md-zlegend{display:flex;flex-wrap:wrap;gap:.25em .9em;padding:.4em .6em .1em;font-size:var(--tiny);color:var(--md-muted)}
 body.v6 .match642 .md-zlegend span{display:inline-flex;align-items:center;gap:.35em}
 body.v6 .match642 .md-zlegend i{width:.75em;height:.75em;border-radius:2px;background:var(--zc)}
+/* ltab-space-v1 (jacob 12-22 "너무 따닥따닥"): number columns get a fixed width + side padding, 최근 5 chips a real gap. */
+body.v6 .match642 table.md-table.md-standings tr>:is(:nth-child(n+3):nth-child(-n+8)){min-width:2.5em;padding-left:.5em!important;padding-right:.5em!important;font-variant-numeric:tabular-nums}
+body.v6 .match642 table.md-table.md-standings tr>:nth-child(7){min-width:3em}
+body.v6 .match642 table.md-table.md-standings tr>:nth-child(8){padding-right:.9em!important}
+body.v6 .match642 table.md-table.md-standings tr>:last-child{padding-left:.6em!important;padding-right:.6em!important}
+body.v6 .match642 .md-standings tr>:last-child .md-flex{gap:.28em;flex-wrap:nowrap}
+body.v6 .match642 .md-standings tr>:last-child .md-tag{min-width:1.55em;text-align:center;padding:0 .1em}
