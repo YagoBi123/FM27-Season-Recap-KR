@@ -270,7 +270,7 @@ var CSS = '.mlb{font-variant-numeric:tabular-nums}.mlb svg{width:100%;height:aut
   function pct(d, p, lab) {
     if (!p || p.keeper) return '';
     var all = H.labPlayers(d), me = all.filter(function (x) { return x.p === p || cleanName(x.p.name) === cleanName(p.name); })[0];
-    if (!me || all.length < 4) return '<div class="pd-sec mlb"><h3>팀 내 백분위</h3><p class="empty">출전 180분이 넘으면 팀 동료들과 비교해 보여 줘요.</p></div>';
+    if (!me || all.length < 4) return lab ? '' : '<div class="pd-sec mlb"><h3>팀 내 백분위</h3><p class="empty">출전 180분이 넘으면 팀 동료들과 비교해 보여 줘요.</p></div>';
     var ln = LINE(H.posName(p.pos)), same = all.filter(function (x) { return LINE(H.posName(x.p.pos)) === ln; }), pool = same.length >= 6 ? same : all, poolTxt = same.length >= 6 ? { D: '수비수', M: '미드필더', A: '공격수' }[ln] + ' ' + pool.length + '명' : '필드 선수 ' + pool.length + '명';
     var rows = PM.map(function (m) { var v = me.v[m[0]], pc = pctOf(pool.map(function (x) { return x.v[m[0]]; }), v); return { m: m, v: v, p: pc }; }).filter(function (r) { return r.p != null; });
     var grp = function (g) { var L = rows.filter(function (r) { return r.m[2] === g; }); return L.length ? Math.round(L.reduce(function (s, r) { return s + r.p; }, 0) / L.length) : null; };
@@ -287,8 +287,10 @@ var CSS = '.mlb{font-variant-numeric:tabular-nums}.mlb svg{width:100%;height:aut
     var sw = rows.filter(function (r) { return r.p >= 80; }).sort(function (a, b) { return b.p - a.p; }).slice(0, 2).map(function (r) { return ['up', r.m[1] + ' 상위 ' + Math.max(1, 100 - r.p) + '%']; })
       .concat(rows.filter(function (r) { return r.p <= 20; }).sort(function (a, b) { return a.p - b.p; }).slice(0, 1).map(function (r) { return ['dn', r.m[1] + ' 하위 ' + Math.max(1, r.p) + '%']; }));
     var right = ''; try { right = rolling(d, p) + splits(d, p); } catch (e) { right = ''; }
-    return '<div class="' + (lab ? 'card' : 'pd-sec') + ' mlb mlb-wrap"><h3>퍼센타일 카드' + (lab ? ' · ' + esc(cleanName(p.name)) : '') + '<small>' + esc(poolTxt) + ' 중 · 90분당' + (lab ? '' : ' · 막대가 길수록 상위') + '</small></h3>' + bigH
-      + '<div class="mlb-two"><div><div class="mlb-lb">백분위 <i>' + esc(poolTxt) + ' 중 · ' + (lab ? '항목별은 위 휠' : '99 = 최고') + '</i></div>' + gs + (lab ? '' : bars)
+    // 데이터 랩 shows the percentiles and strengths in 선수 백분위 right beside this card, so here only what that one lacks.
+    if (lab) return '<div class="card mlb mlb-wrap"><h3>기록 요약 · 상황별<small>' + esc(cleanName(p.name)) + ' · 순위는 ' + esc(poolTxt) + ' 중</small></h3>' + bigH + right + '</div>';
+    return '<div class="pd-sec mlb mlb-wrap"><h3>퍼센타일 카드<small>' + esc(poolTxt) + ' 중 · 90분당 · 막대가 길수록 상위</small></h3>' + bigH
+      + '<div class="mlb-two"><div><div class="mlb-lb">백분위 <i>' + esc(poolTxt) + ' 중 · 99 = 최고</i></div>' + gs + bars
       + (sw.length ? '<div class="mlb-lb">강점 · 약점</div>' + sw.map(function (x) { return '<div class="mlb-sw"><i style="background:' + (x[0] === 'up' ? 'var(--acc)' : 'rgb(' + THEM + ')') + '"></i>' + esc(x[1]) + '</div>'; }).join('') : '') + '</div>'
       + '<div>' + right + '</div></div>' + (LR.length ? '<p class="mlb-note">리그 순위는 FM 리그 통계 화면의 상위권에 이름이 있을 때만 보여요.</p>' : '') + '</div>';
   }
