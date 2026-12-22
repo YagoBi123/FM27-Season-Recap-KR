@@ -770,6 +770,36 @@
     }
     return o;
   }
+  // boot-race-v1: the league scorers' race for the web 정보판. The rows are the ones the scorer card just checked (FM's own league
+  // board; mod-fjcard r7Board), so the card appears only after a goal of ours in a league match, for four match minutes.
+  var BOOT = null;
+  function bootKeep(card, m) {
+    try {
+      var g = card && card.rank && !card.rank.cup && card.rank.race && card.rank.race.g, min = Y.mcMinute ? +Y.mcMinute(m) : NaN;
+      if (!Array.isArray(g) || g.length < 3 || !g.some(function (r) { return r && r.me; }) || !Number.isFinite(min)) return;
+      BOOT = { mid:[m.date || '', m.home || '', m.away || ''].join('|'), min:min, g:g, lg:card.rank.league || '' };
+    } catch (_) {}
+  }
+  function bootCard(d, m, c1, c2) {
+    if (!BOOT || BOOT.mid !== [m.date || '', m.home || '', m.away || ''].join('|')) return null;
+    var min = Y.mcMinute ? +Y.mcMinute(m) : NaN;
+    if (!Number.isFinite(min) || min < BOOT.min || min - BOOT.min > 4) return null;
+    var mh = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d.club), men = (mh ? m.hMen : m.aMen) || [], top = +BOOT.g[0].v;
+    var rows = BOOT.g.slice(0, 6).map(function (r) {
+      var o = { rk:r.rk, n:boardText(r.n, 24), v:r.v, gap:Math.max(0, top - r.v), team:boardText(r.team, 12) };
+      if (r.me) { o.me = true; if (r.out) o.out = true;
+        var p = men.filter(function (x) { return x && x.name && cn(x.name) === cn(r.n); });
+        if (p.length === 1 && (+p[0].goals || 0) > 0) o.today = +p[0].goals;
+        var q = (d.squad || []).filter(function (x) { return x && x.name && cn(x.name) === cn(r.n); });
+        if (q.length === 1 && /^\d+$/.test(String(q[0].id))) o.f = '/img/face/' + q[0].id;
+      }
+      return o;
+    });
+    var me = rows.filter(function (r) { return r.me; })[0];
+    return { k:'boot', key:'boot', tag:(BOOT.lg ? BOOT.lg + ' ' : '리그 ') + '득점왕 레이스', top:'', unit:'골', boot:rows, c1:c1, c2:c2,
+      main:boardText(ln(me.n) + ' ' + me.v + '골 · ' + me.rk + '위', 40), sub:me.gap > 0 ? '1위와 ' + me.gap + '골 차' : '득점 선두',
+      rows:rows.slice(0, 3).map(function (r) { return { a:String(r.rk), k:ln(r.n), b:String(r.v), on:!!r.me }; }) };
+  }
   function relayBoardChat(m, now) {
     var deck = m && S.on && hasWord('boardchat') && PN.deck;
     if (!deck) {
@@ -777,7 +807,7 @@
       return;
     }
     var note = PN.item && PN.item.kind === 'note' && PN.until > now && PN.item.lines && PN.item.lines[0] ? {
-      k:'note', major:PN.item.major ? true : undefined, tag:PN.item.tag || '이야기', top:PN.item.title || '', main:PN.item.lines[0].t || '',
+      k:'note', nkey:PN.item.nid || PN.item.ck || undefined, major:PN.item.major ? true : undefined, tag:PN.item.tag || '이야기', top:PN.item.title || '', main:PN.item.lines[0].t || '',
       sub:PN.item.lines[1] ? PN.item.lines[1].t || '' : '',
       rows:PN.item.tiles && PN.item.tiles.length ? PN.item.tiles.slice(0,3).map(function (v) { return { a:'', k:boardText(v.l,20), b:boardText(v.v,20) }; }) : undefined } : null;
     // note-goal-v1 (jacob PC 12-22: the goal note was two short lines in a 600 px card): a goal note about one of our players on the
@@ -819,7 +849,15 @@
       tmx = Object.assign({}, deck.tm, { nu:boardText(mh3 ? m.home : m.away, 40), nt:boardText(mh3 ? m.away : m.home, 40) });
       try { Object.assign(tmx, boardMatch(m, d3, mh3, Y.mcMinute ? Math.floor(+Y.mcMinute(m)) || 0 : 0)); } catch (_) {}
       var fid3 = function (p) { if (/^\d+$/.test(String(p.id))) return '/img/face/' + p.id; var q = (d3.squad || []).filter(function (x) { return x && x.name && cn(x.name) === cn(p.name); }); return q.length === 1 && /^\d+$/.test(String(q[0].id)) ? '/img/face/' + q[0].id : undefined; };
+      var bc = bootCard(d3, m, (cards[0] || {}).c1, (cards[0] || {}).c2); if (bc) cards = [bc].concat(cards).slice(0, 12);
       cards = cards.map(function (c) {
+        // card-row-v1: a booking row carries the minute it shows as a number, and the player's photo when the name is one of ours
+        if (c && c.k === 'card' && c.rows) return Object.assign({}, c, { rows:c.rows.map(function (r) {
+          var nm4 = cn(r.k || ''), h4 = ours3.filter(function (p) { return p && p.name && (cn(p.name) === nm4 || ln(p.name) === nm4); }), mn4 = /^(\d{1,3})/.exec(String(r.b || ''));
+          var o4 = Object.assign({}, r); if (mn4) o4.mn = +mn4[1]; if (h4.length === 1) o4.f = fid3(h4[0]); else if (!h4.length) o4.opp = true; return o4; }) });
+        // rank-gap-v1: each row of the live table says how far it is from ours
+        if (c && c.k === 'rank' && c.rows) { var me4 = c.rows.filter(function (r) { return r && r.on; })[0], pm = me4 && parseInt(me4.b, 10);
+          if (Number.isFinite(pm)) return Object.assign({}, c, { rows:c.rows.map(function (r) { var pv = parseInt(r.b, 10); return Number.isFinite(pv) ? Object.assign({}, r, { pos:parseInt(r.a, 10) || undefined, gap:pv - pm }) : r; }) }); }
         if (!c || c.key !== 'tired' || !c.rows || !c.rows.length) return c;
         var rows = c.rows.map(function (r) {
           var nm3 = cn(String(r.k || '').replace(/^벤치\s*/, '')), hit3 = ours3.filter(function (p) { return p && p.name && (cn(p.name) === nm3 || ln(p.name) === nm3); });
@@ -881,9 +919,14 @@
   }
 
   function pnPlain(h) {
-    return String(h || '').replace(/<[^>]+>/g, ' ')
-      .replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
-      .replace(/\s+/g, ' ').trim();
+    // ent-plain-v1 (jacob PC 12-22 84' "O&amp;#39;Neill" in the 비서 strip): a name escaped once or twice on its way here comes out as the
+    // name. Every text of the board, the notes and the caption passes through this (boardText, collectCaption).
+    var s = String(h || '').replace(/<[^>]+>/g, ' ');
+    for (var i = 0; i < 3 && /&(?:amp|lt|gt|quot|apos|nbsp|#\d{1,5}|#x[0-9a-f]{1,4});/i.test(s); i++) {
+      s = s.replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&(?:#0*39|#x0*27|apos);/gi, "'")
+        .replace(/&#(\d{1,5});/g, function (_, n) { return +n >= 32 && +n !== 60 && +n !== 62 ? String.fromCharCode(+n) : ' '; }).replace(/&amp;/g, '&');
+    }
+    return s.replace(/\s+/g, ' ').trim();
   }
 
   function pnWinProb(s) { return /확률|승률|probab|win[\s_-]*(?:prob|chance|rate|odds|%)/i.test(String(s || '')); }
@@ -993,6 +1036,7 @@
       title: head, sub: minuteLabel(m), img: pnWinProb(img) ? 'none' : img, lines: lines, ck: 'other'
     };
     if ((N && /^(goal|red|sub|against|othergoal)/.test(N.id || N.kind || ''))) item.major = true;
+    if (N && N.id) item.nid = boardText(String(N.id).split('@')[0], 24);   // the note's kind, for the stage's per-kind picture
     if (pnWinProb(item.sub)) return null;
     if (/^[1-9][0-9]*\/[1-9][0-9]*$/.test(raw.pg || '')) item.pg = raw.pg;
     try {
@@ -1883,7 +1927,7 @@
         try {
           body = mod.data(d, sh, cache);
           if (showCard && body && mod.goalModel) {
-            var card = mod.goalModel(d, sh, cache);
+            var card = mod.goalModel(d, sh, cache); bootKeep(card, m);
             if (card && hasWord('scorerchat')) { if (mod.glassLease) relayScorerChat(m, mod.glassLease(card, scorerChatLook(), d, sh)); }
             else if (card) {
               var raw = JSON.stringify(card);
@@ -1916,7 +1960,7 @@
       if (!mod || !mod.data || !mod.goalModel) return;
       I.xg = xg; I.sh = shN; if (row.rating > 0) I.r = +row.rating;
       try {
-        var cache = {}, body2 = mod.data(d2, sh, cache), card2 = body2 && mod.goalModel(d2, sh, cache);
+        var cache = {}, body2 = mod.data(d2, sh, cache), card2 = body2 && mod.goalModel(d2, sh, cache); bootKeep(card2, m2 || m);
         if (!card2) return;
         if (hasWord('scorerchat')) { if (mod.glassLease) relayScorerChat(m2 || m, mod.glassLease(card2, scorerChatLook(), d2, sh)); return; }
         var raw = JSON.stringify(card2);

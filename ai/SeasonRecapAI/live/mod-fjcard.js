@@ -472,6 +472,9 @@
     }
     const top=rows.slice(0,assist?1:3);
     if (own && !top.includes(own)) top.push(own);
+    // boot-race-v1 (jacob 12-22 "리그 득점왕레이스같은거 나올수있나?"): the same checked board, five rows deep, for the 정보판's race card
+    try { const t5=rows.slice(0,5); if (own && !t5.includes(own)) t5.push(own);
+      (rank.race=rank.race||{})[assist?'a':'g']=t5.map(r=>({rk:1+rows.findIndex(x=>x.v===r.v),n:r.n,team:r.team||'',v:r.v,id:r.id,me:r===own,out:r===own && rows.indexOf(r)>=5})); } catch (e) { }
     const result=top.map(({n,team,v},i)=>{
       const j=rows.findIndex(r=>r.v===v);
       return {rk:(rows[j+1]?.v===v || String(top[i].place).startsWith('=')?'=':'')+(j+1),n,team,v,[assist?'as':'me']:top[i]===own};
