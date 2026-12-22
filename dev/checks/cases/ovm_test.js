@@ -21,6 +21,8 @@ async function fixture(opts = {}) {
   const timers = new Map(), handlers = {}, storage = new Map(opts.storage), posts = [], calls = [], errors = [];
   const tag = () => version.toString(16).padStart(64, '0');
   const fm = Object.fromEntries(fmKeys.map(k => [k, { on: (opts.fm || []).includes(k), alpha: 2 }]));
+  // web-default-v1: an unset board is the web look now, so the FM-side cases start from a saved 'FM 안' pick.
+  if (fm.board && !opts.fresh) fm.board.web = false;
   let cfg = { on: opts.master !== false, webMode: 'both', pieces: fm, goallook: 'e',
     ui: { thin: true, quick: true }, extra: opts.large ? '한'.repeat(3000) : 'keep' };
   if (opts.cfg) cfg = copy(opts.cfg);
@@ -127,13 +129,14 @@ async function fixture(opts = {}) {
 const cases = [];
 function test(name, fn) { cases.push({ name, fn }); }
 
-test('12개 항목 · 접기 기억 · 닫은 동안 요청 없음', async () => {
+test('6줄 + 접힌 두 묶음 · 접기 기억 · 닫은 동안 요청 없음', async () => {
   const x = await fixture();
-  assert(x.html().includes('경기 화면에 띄우는 것'), 'combined title');
-  assert(x.html().includes('12개'), 'total count');
-  x.click('fold', '2');
+  assert(x.html().includes('👁 경기 화면'), 'title');
+  assert.doesNotMatch(x.html(), /ovk-tag|개 중|data-ovkstage|data-ovkscorer|data-ovkwhere|data-ovkblook/);
+  assert.deepEqual([...x.html().matchAll(/data-ovkk="([^"]+)"/g)].map(m => m[1]), ['on','board','cap','scorer','pp','goal']);
+  x.click('fold', '1'); x.click('fold', '2');
   const ids = page => [...page.html().matchAll(/data-ovkk="([^"]+)"/g)].map(m => m[1]);
-  const order = ['on', ...fmKeys];
+  const order = ['on','board','cap','scorer','pp','goal','subcard','pktrack','info','mcard','notice','recap'];
   assert.deepEqual(ids(x), order);
   x.click('x', '1');
   const count = x.calls.length;
@@ -183,6 +186,7 @@ test('기존 6개 키 ovckprev 읽기', async () => {
 
 test('FM 안 다섯 번 클릭 · 마지막 입력 후 400ms 이상 · POST 한 번', async () => {
   const x = await fixture({ master: false });
+  x.click('fold', '1');
   const keys = ['pp', 'info', 'scorer', 'subcard', 'pktrack'];
   for (const key of keys) { x.click('k', key); await x.advance(50); }
   await x.advance(349);
@@ -225,7 +229,7 @@ test('FM 연결이 없을 때 창은 계속 사용', async () => {
 
 test('8 KB 한도는 UTF-8 바이트 기준', async () => {
   const x = await fixture({ large: true });
-  x.click('k', 'info');
+  x.click('fold', '1'); x.click('k', 'info');
   await x.advance();
   assert.equal(x.posts.length, 0);
 });
@@ -234,8 +238,8 @@ test('한 묶음에서 두 번 전환 · 자리 두 곳 · 중계 스타일 G', 
   const x = await fixture({ web: ['on'], fm: ['scorer', 'info'], moved: ['scorer', 'info'] });
   x.click('k', 'cap'); x.click('k', 'cap');
   x.click('d', 'scorer'); x.click('pl', 'scorer', 'tc');
-  x.click('d', 'info'); x.click('pl', 'info', 'tr');
-  x.click('st', 'g');
+  x.click('fold', '1'); x.click('d', 'info'); x.click('pl', 'info', 'tr');
+  x.click('d', 'goal'); x.click('st', 'g');
   await x.advance();
   assert.equal(x.posts.length, 1);
   assert.deepEqual(x.posts[0].resetPlace, ['scorer', 'info']);
@@ -249,13 +253,12 @@ test('한 묶음에서 두 번 전환 · 자리 두 곳 · 중계 스타일 G', 
 
 test('마스터가 꺼져 있어도 항목별 기억 · 숨은 정보판 설정', async () => {
   const x = await fixture({ master: false, fm: ['cap', 'notice'], web: ['on'] });
-  x.click('d', 'board'); x.click('board', 'gsq', '1'); x.click('board', 'gstrip', '0'); await x.advance();
+  x.click('fold', '1'); x.click('board', 'gsq', '1'); await x.advance();
   x.click('all', 'off'); await x.advance();
   x.click('all', 'on'); await x.advance();
   assert.equal(x.cfg().on, false);
   assert(x.cfg().pieces.cap.on && x.cfg().pieces.notice.on);
   assert.equal(x.cfg().pieces.board.gsq, true);
-  assert.equal(x.cfg().pieces.board.gstrip, false);
   assert(x.web().on);
 });
 
@@ -269,14 +272,14 @@ test('저장 대기 중 닫기 · 한 번만 저장하고 대기 종료', async 
   await x.advance(60000); assert.equal(x.calls.length, n);
 });
 
-test('활성 12개 전부 포함 · 접힌 묶음 3/3 표시 · 즉시 복원', async () => {
+test('활성 전부 포함 · 접힌 묶음 3/3 표시 · 즉시 복원', async () => {
   const x = await fixture({ web: webKeys, fm: fmKeys });
-  assert(x.html().includes('<em>12개</em>'));
-  assert(x.html().includes('>3/3<'));
+  assert.equal(x.html().split('>3/3<').length, 3);
   x.click('all', 'off'); x.click('all', 'on');
   await x.advance();
   assert.equal(x.posts.length, 1);
-  assert(x.html().includes('<em>12개</em>'));
+  assert.equal(x.html().split('>3/3<').length, 3);
+  assert(x.html().includes('data-ovkall="off"'));
   assert(!x.storage.has('yagobi.ovckprev'));
 });
 
@@ -287,6 +290,34 @@ test('FM에만 저장한 선택은 연결이 끊겨도 복원용으로 보존', 
   const y = await fixture({ offline: true, storage: x.storage });
   assert(/data-ovkall="on"[^>]*disabled/.test(y.html()));
   assert.equal(y.storage.get('yagobi.ovckprev'), prev);
+});
+
+test('모양 스위치 · 한 번에 세 조각 · POST 한 번 · 되돌리기', async () => {
+  const x = await fixture({ web: ['on'], fm: ['board', 'cap', 'scorer', 'info'] });
+  assert.match(x.html(), /data-ovkmode="fm" class="on"/);
+  x.storage.set('yagobi.stage.where', 'chat'); x.storage.set('yagobi.boardchat.look', 'w2');
+  x.click('mode', 'web'); await x.advance();
+  assert.equal(x.posts.length, 1);
+  let p = x.cfg().pieces;
+  assert(p.board.web === true && p.scorer.web === true && p.cap.where === 'chat' && p.info.on === false);
+  assert(p.board.on !== false && p.cap.on && p.scorer.on);
+  assert(!x.storage.has('yagobi.stage.where') && !x.storage.has('yagobi.boardchat.look'));
+  assert.match(x.html(), /data-ovkmode="web" class="on"/);
+  assert.doesNotMatch(x.html(), /ovk-note warn/);
+  assert.doesNotMatch(x.html(), /data-ovkd="scorer"/);
+  x.click('mode', 'fm'); await x.advance();
+  p = x.cfg().pieces;
+  assert(p.board.web === false && p.scorer.web === false && p.cap.where === 'board');
+  assert.match(x.html(), /data-ovkd="scorer"/);
+});
+
+test('섞인 상태 알림 · 그림에서 켜고 끄기', async () => {
+  const x = await fixture({ web: ['on'], fm: ['board', 'cap', 'scorer'] });
+  x.cfg().pieces.board.web = true; x.cfg().pieces.scorer.web = false;   // web-default-v1: unset pieces follow the board, so mixed needs a saved FM pick
+  const y = await fixture({ web: ['on'], fm: ['board', 'cap', 'scorer'], storage: x.storage, cfg: x.cfg() });
+  if (y.cfg().pieces.board.web === true) assert.match(y.html(), /ovk-note warn/);
+  x.click('m', 'pp'); await x.advance();
+  assert.equal(x.cfg().pieces.pp.on, true);
 });
 
 module.exports = { fixture, fmKeys, source, live };

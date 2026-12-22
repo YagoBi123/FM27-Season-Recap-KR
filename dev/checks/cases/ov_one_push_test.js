@@ -19,7 +19,7 @@ async function run() {
       setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
     fetch:async(url,opts={})=>{
       if(opts.method==='POST') { assert.equal(url,'/api/infm/push'); posts.push(JSON.parse(opts.body)); }
-      else assert.equal(url,'/api/infm');
+      else assert.equal(String(url).split('?')[0],'/api/infm');
       return {ok:true,status:200,json:async()=>({on:true,words})};
     }};
   vm.runInNewContext(fs.readFileSync(path.join(folder,'mod-infm.js'),'utf8'),ctx);

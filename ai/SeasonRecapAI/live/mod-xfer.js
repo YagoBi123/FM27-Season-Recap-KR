@@ -77,6 +77,10 @@
     var cells = [['💷', '이적 예산', m.transferBudget || '–', m.transferBudgetStartRaw ? '시작 ' + (m.transferBudgetStart || '') : ''], ['💰', '주급 여유', m.wageLeft || '–', m.wages ? '지금 ' + m.wages : ''],
       ['🪟', '이적시장', w ? (w.days != null ? 'D-' + w.days : '열림') : '닫힘', w ? '마감까지' : '다음 창을 준비해요'], ['👀', '관찰 · 협상', (cnt.watch || 0) + (cnt.scout || 0) + ' · ' + (cnt.talk || 0), '영입 보드'],
       ['✍️', '이번 시즌 영입', m.arrivals ? m.arrivals.length+(m.arrivals.length===40?'명 이상':'명') : '–', m.arrivalsTotal || '']];
+    // xf-r5 (jacob 12-22 시안 R5): the two money numbers big and once; the other three cells become rows of the same card.
+    if (UI.r5) return '<div class="card xf-card xf-money"><h3>💷 지금 쓸 수 있는 돈</h3><div class="xf-m2">' + cells.slice(0, 2).map(function (c) { return '<div><small>' + c[1] + '</small><b>' + esc(String(c[2])) + '</b>' + (c[3] ? '<em>' + esc(c[3]) + '</em>' : '') + '</div>'; }).join('') + '</div>'
+      + '<div class="xf-ln"><span>이적시장</span><b>' + esc(String(cells[2][2])) + '</b><small>' + esc(cells[2][3]) + '</small><button type="button" class="xf-lnk" data-xfhub="market">시장 현황 ›</button></div>'
+      + '<div class="xf-ln"><span>관찰 · 협상</span><b>' + esc(String(cells[3][2])) + '</b><small></small><button type="button" class="xf-lnk" data-xfgo="board">영입 보드 ›</button></div></div>';
     return '<div class="xf-top">' + cells.map(function (c) { return '<div><i>' + c[0] + '</i><span><small>' + c[1] + '</small><b>' + esc(String(c[2])) + '</b>' + (c[3] ? '<em>' + esc(c[3]) + '</em>' : '') + '</span></div>'; }).join('') + '</div>';
   }
   function holeRow(d, H) {
@@ -158,14 +162,23 @@
     var sg = SG.length ? SG.map(function (x) { return '<div class="xf-sg"><b class="xf-g ' + x.g[1] + '">' + x.g[0] + '</b>' + (Y.faceHtml ? Y.faceHtml(x.a.id, x.a.player, 'face sm') : '') + '<div><b>' + esc(x.a.player) + '</b><small>' + esc([x.a.loan ? '임대' : x.a.free ? '자유 이적' : x.a.fee, x.apps ? x.apps + '경기' : '', x.r ? '평점 ' + x.r.toFixed(2) : ''].filter(Boolean).join(' · ')) + '</small></div><em>' + esc(x.g[2]) + '</em></div>'; }).join('') : '<p class="xf-empty">영입 기록이 없어요.</p>';
     var ms = MS.length ? MS.map(function (x) { return '<div class="xf-sg"><b class="xf-g bad">✕</b>' + (Y.faceHtml ? Y.faceHtml(x.id, x.n, 'face sm', x.c) : '') + '<div><b>' + esc(x.n || '') + '</b><small>' + esc(x.x || '') + '</small></div><em>' + esc(String(x.t || '').replace(/-/g, '.')) + '</em></div>'; }).join('') : '<p class="xf-empty">놓친 선수가 없어요.<small>보드 · 영입 명단에 있던 선수가 다른 팀으로 가면 여기 남아요.</small></p>';
     var dy = DY.length ? DY.map(function (x) { return '<div class="xf-dy"><i>' + x.ic + '</i><b>' + esc(x.n || '') + '</b><small>' + esc(x.x || '') + '</small><em>' + esc(String(x.t || '').slice(5).replace('-', '.')) + '</em></div>'; }).join('') : '<p class="xf-empty">후보 풀 기록이 쌓이면 보여요.</p>';
-    return ['<div class="card xf-card"><h3>✍️ 이번 시즌 영입<small>평점 기준 성적</small><button type="button" class="xf-lnk" data-xfhub="desk@ledger">이적 장부 ›</button></h3>' + sg + '</div>',
+    var top = SG.filter(function (x) { return x.g[0] === 'A' || x.g[0] === 'S'; }).length, mk = d.market || {};
+    if (SG.length) sg += '<p class="xf-sum">' + esc(SG.length + '명' + (mk.arrivalsTotal ? ' · 쓴 돈 ' + mk.arrivalsTotal : '') + (top ? ' · ' + top + '명이 A 이상' : '')) + '</p>';
+    var quiet = !MS.length && !DY.length && !Object.keys(store(d).board).length;
+    if (quiet) return ['<div class="card xf-card xf-hero"><h3>✍️ 이번 시즌 영입 성적<small>평점 기준</small><button type="button" class="xf-lnk" data-xfhub="desk@ledger">이적 장부 ›</button></h3>' + sg + '</div>',
+      '<div class="card xf-card"><h3>📋 영입 진행 · 일지<small>기록이 생기면 상자로 펼쳐져요</small></h3>'
+      + '<div class="xf-ln"><span>영입 진행</span><small>관찰 0 · 스카우팅 0 · 협상 0 · 완료 0</small><button type="button" class="xf-lnk" data-xfgo="board">영입 보드 ›</button></div>'
+      + '<div class="xf-ln"><span>놓친 선수</span><small>아직 없어요. 보드나 영입 명단에 있던 선수가 다른 팀으로 가면 남아요.</small></div>'
+      + '<div class="xf-ln"><span>스카우팅 일지</span><small>후보 풀 기록이 쌓이면 보여요.</small><button type="button" class="xf-lnk" data-xfgo="pool">후보 풀 ›</button></div></div>', ''];
+    return ['<div class="card xf-card xf-hero"><h3>✍️ 이번 시즌 영입 성적<small>평점 기준</small><button type="button" class="xf-lnk" data-xfhub="desk@ledger">이적 장부 ›</button></h3>' + sg + '</div>',
       '<div class="card xf-card"><h3>❌ 놓친 선수<small>보드 · 명단에 있다가 떠난 선수</small></h3>' + ms + '</div>',
       '<div class="card xf-card"><h3>📒 스카우팅 일지<small>후보 풀의 최근 변화</small><button type="button" class="xf-lnk" data-xfgo="pool">후보 풀 ›</button></h3>' + dy + '</div>'];
   }
   var S0 = { d: null };
   function paint() {
     var v = document.getElementById('view-xfer'), d = S0.d; if (!v || !d) return;
-    var H = holes(d), A = after(d), h = head(d) + holeRow(d, H) + sellCard(d) + '<div class="xf-main"><div>' + recCard(d, H) + '</div><div>' + A[0] + '</div></div>' + pipe(d) + '<div class="xf-2c">' + A[1] + A[2] + '</div>';
+    UI.r5 = 1;
+    var H = holes(d), A = after(d), h = '<div class="xf-heroes">' + A[0] + head(d) + '</div>' + holeRow(d, H) + sellCard(d) + recCard(d, H) + (A[2] ? pipe(d) + '<div class="xf-2c">' + A[1] + A[2] + '</div>' : A[1]);
     if (v._h !== h) { v.innerHTML = h; v._h = h; }
   }
   function goScout(tab) { if (Y.state) { Y.state.scTab = tab; Y.state.scMore = false; } Y.navGo('scout'); try { if (Y.renderScout) Y.renderScout(Y.state.data); } catch (e) { } }
@@ -190,6 +203,10 @@
     if (document.getElementById('xf-css')) return;
     var c = document.createElement('style'); c.id = 'xf-css';
     c.textContent = '#view-xfer{display:none;flex-direction:column;gap:16px}#view-xfer.on{display:flex}'
+      + '.xf-heroes{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:stretch}.xf-hero{border-top:3px solid var(--acc);background:linear-gradient(100deg,rgba(var(--acc-rgb),.12),transparent 60%),var(--panel)}.xf-hero .xf-sg b{font-size:14.5px}.xf-sum{margin:8px 0 0;color:var(--muted);font-size:12.5px}'
+      + '.xf-m2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0 8px}.xf-m2>div{display:flex;flex-direction:column;min-width:0}.xf-m2 small{color:var(--muted);font-size:12px}.xf-m2 b{font-size:30px;font-weight:900;line-height:1.15;letter-spacing:-.02em;white-space:nowrap}.xf-m2>div:first-child b{color:var(--acc)}.xf-m2 em{font-style:normal;color:var(--faint);font-size:11.5px}'
+      + '.xf-ln{display:grid;grid-template-columns:96px auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--hair);font-size:13px}.xf-ln>span{color:var(--muted)}.xf-ln>small{color:var(--muted);font-size:12px;min-width:0}.xf-ln>span+small{grid-column:2/4}.xf-ln .xf-lnk{margin-left:0;grid-column:4}'
+      + '@media(max-width:1100px){.xf-heroes{grid-template-columns:minmax(0,1fr)}}'
       + '.xf-sr{display:grid;grid-template-columns:minmax(120px,1.1fr) 52px minmax(60px,.7fr) minmax(0,1.3fr) minmax(0,1.5fr);gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--hair);font-size:12.5px}.xf-sr.h{color:var(--faint);font-size:11px;padding:2px 0}.xf-sr small{color:var(--muted);font-size:11px}.xf-sr.first{background:rgba(var(--uic1_13_2r, 229, 83, 61), .06)}.xf-sd{font-weight:800;font-variant-numeric:tabular-nums}.xf-sb{height:7px;border-radius:4px;background:rgba(var(--uin24r, 127, 127, 127), .2);overflow:hidden}.xf-sb i{display:block;height:100%;background:var(--acc,var(--uic1_13_2, #e5533d))}.xf-tg{display:inline-block;font-style:normal;font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:4px;margin-left:3px}.xf-tg.r{background:var(--uic1_13_2, #e5533d);color:#fff}.xf-tg.a{background:var(--uic3_15_1, #e0a422);color:var(--uin8, #141414)}.xf-lk{border:1px solid var(--line);background:transparent;color:inherit;border-radius:6px;padding:2px 8px;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;margin-top:6px}.xf-sr .xf-lk{margin-top:0}.xf-sw{margin:8px 0 0;font-size:12.5px;color:var(--warn);font-weight:600}.xf-note{margin:6px 0 0;font-size:11px;color:var(--faint)}@media (max-width:1100px){.xf-sr{grid-template-columns:minmax(100px,1fr) 46px minmax(0,1.2fr) minmax(0,1.3fr)}.xf-sr .xf-sb{display:none}}'
       + '.xf-top{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.xf-top>div{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:var(--r);background:var(--panel);border:1px solid var(--line)}'
       + '.xf-top i{font-style:normal;font-size:22px}.xf-top span{display:flex;flex-direction:column;min-width:0}.xf-top small{color:var(--muted);font-size:11.5px}.xf-top b{font-size:17px;font-weight:800}.xf-top em{font-style:normal;color:var(--faint);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'

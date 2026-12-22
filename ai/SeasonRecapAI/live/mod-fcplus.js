@@ -56,7 +56,7 @@
       var t1 = p.tx || '';
       if (c === 'hit') t1 = '🎯 YagoBet 적중 · ' + p.v;
       if (c === 'poll') { var tt = p.v.reduce(function (a, b) { return a + b; }, 0), q = String(p.q).replace(/^감독 투표 · /, '');
-        t1 = p.res != null ? '✅ ' + q + ' ' + (p.res >= 0 ? p.o[p.res] + ' · 맞힌 사람 ' + pct(p.v[p.res], tt) + '%' : 'MOM ' + (p.why || '다른 선수')) : '📊 ' + q + ' ' + p.o.map(function (o, i) { return (p.me === i ? '✓' : '') + cutT(p.a && p.a[i] && String(p.a[i]).length < String(o).length ? p.a[i] : o, 8) + ' ' + pct(p.v[i], tt) + '%'; }).slice(0, 3).join(' · '); }   // poll-pin-v1 (jacob 12-12 '짤린당'): the shorter of the option and the crowd's word (골 안 나와요 → 무득점), long names cut, so the line fits
+        t1 = p.res != null && p.k === 'join' ? joinRes(p) : p.res != null ? '✅ ' + q + ' ' + (p.res >= 0 ? p.o[p.res] + ' · 맞힌 사람 ' + pct(p.v[p.res], tt) + '%' : 'MOM ' + (p.why || '다른 선수')) : '📊 ' + q + ' ' + p.o.map(function (o, i) { return (p.me === i ? '✓' : '') + cutT(p.a && p.a[i] && String(p.a[i]).length < String(o).length ? p.a[i] : o, 8) + ' ' + pct(p.v[i], tt) + '%'; }).slice(0, 3).join(' · '); }   // poll-pin-v1 (jacob 12-12 '짤린당'): the shorter of the option and the crowd's word (골 안 나와요 → 무득점), long names cut, so the line fits
       if (c === 'poll' && p.res == null && p.open) {   // ov-vote-v1 (jacob 12-22 '저런 투표 저기서도 누를수없나'): over the game each option is a small button; only those spots take the click (app.js ov:hot), the rest still goes to FM
         var tv = p.v.reduce(function (a, b) { return a + b; }, 0), qv = String(p.q).replace(/^감독 투표 · /, '');
         return '<div class="fc-m sys px pxone pxc-poll"><span class="fc-t">📊 ' + esc(qv) + p.o.slice(0, 3).map(function (o, i) { var me = p.me === i; return ' <u data-ovpv="' + x.id + ':' + i + '" style="text-decoration:none;cursor:pointer;display:inline-block;border:1px solid ' + (me ? '#f5b83d' : 'rgba(255,255,255,.34)') + ';background:' + (me ? 'rgba(245,184,61,.22)' : 'rgba(255,255,255,.07)') + ';border-radius:9px;padding:0 7px;margin-left:3px">' + (me ? '✓' : '') + esc(cutT(p.a && p.a[i] && String(p.a[i]).length < String(o).length ? p.a[i] : o, 8)) + ' ' + pct(p.v[i], tv) + '%</u>'; }).join('') + '</span></div>'; }
@@ -72,11 +72,13 @@
     var p = x.px, tot = p.v.reduce(function (a, b) { return a + b; }, 0);
     var o = p.o.map(function (lab, i) { var w = pct(p.v[i], tot), cls = 'pxo' + (p.me === i ? ' me' : '') + (p.res === i ? ' win' : ''), inner = '<i style="width:' + w + '%"></i><span>' + (p.res === i ? '✅ ' : p.me === i ? '✓ ' : '') + esc(lab) + '</span><em>' + w + '%</em>';
       return p.open && !ov ? '<button type="button" class="' + cls + '" data-fcpv="' + x.id + ':' + i + '">' + inner + '</button>' : '<div class="' + cls + '">' + inner + '</div>'; }).join('');
+    if (p.res != null && p.k === 'join') return '<div class="pxq">🧣 ' + esc(p.q) + '</div>' + o + '<div class="pxf pxr">' + esc(joinRes(p)) + '</div>';
     if (p.res != null) { var me = p.me >= 0 ? (p.me === p.res ? ' · 나도 맞힘 🎉' : ' · 나는 빗나감') : '';
       return '<div class="pxq">📊 ' + esc(p.q) + '</div>' + o + '<div class="pxf pxr">✅ ' + (p.res >= 0 ? '결과 ' + esc(p.o[p.res]) + ' · 맞힌 사람 ' + pct(p.v[p.res], tot) + '%' : 'MOM은 ' + esc(p.why || '다른 선수') + ' · 아무도 못 맞혔어요') + me + '</div>'; }
     var f = num(tot) + '명 참여 · ' + (p.open ? (ov ? '매치센터 채팅에서 누를 수 있어요' : (p.me >= 0 ? '내 표 들어갔어요 · ' : '누르면 내 표도 들어가요 · ') + p.cl + '분까지') : '마감 · 결과 기다리는 중');
     return '<div class="pxq">📊 ' + esc(p.q) + '</div>' + o + '<div class="pxf">' + f + '</div>';
   }
+  function joinRes(p) { return p.res === 0 ? '✅ ' + p.jp + ' 골 · ' + p.jn + '님' + (p.me === 0 ? '과 감독' : '') + ' 예언 적중' : '⌛ ' + p.jn + '님 예언은 다음 경기로' + (p.me === 1 ? ' · 감독 판단이 맞았어요' : ''); }
   function repaint(A, x) {
     if (x.px && x.px.pin) { A.pin(); A.feed(); return; }
     try { var h = row(x).replace('class="fc-m', 'data-mid="' + (x.id || 0) + '" class="fc-m fcs');
@@ -125,6 +127,19 @@
         if ((s.min || 0) >= p.cl && !s.paused) { p.open = false; p.pu = now + 8000; ch = true; } }
       if (ch && (!p.pa || now - p.pa > 1500 || !p.open)) { p.pa = now; repaint(A, x); } });
   }
+  // sys-v1 ②: a regular's promise of a goal, with a spot for the manager to join ('나도'). No coins; the record stays with the regular.
+  function joinOpen(A, s, d) {
+    var C = A.C(), e = E(A); if (!C || !e || e.jn || !d || !d.nick || !d.p) return false; e.jn = 1;
+    var n = Math.max(40, Math.min(1800, Math.round(A.viewers() * (0.015 + Math.random() * 0.02)))), sp0 = 0.5 + Math.random() * 0.2;
+    var px = { c: 'poll', id: 'jn' + Date.now(), k: 'join', q: d.nick + '님 예언 · 오늘 ' + d.p + ' 골', o: ['나도 건다', '난 안 건다'], a: ['나도', '글쎄'], nm: null, jp: d.p, jn: d.nick, v: [0, 0], sp: [sp0, 1 - sp0], n: n, me: -1, open: true, t0: Date.now(), cl: Math.min(89, (s.min || 0) + 10), res: null, g0: (s.us || 0) + (s.ts || 0), u0: s.us || 0, t0s: s.ts || 0 };
+    pinB(A, px, '🧣 ' + px.q, 600); return true;
+  }
+  function joinHit(A, g) {   // the named scorer of our goal
+    var C = A && A.C(); if (!C || !g) return; C.msgs.forEach(function (x) { var p = x.px; if (!p || p.c !== 'poll' || p.k !== 'join' || p.res != null || p.jp !== g) return; done(A, x, 0, '', 2500); });
+  }
+  function done(A, x, r, why, dl) { var p = x.px; p.open = false; p.res = r; p.why = why;
+    setTimeout(function () { p.ps = Date.now(); p.pu = p.ps + 30000; repaint(A, x); }, dl);   // the box comes back on top with the answer
+    try { if (Y.fcSys && p.me >= 0) Y.fcSys.pollDone(A, p, p.me === r, dl); } catch (er) { } }
   function pollResolve(A, s, ev) {   // ev: 'us' | 'them' (a goal) or 'end'
     var C = A.C(); if (!C) return; var lead = (s.us || 0) - (s.ts || 0);
     C.msgs.forEach(function (x) { var p = x.px; if (!p || p.c !== 'poll' || p.res != null) return; var r = null, why = '';
@@ -135,9 +150,9 @@
       else if (ev === 'end' && p.k === 'res') r = lead > 0 ? 0 : lead < 0 ? 2 : 1;
       else if (ev === 'end' && p.k === 'g2h') { var g = (s.us || 0) + (s.ts || 0) - p.g0; r = g <= 0 ? 0 : g === 1 ? 1 : 2; }
       else if (ev === 'end' && p.k === 'mom') { var b = s.best && s.best.name; r = p.nm ? p.nm.indexOf(b) : -1; if (r < 0) { r = -1; why = (b ? (Y.lastName ? Y.lastName(b) : b) : ''); } }
+      if (p.k === 'join') { if (ev === 'end') done(A, x, 1, '', 9000); return; }
       if (r == null) return;
-      p.open = false; p.res = r; p.why = why; var dl = ev === 'end' ? 9000 : 2500;
-      setTimeout(function () { p.ps = Date.now(); p.pu = p.ps + 30000; repaint(A, x); }, dl);   // the box comes back on top with the answer
+      var dl = ev === 'end' ? 9000 : 2500; done(A, x, r, why, dl);
       var w1 = A.pick('jjin'), w2 = A.pick('crowd'); if (w1) A.say(w1, line('pvWin'), (ev === 'end' ? 9000 : 2500) + 1800); if (w2 && w2 !== w1 && Math.random() < 0.6) A.say(w2, line('pvLose'), (ev === 'end' ? 9000 : 2500) + 3600);
     });
   }
@@ -267,6 +282,7 @@
     if (o.main === 'six' || o.main === 'last') stake(A, o, s, d, 'goal'); }
   // ── the room calls in here ──
   var RUN = {
+    join: function (A, s, d) { return joinOpen(A, s, d); }, joinHit: function (A, g) { joinHit(A, g); },
     kick: function (A, s, d) { var e = E(A); if (!e || e.k) return; e.k = 1; try { if ((s.min || 0) <= 10) mtKick(A, s, d); else mtRead(A, s, d); } catch (er) { } var own = false; try { own = !!(Y.fcHas && Y.fcHas('chant')); } catch (er) { } if (own || Math.random() < 0.45) chant(A, s, 'ch', { cs: A.cs() }, rint(20000, 40000)); },
     tick: function (A, s, d) { var e = E(A); if (!e) return; pollTick(A, s); chantTick(A); A.pin();
       var lead = (s.us || 0) - (s.ts || 0), m = s.min || 0, o = e.mt || mtRead(A, s, d);

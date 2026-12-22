@@ -33,7 +33,7 @@ async function run(live) {
       if (url==='/api/infm/push') {
         assert(Buffer.byteLength(opts.body)<64000);posts.push(JSON.parse(opts.body));return {ok:!fail};
       }
-      assert.equal(url,'/api/infm');
+      assert.equal(String(url).split('?')[0],'/api/infm');
       return {ok:true,status:200,json:async()=>({on:true,words,capChatUntil:words.includes('capchat')?now+2200:0})};
     }};
   vm.runInNewContext(fs.readFileSync(path.join(live,'mod-infm.js'),'utf8'),ctx);

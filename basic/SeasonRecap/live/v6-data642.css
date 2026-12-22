@@ -246,3 +246,15 @@ body.v6 #view-leaders .d-rank tbody td.d-missing{color:var(--sub);font-size:.86e
 .d642 .d-health>button{margin-left:auto;background:var(--ye);color:#231a05;border-color:var(--ye);font-weight:700;white-space:nowrap}
 .d642 .d-item mark{flex:none;background:var(--ye);color:#231a05;font-size:.8em;font-weight:800;border-radius:3px;padding:0 .45em}
 .d642 .d-item mark+.d-name{color:var(--sub);font-size:.9em;margin-right:auto}
+
+/* in-diag-r4: 분석실 한눈에 맨 위 한 줄 진단 */
+.d642 .d-diag{border:1px solid var(--line,#2e2e2e);border-top:3px solid var(--acc);border-radius:6px;padding:.7em .9em;background:linear-gradient(100deg,color-mix(in srgb,var(--acc) 14%,#11161f) 0,#11161f 60%)}
+.d642 .d-diag>header{margin-bottom:.4em}.d642 .d-diag>header>b{font-size:1.15em}
+.d642 .d-diag>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3em 1.6em}
+.d642 .d-diag small{font-weight:700}.d642 .d-diag .d-up>strong,.d642 .d-diag small.d-up{color:var(--ok,#65b68c)}.d642 .d-diag .d-dn>strong,.d642 .d-diag small.d-dn{color:var(--bad,#d3685c)}
+.d642 .d-dg{display:grid;grid-template-columns:9em 5em 5.5em minmax(40px,1fr);align-items:center;gap:.7em;padding:.35em 0;border-top:1px solid #ffffff14}
+.d642 .d-dg>b{font-size:1.15em}.d642 .d-dg.d-dn .d-bar>i:first-child{background:var(--bad,#d3685c)}.d642 .d-dg.d-up .d-bar>i:first-child{background:var(--ok,#65b68c)}
+@media(max-width:1100px){.d642 .d-diag>div{grid-template-columns:minmax(0,1fr)}}
+
+/* lt-wait-v1: 리그 TOP 기다리는 동안 우리 팀 상위 5명 */
+.d642 .d-own{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:.6em;margin-top:.6em}

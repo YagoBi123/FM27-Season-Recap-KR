@@ -14,6 +14,7 @@
     "overlay.scorer": "/?overlay=1&note=1&fj=1",
     "overlay.pp": "/?overlay=1&pp=1",
     "overlay.ck": "/?overlay=1&ck=1",
+    "overlay.stage": "/?overlay=1&st=1",
     "overlay.rep": "/?overlay=1&rep=1",
     "mini": "/?mini=1",
     "recapOnly": null
@@ -146,6 +147,24 @@
       ]
     },
     "overlay.ck": {
+      "index.html": [
+        17882,
+        1
+      ],
+      "v6-ovlean.css": [
+        1414034,
+        1
+      ],
+      "mod-ovlean.js": [
+        1834312,
+        1
+      ],
+      "v6-bsv.css": [
+        34881,
+        1
+      ]
+    },
+    "overlay.stage": {
       "index.html": [
         17882,
         1

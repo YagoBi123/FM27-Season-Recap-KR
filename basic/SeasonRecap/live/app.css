@@ -13294,3 +13294,8 @@ html[data-yg-set="g"] {
 .nx-card h3:has(> .xi-form) > .nx-seg { margin-left: 0; }
 .nx-card:has(> .mx-pitch.xi6, > h3 > .xi-form) { container-type: inline-size; }
 @container (max-width: 590px) { .nx-card h3:has(> .xi-form) > .nx-foldb { font-size: 0; padding: 2px 8px; } .nx-card h3:has(> .xi-form) > .nx-foldb::after { content: '▴'; font-size: 13px; } }
+
+/* xi-pos-v1 (jacob 12-22 KST 시안 B): position chip colour by line */
+.nx-card:not(.paper-xl) .mx-pitch.xi6 .mx-pc.la, .nx-note .xi-lg i.xl-ln.la { background: #e5484d; } .nx-card:not(.paper-xl) .mx-pitch.xi6 .mx-pc.lm, .nx-note .xi-lg i.xl-ln.lm { background: #2fb36d; }
+.nx-card:not(.paper-xl) .mx-pitch.xi6 .mx-pc.ld, .nx-note .xi-lg i.xl-ln.ld { background: #3b82f6; } .nx-card:not(.paper-xl) .mx-pitch.xi6 .mx-pc.lg, .nx-note .xi-lg i.xl-ln.lg { background: #e8a317; } .nx-card:not(.paper-xl) .mx-pitch.xi6 .mx-pc.lg { color: #1b1406; }
+.nx-note .xi-lg i.xl-ln { width: 9px; height: 9px; border-radius: 2px; background-image: none; vertical-align: 0; }

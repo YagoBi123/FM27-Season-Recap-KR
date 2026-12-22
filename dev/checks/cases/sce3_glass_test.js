@@ -96,9 +96,9 @@ for (const tree of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   const infm=fs.readFileSync(path.join(live,'mod-infm.js'),'utf8'), ovck=fs.readFileSync(path.join(live,'mod-ovck.js'),'utf8');
   assert.match(infm,/hasWord\('scorerchat'\)\) \{ if \(mod\.glassLease\) relayScorerChat\(m, /);
   assert.match(infm,/function fjWanted\(\) \{[^}]*scorerchat/);
-  assert.match(ovck,/data-ovkscorer="web"/); assert.match(ovck,/op\.scorer\) cfg\.pieces\.scorer/);
+  assert.match(ovck,/scorer: \{ web: true \}/); assert.match(ovck,/op\.scorer\) cfg\.pieces\.scorer/);
   const cs=fs.readFileSync(path.join(root,tree,'src/SeasonReview/ReportPanel.InFmGoal.cs'),'utf8');
-  assert.match(cs,/bool scorerChat = boardChat && scorerOn && InFmCfg\.GetBool\("scorer", "web", false\);\s+if \(scorerChat\) scorerOn = false;/);
+  assert.match(cs,/bool scorerChat = boardChat && scorerOn && InFmCfg\.GetBool\("scorer", "web", webDef\);\s+if \(scorerChat\) scorerOn = false;/);
   assert.match(cs,/AddW\(_scorerChat, "scorerchat"\)/);
   console.log('PASS sce3-glass '+tree);
 }

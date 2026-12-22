@@ -298,7 +298,9 @@
 
   function refresh() {
     clearTimeout(timer); timer = 0;
-    if (!host || !mid || document.hidden || (!ST && !host.firstElementChild)) return clear();
+    // st-seen-v1 (PC 12-22: the stage drew nothing): a stage window with no box yet has an empty outline, so the browser calls the
+    // page hidden; waiting to be seen before naming the first box meant it never showed. The stage draws whether or not it is 'seen'.
+    if (!host || !mid || (!ST && (document.hidden || !host.firstElementChild))) return clear();
     const now = Date.now();
     const b = read(KEY); if (b[0] !== raw) { raw = b[0]; deck = b[1]; }
     const c = read(CAP); if (c[0] !== capRaw) { capRaw = c[0]; cap = c[1]; }

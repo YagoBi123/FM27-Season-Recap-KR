@@ -106,6 +106,7 @@ const marker = 'yagobi.ovOne.v1';
   assert.equal(allOff.storage.get(marker),'1');
   const fresh = await fixture({legacy:'empty',cfg:{}});
   assert.equal(fresh.posts.length,0);
+  fresh.click('fold','1');
   assert.match(fresh.html(),/data-ovkk="info"[^>]*aria-checked="true"/);
   assert.match(fresh.html(),/data-ovkk="board"[^>]*aria-checked="true"/);
   const txt = await fixture({legacy,cfg:{},txt:'1 pktrack ppbody -subtheirs'});

@@ -19,6 +19,7 @@
     return Array.isArray(p) && p[0] >= 0 && p[0] <= 1 && p[1] >= 0 && p[1] <= 1 ? [+p[0], +p[1], d[2]] : d;
   }
 
+  let dbg = '';
   function build() {
     if (root) return;
     const st = document.createElement('style');
@@ -76,6 +77,16 @@
     window.addEventListener('pointerup', up);
     window.addEventListener('resize', fit);
     window.addEventListener('storage', function (e) { if (e.key === POS) fit(); });
+    // st-wear-v1 (jacob 12-22 15:25 KST "웹 창에 다시 입히기"): coin-shop looks bought for the old web windows dress these pieces again.
+    // mod-stwear.js (the 37 looks) is fetched only while one of them is worn; nothing loads for everyone else.
+    let worn = null;
+    const wear = function () {
+      let v = ''; try { v = localStorage.getItem('yagobi.ovparts') || ''; } catch (e) { }
+      if (v === worn) return; worn = v;
+      if (Y.mods.stwear) Y.mods.stwear.apply(root, v);
+      else if (/(^| )(cap|ovfjc|ovgoal)-/.test(v) && Y.loadMod) Y.loadMod('stwear', function () { try { Y.mods.stwear.apply(root, worn); fit(); } catch (e) { } });
+    };
+    wear(); window.addEventListener('storage', function (e) { if (e.key === 'yagobi.ovparts') { wear(); fit(); } });
     // Alt held anywhere over FM: the host tells the page, the pieces show a dashed frame and take the mouse.
     window.__ovAlt = function (on) { alt = !!on; root.classList.toggle('alt', alt); if (!alt) up(); fit(); };
   }
@@ -106,7 +117,8 @@
     Object.keys(IDS).forEach(function (k) {
       const el = document.getElementById(IDS[k]), r = el && size(el, k); if (!r) return;
       const x = Math.max(0, Math.floor(r.left)), y = Math.max(0, Math.floor(r.top)), w = Math.ceil(r.width), h = Math.ceil(r.height);
-      const round = k === 'cap' ? Math.min(32, h / 2) : 14;
+      let round = k === 'cap' ? Math.min(32, h / 2) : 14;
+      if (k === 'cap' && root.hasAttribute('data-cap')) { const cs = el.querySelector('.cs'), rr = cs ? parseFloat(getComputedStyle(cs).borderTopLeftRadius) : NaN; if (rr >= 0) round = Math.min(round, rr); }   // st-wear-v1: a worn look with squarer corners is cut to its own corners
       boxes.push(['r', x, y, w, h, Math.round(round)].join(','));
       if (alt) hots.push([x, y, w, h].join(':'));
     });
@@ -118,6 +130,8 @@
       if (vis !== 'show') { vis = 'show'; send('ov:op:96'); send('ov:show:800x600'); }
     }
     const hm = 'ov:hot:' + hots.join(';'); if (hm !== hot) { hot = hm; send(hm); }
+    // st-seen-v1: one short line for Yagobi.log (the main window passes it on): how many pieces are named and whether the page counts as hidden
+    try { const dg = boxes.length + ' box · ' + vis + (document.hidden ? ' · hidden' : ''); if (dg !== dbg) { dbg = dg; localStorage.setItem('yagobi.stage.dbg', dg); } } catch (e) { }
   }
 
   function down(e) {
@@ -153,5 +167,5 @@
     fit();
   }
 
-  Y.mods.ovstage = { tick: tick, fit: function () { if (!queued) { queued = 1; requestAnimationFrame(function () { queued = 0; fit(); }); } },     reset: function () { vis = ''; shape = ''; hot = ''; } };
+  Y.mods.ovstage = { tick: tick, fit: function () { if (!queued) { queued = 1; setTimeout(function () { queued = 0; fit(); }, 0); } },   /* st-seen-v1: not requestAnimationFrame, which never runs while the page counts as hidden */     reset: function () { vis = ''; shape = ''; hot = ''; } };
 })(window.YG);

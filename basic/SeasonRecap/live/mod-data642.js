@@ -97,8 +97,22 @@
     const goals=Y.preLeague(d)&&!top.some(p=>p.sum)?panel('공격 포인트',label(d.club),hint('이번 시즌 첫 공격 포인트를 기다리고 있어요.'),go('stats','선수 지표')):panel('공격 포인트','<span class="d-key">득점　<strong>도움</strong></span>',
       top.length?table(['선수','골 + 도움','골','도움','합계'],top.map(p=>`<tr data-pid="${e(p.name)}" ${p.id?'data-puid="'+e(p.id)+'"':''}><td><button type="button" aria-label="${e(p.name)} 선수 정보">${name(p)}</button></td><td>${bar(p.goals,top[0].sum,p.assists)}</td><td>${e(p.goals)}</td><td>${e(p.assists)}</td><td><b>${p.sum}</b></td></tr>`).join('')):hint('공격 기록 대기'),label(d.club+' · 전체 대회')+go('stats','선수 지표'),'attack');
     const cats=categories(d),c=cats.find(x=>x.title==='평균 평점')||cats[0], rows=list(c?.rows).slice(0,5);
-    const leader=panel('리그 TOP',label(c?.title||''),rows.length?table(['순위','선수','구단',e(c.title)],rows.map((r,i)=>`<tr class="${r.mine?'mine':''}"><td>${i+1}</td><td>${name(r)}</td><td>${club(r)}</td><td><b>${e(r.text??r.value)}</b></td></tr>`).join('')):hint('현재 구단의 리그 순위를 아직 읽지 못했습니다.'),label(c?'상위 '+rows.length+'명 중 우리 팀 '+rows.filter(r=>r.mine).length+'명':'구단이 일치하는 자료만 표시')+go('leaders','리그 TOP'),'d-top');
-    return `<div class="d-title"><h2>시즌 분석</h2>${label(d.season||'')}${label(d.division||'')}${go('lab','데이터 랩')}${label(d.gameDate||'')}</div><div class="d-grid">${league+goals+recent(d)+leader+previews(d)}</div>`;
+    // in-diag-r4 (jacob 12-22 시안 R4): one diagnosis line on top (what we do best / worst in this league, from the table only)
+    // and, while the league's player boards have not arrived, our own top three instead of an empty 리그 TOP card.
+    let diag='';
+    if(me && all.length>=6 && !Y.preLeague(d) && all.every(r=>ok(r.played)&&+r.played>0)){
+      const per=(r,k)=>+r[k]/+r.played, fpts=r=>String(r.form||'').slice(-5).split('').reduce((t,x)=>t+(x==='W'?3:x==='D'?1:0),0);
+      const items=[['경기당 득점',r=>per(r,'gf'),1,v=>v.toFixed(2)],['경기당 실점',r=>per(r,'ga'),-1,v=>v.toFixed(2)],['승률',r=>+r.won/+r.played,1,v=>Math.round(v*100)+'%'],['최근 5경기 승점',fpts,1,v=>v+'점'],['무승부 비율',r=>+r.drawn/+r.played,-1,v=>Math.round(v*100)+'%']]
+        .filter(x=>all.every(r=>Number.isFinite(x[1](r)))).map(([t,f,dir,show])=>({t,rank:1+all.filter(r=>dir*(f(r)-f(me))>0).length,text:show(f(me))}));
+      const good=items.filter(x=>x.rank<=Math.ceil(all.length/3)).sort((x,y)=>x.rank-y.rank).slice(0,2), bad=items.filter(x=>x.rank>all.length/2).sort((x,y)=>y.rank-x.rank).slice(0,2);
+      const line=(x,cls)=>`<div class="d-dg ${cls}"><b>${e(x.t)}</b><span>${e(x.text)}</span><strong>리그 ${x.rank}위</strong>${bar(all.length+1-x.rank,all.length)}</div>`;
+      if(good.length||bad.length)diag=`<section class="d-diag"><header><b>이번 시즌 한 줄 진단</b>${label(me.pos+'위 · '+me.points+'점 · '+all.length+'팀 중')}</header><div><div><small class="d-up">잘하는 것</small>${good.map(x=>line(x,'d-up')).join('')||hint('리그 상위권인 항목이 아직 없어요.')}</div><div><small class="d-dn">못하는 것</small>${bad.map(x=>line(x,'d-dn')).join('')||hint('리그 하위권인 항목이 없어요.')}</div></div></section>`;
+    }
+    const mine3=rows.length?[]:[['득점','goals',v=>v],['도움','assists',v=>v],['평점','rating',v=>(+v).toFixed(2)]].map(([t,k,show])=>{
+      const best=list(d.squad).filter(p=>p.name&&+p[k]>0&&(k!=='rating'||+p.apps>=3)).sort((x,y)=>+y[k]-+x[k])[0];
+      return best?`<tr data-pid="${e(best.name)}" ${best.id?'data-puid="'+e(best.id)+'"':''}><td>${t}</td><td><button type="button" aria-label="${e(best.name)} 선수 정보">${name(best)}</button></td><td><b>${e(show(best[k]))}</b></td></tr>`:'';}).join('');
+    const leader=panel('리그 TOP',label(c?.title||''),rows.length?table(['순위','선수','구단',e(c.title)],rows.map((r,i)=>`<tr class="${r.mine?'mine':''}"><td>${i+1}</td><td>${name(r)}</td><td>${club(r)}</td><td><b>${e(r.text??r.value)}</b></td></tr>`).join('')):(mine3?table(['부문','우리 팀 1위','기록'],mine3):hint('현재 구단의 리그 순위를 아직 읽지 못했습니다.')),label(!rows.length&&mine3?'리그 기록이 오기 전 · 우리 팀 기록':c?'상위 '+rows.length+'명 중 우리 팀 '+rows.filter(r=>r.mine).length+'명':'구단이 일치하는 자료만 표시')+go('leaders','리그 TOP'),'d-top');
+    return `<div class="d-title"><h2>시즌 분석</h2>${label(d.season||'')}${label(d.division||'')}${go('lab','데이터 랩')}${label(d.gameDate||'')}</div>${diag}<div class="d-grid">${league+goals+recent(d)+leader+previews(d)}</div>`;
   }
   const select=(k,title,opts,v)=>`<select aria-label="${e(title)}" data-dset="${k}">${opts.map(([a,t])=>`<option value="${e(a)}" ${String(a)===String(v)?'selected':''}>${e(t)}</option>`).join('')}</select>`;
   const options=(arr,title)=>[['',title],...Array.from(new Set(arr.filter(Boolean))).map(t=>[t,t])];
@@ -178,10 +192,16 @@
 
   function leaders(d,q){
     const {boards,players}=leagueData(d);
-    if(!boards.length)return `<div class="d-cap"><h2>리그 TOP</h2>${label(d.division||'')}</div>
+    if(!boards.length){
+      // lt-wait-v1 (jacob 12-22): while the league boards have not arrived, show our own top five per category instead of an empty page.
+      const own=[['득점','goals',v=>v],['도움','assists',v=>v],['평균 평점','rating',v=>(+v).toFixed(2)],['출전 시간','minutes',v=>Math.round(+v).toLocaleString()+'분']].map(([t,k,show])=>{
+        const rows=list(d.squad).filter(p=>p.name&&+p[k]>0&&(k!=='rating'||+p.apps>=3)).sort((x,y)=>+y[k]-+x[k]).slice(0,5);
+        return rows.length?panel('우리 팀 '+t,label('상위 '+rows.length+'명'),table(['순위','선수',t],rows.map((r,i)=>`<tr data-pid="${e(r.name)}" ${r.id?'data-puid="'+e(r.id)+'"':''}><td>${i+1}</td><td><button type="button" aria-label="${e(r.name)} 선수 정보">${name(r)}</button></td><td><b>${e(show(r[k]))}</b></td></tr>`).join(''))):'';}).join('');
+      return `<div class="d-cap"><h2>리그 TOP</h2>${label(d.division||'')}</div>
       <article class="d-pending"><h2>리그 개인 기록을 기다리고 있어요</h2>
-      <p>현재 구단의 리그 순위 자료가 들어오면 부문별 상위 5명과 전체 표를 볼 수 있어요.</p>
-      ${go('stats','우리 팀 선수')}${go('insights','시즌 분석')}</article>`;
+      <p>현재 구단의 리그 순위 자료가 들어오면 부문별 상위 5명과 전체 표를 볼 수 있어요.${own?' 그동안은 우리 팀 기록을 보여 드려요.':''}</p>
+      ${go('stats','우리 팀 선수')}${go('insights','시즌 분석')}</article>${own?'<div class="d-own">'+own+'</div>':''}`;
+    }
     if(!boards[q.col]){q.col=q.deck=q.page=0;q.sort=q.pick=null}
     if(q.pos && !players.some(p=>p.pos===q.pos))q.pos='';
     if(q.team && !players.some(p=>p.team===q.team))q.team='';
