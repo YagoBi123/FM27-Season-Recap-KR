@@ -541,7 +541,7 @@ function biography20(x){
   line(options('milestone',tagged20.map(x=>[x,x]),sel.milestone||tagged20[0],'기념일'),field20('date','기록 날짜',m.today,'type="date" max="'+m.today+'"'),make('note20:'+x.id,'기념일 저장'))+
   W().manual.map((v,i)=>v.id===x.id?line(row(v.date,v.tag),make('unmark20:'+i,'기록 취소')):'').join('')+
   line('<label class="ctl20">첫 사진 · PNG, JPEG, WebP 130KB 이하<input type="file" accept="image/png,image/jpeg,image/webp" data-photo="'+x.id+'"></label>',portrait?make('photoOff:'+x.id,'사진 빼기'):'')+
-  '<small>직접 넣은 사진은 최대 6명까지 기기와 야고비 세이브 백업에 포함됩니다. 입력한 기념일은 공개 기록과 구별됩니다.</small></details>','기록 '+facts.length+'개')
+  '<small>직접 넣은 사진은 최대 6명까지 기기와 야고비 세이브 백업에 포함돼요. 입력한 기념일은 공개 기록과 구별돼요.</small></details>','기록 '+facts.length+'개')
 }
 function upload20(input){
  const f=input.files?.[0],who=input.dataset.photo,host=dlg,x=people().find(v=>v.id===who);
@@ -661,11 +661,11 @@ function cost100(){
  const lv=limit5(level20().lv),e=estimates(aiRequest20(lv,false),lv);
  t.textContent='입력 '+fmt(e.chars)+'자 · 약 '+fmt(e.input)+'토큰 · 예상 여유분 '+fmt(e.reserve)+'토큰';
  const p=$('#meter100');
- if(p)p.textContent=Object.entries(ledgers()).map(([k,v])=>tasks20[k]?tasks20[k][0]+' '+v.n+'회 / 입력 약 '+fmt(v.inp)+'토큰':'').filter(Boolean).join('　')||'이 창에서 보낸 요청이 없습니다.'
+ if(p)p.textContent=Object.entries(ledgers()).map(([k,v])=>tasks20[k]?tasks20[k][0]+' '+v.n+'회 / 입력 약 '+fmt(v.inp)+'토큰':'').filter(Boolean).join('　')||'이 창에서 보낸 요청이 없어요.'
 }
 function controls100(){
  return '<details id="cost100"><summary>전송 자료 선택 · 역할별 사용 기록</summary>'+line(...Object.entries(buckets100).map(([k,l])=>'<label><input type="checkbox" data-scope="'+k+'" '+(sel['scope_'+k]!==false?'checked':'')+'> '+l+'</label>'))+
- '<small>부분을 선택 해제하면 해당 묶음을 뺍니다. 연감·특집에도 구단과 선수 정보가 포함될 수 있습니다. 전부 해제하면 질문과 지시문만 보냅니다. 자료 확인으로 실제 내용을 보세요. 이어 묻기는 직전 답변을 포함합니다.</small><p id="est100"></p><p id="meter100"></p><small>이 창에서 발송을 시도한 횟수입니다. 입력은 UTF-8 바이트의 절반, 답변 여유분은 강도별 320·800·1,700토큰으로 추정합니다. 실제 집계와 한도는 야고비 사용량을 확인하세요.</small></details>'
+ '<small>부분을 선택 해제하면 해당 묶음을 뺍니다. 연감·특집에도 구단과 선수 정보가 포함될 수 있어요. 전부 해제하면 질문과 지시문만 보냅니다. 자료 확인으로 실제 내용을 보세요. 이어 묻기는 직전 답변을 포함해요.</small><p id="est100"></p><p id="meter100"></p><small>이 창에서 발송을 시도한 횟수예요. 입력은 UTF-8 바이트의 절반, 답변 여유분은 강도별 320·800·1,700토큰으로 추정해요. 실제 집계와 한도는 야고비 사용량을 확인하세요.</small></details>'
 }
 function bindAI100(){
  const field=$('#question20'),panel=$('#cost100');if(!field||!panel)return;
@@ -737,7 +737,7 @@ function tools5(on){
   choices('length5',['답변 길이 한도',['3','기존 강도 따르기'],['2','최대 400자'],['1','최대 160자']],sel.length5||'3'),
   choices('reuse5',['기존 응답',['1','이전 답변 재사용'],['0','매번 새로 요청']],sel.reuse5||'1'))+
   line(choices('area5',['자동 요청 범위',['0','직접 요청만'],['1','선수 인생·회견·팬 광장'],['2','지원하는 10개 화면'],['3','직접 고른 화면']],sel.auto5||'0'),'<button type="button" id="apply5">이 창에 적용</button>','<small role="status" id="state5"></small>')+
-  '<details id="custom6"><summary>자동 요청할 화면 고르기</summary>'+Object.keys(parts5).map(t=>'<label><input type="checkbox" value="'+t+'" '+(sel.custom6?.includes(t)?'checked':'')+'>'+esc(parts5[t][0][0])+'</label>').join('　')+'</details><small>자동 요청을 켜면 다음에 여는 대상 화면별로 1회, 이 창에서 최대 3회까지 연결된 모델에 자료를 보냅니다. 비용이 발생할 수 있어요. 재사용을 끄면 같은 질문도 사용량에 포함됩니다.</small></div>'
+  '<details id="custom6"><summary>자동 요청할 화면 고르기</summary>'+Object.keys(parts5).map(t=>'<label><input type="checkbox" value="'+t+'" '+(sel.custom6?.includes(t)?'checked':'')+'>'+esc(parts5[t][0][0])+'</label>').join('　')+'</details><small>자동 요청을 켜면 다음에 여는 대상 화면별로 1회, 이 창에서 최대 3회까지 연결된 모델에 자료를 보냅니다. 비용이 발생할 수 있어요. 재사용을 끄면 같은 질문도 사용량에 포함돼요.</small></div>'
 }
 function bind5(){
  const root=$('#tools5');if(!root)return;
@@ -788,7 +788,7 @@ function ai20(){
  const hints={board:'어떤 안건부터 결정해야 할까요?',memoir:'이 감독의 전환점을 연도별로 써 줘.',interview:'기록에 근거한 날카로운 질문을 해 줘.',shape:'오른쪽 윙백을 그대로 두고 한 자리만 바꾸면?',scout:'현재 선수단과 비교하면 어느 쪽이 더 필요해?',fan:'더비가 끝난 뒤 펍에서 어떤 이야기가 나올까?',player:'커리어를 바꾼 순간은?',tv:'감독 인터뷰 질문 세 개를 던져 줘.',history:'첫 시즌과 지금의 가장 큰 차이는?'};
  return '<details id="coach20"'+(sel.assist?' open':'')+'><summary>✦　'+esc(meeting?'감독 사단 · 한 번에 의견 받기':tasks20[k][0])+'　<span>'+levelLabel[l.lv]+(l.career?' · 커리어별':'')+(l.why?' · 자동 절약':'')+(on?' · 질문하기':' · 기기 분석')+'</span></summary>'+
  line(meeting?'<b>감독 사단</b>':options('aiTopic',Object.entries(tasks20).map(([q,v])=>[q,v[0]]),k,'담당 코치'),'<input id="question20" placeholder="'+esc(hints[k]||'이 기록에서 다음으로 할 일은?')+'" maxlength="380" aria-label="감독 질문">',make('hint20','예시 질문'),make('brief20','자료 확인'),on?make('send20',meeting?'회의 1회 요청':'AI 요청','gold'):'',make('usage20','사용량·한도'))+
- '<small>'+(on?meeting?'직접 요청할 때만 안건과 선택한 공개 자료, 입력한 질문을 보냅니다. 후속 질문은 별도 요청입니다.':'직접 요청하거나 자동 요청을 켜면 공개 기록과 질문이 연결된 서비스로 전달돼요. 이어 묻기는 직전 AI 답변도 보냅니다. 사진과 개인 일지는 자동으로 포함하지 않아요.':'연결 또는 이 기능의 설정을 확인하세요. 기기 분석은 계속됩니다.')+'</small>'+
+ '<small>'+(on?meeting?'직접 요청할 때만 안건과 선택한 공개 자료, 입력한 질문을 보냅니다. 후속 질문은 별도 요청이에요.':'직접 요청하거나 자동 요청을 켜면 공개 기록과 질문이 연결된 서비스로 전달돼요. 이어 묻기는 직전 AI 답변도 보냅니다. 사진과 개인 일지는 자동으로 포함하지 않아요.':'연결 또는 이 기능의 설정을 확인하세요. 기기 분석은 계속돼요.')+'</small>'+
  tools5(on)+vaultAI200()+controls100()+'<div id="a20preview"></div><div id="a20result" aria-live="polite"></div></details>'+local20()
 }
 let aiWatch=null,asking20=null;
@@ -809,7 +809,7 @@ async function ask20(send,follow=false,auto=false){
  const alive=()=>host===dlg&&out.isConnected&&stamp===epoch&&!playing(Y.state.data)&&identity(Y.state.data)===identity(d)&&day(Y.state.data.gameDate)===m.today;
  const keep=()=>alive()&&allowed20(k)&&pickTask20()===k&&(!auto||sel.auto5&&sel.auto5!=='0'&&sel.skip5!==archive?.topic200);
  const error=s=>{if(alive())out.textContent=s};
- const fallback=msg=>{if(!alive())return;sel.auto5='0';const area=$('#area5');if(area){area.value='0';$('#state5').textContent='자동 요청 중지'}error(msg+' · 기기 분석으로 전환했습니다.');const local=$('main .local20');if(local)local.open=true;else {const summary=document.createElement('p');summary.className='offline5';summary.textContent='기기 분석 · 최근 공식전 '+form(m.games.slice(0,5))+' · 다음 상대 '+(m.next[0]?.opp||'대기');out.append(summary)}};
+ const fallback=msg=>{if(!alive())return;sel.auto5='0';const area=$('#area5');if(area){area.value='0';$('#state5').textContent='자동 요청 중지'}error(msg+' · 기기 분석으로 전환했어요.');const local=$('main .local20');if(local)local.open=true;else {const summary=document.createElement('p');summary.className='offline5';summary.textContent='기기 분석 · 최근 공식전 '+form(m.games.slice(0,5))+' · 다음 상대 '+(m.next[0]?.opp||'대기');out.append(summary)}};
  const l=level20();
  pre.replaceChildren();if(send)out.replaceChildren();
  if(!send||!a||!keep()){
@@ -862,7 +862,7 @@ function thread200(){
 }
 function vaultAI200(){
  const t=thread200()?.item;
- return t?'<details class="recall200"><summary>보관한 대화 · '+esc(t.day)+'</summary><p>'+esc(t.values[0])+'</p><p>'+esc(t.values[1])+'</p>'+line(make('resume200','이 대화를 이어 묻기'),make('forget200','기기에서 삭제'))+'<small>이어 묻기를 누르면 이 질문과 답변을 포함한 입력을 먼저 확인합니다. 새 요청은 직접 전송할 때만 진행해요.</small></details>':''
+ return t?'<details class="recall200"><summary>보관한 대화 · '+esc(t.day)+'</summary><p>'+esc(t.values[0])+'</p><p>'+esc(t.values[1])+'</p>'+line(make('resume200','이 대화를 이어 묻기'),make('forget200','기기에서 삭제'))+'<small>이어 묻기를 누르면 이 질문과 답변을 포함한 입력을 먼저 확인해요. 새 요청은 직접 전송할 때만 진행해요.</small></details>':''
 }
 function storeAI200(k){
  const t=thread200();if(!t)return false;
@@ -992,7 +992,7 @@ function ready100(){
  writer=false;
  navigator.locks.request('yagobi-write-'+key(d).key,{ifAvailable:true},async l=>{
   if(dlg!==host)return;
-  if(!l){$('#ynotice').textContent='다른 창에서 편집 중입니다. 이 창은 읽기 전용이에요.';return}
+  if(!l){$('#ynotice').textContent='다른 창에서 편집 중이에요. 이 창은 읽기 전용이에요.';return}
   writer=true;if(W().track&&!W().safe&&!store.lock){remember20(true);render()}
   await new Promise(ok=>release100=ok)
  }).catch(()=>{if(dlg===host){writer=false;$('#ynotice').textContent='편집 권한을 확인할 수 없어 읽기 전용이에요.'}})
@@ -1011,7 +1011,7 @@ function vault100(){
   if(!target||!valid(target)||conflict(target))throw Error('이 날짜와 호환되는 기록을 선택하세요.');
   const rest=a.filter((_,i)=>i!==index);
   if(q)rest.push({name:name||'보관 '+(q.date||m.today),q});
-  if(rest.length>8)throw Error('분기는 8개까지 보관할 수 있습니다.');
+  if(rest.length>8)throw Error('분기는 8개까지 보관할 수 있어요.');
   const out={...db,archives:{...db.archives,[slot]:rest},clubs:{...db.clubs,[slot]:target}};
   if(!Y.saveJson(v.key,out))throw Error('저장 공간을 확인하세요.');
   const next=load(d);store=next;p=next.p;sel={arc:'vault',zVault:'0'};notice='원본을 보관하고 전환했어요.'
@@ -1024,7 +1024,7 @@ function follow100(){
 function monitor100(players=[]){
  follow100();
  const w=window.open('','_blank','popup,width=570,height=730');
- if(!w){notice='보조 창을 열 수 없어 이 창의 요약을 표시합니다.';sel.show100=true;return}
+ if(!w){notice='보조 창을 열 수 없어 이 창의 요약을 표시해요.';sel.show100=true;return}
  screen100=w;w.opener=null;const root=w.document;
  root.title='야고비 · 고정 요약';
  const h=root.createElement('article');h.style.cssText='font:20px/1.8 system-ui;padding:8%;background:#142337;color:#f6e7c1;min-height:85vh;white-space:pre-wrap';
@@ -1279,7 +1279,7 @@ function draw20(top=0,a='',k=''){
  skin100();archive=null;const body=sel.arc?draw30():(tab==='hero'?'<div class="brief200"><div><small>먹빛　·　'+esc(m.today)+'</small><h2>'+esc(m.next[0]?m.next[0].opp+'전 준비':'감독 브리핑')+'</h2><p>'+esc(form(m.games.slice(0,5)))+'　·　계약 점검 '+m.exp.length+'명　·　부상 표시 '+m.health.length+'명</p></div>'+make('arc:desk3','먹빛 홈 열기 ↗','gold')+'</div>':'')+({hero:person,house,film})[tab]()+block('야고비 바로가기',line(...[['rival','라이벌'],['tactic','전술'],['scout','영입 비교'],['lab','데이터 분석'],['story','구단 신문'],['trophy@chron','감독 연대기']].map(([k,v])=>make('go:'+k,v+' ↗'))));
  hubDraw();
  const main=$('main');main.innerHTML=(tab==='settings'||tab==='film'&&sel.play?'':ai20())+body;main.scrollTop=top;
- $('#ynotice').textContent=store.lock?'날짜 역행, 저장소 오류 또는 다른 창의 변경으로 읽기 전용입니다.':notice;
+ $('#ynotice').textContent=store.lock?'날짜 역행, 저장소 오류 또는 다른 창의 변경으로 읽기 전용이에요.':notice;
  if(tab==='film'&&sel.play){const frame=$('.yframe');frame.onanimationend=e=>{if(dlg&&frame.isConnected&&tab==='film'&&e.animationName==='ycount'&&sel.play&&!playing(Y.state.data)){sel.frame=String(+(sel.frame||0)+1);render()}}}
  if(tab==='film')filmBind();worldBind();if(sel.arc)archive?.bind();bindAI100();
  const focus=(k&&$('[data-v="'+k+'"]'))||(a&&!a.startsWith('tab:')&&main.querySelector('[data-a="'+a+'"]'))||$('nav .sel');

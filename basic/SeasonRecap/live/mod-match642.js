@@ -47,7 +47,7 @@
   // A dotted stroke marks a skipped observation, never a computed value.
   function plot(series, colors, labels, step = false, baseline = 0, ceiling = null) {
     const vals = series.flat().filter(x => x != null);
-    if (vals.length < 2) return note('기록이 두 건 이상 필요합니다.');
+    if (vals.length < 2) return note('기록이 두 건 이상 필요해요.');
     const lo = baseline ?? Math.min(...vals), hi = Math.max(lo+0.1,ceiling ?? Math.max(...vals));
     const lines = series.map((l,j) => {
       let prev = null, path = '';
@@ -118,7 +118,7 @@
     try { mode = localStorage.getItem('yagobi.comphub.lay') || 'a'; } catch (_) {}
     const expected=draws(d,list);
     if (mode === 'b' || mode === 'c') return expected + C.html(d);
-    if (!list.length) return panel('참가 대회','',note('대회 일정이 아직 없습니다.'));
+    if (!list.length) return panel('참가 대회','',note('대회 일정이 아직 없어요.'));
     const layout = flex(button('layout','a','대회 판','md-on') + button('layout','b','목록 + 큰 판') + button('layout','c','한 줄씩'));
     const colors = {facup:'red',eflcup:'mint',uel:'blue',ucl:'blue',uecl:'mint'};
     function league(c) {
@@ -156,7 +156,7 @@
       const waiting=!c.lg && c.st==='pre' && !c.next;
       const head = el('caph',flex(logo + b(c.name,tone)) + pair(note('목표 · '+(c.obj || '미정'))+tag(waiting?'추첨 전':status,c.st==='out'?'red':tone)));
       const players = c.pl.map(p => button('player',p.n,pair(flex(face(d,{name:p.n,id:p.id})+b(p.n))+flex(note(p.t)+b(p.v,'mint'))),'md-person')).join('');
-      const leaders = el('leaders',b('활약 선수') + (players || note('대회별 선수 기록이 없습니다.')));
+      const leaders = el('leaders',b('활약 선수') + (players || note('대회별 선수 기록이 없어요.')));
       const foot = flex(button('detail',c.name,'대회 자세히 ›') + button('go',c.lg?'predict':'matches',c.lg?'시즌 전망 ›':'경기 일정 ›'));
       return el('competition',head+(waiting?'':el('cbody',c.lg?league(c):cup(c)))+(players||!waiting?leaders:'')+foot,' style="--stripe:var(--md-'+tone+')"');
     }
@@ -181,7 +181,7 @@
     const info = diff==null ? note('순위 집계 전') : tag(other.pos+'위와 '+Math.abs(diff)+'점 차','gold');
     return panel('누적 승점',info,pair(b(d.club+(num(me.points)!=null?' · '+me.points+'점':''),'mint') + (other && num(other.points)!=null?note(other.team+' · '+other.points+'점'):'')) +
       (pts.filter(p=>p!=null).length>=2 ? plot([pts],['mint'],span.map(n=>n+'R'),false,null) +
-        (pts.includes(null)?note('점선은 기록이 없는 구간입니다.'):'') :
+        (pts.includes(null)?note('점선은 기록이 없는 구간이에요.'):'') :
         (me.form ? pair(note('최근 리그 전적') + form(me.form)):'') + (!Y.preLeague(d) && num(me.pos)>0 ? pair(note('현재 순위') + b(me.pos+'위','gold')):'')));
   }
   function difficulty(d,nx) {
@@ -192,10 +192,10 @@
       const color = p<=n/3?'red':p>n*2/3?'mint':'gold';
       return el('difficulty',note(md(g.date)) + ha(g.home)+team(d,g.opp,g.logo)+ (p>0?bar((n+1-p)/n*100,color)+b(p+'위',color):note('순위 미상')));
     }).join('');
-    return panel('다음 공식전 난이도',note('확인 '+list.length+'경기'),body || note('다음 경기 일정이 없습니다.'));
+    return panel('다음 공식전 난이도',note('확인 '+list.length+'경기'),body || note('다음 경기 일정이 없어요.'));
   }
   function preview(d,g) {
-    if (!g) return panel('다음 상대 미리보기','',note('대진이 확정되면 표시됩니다.'));
+    if (!g) return panel('다음 상대 미리보기','',note('대진이 확정되면 표시돼요.'));
     const t = lookup(d,g.opp)||{};
     const h = rows(g.meetings).sort((a,c)=>day(c.date).localeCompare(day(a.date))).slice(0,3);
     const leaders = rows(d.stats && d.stats.league).flatMap(cat=>rows(cat.rows).filter(r=>r.team===g.opp && r.name).slice(0,1));
@@ -210,7 +210,7 @@
   const friendly=g=>!!g.friendly || Y.isFriendlyComp(g.comp);
   function calendar(d,nx) {
     const begin = today(d);
-    if (!valid(begin)) return panel('경기 몰림 달력','',note('기준일을 확인할 수 없습니다.'));
+    if (!valid(begin)) return panel('경기 몰림 달력','',note('기준일을 확인할 수 없어요.'));
     const days = Array.from({length:21},(_,i)=>ahead(begin,i));
     const matches = nx.filter(g=>days.includes(day(g.date)));
     const cells = days.slice(0,7).map(s=>note('일월화수목금토'[new Date(s).getUTCDay()])).join('') +
@@ -264,7 +264,7 @@
         return opp && validRank(opp)?pair(note(md(g.date))+team(d,g.opp,g.logo)+b(opp.pos+'위','blue')):'';
       }).join(''):'';
       return sum+details;
-    }).join('')||note('순위표와 일정이 확인되면 표시됩니다.'));
+    }).join('')||note('순위표와 일정이 확인되면 표시돼요.'));
     const games=rivals.map(t=>{
       const f=fixtures(t)[0];
       return f?pair(team(d,t.team,t.logo)+note(md(f.date))+b(f.opp)):'';
@@ -295,7 +295,7 @@
       if (promotion.length && table.slice(0,Math.max(...promotion)).every(t=>t.zone==='up'||t.zone==='champion')) calc+=target(Math.max(...promotion),'자동 승격');
       calc+=target(1,'우승')+note('자력 확정 · 승점 단독 우위 기준');
     }
-    return [compare,panel('순위 경쟁',left>0?note(left+'경기 남음'):'',calc+games||note('남은 경기 수와 순위표가 필요합니다.'))];
+    return [compare,panel('순위 경쟁',left>0?note(left+'경기 남음'):'',calc+games||note('남은 경기 수와 순위표가 필요해요.'))];
   }
   function schedule(d,games) {
     const formats = rows(d.fixtures).map(g=>({date:g.d,comp:g.c,stage:g.s,opp:g.o,home:g.h,res:g.r,gf:g.gf,ga:g.ga,league:g.l}));
@@ -327,7 +327,7 @@
         played?result(g.gf,g.ga):days==null?note('—'):b(days===0?'오늘':'D-'+days,'gold'),...(hasMemo?[memo]:[])],(friendly(g)?'md-friendly ':'')+(g===nx[0]?'md-on':first?'md-month':''),g.date);
     }).join('');
     const table=panel('일정 · 결과 (FM 순서)',choice('schedule',[['','전체 대회'],...comps.map(c=>[c,c])],controls.schedule,'대회'),html?
-      grid(['날짜','대회','상대','장소','결과',...(hasMemo?['메모']:[])],html,'md-fx'):note('확인된 일정이 없습니다.'),'md-schedule');
+      grid(['날짜','대회','상대','장소','결과',...(hasMemo?['메모']:[])],html,'md-fx'):note('확인된 일정이 없어요.'),'md-schedule');
     const official=nx.filter(g=>!friendly(g)), trend=pace(d), cal=calendar(d,nx);
     const [compare,race]=trend ? races(d,official) : ['',''];
     const side=(trend?cal:'')+compare+availability(d,nx)+race;
@@ -403,7 +403,7 @@
       team(d,m.opp,m.logo)+pair(note(md(m.when))+result(m.gf,m.ga)))).join('')));
   }
   function analysis(d,list) {
-    if (!list.length) return panel('경기 분석','',note('경기 종료 후 기록이 여기에 표시됩니다.'));
+    if (!list.length) return panel('경기 분석','',note('경기 종료 후 기록이 여기에 표시돼요.'));
     const m=list.find(g=>g.id===state.mcSel)||list[0], r=m.r;
     const selection=panel('경기 선택',note(list.length+'경기'),list.map(g=>button('select',g.id,
       note(md(g.when))+ha(g.home)+team(d,g.opp,g.logo)+result(g.gf,g.ga),'md-game'+(g===m?' md-on':''))).join(''),'md-select');
@@ -510,7 +510,7 @@
       choice('competition',[['','전체 대회'],...comps.map(v=>[v,v])],controls.competition,'대회')+
       choice('site',[['','홈 · 원정'],['H','홈'],['A','원정']],controls.site,'장소')) +
       (active?flex(note('기록된 '+list.length+'경기')+button('open',active.id,esc(md(active.when)+' '+active.opp)+' · 경기 분석 ›')):''));
-    if (!active) return head+panel('경기별 기록','',note('이 조건에 맞는 경기 기록이 없습니다.'));
+    if (!active) return head+panel('경기별 기록','',note('이 조건에 맞는 경기 기록이 없어요.'));
     const rest=list.filter(m=>m!==active), values=[
       ['기대 득점','us','ExpectedGoals',2],['허용 xG','them','ExpectedGoals',2],
       ['유효 슈팅','us','ShotsOnTarget',1],['점유율','us','TotalPossession',1,'%'],['패스 성공률','us','PassCompletionPercentage',1,'%']];
@@ -557,7 +557,7 @@
       if (!loading) {
         loading=true;
         Y.loadMod('comphub',()=>{ loading=false; if (state.view==='comps') render('comps',state.data,true); },
-          ()=>{ loading=false; host.innerHTML='<p>대회 자료를 불러오지 못했습니다.</p>'; });
+          ()=>{ loading=false; host.innerHTML='<p>대회 자료를 불러오지 못했어요.</p>'; });
       }
       return;
     }
@@ -633,7 +633,7 @@
     function zones(slot){
       Y.loadMod('shot642',()=>{
         if (slot.isConnected && slot._match===report && state.view===view) Y.mods.shot642.mount(slot,d,report);
-      },()=>{ if(slot.isConnected) slot.textContent='슈팅 지도를 불러오지 못했습니다.'; });
+      },()=>{ if(slot.isConnected) slot.textContent='슈팅 지도를 불러오지 못했어요.'; });
     }
     // map-in-analysis-v2 (PC 4a117ba2 #34): 경기 분석 is drawn here, not by mod-analysis. Add the 🗺️ 경기 지도 card
     // (패스 연결 · 자리 · 슈팅) under the zone card; with per-shot dots the zone card steps aside, as in mod-analysis.

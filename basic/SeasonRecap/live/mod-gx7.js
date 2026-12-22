@@ -111,7 +111,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
 `;
     function streak(d,s,ppg,review) {
       const form = String(s.form || '').slice(-Math.min(6,+s.played));
-      if (!/^[WDL]+$/.test(form)) return blank('최근 리그 경기 기록이 없습니다.');
+      if (!/^[WDL]+$/.test(form)) return blank('최근 리그 경기 기록이 없어요.');
       const verified = g => valid(g.gf) && valid(g.ga) &&
         (g.season ? g.season === d.season : review);
       const n = form.length, games = (Array.isArray(d.recent) ? d.recent : [])
@@ -144,7 +144,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
     }
     function record(s) {
       var values = [s.won,s.drawn,s.lost], tones = ['up','mute','down'];
-      if (!values.every(valid)) return blank('리그 전적이 없습니다.');
+      if (!values.every(valid)) return blank('리그 전적이 없어요.');
       return '<div><div class="gx7-pair"><b>리그 전적</b><small>n = ' + fmt(s.played) + '경기</small></div><div class="gx7-pair">' +
         values.map(function (v,j) { return '<strong class="gx7-' + tones[j] + '">' + fmt(v) + '<em>' + ['승','무','패'][j] + '</em></strong>'; }).join('') +
         '</div><div class="gx7-sbar">' + values.map(function (v,j) { return +v > 0 ? '<i class="gx7-' + tones[j] + '" style="flex:' + (+v) + '"></i>' : ''; }).join('') +
@@ -154,7 +154,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
     // 1105 · The three boards share a roster and the existing home records toggle.
     function lrBoards(sq) {
       const roster = sq.filter(p => p && typeof p.name === 'string' && p.name.trim());
-      if (!roster.length) return '<div class="gx7-boards lr-boards">' + blank('선수단 기록이 없습니다.') + '</div>';
+      if (!roster.length) return '<div class="gx7-boards lr-boards">' + blank('선수단 기록이 없어요.') + '</div>';
       const count = n => valid(n) && Number.isSafeInteger(+n) && +n >= 0;
       const mins = p => count(p.minutes) ? +p.minutes : -1;
       const rate = (key, n) => valid(n) && +n >= 0 && +n <= 100 ? key + ' ' + fmt(n) + '%' : '';
@@ -189,9 +189,9 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       }
       const checks = card('오늘 명단', '오늘의 점검', '선수단 ' + roster.length + '명',
         band('부상 표시', hurt.length + '명', 'lr-injury') +
-        (hurt.slice(0, 2).map(p => check(p, true)).join('') || empty('부상 표시가 없습니다.')) +
+        (hurt.slice(0, 2).map(p => check(p, true)).join('') || empty('부상 표시가 없어요.')) +
         band('가장 먼저 끝나는 계약', due.length ? due[0].contract.replace(/-/g, '.') + ' · ' + due.length + '명' : '–', 'lr-expiry') +
-        (due.slice(0, 2).map(p => check(p, false)).join('') || empty('확인된 계약 만료일이 없습니다.')),
+        (due.slice(0, 2).map(p => check(p, false)).join('') || empty('확인된 계약 만료일이 없어요.')),
         '부상과 계약은 항목별 최대 2명 표시');
 
       // Include known 0+0 records in the baseline, but only positive totals in the top five.
@@ -210,7 +210,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
           '<span>' + fmt(p.goals) + '</span><span>' + fmt(p.assists) + '</span><b>' + fmt(ga(p)) + '</b></div>';
       }).join('');
       const leaders = card('선수 순위', '공격 포인트', '전체 대회',
-        best ? header + scores : empty(scoring.length ? '아직 골과 도움이 없습니다.' : '골과 도움 기록을 기다리고 있습니다.'),
+        best ? header + scores : empty(scoring.length ? '아직 골과 도움이 없어요.' : '골과 도움 기록을 기다리고 있어요.'),
         scoring.length ? '선수단 평균 ' + fmt(avg,2) + '개 · 동률 시 득점순' : '골과 도움이 모두 확인된 선수 기준');
 
       // Unknown minutes are a separate count, especially at the start of a season.
@@ -229,7 +229,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
         '</span><span class="lr-dots" aria-hidden="true">' + (dots ? '<i></i>'.repeat(n) : '') +
         '</span><b>' + n + '명</b></div>').join('');
       const minutes = card('출전 시간', '출전 시간 분포', '전체 대회',
-        known ? band(unknown ? '기록 확인' : '시즌 누적', summary) + distribution : empty('출전 시간 기록을 기다리고 있습니다.'),
+        known ? band(unknown ? '기록 확인' : '시즌 누적', summary) + distribution : empty('출전 시간 기록을 기다리고 있어요.'),
         [dots ? '점 1개당 1명' : '', known ? '450분 미만 ' + (bins[2] + bins[3]) + '명' : '',
           unknown ? '미상 ' + unknown + '명' : ''].filter(Boolean).join(' · '));
       return '<div class="gx7-boards lr-boards">' + checks + leaders + minutes + '</div>';
@@ -898,7 +898,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
     });
     api.today = function (d, review, original) {
       var s=d && d.status;
-      if (!s || !valid(s.played) || +s.played <= 0 || !valid(s.points) || !d.club) return original || blank('리그 기록이 없습니다.');
+      if (!s || !valid(s.played) || +s.played <= 0 || !valid(s.points) || !d.club) return original || blank('리그 기록이 없어요.');
       var ppg = valid(s.ppg) ? +s.ppg : s.points/s.played;
       if (!review) {
         if ((Y.state && Y.state.noClub) || (d.liveMatch && d.liveMatch.match && d.liveMatch.match.live) ||
@@ -1068,9 +1068,9 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
     }
     // The third argument to finishing is reserved for web recap. Only 'cre' switches axes.
     var shot = { x:'xg', y:'goals', count:'shots', extra:'슈팅', code:'xG', expected:'기대 득점', unit:'골',
-      kicker:'SHOT ANALYSIS', help:'슈팅 위치와 상황에 따른 득점 확률의 합입니다. 페널티킥을 포함합니다.' };
+      kicker:'SHOT ANALYSIS', help:'슈팅 위치와 상황에 따른 득점 확률의 합이에요. 페널티킥을 포함해요.' };
     var pass = { x:'xa', y:'assists', count:'kp', extra:'키패스', code:'xA', expected:'기대 도움', unit:'도움',
-      kicker:'PASS ANALYSIS', help:'패스가 골로 이어질 가능성을 바탕으로 계산한 기대 도움의 합입니다.' };
+      kicker:'PASS ANALYSIS', help:'패스가 골로 이어질 가능성을 바탕으로 계산한 기대 도움의 합이에요.' };
     function extra(z, metric) {
       return z.count == null ? '' : ' · ' + metric.extra + ' ' + fmt(z.count);
     }
@@ -1332,7 +1332,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
     }
     function cell(text, cls) { return '<span class="' + (cls || '') + '">' + esc(text) + '</span>'; }
     function issueList(issues, players) {
-      if (!issues.length) return blank('현재 자료에 결장 표시가 없습니다. 출전 여부는 FM에서 확인하세요.');
+      if (!issues.length) return blank('현재 자료에 결장 표시가 없어요. 출전 여부는 FM에서 확인하세요.');
       return '<div class="gr-row gr-issue gr-head">' + cell('선수 · 사유','gr-name') + cell('위치','gr-pos') + cell('컨디션') + cell('감각') + '</div>' +
         issues.map(function (x) {
           var p = players.get(x.n) || {};
@@ -1359,11 +1359,11 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
     }
     function sharpness(rows, scope) {
       var known = rows.filter(function (p) { return p.sharp != null; });
-      if (!known.length) return blank('경기 감각 자료가 없습니다.');
+      if (!known.length) return blank('경기 감각 자료가 없어요.');
       var low = known.filter(function (p) { return p.sharp < 70; }), med = median(known, 'sharp');
       var html = '<div class="gx7-kpis">' + kpi('감각 확인',known.length + '명') + kpi('감각 70% 미만',low.length + '명',true) +
         kpi('감각 중앙값',pct(med)) + kpi('컨디션 중앙값',pct(median(rows,'cond'))) + '</div>';
-      if (!low.length) html += blank('경기 감각이 70% 미만인 선수가 없습니다.');
+      if (!low.length) html += blank('경기 감각이 70% 미만인 선수가 없어요.');
       else html += '<div class="gr-row gr-low gr-head">' + cell('순번','gr-rank') + cell('감각 70% 미만','gr-name') + cell('위치','gr-pos') +
         '<span class="gr-track"><i>0</i><i>50</i><i>100%</i></span>' + cell('감각') + cell('중앙값 대비','gr-diff') + cell('컨디션') + '</div>' +
         low.map(function (p,i) {
@@ -1403,7 +1403,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
         }
         if (!p.injured && !issues.some(function (x) { return x.lv === 'r' && x.n === n; })) rows.push(row);
       });
-      if (!names.size && !issues.length && !meta.shootout && !meta.base) return blank('선수단 자료를 기다리고 있습니다.');
+      if (!names.size && !issues.length && !meta.shootout && !meta.base) return blank('선수단 자료를 기다리고 있어요.');
       rows.sort(function (a,b) { return a.sharp - b.sharp || (+a.no || 0) - (+b.no || 0); });
       var known = rows.filter(function (p) { return p.sharp != null; });
       var xiRows = rows.filter(function (p) { return starters.has(p.n) && players.has(p.n); });
@@ -1520,7 +1520,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
         return p && p.name && !p.loanedIn;
       }).map(member);
       var validRows = list.filter(function (x) { return !!x.date; });
-      if (!validRows.length) return review ? '' : blank('확인할 수 있는 계약 만료일이 없습니다.');
+      if (!validRows.length) return review ? '' : blank('확인할 수 있는 계약 만료일이 없어요.');
       var years = new Map(), dates = new Map();
       validRows.sort(function (a, b) {
         return a.date.localeCompare(b.date) || (b.minute == null ? -1 : b.minute) - (a.minute == null ? -1 : a.minute);
@@ -1650,7 +1650,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
           '명</strong><span title="' + esc(lead) + '">' + esc(lead) + '</span></summary><div class="gh-detail">' +
           detail + '<span>집계 n=' + rank.length + '</span></div></details>');
       });
-      if (!parts.length) return blank('선수별 패스 기록이 쌓이면 기여도를 표시합니다.');
+      if (!parts.length) return blank('선수별 패스 기록이 쌓이면 기여도를 표시해요.');
       return '<section class="gx7 gx7-half"><div class="gx7-box">' +
         cap('기록 쏠림', '기록의 절반을 몇 명이 만들었나', '한 조각에 한 명　·　세로선은 집계 합계의 50%') +
         '<div class="gh-row gh-head" aria-hidden="true"><span>기록</span><span class="gh-ticks"><i>0</i><i>50%</i><i>100%</i></span>' +
@@ -1812,7 +1812,7 @@ ${front} :is(.pp-box,.pp-nums) b{font-weight:800;font-size:14px;color:var(--gx-i
         var gap = r.p.goals - first.p.goals;
         if (gap > best) { pair = [first, r]; best = gap; }
       });
-      if (!pair) return blank('450분 이상 뛴 선수 중 유효슈팅이 5회 이상으로 같은 두 선수가 필요합니다.');
+      if (!pair) return blank('450분 이상 뛴 선수 중 유효슈팅이 5회 이상으로 같은 두 선수가 필요해요.');
       var peak = Math.max(pair[0].s.shots, pair[1].s.shots);
       var mag = Math.pow(10, Math.floor(Math.log10(peak / 7)));
       var step = Math.max(1, [1,2,5,10].find(function (x) { return x * mag >= peak / 7; }) * mag);
@@ -1959,7 +1959,7 @@ ${front} :is(.pp-box,.pp-nums) b{font-weight:800;font-size:14px;color:var(--gx-i
         rows += row([label, target, need?'+'+need:'0', fmt(per,2), status], status==='동일'?'gxp-same':'');
         if (need && need <= left*3 && !headline) {
           headline = '<div class="gxp-note"><strong>'+label+' 기준선까지 '+need+'점</strong>'+
-            '남은 '+left+'경기에서 경기당 '+fmt(per,2)+'점이 필요합니다.</div>';
+            '남은 '+left+'경기에서 경기당 '+fmt(per,2)+'점이 필요해요.</div>';
         }
       });
       if (!rows) return '';
@@ -1973,7 +1973,7 @@ ${front} :is(.pp-box,.pp-nums) b{font-weight:800;font-size:14px;color:var(--gx-i
       var played = whole(mine.played) ? +mine.played : (whole(s.played) ? +s.played : 0);
       var left = me && whole(me.left) ? +me.left : (whole(s.remaining) ? +s.remaining : -1);
       var now = me && whole(me.points) ? +me.points : whole(mine.points) ? +mine.points : whole(s.points) ? +s.points : null;
-      if (!played || played < 0 || left < 0 || now == null) return me && targets && targets.length ? null : blank('리그 경기 수와 승점이 집계되면 페이스를 표시합니다.');
+      if (!played || played < 0 || left < 0 || now == null) return me && targets && targets.length ? null : blank('리그 경기 수와 승점이 집계되면 페이스를 표시해요.');
       var fromStatus = whole(s.points) && now === +s.points && played === +s.played;
       var ppg = now / played, limit = now + 3*left;
       var published = fromStatus && left === +s.remaining && whole(s.pace) && +s.pace >= now && +s.pace <= limit;
@@ -2078,7 +2078,7 @@ ${front} :is(.pp-box,.pp-nums) b{font-weight:800;font-size:14px;color:var(--gx-i
           passes: pa > 0 && ok != null ? fmt(ok) + ' / ' + fmt(pa) : '–' });
       });
       var own = rows.filter(function (r) { return r.p === me; })[0];
-      if (!own) return blank('이 시즌의 골키퍼 기록이 없습니다.');
+      if (!own) return blank('이 시즌의 골키퍼 기록이 없어요.');
       rows.sort(function (a, b) { return a === b ? 0 : a === own ? -1 : b === own ? 1 : b.p.apps - a.p.apps; });
       function comparison(label, key, sub) {
         var x = own[key], nums = rows.filter(function (r) { return r[key] != null; });
@@ -2147,7 +2147,7 @@ ${front} :is(.pp-box,.pp-nums) b{font-weight:800;font-size:14px;color:var(--gx-i
         group.reduce(function (sum, p) { return sum + (+p[k]); }, 0) : null;
     }
     api.arrivals = function (d) {
-      var missing = '선수단에 입단일과 출전 시간 기록이 쌓이면 표시합니다.';
+      var missing = '선수단에 입단일과 출전 시간 기록이 쌓이면 표시해요.';
       if (!d || !Array.isArray(d.squad)) return blank(missing);
       var buckets = new Map(), seen = new Set(), players = [], partial = 0;
       d.squad.forEach(function (p) {

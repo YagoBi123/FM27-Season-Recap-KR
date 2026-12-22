@@ -379,7 +379,7 @@
       m.lead=next?join(where(next),next.comp,gamesLeft):'등록된 다음 경기  '+dash;
       const rival=foe(next);
       card('다음 상대',next?.comp||S.division,next?.opp,join(day(next?.date),where(next)),n(rival.pos,'위'),'리그 승점',n(rival.points,'점'));
-      list('예정 경기','경기 날짜순',games.length?'다가오는 '+games.length+'경기':'발표된 일정',games.map(fixture),'경기일과 상대는 일정에 따라 바뀔 수 있습니다.');
+      list('예정 경기','경기 날짜순',games.length?'다가오는 '+games.length+'경기':'발표된 일정',games.map(fixture),'경기일과 상대는 일정에 따라 바뀔 수 있어요.');
       m.footTitle='상대 순위';
       m.foot=games.slice(0,3).map(g=>[g.opp,n(foe(g).pos,'위'),n(foe(g).points,'점'),club(g.logo??foe(g).logo)]);
     }
@@ -1072,7 +1072,7 @@
         const old=leagueSample(last,at), current=leagueSample(live,at);
         a.gd=old?.gd;oldLeaders=old?.players;liveLeaders=current?.players;
         context='같은 시점 · 리그 '+at+'경기';
-        message=context+' 기준입니다. 확인된 항목끼리만 차이를 계산해요.';
+        message=context+' 기준이에요. 확인된 항목끼리만 차이를 계산해요.';
       }else{
         a=done?last:previous[1];b=done?live:last;
         context='완료 시즌';
@@ -1237,7 +1237,7 @@
       stats.map(r=>[esc(r.label),esc(r.actual),esc(r.benchmark),marks(r)]))+'</div>':'';
     const reasons=(p.reasons||[]).map(t=>'<li>'+esc(t)+'</li>').join('');
     return '<section class="merit-detail">'+head+(has?'<h3>왜 이 등급?</h3><div class="merit-split"><div class="merit-marks">'+
-      parts+'</div>'+table+'</div>':'')+(reasons?'<ul>'+reasons+'</ul>':has?'':'<p>점수를 매길 출전 기록이 없습니다.</p>')+'</section>';
+      parts+'</div>'+table+'</div>':'')+(reasons?'<ul>'+reasons+'</ul>':has?'':'<p>점수를 매길 출전 기록이 없어요.</p>')+'</section>';
   }
   // Let the existing data-pid handler open the real card. Its profile and tab content
   // can be replaced after the optional dashboard loads. Observe only until it closes.
@@ -1296,7 +1296,7 @@
         const candidates=[...new Set(chosen.candidates)].map(id=>M.ids.get(String(id))).filter(Boolean).slice(0,3);
         choices='<div class="merit-choices" aria-live="polite"><b>'+esc(chosen.role)+' 후보</b>'+
           (candidates.map(q=>'<button type="button" title="'+esc(cleanName(q.name))+'"'+meritAttr(S,M,q)+'><span>'+esc(cleanName(q.name))+
-            '</span><b>'+daNum(q.score)+'</b></button>').join('')||'점수가 있는 후보가 없습니다.')+'</div>';
+            '</span><b>'+daNum(q.score)+'</b></button>').join('')||'점수가 있는 후보가 없어요.')+'</div>';
       }
     }else{
       // Identical source and side ordering to the established season pitch, including asymmetrical shapes.
@@ -1631,7 +1631,7 @@
     const ink=(t,c='gold')=>'<b class="do-'+c+'">'+txt(t)+'</b>';
     const note=t=>t?div('note',txt(t)):'';
     const link=(key,t,live=false)=>live&&S._rvArchived?'':'<button type="button" class="do-link" '+(live?'data-rvlive':'data-rvpage')+'="'+key+'">'+t+'　›</button>';
-    const panel=(title,sub,body,cls='')=>daPanel(title,sub||'',body||note('아직 확인된 기록이 없습니다.'),'do-panel '+cls);
+    const panel=(title,sub,body,cls='')=>daPanel(title,sub||'',body||note('아직 확인된 기록이 없어요.'),'do-panel '+cls);
     const page=(summary,stats,a,b)=>({summary,stats,html:div('grid do-'+key,div('stack',a)+div('stack',b))});
     const row=(cells,attrs='')=>'<tr '+attrs+'>'+cells.map(t=>'<td>'+t+'</td>').join('')+'</tr>';
     const grid=(heads,rows,cls='')=>rows.length?'<table class="do-list '+cls+'"><thead><tr>'+heads.map(h=>'<th tabindex="0">'+txt(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>':'';
@@ -1659,7 +1659,7 @@
       const stats=[['리그 순위',fmt(mine.pos,'위'),mine.zone==='playoff'?'플레이오프권':fmt(st.size,'개 구단')],['승점',fmt(mine.points,'점'),wdl(mine)],['득점 순위',rank('gf'),fmt(mine.gf,'득점')],['최소 실점',rank('ga',true),fmt(mine.ga,'실점')],['선두와 차이',fmt(Math.abs(gap(table[0])??NaN),'점'),table[0]?.team||'—'],['시즌 전 예상',fmt(S.media,'위'),'언론 예상 순위']];
       const rows=table.map(t=>row([ink(t.pos,t===mine?'gold':'dim'),team(t),fmt(t.played),...[t.won,t.drawn,t.lost].map(n=>validWdl(t)?fmt(n):'—'),fmt(t.gf),fmt(t.ga),has(t.gf)&&has(t.ga)?sign(t.gf-t.ga):'—',ink(fmt(t.points)),div('form',form(t.form))],t===mine?'class="mine"':''));
       const left=panel(done&&!cached?'최종 순위표':'리그 순위표',cached?S._tableOld+' 저장 표':pair(S.division,nOf(table,'팀')),
-        grid(['순위','구단','경기','승','무','패','득점','실점','득실차','승점','최근 5경기'],rows,'do-rank')+note('득실차는 순위표의 득점에서 실점을 뺀 값입니다.')+link('now','LIVE 현황',true),'do-ranks');
+        grid(['순위','구단','경기','승','무','패','득점','실점','득실차','승점','최근 5경기'],rows,'do-rank')+note('득실차는 순위표의 득점에서 실점을 뺀 값이에요.')+link('now','LIVE 현황',true),'do-ranks');
       const rivals=table.filter(t=>has(t.points)&&(t.pos===1||Math.abs(t.pos-mine.pos)<=2||!mine.pos&&t.pos<=5));
       const high=Math.max(1,...rivals.map(t=>t.points)),base=Math.max(0,Math.min(high,...rivals.map(t=>t.points))-3);
       const race=rivals.map(t=>bar(t.pos+'위 '+t.team,t.points-base,high-base,t.points+'점',t===mine?'gold':'win',ink(t===mine?'우리 팀':has(gap(t))?sign(gap(t))+'점':'—','dim'))).join('');
@@ -1691,7 +1691,7 @@
       const strip=s=>String(s||'—').replace(/\s*p\/w$/i,'');
       const pct=(n,max)=>has(n)&&max>0?fmt(Math.round(n*100/max),'%'):'—';
       const stats=[['시즌 순지출',net,'지출 − 수입'],['영입 지출',paid,nOf(m.arrivals,'건')+' 명세'],['방출 수입',received,nOf(m.departures,'건')+' 명세'],['이적 예산 잔액',m.transferBudget||'—','시즌 초 '+(m.transferBudgetStart||'—')],['주급 총액',strip(m.wages),'예산 '+strip(m.wageBudget)],['주급 사용률',pct(m.wagesRaw,m.budgetRaw),'예산 대비']];
-      const plot=panel('이적료 비교','영입 · 방출 금액순',div('fees',deals.slice(0,6).map(t=>bar(t.player,t.amount,deals[0].amount,amount(t),ins.includes(t)?'gold':'win',ink(ins.includes(t)?'영입':'방출','dim'))).join(''))+note(gap||(!deals.length?'확인된 유료 이적이 없습니다.':'')));
+      const plot=panel('이적료 비교','영입 · 방출 금액순',div('fees',deals.slice(0,6).map(t=>bar(t.player,t.amount,deals[0].amount,amount(t),ins.includes(t)?'gold':'win',ink(ins.includes(t)?'영입':'방출','dim'))).join(''))+note(gap||(!deals.length?'확인된 유료 이적이 없어요.':'')));
       const feeList=(a,buy)=>{
         const head=['날짜','선수',buy?'이전 구단':'이적 구단','이적료'];
         if(buy)head.push('출전','골','도움','평점');
@@ -1729,7 +1729,7 @@
       const season=wins.filter(w=>w.season===S.season);
       const earnedNew=earned.filter(x=>x.first===true);
       const stats=[['업적 점수',String(a.score??'—').split(' (')[0],String(a.rank||'시즌 평가').replace(/^시즌 평가[:：]\s*/,'')],['획득 업적',nOf(a.earned,'개'),'이번 시즌'],['업적 도감',fmt(a.codexEarned,'개'),has(a.codexTotal)?'전체 '+a.codexTotal+'개':'누적'],['공식 수상',nOf(S.awards,'개'),'공식 수상 기록'],['구단 시상',nOf(S.clubAwards,'개'),'구단 선정'],['시즌 우승',season.length||S.cups||S.trophies?fmt(season.length,'회'):'—','커리어 통산 '+fmt(S.trophyTotal,'회')]];
-      const award=panel('수상 명단','구단 시상 · 공식 수상',grid(['구분','항목','수상자','기록 · 시기'],own.concat(out).map(x=>row([ink(own.includes(x)?'구단':'공식',own.includes(x)?'gold':'win'),txt(x.name),txt(x.winner),txt(pair(x.detail,day(x.date)==='—'?'':day(x.date)))])))+note(own.some(x=>x.winner&&!roster.some(p=>p.name===x.winner))?'선수단과 연결되지 않은 수상자는 카드가 없습니다.':''));
+      const award=panel('수상 명단','구단 시상 · 공식 수상',grid(['구분','항목','수상자','기록 · 시기'],own.concat(out).map(x=>row([ink(own.includes(x)?'구단':'공식',own.includes(x)?'gold':'win'),txt(x.name),txt(x.winner),txt(pair(x.detail,day(x.date)==='—'?'':day(x.date)))])))+note(own.some(x=>x.winner&&!roster.some(p=>p.name===x.winner))?'선수단과 연결되지 않은 수상자는 카드가 없어요.':''));
       const medals=panel('시즌 업적',String(a.score||'').split(' (')[1]?.replace(/\)$/,'')||'획득 내역',grid(['등급','분류','업적','기록'],earned.map(x=>row([ink(({legend:'전설',gold:'금',silver:'은',bronze:'동'})[x.tier]||x.tier,x.tier==='gold'?'gold':'dim'),txt(x.category),txt(x.name)+(x.first?' '+ink('첫 달성','win'):''),txt(x.detail||x.how||x.desc)])))+link('ach','업적 전체',true)+link('cards','카드 앨범',true)+link('deck','시즌 덱',true));
       const past=panel('구단의 발자취',S.club,grid(['시즌','대회','순위','결과'],history.map(t=>row([txt(t.season),txt(t.division),ink(t.position),txt(t.outcome)])))+wins.map(w=>item(w.season+' 우승',w.name,'gold')).join('')+link('trophy','트로피룸',true));
       const categories=panel('업적 도감','분야별 달성 수',list(a.categories).map(c=>bar(c.label,c.earned,c.total,fmt(c.earned)+' / '+fmt(c.total),c.earned===c.total?'win':'gold')).join(''));
@@ -1794,7 +1794,7 @@
       return row([txt(day(g.date)),team(g),ink(venue(g),g.home?'win':'dim'),txt(g.comp),fmt(t.pos,'위'),ink(fmt(t.points)),div('form',form(t.form)),score(past)],S._rvArchived?'':'data-da-game="'+S.next.indexOf(g)+'" tabindex="0"');
     }),'do-fixtures')):'';
     const playerRows=(a,dates=false)=>grid(['선수','포지션','나이','출전','평점',dates?'만료일':'선발'],a.map(p=>row([person(p),txt(daPos(p.pos||p.poss)),fmt(p.age),fmt(p.apps),ink(rating(p),rating(p)==='—'?'dim':'win'),dates?txt(p.contract):p.apps>0?fmt(p.starts):'—'],attr(p))),'do-people');
-    const renewal=panel('계약 만료 일정','13개월 이내 · 만료일순',(playerRows(exp,true)||note(contracts.length?'13개월 안에 만료되는 계약이 없습니다.':'만료일을 확인할 수 없습니다.'))+link('desk','스쿼드 플랜',true));
+    const renewal=panel('계약 만료 일정','13개월 이내 · 만료일순',(playerRows(exp,true)||note(contracts.length?'13개월 안에 만료되는 계약이 없어요.':'만료일을 확인할 수 없어요.'))+link('desk','스쿼드 플랜',true));
     const groups=[['골키퍼','G',2],['수비수','D',7],['미드필더','M',6],['공격수','A',5],['미분류','X',0]].map(([name,k,min])=>({name,k,min,all:roster.filter(p=>reviewGroup(p)===k)}));
     const unknown=groups[4].all.length>0,thin=roster.length&&!unknown?groups.filter(g=>g.all.length<g.min):[];
     const peak=Math.max(1,...groups.map(g=>g.all.length));
@@ -1813,7 +1813,7 @@
     if(m.wageLeftRaw<0)add('예산 점검','주급 예산 초과');
     if(consistent&&mine.played>=5&&has(mine.ga)&&mine.ga/mine.played>=1.5)add('수비 보강','경기당 '+(mine.ga/mine.played).toFixed(2)+'실점');
     if(consistent&&mine.played>=5&&has(mine.gf)&&mine.gf/mine.played<1.1)add('공격 보강','경기당 '+(mine.gf/mine.played).toFixed(2)+'득점');
-    const plan=panel('다음 시즌 준비','선수단 기록 기준',(grid(['검토 항목','대상 · 근거'],todo,'do-todo')||note('확인된 항목이 없습니다.'))+link('market','다음 시즌 예산'));
+    const plan=panel('다음 시즌 준비','선수단 기록 기준',(grid(['검토 항목','대상 · 근거'],todo,'do-todo')||note('확인된 항목이 없어요.'))+link('market','다음 시즌 예산'));
     const intake=y.previewValid&&(y.previewTitle||y.previewText)?panel('유소년 영입',y.previewStatus||'',div('lead',txt(y.previewTitle))+note(y.previewText)+link('youth','유소년',true)):'';
     const compare=op.team?panel('첫 상대와 비교',pair(S.club,op.team),[['승점','points'],['득점','gf'],['실점','ga']].filter(([,k])=>has(mine[k])&&has(op[k])).map(([l,k])=>item(l,mine[k]+'　/　'+op[k])).join('')):'';
     return page(first?pair(first.opp+'전',first.comp):'다음 시즌을 위한 선수단 점검',stats,
@@ -1869,7 +1869,7 @@
       v.innerHTML = html; return;
     }
     if(state.daDetail||page==='timeline'){
-      const pre=!done&&!(st.played>0), soon='<p class="rvx-note">기록이 쌓이면 여기에 표시됩니다.</p>';
+      const pre=!done&&!(st.played>0), soon='<p class="rvx-note">기록이 쌓이면 여기에 표시돼요.</p>';
       const B=page==='players'||page==='club'?rvBlocks(daConsistent(S)):{};
     var k6 = function (list) { list = list.filter(rvKShow); return '<div class="rvx-kpis n' + list.length + '">' + list.map(function (x) { return '<div class="rvx-k' + rvKW(x) + '"><small>' + x[0] + '</small><b>' + x[1] + '</b><span>' + esc(x[2] || '') + '</span></div>'; }).join('') + '</div>'; };
       html+='<div class="da-notes">';
@@ -1930,7 +1930,7 @@
       // Only the masthead is asynchronous. Keep book navigation, the existing article and the report in place.
       var gxHead = window.YG.gx7Slot ? window.YG.gx7Slot('press', [S], '') : '';
       html += '<section class="gx7 gx7-press">' + gxHead;
-      html += '<div class="rvx-grid g2"><div class="rvx-col">' + (paper || card('신문', '', '<p class="rvx-note">이 구단과 시즌에 맞는 신문 원문이 없습니다.</p>')) + '</div><div class="rvx-col">' + (pre ? card('시즌 칼럼 · 성적표', '', soon) : card('시즌 칼럼', '가상 칼럼니스트 · 실제 인물이 아니에요', rc(B.column, 'bare column')) + card('반대편 시선', '', rc(B.counter, 'bare nohead'))) + '</div></div>';
+      html += '<div class="rvx-grid g2"><div class="rvx-col">' + (paper || card('신문', '', '<p class="rvx-note">이 구단과 시즌에 맞는 신문 원문이 없어요.</p>')) + '</div><div class="rvx-col">' + (pre ? card('시즌 칼럼 · 성적표', '', soon) : card('시즌 칼럼', '가상 칼럼니스트 · 실제 인물이 아니에요', rc(B.column, 'bare column')) + card('반대편 시선', '', rc(B.counter, 'bare nohead'))) + '</div></div>';
       html += '</section>';
         html+=rvMore('club',S,{card,k6,go,rc,B,done,pre,flow:''});
       }else{
@@ -4109,7 +4109,7 @@ html[data-theme=light] :is(.merit-active,.merit-detail) [data-band=B]{--band:#92
       const rawPay=known(M.paidRaw)?M.paidRaw:known(M.receivedRaw)&&known(M.netRaw)?+M.receivedRaw+ +M.netRaw:null,
         rawIncome=known(M.receivedRaw)?M.receivedRaw:known(rawPay)&&known(M.netRaw)?rawPay-M.netRaw:null;
       a+=map([['장부 총액',M.paid,M.received,monetary(M.netRaw),pct(rawIncome,rawPay)],['개별 거래 합계',complete?monetary(paid):M.arrivalsTotal,complete?monetary(received):M.departuresTotal,complete?monetary(net):'–',complete?pct(received,paid):'–'],['차이',complete&&known(rawPay)?monetary(rawPay-paid):'–',complete&&known(rawIncome)?monetary(rawIncome-received):'–',complete&&known(M.netRaw)?monetary(M.netRaw-net):'–','–']],([s,...v],i)=>{let Y=576+i*24;return rowbg(18,Y,793,i,i===2?wg:'',24)+t(31,Y+17,s,i===2?gold:txt,i===2)+map(v,(z,j)=>n([306,461,610,797][j],Y+17,cut(z,128),i===2&&j%2===0?gold:txt,j===2))});
-      a+=u(31,671,'거래별 수수료나 누락된 금액은 선수별 이적료에 배분하지 않습니다.');
+      a+=u(31,671,'거래별 수수료나 누락된 금액은 선수별 이적료에 배분하지 않아요.');
       const pts=incoming.filter(q=>q.rating>0&&known(amount(q)));
       a+=pbox(821,178,441,278,'영입 이적료와 평점','평점 확인 '+pts.length+'명')+u(834,231,'평점')+u(1249,231,'임대·자유 이적',mut,0,'end')+ci(1152,226,3.8,panel,light,1.4)+ci(1048,226,4,gold)+u(1059,231,'유료 이적');
       if(pts.length){

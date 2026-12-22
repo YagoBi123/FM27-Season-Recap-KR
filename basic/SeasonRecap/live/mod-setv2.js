@@ -6,14 +6,14 @@
   const one = (n, s) => n.querySelector(s);
   const many = (n, s) => Array.from(n.querySelectorAll(s));
   const meta = {
-    home: ['설정 홈', 'SETTINGS', '팬 채팅은 별도 창에, 경기 정보와 비서 자막은 FM 안에 표시됩니다.'],
-    basic: ['기본', 'GENERAL', '앱 시작과 업데이트, 경기 화면, 결산과 기록을 관리합니다.'],
-    screen: ['화면', 'DISPLAY', '테마와 화면 배율을 고르고 글꼴과 색상 표시를 조정합니다.'],
-    web: ['팬 채팅', 'OVERLAY　/　CHAT', '팬들의 반응과 후원 · 구독 소식을 FM 위 채팅창에 표시합니다.'],
-    fm: ['FM 안 그래픽', 'OVERLAY　/　IN-GAME', '경기 화면 안에 직접 표시합니다. 전체를 꺼도 항목별 선택과 배치는 남습니다.'],
+    home: ['설정 홈', 'SETTINGS', '팬 채팅은 별도 창에, 경기 정보와 비서 자막은 FM 안에 표시돼요.'],
+    basic: ['기본', 'GENERAL', '앱 시작과 업데이트, 경기 화면, 결산과 기록을 관리해요.'],
+    screen: ['화면', 'DISPLAY', '테마와 화면 배율을 고르고 글꼴과 색상 표시를 조정해요.'],
+    web: ['팬 채팅', 'OVERLAY　/　CHAT', '팬들의 반응과 후원 · 구독 소식을 FM 위 채팅창에 표시해요.'],
+    fm: ['FM 안 그래픽', 'OVERLAY　/　IN-GAME', '경기 화면 안에 직접 표시해요. 전체를 꺼도 항목별 선택과 배치는 남아요.'],
     noti: ['알림 · 소리', 'NOTIFICATIONS', '큰 팝업과 오른쪽 아래 작은 알림을 따로 고릅니다.'],
     ai: ['AI', 'AI SETTINGS', '연결할 AI와 자동으로 작성할 글의 범위를 따로 고릅니다.'],
-    advanced: ['고급', 'ADVANCED', '성능, 세부 표시와 실험 기능입니다. 필요한 항목만 펼쳐 보세요.']
+    advanced: ['고급', 'ADVANCED', '성능, 세부 표시와 실험 기능이에요. 필요한 항목만 펼쳐 보세요.']
   };
   const legacy = {look:'screen',match:'web',noti:'noti',fm:'basic',feat:'basic',about:'basic',lab:'advanced',cont:'basic',tools:'basic',player:'basic',perf:'advanced',infmset:'fm',pops:'noti',toasts:'noti',tactic:'advanced',arch:'basic',capa:'advanced',labf:'advanced'};
   const paths = {
@@ -122,7 +122,7 @@
     title.innerHTML='<div><div class="sv-kicker"></div><h2 tabindex="-1"></h2><p></p></div><button class="sv-btn" data-sv-reset hidden>'+icon('reset')+'추천값으로 되돌리기</button>';
     const home=document.createElement('div');home.className='sv-home';
     const hero=(k,tag,desc)=>'<button type="button" data-sv-go="'+k+'" class="sv-well sv-hero"><span class="sv-bar">'+icon(k)+'<strong>'+meta[k][0]+'</strong><span data-sv-status="'+k+'"></span></span>'+pitch(k==='fm')+'<span class="sv-blurb"><b>'+tag+'</b>'+desc+icon('arrow')+'</span></button>';
-    home.innerHTML='<div class="sv-duo">'+hero('web','팬들의 반응을 별도 창에 띄웁니다.','팬 채팅의 크기, 위치와 보이는 때를 바꿔요.')+hero('fm','FM 화면 안에 직접 표시합니다.','정보판, 경기 기록, 비서 자막, 선수 기록과 득점 카드 등을 골라요.')+'</div><h3>자주 찾는 설정</h3><div class="sv-well sv-links"></div>';
+    home.innerHTML='<div class="sv-duo">'+hero('web','팬들의 반응을 별도 창에 띄웁니다.','팬 채팅의 크기, 위치와 보이는 때를 바꿔요.')+hero('fm','FM 화면 안에 직접 표시해요.','정보판, 경기 기록, 비서 자막, 선수 기록과 득점 카드 등을 골라요.')+'</div><h3>자주 찾는 설정</h3><div class="sv-well sv-links"></div>';
     main.prepend(title,home);
     const api={ov,root,main,b,nav,q,home,title,icon,esc,hooks,basic,group:()=>current,go,jump,refresh,openResult:null};
     let current='home';
@@ -416,7 +416,7 @@
 
       const filtered=results.filter(x=>!location||x.g===location);
       view.innerHTML='<div class="sv-kicker">FIND SETTINGS</div><h2 aria-live="polite">“'+esc(val)+'”　'+filtered.length+'건</h2><small>'+
-        (results.length?'결과를 누르면 해당 설정으로 이동합니다. Esc로 목록에 돌아옵니다.':'다른 이름으로 찾아보세요. 이 PC에서 쓸 수 있는 설정만 표시합니다.')+
+        (results.length?'결과를 누르면 해당 설정으로 이동해요. Esc로 목록에 돌아옵니다.':'다른 이름으로 찾아보세요. 이 PC에서 쓸 수 있는 설정만 표시해요.')+
         '</small><div class="sv-locs">'+groups.map(g=>'<button type="button" aria-pressed="'+(g===location)+'">'+(g?meta[g][0]:'전체')+'　'+(g?results.filter(x=>x.g===g).length:results.length)+'</button>').join('')+
         '</div><div class="sv-well">'+filtered.map(x=>'<button type="button" class="sv-result" data-sv-at="'+x.g+'"><span>'+icon(x.g)+meta[x.g][0]+'</span><b>'+esc(x.name)+'</b><small>'+esc(effect(x))+'</small>'+icon('right')+'</button>').join('')+'</div>';
       many(view,'.sv-locs button').forEach((el,i)=>el.onclick=()=>{location=groups[i];api.search(q.value,true);one(view,'[aria-pressed=true]')?.focus()});
@@ -472,28 +472,28 @@
     rename('data-nstheme','앱 바탕색','밝은 화면과 어두운 화면 중 고릅니다. 테마마다 색이 다릅니다.');
     rename('data-nszoom','화면 배율','글자와 버튼을 함께 키웁니다. 자동은 창 크기에 맞춥니다.');
     rename('data-nsclub','구단 색 강조','버튼과 선택 표시 등에 구단 색을 씁니다.');
-    rename('data-nshot','FM 실행 중 업데이트 적용','경기 중이면 끝날 때까지 기다립니다. 끄면 FM을 다시 켤 때 적용합니다.');
+    rename('data-nshot','FM 실행 중 업데이트 적용','경기 중이면 끝날 때까지 기다립니다. 끄면 FM을 다시 켤 때 적용해요.');
     rename('data-nsig','FM 안 결산과 경기 표시 허용');
-    rename('data-nscapa','현재·잠재 능력 공개 범위','기본은 다 끄기입니다. 선수단과 이적시장 표시만 바뀌며 추천과 점수에는 쓰지 않습니다.');
-    rename('data-lightguard','끊길 때 효과 줄이기','끊김이 감지되면 잠시 화면 효과를 줄입니다.');
+    rename('data-nscapa','현재·잠재 능력 공개 범위','기본은 다 끄기예요. 선수단과 이적시장 표시만 바뀌며 추천과 점수에는 쓰지 않아요.');
+    rename('data-lightguard','끊길 때 효과 줄이기','끊김이 감지되면 잠시 화면 효과를 줄이에요.');
     rename('data-nsperf','경기 기록 갱신 빈도','자주 갱신할수록 경기 중 처리할 기록이 늘어납니다.');
     rename('data-stovt="on"','팬 채팅','경기 중 팬 반응을 야고비 창에 띄워요.');
     rename('data-stov="op"','채팅창 진하기','채팅창 배경의 진하기를 고릅니다.');
-    rename('data-stov="when"','채팅창을 띄울 때','경기 전체 또는 3D 장면에만 표시합니다.');
+    rename('data-stov="when"','채팅창을 띄울 때','경기 전체 또는 3D 장면에만 표시해요.');
     for(const btn of many(b,'[data-stmove]')){
       if(btn.classList.contains('st-link'))continue;
       btn.textContent='직접 옮기기';
       btn.title='FM 위 팬 채팅을 끌어서 옮겨요.';
     }
-    rename('data-sttempo','경기 뒤 소식 묶음 선택','큰 알림 13종을 함께 고릅니다. 이적 포스터와 패치 노트는 유지합니다.');
+    rename('data-sttempo','경기 뒤 소식 묶음 선택','큰 알림 13종을 함께 고릅니다. 이적 포스터와 패치 노트는 유지해요.');
     rename('data-stpop','큰 알림 한 번에 고르기','큰 알림 15종과 한 줄 표시 방식을 함께 바꿉니다.');
     rename('data-nskey="program"','경기 전 프로그램','킥오프 전에 미리 볼 경기 소식을 팝업으로 띄웁니다.');
     rename('data-nskey="match"','경기 뒤 결과','경기가 끝난 뒤 결과를 팝업으로 띄웁니다.');
     rename('data-nskey="toast"','작은 알림 전체','오른쪽 아래에 뜨는 짧은 알림만 함께 켜거나 끕니다.');
-    rename('data-nstsec','작은 알림 유지 시간','오른쪽 아래 소식이 사라질 때까지의 시간입니다.');
-    rename('data-nskey="htpop"','하프타임 리포트','전반이 끝나면 경기 기록과 체력을 한 장에 보여 줍니다.');
-    rename('data-nskey="ftpop"','경기 종료 리포트','경기가 끝나면 결과와 기록, 순위를 한 장에 보여 줍니다.');
-    rename('data-nskey="autogame"','경기 시작 시 경기 화면 열기','킥오프 때 매치센터로 이동합니다. 보고 있는 화면이 있으면 기다립니다.');
+    rename('data-nstsec','작은 알림 유지 시간','오른쪽 아래 소식이 사라질 때까지의 시간이에요.');
+    rename('data-nskey="htpop"','하프타임 리포트','전반이 끝나면 경기 기록과 체력을 한 장에 보여 줘요.');
+    rename('data-nskey="ftpop"','경기 종료 리포트','경기가 끝나면 결과와 기록, 순위를 한 장에 보여 줘요.');
+    rename('data-nskey="autogame"','경기 시작 시 경기 화면 열기','킥오프 때 매치센터로 이동해요. 보고 있는 화면이 있으면 기다립니다.');
     for(const h of many(b,'.st-card>h4')){
       for(const n of h.childNodes)if(n.nodeType===3)n.textContent=n.textContent.replace(/[\p{Extended_Pictographic}\uFE0F]+\s*/gu,'');
     }
@@ -520,8 +520,8 @@
     panel.classList.add('sv-ai');
     const group=link.parentElement;
     const topics=[
-      ['usage','자동 작성 · 사용량','AI 강도 요금제 토큰 한도 예상 비용 기록','기능별 허용은 공통입니다. 이 커리어의 자동 작성 범위와 비용을 확인합니다.'],
-      ['notes','공통 이야기 메모','메모 배경 세계관 내 설정 전송','여러 커리어에서 함께 씁니다. 작성한 내용은 AI에 보낼 수 있습니다.']
+      ['usage','자동 작성 · 사용량','AI 강도 요금제 토큰 한도 예상 비용 기록','기능별 허용은 공통이에요. 이 커리어의 자동 작성 범위와 비용을 확인해요.'],
+      ['notes','공통 이야기 메모','메모 배경 세계관 내 설정 전송','여러 커리어에서 함께 씁니다. 작성한 내용은 AI에 보낼 수 있어요.']
     ];
     link.insertAdjacentHTML('afterend',topics.map(([tab,t,keys,help])=>'<button type="button" class="st-link" data-sv-ai="'+tab+'" data-sttxt="'+t+' '+keys+'"><span><b>'+t+'</b><small>'+help+'</small></span>'+icon('right')+'</button>').join(''));
     group.addEventListener('click',e=>{
@@ -532,7 +532,7 @@
         ov.__svClose();Y.mods.aisetup.open('',tab);
       });
     });
-    group.insertAdjacentHTML('beforeend','<div class="sv-ai-info"><h3>요청이 나가는 때</h3><p>모델이나 작성 범위를 둘러보는 동안에는 글을 생성하지 않습니다.</p><p>AI를 열면 모델 목록을 한 번 불러오고(무료), 연결 시험은 제공사에 접속합니다. 연결 시험에는 비용이 들 수 있습니다.</p><p>키 삭제와 사용량 기록 삭제는 따로 진행합니다.</p></div>');
+    group.insertAdjacentHTML('beforeend','<div class="sv-ai-info"><h3>요청이 나가는 때</h3><p>모델이나 작성 범위를 둘러보는 동안에는 글을 생성하지 않아요.</p><p>AI를 열면 모델 목록을 한 번 불러오고(무료), 연결 시험은 제공사에 접속해요. 연결 시험에는 비용이 들 수 있어요.</p><p>키 삭제와 사용량 기록 삭제는 따로 진행해요.</p></div>');
     css(`.sv2 .sv-ai .st-link{display:flex;align-items:center;justify-content:space-between;text-align:left;width:100%;gap:16px}
       .st-ov .sv2 .sv-ai .st-link{padding:18px 8px!important}.sv2 .sv-ai .st-link .ns-ic{display:none}
       .sv2 .sv-ai .st-link:hover{box-shadow:inset 3px 0 var(--sv-a)}
@@ -544,13 +544,13 @@
   function installReset(api) {
     var ov = api.ov, hooks = api.hooks;
     var info = {
-      basic: ['기본', '경기 화면과 세이브 안내만 바꿉니다. 설치·연결·단축키·창 위치와 경기 조작은 유지합니다.'],
-      screen: ['화면', '배율·표 간격·접근성만 바꿉니다. 테마와 꾸미기는 그대로 둡니다.'],
-      web: ['팬 채팅', '표시와 시간만 바꿉니다. 창 배치·장착품·채팅 참여와 예측은 유지합니다.'],
-      fm: ['FM 안 그래픽', 'FM 안 설정과 위치 파일은 보호합니다. 바꾸려면 해당 항목에서 직접 선택하세요.'],
-      noti: ['알림 · 소리', '앱 알림과 전체 음소거만 바꿉니다. 소리 장착·구매·기록과 FM 안 알림은 유지합니다.'],
-      ai: ['AI', '연결 정보·한도·기록은 보호합니다. 작성 범위는 요청이 늘 수 있어 직접 선택해야 합니다.'],
-      advanced: ['고급', '전술 화면의 표시와 계산만 바꿉니다. AI·FM 설정·자동 진행·실험 기능은 유지합니다.']
+      basic: ['기본', '경기 화면과 세이브 안내만 바꿉니다. 설치·연결·단축키·창 위치와 경기 조작은 유지해요.'],
+      screen: ['화면', '배율·표 간격·접근성만 바꿉니다. 테마와 꾸미기는 그대로 둬요.'],
+      web: ['팬 채팅', '표시와 시간만 바꿉니다. 창 배치·장착품·채팅 참여와 예측은 유지해요.'],
+      fm: ['FM 안 그래픽', 'FM 안 설정과 위치 파일은 보호해요. 바꾸려면 해당 항목에서 직접 선택하세요.'],
+      noti: ['알림 · 소리', '앱 알림과 전체 음소거만 바꿉니다. 소리 장착·구매·기록과 FM 안 알림은 유지해요.'],
+      ai: ['AI', '연결 정보·한도·기록은 보호해요. 작성 범위는 요청이 늘 수 있어 직접 선택해야 해요.'],
+      advanced: ['고급', '전술 화면의 표시와 계산만 바꿉니다. AI·FM 설정·자동 진행·실험 기능은 유지해요.']
     };
     function plan(g) {
       var rows = [], skip = false, held = Object.create(null);
@@ -729,7 +729,7 @@
       var keys = Object.keys(writes);
       if (rows.some(function (r) { return r.field === 'on' && r.key === 'yagobi.overlay'; }))
         keys = keys.concat(['yagobi.fanchat']);
-      var conflict = '설정이 바뀌었습니다. 닫고 다시 확인하세요.';
+      var conflict = '설정이 바뀌었어요. 닫고 다시 확인하세요.';
       try {
         if (!ov.isConnected || group !== api.group() || keys.some(function (k) { return localStorage.getItem(k) !== data.held[k]; })) return conflict;
         Object.keys(writes).forEach(function (k) {
@@ -745,7 +745,7 @@
             else lost = true;
           } catch (err) { lost = true; }
         });
-        return lost ? '일부 설정을 되돌리지 못했습니다. 창을 다시 열어 확인하세요.' : '저장할 수 없습니다. 저장 공간을 확인하세요.';
+        return lost ? '일부 설정을 되돌리지 못했어요. 창을 다시 열어 확인하세요.' : '저장할 수 없어요. 저장 공간을 확인하세요.';
       }
       return '';
     }
@@ -781,13 +781,13 @@
       var list = d.querySelector('div'), cancel = d.querySelector('button'), apply = d.querySelector('[data-sv-apply]'), text = d.querySelector('[role="status"]');
       d.querySelector('header b').textContent = details[0] + ' · 추천값으로 되돌리기';
       try { data = plan(group); } catch (e) { data = {rows: [], error: true}; }
-      d.querySelector('p').textContent = details[1] + (data.skip ? ' 설정이 불명확하거나 연동된 일부 항목은 제외했습니다.' : '');
+      d.querySelector('p').textContent = details[1] + (data.skip ? ' 설정이 불명확하거나 연동된 일부 항목은 제외했어요.' : '');
       function selected() { return data.rows.filter(function (r) { return r.input.checked; }); }
       function count() {
         var n = selected().length;
         apply.disabled = !n;
-        text.textContent = data.error ? '저장된 값을 읽을 수 없습니다.' :
-          data.rows.length ? '변경할 항목 ' + n + ' / ' + data.rows.length : '이 그룹에서 변경할 값이 없습니다.';
+        text.textContent = data.error ? '저장된 값을 읽을 수 없어요.' :
+          data.rows.length ? '변경할 항목 ' + n + ' / ' + data.rows.length : '이 그룹에서 변경할 값이 없어요.';
       }
       data.rows.forEach(function (r) {
         var label = document.createElement('label'), field = document.createElement('input'), desc = document.createElement('small'), end = document.createElement('b');
@@ -837,7 +837,7 @@
     if(s){
       const tip=document.createElement('p');
       tip.className='sv-load';
-      tip.textContent='실시간 평점과 순위표를 켜면 읽을 기록이 늘어납니다. 아래 수치는 지난 1분의 멈춤 기록이며 FM의 FPS는 제공되지 않습니다.';
+      tip.textContent='실시간 평점과 순위표를 켜면 읽을 기록이 늘어납니다. 아래 수치는 지난 1분의 멈춤 기록이며 FM의 FPS는 제공되지 않아요.';
       s.before(tip);
     }
     const art=one(b,'[data-nsart]')?.closest('label');

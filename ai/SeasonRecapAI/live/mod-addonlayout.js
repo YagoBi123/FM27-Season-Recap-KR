@@ -84,8 +84,8 @@
     ids.forEach(id=>{s.draft[id]=s.win[id].base; s.pin[id]=s.edit[id]=false;});
   }
   function persist(store,key,raw,s) {
-    if (!/^yagobi\.addon\.layout\..+/.test(key) || !validKey(s.screen.key)) throw Error('저장할 구단이나 화면을 확인할 수 없습니다.');
-    if (store.getItem(key)!==raw) throw Error('다른 창에서 설정이 바뀌었습니다. 다시 열어 주세요.');
+    if (!/^yagobi\.addon\.layout\..+/.test(key) || !validKey(s.screen.key)) throw Error('저장할 구단이나 화면을 확인할 수 없어요.');
+    if (store.getItem(key)!==raw) throw Error('다른 창에서 설정이 바뀌었어요. 다시 열어 주세요.');
     const map=decode(raw), row={};
     s.ids.forEach(id=>{if (s.pin[id]) row[id]=s.draft[id];});
     if (Object.keys(row).length) map[s.screen.key]=row; else delete map[s.screen.key];
@@ -135,9 +135,9 @@
     const isHost=api.screen && validKey(api.screen.key) && between(api.screen.w,1,100000) && between(api.screen.h,1,100000) && between(api.screen.scale,.5,10);
     const screen=isHost?api.screen:{w:window.innerWidth,h:window.innerHeight,scale:1,windows:{}};
     let raw=null,map={},warn='';
-    if (!isHost) warn='지원되는 앱에서 열면 배치를 저장할 수 있습니다. 지금은 견본만 표시합니다.';
+    if (!isHost) warn='지원되는 앱에서 열면 배치를 저장할 수 있어요. 지금은 견본만 표시해요.';
     else if (!api.key) warn='구단을 확인한 뒤 다시 열어 주세요.';
-    else try { raw=localStorage.getItem(api.key); map=decode(raw); } catch (_) { warn='저장된 정보를 읽지 못했습니다. 기존 배치는 유지됩니다.'; }
+    else try { raw=localStorage.getItem(api.key); map=decode(raw); } catch (_) { warn='저장된 정보를 읽지 못했어요. 기존 배치는 유지돼요.'; }
     const old=legacy(), s=session(screen,map[screen.key]||{},old);
     let id='chat', grid=true, ghosts=true, guard=false, drag=null, previous=null, suggestions=[], stale=false;
     s.edit[id]=!s.pin[id];
@@ -183,7 +183,7 @@
     const msg=t=>{one('.al-foot small').textContent=warn||t;};
     function memo() {
       previous={pin:{...s.pin},edit:{...s.edit},draft:{...s.draft}};
-      msg('저장하면 수정한 창이 이 해상도에만 고정됩니다.');
+      msg('저장하면 수정한 창이 이 해상도에만 고정돼요.');
     }
     function paint(fast) {
       const r=rect(s,id), z=s.draft[id].zoom, can=s.edit[id];
@@ -218,7 +218,7 @@
       const hits=collisions(s,id,r,guard), note=one('.al-feedback');
       const over=s.win[id].w*z>screen.w+1 || s.win[id].h*z>screen.h+1;
       note.classList.toggle('al-caution',!!hits.length||over);
-      note.textContent=over?'화면보다 큽니다. 배율을 낮춰 주세요.':hits.length?'겹침 주의 · '+hits.join(', '):'선택한 창이 표시 영역 안에 있습니다.';
+      note.textContent=over?'화면보다 큽니다. 배율을 낮춰 주세요.':hits.length?'겹침 주의 · '+hits.join(', '):'선택한 창이 표시 영역 안에 있어요.';
       suggestions=hits.length&&can?near(s,id,guard):[];
       one('.al-options').innerHTML=suggestions.map((p,i)=>'<button type="button" data-alt="'+i+'">빈자리 '+(i+1)+'</button>').join('');
     }
@@ -234,7 +234,7 @@
       if (isHost && api.edit) api.edit(false);
     }
     function invalidate() {
-      stale=true; warn='세이브나 화면이 바뀌었습니다. 편집기를 다시 열어 주세요.';msg('');paint();
+      stale=true; warn='세이브나 화면이 바뀌었어요. 편집기를 다시 열어 주세요.';msg('');paint();
     }
     function save() {
       if (warn||stale) return;
@@ -267,16 +267,16 @@
       else if (a==='guard') guard=!guard;
       else if (a==='undo' && previous) {
         Object.assign(s,previous);previous=null;
-        msg('직전 변경을 되돌렸습니다.');
+        msg('직전 변경을 되돌렸어요.');
       } else {
         memo();
         if (a==='reset') {
-          reset(s,s.ids);msg('저장하면 이 해상도의 고정만 해제하고 기존 배치를 사용합니다.');
+          reset(s,s.ids);msg('저장하면 이 해상도의 고정만 해제하고 기존 배치를 사용해요.');
         } else if (a==='clear') {
-          reset(s,[id]);msg('저장하면 이 창은 기존 배치를 사용합니다.');
+          reset(s,[id]);msg('저장하면 이 창은 기존 배치를 사용해요.');
         } else if (a==='pin') {
           s.ids.forEach(k=>{s.pin[k]=true;s.edit[k]=false;});
-          msg('숨은 창도 견본 위치에 고정합니다. 취소하려면 되돌리세요.');
+          msg('숨은 창도 견본 위치에 고정해요. 취소하려면 되돌리세요.');
         } else if (a==='lock') {
           s.edit[id]=!s.edit[id]; if (!s.edit[id]) s.pin[id]=true;
         } else if (d.zoom) scale(+d.zoom/100);
@@ -337,7 +337,7 @@
     root.addEventListener('close',close);
     active={root,close,invalidate};
     doc.body.appendChild(root);
-    msg('수정한 창만 이 구단과 해상도에 고정합니다. FM 안 그래픽은 별도로 조정하세요.');
+    msg('수정한 창만 이 구단과 해상도에 고정해요. FM 안 그래픽은 별도로 조정하세요.');
     paint();root.showModal();boxFor(id).focus({preventScroll:true});
     if (isHost && api.edit) api.edit(true);
   }
