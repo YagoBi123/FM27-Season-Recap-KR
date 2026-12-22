@@ -23,13 +23,13 @@
     n.textContent = [
       '.ov-fan>.ovf-pp{flex:none;margin:1px 0 4px;border-radius:8px;overflow:hidden;border:1px solid rgba(192,132,252,.38);background:rgba(23,13,43,.92);color:#f4f0ff;text-shadow:none;font-size:12px;line-height:1.25;text-align:left;white-space:nowrap;container-type:inline-size}',
       '.ovf-pp *{box-sizing:border-box;min-width:0}',
-      '.ovf-pp .pt{display:flex;align-items:center;height:34px;padding:0 5px 0 2px}',
-      '.ovf-pp .pt>span{flex:1;text-align:center;border-right:1px solid rgba(192,132,252,.2);overflow:hidden}.ovf-pp .pt small{color:#b3a6d0;font-size:12px;margin-right:5px}.ovf-pp .pt b{font-size:17px;font-weight:800;letter-spacing:-.2px}.ovf-pp .pt u{text-decoration:none;color:#ff7ab8}',
+      '.ovf-pp .pt{display:flex;align-items:center;height:38px;padding:0 5px 0 2px}',
+      '.ovf-pp .pt>span{flex:1;text-align:center;border-right:1px solid rgba(192,132,252,.2);overflow:hidden}.ovf-pp .pt small{color:#b3a6d0;font-size:12.5px;margin-right:5px}.ovf-pp .pt b{font-size:18px;font-weight:800;letter-spacing:-.2px}.ovf-pp .pt u{text-decoration:none;color:#ff7ab8}',
       '',
-      '.ovf-pp .tg{flex:none;display:flex;align-items:center;gap:4px;height:26px;padding:0 9px;margin-left:5px;border-radius:7px;border:1px solid rgba(192,132,252,.5);background:rgba(124,58,237,.28);color:#fff;font:inherit;font-weight:800;font-size:13px;cursor:pointer}.ovf-pp .tg i{font-style:normal;color:#ffb84a;font-size:11px}',
+      '.ovf-pp .tg{flex:none;display:flex;align-items:center;gap:4px;height:26px;padding:0 9px;margin-left:5px;border-radius:7px;border:1px solid rgba(192,132,252,.5);background:rgba(124,58,237,.28);color:#fff;font:inherit;font-weight:800;font-size:14px;cursor:pointer}.ovf-pp .tg i{font-style:normal;color:#ffb84a;font-size:11px}',
       '.ovf-pp .pbar{height:4px;background:rgba(192,132,252,.22)}.ovf-pp .pbar s{display:block;height:4px;background:linear-gradient(90deg,#a66bff,#ff3f8e)}',
-      '.ovf-pp .p3{display:flex;gap:6px;padding:5px 6px 6px}.ovf-pp .p3>div{flex:1;display:flex;align-items:center;gap:5px;height:40px;padding:0 5px 0 4px;border-radius:8px;background:rgba(124,58,237,.2);border-left:3px solid #8b6be0;font-size:14.5px}.ovf-pp .p3 .pf{flex:none;width:28px;height:28px;border-radius:50%;object-fit:cover;object-position:50% 12%;background:rgba(255,255,255,.1);border:1.5px solid rgba(192,132,252,.6)}.ovf-pp .p3>div:first-child .pf{border-color:#ff3f8e}.ovf-pp .p3 .nm{flex:1;display:flex;flex-direction:column;justify-content:center;line-height:1.12;overflow:hidden}.ovf-pp .p3 .pr{font-size:14.5px;line-height:22px;min-width:0;padding:0 5px}.ovf-pp .p3>div:first-child{border-left-color:#ff3f8e}',
-      '.ovf-pp .p3 small{color:#ff9cc8;font-size:11px;font-weight:700}.ovf-pp .p3 span{font-weight:800;overflow:hidden;text-overflow:ellipsis}',
+      '.ovf-pp .p3{display:flex;gap:6px;padding:5px 6px 6px}.ovf-pp .p3>div{flex:1;display:flex;align-items:center;gap:5px;height:46px;padding:0 6px 0 4px;border-radius:8px;background:rgba(124,58,237,.2);border-left:3px solid #8b6be0;font-size:15.5px}.ovf-pp .p3 .pf{flex:none;width:32px;height:32px;border-radius:50%;object-fit:cover;object-position:50% 12%;background:rgba(255,255,255,.1);border:1.5px solid rgba(192,132,252,.6)}.ovf-pp .p3>div:first-child .pf{border-color:#ff3f8e}.ovf-pp .p3 .nm{flex:1;display:flex;flex-direction:column;justify-content:center;line-height:1.12;overflow:hidden}.ovf-pp .p3 .nm .t{display:flex;align-items:center;justify-content:space-between;gap:4px}.ovf-pp .p3 .nm>span{white-space:nowrap}.ovf-pp .p3 .pr{font-size:14px;line-height:18px;min-width:0;padding:0 6px}.ovf-pp .p3>div:first-child{border-left-color:#ff3f8e}',
+      '.ovf-pp .p3 small{color:#ff9cc8;font-size:12px;font-weight:700}.ovf-pp .p3 span{font-weight:800;overflow:hidden;text-overflow:ellipsis}',
       '.ovf-pp .pr{flex:none;display:inline-block;min-width:30px;text-align:center;border-radius:4px;padding:0 4px;font-weight:800;font-size:12px;line-height:17px;color:#fff;background:#16a34a}.ovf-pp .pr.b{background:#2563eb}.ovf-pp .pr.o{background:#d97706}.ovf-pp .pr.r{background:#dc2626}.ovf-pp .pr.n{background:rgba(255,255,255,.14);color:#cfc4e6}',
       '.ovf-pp .al{padding:3px 8px;font-size:12.5px;background:rgba(120,70,10,.42);color:#ffc86b;font-size:11.5px;overflow:hidden;text-overflow:ellipsis}',
       '.ovf-pp .ph{display:flex;align-items:center;gap:6px;height:28px;padding:0 6px;border-top:1px solid rgba(192,132,252,.2);color:#a89bc4;font-size:10.5px}.ovf-pp .ph>span{flex:1}',
@@ -41,8 +41,8 @@
       '.ovf-pp .pl.two{display:grid;grid-auto-flow:column;grid-template-rows:repeat(var(--ppn,6),23px);grid-template-columns:1fr 1fr;column-gap:1px}.ovf-pp .pl.two>div{grid-template-columns:34px minmax(0,1fr) 24px 26px 38px;padding:0 5px;font-size:13.5px;background:none}.ovf-pp .pl.two .sb{display:none}.ovf-pp .pl.two .gp{border-top:0}.ovf-pp .pl.two>div:nth-child(-n+6){border-right:1px solid rgba(192,132,252,.2)}',
       '.ovf-pp .none{padding:5px 8px;color:#b3a6d0}',
       // a narrow window gives the room back to the chat: first the faces go, then the small sizes of before
-      '@container (max-width:385px){.ovf-pp .p3 .pf{display:none}.ovf-pp .p3>div{height:36px;font-size:14px}.ovf-pp .pt small{font-size:11px;margin-right:3px}.ovf-pp .pt b{font-size:15px}}',
-      '@container (max-width:330px){.ovf-pp .pt{height:26px}.ovf-pp .pt small{display:none}.ovf-pp .pt b{font-size:13.5px}.ovf-pp .p3 small{display:none}.ovf-pp .p3>div{height:26px;font-size:13px}.ovf-pp .p3 .pr{font-size:12.5px;line-height:18px;min-width:32px}.ovf-pp .pl>div{grid-template-columns:32px minmax(0,1fr) 26px 24px 36px;font-size:13px;height:21px}.ovf-pp .pl .sb{display:none}}'
+      '@container (max-width:420px){.ovf-pp .p3 .pf{display:none}.ovf-pp .p3>div{height:42px;font-size:14.5px}.ovf-pp .pt small{font-size:11px;margin-right:3px}.ovf-pp .pt b{font-size:15px}}',
+      '@container (max-width:330px){.ovf-pp .pt{height:26px}.ovf-pp .pt small{display:none}.ovf-pp .pt b{font-size:13.5px}.ovf-pp .p3 small{display:none}.ovf-pp .p3>div{height:26px;font-size:13px}.ovf-pp .p3 .nm{flex-direction:row;align-items:center;gap:4px}.ovf-pp .p3 .nm>span{flex:1;order:1}.ovf-pp .p3 .nm .t{order:2}.ovf-pp .p3 .pr{font-size:12.5px;line-height:18px;min-width:32px}.ovf-pp .pl>div{grid-template-columns:32px minmax(0,1fr) 26px 24px 36px;font-size:13px;height:21px}.ovf-pp .pl .sb{display:none}}'
     ].join('');
     document.head.appendChild(n);
   }
@@ -81,11 +81,11 @@
       + '<div class="pbar"><s style="width:' + (pEarly ? 50 : Math.max(0, Math.min(100, ps))) + '%"></s></div>';
     if (!s.open) {
       var top = [];
-      if (!early) top = sorted.slice(0, 3).map(function (p, i) { return '<div>' + face(p) + '<div class="nm"><small>' + (i + 1) + '위</small><span>' + esc(nm(p)) + '</span></div>' + chip(p.rating) + '</div>'; });
+      if (!early) top = sorted.slice(0, 3).map(function (p, i) { return '<div>' + face(p) + '<div class="nm"><div class="t"><small>' + (i + 1) + '위</small>' + chip(p.rating) + '</div><span>' + esc(nm(p)) + '</span></div></div>'; });
       else {
         var used = {}, best = function (k, min1) { var c = ours.filter(function (p) { return p._sq && !used[p.name] && num(p._sq[k]) >= min1; }).sort(function (a, b) { return p2(b._sq[k]) - p2(a._sq[k]); })[0]; if (c) used[c.name] = 1; return c; };
         var p2 = function (v) { return num(v) || 0; };
-        [['goals', '시즌 골', 1, 0], ['assists', '시즌 도움', 1, 0], ['rating', '시즌 평점', 0.1, 2]].forEach(function (r) { var c = best(r[0], r[2]); if (c) top.push('<div>' + face(c) + '<div class="nm"><small>' + r[1] + '</small><span>' + esc(nm(c)) + '</span></div><b class="pr n">' + (r[3] ? (+c._sq[r[0]]).toFixed(2) : Math.round(+c._sq[r[0]])) + '</b></div>'); });
+        [['goals', '시즌 골', 1, 0], ['assists', '시즌 도움', 1, 0], ['rating', '시즌 평점', 0.1, 2]].forEach(function (r) { var c = best(r[0], r[2]); if (c) top.push('<div>' + face(c) + '<div class="nm"><div class="t"><small>' + r[1] + '</small><b class="pr n">' + (r[3] ? (+c._sq[r[0]]).toFixed(2) : Math.round(+c._sq[r[0]])) + '</b></div><span>' + esc(nm(c)) + '</span></div></div>'); });
       }
       if (top.length) h += '<div class="p3">' + top.join('') + '</div>';
       return h;

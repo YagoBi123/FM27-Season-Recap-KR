@@ -13,7 +13,7 @@ const men = [man("K O'Neill", 'CM', 5, 7.2, 79), man('A Brown', 'ST', 9, 8.1, 77
 const m = { min: 63, hMen: men, aMen: [man('Them One', 'GK', 0, 6.8, 90)], hStats: { TotalPossession: 58, TotalShots: 9, ShotsOnTarget: 4, ExpectedGoals: 1.31 }, aStats: { TotalPossession: 42, TotalShots: 4, ShotsOnTarget: 1, ExpectedGoals: 0.42 } };
 let all = true; const ok = (id, pass, msg) => { console.log((pass ? '✅ ' : '❌ ') + id + ' · ' + msg); all = all && pass; };
 store['yagobi.fanchat'] = '{}'; ok('P1', P.on() === false, '기본은 꺼짐'); store['yagobi.fanchat'] = '{"pp":true}'; ok('P2', P.on() === true, '설정을 켜면 켜짐');
-let h = P._html(m, {}, true); ok('P3', /58<\/u>:42/.test(h) && /9<\/u>:4/.test(h) && /1\.31<\/u>:0\.42/.test(h) && txt(h).indexOf('1위|Brown|8.1|2위|Araki|7.8|3위|Agba|7.6') >= 0 && /⚠1/.test(h), '접힘: 팀 기록 한 줄 · 오늘 1~3위 · 알림 수');
+let h = P._html(m, {}, true); ok('P3', /58<\/u>:42/.test(h) && /9<\/u>:4/.test(h) && /1\.31<\/u>:0\.42/.test(h) && txt(h).indexOf('1위|8.1|Brown|2위|7.8|Araki|3위|7.6|Agba') >= 0 && /⚠1/.test(h), '접힘: 팀 기록 한 줄 · 오늘 1~3위 · 알림 수');
 store['yagobi.chatpp'] = '{"open":true}'; h = P._html(m, {}, true);
 const names = (h.match(/<span>[^<]+<\/span>/g) || []).map(s => s.replace(/<[^>]+>/g, ''));
 ok('P4', names.join(',') === "Hermansen,Crama,Morita,Araki,설영우,O&#39;Neill,김민수,Agba,&lt;b&gt;Adams,Doumbia,Brown", '펼침: 포지션 순서 (골키퍼, 수비, 미드필드, 공격) · 나간 선수 없음 · 이름 기호 한 번만 ' + names.join(','));
@@ -22,7 +22,7 @@ store['yagobi.chatpp'] = '{"open":true,"rt":true}'; h = P._html(m, {}, true); ok
 store['yagobi.chatpp'] = '{"open":true,"them":true}'; h = P._html(m, {}, true); ok('P7', /Them One|One/.test(h) && !/Hermansen/.test(h), '상대로 바꾸기');
 store['yagobi.chatpp'] = '{}'; const sq = { "K O'Neill": { goals: 7, assists: 9, rating: 7.31 }, 'A Brown': { goals: 12, assists: 9, rating: 7.1 }, 'Y Araki': { goals: 0, assists: 3, rating: 7.42 } };
 const e = Object.assign({}, m, { min: 1, hStats: { TotalPossession: 100, TotalShots: 0, ExpectedGoals: 0 }, aStats: { TotalPossession: 0, TotalShots: 0, ExpectedGoals: 0 }, hMen: men.map(p => Object.assign({}, p, { rating: 6.7, goals: 0, _sq: sq[p.name] || null })) });
-h = P._html(e, {}, true); ok('P8', !/100<\/u>/.test(h) && /점유율<\/small><b>–/.test(h) && /xG<\/small><b>–/.test(h) && /width:50%/.test(h) && !/1위/.test(h) && txt(h).indexOf("시즌 골|Brown|12|시즌 도움|O&#39;Neill|9|시즌 평점|Araki|7.42") >= 0, '1분: 점유율과 xG는 –, 막대 반반, 오늘 순위 대신 시즌 최다 골·도움·평점 (같은 선수 두 번 없음) ' + txt(h).slice(-90));
+h = P._html(e, {}, true); ok('P8', !/100<\/u>/.test(h) && /점유율<\/small><b>–/.test(h) && /xG<\/small><b>–/.test(h) && /width:50%/.test(h) && !/1위/.test(h) && txt(h).indexOf("시즌 골|12|Brown|시즌 도움|9|O&#39;Neill|시즌 평점|7.42|Araki") >= 0, '1분: 점유율과 xG는 –, 막대 반반, 오늘 순위 대신 시즌 최다 골·도움·평점 (같은 선수 두 번 없음) ' + txt(h).slice(-90));
 const e2 = Object.assign({}, m, { min: 12, hMen: men.map(p => Object.assign({}, p, { rating: 6.7, goals: 0 })) }); ok('P8b', !/1위/.test(P._html(e2, {}, true)), '10분이 지나도 평점이 다 같으면 오늘 순위 없음');
 const e3 = Object.assign({}, m, { min: 4 }); ok('P8c', /1위/.test(P._html(e3, {}, true)) && /점유율<\/small><b>–/.test(P._html(e3, {}, true)), '10분 전이라도 골이 있으면 오늘 순위는 바로');
 // the separate board in FM stands down while the strip shows: the strip beats, the poll carries the word, the core reads it (text pins; the real thing is a PC check)

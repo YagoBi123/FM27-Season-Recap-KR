@@ -29,6 +29,16 @@
   // tk-fade-v1 (jacob's photo 12-22 21:30: the last gift chip 'skydohyun5 Kris' cut hard before 오늘): over FM the strip cannot be scrolled, so a
   // chip that does not fit fades out over its last 34 px instead of ending in half a word
   '#ovFan .ov-fan.ygcast .fc-tks{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent calc(100% - 2px))!important;mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent calc(100% - 2px))!important}',
+  // top-big-v1 (jacob 12-22 22:05 "너무작궁", his second word on it; a 455 px window): everything above the chat lines was 10 to 12 px beside
+  // 16 px chat lines. The head, the gift strip, the pinned poll and the badges come up to the size of the lines. To pay for it the head
+  // drops what is said elsewhere: the words '팬 채팅' always, the worn title under 560 px, the speed meter under 430 px.
+  '#ovFan .ov-fan.ygcast .ovf-h{font-size:14.5px!important;min-height:34px;gap:7px!important}#ovFan .ov-fan.ygcast .ovf-h>b{display:none!important}',
+  '#ovFan .ov-fan.ygcast .ovf-h .cc-live{font-size:13px!important}#ovFan .ov-fan.ygcast .ovf-h .cc-mt{transform:scale(1.2);margin:0 3px}#ovFan .ov-fan.ygcast .ovf-h>span:not([class]){font-size:15px!important;font-weight:800}#ovFan .ov-fan.ygcast .ovf-h>em{font-size:14px!important;font-style:normal}',
+  '#ovFan .ov-fan.ygcast .ovf-h .cc-rx u{width:30px;height:24px;line-height:22px;font-size:14px;border-radius:12px}',
+  '@container ygc (max-width:560px){#ovFan .ov-fan.ygcast .ovf-h>.ovf-std,#ovFan .ov-fan.ygcast .ovf-h>.ovf-ttl{display:none!important}}@container ygc (max-width:430px){#ovFan .ov-fan.ygcast .ovf-h .cc-mt{display:none!important}}@container ygc (max-width:340px){#ovFan .ov-fan.ygcast .ovf-h>em{display:none!important}}',
+  '#ovFan .ov-fan.ygcast .fc-tks button.fc-tk{min-height:29px;font-size:13.5px!important;padding:2px 10px 2px 4px}#ovFan .ov-fan.ygcast .fc-tks button.fc-tk>i{width:21px;height:21px;font-size:12.5px}#ovFan .ov-fan.ygcast .fc-tks button.fc-tk>span{font-size:13.5px!important}#ovFan .ov-fan.ygcast .fc-tksum{font-size:14px!important;font-weight:800}',
+  '#ovFan .ov-fan.ygcast .ovf-px .fc-m.sys{font-size:15px!important;line-height:1.35}',
+  '#ovFan .ov-fan.ygcast .fc-mo{font-size:13px!important;line-height:19px}#ovFan .ov-fan.ygcast .fc-bd{font-size:12.5px!important}#ovFan .ov-fan.ygcast .cc-bd{font-size:12.5px!important}',
   'html body #ovRoot #ovFan .ov-fan.ygcast::before{opacity:.05!important}',
     // our goal: one coloured row in the list; while it is fresh the same row stands as a banner in the pinned slot above the lines
     '.fc-m.sys.cc-g{position:relative;overflow:hidden;text-align:left!important;padding:3px 12px!important;margin:3px 0!important;border-radius:6px!important;color:#fff!important;background:linear-gradient(100deg,var(--yg-cast,#13893f),color-mix(in srgb,var(--yg-cast,#13893f) 55%,#000) 62%,#16121c)!important}',
