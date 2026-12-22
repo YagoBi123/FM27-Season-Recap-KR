@@ -419,7 +419,7 @@ function art(k){var A = Y.d8art;return A && A[k]? A[k]:'';}
   }
 
   function subsSlot(d, m, mineHome) {
-    if (!m || !m.live || m.done) return '';
+    if (!m || !m.live || m.done || /^\s*full\s*-?\s*time\s*$/i.test(String(m.period || ''))) return '';   // no subs after the whistle
     var C = sbCtx(d, m, mineHome); if (!C.on.length) return '';
     var tired = 0, known = 0, booked = 0;
     C.on.forEach(function (p) {

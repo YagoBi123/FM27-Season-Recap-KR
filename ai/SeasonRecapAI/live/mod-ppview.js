@@ -84,7 +84,7 @@ var css4 = `
     .stm {width:55px;gap:5px;font-size:12px;font-weight:700;color:#e1e6f1;justify-content:flex-end}
     .meter {width:32px;height:4px;display:block;background:#383e4a;border-radius:2px;overflow:hidden}
     .row .kit {width:46px;margin-right:6px;font-size:11.5px;letter-spacing:-.2px;border:0;border-radius:5px;background:#252c35;color:#b8c2cc}
-    .fc {width:24px;height:24px;border-radius:50%;border:2px solid var(--claret);background:#3a434e;overflow:hidden;flex:none;margin-right:7px}
+    .fc {width:24px;height:24px;border-radius:50%;border:2px solid var(--claret);background:#3a434e url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%238a96a3'%3E%3Ccircle cx='12' cy='9.5' r='4.2'/%3E%3Cpath d='M3.5 24c.4-5.6 3.8-8.6 8.5-8.6s8.1 3 8.5 8.6z'/%3E%3C/svg%3E") center/cover;overflow:hidden;flex:none;margin-right:7px}
     .fc img {width:100%;height:100%;object-fit:cover;object-position:50% 20%;display:block}
     .ga{text-align:center;height:22px;line-height:22px;overflow:hidden;color:#64707c;font-size:13px}
     .ga.on{color:#fff}
@@ -219,7 +219,7 @@ var css4 = `
       .entry:nth-child(even) .row {background:var(--yg-alt)}
       .entry.expanded .row,.entry .row:enabled:hover:not(.scored) {background:var(--yg-inset);box-shadow:inset 3px 0 var(--yg-key)}
       .row .kit,.row .stm {background:none}
-      .fc {background:var(--yg-track);border-color:var(--yg-rule)}
+      .fc {background-color:var(--yg-track);border-color:var(--yg-rule)}
       .row .stm,.name small strong,.bench-names strong,.ticker em,.detail b,.bench-summary b {color:var(--yg-ink)}
       .row .stm circle:first-child {stroke:var(--yg-track)}
       .row .stm circle[stroke="#2fae5a"] {stroke:var(--yg-good)}
@@ -875,8 +875,8 @@ visible(el, on);
     });
     txt(q('.us'), us); txt(q('.away'), them);
     txt(q('.score strong'), num4(m.hs) != null && num4(m.as) != null ? [home ? sc.hs : sc.as, home ? sc.as : sc.hs].join(' – ') : '·');
-    var time = m.done ? '종료' : /HalfTime/i.test(m.period) ? 'HT' : model.minute != null ? model.minute + '′' : '';
-    txt(q('.live span'), time); visible(q('.live'), time); visible(q('.live i'), m.live && !m.done);
+    var over = m.done || /^\s*full\s*-?\s*time\s*$/i.test(String(m.period || '')), time = over ? '종료' : /HalfTime/i.test(m.period) ? 'HT' : model.minute != null ? model.minute + '′' : '';
+    txt(q('.live span'), time); visible(q('.live'), time); visible(q('.live i'), m.live && !over);
     var field = v.tab === 2, bench = v.tab === 3, tools = v.tools;
     var playing = model.list.filter(function (x) { return !x.off; });
     var offCount = model.list.length - playing.length, off = q('[data-act=off]');

@@ -111,13 +111,13 @@
     if (per !== 'mom' && chance(.32)) {
       var team = per === 'rival' ? ctx.os : ctx.cs;
       var nick = (/^(stat|tac|fmer)$/.test(per) ? rnd(['패스노트','슈팅일지','전술수첩','기록석']) :
-        team && team.length <= 6 && chance(.6) ? team + rnd(['머플러','시즌권','응원석','원정길']) :
+        team && (per === 'rival' || team.length <= 6 && chance(.6)) ? team + rnd(['머플러','시즌권','응원석','원정길']) :
         rnd(['코너플래그','터치라인옆','하프타임산책','낡은유니폼','골대뒤편','주말원정','축구보는밤','막차타는팬']));
       if (!used[nick]) { used[nick] = 1; return nick; }
     }
     do {
       var c = ctx.cs, o = ctx.os, r = Math.random();
-      if (per === 'rival' && r < 0.6) n = rnd([o + '찐팬', o + '원정대', o + '팬' + rint(1, 99), 'go_' + rnd(ROM), o + '최고', '원정석' + rint(1, 30) + '열', o + '만세']);
+      if (per === 'rival') n = rnd([o + '찐팬', o + '원정대', o + '팬' + rint(1, 99), 'go_' + rnd(ROM), o + '최고', '원정석' + rint(1, 30) + '열', o + '만세']);
       else if (per === 'mom') n = ctx.momOf ? last(ctx.momOf) + rnd(['엄마', '누나', '맘', '이모']) + (chance(0.5) ? rint(1, 9) : '') : romId();
       else if (per === 'old' && r < 0.5) n = rnd([ctx.y0 + '부터' + c, c + '할배', '그시절' + c, c + '원년']) + (chance(0.3) ? rint(1, 9) : '');
       else if (per === 'jjin' && r < 0.3) n = rnd([c + '바라기', c + '평생', '오늘도' + c, c + '사랑', c + '의심장', c + '팬']) + rint(1, 99);
@@ -2872,7 +2872,7 @@
     + '.fc-live{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:900;color:#fff;background:var(--uic1_13_2, #e5484d);border-radius:5px;padding:1px 7px;letter-spacing:.04em}.fc-live u{width:6px;height:6px;border-radius:50%;background:#fff;animation:pulse 1.2s infinite}'
     + '.fc-ttl{font-size:13.5px;font-weight:800;white-space:nowrap}.fc-vw{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}.fc-pl.hi{color:var(--uic5_15_1, #58c98b)}.fc-pl.lo{color:var(--uic1_15_1, #ff8a7a)}'
     + '.fc-md{flex:1;min-width:70px;position:relative;height:18px;border-radius:9px;background:var(--soft);overflow:hidden}.fc-md i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--uic1_13_2, #e5604f),var(--uic3_16_1, #f0b23c) 45%,var(--uic5_14_1, #3fbf7f));opacity:.55;transition:width .8s}.fc-md em{position:relative;display:block;text-align:center;font-style:normal;font-size:11px;font-weight:800;line-height:18px}'
-    + '.fc-gear{border:0;background:none;color:var(--muted);font-size:15px;padding:0 2px}.fc-gear:hover{color:var(--ink)}'
+    + '.fc-gear{border:0;background:none;color:var(--muted);font-size:15px;padding:0 2px}.fc-gear:hover{color:var(--ink)}.card.fc .fc-hd{position:relative;padding-right:36px}.card.fc .fc-hd>.fc-gear{position:absolute;right:10px;top:8px}.card.fc .fc-md{min-width:104px}'
     + '.fc-tabs{display:flex;gap:2px;padding:6px 10px 0;border-bottom:1px solid var(--hair)}.fc-tabs button{border:0;background:none;color:var(--muted);font-size:12.5px;font-weight:700;padding:5px 10px 6px;border-bottom:2px solid transparent}.fc-tabs button.on{color:var(--ink);border-color:var(--acc)}.fc-tabs small{font-size:10.5px;background:rgba(var(--acc-rgb),.25);border-radius:8px;padding:0 5px;margin-left:2px}'
     + '.fc-body{height:var(--fcfit,420px);overflow:hidden;position:relative}.fc-rows{display:flex;flex-direction:column;gap:3px;will-change:transform}.fc-m.fcnew{animation:fcFade .3s ease-out}@keyframes fcFade{from{opacity:0}to{opacity:1}}.fc-list{height:100%;display:flex;flex-direction:column-reverse;padding:8px 12px;overflow-y:auto;scrollbar-width:thin;-webkit-mask-image:linear-gradient(to bottom,transparent,#000 40px)}'
     + '.fc-m{font-size:13px;line-height:1.45;word-break:break-word;animation:fcIn .25s ease-out}.fc-m.fcs{animation:none}.fc-m .fc-n{color:var(--nc);font-weight:800;margin-right:2px;cursor:default}.fc-m.muted .fc-t{text-decoration:line-through;opacity:.45}'

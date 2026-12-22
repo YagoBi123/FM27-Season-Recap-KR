@@ -1815,3 +1815,10 @@ body.v6 #view-records>.rc-fold>:nth-child(2){margin-top:0!important}
 /* cc-chip-quiet-v1 (jacob PC 12-22: the folded 비서 chip sat on the boxes under 베스트 11): folded = smaller and see-through until the mouse is on it, in every room; the home keeps a strip free at its end */
 #toasts .toast.cc-chip:not(:hover,:focus-within){opacity:.5;transform:scale(.82);transform-origin:right bottom;transition:opacity .15s,transform .15s;box-shadow:none}
 #view-now.ha-on.ha-on{padding-bottom:44px}
+#view-now .card.ha-out{content-visibility:auto;contain-intrinsic-size:auto 600px}
+
+/* audit2: a live score never breaks after its hyphen */
+.gm-race .gr-lv { white-space: nowrap; gap: 3px; }
+/* audit2: the 비서 line keeps clear of ✕ and takes a second row instead of being cut */
+body.v6:not(.hts-on) #sbSlim .sbh-co { height: auto; min-height: 38px; padding-right: 42px !important; }
+body.v6:not(.hts-on) #sbSlim .sbh-co > span { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: keep-all; }

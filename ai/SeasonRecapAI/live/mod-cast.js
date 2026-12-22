@@ -22,15 +22,15 @@
     + '.cst-ev .b{position:absolute;left:0;right:0;top:25px;height:6px;border-radius:3px;background:rgba(255,255,255,.09)}'
     + '.cst-ev .b i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:linear-gradient(90deg,color-mix(in srgb,var(--g) 70%,#000),var(--g));box-shadow:0 0 10px color-mix(in srgb,var(--g) 55%,transparent)}'
     + '.cst-ev s{position:absolute;top:33px;font-size:11px;color:var(--muted,#8a8a8a);text-decoration:none;transform:translateX(-50%)}'
-    + '.cst-ev .e{position:absolute;top:0;transform:translateX(-50%);height:21px;padding:0 8px;border-radius:11px;font-size:12px;font-weight:800;line-height:21px;white-space:nowrap;color:#fff;max-width:150px;overflow:hidden;text-overflow:ellipsis}'
-    + '.cst-ev .e.us{background:var(--us)}.cst-ev .e.op{background:#4c6384}.cst-ev .e.y{background:#3a3320;color:#ffd24a;box-shadow:inset 0 0 0 1px #6b5a1a}.cst-ev .e.r{background:#7a1f1f}.cst-ev .e.lo{top:auto;bottom:-2px;z-index:1}'
+    + '.cst-ev .e{position:absolute;top:0;transform:translateX(-50%);height:21px;padding:0 8px;border-radius:11px;font-size:12px;font-weight:800;line-height:21px;white-space:nowrap;color:#fff;max-width:200px;overflow:hidden;text-overflow:ellipsis}'
+    + '.cst-ev .e.us{background:var(--us)}.cst-ev .e.op{background:#4c6384}.cst-ev .e.y{background:#3a3320;color:#ffd24a;box-shadow:inset 0 0 0 1px #6b5a1a}.cst-ev .e.r{background:#7a1f1f}.cst-ev.two{height:62px}.cst-ev.two .b{top:45px}.cst-ev.two s{top:53px}.cst-ev .e.lo{top:22px}.cst-ev .e.mi{padding:0 5px}.cst-ev .ht{color:var(--ink,#ddd)}'
     /* strip */
     + '.cst-strip{display:grid;grid-template-columns:repeat(6,1fr);border-radius:10px;border:1px solid var(--line,#303030);background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.01));overflow:hidden}'
     + '.cst-strip>div{padding:5px 16px 9px;border-right:1px solid var(--line,#303030);min-width:0}.cst-strip>div:last-child{border-right:0}'
     + '.cst-strip .n{display:flex;justify-content:space-between;align-items:center;height:38px;gap:6px}'
     + '.cst-strip .n b{font-size:28px;font-weight:900;letter-spacing:-.8px;color:#8f8f8f;font-variant-numeric:tabular-nums}.cst-strip .n b.w{color:var(--ink,#f0f0f0)}.cst-strip .n b.w.u{color:color-mix(in srgb,var(--us) 70%,#fff)}.cst-strip .n b.w.o{color:var(--op2)}'
     + '.cst-strip label{font-size:13px;font-weight:700;color:var(--muted,#c0c0c0);text-align:center;white-space:nowrap}.cst-strip label em{font-style:normal;color:var(--g);margin-right:4px}'
-    + '.cst-duo{display:flex;height:7px;gap:3px;margin-top:4px}.cst-duo i{display:block;border-radius:2px;min-width:3px}.cst-duo .l{background:linear-gradient(90deg,#5d7799,#a9c0df)}.cst-duo .r{background:linear-gradient(90deg,#5d7799,#a9c0df)}.cst-duo .me{background:linear-gradient(90deg,color-mix(in srgb,var(--us) 65%,#fff),var(--us));box-shadow:0 0 9px color-mix(in srgb,var(--us) 50%,transparent)}'
+    + '.cst-duo{display:flex;height:7px;gap:3px;margin-top:4px}.cst-duo i{display:block;border-radius:2px;min-width:3px}.cst-duo.z i{background:rgba(255,255,255,.1)!important;box-shadow:none!important}.cst-duo .l{background:linear-gradient(90deg,#5d7799,#a9c0df)}.cst-duo .r{background:linear-gradient(90deg,#5d7799,#a9c0df)}.cst-duo .me{background:linear-gradient(90deg,color-mix(in srgb,var(--us) 65%,#fff),var(--us));box-shadow:0 0 9px color-mix(in srgb,var(--us) 50%,transparent)}'
     /* columns */
     + '.cst-g{display:grid;grid-template-columns:minmax(0,760fr) minmax(0,730fr) minmax(0,620fr);gap:12px;align-items:start}'
     + '.cst-col{display:grid;gap:12px;min-width:0}'
@@ -69,7 +69,7 @@
     + '.cst-y{display:inline-block;width:9px;height:13px;border-radius:2px;background:#ffd24a;vertical-align:-1px;margin-left:5px}.cst-y.rd{background:#e0594b}'
     + '.cst-tag{display:inline-block;height:19px;line-height:19px;padding:0 6px;border-radius:4px;font-size:11px;font-weight:900;background:#e0594b;color:#fff;margin-left:6px;vertical-align:1px}'
     + '.cst-sub{margin:8px 12px 10px;border-radius:8px;border:1px solid #5a2a24;background:linear-gradient(180deg,rgba(224,89,75,.15),rgba(224,89,75,.03));padding:6px 10px 8px}'
-    + '.cst-sub h4{margin:0 0 4px!important;font-size:13.5px!important}.cst-sub .mtc-subl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px 8px}.cst-sub .mtc-subl>.msl{margin:0}.cst-sub .mtc-subl>.msl:only-child{grid-column:1/-1}.cst-sub.calm{border-color:var(--line,#303030);background:rgba(255,255,255,.025);font-size:13.5px;color:var(--muted,#b4b4b4);padding:9px 12px}'
+    + '.cst-sub h4{margin:0 0 4px!important;font-size:13.5px!important;display:flex;align-items:baseline;gap:8px}.cst-sub h4 small{font-size:12px;font-weight:600;color:var(--muted,#b4b4b4)}.cst-sub .msl-rule{grid-column:1/-1;padding:0 0 1px}.cst .mfl-cap{display:none}.cst .mfl-plot .now.late em{left:auto;right:5px}.cst-sub .mtc-subl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px 8px}.cst-sub .mtc-subl>.msl{margin:0}.cst-sub .mtc-subl>.msl:only-child{grid-column:1/-1}.cst-sub.calm{border-color:var(--line,#303030);background:rgba(255,255,255,.025);font-size:13.5px;color:var(--muted,#b4b4b4);padding:9px 12px}'
     /* middle */
     + '.cst-flow{padding:8px 12px 6px;min-width:0}.cst-flow>h4{display:none}.cst-two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cst-two>div+div{border-left:1px solid var(--line,#303030)}'
     + '.cst-tl{padding:2px 12px 6px;max-height:190px;overflow:auto}'
@@ -119,7 +119,8 @@
     + '.cft details{margin:0 14px 10px}.cft details>summary{cursor:pointer;font-size:13.5px;font-weight:700;color:var(--muted,#b4b4b4);padding:4px 0}'
     + '.cft-more{display:flex;gap:10px;flex-wrap:wrap;padding:12px 14px}.cft-more>*{flex:1 1 150px}'
     + '.cft .cst-col>*{grid-column:auto!important;grid-row:auto!important;min-width:0;margin:0!important}.cft .cr-plan{margin:0}.cft .cr-plan>h5{display:none}.cft .cr-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}'
-    + '.gx-cft .gmd-sb .mtc-meta,.gx-cft .gmd-sb .gmd-lastc,.gx-cft .gmd-sb .sbh-tl,.gx-cft .gmd-sb .sbh-st{display:none!important}.cft .cst-card>details{margin:0 14px 10px}.cft-pit>*{margin-left:auto!important;margin-right:auto!important}'
+    + '.gx-cft .gmd-sb .mtc-meta,.gx-cft .gmd-sb .gmd-lastc,.gx-cft .gmd-sb .sbh-tl,.gx-cft .gmd-sb .sbh-st{display:none!important}.cft .cst-card>details{margin:0 14px 10px}.cft-pit>*{margin-left:auto!important;margin-right:auto!important}.cft-pit .mtc-pitch{margin-left:auto;margin-right:auto}.gx-cft .gmd-sb .sbfm-top{margin-bottom:12px}.gx-cft .gmd-sb .gm-lasth{margin-top:4px}.cft-two>div{align-content:start}.cft-gr .g.g-B{background:linear-gradient(180deg,#4fc58d,#2fae72)}.cft-gr .g.g-C{background:linear-gradient(180deg,#a9c0df,#7f9bc0)}.cft-gr .g.g-D,.cft-gr .g.g-F{background:linear-gradient(180deg,#e0705f,#b8412f);color:#fff}.cft .cst-row.f.nd{grid-template-columns:50px minmax(90px,1fr) minmax(0,1.2fr) 44px}'
+    + '@media (min-width:1101px) and (max-width:1700px){.cft .cst-g>.cst-col:nth-child(3)>.s642{grid-row:span 3!important}}'
     + '@media (max-width:1700px){.cft .cst-g{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cft .cst-g>.cst-col:nth-child(3){grid-column:1/-1;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}'
     + '@media (max-width:1100px){.cft .cst-g,.cft .cst-g>.cst-col:nth-child(3){grid-template-columns:minmax(0,1fr)}.cft-two{grid-template-columns:1fr}}';
   function css() { if (document.getElementById('cst-css')) return; var s = document.createElement('style'); s.id = 'cst-css'; s.textContent = CSS; document.head.appendChild(s); }
@@ -171,20 +172,21 @@
 
   // ---- pieces ----
   function evLine(P) {
-    var min = Math.max(0, Math.min(P.min || 0, 96)), W = 96, x = function (t) { return Math.max(2, Math.min(98, t / W * 100)); }, used = [];
+    var min = Math.max(0, Math.min(P.min || 0, 96)), W = 96, x = function (t) { return Math.max(2, Math.min(98, t / W * 100)); }, lane = [-9, -9], two = false, px1 = 100 / Math.max(700, Math.min(1900, (window.innerWidth || 1600) - 330));   // ev-lane-v1: two rows above the bar; a chip with no room in either keeps only its sign (name in the tooltip)
     var E = (P.L.ev || []).filter(function (e) { return e && e.t != null && !isNaN(e.t) && /^(goal|red|yellow)$/.test(e.k || ''); }).sort(function (a, b) { return a.t - b.t; }).slice(-12);
     var h = E.map(function (e) {
-      var us = !!e.home === !!P.mh, px = x(+e.t), lo = used.some(function (u) { return Math.abs(u - px) < 8; }); used.push(px);
+      var us = !!e.home === !!P.mh, px = x(+e.t), nm = last(e.who || ''), hw = Math.min(200, (/[가-힣]/.test(nm) ? 13 : 7.6) * nm.length + (e.k === 'goal' ? 58 : 34)) / 2 * px1, i = px - hw > lane[0] ? 0 : px - hw > lane[1] ? 1 : -1, mini = i < 0;
+      if (mini) { hw = 12 * px1; i = px - hw > lane[0] ? 0 : px - hw > lane[1] ? 1 : lane[0] <= lane[1] ? 0 : 1; px = Math.min(98.5, Math.max(px, lane[i] + hw)); } px = Math.max(hw, Math.min(100 - hw, px)); lane[i] = px + hw + 4 * px1; var lo = i === 1; if (lo) two = true;
       var cls = e.k === 'goal' ? (us ? 'us' : 'op') : e.k === 'red' ? 'r' : 'y', ic = e.k === 'goal' ? '⚽ ' : '■ ';
-      return '<span class="e ' + cls + (lo ? ' lo' : '') + '" style="left:' + px.toFixed(1) + '%" title="' + esc((e.who || '') + ' ' + Math.round(e.t) + "'" + (e.ast ? ' · 도움 ' + e.ast : '')) + '">' + ic + esc(last(e.who || '')) + (e.k === 'goal' ? ' ' + Math.round(e.t) + "'" : '') + '</span>';
+      return '<span class="e ' + cls + (lo ? ' lo' : '') + (mini ? ' mi' : '') + '" style="left:' + px.toFixed(1) + '%" title="' + esc((e.who || '') + ' ' + Math.round(e.t) + "'" + (e.ast ? ' · 도움 ' + e.ast : '')) + '">' + (mini ? ic.trim() : ic + (e.k === 'goal' ? Math.round(e.t) + "' " : '') + esc(nm)) + '</span>';
     }).join('');
-    return '<div class="cst-ev"><div class="b"><i style="width:' + (min / W * 100).toFixed(1) + '%"></i></div>' + h
+    return '<div class="cst-ev' + (two ? ' two' : '') + '"><div class="b"><i style="width:' + (min / W * 100).toFixed(1) + '%"></i></div>' + h
       + [0, 15, 30, 45, 60, 75, 90].map(function (t) { return '<s style="left:' + (t / W * 100).toFixed(1) + '%">' + (t === 45 ? 'HT' : t + "'") + '</s>'; }).join('') + '</div>';
   }
   function duo(a, b, meRight, lbl, fmt, pre) {
     var t = (a || 0) + (b || 0), fa = t > 0 ? (a || 0) / t : .5, eq = a === b, lw = a > b, rw = b > a;
     return '<div><div class="n"><b class="' + (eq || lw ? 'w ' : '') + (meRight ? 'o' : 'u') + '">' + fmt(a) + '</b><label>' + (pre ? '<em>' + pre + '</em>' : '') + lbl + '</label><b class="' + (eq || rw ? 'w ' : '') + (meRight ? 'u' : 'o') + '">' + fmt(b) + '</b></div>'
-      + '<div class="cst-duo"><i class="l' + (meRight ? '' : ' me') + '" style="flex:' + fa.toFixed(3) + '"></i><i class="r' + (meRight ? ' me' : '') + '" style="flex:' + (1 - fa).toFixed(3) + '"></i></div></div>';
+      + '<div class="cst-duo' + (t > 0 ? '' : ' z') + '"><i class="l' + (meRight ? '' : ' me') + '" style="flex:' + fa.toFixed(3) + '"></i><i class="r' + (meRight ? ' me' : '') + '" style="flex:' + (1 - fa).toFixed(3) + '"></i></div></div>';
   }
   function strip(P, early, O) {
     var meR = !P.mh, tiles = '', int = function (v) { return v == null ? '–' : String(Math.round(v)); }, pc = function (v) { return v == null ? '–' : Math.round(v) + '%'; }, x2 = function (v) { return v == null ? '–' : (+v).toFixed(2); };
@@ -256,6 +258,7 @@
     var m = P.m, opp = P.mh ? m.away : m.home, me = tableRow(P, true), th = tableRow(P, false), c = [];
     var nx = (P.d.next || []).filter(function (x) { return x && x.opp && (x.opp === opp || String(opp).indexOf(x.opp) === 0 || String(x.opp).indexOf(opp) === 0); })[0], mt = nx && nx.meetings && nx.meetings[0];
     if (mt) c.push('<div><label>직전 맞대결</label><b>' + (mt.gf | 0) + '<i>–</i>' + (mt.ga | 0) + ' ' + (mt.res === 'W' ? '승' : mt.res === 'L' ? '패' : '무') + '</b><small>' + esc(String(mt.date || '').replace(/-/g, '.')) + (mt.home != null ? ' · ' + (mt.home ? '홈' : '원정') : '') + '</small></div>');
+    if (O) try { var p0 = Y.winAt(O.R, 0, 0, 0, 0, 0, null, null); if (p0 && p0.length === 3 && !isNaN(p0[0])) O = { w: p0[0], d: p0[1], l: p0[2], R: O.R }; } catch (e) { }   // pre-odds-v1: before the match means 0-0 at 0', not the odds now
     if (O) c.push('<div><label>경기 전 예상 (우리 : 상대)</label><b><span class="u">' + O.R[0].toFixed(1) + '</span><i>:</i><span class="o">' + O.R[1].toFixed(1) + '</span></b><small>승 ' + Math.round(O.w * 100) + '% · 무 ' + Math.round(O.d * 100) + '% · 패 ' + Math.round(O.l * 100) + '%</small></div>');
     if (th && +th.played > 0) c.push('<div><label>상대 ' + esc(opp || '') + '</label><b>' + (th.pos != null ? th.pos + '위' : '–') + '</b><small>경기당 ' + ((+th.gf || 0) / +th.played).toFixed(1) + '골 · 실점 ' + ((+th.ga || 0) / +th.played).toFixed(1) + (th.form ? ' · ' + esc(String(th.form).slice(-5).replace(/W/g, '승').replace(/D/g, '무').replace(/L/g, '패')) : '') + '</small></div>');
     if (me && +me.played > 0) c.push('<div><label>우리 팀</label><b>' + (me.pos != null ? me.pos + '위' : '–') + ' · ' + (me.points | 0) + '점</b><small>경기당 ' + ((+me.gf || 0) / +me.played).toFixed(1) + '골 · 실점 ' + ((+me.ga || 0) / +me.played).toFixed(1) + (me.form ? ' · ' + esc(String(me.form).slice(-5).replace(/W/g, '승').replace(/D/g, '무').replace(/L/g, '패')) : '') + '</small></div>');
@@ -263,7 +266,7 @@
   }
   function flankL(P, O) {
     if (!O) return '';
-    var w = Math.round(O.w * 100), l = Math.round(O.l * 100), dr = Math.max(0, 100 - w - l);
+    var cap = function (v) { return Math.max(1, Math.min(98, Math.round(v * 100))); }, w = cap(O.w), l = cap(O.l), dr = Math.max(1, 100 - w - l);   // never 100% while the ball is rolling
     return '<div class="cst-fk"><h4>승리 확률</h4><div class="big">' + w + '%<em>우리</em></div><div class="cst-wp"><i class="w" style="flex:' + Math.max(1, w) + '"></i><i class="d" style="flex:' + Math.max(1, dr) + '"></i><i class="l" style="flex:' + Math.max(1, l) + '"></i></div>'
       + '<div class="cst-wpt"><span>승 ' + w + '</span><span class="d">무 ' + dr + '</span><span class="l">패 ' + l + '</span></div><p>점수 · 남은 시간 · xG · 퇴장으로 계산</p></div>';
   }
@@ -286,7 +289,7 @@
       + (P.watch ? '<div class="cst-sub">' + P.watch + '</div>' : '<div class="cst-sub calm">' + (rated.length ? '지금은 바꿀 선수가 없어요 · 체력 72% 이하, 경고, 낮은 평점이면 여기에 떠요' : '평점은 3분쯤부터 나와요 · 지친 선수와 교체 후보는 이 자리에 떠요') + '</div>') + '</div>';
     var tlOn = (P.L.ev || []).length > 0, pre = quiet ? preBox(P, O) : '';
     var c2 = '<div class="cst-card">'
-      + (pre ? '<div class="cst-hd"><b>경기 시작</b><small>흐름 그래프는 몇 분 뒤부터 이 자리에 그려져요</small></div>' + pre
+      + (pre ? '<div class="cst-hd"><b>' + ((P.min || 0) > 8 ? '오늘의 두 팀' : '경기 시작') + '</b><small>흐름 그래프는 ' + ((P.min || 0) > 8 ? '기록이 조금 더 모이면' : '몇 분 뒤부터') + ' 이 자리에 그려져요</small></div>' + pre
         : '<div class="cst-hd"><b>경기 흐름</b><small>위로 솟으면 우리가, 아래로 꺼지면 상대가 몰아친 시간' + (P.xg ? ' · 오른쪽은 누적 xG' : '') + '</small></div><div class="' + (P.xg ? 'cst-two' : '') + '"><div class="cst-flow">' + (P.flow || '') + '</div>'
           + (P.xg ? '<div class="cst-flow">' + P.xg + '</div>' : '') + '</div>')
       + '<div class="cst-hd in"><b>타임라인</b><small>최근 장면이 위</small></div>' + (tlOn ? '<div class="cst-tl mtc-tl">' + (P.tl || '') + '</div>' : '<div class="cst-wait">아직 큰 장면이 없어요. 골, 카드, 교체가 나오면 여기에 쌓여요.</div>')
@@ -312,19 +315,20 @@
     var gone = function (p) { return p._mtOff === true || (p.off != null && !isNaN(p.off)); }, came = function (p) { return !!p._cameOn || (p.on != null && !isNaN(p.on) && +p.on > 0); };
     var L = men.slice().sort(function (a, b) { return (gone(a) ? 1 : 0) - (gone(b) ? 1 : 0) || (b.rating || 0) - (a.rating || 0); });
     var best = men.filter(function (p) { return p.rating != null; }).sort(function (a, b) { return b.rating - a.rating; })[0];
-    var dv = function (p) { if (P.wait) return '<span class="dv eq">받는 중</span>'; var u = U[cn(p.name)], x = p.rating != null && u != null ? p.rating - u : null; return x == null ? '<span class="dv eq">–</span>' : x >= 0.3 ? '<span class="dv up" title="평소 ' + f1(u) + '">▲' + x.toFixed(1) + '</span>' : x <= -0.3 ? '<span class="dv dn" title="평소 ' + f1(u) + '">▼' + (-x).toFixed(1) + '</span>' : '<span class="dv eq" title="평소 ' + f1(u) + '">평소대로</span>'; };
+    var hasU = P.wait || men.some(function (p) { return p.rating != null && U[cn(p.name)] != null; });   // no usual rating for anyone yet → no column of dashes
+    var dv = function (p) { if (!hasU) return ''; if (P.wait) return '<span class="dv eq">받는 중</span>'; var u = U[cn(p.name)], x = p.rating != null && u != null ? p.rating - u : null; return x == null ? '<span class="dv eq">–</span>' : x >= 0.3 ? '<span class="dv up" title="평소 ' + f1(u) + '">▲' + x.toFixed(1) + '</span>' : x <= -0.3 ? '<span class="dv dn" title="평소 ' + f1(u) + '">▼' + (-x).toFixed(1) + '</span>' : '<span class="dv eq" title="평소 ' + f1(u) + '">평소대로</span>'; };
     var mom = '';
     if (best) { var face = ''; try { var q = (d.squad || []).filter(function (x) { return x && cn(x.name) === cn(best.name); })[0] || {}; face = Y.faceHtml ? Y.faceHtml(best.id != null ? best.id : q.id, best.name, 'face') : ''; } catch (e) { face = ''; }
       var bu = U[cn(best.name)], bx = !P.wait && bu != null ? best.rating - bu : null;
       mom = '<div class="cft-mom" data-pid="' + esc(best.name) + '"><div class="ph">' + (face || esc(last(best.name).charAt(0))) + '</div><div class="tx"><span class="tag">우리 팀 오늘의 선수</span><h3>' + esc(last(best.name)) + '</h3><p>' + esc(note(best, 3) || '') + (bx != null && Math.abs(bx) >= 0.3 ? ' · 평소보다 ' + (bx > 0 ? '▲' : '▼') + Math.abs(bx).toFixed(1) : '') + '</p></div><div class="big">' + f1(best.rating) + '</div></div>'; }
-    var rows = L.length ? '<div class="cst-row f th"><span>자리</span><span>선수</span><span>오늘 기록</span><span>평점</span><span>평소 대비</span></div>' + L.map(function (p) {
+    var rows = L.length ? '<div class="cst-row f th' + (hasU ? '' : ' nd') + '"><span>자리</span><span>선수</span><span>오늘 기록</span><span>평점</span>' + (hasU ? '<span>평소 대비</span>' : '') + '</div>' + L.map(function (p) {
       var k = posOf(Q, p);
-      return '<div class="cst-row f' + (gone(p) ? ' out' : '') + '" data-pid="' + esc(p.name) + '"><span class="p">' + esc(posLbl(k) || '') + '</span><b>' + esc(last(p.name)) + (p.red ? ' <i class="cst-c r"></i>' : p.yellow ? ' <i class="cst-c y"></i>' : '') + (came(p) ? '<small class="in">교체</small>' : '') + '</b><em>' + esc(note(p, 2) || (gone(p) ? '교체로 나감' : '')) + '</em><span class="cst-rt ' + rc(p.rating) + '">' + f1(p.rating) + '</span>' + dv(p) + '</div>'; }).join('') : '';
-    var c1 = (mom || rows ? '<div class="cst-card"><div class="cst-hd"><b>오늘의 선수와 평점</b><small>' + (P.wait ? '경기 끝 무렵 기록' : '평소 평점과 비교') + '</small></div>' + mom + rows + '</div>' : '')
-      + (P.top5 || '');
+      return '<div class="cst-row f' + (gone(p) ? ' out' : '') + (hasU ? '' : ' nd') + '" data-pid="' + esc(p.name) + '"><span class="p">' + esc(posLbl(k) || '') + '</span><b>' + esc(last(p.name)) + (p.red ? '<i class="cst-y rd"></i>' : p.yellow ? '<i class="cst-y"></i>' : '') + (came(p) ? '<small class="in">교체</small>' : '') + '</b><em>' + esc(note(p, 2) || (gone(p) ? '교체로 나감' : '')) + '</em><span class="cst-rt ' + rc(p.rating) + '">' + f1(p.rating) + '</span>' + dv(p) + '</div>'; }).join('') : '';
+    var c1 = (mom || rows ? '<div class="cst-card"><div class="cst-hd"><b>오늘의 선수와 평점</b><small>' + (P.wait ? '경기 끝 무렵 기록' : hasU ? '평소 평점과 비교' : '평점 높은 순 · 교체로 나간 선수는 아래') + '</small></div>' + mom + rows + '</div>' : '')
+      + (P.top5 || '') + (P.extra3 || '');   // 평점 해설 sits with the ratings; the third column was twice as long as the others
     // flow · coach · next
     var R = P.R, co = '';
-    if (R && !P.wait) co = '<div class="cst-card"><div class="cst-hd"><b>비서 평가</b><small>결과 · xG · 유효 슈팅 · 평균 평점 (' + esc(R.sc) + '점)</small></div><div class="cft-gr"><div class="g">' + esc(R.grade || '') + '</div><div class="t">' + (P.head || '') + '</div></div>'
+    if (R && !P.wait) co = '<div class="cst-card"><div class="cst-hd"><b>비서 평가</b><small>결과 · xG · 유효 슈팅 · 평균 평점 (' + esc(R.sc) + '점)</small></div><div class="cft-gr"><div class="g g-' + esc(String(R.grade || '').charAt(0)) + '">' + esc(R.grade || '') + '</div><div class="t">' + (P.head || '') + '</div></div>'
       + '<div class="cft-two"><div class="ok"><h5>잘된 것</h5>' + ((P.good || []).length ? P.good.map(function (t) { return '<p>' + t + '</p>'; }).join('') : '<p>눈에 띄게 좋았던 부분은 없어요.</p>') + '</div><div class="fx"><h5>고칠 것</h5>' + ((P.fix || []).length ? P.fix.map(function (t) { return '<p>' + t + '</p>'; }).join('') : '<p>크게 고칠 건 없어요.</p>') + '</div></div>' + (P.full || '') + '</div>';
     else co = '<div class="cst-card"><div class="cst-hd"><b>비서 평가</b></div><div class="cst-wait" style="margin-top:10px">평가를 쓰는 중이에요. 최종 기록이 오면 등급과 잘된 것, 고칠 것이 여기에 떠요.</div></div>';
     var c2 = (P.flow ? '<div class="cst-card"><div class="cst-hd"><b>경기 흐름</b><small>위로 솟으면 우리가, 아래로 꺼지면 상대가 몰아친 시간</small></div><div class="cst-flow">' + P.flow + '</div></div>' : '') + co
@@ -336,7 +340,7 @@
     if (mi >= 0 && P.league !== false) { var a = Math.max(0, Math.min(mi - 2, T.length - 6)), S = T.slice(a, a + 6), me = T[mi], up = T[mi - 1], dn = T[mi + 1], gap = function (x) { var g = Math.abs((+x.points || 0) - (+me.points || 0)); return g ? g + '점 차' : '승점 같음'; };
       tb = '<div class="cst-card"><div class="cst-hd"><b>순위</b><small>' + (P.wait ? '최종 결과가 오면 바뀔 수 있어요' : '이 경기 뒤') + '</small></div><div class="cft-tb">' + S.map(function (t) { return '<div class="r' + (t === me ? ' me' : '') + '"><b>' + esc(t.pos) + '</b><span>' + esc(t.team) + '</span><em>' + esc(t.played != null ? t.played : '') + '</em><em>' + (t.gf != null && t.ga != null ? ((t.gf - t.ga) > 0 ? '+' : '') + (t.gf - t.ga) : '') + '</em><strong>' + esc(t.points != null ? t.points : '') + '</strong></div>'; }).join('')
         + '<p>' + esc(me.pos) + '위' + (up ? ' · 위 ' + esc(up.team) + '와 ' + gap(up) : '') + (dn ? ' · 아래 ' + esc(dn.team) + '와 ' + gap(dn) : '') + '</p></div></div>'; }
-    c2 = c2.replace('\u0001', tb); var c3 = gl + (P.pitch ? '<div class="cst-card"><div class="cft-pad cft-pit">' + P.pitch + '</div></div>' : '') + (P.extra3 || '');
+    c2 = c2.replace('\u0001', P.pitch ? '<div class="cst-card"><div class="cft-pad cft-pit">' + P.pitch + '</div></div>' : ''); var c3 = gl + tb;   // three columns of about the same length
     return '<div class="cst cft">' + top + '<div class="cst-g"><div class="cst-col">' + c1 + '</div><div class="cst-col">' + c2 + '</div><div class="cst-col">' + c3 + '</div></div></div>';
   }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-cstopp]'); if (!b) return; OPP.all = !OPP.all; try { Y.castRedraw && Y.castRedraw(); } catch (er) { } });

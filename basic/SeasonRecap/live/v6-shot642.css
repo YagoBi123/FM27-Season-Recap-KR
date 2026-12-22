@@ -246,3 +246,5 @@ body.v6 .match642 .md-game>.md-note:first-child{white-space:nowrap}
   body.v6 .match642 .md-deck .s642-map:has(.s642-brief):has(.s642-field){grid-template-columns:minmax(0,1fr)}
   body.v6 .match642 .md-deck .s642-map:has(.s642-brief) .s642-field{aspect-ratio:2.2}
 }
+
+.s642-row b small{margin-left:.5em;font-weight:500;color:var(--s-muted)}

@@ -68,7 +68,7 @@
     card.className = 'ovf-capln' + (c.urgent ? ' urgent' : '') + (tp ? ' top' : '');
     const av = Y.coachAv && Y.coachAv('');
     card.innerHTML = (av && av.includes('co-ph') ? av : '<span class="co-av">비</span>') +
-      '<div class="ovf-copy"><div class="ovf-label">' + (tp ? '비서' + (c.minute ? ' · ' + esc(c.minute) : '') + (c.urgent ? '<i>급해요</i>' : CATS[c.cat] ? '<i>' + CATS[c.cat] + '</i>' : '') : c.urgent ? '긴급' : '비서') +
+      '<div class="ovf-copy"><div class="ovf-label">' + (tp ? '비서' + (c.minute ? ' · ' + esc(String(c.minute).replace(/^(\d+):\d+['′]?$/, "$1'")) : '') + (c.urgent ? '<i>급해요</i>' : CATS[c.cat] ? '<i>' + CATS[c.cat] + '</i>' : '') : c.urgent ? '긴급' : '비서') +
       '</div><div class="ovf-clip"><div class="ovf-say"></div></div></div>';
     body = card.lastElementChild;
     line = body.lastElementChild.firstElementChild;
