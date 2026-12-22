@@ -312,10 +312,12 @@
     why = !deck ? 'lease none' : deck.mid !== mid ? 'lease other match' : !live ? 'lease old ' + Math.round((now - deck.at) / 1000) + 's' : 'lease ok ' + (deck.cards || []).length + ' cards';
     // per-piece-v2 (jacob 12-22 '하나하나 fm안 - 웹 정할수있게'): in the stage window the 비서 line and the scorer card are drawn
     // with no board lease too (the board may be the FM one). In the chat window the line still needs the board, as before.
-    const say = (live || ST) && cap && cap.mid === mid && typeof cap.text === 'string' && cap.text.trim() &&
+    // cap-chat-v1: while the fan chat shows the line at its top (it says so every few seconds), nobody else draws it
+    const inChat = get(CAPW) === 'chat' && now - (+get('yagobi.capchat.at') || 0) < 6000;
+    const say = !inChat && (live || ST) && cap && cap.mid === mid && typeof cap.text === 'string' && cap.text.trim() &&
       Number.isFinite(cap.until) && cap.until > now && cap.until <= now + 2300 ? cap : null;
     const up = !ST && stageUp(now);
-    Y.mods.chatboard.ownsCap = !!live || up;   // with the stage up, its window shows the line: the chat's own caption stands down
+    Y.mods.chatboard.ownsCap = (!!live || up) && get(CAPW) !== 'chat';   // with the stage up, its window shows the line: the chat's own caption stands down
     if (up) { clear(); timer = setTimeout(refresh, 1000); return; }   // the stage window shows it all
     if (ST && get(WHERE) === 'chat') return clear();
     const card = live && pick(live, now);

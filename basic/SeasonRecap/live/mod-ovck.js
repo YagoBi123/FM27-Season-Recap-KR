@@ -426,10 +426,12 @@
     var capOpt = '';
     if (k === 'cap') {
       var split = capSplit(v), only = side(v, 'cap') !== side(v, 'board');   // nothing to sit under when the board is on the other side
-      capOpt = '<div class="ovk-o"><span>자리</span><div>' + [['board', '정보판 아래'], ['solo', '따로']].map(function (row) {
-        var on = split === (row[0] === 'solo');
+      // cap-chat-v1 (jacob 12-22 '채팅에 비서합치는 시안' → picked A 채팅 맨 위 비서 자리): a third place in the web look
+      var inChat = side(v, 'cap') === 'web' && stageGet('yagobi.stage.cap') === 'chat';
+      capOpt = '<div class="ovk-o"><span>자리</span><div>' + [['board', '정보판 아래'], ['solo', '따로']].concat(side(v, 'cap') === 'web' ? [['chat', '팬 채팅 맨 위']] : []).map(function (row) {
+        var on = row[0] === 'chat' ? inChat : !inChat && split === (row[0] === 'solo');
         return '<button type="button" data-ovkcap="' + row[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '"' +
-          (!canFm() || (only && row[0] === 'board') ? ' disabled title="정보판과 같은 쪽일 때 붙일 수 있어요"' : '') + '>' + row[1] + '</button>';
+          (row[0] === 'chat' ? '' : !canFm() || (only && row[0] === 'board') ? ' disabled title="정보판과 같은 쪽일 때 붙일 수 있어요"' : '') + '>' + row[1] + '</button>';
       }).join('') + '</div></div>';
     }
     return '<div class="ovk-d"><p>' + FM[k][0] + '</p>' + (k === 'goal' ? styleHtml(v) : '') + capOpt +
@@ -522,7 +524,11 @@
         }
       }
     }
+    else if ((el = t.closest('[data-ovkcap]')) && el.getAttribute('data-ovkcap') === 'chat') {
+      try { localStorage.setItem('yagobi.stage.cap', 'chat'); } catch (e) { }   // cap-chat-v1: drawn by mod-chatcaption.js at the top of the fan chat
+    }
     else if ((el = t.closest('[data-ovkcap]'))) {
+      if (stageGet('yagobi.stage.cap') === 'chat' && !(canFm() && side(v, 'cap') === side(v, 'board'))) stageCap(true);   // leaving the chat place always works
       if (canFm() && side(v, 'cap') === side(v, 'board')) {
         var solo = el.getAttribute('data-ovkcap') === 'solo';
         if (side(v, 'cap') === 'web') stageCap(solo);
