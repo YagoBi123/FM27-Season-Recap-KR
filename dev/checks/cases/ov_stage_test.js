@@ -19,6 +19,9 @@ for (const tree of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   assert.match(app,/localStorage\.getItem\('yagobi\.boardchat\.v1'\) && localStorage\.getItem\('yagobi\.stage\.where'\) !== 'chat'\) stw = 'ovst:on'/);
   assert.match(app,/if \(isST\) \{ var SG = YG\.mods && YG\.mods\.ovstage;/);
   assert.ok(app.indexOf('if (isST) {')<app.indexOf('if (isCK) return ckTick(d);'));
+  // st-lean-v1: the stage never loads the fan chat family
+  assert.match(app,/if \(isST && \/\^\(fanchat\|fcclub\|fclines\|fcphase\|fcstory\|fcevt\|fcregs\|chatcast\|talk2\|talk3\)\$\/\.test\(name\)\) \{ if \(failed\) failed\(\); return false; \}/);
+  assert.match(app,/function fanTick\(d\) \{\n    if \(isST\) return;/);
   // pieces + messages
   for (const id of ['stBoard','ovCapS','ovScorer']) assert.ok(st.includes('id="'+id+'"'),id);
   for (const m of ["'ov:shape:'","'ov:hot:'","'ov:hide'","'ov:show:800x600'"]) assert.ok(st.includes(m),m);

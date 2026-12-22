@@ -29115,6 +29115,9 @@
   var MODS = {}, MOD_WAIT = {}, MOD_RE = {};
   function loadMod(name, done, failed) {
     // fcslim2: keep one queue for every caller, including the shop outside matches.
+    // st-lean-v1 (7 QA 12-22: the stage window read 1.3 MB of fan chat it never draws): the stage shows the 정보판, the 비서 line and the
+    // 득점 카드 from leases the main window writes, so the fan chat family is never loaded there.
+    if (isST && /^(fanchat|fcclub|fclines|fcphase|fcstory|fcevt|fcregs|chatcast|talk2|talk3)$/.test(name)) { if (failed) failed(); return false; }
     if (MODS[name] === true) { if (done) done(); return true; }
     if (MODS[name] === 'failed' && Date.now() - (MOD_RE['f' + name] || 0) < 4000) { if (failed) failed(); return false; }
     if (done || failed) (MOD_WAIT[name] = MOD_WAIT[name] || []).push({ done: done, failed: failed });
@@ -29140,6 +29143,7 @@
   // v5.18: 💬 매치데이 팬 채팅 (mod-fanchat.js), loaded once our match is live (or the day before, for the AI's lines).
   function fanOn() { try { var c = JSON.parse(localStorage.getItem('yagobi.fanchat') || '{}'); return c.on !== false; } catch (e) { return true; } }
   function fanTick(d) {
+    if (isST) return;   // st-lean-v1
     var api = window.YG && window.YG.mods && window.YG.mods.fanchat; if (api) { api.tick(d); return; }
     var lm = d.liveMatch && d.liveMatch.match, nx = (d.next || [])[0], soon = nx && nx.date && d.gameDate && aiOn(d) && Math.abs(Date.parse(nx.date) - Date.parse(d.gameDate)) <= 864e5;
     if (fanOn() && !state.fcOnce) {
