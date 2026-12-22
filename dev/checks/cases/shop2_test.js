@@ -27,6 +27,8 @@ async function fixture(browser, opts = {}) {
     const url = new URL(route.request().url()), name = url.pathname.slice(1);
     if (url.origin !== origin) return route.abort();
     if (!name) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: html });
+    if (/^goalfx-[a-z-]+\.bin$/.test(name) && fs.existsSync(path.join(live, '../infm', name)))
+      return route.fulfill({ path: path.join(live, '../infm', name), contentType: 'application/octet-stream' });
     if (!assets.has(name)) return route.fulfill({ status: 404, body: '' });
     return route.fulfill({ path: path.join(live, name) });
   });
@@ -432,10 +434,44 @@ async function searchTest(b){
   await open(p,'horn:tap');await p.evaluate(()=>{YG.muted=()=>true;YG.shop.__x.demo=()=>{throw Error('muted sound');};});
   await tap(p,'listen','tap');await clean(p);console.log('PASS aliases / wishlist / muted audition');
 }
+// goalfx-v1: the bought centre goal scenes show themselves, sell once, reach FM's wardrobe list and refund like any item.
+async function goalfx(b){
+  const fx=['glass','pulse','grass','block','brush'];
+  for(const [w,h] of [[1280,720],[1600,900],[1920,1080]]){
+    const p=await fixture(b,{width:w,height:h,shop:{earned:99000000}});await open(p);await p.locator('[data-search]').fill('골 장면');
+    await p.waitForFunction(n=>document.querySelectorAll('#ys2 .ys2-grid canvas[data-gx]').length>=n,fx.length,{timeout:4000});
+    const lit=()=>p.evaluate(()=>[...document.querySelectorAll('#ys2 .ys2-grid canvas[data-gx]')].map(c=>{
+      if(!c.width||!c.height)return 0;const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=64)if(d[i]>200)n++;return n/(d.length/64);}));
+    await p.waitForFunction(()=>[...document.querySelectorAll('#ys2 .ys2-grid canvas[data-gx]')].every(c=>c.width!==300&&c.getContext('2d').getImageData(c.width>>2,c.height>>1,40,1).data.some(v=>v)),null,{timeout:9000});
+    for(const v of await lit())assert(v>.05&&v<.9,'every tile shows its scene '+v);
+    if(out)await p.screenshot({path:path.join(out,'goalfx-'+w+'.png')});
+    if(w===1280){await clean(p);continue;}
+    for(const id of w===1920?fx:['brush']){
+      const k='ovgoal.'+id;await tap(p,'detail',k);
+      const live=p.locator('#ys2 canvas[data-live]');await live.waitFor({timeout:3000});
+      const pic=()=>live.evaluate(c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let a=0;for(let i=0;i<d.length;i+=97)a=(a*31+d[i])|0;return a;});
+      await p.waitForTimeout(500);const one=await pic();await p.waitForTimeout(250);assert.notEqual(await pic(),one,id+' moves in the big preview');
+      if(out){await p.waitForTimeout(1300);await p.screenshot({path:path.join(out,'goalfx-'+id+'-'+w+'.png')});}
+      await tap(p,'close');await open(p);await p.locator('[data-search]').fill('골 장면');
+    }
+    await clean(p);
+  }
+  const p=await fixture(b,{shop:{earned:99000000}});await open(p);
+  const price={glass:1500,pulse:1500,grass:2000,block:2000,brush:2000};
+  for(const id of fx){
+    const k='ovgoal.'+id,before=await shop(p);await open(p,'ovgoal:'+id);
+    assert(/^FM 가운데 골 장면이 바뀌어요/.test(await p.evaluate(k=>YG.shop.__x.txt[k],k)));
+    await tap(p,'buy',k);await tap(p,'accept');const s=await shop(p);
+    assert.equal(s.spent-before.spent,price[id]*1000,k);assert.equal(s.paid[k][0],price[id]*1000);assert.equal(s.own[k],1);assert.equal(s.eq.ovgoal,id,'one scene at a time');
+    assert.match(await p.evaluate(()=>localStorage.getItem('yagobi.ovparts')||''),new RegExp('(^| )ovgoal-'+id+'( |$)'),'FM reads the worn scene from this list');
+    assert.equal(await p.evaluate(k=>YG.shop.shop2.refundInfo(k).amount,k),price[id]/2,'the usual half back');
+  }
+  await clean(p);console.log('PASS goalfx: 5 scenes, tiles + moving preview at 3 sizes, price, wear');
+}
 (async()=>{
   const b=await launch();
   try{
-    const tasks={shots:async b=>{for(const [w,h] of [[1280,720],[1920,1080],[2560,1440]])await shots(b,w,h);},isolate,toggleEvery,wardrobe,money,ret5,town,searchTest,edge,benchmark};
+    const tasks={shots:async b=>{for(const [w,h] of [[1280,720],[1920,1080],[2560,1440]])await shots(b,w,h);},isolate,toggleEvery,wardrobe,money,ret5,town,searchTest,goalfx,edge,benchmark};
     for(const key of process.argv.length>2?process.argv.slice(2):Object.keys(tasks))await tasks[key](b);
   }finally{await b.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

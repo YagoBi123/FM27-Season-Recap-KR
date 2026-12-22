@@ -2003,7 +2003,7 @@
       if (!m) continue;
       var slot = styleSlots[m[1]], id = /^s\d\d$/.test(m[2]) ? 'sea' : m[2];
       if (/^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey)$/.test(id) ||
-          (slot === 'goal' && /^(flood|mosaic|net|sea|smoke)$/.test(id)) ||
+          (slot === 'goal' && /^(flood|mosaic|net|sea|smoke|glass|grass|block|pulse|brush)$/.test(id)) ||
           (slot === 'top' && /^(board|bug|dot|flip2|pennant|scarf2|sea|slate3|ticket)$/.test(id))) out[slot] = id;
     }
     S.partsRaw = raw;

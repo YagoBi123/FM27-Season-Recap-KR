@@ -423,7 +423,7 @@ namespace SeasonReview
                 // Its own picture leaves the pre-baked home artwork intact for the next goal.
                 var ink = Pc(9, 21, 39);
                 Texture2D against = null;
-                if (PieceStock("goal"))
+                if (GoalPlateLook)
                 {
                     int their = BandRgb(CastBand(_igTheirColor));
                     if (v.AgainstTexture == null || v.AgainstInk != their)
@@ -447,7 +447,7 @@ namespace SeasonReview
             var d = LiveMatch.MatchNow;
             bool home = d?.mineHome ?? LiveMatch.CardNow?.MineHome ?? true;
             var look = PieceLook("goal");
-            bool stock = PieceStock("goal");
+            bool stock = GoalPlateLook;
             var club = BoardColor(home ? d?.HomePrimary : d?.AwayPrimary, TryGetOurClubColor() ?? look.ClubEdge);
             var opp = BoardColor(home ? d?.AwayPrimary : d?.HomePrimary, look.OpponentEdge);
             // goal-glass-v1 (jacob 12-22 '가운데 goal 이거도'): the stock band is the board's glass panel.
