@@ -711,11 +711,11 @@ namespace SeasonReview
             }
 
             var tabs = P4Box(head, P4TabsH * u, true, 10 * u);
-            string[] names = { "선발", "포메이션", "후보" };
+            string[] tabNames = { "선발", "포메이션", "후보" };
             for (int i = 0; i < 3; i++)
             {
                 int tab = i;
-                var label = v.Tabs[i] = P4Text(tabs, names[i], 13f, P4Ink, true, true);
+                var label = v.Tabs[i] = P4Text(tabs, tabNames[i], 13f, P4Ink, true, true);
                 label.style.height = 25 * u;
                 Round(label, 5 * u);
                 Pad(label, (v.Width < 337 * u ? 2 : 5) * u, 0);
