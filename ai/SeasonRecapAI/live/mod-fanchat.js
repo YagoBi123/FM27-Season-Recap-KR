@@ -23,7 +23,11 @@
     // crest-free-v1 (jacob 12-17 '사람들꺼도 채팅화면 디폴트를 팀 로고배경으루' + card '기본 무료 + 산 사람 환불'): the faint team crest behind the
     //   overlay chat is everyone's default now, so the 1,100 shop item leaves the shop and owners get what they paid back in full
     ['ret3', {}, null, '기본으로 바뀐 팀 로고 채팅 꾸미기', { 'ovchat.crest': 1 }],
-    ['ret4', {}, null, '이전 창에 남은 팀 로고 채팅 꾸미기', { 'ovchat.crest': 1 }]];
+    ['ret4', {}, null, '이전 창에 남은 팀 로고 채팅 꾸미기', { 'ovchat.crest': 1 }],
+    // shop-tidy-7 (jacob 12-22 15:25 KST card "웹 창에 다시 입히기": 37 looks dress the new web pieces again (mod-stwear.js), the ones with no
+    //   window left go with a full refund): 7 has no web moment for 순위 · 킥오프 · 카드 · 교체 · 경기 끝 (카드 · 휘슬): 19 items.
+    //   Kept on purpose: frame (coachFrame() still rings the 비서 사진) and mcsea (the match room is being rebuilt today).
+    ['ret5', { ovrank: 1, ovko: 1, ovcard: 1, ovsub: 1, ovft: 1, ovwh: 1 }, null, '야고비 7에서 보일 창이 없어진 꾸미기']];
   RET_WAVES.slice(1).forEach(function (w) { Object.keys(w[1]).forEach(function (c) { RETIRE[c] = 1; }); });
 
   // ── settings ──
