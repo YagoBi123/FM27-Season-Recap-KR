@@ -280,6 +280,38 @@
   function fmt(R, v) { return R.unit ? Math.round(v) + R.unit : (R.sgn && v > 0 ? '+' : '') + (+v).toFixed(R.d || 0); }
   function shortName(n) { n = String(n || ''); return n.length > 7 ? n.slice(0, 6) + '…' : n; }
 
+  // ════ dh-map-v1 · 지도 읽어 주기 (jacob 12-22 FM 데이터 허브: "쓸만한 거 + 더 업글") ════
+  // FM's hub scatter leaves the reading to you (no names, no axis words). 데이터 랩's two maps already show crests and axes;
+  // this adds the answer under them: our place on both axes, which corner that is, the two most alike clubs, the next opponent.
+  // tx/ty = two 리그 팀 기록 board types (팀 기록 지도); none = 공격 · 수비 지도 (순위표 경기당 득점 · 실점). Reads only what is already loaded.
+  function mapRead(d, tx, ty) {
+    css(); var P = [], xl, yl, xInv = false, yInv = false, gfga = tx == null;
+    if (gfga) {
+      (d.table || []).forEach(function (r) { if (r && r.team && r.played >= 3) P.push({ n: r.team, me: !!r.mine, x: (+r.gf || 0) / r.played, y: (+r.ga || 0) / r.played }); });
+      xl = '경기당 득점'; yl = '경기당 실점'; yInv = true;
+    } else {
+      var B = (d.stats && d.stats.teams) || [], bx = B.filter(function (b) { return String(b.type) === String(tx); })[0], by = B.filter(function (b) { return String(b.type) === String(ty); })[0]; if (!bx || !by || bx === by) return '';
+      var yv = {}; by.rows.forEach(function (r) { if (r.value != null) yv[r.team] = r.value; });
+      bx.rows.forEach(function (r) { if (r.value != null && yv[r.team] != null) P.push({ n: r.team, me: !!r.mine, x: +r.value, y: +yv[r.team] }); });
+      xl = String(bx.title || '가로'); yl = String(by.title || '세로');
+    }
+    var me = P.filter(function (p) { return p.me; })[0]; if (!me || P.length < 4) return '';
+    var xs = P.map(function (p) { return p.x; }), ys = P.map(function (p) { return p.y; });
+    var sp = function (a) { return (Math.max.apply(null, a) - Math.min.apply(null, a)) || 1; }, sx = sp(xs), sy = sp(ys);
+    var med = function (a) { a = a.slice().sort(function (p, q) { return p - q; }); return a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2; };
+    var rkx = function (p) { return rankOf(xs, p.x, !xInv); }, rky = function (p) { return rankOf(ys, p.y, !yInv); };
+    var rk = function (r) { return (r.tie ? '공동 ' : '') + r.rk + '위'; };
+    var near = P.filter(function (p) { return !p.me; }).map(function (p) { var a = (p.x - me.x) / sx, b = (p.y - me.y) / sy; return { p: p, d: a * a + b * b }; }).sort(function (a, b) { return a.d - b.d; }).slice(0, 2).map(function (z) { return z.p.n; });
+    var hiX = me.x > med(xs), hiY = yInv ? me.y < med(ys) : me.y > med(ys), eqX = Math.abs(me.x - med(xs)) < 1e-9, eqY = Math.abs(me.y - med(ys)) < 1e-9, where = '';
+    if (!eqX && !eqY) where = gfga ? (hiX && hiY ? '잘 넣고 잘 막는 칸' : hiX ? '넣는 건 잘하는 칸' : hiY ? '막는 건 잘하는 칸' : '둘 다 리그 중간 아래 칸')
+      : (hiX && hiY ? '둘 다 리그 중간보다 높아요' : hiX ? esc(xl) + '만 리그 중간보다 높아요' : hiY ? esc(yl) + '만 리그 중간보다 높아요' : '둘 다 리그 중간보다 낮아요');
+    var nx = (d.next || [])[0], on = nx && nx.opp ? P.filter(function (p) { return p.n === String(nx.opp); })[0] : null;
+    var note = gfga ? '순위표 경기당 득실 기준(보정 전) · 실점은 적을수록 높은 순위' : '순위는 숫자가 큰 순서 · 좋고 나쁨이 아닌 기록도 있어요';
+    return '<div class="sfa-mapread"><p><b>' + esc(me.n) + '</b> · ' + esc(xl) + ' <em>' + rk(rkx(me)) + '</em> · ' + esc(yl) + ' <em>' + rk(rky(me)) + '</em>' + (where ? ' · ' + where : '') + '</p>'
+      + '<p class="s">' + (near.length ? '가장 비슷한 팀 <b>' + near.map(esc).join('</b> · <b>') + '</b>' : '')
+      + (on ? (near.length ? ' · ' : '') + '⚔️ 다음 상대 <b>' + esc(on.n) + '</b> ' + esc(xl) + ' ' + rk(rkx(on)) + ' · ' + esc(yl) + ' ' + rk(rky(on)) : '') + '</p><small>' + P.length + '팀 중 · ' + note + '</small></div>';
+  }
+
   // ════ 🎯 기대 대비 결과 ════
   function xpect(d, cat) {
     // U-2 · both tabs share the same lazy chart. Keep the original if GX7 is unavailable.
@@ -352,6 +384,7 @@
   function css() {
     wire(); if (document.getElementById('sfa-css')) return; var s = document.createElement('style'); s.id = 'sfa-css';
     s.textContent = [
+      '.sfa-mapread{margin:8px 6px 2px;padding:8px 12px;border-left:4px solid var(--acc);background:var(--soft);border-radius:0 8px 8px 0;font-variant-numeric:tabular-nums}.sfa-mapread p{margin:0;font-size:15px;font-weight:700;line-height:1.45;color:var(--ink)}.sfa-mapread p em{font-style:normal;color:var(--acc)}.sfa-mapread p.s{font-size:13.5px;font-weight:600;color:var(--muted)}.sfa-mapread p.s b{color:var(--ink)}.sfa-mapread p.s:empty{display:none}.sfa-mapread small{display:block;margin-top:2px;font-size:11.5px;color:var(--faint)}',
       '.sfa{--sfu:' + C_US + ';--sfg:' + C_GOOD + ';--sfb:' + C_BAD + ';font-variant-numeric:tabular-nums;container-type:inline-size}',
       '.sfa h3{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sfa-chips{display:inline-flex;gap:4px;margin-left:auto}.sfa-chips.sm{margin-left:8px}',
       '.sfa-chips button{font:inherit;font-size:12px;font-weight:650;padding:3px 9px;border-radius:6px;border:1px solid var(--line);background:var(--soft);color:var(--muted);cursor:pointer}.sfa-chips button.on{background:var(--acc);border-color:var(--acc);color:#fff}.sfa-chips button:disabled{opacity:.5;cursor:default}.sfa-chips small{font-size:11px;font-weight:500}',
@@ -380,5 +413,5 @@
     document.head.appendChild(s);
   }
 
-  Y.mods.sfa = { style: style, league: league, xpect: xpect, _: { goalsOf: goalsOf, slots: slots, agg: agg, sentence: sentence } };
+  Y.mods.sfa = { style: style, league: league, xpect: xpect, mapRead: mapRead, _: { goalsOf: goalsOf, slots: slots, agg: agg, sentence: sentence } };
 })();
