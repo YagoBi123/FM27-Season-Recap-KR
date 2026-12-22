@@ -4634,7 +4634,8 @@
     ['mgr', '🧠', '명장의 한 수', '감독 보너스', [1, 5, 15, 40, 100], '번'],
     ['card', '🃏', '카드 수집가', '모은 팬 카드', [1, 5, 15, 30, 60], '장'],
     ['dex', '📖', '카드 도감', '선수 카드 도감', [10, 25, 45, 70, 90], '%'],   // v520menu: the card album pays through the same steps
-    ['deck', '🃏', '덱 마스터', '시즌 덱 최고 등급 (D·C·B·A·S)', [1, 2, 3, 4, 5], '단계']
+    ['deck', '🃏', '덱 마스터', '시즌 덱 최고 등급 (D·C·B·A·S)', [1, 2, 3, 4, 5], '단계'],
+    ['dkpts', '🎯', '덱 점수 수집가', '경기마다 딴 덱 점수 합계', [100, 300, 600, 1200, 2500], '점']   // coin-d-v1 (jacob 12-22 "코인도 추천하는거 넣어"): 시즌 덱이 실제 경기 기록으로 딴 점수 (mod-deckpts.js) pays through the same steps
   ];
   var ACH_H = [
     ['comeback', '🔄', '대역전극', '2골 차로 지다가 뒤집고 이기기', 2500],
@@ -4887,6 +4888,7 @@
     if (k === 'coin') { var t = 0; Object.keys(s.sea || {}).forEach(function (x) { t += s.sea[x] || 0; }); return t; }
     if (k === 'club') { var n = 0, FF = FC && FC.fans || {}; Object.keys(FF).forEach(function (x) { if ((FF[x].don || 0) >= 10000) n++; }); return n; }
     if (k === 'shop') return Object.keys(s.own || {}).length;
+    if (k === 'dkpts') { try { var dd = Y.state && Y.state.data, DP = dd && Y.loadJson(Y.careerKey(dd, 'deckpts'), null); return DP ? +DP.total || 0 : 0; } catch (e) { return 0; } }
     if (k === 'dex' || k === 'deck') { try { var ci = Y.collect && Y.collect(); return ci ? ci[k] || 0 : 0; } catch (e) { return 0; } }
     return st[k] || 0;
   }

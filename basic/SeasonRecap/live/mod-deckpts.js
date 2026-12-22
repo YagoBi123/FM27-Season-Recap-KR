@@ -45,6 +45,8 @@
     rows.sort(function (a, b) { return b.p - a.p; });
     var miss = null; g.ps.forEach(function (x) { if (!x || inDeck[x.n]) return; var q = points(x, false, +g.ga); if (q.p >= 5 && (!miss || q.p > miss.p)) miss = { n: x.n, p: q.p, t: q.t }; });
     var rec = { id: g.id, date: g.date, opp: g.opp, res: g.res, gf: g.gf, ga: g.ga, home: g.home, club: d.club || '', sea: d.season || '', pts: total, rows: rows, miss: miss };
+    var was = S.games.filter(function (x) { return x && x.id === g.id; })[0];
+    S.total = Math.max(0, (+S.total || 0) - (was ? was.pts || 0 : 0)) + total;   // career total: the 덱 점수 업적 (coin shop, mod-fanchat ACH 'dkpts') reads this
     S.games = S.games.filter(function (x) { return x && x.id !== g.id; }); S.games.unshift(rec); S.games = S.games.slice(0, 120);
     if (S.star && star) {
       S.log.unshift({ n: star, date: g.date, opp: g.opp, t: starRow ? starRow.t : '덱에 없었음', hit: starRow ? starRow.hit : 0, p: starRow ? starRow.p : 0 });
@@ -72,7 +74,7 @@
       '.dp-pick button:hover{border-color:#e2b44d}.dp-pick button.on{border-color:#e2b44d;background:rgba(226,180,77,.16)}.dp-pick button[disabled]{opacity:.55;cursor:default}',
       '.dp-pick b{display:block;overflow-wrap:anywhere}.dp-pick small{display:block;color:var(--muted);font-size:12px;margin-top:1px}',
       '.dp-log{font-size:13px}.dp-log p{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin:0;padding:4px 0;border-top:1px solid var(--hair)}.dp-log em{font-style:normal;font-weight:700}.dp-log em.h{color:#4fc98b}.dp-log em.m{color:var(--muted)}',
-      '.dp details{margin-top:8px;font-size:13px;color:var(--muted)}.dp summary{cursor:pointer}.dp details span{display:inline-block;margin:4px 12px 0 0;white-space:nowrap}.dp details b{color:var(--ink)}'
+      '.dp details{margin-top:8px;font-size:13px;color:var(--muted)}.dp summary{cursor:pointer}.dp details span{display:inline-block;margin:4px 12px 0 0}.dp details b{color:var(--ink)}'
     ].join('');
     document.head.appendChild(s);
   }
@@ -106,7 +108,7 @@
     } else {
       h += '<p class="dp-note">아직 기록이 없어요. <b>다음 경기부터</b> 덱에 든 선수의 골, 도움, 평점, 무실점이 점수로 쌓여요. 경기 전에 덱을 손보면 점수가 달라져요.</p>';
     }
-    h += '<details><summary>점수 규칙</summary>' + RULE.map(function (r) { return '<span>' + r[0] + ' <b>+' + r[1] + '</b></span>'; }).join('') + '<span>평점 점수는 가장 높은 것 하나만</span><span>친선 경기는 빼요</span></details></section>';
+    h += '<details><summary>점수 규칙</summary>' + RULE.map(function (r) { return '<span>' + r[0] + ' <b>+' + r[1] + '</b></span>'; }).join('') + '<span>평점 점수는 가장 높은 것 하나만</span><span>친선 경기는 빼요</span><span>커리어 합계 <b>' + (+S.total || 0) + '점</b>은 Y코인 업적 "덱 점수 수집가"로 이어져요</span></details></section>';
     // right: today's card
     var nx = (d.next || [])[0], sq = {}; (d.squad || []).forEach(function (p) { sq[Y.cleanName(p.name)] = p; });
     var cur = S.star && S.star.n, deckN = {}; B.slots.forEach(function (sl) { if (sl.c) deckN[sl.c.n] = 1; });
