@@ -78,6 +78,21 @@
       '#ovBoard.w2 .cc{margin-top:6px;border-radius:22px!important;border-top:0!important;background:rgba(255,255,255,.14);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.26)}',
       '#ovBoard.w2 .cc .t{font-weight:500}',
       '#ovBoard.w2 .cc>.co-av{width:34px!important;height:34px!important}'
+    ].join('') + [
+      // board-up-v1 (jacob 12-22 '지금 가능한 것 전부'): same 60px card, more inside it.
+      '#ovBoard .fl{color:#ffe08a;text-shadow:0 0 10px #f6b73c}#ovBoard .up{font-size:11px;color:#3ddc84;font-weight:900;margin-left:3px;letter-spacing:0}',
+      '#ovBoard .dots{display:inline-flex;gap:4px;margin-left:8px;vertical-align:middle}#ovBoard .dots i{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.28)}#ovBoard .dots i.on{width:12px;border-radius:3px;background:var(--gold)}',
+      '@keyframes ovbTurn{from{width:0}to{width:100%}}@keyframes ovbBig{0%,100%{box-shadow:inset 0 0 0 2px var(--gold)}50%{box-shadow:inset 0 0 0 2px var(--gold),inset 0 0 22px rgba(246,183,60,.55)}}',
+      '#ovBoard .pg{position:absolute!important;left:0;bottom:0;height:3px;width:100%;background:var(--gold);opacity:.85;animation:ovbTurn 8s linear both;z-index:2}',
+      '#ovBoard .cb.big{animation:ovbBig 1.2s ease-in-out 3}',
+      '#ovBoard .fc{flex:none;width:46px;height:46px;margin-left:10px;border-radius:50%;border:2px solid var(--gold);background:#2a3140 center/cover no-repeat;display:grid;place-items:center;font-weight:900;font-size:15px;overflow:hidden}#ovBoard .fc i{width:100%;height:100%;background:center/cover no-repeat}',
+      '#ovBoard .kp{display:flex;gap:14px;align-items:center;padding:0 16px 0 0;flex:none}#ovBoard .kp div{text-align:center}#ovBoard .kp b{display:block;font-size:19px;font-weight:800;line-height:22px}#ovBoard .kp b.hi{color:var(--gold)}#ovBoard .kp span{font-size:10px;color:#9aa4b2;font-weight:700;white-space:nowrap}',
+      '#ovBoard .chip.ur{background:#ff5a5f;color:#fff}#ovBoard .cb.ur .kp b.hi{color:#ff8a8d}',
+      '#ovBoard .cd{flex:none;width:190px;padding:0 14px 0 0;font-size:11.5px;font-weight:700}#ovBoard .cd div{display:flex;align-items:center;gap:6px;line-height:15px}#ovBoard .cd span{width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ovBoard .cd u{flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.11);overflow:hidden;text-decoration:none}#ovBoard .cd u i{display:block;height:100%;border-radius:3px}#ovBoard .cd em{font-style:normal;width:30px;text-align:right}',
+      '#ovBoard .ld{display:flex;align-items:center;gap:6px;padding:0 14px 0 0;flex:none;font-weight:800;font-size:13px}#ovBoard .ld div{border-radius:8px;padding:4px 9px;background:rgba(255,255,255,.08);text-align:center;line-height:1.15;white-space:nowrap}#ovBoard .ld small{display:block;font-size:9.5px;color:#9aa4b2;font-weight:700}#ovBoard .ld .on{background:var(--gold);color:#14100a}#ovBoard .ld .on small{color:#5a430a}',
+      '#ovBoard .pp{display:flex;gap:4px;margin-top:3px}#ovBoard .pp i{width:16px;height:5px;border-radius:3px;background:rgba(255,255,255,.16)}#ovBoard .pp i.on{background:var(--gold)}',
+      '#ovBoard.w2 .kp b{font-size:15px;line-height:17px;font-weight:600}#ovBoard.w2 .fc{width:34px;height:34px}#ovBoard.w2 .pp,#ovBoard.w2 .cd,#ovBoard.w2 .dots{display:none}#ovBoard.w2 .ld{font-size:11.5px}#ovBoard.w2 .ld div{padding:2px 8px}',
+      '@media (prefers-reduced-motion:reduce){#ovBoard .pg,#ovBoard .cb.big{animation:none}}'
     ].join('');
     // The stage's 득점 카드 box wears the same look under its own id.
     if (ST) node.textContent += node.textContent.replace(/#ovBoard/g, '#ovScorer');
@@ -100,27 +115,82 @@
     const t = d.tm || {}, c1 = hex(c.c1, '#35557d'), c2 = hex(c.c2, '#7d3535'), rows = c.rows || [];
     const find = k => rows.find(r => r && r.k === k) || {};
     const poss = find('점유율'), shots = find('슈팅'), any = count(shots.a) + count(shots.b) > 0;
-    const mini = (p, s) => any ? '슈팅 ' + esc(s) : count(p) ? '점유 ' + esc(p) : '';
+    // Nothing but zeros (0.00 – 0.00, no shot yet): the possession share is the headline instead.
+    const flat = +c.a === 0 && +c.b === 0 && !any && count(poss.a) + count(poss.b) > 0;
+    const A = flat ? String(poss.a).replace('%', '') : c.a, B = flat ? String(poss.b).replace('%', '') : c.b, what = flat ? '점유율' : c.main;
+    const mini = (p, s) => any ? '슈팅 ' + esc(s) : !flat && count(p) ? '점유 ' + esc(p) : '';
+    const fa = flat ? '' : flash('a', c.a), fb = flat ? '' : flash('b', c.b);
     // The chat column is narrow: a long club name keeps its first word ("레이턴 오리엔트" → "레이턴").
     const names = String(c.top || '').split(' / ').map(n => { n = n.trim(); const w = n.split(' ')[0]; return n.length > 6 && w.length >= 2 ? w : n; });
     return '<div class="cb duo" style="--c1:' + c1 + ';--c2:' + c2 + '">' +
       '<div class="sd">' + crest(t.lu, names[0], c1) + '<span>' + esc(names[0] || '') + '<small>' + mini(poss.a, shots.a) + '</small></span></div>' +
-      '<div class="md"><span class="chip">' + esc(d.min || '') + ' · ' + esc(c.main || '') + '</span><div class="nm"><span>' + esc(c.a) + '</span><i>–</i><span>' + esc(c.b) + '</span></div></div>' +
+      '<div class="md"><span class="chip">' + esc(d.min || '') + ' · ' + esc(what || '') + '</span><div class="nm"><span' + (fa ? ' class="fl"' : '') + '>' + esc(A) + fa + '</span><i>–</i><span' + (fb ? ' class="fl"' : '') + '>' + esc(B) + fb + '</span></div></div>' +
       '<div class="sd r">' + crest(t.lt, names[1], c2) + '<span>' + esc(names[1] || '') + '<small>' + mini(poss.b, shots.b) + '</small></span></div>' +
       (poss.p >= 0 ? '<div class="ps"><i style="width:' + (+poss.p) + '%;background:' + c1 + '"></i><i style="flex:1;background:' + c2 + '"></i></div>' : '') + '</div>';
   }
+  // A figure that went up since the last look glows for 3 s with its step (▲0.31). Kept per side of the stat card.
+  const seen = { a: null, b: null, ua: 0, ub: 0, da: '', db: '' };
+  function flash(side, value) {
+    const n = +value, now = Date.now();
+    if (!Number.isFinite(n)) return '';
+    if (seen[side] != null && n > seen[side] + 1e-9) { seen['u' + side] = now + 3000; seen['d' + side] = (n - seen[side]).toFixed(String(value).indexOf('.') >= 0 ? 2 : 0); }
+    seen[side] = n;
+    return seen['u' + side] > now ? '<span class="up">▲' + esc(seen['d' + side]) + '</span>' : '';
+  }
+  // Which card of how many, and a thin line that fills until the next turn (not for a pinned note).
+  function turnHtml(d, c) {
+    const n = (d.cards || []).length, i = (d.cards || []).indexOf(c);
+    if (i < 0 || n < 2) return ['', ''];
+    let dots = ''; if (n <= 8) { for (let j = 0; j < n; j++) dots += '<i' + (j === i ? ' class="on"' : '') + '></i>'; dots = '<span class="dots">' + dots + '</span>'; }
+    return [dots, '<div class="pg" style="animation-delay:-' + Math.max(0, Math.min(TURN, Date.now() - at) / 1000).toFixed(1) + 's"></div>'];
+  }
+  // "이기면 12위" pieces of the rank card as three boxes; the lit one is the result as it stands.
+  function ladder(c) {
+    const parts = [String(c.main || '')].concat(String(c.sub || '').split(' · ')).map(s => /^(.+?)\s+(\d+위)$/.exec(s.trim())).filter(Boolean);
+    if (parts.length < 2 || parts.length > 3) return '';
+    const order = { '이기면': 0, '비기면': 1, '지면': 2 }, lit = parts[0];
+    parts.sort((x, y) => (order[x[1]] != null ? order[x[1]] : 9) - (order[y[1]] != null ? order[y[1]] : 9));
+    return '<div class="ld">' + parts.map(m => '<div' + (m === lit ? ' class="on"' : '') + '>' + esc(m[2]) + '<small>' + esc(m[1]) + '</small></div>').join('') + '</div>';
+  }
+  // Two lines that say the same thing ("… 시즌 5도움까지 1도움" twice) keep one; "N까지 M" becomes N small boxes.
+  const squash = s => String(s || '').replace(/[\s·]/g, '');
+  function twin(x, y) {
+    const a = squash(x), b = squash(y); if (!a || !b) return false;
+    let n = 0; while (n < a.length && n < b.length && a[a.length - 1 - n] === b[b.length - 1 - n]) n++;
+    return n >= 5 && n >= Math.min(a.length, b.length) * .55;
+  }
+  function pips(text) {
+    const m = /(\d+)\s*(?:골|도움|경기|승|득점|클린시트|출전)\s*까지\s*(\d+)/.exec(String(text || ''));
+    const goal = m ? +m[1] : 0, left = m ? +m[2] : 0;
+    if (!(goal >= 2 && goal <= 10 && left >= 1 && left < goal)) return '';
+    let h = ''; for (let j = 0; j < goal; j++) h += '<i' + (j < goal - left ? ' class="on"' : '') + '></i>';
+    return '<div class="pp">' + h + '</div>';
+  }
   function cardHtml(c, d) {
-    if (c.k === 'stat' && c.a && c.b && String(c.top || '').indexOf(' / ') > 0) return statHtml(c, d);
+    const turn = turnHtml(d, c);
+    if (c.k === 'stat' && c.a && c.b && String(c.top || '').indexOf(' / ') > 0) return statHtml(c, d).replace(/<\/div>$/, turn[1] ? '' : '</div>') + (turn[1] ? '</div>' : '');
     // A list card already shows its figures in the rows; its headline is the card's name.
-    if (c.key === 'tired' && c.rows && c.rows.length) c = Object.assign({}, c, { main: c.top, top: '', sub: '' });
+    const tired = c.key === 'tired' && c.rows && c.rows.length;
+    if (tired) c = Object.assign({}, c, { main: c.top + ' ' + c.rows.length + '명', top: '', sub: '' });
     const c1 = hex(c.c1, '#35557d'), pair = c.a && c.b ? '  ' + c.a + ' – ' + c.b : '';
     let top = String(c.top || '').split('·').map(s => s.trim()).filter(s => s && s !== c.tag && String(c.main || '').indexOf(s) !== 0).join(' · ');
     let sub = c.sub || '';
     if (sub && top.indexOf(sub) >= 0) sub = '';
-    const rows = (c.rows || []).slice(0, 3).map(r => '<div' + (r.on ? ' class="on"' : '') + '><span>' + esc([r.a, r.k].filter(Boolean).join(' ')) + '</span><span>' + esc(r.b) + '</span></div>').join('');
-    return '<div class="cb" style="--c1:' + c1 + '"><div class="tx"><span class="chip">' + esc(d.min || '') + ' · ' + esc(c.tag || '정보') + '</span>' +
-      '<b>' + esc((c.main || top) + pair) + '</b><small>' + esc(c.main ? [top, sub].filter(Boolean).join(' · ') : sub) + '</small></div>' +
-      (rows ? '<div class="rw">' + rows + '</div>' : '') + '</div>';
+    if (c.main && twin(c.main, top)) top = '';
+    if (c.main && twin(c.main, sub)) sub = '';
+    if (top && sub && twin(top, sub)) sub = '';
+    const head = (c.main || top) + pair, under = c.main ? [top, sub].filter(Boolean).join(' · ') : sub, pp = pips(head) || pips(under);
+    let side = '';
+    if (c.stats && c.stats.length) side = '<div class="kp">' + c.stats.slice(0, 4).map(v => '<div><b' + (v.hi ? ' class="hi"' : '') + '>' + esc(v.v) + '</b><span>' + esc(v.k) + '</span></div>').join('') + '</div>';
+    else if (tired) side = '<div class="cd">' + c.rows.slice(0, 3).map(r => { const n = Math.max(0, Math.min(100, parseInt(r.b, 10) || 0));
+      return '<div><span>' + esc(r.k) + '</span><u><i style="width:' + n + '%;background:' + (n <= 62 ? '#ff5a5f' : n <= 65 ? '#ff9d4d' : '#f6b73c') + '"></i></u><em>' + esc(r.b) + '</em></div>'; }).join('') + '</div>';
+    else if (c.k === 'rank') side = ladder(c);
+    if (!side) side = (c.rows || []).length ? '<div class="rw">' + c.rows.slice(0, 3).map(r => '<div' + (r.on ? ' class="on"' : '') + '><span>' + esc([r.a, r.k].filter(Boolean).join(' ')) + '</span><span>' + esc(r.b) + '</span></div>').join('') + '</div>' : '';
+    const face = c.k === 'star' ? '<div class="fc">' + (/^\/img\/face\/\d+$/.test(c.face || '') ? '<i style="background-image:url(' + c.face + ')"></i>' : esc(String(c.main || '?').slice(0, 1))) + '</div>' : '';
+    const big = c.k === 'note' || c.major || c.urgent;
+    return '<div class="cb' + (big ? ' big' : '') + (c.urgent ? ' ur' : '') + '" style="--c1:' + (c.urgent ? '#c0392b' : c1) + '">' + face +
+      '<div class="tx"><span class="chip' + (c.urgent ? ' ur' : '') + '">' + esc(d.min || '') + ' · ' + esc(c.tag || '정보') + '</span>' + turn[0] +
+      '<b>' + esc(head) + '</b>' + (pp || '<small>' + esc(c.k === 'rank' && side.indexOf('class="ld"') >= 0 ? top : under) + '</small>') + '</div>' + side + turn[1] + '</div>';
   }
   function capHtml(c) {
     const av = Y.coachAv && Y.coachAv('');

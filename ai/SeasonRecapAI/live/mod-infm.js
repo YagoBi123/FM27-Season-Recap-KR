@@ -484,6 +484,39 @@
     } catch (_) {}
   }
   function scorerChatLook() { try { return localStorage.getItem('yagobi.boardchat.look') === 'w2' ? 'w2' : 'w1'; } catch (_) { return 'w1'; } }
+  // board-up-v1 (jacob 12-22 14:06 KST picked '지금 가능한 것 전부'): two cards only the web board draws (the in-FM deck is
+  // untouched), both from the line-up and score this page already holds.
+  //   star = our best-rated man on the pitch (from 20′, rating 7.3+): rating, goals, assists, condition
+  //   late = from 80′ with at most one goal between the sides: what is at stake and how many legs are gone
+  function boardWebCards(m, deck) {
+    var out = [], d = S.lastData || {}, mh = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d.club);
+    var min = Y.mcMinute ? +Y.mcMinute(m) : NaN, first = deck.cards[0] || {}, c1 = first.c1, c2 = first.c2;
+    if (!Number.isFinite(min)) return out;
+    var men = ((mh ? m.hMen : m.aMen) || []).filter(function (p) {
+      return p && p.name && !p.gone && p._mtOff !== true && !(p.off != null && !isNaN(p.off)) && !p.red;
+    });
+    if (min >= 20) {
+      var best = men.filter(function (p) { return Number.isFinite(+p.rating) && +p.rating >= 7.3; })
+        .sort(function (a, b) { return b.rating - a.rating; })[0];
+      if (best) {
+        var g = +best.goals || 0, as = +best.assists || 0, today = [g ? g + '골' : '', as ? as + '도움' : ''].filter(Boolean).join(' · ');
+        var stats = [{v:(+best.rating).toFixed(1), k:'평점', hi:true}, {v:String(g), k:'골'}, {v:String(as), k:'도움'}];
+        if (Number.isFinite(+best.cond) && +best.cond > 0) stats.push({v:Math.round(best.cond) + '%', k:'체력'});
+        out.push({ k:'star', key:'star', tag:'오늘의 선수', top:'', main:boardText(ln(best.name),40), sub:today ? '오늘 ' + today : '지금 우리 팀 최고 평점',
+          c1:c1, c2:c2, stats:stats, face:/^\d+$/.test(String(best.id)) ? '/img/face/' + best.id : undefined });
+      }
+    }
+    var us = +(mh ? m.hs : m.as), th = +(mh ? m.as : m.hs);
+    if (min >= 80 && min <= 130 && Number.isFinite(us) && Number.isFinite(th) && Math.abs(us - th) <= 1) {
+      var tired = men.filter(function (p) { return Number.isFinite(+p.cond) && +p.cond > 0 && +p.cond <= 65; }).length;
+      var rank = deck.cards.find(function (c) { return c && c.k === 'rank'; });
+      out.push({ k:'late', key:'late', tag:'막판 주의', urgent:true, top:'',
+        main:(us > th ? '1골 차 리드' : us < th ? '1골 차로 뒤짐' : '동점') + (min < 90 ? ' · 남은 ' + (90 - Math.floor(min)) + '분 + 추가 시간' : ' · 추가 시간'),
+        sub:rank ? boardText(String(rank.main || '').replace(/\s{2,}/g, ' '),60) : '', c1:c1, c2:c2,
+        stats:tired ? [{v:tired + '명', k:'체력 65%↓', hi:true}] : undefined });
+    }
+    return out;
+  }
   var BOARD_KEY = 'yagobi.boardchat.v1', boardValue = '', boardAt = 0;
   function relayBoardChat(m, now) {
     var deck = m && S.on && hasWord('boardchat') && PN.deck;
@@ -494,7 +527,9 @@
     var note = PN.item && PN.item.kind === 'note' && PN.until > now && PN.item.lines && PN.item.lines[0] ? {
       k:'note', tag:PN.item.tag || '이야기', top:PN.item.title || '', main:PN.item.lines[0].t || '',
       sub:PN.item.lines[1] ? PN.item.lines[1].t || '' : '' } : null;
-    var body = JSON.stringify({ cards:deck.cards, tm:deck.tm, lead:deck.lead || '', note:note, min:minuteLabel(m) });
+    var cards = deck.cards;
+    try { var more = boardWebCards(m, deck); if (more.length) cards = cards.concat(more); } catch (_) {}
+    var body = JSON.stringify({ cards:cards, tm:deck.tm, lead:deck.lead || '', note:note, min:minuteLabel(m) });
     if (body === boardValue && now - boardAt < 2500) return;
     try {
       localStorage.setItem(BOARD_KEY, '{"mid":' + JSON.stringify([m.date || '', m.home || '', m.away || ''].join('|')) +
