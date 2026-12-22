@@ -451,6 +451,30 @@
 
   // Only the main window sees the authoritative words. The chat WebView
   // discards expired leases independently, even if this page is suspended.
+  // cap-up-v1 (jacob 12-22 14:12 KST '다 가능한거 넣어줘'): what the web caption draws beside the words. Nothing new is read:
+  // the kind comes from the 비서's own event, the player from our line-up when his name is in the line.
+  //   cat = fit | flow | plan | goal, from/end = when the line began and when it really ends (the lease itself is short),
+  //   names = our men named in the line, pl = the first of them (id for his face, cond for a tired line)
+  function capMore(d, m, item) {
+    var more = {};
+    try {
+      if (item === CAP.item) {
+        var fd = Y.loadJson && Y.loadJson('yagobi.cofeed', null), ev = fd && fd.ev || {}, id = String(ev.tipId || ev.id || fd && fd.tip || ''), k = String(ev.k || '');
+        more.cat = /^(save|rest|fresh|tired)/.test(id) || k === 'tired' ? 'fit' : /^(goal|lead2|conceded)$/.test(k) ? 'goal'
+          : k === 'press' || k === 'early' || k === 'ontop' ? 'flow' : /^(protect|hold|chase|lead60|push85|plan|kick)/.test(id) || k === 'kickoff' ? 'plan' : '';
+        more.from = CAP.lastBeatAt; more.end = CAP.until;
+      } else { more.end = ALERT.until; more.from = ALERT.until - 6000; }
+      var mh = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d.club), text = String(item.sub || ''), names = [], pl = null;
+      ((mh ? m.hMen : m.aMen) || []).forEach(function (p) {
+        var n = p && p.name ? ln(p.name) : '';
+        if (n.length < 2 || names.indexOf(n) >= 0 || text.indexOf(n) < 0 || names.length >= 4) return;
+        names.push(n);
+        if (!pl) pl = { n:n, id:/^\d+$/.test(String(p.id)) ? String(p.id) : '', cond:Number.isFinite(+p.cond) && +p.cond > 0 ? Math.round(p.cond) : 0 };
+      });
+      if (names.length) { more.names = names; more.pl = pl; }
+    } catch (_) {}
+    return more;
+  }
   var CHAT_KEY = 'yagobi.capchat.v1', chatValue;
   function clearChatCaption() {
     if (chatValue === '') return;
@@ -465,8 +489,8 @@
     collectCaption(d,now,out);
     var item = out[0], until = Math.min(lease, item === ALERT.item ? ALERT.until : CAP.until);
     if (!item || !item.sub || !(until > now)) { clearChatCaption(); return; }
-    var value = JSON.stringify({mid:[m.date || '',m.home || '',m.away || ''].join('|'),
-      text:item.sub, urgent:!!item.urgent, until:until, minute:minuteLabel(m)});
+    var value = JSON.stringify(Object.assign({mid:[m.date || '',m.home || '',m.away || ''].join('|'),
+      text:item.sub, urgent:!!item.urgent, until:until, minute:minuteLabel(m)}, capMore(d, m, item)));
     if (value !== chatValue) try { localStorage.setItem(CHAT_KEY,value); chatValue = value; } catch (_) {}
   }
 

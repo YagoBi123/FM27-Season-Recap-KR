@@ -199,11 +199,40 @@
   }
 
   // ov-stage-v1: the 비서 line as its own piece (looks: mod-ovstage.js): photo, then a small label over the line.
+  // cap-up-v1 (jacob 12-22 '다 가능한거 넣어줘'): names in gold and figures in blue, a kind tag, the named player's face
+  // (or a % ring), a line that runs out with the caption, and a long line turned sentence by sentence.
+  const CATS = { fit: ['체력', 'r'], flow: ['흐름', 'b'], plan: ['전술', ''], goal: ['골', 'g'] };
+  let capKey = '', capOut = '';
+  function mark(text, names) {
+    let h = esc(text);
+    (names || []).slice(0, 4).forEach(n => { const e = esc(n); if (e.length >= 2) h = h.split(e).join('<b>' + e + '</b>'); });
+    return h.replace(/(\d+(?:\.\d+)?%|\d+(?:\.\d+)?(?=골|도움|분|명|위|점|장|번|개|회|경기))/g, '<em>$1</em>');
+  }
+  function pages(text) {
+    const parts = String(text || '').match(/[^.!?。]+[.!?。]*\s*/g) || [text];
+    if (String(text).length <= 46 || parts.length < 2) return [String(text)];
+    const out = []; let cur = '';
+    parts.forEach(s => { if (cur && (cur + s).length > 46) { out.push(cur.trim()); cur = s; } else cur += s; });
+    if (cur.trim()) out.push(cur.trim());
+    return out.slice(0, 3);
+  }
   function capAlone(c, card) {
-    const av = Y.coachAv && Y.coachAv('');
-    return '<div class="cs' + (c.urgent ? ' urgent' : '') + '" style="--c1:' + hex(card && card.c1, '#1d4ed8') + '">' +
-      (av && av.includes('co-ph') ? av : '<span class="co-av">비</span>') + '<div class="bd"><div class="k">' + (c.urgent ? '긴급' : '비서') +
-      (c.minute ? ' · ' + esc(c.minute) : '') + '</div><div class="t">' + esc(c.text) + '</div></div></div>';
+    const now = Date.now(), from = Number.isFinite(c.from) && c.from <= now ? c.from : now, end = Number.isFinite(c.end) && c.end > from ? c.end : from + 15000;
+    const pg = pages(c.text), each = (end - from) / pg.length, at = Math.max(0, Math.min(pg.length - 1, Math.floor((now - from) / each)));
+    const key = [c.text, at, c.urgent ? 1 : 0, look()].join('|');
+    if (key === capKey) return capOut;   // the same markup while nothing changed, so the entrance and the time line are not restarted
+    const av = Y.coachAv && Y.coachAv(''), cat = !c.urgent && CATS[c.cat], pl = c.pl, pct = /(\d{1,3})%/.exec(pg[at]);
+    const dots = pg.length > 1 ? '<span class="pd">' + pg.map((x, n) => '<i' + (n === at ? ' class="on"' : '') + '></i>').join('') + '</span>' : '';
+    let side = '';
+    if (pl && pl.n && pg[at].indexOf(pl.n) >= 0) side = '<div class="pf">' + (pl.id ? '<i style="background-image:url(/img/face/' + esc(pl.id) + ')"></i>' : '') +
+      '<s>' + esc(pl.n.slice(0, 1)) + '</s>' + (c.cat === 'fit' && pl.cond ? '<u>' + pl.cond + '%</u>' : '') + '</div>';
+    else if (pct && +pct[1] <= 100) side = '<div class="rg" style="--v:' + (+pct[1]) + '"><i>' + (+pct[1]) + '%</i></div>';
+    capKey = key;
+    capOut = '<div class="cs' + (c.urgent ? ' urgent' : '') + '" style="--c1:' + hex(card && card.c1, '#1d4ed8') + '">' +
+      (av && av.includes('co-ph') ? av : '<span class="co-av">비</span>') + '<div class="bd"><div class="k"><span>' + (c.urgent ? '긴급' : '비서') +
+      (c.minute ? ' · ' + esc(c.minute) : '') + '</span>' + (cat ? '<em class="' + cat[1] + '">' + cat[0] + '</em>' : '') + dots + '</div><div class="t">' + mark(pg[at], c.names) + '</div></div>' + side +
+      '<div class="tl"><i style="animation-duration:' + ((end - from) / 1000).toFixed(1) + 's;animation-delay:-' + ((now - from) / 1000).toFixed(1) + 's"></i></div></div>';
+    return capOut;
   }
 
   function pick(d, now) {

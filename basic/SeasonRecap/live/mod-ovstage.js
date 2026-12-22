@@ -41,13 +41,24 @@
       '#ovCapS .co-av{box-sizing:border-box;display:grid;place-items:center;flex:none;width:46px!important;height:46px!important;border:2px solid #f6b73c!important;border-radius:50%!important;background-size:cover;background-position:center;box-shadow:none!important;font-size:17px;font-weight:900;cursor:default}',
       '#ovCapS .bd{min-width:0}',
       '#ovCapS .k{font-size:10.5px;font-weight:900;letter-spacing:1.4px;line-height:14px;color:#ffd778;background:linear-gradient(90deg,#ffd778,#9db8ff);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}',
+      // cap-up-v1: label row (kind tag, page dots), gold names / blue figures, the named player's face or a % ring, the time line
+      '#ovCapS .cs{position:relative}#ovCapS .k{display:flex;align-items:center;gap:7px;background:none;-webkit-text-fill-color:currentColor}',
+      '#ovCapS .k>span{background:linear-gradient(90deg,#ffd778,#9db8ff);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}',
+      '#ovCapS .k em{font-style:normal;letter-spacing:0;font-size:10.5px;line-height:14px;border-radius:8px;padding:0 7px;background:#f6b73c;color:#14100a;-webkit-text-fill-color:#14100a}#ovCapS .k em.b{background:#59a6ff}#ovCapS .k em.g{background:#3ddc84}#ovCapS .k em.r{background:#ff5a5f;color:#fff;-webkit-text-fill-color:#fff}',
+      '#ovCapS .pd{display:inline-flex;gap:3px}#ovCapS .pd i{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.28)}#ovCapS .pd i.on{background:#ffd778}',
+      '#ovCapS .t b{color:#ffd778;font-weight:800}#ovCapS .t em{font-style:normal;color:#8fd0ff;font-weight:800}',
+      '#ovCapS .pf{position:relative;flex:none;width:38px;height:38px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:#2a3140;display:grid;place-items:center}#ovCapS .pf s{text-decoration:none;font-weight:900;font-size:14px}#ovCapS .pf i{position:absolute;inset:0;border-radius:50%;background:center/cover no-repeat}',
+      '#ovCapS .pf u{position:absolute;right:-8px;bottom:-4px;text-decoration:none;background:#ff5a5f;color:#fff;font-size:9.5px;font-weight:900;line-height:13px;border-radius:7px;padding:0 4px}',
+      '#ovCapS .rg{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#ff8a5f calc(var(--v)*1%),rgba(255,255,255,.13) 0)}#ovCapS .rg i{width:32px;height:32px;border-radius:50%;background:#0d1118;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:900;color:#ffb199}',
+      '@keyframes stCapLine{from{width:100%}to{width:0}}#ovCapS .tl{position:absolute;left:30px;right:30px;bottom:2px;height:2px;border-radius:2px;background:rgba(255,255,255,.1);overflow:hidden}#ovCapS .tl i{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,#ffd778,#9db8ff);animation:stCapLine 15s linear both}',
+      '#ovCapS .urgent .k>span{background:none;-webkit-text-fill-color:#ff8a8d;color:#ff8a8d}#ovCapS .urgent .tl i{background:#ff5a5f}',
       '#ovCapS .t{font-size:16px;font-weight:600;line-height:1.36;letter-spacing:-.2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}',
       '#ovCapS .urgent{background:linear-gradient(#1a0d10,#12080a) padding-box,linear-gradient(100deg,#ffb3b3,#ff5a5f 40%,#a3161c) border-box}',
       '#ovCapS .urgent .co-av{border-color:#ff5a5f!important}#ovCapS .urgent .k{background:none;-webkit-text-fill-color:#ff8a8d;color:#ff8a8d}',
       // a new line: the photo settles and the words rise (inside the pill; the pill itself appears at once)
       '@keyframes stCapIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}@keyframes stCapAv{from{transform:scale(.82)}to{transform:none}}',
       '#ovCapS .bd{animation:stCapIn .3s ease-out}#ovCapS .co-av{animation:stCapAv .3s ease-out}',
-      '@media (prefers-reduced-motion:reduce){#ovCapS .bd,#ovCapS .co-av{animation:none}}'
+      '@media (prefers-reduced-motion:reduce){#ovCapS .bd,#ovCapS .co-av{animation:none}#ovCapS .tl{display:none}}'
     ].join('');
     document.head.appendChild(st);
     document.documentElement.classList.add('ovstage');
