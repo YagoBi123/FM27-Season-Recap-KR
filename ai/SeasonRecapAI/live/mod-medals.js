@@ -365,14 +365,26 @@ html[data-theme="light"] .ymedals{--ym-gold:#805306}
 .ymedals .ym-desc,.ymedals .ym-say{font-size:13px;line-height:1.5;margin:5px 0 12px;color:var(--ym-dim);overflow-wrap:anywhere}
 .ymedals .ym-say{font-size:16px;color:var(--ym-gold);font-weight:800;margin:11px 0}
 .ymedals .ym-na.ym-say,.ymedals .ym-net .ym-na{color:var(--ym-dim)}
-.ymedals .ym-grid{display:grid;gap:9px;grid-template-columns:repeat(4,minmax(0,1fr))}
-.ymedals .ym-grid .ym-t,#y13 .ymedals .ym-grid .ym-t{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;width:100%;min-width:0;min-height:90px;height:auto;padding:11px 13px;background:var(--ym-base);border:1px solid var(--line);border-radius:9px;color:var(--ym-text);font:inherit;font-size:15px;line-height:1.4;text-align:left;white-space:normal;overflow-wrap:anywhere;box-shadow:none}
-.ymedals .ym-grid button.ym-t:first-child,#y13 .ymedals .ym-grid button.ym-t:first-child{background:color-mix(in srgb,var(--ym-gold) 9%,var(--panel));border-color:color-mix(in srgb,var(--ym-gold) 52%,var(--line))}
-.ymedals .ym-grid .ym-t>*{max-width:100%;min-width:0;color:inherit;white-space:normal;overflow:visible;line-height:1.45}
-.ymedals .ym-t strong{font-weight:850;font-size:1.08em}
+.ymedals .ym-grid{display:grid;gap:8px;grid-template-columns:minmax(190px,1.15fr) repeat(3,minmax(0,1fr))}
+.ymedals .ym-grid .ym-t,#y13 .ymedals .ym-grid .ym-t{display:flex;align-items:center;gap:10px;width:100%;min-width:0;min-height:68px;height:auto;padding:8px 12px 8px 9px;background:var(--ym-base);border:1px solid var(--line);border-radius:9px;color:var(--ym-text);font:inherit;font-size:15px;line-height:1.4;text-align:left;white-space:normal;overflow-wrap:anywhere;box-shadow:none}
+.ymedals .ym-grid:not(.ym-flat) .ym-t:last-child{grid-column:span 2}
+.ymedals .ym-grid.ym-flat{grid-template-columns:repeat(4,minmax(0,1fr))}
+.ymedals .ym-grid .ym-off{min-height:0;padding:8px 12px;background:transparent;border-style:dashed}
+.ymedals .ym-grid .ym-top,#y13 .ymedals .ym-grid .ym-top{grid-row:1/span 4;flex-direction:column;justify-content:center;gap:10px;padding:14px 12px;text-align:center;background:radial-gradient(circle at 50% 34%,color-mix(in srgb,var(--ym-gold) 22%,var(--panel)),color-mix(in srgb,var(--ym-gold) 6%,var(--panel)) 72%);border-color:color-mix(in srgb,var(--ym-gold) 52%,var(--line))}
+.ymedals .ym-t .ym-f{flex:none;display:flex;line-height:0}
+.ymedals .ym-t .ym-f :is(.face,.initials){width:42px;height:42px;border-radius:50%;object-fit:cover;overflow:hidden}
+.ymedals .ym-top .ym-f :is(.face,.initials){width:104px;height:104px;border:3px solid var(--ym-gold)}
+.ymedals .ym-t .ym-f svg{width:100%;height:100%}
+.ymedals .ym-t .ym-x{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.ymedals .ym-top .ym-x{flex:none;align-items:center;gap:3px}
+.ymedals .ym-grid .ym-x>*{max-width:100%;min-width:0;color:inherit;white-space:normal;overflow:visible;line-height:1.4}
+.ymedals .ym-t strong{font-weight:850;font-size:1.04em}
 .ymedals .ym-t .ym-cat,.ymedals .ym-t .ym-none{font-size:13px;color:var(--ym-dim);font-weight:650}
 .ymedals .ym-t .ym-val{color:var(--ym-gold);font-size:14px;font-weight:800}
-.ymedals .ym-t .ym-none{margin:5px 0;color:color-mix(in srgb,var(--ym-dim) 65%,#999)}
+.ymedals .ym-top .ym-cat{font-size:15px;color:var(--ym-gold);font-weight:800}
+.ymedals .ym-top strong{font-size:19px}
+.ymedals .ym-top .ym-val{font-size:26px;line-height:1.2;font-weight:850}
+.ymedals .ym-t .ym-none{margin:0;color:color-mix(in srgb,var(--ym-dim) 65%,#999)}
 .ymedals button,.ymedals select,.ym-picks summary{cursor:pointer}
 .ymedals button:hover,.ymedals button:focus-visible,.ymedals select:focus-visible{outline:2px solid var(--ym-gold);outline-offset:1px}
 .ym-picks{border-top:1px solid var(--line);margin-top:13px;padding:10px 0 0;color:inherit;font-size:13px;line-height:1.6}
@@ -390,8 +402,8 @@ html[data-theme="light"] .ymedals{--ym-gold:#805306}
 .ymedals .ym-net{display:flex;justify-content:space-between;gap:12px;align-items:center;border-top:1px solid var(--line);margin-top:4px;padding-top:12px;font-size:14px}
 .ymedals .ym-net .ym-pos{color:var(--good,#54cf9a)}.ymedals .ym-net .ym-neg{color:var(--bad,#ff9185)}
 html[data-theme="light"] .ymedals .ym-pos{color:#126338}html[data-theme="light"] .ymedals .ym-neg{color:#a42720}
-@container (max-width:740px){.ymedals .ym-grid{gap:6px}.ymedals .ym-grid .ym-t,#y13 .ymedals .ym-grid .ym-t{font-size:13px;padding:8px}.ymedals .ym-t .ym-cat,.ymedals .ym-t .ym-val{font-size:12px}}
-@container (max-width:480px){.ymedals .ym-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ymedals .ym-row{grid-template-columns:94px 1fr 42px;column-gap:8px;font-size:13px}}
+@container (max-width:900px){.ymedals .ym-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.ymedals .ym-grid .ym-top,#y13 .ymedals .ym-grid .ym-top{grid-row:auto;grid-column:1/-1;flex-direction:row;justify-content:flex-start;text-align:left;gap:14px;padding:10px 14px}.ymedals .ym-top .ym-x{flex:1;align-items:flex-start}.ymedals .ym-top .ym-f :is(.face,.initials){width:72px;height:72px}.ymedals .ym-top .ym-val{font-size:21px}.ymedals .ym-grid .ym-t{font-size:14px;padding:7px 9px 7px 7px}.ymedals .ym-t .ym-f :is(.face,.initials){width:36px;height:36px}.ymedals .ym-top .ym-f :is(.face,.initials){width:72px;height:72px}}
+@container (max-width:600px){.ymedals .ym-grid,.ymedals .ym-grid.ym-flat{grid-template-columns:repeat(2,minmax(0,1fr))}.ymedals .ym-grid:not(.ym-flat) .ym-t:last-child{grid-column:auto}.ymedals .ym-grid .ym-t{font-size:13px}.ymedals .ym-t .ym-cat,.ymedals .ym-t .ym-val{font-size:12px}.ymedals .ym-row{grid-template-columns:94px 1fr 42px;column-gap:8px;font-size:13px}}
 `;
     document.head.append(sheet);
   }
@@ -412,14 +424,20 @@ html[data-theme="light"] .ymedals .ym-pos{color:#126338}html[data-theme="light"]
       +(log.map(x=>'<div>'+esc([x.date,x.a[0],x.a[1]].filter(Boolean).join(' · '))+'</div>').join('')||'<div>'+missing+'</div>')
       +'<div>왕조의 명예의 전당에서 선수를 직접 헌액하거나 취소할 수 있어요.</div></details>';
   }
+  // medal-face-v1 (jacob 12-22 "셋 다 7에 넣기"): one award is a big tile with the player's FM face, the others carry a small face.
+  // The big tile is the first award that has a winner (신의 한 수 when it exists), so it is never an empty box; with no winner at all
+  // the grid stays four plain columns. Same winners, rules and click targets; no picture → the shirt back faceHtml already draws.
   function tiles(d,a,archive) {
+    const lead=a.findIndex(Boolean), order=a.map((w,i)=>i);
+    if (lead>0) { order.splice(lead,1); order.unshift(lead); }
     return '<div class="ym-desc">'+esc(d.club||'')+' · 우리 팀 기록으로 선정해요. 이름을 누르면 선수 상세를 볼 수 있어요.</div>'
-      +'<div class="ym-grid">'+a.map((w,i)=>{
-        const title='<span class="ym-cat">'+labels[i]+'</span>';
-        if (!w) return '<div class="ym-t" title="'+rules[i]+'">'+title+'<span class="ym-none">'+missing+'</span></div>';
+      +'<div class="ym-grid'+(lead<0?' ym-flat':'')+'">'+order.map(i=>{
+        const w=a[i], title='<span class="ym-cat">'+labels[i]+'</span>', top=i===lead?' ym-top':'';
+        if (!w) return '<div class="ym-t ym-off" title="'+rules[i]+'"><span class="ym-x">'+title+'<span class="ym-none">'+missing+'</span></span></div>';
         const ref=!w.p.here && w.p.legend?' data-lgp="'+esc(w.p.legend)+'"':'';
-        return '<button type="button" class="ym-t"'+ref+' data-ym-pick="'+i+'" title="'+esc(rules[i]+' · '+w.p.n)+'">'
-          +title+'<strong>'+esc(w.p.n)+'</strong><span class="ym-val">'+esc(w.text)+'</span></button>';
+        return '<button type="button" class="ym-t'+top+'"'+ref+' data-ym-pick="'+i+'" title="'+esc(rules[i]+' · '+w.p.n)+'">'
+          +'<span class="ym-f">'+M.faceHtml(uid(w.p.id)?w.p.id:null,w.p.n,'face ym-face')+'</span>'
+          +'<span class="ym-x">'+title+'<strong>'+esc(w.p.n)+'</strong><span class="ym-val">'+esc(w.text)+'</span></span></button>';
       }).join('')+'</div><div class="ym-detail" aria-live="polite"></div>'+(archive?'':manual(d));
   }
   function profile(d,r) {

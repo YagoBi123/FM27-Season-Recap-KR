@@ -1424,12 +1424,31 @@
     medalLine={stamp,squad:S.squad,html};
     return html;
   }
+  // champ-stage-v1 (jacob 12-22 "셋 다 7에 넣기"): a season that ended with a trophy opens 수상·기록 with the trophy on a lit stage.
+  // Only in a title season (no box otherwise), the picture comes from the trophy route every other screen uses (settings > the user's
+  // trophy pack > built-in set), the line under the title is the one engraved on the plinth (rcEngrave). No new image file, no motion.
+  function champStage(S,names){
+    if(matchOnNow()||!names.length)return '';
+    const nk=v=>String(v||'').replace(/\s+/g,''), main=names[0];
+    let line='', count=0;
+    try{
+      let GL=null; try{GL=rcGlory(S,seasonGames(S));}catch(_){}
+      const E=rcEngrave(S,main,S.season,GL&&GL.moments&&GL.moments[nk(main)]);
+      line=String(E.line||'').split(' · ').slice(1).join(' · '); count=E.count||0;
+    }catch(_){}
+    const cup=(n,c)=>'<span class="da-cup '+c+'"><img src="/img/trophy/'+encodeURIComponent(n)+'" alt="" decoding="async" onerror="this.parentNode.classList.add(\'noimg\');this.remove()"><i aria-hidden="true">🏆</i></span>';
+    const rest=names.slice(1,4);
+    return '<section class="da-stage" aria-label="이번 시즌 우승">'+cup(main,'big')
+      +'<div class="da-stage-t"><span>'+esc(S.season||'')+' 시즌'+(names.length>1?' · '+names.length+'관왕':'')+'</span>'
+      +'<b title="'+esc(main)+' 우승">'+esc(main)+' 우승</b><small>'+esc([line||S.club||'',count>1?'이 대회 통산 '+count+'회 우승':''].filter(Boolean).join(' · '))+'</small></div>'
+      +(rest.length?'<div class="da-stage-r">'+rest.map(n=>'<span title="'+esc(n)+' 우승">'+cup(n,'sm')+'<em>'+esc(n)+'</em></span>').join('')+'</div>':'')+'</section>';
+  }
   function daPage(S,key){
     const data=rcOpts().style==='data', info=key==='home'?daHome(S,data):key==='players'?daPlayers(S,data):denseOther(S,key);
     const stats=info.stats.map(([lab,value,sub])=>'<div><span>'+esc(lab)+'</span><b title="'+esc(value??'—')+'">'+esc(value??'—')+'</b><small title="'+esc(sub||'')+'">'+esc(sub||'')+'</small></div>').join('');
     const M=(key==='home'||key==='players')&&meritCurrent(S);
     const dist=key==='players'&&M?meritDistribution(M):'';
-    const top=key==='home'?daMedals(S)+(M?meritTop(S,M):''):'';
+    const top=key==='home'?daMedals(S)+(M?meritTop(S,M):''):info.stage||'';
     return {summary:info.summary,html:'<div class="da-book da-'+key+(data?' da-data':'')+(M?' merit-active':'')+'"><div class="da-kpi">'+stats+dist+'</div>'+top+'<div class="da-main">'+info.html+'</div></div>'};
   }
   const daNum=(n,u='',digits)=>Number.isFinite(n)?n.toLocaleString('ko-KR',digits==null?{}:{minimumFractionDigits:digits,maximumFractionDigits:digits})+u:'—';
@@ -1735,7 +1754,9 @@
       const categories=panel('업적 도감','분야별 달성 수',list(a.categories).map(c=>bar(c.label,c.earned,c.total,fmt(c.earned)+' / '+fmt(c.total),c.earned===c.total?'win':'gold')).join(''));
       const near=panel('곧 달성할 업적','다음 목표',list(a.near).concat(earned.filter(x=>x.next)).map(x=>bar(x.name,x.progress,1,x.next||x.detail,'win')).join(''));
       const streak=panel('경기 기록','별도 집계',grid(['항목','경기 수'],[['최다 연승',r.longestWin],['최장 무패',r.longestUnbeaten],['무실점',r.cleanSheets],['무득점',r.failedToScore]].map(([k,n])=>row([k,ink(fmt(n,'경기'))]))));
-      return page(earnedNew.length?earnedNew.map(x=>x.name).slice(0,2).join(' · ')+' 첫 달성':'이번 시즌 수상과 구단의 발자취',stats,award+medals+past,categories+near+streak);
+      const out7=page(earnedNew.length?earnedNew.map(x=>x.name).slice(0,2).join(' · ')+' 첫 달성':'이번 시즌 수상과 구단의 발자취',stats,award+medals+past,categories+near+streak);
+      out7.stage=season.length?champStage(S,season.map(w=>w.name).sort((x,y)=>(rvClubKey(y)===rvClubKey(S.division))-(rvClubKey(x)===rvClubKey(S.division)))):'';   // champ-stage-v1
+      return out7;
     }
     if(key==='club'){
       const c=S.crowd||{},f=S.fans||{},b=S.board||{},u=S.supporters||{},prom=list(S.promises),news=list(S.news).filter(n=>n.title||n.headline);
@@ -2708,6 +2729,22 @@ body.da-open .content::after{display:none!important}
 #view-review .da-book *{box-sizing:border-box}
 #view-review .da-medals{flex:none;line-height:1.5;overflow-wrap:anywhere;font-weight:650}
 #view-review .da-medals b{color:var(--da-gold)}
+#view-review .da-stage{flex:none;display:flex;align-items:center;gap:20px;height:112px;padding:0 22px 0 30px;border:1px solid color-mix(in srgb,var(--da-gold) 47%,transparent);border-radius:10px;overflow:hidden;background:radial-gradient(ellipse 170px 110px at 86px 100%,color-mix(in srgb,var(--da-gold) 36%,transparent),transparent 72%),linear-gradient(90deg,color-mix(in srgb,var(--da-gold) 12%,var(--da-card)),var(--da-card) 52%)}
+#view-review .da-cup{position:relative;display:grid;place-items:center;flex:none;line-height:1}
+#view-review .da-cup img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 8px rgba(0,0,0,.45))}
+#view-review .da-cup i{display:none;font-style:normal}
+#view-review .da-cup.noimg i{display:block}
+#view-review .da-cup.big{width:96px;height:102px;font-size:60px}
+#view-review .da-cup.sm{width:36px;height:46px;font-size:26px}
+#view-review .da-stage-t{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+#view-review .da-stage-t>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#view-review .da-stage-t span{color:var(--da-gold);font-weight:750}
+#view-review .da-stage-t b{font-size:2em;line-height:1.25;font-weight:850}
+#view-review .da-stage-t small{color:var(--da-dim);font-size:1.05em;line-height:1.4}
+#view-review .da-stage-r{display:flex;gap:18px;flex:none;max-width:46%}
+#view-review .da-stage-r>span{display:flex;align-items:center;gap:8px;min-width:0;font-weight:700}
+#view-review .da-stage-r em{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:1050px){#view-review .da-stage{height:100px;gap:14px;padding:0 14px 0 16px}#view-review .da-cup.big{width:84px;height:90px}#view-review .da-stage-t b{font-size:1.6em}#view-review .da-stage-r em{display:none}}
 .da-kpi{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--da-gap);flex:none}
 .da-kpi>div,.da-book .da-box{border:1px solid var(--da-edge);border-radius:10px;min-width:0;min-height:0;background:var(--da-card)}
 .da-kpi>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 4px;padding:6px 11px;height:66px}
