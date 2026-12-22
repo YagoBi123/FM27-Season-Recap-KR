@@ -154,11 +154,11 @@ namespace SeasonReview
 
         private double GoalTotalNow()
         {
-            if (_igMode == IgMode.Moment) return _igBand?.Lab?.Ready == true ? LabPre(_igBand.Lab.Kind) + 2.3 : 1.5;
+            if (_igMode == IgMode.Moment) return _igBand?.Lab?.Ready == true ? LabPre(_igBand.Lab.Kind) + 3.3 : 2.5;
             if (_igMode == IgMode.BandPullback) return IgBandPullback;
             if (_igMode == IgMode.Var) return IgVarTotal;
             // A paired goal has one centre beat. Standalone and opponent bands retain the chosen hold.
-            if (_igMode == IgMode.Band && !_igTheirs && ((_scorerOn && !_scorerBroken) || _scorerChat)) return 2.5;
+            if (_igMode == IgMode.Band && !_igTheirs && ((_scorerOn && !_scorerBroken) || _scorerChat)) return 3.5;   // goal-stay-v1 (jacob 12-22 'goal 이랑 선수저거 둘다 1초씩 늘리자'): only the stay is longer
             // goal-lab-v1: a goal against is short and calm unless the user picked his own hold.
             if (_igMode == IgMode.Band && _igTheirs && GoalLabOn && _igBandHold == IgBandDefault) return 2.2;
             return _igBandHold;
