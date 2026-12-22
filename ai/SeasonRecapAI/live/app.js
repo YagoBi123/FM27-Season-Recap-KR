@@ -459,6 +459,7 @@
     if (pk === 'snap') { var so = overlay(true, '야고비가 이 세이브의 기록을 정리하다 멈췄어요', '게임과 연결됐고 시즌 결산(Ctrl+F6)은 되는데, 야고비 화면에 보낼 기록을 만들다 오류가 났어요: ' + pd + '. 보통 게임이 다음 날로 넘어가면 다시 시도해요. 그래도 그대로면 🐞 오류 신고를 눌러 알려 주세요. 바로 고칠게요.', true); try { if ($('overlayDiag')) $('overlayDiag').hidden = false; } catch (e) { } return so; }
     if (pk === 'dup') return overlay(true, '시즌 결산 모드가 두 개 깔려 있어요', '예전에 설치한 시즌 결산(' + (pd && pd !== '?' ? pd : '다른 버전') + ')이 먼저 켜져서 새 버전이 시작하지 못했어요. FM27을 끄고 게임 폴더의 BepInEx\\plugins 안에서 그 파일(또는 그 폴더)을 지운 뒤 다시 켜 주세요. 설치 파일(Install_FM27)을 다시 실행해도 자동으로 꺼 줘요.', true);
     if (pk === 'oldloader' || pk === 'paths') return overlay(true, 'BepInEx가 오래된 버전이에요', '이 PC의 BepInEx' + (pk === 'oldloader' && pd ? '(' + pd + ')' : '') + '로는 게임 정보를 읽지 못해요. 그래서 Ctrl+F6에서도 "구단과 시즌을 확인할 수 없습니다"가 떠요. FM27을 끄고 야고비 설치 파일(Install_FM27)을 다시 실행하면 BepInEx를 be.793으로 바꿔 줘요.', true);
+    if (NC && NC.idle && Date.now() - NC.idle >= 120000) return overlay(true, '맡은 클럽을 아직 못 읽었어요', '지금 맡은 클럽이 없는 감독이라면 보여 줄 시즌 기록이 아직 없어요. 새 클럽을 맡으면 자동으로 읽고, 그때부터 기록이 쌓여요. 세이브를 불러오는 중이라면 조금만 기다려 주세요.', true);   // nc-first-v1
     var sec = (Date.now() - state.noDataSince) / 1000;
     if (sec < 45) overlay(true, '세이브를 불러오면 자동으로 읽어요', 'FM27과 연결됐어요. 메인 메뉴에서는 읽을 시즌이 없어요. 커리어(세이브)를 불러오면 보통 1분 안에 화면이 채워져요.', connection === 'noCareer');
     else overlay(true, '세이브를 기다리고 있어요', '커리어를 불러오면 자동으로 읽어요. 계속 기다리지 않아도 돼요: 이 창은 그대로 두고 게임을 하시면 돼요. 이미 커리어를 불러왔는데도 2분 넘게 그대로라면 아래를 확인해 주세요.', true);
@@ -679,6 +680,9 @@
 
       // season, which also happens with a club in pre-season or while a save loads; a club name in the answer means the manager has a club
       var nc0 = j && j.noClub && !(j.team && String(j.team).trim());
+      // nc-first-v1 (7 merge note): a save of a manager without a club opened on a page that never had a career only waits; the wait
+      // screen says so once the game has given a real date and no club for 2 min (NC.idle = since when)
+      NC.idle = nc0 && j.date && +String(j.date).slice(0, 4) >= 1950 ? (NC.idle || Date.now()) : 0;
       // nc-load-v1 (PC 12-22 Birmingham: '무직' for a minute right after the save loaded): FM sitting in the main menu or loading a save
       // answers the same way, so those minutes filled the 90 s hold before the first read. A miss counts only once this FM run has
       // given a career (version > 0, data on the page) and the game date is a real one.
