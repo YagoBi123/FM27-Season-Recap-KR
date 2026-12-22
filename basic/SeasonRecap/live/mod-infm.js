@@ -37,6 +37,17 @@
     return raw.replace(/['′\s]+$/, '') + "'";
   }
 
+  // min-added-v1 (jacob PC 12-22: a 45+1' goal read 46' on the 정보판, 45' in the 비서 strip, 45+1' on the goal card): the web pieces say
+  // added time the way FM does. Which half it is comes from FM's period (mcHalf), never from the minute alone.
+  function minuteShown(m) {
+    var raw = minuteLabel(m), c = /^(\d{1,3}):(\d{2})/.exec(raw);
+    if (!c) return raw;
+    var mins = Math.max(1, +c[1] + (+c[2] > 0 ? 1 : 0)), half = '';
+    try { half = Y.mcHalf ? Y.mcHalf(m) : ''; } catch (_) { half = ''; }
+    if (half === '1h' && mins > 45) return '45+' + (mins - 45) + "'";
+    if (half === '2h' && mins > 90 && mins <= 105 && !/extra|pen/i.test(String(m.period || ''))) return '90+' + (mins - 90) + "'";
+    return raw;
+  }
   // Only kick-off travels through this channel. The break and final reports stay in the app.
   var MC = { calcAt: 0, cached: null, preShownId: '', preUntil: 0, preItem: null };
 
@@ -562,7 +573,7 @@
     var item = out[0], until = Math.min(lease, item === ALERT.item ? ALERT.until : CAP.until);
     if (!item || !item.sub || !(until > now)) { clearChatCaption(); return; }
     var value = JSON.stringify(Object.assign({mid:[m.date || '',m.home || '',m.away || ''].join('|'),
-      text:item.sub, urgent:!!item.urgent, until:until, minute:minuteLabel(m)}, capMore(d, m, item)));
+      text:item.sub, urgent:!!item.urgent, until:until, minute:minuteShown(m)}, capMore(d, m, item)));
     if (value !== chatValue) try { localStorage.setItem(CHAT_KEY,value); chatValue = value; } catch (_) {}
   }
 
@@ -801,10 +812,16 @@
       }
       return o;
     });
-    // The figures are FM's league board as read (pre:true = dated before this fixture). Whether that board already counts a goal of
-    // this match is not known from here, so nothing is added to it: a wrong '+1' would be worse than a figure one goal behind.
+    // boot-race-v3 (jacob PC 12-22: Adams 17 on the 1' goal card at Chelsea, 18 before and after his 19' goal at Everton): FM's board is
+    // the one from before this match, so each row that is one player of this match (either side) gets the goals he has scored today,
+    // and places and gaps are counted again.
+    var both = (m.hMen || []).concat(m.aMen || []);
+    rows.forEach(function (r, i) { r.i = i; var tp = both.filter(function (x) { return x && x.name && cn(x.name) === cn(r.n); });
+      if (tp.length === 1 && (+tp[0].goals || 0) > 0 && +tp[0].goals < 10) { r.v += +tp[0].goals; r.today = +tp[0].goals; } });
+    rows.sort(function (a, b) { return b.v - a.v || a.i - b.i; });
+    rows.forEach(function (r) { r.rk = 1 + rows.findIndex(function (x) { return x.v === r.v; }); r.gap = rows[0].v - r.v; delete r.i; });
     var me = rows.filter(function (r) { return r.me; })[0];
-    return { k:'boot', key:'boot', tag:(src.lg ? src.lg + ' ' : '리그 ') + '득점왕 레이스', top:'', unit:'골', pre:src.pre ? true : undefined, boot:rows, c1:c1, c2:c2,
+    return { k:'boot', key:'boot', tag:(src.lg ? src.lg + ' ' : '리그 ') + '득점왕 레이스', top:'', unit:'골', pre:true, boot:rows, c1:c1, c2:c2,
       main:me ? boardText(ln(me.n) + ' ' + me.v + '골 · ' + me.rk + '위', 40) : boardText(ln(rows[0].n) + ' ' + rows[0].v + '골로 선두', 40), sub:!me ? '리그 득점 순위' : me.gap > 0 ? '1위와 ' + me.gap + '골 차' : '득점 선두',
       rows:rows.slice(0, 3).map(function (r) { return { a:String(r.rk), k:ln(r.n), b:String(r.v), on:!!r.me }; }) };
   }
@@ -895,7 +912,8 @@
         if (note && bare(note)) note.tw = tw3;
       }
     } catch (_) {}
-    var body = JSON.stringify({ cards:cards, tm:tmx, lead:deck.lead || '', note:note, min:minuteLabel(m) });
+    try { cards = voiceCut(cards, m, now); if (note && voiceNoteOff(note, m, now)) note = null; } catch (_) {}
+    var body = JSON.stringify({ cards:cards, tm:tmx, lead:deck.lead || '', note:note, min:minuteShown(m) });
     if (body === boardValue && now - boardAt < 2500) return;
     try {
       localStorage.setItem(BOARD_KEY, '{"mid":' + JSON.stringify([m.date || '', m.home || '', m.away || ''].join('|')) +
@@ -1194,7 +1212,61 @@
   }
   // The 비서's line and the board show the same moment: when the 비서 speaks, the card that holds its
   // numbers comes up next (once per line). The board itself still decides whether that card exists.
+  /* one-voice-v1 (jacob PC 12-22 32': 정보판 '두 번째 경고 주의 · Agba' while the 비서 said 'Crama, 경고가 있어' — "둘이 같은말한다",
+     "비서가말하면 위에는 없어도될듯"): while the 비서's caption is on and for four match minutes after a line, the 정보판 leaves out the
+     cards and notes of that line's subject (bookings, fitness, table, match figures) and shows its other cards. A goal note stays (the
+     big moment belongs to both). With the caption switched off nothing is left out. Subjects are held per match. */
+  var VOICE = { mid:'', at:0, hold:{} };
+  function voiceGroupOfLine(ev) {
+    var id = String(ev.tipId || ev.id || ''), k = String(ev.k || ''), x = String(ev.text || '').replace(/<[^>]+>/g, ' ');
+    if (/^(goal|lead2|conceded)$/.test(k)) return 'score';   // the 비서 has just said who leads: a board note that says the same steps aside (the scorer's own note stays)
+    if (/^(varus|varthem)$/.test(k)) return '';
+    if (/yel|booked|card|sentoff|red/i.test(id + ' ' + k) || /경고|퇴장|옐로|레드카드/.test(x)) return 'card';
+    if (/^(save|rest|fresh|tired)/.test(id) || k === 'tired' || /체력|지쳤|지쳐|교체 카드/.test(x)) return 'fit';
+    if (/^(protect|hold|chase|lead60|push85)/.test(id) || /^md(clutch|rec)$/.test(k) || /\d+위|순위|승점/.test(x)) return 'rank';
+    if (/^(press|early|ontop)$/.test(k) || /^(halfshots|long|blocked|farshots|aim|xg|sterile|poss|quiet|pass|cross|air|corner|offside|tackle|fouls|keeper|gk)/.test(id) ||
+        /기대 득점|xG|슈팅|점유|패스|크로스|공중볼|태클|코너|오프사이드/.test(x)) return 'stat';
+    return '';
+  }
+  function voiceGroupOfCard(c) {
+    var key = String(c.key || c.k || ''), tag = String(c.tag || '') + ' ' + String(c.title || '');
+    if (c.kind === 'note' || c.k === 'note') {
+      if (/골|득점/.test(tag)) return '';
+      var w = [c.main, c.lines && c.lines[0] && c.lines[0].t].join(' ');
+      if (/리드|앞서|동점|추격|뒤집|따라[붙잡]|균형/.test(w + ' ' + tag)) return 'score';
+    }
+    if (key === 'card' || /경고|퇴장/.test(tag)) return 'card';
+    if (/^(tired|subs|cond)$/.test(key) || /체력|선수 상태|교체/.test(tag)) return 'fit';
+    if (/^(rank|other|late)$/.test(key) || /순위|타구장/.test(tag)) return 'rank';
+    if (/^(stat|flow|half|race|pass|tackle|def|threat|corner|half1)$/.test(key) || /기대 득점|경기 흐름|슈팅|점유|패스|태클|코너/.test(tag)) return 'stat';
+    return '';
+  }
+  function voiceHeld(m, now) {
+    var mid = [m.date || '', m.home || '', m.away || ''].join('|'), min = Y.mcMinute ? +Y.mcMinute(m) : NaN;
+    if (VOICE.mid !== mid) VOICE = { mid:mid, at:0, hold:{} };
+    if (!S.on || !(hasWord('cap') || hasWord('capchat')) || !Number.isFinite(min)) return null;
+    try {
+      var fd = Y.loadJson && Y.loadJson('yagobi.cofeed', null), ev = fd && fd.ev, at = fd && +fd.at;
+      if (ev && fd.id === mid && Number.isSafeInteger(at) && at <= now && now - at < 15000 && at !== VOICE.at) {
+        VOICE.at = at; var g = voiceGroupOfLine(ev); if (g) VOICE.hold[g] = min + 4;
+      }
+    } catch (_) {}
+    var on = {}; Object.keys(VOICE.hold).forEach(function (g) { if (min <= VOICE.hold[g] && min >= VOICE.hold[g] - 4.5) on[g] = 1; });
+    return Object.keys(on).length ? on : null;
+  }
+  function voiceCut(cards, m, now) {
+    var on = voiceHeld(m, now); if (!on || !Array.isArray(cards)) return cards;
+    var keep = cards.filter(function (c) {
+      if (!c) return false; var g = voiceGroupOfCard(c);
+      // 선수 상태 mixes fitness and bookings: it goes when either subject is the 비서's
+      if (c.key === 'tired' && on.card && (c.rows || []).some(function (r) { return /경고/.test(String(r && r.b || '')); })) return false;
+      return !(g && on[g]);
+    });
+    return keep.length ? keep : cards;   // never an empty board because of this rule
+  }
+  function voiceNoteOff(item, m, now) { var on = voiceHeld(m, now), g = on && item ? voiceGroupOfCard(item) : ''; return !!(g && on[g]); }
   function boardLead(m, now) {
+    if (S.on && (hasWord('cap') || hasWord('capchat'))) return '';   // one-voice-v1: the board no longer jumps to the 비서's subject, it steps aside
     var fd = Y.loadJson && Y.loadJson('yagobi.cofeed', null), ev = fd && fd.ev, at = fd && +fd.at;
     if (!ev || !Number.isSafeInteger(at) || at > now || now - at >= 15000 ||
         fd.id !== [m.date || '', m.home || '', m.away || ''].join('|')) return '';
@@ -1743,10 +1815,10 @@
     }
     if (PN.deck && !ntSpoilHolding(d)) {
       try { var lead = boardLead(m, now); if (lead) PN.deck.lead = lead; else delete PN.deck.lead; } catch (_) { delete PN.deck.lead; }
-      if (hasWord('board')) out.push(boardFmDeck(d, m, PN.deck));
+      if (hasWord('board')) { var fmDeck = boardFmDeck(d, m, PN.deck); try { var vc = voiceCut(fmDeck.cards, m, now); if (vc !== fmDeck.cards && vc.length !== fmDeck.cards.length) fmDeck = Object.assign({}, fmDeck, { cards:vc }); } catch (_) {} out.push(fmDeck); }
     }
     try { if (collectOtherGoal(d, m, now, out)) return; } catch (e87) { S.race87 = null; }
-    if (PN.item && now < PN.until) out.push(PN.item);
+    if (PN.item && now < PN.until && !(PN.item.kind === 'note' && voiceNoteOff(PN.item, m, now))) out.push(PN.item);
   }
 
   // Empty slots inherit their switch or set. A missing mirror is not an instruction to
