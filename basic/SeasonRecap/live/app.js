@@ -2639,8 +2639,7 @@
         + '<td class="r num pts">' + (r.points == null ? '' : r.points) + '</td>' + (XG ? ltXgCells(XG[r.team], xgA, +r.played >= 10, r) : '') + '<td class="formcol"><span class="fbs">' + boxes + '</span></td></tr>';
     }).join('');
     var legend = Object.keys(zones).map(function (z) { return '<span><i class="dot z-' + z + '"></i>' + zoneLabel(z) + '</span>'; }).join('');
-    var fmN = rows.filter(function (r) { return /[WDL]/.test(String(r.form || '')); }).length;   // home-fix2 (jacob PC 12-22): 다른 팀 최근 전적이 안 오면 빈 줄 대신 칸을 접어요
-    return '<div class="card ltable fmt' + (XG && state.tblXg ? ' xgon' : '') + (fmN * 2 < rows.length ? ' nofm' : '') + '">' + leagueHead(d) + (d._tableOld ? '<p class="tbl-old" title="게임이 새 순위표를 주면 바로 바뀌어요">⏳ ' + esc(String(d._tableOld)) + ' 기준 저장된 순위표 · 새로 받는 중</p>' : '') + '<div style="overflow:auto"><table><thead><tr><th></th><th>#</th><th>구단</th>'
+    return '<div class="card ltable fmt' + (XG && state.tblXg ? ' xgon' : '') + '">' + leagueHead(d) + (d._tableOld ? '<p class="tbl-old" title="게임이 새 순위표를 주면 바로 바뀌어요">⏳ ' + esc(String(d._tableOld)) + ' 기준 저장된 순위표 · 새로 받는 중</p>' : '') + '<div style="overflow:auto"><table><thead><tr><th></th><th>#</th><th>구단</th>'
       + '<th class="r">경기</th><th class="r">승</th><th class="r">무</th><th class="r">패</th><th class="r gfa">득</th><th class="r gfa">실</th><th class="r">득실</th><th class="r">승점</th>' + (XG ? '<th class="r xgc" title="FM xG 표 · 기대 득점">xG</th><th class="r xgc" title="실제 득점 − 기대 득점 · +면 기대보다 많이 넣음">±xG</th>' + (xgA ? '<th class="r xgc" title="상대에게 내준 기대 득점 (xGA)">xGA</th>' : '') : '') + '<th class="formcol" title="' + (d.formAllComps ? '전체 대회' : '리그 경기만') + ' · 위 = 승, 가운데 = 무, 아래 = 패 · 오른쪽이 가장 최근 경기">최근 전적</th></tr></thead><tbody>'
       + body + '</tbody></table></div>' + '<div class="zlegend">' + legend + '</div>' + (XG ? ltXgFoot(d, XG, rows) : '')
       + '</div>';
