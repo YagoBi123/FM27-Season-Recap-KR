@@ -100,7 +100,7 @@
 #ovScorer[data-ovt] .fjl .fl-n small{color:var(--tagc);font-family:Pretendard,"Malgun Gothic",sans-serif}
 #ovScorer[data-ovt] .fjl :is(.fl-s em,.fl-r span,.fl-r b small,.fl-c>div,.fl-c .old b){color:var(--sub)}
 #ovScorer[data-ovt] .fjl .fl-r .fl-q{color:var(--ink)}
-#ovScorer[data-ovt] .fjl .fl-r b small{font-size:13px}#ovScorer[data-ovt] .fjl .fl-r .tx b{white-space:nowrap;line-height:1.2}
+#ovScorer[data-ovt] .fjl .fl-r b small{font-size:13px}#ovScorer[data-ovt] .fjl .fl-r .tx small{display:inline}
 #ovScorer[data-ovt] .fjl .fl-c>div{font-size:13px}
 #ovScorer[data-ovt] .fjl .fl-c b{color:var(--ink)}
 #ovScorer[data-ovt] .fjl .fl-c .on b{color:var(--hot2,var(--hot))}

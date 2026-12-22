@@ -231,7 +231,7 @@ async function contrast(p){
 
 const out=process.env.SHOP2_SHOTS;
 const slotCats=['ovfjc','ovpp','ovtop','ovgoal','cap','ovother'];
-const families=['bcast','sprint','folio','orbit'];
+const families=['manga','arcade','depart','najeon','jersey','bcast','sprint','folio','orbit'];
 const newLooks=['album.index','ovfjc.margin','ovchat.sidelight','cap.rule','flg.stitch','paper.margin','emote.away','horn.tap'];
 const snap=p=>p.evaluate(()=>JSON.parse(JSON.stringify([YG.shop.__x.shop(),{...localStorage},document.body.className])));
 const shop=p=>p.evaluate(()=>YG.shop.__x.shop());
@@ -426,6 +426,9 @@ async function town(b){
 async function searchTest(b){
   const p=await fixture(b,{shop:sample()});await open(p);
   await p.locator('[data-search]').fill('카드 케이스');
+  // Twelve goal-card looks fill the first page; the rest comes as the list is scrolled.
+  await p.evaluate(()=>{const n=[...document.querySelectorAll('#ys2 .ys2-scroll')].find(n=>n.scrollHeight>n.clientHeight+4);if(n)n.scrollTop=n.scrollHeight;});
+  await p.waitForFunction(()=>document.querySelectorAll('#ys2 .ys2-pick').length>12,null,{timeout:4000});
   const keys=await p.locator('.ys2-pick').evaluateAll(a=>a.map(n=>n.dataset.val));
   assert(keys.some(k=>k.startsWith('ovfjc.'))&&keys.some(k=>k.startsWith('ccase.')),JSON.stringify(keys));
   await p.locator('[data-search]').fill('album.index');await tap(p,'wish','album.index');
@@ -468,10 +471,45 @@ async function goalfx(b){
   }
   await clean(p);console.log('PASS goalfx: 5 scenes, tiles + moving preview at 3 sizes, price, wear');
 }
+// ovt-v1 (jacob 12-22 picked all five, set 9,000 Y, piece 2,000 Y): five concept sets stand first, show their own pictures, and FM/web get their words.
+const concepts=['manga','arcade','depart','najeon','jersey'], goalY={manga:2000,arcade:2000,depart:2500,najeon:4900,jersey:2500};
+async function ovt(b){
+  for(const [w,h] of [[1280,720],[1920,1080],[2560,1440]]){
+    const p=await fixture(b,{width:w,height:h,shop:{earned:99000000}});await open(p);await tap(p,'go','tv');
+    await p.waitForFunction(()=>YG.ovtArt&&document.querySelectorAll('#ys2 .ys2-grid image[href^="data:image/webp"]').length>=15,null,{timeout:5000});
+    assert.deepEqual((await p.locator('#ys2 .ys2-pick').evaluateAll(a=>a.map(n=>n.dataset.val))).slice(0,5),concepts.map(id=>'ovset.'+id),'new sets first');
+    assert(await contrast(p)>=4.5);
+    if(out)await p.screenshot({path:path.join(out,'ovt-shelf-'+w+'.png')});
+    for(const id of w===1920?concepts:['najeon']){
+      await open(p,'ovset:'+id);await p.waitForTimeout(150);
+      assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll('#ys2 .ys2-main,#ys2 .ys2-actions button')].filter(n=>n.scrollWidth>n.clientWidth+2).length),0,id+' '+w);
+      if(out)await p.screenshot({path:path.join(out,'ovt-'+id+'-'+w+'.png')});
+    }
+    await clean(p);
+  }
+  const p=await fixture(b,{shop:{earned:99000000}});await open(p);
+  const words=()=>p.evaluate(()=>[localStorage.getItem('yagobi.ovset'),localStorage.getItem('yagobi.ovparts')||'']);
+  for(const id of concepts){
+    const k='ovset.'+id,before=await shop(p);await open(p,'ovset:'+id);await tap(p,'buy',k);await tap(p,'accept');
+    const s=await shop(p);assert.equal(s.spent-before.spent,9000000,k);assert.equal(s.eq.ovset,id);assert.equal((await words())[0],id,'overlays read the worn set');
+  }
+  await clean(p);
+  const q=await fixture(b,{shop:{earned:99000000}});await open(q);
+  let paidAll=0;
+  for(const cat of slotCats){
+    const id='manga',k=cat+'.'+id,before=await shop(q);await open(q,cat+':'+id);await tap(q,'buy',k);await tap(q,'accept');
+    const s=await shop(q);paidAll+=s.spent-before.spent;
+    // Pieces never add up to more than the set, so the fifth one is cheaper and the sixth is free.
+    assert.equal(s.spent-before.spent,Math.min((cat==='ovgoal'?goalY[id]:2000)*1000,9000000-(paidAll-(s.spent-before.spent))),k);if(paidAll>=9000000){assert(s.own['ovset.'+id],'six pieces become the set');break;}
+    assert.equal(s.eq[cat],id,k);
+    assert.match(await q.evaluate(()=>localStorage.getItem('yagobi.ovparts')||''),new RegExp('(^| )'+cat+'-'+id+'( |$)'));
+  }
+  await clean(q);console.log('PASS ovt: five sets first, own pictures at 3 sizes, 9,000 / 2,000 Y, words for every overlay');
+}
 (async()=>{
   const b=await launch();
   try{
-    const tasks={shots:async b=>{for(const [w,h] of [[1280,720],[1920,1080],[2560,1440]])await shots(b,w,h);},isolate,toggleEvery,wardrobe,money,ret5,town,searchTest,goalfx,edge,benchmark};
+    const tasks={shots:async b=>{for(const [w,h] of [[1280,720],[1920,1080],[2560,1440]])await shots(b,w,h);},isolate,toggleEvery,wardrobe,money,ret5,town,searchTest,goalfx,ovt,edge,benchmark};
     for(const key of process.argv.length>2?process.argv.slice(2):Object.keys(tasks))await tasks[key](b);
   }finally{await b.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

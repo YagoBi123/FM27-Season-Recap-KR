@@ -348,6 +348,9 @@
       return head(title,name)+mid(171,107,desc,23,ink,900,300)+plate(136,142,70,3,hi,2);
     }
 
+    // ovt-v1: the five concept sets show real pictures of themselves; until mod-ovtart.js is in, the drawn card stands there.
+    const shot=(look,part,w=342,h=171)=>`<image href="${esc(Y.ovtArt[look][part])}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid meet"/>`;
+    const topCard=(look,team)=>Y.ovtArt?.[look]?.ovtop?shot(look,'ovtop',244,122):info(look,team);
     function build(item,type='tile',slot=0,v={}) {
       const source = item || {cat:v.selected?.cat,id:'base',name:'기본'};
       const team = String(source.team || v.team || Y.state?.data?.club || 'Bradford City');
@@ -368,7 +371,8 @@
       let sample='';
       if(typeof jpeg==='string'&&/^data:image\/(?:jpeg|png|webp);base64,/.test(jpeg)){
         sample=`<image href="${esc(jpeg)}" width="342" height="171" preserveAspectRatio="xMidYMid meet"/>`;
-      } else if(slots.includes(part)&&sets[look]) sample=card(look,team,part);
+      } else if(slots.includes(part)&&Y.ovtArt?.[look]?.[part]) sample=shot(look,part);
+      else if(slots.includes(part)&&sets[look]) sample=card(look,team,part);
       else if(/^(ovchat|ovbadge|ovnick|ovpred|ovng|emote|title)$/.test(part)) sample=chat(part,look,current.name);
       else if(part==='album') sample=put(album(id,team,season),17,0,.42);
       else if(part==='cap') sample=caption(look);
@@ -377,17 +381,22 @@
       else if(part==='horn') sample=sound(id,current.name);
       else if(part==='paper') sample=news(id,team);
       else sample=panel(part,look,team,current.name||'기본',current.kind||'경기 기록');
+      const concept=slots.includes(part)&&/^(manga|arcade|depart|najeon|jersey)$/.test(look);
       const front=(x,y,s,angle=0)=>put(sample,x,y,s,angle,'s2a-face');
       // goalfx-v1: a bought centre goal scene is shown as itself, on the pitch. mod-goalfx.js paints the canvas after the page is in place.
       if(part==='ovgoal'&&GOAL_FX.test(look)) return '<span class="s2a-art s2a-pitch" aria-hidden="true"><svg viewBox="0 0 800 460" preserveAspectRatio="xMidYMid slice" focusable="false">'
         +pitch(team,true)+'</svg><canvas class="s2a-gx" data-gx="'+look+'"'+(stage?' data-live="1"':'')+'></canvas></span>';
       let width=380, height=180, html='';
-      if(type==='hero'){
+      if(type==='tile'&&concept&&Y.ovtArt?.[look]){
+        // Shelf strip is about six times as wide as tall: a set lays three of its pieces side by side.
+        const strip=(p,x,w)=>`<image class="s2a-face" href="${esc(Y.ovtArt[look][p])}" x="${x}" y="5" width="${w}" height="94" preserveAspectRatio="xMidYMid meet"/>`;
+        cls='grid';width=set?580:260;height=104;html=set?strip('ovfjc',6,186)+strip('ovtop',198,192)+strip('ovpp',396,176):strip(part,0,260);
+      } else if(type==='hero'){
         cls='hero'; width=840; height=320;
         const back=plate(0,0,302,365,'#152a41',7,'#8aaec4')+label(19,52,'MATCHDAY',24,'#c4d8ed',900)+end(276,52,season,14,muted)
           +repeat(16,i=>plate(20,74+16*i,262,1,'#92acc682'));
         html=put(back,521,-20,1,9,'s2a-face')+front(401,84,1.05,-6)
-          +(set?put(info(id,team),620,192,.81,5,'s2a-face'):'');
+          +(set?put(topCard(id,team),620,192,.81,5,'s2a-face'):'');
       } else if(type==='receipt'){
         cls='receipt';width=600;height=144;html=front(340,21,.67,-3);
       } else if(type==='compare'){
@@ -397,7 +406,7 @@
         const topId=override('ovtop')?.id || (set?id:v.currentSet?.id) || 'base';
         const pos= small?[139,170,1.49]:[35,187,1.29];
         html=pitch(team,small)+front(...pos);
-        if(part==='ovfjc') html+=put(sets[topId]?info(topId,team):put(panel('ovtop',topId,team,override('ovtop')?.name,'정보창'),0,0,.71),527,21,1,0,'s2a-face');
+        if(part==='ovfjc') html+=put(sets[topId]?topCard(topId,team):put(panel('ovtop',topId,team,override('ovtop')?.name,'정보창'),0,0,.71),527,21,1,0,'s2a-face');
         if(keep&&!small) html+=plate(35,130,330,42,'#0d1a20e0',5)+label(50,151,keep.name+' 단품 유지',18,mint,800,'start',299);
       } else if(stage&&cat==='album') {
         width=800;height=410;html=put(album(id,team,season),41,0,1,0,'s2a-face');
@@ -407,7 +416,7 @@
         const rings=(set||slots.includes(cat)&&sets[id])?dot(224,108,139,'none','#ffffff24',1.5)+dot(224,108,113,'none','#ffffff24',1.5):'';
         html=rings+(id==='hand'&&cat==='cap'?front(39,36,.84,-6):cat==='ccase'?front(14,7,1):cat==='sbst'?front(15,5,1):cat==='ovchat'?front(50,21,.82):front(57,23,.78));
       }
-      return `<span class="s2a-art s2a-${cls}" aria-hidden="true" style="--s2a-color:${color}"><svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid meet" focusable="false">${html}</svg></span>`;
+      return `<span class="s2a-art s2a-${cls}" aria-hidden="true"${concept?' data-ovt-art=""':''} style="--s2a-color:${color}"><svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid meet" focusable="false">${html}</svg></span>`;
     }
     return build;
   })();
@@ -782,7 +791,7 @@
   }
 
 
-  let root, ui, pending, undoState, quit, priorFocus, stopDemo, awaiting=false, painting=false, scopeKey, seenDay;
+  let root, ui, pending, undoState, quit, priorFocus, stopDemo, awaiting=false, artAsked=false, painting=false, scopeKey, seenDay;
   const cmd=(op,val,name)=>'<button type="button" class="ys2-btn" data-do="'+op+'" data-val="'+esc(val)+'">'+esc(name)+'</button>';
   function forgetUndo(){undoState=null;}
   function quietDemo(){if(typeof stopDemo==='function')stopDemo(); stopDemo=null;}
@@ -931,6 +940,7 @@
         awaiting=true;Y.loadMod('shopimg',()=>{if(root&&Y.shopImg)draw();},()=>{awaiting=false;});
       }
     }finally{painting=false;}
+    if(!Y.ovtArt&&!artAsked&&root.querySelector('[data-ovt-art]')){artAsked=true;Y.loadMod('ovtart',()=>{if(root&&Y.ovtArt)draw();},()=>{artAsked=false;});}
     if(root.querySelector('canvas[data-gx]')) Y.loadMod('goalfx',()=>{if(root)Y.mods.goalfx.shop(root,Y.state?.data);});
   }
   function dispatch(e){
@@ -1043,7 +1053,9 @@ function page(v) {
   const groups = {home:'상점 홈', mine:'내 옷장', wish:'찜한 상품', tv:'중계', pitch:'경기 화면',
     chat:'팬 채팅', user:'비서', book:'홈 · 기록', cards:'클럽하우스', calendar:'이번 시즌',
     ticket:'한 번 쓰기', box:'큰 목표', ledger:'가계부', all:'전체 상품'};
-  const labels = ['득점 카드','선수 기록','정보창','골 장면','비서 자막','타 구장'];
+  const concept = i => !!i && /^(manga|arcade|depart|najeon|jersey)$/.test(i.id) && /^(ovset|ovfjc|ovpp|ovtop|ovgoal|cap|ovother)$/.test(i.cat);
+  // The concept sets dress the fan chat and the full-time window where the older ones had other-ground goals.
+  const labels = ['득점 카드','선수 기록','정보창','골 장면','비서 자막',concept(v.selected || v.hero)?'팬 채팅':'타 구장'];
   const symbols = ['cards','list','tv','pitch','chat','layers'];
   const six = i => i && (i.six || (i.cat === 'ovset' && /^(folio|sprint|orbit|bcast|manga|arcade|depart|najeon|jersey)$/.test(i.id)));
   const part = i => i && /^(ovfjc|ovpp|ovtop|ovgoal|cap|ovother)$/.test(i.cat);
@@ -1186,8 +1198,8 @@ function page(v) {
       '<div class="ys2-scenes">'+labels.map((s,j)=>button('slot',j,ico(symbols[j])+s,'','',tog(seq===j))).join('')+'</div>';
     const scene = panel('ys2-stage-panel','<div class="ys2-flex"><h3>'+text(caption)+'</h3>'+(set?badge('예시 장면'):'')+toggles+'</div>'+
       artBox(showing,'scene',seq)+(set?scenes:'<div class="ys2-caption">'+text(book?'예시 장면　·　카드 기록과 순서는 유지돼요.':'예시 장면　·　현재 착장과 사용 기록은 유지돼요.')+'</div>'));
-    const info = i.info || (set?'설정 › FM 안 그래픽에서 표시 항목을 골라요.':'');
-    const meta = set ? '<b>FM 안 그래픽</b>'+changeRows(i) :
+    const info = i.info || (set?(concept(i)?'설정의 오버레이에서 표시 항목을 골라요.':'설정 › FM 안 그래픽에서 표시 항목을 골라요.'):'');
+    const meta = set ? '<b>'+(concept(i)?'경기 오버레이 전부':'FM 안 그래픽')+'</b>'+changeRows(i) :
       (i.desc?'<h4>'+text(i.desc)+'</h4>':'')+'<div class="ys2-facts">'+
       row(book?'현재 표지':'현재 착장',v.currentItem?v.currentItem.name:'기본')+
       row('적용 화면',book?'시즌 앨범':i.location || i.kind)+(i.desc.includes('움직임 없음')?'':row('움직임',i.motion==='정지'?'없음':i.motion))+'</div>';
@@ -1411,7 +1423,7 @@ function page(v) {
       const supported=chat||piece&&(i.six||partFamily(i.key)||custom||i.id==='base');
       const show=supported&&panelState(piece);
       i.visible=show===true;
-      i.info=!supported?'이전 창 전용 · 예시만 보기':(chat?'팬 채팅':part==='ovtop'?'경기 카드 · 짧은 알림':part==='ovother'?'승부차기':'FM 안 그래픽')+(show===true?' 켜짐':show===false?' 꺼짐 · 예시만 보기':' · 설정에서 표시 여부 확인')+(i.info?' · '+i.info:'');
+      i.info=!supported?'이전 창 전용 · 예시만 보기':(chat?'팬 채팅':/^(manga|arcade|depart|najeon|jersey)$/.test(i.id)&&slots.includes(part)?{ovfjc:'골 선수 카드',ovpp:'선수 기록 판',ovtop:'정보판',ovgoal:'가운데 골 장면',cap:'비서',ovother:'팬 채팅과 경기 종료 창'}[part]:part==='ovtop'?'경기 카드 · 짧은 알림':part==='ovother'?'승부차기':'FM 안 그래픽')+(show===true?' 켜짐':show===false?' 꺼짐 · 예시만 보기':' · 설정에서 표시 여부 확인')+(i.info?' · '+i.info:'');
     }
     if(c==='horn'){
       i.visible=!isSilent();
