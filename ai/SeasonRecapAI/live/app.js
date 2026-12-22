@@ -3991,7 +3991,8 @@
     try { if (v6On() && !p.loanedOut) sec.profile += playerNotesBox(d, p, shared); } catch (e) { }   // memo-pl-v1
     var tabs = [['profile', '👤 프로필'], ['match', '📅 경기'], ['stats', '📊 스탯'], ['career', '🏅 커리어']], cur = sec[state.pdTab] != null ? state.pdTab : 'profile';
     html += '<div class="seg pd-tabs">' + tabs.map(function (t) { return '<button type="button" data-pdtab="' + t[0] + '" class="' + (cur === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>' + (sec[cur] || '<div class="pd-sec"><p class="empty">아직 보여 줄 내용이 없어요.</p></div>');
-    $('drawer').classList.toggle('dp-wide', !!board);
+    $('drawer').classList.toggle('dp-wide', !!board || (v6On() && cur !== 'profile'));   // pd-wide-tabs-v1 (jacob 12-22 시안 5): 경기 · 스탯 · 커리어 탭도 넓은 창
+    $('drawerCard').classList.toggle('pd-cols', !board && v6On() && cur !== 'profile');
     $('drawerCard').innerHTML = html;
     cmpCountLabel($('drawerCard').querySelector('[data-cmpadd]'), d);
     $('drawer').hidden = false;
