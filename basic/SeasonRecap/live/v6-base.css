@@ -1675,3 +1675,10 @@ body.v6 #view-club .sh-now b{font-size:22px;font-weight:900}
 #view-now .ha-top3{display:block!important;padding-bottom:10px}
 #view-now .ha-top3{align-self:start}
 @media (min-width:1500px){#view-now:has(>.ha642)>.cols.now3>.now-side>.stack:first-of-type{align-content:start;align-self:start;grid-template-rows:none}}
+#view-now .ha642 .ha-fm{white-space:nowrap}
+@media (min-width:1751px) and (max-width:2100px){#view-now .ha642 .ha-hero,#view-now .ha642 .ha-hero.none{grid-template-columns:9.2em minmax(0,1fr) 15.5em;column-gap:.8em}#view-now .ha642 .ha-vs.lg h2{font-size:1.18em}#view-now .ha642 .ha-cr{width:3.6em;height:3.6em}#view-now .ha642 .ha-top{grid-template-columns:1.75fr .6fr .62fr}}
+#view-now .ha642 .ha-fx .td-wx,#view-now .ha642 .ha-fx .td-wx .sf-wx>span>*{color:#f4f5f8}
+#view-now .ha642 .ha-fx .td-wx .sf-sw button{color:#cfd6e1;background:none}
+#view-now .ha642 .ha-fx .td-wx .sf-sw button.on,#view-now .ha642 .ha-fx .td-wx[data-sfv=wx] .sf-sw [data-sfset=wx]{color:#fff}
+html[data-theme=light] #view-now .ha-top3 .t3-ttl,html[data-theme=light] #view-now .ha-top3 .t3-tt,html[data-theme=light] #view-now .ha-top3 .t3-sw button{color:#f4f5f8}
+#view-now .ha642 .ha-todo h5{overflow:hidden}#view-now .ha642 .ha-todo h5>span{min-width:0;flex-wrap:wrap;justify-content:flex-end;max-height:1.9em;overflow:hidden}@media (max-width:2100px){#view-now .ha642 .ha-todo h5 button{font-size:.78em;padding:0 .4em!important}}
