@@ -70,7 +70,7 @@ namespace SeasonReview
         {
             internal VisualElement Root;
             internal VisualElement CoverArt;
-            internal LabPart Stage, Plate, Score, Shine, Cover, HomeCrest, AwayCrest, Tag, WordText, BigA, BigB, Sweep, Cut;
+            internal LabPart Stage, Plate, Score, Shine, Cover, HomeCrest, AwayCrest, Dash, Tag, WordText, BigA, BigB, Sweep, Cut;
             internal LabPart[] Letters = new LabPart[LabLetters], Balls = new LabPart[3], Bars = new LabPart[5], Rows = new LabPart[2],
                 Mins = new LabPart[4], Bits = new LabPart[LabBits], Digits = new LabPart[2];
             internal VisualElement[] LetterArt = new VisualElement[LabLetters], DigitBox = new VisualElement[2], DigitArt = new VisualElement[2];
@@ -350,6 +350,7 @@ namespace SeasonReview
                 g.DigitText[i] = BandLabel(clip, Color.white);
             }
             g.HomeCrest = LabBox(stage.Box); g.AwayCrest = LabBox(stage.Box);
+            g.Dash = LabBox(stage.Box); g.Dash.Box.style.backgroundColor = new StyleColor(Color.white);
             yield return "LabScore";
             g.Plate = LabBox(stage.Box);
             if (_clip) g.Plate.Box.style.overflow = _hidden;
@@ -593,12 +594,12 @@ namespace SeasonReview
             if (g.Digits[1] == null || g.Ast.Part == null) return;
             bool against = g.Kind is LabKind.Against or LabKind.Cancel;
             float ph = g.PlateH = against ? 138f : g.Kind is LabKind.Hat or LabKind.Many ? 178f : 168f;
-            float sw = g.ScoreW = 356f, ch = ph * 1.1f, ratio = g.WordMap != null ? g.WordW / (float)Math.Max(1, g.WordH) : BandEm(g.Text) * .8f;
+            float sw = g.ScoreW = 484f, ch = ph * 1.1f, ratio = g.WordMap != null ? g.WordW / (float)Math.Max(1, g.WordH) : BandEm(g.Text) * .8f;
             if (g.Text.Length > 1 && g.WordMap != null && g.Text[^2] > 0x1100) ch = ph * .92f;   // Hangul fills the whole glyph box, capitals only two thirds
             float maxWord = LabBoxW - sw - 70f, ww = ratio * ch;
             if (ww > maxWord - 90f) { ch *= (maxWord - 90f) / ww; ww = maxWord - 90f; }
             float pw = g.PlateW = Mathf.Max(ww + 96f, 420f), left = g.PlateX = (LabBoxW - pw - sw + 50f) * .5f, top = LabTop + (178f - ph) * .5f;
-            foreach (var part in new[] { g.Plate, g.Score, g.HomeCrest, g.AwayCrest, g.Digits[0], g.Digits[1], g.Tag })
+            foreach (var part in new[] { g.Plate, g.Score, g.HomeCrest, g.AwayCrest, g.Dash, g.Digits[0], g.Digits[1], g.Tag })
                 SetScorerDisplay(part.Box, !fold);
             SetScorerDisplay(g.WordText.Box, !fold);
             BandRect(g.Plate.Box, left * u, top * u, pw * u, ph * u);
@@ -616,12 +617,12 @@ namespace SeasonReview
                 BandRect(g.LetterArt[i], -cut.X * k * u, 0, g.WordW * k * u, ch * u);
             }
             // Score: home on the left always. The side that scored is bright, the other stays dim.
-            float sx = g.ScoreX = left + pw - 50f, st = top - 18f, sh = ph + 36f, dh = g.DigitH = sh * .62f, dw = dh * .89f;
+            float sx = g.ScoreX = left + pw - 50f, st = top - 18f, sh = ph + 36f, dh = g.DigitH = sh * .62f, dw = dh * .89f, mid = sx + 249f;
             BandRect(g.Score.Box, sx * u, st * u, sw * u, sh * u);
             for (int i = 0; i < 2; i++)
             {
                 int value = i == 0 ? g.Home : g.Away, old = i == 0 ? g.OldHome : g.OldAway;
-                float cx = sx + (i == 0 ? 130f : 246f);
+                float cx = mid + (i == 0 ? -70f : 70f);
                 BandRect(g.DigitBox[i], (cx - dw * .5f) * u, (st + sh * .21f) * u, dw * u, dh * u);
                 bool art = g.Digit != null && value is >= 0 and < 10 && old is >= 0 and < 10;
                 SetScorerDisplay(g.DigitArt[i], art); SetScorerDisplay(g.DigitText[i], !art);
@@ -630,8 +631,14 @@ namespace SeasonReview
                 g.DigitText[i].text = value >= 0 ? ScoreText(value) : "";
                 g.DigitText[i].style.fontSize = dh * (value > 9 ? .62f : .95f) * u;
                 var crest = i == 0 ? g.HomeCrest : g.AwayCrest;
-                BandRect(crest.Box, (cx - 31f) * u, (st - 64f) * u, 62f * u, 62f * u);
+                BandRect(crest.Box, (mid + (i == 0 ? -166f : 166f) - 33f) * u, (st + sh * .5f - 33f) * u, 66f * u, 66f * u);   // score-dash-v1: crest 1 - 1 crest
             }
+            // score-dash-v1 (jacob 12-22 22:40 KST '1 - 1'): the line stands between the two digit boxes, so a rolling or a two-figure
+            // score never touches it.
+            float bar = Mathf.Clamp(136f - dw, 14f, 26f);
+            BandRect(g.Dash.Box, (mid - bar * .5f) * u, (st + sh * .5f - 5.5f) * u, bar * u, 11f * u);
+            Round(g.Dash.Box, 2f * u);
+            if (g.Home < 0 || g.Away < 0) SetScorerDisplay(g.Dash.Box, false);
             g.ForgetRoll();
             // Names. With no assist the one strip takes the whole width, so nothing looks missing.
             float ny = fold ? 0f : top + ph + 16f, total = pw + sw - 50f, nh = fold ? 50f : 84f;
@@ -803,6 +810,7 @@ namespace SeasonReview
             g.Plate.Pose(-(1f - come) * 420f * u, 0, come);
             g.Score.Pose(-(1f - side) * 300f * u, 0, side);
             float show = LabOut(LabSeg(age, .18f, .2f)), roll = LabOut(LabSeg(t, .4f, .65f));
+            g.Dash.Pose(0, 0, show * .85f);
             bool dimHome = !_igHomeScored;
             for (int i = 0; i < 2; i++)
             {
