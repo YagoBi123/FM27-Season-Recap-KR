@@ -65,11 +65,11 @@ namespace SeasonReview
         // Per-piece precedence stays with the existing worn-set resolver.
         // Snapshot on the ordinary switch cadence so one render never mixes two HTTP saves.
         private string _familyId = InFmCfg.DefaultGoalLook;
-        // cast-glass-v3 (jacob 12-22 picked A 방송 유리판 for the scorer card and the centre GOAL): the dark
-        // styles A·C·D·F share that one shape, as the board and the 비서 strip already do. The light styles
-        // B·E and G 그라운드 keep the shapes of their own.
-        private string R3Style(string piece) => PieceStock(piece) && (_familyId is "b" or "e" or "g") ? _familyId : string.Empty;
-        private InFmLook FamilyLook(string piece) => PieceStock(piece)
+        // style-h-v1 (jacob 12-22 picked A 방송 유리판): H is the stock glass set itself, so it has no family palette
+        // and no R3 shape. A–G keep their own look; a worn 중계 세트 still wins piece by piece.
+        private bool GlassStyle => _familyId == "h";
+        private string R3Style(string piece) => PieceStock(piece) && !GlassStyle ? _familyId : string.Empty;
+        private InFmLook FamilyLook(string piece) => PieceStock(piece) && !GlassStyle
             ? InFmLook.FamilyById(_familyId) : PieceLook(piece);
 
         // Static floodlights, created once per G header on the UI thread.

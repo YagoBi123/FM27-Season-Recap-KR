@@ -715,11 +715,40 @@
       return;
     }
     var note = PN.item && PN.item.kind === 'note' && PN.until > now && PN.item.lines && PN.item.lines[0] ? {
-      k:'note', tag:PN.item.tag || '이야기', top:PN.item.title || '', main:PN.item.lines[0].t || '',
+      k:'note', major:PN.item.major ? true : undefined, tag:PN.item.tag || '이야기', top:PN.item.title || '', main:PN.item.lines[0].t || '',
       sub:PN.item.lines[1] ? PN.item.lines[1].t || '' : '',
       rows:PN.item.tiles && PN.item.tiles.length ? PN.item.tiles.slice(0,3).map(function (v) { return { a:'', k:boardText(v.l,20), b:boardText(v.v,20) }; }) : undefined } : null;
+    // note-goal-v1 (jacob PC 12-22: the goal note was two short lines in a 600 px card): a goal note about one of our players on the
+    // pitch carries his photo and today's figures; the name must match exactly one player, otherwise the note stays as it was
+    try {
+      if (note && PN.item.major && /득점|골/.test(note.tag) && note.sub) {
+        var dn = S.lastData || {}, mhn = m.mineHome != null ? m.mineHome : cn(m.home) === cn(dn.club), nm = cn(note.sub);
+        var hit = ((mhn ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name && (cn(p.name) === nm || ln(p.name) === nm); });
+        if (hit.length === 1 && (+hit[0].goals || 0) > 0) {
+          var hp = hit[0], st = [{ v:(mhn ? m.hs : m.as) + '–' + (mhn ? m.as : m.hs), k:'스코어', hi:true }, { v:String(+hp.goals || 0), k:'오늘 골' }];
+          if (Number.isFinite(+hp.rating) && +hp.rating > 0) st.push({ v:(+hp.rating).toFixed(1), k:'평점' });
+          var sq = (dn.squad || []).filter(function (q) { return q && q.name && cn(q.name) === cn(hp.name); });
+          if (sq.length === 1 && Number.isFinite(+sq[0].goals)) st.push({ v:String((+sq[0].goals || 0) + (+hp.goals || 0)), k:'시즌 골' });
+          note.stats = st; note.major = true; if (/^\d+$/.test(String(hp.id))) note.face = '/img/face/' + hp.id;
+        }
+      }
+    } catch (_) {}
     var cards = deck.cards;
     try { var more = boardWebCards(m, deck); if (more.length) cards = cards.concat(more); } catch (_) {}
+    // board-web-v2: when the deck builders of board-order-v1 are in this file (art thread: boardNewCards, boardDeepCards, boardFmTurn),
+    // the web board carries the same new cards in the same order of at most five a turn. Without them nothing changes here.
+    try {
+      if (typeof boardFmTurn === 'function') {
+        var d2 = S.lastData || {}, mh2 = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d2.club), min2 = Y.mcMinute ? Math.floor(+Y.mcMinute(m)) : NaN, extra = [];
+        if (Number.isFinite(min2)) {
+          if (typeof boardNewCards === 'function') try { extra = extra.concat(boardNewCards(m, d2, mh2, min2, BT)); } catch (_) {}
+          if (typeof boardDeepCards === 'function') try { extra = extra.concat(boardDeepCards(m, d2, mh2, min2, BT)); } catch (_) {}
+          extra = extra.filter(function (c) { return c && c.k && !pnWinProb(String(c.top || '') + String(c.main || '') + String(c.sub || '')); });
+          var turn = boardFmTurn(cards.concat(extra), min2, m, mh2);
+          if (Array.isArray(turn) && turn.length) cards = turn.slice(0, 12);
+        }
+      }
+    } catch (_) {}
     var body = JSON.stringify({ cards:cards, tm:deck.tm, lead:deck.lead || '', note:note, min:minuteLabel(m) });
     if (body === boardValue && now - boardAt < 2500) return;
     try {

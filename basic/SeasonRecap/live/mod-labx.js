@@ -15,7 +15,7 @@
     + '.lx-kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;margin:0 0 10px}.lx-k{background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:6px 10px;min-width:0}.lx-k span{display:block;font-size:11px;color:var(--faint)}.lx-k b{font-size:18px;font-weight:800}.lx-k em{font-style:normal;font-size:12px;color:var(--muted);margin-left:5px}'
     + '.lx-k b.up{color:var(--uic5_14_1, #3fbf7f)}.lx-k b.dn{color:var(--uic1_13_2, #e5604f)}html[data-theme="light"] .lx-k b.up{color:var(--uic5_9_1, #14603a)}html[data-theme="light"] .lx-k b.dn{color:var(--uic1_9_2, #a3241a)}'
     + '.lx-sel{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px;font-size:12px;color:var(--muted)}.lx-sel select{font:inherit;font-size:12px;padding:3px 6px;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}'
-    + '.lx-row{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid var(--line);font-size:13px}.lx-row:first-child{border-top:0}.lx-row b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lx-row small{color:var(--faint);font-size:11.5px;white-space:nowrap}.lx-row .v{font-weight:800}'
+    + '.lx-lg{width:18px;height:18px;object-fit:contain;flex:none}.lx-row{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid var(--line);font-size:13px}.lx-row:first-child{border-top:0}.lx-row b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lx-row small{color:var(--faint);font-size:11.5px;white-space:nowrap}.lx-row .v{font-weight:800}'
     + '.lx-two{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(220px,1fr);gap:12px}@container (max-width:700px){.lx-two{grid-template-columns:minmax(0,1fr)}}.lx-wrap{container-type:inline-size}'
     + '.lx-pr{display:grid;grid-template-columns:minmax(120px,1.1fr) minmax(0,1.6fr) 54px 46px;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:13px}.lx-pr:first-child{border-top:0}.lx-pr small{color:var(--faint);font-size:11.5px;margin-left:5px}'
     + '.lx-pr .bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.lx-pr .bar i{display:block;height:100%;border-radius:4px}.lx-pr .up{color:var(--uic5_14_1, #3fbf7f);font-weight:750}.lx-pr .dn{color:var(--uic1_13_2, #e5604f);font-weight:750}html[data-theme="light"] .lx-pr .up{color:var(--uic5_9_1, #14603a)}html[data-theme="light"] .lx-pr .dn{color:var(--uic1_9_2, #a3241a)}'
@@ -319,6 +319,13 @@
 
   // ═════ 🏅 리그 속 우리 선수 ═════
   var LR = { t: null };
+  // pface-v1: crest of the row's club; another club's player gets the pack face over it when there is one
+  function lrPic(r) {
+    var src = r.logo != null && Y.logoSrc ? Y.logoSrc(r.logo, r.team) : null; if (!src) return '';
+    var im = '<img class="lx-lg" loading="lazy" src="' + esc(src) + '" alt="" onerror="this.remove()">';
+    if (!(Number.isSafeInteger(r.id) && r.id > 0)) return im; if (Y.pface) Y.pface();
+    return '<span data-ofid="' + r.id + '">' + im + '</span>';
+  }
   function lrank(d) {
     css();
     var B = ((d.stats && d.stats.league) || []).filter(function (b) { return b && b.title && (b.rows || []).length; });
@@ -332,7 +339,7 @@
     }).join('');
     var cur = B.filter(function (b) { return b.title === LR.t; })[0] || B.filter(function (b) { return /골|득점/.test(b.title); })[0] || B[0], leader = cur.rows[0];
     var tb = '<div class="lx-sel">' + B.map(function (b) { return '<button type="button" class="ghost" data-lxlr="' + esc(b.title) + '" style="padding:3px 8px;font-size:12px' + (b === cur ? ';border-color:var(--acc);color:var(--ink)' : '') + '">' + esc(b.title) + '</button>'; }).join('') + '</div>'
-      + cur.rows.map(function (r, i) { return '<div class="lx-row"' + (r.mine ? ' style="background:color-mix(in srgb,var(--acc) 10%,transparent);border-radius:6px;padding-left:6px"' : '') + '><span class="v" style="width:18px">' + (i + 1) + '</span><b>' + esc(H.cleanName(r.name)) + ' <small>' + esc(r.team || '') + '</small></b><span class="v">' + esc(r.text != null ? r.text : r.value) + '</span></div>'; }).join('');
+      + cur.rows.map(function (r, i) { return '<div class="lx-row"' + (r.mine ? ' style="background:color-mix(in srgb,var(--acc) 10%,transparent);border-radius:6px;padding-left:6px"' : '') + '><span class="v" style="width:18px">' + (i + 1) + '</span>' + lrPic(r) + '<b>' + esc(H.cleanName(r.name)) + ' <small>' + esc(r.team || '') + '</small></b><span class="v">' + esc(r.text != null ? r.text : r.value) + '</span></div>'; }).join('');
     var inTop = best.filter(function (z) { return z.r && z.i < 10; }).length, first = best.filter(function (z) { return z.i === 0; }).length;
     var summary = B.length>=3 && first>0 ? lead('리그 기록 '+B.length+'개 항목 중 '+first+'개에서 우리 선수가 1위에 올랐다.') : '';
     return card('🏅 리그 속 우리 선수', 'FM 리그 기록 순위 · 항목마다 우리 팀 최고 순위 · ▲▼ 지난달', summary + '<div class="lx-kp"><div class="lx-k"><span>TOP ' + (B[0].rows.length) + ' 안</span><b>' + inTop + '</b><em>/ ' + B.length + '개 항목</em></div><div class="lx-k"><span>리그 1위</span><b>' + first + '</b><em>개 항목</em></div>' + (leader && !leader.mine ? '<div class="lx-k"><span>' + esc(cur.title) + ' 1위</span><b style="font-size:14px">' + esc(H.cleanName(leader.name)) + '</b><em>' + esc(leader.text != null ? leader.text : leader.value) + '</em></div>' : '') + '</div>'

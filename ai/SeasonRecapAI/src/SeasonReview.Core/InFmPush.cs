@@ -228,7 +228,7 @@ namespace SeasonReview
         private static Dictionary<string, string> _vals = new(StringComparer.OrdinalIgnoreCase);
         private static HashSet<string> _onPieces;
         private static bool _hasJson, _masterOn, _masterOffSaid;
-        internal const string DefaultGoalLook = "e";
+        internal const string DefaultGoalLook = "h";   // style-h-v1: H 방송 유리판
         internal const string DefaultStyleFlags = "{\"goallook\":\"" + DefaultGoalLook + "\",\"setchat\":false}";
         private static string _setId;
         private static volatile string _clientFlagsJson = DefaultStyleFlags;
@@ -292,7 +292,7 @@ namespace SeasonReview
                 {
                     "a" or "A" => "a", "b" or "B" => "b", "c" or "C" => "c",
                     "d" or "D" => "d", "e" or "E" => "e", "f" or "F" => "f",
-                    "g" or "G" => "g",
+                    "g" or "G" => "g", "h" or "H" => "h",
                     _ => DefaultGoalLook
                 }
                 : DefaultGoalLook;
@@ -384,7 +384,7 @@ namespace SeasonReview
         }
 
         internal static bool QueueQuickLook(string id, string[] legacyOn = null) =>
-            (id is "a" or "b" or "c" or "d" or "e" or "f" or "g") && QueueQuick(id, null, legacyOn);
+            (id is "a" or "b" or "c" or "d" or "e" or "f" or "g" or "h") && QueueQuick(id, null, legacyOn);
 
         internal static bool QueueQuickPiece(string id, bool on, string[] legacyOn = null) =>
             Array.IndexOf(QuickIds, id) >= 0 && QueueQuick(id, on, legacyOn);
@@ -498,6 +498,7 @@ namespace SeasonReview
             string path = JsonPath;
             int lab = ReadQuickSwitch(System.IO.Path.Combine(ConfigFolder, "yagobi-infm.txt"), out var words);
             if (lab < 0) return "FM 안 표시가 꺼져 있어요";
+            MoveToGlass(path);
             string raw = ReadCurrentConfig(path);
             using var doc = JsonDocument.Parse(raw);
             var fields = QuickObject(doc.RootElement);
@@ -553,6 +554,36 @@ namespace SeasonReview
             return WriteConfig(path, fields) ? "" : "설정 용량이 8KB를 넘었어요";
         }
 
+        // style-h-v1: a settings file from before H moves to it once. "lookv" marks a file that has been through this, so a
+        // style picked afterwards stays. Worn sets ("set", pieces) are not touched. The file keeps its time, because the
+        // master switch goes by which of the two settings files is newer. Caller holds SaveGate.
+        private static string _glassMoved;
+        private static void MoveToGlass(string path, bool changed = false)
+        {
+            if (!changed && _glassMoved == path) return;
+            try
+            {
+                if (!System.IO.File.Exists(path)) return;
+                var time = System.IO.File.GetLastWriteTimeUtc(path);
+                var fields = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(System.IO.File.ReadAllText(path));
+                if (fields == null) return;
+                if (!fields.ContainsKey("lookv"))
+                {
+                    // G switched the chat on by itself. The chat goes back unless the user asked for it.
+                    if (fields.TryGetValue("goallook", out var old) && ParseGoalLook(old) == "g" &&
+                        !(fields.TryGetValue("gAuto", out var auto) && auto.ValueKind == JsonValueKind.False))
+                        fields["setchat"] = JsonSerializer.SerializeToElement(false);
+                    fields["gAuto"] = JsonSerializer.SerializeToElement(false);
+                    fields["goallook"] = JsonSerializer.SerializeToElement(DefaultGoalLook);
+                    fields["lookv"] = JsonSerializer.SerializeToElement(1);
+                    ReplaceFile(path, JsonSerializer.SerializeToUtf8Bytes(fields, DiskJson));
+                    System.IO.File.SetLastWriteTimeUtc(path, time);
+                }
+                _glassMoved = path;
+            }
+            catch (Exception) { /* unreadable or busy: the next read tries again */ }
+        }
+
         private static string ReadCurrentConfig(string path)
         {
             try { return System.IO.File.ReadAllText(path); }
@@ -571,6 +602,7 @@ namespace SeasonReview
 
         private static bool WriteConfig(string path, Dictionary<string, JsonElement> fields)
         {
+            fields["lookv"] = JsonSerializer.SerializeToElement(1);
             byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(fields, DiskJson);
             if (bytes.Length > MaxConfigBytes) return false;
             ReplaceFile(path, bytes);
@@ -633,7 +665,7 @@ namespace SeasonReview
         internal static string ReadHttpJson()
         {
             string raw = "{}";
-            try { lock (SaveGate) { var p = JsonPath; if (p != null) raw = ReadCurrentConfig(p); } } catch (Exception) { raw = "{}"; }
+            try { lock (SaveGate) { var p = JsonPath; if (p != null) { MoveToGlass(p); raw = ReadCurrentConfig(p); } } } catch (Exception) { raw = "{}"; }
             var sb = new System.Text.StringBuilder("{\"cfg\":");
             sb.Append(string.IsNullOrWhiteSpace(raw) ? "{}" : raw.Trim())
                 .Append(",\"cfgTag\":\"").Append(ConfigTag(raw)).Append("\",\"moved\":[");
@@ -687,6 +719,7 @@ namespace SeasonReview
                 if (doc.RootElement.ValueKind != System.Text.Json.JsonValueKind.Object) return "{\"ok\":false}";
                 var path = JsonPath;
                 if (path == null) return "{\"ok\":false}";
+                MoveToGlass(path);
                 var fields = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(body);
                 fields.Remove("cfgTag");
                 if (fields.Remove("baseCfgTag", out var tag) &&
@@ -752,13 +785,14 @@ namespace SeasonReview
                 if (!System.IO.File.Exists(p)) { lock (Gate) { _lastMtimeUtc = DateTime.MinValue; _hasJson = _masterOn = false; _masterOffSaid = false; _goalLook = DefaultGoalLook; _onPieces = null; _vals.Clear(); _clientFlagsJson = DefaultStyleFlags; } return false; }
                 var mt = System.IO.File.GetLastWriteTimeUtc(p);
                 if (!force && _hasJson && mt == _lastMtimeUtc) return true;
+                MoveToGlass(p, true);
                 using var doc = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(p));
                 var root = doc.RootElement;
                 if (root.ValueKind != System.Text.Json.JsonValueKind.Object) return false;
                 bool master = root.TryGetProperty("on", out var onEl) && onEl.ValueKind == System.Text.Json.JsonValueKind.True;
                 bool offSaid = root.TryGetProperty("on", out var offEl) && offEl.ValueKind == System.Text.Json.JsonValueKind.False;
                 string setId = root.TryGetProperty("set", out var sEl) && sEl.ValueKind == System.Text.Json.JsonValueKind.String ? sEl.GetString() : null;
-                string goalLook = root.TryGetProperty("goallook", out var gl) ? ParseGoalLook(gl) : DefaultGoalLook;
+                string goalLook = root.TryGetProperty("lookv", out _) && root.TryGetProperty("goallook", out var gl) ? ParseGoalLook(gl) : DefaultGoalLook;
                 bool setChat = root.TryGetProperty("setchat", out var sc) && ParseSetChat(sc);
                 var pcs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);

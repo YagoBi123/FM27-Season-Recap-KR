@@ -19,10 +19,10 @@ namespace SeasonReview
         };
         private static readonly string[] QuickCaptionPlaces = { "board", "chat", "solo" };
         private static readonly string[] QuickCaptionLabels = { "정보판 아래", "채팅 안", "따로" };
-        private static readonly string[] QuickIdsLook = { "a", "b", "c", "d", "e", "f", "g" };
+        private static readonly string[] QuickIdsLook = { "a", "b", "c", "d", "e", "f", "g", "h" };
         private static readonly string[] QuickNames = { "A 클럽 임팩트", "B 데이터 데스크", "C 나이트 매치",
-            "D 터치라인", "E 골 특보", "F 홈 엔드", "G 그라운드 라이트" };
-        private static readonly string[] QuickShort = { "A 클럽", "B 데이터", "C 나이트", "D 터치라인", "E 골 특보", "F 홈 엔드", "G 그라운드" };
+            "D 터치라인", "E 골 특보", "F 홈 엔드", "G 그라운드 라이트", "H 방송 유리판" };
+        private static readonly string[] QuickShort = { "A 클럽", "B 데이터", "C 나이트", "D 터치라인", "E 골 특보", "F 홈 엔드", "G 그라운드", "H 유리판" };
         private static readonly (int First, int Count, string Title, string Page)[] QuickPages = {
             (0, 6, "경기 중", "1 / 2"), (6, 5, "교체 · 승부차기 · 알림 · 결산", "2 / 2")
         };
@@ -40,7 +40,7 @@ namespace SeasonReview
             public readonly Label[] CaptionOptions = new Label[3];
             public Label Look, LookKey, Group, Page, Status;
             public VisualElement Icon;
-            public readonly Label[] Chip = new Label[7], Names = new Label[6], State = new Label[6];
+            public readonly Label[] Chip = new Label[8], Names = new Label[6], State = new Label[6];
             public readonly VisualElement[] Cells = new VisualElement[6];
             public readonly List<object> Events = new(20);
             public int PageIndex, ScreenW, ScreenH;
@@ -52,7 +52,7 @@ namespace SeasonReview
         private QuickView _quick;
         private readonly InFmMover _mvQuick = new("quick", false, true);
         private bool _quickOn, _quickBroken, _quickLive;
-        private int _quickMask, _quickLook = 4;
+        private int _quickMask, _quickLook = 7;
         private string _quickWhere = "board";
         private Rect _quickPpBounds;
         private const string QuickMoveHint = "제목을 끌어 이동";
@@ -291,10 +291,10 @@ namespace SeasonReview
             q.Rule = QuickBox(b, u, 12, 0, 298, 1);
             q.Rule.style.backgroundColor = new StyleColor(new Color(1f, 1f, 1f, .18f));
             QuickLabel(b, u, 13, 4, 175, 26, "중계 스타일", 12, QuickMute);
-            for (int i = 0; i < 7; i++)
+            for (int i = 0; i < q.Chip.Length; i++)
             {
                 int slot = i;
-                var chip = q.Chip[i] = QuickLabel(b, u, 12 + i * 43, 33, 39, 32,
+                var chip = q.Chip[i] = QuickLabel(b, u, 12 + i * 37.5f, 33, 34, 32,
                     QuickIdsLook[i].ToUpperInvariant(), 14, QuickText, true);
                 Round(chip, 5 * u);
                 QuickBind(q, chip, () => QuickChange(q, QuickIdsLook[slot], -1));

@@ -9,7 +9,10 @@
   const go=(k,t)=>`<button data-nav="${e(k)}">${e(t)} ›</button>`;
   const img=(r)=>{const src=Y.logoSrc(r.logo,r.team);return src?`<img alt="" loading="lazy" src="${e(src)}" onerror="this.remove()">`:''};
   const club=r=>`<span class="d-line">${img(r)}${label(r.team)}</span>`;
-  const name=r=>`<span class="d-line">${Y.faceHtml(r.id,r.name,'face')}${label(r.name)}</span>`;
+  // pface-v1: a league row of another club keeps its slot (data-ofid) so the pack face can be put in when there is one
+  const ofid=r=>r&&r.mine===false&&Number.isSafeInteger(r.id)&&r.id>0;
+  const pic=r=>ofid(r)?(Y.pface&&Y.pface(),`<span data-ofid="${r.id}" data-ofk="swap">${Y.faceHtml(r.id,r.name,'face')}</span>`):Y.faceHtml(r.id,r.name,'face');
+  const name=r=>`<span class="d-line">${pic(r)}${label(r.name)}</span>`;
   const hint=t=>`<p class="d-empty">${e(t)}</p>`;
   const panel=(t,sub,c,foot='',cls='')=>`<article class="d-panel ${cls}"><header><b>${e(t)}</b>${sub}</header><div class="d-body">${c}</div>${foot?'<footer>'+foot+'</footer>':''}</article>`;
   const table=(h,b)=>`<table><thead><tr>${h.map(t=>'<th>'+t+'</th>').join('')}</tr></thead><tbody>${b}</tbody></table>`;
@@ -234,7 +237,7 @@
       const [winner,...rest]=c.rows.slice(0,5), r=winner.r, j=i+start;
       return `<article class="d-lead${j===ci?' is-active':''}">
         <div class="d-topic"><b>${e(c.title)}</b>${c.tied?'<small>공동 1위</small>':''}<button data-more="${j}" aria-label="${e(c.title)} 순위 더보기">더보기 ›</button></div>
-        <div class="d-winner${r.mine?' is-own':''}">${Y.faceHtml(r.id,r.name,'face')}
+        <div class="d-winner${r.mine?' is-own':''}">${pic(r)}
           <div>${label(r.name)}${club(r)}</div><b>${e(winner.text)}</b></div>
         ${rest.map(v=>`<div class="d-chase${v.r.mine?' is-own':''}">
           <span>${v.rank}</span>${label(v.r.name)}<b>${e(v.text)}</b></div>`).join('')}
@@ -248,7 +251,7 @@
   function leaderDetail(p,boards,ci){
     const c=boards[ci], item=p.vs[ci], best=c.rows[0];
     const featured=panel(p.mine?'우리 팀 선수':'선수 상세',label(item?c.short+(c.tied && item.rank===1?' 공동 ':' ')+item.rank+'위':c.short+' 순위 없음'),
-      `<div class="d-winner${p.mine?' is-own':''}">${Y.faceHtml(p.id,p.name,'face')}
+      `<div class="d-winner${p.mine?' is-own':''}">${pic(p)}
         <div>${label(p.name)}${club(p)}</div><b>${e(item?.text)}</b></div>`+
       (item?`<p class="d-item">1위와 차이<b>${+((best.num-item.num).toFixed(2))}${item.text.endsWith('%')?'%p':''}</b></p>`:'')+
       boards.map((b,j)=>j!==ci && p.vs[j]?`<p class="d-item">${e(b.title)}<span>${p.vs[j].rank}위</span><b>${e(p.vs[j].text)}</b></p>`:'').filter(Boolean).slice(0,3).join(''));

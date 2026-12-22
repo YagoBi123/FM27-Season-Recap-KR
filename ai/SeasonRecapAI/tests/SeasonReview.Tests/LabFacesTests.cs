@@ -37,5 +37,25 @@ namespace SeasonReview.Tests
             }
             finally { LabFaces.Folders = null; try { Directory.Delete(pack, true); } catch (IOException) { } }
         }
+
+        [Fact]
+        public void ALeagueFileFromBeforePlayerIdsAsksForOneMoreWalkButIsStillServed()
+        {
+            string root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N")), keep = LeagueSnapshot.Root;
+            try
+            {
+                LeagueSnapshot.Root = root;
+                string career = "Lab Face Club|2026-07-01";
+                string folder = Path.Combine(root, ReportFiles.CareerFolder("Lab Face Club", "2026-07-01"));
+                Directory.CreateDirectory(folder);
+                string body = "\"date\":\"2026-12-20\",\"div\":\"Div\",\"season\":\"2026/27\",\"played\":120,\"n\":{},\"q\":{\"MF\":{}},\"p\":[]}";
+                File.WriteAllText(Path.Combine(folder, "league-base.json"), "{\"c\":\"" + career + "\"," + body);
+                Assert.Null(LeagueSnapshot.Last(career, "Div").Date);
+                Assert.NotEqual("{}", LeagueSnapshot.Read(career, new DateTime(2026, 12, 22), "Div", "2026/27"));
+                File.WriteAllText(Path.Combine(folder, "league-base.json"), "{\"c\":\"" + career + "\",\"v\":2," + body);
+                Assert.Equal(("2026-12-20", "2026/27", 120), LeagueSnapshot.Last(career, "Div"));
+            }
+            finally { LeagueSnapshot.Root = keep; try { Directory.Delete(root, true); } catch (IOException) { } }
+        }
     }
 }

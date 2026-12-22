@@ -13097,6 +13097,13 @@ html[data-yg-set] {
   --yg-warn: #ff9850; --yg-bad: #ff7c77; --yg-score: #e8f0fc; --yg-average: #304660;
   --yg-alt: var(--yg-inset); --yg-active: var(--yg-key); --yg-activeink: var(--yg-inv);
 }
+html[data-yg-set="h"] {
+  --yg-paper: #0e1117; --yg-inset: #1c2127; --yg-ink: #f1f3f7; --yg-sub: #c8ced8;
+  --yg-key: #f6b73c; --yg-assist: #9ad4f5; --yg-head: #151922; --yg-rule: #39404d;
+  --yg-track: #434b59; --yg-inv: #17130a; --yg-hot: #f6b73c; --yg-hotink: #17130a;
+  --yg-rim: #39404d; --yg-r: 10px; --yg-border: 1px; --yg-stripe1: #f6b73c;
+  --yg-stripe2: #39404d; --yg-stripe3: #1c2127; --yg-average: #343b47;
+}
 html[data-yg-set="b"], html[data-yg-set="e"] {
   --yg-good: #057448; --yg-ok: #48722a; --yg-mid: #a76b0b; --yg-warn: #bc4a11;
   --yg-bad: #b31824; --yg-score: #273d56; --yg-average: #dbe4e7;
