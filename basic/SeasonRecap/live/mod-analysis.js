@@ -98,7 +98,7 @@
     var post = Y.state.view === 'game' && !r.live && r.date && !Y.matchOn?.();
     // map-in-analysis-v1 (PC 36bfab88: 패스 연결 only in the FT popup): the 🗺️ 경기 지도 card (패스 연결 · 슈팅 tabs) sits in 경기 분석 too.
     // When its 슈팅 tab has the 2D shot list it already carries the FM zones, so the zone-only card is not shown twice.
-    var vrec = null; try { vrec = post && Y.mods.viz && Y.mods.viz.rec ? Y.mods.viz.rec(d, r.id) : null; } catch (e) { vrec = null; }
+    var vrec = null; try { vrec = post && Y.mods.viz && Y.mods.viz.recOf ? Y.mods.viz.recOf(d, r) : null; } catch (e) { vrec = null; }
     var map = post ? Y.modPiece('viz', 'report', [d, r, '']) : '';
     var report = (post && !(vrec && vrec.shotList && vrec.shotList.length) ? Y.modPiece('shot642','legacy',[d,r,true]) : '') + map;
     if (!V.rows.length && !P && !F.length && !H.length && !(Y.mods.ai && Y.mods.ai.on(d))) return report;

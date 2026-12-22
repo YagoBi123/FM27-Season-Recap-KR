@@ -761,7 +761,7 @@
         if (!slot.isConnected || slot._match!==report || state.view!==view) return;
         let card='', per=false;
         try {
-          const V=Y.mods.viz, vr=V.rec?.(d,vmr.id);
+          const V=Y.mods.viz, vr=V.recOf?.(d,vmr);
           per=!!(vr?.shotList?.length);
           card=V.report(d,vmr,'')||'';
         } catch(_) { card=''; per=false; }
@@ -774,7 +774,10 @@
         const mini=root.querySelector('.md-shots');
         let dots=''; try { dots=per && Y.mods.viz.shotMini ? Y.mods.viz.shotMini(d,vmr,controls.shots) : ''; } catch(_) { dots=''; }
         if (mini) {
-          const html=dots?panel('슈팅 지도',note('점 = 슈팅 위치 · 숫자 = 등번호'),dots):'';
+          // shot-key-v1: the line explains what is really drawn (a team without 2D scenes has zone numbers only)
+          const spot=dots.includes('data-shot='), cell=/fill-opacity="0?\.\d/.test(dots);
+          const key=[spot?'점 = 슈팅 위치 · 점 속 숫자 = 등번호':'',cell?(spot?'칸 숫자 = 위치를 모르는 슈팅':'칸 숫자 = 그 구역의 슈팅 수'):''].filter(Boolean).join(' · ');
+          const html=dots?panel('슈팅 지도',note(key),dots):'';
           if (mini._html!==html) { mini.innerHTML=html; mini._html=html; }
           mini.hidden=!dots;
         }

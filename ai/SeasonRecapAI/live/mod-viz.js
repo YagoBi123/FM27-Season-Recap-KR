@@ -46,6 +46,7 @@
     if (MEM.k && (e.key === null || e.key === MEM.k)) {
       MEM.S = null;
       MEM.changed = true;
+      if (file.last) setTimeout(() => { const d=Y.data?.(); if (d?.vizFm?.raw && d.club && !Y.matchOn?.()) file(d,d.vizFm); });   // viz-refile-v1
     }
   });
   function get(d) { var k = key(d, 'viz'); if (MEM.k !== k || !MEM.S) { MEM.k = k; MEM.S = load(d); } return MEM.S; }
@@ -174,10 +175,19 @@
   function sameRun(a,b) {
     return (a.gcRun||'')===(b.gcRun||'') && ['hs','as','hShots','aShots'].every(k=>a[k]==null || b[k]==null || +a[k]===+b[k]);
   }
+  // viz-play-v1 (PC 12-23 웨스트햄 원정, replayed without saving: 7·13 shots and 2 goals of the first play under the second one's 1-3): date and
+  // teams name the fixture, not the play. Run id, score and shot totals must agree with the match report before a map is shown for it.
+  function playOf(mr, r) {
+    if (mr.gcRun && r.gcRun && mr.gcRun!==r.gcRun) return false;
+    return sameRun({hs:mr.hs,as:mr.as,hShots:mr.hStats?.TotalShots,aShots:mr.aStats?.TotalShots},{...r,gcRun:''});
+  }
+  function recOf(d, mr) { const r=mr && mr.id!=null ? rec(d,mr.id) : null; return r && playOf(mr,r) ? r : null; }
   function put(d, id, r) {
     if (!d || !id || !r) return false;
     var S = get(d), o = S.m[id];
-    if (o?.gcRun && !r.gcRun) return false;
+    if (o?.gcRun && !r.gcRun) {   // an unmarked read gives way, unless the report says the filed one is another play
+      const mr=mrOf(d,id); if (!mr || playOf(mr,o) || !playOf(mr,r)) return false;
+    }
     if (o && !sameRun(o,r)) o=null;
     if (o && o.src === 'fm' && r.src !== 'fm') return false;
     if (o && r.src === 'fm' && !r.dir && o.dir) r.dir = o.dir;   // FM's analysis has no attack sides; the 2D ones stay
@@ -268,7 +278,10 @@
     // removed this record. Do not replace a newer play or keep writing at capacity.
     const changed=MEM.changed;
     MEM.changed=false;
-    if (file.last===stamp && (!changed || rec(d,id))) return;
+    // viz-refile-v1: the archive loads a moment after the page. A write before that is refused and the earlier play's record comes back,
+    // so 'a record is there' is not enough: it has to be this play's.
+    const kept=changed && rec(d,id);
+    if (file.last===stamp && (!changed || kept && sameRun(kept,v))) return;
     if (putFm(d,v.raw,meta)) file.last=stamp;
   }
   // An incoming snapshot can be shorter than the one already filed. Validate
@@ -1019,7 +1032,7 @@
   function shotMini(d, mr, side) {
     try {
       css();
-      const r=rec(d,mr.id);
+      const r=recOf(d,mr);
       if (!r || !readShots(r.shotList).length) return '';
       const all=reconcileShots(r,mr,r.shotList), show=n=>n??'–', k=side==='op'?'op':'us';
       const facts={us:shotSummary(r,mr,'us',all),op:shotSummary(r,mr,'op',all)}, f=facts[k];
@@ -1031,7 +1044,7 @@
       }).join('');
       return '<div class="vz-mini"><div class="vz-mini-h"><div class="vz-sh-switch" role="group" aria-label="슈팅 팀 선택">'+toggle+'</div>'
         +'<span>유효 '+show(f.target)+(f.xg!=null?' · xG '+f.xg:'')+(f.inside!=null?' · 박스 안 '+f.inside:'')+'</span></div>'
-        +shotPitch(f)+'<div class="vz-sh-key">'+legend+'</div></div>';
+        +shotPitch(f)+(f.dots.length?'<div class="vz-sh-key">'+legend+'</div>':'')+'</div>';
     } catch (e) { return ''; }
   }
 
@@ -1067,7 +1080,7 @@
   // map-ft-v1 (PC 4a117ba2 #34): FM files the post-match read only after 계속. Until then 경기 지도 uses the
   // full-time result-screen read (d.vizHt, '|ft'), the same record the FT report's pass links already use.
   function recOr(d, mr) {
-    var r = mr && mr.id != null ? rec(d, mr.id) : null;
+    var r = recOf(d, mr);
     if (r || !mr || !mr.home) return r;
     try { var f = repRec(d, mr, true, true); return f && ((f.links && f.links.length) || usable(f)) ? f : null; } catch (e) { return null; }
   }
@@ -2036,6 +2049,6 @@
       return A.length >= 7 && D.length >= 7 ? { att: A, def: D } : null;
     } catch (e) { return null; }
   }
-  Y.mods.viz = { file, repLinks: repLinks, repAvg: repAvg, feed: feed, putFm: putFm, htMaps: htMaps, finish: finish, end: function (d) { if (L) finish(d); }, put: put, rec: rec, report: report, shotMini: shotMini, lab: lab, season: season, oppLine: oppLine,
+  Y.mods.viz = { file, repLinks: repLinks, repAvg: repAvg, feed: feed, putFm: putFm, htMaps: htMaps, finish: finish, end: function (d) { if (L) finish(d); }, put: put, rec: rec, recOf: recOf, report: report, shotMini: shotMini, lab: lab, season: season, oppLine: oppLine,
     _t: { players: players, shapeOf: shapeOf, meters: meters, mirrorY: mirrorY, dirOf: dirOf, blend: blend, pairs: pairs, fromFm: fromFm, fmName: fmName, touches: touches, seasonGoals: seasonGoals, sayOf: sayOf, get: get, mem: MEM, board: board, gap: gap, tris: tris, facts: facts, wantPlan: wantPlan, target: target, slotDict: slotDict, drawBody: drawBody, sceneChecks: sceneChecks, optA: optA, optB: optB, roleFor: roleFor, scMatches: scMatches, scBody: scBody, saveScene: saveScene, noteMeasure: noteMeasure, engBody: engBody, DRAW: DRAW, scLoad: scLoad, swing: swing, labSet: labSet, noteBody: noteBody, goalBody: goalBody, slotFm: slotFm } };
 })();

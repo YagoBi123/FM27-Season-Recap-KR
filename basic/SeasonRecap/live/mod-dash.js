@@ -325,11 +325,11 @@
   function daNum(n) { return typeof n === 'number' && Number.isFinite(n) && n >= 0 ? n : null; }
   function daList(a) { return Array.isArray(a) ? a : []; }
   function daEsc(s) { return Y.esc(s == null ? '' : String(s)); }
-  function daViz(d, id) {
+  function daViz(d, id, r) {
     if (!id) return {};
     try {
       var v = Y.mods && Y.mods.viz;
-      if (v && v.rec) return v.rec(d, id) || {};
+      if (v && v.recOf && r) return v.recOf(d, Object.assign({}, r, { id: id })) || {};   // viz-play-v1: only the record of this play
       // The analysis tab can open before mod-viz. Do not write a second cache.
       return ((Y.loadJson(Y.careerKey(d, 'viz'), {}) || {}).m || {})[id] || {};
     } catch (e) { return {}; }
@@ -395,7 +395,7 @@
   }
   function daModel(d, r) {
     var mh = r.mineHome != null ? !!r.mineHome : r.home === d.club, id = r.id || [r.date, r.home, r.away].join('|');
-    var v = daViz(d, id), u = daTeam(r, v, true, mh), o = daTeam(r, v, false, !mh);
+    var v = daViz(d, id, r), u = daTeam(r, v, true, mh), o = daTeam(r, v, false, !mh);
     var a = u.s, b = o.s, rows = [], tilt = null, say = '';
     function row(k, label, l, r, digits, suffix) {
       if (daNum(l) == null || daNum(r) == null) return;
