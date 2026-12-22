@@ -25060,6 +25060,29 @@
     if (link) seg += tab('yb', '🎫 YagoBet', '우리 경기 · 다른 경기 · 스코어 6');
     return { html: seg + auto + '</div>', view: view, link: link, score: score };
   }
+  // cast-ft-v1 (jacob 12-22 '이화면도 넘 별루다' → A 결과 한 장): the after-match screen in the 중계석 frame. wait = FM's final record has not arrived, so the last live values stand in.
+  function gmCastFt(d, r, mh, o) {
+    if (mcLayPick() !== 'cast' || window.innerWidth < 1280) return '';
+    var C = window.YG.mods && window.YG.mods.cast;
+    if (!C || !C.ft) { loadMod('cast', function () { try { if (state.view === 'game' && state.data) renderGame(state.data); } catch (e) { } }); return ''; }
+    var T = function (f) { try { return f() || ''; } catch (e) { return ''; } }, ev = o.ev || r.ev || [], pts = o.pts || r.pts || [], wait = !!o.wait;
+    var P = { d: d, r: r, mh: mh, ev: ev, wait: wait, board: o.board || '' };
+    flCss();
+    P.flow = T(function () { return pts.length ? mcFlow(r, pts, mh, ev, ev.length > 0) : ''; });
+    P.tl = T(function () { return ev.length ? mcTimeline(r, ev, mh) : ''; });
+    if (!wait) {
+      try { P.R = caBuild(d, r); } catch (e) { P.R = null; } try { P.U = caUsual(d, r); } catch (e) { P.U = {}; }
+      if (P.R) { P.head = T(function () { return coachOn('post') ? coachPostLine(d, r) : lfSay(esc(P.R.head)); });
+        P.good = (P.R.good || []).slice(0, 3).map(function (x) { return lfSay(x.t); }); P.fix = (P.R.fix || []).slice(0, 3).map(function (x) { return lfSay(x.t) + caGo(x.t); });
+        P.plan = T(function () { return caPlan(d, r, P.R); }); }
+      P.full = T(function () { var W = mcReview(d, r); return W.length ? '<details class="cr-more"><summary>경기 리뷰 전문 펼치기</summary>' + W.map(function (t) { return '<p>' + t + '</p>'; }).join('') + '</details>' : ''; });
+      P.pitch = T(function () { return mcPitch(d, r); });
+      P.share = T(function () { return shareBtn(r); });
+      P.top5 = o.top5 || ''; P.extra = T(function () { return modPiece('analysis', 'card', [d, r]); }); P.extra3 = T(function () { return modPiece('ystat', 'card', [d, r]); });
+    }
+    try { P.league = !!mcLeagueMatch(d, r); } catch (e) { P.league = true; }
+    return T(function () { return C.ft(P); });
+  }
   function gmIdleDash(d, auto) {
     var S = null, last = null; try { S = mcStore(d); last = S.list[0] || null; } catch (e) { S = null; }
     if (last && d.clubJoined && d.club) { last = S.list.filter(function (r) { return r && (sameTeam(r.home, d.club) || sameTeam(r.away, d.club)); })[0] || null; }
@@ -25115,6 +25138,7 @@
       try { tl = mcTimeline(J.r, J.L.ev, jm); } catch (e) { tl = ''; }
       var hx = J.L.pts[J.L.pts.length - 1], jFt = v6p ? gxFtBoard(J.r) : '';
       if (v6p) colA += plot;
+      if (v6p) { var jC = ''; try { jC = gmCastFt(d, J.r, jm, { wait: true, ev: J.L.ev, pts: J.L.pts, board: '<div class="gmd-sb' + (jFt ? ' gx-ft' : '') + '"><h3 class="gm-lasth">방금 끝난 경기</h3>' + (jFt || mcScore(J.r, false, '', J.L.ev)) + '</div>' }); } catch (e) { modDiag('cast', e); jC = ''; } if (jC) return '<div class="gx gx-last gx-cft">' + jC + '</div>'; }
       return top + '<div class="gmd gmd-just' + (v6p ? ' sbf' : '') + '">' + (v6p ? '' : colA + '</div>')   // pol-mc-pre-v1: under 6 the just-played score goes first, so narrow windows don't leave 2/3 empty beside the preview
         + '<div class="gmd-sb' + (jFt ? ' gx-ft' : '') + '"><h3 class="gm-lasth">방금 끝난 경기</h3>' + (jFt || mcScore(J.r, false, '', J.L.ev))
         + '<p class="mtc-meta gmd-wait">⏳ FM이 경기 결과를 정리하는 중이에요. 정리되면 비서 리포트 · 평점 · 분석이 여기에 저절로 떠요. · xG ' + num(hx.hx || 0, 2) + ' : ' + num(hx.ax || 0, 2) + ' · 슈팅 ' + (hx.hh || 0) + ' : ' + (hx.ah || 0) + '</p></div>' + (v6p ? colA + '</div>' : '')
@@ -25142,6 +25166,7 @@
       var sbF = gxFtBoard(r);
       if (sbF) sb = '<div class="gmd-sb gx-ft"><h3 class="gm-lasth">지난 경기' + shareBtn(r) + '</h3>' + sbF + (meta ? '<p class="mtc-meta">' + meta + '</p>' : '') + '</div>';
       var gxOne = co.indexOf('class="ca-h"') >= 0;
+      var cF = ''; try { cF = gmCastFt(d, r, mh, { board: sb, top5: top5 }); } catch (e) { modDiag('cast', e); cF = ''; } if (cF) return seg + '<div class="gx gx-last gx-cft">' + cF + '</div>';
       var lsV = '<div class="gx-v gx-last">' + sb + '<div class="gx-cols"><div class="gx-col">' + tlAfter + (co ? '<div class="card gmd-c gmd-co">' + co + '</div>' : '') + '</div><div class="gx-col"><div class="card gmd-c gmd-fl"><h4>📈 경기 흐름</h4>' + fl2 + '</div><div class="card gmd-c gmd-st"><h4>📊 경기 기록</h4>' + mcBars(r, mh) + '</div>' + modPiece('analysis', 'card', [d, r])
         + ((r.ev || []).length ? '<div class="card gmd-c gmd-tl"><h4>⏱️ 타임라인</h4><div class="mtc-evs">' + mcTimeline(r, r.ev, mh) + '</div></div>' : '') + '</div><div class="gx-col">' + (pitch ? '<div class="card gmd-c gmd-pitch">' + pitch + '</div>' : '') + (gxOne ? colD.replace(/^<div class="gmd-d">/, '').replace(/<\/div>$/, '').replace(gxMen, '') : colD.replace(/^<div class="gmd-d">/, '').replace(/<\/div>$/, '')) + '</div></div></div>';
       return seg + '<div class="gx gx-last">' + lsV + '</div>';
