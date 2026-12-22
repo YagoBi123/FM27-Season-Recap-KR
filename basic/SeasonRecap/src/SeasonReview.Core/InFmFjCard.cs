@@ -288,7 +288,13 @@ namespace SeasonReview
                 if (hit.Success && int.Parse(hit.Groups[1].Value, CultureInfo.InvariantCulture) >= assists)
                     Add("시즌 " + hit.Groups[1].Value + "호 도움", "오늘 " + assists + "도움", assist: true);
             }
-            if (goals == 2) Add("멀티골", detail);
+            if (goals == 2)
+            {
+                // Two in ten minutes or less is its own moment. Same period only: 45+1 and 47 are a break apart.
+                string[] two = marks.Replace("′", "").Split(' ');
+                int gap = two.Length == 2 && two[0].Contains('+') == two[1].Contains('+') ? (Order(two[1]) - Order(two[0])) / (two[0].Contains('+') ? 1 : 100) : 0;
+                Add("멀티골", detail, gap is > 0 and <= 10 ? gap + "분 만에 2골" : null);
+            }
             if (career == 1 && goals == 1) Add("구단 첫 골", club);
             if (streak && run < 5) Add(run + "경기 연속 골", "오늘 첫 골", "");
             // A short graph may cover team fixtures instead of appearances.

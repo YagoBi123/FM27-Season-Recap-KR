@@ -15,6 +15,9 @@ namespace SeasonReview
             internal readonly VisualElement[] End = new VisualElement[2], Crest = new VisualElement[2], CrestImg = new VisualElement[2];
             internal readonly VisualElement[] Fade = new VisualElement[10];
             internal readonly DeskLabel[] Letter = new DeskLabel[2], Club = new DeskLabel[2], Mini = new DeskLabel[2];
+            internal VisualElement Badge;
+            internal Texture2D BadgeShown;
+            internal bool BadgeOn, BadgeTheirs;
             internal readonly Texture2D[] CrestShown = new Texture2D[2], FadeShown = new Texture2D[2];
             internal bool Glass;
             internal VisualElement Tiles;
@@ -83,6 +86,12 @@ namespace SeasonReview
             d.Player.ImgEl.style.width = 40 * u;
             d.Player.ImgEl.style.marginLeft = 6 * u;
             DeskShow(d.Player.ImgEl, false);
+            // Every card has a picture: with no photo of its own it shows the badge of the club it is about.
+            s.Badge = DeskBox(s.Body, 42 * u);
+            s.Badge.style.width = 38 * u;
+            s.Badge.style.marginLeft = 7 * u;
+            s.Badge.style.marginTop = 6 * u;
+            DeskShow(s.Badge, false);
             s.Copy = DeskBox(s.Body, 55 * u);
             DeskGrow(s.Copy);
             Pad(s.Copy, 10 * u, 0);
@@ -276,6 +285,7 @@ namespace SeasonReview
             if (page.Revision == d.StoryRevision)
             {
                 if (s.CastOn) PaintCastCrests(d);
+                else PaintBoardBadge(d);
                 if (d.PortraitRetries > 0 && _ipFaceTask == null)
                 {
                     d.PortraitRetries--;
@@ -315,6 +325,9 @@ namespace SeasonReview
                 if (cast) DeskShow(s.Side, false);
                 if (cast && s.WashOn) DeskShow(s.Wash, s.WashOn = false);
             }
+            s.BadgeOn = !cast && !photo && units >= 335;
+            s.BadgeTheirs = System.Text.RegularExpressions.Regex.IsMatch(page.Tag ?? "", "상대|실점|위협");
+            PaintBoardBadge(d);
             if (cast)
             {
                 PaintBoardCast(d, page, us, them, left, right);
@@ -328,7 +341,8 @@ namespace SeasonReview
             // divider, and the card name as the same gold chip the 기대 득점 card has.
             // Two slots of its own: cards about the other side bring their colour, and swapping
             // between the two must not remake a picture each time.
-            var band = CastBand(us);
+            bool lab = !look.Light && PieceStock("board");   // the data-lab set: purple wash and pink chip in the stock look, a worn look keeps its own
+            var band = lab ? Pc(106, 31, 168) : CastBand(us);
             int slot = _castFadeCol[4] == band ? 4 : _castFadeTex[3] == null || _castFadeCol[3] == band ? 3 : 4;
             var wash = look.Light ? null : CastFade(slot, band, false);
             bool glass = wash != null;
@@ -349,7 +363,7 @@ namespace SeasonReview
             foreach (var mark in s.Mark) DeskShow(mark, false);
             s.Time.Tint(look.Text);
             s.Time.Box.style.fontSize = (narrow ? 16 : 19) * u;
-            Color chipInk = EnsureContrast(look.Accent, look.Bg, 4.5f, look.Light);
+            Color chipInk = EnsureContrast(lab ? Pc(255, 94, 148) : look.Accent, look.Bg, 4.5f, look.Light);
             s.Heading.Tint(glass ? P4Contrast(chipInk) : chipInk);
             s.Heading.Box.style.backgroundColor = glass ? chipInk : Color.clear;
             s.Heading.Box.style.alignSelf = glass ? Align.Center : Align.Stretch;
@@ -360,7 +374,7 @@ namespace SeasonReview
             s.Heading.Box.style.fontSize = Math.Max(12.5f / PpPanelScale(), (page.Tag.Length > 4 || narrow ? 11 : 12) * u);
 
             float railWidth = narrow ? 150 : 182;
-            float room = units - tag - (side ? railWidth : 0) - (photo ? 46 : 0) - 20;
+            float room = units - tag - (side ? railWidth : 0) - (photo || s.BadgeOn ? 46 : 0) - 20;
             bool paired = !string.IsNullOrEmpty(page.A) && !string.IsNullOrEmpty(page.B);
             bool compact = paired && (room < 208 || !string.IsNullOrEmpty(page.Sub) ||
                 30 + 13 * CaptionEm(page.Main) + 29 * CaptionEm(page.A) + 22 * CaptionEm(page.B) > room);
@@ -648,6 +662,19 @@ namespace SeasonReview
 
         // The player-record board already decodes both badges for this match. Borrow them while it
         // is open; otherwise the club-colour tile with the short name stands in.
+        // The badges are read once per match and may come a little after the card: this runs on every tick and writes only on a change.
+        private void PaintBoardBadge(InfoView d)
+        {
+            var s = d.Strip;
+            bool live = s.BadgeOn && _ppBuiltFour && _ppHomeRaw != null && _ppHomeRaw == _infoHomeRaw && _ppAwayRaw == _infoAwayRaw;
+            Texture2D badge = live ? _ppCrestTex[d.MineHome != s.BadgeTheirs ? 0 : 1] : null;
+            if (badge == null) badge = null;   // a destroyed texture counts as none
+            if (ReferenceEquals(badge, s.BadgeShown)) return;
+            s.BadgeShown = badge;
+            if (badge != null) SetPicture(s.Badge, badge);
+            DeskShow(s.Badge, badge != null);
+        }
+
         private void PaintCastCrests(InfoView d, bool repaint = false)
         {
             var s = d.Strip;

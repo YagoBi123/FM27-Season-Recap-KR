@@ -95,7 +95,7 @@ function check(file) {
   expect(scene([hit(12,G,A),hit(34,G,A)]),'멀티골','멀티골','멀티 도움 · Doumbia ← Koné 오늘 두 번째');
   expect(scene([hit(12,B,G),hit(34)]),'','오늘 1골 1도움');
   expect(scene([hit(12,A),hit(34,G,A)]),'','오늘 1골 1도움');
-  expect(scene([hit(12,B,G),hit(17,C,G),hit(34),hit(38)]),'멀티골','멀티골','Doumbia · 오늘 2골 2도움');
+  expect(scene([hit(12,B,G),hit(17,C,G),hit(34),hit(38)]),'4분 만에 2골','멀티골','Doumbia · 오늘 2골 2도움');
   expect(scene([hit(7,B,G),...three]),'HAT-TRICK','해트트릭','Doumbia · 오늘 3골 1도움');
   expect(scene([hit(12,B),hit(17,A),hit(20,B),hit(28,C),hit(34)]),'','우리 팀 5골째');
   function high(gf,played=1,against=[]) {

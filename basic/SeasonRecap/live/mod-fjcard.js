@@ -989,7 +989,11 @@
     if (season>=10 && STEPS.includes(season))
       add('시즌 '+season+'호 골',season===10?'이번 시즌 두 자릿수 득점':card.tiles[0].sub?.match(/^\d+경기 출전$/)?.[0]||'');
     if (ast && [10,15,20].includes(seasonA)) add('시즌 '+seasonA+'호 도움','오늘 '+a+'도움',true);
-    if (g===2) add('멀티골','오늘 2골'+time);
+    if (g===2) {
+      // Two in ten minutes or less is its own moment; a goal in added time is not compared with one after the break.
+      const two=/^(\d+)′ (\d+)′$/.exec(times||''), gap=two?two[2]-two[1]:0;
+      add('멀티골','오늘 2골'+time,false,gap>0 && gap<=10?gap+'분 만에 2골':'멀티골');
+    }
     lead(leaders.g,true,false); lead(leaders.a,true,true);
     if (car===1) add('구단 첫 골',team);
     // Only a short tag / side slot below this point, never a second centre show.
@@ -1072,7 +1076,7 @@
     // Only SM2 can certify all of today's incidents. A roster delta has no times.
     const ribbon=f && multi ? '⚽'.repeat(Math.min(today,4))+' '+word+(f.allTimes?' · 오늘 '+f.allTimes:'') : '';
     const league=easyLeague(card), rank=team?(team.tied?'공동 ':'')+team.pos+'위':'';
-    const rival=team?.top.find(q=>!q.me && q.pos===2) || team?.top.find(q=>!q.me);
+    const rival=team?.top.find(q=>!q.me && q.pos===(team.pos===1?2:1)) || team?.top.find(q=>!q.me);
     const next=!rival || /[?？]/.test(rival.n)?'':rival.pos===team.pos?ln(rival.n)+' · 동률':
       rival.pos+'위 '+ln(rival.n)+' '+rival.v+'골';
     const run=(extra.checkedStreak && extra.streak) || proof?.record.player?.goals || verified?.run;
@@ -1837,7 +1841,7 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
     const comp={'epl':'EPL','챔피언십':'챔피언십','리그원':'리그 원','리그투':'리그 투'}[compKey(s.comp)] || s.comp || '';
     // League scorers: the leader, then the rows around the scorer (FM's board holds the top 30 only).
     const board=card.rank?.cup?[]:list(card.rank?.g).filter(r=>r && fjName(r.n) && !/[?？]/.test(r.n) && r.v>0);
-    const meAt=board.findIndex(r=>r.me);
+    const meAt=board.findIndex(r=>r.me && !(parseInt(String(r.rk).replace(/^=/,''),10)>50));
     let rows=[];
     if (meAt>=0 && board.length>=2) {
       const from=Math.max(0,Math.min(meAt-1,board.length-3)), pick=new Set([0]);
@@ -1853,7 +1857,7 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
     // With the board on the card, the third tile is free for today's rating.
     const tiles=e.tiles.slice(0,3).map(t=>({...t}));
     const third=tiles[2], rating=num(last.r,1);
-    if (third && rating && (third.label==='오늘' || (rank && /^(리그 득점|득점왕까지|리그 골)$/.test(third.label)))) {
+    if (third && rating && (third.label==='오늘' || ((rank || +(/(\d+)위/.exec(third.value)||[])[1]>50) && /^(리그 득점|득점왕까지|리그 골)$/.test(third.label)))) {
       if (rank && third.label!=='오늘') tiles.gap=third.label==='득점왕까지'?'1위와 '+third.value:third.sub;
       tiles[2]={label:'오늘 평점',value:rating,today:true,sub:Number.isFinite(last.sh) && last.sh>0?'슈팅 '+last.sh+(last.xg>0?' · xG '+num(last.xg,2):''):''};
     }
@@ -1930,6 +1934,72 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
       '<div class="fjg-rec"><span>★ '+esc(e.record)+'</span>'+(comp?'<small>'+esc(comp)+'</small>':'')+'</div>'+
       '<div class="fjg-body"><div class="fjg-l">'+tileHtml+todayHtml+'</div>'+(rankHtml || form?'<div class="fjg-r">'+rankHtml+form+'</div>':'')+'</div></div>';
   }
+  // lab-card-v1 (jacob 12-22 picked 'B 데이터 랩'; '선수카드도 더 그래픽업글', '골 넣으면 숫자올라가는거좋아'): the scorer card of the stage
+  // window only. The chat column keeps glass(). Every fact comes from the same checked model; a row without a figure is left out.
+  const labCSS='#ovScorer .fjl,#ovScorer .fjl *{box-sizing:border-box;margin:0;padding:0}'+
+    '#ovScorer .fjl{position:relative;width:620px;overflow:hidden;border-radius:8px;background:#1d0a33;color:#fff;font-family:Pretendard,"Malgun Gothic",sans-serif;font-weight:700;letter-spacing:-.2px;text-align:left}'+
+    '#ovScorer .fjl .fl-L{padding:14px 16px 12px 18px;width:412px;min-height:200px;display:flex;flex-direction:column;gap:10px}'+
+    '#ovScorer .fjl .fl-t{display:flex;align-items:center;gap:9px;height:26px;font-size:15px;white-space:nowrap;color:#e5d3f3}'+
+    '#ovScorer .fjl .fl-t>b{flex:none;padding:0 11px;font-size:14px;font-weight:800;line-height:26px;background:#ff4a86;color:#1d0a33}#ovScorer .fjl.big .fl-t>b{background:#ffc84a}'+
+    '#ovScorer .fjl .fl-t>span{overflow:hidden;text-overflow:ellipsis}#ovScorer .fjl .fl-t>i{flex:none;position:relative;overflow:hidden;width:26px;height:26px;border-radius:50%;background:#4a2470}'+
+    '#ovScorer .fjl .fl-h{display:flex;align-items:center;gap:16px;height:62px}'+
+    '#ovScorer .fjl .fl-n{flex:none;display:flex;align-items:flex-end;height:62px;font-size:64px;font-weight:900;line-height:62px;letter-spacing:-3px}#ovScorer .fjl .fl-n small{padding-left:7px;font-size:15px;font-weight:700;line-height:19px;letter-spacing:-.3px;color:#ff9dbf;white-space:nowrap}'+
+    '#ovScorer .fjl .fl-o{display:inline-block;height:62px;overflow:hidden;vertical-align:top}#ovScorer .fjl .fl-o i{display:block;font-style:normal;transform:translateY(-62px);animation:fjlUp .7s .35s cubic-bezier(.2,.8,.2,1) both}#ovScorer .fjl.st .fl-o i{animation:none}@keyframes fjlUp{from{transform:translateY(0)}}'+
+    '#ovScorer .fjl .fl-w{min-width:0;flex:1 1 0}#ovScorer .fjl .fl-w>b{display:block;font-size:24px;font-weight:800;line-height:30px;letter-spacing:-.6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+    '#ovScorer .fjl .fl-s{display:flex;align-items:center;gap:7px;margin-top:3px;font-size:19px;font-weight:900;line-height:24px}#ovScorer .fjl .fl-s img{width:22px;height:22px;object-fit:contain}#ovScorer .fjl .fl-s em{font-style:normal;font-size:13px;font-weight:700;color:#cdb4e0}'+
+    '#ovScorer .fjl .fl-r{display:grid;gap:6px}#ovScorer .fjl .fl-r>div{display:flex;align-items:center;gap:10px;height:17px;font-size:13px;white-space:nowrap}#ovScorer .fjl .fl-r span{flex:none;width:54px;color:#cdb4e0}#ovScorer .fjl .fl-r s{flex:1 1 0;height:11px;background:#351a50;text-decoration:none}#ovScorer .fjl .fl-r s i{display:block;height:100%;background:linear-gradient(90deg,#a02a9c,#ff4a86);transform-origin:0 0;animation:fjlW .7s .2s cubic-bezier(.2,.8,.2,1) both}@keyframes fjlW{from{transform:scaleX(0)}}#ovScorer .fjl.st .fl-r s i{animation:none}#ovScorer .fjl .fl-r b{flex:none;width:132px;font-size:14px;font-weight:800}#ovScorer .fjl .fl-r b small{font-size:12px;font-weight:600;color:#cdb4e0}'+
+    '#ovScorer .fjl .fl-c{display:flex;align-items:flex-end;gap:6px;width:342px;height:66px}#ovScorer .fjl .fl-c>div{flex:1 1 0;min-width:0;text-align:center;font-size:12px;font-weight:600;line-height:15px;color:#cdb4e0}#ovScorer .fjl .fl-c b{display:block;font-size:14px;font-weight:800;line-height:18px;color:#fff;white-space:nowrap}#ovScorer .fjl .fl-c svg{width:13px;height:13px;margin-left:3px;vertical-align:-2px}#ovScorer .fjl .fl-c i{display:block;background:#5b2d86}#ovScorer .fjl .fl-c .on i{background:linear-gradient(0deg,#a02a9c,#ff4a86)}'+
+    '#ovScorer .fjl .fl-m{display:flex;gap:6px}#ovScorer .fjl .fl-m b{display:flex;align-items:center;gap:5px;height:26px;padding:0 10px;font-size:15px;font-weight:800;background:#351a50}#ovScorer .fjl .fl-m b:last-child{background:#ffc84a;color:#1d0a33}#ovScorer .fjl .fl-m svg{width:14px;height:14px}'+
+    '#ovScorer .fjl .fl-P{position:absolute;right:0;top:0;bottom:0;width:244px;overflow:hidden;clip-path:polygon(74px 0,100% 0,100% 100%,0 100%);background:linear-gradient(200deg,#4b1580,#d23a8e)}#ovScorer .fjl .fl-P img[data-p]{position:absolute;left:0;top:0;width:100%;height:100%;max-width:none;border-radius:0;object-fit:cover;object-position:50% 14%}#ovScorer .fjl .fl-P:after{content:"";position:absolute;left:0;right:0;bottom:0;height:46%;background:linear-gradient(0deg,#d23a8ecc,transparent)}#ovScorer .fjl .fl-P b{position:absolute;right:14px;bottom:2px;z-index:1;font-size:72px;font-weight:900;font-style:italic;line-height:76px;letter-spacing:-5px;color:#fff}'+
+    '#ovScorer .fjl .fl-P span img{position:absolute;left:78px;top:50%;width:126px;height:126px;margin-top:-76px;object-fit:contain}'+
+    '#ovScorer .fjl .fl-t>i img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;border-radius:0}'+
+    '#ovScorer .fjl{animation:fjlIn .45s cubic-bezier(.2,.8,.2,1) both}@keyframes fjlIn{from{transform:translateX(-40px);opacity:0}}#ovScorer .fjl.st{animation:none}'+
+    '@media(prefers-reduced-motion:reduce){#ovScorer .fjl,#ovScorer .fjl *{animation:none!important}}';
+  const BALLV='<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="9.500" fill="#fff"/><path d="M10 5l4 3-1.500 5h-5L6 8z" fill="#1d0a33"/></svg>';
+  function glassLab(card,d={},sh={},still=false) {
+    if (!card?.easy || !card.score) return '';
+    const e=card.easy, s=card.score, m=fjMatch(d,sh), h=H(), last=e.matches[e.matches.length-1] || {}, G=card.graphs || {};
+    const player=fjOne(d.squad,'name',cn(e.name)), img=h.faceHtml?.(player?.id??null,card.who?.faceKey||e.name,'fjl-p') || '';
+    const today=last.g>0?last.g:1, total=r7Count(card.wm), minute=sm2Time(s.min), shots=r7Count(G.shots), on=r7Count(G.onTarget), xg=Number.isFinite(G.xg) && G.xg>0?G.xg:null;
+    const rate=Number.isFinite(last.r) && last.r>0?last.r:null, board=card.rank?.cup?[]:list(card.rank?.g), me=board.find(r=>r && r.me);
+    const parts=String(e.how||'').replace(/^\s*\d+(\+\d+)?′\s*(·\s*)?/,'').split(' · ').filter(Boolean), helpAt=parts.findIndex(t=>/^도움 /.test(t)), kind=parts.filter((t,i)=>i!==helpAt);
+    // the headline: what the goal was, first the rarest thing about it; '시즌 N호 골' is the big figure already
+    const multi={2:'멀티골',3:'해트트릭',4:'포트트릭'}[today] || (today>4?today+'골':''), hard=today===1 && shots===1 && xg!=null && xg<=.05;
+    const rare=e.record && !/^시즌 /.test(e.record) && !e.tags.includes(e.record)?e.record.replace(multi,'').trim():'';
+    const head=[...new Set([multi,rare,e.tags[0],hard?'어려운 골':'',...kind].filter(Boolean))].slice(0,3);
+    const helper=helpAt>=0 && card.ast?.name?fjOne(d.squad,'name',cn(card.ast.name)):null, helpImg=helpAt>=0 && card.ast?.name?h.faceHtml?.(helper?.id??null,card.ast.name,'fjl-a') || '':'';
+    if (helpAt>=0) while (fjUnits(head.join(' · ')+parts[helpAt])>38 && head.length>1) head.pop();
+    // the season count climbs from the figure before this goal
+    const from=total!=null && total>0?String(total-1).padStart(String(total).length,'\u2007'):'', to=String(total??'');
+    const count=total>0?to.split('').map((ch,i)=>from[i]===ch?ch:'<span class="fl-o"><i>'+(from[i]==='\u2007'?'&nbsp;':from[i])+'<br>'+ch+'</i></span>').join(''):String(today);
+    const under=total>0?'시즌<br>'+(total===1?'첫 골':'호 골'):'오늘 골';
+    const logo=x=>{ const u=x?String(h.logoSrc?.(x,'') || Y.logoSrc?.(x,'') || x):''; return /^(\/|data:image\/)/.test(u)?'<img src="'+esc(u)+'" alt="" onerror="this.remove()">':''; };
+    const mins=(/오늘 ((?:\d+(?:\+\d+)?′\s*)+)$/.exec(e.ribbon||'')||[])[1]?.match(/\d+(?:\+\d+)?/g) || [];
+    const row=(k,p,v)=>'<div><span>'+k+'</span><s><i style="width:'+Math.max(3,Math.min(100,Math.round(p)))+'%"></i></s><b>'+v+'</b></div>', rows=[];
+    if (rate) rows.push(row('평점',rate*10,rate.toFixed(1)));
+    if (shots>0 && shots>=today) rows.push(row('슈팅',100*shots/Math.max(5,shots),shots+(on!=null && on>=today && on<=shots?' <small>유효 '+on+'</small>':'')));
+    if (xg!=null) rows.push(row('기대 득점',100*xg/Math.max(1,xg),xg.toFixed(2)+(today-xg>=.05?' <small>'+(today-xg).toFixed(2)+'골 더 넣음</small>':'')));
+    const team=card.tiles?.find(t=>t && t.top)?.top || [], first=team.find(q=>q && !q.me && q.pos===1), mine=team.find(q=>q && q.me);
+    // FM's list is the one from before this match unless it was seen to move: then today's goals are added and no place is claimed
+    const mv=me && me.v>0?me.v+(e.rankLive?0:today):0, place=me?parseInt(String(me.rk).replace(/^=/,''),10):0, best=Math.max(...board.filter(q=>q && !q.me).map(q=>+q.v||0),0);
+    if (mv && place<=30 && best>0) rows.push(row('리그 득점',100*mv/Math.max(best,mv),(e.rankLive?place+'위 ':'')+'<small>'+mv+'골'+(mv<best?' · 1위와 '+(best-mv)+'골 차':mv===best?' · 공동 선두':' · 선두')+'</small>'));
+    else if (mine && mine.pos && (first || mine.pos===1)) rows.push(row('팀 득점',first?100*mine.v/Math.max(1,first.v,mine.v):100,mine.pos+'위 <small>'+(first && first.v>mine.v?'1위 '+esc(ln(first.n))+' '+first.v+'골':mine.v+'골')+'</small>'));
+    // a thin record (an early goal, a man with few games): his season figures fill the card
+    if (player && rows.length<4) { const sr=+player.rating, ap=r7Count(player.apps), as=r7Count(player.assists);
+      if (sr>0 && sr<=10) rows.push(row('시즌 평점',sr*10,sr.toFixed(2)));
+      if (as>0) rows.push(row('시즌 도움',100*as/Math.max(10,as),as+'도움'));
+      if (ap>0) rows.push(row('시즌 출전',100*ap/Math.max(38,ap),ap+'경기')); }
+    const rated=e.matches.slice(-5), have=rated.filter(x=>Number.isFinite(x.r) && x.r>0).map(x=>x.r), lo=Math.min(...have,6), hi=Math.max(...have,7);
+    const cols=have.length<2?'':'<div class="fl-c">'+rated.map((x,i)=>{ const n=rated.length-1-i, ok=Number.isFinite(x.r) && x.r>0; return '<div'+(n?'':' class="on"')+'><b>'+(ok?x.r.toFixed(1):'–')+(x.g>0?BALLV:'')+'</b><i style="height:'+(ok?Math.round(6+26*(x.r-lo)/Math.max(.6,hi-lo)):3)+'px"></i>'+(n>1?n+'전':n?'직전':'오늘')+'</div>'; }).join('')+'</div>';
+    const big=today>=3 || /극장골|역전골|구단 통산 (50|100)골|이정표|선두|1위/.test(e.record||'') || [10,15,20,30].includes(total);
+    return '<div class="fjl'+(big?' big':'')+(still?' st':'')+'"><div class="fl-L"><div class="fl-t"><b>GOAL '+(minute?esc(minute)+'′':'')+'</b><span>'+esc(head.join(' · '))+'</span>'+
+      (helpAt>=0?(/<img\b/i.test(helpImg)?'<i>'+helpImg+'</i>':'')+'<span>'+esc(parts[helpAt])+'</span>':'')+'</div>'+
+      '<div class="fl-h"><div class="fl-n">'+count+'<small>'+under+'</small></div><div class="fl-w"><b>'+esc(fjHelper(e.name))+'</b><div class="fl-s">'+logo(m.homeLogo)+esc(s.hs)+'<em>:</em>'+esc(s.as)+logo(m.awayLogo)+'</div></div></div>'+
+      (mins.length>=2 && mins.length===today?'<div class="fl-m">'+mins.slice(-5).map(t=>'<b>'+BALLV+t+'′</b>').join('')+'</div>':'')+
+      (rows.length?'<div class="fl-r">'+rows.slice(0,4).join('')+'</div>':'')+cols+'</div>'+
+      '<div class="fl-P">'+'<span>'+logo(s.side==='a'?m.awayLogo:m.homeLogo)+'</span>'+(/<img\b/i.test(img)?img.replace('<img','<img data-p'):'')+(e.number?'<b>'+esc(e.number)+'</b>':'')+'</div></div>';
+  }
+  function labLease(card,d,sh,still) { const html=glassLab(card,d,sh,still); return html?'<style>'+labCSS+'</style>'+html:''; }
   // The lease body: the style travels with the card, so the chat window needs no copy of this module.
   function glassLease(card,look,d,sh) { const html=glass(card,look,d,sh); return html?'<style>'+glassCSS+'</style>'+html:''; }
   function goal(d,sh,cache=null,compact=false) {
@@ -1967,5 +2037,5 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
       return Array.isArray(g) && g.length>=3 ? {g,league:rank.league||'',pre:!!(bd && date && bd<date)} : null;
     } catch (e) { return null; }
   }
-  Y.mods = Y.mods || {}; Y.mods.fjcard = { goal, calm, easyCard, glass, glassLease, moment, goalModel, data, mom, race: raceRows, _leaders: leaders, _milestone: milestone };
+  Y.mods = Y.mods || {}; Y.mods.fjcard = { goal, calm, easyCard, glass, glassLease, glassLab, labLease, moment, goalModel, data, mom, race: raceRows, _leaders: leaders, _milestone: milestone };
 })();

@@ -112,47 +112,70 @@
     if (ST) node.textContent += node.textContent.replace(/#ovBoard/g, '#ovScorer');
     // board-web-v2: the stage's own frame (80 px, round, team-colour rim) and the hero pictures. '#stBoard' keeps it off the scorer box.
     if (ST) node.textContent += [
-      '#stBoard #ovBoard.w1 .cb{height:80px;border-radius:22px;box-shadow:none;background:radial-gradient(150px 90px at 0 50%,color-mix(in srgb,var(--c1) 46%,transparent),transparent),radial-gradient(150px 90px at 100% 50%,color-mix(in srgb,var(--c2,var(--c1)) 38%,transparent),transparent),linear-gradient(180deg,#161924,#08090f)}',
-      '#stBoard #ovBoard.w1.cap .cb{border-radius:22px 22px 0 0}',
-      '#stBoard #ovBoard.w1 .cb:before{display:none}',
-      '#stBoard #ovBoard.w1 .cb:after{content:"";position:absolute;inset:0;width:auto;opacity:1;border-radius:inherit;padding:2px;background:linear-gradient(90deg,var(--c1),rgba(255,255,255,.2) 30%,#f6b73c 50%,rgba(255,255,255,.2) 70%,var(--c2,var(--c1)));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;z-index:3}',
-      '#stBoard #ovBoard.w1 .cb.gold{background:radial-gradient(220px 110px at 0 50%,rgba(246,183,60,.5),transparent),radial-gradient(220px 110px at 100% 50%,rgba(246,183,60,.3),transparent),linear-gradient(180deg,#281f0a,#0e0b04)}#stBoard #ovBoard.w1 .cb.gold:after{background:linear-gradient(90deg,#f6b73c,#fff3c4 50%,#f6b73c);padding:3px}',
-      '#stBoard #ovBoard.w1 .cb.red{background:radial-gradient(220px 110px at 0 50%,rgba(239,68,68,.5),transparent),radial-gradient(220px 110px at 100% 50%,rgba(239,68,68,.3),transparent),linear-gradient(180deg,#2a0c0e,#0f0506)}#stBoard #ovBoard.w1 .cb.red:after{background:linear-gradient(90deg,#ef4444,#ffc2be 50%,#ef4444);padding:3px}',
-      '#stBoard #ovBoard.w1 .cb.big{animation:none}',
-      '#stBoard #ovBoard.w1 .sd{font-size:15px;gap:10px;padding:0 16px 4px}#stBoard #ovBoard.w1 .sd small{font-size:12px}#stBoard #ovBoard.w1 .cr{width:40px;height:40px;font-size:12px}#stBoard #ovBoard.w1 .nm{font-size:34px;line-height:38px}#stBoard #ovBoard.w1 .ps{height:5px}',
-      '#stBoard #ovBoard .sdt{display:inline-flex;gap:2px;margin-left:5px;vertical-align:1px;font-style:normal}#stBoard #ovBoard .sdt i{width:7px;height:7px;border-radius:50%;border:1.5px solid rgba(255,255,255,.5)}',
-      '#stBoard #ovBoard .v2{gap:14px;padding:12px 20px 0 18px}#stBoard #ovBoard .v2 .tx{padding:0}#stBoard #ovBoard .v2 .tx b{font-size:19px;line-height:24px}#stBoard #ovBoard .v2 .tx small{font-size:12.5px;line-height:17px}',
-      '#stBoard #ovBoard .tb{position:absolute!important;left:50%;top:0;transform:translateX(-50%);z-index:4!important;display:flex;align-items:center;white-space:nowrap;font-size:11px;font-weight:800;line-height:16px;color:#e9edf5;padding:1px 12px 2px;border-radius:0 0 11px 11px;background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.07))}#stBoard #ovBoard .tb.ur{background:#ef4444;color:#fff}',
-      '#stBoard #ovBoard .v2 .rw,#stBoard #ovBoard .v2 .kp,#stBoard #ovBoard .v2 .ld,#stBoard #ovBoard .v2 .cd,#stBoard #ovBoard .v2 .sk{padding-right:0}#stBoard #ovBoard .v2 .rw{font-size:12.5px;line-height:18px}',
-      '#stBoard #ovBoard .fc.xl{width:62px;height:62px;margin:0;font-size:22px;box-shadow:0 0 0 2px #10121a,0 0 0 4px var(--gold);border:0}',
-      '#stBoard #ovBoard .bn{flex:none;text-align:center}#stBoard #ovBoard .bn small{display:block;font-size:10.5px;color:#aab2c3;line-height:12px}#stBoard #ovBoard .bn b{display:inline-block;font-size:38px;font-weight:900;line-height:40px;color:var(--gold);overflow:hidden;vertical-align:bottom}#stBoard #ovBoard .bn b i{display:inline-block;font-style:normal}',
-      '#stBoard #ovBoard .bn.rk{display:flex;align-items:baseline;gap:3px}#stBoard #ovBoard .bn.rk b{font-size:52px;line-height:54px}#stBoard #ovBoard .bn.rk small{font-size:17px;font-weight:800;color:#fff}',
-      '#stBoard #ovBoard .bn.sc2{display:flex;align-items:center;gap:8px}#stBoard #ovBoard .bn.sc2 b{font-size:46px;line-height:48px;color:#fff}#stBoard #ovBoard .bn.sc2 small{font-size:20px}',
-      '#stBoard #ovBoard .ag{position:absolute!important;left:42%;top:0;width:58%;height:100%;z-index:0!important;opacity:.85;-webkit-mask:linear-gradient(90deg,transparent,#000 14%);mask:linear-gradient(90deg,transparent,#000 14%)}#stBoard #ovBoard .gr .tx{flex:0 0 40%}',
-      '#stBoard #ovBoard .vs{gap:8px;padding:12px 16px 0}#stBoard #ovBoard .vt{display:flex;align-items:center;gap:9px;flex:0 0 176px;min-width:0}#stBoard #ovBoard .vt.r{flex-direction:row-reverse;text-align:right}#stBoard #ovBoard .vt>span{display:block;min-width:0}',
-      '#stBoard #ovBoard .vt b{display:block;font-size:14.5px;font-weight:800;line-height:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#stBoard #ovBoard .vt small{display:block;font-size:11.5px;line-height:16px;color:#aab2c3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-      '#stBoard #ovBoard .vt .cr{flex:none;width:40px;height:40px;font-size:12px}#stBoard #ovBoard .mf{display:inline-block;width:16px;height:16px;border-radius:50%;background-size:cover;background-position:center top;vertical-align:-3px;margin-right:4px}#stBoard #ovBoard .vt .fm{justify-content:inherit}#stBoard #ovBoard .vt.r .fm{justify-content:flex-end}',
-      '#stBoard #ovBoard .vc{flex:1 1 auto;display:flex;align-items:center;gap:8px;min-width:0}#stBoard #ovBoard .v2 .kp span,#stBoard #ovBoard .tw span,#stBoard #ovBoard .bn small{font-size:10.5px}#stBoard #ovBoard .v2 .ld small,#stBoard #ovBoard .v2 .ld span{font-size:10.5px}#stBoard #ovBoard .vc .n{position:relative;flex:none;min-width:54px;font-size:30px;font-weight:900;line-height:36px;color:#fff}#stBoard #ovBoard .vc .n.a{text-align:right}',
-      '#stBoard #ovBoard .vs.la .n.b,#stBoard #ovBoard .vs.lb .n.a{opacity:.6}#stBoard #ovBoard .vs.la .n.a,#stBoard #ovBoard .vs.lb .n.b{color:var(--gold)}',
-      '#stBoard #ovBoard .bf{flex:1 1 auto;display:flex;gap:3px;min-width:40px}#stBoard #ovBoard .bf u{flex:1;display:flex;height:10px;border-radius:5px;background:rgba(255,255,255,.1);overflow:hidden;text-decoration:none}#stBoard #ovBoard .bf u:first-child{justify-content:flex-end}#stBoard #ovBoard .bf i{display:block;height:100%;border-radius:5px;background:var(--c1)}#stBoard #ovBoard .bf u:last-child i{background:var(--k2)}',
-      '#stBoard #ovBoard .vv{flex:none;display:flex;align-items:center;gap:10px}#stBoard #ovBoard .vv .cr{width:38px;height:38px;font-size:11px}#stBoard #ovBoard .vv>i{font-style:normal;font-size:11px;font-weight:800;color:#8c96a8}',
-      '#stBoard #ovBoard .v2 .fc{position:relative}#stBoard #ovBoard .v2 .fc i{position:absolute;inset:0;width:auto;height:auto}',
-      '#stBoard #ovBoard .fs{display:flex;flex:none}#stBoard #ovBoard .fc.md{width:46px;height:46px;margin:0 0 0 -14px;font-size:15px;border:0;box-shadow:0 0 0 2px #10121a,0 0 0 3.5px var(--gold)}#stBoard #ovBoard .fs .fc.md:first-child{margin-left:0}',
-      '@container (max-width:520px){#stBoard #ovBoard .vt{flex-basis:96px}#stBoard #ovBoard .vt small,#stBoard #ovBoard .vv{display:none}#stBoard #ovBoard .vc .n{font-size:24px;min-width:42px}}',
+      // lab-look-v1 (jacob 12-22 18:52 KST picked 'B 데이터 랩' for 정보판 · 득점 카드 · 득점왕 레이스): dark purple plate, the moment and the
+      // card's name at the top left, one large figure, plain bars in the middle, a slanted purple-to-pink panel with the crest or the photo at the right.
+      '#stBoard #ovBoard.w1{--gold:#ff6fa3;--lb1:#ff4a86;--lb2:#8b5cc4;--dim:#d5c3e4}',
+      '#stBoard #ovBoard.w1 .cb{height:104px;border-radius:8px;box-shadow:none;background:linear-gradient(90deg,#160824,#241038)}#stBoard #ovBoard.w1.cap .cb{border-radius:8px 8px 0 0}',
+      '#stBoard #ovBoard.w1 .cb:before,#stBoard #ovBoard.w1 .cb:after{display:none}#stBoard #ovBoard.w1 .cb.big{animation:none}',
+      '#stBoard #ovBoard.w1 .cb.gold{background:linear-gradient(90deg,#f03c7b,#a02a9c 58%,#5f1aa0)}#stBoard #ovBoard.w1 .cb.gold .pn{background:linear-gradient(115deg,#4b1580,#7c22a8)}#stBoard #ovBoard.w1 .cb.red{background:linear-gradient(90deg,#c81e3c,#7d1038 58%,#3a0a24)}#stBoard #ovBoard.w1 .cb.red .pn{background:linear-gradient(115deg,#7d1038,#c81e3c 60%,#ff5a5f)}',
+      '#stBoard #ovBoard.w1 :is(.gold,.red){--gold:#ffe3ee;--dim:#ffe3ee;--lb1:#fff}',
+      '#stBoard #ovBoard .v2{gap:16px;padding:27px 164px 9px 16px}#stBoard #ovBoard .v2 .tx{flex:1 1 0;padding:0}#stBoard #ovBoard .v2 .tx b{font-size:21px;font-weight:800;line-height:27px;letter-spacing:-.4px}#stBoard #ovBoard .v2 .tx.w2 b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;word-break:keep-all;font-size:18px;line-height:22px}#stBoard #ovBoard .v2 .tx small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#stBoard #ovBoard .v2 .tx small{font-size:13px;font-weight:600;line-height:18px;color:var(--dim)}',
+      '#stBoard #ovBoard .tb{position:absolute!important;padding:0;border:0;background:none;box-shadow:none;left:16px;top:8px;z-index:4!important;display:flex;align-items:center;white-space:nowrap;font-size:13px;font-weight:700;line-height:17px;color:#e3cdf4}#stBoard #ovBoard .tb b{margin-right:7px;font-weight:800;color:var(--gold)}#stBoard #ovBoard .gold .tb b,#stBoard #ovBoard .red .tb b{padding:0 7px;border-radius:3px;background:#1a0628;color:#ff86b1}#stBoard #ovBoard :is(.gold,.red) .tb{color:#fff}',
+      '#stBoard #ovBoard.w1 .pn{position:absolute;right:0;top:0;bottom:0;width:150px;overflow:hidden;clip-path:polygon(36px 0,100% 0,100% 100%,0 100%);background:linear-gradient(115deg,#6a1fa8,#c23291 55%,#ff4a86)}#stBoard #ovBoard .pn .cr{position:absolute;right:26px;top:20px;width:64px;height:64px;font-size:20px}#stBoard #ovBoard .pn .cr.wm{right:-34px;top:-28px;width:160px;height:160px;opacity:.2}#stBoard #ovBoard .pn .cr.wm:not(.img){display:none}',
+      '#stBoard #ovBoard .pn .ph{position:absolute;right:0;bottom:0;width:128px;height:104px;object-fit:cover;object-position:50% 10%;-webkit-mask:linear-gradient(270deg,#000 70%,transparent);mask:linear-gradient(270deg,#000 70%,transparent)}#stBoard #ovBoard .pn .ph~.cr{display:none}',
+      '#stBoard #ovBoard .v2 .rw,#stBoard #ovBoard .v2 .kp,#stBoard #ovBoard .v2 .ld,#stBoard #ovBoard .v2 .cd,#stBoard #ovBoard .v2 .sk{padding-right:0}#stBoard #ovBoard .v2 .rw{max-width:52%;font-size:13px;line-height:19px}',
+      '#stBoard #ovBoard .v2 .kp b{font-size:22px;font-weight:900;line-height:26px;letter-spacing:-.4px}#stBoard #ovBoard .v2 .kp span{font-size:13px;font-weight:600;color:var(--dim)}',
+      '#stBoard #ovBoard .bn{flex:none}#stBoard #ovBoard .bn small{display:block;font-size:13px;font-weight:600;line-height:15px;color:var(--dim)}#stBoard #ovBoard .bn b{display:block;font-size:44px;font-weight:900;line-height:46px;letter-spacing:-2px;color:#fff;white-space:nowrap}#stBoard #ovBoard .bn.up2 b{font-size:36px;line-height:38px;color:var(--gold)}#stBoard #ovBoard .bn.up2{text-align:center}',
+      '#stBoard #ovBoard .bn.rk{display:flex;align-items:baseline;gap:3px}#stBoard #ovBoard .bn.rk small{font-size:19px;font-weight:800;color:#fff}#stBoard #ovBoard .bn.sc2 b{font-size:54px;line-height:56px;letter-spacing:-2px}#stBoard #ovBoard .bn.sc2 b s{margin:0 6px;text-decoration:none;font-size:34px;opacity:.65;vertical-align:5px}',
+      // one digit on its own strip: it climbs to its place when the card comes in, and from the old digit when the figure goes up
+      '#stBoard #ovBoard .lod{display:inline-block;font-style:normal;height:1em;overflow:hidden;line-height:1em;text-decoration:none;vertical-align:-.12em}#stBoard #ovBoard .lod i{display:block;font-style:normal;transform:translateY(calc(var(--d)*-1em))}@keyframes labUp{from{transform:translateY(calc(var(--f)*-1em))}}#stBoard #ovBoard.go .lod i,#stBoard #ovBoard .lod.ch i{animation:labUp .8s .1s cubic-bezier(.2,.8,.2,1) both}',
+      // A : B
+      '#stBoard #ovBoard .vs{gap:18px}#stBoard #ovBoard .vn{flex:none;display:flex;align-items:flex-start;gap:16px}#stBoard #ovBoard .vn>div{min-width:52px;max-width:104px}#stBoard #ovBoard .vn b{position:relative;display:block;font-size:38px;font-weight:900;line-height:42px;letter-spacing:-2px;white-space:nowrap;color:#fff}#stBoard #ovBoard .vn.sm b{font-size:28px;letter-spacing:-1.2px}#stBoard #ovBoard .vn>i{font-style:normal;font-size:24px;font-weight:700;line-height:38px;color:#a98cc2}#stBoard #ovBoard .vn small{display:block;font-size:13px;font-weight:600;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--dim)}#stBoard #ovBoard .vs.la .vn>div:last-child b,#stBoard #ovBoard .vs.lb .vn>div:first-child b{font-size:28px;color:#dccbec}',
+      '#stBoard #ovBoard .vr{flex:1 1 0;min-width:0;display:grid;gap:7px}#stBoard #ovBoard .vr>div{display:flex;align-items:center;gap:8px;min-width:0;font-size:13px;font-weight:700;line-height:17px;white-space:nowrap}#stBoard #ovBoard .vr u{flex:none;width:36px;text-decoration:none;font-weight:600;color:var(--dim)}#stBoard #ovBoard .vr em{flex:none;min-width:17px;font-style:normal;text-align:right}#stBoard #ovBoard .vr em:last-child{text-align:left}#stBoard #ovBoard .vr s{flex:1 1 0;display:block;height:12px;background:var(--lb2);text-decoration:none}#stBoard #ovBoard .vr s i{display:block;height:100%;border-right:2px solid #1c0b2d;background:linear-gradient(90deg,#a02a9c,var(--lb1))}#stBoard #ovBoard .vr>div>span{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;text-overflow:ellipsis}#stBoard #ovBoard .vr .cr{width:20px;height:20px;font-size:8px}#stBoard #ovBoard .vr .fm{margin:0}#stBoard #ovBoard .vr .fm i{width:19px;height:19px;font-size:12px;line-height:19px;color:#fff}#stBoard #ovBoard .vr .fm .W{background:#1f9d61}#stBoard #ovBoard .vr .fm .D{background:#6b7480}#stBoard #ovBoard .vr .fm .L{background:#d23b46}#stBoard #ovBoard .mf{display:inline-block;width:18px;height:18px;border-radius:50%;background-size:cover;background-position:center top;vertical-align:-4px;margin-right:0;flex:none}',
+      // the flow graph, the three players, the little table
+      '#stBoard #ovBoard .ag{flex:1 1 0;min-width:0;height:68px}#stBoard #ovBoard .gr .tx{flex:0 0 38%}',
+      '#stBoard #ovBoard .ps3{flex:1 1 0;min-width:0;display:flex;gap:12px}#stBoard #ovBoard .p3{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:8px}#stBoard #ovBoard .p3>.fc{flex:none;width:46px;height:46px;margin:0;border:2.5px solid var(--rc);background:#3a1f55;font-size:17px}#stBoard #ovBoard .p3>div:last-child{flex:1 1 0;min-width:0}#stBoard #ovBoard .p3 span{display:block;font-size:14px;font-weight:700;line-height:18px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#stBoard #ovBoard .p3 b{display:block;font-size:19px;font-weight:900;line-height:22px;color:var(--rt)}#stBoard #ovBoard .p3 u{display:block;height:7px;margin-top:3px;background:#3a1f55;text-decoration:none}#stBoard #ovBoard .p3 u i{display:block;height:100%;background:var(--rc)}',
+      '#stBoard #ovBoard .lt{flex:1 1 0;min-width:0;font-size:13px;font-weight:700}#stBoard #ovBoard .lt div{display:flex;gap:8px;height:22px;padding:0 8px;line-height:22px;white-space:nowrap}#stBoard #ovBoard .lt i{flex:none;min-width:12px;font-style:normal;color:var(--dim)}#stBoard #ovBoard .lt span{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis}#stBoard #ovBoard .lt .on{background:rgba(255,74,134,.3)}',
+      '#stBoard #ovBoard .v2 .ld{gap:5px}#stBoard #ovBoard .v2 .ld div{min-width:46px;padding:5px 6px;border-radius:3px;background:#43225f;font-size:17px;font-weight:900}#stBoard #ovBoard .v2 .ld small{margin-top:2px;font-size:13px;font-weight:600;color:var(--dim)}#stBoard #ovBoard .v2 .ld .on{background:#ff4a86;color:#1a0628}#stBoard #ovBoard .v2 .ld .on small{color:#1a0628}',
+      '#stBoard #ovBoard .v2 .fc{position:relative}#stBoard #ovBoard .v2 .fc i{position:absolute;inset:0;width:auto;height:auto}#stBoard #ovBoard .fs{display:flex;flex:none}#stBoard #ovBoard .fc.md{width:50px;height:50px;margin:0 0 0 -12px;font-size:15px;border:2.5px solid var(--gold)}#stBoard #ovBoard .fs .fc.md:first-child{margin-left:0}',
+      // 리그 득점왕 레이스: a taller plate, one row a player
+      '#stBoard #ovBoard.w1 .cb.bt{display:block;height:auto;background:#180926}#stBoard #ovBoard .bt .bh{display:flex;align-items:center;gap:8px;height:36px;padding:0 14px;font-size:16px;font-weight:800;background:linear-gradient(100deg,#6a1fa8,#c23291 60%,#ff4a86)}#stBoard #ovBoard .bt .bh span{flex:1}#stBoard #ovBoard .bt .bh small{font-size:13px;font-weight:600}',
+      '#stBoard #ovBoard .br{position:relative;display:flex;align-items:center;gap:9px;height:33px;padding:0 14px;font-size:14.5px;font-weight:700}#stBoard #ovBoard .br:nth-child(even){background:rgba(255,255,255,.035)}#stBoard #ovBoard .br.me{background:#4a1740;z-index:1}#stBoard #ovBoard .br.out{border-top:1px solid #6a3a90}#stBoard #ovBoard .br>i{flex:none;width:20px;font-style:normal;font-weight:900;text-align:center}#stBoard #ovBoard .br .cr{width:22px;height:22px;font-size:8px}#stBoard #ovBoard .br .bf{position:relative;flex:none;width:29px;height:29px;border-radius:50%;overflow:hidden;background:#43225f}#stBoard #ovBoard .br .bf svg{position:absolute;inset:0}#stBoard #ovBoard .br .bf img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 8%;background:#43225f}#stBoard #ovBoard .br>span{flex:none;width:112px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#stBoard #ovBoard .br u{flex:1 1 0;display:block;height:15px;text-decoration:none}#stBoard #ovBoard .br u i{display:block;height:100%;background:linear-gradient(90deg,#4a2470,#7d3aa8)}#stBoard #ovBoard .br.me u i{background:linear-gradient(90deg,#c23291,#ff4a86)}#stBoard #ovBoard .br>b{flex:none;width:32px;font-size:21px;font-weight:900;line-height:24px;letter-spacing:-.6px;text-align:right}#stBoard #ovBoard .br.me>b{color:#ff86b1}#stBoard #ovBoard .br>small{flex:none;width:62px;font-size:13px;font-weight:600;text-align:right;white-space:nowrap;color:var(--dim)}#stBoard #ovBoard .br>small em{font-style:normal;color:#4fe09a}',
+      '@keyframes labMv{from{transform:translateY(calc(var(--mv)*33px))}}#stBoard #ovBoard.go .br.mv{animation:labMv .6s .3s cubic-bezier(.3,.8,.3,1) both}',
+      // the match in one block (score + time line), the flow graph, rows of two figures, the next match, small lists
+      '#stBoard #ovBoard .lbs{display:flex;align-items:center;gap:8px;justify-content:center}#stBoard #ovBoard .lbs .cr{flex:none;width:32px;height:32px;font-size:11px}#stBoard #ovBoard .lbs b{font-size:36px;font-weight:900;line-height:40px;letter-spacing:-1px}#stBoard #ovBoard .lbs em{font-style:normal;font-weight:700;color:var(--dim)}#stBoard #ovBoard .lbs.xl{flex:none}#stBoard #ovBoard .lbs.xl b{font-size:52px;line-height:56px}#stBoard #ovBoard .lbs.xl .cr{width:38px;height:38px}',
+      '#stBoard #ovBoard .lbm{flex:none;width:204px}#stBoard #ovBoard .lbt{position:relative;height:6px;margin:9px 4px 5px;background:#3a1f55}#stBoard #ovBoard .gold .lbt{background:#7a1c62}#stBoard #ovBoard .lbt u{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#a02a9c,#ff4a86)}#stBoard #ovBoard .lbt s{position:absolute;top:-2px;width:2px;height:10px;background:#cbb6dc}#stBoard #ovBoard .lbt i{position:absolute;top:-4px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#fff;border:3px solid #ff4a86}#stBoard #ovBoard .lbt i.b{border-color:#8b5cc4}#stBoard #ovBoard .lbt i.rd{width:9px;border:0;border-radius:2px;background:#ff3b4f}',
+      '#stBoard #ovBoard .lbg{flex:1 1 0;min-width:0;position:relative;height:68px;padding-left:24px}#stBoard #ovBoard .lbg>.cr{position:absolute;left:0;top:4px;width:20px;height:20px;font-size:7px}#stBoard #ovBoard .lbg>.cr~.cr{top:31px}#stBoard #ovBoard .lbg>div{position:relative;height:56px;background:linear-gradient(#7c5a99,#7c5a99) 0 27px/100% 1px no-repeat}#stBoard #ovBoard .lbg s{position:absolute;bottom:29px;background:linear-gradient(0deg,#a02a9c,#ff4a86)}#stBoard #ovBoard .lbg s.b{bottom:auto;top:28px;background:#8b5cc4}#stBoard #ovBoard .lbg b{position:absolute;top:55px;transform:translateX(-50%);white-space:nowrap;font-size:12px;font-weight:600;line-height:13px;color:var(--dim)}#stBoard #ovBoard .lbg b:last-child{transform:translateX(-100%)}#stBoard #ovBoard .lbg b:first-of-type{transform:none}',
+      '#stBoard #ovBoard .lbg em{position:absolute;top:0;width:24px;height:24px;margin-left:-12px;z-index:1}#stBoard #ovBoard .lbg em.b{top:31px}#stBoard #ovBoard .lbg em i{display:block;width:24px;height:24px;border-radius:50%;border:2px solid #fff;background:#3a1f55 center top/cover}#stBoard #ovBoard .lbg em svg{display:block;margin:4px}#stBoard #ovBoard .lbb{position:absolute;top:calc(14px - var(--j)*13px);width:11px;height:11px;margin-left:-5px;border-radius:50%;background:#ff4a86;box-shadow:0 0 0 1px #160824}#stBoard #ovBoard .lbb.b{top:calc(31px + var(--j)*13px);background:#a98cff}',
+      '#stBoard #ovBoard .lbc>.cr{flex:none;width:44px;height:44px;font-size:15px}#stBoard #ovBoard .lbr{flex:1 1 0;min-width:0;display:grid;gap:5px}#stBoard #ovBoard .lbr>div{display:flex;align-items:center;gap:8px;height:19px;font-weight:700}#stBoard #ovBoard .lbr b{flex:none;width:36px;font-size:18px;font-weight:900;line-height:19px;letter-spacing:-.5px;color:#dccbec}#stBoard #ovBoard .lbr b:first-child{text-align:right}#stBoard #ovBoard .lbr .la b:first-child,#stBoard #ovBoard .lbr .lb b:last-child,#stBoard #ovBoard .lbr>div:not(.la):not(.lb) b{color:#fff}#stBoard #ovBoard .lbr u{flex:none;min-width:58px;text-align:center;text-decoration:none;font-size:13px;color:var(--dim)}#stBoard #ovBoard .lbr s{flex:1 1 0;display:flex;height:11px;background:#2f1846;text-decoration:none}#stBoard #ovBoard .lbr s.l{justify-content:flex-end}#stBoard #ovBoard .lbr s i{height:100%;background:#8b5cc4}#stBoard #ovBoard .lbr s.l i{background:linear-gradient(270deg,#a02a9c,var(--lb1))}#stBoard #ovBoard .lbr.sm{flex:0 0 196px}#stBoard #ovBoard .lbr.sm b{width:32px;font-size:15px}#stBoard #ovBoard .gold .lbr s{background:#7a1c62}',
+      '#stBoard #ovBoard .lbn .bn b small{display:inline;margin-left:3px;font-size:16px;font-weight:800;letter-spacing:0;color:#fff}#stBoard #ovBoard .lbf{flex:1 1 0;min-width:0;display:grid;gap:8px}#stBoard #ovBoard .lbf>div{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700}#stBoard #ovBoard .lbf .cr{flex:none;width:24px;height:24px;font-size:8px}#stBoard #ovBoard .lbf span{flex:1 1 0;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#stBoard #ovBoard .lbf b{flex:none;font-weight:900}#stBoard #ovBoard .lbf .fm{flex:none;margin:0}#stBoard #ovBoard .fm i{width:19px;height:19px;font-size:12px;line-height:19px;color:#fff}#stBoard #ovBoard .fm .W{background:#1f9d61}#stBoard #ovBoard .fm .D{background:#6b7480}#stBoard #ovBoard .fm .L{background:#d23b46}#stBoard #ovBoard .lbn{gap:12px}#stBoard #ovBoard .lbn .bn b{font-size:38px}#stBoard #ovBoard .lbn>.p3{flex:0 0 70px;flex-direction:column;gap:2px;margin-top:-6px;text-align:center}#stBoard #ovBoard .lbn>.p3>div:last-child{flex:none;width:70px}#stBoard #ovBoard .lbn>.p3 span{display:none}#stBoard #ovBoard .lbn>.p3 b{font-size:12px;line-height:15px;white-space:nowrap}#stBoard #ovBoard .lbf .fm i{width:17px;height:17px;margin-right:0;font-size:11px;line-height:17px}',
+      '#stBoard #ovBoard .lbw{flex:none;width:190px}#stBoard #ovBoard .lbw>div{display:flex;gap:2px;height:16px}#stBoard #ovBoard .lbw i{height:100%}#stBoard #ovBoard .lbw .W{background:#1f9d61}#stBoard #ovBoard .lbw .D{background:#6b7480}#stBoard #ovBoard .lbw .L{background:#d23b46}#stBoard #ovBoard .lbw p{margin:5px 0 0;font-size:13px;font-weight:600;color:var(--dim)}#stBoard #ovBoard .lbw p b{margin:0 3px 0 6px;font-size:19px;font-weight:900;color:#fff}#stBoard #ovBoard .lt .dt{flex:none;width:10px;height:10px;margin-top:6px;border-radius:50%}',
+      '#stBoard #ovBoard .lbq{flex:none;overflow:visible}#stBoard #ovBoard .lbq .ar{fill:#ff4a8633}#stBoard #ovBoard .lbq .ln{fill:none;stroke:#ff4a86;stroke-width:3;stroke-linejoin:round;stroke-dasharray:1}#stBoard #ovBoard .lbq circle{fill:#fff}#stBoard #ovBoard .lbq text{fill:#fff;font-size:16px;font-weight:900}#stBoard #ovBoard.go .lbq .ln{animation:lbLn .8s ease-out both}@keyframes lbLn{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}',
+      '#stBoard #ovBoard .lbhs{flex:none;position:relative;width:200px;height:52px;margin-right:14px}#stBoard #ovBoard .lbhs>s{position:absolute;left:0;right:0;top:25px;height:4px;background:#ffffff2e}#stBoard #ovBoard .lbhs>u{position:absolute;top:25px;height:4px;background:#ff4a86}#stBoard #ovBoard .lbhs>i{position:absolute;top:20px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#8b5cc4;font-style:normal}#stBoard #ovBoard .lbhs>i.on{background:#ff4a86}#stBoard #ovBoard .lbhs b,#stBoard #ovBoard .lbhs small{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}#stBoard #ovBoard .lbhs b{bottom:17px;font-size:17px;font-weight:900;line-height:20px;color:#fff}#stBoard #ovBoard .lbhs small{top:16px;font-size:13px;line-height:16px;color:var(--dim)}',
+      '#stBoard #ovBoard .lbp{flex:none;width:210px;display:grid;gap:7px}#stBoard #ovBoard .lbp>div{display:flex;align-items:center;gap:8px}#stBoard #ovBoard .lbp span{flex:none;width:44px;font-size:13px;font-weight:600;color:var(--dim);white-space:nowrap}#stBoard #ovBoard .lbp s{flex:1;height:14px;background:#ffffff14}#stBoard #ovBoard .lbp s i{display:block;height:100%;background:#8b5cc4}#stBoard #ovBoard .lbp .on s i{background:#ff4a86}#stBoard #ovBoard .lbp b{flex:none;min-width:26px;font-size:19px;font-weight:900;line-height:22px;color:#fff;text-align:right}',
+      '#stBoard #ovBoard .lbz{flex:none;position:relative;display:flex;gap:4px;height:60px;padding-left:32px}#stBoard #ovBoard .lbz>div{width:22px;height:60px;opacity:.5}#stBoard #ovBoard .lbz>.on{opacity:1}#stBoard #ovBoard .lbz s,#stBoard #ovBoard .lbz u{display:flex;height:29px;text-decoration:none}#stBoard #ovBoard .lbz s{align-items:flex-end;margin-bottom:2px}#stBoard #ovBoard .lbz s i,#stBoard #ovBoard .lbz u i{display:block;width:100%;background:#ff4a86}#stBoard #ovBoard .lbz u i{background:#8b5cc4}#stBoard #ovBoard .lbz p{position:absolute;left:0;top:7px;margin:0}#stBoard #ovBoard .lbz p b{display:block;font-size:13px;font-weight:600;line-height:16px;color:#ff8db4}#stBoard #ovBoard .lbz p b+b{margin-top:13px;color:#b993e0}#stBoard #ovBoard .fc>svg{width:100%;height:100%}#stBoard #ovBoard .cr>svg{display:block}',
+      '#stBoard #ovBoard .lbc>.lbsco{flex:none;min-width:30px;text-align:center;font-size:38px;font-weight:900;line-height:44px;letter-spacing:-1px;color:#dccbec}#stBoard #ovBoard .lbc>.lbsco.on{color:#fff}#stBoard #ovBoard .lbsco .lod{font-size:inherit}#stBoard #ovBoard .aw .lbr s i{background:linear-gradient(90deg,#a02a9c,var(--lb1))}#stBoard #ovBoard .aw .lbr s.l i{background:#8b5cc4}' +
+      '#stBoard #ovBoard .v2 .tx small{font-size:14px;line-height:18px}#stBoard #ovBoard .lbr b{white-space:nowrap}#stBoard #ovBoard .lbr .lod{font-size:inherit}',
+      '#stBoard #ovBoard .vn small{display:flex;align-items:center;gap:5px}#stBoard #ovBoard .vn small .cr{margin:0;font-size:0}#stBoard #ovBoard .lt .cr{font-size:0}',
+      '#stBoard #ovBoard .lbh{flex:none;max-width:150px}#stBoard #ovBoard .lbh b{display:block;font-size:20px;font-weight:800;line-height:26px;letter-spacing:-.4px}#stBoard #ovBoard .lbh small{font-size:13px;font-weight:600;color:var(--dim)}#stBoard #ovBoard .lbd{flex:none;display:grid;gap:6px}#stBoard #ovBoard .lbd>div{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700}#stBoard #ovBoard .fc.xs{width:27px;height:27px;margin:0;font-size:11px;background:#3a1f55}#stBoard #ovBoard .v2 .fc.xl{width:66px;height:66px;margin:0;border:3px solid var(--gold);background:#3a1f55}',
+      '#stBoard #ovBoard .pn>span{position:absolute;left:0;right:0;bottom:0;padding:0 8px 0 0;background:linear-gradient(90deg,transparent,rgba(22,8,36,.82) 40%);font-size:13px;font-weight:800;line-height:21px;text-align:right;white-space:nowrap}#stBoard #ovBoard .vn small .cr{display:inline-block;width:16px;height:16px;margin-right:5px;font-size:6px;vertical-align:-3px}#stBoard #ovBoard .lt .cr{flex:none;width:18px;height:18px;margin-top:2px;font-size:7px}#stBoard #ovBoard .lt em{flex:none;font-style:normal;color:#ffb3cd}#stBoard #ovBoard.w1 .v2 .kp b.hi{color:var(--gold)}',
+      '@container (max-width:520px){#stBoard #ovBoard .lbm{width:150px}#stBoard #ovBoard .lbc .lbr s{display:none}#stBoard #ovBoard .lbc .lbr>div{justify-content:center}#stBoard #ovBoard .p3 b{font-size:15px;white-space:nowrap}#stBoard #ovBoard .p3 span{font-size:12px}#stBoard #ovBoard .lbs b{font-size:28px}#stBoard #ovBoard .lbr.sm{flex-basis:170px}#stBoard #ovBoard .lbd,#stBoard #ovBoard .lbn>.p3,#stBoard #ovBoard .v2 .kp div:nth-child(n+2){display:none}}',
+      // the 비서 line joined under the board
+      '#stBoard #ovBoard.w1 .cc{border-radius:0 0 8px 8px;border-top:0;box-shadow:none;background:#1c0b2d}#stBoard #ovBoard.w1.brd .cc{margin-top:0}',
+      '@container (max-width:520px){#stBoard #ovBoard.w1 .pn{width:96px;clip-path:polygon(24px 0,100% 0,100% 100%,0 100%)}#stBoard #ovBoard .pn .cr{right:14px;top:28px;width:48px;height:48px}#stBoard #ovBoard .pn .ph{width:88px}#stBoard #ovBoard .v2{padding-right:104px}#stBoard #ovBoard .vn b{font-size:30px}#stBoard #ovBoard .vn small{max-width:64px}#stBoard #ovBoard .br>span{width:84px}#stBoard #ovBoard .p3>.fc,#stBoard #ovBoard .v2:not(.k-other) .lt,#stBoard #ovBoard .k-way .tx,#stBoard #ovBoard .k-other .tx{display:none}#stBoard #ovBoard .v2 .tx>b{font-size:17px;line-height:21px;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}}',
       '#stBoard #ovBoard .rns{display:flex;gap:14px;flex:none}#stBoard #ovBoard .rn{display:flex;align-items:center;gap:7px;flex:none;font-size:12.5px;font-weight:700}#stBoard #ovBoard .rn span{max-width:74px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}',
       '#stBoard #ovBoard .rn>i{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--rc) calc(var(--v)*1%),rgba(255,255,255,.12) 0)}#stBoard #ovBoard .rn>i b{width:33px;height:33px;border-radius:50%;background:#0d1018;display:grid;place-items:center;font-size:13px;font-weight:800;font-style:normal}',
       '#stBoard #ovBoard .ycs{flex:none;width:12px;height:17px;border-radius:2.5px;background:#facc15}#stBoard #ovBoard .rn span{max-width:110px}',
       '#stBoard #ovBoard .rn.ck>i{width:56px;height:56px}#stBoard #ovBoard .rn.ck>i b{width:45px;height:45px;font-size:14px}',
       '#stBoard #ovBoard .sc{position:relative;flex:none;width:66px;height:48px}#stBoard #ovBoard .sc .fy{position:absolute;left:24px;top:18px}#stBoard #ovBoard .sc .gl{position:absolute;left:14px;top:6px}#stBoard #ovBoard .sc .sh{position:absolute;left:36px;top:10px}',
       '#stBoard #ovBoard .sc.yw{width:40px;display:grid;place-items:center}#stBoard #ovBoard .sc.yw i{width:26px;height:36px;border-radius:4px;background:linear-gradient(160deg,#ffe066,#facc15);box-shadow:0 4px 12px rgba(250,204,21,.45);transform:rotate(-8deg)}',
-      '#stBoard #ovBoard .tw{flex:none;width:250px;display:grid;gap:11px 0;padding-top:8px}#stBoard #ovBoard .tw div{position:relative;display:grid;grid-template-columns:38px 1fr 38px;align-items:center;gap:6px;font-size:12px}#stBoard #ovBoard .tw b:last-of-type{text-align:right}#stBoard #ovBoard .tw u{display:block;height:6px;border-radius:6px;overflow:hidden}#stBoard #ovBoard .tw u i{display:block;height:100%;border-right:2px solid #0c0d13}#stBoard #ovBoard .tw span{position:absolute;left:50%;top:-10px;transform:translateX(-50%);font-size:9.5px;color:#aab2c3;white-space:nowrap}',
-      '#stBoard #ovBoard.w1 .md{align-self:stretch;justify-content:flex-start;padding:0}#stBoard #ovBoard.w1 .md .chip{font-size:11px;line-height:16px;color:#e9edf5;padding:1px 12px 2px;border-radius:0 0 11px 11px;background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.07))}#stBoard #ovBoard.w1 .md .nm{margin-top:9px}',
+      '#stBoard #ovBoard .tw{flex:none;width:250px;display:grid;gap:11px 0;padding-top:8px}#stBoard #ovBoard .tw div{position:relative;display:grid;grid-template-columns:38px 1fr 38px;align-items:center;gap:6px;font-size:13px}#stBoard #ovBoard .tw b:last-of-type{text-align:right}#stBoard #ovBoard .tw u{display:block;height:6px;border-radius:6px;overflow:hidden}#stBoard #ovBoard .tw u i{display:block;height:100%;border-right:2px solid #0c0d13}#stBoard #ovBoard .tw span{position:absolute;left:50%;top:-10px;transform:translateX(-50%);font-size:9.5px;color:#aab2c3;white-space:nowrap}',
       '#stBoard #ovBoard .sc.po .pb{position:absolute;left:-2px;top:-6px}#stBoard #ovBoard .sc.yw.rd i{background:linear-gradient(160deg,#ff6b63,#dc2626);box-shadow:0 4px 12px rgba(239,68,68,.5)}',
       '#stBoard #ovBoard .zn{flex:none;display:flex;align-items:flex-end;gap:4px;height:40px}#stBoard #ovBoard .zn i{display:flex;align-items:flex-end;width:14px;height:100%}#stBoard #ovBoard .zn u{display:block;width:100%;border-radius:3px 3px 0 0;background:rgba(255,255,255,.3)}#stBoard #ovBoard .zn i.on u{background:var(--gold)}',
       '#stBoard #ovBoard .v2 .pp{margin-top:4px}#stBoard #ovBoard .v2 .pp i{height:6px}',
       '@keyframes v2High{from{height:0}}@keyframes v2Post{from{transform:translate(70px,30px);opacity:0}70%{transform:translate(0,0)}to{transform:translate(-26px,-14px)}}#stBoard #ovBoard.go .v2h{animation:v2High .6s .1s cubic-bezier(.2,.8,.2,1) both}#stBoard #ovBoard.go .pb{animation:v2Post .6s .1s ease-out both}',
       // a narrow board (the user may size it down to 420): two rings, shorter bars, two small figures
-      '#stBoard{container-type:inline-size}@container (max-width:520px){#stBoard #ovBoard .rns .rn:nth-child(n+3),#stBoard #ovBoard .v2 .kp div:nth-child(n+3){display:none}#stBoard #ovBoard .tw{width:150px}#stBoard #ovBoard .v2{gap:10px;padding-left:14px;padding-right:14px}#stBoard #ovBoard .bn.sc2 b{font-size:36px}#stBoard #ovBoard .zn i{width:9px}}',
+      '#stBoard{container-type:inline-size}@container (max-width:520px){#stBoard #ovBoard .rns .rn:nth-child(n+3),#stBoard #ovBoard .v2 .kp div:nth-child(n+3){display:none}#stBoard #ovBoard .tw{width:150px}#stBoard #ovBoard .v2{gap:10px;padding-left:14px;padding-right:104px}#stBoard #ovBoard .bn.sc2 b{font-size:36px}#stBoard #ovBoard .zn i{width:9px}}',
       // one-shot motions: only the start state is named, so a card with no 'go' is simply its finished picture
       '@keyframes v2Roll{from{transform:translateY(105%)}}@keyframes v2Pop{from{transform:scale(0);opacity:0}}@keyframes v2Grow{from{width:0}}@keyframes v2Wipe{from{clip-path:inset(0 100% 0 0)}}@keyframes v2Fly{from{transform:translate(-90px,26px) scale(1.5);opacity:0}}@keyframes v2Shake{20%{transform:translateX(3px)}40%{transform:translateX(-3px)}60%{transform:translateX(2px)}}@keyframes v2Glove{from{transform:translate(-20px,12px) rotate(-30deg)}}@keyframes v2Shot{from{transform:translate(90px,20px);opacity:0}}@keyframes v2Flip{from{transform:rotateY(90deg) scale(2)}}@keyframes v2Pulse{50%{box-shadow:inset 0 0 36px rgba(239,68,68,.75)}}@keyframes v2In{from{transform:translateY(-10px) scale(.98);opacity:0}}',
       '#stBoard #ovBoard.go .cb{animation:v2In .3s cubic-bezier(.2,1.2,.4,1) both}#stBoard #ovBoard.go .cb.red{animation:v2In .3s both,v2Pulse .9s ease-in-out}',
@@ -181,13 +204,47 @@
   function rgb(h) { const m = /^#?([0-9a-f]{6})$/i.exec(String(h || '')); return m ? [0, 2, 4].map(i => parseInt(m[1].substr(i, 2), 16)) : null; }
   function near(a, b) { const x = rgb(a), y = rgb(b); return !x || !y || Math.abs(x[0] - y[0]) + Math.abs(x[1] - y[1]) + Math.abs(x[2] - y[2]) < 150; }
   function vsHtml(o) {
-    const num = v => { const n = parseFloat(String(v == null ? '' : v).replace(/[^\d.]/g, '')); return Number.isFinite(n) ? n : NaN; };
-    const a = num(o.A), b = num(o.B), mx = Math.max(a, b), ok = mx > 0, k2 = near(o.c1, o.c2) ? '#9aa6bd' : o.c2;
+    const num = v => { const n = parseFloat(String(v == null ? '' : v).replace('−', '-').replace(/[^\d.-]/g, '')); return Number.isFinite(n) ? n : NaN; };
+    const place = /위$/.test(String(o.A)), a = num(o.A), b = num(o.B), lead = !(a !== b) || isNaN(a) || isNaN(b) ? 0 : (a > b) !== place ? 1 : 2;   // a league place is better when it is smaller
     const face = f => /^\/img\/face\/\d+$/.test(f || '') ? '<i class="mf" style="background-image:url(' + f + ')"></i>' : '';
-    const side = (logo, name, sm, f, r) => '<div class="vt' + (r ? ' r' : '') + '">' + crest(logo, name, r ? k2 : o.c1) + '<span><b>' + esc(name || '') + '</b>' + (sm ? '<small>' + face(f) + sm + '</small>' : '') + '</span></div>';
-    return '<div class="cb v2 vs' + (!ok || a === b ? '' : a > b ? ' la' : ' lb') + '" style="--c1:' + o.c1 + ';--c2:' + o.c2 + ';--k2:' + k2 + '"><span class="tb">' + esc(mnt(o.min)) + ' · ' + esc(o.tag || '정보') + o.turn[0] + '</span>' +
-      side(o.lu, o.n1, o.s1, o.f1) + '<div class="vc"><b class="n a">' + esc(o.A) + (o.xa || '') + '</b><div class="bf"><u><i class="v2g" style="width:' + (ok ? Math.round(100 * a / mx) : 0) + '%"></i></u><u><i class="v2g" style="width:' + (ok ? Math.round(100 * b / mx) : 0) + '%"></i></u></div><b class="n b">' + esc(o.B) + (o.xb || '') + '</b></div>' +
-      side(o.lt, o.n2, o.s2, o.f2, 1) + o.turn[1] + '</div>';
+    // each figure stands over its own crest and club name, so no pair of figures reads as a score
+    const col = (v, k, x, n, logo, c) => '<div><b>' + odo(v, k) + (x || '') + '</b><small>' + crest(logo, n, c) + esc(n || '') + '</small></div>', key = o.tag + '|';
+    let rows = (o.rows || []).map(r => '<div><u>' + esc(r.k) + '</u><em>' + esc(r.a) + '</em><s><i class="v2g" style="width:' + r.p + '%"></i></s><em>' + esc(r.b) + '</em></div>').join('');
+    if (!rows && (o.s1 || o.s2)) rows = [[o.lu, o.n1, o.c1, o.f1, o.s1], [o.lt, o.n2, o.c2, o.f2, o.s2]].map(r => r[4] ? '<div>' + (/^<div/.test(r[4]) ? crest(r[0], r[1], r[2]) + r[4] : '<span>' + (face(r[3]) || crest(r[0], r[1], r[2]) + ' ') + r[4] + '</span>') + '</div>' : '').join('');
+    if (rows && !o.rows && o.p >= 0 && o.p <= 100) rows = '<div><s><i class="v2g" style="width:' + (+o.p) + '%"></i></s></div>' + rows;
+    if (!rows && a >= 0 && b >= 0 && a + b > 0 && !place) rows = '<div><s><i class="v2g" style="width:' + Math.round(100 * a / (a + b)) + '%"></i></s></div>';
+    return '<div class="cb v2 vs' + (lead ? lead === 1 ? ' la' : ' lb' : '') + '" style="--c1:' + o.c1 + ';--c2:' + o.c2 + '">' + tbHtml(o.min, o.tag + (o.say ? ' · ' + o.say : ''), o.turn[0]) +
+      '<div class="vn' + (String(o.A).length > 4 || String(o.B).length > 4 ? ' sm' : '') + '">' + col(o.A, key + 'a', o.xa, o.n1, o.lu, o.c1) + col(o.B, key + 'b', o.xb, o.n2, o.lt, o.c2) + '</div>' +
+      '<div class="vr">' + rows + '</div>' + (o.top ? panel(o.top.o ? o.lu : o.lt, o.top.o ? o.n1 : o.n2, o.top.o ? o.c1 : o.c2, o.top.f, o.top.n + ' ' + o.top.v) : panel(o.lt, o.n2, o.c2)) + '</div>';
+  }
+  function tbHtml(min, tag, dots) { return '<span class="tb"><b>' + esc(mnt(min)) + '</b>' + esc(tag || '정보') + (dots || '') + '</span>'; }
+  // The slanted panel at the right: the crest, or a player's photo (no photo file → the crest shows).
+  function panel(logo, name, col, face, cap) {
+    const c = crest(logo, name, col);
+    return '<div class="pn">' + c.replace('class="cr', 'class="wm cr') + (/^\/img\/p?face\/\d+$/.test(face || '') ? '<img class="ph" src="' + face + '" alt="" onerror="this.remove()">' : '') + c + (cap && okFace(face) ? '<span>' + esc(cap) + '</span>' : '') + '</div>';
+  }
+  // jacob 12-22 '골 넣으면 숫자올라가는거좋아': every digit sits on its own strip 0…9. It climbs from 0 as the card comes in; when the same
+  // figure goes up later it climbs from the old one. `from` names the old figure outright (the score before this goal).
+  const was = {};
+  function odo(v, key, from) {
+    v = String(v == null ? '' : v); const now = Date.now(), w = key && was[key], n = parseFloat(v);
+    if (key) {
+      if (w && w.mid === mid && w.v !== v) { w.p = Number.isFinite(n) && n > parseFloat(w.v) ? w.v : ''; w.v = v; w.at = now; }
+      else if (!w || w.mid !== mid) was[key] = { v: v, p: '', at: 0, mid: mid };
+      if (was[key].p && now - was[key].at < 3000) from = was[key].p;
+    }
+    if (get('yagobi.stage.anim') === 'off' || !/\d/.test(v) || v.length > 7) return esc(v);
+    const live = from != null && !!(key && was[key].p === from), f = from == null ? '' : String(from).padStart(v.length, '0').slice(-v.length);
+    return v.split('').map((ch, i) => { if (!/\d/.test(ch)) return esc(ch); const d = +ch, s = /\d/.test(f[i] || '') ? +f[i] : 0, top = Math.max(d, s); let h = ''; for (let j = 0; j <= top; j++) h += (j ? '<br>' : '') + j;
+      return '<var class="lod' + (live && s !== d ? ' ch' : '') + '" style="--d:' + d + ';--f:' + s + '"><i>' + h + '</i></var>'; }).join('');
+  }
+  // 리그 득점왕 레이스 (mod-infm.js boardBoot): rows {rk, n, v, gap, logo, c, id, f, me, out, up}
+  const MAN = '<svg viewBox="0 0 29 29"><circle cx="14.5" cy="11.5" r="5.2" fill="#a98cc2"/><path d="M4 29c0-7 4.700-10.500 10.500-10.500S25 22 25 29z" fill="#a98cc2"/></svg>';
+  function bootHtml(c, d, turn) {
+    const top = Math.max.apply(null, c.boot.map(r => +r.v || 0).concat([1]));
+    return '<div class="cb bt"><div class="bh"><span>' + esc(c.tag) + turn[0] + '</span><small>' + esc([c.sub, c.added ? '오늘 골 포함' : c.pre ? '경기 전 순위' : ''].filter(Boolean).join(' · ')) + '</small></div>' + c.boot.slice(0, 6).map(r =>
+      '<div class="br' + (r.me ? ' me' : '') + (r.out ? ' out' : '') + (r.up > 0 && !r.out ? ' mv' : '') + '" style="--mv:' + (+r.up || 0) + '"><i>' + esc(r.rk) + '</i><div class="bf">' + MAN + (/^\/img\/p?face\/\d+$/.test(r.f || '') ? '<img src="' + r.f + '" alt="" onerror="this.remove()">' : '') + '</div>' +
+      crest(r.logo, r.team, r.c) + '<span>' + esc(r.n) + '</span><u><i class="v2g" style="width:' + Math.round(100 * r.v / top) + '%"></i></u><b>' + odo(r.v, 'boot|' + r.n, r.today ? r.v - r.today : null) + '</b><small>' + (r.up > 0 ? '<em>▲</em> ' : '') + (r.gap > 0 ? r.gap + (c.unit || '골') + ' 차' : '선두') + '</small></div>').join('') + turn[1] + '</div>';
   }
   function statHtml(c, d, turn) {
     const t = d.tm || {}, c1 = hex(c.c1, '#35557d'), c2 = hex(c.c2, '#7d3535'), rows = c.rows || [];
@@ -196,12 +253,13 @@
     // Nothing but zeros (0.00 – 0.00, no shot yet): the possession share is the headline instead.
     const flat = +c.a === 0 && +c.b === 0 && !any && count(poss.a) + count(poss.b) > 0;
     const A = flat ? String(poss.a).replace('%', '') : c.a, B = flat ? String(poss.b).replace('%', '') : c.b, what = flat ? '점유율' : c.main;
-    const sot = find('유효 슛'), v2on = V2();
+    const sot = find('유효 슛'), v2on = V2(), late0 = !any;
     const mini = (p, s, o, col) => any ? '슈팅 ' + esc(s) + (v2on ? shotDots(count(s), count(o), col) : '') : !flat && c.main !== '점유율' && count(p) ? '점유 ' + esc(p) : '';
     const fa = flat ? '' : flash('a', c.a), fb = flat ? '' : flash('b', c.b);
     // The chat column is narrow: a long club name keeps its first word ("레이턴 오리엔트" → "레이턴").
     const names = String(c.top || '').split(' / ').map(n => { n = n.trim(); const w = n.split(' ')[0]; return n.length > 6 && w.length >= 2 ? w : n; });
-    if (turn && v2on) return vsHtml({ tag: what, min: d.min, turn: turn, c1: c1, c2: c2, lu: t.lu, lt: t.lt, n1: names[0], n2: names[1], A: A, B: B, xa: fa, xb: fb, s1: mini(poss.a, shots.a, sot.a, c1), s2: mini(poss.b, shots.b, sot.b, c2) });
+    const sc = t.sc, off = sc && what === '기대 득점' ? sc[0] - +A : 0, say = Math.abs(off) >= .4 ? '기대보다 ' + Math.abs(off).toFixed(2) + '골 ' + (off > 0 ? '더 넣음' : '덜 넣음') : '';
+    if (turn && v2on) return vsHtml({ say: say, top: what === '기대 득점' && t.top && okFace(t.top.f) ? t.top : null, tag: what, min: d.min, turn: turn, c1: c1, c2: c2, lu: t.lu, lt: t.lt, n1: names[0], n2: names[1], A: A, B: B, xa: fa, xb: fb, rows: rows.filter(r => r && r.p >= 0 && r.k !== what && !(late0 && r.k !== '점유율')).slice(0, 3).map(r => ({ k: r.k === '유효 슛' ? '유효' : r.k === '점유율' ? '점유' : r.k, a: r.a, b: r.b, p: +r.p })) });
     return '<div class="cb duo" style="--c1:' + c1 + ';--c2:' + c2 + '">' +
       '<div class="sd">' + crest(t.lu, names[0], c1) + '<span>' + esc(names[0] || '') + '<small>' + mini(poss.a, shots.a, sot.a, c1) + '</small></span></div>' +
       '<div class="md"><span class="chip">' + esc(mnt(d.min)) + ' · ' + esc(what || '') + '</span><div class="nm"><span' + (fa ? ' class="fl"' : '') + '>' + esc(A) + fa + '</span><i>–</i><span' + (fb ? ' class="fl"' : '') + '>' + esc(B) + fb + '</span></div></div>' +
@@ -222,11 +280,11 @@
     const n = (d.cards || []).length, i = (d.cards || []).indexOf(c);
     if (i < 0 || n < 2) return ['', ''];
     let dots = ''; if (n <= 8) { for (let j = 0; j < n; j++) dots += '<i' + (j === i ? ' class="on"' : '') + '></i>'; dots = '<span class="dots">' + dots + '</span>'; }
-    return [dots, '<div class="pg" style="animation-delay:-' + Math.max(0, Math.min(TURN, Date.now() - at) / 1000).toFixed(1) + 's"></div>'];
+    return [dots, V2() ? '' : '<div class="pg" style="animation-delay:-' + Math.max(0, Math.min(TURN, Date.now() - at) / 1000).toFixed(1) + 's"></div>'];
   }
   // "이기면 12위" pieces of the rank card as three boxes; the lit one is the result as it stands.
   function ladder(c) {
-    const parts = [String(c.main || '')].concat(String(c.sub || '').split(' · ')).map(s => /^(.+?)\s+(\d+위)$/.exec(s.trim())).filter(Boolean);
+    const parts = [String(c.main || '')].concat(String(c.sub || '').split(' · ')).map(s => /^(.+?)(?:\s*·\s*지금)?\s+(\d+위)$/.exec(s.trim())).filter(Boolean);
     if (parts.length < 2 || parts.length > 3) return '';
     const order = { '이기면': 0, '비기면': 1, '지면': 2 }, lit = parts[0];
     parts.sort((x, y) => (order[x[1]] != null ? order[x[1]] : 9) - (order[y[1]] != null ? order[y[1]] : 9));
@@ -253,7 +311,7 @@
     const KO = { W: '승', D: '무', L: '패' }, form = f => /^[WDL]{1,5}$/.test(f || '') ? '<div class="fm">' + f.split('').map(x => '<i class="' + x + '">' + KO[x] + '</i>').join('') + '</div>' : '';
     const under = (f, l) => form(f) || (l ? '<small>' + esc(l) + '</small>' : '');
     if (turn && V2()) { const nm = names[0] ? names : [t.nu, t.nt].map(n => { n = String(n || '').trim(); const w = n.split(' ')[0]; return n.length > 6 && w.length >= 2 ? w : n; });
-      return vsHtml({ tag: c.tag, min: d.min, turn: turn, c1: c1, c2: c2, lu: t.lu, lt: t.lt, n1: nm[0], n2: nm[1], A: c.a, B: c.b, s1: form(c.fa) || esc(c.la || ''), s2: form(c.fb) || esc(c.lb || ''), f1: c.ia, f2: c.ib }); }
+      return vsHtml({ tag: c.tag, min: d.min, turn: turn, c1: c1, c2: c2, lu: t.lu, lt: t.lt, n1: nm[0], n2: nm[1], A: c.a, B: c.b, s1: form(c.fa) || esc(c.la || ''), s2: form(c.fb) || esc(c.lb || ''), p: c.p, f1: c.ia, f2: c.ib }); }
     return '<div class="cb duo" style="--c1:' + c1 + ';--c2:' + c2 + '">' +
       '<div class="sd">' + crest(t.lu, names[0], c1) + '<span>' + esc(names[0] || '') + under(c.fa, c.la) + '</span></div>' +
       '<div class="md"><span class="chip">' + esc(mnt(d.min)) + ' · ' + esc(c.tag || '') + '</span><div class="nm"><span>' + esc(c.a) + '</span><i>–</i><span>' + esc(c.b) + '</span></div></div>' +
@@ -300,87 +358,173 @@
     return '<div class="tw">' + rows.map(r => '<div><b>' + esc(r.a) + '</b><u style="background:' + c2 + '"><i class="v2g" style="width:' + r.p + '%;background:' + c1 + '"></i></u><b>' + esc(r.b) + '</b><span>' + esc(r.k) + '</span></div>').join('') + '</div>';
   }
   function short(n) { n = String(n || '').trim(); const w = n.split(' ')[0]; return n.length > 6 && w.length >= 2 ? w : n; }
+  // lab-look-v1: the pieces a card is put together from. Every card ends with something to look at: when nothing else is there, the score
+  // with both crests over the match's own time line (goals and red cards where they happened) stands in for a second line of words.
+  const home1 = t => t.h !== 0;
+  function lineHtml(t, min) {
+    const n = parseInt(min, 10) || 0, top = n > 90 ? 120 : 90, L = (Array.isArray(t.ev) ? t.ev : []).filter(e => e && Number.isFinite(+e.t)).slice(-9);
+    return '<div class="lbt"><u style="width:' + Math.min(100, 100 * n / top).toFixed(1) + '%"></u><s style="left:50%"></s>' + L.map(e => '<i class="' + (e.o ? 'a' : 'b') + (e.k === 'r' ? ' rd' : '') + '" style="left:' + Math.min(98, 100 * e.t / top).toFixed(1) + '%"></i>').join('') + '</div>';
+  }
+  function scoreHtml(t, from) {
+    const s = Array.isArray(t.sc) && t.sc.length === 2 ? t.sc : null; if (!s) return '';
+    const us = crest(t.lu, t.nu, t.c1) + '<b>' + odo(s[0], 'sc|u', from && from[0]) + '</b>', th = crest(t.lt, t.nt, t.c2) + '<b>' + odo(s[1], 'sc|t', from && from[1]) + '</b>';
+    return '<div class="lbs">' + (home1(t) ? us + '<em>:</em>' + th : th + '<em>:</em>' + us) + '</div>';
+  }
+  const matchHtml = (t, min) => { const s = scoreHtml(t); return s ? '<div class="lbm">' + s + lineHtml(t, min) + '</div>' : ''; };
+  // the flow of the match: five-minute columns, ours up and theirs down, on a minute scale, with the goals where they fell; while the match
+  // is young, one ball for each shot instead
+  function flowHtml(c, t, min) {
+    const n = Math.max(1, parseInt(min, 10) || 0), top = Math.max(15, Math.ceil(n / 15) * 15), sh = Array.isArray(t.sh) ? t.sh.filter(s => s && Number.isFinite(+s[0])) : [];
+    const b = (c.bars || []).map(v => Math.max(-100, Math.min(100, +v || 0))), step = c.k === 'race' ? top / Math.max(1, b.length) : 5, balls = n <= 25 && sh.length > 0, seen = {};
+    let h = '';
+    if (balls) h = sh.slice(-14).map(s => { const k = s[0] + '|' + s[1], j = seen[k] = (seen[k] || 0) + 1; return '<i class="lbb ' + (s[1] ? 'a' : 'b') + '" style="left:' + (100 * Math.min(top, s[0]) / top).toFixed(1) + '%;--j:' + (j - 1) + '"></i>'; }).join('');
+    else if (!b.some(v => Math.abs(v) >= 8)) return '';
+    else h = b.map((v, i) => Math.abs(v) < 2 ? '' : '<s class="' + (v > 0 ? 'a' : 'b') + '" style="left:' + (100 * i * step / top).toFixed(2) + '%;width:' + (100 * step / top * .82).toFixed(2) + '%;height:' + Math.round(4 + 22 * Math.abs(v) / 100) + 'px"></s>').join('');
+    const goals = (t.ev || []).filter(e => e && e.k === 'g').slice(-7).map(e => '<em class="' + (e.o ? 'a' : 'b') + '" style="left:' + (100 * Math.min(top, e.t) / top).toFixed(1) + '%">' + (e.o && okFace(e.f) ? '<i style="background-image:url(' + e.f + ')"></i>' : BALL) + '</em>').join('');
+    let ticks = ''; const every = top > 60 ? 30 : 15; for (let m = 0; m <= top; m += every) ticks += '<b style="left:' + (100 * m / top).toFixed(1) + '%">' + m + '</b>';
+    return '<div class="lbg">' + crest(t.lu, t.nu, t.c1) + crest(t.lt, t.nt, t.c2) + '<div>' + h + goals + ticks + '</div></div>';
+  }
+  // the league places of the season as one line, first place at the top; the best, the worst and today's place carry their number
+  function pathHtml(v) {
+    const W = 230, H = 56, hi = Math.min.apply(null, v), lo = Math.max.apply(null, v), x = i => 8 + i * (W - 40) / (v.length - 1), y = p => 8 + (H - 16) * (p - hi) / Math.max(1, lo - hi), k = v.length - 1;
+    const pt = v.map((p, i) => x(i).toFixed(1) + ' ' + y(p).toFixed(1)).join(' L');
+    return '<svg class="lbq" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '"><path class="ar" d="M' + pt + ' L' + x(k).toFixed(1) + ' ' + H + ' L8 ' + H + ' Z"/><path class="ln" pathLength="1" d="M' + pt + '"/><circle cx="' + x(k).toFixed(1) + '" cy="' + y(v[k]).toFixed(1) + '" r="5"/><text x="' + (x(k) + 9).toFixed(1) + '" y="' + (y(v[k]) + 5).toFixed(1) + '">' + v[k] + '</text></svg>';
+  }
+  const okFace = f => /^\/img\/p?face\/\d+$/.test(f || '');
+  const photo = (f, cls, nm) => '<div class="fc ' + cls + '">' + MAN + (okFace(f) ? '<i style="background-image:url(' + f + ')"></i>' : '') + '</div>';   // a plain figure sits under the photo and shows only when there is no photo; never a letter
+  const chips = L => L.length ? '<div class="kp">' + L.map(v => '<div><b' + (v.hi ? ' class="hi"' : '') + '>' + odo(v.v) + '</b><span>' + esc(v.k) + '</span></div>').join('') + '</div>' : '';
+  // several figures of the two sides, one row each: figure, bar, name, bar, figure (never the shape of a score)
+  function cmpHtml(c, d, turn, t) {
+    const hs = i => c.sc ? '<b class="lbsco' + (+c.sc[i] >= +c.sc[1 - i] ? ' on' : '') + '">' + odo(c.sc[i], 'half|' + i) + '</b>' : '';
+    return '<div class="cb v2 lbc' + (c.away ? ' aw' : '') + '">' + tbHtml(d.min, c.web || c.tag, turn[0]) + crest(t.lu, t.nu, t.c1) + hs(0) + '<div class="lbr">' + c.rows.slice(0, 3).map(r => { const a = Math.max(0, +r.a || 0), b = Math.max(0, +r.b || 0), m = Math.max(a, b, 1);
+      return '<div class="' + (a > b ? 'la' : b > a ? 'lb' : '') + '"><b>' + odo(r.a) + '</b><s class="l"><i class="v2g" style="width:' + Math.round(100 * a / m) + '%"></i></s><u>' + esc(r.k) + '</u><s><i class="v2g" style="width:' + Math.round(100 * b / m) + '%"></i></s><b>' + odo(r.b) + '</b></div>'; }).join('') + '</div>' + hs(1) + panel(t.lt, t.nt, t.c2) + turn[1] + '</div>';
+  }
+  const FORM = { W: '승', D: '무', L: '패' }, formHtml = f => /^[WDL]{1,5}$/.test(f || '') ? '<div class="fm">' + f.split('').map(x => '<i class="' + x + '">' + FORM[x] + '</i>').join('') + '</div>' : '';
+  // the next match: both sides' place and last five, the last meeting, and who of ours may miss it
+  function nextHtml(c, d, turn, t) {
+    const x = t.nx, row = (logo, n, col, pos, f) => '<div>' + crest(logo, n, col) + '<span>' + esc(short(n)) + '</span><b>' + (pos > 0 ? pos + '위' : '') + '</b>' + formHtml(f) + '</div>';
+    const who = (Array.isArray(x.men) ? x.men : []).slice(0, 1).map(p => '<div class="p3" style="--rc:#ff9d4d;--rt:#ffbe8a">' + photo(p.f, '', p.n) + '<div><span>' + esc(p.n) + '</span><b>' + esc(p.v) + '</b></div></div>').join('');
+    return '<div class="cb v2 lbn" style="--c1:' + hex(x.c, '#5a2a80') + '">' + tbHtml(d.min, '다음 경기 · ' + [x.home ? '홈' : '원정', x.comp, x.last ? '지난 대결 ' + x.last : ''].filter(Boolean).join(' · '), '') +
+      '<div class="bn"><b>' + odo(x.days) + '<small>일 뒤</small></b></div><div class="lbf">' + row(t.lu, t.nu, t.c1, x.me, x.fa) + row(x.logo, x.opp, x.c, x.pos, x.fb) + '</div>' + who + panel(x.logo, x.opp, x.c) + turn[1] + '</div>';
+  }
+  // a headline that would wrap is set a little smaller to stay on one line; only a really long one takes two (one read per new card)
+  function fitHead(box) {
+    const b = box.querySelector('.v2 .tx>b'); if (!b || !b.clientWidth) return;
+    b.style.cssText = 'display:block;white-space:nowrap;-webkit-line-clamp:none';
+    const need = b.scrollWidth, room = b.clientWidth, size = parseFloat(getComputedStyle(b).fontSize);
+    if (need <= room) return;
+    const fit = Math.floor(size * room / need * 2) / 2;
+    if (fit >= 16) b.style.fontSize = fit + 'px'; else b.style.cssText = '';
+  }
   function v2(c, d, o) {
-    const key = c.key || c.k, c1 = c.urgent ? '#c0392b' : o.c1, c2 = c.urgent ? '#c0392b' : hex(c.c2, c1), stats = c.stats || [];
-    let hero = '', right = o.side, bg = '', under = o.pp || '<small>' + esc(o.under) + '</small>', head = o.head;
-    const t = d.tm || {}, fok = f => /^\/img\/face\/\d+$/.test(f || ''), fimg = (f, cls, nm) => '<div class="fc ' + cls + '">' + esc(String(nm || '').trim().slice(0, 1)) + '<i style="background-image:url(' + f + ')"></i></div>';   // the initial sits under the photo and shows only when the photo file is missing
-    const pct = v => parseInt(v, 10) || 0, low = n => n <= 62 ? '#ff5a5f' : n <= 70 ? '#ff9d4d' : '#f6b73c';
-    if (c.k === 'star' || (c.k === 'note' && stats.length && /^\/img\/face\/\d+$/.test(c.face || ''))) {   // note-goal-v1: a goal note with the scorer's photo and figures
-      // no photo, no circle: a first letter in the photo's place read as a name ('자' of '자신감 있는 선수'); several players = up to three photos
-      const hi = stats.find(v => v.hi), rest = stats.filter(v => !v.hi && String(v.v).trim() !== '0').slice(0, 3), many = (Array.isArray(c.faces) ? c.faces : []).filter(fok).slice(0, 3);
-      hero = fok(c.face) ? fimg(c.face, 'xl', c.k === 'note' ? c.sub : c.main) : many.length ? '<div class="fs">' + many.map(f => fimg(f, 'md')).join('') + '</div>' : '';
-      right = (rest.length ? '<div class="kp">' + rest.map(v => '<div><b>' + esc(v.v) + '</b><span>' + esc(v.k) + '</span></div>').join('') + '</div>' : '') +
-        (hi ? '<div class="bn"><small>' + esc(hi.k) + '</small><b class="rl"><i>' + esc(hi.v) + '</i></b></div>' : '');
+    const key = c.key || c.k, raw = d.tm || {}, c1 = hex(o.c1, '#7a2a9a'), theirs = hex(c.c2, '#7d3535'), t = Object.assign({ c1: c1, c2: theirs }, raw), n = parseInt(d.min, 10) || 0;
+    const stats = c.stats || [], tag = String(c.tag || '정보'), turn = [o.turn[0], ''], num = v => parseInt(v, 10) || 0, low = v => v <= 62 ? '#ff5a5f' : v <= 70 ? '#ff9d4d' : '#ffca52';
+    if (t.nx && /^다음 경기/.test(tag)) return nextHtml(c, d, turn, t);
+    let hero = '', mid = '', side = '', head = String(o.head || '').replace(/^감독 통산 /, '통산 '), under = o.pp || (o.under ? '<small>' + esc(o.under) + '</small>' : ''), words = true, face = '', cap = '', foe = c.opp === true || /^상대/.test(tag);
+    // a booking, from the card page or from a note about it: who, when, and what one more would mean
+    let bk = null;
+    if (c.k === 'card' && c.rows && c.rows.length === 1) { const r = c.rows[0]; bk = (t.bk || []).find(b => b.n === r.k) || { n: r.k, t: num(r.b), f: r.f, y: r.yel }; }
+    else if (/경고/.test(tag) && !(c.rows && c.rows.length > 1)) { const said = String(o.head || '') + ' ' + String(o.under || ''); bk = (t.bk || []).find(b => b.n && said.indexOf(b.n) >= 0) || null; }
+    if (bk) {
+      foe = !!(bk.o || c.opp); hero = photo(bk.f, 'xl', bk.n); head = bk.n; face = '';
+      under = '<small>' + esc((bk.t ? bk.t + '′에 ' : '') + '경고 · 한 장 더면 퇴장') + '</small>';
+      side = chips([bk.y > 0 ? { v: String(bk.y), k: '시즌 경고' } : null, n && n < 90 ? { v: String(90 - n), k: '남은 분' } : null].filter(Boolean)) + '<div class="sc yw"><i class="fp"></i></div>';
+    } else if (Array.isArray(c.sf) && c.sf.length) {
+      // how the substitutes are doing: each one's photo with what he has done since he came on
+      const one = c.sf.length === 1, p = c.sf[0], come = r => r.on + '′ 투입 · ' + r.el + '분째', best = r => (r.it || []).find(v => v[0] === '평점') || (r.it || [])[0] || ['', ''], ink = r => r.tone === 'good' ? '--rc:#4be08e;--rt:#8df0b8' : r.tone === 'low' ? '--rc:#ff9d4d;--rt:#ffbe8a' : '--rc:#8b5cc4;--rt:#fff';
+      if (one) { hero = photo(p.f, 'xl', p.n); head = p.n; under = '<small>' + esc(come(p)) + '</small>'; side = chips((p.it || []).slice(0, 3).map(v => ({ k: v[0], v: v[1], hi: v[0] === '평점' && p.tone === 'good' }))); }
+      else { words = false; mid = c.sf.slice(0, 2).map(r => '<div class="p3" style="' + ink(r) + '">' + photo(r.f, '', r.n) + '<div><span>' + esc(r.n + ' · ' + r.on + '′ 투입') + '</span><b>' + esc((r.it || []).slice(0, 2).map(v => v[0] + ' ' + v[1]).join(' · ')) + '</b></div></div>').join(''); }
+    } else if (c.k === 'star' || (c.k === 'note' && stats.length && okFace(c.face))) {
+      const hi = stats.find(v => v.hi), rest = stats.filter(v => !v.hi && String(v.v).trim() !== '0'), many = (Array.isArray(c.faces) ? c.faces : []).filter(okFace).slice(0, 3), goal = c.k === 'note';
+      face = okFace(c.face) ? c.face : '';
+      if (goal && t.sc) { hero = scoreHtml(t, [Math.max(0, t.sc[0] - 1), t.sc[1]]).replace('class="lbs"', 'class="lbs xl"'); side = chips(rest.filter(v => v.k === '시즌 골').slice(0, 1)); }
+      else { if (many.length) hero = '<div class="fs">' + many.map(f => photo(f, 'md')).join('') + '</div>';
+        else {
+          const text = String(o.head) + ' ' + String(o.under), of = /(\d+)\s*(?:골|개|번)?\s*중\s*(\d+)/.exec(text), left = stats.find(v => /까지$/.test(v.k || '')), pc = hi && /^(\d{1,3})%$/.exec(String(hi.v)) || /(\d{1,3})%/.exec(text);
+          const part = of && +of[1] > 0 ? 100 * of[2] / of[1] : pc ? +pc[1] : hi && left ? 100 * num(hi.v) / Math.max(1, num(hi.v) + num(left.v)) : NaN;
+          if (Number.isFinite(part) && part <= 100 && !face) hero = ringHtml(Math.round(part), hi ? String(hi.v) : pc[1] + '%', '', '#ff4a86').replace('class="rn"', 'class="rn ck"');
+          else if (hi) hero = '<div class="bn"><b>' + odo(hi.v) + '</b><small>' + esc(hi.k) + '</small></div>';
+        }
+        const wdl = ['승', '무', '패'].map(k => stats.find(v => v.k === k)), sum = wdl.every(Boolean) ? wdl.reduce((x, v) => x + num(v.v), 0) : 0;
+        if (sum || c.ring || c.scene || c.zones && Array.isArray(c.zones.on)) hero = '';
+        if (sum) side = '<div class="lbw"><div>' + wdl.map((v, i) => num(v.v) ? '<i class="v2g ' + 'WDL'[i] + '" style="width:' + (100 * num(v.v) / sum).toFixed(1) + '%"></i>' : '').join('') + '</div><p>' + wdl.map(v => '<b>' + odo(v.v) + '</b>' + v.k).join(' ') + '</p></div>';
+        else side = chips(rest.slice(0, 2)); }
     } else if (c.k === 'rank') {
-      const m = /(\d+)위/.exec(String(c.main || ''));
-      if (m) hero = '<div class="bn rk"><b class="rl"><i>' + m[1] + '</i></b><small>위</small></div>';
+      const m = /(\d+)위/.exec(String(c.main || '')), rows = c.rows || [], me = rows.findIndex(r => r && r.on), at = me < 0 ? rows : rows.slice(Math.max(0, Math.min(me - 1, rows.length - 3)), Math.max(0, Math.min(me - 1, rows.length - 3)) + 3);
+      if (m) { hero = '<div class="bn rk"><b>' + odo(m[1], 'rank') + '</b><small>위</small></div>'; }
+      if (at.length) { words = false; mid = '<div class="lt">' + at.map(r => '<div' + (r.on ? ' class="on"' : '') + '><i>' + esc(num(r.a) || '') + '</i>' + (r.logo ? crest(r.logo, r.k, r.c) : '') + '<span>' + esc(r.k) + '</span>' + (r.live ? '<em>' + esc(r.live) + '</em>' : '') + '<b>' + esc(num(r.b) || r.b || '') + '</b></div>').join('') + '</div>'; }
+      side = o.side;
     } else if (c.bars && (c.k === 'flow' || c.k === 'half' || c.k === 'race')) {
-      // the graph leads only when it has something to show; a flat one (early, 0 – 0) gives way to the two figures or to plain words
-      const bb = c.bars.filter(v => Number.isFinite(+v)).slice(-18), peak = Math.max.apply(null, bb.map(v => Math.abs(+v)).concat([0])), live = bb.filter(v => Math.abs(+v) >= 8).length;
-      const m = /([\d.]+)\s*–\s*([\d.]+)\s*$/.exec(head), sum = m ? +m[1] + +m[2] : 0;
-      if (peak >= 25 && live >= 4) { bg = areaBg(c.bars, c1, near(c1, hex(c.c2, '#7d3535')) ? '#9aa6bd' : hex(c.c2, '#7d3535')); right = ''; }
-      else if (m && sum > 0) return vsHtml({ tag: c.tag, min: d.min, turn: o.turn, c1: c1, c2: hex(c.c2, '#7d3535'), lu: t.lu, lt: t.lt, n1: short(t.nu), n2: short(t.nt), A: m[1], B: m[2], s1: esc(head.replace(m[0], '').trim()), s2: esc(String(o.under || '').split('·')[0].trim()) });
-      else if (m) { const span = /최근\s*\d+분/.exec(o.under || ''); under = '<small>' + esc(head.replace(m[0], '').trim() + ' ' + m[1] + ' – ' + m[2]) + '</small>'; head = (span ? span[0] + ' ' : '') + '조용한 흐름'; right = ''; }
-    } else if (key === 'tired' && c.rows && c.rows.length === 1) {
-      const r = c.rows[0], n = pct(r.b), isP = /^\d{1,3}%$/.test(String(r.b || '').trim());
-      hero = fok(r.f) ? fimg(r.f, 'xl', r.k) : isP ? ringHtml(n, String(n), '', low(n)).replace('class="rn"', 'class="rn ck"') : /경고/.test(r.b || '') ? '<div class="sc yw"><i class="fp"></i></div>' : '';
-      const xs = (Array.isArray(r.x) ? r.x : []).filter(v => v && v.v != null && v.k).slice(0, 3);
-      right = (xs.length ? '<div class="kp">' + xs.map(v => '<div><b>' + esc(v.v) + '</b><span>' + esc(v.k) + '</span></div>').join('') + '</div>' : '') + (fok(r.f) && isP ? ringHtml(n, String(n), '체력', low(n)) : fok(r.f) && /경고/.test(r.b || '') ? '<div class="sc yw"><i class="fp"></i></div>' : '');
+      const m = /([\d.]+)\s*–\s*([\d.]+)\s*$/.exec(head), parts = String(o.under || '').split('·').map(s => s.trim()).filter(Boolean), span = parts.find(s => /최근/.test(s)) || '';
+      if (m) { under = '<small>' + esc((span ? span + ' ' : '') + head.replace(m[0], '').trim() + ' ' + m[1] + ' 대 ' + m[2]) + '</small>'; head = parts.find(s => s !== span) || (+m[1] > +m[2] ? '우리 쪽 흐름' : +m[1] < +m[2] ? '상대 쪽 흐름' : '팽팽한 흐름'); }
+      mid = flowHtml(c, t, n);
+    } else if (c.k === 'other' && (o.list || []).length) {
+      words = false; hero = '<div class="lbh"><b>다른 경기장</b><small>' + esc(o.under.replace(/^다른 경기장( · )?/, '')) + '</small></div>';
+      mid = '<div class="lt">' + o.list.slice(0, 3).map(r => '<div' + (r.on ? ' class="on"' : '') + '><i class="dt" style="background:' + hex(r.c1, '#8b5cc4') + '"></i><span>' + esc(r.a) + '</span><b>' + esc(r.k) + '</b><span style="text-align:right">' + esc(r.b) + '</span><i class="dt" style="background:' + hex(r.c2, '#8b5cc4') + '"></i></div>').join('') + '</div>';
     } else if (key === 'tired' && c.rows && c.rows.length) {
-      // 선수 상태 (board-order-v1) mixes rows: a condition (61%) gets a ring, a booking a small yellow card, anything else plain text
-      right = '<div class="rns">' + c.rows.slice(0, 3).map(r => /^\d{1,3}%$/.test(String(r.b || '').trim()) ? ringHtml(pct(r.b), String(pct(r.b)), r.k, /^벤치/.test(r.k || '') ? '#3ddc84' : low(pct(r.b))) :
-        '<div class="rn">' + (/경고/.test(r.b || '') ? '<em class="ycs"></em>' : '') + '<span>' + esc(r.k) + (r.b ? ' ' + esc(r.b) : '') + '</span></div>').join('') + '</div>';
+      words = false;
+      mid = '<div class="ps3">' + c.rows.slice(0, 3).map(r => { const p = /^\d{1,3}%$/.test(String(r.b || '').trim()), v = num(r.b), bench = /^벤치/.test(r.k || ''), col = bench ? '#4fe09a' : p ? low(v) : '#facc15';
+        return '<div class="p3" style="--rc:' + col + ';--rt:' + col + '">' + photo(r.f, '', String(r.k || '').replace(/^벤치\s*/, '')) + '<div><span>' + esc(r.k) + '</span><b>' + (p ? odo(v) + '%' : '<em class="ycs"></em> ' + esc(String(r.b || '').replace(/^경고\s*/, '') || '경고')) + '</b>' + (p ? '<u><i class="v2g" style="width:' + v + '%"></i></u>' : '') + '</div></div>'; }).join('') + '</div>';
     } else if (c.cond && c.cond.length) {
-      right = '<div class="rns">' + c.cond.slice(0, 3).map(r => ringHtml(pct(r.b), String(pct(r.b)), r.k, pct(r.b) >= 85 ? '#3ddc84' : '#f6b73c')).join('') + '</div>';
+      words = false; hero = '<div class="lbh"><b>' + esc(head) + '</b><small>' + esc(o.under) + '</small></div>';
+      mid = '<div class="ps3">' + c.cond.slice(0, 2).map(r => '<div class="p3" style="--rc:#4fe09a;--rt:#4fe09a">' + photo(r.f, '', r.k) + '<div><span>' + esc(r.k) + '</span><b>' + odo(num(r.b)) + '%</b><u><i class="v2g" style="width:' + num(r.b) + '%"></i></u></div></div>').join('') + '</div>';
+    } else if (key === 'keep' && c.n) {
+      hero = '<div class="sc sv">' + NET + '<span class="gl">' + GLOVE + '</span><span class="sh">' + BALL + '</span></div>'; head = c.n; face = c.f; under = '<small>오늘 골문을 지키고 있어요</small>';
+      side = chips([{ v: String(c.sv), k: '선방', hi: true }, c.sot > 0 ? { v: String(c.sot), k: '상대 유효' } : null].filter(Boolean));
+    } else if (key === 'def' && Array.isArray(c.men) && c.men.length) {
+      const p = c.men[0]; hero = photo(p.f, 'xl', p.n); head = p.n; under = '<small>오늘 수비 1위</small>';
+      side = chips([[p.tk, '태클'], [p.ic, '가로채기'], [p.cl, '걷어내기']].filter(v => v[0] > 0).sort((x, y) => y[0] - x[0]).slice(0, 2).map((v, i) => ({ v: String(v[0]), k: v[1], hi: !i }))) +
+        (c.men[1] ? '<div class="lbd">' + c.men.slice(1, 3).map(q => '<div>' + photo(q.f, 'xs', q.n) + '<b>' + ((+q.tk || 0) + (+q.ic || 0) + (+q.cl || 0)) + '</b></div>').join('') + '</div>' : '');
     } else if (key === 'def') {
+      const L = (c.rows || []).slice(0, 3).map(r => { const w = String(r.k || '').split(' '); return { v: r.b, k: w.pop(), n: w.join(' ') }; });
       hero = '<div class="sc sv">' + NET + '<span class="gl">' + GLOVE + '</span><span class="sh">' + BALL + '</span></div>';
-    } else if ((c.k === 'other' && c.major) || (c.k === 'note' && c.major && /득점|골/.test(c.tag || ''))) {
-      hero = '<div class="sc">' + NET + '<span class="fy">' + BALL + '</span></div>';
-    } else if (c.k === 'card') {
-      hero = '<div class="sc yw"><i class="fp"></i></div>';
+      side = L.length ? '<div class="kp">' + L.map(v => '<div><b>' + odo(v.v) + '</b><span>' + esc(v.n) + '<br>' + esc(v.k) + '</span></div>').join('') + '</div>' : '';
     } else if (key === 'half1') {
-      // half-home-v1: the card says the score home first (c.sc, c.mh) and brings its own headline; older leases keep the old reading
-      const hf = Array.isArray(c.sc) && c.sc.length === 2, m = hf ? ['', String(+c.sc[0] || 0), String(+c.sc[1] || 0)] : /(\d+)\s*–\s*(\d+)/.exec(String(c.main || ''));
-      const ca = hf ? hex(c.c1, c1) : c1, cb = hex(c.c2, '#8a94a6'), tw = twinBars(stats, ca, near(ca, cb) ? '#9aa6bd' : cb);
-      if (m) hero = '<div class="bn sc2"><b>' + m[1] + '</b><small>–</small><b>' + m[2] + '</b></div>';
-      if (tw) right = tw;
-      if (m && hf) { const na = c.mh === false ? t.nt : t.nu, nb = c.mh === false ? t.nu : t.nt;
-        head = esc(c.main || '전반 종료'); under = '<small>' + esc(na && nb ? short(na) + ' ' + m[1] + ' – ' + m[2] + ' ' + short(nb) : (c.sub || '전반 기록')) + '</small>'; }
-      // the score is the big figure already: the headline says how the half went, from the same figures
-      else if (m) { const x = stats.map(v => /^([\d.]+)\s*[–-]\s*([\d.]+)$/.exec(String(v.v || ''))).filter(Boolean)[0], g = x ? +x[1] - +x[2] : 0;
-        head = !x ? '전반 종료' : Math.abs(g) < (/\./.test(x[0]) ? .15 : 2) ? '팽팽했던 전반' : g > 0 ? '우리가 더 위협적이었던 전반' : '상대가 더 위협적이었던 전반'; under = '<small>' + esc((t.nu && t.nt ? short(t.nu) + ' ' + m[1] + ' – ' + m[2] + ' ' + short(t.nt) : '전반 기록')) + '</small>'; }
+      // half-home-v1: c.sc and the figures are home first (c.mh = we are the home side); an older lease has the score in the words only
+      const hf = Array.isArray(c.sc) && c.sc.length === 2, m = hf ? ['', String(+c.sc[0] || 0), String(+c.sc[1] || 0)] : /(\d+)\s*–\s*(\d+)/.exec(String(c.main || '')), away = hf && c.mh === false;
+      const L = stats.map(v => { const p = /^([\d.]+)\s*[–-]\s*([\d.]+)$/.exec(String(v.v || '')), q = /^(\d{1,3})%$/.exec(String(v.v || '')); return p ? { k: v.k, a: p[1], b: p[2] } : q ? { k: v.k, a: away ? String(100 - q[1]) : q[1], b: away ? q[1] : String(100 - q[1]) } : null; }).filter(Boolean);
+      const T2 = away ? Object.assign({}, t, { lu: t.lt, nu: t.nt, c1: t.c2, lt: t.lu, nt: t.nu, c2: t.c1 }) : t;
+      if (m && L.length) return cmpHtml({ tag: '전반 요약' + (hf && c.main ? ' · ' + c.main : ''), rows: L, sc: [m[1], m[2]], away: away }, d, turn, T2);
     } else if (key === 'late') {
       const m = /남은\s*(\d+)분/.exec(String(c.main || '')), left = m ? +m[1] : 0;
-      hero = ringHtml(m ? Math.round(100 * (90 - left) / 90) : 100, m ? left + '분' : '+', '', '#ff5a5f').replace('class="rn"', 'class="rn ck"');
+      hero = ringHtml(m ? Math.round(100 * (90 - left) / 90) : 100, m ? left + '분' : '+', '', '#ff4a86').replace('class="rn"', 'class="rn ck"');
+      side = matchHtml(t, d.min);
     }
     // Generic hero fields, so a new card needs no new drawing code (all optional, all checked; a bad value draws nothing):
     //   big {v, u}  one large figure at the left      ring {p 0-100, t}  one ring at the left      scene 'goal'|'save'|'card'|'red'|'post'
     //   tw [{k, a, b}]  up to three two-sided bars     zones {v:[numbers], on}  small columns (goal-time blocks)     pips {n, on}  progress boxes
     const fin = v => Number.isFinite(+v);
-    if (!hero && c.big && c.big.v != null && String(c.big.v).length <= 6) hero = '<div class="bn rk"><b class="rl"><i>' + esc(c.big.v) + '</i></b>' + (c.big.u ? '<small>' + esc(String(c.big.u).slice(0, 6)) + '</small>' : '') + '</div>';
-    if (!hero && c.ring && fin(c.ring.p)) hero = ringHtml(+c.ring.p, String(c.ring.t == null ? Math.round(c.ring.p) : c.ring.t).slice(0, 5), '', hex(c.ring.c, '#f6b73c')).replace('class="rn"', 'class="rn ck"');
+    if (!hero && c.big && c.big.v != null && String(c.big.v).length <= 6) hero = '<div class="bn rk"><b>' + odo(c.big.v) + '</b>' + (c.big.u ? '<small>' + esc(String(c.big.u).slice(0, 6)) + '</small>' : '') + '</div>';
+    if (!hero && c.ring && fin(c.ring.p)) hero = ringHtml(+c.ring.p, String(c.ring.t == null ? Math.round(c.ring.p) : c.ring.t).slice(0, 5), '', hex(c.ring.c, '#ff6fa3')).replace('class="rn"', 'class="rn ck"');
     if (!hero && c.scene) hero = c.scene === 'goal' ? '<div class="sc">' + NET + '<span class="fy">' + BALL + '</span></div>' : c.scene === 'save' ? '<div class="sc sv">' + NET + '<span class="gl">' + GLOVE + '</span><span class="sh">' + BALL + '</span></div>' :
       c.scene === 'post' ? '<div class="sc po">' + NET + '<span class="pb">' + BALL + '</span></div>' : c.scene === 'card' || c.scene === 'red' ? '<div class="sc yw' + (c.scene === 'red' ? ' rd' : '') + '"><i class="fp"></i></div>' : '';
-    if (Array.isArray(c.tw)) { const tw = twinBars(c.tw.filter(r => r && fin(r.a) && fin(r.b)).map(r => ({ k: r.k, v: r.a + '–' + r.b })), c1, hex(c.c2, '#8a94a6') === c1 ? '#8a94a6' : hex(c.c2, '#8a94a6')); if (tw) right = tw; }
+    // figures about shots and chances get their bars; every other line of words gets the score and the time line below
+    if (!mid && Array.isArray(c.tw) && (c.k !== 'note' || /슈팅|기대|찬스|공격|골문|밀/.test(head + o.under))) { const L = c.tw.filter(r => r && fin(r.a) && fin(r.b)).slice(0, 3); if (L.length) side = '<div class="lbr sm">' + L.map(r => { const m = Math.max(+r.a, +r.b, .01);
+      return '<div class="' + (+r.a > +r.b ? 'la' : +r.b > +r.a ? 'lb' : '') + '"><b>' + esc(r.a) + '</b><s class="l"><i class="v2g" style="width:' + Math.round(100 * r.a / m) + '%"></i></s><u>' + esc(r.k) + '</u><s><i class="v2g" style="width:' + Math.round(100 * r.b / m) + '%"></i></s><b>' + esc(r.b) + '</b></div>'; }).join('') + '</div>'; }
+    //   path [league places, oldest first]     scale {n, a, b, ka, kb} two places on one line of n     pair [{k, v}] two figures as bars
+    if (Array.isArray(c.path) && c.path.length >= 4 && c.path.every(v => +v > 0)) side = pathHtml(c.path.slice(-46).map(Number));
+    if (c.scale && c.scale.n > 1 && fin(c.scale.a) && fin(c.scale.b)) { const at = v => (100 * (Math.max(1, Math.min(c.scale.n, +v)) - 1) / (c.scale.n - 1)).toFixed(1);
+      side = '<div class="lbhs"><s></s><u class="v2g" style="left:' + Math.min(at(c.scale.a), at(c.scale.b)) + '%;width:' + Math.abs(at(c.scale.a) - at(c.scale.b)).toFixed(1) + '%"></u><i style="left:' + at(c.scale.a) + '%"><b>' + esc(c.scale.a) + '위</b><small>' + esc(c.scale.ka) + '</small></i><i class="on" style="left:' + at(c.scale.b) + '%"><b>' + esc(c.scale.b) + '위</b><small>' + esc(c.scale.kb) + '</small></i></div>'; }
+    if (Array.isArray(c.pair) && c.pair.length === 2 && c.pair.every(v => v && fin(v.v) && +v.v >= 0)) { const mx = Math.max(+c.pair[0].v, +c.pair[1].v, 1); if (!c.ring) hero = '';
+      side = '<div class="lbp">' + c.pair.map((v, i) => '<div' + (i ? ' class="on"' : '') + '><span>' + esc(v.k) + '</span><s><i class="v2g" style="width:' + Math.round(100 * v.v / mx) + '%"></i></s><b>' + odo(v.v) + '</b></div>').join('') + '</div>'; }
     if (c.zones && Array.isArray(c.zones.v) && c.zones.v.length >= 3 && c.zones.v.length <= 9 && c.zones.v.every(fin)) {
-      const mx = Math.max.apply(null, c.zones.v.map(Number).concat([1]));
-      right = '<div class="zn">' + c.zones.v.map((v, i) => '<i' + (i === c.zones.on ? ' class="on"' : '') + '><u class="v2h" style="height:' + Math.round(4 + 34 * Math.max(0, +v) / mx) + 'px"></u></i>').join('') + '</div>';
+      const lo = Array.isArray(c.zones.b) && c.zones.b.length === c.zones.v.length && c.zones.b.every(fin) ? c.zones.b : null, mx = Math.max.apply(null, c.zones.v.concat(lo || []).map(Number).concat([1]));
+      if (lo) side = '<div class="lbz">' + c.zones.v.map((v, i) => '<div' + (i === c.zones.on || Array.isArray(c.zones.on) && c.zones.on.indexOf(i) >= 0 ? ' class="on"' : '') + '><s><i class="v2h" style="height:' + Math.round(2 + 26 * Math.max(0, +v) / mx) + 'px"></i></s><u><i style="height:' + Math.round(2 + 26 * Math.max(0, +lo[i]) / mx) + 'px"></i></u></div>').join('') + '<p><b>득점</b><b>실점</b></p></div>';
+      else
+      side = '<div class="zn">' + c.zones.v.map((v, i) => '<i' + (i === c.zones.on ? ' class="on"' : '') + '><u class="v2h" style="height:' + Math.round(4 + 44 * Math.max(0, +v) / mx) + 'px"></u></i>').join('') + '</div>';
     }
     if (c.pips && c.pips.n >= 2 && c.pips.n <= 12 && c.pips.on >= 0 && c.pips.on <= c.pips.n) { let h = ''; for (let j = 0; j < c.pips.n; j++) h += '<i' + (j < c.pips.on ? ' class="on"' : '') + '></i>'; under = '<small>' + esc(o.under) + '</small><div class="pp">' + h + '</div>'; }
-    if (c.k === 'rank') {   // the second line repeated the headline's place: say the points and the gaps instead
-      const rows = c.rows || [], i = rows.findIndex(r => r && r.on), me = rows[i], n = v => parseInt(v, 10), rk = /(\d+)위/.exec(head);
-      if (me && Number.isFinite(n(me.b)) && rk && String(o.under || '').indexOf(rk[0]) >= 0) { const up = rows[i - 1], dn = rows[i + 1], gap = (r, w) => r && Number.isFinite(n(r.b)) ? w + ' ' + String(r.k || '').split(' ')[0] + '와 ' + Math.abs(n(r.b) - n(me.b)) + '점' : '';
-        under = '<small>' + esc(['승점 ' + n(me.b), gap(up, '위'), gap(dn, '아래')].filter(Boolean).join(' · ')) + '</small>'; }
-    }
-    // nothing to draw at all: the two crests fill the right side, so no card is a line of words in an empty box
-    if (!hero && !right && !bg) right = '<div class="vv">' + crest(t.lu, t.nu, c1) + '<i>vs</i>' + crest(t.lt, t.nt, near(c1, c2) ? '#9aa6bd' : c2) + '</div>';
-    const frame = c.urgent ? ' red' : c.major ? ' gold' : '';
-    return '<div class="cb v2 k-' + esc(String(key).replace(/[^a-z0-9]/gi, '')) + frame + (bg ? ' gr' : '') + '" style="--c1:' + c1 + ';--c2:' + c2 + '">' + bg +
-      '<span class="tb' + (c.urgent ? ' ur' : '') + '">' + esc(mnt(d.min)) + ' · ' + esc(c.tag || '정보') + o.turn[0] + '</span>' + hero +
-      '<div class="tx"><b>' + esc(head) + '</b>' + under + '</div>' + right + o.turn[1] + '</div>';
+    if (!mid && !side && c.rows && c.rows.length && !c.rows.every(r => squash(head).indexOf(squash(r.b)) >= 0)) side = o.side;
+    if (!mid && !side && (!hero || c.k !== 'star')) side = matchHtml(t, d.min);
+    if (!hero && !mid && !side && !face) side = '<div class="lbs">' + crest(t.lu, t.nu, t.c1) + '<em>vs</em>' + crest(t.lt, t.nt, t.c2) + '</div>';
+    const frame = c.urgent || /퇴장/.test(tag) ? ' red' : c.major && (c.k === 'note' || c.k === 'other') && !foe && !/실점/.test(tag) && !bk ? ' gold' : '';
+    return '<div class="cb v2 k-' + esc(String(key).replace(/[^a-z0-9]/gi, '')) + frame + (mid && words ? ' gr' : '') + '" style="--c1:' + c1 + ';--c2:' + theirs + '">' + tbHtml(d.min, (foe && bk ? '상대 ' : '') + tag, turn[0]) +
+      hero + (words ? '<div class="tx' + (String(head).length > (mid ? 8 : side && hero ? 7 : side ? 11 : 16) ? ' w2' : '') + '"><b>' + esc(head) + '</b>' + under + '</div>' : '') + mid + side + (foe ? panel(t.lt, t.nt, t.c2, face) : panel(t.lu, t.nu, t.c1, face)) + '</div>';
   }
   function cardHtml(c, d) {
     const turn = turnHtml(d, c);
+    if (V2() && Array.isArray(c.boot) && c.boot.length) return bootHtml(c, d, turn);
+    if (V2() && c.k !== 'stat' && c.rows && c.rows.length && c.rows.every(r => r && r.a !== '' && r.b !== '' && Number.isFinite(+r.a) && Number.isFinite(+r.b)) && c.k !== 'rank') return cmpHtml(c, d, turn, Object.assign({ c1: hex(c.c1, '#7a2a9a'), c2: hex(c.c2, '#7d3535') }, d.tm));
     if (V2() && c.k === 'duo' && c.a && c.b) return duoHtml(c, d, turn);
     if (V2() && c.k === 'stat' && c.a && c.b && String(c.top || '').indexOf(' / ') > 0) return statHtml(c, d, turn);
     if (c.k === 'duo' && c.a && c.b) return duoHtml(c, d).replace(/<\/div>$/, turn[1] + '</div>');
@@ -391,6 +535,7 @@
       c = Object.assign({}, c, { main: r.k, top: '', sub: pc ? '체력 ' + r.b + (parseInt(r.b, 10) <= 65 ? ' · 많이 지쳤어요' : '') : /경고/.test(r.b || '') ? '경고 1장 · 한 장 더 받으면 퇴장' : String(r.b || '') }); }
     else if (tired && c.top) c = Object.assign({}, c, { main: c.top + ' ' + c.rows.length + '명', top: '', sub: V2() && c.rows.every(r => /^\d{1,3}%$/.test(String(r.b || '').trim())) ? '체력 낮은 순' : '' });
     if (V2() && c.k === 'card' && c.rows && c.rows.length === 1 && String(c.rows[0].k || '').indexOf(String(c.main || '\u0000')) >= 0) c = Object.assign({}, c, { sub: [c.rows[0].b ? c.rows[0].b + ' 경고' : '', c.sub].filter(Boolean).join(' · '), rows: [] });   // one booked player: his name once
+    const list = c.k === 'other' ? c.rows : null;
     if (V2() && c.k === 'other' && c.rows) { const flat = x => String(x || '').replace(/\s+/g, ''), rows = c.rows.filter(r => flat([r.a, r.k, r.b].join('')) !== flat(c.main)); c = Object.assign({}, c, { rows: rows }); }   // 선수 상태 (board-order-v1) comes with its own headline
     const c1 = hex(c.c1, '#35557d'), pair = c.a && c.b ? '  ' + c.a + ' – ' + c.b : '';
     let top = String(c.top || '').split('·').map(s => s.trim()).filter(s => s && s !== c.tag && String(c.main || '').indexOf(s) !== 0).join(' · ');
@@ -411,7 +556,7 @@
     if (!side) side = (c.rows || []).length ? '<div class="rw">' + c.rows.slice(0, 3).map(r => '<div' + (r.on ? ' class="on"' : '') + '><span>' + esc([r.a, r.k].filter(Boolean).join(' ')) + '</span><span>' + esc(r.b) + '</span></div>').join('') + '</div>' : '';
     const face = c.k === 'star' ? '<div class="fc">' + (/^\/img\/face\/\d+$/.test(c.face || '') ? '<i style="background-image:url(' + c.face + ')"></i>' : esc(String(c.main || '?').slice(0, 1))) + '</div>' : '';
     const big = c.k === 'note' || c.major || c.urgent;
-    if (V2()) return v2(c, d, { head: head, under: c.k === 'rank' && side.indexOf('class="ld"') >= 0 ? top : under, pp: pp, side: side, turn: turn, c1: c1, big: big });
+    if (V2()) return v2(c, d, { head: head, under: c.k === 'rank' && side.indexOf('class="ld"') >= 0 ? top : under, pp: pp, side: side, turn: turn, c1: c1, big: big, list: list });
     return '<div class="cb' + (big ? ' big' : '') + (c.urgent ? ' ur' : '') + '" style="--c1:' + (c.urgent ? '#c0392b' : c1) + '">' + face +
       '<div class="tx"><span class="chip' + (c.urgent ? ' ur' : '') + '">' + esc(mnt(d.min)) + ' · ' + esc(c.tag || '정보') + '</span>' + turn[0] +
       '<b>' + esc(head) + '</b>' + (pp || '<small>' + esc(c.k === 'rank' && side.indexOf('class="ld"') >= 0 ? top : under) + '</small>') + '</div>' + side + turn[1] + '</div>';
@@ -467,7 +612,7 @@
     const dots = pg.length > 1 ? '<span class="pd">' + pg.map((x, n) => '<i' + (n === at ? ' class="on"' : '') + '></i>').join('') + '</span>' : '';
     let side = '';
     if (pl && pl.n && pg[at].indexOf(pl.n) >= 0) side = '<div class="pf">' + (pl.id ? '<i style="background-image:url(/img/face/' + esc(pl.id) + ')"></i>' : '') +
-      '<s>' + esc(pl.n.slice(0, 1)) + '</s>' + (c.cat === 'fit' && pl.cond ? '<u>' + pl.cond + '%</u>' : '') + '</div>';
+      '<s>' + MAN + '</s>' + (c.cat === 'fit' && pl.cond ? '<u>' + pl.cond + '%</u>' : '') + '</div>';
     else if (pct && +pct[1] <= 100 && !c.todo) side = '<div class="rg" style="--v:' + (+pct[1]) + '"><i>' + (+pct[1]) + '%</i></div>';
     capKey = key;
     const todo = !c.urgent && typeof c.todo === 'string' && c.todo.length <= 22 ? c.todo : '';
@@ -534,7 +679,9 @@
       // Each piece in its own box: the board at the top, the 비서 line alone (or under the board), the scorer card under FM's scoreboard.
       const joined = get(CAPW) === 'board', lk = look();
       put(document.getElementById('ovCapS'), say && (!joined || !card) ? capAlone(say, card) : '', 'stp');
-      put(document.getElementById('ovScorer'), guest ? '<div class="cx">' + guest.replace(/#ovBoard/g, '#ovScorer') + '</div>' : '', 'stp ' + lk);
+      // lab-card-v1: the stage draws the B card; a coin-shop case or entrance worn on the scorer card keeps the card it was made for
+      const wear = (document.getElementById('stRoot') || {}).dataset || {}, own = goal && lk === 'w1' && typeof fj.st === 'string' && fj.st && !wear.fjc && !wear.goal ? fj.st : '';
+      put(document.getElementById('ovScorer'), own ? '<div class="cx">' + own + '</div>' : guest ? '<div class="cx">' + guest.replace(/#ovBoard/g, '#ovScorer') + '</div>' : '', 'stp ' + lk);
       const top = (card ? cardHtml(card, live) : '') + (say && joined && card ? capHtml(say) : '');
       if (!top) { if (box) { box.remove(); box = null; shown = ''; } }
       else {
@@ -545,7 +692,7 @@
         if (cid !== goId) { goId = cid; goTill = cid && get('yagobi.stage.anim') !== 'off' ? now + 950 : 0; shown = ''; }
         const going = now < goTill, tc = lk + (card ? ' brd' : '') + (say && joined && card ? ' cap' : '') + (going ? ' go' : '');
         if (box.className !== tc) box.className = tc;
-        if (top !== shown && (!going || !shown)) box.innerHTML = shown = top;
+        if (top !== shown && (!going || !shown)) box.innerHTML = shown = top; fitHead(box);
       }
       if (Y.mods.ovstage) Y.mods.ovstage.fit();
       timer = setTimeout(refresh, 1000);

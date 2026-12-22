@@ -57,6 +57,23 @@ namespace SeasonReview
             return sb.ToString();
         }
 
+        // apart-colour-v1 (jacob 12-22 photo, Leyton Orient at Arsenal: both red, so the xG and shot bars could not be told apart).
+        internal static bool NearColour(string a, string b)
+        {
+            if (a == null || b == null || a.Length != 7 || b.Length != 7) return false;
+            int x = Convert.ToInt32(a.Substring(1), 16), y = Convert.ToInt32(b.Substring(1), 16);
+            int r1 = x >> 16, r2 = y >> 16, dr = r1 - r2, dg = ((x >> 8) & 255) - ((y >> 8) & 255), db = (x & 255) - (y & 255);
+            float mean = (r1 + r2) / 2f;   // "redmean": close to how far apart two colours look, 0..765
+            return Math.Sqrt((2 + mean / 256) * dr * dr + 4 * dg * dg + (2 + (255 - mean) / 256) * db * db) < 150;
+        }
+
+        internal static string ApartColour(string ours, string theirs, params string[] others)
+        {
+            if (!NearColour(ours, theirs)) return theirs;
+            foreach (var c in others) if (c != null && !NearColour(ours, c)) return c;
+            return NearColour(ours, "#aab4c6") ? "#3f4a63" : "#aab4c6";
+        }
+
         internal sealed class Detail
         {
             internal DateTime TickSeen, ConditionSeen, RatingSeen;
@@ -956,6 +973,9 @@ namespace SeasonReview
                     det.AwayPrimary = f.Get("AwayTeam.PrimaryColour"); det.AwaySecondary = f.Get("AwayTeam.SecondaryColour");
                     det.hcol = HexColour(det.HomePrimary); det.acol = HexColour(det.AwayPrimary);
                     det.HomeKit = f.Get("MatchHomeKitColour"); det.AwayKit = f.Get("MatchAwayKitColour");
+                    // Our own colour never moves. A rival in the same colour is drawn in its shirt or second colour.
+                    if (det.mineHome) det.acol = ApartColour(det.hcol, det.acol, HexColour(det.AwayKit), HexColour(det.AwaySecondary));
+                    else det.hcol = ApartColour(det.acol, det.hcol, HexColour(det.HomeKit), HexColour(det.HomeSecondary));
                 }
                 XiOf(det, f);
                 return det;
