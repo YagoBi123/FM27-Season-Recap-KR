@@ -165,7 +165,7 @@
       '@container (max-width:520px){#stBoard #ovBoard .lbm{width:150px}#stBoard #ovBoard .lbc .lbr s{display:none}#stBoard #ovBoard .lbc .lbr>div{justify-content:center}#stBoard #ovBoard .p3 b{font-size:15px;white-space:nowrap}#stBoard #ovBoard .p3.sf b{font-size:13px}#stBoard #ovBoard .p3 span{font-size:12px}#stBoard #ovBoard .lbs b{font-size:28px}#stBoard #ovBoard .lbr.sm{flex-basis:170px}#stBoard #ovBoard .lbd,#stBoard #ovBoard .lbn>.p3,#stBoard #ovBoard .v2 .kp div:nth-child(n+2){display:none}}',
       // the 비서 line joined under the board
       '#stBoard #ovBoard.w1 .cc{border-radius:0 0 8px 8px;border-top:0;box-shadow:none;background:#1c0b2d}#stBoard #ovBoard.w1.brd .cc{margin-top:0}',
-      '@container (max-width:520px){#stBoard #ovBoard.w1 .pn{width:96px;clip-path:polygon(24px 0,100% 0,100% 100%,0 100%)}#stBoard #ovBoard .pn .cr{right:14px;top:28px;width:48px;height:48px}#stBoard #ovBoard .pn .ph{width:88px}#stBoard #ovBoard .v2{padding-right:104px}#stBoard #ovBoard .vn b{font-size:30px}#stBoard #ovBoard .vn small{max-width:64px}#stBoard #ovBoard .br>span{width:84px}#stBoard #ovBoard .p3>.fc,#stBoard #ovBoard .v2:not(.k-other) .lt:not(.gt),#stBoard #ovBoard .k-way .tx,#stBoard #ovBoard .k-other .tx{display:none}#stBoard #ovBoard .v2 .tx>b{font-size:17px;line-height:21px;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}}',
+      '@container (max-width:520px){#stBoard #ovBoard.w1 .pn{width:96px;clip-path:polygon(24px 0,100% 0,100% 100%,0 100%)}#stBoard #ovBoard .pn .cr{right:14px;top:28px;width:48px;height:48px}#stBoard #ovBoard .pn .ph{width:88px}#stBoard #ovBoard .v2{padding-right:104px}#stBoard #ovBoard .vn b{font-size:30px}#stBoard #ovBoard .vn small{max-width:64px}#stBoard #ovBoard .br>span{width:84px}#stBoard #ovBoard .p3>.fc,#stBoard #ovBoard .v2:not(.k-other) .lt:not(.gt):not(.so),#stBoard #ovBoard .k-way .tx,#stBoard #ovBoard .k-other .tx{display:none}#stBoard #ovBoard .v2 .tx>b{font-size:17px;line-height:21px;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}#stBoard #ovBoard .k-flow .tx small{white-space:normal}}',
       '#stBoard #ovBoard .rns{display:flex;gap:14px;flex:none}#stBoard #ovBoard .rn{display:flex;align-items:center;gap:7px;flex:none;font-size:12.5px;font-weight:700}#stBoard #ovBoard .rn span{max-width:74px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}',
       '#stBoard #ovBoard .rn>i{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--rc) calc(var(--v)*1%),rgba(255,255,255,.12) 0)}#stBoard #ovBoard .rn>i b{width:33px;height:33px;border-radius:50%;background:#0d1018;display:grid;place-items:center;font-size:13px;font-weight:800;font-style:normal}',
       '#stBoard #ovBoard .ycs{flex:none;width:12px;height:17px;border-radius:2.5px;background:#facc15}#stBoard #ovBoard .rn span{max-width:110px}',
@@ -371,14 +371,16 @@
   // the flow of the match: five-minute columns, ours up and theirs down, on a minute scale, with the goals where they fell; while the match
   // is young, one ball for each shot instead
   function flowHtml(c, t, min) {
-    const n = Math.max(1, parseInt(min, 10) || 0), top = Math.max(15, Math.ceil(n / 15) * 15), sh = Array.isArray(t.sh) ? t.sh.filter(s => s && Number.isFinite(+s[0])) : [];
+    const bn = c.k === 'race' ? 0 : (c.bars || []).length, n = Math.max(1, parseInt(min, 10) || 0), from = bn >= 18 ? Math.max(0, Math.ceil(n / 5) - bn) : 0, top = Math.max(15, Math.ceil(Math.max(n, (from + bn) * 5) / 15) * 15), sh = Array.isArray(t.sh) ? t.sh.filter(s => s && Number.isFinite(+s[0])) : [];
     const b = (c.bars || []).map(v => Math.max(-100, Math.min(100, +v || 0))), step = c.k === 'race' ? top / Math.max(1, b.length) : 5, balls = n <= 25 && sh.length > 0, seen = {};
     let h = '';
     if (balls) h = sh.slice(-14).map(s => { const k = s[0] + '|' + s[1], j = seen[k] = (seen[k] || 0) + 1; return '<i class="lbb ' + (s[1] ? 'a' : 'b') + '" style="left:' + (100 * Math.min(top, s[0]) / top).toFixed(1) + '%;--j:' + (j - 1) + '"></i>'; }).join('');
     else if (!b.some(v => Math.abs(v) >= 8)) return '';
-    else h = b.map((v, i) => Math.abs(v) < 2 ? '' : '<s class="' + (v > 0 ? 'a' : 'b') + '" style="left:' + (100 * i * step / top).toFixed(2) + '%;width:' + (100 * step / top * .82).toFixed(2) + '%;height:' + Math.round(4 + 22 * Math.abs(v) / 100) + 'px"></s>').join('');
+    else h = b.map((v, i) => Math.abs(v) < 2 ? '' : '<s class="' + (v > 0 ? 'a' : 'b') + '" style="left:' + (100 * (from + i) * step / top).toFixed(2) + '%;width:' + (100 * step / top * .82).toFixed(2) + '%;height:' + Math.round(4 + 22 * Math.abs(v) / 100) + 'px"></s>').join('');
     const goals = (t.ev || []).filter(e => e && e.k === 'g').slice(-7).map(e => '<em class="' + (e.o ? 'a' : 'b') + '" style="left:' + (100 * Math.min(top, e.t) / top).toFixed(1) + '%">' + (e.o && okFace(e.f) ? '<i style="background-image:url(' + e.f + ')"></i>' : BALL) + '</em>').join('');
-    let ticks = ''; const every = top > 60 ? 30 : 15; for (let m = 0; m <= top; m += every) ticks += '<b style="left:' + (100 * m / top).toFixed(1) + '%">' + m + '</b>';
+    let ticks = ''; const every = top > 60 ? 30 : 15, at = [];   // flow-end-v1 (QA 12-22): the scale always names its own end, so no column stands past the last figure
+    for (let m = 0; top - m > top * .17; m += every) at.push(m);
+    for (const m of at.concat(top)) ticks += '<b style="left:' + (100 * m / top).toFixed(1) + '%">' + m + '</b>';
     return '<div class="lbg">' + crest(t.lu, t.nu, t.c1) + crest(t.lt, t.nt, t.c2) + '<div>' + h + goals + ticks + '</div></div>';
   }
   // the league places of the season as one line, first place at the top; the best, the worst and today's place carry their number
@@ -463,10 +465,10 @@
       const m = /(\d+)위/.exec(String(c.main || '')), rows = c.rows || [], me = rows.findIndex(r => r && r.on), at = me < 0 ? rows : rows.slice(Math.max(0, Math.min(me - 1, rows.length - 3)), Math.max(0, Math.min(me - 1, rows.length - 3)) + 3);
       if (m) { hero = '<div class="bn rk"><b>' + odo(m[1], 'rank') + '</b><small>위</small></div>'; }
       if (at.length) { words = false; mid = '<div class="lt">' + at.map(r => '<div' + (r.on ? ' class="on"' : '') + '><i>' + esc(num(r.a) || '') + '</i>' + crest(r.logo, r.k, r.c) + '<span>' + esc(r.k) + '</span>' + (r.live ? '<em>' + esc(r.live) + '</em>' : '') + '<b>' + esc(num(r.b) || r.b || '') + '</b></div>').join('') + '</div>'; }
-      side = o.side;
+      side = o.side; if (mid && side.indexOf('class="rw"') >= 0) { side = ''; mid = mid.replace('class="lt"', 'class="lt so"'); }   // rank-once-v1 (QA 12-22): the table is drawn once, the right side keeps only a different value
     } else if (c.bars && (c.k === 'flow' || c.k === 'half' || c.k === 'race')) {
       const m = /([\d.]+)\s*–\s*([\d.]+)\s*$/.exec(head), parts = String(o.under || '').split('·').map(s => s.trim()).filter(Boolean), span = parts.find(s => /최근/.test(s)) || '';
-      if (m) { under = '<small>' + esc((span ? span + ' ' : '') + head.replace(m[0], '').trim() + ' ' + m[1] + ' 대 ' + m[2]) + '</small>'; head = parts.find(s => s !== span) || (+m[1] > +m[2] ? '우리 쪽 흐름' : +m[1] < +m[2] ? '상대 쪽 흐름' : '팽팽한 흐름'); }
+      if (m) { under = '<small>' + esc((span ? span + ' ' : '') + head.replace(m[0], '').trim() + ' ' + m[1] + '\u00a0대\u00a0' + m[2]) + '</small>'; head = parts.find(s => s !== span) || (+m[1] > +m[2] ? '우리 쪽 흐름' : +m[1] < +m[2] ? '상대 쪽 흐름' : '팽팽한 흐름'); }
       mid = flowHtml(c, t, n);
     } else if (c.k === 'other' && (o.list || []).length) {
       words = false; hero = '<div class="lbh"><b>다른 경기장</b><small>' + esc(o.under.replace(/^다른 경기장( · )?/, '')) + '</small></div>';
