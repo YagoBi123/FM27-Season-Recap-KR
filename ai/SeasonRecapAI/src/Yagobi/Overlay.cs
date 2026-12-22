@@ -327,7 +327,12 @@ namespace Yagobi
                 var fg = GetForegroundWindow(); if (fg == IntPtr.Zero) return true;
                 GetWindowThreadProcessId(fg, out uint pid);
                 if (pid == SelfId) return true;
-                if (MainForm.IsStealer(fg)) return true; // v5.18.7: a Steam toast or game overlay in front of FM still counts as the game
+                // st-front-v2 (PC 12-23, Steam library open over the right half of FM: 정보판 · 비서 · 채팅 drew on top of it): a Steam window
+                // under 60% of the screen counts as a toast for the 3D switch, so a half-screen Steam client was "still the game" here.
+                // A Steam window of real size (480x360 and up) is an app the user opened: it goes through the cover rule below.
+                bool steamApp = false;
+                try { steamApp = string.Equals(ProcCache.Name(pid), "steamwebhelper", StringComparison.OrdinalIgnoreCase) && IsWindowVisible(fg) && GetWindowRect(fg, out RECT sr) && sr.Right - sr.Left >= 480 && sr.Bottom - sr.Top >= 360; } catch (Exception) { }
+                if (!steamApp && MainForm.IsStealer(fg)) return true; // v5.18.7: a Steam toast or game overlay in front of FM still counts as the game
                 // proc-cache-v1: the name by id, remembered 3 s (Process.GetProcessById listed every process on each 40 ms tick)
                 string n = ProcCache.Name(pid); if (n == null) return true;   // as before: when Windows will not say, the panels stay
                 if (ProcCache.IsFmName(n)) return true;

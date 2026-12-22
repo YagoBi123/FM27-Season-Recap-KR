@@ -1707,7 +1707,7 @@
         var ups = T.filter(function (r) { return r.zone === 'champion' || r.zone === 'up' || r.zone === 'promotion'; }).length, downs = T.filter(function (r) { return r.zone === 'down' || r.zone === 'relegation'; }).length;
         var goal = [[1,'우승']].concat(T.some(function (r) { return r.zone === 'up' || r.zone === 'promotion'; }) && ups > 1 ? [[ups,'승격']] : [], downs ? [[T.length - downs,'잔류']] : [])
           .map(function (g) { return { w:g[1], need:reach[g[0] - 1] + 1 - mine2 }; }).find(function (g) { return g.need <= Math.min(9, 3 * left); });
-        if (goal && (goal.need > 0 || goal.w !== '잔류' || num(me.pos) > T.length / 2)) star('clinch', '남은 승점', goal.need > 0 ? goal.w + ' 확정까지 승점 ' + goal.need : '이대로면 ' + goal.w + ' 확정', us > th ? '지금 이기는 승점까지 더해서' : '지금 비기는 승점까지 더해서',
+        if (goal && goal.need + (us > th ? 3 : 1) > 0 && (goal.need > 0 || goal.w !== '잔류' || num(me.pos) > T.length / 2)) star('clinch', '남은 승점', goal.need > 0 ? goal.w + ' 확정까지 승점 ' + goal.need : '이대로면 ' + goal.w + ' 확정', us > th ? '지금 이기는 승점까지 더해서' : '지금 비기는 승점까지 더해서',
           [{ v:String(mine2), k:'승점', hi:true }, { v:String(left), k:'남은 경기' }], null, { ring:{ p:Math.round(100 * mine2 / Math.max(1, mine2 + Math.max(0, goal.need))), t:String(mine2) } });
       }
     }
