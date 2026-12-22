@@ -678,15 +678,31 @@
     if (!(window.chrome && window.chrome.webview)) return false;
     if (WH.fail) return false;
     try {
-      if (!WH.seen && boardValue !== '' && localStorage.getItem('yagobi.stage.where') !== 'chat') {
-        var at = +localStorage.getItem('yagobi.stage.at');
+      // per-piece-v2: the stage may hold only the 비서 line or only the scorer card, and those leases come and go. So the watchdog
+      // counts the seconds in which something was due to be drawn (a board lease, a live line, a live card), not wall time:
+      // 30 such seconds with nothing drawn fail the web look; a run where nothing was due never fails.
+      if (!WH.seen && localStorage.getItem('yagobi.stage.where') !== 'chat') {
+        var due = boardValue !== '' || stageDue('yagobi.capchat.v1', now) || stageDue('yagobi.fjchat.v1', now);
+        var at = +localStorage.getItem('yagobi.stage.at'), gap = WH.last ? Math.min(3000, Math.max(0, now - WH.last)) : 0;
+        WH.last = now;
         // web-host-v2: alive is not enough, the stage page must have drawn a piece ('N box · show', st-seen-v1)
         if (at > now - 8000 && at <= now + 2000 && /^[1-9]\d* box · show/.test(localStorage.getItem('yagobi.stage.dbg') || '')) WH.seen = true;
-        else if (!WH.since) WH.since = now;
-        else if (now - WH.since > 30000) { WH.fail = true; return false; }
-      } else if (boardValue === '') WH.since = 0;
+        else if (due && (WH.since += gap) > 30000) { WH.fail = true; return false; }
+      }
     } catch (_) {}
     return true;
+  }
+  function stageDue(key, now) {
+    try { var v = JSON.parse(localStorage.getItem(key) || 'null'); return !!(v && Number.isFinite(v.until) && v.until > now && v.until <= now + 15000); } catch (_) { return false; }
+  }
+  // per-piece-v2: the stage window must be up before a goal (the scorer lease lives ~10 s), so the main page asks for it from the
+  // words, not from the board lease: this flag is fresh while any web piece is switched on in a live match. app.js reads it.
+  function stageWant(m, now) {
+    var want = !!(m && S.on && (hasWord('boardchat') || hasWord('capchat') || hasWord('scorerchat')));
+    try {
+      if (!want) { if (S.stWant) { S.stWant = 0; localStorage.removeItem('yagobi.stage.want'); } }
+      else if (now - (S.stWant || 0) > 3000) { S.stWant = now; localStorage.setItem('yagobi.stage.want', String(now)); }
+    } catch (_) {}
   }
   function relayBoardChat(m, now) {
     var deck = m && S.on && hasWord('boardchat') && PN.deck;
@@ -1280,6 +1296,7 @@
     collectMatchCards(d, now, items);
     collectNotices(d, now, items);
     if (!hasWord('capchat')) collectCaption(d, now, items);
+    stageWant(m, now);
     if (m && boardWord()) {
       collectStrip(d, m, now, items);
       collectNotes(d, now, items);

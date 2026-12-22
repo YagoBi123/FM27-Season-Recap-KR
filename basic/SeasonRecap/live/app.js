@@ -22659,7 +22659,7 @@
     var ckw = ovckIs('ck') && m && m.live && !m.done ? 'ovck:on:' + ovckPlace() : 'ovck:off';
     if (ckw !== state.ckHost || (ckw !== 'ovck:off' && Date.now() - (state.ckHostAt || 0) > 15000)) { state.ckHost = ckw; state.ckHostAt = Date.now(); hostMessage(ckw); }
     // ov-stage-v1: the stage window is wanted while the web 정보판 is on (mod-infm.js keeps yagobi.boardchat.v1 only then) and its place is not the chat window
-    var stw = 'ovst:off'; try { if (m && m.live && !m.done && localStorage.getItem('yagobi.boardchat.v1') && localStorage.getItem('yagobi.stage.where') !== 'chat') stw = 'ovst:on'; } catch (e) { }
+    var stw = 'ovst:off'; try { if (m && m.live && !m.done && (localStorage.getItem('yagobi.boardchat.v1') || Date.now() - (+localStorage.getItem('yagobi.stage.want') || 0) < 10000) && localStorage.getItem('yagobi.stage.where') !== 'chat') stw = 'ovst:on'; } catch (e) { }   // per-piece-v2: any web piece switched on (mod-infm stageWant), not only a board lease
     // st-keep-v1 (PC 12-22: 창 켬/끔 every few seconds): the board lease drops out for a moment (an FM card opens, a spoiler hold) and came
     // straight back; closing and reopening the window each time cost a second and restarted its page. With the match still live and the
     // place unchanged, the window stays for 20 s without a lease (it shows nothing meanwhile: no lease = no box = no outline).

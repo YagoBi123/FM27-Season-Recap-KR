@@ -310,10 +310,13 @@
     const live = deck && deck.mid === mid && Number.isFinite(deck.at) && now - deck.at < STALE && deck.at <= now + 2000 ? deck : null;
     // st-diag-v1: why the board is or is not drawn, for the stage's one log line
     why = !deck ? 'lease none' : deck.mid !== mid ? 'lease other match' : !live ? 'lease old ' + Math.round((now - deck.at) / 1000) + 's' : 'lease ok ' + (deck.cards || []).length + ' cards';
-    const say = live && cap && cap.mid === mid && typeof cap.text === 'string' && cap.text.trim() &&
+    // per-piece-v2 (jacob 12-22 '하나하나 fm안 - 웹 정할수있게'): in the stage window the 비서 line and the scorer card are drawn
+    // with no board lease too (the board may be the FM one). In the chat window the line still needs the board, as before.
+    const say = (live || ST) && cap && cap.mid === mid && typeof cap.text === 'string' && cap.text.trim() &&
       Number.isFinite(cap.until) && cap.until > now && cap.until <= now + 2300 ? cap : null;
-    Y.mods.chatboard.ownsCap = !!live;
-    if (!ST && live && stageUp(now)) { clear(); timer = setTimeout(refresh, 1000); return; }   // the stage window shows it all
+    const up = !ST && stageUp(now);
+    Y.mods.chatboard.ownsCap = !!live || up;   // with the stage up, its window shows the line: the chat's own caption stands down
+    if (up) { clear(); timer = setTimeout(refresh, 1000); return; }   // the stage window shows it all
     if (ST && get(WHERE) === 'chat') return clear();
     const card = live && pick(live, now);
     // sce3-glass-v1: the goal-scorer card (S1/S2) arrives as its own lease with an end time (mod-infm.js relayScorerChat).
@@ -324,13 +327,13 @@
     if (ST) {
       // Each piece in its own box: the board at the top, the 비서 line alone (or under the board), the scorer card under FM's scoreboard.
       const joined = get(CAPW) === 'board', lk = look();
-      put(document.getElementById('ovCapS'), say && !joined ? capAlone(say, card) : '', 'stp');
+      put(document.getElementById('ovCapS'), say && (!joined || !card) ? capAlone(say, card) : '', 'stp');
       put(document.getElementById('ovScorer'), guest ? '<div class="cx">' + guest.replace(/#ovBoard/g, '#ovScorer') + '</div>' : '', 'stp ' + lk);
-      const top = (card ? cardHtml(card, live) : '') + (say && joined ? capHtml(say) : '');
+      const top = (card ? cardHtml(card, live) : '') + (say && joined && card ? capHtml(say) : '');
       if (!top) { if (box) { box.remove(); box = null; shown = ''; } }
       else {
         if (!box || box.parentNode !== host.parentNode) { if (box) box.remove(); box = document.createElement('div'); box.id = 'ovBoard'; shown = ''; host.parentNode.insertBefore(box, host); }
-        const tc = lk + (card ? ' brd' : '') + (say && joined ? ' cap' : '');
+        const tc = lk + (card ? ' brd' : '') + (say && joined && card ? ' cap' : '');
         if (box.className !== tc) box.className = tc;
         if (top !== shown) box.innerHTML = shown = top;
       }

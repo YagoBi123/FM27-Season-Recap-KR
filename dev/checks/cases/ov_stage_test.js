@@ -16,7 +16,12 @@ for (const tree of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   assert.equal((pg.match(/OvNew\(_home \+ "\?overlay=1&st=1"\)/g)||[]).length,1);
   assert.match(ms,/OvOpen\(_stage\)/);
   // page: asked for only with the web board on and not placed in the chat window; the stage page never runs the chat window's tick
-  assert.match(app,/localStorage\.getItem\('yagobi\.boardchat\.v1'\) && localStorage\.getItem\('yagobi\.stage\.where'\) !== 'chat'\) stw = 'ovst:on'/);
+  // per-piece-v2: the window is asked for by a board lease OR the fresh 'stage wanted' flag (any web piece on), and the stage draws the line and the scorer card with no board
+  assert.ok(app.includes("(localStorage.getItem('yagobi.boardchat.v1') || Date.now() - (+localStorage.getItem('yagobi.stage.want') || 0) < 10000) && localStorage.getItem('yagobi.stage.where') !== 'chat') stw = 'ovst:on'"));
+  { const im = rd('live/mod-infm.js');
+    assert.ok(im.includes("hasWord('boardchat') || hasWord('capchat') || hasWord('scorerchat')")); assert.ok(im.includes("    stageWant(m, now);\n    if (m && boardWord()) {"));
+    assert.ok(im.includes("else if (due && (WH.since += gap) > 30000) { WH.fail = true; return false; }")); }
+  assert.ok(cb.includes("const say = (live || ST) && cap && cap.mid === mid &&")); assert.ok(cb.includes("Y.mods.chatboard.ownsCap = !!live || up;"));
   assert.match(app,/if \(isST\) \{ var SG = YG\.mods && YG\.mods\.ovstage;/);
   assert.ok(app.indexOf('if (isST) {')<app.indexOf('if (isCK) return ckTick(d);'));
   // st-lean-v1: the stage never loads the fan chat family
@@ -35,7 +40,7 @@ for (const tree of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   // pieces + messages
   for (const id of ['stBoard','ovCapS','ovScorer']) assert.ok(st.includes('id="'+id+'"'),id);
   for (const m of ["'ov:shape:'","'ov:hot:'","'ov:hide'","'ov:show:800x600'"]) assert.ok(st.includes(m),m);
-  assert.match(cb,/if \(!ST && live && stageUp\(now\)\) \{ clear\(\);/);
+  assert.match(cb,/if \(up\) \{ clear\(\);/);
   assert.match(ck,/data-ovkmode/); assert.match(ck,/board: \{ web: true \}, scorer: \{ web: true \}, where: .board./); assert.match(ck,/yagobi\.stage\.pos/);
 }
 console.log('PASS ov_stage · one window · empty without boxes · ask rule · pieces · settings rows');
