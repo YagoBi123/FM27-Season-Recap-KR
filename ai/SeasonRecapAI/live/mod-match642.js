@@ -310,6 +310,9 @@
           const above=rivals.filter(t=>t.max-3*Math.max(0,wins-t.other)-2*Math.max(0,draws-Math.max(0,t.other-wins))>=me.points+pts);
           if (above.length<k) return pair(note(name)+b(pts?'+'+pts+'점':'확정',pts?'gold':'mint'));
         }
+        // race-out-v1 (PC 12-23 버밍엄: 13th on 57 with one match left, 2nd on 85, read '다른 결과에 달림'): points are never lost,
+        // so when k clubs already hold more than our best possible total the place is out of reach. Level on points stays open (goal difference).
+        if (table.filter(t=>!t.mine && t.points>me.points+left*3).length>=k) return pair(note(name)+b('불가능'));
         return pair(note(name)+b('다른 결과에 달림','gold'));
       };
       const promotion=table.filter(t=>t.zone==='up').map(t=>t.pos);
