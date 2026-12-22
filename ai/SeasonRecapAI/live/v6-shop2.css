@@ -7,6 +7,7 @@
   background-image:linear-gradient(110deg,var(--s2a-color),#171a20 76%);
 }
 .s2a-art > svg { position:absolute; inset:0; display:block; width:100%; height:100%; overflow:hidden; }
+.s2a-art > .s2a-gx { position:absolute; inset:0; display:block; width:100%; height:100%; }
 .s2a-art svg text { font-family:inherit; text-transform:none; letter-spacing:normal; text-shadow:none; }
 .s2a-art .s2a-face { filter:drop-shadow(0 6px 10px #080c143b); }
 .s2a-art .s2a-pins { filter:drop-shadow(0 4px 2px #090b0f99); }

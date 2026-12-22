@@ -3405,8 +3405,10 @@
   // style-sets: a purchased bundle is one receipt. Its six wearable rights are derived, never
   // six extra receipts. Six separate purchases also unlock the bundle without a seventh charge.
   var YS_PARTS = ['ovfjc', 'ovpp', 'ovtop', 'ovgoal', 'cap', 'ovother'];
-  var YS_PRICES = { bcast: [9000, 2000], sprint: [3400, 750], folio: [3400, 750], orbit: [9000, 2000] };
-  function ysItem(c, id) { return /^(bcast|sprint|folio|orbit)$/.test(id) && (c === 'ovset' || YS_PARTS.indexOf(c) >= 0); }
+  var YS_PRICES = { bcast: [9000, 2000], sprint: [3400, 750], folio: [3400, 750], orbit: [9000, 2000],
+    // ovt-v1 (jacob 12-22 23:22 KST: all five, set 9,000 Y): [set, piece, GOAL plate where it has a price of its own]
+    manga: [9000, 2000], arcade: [9000, 2000], depart: [9000, 2000, 2500], najeon: [9000, 2000, 4900], jersey: [9000, 2000, 2500] };
+  function ysItem(c, id) { return /^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey)$/.test(id) && (c === 'ovset' || YS_PARTS.indexOf(c) >= 0); }
   function ysComplete(s, id) { return YS_PARTS.every(function (c) { return !!s.own[c + '.' + id]; }); }
   function ysPaid(s, k) {
     var p = s.own[k] && s.paid && s.paid[k];
@@ -4998,6 +5000,11 @@
       "bcast":{"bg":"#0A0A0C","head":"#111114","cell":"#18181D","line":"#24242A","text":"#F4F5F7","dim":"#C9CCD3","muted":"#8B8F99","accent":"#F2B134","assist":"#9ACDFF","warn":"#FF8069","radius":"0px"},
       "sprint":{"bg":"#101419","head":"#171F27","cell":"#1E2831","line":"#34404B","text":"#F6F9FA","dim":"#C0CBD4","muted":"#94A6B4","accent":"#DEFF48","assist":"#75CCFF","warn":"#FF8069","radius":"2px"},
       "folio":{"bg":"#F8FBFF","head":"#EFF4FB","cell":"#E6EEF7","line":"#BDCDDF","text":"#111E33","dim":"#354963","muted":"#50627A","accent":"#143F87","assist":"#006A65","warn":"#AA2331","radius":"4px"},
+      "manga":{"bg":"#FFFFFF","head":"#FFD400","cell":"#FFD400","line":"#111111","text":"#111111","dim":"#444444","muted":"#444444","accent":"#111111","assist":"#111111","warn":"#111111","radius":"0px"},
+      "arcade":{"bg":"#0C0B2E","head":"#2A2890","cell":"#2A2890","line":"#5A59D8","text":"#FFFFFF","dim":"#C9CBFF","muted":"#C9CBFF","accent":"#FFE24A","assist":"#2EE6FF","warn":"#FF8DBB","radius":"0px"},
+      "depart":{"bg":"#15171A","head":"#FFC61A","cell":"#34383F","line":"#5A6069","text":"#FFFFFF","dim":"#C9CED6","muted":"#C9CED6","accent":"#FFC61A","assist":"#FFFFFF","warn":"#FFC61A","radius":"4px"},
+      "najeon":{"bg":"#1A0B0C","head":"#0F3A3D","cell":"#24100E","line":"#B88F45","text":"#F8EFDC","dim":"#E6D8BD","muted":"#E6D8BD","accent":"#E9CF8C","assist":"#8FE8D4","warn":"#E9CF8C","radius":"3px"},
+      "jersey":{"bg":"#FFF6E4","head":"#FFF6E4","cell":"#ECDFC4","line":"#B08A4A","text":"#2C1015","dim":"#5C4334","muted":"#5C4334","accent":"#2C1015","assist":"#2C1015","warn":"#2C1015","radius":"8px"},
       "orbit":{"bg":"#1B162C","head":"#271F3E","cell":"#31264B","line":"#493A67","text":"#FAF8FF","dim":"#D8D0E7","muted":"#ADA0C9","accent":"#66F0CD","assist":"#C5A7FF","warn":"#FF907C","radius":"14px"}
     };
     var p = ysPalette[id], club = String((Y.state && Y.state.data && Y.state.data.color) || '');
@@ -5013,8 +5020,8 @@
     }
     var h;
     if (c === 'ovset') {
-      var broadcast = id === 'bcast';
-      h = box('54′　GOAL', 'display:block;letter-spacing:1px;padding:3px 6px;font-weight:900;background:' + (broadcast ? club : p.head) + ';color:' + (broadcast ? ink : p.accent))
+      var broadcast = id === 'bcast', onHead = id === 'depart' ? '#15171A' : p.accent;
+      h = box('54′　GOAL', 'display:block;letter-spacing:1px;padding:3px 6px;font-weight:900;background:' + (broadcast ? club : p.head) + ';color:' + (broadcast ? ink : onHead))
         + row('비센테', chip('7.8', p.accent));
     } else if (c === 'ovfjc') {
       var badge = box('9', 'font:900 19px/32px system-ui;text-align:center;width:32px;background:' + club + ';color:' + ink + ';border-radius:' + (id === 'orbit' ? '50%' : p.radius));
@@ -5153,7 +5160,7 @@
   Object.keys(RETIRE).forEach(function (c) { SH_HIDE[c] = 1; });   // shop-retire-v1
   // 📺 중계 세트 (ovset-v1, jacob 12-11): one slot that dresses the whole overlay at once — fan chat, top info window / goal strip and the
   // 비서 pin card — calm at rest, one short move at a goal. The look itself is the overlay thread's ov-sets.css (body.ysk-ovset-<id>).
-  if (!shCat('ovset')) { var gOv = { cat: 'ovset', name: '📺 중계 세트', note: '먹빛 기본 · 방송과 스프린트, 폴리오, 오비트는 6종 세트 또는 단품으로 구매해요. 단품 구매액은 세트 가격에서 빼 드려요.',
+  if (!shCat('ovset')) { var gOv = { cat: 'ovset', name: '📺 중계 세트', note: '먹빛 기본 · 만화 한 컷, 오락실 대전, 출발 안내판, 나전칠기, 유니폼과 방송, 스프린트, 폴리오, 오비트는 6종 세트 또는 단품으로 구매해요. 단품 구매액은 세트 가격에서 빼 드려요.',
       items: [['base', '먹빛', 0, '📺'], ['terrace', '🧣 테라스', 11000, '🧣'], ['paper', '📰 1면 헤드라인', 11000, '📰'], ['day', '⛅ 토요일 3시', 11000, '⛅'], ['night', '🌙 심야 중계석', 34000, '🌙'], ['chalk', '📋 작전판', 34000, '📋'], ['hall', '🏛 명예의 전당', 90000, '🏛'], ['led', '📟 전광판', 90000, '📟']] };
     gOv.items.forEach(function (it) { it[2] = it[2] * 100; }); var iEm = SHOP.indexOf(shCat('emote')); if (iEm >= 0) SHOP.splice(iEm, 0, gOv); else SHOP.push(gOv); }   // 중계 세트 listed first in its group
   // shop-new-v1 (jacob 12-11 "추가 상품들 넣고"): four new kinds, each changes a screen you look at every week. Prices in Y코인 as shown (×1000 raw).
@@ -5321,22 +5328,24 @@
   [['nmatch', '🌙 나이트 매치 세트'], ['poster', '📰 1면 포스터 세트'], ['emblem', '🛡 엠블럼 메탈 세트']].forEach(function (l) { if (!SETS.some(function (x) { return x[0] === 'ln' + l[0]; })) SETS.push(['ln' + l[0], l[1], { sbst: l[0], flow: l[0], mxp: l[0], ntag: l[0] }]); });
   // style-sets. Install after shop9 creates ovfjc. ovng remains the next-goal prediction.
   (function () {
-    var sets = { bcast: '방송', sprint: '스프린트', folio: '폴리오', orbit: '오비트' };
+    var sets = { bcast: '방송', sprint: '스프린트', folio: '폴리오', orbit: '오비트', manga: '만화 한 컷', arcade: '오락실 대전', depart: '출발 안내판', najeon: '나전칠기', jersey: '유니폼' };
+    var about = { manga: '굵은 먹선과 망점, 말풍선이에요. ', arcade: '도트 글씨와 체력 막대가 있는 격투 게임 화면이에요. ', depart: '공항 출발 안내판처럼 숫자판이 넘어가요. ', najeon: '옻칠 바탕에 자개 조각과 금선을 둘렀어요. ', jersey: '우리 팀 유니폼 천에 박음질한 모양이에요. 팀 색을 그대로 따라가요. ' };
     var labels = ['득점 카드', '선수 기록 판', '정보창', 'GOAL 띠', '비서 자막', '타 구장 득점'];
-    var icons = ['🃏', '📋', '📊', '⚽', '🗨️', '🏟️'];
+    var icons = ['🃏', '📋', '📊', '⚽', '🗨️', '🏟️'], old = labels;
     Object.keys(sets).forEach(function (id) {
-      var name = sets[id];
+      var name = sets[id], ovt = !!about[id];
+      labels = ovt ? old.slice(0, 5).concat('팬 채팅') : old;   // the five concept themes dress the whole fan chat in the last slot
       shCat('ovset').items.push([id, name + ' 세트', YS_PRICES[id][0] * CUR.per, '📺']);
-      SH4_TXT['ovset.' + id] = labels.join(' · ') + '까지 6종이에요. 앞서 단품에 쓴 코인은 세트 가격에서 빼 드려요. 단품 6종을 모아도 세트가 돼요. 입은 단품은 그대로 유지되고 환불은 세트 전체에 적용돼요.';
+      SH4_TXT['ovset.' + id] = (about[id] || '') + labels.join(' · ') + '까지 6종이에요. 앞서 단품에 쓴 코인은 세트 가격에서 빼 드려요. 단품 6종을 모아도 세트가 돼요. 입은 단품은 그대로 유지되고 환불은 세트 전체에 적용돼요.';
       YS_PARTS.forEach(function (c, i) {
         var g = shCat(c);
         if (!g) {
-          g = { cat: c, name: icons[i] + ' ' + labels[i], note: '단품을 벗으면 입은 세트로 돌아가요.', items: [['base', '세트 따르기', 0, icons[i]]] };
+          g = { cat: c, name: icons[i] + ' ' + old[i], note: '단품을 벗으면 입은 세트로 돌아가요.', items: [['base', '세트 따르기', 0, icons[i]]] };
           SHOP.push(g);
           OVP_CATS.push(c);
         }
-        g.items.push([id, name + ' ' + labels[i], YS_PRICES[id][1] * CUR.per, icons[i]]);
-        SH4_TXT[c + '.' + id] = name + ' ' + labels[i] + '만 따로 입어요. 단품을 벗으면 세트로 돌아가요. 세트에 포함된 단품은 세트와 함께 환불돼요.';
+        g.items.push([id, name + ' ' + labels[i], (c === 'ovgoal' && YS_PRICES[id][2] || YS_PRICES[id][1]) * CUR.per, icons[i]]);
+        SH4_TXT[c + '.' + id] = name + ' ' + labels[i] + (ovt && i === 5 ? '과 선수 기록 띠, 타 구장 득점' : '') + '만 따로 입어요. 단품을 벗으면 세트로 돌아가요. 세트에 포함된 단품은 세트와 함께 환불돼요.';
       });
     });
   })();
@@ -5355,11 +5364,19 @@
     ['flg', 'stitch', '바늘땀', 300, '○', '경기 흐름에 짧은 선과 빈 원으로 우리 골을 표시해요.'],
     ['paper', 'margin', '여백 조간', 800, '▧', '오늘 신문 제호 옆에 날짜를 세로로 적어요.'],
     ['emote', 'away', '원정석 한 줄', 300, ['⚐ 멀리서도 들린다', '⚐ 오늘도 같이 뛴다', '⚐ 끝까지 간다'], '원정석 응원 세 문구를 팬 채팅에 더해요.'],
+    // goalfx-v1 (jacob 12-22 "goal 애니메이션 … 코인샵에서 팔게"): whole centre goal scenes, drawn inside FM (ReportPanel.InFmGoalFx.cs)
+    ['ovgoal', 'glass', '유리 와장창', 1500, '🪟', 'FM 가운데 골 장면이 바뀌어요. 공이 유리를 깨고 들어오고 우리 팀 색 판이 드러나요.'],
+    ['ovgoal', 'pulse', '심장박동', 1500, '💓', 'FM 가운데 골 장면이 바뀌어요. 심장박동 선이 치솟다가 GOAL!이 켜져요.'],
+    ['ovgoal', 'grass', '잔디 페인트', 2000, '🌱', 'FM 가운데 골 장면이 바뀌어요. 잔디 위에 흰 페인트로 GOAL!을 뿌려 써요.'],
+    ['ovgoal', 'block', '입체 글자', 2000, '🧊', 'FM 가운데 골 장면이 바뀌어요. 커다란 입체 글자가 하나씩 쿵쿵 떨어져요.'],
+    ['ovgoal', 'brush', '붓글씨', 2000, '🖌️', 'FM 가운데 골 장면이 바뀌어요. 우리 팀 색 붓질 위에 GOAL!을 써 내려가요.'],
     ['horn', 'tap', '두 번의 박수', 300, '♪', '우리 팀이 골을 넣으면 짧은 박수 두 번이 들려요.']
   ].forEach(function (row) {
     var it = [row[1], row[2], row[3] * CUR.per, row[4]];
     it.shop2New = true;
-    shCat(row[0]).items.push(it);
+    var list = shCat(row[0]).items;
+    if (row[0] === 'ovgoal') { var at = 1; while (list[at] && list[at].shop2New) at++; list.splice(at, 0, it); }   // the whole scenes stand before the small effects
+    else list.push(it);
     SH4_TXT[row[0] + '.' + row[1]] = row[5];
   });
 
@@ -6100,7 +6117,7 @@
     }
     return FC.shop;
   }
-  Y.shop.__x = { titleRows: titleList, bridge: { family: ysItem, slots: YS_PARTS.slice(), fold: ysFold, receipts: ysReceipts, key: shLedgerKey, sync: shLedgerSync, store: shStore, shared: shopShared, mode: shopMode, season: seaSync, shAllOff: shAllOff, audio: function (id) { if (shItem('horn', id)) shSound('h-' + id); } }, sh4: SH4, quiet: QUIET, econK: ECON_K, retire: RETIRE, potAdd: potAdd, potPay: potPay, demo: shDemo, shop: shop, cat: shCat, item: shItem, own: shOwn, eq: shEq, apply: shApply, draw: shDraw, save: function () { fcSave(true); }, ensure: fcEnsure, won: won, wonN: wonN, wallet: shWallet, perMatch: shPerMatch, price: shPrice, tier: tierFor, secret: shSecret, secOpen: shSecOpen, sets: SETS, SHOP: SHOP, SECRET: SECRET, CUR: CUR, ui: SH_UI, sample: shSample, isOpen: function () { return SH_OPEN; }, ov: IS_OV, reqOk: shReqOk, wait: shWait, econ: econCalc, noPay: noPay, hide: SH_HIDE, hideIt: SH_HIDE_IT, paid: function () { return (FC && FC.paid) || {}; }, ba: function () { stgBA(); }, kept: function () { return !!STG_KEEP; }, pre: function (o) { if (SH_OPEN && Y.shop.shop2) Y.shop.shop2.preview(o); }, peek: function (on) { SH_PEEK = !!on; shDraw(); } };
+  Y.shop.__x = { titleRows: titleList, bridge: { family: ysItem, slots: YS_PARTS.slice(), fold: ysFold, receipts: ysReceipts, key: shLedgerKey, sync: shLedgerSync, store: shStore, shared: shopShared, mode: shopMode, season: seaSync, shAllOff: shAllOff, audio: function (id) { if (shItem('horn', id)) shSound('h-' + id); } }, sh4: SH4, txt: SH4_TXT, quiet: QUIET, econK: ECON_K, retire: RETIRE, potAdd: potAdd, potPay: potPay, demo: shDemo, shop: shop, cat: shCat, item: shItem, own: shOwn, eq: shEq, apply: shApply, draw: shDraw, save: function () { fcSave(true); }, ensure: fcEnsure, won: won, wonN: wonN, wallet: shWallet, perMatch: shPerMatch, price: shPrice, tier: tierFor, secret: shSecret, secOpen: shSecOpen, sets: SETS, SHOP: SHOP, SECRET: SECRET, CUR: CUR, ui: SH_UI, sample: shSample, isOpen: function () { return SH_OPEN; }, ov: IS_OV, reqOk: shReqOk, wait: shWait, econ: econCalc, noPay: noPay, hide: SH_HIDE, hideIt: SH_HIDE_IT, paid: function () { return (FC && FC.paid) || {}; }, ba: function () { stgBA(); }, kept: function () { return !!STG_KEEP; }, pre: function (o) { if (SH_OPEN && Y.shop.shop2) Y.shop.shop2.preview(o); }, peek: function (on) { SH_PEEK = !!on; shDraw(); } };
   try { if (window.YG && YG.loadMod) YG.loadMod('shopx'); } catch (e) { }
   Y.ybx_ = { shop: shop, wallet: shWallet, cap: ybCap, chips: ybChips, pay: ybPay, save: function () { fcSave(true); }, merge: function () { try { shMerge(); } catch (e) { } }, C: function () { return C; }, sys: function (t, dl) { if (C) sys('mod', t, { raw: 1 }, dl || 0); }, won: won, wonN: wonN, cfg: cfg, noPay: noPay, lead: function () { return !((TIMER && !LEAD) || (IS_OV && !LEAD)); }, short: shortName, last: last, nm: ttNm, odd3: ttOdd3, next: ybpNext, nextAny: function (d) { return ((d && d.next) || [])[0] || null; }, games: ybpGames, live: ybpLive, rf: rfAll, dayN: ybpDay, day: ttDay, sea: potCur, cur: CUR, plFans: function () { var L = plGet(); return L && L.m ? Object.keys(L.m) : []; }, bet: function (k, x) { try { return Y.fcBet && Y.fcBet(k, x); } catch (e) { } }, paint: function () { try { paint(); } catch (e) { } }, sync: function () { try { fcSync(); } catch (e) { } }, ck: ttCk, capTx: ybCapTx };   // yb-up-v1 handle for mod-ybx
   try { if (QUIET && window.YG && YG.loadMod) YG.loadMod('ybx'); } catch (e) { }   // yb-up-v1: YagoBet 조합 · 다음 골 · 스코어 6 · 부스트 (lazy, after this module)

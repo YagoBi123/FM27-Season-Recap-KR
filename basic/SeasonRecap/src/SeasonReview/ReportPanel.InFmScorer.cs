@@ -993,7 +993,7 @@ namespace SeasonReview
 
         private void TryStartScorerFacePreload(DateTime now, string home, string away, string extraName)
         {
-            bool crestsOnly = !_scorerOn && PieceStock("goal");
+            bool crestsOnly = !_scorerOn && GoalPlateLook;
             if (crestsOnly != _scorerCrestsOnly) { _scorerCrestsOnly = crestsOnly; _scorerPreloadDone = false; }
             int count = LiveMatch.CopyOurMen(_scorerMenBuf);
             if (_scorerPreloadDone && extraName == null && count == _scorerLastMenCount) { _scorerNextPreloadTry = now.AddSeconds(2); return; }

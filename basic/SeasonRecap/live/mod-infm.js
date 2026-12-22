@@ -2002,8 +2002,8 @@
       var m = /^(ovfjc|ovpp|ovtop|ovgoal|cap|ovother)-([a-z0-9]{2,10})$/.exec(tok[i]);
       if (!m) continue;
       var slot = styleSlots[m[1]], id = /^s\d\d$/.test(m[2]) ? 'sea' : m[2];
-      if (/^(bcast|sprint|folio|orbit)$/.test(id) ||
-          (slot === 'goal' && /^(flood|mosaic|net|sea|smoke)$/.test(id)) ||
+      if (/^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey)$/.test(id) ||
+          (slot === 'goal' && /^(flood|mosaic|net|sea|smoke|glass|grass|block|pulse|brush)$/.test(id)) ||
           (slot === 'top' && /^(board|bug|dot|flip2|pennant|scarf2|sea|slate3|ticket)$/.test(id))) out[slot] = id;
     }
     S.partsRaw = raw;
@@ -2015,7 +2015,7 @@
     try { id = localStorage.getItem('yagobi.ovset'); } catch (e) { return ''; }
     if (id == null && !S.hadSet) return '';
     S.hadSet = true;
-    return /^(muk|bcast|sprint|folio|orbit|night|hall|terrace|paper|chalk|led|day)$/.test(id) ? id : 'muk';
+    return /^(muk|bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|night|hall|terrace|paper|chalk|led|day)$/.test(id) ? id : 'muk';
   }
 
   function buildPayload(d, now) {

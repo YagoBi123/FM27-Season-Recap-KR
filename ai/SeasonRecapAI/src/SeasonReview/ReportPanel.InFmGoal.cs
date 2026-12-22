@@ -92,6 +92,8 @@ namespace SeasonReview
                 case "sprint": canonical = "sprint"; return Sprint;
                 case "folio": canonical = "folio"; return Folio;
                 case "orbit": canonical = "orbit"; return Orbit;
+                case "manga": case "arcade": case "depart": case "najeon": case "jersey":
+                    canonical = id.Trim().ToLowerInvariant(); return ConceptById(canonical, 0x9a142c);
                 case "night": canonical = "night"; return Night;
                 case "hall": canonical = "hall"; return Hall;
                 case "terrace": canonical = "terrace"; return Terrace;
@@ -158,10 +160,10 @@ namespace SeasonReview
         private double GoalTotalNow()
         {
             double more = _igBandHold >= 10 ? 3.0 : 0.0;
-            if (_igMode == IgMode.Moment) return _igBand?.Lab?.Ready == true ? LabPre(_igBand.Lab.Kind) + SpecialIn + SpecialStill + PlateOut + more : 2.5;
+            if (_igMode == IgMode.Moment) return _igBand?.Lab?.Ready == true ? (GoalFxActive ? GoalFxIn : LabPre(_igBand.Lab.Kind) + SpecialIn) + SpecialStill + PlateOut + more : 2.5;
             if (_igMode == IgMode.BandPullback) return IgBandPullback;
-            if (_igMode == IgMode.Var) return IgVarTotal;
-            return PlateIn + (_igTheirs ? AgainstStill : GoalStill) + PlateOut + more;
+            if (_igMode == IgMode.Var) return GoalFxActive ? GoalFxIn + 1.6 : IgVarTotal;
+            return (GoalFxActive ? GoalFxIn : PlateIn) + (_igTheirs ? AgainstStill : GoalStill) + PlateOut + more;
         }
 
         // Once a plate is on screen only a goal taken back, a newer goal, leaving the match or the user's own click ends it early.
@@ -1051,7 +1053,7 @@ namespace SeasonReview
                 float t = Mathf.Clamp01((float)(age / IgBandPullback));
                 float ease = 1f - t * t;
                 SetBandWidth(_igBandPullFromPct * ease);
-                if (PieceStock("goal")) _igCard.style.opacity = new StyleFloat(ease);
+                if (GoalPlateLook) _igCard.style.opacity = new StyleFloat(ease);
                 return;
             }
             if (age < IgBandWipeIn)
@@ -1069,7 +1071,7 @@ namespace SeasonReview
             {
                 _igFullOpacity = false;
                 float remain = Mathf.Clamp01((float)((total - age) / IgBandFadeOut));
-                if (PieceStock("goal")) _igCard.style.opacity = new StyleFloat(remain);
+                if (GoalPlateLook) _igCard.style.opacity = new StyleFloat(remain);
                 else SetBandWidth(100f * remain);
             }
             else if (!_igFullOpacity)
@@ -1136,7 +1138,7 @@ namespace SeasonReview
 
             var v = _igBand = new GoalBandView { Width = w, Height = h };
             if (style.Length != 0 && !R3KickHold()) R3Prime(style, false);
-            else if (!PieceStock("goal")) { v.LegacyWordReady = true; v.WordTexture = BakeBandWord(); }
+            else if (!GoalPlateLook) { v.LegacyWordReady = true; v.WordTexture = BakeBandWord(); }
             yield return ("goal", "BakeBand");
 
             var holder = _igHolder = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -1381,6 +1383,7 @@ namespace SeasonReview
             _igSteps = null;
             bool had = _igObject != null;
             _igBand?.Release();
+            ReleaseGoalFx();
             _smSerial = -1; _smSource = null; _smChoice = null;
             _igBand = null;
             try { if (_igObject != null) UnityEngine.Object.Destroy(_igObject); } catch (Exception) { }
@@ -1415,6 +1418,7 @@ namespace SeasonReview
 
         private static string SkinWord(string id) => id?.ToLowerInvariant() switch {
             "bcast" => "bcast", "sprint" => "sprint", "folio" => "folio", "orbit" => "orbit",
+            "manga" => "manga", "arcade" => "arcade", "depart" => "depart", "najeon" => "najeon", "jersey" => "jersey",
             "muk" => "muk", _ => null
         };
 
@@ -1427,7 +1431,8 @@ namespace SeasonReview
         private InFmLook PieceLook(string part) => PieceId(part) switch {
             "muk" => _weblookOn ? InFmLook.StockWeb : InFmLook.Stock,
             "bcast" => InFmLook.Bcast, "sprint" => InFmLook.Sprint,
-            "folio" => InFmLook.Folio, "orbit" => InFmLook.Orbit, _ => _igLook
+            "folio" => InFmLook.Folio, "orbit" => InFmLook.Orbit,
+            "manga" or "arcade" or "depart" or "najeon" or "jersey" => ConceptLook(PieceId(part)), _ => _igLook
         };
 
         private string ResolveSkinPart(string part)

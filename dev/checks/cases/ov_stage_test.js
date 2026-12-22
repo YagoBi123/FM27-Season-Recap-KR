@@ -24,6 +24,8 @@ for (const tree of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   assert.ok(cb.includes("const say = !inChat && (live || ST) && cap && cap.mid === mid &&")); assert.ok(cb.includes("Y.mods.chatboard.ownsCap = (!!live || up) && get(CAPW) !== 'chat';"));
   assert.match(app,/if \(isST\) \{ var SG = YG\.mods && YG\.mods\.ovstage;/);
   assert.ok(app.indexOf('if (isST) {')<app.indexOf('if (isCK) return ckTick(d);'));
+  // ovt-v1: the stage window counts as isCK, yet it wears the coin shop's set (board, line, scorer card)
+  assert.ok(app.includes('if (!isOverlay || isCK && !isST) return;'));
   // st-lean-v1: the stage never loads the fan chat family
   assert.match(app,/if \(isST && \/\^\(fanchat\|fcclub\|fclines\|fcphase\|fcstory\|fcevt\|fcregs\|chatcast\|talk2\|talk3\)\$\/\.test\(name\)\) \{ if \(failed\) failed\(\); return false; \}/);
   assert.match(app,/function fanTick\(d\) \{\n    if \(isST\) return;/);

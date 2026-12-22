@@ -29,35 +29,41 @@ namespace SeasonReview
             "d" => Touchline, "f" => HomeEnd, "g" => GroundLight, _ => Bulletin
         };
 
-        internal bool Family => Id is "a" or "b" or "c" or "d" or "e" or "f" or "g";
-        internal Color HeadText => Id == "b" ? Color.white : Text;
-        internal Color HeadAccent => Id == "b" ? Hex(0x7ef5ce) : Accent;
+        internal bool Family => Concept || Id is "a" or "b" or "c" or "d" or "e" or "f" or "g";
+        internal Color HeadText => Concept ? ConceptHeadText : Id == "b" ? Color.white : Text;
+        internal Color HeadAccent => Concept ? ConceptHeadText : Id == "b" ? Hex(0x7ef5ce) : Accent;
         internal Color OnAccent => Id switch
         {
             "a" => Head, "c" => Hex(0x161135), "d" => Hex(0x032e26),
-            "e" => Hex(0xfff5e0), "f" => Hex(0x1a180d), "g" => Hex(0x0a2324), _ => Light ? Color.white : Bg
+            "e" => Hex(0xfff5e0), "f" => Hex(0x1a180d), "g" => Hex(0x0a2324),
+            "arcade" => Hex(0x14104a), "depart" => Hex(0x15171a), "najeon" => Hex(0x0a2420), _ => Light ? Color.white : Bg
         };
         internal Color Hot => Id switch
         {
             "a" => Hex(0x88233d), "b" => Hex(0xa0f1d8), "c" => Hex(0xcdff65),
-            "e" => Hex(0xa52b1b), _ => Accent
+            "e" => Hex(0xa52b1b), "manga" => Hex(0xffd400), "arcade" => Hex(0x2a2796),
+            "depart" => Hex(0x3b3520), "najeon" => Hex(0x14444a), "jersey" => Hex(0xffe08a), _ => Accent
         };
         internal Color HotText => Id switch
         {
             "a" => Color.white, "b" => Hex(0x073334), "d" => Head,
-            "e" => Hex(0xfff3d9), "f" => Hex(0x161711), _ => OnAccent
+            "e" => Hex(0xfff3d9), "f" => Hex(0x161711), "manga" => Text, "arcade" => Accent,
+            "depart" => Accent, "najeon" => Text, "jersey" => Text, _ => OnAccent
         };
         internal Color Track => Id switch
         {
             "a" => Hex(0x48586b), "b" => Hex(0xcbdbdb), "c" => Hex(0x524b77),
-            "d" => Hex(0x34655e), "e" => Hex(0xd7bf99), "f" => Hex(0x46514d), "g" => Hex(0x324d4f), _ => Divider
+            "d" => Hex(0x34655e), "e" => Hex(0xd7bf99), "f" => Hex(0x46514d), "g" => Hex(0x324d4f),
+            "manga" => Hex(0xffffff), "arcade" => Hex(0x2a2870), "depart" => Hex(0x3a3f47), "najeon" => Hex(0x5a4030), "jersey" => Hex(0xdccba4), _ => Divider
         };
         internal Color Rim => Id switch
         {
             "a" => Hex(0x13263b), "b" => Head, "c" => Hex(0x52458c),
-            "d" => Hex(0x0c4b41), "e" => Text, "f" => Hex(0x111514), "g" => Hex(0x42615f), _ => Border
+            "d" => Hex(0x0c4b41), "e" => Text, "f" => Hex(0x111514), "g" => Hex(0x42615f),
+            "manga" => Text, "arcade" => Text, "depart" => Hex(0x15171a), "najeon" => Hex(0xb88f45), "jersey" => Accent, _ => Border
         };
-        internal Color Alt => Id switch { "b" => Hex(0xf0f6f6), "e" => Hex(0xf1d8b4), _ => Cell };
+        internal Color Alt => Id switch { "b" => Hex(0xf0f6f6), "e" => Hex(0xf1d8b4),
+            "arcade" or "najeon" or "jersey" => Color.clear, _ => Cell };
     }
 
     internal sealed partial class ReportPanel
@@ -68,7 +74,7 @@ namespace SeasonReview
         // style-h-v1 (jacob 12-22 picked A 방송 유리판): H is the stock glass set itself, so it has no family palette
         // and no R3 shape. A–G keep their own look; a worn 중계 세트 still wins piece by piece.
         private bool GlassStyle => _familyId == "h";
-        private string R3Style(string piece) => PieceStock(piece) && !GlassStyle ? _familyId : string.Empty;
+        private string R3Style(string piece) => PieceStock(piece) && !GlassStyle && (piece != "goal" || GoalFxId == null) ? _familyId : string.Empty;
         private InFmLook FamilyLook(string piece) => PieceStock(piece) && !GlassStyle
             ? InFmLook.FamilyById(_familyId) : PieceLook(piece);
 

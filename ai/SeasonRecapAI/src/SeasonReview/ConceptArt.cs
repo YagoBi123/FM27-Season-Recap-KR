@@ -1,0 +1,204 @@
+using System;
+
+namespace SeasonReview
+{
+    // ovt-v1 (jacob 12-22 picked all five concept themes): the drawn parts of the in-FM player board.
+    // Plain bytes only (System), so it can be drawn and looked at without FM. Rows run top to bottom, RGBA.
+    internal static class ConceptArt
+    {
+        internal const int HeadW = 840, HeadH = 84, BodyW = 420, BodyH = 256;
+
+        // Above this a shirt is pale (white, yellow, sky): dark lettering and dark thread.
+        internal const double PaleClub = .32;
+
+        internal static bool Known(string id) => id is "manga" or "arcade" or "depart" or "najeon" or "jersey";
+
+        // The header band. club = 0xRRGGBB, the shirt itself (jersey only).
+        internal static byte[] Header(string id, int club)
+        {
+            var px = new Canvas(HeadW, HeadH);
+            switch (id)
+            {
+                case "manga":
+                    for (int y = 0; y < HeadH; y++)
+                        for (int x = 0; x < HeadW; x++)
+                        {
+                            double turn = Math.Atan2(y - 46, x - 252) * 180 / Math.PI + 360;
+                            px.Set(x, y, Mix(0xe6202e, 0xc90f22, Wave(turn, 9)));
+                        }
+                    for (int row = 0; row < 8; row++)          // halftone, growing towards the right edge
+                        for (int col = 0; col < 30; col++)
+                        {
+                            double x = 500 + col * 12 + (row & 1) * 6, y = 6 + row * 11;
+                            px.Disc(x, y, 4.6 * (x - 480) / 360, 0xff6a5e, .75);
+                        }
+                    break;
+                case "arcade":
+                    for (int y = 0; y < HeadH; y++)
+                        for (int x = 0; x < HeadW; x++) px.Set(x, y, (y / 4 & 1) == 0 ? 0x1f1e86 : 0x191872);
+                    for (int i = 0; i < 34; i++)               // square stars, always the same places
+                    {
+                        int x = 380 + (i * 137) % 440 / 4 * 4, y = (i * 53) % 72 / 4 * 4;
+                        px.Rect(x, y, 4, 4, i % 3 == 0 ? 0x2ee6ff : 0x4b49d8, 1);
+                    }
+                    break;
+                case "depart":
+                    px.Rect(0, 0, HeadW, HeadH, 0xffc61a, 1);
+                    for (int x = 560; x < 720; x += 22)        // chevrons pointing at the clock
+                        for (int k = 0; k < 26; k++)
+                        {
+                            px.Rect(x + k / 2, 16 + k, 7, 1, 0xe5a800, (x - 540) / 200.0);
+                            px.Rect(x + k / 2, 67 - k, 7, 1, 0xe5a800, (x - 540) / 200.0);
+                        }
+                    break;
+                case "najeon":
+                    for (int y = 0; y < HeadH; y++)
+                        for (int x = 0; x < HeadW; x++)
+                        {
+                            double near = Math.Sqrt(Math.Pow((x - 170) / 760.0, 2) + Math.Pow(y / 134.0, 2));
+                            px.Set(x, y, Mix(0x5a1f18, 0x240d0c, Math.Min(1, near)));
+                        }
+                    px.Branch(470, 96, 560, 30, 690, 22);
+                    px.Flower(548, 38, 13, .2); px.Flower(606, 24, 15, .9); px.Flower(664, 30, 12, .5);
+                    px.Leaf(580, 48, .7); px.Leaf(632, 44, .9);
+                    break;
+                case "jersey":
+                    for (int y = 0; y < HeadH; y++)
+                        for (int x = 0; x < HeadW; x++)
+                            px.Set(x, y, Mix(club, 0x000000, ((x + y) % 6 < 3 ? .0 : .10) + (x % 70 < 34 ? 0 : .10)));
+                    int thread = Lum(club) > PaleClub ? 0x3a2a22 : 0xfff1d2;
+                    for (int x = 4; x < HeadW; x += 22)
+                    {
+                        px.Rect(x, 7, 13, 3, thread, .85);
+                        px.Rect(x, HeadH - 11, 13, 3, thread, .85);
+                    }
+                    break;
+            }
+            return px.Data;
+        }
+
+        // The sheet behind the rows. Null = a flat colour is right for this concept.
+        internal static byte[] Body(string id)
+        {
+            var px = new Canvas(BodyW, BodyH);
+            switch (id)
+            {
+                case "arcade":
+                    for (int y = 0; y < BodyH; y++) px.Rect(0, y, BodyW, 1, (y & 1) == 0 ? 0x100f45 : 0x0c0b38, 1);
+                    return px.Data;
+                case "najeon":
+                    for (int y = 0; y < BodyH; y++)
+                        for (int x = 0; x < BodyW; x++)
+                        {
+                            double near = Math.Sqrt(Math.Pow((x - 330) / 420.0, 2) + Math.Pow((y - 20) / 300.0, 2));
+                            px.Set(x, y, Mix(0x2b1210, 0x140a0a, Math.Min(1, near)));
+                        }
+                    return px.Data;
+                case "jersey":
+                    for (int y = 0; y < BodyH; y++)
+                        for (int x = 0; x < BodyW; x++) px.Set(x, y, x % 42 < 2 ? 0xeadfc6 : (x + y) % 4 < 2 ? 0xfdf7ea : 0xf8f0df);
+                    return px.Data;
+                default: return null;
+            }
+        }
+
+        private static double Wave(double value, double step) => value / step % 2 < 1 ? 0 : 1;
+
+        internal static int Mix(int a, int b, double t)
+        {
+            t = Math.Clamp(t, 0, 1);
+            int Part(int shift) => (int)Math.Round(((a >> shift) & 255) * (1 - t) + ((b >> shift) & 255) * t);
+            return Part(16) << 16 | Part(8) << 8 | Part(0);
+        }
+
+        internal static double Lum(int rgb)
+        {
+            double Part(int shift)
+            {
+                double c = ((rgb >> shift) & 255) / 255.0;
+                return c <= .03928 ? c / 12.92 : Math.Pow((c + .055) / 1.055, 2.4);
+            }
+            return .2126 * Part(16) + .7152 * Part(8) + .0722 * Part(0);
+        }
+
+        internal static double Contrast(int a, int b)
+        {
+            double x = Lum(a), y = Lum(b);
+            return (Math.Max(x, y) + .05) / (Math.Min(x, y) + .05);
+        }
+
+        // A kit colour that can carry cream lettering and stand on cream cloth: darken until both read.
+        internal static int Cloth(int club)
+        {
+            int c = club;
+            for (int i = 1; i <= 20 && Contrast(c, 0xf6ecd8) < 4.8; i++) c = Mix(club, 0x14100e, i * .05);
+            return c;
+        }
+
+        private sealed class Canvas
+        {
+            internal readonly byte[] Data;
+            private readonly int _w, _h;
+            internal Canvas(int w, int h) { _w = w; _h = h; Data = new byte[w * h * 4]; }
+
+            internal void Set(int x, int y, int rgb)
+            {
+                int o = (y * _w + x) * 4;
+                Data[o] = (byte)(rgb >> 16); Data[o + 1] = (byte)(rgb >> 8); Data[o + 2] = (byte)rgb; Data[o + 3] = 255;
+            }
+
+            private void Blend(int x, int y, int rgb, double a)
+            {
+                if (x < 0 || y < 0 || x >= _w || y >= _h || a <= 0) return;
+                int o = (y * _w + x) * 4;
+                Set(x, y, Mix(Data[o] << 16 | Data[o + 1] << 8 | Data[o + 2], rgb, a));
+            }
+
+            internal void Rect(int x, int y, int w, int h, int rgb, double a)
+            {
+                for (int j = y; j < y + h; j++) for (int i = x; i < x + w; i++) Blend(i, j, rgb, a);
+            }
+
+            internal void Disc(double x, double y, double r, int rgb, double a)
+            {
+                for (int j = (int)(y - r - 1); j <= y + r + 1; j++)
+                    for (int i = (int)(x - r - 1); i <= x + r + 1; i++)
+                        Blend(i, j, rgb, a * Math.Clamp(r + .5 - Math.Sqrt((i - x) * (i - x) + (j - y) * (j - y)), 0, 1));
+            }
+
+            internal void Branch(double x0, double y0, double x1, double y1, double x2, double y2)
+            {
+                for (int i = 0; i <= 260; i++)
+                {
+                    double t = i / 260.0, s = 1 - t;
+                    Disc(s * s * x0 + 2 * s * t * x1 + t * t * x2, s * s * y0 + 2 * s * t * y1 + t * t * y2, 2.6 - 1.4 * t, 0xd9b765, 1);
+                }
+            }
+
+            // Mother-of-pearl: the tint turns with the angle, as the shell does.
+            private static int Pearl(double turn)
+            {
+                turn -= Math.Floor(turn);
+                int[] tints = { 0x9fe8dc, 0xc9b8f2, 0xf4c6d8, 0xa9d8f5, 0xbff0cf };
+                int k = (int)(turn * 5);
+                return Mix(tints[k % 5], tints[(k + 1) % 5], turn * 5 - k);
+            }
+
+            internal void Flower(double x, double y, double r, double seed)
+            {
+                for (int p = 0; p < 5; p++)
+                {
+                    double a = seed + p * Math.PI * 2 / 5, px = x + Math.Cos(a) * r * .62, py = y + Math.Sin(a) * r * .62;
+                    Disc(px, py, r * .52, 0x1a0b0c, 1);
+                    Disc(px, py, r * .44, Pearl(seed + p * .21), 1);
+                }
+                Disc(x, y, r * .22, 0xe9cf8c, 1);
+            }
+
+            internal void Leaf(double x, double y, double seed)
+            {
+                for (int i = -9; i <= 9; i++) Disc(x + i * .8, y + i * .35, 4.4 * (1 - i * i / 100.0), Pearl(seed + i * .02), 1);
+            }
+        }
+    }
+}

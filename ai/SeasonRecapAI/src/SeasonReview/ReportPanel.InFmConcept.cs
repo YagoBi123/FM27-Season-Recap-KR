@@ -1,0 +1,271 @@
+using System;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace SeasonReview
+{
+    // ovt-v1 (jacob 12-22 "모든 오버레이" · picked all five): the concept themes inside FM.
+    // 만화 한 컷, 오락실 대전, 출발 안내판, 나전칠기, 유니폼. The player board is dressed with its own header picture,
+    // frame, fitness meter and rating chip; the other in-FM pieces take the palette. Pixels come from ConceptArt.
+    internal readonly partial struct InFmLook
+    {
+        // id, bg, head, cell, line, text, dim, muted, accent, assist, warning, radius, light
+        private static readonly InFmLook Manga = new("manga", 0xffffff, 0xd81a28, 0xf1f2f4, 0x111111,
+            0x111111, 0x3a3a3a, 0x565656, 0xd01525, 0x1257b8, 0xb80f1e, 0f, true);
+        private static readonly InFmLook Arcade = new("arcade", 0x0e0d40, 0x1f1e86, 0x1b1962, 0x34329c,
+            0xffffff, 0xcac8ff, 0xaaa7f2, 0xffe24a, 0x2ee6ff, 0xff7fb0, 0f, false);
+        private static readonly InFmLook Depart = new("depart", 0x1a1d21, 0xffc61a, 0x25292e, 0x33383f,
+            0xffffff, 0xccd1d8, 0xa9b0ba, 0xffc61a, 0x9ad4ff, 0xff9d8e, 5f, false);
+        private static readonly InFmLook Najeon = new("najeon", 0x1b0e0d, 0x3a1613, 0x2a1a15, 0x5f4726,
+            0xf8efdc, 0xdcc9a3, 0xc3ae83, 0x8fe8d4, 0xe9cf8c, 0xff9f8e, 3f, false);
+        private static InFmLook JerseyOf(int club)
+        {
+            int cloth = ConceptArt.Cloth(club);
+            return new("jersey", 0xfbf4e6, club, 0xf3e8cf, 0xd9c79f, 0x2a1a16, 0x59463a, 0x66523f, cloth, 0x3b4a5e, 0xa11b22, 6f, true);
+        }
+
+        internal static InFmLook ConceptById(string id, int club) => id switch
+        {
+            "manga" => Manga, "arcade" => Arcade, "depart" => Depart, "najeon" => Najeon, _ => JerseyOf(club)
+        };
+
+        internal bool Concept => ConceptArt.Known(Id);
+        private static int Pack(Color c) => (int)(c.r * 255f + .5f) << 16 | (int)(c.g * 255f + .5f) << 8 | (int)(c.b * 255f + .5f);
+        internal static int Rgb(Color c) => Pack(c);
+        private Color ConceptHeadText => Id switch
+        {
+            "depart" => Hex(0x15171a), "arcade" => Accent,
+            "jersey" => ConceptArt.Lum(Pack(Head)) > ConceptArt.PaleClub ? Text : Hex(0xfff6e4), _ => Hex(0xfff8ee)
+        };
+        // A full and a tiring meter. Both stand on Track.
+        internal Color Fit => Id switch
+        {
+            "manga" => Hex(0x1f9140), "arcade" => Hex(0x5dff8a), "depart" => Hex(0xf4f5f7), "najeon" => Hex(0x8fe8d4), _ => Hex(0x2f8a4e)
+        };
+        internal Color Tiring => Id switch
+        {
+            "manga" => Hex(0xe6202e), "arcade" => Hex(0xff5c9e), "depart" => Hex(0xff8a78), "najeon" => Hex(0xff8f7d), _ => Hex(0xc02a33)
+        };
+        internal Color TiredRow => Id switch
+        {
+            "manga" => Hex(0xffe3e1), "arcade" => Hex(0x4a1245), "depart" => Hex(0x3a2422), "najeon" => Hex(0x4c1613), _ => Hex(0xf6d3cd)
+        };
+    }
+
+    internal sealed partial class ReportPanel
+    {
+        private InFmLook _jerseyLook;
+        private int _jerseyClub = -1;
+
+        private InFmLook ConceptLook(string id)
+        {
+            if (id != "jersey") return InFmLook.ConceptById(id, 0);
+            int club = InFmLook.Rgb(Set51.Club(Pc(154, 20, 44)));
+            if (club != _jerseyClub) { _jerseyClub = club; _jerseyLook = InFmLook.ConceptById("jersey", club); }
+            return _jerseyLook;
+        }
+
+        private bool P4Meter => _ppLook.Id == "g" || _ppLook.Concept;
+
+        // FM hands over the club colour a little after the board is built.
+        private void ConceptClub(Pp4View v)
+        {
+            if (_ppLook.Id != "jersey") return;
+            var look = ConceptLook("jersey");
+            if (look.Head == _ppLook.Head) return;
+            _ppLook = look;
+            foreach (var (box, stock, role) in v.Colours) P4Paint(box, stock, role, false);
+            P4Border(_ppBoard, 2 * v.Unit, look.Rim);
+            foreach (var r in v.Rows)
+                if (r != null) { P4RowSkin(r); P4RowColour(r); P4Rate(r.Tile); }
+            foreach (var tile in v.Top) if (tile != null) P4Rate(tile);
+        }
+
+        // Two pictures at most, made when the look or the shirt changes and dropped with the board.
+        private void ConceptDress(Pp4View v)
+        {
+            var look = _ppLook;
+            string key = look.Concept ? look.Id + (look.Id == "jersey" ? InFmLook.Rgb(look.Head).ToString() : "") : null;
+            if (v.ConceptKey != key)
+            {
+                v.ConceptKey = key;
+                Texture2D head = null, body = null;
+                if (key != null)
+                {
+                    try
+                    {
+                        head = RegisterPpUiTex(ConceptArt.HeadW, ConceptArt.HeadH, ConceptArt.Header(look.Id, InFmLook.Rgb(look.Head)));
+                        var sheet = ConceptArt.Body(look.Id);
+                        if (sheet != null) body = RegisterPpUiTex(ConceptArt.BodyW, ConceptArt.BodyH, sheet);
+                    }
+                    catch (Exception e) { Plugin.L.LogInfo("[pp-concept] flat colours: " + e.GetBaseException().Message); }
+                }
+                ConceptPicture(_ppHeaderBand, head);
+                ConceptPicture(_ppBoard, body);
+                ConceptDrop(v.ConceptHead); ConceptDrop(v.ConceptBody);
+                v.ConceptHead = head; v.ConceptBody = body;
+                v.ConceptFrame?.RemoveFromHierarchy();
+                v.ConceptFrame = null;
+                if (look.Id is "arcade" or "najeon" or "jersey") v.ConceptFrame = ConceptFrame(look, v.Unit);
+            }
+            if (v.ConceptFrame != null && _ppBoard[_ppBoard.childCount - 1] != v.ConceptFrame) _ppBoard.Add(v.ConceptFrame);
+        }
+
+        private static void ConceptPicture(VisualElement box, Texture2D texture)
+        {
+            if (texture != null) SetPicture(box, texture);
+            else Try(() => box.style.backgroundImage = new StyleBackground(StyleKeyword.None));
+        }
+
+        private void ConceptDrop(Texture2D texture)
+        {
+            if (texture == null) return;
+            _ppUiTextures.Remove(texture);
+            try { UnityEngine.Object.Destroy(texture); } catch (Exception) { }
+        }
+
+        // An inner line that never takes a click: a second cabinet edge, a gold line with corners, a sewn hem.
+        private static VisualElement ConceptFrame(InFmLook look, float u)
+        {
+            var frame = new VisualElement { pickingMode = PickingMode.Ignore };
+            var s = frame.style;
+            s.position = Position.Absolute;
+            float inset = (look.Id == "arcade" ? 1f : 2f) * u;
+            s.left = inset; s.right = inset; s.top = inset; s.bottom = inset;
+            if (look.Id == "arcade") { P4Border(frame, 2 * u, P4Rgb(0x4b49d8)); return frame; }
+            if (look.Id == "jersey")
+            {
+                for (int side = 0; side < 2; side++)
+                    for (int i = 0; i < 40; i++)
+                    {
+                        var stitch = P4Box(frame, 6 * u);
+                        stitch.style.position = Position.Absolute;
+                        stitch.style.width = 1.5f * u;
+                        stitch.style.top = (P4BandH + 6 + i * 11) * u;
+                        if (side == 0) stitch.style.left = 0f; else stitch.style.right = 0f;
+                        stitch.style.backgroundColor = new StyleColor(P4Rgb(0xb79a5e));
+                    }
+                s.overflow = new StyleEnum<Overflow>(Overflow.Hidden);
+                return frame;
+            }
+            P4Border(frame, u, new Color(.91f, .81f, .55f, .55f));
+            for (int c = 0; c < 4; c++)
+            {
+                var corner = P4Box(frame, 11 * u);
+                var t = corner.style;
+                t.position = Position.Absolute; t.width = 11 * u;
+                bool right = (c & 1) != 0, low = c > 1;
+                if (right) t.right = 2 * u; else t.left = 2 * u;
+                if (low) t.bottom = 2 * u; else t.top = 2 * u;
+                var gold = new StyleColor(P4Rgb(0xe9cf8c));
+                if (right) { t.borderRightWidth = 1.5f * u; t.borderRightColor = gold; } else { t.borderLeftWidth = 1.5f * u; t.borderLeftColor = gold; }
+                if (low) { t.borderBottomWidth = 1.5f * u; t.borderBottomColor = gold; } else { t.borderTopWidth = 1.5f * u; t.borderTopColor = gold; }
+            }
+            return frame;
+        }
+
+        // tier: 4 best, 3 good, 2 ordinary, 1 poor, 0 no rating yet.
+        private void ConceptRating(byte tier, out Color bg, out Color fg)
+        {
+            var look = _ppLook;
+            if (tier == 0) { bg = Color.clear; fg = look.Dim; return; }
+            int back, ink;
+            switch (look.Id)
+            {
+                case "manga": (back, ink) = tier switch { 4 => (0x1257b8, 0xffffff), 3 => (0x63cf79, 0x111111), 2 => (0xffffff, 0x111111), _ => (0xffb0aa, 0x111111) }; break;
+                case "depart": (back, ink) = tier switch { 4 => (0xffc61a, 0x15171a), 3 => (0xf4f5f7, 0x15171a), 2 => (0x4a4f57, 0xffffff), _ => (0x4a4f57, 0xffc0b6) }; break;
+                case "najeon": (back, ink) = tier switch { 4 => (0xbfeee6, 0x0a2420), 3 => (0x1f6b66, 0xffffff), 2 => (0x4a3a26, 0xf8efdc), _ => (0x8a221c, 0xffffff) }; break;
+                case "arcade":
+                    bg = Color.clear;
+                    fg = P4Rgb(tier switch { 4 => 0xffe24a, 3 => 0x5dff8a, 2 => 0xffffff, _ => 0xff7fb0 });
+                    return;
+                default:
+                    int cloth = InFmLook.Rgb(look.Accent);
+                    (back, ink) = tier switch { 4 => (ConceptArt.Mix(cloth, 0x120608, .45), 0xffe08a), 3 => (cloth, 0xffffff), 2 => (0xe6d9b8, 0x2a1a16), _ => (0x5a5046, 0xffffff) };
+                    break;
+            }
+            bg = P4Rgb(back); fg = P4Rgb(ink);
+        }
+
+        // The split of a flap across the rating, departure board only.
+        private void ConceptChip(Pp4Tile tile)
+        {
+            bool flap = _ppLook.Id == "depart" && tile.TableRow;
+            if (flap && tile.Seam == null)
+            {
+                var seam = tile.Seam = P4Box(tile.Rating, Mathf.Max(1f, _pp4.Unit));
+                seam.style.position = Position.Absolute;
+                seam.style.left = 0f; seam.style.right = 0f;
+                seam.style.top = new StyleLength(Length.Percent(50));
+                seam.style.backgroundColor = new StyleColor(new Color(0f, 0f, 0f, .2f));
+            }
+            if (tile.Seam != null) P4Show(tile.Seam, flap);
+        }
+
+        private void ConceptMeter(Pp4Row r, int cond)
+        {
+            var look = _ppLook;
+            float u = _pp4.Unit;
+            if (r.GroundFitness == null || r.MeterStyle != look.Id)
+            {
+                r.GroundFitness?.RemoveFromHierarchy();
+                r.MeterStyle = look.Id; r.MeterBead = null; r.MeterCells = null; r.GroundFill = null;
+                var cell = r.GroundFitness = P4Box(r.FitnessSlot);
+                cell.style.width = 40 * u;
+                r.GroundNumber = P4Text(cell, "", 14, look.Text, true, true);
+                if (look.Id is "arcade" or "depart")
+                {
+                    var bar = P4Box(cell, 7 * u, true);
+                    r.MeterCells = new VisualElement[8];
+                    for (int i = 0; i < 8; i++)
+                    {
+                        var c = r.MeterCells[i] = P4Box(bar, 7 * u);
+                        c.style.width = 4 * u;
+                        c.style.marginRight = (i < 7 ? 1 : 0) * u;
+                        if (look.Id == "depart") Round(c, u);
+                    }
+                }
+                else
+                {
+                    float h = look.Id == "najeon" ? 2 : 8;
+                    var lane = P4Box(cell, h * u);
+                    lane.style.backgroundColor = new StyleColor(look.Track);
+                    if (look.Id == "najeon") lane.style.marginTop = 3 * u;
+                    if (look.Id == "manga") P4Border(lane, 2 * u, look.Text);
+                    if (look.Id == "jersey") { Round(lane, 3 * u); lane.style.overflow = _hidden; }
+                    r.GroundFill = P4Box(lane);
+                    r.GroundFill.style.height = new StyleLength(Length.Percent(100));
+                    if (look.Id == "najeon")
+                    {
+                        var bead = r.MeterBead = P4Box(lane, 7 * u);
+                        bead.style.position = Position.Absolute;
+                        bead.style.width = 7 * u;
+                        bead.style.top = -2.5f * u;
+                        bead.style.marginLeft = -3.5f * u;
+                        bead.style.backgroundColor = new StyleColor(P4Rgb(0xf4fbff));
+                        Round(bead, 3.5f * u);
+                    }
+                }
+            }
+            bool known = cond is > 0 and <= 100;
+            var cue = r.Tile.Cue;
+            var ink = cue != P4Cue.None ? P4CueInk(cue) : r.Tired ? look.CancelEdge : look.Text;
+            var fill = new StyleColor(cue == P4Cue.Low || r.Tired ? look.Tiring : look.Fit);
+            r.GroundNumber.text = known ? ScoreText(cond) : "–";
+            r.GroundNumber.style.color = new StyleColor(ink);
+            if (r.MeterCells != null)
+            {
+                int on = known ? Mathf.Clamp(Mathf.RoundToInt(cond * .08f), 1, 8) : 0;
+                var off = new StyleColor(look.Track);
+                for (int i = 0; i < 8; i++) r.MeterCells[i].style.backgroundColor = i < on ? fill : off;
+                return;
+            }
+            var share = new StyleLength(Length.Percent(known ? cond : 0));
+            r.GroundFill.style.width = share;
+            r.GroundFill.style.backgroundColor = fill;
+            if (r.MeterBead == null) return;
+            P4Show(r.MeterBead, known);
+            r.MeterBead.style.left = share;
+        }
+    }
+}
