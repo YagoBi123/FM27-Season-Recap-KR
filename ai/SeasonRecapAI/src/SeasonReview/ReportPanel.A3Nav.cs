@@ -107,7 +107,7 @@ namespace SeasonReview
                 A3Hover(_a3HeaderEvents, button);
             }
             Toggle("지난 결산 고르기", 1);
-            Toggle("...  보기 설정", 2);
+            Toggle("보기 설정", 2);
             main.Add(close);
             // The optional basic period bar can include the title. Keep non-button
             // title content in place; only its actions are folded into the two drawers.

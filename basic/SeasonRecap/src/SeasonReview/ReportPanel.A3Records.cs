@@ -265,34 +265,76 @@ namespace SeasonReview
                 ? percent / 100f : null;
         }
 
+        // recap-a3-fit3 (PC check faa9c578: ch6 fan reaction, board goals, news and fan posts cut with '…'):
+        // sentences get their own wrapping line under a small heading instead of a narrow table cell.
+        private void A3NoteList(VisualElement host, string title, string hint, string detail,
+            IEnumerable<(string Head, string Text, string Right)> rows, int limit, Action<VisualElement, int> under = null)
+        {
+            var data = rows.Where(r => A3Layout.Known(r.Text) || A3Layout.Known(r.Head)).Take(limit).ToArray();
+            if (data.Length == 0) return;
+            var card = RxCard(host, null, host.childCount > 0 ? RxGap : 0f);
+            var top = RxLine(card, RxRow);
+            RxLabel(top, title, 18f, TextColor, true);
+            if (A3Layout.Known(hint)) RxLabel(top, hint, 14f, DimColor, false, 1f, true);
+            if (detail != null && RxHasDetail(detail)) RxButton(top, "전체 보기", () => RxDetail(detail));
+            for (int i = 0; i < data.Length; i++)
+            {
+                var (head, text, right) = data[i];
+                var item = new VisualElement();
+                item.style.marginTop = new StyleLength(RxUnit(i == 0 ? 2f : 6f));
+                item.style.paddingBottom = new StyleLength(RxUnit(5f));
+                if (i < data.Length - 1)
+                {
+                    item.style.borderBottomWidth = new StyleFloat(RxUnit(1f));
+                    item.style.borderBottomColor = new StyleColor(CardBorder);
+                }
+                card.Add(item);
+                if (A3Layout.Known(head) || A3Layout.Known(right))
+                {
+                    var line = RxLine(item, 22f);
+                    RxLabel(line, head ?? "", 14f, DimColor, true, 2f);
+                    if (A3Layout.Known(right)) RxLabel(line, right, 14f, SeasonGold, true, 1f, true);
+                }
+                under?.Invoke(item, i);
+                if (!A3Layout.Known(text)) continue;
+                string shown = text.Trim();
+                if (shown.Length > 110) shown = shown.Substring(0, 108).TrimEnd() + "…";
+                var body = RxLabel(RxLine(item, 0f), shown, 15f, TextColor, false);
+                body.style.minHeight = new StyleLength(RxUnit(21f));
+                if (_wrap) body.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.Normal);
+            }
+        }
+
         private void A3Targets(VisualElement host)
         {
             if (Rx.Data.Unavailable.Contains("objectives")) return;
             var goals = Rx.Data.Objectives.Where(o => o != null && A3Layout.Known(o.Name) && A3Layout.Known(o.BoardView))
                 .OrderByDescending(o => o.Competition == Rx.Data.Division).ToArray();
             if (goals.Length == 0) return;
-            var card = RxCard(host, "이사회 목표", 0f, goals.Length + "개");
-            int i = 0;
-            foreach (var goal in goals)
+            string Caption(Objective goal)
             {
-                var row = RxLedgerLine(card, i++);
                 string caption = Rx.Strings?.GameText("objective", goal.Name, ("competition", goal.Competition));
-                if (!A3Layout.Known(caption)) caption = goal.Name;
-                var label = RxLabel(row, caption, 16f, TextColor, false, 2.5f);
-                label.tooltip = NoEmoji(string.Join(" · ", new[] { goal.Season, goal.Competition, caption }
-                    .Where(A3Layout.Known)));
-                var progress = A3BoardProgress(goal.BoardView);
-                if (progress.HasValue) RxBar(row, progress.Value, SeasonGold, 7f);
-                var verdict = goal.BoardView.Trim().ToLowerInvariant() switch
-                {
-                    "achieved" or "met" or "ulaşıldı" => "달성",
-                    "on track" or "yolunda" => "순조로움",
-                    "off track" or "hedefin gerisinde" => "위험",
-                    "failed" => "미달",
-                    _ => goal.BoardView
-                };
-                RxLabel(row, verdict, 16f, progress == 1f ? SeasonGold : TextColor, true, 1.2f, true);
+                return A3Layout.Known(caption) ? caption : goal.Name;
             }
+            string Verdict(string view) => view.Trim().ToLowerInvariant() switch
+            {
+                "achieved" or "met" or "ulaşıldı" => "달성",
+                "on track" or "yolunda" => "순조로움",
+                "off track" or "hedefin gerisinde" => "위험",
+                "failed" => "미달",
+                _ => view.Trim()
+            };
+            // The goal is the heading; a short verdict sits on its right, FM's board sentence wraps under it.
+            A3NoteList(host, "이사회 목표", goals.Length + "개", null, goals.Select(g =>
+            {
+                string v = Verdict(g.BoardView);
+                bool brief = v.Length <= 8;
+                return (Caption(g), brief ? null : v, brief ? v : null);
+            }), 5, (item, i) =>
+            {
+                var progress = A3BoardProgress(goals[i].BoardView);
+                if (progress.HasValue) RxBar(RxLine(item, 10f), progress.Value, SeasonGold, 6f);
+            });
         }
 
         private void A3CrowdChart(VisualElement host, MatchResult[] home)
@@ -351,8 +393,9 @@ namespace SeasonReview
                 ("최다 관중", high?.Attendance?.ToString("N0"), high?.Opponent),
                 ("최소 관중", low?.Attendance?.ToString("N0"), low?.Opponent),
                 ("총관중", gates.Length > 0 ? gates.Sum(g => (long)g.Attendance.Value).ToString("N0") : null, count),
-                ("팬 분위기", mood, d.Club),
-                ("이사회", d.Board?.Overall, "종합 평가"),
+                // recap-a3-fit3: FM's long sentences go to the 팬 반응 box, a tile keeps a short verdict only.
+                ("팬 분위기", mood?.Length <= 14 ? mood : null, d.Club),
+                ("이사회", d.Board?.Overall?.Length <= 14 ? d.Board.Overall : null, "종합 평가"),
                 ("시즌권", d.SeasonTicketHolders > 0 ? d.SeasonTicketHolders.Value.ToString("N0") : null, "보유 인원"),
                 ("수용 인원", d.StadiumCapacity > 0 ? d.StadiumCapacity.Value.ToString("N0") : null, d.StadiumName));
 
@@ -361,9 +404,9 @@ namespace SeasonReview
             Action<VisualElement> reaction = p =>
             {
                 var lines = new[] { ("팬 분위기", mood), ("경기", d.Supporters?.Matches), ("선수단", d.Supporters?.Squad),
-                    ("이적", d.Supporters?.Transfers), ("구단 운영", d.Supporters?.Vision) };
-                A3Table(p, "팬 반응", new[] { "부문", "평가" },
-                    lines.Select(l => new[] { l.Item1, l.Item2 }), 5, detail: "fans");
+                    ("이적", d.Supporters?.Transfers), ("구단 운영", d.Supporters?.Vision), ("이사회 종합 평가", d.Board?.Overall) };
+                A3NoteList(p, "팬과 이사회 반응", null, "fans",
+                    lines.Where(l => A3Layout.Known(l.Item2)).Select(l => (l.Item1, l.Item2, (string)null)), 6);
             };
             // These blocks do not generally carry publication dates. Never backfill one with the
             // report date. The newspaper's edition and the story's real kicker are the only bylines.
@@ -377,8 +420,8 @@ namespace SeasonReview
                 gateRows.Select(g => new[] { A3Day(g.Date), g.Opponent, A3RecordScore(g), g.Attendance?.ToString("N0") }),
                 A3Rows + 2, 2, detail: "fans", weights: new[] { .85f, 1.88f, .8f, 1.16f },
                 prefix: (row, i) => A3Badge(row, gateRows[i].Opponent));
-            Action<VisualElement> newsTable = p => A3Table(p, "신문 기사", new[] { "발행판·분류", "제목", "요약" },
-                news, 6, 3, detail: "story", weights: new[] { .85f, 2f, 1.2f });
+            Action<VisualElement> newsTable = p => A3NoteList(p, "신문 기사", null, "story",
+                news.Select(r => (r[0], A3Layout.Known(r[2]) && r[2] != r[1] ? r[1] + " — " + r[2] : r[1], (string)null)), 5);
             var posts = supporters?.Posts.Where(p => p != null && A3Layout.Known(p.Text) && A3Layout.Known(p.Nick))
                 .Select(p => new[] { p.Nick, p.Text, p.Likes.ToString() });
             var home = Rx.Flow.Home;
@@ -390,8 +433,8 @@ namespace SeasonReview
                         v.Team.GoalsAgainst.ToString(), v.Team.Points.ToString() }), 2, detail: "league");
             Action<VisualElement> board = p =>
             {
-                if (posts != null) A3Table(p, "팬 게시판", new[] { "작성자", "글", "추천" },
-                    posts, Math.Min(A3Rows, FanFeed.Shown), 2, detail: "fans", weights: new[] { 1.1f, 2.8f, .7f });
+                if (posts != null) A3NoteList(p, "팬 게시판", null, "fans",
+                    posts.Select(r => (r[0], r[1], r[2] + " 추천")), Math.Min(5, FanFeed.Shown));
             };
             Action<VisualElement> upcoming = p => A3Table(p, "다가오는 홈 경기", new[] { "날짜", "상대", "대회" },
                 d.Upcoming.Where(g => g != null && g.Home && !g.Friendly && A3Layout.Known(g.Opponent))

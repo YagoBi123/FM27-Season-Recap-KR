@@ -65,6 +65,7 @@ namespace SeasonReview
                 A3Hero(host, heroText, last, items);
                 return;
             }
+            bool inHero = _a3StripAcross > 0;
             int across = _a3StripAcross > 0 ? _a3StripAcross :
                 RxWidth > 0 && RxWidth < 620f ? 2 : RxWidth > 0 && RxWidth < 1060f ? 3 :
                 last != null && RxWidth >= 1480f ? 7 : 6;
@@ -95,7 +96,9 @@ namespace SeasonReview
                         continue;
                     }
                     var (name, value, note) = shown[k];
-                    bool pair = hero && value.Length <= 4 && name.Length <= 7 &&
+                    // recap-a3-fit3 (PC check faa9c578: first tile title showed only '…'): inside the hero band the
+                    // tiles share two thirds of the width, so the name sits above a big value there.
+                    bool pair = hero && !inHero && value.Length <= 4 && name.Length <= 7 &&
                         (RxWidth <= 0 || RxWidth / Math.Min(across, count) >= name.Length * 16f + value.Length * 24f + 42f);
                     if (pair)
                     {
@@ -109,9 +112,9 @@ namespace SeasonReview
                         // height instead of allocating another container for it.
                         RxLabel(tile, name, 14f, hero ? SeasonGold : DimColor, true, 0f)
                             .style.minHeight = new StyleLength(RxUnit(20f));
-                        var big = RxLabel(tile, value, value.Length > 13 ? 16f : value.Length > 9 ? 18f : 24f,
+                        var big = RxLabel(tile, value, value.Length > 13 ? 16f : value.Length > 9 ? 18f : hero && value.Length <= 6 ? 30f : 24f,
                             hero ? SeasonGold : TextColor, true, 0f);
-                        big.style.minHeight = new StyleLength(RxUnit(28f));
+                        big.style.minHeight = new StyleLength(RxUnit(hero && value.Length <= 6 ? 36f : 28f));
                         if (_wrap && value.Length > 9) big.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.Normal);
                     }
                     if (A3Layout.Known(note))
@@ -134,13 +137,17 @@ namespace SeasonReview
                 if (line == null || used == A3Columns)
                 {
                     line = RxLine(host, 0f, host.childCount == 0 ? 0f : RxGap);
-                    line.style.alignItems = new StyleEnum<Align>(Align.FlexStart);
+                    // recap-a3-fit3 (PC check faa9c578: black holes under short columns): the columns of a row
+                    // share its height and the last box of each column reaches the row's bottom.
+                    line.style.alignItems = new StyleEnum<Align>(Align.Stretch);
                     used = 0;
                 }
                 var stack = RxStack(line, Math.Max(.1f, weight), used == 0 ? 0f : RxGap);
                 draw(stack);
-                if (stack.childCount == 0) stack.RemoveFromHierarchy();
-                else used++;
+                if (stack.childCount == 0) { stack.RemoveFromHierarchy(); continue; }
+                used++;
+                var end = stack.ElementAt(stack.childCount - 1);
+                if (end.style.height.keyword == StyleKeyword.Null) end.style.flexGrow = new StyleFloat(1f);
             }
             if (line != null && used == 0) line.RemoveFromHierarchy();
         }

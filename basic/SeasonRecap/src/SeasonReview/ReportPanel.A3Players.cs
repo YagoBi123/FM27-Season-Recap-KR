@@ -55,10 +55,70 @@ namespace SeasonReview
                 size >= 10000 ? (n / 10000).ToString("0.###") + "만" : n.ToString("#,0.##");
         }
 
+        // recap-a3-fit3 (PC check faa9c578: '1394.93…', £ and 원 mixed): every pounds amount is shown in the
+        // money FM shows (its own rate, read once on the main thread from FM's text for £1,000,000), short:
+        // "251억 원" / "£13.9M". Unknown rate: pounds, never a guessed rate.
+        private double _a3Rate;
+        private string _a3Unit;
+        private void A3MoneyInit()
+        {
+            if (_a3Unit != null) return;
+            double rate = 1;
+            string unit = "£";
+            try
+            {
+                string text = SeasonReviewBehaviour.Money(1_000_000);
+                if (A3Layout.Known(text) && !text.StartsWith("£", StringComparison.Ordinal) &&
+                    SeasonDataBuilder.ShownMoney(text) is double shown && shown > 0 && double.IsFinite(shown))
+                {
+                    rate = shown / 1_000_000;
+                    unit = text.Contains("원") ? "원" : text.TrimStart()[..1];
+                }
+                else if (!A3Layout.Known(text) || !text.StartsWith("£", StringComparison.Ordinal) ||
+                    text.Contains(",")) { _a3Rate = 1; _a3Unit = null; return; }
+            }
+            catch (Exception) { _a3Rate = 1; _a3Unit = null; return; }
+            _a3Rate = rate;
+            _a3Unit = unit;
+        }
+
+        private string A3MoneyUnit
+        {
+            get { A3MoneyInit(); return (_a3Unit ?? "£") switch { "원" => "원", "£" => "파운드", "€" => "유로", "$" => "달러", var u => u }; }
+        }
+
+        private string A3Money(double? pounds) => pounds is double p && double.IsFinite(p) ? A3Shown(p * A3MoneyRate()) : null;
+
+        private double A3MoneyRate()
+        {
+            A3MoneyInit();
+            return _a3Rate > 0 ? _a3Rate : 1;
+        }
+
+        // An amount already in FM's display money.
+        private string A3Shown(double? amount)
+        {
+            if (amount is not double n || !double.IsFinite(n)) return null;
+            A3MoneyInit();
+            double size = Math.Abs(n);
+            string unit = _a3Unit ?? "£";
+            if (unit == "원")
+                return (size >= 1e8 ? (n / 1e8).ToString(size >= 1e10 ? "#,0" : "0.#") + "억" :
+                    size >= 1e4 ? (n / 1e4).ToString("#,0") + "만" : n.ToString("#,0")) + " 원";
+            return unit + (size >= 1e6 ? (n / 1e6).ToString("0.#") + "M" : size >= 1e3 ? (n / 1e3).ToString("0") + "K" : n.ToString("0"));
+        }
+
+        private string A3Wage(PlayerSeason p) =>
+            p?.WeeklyWage is double w ? p.WageShown ? A3Shown(w) : A3Money(w) : null;
+
+        private double? A3WageValue(PlayerSeason p) =>
+            p?.WeeklyWage is double w ? p.WageShown ? w : w * A3MoneyRate() : null;
+
         private static string A3Range(string low, string high)
         {
+            static string Short(string s) => s.Trim().EndsWith(" 원", StringComparison.Ordinal) ? s.Trim()[..^2] : s.Trim();
             if (!A3UsableName(low)) return A3UsableName(high) ? high : null;
-            return !A3UsableName(high) || low == high ? low : low + " ~ " + high;
+            return !A3UsableName(high) || low == high ? low : Short(low) + "~" + Short(high);
         }
 
         private enum A3RosterKey { Apps, Points, PerGame, Rating, Score, Grade }
@@ -217,13 +277,12 @@ namespace SeasonReview
                 A3PlayerRate(p.AverageRating),
                 !compact && awards.TryGetValue(p.Name.Trim(), out int count) && count <= p.Appearances ? count.ToString() : null,
                 detailed ? p.ContractEnd?.ToString("yy.MM.dd") : null,
-                detailed && !p.WageShown ? A3Amount(p.WeeklyWage) : null,
-                detailed && p.WageShown ? A3Amount(p.WeeklyWage) : null
+                detailed ? A3Wage(p) : null
             };
             A3Table(host, combined ? null : "1군 기록", new[] { "선수", "나이", "출전", "선발", "분", "골", "도움", "합계", "경기당",
-                    "평점", "최우수", "계약 끝", "주급(파운드)", "주급(표시액)" },
+                    "평점", "최우수", "계약 끝", "주급" },
                 rows.Select(Values), size, highlight: Array.IndexOf(rows, _rcxPlayer), detail: "players",
-                weights: new[] { 3.25f, .55f, .68f, .68f, .85f, .56f, .61f, .66f, .82f, .79f, .91f, 1.59f, 1.57f, 1.57f },
+                weights: new[] { 3.25f, .55f, .68f, .68f, .85f, .56f, .61f, .66f, .82f, .79f, .91f, 1.59f, 1.57f },
                 prefix: (row, index) => A3PlayerFace(row, rows[index]),
                 pick: index => A3MeritPick(review, review.ByPlayer[rows[index]]),
                 suffix: (row, index) =>
@@ -566,14 +625,14 @@ namespace SeasonReview
                 double.IsFinite(used.Value) && double.IsFinite(total.Value)
                     ? (100d * used.Value / total.Value).ToString("0.#") + "%" : null;
             A3Stats(host,
-                (net < 0 ? "순수입" : "순지출", net.HasValue ? A3Amount(Math.Abs(net.Value)) : null, "파운드 기준"),
-                ("영입 지출", transfers ? A3Amount(data.FeesPaid) : null, "파운드"),
-                ("방출 수입", transfers ? A3Amount(data.FeesReceived) : null, "파운드"),
+                (net < 0 ? "순수입" : "순지출", net.HasValue ? A3Money(Math.Abs(net.Value)) : null, "이적료 차이"),
+                ("영입 지출", transfers ? A3Money(data.FeesPaid) : null, "이적료 합계"),
+                ("방출 수입", transfers ? A3Money(data.FeesReceived) : null, "이적료 합계"),
                 ("영입", transfers && (data.FeesPaid.HasValue || incoming.Length > 0) ? data.Arrivals.Count + "명" : null, "임대 포함"),
                 ("방출", transfers && (data.FeesReceived.HasValue || all.Length > incoming.Length) ? data.Departures.Count + "명" : null, "임대 포함"),
                 ("이적 예산 잔여", finances ? Ratio(data.TransferBudget, data.TransferBudgetStart) : null, "시작 예산 대비"),
                 ("주급 사용", finances ? Ratio(data.WeeklyWages, data.WeeklyWageBudget) : null, "주급 예산 대비"),
-                ("구단 잔액", finances ? A3Amount(data.BalanceEnd) : null, "파운드"));
+                ("구단 잔액", finances ? A3Money(data.BalanceEnd) : null, A3MoneyUnit));
 
             A3Grid(host,
                 (1.5f, area => A3Ledger(area, all)),
@@ -592,8 +651,8 @@ namespace SeasonReview
                     var impact = incoming.Where(t => t.Apps > 0 && t.Fee.HasValue && t.Points >= 0)
                         .OrderByDescending(t => t.Points).ThenBy(t => t.Fee).ToArray();
                     A3Table(area, "유상 영입 성과  ·  시즌 전체 기록", new[] { "선수", "이적료", "출전", "골+도움", "1개당 비용", "평점" },
-                        impact.Select(t => new[] { t.Deal.Player, A3Amount(t.Fee), t.Apps.ToString(),
-                            t.Points.ToString(), t.Points > 0 ? A3Amount(t.Fee / t.Points) : null, A3PlayerRate(t.Rating) }),
+                        impact.Select(t => new[] { t.Deal.Player, A3Money(t.Fee), t.Apps.ToString(),
+                            t.Points.ToString(), t.Points > 0 ? A3Money(t.Fee / t.Points) : null, A3PlayerRate(t.Rating) }),
                         RxWide ? 6 : RxSmall ? 3 : 4, detail: "transfers",
                         weights: new[] { 2.5f, 1.1f, .76f, .92f, 1.25f, .86f });
                 }));
@@ -607,9 +666,9 @@ namespace SeasonReview
                     (1f, area => A3Table(area, "계약별 인원", new[] { "계약", "영입", "방출" },
                         all.Where(t => t.Kind != null).GroupBy(t => t.Kind)
                             .Select(g => new[] { g.Key, g.Count(t => t.Incoming).ToString(), g.Count(t => !t.Incoming).ToString() }), 3)),
-                    (1f, area => A3Table(area, "임대 수입", new[] { "선수", "날짜", "파운드" },
+                    (1f, area => A3Table(area, "임대 수입", new[] { "선수", "날짜", "금액" },
                         all.Where(t => !t.Incoming && t.Deal.Loan && t.Fee > 0)
-                            .Select(t => new[] { t.Deal.Player, t.Deal.Date?.ToString("MM.dd"), A3Amount(t.Fee) }), 3)),
+                            .Select(t => new[] { t.Deal.Player, t.Deal.Date?.ToString("MM.dd"), A3Money(t.Fee) }), 3)),
                     (1f, area => A3YearMoney(area, finances)));
         }
 
@@ -630,11 +689,11 @@ namespace SeasonReview
             string[] Values(A3DealView v) => new[]
             {
                 v.Deal.Player, v.Incoming ? "영입" : "방출", v.Deal.Date?.ToString("MM.dd"),
-                !narrow ? v.Deal.OtherClub : null, wide ? v.Kind : null, A3Amount(v.Fee),
+                !narrow ? v.Deal.OtherClub : null, wide ? v.Kind : null, A3Money(v.Fee),
                 !narrow ? v.Apps?.ToString() : null, v.Goals?.ToString(), v.Assists?.ToString(),
                 A3PlayerRate(v.Rating), wide ? v.Value : null
             };
-            A3Table(area, "영입과 방출   /   이적료는 파운드", new[] { "선수", "구분", "날짜", "상대 구단",
+            A3Table(area, "영입과 방출", new[] { "선수", "구분", "날짜", "상대 구단",
                     "계약", "이적료", "출전", "골", "도움", "평점", "지금 몸값" },
                 part.Select(Values), limit, 4, detail: "transfers",
                 weights: new[] { 2.65f, .69f, .81f, 2.25f, 1.07f, 1.05f, .62f, .51f, .61f, .74f, 2.1f },
@@ -651,7 +710,7 @@ namespace SeasonReview
             var d = Rx.Data;
             if (!d.FeesPaid.HasValue || !d.FeesReceived.HasValue ||
                 !double.IsFinite(d.FeesPaid.Value) || !double.IsFinite(d.FeesReceived.Value)) return;
-            var card = RxCard(area, "이적료 흐름", 0f, "파운드");
+            var card = RxCard(area, "이적료 흐름", 0f, A3MoneyUnit);
             var body = RxLine(card);
             var bars = RxStack(body, 1.4f);
             var maximum = Math.Max(1d, Math.Max(d.FeesPaid.Value, d.FeesReceived.Value));
@@ -659,7 +718,7 @@ namespace SeasonReview
             {
                 var row = RxLine(bars, RxRow);
                 RxLabel(row, title, 16f, DimColor);
-                RxLabel(row, A3Amount(value), 16f, tone, true, 1.3f, true);
+                RxLabel(row, A3Money(value), 16f, tone, true, 1.3f, true);
                 RxBar(RxLine(bars, 8f), (float)(value / maximum), tone, 8f);
             }
             Amount("영입 지출", d.FeesPaid.Value, SeasonGold);
@@ -668,7 +727,7 @@ namespace SeasonReview
             {
                 var netLine = RxLine(bars, RxRow, 4f);
                 RxLabel(netLine, net >= 0 ? "순지출" : "순수입", 16f, TextColor, true);
-                RxLabel(netLine, A3Amount(Math.Abs(net)), 18f, SeasonGold, true, 1.3f, true);
+                RxLabel(netLine, A3Money(Math.Abs(net)), 18f, SeasonGold, true, 1.3f, true);
             }
             var star = incoming.Where(t => t.Player != null && t.Fee > 0 && t.Points > 0)
                 .OrderBy(t => t.Fee / t.Points).FirstOrDefault();
@@ -678,7 +737,7 @@ namespace SeasonReview
             A3PlayerFace(top, star.Player, 46f);
             RxLabel(top, star.Deal.Player, 16f, TextColor, true);
             RxLabel(RxLine(profile, RxRow), $"{star.Apps}경기   {star.Goals}골   {star.Assists}도움", 16f, TextColor, true);
-            RxLabel(RxLine(profile, RxRow), $"시즌 공격 포인트당 {A3Amount(star.Fee / star.Points)}", 14f, SeasonGold, true);
+            RxLabel(RxLine(profile, RxRow), $"시즌 공격 포인트당 {A3Money(star.Fee / star.Points)}", 14f, SeasonGold, true);
         }
 
         // The ledger, axes, and cost per goal involvement all use the same raw pound values.
@@ -729,7 +788,7 @@ namespace SeasonReview
                 text.style.width = new StyleLength(Length.Percent(21f));
                 tags.Add((labelX, y));
             }
-            RxPair(card, "이적료  0 ~ " + A3Amount(max) + " 파운드", $"평점  {bottom:0.00} ~ {top:0.00}", 0);
+            RxPair(card, "이적료  0 ~ " + A3Money(max), $"평점  {bottom:0.00} ~ {top:0.00}", 0);
         }
 
         private void A3Budgets(VisualElement panel, bool finances)
@@ -741,13 +800,13 @@ namespace SeasonReview
                 ("이적 잔여 / 시작", d.TransferBudget, d.TransferBudgetStart),
                 ("주급 사용 / 한도", d.WeeklyWages, d.WeeklyWageBudget)
             };
-            var live = funds.Where(x => A3Amount(x.Current) != null || A3Amount(x.Total) != null).ToArray();
-            if (live.Sum(x => (A3Amount(x.Current) != null ? 1 : 0) + (A3Amount(x.Total) != null ? 1 : 0)) < 2) return;
-            var card = RxCard(panel, "구단 예산", RxGap, "파운드");
+            var live = funds.Where(x => A3Money(x.Current) != null || A3Money(x.Total) != null).ToArray();
+            if (live.Sum(x => (A3Money(x.Current) != null ? 1 : 0) + (A3Money(x.Total) != null ? 1 : 0)) < 2) return;
+            var card = RxCard(panel, "구단 예산", RxGap, A3MoneyUnit);
             foreach (var item in live)
             {
-                var a = A3Amount(item.Current);
-                var b = A3Amount(item.Total);
+                var a = A3Money(item.Current);
+                var b = A3Money(item.Total);
                 var label = item.Label.Split('/');
                 var row = RxLine(card, RxRow);
                 bool pair = a != null && b != null;
@@ -769,7 +828,7 @@ namespace SeasonReview
                 .OrderByDescending(x => x.Month).Take(RxWide ? 6 : 4).Reverse().ToArray();
             if (months.Length < 2) return;
             double max = months.Max(x => Math.Abs(x.Net));
-            var card = RxCard(panel, "월별 순지출", RxGap, "파운드");
+            var card = RxCard(panel, "월별 순지출", RxGap, A3MoneyUnit);
             foreach (var month in months)
             {
                 var row = RxLine(card, RxRow);
@@ -777,7 +836,7 @@ namespace SeasonReview
                 RxLabel(row, month.Month, 14f, DimColor, false, .9f);
                 if (max > 0) RxBar(RxStack(row, .9f), (float)(Math.Abs(month.Net) / max), tone, 7f);
                 string action = month.Net < 0 ? "수입 " : month.Net > 0 ? "지출 " : "";
-                RxLabel(row, action + A3Amount(Math.Abs(month.Net)), 14f, tone, true, 1.25f, true);
+                RxLabel(row, action + A3Money(Math.Abs(month.Net)), 14f, tone, true, 1.25f, true);
             }
         }
 
@@ -787,16 +846,16 @@ namespace SeasonReview
             var d = Rx.Data;
             string Change(double? current, double? past)
             {
-                if (!d.ReadyForFinalReview || A3Amount(current) == null || A3Amount(past) == null) return null;
+                if (!d.ReadyForFinalReview || A3Money(current) == null || A3Money(past) == null) return null;
                 double diff = current.Value - past.Value;
-                return (diff < 0 ? "▼ " : diff > 0 ? "▲ " : "") + A3Amount(Math.Abs(diff));
+                return (diff < 0 ? "▼ " : diff > 0 ? "▲ " : "") + A3Money(Math.Abs(diff));
             }
-            A3Table(area, "시즌 회계  ·  파운드", new[] { "구분", "금액", "전년 대비" },
+            A3Table(area, "시즌 회계", new[] { "구분", "금액", "전년 대비" },
                 new[]
                 {
-                    new[] { "수입", A3Amount(d.Income), Change(d.Income, d.PreviousIncome) },
-                    new[] { "지출", A3Amount(d.Expenditure), Change(d.Expenditure, d.PreviousExpenditure) },
-                    new[] { "수지", A3Amount(d.Income - d.Expenditure),
+                    new[] { "수입", A3Money(d.Income), Change(d.Income, d.PreviousIncome) },
+                    new[] { "지출", A3Money(d.Expenditure), Change(d.Expenditure, d.PreviousExpenditure) },
+                    new[] { "수지", A3Money(d.Income - d.Expenditure),
                         Change(d.Income - d.Expenditure, d.PreviousIncome - d.PreviousExpenditure) }
                 }, 3, weights: new[] { .7f, 1f, 1.25f });
         }

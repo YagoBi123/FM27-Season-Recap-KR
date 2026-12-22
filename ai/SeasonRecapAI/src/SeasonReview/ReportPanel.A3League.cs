@@ -562,7 +562,10 @@ namespace SeasonReview
             var flow = Rx.Flow;
             int n = flow.Rounds.Length;
             if (n < 2) return;
-            bool rank = flow.HasPositions && flow.Teams > 1;
+            // recap-a3-fit3 (PC check faa9c578: after a fresh read only the last two rounds had a place, so the
+            // rank line was two dots): the rank line needs a place for at least half the rounds, else points.
+            bool rank = flow.HasPositions && flow.Teams > 1 &&
+                flow.Rounds.Count(r => r.Position is int q && q >= 1 && q <= flow.Teams) * 2 >= n;
             int high = rank ? flow.Teams : Math.Max(3, flow.Rounds[^1].Points);
             var months = flow.Months;
             bool bars = !league && months.Length > 1 && months.Length <= 12 &&
@@ -752,11 +755,16 @@ namespace SeasonReview
             }
             bool final = Rx.Cover.Final;
             bool compact = A3Columns <= 2;
-            A3Grid(host, (1.44f, p => { A3Ribbon(p, race, false); A3SeasonPath(p); }), (1f, A3Recent),
+            // recap-a3-fit3 (PC check faa9c578: ch1 still had a big hole under the first two columns): the tall
+            // race column is split, safety goes under the recent games, opponent tiers under the season line.
+            bool over = final || Rx.Data.SeasonComplete;
+            bool wide4 = A3Columns == 4;
+            A3Grid(host, (1.44f, p => { A3Ribbon(p, race, false); A3SeasonPath(p); if (wide4) A3OppTiers(p, race); }),
+                (1f, p => { A3Recent(p); if (!compact && !over) A3Safety(p, race); }),
                 (1f, compact ? null : p =>
                 {
-                    if (final) A3Venues(p); else { A3TargetCard(p, race); A3Safety(p, race); }
-                    if (A3Columns == 4) A3PointsMix(p, race);
+                    if (over) A3Venues(p); else A3TargetCard(p, race);
+                    if (wide4) A3PointsMix(p, race);
                 }));
             if (compact)
             {
@@ -779,8 +787,8 @@ namespace SeasonReview
                 (1.12f, p =>
                 {
                     if (final) A3CupLog(p, 8); else A3Fixtures(p, race, false);
-                    if (!final) A3Venues(p);
-                    A3OppTiers(p, race);
+                    if (!over) A3Venues(p);
+                    if (!four) A3OppTiers(p, race);
                     A3SeasonNotes(p);
                     // recap-a3-fit-v1: few league games left → cup results fill the column.
                     if (!final && race.Remaining.Length < 6) A3CupLog(p, four ? 6 : 4);
@@ -910,15 +918,25 @@ namespace SeasonReview
             string due = players.FirstOrDefault()?.ContractEnd?.ToString("yyyy.MM.dd");
             if (d.SeasonComplete)
             {
-                string Budget(double? value) => !d.Unavailable.Contains("finances") && value is double n &&
-                    double.IsFinite(n) && n >= 0 ? BookFee(n) : null;
+                // recap-a3-fit3 (PC check faa9c578: three tiles showed the same £736.34K, '£ + K' beside 만/원):
+                // FM's money, and a budget tile only when it says something the tile before it did not.
+                var seen = new HashSet<string>();
+                string Budget(double? value)
+                {
+                    if (d.Unavailable.Contains("finances") || value is not double n || !double.IsFinite(n) || n < 0) return null;
+                    string text = A3Money(n);
+                    return text != null && seen.Add(text) ? text : null;
+                }
                 A3Stats(host, ("계약 만료 예정", count, "6개월 이내"),
                     ("첫 계약 만료", due, players.FirstOrDefault()?.Name),
                     ("다음 이적 예산", Budget(d.TransferBudgetNext), null),
-                    ("다음 주급 예산", Budget(d.WageBudgetNext), null),
-                    ("현재 주급", Budget(d.WeeklyWages), null),
-                    ("현재 주급 예산", Budget(d.WeeklyWageBudget), null));
-                A3Grid(host, (1.25f, p => A3Contracts(p, players)), (1f, p =>
+                    ("현재 주급", Budget(d.WeeklyWages), "주당"),
+                    ("다음 주급 예산", Budget(d.WageBudgetNext), "주당"),
+                    ("현재 주급 예산", Budget(d.WeeklyWageBudget), "주당"));
+                var squad = d.Unavailable.Contains("players") ? Array.Empty<PlayerSeason>() :
+                    d.Players.Where(p => p != null && A3LgKnown(p.Name) && !A3LgKnown(p.YouthTeam)).ToArray();
+                // recap-a3-fit3: three columns that end near each other instead of one short list beside a tall one.
+                A3Grid(host, (1.25f, p => { A3Contracts(p, players); A3ContractYears(p); }), (1f, p =>
                 {
                     var outlook = Rx.Doc.Sections.Where(s => s.Id == "outlook").SelectMany(s => s.Blocks)
                         .OfType<Facts>().SelectMany(f => f.Items).Where(t => A3LgKnown(t.Label) && A3LgKnown(t.Value))
@@ -932,8 +950,7 @@ namespace SeasonReview
                         friends.Select(m => new[] { m.Opponent, m.Date?.ToString("MM.dd"), RxFlowVenue(m) }),
                         friends.Length, prefix: (slot, i) => A3Badge(slot, friends[i].Opponent));
                     A3SeasonNotes(p);
-                    A3SquadLines(p);
-                }));
+                }), (1f, p => { A3SquadLines(p); A3AgeBands(p, squad); }));
                 return;
             }
 
@@ -948,20 +965,26 @@ namespace SeasonReview
                 ("계약 만료 예정", count, due),
                 ("남은 홈", home.HasValue ? home + "경기" : null, null),
                 ("남은 원정", home.HasValue ? (race.Left - home) + "경기" : null, null));
-            // recap-a3-fit2 (2560 PC check: empty areas with one game left): the next games are big cards;
-            // the race card joins their row when there are fewer than three; the calendars only for a longer run-in.
+            // recap-a3-fit3 (PC check faa9c578: ch7 still half empty with two games left): the next games are
+            // cards at the top of the first column, above the full list; the race cards get their own column.
             var next = race.Remaining.Take(3).ToArray();
-            Action<VisualElement> standing = p => { A3TargetCard(p, race); A3Safety(p, race); };
-            var top = next.Select(m => (1f, (Action<VisualElement>)(p => A3NextCard(p, race, m)))).ToList();
-            bool placed = next.Length < 3 || race.Remaining.Length > 3;
-            if (next.Length < 3) top.Add((1f, standing));
-            if (top.Count > 0) A3Grid(host, top.ToArray());
             if (race.Remaining.Length > 3)
                 A3Grid(host, (1.15f, p => A3Calendar(p, race, 0, 7)), (1.15f, p => A3Calendar(p, race, 7, 7)),
-                    (1f, standing));
-            A3Grid(host, (1.4f, p => { A3Fixtures(p, race, true); A3CupDates(p); if (!placed) standing(p); }),
-                (1f, p => { A3MonthsAhead(p, race); A3Scenarios(p, race); }),
-                (1f, p => { A3Contracts(p, players); A3SquadLines(p); }));
+                    (1f, p => { A3TargetCard(p, race); A3Safety(p, race); }));
+            else
+                A3Grid(host, (1.4f, p =>
+                    {
+                        foreach (var m in next) A3NextCard(p, race, m);
+                        A3Fixtures(p, race, true);
+                        A3CupDates(p);
+                    }),
+                    (1f, p => { A3TargetCard(p, race); A3Safety(p, race); }),
+                    (1f, p => { A3MonthsAhead(p, race); A3Scenarios(p, race); }),
+                    (1f, p => { A3Contracts(p, players); A3SquadLines(p); }));
+            if (race.Remaining.Length > 3)
+                A3Grid(host, (1.4f, p => { foreach (var m in next) A3NextCard(p, race, m); A3Fixtures(p, race, true); A3CupDates(p); }),
+                    (1f, p => { A3MonthsAhead(p, race); A3Scenarios(p, race); }),
+                    (1f, p => { A3Contracts(p, players); A3SquadLines(p); }));
         }
     }
 }
