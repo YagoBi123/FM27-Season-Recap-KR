@@ -51,7 +51,7 @@ const settings = [...home, 'ovmap', 'uiskin'];
 // an otherwise identical live main window with FM drawing off.
 const retained = (...keys) => keys.filter(k=>fs.existsSync(path.join(live,file(k))));
 const currentHome = [...home,'capsule','ovck'];
-const currentChat = list('ovlean art fanchat fclines fcphase ovuni shopx talk2 talk3 ybx');
+const currentChat = list('ovlean art fanchat fclines fcphase fcstory ovuni shopx talk2 talk3 ybx');
 const relay = ['infm','pnote'];
 const currentSettings = [...currentHome,'uiskin','stprefs','setv2'];
 const lab = list('infm infmprev infmset');
