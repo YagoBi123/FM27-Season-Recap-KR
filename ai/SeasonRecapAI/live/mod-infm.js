@@ -255,7 +255,7 @@
       var ttl = e.inbound ? (x.loan ? '임대 영입 완료' : '이적 영입 완료') : (x.loan ? '임대 이적 완료' : '이적 완료');
       var msg = e.inbound
         ? ntCn(x.player) + ' · ' + (x.club ? x.club + '에서 ' : '') + (x.loan ? '임대로 합류했어요.' : (x.free || !x.amount ? '자유 계약으로 영입했어요.' : '이적료 ' + (x.fee || '') + '에 영입했어요.'))
-        : ntCn(x.player) + ' · ' + (x.club ? x.club + '(으)로 ' : '') + (x.loan ? '임대 떠났어요.' : '이적이 완료됐어요.');
+        : ntCn(x.player) + ' · ' + (x.club ? window.YG.ro(x.club) + ' ' : '') + (x.loan ? '임대 떠났어요.' : '이적이 완료됐어요.');
       ntEnqueue(d, 'tf|' + tk, ttl, msg, e.inbound ? 'good' : 'dim', false, findPid(x.player));
     });
 

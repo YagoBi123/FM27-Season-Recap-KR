@@ -76,7 +76,7 @@
     var fees = deals.filter(function (x) { return !x[0].loan; }).map(function (x) { return +x[0].amount || 0; }).sort(function (a, b) { return b - a; }), cut = Math.max(1e6, fees[2] || 0);
     deals.forEach(function (x) {
       var t = x[0]; if (!t || !t.club || !t.player || !t.date || t.loan || (+t.amount || 0) < cut) return; var k = t.date + '|' + t.club + '|' + t.player; if (S.ev[k]) return;
-      S.ev[k] = { date: String(t.date).slice(0, 10), t: t.club, k: 'xfer', p: P.xfer, x: (x[1] ? t.player + ' 영입 (' + t.club + '에서' : t.player + ', ' + t.club + '(으)로 이적 (') + (money(t.amount) ? ' · ' + money(t.amount) : '') + ')', pid: t.id, pn: t.player, out: x[1] ? 0 : 1, meet: 0 }; ch = true;
+      S.ev[k] = { date: String(t.date).slice(0, 10), t: t.club, k: 'xfer', p: P.xfer, x: (x[1] ? t.player + ' 영입 (' + t.club + '에서' : t.player + ', ' + window.YG.ro(t.club) + ' 이적 (') + (money(t.amount) ? ' · ' + money(t.amount) : '') + ')', pid: t.id, pn: t.player, out: x[1] ? 0 : 1, meet: 0 }; ch = true;
     });
     var ks = Object.keys(S.ev); if (ks.length > 400) ks.sort(function (a, b) { return String(S.ev[a].date).localeCompare(String(S.ev[b].date)); }).slice(0, ks.length - 400).forEach(function (k) { delete S.ev[k]; });
     return ch;
@@ -128,7 +128,7 @@
       var age = (Date.parse(day) - Date.parse(x.born)) / 864e5; if (first || !(age >= 0 && age <= 14)) return;   // a backlog found on the first run stays quiet
       var line = (x.why || []).join(' + ') + ' · 온도 ' + x.bornHeat;
       try { if (Y.onNote) Y.onNote('🔥', '새 라이벌 탄생 · ' + x.t, line, 'rival'); } catch (e) { }
-      try { var L = Y.loadJson('yagobi.outlets.leads', null) || { list: [] }; (L.list = L.list || []).unshift({ date: day, outlet: '', head: '"이제 ' + x.t + '은(는) 그냥 상대가 아니다"', src: 'rival' }); if (L.list.length > 30) L.list.length = 30; Y.saveJson('yagobi.outlets.leads', L); } catch (e) { }
+      try { var L = Y.loadJson('yagobi.outlets.leads', null) || { list: [] }; (L.list = L.list || []).unshift({ date: day, outlet: '', head: '"이제 ' + window.YG.jos(x.t, '은', '는') + ' 그냥 상대가 아니다"', src: 'rival' }); if (L.list.length > 30) L.list.length = 30; Y.saveJson('yagobi.outlets.leads', L); } catch (e) { }
     });
     S.init = 1; save(d, S);
     if (Y.state.view === 'rival') try { Y.rerender && Y.rerender(); } catch (e) { }
@@ -214,7 +214,7 @@ function diaryOld(d) {
       ((mh ? r.aMen : r.hMen) || []).forEach(function (m) { if (m && m.name && +m.goals) them[m.name] = (them[m.name] || 0) + (+m.goals); }); });
     var top = function (o) { return Object.keys(o).sort(function (a, b) { return o[b] - o[a]; })[0]; }, sq = function (n) { return (d.squad || []).filter(function (p) { return same(p.name, n); })[0]; };
     var a = top(us); if (a && us[a] >= 2) { var p = sq(a); out.push(['ok', '라이벌 킬러', a, x.t + '전 ' + us[a] + '골', p && p.id]); }
-    var xf = x.ev.filter(function (e) { return e.k === 'xfer'; }).slice(-1)[0]; if (xf) out.push([xf.out ? 'bad' : 'warn', xf.out ? '건너간 선수' : '데려온 선수', xf.pn, String(xf.date).slice(2, 7).replace('-', '.') + (xf.out ? ' ' + x.t + '(으)로' : ' ' + x.t + '에서'), xf.pid]);
+    var xf = x.ev.filter(function (e) { return e.k === 'xfer'; }).slice(-1)[0]; if (xf) out.push([xf.out ? 'bad' : 'warn', xf.out ? '건너간 선수' : '데려온 선수', xf.pn, String(xf.date).slice(2, 7).replace('-', '.') + (xf.out ? ' ' + window.YG.ro(x.t) : ' ' + x.t + '에서'), xf.pid]);
     var b = top(them); if (b && them[b] >= 2 && !(xf && same(xf.pn, b))) out.push(['warn', '악몽', b, '우리 상대로 ' + them[b] + '골', null]);
     return out.slice(0, 3);
   }

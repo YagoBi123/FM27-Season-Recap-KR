@@ -405,7 +405,7 @@ tok = tok.trim(); if (!tok) return;
   }
   function opsList(M) {
     var sl = (B.slot != null ? '<div class="bd-op slot"><span>📋 FM 전술 <b>' + (B.slot + 1) + '번</b>으로 바꾸기</span><button data-bd-slot="' + B.slot + '" title="빼기">✕</button></div>' : '')
-      + (B.ment != null ? '<div class="bd-op slot"><span>🧭 마인드셋 <b>' + MENT[B.ment - 1][2] + '</b>(으)로</span><button data-bd-ment="' + B.ment + '" title="빼기">✕</button></div>' : '');
+      + (B.ment != null ? '<div class="bd-op slot"><span>🧭 마인드셋 <b>' + MENT[B.ment - 1][2] + '</b></span><button data-bd-ment="' + B.ment + '" title="빼기">✕</button></div>' : '');
     if (sl) return '<div class="bd-ops">' + sl + '</div>' + opsList0(M);
     return opsList0(M);
   }
@@ -543,7 +543,7 @@ tok = tok.trim(); if (!tok) return;
       B.busy = true; B.msg = ''; draw();
       k.tweakSend(pre, function (tok, tmsg) {
         B.busy = false; B.slot = null; B.ment = null;
-        B.slotMsg = '<p class="' + (tok ? 'ok' : 'bad') + '">' + (tok ? '✓ ' + [sl != null ? 'FM 전술 ' + (sl + 1) + '번' : '', mt != null ? '마인드셋 ' + MENT[mt - 1][2] : ''].filter(Boolean).join(' · ') + '(으)로 바꿨어요' : esc(tmsg)) + '</p>';
+        B.slotMsg = '<p class="' + (tok ? 'ok' : 'bad') + '">' + (tok ? '✓ ' + [sl != null ? 'FM 전술 ' + (sl + 1) + '번' : '', mt != null ? '마인드셋 ' + MENT[mt - 1][2] : ''].filter(Boolean).join(' · ') + ' · 바꿨어요' : esc(tmsg)) + '</p>';
         if (tok) try { if (sl != null) localStorage.setItem('yagobi.board.slot', String(sl)); if (mt != null) localStorage.setItem('yagobi.board.ment', String(mt)); } catch (e) { }
         if (!tok || (!B.ops.length && !Object.keys(B.tw).length)) { B.msg = B.slotMsg; B.slotMsg = ''; draw(); if (tok) setTimeout(function () { close(true); }, 1600); return; }
         sendAll();

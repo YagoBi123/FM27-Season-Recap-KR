@@ -210,7 +210,7 @@ function seasonRange(S) {
       bars = '<div class="xb-eff"><small>합류 효과 · 경기당 ' + (E.def ? '실점 (낮을수록 좋아요)' : '득점 (높을수록 좋아요)') + '</small>'
         + '<div class="xb-br"><span>오기 전 ' + E.nb + '경기</span><i><u style="width:' + pc(E.before) + '%"></u></i><b>' + num(E.before, 2) + '</b></div>'
         + '<div class="xb-br g"><span>뛴 ' + E.nw + '경기</span><i><u style="width:' + pc(E.with_) + '%"></u></i><b>' + num(E.with_, 2) + ' <em>' + (E.def ? '▼' : '▲') + num(dlt, 2) + '</em></b></div>'
-        + '<p>' + esc(X.lastName(t.player)) + (E.def ? '이(가) 뛴 경기에서 실점이 경기당 ' : '이(가) 뛴 경기에서 득점이 경기당 ') + num(dlt, 1) + '골 ' + (E.def ? '줄었어요.' : '늘었어요.') + '</p></div>';
+        + '<p>' + esc(window.YG.jos(X.lastName(t.player), '이', '가')) + (E.def ? ' 뛴 경기에서 실점이 경기당 ' : ' 뛴 경기에서 득점이 경기당 ') + num(dlt, 1) + '골 ' + (E.def ? '줄었어요.' : '늘었어요.') + '</p></div>';
     }
     return '<div class="card xb-spot"><span class="xb-kick">💎 이번 시즌 최고의 한 수</span><div class="xb-sb">' + face(t.id != null ? t.id : p.id).replace('xb-fc', 'xb-fcL')
       + '<div class="xb-si"><b>' + esc(cn(t.player)) + '</b><span>' + esc([fmtPos642(p.pos), p.age ? p.age + '세' : '', day(t.date) + ' ' + (t.club ? t.club + '에서' : '')].filter(Boolean).join(' · ')) + '</span>'

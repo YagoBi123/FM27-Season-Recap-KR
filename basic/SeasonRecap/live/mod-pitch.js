@@ -427,7 +427,7 @@
   }
   var WAPI = { send: function (v) { return win(v); }, fm: function () { try { window.YG.fmFront('clip'); } catch (e) { } },
     wide: function () { if (way() === 'side') S.wide = true; else S.stay = Date.now(); altSync(); },
-    fail: function () { S.wayFail = cfg().way; host('log:[전환 방법] ' + S.wayFail + ' 을(를) 못 써서 이 경기는 창 바꾸기로'); altSync(); } };
+    fail: function () { S.wayFail = cfg().way; host('log:[전환 방법] ' + S.wayFail + ' 방법을 못 써서 이 경기는 창 바꾸기로'); altSync(); } };
   function altSync() {
     var w = way(), up = !isOverlayPage && !isMini && cfg().pop && S.popped && S.wasLive && !S.post && !apart(), clipNow = S.phase === 'clip' && !S.stay;
     var mode = !up || w === 'swap' ? '' : w === 'side' ? (S.wide || S.phase === 'ht' || !S.phase ? '' : 'side') : clipNow ? w : '';

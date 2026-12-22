@@ -260,7 +260,7 @@
     });
   }
   function copyText(t, what) {
-    var done = function () { msg('📋 ' + what + '을(를) 복사했어요.'); };
+    var done = function () { msg('📋 ' + window.YG.jos(what, '을', '를') + ' 복사했어요.'); };
     try { navigator.clipboard.writeText(t).then(done, function () { fallback(); }); } catch (e) { fallback(); }
     function fallback() { var ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;left:-9999px'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) { msg('복사하지 못했어요.'); } ta.remove(); }
   }

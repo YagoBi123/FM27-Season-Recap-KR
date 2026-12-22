@@ -38,7 +38,7 @@
   // what changed for one man: [cls, text, tip]
   function diff(o, n) {
     var out = [];
-    if (o.c && n.c && o.c !== n.c) out.push(['wa', '🔁 ' + n.c + '(으)로 이적', o.c + '에서 옮겼어요. 데려오려면 새 구단과 다시 이야기해야 해요']);
+    if (o.c && n.c && o.c !== n.c) out.push(['wa', '🔁 ' + window.YG.ro(n.c) + ' 이적', o.c + '에서 옮겼어요. 데려오려면 새 구단과 다시 이야기해야 해요']);
     if (!o.i && n.i) out.push(['dn', '🚑 부상' + (n.it ? ' · ' + n.it : ''), '지난번엔 멀쩡했어요. 복귀 날짜는 FM 선수 화면에서 확인하세요']);
     else if (o.i && !n.i) out.push(['up', '💪 부상 복귀', '지난번엔 부상이었어요']);
     if (o.v && n.v && Math.abs(n.v - o.v) / o.v >= 0.1) out.push([n.v > o.v ? 'dn' : 'up', '몸값 ' + (n.v > o.v ? '▲' : '▼') + ' ' + (n.vt || ''), '지난번 ' + (o.vt || '') + ' → 지금 ' + (n.vt || '') + (n.v > o.v ? ' · 비싸졌어요' : ' · 싸졌어요')]);

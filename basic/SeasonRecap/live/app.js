@@ -676,7 +676,7 @@
       state.noClub = ncOk ? j : (nc0 && was ? state.noClub : null); ncBar();
       if(was!==!!state.noClub&&state.data){for(const k of ['lab','desk','scout'])state.dirty[k]=true;if(/^(lab|desk|scout)$/.test(state.view))render(false);}
       // no-club-v2 (버밍엄 2/15 경질, 12-06): the moment the club goes: one quiet notice, and the screens drop the old next match
-      if (!was && state.noClub && state.data) { var D = state.data, ck = careerKey(D, 'noclub'), seen = loadJson(ck, ''), nm = cleanName(D.club || ''); if (seen !== (D.club || '')) { saveJson(ck, D.club || ''); try { if (window.YG && YG.onNote) YG.toast('🧳', (nm ? nm + '을(를) ' : '클럽을 ') + '떠났어요', '지금은 맡은 클럽이 없어요. 기록 · Y코인 · 업적 · 카드는 이 커리어에 그대로 있고, 새 클럽을 맡으면 거기서 이어져요.', 'now'); } catch (e) { } }
+      if (!was && state.noClub && state.data) { var D = state.data, ck = careerKey(D, 'noclub'), seen = loadJson(ck, ''), nm = cleanName(D.club || ''); if (seen !== (D.club || '')) { saveJson(ck, D.club || ''); try { if (window.YG && YG.onNote) YG.toast('🧳', (nm ? jos(nm, '을 ', '를 ') : '클럽을 ') + '떠났어요', '지금은 맡은 클럽이 없어요. 기록 · Y코인 · 업적 · 카드는 이 커리어에 그대로 있고, 새 클럽을 맡으면 거기서 이어져요.', 'now'); } catch (e) { } }
         if (D.next && D.next.length) { D.next = []; try { render(false); } catch (e) { } } }
       if (was && !state.noClub && state.data) { try { saveJson(careerKey(state.data, 'noclub'), ''); } catch (e) { } } }).catch(function () { });
   }
@@ -2189,7 +2189,7 @@
       var NSm = window.YG && window.YG.mods.nsp, NC = NSm && NSm.counts(d);
       if (NC && (NC.bad || (NC.warn && !NC.seen))) add(NC.bad ? 74 : 56, NC.lab + ' 시즌에 비는 자리 ' + NC.bad + '곳 · 주의할 자리 ' + NC.warn + '곳이 있어요. 여름 계획에서 같이 채워 봐요.', '여름 계획 · 급함 ' + NC.bad + ' · 주의 ' + NC.warn);
     } } catch (e) { }
-    try { var RG = held('reg-card') ? null : regInfo(d); if (RG && (RG.bad || ((RG.fresh.length || RG.inj.length || RG.going.length) && RG.days != null && RG.days <= 7))) add(RG.bad ? 90 : 72, RG.bad ? 'FM이 선수 등록 규정을 못 맞췄다고 해요. 선수단의 명단 등록 체크를 보고 FM 등록 화면에서 고쳐요.' : '이적창 마감 D-' + RG.days + '. ' + (RG.inj.length ? '부상 중인 ' + RG.inj.slice(0, 3).map(function (x) { return ln(x.p.name); }).join(' · ') + '도 등록해야 돌아와서 뛸 수 있어요. ' : '') + (RG.fresh.length ? '새로 온 ' + RG.fresh.slice(0, 3).map(function (p) { return ln(p.name); }).join(' · ') + '이(가) 명단에 들어갔는지 ' : '명단을 ') + '선수단의 명단 등록 체크를 보고 FM에서 확인해요.', RG.bad ? '선수 등록 규정 확인' : '새 영입 명단 등록 확인', '', '선수단 › 등록'); } catch (e) { }   // reg-card-v1: one quiet home line
+    try { var RG = held('reg-card') ? null : regInfo(d); if (RG && (RG.bad || ((RG.fresh.length || RG.inj.length || RG.going.length) && RG.days != null && RG.days <= 7))) add(RG.bad ? 90 : 72, RG.bad ? 'FM이 선수 등록 규정을 못 맞췄다고 해요. 선수단의 명단 등록 체크를 보고 FM 등록 화면에서 고쳐요.' : '이적창 마감 D-' + RG.days + '. ' + (RG.inj.length ? '부상 중인 ' + RG.inj.slice(0, 3).map(function (x) { return ln(x.p.name); }).join(' · ') + '도 등록해야 돌아와서 뛸 수 있어요. ' : '') + (RG.fresh.length ? '새로 온 ' + jos(RG.fresh.slice(0, 3).map(function (p) { return ln(p.name); }).join(' · '), '이', '가') + ' 명단에 들어갔는지 ' : '명단을 ') + '선수단의 명단 등록 체크를 보고 FM에서 확인해요.', RG.bad ? '선수 등록 규정 확인' : '새 영입 명단 등록 확인', '', '선수단 › 등록'); } catch (e) { }   // reg-card-v1: one quiet home line
     var prs = (d.promises || []).filter(function (p) { return p.ongoing && p.daysLeft != null && p.daysLeft <= 14; }).sort(function (a, b) { return a.daysLeft - b.daysLeft; });
     if (prs.length > 1) { var p0 = prs[0], names = prs.map(function (p) { return p.target && p.target !== p.title ? ln(p.target) : ''; }).filter(Boolean).slice(0, 3);
       add(p0.daysLeft <= 7 ? 80 : 66, '기한이 다가오는 약속이 ' + prs.length + '건이에요' + (names.length ? ' (' + names.join(' · ') + ')' : '') + '. 가장 급한 건 ' + (p0.daysLeft <= 0 ? '이미 기한이 지났어요' : p0.daysLeft + '일 남았어요') + '. 지금 챙기죠.', '약속 ' + prs.length + '건 · 기한 ' + p0.daysLeft + '일.', ''); prs = []; }
@@ -6908,11 +6908,11 @@
       case 'loanpoor': return '임대지 평점 ' + r + '로 고전 중이에요. 수준이 맞는 팀으로 바꾸는 것도 방법이에요.';
       case 'loanok': return '임대지에서 무난하게 뛰고 있어요 (평점 ' + r + '). 시즌 끝까지 지켜봐요.';
       case 'loanearly': return '임대 초반이라 아직 판단하기 일러요. 경기 수가 쌓이면 다시 봐요.';
-      case 'level': return b + '와(과) 능력 차이 ' + gapText(p.gap) + ' — 지금 바로 1군에서 경쟁할 수준이에요.';
+      case 'level': return jos(b, '과', '와') + ' 능력 차이 ' + gapText(p.gap) + ' — 지금 바로 1군에서 경쟁할 수준이에요.';
       case 'minutes': return '이미 팀 출전 시간의 ' + (p.share || 0) + '%를 뛰고 있어요. 지금처럼 꾸준히 기용해요.';
-      case 'nominutes': return b + '와(과) 차이(' + gapText(p.gap) + ')가 커서 벤치보다 임대로 경기를 뛰는 게 성장에 좋아요.';
+      case 'nominutes': return jos(b, '과', '와') + ' 차이(' + gapText(p.gap) + ')가 커서 벤치보다 임대로 경기를 뛰는 게 성장에 좋아요.';
       case 'young': return (p.age?'아직 '+p.age+'세예요. ':'')+'유스팀에서 매주 뛰면서 크는 게 가장 좋아요.';
-      case 'close': return b + '와(과) 차이 ' + gapText(p.gap) + '. 1군 훈련과 컵 대회로 기회를 주며 키워요.';
+      case 'close': return jos(b, '과', '와') + ' 차이 ' + gapText(p.gap) + '. 1군 훈련과 컵 대회로 기회를 주며 키워요.';
       case 'experience': return '유스는 졸업할 나이예요. 성인 무대 임대로 경험을 쌓을 때예요 (주전과 차이 ' + gapText(p.gap) + ').';
       case 'far': return '1군 수준과 차이(' + gapText(p.gap) + ')가 커요. 성장이 더디면 정리도 생각해 봐요.';
     }
@@ -9061,7 +9061,7 @@
   function menuSetKey(k, key) {
     var c = menuCfg(), me = menuParts().filter(function (e) { return e.getAttribute('data-mk') === k; })[0]; if (!me) return '';
     var mine = menuKeyOf(c, me), other = key ? menuKeyOwner(c, key, k) : null, note = '';
-    if (other) { var ok = other.getAttribute('data-mk'); c.key[ok] = mine; note = '"' + key + '"는 "' + (other.querySelector('span') || other).textContent + '"이(가) 쓰던 키라서 ' + (mine ? '그 메뉴는 "' + mine + '"로 바꿨어요.' : '그 메뉴는 단축키를 뺐어요.'); }
+    if (other) { var ok = other.getAttribute('data-mk'); c.key[ok] = mine; note = '"' + key + '"는 "' + (other.querySelector('span') || other).textContent + '" 메뉴가 쓰던 키라서 ' + (mine ? '그 메뉴는 "' + mine + '"로 바꿨어요.' : '그 메뉴는 단축키를 뺐어요.'); }
     if (key === (me.getAttribute('data-okey') || '')) delete c.key[k]; else c.key[k] = key;
     Object.keys(c.key).forEach(function (x) { var e2 = menuParts().filter(function (e) { return e.getAttribute('data-mk') === x; })[0]; if (e2 && c.key[x] === (e2.getAttribute('data-okey') || '')) delete c.key[x]; });
     c.order = menuOrder(c); menuSave(c); menuApply(); return note;
@@ -9128,7 +9128,7 @@
       var m = state.data && state.data.liveMatch && state.data.liveMatch.match; if (m && m.live && !m.done) return;
       if (!names || !names.length || Date.now() - stallHintAt < 3 * 3600000) return; stallHintAt = Date.now();
       diagNote('stall ' + secs + 's · ' + names.join(', '));
-      toast('🧊', '야고비가 ' + secs + '초 멈췄어요', names.join(', ') + '이(가) 야고비 안에 들어와 화면 그리기를 붙잡는 경우가 많아요. 쓰지 않는 프로그램이면 지우거나 끄면 멈춤이 사라져요. 멈춰도 FM 진행은 그대로예요', false);
+      toast('🧊', '야고비가 ' + secs + '초 멈췄어요', jos(names.join(', '), '이', '가') + ' 야고비 안에 들어와 화면 그리기를 붙잡는 경우가 많아요. 쓰지 않는 프로그램이면 지우거나 끄면 멈춤이 사라져요. 멈춰도 FM 진행은 그대로예요', false);
     } catch (e) { }
   };
   window.ySwitchFail = function (name, kind) {
@@ -11743,7 +11743,7 @@
       });
       Object.keys(duo9).forEach(function (k9) {
         if (duo9[k9] < 3) return; var pr = k9.split('|');
-        pr.forEach(function (n9, i9) { var mate = pr[1 - i9]; add(cardGive(d, S, by[n9], 'duo', 'zdu|' + pre + k9 + '|' + n9, lastName(mate) + '와(과) 함께 ' + duo9[k9] + '경기', { duo: mate })); });
+        pr.forEach(function (n9, i9) { var mate = pr[1 - i9]; add(cardGive(d, S, by[n9], 'duo', 'zdu|' + pre + k9 + '|' + n9, jos(lastName(mate), '과', '와') + ' 함께 ' + duo9[k9] + '경기', { duo: mate })); });
       });
       var hall9 = deckAll(d).hall, cur9 = hall9.filter(function (h) { return h.id === club + '|' + sea; })[0];
       if (cur9 && hall9.length >= 2 && hall9.every(function (h) { return (h.score || 0) <= (cur9.score || 0); })) (cur9.cards || []).forEach(function (c) { if (by[c.n]) add(cardGive(d, S, by[c.n], 'bestdeck', 'zbd|' + pre + c.n, '덱 점수 ' + cur9.score + '점 · 역대 최고')); });
@@ -29227,7 +29227,7 @@
   window.YG.data = function () { return state.data; }; window.YG.aiFor = function (d, k) { try { return aiFor(d || state.data, k); } catch (e) { return null; } }; window.YG.aiScoreOk = aiScoreOk; window.YG.sbxCode = sbxCode;   // ai-match-v1, ko-name-v1 window.YG.insFacts = function (d) { try { return insightFacts(d || state.data || {}).filter(function (f) { return f[2] !== 'isim'; }).slice(0, 7); } catch (e) { return []; } };   // ins-bar-v1 (mod-rooms 알림 줄) // v5.22: the AI 설정 window lists the squad for player notes
   window.YG.xiLayout = xiLayout; window.YG.formLabel = formLabel; window.YG.mcBitSlot = mcBitSlot; window.YG.mcPairsKnown = mcPairsKnown; // v5.21: one pitch placement for the newspaper too (mod-paper.js)
   window.YG.rateGrade = rateGrade; window.YG.seasonGrade = seasonGrade; window.YG.seasonGrowth = function (d, p) { try { return seasonGrowth(d, p); } catch (e) { return null; } };   // recappost-v1 (mod-recappost.js)
-  window.YG.attrKo = attrKo; window.YG.coachAv = function (c) { try { return coachAv(c); } catch (e) { return ''; } }; window.YG.jos = jos; // v5.19 진행 (mod-continue.js)
+  window.YG.attrKo = attrKo; window.YG.coachAv = function (c) { try { return coachAv(c); } catch (e) { return ''; } }; window.YG.jos = jos; window.YG.ro = ro; // v5.19 진행 (mod-continue.js)
   window.YG.dkMinuteRows = dkMinuteRows; // 📒 라인업 북 (mod-tactic.js): the 출전 시간 traffic light warns on a lineup
   try { var ysc = document.createElement('script'); ysc.src = '/mod-ystatcfg.js?b=' + Date.now(); ysc.onload = function () { if (!window.YG_YSTAT) return; ysModeApply(); try { if (state.data) render(false, false); } catch (e) { } }; document.head.appendChild(ysc); } catch (e) { }
   // v5.21.7 (FM코리아 "노트북인데 야고비가 webview2로 내장 그래픽을 90% 넘게 써요"): never-ending decorations (card shine,

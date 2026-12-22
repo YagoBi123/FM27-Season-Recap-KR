@@ -62,7 +62,7 @@
       if (S.sell[n]) { why = '팔 예정 (내 계획)'; kind = 'sell'; }
       else if (S.pro[n] === 'loan') { why = '임대 보낼 예정 (내 계획)'; kind = 'loanout'; }
       else if (pend[n]) { why = 'FM에서 이적 합의'; kind = 'agreed'; }
-      else if (loanIn[n] && !tg.pre && !S.keep[n]) { why = '임대 끝 · ' + (loanIn[n].club || '원래 팀') + '(으)로'; kind = 'loanback'; }
+      else if (loanIn[n] && !tg.pre && !S.keep[n]) { why = '임대 끝 · ' + window.YG.ro(loanIn[n].club || '원래 팀'); kind = 'loanback'; }
       else if (expired(p,tg)) { why = '지난 계약일 · 상태 확인'; kind = 'verify'; }
       else if (!p.loanedIn && iso(p.contract) && iso(p.contract) < tg.T && !tg.pre && !S.keep[n]) { why = '계약 끝 (' + String(p.contract).slice(0, 7).replace('-', '.') + ')'; kind = 'contract'; }
       var x = { p: p, n: n, k: positions(p,d)[0] || '', age: ageAt(p, tg), share: (p.minutes || 0) / maxM, kind: kind, why: why, src: 'sq', loanFrom: loanIn[n] ? loanIn[n].club : '' };
@@ -929,7 +929,7 @@
     var pins = L.S.pins[F.f] || {}, anyPin = Object.keys(pins).some(function (k) { return (pins[k] || []).some(Boolean); });
     var pitch = '<div class="card ns-card ns-pc"><h3>' + esc(L.P.tg.lab) + ' 우리 자리<small>윗줄 = 주전 · 아랫줄 = 백업</small></h3>'
       + '<div class="ns-bar"><label>포메이션 <select id="nsForm">' + opts + '</select></label>' + shapeBtn + (anyPin ? '<button type="button" class="ns-lnk" data-nsreset="1">자동으로 되돌리기</button>' : '') + (UI.sel ? '<span class="ns-hint">' + esc(ln(L.info[UI.sel] ? displayName(L.info[UI.sel]) : UI.sel)) + ' 고름 · 자리를 누르세요 <button type="button" class="ns-lnk" data-nssel="">취소</button></span>' : '') + '</div>'
-      + (UI.edit ? '<p class="ns-edit">자리 머리(포지션 이름)를 끌어 빈 칸에 놓거나, 누른 다음 빈 칸을 눌러요. 11자리는 그대로예요. 이 모양은 <b>' + esc(F.lab) + '</b>(으)로 저장돼요.</p>' : '')
+      + (UI.edit ? '<p class="ns-edit">자리 머리(포지션 이름)를 끌어 빈 칸에 놓거나, 누른 다음 빈 칸을 눌러요. 11자리는 그대로예요. 이 모양은 <b>' + esc(F.lab) + '</b> 이름으로 저장돼요.</p>' : '')
       + (!UI.edit && UI.rec ? recPanel(d, L) : '')
       + '<div class="ns-pitch' + (UI.edit ? ' editing' : '') + (function () { var c = {}, ok = true; L.SP.forEach(function (q) { (c[q.y] = c[q.y] || []).push(+q.x); }); Object.keys(c).forEach(function (k) { var X = c[k].sort(function (a, b) { return a - b; }); if (X[0] < 12 || X[X.length - 1] > 88) ok = false; for (var i = 1; i < X.length; i++) if (X[i] - X[i - 1] < 24) ok = false; }); return ok ? ' ns-w4' : ''; })() + '">' + (UI.edit && F.ids ? cellsHtml(F) : '') + L.SP.map(slotHtml).join('') + '</div>'
       + '<p class="ns-foot"><b>빨강 · 노랑 자리 이름을 누르면 스카우팅 추천이 나와요.</b> ↩ 임대에서 돌아옴 · <b class="ns-new">영입</b> 영입 후보 · <b class="ns-yo">유</b> 유스 · 핀 꽂힌 자리(테두리)는 내가 정한 거예요</p></div>';
@@ -1075,7 +1075,7 @@
     if (UI.edit && (b = t.closest('[data-nsmv]'))) { var mv = b.getAttribute('data-nsmv'); UI.mv = UI.mv === mv ? null : mv; paint(d); return; }
     if (UI.edit && (b = t.closest('[data-nscell]'))) { if (UI.mv) { edMove(d, UI.mv, b.getAttribute('data-nscell')); UI.mv = null; paint(d); } return; }
     if ((b = t.closest('[data-nsshape]'))) { S = load(d); if (b.getAttribute('data-nsshape') === 'save') { var ids = autoIds(d); if (!ids) return; var nm0 = String(d.formation || '내 모양').slice(0, 24), nm = nm0, k2 = 2; while (S.shapes.some(function (x) { return x.n === nm; })) nm = nm0 + ' (' + (k2++) + ')'; S.shapes.unshift({ n: nm, ids: ids, at: String(d.gameDate || '').slice(0, 10) }); S.shapes = S.shapes.slice(0, 8); S.form = 'my:' + nm; } else { var cf = S.form; S.shapes = S.shapes.filter(function (x) { return 'my:' + x.n !== cf; }); delete S.pins[cf]; S.form = 'auto'; } save(d, S); paint(d); return; }
-    if ((b = t.closest('[data-nsaddok]'))) { var nm = (document.getElementById('nsAddN') || {}).value || '', kk = (document.getElementById('nsAddK') || {}).value || 'CM', ag = +((document.getElementById('nsAddA') || {}).value || 0); nm = nm.trim().slice(0, 40); if (!nm) return; S = load(d); var L0 = planM(d); if (L0.info[cn(nm)] || L0.pool[cn(nm)]) { UI.msg = cn(nm) + '은(는) 이미 계획에 있어요. 경기장이나 아래 목록에서 끌어 놓아요.'; paint(d); return; } UI.msg = ''; S.add.push({ n: nm, k: kk, age: ag > 14 && ag < 45 ? ag : 0 }); save(d, S); UI.addOpen = false; paint(d); return; }
+    if ((b = t.closest('[data-nsaddok]'))) { var nm = (document.getElementById('nsAddN') || {}).value || '', kk = (document.getElementById('nsAddK') || {}).value || 'CM', ag = +((document.getElementById('nsAddA') || {}).value || 0); nm = nm.trim().slice(0, 40); if (!nm) return; S = load(d); var L0 = planM(d); if (L0.info[cn(nm)] || L0.pool[cn(nm)]) { UI.msg = window.YG.jos(cn(nm), '은', '는') + ' 이미 계획에 있어요. 경기장이나 아래 목록에서 끌어 놓아요.'; paint(d); return; } UI.msg = ''; S.add.push({ n: nm, k: kk, age: ag > 14 && ag < 45 ? ag : 0 }); save(d, S); UI.addOpen = false; paint(d); return; }
     if ((b = t.closest('[data-nsfold]'))) { var f = b.getAttribute('data-nsfold'); UI.fold[f] = !UI.fold[f]; paint(d); return; }
     if ((b = t.closest('[data-nssel]'))) { UI.sel = null; paint(d); return; }
     if ((b = t.closest('[data-nsgo]')) && /^rec:/.test(b.getAttribute('data-nsgo'))) { UI.rec = b.getAttribute('data-nsgo').slice(4); UI.edit = false; paint(d); var rp2 = document.querySelector('#view-nsp .ns-recp'); if (rp2 && rp2.scrollIntoView) rp2.scrollIntoView({ block: 'nearest' }); return; }

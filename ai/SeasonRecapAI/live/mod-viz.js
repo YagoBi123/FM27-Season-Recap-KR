@@ -1768,7 +1768,7 @@
   }
   function dots(n) { return '<span class="vz-dots" title="그린 장면에 다가간 정도">' + [1, 2, 3].map(function (i) { return '<i' + (i <= n ? ' class="on"' : '') + '></i>'; }).join('') + '</span>'; }
   // what to look for in FM's highlights for each drawn line (eyes only: yagobi cannot see the moment itself)
-  function ro(w) { var c = String(w || '').slice(-1).charCodeAt(0) - 0xAC00; if (c < 0 || c > 11171) return '(으)로'; var j = c % 28; return j === 0 || j === 8 ? '로' : '으로'; }
+  function ro(w) { var c = String(w || '').slice(-1).charCodeAt(0) - 0xAC00; if (c < 0 || c > 11171) return /([mn]|ng|[0368])$/i.test(String(w || '')) ? '으로' : '로'; var j = c % 28; return j === 0 || j === 8 ? '로' : '으로'; }
   function watchS(L, ph) { return L.map(function (x) { var a = '<b>' + esc(ln(x.nm)) + '</b> 선수가 ', to = slotKo(x.t[0], x.t[1]);
     if (ph === 'def') return a + '공을 잃은 뒤 ' + esc(to) + ro(to) + ' 자리를 옮기는지';   // Fable C2: out of possession nobody runs onto a pass or carries
     return x.ty === 'run' ? a + '패스가 나오기 전에 이미 뛰기 시작하는지' : x.ty === 'carry' ? a + '공을 받은 뒤 ' + esc(to) + ro(to) + ' 몰고 가는지' : a + '공을 잡았을 때 <b>' + esc(ln(x.to)) + '</b> 선수가 받을 수 있게 떨어져 있는지'; }).join(' · '); }
