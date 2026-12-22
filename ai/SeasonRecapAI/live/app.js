@@ -7152,7 +7152,7 @@
     box.innerHTML = mcCardHtml(prev, d, g);
     ftCardDock(box, prev, d, g);
     var close = function () { if (!box.parentNode) return; box.classList.add('out'); setTimeout(function () { box.remove(); nextCelebration(); }, 350); };
-    box.onclick = function (e) { if (e.target.closest('.cb-x')) close(); else if (e.target.closest('[data-mra-mc]')) { close(); state.gxView = 'last'; state.gxFor = null; try { window.YG.navGo('game'); } catch (eN) { } } else if (e.target.closest('[data-mra-rep]')) { var goR = function () { var ok = false; try { ok = window.YG.mods.halftime.ftOpen(true); } catch (eR) { } if (ok) close(); else { close(); state.gxView = 'last'; state.gxFor = null; try { window.YG.navGo('game'); } catch (eN) { } } }; if (window.YG.mods.halftime) goR(); else if (window.YG.mods.subs) loadMod('halftime', goR); else loadMod('subs', function () { loadMod('halftime', goR); }); } else if (e.target.closest('[data-mra-pic]')) { var pb = box.querySelector('.mra-pic'); if (pb) { pb.hidden = !pb.hidden; if (!pb.hidden && pb.scrollIntoView) pb.scrollIntoView({ block: 'nearest' }); } } else if (e.target.closest('.mr-revall')) { close(); state.books = state.books || {}; state.books.paper = 3; openPaper(state.data || d); } else if (e.target.closest('.mr-paper')) { close(); openPaper(state.data || d, g); } else if (e.target.closest('[data-ybgo]')) close(); };   // yb-door-v1: the document listener then opens YagoBet
+    box.onclick = function (e) { if (e.target.closest('.cb-x')) close(); else if (e.target.closest('[data-mra-mc]')) { close(); state.gxView = 'last'; state.gxFor = '*';   /* mc-this-v1 (PC 버밍엄: two FM days after the match the button opened the NEXT match): the result card asks for the played match by name */ try { window.YG.navGo('game'); } catch (eN) { } } else if (e.target.closest('[data-mra-rep]')) { var goR = function () { var ok = false; try { ok = window.YG.mods.halftime.ftOpen(true); } catch (eR) { } if (ok) close(); else { close(); state.gxView = 'last'; state.gxFor = '*';   /* mc-this-v1 (PC 버밍엄: two FM days after the match the button opened the NEXT match): the result card asks for the played match by name */ try { window.YG.navGo('game'); } catch (eN) { } } }; if (window.YG.mods.halftime) goR(); else if (window.YG.mods.subs) loadMod('halftime', goR); else loadMod('subs', function () { loadMod('halftime', goR); }); } else if (e.target.closest('[data-mra-pic]')) { var pb = box.querySelector('.mra-pic'); if (pb) { pb.hidden = !pb.hidden; if (!pb.hidden && pb.scrollIntoView) pb.scrollIntoView({ block: 'nearest' }); } } else if (e.target.closest('.mr-revall')) { close(); state.books = state.books || {}; state.books.paper = 3; openPaper(state.data || d); } else if (e.target.closest('.mr-paper')) { close(); openPaper(state.data || d, g); } else if (e.target.closest('[data-ybgo]')) close(); };   // yb-door-v1: the document listener then opens YagoBet
     box.setAttribute('data-gd', String(g && g.date || '').slice(0, 10)); box.setAttribute('data-lab', (g.home ? '홈 ' : '원정 ') + (g.opp || '') + ' ' + g.gf + '-' + g.ga);   // pm-old-open-v1
     state.pmHeld=d.gameDate||true;
     celebrateQueue.unshift({ custom: box, close: close, gd: String(g && g.date || '').slice(0, 10), lab: (g.home ? '홈 ' : '원정 ') + (g.opp || '') + ' ' + g.gf + '-' + g.ga });   // pm-any-v1: the result's day · pm-miss-v1 label
@@ -7198,7 +7198,7 @@
         T.forEach(function (r, n) { if (r.mine) i = n; });
         if (i >= 0) {
           var up = T[i - 1], dn = T[i + 1], s = [];
-          if (up) s.push(up.pos + '위 ' + esc(cleanName(up.team)) + '와 <b>' + (up.points - T[i].points) + '점</b> 차');
+          if (up) s.push(up.pos + '위 ' + esc(jos(cleanName(up.team), '과', '와')) + ' <b>' + (up.points - T[i].points) + '점</b> 차');
           if (dn) s.push(dn.pos + '위 ' + esc(cleanName(dn.team)) + '에 <b>' + (T[i].points - dn.points) + '점</b> 앞');
           if (s.length) L.push(['승점', s.join(' · ')]);
         }
@@ -20378,7 +20378,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
     // head to head (Yagobi's own match log, the whole career)
     try { var H = recordMatches(d).filter(function (x) { return cleanName(x.opp) === opp; }), w = 0, dr = 0, l = 0; H.forEach(function (x) { if (x.res === 'W') w++; else if (x.res === 'L') l++; else dr++; });
       if (H.length >= 2) { var lst = H[H.length - 1]; out.push({ s: 50 + H.length, ic: '⚔️', h: esc(lastName(opp)) + ' 상대 ' + w + '승 ' + dr + '무 ' + l + '패', sub: (us > ts ? '이기면 ' + (w + 1) + '승' : us === ts ? '지금 비기는 중' : '지면 ' + (l + 1) + '패') + ' · 지난번 ' + lst.gf + '-' + lst.ga, pl: w > l ? '우세' : w < l ? '열세' : '팽팽', cls: w > l ? 'g' : w < l ? 'r' : '' }); }
-      else if (!H.length) out.push({ s: 30, ic: '🆕', h: esc(lastName(opp)) + '와 첫 맞대결', sub: '이기면 상대 전적 1승부터', pl: 'NEW', cls: '' });
+      else if (!H.length) out.push({ s: 30, ic: '🆕', h: esc(jos(lastName(opp), '과', '와')) + ' 첫 맞대결', sub: '이기면 상대 전적 1승부터', pl: 'NEW', cls: '' });
       // the season's biggest win
       var SG = seasonGames(d), big = 0; SG.forEach(function (x) { if (x.res === 'W') big = Math.max(big, (+x.gf || 0) - (+x.ga || 0)); });
       if (us - ts >= 3 && us - ts >= big) out.push({ s: 90, ic: '🚀', h: us - ts > big ? '시즌 최다 점수 차 승리 진행 중' : '시즌 최다 점수 차 타이', sub: '지금 ' + (us - ts) + '골 차 · 지금까지 최다 ' + big + '골 차', pl: '+' + (us - ts), cls: 'done', hot: 1 });
@@ -25456,7 +25456,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
     var since = last && last.date && topDate(d) ? daysBetween(String(last.date).slice(0, 10), topDate(d)) : null;
     var fc = window.YG && window.YG.mods && window.YG.mods.fanchat, link = '';
     try { if (fc && fc.ybHome && fc.ybLink && !(nx && !nx.league)) link = fc.ybLink(d) || ''; } catch (e) { }   // yb-cup-v1: no YagoBet door on a cup match
-    if (state.gxView === 'yb' && state.gxFor === '*') state.gxFor = id;
+    if ((state.gxView === 'yb' || (state.gxView === 'last' && last)) && state.gxFor === '*') state.gxFor = id;
     var view = state.gxFor === id && state.gxView ? state.gxView : (since != null && since <= 1 ? 'last' : 'next');
     if ((view === 'last' && !last) || (view === 'yb' && !link)) view = 'next';
     function tab(k, name, text) {
