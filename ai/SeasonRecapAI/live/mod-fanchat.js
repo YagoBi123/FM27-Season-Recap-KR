@@ -592,6 +592,8 @@
     } catch (_) {}
     return null;
   }
+  // esc-once-v1 (jacob's photo 12-22: O&#39;Neill in the chat): fill() is the one place a line's words become markup. A job's tpl is
+  // plain text; escaping it before it gets here showed the code of the apostrophe. dev/checks/cases/fc_esc_test.js keeps it so.
   function fill(tpl, x) {
     var s = C.snap || {}, cx = C.ctx;
     var V = { k: x.k || '', gk: x.keeper || '우리 키퍼', ps: x.ps || '', c: cx.cs, o: cx.os, s: x.sc || (s.us + '-' + s.ts), m: x.gk && goalMin(x.gk, x.gn) != null ? goalMin(x.gk, x.gn) : x.m != null ? x.m : s.min, g: x.g || (s.scorerOK && s.g) || cx.cs, a: x.a || (s.scorerOK && s.a) || '', p: x.p || (FC_NEG.test(tpl) ? s.pl : FC_POS.test(tpl) ? s.ph : s.p) || cx.cs, pos: s.pos || '?', f: s.f || '',
@@ -650,7 +652,7 @@
   function sysOn() { return cfg().sys !== false && regsOn(); }
   var SYS_API = null;
   function sysApi() { if (SYS_API) return SYS_API; var E0 = evApi(); SYS_API = { C: E0.C, pick: E0.pick, byNick: E0.byNick, say: E0.say, sys: E0.sys, won: wonN,
-    don: function (who, amt, tx, ms) { if (!who || !C || !cfg().don) return; C.q.push({ at: Date.now() + (ms || 0), don: amt, who: who, tpl: esc(tx), x: {}, dsit: 'idle' }); C.q.sort(function (a, b) { return a.at - b.at; }); },
+    don: function (who, amt, tx, ms) { if (!who || !C || !cfg().don) return; C.q.push({ at: Date.now() + (ms || 0), don: amt, who: who, tpl: String(tx), x: {}, dsit: 'idle' }); C.q.sort(function (a, b) { return a.at - b.at; }); },
     amt: function (big) { return Math.max(1000, Math.round((big ? rnd([10000, 20000]) : rnd([3000, 5000, 10000])) * econScale() / 1000) * 1000); },
     donOn: function () { return !!cfg().don && tickMode(); },
     chip: function (o) { if (!C || !tickMode()) return 0; var now = Date.now(), it = { id: C.mid = (C.mid || 0) + 1, at: now, until: now + o.ms, nick: o.nick, sub: o.sub, wait: o.wait, text: '' }; tickReset([it].concat(C.tick || []), C.tkOpen); tickRefresh(); return it.id; },
@@ -1604,7 +1606,7 @@
     if (FC && chance(0.5)) { var bigs = C.roster.filter(function (w) { return tierOf(w); }); if (bigs.length) who = rnd(bigs); }
     var tr = tierOf(who), amt = big || (tr && chance(0.35)) ? rnd([30000, 50000, 100000]) : rnd([1000, 1000, 2000, 3000, 5000, 5000, 10000, 10000, 20000]); amt = Math.max(1000, Math.round(amt * econScale() / 1000) * 1000);   // 🛍 bigger clubs, bigger nights
     var dT = null; try { if (Y.fcSys && sysOn()) dT = Y.fcSys.donText(sit, C); } catch (eD) { }   /* sys-v1 ⑧: a gift word about today */
-    C.q.push({ at: Date.now() + (delay || 0), don: amt, who: who, tpl: dT ? esc(dT) : rnd(pool), x: x || {}, dsit: sit }); C.q.sort(function (a, b) { return a.at - b.at; });
+    C.q.push({ at: Date.now() + (delay || 0), don: amt, who: who, tpl: dT || rnd(pool), x: x || {}, dsit: sit }); C.q.sort(function (a, b) { return a.at - b.at; });
   }
   // fc-homefirst-v1: a score the way FM's scoreboard writes it (home side first, both names)
   function hsc(us, ts) { var cx = C.ctx || {}, h = true; try { var dH = Y.data && Y.data(), mH = dH && dH.liveMatch && dH.liveMatch.match; h = mH ? (mH.mineHome != null ? !!mH.mineHome : mH.home === dH.club) : C.home !== false; } catch (e) { } return h ? (cx.cs || '') + ' ' + us + '-' + ts + ' ' + (cx.os || '') : (cx.os || '') + ' ' + ts + '-' + us + ' ' + (cx.cs || ''); }
@@ -4519,15 +4521,15 @@
   function dqPgAmt(k) { return Math.max(1000, Math.round(rnd(k ? [5000, 10000] : [2000, 3000, 5000]) * econScale() * ECON_K * DQ_K / 1000) * 1000); }
   function dqPgOpen(w, p) { if (!C || !QUIET || !cfg().don || C.rep || noPay() || C.settled || C.dqPg || !w || !p) return false; var a0 = Math.min(dqPgAmt(1), dqRoom()); if (a0 < 1000) return false;
     C.dqPg = { p: p, fans: [{ n: w.nick, am: a0 }], sum: a0, goal: a0 * 4, at: Date.now(), done: 0 }; var k = 1 + Math.floor(Math.random() * 3);
-    for (var i = 0; i < k; i++) { var c = pickChatter(i % 2 ? 'jjin' : 'crowd'); if (!c || c.nick === w.nick) continue; (function (c, a, ms, G, id) { setTimeout(function () { if (!C || C.id !== id || C.dqPg !== G || G.done) return; C.q.push({ at: Date.now(), who: c, tpl: esc(rnd(DQ_PGADD).replace(/\{p\}/g, p).replace(/\{a\}/g, wonN(a))), x: {}, ev: 1, pga: a }); C.q.sort(function (x, y) { return x.at - y.at; }); }, ms); })(c, dqPgAmt(0), (window.__dqPgFast ? 300 + i * 400 : 25000 + i * 30000 + Math.random() * 20000), C.dqPg, C.id); C.dqPg.plan = (C.dqPg.plan || 0) + 1; }   /* fcp B4: never park far-future lines in C.q (a non-empty queue stops the room's small talk) */
+    for (var i = 0; i < k; i++) { var c = pickChatter(i % 2 ? 'jjin' : 'crowd'); if (!c || c.nick === w.nick) continue; (function (c, a, ms, G, id) { setTimeout(function () { if (!C || C.id !== id || C.dqPg !== G || G.done) return; C.q.push({ at: Date.now(), who: c, tpl: String(rnd(DQ_PGADD).replace(/\{p\}/g, p).replace(/\{a\}/g, wonN(a))), x: {}, ev: 1, pga: a }); C.q.sort(function (x, y) { return x.at - y.at; }); }, ms); })(c, dqPgAmt(0), (window.__dqPgFast ? 300 + i * 400 : 25000 + i * 30000 + Math.random() * 20000), C.dqPg, C.id); C.dqPg.plan = (C.dqPg.plan || 0) + 1; }   /* fcp B4: never park far-future lines in C.q (a non-empty queue stops the room's small talk) */
     C.q.sort(function (a, b) { return a.at - b.at; }); feed(); return true; }
   function dqPgAdd(who, a) { var G = C.dqPg; if (!G || G.done || !who) return false; a = Math.min(a, dqRoom()); if (a < 1000) return false; var f = G.fans.filter(function (x) { return x.n === who.nick; })[0]; if (f) f.am += a; else G.fans.push({ n: who.nick, am: a }); G.sum += a; return true; }
   function dqPgEnd(hit) { var G = C && C.dqPg; if (!G || G.done) return false; if (hit && (!cfg().don || noPay() || C.rep || C.settled)) hit = 0; G.done = Date.now(); G.hit = hit ? 1 : 0;
     if (hit) { C.dqSum = (C.dqSum || 0) + G.sum; C.dqC = (C.dqC || 0) + G.fans.length; var t = C.snap ? C.snap.min : 0; G.fans.forEach(function (f) { var w = C.roster.filter(function (r) { return r.nick === f.n; })[0], fd = w ? fanOf(w) : null; if (fd) { fd.don += Math.round(f.am / ECON_K / DQ_K); fd.xp += Math.round(f.am / ECON_K / DQ_K / 1000) * 3; } C.dons.unshift({ who: f.n, amt: Math.round(f.am / ECON_K / DQ_K), html: esc(G.p) + ' 골 공약', m: t, q: 1, am: f.am, yt: 2, pg: 1 }); }); if (C.dons.length > 40) C.dons.length = 40; fcSave(true);
       var nm = G.fans.slice(0, 2).map(function (f) { return esc(f.n); }).join(' · ') + (G.fans.length > 2 ? ' 외 ' + (G.fans.length - 2) : '');
       sys('dqpgw', '🎉 공약 달성 · ' + esc(G.p) + ' 골! 팬 ' + G.fans.length + '명이 <b>🪙 ' + wonN(G.sum) + '</b> 쐈어요 (' + nm + ')', { raw: 1 }, 1200);
-      var bj = C.roster.filter(function (r) { return r.staff === 'bj'; })[0]; if (bj) C.q.push({ at: Date.now() + 3200, who: bj, tpl: esc(rnd(DQ_PGHIT).replace(/\{p\}/g, G.p)), x: {}, staff: 1 });
-      var nCh = G.sum >= G.goal ? 3 : 1; for (var i = 0; i < nCh; i++) { var c = pickChatter(i % 2 ? 'jjin' : 'crowd'); if (c) C.q.push({ at: Date.now() + 4800 + i * 1400, who: c, tpl: esc((i === 0 && nCh > 1 ? DQ_PGCH[0] : rnd(DQ_PGCH.slice(1))).replace(/\{p\}/g, G.p)), x: {}, ev: 1 }); }
+      var bj = C.roster.filter(function (r) { return r.staff === 'bj'; })[0]; if (bj) C.q.push({ at: Date.now() + 3200, who: bj, tpl: String(rnd(DQ_PGHIT).replace(/\{p\}/g, G.p)), x: {}, staff: 1 });
+      var nCh = G.sum >= G.goal ? 3 : 1; for (var i = 0; i < nCh; i++) { var c = pickChatter(i % 2 ? 'jjin' : 'crowd'); if (c) C.q.push({ at: Date.now() + 4800 + i * 1400, who: c, tpl: String((i === 0 && nCh > 1 ? DQ_PGCH[0] : rnd(DQ_PGCH.slice(1))).replace(/\{p\}/g, G.p)), x: {}, ev: 1 }); }
       C.q.sort(function (a, b) { return a.at - b.at; }); }
     feed(); return true; }
   function dqList() { if (!cfg().don) return ''; var L = (C.dons || []).filter(function (x) { return x.q; }); if (!L.length) return '<p class="fc-empty">아직 오늘 후원이 없어요</p>';
@@ -4598,9 +4600,9 @@
   function evApi() { if (EV_API) return EV_API; EV_API = {
       C: function () { return C; }, pick: function (per, not) { var w = pickChatter(per); return w && not && w.nick === not ? pickChatter(per === 'crowd' ? 'jjin' : 'crowd') : w; },
       byNick: function (n) { return C && C.roster.filter(function (w) { return w.nick === n && !w.staff; })[0] || null; },
-      say: function (who, tx, ms, re) { if (!who || !C) return; C.q.push({ at: Date.now() + (ms || 0), who: who, tpl: esc(tx), x: {}, echo: 1, ev: 1, re: re || undefined }); C.q.sort(function (a, b) { return a.at - b.at; }); },
+      say: function (who, tx, ms, re) { if (!who || !C) return; C.q.push({ at: Date.now() + (ms || 0), who: who, tpl: String(tx), x: {}, echo: 1, ev: 1, re: re || undefined }); C.q.sort(function (a, b) { return a.at - b.at; }); },
       sys: function (tx, ms) { sys('mod', esc(tx), { raw: 1 }, ms || 0); },
-      don: function (who, tx, ms, big) { if (!who || !C || !cfg().don) return; var amt = Math.max(1000, Math.round((big ? rnd([30000, 50000]) : rnd([3000, 5000, 10000])) * econScale() / 1000) * 1000); C.q.push({ at: Date.now() + (ms || 0), don: amt, who: who, tpl: esc(tx), x: {}, ev: 1, dsit: 'ev' }); C.q.sort(function (a, b) { return a.at - b.at; }); },
+      don: function (who, tx, ms, big) { if (!who || !C || !cfg().don) return; var amt = Math.max(1000, Math.round((big ? rnd([30000, 50000]) : rnd([3000, 5000, 10000])) * econScale() / 1000) * 1000); C.q.push({ at: Date.now() + (ms || 0), don: amt, who: who, tpl: String(tx), x: {}, ev: 1, dsit: 'ev' }); C.q.sort(function (a, b) { return a.at - b.at; }); },
       chance: chance, rnd: rnd, last: last, cs: function () { return C.ctx.cs; }, os: function () { return C.ctx.os; }, poll: function () { try { var P = predInfo(); return P && !P.fr ? P.poll : null; } catch (e) { return null; } },
       league: function () { if (!plCan()) return null; var L = plKick(); return L ? { L: L, rank: plRank(L) } : null; }, don0: function () { return !!cfg().don; }, plgOpen: function (w, p) { return dqPgOpen(w, p); }, plgEnd: function (hit) { return dqPgEnd(hit); },
       pred: function () { try { return !!(cfg().pred && predOpen()); } catch (e) { return false; } }
