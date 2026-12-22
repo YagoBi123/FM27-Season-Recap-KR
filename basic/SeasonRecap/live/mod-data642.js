@@ -140,7 +140,7 @@
         label(tot?tot+'골 중 '+topZ[1]+'골이 '+topZ[0]+(F.n?' · FM이 센 '+F.n+'경기':''):'골 기록 대기'),'d-o');
     }
     // who scores (A)
-    const top=totals(d).slice(0,5), teamGoals=list(d.squad).reduce((n,p)=>n+(count(p.goals)?+p.goals:0),0), tg=list(d.squad).filter(p=>count(p.goals)).sort((a,b)=>b.goals-a.goals)[0];
+    const top=totals(d).slice(0,5), teamGoals=Math.max(list(d.squad).reduce((n,p)=>n+(count(p.goals)?+p.goals:0),0),list(d.records&&d.records.comps).reduce((n,c)=>n+(c&&c.gf>0?+c.gf:0),0)) /* share-all-v1: every competition, own goals and men who left included when FM's records give it */, tg=list(d.squad).filter(p=>count(p.goals)).sort((a,b)=>b.goals-a.goals)[0];
     const who=panel('골은 누가 넣나','<span class="d-key">득점　<strong>도움</strong></span>',top.length?top.map(p=>`<div class="d-owho" data-pid="${e(p.name)}" ${p.id?'data-puid="'+e(p.id)+'"':''}><button type="button" aria-label="${e(p.name)} 선수 정보">${name(p)}</button>${bar(p.goals,top[0].sum,p.assists)}<span><b>${e(p.goals)}</b>골 ${e(p.assists)}도움</span></div>`).join(''):hint('공격 기록 대기'),
       label(tg&&teamGoals>=5&&+tg.goals/teamGoals>=.3?tg.name+' 한 명이 팀 골의 '+Math.round(tg.goals/teamGoals*100)+'%':d.club+' · 전체 대회')+go('stats','선수 지표'),'d-o');
     // our players on the league boards (A)

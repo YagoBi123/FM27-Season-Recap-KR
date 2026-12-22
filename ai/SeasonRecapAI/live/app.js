@@ -14166,8 +14166,13 @@
     // 10 Last line: blocks + clearances
     pl('x-wall', '우리 팀 · 90분당', '몸을 던지는 수비', '90분당 슈팅 차단 + 걷어내기', out.filter(has('clr')).map(function (p) { var s0 = S(p); return { p: p, v: p90((+s0.blk || 0) + (+s0.clr || 0), p) }; }).filter(function (z) { return z.v > 0; }).sort(function (a, b) { return b.v - a.v; }), function (z) { return num(z.v, 1); });
     // 11 Who the attack leans on: share of the team's goals each player had a hand in
-    var gf = (d.table || []).filter(function (r) { return r.mine; })[0]; gf = gf && gf.gf;
-    if (gf >= 5) pl('x-share', '우리 팀 · 팀 득점 ' + gf + '골 중', '공격 의존도', '골이나 도움으로 관여한 비율', sq.map(function (p) { return { p: p, v: Math.min(100, ((p.goals || 0) + (p.assists || 0)) / gf * 100) }; }).filter(function (z) { return z.v > 0; }).sort(function (a, b) { return b.v - a.v; }), function (z) { return Math.round(z.v) + '%'; }, function (z) { return (z.p.goals || 0) + '골 ' + (z.p.assists || 0) + '도움'; });
+    // share-all-v1 (PC 12-23 버밍엄: 23 goals + 5 assists in all competitions were divided by the 56 league goals = 50%, the club
+    //   had 63 in all = 44%): a player's goals and assists count every competition, so the team total must too. FM's records by
+    //   competition give it; the league table's figure is used only when they are missing, and never one below the squad's own sum.
+    var gf = (d.table || []).filter(function (r) { return r.mine; })[0]; gf = gf && gf.gf; var gfAll = 0, gfSq = 0;
+    try { ((d.records || {}).comps || []).forEach(function (c) { if (c && c.gf > 0) gfAll += +c.gf; }); sq.forEach(function (p) { gfSq += p.goals || 0; }); } catch (e) { gfAll = 0; }
+    var gfLab = gfAll >= (gf || 0) && gfAll >= gfSq && gfAll > 0 ? '전체 대회 ' : ''; if (gfLab) gf = gfAll; else if (gfSq > (gf || 0)) { gf = gfSq; gfLab = '전체 대회 '; }
+    if (gf >= 5) pl('x-share', '우리 팀 · ' + gfLab + '팀 득점 ' + gf + '골 중', '공격 의존도', '골이나 도움으로 관여한 비율', sq.map(function (p) { return { p: p, v: Math.min(100, ((p.goals || 0) + (p.assists || 0)) / gf * 100) }; }).filter(function (z) { return z.v > 0; }).sort(function (a, b) { return b.v - a.v; }), function (z) { return Math.round(z.v) + '%'; }, function (z) { return (z.p.goals || 0) + '골 ' + (z.p.assists || 0) + '도움'; });
     // 12 Who plays: minutes by age
     var tot = sq.reduce(function (t, p) { return t + (p.minutes || 0); }, 0);
     if (tot > 0) { var bands = [['21세 이하', 0, 21], ['22~25세', 22, 25], ['26~29세', 26, 29], ['30세 이상', 30, 99]].map(function (b) { var L = sq.filter(function (p) { return p.age >= b[1] && p.age <= b[2]; }), m = L.reduce(function (t, p) { return t + (p.minutes || 0); }, 0); return { name: b[0], small: L.length + '명 · ' + (L.filter(function (p) { return p.minutes > 0; }).sort(function (a, c) { return c.minutes - a.minutes; }).slice(0, 2).map(function (p) { return lastName(p.name); }).join(', ') || '–'), val: Math.round(m / tot * 100) + '%' }; });
