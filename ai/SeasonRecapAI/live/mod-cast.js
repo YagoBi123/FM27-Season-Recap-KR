@@ -261,8 +261,11 @@
           + (P.xg ? '<div class="cst-flow">' + P.xg + '</div>' : '') + '</div>')
       + '<div class="cst-hd in"><b>타임라인</b><small>최근 장면이 위</small></div>' + (tlOn ? '<div class="cst-tl mtc-tl">' + (P.tl || '') + '</div>' : '<div class="cst-wait">아직 큰 장면이 없어요. 골, 카드, 교체가 나오면 여기에 쌓여요.</div>')
       + (quiet ? '' : last10(P)) + '</div>';
-    var c3 = (P.right || '') + (P.table ? oppCard(P) : '');
-    return { l: flankL(P, O), r: flankR(P), body: '<div class="cst-body"><div class="cst-top">' + evLine(P) + (early ? '<small>기록은 첫 장면부터 채워져요</small>' : (P.efHead || '')) + '</div>' + strip(P, early, O) + '<div class="cst-g"><div class="cst-col">' + c1 + '</div><div class="cst-col">' + c2 + '</div><div class="cst-col">' + c3 + '</div></div></div>' };
+    // cast-mem-v1: big pieces go through the match-centre block patcher, so a clock tick alone does not parse them into a throwaway tree every second.
+    var blk = function (key, h) { var mt = P.block && /^<div class="([^"]*)">([\s\S]*)<\/div>$/.exec(h); return mt ? P.block(key, mt[1], mt[2]) : h; };
+    var c3 = (P.right || '') + (P.table ? blk('copp', oppCard(P)) : '');
+    c1 = blk('cmen', c1); c2 = blk('cflow', c2);
+    return { l: flankL(P, O), r: flankR(P), body: '<div class="cst-body"><div class="cst-top">' + evLine(P) + (early ? '<small>기록은 첫 장면부터 채워져요</small>' : (P.efHead || '')) + '</div>' + blk('cstrip', strip(P, early, O)) + '<div class="cst-g"><div class="cst-col">' + c1 + '</div><div class="cst-col">' + c2 + '</div><div class="cst-col">' + c3 + '</div></div></div>' };
   }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-cstopp]'); if (!b) return; OPP.all = !OPP.all; try { Y.castRedraw && Y.castRedraw(); } catch (er) { } });
   Y.mods.cast = { desk: desk };
