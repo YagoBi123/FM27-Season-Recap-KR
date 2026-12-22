@@ -4909,10 +4909,14 @@
     //   without it only a clock stopped for a minute in the 90th minute or later counts.
     if (mn >= 90 && Date.now() - G.at >= 60000) return;
     m.done = false; m._doneRaw = 1; if (!state.dgLog || state.dgLog !== mcId(m)) { state.dgLog = mcId(m); try { ftLog('done flag ignored at ' + mn + "' (live, " + (per || 'no period') + ')'); } catch (e) { } } }
+  // ft-once-v1 (jacob 12-22 에버턴전: 'final whistle 2-2' at 19:18:14 and again at 19:18:56): FM's result read ends the whistle state,
+  //   but the finished match stays in the next reads for a while and raised the whistle a second time. One whistle per play
+  //   (same fixture and same run); a replay has another run. The mark lapses after 10 minutes.
+  function ftOnce(m) { var W = state.ftWdone; return !!(W && m && W.k === mcId(m) + '|' + (m.gcRun || '') && Date.now() - W.at < 600000); }
   function ftWatch(d) { var mdLm = d && d.liveMatch && d.liveMatch.match, nx0 = (d && (d.nextRaw || d.next) || [])[0];   // nx-done-v1: today's fixture even after it left 'next'
     try { if (state.ftAt && mdLm && mdLm.live && !mdLm.done && !/full|extra|penalt|shoot/i.test(String(mdLm.period || '')) && Date.now() - state.ftAt > 120000 && (mcMinute(mdLm) || 0) < 85) { state.ftAt = 0; state.ftFast = null; ftLog('final whistle taken back · live at ' + mcMinute(mdLm) + "'"); } } catch (e) { }   // done-gate-v1
     state.ftLmNow = mdLm || null;   // ft-same-v1: the quick card takes the score of the newest read, 3 s after the whistle
-    try { if (!isOverlay && !isMini) { if (mdLm && (mdLm.done || (/^FullTime$/i.test(String(mdLm.period || '')) && nx0 && nx0.league)) && !state.ftAt) { state.pmHeld=d.gameDate||true; state.ftAt = state.ftSeenAt = Date.now(); state.ftGone = 0; try { var cot = document.querySelector('.co-toast'); if (cot) cot.remove(); } catch (e0) { }   /* co-ft-v1 (PC 브롬리전: the 89' sub advice stayed in the 비서 bubble after full time) */ ftLog('final whistle' + (mdLm.done ? '' : ' (FullTime)') + ' ' + (mdLm.hs != null ? mdLm.hs + '-' + mdLm.as : '')); var ftD = d, ftN = nx0, ftM = mdLm; setTimeout(function () { try { ftFast(ftD, ftN, state.ftLmNow || ftM); } catch (e) { } }, 3000); } if (!mdLm && state.ftAt && !state.ftGone) { state.ftGone = 1; ftLog('live data gone'); } } } catch (e) { }   // md-done-v1: FT timing for the post-match pop-up
+    try { if (!isOverlay && !isMini) { if (mdLm && (mdLm.done || (/^FullTime$/i.test(String(mdLm.period || '')) && nx0 && nx0.league)) && !state.ftAt && !ftOnce(mdLm)) { state.pmHeld=d.gameDate||true; state.ftAt = state.ftSeenAt = Date.now(); state.ftGone = 0; state.ftWid = { k: mcId(mdLm) + '|' + (mdLm.gcRun || ''), at: Date.now() }; try { var cot = document.querySelector('.co-toast'); if (cot) cot.remove(); } catch (e0) { }   /* co-ft-v1 (PC 브롬리전: the 89' sub advice stayed in the 비서 bubble after full time) */ ftLog('final whistle' + (mdLm.done ? '' : ' (FullTime)') + ' ' + (mdLm.hs != null ? mdLm.hs + '-' + mdLm.as : '')); var ftD = d, ftN = nx0, ftM = mdLm; setTimeout(function () { try { ftFast(ftD, ftN, state.ftLmNow || ftM); } catch (e) { } }, 3000); } if (!mdLm && state.ftAt && !state.ftGone) { state.ftGone = 1; ftLog('live data gone'); } } } catch (e) { }   // md-done-v1: FT timing for the post-match pop-up
   }
   function ftBoxLive(bx) { if (!bx || bx.classList.contains('out')) return false; if (bx.isConnected) return true; if (celebrateQueue.some(function (x) { return x && x.custom === bx; })) return true; return !!(PMS && PMS.items && PMS.items.some(function (x) { return x && x.custom === bx; })); }   // ft-watch-v1
   function ftFast(d, nx, lm) {
@@ -4956,7 +4960,7 @@
     if (b && !playing && !lastShown) saveJson(lastKey, bKey);
     if (freshMatch) {
       saveJson(lastKey, bKey); shownL.push(bKey); saveJson(shownK, shownL.slice(-40));
-      if (!isOverlay) { ftLog('result read ' + b.gf + '-' + b.ga); state.ftAt = 0; }   // md-done-v1
+      if (!isOverlay) { ftLog('result read ' + b.gf + '-' + b.ga); if (state.ftAt && state.ftWid) state.ftWdone = { k: state.ftWid.k, at: Date.now() }; state.ftAt = 0; }   // md-done-v1
       try { if (aiOn(d) && aiFeat('art', d)) { aiWrite(true); toast('✍️', 'AI가 경기 기사를 쓰는 중', '다 쓰면 알려 드릴게요.', 'story'); } } catch (e) { }
       var ftQ = state.ftFast && String(state.ftFast.k).indexOf(b.date + '|') === 0 ? state.ftFast : null; state.ftFast = null;   // ft-fast-v1 + ft-opp-v1 (PC 베네치아 2-2: the quick card said 볼로냐 and FM's list 'BOL', so both cards sat in 경기 뒤 소식): one match a day, so the date is the match
 
@@ -19942,7 +19946,11 @@
         var nF = (fin.hMen || []).length + (fin.aMen || []).length; if (!S.fin || S.fin.id !== J0.id || S.fin.n !== nF || S.fin.m?.done!==mcIsFT(fin)) { S.fin = { id: J0.id, at: J0.at, n: nF, m:{...copyReport(fin),gcRun:fin.gcRun,gcStart:fin.gcStart,done:mcIsFT(fin)} }; ch = true; } }
       var fmOk = fm && fm.done && J0 && mcId(fm) === J0.id;
       if (fmOk && mcId(fm) + ' ' + fm.hs + '-' + fm['as'] !== state.mcFm0) state.mcFresh = J0.id;   // ft-flash-v1: FM's own report for this game is in
-      const instant=!!(ft && J0 && Date.now()-J0.at<21600000 && play?.id===J0.id && J0.id===mcId(lm) && (!play.gcRun || lm.gcRun===play.gcRun));
+      // ft-cut-v2 (jacob 12-22 아스날전: he left the match at 79', 'final whistle 5-1', FM's result 6-2): a match cut short hands over
+      //   'done' with the score of the last minute seen. That is not a result: no report is filed from it (and no card reward is
+      //   worked out from it). FM's own report files the match a little later.
+      var cut9=false; try { var mn9=mcMinute(lm); cut9=!!ft && mn9!=null && mn9<85 && !/full|extra|penalt|shoot/i.test(String(lm.period||'')); if (cut9 && J0 && state.ftCutSaid!==J0.id) { state.ftCutSaid=J0.id; ftLog("report waits for FM's result: match cut short at "+mn9+"'"); } } catch (e) { }
+      const instant=!!(ft && !cut9 && J0 && Date.now()-J0.at<21600000 && play?.id===J0.id && J0.id===mcId(lm) && (!play.gcRun || lm.gcRun===play.gcRun));
       if (instant && !fmOk && !again && prior?.fromLive) {
         // Preserve the same row while late player totals or the final incident arrive.
         const more=ch || +prior.hs!==+lm.hs || +prior.as!==+lm.as || !prior.potm && lm.potm ||
