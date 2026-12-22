@@ -15211,7 +15211,7 @@
   var DK_POS = ['GK', 'RB', 'CB', 'LB', 'CDM', 'CM', 'CAM', 'RW', 'LW', 'ST'];
   var DK_KO = { GK: '골키퍼', RB: '오른쪽 풀백', CB: '센터백', LB: '왼쪽 풀백', CDM: '수비형 미드', CM: '중앙 미드', CAM: '공격형 미드', RW: '오른쪽 윙', LW: '왼쪽 윙', ST: '스트라이커' };   // cons-pos-v1: 자리 이름은 전술판·교체와 같은 말
   var DK_STAT = { ST: [1, 0], LW: [0, 3], RW: [0, 3], CAM: [2, 3], CM: [2, 5], CDM: [4, 2], CB: [4, 5], LB: [0, 4], RB: [0, 4], GK: [3, 1] };
-  function dkPos(raw) { var p = posName(raw) || ''; return { LWB: 'LB', RWB: 'RB', SW: 'CB', DM: 'CDM', LM: 'LW', RM: 'RW', CF: 'ST' }[p] || (DK_POS.indexOf(p) >= 0 ? p : /GK/.test(p) ? 'GK' : 'CM'); }
+  function dkPos(raw) { var p = posName(raw) || ''; return { LWB: 'LB', RWB: 'RB', SW: 'CB', DM: 'CDM', LM: 'LW', RM: 'RW', CF: 'ST' }[p] || (DK_POS.indexOf(p) >= 0 ? p : /GK/.test(p) ? 'GK' : dkBest(raw) || 'CM'); }   // dk-fmpos-v1: FM's own 'AM (C)' / 'D (R)' text, not only the short codes
   // dk-key-v1 (GPT 2차, 베네치아 재생 데이터): FM gives a position code only to men in the current eleven; a bench man has pos empty and
   // One reader for every depth view: the line-up spot first, then FM's own best position.
   function dkBest(bp) {
@@ -15723,13 +15723,14 @@
   function formCard(d) {
     var games = []; try { games = perfAll(d).games.filter(function (g) { return g && !g.multi && g.ps; }).slice(0, 5); } catch (e) { games = []; }
     var trend = ''; try { trend = formTrend(d); } catch (e) { trend = ''; }
-    if (games.length < 3) return trend ? '<div class="card formc"><h3>요즘 폼<small>최근 경기 팀 숫자 · 그 전 구간과 비교</small></h3>' + trend + '</div>' : '';
+    var ftLab = prsSeason(d) ? '지난 시즌 마지막 5경기 · 그 전 5경기와 비교' : '최근 경기 팀 숫자 · 그 전 구간과 비교';
+    if (games.length < 3) return trend ? '<div class="card formc"><h3>요즘 폼<small>' + ftLab + '</small></h3>' + trend + '</div>' : '';
     var by = {}; (d.squad || []).forEach(function (p) { by[cleanName(p.name)] = p; });
     var acc = {};
     games.forEach(function (g) { g.ps.forEach(function (x) { if (!x.r || !by[x.n]) return; var a = acc[x.n] = acc[x.n] || { n: x.n, sum: 0, c: 0, g: 0, a: 0 }; a.sum += x.r; a.c++; a.g += x.g || 0; a.a += x.a || 0; }); });
     var list = Object.keys(acc).map(function (n) { var a = acc[n], p = by[n]; return a.c >= 3 && p.rating && p.apps >= 5 ? { p: p, avg: a.sum / a.c, d: a.sum / a.c - p.rating, c: a.c, g: a.g, a: a.a } : null; }).filter(Boolean);
     var up = list.filter(function (x) { return x.d >= 0.2; }).sort(function (a, b) { return b.d - a.d; }).slice(0, 3), dn = list.filter(function (x) { return x.d <= -0.2; }).sort(function (a, b) { return a.d - b.d; }).slice(0, 3);
-    if (!up.length && !dn.length) return trend ? '<div class="card formc"><h3>요즘 폼<small>최근 경기 팀 숫자 · 그 전 구간과 비교</small></h3>' + trend + '</div>' : '';
+    if (!up.length && !dn.length) return trend ? '<div class="card formc"><h3>요즘 폼<small>' + ftLab + '</small></h3>' + trend + '</div>' : '';
     var row = function (x, cls) { return '<div class="fm-row" data-pid="' + esc(x.p.name) + '"' + pdIdAttr(x.p.id) + '>' + faceHtml(x.p.id, x.p.name, 'face xs', 'me') + '<b>' + esc(lastName(x.p.name)) + '</b><span>' + x.c + '경기 ' + num(x.avg, 2) + (x.g || x.a ? ' · ' + x.g + '골 ' + x.a + '도움' : '') + '</span><em class="' + cls + '">' + (x.d > 0 ? '▲ +' : '▼ ') + num(x.d, 2) + '</em></div>'; };
     return '<div class="card formc"><h3>요즘 폼<small>최근 ' + games.length + '경기 평점을 자기 시즌 평균과 비교</small></h3>' + trend + '<div class="fm-cols"><div><h4>🔥 뜨는 선수</h4>' + (up.map(function (x) { return row(x, 'up'); }).join('') || '<p class="empty">아직 없어요</p>') + '</div><div><h4>🧊 식는 선수</h4>' + (dn.map(function (x) { return row(x, 'dn'); }).join('') || '<p class="empty">아직 없어요</p>') + '</div></div></div>';
   }
