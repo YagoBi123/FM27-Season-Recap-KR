@@ -137,6 +137,7 @@ namespace SeasonReview
             string minute = (moment.Minute ?? "").Trim().TrimEnd('′', '\'');
             if (minute.Length > 0) SetGoalText(_igMinute, ref _igMinText, minute + "′");
             string word = moment.Word.Trim();
+            if (word.Contains("HAT-TRICK") && !string.IsNullOrWhiteSpace(moment.Label)) word = moment.Label.Trim();   // only GOAL! stays in English (jacob 12-22)
             StartGoalLab(LabKindOf(moment), word.EndsWith("!", StringComparison.Ordinal) ? word : word + "!", moment.GoalTimes);
             BindGoalLab(moment);
             RestoreOrdinaryBand();

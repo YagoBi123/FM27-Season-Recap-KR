@@ -471,7 +471,7 @@ namespace SeasonReview
                 {
                     // System only: no FM or Unity call on this thread.
                     var font = LabFont.Load();
-                    return font?.Has(word) == true ? font.Word(word, (word.Length > 6 ? 1f : 1.25f) * sharp, word.Contains("-") || kind == LabKind.Many ? 0xfff3c4 : 0xffffff) : default;
+                    return font?.Has(word) == true ? font.Word(word, (word.Length > 6 ? 1f : 1.25f) * sharp, kind is LabKind.Hat or LabKind.Many ? 0xfff3c4 : 0xffffff) : default;
                 });
             }
             for (int i = 0; i < LabLetters; i++) g.Letters[i].Hide();
@@ -803,7 +803,7 @@ namespace SeasonReview
             for (int i = 0; i < 2; i++)
             {
                 (i == 0 ? g.HomeCrest : g.AwayCrest).Pose(0, 0, show);
-                g.Digits[i].Pose(0, 0, show * ((i == 0) == dimHome ? .5f : 1f));
+                g.Digits[i].Pose(0, 0, show * ((i == 0) == dimHome ? .8f : 1f));
                 float value = i == 0 ? g.OldHome + (g.Home - g.OldHome) * roll : g.OldAway + (g.Away - g.OldAway) * roll;
                 g.RollDigit(i, -value * g.DigitH * u);
             }
