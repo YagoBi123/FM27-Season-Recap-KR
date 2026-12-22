@@ -13242,3 +13242,10 @@ html[data-yg-set="g"] {
 #view-trophy[data-recap-stage=scrap] :is(.cyr-card,.tr-stat,.tr-hero) {
  background-image:radial-gradient(circle at 8px 8px,#bf3e27 2px,#74281b 3px,transparent 4px),var(--venue-paper);
 }
+/* xi-fit-v1 (jacob 12-22 shot: '★ 시즌 MVP' tag sat on the next row's position pill; wide-lane neighbours' badges touched):
+   the MVP is marked on the name itself (gold, ★) instead of a floating tag, and on narrow pitches the badges tuck closer to the face */
+.nx-card:not(.paper-xl) .mx-pitch.xi6 .mx-mvp { display: none; }
+.nx-card:not(.paper-xl) .mx-pitch.xi6 .mx-p.star .mx-t b { color: var(--uic3_16_1, #f2b134); }
+.nx-card:not(.paper-xl) .mx-pitch.xi6 .mx-p.star .mx-t b::before { content: '★ '; }
+.mx-pitch.xi6 { container-type: inline-size; }
+@container (max-width: 720px) { .mx-pitch.xi6 .mx-bg { left: -12px; } .mx-pitch.xi6 .mx-ba { right: -12px; } }
