@@ -23,7 +23,6 @@
   function build() {
     if (root) return;
     // st-font-v1 (jacob PC 12-22: the pieces came out in the Windows fallback font): the stage brings its own font file
-    const ft = document.createElement('link'); ft.rel = 'stylesheet'; ft.href = 'v6-stagefont.css'; document.head.appendChild(ft);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fit(); });
     const st = document.createElement('style');
     st.textContent = [

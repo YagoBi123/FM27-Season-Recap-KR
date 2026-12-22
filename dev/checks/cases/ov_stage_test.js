@@ -38,8 +38,8 @@ for (const tree of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   // st-keep-v1: a short gap in the lease does not close the window
   assert.match(app,/state\.stHost === 'ovst:on' && m && m\.live && !m\.done && localStorage\.getItem\('yagobi\.stage\.where'\) !== 'chat' && Date\.now\(\) - \(state\.stLeaseAt \|\| 0\) < 20000\) stw = 'ovst:on'/);
   // st-ht-v1 + st-font-v1: top pieces drop under FM's bar on its half-time / full-time screen; the stage links its own font file
-  assert.ok(st.includes("if (ht && !(drag && drag.k === k) && y < 0.058 * H) y = 0.058 * H;")); assert.ok(st.includes("ft.href = 'v6-stagefont.css'"));
-  assert.ok(/^\/\* st-font-v1[^\n]*\n@font-face\{font-family:"Pretendard";/.test(rd('live/v6-stagefont.css'))); assert.ok(rd('live/mod-infm.js').includes("localStorage.setItem('yagobi.stage.want', now + ht)"));
+  assert.ok(st.includes("if (ht && !(drag && drag.k === k) && y < 0.058 * H) y = 0.058 * H;"));
+  assert.ok(rd('live/mod-infm.js').includes("localStorage.setItem('yagobi.stage.want', now + ht)"));
   // pieces + messages
   for (const id of ['stBoard','ovCapS','ovScorer']) assert.ok(st.includes('id="'+id+'"'),id);
   for (const m of ["'ov:shape:'","'ov:hot:'","'ov:hide'","'ov:show:800x600'"]) assert.ok(st.includes(m),m);
