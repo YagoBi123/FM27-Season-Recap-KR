@@ -1475,6 +1475,51 @@
       (a.length<=14?'<label>결과<br>누적</label>':'')+'</div></div>';
     return daPanel('시즌 흐름',(pos?'순위 · 누적 승점':'누적 승점')+'　/　'+suffix,chart,'da-chart '+(a.length>14?'da-long':''));
   }
+  // rec-up-v1: the first chapter shows the whole season from the games Yagobi filed (this club · this season only;
+  // an archived season, or a season with too few filed games, keeps the old cards).
+  function daUp(S,st){
+    const Y=window.YG,L=state.data,out={};
+    if(!Y||!L||S._rvArchived||S.club!==L.club||S.season!==L.season)return out;
+    try{
+      let games=(Y.seasonGames(S)||[]).filter(g=>g&&g.date&&g.opp&&/^[WDL]$/.test(g.res)).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+      const lg=games.filter(g=>g.lg===true||g.league===true),league=lg.length>=6;
+      if(league)games=lg;
+      if(games.length>=6){
+        let run=0,best=0;
+        games.forEach(g=>{run=g.res==='W'?run+1:0;best=Math.max(best,run)});
+        const left=league&&st.remaining>0&&games.length+st.remaining<=64?st.remaining:0;
+        out.cal='<div class="da-pair"><b>'+(league?'리그 ':'')+games.length+'경기</b><div class="da-cal">'+games.map(g=>'<i class="da-'+({W:'win',D:'draw',L:'loss'}[g.res])+'" title="'+esc(String(g.date).slice(5,10).replace('-','.')+' '+g.opp+(g.home==null?'':g.home?' 홈':' 원정')+' '+daNum(+g.gf)+'–'+daNum(+g.ga))+'"></i>').join('')+'<i class="da-left" title="남은 경기"></i>'.repeat(left)+'</div><strong>최다 '+best+'연승</strong></div>';
+      }
+    }catch(_){}
+    try{
+      const R=(Y.mcSeason(S)||[]).filter(r=>r&&!r.live&&r.done!==false&&Number.isFinite(+r.hs)&&Number.isFinite(+r.as)&&Array.isArray(r.ev)&&Y.mcLeagueMatch(S,r));
+      const first=[[0,0,0],[0,0,0]],us6=[0,0,0,0,0,0],th6=[0,0,0,0,0,0],duo={},pts=(a,b)=>a>b?3:a===b?1:0;
+      let seen=0,back=0,blown=0,gain=0,lost=0;
+      R.forEach(r=>{
+        const mh=r.mineHome!=null?!!r.mineHome:r.home===S.club,us=+(mh?r.hs:r.as),th=+(mh?r.as:r.hs);
+        const goals=r.ev.filter(e=>e&&e.k==='goal'&&Number.isFinite(+e.t)).sort((a,b)=>+a.t-+b.t);
+        if(goals.length!==us+th)return;   // only games whose goals were all filed
+        seen++;
+        let a=0,b=0,a80=0,b80=0;
+        goals.forEach(e=>{
+          const ours=!!e.home===mh,k=Math.min(5,Math.max(0,Math.floor((+e.t-1)/15)));
+          if(ours){a++;us6[k]++;if(e.ast&&e.who&&!e.og){const key=e.ast+'\u0001'+e.who;duo[key]=(duo[key]||0)+1}}else{b++;th6[k]++}
+          if(+e.t<80){a80=a;b80=b}
+        });
+        if(goals.length){const f=!!goals[0].home===mh?0:1,k=us>th?0:us===th?1:2;first[f][k]++;if(f&&!k)back++;if(!f&&k===2)blown++}
+        const d=pts(us,th)-pts(a80,b80);
+        if(d>0)gain+=d;else lost-=d;
+      });
+      if(seen>=5){
+        const basis='리그 '+seen+'경기 기준',row=(t,q)=>[t+' '+(q[0]+q[1]+q[2])+'경기',q[0]+'승 '+q[1]+'무 '+q[2]+'패',daNum(q[0]*3+q[1],'점')];
+        out.how=daPanel('승점을 어떻게 땄나',basis,daTable(['상황','전적','승점'],[row('먼저 넣은',first[0]),row('먼저 먹은',first[1]),['역전승 · 역전패',back+' · '+blown,''],['80분 이후 얻은 승점','',daNum(gain,'점')],['80분 이후 잃은 승점','',daNum(lost,'점')]]));
+        const top=Math.max(1,...us6,...th6),pairs=Object.keys(duo).filter(k=>duo[k]>=2).sort((x,y)=>duo[y]-duo[x]).slice(0,3);
+        out.goals=daPanel('골 시간대 · 콤비',basis,'<div class="da-duo"><div class="da-tb" title="위 득점 · 아래 실점">'+['1–15','16–30','31–45','46–60','61–75','76–90+'].map((t,i)=>'<div><b>'+us6[i]+'</b><u><i style="height:'+Math.round(us6[i]*100/top)+'%"></i></u><u><i style="height:'+Math.round(th6[i]*100/top)+'%"></i></u><b>'+th6[i]+'</b><span>'+t+'</span></div>').join('')+'</div>'+
+          (pairs.length?daTable(['도움 → 골','골'],pairs.map(k=>[esc(k.split('\u0001').join(' → ')),daNum(duo[k],'골')])):'')+'</div>');
+      }
+    }catch(_){}
+    return out;
+  }
   function daHome(S,data){
     const st=S.status||{}, t=daLeague(S), n=daNum, done=window.YG.reviewFinal(S), count=t.played, rem=st.played==null||count===st.played?st.remaining:null;
     const table=(S.table||[]).filter(Boolean),r=S.records||{}, extra=S.extras||{},games=(S.next||[]).filter(p=>p?.opp&&(!p.date||!S.gameDate||p.date>=S.gameDate));
@@ -1485,9 +1530,10 @@
     const stats=[['리그 순위',n(t.pos,'위'),[n(st.size,'팀'),{playoff:'플레이오프권',up:'승격권',champion:'선두'}[t.zone]].filter(Boolean).join(' · ')],['승점',n(t.points,'점'),daRun(t)],['득점',n(t.gf,'골'),rate(t.gf)],['실점',n(t.ga,'골'),rate(t.ga)],['승률',count&&Number.isFinite(t.won)?n(t.won*100/count,'%',1):'—',n(count,'경기')+' 중 '+n(t.won,'승')],[done?'리그 경기':'남은 경기',n(done?count:rem,'경기'),done?'시즌 종료':games.length&&games.every(g=>g.home!=null)?'일정 내 홈 '+games.filter(g=>g.home).length+' · 원정 '+games.filter(g=>!g.home).length:'']];
     const metrics=done?[['경기당 승점',n(pace,'점',2)],['최종 승점',n(t.points,'점')],['리그 순위',n(t.pos,'위')]]:[['경기당 승점',n(pace,'점',2)],['예상 승점',n(pace!=null&&rem!=null?Math.round(pace*(count+rem)):null,'점')],['전승 시',n(t.points!=null&&rem!=null?t.points+rem*3:null,'점')]];
     const form=String(t.form||'').replace(/[^WDL]/g,'').slice(-5);
+    const up=daUp(S,st);   // rec-up-v1
     const future=daPanel(done?'시즌 결과':'승점 전망',n(count,'경기')+' 기준','<div class="da-metrics">'+metrics.map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('')+'</div>'+
       '<div class="da-wide">'+daTable(['상위 구단','순위','승점','승점 차'],table.filter(q=>q.pos<t.pos).slice(-2).map(q=>[reviewTeam(S,q.team,q.logo),n(q.pos,'위'),n(q.points,'점'),n(q.points!=null&&t.points!=null?q.points-t.points:null,'점')]))+'</div>'+
-      '<div class="da-pair"><b>최근 '+(form.length?form.length+'경기':'경기')+'</b><div>'+([...form].map(daFlag).join(' ')||'—')+'</div><strong>'+(form?daRun({won:form.split('W').length-1,drawn:form.split('D').length-1,lost:form.split('L').length-1}):'—')+'</strong></div>','da-outlook');
+      (up.cal||'')+'<div class="da-pair"><b>최근 '+(form.length?form.length+'경기':'경기')+'</b><div>'+([...form].map(daFlag).join(' ')||'—')+'</div><strong>'+(form?daRun({won:form.split('W').length-1,drawn:form.split('D').length-1,lost:form.split('L').length-1}):'—')+'</strong></div>','da-outlook');
     const fixtures=games.map((g,i)=>{const q=table.find(v=>v.team===g.opp&&g.league!==false)||{};
       return '<tr tabindex="0" data-da-game="'+S.next.indexOf(g)+'"><td>'+esc(g.date?.slice(5,10).replace('-','.')||'—')+'</td><td>'+reviewTeam(S,g.opp,g.logo)+'</td><td>'+(g.home==null?'—':g.home?'홈':'원정')+'</td><td>'+n(q.pos,'위')+'</td><td class="da-val">'+n(q.points,'점')+'</td></tr>';}).join('');
     const last=games[games.length-1],lastMeet=games[0]?.meetings?.[0];
@@ -1512,7 +1558,7 @@
     const grades=daPanel('시즌 성적표',grade,scorecard||daTable(['평가 항목','평가'],[['이사회 종합',board.overall],['경기 성과',board.matches],['선수단',board.squad],['이적 시장',board.transfers],['서포터 종합',S.supporters?.overall]].map(([k,v])=>[k,esc(v||'—')])));
     const venues=daPanel('홈과 원정','별도 '+basis,sides+split.map((q,i)=>q&&q.played&&Number.isFinite(q.won)?'<div class="da-pair"><span>'+(i?'원정':'홈')+' 승률</span><meter min="0" max="'+q.played+'" value="'+q.won+'"></meter><strong>'+n(100*q.won/q.played,'%',1)+'</strong></div>':'').join(''));
     const comps=daPanel('대회별 기록','별도 '+basis,daTable(['대회','경기','승','무','패','무실점'],(r.comps||[]).filter(q=>q&&!q.sep).map(q=>[esc(q.name),n(q.played),n(q.won),n(q.drawn),n(q.lost),n(q.cleanSheets)]))+'<div class="da-pair"><span>무득점</span><strong>'+n(r.failedToScore,'경기')+'</strong></div>');
-    return {summary,stats,html:'<div class="da-grid"><div class="da-top">'+daChart(S,data)+future+'</div><div class="da-bottom">'+schedule+weather+moment+'</div><div class="da-bottom da-foundation">'+grades+venues+comps+'</div></div>'};
+    return {summary,stats,html:'<div class="da-grid"><div class="da-top">'+daChart(S,data)+future+'</div><div class="da-bottom">'+schedule+(up.how||weather)+moment+'</div><div class="da-bottom da-foundation">'+grades+(up.goals||venues)+comps+'</div></div>'};
   }
   function daWho(p){
     if(!p)return '—';
@@ -2797,7 +2843,7 @@ body.da-open .content::after{display:none!important}
 .da-tables{grid-template-columns:minmax(0,2.12fr) minmax(0,1fr)}
 .da-aside{grid-template-columns:100%}
 .da-book .da-wide{display:none!important}
-.da-pair,.da-moment{display:flex;align-items:center;justify-content:space-between;gap:.5em;min-height:var(--da-row);padding:3px 4px;border-top:1px solid var(--da-edge);color:var(--da-dim)}
+.da-cal{display:flex;gap:2px;flex:1;min-width:0}.da-cal i{flex:1;min-width:0;height:18px;border-radius:2px}.da-cal .da-win{background:var(--da-win)}.da-cal .da-draw{background:var(--da-gold)}.da-cal .da-loss{background:var(--da-loss)}.da-cal .da-left{border:1px dashed var(--da-edge)}.da-duo{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:12px;align-items:start}.da-duo>table{width:100%;min-width:0;margin:0}.da-tb{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px;text-align:center;padding:4px 0}.da-tb div{display:flex;flex-direction:column;align-items:center}.da-tb u{display:flex;align-items:flex-end;height:40px;width:62%;text-decoration:none}.da-tb u+u{align-items:flex-start;height:28px}.da-tb i{display:block;width:100%;min-height:1px;border-radius:2px;background:var(--da-win)}.da-tb u+u i{background:var(--da-loss)}.da-tb span{color:var(--da-dim);font-size:.72em;white-space:nowrap}.da-pair,.da-moment{display:flex;align-items:center;justify-content:space-between;gap:.5em;min-height:var(--da-row);padding:3px 4px;border-top:1px solid var(--da-edge);color:var(--da-dim)}
 .da-moment:first-child{border-top:none}
 .da-pair strong,.da-moment:first-child b{color:var(--da-win)}
 .da-moment b{color:var(--da-loss)}
