@@ -371,7 +371,7 @@
     }).join('');
     if (k === 'board') {
       // board-web-v1 (jacob 12-22): the 정보판 can be drawn by the chat window instead, in one of two web looks.
-      var web = pc.web === true, wl = boardLook();
+      var web = pc.web !== false, wl = boardLook();   // web-default-v1: web unless FM was picked
       // ov-stage-v1 (jacob 12-22 "정보판은 화면 상단" · "다 따로"): the web board sits at the top of FM's picture in its own window, or in the chat window
       var sw = stageGet('yagobi.stage.where') === 'chat' ? 'chat' : 'top', sc = stageGet('yagobi.stage.cap') === 'board' ? 'board' : 'solo';
       var cur = !web ? 'fm' : sw;
@@ -386,9 +386,9 @@
           '" aria-pressed="' + (wl === row[0]) + '">' + row[1] + '</button>';
       }).join('') + '</div></div>' : '') + options;
     }
-    if (k === 'scorer' && piece(v.cfg, 'board').web === true) {
+    if (k === 'scorer' && piece(v.cfg, 'board').web !== false) {
       // sce3-glass-v1 (jacob 12-22): with the 정보판 in the chat window, the scorer card can join it in the same web look.
-      var sweb = pc.web === true;
+      var sweb = pc.web !== false;
       options = '<div class="ovk-o"><span>득점 카드 자리</span><div>' + [[false, 'FM 안 (스코어보드 밑)'], [true, '채팅 창 (웹 유리 카드)']].map(function (row) {
         return '<button type="button" data-ovkscorer="web" data-v="' + +row[0] + '" class="' + (sweb === row[0] ? 'on' : '') +
           '" aria-pressed="' + (sweb === row[0]) + '">' + row[1] + '</button>';
@@ -411,8 +411,8 @@
     var k = r[0], fm = own(FM, k), disabled = fm && !canFm(), on = checked(v, k), op = S.det === k;
     var gear = fm ? k === 'board' || k === 'cap' || FM[k][1].length > 1 : DET[k][1].length > 0;
     var need = loading ? '불러오는 중…' : base && base.locked ? 'FM 안 표시 꺼짐' : '경기 중 FM 연결 필요';
-    var native = fm && !(k === 'cap' && piece(v.cfg, k).where === 'chat') && !(k === 'board' && piece(v.cfg, k).web === true) &&
-      !(k === 'scorer' && piece(v.cfg, k).web === true && piece(v.cfg, 'board').web === true);
+    var native = fm && !(k === 'cap' && (piece(v.cfg, k).where === 'chat' || (piece(v.cfg, k).where !== 'solo' && piece(v.cfg, 'board').web !== false))) && !(k === 'board' && piece(v.cfg, k).web !== false) &&
+      !(k === 'scorer' && piece(v.cfg, k).web !== false && piece(v.cfg, 'board').web !== false);
     var tag = '<span class="ovk-tag ' + (native ? 'fm' : 'web') + '">' + (disabled ? need : native ? 'FM 안' : '야고비 창') + '</span>';
     return '<div class="ovk-rw' + (op ? ' open' : '') + (disabled ? ' muted' : '') + '"><button type="button" class="ovk-r' + (on ? ' on' : '') +
       '" data-ovkk="' + k + '" role="checkbox" aria-checked="' + on + '" title="' + esc(disabled ? need : r[2]) + '"' + (disabled ? ' disabled' : '') +
