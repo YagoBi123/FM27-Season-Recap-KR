@@ -11411,6 +11411,7 @@
     P.games.unshift({ id: id, date: g.date, opp: g.opp, res: g.res, gf: g.gf, ga: g.ga, home: g.home, comp: g.comp, league: g.league, multi: multi, ps: ps });
     P.last = id; P.snap = now;
     saveJson(perfKey(d), P);
+    if (!multi && ps.length) try { var dpB = deckBuild(d), dpG = P.games[0]; if (dpB.cards.length) loadMod('deckpts', function () { try { window.YG.mods.deckpts.score(d, dpG, dpB); } catch (e) { modDiag('deckpts.score', e); } }); } catch (e) { }   // deck-pts-v1: the deck as it stands when the result is first read earns points from that match's lines (once per match; nothing loads when there are no cards)
   }
 
   // ── Cards: collected like stickers and trading cards, earned by playing ──
@@ -13019,6 +13020,7 @@
       html += '<div class="card"><p class="empty">아직 이번 시즌 카드가 없어요. 경기를 치르면 카드가 쌓이고 덱이 자동으로 채워져요.</p></div>';
     } else {
       html += modPiece('ideas3', 'deckScore', [B, bestHall]);
+      html += modPiece('deckpts', 'panel', [d, B, { perf: perfAll(d), redraw: function () { try { if (state.view === 'deck' && state.data) renderDeck(state.data); } catch (e) { } } }]);   // deck-pts-v1: 경기마다 덱 점수 + 오늘의 카드
       var side = '';
       if (pick != null && B.slots.some(function (sl) { return sl.id === pick; })) {
         var sl0 = B.slots.filter(function (sl) { return sl.id === pick; })[0];
