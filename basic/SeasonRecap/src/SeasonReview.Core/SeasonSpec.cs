@@ -143,6 +143,16 @@ namespace SeasonReview
         public const string TeamStatTeams = "TeamStatTeams";
         public const string LeagueXg = "LeagueXg";
         public const string ShapeUse = "ShapeUse", ShapeIp = "ShapeIp", ShapeOop = "ShapeOop";
+        // dh-goal-v1: FM 데이터 허브 › 골 기록 분석 + 상대한 포메이션 (names checked on the PC 12-22, datahub-1222/pc-result).
+        public const string GoalHub = "GoalHub", GoalHubHuman = "GoalHubHuman", FacedIp = "FacedIp", FacedOop = "FacedOop";
+        public static readonly string[] GoalHubTimes = { "OneToFifteenMinutes", "SixteenToThirtyMinutes", "ThirtyOneToFortyFiveMinutes", "FortySixToSixtyMinutes",
+            "SixtyOneToSeventyFiveMinutes", "SeventySixToNinetyMinutes", "NinetyPlusMinutes" };
+        public static readonly string[] GoalHubZones = { "LocationSixYardBox", "LocationPenaltyBoxNearSpot", "LocationPenaltyBoxLeftClose", "LocationPenaltyBoxRightClose",
+            "LocationPenaltyBoxLeftCorner", "LocationPenaltyBoxRightCorner", "LocationOutsideBoxLeftCentral", "LocationOutsideBoxRightCentral", "LocationOutsideBoxFarFromGoal",
+            "LocationOutsideBoxWideLeft", "LocationOutsideBoxWideRight", "LocationOutsideBoxLeftCornerFlag", "LocationOutsideBoxRightCornerFlag" };
+        public static readonly string[] GoalHubAssist = { "AssistLocationInsideBox", "AssistLocationOutsideBoxCentral", "AssistLocationOutsideBoxLeft", "AssistLocationOutsideBoxRight", "AssistLocationOwnHalf" };
+        public static readonly string[] GoalHubPosns = { "GoalKeeper", "DefenceLeft", "DefenceCentre", "DefenceRight", "WBLeft", "WBRight", "DefensiveMid", "MidfieldLeft", "MidfieldCentre",
+            "MidfieldRight", "AttackingMidfieldLeft", "AttackingMidfieldCentre", "AttackingMidfieldRight", "Striker" };
 
         // v5.18.5: every league team's own fixture list (as the team's Fixtures screen shows it), read only when the
         // table moved on since the last such read, so the table's last-5 column is exact for every team from the start.
@@ -186,6 +196,30 @@ namespace SeasonReview
             spec.Object(Team, new Spec().Context("team", Spec.Self).Context("TeamRequestingReport", Spec.Self)
                 .List("ExpectedFormations.FormationsUsed.InPossessionFormations", shape, 10, ShapeIp)
                 .List("ExpectedFormations.FormationsUsed.OutPossessionFormations", shape, 10, ShapeOop), ShapeUse);
+            // dh-goal-v1 (jacob 12-22 FM 데이터 허브 화면: "쓸만한 거 + 더 업글"): FM's own count of how we score and concede — when
+            // (7 bands), from where (13 shot zones), by what kind of shot, what kind of assist from where, by which position — and
+            // the shapes we faced. Only the paths the PC test saw answer without the 데이터 허브 screens open (asking the others only
+            // costs waiting frames). Part of this off-match stats read, never read in a match. Optional: no answer = no card.
+            spec.Lists.Add(new ListSpec { Path = "GameCurrentManager", Key = GoalHubHuman, Item = new Spec { CaptureHuman = true }.Value("UniqueId"), MaxItems = 1 });
+            var hub = new Spec().Context("team", Spec.Self).Context("human", Spec.Human).Context("TeamRequestingReport", Spec.Self).Context("IsTeamVisuals", true);
+            var asDelivered = new Spec();
+            foreach (var g in new[] { "GoalAnalysisScoring", "GoalAnalysisConceding" })
+            {
+                foreach (var t in GoalHubTimes) hub.Value(g + ".GoalTimes." + t);
+                foreach (var z in GoalHubZones) hub.Value(g + ".ShotLocationPitch." + z + ".SubjectStatValue");
+                hub.List(g + ".ShotTypeList", asDelivered, 12, g + ":How");
+            }
+            foreach (var a in new[] { "AssistAnalysisScoring", "AssistAnalysisConceding" })
+            {
+                foreach (var z in GoalHubAssist) hub.Value(a + ".AssistLocations." + z);
+                hub.List(a + ".AssistTypeDataList", asDelivered, 12, a + ":How");
+                hub.List(a + ".SummaryStrings", asDelivered, 4, a + ":Say");
+            }
+            foreach (var g in new[] { "AnalysisScoringPositions", "AnalysisConcedingPositions" })
+                foreach (var ps in GoalHubPosns) hub.Value(g + "." + ps);
+            hub.List("ExpectedFormations.FormationsFaced.InPossessionFormations", shape, 10, FacedIp)
+               .List("ExpectedFormations.FormationsFaced.OutPossessionFormations", shape, 10, FacedOop);
+            spec.Object(Team, hub, GoalHub);
             // The league's transfer window per club (Yagobi's transfer room). Optional: an empty list just hides it.
             spec.List(Division + ".TransfersTeamActivityList", new Spec().Value("Team.Name", "Team.Club.UniqueId",
                 "TransferWindowIncomingCash", "TransferWindowOutgoingCash", "TransferWindowNetCash",

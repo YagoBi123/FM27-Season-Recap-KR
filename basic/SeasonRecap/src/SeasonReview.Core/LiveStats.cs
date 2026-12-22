@@ -32,7 +32,22 @@ namespace SeasonReview
             public List<TeamBoard> teams = new();
             public List<XgRow> xg;
             public Shapes shapes;
+            public GoalHub hub;
         }
+
+        /// <summary>dh-goal-v1: FM 데이터 허브 › 골 기록 분석 as FM counts it (its own window of recent matches, all competitions).
+        /// f = how we score, a = how we concede. t = 7 time bands (1-15 … 76-90, 90+), z = 13 shot zones (SeasonSpec.GoalHubZones order),
+        /// how = shot kinds, al = 5 assist zones (box, in front of the box, left, right, own half), ah = assist kinds,
+        /// pos = 14 positions (SeasonSpec.GoalHubPosns order; for a = the position of the opponent who scored). n = matches FM says it counted.</summary>
+        internal sealed class GoalHub { public GoalSide f, a; public Shapes faced; }
+        internal sealed class GoalSide
+        {
+            public int? n;
+            public List<int> t, z, al, pos;
+            public List<KindRow> how, ah;
+            public List<string> say;
+        }
+        internal sealed class KindRow { public string k; public int v; }
 
         /// <summary>shape-use-v1: FM's 사용한 포메이션 (our shapes in / out of possession).</summary>
         internal sealed class Shapes { public List<ShapeRow> ip, oop; }
@@ -235,8 +250,75 @@ namespace SeasonReview
             try { ReadTeamStats(r, result); } catch (Exception) { /* optional */ }
             try { ReadXg(r, result); } catch (Exception) { /* optional */ }
             try { ReadShapes(r, result); } catch (Exception) { /* optional */ }
+            try { ReadGoalHub(r, result); } catch (Exception) { /* optional */ }
             LastTeamBoards = result.teams.Count;
             return JsonSerializer.Serialize(result, Options);
+        }
+
+        private static void ReadGoalHub(GameRecord r, Result result)
+        {
+            var h = r.Items(SeasonSpec.GoalHub).FirstOrDefault(); if (h == null) return;
+            // A count comes as a plain number, or as a typed value whose DisplayValue is the count (PropertyValue of a time band is its bar height, not the count).
+            int? C(GameRecord rec, string path)
+            {
+                var v = SeasonDataBuilder.Number(rec.Get(path + ".DisplayValue")) ?? SeasonDataBuilder.Number(rec.Get(path)) ?? SeasonDataBuilder.Number(rec.Get(path + ".PropertyValue"));
+                return v is double d && d >= 0 && d < 1000 ? (int?)Math.Round(d) : null;
+            }
+            List<int> Row(string prefix, string[] names, string suffix)
+            {
+                var list = new List<int>(names.Length); int got = 0;
+                foreach (var n in names) { var v = C(h, prefix + n + suffix); if (v != null) got++; list.Add(v ?? 0); }
+                return got == names.Length ? list : null;   // all or nothing: a half-answered row would draw wrong shares
+            }
+            List<KindRow> Kinds(string key)
+            {
+                var list = new List<KindRow>();
+                foreach (var item in h.Items(key))
+                {
+                    string k = SeasonDataBuilder.Text(item.Get("DisplayValue")); var v = SeasonDataBuilder.Number(item.Get("PropertyValue"));
+                    if (k != null && v is double d && d >= 0 && d < 1000) list.Add(new KindRow { k = k, v = (int)Math.Round(d) });
+                }
+                return list.Count > 0 ? list : null;
+            }
+            GoalSide Side(string goal, string assist, string posn)
+            {
+                var s = new GoalSide
+                {
+                    t = Row(goal + ".GoalTimes.", SeasonSpec.GoalHubTimes, ""), z = Row(goal + ".ShotLocationPitch.", SeasonSpec.GoalHubZones, ".SubjectStatValue"),
+                    how = Kinds(goal + ":How"), al = Row(assist + ".AssistLocations.", SeasonSpec.GoalHubAssist, ""), ah = Kinds(assist + ":How"),
+                    pos = Row(posn + ".", SeasonSpec.GoalHubPosns, ""),
+                };
+                var say = h.Items(assist + ":Say").Select(i => SeasonDataBuilder.Text(i.Get("."))).Where(x => x != null && x.Length < 200).ToList();
+                if (say.Count > 0)
+                {
+                    s.say = say;
+                    // "지난 49경기 동안 …": the number of matches FM counted, when its sentence says so.
+                    var m = System.Text.RegularExpressions.Regex.Match(say[0], @"(\d{1,3})\s*경기");
+                    if (m.Success && int.TryParse(m.Groups[1].Value, out int n) && n > 0) s.n = n;
+                }
+                return s.t != null || s.z != null || s.how != null ? s : null;
+            }
+            var hub = new GoalHub
+            {
+                f = Side("GoalAnalysisScoring", "AssistAnalysisScoring", "AnalysisScoringPositions"),
+                a = Side("GoalAnalysisConceding", "AssistAnalysisConceding", "AnalysisConcedingPositions"),
+            };
+            int? I(GameRecord item, string path) { var v = SeasonDataBuilder.Number(item.Get(path + ".PropertyValue")) ?? SeasonDataBuilder.Number(item.Get(path)) ?? Leading(SeasonDataBuilder.Text(item.Get(path))); return v is double d && d >= 0 && d < 100000 ? (int?)Math.Round(d) : null; }
+            List<ShapeRow> Faced(string key)
+            {
+                var list = new List<ShapeRow>();
+                foreach (var item in h.Items(key))
+                {
+                    string f = SeasonDataBuilder.Text(item.Get("FormationType")); if (string.IsNullOrWhiteSpace(f)) continue;
+                    var pct = SeasonDataBuilder.Number(item.Get("FormationUsedPercentage"));
+                    list.Add(new ShapeRow { f = f.Trim(), st = I(item, "FormationStarted"), gp = I(item, "FormationTotalGames"), min = I(item, "FormationUsedMinutes"), ch = I(item, "ChancesCreated"),
+                        pct = pct is double p && p >= 0 && p <= 100 ? Math.Round(p, 1) : (double?)null, every = SeasonDataBuilder.Text(item.Get("FormationChancesFrequency")) });
+                }
+                return list.Count > 0 ? list : null;
+            }
+            var fc = new Shapes { ip = Faced(SeasonSpec.FacedIp), oop = Faced(SeasonSpec.FacedOop) };
+            if (fc.ip != null || fc.oop != null) hub.faced = fc;
+            if (hub.f != null || hub.a != null || hub.faced != null) result.hub = hub;
         }
 
         private static void ReadShapes(GameRecord r, Result result)

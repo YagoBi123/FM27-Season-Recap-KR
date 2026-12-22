@@ -4144,7 +4144,7 @@
     var jump = v6On() && d.club ? rcSituJump(v) : null;
     function gameLine(g) { return g ? (g.home ? '홈 ' : '원정 ') + esc(g.opp) + ' <b>' + g.gf + '-' + g.ga + '</b>' : '–'; }
     if (d.clubJoined && d.clubJoinSea) html += modPiece('tale', 'joinCmp', [d]);   // join-cmp-v1 (A1): the season he came in mid-way
-    if (jump) html += modPiece('sfa', 'style', [d]) + '<span data-rc-jump></span>';   // sfa-v1: 🎨 우리 팀 색깔 (mod-sfa.js, lazy)
+    if (jump) html += modPiece('sfa', 'style', [d]) + (d.stats && d.stats.hub ? modPiece('sfa', 'goalhub', [d]) : '') + '<span data-rc-jump></span>';   // dh-goal-v1   // sfa-v1: 🎨 우리 팀 색깔 (mod-sfa.js, lazy)
     if (d.club) html += gx7Slot('halfShare', [d], '');
     function metric(v,u){return v==null || !isFinite(v) ? '–' : num(v)+(u||'');}
     function score(g){return g && g.gf!=null && g.ga!=null ? g.gf+'-'+g.ga : '–';}
