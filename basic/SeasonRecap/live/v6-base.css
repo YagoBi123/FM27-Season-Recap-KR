@@ -1936,3 +1936,40 @@ body.v6 #main > #view-squad[data-sqt=now] > .kpis>.kpi :is(span,em){color:#e6dcd
 #view-club .shw-h>b{font-size:24px;font-weight:900;color:#fff}#view-club .shw-h>span{font-size:14px;color:#e6dcdb}#view-club .shw-h>b[data-pid]{cursor:pointer}
 #view-club .shw-s .sh-now{margin:0!important}#view-club .shw-s .ch6-shl{flex-direction:column}
 @media (max-width:1100px){#view-club .shw-w{grid-template-columns:minmax(0,1fr)}}
+
+/* goal-left-v1 (jacob 12-22 '이사회목표를 30퍼정도 줄이고 남은리그경기추가 · 디자인 더 고쳐서'): 이사회 목표 = 목표 대 지금 한 줄 + 사다리의 목표선, 글자는 두 줄로 정리; 옆에 남은 리그 경기 칸 */
+.td-goal .tg-vs{display:none}
+#view-now.ha-on .stack>.card.today.ha-gs.rm{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,31%);gap:12px;align-items:stretch;background:none;border:0;box-shadow:none;min-height:0!important}
+#view-now.ha-on .ha-gs.rm>*{margin:0;border:1px solid var(--line,#303030);border-radius:8px;background:var(--panel,#1c1c1c);min-width:0}
+#view-now.ha-on .ha-gs .td-goal .tg-vs{display:flex;align-items:baseline;flex-wrap:wrap;gap:.1em .45em;font-size:.95em;font-weight:700;color:#bdbdbd;white-space:nowrap}
+#view-now.ha-on .ha-gs .td-goal .tg-vs>b{display:inline;font-size:1.3em;font-weight:900;color:#fff;letter-spacing:-.02em}
+#view-now.ha-on .ha-gs .td-goal .tg-vs>b.ok{color:#5fd39c}#view-now.ha-on .ha-gs .td-goal .tg-vs>b.dn{color:#e0605a}
+#view-now.ha-on .ha-gs .td-goal .tg-vs>i{font-style:normal;color:#777}
+#view-now.ha-on .ha-gs .td-goal .tg-vs>em{font-style:normal;font-size:.82em;font-weight:800;color:#ddd;background:#2a2a2a;border-radius:999px;padding:.1em .7em}
+#view-now.ha-on .ha-gs.rm .td-goal .tg-vs~span{display:none}
+#view-now.ha-on .ha-gs .td-goal .tg-bar{height:14px;margin:9px 0 8px}
+#view-now.ha-on .ha-gs .td-goal .tg-bar i.gl::before{content:'';position:absolute;right:-2px;top:-5px;bottom:-5px;width:2px;border-radius:1px;background:#f2b134}
+#view-now.ha-on .ha-gs.rm .td-goal .tg-bits{gap:.2em 1.1em;margin:.3em 0 0}
+#view-now.ha-on .ha-gs.rm .td-goal .tg-bits>span{background:none;border:0;border-radius:0;padding:0;color:#c4c4c4}
+#view-now.ha-on .ha-rem{padding:.7em .95em .75em;display:flex;flex-direction:column;justify-content:space-between;gap:.5em;cursor:pointer}
+#view-now.ha-on .ha-rem>small{display:flex;align-items:baseline;justify-content:space-between;font-size:.86em;font-weight:800;color:#c9c9c9}
+#view-now.ha-on .ha-rem>small>b{display:inline;font-size:1.9em;font-weight:900;line-height:1;color:#fff;letter-spacing:-.03em}
+#view-now.ha-on .ha-rem .hr-g{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+#view-now.ha-on .ha-rem .hr-g.s{grid-template-columns:repeat(12,1fr);gap:3px}
+#view-now.ha-on .ha-rem .hr-g>i{aspect-ratio:1;border-radius:3px;color:#8a8a8a;background:currentColor}
+#view-now.ha-on .ha-rem :is(.hr-g,.hr-s)>i.a{background:none;box-shadow:inset 0 0 0 2px currentColor}
+#view-now.ha-on .ha-rem .hr-g>i.h,#view-now.ha-on .ha-rem .hr-l>.h{color:#e0605a}
+#view-now.ha-on .ha-rem .hr-g>i.e,#view-now.ha-on .ha-rem .hr-l>.e{color:#5fd39c}
+#view-now.ha-on .ha-rem .hr-g>i.u{color:#3a3a3a}
+#view-now.ha-on .ha-rem .hr-g>i.nx{outline:2px solid #fff;outline-offset:1px}
+#view-now.ha-on .ha-rem p{margin:0;font-size:.76em;font-weight:700;color:#a8a8a8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#view-now.ha-on .ha-rem .hr-l{display:flex;flex-wrap:wrap;gap:.1em .8em;overflow:visible}#view-now.ha-on .ha-rem .hr-l>span{flex:none}#view-now.ha-on .ha-rem .hr-l b{display:inline;font-size:1.15em;font-weight:900;color:#fff;margin-left:.15em}
+#view-now.ha-on .ha-rem .hr-s{display:flex;align-items:center;gap:.4em}
+#view-now.ha-on .ha-rem .hr-s>i{width:.8em;height:.8em;border-radius:2px;color:#8a8a8a;background:currentColor}#view-now.ha-on .ha-rem .hr-s>i.a{margin-left:.5em}
+#view-now.ha-on .ha-rem .hr-k{color:#f2b134}
+@media (max-width:1750px){#view-now.ha-on .ha-gs.rm .td-goal .tg-pic{display:none}#view-now.ha-on .stack>.card.today.ha-gs.rm{grid-template-columns:minmax(0,1fr) 190px}}
+html[data-theme="light"] #view-now.ha-on .ha-rem>small,html[data-theme="light"] #view-now.ha-on .ha-rem p{color:#55534c}
+html[data-theme="light"] #view-now.ha-on .ha-rem>small>b,html[data-theme="light"] #view-now.ha-on .ha-rem .hr-l b,html[data-theme="light"] #view-now.ha-on .ha-gs .td-goal .tg-vs>b:not(.ok,.dn){color:#1d1c19}
+html[data-theme="light"] #view-now.ha-on .ha-gs .td-goal .tg-vs{color:#55534c}html[data-theme="light"] #view-now.ha-on .ha-gs .td-goal .tg-vs>em{color:#33322e;background:#e3e0d6}
+html[data-theme="light"] #view-now.ha-on .ha-gs.rm .td-goal .tg-bits>span{background:none;border:0}
+html[data-theme="light"] #view-now.ha-on .ha-rem .hr-g>i.u{color:#cfccc0}html[data-theme="light"] #view-now.ha-on .ha-rem .hr-g>i.nx{outline-color:#1d1c19}
