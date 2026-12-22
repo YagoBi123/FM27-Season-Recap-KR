@@ -192,10 +192,16 @@
 
   function leaders(d,q){
     const {boards,players}=leagueData(d);
-    if(!boards.length)return `<div class="d-cap"><h2>리그 TOP</h2>${label(d.division||'')}</div>
+    if(!boards.length){
+      // lt-wait-v1 (jacob 12-22): while the league boards have not arrived, show our own top five per category instead of an empty page.
+      const own=[['득점','goals',v=>v],['도움','assists',v=>v],['평균 평점','rating',v=>(+v).toFixed(2)],['출전 시간','minutes',v=>Math.round(+v).toLocaleString()+'분']].map(([t,k,show])=>{
+        const rows=list(d.squad).filter(p=>p.name&&+p[k]>0&&(k!=='rating'||+p.apps>=3)).sort((x,y)=>+y[k]-+x[k]).slice(0,5);
+        return rows.length?panel('우리 팀 '+t,label('상위 '+rows.length+'명'),table(['순위','선수',t],rows.map((r,i)=>`<tr data-pid="${e(r.name)}" ${r.id?'data-puid="'+e(r.id)+'"':''}><td>${i+1}</td><td><button type="button" aria-label="${e(r.name)} 선수 정보">${name(r)}</button></td><td><b>${e(show(r[k]))}</b></td></tr>`).join(''))):'';}).join('');
+      return `<div class="d-cap"><h2>리그 TOP</h2>${label(d.division||'')}</div>
       <article class="d-pending"><h2>리그 개인 기록을 기다리고 있어요</h2>
-      <p>현재 구단의 리그 순위 자료가 들어오면 부문별 상위 5명과 전체 표를 볼 수 있어요.</p>
-      ${go('stats','우리 팀 선수')}${go('insights','시즌 분석')}</article>`;
+      <p>현재 구단의 리그 순위 자료가 들어오면 부문별 상위 5명과 전체 표를 볼 수 있어요.${own?' 그동안은 우리 팀 기록을 보여 드려요.':''}</p>
+      ${go('stats','우리 팀 선수')}${go('insights','시즌 분석')}</article>${own?'<div class="d-own">'+own+'</div>':''}`;
+    }
     if(!boards[q.col]){q.col=q.deck=q.page=0;q.sort=q.pick=null}
     if(q.pos && !players.some(p=>p.pos===q.pos))q.pos='';
     if(q.team && !players.some(p=>p.team===q.team))q.team='';

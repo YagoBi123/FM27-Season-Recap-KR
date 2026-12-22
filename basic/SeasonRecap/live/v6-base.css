@@ -1541,3 +1541,8 @@ body.v6 #main > #view-market.view.on > .mk-sec.mk-fold{order:2!important}
 body.v6 #view-market .wr .wr-money > div:nth-child(-n+2) > b{font-size:30px;line-height:1.1;letter-spacing:-.02em}
 body.v6 #view-market .wr .wr-money > div:nth-child(-n+2){border-top:3px solid var(--acc)}
 body.v6 #view-market .wr .wr-clock > b{font-size:30px}
+
+/* bingo-on-v1: 시즌 빙고에서 달성한 칸을 더 또렷하게 */
+body.v6 .yz-bg .yz-cell.on{background:color-mix(in srgb,var(--ok,#65b68c) 26%,transparent);border-color:var(--ok,#65b68c)}
+body.v6 .yz-bg .yz-cell.on>small{color:var(--ok,#65b68c);font-weight:700}
+body.v6 .yz-bg .yz-cell>b{font-size:14px}
