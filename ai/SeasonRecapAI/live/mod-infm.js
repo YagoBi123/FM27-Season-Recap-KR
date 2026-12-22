@@ -860,6 +860,7 @@
       k:'note', nkey:PN.item.nid || PN.item.ck || undefined, major:PN.item.major ? true : undefined, tag:PN.item.tag || '이야기', top:PN.item.title || '', main:PN.item.lines[0].t || '',
       sub:PN.item.lines[1] ? PN.item.lines[1].t || '' : '',
       rows:PN.item.tiles && PN.item.tiles.length ? PN.item.tiles.slice(0,3).map(function (v) { return { a:'', k:boardText(v.l,20), b:boardText(v.v,20) }; }) : undefined } : null;
+    if (note && PN.item.gx) note.gx = PN.item.gx;
     // note-goal-v1 (jacob PC 12-22: the goal note was two short lines in a 600 px card): a goal note about one of our players on the
     // pitch carries his photo and today's figures; the name must match exactly one player, otherwise the note stays as it was
     try {
@@ -944,7 +945,7 @@
       var su = sv(true, 'TotalShots'), sth = sv(false, 'TotalShots'), xu = sv(true, 'ExpectedGoals'), xth = sv(false, 'ExpectedGoals'), tw3 = [];
       if (xu != null && xth != null && xu + xth > 0) tw3.push({ k:'기대 득점', a:xu.toFixed(2), b:xth.toFixed(2) });
       if (su != null && sth != null && su + sth > 0) tw3.push({ k:'슈팅', a:String(Math.round(su)), b:String(Math.round(sth)) });
-      var bare = function (c) { return c && !c.a && !c.b && !c.face && !c.faces && !c.big && !c.ring && !c.scene && !c.tw && !c.zones && !c.bars && !(c.rows && c.rows.length) && !(c.stats && c.stats.length) && !(c.cond && c.cond.length); };
+      var bare = function (c) { return c && !c.a && !c.b && !c.face && !c.faces && !c.big && !c.ring && !c.scene && !c.tw && !c.zones && !c.bars && !(c.gx && (c.gx.sv || c.gx.a || c.gx.pie || c.gx.wdl || c.gx.bar != null || c.gx.top || c.gx.line)) && !(c.rows && c.rows.length) && !(c.stats && c.stats.length) && !(c.cond && c.cond.length); };
       if (tw3.length) {
         cards = cards.map(function (c) { return bare(c) && c.k !== 'rank' ? Object.assign({}, c, { tw:tw3 }) : c; });
         if (note && bare(note)) note.tw = tw3;
@@ -1041,6 +1042,27 @@
       if ((id != null && String(q.id) === id) || (nm && (cn(q.name) === cn(nm) || ln(q.name) === cn(nm)))) return 'face:' + String(q.name).trim();
     }
     return nm ? ('face:' + nm) : 'none';
+  }
+
+  // note-pic-v1 (coordinator 12-22: 'Araki 선방 7개' and the season notes had an empty middle on the web board): the note's own small picture
+  // is HTML for the old overlay. Its values are read out here, as plain figures and texts, so the web board can draw them its own way.
+  // Kept off the item's JSON: the FM ribbon gets exactly what it got before.
+  function notePic(d, N, img) {
+    var g = String(N && N.g || ''), o = {}, m, L;
+    if (!g) return null;
+    if (/^face:/.test(img || '')) o.f = faceOf(d, { name:img.slice(5) });
+    if (N.id === 'gk') { m = /선방\s*(\d+)/.exec(pnPlain(N.l1)); L = /(\d+)개 중/.exec(pnPlain(N.l2)); if (m) { o.sv = +m[1]; if (L) o.sot = +L[1]; o.n = boardText(pnPlain(N.l1).replace(/\s*선방.*$/, ''), 24); return o; } }
+    L = []; g.replace(/class="nx-big"[^>]*>([^<]{1,8})<\/b>/g, function (x, v) { L.push(v.trim()); });
+    m = /<p><i style="width:(\d{1,3})%/.exec(g);
+    if (L.length === 2 && m) { o.a = L[0]; o.b = L[1]; o.p = +m[1]; o.k = boardText(pnPlain(N.t), 20); return o; }
+    L = []; g.replace(/conic-gradient\([^%]* 0 (\d{1,3})%[\s\S]*?<span>([^<]{0,8})<\/span>/g, function (x, p, t) { L.push({ p:+p, t:t }); });
+    if (L.length) o.pie = L.slice(0, 2);
+    else if (/nx-dots/.test(g)) { L = (pnPlain(g).match(/[승무패]/g) || []).slice(-5); if (L.length >= 2) o.wdl = L.map(function (r) { return r === '승' ? 'W' : r === '무' ? 'D' : 'L'; }).join(''); }
+    else if (/nx-gauge/.test(g)) { m = /<i style="width:(\d{1,3})%/.exec(g); if (m) o.bar = +m[1]; m = /<u style="left:(\d{1,3})%/.exec(g); if (m) o.mark = +m[1]; }
+    else if (/nx-rk/.test(g)) { L = []; g.replace(/<div class="(me)?"><b>([^<]*)<\/b><span>([^<]*)<\/span><u[^>]*><\/u><i>([^<]*)<\/i>/g, function (x, me, n, k, v) { L.push({ n:boardText(n, 4), k:boardText(k, 20), v:boardText(v, 10), me:me ? 1 : undefined }); }); if (L.length) o.top = L.slice(0, 3); }
+    else if (m = /<polyline[^>]*points="([\d., -]{8,400})"/.exec(g)) o.line = m[1];
+    else if (!o.f && (m = /nx-ic">([^<&]{1,8})</.exec(g))) o.ic = m[1];
+    return Object.keys(o).some(function (k) { return o[k] != null; }) ? o : null;
   }
 
   // infm-notedata-v1: take the already delayed figures from the chosen note.
@@ -1157,7 +1179,9 @@
         }
       }
     } catch (e) { /* The existing note is still useful without an optional graphic. */ }
-    return pnFit(item);
+    var out = pnFit(item);
+    try { if (out && N && ours) { var gx = notePic(d, N, img); if (gx) Object.defineProperty(out, 'gx', { value:gx, enumerable:false }); } } catch (e) { }
+    return out;
   }
 
   // The top ribbon receives typed display values, never HTML, images or the
