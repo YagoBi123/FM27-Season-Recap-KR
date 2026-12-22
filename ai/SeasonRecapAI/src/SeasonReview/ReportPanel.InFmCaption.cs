@@ -173,17 +173,20 @@ namespace SeasonReview
                 else SetPicture(d.Face, null);
             }
             d.Initial.Set(portrait == null ? "비" : "");
-            if (d.CaptionMinute != _deskMinute || d.CaptionHeight == 0)
-            {
-                d.CaptionMinute = _deskMinute;
-                d.Speaker.Set((d.Urgent ? "긴급" : "비서") +
-                    (attached || string.IsNullOrEmpty(_deskMinute) ? "" : " · " + _deskMinute));
-            }
             double duration = Math.Max(.1, (_deskCapUntil - _deskCapAt).TotalSeconds);
             int index = Math.Clamp((int)((now - _deskCapAt).TotalSeconds / duration * d.Lines.Length), 0, d.Lines.Length - 1);
+            if (d.CaptionMinute != _deskMinute || d.CaptionHeight == 0 || d.CaptionPage != index)
+            {
+                d.CaptionMinute = _deskMinute;
+                d.CaptionPage = index;
+                d.Speaker.Set((d.Urgent ? "긴급" : "비서") +
+                    (attached || string.IsNullOrEmpty(_deskMinute) ? "" : " · " + _deskMinute) +
+                    (d.Lines.Length > 1 ? "   " + (index + 1) + "/" + d.Lines.Length : ""));
+            }
             string line = d.Lines[index];
             d.Message.Set(line);
-            int n = line.IndexOf('\n') < 0 ? 1 : 2;
+            int n = 1;
+            foreach (char ch in line) if (ch == '\n') n++;
             float h = d.CaptionMin + (n - 1) * 18 * d.Unit;
             if (d.CaptionHeight != h)
             {
@@ -204,11 +207,34 @@ namespace SeasonReview
             return size;
         }
 
+        // cap-page-v1 (jacob 12-22 '체력을' cut): pages of at most three lines that end on a
+        // sentence where they can, so a page never stops in the middle of a thought.
+        private const int CaptionPageLines = 3;
+
         private static string[] SplitDeskCaption(string raw, float em)
         {
-            var pages = new List<string>(2);
             string text = raw.Replace('\r', ' ').Replace('\n', ' ').Trim();
-            string pending = null;
+            var lines = WrapCaption(text, em, out var sentenceEnd);
+            var pages = new List<string>(2);
+            for (int start = 0; start < lines.Count;)
+            {
+                int take = Math.Min(CaptionPageLines, lines.Count - start);
+                // Prefer to end the page after the last line that closes a sentence.
+                for (int k = take; k >= 1; k--)
+                    if (sentenceEnd[start + k - 1] || start + k == lines.Count) { take = k; break; }
+                pages.Add(string.Join("\n", lines.GetRange(start, take)));
+                start += take;
+            }
+            if (pages.Count == 0) pages.Add("");
+            return pages.ToArray();
+        }
+
+        // Wraps sentence by sentence: a new sentence starts on a fresh line only when the
+        // current line is already more than half full, so short sentences still share lines.
+        private static List<string> WrapCaption(string text, float em, out List<bool> sentenceEnd)
+        {
+            var lines = new List<string>(4);
+            sentenceEnd = new List<bool>(4);
             for (int start = 0; start < text.Length;)
             {
                 int end = start, space = -1;
@@ -222,15 +248,30 @@ namespace SeasonReview
                     if (ch == ' ') space = end;
                     end += char.IsSurrogatePair(text, end) ? 2 : 1;
                 }
-                if (end < text.Length && space > start + (end - start) / 2) end = space;
+                if (end < text.Length)
+                {
+                    int stop = LastSentenceStop(text, start, end);
+                    if (stop > start && CaptionEm(text.Substring(start, stop - start)) > em * .5f) end = stop;
+                    else if (space > start + (end - start) / 2) end = space;
+                }
                 string line = text.Substring(start, end - start).TrimEnd();
-                if (pending != null) { pages.Add(pending + "\n" + line); pending = null; }
-                else pending = line;
+                lines.Add(line);
+                sentenceEnd.Add(end >= text.Length || IsSentenceStop(line));
                 start = end;
                 while (start < text.Length && text[start] == ' ') start++;
             }
-            if (pending != null || pages.Count == 0) pages.Add(pending ?? "");
-            return pages.ToArray();
+            return lines;
+        }
+
+        private static bool IsSentenceStop(string line) =>
+            line.Length > 0 && line[line.Length - 1] is '.' or '!' or '?' or '~' or '…';
+
+        // Index just after the last ". " / "! " / "? " / "~ " inside [start, end), or -1.
+        private static int LastSentenceStop(string text, int start, int end)
+        {
+            for (int i = Math.Min(end, text.Length - 1) - 1; i > start; i--)
+                if (text[i] == ' ' && text[i - 1] is '.' or '!' or '?' or '~' or '…') return i;
+            return -1;
         }
     }
 }

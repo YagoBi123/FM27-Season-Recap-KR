@@ -32,13 +32,15 @@ namespace SeasonReview
             var look = d.BoardLook;
             _boardHolder = DeskBox(root);
             _boardCard = DeskBox(_boardHolder);
-            _boardCard.style.overflow = _hidden;
+            // board-a-v1: the card does not clip, so –/× can float outside its right edge.
             DeskShow(_boardCard, false);
             s.Fold = DeskText(_boardCard, 14, look.Accent);
             s.Fold.Box.style.height = 28 * u;
             s.Body = DeskBox(_boardCard, 58 * u, true);
             s.Body.style.overflow = _hidden;
-            s.Tag = DeskBox(s.Body, 58 * u);
+            s.Body.style.borderTopWidth = 3 * u;
+            Round(s.Body, 9 * u);
+            s.Tag = DeskBox(s.Body, 55 * u);
             s.Tag.style.justifyContent = Justify.Center;
             var timing = DeskBox(s.Tag, 20 * u, true);
             timing.style.justifyContent = Justify.Center;
@@ -56,7 +58,7 @@ namespace SeasonReview
             d.Player.ImgEl.style.width = 40 * u;
             d.Player.ImgEl.style.marginLeft = 6 * u;
             DeskShow(d.Player.ImgEl, false);
-            s.Copy = DeskBox(s.Body, 58 * u);
+            s.Copy = DeskBox(s.Body, 55 * u);
             DeskGrow(s.Copy);
             Pad(s.Copy, 10 * u, 0);
             s.Copy.style.overflow = _hidden;
@@ -76,7 +78,7 @@ namespace SeasonReview
             s.Dash.Set("–");
             s.Dash.Box.style.width = 22 * u;
             s.Second = DeskText(s.Figures, 22, look.Accent);
-            s.Side = DeskBox(s.Body, 58 * u);
+            s.Side = DeskBox(s.Body, 55 * u);
             s.Side.style.borderLeftWidth = u;
             s.Side.style.justifyContent = Justify.Center;
             Pad(s.Side, 6 * u, 0);
@@ -154,6 +156,8 @@ namespace SeasonReview
                 DeskShow(s.Fold.Box, folded);
                 DeskShow(d.SoloFold.Box, bottomFold);
                 DeskShow(d.CaptionDock, paintCap && !bottom);
+                float corner = paintCap && !bottom && page != null ? 0 : 9 * u;
+                s.Body.style.borderBottomLeftRadius = s.Body.style.borderBottomRightRadius = corner;
                 DeskShow(d.SoloDock, paintCap && bottom);
                 if (show && folded) s.Fold.Set(page == null ? "비서" : "정보판");
             }
@@ -202,7 +206,7 @@ namespace SeasonReview
                 s.Minute = _deskMinute;
                 s.Pinned = pinned;
                 s.Time.Set(_deskMinute + (pinned ? " · 고정" : ""));
-                foreach (var mark in s.Mark) DeskShow(mark, !pinned && d.BoardWidth >= 460 * d.Unit);
+                foreach (var mark in s.Mark) DeskShow(mark, false);
             }
             if (page.Revision == d.StoryRevision)
             {
@@ -232,32 +236,39 @@ namespace SeasonReview
             if (Math.Abs(left.r - right.r) + Math.Abs(left.g - right.g) + Math.Abs(left.b - right.b) < .38f)
                 right = EnsureContrast(P4Rgb(look.Light ? 0x185289 : 0x93c6ff), look.Bg, 4.5f, look.Light);
 
+            // board-a-v1 (jacob 12-22 picked A 중계 띠): no big colour block. The team colour is a
+            // 3px top line; the left cell holds the minute and the card name once.
             s.Body.style.backgroundColor = look.Bg;
-            s.Tag.style.backgroundColor = us;
-            float tag = units < 280 ? 66 : narrow ? 84 : 100;
+            s.Body.style.borderTopColor = EnsureContrast(us, look.Bg, 1.6f, look.Light);
+            s.Tag.style.backgroundColor = look.Bg;
+            s.Tag.style.borderRightWidth = u;
+            s.Tag.style.borderRightColor = look.Divider;
+            float tag = units < 280 ? 58 : narrow ? 64 : 72;
             s.Tag.style.width = tag * u;
-            foreach (var mark in s.Mark)
-            {
-                mark.style.backgroundColor = tagInk;
-                DeskShow(mark, !narrow && !pinned);
-            }
-            s.Time.Tint(tagInk);
-            s.Time.Box.style.fontSize = (narrow ? 12.5f : 15) * u;
-            s.Heading.Tint(tagInk);
+            foreach (var mark in s.Mark) DeskShow(mark, false);
+            s.Time.Tint(look.Text);
+            s.Time.Box.style.fontSize = (narrow ? 16 : 19) * u;
+            s.Heading.Tint(EnsureContrast(look.Accent, look.Bg, 4.5f, look.Light));
             s.Heading.Set(page.Tag);
-            s.Heading.Box.style.fontSize = (page.Tag.Length > 5 || narrow ? 14 : 17) * u;
+            s.Heading.Box.style.fontSize = Math.Max(12.5f / PpPanelScale(), (page.Tag.Length > 4 || narrow ? 11 : 12) * u);
 
             float railWidth = narrow ? 150 : 182;
             float room = units - tag - (side ? railWidth : 0) - (photo ? 46 : 0) - 20;
             bool paired = !string.IsNullOrEmpty(page.A) && !string.IsNullOrEmpty(page.B);
             bool compact = paired && (room < 208 || !string.IsNullOrEmpty(page.Sub) ||
                 30 + 13 * CaptionEm(page.Main) + 29 * CaptionEm(page.A) + 22 * CaptionEm(page.B) > room);
-            s.Top.Set(page.Top);
+            string topLine = BoardOnce(page.Top, page.Tag, page.Main), subLine = page.Sub;
+            if (!string.IsNullOrEmpty(subLine) && (page.Top ?? "").Contains(subLine, StringComparison.Ordinal))
+            {
+                if (string.IsNullOrEmpty(topLine)) topLine = subLine;
+                subLine = "";
+            }
+            s.Top.Set(topLine);
             s.Top.Tint(look.Dim);
-            s.Sub.Set(page.Sub);
+            s.Sub.Set(subLine);
             s.Sub.Tint(look.Dim);
-            DeskShow(s.Top.Box, !string.IsNullOrEmpty(page.Top));
-            DeskShow(s.Sub.Box, !string.IsNullOrEmpty(page.Sub));
+            DeskShow(s.Top.Box, !string.IsNullOrEmpty(topLine));
+            DeskShow(s.Sub.Box, !string.IsNullOrEmpty(subLine));
             DeskShow(s.Main.Box, !paired || compact);
             DeskShow(s.Figures, paired && !compact);
             if (paired && !compact)
@@ -275,9 +286,9 @@ namespace SeasonReview
                 var main = compact ? page.Main + "   " + page.A + " – " + page.B : page.Main;
                 s.Main.Tint(look.Text);
                 s.Main.Set(main);
-                float size = string.IsNullOrEmpty(page.Sub) ? 19 : 16;
+                float size = string.IsNullOrEmpty(subLine) ? 19 : 16;
                 s.Main.Box.style.fontSize = Math.Max(12.5f, Math.Min(size, room / Math.Max(1, CaptionEm(main)))) * u;
-                s.Main.Box.style.height = (string.IsNullOrEmpty(page.Sub) ? 28 : 22) * u;
+                s.Main.Box.style.height = (string.IsNullOrEmpty(subLine) ? 28 : 22) * u;
             }
             DeskShow(s.Side, side);
             if (!side) return;
@@ -288,6 +299,20 @@ namespace SeasonReview
             DeskShow(s.Plot, graph);
             if (graph) PaintBoardPlot(s, page, left, right, u);
             else PaintBoardRows(s, page, look, left, right, railWidth, u);
+        }
+
+        // "경기 숫자 · 뛴 거리 · 팀 합계" over "뛴 거리 11.0km" under the tag 경기 숫자 → "팀 합계".
+        private static string BoardOnce(string top, string tag, string main)
+        {
+            if (string.IsNullOrEmpty(top)) return "";
+            var keep = new List<string>(3);
+            foreach (var raw in top.Split('·'))
+            {
+                string part = raw.Trim();
+                if (part.Length == 0 || part == tag || (main ?? "").StartsWith(part, StringComparison.Ordinal)) continue;
+                keep.Add(part);
+            }
+            return string.Join(" · ", keep);
         }
 
         private static void PaintBoardRows(StripView s, BoardModel page, InFmLook look, Color left, Color right, float width, float u)

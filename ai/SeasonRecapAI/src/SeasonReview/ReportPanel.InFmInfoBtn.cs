@@ -47,6 +47,7 @@ namespace SeasonReview
             internal float CaptionWidth, CaptionHeight, CaptionMin, CaptionLine;
             internal string FullCaption, CaptionMinute;
             internal string[] Lines;
+            internal int CaptionPage = -1;
         }
 
         private void RefreshDeskLook(InfoView d)

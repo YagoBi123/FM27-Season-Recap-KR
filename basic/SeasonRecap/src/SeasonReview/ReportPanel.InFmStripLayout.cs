@@ -56,10 +56,22 @@ namespace SeasonReview
                 if (_headerHover == null) return;
                 _headerHover.OnlyInside = true;
                 SetHov(_headerHover, false);
-                FloatBtn(_xBtn, 3 * unit);
-                FloatBtn(_minBtn, 29 * unit);
-                FloatBtn(_gearBtn, 55 * unit);
+                // board-a-v1: the buttons stand in a column just outside the right edge, so they
+                // never cover the numbers; the hover area reaches that column.
+                float step = 19.5f * unit, outside = -23 * unit;
+                FloatBtn(_xBtn, outside);
+                FloatBtn(_minBtn, outside);
+                FloatBtn(_gearBtn, outside);
                 SizeDeskControls(unit);
+                _xBtn.style.top = 0;
+                _minBtn.style.top = step;
+                _gearBtn.style.top = 2 * step;
+                foreach (var b in new[] { _xBtn, _minBtn, _gearBtn })
+                {
+                    b.style.width = b.style.height = 19 * unit;
+                    b.style.fontSize = 14 * unit;
+                }
+                _headerHover.RightPad = 26 * unit;
             }
 
             internal void PlaceStrip(float width, float height, float unit, bool bottom)
@@ -87,7 +99,8 @@ namespace SeasonReview
                 _defY = _stripBottom ? sh * .75f - h - 8f * _stripUnit : seat.Y;
                 float x = Mathf.Clamp(PosX, 0f, Mathf.Max(0f, sw - w));
                 float y = Mathf.Clamp(PosY, 0f, Mathf.Max(0f, sh - h));
-                float belowHeader = Mathf.Max(72f / k, 92f * _stripUnit);
+                // The free subtitle may sit right under FM's toolbar (jacob 12-22 "더 위로안올라가져").
+                float belowHeader = Id == "cap" ? Mathf.Max(50f / k, 54f * _stripUnit) : Mathf.Max(72f / k, 92f * _stripUnit);
                 if (y < belowHeader)
                 {
                     float left = sw * .259f + 8f / k, gap = BoardGapWidth();

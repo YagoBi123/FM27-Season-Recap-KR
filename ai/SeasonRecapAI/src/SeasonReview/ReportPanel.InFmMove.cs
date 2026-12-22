@@ -751,7 +751,7 @@ namespace SeasonReview {
 
         // hover-btn-v1 (jacob 12-14 15:15): –/× show only while the mouse is over that piece (settings 'ui.hover', txt '-hoverbtn' = always shown).
         // One cursor read per 80 ms for all pieces; buttons use visibility so nothing moves when they appear.
-        private sealed class HoverSet { public InFmMover Editor; public VisualElement Box; public VisualElement[] Btns; public bool Shown = true, Edges, OnlyInside; }
+        private sealed class HoverSet { public InFmMover Editor; public VisualElement Box; public VisualElement[] Btns; public bool Shown = true, Edges, OnlyInside; public float RightPad; }
         private readonly List<HoverSet> _hovSets = new();
         private int _hovAt; private bool _uiHover = true, _uiThin = true;
         // win-gear-v2: the settings mark drawn from boxes (three rails + knobs, same idea as the 빠른 설정 icon), sized in % of its button.
@@ -861,7 +861,7 @@ namespace SeasonReview {
                         if (!ReferenceEquals(measured, h.Box)) { bounds = h.Box.worldBound; measured = h.Box; }
                         var r = bounds;
                         float pad = h.Edges || h.OnlyInside ? 0f : 24f;
-                        show = r.width > 1f && cx >= r.xMin - pad && cx <= r.xMax + pad && cy >= r.yMin - pad && cy <= r.yMax + pad;
+                        show = r.width > 1f && cx >= r.xMin - pad && cx <= r.xMax + pad + h.RightPad && cy >= r.yMin - pad && cy <= r.yMax + pad;
                         if (show && h.Edges)
                         {
                             float edge = Mathf.Max(20f, 16f / PpPanelScale());
