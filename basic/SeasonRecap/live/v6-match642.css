@@ -479,3 +479,18 @@ body.v6 .match642 .md-fxp.md-rich :is(th,td):nth-child(10){width:8%}
 body.v6 .match642 .md-fxp.md-rich td{overflow:hidden;text-overflow:ellipsis}
 body.v6 .match642 .md-fxn td:nth-child(3) .md-note{display:inline}
 body.v6 .match642 .md-fxn td:nth-child(5) .md-note{margin:0 .5em 0 0}
+
+/* comp-r6 (jacob 12-22 시안 R6): 참가 대회 = 순위 크게 + 목표까지 몇 점 + 주변 5팀, 컵은 올라온 길 막대 */
+body.v6 .match642 .md-lghero{display:flex;flex-wrap:wrap;align-items:flex-end;gap:.5em 1.4em;padding:var(--pad)}
+body.v6 .match642 .md-lgpos>b{display:block;font-size:2.4em;line-height:1;font-weight:900}
+body.v6 .match642 .md-lggoal>b{display:block;font-size:1.25em}
+body.v6 .match642 :is(.md-lgpos,.md-lggoal)>.md-note{display:block;white-space:nowrap}
+body.v6 .match642 .md-competitions .md-near tr>:is(th,td){display:table-cell!important;padding-block:.55em!important;font-size:1.12em}
+body.v6 .match642 .md-lgall{margin:0 var(--pad) var(--pad)}
+body.v6 .match642 .md-lgall>summary{cursor:pointer;color:var(--sub);padding:.4em 0}
+body.v6 .match642 .md-track{display:flex;gap:4px;padding:var(--pad) var(--pad) 0}
+body.v6 .match642 .md-step{flex:1;min-width:0;text-align:center;font-size:.85em;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.v6 .match642 .md-step>i{display:block;height:7px;border-radius:4px;background:var(--md-mint,#65b68c);margin-bottom:3px}
+body.v6 .match642 .md-step.out>i{background:var(--md-red,#d3685c)}
+body.v6 .match642 .md-step.next>i{background:var(--md-gold,#f2b134)}
+body.v6 .match642 .md-step.next{color:var(--ink);font-weight:700}

@@ -131,7 +131,23 @@
       const legend = seen.length ? '<div class="md-zlegend">'+seen.map(z => '<span class="pz-'+z+'"><i></i>'+zl[z]+'</span>').join('')+'</div>' : '';
       const body = c.table.map(t => tr([rank(t),
         team(d,t.team,t.logo),show(t.played),show(t.won),show(t.drawn),show(t.lost),show(t.gd),b(show(t.points)),form(t.form)],t.mine?'md-on':'')).join('');
-      return grid(['순','팀','경기','승','무','패','득실','승점','최근 5'],body,'md-standings') + legend;
+      // comp-r6 (jacob 12-22 시안 R6): our rank big, the gap to the lines that matter for this club, five teams around us; the full table stays one click away.
+      const me = c.table.find(t => t.mine), pts = t => num(t.points);
+      if (!me || pts(me) == null || c.table.length < 6) return grid(['순','팀','경기','승','무','패','득실','승점','최근 5'],body,'md-standings') + legend;
+      const i = c.table.indexOf(me), good = ['champion','europe','europe2','europe3','up','playoff'];
+      const goals = [];
+      const above = c.table.slice(0,i).reverse().find(t => t.zone !== me.zone && good.includes(t.zone) && pts(t) != null);
+      if (above) goals.push(b(zl[above.zone]+'까지 '+(pts(above)-pts(me))+'점','mint') + note(show(above.pos)+'위 '+above.team+' '+pts(above)+'점'));
+      else if (i > 0 && pts(c.table[i-1]) != null) goals.push(b(show(c.table[i-1].pos)+'위까지 '+(pts(c.table[i-1])-pts(me))+'점','mint') + note(c.table[i-1].team+' '+pts(c.table[i-1])+'점'));
+      const below = c.table.slice(i+1).find(t => t.zone !== me.zone && pts(t) != null);
+      if (good.includes(me.zone) && below) goals.push(b(zl[me.zone]+' 자리 '+(pts(me)-pts(below))+'점 앞','gold') + note(show(below.pos)+'위 '+below.team+' '+pts(below)+'점'));
+      else { const down = c.table.slice(i+1).find(t => t.zone === 'down' && pts(t) != null); if (down) goals.push(b('강등권과 '+(pts(me)-pts(down))+'점 차',pts(me)-pts(down) <= 6 ? 'red' : 'muted') + note(show(down.pos)+'위 '+down.team+' '+pts(down)+'점')); }
+      const from = Math.max(0, Math.min(c.table.length-5, i-2));
+      const near = c.table.slice(from, from+5).map(t => tr([rank(t),team(d,t.team,t.logo),show(t.played),show(t.gd),b(show(t.points)),form(t.form)],t.mine?'md-on':'')).join('');
+      const left = num(me.played) != null && c.table.length > 1 ? (c.table.length-1)*2 - me.played : null;
+      return el('lghero', el('lgpos', b(show(me.pos)+'위') + note(pts(me)+'점 · '+show(me.played)+'경기'+(left > 0 && left < 60 ? ' · 남은 '+left+'경기' : ''))) + goals.map(g => el('lggoal', g)).join('')) +
+        grid(['순','팀','경기','득실','승점','최근 5'],near,'md-standings md-near') +
+        '<details class="md-fold md-lgall"><summary>전체 순위표 '+c.table.length+'팀 펼치기</summary>' + grid(['순','팀','경기','승','무','패','득실','승점','최근 5'],body,'md-standings') + legend + '</details>';
     }
     function cup(c) {
       const run = c.run || {}, games = rows(run.games), next = c.next, out = c.st === 'out';
@@ -146,7 +162,12 @@
         (g===next ? tag(stale?'갱신 대기':md(g.date),'blue') : g.penWin || g.penLoss ? tag(g.penWin?'PK 승':'PK 패',g.penWin?'mint':'red') : result(g.gf,g.ga)))).join('');
       const complete = games.filter(g => num(g.gf)!=null && num(g.ga)!=null);
       const summary = complete.length ? pair(b(complete.length+'경기') + note(total(complete.map(g=>+g.gf))+'득점 · '+total(complete.map(g=>+g.ga))+'실점')) : '';
-      return hero + el('path',b('진출 경로') + (path || note(c.outcome || '대진 발표 전')) + summary);
+      // comp-r6: how far we have come, one short bar per round we actually played (green = through, red = out, gold = next).
+      const steps = games.concat(next || []).filter(g => g.stage).filter((g,i,all) => !all[i+1] || all[i+1].stage !== g.stage);
+      const through = g => g !== next && !(out && g === games.at(-1));
+      const track = steps.length > 1 ? el('track', steps.map(g => '<span class="md-step '+(g === next ? 'next' : through(g) ? 'ok' : 'out')+'"><i></i>'+esc(g.stage)+'</span>').join('')) : '';
+      const met = c.obj && games.concat(next || []).some(g => g.stage && String(c.obj).includes(g.stage) ) ? pair(note('목표 · '+c.obj) + b('달성 ✓','mint')) : '';
+      return track + hero + el('path',b('진출 경로') + (path || note(c.outcome || '대진 발표 전')) + summary + met);
     }
     function card(c) {
       const tone = c.lg ? 'gold' : colors[c.kc] || 'blue';
@@ -156,9 +177,9 @@
       const waiting=!c.lg && c.st==='pre' && !c.next;
       const head = el('caph',flex(logo + b(c.name,tone)) + pair(note('목표 · '+(c.obj || '미정'))+tag(waiting?'추첨 전':status,c.st==='out'?'red':tone)));
       const players = c.pl.map(p => button('player',p.n,pair(flex(face(d,{name:p.n,id:p.id})+b(p.n))+flex(note(p.t)+b(p.v,'mint'))),'md-person')).join('');
-      const leaders = el('leaders',b('활약 선수') + (players || note('대회별 선수 기록이 없어요.')));
+      const leaders = players ? el('leaders',b('활약 선수') + players) : '';   // comp-r6: no empty box when the competition has no player record
       const foot = flex(button('detail',c.name,'대회 자세히 ›') + button('go',c.lg?'predict':'matches',c.lg?'시즌 전망 ›':'경기 일정 ›'));
-      return el('competition',head+(waiting?'':el('cbody',c.lg?league(c):cup(c)))+(players||!waiting?leaders:'')+foot,' style="--stripe:var(--md-'+tone+')"');
+      return el('competition',head+(waiting?'':el('cbody',c.lg?league(c):cup(c)))+leaders+foot,' style="--stripe:var(--md-'+tone+')"');
     }
     const only = list.length === 1 && list[0].lg;
     const extra = only ? el('single',pace(d) + difficulty(d, upcoming(d)) + preview(d,upcoming(d)[0])) : '';
