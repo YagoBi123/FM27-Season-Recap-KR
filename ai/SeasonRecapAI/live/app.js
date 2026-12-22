@@ -21151,9 +21151,19 @@
   var COACH_EMO = { caster: [' 🎙️', '', ' 📺', ''], busan: [' 🌊', '', ' 💪', ''], cold: [''], butler: ['', ' 🎩', '', ' ☕'], idol: [' ✨', '', ' 🎤', ''], sage: ['', ' 🍃', '', ' ☯️'], calm: [''], fire: [' 🔥', ' 💪', ' ⚡', ' 🔥'], mentor: [' 🙂', '', ' 🌿', ' 👍'], cheer: [' 😊', '', ' ✨', '', ' 💪', '', ' 🙌', ''], short: [''], joker: [' 😆', ' 🤣', ' 😜', ''], tsun: [' 😤', '', ' 🙄', ' 💢'], vet: ['', '', ' 🧓', ''], fm: [' 🎮', ' 📈', ' 💾', ''], mz: [' ✨', ' 🔥', ' 🫶', ' 💯', ' 🍀', ''] };
   // Plain speech (반말) for the personalities that talk that way, applied to every advice and small-talk sentence.
   var COACH_PLAIN = { vet: 1, cheer: 1, busan: 1 };
+  // co-all-tones-v1 (jacob 12-22 · he uses the cheerful 비서): the other-wordings memory (coVary) only knows the calm sentences, and a plain-speech
+  //   line reaches it already converted. So each converted sentence remembers the sentence it came from (this page only, small and cleared
+  //   when full); coVarySn picks the wording on that source sentence and converts the pick again.
+  var CO_VM = {}, CO_VM_N = 0;
   function coachVoice(txt) {
     if (!COACH_PLAIN[coachCfg().tone]) return txt;
-    var end = '(?=[.!?…~)(]|\\s*$|\\s*<br>|\\s[^가-힣A-Za-z0-9(]|\\s\\((?:더비 |결승 )?\\d|,\\s)';   // co-score-v1: '…몫이네요 (0-1).' ends a sentence too (PC 12-22: '몫이네요 (1-0). … 주지 말아.' in one line)
+    var out = coachVoice0(txt);
+    if (typeof txt === 'string' && txt && !/[<>]/.test(txt)) { var A = txt.split(/(?<=[.!?])\s+/), B = String(out).split(/(?<=[.!?])\s+/);
+      if (A.length === B.length) { if (CO_VM_N > 600) { CO_VM = {}; CO_VM_N = 0; } A.forEach(function (x, i) { if (CO_VM[B[i]] == null) CO_VM_N++; CO_VM[B[i]] = x; }); } }
+    return out;
+  }
+  function coachVoice0(txt) {
+    var end = '(?=[.!?…~)(]|\\s*$|\\s*<br>|\\s[^가-힣A-Za-z0-9(]|\\s\\((?:더비 |결승 )?\\d|,\\s|\\s\\([^()]*[0-9]\\)[.!?])';   // co-all-tones-v1: '…네요 (1-0).' is converted too
     var R = [['해 주세요', '해 줘'], ['주세요', '줘'], ['지켜보세요', '지켜봐'], ['눈여겨보세요', '눈여겨봐'], ['보세요', '봐'], ['하세요', '해'], ['마세요', '마'], ['두세요', '둬'], ['참으세요', '참아'], ['바꾸세요', '바꿔'], ['올리세요', '올려'],
       ['아니에요', '아니야'], ['거예요', '거야'], ['이에요', '이야'], ['예요', '야'], ['하죠', '하자'], ['가죠', '가자'], ['보죠', '보자'], ['두죠', '두자'], ['죠', '지'], ['할게요', '할게'], ['게요', '게'], ['네요', '네'], ['까요', '까'], ['래요', '래'], ['대요', '대']];
     // the cheerful 비서 suggests ("줄이자", "주자"), where the veteran states ("줄이지"); "…라고들 하죠" stays a statement.
@@ -21623,7 +21633,9 @@
   function coPoolOf(sn) { var S = [], M = window.YG.mods || {}; ['talk3', 'talk2co'].forEach(function (n) { if (M[n] && M[n].pools) S = S.concat(M[n].pools); });
     if (CO_POOL_N !== S.length) { CO_POOL = {}; CO_POOL_N = S.length; S.forEach(function (l) { l.forEach(function (t) { CO_POOL[t] = l; }); }); }
     return CO_POOL[sn]; }
-  function coVarySn(d, mid, sn, drop) { if (!/^(calm|custom)$/.test(coachCfg().tone)) return sn; for (var i = 0; i < CO_ALT.length; i++) { var mm = String(sn).match(CO_ALT[i][0]); if (!mm) continue;
+  function coVarySn(d, mid, sn, drop) { var plain = COACH_PLAIN[coachCfg().tone], raw = plain ? CO_VM[sn] : sn; if (!raw) return sn;   // co-all-tones-v1: every tone
+    var o = coVarySn0(d, mid, raw, drop); return !o || o === raw ? (o && sn) : coachFlavor(plain ? coachVoice(o) : o); }
+  function coVarySn0(d, mid, sn, drop) { for (var i = 0; i < CO_ALT.length; i++) { var mm = String(sn).match(CO_ALT[i][0]); if (!mm) continue;
       var O = [sn].concat(CO_ALT[i][1].map(function (a) { return a.replace(/\$(\d)/g, function (_, n) { return mm[+n] || ''; }); }));
       if (drop && CO_ALT[i][2] && O.every(function (t) { return coAge(d, mid, t) < CO_KEEP; })) return '';
       return coFresh(d, mid, O); }
@@ -21632,7 +21644,7 @@
     return sn; }
   function coVarySns(d, mid, text) { var P = String(text).split(/(?<=[.!?])\s+/), o = P.map(function (sn) { return coVarySn(d, mid, sn, P.length > 1); }).filter(Boolean); return o.length ? o.join(' ') : coVarySn(d, mid, P[0]); }
   function coVary(d, mid, text) {
-    if (!text || /[<>]/.test(text) || !/^(calm|custom)$/.test(coachCfg().tone)) return text;
+    if (!text || /[<>]/.test(text)) return text;
     var parts = String(text).split(/(?<=[.!?])\s+/), hit = parts.some(function (sn) { return CO_ALT.some(function (e) { return e[0].test(sn); }); });
     var out = coVarySns(d, mid, text); if (!hit) coMark(d, mid, out); return out;
   }
