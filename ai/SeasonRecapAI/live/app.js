@@ -2023,7 +2023,7 @@
         '<div class="hl-sc">' + crest(mh) + side(mh) + '<b>' + (away ? g.ga : g.gf) + '<i>–</i>' + (away ? g.gf : g.ga) + '</b>' + side(!mh) + crest(!mh) + '</div>' +
         (stats ? '<div class="hl-sts' + (mh ? '' : ' aw') + '">' + stats + '</div>' : '') +
         (gl || pm ? '<div class="hl-ft">' + (gl ? '<div class="hl-gl"><small>우리 득점</small><ul>' + gl + '</ul></div>' : '<div></div>') +
-          (pm ? '<div class="hl-pm" title="' + esc('오늘의 선수 ' + pm + (rt ? ' · 평점 ' + rt : '')) + '">' + faceHtml(pp ? pp.id : null, pm, 'face hl-face', pp ? null : (mh ? 'me' : null)) + '<span><small>오늘의 선수' + (pp ? '' : sq.length ? ' · 상대' : '') + '</small><b>' + esc(pm) + '</b></span>' + (rt ? '<u>' + rt + '</u>' : '') + '</div>' : '') + '</div>' : '');
+          (pm ? '<div class="hl-pm" title="' + esc('MOM ' + pm + (rt ? ' · 평점 ' + rt : '')) + '">' + faceHtml(pp ? pp.id : null, pm, 'face hl-face', pp ? null : (mh ? 'me' : null)) + '<span><small>MOM' + (pp ? '' : sq.length ? ' · 상대' : '') + '</small><b>' + esc(pm) + '</b></span>' + (rt ? '<u>' + rt + '</u>' : '') + '</div>' : '') + '</div>' : '');
     } catch (e) { return ''; }
   }
   // home-b-v1 (jacob 12-22 19:00 KST picked B): 승점 전망 = one graph with the target lines (the big table became two chips and one folded line).
