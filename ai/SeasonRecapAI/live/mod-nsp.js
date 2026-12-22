@@ -218,6 +218,7 @@
       + w.map(function (s) { return '<button type="button" class="dk-tag ' + (s.lv === 'bad' ? 'bad' : 'warn') + '" ' + (today && slots.summer ? 'data-scslot' : 'data-ndslot') + '="' + esc(s.k) + '" data-ndwhy="' + esc((s.why || []).join(' · ')) + '" title="' + esc(((s.why || []).join(' · ') ? (s.why || []).join(' · ') + ' · ' : '') + '누르면 이 자리 추천 후보') + '">' + Y.scSlotName(d, s.k) + '</button>'; }).join('')
       + '<small>' + (w.length ? Y.urgCount(w) : '모든 자리가 탄탄해요') + '</small>' + (today ? nspPlanLink(slots.summer) : '<button type="button" class="ghost n1-go" data-nav="scout@today">스카우팅 · 오늘의 답 →</button>') + '</div>';
   }
+  function sideOnly(r) { return !!(r && r.ev && (r.ev.flags || []).some(function (f) { return f && f[0] === 'side'; })); }
   function nspRanks(d, k, slots) {
     var state = Y.state, before = state.scS, wf = state.scWfOn;
     try {
@@ -227,9 +228,14 @@
       if (!sel) return [];
       var rows = Y.scRank(d, sel, 'now'), main = Y.scShownOrder(d, rows, 'now');
       var over = rows.filter(function (r) { return !(r.pl.age >= 36) && Y.scOver(d, r.pl); });
-      return main.concat(over).filter(function (r) { return !r.pl.agreed && !r.pl.moved; }).map(function (r) {
-        return Object.assign({}, r, { score: Y.scPick(r, 'now'), grade: Y.scGradeText(r, 'now') || '모름', over: !!Y.scOver(d, r.pl) });
+      var out = main.concat(over).filter(function (r) { return !r.pl.agreed && !r.pl.moved; }).map(function (r) {
+        return Object.assign({}, r, { score: Y.scPick(r, 'now'), grade: Y.scGradeText(r, 'now') || '모름', over: !!Y.scOver(d, r.pl), wrongSide: sideOnly(r) });
       });
+      // nsp-side-v1 (PC 12-23 버밍엄: Owen Beck, D/WB (L), was the first 오른쪽 풀백 candidate): 스카우팅 takes 6 points off a man whose
+      //   FM positions are on the other flank only and marks him, but the plan card showed neither. A full-back place lists the men
+      //   of its own flank first; the others follow, marked '반대쪽'. Wide forwards keep the order (inside roles suit the other foot).
+      if (k === 'RB' || k === 'LB') out = out.filter(function (r) { return !r.wrongSide; }).concat(out.filter(function (r) { return r.wrongSide; }));
+      return out;
     } finally { state.scS = before; state.scWfOn = wf; }
   }
   function openPlan(d) {
@@ -588,7 +594,7 @@
     var watch = b && !/^(done|drop)$/.test(b.st) && (!b.name || cn(b.name) === p.name);
     var grade = r.grade || '모름', sc = r.score != null ? Math.round(r.score) + '점' : '모름';
     var hint = r.ev.fit == null ? '성적만' : r.ev.estLo != null ? '추정' : '';
-    var info = [p.club, p.age ? p.age + '세' : '', p.pos, hint, watch ? '보드에 있음' : ''].filter(Boolean).join(' · ');
+    var info = [p.club, p.age ? p.age + '세' : '', p.pos, r.wrongSide ? '반대쪽' : '', hint, watch ? '보드에 있음' : ''].filter(Boolean).join(' · ');
     var ref = identity(p);
     return '<div class="sp-cand" data-sp-candidate="' + esc(p.name) + '"><div class="sp-grade" title="지금 주전감 · ' + esc(sc) + '"><b>' + esc(grade) + '</b><small>' + sc + '</small></div>' +
       '<div class="sp-who"><b>' + esc(p.name) + '</b><small>' + esc(info) + '</small><small class="sp-quote">' + valueText(p,F) + ' · 주급 ' + wageOf(p,F) + '</small></div>' +
