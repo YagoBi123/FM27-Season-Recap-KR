@@ -92,8 +92,8 @@
       // board-up-v1 (jacob 12-22 '지금 가능한 것 전부'): same 60px card, more inside it.
       '#ovBoard .fl{color:#ffe08a;text-shadow:0 0 10px #f6b73c}#ovBoard .up{font-size:11px;color:#3ddc84;font-weight:900;margin-left:3px;letter-spacing:0}',
       '#ovBoard .dots{display:inline-flex;gap:4px;margin-left:8px;vertical-align:middle}#ovBoard .dots i{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.28)}#ovBoard .dots i.on{width:12px;border-radius:3px;background:var(--gold)}',
-      '@keyframes ovbTurn{from{width:0}to{width:100%}}@keyframes ovbBig{0%,100%{box-shadow:inset 0 0 0 2px var(--gold)}50%{box-shadow:inset 0 0 0 2px var(--gold),inset 0 0 22px rgba(246,183,60,.55)}}',
-      '#ovBoard .pg{position:absolute!important;left:0;bottom:0;height:3px;width:100%;background:var(--gold);opacity:.85;animation:ovbTurn 8s linear both;z-index:2}',
+      '@keyframes ovbTurn{from{transform:scaleX(0)}to{transform:none}}@keyframes ovbBig{0%,100%{box-shadow:inset 0 0 0 2px var(--gold)}50%{box-shadow:inset 0 0 0 2px var(--gold),inset 0 0 22px rgba(246,183,60,.55)}}',
+      '#ovBoard .pg{position:absolute!important;left:0;bottom:0;height:3px;width:100%;transform-origin:0 50%;background:var(--gold);opacity:.85;animation:ovbTurn 8s linear both;z-index:2}',
       '#ovBoard .cb.big{animation:ovbBig 1.2s ease-in-out 3}',
       '#ovBoard .fc{flex:none;width:46px;height:46px;margin-left:10px;border-radius:50%;border:2px solid var(--gold);background:#2a3140 center/cover no-repeat;display:grid;place-items:center;font-weight:900;font-size:15px;overflow:hidden}#ovBoard .fc i{width:100%;height:100%;background:center/cover no-repeat}',
       '#ovBoard .kp{display:flex;gap:14px;align-items:center;padding:0 16px 0 0;flex:none}#ovBoard .kp div{text-align:center}#ovBoard .kp b{display:block;font-size:19px;font-weight:800;line-height:22px}#ovBoard .kp b.hi{color:var(--gold)}#ovBoard .kp span{font-size:10px;color:#9aa4b2;font-weight:700;white-space:nowrap}',
@@ -692,7 +692,11 @@
         if (cid !== goId) { goId = cid; goTill = cid && get('yagobi.stage.anim') !== 'off' ? now + 950 : 0; shown = ''; }
         const going = now < goTill, tc = lk + (card ? ' brd' : '') + (say && joined && card ? ' cap' : '') + (going ? ' go' : '');
         if (box.className !== tc) box.className = tc;
-        if (top !== shown && (!going || !shown)) box.innerHTML = shown = top; fitHead(box);
+        // board-bar-lite (QA 12-22: the board window cost ~9% of a core, the time line animated width and its running animation-delay made
+        // the whole card be written again 2–3 times a second): the line scales instead, and the markup is compared without the delay.
+        // The turn's start time is part of the comparison, so the line starts again when the same card begins a new turn.
+        const same = top.replace(/animation-delay:-[\d.]+s/, 'T' + at);
+        if (same !== shown && (!going || !shown)) { box.innerHTML = top; shown = same; } fitHead(box);
       }
       if (Y.mods.ovstage) Y.mods.ovstage.fit();
       timer = setTimeout(refresh, 1000);
