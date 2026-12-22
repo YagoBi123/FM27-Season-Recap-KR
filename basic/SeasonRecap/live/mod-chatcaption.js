@@ -76,6 +76,8 @@
   }
 
   function refresh() {
+    // board-web-v1: with the 정보판 in this window, the caption sits under it (mod-chatboard.js) instead of in the list.
+    if (Y.mods.chatboard && Y.mods.chatboard.ownsCap) return clear();
     const c = mid && !document.hidden && read(), now = Date.now();
     if (!c || c.mid !== mid || typeof c.text !== 'string' || !c.text.trim() ||
         !Number.isFinite(c.until) || c.until <= now || c.until > now + 2300) return clear();

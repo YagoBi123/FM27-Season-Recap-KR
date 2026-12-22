@@ -13,6 +13,8 @@
 
   function fjWanted() { return hasWord('scorer') || hasWord('goal'); }   // fj-goal-v1 (PC kmix8a: 'scorer' left the switch, so the GOAL band lost its name feed)
   function hasWord(w) { return S.words.indexOf(w) >= 0; }
+  // board-web-v1: 'boardchat' = the 정보판 is drawn by the chat window. The deck is built the same way, only its destination differs.
+  function boardWord() { return hasWord('board') || hasWord('boardchat'); }
 
   function readSpoil() {
     try {
@@ -468,6 +470,27 @@
     if (value !== chatValue) try { localStorage.setItem(CHAT_KEY,value); chatValue = value; } catch (_) {}
   }
 
+  // board-web-v1: the chat window draws the 정보판 from this lease. It carries a fresh time stamp, so a
+  // suspended main window cannot leave a stale board on screen (the reader drops it after 6.5 s).
+  var BOARD_KEY = 'yagobi.boardchat.v1', boardValue = '', boardAt = 0;
+  function relayBoardChat(m, now) {
+    var deck = m && S.on && hasWord('boardchat') && PN.deck;
+    if (!deck) {
+      if (boardValue !== '') try { localStorage.removeItem(BOARD_KEY); boardValue = ''; } catch (_) {}
+      return;
+    }
+    var note = PN.item && PN.item.kind === 'note' && PN.until > now && PN.item.lines && PN.item.lines[0] ? {
+      k:'note', tag:PN.item.tag || '이야기', top:PN.item.title || '', main:PN.item.lines[0].t || '',
+      sub:PN.item.lines[1] ? PN.item.lines[1].t || '' : '' } : null;
+    var body = JSON.stringify({ cards:deck.cards, tm:deck.tm, lead:deck.lead || '', note:note, min:minuteLabel(m) });
+    if (body === boardValue && now - boardAt < 2500) return;
+    try {
+      localStorage.setItem(BOARD_KEY, '{"mid":' + JSON.stringify([m.date || '', m.home || '', m.away || ''].join('|')) +
+        ',"at":' + now + ',' + body.slice(1));
+      boardValue = body; boardAt = now;
+    } catch (_) {}
+  }
+
   // Reuse the existing story producer and its delayed match snapshot.
   var PN = { sensitive: false, calcAt: 0, key: '', until: 0, item: null, mid: '' };
 
@@ -492,7 +515,7 @@
       FJ.cur = null; FJ.sent = Object.create(null);
     }
     if (hasWord('capchat')) clearChatCaption();
-    if (S.on && (hasWord('cap') || hasWord('board'))) S.varDirty = true;
+    if (S.on && (hasWord('cap') || boardWord())) S.varDirty = true;
   }
 
   function pnPlain(h) {
@@ -768,12 +791,12 @@
       } catch (_) { /* an incomplete row must not suppress the other turns */ }
     }
     try { var tired = cards.length && cards.length < 12 && boardTired(m, mh, teams); if (tired) cards.push(tired); } catch (_) { }
-    return cards.length ? { id:'board', kind:'board', mid:mid, cards:cards } : null;
+    return cards.length ? { id:'board', kind:'board', mid:mid, cards:cards, tm:{ lu:boardText(tm.lu,160), lt:boardText(tm.lt,160) } } : null;
   }
 
   // A goal elsewhere takes precedence over a routine story.
   function collectOtherGoal(d, m, now, out) {
-    if (!hasWord('board') || !m || !Y.raceLive || (d.liveMatch && d.liveMatch.infm === false)) { S.race87 = null; return false; }
+    if (!boardWord() || !m || !Y.raceLive || (d.liveMatch && d.liveMatch.infm === false)) { S.race87 = null; return false; }
     var ev = Y.raceLive(S, d, now);
     if (!ev || ntSpoilHolding(d)) return false;
     if (!ev.fm) {
@@ -799,7 +822,7 @@
 
   // Reuse the settled score and red-card trackers. Joining a match never replays old incidents.
   function collectStrip(d, m, now, out) {
-    if (!hasWord('board') || !m || !Y.ov3 || !Y.ov3.gsTrack || !Y.ov3.gxTrack ||
+    if (!boardWord() || !m || !Y.ov3 || !Y.ov3.gsTrack || !Y.ov3.gxTrack ||
         isFtPeriod(m.period) || (Y.mcHalf && Y.mcHalf(m) === 'ht')) return;
     var g = Y.ov3.gsTrack(d), x = Y.ov3.gxTrack(d);
     if (ntSpoilHolding(d) || /^(true|1)$/i.test(m.replay)) return;
@@ -813,7 +836,7 @@
   }
 
   function collectNotes(d, now, out) {
-    if (!hasWord('board') || !d) { PN.item = null; PN.key = ''; return; }
+    if (!boardWord() || !d) { PN.item = null; PN.key = ''; return; }
     var m = liveMatchOf(d);
     if (!m || isFtPeriod(m.period) || (Y.mcHalf && Y.mcHalf(m) === 'ht')) { PN.item = null; PN.key = ''; return; }
     var mid = (Y.ov3 && Y.ov3.mcId) ? Y.ov3.mcId(m) : matchKey(m);
@@ -893,7 +916,7 @@
     }
     if (PN.deck && !ntSpoilHolding(d)) {
       try { var lead = boardLead(m, now); if (lead) PN.deck.lead = lead; else delete PN.deck.lead; } catch (_) { delete PN.deck.lead; }
-      out.push(PN.deck);
+      if (hasWord('board')) out.push(PN.deck);
     }
     try { if (collectOtherGoal(d, m, now, out)) return; } catch (e87) { S.race87 = null; }
     if (PN.item && now < PN.until) out.push(PN.item);
@@ -937,10 +960,12 @@
     collectMatchCards(d, now, items);
     collectNotices(d, now, items);
     if (!hasWord('capchat')) collectCaption(d, now, items);
-    if (m && hasWord('board')) {
+    if (m && boardWord()) {
       collectStrip(d, m, now, items);
       collectNotes(d, now, items);
+      relayBoardChat(m, now);
     } else {
+      relayBoardChat(null, now);
       PN.item = PN.deck = PN.source = null; PN.key = ''; PN.calcAt = 0; S.race87 = null;
     }
     var res = { v: 1, spoil: readSpoil(), items: items };
@@ -1275,10 +1300,10 @@
       .then(function (r) { if (r.status === 404) S.dead = true; return r.ok ? r.json() : null; })
       .then(function (j) {
         S.pollBusy = false;
-        var hadBoard = S.on && hasWord('board'), hadScorer = S.on && hasWord('scorer');
+        var hadBoard = S.on && boardWord(), hadScorer = S.on && hasWord('scorer');
         S.on = !!(j && j.on);
         S.words = (j && Array.isArray(j.words)) ? j.words : [];
-        if (hadBoard !== (S.on && hasWord('board'))) {
+        if (hadBoard !== (S.on && boardWord())) {
           S.lastSig = S.acceptedBoard = '';
           PN.deck = PN.source = null; PN.calcAt = 0;
         }
