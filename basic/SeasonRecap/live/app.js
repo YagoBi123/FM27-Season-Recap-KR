@@ -2036,16 +2036,21 @@
       const record=past.length?Math.max(...past.map(r=>r.points)):null;
       const upper=above && above.points-pts, lower=below && pts-below.points;
       tag=end?'시즌 종료':'승점 차';
-      if (record!=null) {
+      // goal-near-v1 (jacob 12-22: '103점 to beat a 121-pt record' at 19 pts mid-season): the club record is the target only when
+      // it is still in reach (enough games left and the season pace within 6 points); otherwise the nearest table gap is the target.
+      const played=Number(me.played)||0, proj=played>0 && number(left) ? Math.round(pts/played*(played+left)) : null;
+      const reach=record!=null && (end || pts>record || (number(left) && record+1-pts<=3*left && (proj==null || proj+6>=record)));
+      if (reach) {
         big=pts>record?'경신':(record+1-pts)+'점';
         sub='구단 최고 승점 '+record+'점 '+(pts>record?'돌파':'경신까지')+' · 기록된 '+past.length+'시즌 기준';
       } else if (above || below) {
-        big=(upper??lower)+'점'; sub=(above||below).pos+'위 '+(above||below).team+' 기준 승점 차';
+        big=(upper??lower)+'점'; sub=above?'한 계단 위 '+above.pos+'위 '+cleanName(above.team)+'까지':below.pos+'위 '+cleanName(below.team)+'와 승점 차';
+        if (proj!=null && !end) sub+=' · 지금 페이스면 시즌 '+proj+'점';
       }
       const locked=valid && (!above||above.points>cap) && rivals.every(t=>t.r.pos<pos || t.max<pts);
       note=[locked?pos+'위 확정':'',above?'위로 '+upper+'점':'',below?'아래로 '+lower+'점':''].filter(Boolean).join(' · ');
       const goals=past.filter(r=>number(r.gf)).map(r=>r.gf);
-      if (goals.length && number(me.gf) && Math.max(...goals)>=me.gf) detail='구단 득점 기록 경신까지 '+(Math.max(...goals)+1-me.gf)+'골';
+      if (reach && goals.length && number(me.gf) && Math.max(...goals)>=me.gf) detail='구단 득점 기록 경신까지 '+(Math.max(...goals)+1-me.gf)+'골';
       if (s.unbeatenRun>0) detail+=(detail?' · ':'')+s.unbeatenRun+'경기 무패';
       return card();
     }
@@ -2128,7 +2133,7 @@
       (end?'<button data-nav="@report">시즌 결산 ↗</button>':!usable?'<button data-nav="squad">선수단 점검</button>':'<button data-hhone="1">경기 전 한 장 ↗</button>')+
       (bm && usable?'<button data-bmopen="1">빅매치 특집</button>':'')+entry+
       (usable?set(open?'fold':'open',open?'접기 ⌃':'펼치기 ⌄'):'')+(mode!=='auto'?set('auto','자동'):'')+set('off','끄기 ×');
-    return '<section class="h642 '+(off?'off':open?'full':'fold')+'"><div class="b1642">'+first+(pre?'':race+cluster+raceN3(d,aligned,table,me,left,day,end))+'</div><div class="b1foot">'+extra+'<div>'+buttons+'</div></div></section>';
+    return '<section class="h642 '+(off?'off':open?'full':'fold')+'"><div class="b1642">'+first+(pre?'':race+raceN3(d,aligned,table,me,left,day,end)+cluster)+'</div><div class="b1foot">'+extra+'<div>'+buttons+'</div></div></section>';
   }
 
 

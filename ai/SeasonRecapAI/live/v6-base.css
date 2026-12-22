@@ -882,6 +882,8 @@ body.v6 #view-now .h642{--h1:#ffce73;--h2:#7ee2bf;--hm:#cfd6e1;color:#f4f5f8;mar
 #view-now .b1642 .n3 header b{font-size:max(11px,.72em)}
 #view-now .b1642 .n3 strong{font-size:1.72em;flex:none}
 #view-now .b1642 .n3 footer{display:block}
+/* goal-near-v1: 다음 목표 lines sit together (no space-between gaps); the last line goes to the bottom */
+#view-now .b1642 .n3{justify-content:flex-start}#view-now .b1642 .n3>:last-child:not(header){margin-top:auto}
 #view-now .n3bars{display:grid;gap:.36em;font-size:max(11px,.83em)}
 #view-now .n3bars>div{display:grid;grid-template-columns:32% 1fr 25%;gap:.5em;align-items:center}
 #view-now .n3bars b{text-align:right}
