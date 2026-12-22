@@ -19,7 +19,7 @@
   var FM = {
     board: ['순위 · 흐름 · 다른 경기 · 이야기 · 기록을 번갈아 보여줘요. FM 안에서는 누르면 고정돼요. 채팅 창을 고르면 팬 채팅이 보일 때 그 위에 나와요.', []],
     info: ['두 팀의 xG · 점유율 · 슈팅 · 유효 슛을 보여줘요.', ['tr', 'tc', 'bl']],
-    cap: ['정보판을 끄면 가운데 위에 자막만 떠요. 채팅 안을 고르면 팬 채팅이 보일 때만 나와요.', []],
+    cap: ['비서가 상황에 맞춰 한마디씩 해요. 따로 떼면 끌어서 옮길 수 있어요 (새 모양은 Alt를 누른 채 끌기).', []],
     pp: ['우리 팀 선수의 평점과 체력을 보여줘요. FM 안에서 끌어 옮길 수 있어요.', ['tr']],
     goal: ['우리 팀이 골을 넣을 때 GOAL! 연출을 보여줘요.', ['tc', 'tr', 'bl']],
     scorer: ['득점자의 얼굴과 시즌 기록을 보여줘요.', ['tl', 'tc', 'tr', 'bl']],
@@ -250,10 +250,14 @@
     try { if (Y.matchSet) Y.matchSet.accept(next); } catch (e) { }
     try { var bc = new BroadcastChannel('yagobi.infm.matchSet'); bc.postMessage(next); bc.close(); } catch (e) { }
   }
-  function schedule(op) {
+  // save-now-v1 (PC 12-22: a look switch pressed at the final whistle never reached FM): one-press choices save at once,
+  // and a save still waiting goes out when the window is hidden or closed (see saveWaits / flushNow).
+  function schedule(op, now) {
     queued.push(op); S.msg = '저장 중…';
-    clearTimeout(timer); timer = setTimeout(flush, 450);
+    clearTimeout(timer); timer = setTimeout(flush, now ? 0 : 450);
   }
+  function saveWaits() { return !!(timer || flight.length || queued.length); }
+  function flushNow() { if (timer) { clearTimeout(timer); flush(); } }
   function flush() {
     timer = 0;
     if (flight.length || !queued.length) return;
@@ -278,7 +282,7 @@
         attemptedUndo = true;
       }
       posted = true;
-      return fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body })
+      return fetch(API, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: body })
         .then(function (r) { if (!r.ok && r.status !== 409) throw Error('save'); return r.json(); })
         .then(function (j) {
           if (j && j.conflict) {
@@ -364,6 +368,10 @@
   function stageDel(keys) { try { keys.forEach(function (k) { localStorage.removeItem(k); }); } catch (e) { } }
   function webHost() { try { return !!(window.chrome && window.chrome.webview); } catch (e) { return false; } }   // web-host-v1: no Yagobi window = the core keeps the FM look
   function lookMode(v) { var w = piece(v.cfg, 'board').web; return w === true || (w !== false && webHost()) ? 'web' : 'fm'; }   // web-default-v1: web unless FM was picked (core default is the same)
+  // cap-place-v1 (jacob 12-22 "비서 따로 못떼나 · 정보랑 지금은 합쳐있는데"): one choice for both looks. FM look keeps it in cap.where (solo|board);
+  // the web look keeps it in yagobi.stage.cap ('board' = under the board) because cap.where 'solo' there would draw the FM caption.
+  function capSplit(v) { return lookMode(v) === 'web' ? stageGet('yagobi.stage.cap') !== 'board' : piece(v.cfg, 'cap').where === 'solo'; }
+  function stageCap(split) { try { if (split) localStorage.removeItem('yagobi.stage.cap'); else localStorage.setItem('yagobi.stage.cap', 'board'); } catch (e) { } }
   function lookMixed(v) {
     return lookMode(v) === 'web' && (piece(v.cfg, 'scorer').web === false || piece(v.cfg, 'cap').where === 'solo' || stageGet('yagobi.stage.where') === 'chat');
   }
@@ -377,7 +385,7 @@
   }
   var MAP = { board: [117, 6, 112, 24, '정보판'], scorer: [6, 25, 88, 30, '득점 카드'], goal: [127, 56, 92, 26, '골 연출'], pp: [262, 25, 78, 44, '선수 기록 판'], on: [262, 86, 78, 58, '팬 채팅'] };
   function mapHtml(v) {
-    var web = lookMode(v) === 'web', cap = web ? [95, 116, 156, 22] : [117, 32, 112, 17];
+    var cap = capSplit(v) ? [95, 116, 156, 22] : [117, 32, 112, 17];
     var h = '<div class="ovk-map" aria-label="뜨는 자리"><i style="left:6px">FM 스코어보드</i><i style="right:6px">FM 전술 버튼</i>';
     Object.keys(MAP).concat('cap').forEach(function (k) {
       var b = k === 'cap' ? cap.concat('비서 자막') : MAP[k], on = checked(v, k), no = own(FM, k) && !canFm();
@@ -392,14 +400,22 @@
     return (hit || LOOKS[0])[1];
   }
   function hasGear(v, k) {
-    if (k === 'on' || k === 'goal') return true;
+    if (k === 'on' || k === 'goal' || k === 'cap') return true;
     if (k === 'scorer') return lookMode(v) !== 'web';
     return own(FM, k) && FM[k][1].length > 1;
   }
   function fmDetail(v, k) {
     var pc = piece(v.cfg, k), opts = FM[k][1], place = (k === 'scorer' ? pc.place7 : pc.place) || opts[0];
     var moved = base && base.moved.indexOf(k) >= 0 && v.resets.indexOf(k) < 0;
-    return '<div class="ovk-d"><p>' + FM[k][0] + '</p>' + (k === 'goal' ? styleHtml(v) : '') +
+    var capOpt = '';
+    if (k === 'cap') {
+      var split = capSplit(v);
+      capOpt = '<div class="ovk-o"><span>자리</span><div>' + [['board', '정보판 아래'], ['solo', '따로']].map(function (row) {
+        var on = split === (row[0] === 'solo');
+        return '<button type="button" data-ovkcap="' + row[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '"' + (!canFm() ? ' disabled' : '') + '>' + row[1] + '</button>';
+      }).join('') + '</div></div>';
+    }
+    return '<div class="ovk-d"><p>' + FM[k][0] + '</p>' + (k === 'goal' ? styleHtml(v) : '') + capOpt +
       (opts.length > 1 ? '<div class="ovk-o"><span>자리</span><div>' + (moved ? '내가 옮긴 자리' : '') + opts.map(function (p) {
         return '<button type="button" data-ovkpl="' + k + '" data-v="' + p + '" class="' + (!moved && place === p ? 'on' : '') +
           '" aria-pressed="' + (!moved && place === p) + '"' + (!canFm() ? ' disabled' : '') + '>' + PL[p] + '</button>';
@@ -453,10 +469,18 @@
     else if ((el = t.closest('[data-ovkmode]'))) {
       // one press moves the three twin pieces together; the web caption rides on cap.where 'chat' (word capchat), drawn apart by the stage window
       if (canFm()) {
+        var split = capSplit(v);   // the 비서 place follows the look
         if (el.getAttribute('data-ovkmode') === 'web') {
-          stageDel(['yagobi.stage.where', 'yagobi.stage.cap', 'yagobi.boardchat.look']);
-          schedule({ board: { web: true }, scorer: { web: true }, where: 'chat', fm: { info: false } });
-        } else schedule({ board: { web: false }, scorer: { web: false }, where: 'board' });
+          stageDel(['yagobi.stage.where', 'yagobi.boardchat.look']); stageCap(split);
+          schedule({ board: { web: true }, scorer: { web: true }, where: 'chat', fm: { info: false } }, true);
+        } else schedule({ board: { web: false }, scorer: { web: false }, where: split ? 'solo' : 'board' }, true);
+      }
+    }
+    else if ((el = t.closest('[data-ovkcap]'))) {
+      if (canFm()) {
+        var solo = el.getAttribute('data-ovkcap') === 'solo';
+        if (lookMode(v) === 'web') { stageCap(solo); if (piece(v.cfg, 'cap').where === 'solo') schedule({ where: 'chat' }, true); }
+        else schedule({ where: solo ? 'solo' : 'board' }, true);
       }
     }
     else if ((el = t.closest('[data-ovkboard]'))) {
@@ -562,7 +586,9 @@
     css();
     var root = document.getElementById('ovRoot'); if (!root) { root = document.createElement('div'); root.id = 'ovRoot'; document.body.appendChild(root); }
     root.className = 'ckwin';
-    if (!show) { S.open = false; if (S.sent !== 'ov:hide') { S.sent = 'ov:hide'; S.hot = ''; send('ov:hide'); } return; }
+    // the app hides this window at half time and at the final whistle: a list in use stays a few seconds, and nothing waiting is dropped
+    if (!show && S.open && (saveWaits() || (S.useAt && Date.now() - S.useAt < 8000))) { flushNow(); show = true; }
+    if (!show) { flushNow(); S.open = false; if (S.sent !== 'ov:hide') { S.sent = 'ov:hide'; S.hot = ''; send('ov:hide'); } return; }
     // an open list closes 8 s after the mouse left it (the window has no keyboard, so no Esc)
     if (S.open && S.leftAt && Date.now() - S.leftAt > 8000) { S.open = false; S.leftAt = 0; }
     // Fable R-2: a click-through window may never get mouseleave → also close after 25 s with no mouse movement over it
@@ -672,6 +698,7 @@
     ].join('\n');
     document.head.appendChild(s);
   }
+  try { window.addEventListener('pagehide', flushNow); } catch (e) { }
   Y.mods = Y.mods || {};
   Y.mods.ovck = { migrate: migrate, toggleMc: toggleMc, close: close, ovTick: ovTick, isOpen: active, listHtml: listHtml };
   // The main page can relay a click during lazy loading. Consume it once the module is ready.

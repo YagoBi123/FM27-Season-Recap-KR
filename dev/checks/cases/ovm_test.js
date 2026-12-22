@@ -320,6 +320,44 @@ test('섞인 상태 알림 · 그림에서 켜고 끄기', async () => {
   assert.equal(x.cfg().pieces.pp.on, true);
 });
 
+test('비서 자리 · 두 모양에서 정보판 아래 / 따로 · 모양을 바꿔도 따라감', async () => {
+  const x = await fixture({ web: ['on'], fm: ['board', 'cap', 'scorer'] });
+  x.cfg().pieces.board.web = false;
+  x.click('x', '1'); await x.advance(100); await x.open();
+  x.click('d', 'cap');
+  assert.match(x.html(), /data-ovkcap="board" class="on"/);
+  x.click('cap', 'solo'); await x.advance();
+  assert.equal(x.cfg().pieces.cap.where, 'solo');
+  assert.match(x.html(), /data-ovkcap="solo" class="on"/);
+  assert.match(x.html(), /data-ovkm="cap"[^>]*top:116px/);
+  x.click('mode', 'web'); await x.advance();
+  assert.equal(x.cfg().pieces.cap.where, 'chat');
+  assert(!x.storage.has('yagobi.stage.cap'));
+  assert.match(x.html(), /data-ovkcap="solo" class="on"/);
+  assert.doesNotMatch(x.html(), /ovk-note warn/);
+  const posts = x.posts.length;
+  x.click('cap', 'board'); await x.advance();
+  assert.equal(x.storage.get('yagobi.stage.cap'), 'board');
+  assert.equal(x.posts.length, posts, 'web place is a window setting, no FM save');
+  assert.match(x.html(), /data-ovkm="cap"[^>]*top:32px/);
+  x.click('mode', 'fm'); await x.advance();
+  assert.equal(x.cfg().pieces.cap.where, 'board');
+});
+
+test('모양 스위치는 기다리지 않고 저장 · 창이 숨겨져도 대기 중인 저장은 나감', async () => {
+  const x = await fixture({ web: ['on'], fm: ['board', 'cap', 'scorer'] });
+  x.cfg().pieces.board.web = false;
+  x.click('x', '1'); await x.advance(100); await x.open();
+  x.click('mode', 'web'); await x.advance(50);
+  assert.equal(x.posts.length, 1, 'no 450 ms wait');
+  x.click('k', 'pp');
+  x.YG.mods.ovck.ovTick(false, () => {});
+  assert(x.YG.mods.ovck.isOpen(), 'list in use stays while a save waits');
+  await x.advance(50);
+  assert.equal(x.posts.length, 2, 'flushed at hide');
+  assert.equal(x.cfg().pieces.pp.on, true);
+});
+
 module.exports = { fixture, fmKeys, source, live };
 if (require.main === module) (async () => {
   let pass = 0;
