@@ -1712,3 +1712,14 @@ body.v6 .v6st .v6st-go{color:#2a1c00!important;background:#f2b134!important;bord
 #view-now.ha-on>.cols.now3>.now-side>.stack:last-of-type>details{margin:0}
 #view-now.ha-on>.cols.now3>.stack>.card.achfeed{margin:0}
 }
+/* home-fix3 (jacob 12-22 아래 빈칸): 세 기둥에서는 칸을 억지로 늘리지 않고, 업적은 한 줄씩 */
+@media (min-width:1500px){
+#view-now.ha-on>.cols.now3 .stack>.card,#view-now.ha-on>.card.today>.card{min-height:0!important}
+#view-now.ha-on>.cols.now3>.stack>.card.achfeed .af-list{gap:3px}
+#view-now.ha-on>.cols.now3>.stack>.card.achfeed .af{display:grid;grid-template-columns:1.6em minmax(0,1fr) auto;align-items:center;gap:.5em;padding:5px 9px;min-height:0}
+#view-now.ha-on>.cols.now3>.stack>.card.achfeed .af-m{font-size:14px}
+#view-now.ha-on>.cols.now3>.stack>.card.achfeed .af>div{display:flex;align-items:baseline;gap:.6em;min-width:0;white-space:nowrap;overflow:hidden}
+#view-now.ha-on>.cols.now3>.stack>.card.achfeed .af>div>b{font-size:13.5px;flex:none}
+#view-now.ha-on>.cols.now3>.stack>.card.achfeed .af>div>span{font-size:12px;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#view-now.ha-on>.cols.now3>.stack>.card.achfeed .af>em{font-size:11.5px}
+}
