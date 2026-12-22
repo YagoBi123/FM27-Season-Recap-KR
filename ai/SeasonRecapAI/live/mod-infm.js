@@ -776,16 +776,15 @@
       }
       return o;
     });
-    // boot-race-v3 (jacob PC 12-22: Adams 17 on the 1' goal card at Chelsea, 18 before and after his 19' goal at Everton): FM's board is
-    // the one from before this match, so each row that is one player of this match (either side) gets the goals he has scored today,
-    // and places and gaps are counted again.
+    // boot-race-v4: today's goals go on top only when the board is dated before this fixture (src.pre). A board read today may already
+    // hold them (the photos cannot tell: 17 then 18 fits both), so it is shown as read and nothing is counted twice.
     var both = (m.hMen || []).concat(m.aMen || []);
     rows.forEach(function (r, i) { r.i = i; var tp = both.filter(function (x) { return x && x.name && cn(x.name) === cn(r.n); });
-      if (tp.length === 1 && (+tp[0].goals || 0) > 0 && +tp[0].goals < 10) { r.v += +tp[0].goals; r.today = +tp[0].goals; } });
+      if (src.pre && tp.length === 1 && (+tp[0].goals || 0) > 0 && +tp[0].goals < 10) { r.v += +tp[0].goals; r.today = +tp[0].goals; r.add = 1; } });
     rows.sort(function (a, b) { return b.v - a.v || a.i - b.i; });
     rows.forEach(function (r) { r.rk = 1 + rows.findIndex(function (x) { return x.v === r.v; }); r.gap = rows[0].v - r.v; delete r.i; });
     var me = rows.filter(function (r) { return r.me; })[0];
-    return { k:'boot', key:'boot', tag:(src.lg ? src.lg + ' ' : '리그 ') + '득점왕 레이스', top:'', unit:'골', pre:true, boot:rows, c1:c1, c2:c2,
+    return { k:'boot', key:'boot', tag:(src.lg ? src.lg + ' ' : '리그 ') + '득점왕 레이스', top:'', unit:'골', pre:src.pre ? true : undefined, added:rows.some(function (r) { return r.add; }) || undefined, boot:rows, c1:c1, c2:c2,
       main:me ? boardText(ln(me.n) + ' ' + me.v + '골 · ' + me.rk + '위', 40) : boardText(ln(rows[0].n) + ' ' + rows[0].v + '골로 선두', 40), sub:!me ? '리그 득점 순위' : me.gap > 0 ? '1위와 ' + me.gap + '골 차' : '득점 선두',
       rows:rows.slice(0, 3).map(function (r) { return { a:String(r.rk), k:ln(r.n), b:String(r.v), on:!!r.me }; }) };
   }
@@ -806,11 +805,13 @@
         var dn = S.lastData || {}, mhn = m.mineHome != null ? m.mineHome : cn(m.home) === cn(dn.club), nm = cn(String(note.sub).split('·')[0]);
         var hit = ((mhn ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name && (cn(p.name) === nm || ln(p.name) === nm); });
         if (hit.length === 1 && (+hit[0].goals || 0) > 0) {
-          var hp = hit[0], st = [{ v:(mhn ? m.hs : m.as) + '–' + (mhn ? m.as : m.hs), k:'스코어', hi:true }, { v:String(+hp.goals || 0), k:'오늘 골' }];
+          var hp = hit[0], st = [{ v:m.hs + '–' + m.as, k:'스코어', hi:true }, { v:String(+hp.goals || 0), k:'오늘 골' }];   // home first, like the scoreboard
           if (Number.isFinite(+hp.rating) && +hp.rating > 0) st.push({ v:(+hp.rating).toFixed(1), k:'평점' });
           var sq = (dn.squad || []).filter(function (q) { return q && q.name && cn(q.name) === cn(hp.name); });
           if (sq.length === 1 && Number.isFinite(+sq[0].goals)) st.push({ v:String((+sq[0].goals || 0) + (+hp.goals || 0)), k:'시즌 골' });
-          note.stats = st; note.major = true; if (/^\d+$/.test(String(hp.id))) note.face = '/img/face/' + hp.id;
+          // one-voice-v2: while the web 득점 카드 is on screen it shows these same figures, so the note keeps only the face and its words
+          if (!scorerLease) note.stats = st;
+          note.major = true; if (/^\d+$/.test(String(hp.id))) note.face = '/img/face/' + hp.id;
         }
       }
     } catch (_) {}
