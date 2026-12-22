@@ -326,7 +326,7 @@
     if (c.k === 'stat' && c.a && c.b && String(c.top || '').indexOf(' / ') > 0) return statHtml(c, d).replace(/<\/div>$/, turn[1] ? '' : '</div>') + (turn[1] ? '</div>' : '');
     // A list card already shows its figures in the rows; its headline is the card's name.
     const tired = c.key === 'tired' && c.rows && c.rows.length;
-    if (tired) c = Object.assign({}, c, { main: c.top + ' ' + c.rows.length + '명', top: '', sub: '' });
+    if (tired && c.top) c = Object.assign({}, c, { main: c.top + ' ' + c.rows.length + '명', top: '', sub: '' });   // 선수 상태 (board-order-v1) comes with its own headline
     const c1 = hex(c.c1, '#35557d'), pair = c.a && c.b ? '  ' + c.a + ' – ' + c.b : '';
     let top = String(c.top || '').split('·').map(s => s.trim()).filter(s => s && s !== c.tag && String(c.main || '').indexOf(s) !== 0).join(' · ');
     let sub = c.sub || '';
