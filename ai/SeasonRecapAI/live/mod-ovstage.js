@@ -6,7 +6,7 @@
 (function (Y) {
   'use strict';
   if (!Y || !Y.mods || Y.mods.ovstage) return;
-  const POS = 'yagobi.stage.pos', ALIVE = 'yagobi.stage.at', CAPLOOK = 'yagobi.stage.caplook';
+  const POS = 'yagobi.stage.pos', ALIVE = 'yagobi.stage.at';
   // piece → [x share of the width, y share of the height, anchor: c = its centre sits at x, l = its left edge]
   const DEF = { board: [0.42, 0.006, 'c'], cap: [0.5, 0.71, 'c'], scorer: [0.008, 0.068, 'l'] };
   const IDS = { board: 'stBoard', cap: 'ovCapS', scorer: 'ovScorer' };
@@ -18,7 +18,6 @@
     const p = saved()[k], d = DEF[k];
     return Array.isArray(p) && p[0] >= 0 && p[0] <= 1 && p[1] >= 0 && p[1] <= 1 ? [+p[0], +p[1], d[2]] : d;
   }
-  function capLook() { const v = get(CAPLOOK); return /^[abd]$/.test(v) ? v : 'c'; }
 
   function build() {
     if (root) return;
@@ -28,31 +27,27 @@
       'html.ovstage body>*:not(#stRoot){display:none!important}',
       '#stRoot{position:fixed;inset:0;font-family:Pretendard,"Malgun Gothic",sans-serif;user-select:none}',
       '#stRoot .stp{position:absolute;max-width:96vw}',
-      '#stBoard{width:600px}#ovScorer{width:max-content;min-width:300px;max-width:min(700px,96vw)}#ovCapS{max-width:min(760px,92vw)}',   // the scorer card sets its own width (html.ovstage … .fjg), up to 700px
+      '#stBoard{width:600px}#ovScorer{width:max-content;min-width:300px;max-width:min(700px,96vw)}#ovCapS{max-width:min(600px,92vw)}',   // the scorer card sets its own width (html.ovstage … .fjg), up to 700px
       '#stRoot #ovBoard{margin:0}#ovScorer .cx{margin:0}',
       '#stRoot.alt .stp{cursor:move;outline:2px dashed #f6b73c;outline-offset:-2px}',
       // The window cannot show FM through a blur, so the glass looks get a solid base (the board keeps its colours).
       '#stRoot .cb,#stRoot .cc{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}',
       '#stRoot #ovBoard.w2 .cb,#stRoot #ovBoard.w2 .cc{background:#262d3a}',
-      // 비서 alone: four looks over one markup (.np = photo + name + minute, .t = the line)
-      '#ovCapS{--gold:#f6b73c;color:#f4f6f9;word-break:keep-all}',
-      '#ovCapS .cs{display:flex;align-items:center}#ovCapS .np{display:flex;align-items:center;gap:8px;flex:none}',
-      '#ovCapS .np .co-av{box-sizing:border-box;display:grid;place-items:center;flex:none;width:36px!important;height:36px!important;border:2px solid var(--gold)!important;border-radius:50%!important;background-size:cover;background-position:center;box-shadow:none!important;font-size:15px;font-weight:900}',
-      '#ovCapS .np b{font-size:14px;font-weight:900;line-height:1.1}#ovCapS .np small{display:block;font-size:10.5px;font-weight:800;opacity:.75}',
-      '#ovCapS .t{font-size:16px;font-weight:700;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}',
-      '#ovCapS.lc .cs{align-items:stretch;border-radius:6px;overflow:hidden;background:#0f131a}',
-      '#ovCapS.lc .np{background:linear-gradient(100deg,#f6b73c,#e39a1c);color:#16110a;padding:5px 12px 5px 6px}#ovCapS.lc .np .co-av{border-color:#16110a!important}',
-      '#ovCapS.lc .t{padding:10px 18px;border-bottom:3px solid var(--c1,#f6b73c)}',
-      '#ovCapS.lc .urgent .np{background:linear-gradient(100deg,#e5484d,#b4232a);color:#fff}#ovCapS.lc .urgent .np .co-av{border-color:#fff!important}',
-      '#ovCapS.la .cs{gap:10px;padding:8px 16px 9px 10px;background:#10151d;border-radius:14px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}',
-      '#ovCapS.la .np b{color:var(--gold);font-size:11px}#ovCapS.la .np small{display:inline;margin-left:4px;color:var(--gold)}#ovCapS.la .t{font-size:14.5px;font-weight:600}',
-      '#ovCapS.la .urgent{box-shadow:inset 0 0 0 2px #e5484d}',
-      '#ovCapS.lb .cs{gap:10px;padding:5px 20px 5px 5px;background:#1b212c;border-radius:26px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}',
-      '#ovCapS.lb .np b{color:var(--gold);font-size:12px}#ovCapS.lb .np small{display:inline;margin-left:4px;color:var(--gold)}#ovCapS.lb .t{font-size:15px;font-weight:500;-webkit-line-clamp:1}',
-      '#ovCapS.lb .urgent{box-shadow:inset 0 0 0 2px #e5484d}',
-      '#ovCapS.ld .cs{gap:10px;padding:6px 16px 7px 6px;background:#f4f1ea;color:#15181d;border-radius:30px 14px 14px 30px}',
-      '#ovCapS.ld .np .co-av{width:48px!important;height:48px!important}#ovCapS.ld .np b{color:#a06a00;font-size:11px}#ovCapS.ld .np small{color:#a06a00}#ovCapS.ld .t{font-size:15px}',
-      '#ovCapS.ld .urgent{box-shadow:inset 0 0 0 3px #e5484d}'
+      // 비서 alone = '네온 라인 알약' (jacob picked 3 of the four polished looks, 12-22 14:00 KST): a dark pill whose 2px rim runs
+      // from gold into the team colour (--c1 of the card on show), a small gold-ringed photo, a tiny gradient label, the line (2 rows at most).
+      '#ovCapS{color:#f4f6f9;word-break:keep-all}',
+      '#ovCapS .cs{--c1:#1d4ed8;display:flex;align-items:center;gap:12px;box-sizing:border-box;padding:7px 24px 7px 7px;border-radius:32px;border:2px solid transparent;' +
+        'background:linear-gradient(#10141d,#0b0e15) padding-box,linear-gradient(100deg,#ffd778,#f6b73c 25%,var(--c1) 75%,#9db8ff) border-box}',
+      '#ovCapS .co-av{box-sizing:border-box;display:grid;place-items:center;flex:none;width:46px!important;height:46px!important;border:2px solid #f6b73c!important;border-radius:50%!important;background-size:cover;background-position:center;box-shadow:none!important;font-size:17px;font-weight:900;cursor:default}',
+      '#ovCapS .bd{min-width:0}',
+      '#ovCapS .k{font-size:10.5px;font-weight:900;letter-spacing:1.4px;line-height:14px;color:#ffd778;background:linear-gradient(90deg,#ffd778,#9db8ff);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}',
+      '#ovCapS .t{font-size:16px;font-weight:600;line-height:1.36;letter-spacing:-.2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}',
+      '#ovCapS .urgent{background:linear-gradient(#1a0d10,#12080a) padding-box,linear-gradient(100deg,#ffb3b3,#ff5a5f 40%,#a3161c) border-box}',
+      '#ovCapS .urgent .co-av{border-color:#ff5a5f!important}#ovCapS .urgent .k{background:none;-webkit-text-fill-color:#ff8a8d;color:#ff8a8d}',
+      // a new line: the photo settles and the words rise (inside the pill; the pill itself appears at once)
+      '@keyframes stCapIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}@keyframes stCapAv{from{transform:scale(.82)}to{transform:none}}',
+      '#ovCapS .bd{animation:stCapIn .3s ease-out}#ovCapS .co-av{animation:stCapAv .3s ease-out}',
+      '@media (prefers-reduced-motion:reduce){#ovCapS .bd,#ovCapS .co-av{animation:none}}'
     ].join('');
     document.head.appendChild(st);
     document.documentElement.classList.add('ovstage');
@@ -63,7 +58,7 @@
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
     window.addEventListener('resize', fit);
-    window.addEventListener('storage', function (e) { if (e.key === POS || e.key === CAPLOOK) fit(); });
+    window.addEventListener('storage', function (e) { if (e.key === POS) fit(); });
     // Alt held anywhere over FM: the host tells the page, the pieces show a dashed frame and take the mouse.
     window.__ovAlt = function (on) { alt = !!on; root.classList.toggle('alt', alt); if (!alt) up(); fit(); };
   }
@@ -94,7 +89,7 @@
     Object.keys(IDS).forEach(function (k) {
       const el = document.getElementById(IDS[k]), r = el && size(el, k); if (!r) return;
       const x = Math.max(0, Math.floor(r.left)), y = Math.max(0, Math.floor(r.top)), w = Math.ceil(r.width), h = Math.ceil(r.height);
-      const round = k === 'cap' ? (capLook() === 'c' ? 6 : capLook() === 'a' ? 14 : Math.min(26, h / 2)) : 14;
+      const round = k === 'cap' ? Math.min(32, h / 2) : 14;
       boxes.push(['r', x, y, w, h, Math.round(round)].join(','));
       if (alt) hots.push([x, y, w, h].join(':'));
     });
@@ -141,6 +136,5 @@
     fit();
   }
 
-  Y.mods.ovstage = { tick: tick, fit: function () { if (!queued) { queued = 1; requestAnimationFrame(function () { queued = 0; fit(); }); } }, capLook: capLook,
-    reset: function () { vis = ''; shape = ''; hot = ''; } };
+  Y.mods.ovstage = { tick: tick, fit: function () { if (!queued) { queued = 1; requestAnimationFrame(function () { queued = 0; fit(); }); } },     reset: function () { vis = ''; shape = ''; hot = ''; } };
 })(window.YG);

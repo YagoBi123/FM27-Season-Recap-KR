@@ -128,12 +128,12 @@
       '<div><div class="k">' + (c.urgent ? '긴급' : '비서') + (c.minute ? ' · ' + esc(c.minute) : '') + '</div><div class="t">' + esc(c.text) + '</div></div></div>';
   }
 
-  // ov-stage-v1: the 비서 line as its own piece (mod-ovstage.js gives it one of four looks): photo + name + minute, then the line.
+  // ov-stage-v1: the 비서 line as its own piece (looks: mod-ovstage.js): photo, then a small label over the line.
   function capAlone(c, card) {
     const av = Y.coachAv && Y.coachAv('');
-    return '<div class="cs' + (c.urgent ? ' urgent' : '') + '" style="--c1:' + hex(card && card.c1, '#f6b73c') + '"><div class="np">' +
-      (av && av.includes('co-ph') ? av : '<span class="co-av">비</span>') + '<b>' + (c.urgent ? '긴급' : '비서') +
-      (c.minute ? '<small>' + esc(c.minute) + '</small>' : '') + '</b></div><div class="t">' + esc(c.text) + '</div></div>';
+    return '<div class="cs' + (c.urgent ? ' urgent' : '') + '" style="--c1:' + hex(card && card.c1, '#1d4ed8') + '">' +
+      (av && av.includes('co-ph') ? av : '<span class="co-av">비</span>') + '<div class="bd"><div class="k">' + (c.urgent ? '긴급' : '비서') +
+      (c.minute ? ' · ' + esc(c.minute) : '') + '</div><div class="t">' + esc(c.text) + '</div></div></div>';
   }
 
   function pick(d, now) {
@@ -180,7 +180,7 @@
     if (ST) {
       // Each piece in its own box: the board at the top, the 비서 line alone (or under the board), the scorer card under FM's scoreboard.
       const joined = get(CAPW) === 'board', lk = look();
-      put(document.getElementById('ovCapS'), say && !joined ? capAlone(say, card) : '', 'stp l' + (Y.mods.ovstage ? Y.mods.ovstage.capLook() : 'c'));
+      put(document.getElementById('ovCapS'), say && !joined ? capAlone(say, card) : '', 'stp');
       put(document.getElementById('ovScorer'), guest ? '<div class="cx">' + guest.replace(/#ovBoard/g, '#ovScorer') + '</div>' : '', 'stp ' + lk);
       const top = (card ? cardHtml(card, live) : '') + (say && joined ? capHtml(say) : '');
       if (!top) { if (box) { box.remove(); box = null; shown = ''; } }
