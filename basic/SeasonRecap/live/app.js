@@ -17530,6 +17530,15 @@
         else { var bl = $('yqBell'), br = bl && bl.getBoundingClientRect();   // fb-bell-v1 (sweep 12-12: under 6 the button lives in ⋯, so the copy fell on top of 🔔 알림): sit just left of the bar's buttons
           if (br && br.width) { var row = bl.parentElement, rr = row && row.getBoundingClientRect(), lx = rr && rr.width && rr.width < innerWidth * .6 ? Math.min(rr.left, br.left) : br.left; fl.style.top = Math.round(br.top + (br.height - 30) / 2) + 'px'; fl.style.right = Math.round(innerWidth - lx + 8) + 'px'; fl.style.left = 'auto'; }
           else { fl.style.top = '10px'; fl.style.right = '14px'; fl.style.left = 'auto'; } }
+          // fb-gap-v1 (review7 12-22: in the 7 bar 🔔 sits mid-row, so 'left of the bell' was on top of the 다음 경기 chip): take the widest
+          // empty stretch of the bar instead (right end of it); icon-only when the words do not fit; no stretch → the spot above stays
+          if (!r.width) try { var rw = $('yqBell') && $('yqBell').parentElement, rrw = rw && rw.getBoundingClientRect(); if (rrw && rrw.width >= innerWidth * .6) {
+            var bx = []; Array.prototype.forEach.call(rw.children, function (k) { var q = k.getBoundingClientRect(); if (q.width > 1 && q.height > 1 && q.bottom > rrw.top && q.top < rrw.bottom) bx.push(q); }); bx.sort(function (a, c) { return a.left - c.left; });
+            var gl = 0, gr = 0, edge = rrw.left; bx.forEach(function (q) { if (q.left - edge > gr - gl) { gl = edge; gr = q.left; } if (q.right > edge) edge = q.right; }); if (rrw.right - edge > gr - gl) { gl = edge; gr = rrw.right; }
+            fl.hidden = false; fl.classList.remove('fb-icon'); var fw = fl.offsetWidth; if (gr - gl < fw + 20) { fl.classList.add('fb-icon'); fw = fl.offsetWidth; }
+            if (fw && gr - gl >= fw + 12) { fl.style.top = Math.round(rrw.top + (rrw.height - fl.offsetHeight) / 2) + 'px'; fl.style.left = Math.round(gr - fw - 10) + 'px'; fl.style.right = 'auto'; }
+            else if (bx.length) { fl.style.top = Math.round(rrw.bottom + 8) + 'px'; fl.style.right = '14px'; fl.style.left = 'auto'; }   /* a full bar: just under it, right edge (fb-pop / fb-clear below still keep it off a popup's ✕) */
+          } } catch (e) { }
         fl.hidden = false;
         // fb-pop-v1 (Fable 12-12: the copy sat on the 경기 전 한 장 popup's top edge / drag handle): when it touches the open popup's box it moves
         // inside that box's top-right corner (the close-button check below still moves it left of a ✕)
