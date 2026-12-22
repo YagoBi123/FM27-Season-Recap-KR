@@ -13,7 +13,7 @@ namespace SeasonReview
         {
             internal string Kind, Key, Tag, Top, Main, Sub, Image, A, B, C1, C2;
             internal int Rows, Samples, Revision;
-            internal bool Pair, Major;
+            internal bool Pair, Major, Tiles;
             internal readonly BoardRow[] Row = new BoardRow[3];
             internal float[] Values;
 
@@ -31,6 +31,7 @@ namespace SeasonReview
                 C1 = JsonStr(card, "c1");
                 C2 = JsonStr(card, "c2");
                 Major = DeskFlag(card, "major");
+                Tiles = DeskFlag(card, "tiles");
                 string image = JsonStr(card, "img");
                 Image = image != null && (image.StartsWith("face:", StringComparison.Ordinal) ||
                     image.StartsWith("crest:", StringComparison.Ordinal)) ? image : "none";

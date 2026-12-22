@@ -6,7 +6,7 @@ namespace SeasonReview
 {
     internal sealed partial class ReportPanel
     {
-        // Own only these three legacy textures and our lease on the R3 cache.
+        // Own only these four legacy textures and our lease on the R3 cache.
         // Portraits and club logos belong to the scorer/PP caches.
         private sealed class GoalBandView
         {
@@ -16,7 +16,7 @@ namespace SeasonReview
             public VisualElement Moment;
             public Label Word, Byline;
             public Texture2D MomentPlate;
-            public Texture2D WordTexture, BodyTexture, ScoreTexture;
+            public Texture2D WordTexture, BodyTexture, ScoreTexture, AgainstTexture;
             public Texture2D FaceShown, CrestShown, HomeShown, AwayShown;
             public string Player, FaceKey;
             public float Width, Height, NameWidth;
@@ -24,7 +24,7 @@ namespace SeasonReview
             public float BaseWidth;
             public BandR3 R3;
             public bool Styled => !string.IsNullOrEmpty(R3?.Style);
-            public int Club = -1, Opponent = -1, Background = -1;
+            public int Club = -1, Opponent = -1, Background = -1, AgainstInk = -1;
             public bool Home, Against;
 
             public void Release()
@@ -34,6 +34,7 @@ namespace SeasonReview
                 DropBandTexture(ref MomentPlate);
                 DropBandTexture(ref BodyTexture);
                 DropBandTexture(ref ScoreTexture);
+                DropBandTexture(ref AgainstTexture);
             }
         }
 
@@ -420,10 +421,23 @@ namespace SeasonReview
             }
             if (_igTheirs)
             {
-                // A quiet solid fill leaves the pre-baked home artwork intact for the next goal.
+                // Its own picture leaves the pre-baked home artwork intact for the next goal.
                 var ink = Pc(9, 21, 39);
-                BandSurface(v.Plate, null, Color.Lerp(ink, _igTheirColor, .24f));
+                Texture2D against = null;
+                if (PieceStock("goal"))
+                {
+                    int their = BandRgb(CastBand(_igTheirColor));
+                    if (v.AgainstTexture == null || v.AgainstInk != their)
+                    {
+                        DropBandTexture(ref v.AgainstTexture);
+                        v.AgainstTexture = BakeBandGlass(their, their);
+                        v.AgainstInk = their;
+                    }
+                    against = v.AgainstTexture;
+                }
+                BandSurface(v.Plate, against, Color.Lerp(ink, _igTheirColor, .24f));
                 BandSurface(v.ScorePlate, null, ink);
+                Round(v.ScorePlate, against != null ? 10f * v.Height / IgBandBoxH : 0f);
                 _igBandScore.style.color = new StyleColor(Color.white);
                 _igMinute.style.backgroundColor = new StyleColor(ink);
                 _igBandHero.style.color = new StyleColor(cancel ? Pc(255, 154, 146) : Color.white);
@@ -437,14 +451,16 @@ namespace SeasonReview
             bool stock = PieceStock("goal");
             var club = BoardColor(home ? d?.HomePrimary : d?.AwayPrimary, TryGetOurClubColor() ?? look.ClubEdge);
             var opp = BoardColor(home ? d?.AwayPrimary : d?.HomePrimary, look.OpponentEdge);
-            var bg = stock ? Pc(10, 22, 42) : DarkenForContrast(look.Bg, .16f);
+            // goal-glass-v1 (jacob 12-22 '가운데 goal 이거도'): the stock band is the board's glass panel.
+            var bg = stock ? Pc(14, 17, 23) : DarkenForContrast(look.Bg, .16f);
+            Round(v.ScorePlate, 0f);
             int primary = BandRgb(club), other = BandRgb(opp), baseInk = BandRgb(bg);
 
             bool bodyChanged = v.Club != primary || v.Background != baseInk;
             if (bodyChanged)
             {
                 DropBandTexture(ref v.BodyTexture);
-                v.BodyTexture = BakeBandBody(primary, baseInk);
+                v.BodyTexture = stock ? BakeBandGlass(BandRgb(CastBand(club)), 0xf6b73c) : BakeBandBody(primary, baseInk);
                 v.Background = baseInk;
             }
             if (bodyChanged || changedSide)
@@ -452,11 +468,13 @@ namespace SeasonReview
                 BandSurface(v.Plate, v.BodyTexture, bg);
                 _igMinute.style.backgroundColor = new StyleColor(DarkenForContrast(club, .16f));
             }
-            bool scoreChanged = v.Club != primary || v.Opponent != other || v.Home != home;
+            bool scoreChanged = bodyChanged || v.Club != primary || v.Opponent != other || v.Home != home;
             if (scoreChanged)
             {
                 DropBandTexture(ref v.ScoreTexture);
-                v.ScoreTexture = BakeBandScore(home, primary, other, BandRgb(DarkenForContrast(club, .14f)));
+                v.ScoreTexture = stock
+                    ? BakeBandGlassScore(BandRgb(CastBand(home ? club : opp)), BandRgb(CastBand(home ? opp : club)))
+                    : BakeBandScore(home, primary, other, BandRgb(DarkenForContrast(club, .14f)));
                 v.Club = primary; v.Opponent = other; v.Home = home;
             }
             if (scoreChanged || changedSide)
@@ -536,6 +554,58 @@ namespace SeasonReview
                 art.Run(y, 43 - dx, 425 - dx, 0xf2a900);
                 art.Run(y, 434 - dx, 447 - dx, 0xffd567);
                 art.Run(y, 454 - dx, 460 - dx, 0xffd567);
+            }
+            return art.Bake(this);
+        }
+
+        private const int GlassInk = 0x0e1117;
+
+        private static int GlassMix(int from, int to, float t)
+        {
+            t = Mathf.Clamp01(t);
+            int r = (int)(((from >> 16) & 255) * (1f - t) + ((to >> 16) & 255) * t + .5f);
+            int g = (int)(((from >> 8) & 255) * (1f - t) + ((to >> 8) & 255) * t + .5f);
+            int b = (int)((from & 255) * (1f - t) + (to & 255) * t + .5f);
+            return r << 16 | g << 8 | b;
+        }
+
+        // How far a rounded corner of radius r pulls the row in.
+        private static int GlassInset(int y, int h, int r)
+        {
+            int edge = Math.Max(0, r - Math.Min(y, h - 1 - y));
+            return r - (int)Math.Sqrt(r * r - edge * edge);
+        }
+
+        // goal-glass-v1: straight rounded panel, the club colour fading out to the right, one rule below.
+        private Texture2D BakeBandGlass(int club, int rule)
+        {
+            const int W = 720, H = 152;
+            var art = new BandBitmap(W, H);
+            var column = new int[W];
+            for (int x = 0; x < W; x++) column[x] = GlassMix(club, GlassInk, Mathf.Pow(x / 520f, .8f));
+            for (int y = 0; y < H; y++)
+            {
+                int inset = GlassInset(y, H, 16);
+                if (y >= H - 5) { art.Run(y, inset, W - inset, rule); continue; }
+                for (int x = inset; x < W - inset; x++) art.Run(y, x, x + 1, column[x], 245);
+                if (y < 2) art.Run(y, inset, W - inset, 0x4a505c);
+            }
+            return art.Bake(this);
+        }
+
+        // Both clubs' colours run in from the ends; the score sits on a gold block.
+        private Texture2D BakeBandGlassScore(int left, int right)
+        {
+            const int W = 414, H = 50;
+            var art = new BandBitmap(W, H);
+            var column = new int[W];
+            for (int x = 0; x < W; x++)
+                column[x] = x < 207 ? GlassMix(left, GlassInk, x / 190f) : GlassMix(right, GlassInk, (W - 1 - x) / 190f);
+            for (int y = 0; y < H; y++)
+            {
+                int inset = GlassInset(y, H, 10);
+                for (int x = inset; x < W - inset; x++) art.Run(y, x, x + 1, column[x], 245);
+                art.Run(y, 168, 246, 0xf6b73c);
             }
             return art.Bake(this);
         }

@@ -1659,6 +1659,8 @@ namespace SeasonReview
         {
             public float K, Width, Height, LayoutK, LayoutFloor, BaseW, BaseH;
             public VisualElement HeadFade;
+            public Label[] FactV, FactK;
+            public int Facts;
             public Texture2D HeadFadeTex;
             public float LargeW = 520, MiniW = 416;
             public bool Compact, AwaySide, SeasonVisible, ShowRace, HasRibbon;
@@ -1819,6 +1821,16 @@ namespace SeasonReview
             stats.style.textOverflow = new StyleEnum<TextOverflow>(TextOverflow.Clip);
             stats.style.backgroundColor = new StyleColor(p.Ink(string.IsNullOrEmpty(v.Style) ? 0x1c2227 : FjCell));
             Round(stats, 4 * k);
+            if (string.IsNullOrEmpty(v.Style))
+            {
+                // scorer-facts-v1 (jacob 12-22 '골 선수카드도'): the figures as columns, not a sentence.
+                v.FactV = new Label[6]; v.FactK = new Label[6];
+                for (int i = 0; i < 6; ++i)
+                {
+                    v.FactV[i] = ScorerText(main, FjText, centre);
+                    v.FactK[i] = ScorerText(main, FjMuted, centre, false);
+                }
+            }
             if (v.Style is "d" or "e")
             {
                 stats.style.borderLeftWidth = stats.style.borderRightWidth =
@@ -2010,13 +2022,16 @@ namespace SeasonReview
 
         // Read the existing SCE1 facts once on bind. Gap tiles use the same
         // validated league board as FjEasy, including shared places.
-        private static string ScorerStats(ScorerFjView v, FjCard card, int? season)
+        private static string ScorerStats(ScorerFjView v, FjCard card, int? season, List<(string K, string V)> into = null)
         {
             var tiles = v.Model.Tiles;
             string ink = string.IsNullOrEmpty(v.Style) ? "FFFFFF" : v.Palette.Hex(FjText);
-            string Fact(string label, string value) =>
-                label.Replace(' ', '\u00a0') + "\u00a0<color=#" + ink + "><b>" +
-                value.Replace(' ', '\u00a0') + "</b></color>";
+            string Fact(string label, string value)
+            {
+                into?.Add((label == "xG" ? "기대 득점" : label, value));
+                return label.Replace(' ', '\u00a0') + "\u00a0<color=#" + ink + "><b>" +
+                    value.Replace(' ', '\u00a0') + "</b></color>";
+            }
             string line = Fact("시즌", FjCount(season, "골")) + " · " + Fact("팀 득점", FjPlain(tiles[1].Value));
             var third = tiles[2];
             if (third.Label == "오늘")
@@ -2133,7 +2148,20 @@ namespace SeasonReview
             int? season = FjSeasonCount(card, source) ?? (seasonTile.Label == "시즌 골" ? FjValue(seasonTile.Value, "") : null);
             if (season <= 0 || season < model.Matches[^1].G) season = null;
             BindScorerRing(v, season);
-            v.Stats.text = v.SeasonVisible ? ScorerStats(v, card, season) : "";
+            var facts = v.FactV != null ? new List<(string K, string V)>(6) : null;
+            string statLine = v.SeasonVisible ? ScorerStats(v, card, season, facts) : "";
+            v.Facts = facts != null && facts.Count is >= 2 and <= 6 ? facts.Count : 0;
+            for (int i = 0; v.FactV != null && i < 6; ++i)
+            {
+                bool on = i < v.Facts;
+                SetScorerDisplay(v.FactV[i], on);
+                SetScorerDisplay(v.FactK[i], on);
+                if (!on) continue;
+                v.FactV[i].text = facts[i].V;
+                v.FactK[i].text = facts[i].K;
+                v.FactV[i].style.color = new StyleColor(p.Ink(facts[i].K == "평점" ? FjGold : FjText));
+            }
+            v.Stats.text = v.Facts > 0 ? "" : statLine;
             SetScorerDisplay(v.Stats, v.SeasonVisible);
             UpdateR3Size(v);
             _scorerUpdates++;

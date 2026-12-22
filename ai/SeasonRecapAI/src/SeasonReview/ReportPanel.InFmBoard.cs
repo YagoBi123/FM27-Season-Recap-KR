@@ -17,6 +17,9 @@ namespace SeasonReview
             internal readonly DeskLabel[] Letter = new DeskLabel[2], Club = new DeskLabel[2], Mini = new DeskLabel[2];
             internal readonly Texture2D[] CrestShown = new Texture2D[2], FadeShown = new Texture2D[2];
             internal bool Glass;
+            internal VisualElement Tiles;
+            internal readonly VisualElement[] Tile3 = new VisualElement[3];
+            internal readonly DeskLabel[] TileV = new DeskLabel[3], TileK = new DeskLabel[3];
             internal VisualElement Wash;
             internal Texture2D WashShown;
             internal bool WashOn;
@@ -133,6 +136,20 @@ namespace SeasonReview
                 bar.style.marginRight = 1.5f * u;
                 if ((i & 3) == 3) yield return ("board", "Trend");
             }
+
+            // board-tiles-v1: up to three figures side by side, number over its name.
+            s.Tiles = DeskBox(s.Side, 48 * u, true);
+            for (int i = 0; i < 3; i++)
+            {
+                var cell = s.Tile3[i] = DeskBox(s.Tiles, 48 * u);
+                cell.style.justifyContent = Justify.Center;
+                s.TileV[i] = DeskText(cell, 19, look.Text);
+                s.TileV[i].Box.style.height = 25 * u;
+                s.TileK[i] = DeskText(cell, 12.5f, look.Dim, false);
+                s.TileK[i].Box.style.height = 17 * u;
+            }
+            DeskShow(s.Tiles, false);
+            yield return ("board", "Tiles");
 
             foreach (var phase in BoardCastSteps(s, look, u)) yield return phase;
 
@@ -286,7 +303,11 @@ namespace SeasonReview
             // cast-glass-v2 (jacob 12-22 '상단 정보는 하나하나 다 다듬어'): on dark looks the ordinary
             // cards join the glass set: club wash from the left instead of the top line and the
             // divider, and the card name as the same gold chip the 기대 득점 card has.
-            var wash = look.Light ? null : CastFade(0, CastBand(us), false);
+            // Two slots of its own: cards about the other side bring their colour, and swapping
+            // between the two must not remake a picture each time.
+            var band = CastBand(us);
+            int slot = _castFadeCol[4] == band ? 4 : _castFadeTex[3] == null || _castFadeCol[3] == band ? 3 : 4;
+            var wash = look.Light ? null : CastFade(slot, band, false);
             bool glass = wash != null;
             if (!ReferenceEquals(s.WashShown, wash))
             {
@@ -358,9 +379,12 @@ namespace SeasonReview
             s.Side.style.width = railWidth * u;
             s.Side.style.borderLeftColor = look.Divider;
             bool graph = page.Samples > 0;
-            DeskShow(s.Grid, !graph);
+            bool tiles = page.Tiles && !graph;
+            DeskShow(s.Grid, !graph && !tiles);
             DeskShow(s.Plot, graph);
+            DeskShow(s.Tiles, tiles);
             if (graph) PaintBoardPlot(s, page, left, right, u);
+            else if (tiles) PaintBoardTiles(s, page, chipInk, look.Text, soft, railWidth, u);
             else PaintBoardRows(s, page, look, left, right, railWidth, u);
         }
 
@@ -518,9 +542,9 @@ namespace SeasonReview
         }
 
         // cast-glass-v1: one 64×1 picture per end (and one for the scorer card header) that fades the
-        // club colour out. Remade only when the colour changes; never more than three alive.
-        private readonly Texture2D[] _castFadeTex = new Texture2D[3];
-        private readonly Color[] _castFadeCol = new Color[3];
+        // club colour out. Remade only when the colour changes; never more than five alive.
+        private readonly Texture2D[] _castFadeTex = new Texture2D[5];
+        private readonly Color[] _castFadeCol = new Color[5];
         private bool _castFadeBroken;
 
         // White ink has to stay readable on the colour, and a near-black kit must still show.
@@ -555,6 +579,7 @@ namespace SeasonReview
             }
             catch (Exception) { made = null; }
             if (made == null) { _castFadeBroken = true; return null; }
+            made.hideFlags = HideFlags.HideAndDontSave;
             if (old != null) { try { UnityEngine.Object.Destroy(old); } catch (Exception) { } }
             _castFadeTex[slot] = made;
             _castFadeCol[slot] = colour;
@@ -615,6 +640,27 @@ namespace SeasonReview
             return string.Join(" · ", keep);
         }
 
+        private static void PaintBoardTiles(StripView s, BoardModel page, Color lit, Color ink, Color dim, float width, float u)
+        {
+            float total = 0, room = width - 13;
+            for (int i = 0; i < page.Rows; i++) total += TileNeed(page.Row[i]);
+            for (int i = 0; i < 3; i++)
+            {
+                DeskShow(s.Tile3[i], i < page.Rows);
+                if (i >= page.Rows) continue;
+                var v = page.Row[i];
+                float w = room * TileNeed(v) / Math.Max(1, total);
+                s.Tile3[i].style.width = w * u;
+                s.TileV[i].Set(v.B);
+                s.TileK[i].Set(v.K);
+                s.TileV[i].Tint(v.Mark ? lit : ink);
+                s.TileK[i].Tint(dim);
+                s.TileV[i].Box.style.fontSize = Math.Max(12.5f, Math.Min(19, (w - 2) / Math.Max(1, CaptionEm(v.B)) * 1.25f)) * u;
+            }
+        }
+
+        private static float TileNeed(BoardRow v) => Math.Max(38, Math.Max(CaptionEm(v.B) * 15, CaptionEm(v.K) * 12.5f) + 6);
+
         private static void PaintBoardRows(StripView s, BoardModel page, InFmLook look, Color left, Color right, float width, float u)
         {
             for (int i = 0; i < s.Row.Length; i++)
@@ -624,10 +670,11 @@ namespace SeasonReview
                 if (i >= page.Rows) continue;
                 var v = page.Row[i];
                 bool games = page.Kind == "other";
-                bool rail = v.Share >= 0 && page.Kind != "note";
-                bool record = page.Kind == "note" && v.Share >= 0;
+                // board-tiles-v1: 'stake' rows (condition of a man) carry one bar like the story rows.
+                bool record = v.Share >= 0 && page.Kind is "note" or "stake";
+                bool rail = v.Share >= 0 && !record;
                 float mid = games ? 44 : 48;
-                float side = games ? (width - 13 - mid) / 2 : page.Kind == "stake" ? 54 : 31;
+                float side = games ? (width - 13 - mid) / 2 : page.Kind == "stake" ? (record ? 40 : 54) : 31;
                 row.A.Box.style.width = (v.A == "" ? 0 : side) * u;
                 row.B.Box.style.width = side * u;
                 row.K.Box.style.width = (rail || games ? mid : width - 13 - side - (v.A == "" ? 0 : side)) * u;
@@ -647,11 +694,11 @@ namespace SeasonReview
                     row.L.style.backgroundColor = left;
                     row.L.style.width = new StyleLength(Length.Percent(v.Share));
                 }
-                if (record) row.K.Box.style.width = (width - 13 - side - 36) * u;
+                if (record) row.K.Box.style.width = (width - 13 - side - (page.Kind == "stake" ? 50 : 36)) * u;
                 if (rail || record)
                 {
                     row.Right.style.backgroundColor = look.Track;
-                    row.R.style.backgroundColor = record ? ink : right;
+                    row.R.style.backgroundColor = record ? BoardColor(v.C1, ink) : right;
                     row.R.style.width = new StyleLength(Length.Percent(record ? v.Share : 100 - v.Share));
                 }
             }

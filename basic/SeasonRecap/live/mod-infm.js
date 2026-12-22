@@ -1051,6 +1051,11 @@
   // card is handed over in one of those two shapes; the web board keeps reading PN.deck and is not touched here.
   var FMD = { src:null, min:-1, deck:null };
   function fmForm(f) { return String(f || '').replace(/W/g,'승').replace(/D/g,'무').replace(/L/g,'패'); }
+  // '61%' of condition becomes a bar: red up to 65, orange up to 75, green above.
+  function fmCond(r) {
+    var n = /^(\d+)%$/.exec(String(r.b || ''));
+    return n ? Object.assign({}, r, { p:+n[1], c1:+n[1] <= 65 ? '#ff5d6c' : +n[1] <= 75 ? '#ffa23c' : '#3ddc84' }) : r;
+  }
   function fmCard(d, c, teams) {
     if (c.k === 'duo') {
       var rows = [{ a:boardText([c.la, fmForm(c.fa)].filter(Boolean).join(' · '),26), k:'줄', b:boardText([c.lb, fmForm(c.fb)].filter(Boolean).join(' · '),26) }];
@@ -1058,10 +1063,10 @@
       return { k:'stat', key:c.key, tag:c.tag, top:teams.us + ' / ' + teams.th, main:c.tag, a:c.a, b:c.b, c1:c.c1, c2:c.c2, rows:rows };
     }
     var list = (c.rows || (c.stats || []).map(function (s) { return { a:'', k:s.k, b:s.v, on:s.hi || undefined }; })
-      .concat((c.cond || []).map(function (s) { return { a:'', k:s.k, b:s.b }; }))).slice(0,3);
+      .concat((c.cond || []).map(function (s) { return fmCond({ a:'', k:s.k, b:s.b }); }))).slice(0,3);
     var id = c.face && /(\d+)$/.exec(c.face), img = c.face ? pnFaceSpec(d, '', id ? id[1] : null, c.main) : '';
     return { k:'stake', key:c.key, tag:c.tag, top:c.top || '', main:c.main, sub:c.sub || '', c1:c.c1, c2:c.c2,
-      rows:list.length ? list : undefined, img:img && img !== 'none' ? boardText(img,96) : undefined, major:c.urgent || undefined };
+      rows:list.length ? list : undefined, tiles:!c.rows && c.stats && c.stats.length ? true : undefined, img:img && img !== 'none' ? boardText(img,96) : undefined, major:c.urgent || undefined };
   }
   function boardNewCards(m, d, mh, min, teams) {
     var out = [], num = function (v) { return Number.isFinite(+v) ? +v : 0; };
@@ -1077,6 +1082,19 @@
     if (men[0]) out.push({ k:'star', key:'subfx', tag:'교체 효과', top:'', main:boardText(ln(men[0].name),40), sub:'들어온 지 ' + Math.floor(min - men[0].on) + '분',
       c1:teams.c1, c2:teams.c2, face:/^\d+$/.test(String(men[0].id)) ? '/img/face/' + men[0].id : undefined,
       stats:[{ v:(+men[0].rating).toFixed(1), k:'평점', hi:true }, { v:String(num(men[0].shots)), k:'슈팅' }, { v:String(num(men[0].keyPasses)), k:'키패스' }] });
+    // 상대 전적 and 세트피스 only when FM really hands the figures over during a match.
+    if (min <= 10 && Array.isArray(d.next)) {
+      var foe = cn(mh ? m.away : m.home), fx = d.next.find(function (n) { return n && cn(n.opp) === foe && Array.isArray(n.meetings); });
+      var met = fx ? fx.meetings.filter(function (x) { return x && x.res; }).sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); }) : [];
+      if (met.length) {
+        var won = met.filter(function (x) { return x.res === 'W'; }).length, lost = met.filter(function (x) { return x.res === 'L'; }).length, last = met[0], draw = met.length - won - lost;
+        out.push({ k:'duo', key:'h2h', tag:'상대 전적', a:won + '승', b:lost + '승', c1:teams.c1, c2:teams.c2,
+          la:last.gf != null && last.ga != null ? '지난 대결 ' + last.gf + '–' + last.ga : '', lb:draw ? draw + '무' : '' });
+      }
+    }
+    var cu = stVal(m, mh, 'Corners'), ct = stVal(m, !mh, 'Corners'), ou = stVal(m, mh, 'Offsides'), ot = stVal(m, !mh, 'Offsides');
+    if (min >= 30 && cu != null && ct != null && cu + ct >= 3) out.push({ k:'duo', key:'setp', tag:'코너킥', a:String(cu), b:String(ct), c1:teams.c1, c2:teams.c2,
+      la:ou ? '오프사이드 ' + ou : '', lb:ot ? '오프사이드 ' + ot : '', p:Math.round(100 * cu / (cu + ct)) });
     if (min >= 80 && us - th >= 2 && Array.isArray(d.next)) {
       var nx = d.next.find(function (n) { return n && n.opp && n.date && String(n.date) > String(m.date || ''); });
       var days = nx ? Math.round((Date.parse(nx.date) - Date.parse(m.date)) / 864e5) : NaN;
@@ -1090,15 +1108,16 @@
     if (by.half1) return [by.half1, by.stat].filter(Boolean);
     if (min >= 60 && (by.tired || by.card || by.subs)) {
       var rows = [], t = by.tired && by.tired.rows && by.tired.rows[0], b = by.card && by.card.rows && by.card.rows[0], s = by.subs && by.subs.rows && by.subs.rows[0];
-      if (t) rows.push({ a:'', k:t.k, b:'체력 ' + t.b, on:true });
+      if (t) rows.push(fmCond({ a:'', k:t.k, b:t.b, on:true }));
       if (b) rows.push({ a:'', k:b.k, b:'경고' + (b.b ? ' ' + b.b : '') });
-      if (s) rows.push({ a:'', k:'벤치 ' + s.k, b:s.b });
+      if (s) rows.push(fmCond({ a:'', k:'벤치 ' + s.k, b:s.b }));
       var lead = by.tired || by.card || by.subs;
       by.tired = { k:'stake', key:'tired', tag:'선수 상태', top:'', main:t ? t.k + ' ' + t.b : b ? b.k + ' 경고' : lead.main, sub:by.subs ? by.subs.main : '',
         c1:lead.c1, c2:lead.c2, rows:rows, img:by.card && !t ? by.card.img : undefined };
       if (by.card && !by.card.major) delete by.card;
       delete by.subs;
     }
+    else if (by.tired && by.tired.rows) by.tired = Object.assign({}, by.tired, { main:'낮은 선수 ' + by.tired.rows.length + '명', top:'', rows:by.tired.rows.map(fmCond) });
     if (min >= 46 && by.rank && by.other) {
       by.rank = Object.assign({}, by.rank, { sub:boardText('타구장 ' + String(by.other.main || '').replace(/\s{2,}/g,' '),88) });
       delete by.other;
@@ -1106,9 +1125,9 @@
     if (by.flow || by.half) delete by.race;
     var near = by.other && (by.other.rows || []).some(function (r) { return r.on; });
     var core, extra;
-    if (min <= 10) { core = ['kick','stake','stat']; extra = ['rank']; }
-    else if (min < 46) { core = ['stat', by.flow ? 'flow' : 'race','rank']; extra = ['threat','pass','def','tired', by.card && by.card.major ? 'card' : '', near ? 'other' : '', 'star']; }
-    else if (min < 80) { core = ['stat', by.flow ? 'flow' : by.half ? 'half' : 'race','rank','tired']; extra = [by.flow ? 'half' : '','star','fin','subfx','threat','pass','def', by.card ? 'card' : '']; }
+    if (min <= 10) { core = ['kick','h2h','stake','stat']; extra = ['rank']; }
+    else if (min < 46) { core = ['stat', by.flow ? 'flow' : 'race','rank']; extra = ['threat','pass','def','tired', by.card && by.card.major ? 'card' : '', near ? 'other' : '', 'star','setp']; }
+    else if (min < 80) { core = ['stat', by.flow ? 'flow' : by.half ? 'half' : 'race','rank','tired']; extra = [by.flow ? 'half' : '','star','fin','subfx','threat','pass','def','setp', by.card ? 'card' : '']; }
     else { core = ['late','rank','tired','stat']; extra = ['next','subfx','stake','fin']; }
     var out = core.map(function (k) { return by[k]; }).filter(Boolean);
     extra = extra.filter(function (k) { return k && by[k]; });

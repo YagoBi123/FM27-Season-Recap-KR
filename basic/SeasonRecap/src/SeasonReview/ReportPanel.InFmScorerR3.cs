@@ -226,6 +226,15 @@ namespace SeasonReview
             R3CardRect(v.Stats, 12 * x, hero + 125 * y, width - 24 * x, 50 * y);
             v.Stats.style.paddingLeft = v.Stats.style.paddingRight = 10 * x;
             v.Stats.style.fontSize = Mathf.Max(floor, 15 * k);
+            if (v.Facts > 0)
+            {
+                float cell = (width - 24 * x) / v.Facts;
+                for (int i = 0; i < v.Facts; ++i)
+                {
+                    TextRect(v.FactV[i], 12 * x + i * cell, hero + 127 * y, cell, 27 * y, 19);
+                    TextRect(v.FactK[i], 12 * x + i * cell, hero + 153 * y, cell, 20 * y, 13);
+                }
+            }
             float footer = ScorerMoreH(v);
             TextRect(v.Hint, pad, 0, width - 110 * x, footer, 13);
             TextRect(v.Toggle, width - 94 * x, 0, 84 * x, footer, 14);
