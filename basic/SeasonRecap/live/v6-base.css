@@ -1370,3 +1370,13 @@ html[data-theme="light"] body.v6 #view-now .ltable td.num.pos{color:var(--muted)
 /* cc-chip-fix: 비서 "새 이야기 N개" 알림이 4.5초 뒤 작은 칩으로 줄 때, 사진 칸(40px)에 제목이 들어가 글자가 세로로 꺾이던 것 (jacob 12-22 사진) */
 #toasts .toast.cc-chip:not(:hover,:focus-within){display:flex;align-items:center}
 #toasts .toast.cc-chip:not(:hover,:focus-within) b{white-space:nowrap}
+
+/* ft-chg-v1: 경기 종료 창 "이 경기로 바뀐 것" */
+.mr-chg{margin-top:10px;display:grid;gap:4px;text-align:left;font-size:13px}
+.mr-chg h4{margin:0 0 2px;font-size:12.5px;color:var(--muted)}
+.mr-chg>div{display:grid;grid-template-columns:5.2em 1fr;gap:8px;align-items:baseline;padding:5px 9px;border:1px solid var(--line);border-radius:6px;background:rgba(var(--ov,255,255,255),.03)}
+.mr-chg span{color:var(--faint);font-size:12px}
+.mr-chg p{margin:0;color:var(--ink)}
+.mr-chg b.up{color:var(--ok,#65b68c)}.mr-chg b.dn{color:var(--bad,#d3685c)}
+.ft-tw:has(.mr-chg){display:block;min-height:0;padding:10px;place-items:initial}
+.ft-tw:has(.mr-chg)>em{display:block;font-style:normal;text-align:center;margin-bottom:2px}

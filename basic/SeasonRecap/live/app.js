@@ -6836,13 +6836,44 @@
       f = g.gf != null ? g.gf : '–', a = g.ga != null ? g.ga : '–', ha = g.home === true ? '홈 ' : away ? '원정 ' : '';
     return '<div class="mr-score">' + (away ? op : me) + '<div class="mr-num">' + (away ? a + ' - ' + f : f + ' - ' + a) + '<small>' + ha + (g.penWin ? '승부차기 승' : g.penLoss ? '승부차기 패' : res) + '</small>' + tieTag(d, g, 0, 1) + '</div>' + (away ? me : op) + '</div>';
   }
+  // ft-chg-v1 (jacob 12-22 시안 2 "추천하는대로 고치고"): what this result changed, in the left column of the result card and
+  // inside the '순위표 반영 중' box while FM has not handed the table over. Only values already read: results list, table, fixtures.
+  function mrChanged(prev, d, g, wait) {
+    try {
+      if (!g || g.fast) return '';
+      var L = [], gd = String(g.date || '').slice(0, 10), kind = g.res;
+      var past = (d.recent || []).filter(function (x) { return x && x.res && String(x.date || '').slice(0, 10) < gd; }).sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
+      var run = 1, unb = kind !== 'L' ? 1 : 0, k; for (k = 0; k < past.length && past[k].res === kind; k++) run++;
+      if (kind !== 'L') for (k = 0; k < past.length && past[k].res !== 'L'; k++) unb++;
+      if (kind && run >= 2) L.push(['흐름', '<b class="' + (kind === 'W' ? 'up' : kind === 'L' ? 'dn' : '') + '">' + run + (kind === 'W' ? '연승' : kind === 'L' ? '연패' : '경기 연속 무승부') + '</b>']);
+      else if (kind === 'W' && past[0] && past[0].res !== 'W') { for (k = 0; k < past.length && past[k].res !== 'W'; k++); if (k >= 2) L.push(['흐름', '<b class="up">' + (k + 1) + '경기 만의 승리</b>']); }
+      if (unb >= 4 && unb > run) L.push(['무패', '<b>' + unb + '경기 연속</b>']);
+      if (g.league && !wait) {
+        var T = (d.table || []).filter(function (r) { return r && r.team && r.pos != null && r.points != null; }).slice().sort(function (a, b) { return a.pos - b.pos; }), i = -1;
+        T.forEach(function (r, n) { if (r.mine) i = n; });
+        if (i >= 0) {
+          var up = T[i - 1], dn = T[i + 1], s = [];
+          if (up) s.push(up.pos + '위 ' + esc(cleanName(up.team)) + '와 <b>' + (up.points - T[i].points) + '점</b> 차');
+          if (dn) s.push(dn.pos + '위 ' + esc(cleanName(dn.team)) + '에 <b>' + (T[i].points - dn.points) + '점</b> 앞');
+          if (s.length) L.push(['승점', s.join(' · ')]);
+        }
+      }
+      var nx = (d.next || []).filter(function (x) { return x && x.opp && String(x.date || '').slice(0, 10) > gd; })[0];
+      if (nx) {
+        var days = Math.round((Date.parse(String(nx.date).slice(0, 10)) - Date.parse(gd)) / 86400000), row = (d.table || []).filter(function (r) { return r && r.team && cleanName(r.team) === cleanName(nx.opp); })[0];
+        L.push(['다음 경기', '<b>' + (+String(nx.date).slice(5, 7)) + '/' + (+String(nx.date).slice(8, 10)) + ' ' + (nx.home ? '홈' : '원정') + ' ' + esc(nx.opp) + '</b>' + (row && row.pos != null && nx.league ? ' ' + row.pos + '위' : '') + (days > 0 ? ' · ' + (days - 1) + '일 쉼' : '') + (nx.comp && nx.comp !== g.comp ? ' · ' + esc(nx.comp) : '')]);
+      }
+      if (!L.length) return '';
+      return '<div class="mr-chg">' + (wait ? '' : '<h4>이 경기로 바뀐 것</h4>') + L.map(function (x) { return '<div><span>' + x[0] + '</span><p>' + x[1] + '</p></div>'; }).join('') + '</div>';
+    } catch (e) { return ''; }
+  }
   function mrMiniTable(prev, d, g) {
     try {
       if (!g || !g.league || g.fast) return '';   // R-3: the same league test as the 순위 line
       var T = (d.table || []).filter(function (r) { return r && r.team && r.pos != null; }).slice().sort(function (a, b) { return a.pos - b.pos; }), i = -1;
       T.forEach(function (r, k) { if (r.mine) i = k; }); if (i < 0 || T.length < 5) return '';
       var P = {}, pm = null; ((prev && prev.table) || []).forEach(function (r) { if (r && r.team && r.pos != null) P[cleanName(r.team)] = r.pos; if (r && r.mine) pm = r; });
-      if (prev !== d && pm && pm.played != null && T[i].played != null && T[i].played <= pm.played) { var tw = (state.ftTw = state.ftTw || {}), twk = (g.date || '') + '|' + (g.opp || ''); if (!tw[twk]) tw[twk] = Date.now(); return Date.now() - tw[twk] > 90000 ? '' : '<div class="ft-tw">순위표 반영 중…</div>'; }   // Fable FIX-1: the wait ends after 90 s   // ft-wait-v1 (PC 12-16: narrow first, wide 30 s later): keep the two columns from the start   // R-1: FM has not handed over this round's table yet (the late refill draws it)
+      if (prev !== d && pm && pm.played != null && T[i].played != null && T[i].played <= pm.played) { var tw = (state.ftTw = state.ftTw || {}), twk = (g.date || '') + '|' + (g.opp || ''); if (!tw[twk]) tw[twk] = Date.now(); return Date.now() - tw[twk] > 90000 ? '' : '<div class="ft-tw"><em>순위표 반영 중…</em>' + mrChanged(prev, d, g, 1) + '</div>'; }   // Fable FIX-1: the wait ends after 90 s   // ft-wait-v1 (PC 12-16: narrow first, wide 30 s later): keep the two columns from the start   // R-1: FM has not handed over this round's table yet (the late refill draws it)
       var s0 = Math.max(0, Math.min(i - 2, T.length - 5)), rows = T.slice(s0, s0 + 5);
       return '<div class="mr-mt"><div class="mr-mt-h"><span>#</span><span>팀</span><span>경기</span><span>득실</span><span>승점</span><span></span></div>' + rows.map(function (r) {
         var was = P[cleanName(r.team)], mv = was != null ? was - r.pos : 0, gd = r.gd != null ? +r.gd : r.gf != null && r.ga != null ? r.gf - r.ga : null;
@@ -6870,7 +6901,7 @@
       + '<div class="mr-2c"><div class="mr-l">' + mcScoreHtml(d, g, res)   // ft-2col-v1 (jacob 12-16): left = score … 팬 MOM 투표, right = share card (top, bigger) · YagoBet · 후원
       + (after && g.league ? '<div class="mr-pos">리그 <b>' + after + '위</b> ' + move + '</div>' : mrCupLine(d, g))
       + mrMiniTable(prev, d, g)   // ft-table-v1 (jacob 12-16 '옆에 리그순위같은것도')
-      + (odds ? '<div class="mr-odds">' + odds + '</div>' : '') + matchReviewMini(d, g) + fvMatchHtml(d, g) + '</div><div class="mr-r"><div data-ftcard hidden></div>' + (window.YG && YG.fcYbNext ? YG.fcYbNext(g) : '') + (window.YG && YG.fcCoinLine ? YG.fcCoinLine(g) : '') + '</div></div><button type="button" class="cb-go mr-paper">📰 경기 후 신문 보기</button></div>';
+      + (odds ? '<div class="mr-odds">' + odds + '</div>' : '') + (function (t) { return t.indexOf('ft-tw') >= 0 ? '' : mrChanged(prev, d, g, 0); })(mrMiniTable(prev, d, g)) + matchReviewMini(d, g) + fvMatchHtml(d, g) + '</div><div class="mr-r"><div data-ftcard hidden></div>' + (window.YG && YG.fcYbNext ? YG.fcYbNext(g) : '') + (window.YG && YG.fcCoinLine ? YG.fcCoinLine(g) : '') + '</div></div><button type="button" class="cb-go mr-paper">📰 경기 후 신문 보기</button></div>';
   }
   // ft-late-v1 (5.23.2): FM hands over a match's player ratings, table and odds a little after its result, so a result card
   // made at the result read can come out bare (QA: a 1-1 draw with score only). While it is still waiting or open (15 min at
