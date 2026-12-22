@@ -2083,7 +2083,6 @@
     const pre=!end && (status.played===0 || (status.played==null && noLeagueYet(d))),
       mode=loadJson(stripKey(d),'auto'), off=mode==='off', dd=nx && day && nx.date?daysBetween(day,nx.date):null,
       today=!held && nx && (dd===0 || (dd==null && matchToday)), open=!!nx && !held && (mode==='open'||mode==='auto' && today);
-    const label=(v,cls='')=>'<span class="b1text '+cls+'" title="'+esc(String(v))+'">'+esc(String(v))+'</span>';
     const set=(key,t)=>'<button type="button" data-strip="'+key+'">'+t+'</button>';
     const valid=v=>v!==null && v!=='' && Number.isFinite(+v);
     const table=d._tableOld?[]:(d.table||[]).filter(r=>r && r.team && valid(r.points));
@@ -2100,37 +2099,8 @@
     const usable=nx && !held, dt=usable?(today?'오늘 경기':dd>0?'D-'+dd:'다음 경기'):end?'정규 시즌 종료':held?'갱신 대기':pre?'프리시즌':'일정 미정';
     const venue=usable?(nx.home==null?'':nx.home?' 홈':' 원정'):'';
     const elapsed=span>0 && dd!=null ? Math.max(0,Math.min(100,100-100*dd/span)) : today?100:0;
-    const timeline=usable?'<div class="b1time"><div><span>'+(span>35?'최근 기록 ':'직전 ')+esc(dateStr(earlier))+'</span><b>'+
-      (span>35?'일정 일부':span>0?'사이 '+Math.max(0,span-1)+'일':'첫 일정')+'</b><span>'+(today?'경기일':('다음 '+esc(dateStr(nx.date))))+'</span></div>'+
-      '<div class="b1line" style="--pass:'+elapsed+'%"><i></i></div><div><b>◆ 오늘 '+(today?'':esc(dateStr(day)))+'</b><span>'+(span>0?'두 경기일 제외':'확정 일정 기준')+'</span></div></div>':
-      '<div class="b1time">'+(end?'이번 시즌 기록과 다음 시즌 준비':held?'다음 일정이 확인되면 다시 표시됩니다.':'확정된 경기 일정이 들어오면 표시됩니다.')+'</div>';
-    const first='<article class="b1fixture"><header><b>▣</b>'+label(usable?((pre?'프리시즌 · ':'')+(nx.comp?nx.comp+(today||pre?'':' · 다음 경기'):'다음 경기')):(d.division||'구단 일정'))+
-      (usable?'<span data-ef-opp></span>':'')+'</header><div class="b1versus"><div><strong>'+dt+'</strong><span>'+esc(usable?(today?dateStr(nx.date)+venue:venue.trim()||'일정'):d.season||'')+'</span></div>'+
-      (usable?teamLogo(d,nx.opp,'b1logo'):'')+label(usable?cleanName(nx.opp):end?'시즌 결산':pre?'시즌 준비':d.club,usable && String(nx.opp).length>14?'b1opp long':String(nx.opp).length>6?'b1opp mid':'b1opp')+'</div>'+timeline+'</article>';
-    function kpi(t,v,u){
-      return '<div><span>'+esc(t)+'</span><strong>'+(v==null?'—':esc(String(v))+u)+'</strong></div>';
-    }
     const total=left!=null && matches!=null?left+matches:null;
     const ring=total>0?'<div class="b1ring" style="--done:'+100*matches/total+'%"><b>'+matches+'/'+total+'</b></div>':'';
-    const race='<article class="b1race"><header><b>01</b> 리그 경쟁 <div>'+(current?form(aligned?me:status):'')+'</div></header><div class="b1nums">'+
-      kpi('순위',current?pos:null,'위')+kpi('승점',current?pts:null,'점')+kpi(near?near.pos+'위와 차이':'승점 차',gap,'점')+ring+
-      '</div><footer>'+label(near?near.team+' '+near.points+'점':pre?'리그 개막 전':d.division||'순위표 대기')+'<b>'+
-      (end?'최종 결과':left!=null?left+'경기 남음':matches!=null?matches+'경기 완료':'일정 대기')+'</b></footer></article>';
-    // rivals-v1 (jacob 12-22 KST "승점대신은 추천해주는걸로"): the 승점 3점 이내 cluster becomes 위아래 경쟁팀 —
-    // up to 2 clubs above and 2 below us (shifted at the top/bottom), points gap from our side and each club's last 5.
-    const ranked=aligned?table.filter(r=>Number.isInteger(+r.pos)).slice().sort((x,y)=>x.pos-y.pos):[];
-    const at=ranked.findIndex(r=>r.mine), from=at<0?0:Math.max(0,Math.min(at-2,ranked.length-5));
-    const around=at<0?[]:ranked.slice(from,from+5);
-    const nextOpp=usable?cleanName(nx.opp):'', meet=around.find(r=>!r.mine && cleanName(r.team)===nextOpp);
-    const rows=around.map(r=>{
-      const g=r.mine?null:r.points-pts, tip=r.pos+'위 '+r.team+' · '+r.points+'점'+(r.mine?'':' · 우리와 '+(g>0?g+'점 위':g<0?(-g)+'점 아래':'동률'))+(r.form?' · 최근 '+String(r.form).slice(-5):'');
-      return '<div class="b1riv'+(r.mine?' me':'')+(r===meet?' next':'')+'" title="'+esc(tip)+'"><b>'+r.pos+'위</b>'+label(cleanName(r.team))+
-        '<em>'+(r.mine?r.points+'점':g>0?'+'+g+'점':g<0?g+'점':'동률')+'</em><span>'+form(r)+'</span></div>';
-    }).join('');
-    const below=meet && meet.pos>pos, rel=meet?(Math.abs(meet.pos-pos)===1?(below?'바로 아래 팀':'바로 위 팀'):(below?'아래 경쟁팀':'위 경쟁팀')):'';
-    const cluster='<article class="b1cluster b1rivals"><header><b>순위 경쟁</b>위아래 경쟁팀</header>'+
-      (around.length>1?'<div class="b1rivs">'+rows+'</div><footer>'+label(meet?'다음 경기 '+cleanName(meet.team)+(nx.home==null?'':nx.home?' (홈)':' (원정)')+' · '+rel:'승점 차는 우리 팀 기준')+'<span>최근 5경기</span></footer>':
-      '<div class="b1wait">'+(pre?'첫 리그 경기 후 집계':'순위표 갱신 대기')+'</div><footer>바로 위·아래 2팀씩 승점 차와 최근 폼</footer>')+'</article>';
     // home-a-v1 (jacob 12-22 KST "이 홈화면도" → 시안 A + 다음 5경기): the top band = big next-match hero + 오늘 볼 것 + 다음 5경기,
     // then one strip where each league number shows once. The old 리그 경쟁 / 위아래 경쟁팀 boxes are gone (the table below has them).
     const haA=(()=>{
@@ -2196,21 +2166,8 @@
         '<div class="ha-left b1642">'+ring+'<span><label>'+(end?'최종 결과':'남은 리그')+'</label><p><b>'+(end?'종료':left!=null?left+'경기':'—')+'</b></p></span></div></div>';
       return '<div class="ha-top">'+heroA+todoA+fxA+'</div>'+stripA;
     })();
-    const op=usable && table.find(r=>cleanName(r.team)===cleanName(nx.opp));
-    const check=open?hhRows(state.hhChk,2).map(r=>label(r.t)).join(''):'';
-    let tip='';
-    if(!open && !off && !end && entry)try {
-      const x=coachDayTips(d)[0];
-      if(x)tip=String(x.short||x.text||'').replace(/<[^>]+>/g,'');
-    } catch (_) {}
-    const extra=open?'<span class="b1form">상대 '+(op && !pre?op.pos+'위 · '+op.points+'점 '+form(op):'기록 대기')+'</span>'+
-      '<button data-bfall="1" class="b1check"><b>선수단 점검</b>'+(check||'감독 체크리스트')+'</button>':off?'':label(tip?'비서　'+tip:end?'이번 시즌의 성적과 수상 기록을 확인하세요.':pre?'시즌 준비 · 선수단과 계약을 확인하세요.':'선수단 점검과 경기 전 준비','b1tip');
-    const buttons=off?set('auto','오늘 경기 켜기'):
-      (end?'<button data-nav="@report">시즌 결산 ↗</button>':!usable?'<button data-nav="squad">선수단 점검</button>':'<button data-hhone="1">경기 전 한 장 ↗</button>')+
-      (bm && usable?'<button data-bmopen="1">빅매치 특집</button>':'')+entry+
-      (usable?set(open?'fold':'open',open?'접기 ⌃':'펼치기 ⌄'):'')+(mode!=='auto'?set('auto','자동'):'')+set('off','끄기 ×');
     if (haA) return '<section class="h642 ha642"><div class="ha-wrap">'+haA+'</div><div class="b1foot ha-foot"><div>'+set('off','오늘 띠 끄기 ×')+'</div></div></section>';
-    return '<section class="h642 '+(off?'off':open?'full':'fold')+'"><div class="b1642">'+first+(pre?'':race+raceN3(d,aligned,table,me,left,day,end)+cluster)+'</div><div class="b1foot">'+extra+'<div>'+buttons+'</div></div></section>';
+    return '<section class="h642 off"><div class="b1642"></div><div class="b1foot"><div>'+set('auto','오늘 경기 켜기')+'</div></div></section>';
   }
 
 
