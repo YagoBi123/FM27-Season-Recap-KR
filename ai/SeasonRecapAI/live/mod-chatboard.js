@@ -14,6 +14,7 @@
   function stageUp(now) { const t = +get(ALIVE); return get(WHERE) !== 'chat' && t > now - 6000 && t <= now + 2000; }
   function put(el, html, cls) { if (!el) return; if (el.className !== cls) el.className = cls; if (el.__h !== html) { el.__h = html; el.innerHTML = html; } }
   let why = 'not run';
+  let goId = '', goTill = 0;
   let host, mid, box, raw, deck, capRaw, cap, at = 0, index = 0, key = '', leadDone = '', shown = '', timer = 0, extra = '', fjRaw, fj;
 
   const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -103,6 +104,46 @@
     ].join('');
     // The stage's 득점 카드 box wears the same look under its own id.
     if (ST) node.textContent += node.textContent.replace(/#ovBoard/g, '#ovScorer');
+    // board-web-v2: the stage's own frame (80 px, round, team-colour rim) and the hero pictures. '#stBoard' keeps it off the scorer box.
+    if (ST) node.textContent += [
+      '#stBoard #ovBoard.w1 .cb{height:80px;border-radius:22px;box-shadow:none;background:radial-gradient(150px 90px at 0 50%,color-mix(in srgb,var(--c1) 46%,transparent),transparent),radial-gradient(150px 90px at 100% 50%,color-mix(in srgb,var(--c2,var(--c1)) 38%,transparent),transparent),linear-gradient(180deg,#161924,#08090f)}',
+      '#stBoard #ovBoard.w1.cap .cb{border-radius:22px 22px 0 0}',
+      '#stBoard #ovBoard.w1 .cb:before{display:none}',
+      '#stBoard #ovBoard.w1 .cb:after{content:"";position:absolute;inset:0;width:auto;opacity:1;border-radius:inherit;padding:2px;background:linear-gradient(90deg,var(--c1),rgba(255,255,255,.2) 30%,#f6b73c 50%,rgba(255,255,255,.2) 70%,var(--c2,var(--c1)));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;z-index:3}',
+      '#stBoard #ovBoard.w1 .cb.gold{background:radial-gradient(220px 110px at 0 50%,rgba(246,183,60,.5),transparent),radial-gradient(220px 110px at 100% 50%,rgba(246,183,60,.3),transparent),linear-gradient(180deg,#281f0a,#0e0b04)}#stBoard #ovBoard.w1 .cb.gold:after{background:linear-gradient(90deg,#f6b73c,#fff3c4 50%,#f6b73c);padding:3px}',
+      '#stBoard #ovBoard.w1 .cb.red{background:radial-gradient(220px 110px at 0 50%,rgba(239,68,68,.5),transparent),radial-gradient(220px 110px at 100% 50%,rgba(239,68,68,.3),transparent),linear-gradient(180deg,#2a0c0e,#0f0506)}#stBoard #ovBoard.w1 .cb.red:after{background:linear-gradient(90deg,#ef4444,#ffc2be 50%,#ef4444);padding:3px}',
+      '#stBoard #ovBoard.w1 .cb.big{animation:none}',
+      '#stBoard #ovBoard.w1 .sd{font-size:15px;gap:10px;padding:0 16px 4px}#stBoard #ovBoard.w1 .sd small{font-size:12px}#stBoard #ovBoard.w1 .cr{width:40px;height:40px;font-size:12px}#stBoard #ovBoard.w1 .nm{font-size:34px;line-height:38px}#stBoard #ovBoard.w1 .ps{height:5px}',
+      '#stBoard #ovBoard .sdt{display:inline-flex;gap:2px;margin-left:5px;vertical-align:1px;font-style:normal}#stBoard #ovBoard .sdt i{width:7px;height:7px;border-radius:50%;border:1.5px solid rgba(255,255,255,.5)}',
+      '#stBoard #ovBoard .v2{gap:14px;padding:12px 20px 0 18px}#stBoard #ovBoard .v2 .tx{padding:0}#stBoard #ovBoard .v2 .tx b{font-size:19px;line-height:24px}#stBoard #ovBoard .v2 .tx small{font-size:12.5px;line-height:17px}',
+      '#stBoard #ovBoard .tb{position:absolute!important;left:50%;top:0;transform:translateX(-50%);z-index:4!important;display:flex;align-items:center;white-space:nowrap;font-size:11px;font-weight:800;line-height:16px;color:#e9edf5;padding:1px 12px 2px;border-radius:0 0 11px 11px;background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.07))}#stBoard #ovBoard .tb.ur{background:#ef4444;color:#fff}',
+      '#stBoard #ovBoard .v2 .rw,#stBoard #ovBoard .v2 .kp,#stBoard #ovBoard .v2 .ld,#stBoard #ovBoard .v2 .cd,#stBoard #ovBoard .v2 .sk{padding-right:0}#stBoard #ovBoard .v2 .rw{font-size:12.5px;line-height:18px}',
+      '#stBoard #ovBoard .fc.xl{width:62px;height:62px;margin:0;font-size:22px;box-shadow:0 0 0 2px #10121a,0 0 0 4px var(--gold);border:0}',
+      '#stBoard #ovBoard .bn{flex:none;text-align:center}#stBoard #ovBoard .bn small{display:block;font-size:10.5px;color:#aab2c3;line-height:12px}#stBoard #ovBoard .bn b{display:inline-block;font-size:38px;font-weight:900;line-height:40px;color:var(--gold);overflow:hidden;vertical-align:bottom}#stBoard #ovBoard .bn b i{display:inline-block;font-style:normal}',
+      '#stBoard #ovBoard .bn.rk{display:flex;align-items:baseline;gap:3px}#stBoard #ovBoard .bn.rk b{font-size:52px;line-height:54px}#stBoard #ovBoard .bn.rk small{font-size:17px;font-weight:800;color:#fff}',
+      '#stBoard #ovBoard .bn.sc2{display:flex;align-items:center;gap:8px}#stBoard #ovBoard .bn.sc2 b{font-size:46px;line-height:48px;color:#fff}#stBoard #ovBoard .bn.sc2 small{font-size:20px}',
+      '#stBoard #ovBoard .ag{position:absolute!important;inset:0;width:100%;height:100%;z-index:0!important;opacity:.62}#stBoard #ovBoard .gr .tx{flex:0 1 auto;background:rgba(8,9,15,.6);border-radius:12px;padding:5px 12px}',
+      '#stBoard #ovBoard .rns{display:flex;gap:14px;flex:none}#stBoard #ovBoard .rn{display:flex;align-items:center;gap:7px;flex:none;font-size:12.5px;font-weight:700}#stBoard #ovBoard .rn span{max-width:74px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}',
+      '#stBoard #ovBoard .rn>i{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--rc) calc(var(--v)*1%),rgba(255,255,255,.12) 0)}#stBoard #ovBoard .rn>i b{width:33px;height:33px;border-radius:50%;background:#0d1018;display:grid;place-items:center;font-size:13px;font-weight:800;font-style:normal}',
+      '#stBoard #ovBoard .rn.ck>i{width:56px;height:56px}#stBoard #ovBoard .rn.ck>i b{width:45px;height:45px;font-size:14px}',
+      '#stBoard #ovBoard .sc{position:relative;flex:none;width:66px;height:48px}#stBoard #ovBoard .sc .fy{position:absolute;left:24px;top:18px}#stBoard #ovBoard .sc .gl{position:absolute;left:14px;top:6px}#stBoard #ovBoard .sc .sh{position:absolute;left:36px;top:10px}',
+      '#stBoard #ovBoard .sc.yw{width:40px;display:grid;place-items:center}#stBoard #ovBoard .sc.yw i{width:26px;height:36px;border-radius:4px;background:linear-gradient(160deg,#ffe066,#facc15);box-shadow:0 4px 12px rgba(250,204,21,.45);transform:rotate(-8deg)}',
+      '#stBoard #ovBoard .tw{flex:none;width:250px;display:grid;gap:11px 0;padding-top:8px}#stBoard #ovBoard .tw div{position:relative;display:grid;grid-template-columns:38px 1fr 38px;align-items:center;gap:6px;font-size:12px}#stBoard #ovBoard .tw b:last-of-type{text-align:right}#stBoard #ovBoard .tw u{display:block;height:6px;border-radius:6px;overflow:hidden}#stBoard #ovBoard .tw u i{display:block;height:100%;border-right:2px solid #0c0d13}#stBoard #ovBoard .tw span{position:absolute;left:50%;top:-10px;transform:translateX(-50%);font-size:9.5px;color:#aab2c3;white-space:nowrap}',
+      '#stBoard #ovBoard.w1 .md{align-self:stretch;justify-content:flex-start;padding:0}#stBoard #ovBoard.w1 .md .chip{font-size:11px;line-height:16px;color:#e9edf5;padding:1px 12px 2px;border-radius:0 0 11px 11px;background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.07))}#stBoard #ovBoard.w1 .md .nm{margin-top:9px}',
+      '#stBoard #ovBoard .sc.po .pb{position:absolute;left:-2px;top:-6px}#stBoard #ovBoard .sc.yw.rd i{background:linear-gradient(160deg,#ff6b63,#dc2626);box-shadow:0 4px 12px rgba(239,68,68,.5)}',
+      '#stBoard #ovBoard .zn{flex:none;display:flex;align-items:flex-end;gap:4px;height:40px}#stBoard #ovBoard .zn i{display:flex;align-items:flex-end;width:14px;height:100%}#stBoard #ovBoard .zn u{display:block;width:100%;border-radius:3px 3px 0 0;background:rgba(255,255,255,.3)}#stBoard #ovBoard .zn i.on u{background:var(--gold)}',
+      '#stBoard #ovBoard .v2 .pp{margin-top:4px}#stBoard #ovBoard .v2 .pp i{height:6px}',
+      '@keyframes v2High{from{height:0}}@keyframes v2Post{from{transform:translate(70px,30px);opacity:0}70%{transform:translate(0,0)}to{transform:translate(-26px,-14px)}}#stBoard #ovBoard.go .v2h{animation:v2High .6s .1s cubic-bezier(.2,.8,.2,1) both}#stBoard #ovBoard.go .pb{animation:v2Post .6s .1s ease-out both}',
+      // a narrow board (the user may size it down to 420): two rings, shorter bars, two small figures
+      '#stBoard{container-type:inline-size}@container (max-width:520px){#stBoard #ovBoard .rns .rn:nth-child(n+3),#stBoard #ovBoard .v2 .kp div:nth-child(n+3){display:none}#stBoard #ovBoard .tw{width:150px}#stBoard #ovBoard .v2{gap:10px;padding-left:14px;padding-right:14px}#stBoard #ovBoard .bn.sc2 b{font-size:36px}#stBoard #ovBoard .zn i{width:9px}}',
+      // one-shot motions: only the start state is named, so a card with no 'go' is simply its finished picture
+      '@keyframes v2Roll{from{transform:translateY(105%)}}@keyframes v2Pop{from{transform:scale(0);opacity:0}}@keyframes v2Grow{from{width:0}}@keyframes v2Wipe{from{clip-path:inset(0 100% 0 0)}}@keyframes v2Fly{from{transform:translate(-90px,26px) scale(1.5);opacity:0}}@keyframes v2Shake{20%{transform:translateX(3px)}40%{transform:translateX(-3px)}60%{transform:translateX(2px)}}@keyframes v2Glove{from{transform:translate(-20px,12px) rotate(-30deg)}}@keyframes v2Shot{from{transform:translate(90px,20px);opacity:0}}@keyframes v2Flip{from{transform:rotateY(90deg) scale(2)}}@keyframes v2Pulse{50%{box-shadow:inset 0 0 36px rgba(239,68,68,.75)}}@keyframes v2In{from{transform:translateY(-10px) scale(.98);opacity:0}}',
+      '#stBoard #ovBoard.go .cb{animation:v2In .3s cubic-bezier(.2,1.2,.4,1) both}#stBoard #ovBoard.go .cb.red{animation:v2In .3s both,v2Pulse .9s ease-in-out}',
+      '#stBoard #ovBoard.go .rl i{animation:v2Roll .5s .1s cubic-bezier(.2,.9,.2,1) both}#stBoard #ovBoard.go .v2g,#stBoard #ovBoard.go .ps i:first-child{animation:v2Grow .7s .1s cubic-bezier(.2,.8,.2,1) both}#stBoard #ovBoard.go .ag{animation:v2Wipe .85s ease-out both}',
+      '#stBoard #ovBoard.go .rn>i,#stBoard #ovBoard.go .fc.xl,#stBoard #ovBoard.go .sdt i{animation:v2Pop .4s .1s cubic-bezier(.2,1.5,.4,1) both}#stBoard #ovBoard.go .fy{animation:v2Fly .5s .1s cubic-bezier(.2,.8,.3,1) both}#stBoard #ovBoard.go .net{animation:v2Shake .3s .6s both}',
+      '#stBoard #ovBoard.go .gl{animation:v2Glove .35s .3s cubic-bezier(.2,1.4,.4,1) both}#stBoard #ovBoard.go .sh{animation:v2Shot .35s .05s ease-in both}#stBoard #ovBoard.go .fp{animation:v2Flip .45s .2s both}',
+      '@media (prefers-reduced-motion:reduce){#stBoard #ovBoard.go *,#stBoard #ovBoard.go .cb{animation:none!important}}'
+    ].join('');
     document.head.appendChild(node);
   }
 
@@ -125,14 +166,15 @@
     // Nothing but zeros (0.00 – 0.00, no shot yet): the possession share is the headline instead.
     const flat = +c.a === 0 && +c.b === 0 && !any && count(poss.a) + count(poss.b) > 0;
     const A = flat ? String(poss.a).replace('%', '') : c.a, B = flat ? String(poss.b).replace('%', '') : c.b, what = flat ? '점유율' : c.main;
-    const mini = (p, s) => any ? '슈팅 ' + esc(s) : !flat && count(p) ? '점유 ' + esc(p) : '';
+    const sot = find('유효 슛'), v2on = V2();
+    const mini = (p, s, o, col) => any ? '슈팅 ' + esc(s) + (v2on ? shotDots(count(s), count(o), col) : '') : !flat && count(p) ? '점유 ' + esc(p) : '';
     const fa = flat ? '' : flash('a', c.a), fb = flat ? '' : flash('b', c.b);
     // The chat column is narrow: a long club name keeps its first word ("레이턴 오리엔트" → "레이턴").
     const names = String(c.top || '').split(' / ').map(n => { n = n.trim(); const w = n.split(' ')[0]; return n.length > 6 && w.length >= 2 ? w : n; });
     return '<div class="cb duo" style="--c1:' + c1 + ';--c2:' + c2 + '">' +
-      '<div class="sd">' + crest(t.lu, names[0], c1) + '<span>' + esc(names[0] || '') + '<small>' + mini(poss.a, shots.a) + '</small></span></div>' +
+      '<div class="sd">' + crest(t.lu, names[0], c1) + '<span>' + esc(names[0] || '') + '<small>' + mini(poss.a, shots.a, sot.a, c1) + '</small></span></div>' +
       '<div class="md"><span class="chip">' + esc(d.min || '') + ' · ' + esc(what || '') + '</span><div class="nm"><span' + (fa ? ' class="fl"' : '') + '>' + esc(A) + fa + '</span><i>–</i><span' + (fb ? ' class="fl"' : '') + '>' + esc(B) + fb + '</span></div></div>' +
-      '<div class="sd r">' + crest(t.lt, names[1], c2) + '<span>' + esc(names[1] || '') + '<small>' + mini(poss.b, shots.b) + '</small></span></div>' +
+      '<div class="sd r">' + crest(t.lt, names[1], c2) + '<span>' + esc(names[1] || '') + '<small>' + mini(poss.b, shots.b, sot.b, c2) + '</small></span></div>' +
       (poss.p >= 0 ? '<div class="ps"><i style="width:' + (+poss.p) + '%;background:' + c1 + '"></i><i style="flex:1;background:' + c2 + '"></i></div>' : '') + '</div>';
   }
   // A figure that went up since the last look glows for 3 s with its step (▲0.31). Kept per side of the stat card.
@@ -192,6 +234,89 @@
     return '<div class="sk">' + b.map(v => { const h = Math.round(Math.min(100, Math.abs(v)) * .22);
       return h < 1 ? '<i class="z"></i>' : '<i class="' + (v > 0 ? 'a' : 'b') + '"><u style="height:' + h + 'px"></u></i>'; }).join('') + '</div>';
   }
+  // board-web-v2 (jacob 12-22 '더더 발전시켜바' + '미니 애니메이션같은것도'): in the stage window (look w1) every card gets one
+  // hero picture of its own (flow graph behind the card, a big rank, a big face and rating, condition rings, a goal or a save
+  // scene) in a taller frame with a team-colour rim, and the frame itself turns gold or red at a big moment. Small one-shot
+  // motions run only while the box has the class 'go' (0.95 s after a new card comes up; see refresh). Looks: mod-chatboard style().
+  function V2() { return ST && look() === 'w1'; }
+  function shotDots(n, on, col) {
+    if (!(n > 0 && n <= 12)) return '';
+    let h = ''; for (let j = 0; j < n; j++) h += '<i' + (j < on ? ' style="background:' + col + ';border-color:' + col + '"' : '') + '></i>';
+    return '<em class="sdt">' + h + '</em>';
+  }
+  function ringHtml(n, text, name, col) {
+    n = Math.max(0, Math.min(100, n || 0));
+    return '<div class="rn"><i style="--v:' + n + ';--rc:' + col + '"><b>' + esc(text) + '</b></i>' + (name ? '<span>' + esc(name) + '</span>' : '') + '</div>';
+  }
+  const NET = '<svg class="net" width="62" height="46" viewBox="0 0 62 46"><path d="M3 44V4h56v40" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M3 14h56M3 24h56M3 34h56M13 4v40M23 4v40M33 4v40M43 4v40M53 4v40" stroke="rgba(255,255,255,.3)" stroke-width="1"/></svg>';
+  const BALL = '<svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="#fff" stroke="#111" stroke-width="1.2"/><path d="M10 5l4 3-1.5 5h-5L6 8z" fill="#111"/></svg>';
+  const GLOVE = '<svg width="30" height="34" viewBox="0 0 40 46"><rect x="6" y="16" width="26" height="24" rx="8" fill="#7ee2a0"/><rect x="6" y="4" width="6" height="18" rx="3" fill="#7ee2a0"/><rect x="13" y="1" width="6" height="20" rx="3" fill="#7ee2a0"/><rect x="20" y="2" width="6" height="19" rx="3" fill="#7ee2a0"/><rect x="27" y="6" width="6" height="16" rx="3" fill="#7ee2a0"/><rect x="10" y="38" width="18" height="7" rx="2" fill="#3fae6b"/></svg>';
+  function areaBg(bars, c1, c2) {
+    const b = (bars || []).filter(v => Number.isFinite(+v)).slice(-18).map(v => Math.max(-100, Math.min(100, +v)));
+    if (b.length < 4) return '';
+    const W = 600, H = 80, x = i => (i * W / (b.length - 1)).toFixed(1), y = v => (H / 2 - v / 100 * (H / 2 - 4)).toFixed(1);
+    const path = f => 'M0 ' + H / 2 + b.map((v, i) => ' L' + x(i) + ' ' + y(f(v))).join('') + ' L' + W + ' ' + H / 2 + ' Z';
+    return '<svg class="ag" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none"><path d="' + path(v => Math.max(0, v)) + '" fill="' + c1 + '"/><path d="' + path(v => Math.min(0, v)) + '" fill="' + c2 + '"/>' +
+      '<line x1="0" y1="' + H / 2 + '" x2="' + W + '" y2="' + H / 2 + '" stroke="rgba(255,255,255,.28)"/><circle cx="' + (W - 5) + '" cy="' + y(b[b.length - 1]) + '" r="4" fill="#f6b73c"/></svg>';
+  }
+  function twinBars(stats, c1, c2) {
+    const rows = (stats || []).map(s => { const m = /^([\d.]+)\s*[–-]\s*([\d.]+)$/.exec(String(s.v || '')), one = /^(\d{1,3})%$/.exec(String(s.v || ''));
+      const a = m ? +m[1] : one ? +one[1] : NaN, b = m ? +m[2] : one ? 100 - one[1] : NaN;
+      return Number.isFinite(a) && Number.isFinite(b) && a + b > 0 ? { k: s.k, a: m ? m[1] : a + '%', b: m ? m[2] : b + '%', p: Math.round(100 * a / (a + b)) } : null; }).filter(Boolean).slice(0, 2);
+    if (!rows.length) return '';
+    return '<div class="tw">' + rows.map(r => '<div><b>' + esc(r.a) + '</b><u style="background:' + c2 + '"><i class="v2g" style="width:' + r.p + '%;background:' + c1 + '"></i></u><b>' + esc(r.b) + '</b><span>' + esc(r.k) + '</span></div>').join('') + '</div>';
+  }
+  function v2(c, d, o) {
+    const key = c.key || c.k, c1 = c.urgent ? '#c0392b' : o.c1, c2 = c.urgent ? '#c0392b' : hex(c.c2, c1), stats = c.stats || [];
+    let hero = '', right = o.side, bg = '', under = o.pp || '<small>' + esc(o.under) + '</small>';
+    const pct = v => parseInt(v, 10) || 0, low = n => n <= 62 ? '#ff5a5f' : n <= 70 ? '#ff9d4d' : '#f6b73c';
+    if (c.k === 'star') {
+      const hi = stats.find(v => v.hi), rest = stats.filter(v => !v.hi).slice(0, 3);
+      hero = '<div class="fc xl">' + (/^\/img\/face\/\d+$/.test(c.face || '') ? '<i style="background-image:url(' + c.face + ')"></i>' : esc(String(c.main || '?').slice(0, 1))) + '</div>';
+      right = (rest.length ? '<div class="kp">' + rest.map(v => '<div><b>' + esc(v.v) + '</b><span>' + esc(v.k) + '</span></div>').join('') + '</div>' : '') +
+        (hi ? '<div class="bn"><small>' + esc(hi.k) + '</small><b class="rl"><i>' + esc(hi.v) + '</i></b></div>' : '');
+    } else if (c.k === 'rank') {
+      const m = /(\d+)위/.exec(String(c.main || ''));
+      if (m) hero = '<div class="bn rk"><b class="rl"><i>' + m[1] + '</i></b><small>위</small></div>';
+    } else if (c.bars && (c.k === 'flow' || c.k === 'half' || c.k === 'race')) {
+      bg = areaBg(c.bars, c1, hex(c.c2, '#7d3535')); if (bg) right = c.a && c.b ? '' : right;
+    } else if (key === 'tired' && c.rows && c.rows.length) {
+      right = '<div class="rns">' + c.rows.slice(0, 3).map(r => ringHtml(pct(r.b), String(pct(r.b)), r.k, low(pct(r.b)))).join('') + '</div>';
+    } else if (c.cond && c.cond.length) {
+      right = '<div class="rns">' + c.cond.slice(0, 3).map(r => ringHtml(pct(r.b), String(pct(r.b)), r.k, pct(r.b) >= 85 ? '#3ddc84' : '#f6b73c')).join('') + '</div>';
+    } else if (key === 'def') {
+      hero = '<div class="sc sv">' + NET + '<span class="gl">' + GLOVE + '</span><span class="sh">' + BALL + '</span></div>';
+    } else if (c.k === 'other' && c.major) {
+      hero = '<div class="sc">' + NET + '<span class="fy">' + BALL + '</span></div>';
+    } else if (c.k === 'card') {
+      hero = '<div class="sc yw"><i class="fp"></i></div>';
+    } else if (key === 'half1') {
+      const m = /(\d+)\s*–\s*(\d+)/.exec(String(c.main || '')), tw = twinBars(stats, c1 === c2 ? '#4f8cff' : c1, hex(c.c2, '#7d3535') === c1 ? '#8a94a6' : hex(c.c2, '#8a94a6'));
+      if (m) hero = '<div class="bn sc2"><b>' + m[1] + '</b><small>–</small><b>' + m[2] + '</b></div>';
+      if (tw) right = tw;
+    } else if (key === 'late') {
+      const m = /남은\s*(\d+)분/.exec(String(c.main || '')), left = m ? +m[1] : 0;
+      hero = ringHtml(m ? Math.round(100 * (90 - left) / 90) : 100, m ? left + '분' : '+', '', '#ff5a5f').replace('class="rn"', 'class="rn ck"');
+    }
+    // Generic hero fields, so a new card needs no new drawing code (all optional, all checked; a bad value draws nothing):
+    //   big {v, u}  one large figure at the left      ring {p 0-100, t}  one ring at the left      scene 'goal'|'save'|'card'|'red'|'post'
+    //   tw [{k, a, b}]  up to three two-sided bars     zones {v:[numbers], on}  small columns (goal-time blocks)     pips {n, on}  progress boxes
+    const fin = v => Number.isFinite(+v);
+    if (!hero && c.big && c.big.v != null && String(c.big.v).length <= 6) hero = '<div class="bn rk"><b class="rl"><i>' + esc(c.big.v) + '</i></b>' + (c.big.u ? '<small>' + esc(String(c.big.u).slice(0, 6)) + '</small>' : '') + '</div>';
+    if (!hero && c.ring && fin(c.ring.p)) hero = ringHtml(+c.ring.p, String(c.ring.t == null ? Math.round(c.ring.p) : c.ring.t).slice(0, 5), '', hex(c.ring.c, '#f6b73c')).replace('class="rn"', 'class="rn ck"');
+    if (!hero && c.scene) hero = c.scene === 'goal' ? '<div class="sc">' + NET + '<span class="fy">' + BALL + '</span></div>' : c.scene === 'save' ? '<div class="sc sv">' + NET + '<span class="gl">' + GLOVE + '</span><span class="sh">' + BALL + '</span></div>' :
+      c.scene === 'post' ? '<div class="sc po">' + NET + '<span class="pb">' + BALL + '</span></div>' : c.scene === 'card' || c.scene === 'red' ? '<div class="sc yw' + (c.scene === 'red' ? ' rd' : '') + '"><i class="fp"></i></div>' : '';
+    if (Array.isArray(c.tw)) { const tw = twinBars(c.tw.filter(r => r && fin(r.a) && fin(r.b)).map(r => ({ k: r.k, v: r.a + '–' + r.b })), c1, hex(c.c2, '#8a94a6') === c1 ? '#8a94a6' : hex(c.c2, '#8a94a6')); if (tw) right = tw; }
+    if (c.zones && Array.isArray(c.zones.v) && c.zones.v.length >= 3 && c.zones.v.length <= 9 && c.zones.v.every(fin)) {
+      const mx = Math.max.apply(null, c.zones.v.map(Number).concat([1]));
+      right = '<div class="zn">' + c.zones.v.map((v, i) => '<i' + (i === c.zones.on ? ' class="on"' : '') + '><u class="v2h" style="height:' + Math.round(4 + 34 * Math.max(0, +v) / mx) + 'px"></u></i>').join('') + '</div>';
+    }
+    if (c.pips && c.pips.n >= 2 && c.pips.n <= 12 && c.pips.on >= 0 && c.pips.on <= c.pips.n) { let h = ''; for (let j = 0; j < c.pips.n; j++) h += '<i' + (j < c.pips.on ? ' class="on"' : '') + '></i>'; under = '<small>' + esc(o.under) + '</small><div class="pp">' + h + '</div>'; }
+    const frame = c.urgent ? ' red' : c.major ? ' gold' : '';
+    return '<div class="cb v2 k-' + esc(String(key).replace(/[^a-z0-9]/gi, '')) + frame + (bg ? ' gr' : '') + '" style="--c1:' + c1 + ';--c2:' + c2 + '">' + bg +
+      '<span class="tb' + (c.urgent ? ' ur' : '') + '">' + esc(d.min || '') + ' · ' + esc(c.tag || '정보') + o.turn[0] + '</span>' + hero +
+      '<div class="tx"><b>' + esc(o.head) + '</b>' + under + '</div>' + right + o.turn[1] + '</div>';
+  }
   function cardHtml(c, d) {
     const turn = turnHtml(d, c);
     if (c.k === 'duo' && c.a && c.b) return duoHtml(c, d).replace(/<\/div>$/, turn[1] + '</div>');
@@ -218,6 +343,7 @@
     if (!side) side = (c.rows || []).length ? '<div class="rw">' + c.rows.slice(0, 3).map(r => '<div' + (r.on ? ' class="on"' : '') + '><span>' + esc([r.a, r.k].filter(Boolean).join(' ')) + '</span><span>' + esc(r.b) + '</span></div>').join('') + '</div>' : '';
     const face = c.k === 'star' ? '<div class="fc">' + (/^\/img\/face\/\d+$/.test(c.face || '') ? '<i style="background-image:url(' + c.face + ')"></i>' : esc(String(c.main || '?').slice(0, 1))) + '</div>' : '';
     const big = c.k === 'note' || c.major || c.urgent;
+    if (V2()) return v2(c, d, { head: head, under: c.k === 'rank' && side.indexOf('class="ld"') >= 0 ? top : under, pp: pp, side: side, turn: turn, c1: c1, big: big });
     return '<div class="cb' + (big ? ' big' : '') + (c.urgent ? ' ur' : '') + '" style="--c1:' + (c.urgent ? '#c0392b' : c1) + '">' + face +
       '<div class="tx"><span class="chip' + (c.urgent ? ' ur' : '') + '">' + esc(d.min || '') + ' · ' + esc(c.tag || '정보') + '</span>' + turn[0] +
       '<b>' + esc(head) + '</b>' + (pp || '<small>' + esc(c.k === 'rank' && side.indexOf('class="ld"') >= 0 ? top : under) + '</small>') + '</div>' + side + turn[1] + '</div>';
@@ -335,9 +461,13 @@
       if (!top) { if (box) { box.remove(); box = null; shown = ''; } }
       else {
         if (!box || box.parentNode !== host.parentNode) { if (box) box.remove(); box = document.createElement('div'); box.id = 'ovBoard'; shown = ''; host.parentNode.insertBefore(box, host); }
-        const tc = lk + (card ? ' brd' : '') + (say && joined && card ? ' cap' : '');
+        // board-web-v2: a new card plays its small motions once: 'go' stays 0.95 s and the markup is held that long, so a value
+        // that ticks meanwhile does not start them again. 'yagobi.stage.anim' = 'off' (settings) keeps every card still.
+        const cid = card ? (card.key || card.k) + '|' + (card.tag || '') : '';
+        if (cid !== goId) { goId = cid; goTill = cid && get('yagobi.stage.anim') !== 'off' ? now + 950 : 0; shown = ''; }
+        const going = now < goTill, tc = lk + (card ? ' brd' : '') + (say && joined && card ? ' cap' : '') + (going ? ' go' : '');
         if (box.className !== tc) box.className = tc;
-        if (top !== shown) box.innerHTML = shown = top;
+        if (top !== shown && (!going || !shown)) box.innerHTML = shown = top;
       }
       if (Y.mods.ovstage) Y.mods.ovstage.fit();
       timer = setTimeout(refresh, 1000);

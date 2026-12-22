@@ -14,7 +14,7 @@
   // The board's cards are built for 600 and their two team names meet the middle figures under 420 (board thread, 12-22).
   const LIM = { board: [420, 960], cap: [320, 960], scorer: [300, 820] }, ZMIN = 0.7, ZMAX = 1.6, EDGE = 14;
   // piece → [x share of the width, y share of the height, anchor: c = its centre sits at x, l = its left edge]
-  const DEF = { board: [0.42, 0.006, 'c'], cap: [0.5, 0.71, 'c'], scorer: [0.008, 0.068, 'l'] };
+  const DEF = { board: [0.42, 0.006, 'c'], cap: [0.5, 0.71, 'c'], scorer: [0.008, 0.092, 'l'] };
   const IDS = { board: 'stBoard', cap: 'ovCapS', scorer: 'ovScorer' };
   let root, send, mid = '', alt = false, drag = null, shape = '', hot = '', vis = '', beat = 0, queued = 0, loading = false;
 

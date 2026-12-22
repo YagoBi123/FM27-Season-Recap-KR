@@ -40,6 +40,11 @@ for (const tree of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   // st-ht-v1 + st-font-v1: top pieces drop under FM's bar on its half-time / full-time screen; the stage links its own font file
   assert.ok(st.includes("if (ht && !(drag && drag.k === k) && y < 0.058 * H) y = 0.058 * H;"));
   assert.ok(rd('live/mod-infm.js').includes("localStorage.setItem('yagobi.stage.want', now + ht)"));
+  // board-web-v2: hero pictures + one-shot motions in the stage (look w1), a switch to keep cards still, generic hero fields
+  assert.ok(cb.includes("function V2() { return ST && look() === 'w1'; }")); assert.ok(cb.includes("if (V2()) return v2(c, d, {"));
+  assert.ok(cb.includes("goTill = cid && get('yagobi.stage.anim') !== 'off' ? now + 950 : 0")); assert.ok(cb.includes("if (top !== shown && (!going || !shown)) box.innerHTML = shown = top;"));
+  for (const f of ['c.big', 'c.ring', 'c.scene', 'c.tw', 'c.zones', 'c.pips']) assert.ok(cb.includes(f), f);
+  assert.ok(cb.includes('@media (prefers-reduced-motion:reduce){#stBoard #ovBoard.go *')); assert.ok(st.includes("scorer: [0.008, 0.092, 'l']"));
   // pieces + messages
   for (const id of ['stBoard','ovCapS','ovScorer']) assert.ok(st.includes('id="'+id+'"'),id);
   for (const m of ["'ov:shape:'","'ov:hot:'","'ov:hide'","'ov:show:800x600'"]) assert.ok(st.includes(m),m);
