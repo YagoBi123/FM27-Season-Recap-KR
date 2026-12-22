@@ -1725,3 +1725,7 @@ body.v6 .v6st .v6st-go{color:#2a1c00!important;background:#f2b134!important;bord
 /* home-fix4 (jacob PC 12-22 17:10): 최근 전적은 늦게 와요 → 칸은 그대로 두고 빈 줄만 숨김 (값이 와도 표가 안 움직임) · 가판대는 세 칸 윗줄에서 늘 한 줄로 */
 #view-now .ltable.fmt .fb.none{visibility:hidden}
 @media (min-width:1751px){#view-now .ha642 .ha-ks .ks-b{grid-template-columns:minmax(0,1fr)!important}}
+
+/* rc-fold-v1: 팀 기록 아래쪽 긴 묶음 접기 */
+body.v6 #view-records>.rc-fold{margin-top:14px}
+body.v6 #view-records>.rc-fold>:nth-child(2){margin-top:0!important}

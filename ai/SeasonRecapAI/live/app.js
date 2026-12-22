@@ -4152,6 +4152,7 @@
       slot.innerHTML = '<button type="button" class="linkbtn">상황별 성적표로 이동 ↓</button>';
       slot.firstChild.onclick = function () {
         var heading = v.querySelector('[data-rc-situ]'); if (!heading) return;
+        var fd = heading.closest('.rc-fold'); if (fd) fd.open = true;
         heading.focus({ preventScroll: true }); heading.scrollIntoView({ block: 'center' });
       };
     }
@@ -4201,6 +4202,13 @@
     }
     else html += '<div class="sec-title">우리 팀 선수 기록<small>선수를 누르면 상세 정보</small></div>' + leadersHtml(d.squad || [])
       + '<p class="note">다른 팀 선수까지 포함한 리그 전체 순위는 <b>분석실 → 리그 TOP</b>에서 볼 수 있어요.</p>';
+    // rc-fold-v1: this season's numbers stay open, the long archives fold (the choice is kept with the 이적시장 folds)
+    var rcF = {}, rcCut = html.length; try { rcF = JSON.parse(localStorage.getItem('yagobi.mk.fold') || '{}') || {}; } catch (e) { }
+    function rcFold(id, t, sum) {
+      if (!v6On() || html.length === rcCut) return;
+      html = html.slice(0, rcCut) + '<details class="mk-fold rc-fold" data-mkf="' + id + '"' + (rcF[id] === 1 ? ' open' : '') + '><summary class="mk-sh"><span>' + t + '</span><em>' + esc(sum) + '</em><i class="mk-fi"></i></summary>' + html.slice(rcCut) + '</details>';
+      rcCut = html.length;
+    }
     if (d.club && state.view === 'records') html += modPiece('numline', 'card', [d]);   // numline-v1
     html += monthTimeline(d);
     // Awards
@@ -4213,6 +4221,7 @@
         var id = ids[a.winner];
         return '<div class="award"' + (id != null || ids.hasOwnProperty(a.winner) ? ' data-pid="' + esc(a.winner) + '"' : '') + '><span class="trophy">' + esc(a.icon || '🏅') + '</span><div><b>' + esc(a.name) + '</b><span>' + esc(a.winner || '') + (a.detail ? ' · ' + esc(a.detail) : '') + '</span></div>' + (id != null ? faceHtml(id, a.winner) : '') + '</div>';
       }).join('') + '</div>' : '<p class="empty">경기가 쌓이면 팀 내 시상이 나와요.</p>') + '</div></div>';
+    rcFold('rc-aw', '상 · 등번호 · 월별 MVP', '공식 수상 ' + aw.length + '건 · 팀 내 시상 ' + club.length + '건');
     var extra = (v6On() ? safeCard(function () { return jinxCard(d, jump); }) /* club6-v1: 징크스 · 명경기 · 상황별 성적표 moved here from 신문 */ : safeCard(function () { return rivalDiaryCard(d); })) + safeCard(function () { return seasonsCard(d); }) + safeCard(function () { return crowdCard(d); });
 
     //   시즌 비교 → 홈 관중 → 상대 전적, so both end near the same line (balanceCols may still move a card across)
@@ -4221,8 +4230,15 @@
     else if (extra) html += '<div class="cols v5cols">' + extra + '</div>';
     html += h2hH + modPiece('tale', 'chase', [d]);   // tale-v1
     if (v6On() && html) html += modPiece('desk8', 'passport', [d]) + modPiece('desk9', 'away', [d]);   // desk9-v1 ⑳: 원정 부진 진단서 under the passport   // desk8-v1 ⑪: 원정 티켓 여권 (야고비 경기 기록의 원정 경기)
+    rcFold('rc-jx', '징크스 · 명경기 · 원정 기록', '상황별 성적표 · 시즌 비교 · 상대 전적');
     v.innerHTML = html || '<div class="card"><p class="empty">경기 기록이 쌓이면 나와요.</p></div>';
     if (jump) jump.bind(v.querySelector('[data-rc-jump]'));
+    if (!v.__rcf) { v.__rcf = 1; v.addEventListener('toggle', function (e) {
+      var t = e.target; if (!t || !t.classList || !t.classList.contains('rc-fold') || !t.isConnected) return;
+      var F = {}; try { F = JSON.parse(localStorage.getItem('yagobi.mk.fold') || '{}') || {}; } catch (er) { }
+      F[t.getAttribute('data-mkf')] = t.open ? 1 : 0; try { localStorage.setItem('yagobi.mk.fold', JSON.stringify(F)); } catch (er) { }
+      if (t.open) balanceSoon(60);
+    }, true); }
   }
 
   // ── Stats room (Opta-style): our players and the league's leaders ──
@@ -15241,10 +15257,11 @@
       var row = function (a) { return '<div class="dk-row">' + '<span class="dk-tag ' + a.lv + '">' + esc(a.tag) + '</span><div class="dk-main">' + dkWho(a.p, esc(fm642(a.p.pos) || '') + ' · ' + (a.p.age || '?') + '세 · ' + esc(a.text)) + '</div></div>'; };
       var cs = A.filter(function (a) { return a.kind === 'contract'; }), ag = A.filter(function (a) { return a.kind === 'age'; });
       var dcH = safeCard(function () { return decisionsCard(d); }), tlH = '<div class="card"><h3>📅 계약 만료 타임라인<small>주황 1년 이내 · 빨강 6개월 이내</small></h3>' + (ctTimeline(d) || '<p class="empty">계약 정보를 읽지 못했어요.</p>') + '</div>';
-      html += dcH ? '<div class="cols" style="margin-bottom:14px"><div class="stack">' + dcH + '</div><div class="stack">' + tlH + '</div></div>' : '<div style="margin-bottom:14px">' + tlH + '</div>';
-      var csH = '<div class="card"><h3>📝 계약 만료 임박<small>2년 안에 끝나는 주전 · 로테이션 · 급한 순</small></h3>' + (cs.length ? cs.map(row).join('') : '<p class="empty">2년 안에 계약이 끝나는 주요 선수가 없어요.</p>') + '</div>';
+      if (!dcH || !v6On()) html += dcH ? '<div class="cols" style="margin-bottom:14px"><div class="stack">' + dcH + '</div><div class="stack">' + tlH + '</div></div>' : '<div style="margin-bottom:14px">' + tlH + '</div>';
+      var CWx = cwarnOf(d), csN = dcH ? cs.filter(function (a) { return !contractClass(a.p.contract, d.gameDate) && !CWx[a.p.name]; }) : cs;   // ct-once-v1: 위 '계약 결정' 카드에 있는 선수는 되풀이하지 않는다
+      var csH = '<div class="card"><h3>📝 ' + (dcH ? '그다음에 끝나는 계약' : '계약 만료 임박') + '<small>' + (dcH ? '위에 없는' : '2년 안에 끝나는') + ' 주전 · 로테이션 · 급한 순</small></h3>' + (csN.length ? csN.map(row).join('') : '<p class="empty">' + (dcH ? '1~2년 남은 주요 선수는 없어요. 급한 선수는 모두 위에 있어요.' : '2년 안에 계약이 끝나는 주요 선수가 없어요.') + '</p>') + '</div>';
       // sq-rooms-v1: under 6 세대교체 and 나이 분포도 live once, in 🩺 뎁스 · 나이 (the age card has its own 세대교체 체크)
-      if (v6On()) html += '<div class="cols"><div class="stack">' + csH + '</div><div class="stack">' + safeCard(function () { return dkCalendar(d); }) + '</div></div>';
+      if (v6On()) html += '<div class="cols"><div class="stack">' + (dcH || '') + csH + '</div><div class="stack">' + (dcH ? tlH : '') + safeCard(function () { return dkCalendar(d); }) + '</div></div>';
       else html += '<div class="cols"><div class="stack">' + csH + safeCard(function () { return dkCalendar(d); }) + '</div>'
         + '<div class="stack"><div class="card"><h3>👴 세대교체<small>31세 이상 주전과 후계자</small></h3>' + (ag.length ? ag.map(row).join('') : '<p class="empty">31세 이상 주전이 없어요. 아직 걱정할 때가 아니에요.</p>') + '</div>' + safeCard(ageCard) + '</div></div>';
       html = '<div class="contract642">' + html + '</div>';

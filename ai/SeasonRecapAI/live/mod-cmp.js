@@ -55,6 +55,7 @@
     + '.cmp-none{padding:6px 10px;border-radius:8px;background:var(--soft);font-size:12.5px;margin-bottom:6px}'
     + '.cmp-more{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:10px}.cmp-more h4{margin:0 0 4px;font-size:13px;color:var(--c)}.cmp-more ul{margin:0;padding-left:16px;font-size:12.5px;line-height:1.6}.cmp-more li.m{color:var(--uic1_15_1,#ff8a8f)}'
     + '.cmp-empty{padding:26px;text-align:center;color:var(--muted)}.cmp-empty b{display:block;font-size:15px;color:var(--text);margin-bottom:6px}'
+    + '.cmp-pairs{margin-top:14px}.cmp-pairs>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(max(300px,30%),1fr));gap:10px}.cmp-pairs button{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:4px 12px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font:inherit;cursor:pointer;text-align:left}.cmp-pairs button:hover,.cmp-pairs button:focus-visible{border-color:var(--acc)}.cmp-pairs em{grid-column:1/-1;font-style:normal;font-size:12px;font-weight:700;color:var(--acc)}.cmp-pairs span{min-width:0}.cmp-pairs span:last-child{text-align:right}.cmp-pairs b{display:block;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cmp-pairs small{font-size:12px;color:var(--muted)}.cmp-pairs i{font-style:normal;font-size:12px;color:var(--muted)}'
     + '@media (max-width:1250px){.cmp-g3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cmp-g3>.cmp-money{grid-column:1/-1}.cmp-mg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 24px}.cmp-g2{grid-template-columns:minmax(0,1fr)}}'
     + '@media (max-width:900px){.cmp-g3{grid-template-columns:minmax(0,1fr)}.cmp-mg{grid-template-columns:minmax(0,1fr)}.cmp-hero.n2{grid-template-columns:minmax(0,1fr)}.cmp-vs{display:none}.cmp-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}';
   function css() { if (document.getElementById('cmp-css')) return; var s = document.createElement('style'); s.id = 'cmp-css'; s.textContent = CSS; document.head.appendChild(s); }
@@ -231,12 +232,31 @@
     return '<svg class="cmp-radar" viewBox="-30 0 360 262">' + grid + polys + lab + '</svg>';
   }
 
+  // cmp-pairs-v1: 아직 안 골랐을 때, 우리 팀에서 같은 자리를 다투는 두 사람을 바로 견줄 수 있게
+  function pairs(M, H, picks) {
+    var esc = H.esc, by = {}, me = picks[0], out = [];
+    (M.mine || []).forEach(function (p) { var g = p.groups && p.groups[0]; if (g && p.minutes > 0) (by[g] = by[g] || []).push(p); });
+    Object.keys(by).forEach(function (g) {
+      var L = by[g].sort(function (a, b) { return b.minutes - a.minutes; });
+      if (me) { if (me.groups && me.groups[0] === g) L.filter(function (p) { return p.key !== me.key; }).slice(0, 4).forEach(function (p) { out.push({ g: g, a: me, b: p, gap: 0 }); }); }
+      else if (L.length > 1) { var i = L.length > 2 && (g === 'CB' || g === 'FB' || g === 'W' || g === 'CM') ? 1 : 0; out.push({ g: g, a: L[i], b: L[i + 1], gap: (L[i].minutes - L[i + 1].minutes) / L[i].minutes }); }   // 두 명이 뛰는 자리는 2번째와 3번째가 다툰다
+    });
+    out = out.filter(function (o) { return o.a && o.b; }).sort(function (x, y) { return x.gap - y.gap; }).slice(0, 6);
+    if (!out.length) return '';
+    var one = function (p) { return '<span><b>' + esc(H.lastName(p.name)) + '</b><small>' + H.num(p.minutes || 0) + '분' + (p.rating ? ' · 평점 ' + H.num(p.rating, 2) : '') + '</small></span>'; };
+    return '<div class="card cmp-pairs"><h3>바로 비교해 볼 만한 두 사람<small>우리 팀 같은 자리 · 출전 시간이 비슷한 순</small></h3><div>' + out.map(function (o) {
+      return '<button type="button" data-cmppair="' + esc(o.a.key + '|' + o.b.key) + '"><em>' + esc((H.SC_GKO || {})[o.g] || o.g) + '</em>' + one(o.a) + '<i>vs</i>' + one(o.b) + '</button>'; }).join('') + '</div></div>';
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-cmppair]'), d = Y.state.data; if (!b || !d) return;
+    setPicks(d, { state: Y.state }, b.getAttribute('data-cmppair').split('|')); Y.renderScout();
+  });
   function tab(d, M, H) {
     css();
     var esc = H.esc, picks = picksOf(d, M, H), n = picks.length, slots = H.scSlots(d);
     var head = '<div class="cmp-top"><h3>⚖️ 선수 비교 ' + n + '/4</h3>' + picks.map(function (p, j) { return '<span class="cmp-pick" style="border-color:' + COLS[j] + '">' + esc(H.lastName(p.name)) + '<button type="button" data-cmpdel="' + esc(p.key) + '" aria-label="빼기" title="비교에서 빼기">✕</button></span>'; }).join('')
       + '<div class="cmp-find"><input type="search" data-cmpq placeholder="' + (n < 4 ? '🔎 이름으로 선수 더하기 · 우리 팀 · 영입 명단 · 스카우트 · 🌍' : '비교 4/4 · 교체할 선수를 찾아보세요') + '" autocomplete="off"><div class="cmp-res" hidden></div></div></div>';
-    if (n < 2) return head + '<div class="card cmp-empty"><b>' + (n ? '한 명 더 골라 주세요' : '비교할 선수를 2명 이상 골라 주세요') + '</b>위 검색칸에 이름을 치거나, 선수단 · 스카우팅 · 찾기에서 선수 옆 <b style="display:inline">⚖️</b> 버튼을 누르면 여기로 담겨요.<br>우리 선수끼리, 다른 팀 선수끼리, 섞어서 모두 돼요.</div>';
+    if (n < 2) return head + '<div class="card cmp-empty"><b>' + (n ? '한 명 더 골라 주세요' : '비교할 선수를 2명 이상 골라 주세요') + '</b>위 검색칸에 이름을 치거나, 선수단 · 스카우팅 · 찾기에서 선수 옆 <b style="display:inline">⚖️</b> 버튼을 누르면 여기로 담겨요.<br>우리 선수끼리, 다른 팀 선수끼리, 섞어서 모두 돼요.</div>' + pairs(M, H, picks);
     var cats = categories(picks), GK = cats === CATG, axes = GK ? AXG : AX;
     var info = picks.map(function (p) { var s = slotOf(H, slots, p), grp = s ? s.group : p.groups[0] || 'CM', ev = H.scEval(d, M, p, grp, null, 'now'), evF = H.scEval(d, M, p, grp, null, 'future'); return { p: p, s: s, grp: grp, ev: ev, evF: evF }; });
     var cs = function (j) { return ' style="--c:' + COLS[j] + '"'; };
