@@ -4502,6 +4502,11 @@
   function monthCard(d) {
     var [m, prev] = d.months || [], p = m && monthMvp(m);
     if (!p) return '';
+    // month-stale-v1 (review7 12-22 '10월 평점 1위가 4월에도?'): the plugin's month book only starts a month on a day 야고비 saw, and skips the
+    //   running month until someone has played in it. A month more than one back from the game date, or one whose count ran on
+    //   past the next month (야고비 off for a while), is not 'this month's best' any more: no card rather than an old label.
+    try { var gd = String(d.gameDate || '').slice(0, 7), mi = function (s) { var t = /^(\d{4})-(\d{2})/.exec(String(s || '')); return t ? +t[1] * 12 + +t[2] : null; }, a0 = mi(m.month), g0 = mi(gd), t0 = mi(m.to);
+      if (a0 != null && ((g0 != null && g0 - a0 > 1) || (t0 != null && t0 - a0 > 1))) return ''; } catch (e) { }
     var label = esc(monthLabel(m)), note = partialNote(m), name = cleanName(p.name);
     function row(x, tag, v) {
       var n = esc(cleanName(x.name));
