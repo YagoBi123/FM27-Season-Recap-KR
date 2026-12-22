@@ -16,7 +16,7 @@
   var IDX = 'yagobi.bk.idx', SEA = 'yagobi.bk.sea';
   // localStorage counts characters; Chromium allows 5 Mi of them (10 MB of UTF-16) per origin. Keep a little air.
   var QUOTA = 5242880 - 24000;
-  var KEEP = { season: 3, first: 1, manual: 3, undo: 2 };
+  var KEEP = { season: 3, first: 1, manual: 3, undo: 2, update: 2 };
   var TOTAL_KB = 120 * 1024;   // all snapshots together (IndexedDB); the oldest of other saves go first
   var B = { db: null, wait: [], fail: false, busy: false };
 
@@ -215,7 +215,7 @@
     return { items:items, recordKeys:recordKeys, mdet:mdet, n:keys.length, kb:Math.max(1, Math.round(ch / 512)) };
   }
   function idx() { var a = jget(IDX, []); return Array.isArray(a) ? a : []; }
-  function fileName(m) { var t = new Date(m.at); return (m.season ? String(m.season).replace(/[\/\\]/g, '-') + '_' : '') + ({ season: '시즌시작', first: '처음', manual: '직접', undo: '되살리기직전' }[m.kind] || m.kind) + '_' + t.getFullYear() + ('0' + (t.getMonth() + 1)).slice(-2) + ('0' + t.getDate()).slice(-2) + '-' + ('0' + t.getHours()).slice(-2) + ('0' + t.getMinutes()).slice(-2); }
+  function fileName(m) { var t = new Date(m.at); return (m.season ? String(m.season).replace(/[\/\\]/g, '-') + '_' : '') + ({ season: '시즌시작', first: '처음', manual: '직접', undo: '되살리기직전', update: '업데이트전' }[m.kind] || m.kind) + '_' + t.getFullYear() + ('0' + (t.getMonth() + 1)).slice(-2) + ('0' + t.getDate()).slice(-2) + '-' + ('0' + t.getHours()).slice(-2) + ('0' + t.getMinutes()).slice(-2); }
   function fileData(m, rec) { return { app: 'Yagobi', version: 1, kind: 'save', career: m.career, club: m.club, season: m.season, label: m.label, saved: new Date(m.at).toISOString(), items: rec.items, recordKeys: rec.recordKeys, mdet: rec.mdet, toon4: rec.toon4, toon4Digest: rec.toon4Digest }; }
   function hostOk() { return !!(window.chrome && window.chrome.webview && window.__yagobiShell); }
   function toDisk(m, rec) {
@@ -230,7 +230,7 @@
     keep.slice().sort(function (a, b) { return b.at - a.at; }).forEach(function (m) { tot += m.kb; if (tot > TOTAL_KB && m.kind !== 'undo') drop.push(m.id); });
     return drop;
   }
-  // kind: first | season | manual | undo
+  // kind: first | season | manual | undo | update (rec-up-v1: taken by app.js when a new version is first seen)
   async function snap(d, kind, label, cb, old) {
     cb = cb || function () { };
     var w = who(d); if (!w.id) return cb(null);
@@ -461,7 +461,7 @@
   }
 
   // ── the 💾 window's section ──
-  var KIND = { season: ['🗓️', '새 시즌'], first: ['🌱', '처음'], manual: ['✋', '직접'], undo: ['↩️', '되살리기 직전'] };
+  var KIND = { season: ['🗓️', '새 시즌'], first: ['🌱', '처음'], manual: ['✋', '직접'], undo: ['↩️', '되살리기 직전'], update: ['⬆️', '업데이트 전'] };
   function when(at) { var t = new Date(at); return t.getFullYear() + '.' + ('0' + (t.getMonth() + 1)).slice(-2) + '.' + ('0' + t.getDate()).slice(-2) + ' ' + ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2); }
   function kbText(kb) { return kb >= 1024 ? (kb / 1024).toFixed(1) + ' MB' : kb + ' KB'; }
   function row(m) {
@@ -477,7 +477,7 @@
     var groups = {}, order = []; list.forEach(function (m) { if (!groups[m.career]) { groups[m.career] = []; order.push(m.career); } groups[m.career].push(m); });
     order.sort(function (a, b) { return (b === cur) - (a === cur); });
     var seen = jget(SEA, {}), size = {}; ST.sjKeys().forEach(function (k) { order.forEach(function (c) { var g = groups[c][0]; if (mine(k, { c: g.club !== c ? c : '', club: g.club })) size[c] = (size[c] || 0) + k.length + (get(k) || '').length; }); });
-    var h = '<div class="bka-head"><b>⏱ 세이브별 자동 백업</b><span>새 시즌이 시작될 때마다 저절로 저장돼요' + (hostOk() ? ' · FM 세이브 폴더 옆 <code>야고비 백업</code>에도 파일로 남아요' : '') + '.</span>'
+    var h = '<div class="bka-head"><b>⏱ 세이브별 자동 백업</b><span>새 시즌이 시작될 때와 야고비 업데이트 전에 저절로 저장돼요' + (hostOk() ? ' · FM 세이브 폴더 옆 <code>야고비 백업</code>에도 파일로 남아요' : '') + '.</span>'
       + '<div class="bka-acts"><button type="button" class="diag-go" data-bk="now"' + (cur ? '' : ' disabled') + '>💾 지금 백업</button>' + (hostOk() ? '<button type="button" class="diag-go ghost" data-bk="folder">📂 백업 폴더</button>' : '') + '</div></div>';
     if (!order.length) h += '<p class="bka-empty">' + (B.fail ? '이 PC에서는 자동 백업을 쓸 수 없어요 (브라우저 저장소가 막혀 있어요). 아래 백업 파일 저장을 써 주세요.' : '아직 자동 백업이 없어요. 세이브를 불러오면 첫 백업이 만들어져요.') + '</p>';
     order.forEach(function (c) {

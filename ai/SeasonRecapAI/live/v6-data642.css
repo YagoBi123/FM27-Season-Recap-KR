@@ -239,3 +239,8 @@ body.v6 #view-leaders .d-rank tbody td.d-missing{color:var(--sub);font-size:.86e
 .d642 .d-kings .d-item b{min-width:0;max-width:70%;text-align:right;overflow-wrap:anywhere}
 .d642 .d-sample .d-name{white-space:normal;overflow-wrap:anywhere}
 @media(max-width:1040px){.d642 .d-museum{grid-template-columns:minmax(0,1fr)}}
+.d642 .d-health{display:flex;align-items:center;gap:.5em 1.4em;flex-wrap:wrap;background:#11161f;border:1px solid var(--edge);border-radius:5px;padding:.5em .75em}
+.d642 .d-health>div{display:grid;gap:.1em;flex:1 1 12em}
+.d642 .d-health small{color:var(--sub);font-size:.86em}
+.d642 .d-health meter{width:100%;max-width:11em;height:.55em}
+.d642 .d-health>button{margin-left:auto;background:var(--ye);color:#231a05;border-color:var(--ye);font-weight:700;white-space:nowrap}

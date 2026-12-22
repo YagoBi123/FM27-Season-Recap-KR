@@ -272,6 +272,33 @@
       label(source)+go('trophy@legend','레전드관'),'d-sample d-kings'):'';
     return eleven || records ? '<div class="d-grid d-museum">'+eleven+records+'</div>' : '';
   }
+  // rec-up-v1: 기록 상태 — how far the records go, the last backup and the storage, in one line (was spread over 연감, 도구, 정보).
+  let used642=null;
+  function stored(){
+    if(used642 && Date.now()-used642.at<60000)return used642.pct;
+    let n=0;
+    try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);n+=k.length+(localStorage.getItem(k)||'').length}}catch(_){return null}
+    used642={at:Date.now(),pct:Math.min(100,Math.round(n*100/5242880))};
+    return used642.pct;
+  }
+  function health(d,rows,snapshots){
+    let games=[],filed=0,last=null;
+    try{games=list(Y.seasonGames(d)).filter(g=>g&&g.date&&!Y.isFriendlyComp(g.comp))}catch(_){}
+    try{filed=Y.mcSeason(d).filter(r=>!r.live && r.done!==false).length}catch(_){}
+    try{
+      const id=String(d.career||d.club||'');
+      last=list(Y.loadJson('yagobi.bk.idx',[])).filter(m=>m && m.at && m.kind!=='undo' && (m.career===id || !d.career && m.club===d.club)).sort((a,b)=>b.at-a.at)[0]||null;
+    }catch(_){}
+    const first=games.map(g=>String(g.date).slice(0,10)).sort()[0];
+    const old=rows.filter(r=>!r.live && !snapshots.some(x=>x.season===r.season && (x.club||d.club)===(r.club||d.club))).length;
+    const days=last?Math.max(0,Math.floor((Date.now()-last.at)/864e5)):null, pct=stored();
+    const cell=(t,v,sub)=>`<div><small>${e(t)}</small><b>${e(v)}</b>${sub?'<small>'+e(sub)+'</small>':''}</div>`;
+    return `<div class="d-health"><strong>기록 상태</strong>`+
+      cell('모은 범위',games.length?`${d.season} 공식 ${games.length}경기 · 상세 ${Math.min(filed,games.length)}경기`:'아직 모은 경기가 없어요',[first?first.slice(5).replace('-','.')+'부터':'',old?`앞선 ${old}시즌은 FM 기록만`:''].filter(Boolean).join(' · '))+
+      cell('마지막 백업',last?(days?days+'일 전':'오늘'):'아직 없음',last?({season:'자동 · 새 시즌',first:'자동 · 처음',update:'자동 · 업데이트 전',manual:'직접'}[last.kind]||''):'세이브를 불러오면 첫 백업이 만들어져요')+
+      (pct==null?'':`<div><small>저장 공간</small><b>${pct}% 사용</b><meter min="0" max="100" high="85" value="${pct}"></meter></div>`)+
+      `<button type="button" data-bkopen>백업 열기 ›</button></div>`;
+  }
   function lobby(d,q){
     const career=d.career||d.club||'', snapshots=['rvsnaps','reviews'].flatMap(k=>list(Y.loadJson('yagobi.'+k+'.'+career,[]))).filter(x=>x.id && (x.d||x.html));
     const rows=[{season:d.season,club:d.club,division:d.division,position:Y.preLeague(d)?'개막 전':d.status?.position?d.status.position+'위':'—',outcome:d.seasonComplete?'종료':'진행 중',live:true},
@@ -302,7 +329,7 @@
         return `<button type="button" class="d-item" data-mcsel="${e(id)}" title="${e(date)} 경기 분석">${row}</button>`;
       }).join('')||hint('첫 경기 대기'),
       label('현재 구단')+go('diary','다이어리'),'d-recent');
-    return ctrl+'<div class="d-grid archive">'+hero+resume+year+hall+recent+'</div>'+museum(d,q);
+    return ctrl+health(d,rows,snapshots)+'<div class="d-grid archive">'+hero+resume+year+hall+recent+'</div>'+museum(d,q);
   }
   function render(view,d){
     const root=document.getElementById('view-'+view), q=state(d);
@@ -347,9 +374,10 @@
       root.addEventListener('compositionend',ev=>{root._d642Ime=null;if(root.contains(ev.target))root.oninput(ev)});
     }
     root.onclick=ev=>{
-      const b=ev.target.closest('[data-deck],[data-more],[data-dsort],[data-dpage],[data-pick],[data-book],[data-archive]');
+      const b=ev.target.closest('[data-deck],[data-more],[data-dsort],[data-dpage],[data-pick],[data-book],[data-archive],[data-bkopen]');
       if(!b)return;
       const a=b.dataset;
+      if(a.bkopen!=null)return document.getElementById('backupBtn')?.click();
       if(a.book)return Y.reviewOpen(a.ch||'home',a.book);
       if(a.archive!=null)return Y.loadMod('lobby',()=>{
         if(Y.state.view!==view)return;
