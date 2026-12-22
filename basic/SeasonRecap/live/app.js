@@ -2960,6 +2960,24 @@
       seen.add(p); return true;
     });
   }
+  // sq-wall-v1 (jacob 12-22 20:41 KST 'ㄱㄱ 더 다듬어' on the squad mockup): the whole squad as faces by line, most minutes first. Rating, games, goals,
+  // assists, minutes and the one status that matters on each card; a click opens the player.
+  var SQ_WALL = [['골키퍼', /^GK$/], ['수비수', /^(CB|FB|SW|WB|D)$/], ['미드필더', /^(DM|CM|AM|M)$/], ['공격수', /./]];
+  function sqWall(players) {
+    var left = players.slice(), mx = players.reduce(function (m, p) { return Math.max(m, +p.minutes || 0); }, 1), ST = { 부상: 'r', 거부: 'r', 불만: 'r', 요청: 'o', 임대: 'b', 합류: 'b' };
+    var best = players.filter(function (p) { return p.rating > 0 && p.minutes >= mx * 0.4; }).sort(function (a, b) { return b.rating - a.rating; })[0];
+    return '<div class="sqw">' + SQ_WALL.map(function (g) {
+      var L = left.filter(function (p) { return g[1].test(p.group || ''); }); left = left.filter(function (p) { return L.indexOf(p) < 0; }); if (!L.length) return '';
+      L.sort(function (a, b) { return (+b.minutes || 0) - (+a.minutes || 0); });
+      return '<section class="sqw-g" style="--n:' + L.length + '"><h3>' + g[0] + '<small>' + L.length + '명</small></h3><div>' + L.map(function (p) {
+        var s = p.sts && p.sts[0], n = cleanName(p.name), rt = p.apps && p.rating > 0 ? p.rating : null;
+        return '<button type="button" class="sqw-c' + (p === best ? ' top' : '') + (p.injured ? ' inj' : '') + '" data-pid="' + esc(p.name) + '"' + pdIdAttr(p.id) + ' title="' + esc(n + ' · ' + (fm642(p.poss || p.pos) || '') + (s ? '\n' + p.sts.map(function (x) { return x[2]; }).join('\n') : '')) + '">'
+          + '<i class="sqw-n">' + (p.number || '') + '</i><span class="sqw-f">' + faceHtml(p.id, p.name, 'sqw-i', 'me') + '</span>' + (rt ? '<em class="' + (rt >= 7.3 ? 'a' : rt >= 7 ? 'g' : rt >= 6.7 ? 'o' : 'r') + '">' + num(rt, 1) + '</em>' : '')
+          + (s ? '<s class="' + (ST[s[0]] || 'b') + '">' + esc(s[0]) + '</s>' : '')
+          + '<span class="sqw-t"><b>' + esc(lastName(n)) + '</b><small><span>' + (p.apps || 0) + '경기</span>' + (p.goals ? '<span>⚽' + p.goals + '</span>' : '') + (p.assists ? '<span>👟' + p.assists + '</span>' : '') + '</small><u><i style="width:' + Math.round((+p.minutes || 0) / mx * 100) + '%"></i></u></span></button>';
+      }).join('') + '</div></section>';
+    }).join('') + '<p class="sqw-k">아래 줄은 출전 시간 · 금색 테두리는 우리 팀 평점 1위 · 최근 8경기 평점표는 <button type="button" class="linkish" data-nav="squad@list">선수 탭</button>에 있어요</p></div>';
+  }
   function sqLocker(d, room) {
     return '<section class="card sq-locker"><h3>라커룸 · 자리별 사기</h3>' + modPiece('mood', 'positions', [d, room])
       + '<details class="lr-more" data-lr-panel="map"><summary>분위기 지도</summary><div></div></details>'
@@ -3050,7 +3068,7 @@
       if (state.view !== 'squad' || state.mode !== 'live') { (state.dirty || (state.dirty = {})).squad = true; return; }
       if (sqT === 'now') {
         var r3m = window.YG && window.YG.mods && window.YG.mods.rot3, r3 = r3m ? modPiece('rot3', 'card', [d]) : '', r3s = (r3.match(/rt3-say">([\s\S]*?)<\/p>/) || [])[1] || '';
-        sqH = head + '<div class="sq-urg">' + needLine(d) + '</div>' + modPiece('yu5', 'grid', [d])   // yu5-form-v1
+        sqH = head + safeCard(function () { return sqWall(players); }) + '<div class="sq-urg">' + needLine(d) + '</div>'
           + '<div class="sq-now2">' + modPiece('mood', 'care', [d, room]) + modPiece('insight', 'injuries', [d, mergedInjuries]) + '</div>'
           + (r3s ? '<button type="button" class="card sq-nx" data-nav="squad@mins"><b>⚽ 다음 경기</b><span>' + r3s.replace(/^🧑‍💼\s*/, '') + '</span><em>선발 계획 · 출전 시간 →</em></button>' : '')
           + (!matchOnNow() && players.some(p=>p.nation) ? '<details class="card sq-map"' + (q.mapOpen ? ' open' : '') + '><summary>국적 · 주발 지도</summary>' + (q.mapOpen ? modPiece('ideas3','footMap',[d]) : '') + '</details>' : '')
@@ -3059,6 +3077,7 @@
       } else if (sqT === 'list') {
         if (!ux) loadMod('sq642',()=>{if (YG.mods.sq642 && state.view==='squad' && state.sqTab==='list') renderSquad(state.data);});
         sqH = tools + '<div class="squad-wrap"><table class="squad"><thead>' + thead + '</thead><tbody>' + (rows || '<tr><td colspan="19" class="empty">조건에 맞는 선수가 없어요.</td></tr>') + '</tbody></table></div>'
+          + modPiece('yu5', 'grid', [d])   // yu5-form-v1 · sq-wall-v1: the eight-match ratings live with the list
           + safeCard(function () { return regCard(d); }) + modPiece('deep', 'squadFold', [d]) + modPiece('tale', 'arcs', [d]);
       } else if (sqT === 'grow') {
         sqH = modPiece('mgrcard', 'grow', [d], 'mgc-wait');

@@ -279,6 +279,7 @@ add('squad',function(root,d,K,Y){
   }
   if(mood.some(Boolean))side+=K.panel(heat?3:2,'사기 분포','',dist);   // mood-hide-v1: no morale read (e.g. Birmingham) → no empty box
   var minutes=K.panel(1,'출전 시간',rows?'시즌 누적 상위 '+top.length+'명':'',rows?head+rows:K.empty('아직 출전 시간이 없어요.'),'<button type="button" class="ghost" data-nav="squad@mins">전체 보기 →</button>');
+  if(root.querySelector('.sqw'))return side?{at:anchor,after:true,html:'<div class="g61-mright g61-wide">'+side+'</div>'}:undefined;   // sq-wall-v1: minutes are on every card
   return {at:anchor,after:true,html:side?K.grid('1.35fr 1fr',minutes+'<div class="g61-mright">'+side+'</div>'):'<div class="g61-solo">'+minutes+'</div>'};
 });
 add('player',function(root,d,K,Y){
