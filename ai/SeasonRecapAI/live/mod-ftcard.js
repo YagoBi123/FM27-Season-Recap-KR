@@ -62,10 +62,11 @@
   function star(records) {
     var who = pick(records, function (m) { return name(m.potm); }); if (!who) return null;
     var rating = pick(records, function (m) {
-      var r = name(m.potm) === who ? num(m.potmRating) : null;
-      if (r > 0 && r <= 10) return r;
+      // ft-one-rate-v1: the man's own line first, the same number the rating lists show
       var men = list(m.hMen).concat(list(m.aMen)).filter(function (p) { return p && name(p.name) === who; });
-      r = men.length === 1 ? num(men[0].rating) : null;
+      var r = men.length === 1 ? num(men[0].rating) : null;
+      if (r > 0 && r <= 10) return r;
+      r = name(m.potm) === who ? num(m.potmRating) : null;
       return r > 0 && r <= 10 ? r : null;
     });
     return rating ? { name: who, rating: rating.toFixed(1) } : null;

@@ -9615,7 +9615,9 @@
     // sub-rate-v1 (jacob 12-13 2면 전원 평점 '후보는 안나와?': 76′·84′ changes, nobody who came on listed): a man with no rating worked out
     //   from the season numbers (first game of the season, or FM gave none) takes the match centre's own rating; one who still has none
     //   but played (or came on, by the match centre) is kept apart in mr.extra, so lists of everyone who played show him with '–'
-    var ps = gm.ps.map(function (x) { var mm = men[x.n], mr0 = mm && +mm.rating; if (x.r || !(mr0 >= 3 && mr0 <= 10)) return x; var o = {}; for (var k in x) o[k] = x[k]; o.r = Math.round(mr0 * 100) / 100; return o; });
+    // ft-one-rate-v1 (jacob 12-22 경기 종료 창: 그림은 Doumbia 8.1, 잘한 선수는 8.5): FM's own rating of the match wins over the one
+    //   worked out from the season average (two decimals × games played, so it can be off by a few tenths)
+    var ps = gm.ps.map(function (x) { var mm = men[x.n], mr0 = mm && +mm.rating; if (!(mr0 >= 3 && mr0 <= 10)) return x; mr0 = Math.round(mr0 * 100) / 100; if (x.r === mr0) return x; var o = {}; for (var k in x) o[k] = x[k]; o.r = mr0; return o; });
     var onOf = function (mm) { var v = null; try { v = mcOnAt(mm); } catch (e) { } return v != null ? v : mm && mm.x && +mm.x.MatchTime > 0 ? +mm.x.MatchTime : null; };
     var sqPos = {}; (d.squad || []).forEach(function (p) { if (p && p.name) sqPos[cleanName(p.name)] = String(p.pos || '').split(/[ ,/]/)[0]; });
     try { Object.keys(menIx).forEach(function (n) { if (menIx[n] < 11 || ps.some(function (x) { return x.n === n; })) return; var mm = men[n], on = onOf(mm), r0 = +mm.rating, bp = ''; try { bp = mcBitPos(mm) || ''; } catch (e2) { } ps.push({ n: n, pos: posName(bp || sqPos[n] || '') || '', m: on != null ? Math.max(1, 90 - on) : null, g: +mm.goals || 0, a: +mm.assists || 0, r: r0 >= 3 && r0 <= 10 ? Math.round(r0 * 100) / 100 : 0 }); }); } catch (e) { }
@@ -14246,8 +14248,12 @@
     games.forEach(function (gm, i) {
       var key = club + '|' + gm.id;
       if (!V.mom[key]) {
-        var c = gm.ps.filter(function (x) { return x.r && x.m >= 30; }).sort(function (a, b) { return b.r - a.r; }).slice(0, 3).map(function (x) { return { n: x.n, id: x.id, pos: x.pos, r: x.r, g: x.g, a: x.a, m: x.m, age: x.age, k: x.k }; });
-        if (c.length >= 2) { V.mom[key] = fvScore({ id: key, kind: 'mom', title: (gm.home ? '홈 ' : '원정 ') + 'vs ' + gm.opp + ' · ' + (gm.gf > gm.ga ? '승' : gm.gf < gm.ga ? '패' : '무') + ' ' + gm.gf + '-' + gm.ga, date: gm.date, sea: sea, club: club, c: c }); changed = true; }
+        // ft-one-rate-v1: FM's own match ratings first, a late sub who scored or set one up can stand, and FM's player of the match is always a candidate
+        var fr = {}, pn = ''; try { var rcV = mcStore(d).list.filter(function (r) { return r && String(r.date || '').slice(0, 10) === String(gm.date || '').slice(0, 10); })[0];
+          if (rcV && String(rcV.hs) + String(rcV.as) === (gm.home === false ? String(gm.ga) + String(gm.gf) : String(gm.gf) + String(gm.ga))) { var mhV = rcV.mineHome != null ? !!rcV.mineHome : rcV.home === d.club; ((mhV ? rcV.hMen : rcV.aMen) || []).forEach(function (m) { var r0 = m && +m.rating; if (m && m.name && r0 >= 3 && r0 <= 10) fr[cleanName(m.name)] = Math.round(r0 * 100) / 100; }); pn = cleanName(rcV.potm || ''); } } catch (eV) { }
+        var all = gm.ps.map(function (x) { return { n: x.n, id: x.id, pos: x.pos, r: fr[x.n] || x.r, g: x.g, a: x.a, m: x.m, age: x.age, k: x.k }; }).filter(function (x) { return x.r && (x.m >= 30 || x.g || x.a || x.n === pn); }).sort(function (a, b) { return b.r - a.r; });
+        var c = all.slice(0, 3), st = all.filter(function (x) { return x.n === pn; })[0]; if (st && c.indexOf(st) < 0) { c[c.length - 1] = st; c.sort(function (a, b) { return b.r - a.r; }); }
+        if (c.length >= 2) { V.mom[key] = fvScore({ id: key, kind: 'mom', title: (gm.home === false ? gm.opp + ' vs ' + club : club + ' vs ' + gm.opp) + ' · ' + (gm.gf > gm.ga ? '승' : gm.gf < gm.ga ? '패' : '무') + ' ' + gm.gf + '-' + gm.ga, date: gm.date, sea: sea, club: club, c: c }); changed = true; }
       }
       // A new poll after each match (the newest only).
       if (i === 0 && !V.poll[key] && P.games.length > 1) { V.poll[key] = fvPollFor(d, gm, V); V.poll[key].kind = 'poll'; V.poll[key].key = key; V.st.pv = (V.st.pv || 0) + 1; changed = true; }
