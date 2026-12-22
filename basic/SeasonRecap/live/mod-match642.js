@@ -415,7 +415,8 @@
     }).join('');
     const totalStats=stats?panel('팀 기록',note('우리 · 상대'),stats):'';
     const score=el('score',el('meta',b(m.comp)+note(m.when+' · '+(m.home?'홈':'원정'))+(r.fromLive && m.when===day(d.gameDate)?note('종료 직후 기록'):'')+(num(r.att)>0?note('관중 '+Number(r.att).toLocaleString()+'명'):''))+
-      el('vs',team(d,d.club)+result(m.gf,m.ga)+team(d,m.opp,m.logo))+
+      el('vs',m.home?team(d,d.club)+result(m.gf,m.ga)+team(d,m.opp,m.logo):   // away-order-v1: home side first, as FM and the FT popup
+        team(d,m.opp,m.logo)+(num(m.gf)==null||num(m.ga)==null?note('—'):b(+m.ga+' – '+ +m.gf,+m.gf>+m.ga?'mint':+m.gf<+m.ga?'red':'muted'))+team(d,d.club))+
       el('meta',(r.potm?b('최우수 선수','gold')+b(r.potm)+(num(r.potmRating)>0?note(show(r.potmRating,1)):''):'')+button('series',m.id,'시즌 흐름 ›')));
     const rating=m.players.filter(p=>num(p.rating)>0 && p.name).sort((a,c)=>c.rating-a.rating).map(p=>
       el('rating',face(d,p)+b(p.name)+bar(+p.rating*10,p.rating>=7?'mint':'blue')+b(show(p.rating,1),p.rating>=7?'mint':'blue'))).join('');
