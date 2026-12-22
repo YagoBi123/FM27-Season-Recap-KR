@@ -111,7 +111,7 @@ namespace SeasonReview {
             CollectFtSides(d, e.HomeGoals, e.AwayGoals, e.HomeReds, e.AwayReds);
             PickFtTop3(d.mineHome ? d.hMen : d.aMen, out var m1, out var m2, out var m3);
             e.MomName = !string.IsNullOrWhiteSpace(d.potm) ? ShortPerson(d.potm) : (m1 != null ? ShortPerson(m1.name) : "");
-            double? momR = d.potmRating ?? FindManRating(d.hMen, d.aMen, d.potm) ?? m1?.rating;
+            double? momR = FindManRating(d.hMen, d.aMen, d.potm) ?? d.potmRating ?? m1?.rating;   // ft-one-rate-v1: the man's own line first, the number the rating lists show
             e.MomVal = momR is double mr && mr > 0 ? mr.ToString("0.0", CultureInfo.InvariantCulture) : "";
             e.Top3.Clear(); AddRecapTop(e.Top3, 1, m1); AddRecapTop(e.Top3, 2, m2); AddRecapTop(e.Top3, 3, m3);
             e.AttLine = d.att is int att && att > 0 ? "관중 " + att.ToString("N0", CultureInfo.InvariantCulture) + "명" : "";
