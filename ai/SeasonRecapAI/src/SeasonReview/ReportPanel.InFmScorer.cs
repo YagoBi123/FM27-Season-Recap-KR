@@ -1462,6 +1462,22 @@ namespace SeasonReview
             }
         }
 
+        // sce2-fix1: the GOAL band (ReportPanel.InFmBand) still uses this helper after the scorer card dropped it.
+        private static string ScorerInitials(string raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return "";
+            string s = raw.Trim();
+            char c0 = char.ToUpperInvariant(s[0]);
+            if (c0 > 0x2E7F) return c0.ToString();
+            int sp = s.LastIndexOf(' ');
+            if (sp > 0 && sp < s.Length - 1)
+            {
+                char c1 = char.ToUpperInvariant(s[sp + 1]);
+                if (c1 <= 0x2E7F && char.IsLetter(c1)) return new string(new[] { c0, c1 });
+            }
+            return c0.ToString();
+        }
+
         private static void SetScorerDisplay(VisualElement el, bool show)
         {
             if (el == null) return;
