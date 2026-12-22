@@ -241,7 +241,7 @@
   const MAN = '<svg viewBox="0 0 29 29"><circle cx="14.5" cy="11.5" r="5.2" fill="#a98cc2"/><path d="M4 29c0-7 4.700-10.500 10.500-10.500S25 22 25 29z" fill="#a98cc2"/></svg>';
   function bootHtml(c, d, turn) {
     const top = Math.max.apply(null, c.boot.map(r => +r.v || 0).concat([1]));
-    return '<div class="cb bt"><div class="bh"><span>' + esc(c.tag) + turn[0] + '</span><small>' + esc([c.sub, c.boot.some(x => x && x.today > 0) ? '오늘 골 포함' : c.pre ? '경기 전 기준' : ''].filter(Boolean).join(' · ')) + '</small></div>' + c.boot.slice(0, 6).map(r =>
+    return '<div class="cb bt"><div class="bh"><span>' + esc(c.tag) + turn[0] + '</span><small>' + esc([c.sub, c.added ? '오늘 골 포함' : c.pre ? '경기 전 순위' : ''].filter(Boolean).join(' · ')) + '</small></div>' + c.boot.slice(0, 6).map(r =>
       '<div class="br' + (r.me ? ' me' : '') + (r.out ? ' out' : '') + (r.up > 0 && !r.out ? ' mv' : '') + '" style="--mv:' + (+r.up || 0) + '"><i>' + esc(r.rk) + '</i><div class="bf">' + MAN + (/^\/img\/p?face\/\d+$/.test(r.f || '') ? '<img src="' + r.f + '" alt="" onerror="this.remove()">' : '') + '</div>' +
       crest(r.logo, r.team, r.c) + '<span>' + esc(r.n) + '</span><u><i class="v2g" style="width:' + Math.round(100 * r.v / top) + '%"></i></u><b>' + odo(r.v, 'boot|' + r.n, r.today ? r.v - r.today : null) + '</b><small>' + (r.up > 0 ? '<em>▲</em> ' : '') + (r.gap > 0 ? r.gap + (c.unit || '골') + ' 차' : '선두') + '</small></div>').join('') + turn[1] + '</div>';
   }

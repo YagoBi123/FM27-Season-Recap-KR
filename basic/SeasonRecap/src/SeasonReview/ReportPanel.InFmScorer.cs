@@ -174,7 +174,14 @@ namespace SeasonReview
         private void TickInFmScorer()
         {
             var now = DateTime.UtcNow;
-            if (!_scorerOn) { _scorerHs = _scorerAs = -1; _scorerPendingGoal = false; if (_scorerObject != null || _scorerSteps != null || _scorerResume || _scorerOwnedTextures.Count > 0) HideInFmScorer("off"); return; }
+            if (!_scorerOn)
+            {
+                _scorerHs = _scorerAs = -1; _scorerPendingGoal = false;
+                if (_scorerObject != null || _scorerSteps != null || _scorerResume) DestroyScorerDocument("off");
+                if (_igOn && !_igBroken) WarmGoalFaces(now);
+                else if (_scorerOwnedTextures.Count > 0) ClearScorerFaces();
+                return;
+            }
             if (!_scorerRecovery.CanRun(Environment.TickCount64)) return;
             long t0 = Stopwatch.GetTimestamp();
             try
@@ -321,6 +328,34 @@ namespace SeasonReview
                     LogInFmScorerMinute(now);
                 }
                 catch (Exception) { }
+            }
+        }
+
+        // goal-face-v1 (jacob 12-22 photos: "CA", "VB", "AG" in the centre goal): with the scorer card drawn on the web this piece was
+        // off, and with it the only reader of the players' photos. The centre goal keeps them warm now: our whole squad and both
+        // crests are read once when the match appears, nothing during play.
+        private void WarmGoalFaces(DateTime now)
+        {
+            try
+            {
+                if (LiveMatch.CardNow is not { } card)
+                {
+                    if (_scorerOwnedTextures.Count > 0 && !Parked(KickPart.Goal)) ClearScorerFaces();
+                    _scorerHomeRaw = _scorerAwayRaw = null;
+                    return;
+                }
+                if (card.Home != _scorerHomeRaw || card.Away != _scorerAwayRaw) ResetScorerMatch(card.Home, card.Away);
+                if (now >= _scorerNextPreloadTry && _scorerPreloadTask == null && _scorerUploadQueue == null)
+                {
+                    _scorerNextPreloadTry = now.AddSeconds(2);
+                    TryStartScorerFacePreload(now, card.Home, card.Away, null);
+                }
+                PumpScorerFaceUploads();
+            }
+            catch (Exception e)
+            {
+                _scorerNextPreloadTry = now.AddSeconds(60);
+                try { Plugin.L.LogWarning("[goal-face] " + e.GetBaseException().Message); } catch (Exception) { }
             }
         }
 
@@ -1287,7 +1322,7 @@ namespace SeasonReview
             if (string.IsNullOrEmpty(no)) no = FjPlain(m.Number);
             if (!ShowGoalMoment(m with { Who = who, Number = no, Minute = FjPlain(v.Minute.text) }, now))
                 return false;
-            _momentUntil = now.AddMilliseconds(1500);
+            _momentUntil = now.AddSeconds(GoalTotalNow());   // goal-lab-v1: as long as its own scene
             _momentOnScreen = true;
             _momentBodyReady = false;
             return true;

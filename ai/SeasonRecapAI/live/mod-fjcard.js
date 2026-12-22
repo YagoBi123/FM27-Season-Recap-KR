@@ -988,7 +988,11 @@
     if (season>=10 && STEPS.includes(season))
       add('시즌 '+season+'호 골',season===10?'이번 시즌 두 자릿수 득점':card.tiles[0].sub?.match(/^\d+경기 출전$/)?.[0]||'');
     if (ast && [10,15,20].includes(seasonA)) add('시즌 '+seasonA+'호 도움','오늘 '+a+'도움',true);
-    if (g===2) add('멀티골','오늘 2골'+time);
+    if (g===2) {
+      // Two in ten minutes or less is its own moment; a goal in added time is not compared with one after the break.
+      const two=/^(\d+)′ (\d+)′$/.exec(times||''), gap=two?two[2]-two[1]:0;
+      add('멀티골','오늘 2골'+time,false,gap>0 && gap<=10?gap+'분 만에 2골':'멀티골');
+    }
     lead(leaders.g,true,false); lead(leaders.a,true,true);
     if (car===1) add('구단 첫 골',team);
     // Only a short tag / side slot below this point, never a second centre show.

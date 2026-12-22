@@ -14,8 +14,7 @@ namespace SeasonReview
             public VisualElement FaceFrame, Ring, Photo, Badge, BadgeLogo;
             public Label Initials, BadgeLetter, Shirt;
             public VisualElement Moment;
-            public Label Word, Byline;
-            public Texture2D MomentPlate;
+            public GoalLab Lab;   // goal-lab-v1: the default look and every special goal
             public Texture2D WordTexture, BodyTexture, ScoreTexture, AgainstTexture;
             public Texture2D FaceShown, CrestShown, HomeShown, AwayShown;
             public string Player, FaceKey;
@@ -31,57 +30,15 @@ namespace SeasonReview
             {
                 ReleaseBandArtR3();
                 DropBandTexture(ref WordTexture);
-                DropBandTexture(ref MomentPlate);
+                Lab?.Release();
                 DropBandTexture(ref BodyTexture);
                 DropBandTexture(ref ScoreTexture);
                 DropBandTexture(ref AgainstTexture);
             }
         }
 
-        // SM2 is another face of the existing band. The drag header, close
+        // SM2 is another face of the existing band (goal-lab-v1). The drag header, close
         // button, saved position, lifetime checks and VAR owner stay in place.
-        private void MakeGoalMoment(GoalBandView v)
-        {
-            var box = v.Moment = BandBox(_igCard);
-            box.style.backgroundColor = new StyleColor(Pc(22, 22, 22));
-            if (_clip) box.style.overflow = _hidden;
-            SetScorerDisplay(box, false);
-            v.Word = BandLabel(box, Pc(242, 177, 52));
-            v.Byline = BandLabel(box, Pc(245, 244, 240));
-            Try(() => v.Word.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(FontStyle.BoldAndItalic));
-            // A small solid plate in the existing texture cache, baked once.
-            var bg = new BandBitmap(350, 75);
-            for (int y = 0; y < 75; y++)
-            {
-                int shift = y * 34 / 75;
-                bg.Run(y, 0, 350, 0x161616);
-                bg.Run(y, 0, 58 - shift, 0x28231b);
-                bg.Run(y, 326 - shift, 350, 0x28231b);
-                bg.Run(y, 0, Math.Max(0, 12 - shift), 0xf2b134);
-                bg.Run(y, Math.Min(350, 372 - shift), 350, 0xf2b134);
-                bg.Run(y, 64 - shift, 66 - shift, y < 24 ? 0xf2b134 : 0x65512c);
-                bg.Run(y, 318 - shift, 320 - shift, y > 50 ? 0xf2b134 : 0x65512c);
-            }
-            v.MomentPlate = bg.Bake(this);
-            if (v.MomentPlate != null) SetPicture(box, v.MomentPlate);
-        }
-
-        private void FitGoalMoment(float width, float height)
-        {
-            var v = _igBand;
-            if (v?.Moment == null || _igMode != IgMode.Moment) return;
-            float h = v.Folded ? Mathf.Min(PpPx(50f), height) : Mathf.Min(height, width * (150f / 700f));
-            BandRect(v.Moment, 0f, v.Folded ? 0f : (height - h) * .5f, width, h);
-            float units = 0;
-            foreach (char c in v.Word.text) units += c > 127 ? 1f : c == ' ' ? .35f : .69f;
-            float wordSize = Mathf.Min(h * .50f, width * .67f / Mathf.Max(1f, units));
-            BandRect(v.Word, width * .09f, h * .045f, width * .82f, v.Folded ? h * .9f : h * .64f);
-            v.Word.style.fontSize = wordSize;
-            SetScorerDisplay(v.Byline, !v.Folded);
-            BandRect(v.Byline, width * .14f, h * .68f, width * .72f, h * .24f);
-            v.Byline.style.fontSize = Mathf.Min(h * .145f, width * .028f);
-        }
-
         private long _smSerial = -1;
         private int _smHome = -1, _smAway = -1, _smOurBefore, _smTheirBefore;
         private FjData _smSource;
@@ -114,7 +71,9 @@ namespace SeasonReview
         // a verified title is waiting for the card. No retry in the animation tick.
         private bool ClaimedByGoalMoment()
         {
-            if (_igTheirs || _igBind != GoalBind.Names || !_igHasIncident || _igBandOwnGoal ||   // opp-goal rebase: moments are for our goals only
+            // goal-lab-v1: a name that lands on a GOAL! already up still turns it into the special one, in place.
+            bool late = _igBind == GoalBind.Refresh && _igMode == IgMode.Band && GoalLabOn && (DateTime.UtcNow - _igShownAt).TotalSeconds < 1.5;
+            if (_igTheirs || (_igBind != GoalBind.Names && !late) || !_igHasIncident || _igBandOwnGoal ||   // opp-goal rebase: moments are for our goals only
                
                 _igRawName == null || _goalVerdict is not { } verdict ||
                 verdict.Serial != GoalEffectSerial || verdict.Hs != _igHs || verdict.As != _igAs) return false;
@@ -133,6 +92,8 @@ namespace SeasonReview
             // sm2-fix1 (Fable 12-20): claim the centre only when the title will really show.
             // A label-only record, a folded/small card or a card that cannot come keeps GOAL!.
             if (pick == null || string.IsNullOrEmpty(pick.Word)) return false;
+            // goal-lab-v1: the special goal plays at once in this same box; it no longer waits for the scorer card.
+            if (_igBand?.Lab?.Ready == true && !_igBand.Folded) return ShowGoalMoment(pick, DateTime.UtcNow);
             if (_scorerOn && !_scorerBroken)
             {
                 if (_fjView == null || _fjView.Compact || ScorerFolded ||
@@ -152,26 +113,33 @@ namespace SeasonReview
         private bool ShowGoalMoment(FjMoment moment, DateTime now)
         {
             var v = _igBand;
-            if (!_igOn || _igBroken || _igSteps != null || v?.Moment == null || !v.Ready || v.Folded ||
+            if (_igMode == IgMode.Moment && v?.Lab?.Serial == LabGoalKey) return true;   // the card found it already playing
+            if (!_igOn || _igBroken || _igSteps != null || v?.Lab?.Ready != true || !v.Ready || v.Folded ||
                 _open || _igMode == IgMode.Var || _igMode == IgMode.BandPullback ||
                 string.IsNullOrEmpty(moment?.Word) || (!_scorerPreviewMode && GoalReplay)) return false;
-            if (!_scorerPreviewMode && _scorerOn && !_scorerBroken)
+            if (!_scorerPreviewMode && _scorerOn && !_scorerBroken && _scorerHs >= _igHs && _scorerAs >= _igAs)
             {
                 // A scorer poll may beat the band's 250 ms poll. Consume this
                 // released score once, so the next poll cannot revive GOAL.
                 _igHs = _scorerHs; _igAs = _scorerAs;
                 _igHomeRaw = _scorerHomeRaw; _igAwayRaw = _scorerAwayRaw;
             }
+            if (_igMode != IgMode.Band)
+            {
+                // No band ran for this goal: take the side and the names from the card that opened it.
+                SetGoalSide(LiveMatch.MatchNow?.mineHome ?? LiveMatch.CardNow?.MineHome ?? true, false);
+                _igHasIncident = !string.IsNullOrWhiteSpace(_scorerActiveName); _igBandOwnGoal = false;
+                _igRawName = _scorerActiveName; _igRawAssist = null;
+            }
             _igMode = IgMode.Moment;
             _igBind = GoalBind.None;
             _igShownAt = now;
-            v.Word.text = moment.Word;
-            string number = string.IsNullOrWhiteSpace(moment.Number) ? "" : "#" + moment.Number.TrimStart('#') + "  ";
             string minute = (moment.Minute ?? "").Trim().TrimEnd('′', '\'');
-            v.Byline.text = number + moment.Who + (minute.Length == 0 ? "" : "   ·   " + minute + "′");
-            FitGoalMoment(v.Width, v.Height);
-            SetScorerDisplay(_igBandClip, false);
-            SetScorerDisplay(v.Moment, true);
+            if (minute.Length > 0) SetGoalText(_igMinute, ref _igMinText, minute + "′");
+            string word = moment.Word.Trim();
+            StartGoalLab(LabKindOf(moment), word.EndsWith("!", StringComparison.Ordinal) ? word : word + "!", moment.GoalTimes);
+            BindGoalLab(moment);
+            RestoreOrdinaryBand();
             _igCard.style.opacity = new StyleFloat(1f);
             SetScorerDisplay(_igCard, true);
             return true;
@@ -182,11 +150,13 @@ namespace SeasonReview
             if (_igMode == IgMode.Moment) DismissInFmGoal();
         }
 
+        // Which face the card wears now: the data-lab one (default look, or any special goal) or the worn set's own band.
         private void RestoreOrdinaryBand()
         {
-            if (_igMode != IgMode.Moment || _igBand?.Moment == null) return;
-            SetScorerDisplay(_igBand.Moment, false);
-            SetScorerDisplay(_igBandClip, true);
+            if (_igBand == null) return;
+            bool lab = GoalLabOn;
+            SetScorerDisplay(_igBand.Moment, lab);
+            SetScorerDisplay(_igBandClip, !lab);
         }
 
         private static void DropBandTexture(ref Texture2D texture)
@@ -235,7 +205,8 @@ namespace SeasonReview
             var v = _igBand;
             if (v == null || _igBandMeta == null) return;
             v.Width = width; v.Height = height;
-            FitGoalMoment(width, height);
+            LayoutGoalLab();
+            if (GoalLabStock && v.Lab?.Ready == true) return;
             if (v.Styled) { LayoutR3Band(); return; }
             float x = width / IgBandBoxW, y = height / IgBandBoxH, u = Mathf.Min(x, y);
             float min = 11.5f / PpPanelScale();
@@ -365,9 +336,30 @@ namespace SeasonReview
             if (v.Styled && _igMode == IgMode.Band) BindR3Band();
         }
 
+        // Both clubs' crests, from whichever overlay already holds them.
+        private void GoalCrests(out Texture2D h, out Texture2D a)
+        {
+            bool scorer = _scorerHomeRaw == _igHomeRaw && _scorerAwayRaw == _igAwayRaw;
+            bool board = _ppHomeRaw == _igHomeRaw && _ppAwayRaw == _igAwayRaw &&
+                (_ppCrestDate ?? "") == (LiveMatch.MatchNow?.date ?? "");
+            h = scorer ? _scorerHomeLogo : null; a = scorer ? _scorerAwayLogo : null;
+            if (board) { h ??= _ppCrestTex[0]; a ??= _ppCrestTex[1]; }
+            // _scorerCrest always belongs to our club, including after a goal against us.
+            if (scorer) { if (_igHomeScored != _igTheirs) h ??= _scorerCrest; else a ??= _scorerCrest; }
+            if (_igTheirs && _bandCrestSession == OverlayMatchSerial)
+            {
+                if (_igHomeScored) h ??= _bandCrest; else a ??= _bandCrest;
+            }
+        }
+
         // Upload completion callback only, never called by the animation loop.
         private void RefreshBandArtwork()
         {
+            if (_igMode is IgMode.Band or IgMode.Moment && _igSteps == null && GoalLabOn)
+            {
+                try { BindGoalLab(_igMode == IgMode.Moment ? _smChoice : null); } catch (Exception) { }
+                return;
+            }
             if (_igMode != IgMode.Band || _igBind != GoalBind.None || _igSteps != null ||
                 _igBand == null || _igBand.Player != (_igHasIncident && !_igBandOwnGoal ? _igRawName : null)) return;
             try { UpdateBandPictures(_igBand, _igHomeScored); }
@@ -379,14 +371,7 @@ namespace SeasonReview
             bool scorer = _scorerHomeRaw == _igHomeRaw && _scorerAwayRaw == _igAwayRaw;
             bool board = _ppHomeRaw == _igHomeRaw && _ppAwayRaw == _igAwayRaw &&
                 (_ppCrestDate ?? "") == (LiveMatch.MatchNow?.date ?? "");
-            Texture2D h = scorer ? _scorerHomeLogo : null, a = scorer ? _scorerAwayLogo : null;
-            if (board) { h ??= _ppCrestTex[0]; a ??= _ppCrestTex[1]; }
-            // _scorerCrest always belongs to our club, including after a goal against us.
-            if (scorer) { if (home != _igTheirs) h ??= _scorerCrest; else a ??= _scorerCrest; }
-            if (_igTheirs && _bandCrestSession == OverlayMatchSerial)
-            {
-                if (home) h ??= _bandCrest; else a ??= _bandCrest;
-            }
+            GoalCrests(out var h, out var a);
             Texture2D badge = home ? h : a, face = null;
             if (v.Player != null)
             {
@@ -397,7 +382,7 @@ namespace SeasonReview
             BandImage(v.HomeLogo, null, ref v.HomeShown, h);
             BandImage(v.AwayLogo, null, ref v.AwayShown, a);
             if (!v.Styled) BandImage(v.BadgeLogo, v.BadgeLetter, ref v.CrestShown, badge);
-            BandImage(v.Photo, v.Initials, ref v.FaceShown, v.Player == null ? badge : face, face != null && v.Player != null);
+            BandImage(v.Photo, v.Initials, ref v.FaceShown, face ?? badge, face != null && v.Player != null);   // no photo → the crest, not two letters
         }
 
         private static void BandImage(VisualElement image, Label fallback, ref Texture2D shown, Texture2D next, bool face = false)
@@ -412,6 +397,7 @@ namespace SeasonReview
         {
             var v = _igBand;
             if (allowStyleChange && SelectR3Band(v)) return;
+            if (GoalLabStock && v.Lab?.Ready == true) { RestoreOrdinaryBand(); return; }   // goal-lab-v1 has its own art
             bool cancel = _igMode == IgMode.Var || _igMode == IgMode.BandPullback;
             bool changedSide = v.Against != _igTheirs;
             if (changedSide)

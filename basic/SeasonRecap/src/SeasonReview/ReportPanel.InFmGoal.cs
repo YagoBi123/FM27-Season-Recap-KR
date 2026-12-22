@@ -154,11 +154,13 @@ namespace SeasonReview
 
         private double GoalTotalNow()
         {
-            if (_igMode == IgMode.Moment) return 1.5;
+            if (_igMode == IgMode.Moment) return _igBand?.Lab?.Ready == true ? LabPre(_igBand.Lab.Kind) + 2.3 : 1.5;
             if (_igMode == IgMode.BandPullback) return IgBandPullback;
             if (_igMode == IgMode.Var) return IgVarTotal;
             // A paired goal has one centre beat. Standalone and opponent bands retain the chosen hold.
-            if (_igMode == IgMode.Band && !_igTheirs && _scorerOn && !_scorerBroken) return 2.5;
+            if (_igMode == IgMode.Band && !_igTheirs && ((_scorerOn && !_scorerBroken) || _scorerChat)) return 2.5;
+            // goal-lab-v1: a goal against is short and calm unless the user picked his own hold.
+            if (_igMode == IgMode.Band && _igTheirs && GoalLabOn && _igBandHold == IgBandDefault) return 2.2;
             return _igBandHold;
         }
 
@@ -732,11 +734,18 @@ namespace SeasonReview
             if (!initial && _igMode == IgMode.Moment)
             {
                 // A web-only card has no native scorer poll watching for a revised assist.
-                if (!_scorerPreviewMode && (!_scorerOn || _scorerBroken) &&
-                    LiveMatch.LastGoalNow(c.MineHome) is { } correction && correction.Count == ours &&
-                    (correction.OwnGoal || !SameScorer(correction.Scorer, _igRawName) ||
-                     !string.Equals(correction.Assist?.Trim() ?? "", _igRawAssist?.Trim() ?? "", StringComparison.OrdinalIgnoreCase)))
-                    ClearGoalMoment();
+                if (!_scorerPreviewMode && LiveMatch.LastGoalNow(c.MineHome) is { } correction && correction.Count == ours)
+                {
+                    bool other = correction.OwnGoal || !SameScorer(correction.Scorer, _igRawName);
+                    bool helper = !string.Equals(correction.Assist?.Trim() ?? "", _igRawAssist?.Trim() ?? "", StringComparison.OrdinalIgnoreCase);
+                    if (helper && !other && GoalLabOn && _smChoice?.AssistLead != true)
+                    {
+                        // goal-lab-v1: FM names the assister a moment later. Only his strip comes in.
+                        _igRawAssist = correction.Assist;
+                        BindGoalLab(_smChoice);
+                    }
+                    else if ((other || helper) && (!_scorerOn || _scorerBroken)) ClearGoalMoment();
+                }
                 return;
             }
             if (!initial && (_igMode != IgMode.Band || (now - _igShownAt).TotalSeconds >= GoalTotalNow()))
@@ -792,7 +801,7 @@ namespace SeasonReview
             _igTheirs = theirs;
             if (!theirs) return;
             var d = LiveMatch.MatchNow;
-            _igTheirColor = BoardColor(home ? d?.HomePrimary : d?.AwayPrimary,
+            _igTheirColor = BoardColor(home ? d?.hcol ?? d?.HomePrimary : d?.acol ?? d?.AwayPrimary,
                 BoardColor(home ? d?.HomeKit : d?.AwayKit, Pc(145, 166, 187)));
         }
 
@@ -858,6 +867,12 @@ namespace SeasonReview
                 _igCard.style.display = DisplayStyle.Flex;
                 if (_igTheirs) LogTheirGoal(now);
             }
+            if (GoalLabOn)
+            {
+                if (_igBand.Lab.Serial != LabGoalKey) StartGoalLab(_igTheirs ? LabKind.Against : LabKind.Goal, _igTheirs ? "실점" : "GOAL!", null);
+                BindGoalLab();
+                RestoreOrdinaryBand();
+            }
             _igBind = GoalBind.None;
             return true;
         }
@@ -918,7 +933,6 @@ namespace SeasonReview
 
         private void ShowInFmVar(DateTime now, int hs, int @as, string rawMin, string period, bool pull, bool theirs = false)
         {
-            RestoreOrdinaryBand();
             _smSerial = -1; _smSource = null; _smChoice = null;
             SetGoalSide((LiveMatch.MatchNow?.mineHome ?? LiveMatch.CardNow?.MineHome ?? true) != theirs, theirs);
             _igBind = GoalBind.None;
@@ -933,6 +947,12 @@ namespace SeasonReview
             SetGoalText(_igBandWho, ref _igBandWhoCache, "경기 기록 정정");
             SetGoalText(_igBandMeta, ref _igBandMetaCache, "");
             if (_igBand.Styled) BindR3Band();
+            else if (GoalLabOn && !pull)
+            {
+                StartGoalLab(LabKind.Cancel, "득점 취소", null);
+                BindGoalLab();
+            }
+            RestoreOrdinaryBand();
             if (pull) return;
             SetBandWidth(0f);
             _igCard.style.opacity = new StyleFloat(1f);
@@ -955,7 +975,11 @@ namespace SeasonReview
                 DismissInFmGoal();
                 return;
             }
-            if (_igMode == IgMode.Moment) return; // A single hard cut. Never run the stock wipe/fade.
+            if (_igMode == IgMode.Moment)
+            {
+                if (_igBand.Lab?.Ready == true) { _igShownFrames++; AnimateGoalLab((float)age, (float)total); }
+                return;
+            }
             if (_igBind != GoalBind.None)
             {
                 if (!AdvanceGoalBind(now)) return;
@@ -963,6 +987,7 @@ namespace SeasonReview
                 total = GoalTotalNow();
             }
             _igShownFrames++;
+            if (GoalLabOn) { AnimateGoalLab((float)age, (float)total); return; }
             if (_igBand.Styled)
             {
                 AnimateR3Band(age, total);
@@ -1003,10 +1028,10 @@ namespace SeasonReview
 
         private void DismissInFmGoal()
         {
-            RestoreOrdinaryBand();
             _igTheirs = false;
             _igBind = GoalBind.None;
             _igMode = IgMode.None;
+            RestoreOrdinaryBand();
             _igShownAt = DateTime.MinValue;
             _igHot = _igLmbWasDown = _igDismissAsk = false;
             _mvGoal.ClearHot();
@@ -1043,15 +1068,15 @@ namespace SeasonReview
             _igBuiltK = InFmTextK();
             _igBuilt720 = PpPanelScale() < 0.74f;
             string style = R3KickHold() ? "" : R3Style("goal");
-            float w = style.Length == 0 ? PpPx(IgBandBoxW) : BandR3Width(style) * R3Unit();
-            float h = style.Length == 0 ? PpPx(IgBandBoxH) : BandR3Height(style) * R3Unit();
+            float w = style.Length == 0 ? GoalBaseW() : BandR3Width(style) * R3Unit();
+            float h = style.Length == 0 ? GoalBaseH() : BandR3Height(style) * R3Unit();
             _igBandLastWipe = -1f;
             root.pickingMode = PickingMode.Ignore;
             yield return ("goal", "CreateDocument");
 
             var v = _igBand = new GoalBandView { Width = w, Height = h };
             if (style.Length != 0 && !R3KickHold()) R3Prime(style, false);
-            else { v.LegacyWordReady = true; v.WordTexture = BakeBandWord(); }
+            else if (!PieceStock("goal")) { v.LegacyWordReady = true; v.WordTexture = BakeBandWord(); }
             yield return ("goal", "BakeBand");
 
             var holder = _igHolder = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -1112,8 +1137,7 @@ namespace SeasonReview
                 v.R3 = CreateR3Band();
                 yield return ("goal", "BandDetails");
             }
-            MakeGoalMoment(v);
-            yield return ("goal", "MomentFace");
+            foreach (string part in MakeGoalLab(v)) yield return ("goal", part);
 
             if ((_moveOn || _uiThin) && !_moveBroken)
             {

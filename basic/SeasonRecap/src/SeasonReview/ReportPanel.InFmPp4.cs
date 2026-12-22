@@ -409,8 +409,8 @@ namespace SeasonReview
             public VisualElement Root, Ring;
             public Image Arc;
             public byte RingKey = 255;
-            public Label Name, No, Rating, Event;
-            public string Key, Player, NameCache, NoCache, RatingCache, EventCache;
+            public Label Name, No, Rating, Event, Caption;
+            public string CaptionCache, Key, Player, NameCache, NoCache, RatingCache, EventCache;
             public int Shirt = -1, LastCond;
             public P4Cue Cue;
             public string DrawnName;
@@ -745,7 +745,7 @@ namespace SeasonReview
                 tile.Root.style.justifyContent = Justify.Center;
                 P4Paint(tile.Root, Set51.Cell, P4Tone.Cell);
                 Round(tile.Root, 5 * u);
-                P4Text(tile.Root, i == 0 ? "오늘 1위" : i == 1 ? "2위" : "3위", 11.5f, i == 0 ? P4Amber : P4Muted, i == 0 ? P4Tone.Accent : P4Tone.Dim, true);
+                tile.Caption = P4Text(tile.Root, tile.CaptionCache = P4RankNames[i], 11.5f, i == 0 ? P4Amber : P4Muted, i == 0 ? P4Tone.Accent : P4Tone.Dim, true);
                 var data = P4Box(tile.Root, 17 * u, true);
                 tile.Name = BuildPp4Name(data, u);
                 P4Grow(tile.Name);
@@ -2290,11 +2290,24 @@ namespace SeasonReview
                 if (v.Rolling) TickPp4Counters(v, long.MaxValue);
                 v.PreviousCount = 0;
             }
-            P4Show(v.Pod, v.HasPod = best >= 0);
+            bool early = best >= 0 && !P4RatingsSay(d);
+            if (early) PickPp4Season(d);
+            P4Show(v.Pod, v.HasPod = best >= 0 && (!early || _p4Season[0].Index >= 0));
             for (int i = 0; i < 3; i++)
             {
-                int index = d.TopOrder[i];
                 var tile = v.Top[i];
+                SetPpText(tile.Caption, ref tile.CaptionCache, early ? _p4Season[i].Title ?? "" : P4RankNames[i]);
+                int index = early ? _p4Season[i].Index : d.TopOrder[i];
+                if (early)
+                {
+                    P4Show(tile.Root, index >= 0);
+                    if (index < 0) continue;
+                    var season = _ppBuf[index];
+                    season.Rating = -3; season.HasRating = false;   // neutral chip: the number is a season total, not a rating
+                    BindPp4Tile(tile, season, true, preparedName: d.ShortNames[index], preparedRating: _p4Season[i].Value);
+                    SetPpText(tile.Rating, ref tile.RatingCache, _p4Season[i].Value);
+                    continue;
+                }
                 P4Show(tile.Root, index >= 0);
                 if (index >= 0) BindPp4Tile(tile, _ppBuf[index], true, preparedName: d.ShortNames[index], preparedRating: d.Rating[index]);
             }
@@ -2348,6 +2361,46 @@ namespace SeasonReview
             }
         }
 
+        // pp-early-v1 (jacob 12-22 photo, 1': everyone on 6.7 and still "오늘 1위 Araki"): the day's ranking waits until the
+        // ratings part. Before that the same tiles show who usually scores and sets up for this eleven.
+        private static readonly string[] P4RankNames = { "오늘 1위", "2위", "3위" };
+        private readonly (int Index, string Title, string Value)[] _p4Season = new (int, string, string)[3];
+        private bool P4RatingsSay(PpData d)
+        {
+            if (P4Clock(d) >= 1800) return true;
+            int first = d.TopOrder[0], last = d.TopOrder[2] >= 0 ? d.TopOrder[2] : d.TopOrder[1];
+            if (first < 0 || (last >= 0 && Mathf.Abs(_ppBuf[first].Rating - _ppBuf[last].Rating) < .05f)) return false;
+            if (P4Clock(d) >= 600) return true;
+            return Whole(d.ViewHome ? d.Hs : d.As) > 0;   // an early goal or assist does tell them apart
+        }
+
+        // -1 when unknown. Added time and the second half are always past the early minutes.
+        private static int P4Clock(PpData d)
+        {
+            int at = LiveMatch.ClockSeconds(d.Detail.time);
+            return at < 0 || IsHalfTimePeriod(d.Detail.period) || IsFullTimePeriod(d.Detail.period) ? int.MaxValue : at;
+        }
+
+        private void PickPp4Season(PpData d)
+        {
+            for (int i = 0; i < 3; i++) _p4Season[i] = (-1, null, null);
+            int found = 0;
+            for (int kind = 0; kind < 3; kind++)
+            {
+                int top = -1, most = 0;
+                for (int i = 0; i < Math.Min(11, d.Total); i++)
+                {
+                    if (found > 0 && _p4Season[0].Index == i || found > 1 && _p4Season[1].Index == i) continue;
+                    if (LiveHub.SeasonByName(_ppBuf[i].Name) is not { } season) continue;
+                    int n = kind == 0 ? season.Goals : kind == 1 ? season.Assists : season.Goals + season.Assists;
+                    if (n > most) { most = n; top = i; }
+                }
+                if (top < 0) continue;
+                _p4Season[found++] = (top, kind == 0 ? "시즌 최다 골" : kind == 1 ? "최다 도움" : "골+도움",
+                    most.ToString(CultureInfo.InvariantCulture) + (kind == 0 ? "골" : kind == 1 ? "도움" : "개"));
+            }
+        }
+
         // pp-team-v1 (jacob 12-22 '레이턴 오리엔트 써있는거 밑에 점유율 슈팅 유효슈팅 xg'): our figure first, the leader bold.
         private static readonly string[] P4TeamNames = { "점유율", "슈팅", "유효", "xG" };
         private void BindPp4Team(Pp4View v, PpData d)
@@ -2361,6 +2414,8 @@ namespace SeasonReview
             if (show != v.HasTeam) P4Show(v.TeamBox, v.HasTeam = show);
             if (!show) return;
             bool late = P4Late(d, true) || P4Late(d, false);
+            // pp-early-v1: 4:96 after a minute says nothing, and 0.00 without a shot is not a figure yet.
+            bool young = P4Clock(d) < 300, noShots = d.TeamStats[1].Both && d.TeamStats[1].Home + d.TeamStats[1].Away <= 0;
             var strong = P4Stock ? P4Ink : _ppLook.Text;
             uint tone = PackPpColor32(strong);
             var club = _ppAppliedBandPal.Valid ? _ppAppliedBandPal.Left : P4Amber;
@@ -2368,12 +2423,12 @@ namespace SeasonReview
             for (int i = 0; i < v.Team.Length; i++)
             {
                 var s = d.TeamStats[i];
-                bool known = s.Both && (i == 0 || !late);
+                bool known = s.Both && (i == 0 ? !young : !late && (i != 3 || !noShots));
                 var seen = (s.Home, s.Away, known, tone);
                 if (v.TeamCache[i] != null && v.TeamSeen[i] == seen) continue;
                 v.TeamSeen[i] = seen;
                 string text = P4TeamNames[i] + " –";
-                float share = 0f;
+                float share = i == 0 && young ? .5f : 0f;
                 if (known)
                 {
                     double us = d.ViewHome ? s.Home : s.Away, them = d.ViewHome ? s.Away : s.Home;
