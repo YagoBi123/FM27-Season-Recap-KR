@@ -233,6 +233,16 @@
     return leaderStrip(d,boards,q,ci)+'<div class="d-league">'+rank+(pick?leaderDetail(pick,boards,ci):'')+'</div>';
   }
 
+  // rec-up-v1: club records this season has already beaten (from 기록 추격전 in mod-tale; nothing new is counted here)
+  let taleAsked=false;
+  function marks(d){
+    const t=Y.mods.tale?._;
+    if(!t?.chases){
+      if(!taleAsked){taleAsked=true;Y.loadMod('tale',()=>{if(Y.mods.tale?._?.chases && Y.state.view==='lobby' && Y.state.data)render('lobby',Y.state.data)})}
+      return [];
+    }
+    try{return list(t.chases(d)).filter(c=>(c.kind==='p'||c.kind==='t') && c.rec>0 && c.now>c.rec)}catch(_){return []}
+  }
   function museum(d,q){
     const club=q.club||d.club, db=Y.loadJson('yagobi.museum.'+(d.career||d.club||''),null);
     const prior=parseInt(d.season,10)-1;
@@ -251,6 +261,7 @@
         leaders.push([title,best.map(p=>p.n).join(' · ')+'　'+top[0][key]+unit]);
       }
     }
+    if(!q.year && club===d.club)for(const c of marks(d))leaders.push([c.t,(c.kind==='p'&&c.by?c.by+'　':'')+c.now+c.u,'이전 '+c.rec+c.u+(c.holder?' · '+c.holder:'')]);
     let source='클럽 박물관 · 결산한 시즌 기준';
     // A new local profile may have only the club's FM history, not a saved XI.
     if(!leaders.length && !d.pastOff && d.past?.club===club){
@@ -268,7 +279,7 @@
         }
       }
     }
-    const records=leaders.length?panel('기록왕',label(club),leaders.map(([t,v])=>'<div class="d-item">'+label(t)+'<b>'+e(v)+'</b></div>').join(''),
+    const records=leaders.length?panel('기록왕',label(club),leaders.map(([t,v,was])=>'<div class="d-item">'+label(t)+(was?'<mark>신기록</mark>'+label(was):'')+'<b>'+e(v)+'</b></div>').join(''),
       label(source)+go('trophy@legend','레전드관'),'d-sample d-kings'):'';
     return eleven || records ? '<div class="d-grid d-museum">'+eleven+records+'</div>' : '';
   }

@@ -5722,22 +5722,11 @@
     setTimeout(checkUpdate, 30000); return true;
   }
   setInterval(function () { try { checkUpdate(); } catch (e) { } }, 600000);
-  // rec-up-v1: one snapshot of this save when a new version is first seen, so the records as they were before the update
-  // can be brought back. Never during a match, once per version, and not when this save was backed up in the last 20 hours.
-  function bkUpd(u) {
-    var d = state.data; if (isOverlay || isMini || !u || !u.available || !u.latest || !d || !(d.career || d.club) || matchOnNow()) return;
-    var id = String(d.career || d.club), seen = loadJson('yagobi.bk.upd', {}) || {}; if (seen[id] === String(u.latest)) return;
-    var mark = function () { var s = loadJson('yagobi.bk.upd', {}) || {}; s[id] = String(u.latest); saveJson('yagobi.bk.upd', s); };
-    var idx = loadJson('yagobi.bk.idx', []), fresh = Array.isArray(idx) && idx.some(function (m) { return m && m.career === id && m.kind !== 'undo' && Date.now() - m.at < 72000000; });
-    if (fresh) return mark();
-    var go = function () { if (matchOnNow()) return; loadMod('backup', function () { var m = window.YG.mods.backup; if (m) m.snap(state.data || d, 'update', '업데이트 전 (' + (u.current || '') + ' → ' + u.latest + ')', function (ok) { if (ok) mark(); }); }); };
-    if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 10000 }); else setTimeout(go, 2000);
-  }
   function checkUpdate() {
     api('/api/update').then(function (u) {
       if (verStale(u)) return;
       try { renderVersion(u); } catch (e) { }
-      try { bkUpd(u); } catch (e) { }
+      try { if (u.available && u.latest && !isOverlay && !isMini && state.data && !matchOnNow() && (loadJson('yagobi.bk.upd', {}) || {})[String(state.data.career || state.data.club)] !== String(u.latest)) loadMod('backup', function () { window.YG.mods.backup.updTick(state.data, u); }); } catch (e) { }   // rec-up-v1
       var chip = $('updateChip');
       if (u.available && !chip) {
         chip = document.createElement('button'); chip.id = 'updateChip'; chip.type = 'button'; chip.className = 'ghost';

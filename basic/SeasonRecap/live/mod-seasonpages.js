@@ -1799,7 +1799,9 @@
       const past=panel('구단의 발자취',S.club,grid(['시즌','대회','순위','결과'],history.map(t=>row([txt(t.season),txt(t.division),ink(t.position),txt(t.outcome)])))+wins.map(w=>item(w.season+' 우승',w.name,'gold')).join('')+link('trophy','트로피룸',true));
       const categories=panel('업적 도감','분야별 달성 수',list(a.categories).map(c=>bar(c.label,c.earned,c.total,fmt(c.earned)+' / '+fmt(c.total),c.earned===c.total?'win':'gold')).join(''));
       const near=panel('곧 달성할 업적','다음 목표',list(a.near).concat(earned.filter(x=>x.next)).map(x=>bar(x.name,x.progress,1,x.next||x.detail,'win')).join(''));
-      const streak=panel('경기 기록','별도 집계',grid(['항목','경기 수'],[['최다 연승',r.longestWin],['최장 무패',r.longestUnbeaten],['무실점',r.cleanSheets],['무득점',r.failedToScore]].map(([k,n])=>row([k,ink(fmt(n,'경기'))]))));
+      const streak=panel('경기 기록','별도 집계',grid(['항목','경기 수'],[['최다 연승',r.longestWin],['최장 무패',r.longestUnbeaten],['무실점',r.cleanSheets],['무득점',r.failedToScore]].map(([k,n])=>row([k,ink(fmt(n,'경기'))])))+
+        // rec-up-v1: club records already beaten this season (live season only; from 기록 추격전)
+        rvSafe(()=>S._rvArchived||S.season!==state.data?.season||S.club!==state.data?.club?'':list(window.YG.mods.tale?._?.chases?.(S)).filter(c=>(c.kind==='p'||c.kind==='t')&&c.rec>0&&c.now>c.rec).map(c=>item('신기록 · '+c.t,(c.kind==='p'&&c.by?c.by+' ':'')+c.now+c.u+' (이전 '+c.rec+c.u+')','gold')).join('')));
       const out7=page(earnedNew.length?earnedNew.map(x=>x.name).slice(0,2).join(' · ')+' 첫 달성':'이번 시즌 수상과 구단의 발자취',stats,award+medals+past,categories+near+streak);
       out7.stage=season.length?champStage(S,season.map(w=>w.name).sort((x,y)=>(rvClubKey(y)===rvClubKey(S.division))-(rvClubKey(x)===rvClubKey(S.division)))):'';   // champ-stage-v1
       return out7;

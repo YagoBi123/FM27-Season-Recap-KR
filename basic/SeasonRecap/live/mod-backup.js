@@ -194,6 +194,17 @@
     });
   }
 
+  // rec-up-v1: one snapshot of this save when a new version is first seen, so the records as they were before the update can
+  // be brought back. Once per version, never during a match, and not when this save was backed up in the last 20 hours.
+  function updTick(d, u) {
+    var w = who(d); if (!w.id || !u || !u.latest || B.busy || (Y.matchOn && Y.matchOn())) return;
+    var UPD = 'yagobi.bk.upd', mark = function () { var s = jget(UPD, {}); s[w.id] = String(u.latest); jput(UPD, s); };
+    if (jget(UPD, {})[w.id] === String(u.latest)) return;
+    if (idx().some(function (m) { return m && m.career === (w.c || w.club) && m.kind !== 'undo' && Date.now() - m.at < 72000000; })) return mark();
+    B.busy = true;
+    snap(d, 'update', '업데이트 전 (' + (u.current || '') + ' → ' + u.latest + ')', function (m) { B.busy = false; if (m) mark(); });
+  }
+
   // ── restore (all or nothing) ──
   // items: {key: string}. mdet: {matchesKey: {id: pts}}. opt.replace: a save whose other keys are removed (a snapshot restore).
   function apply(items, mdet, opt, cb) {
@@ -492,5 +503,5 @@
     return Object.keys(data.items).length;
   }
 
-  window.YG.mods.backup = { downloadAll: downloadAll, exportAll: exportAll, tick: tick, snap: snap, apply: apply, fromFile: fromFile, section: section, _write: write, _mine: mine };
+  window.YG.mods.backup = { downloadAll: downloadAll, exportAll: exportAll, tick: tick, updTick: updTick, snap: snap, apply: apply, fromFile: fromFile, section: section, _write: write, _mine: mine };
 })();
