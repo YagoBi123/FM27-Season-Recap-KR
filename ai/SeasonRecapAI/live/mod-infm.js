@@ -1319,7 +1319,7 @@
     var mh = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d.club), men = ((mh ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name; });
     var c1 = boardColour(mh ? m.hcol : m.acol) || undefined, c2 = boardColour(mh ? m.acol : m.hcol) || undefined;
     var sq = function (p) { var L = (d.squad || []).filter(function (q) { return q && q.name && cn(q.name) === cn(p.name); }); return L.length === 1 ? L[0] : null; };
-    var face = function (p) { return p && /^\d+$/.test(String(p.id)) ? '/img/face/' + p.id : undefined; };
+    var face = function (p) { return faceOf(d, p); };
     // 지난 시즌: our own last finished season at this club, with the places of the seasons before it as a small line
     if ((min >= 3 && min < 12) || (min >= 50 && min < 56)) {
       var L = (d.careerSeasons || []).filter(function (x) { return x && x.club && cn(x.club) === cn(d.club) && x.season && x.season !== d.season && /^\d+위$/.test(String(x.position || '')); });
