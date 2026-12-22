@@ -17226,7 +17226,7 @@
     var bySeason = {}; all.forEach(function (x) { (bySeason[x.season] = bySeason[x.season] || []).push(x); });
     var bestSeason = Object.keys(bySeason).sort(function (a, b) { return bySeason[b].length - bySeason[a].length; })[0];
     var top = shelves.slice().sort(function (a, b) { return (b.wins || []).length - (a.wins || []).length; })[0];
-    const tabs = [['year','커리어 연감'],['room','🏆 트로피룸'],['chron','📖 감독 연대기'],['book','📚 커리어 북'],['legend','🏛️ 레전드관'],['stat2','📊 통산 · 비교']];
+    const tabs = [['year','커리어 연감'],['room','🏆 트로피룸'],['chron','📖 감독 연대기'],['book','📚 커리어 북'],['legend','🏛️ 레전드관'],['stat2','📊 통산 · 비교'],['lives','🧭 감독 인생'],['stamps','📍 원정 도장판']];   // lives-v1
     if (v6On()) tabs.push(['kits','👕 유니폼·매치볼']);
     const tab = tabs.some(([k]) => k === state.trTab) ? state.trTab : 'room';
     var trTabs = state.trTab === 'wall' ? '' : '<div class="segs ch-tabs">' + tabs.map(([k,title]) =>
@@ -17240,7 +17240,8 @@
     if (state.trTab === 'kits' && v6On()) { setView(v, trTabs + modPiece('desk10', 'balls', [d]) + modPiece('desk8', 'kits', [d])); return; }   /* desk10-v1 ㉕ 기념 매치볼 */   // desk8-v1 ⑫: 시즌별 유니폼 보관실
     if (state.trTab === 'chron') { var wk0 = false; try { wk0 = localStorage.getItem('yagobi.chwiki') === '1'; } catch (e) { } setView(v, trTabs + '<div class="segs ch-wk"><button type="button" data-chwiki="0" class="' + (wk0 ? '' : 'on') + '">📜 연대기</button><button type="button" data-chwiki="1" class="' + (wk0 ? 'on' : '') + '">📖 위키로 읽기</button></div>' + (wk0 ? modPiece('wiki', 'page', [d]) : chronHtml(d))); return; }   // plot-v1 클럽 위키
     if (state.trTab === 'legend') { setView(v, trTabs + legendHtml(d)); return; }
-    if (state.trTab === 'stat2') { setView(v, trTabs + modPiece('rec2', 'html', [d])); return; }   // rec2-v1 (기록실 ④⑤): 클럽 통산 순위 · 시즌 비교
+    if (state.trTab === 'stat2') { setView(v, trTabs + modPiece('rec2', 'html', [d])); return; }
+    if (state.trTab === 'lives' || state.trTab === 'stamps') { setView(v, trTabs + modPiece('lives', state.trTab === 'stamps' ? 'stamps' : 'html', [d])); return; }   // lives-v1: 감독 인생 (모든 커리어) · 원정 도장판, loaded when the tab opens   // rec2-v1 (기록실 ④⑤): 클럽 통산 순위 · 시즌 비교
     var html = trTabs + '<div class="card tr-hero"><div class="tr-hero-l">' + (d.hasCrest ? '<img class="tr-crest" src="/img/crest?v=' + encodeURIComponent(d.club || '') + '" alt="" onerror="this.remove()">' : '') + '<div><span class="tr-kick">우승 기록</span><h2>' + esc(rooms.length > 1 && (state.trophyRoom || 0) === 0 ? '커리어 트로피룸' : (room && room.heading ? room.heading : d.club || '') + ' 트로피룸') + '</h2>'
       + '<p>' + (all.length ? (seasons.length ? '첫 우승 ' + esc(seasons[0]) + ' · 최근 우승 ' + esc(seasons[seasons.length - 1]) : '') + (bestSeason && bySeason[bestSeason].length > 1 ? ' · 최고의 시즌 ' + esc(bestSeason) + ' (' + bySeason[bestSeason].length + '관왕)' : '') : '아직 트로피가 없어요. 첫 우승을 향해!') + '</p></div></div>'
       + '<div class="tr-total"><b>' + (room ? room.total || all.length : 0) + '</b><span>트로피</span></div></div>';

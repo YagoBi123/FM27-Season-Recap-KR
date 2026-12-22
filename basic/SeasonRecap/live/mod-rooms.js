@@ -412,7 +412,9 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
         + '<button type="button" data-v6tab="trophy@year">구단 연감</button>'
         + '<button type="button" data-v6tab="trophy@room">수상 · 명예의 전당</button>'
         + '<button type="button" data-v6tab="diary">다이어리</button>'
-        + '<button type="button" data-v6tab="mcard">감독 카드</button>';
+        + '<button type="button" data-v6tab="mcard">감독 카드</button>'
+        + '<button type="button" data-v6tab="trophy@lives">감독 인생</button>'
+        + '<button type="button" data-v6tab="trophy@stamps">원정 도장판</button>';   // lives-v1
     } else if (key === 'stats') {
       sh = '<button type="button" class="on" data-v6tab="stats">선수 기록</button>'
         + '<button type="button" data-v6tab="squad@xi">베스트 XI · 부문별 순위</button>'
@@ -421,8 +423,8 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
     } else if (key === 'records') sh += '<button type="button" data-v6tab="analysis">경기 보관함</button>';
     // 트로피룸 자체 탭도 같은 칩 줄에 표시.
     if (sh && g && g[0] === 'trophy' && has('trophy')) {
-      var tt = S.trTab, tOn = function (k) { return key === 'trophy' && (k === 'room' ? !/^(year|chron|legend|wall|book|kits|stat2)$/.test(tt || '') : tt === k); };
-      sh = [['year', '커리어 연감'], ['room', '트로피룸'], ['chron', '감독 연대기'], ['book', '커리어 북'], ['legend', '레전드관'], ['stat2', '통산 · 비교'], ['kits', '유니폼 · 매치볼']].map(function (x) { return '<button type="button" data-v6tab="trophy" data-trtab="' + x[0] + '" class="' + (tOn(x[0]) ? 'on' : '') + '">' + x[1] + '</button>'; }).join('')
+      var tt = S.trTab, tOn = function (k) { return key === 'trophy' && (k === 'room' ? !/^(year|chron|legend|wall|book|kits|stat2|lives|stamps)$/.test(tt || '') : tt === k); };
+      sh = [['year', '커리어 연감'], ['room', '트로피룸'], ['chron', '감독 연대기'], ['book', '커리어 북'], ['legend', '레전드관'], ['stat2', '통산 · 비교'], ['lives', '감독 인생'], ['stamps', '원정 도장판'], ['kits', '유니폼 · 매치볼']].map(function (x) { return '<button type="button" data-v6tab="trophy" data-trtab="' + x[0] + '" class="' + (tOn(x[0]) ? 'on' : '') + '">' + x[1] + '</button>'; }).join('')
         + '<i class="v6sub-sep"></i>' + g[3].filter(function (m) { return m[0] !== 'trophy' && has(m[0]) && (!hidden(m[0]) || m[0] === key); }).map(function (m) { return '<button type="button" data-v6tab="' + m[0] + '" class="' + (m[0] === key ? 'on' : '') + '">' + esc(String(label(m)).replace(/^[^\s가-힣A-Za-z0-9]+\s*/, '')) + '</button>'; }).join('');
     }
     if (!sb) { sb = document.createElement('div'); sb.id = 'v6sub'; sb.setAttribute('role', 'tablist'); bar.parentNode.insertBefore(sb, bar.nextSibling); }
