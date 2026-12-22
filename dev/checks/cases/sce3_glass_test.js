@@ -98,7 +98,7 @@ for (const tree of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   assert.match(infm,/function fjWanted\(\) \{[^}]*scorerchat/);
   assert.match(ovck,/data-ovkscorer="web"/); assert.match(ovck,/op\.scorer\) cfg\.pieces\.scorer/);
   const cs=fs.readFileSync(path.join(root,tree,'src/SeasonReview/ReportPanel.InFmGoal.cs'),'utf8');
-  assert.match(cs,/bool scorerChat = boardChat && scorerOn && InFmCfg\.GetBool\("scorer", "web", false\);\s+if \(scorerChat\) scorerOn = false;/);
+  assert.match(cs,/bool scorerChat = boardChat && scorerOn && InFmCfg\.GetBool\("scorer", "web", true\);\s+if \(scorerChat\) scorerOn = false;/);
   assert.match(cs,/AddW\(_scorerChat, "scorerchat"\)/);
   console.log('PASS sce3-glass '+tree);
 }
