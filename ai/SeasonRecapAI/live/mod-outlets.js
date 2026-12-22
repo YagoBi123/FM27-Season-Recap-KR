@@ -744,8 +744,20 @@ var LS = 'yagobi.outlets';
       + (function () { var t = (colCtx(f).table) || {}; return !inPaper && t.played ? '<p class="ol-cst">' + t.played + '경기 ' + (t.won || 0) + '승 ' + (t.drawn || 0) + '무 ' + (t.lost || 0) + '패 · 승점 ' + t.pts + (t.gf != null ? ' · ' + t.gf + '득점 ' + t.ga + '실점' : '') + ' · ' + t.pos + '위</p>' : ''; })()
       + '<div class="ol-cby">' + ini('한도윤') + '<span><b>한도윤</b> FM 스포츠 데일리 칼럼니스트</span></div>'
       + '<div class="ol-cbody">' + ps.map(function (p, i) { return '<p' + (i === 0 ? ' class="ol-dc"' : '') + '>' + esc(p) + '</p>' + (i === pullAt ? '<blockquote class="ol-cpull">' + esc(cc.pull) + '</blockquote>' : ''); }).join('') + '</div>'
+      + (inPaper ? colSideV2(f, cc) : '')
       + '<p class="ol-cnote">칼럼은 경기 기록과 이번 시즌 흐름으로 쓴 가상의 글이에요. 같은 주제와 문장이 몇 주 동안 다시 나오지 않아요.</p></div>';
   }
+  // paper-v2 5면 (jacob 12-22 2판 시안 5): under the column, three small cards from the record only: the columnist's count, the team's temperature
+  //   (points from the last five), and what the last column argued with what happened since. No timers, markup only.
+  function colSideV2(f, cc) { try {
+    var M = colMem(f.d), c = colCtx(f), H = (M.hist || []), at = -1; H.forEach(function (h, i) { if (h.id === c.id) at = i; }); if (at < 0) at = H.length - 1;
+    var prev = at > 0 ? H[at - 1] : null, rec = (f.d.recent || []).slice(f.idx, f.idx + 5), pts = 0; rec.forEach(function (g) { pts += g.res === 'W' ? 3 : g.res === 'D' ? 1 : 0; });
+    var deg = rec.length ? Math.round(pts * 100 / (rec.length * 3)) : null, word = deg == null ? '' : deg >= 80 ? '뜨겁다' : deg >= 55 ? '따뜻하다' : deg >= 35 ? '미지근하다' : '차갑다';
+    var rs = f.res === 'W' ? '승' : f.res === 'L' ? '패' : '무';
+    return '<div class="ol-c5x"><div><small>칼럼니스트</small><b>한도윤</b><span>이번 시즌 ' + (at + 1) + '번째 「승부의 이면」' + (cc.ai ? ' · AI가 쓴 글' : '') + '</span></div>'
+      + (deg != null ? '<div><small>팀 온도 · 최근 ' + rec.length + '경기</small><b>' + deg + '° ' + word + '</b><i class="ol-c5t"><em style="width:' + Math.max(4, deg) + '%"></em></i><span>' + rec.map(function (g) { return g.res === 'W' ? '승' : g.res === 'L' ? '패' : '무'; }).join(' · ') + ' (왼쪽이 최근) · 승점 ' + pts + '/' + rec.length * 3 + '</span></div>' : '')
+      + (prev && prev.th ? '<div><small>지난 칼럼은 뭐라 했나</small><b>“' + esc(prev.th) + '”</b><span>' + esc((prev.md ? prev.md + ' ' : '') + (prev.opp || '') + '전 뒤에 쓴 글 · 그 뒤 ' + f.opp + '전 ' + f.gf + '-' + f.ga + ' ' + rs) + '</span></div>' : '')
+      + '</div>'; } catch (e) { return ''; } }
   var ENM = { daily: 'FM Sports Daily', whistle: 'Daily Whistle', locker: 'Sunday Locker Room', offside: 'Offside TV', pitch: 'Inside Pitch', chron: 'The Chronicle', terrace: 'The Terrace' , board: 'Back of the Net' };
 
   // ── FM 스포츠 데일리: 2면 경기 분석 · 평점, 3면 리그 · 칼럼 ──
@@ -1769,6 +1781,7 @@ var LS = 'yagobi.outlets';
     '.ol-col6{min-width:0}.ol-col6 .ol-ck{display:inline-block;font:900 11px ' + SAN + ';letter-spacing:.1em;color:var(--uin37, #efe7d6);background:var(--uin9, #1c1a17);padding:3px 8px}',
     '.ol-col6 h2{margin:8px 0 4px;font:900 27px/1.25 ' + SER + ';color:var(--uin9, #1c1a17);word-break:keep-all}',
     '.ol-col6 .ol-cdek{margin:0 0 10px;font:600 15.5px/1.5 ' + SER + ';font-style:italic;color:var(--uin15, #4a4033)}',
+    '.ol-c5x{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin:14px 0 4px}.ol-c5x>div{border:1px solid var(--uin9, #1c1a17);border-top-width:3px;padding:9px 11px;background:rgba(255,255,255,.35);min-width:0}.ol-c5x small{display:block;font:700 11px ' + SAN + ';letter-spacing:.04em;color:var(--uin12, #8f2a22);margin-bottom:3px}.ol-c5x b{display:block;font:700 15px/1.4 ' + SER + ';color:var(--uin9, #1c1a17)}.ol-c5x span{display:block;font:500 12px/1.5 ' + SAN + ';color:var(--uin15, #4a4036);margin-top:3px}.ol-c5t{display:block;height:7px;background:rgba(0,0,0,.12);margin:6px 0 2px}.ol-c5t em{display:block;height:100%;background:linear-gradient(90deg,#3b6ea5,#d9a441,#b3372b)}',
     '.ol-col6 .ol-cby{display:flex;align-items:center;gap:8px;margin:0 0 12px;padding-bottom:8px;border-bottom:2px solid var(--uin9, #1c1a17);font:600 12.5px ' + SAN + ';color:var(--uin15, #4a4033)}.ol-col6 .ol-cby b{color:var(--uin9, #1c1a17);margin-right:4px}',
     '.ol-cbody{columns:2 230px;column-gap:24px;column-rule:1px solid var(--uin34, #d9ccae)}',
     '.ol-cbody p{margin:0 0 10px;font:500 15px/1.75 ' + SER + ';color:var(--uin10, #24211c);word-break:keep-all}',
