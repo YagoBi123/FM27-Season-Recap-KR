@@ -137,7 +137,7 @@
   // 1403 / Follow the original next-match tab. The live board and alternate layouts keep their own renderers.
   add('game', function (root, d, K, Y) {
     var host = root.querySelector('.gx.gx-next'), m = d.liveMatch && d.liveMatch.match;
-    if (!host || d.phase === 'review' || !d.club || (m && m.live) || root.querySelector('.gmd-just,.mtc-sb,[data-prehub],.psa')) return null;
+    if (!host || d.phase === 'review' || !d.club || (m && m.live) || root.querySelector('.gmd-just,.mtc-sb,[data-prehub],.psa,.mdt.mta')) return null;   // pm-a-v1: the A sheet draws its own record, lineup and meetings
     var f = d.next && d.next[0], hero = host.querySelector('.mdt > .mt-hero');
     if (!f || !f.opp || d._nxHeld || f.friendly || (Y && Y.prsSeason && Y.prsSeason(d))) return null;
     var tOld = !(Array.isArray(d.table) && d.table.length >= 4) && d._tableOld && Array.isArray(d._tableShow) && d._tableShow.length >= 4;   // md-pair-v1: saved table like the rest of the page
