@@ -635,7 +635,7 @@
     const pick=panel('고른 경기',note([md(active.when),active.comp].filter(Boolean).join(' · ')),'<div class="tf-pk">'+club(H?d.club:active.opp,H?null:active.logo)+'<strong>'+(H?active.gf:active.ga)+'<small>–</small>'+(H?active.ga:active.gf)+'</strong>'+club(H?active.opp:d.club,H?active.logo:null)+'</div>'+
       (vs||note('야고비가 보지 못한 경기라 점수만 있어요.'))+(active.id?button('open',active.id,'경기 분석 열기 ›'):''),'tf-pick');
     const known=list.filter(m=>num(m.us.ExpectedGoals)!=null || num(m.us.TotalShots)!=null).length;
-    const table=grid(['날짜','대회','상대','장소','결과','xG','허용 xG','슈팅','유효','점유율','패스 성공','코너킥'],list.map(m=>
+    const table=!controls.table?'':grid(['날짜','대회','상대','장소','결과','xG','허용 xG','슈팅','유효','점유율','패스 성공','코너킥'],list.map(m=>
       tr([button(m.id?'select':'day',m.id||m.when,md(m.when)),tag(m.comp||'—','blue'),team(d,m.opp,m.logo),ha(m.home),result(m.gf,m.ga),
         show(m.us.ExpectedGoals,2),show(m.them.ExpectedGoals,2),show(m.us.TotalShots),show(m.us.ShotsOnTarget),
         show(m.us.TotalPossession,null,'%'),show(m.us.PassCompletionPercentage,null,'%'),show(m.us.Corners)],active===m?'md-on':'',m.when)).join(''),'md-record');
@@ -678,7 +678,7 @@
         controls[name]=e.target.value;
         render(view,state.data,true);
       });
-      root.addEventListener('toggle',e=>{ if (e.target.classList.contains('tf-tb')) controls.table=e.target.open?'1':''; },true);
+      root.addEventListener('toggle',e=>{ if (e.target.classList.contains('tf-tb') && !!controls.table!==e.target.open) { controls.table=e.target.open?'1':''; if (e.target.open) render(view,state.data,true); } },true);   // the table is built only when it is opened
       root.addEventListener('click',e=>{
         const t=e.target.closest('[data-md642],[data-chlay],[data-chsel],[data-chopen],[data-chfull]');
         if (!t) return;
