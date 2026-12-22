@@ -35,14 +35,18 @@
 
   // ── this season's signings, graded by rating vs fee ──
   function signings(d) {
-    const sq=d.squad||[];
+    const sq=d.squad||[], LG={}, cnm=n=>{ try { return Y.cleanName ? Y.cleanName(n) : String(n||''); } catch (e) { return String(n||''); } };
+    try { (window.YG_LG ? window.YG_LG().byList(d) : []).forEach(x=>{ if (!x || !x.b || !x.j || x.b.s !== d.season) return; if (x.b.id > 0) LG['i' + (+x.b.id)] = x.j; if (x.b.n) LG['n' + cnm(x.b.n)] = x.j; }); } catch (e) { }
     return (d.market?.arrivals||[]).map(a=>{
       const matches=sq.filter(q=>a.id>0&&q.id>0?+q.id===+a.id:q.name===a.player);
       const p=matches.length===1?matches[0]:{};
       const apps=Number.isInteger(p.apps)&&p.apps>=0?p.apps:null;
       const r=apps>0&&Number.isFinite(p.rating)&&p.rating>0&&p.rating<=10?p.rating:null;
       const g = !r ? ['–','wait',apps===0?'아직 출전 전':'평점 미확인'] : r >= 7.2 ? ['A', 'ok', '몸값 이상'] : r >= 6.9 ? ['B', 'ok', '제 몫'] : r >= 6.6 ? ['C', 'warn', '적응 중'] : ['D', 'bad', '아쉬움'];
-      return { a: a, p: p, g: g, r: r, apps: apps };
+      // xf-grade-one-v1 (PC 12-23: Bird S in 이적 장부, B here; Lund A/B, Millar S/A, Beadle A/B): one signing, one grade. The 장부's
+      //   영입 성적표 grade answers when it has one for this season's signing; the rating-only grade stays for a signing it does not hold.
+      let g1 = g; try { const J = LG[String(a.id > 0 ? 'i' + (+a.id) : 'n' + cnm(a.player))]; if (J) g1 = J.gr === 'W' ? ['–', 'wait', '평가 대기'] : [J.gr, J.gr === 'C' ? 'warn' : J.gr === 'D' ? 'bad' : 'ok', J.t || g[2]]; } catch (e) { }
+      return { a: a, p: p, g: g1, r: r, apps: apps };
     });
   }
   // ── players we missed: on our board / shortlist, then moved to another club (scouting diary 'move') ──
