@@ -21,6 +21,8 @@ async function fixture(opts = {}) {
   const timers = new Map(), handlers = {}, storage = new Map(opts.storage), posts = [], calls = [], errors = [];
   const tag = () => version.toString(16).padStart(64, '0');
   const fm = Object.fromEntries(fmKeys.map(k => [k, { on: (opts.fm || []).includes(k), alpha: 2 }]));
+  // web-default-v1: an unset board is the web look now, so the FM-side cases start from a saved 'FM 안' pick.
+  if (fm.board && !opts.fresh) fm.board.web = false;
   let cfg = { on: opts.master !== false, webMode: 'both', pieces: fm, goallook: 'e',
     ui: { thin: true, quick: true }, extra: opts.large ? '한'.repeat(3000) : 'keep' };
   if (opts.cfg) cfg = copy(opts.cfg);
@@ -311,7 +313,7 @@ test('모양 스위치 · 한 번에 세 조각 · POST 한 번 · 되돌리기'
 
 test('섞인 상태 알림 · 그림에서 켜고 끄기', async () => {
   const x = await fixture({ web: ['on'], fm: ['board', 'cap', 'scorer'] });
-  x.cfg().pieces.board.web = true;
+  x.cfg().pieces.board.web = true; x.cfg().pieces.scorer.web = false;   // web-default-v1: unset pieces follow the board, so mixed needs a saved FM pick
   const y = await fixture({ web: ['on'], fm: ['board', 'cap', 'scorer'], storage: x.storage, cfg: x.cfg() });
   if (y.cfg().pieces.board.web === true) assert.match(y.html(), /ovk-note warn/);
   x.click('m', 'pp'); await x.advance();
