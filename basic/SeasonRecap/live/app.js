@@ -5522,7 +5522,7 @@
     var t = themeNow(), root = document.documentElement;
     if (t === 'dark') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t);
     if (window.__yagobiZoom && !/[?&]overlay=1/.test(location.search)) { var zN = zoomNow(); hostMessage('zoom:' + zN); FITZ.cur = zN; }
-    var z = zoomCss(); document.body.style.zoom = z === 100 ? '' : (z / 100);   // ov-zoom-v2: the FM overlay keeps 100% (its window is sized in screen pixels)
+    var z = zoomCss(); document.body.style.zoom = z === 100 ? '' : (z / 100); try { document.body.classList.toggle('zcss', z !== 100); document.body.style.setProperty('--zinv', String(Math.round(1e6 / z) / 1e4)); } catch (e) { }   // ov-zoom-v2: the FM overlay keeps 100% (its window is sized in screen pixels)
     zoomNarrow();
     themeAccent();
     try { if (window.YG && YG.clubTintRedo) YG.clubTintRedo(); } catch (e) { }   // club-tint-v1: 테마가 바뀌면 구단 색 밝기도 바로

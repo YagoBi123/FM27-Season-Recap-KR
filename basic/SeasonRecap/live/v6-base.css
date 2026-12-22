@@ -1974,3 +1974,5 @@ html[data-theme="light"] #view-now.ha-on .ha-rem>small>b,html[data-theme="light"
 html[data-theme="light"] #view-now.ha-on .ha-gs .td-goal .tg-vs{color:#55534c}html[data-theme="light"] #view-now.ha-on .ha-gs .td-goal .tg-vs>em{color:#33322e;background:#e3e0d6}
 html[data-theme="light"] #view-now.ha-on .ha-gs.rm .td-goal .tg-bits>span{background:none;border:0}
 html[data-theme="light"] #view-now.ha-on .ha-rem .hr-g>i.u{color:#cfccc0}html[data-theme="light"] #view-now.ha-on .ha-rem .hr-g>i.nx{outline-color:#1d1c19}
+/* ha-zoom-v1: page-side zoom (browser, no native zoom) keeps window-width media rules, so the new home stays at 100% there instead of overlapping. The app itself zooms natively and never gets .zcss. */
+body.zcss #view-now.ha-on{zoom:var(--zinv)}
