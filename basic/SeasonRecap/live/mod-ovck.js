@@ -370,11 +370,14 @@
   // per-piece-v1 (jacob 12-22 "하나하나 fm안 - 웹 정할 수 있게 · 지금은 일괄"): 정보판 · 비서 · 득점 카드 each pick 웹 / FM on their row;
   // the two big buttons stay as "all at once". Same rules as the core (ReportPanel.InFmGoal): the board decides for itself, the scorer
   // card and the 비서 line can be on the web only while the board is (its window draws them); cap.where 'solo' = the FM caption, apart.
+  // per-piece-v2: each piece stands alone (the core and the stage window now open for a single web piece): the scorer card follows the
+  // board only while unset; the 비서 line is web on 'chat', FM on 'solo', and on 'board' it goes where the board is.
   function side(v, k) {
     var w = piece(v.cfg, 'board').web, bw = w === true || (w !== false && webHost());   // web-default-v1: web unless FM was picked
-    if (k === 'board' || !bw) return bw && k === 'board' ? 'web' : 'fm';
-    if (k === 'scorer') return piece(v.cfg, 'scorer').web !== false ? 'web' : 'fm';
-    return piece(v.cfg, 'cap').where !== 'solo' ? 'web' : 'fm';
+    if (k === 'board') return bw ? 'web' : 'fm';
+    if (k === 'scorer') { var sw = piece(v.cfg, 'scorer').web; return sw === true || (sw !== false && bw) ? 'web' : 'fm'; }
+    var where = piece(v.cfg, 'cap').where;
+    return where === 'chat' || (where !== 'solo' && bw) ? 'web' : 'fm';
   }
   var TWIN = ['board', 'cap', 'scorer'];
   function lookMode(v) {
@@ -383,7 +386,7 @@
   }
   // cap-place-v1 (jacob 12-22 "비서 따로 못떼나"): the FM caption keeps its place in cap.where (solo|board);
   // the web caption keeps it in yagobi.stage.cap ('board' = under the board), because cap.where 'solo' means the FM caption.
-  function capSplit(v) { return side(v, 'cap') === 'web' ? stageGet('yagobi.stage.cap') !== 'board' : piece(v.cfg, 'cap').where === 'solo'; }
+  function capSplit(v) { return side(v, 'cap') !== side(v, 'board') || (side(v, 'cap') === 'web' ? stageGet('yagobi.stage.cap') !== 'board' : piece(v.cfg, 'cap').where === 'solo'); }
   function stageCap(split) { try { if (split) localStorage.removeItem('yagobi.stage.cap'); else localStorage.setItem('yagobi.stage.cap', 'board'); } catch (e) { } }
   function modeHtml(v) {
     var m = lookMode(v), no = !canFm() ? ' disabled' : '';
@@ -395,7 +398,7 @@
   }
   var MAP = { board: [34, 5, 32, 17, '정보판'], scorer: [2, 18, 26, 21, '득점 카드'], goal: [36.5, 40, 27, 18, '골 연출'], pp: [75, 18, 23, 28, '선수 기록 판'], on: [75, 56, 23, 39, '팬 채팅'] };
   function mapHtml(v) {
-    var cap = capSplit(v) || side(v, 'cap') !== side(v, 'board') ? [27, 78, 45, 16] : [34, 23.5, 32, 13];
+    var cap = capSplit(v) ? [27, 78, 45, 16] : [34, 23.5, 32, 13];
     var h = '<div class="ovk-map" aria-label="뜨는 자리"><i style="left:2%">FM 스코어보드</i><i style="right:2%">FM 전술 버튼</i>';
     Object.keys(MAP).concat('cap').forEach(function (k) {
       var b = k === 'cap' ? cap.concat('비서 자막') : MAP[k], on = checked(v, k), no = own(FM, k) && !canFm();
@@ -420,7 +423,7 @@
     var moved = base && base.moved.indexOf(k) >= 0 && v.resets.indexOf(k) < 0;
     var capOpt = '';
     if (k === 'cap') {
-      var split = capSplit(v), only = side(v, 'cap') === 'fm' && side(v, 'board') === 'web';   // an FM caption has no FM board to sit under
+      var split = capSplit(v), only = side(v, 'cap') !== side(v, 'board');   // nothing to sit under when the board is on the other side
       capOpt = '<div class="ovk-o"><span>자리</span><div>' + [['board', '정보판 아래'], ['solo', '따로']].map(function (row) {
         var on = split === (row[0] === 'solo');
         return '<button type="button" data-ovkcap="' + row[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '"' +
@@ -434,11 +437,10 @@
       }).join('') + '</div></div>' : '') + '</div>';
   }
   function sideHtml(v, k) {
-    var cur = side(v, k), lock = k !== 'board' && side(v, 'board') !== 'web';
+    var cur = side(v, k);
     return '<span class="ovk-wf" role="group" aria-label="' + (k === 'board' ? '정보판' : k === 'cap' ? '비서 자막' : '득점 카드') + ' 모양">' + [['web', '창'], ['fm', 'FM']].map(function (r) {
-      var no = !canFm() || (lock && r[0] === 'web');
       return '<button type="button" data-ovkpc="' + k + '" data-v="' + r[0] + '" class="' + (cur === r[0] ? 'on' : '') + '" aria-pressed="' + (cur === r[0]) + '" title="' +
-        (lock && r[0] === 'web' ? '정보판이 야고비 창일 때 고를 수 있어요' : r[0] === 'web' ? '야고비 창 (새 모양)' : 'FM 안') + '"' + (no ? ' disabled' : '') + '>' + r[1] + '</button>';
+        (r[0] === 'web' ? '야고비 창 (새 모양)' : 'FM 안') + '"' + (!canFm() ? ' disabled' : '') + '>' + r[1] + '</button>';
     }).join('') + '</span>';
   }
   function rowHtml(v, r) {
@@ -502,21 +504,27 @@
     }
     else if ((el = t.closest('[data-ovkpc]'))) {
       var pk = el.getAttribute('data-ovkpc'), toWeb = el.getAttribute('data-v') === 'web';
-      if (canFm() && TWIN.indexOf(pk) >= 0 && side(v, pk) !== (toWeb ? 'web' : 'fm') && (pk === 'board' || !toWeb || side(v, 'board') === 'web')) {
+      if (canFm() && TWIN.indexOf(pk) >= 0 && side(v, pk) !== (toWeb ? 'web' : 'fm')) {
+        var apart = capSplit(v), capWeb = side(v, 'cap') === 'web';
         if (pk === 'board') {
-          // the board carries its window: going to FM takes the other two along (the core does the same), going to the web keeps each choice
-          var was = capSplit(v), capWeb = side(v, 'cap') === 'web';
-          if (toWeb) { stageDel(['yagobi.stage.where', 'yagobi.boardchat.look']); schedule({ board: { web: true } }, true); }
-          else schedule(capWeb ? { board: { web: false }, where: was ? 'solo' : 'board' } : { board: { web: false } }, true);
+          // only the board moves: the other two are pinned where they are now, so an unset one does not follow it
+          if (toWeb) stageDel(['yagobi.stage.where', 'yagobi.boardchat.look']);
+          if (capWeb !== toWeb) stageCap(true);
+          schedule({ board: { web: toWeb }, scorer: { web: side(v, 'scorer') === 'web' },
+            where: capWeb ? (toWeb ? 'board' : 'chat') : (toWeb || apart ? 'solo' : 'board') }, true);
         } else if (pk === 'scorer') schedule({ scorer: { web: toWeb } }, true);
-        else { if (toWeb) stageCap(true); schedule({ where: toWeb ? 'board' : 'solo' }, true); }
+        else {
+          var bw = side(v, 'board') === 'web';
+          if (toWeb) { stageCap(true); schedule({ where: bw ? 'board' : 'chat' }, true); }   // beside a web board 'board' is the web caption, and the core can bring it back to FM
+          else schedule({ where: bw || apart ? 'solo' : 'board' }, true);
+        }
       }
     }
     else if ((el = t.closest('[data-ovkcap]'))) {
-      if (canFm()) {
+      if (canFm() && side(v, 'cap') === side(v, 'board')) {
         var solo = el.getAttribute('data-ovkcap') === 'solo';
         if (side(v, 'cap') === 'web') stageCap(solo);
-        else if (solo || side(v, 'board') === 'fm') schedule({ where: solo ? 'solo' : 'board' }, true);
+        else schedule({ where: solo ? 'solo' : 'board' }, true);
       }
     }
     else if ((el = t.closest('[data-ovkboard]'))) {

@@ -311,37 +311,45 @@ test('모양 스위치 · 한 번에 세 조각 · POST 한 번 · 되돌리기'
   assert.match(x.html(), /data-ovkd="scorer"/);
 });
 
-test('조각마다 창 / FM · 정보판이 창일 때만 나머지도 창 · 그림에서 켜고 끄기', async () => {
+test('조각마다 창 / FM · 하나씩 따로 · 정보판을 옮겨도 나머지는 제자리 · 그림에서 켜고 끄기', async () => {
   const x = await fixture({ web: ['on'], fm: ['board', 'cap', 'scorer'] });
   const tag = (k, v) => (x.html().match(new RegExp('<button[^>]*data-ovkpc="' + k + '" data-v="' + v + '"[^>]*>')) || [''])[0];
-  // all FM: the other two cannot go to the window alone
-  assert.match(tag('board', 'fm'), /class="on"/);
-  assert.match(tag('scorer', 'web'), /disabled/); assert.match(tag('cap', 'web'), /disabled/);
-  x.click('pc', 'board', 'web'); await x.advance();
-  let p = x.cfg().pieces;
-  assert.equal(p.board.web, true);
-  assert.match(x.html(), /data-ovkmode="web" class="on"/, 'unset pieces follow the board, like the core');
-  // one piece back to FM: the others stay, nothing is written for them
-  x.click('pc', 'scorer', 'fm'); await x.advance();
-  p = x.cfg().pieces;
-  assert(p.scorer.web === false && p.board.web === true && p.cap.where !== 'solo');
+  const sides = () => ['board', 'cap', 'scorer'].map(k => /class="on"/.test(tag(k, 'web')) ? 'w' : 'f').join('');
+  assert.equal(sides(), 'fff');
+  for (const k of ['board', 'cap', 'scorer']) assert.doesNotMatch(tag(k, 'web'), /disabled/);
+  // per-piece-v2: one piece on the window while the board stays in FM
+  x.click('pc', 'scorer', 'web'); await x.advance();
+  assert.equal(x.cfg().pieces.scorer.web, true); assert.equal(sides(), 'ffw');
   assert.match(x.html(), /조각마다 따로/);
   assert.doesNotMatch(x.html(), /data-ovkmode="(web|fm)" class="on"/);
+  x.click('pc', 'cap', 'web'); await x.advance();
+  assert.equal(x.cfg().pieces.cap.where, 'chat'); assert.equal(sides(), 'fww');
+  x.click('d', 'cap');
+  assert.match(x.html(), /data-ovkcap="board"[^>]*disabled/, 'no board on its side to sit under');
+  assert.match(x.html(), /data-ovkm="cap"[^>]*top:78%/);
+  // the board joins them: the caption switches to the form the core can bring back to FM
+  x.click('pc', 'board', 'web'); await x.advance();
+  let p = x.cfg().pieces;
+  assert(p.board.web === true && p.cap.where === 'board' && p.scorer.web === true);
+  assert.match(x.html(), /data-ovkmode="web" class="on"/);
+  // one piece back to FM, the others stay
+  x.click('pc', 'scorer', 'fm'); await x.advance();
+  assert.equal(sides(), 'wwf');
   assert.match(x.html(), /data-ovkd="scorer"/, 'FM scorer card gets its place buttons back');
   x.click('pc', 'cap', 'fm'); await x.advance();
-  assert.equal(x.cfg().pieces.cap.where, 'solo', 'an FM caption beside a window board stands apart');
-  x.click('d', 'cap');
-  assert.match(x.html(), /data-ovkcap="board"[^>]*disabled/);
-  x.click('pc', 'cap', 'web'); await x.advance();
-  assert.equal(x.cfg().pieces.cap.where, 'board', 'never chat: the core brings board back to FM when no window draws');
-  // board to FM takes the window pieces along and keeps the caption apart if it was
+  assert.equal(x.cfg().pieces.cap.where, 'solo'); assert.equal(sides(), 'wff');
+  // only the board moves: pinned pieces do not follow it
+  x.click('pc', 'cap', 'web'); await x.advance(); assert.equal(sides(), 'wwf');
   x.click('pc', 'board', 'fm'); await x.advance();
   p = x.cfg().pieces;
-  assert(p.board.web === false && p.cap.where === 'solo');
-  assert.match(x.html(), /data-ovkmode="fm" class="on"/);
-  assert.doesNotMatch(JSON.stringify(x.posts), /"where":"chat"/);
-  x.click('m', 'pp'); await x.advance();
-  assert.equal(x.cfg().pieces.pp.on, true);
+  assert(p.board.web === false && p.cap.where === 'chat' && p.scorer.web === false);
+  assert.equal(sides(), 'fwf');
+  const fresh = await fixture({ web: ['on'], fm: ['board', 'cap', 'scorer'] });
+  fresh.click('pc', 'board', 'web'); await fresh.advance();
+  p = fresh.cfg().pieces;
+  assert(p.board.web === true && p.scorer.web === false && p.cap.where === 'solo', 'unset pieces are pinned, not dragged along');
+  fresh.click('m', 'pp'); await fresh.advance();
+  assert.equal(fresh.cfg().pieces.pp.on, true);
 });
 
 test('비서 자리 · 두 모양에서 정보판 아래 / 따로 · 모양을 바꿔도 따라감', async () => {
