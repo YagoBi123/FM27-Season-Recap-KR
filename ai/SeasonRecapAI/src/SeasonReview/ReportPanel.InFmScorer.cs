@@ -933,6 +933,14 @@ namespace SeasonReview
         // already loaded scouting lists. Never key an opponent by a squad alias.
         private (string Key, ArtworkImage Image) OpponentFace(string raw)
         {
+            // foe-face-v1: the match's own player list names the man's id, so the helper has a photo as well as the scorer.
+            if (LiveMatch.PersonInMatch(raw) is uint known)
+            {
+                var own = LiveHub.LastSeasonData?.Artwork;
+                var photo = own?.Face(known);
+                if (photo == null || ReferenceEquals(photo, own.Kit)) photo = LabFaces.MatchPhoto(known);
+                if (photo != null) return ("opp/" + known.ToString(CultureInfo.InvariantCulture), photo);
+            }
             var v = _goalVerdict;
             if (v == null || !v.Against || v.Name.OwnGoal || v.Serial != GoalEffectSerial ||
                 string.IsNullOrWhiteSpace(raw) || !string.Equals(raw, v.Name.Who, StringComparison.OrdinalIgnoreCase))
@@ -1066,6 +1074,29 @@ namespace SeasonReview
                 sources.Clear();
                 _preloadScratch?.Clear();
             }
+        }
+
+        // foe-face-v1: a conceded goal on screen asks for its one or two photos, decoded off the game thread. The upload binds the
+        // scene again, so the crest gives way to the face. Asked again every 300 ms while the scene has no photo (the reader may be busy).
+        private DateTime _foeAskAt;
+        private void AskFoePhotos(string raw, string helper)
+        {
+            var now = DateTime.UtcNow;
+            if (now < _foeAskAt || _scorerPreloadTask != null || _scorerUploadQueue != null ||
+                _scorerHomeRaw != _igHomeRaw || _scorerAwayRaw != _igAwayRaw) return;
+            _foeAskAt = now.AddMilliseconds(300);
+            List<(string Name, ArtworkImage Image)> requests = null;
+            for (int i = 0; i < 2; i++)
+            {
+                string who = i == 0 ? raw : helper;
+                if (string.IsNullOrWhiteSpace(who)) continue;
+                var (key, image) = OpponentFace(who);
+                if (key == null || image?.Contents == null || _scorerPortraitSources.ContainsKey(image.Contents)) continue;
+                (requests ??= new List<(string Name, ArtworkImage Image)>(2)).Add((key, image));
+            }
+            if (requests == null) return;
+            try { Plugin.LoadArtworkDecoder(); } catch (Exception) { return; }
+            _scorerPreloadTask = DecodeScorerBatch(_scorerHomeRaw, _scorerAwayRaw, requests);
         }
 
         private static Task<(string Home, string Away, List<(string Name, ArtworkImage Image, ArtworkPixels Pixels, Exception Error)> Results)>

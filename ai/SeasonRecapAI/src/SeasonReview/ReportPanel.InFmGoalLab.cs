@@ -80,6 +80,7 @@ namespace SeasonReview
             internal Texture2D Red, Gold, Purple, Dark, Strip, Ball, Glint, Digit, GoalWord, WordArt, Team;
             internal Texture2D HomeShown, AwayShown;
             internal int TeamInk = -1;
+            internal string FoeRaw, FoeAst;   // foe-face-v1: conceded goal, still without a photo
             internal bool Ready;
 
             internal LabKind Kind;
@@ -536,6 +537,8 @@ namespace SeasonReview
             LabStripSet(g, g.Man, line, sub, face ?? badge, face != null, true);
             string helper = ast == null ? null : LastPersonToken(NoEmoji(ast));
             var astFace = ast == null ? null : GoalFace(ast, ast, _igTheirs);
+            g.FoeRaw = !cancel && _igTheirs && face == null ? raw : null; g.FoeAst = !cancel && _igTheirs && astFace == null ? ast : null;   // foe-face-v1
+            if (g.FoeRaw != null || g.FoeAst != null) AskFoePhotos(g.FoeRaw, g.FoeAst);
             int? season = ast == null || _igTheirs ? null : LiveHub.SeasonByName(ast)?.Assists + (_goalVerdict?.Feed?.AstLine?.Tdy ?? 1);
             LabStripSet(g, g.Ast, helper == null ? "" : "도움  " + helper, season > 0 ? "시즌 " + season + "도움" : "", astFace ?? badge, astFace != null, helper != null);
             string tag = moment == null && !cancel && !_igTheirs ? _smChoice is { } m && string.IsNullOrEmpty(m.Word) ? m.Label : "" : moment?.Side ?? "";
@@ -779,6 +782,7 @@ namespace SeasonReview
             var g = _igBand.Lab;
             PumpLabWord(g);
             bool leaving = age > total - .2f;
+            if (!leaving && (g.FoeRaw != null || g.FoeAst != null)) AskFoePhotos(g.FoeRaw, g.FoeAst);
             if (_igMode == IgMode.BandPullback) { g.Stage.Pose(0, 0, 1f - Mathf.Clamp01(age / (float)IgBandPullback)); return; }
             float pre = g.Folded ? 0f : LabPre(g.Kind), t = age - pre, u = g.U;
             bool settled = t > 1.6f && (!g.Ast.On || age - g.Ast.Since > .4f) && g.WordJob == null;

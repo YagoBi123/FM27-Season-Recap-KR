@@ -73,6 +73,54 @@ namespace SeasonReview
             return json.Append("],\"busy\":").Append(busy ? "true" : "false").Append('}').ToString();
         }
 
+        // foe-face-v1 (jacob 12-22 "얼굴안나와"): the other team's men of the running match. Only their files are looked up, in one quiet walk
+        // soon after the match appears (at most three a match: men who come on late, a slow disk). No picture is opened here beyond its
+        // header; the goal scene decodes the one or two faces it needs.
+        private static readonly ConcurrentDictionary<uint, ArtworkImage> MatchPhotos = new();
+        private static string _match;
+        private static int _walks, _walking;
+        private static DateTime _nextWalk;
+
+        internal static void Prepare(string match, List<uint> ids)
+        {
+            var folders = Folders;
+            if (folders == null || ids == null || ids.Count == 0 || Volatile.Read(ref _walking) != 0) return;
+            if (_match != match) { _match = match; _walks = 0; _nextWalk = DateTime.MinValue; MatchPhotos.Clear(); }
+            var now = DateTime.UtcNow;
+            if (_walks >= 3 || now < _nextWalk) return;
+            var ask = ids.Where(id => !MatchPhotos.ContainsKey(id) && !(Files.TryGetValue(id, out var known) && known.Length == 0)).Distinct().Take(60).ToArray();
+            if (ask.Length == 0) return;
+            _walks++; _nextWalk = now.AddSeconds(60);
+            Interlocked.Exchange(ref _walking, 1);
+            try
+            {
+                new Thread(() =>
+                {
+                    try
+                    {
+                        var walk = ask.Where(id => !Files.ContainsKey(id)).ToArray();
+                        if (walk.Length > 0)
+                            using (var limit = new CancellationTokenSource(TimeSpan.FromSeconds(20)))
+                            {
+                                var found = TrophyPack.LocateFaces(walk, folders.GameFolders ?? Array.Empty<string>(), limit.Token, null, folders.FacePack);
+                                foreach (var id in walk) Files[id] = found.TryGetValue(id, out var file) && !string.IsNullOrEmpty(file) ? file : "";
+                            }
+                        int have = 0;
+                        foreach (var id in ask)
+                            if (Files.TryGetValue(id, out var file) && file.Length > 0 && ReportArtwork.PackImage(file) is { } image && _match == match) { MatchPhotos[id] = image; have++; }
+                        LiveHub.Trace?.Invoke($"[foe-face] {have} of {ask.Length} photos found in {(DateTime.UtcNow - now).TotalMilliseconds:0} ms");
+                    }
+                    catch (OperationCanceledException) { LiveHub.Trace?.Invoke("[foe-face] look-up stopped after 20 s"); }
+                    catch (Exception e) { LiveHub.Trace?.Invoke("[foe-face] " + e.GetType().Name); }
+                    finally { Interlocked.Exchange(ref _walking, 0); }
+                }) { IsBackground = true, Priority = ThreadPriority.Lowest, Name = "YagobiFoeFaces" }.Start();
+            }
+            catch (Exception) { Interlocked.Exchange(ref _walking, 0); }
+        }
+
+        /// <summary>foe-face-v1: the photo of a man of the running match, or null (not looked up yet, or no pack has it).</summary>
+        internal static ArtworkImage MatchPhoto(uint id) => MatchPhotos.TryGetValue(id, out var image) ? image : null;
+
         // Worker thread: System.* and SeasonReview.Core only, nothing of the game.
         private static void Work(ArtworkFolders folders)
         {

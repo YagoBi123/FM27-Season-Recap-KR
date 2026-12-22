@@ -219,6 +219,44 @@ namespace SeasonReview
             return by;
         }
 
+        // foe-face-v1 (jacob 12-22, LIV 17′: a conceded goal showed the crest for Isak and Wirtz): every row of the both-teams list already
+        // carries the person's id ("UniqueId", the number of the face packs). Nothing more is asked of FM. Names shared by two men give no id.
+        private static readonly Dictionary<string, uint> People = new(StringComparer.OrdinalIgnoreCase);
+        private static string _peopleOf;
+        internal static void NotePeople(List<GameRecord> rows, Detail m)
+        {
+            try
+            {
+                string match = m.date + "|" + m.home + "|" + m.away;
+                List<uint> foes = null;
+                lock (People)
+                {
+                    if (_peopleOf != match) { _peopleOf = match; People.Clear(); }
+                    foreach (var row in rows)
+                    {
+                        string name = LiveHub.FullName(SeasonDataBuilder.Text(row.Get("Player.Person.Name")));
+                        if (name == null || MatchLineups.ReadPersonId(row.Get("UniqueId")) is not uint id || id == 0) continue;
+                        name = name.Trim();
+                        if (People.TryGetValue(name, out uint old)) { if (old != id) People[name] = 0; continue; }
+                        People[name] = id;
+                    }
+                    foreach (var kv in People) if (kv.Value != 0) (foes ??= new List<uint>(People.Count)).Add(kv.Value);
+                }
+                if (foes == null) return;
+                var ours = LiveHub.LastSeasonData?.Players;
+                if (ours != null) foreach (var p in ours) if (p?.PersonId is uint mine) foes.Remove(mine);   // our squad's photos are loaded with the report
+                LabFaces.Prepare(match, foes);
+            }
+            catch (Exception) { }
+        }
+
+        /// <summary>foe-face-v1: the person id of a man in the running match, by his full name; null when unknown or shared by two men.</summary>
+        internal static uint? PersonInMatch(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return null;
+            lock (People) return People.TryGetValue(name.Trim(), out uint id) && id != 0 ? id : null;
+        }
+
         /// <summary>cond-live-v4: lays the match player lists' live condition (and FM's one-word performance) over the men, by name. Returns how many matched.</summary>
         private static int LiveCond(Dictionary<string, GameRecord> by, List<Man> men)
         {
@@ -1192,6 +1230,7 @@ namespace SeasonReview
                     int hit = homeHit + awayHit;
                     if ((m.mineHome ? homeHit : awayHit) > 0) m.ConditionSeen = DateTime.UtcNow;
                     var one = lp.Items(SeasonSpec.MatchLiveAll).ElementAtOrDefault(5);
+                    if (!m.done) NotePeople(lp.Items(SeasonSpec.MatchLiveAll), m);   // foe-face-v1
                     Note += $" || livep {lp.Items(SeasonSpec.MatchLiveAll).Count} hit {hit}"
                         + (one == null ? "" : " [" + string.Join(", ", one.Values.Where(kv => kv.Value != null).Select(kv => kv.Key + "=" + kv.Value).Take(12)) + "]");
                 }
