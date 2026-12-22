@@ -121,7 +121,7 @@
       var S0 = load(d); if (S0.awards.some(function (a) { return a.club === (d.club || '') && a.sea === (d.season || ''); })) return again('award');
       return pay('award', AWARD_Y, '감독상 · ' + title, function (ok) {
         if (!ok) { note('🪙', '코인이 모자라요', '감독상은 ' + won(AWARD_Y) + '가 필요해요.'); return again('award'); }
-        var S = load(d); S.awards.push({ sea: d.season || '', club: d.club || '', n: n, title: title, at: Date.now() }); Y.saveJson(key(d), S); api._p = {};
+        var S = load(d); S.awards.push({ sea: d.season || '', club: d.club || '', n: n, title: title, at: Date.now() }); Y.saveJson(key(d), S); api._p = {}; try { Y.mgrAwardJoin && Y.mgrAwardJoin(d); } catch (e2) { }
         note('🏅', (d.season || '') + ' 감독상 · ' + title, nm(n) + ' 선수에게 줬어요. 덱 기록실에 남아요.'); again('award');
       });
     }
