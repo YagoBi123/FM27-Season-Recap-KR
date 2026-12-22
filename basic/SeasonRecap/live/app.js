@@ -20037,7 +20037,12 @@
     try { var uqS = {}, uqN = 0, uqF = function (r) { if (!r || r.id == null) return true; var i = String(r.id); if (uqS[i]) { uqN++; return false; } uqS[i] = 1; return true; };
       S.list = S.list.filter(uqF); if (Array.isArray(S.later)) S.later = S.later.filter(uqF);
       if (uqN) { ch = true; diagNote('rec-uniq: ' + uqN + ' repeated report ids dropped'); } } catch (eU) { }
-    if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved = { k: mk0, s: S }; if (!state.mcUnsavedSaid) { state.mcUnsavedSaid = 1; diagNote('[storage] match archive not saved: kept in memory'); } } }   // save-fail-v1
+         // slot-rec-v1 (12-22): the stored record keeps where each man really played. FM's final read has no Position for the men who came on
+     //   (and none for ours taken off), so the slot remembered from the live match goes in as `slot` (the field mcBitPos reads first).
+     //   Only men without a Position get it; records without it draw as before.
+     if (ch) { try { var SMr = state.mcSlotMem; if (SMr) (S.list || []).slice(0, 3).forEach(function (r) { if (!r || r.home !== SMr.home || r.away !== SMr.away || String(r.date || '').slice(0, 10) !== SMr.date) return;
+       [[r.hMen, SMr.h], [r.aMen, SMr.a]].forEach(function (x) { (x[0] || []).forEach(function (p) { if (!p || !p.name || (p.slot != null && +p.slot > 0) || (p.x && +p.x.Position > 0)) return; var v = x[1][cleanName(p.name)]; if (v) p.slot = v; }); }); }); } catch (eR) { } }
+if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved = { k: mk0, s: S }; if (!state.mcUnsavedSaid) { state.mcUnsavedSaid = 1; diagNote('[storage] match archive not saved: kept in memory'); } } }   // save-fail-v1
     MCC.active = mk0;
     return S;
   }
@@ -20802,7 +20807,7 @@
     // slot-mem-v1 (PC 12-22 아스날전 원본: during the match a sub's Position is his real slot, 1049600 = MCL …; at the whistle and after it
     //   FM hands the subs over with no Position, and our men taken off lose theirs at once): the last slot FM gave each man of the
     //   live match is remembered, so the full-time screens draw where he really played. Inheriting from the man replaced comes after this.
-    try { var lmS = state.data && state.data.liveMatch && state.data.liveMatch.match; if (lmS && (list === lmS.hMen || list === lmS.aMen)) { var sid = mcId(lmS) + (list === lmS.hMen ? '|h' : '|a'), SM = state.mcSlotMem && state.mcSlotMem.id === sid ? state.mcSlotMem : (state.mcSlotMem = { id: sid, by: {} });
+    try { var lmS = state.data && state.data.liveMatch && state.data.liveMatch.match; if (lmS && (list === lmS.hMen || list === lmS.aMen)) { var sid = mcId(lmS), SM0 = state.mcSlotMem && state.mcSlotMem.id === sid ? state.mcSlotMem : (state.mcSlotMem = { id: sid, home: lmS.home, away: lmS.away, date: String(lmS.date || '').slice(0, 10), h: {}, a: {} }), SM = { by: list === lmS.hMen ? SM0.h : SM0.a };   /* slot-rec-v1: one memory per side (two alternating lists wiped each other) */
       L.forEach(function (p) { if (!p.name) return; var k = cleanName(p.name), v = p.slot != null && +p.slot > 0 ? +p.slot : p.x && +p.x.Position > 0 ? +p.x.Position : 0; if (v) SM.by[k] = v; else if (SM.by[k]) { p._slotIn = SM.by[k]; p._slotMem = 1; } }); } } catch (eS) { }
     came.forEach(function (q) { var v = q.on != null && !isNaN(q.on) ? +q.on : mt(q); q._cameOn = true; if (v != null) free.push({ v: v, q: q }); });
     // Two or more on in the same minute: each takes the starter whose position is nearest his own.
