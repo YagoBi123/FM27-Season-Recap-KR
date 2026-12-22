@@ -9704,7 +9704,7 @@
     }; }, run, failed);
   }
   function seasonView(view, method, d) {
-    if(view==='review'&&matchOnNow())return;
+    if(view==='review'&&matchOnNow()){var rv0=$('view-review');if(rv0&&rv0.firstChild&&rv0.getAttribute('data-rvp')===(state.rvPage||'home'))return;}   // rec-live-v1: during a match a chapter is drawn once when opened, then left alone (it used to stay blank)
     if (PANES.seasonpages) return PANES.seasonpages[method](d);
     (state.dirty || (state.dirty = {}))[view] = true;
     seasonPages(function (pages) {

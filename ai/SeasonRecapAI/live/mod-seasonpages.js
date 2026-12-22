@@ -2113,8 +2113,11 @@
   }
   function renderReview(d) {
     var v = $('view-review'); if (!v || !d || state.mode !== 'report') return;
-    var page=state.rvPage||'home'; if(page==='old'||matchOnNow())return;
+    var page=state.rvPage||'home'; if(page==='old')return;
     if(page==='story')page=state.rvPage='club';
+    // rec-live-v1 (PC tour T21: opening 시즌 결산 during a match gave a blank screen, because nothing was ever drawn while a match is on):
+    // a chapter that is not on screen yet is drawn once; what is already shown is left alone until the match ends
+    if(matchOnNow()&&v.firstChild&&v.getAttribute('data-rvp')===page)return;
     if (state.rvCareer !== (d.career || d.club || '')) { state.rvCareer = d.career || d.club || ''; state.rvSeason = 'live'; }
     bookBind(v);
     if (page === 'timeline') { state.rvTimeline=true; state.rvPage=page='table'; }
@@ -2130,7 +2133,7 @@
     if (v.getAttribute('data-sig') === sig && v.firstChild) return;
     const cover = page === 'home' && !state.rvCompare && !state.daDetail && !state.rvTimeline;
     hooks.recapStage?.(v, cover && matchOnNow() && (S?.division || cur.row?.division), d);   // rec-hero-v1: with the club stage on top the venue dressing is dropped so all seven chapters share one look
-    v.setAttribute('data-sig', sig);
+    v.setAttribute('data-sig', sig); v.setAttribute('data-rvp', page);
     [].forEach.call(document.querySelectorAll('#rsubs .sub'), function (b) { b.classList.toggle('on', b.getAttribute('data-rv') === page); });
     const name=(RV_PAGES(S||d).find(ch=>ch.key===page)||{}).title;
     var bar = bookHeader(page,d,cur,S,seasons);
