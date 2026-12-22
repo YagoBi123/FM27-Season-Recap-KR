@@ -21,7 +21,7 @@ for (const tree of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   { const im = rd('live/mod-infm.js');
     assert.ok(im.includes("hasWord('boardchat') || hasWord('capchat') || hasWord('scorerchat')")); assert.ok(im.includes("    stageWant(m, now);\n    if (m && boardWord()) {"));
     assert.ok(im.includes("else if (due && (WH.since += gap) > 30000) { WH.fail = true; return false; }")); }
-  assert.ok(cb.includes("const say = (live || ST) && cap && cap.mid === mid &&")); assert.ok(cb.includes("Y.mods.chatboard.ownsCap = !!live || up;"));
+  assert.ok(cb.includes("const say = !inChat && (live || ST) && cap && cap.mid === mid &&")); assert.ok(cb.includes("Y.mods.chatboard.ownsCap = (!!live || up) && get(CAPW) !== 'chat';"));
   assert.match(app,/if \(isST\) \{ var SG = YG\.mods && YG\.mods\.ovstage;/);
   assert.ok(app.indexOf('if (isST) {')<app.indexOf('if (isCK) return ckTick(d);'));
   // st-lean-v1: the stage never loads the fan chat family
