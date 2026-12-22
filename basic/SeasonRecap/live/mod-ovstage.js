@@ -19,6 +19,7 @@
     return Array.isArray(p) && p[0] >= 0 && p[0] <= 1 && p[1] >= 0 && p[1] <= 1 ? [+p[0], +p[1], d[2]] : d;
   }
 
+  let dbg = '';
   function build() {
     if (root) return;
     const st = document.createElement('style');
@@ -129,6 +130,8 @@
       if (vis !== 'show') { vis = 'show'; send('ov:op:96'); send('ov:show:800x600'); }
     }
     const hm = 'ov:hot:' + hots.join(';'); if (hm !== hot) { hot = hm; send(hm); }
+    // st-seen-v1: one short line for Yagobi.log (the main window passes it on): how many pieces are named and whether the page counts as hidden
+    try { const dg = boxes.length + ' box · ' + vis + (document.hidden ? ' · hidden' : ''); if (dg !== dbg) { dbg = dg; localStorage.setItem('yagobi.stage.dbg', dg); } } catch (e) { }
   }
 
   function down(e) {
@@ -164,5 +167,5 @@
     fit();
   }
 
-  Y.mods.ovstage = { tick: tick, fit: function () { if (!queued) { queued = 1; requestAnimationFrame(function () { queued = 0; fit(); }); } },     reset: function () { vis = ''; shape = ''; hot = ''; } };
+  Y.mods.ovstage = { tick: tick, fit: function () { if (!queued) { queued = 1; setTimeout(function () { queued = 0; fit(); }, 0); } },   /* st-seen-v1: not requestAnimationFrame, which never runs while the page counts as hidden */     reset: function () { vis = ''; shape = ''; hot = ''; } };
 })(window.YG);

@@ -22632,6 +22632,7 @@
     if (ckw !== state.ckHost || (ckw !== 'ovck:off' && Date.now() - (state.ckHostAt || 0) > 15000)) { state.ckHost = ckw; state.ckHostAt = Date.now(); hostMessage(ckw); }
     // ov-stage-v1: the stage window is wanted while the web 정보판 is on (mod-infm.js keeps yagobi.boardchat.v1 only then) and its place is not the chat window
     var stw = 'ovst:off'; try { if (m && m.live && !m.done && localStorage.getItem('yagobi.boardchat.v1') && localStorage.getItem('yagobi.stage.where') !== 'chat') stw = 'ovst:on'; } catch (e) { }
+    try { var sdg = stw === 'ovst:on' ? localStorage.getItem('yagobi.stage.dbg') || '' : ''; if (sdg && sdg !== state.stDbg) { state.stDbg = sdg; hostMessage('log:stage ' + sdg); } } catch (e) { }   // st-seen-v1
     if (stw !== state.stHost || (stw !== 'ovst:off' && Date.now() - (state.stHostAt || 0) > 15000)) { state.stHost = stw; state.stHostAt = Date.now(); hostMessage(stw); }
   }
   var OVCK_W = ['on'];
