@@ -431,7 +431,7 @@
     var ha = { h: [0, 0, 0], a: [0, 0, 0] }; r.forEach(function (g) { var x = ha[g.home ? 'h' : 'a']; x[g.res === 'W' ? 0 : g.res === 'D' ? 1 : 2]++; });
     if (r.length >= 6 && ha.h[0] + ha.h[1] + ha.h[2] >= 2 && ha.a[0] + ha.a[1] + ha.a[2] >= 2) { V.hw = ha.h[0]; V.hd = ha.h[1]; V.hl = ha.h[2]; V.aw = ha.a[0]; V.ad = ha.a[1]; V.al = ha.a[2]; }
     var ts = topScorer(c), s2 = (c.squad || []).filter(function (p) { return p.goals > 0 && p !== ts; }).sort(function (a, b) { return b.goals - a.goals; })[0];
-    if (ts) { V.ts = ts.name; V.tg = ts.goals; V.tp = (c.table || {}).gf ? Math.round(ts.goals * 100 / c.table.gf) : ''; V.t2 = s2 ? s2.goals : 0; if (ts.goals >= 3) V.tg3 = ts.goals; }
+    if (ts) { V.ts = ts.name; V.tg = ts.goals; V.tp = (c.table || {}).gf ? Math.round(ts.goals * 100 / c.table.gf) : ''; V.t2 = s2 ? s2.goals : 0; if (s2 && s2.goals > 0 && s2.name !== ts.name) { V.ts2 = s2.name; V.tg2 = s2.goals; } if (ts.goals >= 3) V.tg3 = ts.goals; }
     if (c.kid) { V.kn = c.kid.n; V.ka = c.kid.age; V.kr = n1(c.kid.r); V.kapp = c.kid.apps || ''; }
     if (c.sub) { V.sn = c.sub.n; V.sm = c.sub.m; V.sr2 = n1(c.sub.r); }
     if (V.osot != null) V.sv = Math.max(0, V.osot - c.ga);
@@ -477,8 +477,8 @@
     });
     var title = L('title', typeof ang.title === 'function' ? ang.title(c, V) : ang.title);
     var esK = Object.keys(ESSAYS).filter(function (k2) { var E2 = ESSAYS[k2]; if (E2.a !== ang.id) return false; try { return !!E2.when(c, V) && E2.P.every(function (alts) { return alts.some(function (t) { return has(t, V); }); }); } catch (e) { return false; } })[0];
-    M.es = M.es || {}; if (esK && (M.es[esK] || 0) >= 2) esK = null;   // each paragraph has two written versions: a third use would reprint one, so the mixer writes that one
-    if (esK) { M.es[esK] = (M.es[esK] || 0) + 1; var E3 = ESSAYS[esK]; paras = E3.P.map(function (alts, i) { return pk('es.' + esK + '.' + i, alts, V); });
+    M.es = M.es || {}; var esU = esK ? (Array.isArray(M.es[esK]) ? M.es[esK] : []).filter(function (n) { return M.n - n < 30; }) : []; if (esK && esU.length >= 2) esK = null;   // each paragraph has two written versions: a third use would reprint one, so the mixer writes that one
+    if (esK) { esU.push(M.n); M.es[esK] = esU; var E3 = ESSAYS[esK]; paras = E3.P.map(function (alts, i) { return pk('es.' + esK + '.' + i, alts, V); });
       title = pk('es.' + esK + '.t', E3.T, V); thesis = pk('es.' + esK + '.d', E3.D, V); pullT = String(paras[1] || '').split(/(?<=[.?!])\s+/).filter(function (x) { return x.length >= 14 && x.length <= 46; })[0] || ''; shp = 'essay'; }
     var out = { kick: '칼럼 · ' + (c.comp || '리그'), title: title, dek: thesis, by: '한도윤 · FM 스포츠 데일리 칼럼니스트', paras: paras.map(function (p) { return p.replace(/\s{2,}/g, ' ').trim(); }).filter(Boolean), pull: pullT && pullT !== thesis ? pullT : thesis, angle: ang.id, shape: shp };
     M.hist.push({ id: c.id, a: ang.id, th: thesis, md: c.md || '', opp: c.opp }); M.done[id] = out; M.dk.push(id); prune(M); return out;
@@ -530,7 +530,7 @@
       T: ['{ts} 다음은 누구인가', '한 사람의 팀', '{tp}%의 문제'], D: ['골이 한 선수에게 몰리는 팀은 그 선수가 쉬는 날 드러난다', '{ts}의 골은 자랑이면서 경고다', '좋은 공격수 한 명은 답이고, 한 명뿐인 건 문제다'],
       P: [['{ts:이/가} 시즌 {tg}골을 넣었다. 팀 전체 {sgf}골의 {tp}%다. 득점 순위표에서 보면 기분 좋은 숫자다. 팀의 득점 분포로 보면 조금 다른 이야기가 된다.', '{club}의 이번 시즌 골은 {sgf}개이고, 그 가운데 {tg}개가 {ts}의 것이다. 비율로는 {tp}%. 한 선수에게 박수를 보내기 전에 이 비율이 뜻하는 바를 먼저 따져 봐야 한다.'],
         ['나는 이 숫자가 불안하다. {ts:이/가} 못해서가 아니다. 너무 잘해서다. 상대 감독들은 이미 같은 표를 보고 있다. 막아야 할 선수가 한 명으로 정해진 팀은 준비하기 쉬운 팀이다.', '골이 한곳에서만 나오는 팀은 두 가지 위험을 안는다. 그 선수가 다치는 날과 그 선수가 막히는 날이다. 앞의 것은 운이고 뒤의 것은 시간문제다. 상대는 영상을 본다.'],
-        ['오늘 {opp}전 기록을 보자. {club}의 슈팅은 {sh}개, 유효 슈팅은 {sot}개였다. 이 슈팅들이 누구의 발에서 나왔는지 세어 보면 팀의 공격이 얼마나 넓은지 알 수 있다. 시즌 {played}경기 동안 {ts} 말고 꾸준히 골을 넣은 이름이 떠오르는가.', '{played}경기 {sgf}골. 경기당 한 골 남짓한 득점 가운데 {tp}%를 한 선수가 책임진다. 오늘 {sc}라는 결과도 그 구조 위에 있다. {ts}의 발끝이 무뎌지는 순간 이 팀의 득점은 숫자 그대로 줄어든다.'],
+        ['오늘 {opp}전 기록을 보자. {club}의 슈팅은 {sh}개, 유효 슈팅은 {sot}개였다. 이 슈팅들이 누구의 발에서 나왔는지 세어 보면 팀의 공격이 얼마나 넓은지 알 수 있다. 시즌 {played}경기 동안 {ts} 다음으로 많이 넣은 선수는 {ts2}, {tg2}골이다. 두 숫자 사이의 간격이 이 팀 공격의 폭이다.', '오늘 {opp}전에서 {club:은/는} {sh}번 슈팅해 {sot}번 골문을 겨냥했다. 시즌 {played}경기 {sgf}골 가운데 {tg}골이 한 선수의 것이라는 사실은 오늘 경기 뒤에도 그대로다. 나머지 골은 여러 선수가 조금씩 나눠 가졌다.', '{played}경기 {sgf}골. 경기당 한 골 남짓한 득점 가운데 {tp}%를 한 선수가 책임진다. 오늘 {sc}라는 결과도 그 구조 위에 있다. {ts}의 발끝이 무뎌지는 순간 이 팀의 득점은 숫자 그대로 줄어든다.'],
         ['다른 해석도 가능하다. 동료들이 {ts}에게 기회를 몰아 주는 것이 이 팀의 계획이고, 계획이 잘 돌아가고 있다는 것이다. 일리가 있다. 가장 잘 넣는 선수에게 공을 주는 건 합리적이다. 문제는 계획이 하나뿐일 때다.', '물론 지금 당장 고칠 일은 아니라는 말도 맞다. 잘 들어가고 있는데 일부러 다른 선수에게 슈팅을 나눠 줄 이유는 없다. 다만 준비는 잘될 때 해야 한다. 막힌 뒤에 찾는 두 번째 방법은 대개 늦다.'],
         ['결론은 두 번째 득점원이다. 다음 {next}전에서 내가 볼 것은 {ts}의 골이 아니라 {ts:이/가} 아닌 선수의 슈팅 수다. 그 숫자가 늘어야 {ts}의 골도 오래 간다.', '{ts:은/는} 계속 넣을 것이다. 그건 걱정하지 않는다. 걱정은 그다음 이름이 아직 없다는 것이다. 시즌이 길어질수록 이 팀의 순위는 두 번째 득점자가 정하게 된다.']] },
     leak: { a: 'leak', when: function (c, V) { return c.ga >= 1 && V.sga != null && V.played >= 3 && V.osot != null; },
