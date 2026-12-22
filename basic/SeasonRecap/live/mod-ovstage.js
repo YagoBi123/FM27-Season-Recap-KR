@@ -28,7 +28,7 @@
       'html.ovstage body>*:not(#stRoot){display:none!important}',
       '#stRoot{position:fixed;inset:0;font-family:Pretendard,"Malgun Gothic",sans-serif;user-select:none}',
       '#stRoot .stp{position:absolute;max-width:96vw}',
-      '#stBoard{width:600px}#ovScorer{width:400px}#ovCapS{max-width:min(760px,92vw)}',
+      '#stBoard{width:600px}#ovScorer{width:max-content;min-width:300px;max-width:min(700px,96vw)}#ovCapS{max-width:min(760px,92vw)}',   // the scorer card sets its own width (html.ovstage … .fjg), up to 700px
       '#stRoot #ovBoard{margin:0}#ovScorer .cx{margin:0}',
       '#stRoot.alt .stp{cursor:move;outline:2px dashed #f6b73c;outline-offset:-2px}',
       // The window cannot show FM through a blur, so the glass looks get a solid base (the board keeps its colours).
