@@ -628,7 +628,7 @@
         var g = +best.goals || 0, as = +best.assists || 0, today = [g ? g + '골' : '', as ? as + '도움' : ''].filter(Boolean).join(' · ');
         var stats = [{v:(+best.rating).toFixed(1), k:'평점', hi:true}, {v:String(g), k:'골'}, {v:String(as), k:'도움'}];
         if (Number.isFinite(+best.cond) && +best.cond > 0) stats.push({v:Math.round(best.cond) + '%', k:'체력'});
-        out.push({ k:'star', key:'star', tag:'오늘의 선수', top:'', main:boardText(ln(best.name),40), sub:today ? '오늘 ' + today : '지금 우리 팀 최고 평점',
+        out.push({ k:'star', key:'star', tag:'MOM', top:'', main:boardText(ln(best.name),40), sub:today ? '오늘 ' + today : '지금 우리 팀 최고 평점',
           c1:c1, c2:c2, stats:stats, face:faceOf(d, best) });
       }
     }

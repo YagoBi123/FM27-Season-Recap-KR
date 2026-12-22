@@ -184,7 +184,7 @@
     }
     const notice = (p.kinds || []).find(k => Object.hasOwn(kinds,k)) || 'rec';
     const cards = {
-      recap: ['시즌 결산', '버밍엄  2–1  QPR', '전반  1–0', '오늘의 선수  ·  선수 I'],
+      recap: ['시즌 결산', '버밍엄  2–1  QPR', '전반  1–0', 'MOM  ·  선수 I'],
       goal: ['골 때만', '선수 I · 61′', '도움  선수 F'],
       scorer: ['골 직후', '선수 I  ·  9번', p.season === false ? '버밍엄' : '오늘 1골 · 슈팅 1회 · xG 0.17'],
       notice: ['알림 때', '선수 B · ' + kinds[notice], {inj:'발목 부상',trf:'영입 완료',rec:'리그 100경기',con:'계약 기간 2년'}[notice]],

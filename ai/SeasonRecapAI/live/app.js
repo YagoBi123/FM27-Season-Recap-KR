@@ -7232,7 +7232,7 @@
       var top = pm && okR(pm) ? pm : men.filter(okR).sort(function (a, b) { return okR(b) - okR(a); })[0];
       if (top) { var tn = cleanName(top.name), sq = (d.squad || []).filter(function (p) { return p && p.name && cleanName(p.name) === tn; })[0], bits = [];
         if (+top.goals) bits.push(+top.goals + '골'); if (+top.assists) bits.push(+top.assists + '도움');
-        star = { n: tn, r: okR(top), id: sq ? sq.id : null, sub: bits.join(' · '), lab: top === pm ? '오늘의 선수' : kind === 'L' ? '그래도 잘한 선수' : '우리 팀 최고 평점' }; }
+        star = { n: tn, r: okR(top), id: sq ? sq.id : null, sub: bits.join(' · '), lab: top === pm ? 'MOM' : kind === 'L' ? '그래도 잘한 선수' : '우리 팀 최고 평점' }; }
       else { var mr = matchReview(d, g.date, g), x = mr && mr.rows[0]; if (x) { var b2 = []; if (x.x.g) b2.push(x.x.g + '골'); if (x.x.a) b2.push(x.x.a + '도움'); star = { n: x.x.n, r: x.x.r, id: x.x.id, sub: b2.join(' · '), lab: kind === 'L' ? '그래도 잘한 선수' : '우리 팀 최고 평점' }; } }
     } catch (e) { star = null; }
     var crest = function (me) { return me ? (d.hasCrest ? '<img src="/img/crest?v=' + encodeURIComponent(d.club || '') + '" alt="" onerror="this.remove()">' : '') : (g.logo != null ? '<img src="' + logoSrc(g.logo) + '" alt="" onerror="this.remove()">' : ''); };
@@ -14518,7 +14518,7 @@
   }
   function fvBlock(e, kind) {
     if (!e) return '';
-    var head = '<div class="fv-q"><b>' + (kind === 'mom' ? '⭐ 팬 MOM 투표' : kind === 'potm' ? '📅 ' + esc(e.title) : kind === 'award' ? '🏅 ' + esc(e.title) : (e.fun ? '🤪 ' : '📊 ') + '팬 여론조사') + '</b><small>' + (kind === 'poll' ? esc(e.q) : kind === 'mom' ? esc(e.title) + ' · 오늘의 선수는?' : '후보 ' + e.c.length + '명 · 팬 50% + 전문가 패널 50%') + '</small></div>';
+    var head = '<div class="fv-q"><b>' + (kind === 'mom' ? '⭐ 팬 MOM 투표' : kind === 'potm' ? '📅 ' + esc(e.title) : kind === 'award' ? '🏅 ' + esc(e.title) : (e.fun ? '🤪 ' : '📊 ') + '팬 여론조사') + '</b><small>' + (kind === 'poll' ? esc(e.q) : kind === 'mom' ? esc(e.title) + ' · 오늘의 MOM은?' : '후보 ' + e.c.length + '명 · 팬 50% + 전문가 패널 50%') + '</small></div>';
     if (!e.pick && !e.closed) {
       return head + '<div class="fv-opts' + (kind === 'poll' ? ' poll' : ' n' + e.c.length) + '">' + e.c.map(function (x) {
         return '<button type="button" class="fv-opt" data-fvpick="' + kind + '|' + esc(e.key || e.id) + '|' + esc(x.n) + '">' + (kind === 'poll' ? '<b>' + esc(x.n) + '</b>' : faceHtml(x.id, x.n, 'face') + '<b>' + esc(lastName(x.n)) + '</b><small>' + esc(fvStatLine(x)) + '</small>') + '</button>';
