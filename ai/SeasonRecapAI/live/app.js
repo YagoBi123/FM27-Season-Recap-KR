@@ -247,7 +247,7 @@
   }
   // clk-only-v1: a module's band put above the page (mod-brief #yb-wrap keeps itself first) no longer counts as 'page replaced'
   // (홈 was written again every second on a real save)
-  function setView(v, html) { if (v.id === 'view-now') { var haOn = html.indexOf('class="h642 ha642"') >= 0; if (v.classList.contains('ha-on') !== haOn) v.classList.toggle('ha-on', haOn); }   /* home-a: root class in place of :has (7 QA) */ v._yagobiSame = true; if (v._yagobiHtml === html && v._yagobiFirst && v._yagobiFirst.parentNode === v) return; try { if (setViewClk(v, html)) return; } catch (e) { } v._yagobiSame = false; v._yagobiPrep = false;
+  function setView(v, html) { if (v.id === 'view-now') { var haOn = html.indexOf('class="h642 ha642"') >= 0; if (v.classList.contains('ha-on') !== haOn) v.classList.toggle('ha-on', haOn); var noMid = haOn && html.indexOf('class="card today') < 0; if (v.classList.contains('ha-nomid') !== noMid) v.classList.toggle('ha-nomid', noMid); }   /* home-a: root class in place of :has (7 QA); ha-nomid-v1: 프리시즌처럼 가운데에 놓을 칸이 없으면 두 칸 */ v._yagobiSame = true; if (v._yagobiHtml === html && v._yagobiFirst && v._yagobiFirst.parentNode === v) return; try { if (setViewClk(v, html)) return; } catch (e) { } v._yagobiSame = false; v._yagobiPrep = false;
     const head=v._landing;
     if (head) v._landing=null;
     if (head && head===v._yagobiHtml && v._yagobiFirst?.parentNode===v && html.startsWith(head)) v.insertAdjacentHTML('beforeend', html.slice(head.length));
@@ -1908,7 +1908,7 @@
       var haOn = !!v.querySelector(':scope > .ha642'); if (v.classList.contains('ha-on') !== haOn) v.classList.toggle('ha-on', haOn);
       if (!haOn || innerWidth < 1500) return;
       var vis = function (c) { return !c.hidden && c.style.display !== 'none'; };   // home-lite-v1 (7 QA: 홈 이동 339 ms): offsetHeight 는 누를 때마다 화면 계산을 바로 시켰어요
-      var T = v.querySelector(':scope > .card.today'), C = v.querySelector(':scope > .cols.now3'), fx = v.querySelector('.ha-fx .ha-body'), ks = v.querySelector('.ha-ks'); if (!T || !C) return;
+      var T = v.querySelector(':scope > .card.today'), C = v.querySelector(':scope > .cols.now3'), fx = v.querySelector('.ha-fx .ha-body'), ks = v.querySelector('.ha-ks'); var noMid = !T || !vis(T); if (v.classList.contains('ha-nomid') !== noMid) v.classList.toggle('ha-nomid', noMid); if (!T || !C) return;
       var wx = T.querySelector(':scope > .td-wxf'); if (fx && wx) { var o = fx.querySelector('.td-wxf'); if (o) o.remove(); fx.appendChild(wx); fx.classList.add('haswx'); }
       var X = C.querySelector('.nx-card'), t3 = T.querySelector(':scope > .td-top3'); if (X) X.classList.add('ha-xi'); if (X && t3) { t3.classList.add('ha-top3'); X.parentNode.insertBefore(t3, X); }
       var kc = C.querySelector('.ks-card'); if (ks && kc && vis(kc)) { ks.appendChild(kc); ks.parentNode.classList.remove('noks'); }
