@@ -418,7 +418,7 @@
     return (hit || LOOKS[0])[1];
   }
   function hasGear(v, k) {
-    if (k === 'on' || k === 'goal' || k === 'cap') return true;
+    if (k === 'on' || k === 'goal' || k === 'cap' || k === 'board') return true;   // board-keep-v1: the board always has its 보이기 choice
     if (k === 'scorer') return side(v, k) !== 'web';
     return own(FM, k) && FM[k][1].length > 1;
   }
@@ -436,6 +436,10 @@
           (row[0] === 'chat' ? '' : !canFm() || (only && row[0] === 'board') ? ' disabled title="정보판과 같은 쪽일 때 붙일 수 있어요"' : '') + '>' + row[1] + '</button>';
       }).join('') + '</div></div>';
     }
+    // board-keep-v1: when the board shows (only with news, or all match long). Kept on this PC; absent = as before.
+    if (k === 'board') { var keepOn = stageGet('yagobi.board.keep') === 'on';
+      capOpt = '<div class="ovk-o"><span>보이기</span><div>' + [['', '새 소식 때만'], ['on', '계속 켜 두기']].map(function (row) { var on = (row[0] === 'on') === keepOn;
+        return '<button type="button" data-ovkkeep="' + row[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + row[1] + '</button>'; }).join('') + '</div></div>'; }
     return '<div class="ovk-d"><p>' + FM[k][0] + '</p>' + (k === 'goal' ? styleHtml(v) : '') + capOpt +
       (opts.length > 1 ? '<div class="ovk-o"><span>자리</span><div>' + (moved ? '내가 옮긴 자리' : '') + opts.map(function (p) {
         return '<button type="button" data-ovkpl="' + k + '" data-v="' + p + '" class="' + (!moved && place === p ? 'on' : '') +
@@ -547,6 +551,9 @@
     }
     else if ((el = t.closest('[data-ovkpp]'))) {
       try { var fcc = JSON.parse(localStorage.getItem('yagobi.fanchat') || '{}') || {}; fcc.pp = el.getAttribute('data-ovkpp') === 'chat'; localStorage.setItem('yagobi.fanchat', JSON.stringify(fcc)); } catch (e) { }
+    }
+    else if ((el = t.closest('[data-ovkkeep]'))) {
+      try { if (el.getAttribute('data-ovkkeep') === 'on') localStorage.setItem('yagobi.board.keep', 'on'); else localStorage.removeItem('yagobi.board.keep'); } catch (e) { }
     }
     else if ((el = t.closest('[data-ovkboard]'))) {
       var name = el.getAttribute('data-ovkboard');

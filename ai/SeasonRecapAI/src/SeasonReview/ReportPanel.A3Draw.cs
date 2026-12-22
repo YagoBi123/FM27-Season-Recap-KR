@@ -4,6 +4,13 @@ namespace SeasonReview
     {
         private void A3Draw(UnityEngine.UIElements.VisualElement host, int index)
         {
+            _a3Hero = A3Headline(index);
+            try { A3DrawChapter(host, index); }
+            finally { _a3Hero = null; }
+        }
+
+        private void A3DrawChapter(UnityEngine.UIElements.VisualElement host, int index)
+        {
             switch (index)
             {
                 case 0:

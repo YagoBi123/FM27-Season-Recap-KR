@@ -130,7 +130,15 @@ namespace SeasonReview
                     Table.Select((r, i) => r.Position == i + 1).All(valid => valid);
                 if (CompleteTable)
                 {
-                    Bands = A3LeagueRules.Bands(Table.Select(t => t.Team != null && d.TeamZones.TryGetValue(t.Team, out var z) ? z : null).ToArray());
+                    // recap-a3-zone-v1: mid-season FM marks only settled fates (e.g. only 24th as 'down'),
+                    // so the gap read '24위 왓포드' instead of the first relegation place. A known league
+                    // format (LeagueRules: Championship 1–2 up, 3–8 play-off, 22–24 down) fills the places.
+                    var fates = Table.Select(t => t.Team != null && d.TeamZones.TryGetValue(t.Team, out var z) ? z : null).ToArray();
+                    var format = Table.Select(t => LeagueRules.Zone(d.Division, Table.Length, t.Position)).ToArray();
+                    if (format.Any(z => z != null))
+                        for (int i = 0; i < fates.Length; i++)
+                            if (format[i] != null && format[i] is "champion" or "up" or "playoff" or "down") fates[i] = format[i];
+                    Bands = A3LeagueRules.Bands(fates);
                     var us = Table.First(t => t.IsOurs);
                     if (!d.SeasonComplete && rx.Cover.Position == us.Position && rx.Cover.Points == us.Points)
                         Target = A3LeagueRules.Target(us.Position, Table.Select(t => t.Points).ToArray(), Bands);
@@ -702,6 +710,7 @@ namespace SeasonReview
             RxLabel(totals, RxFlowRecord(won, draw, n - won - draw), 16f, TextColor);
             RxLabel(totals, won * 3 + draw + "점", 16f, SeasonGold, true, .45f, true);
             RxBar(RxLine(card, 6f), (won * 3 + draw) / (3f * n), SeasonGold, 6f);
+            A3GoalBars(card, games);
         }
 
         private void A3Start(VisualElement host, A3Race race)
@@ -743,7 +752,7 @@ namespace SeasonReview
             }
             bool final = Rx.Cover.Final;
             bool compact = A3Columns <= 2;
-            A3Grid(host, (1.44f, p => A3Ribbon(p, race, false)), (1f, A3Recent),
+            A3Grid(host, (1.44f, p => { A3Ribbon(p, race, false); A3SeasonPath(p); }), (1f, A3Recent),
                 (1f, compact ? null : p => { if (final) A3Venues(p); else A3TargetCard(p, race); }));
             if (compact)
             {
@@ -767,11 +776,12 @@ namespace SeasonReview
                 {
                     if (final) A3CupLog(p, 8); else A3Fixtures(p, race, false);
                     if (!final) A3Venues(p);
+                    A3OppTiers(p, race);
                     A3SeasonNotes(p);
                     // recap-a3-fit-v1: few league games left → cup results fill the column.
                     if (!final && race.Remaining.Length < 6) A3CupLog(p, four ? 6 : 4);
                 }),
-                (1f, p => { A3Leaders(p, false); if (!four) A3Leaders(p, true); }),
+                (1f, p => { A3Leaders(p, false); if (!four) A3Leaders(p, true); A3PointsMix(p, race); }),
                 (1f, four ? p => { A3Leaders(p, true); if (!final) A3MonthsAhead(p, race); } : null));
         }
 
@@ -783,7 +793,10 @@ namespace SeasonReview
                 (1f, p =>
                 {
                     A3Ribbon(p, race, true);
+                    A3Ladder(p, race);
                     A3Venues(p);
+                    A3OppTiers(p, race);
+                    A3LastYear(p);
                     A3CupLog(p, A3Columns == 4 ? 7 : 5);
                     if (A3Columns == 4) A3LgMonths(p, 6);
                     else A3Recent(p);
@@ -915,6 +928,7 @@ namespace SeasonReview
                         friends.Select(m => new[] { m.Opponent, m.Date?.ToString("MM.dd"), RxFlowVenue(m) }),
                         friends.Length, prefix: (slot, i) => A3Badge(slot, friends[i].Opponent));
                     A3SeasonNotes(p);
+                    A3SquadLines(p);
                 }));
                 return;
             }
@@ -930,10 +944,11 @@ namespace SeasonReview
                 ("계약 만료 예정", count, due),
                 ("남은 홈", home.HasValue ? home + "경기" : null, null),
                 ("남은 원정", home.HasValue ? (race.Left - home) + "경기" : null, null));
+            A3NextCards(host, race);
             A3Grid(host, (1.15f, p => A3Calendar(p, race, 0, 7)), (1.15f, p => A3Calendar(p, race, 7, 7)),
-                (1f, p => A3TargetCard(p, race)));
+                (1f, p => { A3TargetCard(p, race); A3Safety(p, race); }));
             A3Grid(host, (1.86f, p => { A3Fixtures(p, race, true); A3CupDates(p); }),
-                (1f, p => { A3MonthsAhead(p, race); A3Scenarios(p, race); A3Contracts(p, players); }));
+                (1f, p => { A3MonthsAhead(p, race); A3Scenarios(p, race); A3Contracts(p, players); A3SquadLines(p); }));
         }
     }
 }

@@ -207,6 +207,7 @@ namespace SeasonReview
             string[] Values(PlayerSeason p) => new[]
             {
                 p.Name,
+                detailed && p.Age > 0 ? p.Age.ToString() : null,
                 p.Appearances.ToString(),
                 !compact && p.Starts >= 0 && p.Starts <= p.Appearances ? p.Starts.ToString() : null,
                 !compact && p.Minutes > 0 ? p.Minutes.ToString("N0") : null,
@@ -219,10 +220,10 @@ namespace SeasonReview
                 detailed && !p.WageShown ? A3Amount(p.WeeklyWage) : null,
                 detailed && p.WageShown ? A3Amount(p.WeeklyWage) : null
             };
-            A3Table(host, combined ? null : "1군 기록", new[] { "선수", "출전", "선발", "분", "골", "도움", "합계", "경기당",
+            A3Table(host, combined ? null : "1군 기록", new[] { "선수", "나이", "출전", "선발", "분", "골", "도움", "합계", "경기당",
                     "평점", "최우수", "계약 끝", "주급(파운드)", "주급(표시액)" },
                 rows.Select(Values), size, highlight: Array.IndexOf(rows, _rcxPlayer), detail: "players",
-                weights: new[] { 3.25f, .68f, .68f, .85f, .56f, .61f, .66f, .82f, .79f, .91f, 1.59f, 1.57f, 1.57f },
+                weights: new[] { 3.25f, .55f, .68f, .68f, .85f, .56f, .61f, .66f, .82f, .79f, .91f, 1.59f, 1.57f, 1.57f },
                 prefix: (row, index) => A3PlayerFace(row, rows[index]),
                 pick: index => A3MeritPick(review, review.ByPlayer[rows[index]]),
                 suffix: (row, index) =>
@@ -510,7 +511,8 @@ namespace SeasonReview
                 (1f, area => A3Table(area, "임대 영입", new[] { "선수", "원소속 구단", "출전" }, loans, limit, 2,
                     detail: "transfers", weights: new[] { 2.3f, 1.8f, .8f }, badgeBefore: 1)),
                 (1f, area => A3Table(area, "21세 이하 출전", new[] { "선수", "나이", "경기", "분" }, youth, limit,
-                    detail: "players", weights: new[] { 2.2f, .8f, .8f, .85f })));
+                    detail: "players", weights: new[] { 2.2f, .8f, .8f, .85f })),
+                (1f, area => A3AgeBands(area, squad)));
         }
 
         private sealed class A3DealView
@@ -595,6 +597,8 @@ namespace SeasonReview
                         RxWide ? 6 : RxSmall ? 3 : 4, detail: "transfers",
                         weights: new[] { 2.5f, 1.1f, .76f, .92f, 1.25f, .86f });
                 }));
+            var review = A3Evaluation;
+            A3Grid(host, (1.3f, area => A3WageScatter(area, review)), (1.15f, area => A3WageRank(area, review)), (1f, A3ContractYears));
             if (RxWide)
                 A3Grid(host,
                     (1.1f, area => A3Table(area, "지금 몸값", new[] { "선수", "범위" },
