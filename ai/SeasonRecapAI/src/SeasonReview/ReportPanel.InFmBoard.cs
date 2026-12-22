@@ -551,7 +551,7 @@ namespace SeasonReview
                     rgba[o] = r; rgba[o + 1] = g; rgba[o + 2] = b;
                     rgba[o + 3] = (byte)Mathf.RoundToInt(.82f * Mathf.Pow(1f - t, 1.35f) * 255f);
                 }
-                made = UploadPicture(null, new ArtworkPixels(W, 1, rgba), new InvalidDataException("cast-fade"));
+                made = UploadPicture(null, new ArtworkPixels(W, 1, rgba), new System.IO.InvalidDataException("cast-fade"));
             }
             catch (Exception) { made = null; }
             if (made == null) { _castFadeBroken = true; return null; }
