@@ -760,16 +760,23 @@ const date = day(g.date), opp = clean(g.opp);
     }
     let games = 0, rests = 0, total = 0;
     const waiting = early(d);
+    // tr-once-v1 (PC 12-23 버밍엄: '수 WHU A, 목 WHU ?, 토 번리 H, 일 번리 ?', four matches in a week with two): FM's training week
+    //   can name the opponent on another cell than the fixture's own date. A fixture FM lists by date is the match; the same
+    //   opponent named on a neighbouring training cell is not a second one.
+    const same = n => String(n || '').replace(/\s+/g, '').toLowerCase();
+    const dated = new Set(); for (let i = 0; i < 7; i++) { const f = fixtures.get(base + (i - today) * day); if (f?.opp) dated.add(same(f.opp)); }
     const cells = Array.from({ length: 7 }, (_, i) => {
       const x = scheduled && week[i] || {}, at = base + (i - today) * day;
       const dt = new Date(at), date = Number.isFinite(at) ? days[dt.getUTCDay()] + ' ' + dt.getUTCDate() : x.day || '–';
       const g = fixtures.get(at), s = text(x);
-      const match = !!(g || x.opponent || /^(경기|경기일|match(?: day)?)$/i.test(s));
+      const echo = !g && !!x.opponent && dated.has(same(x.opponent));
+      const match = !!(g || (x.opponent && !echo) || (!echo && /^(경기|경기일|match(?: day)?)$/i.test(s)));
       const opp = String(g?.opp || x.opponent || '경기');
       const home = g?.home ?? x.home;
       const side = home === true ? 'H' : home === false ? 'A' : '?';
-      const after = fixtures.has(at - day) || (scheduled && week[i - 1]?.opponent);
-      const before = fixtures.has(at + day) || (scheduled && week[i + 1]?.opponent);
+      const named1 = j => scheduled && week[j]?.opponent && !(dated.has(same(week[j].opponent)) && !fixtures.has(base + (j - today) * day));
+      const after = fixtures.has(at - day) || named1(i - 1);
+      const before = fixtures.has(at + day) || named1(i + 1);
       const session = s || (x.intensity != null ? '훈련' : after ? '완전 휴식' : before ? '경기 준비' : '훈련');
       const [height, kind, label] = match ? [100, 'game', opp] : load(x, session);
       if (match) games++;
