@@ -13556,7 +13556,7 @@
         }) : [];
         // Never open the wrong profile for a short or ambiguous name.
         var p = matches.length === 1 && matches[0].name.trim() === name ? matches[0] : null;
-        rows.push({ n: i + 1, name: cleanName(name), small: t[1], val: value(t[3]), mine: mine, pid: p && p.name,
+        rows.push({ n: i + 1, name: cleanName(name), small: t[1], val: value(t[3]), mine: mine, pid: p && p.name, fid: !p && Number.isSafeInteger(t[5]) && t[5] > 0 ? t[5] : null,   // lab-face-v1: another club's player → face from the pack
           pic: p ? faceHtml(p.id, p.name, 'face xs', 'me') : labCardCrest(d, t[1], t[2]) });
       });
       if (!rows.length) return;

@@ -311,6 +311,11 @@ namespace SeasonReview
                         Send(stream, 200, "application/json; charset=utf-8", method != "POST" && target.IndexOf("lite=1", StringComparison.Ordinal) >= 0 ? ScoutDeep.Status(false) : ScoutDeep.Json);
                         return;
                     }
+                    if (method == "GET" && path == "/api/lab/faces")   // lab-face-v1: which of these players have a face in the packs
+                    {
+                        Send(stream, 200, "application/json; charset=utf-8", LabFaces.Ask(target));
+                        return;
+                    }
                     if (method == "GET" && (path == "/api/lab/league" || path == "/api/lab/teams"))
                     {
                         Send(stream, 200, "application/json; charset=utf-8", LeagueJson(target, path == "/api/lab/teams"));
@@ -768,6 +773,14 @@ namespace SeasonReview
                 var picture = !string.IsNullOrWhiteSpace(name) && name.Length <= 120 ? LivePublished.Picture("comp", null, name) : null;
                 if (picture == null) { Send(stream, 404, "text/plain", "not found"); return; }
                 Send(stream, 200, "image/png", picture, cache: true);
+                return;
+            }
+            if (path.StartsWith("/img/pface/", StringComparison.Ordinal))   // lab-face-v1: another club's player, straight from the face pack
+            {
+                var face = uint.TryParse(path.Substring("/img/pface/".Length), System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture, out var person) ? LabFaces.Png(person) : null;
+                if (face == null) { Send(stream, 404, "text/plain", "not found"); return; }
+                Send(stream, 200, "image/png", face, cache: true);
                 return;
             }
             if (path == "/img/crest" || path == "/img/league" || path.StartsWith("/img/face/", StringComparison.Ordinal) || path.StartsWith("/img/club/", StringComparison.Ordinal))

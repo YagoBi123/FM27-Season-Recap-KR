@@ -91,6 +91,9 @@ namespace SeasonReview
 
         /// <summary>Loads the picture decoder before pictures are made small (set by the plugin).</summary>
         internal static Action BeforePictures;
+        // lab-face-v1
+        internal static bool MatchOn { get { lock (Gate) return _matchJson != null && DateTime.UtcNow - _matchAt < TimeSpan.FromMinutes(2); } }
+        internal static void PictureDecoder() => BeforePictures?.Invoke();
 
         /// <summary>A dashboard has asked for something within the last 90 seconds.</summary>
         public static bool ClientActive

@@ -21,6 +21,8 @@
     + '.opc-w,.opc-s,.opc-nm b,.opc-nm small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.opc-w{font:800 1.8em/1.15 var(--fb)}.opc-s{font-size:1.2em;line-height:1.3;color:#d9cdea}'
     + '.opc-ph{flex:none;width:38%;max-width:19em;display:grid;place-items:center;overflow:hidden;clip-path:polygon(20% 0,100% 0,100% 100%,0 100%);background:linear-gradient(115deg,#5a1a9c,#f7478f)}'
     + '.opc-ph>*{grid-area:1/1}.opc-ph :is(img,.initials,.logo){width:7.6em;height:7.6em;object-fit:contain;border-radius:0;background:none;border:0;margin:0}.opc-ph img.face:not(.flogo){width:100%;height:11.2em;object-fit:cover;object-position:50% 12%}.opc-ph [hidden]{display:none!important}'
+    + '.opc-ph.hf>:not(.of),.opc-p.hf>:not(.of){grid-area:auto;position:absolute;right:.5em;bottom:.5em;width:3em!important;height:3em!important;filter:drop-shadow(0 1px 2px #0009)}.opc-ph.hf{position:relative}'
+    + '.opc-p.hf{position:relative;overflow:visible;margin-right:.5em}.opc-p.hf>:not(.of){right:-.6em;bottom:-.3em;width:1.3em!important;height:1.3em!important}.opc-p img.of{border-radius:50%}'
     + '.opc-tb{flex:1;min-height:0;display:flex;flex-direction:column;gap:2px;padding:.4em 1.4em 0}'
     + '.opc-r{flex:1 1 0;min-height:0;max-height:4.4em;display:grid;grid-template-columns:3em minmax(0,1fr) 9.2em;gap:2px}.opc-r>*{display:flex;align-items:center;min-width:0;background:var(--cell)}.opc-r[data-pid]{cursor:pointer}.opc-r[data-pid]:hover b{text-decoration:underline}'
     + '.opc-th{flex:none;height:2.1em}.opc-th>*{background:none;font-size:1.2em;font-weight:650;color:var(--ink)}.opc-r>:is(:first-child,:last-child){justify-content:center}.opc-th>:nth-child(2){padding-left:.4em}'
@@ -73,6 +75,7 @@
   }
   function card(c, isBig, pinned) {
     css();
+    if (c.league) want(c.rows);
     var all = c.rows, lg = !!c.league, max = isBig ? all.length : lg || c.id === 'mine' ? 8 : 5, rows = all.slice(0, max), b = c.best;
     // Our own row always stays in view, with its real rank.
     var tail = all.slice(max).filter(function (r) { return r.mine; })[0] || (b ? { n: b.rank, name: b.name, small: '우리 팀 최고', val: b.val, mine: true, pic: crest() } : null);
@@ -86,17 +89,41 @@
     var v = c.venue, sw = v ? '<span class="dlc-switch" role="group" aria-label="경기 장소">' + [['home', '홈', !v.away, v.h], ['away', '원정', v.away, v.a]].map(function (x) { return '<button type="button" data-labvenue="' + x[0] + '" aria-pressed="' + !!x[2] + '"' + (x[3] ? '' : ' disabled') + '>' + x[1] + '</button>'; }).join('') + '</span>' : '';
     return '<div class="opc' + (isBig ? ' big' : '') + (pinned ? ' pin' : '') + '" data-lcard="' + esc(c.id) + '"><div class="opc-hd"><h4>' + title + '</h4>' + sw
       + (!isBig && all.length > rows.length ? '<button type="button" class="opc-all">' + (c.id === 'mine' ? '전체' : all.length + '위까지') + ' →</button>' : '') + '</div>'
-      + '<div class="opc-he"><div class="opc-tx">' + big(c.id, top.val) + '<div><div class="opc-w">' + esc(top.name) + '</div><div class="opc-s" title="' + esc(sub) + '">' + esc(sub) + '</div></div></div><div class="opc-ph">' + (top.pic && !/lc-pos/.test(top.pic) ? top.pic : crest()) + '</div></div>'
+      + '<div class="opc-he"><div class="opc-tx">' + big(c.id, top.val) + '<div><div class="opc-w">' + esc(top.name) + '</div><div class="opc-s" title="' + esc(sub) + '">' + esc(sub) + '</div></div></div><div class="opc-ph' + fcls(top) + '"' + fatt(top) + '>' + fimg(top) + (top.pic && !/lc-pos/.test(top.pic) ? top.pic : crest()) + '</div></div>'
       + '<div class="opc-tb"><div class="opc-r opc-th"><span>' + (noN || c.id === 'ev-first' ? '' : '#') + '</span><span>' + who + '</span><span>' + esc(HEAD[c.id] || String(c.metric || '기록').slice(0, 7)) + '</span></div>'
       + rows.map(function (r, i) {
         var n = c.id === 'ev-first' ? '승무패'[i] : noN ? '' : r.n != null ? r.n : all.indexOf(r) + 1, val = lg ? esc(r.val) : String(r.val), rk = '';
         if (!lg) val = val.replace(/<small[^>]*>([\s\S]*?)<\/small>/, function (_, x) { rk = x.replace(/ \/ .*/, ''); return ''; });
         var small = esc(r.small || '') + (rk ? (r.small ? ' · ' : '') + rk : '');
         return '<div class="opc-r' + (r.mine ? ' me' : '') + '"' + (r.pid ? ' data-pid="' + esc(r.pid) + '"' : '') + ' title="' + esc([r.name, r.small, plain(r.val)].filter(Boolean).join(' · ')) + '"><span class="opc-i">' + esc(n) + '</span><span class="opc-nm">'
-          + (r.pic && !/lc-pos/.test(r.pic) ? '<span class="opc-p">' + r.pic + '</span>' : '') + '<b>' + esc(r.name) + '</b>' + (small ? '<small>' + small + '</small>' : '') + '</span><span class="opc-v" style="--w:' + h[i].toFixed(2) + '">' + val + '</span></div>';
+          + (r.pic && !/lc-pos/.test(r.pic) ? '<span class="opc-p' + fcls(r) + '"' + fatt(r) + '>' + fimg(r) + r.pic + '</span>' : '') + '<b>' + esc(r.name) + '</b>' + (small ? '<small>' + small + '</small>' : '') + '</span><span class="opc-v" style="--w:' + h[i].toFixed(2) + '">' + val + '</span></div>';
       }).join('') + say + '</div>'
       + '<div class="opc-ft"><b>YAGOBI DATA LAB</b><span>' + esc(c.kick || '') + '</span>'
       + (isBig ? '' : '<button type="button" class="lc-snap" data-labsnap="1" title="이미지로 저장">📷</button><button type="button" class="lc-pin' + (pinned ? ' on' : '') + '" data-lcpin="' + esc(c.id) + '" aria-pressed="' + !!pinned + '" title="' + (pinned ? '고정 풀기' : '이 카드를 맨 앞에 고정') + '">📌</button>') + '</div></div>';
+  }
+  // lab-face-v1 (jacob 12-22 "다른팀 선수는 이미지 못불러오나? 그래픽팩에있을텐데"): players of other clubs get their face from the
+  // graphics pack. The page asks once for the ids on the cards it draws; the answer is kept until the app closes, each picture
+  // is a small file the browser keeps, and nothing is asked while a match is on. No picture → the crest stays, as before.
+  var FACE = {}, ASK = {}, askT = 0, faceOff = false;
+  function fcls(r) { return r.fid && FACE[r.fid] === 1 ? ' hf' : ''; }
+  function fatt(r) { return r.fid ? ' data-fid="' + r.fid + '"' : ''; }
+  function fimg(r) { return r.fid && FACE[r.fid] === 1 ? ftag(r.fid) : ''; }
+  function ftag(id) { return '<img class="face of" loading="lazy" src="/img/pface/' + id + '" alt="" onerror="this.parentNode.classList.remove(\'hf\');this.remove()">'; }
+  function want(rows) {
+    if (faceOff) return;
+    rows.forEach(function (r) { if (r.fid && FACE[r.fid] == null) ASK[r.fid] = 1; });
+    if (!askT) askT = setTimeout(function () { askT = 0; var ids = Object.keys(ASK); ASK = {}; for (var i = 0; i < ids.length; i += 100) ask(ids.slice(i, i + 100), 0); }, 80);
+  }
+  function ask(ids, n) {
+    var m = (H.state.data || {}).liveMatch; m = m && m.match;
+    if (faceOff || !ids.length || (m && m.live && !m.done)) return;
+    fetch('/api/lab/faces?ids=' + ids.join(','), { cache: 'no-store' }).then(function (r) { if (!r.ok) { faceOff = true; throw 0; } return r.json(); }).then(function (a) {
+      var got = {}; (a.have || []).forEach(function (id) { got[id] = FACE[id] = 1; });
+      var rest = ids.filter(function (id) { return !got[id]; });
+      if (a.busy && n < 8) setTimeout(function () { ask(rest, n + 1); }, 1200); else if (!a.busy) rest.forEach(function (id) { FACE[id] = 0; });
+      if (!(a.have || []).length) return;
+      [].forEach.call(document.querySelectorAll('.opc [data-fid]:not(.hf)'), function (x) { var id = x.getAttribute('data-fid'); if (FACE[id] === 1) { x.classList.add('hf'); x.insertAdjacentHTML('afterbegin', ftag(id)); } });
+    }).catch(function () { });
   }
   function crest() { var d = H.state.data || {}; return d.hasCrest ? '<img class="logo" src="/img/crest?v=' + encodeURIComponent(d.club || '') + '" alt="" onerror="this.style.visibility=\'hidden\'">' : ''; }
   Y.mods = Y.mods || {}; Y.mods.labcard = { card: card, font: FONT };

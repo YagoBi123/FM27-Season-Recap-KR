@@ -172,6 +172,7 @@ namespace SeasonReview
             ArtworkFolders locations = null, Action<string> trace = null, CancellationToken cancellation = default)
         {
             cancellation.ThrowIfCancellationRequested();
+            if (locations != null) LabFaces.Folders = locations;   // lab-face-v1
             var artwork = new ReportArtwork();
             artwork._division = data.Division;
             var folder = Path.Combine(reportFolder, "artwork");
@@ -306,6 +307,9 @@ namespace SeasonReview
 
             return ReadImage(Path.Combine(folder, name), warn);
         }
+
+        /// <summary>lab-face-v1: one pack file's bytes (PNG or JPEG, 8 MB at most), or null.</summary>
+        internal static byte[] PackPicture(string file) => ReadImage(file, _ => { })?.Contents?.Value;
 
         private static ArtworkImage ReadImage(string file, Action<string> warn)
         {

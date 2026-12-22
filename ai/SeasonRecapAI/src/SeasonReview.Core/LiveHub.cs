@@ -1027,6 +1027,9 @@ namespace SeasonReview
         }
 
         public static byte[] Picture(string kind, uint? id, string name = null) => LivePublished.Picture(kind, id, name);
+        // lab-face-v1
+        internal static bool MatchOn { get { lock (LivePublished.Gate) return LivePublished.HasMatchPayload && DateTime.UtcNow - LivePublished._matchAt < TimeSpan.FromMinutes(2); } }
+        internal static void PictureDecoder() => LivePublished.EnsureDecoder();
     }
 
     /// <summary>
