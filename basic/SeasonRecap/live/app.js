@@ -5678,7 +5678,7 @@
       slot.onclick = function (e) { var b = e.target.closest('[data-pmgo]'); if (!b) return; var x = ach[+b.getAttribute('data-pmgo')]; pmsClose(); var go = x.view || (x.cicon === '🏆' ? 'trophy' : 'ach'); if ($('view-' + go)) { if (state.mode !== 'live') setMode('live', true); state.userChose = true; showView(go); window.scrollTo(0, 0); } if (x.onGo) { try { x.onGo(); } catch (er) { } } };
     } else { var x = P.items[+k]; if (!x) return; x._seen = 1; P.cur = x; slot.onclick = null;
       if (x.kind === 'settle') { dt.textContent = '💰 Y코인 정산'; slot.innerHTML = '<div class="pms-stw">' + (x.html || '') + '</div>'; }
-      else { dt.textContent = ''; x.custom.classList.remove('out'); x.custom.classList.add('pms-in'); slot.appendChild(x.custom); try { if (x.custom.classList.contains('packpop')) packFit(x.custom); } catch (e) { } } }
+      else { dt.textContent = ''; x.custom.classList.remove('out'); x.custom.classList.add('pms-in'); slot.appendChild(x.custom); mrCount(x.custom); try { if (x.custom.classList.contains('packpop')) packFit(x.custom); } catch (e) { } } }
     grid.hidden = true; det.hidden = false; P.box.querySelector('.pms').classList.add('det');
   }
   function pmsBack(closedItem) {
@@ -5723,7 +5723,7 @@
     celebSlots();
   }
   function showCelebration(x) {
-    if (x.custom) { try { if (x.fresh) x.fresh(); } catch (e) { } document.body.appendChild(x.custom); return; }
+    if (x.custom) { try { if (x.fresh) x.fresh(); } catch (e) { } document.body.appendChild(x.custom); mrCount(x.custom); return; }
     var group = [x];
     // A notice with its own page (a window report, the season rewind) stays on its own card.
     if (!x.onGo) while (celebrateQueue.length && !celebrateQueue[0].custom && !celebrateQueue[0].onGo) group.push(celebrateQueue.shift());
@@ -7214,15 +7214,18 @@
       + '<div class="mra-pic" hidden><div data-ftcard hidden></div></div></div></div>';
   }
   // numbers climb once per result (jacob likes them climbing); a refill of the same card shows the final values at once
+  // cnt-wait-v1: the card is often made while another window is open. The first frame then found it off the page and stopped, and the card opened on
+  //   its START values ('0 - 0' for a 2-1 win, 평점 3 lower). Off the page it keeps the real numbers; the climb starts when it is put on the page.
   function mrCount(box, g) {
     try {
+      box._mrG = g = g || box._mrG; if (!box.isConnected) return;
       var els = box.querySelectorAll('.mra [data-cnt]'); if (!els.length || !g) return;
       var key = (g.date || '') + '|' + (g.opp || '') + '|' + g.gf + '-' + g.ga, done = (state.ftCnt = state.ftCnt || {});
       [].forEach.call(els, function (el) {
         var to = parseFloat(el.getAttribute('data-cnt')), dec = +el.getAttribute('data-dec') || 0, k2 = key + '|' + (el.getAttribute('data-from') || '') + el.className + dec + to; el.removeAttribute('data-cnt');
         if (done[k2] || isNaN(to) || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return; done[k2] = 1;
         var from = el.hasAttribute('data-from') ? parseFloat(el.getAttribute('data-from')) : dec ? Math.max(0, to - 3) : 0; if (from === to) return;
-        var t0 = 0, dur = dec ? 900 : Math.min(1100, 350 + Math.abs(to - from) * 180), step = function (t) { if (!t0) t0 = t; var p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3); if (!el.isConnected) return; el.textContent = (from + (to - from) * e).toFixed(dec); if (p < 1) requestAnimationFrame(step); else el.textContent = to.toFixed(dec); };
+        var t0 = 0, dur = dec ? 900 : Math.min(1100, 350 + Math.abs(to - from) * 180), step = function (t) { if (!t0) t0 = t; var p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3); if (!el.isConnected) { el.textContent = to.toFixed(dec); return; } el.textContent = (from + (to - from) * e).toFixed(dec); if (p < 1) requestAnimationFrame(step); else el.textContent = to.toFixed(dec); };
         el.textContent = from.toFixed(dec); requestAnimationFrame(step);
       });
     } catch (e) { }
