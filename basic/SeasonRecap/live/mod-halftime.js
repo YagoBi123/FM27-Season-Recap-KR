@@ -783,7 +783,10 @@ function isHT(m){
       t2H = tile('', esc(cleanName(C.m.comp || '대회')), kb || rw, kb ? '' : pk && !pk.w ? '결과는 FM 결과 화면에서 봐요' : '대회 결과 기준');
     }
     // ③ 다음 경기 · 회복: the next opponent, then hurt / tired players
-    var nx = null, dd = null; try { nx = (C.d.next || [])[0] || null; if (nx && nx.date && C.d.gameDate && Y.daysBetween) dd = Y.daysBetween(C.d.gameDate, nx.date); } catch (e) { }
+    var nx = null, dd = null; try {
+      // nx-final-v2 (PC eedb2885 WHU 3-0 BIR: this tile said '다음 경기 웨스트햄'): skip the fixture this pop-up is about, whatever FM's list still holds
+      var opN = String(C.oppName || '').toLowerCase(), mDay = String((C.m && C.m.date) || '').slice(0, 10);
+      nx = (C.d.next || []).filter(function (g) { if (!g) return false; var o = cleanName(g.opp || g.away || g.home || '').toLowerCase(); var q = cleanName(opN).toLowerCase(); return !(q && o && (o === q || o.indexOf(q) >= 0 || q.indexOf(o) >= 0) && (!mDay || !g.date || String(g.date).slice(0, 10) <= mDay)); })[0] || null; if (nx && nx.date && C.d.gameDate && Y.daysBetween) dd = Y.daysBetween(C.d.gameDate, nx.date); } catch (e) { }
     var rc = [];
     C.on.filter(function (p) { return p.inj; }).slice(0, 2).forEach(function (p) { rc.push('✚ ' + esc(last(p.name)) + ' 부상'); });
     var tired = C.on.filter(function (p) { return p.cond != null && p.cond <= 62 && !p.red; }).sort(function (a, b) { return a.cond - b.cond; }).slice(0, 2);
