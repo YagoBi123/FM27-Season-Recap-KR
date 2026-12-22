@@ -23,6 +23,12 @@ cupfinal:{name:'골든 에디션',tag:'결승 특별판',cls:'ed-final',tone:'gl
   };
   function nextGame(d) { return (d && d.next || [])[0] || null; }
   function gid(g) { return g ? g.date + '|' + g.opp : ''; }
+  // paper-day-v1 (레이턴 PC: the window that opens ON the match day said '경기 전날판 · 내일 … 전'): the words follow the days left
+  function dayWord(d, g) { var dt = daysTo(d, g); return dt === 0 ? '오늘' : dt === 1 || dt == null ? '내일' : Y.md(g.date); }
+  function tagOf(E, d, g) { return E.tag === '경기 전날판' && daysTo(d, g) === 0 ? '경기 당일판' : E.tag; }
+  // a man who cannot play (injury list, ban, illness, international duty: the list the match-day check reads) holds no '걸린 기록' line
+  function outNames(d) { var o = {}; try { (d.injuries || []).forEach(function (x) { if (x && x.player) o[Y.cleanName(x.player)] = 1; }); (d.squad || []).forEach(function (p) { if (p && p.name && (p.injured || p.suspended)) o[Y.cleanName(p.name)] = 1; });
+    var X = Y.sched, INT = X && X.intlOf ? X.intlOf(d) || {} : {}, AM = X && X.amOf ? X.amOf(d) || {} : {}; Object.keys(INT).forEach(function (k) { o[Y.cleanName(k)] = 1; }); Object.keys(AM).forEach(function (k) { var a = AM[k] || {}; if (a.sus || a.ill || a.intl) o[Y.cleanName(k)] = 1; }); } catch (e) { } return o; }
   function daysTo(d, g) { var x = Date.parse(d.gameDate), y = Date.parse(g && g.date); return isNaN(x) || isNaN(y) ? null : Math.round((y - x) / 864e5); }
   function rows(d) { return d.table || []; }
   function meRow(d) { return rows(d).filter(function (r) { return r.mine; })[0] || null; }
@@ -95,7 +101,7 @@ cupfinal:{name:'골든 에디션',tag:'결승 특별판',cls:'ed-final',tone:'gl
     var winP = odds ? Math.round(odds.win * 100) : null;
     // headline by tone
     var H = {
-      calm: [us + ', ' + opp + ' 상대로 ' + (winP != null && winP >= 50 ? '승점 3점 사냥' : '시험대'), '“' + shortName(star && star.name) + '이 열쇠” ' + opp + '전 D-1'],
+      calm: [us + ', ' + opp + ' 상대로 ' + (winP != null && winP >= 50 ? '승점 3점 사냥' : '시험대'), '“' + shortName(star && star.name) + '이 열쇠” ' + opp + '전 ' + (daysTo(d, g) === 0 ? 'D-DAY' : 'D-1')],
       hope: ['새 시즌의 막이 오른다', us + ', 첫 단추는 ' + opp],
       drama: ['마지막 90분, 모든 것이 걸렸다', us + ' 운명의 날'],
       taunt: [opp + '? 이번엔 우리 차례다', '도시의 주인을 가리는 밤'],
@@ -115,8 +121,9 @@ cupfinal:{name:'골든 에디션',tag:'결승 특별판',cls:'ed-final',tone:'gl
       return bits.join(' ');
     })();
     // milestones on the line (career apps for this club, season goals)
-    var miles = [];
+    var miles = [], outN = outNames(d);
     squad.forEach(function (p) {
+      if (outN[Y.cleanName(p.name)]) return;
       var c = careerApps(d, p);
       if (c) [50, 100, 150, 200, 250, 300].forEach(function (m) { if (c.apps === m - 1) miles.push({ p: p, t: '구단 통산 ' + m + '번째 경기' }); });
       if (c) [10, 25, 50, 75, 100].forEach(function (m) { if (c.goals === m - 1 && !p.keeper) miles.push({ p: p, t: '구단 통산 ' + m + '호 골까지 1골' }); });
@@ -219,9 +226,9 @@ cupfinal:{name:'골든 에디션',tag:'결승 특별판',cls:'ed-final',tone:'gl
   function fanVoices(d, g, ed, rnd, star, winP) {
     var opp = g.opp, s = shortName(star && star.name), mood = (d.fans && d.fans.mood) || 50;
     var pool = {
-      hope: ['내일 ' + opp + '전 직관 간다!!', s + ' 오늘도 한 골 부탁해', '이 분위기면 무조건 이긴다'],
+      hope: [dayWord(d, g) + ' ' + opp + '전 직관 간다!!', s + ' 오늘도 한 골 부탁해', '이 분위기면 무조건 이긴다'],
       worry: ['수비 라인 너무 불안한데…', '부상자 복귀 언제야', opp + ' 상대로 비기기만 해도 다행'],
-      taunt: [opp + ' 팬들 내일 조용해질 듯', '더비는 이기는 게 전부다', '내일 시내 술집은 우리 차지'],
+      taunt: [opp + ' 팬들 ' + dayWord(d, g) + ' 조용해질 듯', '더비는 이기는 게 전부다', dayWord(d, g) + ' 시내 술집은 우리 차지'],
       grim: ['이번에도 지면 진짜 끝이다', '선수들 제발 정신 차려', '그래도 끝까지 응원한다'],
       party: ['연승 몇 개까지 가냐 ㅋㅋ', '요즘 축구 볼 맛 난다', '감독님 재계약 해 주세요']
     };
@@ -363,7 +370,7 @@ cupfinal:{name:'골든 에디션',tag:'결승 특별판',cls:'ed-final',tone:'gl
     var P = build(d); if (!P) return '';
     var g = P.g, E = P.E, oi = P.oppInfo, o = P.odds, wx = weatherNow(d), sq = {}; (d.squad || []).forEach(function (p) { if (p && p.name) sq[p.name] = p; });
     css3();
-    var mast = '<div class="np-mast"><span class="np-tag">' + esc(E.tag) + '</span><b>' + esc(E.name) + '</b><span>' + esc(Y.md(d.gameDate)) + ' · 내일 ' + (g.home ? '홈' : '원정') + ' ' + esc(g.opp) + '전' + (wx ? ' · ' + wx.icon + ' ' + esc(wx.label) : '') + '</span></div>';
+    var mast = '<div class="np-mast"><span class="np-tag">' + esc(tagOf(E, d, g)) + '</span><b>' + esc(E.name) + '</b><span>' + esc(Y.md(d.gameDate)) + ' · ' + dayWord(d, g) + ' ' + (g.home ? '홈' : '원정') + ' ' + esc(g.opp) + '전' + (wx ? ' · ' + wx.icon + ' ' + esc(wx.label) : '') + '</span></div>';
     var v = myVote(d, g), wi = whatIf(d, g);
     // ── the key strip: three answers a reader wants first ──
     var K1 = '<div class="np3-k"><small>경기 장소</small><b>' + (g.home ? '홈' : '원정') + '</b><span class="np3-kx">' + esc(g.comp || '') + '</span></div>';
@@ -486,7 +493,7 @@ cupfinal:{name:'골든 에디션',tag:'결승 특별판',cls:'ed-final',tone:'gl
     var g = nextGame(d), K = Y.saveKey(d, 'npalert'), A = Y.loadJson(K, {}) || {}, ch = false;
     document.body.classList.toggle('derby-week', !!(g && isDerby(d, g) && daysTo(d, g) != null && daysTo(d, g) >= 0 && daysTo(d, g) <= 7));
     if (g) { try { archive(d, g); } catch (e) { } }   // next major: 🗞 지난 호
-    if (g) { var dt = daysTo(d, g); if (dt != null && dt >= 0 && dt <= 1 && !A['p' + gid(g)] && !NP_ONCE['p' + gid(g)]) { A['p' + gid(g)] = 1; NP_ONCE['p' + gid(g)] = 1; /* qa523c-v1 */ ch = true; if (Y.popOn('paper')) toastOpen('📰', EDITIONS[editionOf(d, g)].tag + ' 도착', '내일 ' + g.opp + '전 · 눌러서 신문 펼치기', function () { open(Y.state.data || d); }, { game: gid(g), preview: true }); } }
+    if (g) { var dt = daysTo(d, g); if (dt != null && dt >= 0 && dt <= 1 && !A['p' + gid(g)] && !NP_ONCE['p' + gid(g)]) { A['p' + gid(g)] = 1; NP_ONCE['p' + gid(g)] = 1; /* qa523c-v1 */ ch = true; if (Y.popOn('paper')) toastOpen('📰', tagOf(EDITIONS[editionOf(d, g)], d, g) + ' 도착', dayWord(d, g) + ' ' + g.opp + '전 · 눌러서 신문 펼치기', function () { open(Y.state.data || d); }, { game: gid(g), preview: true }); } }
     var last = (d.recent || [])[0];
     if (last && last.date && !A['c' + last.date + '|' + last.opp] && !NP_ONCE['c' + last.date + '|' + last.opp]) {
       var first = !A.init; A['c' + last.date + '|' + last.opp] = 1; NP_ONCE['c' + last.date + '|' + last.opp] = 1; ch = true;   // qa523c-v1
@@ -505,7 +512,7 @@ cupfinal:{name:'골든 에디션',tag:'결승 특별판',cls:'ed-final',tone:'gl
     var K = Y.careerKey(d, 'paperarc'), A = Y.loadJson(K, null) || {}; A.list = A.list || [];
     if (A.list.some(function (x) { return x.id === id; })) return;
     var P = build(d); if (!P) return; var E = EDITIONS[P.ed] || EDITIONS.regular;
-    A.list.push({ id: id, date: g.date, opp: g.opp, ed: P.ed, tag: E.tag, name: E.name, hl: String(P.headline || '').slice(0, 80), sub: String(P.sub || '').slice(0, 120), season: d.season || '' });
+    A.list.push({ id: id, date: g.date, opp: g.opp, ed: P.ed, tag: tagOf(E, d, g), name: E.name, hl: String(P.headline || '').slice(0, 80), sub: String(P.sub || '').slice(0, 120), season: d.season || '' });
     if (A.list.length > 150) A.list = A.list.slice(-150);
     Y.saveJson(K, A);
   }
