@@ -540,7 +540,8 @@
       fixtures.set(key,fixtures.has(key)?null:(home?r.hMen:r.aMen));
     }
     // Match the missing baseline against the fixture and its report.
-    games=Array.isArray(games)?games.slice():[];
+    // perf-wait-v1: a ledger game with no player lines at all was filed before FM's counts moved. The match archive answers for it.
+    games=(Array.isArray(games)?games:[]).filter(g=>!(g && !g.multi && !g.replay && Array.isArray(g.ps) && !g.ps.length));
     const logged=new Set(games.map(g=>g && fjDay(g.date)));
     for (const g of Array.isArray(d.recent)?d.recent:[]) {
       const day=g && fjDay(g.date);

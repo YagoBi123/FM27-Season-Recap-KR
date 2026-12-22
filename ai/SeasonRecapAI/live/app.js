@@ -11678,6 +11678,10 @@
       if (!(r >= 2.5 && r <= 10.3)) r = 0;
       ps.push({ n: n, id: c.id, pos: c.pos, age: c.age, k: c.k, deb: !o.a ? 1 : 0, g: Math.max(0, c.g - o.g), a: Math.max(0, c.s - o.s), m: Math.max(0, c.m - o.m), r: r > 0 ? Math.max(3, Math.min(10, Math.round(r * 100) / 100)) : 0 });
     });
+    // perf-wait-v1 (jacob 12-22: the goal card's recent-games graph never took the match just played): the read at the whistle can
+    // carry the new result while FM's appearance counts are still the old ones. Nobody's count moved = the squad part is not there
+    // yet, so the match is filed on a later read (the old snapshot stays). Once the game day has moved on it is filed as it is.
+    if (!ps.length) { var pgd = ''; try { pgd = String(mcGd(d) || ''); } catch (e) { } if (!/^\d{4}-\d{2}-\d{2}$/.test(pgd) || pgd <= String(g.date || '').slice(0, 10)) { if (perfTick.said !== id) { perfTick.said = id; diagNote('perf: 방금 경기의 출전 수가 아직 안 올라와 다음 읽기에서 기록해요 · ' + id); } return; } }
     P.games.unshift({ id: id, date: g.date, opp: g.opp, res: g.res, gf: g.gf, ga: g.ga, home: g.home, comp: g.comp, league: g.league, multi: multi, ps: ps });
     P.last = id; P.snap = now;
     saveJson(perfKey(d), P);
