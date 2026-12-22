@@ -5549,6 +5549,16 @@
     }).join('') + '</div></div>';
   }
 
+  // th-tip-v1 (jacob 12-22 편의성): a short plain explanation when the mouse rests on a table heading that is not obvious.
+  var TH_TIP = { 'xG': '기대 득점. 만든 슈팅 기회가 보통 몇 골짜리였는지', '허용 xG': '상대에게 내준 기대 득점. 낮을수록 좋아요', '유효': '골문 안으로 향한 슈팅 수', '클러치': '동점이거나 한 골 차일 때 넣은 골·도움', '기여 승점': '이 선수의 골·도움이 벌어 준 승점', '접전': '한 골 차 이내로 끝난 경기에서 올린 기록', '흥분도': '경기가 얼마나 엎치락뒤치락했는지', '승리 확률': '경기 흐름으로 본 우리 팀 승리 가능성', '경기력': '최근 경기 평점 흐름', '연차': '우리 팀에 온 지 몇 해째인지', '경기당 승점': '한 경기에 평균 몇 점을 땄는지', '득실': '넣은 골에서 내준 골을 뺀 수', '득실차': '넣은 골에서 내준 골을 뺀 수', '무실점': '한 골도 내주지 않은 경기 수', '최근 5': '최근 다섯 경기 결과. 오른쪽이 가장 최근', '최근 5경기': '최근 다섯 경기 결과. 오른쪽이 가장 최근', '평점 1위': '그 경기에서 우리 팀 평점이 가장 높았던 선수' };
+  document.addEventListener('mouseover', function (e) {
+    var t = e.target.closest && e.target.closest('th');
+    if (!t || t.title || t._tip) return;
+    t._tip = 1;
+    var k = (t.textContent || '').trim();
+    if (TH_TIP[k]) t.title = TH_TIP[k] + (t.matches('[data-k],[data-sk]') || getComputedStyle(t).cursor === 'pointer' ? ' · 누르면 이 기준으로 줄을 세워요' : '');
+  }, { passive: true });
+
   // Home, mini, and legacy overlay windows can open a table before any desktop room.
   document.addEventListener('click', function (e) {
     var t = e.target.closest && e.target.closest('th');
