@@ -212,8 +212,9 @@
       if (own(op, 'prev')) view.prev = op.prev;
       if (!cfg) return;
       if (op.style) { applyLook(cfg, op.style); view.style = true; }
-      if (op.fm || op.place || op.board || op.where) { edited = true; cfg.pieces = cfg.pieces || {}; }
+      if (op.fm || op.place || op.board || op.where || op.scorer) { edited = true; cfg.pieces = cfg.pieces || {}; }
       if (op.board) cfg.pieces.board = Object.assign({}, cfg.pieces.board, op.board);
+      if (op.scorer) cfg.pieces.scorer = Object.assign({}, cfg.pieces.scorer, op.scorer);
       if (op.where) cfg.pieces.cap = Object.assign({}, cfg.pieces.cap, { where: op.where });
       if (op.fm) Object.keys(op.fm).forEach(function (k) {
         cfg.pieces[k] = cfg.pieces[k] || {}; cfg.pieces[k].on = op.fm[k];
@@ -378,6 +379,14 @@
           '" aria-pressed="' + (wl === row[0]) + '">' + row[1] + '</button>';
       }).join('') + '</div></div>' : '') + options;
     }
+    if (k === 'scorer' && piece(v.cfg, 'board').web === true) {
+      // sce3-glass-v1 (jacob 12-22): with the 정보판 in the chat window, the scorer card can join it in the same web look.
+      var sweb = pc.web === true;
+      options = '<div class="ovk-o"><span>득점 카드 자리</span><div>' + [[false, 'FM 안 (스코어보드 밑)'], [true, '채팅 창 (웹 유리 카드)']].map(function (row) {
+        return '<button type="button" data-ovkscorer="web" data-v="' + +row[0] + '" class="' + (sweb === row[0] ? 'on' : '') +
+          '" aria-pressed="' + (sweb === row[0]) + '">' + row[1] + '</button>';
+      }).join('') + '</div></div>' + options;
+    }
     if (k === 'cap') {
       var cur = /^(solo|chat)$/.test(pc.where) ? pc.where : 'board';
       options = '<div class="ovk-o"><span>비서 자리</span><div>' + [['board', '정보판 아래'], ['chat', '채팅 안'], ['solo', '따로']].map(function (row) {
@@ -395,7 +404,8 @@
     var k = r[0], fm = own(FM, k), disabled = fm && !canFm(), on = checked(v, k), op = S.det === k;
     var gear = fm ? k === 'board' || k === 'cap' || FM[k][1].length > 1 : DET[k][1].length > 0;
     var need = loading ? '불러오는 중…' : base && base.locked ? 'FM 안 표시 꺼짐' : '경기 중 FM 연결 필요';
-    var native = fm && !(k === 'cap' && piece(v.cfg, k).where === 'chat') && !(k === 'board' && piece(v.cfg, k).web === true);
+    var native = fm && !(k === 'cap' && piece(v.cfg, k).where === 'chat') && !(k === 'board' && piece(v.cfg, k).web === true) &&
+      !(k === 'scorer' && piece(v.cfg, k).web === true && piece(v.cfg, 'board').web === true);
     var tag = '<span class="ovk-tag ' + (native ? 'fm' : 'web') + '">' + (disabled ? need : native ? 'FM 안' : '야고비 창') + '</span>';
     return '<div class="ovk-rw' + (op ? ' open' : '') + (disabled ? ' muted' : '') + '"><button type="button" class="ovk-r' + (on ? ' on' : '') +
       '" data-ovkk="' + k + '" role="checkbox" aria-checked="' + on + '" title="' + esc(disabled ? need : r[2]) + '"' + (disabled ? ' disabled' : '') +
@@ -437,6 +447,8 @@
     else if ((el = t.closest('[data-ovkboard]'))) {
       var name = el.getAttribute('data-ovkboard');
       if (canFm() && /^(gstrip|gsq|web)$/.test(name)) { var board = {}; board[name] = el.getAttribute('data-v') === '1'; schedule({ board: board }); }
+    } else if ((el = t.closest('[data-ovkscorer]'))) {
+      if (canFm()) schedule({ scorer: { web: el.getAttribute('data-v') === '1' } });
     } else if ((el = t.closest('[data-ovkblook]'))) {
       try { if (el.getAttribute('data-ovkblook') === 'w2') localStorage.setItem('yagobi.boardchat.look', 'w2'); else localStorage.removeItem('yagobi.boardchat.look'); } catch (e) { }
     } else if ((el = t.closest('[data-ovkwhere]'))) {

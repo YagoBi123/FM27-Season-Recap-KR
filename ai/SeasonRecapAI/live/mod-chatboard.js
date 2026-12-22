@@ -4,9 +4,9 @@
 (function (Y) {
   'use strict';
   if (!Y || !Y.mods || Y.mods.chatboard) return;
-  const KEY = 'yagobi.boardchat.v1', CAP = 'yagobi.capchat.v1', LOOK = 'yagobi.boardchat.look';
+  const KEY = 'yagobi.boardchat.v1', CAP = 'yagobi.capchat.v1', LOOK = 'yagobi.boardchat.look', FJ = 'yagobi.fjchat.v1';
   const TURN = 8000, STALE = 6500;
-  let host, mid, box, raw, deck, capRaw, cap, at = 0, index = 0, key = '', leadDone = '', shown = '', timer = 0, extra = '';
+  let host, mid, box, raw, deck, capRaw, cap, at = 0, index = 0, key = '', leadDone = '', shown = '', timer = 0, extra = '', fjRaw, fj;
 
   const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   const hex = (c, d) => /^#[0-9a-f]{6}$/i.test(c || '') ? c : d;
@@ -152,9 +152,14 @@
       Number.isFinite(cap.until) && cap.until > now && cap.until <= now + 2300 ? cap : null;
     Y.mods.chatboard.ownsCap = !!live;
     const card = live && pick(live, now);
-    if (!card && !say && !extra) return clear();
+    // sce3-glass-v1: the goal-scorer card (S1/S2) arrives as its own lease with an end time (mod-infm.js relayScorerChat).
+    const g = read(FJ); if (g[0] !== fjRaw) { fjRaw = g[0]; fj = g[1]; }
+    const goal = fj && fj.mid === mid && typeof fj.html === 'string' && Number.isFinite(fj.until) && fj.until > now &&
+      fj.until <= now + 12000 && fj.at <= now + 2000 ? fj.html : '';
+    const guest = goal || extra;
+    if (!card && !say && !guest) return clear();
     // .cx = a short guest card from another module (see extra below), under the board and the caption.
-    const html = (card ? cardHtml(card, live) : '') + (say ? capHtml(say) : '') + (extra ? '<div class="cx">' + extra + '</div>' : '');
+    const html = (card ? cardHtml(card, live) : '') + (say ? capHtml(say) : '') + (guest ? '<div class="cx">' + guest + '</div>' : '');
     const cls = look() + (card ? ' brd' : '') + (say ? ' cap' : '');
     if (!box || box.parentNode !== host.parentNode) {
       if (box) box.remove();
@@ -168,7 +173,7 @@
 
   style();
   window.addEventListener('storage', function (event) {
-    if (event.key && event.key !== KEY && event.key !== CAP && event.key !== LOOK && event.key !== 'yagobi.coach.photo') return;
+    if (event.key && event.key !== KEY && event.key !== CAP && event.key !== LOOK && event.key !== FJ && event.key !== 'yagobi.coach.photo') return;
     if (event.key === 'yagobi.coach.photo') shown = '';
     refresh();
   });

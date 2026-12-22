@@ -1670,6 +1670,85 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
       '<div class="fje-rec">★ '+esc(e.record)+'</div>'+easyStats(card,season)+
       '<button type="button" class="fje-more" data-fj-more aria-expanded="false">최근 경기 표'+(e.race?' · 득점왕 경쟁':'')+'<b>자세히 ▾</b></button></yg-fj-card>';
   }
+  // sce3-glass-v1 (jacob 12-22 "이것도 s1 s2 해바"): the goal-scorer card in the two web looks of the 정보판
+  // (S1 방송 유리판 = w1, S2 유리 알약 = w2). Static markup for the click-through chat window: the main window
+  // builds it from the same released card model and hands it over as a short lease (mod-infm.js relayScorerChat).
+  const glassCSS =
+    '#ovBoard .fjg,#ovBoard .fjg *{box-sizing:border-box}'+
+    '#ovBoard .fjg{--gold:#f6b73c;color:#f4f6f9;font-variant-numeric:tabular-nums;text-align:left;word-break:keep-all}'+
+    '#ovBoard .fjg :is(.fjg-n,.fjg-k,.fjg-rec,.fjg-sc span,.fjg-ft,.fjg-pill>small){min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}'+
+    '#ovBoard .fjg-ph{position:relative;flex:none;display:grid;place-items:center;overflow:hidden;border-radius:50%;color:#fff;font-weight:800}'+
+    '#ovBoard .fjg-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background-color:inherit}'+
+    '#ovBoard .fjg-ph :is(.initials,img[hidden]){display:none!important}'+
+    '#ovBoard .fjg.s1{overflow:hidden;background:linear-gradient(rgba(18,20,27,.86),rgba(12,14,19,.86));backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px rgba(255,255,255,.08);animation:fjg-in .35s ease-out}'+
+    '#ovBoard .fjg.s1.flat,#ovBoard .fjg.flat .fjg-pill{backdrop-filter:none;-webkit-backdrop-filter:none}'+
+    '#ovBoard .fjg.s1.flat{background:linear-gradient(rgba(18,20,27,.95),rgba(12,14,19,.95))}'+
+    '#ovBoard .fjg-rib{height:24px;padding:0 14px;font-size:13.5px;line-height:24px;font-weight:800;color:#111;background:var(--gold);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}'+
+    '#ovBoard .fjg-top{position:relative;display:flex;align-items:center;gap:11px;padding:10px 14px;border-bottom:2px solid var(--gold)}'+
+    '#ovBoard .fjg-top:before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,var(--club) 0,transparent 70%);opacity:.8}'+
+    '#ovBoard .fjg-top>*{position:relative}'+
+    '#ovBoard .s1 .fjg-ph{width:58px;height:58px;font-size:22px;box-shadow:0 0 0 3px var(--gold)}'+
+    '#ovBoard .fjg-id{flex:1 1 0;min-width:0}'+
+    '#ovBoard .fjg-k{font-size:12px;line-height:16px;font-weight:800;color:#ffe2a3}'+
+    '#ovBoard .fjg-n{font-size:21px;line-height:27px;font-weight:800;letter-spacing:-.3px}'+
+    '#ovBoard .fjg-n small{font-size:13px;color:#ffe2a3;margin-right:5px}'+
+    '#ovBoard .fjg-sc{flex:none;max-width:30%;text-align:right}'+
+    '#ovBoard .fjg-sc b{display:block;font-size:20px;line-height:24px}'+
+    '#ovBoard .fjg-sc span{display:block;font-size:11px;line-height:14px;font-weight:600;color:#d5dbe3}'+
+    '#ovBoard .fjg-rec{padding:8px 14px 0;font-size:14px;line-height:19px;font-weight:800;color:var(--gold)}'+
+    '#ovBoard .fjg-tiles{display:flex;padding:6px 6px 9px}'+
+    '#ovBoard .fjg-tiles div{flex:1 1 0;min-width:0;text-align:center;border-left:1px solid rgba(255,255,255,.1)}'+
+    '#ovBoard .fjg-tiles div:first-child{border-left:0}'+
+    '#ovBoard .fjg-tiles b{display:block;font-size:19px;line-height:24px;font-weight:800;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}'+
+    '#ovBoard .fjg-tiles span{display:block;font-size:11.5px;line-height:15px;font-weight:600;color:#aab3c0}'+
+    '#ovBoard .fjg-ft{padding:5px 14px 6px;font-size:12px;line-height:16px;color:#c3cad4;background:rgba(255,255,255,.05)}'+
+    '#ovBoard .fjg.s2{display:flex;flex-direction:column;align-items:flex-start;gap:6px;animation:fjg-in .35s ease-out}'+
+    '#ovBoard .fjg-pill{display:flex;align-items:center;gap:9px;max-width:100%;height:46px;padding:0 16px 0 5px;border-radius:23px;background:rgba(255,255,255,.14);backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3);box-shadow:inset 0 0 0 1px rgba(255,255,255,.26);font-size:14.5px;line-height:20px;white-space:nowrap}'+
+    '#ovBoard .fjg.flat .fjg-pill{background:rgba(24,34,30,.9)}'+
+    '#ovBoard .fjg-pill .fjg-ph{width:36px;height:36px;font-size:14px;box-shadow:0 0 0 2px var(--gold)}'+
+    '#ovBoard .fjg-pill>b{flex:none;font-weight:800;max-width:46%;overflow:hidden;text-overflow:ellipsis}'+
+    '#ovBoard .fjg-pill>b.g{color:var(--gold)}'+
+    '#ovBoard .fjg-pill>small{flex:0 1 auto;font-size:12px;color:#e3e9e5}'+
+    '#ovBoard .fjg-pill.sm{height:36px;padding:0 16px;gap:7px;overflow:hidden}'+
+    '#ovBoard .fjg-pill.sm b{flex:none;max-width:none;font-size:20px;font-weight:300}'+
+    '#ovBoard .fjg-pill.sm small{flex:none;font-size:11.5px;margin-right:5px;color:#dbe3de}'+
+    '@keyframes fjg-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}'+
+    '@media(prefers-reduced-motion:reduce){#ovBoard .fjg{animation:none!important}}';
+  function glass(card,look,d={},sh={}) {
+    if (!card?.easy || !card.score) return '';
+    const e=card.easy, s=card.score, m=fjMatch(d,sh), h=H();
+    const player=fjOne(d.squad,'name',cn(e.name));
+    const img=h.faceHtml?.(player?.id??null,card.who?.faceKey||e.name,'fjg-img');
+    const fill=shirtFill(/^#[0-9a-f]{6}$/i.test(card.col)?card.col:goalColour(d,sh,m));
+    const photo='<div class="fjg-ph" style="background-color:'+fill+'">'+esc(e.number||'')+(/<img\b/i.test(img)?img:'')+'</div>';
+    const last=e.matches[e.matches.length-1] || {}, today=last.g;
+    const tag=e.ribbon?({2:'멀티골',3:'해트트릭',4:'포트트릭'})[today] || '다득점':e.tags[0] || '득점';
+    const minute=sm2Time(s.min), when=(minute?minute+'′':'');
+    const num=(v,n)=>Number.isFinite(v)?v.toFixed(n):'';
+    const flat=easySetting('glassflat')==='1'?' flat':'';
+    if (look==='w2' || look==='s2') {
+      const bits=e.tiles.slice(0,2).filter(t=>t.value && t.value!=='—').map(t=>'<b>'+esc(t.value)+'</b><small>'+esc(t.label)+'</small>');
+      if (num(last.r,1)) bits.push('<b>'+num(last.r,1)+'</b><small>평점</small>');
+      // The chat column can be 340 px: xG is the first to go when the two wire tiles are long.
+      if (num(last.xg,2) && fjUnits(e.tiles.slice(0,2).map(t=>t.value).join(''))<=6) bits.push('<b>'+num(last.xg,2)+'</b><small>xG</small>');
+      return '<div class="fjg s2'+flat+'"><div class="fjg-pill">'+photo+(when?'<b class="g">'+when+'</b>':'')+'<b>'+esc(fjHelper(e.name))+'</b>'+
+        '<small>'+(e.ribbon?esc(e.ribbon):esc(tag)+' · ★ '+esc(e.record))+'</small></div>'+
+        (bits.length?'<div class="fjg-pill sm">'+bits.join('')+'</div>':'')+'</div>';
+    }
+    // The season tile already counts today's goal: a plain "오늘 N골" third tile gives way to today's rating.
+    const tiles=e.tiles.slice(0,3), rated=tiles[2]?.label==='오늘' && num(last.r,1);
+    if (rated) tiles[2]={label:'오늘 평점',value:rated};
+    const foot=[Number.isFinite(last.sh)?'오늘 슈팅 '+last.sh:'',num(last.xg,2) && 'xG '+num(last.xg,2),!rated && num(last.r,1) && '평점 '+num(last.r,1)].filter(Boolean).join(' · ');
+    return '<div class="fjg s1'+flat+'" style="--club:'+fill+'">'+(e.ribbon?'<div class="fjg-rib">'+esc(e.ribbon)+'</div>':'')+
+      '<div class="fjg-top">'+photo+'<div class="fjg-id"><div class="fjg-k">'+[when,esc(tag)].filter(Boolean).join(' · ')+'</div>'+
+      '<div class="fjg-n">'+(e.number?'<small>#'+esc(e.number)+'</small>':'')+esc(fjHelper(e.name))+'</div></div>'+
+      '<div class="fjg-sc"><b>'+esc(s.hs)+'–'+esc(s.as)+'</b><span>'+esc(s.home)+' v '+esc(s.away)+'</span></div></div>'+
+      '<div class="fjg-rec">★ '+esc(e.record)+'</div>'+
+      '<div class="fjg-tiles">'+tiles.map(t=>'<div><b>'+esc(t.value)+'</b><span>'+esc(t.label)+'</span></div>').join('')+'</div>'+
+      (foot?'<div class="fjg-ft">'+foot+'</div>':'')+'</div>';
+  }
+  // The lease body: the style travels with the card, so the chat window needs no copy of this module.
+  function glassLease(card,look,d,sh) { const html=glass(card,look,d,sh); return html?'<style>'+glassCSS+'</style>'+html:''; }
   function goal(d,sh,cache=null,compact=false) {
     if (!d || !sh || sh.var || sh.old || sh.shootout || sh.replay || !['h','a'].includes(sh.side)) return null;
     const m=fjMatch(d,sh), home=sh.side==='h';
@@ -1688,5 +1767,5 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
   // The compact host entry point shares the same released model and controls.
   function calm(d,sh,cache=null) { return goal(d,sh,cache,true); }
 
-  Y.mods = Y.mods || {}; Y.mods.fjcard = { goal, calm, easyCard, moment, goalModel, data, mom, _leaders: leaders, _milestone: milestone };
+  Y.mods = Y.mods || {}; Y.mods.fjcard = { goal, calm, easyCard, glass, glassLease, moment, goalModel, data, mom, _leaders: leaders, _milestone: milestone };
 })();

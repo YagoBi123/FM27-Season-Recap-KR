@@ -11,7 +11,7 @@
     on: false, words: [], acceptedBoard: '', lastSig: '', lastData: null, timer: 0
   };
 
-  function fjWanted() { return hasWord('scorer') || hasWord('goal'); }   // fj-goal-v1 (PC kmix8a: 'scorer' left the switch, so the GOAL band lost its name feed)
+  function fjWanted() { return hasWord('scorer') || hasWord('goal') || hasWord('scorerchat'); }   // fj-goal-v1 (PC kmix8a: 'scorer' left the switch, so the GOAL band lost its name feed)
   function hasWord(w) { return S.words.indexOf(w) >= 0; }
   // board-web-v1: 'boardchat' = the 정보판 is drawn by the chat window. The deck is built the same way, only its destination differs.
   function boardWord() { return hasWord('board') || hasWord('boardchat'); }
@@ -472,6 +472,18 @@
 
   // board-web-v1: the chat window draws the 정보판 from this lease. It carries a fresh time stamp, so a
   // suspended main window cannot leave a stale board on screen (the reader drops it after 6.5 s).
+  // sce3-glass-v1: 득점 카드 자리 = 채팅 창 (word "scorerchat"). The card is handed to the chat window as markup
+  // with its own end time; FM draws no scorer card then. Same match id as the board lease.
+  var SCORER_KEY = 'yagobi.fjchat.v1', SCORER_MS = 8000, scorerLease = false;
+  function relayScorerChat(m, html) {
+    try {
+      if (!m || !html) { if (scorerLease) { localStorage.removeItem(SCORER_KEY); scorerLease = false; } return; }
+      var now = Date.now();
+      localStorage.setItem(SCORER_KEY, JSON.stringify({ mid:[m.date || '', m.home || '', m.away || ''].join('|'), at:now, until:now + SCORER_MS, html:html }));
+      scorerLease = true;
+    } catch (_) {}
+  }
+  function scorerChatLook() { try { return localStorage.getItem('yagobi.boardchat.look') === 'w2' ? 'w2' : 'w1'; } catch (_) { return 'w1'; } }
   var BOARD_KEY = 'yagobi.boardchat.v1', boardValue = '', boardAt = 0;
   function relayBoardChat(m, now) {
     var deck = m && S.on && hasWord('boardchat') && PN.deck;
@@ -1116,7 +1128,8 @@
           body = mod.data(d, sh, cache);
           if (showCard && body && mod.goalModel) {
             var card = mod.goalModel(d, sh, cache);
-            if (card) {
+            if (card && hasWord('scorerchat')) { if (mod.glassLease) relayScorerChat(m, mod.glassLease(card, scorerChatLook(), d, sh)); }
+            else if (card) {
               var raw = JSON.stringify(card);
               // A UTF-16 code unit uses at most three UTF-8 bytes. Skip the encoding pass for normal cards.
               if (raw.length <= 5461 || new TextEncoder().encode(raw).length <= 16384) body.card = card;
@@ -1149,6 +1162,7 @@
       try {
         var cache = {}, body2 = mod.data(d2, sh, cache), card2 = body2 && mod.goalModel(d2, sh, cache);
         if (!card2) return;
+        if (hasWord('scorerchat')) { if (mod.glassLease) relayScorerChat(m2 || m, mod.glassLease(card2, scorerChatLook(), d2, sh)); return; }
         var raw = JSON.stringify(card2);
         if (raw.length > 5461 && new TextEncoder().encode(raw).length > 16384) return;
         body2.card = card2; body2.goalNo = score; if (g.review) body2.review = g.review;

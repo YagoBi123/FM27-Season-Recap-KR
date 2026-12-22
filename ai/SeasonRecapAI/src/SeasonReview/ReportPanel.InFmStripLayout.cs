@@ -6,7 +6,7 @@ namespace SeasonReview
 {
     internal sealed partial class ReportPanel
     {
-        private bool _boardOn, _boardChat;
+        private bool _boardOn, _boardChat, _scorerChat;
         private string _capWhere = "board";
         private bool FmCaptionOn => _capOn && _capWhere != "chat";
         private bool MayDrawCaption => FmCaptionOn && !InFmPushStore.ChatLeaseActive;
