@@ -174,7 +174,7 @@
     const flat = +c.a === 0 && +c.b === 0 && !any && count(poss.a) + count(poss.b) > 0;
     const A = flat ? String(poss.a).replace('%', '') : c.a, B = flat ? String(poss.b).replace('%', '') : c.b, what = flat ? '점유율' : c.main;
     const sot = find('유효 슛'), v2on = V2();
-    const mini = (p, s, o, col) => any ? '슈팅 ' + esc(s) + (v2on ? shotDots(count(s), count(o), col) : '') : !flat && count(p) ? '점유 ' + esc(p) : '';
+    const mini = (p, s, o, col) => any ? '슈팅 ' + esc(s) + (v2on ? shotDots(count(s), count(o), col) : '') : !flat && c.main !== '점유율' && count(p) ? '점유 ' + esc(p) : '';
     const fa = flat ? '' : flash('a', c.a), fb = flat ? '' : flash('b', c.b);
     // The chat column is narrow: a long club name keeps its first word ("레이턴 오리엔트" → "레이턴").
     const names = String(c.top || '').split(' / ').map(n => { n = n.trim(); const w = n.split(' ')[0]; return n.length > 6 && w.length >= 2 ? w : n; });
@@ -277,7 +277,7 @@
     const key = c.key || c.k, c1 = c.urgent ? '#c0392b' : o.c1, c2 = c.urgent ? '#c0392b' : hex(c.c2, c1), stats = c.stats || [];
     let hero = '', right = o.side, bg = '', under = o.pp || '<small>' + esc(o.under) + '</small>';
     const pct = v => parseInt(v, 10) || 0, low = n => n <= 62 ? '#ff5a5f' : n <= 70 ? '#ff9d4d' : '#f6b73c';
-    if (c.k === 'star') {
+    if (c.k === 'star' || (c.k === 'note' && stats.length && /^\/img\/face\/\d+$/.test(c.face || ''))) {   // note-goal-v1: a goal note with the scorer's photo and figures
       const hi = stats.find(v => v.hi), rest = stats.filter(v => !v.hi).slice(0, 3);
       hero = '<div class="fc xl">' + (/^\/img\/face\/\d+$/.test(c.face || '') ? '<i style="background-image:url(' + c.face + ')"></i>' : esc(String(c.main || '?').slice(0, 1))) + '</div>';
       right = (rest.length ? '<div class="kp">' + rest.map(v => '<div><b>' + esc(v.v) + '</b><span>' + esc(v.k) + '</span></div>').join('') + '</div>' : '') +
@@ -295,7 +295,7 @@
       right = '<div class="rns">' + c.cond.slice(0, 3).map(r => ringHtml(pct(r.b), String(pct(r.b)), r.k, pct(r.b) >= 85 ? '#3ddc84' : '#f6b73c')).join('') + '</div>';
     } else if (key === 'def') {
       hero = '<div class="sc sv">' + NET + '<span class="gl">' + GLOVE + '</span><span class="sh">' + BALL + '</span></div>';
-    } else if (c.k === 'other' && c.major) {
+    } else if ((c.k === 'other' && c.major) || (c.k === 'note' && c.major && /득점|골/.test(c.tag || ''))) {
       hero = '<div class="sc">' + NET + '<span class="fy">' + BALL + '</span></div>';
     } else if (c.k === 'card') {
       hero = '<div class="sc yw"><i class="fp"></i></div>';
