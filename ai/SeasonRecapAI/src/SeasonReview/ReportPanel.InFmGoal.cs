@@ -586,11 +586,13 @@ namespace SeasonReview
             // board-web-v1 (jacob 12-22): 정보판 자리 = 야고비 채팅 창. The page keeps building the deck (word
             // "boardchat") and the chat window draws it; nothing of the board is drawn in FM.
             // web-default-v1 (jacob 12-22 "새웹모양"): 7 starts with the web look. Only a saved "web": false keeps a piece in FM.
-            bool boardChat = boardOn && InFmCfg.GetBool("board", "web", true);
+            // web-host-v1: but only while the page reports a Yagobi window that can draw it; otherwise the pieces stay in FM.
+            bool webDef = InFmPushStore.WebHost;
+            bool boardChat = boardOn && InFmCfg.GetBool("board", "web", webDef);
             if (boardChat) boardOn = false;
             // sce3-glass-v1 (jacob 12-22): 득점 카드 자리 = 야고비 채팅 창 (only together with the web 정보판, whose
             // window part draws it). The page keeps the goal feed (word "scorerchat"); FM draws no scorer card.
-            bool scorerChat = boardChat && scorerOn && InFmCfg.GetBool("scorer", "web", true);
+            bool scorerChat = boardChat && scorerOn && InFmCfg.GetBool("scorer", "web", webDef);
             if (scorerChat) scorerOn = false;
             // web-default-v1: "정보판 아래" follows the board. With the board on the web the 비서 line goes there too ("따로" stays in FM).
             if (boardChat && capWhere == "board") capWhere = "chat";

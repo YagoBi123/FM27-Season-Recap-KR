@@ -48,6 +48,15 @@ namespace SeasonReview
             }
         }
 
+        // web-host-v1: the page says on its poll whether a Yagobi window can draw the web pieces ("?web=1"), or cannot
+        // ("?web=0": plain browser, or an exe whose stage window never came up). Sticky; a poll without the field changes nothing.
+        internal static volatile bool WebHost;
+        internal static void MarkWebHost(string target)
+        {
+            if (target == null) return;
+            if (target.IndexOf("web=1", StringComparison.Ordinal) >= 0) WebHost = true;
+            else if (target.IndexOf("web=0", StringComparison.Ordinal) >= 0) WebHost = false;
+        }
         internal static string MarkPolled()
         {
             long now = Environment.TickCount64, was = Interlocked.Exchange(ref _lastPollMs, now);

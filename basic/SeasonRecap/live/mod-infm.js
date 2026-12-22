@@ -669,6 +669,24 @@
     if (rot.length) out.push(rot[Math.floor(min / 3) % rot.length]);
   }
   var BOARD_KEY = 'yagobi.boardchat.v1', boardValue = '', boardAt = 0;
+  // web-host-v1: the web look is the default only where a Yagobi window can draw it. No host (plain browser) = FM look.
+  // An old exe has the host but no stage window: if the board was handed to the web for 30 s and the stage window
+  // never once reported alive, fall back to the FM look for this run. A window that was alive once is never failed
+  // (a hidden WebView2 slows its timers, that is not a missing window).
+  var WH = { since: 0, seen: false, fail: false };
+  function webHostOk(now) {
+    if (!(window.chrome && window.chrome.webview)) return false;
+    if (WH.fail) return false;
+    try {
+      if (!WH.seen && boardValue !== '' && localStorage.getItem('yagobi.stage.where') !== 'chat') {
+        var at = +localStorage.getItem('yagobi.stage.at');
+        if (at > now - 8000 && at <= now + 2000) WH.seen = true;
+        else if (!WH.since) WH.since = now;
+        else if (now - WH.since > 30000) { WH.fail = true; return false; }
+      } else if (boardValue === '') WH.since = 0;
+    } catch (_) {}
+    return true;
+  }
   function relayBoardChat(m, now) {
     var deck = m && S.on && hasWord('boardchat') && PN.deck;
     if (!deck) {
@@ -1498,7 +1516,7 @@
     S.pollBusy = true;
     S.pollAt = now;
     var lookStamp = Y.matchSet && Y.matchSet.stamp();
-    fetch('/api/infm', { cache: 'no-store' })
+    fetch('/api/infm?web=' + (webHostOk(now) ? 1 : 0), { cache: 'no-store' })
       .then(function (r) { if (r.status === 404) S.dead = true; return r.ok ? r.json() : null; })
       .then(function (j) {
         S.pollBusy = false;
