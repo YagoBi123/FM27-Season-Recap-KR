@@ -5851,7 +5851,9 @@
     var h = o && o.h;
     if (h && typeof h === 'object' && !Array.isArray(h)) {
       var ks = Object.keys(h);
-      if (ks.length > 300) ks.sort(function (a,b) { return h[a] - h[b]; }).slice(0,-300).forEach(function (k) { delete h[k]; });
+      // fc-mem-v1 (콘텐츠팀 12-22): the fan chat's line memory covers the last 10 matches (~280 lines each); 300 kept little more than one
+      //   match, so the 10-match repeat rate went 27% -> 54% (fv_test F10). 3,000 entries is ~40 KB.
+      if (ks.length > 3000) ks.sort(function (a,b) { return h[a] - h[b]; }).slice(0,-3000).forEach(function (k) { delete h[k]; });
     }
     return o;
   }
