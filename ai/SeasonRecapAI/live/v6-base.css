@@ -1380,3 +1380,9 @@ html[data-theme="light"] body.v6 #view-now .ltable td.num.pos{color:var(--muted)
 .mr-chg b.up{color:var(--ok,#65b68c)}.mr-chg b.dn{color:var(--bad,#d3685c)}
 .ft-tw:has(.mr-chg){display:block;min-height:0;padding:10px;place-items:initial}
 .ft-tw:has(.mr-chg)>em{display:block;font-style:normal;text-align:center;margin-bottom:2px}
+
+/* ygp-tight-v1 (디자인팀 12-22, 2차 26번): 유망주 Top 10 표 = 글 열은 내용만큼, 남는 폭은 성장 그래프가 가져감 */
+@media (min-width:1281px){
+#view-youth .ygp-r{grid-template-columns:26px 40px minmax(110px,200px) 64px 36px minmax(90px,190px) minmax(80px,150px) 44px 60px minmax(96px,1fr);gap:8px 14px}
+#view-youth .ygp-r .ygp-sp{width:100%;max-width:460px;height:24px}
+}

@@ -407,11 +407,24 @@ var PM_FIELDS ={g:'goals',a:'assists',kp:'keyPasses',tk:'tackles',it:'intercepti
   // pm-pair-v1 (jacob 12-16 '이달의선수를 왼쪽끝으로 옮기고 골을 오른쪽으로 … 딱 맞게'): shelf left, ranking right in one row
   function records(d) { var a = shelf(d, sync(d, false)), b = ranking(d, picked); if (!a && b) a = emptyShelf(d); return a && b ? '<div class="pm-pair">' + a + b + '</div>' : a + b; }
   // pm-pair-v2 (PC 230: no award yet → the ranking sat alone, narrow and centred): an empty shelf for this season holds the left side
+  // pm-mvp-v1 (디자인팀 12-22, 2차 19번): a month without an award shows that month's best average rating of ours instead of an
+  // empty box (same pick as the 월간 보고: YG.monthMvp). Finished months only; the award trophy keeps its own tile.
+  function mvpTile(d, season, mo) {
+    var blank = '<div class="pm-t pm-empty"><i></i><b>–</b><small>' + mo + '월</small></div>';
+    try {
+      var y = /^\d{4}$/.test(season) ? +season : /^\d{4}/.test(season) ? +season.slice(0, 4) + (mo < 7 ? 1 : 0) : 0, ym = y + '-' + (mo < 10 ? '0' : '') + mo;
+      if (!y || !Y.monthMvp || ym >= day(d).slice(0, 7)) return blank;
+      var m = (d.months || []).filter(function (x) { return x && x.month === ym; })[0], p = m && Y.monthMvp(m);
+      if (!p || !(p.rating > 0)) return blank;
+      var nm = Y.lastName ? Y.lastName(p.name) : String(p.name).split(' ').pop();
+      return '<div class="pm-t pm-empty pm-mvp" title="' + esc(mo + '월 팀 평점 1위 · ' + p.name + ' · ' + p.apps + '경기' + (p.goals ? ' ' + p.goals + '골' : '') + (p.assists ? ' ' + p.assists + '도움' : '') + ' (공식 상은 아니에요)') + '"><em>' + (+p.rating).toFixed(2) + '</em><b>' + esc(nm) + '</b><small>' + mo + '월</small></div>';
+    } catch (e) { return blank; }
+  }
   function emptyShelf(d) {
     var season = String(d.season || ''), first = /^\d{4}$/.test(season) ? 1 : 7, tiles = '';
-    for (var i = 0; i < 12; i++) tiles += '<div class="pm-t pm-empty"><i></i><b>–</b><small>' + ((first + i - 1) % 12 + 1) + '월</small></div>';
+    for (var i = 0; i < 12; i++) tiles += mvpTile(d, season, (first + i - 1) % 12 + 1);
     return '<section class="pm-shelf pm-shelf0"' + paint() + '><h2>이달의 선수 <small>진열장</small></h2>' + (season ? '<h3>' + esc(season) + '</h3>' : '')
-      + '<div class="pm-shelf-row">' + tiles + '</div><p class="pm-no">아직 받은 이달의 선수 상이 없어요. 상을 받으면 그 달 자리에 트로피가 놓여요.</p></section>';
+      + '<div class="pm-shelf-row">' + tiles + '</div><p class="pm-no">아직 받은 이달의 선수 상이 없어요. 상을 받으면 그 달 자리에 트로피가 놓여요.' + (tiles.indexOf('pm-mvp') >= 0 ? ' 그 전까지는 그 달 팀 평점 1위를 보여 드려요.' : '') + '</p></section>';
   }
 
   document.addEventListener('toggle', function (e) {
@@ -493,7 +506,7 @@ var PM_FIELDS ={g:'goals',a:'assists',kp:'keyPasses',tk:'tackles',it:'intercepti
         var mo = (first + i - 1) % 12 + 1, k = row[mo];
         tiles += k ? '<button type="button" class="pm-t" data-pm-show="' + k + '" title="' + esc(s[k].win.n + ' 포스터 보기') + '">' +
           cup() + '<b>' + short(s[k].win) + '</b><small>' + mo + '월</small></button>' :
-          '<div class="pm-t pm-empty"><i></i><b>–</b><small>' + mo + '월</small></div>';
+          mvpTile(d, season, mo);
       }
       return '<h3>' + esc(season) + '</h3><div class="pm-shelf-row">' + tiles + '</div>';
     }).join('') + '</section>';
