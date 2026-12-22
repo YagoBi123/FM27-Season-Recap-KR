@@ -116,6 +116,7 @@
       });
       // A first TXT save seeds defaults. Apply the web opt-out before that save makes them explicit.
       if (source.styleBase && stripOff(old) && typeof piece(source.styleBase, 'board').on !== 'boolean') c.pieces.board.on = false;
+      if (source.styleBase && allOff(old, prev) && typeof piece(source.styleBase, 'info').on !== 'boolean') c.pieces.info.on = false;   // mig-off-v1: every overlay was off, so the records box stays off too
       var board = c.pieces.board || {}, info = c.pieces.info || {};
       ['gstrip', 'gsq'].forEach(function (id) {
         if (typeof flags[id] === 'boolean' && typeof board[id] !== 'boolean' && typeof info[id] !== 'boolean') {
@@ -158,10 +159,14 @@
       if (c.on === false) { done(); return; }
       c.pieces = c.pieces || {};
       var pcs = c.pieces, before = JSON.stringify(pcs);
+      // mig-off-v1 (QA upgrade check 12-23): a 6.0.42 user who had every overlay off keeps the records box off too. seedTxt
+      // switched it on for them, so the box appeared in FM for someone who chose none. A saved pieces.info.on false is still
+      // switched on below, on purpose (ov-info2-v1): 6.x saves held false as a lab default, so it does not show a choice.
+      var original = (source.styleBase || c).pieces || {}, none = allOff(saved('yagobi.overlay'), saved(PREV));
       if (pending(MIG_INFO) && !off) pcs.info = Object.assign({}, pcs.info, { on: true });
+      else if (pending(MIG_INFO) && none && source.styleBase && typeof (original.info || {}).on !== 'boolean') pcs.info = Object.assign({}, pcs.info, { on: false });
       if (pending(MIG_BOARD)) {
         // Missing board defaults on. Carry an old opt-out explicitly when no choice exists.
-        var original = (source.styleBase || c).pieces || {};
         if (!off || typeof (original.board || {}).on !== 'boolean') pcs.board = Object.assign({}, pcs.board, { on: !off });
       }
       if (JSON.stringify(pcs) === before) { done(); return; }
