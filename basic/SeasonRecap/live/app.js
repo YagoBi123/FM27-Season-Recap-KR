@@ -21524,7 +21524,9 @@
     [/^(\S+)는 오늘 컨디션이 정말 좋아 보여요\.$/, ['$1, 오늘 정말 좋아요.', '오늘 $1 움직임이 살아 있어요.', '$1 오늘 컨디션 최고예요.', '$1 오늘 펄펄 날아요.', '오늘 $1 몸이 가벼워 보여요.']],
     [/^(\S+)은 오늘 컨디션이 정말 좋아 보여요\.$/, ['$1, 오늘 정말 좋아요.', '오늘 $1 움직임이 살아 있어요.', '$1 오늘 컨디션 최고예요.', '$1 오늘 펄펄 날아요.', '오늘 $1 몸이 가벼워 보여요.']],
     [/^평점이 ([\d.]+)까지 올라갔어요\.$/, ['평점 $1이에요.', '벌써 평점 $1이에요.', 'FM 평점도 $1까지 왔어요.', '평점은 $1까지 올랐어요.']],
-    [/^(\d+)' 지금이 승부처예요\.$/, ["$1' 여기서 갈려요.", "$1', 승부는 지금부터예요.", "$1' 이제 진짜 승부예요.", "$1', 이제부터가 승부예요.", "$1' 여기서 결정 나요."]],
+    [/^지금이 승부처예요\.$/, ['여기서 갈려요.', '승부는 지금부터예요.', '이제 진짜 승부예요.', '이제부터가 승부예요.', '여기서 결정 나요.']],   // co-min-once-v1: the strip already shows the minute
+    [/^초반 슈팅 (\d+) 대 (\d+)\.$/, ['여기까지 슈팅 $1 대 $2.', '슈팅은 $1 대 $2로 시작했어요.', '지금까지 슈팅 $1 대 $2예요.', '첫 몇 분 슈팅은 $1 대 $2예요.', '슈팅 $1 대 $2로 출발했어요.', '시작하고 슈팅 $1 대 $2예요.', '아직 초반인데 슈팅 $1 대 $2예요.', '경기 초반 슈팅 $1 대 $2예요.', '슈팅 $1 대 $2, 아직 초반이에요.']],
+    [/^(\d+)분에 짚었던 흐름도 다시 볼 만해요\.$/, ['$1분에 했던 얘기, 다시 떠올려 봐요.', '$1분에 본 흐름이 이어지는지도 봐요.', '$1분 얘기와 이어지는 장면이에요.', '$1분에 짚은 대로 가는지 볼게요.']],
     [/^🛡 지킬 때 기어로 바꿔요: (.+)$/, ['이제 🛡 지킬 때 기어로 가요: $1', '🛡 지킬 때로 내려요: $1', '지킬 시간이에요. 🛡 지킬 때 기어: $1']],
     [/^라인 간격부터 다시 맞춰요\.$/, ['간격부터 다시 맞춰요.', '라인부터 다시 정리해요.', '수비 모양부터 다시 잡아요.']],
     [/^경기는 아직 안 끝났어요\.$/, ['아직 끝난 거 아니에요.', '휘슬 불 때까지 몰라요.', '끝까지 가 봐야 알아요.']],
@@ -21602,7 +21604,7 @@
     ['Wood는 오늘 컨디션이 정말 좋아 보여요.', ['$1 오늘 감이 좋아요.']],
     ['Wood은 오늘 컨디션이 정말 좋아 보여요.', ['$1 오늘 감이 좋아요.']],
     ['평점이 8.1까지 올라갔어요.', [], 1],
-    ["80' 지금이 승부처예요.", [], 1],
+    ["지금이 승부처예요.", [], 1],
     ['이대로면 3위, 한 골 넣으면 2위, 먹히면 4위예요.', ['스코어 그대로면 $1위, 득점하면 $2위$3, 실점하면 $4위예요.', '지금 끝나면 $1위, 한 골이면 $2위$3, 한 골 먹으면 $4위.']],
     [/^체력은 아직 넉넉해요\(가장 낮은 선수가 (.+) (\d+)%\)\.$/, ['체력은 괜찮아요(제일 지친 선수 $1 $2%).', '아직 다들 뛸 힘이 있어요(가장 낮은 $1 $2%).', '체력 걱정은 아직 없어요(최저 $1 $2%).', '체력 여유 있어요(제일 낮은 선수 $1 $2%).']],
     [/^지금 흐름 유지\.$/, ['하던 대로 가요.', '지금 그대로 가요.', '흐름 유지가 먼저예요.', '바꿀 것 없이 이대로요.']],
@@ -21617,10 +21619,19 @@
   ].forEach(function (x) { var k = x[0], e = null; if (typeof k === 'string') { for (var i = 0; i < CO_ALT.length; i++) if (CO_ALT[i][0].test(k)) { e = CO_ALT[i]; break; } } if (!e) { if (typeof k === 'string') return; e = [k, []]; CO_ALT.push(e); } e[1] = e[1].concat(x[1]); if (x[2]) e[2] = 1; });
   // fv-co-v3 (jacob 12-11 05:21 KST: counted sentence by sentence too): an entry marked 1 is a follow-up sentence ('이 흐름 이어 가요.'); when
   //   every wording of it was said in this career's last 10 matches it is left out (only from a line that keeps another sentence)
+  // co-pool-v1 (jacob 12-22 '전체적으로 다 검수 다시해' · fv_test B10s 63%): the newer lists (mod-talk3 tips and score words, mod-talk2co goal words)
+  //   were picked by the minute alone, so the same six tips came back most matches. Their lists (.pools: whole sentences of one meaning)
+  //   are read here and the wording said longest ago in this career is used
+  var CO_POOL = null, CO_POOL_N = -1;
+  function coPoolOf(sn) { var S = [], M = window.YG.mods || {}; ['talk3', 'talk2co'].forEach(function (n) { if (M[n] && M[n].pools) S = S.concat(M[n].pools); });
+    if (CO_POOL_N !== S.length) { CO_POOL = {}; CO_POOL_N = S.length; S.forEach(function (l) { l.forEach(function (t) { CO_POOL[t] = l; }); }); }
+    return CO_POOL[sn]; }
   function coVarySn(d, mid, sn, drop) { if (!/^(calm|custom)$/.test(coachCfg().tone)) return sn; for (var i = 0; i < CO_ALT.length; i++) { var mm = String(sn).match(CO_ALT[i][0]); if (!mm) continue;
       var O = [sn].concat(CO_ALT[i][1].map(function (a) { return a.replace(/\$(\d)/g, function (_, n) { return mm[+n] || ''; }); }));
       if (drop && CO_ALT[i][2] && O.every(function (t) { return coAge(d, mid, t) < CO_KEEP; })) return '';
       return coFresh(d, mid, O); }
+    var pm = String(sn).match(/^(.*?)( \([^()]*\))?([.!?])$/), pn = pm && String(pm[1]).match(/\d+/), pl = pm && (coPoolOf(pm[1] + pm[3]) || (pn && coPoolOf(pm[1].replace(/\d+/, '#') + pm[3])));   // co-pool-v1
+    if (pl) return coFresh(d, mid, [sn].concat(pl.map(function (t) { t = t.replace('#', pn ? pn[0] : ''); return pm[2] ? t.slice(0, -1) + pm[2] + t.slice(-1) : t; }).filter(function (t) { return t !== sn; })));
     return sn; }
   function coVarySns(d, mid, text) { var P = String(text).split(/(?<=[.!?])\s+/), o = P.map(function (sn) { return coVarySn(d, mid, sn, P.length > 1); }).filter(Boolean); return o.length ? o.join(' ') : coVarySn(d, mid, P[0]); }
   function coVary(d, mid, text) {
