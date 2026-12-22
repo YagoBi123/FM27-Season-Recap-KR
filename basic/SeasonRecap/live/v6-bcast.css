@@ -202,7 +202,7 @@
 #main > .view :is(.g61-panel > .g61-head, .mt-panel > .mt-title, .md-panel > .md-head, .cyr-card > .cyr-head, .yu5-head, .gx7-box > .gx7-cap, .yk-card > .yk-h, .d-panel > header, .glcard > h2) {
   display: flex;
   flex-wrap: nowrap;
-  &:not(header) > b:first-child:not(:only-child), & > .mt-key, & .yu5-kicker, &.gx7-cap > div:first-child > small { display: none; }
+  &:not(header, .mt-title) > b:first-child:not(:only-child), & > .mt-key, & .yu5-kicker, &.gx7-cap > div:first-child > small { display: none; }
   & :is(strong, h3, h2, b) { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: -.01em; }
   & > :is(.yu5-extra, .gx7-side, .md-tag, .md-tools, .d-name) { margin-left: auto; flex: none; }
   &:is(header, h2)::before { content: none !important; }
