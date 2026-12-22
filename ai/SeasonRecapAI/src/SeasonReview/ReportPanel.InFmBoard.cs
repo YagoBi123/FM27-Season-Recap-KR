@@ -464,19 +464,24 @@ namespace SeasonReview
             s.Club[0].Set(DeskName(page.Top.Substring(0, cut), room));
             s.Club[1].Set(DeskName(page.Top.Substring(cut + 3), room));
             float share = -1;
-            string possA = "", possB = "", shotA = "", shotB = "", onA = "", onB = "";
+            string possA = "", possB = "", shotA = "", shotB = "", onA = "", onB = "", lineA = "", lineB = "";
+            bool ownLine = false;
             for (int i = 0; i < page.Rows; i++)
             {
                 var row = page.Row[i];
                 if (row.K == "점유율") { possA = row.A; possB = row.B; share = row.Share; }
                 else if (row.K == "슈팅") { shotA = row.A; shotB = row.B; }
                 else if (row.K == "유효 슛") { onA = row.A; onB = row.B; }
+                // board-fm-v1: cards built from other figures (오늘 경기, 패스 성공률, 결정력) bring
+                // their own line under each club name and, when they have one, the bar split.
+                else if (row.K == "줄") { lineA = row.A; lineB = row.B; ownLine = true; }
+                else if (row.K == "비율" && row.Share >= 0) share = row.Share;
             }
             // An early 0 : 0 is not worth a line; shots appear once either side has one.
             bool shots = CastCount(shotA) + CastCount(shotB) > 0;
             bool target = wide && shots && CastCount(onA) + CastCount(onB) > 0;
-            s.Mini[0].Set(CastMini(possA, shotA, onA, shots, target));
-            s.Mini[1].Set(CastMini(possB, shotB, onB, shots, target));
+            s.Mini[0].Set(ownLine ? lineA : CastMini(possA, shotA, onA, shots, target));
+            s.Mini[1].Set(ownLine ? lineB : CastMini(possB, shotB, onB, shots, target));
             for (int i = 0; i < 2; i++)
             {
                 Color club = i == 0 ? us : them;
@@ -572,7 +577,7 @@ namespace SeasonReview
             // "점유 57%" alone, "57% · 슈팅 10 · 유효 4" once there are shots (fits the 129u name column).
             string text = CastCount(poss) > 0 ? (showShots ? poss : "점유 " + poss) : "";
             if (showShots) text += (text.Length > 0 ? " · " : "") + "슈팅 " + shots;
-            if (showTarget) text += " · 유효 " + onTarget;
+            if (showTarget) text += " (유효 " + onTarget + ")";
             return text;
         }
 

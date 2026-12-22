@@ -44,13 +44,15 @@ async function run(live) {
   m.live=false;await step();assert.equal(reads,0);assert.equal(posts.length,0);
   m.live=true;await step();
   const card=k=>get('board').cards.find(c=>c.k===k);
-  assert.equal(get('board').mid,mid);assert.equal(get('board').cards.length,8);
+  assert.equal(get('board').mid,mid);assert(get('board').cards.length<=5,'board-fm-v1: a short turn');
   assert.equal(card('stat').top,'North / South');assert.equal(card('stat').a,'1.29');
   assert.equal(card('stat').c2,'#d72443');assert.equal(card('stat').rows[0].p,57);
   assert.equal(card('stat').rows[2].b,'2');assert(card('rank').rows[0].on);
   assert.equal(card('flow').bars[2],-100);assert.equal(card('flow').a,'3');
-  assert.equal(card('stake').rows[1].b,'7경기 무패');assert.equal(card('other').rows[0].c1,'#ff5028');
-  assert.equal(card('half').rows[0].p,67);assert.equal(card('race').bars.length,2);
+  // board-fm-v1: by match time. At 60′ the other ground rides on the rank card, xG flow is folded into the flow card,
+  // and from 60′ the booked and tired men share one card.
+  assert(card('rank').sub.includes('타구장'));assert(!card('other') && !card('race'));
+  assert.equal(card('stake').key,'tired');assert.equal(card('stake').tag,'선수 상태');
   assert.equal(get('note').lines[0].t,'우리 팀 이야기');
   assert(!JSON.stringify(get('board')).includes('<'));
   const n=posts.length;

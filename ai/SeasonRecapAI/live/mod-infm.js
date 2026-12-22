@@ -1023,6 +1023,97 @@
     return cards.length ? { id:'board', kind:'board', mid:mid, cards:cards, tm:{ lu:boardText(tm.lu,160), lt:boardText(tm.lt,160) } } : null;
   }
 
+  // board-fm-v1 (jacob 12-22 17:25 KST picked '전부'): the in-FM board gets the cards only the web board had, a short turn
+  // by match time (the core cards plus one or two that take turns, five at most) and three merges: one flow card,
+  // one 선수 상태 card from 60′ (lowest condition + a booked man + the freshest on the bench), rank with the other ground.
+  // New cards from figures this page already holds: 결정력 (goals against expected goals), 교체 효과 (a substitute's
+  // first 10–25 minutes), 다음 경기 (from 80′ when two or more ahead). The FM panel draws 'stat' and 'stake', so every
+  // card is handed over in one of those two shapes; the web board keeps reading PN.deck and is not touched here.
+  var FMD = { src:null, min:-1, deck:null };
+  function fmForm(f) { return String(f || '').replace(/W/g,'승').replace(/D/g,'무').replace(/L/g,'패'); }
+  function fmCard(d, c, teams) {
+    if (c.k === 'duo') {
+      var rows = [{ a:boardText([c.la, fmForm(c.fa)].filter(Boolean).join(' · '),26), k:'줄', b:boardText([c.lb, fmForm(c.fb)].filter(Boolean).join(' · '),26) }];
+      if (c.p != null) rows.push({ a:'', k:'비율', b:'', p:c.p });
+      return { k:'stat', key:c.key, tag:c.tag, top:teams.us + ' / ' + teams.th, main:c.tag, a:c.a, b:c.b, c1:c.c1, c2:c.c2, rows:rows };
+    }
+    var list = (c.rows || (c.stats || []).map(function (s) { return { a:'', k:s.k, b:s.v, on:s.hi || undefined }; })
+      .concat((c.cond || []).map(function (s) { return { a:'', k:s.k, b:s.b }; }))).slice(0,3);
+    var id = c.face && /(\d+)$/.exec(c.face), img = c.face ? pnFaceSpec(d, '', id ? id[1] : null, c.main) : '';
+    return { k:'stake', key:c.key, tag:c.tag, top:c.top || '', main:c.main, sub:c.sub || '', c1:c.c1, c2:c.c2,
+      rows:list.length ? list : undefined, img:img && img !== 'none' ? boardText(img,96) : undefined, major:c.urgent || undefined };
+  }
+  function boardNewCards(m, d, mh, min, teams) {
+    var out = [], num = function (v) { return Number.isFinite(+v) ? +v : 0; };
+    var us = num(mh ? m.hs : m.as), th = num(mh ? m.as : m.hs);
+    var ux = stVal(m, mh, 'ExpectedGoals'), tx = stVal(m, !mh, 'ExpectedGoals');
+    var sign = function (v) { return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1); };
+    if (min >= 46 && ux != null && tx != null && Math.max(Math.abs(us - ux), Math.abs(th - tx)) >= 0.7)
+      out.push({ k:'duo', key:'fin', tag:'결정력', a:sign(us - ux), b:sign(th - tx), c1:teams.c1, c2:teams.c2,
+        la:us + '골 / 기대 ' + ux.toFixed(2), lb:th + '골 / 기대 ' + tx.toFixed(2) });
+    var men = ((mh ? m.hMen : m.aMen) || []).filter(function (p) {
+      return p && p.name && p.on != null && Number.isFinite(+p.on) && min - p.on >= 10 && min - p.on <= 25 && Number.isFinite(+p.rating) && +p.rating > 0;
+    }).sort(function (a, b) { return b.rating - a.rating; });
+    if (men[0]) out.push({ k:'star', key:'subfx', tag:'교체 효과', top:'', main:boardText(ln(men[0].name),40), sub:'들어온 지 ' + Math.floor(min - men[0].on) + '분',
+      c1:teams.c1, c2:teams.c2, face:/^\d+$/.test(String(men[0].id)) ? '/img/face/' + men[0].id : undefined,
+      stats:[{ v:(+men[0].rating).toFixed(1), k:'평점', hi:true }, { v:String(num(men[0].shots)), k:'슈팅' }, { v:String(num(men[0].keyPasses)), k:'키패스' }] });
+    if (min >= 80 && us - th >= 2 && Array.isArray(d.next)) {
+      var nx = d.next.find(function (n) { return n && n.opp && n.date && String(n.date) > String(m.date || ''); });
+      var days = nx ? Math.round((Date.parse(nx.date) - Date.parse(m.date)) / 864e5) : NaN;
+      if (nx && days >= 1 && days <= 30) out.push({ k:'star', key:'next', tag:'다음 경기', top:'', main:days + '일 뒤 ' + boardText(nx.opp,20) + (nx.home === false ? ' 원정' : nx.home === true ? ' 홈' : ''),
+        sub:boardText(nx.comp || '',30), c1:teams.c1, c2:teams.c2 });
+    }
+    return out;
+  }
+  function boardFmTurn(cards, min, m, mh) {
+    var by = {}; cards.forEach(function (c) { var k = c.key || c.k; if (!by[k]) by[k] = c; });
+    if (by.half1) return [by.half1, by.stat].filter(Boolean);
+    if (min >= 60 && (by.tired || by.card || by.subs)) {
+      var rows = [], t = by.tired && by.tired.rows && by.tired.rows[0], b = by.card && by.card.rows && by.card.rows[0], s = by.subs && by.subs.rows && by.subs.rows[0];
+      if (t) rows.push({ a:'', k:t.k, b:'체력 ' + t.b, on:true });
+      if (b) rows.push({ a:'', k:b.k, b:'경고' + (b.b ? ' ' + b.b : '') });
+      if (s) rows.push({ a:'', k:'벤치 ' + s.k, b:s.b });
+      var lead = by.tired || by.card || by.subs;
+      by.tired = { k:'stake', key:'tired', tag:'선수 상태', top:'', main:t ? t.k + ' ' + t.b : b ? b.k + ' 경고' : lead.main, sub:by.subs ? by.subs.main : '',
+        c1:lead.c1, c2:lead.c2, rows:rows, img:by.card && !t ? by.card.img : undefined };
+      if (by.card && !by.card.major) delete by.card;
+      delete by.subs;
+    }
+    if (min >= 46 && by.rank && by.other) {
+      by.rank = Object.assign({}, by.rank, { sub:boardText('타구장 ' + String(by.other.main || '').replace(/\s{2,}/g,' '),88) });
+      delete by.other;
+    }
+    if (by.flow || by.half) delete by.race;
+    var near = by.other && (by.other.rows || []).some(function (r) { return r.on; });
+    var core, extra;
+    if (min <= 10) { core = ['kick','stake','stat']; extra = ['rank']; }
+    else if (min < 46) { core = ['stat', by.flow ? 'flow' : 'race','rank']; extra = ['threat','pass','def','tired', by.card && by.card.major ? 'card' : '', near ? 'other' : '', 'star']; }
+    else if (min < 80) { core = ['stat', by.flow ? 'flow' : by.half ? 'half' : 'race','rank','tired']; extra = [by.flow ? 'half' : '','star','fin','subfx','threat','pass','def', by.card ? 'card' : '']; }
+    else { core = ['late','rank','tired','stat']; extra = ['next','subfx','stake','fin']; }
+    var out = core.map(function (k) { return by[k]; }).filter(Boolean);
+    extra = extra.filter(function (k) { return k && by[k]; });
+    for (var i = 0, at = Math.floor(min / 3); i < extra.length && out.length < 5; i++) out.push(by[extra[(at + i) % extra.length]]);
+    return out.length ? out : cards;
+  }
+  function boardFmDeck(d, m, deck) {
+    var min = Y.mcMinute ? Math.floor(+Y.mcMinute(m)) : NaN;
+    if (!Number.isFinite(min)) return deck;
+    if (FMD.src !== deck || FMD.min !== min) {
+      FMD.src = deck; FMD.min = min; FMD.deck = null;
+      try {
+        var mh = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d.club), teams = BT, cards = deck.cards.slice();
+        boardWebCards(m, deck).concat(boardNewCards(m, d, mh, min, teams)).forEach(function (c) {
+          var fm = fmCard(d, c, teams); if (fm && !pnWinProb(String(fm.top || '') + fm.main + (fm.sub || ''))) cards.push(fm);
+        });
+        // 선수 상태 reads the bench from the subs card's rows
+        FMD.deck = Object.assign({}, deck, { cards:boardFmTurn(cards, min, m, mh).slice(0,12) });
+      } catch (_) { FMD.deck = null; }
+    }
+    if (!FMD.deck) return deck;
+    if (deck.lead) FMD.deck.lead = deck.lead; else delete FMD.deck.lead;
+    return FMD.deck;
+  }
+
   // A goal elsewhere takes precedence over a routine story.
   function collectOtherGoal(d, m, now, out) {
     if (!boardWord() || !m || !Y.raceLive || (d.liveMatch && d.liveMatch.infm === false)) { S.race87 = null; return false; }
@@ -1145,7 +1236,7 @@
     }
     if (PN.deck && !ntSpoilHolding(d)) {
       try { var lead = boardLead(m, now); if (lead) PN.deck.lead = lead; else delete PN.deck.lead; } catch (_) { delete PN.deck.lead; }
-      if (hasWord('board')) out.push(PN.deck);
+      if (hasWord('board')) out.push(boardFmDeck(d, m, PN.deck));
     }
     try { if (collectOtherGoal(d, m, now, out)) return; } catch (e87) { S.race87 = null; }
     if (PN.item && now < PN.until) out.push(PN.item);
