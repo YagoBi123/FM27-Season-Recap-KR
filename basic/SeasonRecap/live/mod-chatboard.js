@@ -6,7 +6,7 @@
   if (!Y || !Y.mods || Y.mods.chatboard) return;
   const KEY = 'yagobi.boardchat.v1', CAP = 'yagobi.capchat.v1', LOOK = 'yagobi.boardchat.look';
   const TURN = 8000, STALE = 6500;
-  let host, mid, box, raw, deck, capRaw, cap, at = 0, index = 0, key = '', leadDone = '', shown = '', timer = 0;
+  let host, mid, box, raw, deck, capRaw, cap, at = 0, index = 0, key = '', leadDone = '', shown = '', timer = 0, extra = '';
 
   const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   const hex = (c, d) => /^#[0-9a-f]{6}$/i.test(c || '') ? c : d;
@@ -49,6 +49,7 @@
       '#ovBoard .cc{display:flex;align-items:center;gap:10px;padding:8px 14px 9px 10px;background:rgba(14,18,24,.78);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:14px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}',
       '#ovBoard.brd .cc{border-radius:0 0 14px 14px;border-top:1px solid rgba(255,255,255,.08)}',
       '#ovBoard .cc.urgent{--gold:#ff656c}',
+      '#ovBoard .cx{margin-top:6px}',
       '#ovBoard .cc>.co-av{box-sizing:border-box;display:grid;place-items:center;flex:none;width:40px!important;height:40px!important;border:2px solid var(--gold)!important;border-radius:50%!important;box-shadow:none!important;cursor:default;font-size:16px;font-weight:700;color:var(--gold)}',
       '#ovBoard .cc .k{font-size:11.5px;font-weight:800;line-height:14px;color:var(--gold)}',
       '#ovBoard .cc .t{font-size:14.5px;font-weight:600;line-height:20px;max-height:60px;overflow:hidden;overflow-wrap:anywhere}',
@@ -151,8 +152,9 @@
       Number.isFinite(cap.until) && cap.until > now && cap.until <= now + 2300 ? cap : null;
     Y.mods.chatboard.ownsCap = !!live;
     const card = live && pick(live, now);
-    if (!card && !say) return clear();
-    const html = (card ? cardHtml(card, live) : '') + (say ? capHtml(say) : '');
+    if (!card && !say && !extra) return clear();
+    // .cx = a short guest card from another module (see extra below), under the board and the caption.
+    const html = (card ? cardHtml(card, live) : '') + (say ? capHtml(say) : '') + (extra ? '<div class="cx">' + extra + '</div>' : '');
     const cls = look() + (card ? ' brd' : '') + (say ? ' cap' : '');
     if (!box || box.parentNode !== host.parentNode) {
       if (box) box.remove();
@@ -171,5 +173,8 @@
     refresh();
   });
   document.addEventListener('visibilitychange', refresh);
-  Y.mods.chatboard = { ownsCap: false, sync(el, id) { host = el; mid = id; refresh(); } };
+  // extra(html): another overlay (the goal-scorer card) may show its own trusted markup under the board for a
+  // short while; '' takes it away. look() tells it which of the two web looks is on ('w1' | 'w2').
+  Y.mods.chatboard = { ownsCap: false, look: look, sync(el, id) { host = el; mid = id; refresh(); },
+    extra(html) { html = typeof html === 'string' ? html : ''; if (html === extra) return; extra = html; refresh(); } };
 })(window.YG);
