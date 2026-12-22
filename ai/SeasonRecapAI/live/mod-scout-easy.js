@@ -234,7 +234,7 @@
       <p>계약 · ${term(p)}　${preContract(p)}</p>
       <p>나이 흐름 · ${age?'지금 '+dir(age)+'　2년 뒤 '+dir(age+2)+'　(연령대 기준)':miss}</p>
       ${funds(c,p)}${route(c,p)}
-      <div class="ez-controls">${button('scp','원래 보고서',p.key)}${tabBtn('sim','닮은 선수')}${tabBtn('evidence','영입 분석실')}
+      <div class="ez-controls">${button('scp','선수 창 열기',p.key,'ez-openwin')}${tabBtn('sim','닮은 선수')}${tabBtn('evidence','영입 분석실')}
         ${c.S.board[p.key]?tabBtn('board','우리 보드'):button('scadd','명단에 담기',p.key)}</div>
     </section>`;
   }
@@ -381,7 +381,7 @@
       const swap=[1,2].map(n=>action('swap'+n,n+1+'번',p.key,'',r===first||!first||r===c.cards[n]?'disabled':'')).join('');
       return `<div class="ez-entry ${c.pick===r?'ez-current':''}">
         <b>${i+1}</b>${check(p)}${action('pick',e(p.name)+'<small>'+valid(p.pos)+' · '+delta(c,r)+'</small>',p.key)}
-        <b>${grade(r.ev.total)}</b>${price(c,p)}<div>${swap}</div></div>`;
+        <b>${grade(r.ev.total)}</b>${price(c,p)}<div>${action('open','i',p.key,'ez-i',`aria-label="${e(p.name)} 선수 창 열기" title="능력치 · 기록 보기"`)}${swap}</div></div>`;
     }).join('');
     return answer(c,Y.scSlotName(c.d,c.sel.k)+' · '+(first?'추천 1위 <em>'+e(first.pl.name)+'</em>':'추천 조건을 확인하세요'),
       (base!=null?'주전 '+last(c.site.mine)+' '+base+'점 · ':'')+'2·3번 칸은 아래 목록에서 바꿀 수 있어요.')+
@@ -397,11 +397,13 @@
   function boardRows(c){
     const {S,M}=c, index=new Map((M.all||[]).map(p=>[p.key,p]));
     for(const p of M.pool||[])index.set(p.key,p);
+    // sl-open-v1: a man who has joined us leaves FM's lists, so find him in our own squad by name.
+    const ours=new Map((M.mine||[]).map(p=>[p.name,p]));
     const initial=Object.keys(S.board).filter(k=>S.board[k]).sort((a,b)=>(S.board[a].pr||99)-(S.board[b].pr||99));
     const order=Array.from(new Set([...(Array.isArray(S.easyOrder)?S.easyOrder:[]),...initial])).filter(k=>Object.hasOwn(S.board,k)&&S.board[k]);
     return order.map((k,i)=>{
-      const p=index.get(k), b=S.board[k], gone=p?.moved||b.easyGone;
-      return {k,p,b,i,gone,name:p?.name||b.name||miss,group:b.slSlot||p?.groups[0]||'미정',
+      const b=S.board[k], p=index.get(k)||ours.get(String(b.name||'').replace(/\s+/g,' ').trim()), gone=p?.mine?null:p?.moved||b.easyGone;
+      return {k,p,b,i,gone,joined:!gone&&!!(p?.mine||b.st==='done'),name:p?.name||b.name||miss,group:b.slSlot||p?.groups[0]||'미정',
         age:p?.age,fee:p?.value,months:p?.months,st:b.st};
     });
   }
@@ -417,20 +419,34 @@
   function boardPage(c){
     const rows=boardRows(c),moved=rows.filter(x=>x.gone);
     const filtered=rows.filter(x=>!ui.stage||ui.stage===x.st);
-    const visible=sorted(filtered.filter(x=>!x.gone)), away=sorted(filtered.filter(x=>x.gone));
-    const item=filtered.find(x=>x.k===ui.board)||visible[0]||away[0];
+    const split=!ui.stage;   // a stage filter shows its own men in the list
+    const visible=sorted(filtered.filter(x=>!x.gone&&!(split&&x.joined))), away=sorted(filtered.filter(x=>x.gone)), joined=split?sorted(filtered.filter(x=>x.joined)):[];
+    const item=filtered.find(x=>x.k===ui.board)||visible[0]||joined[0]||away[0];
     const head=(k,t)=>action('sort',t+(ui.sort!==k||!ui.dir?' ↕':ui.dir===1?' ↑':' ↓'),k);
     const header=`<div class="ez-tr ez-th"><span>순위</span><span>비교</span>${head('name','선수')}${head('group','자리')}${head('age','나이')}${head('fee','몸값')}${head('months','계약')}<b>단계</b></div>`;
+    const slotOf={GK:'GK',CB:'CB',FB:'RB',DM:'CDM',CM:'CM',AM:'CAM',W:'RW',ST:'ST'};
+    function under(x){
+      const {p,gone}=x;
+      if(gone)return `<small>→ ${e(gone.to||p?.raw.club||miss)} · ${date(gone.at)||miss}</small>`;
+      if(!p)return '<small>지금 FM 명단에 없어 자료를 못 읽어요</small>';
+      const keys=mods.cmp?.slotKeys?.(slotOf[p.groups[0]]||'CM')||[];
+      const top=p.attrs&&keys.length?(mods.cmp.rows?.([p],keys,c.H)||[]).sort((a,b)=>b.values[0]-a.values[0]).slice(0,3).map(a=>e(a.label)+' '+e(a.cells[0].text)).join(' · '):'';
+      const played=p.raw.apps>0?p.raw.apps+'경기'+(p.rating?' · 평점 '+p.rating.toFixed(2):''):'';
+      return `<small>${e(p.mine?'우리 팀':p.club||'소속 '+miss)}${top?' · '+top:played?' · '+played:p.mine?'':' · 능력치는 스카우트 보고 뒤'}</small>`;
+    }
     function entry(x){
       const {k,p,i,name,gone}=x;
-      const to=gone?.to||p?.raw.club||miss;
-      const who=gone?`<s>${e(name)}</s> <small>→ ${e(to)} · ${date(gone.at)||miss}</small>`:e(name);
+      // sl-open-v1: the name and the ⓘ both open the player window (our men: squad drawer, others: scout sheet)
+      const open=!p?'':p.mine?`data-pid="${e(p.name)}"${p.raw.id!=null?` data-puid="${e(p.raw.id)}"`:''}`:`data-ez="open" data-arg="${e(p.key)}"`;
+      const label=gone?`<s>${e(name)}</s>`:e(name);
+      const who=p?`<button type="button" class="ez-name" ${open} title="${e(name)} 선수 창 열기">${label}</button><button type="button" class="ez-i" ${open} aria-label="${e(name)} 선수 창 열기" title="능력치 · 기록 보기">i</button>`:`<b class="ez-name">${label}</b>`;
       const arrows=(down,t)=>action(down?'down':'up',t,k,'',`aria-label="${e(name)} ${down?'내리기':'올리기'}" ${(down?i===rows.length-1:!i)?'disabled':''}`);
       const stage=Object.entries(stages).map(([a,t])=>`<option value="${a}" ${x.st===a?'selected':''}>${t}</option>`).join('');
+      const fee=p&&money(p)!==miss?money(p):`<small title="FM이 이 선수 몸값을 알려 주지 않았어요. 막 팀을 옮겼거나 스카우트 보고가 없을 때 그래요.">${p?'몸값 미공개':'–'}</small>`;
       return `<div class="ez-tr ${x===item?'ez-current':''} ${gone?'ez-moved':''}" data-ez-id="${e(k)}">
         <span><b>${i+1}</b>${arrows(false,'▲')}${arrows(true,'▼')}</span>
-        ${p?check(p):'<span>–</span>'}${action('board',who,k,'ez-who')}
-        <span>${e(x.group)}</span><span>${x.age||'–'}</span><b>${money(p)}</b>
+        ${p&&!p.mine?check(p):'<span>–</span>'}<div class="ez-who">${p?portrait(p):''}<div><span>${who}</span>${under(x)}</div></div>
+        <span>${e(x.group)}</span><span>${x.age||'–'}</span><b>${fee}</b>
         <span>${p?valid(Y.scContract(p)):'–'}</span>
         <select data-ez-move="${e(k)}" aria-label="${e(name)} 진행 단계">${stage}</select>
       </div>`;
@@ -441,14 +457,16 @@
       for(const x of visible){if(!grouped.has(x.group))grouped.set(x.group,[]);grouped.get(x.group).push(x);}
       table=[...grouped].map(([k,group])=>`<details data-ez-group="${e(k)}" ${ui.closed?.has(k)?'':'open'}><summary>${e(k)} · ${group.length}명</summary>${group.map(entry).join('')}</details>`).join('');
     }
-    const transfer=away.length?`<details class="ez-transfers" data-ez-group="moved" ${ui.closed?.has('moved')?'':'open'}><summary>다른 구단 이적 · ${away.length}명</summary>${away.map(entry).join('')}</details>`:'';
+    // Finished business sits folded under the live list: men we signed, then men another club took.
+    const done=joined.length?box('sl-joined','영입 완료 · '+joined.length+'명',joined.map(entry).join(''),'ez-joined'):'';
+    const transfer=away.length?box('sl-moved','다른 구단 이적 · '+away.length+'명',away.map(entry).join(''),'ez-transfers'):'';
     const selected=item?.p, r=c.site.main.find(r=>r.pl.key===item?.k);
     const detail=selected?profile(c,r,selected):'<p>'+e(item?.name||'목록에서 선수를 선택하세요.')+(item?' · 최신 자료 '+miss:'')+'</p>';
-    return answer(c,'우리 보드 · 관심 순위 <em>'+rows.length+'명</em>', '▲▼로 순서를 저장하세요. 다른 구단으로 간 '+moved.length+'명도 이력이 남아요.')+
+    return answer(c,'우리 보드 · 관심 순위 <em>'+rows.length+'명</em>', '이름이나 ⓘ를 누르면 선수 창이 열려요. ▲▼로 순서를 저장하세요. 영입한 선수와 다른 구단으로 간 '+moved.length+'명은 아래에 접혀 있어요.')+
       `<div class="ez-board"><section class="ez-panel">
         <div class="ez-controls">${action('stage','전체','',ui.stage?'':'ez-on')}${Object.keys(stages).map(k=>action('stage',stages[k]+' '+rows.filter(x=>x.st===k).length,k,ui.stage===k?'ez-on':'')).join('')}
           ${action('group',ui.group?'순위순':'자리별 묶기')}${button('sclview','단계별','stage')}${button('sclview','자리별 1·2·3','lane')}${action('legacy','메모 ›')}${compareCall()}</div>
-        <div class="ez-boardtable"><div>${header}${transfer}${table||'<p>이 단계에 남아 있는 선수가 없어요.</p>'}</div></div></section>
+        <div class="ez-boardtable"><div>${header}${table||'<p>이 단계에 남아 있는 선수가 없어요.</p>'}${done}${transfer}</div></div></section>
         <aside>${detail}${steps(c)}</aside></div>`;
   }
 
@@ -521,6 +539,7 @@
         order[i]=v;ui.swap[ident]=order;ui.choice[ident]=v;break;
       }
       case 'board':ui.board=v;break;
+      case 'open':if(c.tab==='board')ui.board=v;refresh();Y.touchScoutOpen?.(v);return;
       case 'sort':ui.dir=v!==ui.sort?-1:ui.dir===-1?1:ui.dir===1?0:-1;ui.sort=v;break;
       case 'group':ui.group=!ui.group;break;
       case 'up':case 'down':{
