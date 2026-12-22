@@ -41,6 +41,7 @@
   // added time the way FM does. Which half it is comes from FM's period (mcHalf), never from the minute alone.
   function minuteShown(m) {
     var raw = minuteLabel(m), c = /^(\d{1,3}):(\d{2})/.exec(raw);
+    try { if (Y.mcHalf && Y.mcHalf(m) === 'ht') return '하프타임'; } catch (_) {}
     if (!c) return raw;
     var mins = Math.max(1, +c[1] + (+c[2] > 0 ? 1 : 0)), half = '';
     try { half = Y.mcHalf ? Y.mcHalf(m) : ''; } catch (_) { half = ''; }
@@ -693,10 +694,15 @@
     var ux = st(true, 'ExpectedGoals'), tx = st(false, 'ExpectedGoals'), po = st(true, 'TotalPossession');
     if ((ht || (min >= 43 && min <= 45)) && ush != null && osh != null) {
       var hs = [];
-      if (ux != null && tx != null) hs.push({v:ux.toFixed(2) + '–' + tx.toFixed(2), k:'기대 득점'});
-      hs.push({v:ush + '–' + osh, k:'슈팅'});
+      // half-home-v1 (jacob PC 12-22, away at Arsenal: '1 – 4' with us first while FM's scoreboard said 4 – 1): score, figures and
+      // colours go home first; the headline says how the half went instead of repeating the score
+      var hx = function (a, b) { return mh ? a + '–' + b : b + '–' + a; };
+      if (ux != null && tx != null) hs.push({v:hx(ux.toFixed(2), tx.toFixed(2)), k:'기대 득점'});
+      hs.push({v:hx(ush, osh), k:'슈팅'});
+      var say = th >= 3 && th > us ? '전반에 ' + th + '골을 내줬어요' : us >= 3 && us > th ? '전반에만 ' + us + '골을 넣었어요' : us > th ? '앞선 채 마친 전반' :
+        us < th ? '뒤진 채 마친 전반' : us ? '주고받으며 맞선 전반' : '득점 없이 끝난 전반';
       if (po != null && po > 0 && po <= 100) hs.push({v:Math.round(po) + '%', k:'점유'});
-      HALF.card = { k:'half1', key:'half1', tag:'전반 요약', top:'', main:boardText(usN,20) + ' ' + us + ' – ' + th + ' ' + boardText(thN,20), sub:ht ? '하프타임' : '전반 기록', c1:c1, c2:c2, stats:hs };
+      HALF.card = { k:'half1', key:'half1', tag:'전반 요약', top:'', main:say, sc:[num(m.hs), num(m.as)], mh:mh, sub:ht ? '하프타임' : '전반 기록', c1:mh ? c1 : c2x, c2:mh ? c2x : c1, stats:hs };
     }
     if (HALF.card && (ht || (min >= 43 && min <= 50))) out.push(HALF.card);
     if (rot.length) out.push(rot[Math.floor(min / 3) % rot.length]);
