@@ -19863,7 +19863,8 @@
       // Only an untagged restart near kick-off at 0-0 may reset a clock that jumped back.
       if (last && min != null && min < last.t - 20) { if (min <= 5 && +lm.hs===0 && +lm.as===0 && !lm.gcRun) { S.live = L = { id, pts: [], ev: [], seen: {}, gcSeen:Date.now() }; last = null; ch = true; } else min = null; }
       const hx=mcSt(lm,true,'ExpectedGoals'), ax=mcSt(lm,false,'ExpectedGoals');
-      var pt = { t: min != null ? min : last ? last.t : 0, hs: +lm.hs || 0, as: +lm.as || 0, hx: hx || 0, ax: ax || 0, hh: mcSt(lm, true, 'TotalShots') || 0, ah: mcSt(lm, false, 'TotalShots') || 0, hp: mcSt(lm, true, 'TotalPossession'), hc: mcSt(lm, true, 'ChancesCreated'), ac: mcSt(lm, false, 'ChancesCreated') };
+      var hfN = ''; try { hfN = mcHalf(lm); } catch (eH) { hfN = ''; }
+      var pt = { hf: hfN === '2h' ? 2 : hfN === 'ht' || hfN === '1h' ? 1 : last && last.hf ? last.hf : 0,   /* half-pt-v1: first-half added time is drawn before the break and written 45+N */ t: min != null ? min : last ? last.t : 0, hs: +lm.hs || 0, as: +lm.as || 0, hx: hx || 0, ax: ax || 0, hh: mcSt(lm, true, 'TotalShots') || 0, ah: mcSt(lm, false, 'TotalShots') || 0, hp: mcSt(lm, true, 'TotalPossession'), hc: mcSt(lm, true, 'ChancesCreated'), ac: mcSt(lm, false, 'ChancesCreated') };
       const xv=(hx!=null?4:0)|(ax!=null?8:0);
       if (Array.isArray(lm.tacTl)) {
         if (mcTacKeep(L, lm.tacTl)) ch = true;
@@ -19884,7 +19885,7 @@
           else if ((pt.hs > last.hs || pt.as > last.as) && !L.seen['g' + sc]) { L.seen['g' + sc] = 1; var gH = pt.hs > last.hs;
             var back = (L.vd || []).filter(function (v) { return v.ev && v.home === gH && v.sc === sc && Date.now() - (v.at || 0) < 30000 && (v.t == null || Math.abs(pt.t - v.t) <= 3); })[0];
             if (back) { L.vd = L.vd.filter(function (v) { return v !== back; }); L.ev.push(back.ev); incLog('unvoid ' + (gH ? 'h' : 'a') + ' ' + back.t + '′ ' + (back.who || '?') + ' (score back to ' + sc + ')'); }
-            else { if (L.vd) L.vd = L.vd.filter(function (v) { return v.home !== gH || v.t == null || Math.abs(v.t - pt.t) > 1; }); L.ev.push({ t: pt.t, k: 'goal', home: gH, sc: sc }); } }
+            else { if (L.vd) L.vd = L.vd.filter(function (v) { return v.home !== gH || v.t == null || Math.abs(v.t - pt.t) > 1; }); L.ev.push({ t: pt.t, k: 'goal', home: gH, sc: sc, hf: pt.hf || 0 }); } }
         }
         L.pts.push(pt); if (L.pts.length > 260) L.pts.splice(1, 1); ch = true;
       }
@@ -20671,7 +20672,7 @@
   // WBR 32, WBL 64, DM 128, MR 256, ML 512, MC 1024, AMR 2048, AML 4096, AMC 8192, ST 16384; higher bits = left/right of a pair).
   var MC_BITS = [[1, 'GK'], [2, 'SW'], [4, 'RB'], [8, 'LB'], [16, 'CB'], [32, 'RWB'], [64, 'LWB'], [128, 'CDM'], [256, 'RM'], [512, 'LM'], [1024, 'CM'], [2048, 'RW'], [4096, 'LW'], [8192, 'CAM'], [16384, 'ST']];
   function mcBitPos(p) {
-    var n = p && p.slot != null && +p.slot > 0 ? +p.slot : p && p.x ? +p.x.Position : 0;   /* slot-live-v1: the DLL's live tactic slot (same mask) wins over the stat position frozen at entry */ if (!(n > 0)) return '';
+    var n = p && p.slot != null && +p.slot > 0 ? +p.slot : p && +p._slotIn > 0 ? +p._slotIn : p && p.x ? +p.x.Position : 0;   /* slot-live-v1: the DLL's live tactic slot (same mask) wins over the stat position frozen at entry */ if (!(n > 0)) return '';
     n = n % 32768;
     for (var i = 0; i < MC_BITS.length; i++) if (n & MC_BITS[i][0]) return MC_BITS[i][1];
     return '';
@@ -20682,7 +20683,7 @@
   // season line-up). n % 32768 threw that away, so a DMCL + MCR pivot was drawn as two men stacked in the middle.
   var MC_RAW_OF = { GK: 'GK', SW: 'SW', CB: 'DC', LB: 'DL', RB: 'DR', LWB: 'WBL', RWB: 'WBR', CDM: 'DMC', CM: 'MC', LM: 'ML', RM: 'MR', CAM: 'AMC', LW: 'AML', RW: 'AMR', ST: 'STC' };
   function mcBitSlot(p) {
-    var n = p && p.slot != null && +p.slot > 0 ? +p.slot : p && p.x ? +p.x.Position : 0; if (!(n > 0)) return null;
+    var n = p && p.slot != null && +p.slot > 0 ? +p.slot : p && +p._slotIn > 0 ? +p._slotIn : p && p.x ? +p.x.Position : 0; if (!(n > 0)) return null;
     var ps = mcBitPos(p); if (!ps) return null;
     var pair = Math.floor(n / 1048576) % 4, side = /^L/.test(ps) ? -2 : /^R/.test(ps) ? 2 : pair === 1 ? -1 : pair === 2 ? 1 : 0;
     var raw = MC_RAW_OF[ps] + (side === -1 && /C$/.test(MC_RAW_OF[ps]) ? 'L' : side === 1 && /C$/.test(MC_RAW_OF[ps]) ? 'R' : '');
@@ -20794,7 +20795,7 @@
     var L = (list || []).filter(Boolean), starters = L.slice(0, 11), came = L.slice(11);
     var inj = state._mcInj || {};
     var free = []; // minutes in which a man came on, each still free to pair with the starter he replaced
-    L.forEach(function (p) { p._inj = false; p._cameOn = false; p._mtOff = false; p._for = null; });
+    L.forEach(function (p) { p._inj = false; p._cameOn = false; p._mtOff = false; p._for = null; p._slotIn = 0; });
     came.forEach(function (q) { var v = q.on != null && !isNaN(q.on) ? +q.on : mt(q); q._cameOn = true; if (v != null) free.push({ v: v, q: q }); });
     // Two or more on in the same minute: each takes the starter whose position is nearest his own.
     var sqp = {}; try { ((state.data && state.data.squad) || []).forEach(function (s) { sqp[cleanName(s.name)] = posName(s.pos) || ''; }); } catch (e) { }
@@ -20832,12 +20833,18 @@
     });
     // rb-v1: FM's on-pitch list says he is no longer on (C# 'gone'): off, whatever the minutes say.
     try { var qh = mcQsFill(L); (qh || []).forEach(function (x) { var p = x[0], q = x[1]; p._mtOff = true; p._cameOn = false; q._cameOn = true; q._mtOff = false; q._for = p; }); } catch (e) { } // qs-done-v1
+    // sub-slot-v1 (jacob 12-22 종료 창 '포메도이상해': 교체로 들어온 두 명이 둘 다 LW, 오른쪽이 빔): after the match FM's 'Position' of a man who
+    //   came on is his own usual place, not where he played. Without a live tactic slot he takes the slot of the man he replaced
+    //   (through a chain of subs); his own position only when that man's slot is unknown.
+    var slotInSet = function () { try { var src = function (p, n) { if (!p || n > 4) return 0; if (p.slot != null && +p.slot > 0) return +p.slot; if (p._cameOn && p._for) { var v = src(p._for, n + 1); if (v) return v; } return p.x && +p.x.Position > 0 && !p._cameOn ? +p.x.Position : 0; };
+      L.forEach(function (q) { if (q._cameOn && q._for && !(q.slot != null && +q.slot > 0)) { var v = src(q._for, 0); if (v) q._slotIn = v; } }); } catch (e) { } };
     starters.forEach(function (p) { if (p.gone !== true || p._mtOff) return; p._mtOff = true; var v = mt(p), k = v != null ? best(p, v) : -1; if (k >= 0) { free[k].q._for = p; free.splice(k, 1); } });
     starters.forEach(function (p) {
       if (p._mtOff || p.red) return;
       var named = inj[cleanName(p.name)] || inj[lastName(cleanName(p.name))];
       if (named || mt(p) != null && !p.yellow) p._inj = true;
     });
+    slotInSet();
   }
   // men-wait-v1 (버밍엄 볼턴전: right after full time the table had only the back five for ~20 s, the scorer missing, no sign of loading)
   function mcMenWait(list) { var L = (list || []).filter(function (p) { return p && p.name; }); return L.length && L.length < 11 ? '<p class="mute" style="margin:6px 0 0;font-size:12px">⏳ FM에서 나머지 선수 기록을 읽는 중이에요 · 보통 20초쯤 걸려요</p>' : ''; }

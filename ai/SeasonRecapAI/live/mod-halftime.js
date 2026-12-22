@@ -65,6 +65,11 @@ function isHT(m){
       // v5.22: the slot he holds in this match (FM's mask, DMCL/MCR …) before his slot in the season's usual eleven
       // (that one still wins for a plain central mask when this game build hands over no left/right bit at all).
       var sl = bs && (!p.pos || p.pos === bs.pos) && (pk || !x || x.pos !== bs.pos || bs.side !== 0) ? { raw: bs.raw, line: bs.line, pos: bs.pos } : x ? { raw: x.raw || x.pos, line: x.line, pos: x.pos } : null;
+      // sub-slot-v1: no mask at all for a man who came on → the place of the man he replaced (mask, then the usual eleven, then his squad position), not his own usual place
+      var ih = null; if (!bp && raw._cameOn && raw._for) { try { ih = (function inh(f, n) { if (!f || n > 4) return null; var fb = ''; try { fb = Y.mcBitPos(f) || ''; } catch (e) { } var fn = cleanName(f.name), fx = lu[fn], fq = sq[fn], ps = fb || (fx && fx.pos) || '';
+        if (!ps && f._cameOn && f._for) { var r = inh(f._for, n + 1); if (r) return r; } if (!ps && fq && Y.posName) ps = Y.posName(String(fq.pos || '').split(/[ ,/]/)[0]) || ''; return ps ? { pos: ps, slot: fx && fx.pos === ps ? { raw: fx.raw || fx.pos, line: fx.line, pos: fx.pos } : null } : null; })(raw._for, 0); } catch (e) { ih = null; } }
+      if (ih) return { name: p.name, pos: ih.pos, slot: ih.slot, cond: p.cond, rating: p.rating, yellow: p.yellow || !!raw.yellow, red: !!raw.red, goals: raw.goals || 0, assists: raw.assists || 0, id: p.id || q.id, inj: !!p.inj,
+        body: raw.body || '', morale: q.morale || '', km: raw.km, shots: raw.shots || 0, passes: raw.passes, passesOk: raw.passesOk, tackles: raw.tackles || 0 };
       return { name: p.name, pos: p.pos || bp || (x && x.pos) || '', slot: sl, cond: p.cond, rating: p.rating, yellow: p.yellow || !!raw.yellow, red: !!raw.red, goals: raw.goals || 0, assists: raw.assists || 0, id: p.id || q.id, inj: !!p.inj,
         body: raw.body || '', morale: q.morale || '', km: raw.km, shots: raw.shots || 0, passes: raw.passes, passesOk: raw.passesOk, tackles: raw.tackles || 0 };
     });
@@ -121,12 +126,17 @@ function isHT(m){
     return '<div class="ht-box ht-stats"><div class="t"><span><i class="hi hi-bars"></i>경기 기록</span><span>' + (C.mh ? '<b class="us">' + esc(C.ourName || '우리') + '</b> · ' + esc(C.oppName || '상대') : esc(C.oppName || '상대') + ' · <b class="us">' + esc(C.ourName || '우리') + '</b>') + '</span></div>'
       + (rows.length ? '<div class="ht-sbs">' + rows.join('') + '</div>' : '<p class="ht-none">팀 기록을 게임에서 아직 받지 못했어요</p>') + '</div>';
   }
-  function badSpells(bins) { var out = []; bins.forEach(function (v, i) { if (v < -0.35) out.push(i * 5 + '~' + (i * 5 + 5) + '′'); }); return out; }
+  function badSpells(bins) { var out = []; bins.forEach(function (v, i) { if (v < -0.35) out.push({ i: i, v: v }); }); return out.sort(function (a, b) { return a.v - b.v; }).slice(0, 3).sort(function (a, b) { return a.i - b.i; }).map(function (o) { return o.i * 5 + '~' + (o.i * 5 + 5) + '′'; }); }   // spell-big-v1 (12-22): the three biggest, not the first three
+  // half-pt-v1: which points belong to the first half (FM's clock goes 45, 46, 47 in added time and starts the second half at 45 again)
+  function firstHalfEnd(pts) { var k = -1, i; for (i = 0; i < pts.length; i++) if (pts[i].hf === 1) k = i; else if (pts[i].hf === 2) break; if (k >= 0 && pts.some(function (q) { return q.hf === 2; })) return k;
+    for (i = 1; i < pts.length; i++) if ((pts[i - 1].t || 0) >= 45 && (pts[i - 1].t || 0) <= 60 && (pts[i].t || 0) < (pts[i - 1].t || 0) && (pts[i].t || 0) >= 44) return i - 1;
+    k = -1; for (i = 0; i < pts.length; i++) if ((pts[i].t || 0) <= 46) k = i; return k; }
+  function minTxt(e) { var t = e.t || 0; return e.hf === 1 && t > 45 ? '45+' + (t - 45) : e.hf === 2 && t > 90 ? '90+' + (t - 90) : String(t); }
 
   function keyEvents(C) {
     var lim = C.ft ? (C.N || 90) + 12 : 47, ev = (C.L.ev || []).filter(function (e) { return e.t > 0 && e.t <= lim; }).map(function (e) {
       var ours = !!e.home === C.mh;
-      return { t: e.t || 0, ic: e.k === 'goal' ? '⚽' : e.k === 'red' ? '🟥' : '🟨', who: e.who ? last(cleanName(e.who)) : (e.k === 'goal' ? (ours ? '우리 골' : '실점') : ''), ours: ours };
+      return { hf: e.hf || 0, t: e.t || 0, ic: e.k === 'goal' ? '⚽' : e.k === 'red' ? '🟥' : '🟨', who: e.who ? last(cleanName(e.who)) : (e.k === 'goal' ? (ours ? '우리 골' : '실점') : ''), ours: ours };
     });
     if (!ev.length) {   // no stored timeline (opened mid-match): the game's own incidents
       ((C.mh ? C.m.hInc : C.m.aInc) || []).forEach(function (i) {
@@ -476,6 +486,7 @@ function isHT(m){
       Object.keys(g).forEach(function (k) { var L = g[k]; if (L.length < 2) return; L.sort(function (p, q) { return p.order - q.order; }); L.forEach(function (r, i) { r.y = +k + (i - (L.length - 1) / 2) * 24; }); });
       row.sort(function (p, q) { return p.y - q.y || p.order - q.order; });
       for (var i = 1; i < row.length; i++) if (row[i].y - row[i - 1].y < 19) row[i].y = row[i - 1].y + 19;
+      if (row.length >= 4) { var l4 = Math.min(row[0].y, 12), h4 = Math.max(row[row.length - 1].y, 88); row.forEach(function (r, i) { r.y = l4 + (h4 - l4) * i / (row.length - 1); }); }   // even-row-v1 (12-22): four or five in a line stand at even gaps
       var lo = row[0].y, hi = row[row.length - 1].y;
       if (hi - lo > 80) row.forEach(function (r) { r.y = 10 + (r.y - lo) * 80 / (hi - lo); });
       else if (hi > 90) row.forEach(function (r) { r.y -= hi - 90; });
@@ -494,7 +505,7 @@ function isHT(m){
       var p = r.p, nm = r.sub ? r.sub.in : p.name, k = r.pos, label = last(nm);
       // A row of five can leave only 50px per shirt. Keep the anchor and key long labels below the pitch.
       if (P.vert && !p.ghost) {
-        var room = perX[r.dx] >= 4 ? 43 : perX[r.dx] > 1 ? 63 : 76;
+        var room = perX[r.dx] >= 5 ? 50 : perX[r.dx] >= 4 ? 74 : perX[r.dx] > 1 ? 84 : 96;   /* name-full-v1 (12-22 'Kr', 'At'): the pitch is wide enough for the surname */
         if (label.replace(/[가-힣一-龥]/g, 'XX').replace(/[MWmw]/g, 'XX').length * 6.2 > room) {
           var code = Array.from(label).slice(0, 2).join('');
           if (names.some(function (entry) { return entry.indexOf('<b>' + esc(code) + '</b>') >= 0; })) code = String.fromCharCode(65 + names.length);
@@ -577,7 +588,7 @@ function isHT(m){
   // ticks, and a short legend: xG + scorers grouped per side (a goal logged twice at the same minute counts once).
   function xgRace(C, opt) {
     opt = opt || {};
-    var N = C.N || 45, lim = C.ft ? N + 12 : 47, pts = (C.L.pts || []).filter(function (q) { return (q.t || 0) <= lim; }); if (pts.length < 3) return '<p class="ht-mu">' + (C.ft ? '' : '전반 ') + 'xG 기록이 없어요.</p>';
+    var N = C.N || 45, lim = C.ft ? N + 12 : 47, all0 = C.L.pts || [], fhE = N > 45 ? firstHalfEnd(all0) : -1, pts = all0.map(function (q, i) { if (i <= fhE && (q.t || 0) > 45) { var c = {}; for (var k in q) c[k] = q[k]; c.t = 45; return c; } return q; }).filter(function (q) { return (q.t || 0) <= lim; }); if (pts.length < 3) return '<p class="ht-mu">' + (C.ft ? '' : '전반 ') + 'xG 기록이 없어요.</p>';
     var W = 600, Hh = 100, ux = function (q) { return +(C.mh ? q.hx : q.ax) || 0; }, tx = function (q) { return +(C.mh ? q.ax : q.hx) || 0; }, z = pts[pts.length - 1];
     var hi = Math.max(ux(z), tx(z)), top = Math.max(0.5, hi) * 1.12, P = function (t) { return Math.max(0, Math.min(N, t || 0)) / N; };
     var X = function (t) { return (P(t) * W).toFixed(1); }, Yy = function (v) { return (Hh - Math.min(v, top) / top * Hh).toFixed(1); }, pc = function (v) { return (Math.round(v * 1000) / 10) + '%'; };
@@ -589,7 +600,7 @@ function isHT(m){
     var mk = (N > 45 ? [45] : []).concat(N > 90 ? [90] : []).map(function (t) { return '<line class="h" x1="' + X(t) + '" x2="' + X(t) + '" y1="0" y2="' + Hh + '"/>'; }).join('');
     var mkL = N > 45 ? '<span class="xgc-ht" style="left:' + pc(P(45)) + '">HT</span>' + (N > 90 ? '<span class="xgc-ht" style="left:' + pc(P(90)) + '">연장</span>' : '') : '';
     var seen = {}, goals = (C.L.ev || []).filter(function (e) { if (e.k !== 'goal' || !(e.t <= lim)) return false; var k = e.t + '|' + (e.who || '') + '|' + !!e.home; if (seen[k]) return false; seen[k] = 1; return true; });
-    var dots = goals.map(function (e) { var ours = !!e.home === C.mh, nm = e.who ? last(cleanName(e.who)) : (ours ? '우리 골' : '실점'); return '<i class="' + (ours ? 'u' : 'o') + '" style="left:' + pc(P(e.t)) + ';top:' + pc(Yy(at(ours ? ux : tx, e.t)) / Hh) + '" title="' + esc(e.t + '′ ' + nm) + '"></i>'; }).join('');
+    var gT = function (e) { return N > 45 && e.hf === 1 && e.t > 45 ? 45 : e.t; }; var dots = goals.map(function (e) { var ours = !!e.home === C.mh, nm = e.who ? last(cleanName(e.who)) : (ours ? '우리 골' : '실점'); return '<i class="' + (ours ? 'u' : 'o') + '" style="left:' + pc(P(gT(e))) + ';top:' + pc(Yy(at(ours ? ux : tx, gT(e))) / Hh) + '" title="' + esc(minTxt(e) + '′ ' + nm) + '"></i>'; }).join('');
     var ic = function (k, ch) { try { return Y.evIc ? Y.evIc({ k: k }) : ch; } catch (e) { return ch; } };
     var band = '';
     if (opt.bins && opt.bins.length) { var pk = Math.max(0.01, Math.max.apply(null, opt.bins.map(Math.abs))); band = '<div class="xgc-fb" title="▲ 우리가 밀어붙인 때 · ▼ 상대가 밀어붙인 때 (5분 단위)">' + opt.bins.map(function (b) { var h = Math.round(Math.abs(b) / pk * 100); return '<span><i>' + (b > 0 ? '<u style="height:' + h + '%"></u>' : '') + '</i><i>' + (b < 0 ? '<s style="height:' + h + '%"></s>' : '') + '</i></span>'; }).join('') + '</div>'; }
@@ -597,7 +608,7 @@ function isHT(m){
     var evRow = cards.length ? '<div class="xgc-ev">' + cards.map(function (e) { return '<b class="' + (e.ours ? 'u' : 'o') + '" style="left:' + pc(P(e.t)) + '" title="' + esc(e.t + '′ ' + (e.who || '')) + '">' + (YIC_HT[e.ic] ? ic(YIC_HT[e.ic], e.ic) : e.ic) + '</b>'; }).join('') + '</div>' : '';
     var ticks = (N <= 45 ? [0, 15, 30, 45] : N <= 90 ? [0, 15, 30, 45, 60, 75, 90] : [0, 30, 60, 90, 105, 120]).map(function (t) { return '<span style="left:' + pc(P(t)) + '">' + t + '′</span>'; }).join('');
     var lu = C.ux != null ? C.ux : ux(z), lt = C.tx != null ? C.tx : tx(z);
-    var who = function (ours) { var by = {}, order = []; goals.forEach(function (e) { if ((!!e.home === C.mh) !== ours) return; var n = e.who ? last(cleanName(e.who)) : (ours ? '우리 골' : '실점'); if (!by[n]) { by[n] = []; order.push(n); } by[n].push(e.t + '′'); }); return order.map(function (n) { return '<span>' + esc(n) + ' <small>' + by[n].join(' ') + '</small></span>'; }).join(''); };
+    var who = function (ours) { var by = {}, order = []; goals.forEach(function (e) { if ((!!e.home === C.mh) !== ours) return; var n = e.who ? last(cleanName(e.who)) : (ours ? '우리 골' : '실점'); if (!by[n]) { by[n] = []; order.push(n); } by[n].push(minTxt(e) + '′'); }); return order.map(function (n) { return '<span>' + esc(n) + ' <small>' + by[n].join(' ') + '</small></span>'; }).join(''); };
     var cc = function (ours) { var y = 0, r = 0; cards.forEach(function (e) { if (e.ours === ours) { if (e.ic === '🟥') r++; else if (e.ic === '🟨') y++; } }); return (y ? '<em>' + ic('yellow', '🟨') + y + '</em>' : '') + (r ? '<em>' + ic('red', '🟥') + r + '</em>' : ''); };
     var row = function (cls, lab, x, ours) { var g = who(ours); return '<div class="xgc-tm ' + cls + '"><i></i>' + lab + ' <b>' + x.toFixed(2) + '</b>' + (g ? '<span class="xgc-gs">' + ic('goal', '⚽') + g + '</span>' : '') + cc(ours) + '</div>'; };
     return '<div class="xgc"><div class="xgc-pl"><div class="xgc-y">' + yl + '</div><svg class="xgc-svg" viewBox="0 0 ' + W + ' ' + Hh + '" preserveAspectRatio="none">' + grid + mk
@@ -619,7 +630,7 @@ function isHT(m){
     var aw = C.mh === false;
     // Keep the time anchors; names flow below the axis, even in the serialized overlay (no kmFit).
     var labels = [], tl = ev.slice().sort(function (a, b) { return (a.t || 0) - (b.t || 0); }).map(function (e) {
-      var x = Math.max(2, Math.min(98, e.t / (C.N || 45) * 100)), full = e.t + '′ ' + (e.who || '');
+      var x = Math.max(2, Math.min(98, e.t / (C.N || 45) * 100)), full = minTxt(e) + '′ ' + (e.who || '');
       var icon = Y.evIc && YIC_HT[e.ic] ? Y.evIc({ k: YIC_HT[e.ic] }) : e.ic;
       labels.push('<span' + (e.ours ? '' : ' class="opp"') + '>' + icon + ' ' + esc(full) + '</span>');
       return '<span class="ht-ev' + (e.ours ? '' : ' opp') + '" style="left:' + x.toFixed(0) + '%" title="' + esc(full) + '"><b>' + icon + '</b></span>';
@@ -644,16 +655,20 @@ function isHT(m){
     // ht-info-v4 (jacob 21:36 KST "흐름이랑 xg 반으로 줄이고 그래프나 다른정보 두개"): 🔋 체력 순위 + ⭐ 양 팀 평점 TOP 3
     var cnd = C.on.filter(function (p) { return p.cond != null && !p.red; }).sort(function (a, b) { return a.cond - b.cond; });
     var condH = '<div class="ht-box hti-cnd"><h4><i class="hi hi-batt"></i>체력 <small>낮은 순</small></h4>' + (cnd.length ? cnd.map(function (p) { return '<div class="hti-cr"><em>' + esc(fmtPos642(p.pos) || '') + '</em><span>' + esc(last(p.name)) + '</span><i><u style="width:' + p.cond + '%;background:' + condCol(p.cond) + '"></u></i><b>' + p.cond + '%</b></div>'; }).join('') : '<p class="ht-mu">체력 정보를 아직 받지 못했어요.</p>') + '</div>';
-    var top3 = function (L) { return L.filter(function (p) { return p.rating != null && okName(p.name) && !p.red; }).sort(function (a, b) { return b.rating - a.rating; }).slice(0, 3).map(function (p) { return '<div class="hti-tr"><b class="ht-r ' + rcls(+p.rating) + '">' + (+p.rating).toFixed(1) + '</b><span>' + esc(last(cleanName(p.name))) + '</span>' + (p.goals ? '<small>⚽' + (p.goals > 1 ? p.goals : '') + '</small>' : '') + '</div>'; }).join('') || '<p class="ht-mu">평점 없음</p>'; };
+    var top3 = function (L) { return L.filter(function (p) { return p.rating != null && okName(p.name) && !p.red; }).sort(function (a, b) { return b.rating - a.rating; }).slice(0, C.ft ? 5 : 3).map(function (p) { return '<div class="hti-tr"><b class="ht-r ' + rcls(+p.rating) + '">' + (+p.rating).toFixed(1) + '</b><span>' + esc(last(cleanName(p.name))) + '</span>' + (p.goals ? '<small>⚽' + (p.goals > 1 ? p.goals : '') + '</small>' : '') + '</div>'; }).join('') || '<p class="ht-mu">평점 없음</p>'; };
     var themR = C.them.map(function (p) { var g = 0; try { g = +p.goals || 0; } catch (e) { } return { name: p.name, rating: p.rating, goals: g, red: p.red }; });
     // ht-info-v5 (jacob 21:46 KST "오른쪽 밑 2개 20퍼씩 줄이고 하나 더"): 🎯 슈팅 많은 선수, both sides in one list
     var shL = C.on.map(function (p) { return { n: p.name, s: +p.shots || 0, u: 1 }; }).concat(C.them.filter(function (p) { return okName(p.name); }).map(function (p) { return { n: cleanName(p.name), s: +p.shots || 0, u: 0 }; })).filter(function (x) { return x.s > 0; }).sort(function (a, b) { return b.s - a.s || b.u - a.u; }).slice(0, 4);
     var shH = '<div class="ht-box hti-sh"><h4><i class="hi hi-target"></i>슈팅 많이</h4>' + (shL.length ? shL.map(function (x) { return '<div class="hti-shr"><i class="' + (x.u ? 'u' : 'o') + '"></i><span>' + esc(last(x.n)) + '</span><b>' + x.s + '</b></div>'; }).join('') : '<p class="ht-mu">슈팅 기록이 없어요.</p>') + '</div>';
-    var topH = '<div class="ht-box hti-top"><h4><i class="hi hi-star"></i>평점 TOP 3</h4><div class="hti-t2"><div><h5>' + esc(C.ourName || '우리') + '</h5>' + top3(ourAll) + '</div><div><h5>' + esc(C.oppName || '상대') + '</h5>' + top3(themR) + '</div></div></div>';
+    var topH = '<div class="ht-box hti-top"><h4><i class="hi hi-star"></i>평점 TOP ' + (C.ft ? 5 : 3) + '</h4><div class="hti-t2"><div><h5>' + esc(C.ourName || '우리') + '</h5>' + top3(ourAll) + '</div><div><h5>' + esc(C.oppName || '상대') + '</h5>' + top3(themR) + '</div></div></div>';
     var PL = null, VD = vizD(C); try { PL = VD && Y.mods.viz && Y.mods.viz.repLinks ? Y.mods.viz.repLinks(VD, C.m, C.ft) : null; } catch (e) { PL = null; }
     C.plDrawn = false; var pitH = pitch(C, { subs: [], cond: true, vert: true, links: PL && PL.links });
+    // off-list-v1 (12-22: 평점 1위 김민수가 교체되어 나가 그림에 없음): the men taken off, with rating, minute and who came on
+    var offH = ''; try { if (C.ft) { var menO = ((C.mh ? C.m.hMen : C.m.aMen) || []).filter(function (p) { return p && p.name; }), offL = menO.filter(function (p) { return (p._mtOff || (p.off != null && !isNaN(p.off)) || menO.some(function (x) { return x._for === p; })) && !p.red; });
+      if (offL.length) offH = '<div class="hti-off"><h5>교체되어 나간 선수</h5>' + offL.map(function (p) { var q = menO.filter(function (x) { return x._for === p; })[0], mn = p.off != null && !isNaN(p.off) ? +p.off : q && q.on != null && !isNaN(q.on) ? +q.on : null;
+        return '<div class="hti-offr">' + (p.rating != null ? '<b class="ht-r ' + rcls(+p.rating) + '">' + (+p.rating).toFixed(1) + '</b>' : '<b class="ht-r">–</b>') + '<span>' + esc(last(cleanName(p.name))) + (p.goals ? ' ⚽' + (p.goals > 1 ? p.goals : '') : '') + (p.assists ? ' 🅰' + (p.assists > 1 ? p.assists : '') : '') + '</span><small>' + (mn != null ? mn + '′ ' : '') + (q ? '↔ ' + esc(last(cleanName(q.name))) : '') + '</small></div>'; }).join('') + '</div>'; } } catch (e) { offH = ''; }
     var xiH = '<div class="ht-box hti-xi"><h4><i class="hi hi-users"></i>우리 선수 <small>평점 · 체력' + (C.plDrawn ? ' · 패스 연결' : '') + '</small></h4>' + pitH
-      + (PL && C.plDrawn ? '<p class="hti-pln"><i class="b2"></i><i class="b1"></i><i class="b0"></i> 선이 굵고 밝을수록 두 선수 사이 패스가 많아요 · FM 패스맵' + (C.ft ? ' · ' + (PL.min || C.N) + '분' : PL.min ? ' · ' + PL.min + '분까지' : ' · 전반') + '</p>' : '') + '</div>';
+      + (PL && C.plDrawn ? '<p class="hti-pln"><i class="b2"></i><i class="b1"></i><i class="b0"></i> 선이 굵고 밝을수록 두 선수 사이 패스가 많아요 · FM 패스맵' + (C.ft ? ' · ' + (PL.min || C.N) + '분' : PL.min ? ' · ' + PL.min + '분까지' : ' · 전반') + '</p>' : '') + offH + '</div>';
     var xgH = '<div class="ht-box hti-xgb"><h4><i class="hi hi-trend"></i>누적 xG <small>찬스가 언제 쌓였나</small></h4>' + xgRace(C) + '</div>';
     // ft-top3-v1 (jacob 12-15 '체력대신 넣을거머있어' · '우리팀 top3어떄 골 어시 평점'): at full time the 🔋 체력 box gives way to our season
     // leaders (득점 · 도움 · 평점, today's goals/assists added and marked); 🗺️ 평균 자리 moves under 경기 기록 when FM's read is there
@@ -708,12 +723,12 @@ function isHT(m){
     var R = sq.map(function (p) { var k = cleanName(p.name), t = td[k] || { g: 0, a: 0 }; return { n: last(k), g: (+p.goals || 0) + t.g, a: (+p.assists || 0) + t.a, tg: t.g, ta: t.a, r: +p.rating || 0, ap: +p.apps || 0 }; });
     var mx = R.reduce(function (m, x) { return Math.max(m, x.ap); }, 0), minAp = Math.max(3, Math.ceil(mx / 3));
     var col = function (h, L, v, tv, fmt) { return '<div><h5>' + h + '</h5>' + (L.length ? L.map(function (x) { return '<div class="fti-sl"><span>' + esc(x.n) + '</span><b>' + fmt(x[v]) + '</b>' + (tv ? '<em>' + (x[tv] ? '+' + x[tv] : '') + '</em>' : '') + '</div>'; }).join('') : '<p class="ht-mu">아직 없어요</p>') + '</div>'; };
-    var G = R.filter(function (x) { return x.g > 0; }).sort(function (a, b) { return b.g - a.g || b.a - a.a; }).slice(0, 3);
-    var A = R.filter(function (x) { return x.a > 0; }).sort(function (a, b) { return b.a - a.a || b.g - a.g; }).slice(0, 3);
-    var T = R.filter(function (x) { return x.r > 0 && x.ap >= minAp; }).sort(function (a, b) { return b.r - a.r; }).slice(0, 3);
+    var G = R.filter(function (x) { return x.g > 0; }).sort(function (a, b) { return b.g - a.g || b.a - a.a; }).slice(0, 5);
+    var A = R.filter(function (x) { return x.a > 0; }).sort(function (a, b) { return b.a - a.a || b.g - a.g; }).slice(0, 5);
+    var T = R.filter(function (x) { return x.r > 0 && x.ap >= minAp; }).sort(function (a, b) { return b.r - a.r; }).slice(0, 5);
     if (!G.length && !A.length && !T.length) return '';
     var id = function (v) { return v; }, r2 = function (v) { return v.toFixed(2); };
-    return '<div class="ht-box hti-cnd fti-sb"><h4><i class="hi hi-medal"></i>시즌 TOP 3 <small>골 · 도움은 오늘 포함</small></h4><div class="fti-s3">' + col('⚽ 득점', G, 'g', 'tg', id) + col('🅰️ 도움', A, 'a', 'ta', id) + col('⭐ 시즌 평점', T, 'r', '', r2) + '</div></div>';
+    return '<div class="ht-box hti-cnd fti-sb"><h4><i class="hi hi-medal"></i>시즌 TOP 5 <small>골 · 도움은 오늘 포함</small></h4><div class="fti-s3">' + col('⚽ 득점', G, 'g', 'tg', id) + col('🅰️ 도움', A, 'a', 'ta', id) + col('⭐ 시즌 평점', T, 'r', '', r2) + '</div></div>';
   }
   function avgBox(AV, inner) {
     var mp = function (L, cls) { return '<div class="hti-av ' + cls + '"><i class="h"></i><i class="c"></i>' + L.map(function (q) { return '<b style="left:' + (4 + q.x * 92).toFixed(1) + '%;top:' + (6 + q.y * 88).toFixed(1) + '%" title="' + esc(q.n) + '">' + esc(q.no) + '</b>'; }).join('') + '</div>'; };
@@ -796,7 +811,7 @@ function isHT(m){
       : tile('', '회복', rc.length ? rcN + '명 챙기기' : '다들 괜찮아요', rc.join(' · '));
     // the halves go into the xG title as two chips
     var hc = '';
-    try { var P2 = C.L.pts || [], a1 = P2.filter(function (q) { return (q.t || 0) <= 46; }).slice(-1)[0], a2 = P2[P2.length - 1];
+    try { var P2 = C.L.pts || [], a1 = P2[firstHalfEnd(P2)], a2 = P2[P2.length - 1];
       if (a1 && a2 && a2 !== a1 && (a2.t || 0) > 60) { var g2 = function (q, ours) { return +q[(C.mh === ours ? 'h' : 'a') + 'x'] || 0; }, u1 = g2(a1, true), t1 = g2(a1, false), u2 = (C.ux != null ? C.ux : g2(a2, true)) - u1, t2 = (C.tx != null ? C.tx : g2(a2, false)) - t1, df = (u2 - t2) - (u1 - t1);
         hc = '<span class="ftk-ch">전반 <b>' + u1.toFixed(1) + ' : ' + t1.toFixed(1) + '</b></span><span class="ftk-ch' + (df > 0.3 ? ' up' : df < -0.3 ? ' dn' : '') + '">후반 <b>' + u2.toFixed(1) + ' : ' + t2.toFixed(1) + '</b>' + (df > 0.3 ? ' ▲' : df < -0.3 ? ' ▼' : '') + '</span>'; } } catch (e) { hc = ''; }
     if (hc) xgH = xgH.replace('</h4>', hc + '</h4>');
@@ -1207,7 +1222,7 @@ function isHT(m){
       '@media (max-width:1000px){.hti-g2,.hti-g3,.hti-main,.hti-g2b{grid-template-columns:1fr}}@media (max-height:820px){.hti .ht-pitch.v{max-height:440px}.hti-main{grid-template-columns:minmax(260px,300px) minmax(250px,280px) minmax(0,1fr)}.hti-xg{height:56px}.hti-fl .ht-mbars{height:48px}.hti .ht-pitch{height:280px}.hti .ht-sb{height:17px;font-size:12.5px}.hti-fl .ht-mbars{min-height:60px}.hti .ht-hd{padding:6px 16px}.hti-g2{padding-top:8px}.hti-g3{padding-top:8px}.hti .ht-box{padding:8px 12px}}',
       /* Report only. This sheet is also published to the separate report WebView. */
       '.hti .hti-fl .ht-tl{height:18px}.hti-moments{display:flex;gap:2px 10px;flex-wrap:wrap;margin-bottom:6px;font-size:12px;line-height:1.35}.hti-moments span{min-width:0;overflow-wrap:anywhere}.hti-moments .opp{color:#9cc8ff}.hti-moments svg{width:12px;height:12px;vertical-align:middle}',
-      '.hti .ht-pitch.v .ht-pk .nm{font-size:12px;padding:1px 3px;line-height:14px}.hti-keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 6px;font-size:12px;line-height:16px;margin-top:6px}.hti-keys span{display:flex;gap:4px;overflow-wrap:anywhere}.hti-keys b{color:#ffdc87;flex:none}.hti .ht-pitch.v:has(+.hti-keys){max-height:410px}.hti .ht-r.g{background:#166737;color:white}.hti .ht-r.o{background:#895213;color:white}',
+      '.hti .ht-pitch.v .ht-pk .nm{font-size:12px;padding:1px 3px;line-height:14px;max-width:96px}.hti .ht-pitch.v .ht-pk.cr .nm{max-width:64px;font-size:10.5px}.hti-off{margin-top:8px;display:grid;gap:3px}.hti-off h5{margin:0 0 2px;font-size:12px;color:var(--mu);font-weight:700}.hti-offr{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13px}.hti-offr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hti-offr small{color:var(--mu);font-size:11.5px;white-space:nowrap}.hti-offr .ht-r{justify-self:start;min-width:32px;padding:1px 5px;border-radius:5px;font-size:12px;text-align:center;font-weight:800}.hti-keys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 6px;font-size:12px;line-height:16px;margin-top:6px}.hti-keys span{display:flex;gap:4px;overflow-wrap:anywhere}.hti-keys b{color:#ffdc87;flex:none}.hti .ht-pitch.v:has(+.hti-keys){max-height:410px}.hti .ht-r.g{background:#166737;color:white}.hti .ht-r.o{background:#895213;color:white}',
       '.hti .hti-tr,.hti .hti-shr,.hti .hti-cr{height:auto}.hti .hti-tr{min-height:24px;font-size:12px}.hti .hti-shr{min-height:22px}.hti .hti-cr{min-height:17px;grid-template-columns:27px minmax(0,1fr) 38px 32px;gap:4px}.hti :is(.hti-tr span,.hti-shr span,.hti-cr span,.hti-t2 h5,.ftk-t b,.fti-sl span){white-space:normal;overflow:visible;overflow-wrap:anywhere;text-overflow:clip;line-height:1.25}',
       '.hti .hti-st>.t:first-child{flex-wrap:wrap;gap:4px}.hti .hti-st>.t:first-child span:first-child{white-space:nowrap}.hti :is(h4 small,.hti-t2 h5,.hti-note,.hti-pln,.hti-av2 figcaption,.fth-t small,.hti-mvp small,.hti-fl>.t:first-child small){font-size:12px}.hti .hti-fl>.t:first-child .hti-lg{font-size:12px!important}.hti .hti-fl>.t:first-child small{display:inline}.hti .fti-sl{height:auto;min-height:24px}',
       '#toasts.ht-hide{display:none!important}',   /* qa523b-v1 */
