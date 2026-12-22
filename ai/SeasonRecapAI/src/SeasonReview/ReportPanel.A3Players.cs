@@ -67,7 +67,7 @@ namespace SeasonReview
             string unit = "£";
             try
             {
-                string text = SeasonReviewBehaviour.Money(1_000_000);
+                string text = SeasonController.Money(1_000_000);
                 if (A3Layout.Known(text) && !text.StartsWith("£", StringComparison.Ordinal) &&
                     SeasonDataBuilder.ShownMoney(text) is double shown && shown > 0 && double.IsFinite(shown))
                 {
