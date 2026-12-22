@@ -29,7 +29,7 @@ var CSS = '.dbs{container-type:inline-size}.dbs h3 small{font-weight:600}'
 + '.sc-undb{font-size:12px;padding:4px 10px;margin-left:8px}.sc-undb.on{background:rgba(var(--uic5_14_1r, 63, 191, 127),.18);border-color:var(--uic5_14_1, #3fbf7f);color:var(--ink)}';
 function css(){if(document.getElementById('dbuy-css'))return;var s = document.createElement('style');s.id = 'dbuy-css';s.textContent = CSS; document.head.appendChild(s); }
   css();
-  function money(d, v) { try { return Y.money(v, d); } catch (e) { return '£' + num(Math.round(v)); } }
+  function money(d, v) { try { return Y.moneyShown(v); } catch (e) { return '£' + num(Math.round(v)); } }
   function free(pl) { var r = pl.raw || {}; return !pl.mine && (!r.club || /팀\s*없음|무소속|free\s*agent|자유\s*계약/i.test(String(r.club))); }
   function quality(r) { var e = r.ev || {}; return e.fit != null ? e.fit - (e.adj || 0) : e.total; }   // sc-capa-v1: same age / back-line adjustment as the row
   // what he costs us: the fee (FM's value midpoint; nothing for a free agent) + half of three years' wage (scEval's 가성비 part)
@@ -38,7 +38,7 @@ function css(){if(document.getElementById('dbuy-css'))return;var s = document.cr
     // xai: keep the two budget lines separate, including an unknown wage.
     if (mode === 'parts') return { fee: fee, wage: wage };
     if (pl.value == null && wage == null) return null;
-    return (fee || 0) + (wage || 0) * 52 * 3 * 0.5;
+    return (fee || 0) + (wage || 0) * (Y.moneyRate && Y.moneyRate() || 1) * 52 * 3 * 0.5;   // money-twice-v1: the fee is in the shown currency, the wage is raw £
   }
   function pctRank(arr, v) { if (!arr.length || v == null) return null; var lo = 0, eq = 0; arr.forEach(function (x) { if (x < v) lo++; else if (x === v) eq++; }); return Math.round((lo + eq / 2) / arr.length * 100); }
   function lastName(n) { try { return Y.lastName(n); } catch (e) { return n; } }

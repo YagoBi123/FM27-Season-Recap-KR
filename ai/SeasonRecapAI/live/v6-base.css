@@ -1834,3 +1834,29 @@ html[data-theme="light"] body.v6 #toasts .tf-pill{background:#fff!important;colo
 #view-now.ha-on .nxw{min-width:0;overflow-x:auto}#view-now.ha-on .nxw-t{table-layout:auto}#view-now.ha-on .nxw-t td b{white-space:normal;overflow-wrap:anywhere}#view-now.ha-on .nxw-t td small{margin-left:3px}
 #view-now.ha-on .nxw-t td small{display:block;margin-left:0}#view-now.ha-on .nxw-t :is(th,td){padding-left:4px;padding-right:4px}
 @media (min-width:1500px) and (max-width:1750px){#view-now.ha-on .nx-card h3>small{display:none}}
+/* rooms-audit-v1 (jacob 12-22 '모든방 모든 팝업 다 확인'): box titles hidden by the shared kicker rule, round dots, no half-width notices, no broken chips */
+body.v6 #main > .view .mt-panel > .mt-title > b:first-child{display:block!important}
+body.v6 #view-now .gxp-plot > .gxp-pt{min-height:0!important;padding:0!important;line-height:0!important;box-sizing:border-box;aspect-ratio:1;height:auto!important}
+body.v6 :is(#view-trophy .museum,#view-predict .in-c[data-inout],#view-diary .card.aidiary,#view-youth .yg-box,#view-training .yg-box,#view-rival .mh-card){inline-size:auto!important;margin-inline:0!important}
+.stk > i,.stk > span{white-space:nowrap}
+.leaders .lp{white-space:nowrap;grid-auto-flow:column;gap:4px;width:auto;padding-inline:7px}
+.g61-chip.g61-face{background:none;border:0;overflow:hidden;padding:0}.g61-chip.g61-face > *{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.g61-crest{width:30px;height:30px;object-fit:contain;flex:none}.g61-c-band .g61-crest{width:44px;height:44px}
+body.v6 #view-now .tsl .tsl-lad{column-gap:6px}body.v6 #view-now .tsl .tsl-lv.cur{margin-inline:12px}
+@media(min-width:1500px){body.v6 #main > #view-squad[data-sqt=now] .g61-solo{max-width:none}}
+body.v6 #main > #view-squad[data-sqt=now] > .sq-now2{align-items:start!important}
+body.v6 .tl-bands[hidden]{display:none}
+.ik-crest{display:block;margin:0 auto 10px}
+html:not([data-theme="light"]) body.v6 input:is([type=checkbox],[type=radio]){color-scheme:dark}
+body.v6 #view-scout .ez .ez-funds{justify-content:flex-start;gap:20px}
+body.v6 #view-scout .ez [data-ez-toasts] #toasts .toast{grid-template-columns:28px minmax(0,1fr) 22px}body.v6 #view-scout .ez [data-ez-toasts] #toasts .toast>div p{flex:1 1 0;min-width:0;display:block!important}
+body.v6 .view>.match642.md-analysis{height:auto!important}body.v6 .match642.md-analysis .md-sheet{height:auto!important;overflow:visible}
+body.v6 #view-scout .ez #toasts .toast.cc-t .ti .co-av{width:26px!important;height:26px!important}
+body.v6 .hl-side .hl-cards{display:flex;flex-wrap:wrap;gap:8px}
+body.v6 #view-review .da-foundation>section:first-child td:nth-child(2){white-space:normal!important}body.v6 #view-deck .card:has(>ul.rvx-how){margin-inline:0}
+body.v6 #view-trophy .r2-grid{max-width:none}
+/* rooms-audit-v1 light: gold and white text that vanished on the pale theme */
+html[data-theme="light"] body.v6 :is(.mgc-n,.mgc-s b,.lg-row > i){color:#8a5a00!important}
+html[data-theme="light"] body.v6 .lg-st.out{color:#1d5c8f!important}
+html[data-theme="light"] body.v6 #view-matches .vz-card :is(.vz-c b,b){color:#23231f}
+html[data-theme="light"] body.v6 .ygrade.g-D{color:#7a5a00!important}

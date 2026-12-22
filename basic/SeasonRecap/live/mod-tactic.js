@@ -1460,7 +1460,7 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
       else if (/빌드업/.test(k) && F.xf != null) { real = F.xf < 1.1; txt = '우리 xG 경기당 ' + F.xf.toFixed(2) + ' (추정)'; }
       else if (/크로스|타깃|공중볼/.test(k) && F.xf != null) { real = F.xf < 1.1; txt = '우리 xG 경기당 ' + F.xf.toFixed(2) + ' (추정)'; }
       if (real == null) return;
-      var bad = warn ? real : !real; // warn confirmed, or "good" contradicted
+      var bad = real; // real = the match numbers show the weakness: a warning confirmed, or a "good" contradicted (the good case was inverted)
       R.push({ k: k, warn: warn, txt: txt, bad: bad, res: warn ? (real ? '⚠ 실제로도 그래요' : '✅ 실제론 괜찮아요') : (real ? '⚠ 실제론 달라요' : '✅ 맞아요') });
     });
     return R;
@@ -1512,8 +1512,8 @@ function foSave(){try{localStorage.setItem('yagobi.tl.fo',JSON.stringify(S.fo));
     if (ahead >= 3) tips.push(['warn', '앞서다 실점 ' + ahead + '번', '리드를 잡은 뒤 실점이 많아요. 플랜 B(리드 지키기)를 FM 전술 2번 칸에 넣어 두세요.']);
     if (h.p >= 2 && a.p >= 2 && a.ga / a.p - h.ga / h.p >= 0.7) tips.push(['info', '원정에서 많이 내줘요', '원정 경기당 ' + (a.ga / a.p).toFixed(1) + '실점 · 홈 ' + (h.ga / h.p).toFixed(1) + '. 원정에선 수비 라인을 한 칸 내리는 걸 추천해요.']);
     if (xn >= 3) { var xpg = xa / xn, gpg = ga / L.length; tips.push(xpg >= 1.6 ? ['warn', '상대에게 좋은 기회를 많이 줘요', '경기당 상대 xG ' + xpg.toFixed(2) + '. 수비 라인과 압박 강도부터 조정하세요.'] : gpg - xpg >= 0.5 ? ['info', '운이 나쁜 편이에요', '상대 xG ' + xpg.toFixed(2) + '보다 실점 ' + gpg.toFixed(2) + '가 많아요. 골키퍼나 마무리 운 문제일 수 있어요. 전술은 그대로 둬도 돼요.'] : ['good', '수비 구조는 괜찮아요', '경기당 상대 xG ' + xpg.toFixed(2) + ' · 실점 ' + gpg.toFixed(2) + '.']); }
-    if (!tips.length) tips.push(['good', '뚜렷한 실점 패턴은 없어요', L.length + '경기 기준이에요.']);
-    return '<div class="tl-leak"><div><h4>⏱️ 시간대별 실점 <small>' + (known ? known + '경기의 골 기록 기준' : '골 시간 기록이 아직 없어요') + '</small></h4><div class="tl-bands">' + band.map(function (n, i) { return '<div><i style="height:' + Math.round(n / mx * 100) + '%" class="' + (i >= 4 && n === mx ? 'lo' : '') + '"></i><b>' + n + '</b><small>' + B[i] + '</small></div>'; }).join('') + '</div><div class="tl-hk"><span>홈 경기당 <b>' + (h.p ? (h.ga / h.p).toFixed(1) : '–') + '</b>실점</span><span>원정 경기당 <b>' + (a.p ? (a.ga / a.p).toFixed(1) : '–') + '</b>실점</span><span>앞서다 실점 <b>' + ahead + '</b>번</span><span>상대 xG <b>' + (xn ? (xa / xn).toFixed(2) : '–') + '</b>/경기</span></div></div><div class="tl-chk">' + tips.map(function (c) { return '<div class="tl-c ' + c[0] + '"><b>' + (c[0] === 'warn' ? '⚠️' : c[0] === 'good' ? '✅' : 'ℹ️') + ' ' + esc(c[1]) + '</b><span>' + esc(c[2]) + '</span></div>'; }).join('') + '</div></div>';
+    if (!tips.length && known) tips.push(['good', '뚜렷한 실점 패턴은 없어요', L.length + '경기 기준이에요.']);
+    return '<div class="tl-leak"><div><h4>⏱️ 시간대별 실점 <small>' + (known ? known + '경기의 골 기록 기준' : '골 시간 기록이 아직 없어요') + '</small></h4><div class="tl-bands"' + (known ? '' : ' hidden') + '>' + band.map(function (n, i) { return '<div><i style="height:' + Math.round(n / mx * 100) + '%" class="' + (i >= 4 && n === mx ? 'lo' : '') + '"></i><b>' + n + '</b><small>' + B[i] + '</small></div>'; }).join('') + '</div><div class="tl-hk"><span>홈 경기당 <b>' + (h.p ? (h.ga / h.p).toFixed(1) : '–') + '</b>실점</span><span>원정 경기당 <b>' + (a.p ? (a.ga / a.p).toFixed(1) : '–') + '</b>실점</span><span>앞서다 실점 <b>' + (known ? ahead + '</b>번' : '–</b>') + '</span><span>상대 xG <b>' + (xn ? (xa / xn).toFixed(2) : '–') + '</b>/경기</span></div></div><div class="tl-chk">' + tips.map(function (c) { return '<div class="tl-c ' + c[0] + '"><b>' + (c[0] === 'warn' ? '⚠️' : c[0] === 'good' ? '✅' : 'ℹ️') + ' ' + esc(c[1]) + '</b><span>' + esc(c[2]) + '</span></div>'; }).join('') + '</div></div>';
   }
   // 🌱 the academy players' road into this tactic: best slot, the gap to the starter, what to train
   function youthHtml(E) {

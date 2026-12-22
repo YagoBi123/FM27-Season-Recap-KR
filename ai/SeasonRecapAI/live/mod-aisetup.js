@@ -135,7 +135,7 @@
   function money(x, cur) { return x == null ? '' : cur === '₩' ? '≈ ₩' + Math.round(x).toLocaleString() : '≈ $' + (x < 1 ? x.toFixed(3) : x.toFixed(2)); }
   function usageHtml() {
     var u = st.usage; if (!u) return '<div class="as-load">불러오는 중…</div>'; if (u.error) return '<p class="as-err">' + esc(u.error) + '</p>';
-    var k = function (t, x) { return '<div class="as-k"><small>' + t + '</small><b>' + (x.est ? '약 ' : '') + num(x.tok) + '</b><span>' + x.req + '번' + (x.cost != null ? ' · ' + money(x.cost, u.currency) : '') + '</span></div>'; };
+    var k = function (t, x) { x = x || { tok: 0, req: 0 }; return '<div class="as-k"><small>' + t + '</small><b>' + (x.est ? '약 ' : '') + num(x.tok) + '</b><span>' + x.req + '번' + (x.cost != null ? ' · ' + money(x.cost, u.currency) : '') + '</span></div>'; };
     var max = Math.max.apply(null, (u.days || []).map(function (d) { return d.tok; }).concat([1]));
     var lim = function (key, label) { return '<label class="as-f"><span>' + label + '</span><input type="number" min="0" step="1000" data-as-lim="' + key + '" value="' + (u[key] || '') + '" placeholder="없음 (토큰 수)"></label>'; };
     var reached = [];
@@ -225,8 +225,8 @@
     ov.appendChild(dialog); dialog.showModal();
   }
   function lvSet(c) { Y.aiLvSave(c); post('/api/ai/usage', { mode: SRV[c.lv] || 'normal' }).then(function (u) { st.usage = u; render(); try { Y.rerender && Y.rerender(); } catch (x) { } }); render(); }
-  function loadNotes() { return fetch('/api/ai/notes', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (n) { st.notes = n; render(); }).catch(function (e) { st.notes = { error: '읽지 못했어요: ' + e }; render(); }); }
-  function loadUsage() { return fetch('/api/ai/usage', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (u) { st.usage = u; render(); }).catch(function (e) { st.usage = { error: '읽지 못했어요: ' + e }; render(); }); }
+  function loadNotes() { return fetch('/api/ai/notes', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (n) { st.notes = n; render(); }).catch(function (e) { st.notes = { error: '읽지 못했어요. 잠시 뒤 다시 열어 주세요.' }; render(); }); }
+  function loadUsage() { return fetch('/api/ai/usage', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (u) { st.usage = u; render(); }).catch(function (e) { st.usage = { error: '읽지 못했어요. 잠시 뒤 다시 열어 주세요.' }; render(); }); }
   function notesForm() { var box = document.querySelector('.as-ov .as-body'), out = { world: (box.querySelector('[data-as-world]') || {}).value || '', players: [] }; [].forEach.call(box.querySelectorAll('.as-prow'), function (r) { var n = r.querySelector('[data-as-pname]').value.trim(), t = r.querySelector('[data-as-pnote]').value.trim(); if (n && t) out.players.push({ name: n, note: t }); }); return out; }
   function css() {
     if (document.getElementById('asCss522')) return; var e = document.createElement('style'); e.id = 'asCss522';

@@ -30,7 +30,7 @@
       .sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
     var w = 0, dr = 0, lo = 0, gf = 0, ga = 0; L.forEach(function (g) { if (g.res === 'W') w++; else if (g.res === 'D') dr++; else lo++; gf += +g.gf || 0; ga += +g.ga || 0; });
     var cs = (d.careerSeasons || []).filter(Boolean), tro = 0, up = 0;
-    cs.forEach(function (c) { if (c.trophies) tro += String(c.trophies).split(/,\s*/).filter(Boolean).length; if (/승격/.test(c.outcome || '')) up++; });
+    cs.forEach(function (c) { if (c.trophies) tro += String(c.trophies).split(/,\s*/).filter(Boolean).length; }); up = window.YG.promoCount ? window.YG.promoCount(cs) : 0;
     // memories: same date earlier years → around this date (±10 days, earlier years) → biggest wins → cup ties won
     var mem = [], seen = {};
     var push = function (g, tag) { var id = g.date + '|' + g.opp; if (seen[id]) return; seen[id] = 1; mem.push({ g: g, tag: tag }); };

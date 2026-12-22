@@ -121,18 +121,18 @@
 
   // ── S2: value map ──
   var GCOL = { GK: '#94a3b8', CB: '#f0b23c', FB: '#22c55e', DM: '#fb923c', CM: '#f472b6', AM: '#a78bfa', W: '#3b82f6', ST: '#ef4444' };
-  function money(v) { if (v != null && Y.money) return Y.money(v); return v == null ? '–' : v >= 1e6 ? '£' + (Math.round(v / 1e5) / 10) + 'M' : '£' + Math.round(v / 1e3) + 'K'; }
+  function money(v) { if (v != null && Y.moneyShown) return Y.moneyShown(v); return v == null ? '–' : v >= 1e6 ? '£' + (Math.round(v / 1e5) / 10) + 'M' : '£' + Math.round(v / 1e3) + 'K'; }
   function valueMap(d, M, slots, purpose) {
     var B = bestOf(d, slots, purpose), P = Object.keys(B).map(function (k) { return B[k]; }).filter(function (x) { return x.pl.value; });
     if (P.length < 3) return '';
-    var bud = (d.market || {}).transferBudgetRaw, vals = P.map(function (x) { return x.pl.value; }), sc = P.map(function (x) { return x.score; });
+    var rt = Y.moneyRate && Y.moneyRate() || 1, bud0 = (d.market || {}).transferBudgetRaw, bud = bud0 == null ? null : bud0 * rt, vals = P.map(function (x) { return x.pl.value; }), sc = P.map(function (x) { return x.score; });
     var x0 = 0, x1 = Math.max.apply(null, vals.concat(bud ? [bud] : [])) * 1.08, y0 = Math.max(0, Math.floor(Math.min.apply(null, sc) / 10) * 10 - 5), y1 = Math.min(100, Math.ceil(Math.max.apply(null, sc) / 10) * 10 + 5);
     var W = 560, H = 250, L = 34, R = 12, T = 12, Bm = 26;
     var X = function (v) { return L + (v - x0) / (x1 - x0) * (W - L - R); }, Yp = function (s) { return T + (1 - (s - y0) / (y1 - y0)) * (H - T - Bm); };
     var inB = function (x) { return bud == null || x.pl.value <= bud; };
-    var top = P.filter(inB).map(function (x) { return { x: x, r: x.score / Math.log(2 + x.pl.value / 1e6) }; }).sort(function (a, b) { return b.r - a.r; }).slice(0, 3).map(function (o) { return o.x; });
+    var top = P.filter(inB).map(function (x) { return { x: x, r: x.score / Math.log(2 + x.pl.value / rt / 1e6) }; }).sort(function (a, b) { return b.r - a.r; }).slice(0, 3).map(function (o) { return o.x; });
     var tk = top.map(function (x) { return x.pl.key; });
-    var step = x1 > 6e7 ? 2e7 : x1 > 3e7 ? 1e7 : x1 > 1.2e7 ? 5e6 : 2e6, ticks = []; for (var v = step; v < x1; v += step) ticks.push(v);
+    var step = Math.pow(10, Math.floor(Math.log(x1 / 3) / Math.LN10)); step *= x1 / step > 12 ? 5 : x1 / step > 6 ? 2 : 1; var ticks = []; for (var v = step; v < x1; v += step) ticks.push(v);
     var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="가성비 지도">'
       + (bud ? '<rect x="' + L + '" y="' + T + '" width="' + Math.max(0, X(bud) - L) + '" height="' + (H - T - Bm) + '" fill="rgba(34,197,94,.08)"/><line x1="' + X(bud) + '" x2="' + X(bud) + '" y1="' + T + '" y2="' + (H - Bm) + '" stroke="#22c55e" stroke-dasharray="4 3"/><text x="' + (X(bud) + 4) + '" y="' + (T + 11) + '" style="fill:var(--uic5_14_2, #22c55e);font-weight:700">예산 ' + money(bud) + '</text>' : '')
       + [y0 + 5, Math.round((y0 + y1) / 2), y1 - 5].map(function (s) { return '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Yp(s) + '" y2="' + Yp(s) + '" stroke="rgba(127,127,127,.15)"/><text x="' + (L - 5) + '" y="' + (Yp(s) + 4) + '" text-anchor="end">' + s + '</text>'; }).join('')

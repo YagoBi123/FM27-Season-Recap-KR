@@ -226,7 +226,7 @@
       { lab: '헤더 성공률', v: function (t) { return tm[t.team] ? tm[t.team].air : null; }, unit: '%', good: 1, note: '공중볼 경합에서 이긴 비율' }];
     // dh-xg-v1 (Fable 검수-결과-데이터허브 3): FM's own league xG table, one row 득점 − xG (FM's goals and FM's xG, one source).
     //   Colour only from 10 games and a gap of 3 goals (a rank alone says nothing about luck); no row when FM gave no table.
-    var xg = {}; ((d.stats && d.stats.xg) || []).forEach(function (x) { if (x && x.team && x.xgf != null && x.gf != null) xg[x.team] = x.gf - x.xgf; });
+    var xg = {}; ((d.stats && d.stats.xg) || []).forEach(function (x) { var tg = x && (d.table || []).filter(function (t) { return t.team === x.team; })[0]; if (tg && x.xgf != null && tg.gf != null) xg[x.team] = tg.gf - x.xgf; });   // x.gf is FM's own difference column, not the goals
     if (Object.keys(xg).length >= 4) rows.splice(3, 0, { lab: '득점 − xG', v: function (t) { return xg[t.team]; }, d: 1, good: 1, note: 'FM xG 표 · +면 기대보다 많이',
       cls: function (v) { return (+me.played || 0) < 10 ? '' : v >= 3 ? 'good' : v <= -3 ? 'bad' : ''; }, sgn: 1 });
     var body = rows.map(function (R) { return stripRow(R, T, me, opp, ded, snap); }).filter(Boolean).join('');

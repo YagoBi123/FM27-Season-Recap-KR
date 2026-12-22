@@ -282,7 +282,7 @@
     if(q.pos && !players.some(p=>p.pos===q.pos))q.pos='';
     if(q.team && !players.some(p=>p.team===q.team))q.team='';
     const ci=+q.col, c=boards[ci];
-    const positions=players.some(p=>p.pos);
+    const positions=players.some(p=>/^[A-Z]{2,3}\b|\(/.test(p.pos||''));   /* the feed's 'pos' can be the rank text (1, =, 4) */
     if(q.sort==='pos' && !positions)q.sort=null;
     const by=q.sort??String(ci), dir=q.sort==null?-1:q.dir;
     const field=ok(by)?p=>p.vs[by]?.num:by==='rank'?p=>p.vs[ci]?.rank:

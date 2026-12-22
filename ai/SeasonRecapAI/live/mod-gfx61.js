@@ -62,7 +62,10 @@
     var s=String(name||'').trim().split(/\s+/);
     return (s.length>1?s[0].slice(0,1)+s[s.length-1].slice(0,1):s[0].slice(0,2)).toUpperCase();
   }
-  function chip(name,club){var label=initials(name);if(club&&label===name&&/^[가-힣]{2}$/.test(label))label=label[0];return '<span class="g61-chip'+(club?' g61-club':'')+'" title="'+e(name)+'" aria-hidden="true">'+e(label||'—')+'</span>';}
+  function chip(name,club){
+    if(!club&&Y.faceHtml){var sp=((Y.state.data||{}).squad||[]).filter(function(p){return p.name===name})[0];if(sp)return '<span class="g61-chip g61-face" aria-hidden="true">'+Y.faceHtml(sp.id,sp.name,'face xs')+'</span>';}
+    if(club&&Y.teamLogo){var lg=Y.teamLogo(Y.state.data,name,'g61-crest');if(lg)return lg;}
+    var label=initials(name);if(club&&label===name&&/^[가-힣]{2}$/.test(label))label=label[0];return '<span class="g61-chip'+(club?' g61-club':'')+'" title="'+e(name)+'" aria-hidden="true">'+e(label||'—')+'</span>';}
   function pitch(list,id){
     var cols=Object.create(null),dots='';
     (list||[]).slice(0,11).forEach(function(p){if(p&&n(p.line)!=null)(cols[+p.line]||(cols[+p.line]=[])).push(p);});

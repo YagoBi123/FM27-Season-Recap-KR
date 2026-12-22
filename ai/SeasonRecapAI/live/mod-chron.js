@@ -574,8 +574,8 @@
     var cups = 0, up = 0;
     club.forEach(function (x) {
       cups += String(x.trophies).split(/,\s*/).filter(Boolean).length;
-      if (/승격/.test(x.outcome)) up++;
     });
+    up = window.YG.promoCount ? window.YG.promoCount(club.map(function (x) { return {season:x.season, club:x.club, division:x.division, outcome:x.outcome || x.result, position:x.pos ? x.pos + '위' : ''}; })) : 0;
     var n = sum('n'), items = [['시즌',club.length],['트로피',cups],['승격',up]];
     return '<section class="cyr-card cyr-club">' + yh('구단 통산 기록',rg('v:trophy@stat2','통산 · 비교  ›'))
       + '<strong>' + yt(r.club || '구단 미확인') + '<small>연감 수록분</small></strong>'
