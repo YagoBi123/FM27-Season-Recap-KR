@@ -234,7 +234,7 @@
       // nsp-side-v1 (PC 12-23 버밍엄: Owen Beck, D/WB (L), was the first 오른쪽 풀백 candidate): 스카우팅 takes 6 points off a man whose
       //   FM positions are on the other flank only and marks him, but the plan card showed neither. A full-back place lists the men
       //   of its own flank first; the others follow, marked '반대쪽'. Wide forwards keep the order (inside roles suit the other foot).
-      if (k === 'RB' || k === 'LB') out = out.filter(function (r) { return !r.wrongSide; }).concat(out.filter(function (r) { return r.wrongSide; }));
+      if (k === 'RB' || k === 'LB') { var own = function (a) { return a.filter(function (r) { return !r.wrongSide; }).concat(a.filter(function (r) { return r.wrongSide; })); }; out = own(out.filter(function (r) { return !r.over; })).concat(own(out.filter(function (r) { return r.over; }))); }   // men over the budget stay behind the rest, as before
       return out;
     } finally { state.scS = before; state.scWfOn = wf; }
   }
