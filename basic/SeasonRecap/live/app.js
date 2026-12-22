@@ -671,16 +671,23 @@
     fetch('/api/club', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { var was = !!state.noClub;
 
       // season, which also happens with a club in pre-season or while a save loads; a club name in the answer means the manager has a club
-      var nc0 = j && j.noClub && !(j.team && String(j.team).trim()); NC.miss = nc0 ? (NC.miss || 0) + 1 : 0; NC.first = nc0 ? (NC.first || Date.now()) : 0;
+      var nc0 = j && j.noClub && !(j.team && String(j.team).trim());
+      // nc-load-v1 (PC 12-22 Birmingham: '무직' for a minute right after the save loaded): FM sitting in the main menu or loading a save
+      // answers the same way, so those minutes filled the 90 s hold before the first read. A miss counts only once this FM run has
+      // given a career (version > 0, data on the page) and the game date is a real one.
+      // nc-load-v2 (Fable): the rule is for turning the view ON only (a view already on stays while the answer stays); a save without a
+      // club opened after an FM restart has no version yet, so a real game date counts too, with a 6 min hold instead of 90 s.
+      var ncY = j && j.date ? +String(j.date).slice(0, 4) : 0, ncV = state.seenVersion > 0; if (nc0 && !was && (!state.data || (!ncV && !(ncY >= 1950)))) nc0 = false;
+      NC.miss = nc0 ? (NC.miss || 0) + 1 : 0; NC.first = nc0 ? (NC.first || Date.now()) : 0;
       // nc-hold-v1 (jacob 12-22 Leyton: home flipped to '맡은 클럽이 없어요' for a minute mid-career): FM can give no season and no team name
       // for ~10 s while it processes a day; 3 quick misses were enough. Now the miss must also last 90 s (a real sacking stays for days).
-      var ncOk = nc0 && NC.miss >= 3 && Date.now() - NC.first >= 90000; if (nc0 && !ncOk) NC.at = Date.now() - 15000;
+      var ncOk = nc0 && NC.miss >= 3 && Date.now() - NC.first >= (was || ncV ? 90000 : 360000); if (nc0 && !ncOk) NC.at = Date.now() - 15000;
       state.noClub = ncOk ? j : (nc0 && was ? state.noClub : null); ncBar();
       if(was!==!!state.noClub&&state.data){for(const k of ['lab','desk','scout'])state.dirty[k]=true;if(/^(lab|desk|scout)$/.test(state.view))render(false);}
       // no-club-v2 (버밍엄 2/15 경질, 12-06): the moment the club goes: one quiet notice, and the screens drop the old next match
       if (!was && state.noClub && state.data) { var D = state.data, ck = careerKey(D, 'noclub'), seen = loadJson(ck, ''), nm = cleanName(D.club || ''); if (seen !== (D.club || '')) { saveJson(ck, D.club || ''); try { if (window.YG && YG.onNote) YG.toast('🧳', (nm ? jos(nm, '을 ', '를 ') : '클럽을 ') + '떠났어요', '지금은 맡은 클럽이 없어요. 기록 · Y코인 · 업적 · 카드는 이 커리어에 그대로 있고, 새 클럽을 맡으면 거기서 이어져요.', 'now'); } catch (e) { } }
         if (D.next && D.next.length) { D.next = []; try { render(false); } catch (e) { } } }
-      if (was && !state.noClub && state.data) { try { saveJson(careerKey(state.data, 'noclub'), ''); } catch (e) { } } }).catch(function () { });
+      if (was && !state.noClub && state.data) { try { saveJson(careerKey(state.data, 'noclub'), ''); } catch (e) { } state.seenVersion = 0; } }).catch(function () { });   // nc-load-v1: read again, the next matches were taken off while the no-club view was on ('일정 미정' on a match day)
   }
   function ncBar() {
     var b = document.getElementById('yg-noclub'), j = state.noClub;
@@ -768,6 +775,9 @@
     return liveFetch().then(async function (d) { try { if (d && d._ovLite) { nmDeep(d.liveMatch, 1); nmDeep(d.vizFm, 1); } else nmDeep(d, 0); } catch (e) { }   // name-mark-v2 · ov-once-v1: the kept part was marked already
       try { if (d && d.vizHt) state.vizHt = d.vizHt; } catch (e) { }   // viz-ht-v2 (PC 12-12: YG.data() had no vizHt at HT): keep FM's first-half maps from the raw read, whatever gate holds the rest
       if (!d || !d.version) return;
+      // no-club-read-v1 (jacob 12-22 Leyton: '무직', Y코인 0, 도감 0% for a minute after the load): a read made while the save was still
+      // loading came without a club or players and was shown as a career of its own. Such a read is not a career: wait for the next.
+      if (!d._ovLite && !String(d.club || '').trim()) { if (!state.data) overlayNoSave(d.connection); return; }
       var first = !state.data, phaseChanged = state.data && state.data.phase !== d.phase;
       try { if (/^\d{4}-\d{2}-\d{2}$/.test(String(d.fmDay || '')) && d.fmDay > String(d.gameDate || '').slice(0, 10)) { if (state.fmDayLog !== d.fmDay) { state.fmDayLog = d.fmDay; diagNote('FM 날짜 ' + d.fmDay + ' · 마지막 전체 읽기 ' + String(d.gameDate || '').slice(0, 10)); } d.gameDateRead = d.gameDate; d.gameDate = d.fmDay; } } catch (e) { }   // fm-day-v1 (PC 12-09 렉섬전 날 'D-1'): FM's own day (DLL main-thread peek) when the full read is behind
       if (d._ovLite) { delete d._ovLite; return ovLiteRun(d); }   // ov-once-v1: the save, career and tidy steps already ran on the kept part
@@ -19725,6 +19735,13 @@
       if (S.live && S.live.id === fid && !(lm && lm.live)) { try { var lp = S.live.pts[S.live.pts.length - 1], r0 = S.list.filter(function (r) { return r.id === fid; })[0]; if (lp && lp.t >= 85 && r0 && state.mcFresh !== fid && (String(r0.hs) !== String(lp.hs) || String(r0['as']) !== String(lp['as']))) { r0.hs = lp.hs; r0['as'] = lp['as']; run642(r0,S.live); r0.pts = S.live.pts; r0.ev = S.live.ev; r0.scorers = null; r0.liveOnly = 1; } } catch (e2) { } S.live = null; ch = true; }   // pr119-b: the game's report was the earlier play (ft-flash-v1: not when FM's report came after kick-off: the last live read can miss a late goal)
     }
     state.mcLiveMem = { k: mk0, L: S.live || null };   // flow-keep-v1
+    // rec-uniq-v1 (PC 12-22 Birmingham, a fixture replayed without saving: '[storage] records: duplicate id' at full time, after which
+    //   no record of the session could be saved: '신문 저장하지 못했습니다', 클럽하우스 slow to open): the record store refuses an archive
+    //   that holds one fixture id twice (it cannot tell whose flow chart is whose) and the refused write stayed queued, failing every
+    //   later save with it. One report per id goes out: the list's copy first, then the set-aside shelf's first one.
+    try { var uqS = {}, uqN = 0, uqF = function (r) { if (!r || r.id == null) return true; var i = String(r.id); if (uqS[i]) { uqN++; return false; } uqS[i] = 1; return true; };
+      S.list = S.list.filter(uqF); if (Array.isArray(S.later)) S.later = S.later.filter(uqF);
+      if (uqN) { ch = true; diagNote('rec-uniq: ' + uqN + ' repeated report ids dropped'); } } catch (eU) { }
     if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved = { k: mk0, s: S }; if (!state.mcUnsavedSaid) { state.mcUnsavedSaid = 1; diagNote('[storage] match archive not saved: kept in memory'); } } }   // save-fail-v1
     MCC.active = mk0;
     return S;

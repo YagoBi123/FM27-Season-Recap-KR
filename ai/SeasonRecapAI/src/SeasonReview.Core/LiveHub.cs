@@ -296,6 +296,9 @@ namespace SeasonReview
         public static void Publish(SeasonData data, ReportDocument document, string source, Func<double, string> money = null)
         {
             if (data == null || document == null) return;
+            // no-club-read-v1 (jacob 12-22 Leyton: '무직', Y코인 0 for a minute after the load): the panel's quiet pre-read ran while the
+            // save was still loading and came back without a club; shown on the dashboard it looked like an empty career of its own.
+            if (string.IsNullOrWhiteSpace(data.Club)) { if (_noClubReadLogs < 6) { _noClubReadLogs++; Trace?.Invoke("Yagobi: a read without a club name is not shown (" + source + ")"); } return; }
             // A read that came back short (fewer played matches than the last one for the same career,
             // club and season, on the same day or later) is a partial read: kept out, so the dashboard does
             // not lose matches and then show them again as new.
@@ -417,6 +420,7 @@ namespace SeasonReview
         private static string _buildError;
         private static int _faceKeepLogs;
         private static int _noClubKeepLogs;
+        private static int _noClubReadLogs;
 
         /// <summary>infm-scorer-v1 (lab): read-only lookup of a squad player's face pack image by name (null when missing; never returns the kit).</summary>
         public static ArtworkImage FaceByName(string name)
