@@ -26091,6 +26091,9 @@
       var dm = lone(3), cm = lone(4);
       if (dm && cm && dm.x === 50 && cm.x === 50) { dm.x = MX_LANE.LC + 4; cm.x = MX_LANE.RC - 4; }
     }
+    // xi-even-v1 (jacob 12-22 PC: 4-2-3-1 back four 10/30/70/90 = two left backs bunched, gap in the middle): on the home XI pitch a
+    // line of 3+ with uneven gaps is spread evenly between its two outer players (order and width kept)
+    if (xi6) { var byY = {}; place.forEach(q => (byY[q.y] = byY[q.y] || []).push(q)); Object.keys(byY).forEach(k => { var r = byY[k]; if (r.length < 3) return; r.sort((p1, p2) => p1.x - p2.x); var gs = r.slice(1).map((q, i) => q.x - r[i].x), mn = Math.min.apply(null, gs), mx = Math.max.apply(null, gs); if (mn > 0 && mx / mn > 1.4) { var x0 = r[0].x, x1 = r[r.length - 1].x; r.forEach((q, i) => { q.x = Math.round((x0 + (x1 - x0) * i / (r.length - 1)) * 10) / 10; }); } }); }
     // Two players in one lane of one band (rare custom shapes): nudge them apart. v5.21: only a real clash (same or
     // nearly the same lane); FM's own lanes are 20 apart and stay as FM draws them.
     place.forEach((a, i) => { place.slice(i + 1).forEach(b => { if (a.y === b.y && Math.abs(a.x - b.x) < 10) { var m = (a.x + b.x) / 2, l = a.x <= b.x ? a : b, r = l === a ? b : a; l.x = Math.max(9, m - 13); r.x = Math.min(91, m + 13); } }); });
