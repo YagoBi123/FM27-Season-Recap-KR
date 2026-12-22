@@ -1512,7 +1512,7 @@
       });
       if(seen>=5){
         const basis='리그 '+seen+'경기 기준',row=(t,q)=>[t+' '+(q[0]+q[1]+q[2])+'경기',q[0]+'승 '+q[1]+'무 '+q[2]+'패',daNum(q[0]*3+q[1],'점')];
-        out.how=daPanel('승점을 어떻게 땄나',basis,daTable(['상황','전적','승점'],[row('먼저 넣은',first[0]),row('먼저 먹은',first[1]),['역전승 · 역전패',back+' · '+blown,''],['80분 이후 얻은 승점','',daNum(gain,'점')],['80분 이후 잃은 승점','',daNum(lost,'점')]]));
+        out.how=daPanel('승점을 어떻게 땄나',basis,daTable(['상황','전적','승점'],[row('먼저 넣은',first[0]),row('먼저 먹은',first[1]),['역전승 · 역전패',back+' · '+blown,''],['80분 이후 얻은 · 잃은 승점',daNum(gain,'점')+' · '+daNum(lost,'점'),'']]));
         const top=Math.max(1,...us6,...th6),pairs=Object.keys(duo).filter(k=>duo[k]>=2).sort((x,y)=>duo[y]-duo[x]).slice(0,3);
         out.goals=daPanel('골 시간대 · 콤비',basis,'<div class="da-duo"><div class="da-tb" title="위 득점 · 아래 실점">'+['1–15','16–30','31–45','46–60','61–75','76–90+'].map((t,i)=>'<div><b>'+us6[i]+'</b><u><i style="height:'+Math.round(us6[i]*100/top)+'%"></i></u><u><i style="height:'+Math.round(th6[i]*100/top)+'%"></i></u><b>'+th6[i]+'</b><span>'+t+'</span></div>').join('')+'</div>'+
           (pairs.length?daTable(['도움 → 골','골'],pairs.map(k=>[esc(k.split('\u0001').join(' → ')),daNum(duo[k],'골')])):'')+'</div>');
