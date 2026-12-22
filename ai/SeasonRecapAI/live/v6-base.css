@@ -1328,3 +1328,23 @@ body.v6 header.top #v6morep > button > i { margin:0; font-style:normal; }
   body.v6 header.top .state { flex:1 1 auto; }
   body.v6 header.top #liveDot { margin-left:0; }
 }
+/* review7-v1 (12-22 every-screen review of 7) */
+/* the waiting-news pill sat on 업데이트 확인 and on the season book's 다음 장 button: the bottom middle is empty on every page */
+body.v6 #pm-pill { left: 0; right: 0; margin-inline: auto; width: fit-content; bottom: 4px; padding-block: 5px; font-size: 13px; }
+body.v6 #view-squad[data-sqt=mins] .mn-row { grid-template-columns: 94px 80px minmax(0,1fr) max-content minmax(0,84px); }
+body.v6 #view-predict .pv6o > .in-wrap { width: 100%; box-sizing: border-box; }
+#view-review .da-book > .da-medals { box-sizing: border-box; margin: 0; padding: 4px 12px; border-radius: 4px; background: rgba(16,26,24,.82); }
+/* art drawn 1700px wide stopped short of the right edge on a 2203 window */
+body.mgart .card.sc-empty { background-size: auto, max(1700px,100%) auto, auto !important; }
+/* notes that ran past 1,000px in one line */
+#view-desk .dbs-note, #view-squad .sgr-key { max-width: 78em; }
+/* light: text that kept its dark-theme colour */
+html[data-theme="light"] body.v6 {
+  & #view-now .h642 .ef-stale { background: transparent; border-color: rgba(249,230,199,.4); }
+  & #view-now .hh-all { color: #f4efe4 !important; }
+  & #v6alerts .nf-cnt .nf-g1 { background: #f6dbe1; color: #9a2440; }
+  & #v6alerts .nf-cnt .nf-g2 { background: #f3e4bd; color: #6d4a00; }
+  & #view-predict td.pj { color: #33445c !important; }
+  & #v6bar.bc-rail > .bc-room { color: #f4efe4; }
+  & .ycab-plaque { background: #241a10; & .ycab-season { color: #f3d77a; } & .ycab-club b { color: #fff3dc; } & :is(small,.ycab-res,.ycab-sub) { color: #e2d3b8; } }
+}

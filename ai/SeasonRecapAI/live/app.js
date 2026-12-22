@@ -7962,6 +7962,7 @@
   }
 
   // Promises and the dressing room.
+  function moraleKo(t) { var l = moraleLevel(t); return l == null ? String(t || '') : ['낮음', '낮음', '보통', '좋음', '매우 좋음', '최상'][l]; }   // same words as 선수단 한눈에
   function moraleLevel(t) {
     t = (t || '').toLowerCase();
     if (/superb|매우 좋|최상|최고/.test(t)) return 5;
@@ -15109,7 +15110,7 @@
       else if (!gk && (p.age || 0) >= 32 && games.length >= 3 && last.slice(0, 3).every(function (v) { return v >= 80; })) flag = ['warn', '노장 과부하', p.age + '세 · 3경기 연속 거의 풀타임'];
       else if (p.injured) flag = ['wait', '부상 중', '복귀 후 천천히 올려 주세요'];
       else if ((p.age || 99) <= 21 && (p.card || 0) >= 62 && share < 0.25 && played >= 5) flag = ['good', '기회를 줘 보세요', p.age + '세 유망주 · 출전 ' + Math.round(share * 100) + '%'];
-      else if (share < 0.12 && (p.wage || 0) > 0 && played >= 6 && (p.age || 0) >= 22) flag = ['warn', '불만이 쌓일 수 있어요', '출전 ' + Math.round(share * 100) + '% · ' + (p.morale ? '사기 ' + p.morale : '거의 못 뛰는 중')];
+      else if (share < 0.12 && (p.wage || 0) > 0 && played >= 6 && (p.age || 0) >= 22) flag = ['warn', '불만이 쌓일 수 있어요', '출전 ' + Math.round(share * 100) + '% · ' + (p.morale ? '사기 ' + moraleKo(p.morale) : '거의 못 뛰는 중')];
       else if (games.length >= 3 && l5 === 0 && share >= 0.4) flag = ['warn', '최근 결장', '주전인데 최근 ' + games.length + '경기에 안 나왔어요'];
       return { p: p, last: last, l5: l5, share: share, flag: flag };
     }).sort(function (a, b) { return (b.p.minutes || 0) - (a.p.minutes || 0); });
