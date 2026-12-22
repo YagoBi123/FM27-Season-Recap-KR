@@ -1223,6 +1223,21 @@ namespace SeasonReview
                             string last = exact.Results.Length > 10 ? exact.Results.Substring(exact.Results.Length - 10) : exact.Results;
                             if (team.Results != last) { team.Results = last; changed = true; }
                         }
+                        // form-gap-v1: a team with a game in hand played since the last full fixture read (13 vs 12)
+                        // and a fresh book (new club) had no form at all. A complete earlier read plus the table's
+                        // W/D/L difference still gives the run; the order inside a gap of 2–3 games is a guess.
+                        else if (exact.Results != null && exact.Played < r.Played && exact.Results.Length == exact.Played &&
+                            (team.Results ?? "").Length < Math.Min(5, r.Played))
+                        {
+                            int w = r.Won - exact.Results.Count(c => c == 'W'), dr = r.Drawn - exact.Results.Count(c => c == 'D'),
+                                l = r.Lost - exact.Results.Count(c => c == 'L');
+                            if (w >= 0 && dr >= 0 && l >= 0 && w + dr + l == r.Played - exact.Played && w + dr + l <= 3)
+                            {
+                                string run = exact.Results + new string('L', l) + new string('D', dr) + new string('W', w);
+                                if (run.Length > 10) run = run.Substring(run.Length - 10);
+                                if (team.Results != run) { team.Results = run; changed = true; }
+                            }
+                        }
                         result[row.Team] = team.Results;
                     }
                     if (changed) Save();

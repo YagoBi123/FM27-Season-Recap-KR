@@ -366,3 +366,17 @@ body.v6 .match642 .md-report:has(>.mvz642:not([hidden]))>.md-deck{flex:0 0 auto;
 body.v6 .match642 .md-report:has(.s642-none):has(>.mvz642:not([hidden]))>.md-deck{min-height:0}
 body.v6 .match642 .md-report>.mvz642{flex:none}
 body.v6 .match642 .md-report>.mvz642>.vz-card{margin:0}
+/* md-zone-v1: league rank chips + legend in the 참가 대회 card (colours = home table zone chips). */
+body.v6 .match642 .md-competition{--zc-champion:#f2c94c;--zc-europe:#3d7bff;--zc-europe2:#ff8a3d;--zc-europe3:#2fd27f;--zc-up:#2fd27f;--zc-playoff:#3d7bff;--zc-down:#f0545c}
+body.v6 .match642 .md-pchip{display:inline-grid;place-items:center;min-width:1.7em;height:1.3em;padding:0 .2em;border-radius:4px;font-weight:900;line-height:1;background:var(--zc);color:#fff}
+body.v6 .match642 :is(.md-pchip,.md-zlegend span).pz-champion{--zc:var(--zc-champion)}
+body.v6 .match642 :is(.md-pchip,.md-zlegend span).pz-europe{--zc:var(--zc-europe)}
+body.v6 .match642 :is(.md-pchip,.md-zlegend span).pz-europe2{--zc:var(--zc-europe2)}
+body.v6 .match642 :is(.md-pchip,.md-zlegend span).pz-europe3{--zc:var(--zc-europe3)}
+body.v6 .match642 :is(.md-pchip,.md-zlegend span).pz-up{--zc:var(--zc-up)}
+body.v6 .match642 :is(.md-pchip,.md-zlegend span).pz-playoff{--zc:var(--zc-playoff)}
+body.v6 .match642 :is(.md-pchip,.md-zlegend span).pz-down{--zc:var(--zc-down)}
+body.v6 .match642 .md-pchip:is(.pz-champion,.pz-europe2,.pz-europe3,.pz-up){color:#111}
+body.v6 .match642 .md-zlegend{display:flex;flex-wrap:wrap;gap:.25em .9em;padding:.4em .6em .1em;font-size:var(--tiny);color:var(--md-muted)}
+body.v6 .match642 .md-zlegend span{display:inline-flex;align-items:center;gap:.35em}
+body.v6 .match642 .md-zlegend i{width:.75em;height:.75em;border-radius:2px;background:var(--zc)}

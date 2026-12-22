@@ -12100,7 +12100,7 @@ html[data-theme="light"] .gm-race.full .gr-top { border-color: rgba(var(--uic2_1
 .lg-ban .lg-tro { width: 40px; height: 44px; display: block; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .35)); }
 /* lg-tro-pack-v1: league trophy picture from the pack, fallback (logo / drawn cup) hidden while the picture shows */
 .lg-trp { flex: none; display: grid; place-items: center; width: 44px; height: 48px; } .lg-trp > img { max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .5)); }
-.lg-trp:not(.nopic) > :not(img) { display: none; } .lg-trp.nopic { width: auto; height: auto; }
+.lg-trp:not(.nopic) > :not(:first-child) { display: none; } .lg-trp.nopic { width: auto; height: auto; }
 .lg-ban .lg-trp { width: 56px; height: 70px; margin: -6px 0; background: radial-gradient(closest-side, rgba(var(--uic3_17_1r, 240, 192, 106), .2), transparent); }
 @container ltab (max-width: 560px) { .lg-ban .lg-trp { width: 44px; height: 56px; } }
 .lg-ban .lg-tt { padding-left: 14px; border-left: 1px solid rgba(var(--uin24r, 127, 127, 127), .3); min-width: 0; }

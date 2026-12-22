@@ -124,9 +124,14 @@
     function league(c) {
       if(Y.preLeague(d))return note('개막 전 · 첫 경기 후 순위표가 열립니다.');
       if (!c.table.length) return note('첫 경기 후 순위표가 열립니다.');
-      const body = c.table.map(t => tr([b(show(t.pos),t.zone === 'down'?'red':t.zone === 'playoff'?'mint':t.zone?'gold':'muted'),
+      // md-zone-v1: rank in a zone chip, same colours as the home table (우승 · UCL · UEL · UECL · 승격 · PO · 강등).
+      const zl = {champion:'우승',europe:'UCL',europe2:'UEL',europe3:'UECL',up:'승격',playoff:'플레이오프',down:'강등'};
+      const rank = t => zl[t.zone] && num(t.pos) > 0 ? '<span class="md-pchip pz-'+t.zone+'">'+(+t.pos)+'</span>' : b(show(t.pos),'muted');
+      const seen = [...new Set(c.table.map(t => t.zone).filter(z => zl[z]))];
+      const legend = seen.length ? '<div class="md-zlegend">'+seen.map(z => '<span class="pz-'+z+'"><i></i>'+zl[z]+'</span>').join('')+'</div>' : '';
+      const body = c.table.map(t => tr([rank(t),
         team(d,t.team,t.logo),show(t.played),show(t.won),show(t.drawn),show(t.lost),show(t.gd),b(show(t.points)),form(t.form)],t.mine?'md-on':'')).join('');
-      return grid(['순','팀','경기','승','무','패','득실','승점','최근 5'],body,'md-standings');
+      return grid(['순','팀','경기','승','무','패','득실','승점','최근 5'],body,'md-standings') + legend;
     }
     function cup(c) {
       const run = c.run || {}, games = rows(run.games), next = c.next, out = c.st === 'out';
