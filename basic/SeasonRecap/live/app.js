@@ -2097,6 +2097,23 @@
     if (duel) detail='맞대결 · '+duel.date.slice(5).replace('-','.')+' '+rival.team+(duel.home==null?'':duel.home?' 홈':' 원정');
     return card();
   }
+  // form-tip-v1 (jacob 12-22 KST "여기 마우스올려놓으면 그경기 결과나오게" + "팀이랑 스코어"): 우리 팀 최근 리그 경기의 상대와 스코어.
+  // 게임이 주는 다른 팀 값은 승·무·패 글자뿐이라, 글자 순서가 우리 경기 기록과 맞을 때만 붙이고 안 맞으면 아무것도 안 붙여요.
+  function formTips(d, letters) {
+    try {
+      var L = String(letters || '').replace(/[^WDL]/g, ''); if (!L) return null;
+      var seen = {}, G = [];
+      (Array.isArray(d.fixtures) ? d.fixtures : []).forEach(function (g) { if (g && g.l && /^[WDL]$/.test(g.r || '') && g.d && g.o) G.push({ date: String(g.d).slice(0, 10), opp: g.o, home: g.h, res: g.r, gf: g.gf, ga: g.ga }); });
+      (d.recent || []).forEach(function (g) { if (g && g.league !== false && /^[WDL]$/.test(g.res || '') && g.date && g.opp) G.push({ date: String(g.date).slice(0, 10), opp: g.opp, home: g.home, res: g.res, gf: g.gf, ga: g.ga }); });
+      G = G.filter(function (g) { var k = g.date + '|' + cleanName(g.opp); if (seen[k]) return false; seen[k] = 1; return true; }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+      var out = [], any = false, k = G.length - 1;   // 가장 최근 경기부터 거꾸로 맞춰 보고, 글자가 어긋나는 데서 멈춰요
+      for (var i = L.length - 1; i >= 0; i--, k--) {
+        var g = k >= 0 ? G[k] : null; if (!g || g.res !== L.charAt(i)) break;
+        out[i] = g.date.slice(5).replace('-', '.') + ' ' + (g.home == null ? '' : g.home ? '홈 ' : '원정 ') + 'v ' + cleanName(g.opp) + (g.gf != null && g.ga != null ? ' ' + g.gf + '-' + g.ga : '') + ' ' + ({ W: '승', D: '무', L: '패' })[g.res]; any = true;
+      }
+      return any ? out : null;
+    } catch (e) { return null; }
+  }
   function homeHero(d, matchToday, bm, entry) {
     if (state.noClub || !d.club) return '';
     const day=topDate(d), status=d.status||{}, end=d.seasonComplete || d.phase==='review', held=d._nxHeld;
@@ -2115,7 +2132,7 @@
     const left=valid(status.remaining) && status.remaining>=0 ? +status.remaining:null;
     const current=!pre && valid(pts) && pos>0, aligned=current && me.mine && +me.points===+pts && +me.pos===pos && (!matches||!me.played||matches===+me.played);
     const near=aligned && table.find(r=>+r.pos===(pos===1?2:pos-1)), gap=near?Math.abs(near.points-pts):null;
-    const form=row=>String(row.form||'').slice(-5).replace(/[^WDL]/g,'').split('').map(c=>'<i class="b1'+c+'">'+({W:'승',D:'무',L:'패'})[c]+'</i>').join('');
+    const form=(row,mine)=>{ const f=String(row.form||'').slice(-5).replace(/[^WDL]/g,''), tp=mine?formTips(d,f):null; return f.split('').map((c,i)=>'<i class="b1'+c+'"'+(tp&&tp[i]?' title="'+esc(tp[i])+'"':'')+'>'+({W:'승',D:'무',L:'패'})[c]+'</i>').join(''); };
     const dateStr=x=>x?String(x).slice(5,10).replace('-','.'):'—';
     const earlier=(d.recent||[]).filter(r=>r && r.date && day && r.date<=day && (!nx || r.date!==nx.date))
       .map(r=>r.date).sort().pop();
@@ -2146,7 +2163,7 @@
         (meets.length?meets.slice(0,2).map(m=>'<div><span>'+esc(String(m.date||'').slice(0,10).replace(/-/g,'.'))+'</span><em>'+(m.home==null?'':m.home?'홈':'원정')+'</em><i class="b1'+m.res+'">'+({W:'승',D:'무',L:'패'})[m.res]+'</i><b>'+m.gf+'–'+m.ga+'</b></div>').join(''):
         '<p>이번 시즌 첫 만남이에요.</p>')+'</div>':'';
       const crest=d.hasCrest?'<img class="ha-cr" src="/img/crest" alt="" onerror="this.remove()">':'';
-      const side=(name,logo,row,fallback,cls)=>'<div class="ha-tm '+cls+'">'+logo+'<div><h2 title="'+esc(name)+'">'+esc(name)+'</h2><p>'+(row?'리그 <b>'+row.pos+'위</b> · '+row.points+'점':esc(fallback||''))+'</p><span class="ha-fm">'+(row?form(row):'')+'</span></div></div>';
+      const side=(name,logo,row,fallback,cls)=>'<div class="ha-tm '+cls+'">'+logo+'<div><h2 title="'+esc(name)+'">'+esc(name)+'</h2><p>'+(row?'리그 <b>'+row.pos+'위</b> · '+row.points+'점':esc(fallback||''))+'</p><span class="ha-fm"'+(row && cls!=='h'?' title="상대 팀의 지난 경기는 게임이 승·무·패만 알려 줘요. 상대와 스코어는 받지 못해요."':'')+'>'+(row?form(row,cls==='h'):'')+'</span></div></div>';
       const vs=usable?'<div class="ha-mid"><div class="ha-vs'+(Math.max(cleanName(d.club).length,cleanName(nx.opp).length)>6?' lg':'')+'">'+side(cleanName(d.club),crest,current?(aligned?me:{pos:pos,points:pts,form:status.form}):null,d.division,'h')+'<em>VS</em>'+
         side(cleanName(nx.opp),teamLogo(d,nx.opp,'ha-cr'),opR,nx.comp||'','a')+'</div>'+(cmp||facts?'<div class="ha-cmp">'+cmp+(facts?'<p>'+facts+'</p>':'')+'</div>':'')+'</div>':
         '<div class="ha-none">'+(end?'이번 시즌 기록과 다음 시즌 준비':held?'다음 일정이 확인되면 다시 표시됩니다.':'확정된 경기 일정이 들어오면 표시됩니다.')+'</div>';
@@ -2626,10 +2643,11 @@
       if (r.zone) zones[r.zone] = 1;
       var pv = mvPrev && mvPrev[r.team], mv = pv && r.pos ? pv - r.pos : 0;
       var f = (r.form || '').split(''); if (f.length) anyForm = true;
+      var ftp = r.mine ? formTips(d, f.slice(-5).join('')) : null, ftn = Math.min(5, f.length);   // form-tip-v1
       var boxes = '';
       for (var i = 0; i < 5; i++) {
         var c = f[f.length - 5 + i];
-        boxes += c ? '<b class="fb ' + c + (i === 4 ? ' last' : '') + '">' + { W: '승', D: '무', L: '패' }[c] + '</b>' : '<b class="fb none" title="게임에서 경기 결과를 받는 중이에요"></b>';
+        boxes += c ? '<b class="fb ' + c + (i === 4 ? ' last' : '') + '"' + (ftp && ftp[i - (5 - ftn)] ? ' title="' + esc(ftp[i - (5 - ftn)]) + '"' : '') + '>' + { W: '승', D: '무', L: '패' }[c] + '</b>' : '<b class="fb none" title="게임에서 경기 결과를 받는 중이에요"></b>';
       }
       var logo = r.logo != null ? '<img loading="lazy" decoding="async" src="' + logoSrc(r.logo) + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '<i class="nologo"></i>';
       return '<tr class="' + (r.mine ? 'mine' : '') + (r.team === nextOpp ? ' nxrow' : '') + '"><td class="zone ' + (r.zone ? 'z-' + r.zone : '') + '"></td><td class="num pos">' + (r.zone && r.pos ? '<span class="pchip z-' + r.zone + '">' + r.pos + '</span>' : (r.pos || '')) + '</td>'
