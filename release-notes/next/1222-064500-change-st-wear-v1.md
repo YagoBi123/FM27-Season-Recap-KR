@@ -1,5 +1,5 @@
 ---
-type: change
+type: better
 icon: 🪙
 title: 코인 상점 · 웹 창 꾸미기 다시 입히기와 정리
 ---
