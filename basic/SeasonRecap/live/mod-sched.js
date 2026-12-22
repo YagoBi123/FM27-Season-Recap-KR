@@ -474,5 +474,8 @@
     lset('yagobi.sched.sw', 'tbl');
     var v = document.getElementById('view-matches'); if (v) v.classList.remove('ys-calon');
   }
-  Y.mods.sched = { tick: tick, openTable: openTable, oneHtml: function (d) { try { css(); return checkHtml(d || S.d, true) || ''; } catch (e) { return ''; } } };
+  Y.mods.sched = { tick: tick, openTable: openTable,
+    // kick-poster-v1: the same check as oneHtml, as data, for the match-day sheet's own compact 감독이 볼 것 box
+    oneData: function (d) { try { d = d || S.d; var F = fixtures(d), today = day(gd(d)), up = F.filter(function (f) { return f.d >= today && !f.r; }); if (!up.length) return null; var chk = check(d); return { chk: chk, sw: swaps(d, chk, up), pw: power(d), up: up.slice(0, 3), cfg: cfg() }; } catch (e) { return null; } },
+    oneHtml: function (d) { try { css(); return checkHtml(d || S.d, true) || ''; } catch (e) { return ''; } } };
 })();
