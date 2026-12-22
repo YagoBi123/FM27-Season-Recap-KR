@@ -1522,17 +1522,17 @@ body.v6 #main > #view-squad[data-sqt=now] > .sq-now2 > .rcare .rc-l li b{font-si
 body.v6 #main > #view-squad[data-sqt=mins].view.on > .cols{order:-1!important}
 /* home-a-v1 (3/3): 넓은 창에서 아래를 세 칸으로 — 순위표 | 이사회 목표·홈과 원정·시즌 흐름·TOP 3 | 베스트 11, 그 아래 이달의 선수·가판대·이정표 */
 @media (min-width:1500px){
-#view-now.on:has(>.ha642){display:grid;grid-auto-flow:row dense;grid-template-columns:minmax(0,1.12fr) minmax(0,.84fr) minmax(0,1.04fr);column-gap:12px;align-items:start}
-#view-now:has(>.ha642)>*{grid-column:1/-1;min-width:0}
-#view-now:has(>.ha642)>.cols.now3,#view-now:has(>.ha642)>.cols.now3>.now-side{display:contents}
-#view-now:has(>.ha642)>.cols.now3>.stack{grid-column:1;align-self:stretch;margin:0 0 12px}
-#view-now:has(>.ha642)>.cols.now3>.now-side>.stack:first-of-type{grid-column:3;align-self:stretch;margin:0 0 12px}
-#view-now:has(>.ha642)>.card.today{grid-column:2;display:flex;flex-direction:column;gap:12px;align-self:stretch;margin:0 0 12px;padding:0;background:none;border:0;box-shadow:none}
-#view-now:has(>.ha642)>.card.today>*{flex:none;margin:0;border:1px solid var(--line,#303030);border-radius:8px;background:var(--panel,#1c1c1c);min-height:0;width:auto;max-width:none}
-#view-now:has(>.ha642)>.card.today>:is(.td-sides,.td-wxf){flex:1 1 auto;max-height:310px}
-#view-now:has(>.ha642)>.cols.now3>.now-side>.stack:last-of-type{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:12px;align-items:start;margin:0 0 12px}
-#view-now:has(>.ha642)>.cols.now3>.now-side>.stack:last-of-type>*{margin:0}
-#view-now:has(>.ha642)>.cols.now3>.now-side>.stack:last-of-type>.notes{grid-column:1/-1}
+#view-now.on.ha-on{display:grid;grid-auto-flow:row dense;grid-template-columns:minmax(0,1.12fr) minmax(0,.84fr) minmax(0,1.04fr);column-gap:12px;align-items:start}
+#view-now.ha-on>*{grid-column:1/-1;min-width:0}
+#view-now.ha-on>.cols.now3,#view-now.ha-on>.cols.now3>.now-side{display:contents}
+#view-now.ha-on>.cols.now3>.stack{grid-column:1;align-self:stretch;margin:0 0 12px}
+#view-now.ha-on>.cols.now3>.now-side>.stack:first-of-type{grid-column:3;align-self:stretch;margin:0 0 12px}
+#view-now.ha-on>.card.today{grid-column:2;display:flex;flex-direction:column;gap:12px;align-self:stretch;margin:0 0 12px;padding:0;background:none;border:0;box-shadow:none}
+#view-now.ha-on>.card.today>*{flex:none;margin:0;border:1px solid var(--line,#303030);border-radius:8px;background:var(--panel,#1c1c1c);min-height:0;width:auto;max-width:none}
+#view-now.ha-on>.card.today>:is(.td-sides,.td-wxf){flex:1 1 auto;max-height:310px}
+#view-now.ha-on>.cols.now3>.now-side>.stack:last-of-type{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:12px;align-items:start;margin:0 0 12px}
+#view-now.ha-on>.cols.now3>.now-side>.stack:last-of-type>*{margin:0}
+#view-now.ha-on>.cols.now3>.now-side>.stack:last-of-type>.notes{grid-column:1/-1}
 }
 
 /* mk-now-r3 (jacob 12-22 시안 R3): 이적시장 › 시장 현황 = 쓸 수 있는 돈 숫자를 크게, 계약 만료가 계산기보다 먼저, 계산기는 그 아래 */
@@ -1590,21 +1590,21 @@ body.v6 #view-club .sh-now b{font-size:22px;font-weight:900}
 #view-now .ha642 .ha-note{margin-top:auto;padding-top:.3em}
 #view-now .ltable.fmt .mv{margin-right:5px}
 @media (min-width:1500px){
-#view-now:has(>.ha642)>.card.today{align-self:start}
-#view-now:has(>.ha642)>.card.today>:is(.td-sides,.td-wxf){flex:none;max-height:none}
-#view-now:has(>.ha642) .td-sides .ts-r{flex:none}
+#view-now.ha-on>.card.today{align-self:start}
+#view-now.ha-on>.card.today>:is(.td-sides,.td-wxf){flex:none;max-height:none}
+#view-now.ha-on .td-sides .ts-r{flex:none}
 }
 @media (max-width:1750px){#view-now .ha642 .ha-strip{grid-template-columns:repeat(4,1fr)}#view-now .ha642 .ha-n3{grid-column:1/-1}}
 @media (max-width:1180px){#view-now .ha642 .ha-mid{grid-column:2}#view-now .ha642 .ha-h2h{grid-row:auto}}
 @media (max-width:900px){#view-now .ha642 .ha-mid{grid-column:1}#view-now .ha642 .ha-strip{grid-template-columns:repeat(2,1fr)}}
 #view-now .ha642 .ha-vs.lg h2{font-size:1.32em}
 #view-now .ha642 .ha-hero{grid-template-columns:10.5em minmax(0,1fr) 15em}
-#view-now:has(>.ha642) .nx-card>h3{flex-wrap:nowrap}
-#view-now:has(>.ha642) .nx-card>h3>small{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#view-now:has(>.ha642) .nx-card>h3>:is(select,span,button){flex:none}
+#view-now.ha-on .nx-card>h3{flex-wrap:nowrap}
+#view-now.ha-on .nx-card>h3>small{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#view-now.ha-on .nx-card>h3>:is(select,span,button){flex:none}
 /* home-a-v1b: 시즌 흐름이 다음 5경기 칸 아래에 낮은 한 줄로 */
-#view-now .ha642 .ha-fx .ha-body:has(>.td-wxf)>div:not(.td-wxf){flex:none}
-#view-now .ha642 .ha-fx .ha-body:has(>.td-wxf)>.ha-note{display:none}
+#view-now .ha642 .ha-fx .ha-body.haswx>div:not(.td-wxf){flex:none}
+#view-now .ha642 .ha-fx .ha-body.haswx>.ha-note{display:none}
 #view-now .ha642 .ha-fx .td-wxf{display:block;margin-top:auto;padding:.45em 0 0;border:0;border-top:1px solid #303030;border-radius:0;background:none;min-height:0;font-size:1em;max-height:none;grid-template-columns:none}
 #view-now .ha642 .ha-fx .td-wx{padding:0;margin:0;background:none;border:0;box-shadow:none;min-height:0;display:block}
 #view-now .ha642 .ha-fx .td-wx>small{display:flex;align-items:center;gap:.5em;margin:0 0 .3em;font-size:.78em;font-weight:800;color:#f4f5f8;white-space:nowrap;overflow:hidden}
@@ -1633,10 +1633,10 @@ body.v6 #view-club .sh-now b{font-size:22px;font-weight:900}
 #view-now .nx-card.ha-xi>.xh{order:3;margin-top:8px}
 #view-now .nx-card.ha-xi>.xh-ld{order:4}
 #view-now .nx-card.ha-xi>details,#view-now .nx-card.ha-xi>.nx-note{order:5}
-@media (min-width:1500px){#view-now:has(>.ha642)>.card.today>.card{flex:none;margin:0}}
+@media (min-width:1500px){#view-now.ha-on>.card.today>.card{flex:none;margin:0}}
 /* home-a-v1c (jacob 12-22 KST): 큰 칸 오른쪽 = 맞대결 반 + 오늘 볼 것, 가운데 자리 = 가판대 */
 #view-now .ha642 .ha-top{grid-template-columns:1.66fr .62fr .62fr}
-#view-now .ha642 .ha-top:has(>.ha-ks:empty){grid-template-columns:1.9fr .7fr}
+#view-now .ha642 .ha-top.noks{grid-template-columns:1.9fr .7fr}
 #view-now .ha642 .ha-ks{display:flex;min-width:0}
 #view-now .ha642 .ha-ks:empty{display:none}
 #view-now .ha642 .ha-ks>.ks-card{flex:1 1 auto;margin:0;min-width:0;width:auto;max-width:none}
@@ -1655,7 +1655,7 @@ body.v6 #view-club .sh-now b{font-size:22px;font-weight:900}
 #view-now .ha642 .ha-todo .ha-ok{margin:0;font-size:.8em}
 @media (max-width:1180px){#view-now .ha642 .ha-hero,#view-now .ha642 .ha-hero.none{grid-template-columns:9em minmax(0,1fr)}#view-now .ha642 .ha-side{grid-column:1/-1;grid-row:auto;flex-direction:row;margin-top:.6em}#view-now .ha642 .ha-h2h{flex:1}}
 @media (max-width:900px){#view-now .ha642 .ha-hero,#view-now .ha642 .ha-hero.none{grid-template-columns:1fr}#view-now .ha642 .ha-side{flex-direction:column;grid-column:1}}
-@media (max-width:1750px){#view-now .ha642 .ha-top,#view-now .ha642 .ha-top:has(>.ha-ks:empty){grid-template-columns:1fr 1fr}#view-now .ha642 .ha-top:has(>.ha-ks:empty)>.ha-fx{grid-column:1/-1}}
+@media (max-width:1750px){#view-now .ha642 .ha-top,#view-now .ha642 .ha-top.noks{grid-template-columns:1fr 1fr}#view-now .ha642 .ha-top.noks>.ha-fx{grid-column:1/-1}}
 #view-now .ha642 .ha-fx .td-wxf{height:auto!important;min-height:0!important}
 #view-now .ha642 .ha-fx .td-wx>small{min-height:0!important;height:1.9em;font-size:.8em}
 #view-now .ha642 .ha-fx .sf-wx>span{padding:.2em .2em}
@@ -1670,11 +1670,11 @@ body.v6 #view-club .sh-now b{font-size:22px;font-weight:900}
 #view-now .ha642 .ha-fx .ha-body>div:not(.td-wxf){min-height:1.8em}
 #view-now .ha642 article.ha-fx{min-height:max-content}
 #view-now .ha-top3{min-height:0!important;height:auto!important;flex:none}
-@media (min-width:1500px){#view-now:has(>.ha642)>.cols.now3>.stack{align-self:start}#view-now:has(>.ha642)>.cols.now3>.stack>.ltable{min-height:0;height:auto}}
+@media (min-width:1500px){#view-now.ha-on>.cols.now3>.stack{align-self:start}#view-now.ha-on>.cols.now3>.stack>.ltable{min-height:0;height:auto}}
 #view-now .ha642 .ha-fx .ha-body>.td-wxf{max-height:none!important;flex:none}
 #view-now .ha-top3{display:block!important;padding-bottom:10px}
 #view-now .ha-top3{align-self:start}
-@media (min-width:1500px){#view-now:has(>.ha642)>.cols.now3>.now-side>.stack:first-of-type{align-content:start;align-self:start;grid-template-rows:none}}
+@media (min-width:1500px){#view-now.ha-on>.cols.now3>.now-side>.stack:first-of-type{align-content:start;align-self:start;grid-template-rows:none}}
 #view-now .ha642 .ha-fm{white-space:nowrap}
 @media (min-width:1751px) and (max-width:2100px){#view-now .ha642 .ha-hero,#view-now .ha642 .ha-hero.none{grid-template-columns:9.2em minmax(0,1fr) 15.5em;column-gap:.8em}#view-now .ha642 .ha-vs.lg h2{font-size:1.18em}#view-now .ha642 .ha-cr{width:3.6em;height:3.6em}#view-now .ha642 .ha-top{grid-template-columns:1.75fr .6fr .62fr}}
 #view-now .ha642 .ha-fx .td-wx,#view-now .ha642 .ha-fx .td-wx .sf-wx>span>*{color:#f4f5f8}
@@ -1684,10 +1684,10 @@ html[data-theme=light] #view-now .ha-top3 .t3-ttl,html[data-theme=light] #view-n
 #view-now .ha642 .ha-todo h5{overflow:hidden}#view-now .ha642 .ha-todo h5>span{min-width:0;flex-wrap:wrap;justify-content:flex-end;max-height:1.9em;overflow:hidden}@media (max-width:2100px){#view-now .ha642 .ha-todo h5 button{font-size:.78em;padding:0 .4em!important}}
 #view-now .ha642 .ha-todo h5 button{font-size:.78em;padding:0 .4em!important}
 @media (min-width:1500px){
-#view-now:has(>.ha642) .td-goal .tg-main>p{white-space:normal;overflow:visible}
-#view-now:has(>.ha642) .td-goal .tg-main>p>span{white-space:normal}
-#view-now:has(>.ha642) .td-goal .tg-ow{flex-wrap:wrap}
-#view-now:has(>.ha642) .td-goal .tg-riv{flex:1 1 100%}
+#view-now.ha-on .td-goal .tg-main>p{white-space:normal;overflow:visible}
+#view-now.ha-on .td-goal .tg-main>p>span{white-space:normal}
+#view-now.ha-on .td-goal .tg-ow{flex-wrap:wrap}
+#view-now.ha-on .td-goal .tg-riv{flex:1 1 100%}
 }
 #view-now .ha642 .ha-ks .ks-b{grid-template-rows:minmax(0,1fr) auto}
 #view-now .ha642 .ha-ks .ks-cv{max-height:none;height:100%}

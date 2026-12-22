@@ -247,7 +247,7 @@
   }
   // clk-only-v1: a module's band put above the page (mod-brief #yb-wrap keeps itself first) no longer counts as 'page replaced'
   // (홈 was written again every second on a real save)
-  function setView(v, html) { v._yagobiSame = true; if (v._yagobiHtml === html && v._yagobiFirst && v._yagobiFirst.parentNode === v) return; try { if (setViewClk(v, html)) return; } catch (e) { } v._yagobiSame = false; v._yagobiPrep = false;
+  function setView(v, html) { if (v.id === 'view-now') { var haOn = html.indexOf('class="h642 ha642"') >= 0; if (v.classList.contains('ha-on') !== haOn) v.classList.toggle('ha-on', haOn); }   /* home-a: root class in place of :has (7 QA) */ v._yagobiSame = true; if (v._yagobiHtml === html && v._yagobiFirst && v._yagobiFirst.parentNode === v) return; try { if (setViewClk(v, html)) return; } catch (e) { } v._yagobiSame = false; v._yagobiPrep = false;
     const head=v._landing;
     if (head) v._landing=null;
     if (head && head===v._yagobiHtml && v._yagobiFirst?.parentNode===v && html.startsWith(head)) v.insertAdjacentHTML('beforeend', html.slice(head.length));
@@ -1880,11 +1880,12 @@
     setView(v, html); try { homeKsPlace(v, d); } catch (e) { }
     // home-a-v1c (jacob 12-22 KST): 홈에서만 카드 자리를 옮김 — 시즌 흐름 → 다음 5경기 아래, 가판대 → 윗줄 가운데, TOP 3 → 베스트 11 위, 이정표 → 가운데 칸, 감독 노트·이달의 선수 → 순위표 아래
     var haPlace = function () { try {
-      if (!v.querySelector(':scope > .ha642') || innerWidth < 1500) return;
+      var haOn = !!v.querySelector(':scope > .ha642'); if (v.classList.contains('ha-on') !== haOn) v.classList.toggle('ha-on', haOn);
+      if (!haOn || innerWidth < 1500) return;
       var T = v.querySelector(':scope > .card.today'), C = v.querySelector(':scope > .cols.now3'), fx = v.querySelector('.ha-fx .ha-body'), ks = v.querySelector('.ha-ks'); if (!T || !C) return;
-      var wx = T.querySelector(':scope > .td-wxf'); if (fx && wx) { var o = fx.querySelector('.td-wxf'); if (o) o.remove(); fx.appendChild(wx); }
+      var wx = T.querySelector(':scope > .td-wxf'); if (fx && wx) { var o = fx.querySelector('.td-wxf'); if (o) o.remove(); fx.appendChild(wx); fx.classList.add('haswx'); }
       var X = C.querySelector('.nx-card'), t3 = T.querySelector(':scope > .td-top3'); if (X) X.classList.add('ha-xi'); if (X && t3) { t3.classList.add('ha-top3'); X.parentNode.insertBefore(t3, X); }
-      var kc = C.querySelector('.ks-card'); if (ks && kc && kc.offsetHeight) ks.appendChild(kc);
+      var kc = C.querySelector('.ks-card'); if (ks && kc && kc.offsetHeight) { ks.appendChild(kc); ks.parentNode.classList.remove('noks'); }
       var L = C.querySelector(':scope > .stack'); [].forEach.call(C.querySelectorAll('.card.miles-card'), function (c) { if (c.offsetHeight) T.appendChild(c); }); if (L) [].forEach.call(C.querySelectorAll('.card.notes, .card.motm'), function (c) { if (c.offsetHeight && c.parentNode !== L) L.appendChild(c); });
     } catch (e) { } };
     haPlace(); setTimeout(haPlace, 700);   // home-a-v1b (jacob 12-22 KST: 시즌 흐름을 다음 5경기 밑 빈 곳으로)
@@ -2172,7 +2173,7 @@
         cell('지금 페이스면',paceA!=null && !end?paceA+'점':'—',matches!=null && left!=null && !end?(matches+left)+'경기를 다 치르면':'','a')+
         '<div class="ha-n3">'+raceN3(d,aligned,table,me,left,day,end)+'</div>'+
         '<div class="ha-left b1642">'+ring+'<span><label>'+(end?'최종 결과':'남은 리그')+'</label><p><b>'+(end?'종료':left!=null?left+'경기':'—')+'</b></p></span></div></div>';
-      return '<div class="ha-top">'+heroA+'<div class="ha-ks"></div>'+fxA+'</div>'+stripA;
+      return '<div class="ha-top noks">'+heroA+'<div class="ha-ks"></div>'+fxA+'</div>'+stripA;
     })();
     if (haA) return '<section class="h642 ha642"><div class="ha-wrap">'+haA+'</div><div class="b1foot ha-foot"><div>'+set('off','오늘 띠 끄기 ×')+'</div></div></section>';
     return '<section class="h642 off"><div class="b1642"></div><div class="b1foot"><div>'+set('auto','오늘 경기 켜기')+'</div></div></section>';
