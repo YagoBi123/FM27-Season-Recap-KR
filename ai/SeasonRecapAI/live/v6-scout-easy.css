@@ -351,3 +351,15 @@ html[data-theme="light"] #view-scout :is(.ez-top,.ez-alert,.ez-more,.ez-meta,.ez
  --blue:#1d5c8c;--green:#1c6b45;--amber:#855400;--red:#a82a33;--orange:#94470a
 }
 html[data-theme="light"] #view-scout .ez .toast{color:var(--ink)}
+/* ez-co-row-v1 (PC tour T14): a 비서 word docked in this page is one slim row like the other notices, and no longer paints over the app header */
+#view-scout .ez [data-ez-toasts] #toasts>.co-toast{z-index:auto;flex:1 1 65%;min-width:0;padding:4px 34px 4px 8px!important;min-height:34px;border-radius:8px;box-shadow:none;animation:none;margin-bottom:5px;display:flex;align-items:center}
+#view-scout .ez [data-ez-toasts] #toasts>.co-toast .co-box{display:flex;align-items:center;gap:9px;min-width:0;flex:1;padding:0;margin:0}
+#view-scout .ez [data-ez-toasts] #toasts>.co-toast .co-av{flex:none;width:26px!important;height:26px!important}
+#view-scout .ez [data-ez-toasts] #toasts>.co-toast .co-b{display:flex!important;flex-direction:row;align-items:center;gap:10px;flex:1;min-width:0}
+#view-scout .ez [data-ez-toasts] #toasts>.co-toast .co-b>b small{display:inline;margin:0 0 0 6px}
+#view-scout .ez [data-ez-toasts] #toasts>.co-toast .co-b>b{flex:none;font-size:12px;white-space:nowrap}
+#view-scout .ez [data-ez-toasts] #toasts>.co-toast .co-b>p{flex:1 1 0;min-width:0;margin:0;height:auto!important;font-size:12px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+#view-scout .ez [data-ez-toasts] #toasts>.co-toast .co-b>p br{display:none}
+#view-scout .ez [data-ez-toasts] #toasts>.co-toast .co-chips{flex:none;margin:0;display:flex;gap:4px;flex-wrap:nowrap}
+#view-scout .ez [data-ez-toasts] #toasts>.co-toast :is(.co-more,.co-nx){display:none}
+#view-scout .ez [data-ez-toasts] #toasts>.co-toast .co-x{top:50%;transform:translateY(-50%)}
