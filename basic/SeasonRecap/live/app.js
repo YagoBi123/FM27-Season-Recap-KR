@@ -1884,11 +1884,12 @@
     var haPlace = function () { try {
       var haOn = !!v.querySelector(':scope > .ha642'); if (v.classList.contains('ha-on') !== haOn) v.classList.toggle('ha-on', haOn);
       if (!haOn || innerWidth < 1500) return;
+      var vis = function (c) { return !c.hidden && c.style.display !== 'none'; };   // home-lite-v1 (7 QA: 홈 이동 339 ms): offsetHeight 는 누를 때마다 화면 계산을 바로 시켰어요
       var T = v.querySelector(':scope > .card.today'), C = v.querySelector(':scope > .cols.now3'), fx = v.querySelector('.ha-fx .ha-body'), ks = v.querySelector('.ha-ks'); if (!T || !C) return;
       var wx = T.querySelector(':scope > .td-wxf'); if (fx && wx) { var o = fx.querySelector('.td-wxf'); if (o) o.remove(); fx.appendChild(wx); fx.classList.add('haswx'); }
       var X = C.querySelector('.nx-card'), t3 = T.querySelector(':scope > .td-top3'); if (X) X.classList.add('ha-xi'); if (X && t3) { t3.classList.add('ha-top3'); X.parentNode.insertBefore(t3, X); }
-      var kc = C.querySelector('.ks-card'); if (ks && kc && kc.offsetHeight) { ks.appendChild(kc); ks.parentNode.classList.remove('noks'); }
-      var L = C.querySelector(':scope > .stack'); [].forEach.call(C.querySelectorAll('.card.miles-card'), function (c) { if (c.offsetHeight) T.appendChild(c); }); if (L) [].forEach.call(C.querySelectorAll('.card.notes, .card.motm'), function (c) { if (c.offsetHeight && c.parentNode !== L) L.appendChild(c); });
+      var kc = C.querySelector('.ks-card'); if (ks && kc && vis(kc)) { ks.appendChild(kc); ks.parentNode.classList.remove('noks'); }
+      var L = C.querySelector(':scope > .stack'); [].forEach.call(C.querySelectorAll('.card.miles-card'), function (c) { if (vis(c)) T.appendChild(c); }); if (L) [].forEach.call(C.querySelectorAll('.card.notes, .card.motm'), function (c) { if (vis(c) && c.parentNode !== L) L.appendChild(c); });
     } catch (e) { } };
     haPlace(); setTimeout(haPlace, 700);   // home-a-v1b (jacob 12-22 KST: 시즌 흐름을 다음 5경기 밑 빈 곳으로)
     if (otherGames) {

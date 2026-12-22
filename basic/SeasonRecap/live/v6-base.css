@@ -1522,7 +1522,8 @@ body.v6 #main > #view-squad[data-sqt=now] > .sq-now2 > .rcare .rc-l li b{font-si
 body.v6 #main > #view-squad[data-sqt=mins].view.on > .cols{order:-1!important}
 /* home-a-v1 (3/3): 넓은 창에서 아래를 세 칸으로 — 순위표 | 이사회 목표·홈과 원정·시즌 흐름·TOP 3 | 베스트 11, 그 아래 이달의 선수·가판대·이정표 */
 @media (min-width:1500px){
-#view-now.on.ha-on{display:grid;grid-auto-flow:row dense;grid-template-columns:minmax(0,1.12fr) minmax(0,.84fr) minmax(0,1.04fr);column-gap:12px;align-items:start}
+/* home-lite-v1 (7 QA: 홈 이동 339 ms): .on 을 떼요. 숨은 방이 block 이었다가 켜질 때 grid 로 바뀌면 방 전체 자리 계산을 매번 다시 했어요 (app.css sw-cv-v1 은 숨은 방의 배치를 그대로 둬요) */
+#view-now.ha-on.ha-on{display:grid;grid-auto-flow:row dense;grid-template-columns:minmax(0,1.12fr) minmax(0,.84fr) minmax(0,1.04fr);column-gap:12px;align-items:start}
 #view-now.ha-on>*{grid-column:1/-1;min-width:0}
 #view-now.ha-on>.cols.now3,#view-now.ha-on>.cols.now3>.now-side{display:contents}
 #view-now.ha-on>.cols.now3>.stack{grid-column:1;align-self:stretch;margin:0 0 12px}
