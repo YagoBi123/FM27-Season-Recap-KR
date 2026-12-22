@@ -119,7 +119,7 @@
       '#stBoard #ovBoard.w1 .cb:before,#stBoard #ovBoard.w1 .cb:after{display:none}#stBoard #ovBoard.w1 .cb.big{animation:none}',
       '#stBoard #ovBoard.w1 .cb.gold{background:linear-gradient(90deg,#f03c7b,#a02a9c 58%,#5f1aa0)}#stBoard #ovBoard.w1 .cb.gold .pn{background:linear-gradient(115deg,#4b1580,#7c22a8)}#stBoard #ovBoard.w1 .cb.red{background:linear-gradient(90deg,#c81e3c,#7d1038 58%,#3a0a24)}#stBoard #ovBoard.w1 .cb.red .pn{background:linear-gradient(115deg,#7d1038,#c81e3c 60%,#ff5a5f)}',
       '#stBoard #ovBoard.w1 :is(.gold,.red){--gold:#ffe3ee;--dim:#ffe3ee;--lb1:#fff}',
-      '#stBoard #ovBoard .v2{gap:16px;padding:27px 164px 9px 16px}#stBoard #ovBoard .v2 .tx{flex:1 1 0;padding:0}#stBoard #ovBoard .v2 .tx b{font-size:21px;font-weight:800;line-height:27px;letter-spacing:-.4px}#stBoard #ovBoard .v2 .tx.w2 b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;word-break:keep-all;font-size:18px;line-height:22px}#stBoard #ovBoard .v2 .tx small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#stBoard #ovBoard .v2 .tx small{font-size:13px;font-weight:600;line-height:18px;color:var(--dim)}',
+      '#stBoard #ovBoard .v2{gap:16px;padding:27px 164px 9px 16px}#stBoard #ovBoard .v2 .tx{flex:1 1 0;padding:0}#stBoard #ovBoard .v2 .tx b{font-size:21px;font-weight:800;line-height:27px;letter-spacing:-.4px}#stBoard #ovBoard .v2 .tx.w2 b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;word-break:keep-all;font-size:18px;line-height:22px}#stBoard #ovBoard .v2 .tx small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#stBoard #ovBoard .v2 .tx small{font-size:13px;font-weight:600;line-height:18px;color:var(--dim)}#stBoard #ovBoard .v2 .tx.t2 small:last-child{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:pre-line;word-break:keep-all}',
       '#stBoard #ovBoard .tb{position:absolute!important;padding:0;border:0;background:none;box-shadow:none;left:16px;top:8px;z-index:4!important;display:flex;align-items:center;white-space:nowrap;font-size:13px;font-weight:700;line-height:17px;color:#e3cdf4}#stBoard #ovBoard .tb b{margin-right:7px;font-weight:800;color:var(--gold)}#stBoard #ovBoard .gold .tb b,#stBoard #ovBoard .red .tb b{padding:0 7px;border-radius:3px;background:#1a0628;color:#ff86b1}#stBoard #ovBoard :is(.gold,.red) .tb{color:#fff}',
       '#stBoard #ovBoard.w1 .pn{position:absolute;right:0;top:0;bottom:0;width:150px;overflow:hidden;clip-path:polygon(36px 0,100% 0,100% 100%,0 100%);background:linear-gradient(115deg,#6a1fa8,#c23291 55%,#ff4a86)}#stBoard #ovBoard .pn .cr{position:absolute;right:26px;top:20px;width:64px;height:64px;font-size:20px}#stBoard #ovBoard .pn .cr.wm{right:-34px;top:-28px;width:160px;height:160px;opacity:.2}#stBoard #ovBoard .pn .cr.wm:not(.img){display:none}',
       '#stBoard #ovBoard .pn .ph{position:absolute;right:0;bottom:0;width:128px;height:104px;object-fit:cover;object-position:50% 10%;-webkit-mask:linear-gradient(270deg,#000 70%,transparent);mask:linear-gradient(270deg,#000 70%,transparent)}#stBoard #ovBoard .pn .ph~.cr{display:none}',
@@ -192,10 +192,19 @@
   }
   function look() { try { return localStorage.getItem(LOOK) === 'w2' ? 'w2' : 'w1'; } catch (e) { return 'w1'; } }
 
+  // cr-letter-v1 (jacob 12-22 27': an empty place where a crest should be): a picture that does not load gives way to the club's first letters.
+  const pics = {};
+  function letters(name) { return String(name || '?').replace(/\s/g, '').slice(0, 2).toUpperCase(); }
+  function hasPic(src) {
+    if (src in pics || src[0] !== '/') return pics[src] !== 0;
+    pics[src] = 1; const im = new Image();
+    im.onerror = function () { pics[src] = 0; document.querySelectorAll('.cr.img').forEach(e => { if (e.style.backgroundImage.indexOf('"' + src + '"') < 0) return; e.classList.remove('img'); e.style.backgroundImage = ''; e.textContent = e.getAttribute('data-n') || ''; }); };
+    im.src = src; return true;
+  }
   function crest(logo, name, colour) {
-    const c = hex(colour, '#3a4658'), src = /^(\/|data:image\/)[^"'()\s]*$/.test(logo || '') ? logo : '';
-    return '<i class="cr' + (src ? ' img' : '') + '" style="--dot:' + c + ';background-color:' + c + ';color:' + ink(c) +
-      (src ? ';background-image:url(&quot;' + esc(src) + '&quot;)' : '') + '">' + (src ? '' : esc(String(name || '?').replace(/\s/g, '').slice(0, 2).toUpperCase())) + '</i>';   // polish-v3: no letters over a crest picture
+    const c = hex(colour, '#3a4658'), ok = /^(\/|data:image\/)[^"'()\s]*$/.test(logo || '') ? logo : '', src = ok && hasPic(ok) ? ok : '';
+    return '<i class="cr' + (src ? ' img' : '') + '"' + (src ? ' data-n="' + esc(letters(name)) + '"' : '') + ' style="--dot:' + c + ';background-color:' + c + ';color:' + ink(c) +
+      (src ? ';background-image:url(&quot;' + esc(src) + '&quot;)' : '') + '">' + (src ? '' : esc(letters(name))) + '</i>';   // polish-v3: no letters over a crest picture
   }
   function count(v) { const n = parseInt(v, 10); return n > 0 ? n : 0; }
 
@@ -375,6 +384,8 @@
     return '<svg class="lbq" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '"><path class="ar" d="M' + pt + ' L' + x(k).toFixed(1) + ' ' + H + ' L8 ' + H + ' Z"/><path class="ln" pathLength="1" d="M' + pt + '"/><circle cx="' + x(k).toFixed(1) + '" cy="' + y(v[k]).toFixed(1) + '" r="5"/><text x="' + (x(k) + 9).toFixed(1) + '" y="' + (y(v[k]) + 5).toFixed(1) + '">' + v[k] + '</text></svg>';
   }
   const okFace = f => /^\/img\/p?face\/\d+$/.test(f || '');
+  // note-two-v1: a note whose title is a sentence of its own keeps it on the first small line, the figures go on the second.
+  const two = (c, u) => c.k === 'note' && String(c.top || '').length > 9 && u.indexOf(c.top + ' · ') === 0 ? c.top.replace(/^오늘 상대 /, '') + '\n' + u.slice(c.top.length + 3) : u;
   const photo = (f, cls, nm) => '<div class="fc ' + cls + '">' + MAN + (okFace(f) ? '<i style="background-image:url(' + f + ')"></i>' : '') + '</div>';   // a plain figure sits under the photo and shows only when there is no photo; never a letter
   const chips = L => L.length ? '<div class="kp">' + L.map(v => '<div><b' + (v.hi ? ' class="hi"' : '') + '>' + odo(v.v) + '</b><span>' + esc(v.k) + '</span></div>').join('') + '</div>' : '';
   // several figures of the two sides, one row each: figure, bar, name, bar, figure (never the shape of a score)
@@ -404,7 +415,7 @@
     const key = c.key || c.k, raw = d.tm || {}, c1 = hex(o.c1, '#7a2a9a'), theirs = hex(c.c2, '#7d3535'), t = Object.assign({ c1: c1, c2: theirs }, raw), n = parseInt(d.min, 10) || 0;
     const stats = c.stats || [], tag = String(c.tag || '정보'), turn = [o.turn[0], ''], num = v => parseInt(v, 10) || 0, low = v => v <= 62 ? '#ff5a5f' : v <= 70 ? '#ff9d4d' : '#ffca52';
     if (t.nx && /^다음 경기/.test(tag)) return nextHtml(c, d, turn, t);
-    let hero = '', mid = '', side = '', head = String(o.head || '').replace(/^감독 통산 /, '통산 '), under = o.pp || (o.under ? '<small>' + esc(o.under) + '</small>' : ''), words = true, face = '', cap = '', foe = c.opp === true || /^상대/.test(tag);
+    let hero = '', mid = '', side = '', head = String(o.head || '').replace(/^감독 통산 /, '통산 '), under = o.pp || (o.under ? '<small>' + esc(two(c, o.under)) + '</small>' : ''), words = true, face = '', cap = '', foe = c.opp === true || /^상대/.test(tag);
     // a booking, from the card page or from a note about it: who, when, and what one more would mean
     let bk = null;
     if (c.k === 'card' && c.rows && c.rows.length === 1) { const r = c.rows[0]; bk = (t.bk || []).find(b => b.n === r.k) || { n: r.k, t: num(r.b), f: r.f, y: r.yel }; }
@@ -436,7 +447,7 @@
     } else if (c.k === 'rank') {
       const m = /(\d+)위/.exec(String(c.main || '')), rows = c.rows || [], me = rows.findIndex(r => r && r.on), at = me < 0 ? rows : rows.slice(Math.max(0, Math.min(me - 1, rows.length - 3)), Math.max(0, Math.min(me - 1, rows.length - 3)) + 3);
       if (m) { hero = '<div class="bn rk"><b>' + odo(m[1], 'rank') + '</b><small>위</small></div>'; }
-      if (at.length) { words = false; mid = '<div class="lt">' + at.map(r => '<div' + (r.on ? ' class="on"' : '') + '><i>' + esc(num(r.a) || '') + '</i>' + (r.logo ? crest(r.logo, r.k, r.c) : '') + '<span>' + esc(r.k) + '</span>' + (r.live ? '<em>' + esc(r.live) + '</em>' : '') + '<b>' + esc(num(r.b) || r.b || '') + '</b></div>').join('') + '</div>'; }
+      if (at.length) { words = false; mid = '<div class="lt">' + at.map(r => '<div' + (r.on ? ' class="on"' : '') + '><i>' + esc(num(r.a) || '') + '</i>' + crest(r.logo, r.k, r.c) + '<span>' + esc(r.k) + '</span>' + (r.live ? '<em>' + esc(r.live) + '</em>' : '') + '<b>' + esc(num(r.b) || r.b || '') + '</b></div>').join('') + '</div>'; }
       side = o.side;
     } else if (c.bars && (c.k === 'flow' || c.k === 'half' || c.k === 'race')) {
       const m = /([\d.]+)\s*–\s*([\d.]+)\s*$/.exec(head), parts = String(o.under || '').split('·').map(s => s.trim()).filter(Boolean), span = parts.find(s => /최근/.test(s)) || '';
@@ -503,7 +514,7 @@
     if (!hero && !mid && !side && !face) side = '<div class="lbs">' + crest(t.lu, t.nu, t.c1) + '<em>vs</em>' + crest(t.lt, t.nt, t.c2) + '</div>';
     const frame = c.urgent || /퇴장/.test(tag) ? ' red' : c.major && (c.k === 'note' || c.k === 'other') && !foe && !/실점/.test(tag) && !bk ? ' gold' : '';
     return '<div class="cb v2 k-' + esc(String(key).replace(/[^a-z0-9]/gi, '')) + frame + (mid && words ? ' gr' : '') + '" style="--c1:' + c1 + ';--c2:' + theirs + '">' + tbHtml(d.min, (foe && bk ? '상대 ' : '') + tag, turn[0]) +
-      hero + (words ? '<div class="tx' + (String(head).length > (mid ? 8 : side && hero ? 7 : side ? 11 : 16) ? ' w2' : '') + '"><b>' + esc(head) + '</b>' + under + '</div>' : '') + mid + side + (foe ? panel(t.lt, t.nt, t.c2, face) : panel(t.lu, t.nu, t.c1, face)) + '</div>';
+      hero + (words ? '<div class="tx' + (String(head).length > (mid ? 8 : side && hero ? 7 : side ? 11 : 16) ? ' w2' : (hero || c.k === 'note') && String(head).length < 11 ? ' t2' : '') + '"><b>' + esc(head) + '</b>' + under + '</div>' : '') + mid + side + (foe ? panel(t.lt, t.nt, t.c2, face) : panel(t.lu, t.nu, t.c1, face)) + '</div>';
   }
   function cardHtml(c, d) {
     const turn = turnHtml(d, c);
