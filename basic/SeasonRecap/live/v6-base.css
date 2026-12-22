@@ -1980,3 +1980,10 @@ body.zcss #view-now.ha-on{zoom:var(--zinv)}
 @media (max-width:1700px){#view-now .ha642 :is(.ha-tag,.ha-cmp label,.ha-h2h h5,.ha-h2h i,.ha-todo h5 button,.ha-bs,.ha-td,.ha-td i,.ha-dl>span,.ha-dl>b,.ha-card>header small,.ha-fx .ha-body>div>span:first-child,.ha-ha,.ha-fx em,.ha-fx u,.ha-note,.ha-strip label,.ha-strip p em,.ha-n3 .n3>header,.ha-n3 .n3>header b,.ha-n3 .b1total span,.ha-n3 .n3>footer,.ha-foot button){font-size:max(10px,.76em)!important}}
 @media (max-width:1499px){#view-now .ha642 .ha-fx .ha-body:not(.haswx){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:repeat(3,auto);grid-auto-flow:column;gap:4px 14px}}
 #view-now .ha642 .ha-todo .ha-bs{padding-left:.95em}
+/* qa-home3-v1 (QA): 1751–2100px home: next-matches names stay on one line where they fit, a long cup name no longer squeezes the club, 시즌 흐름 shows three months so two-digit ranks do not overprint */
+#view-now .ha642 .ha-fx .ha-body>div>em{max-width:7em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+@media (min-width:1751px) and (max-width:2100px){
+#view-now .ha642 .ha-fx .ha-body>div{grid-template-columns:2.7em 2.3em minmax(0,1fr) auto 2.9em;column-gap:.3em}
+#view-now .ha642 .ha-fx .ha-body>div>b span{letter-spacing:-.03em}
+#view-now .ha642 .ha-fx .sf-wx>span:nth-last-of-type(n+4),#view-now .ha642 .ha-fx .sf-tile>span:nth-last-child(n+4),#view-now .ha642 .ha-fx .sf-bars>span:nth-last-child(n+4),#view-now .ha642 .ha-fx .sf-bl>span:nth-last-child(n+4),#view-now .ha642 .ha-fx .sf-tbl tr>:not(:first-child):nth-last-child(n+4){display:none!important}
+}

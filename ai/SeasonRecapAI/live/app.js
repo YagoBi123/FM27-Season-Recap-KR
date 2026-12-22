@@ -2147,6 +2147,7 @@
       return card();
     }
     // home-end-v1 (PC check faa9c578: a finished season still said '14위까지 0점'): season over = the final place, no chase
+    if (!end && left===0 && +s.played>0) end=true;   // qa-home3-v1: every league match played but no season-complete flag yet: no points target
     if (end) { title='🏁 최종 순위'; big=me && me.pos?me.pos+'위':''; sub=me && number(me.points)?'최종 승점 '+me.points+'점':''; note='시즌이 끝났어요. 결산에서 최종 기록을 확인하세요.'; return card(); }
     const pos=me.pos, pts=me.points, above=table[pos-2], below=table[pos];
     const total=me.played+left, cap=pts+3*left;
