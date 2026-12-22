@@ -38,7 +38,7 @@
   };
   function segs(k) { var c = K(); return DET[k][1].map(function (o) { var cur = c.cur(o[0]);
     if (o[0] === 'ovn' && cur === '2') return '<div class="ovk-o"><span>채팅 줄</span><div>최근 2줄</div></div>';
-    return '<div class="ovk-o"><span>' + esc(o[1]) + '</span><div>' + o[2].map(function (v) { return '<button type="button" data-ovko="' + o[0] + '" data-v="' + esc(v[0]) + '" class="' + (String(cur) === v[0] ? 'on' : '') + '">' + esc(v[1]) + '</button>'; }).join('') + '</div></div>'; }).join(''); }
+    return '<div class="ovk-o"><span>' + esc(o[1]) + '</span><div class="ovk-gr" style="grid-template-columns:repeat(' + (o[2].length === 4 ? 4 : Math.min(3, o[2].length)) + ',1fr)">' + o[2].map(function (v) { return '<button type="button" data-ovko="' + o[0] + '" data-v="' + esc(v[0]) + '" class="' + (String(cur) === v[0] ? 'on' : '') + '">' + esc(v[1]) + '</button>'; }).join('') + '</div></div>'; }).join(''); }
   function det(k) { return '<div class="ovk-d">' + (DET[k][0] ? '<p>' + esc(DET[k][0]) + '</p>' : '') + segs(k) + '</div>'; }
   var isOv = /[?&]overlay=1/.test(location.search) && /[?&]ck=1/.test(location.search);
   var S = { open: false, sent: '', hot: '', leftAt: 0, fk: '', det: '', fold: 0, msg: '' };
@@ -367,30 +367,41 @@
   function stageGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function stageDel(keys) { try { keys.forEach(function (k) { localStorage.removeItem(k); }); } catch (e) { } }
   function webHost() { try { return !!(window.chrome && window.chrome.webview); } catch (e) { return false; } }   // web-host-v1: no Yagobi window = the core keeps the FM look
-  function lookMode(v) { var w = piece(v.cfg, 'board').web; return w === true || (w !== false && webHost()) ? 'web' : 'fm'; }   // web-default-v1: web unless FM was picked (core default is the same)
-  // cap-place-v1 (jacob 12-22 "비서 따로 못떼나 · 정보랑 지금은 합쳐있는데"): one choice for both looks. FM look keeps it in cap.where (solo|board);
-  // the web look keeps it in yagobi.stage.cap ('board' = under the board) because cap.where 'solo' there would draw the FM caption.
-  function capSplit(v) { return lookMode(v) === 'web' ? stageGet('yagobi.stage.cap') !== 'board' : piece(v.cfg, 'cap').where === 'solo'; }
-  function stageCap(split) { try { if (split) localStorage.removeItem('yagobi.stage.cap'); else localStorage.setItem('yagobi.stage.cap', 'board'); } catch (e) { } }
-  function lookMixed(v) {
-    return lookMode(v) === 'web' && (piece(v.cfg, 'scorer').web === false || piece(v.cfg, 'cap').where === 'solo' || stageGet('yagobi.stage.where') === 'chat');
+  // per-piece-v1 (jacob 12-22 "하나하나 fm안 - 웹 정할 수 있게 · 지금은 일괄"): 정보판 · 비서 · 득점 카드 each pick 웹 / FM on their row;
+  // the two big buttons stay as "all at once". Same rules as the core (ReportPanel.InFmGoal): the board decides for itself, the scorer
+  // card and the 비서 line can be on the web only while the board is (its window draws them); cap.where 'solo' = the FM caption, apart.
+  function side(v, k) {
+    var w = piece(v.cfg, 'board').web, bw = w === true || (w !== false && webHost());   // web-default-v1: web unless FM was picked
+    if (k === 'board' || !bw) return bw && k === 'board' ? 'web' : 'fm';
+    if (k === 'scorer') return piece(v.cfg, 'scorer').web !== false ? 'web' : 'fm';
+    return piece(v.cfg, 'cap').where !== 'solo' ? 'web' : 'fm';
   }
+  var TWIN = ['board', 'cap', 'scorer'];
+  function lookMode(v) {
+    var n = TWIN.filter(function (k) { return side(v, k) === 'web'; }).length;
+    return n === 3 ? 'web' : n ? 'mix' : 'fm';
+  }
+  // cap-place-v1 (jacob 12-22 "비서 따로 못떼나"): the FM caption keeps its place in cap.where (solo|board);
+  // the web caption keeps it in yagobi.stage.cap ('board' = under the board), because cap.where 'solo' means the FM caption.
+  function capSplit(v) { return side(v, 'cap') === 'web' ? stageGet('yagobi.stage.cap') !== 'board' : piece(v.cfg, 'cap').where === 'solo'; }
+  function stageCap(split) { try { if (split) localStorage.removeItem('yagobi.stage.cap'); else localStorage.setItem('yagobi.stage.cap', 'board'); } catch (e) { } }
   function modeHtml(v) {
     var m = lookMode(v), no = !canFm() ? ' disabled' : '';
-    return '<div class="ovk-mode" role="group" aria-label="모양">' + [['web', '✨ 새 모양', '야고비 창 · 기본'], ['fm', 'FM 안 모양', '더 가벼움']].map(function (r) {
+    return '<div class="ovk-mode" role="group" aria-label="한꺼번에 바꾸기">' + [['web', '✨ 전부 새 모양', '야고비 창 · 기본'], ['fm', '전부 FM 안', '더 가벼움']].map(function (r) {
       return '<button type="button" data-ovkmode="' + r[0] + '" class="' + (m === r[0] ? 'on' : '') + '" aria-pressed="' + (m === r[0]) + '"' + no +
         '><b>' + r[1] + '</b><small>' + r[2] + '</small></button>';
-    }).join('') + '</div><p class="ovk-note' + (lookMixed(v) ? ' warn' : '') + '">' + (!canFm() ? need() + ' · 지금은 팬 채팅만 바꿀 수 있어요' :
-      lookMixed(v) ? '⚠ 일부가 예전 자리에 남아 있어요. 새 모양을 한 번 더 눌러 주세요' : '정보판 · 비서 · 득점 카드가 한꺼번에 바뀌어요') + '</p>';
+    }).join('') + '</div><p class="ovk-note">' + (!canFm() ? need() + ' · 지금은 팬 채팅만 바꿀 수 있어요' :
+      (m === 'mix' ? '조각마다 따로 골랐어요 · ' : '') + '<i class="w"></i>야고비 창 <i class="f"></i>FM 안') + '</p>';
   }
-  var MAP = { board: [117, 6, 112, 24, '정보판'], scorer: [6, 25, 88, 30, '득점 카드'], goal: [127, 56, 92, 26, '골 연출'], pp: [262, 25, 78, 44, '선수 기록 판'], on: [262, 86, 78, 58, '팬 채팅'] };
+  var MAP = { board: [34, 5, 32, 17, '정보판'], scorer: [2, 18, 26, 21, '득점 카드'], goal: [36.5, 40, 27, 18, '골 연출'], pp: [75, 18, 23, 28, '선수 기록 판'], on: [75, 56, 23, 39, '팬 채팅'] };
   function mapHtml(v) {
-    var cap = capSplit(v) ? [95, 116, 156, 22] : [117, 32, 112, 17];
-    var h = '<div class="ovk-map" aria-label="뜨는 자리"><i style="left:6px">FM 스코어보드</i><i style="right:6px">FM 전술 버튼</i>';
+    var cap = capSplit(v) || side(v, 'cap') !== side(v, 'board') ? [27, 78, 45, 16] : [34, 23.5, 32, 13];
+    var h = '<div class="ovk-map" aria-label="뜨는 자리"><i style="left:2%">FM 스코어보드</i><i style="right:2%">FM 전술 버튼</i>';
     Object.keys(MAP).concat('cap').forEach(function (k) {
       var b = k === 'cap' ? cap.concat('비서 자막') : MAP[k], on = checked(v, k), no = own(FM, k) && !canFm();
-      h += '<button type="button" data-ovkm="' + k + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '" title="' + b[4] + (on ? ' 끄기' : ' 켜기') + '"' + (no ? ' disabled' : '') +
-        ' style="left:' + b[0] + 'px;top:' + b[1] + 'px;width:' + b[2] + 'px;height:' + b[3] + 'px">' + b[4] + '</button>';
+      var fm = k === 'on' ? false : TWIN.indexOf(k) < 0 || side(v, k) === 'fm';
+      h += '<button type="button" data-ovkm="' + k + '" class="' + (on ? 'on' : '') + (fm ? ' fm' : '') + '" aria-pressed="' + on + '" title="' + b[4] + (fm ? ' (FM 안)' : ' (야고비 창)') + (on ? ' 끄기' : ' 켜기') + '"' + (no ? ' disabled' : '') +
+        ' style="left:' + b[0] + '%;top:' + b[1] + '%;width:' + b[2] + '%;height:' + b[3] + '%">' + b[4] + '</button>';
     });
     return h + '</div>';
   }
@@ -401,7 +412,7 @@
   }
   function hasGear(v, k) {
     if (k === 'on' || k === 'goal' || k === 'cap') return true;
-    if (k === 'scorer') return lookMode(v) !== 'web';
+    if (k === 'scorer') return side(v, k) !== 'web';
     return own(FM, k) && FM[k][1].length > 1;
   }
   function fmDetail(v, k) {
@@ -409,10 +420,11 @@
     var moved = base && base.moved.indexOf(k) >= 0 && v.resets.indexOf(k) < 0;
     var capOpt = '';
     if (k === 'cap') {
-      var split = capSplit(v);
+      var split = capSplit(v), only = side(v, 'cap') === 'fm' && side(v, 'board') === 'web';   // an FM caption has no FM board to sit under
       capOpt = '<div class="ovk-o"><span>자리</span><div>' + [['board', '정보판 아래'], ['solo', '따로']].map(function (row) {
         var on = split === (row[0] === 'solo');
-        return '<button type="button" data-ovkcap="' + row[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '"' + (!canFm() ? ' disabled' : '') + '>' + row[1] + '</button>';
+        return '<button type="button" data-ovkcap="' + row[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '"' +
+          (!canFm() || (only && row[0] === 'board') ? ' disabled title="정보판과 같은 쪽일 때 붙일 수 있어요"' : '') + '>' + row[1] + '</button>';
       }).join('') + '</div></div>';
     }
     return '<div class="ovk-d"><p>' + FM[k][0] + '</p>' + (k === 'goal' ? styleHtml(v) : '') + capOpt +
@@ -421,12 +433,23 @@
           '" aria-pressed="' + (!moved && place === p) + '"' + (!canFm() ? ' disabled' : '') + '>' + PL[p] + '</button>';
       }).join('') + '</div></div>' : '') + '</div>';
   }
+  function sideHtml(v, k) {
+    var cur = side(v, k), lock = k !== 'board' && side(v, 'board') !== 'web';
+    return '<span class="ovk-wf" role="group" aria-label="' + (k === 'board' ? '정보판' : k === 'cap' ? '비서 자막' : '득점 카드') + ' 모양">' + [['web', '창'], ['fm', 'FM']].map(function (r) {
+      var no = !canFm() || (lock && r[0] === 'web');
+      return '<button type="button" data-ovkpc="' + k + '" data-v="' + r[0] + '" class="' + (cur === r[0] ? 'on' : '') + '" aria-pressed="' + (cur === r[0]) + '" title="' +
+        (lock && r[0] === 'web' ? '정보판이 야고비 창일 때 고를 수 있어요' : r[0] === 'web' ? '야고비 창 (새 모양)' : 'FM 안') + '"' + (no ? ' disabled' : '') + '>' + r[1] + '</button>';
+    }).join('') + '</span>';
+  }
   function rowHtml(v, r) {
     var k = r[0], fm = own(FM, k), disabled = fm && !canFm(), on = checked(v, k), gear = hasGear(v, k), op = gear && S.det === k;
-    var hint = k === 'goal' ? lookName(v) : r[3] || '';
+    var twin = TWIN.indexOf(k) >= 0, hint = twin ? '' : k === 'goal' ? lookName(v) : r[3] || '';
     return '<div class="ovk-rw' + (op ? ' open' : '') + (disabled ? ' muted' : '') + '"><button type="button" class="ovk-r' + (on ? ' on' : '') +
       '" data-ovkk="' + k + '" role="checkbox" aria-checked="' + on + '" title="' + esc(disabled ? need() : r[2]) + '"' + (disabled ? ' disabled' : '') +
-      '><span class="ovk-ic" aria-hidden="true">' + r[1] + '</span><b>' + r[2] + '</b>' + (hint ? '<small>' + esc(hint) + '</small>' : '') + '<i class="ovk-sw" aria-hidden="true"></i></button>' +
+      '><span class="ovk-ic" aria-hidden="true">' + r[1] + '</span><b>' + r[2] + '</b>' + (hint ? '<small>' + esc(hint) + '</small>' : '') +
+      (twin ? '' : '<i class="ovk-sw" aria-hidden="true"></i>') + '</button>' +
+      (twin ? sideHtml(v, k) + '<button type="button" class="ovk-swb' + (on ? ' on' : '') + '" data-ovkm="' + k + '" aria-label="' + r[2] + (on ? ' 끄기' : ' 켜기') + '"' +
+        (disabled ? ' disabled' : '') + '><i class="ovk-sw" aria-hidden="true"></i></button>' : '') +
       (gear ? '<button type="button" class="ovk-dt" data-ovkd="' + k + '" aria-label="' + r[2] + ' 설정" aria-expanded="' + op + '"' +
       (disabled ? ' disabled' : '') + '>' + (op ? '▴' : '▾') + '</button>' : '<span class="ovk-dt" aria-hidden="true"></span>') +
       (op ? fm ? fmDetail(v, k) : '<div class="ovk-d">' + (DET.on[0] ? '<p>' + esc(DET.on[0]) + '</p>' : '') + segs('on') + segs('all') + '</div>' : '') + '</div>';
@@ -456,7 +479,7 @@
     h += '<div class="ovk-ft"><button type="button" data-ovkmv="1" title="팬 채팅 창을 끌어 옮겨요">✥ 자리 옮기기</button><button type="button" data-ovkrs="1">↺ 처음 자리</button>' +
       (back ? '<button type="button" class="ovk-on" data-ovkall="on"' + (blocked ? ' disabled title="경기 중 FM 연결 필요"' : '') + '>다시 켜기</button>' :
       '<button type="button" class="ovk-off" data-ovkall="off"' + (loading ? ' disabled' : '') + '>전부 끄기</button>') + '</div>' +
-      '<div class="ovk-f"><span>' + (lookMode(v) === 'web' ? '정보판 · 비서 · 득점 카드는 Alt를 누른 채 끌어요' : '') + '</span>' +
+      '<div class="ovk-f"><span>' + (lookMode(v) !== 'fm' ? '야고비 창 조각은 Alt를 누른 채 끌어요' : '') + '</span>' +
       (where === 'ov' ? '<button type="button" data-ovkpill="1" title="Alt를 누르고 끌면 옮겨요">' + (gearOn() ? '👁 버튼 늘 띄우기' : '채팅에서 열기') + '</button>' :
       '<button type="button" data-ovkset="1">설정 › 경기 중</button>') + '</div>';
     return h + '</div>';
@@ -467,20 +490,33 @@
     if ((el = t.closest('[data-ovkk]'))) toggleRow(v, el.getAttribute('data-ovkk'));
     else if ((el = t.closest('[data-ovkm]'))) toggleRow(v, el.getAttribute('data-ovkm'));
     else if ((el = t.closest('[data-ovkmode]'))) {
-      // one press moves the three twin pieces together; the web caption rides on cap.where 'chat' (word capchat), drawn apart by the stage window
+      // all three at once. A web caption is cap.where 'board' with the board on the web (the core sends it along and brings it back to FM
+      // when no Yagobi window can draw), never 'chat', which would leave no caption anywhere without a window.
       if (canFm()) {
         var split = capSplit(v);   // the 비서 place follows the look
         if (el.getAttribute('data-ovkmode') === 'web') {
           stageDel(['yagobi.stage.where', 'yagobi.boardchat.look']); stageCap(split);
-          schedule({ board: { web: true }, scorer: { web: true }, where: 'chat', fm: { info: false } }, true);
+          schedule({ board: { web: true }, scorer: { web: true }, where: 'board', fm: { info: false } }, true);
         } else schedule({ board: { web: false }, scorer: { web: false }, where: split ? 'solo' : 'board' }, true);
+      }
+    }
+    else if ((el = t.closest('[data-ovkpc]'))) {
+      var pk = el.getAttribute('data-ovkpc'), toWeb = el.getAttribute('data-v') === 'web';
+      if (canFm() && TWIN.indexOf(pk) >= 0 && side(v, pk) !== (toWeb ? 'web' : 'fm') && (pk === 'board' || !toWeb || side(v, 'board') === 'web')) {
+        if (pk === 'board') {
+          // the board carries its window: going to FM takes the other two along (the core does the same), going to the web keeps each choice
+          var was = capSplit(v), capWeb = side(v, 'cap') === 'web';
+          if (toWeb) { stageDel(['yagobi.stage.where', 'yagobi.boardchat.look']); schedule({ board: { web: true } }, true); }
+          else schedule(capWeb ? { board: { web: false }, where: was ? 'solo' : 'board' } : { board: { web: false } }, true);
+        } else if (pk === 'scorer') schedule({ scorer: { web: toWeb } }, true);
+        else { if (toWeb) stageCap(true); schedule({ where: toWeb ? 'board' : 'solo' }, true); }
       }
     }
     else if ((el = t.closest('[data-ovkcap]'))) {
       if (canFm()) {
         var solo = el.getAttribute('data-ovkcap') === 'solo';
-        if (lookMode(v) === 'web') { stageCap(solo); if (piece(v.cfg, 'cap').where === 'solo') schedule({ where: 'chat' }, true); }
-        else schedule({ where: solo ? 'solo' : 'board' }, true);
+        if (side(v, 'cap') === 'web') stageCap(solo);
+        else if (solo || side(v, 'board') === 'fm') schedule({ where: solo ? 'solo' : 'board' }, true);
       }
     }
     else if ((el = t.closest('[data-ovkboard]'))) {
@@ -674,19 +710,23 @@
       ".ovk-a .ovk-h{height:42px;border-bottom:0}.ovk-a .ovk-h small{margin-top:1px}",
       ".ovk-mode{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 11px}.ovk .ovk-mode button{height:48px;padding:0 10px;text-align:left;border:1.5px solid #3a414b;border-radius:8px;background:rgba(137,157,180,.07)}",
       ".ovk-mode b{display:block;font-size:13.5px;font-weight:800}.ovk-mode small{display:block;margin-top:2px;font-size:11.5px;color:var(--muted)}.ovk .ovk-mode button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--panel))}.ovk .ovk-mode button:enabled:hover{border-color:var(--accent)}",
-      ".ovk-note{margin:0;padding:5px 12px 7px;font-size:11.5px;color:var(--muted)}.ovk-note.warn{color:#ffb86b}",
-      ".ovk-map{position:relative;height:150px;margin:0 11px 8px;border:1px solid #3a414b;border-radius:7px;overflow:hidden;background:linear-gradient(#2a303b 0 28%,#2c7040 28% 100%)}",
-      ".ovk-map i{position:absolute;top:6px;height:15px;padding:0 6px;border-radius:3px;background:#3b1e55;color:#d9c8ee;font:600 10px/15px inherit;font-style:normal;white-space:nowrap}",
-      ".ovk .ovk-map button{position:absolute;display:flex;align-items:center;justify-content:center;padding:0 3px;border-radius:5px;font-size:11.5px;font-weight:700;line-height:1.1;letter-spacing:-.3px;text-align:center;background:rgba(14,17,22,.4);border:1.5px dashed #9aa6b6;color:#d3dbe6}",
-      ".ovk .ovk-map button.on{background:rgba(14,17,22,.93);border:1.5px solid var(--accent);color:#fff}.ovk .ovk-map button:enabled:hover{border-color:#fff}",
-      ".ovk-a .ovk-rw{min-height:36px;padding:0 4px 0 11px}.ovk-a .ovk-r{height:36px}.ovk-a .ovk-r b{font-size:13.5px}.ovk-a .ovk-r small{font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}.ovk-a .ovk-ic{width:19px;font-size:14px}",
+      ".ovk-note{margin:0;padding:5px 12px 6px;font-size:11.5px;color:var(--muted)}",
+      ".ovk-note i{display:inline-block;width:9px;height:9px;margin:0 4px 0 2px;border-radius:2px;border:1.5px solid var(--accent);vertical-align:-1px}.ovk-note i.f{border-color:#5fd0a8;margin-left:9px}",
+      ".ovk-map{position:relative;height:126px;margin:0 11px 6px;border:1px solid #3a414b;border-radius:7px;overflow:hidden;background:linear-gradient(#2a303b 0 28%,#2c7040 28% 100%)}",
+      ".ovk-map i{position:absolute;top:5px;height:14px;padding:0 5px;border-radius:3px;background:#3b1e55;color:#d9c8ee;font:600 9.5px/14px inherit;font-style:normal;white-space:nowrap}",
+      ".ovk .ovk-map button{position:absolute;display:flex;align-items:center;justify-content:center;padding:0 2px;border-radius:5px;font-size:11.5px;font-weight:700;line-height:1.1;letter-spacing:-.4px;text-align:center;background:rgba(14,17,22,.4);border:1.5px dashed #9aa6b6;color:#d3dbe6}",
+      ".ovk .ovk-map button.on{background:rgba(14,17,22,.93);border:1.5px solid var(--accent);color:#fff}.ovk .ovk-map button.on.fm{border-color:#5fd0a8}.ovk .ovk-map button:enabled:hover{border-color:#fff}",
+      ".ovk-wf{display:flex;flex:none;border:1px solid #4a5462;border-radius:6px;overflow:hidden}.ovk .ovk-wf button{width:31px;height:22px;font-size:11.5px;font-weight:700;color:var(--muted)}.ovk .ovk-wf button.on{background:var(--accent);color:#241800}.ovk .ovk-wf button[data-v=fm].on{background:#5fd0a8;color:#06281c}.ovk .ovk-wf button:enabled:not(.on):hover{color:var(--ink)}",
+      ".ovk .ovk-swb{flex:none;display:flex;align-items:center;height:34px;padding-left:4px}.ovk-swb.on .ovk-sw{background:var(--accent)}.ovk-swb.on .ovk-sw:after{left:17px;background:#1b1503}",
+      ".ovk-gr{display:grid!important;gap:4px}.ovk .ovk-gr button{padding:0 2px;letter-spacing:-.3px;text-align:center}",
+      ".ovk-a .ovk-rw{min-height:34px;padding:0 4px 0 11px}.ovk-a .ovk-r{height:34px;min-width:0}.ovk-a .ovk-r b{font-size:13.5px}.ovk-a .ovk-r small{font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}.ovk-a .ovk-ic{width:19px;font-size:14px}",
       ".ovk-sw{position:relative;flex:none;margin-left:auto;width:34px;height:20px;border-radius:10px;background:#3d4550}.ovk-sw:after{content:'';position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#aeb7c4;transition:left .12s}",
       ".ovk-r.on .ovk-sw{background:var(--accent)}.ovk-r.on .ovk-sw:after{left:17px;background:#1b1503}.ovk-a span.ovk-dt{display:block;width:27px}",
-      ".ovk-a .ovk-fold{height:32px}.ovk-a .ovk-d .ovk-st{padding:0;margin:2px 0 6px}.ovk-a .ovk-d{padding:2px 10px 8px 12px}",
+      ".ovk-a .ovk-fold{height:30px}.ovk-a .ovk-d .ovk-st{padding:0;margin:2px 0 6px}.ovk-a .ovk-d{padding:2px 10px 8px 12px}",
       ".ovk-ft{display:flex;gap:6px;padding:9px 11px 8px;border-top:1px solid var(--line)}.ovk .ovk-ft button{flex:1;height:30px;border:1px solid #4a5462;border-radius:6px;font-size:12.5px;font-weight:700;white-space:nowrap}.ovk .ovk-ft button:enabled:hover{border-color:var(--accent)}",
       ".ovk .ovk-ft .ovk-off{color:#ff908b;border-color:#8c383a}.ovk .ovk-ft .ovk-on:enabled{background:#173a2e;color:#8fe6c3;border-color:#397e66}",
       ".ovk-a .ovk-f{border-top:0;height:24px;padding-bottom:4px}.ovk-a .ovk-f span{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ovk-a .ovk-f button{flex:none}",
-      "[data-theme=\"light\"] .ovk-mc .ovk-r:not(.on) .ovk-sw{background:#c3cddb}[data-theme=\"light\"] .ovk-mc .ovk-r:not(.on) .ovk-sw:after{background:#fff}[data-theme=\"light\"] .ovk-mc .ovk-mode button,[data-theme=\"light\"] .ovk-mc .ovk-ft button{border-color:#acbcd3}[data-theme=\"light\"] .ovk-mc .ovk-ft .ovk-off{color:#b3261e}[data-theme=\"light\"] .ovk-mc .ovk-ft .ovk-on:enabled{background:#dff4ea;color:#14613f}[data-theme=\"light\"] .ovk-mc .ovk-note.warn{color:#9a5200}",
+      "[data-theme=\"light\"] .ovk-mc :is(.ovk-r,.ovk-swb):not(.on) .ovk-sw{background:#c3cddb}[data-theme=\"light\"] .ovk-mc :is(.ovk-r,.ovk-swb):not(.on) .ovk-sw:after{background:#fff}[data-theme=\"light\"] .ovk-mc .ovk-wf{border-color:#acbcd3}[data-theme=\"light\"] .ovk-mc .ovk-mode button,[data-theme=\"light\"] .ovk-mc .ovk-ft button{border-color:#acbcd3}[data-theme=\"light\"] .ovk-mc .ovk-ft .ovk-off{color:#b3261e}[data-theme=\"light\"] .ovk-mc .ovk-ft .ovk-on:enabled{background:#dff4ea;color:#14613f}",
       ".ovk-pop{position:fixed;z-index:9990;border-radius:9px;box-shadow:0 14px 36px rgba(0,0,0,.5);max-width:calc(100vw - 16px);overflow:hidden}.ovk-pop .ovk{max-width:100%}",
       "[data-theme=\"light\"] .ovk-mc{--panel:#fbfcff;--ink:#1e2736;--muted:#48576b;--line:#ccd6e4;--accent:#f2b134;border-color:#acbcd3}[data-theme=\"light\"] .ovk-mc .ovk-h em{color:#825400}",
       "html.ypt200 .ovk :is(.ovk-tag,.ovk-bx,.ovk-fold,.ovk-st){border-radius:1px!important;font-family:var(--pt-font)!important}",

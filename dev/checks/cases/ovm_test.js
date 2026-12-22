@@ -299,11 +299,11 @@ test('모양 스위치 · 한 번에 세 조각 · POST 한 번 · 되돌리기'
   x.click('mode', 'web'); await x.advance();
   assert.equal(x.posts.length, 1);
   let p = x.cfg().pieces;
-  assert(p.board.web === true && p.scorer.web === true && p.cap.where === 'chat' && p.info.on === false);
+  assert(p.board.web === true && p.scorer.web === true && p.cap.where === 'board' && p.info.on === false);
   assert(p.board.on !== false && p.cap.on && p.scorer.on);
   assert(!x.storage.has('yagobi.stage.where') && !x.storage.has('yagobi.boardchat.look'));
   assert.match(x.html(), /data-ovkmode="web" class="on"/);
-  assert.doesNotMatch(x.html(), /ovk-note warn/);
+  assert.doesNotMatch(x.html(), /조각마다 따로/);
   assert.doesNotMatch(x.html(), /data-ovkd="scorer"/);
   x.click('mode', 'fm'); await x.advance();
   p = x.cfg().pieces;
@@ -311,11 +311,35 @@ test('모양 스위치 · 한 번에 세 조각 · POST 한 번 · 되돌리기'
   assert.match(x.html(), /data-ovkd="scorer"/);
 });
 
-test('섞인 상태 알림 · 그림에서 켜고 끄기', async () => {
+test('조각마다 창 / FM · 정보판이 창일 때만 나머지도 창 · 그림에서 켜고 끄기', async () => {
   const x = await fixture({ web: ['on'], fm: ['board', 'cap', 'scorer'] });
-  x.cfg().pieces.board.web = true; x.cfg().pieces.scorer.web = false;   // web-default-v1: unset pieces follow the board, so mixed needs a saved FM pick
-  const y = await fixture({ web: ['on'], fm: ['board', 'cap', 'scorer'], storage: x.storage, cfg: x.cfg() });
-  if (y.cfg().pieces.board.web === true) assert.match(y.html(), /ovk-note warn/);
+  const tag = (k, v) => (x.html().match(new RegExp('<button[^>]*data-ovkpc="' + k + '" data-v="' + v + '"[^>]*>')) || [''])[0];
+  // all FM: the other two cannot go to the window alone
+  assert.match(tag('board', 'fm'), /class="on"/);
+  assert.match(tag('scorer', 'web'), /disabled/); assert.match(tag('cap', 'web'), /disabled/);
+  x.click('pc', 'board', 'web'); await x.advance();
+  let p = x.cfg().pieces;
+  assert.equal(p.board.web, true);
+  assert.match(x.html(), /data-ovkmode="web" class="on"/, 'unset pieces follow the board, like the core');
+  // one piece back to FM: the others stay, nothing is written for them
+  x.click('pc', 'scorer', 'fm'); await x.advance();
+  p = x.cfg().pieces;
+  assert(p.scorer.web === false && p.board.web === true && p.cap.where !== 'solo');
+  assert.match(x.html(), /조각마다 따로/);
+  assert.doesNotMatch(x.html(), /data-ovkmode="(web|fm)" class="on"/);
+  assert.match(x.html(), /data-ovkd="scorer"/, 'FM scorer card gets its place buttons back');
+  x.click('pc', 'cap', 'fm'); await x.advance();
+  assert.equal(x.cfg().pieces.cap.where, 'solo', 'an FM caption beside a window board stands apart');
+  x.click('d', 'cap');
+  assert.match(x.html(), /data-ovkcap="board"[^>]*disabled/);
+  x.click('pc', 'cap', 'web'); await x.advance();
+  assert.equal(x.cfg().pieces.cap.where, 'board', 'never chat: the core brings board back to FM when no window draws');
+  // board to FM takes the window pieces along and keeps the caption apart if it was
+  x.click('pc', 'board', 'fm'); await x.advance();
+  p = x.cfg().pieces;
+  assert(p.board.web === false && p.cap.where === 'solo');
+  assert.match(x.html(), /data-ovkmode="fm" class="on"/);
+  assert.doesNotMatch(JSON.stringify(x.posts), /"where":"chat"/);
   x.click('m', 'pp'); await x.advance();
   assert.equal(x.cfg().pieces.pp.on, true);
 });
@@ -329,17 +353,16 @@ test('비서 자리 · 두 모양에서 정보판 아래 / 따로 · 모양을 �
   x.click('cap', 'solo'); await x.advance();
   assert.equal(x.cfg().pieces.cap.where, 'solo');
   assert.match(x.html(), /data-ovkcap="solo" class="on"/);
-  assert.match(x.html(), /data-ovkm="cap"[^>]*top:116px/);
+  assert.match(x.html(), /data-ovkm="cap"[^>]*top:78%/);
   x.click('mode', 'web'); await x.advance();
-  assert.equal(x.cfg().pieces.cap.where, 'chat');
+  assert.equal(x.cfg().pieces.cap.where, 'board');
   assert(!x.storage.has('yagobi.stage.cap'));
   assert.match(x.html(), /data-ovkcap="solo" class="on"/);
-  assert.doesNotMatch(x.html(), /ovk-note warn/);
   const posts = x.posts.length;
   x.click('cap', 'board'); await x.advance();
   assert.equal(x.storage.get('yagobi.stage.cap'), 'board');
   assert.equal(x.posts.length, posts, 'web place is a window setting, no FM save');
-  assert.match(x.html(), /data-ovkm="cap"[^>]*top:32px/);
+  assert.match(x.html(), /data-ovkm="cap"[^>]*top:23.5%/);
   x.click('mode', 'fm'); await x.advance();
   assert.equal(x.cfg().pieces.cap.where, 'board');
 });

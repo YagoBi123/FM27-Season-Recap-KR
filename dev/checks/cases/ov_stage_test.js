@@ -36,6 +36,6 @@ for (const tree of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   for (const id of ['stBoard','ovCapS','ovScorer']) assert.ok(st.includes('id="'+id+'"'),id);
   for (const m of ["'ov:shape:'","'ov:hot:'","'ov:hide'","'ov:show:800x600'"]) assert.ok(st.includes(m),m);
   assert.match(cb,/if \(!ST && live && stageUp\(now\)\) \{ clear\(\);/);
-  assert.match(ck,/data-ovkmode/); assert.match(ck,/board: \{ web: true \}, scorer: \{ web: true \}, where: .chat./); assert.match(ck,/yagobi\.stage\.pos/);
+  assert.match(ck,/data-ovkmode/); assert.match(ck,/board: \{ web: true \}, scorer: \{ web: true \}, where: .board./); assert.match(ck,/yagobi\.stage\.pos/);
 }
 console.log('PASS ov_stage · one window · empty without boxes · ask rule · pieces · settings rows');
