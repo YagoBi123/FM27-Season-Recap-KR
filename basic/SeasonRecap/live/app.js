@@ -1737,6 +1737,11 @@
   });
   function renderNow(d) {
     var s = d.status || {}, v = $('view-now');
+    if (prsHome(d) && !matchOnNow() && UISK.id !== 'pixel-town') {   // prs-home-v2 (jacob 12-22 A 개막 카운트다운): before the first league game 홈 is one page of its own; nothing of the usual 홈 is built
+      try { prsTick(d); prsPop(d); state.tdTodo = ''; state.bfFull = (briefCard(d, '', true) || {}).main || ''; } catch (e) { }   // the checklist still feeds 할 일 · 알림함
+      try { state.hhChk = window.YG.sched && window.YG.sched.check ? window.YG.sched.check(d) : null; if (!state.hhChk && !state.hhAsk) { state.hhAsk = 1; loadMod('sched', function () { if (state.data && state.view === 'now') renderNow(state.data); }); } } catch (e) { state.hhChk = null; }
+      v.classList.remove('hh-on'); v._landing = null; setView(v, modPiece('prs', 'home', [d], 'prs-wait')); return;
+    }
     var gapLabel = s.position === 1 ? '2위와 차이' : '선두와 차이';
     var gapValue = s.gap == null ? '–' : (s.gap > 0 ? '+' : '') + s.gap;
     // When we lead, compare with second place (from the table, so the name and points are right).
@@ -15292,7 +15297,7 @@
     var inXi = function (p) { return LU[cleanName(p.name)] ? 1 : 0; };
     var rows = DK_POS.filter(function (k) { return need[k] || (by[k] || []).length; }).map(function (k) {
       var list = (by[k] || []).slice().sort(function (a, b) { return inXi(b) - inXi(a) || (b.minutes || 0) - (a.minutes || 0) || (b.card || 0) - (a.card || 0); }), n = need[k] || 1;
-      return dkRow(k, n, list.slice(0, n), list.slice(n), injD, { gd: d.gameDate });
+      var row = dkRow(k, n, list.slice(0, n), list.slice(n), injD, { gd: d.gameDate }); row.opt = !need[k]; return row;   // opt: a spot the shape does not use
     });
     var health = rows.length ? Math.round(rows.reduce(function (t, r) { return t + r.score * r.need; }, 0) / rows.reduce(function (t, r) { return t + r.need; }, 0)) : 0;
     return { rows: rows, health: health, worst: rows.slice().sort(function (a, b) { return a.score - b.score; })[0] };
@@ -29803,7 +29808,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
     });
     if (changed) { saveJson(cardsKey(d), S); if (state.dirty) state.dirty.cards = true; }
   };
-  window.YG.dkWindow = dkWindow;
+  window.YG.dkWindow = dkWindow; window.YG.notesCard = notesCard; window.YG.cdItems = cdItems; window.YG.lastGames = mcThisSeason;   // prs-home-v2
   window.YG.capsuleHeld = compatHeld; window.YG.capsuleKept = capsuleKept;
   window.YG.capsuleBadge = function (d, hit) {
     var got = yEarned(d);
