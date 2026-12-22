@@ -1348,3 +1348,12 @@ html[data-theme="light"] body.v6 {
   & #v6bar.bc-rail > .bc-room { color: #f4efe4; }
   & .ycab-plaque { background: #241a10; & .ycab-season { color: #f3d77a; } & .ycab-club b { color: #fff3dc; } & :is(small,.ycab-res,.ycab-sub) { color: #e2d3b8; } }
 }
+/* review7-v2 (디자인팀 12-22) */
+/* 클럽하우스 count sat on the icon and the first letter of the label: it sits on the row's top right corner */
+html body.v6:not(.v6mini) #v6rooms .sub .v6n { left: auto; right: 1px; top: 0; }
+/* 다음 경기: 배치 · 색 pickers sit together at the right end (the first one floated in the middle of the bar) */
+#main > #v6bar > select.v6lay ~ select.v6lay { margin-left: 6px !important; }
+/* 먼저 챙길 선수: the reason was cut with … */
+body.v6 #view-squad .rcare .rc-l li > span { white-space: normal; overflow: visible; }
+/* 사기 분포 alone in a tall card: bars use the height */
+@media (min-width: 1700px) { .g61-squad .g61-mright .g61-panel:only-child .g61-bars { height: 190px; } }
