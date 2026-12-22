@@ -571,11 +571,11 @@
   // sce3-glass-v1: 득점 카드 자리 = 채팅 창 (word "scorerchat"). The card is handed to the chat window as markup
   // with its own end time; FM draws no scorer card then. Same match id as the board lease.
   var SCORER_KEY = 'yagobi.fjchat.v1', SCORER_MS = 10000, scorerLease = false;
-  function relayScorerChat(m, html) {
+  function relayScorerChat(m, html, st) {
     try {
       if (!m || !html) { if (scorerLease) { localStorage.removeItem(SCORER_KEY); scorerLease = false; } return; }
       var now = Date.now();
-      localStorage.setItem(SCORER_KEY, JSON.stringify({ mid:[m.date || '', m.home || '', m.away || ''].join('|'), at:now, until:now + SCORER_MS, html:html }));
+      localStorage.setItem(SCORER_KEY, JSON.stringify({ mid:[m.date || '', m.home || '', m.away || ''].join('|'), at:now, until:now + SCORER_MS, html:html, st:st || undefined }));
       scorerLease = true;
     } catch (_) {}
   }
@@ -1944,7 +1944,7 @@
           body = mod.data(d, sh, cache);
           if (showCard && body && mod.goalModel) {
             var card = mod.goalModel(d, sh, cache); bootKeep(card, m);
-            if (card && hasWord('scorerchat')) { if (mod.glassLease) relayScorerChat(m, mod.glassLease(card, scorerChatLook(), d, sh)); }
+            if (card && hasWord('scorerchat')) { if (mod.glassLease) relayScorerChat(m, mod.glassLease(card, scorerChatLook(), d, sh), mod.labLease && scorerChatLook() === 'w1' ? mod.labLease(card, d, sh) : ''); }
             else if (card) {
               var raw = JSON.stringify(card);
               // A UTF-16 code unit uses at most three UTF-8 bytes. Skip the encoding pass for normal cards.
@@ -1962,7 +1962,7 @@
       }).catch(function () { });
       // shot-refill-v1 (jacob 12-18 '계속 두개밖에안나와'): the card is built at the goal tick, before FM adds the shot/xG
       //   (log: shots= xg=0.00 on every goal) → for 40 s after the send, send the same goal once more when FM's row catches up.
-      if (body.card && !(I.sh >= I.tdy && I.xg >= 0.005)) g.fill = { key: key, again: again, at: Date.now() };
+      if (body.card && (!(I.sh >= I.tdy && I.xg >= 0.005) || !I.ast)) g.fill = { key: key, again: again, at: Date.now(), full: I.sh >= I.tdy && I.xg >= 0.005 };
     }
     function again(d2) {
       if (!g.fill || g.fill.key !== key) return;
@@ -1970,15 +1970,18 @@
       var m2 = liveMatchOf(d2, true), row = null;
       ((m2 && (mh ? m2.hMen : m2.aMen)) || []).forEach(function (p) { if (p && p.name && cn(p.name) === I.who) row = p; });
       var xg = row && row.xg != null ? +row.xg : null, shN = row && row.shots != null ? +row.shots : null;
-      if (!(shN >= I.tdy && xg >= 0.005)) return;
-      g.fill = null;
+      var full = shN >= I.tdy && xg >= 0.005, hit = I.ast ? [] : ((m2 && (mh ? m2.hInc : m2.aInc)) || []).filter(function (i) { return i && i.p2 && scorer(i.p) && Y.mcIncMin && Y.mcIncMin(i) === minute; });
+      var late = hit.length === 1 && !/[?？]|^unknown$/i.test(hit[0].p2) && cn(hit[0].p2) !== I.who && (!(m2 && +(mh ? m2.hs : m2.as) < score)) ? cn(hit[0].p2) : '';
+      if (!late && (!full || g.fill.full)) return;
+      if (late) { I.ast = late; I.tdyA = 1; }
+      if (full && I.ast) g.fill = null; else g.fill.full = full;
       var mod = Y.mods.fjcard;
       if (!mod || !mod.data || !mod.goalModel) return;
-      I.xg = xg; I.sh = shN; if (row.rating > 0) I.r = +row.rating;
+      if (full) { I.xg = xg; I.sh = shN; } if (row && row.rating > 0) I.r = +row.rating;
       try {
         var cache = {}, body2 = mod.data(d2, sh, cache), card2 = body2 && mod.goalModel(d2, sh, cache); bootKeep(card2, m2 || m);
         if (!card2) return;
-        if (hasWord('scorerchat')) { if (mod.glassLease) relayScorerChat(m2 || m, mod.glassLease(card2, scorerChatLook(), d2, sh)); return; }
+        if (hasWord('scorerchat')) { if (mod.glassLease) relayScorerChat(m2 || m, mod.glassLease(card2, scorerChatLook(), d2, sh), mod.labLease && scorerChatLook() === 'w1' ? mod.labLease(card2, d2, sh, true) : ''); return; }
         var raw = JSON.stringify(card2);
         if (raw.length > 5461 && new TextEncoder().encode(raw).length > 16384) return;
         body2.card = card2; body2.goalNo = score; if (g.review) body2.review = g.review;

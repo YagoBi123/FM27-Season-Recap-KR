@@ -658,7 +658,9 @@
       // Each piece in its own box: the board at the top, the 비서 line alone (or under the board), the scorer card under FM's scoreboard.
       const joined = get(CAPW) === 'board', lk = look();
       put(document.getElementById('ovCapS'), say && (!joined || !card) ? capAlone(say, card) : '', 'stp');
-      put(document.getElementById('ovScorer'), guest ? '<div class="cx">' + guest.replace(/#ovBoard/g, '#ovScorer') + '</div>' : '', 'stp ' + lk);
+      // lab-card-v1: the stage draws the B card; a coin-shop case or entrance worn on the scorer card keeps the card it was made for
+      const wear = (document.getElementById('stRoot') || {}).dataset || {}, own = goal && lk === 'w1' && typeof fj.st === 'string' && fj.st && !wear.fjc && !wear.goal ? fj.st : '';
+      put(document.getElementById('ovScorer'), own ? '<div class="cx">' + own + '</div>' : guest ? '<div class="cx">' + guest.replace(/#ovBoard/g, '#ovScorer') + '</div>' : '', 'stp ' + lk);
       const top = (card ? cardHtml(card, live) : '') + (say && joined && card ? capHtml(say) : '');
       if (!top) { if (box) { box.remove(); box = null; shown = ''; } }
       else {

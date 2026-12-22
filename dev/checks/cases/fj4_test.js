@@ -431,6 +431,12 @@ assert.equal(posts.length,2);
 const after=posts[1].body;
 assert.equal(after.goalNo,1); assert.equal(after.card.wm,1);
 assert.equal(after.card.graphs.xg,.56);assert.equal(after.card.graphs.shots,4);
+// late-help-v1: figures are in, only the man who set it up is still awaited; the incident's late second name redraws the card once.
+assert.equal(g.fill.full,true);
+YG.mcIncMin=i=>i.min; m.aInc=[{type:'goal',p:who,p2:'Jay White',min:72}];
+refill(d);refill(d);
+assert.equal(posts.length,3);
+assert.equal(posts[2].body.card.ast.name,'Jay White'); assert.equal(posts[2].body.card.wm,1); assert.equal(posts[2].body.goalNo,1);
 assert.equal(g.fill,null);
 console.log('PASS fj4 '+edition+' · '+count+' v2 cards, history, league/cup, invalid inputs, POST replay and refill');
 }
