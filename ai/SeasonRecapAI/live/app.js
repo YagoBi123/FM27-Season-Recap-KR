@@ -2575,8 +2575,10 @@
     var zones = {}, nextOpp = ((d.next || []).filter(function (g) { return g.league; })[0] || {}).opp, anyForm = false;
     var XG = ltXgMap(d, rows), xgA = XG && XG._a;
     if (XG && state.tblXg == null) { try { state.tblXg = localStorage.getItem('yagobi.v6.tblxg') === '1'; } catch (e) { state.tblXg = false; } }
+    var mvPrev = tblMove(d, rows);   // home-a-v1: FM-style table (jacob 12-22 "이런식으로나오게") — 순위 변화, 득·실 따로, 최근 전적 막대
     var body = rows.map(function (r) {
       if (r.zone) zones[r.zone] = 1;
+      var pv = mvPrev && mvPrev[r.team], mv = pv && r.pos ? pv - r.pos : 0;
       var f = (r.form || '').split(''); if (f.length) anyForm = true;
       var boxes = '';
       for (var i = 0; i < 5; i++) {
@@ -2585,16 +2587,25 @@
       }
       var logo = r.logo != null ? '<img loading="lazy" decoding="async" src="' + logoSrc(r.logo) + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '<i class="nologo"></i>';
       return '<tr class="' + (r.mine ? 'mine' : '') + (r.team === nextOpp ? ' nxrow' : '') + '"><td class="zone ' + (r.zone ? 'z-' + r.zone : '') + '"></td><td class="num pos">' + (r.zone && r.pos ? '<span class="pchip z-' + r.zone + '">' + r.pos + '</span>' : (r.pos || '')) + '</td>'
-        + '<td><span class="team">' + logo + '<span class="tn">' + esc(r.team) + '</span>' + (r.mine ? '<em class="me-tag">우리</em>' : '') + (r.team === nextOpp ? '<span class="nx-tag sm" title="다음 상대">⚔️</span>' : '') + '</span></td>'
+        + '<td><span class="team"><i class="mv' + (mv > 0 ? ' u' : mv < 0 ? ' d' : '') + '" title="' + (mv ? '지난 라운드보다 ' + Math.abs(mv) + '계단 ' + (mv > 0 ? '위' : '아래') : '순위 변화 없음') + '">' + (mv > 0 ? '▲' : mv < 0 ? '▼' : '–') + '</i>' + logo + '<span class="tn">' + esc(r.team) + '</span>' + (r.team === nextOpp ? '<span class="nx-tag sm" title="다음 상대">⚔️</span>' : '') + '</span></td>'
         + '<td class="r num">' + r.played + '</td><td class="r num">' + r.won + '</td><td class="r num">' + r.drawn + '</td><td class="r num">' + r.lost + '</td>'
-        + '<td class="r num dim gfa">' + (r.gf != null ? r.gf + '-' + r.ga : '') + '</td><td class="r num">' + (r.gd > 0 ? '+' : '') + r.gd + '</td>'
+        + '<td class="r num gfa">' + (r.gf != null ? r.gf : '') + '</td><td class="r num gfa">' + (r.ga != null ? r.ga : '') + '</td><td class="r num">' + (r.gd > 0 ? '+' : '') + r.gd + '</td>'
         + '<td class="r num pts">' + (r.points == null ? '' : r.points) + '</td>' + (XG ? ltXgCells(XG[r.team], xgA, +r.played >= 10) : '') + '<td class="formcol"><span class="fbs">' + boxes + '</span></td></tr>';
     }).join('');
     var legend = Object.keys(zones).map(function (z) { return '<span><i class="dot z-' + z + '"></i>' + zoneLabel(z) + '</span>'; }).join('');
-    return '<div class="card ltable' + (XG && state.tblXg ? ' xgon' : '') + '">' + leagueHead(d) + (d._tableOld ? '<p class="tbl-old" title="게임이 새 순위표를 주면 바로 바뀌어요">⏳ ' + esc(String(d._tableOld)) + ' 기준 저장된 순위표 · 새로 받는 중</p>' : '') + '<div style="overflow:auto"><table><thead><tr><th></th><th>#</th><th>팀</th>'
-      + '<th class="r">경기</th><th class="r">승</th><th class="r">무</th><th class="r">패</th><th class="r gfa">+/-</th><th class="r">득실</th><th class="r">승점</th>' + (XG ? '<th class="r xgc" title="FM xG 표 · 기대 득점">xG</th><th class="r xgc" title="실제 득점 − 기대 득점 · +면 기대보다 많이 넣음">±xG</th>' + (xgA ? '<th class="r xgc" title="상대에게 내준 기대 득점 (xGA)">xGA</th>' : '') : '') + '<th class="formcol" title="' + (d.formAllComps ? '전체 대회' : '리그 경기만') + ' · 오른쪽이 가장 최근 경기">최근 5경기 <small>' + (d.formAllComps ? '전체 대회' : '리그') + ' · 오른쪽이 최근</small></th></tr></thead><tbody>'
+    return '<div class="card ltable fmt' + (XG && state.tblXg ? ' xgon' : '') + '">' + leagueHead(d) + (d._tableOld ? '<p class="tbl-old" title="게임이 새 순위표를 주면 바로 바뀌어요">⏳ ' + esc(String(d._tableOld)) + ' 기준 저장된 순위표 · 새로 받는 중</p>' : '') + '<div style="overflow:auto"><table><thead><tr><th></th><th>#</th><th>구단</th>'
+      + '<th class="r">경기</th><th class="r">승</th><th class="r">무</th><th class="r">패</th><th class="r gfa">득</th><th class="r gfa">실</th><th class="r">득실</th><th class="r">승점</th>' + (XG ? '<th class="r xgc" title="FM xG 표 · 기대 득점">xG</th><th class="r xgc" title="실제 득점 − 기대 득점 · +면 기대보다 많이 넣음">±xG</th>' + (xgA ? '<th class="r xgc" title="상대에게 내준 기대 득점 (xGA)">xGA</th>' : '') : '') + '<th class="formcol" title="' + (d.formAllComps ? '전체 대회' : '리그 경기만') + ' · 위 = 승, 가운데 = 무, 아래 = 패 · 오른쪽이 가장 최근 경기">최근 전적</th></tr></thead><tbody>'
       + body + '</tbody></table></div>' + '<div class="zlegend">' + legend + '</div>' + (XG ? ltXgFoot(d, XG, rows) : '')
       + '</div>';
+  }
+  function tblMove(d, rows) {   // home-a-v1: FM gives no "last round" place, so keep the places seen before the table last changed (one small key per career)
+    try {
+      var k = 'yagobi.tblmv.' + JSON.stringify([d.career, d.club, d.season]), st = loadJson(k, null) || {}, sig = 0, pos = {};
+      rows.forEach(function (r) { sig += (+r.played || 0); if (r.team && r.pos) pos[r.team] = r.pos; });
+      if (!sig || d._tableOld) return st.prev || null;
+      if (st.sig !== sig) { st = { sig: sig, pos: pos, prev: st.sig && st.sig < sig ? st.pos : null }; saveJson(k, st); }
+      return st.prev || null;
+    } catch (e) { return null; }
   }
   function ltXgMap(d, rows) {
     var L = d && d.stats && d.stats.xg; if (!v6On() || !L || !L.length || !rows || rows.length < 4) return null;

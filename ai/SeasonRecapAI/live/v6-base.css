@@ -1393,3 +1393,19 @@ html[data-theme="light"] body.v6 #view-now .ltable td.num.pos{color:var(--muted)
 #drawer.dp-wide #drawerCard.pd-cols>#drawerClose{justify-self:end;position:sticky;top:0;z-index:4;margin-bottom:-44px}
 #drawer.dp-wide #drawerCard.pd-cols>.pd-sec{margin:0;min-width:0}
 #drawer.dp-wide #drawerCard.pd-cols>.pd-head{max-width:760px}
+/* home-a-v1: 홈 순위표 = FM 모양 (순위 변화 화살표 · 득/실 · 최근 전적 막대) */
+#view-now .ltable.fmt .mv{flex:none;width:14px;text-align:center;font-style:normal;font-size:10px;color:var(--muted,#8a8a8a);opacity:.7}
+#view-now .ltable.fmt .mv.u{color:#4ee08a;opacity:1}#view-now .ltable.fmt .mv.d{color:#ff6b6b;opacity:1}
+#view-now .ltable.fmt tr.mine .tn{color:var(--club-acc,var(--acc));font-weight:800}
+#view-now .ltable.fmt .fbs{display:flex;gap:3px;height:22px;align-items:center;justify-content:center;background:rgba(127,127,127,.12);border-radius:4px;padding:0 6px;width:max-content;margin:0 auto}
+#view-now .ltable.fmt .fbs b.fb{width:8px!important;height:11px!important;border-radius:3px!important;font-size:0!important;line-height:0!important;color:transparent!important;display:block}
+#view-now .ltable.fmt .fbs b.fb.W{background:#4ee08a!important;align-self:flex-start;margin-top:2px}
+#view-now .ltable.fmt .fbs b.fb.L{background:#ff5c6c!important;align-self:flex-end;margin-bottom:2px}
+#view-now .ltable.fmt .fbs b.fb.D{background:#9a9a9a!important;height:7px!important}
+#view-now .ltable.fmt .fbs b.fb.none{background:rgba(127,127,127,.25)!important;height:3px!important}
+#view-now .ltable.fmt .fbs b.fb::after{display:none!important}
+#view-now .ltable.fmt th.formcol,#view-now .ltable.fmt td.formcol{text-align:center}
+@container ltab (max-width:720px){#view-now .ltable.fmt .formcol{display:table-cell}}
+@container ltab (max-width:540px){#view-now .ltable.fmt .formcol{display:none}}
+@container ltab (max-width:470px){#view-now .ltable.fmt .gfa{display:none}}
+@container ltab (max-width:720px){#view-now .ltable.fmt :is(td,th){padding-left:4px!important;padding-right:4px!important}#view-now .ltable.fmt .fbs{padding:0 4px;gap:2px}#view-now .ltable.fmt th.formcol{white-space:nowrap}}
