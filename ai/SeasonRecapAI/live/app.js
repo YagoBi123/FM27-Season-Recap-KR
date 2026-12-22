@@ -13687,7 +13687,7 @@
       if (!b || !b.rows || !b.rows.length) return;
       var v0 = b.rows[0], v9 = b.rows[Math.min(9, b.rows.length - 1)], same = b.rows.length >= 5 && (v0.value != null ? v0.value === v9.value : v0.text === v9.text);
       if (same || /^(경기|출전|출장)( 수)?$|팀 ?득점|팀 ?실점|^appearances$|team goals/i.test(String(b.title || '').trim())) return;
-      add({ id: 'lg' + i, metric: b.title, kick: (prior?'지난 시즌':d.division || '리그') + ' 전체', title: esc(b.title) + ' TOP ' + Math.min(10, b.rows.length), sub: prior?'리그 기록':d.season || '', rows: b.rows.slice(0, 10).map(function (r) { return { pic: r.logo != null ? clubLogo(r.logo) : '<i class="logo"></i>', name: cleanName(r.name), small: r.team, val: esc(r.text != null ? r.text : String(r.value)), mine: r.mine, pid: r.mine ? r.name : null }; }) });
+      add({ id: 'lg' + i, metric: b.title, kick: (prior?'지난 시즌':d.division || '리그') + ' 전체', title: esc(b.title) + ' TOP ' + Math.min(10, b.rows.length), sub: prior?'리그 기록':d.season || '', rows: b.rows.slice(0, 10).map(function (r) { return { pic: r.logo != null ? clubLogo(r.logo) : '<i class="logo"></i>', name: cleanName(r.name), small: r.team, val: esc(r.text != null ? r.text : String(r.value)), mine: r.mine, pid: r.mine ? r.name : null, fid: Number.isSafeInteger(r.id) && r.id > 0 ? r.id : null }; }) });
     });
     ((d.stats && d.stats.teams) || []).forEach(function (b, i) {
       var rows = b.rows.filter(function (r) { return r.text != null || r.value != null; }).slice().sort(function (x, y) { return (x.pos || 99) - (y.pos || 99) || (y.value || 0) - (x.value || 0); });
@@ -29434,6 +29434,8 @@
     return '<div id="' + id + '" class="mod-wait ' + (cls || '') + '"></div>';
   }
   var modPieceSeq = 0;
+  // pface-v1: other clubs' player faces from the graphics pack, for slots marked data-ofid (see mod-pface.js). Debounced; the module is 3 KB and loads on first use.
+  var pfaceT = 0; function pface() { if (pfaceT || matchOnNow()) return; pfaceT = setTimeout(function () { pfaceT = 0; loadMod('pface', function () { var m = window.YG.mods.pface; if (m) m.scan(); }); }, 150); }
   var BUILD_TAG = String(Date.now());
   // r2 A: no file below QHD. CSS also guards resize back and fractional display scaling.
   try {
@@ -29564,7 +29566,7 @@
   };
   window.YG.thQuick = function (a) { if (!isOverlay && !isMini) thqOpen(a); }; window.YG.openReport = function (a) { loadMod('feedback', function () { var m = window.YG.mods.feedback; if (m) m.open(a); }); };   // th-quick-v1 / fb-pt-v1: the pixel town menu uses both
   window.YG.tfPost = { items: tfpItems }; window.YG.npWant = function (d) { try { return npWant(d); } catch (e) { return null; } }; window.YG.openPaper = openPaper; window.YG.sameOut = sameOut; window.YG.mcShapeHtml = function (d, m, mh) { try { return mcShapeHtml(d, m, mh); } catch (e) { return ''; } }; window.YG.scFormOf = function (d) { return scFormOf(d, scStore(d)); }; window.YG.matchOn = matchOnNow; window.YG.toast = toast; window.YG.api = api; window.YG.hostMessage = hostMessage; window.YG.loadMod = loadMod;
-  window.YG.cardsAll = cardsAll; window.YG.CARD_T = CARD_T; window.YG.lgAll = lgAll; window.YG.faceHtml = faceHtml;   // 재미 묶음 (mod-fun.js)
+  window.YG.cardsAll = cardsAll; window.YG.CARD_T = CARD_T; window.YG.lgAll = lgAll; window.YG.faceHtml = faceHtml; window.YG.pface = pface;   // 재미 묶음 (mod-fun.js)
   window.YG.data = function () { return state.data; }; window.YG.aiFor = function (d, k) { try { return aiFor(d || state.data, k); } catch (e) { return null; } }; window.YG.aiScoreOk = aiScoreOk; window.YG.sbxCode = sbxCode;   // ai-match-v1, ko-name-v1 window.YG.insFacts = function (d) { try { return insightFacts(d || state.data || {}).filter(function (f) { return f[2] !== 'isim'; }).slice(0, 7); } catch (e) { return []; } };   // ins-bar-v1 (mod-rooms 알림 줄) // v5.22: the AI 설정 window lists the squad for player notes
   window.YG.xiLayout = xiLayout; window.YG.formLabel = formLabel; window.YG.mcBitSlot = mcBitSlot; window.YG.mcPairsKnown = mcPairsKnown; // v5.21: one pitch placement for the newspaper too (mod-paper.js)
   window.YG.rateGrade = rateGrade; window.YG.seasonGrade = seasonGrade; window.YG.seasonGrowth = function (d, p) { try { return seasonGrowth(d, p); } catch (e) { return null; } };   // recappost-v1 (mod-recappost.js)
