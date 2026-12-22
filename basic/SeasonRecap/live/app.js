@@ -1870,14 +1870,14 @@
     var wh = window.innerWidth + 'x' + window.innerHeight; if (state.nowWH && state.nowWH !== wh) v._yagobiHtml = '';   // clk-only-v1 (Fable R-1): a new window size draws 홈 fresh, so the folds follow it
     if (d.club && !state.noClub && !matchOnNow() && potmWorth(d)) { html = modPiece('potm', 'home', [d]) + html; var pmL = modPiece('potm', 'lead', [d]), pmAt = mdayHtml ? html.indexOf(mdayHtml) : -1; html = pmAt >= 0 ? html.slice(0, pmAt + mdayHtml.length) + pmL + html.slice(pmAt + mdayHtml.length) : html + pmL; }
     setView(v, html); try { homeKsPlace(v, d); } catch (e) { }
-    // home-a-v1c (jacob 12-22 KST): 홈에서만 카드 자리를 옮김 — 시즌 흐름 → 다음 5경기 아래, 가판대 → 윗줄 가운데, TOP 3 → 베스트 11 위, 이달의 선수·이정표·감독 노트 → 가운데 칸
+    // home-a-v1c (jacob 12-22 KST): 홈에서만 카드 자리를 옮김 — 시즌 흐름 → 다음 5경기 아래, 가판대 → 윗줄 가운데, TOP 3 → 베스트 11 위, 이정표 → 가운데 칸, 감독 노트·이달의 선수 → 순위표 아래
     var haPlace = function () { try {
       if (!v.querySelector(':scope > .ha642') || innerWidth < 1500) return;
       var T = v.querySelector(':scope > .card.today'), C = v.querySelector(':scope > .cols.now3'), fx = v.querySelector('.ha-fx .ha-body'), ks = v.querySelector('.ha-ks'); if (!T || !C) return;
       var wx = T.querySelector(':scope > .td-wxf'); if (fx && wx) { var o = fx.querySelector('.td-wxf'); if (o) o.remove(); fx.appendChild(wx); }
       var X = C.querySelector('.nx-card'), t3 = T.querySelector(':scope > .td-top3'); if (X) X.classList.add('ha-xi'); if (X && t3) { t3.classList.add('ha-top3'); X.parentNode.insertBefore(t3, X); }
       var kc = C.querySelector('.ks-card'); if (ks && kc && kc.offsetHeight) ks.appendChild(kc);
-      [].forEach.call(C.querySelectorAll('.card.motm, .card.miles-card, .card.notes'), function (c) { if (c.offsetHeight) T.appendChild(c); });
+      var L = C.querySelector(':scope > .stack'); [].forEach.call(C.querySelectorAll('.card.miles-card'), function (c) { if (c.offsetHeight) T.appendChild(c); }); if (L) [].forEach.call(C.querySelectorAll('.card.notes, .card.motm'), function (c) { if (c.offsetHeight && c.parentNode !== L) L.appendChild(c); });
     } catch (e) { } };
     haPlace(); setTimeout(haPlace, 700);   // home-a-v1b (jacob 12-22 KST: 시즌 흐름을 다음 5경기 밑 빈 곳으로)
     if (otherGames) {

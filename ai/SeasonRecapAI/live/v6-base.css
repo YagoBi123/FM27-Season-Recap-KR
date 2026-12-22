@@ -1682,3 +1682,12 @@ body.v6 #view-club .sh-now b{font-size:22px;font-weight:900}
 #view-now .ha642 .ha-fx .td-wx .sf-sw button.on,#view-now .ha642 .ha-fx .td-wx[data-sfv=wx] .sf-sw [data-sfset=wx]{color:#fff}
 html[data-theme=light] #view-now .ha-top3 .t3-ttl,html[data-theme=light] #view-now .ha-top3 .t3-tt,html[data-theme=light] #view-now .ha-top3 .t3-sw button{color:#f4f5f8}
 #view-now .ha642 .ha-todo h5{overflow:hidden}#view-now .ha642 .ha-todo h5>span{min-width:0;flex-wrap:wrap;justify-content:flex-end;max-height:1.9em;overflow:hidden}@media (max-width:2100px){#view-now .ha642 .ha-todo h5 button{font-size:.78em;padding:0 .4em!important}}
+#view-now .ha642 .ha-todo h5 button{font-size:.78em;padding:0 .4em!important}
+@media (min-width:1500px){
+#view-now:has(>.ha642) .td-goal .tg-main>p{white-space:normal;overflow:visible}
+#view-now:has(>.ha642) .td-goal .tg-main>p>span{white-space:normal}
+#view-now:has(>.ha642) .td-goal .tg-ow{flex-wrap:wrap}
+#view-now:has(>.ha642) .td-goal .tg-riv{flex:1 1 100%}
+}
+#view-now .ha642 .ha-ks .ks-b{grid-template-rows:minmax(0,1fr) auto}
+#view-now .ha642 .ha-ks .ks-cv{max-height:none;height:100%}
