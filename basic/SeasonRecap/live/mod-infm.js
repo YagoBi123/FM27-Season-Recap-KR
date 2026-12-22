@@ -1103,6 +1103,137 @@
     }
     return out;
   }
+  // board-deep-v1 (jacob 12-22 17:40 KST '정보시안들 다 좋다 · 다 하고 더 만들어바', more-info/NEW-INFO.md ㉓~㊱): each card
+  // speaks only when its figure exists and says something. The season part (filed matches, results) is worked out once a match.
+  // ㊲ 상대 모양 waits: what FM's numbers in stats.hub.faced mean is not confirmed yet.
+  var DEEP = { id:'', s:null };
+  function boardSeason(d, m, mh) {
+    var id = matchKey(m); if (DEEP.id === id && DEEP.s) return DEEP.s;
+    var s = { first:null, clean:null, best:null, venue:null, games:null }, today = String(m.date || '').slice(0,10);
+    var R = (d.recent || []).filter(function (r) { return r && r.res && r.date && String(r.date).slice(0,10) < today && !/친선|friendly/i.test(String(r.comp || '')); })
+      .sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
+    var filed = {};
+    try {
+      var F = [[0,0,0],[0,0,0]];
+      (Y.mcThisSeason ? Y.mcThisSeason(d) : []).forEach(function (r) {
+        var h = r.mineHome != null ? !!r.mineHome : cn(r.home) === cn(d.club), us = +(h ? r.hs : r.as), th = +(h ? r.as : r.hs);
+        var G = (r.ev || []).filter(function (e) { return e && e.k === 'goal' && Number.isFinite(+e.t); }).sort(function (a, b) { return a.t - b.t; });
+        if (String(r.date).slice(0,10) >= today || G.length !== us + th) return;   // a goal without its minute: not counted
+        filed[String(r.date).slice(0,10)] = G.filter(function (e) { return !!e.home !== h; }).map(function (e) { return Math.min(90, Math.max(1, +e.t)); });
+        if (G.length) F[!!G[0].home === h ? 0 : 1][us > th ? 0 : us === th ? 1 : 2]++;
+      });
+      s.first = F;
+    } catch (_) { }
+    // minutes without conceding, newest match backwards; a conceded goal whose minute is unknown ends the count as unknown
+    var run = 0, n = 0, best = 0, sure = true, open = true;
+    R.forEach(function (r) {
+      var ga = +r.ga, L = filed[String(r.date).slice(0,10)];
+      if (ga === 0) { run += 90; if (open) n++; return; }
+      if (!L || L.length !== ga) { if (open) { open = false; s.clean = null; } sure = false; run = 0; return; }
+      run += 90 - L[L.length - 1];
+      if (open) { open = false; s.clean = { min:run, n:n }; }
+      best = Math.max(best, run); run = L[0];
+      for (var i = 1; i < L.length; i++) best = Math.max(best, L[i] - L[i - 1]);
+    });
+    if (sure && R.length) s.best = Math.max(best, run);
+    var V = [[0,0,0],[0,0,0]], streak = 0, going = true;
+    R.forEach(function (r) {
+      if (r.home == null) return;
+      V[!!r.home === mh ? 0 : 1][r.res === 'W' ? 0 : r.res === 'D' ? 1 : 2]++;
+      if (!!r.home === mh && going) { if (r.res === 'L') going = false; else streak++; }
+    });
+    s.venue = { here:V[0], there:V[1], streak:streak };
+    var played = 0, now = false;
+    (d.seasonLines || []).forEach(function (l) { played += +l.played || 0; if (l.season === d.season && l.club === d.club) now = true; });
+    if (!now) played += +(d.status && d.status.played) || 0;
+    s.games = m.league === false ? null : played;
+    DEEP.id = id; DEEP.s = s; return s;
+  }
+  function boardDeepCards(m, d, mh, min, teams) {
+    var out = [], num = function (v) { return Number.isFinite(+v) ? +v : 0; }, sum = function (a) { return a.reduce(function (x, y) { return x + num(y); }, 0); };
+    var us = num(mh ? m.hs : m.as), th = num(mh ? m.as : m.hs), S = boardSeason(d, m, mh), hub = d.stats && d.stats.hub;
+    var st = function (ours, k) { return stVal(m, ours ? mh : !mh, k); };
+    var men = ((mh ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name; });
+    var face = function (p) { return /^\d+$/.test(String(p.id)) ? '/img/face/' + p.id : undefined; };
+    var star = function (key, tag, main, sub, stats, p) { out.push({ k:'star', key:key, tag:tag, top:'', main:boardText(main,60), sub:boardText(sub,60), c1:teams.c1, c2:teams.c2, stats:stats, face:p && face(p) }); };
+    var duo = function (key, tag, a, b, la, lb, p) { out.push({ k:'duo', key:key, tag:tag, a:a, b:b, la:la || '', lb:lb || '', p:p, c1:teams.c1, c2:teams.c2 }); };
+    var wdl = function (a) { return a[0] + '승 ' + a[1] + '무 ' + a[2] + '패'; };
+    var tiles = function (a) { return [{ v:String(a[0]), k:'승', hi:true }, { v:String(a[1]), k:'무' }, { v:String(a[2]), k:'패' }]; };
+
+    // ㉓ the quarter of an hour that just began, when it is one of our two busiest for goals scored or let in
+    var slot = [16,31,46,61,76].findIndex(function (t) { return min >= t && min < t + 4; }) + 1;
+    if (slot > 0 && hub) {
+      var name = ['','16~30','31~45','46~60','61~75','76~90'][slot], pick = null;
+      [['a','잘 먹는 때','실점'],['f','잘 넣는 때','득점']].forEach(function (v) {
+        var t = hub[v[0]] && hub[v[0]].t; if (pick || !t || t.length !== 7) return;
+        var all = sum(t), here = num(t[slot]);
+        if (all >= 15 && here >= 3 && t.slice(0,6).filter(function (x) { return num(x) > here; }).length <= 1) pick = { say:v[1], w:v[2], here:here, all:all };
+      });
+      if (pick) star('zone', '이 시간대', name + '′ ' + pick.say, '최근 ' + pick.w + ' ' + pick.all + '골 중 ' + pick.here + '골',
+        [['f','득점'],['a','실점']].filter(function (v) { return hub[v[0]] && hub[v[0]].t && hub[v[0]].t.length === 7; }).map(function (v) { return { v:String(num(hub[v[0]].t[slot])), k:v[1], hi:v[1] === pick.w }; }));
+    }
+    // ㉔ right after the first goal: how such matches ended this season (filed matches only)
+    if (us + th === 1 && S.first) {
+      var g1 = (m.ev || []).find(function (e) { return e && e.k === 'goal' && Number.isFinite(+e.t); }), mine = us === 1, A = S.first[mine ? 0 : 1], B = S.first[mine ? 1 : 0];
+      if (g1 && min - g1.t <= 8 && sum(A) >= 3) star('first', mine ? '선제골 뒤' : '먼저 먹은 뒤', (mine ? '먼저 넣은 ' : '먼저 먹은 ') + sum(A) + '경기 ' + A[0] + '승',
+        sum(B) ? (mine ? '먼저 먹은 ' : '먼저 넣은 ') + sum(B) + '경기 ' + wdl(B) : '', tiles(A));
+    }
+    // ㉕ minutes without conceding, today included
+    if (th === 0 && S.clean && min >= 10) {
+      var clock = S.clean.min + Math.min(90, min);
+      if (S.clean.n >= 2 || (S.best && clock >= S.best - 10 && clock >= 180)) star('clean', '무실점', '실점 없이 ' + clock + '분째', S.best ? (clock > S.best ? '이번 시즌 최장 기록' : '시즌 최장 ' + S.best + '분') : '',
+        [{ v:String(clock), k:'분', hi:true }].concat(S.best && clock <= S.best ? [{ v:String(S.best - clock), k:'최장까지' }] : []));
+    }
+    // ㉖ the man making the chances
+    if (min >= 30) {
+      var kp = men.filter(function (p) { return num(p.keyPasses) >= 3; }).sort(function (a, b) { return num(b.keyPasses) - num(a.keyPasses); })[0];
+      if (kp) star('maker', '찬스 메이커', ln(kp.name), '', [{ v:String(num(kp.keyPasses)), k:'키패스', hi:true }].concat(num(kp.xa) > 0 ? [{ v:num(kp.xa).toFixed(2), k:'기대 도움' }] : [],
+        num(kp.passes) >= 10 && num(kp.passesOk) <= num(kp.passes) ? [{ v:Math.round(100 * num(kp.passesOk) / num(kp.passes)) + '%', k:'패스' }] : []), kp);
+    }
+    // ㉗ woodwork and blocked shots
+    var wood = st(true,'ShotHitWoodwork'), ux = st(true,'ExpectedGoals'), blk = st(false,'ShotsBlockedDefending'), sot = st(true,'ShotsOnTarget');
+    if (wood != null && (wood >= 2 || (wood >= 1 && min >= 60 && ux != null && ux - us >= 1))) star('luck', '운이 없어요', '골대만 ' + wood + '번', ux != null ? '기대 득점 ' + ux.toFixed(2) + ' · ' + us + '골' : '',
+      [{ v:String(wood), k:'골대', hi:true }].concat(blk != null ? [{ v:String(blk), k:'막힘' }] : [], sot != null ? [{ v:String(sot), k:'유효' }] : []));
+    // ㉘ where the ball is
+    var fu = st(true,'FinalThirdPasses'), ft = st(false,'FinalThirdPasses'), pu = st(true,'ProgressivePasses'), pt = st(false,'ProgressivePasses');
+    if (min >= 25 && fu != null && ft != null && fu + ft >= 20) {
+      var tilt = Math.round(100 * fu / (fu + ft));
+      if (tilt >= 65 || tilt <= 35) duo('tilt', '상대 진영 패스', tilt + '%', (100 - tilt) + '%', pu ? '전진 패스 ' + pu : '', pt ? '전진 패스 ' + pt : '', tilt);
+    }
+    // ㉙ how this side scores
+    if (min <= 10 && hub && hub.f && hub.f.z && hub.f.z.length === 13) {
+      var z = hub.f.z, all = sum(z), box = num(z[0]) + num(z[1]), ah = (hub.f.ah || []).slice().sort(function (a, b) { return b.v - a.v; })[0], at = sum((hub.f.ah || []).map(function (x) { return x.v; }));
+      if (all >= 15 && box * 2 >= all) star('formula', '골 공식', '골문 앞에서 ' + Math.round(100 * box / all) + '%', ah && at ? '도움 1위 ' + ah.k + ' ' + Math.round(100 * ah.v / at) + '%' : '',
+        [{ v:String(all), k:'골', hi:true }].concat(ah && at ? [{ v:String(ah.v), k:boardText(ah.k,8) }] : []));
+    }
+    // ㉚ a round number of league matches in charge
+    if (min <= 10 && S.games != null && S.games > 0 && (S.games + 1) % 50 === 0) star('career', '통산 기록', '감독 통산 리그 ' + (S.games + 1) + '번째 경기', '');
+    // ㉛ this ground
+    if (min <= 10 && S.venue && sum(S.venue.here) >= 4) {
+      var h = S.venue.here, o = S.venue.there, ppg = function (a) { return sum(a) ? (3 * a[0] + a[1]) / sum(a) : 0; }, word = mh ? '홈' : '원정';
+      if (S.venue.streak >= 4 || (sum(o) >= 4 && Math.abs(ppg(h) - ppg(o)) >= 0.7)) star('venue', word + ' 성적', S.venue.streak >= 4 ? word + ' ' + S.venue.streak + '경기 무패' : word + ' ' + wdl(h),
+        sum(o) ? (mh ? '원정 ' : '홈 ') + wdl(o) : '', tiles(h));
+    }
+    // ㉜ crosses
+    var cu = st(true,'CrossAttempts'), co = st(true,'CrossesCompleted'), tu = st(false,'CrossAttempts'), to = st(false,'CrossesCompleted');
+    if (min >= 40 && cu != null && co != null && cu >= 10 && co <= cu && (co / cu <= .2 || co / cu >= .4)) star('cross', '크로스', '크로스 ' + cu + '개 중 ' + co + '개', co / cu <= .2 ? '잘 안 맞고 있어요' : '잘 통하고 있어요',
+      [{ v:Math.round(100 * co / cu) + '%', k:'우리', hi:true }].concat(tu > 0 && to != null && to <= tu ? [{ v:Math.round(100 * to / tu) + '%', k:'상대' }] : []));
+    // ㉝ shooting only from far
+    var far = st(true,'LongShots'), sh = st(true,'TotalShots');
+    if (min >= 35 && far != null && sh != null && sh >= 5 && far <= sh && far * 2 > sh) star('far', '중거리 슛', '슈팅 ' + sh + '개 중 ' + far + '개가 밖', '박스 안까지 못 들어가고 있어요', [{ v:String(far), k:'박스 밖', hi:true }, { v:String(sh - far), k:'박스 안' }]);
+    // ㉞ distance covered (metres or kilometres, whichever FM hands over)
+    var km = function (v) { v = v == null ? null : v > 1000 ? v / 1000 : v; return v >= 20 && v <= 200 ? v : null; }, du = km(st(true,'DistanceRan')), dt = km(st(false,'DistanceRan'));
+    if (((min >= 46 && min <= 50) || min >= 75) && du && dt && Math.abs(du - dt) >= 3) duo('run', '뛴 거리 km', du.toFixed(1), dt.toFixed(1), '', '', Math.round(100 * du / (du + dt)));
+    // ㉟ who loses it most
+    if (min >= 50) {
+      var tot = sum(men.map(function (p) { return p.lost; })), lo = men.slice().sort(function (a, b) { return num(b.lost) - num(a.lost); })[0];
+      if (lo && num(lo.lost) >= 8 && num(lo.lost) * 4 >= tot) star('lost', '공 잃음', ln(lo.name) + ' ' + num(lo.lost) + '번', '팀 전체 ' + tot + '번 중', [{ v:Math.round(100 * num(lo.lost) / tot) + '%', k:'팀에서', hi:true }], lo);
+    }
+    // ㊱ fouls and bookings
+    var ou = st(true,'FoulsMade'), ot = st(false,'FoulsMade'), yu = st(true,'YellowCards'), yt = st(false,'YellowCards');
+    if (min >= 30 && ou != null && ot != null && Math.max(ou, ot) >= 8) duo('rough', '파울', String(ou), String(ot), yu ? '경고 ' + yu : '', yt ? '경고 ' + yt : '', Math.round(100 * ou / (ou + ot)));
+    return out;
+  }
   function boardFmTurn(cards, min, m, mh) {
     var by = {}; cards.forEach(function (c) { var k = c.key || c.k; if (!by[k]) by[k] = c; });
     if (by.half1) return [by.half1, by.stat].filter(Boolean);
@@ -1125,11 +1256,14 @@
     if (by.flow || by.half) delete by.race;
     var near = by.other && (by.other.rows || []).some(function (r) { return r.on; });
     var core, extra;
-    if (min <= 10) { core = ['kick','h2h','stake','stat']; extra = ['rank']; }
-    else if (min < 46) { core = ['stat', by.flow ? 'flow' : 'race','rank']; extra = ['threat','pass','def','tired', by.card && by.card.major ? 'card' : '', near ? 'other' : '', 'star','setp']; }
-    else if (min < 80) { core = ['stat', by.flow ? 'flow' : by.half ? 'half' : 'race','rank','tired']; extra = [by.flow ? 'half' : '','star','fin','subfx','threat','pass','def','setp', by.card ? 'card' : '']; }
-    else { core = ['late','rank','tired','stat']; extra = ['next','subfx','stake','fin']; }
+    if (min <= 10) { core = ['kick','h2h','stat']; extra = ['stake','venue','formula','career','rank']; }
+    else if (min < 46) { core = ['stat', by.flow ? 'flow' : 'race','rank']; extra = ['threat','pass','def','tired', by.card && by.card.major ? 'card' : '', near ? 'other' : '', 'star','setp','maker','tilt','far','cross','rough','luck']; }
+    else if (min < 80) { core = ['stat', by.flow ? 'flow' : by.half ? 'half' : 'race','rank','tired']; extra = [by.flow ? 'half' : '','star','fin','subfx','maker','luck','run','lost','tilt','far','cross','rough','threat','pass','def','setp', by.card ? 'card' : '']; }
+    else { core = ['late','rank','tired','stat']; extra = ['next','subfx','luck','run','stake','fin']; }
     var out = core.map(function (k) { return by[k]; }).filter(Boolean);
+    // something that just happened goes ahead of the turn-taking cards
+    var fresh = min >= 11 && ['first','zone','clean'].find(function (k) { return by[k]; });
+    if (fresh) { out = out.slice(0,4); out.push(by[fresh]); }
     extra = extra.filter(function (k) { return k && by[k]; });
     for (var i = 0, at = Math.floor(min / 3); i < extra.length && out.length < 5; i++) out.push(by[extra[(at + i) % extra.length]]);
     return out.length ? out : cards;
@@ -1141,7 +1275,8 @@
       FMD.src = deck; FMD.min = min; FMD.deck = null;
       try {
         var mh = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d.club), teams = BT, cards = deck.cards.slice();
-        boardWebCards(m, deck).concat(boardNewCards(m, d, mh, min, teams)).forEach(function (c) {
+        var deep = []; try { deep = boardDeepCards(m, d, mh, min, teams); } catch (_) { }
+        boardWebCards(m, deck).concat(boardNewCards(m, d, mh, min, teams), deep).forEach(function (c) {
           var fm = fmCard(d, c, teams); if (fm && !pnWinProb(String(fm.top || '') + fm.main + (fm.sub || ''))) cards.push(fm);
         });
         // 선수 상태 reads the bench from the subs card's rows
