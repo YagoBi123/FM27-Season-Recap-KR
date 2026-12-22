@@ -600,7 +600,7 @@
     n=0; while (l[n] && wdl(l[n])!=='L') n++;
     if (n>2) return n+'경기 무패';
     n=0; while (l[n] && wdl(l[n])!=='W') n++;
-    return n>2?n+'경기 무승':'최근 5경기 '+tally(l.slice(0,5));
+    return n>2?n+'경기 무승':l.length>5?'최근 5경기 '+tally(l.slice(0,5)):'';
   }
   function trend(d,all) {
     const seasons=[...new Set(all.map(m=>m.season).filter(Boolean))].sort().reverse();

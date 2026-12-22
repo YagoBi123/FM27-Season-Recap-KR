@@ -242,11 +242,8 @@
   body.v6 #view-club :is(.ch6-press.empty, p.empty, .pc-opts button, .pc-done .pc-ans, .sh-row b) { font-size: var(--xl-body); }
   body.v6 :is(#view-club, #view-fans, #view-cards, #view-deck, #view-bingo) h3 { font-size: var(--xl-body) !important; min-height: 30px; }
   body.v6 #view-club .ch6-press.empty b { font-size: var(--xl-title); }
-  body.v6 #view-club :is(.pc-ai summary, .pc-opts button > span, .ch6-nums .sh-tile > span, .sh-row small, .ch6-shl small) { font-size: var(--xl-sub); }
+  body.v6 #view-club :is(.pc-ai summary, .pc-opts button > span, .sh-row small, .ch6-shl small) { font-size: var(--xl-sub); }
   body.v6 :is(#view-club, #view-fans, #view-cards, #view-deck, #view-bingo) h3 small { font-size: var(--xl-sub) !important; }
-  body.v6 #view-club.on:has(> .card .ch6-nums) { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
-  body.v6 #view-club .sh-grid.ch6-nums { grid-template-columns: repeat(auto-fill, minmax(102px, 1fr)); gap: 9px; }
-  body.v6 #view-club .ch6-nums .sh-tile { padding-block: 12px; }
   body.v6 #view-club :is(.sh-row > span, .ch6-shl button),
   body.v6 #view-fans :is(.cd-tabs button, .ch6-src b, .fv-opt b, .sns-me > span) { font-size: var(--xl-note); }
   body.v6 #view-fans .ch6-fan { gap: 16px; }

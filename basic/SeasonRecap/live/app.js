@@ -3208,13 +3208,15 @@
   function jerseyBack(id, name) {
     var d = state.data || {}, nm = cleanName(name || ''), k = (id != null ? id : '') + '|' + nm + '|' + (d.color || ''); if (JB[k]) return JB[k];
     var p = null; (d.squad || []).some(function (x) { if (x && ((id != null && x.id === id) || (nm && cleanName(x.name || '') === nm))) { p = x; return true; } return false; });
-    var col = p && /^#[0-9a-f]{6}$/i.test(d.color || '') ? d.color : '#5b6475', h = col.slice(1), lum = (parseInt(h.slice(0, 2), 16) * 299 + parseInt(h.slice(2, 4), 16) * 587 + parseInt(h.slice(4, 6), 16) * 114) / 1000, ink = lum > 150 ? '#141821' : '#fff';
-    var no = p && p.number != null && p.number !== '' ? String(p.number).slice(0, 2) : '', sur = String(lastName(nm) || '').toUpperCase().slice(0, 10), fs = sur.length > 7 ? 3.6 : 4.4;
-    var svg = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M13 6.5 7 9.5 3.5 17l5 2.6 2.4-3.6V37h18.2V16l2.4 3.6 5-2.6L32.9 9.5 27 6.5c-1.4 2-4 3.1-7 3.1s-5.6-1.1-7-3.1z" fill="' + col + '" stroke="rgba(0,0,0,.35)" stroke-width=".7"/>'
+    return (JB[k] = shirtSvg(lastName(nm), p && p.number != null ? p.number : '', p && /^#[0-9a-f]{6}$/i.test(d.color || '') ? d.color : '#5b6475'));
+  }
+  function shirtSvg(name, num, col, whole) {   // whole = the long surname shrinks to fit instead of being cut (shirt-wall-v1)
+    var h = col.slice(1), lum = (parseInt(h.slice(0, 2), 16) * 299 + parseInt(h.slice(2, 4), 16) * 587 + parseInt(h.slice(4, 6), 16) * 114) / 1000, ink = lum > 150 ? '#141821' : '#fff';
+    var no = String(num).slice(0, 2), sur = String(name || '').toUpperCase().slice(0, whole ? 18 : 10), two = whole && sur.length > 10 && sur.indexOf('-') > 0 ? sur.split('-') : null, fs = two ? 2.9 : whole ? Math.min(4.4, 28 / Math.max(1, sur.length)).toFixed(1) : sur.length > 7 ? 3.6 : 4.4;
+    return '<svg viewBox="' + (whole ? '2.5 5.5 35 32.5' : '0 0 40 40') + '" aria-hidden="true"><path d="M13 6.5 7 9.5 3.5 17l5 2.6 2.4-3.6V37h18.2V16l2.4 3.6 5-2.6L32.9 9.5 27 6.5c-1.4 2-4 3.1-7 3.1s-5.6-1.1-7-3.1z" fill="' + col + '" stroke="rgba(0,0,0,.35)" stroke-width=".7"/>'
       + '<path d="M13 6.5c1.4 2 4 3.1 7 3.1s5.6-1.1 7-3.1" fill="none" stroke="rgba(0,0,0,.3)" stroke-width="1.1"/>'
-      + (sur ? '<text x="20" y="15.6" text-anchor="middle" font-size="' + fs + '" font-weight="800" fill="' + ink + '" font-family="Arial,sans-serif" letter-spacing=".2">' + esc(sur) + '</text>' : '')
+      + (sur ? '<text x="20" y="15.6" text-anchor="middle" font-size="' + fs + '" font-weight="800" fill="' + ink + '" font-family="Arial,sans-serif" letter-spacing=".2">' + (two ? '<tspan x="20" dy="-1.8">' + esc(two[0]) + '-</tspan><tspan x="20" dy="3.1">' + esc(two.slice(1).join('-')) + '</tspan>' : esc(sur)) + '</text>' : '')
       + (no ? '<text x="20" y="31" text-anchor="middle" font-size="' + (no.length > 1 ? 13 : 14) + '" font-weight="900" fill="' + ink + '" font-family="Arial,sans-serif">' + esc(no) + '</text>' : '') + '</svg>';
-    return (JB[k] = svg);
   }
   //   shirt; one capture listener catches failures that an inline onerror misses (a card redrawn while its picture was loading)
   var FACE_BAD = {};
@@ -15184,10 +15186,9 @@
     var wears = {}; (d.squad || []).forEach(function (p) { if (p.number) wears[cleanName(p.name)] = p.number; });
     var cursed = nums.slice().sort(function (a, b) { return C[b].length - C[a].length; })[0], selN = state.chNum && C[state.chNum] ? state.chNum : (C[10] ? 10 : C[9] ? 9 : nums[0]);
     var RN = retNums(d);
-    var tiles = nums.map(function (n) {
+    var tiles = v6On() ? '' : nums.map(function (n) {
       var hs = C[n], cur = hs[hs.length - 1], legend = hs.length > 1 ? hs.slice().sort(function (a, b) { return shGoals(b) - shGoals(a) || shApps(b) - shApps(a); })[0] : null;
       var worn = wears[cur.n] === n;
-      if (v6On()) { var cz = n === cursed && C[n].length >= 3; return '<button type="button" class="sh-tile' + (n === selN ? ' on' : '') + (worn ? '' : ' vacant') + (hs.length > 1 ? ' ch6-st' : '') + (cz ? ' cursed' : '') + '" data-chnum="' + n + '" title="' + esc(hs.map(function (h) { return h.n; }).join(' → ') + (cz ? ' · 주인이 가장 자주 바뀐 번호 (' + C[n].length + '명)' : '') + (RN[String(n)] ? ' · ' + RN[String(n)] + '의 영구결번 (야고비 기록)' : '')) + '"><b>' + n + (RN[String(n)] ? ' 🔒' : '') + '</b><span>' + (worn ? esc(lastName(cur.n)) : '주인 없음') + '</span>' + (worn ? '<small class="sh-st">' + esc([cur.pos || '', shApps(cur) + '경기 ' + shGoals(cur) + '골'].filter(Boolean).join(' · ')) + '</small>' : '') + (hs.length > 1 ? '<small>주인 ' + hs.length + '명</small>' : '') + '</button>'; }   // club6-v1: number strip, colour only where the number has a story
       return '<button type="button" class="sh-tile' + (n === selN ? ' on' : '') + (worn ? '' : ' vacant') + (n === cursed && C[n].length >= 3 ? ' cursed' : '') + '" data-chnum="' + n + '"' + (RN[String(n)] ? ' style="border-color:var(--uic3_17_1, #e9c46a)" title="' + esc(RN[String(n)]) + '의 영구결번 · 야고비 기록 (FM에서 이 번호를 비워 두면 지켜져요)"' : '') + '><b>' + n + (RN[String(n)] ? ' 🔒' : '') + '</b>' + faceHtml(cur.id, cur.n, 'face') + '<span>' + (worn ? esc(lastName(cur.n)) : '주인 없음') + '</span><small>' + (worn ? (hs.length > 1 ? '주인 ' + hs.length + '명' : '첫 주인') : '마지막 ' + esc(lastName(cur.n))) + (legend && (legend !== cur || !worn) && worn ? ' · 전설 ' + esc(lastName(legend.n)) : '') + '</small></button>';
     }).join('');
     var hs = C[selN], top = hs.slice().sort(function (a, b) { return shGoals(b) - shGoals(a) || shApps(b) - shApps(a); })[0];
@@ -15198,10 +15199,18 @@
     // num-r9 (jacob 12-22 시안 R9): this season's numbers of the player who wears the chosen number, above its history.
     var shP = (d.squad || []).filter(function (p) { return +p.number === +selN; })[0], shNow = '';
     if (shP && shP.apps > 0) shNow = '<div class="sh-now">' + [['이번 시즌', shP.apps + '경기'], ['골 · 도움', (shP.goals || 0) + ' · ' + (shP.assists || 0)], ['평점', shP.rating > 0 && shP.rating <= 10 ? (+shP.rating).toFixed(2) : '–']].map(function (c) { return '<div><small>' + c[0] + '</small><b>' + esc(c[1]) + '</b></div>'; }).join('') + '</div>';
+    // shirt-wall-v1 (jacob 12-22 20:41 KST 'ㄱㄱ 더 다듬어' on the shirt mockup): every number is a shirt on the wall; the chosen one hangs big beside its history.
     if (v6On()) { var cp = selN + '번의 역사 (' + (d.club || '') + ')\n' + hs.map(function (h) { return '- ' + h.n + ' · ' + Object.keys(h.seas || {}).sort().join(', ') + ' · ' + shApps(h) + '경기 ' + shGoals(h) + '골'; }).join('\n');
-      return '<div class="card"><h3>🔢 등번호 계보<small>야고비가 지켜본 시즌부터 · 색 있는 번호 = 주인이 바뀐 번호 · 누르면 역사</small></h3><div class="sh-grid ch6-nums">' + tiles + '</div></div>'
-        + '<div class="card"><h3>' + selN + '번의 역사' + (NUM_LORE[selN] ? '<small>' + NUM_LORE[selN] + '</small>' : '') + '</h3>' + (C[selN].length >= 3 && selN === cursed ? '<p class="sh-curse">👻 저주받은 번호? 이 번호를 거쳐 간 선수만 ' + C[selN].length + '명이에요.</p>' : '') + shNow + '<div class="sh-tl">' + tl + '</div>'
-        + '<div class="ch6-shl"><button type="button" data-v6tab="trophy">🏛️ 레전드 · 명예의 전당<small>기록실 ›</small></button><button type="button" data-ch6copy="' + esc(cp) + '">📋 이 번호 역사 복사<small>커뮤니티 글</small></button></div></div>'; }
+      var now = hs[hs.length - 1], own = wears[now.n] === selN, since = Object.keys(now.seas || {}).sort()[0], col = /^#[0-9a-f]{6}$/i.test(d.color || '') ? d.color : '#5b6475', gone = '#4a4f58';
+      var wall = nums.map(function (n) {
+        var L = C[n], c = L[L.length - 1], w = wears[c.n] === n, cz = n === cursed && L.length >= 3, rn = RN[String(n)];
+        return '<button type="button" class="shw-t' + (n === selN ? ' on' : '') + (w ? '' : ' off') + '" data-chnum="' + n + '" title="' + esc(n + '번 · ' + L.map(function (h) { return h.n; }).join(' → ') + (cz ? ' · 주인이 가장 자주 바뀐 번호' : '') + (rn ? ' · ' + rn + '의 영구결번 (야고비 기록)' : '')) + '">'
+          + shirtSvg(w ? lastName(c.n) : '', n, w ? col : gone, 1) + (rn || cz ? '<i>' + (rn ? '🔒' : '👻') + '</i>' : '') + '<span>' + (w ? shApps(c) + '경기' + (shGoals(c) ? ' · ' + shGoals(c) + '골' : '') : '주인 없음') + '</span>' + (L.length > 1 ? '<small>주인 ' + L.length + '명째</small>' : '') + '</button>';
+      }).join('');
+      return '<div class="shw-w"><div class="card shw"><h3>👕 라커룸 벽<small>유니폼을 누르면 그 번호의 역사 · 야고비가 지켜본 시즌부터</small></h3><div class="shw-g">' + wall + '</div></div>'
+        + '<div class="shw-s"><section class="shw-h">' + (NUM_LORE[selN] ? '<em>' + esc(NUM_LORE[selN]) + '</em>' : '') + shirtSvg(own ? lastName(now.n) : '', selN, own ? col : gone, 1) + '<b' + (own ? ' data-pid="' + esc(now.n) + '"' : '') + '>' + (own ? esc(cleanName(now.n)) : '지금은 주인이 없어요') + '</b><span>' + (own ? (since ? esc(since) + '부터 · ' : '') + '지금 주인' : '마지막 주인 ' + esc(cleanName(now.n))) + '</span></section>' + shNow
+        + '<div class="card"><h3>' + selN + '번을 거쳐 간 선수<small>' + hs.length + '명</small></h3>' + (C[selN].length >= 3 && selN === cursed ? '<p class="sh-curse">👻 저주받은 번호? 이 번호를 거쳐 간 선수만 ' + C[selN].length + '명이에요.</p>' : '') + '<div class="sh-tl">' + tl + '</div>'
+        + '<div class="ch6-shl"><button type="button" data-chnum="' + selN + '" data-chjump>📜 시즌마다 누가 달았나<small>기록실 ›</small></button><button type="button" data-v6tab="trophy">🏛️ 레전드 · 명예의 전당<small>기록실 ›</small></button><button type="button" data-ch6copy="' + esc(cp) + '">📋 이 번호 역사 복사<small>커뮤니티 글</small></button></div></div></div></div>'; }
     return '<div class="card"><h3>👕 등번호 계보<small>Yagobi가 지켜본 시즌부터 기록돼요 · 번호를 누르면 역사가 보여요</small></h3><div class="sh-grid">' + tiles + '</div></div>'
       + '<div class="card"><h3>' + selN + '번의 역사' + (NUM_LORE[selN] ? '<small>' + NUM_LORE[selN] + '</small>' : '') + '</h3>' + (C[selN].length >= 3 && selN === cursed ? '<p class="sh-curse">👻 저주받은 번호? 이 번호를 거쳐 간 선수만 ' + C[selN].length + '명이에요.</p>' : '') + '<div class="sh-tl">' + tl + '</div></div>';
   }
@@ -15211,6 +15220,7 @@
     if ((b = t.closest('[data-chnum]'))) {
       var picked = state.chNum = +b.getAttribute('data-chnum'), source = state.data;
       renderClub(source);   // keep the chosen history and copy action when coming back
+      if (v6On() && !b.hasAttribute('data-chjump')) return;   // shirt-wall-v1: the history is right beside the wall; only the season-by-season button leaves the page
       loadMod('numline', function () { if (state.view === 'club' && state.data && state.data.club === source.club && state.data.career === source.career) window.YG.mods.numline.jump(picked); });
       return;
     }
