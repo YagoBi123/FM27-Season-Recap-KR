@@ -21379,8 +21379,8 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
       out = [hd].concat(st0 && !isOverlay ? [st0] : [], mid, [pl]); } } catch (e) { }
     try { var hH = out[0], hS = null, hP = null, hM = [], hVy = function (x) { try { return /[<>]/.test(x) ? x : coVarySns(d, mcId(m), x); } catch (e) { return x; } };   // fv-co-v3: the rows and the plan are worded fresh too (icons are picked from the original words)   // qa522f-v1: headline, stat chips, icon rows, plan box
       out.slice(1).forEach(function (x) { if (!hS && /^xG /.test(x)) hS = x; else if (/^후반 계획: /.test(x)) hP = x.replace(/^후반 계획: /, ''); else hM.push(x); });
-      var hK = function (lab, a, b) { return '<span class="ht-k"><i>' + lab + '</i><b>' + a + '</b>' + (b != null ? '<u>:</u><b>' + b + '</b>' : '') + '</span>'; }, hst = '';
-      if (hS) { var mx = hS.match(/xG ([\d.]+) 대 ([\d.]+)/), ms = hS.match(/슈팅 (\d+) 대 (\d+)/), mp = hS.match(/점유율 (\d+)%/); hst = (mx ? hK('xG', mx[1], mx[2]) : '') + (ms ? hK('슈팅', ms[1], ms[2]) : '') + (mp ? hK('점유', mp[1] + '%') : ''); }
+      var hK = function (lab, a, b) { return '<span class="ht-k"><i>' + lab + '</i> <b>' + a + '</b>' + (b != null ? '<u>:</u><b>' + b + '</b>' : '') + '</span>'; }, hst = '';   /* ht-k-gap-v1 (PC 앱 매치센터 비서 줄 'xG0.55:1.79슈팅5:10점유36%'): real spaces in the text, so a place that shows the chips as plain text still reads */
+      if (hS) { var mx = hS.match(/xG ([\d.]+) 대 ([\d.]+)/), ms = hS.match(/슈팅 (\d+) 대 (\d+)/), mp = hS.match(/점유율 (\d+)%/); hst = [mx ? hK('xG', mx[1], mx[2]) : '', ms ? hK('슈팅', ms[1], ms[2]) : '', mp ? hK('점유', mp[1] + '%') : ''].filter(Boolean).join(' '); }
       var hIc = function (x) { return /경고|파울/.test(x) ? '🟨' : /체력|교체 카드/.test(x) ? '🔋' : /가장 낮아요/.test(x) ? '📉' : /위협적/.test(x) ? '⚠️' : /제일 좋아요/.test(x) ? '⭐' : /일 뒤에|남았어요/.test(x) ? '📅' : /선수단 반응/.test(x) ? '🗣️' : '•'; };
       return { text: '<span class="ht-hd">' + hH + ' </span>' + (hst ? '<span class="ht-st">' + hst + ' </span>' : '')
         + hM.map(function (x) { return '<span class="ht-pt"><em class="ht-ic">' + hIc(x) + '</em><span>' + coachVoice(hVy(x)) + ' </span></span>'; }).join('')
