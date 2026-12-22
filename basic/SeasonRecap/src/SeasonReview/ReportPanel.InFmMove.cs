@@ -692,7 +692,7 @@ namespace SeasonReview {
             if (!_ifAsideChanged) return aside;
             _ifAside = aside;
             if (!aside) { AsideShowAll(); ShiftGoalClocks(); Plugin.L.LogInfo("In-FM (lab): FM tactics/dialog closed, pieces back."); return false; }
-            _dlgAsideAt = dlg ? DateTime.UtcNow : DateTime.MinValue;
+            _dlgAsideAt = dlg ? DateTime.UtcNow : DateTime.MinValue; _goalAsideAt = DateTime.UtcNow;
             _activeResize?.CancelDrag();
             try { ParkQuick(); } catch (Exception e) { QuickFailure(e); }
             string why = tac ? "FM tactics screen" : "FM dialog";
@@ -701,7 +701,7 @@ namespace SeasonReview {
             try {
                 if (_igObject != null) {
                     if (!AsideHide(_igObject)) HideInFmGoal(why);
-                    else if (_igMode != IgMode.None && !dlg) DismissInFmGoal();   // dlg-keep-goal-v1: a short FM dialog only hides it
+                    else if (!dlg) DropUnseenGoal(why);   // dlg-keep-goal-v1, goal-stay-v3: a plate already up is only hidden and finishes when FM is back (PC 22:09:02: tactics opened 1 s after the goal wiped it)
                 }
             } catch (Exception) { }
             try { if (_deskSteps != null || (_infoObject != null && !AsideHide(_infoObject))) HideInFmInfo(why); } catch (Exception) { }
@@ -723,13 +723,17 @@ namespace SeasonReview {
         }
 
         // dlg-keep-goal-v1b (Fable S-1): FM is paused under its dialog, so the GOAL band / scorer card clocks skip the time it stood open (cap 30 s).
-        private DateTime _dlgAsideAt = DateTime.MinValue;
+        private DateTime _dlgAsideAt = DateTime.MinValue, _goalAsideAt = DateTime.MinValue;
         private void ShiftGoalClocks() {
+            // The centre plate skips the time behind any FM screen: 30 s at most for a dialog, 15 s for the tactics screen.
+            if (_goalAsideAt != DateTime.MinValue && _igShownAt != DateTime.MinValue)
+                _igShownAt = _igShownAt.AddSeconds(Math.Clamp((DateTime.UtcNow - _goalAsideAt).TotalSeconds, 0, _dlgAsideAt == DateTime.MinValue ? 15 : 30));
+            _goalAsideAt = DateTime.MinValue;
             if (_dlgAsideAt == DateTime.MinValue) return;
             var gap = DateTime.UtcNow - _dlgAsideAt; _dlgAsideAt = DateTime.MinValue;
             if (gap <= TimeSpan.Zero) return; if (gap > TimeSpan.FromSeconds(30)) gap = TimeSpan.FromSeconds(30);
             static DateTime Sh(DateTime t, TimeSpan g) => t == DateTime.MinValue || t == DateTime.MaxValue ? t : t + g;
-            _igShownAt = Sh(_igShownAt, gap); _scorerShownAt = Sh(_scorerShownAt, gap); _scorerGoalAt = Sh(_scorerGoalAt, gap);
+            _scorerShownAt = Sh(_scorerShownAt, gap); _scorerGoalAt = Sh(_scorerGoalAt, gap);
             _scorerNameAt = Sh(_scorerNameAt, gap); _momentUntil = Sh(_momentUntil, gap);
         }
 

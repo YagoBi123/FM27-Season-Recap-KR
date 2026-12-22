@@ -727,7 +727,7 @@
     if (CAN.alpha[meta.id]) parts.push(pcfg.alpha === 1 ? '연하게' : pcfg.alpha === 3 ? '진하게' : '보통');
     if (meta.id === 'board') parts.push(pcfg.gsq ? '큰 순간만' : pcfg.rot + '초마다');
     else if (meta.id === 'pp') parts.push((pcfg.sort === 'rat' ? '평점순' : '포지션순') + ' · 항목 ' + pcfg.cols.length);
-    else if (meta.id === 'goal') parts.push(CFG.pieces.scorer.on ? '우리 골 2.5초' : pcfg.hold + '초');
+    else if (meta.id === 'goal') parts.push(pcfg.hold >= 10 ? '길게 보이기' : '보통 시간');
     else if (meta.id === 'cap') parts.push(pcfg.where === 'chat' ? '채팅 안' : pcfg.where === 'solo' ? '따로' : CFG.pieces.board.on ? '정보판 아래' : '가운데 위에 자막만');
     else if (meta.id === 'subcard') parts.push(pcfg.theirs ? '양 팀 교체' : '우리 팀만');
     else if (meta.id === 'pktrack') parts.push('킥별 성공 · 실패');
@@ -770,7 +770,7 @@
         }).join('')
         + '</div></div>';
     }
-    if (id === 'goal') return '<div class="ifs-row"><span>단독 표시 시간</span>' + segHtml('pint', 'goal.hold', [[5, '5초'], [7, '7초 (기본)'], [10, '10초']], pcfg.hold) + '</div>';
+    if (id === 'goal') return '<div class="ifs-row"><span>보이는 시간</span>' + segHtml('pint', 'goal.hold', [[7, '보통 (기본)'], [10, '3초 더 길게']], pcfg.hold >= 10 ? 10 : 7) + '</div>';
     if (id === 'scorer') return '<div class="ifs-row"><span>시즌 골 · 도움 칸</span>' + segHtml('pbool', 'scorer.season', [['1', '켜기'], ['0', '끄기']], pcfg.season ? '1' : '0') + '</div>';
     if (id === 'cap') return '<div class="ifs-row"><span>비서 자리</span>' + segHtml('pstr', 'cap.where', [['board', '정보판 아래'], ['chat', '채팅 안'], ['solo', '따로']], pcfg.where) + '</div><small>긴급 안내가 있으면 빨간색으로 먼저 보여줘요.</small>';
     if (id === 'notice') {

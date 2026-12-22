@@ -98,7 +98,7 @@ namespace SeasonReview
             {
                 if (_fjView == null || _fjView.Compact || ScorerFolded ||
                     (((_moveOn || _uiThin) && !_moveBroken) && _mvScorer.IsClosed(_scorerMatchKey))) return false;
-                DismissInFmGoal(); return true;
+                DismissInFmGoal("scorer card takes over"); return true;
             }
             // In a mixed setup the web card is separate; this is still the only
             // owner of the centre. Respect the goal-only user switch.
@@ -107,7 +107,7 @@ namespace SeasonReview
 
         private void SuppressPendingGoalMoment()
         {
-            if (_igMode == IgMode.Band && _scorerHs == _igHs && _scorerAs == _igAs) DismissInFmGoal();
+            if (_igMode == IgMode.Band && _scorerHs == _igHs && _scorerAs == _igAs) DismissInFmGoal("scorer card takes over");
         }
 
         private bool ShowGoalMoment(FjMoment moment, DateTime now)
@@ -143,12 +143,24 @@ namespace SeasonReview
             RestoreOrdinaryBand();
             _igCard.style.opacity = new StyleFloat(1f);
             SetScorerDisplay(_igCard, true);
+            GoalPlateShown();
             return true;
         }
 
         private void ClearGoalMoment()
         {
-            if (_igMode == IgMode.Moment) DismissInFmGoal();
+            if (_igMode == IgMode.Moment) DismissInFmGoal("title over");
+        }
+
+        // FM corrected the scorer or the helper: the special word may be wrong now, the goal is not. The plate goes on as GOAL!.
+        private void PlainGoalMoment()
+        {
+            if (_igMode != IgMode.Moment) return;
+            if (_igBand?.Lab?.Ready != true || !GoalLabStock) { DismissInFmGoal("scorer corrected"); return; }
+            _igMode = IgMode.Band;
+            StartGoalLab(LabKind.Goal, "GOAL!", null);
+            BindGoalLab();
+            RestoreOrdinaryBand();
         }
 
         // Which face the card wears now: the data-lab one (default look, or any special goal) or the worn set's own band.

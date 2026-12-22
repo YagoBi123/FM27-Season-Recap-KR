@@ -1541,7 +1541,7 @@ namespace SeasonReview
 
         private void DismissInFmScorer()
         {
-            if (_momentOnScreen) HideMomentCentre();
+            if (_momentOnScreen && _scorerPreviewMode) HideMomentCentre(); _momentOnScreen = false;   // goal-stay-v3: the centre title ends by its own clock
             _momentUntil = DateTime.MinValue;
             _momentBodyReady = false;
             _scorerMoment = null;
@@ -2379,7 +2379,7 @@ namespace SeasonReview
 
         private void DestroyScorerDocument(string why, bool rebind = false)
         {
-            if (_momentOnScreen) HideMomentCentre();
+            if (_momentOnScreen && _scorerPreviewMode) HideMomentCentre(); _momentOnScreen = false;   // goal-stay-v3: the centre title ends by its own clock
             _momentUntil = DateTime.MinValue;
             _momentBodyReady = false;
             if (!rebind) { _scorerMoment = null; _momentResolved = false; }
