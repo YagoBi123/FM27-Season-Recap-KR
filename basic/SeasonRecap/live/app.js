@@ -1989,7 +1989,9 @@
     }
     return rows;
   }
-  function stripKey(d) { return 'yagobi.hh642.'+JSON.stringify([d.career,d.club]); }
+  // ha-key-v1 (jacob PC 12-23, 레이턴 저장이 옛 홈으로 나옴): the 6.0.42 band's saved '끄기' was read as 'new home off', so a save that once hid the
+  // old thin band lost the whole new home. The new home keeps its own switch; the old key is left alone.
+  function stripKey(d) { return 'yagobi.ha642.'+JSON.stringify([d.career,d.club]); }
   // N3 race. Never count a points tie as a secured place. The table can include points deductions.
   // home-strip2-v1 (jacob 12-22: strip said 62점, 다음 목표 said 61점): one pace value for the whole home.
   // home-last2-v1 (jacob PC 12-22 18:50 KST: '8.14000034332275', no crests, no face, empty sides): crests by the score, our scorers
@@ -2378,7 +2380,7 @@
       return '<div class="ha-top noks">'+heroA+'<div class="ha-ks"></div>'+fxA+'</div>'+stripA;
     })();
     if (haA) return '<section class="h642 ha642"><div class="ha-wrap">'+haA+'</div><div class="b1foot ha-foot"><div>'+set('off','오늘 띠 끄기 ×')+'</div></div></section>';
-    return '<section class="h642 off"><div class="b1642"></div><div class="b1foot"><div>'+set('auto','오늘 경기 켜기')+'</div></div></section>';
+    return '<section class="h642 off"><div class="b1642"></div><div class="b1foot"><div>'+set('auto','새 홈 화면 켜기')+'</div></div></section>';
   }
 
 

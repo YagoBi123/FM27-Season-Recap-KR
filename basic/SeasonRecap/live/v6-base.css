@@ -873,6 +873,7 @@ body.v6 #view-now .h642{--h1:#ffce73;--h2:#7ee2bf;--hm:#cfd6e1;color:#f4f5f8;mar
 
 #view-now .h642 .ef-stale{height:auto;line-height:1.4;font-size:max(11px,.84em);color:#f9e6c7}
 #view-now .h642.off .b1foot{padding:0;background:none;border:none}
+#view-now .h642.off .b1foot button{background:#262626!important;color:#f0f0f0!important;border:1px solid #4a4a4a!important;font-weight:700;padding:.4em .9em}html[data-theme="light"] #view-now .h642.off .b1foot button{background:#fff!important;color:#1d1c19!important;border-color:#bdb9ab!important}
 @media(max-width:1550px){#view-now .b1642 .b1ring{width:3.6em;height:3.6em}}
 /* N3 race. The grid remains balanced with a short schedule, long names or missing standings. */
 
