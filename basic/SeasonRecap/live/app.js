@@ -2083,7 +2083,10 @@
   function homeHero(d, matchToday, bm, entry) {
     if (state.noClub || !d.club) return '';
     const day=topDate(d), status=d.status||{}, end=d.seasonComplete || d.phase==='review', held=d._nxHeld;
-    const nx=!end && (d.next||[]).find(g=>g && g.opp && (!day || !g.date || String(g.date).slice(0,10)>=String(day).slice(0,10)));
+    // home-nx-v1 (PC 12-22: 경기 날 큰 칸은 '일정 미정', 옆 목록은 04.28 경기): d.next 가 비면 옆 목록과 같은 일정표(d.fixtures)의 첫 경기를 써요
+    const nxF=()=>{ const k=day?String(day).slice(0,10):''; const g=(Array.isArray(d.fixtures)?d.fixtures:[]).filter(g=>g && g.o && !g.r && g.gf==null && g.ga==null && /^\d{4}-\d\d-\d\d/.test(String(g.d||'')) && (!k || String(g.d).slice(0,10)>=k))
+      .sort((x,y)=>String(x.d).localeCompare(String(y.d)))[0]; return g?{date:g.d,opp:g.o,home:g.h,comp:g.c||(g.l?d.division:'')}:null; };
+    const nx=!end && ((d.next||[]).find(g=>g && g.opp && (!day || !g.date || String(g.date).slice(0,10)>=String(day).slice(0,10))) || nxF());
     const pre=!end && (status.played===0 || (status.played==null && noLeagueYet(d))),
       mode=loadJson(stripKey(d),'auto'), off=mode==='off', dd=nx && day && nx.date?daysBetween(day,nx.date):null,
       today=!held && nx && (dd===0 || (dd==null && matchToday)), open=!!nx && !held && (mode==='open'||mode==='auto' && today);
