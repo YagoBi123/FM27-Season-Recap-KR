@@ -15874,7 +15874,7 @@
       if (v6On()) why = xiWhyHtml(B.fm, B.pool, 'fm');
     }
     return '<div class="card nx-card"><h3>⭐ 시즌 베스트 11<small>' + head + xlPick() + xiFormPick(d)
-      + '<button type="button" class="nx-foldb" data-nxfold="1">접기 ▴</button></h3>' + (v6On() ? xiHeroHtml(d, B, w) : '') + pitch + why + '<p class="nx-note">' + (v6On() ? '<span class="xi-lg"><img src="' + XI_BALL_IMG + '" alt="">골 <img class="bt" src="' + XI_BOOT_IMG + '" alt="">도움 <i class="r"></i>사진 테두리 = 평점</span> · ' : '') + note + '카드를 누르면 선수 정보</p></div>';
+      + '<button type="button" class="nx-foldb" data-nxfold="1">접기 ▴</button></h3>' + (v6On() ? xiHeroHtml(d, B, w) : '') + pitch + why + '<p class="nx-note">' + (v6On() ? '<span class="xi-lg"><img src="' + XI_BALL_IMG + '" alt="">골 <img class="bt" src="' + XI_BOOT_IMG + '" alt="">도움 <i class="r"></i>사진 테두리 = 평점 <i class="xl-ln la"></i>공격 <i class="xl-ln lm"></i>미드 <i class="xl-ln ld"></i>수비 <i class="xl-ln lg"></i>골키퍼</span> · ' : '') + note + '카드를 누르면 선수 정보</p></div>';
   }
   // xi-c-v1 (jacob 12-22 KST 시안 C 'MVP 주인공 + 1위 띠'): the XI's best rating as a hero strip, then the team's top scorer · assister · G+A
   function xiHeroHtml(d, B, w) {
@@ -26127,7 +26127,10 @@
     var X = B[which], other = B[which === 'fm' ? 'ys' : 'fm'], inOther = {}; other.forEach(s => { if (s.b) inOther[s.b.k] = 1; });
     var key = which === 'fm' ? 'fmA' : 'ysA', best = xiBest(X, key), nDiff = 0;
     var { place, h, xi6 } = mxPlace(X, cmp, big);
-    var cells = [];
+    var cells = [], xsd = xi6 ? sidesOf(X) : null, xgame = xi6 && X.some(s => s.side != null) && xsd.every(v => v >= -2 && v <= 2) && xsd.some(v => v !== 0);
+    // xi-pos-v1 (jacob 12-22 KST 시안 B '자세한 이름 + 줄별 색'): LB · CB · RB, LW · CAM · RW, CDM …, chip coloured by line (공격 · 미드 · 수비 · 골키퍼)
+    var xiPosTag = q => { var s = q.c.s, t = mxBandOf(s), w = xgame ? (Math.abs(xsd[q.c.i]) >= 2 ? Math.sign(xsd[q.c.i]) : 0) : q.c.w, L = w < 0;
+      return t === 0 ? ['GK', 'lg'] : t === 1 ? [w ? (L ? 'LB' : 'RB') : 'CB', 'ld'] : t === 2 ? [w ? (L ? 'LWB' : 'RWB') : 'WB', 'ld'] : t === 3 ? ['CDM', 'lm'] : t === 4 ? [w ? (L ? 'LM' : 'RM') : 'CM', 'lm'] : t === 5 ? (w ? [L ? 'LW' : 'RW', 'la'] : ['CAM', 'lm']) : ['ST', 'la']; };
     place.forEach(q => {
         var s = q.c.s, st = ' style="left:' + (cmp ? Math.max(13, Math.min(87, q.x)) : q.x) + '%;top:' + Math.round(q.y) + 'px"', pos = String(posName(s.pos) || '');
         if (!s.b) { cells.push('<div class="mx-p empty"' + st + '><span class="mx-f"><em>?</em></span><span class="mx-t"><b>빈 자리</b><small><u>' + esc(fm642(pos)) + '</u></small></span></div>'); return; }
@@ -26141,7 +26144,7 @@
         cells.push('<div class="mx-p' + (diff ? ' diff' : '') + (star ? ' star' : '') + xr + '"' + stx + ' data-pid="' + esc(b.p.name) + '"' + (big === 'xi' ? pdIdAttr(b.p.id) : '') + ' title="' + esc(cleanName(b.p.name) + ' · ' + (B.per ? '이달 ' : '') + b.n + '경기 · ' + g + '골 ' + a + '도움' + (B.per ? ' (시즌 ' + (+b.p.goals || 0) + '골 ' + (+b.p.assists || 0) + '도움)' : '') + xiKT(b.p, s.role) + ' · FM ' + (b.fmA != null ? num(b.fmA, 2) : '–') + ' · 야고비 ' + (b.ysA != null ? num(b.ysA, 2) : '–')) + '">'
           + (xi6 && star ? '<i class="mx-mvp">★ ' + (B.per ? '이달' : '시즌') + ' MVP</i>' : '')
           + '<span class="mx-f">' + (B.partial?'<em>'+esc(String(b.p.number||'·'))+'</em>':faceHtml(b.p.id, b.p.name, 'face', 'me')) + (cmp && pos ? '<i class="mx-pos">' + esc(fm642(pos)) + '</i>' : '') + (xi6 ? '<i class="mx-ba' + (a ? '' : ' z') + '" title="도움 ' + a + '"><b>' + a + '</b>' + XI_BOOT + '</i><i class="mx-bg' + (g ? '' : ' z') + '" title="골 ' + g + '">' + XI_BALL + '<b>' + g + '</b></i>' : '') + (v != null ? '<i class="mx-r t-' + (star ? 'star' : xiTier(v)) + '">' + num(v, 1) + (star ? '★' : '') + '</i>' : '') + '</span>'
-          + '<span class="mx-t"><b>' + (xi6 && pos ? '<i class="mx-pc">' + esc(String(fm642(pos)).split(' ')[0]) + '</i>' : '') + esc(lastName(cleanName(b.p.name))) + '</b>'
+          + '<span class="mx-t"><b>' + (xi6 && pos ? (function () { var pt = xiPosTag(q); return '<i class="mx-pc ' + pt[1] + '" title="' + esc(fm642(pos)) + '">' + pt[0] + '</i>'; })() : '') + esc(lastName(cleanName(b.p.name))) + '</b>'
           + (xi6 && (g || a) ? '<span class="mx-ga6">' + (g ? '<span><img src="' + XI_BALL_IMG + '" alt="골">' + g + '</span>' : '') + (a ? '<span><img class="bt" src="' + XI_BOOT_IMG + '" alt="도움">' + a + '</span>' : '') + '</span>' : '')   // xi-c-v1 (jacob 12-22 시안 C + 진짜 공 · 흰금 축구화): goals · assists under the name, only when not 0   /* xi-nonum-v1 (jacob 12-09 '등번호 나올 필요는 없을듯'): best-XI pitches show the name only */
           + (xi6 ? gaX : cmp ? (ks ? '<small><span>' + esc(ks) + '</span></small>' : '') : '<small><u>' + esc(fm642(pos)) + '</u>' + (ks ? '<span>' + esc(ks) + '</span>' : '') + '</small>')   // pos-badge-v1 (jacob 12-08 '포지션은 사진 왼쪽위로'): compact pitches put the position on the photo, the line under the name is only goals · assists
           + (!cmp ? gaX : '')
