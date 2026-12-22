@@ -18,6 +18,12 @@
   let host, mid, box, raw, deck, capRaw, cap, at = 0, index = 0, key = '', leadDone = '', shown = '', timer = 0, extra = '', fjRaw, fj;
 
   const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  // min-foot-v1 (jacob PC 12-22: "00:32'" on the board): the lease carries FM's clock (mm:ss'); shown as the football minute (00:32 = 1′, 45:00 = 45′)
+  function mnt(v) {
+    const m = /^(\d{1,3}):(\d{2})/.exec(String(v || '').trim());
+    if (!m) return String(v || '').replace(/'/g, '′');
+    return Math.max(1, +m[1] + (+m[2] > 0 ? 1 : 0)) + '′';
+  }
   const hex = (c, d) => /^#[0-9a-f]{6}$/i.test(c || '') ? c : d;
   function ink(c) {
     const n = parseInt(c.slice(1), 16), l = (.299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255)) / 255;
@@ -174,7 +180,7 @@
     const names = String(c.top || '').split(' / ').map(n => { n = n.trim(); const w = n.split(' ')[0]; return n.length > 6 && w.length >= 2 ? w : n; });
     return '<div class="cb duo" style="--c1:' + c1 + ';--c2:' + c2 + '">' +
       '<div class="sd">' + crest(t.lu, names[0], c1) + '<span>' + esc(names[0] || '') + '<small>' + mini(poss.a, shots.a, sot.a, c1) + '</small></span></div>' +
-      '<div class="md"><span class="chip">' + esc(d.min || '') + ' · ' + esc(what || '') + '</span><div class="nm"><span' + (fa ? ' class="fl"' : '') + '>' + esc(A) + fa + '</span><i>–</i><span' + (fb ? ' class="fl"' : '') + '>' + esc(B) + fb + '</span></div></div>' +
+      '<div class="md"><span class="chip">' + esc(mnt(d.min)) + ' · ' + esc(what || '') + '</span><div class="nm"><span' + (fa ? ' class="fl"' : '') + '>' + esc(A) + fa + '</span><i>–</i><span' + (fb ? ' class="fl"' : '') + '>' + esc(B) + fb + '</span></div></div>' +
       '<div class="sd r">' + crest(t.lt, names[1], c2) + '<span>' + esc(names[1] || '') + '<small>' + mini(poss.b, shots.b, sot.b, c2) + '</small></span></div>' +
       (poss.p >= 0 ? '<div class="ps"><i style="width:' + (+poss.p) + '%;background:' + c1 + '"></i><i style="flex:1;background:' + c2 + '"></i></div>' : '') + '</div>';
   }
@@ -224,7 +230,7 @@
     const under = (f, l) => form(f) || (l ? '<small>' + esc(l) + '</small>' : '');
     return '<div class="cb duo" style="--c1:' + c1 + ';--c2:' + c2 + '">' +
       '<div class="sd">' + crest(t.lu, names[0], c1) + '<span>' + esc(names[0] || '') + under(c.fa, c.la) + '</span></div>' +
-      '<div class="md"><span class="chip">' + esc(d.min || '') + ' · ' + esc(c.tag || '') + '</span><div class="nm"><span>' + esc(c.a) + '</span><i>–</i><span>' + esc(c.b) + '</span></div></div>' +
+      '<div class="md"><span class="chip">' + esc(mnt(d.min)) + ' · ' + esc(c.tag || '') + '</span><div class="nm"><span>' + esc(c.a) + '</span><i>–</i><span>' + esc(c.b) + '</span></div></div>' +
       '<div class="sd r">' + crest(t.lt, names[1], c2) + '<span>' + esc(names[1] || '') + under(c.fb, c.lb) + '</span></div>' +
       (c.p >= 0 && c.p <= 100 ? '<div class="ps"><i style="width:' + (+c.p) + '%;background:' + c1 + '"></i><i style="flex:1;background:' + c2 + '"></i></div>' : '') + '</div>';
   }
@@ -317,7 +323,7 @@
     if (c.pips && c.pips.n >= 2 && c.pips.n <= 12 && c.pips.on >= 0 && c.pips.on <= c.pips.n) { let h = ''; for (let j = 0; j < c.pips.n; j++) h += '<i' + (j < c.pips.on ? ' class="on"' : '') + '></i>'; under = '<small>' + esc(o.under) + '</small><div class="pp">' + h + '</div>'; }
     const frame = c.urgent ? ' red' : c.major ? ' gold' : '';
     return '<div class="cb v2 k-' + esc(String(key).replace(/[^a-z0-9]/gi, '')) + frame + (bg ? ' gr' : '') + '" style="--c1:' + c1 + ';--c2:' + c2 + '">' + bg +
-      '<span class="tb' + (c.urgent ? ' ur' : '') + '">' + esc(d.min || '') + ' · ' + esc(c.tag || '정보') + o.turn[0] + '</span>' + hero +
+      '<span class="tb' + (c.urgent ? ' ur' : '') + '">' + esc(mnt(d.min)) + ' · ' + esc(c.tag || '정보') + o.turn[0] + '</span>' + hero +
       '<div class="tx"><b>' + esc(o.head) + '</b>' + under + '</div>' + right + o.turn[1] + '</div>';
   }
   function cardHtml(c, d) {
@@ -348,13 +354,13 @@
     const big = c.k === 'note' || c.major || c.urgent;
     if (V2()) return v2(c, d, { head: head, under: c.k === 'rank' && side.indexOf('class="ld"') >= 0 ? top : under, pp: pp, side: side, turn: turn, c1: c1, big: big });
     return '<div class="cb' + (big ? ' big' : '') + (c.urgent ? ' ur' : '') + '" style="--c1:' + (c.urgent ? '#c0392b' : c1) + '">' + face +
-      '<div class="tx"><span class="chip' + (c.urgent ? ' ur' : '') + '">' + esc(d.min || '') + ' · ' + esc(c.tag || '정보') + '</span>' + turn[0] +
+      '<div class="tx"><span class="chip' + (c.urgent ? ' ur' : '') + '">' + esc(mnt(d.min)) + ' · ' + esc(c.tag || '정보') + '</span>' + turn[0] +
       '<b>' + esc(head) + '</b>' + (pp || '<small>' + esc(c.k === 'rank' && side.indexOf('class="ld"') >= 0 ? top : under) + '</small>') + '</div>' + side + turn[1] + '</div>';
   }
   function capHtml(c) {
     const av = Y.coachAv && Y.coachAv('');
     return '<div class="cc' + (c.urgent ? ' urgent' : '') + '">' + (av && av.includes('co-ph') ? av : '<span class="co-av">비</span>') +
-      '<div><div class="k">' + (c.urgent ? '긴급' : '비서') + (c.minute ? ' · ' + esc(c.minute) : '') + '</div><div class="t">' + esc(c.text) + '</div></div></div>';
+      '<div><div class="k">' + (c.urgent ? '긴급' : '비서') + (c.minute ? ' · ' + esc(mnt(c.minute)) : '') + '</div><div class="t">' + esc(c.text) + '</div></div></div>';
   }
 
   // ov-stage-v1: the 비서 line as its own piece (looks: mod-ovstage.js): photo, then a small label over the line.
@@ -399,7 +405,7 @@
     const old = said.filter(x => x.mid === c.mid && x.t !== c.text).slice(0, 3).map(x => '<div>' + (x.m ? '<b>' + esc(x.m) + '</b> ' : '') + esc(x.t) + '</div>').join('');
     capOut = '<div class="cw"><div class="cs' + (c.urgent ? ' urgent' : '') + '" style="--c1:' + hex(card && card.c1, '#1d4ed8') + '">' +
       (av && av.includes('co-ph') ? av : '<span class="co-av">비</span>') + '<div class="bd"><div class="k"><span>' + (c.urgent ? '긴급' : '비서') +
-      (c.minute ? ' · ' + esc(c.minute) : '') + '</span>' + (cat ? '<em class="' + cat[1] + '">' + cat[0] + '</em>' : '') + dots + '</div><div class="t">' + mark(pg[at], c.names) + (c.cat === 'res' ? ' <span class="ok">✓</span>' : '') + '</div></div>' +
+      (c.minute ? ' · ' + esc(mnt(c.minute)) : '') + '</span>' + (cat ? '<em class="' + cat[1] + '">' + cat[0] + '</em>' : '') + dots + '</div><div class="t">' + mark(pg[at], c.names) + (c.cat === 'res' ? ' <span class="ok">✓</span>' : '') + '</div></div>' +
       (todo ? '<div class="do"><small>지금 할 일</small>' + esc(todo) + '</div>' : '') + side +
       '<div class="tl"><i style="animation-duration:' + ((end - from) / 1000).toFixed(1) + 's;animation-delay:-' + ((now - from) / 1000).toFixed(1) + 's"></i></div></div>' + (old ? '<div class="hs">' + old + '</div>' : '') + '</div>';
     return capOut;

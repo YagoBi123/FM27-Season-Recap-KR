@@ -45,6 +45,8 @@ for (const tree of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   assert.ok(cb.includes("goTill = cid && get('yagobi.stage.anim') !== 'off' ? now + 950 : 0")); assert.ok(cb.includes("if (top !== shown && (!going || !shown)) box.innerHTML = shown = top;"));
   for (const f of ['c.big', 'c.ring', 'c.scene', 'c.tw', 'c.zones', 'c.pips']) assert.ok(cb.includes(f), f);
   assert.ok(cb.includes('@media (prefers-reduced-motion:reduce){#stBoard #ovBoard.go *')); assert.ok(st.includes("scorer: [0.008, 0.092, 'l']"));
+  // min-foot-v1: the clock (mm:ss') is shown as the football minute
+  assert.ok(cb.includes("return Math.max(1, +m[1] + (+m[2] > 0 ? 1 : 0)) + '′';")); assert.ok(!cb.includes("esc(d.min || '')"));
   // pieces + messages
   for (const id of ['stBoard','ovCapS','ovScorer']) assert.ok(st.includes('id="'+id+'"'),id);
   for (const m of ["'ov:shape:'","'ov:hot:'","'ov:hide'","'ov:show:800x600'"]) assert.ok(st.includes(m),m);

@@ -23408,8 +23408,10 @@
         else if (xu - u >= 1 && u <= t) rv = '우리 팀 득점이 xG에 못 미칩니다';
         else if (t - xt >= 0.8 && t >= u) { rv = '<em class="bad">상대</em> 득점이 xG보다 높습니다'; rc = ' bad'; }
         else if (xt - t >= 1 && t <= u) { rv = '상대 득점이 xG보다 낮습니다'; rc = ''; }
-        else if (xu > xt + 0.5) { rv = '기대 득점은 <em>우리 팀</em> 우세'; rc = ''; }
-        else if (xt > xu + 0.5) { rv = '기대 득점은 <em class="bad">상대</em> 우세'; rc = ' bad'; } else rv = '기대 득점은 비슷합니다';
+        // xg-say-v1 (jacob PC 12-22: 0.34 : 0.04 read '비슷합니다'): early on the gap is small in goals but large in share, so a side that
+        // has at least double the other's figure and 0.25 more also counts as ahead (0.5 more always did).
+        else if (xu > xt + 0.5 || (xu - xt >= 0.25 && xu >= 2 * xt)) { rv = '기대 득점은 <em>우리 팀</em> 우세'; rc = ''; }
+        else if (xt > xu + 0.5 || (xt - xu >= 0.25 && xt >= 2 * xu)) { rv = '기대 득점은 <em class="bad">상대</em> 우세'; rc = ' bad'; } else rv = '기대 득점은 비슷합니다';
         P.push({ t: 'race', race: { pts: hr.map(function (h) { return [h.min, h.xu, h.xt]; }), gu: gU, gt: gT, min: min }, v: rv, s: rs, cls: rc, l1: 'xG 흐름 · ' + rv.replace(/<[^>]+>/g, ''), l2: rs }); } } catch (e) { }
     try { if (score3 && !sp.ft && !sp.wait && mcLeagueMatch(d, m)) { var pc = flPlace(d, m, mh, u, t), pw = u > t ? null : flPlace(d, m, mh, t + 1, t), pl = u < t ? null : flPlace(d, m, mh, u, u + 1), mvt = function (p) { return p.mv > 0 ? ' <span class="up">▲' + p.mv + '</span>' : p.mv < 0 ? ' <span class="dn">▼' + (-p.mv) + '</span>' : ''; };
       var soR = pc && pc.pos && pw && pl && pw.pos && pl.pos ? sameOut(d, [pw.pos + '위', pc.pos + '위', pl.pos + '위']) : null;   // same-out-v1
