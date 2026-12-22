@@ -4662,6 +4662,10 @@
     var mh = lm.home === d.club, opp = mh ? lm.away : lm.home; if (!mh && lm.away !== d.club) return;
     if (cleanName(opp) !== cleanName(nx.opp) || daysBetween(d.gameDate, nx.date) !== 0) return;
     var hs = parseInt(lm._rawHs != null ? lm._rawHs : lm.hs, 10), as = parseInt(lm._rawAs != null ? lm._rawAs : lm.as, 10); if (isNaN(hs) || isNaN(as)) return;   // ft-score-v1: never a held score
+    // ft-cut-v1 (jacob 12-22 토트넘전: he ended the match from FM's menu at 54', 야고비's last score was 0-3, FM's result 1-4): a match cut short
+    //   hands over 'done' with the score of the last minute we saw. Short of 85' with no full-time period that is not a final score:
+    //   no quick card, FM's own result (the full card) follows.
+    try { var mnF = mcMinute(lm); if (mnF != null && mnF < 85 && !/full|extra|penalt|shoot/i.test(String(lm.period || ''))) { ftLog("quick card skipped: match cut short at " + mnF + "'"); return; } } catch (e) { }
     var gf = mh ? hs : as, ga = mh ? as : hs;
     if (gf === ga && !nx.league) return;   // a cup draw may go to penalties: wait for FM's result
     var g = { date: nx.date, opp: nx.opp, home: !!nx.home, comp: nx.comp, logo: nx.logo, gf: gf, ga: ga, res: gf > ga ? 'W' : gf < ga ? 'L' : 'D', league: false };
