@@ -478,8 +478,8 @@
     var title = L('title', typeof ang.title === 'function' ? ang.title(c, V) : ang.title);
     var esK = Object.keys(ESSAYS).filter(function (k2) { var E2 = ESSAYS[k2]; if (E2.a !== ang.id) return false; try { return !!E2.when(c, V) && E2.P.every(function (alts) { return alts.some(function (t) { return has(t, V); }); }); } catch (e) { return false; } })[0];
     M.es = M.es || {}; if (esK && (M.es[esK] || 0) >= 2) esK = null;   // each paragraph has two written versions: a third use would reprint one, so the mixer writes that one
-    if (esK) { M.es[esK] = (M.es[esK] || 0) + 1; var E3 = ESSAYS[esK]; paras = E3.P.map(function (alts, i) { return pk('es.' + esK + '.' + i, alts.filter(function (t) { return has(t, V); }), V); });
-      title = pk('es.' + esK + '.t', E3.T.filter(function (t) { return has(t, V); }), V); thesis = pk('es.' + esK + '.d', E3.D.filter(function (t) { return has(t, V); }), V); pullT = String(paras[1] || '').split(/(?<=[.?!])\s+/).filter(function (x) { return x.length >= 14 && x.length <= 46; })[0] || ''; shp = 'essay'; }
+    if (esK) { M.es[esK] = (M.es[esK] || 0) + 1; var E3 = ESSAYS[esK]; paras = E3.P.map(function (alts, i) { return pk('es.' + esK + '.' + i, alts, V); });
+      title = pk('es.' + esK + '.t', E3.T, V); thesis = pk('es.' + esK + '.d', E3.D, V); pullT = String(paras[1] || '').split(/(?<=[.?!])\s+/).filter(function (x) { return x.length >= 14 && x.length <= 46; })[0] || ''; shp = 'essay'; }
     var out = { kick: '칼럼 · ' + (c.comp || '리그'), title: title, dek: thesis, by: '한도윤 · FM 스포츠 데일리 칼럼니스트', paras: paras.map(function (p) { return p.replace(/\s{2,}/g, ' ').trim(); }).filter(Boolean), pull: pullT && pullT !== thesis ? pullT : thesis, angle: ang.id, shape: shp };
     M.hist.push({ id: c.id, a: ang.id, th: thesis, md: c.md || '', opp: c.opp }); M.done[id] = out; M.dk.push(id); prune(M); return out;
   }
