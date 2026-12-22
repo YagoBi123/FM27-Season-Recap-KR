@@ -1222,6 +1222,11 @@ namespace SeasonReview
         private static List<LiveSnapshot.RoundFx> _round;
         public static List<LiveSnapshot.RoundFx> Round { get { lock (Gate) return _round; } }
 
+        // form5-v1 (jacob 12-22 "여기 마우스올려놓으면 그경기 결과나오게해줘 · 팀이랑 스코어"): the games behind every team's last-5 column,
+        // from the same fixture lists (no extra read). One row per game, oldest first; a team's five = the last five rows naming it.
+        private static List<LiveSnapshot.RoundFx> _last5;
+        public static List<LiveSnapshot.RoundFx> Last5 { get { lock (Gate) return _last5; } }
+
         public static void FixturesStarted() { lock (Gate) _triedSig = _tableSig; }
 
         /// <summary>Reads every league team's results from the stats read's fixture lists. Returns how many teams got results.</summary>
@@ -1247,6 +1252,7 @@ namespace SeasonReview
                     (club == live.Club || club == live.ClubLongName) && raw.Get("IsDuringMatch") == "False" &&
                     raw.Get("IsViewingMatch") == "False" ? new List<LiveHub.LabTeam>(rows.Count) : null;
                 var round = new Dictionary<string, LiveSnapshot.RoundFx>(StringComparer.Ordinal);
+                var last5 = new Dictionary<string, LiveSnapshot.RoundFx>(StringComparer.Ordinal);
                 var runIn = lab == null ? null : new HashSet<(DateTime Day, string Home, string Away)>();
                 foreach (var row in rows)
                 {
@@ -1254,7 +1260,7 @@ namespace SeasonReview
                     int played = SeasonDataBuilder.Int(row.Get("LeagueGamesPlayed")) ?? -1;
                     if (played >= 0) sum += played;
                     if (team == null || played < 0) continue;
-                    var games = new List<(DateTime When, int Home, int Gf, int Ga)>();
+                    var games = new List<(DateTime When, int Home, int Gf, int Ga, string Opp)>();
                     foreach (var f in row.Items(SeasonSpec.LeagueFixTeam).SelectMany(t => t.Items(SeasonSpec.LeagueFixList)))
                     {
                         try { AddRound(round, f, division, today, runIn); } catch (Exception) { }
@@ -1265,7 +1271,7 @@ namespace SeasonReview
                         int? hs = SeasonDataBuilder.Int(f.Get("HomeScore")), aw = SeasonDataBuilder.Int(f.Get("AwayScore"));
                         if (hs == null || aw == null || (home != team && away != team)) continue;
                         int us = home == team ? hs.Value : aw.Value, them = home == team ? aw.Value : hs.Value;
-                        games.Add((SeasonDataBuilder.Date(f.Get("FixtureDate")) ?? DateTime.MaxValue, home == team ? 1 : 0, us, them));
+                        games.Add((SeasonDataBuilder.Date(f.Get("FixtureDate")) ?? DateTime.MaxValue, home == team ? 1 : 0, us, them, home == team ? away : home));
                     }
                     var ordered = games.OrderBy(g => g.When).ToArray();
                     if (lab != null)
@@ -1281,6 +1287,12 @@ namespace SeasonReview
                         }
                     }
                     if (ordered.Length == 0) continue;
+                    foreach (var g in ordered.Skip(Math.Max(0, ordered.Length - 5)))
+                    {
+                        if (g.Opp == null || g.When == DateTime.MaxValue) continue;
+                        string gd = g.When.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), gh = g.Home == 1 ? team : g.Opp, ga = g.Home == 1 ? g.Opp : team;
+                        last5[gd + "|" + gh + "|" + ga] = new LiveSnapshot.RoundFx { d = gd, h = gh, a = ga, hs = g.Home == 1 ? g.Gf : g.Ga, @as = g.Home == 1 ? g.Ga : g.Gf, r = true };
+                    }
                     found[team] = (played, new string(ordered.Select(g => g.Gf > g.Ga ? 'W' : g.Gf < g.Ga ? 'L' : 'D').ToArray()));
                 }
                 lock (Gate) { if (round.Count > 0) _round = round.Values.OrderBy(x => x.d).ThenBy(x => x.h).Take(120).ToList(); }
@@ -1297,6 +1309,7 @@ namespace SeasonReview
                     if (found.Count * 2 < rows.Count) { LiveHub.Trace?.Invoke($"Yagobi table form: fixture lists gave results for {found.Count} of {rows.Count} teams"); return found.Count; }
                     _exact = found;
                     _exactSig = sig;
+                    _last5 = last5.Count > 0 ? last5.Values.OrderBy(x => x.d, StringComparer.Ordinal).ThenBy(x => x.h, StringComparer.Ordinal).Take(160).ToList() : null;
                 }
                 LiveHub.Trace?.Invoke($"Yagobi table form: read {found.Count} of {rows.Count} teams' fixture lists");
                 return found.Count;
@@ -1334,12 +1347,13 @@ namespace SeasonReview
                     string key = (d.Career ?? "") + "|" + (d.Club ?? "") + "|" + (d.Season ?? "") + "|" + (d.Division ?? "");
                     string career = (d.SaveName ?? d.Career) + "|" + (d.CareerStart ?? "");
                     bool newBook = _book == null || _book.Key != key;
-                    if (newBook) { _book = Load(key); _round = null; }
+                    if (newBook) { _book = Load(key); _round = null; _last5 = null; }
                     // Identical table totals are possible in different saves or after a rewind.
                     if (newBook || _fixtureCareer != career || (LiveHub.LabResults is { } prior && d.Date is DateTime day && day.Date < prior.Day))
                     {
                         _fixtureCareer = career;
                         _exact.Clear();
+                        _last5 = null;
                         _triedSig = _exactSig = null;
                         LiveHub.LabResults = null;
                     }
@@ -1690,6 +1704,7 @@ namespace SeasonReview
             public List<Game> recent = new(), next = new();
             public Game nextFriendly;   // fri-next-v1: the next friendly (not in next)
             public List<Game> friendlies;   // pre-sea-v1: this season's friendlies, played (with score) and still to come, by date
+            public List<RoundFx> formFx;    // form5-v1: the league games behind every team's last five (hover: teams + score)
             public List<RoundFx> roundFx;   // yb-pre-v1: league games from 10 days ago to 3 weeks ahead (YagoBet 미리 걸기)
             public List<Fx> fixtures;   // qol-cal-v1: the whole season in one compact list (시즌 달력 · 경기 전 점검표)
             public List<Cup> cups = new();
@@ -2359,6 +2374,7 @@ namespace SeasonReview
                         forms[row.team] = row.form;
             }
             if (cached == null) try { var rf = LeagueForm.Round; if (rf != null && rf.Count > 0) snap.roundFx = rf; } catch (Exception) { }
+            if (cached == null) try { var f5 = LeagueForm.Last5; if (f5 != null && f5.Count > 0) snap.formFx = f5; } catch (Exception) { }
             // Our own results come from our fixtures: exact and in order.
             string ours = new string(d.Matches.Where(m => m.League && !m.Friendly && !m.PlayOff).OrderBy(m => m.Date ?? DateTime.MaxValue)
                 .Select(m => m.Outcome).ToArray());
