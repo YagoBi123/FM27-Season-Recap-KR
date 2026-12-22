@@ -1949,5 +1949,22 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
   // The compact host entry point shares the same released model and controls.
   function calm(d,sh,cache=null) { return goal(d,sh,cache,true); }
 
-  Y.mods = Y.mods || {}; Y.mods.fjcard = { goal, calm, easyCard, glass, glassLease, moment, goalModel, data, mom, _leaders: leaders, _milestone: milestone };
+  // boot-race-v2 (jacob 12-22, the race card in a quiet spell too): the league scorers' board with no goal to hang it on. Same board,
+  // same checks as the scorer card (this season, not after this fixture, our division, whole rows); our man = the squad's top scorer.
+  function raceRows(d, m) {
+    try {
+      if (!m || !(m.league===true || m.league==='True') || !d || !d.stats) return null;
+      const date=fjDay(m.date)||fjDay(d.gameDate), season=/^(\d{4})(?:$|[/-])/.exec(d.season), start=season?season[1]+(season[0].length>4?'-07-01':'-01-01'):'';
+      const current=b=>!b?.date || !!(fjDay(b.date) && fjDay(b.date)>=start && (!date || fjDay(b.date)<=date));
+      if (!current(d.stats)) return null;
+      const boards=boardsFor(d,'').filter(current); if (!boards.length) return null;
+      const top=(Array.isArray(d.squad)?d.squad:[]).filter(p=>p && p.name && !p.loanedOut && (+p.goals||0)>0).sort((x,y)=>(+y.goals||0)-(+x.goals||0))[0];
+      const rank={}, keep=r7Why; r7Why=[];
+      try { r7Board(d,boards,false,top?cn(top.name):'',rank,null); } finally { r7Why=keep; }
+      const g=rank.race && rank.race.g;
+      const bd=fjDay(d.stats.date);
+      return Array.isArray(g) && g.length>=3 ? {g,league:rank.league||'',pre:!!(bd && date && bd<date)} : null;
+    } catch (e) { return null; }
+  }
+  Y.mods = Y.mods || {}; Y.mods.fjcard = { goal, calm, easyCard, glass, glassLease, moment, goalModel, data, mom, race: raceRows, _leaders: leaders, _milestone: milestone };
 })();

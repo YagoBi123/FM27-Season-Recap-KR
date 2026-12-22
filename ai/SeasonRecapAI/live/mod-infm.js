@@ -772,32 +772,43 @@
   }
   // boot-race-v1: the league scorers' race for the web 정보판. The rows are the ones the scorer card just checked (FM's own league
   // board; mod-fjcard r7Board), so the card appears only after a goal of ours in a league match, for four match minutes.
-  var BOOT = null;
+  var BOOT = null, BOOTQ = null;
   function bootKeep(card, m) {
     try {
       var g = card && card.rank && !card.rank.cup && card.rank.race && card.rank.race.g, min = Y.mcMinute ? +Y.mcMinute(m) : NaN;
       if (!Array.isArray(g) || g.length < 3 || !g.some(function (r) { return r && r.me; }) || !Number.isFinite(min)) return;
-      BOOT = { mid:[m.date || '', m.home || '', m.away || ''].join('|'), min:min, g:g, lg:card.rank.league || '' };
+      var sd = String((S.lastData && S.lastData.stats && S.lastData.stats.date) || '').slice(0, 10), md = String(m.date || '').slice(0, 10);
+      try { var meR = g.filter(function (r) { return r && r.me; })[0]; fetch('/api/log', { method:'POST', cache:'no-store', body:'[boot-race] ' + meR.n + ' board=' + meR.v + ' rk=' + meR.rk + ' stats=' + sd + ' match=' + md + ' min=' + min }).catch(function () {}); } catch (_) {}
+      BOOT = { mid:[m.date || '', m.home || '', m.away || ''].join('|'), min:min, g:g, lg:card.rank.league || '', pre:/^\d{4}-\d\d-\d\d$/.test(sd) && /^\d{4}-\d\d-\d\d$/.test(md) && sd < md };
     } catch (_) {}
   }
   function bootCard(d, m, c1, c2) {
-    if (!BOOT || BOOT.mid !== [m.date || '', m.home || '', m.away || ''].join('|')) return null;
-    var min = Y.mcMinute ? +Y.mcMinute(m) : NaN;
-    if (!Number.isFinite(min) || min < BOOT.min || min - BOOT.min > 4) return null;
-    var mh = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d.club), men = (mh ? m.hMen : m.aMen) || [], top = +BOOT.g[0].v;
-    var rows = BOOT.g.slice(0, 6).map(function (r) {
+    var mid = [m.date || '', m.home || '', m.away || ''].join('|'), min = Y.mcMinute ? +Y.mcMinute(m) : NaN, src = null;
+    if (!Number.isFinite(min)) return null;
+    if (BOOT && BOOT.mid === mid && min >= BOOT.min && min - BOOT.min <= 4) src = BOOT;
+    else if (min >= 14 && min < 19) {
+      // boot-race-v2: once in a quiet spell (14'–18') the board as FM has it, read one time per match; nothing when it cannot be read
+      if (!BOOTQ || BOOTQ.mid !== mid) { var rr = null; try { rr = Y.mods && Y.mods.fjcard && Y.mods.fjcard.race ? Y.mods.fjcard.race(d, m) : null; } catch (_) { rr = null; }
+        BOOTQ = { mid:mid, g:rr && rr.g, lg:rr && rr.league || '', pre:!!(rr && rr.pre) }; }
+      if (BOOTQ.g) src = BOOTQ;
+    }
+    if (!src) return null;
+    var mh = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d.club), men = (mh ? m.hMen : m.aMen) || [], top = +src.g[0].v;
+    var rows = src.g.slice(0, 6).map(function (r) {
       var o = { rk:r.rk, n:boardText(r.n, 24), v:r.v, gap:Math.max(0, top - r.v), team:boardText(r.team, 12) };
       if (r.me) { o.me = true; if (r.out) o.out = true;
         var p = men.filter(function (x) { return x && x.name && cn(x.name) === cn(r.n); });
-        if (p.length === 1 && (+p[0].goals || 0) > 0) o.today = +p[0].goals;
+        if (p.length === 1 && (+p[0].goals || 0) > 0) o.today = +p[0].goals;   // shown as 'scored today' also when the board already counts it
         var q = (d.squad || []).filter(function (x) { return x && x.name && cn(x.name) === cn(r.n); });
         if (q.length === 1 && /^\d+$/.test(String(q[0].id))) o.f = '/img/face/' + q[0].id;
       }
       return o;
     });
+    // The figures are FM's league board as read (pre:true = dated before this fixture). Whether that board already counts a goal of
+    // this match is not known from here, so nothing is added to it: a wrong '+1' would be worse than a figure one goal behind.
     var me = rows.filter(function (r) { return r.me; })[0];
-    return { k:'boot', key:'boot', tag:(BOOT.lg ? BOOT.lg + ' ' : '리그 ') + '득점왕 레이스', top:'', unit:'골', boot:rows, c1:c1, c2:c2,
-      main:boardText(ln(me.n) + ' ' + me.v + '골 · ' + me.rk + '위', 40), sub:me.gap > 0 ? '1위와 ' + me.gap + '골 차' : '득점 선두',
+    return { k:'boot', key:'boot', tag:(src.lg ? src.lg + ' ' : '리그 ') + '득점왕 레이스', top:'', unit:'골', pre:src.pre ? true : undefined, boot:rows, c1:c1, c2:c2,
+      main:me ? boardText(ln(me.n) + ' ' + me.v + '골 · ' + me.rk + '위', 40) : boardText(ln(rows[0].n) + ' ' + rows[0].v + '골로 선두', 40), sub:!me ? '리그 득점 순위' : me.gap > 0 ? '1위와 ' + me.gap + '골 차' : '득점 선두',
       rows:rows.slice(0, 3).map(function (r) { return { a:String(r.rk), k:ln(r.n), b:String(r.v), on:!!r.me }; }) };
   }
   function relayBoardChat(m, now) {
