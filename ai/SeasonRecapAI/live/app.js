@@ -21242,7 +21242,7 @@
     // the cheerful 비서 suggests ("줄이자", "주자"), where the veteran states ("줄이지"); "…라고들 하죠" stays a statement.
     if (coachCfg().tone === 'cheer' || coachCfg().tone === 'busan') R = [['들 하죠', '들 하잖아'], ['거죠', '거지']].concat(R.map(function (r) { return r[0] === '죠' ? ['죠', '자'] : r; }));
     // v5.18.7 (jacob: "이겼자"): after a past or a state (이겼·있·겠·없·그렇) the cheerful one says 지, not 자.
-    if (coachCfg().tone === 'cheer' || coachCfg().tone === 'busan') { txt = txt.replace(new RegExp('([가-힣])죠' + end, 'g'), function (w, ch) { var j = (ch.charCodeAt(0) - 0xAC00) % 28; return ch + (j === 20 || j === 18 || j === 27 ? '지' : '자'); }); if (coachCfg().tone === 'cheer') txt = txt.replace(new RegExp('(그대로|다시|같이|끝까지|계속) 가요' + end, 'g'), '$1 가자'); }
+    if (coachCfg().tone === 'cheer' || coachCfg().tone === 'busan') { txt = txt.replace(new RegExp('([가-힣])죠' + end, 'g'), function (w, ch) { var j = (ch.charCodeAt(0) - 0xAC00) % 28; return ch + (j === 20 || j === 18 || j === 27 ? '지' : '자'); }); if (coachCfg().tone === 'cheer') txt = txt.replace(new RegExp('(그대로|그대로만|다시|같이|끝까지|계속|이어|침착하게|차분하게|과감하게|강하게|공격적으로|집중해서|역습으로|끊고|끊어|풀어|쉬어|밀고|끌고|고르고|속도로|리듬으로|대로) 가요' + end, 'g'), '$1 가자'); }
     R.forEach(function (r) { txt = txt.replace(new RegExp(r[0] + end, 'g'), r[1]); });
     if (coachCfg().tone === 'busan') {
       // 부산 말: the plain speech, then a few of its endings and words.
@@ -21934,13 +21934,13 @@
     if (lr >= 2) O = ['솔직히 좀 떨려요. 오늘은 꼭 분위기를 바꿔야 하니까요.', '요 며칠 마음이 무거웠어요. 그래서 오늘이 더 기다려졌어요.', '지는 건 이제 그만이에요. 오늘은 느낌이 달라요!', '긴장되지만, 이런 날 이기면 팀이 확 살아나요.', '연패는 오늘 여기서 끊어요. 저 오늘 진지해요.'];
     else if (wr >= 3) O = ['요즘 경기 날이 제일 신나요! 오늘도 기대돼요.', '흐름 탔을 때 더 밀어붙여야죠. 설레요!', wr + '연승 중이라 그런지 발걸음이 가벼워요.', '이 기세 그대로 가면 돼요. 벌써 두근거려요!', '이기는 습관, 오늘도 이어 가요. 기대 만땅이에요.'];
     else if (mp && opP && mp <= 4 && opP <= 4) O = ['상위권끼리 맞붙는 날이에요. 떨리면서도 너무 기대돼요!', '서로 순위가 가까워요. 초반 경합이 중요해요.', '순위표가 흔들리는 날이에요. 저 벌써 손에 땀 났어요.', '상위권 맞대결이네요. 첫 실수부터 줄여 보죠.'];
-    else if (mp && opP && opP + 4 <= mp) O = ['상대가 강하긴 해요. 그래서 더 설레요, 이변 한번 만들어요!', '순위 차가 있어도 기회는 노려 봐야죠.', '쉽지 않은 상대예요. 떨리지만 한 방이면 충분해요.', '강팀 상대로는 버티고 찌르는 거예요. 기대돼요!'];
+    else if (mp && opP && opP + 4 <= mp) O = ['상대가 강하긴 해요. 그래서 더 설레요, 이변 한번 만들어 보죠!', '순위 차가 있어도 기회는 노려 봐야죠.', '쉽지 않은 상대예요. 떨리지만 한 방이면 충분해요.', '강팀 상대로는 버티고 찌르는 거예요. 기대돼요!'];
     else if (mp && opP && mp + 4 <= opP) O = ['오늘은 꼭 잡아야 하는 경기예요. 방심만 안 하면 돼요!', '순위가 높아도 첫 경합은 조심해야 해요.', '여기서 승점 놓치면 아까워요. 집중해서 가요!', '기대되는 경기예요. 골 많이 보고 싶어요!'];
     if (!O.length) {
       var book = venue && window.YG.mods && window.YG.mods.talk3;
-      O = [book && book.coOpening ? book.coOpening(mh, sd) : '킥오프네요. 첫 패스부터 볼게요.'];
+      O = [book && book.coOpening ? book.coOpening(mh, sd) : '킥오프네요. 첫 패스부터 볼게요.']; var appr = !!(book && book.coOpening);
     }
-    var t = (coFresh(d, mcId(m), O) || pick(O)) + (venue ? ' ' + (oE ? oE + '전은 ' : '오늘은 ') + (mh ? '홈이에요.' : '원정이에요.') : '');   // fv-co-v2: the opening said longest ago in this career
+    var t = (venue ? (oE ? oE + '전은 ' : '오늘은 ') + (mh ? '홈이에요.' : '원정이에요.') + ' ' : '') + (coFresh(d, mcId(m), O) || pick(O));   /* ko-lead-v1 (jacob 12-22 아스날 원정 photo): where and who first, then the feeling; the fact used to hang after it */   // fv-co-v2: the opening said longest ago in this career
     // co-one-v1 (jacob 12-22 picked 상황 연출: 한 번에 한 가지): the kick-off line carried four things at once (places, form,
     // the opening approach and the stamina plan). Now it names one plan: the schedule when a game is near, else the approach.
     // Places and form stay on the 정보판; the 60~70′ 체력 안배 advice picks the schedule plan up again (coKoPlan below).
@@ -21949,7 +21949,7 @@
     if (plan) t += plan;
     else if (ranked) t += ' 우리 ' + me.pos + '위, 상대 ' + op.pos + '위.' + (opP + 4 <= mp ? ' 초반엔 라인 지키고 역습 노려요.' : mp + 4 <= opP ? ' 초반부터 몰아붙여요.' : ' 초반 10분은 차분하게 가요.');
     else if (R.length >= 3 && (w >= 4 || l >= 3)) t += ' 최근 ' + R.length + '경기 ' + w + '승 ' + (R.length - w - l) + '무 ' + l + '패' + (w >= 4 ? ', 흐름 최고예요.' : ', 오늘 끊어야죠.');
-    else t += ' 초반 10분은 차분하게 가요.';
+    else if (!appr) t += ' 초반 10분은 차분하게 가요.';   // ko-lead-v1: an opening that already names the approach ('첫 공격부터 과감하게') is not followed by '차분하게'
     return coachEmo(coachVoice(t), ccSeed(mcId(m)));
   }
   function coachEarly(d, m, mh, min) {
