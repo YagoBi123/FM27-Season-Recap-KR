@@ -791,7 +791,8 @@
       .then(function (t) { clearTimeout(timer); var d = JSON.parse(t); state.liveFull = fv != null ? { fv: fv, text: t } : null; return d; }, function (e) { clearTimeout(timer); throw e; });
   }
   function load() {
-    return liveFetch().then(async function (d) { try { if (d && d._ovLite) { nmDeep(d.liveMatch, 1); nmDeep(d.vizFm, 1); } else nmDeep(d, 0); } catch (e) { }   // name-mark-v2 · ov-once-v1: the kept part was marked already
+    return liveFetch().then(async function (d) { try { if (d && d._ovLite) { nmDeep(d.liveMatch, 1); nmDeep(d.vizFm, 1); } else nmDeep(d, 0); } catch (e) { }
+      try { if (d && !d._ovLite) sqPosFit(d); } catch (e) { }   // sq-pos-fit-v1   // name-mark-v2 · ov-once-v1: the kept part was marked already
       try { if (d && d.vizHt) state.vizHt = d.vizHt; } catch (e) { }   // viz-ht-v2 (PC 12-12: YG.data() had no vizHt at HT): keep FM's first-half maps from the raw read, whatever gate holds the rest
       if (!d || !d.version) { state.seenVersion = 0; state.liveFull = null; state.ovBase = null; if (!state.data) overlayNoSave(d && d.connection); return; }
       // no-club-read-v1 (jacob 12-22 Leyton: '무직', Y코인 0, 도감 0% for a minute after the load): a read made while the save was still
@@ -15359,6 +15360,25 @@
     if (role === 'M') return c === 'C' ? 'CM' : c === 'R' ? 'RW' : 'LW';
     if (role === 'AM') return c === 'C' ? 'CAM' : c === 'R' ? 'RW' : 'LW';
     return null;
+  }
+  // sq-pos-fit-v1 (PC 12-23 버밍엄: right back Laird came as pos 'DL', left winger Millar as 'DMCL', while FM's own positions said
+  //   'D/WB (R)' and 'M/AM (L)'; 급한 자리 then asked for a right back the club already had): the squad's `pos` is the slot we read from
+  //   the season's line-ups. When that slot is not one FM lists for the man (natural, secondary or best), FM's own position answers
+  //   and the read slot is kept as _posFm. A man with no FM position text is left as read.
+  function sqPosFit(d) {
+    var FM = { GK: ['GK', 0], RB: ['DR', 1], LB: ['DL', 1], CB: ['DC', 1], CDM: ['DMC', 2], CM: ['MC', 3], CAM: ['AMC', 4], RW: ['AMR', 4], LW: ['AML', 4], ST: ['STC', 5] };
+    ((d && d.squad) || []).forEach(function (p) {
+      try {
+        if (!p || !p.pos || p._posFm != null || p.keeper || p.group === 'GK') return;
+        var set = {}, first = null;
+        [p.bestPos, p.poss, p.poss2].forEach(function (txt) { String(scPosEn(txt || '')).split(',').forEach(function (tok) {
+          var m = tok.trim().toUpperCase().match(/^([A-Z/]+)\s*(?:\(([RLC]+)\))?$/); if (!m) return;
+          m[1].split('/').forEach(function (role) { (m[2] || 'C').split('').forEach(function (sd) { var k = dkBest(role + ' (' + sd + ')'); if (k) { set[k] = 1; if (!first) first = k; } }); });
+        }); });
+        if (!first) return; var played = dkPos(p.pos); if (set[played] || !FM[first]) return;
+        p._posFm = p.pos; p.pos = FM[first][0]; if (p.line != null) p.line = FM[first][1];
+      } catch (e) { }
+    });
   }
   function dkKey(p, lp) { if (!p) return 'CM'; if (p.keeper || p.group === 'GK' || /^GK/.test(String(p.bestPos || p.poss || ''))) return 'GK'; if (lp || p.pos) return dkPos(lp || p.pos); return dkBest(p.bestPos || p.poss) || dkPos(p.pos); }
   // Six-month window for both home counts. Keep loan minutes in the team maximum.
