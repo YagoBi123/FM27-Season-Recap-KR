@@ -1534,3 +1534,10 @@ body.v6 #main > #view-squad[data-sqt=mins].view.on > .cols{order:-1!important}
 #view-now:has(>.ha642)>.cols.now3>.now-side>.stack:last-of-type>*{margin:0}
 #view-now:has(>.ha642)>.cols.now3>.now-side>.stack:last-of-type>.notes{grid-column:1/-1}
 }
+
+/* mk-now-r3 (jacob 12-22 시안 R3): 이적시장 › 시장 현황 = 쓸 수 있는 돈 숫자를 크게, 계약 만료가 계산기보다 먼저, 계산기는 그 아래 */
+body.v6 #main > #view-market.view.on > .yk-card{order:1!important}
+body.v6 #main > #view-market.view.on > .mk-sec.mk-fold{order:2!important}
+body.v6 #view-market .wr .wr-money > div:nth-child(-n+2) > b{font-size:30px;line-height:1.1;letter-spacing:-.02em}
+body.v6 #view-market .wr .wr-money > div:nth-child(-n+2){border-top:3px solid var(--acc)}
+body.v6 #view-market .wr .wr-clock > b{font-size:30px}
