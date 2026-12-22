@@ -11,6 +11,8 @@
   var cn = Y.cleanName || function (s) { return String(s || ''); };
   function last(n) { n = cn(n || ''); var p = n.split(' '); return p[p.length - 1] || n; }
   function f1(v) { return v == null || isNaN(v) ? '–' : (+v).toFixed(1); }
+  // rt-zero-v1: FM reports 0 until it has rated a player; that is 'no rating yet', not a red 0.0
+  function noZero(L) { return (L || []).map(function (p) { return p && p.rating != null && !(+p.rating > 0) ? Object.assign({}, p, { rating: null }) : p; }); }
   function rc(r) { return r == null ? 'na' : r >= 7.5 ? 'hi' : r >= 7 ? 'mid' : r >= 6.5 ? 'lo' : 'bad'; }   // cons-rt-v1 borders
   function cc(c) { return c == null ? 'na' : c > 72 ? 'ok' : c > 65 ? 'wa' : 'bad'; }                          // mcWatch borders (72 · 65)
 
@@ -228,7 +230,7 @@
   }
   var OPP = { all: false };
   function oppCard(P) {
-    var L = ((P.mh ? P.m.aMen : P.m.hMen) || []).filter(function (p) { return p && p.name && !(p.off != null && !isNaN(p.off)) && p._mtOff !== true; }), rated = L.filter(function (p) { return p.rating != null; });
+    var L = noZero(P.mh ? P.m.aMen : P.m.hMen).filter(function (p) { return p && p.name && !(p.off != null && !isNaN(p.off)) && p._mtOff !== true; }), rated = L.filter(function (p) { return p.rating != null; });
     if (!L.length) return '';
     var S = rated.slice().sort(function (a, b) { return b.rating - a.rating; }), show;
     if (OPP.all) show = L.slice(0, 11);
@@ -279,7 +281,7 @@
   // P: { d, m, mh, L:{pts,ev}, st (stats for the picked range), efHead, min, shape, flowHead, flow, xg, tl, watch, right, table (bool), co }
   function desk(P) {
     css();
-    var m = P.m, id = [m.date || '', m.home || '', m.away || ''].join('|'), men = onPitch(Y.mcMarkCopy ? Y.mcMarkCopy(P.mh ? m.hMen : m.aMen) : (P.mh ? m.hMen : m.aMen));
+    var m = P.m, id = [m.date || '', m.home || '', m.away || ''].join('|'), men = noZero(onPitch(Y.mcMarkCopy ? Y.mcMarkCopy(P.mh ? m.hMen : m.aMen) : (P.mh ? m.hMen : m.aMen)));
     var O = odds(P), noNum = stat({ st: m }, true, 'TotalShots') == null && stat({ st: m }, false, 'TotalShots') == null, early = (P.min || 0) < 4 || noNum, quiet = (P.L.pts || []).length < 3;
     var rated = men.filter(function (p) { return p.rating != null; }), subs = (P.m.hMen && men.filter(function (p) { return p.on != null || p._cameOn; }).length) || 0;
     var c1 = '<div class="cst-card cst-men"><div class="cst-hd"><b>우리 선수</b><small>' + esc([P.d.formation || '', '교체 ' + subs + '명', rated.length ? '평균 ' + (rated.reduce(function (a, p) { return a + (+p.rating); }, 0) / rated.length).toFixed(1) : ''].filter(Boolean).join(' · ')) + '</small></div>'

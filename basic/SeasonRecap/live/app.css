@@ -1660,7 +1660,7 @@ body.tinymode main { padding: 6px 8px; }
 
 /* ── Intake day ── */
 .intake-ov { position: fixed; inset: 0; z-index: 75; background: radial-gradient(circle at 50% 20%, rgba(var(--acc-rgb), .25), rgba(var(--d5_8_12, 5, 8, 12), .92) 60%); backdrop-filter: blur(4px); display: flex; justify-content: center; align-items: flex-start; overflow-y: auto; padding: 30px 16px; animation: cbIn .35s ease-out; }
-.ik-panel { position: relative; width: min(1100px, 100%); }
+.ik-panel { position: relative; width: min(1100px, 100%); } .intake-ov:not(.stage-summary) > .ik-panel { margin-block: auto; }   /* ik-mid-v1: the intro sat in the top half of a tall window */
 .ik-x { position: fixed !important; top: 18px; right: 22px; }
 .intake-ov .ik-reveal, .intake-ov .ik-summary { display: none; }
 .intake-ov.stage-reveal .ik-intro, .intake-ov.stage-summary .ik-intro, .intake-ov.stage-summary .ik-reveal { display: none; }

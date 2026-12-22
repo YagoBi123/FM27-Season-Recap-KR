@@ -1991,7 +1991,7 @@
       var res = g.res === 'W' ? '승' : g.res === 'L' ? '패' : '무';
       var crest = function (mine) { if (mine) return '<img class="hl-cr" src="/img/crest" alt="" onerror="this.style.visibility=\'hidden\'">'; var t = ''; try { t = teamLogo(d, g.opp, 'hl-cr') || ''; } catch (e) { t = ''; } return t || (g.logo != null ? '<img class="hl-cr" src="' + logoSrc(g.logo) + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '<i class="hl-cr"></i>'); };
       var side = function (mine) { return '<span class="' + (mine ? 'me' : '') + '" title="' + esc(mine ? me : op) + '">' + esc(mine ? me : op) + '</span>'; };
-      var st = function (k, label, dec, pct) { var a = rec ? mcSt(rec, mh, k) : null, b = rec ? mcSt(rec, !mh, k) : null; if (a == null || b == null || !(a + b > 0)) return '';
+      var st = function (k, label, dec, pct) { var a = rec ? mcSt(rec, true, k) : null, b = rec ? mcSt(rec, false, k) : null; if (a == null || b == null || !(a + b > 0)) return '';   // hl-side-v1: home side left, like the names and crests above (an away match had our numbers under the other club)
         if (pct) { a = Math.round(a / (a + b) * 100); b = 100 - a; } var f = function (x) { return dec ? num(x, dec) : String(Math.round(x)); }, w = Math.round(a / (a + b) * 100);
         return '<div class="hl-st"><b' + (a > b ? ' class="up"' : '') + '>' + f(a) + (pct ? '%' : '') + '</b><span><i style="width:' + w + '%"></i><em>' + label + '</em></span><b' + (b > a ? ' class="up"' : '') + '>' + f(b) + (pct ? '%' : '') + '</b></div>'; };
       var stats = st('TotalPossession', '점유율', 0, 1) + st('TotalShots', '슈팅') + st('ShotsOnTarget', '유효 슈팅') + st('ExpectedGoals', 'xG', 2);
@@ -2036,13 +2036,14 @@
       var Y = function (v) { return (170 - (v - lo) / (hi - lo) * 150).toFixed(1); }, C = ['#5fd39c', '#6aa9ff', '#c58cff'], step = hi - lo > 40 ? 10 : 5, g = '';
       for (var v = Math.ceil(lo / step) * step; v <= hi; v += step) g += '<line x1="40" x2="400" y1="' + Y(v) + '" y2="' + Y(v) + '" class="gr"/><text x="32" y="' + (+Y(v) + 4) + '" class="ax" text-anchor="end">' + v + '</text>';
       var used = [];
-      lines.forEach(function (t, i) { var y = +Y(t.target), ty = y + 4; used.forEach(function (u) { if (Math.abs(u - ty) < 12) ty = u + 12; }); used.push(ty);
+      lines.forEach(function (t, i) { var y = +Y(t.target), ty = y + 4; used.forEach(function (u) { if (Math.abs(u - ty) < 12) ty = u - 12; }); used.push(ty);   // lab-ord-v1: targets come low to high, so a clash moves UP (65 was printed under 63)
+       
         g += '<line x1="40" x2="400" y1="' + y + '" y2="' + y + '" stroke="' + C[i] + '" stroke-dasharray="5 4" opacity=".85"/><text x="406" y="' + ty + '" fill="' + C[i] + '" class="tl">' + esc(t.label) + ' ' + t.target + '</text>'; });
       var x0 = X(n - 1), x1 = X(n - 1 + left);
       g += '<polygon points="' + x0 + ',' + Y(now) + ' ' + x1 + ',' + Y(max) + ' ' + x1 + ',' + Y(now) + '" class="fan"/>' +
         (n > 1 ? '<polyline class="act" points="' + ser.map(function (p, i) { return X(i) + ',' + Y(p); }).join(' ') + '"/>' : '') + ser.map(function (p, i) { return '<circle cx="' + X(i) + '" cy="' + Y(p) + '" r="3.5" class="dot"/>'; }).join('') +
         '<line x1="' + x0 + '" y1="' + Y(now) + '" x2="' + x1 + '" y2="' + Y(pace) + '" class="pc"/><line x1="' + x0 + '" y1="' + Y(now) + '" x2="' + x1 + '" y2="' + Y(max) + '" class="mx"/>' +
-        '<text x="' + x0 + '" y="' + (+Y(now) - 9) + '" class="nw" text-anchor="middle">지금 ' + now + '</text><text x="' + (+x1 - 4) + '" y="' + (+Y(pace) + 15) + '" class="pt" text-anchor="end">이 속도면 ' + pace + '</text><text x="' + (+x1 - 4) + '" y="' + (+Y(max) - 6) + '" class="ax" text-anchor="end">전승 ' + max + '</text>' +
+        '<text x="' + x0 + '" y="' + (+Y(now) - 9) + '" class="nw" text-anchor="middle">지금 ' + now + '</text><text x="' + (+x1 - 4) + '" y="' + (+Y(pace) + 15 + (+Y(now) - +Y(pace)) / Math.max(1, x1 - x0) * 66).toFixed(1) + '" class="pt" text-anchor="end">이 속도면 ' + pace + '</text><text x="' + (+x1 - 4) + '" y="' + (+Y(max) - 6) + '" class="ax" text-anchor="end">전승 ' + max + '</text>' +
         '<text x="' + x0 + '" y="186" class="pt" text-anchor="middle">' + played + '경기</text><text x="' + x1 + '" y="186" class="ax" text-anchor="middle">' + (played + left) + '</text>';
       return '<h3 data-go="predict" title="눌러서 예측 보기">시즌 승점 전망<small>실제 · 지금 속도 · 전승 · 목표선</small></h3><svg class="ho-svg" viewBox="0 0 500 190" role="img" aria-label="' + esc('지금 ' + now + '점, 이 속도면 ' + pace + '점, 전승하면 ' + max + '점') + '">' + g + '</svg>' +
         (live.length ? '<div class="ho-tg">' + live.slice(0, 2).map(function (t, i) { return '<div style="--c:' + C[i] + '"><small>' + esc(t.label) + ' 기준 ' + t.target + '점</small><b>+' + t.need + '점</b><em>남은 ' + left + '경기 경기당 ' + num(t.per, 2) + '</em></div>'; }).join('') + '</div>' : '') +
