@@ -1622,6 +1622,8 @@ namespace SeasonReview
         private sealed class ScorerFjView
         {
             public float K, Width, Height, LayoutK, LayoutFloor, BaseW, BaseH;
+            public VisualElement HeadFade;
+            public Texture2D HeadFadeTex;
             public float LargeW = 520, MiniW = 416;
             public bool Compact, AwaySide, SeasonVisible, ShowRace, HasRibbon;
             public string Style, MomentNo, HomeClub, AwayClub, HomeShown, AwayShown;
@@ -1719,6 +1721,19 @@ namespace SeasonReview
             const TextAnchor right = TextAnchor.MiddleRight;
             var main = v.Main = ScorerBox(_scorerCard, p, FjPlate);
             var head = v.Header = ScorerBox(main, p, FjSub);
+            if (string.IsNullOrEmpty(v.Style))
+            {
+                // cast-glass-v1: same family as the board. Rounded panel, the header carries the club
+                // colour fading out to the right over a gold rule. Other styles keep their own frame.
+                Round(main, 10 * k);
+                head.style.borderTopLeftRadius = head.style.borderTopRightRadius = 10 * k;
+                head.style.borderBottomWidth = 2 * k;
+                head.style.borderBottomColor = new StyleColor(p.Ink(FjGold));
+                var fade = v.HeadFade = ScorerBox(head, p);
+                fade.style.left = fade.style.top = fade.style.bottom = 0;
+                fade.style.width = new StyleLength(new Length(78, LengthUnit.Percent));
+                fade.style.borderTopLeftRadius = 10 * k;
+            }
             v.Comp = ScorerText(head);
             v.Minute = ScorerText(head, FjGold);
             v.Home = ScorerText(head, FjText, right);
@@ -2017,6 +2032,15 @@ namespace SeasonReview
                 ? FjRgb(rgb) : p.Look.ResolveClubEdge(TryGetOurClubColor());
             v.PhotoBox.style.backgroundColor = v.SmallCoin.style.backgroundColor =
                 new StyleColor(ResolveScorerPortraitClubFill(club));
+            if (v.HeadFade != null)
+            {
+                var headTex = CastFade(2, CastBand(club), false);
+                if (!ReferenceEquals(v.HeadFadeTex, headTex))
+                {
+                    v.HeadFadeTex = headTex;
+                    SetPicture(v.HeadFade, headTex);
+                }
+            }
             string minute = FjMoments.Minute(s.Min);
             if (minute == "" && source?.T is > 0 and <= 180) minute = FjNum(source.T);
             v.Minute.text = minute.Length > 0 ? minute + "′" : "";

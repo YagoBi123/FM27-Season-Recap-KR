@@ -129,17 +129,23 @@ namespace SeasonReview
             band.width = width;
             band.minHeight = d.CaptionMin = (attached ? 48 : 58) * u;
             d.CaptionLine = (attached ? 18 : 21) * u;
-            band.paddingLeft = 10 * u;
+            // cast-glass-v1: under the board the line is part of the same dark panel (one hairline
+            // between them, rounded bottom); the left bar stays for a lone caption and for urgent ones.
+            bool joined = attached && !urgent;
+            band.paddingLeft = (joined ? 14 : 10) * u;
             band.paddingRight = 16 * u;
             band.paddingTop = band.paddingBottom = 7 * u;
-            band.backgroundColor = body.Cell;
-            band.borderLeftWidth = 4 * u;
+            band.backgroundColor = attached ? body.Bg : body.Cell;
+            band.borderLeftWidth = (joined ? 0 : 4) * u;
             band.borderLeftColor = edge;
+            band.borderTopWidth = attached ? 1 : 0;
+            band.borderTopColor = body.Divider;
             Round(d.Band, attached ? 0 : 8 * u);
+            if (attached) band.borderBottomLeftRadius = band.borderBottomRightRadius = 9 * u;
             var photo = d.Face.style;
             photo.width = photo.height = face * u;
             photo.marginRight = 11 * u;
-            photo.backgroundColor = body.Bg;
+            photo.backgroundColor = attached ? body.Cell : body.Bg;
             photo.borderTopWidth = photo.borderBottomWidth = photo.borderLeftWidth = photo.borderRightWidth = 2 * u;
             photo.borderTopColor = photo.borderBottomColor = photo.borderLeftColor = photo.borderRightColor = edge;
             Round(d.Face, .5f * face * u);

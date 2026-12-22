@@ -15,7 +15,8 @@ namespace SeasonReview
             internal readonly VisualElement[] End = new VisualElement[2], Crest = new VisualElement[2], CrestImg = new VisualElement[2];
             internal readonly VisualElement[] Fade = new VisualElement[10];
             internal readonly DeskLabel[] Letter = new DeskLabel[2], Club = new DeskLabel[2], Mini = new DeskLabel[2];
-            internal readonly Texture2D[] CrestShown = new Texture2D[2];
+            internal readonly Texture2D[] CrestShown = new Texture2D[2], FadeShown = new Texture2D[2];
+            internal bool Glass;
             internal readonly Color[] Tile = new Color[2];
             internal DeskLabel Chip, N1, NDash, N2;
             internal bool CastOn;
@@ -341,10 +342,10 @@ namespace SeasonReview
             s.Cast = DeskBox(s.Body, 55 * u);
             DeskGrow(s.Cast);
             DeskShow(s.Cast, false);
-            var line = DeskBox(s.Cast, 51 * u, true);
+            var line = DeskBox(s.Cast, 50 * u, true);
             for (int i = 0; i < 2; i++)
             {
-                var end = s.End[i] = DeskBox(line, 51 * u, true);
+                var end = s.End[i] = DeskBox(line, 50 * u, true);
                 DeskGrow(end);
                 end.style.overflow = _hidden;
                 if (i == 1) end.style.flexDirection = FlexDirection.RowReverse;
@@ -357,30 +358,31 @@ namespace SeasonReview
                     fade.style.width = 17 * u;
                     if (i == 0) fade.style.left = k * 17 * u; else fade.style.right = k * 17 * u;
                 }
-                var crest = s.Crest[i] = DeskBox(end, 34 * u);
-                crest.style.width = 34 * u;
+                // cast-glass-v1: the badge sits on a round disc, like the web board.
+                var crest = s.Crest[i] = DeskBox(end, 38 * u);
+                crest.style.width = 38 * u;
                 crest.style.marginLeft = crest.style.marginRight = 10 * u;
                 crest.style.justifyContent = Justify.Center;
-                Round(crest, 6 * u);
+                Round(crest, 19 * u);
                 s.Letter[i] = DeskText(crest, 12.5f, look.Text);
                 var img = s.CrestImg[i] = DeskBox(crest);
                 img.style.position = new StyleEnum<Position>(Position.Absolute);
-                img.style.left = 0f;
-                img.style.top = 0f;
-                img.style.right = 0f;
-                img.style.bottom = 0f;
+                img.style.left = 4 * u;
+                img.style.top = 4 * u;
+                img.style.right = 4 * u;
+                img.style.bottom = 4 * u;
                 DeskShow(img, false);
                 var names = DeskBox(end);
                 DeskGrow(names);
                 names.style.justifyContent = Justify.Center;
                 var side = i == 0 ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight;
-                s.Club[i] = DeskText(names, 15, look.Text, true, side);
-                s.Club[i].Box.style.height = 20 * u;
+                s.Club[i] = DeskText(names, 17, look.Text, true, side);
+                s.Club[i].Box.style.height = 22 * u;
                 s.Mini[i] = DeskText(names, 12.5f, look.Dim, false, side);
                 s.Mini[i].Box.style.height = 16 * u;
                 yield return ("board", i == 0 ? "CastHome" : "CastAway");
                 if (i == 1) break;
-                s.Centre = DeskBox(line, 51 * u);
+                s.Centre = DeskBox(line, 50 * u);
                 s.Centre.style.alignItems = Align.Center;
                 s.Centre.style.justifyContent = Justify.Center;
                 s.Chip = DeskText(s.Centre, 12.5f, look.Text);
@@ -396,9 +398,9 @@ namespace SeasonReview
                 s.N2 = DeskText(figures, 27, look.Text);
                 yield return ("board", "CastCentre");
             }
-            var poss = DeskBox(s.Cast, 4 * u, true);
-            s.PossL = DeskBox(poss, 4 * u);
-            s.PossR = DeskBox(poss, 4 * u);
+            var poss = DeskBox(s.Cast, 5 * u, true);
+            s.PossL = DeskBox(poss, 5 * u);
+            s.PossR = DeskBox(poss, 5 * u);
             DeskGrow(s.PossR);
             yield return ("board", "CastBar");
         }
@@ -425,7 +427,7 @@ namespace SeasonReview
             s.N1.Tint(look.Text);
             s.N2.Tint(look.Text);
             s.NDash.Tint(look.Dim);
-            s.N1.Box.style.fontSize = s.N2.Box.style.fontSize = (wide ? 27 : 23) * u;
+            s.N1.Box.style.fontSize = s.N2.Box.style.fontSize = (wide ? 29 : 24) * u;
 
             int cut = page.Top.IndexOf(" / ", StringComparison.Ordinal);
             float room = wide ? 8.2f : 5f;
@@ -449,8 +451,19 @@ namespace SeasonReview
             {
                 Color club = i == 0 ? us : them;
                 club.a = 1f;
+                // cast-glass-v1 (jacob 12-22 picked A 방송 유리판): on dark looks the club colour runs
+                // in from the end as one smooth baked fade. Light looks, or a failed bake, keep the
+                // five faint steps.
+                var grad = look.Light ? null : CastFade(i, CastBand(club), i == 1);
+                var first = s.Fade[i * 5];
+                if (!ReferenceEquals(s.FadeShown[i], grad))
+                {
+                    s.FadeShown[i] = grad;
+                    SetPicture(first, grad);
+                    first.style.width = grad != null ? new StyleLength(Length.Percent(100)) : new StyleLength(17 * u);
+                }
                 s.Club[i].Tint(look.Text);
-                s.Mini[i].Tint(look.Dim);
+                s.Mini[i].Tint(grad != null ? Color.Lerp(look.Text, look.Dim, .35f) : look.Dim);
                 s.Tile[i] = club;
                 s.Letter[i].Tint(P4Contrast(club));
                 s.Letter[i].Set(Short3Club(i == 0 ? page.Top.Substring(0, cut) : page.Top.Substring(cut + 3)));
@@ -458,14 +471,59 @@ namespace SeasonReview
                 {
                     // Kept faint so the club name stays readable on any kit colour.
                     club.a = (look.Light ? .20f : .34f) * (5 - k) / 5f;
-                    s.Fade[i * 5 + k].style.backgroundColor = club;
+                    s.Fade[i * 5 + k].style.backgroundColor = grad != null ? Color.clear : club;
                 }
             }
+            s.Glass = !look.Light;
             bool known = share >= 0;
             s.PossL.style.width = new StyleLength(Length.Percent(known ? share : 50));
             s.PossL.style.backgroundColor = known ? left : look.Track;
             s.PossR.style.backgroundColor = known ? right : look.Track;
             PaintCastCrests(d, true);
+        }
+
+        // cast-glass-v1: one 64×1 picture per end (and one for the scorer card header) that fades the
+        // club colour out. Remade only when the colour changes; never more than three alive.
+        private readonly Texture2D[] _castFadeTex = new Texture2D[3];
+        private readonly Color[] _castFadeCol = new Color[3];
+        private bool _castFadeBroken;
+
+        // White ink has to stay readable on the colour, and a near-black kit must still show.
+        private static Color CastBand(Color club)
+        {
+            club.a = 1f;
+            float lum = RelLum(club);
+            return lum >= .179f ? Color.Lerp(club, Color.black, .45f) : lum < .02f ? Color.Lerp(club, Color.white, .18f) : club;
+        }
+
+        private Texture2D CastFade(int slot, Color colour, bool flip)
+        {
+            if (_castFadeBroken) return null;
+            var old = _castFadeTex[slot];
+            if (old != null && _castFadeCol[slot] == colour) return old;
+            Texture2D made = null;
+            try
+            {
+                const int W = 64;
+                var rgba = new byte[W * 4];
+                byte r = (byte)Mathf.RoundToInt(Mathf.Clamp01(colour.r) * 255f);
+                byte g = (byte)Mathf.RoundToInt(Mathf.Clamp01(colour.g) * 255f);
+                byte b = (byte)Mathf.RoundToInt(Mathf.Clamp01(colour.b) * 255f);
+                for (int x = 0; x < W; x++)
+                {
+                    float t = (flip ? W - 1 - x : x) / (float)(W - 1);
+                    int o = x * 4;
+                    rgba[o] = r; rgba[o + 1] = g; rgba[o + 2] = b;
+                    rgba[o + 3] = (byte)Mathf.RoundToInt(.82f * Mathf.Pow(1f - t, 1.35f) * 255f);
+                }
+                made = UploadPicture(null, new ArtworkPixels(W, 1, rgba), new InvalidDataException("cast-fade"));
+            }
+            catch (Exception) { made = null; }
+            if (made == null) { _castFadeBroken = true; return null; }
+            if (old != null) { try { UnityEngine.Object.Destroy(old); } catch (Exception) { } }
+            _castFadeTex[slot] = made;
+            _castFadeCol[slot] = colour;
+            return made;
         }
 
         private static int CastCount(string value)
@@ -504,7 +562,7 @@ namespace SeasonReview
                 if (badge != null && !same) SetPicture(s.CrestImg[i], badge);
                 DeskShow(s.CrestImg[i], badge != null);
                 DeskShow(s.Letter[i].Box, badge == null);
-                s.Crest[i].style.backgroundColor = badge != null ? Color.clear : s.Tile[i];
+                s.Crest[i].style.backgroundColor = badge != null ? (s.Glass ? Color.white : Color.clear) : s.Tile[i];
             }
         }
 
