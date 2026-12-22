@@ -1185,6 +1185,9 @@ body.v6 #view-now .nx-card .mx-p.empty{opacity:1!important}
 #view-now .b1foot .b1tip{flex:1;color:#ffde92;font-size:max(11px,.95em)}
 #view-now .h642 .b1opp.long,#view-now .b1race footer .b1text{white-space:normal;overflow-wrap:anywhere;line-height:1.26}
 #view-now .h642 .b1opp.long{font-size:clamp(13px,1.05vw,21px)}
+/* opp-wrap-v1 (jacob 12-22 '이름짤림' 크리스… at 2203): the 오늘 경기 opponent wraps to two lines (no …), mid-length names a step smaller */
+#view-now .h642 .b1opp{white-space:normal;text-overflow:clip;word-break:keep-all;overflow-wrap:anywhere;line-height:1.2;flex:1 1 auto;min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+#view-now .h642 .b1opp.mid{font-size:clamp(16px,1.3vw,27px)}
 
 /* polish642 */
 body.v6 #view-now .ltable td.num.pos{color:#88dfb0!important}

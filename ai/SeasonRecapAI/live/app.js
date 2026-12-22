@@ -2098,7 +2098,7 @@
       '<div class="b1time">'+(end?'이번 시즌 기록과 다음 시즌 준비':held?'다음 일정이 확인되면 다시 표시됩니다.':'확정된 경기 일정이 들어오면 표시됩니다.')+'</div>';
     const first='<article class="b1fixture"><header><b>▣</b>'+label(usable?((pre?'프리시즌 · ':'')+(nx.comp?nx.comp+(today||pre?'':' · 다음 경기'):'다음 경기')):(d.division||'구단 일정'))+
       (usable?'<span data-ef-opp></span>':'')+'</header><div class="b1versus"><div><strong>'+dt+'</strong><span>'+esc(usable?(today?dateStr(nx.date)+venue:venue.trim()||'일정'):d.season||'')+'</span></div>'+
-      (usable?teamLogo(d,nx.opp,'b1logo'):'')+label(usable?cleanName(nx.opp):end?'시즌 결산':pre?'시즌 준비':d.club,usable && String(nx.opp).length>14?'b1opp long':'b1opp')+'</div>'+timeline+'</article>';
+      (usable?teamLogo(d,nx.opp,'b1logo'):'')+label(usable?cleanName(nx.opp):end?'시즌 결산':pre?'시즌 준비':d.club,usable && String(nx.opp).length>14?'b1opp long':String(nx.opp).length>6?'b1opp mid':'b1opp')+'</div>'+timeline+'</article>';
     function kpi(t,v,u){
       return '<div><span>'+esc(t)+'</span><strong>'+(v==null?'—':esc(String(v))+u)+'</strong></div>';
     }
