@@ -297,6 +297,9 @@
       if (!p) return true;
       if (p.red || p.gone || p._mtOff || sfNumber(p.off) != null) return false;
       if (p.on != null && Math.round(+p.on) !== r.on) { a.pending = 0; return false; }
+      // sub-now-v1 (jacob PC 12-22, 74': '56′ 투입 Doumbia · 10분' = figures and minutes from 66′): a note that waited its turn says the
+      // minutes played and the figures as they are when it is shown
+      try { var fresh = sfStats(p), el = min - r.on; if (fresh && el >= r.elapsed && el <= 40) { r.items = fresh.items; r.tone = fresh.tone; r.elapsed = el; } } catch (e) { }
       a.done = true; used.push(key); rows.push(r);
       S.shown['fjs:' + r.name] = S.shown[key] = 1;
       return false;

@@ -173,6 +173,13 @@
       const x = Math.max(0, Math.floor(r.left)), y = Math.max(0, Math.floor(r.top)), w = Math.ceil(r.width), h = Math.ceil(r.height);
       const dz = dim(k), z = dz ? dz[1] : 1;
       let round = k === 'cap' ? Math.min(32 * z, h / 2) : 14 * z;
+      // st-corner-v1 (jacob PC 12-22 "코너쪽에 검정색으로 이상하게 나와"): the window was cut with 14 px corners while the card is drawn with
+      // 22 px ones, so the dark page behind the card showed in all four corners. The cut now follows the corner the card really has.
+      if (k !== 'cap') try {
+        const box = k === 'board' ? el.querySelector('#ovBoard .cb') : (el.querySelector('.fjg') || el.firstElementChild);
+        const cr = box ? parseFloat(getComputedStyle(box).borderTopLeftRadius) : NaN;
+        if (cr >= 0) round = Math.min(cr * z, h / 2);
+      } catch (e) { }
       if (k === 'cap' && root.hasAttribute('data-cap')) { const cs = el.querySelector('.cs'), rr = cs ? parseFloat(getComputedStyle(cs).borderTopLeftRadius) : NaN; if (rr >= 0) round = Math.min(round, rr * z); }   // st-wear-v1: a worn look with squarer corners is cut to its own corners
       boxes.push(['r', x, y, w, h, Math.round(round)].join(','));
       if (alt) hots.push([x, y, w, h].join(':'));
