@@ -36,7 +36,7 @@
       '.ks-chips button,.ks-go{min-height:36px;padding:6px 12px;border:1px solid var(--hair);border-radius:18px;background:transparent;color:var(--ink);font:inherit;font-size:13px;cursor:pointer}',
       '.ks-chips button:hover{border-color:#e2b44d}.ks-chips button.on{border-color:#e2b44d;background:rgba(226,180,77,.16);font-weight:700}',
       '.ks-chips small{color:var(--muted);margin-left:5px}',
-      '.ks-in{min-height:36px;padding:6px 12px;border:1px solid var(--hair);border-radius:18px;background:transparent;color:var(--ink);font:inherit;font-size:13px;width:min(100%,16em)}',
+      '.ks-own{min-height:36px;padding:6px 12px;border:1px solid var(--hair);border-radius:18px;background:transparent;color:var(--ink);font:inherit;font-size:13px;width:min(100%,16em)}',
       '.ks-go{border-color:#e2b44d;background:#e2b44d;color:#1b1405;font-weight:800}.ks-go[disabled]{opacity:.45;cursor:default}.ks-go.arm{background:#f6d27a}',
       '.ks-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:8px}',
       '.ks-list{margin-top:10px;font-size:14px}.ks-list p{display:grid;grid-template-columns:5.2em minmax(0,1fr) auto;gap:10px;margin:0;padding:6px 0;border-top:1px solid var(--hair)}.ks-list p span{color:var(--muted);overflow-wrap:anywhere}.ks-list p b{overflow-wrap:anywhere}',
@@ -67,7 +67,7 @@
       var pick = api._p || {}, sq = (d.squad || []).filter(function (p) { return p && p.name && (p.apps || 0) > 0; }).sort(function (a, b) { return (b.minutes || 0) - (a.minutes || 0) || (b.apps || 0) - (a.apps || 0); }).slice(0, 12);
       h += '<div class="ks-chips" role="group" aria-label="받는 선수">' + sq.map(function (p) { var n = Y.cleanName(p.name); return '<button type="button" data-ksaw-n="' + esc(n) + '" class="' + (pick.n === n ? 'on' : '') + '">' + esc(nm(n)) + '<small>' + (p.apps || 0) + '경기' + (p.rating ? ' · ' + (+p.rating).toFixed(2) : '') + '</small></button>'; }).join('') + '</div>';
       h += '<div class="ks-chips" role="group" aria-label="상 이름">' + TITLES.map(function (t) { return '<button type="button" data-ksaw-t="' + esc(t) + '" class="' + (pick.t === t ? 'on' : '') + '">' + esc(t) + '</button>'; }).join('') +
-        '<input class="ks-in" type="text" maxlength="14" placeholder="직접 쓰기 (14자까지)" data-ksaw-in="1" value="' + esc(pick.own || '') + '" aria-label="상 이름 직접 쓰기"></div>';
+        '<input class="ks-own" type="text" maxlength="14" placeholder="직접 쓰기 (14자까지)" data-ksaw-in="1" value="' + esc(pick.own || '') + '" aria-label="상 이름 직접 쓰기"></div>';
       var title = (pick.own || '').trim() || pick.t || '', ready = pick.n && title;
       h += '<div class="ks-row"><button type="button" class="ks-go' + (armed === 'aw' ? ' arm' : '') + '" data-ksaw-go="1"' + (ready ? '' : ' disabled') + '>' + (armed === 'aw' ? '한 번 더 누르면 수여돼요' : won(AWARD_Y) + '로 수여') + '</button>' +
         '<span class="ks-note" style="margin:0">' + (ready ? '<b>' + esc(nm(pick.n)) + '</b>에게 <b>' + esc(title) + '</b>' : '선수와 상 이름을 골라 주세요.') + ' · 준 뒤에는 바꿀 수 없어요.</span></div>';
