@@ -427,13 +427,18 @@
     var m = liveMatchOf(d);
     if (!m) { CAP.mid = ''; CAP.lastText = ''; CAP.item = ALERT.item = null; CAP.until = 0; return; }
     var per = String(m.period || '');
-    if (/half\s*-?\s*time|^HT$|full\s*-?\s*time|^FT$|종료|하프타임/i.test(per)) { CAP.item = ALERT.item = null; return; }
+    // cap-more-v1: the web caption (word capchat) also says the half-time line the 비서 already makes, and one closing line.
+    var brk = /half\s*-?\s*time|^HT$|하프타임/i.test(per), over = /full\s*-?\s*time|^FT$|종료/i.test(per), web = hasWord('capchat') && !hasWord('cap');
+    if (over && web) { ALERT.item = null; collectFull(d, m, now, out); return; }
+    if (over || (brk && !web)) { CAP.item = ALERT.item = null; return; }
 
     var mid = matchKey(m);
     if (CAP.mid !== mid) { CAP.mid = mid; CAP.lastText = ''; CAP.lastBeatAt = 0; CAP.item = ALERT.item = null; CAP.until = 0; }
-    if (collectUrgent(m, now, out)) return;
+    if (!brk && collectUrgent(m, now, out)) return;
     var fd = Y.loadJson && Y.loadJson('yagobi.cofeed', null), ev = fd && fd.ev;
+    if (brk && !(ev && ev.k === 'half')) { CAP.item = ALERT.item = null; return; }
     var at = fd && +fd.at, txt = ev && typeof ev.text === 'string' ? ev.text.trim() : '';
+    if (brk && txt) txt = pnPlain(txt.replace(/<br\s*\/?>/gi, ' '));   // the half-time summary is markup; the caption takes its words
     if (!txt || fd.id !== [m.date || '', m.home || '', m.away || ''].join('|') ||
         obsoleteGoal(ev.goal, m) || ALERT.skip.has(txt) || !Number.isSafeInteger(at) ||
         at > now || now - at >= 15000 || /승리\s*확률/.test(txt)) {
@@ -441,12 +446,47 @@
       return;
     }
     if (!CAP.item || at !== CAP.lastBeatAt || txt !== CAP.lastText) {
-      CAP.lastBeatAt = at; CAP.lastText = txt; CAP.goal = ev.goal; CAP.until = at + 15000;
+      CAP.lastBeatAt = at; CAP.lastText = txt; CAP.goal = ev.goal; CAP.until = at + 15000; CAP.local = '';
       CAP.item = { id: 'cap', kind: 'caption', title: (Y.coachName && Y.coachName()) || '비서',
         sub: txt, ours: true, ttl: 15, goalPin: !!ev.goal, urgent: false };
     }
     CAP.item.img = syncCapPhoto() ? 'face:assistant' : 'none';
     out.push(CAP.item);
+  }
+
+  // cap-more-v1 경기 끝 한 줄: once per match, 15 s from the whistle. Result, our best-rated man, the next fixture.
+  // Built here from the same match rows (no 비서 event exists for full time); web caption only.
+  var FULL = { mid:'', at:0, item:null };
+  function collectFull(d, m, now, out) {
+    var mid = matchKey(m);
+    if (FULL.mid !== mid) {
+      FULL.mid = mid; FULL.at = now; FULL.item = null;
+      var mh = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d.club), us = +(mh ? m.hs : m.as), th = +(mh ? m.as : m.hs);
+      if (Number.isFinite(us) && Number.isFinite(th) && !ntSpoilHolding(d)) {
+        var best = ((mh ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name && Number.isFinite(+p.rating) && +p.rating >= 7; })
+          .sort(function (a, b) { return b.rating - a.rating; })[0];
+        var from = Date.parse(m.date || d.gameDate || ''), nx = isNaN(from) ? null : (d.next || []).filter(function (f) { return f && f.date && f.opp && Date.parse(f.date) > from; })[0];
+        var dd = nx ? Math.round((Date.parse(nx.date) - from) / 864e5) : 0;
+        var text = us + '-' + th + (us > th ? ' 승리로 끝났어요.' : us < th ? ' 패배로 끝났어요.' : ' 무승부로 끝났어요.') +
+          (best ? ' 오늘은 ' + ln(best.name) + '(평점 ' + (+best.rating).toFixed(1) + ') 선수가 가장 좋았어요.' : '') +
+          (nx && dd >= 1 && dd <= 30 ? ' 다음은 ' + dd + '일 뒤 ' + cn(nx.opp) + '전이에요.' : '');
+        FULL.item = { id:'cap', kind:'caption', title:(Y.coachName && Y.coachName()) || '비서', sub:text, ours:true, ttl:15, goalPin:false, urgent:false, img:'none' };
+      }
+    }
+    if (!FULL.item || now - FULL.at >= 15000) { CAP.item = null; return; }
+    CAP.item = FULL.item; CAP.lastBeatAt = FULL.at; CAP.until = FULL.at + 15000; CAP.lastText = FULL.item.sub; CAP.local = 'full';
+    out.push(CAP.item);
+  }
+  // cap-more-v1 할 일 딱지: what to do about the line, in a few words. The 비서's own next step (ev.nx) when it has one,
+  // else the advice each tip already gives in its sentence (table by tip id; no new judgement).
+  var CAP_TODO = { pinned:'라인 내리고 역습', sterile:'템포 올리기', pass:'짧게 · 천천히', air:'짧게 풀어 가기', tackle:'서서 수비', flankL:'왼쪽 쓰기', flankR:'오른쪽 쓰기',
+    keeper:'압박 올리기', cross:'낮은 크로스로', offside:'발밑 패스로', corner:'짧은 코너로', ocorner:'세트피스 수비 보강', 'red-us':'라인 내리고 역습', 'red-them':'넓게 · 템포 올리기',
+    fresh:'압박 올리기', chase0:'공격 교체 준비', lead60:'75분까지 그대로', calm:'템포 낮추기', save:'주전 일찍 빼기', rest:'주전 빼기', weak:'그쪽 집중 공략', booked:'그쪽으로 돌파',
+    star:'밀착 마크', tiredmany:'지친 선수부터 교체' };
+  function capTodo(ev, tip) {
+    var nx = typeof ev.nx === 'string' ? ev.nx.replace(/<[^>]+>/g, ' ').replace(/\s*\(남은 교체 \d+\)\s*$/, '').replace(/^[^0-9A-Za-z가-힣]+/, '').replace(/\s+/g, ' ').trim() : '';
+    if (!nx && tip && String(ev.text || '').length) nx = CAP_TODO[tip.split(/[:@]/)[0]] || '';
+    return nx.length > 22 ? '' : nx;
   }
 
   // Only the main window sees the authoritative words. The chat WebView
@@ -458,10 +498,13 @@
   function capMore(d, m, item) {
     var more = {};
     try {
-      if (item === CAP.item) {
-        var fd = Y.loadJson && Y.loadJson('yagobi.cofeed', null), ev = fd && fd.ev || {}, id = String(ev.tipId || ev.id || fd && fd.tip || ''), k = String(ev.k || '');
-        more.cat = /^(save|rest|fresh|tired)/.test(id) || k === 'tired' ? 'fit' : /^(goal|lead2|conceded)$/.test(k) ? 'goal'
+      if (item === CAP.item && CAP.local === 'full') { more.cat = 'end'; more.from = CAP.lastBeatAt; more.end = CAP.until; }
+      else if (item === CAP.item) {
+        var fd = Y.loadJson && Y.loadJson('yagobi.cofeed', null), ev = fd && fd.ev || {}, tip = String(ev.tipId || fd && fd.tip || ''), id = String(tip || ev.id || ''), k = String(ev.k || '');
+        more.cat = /^res:/.test(String(ev.id || '')) ? 'res' : k === 'half' ? 'half' : /^(weak|booked|star|oppshape):/.test(tip) ? 'opp'
+          : /^(save|rest|fresh|tired)/.test(id) || k === 'tired' ? 'fit' : /^(goal|lead2|conceded)$/.test(k) ? 'goal'
           : k === 'press' || k === 'early' || k === 'ontop' ? 'flow' : /^(protect|hold|chase|lead60|push85|plan|kick)/.test(id) || k === 'kickoff' ? 'plan' : '';
+        var todo = capTodo(ev, tip); if (todo) more.todo = todo;
         more.from = CAP.lastBeatAt; more.end = CAP.until;
       } else { more.end = ALERT.until; more.from = ALERT.until - 6000; }
       var mh = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d.club), text = String(item.sub || ''), names = [], pl = null;
@@ -471,7 +514,13 @@
         names.push(n);
         if (!pl) pl = { n:n, id:/^\d+$/.test(String(p.id)) ? String(p.id) : '', cond:Number.isFinite(+p.cond) && +p.cond > 0 ? Math.round(p.cond) : 0 };
       });
-      if (names.length) { more.names = names; more.pl = pl; }
+      ((mh ? m.aMen : m.hMen) || []).forEach(function (p) {   // theirs: the name is marked, and his face shows when the line is about him
+        var n = p && p.name ? ln(p.name) : '';
+        if (n.length < 2 || names.indexOf(n) >= 0 || text.indexOf(n) < 0 || names.length >= 4) return;
+        names.push(n);
+        if (!pl && more.cat === 'opp') pl = { n:n, id:/^\d+$/.test(String(p.id)) ? String(p.id) : '', cond:0 };
+      });
+      if (names.length) { more.names = names; if (pl) more.pl = pl; }
     } catch (_) {}
     return more;
   }
@@ -539,7 +588,85 @@
         sub:rank ? boardText(String(rank.main || '').replace(/\s{2,}/g, ' '),60) : '', c1:c1, c2:c2,
         stats:tired ? [{v:tired + '명', k:'체력 65%↓', hi:true}] : undefined });
     }
+    try { boardMoreCards(m, d, mh, min, c1, c2, men, out); } catch (_) {}
     return out;
+  }
+  // board-more-v1 (jacob 12-22 14:27 KST picked '지금 가능한 것 전부' of the second list): more web-only cards, all from
+  // figures this page already holds (line-up rows, team stats, bench, league table). Shown by match time so the turn stays short:
+  //   kick 0–10′ · threat 25′+ · pass 20′+ · def 30′+ when they shoot · subs 60′+ · half 43′–50′
+  var HALF = { mid:'', card:null };
+  function boardMoreCards(m, d, mh, min, c1, c2, men, out) {
+    var c2x = BT.c2 || boardColour(mh ? m.acol : m.hcol) || c2, usN = BT.us || (mh ? m.home : m.away), thN = BT.th || (mh ? m.away : m.home), top = usN + ' / ' + thN;
+    var num = function (v) { return Number.isFinite(+v) ? +v : 0; };
+    var on = function (L) { return (L || []).filter(function (p) { return p && p.name; }); };
+    var mine = on(mh ? m.hMen : m.aMen), opp = on(mh ? m.aMen : m.hMen);
+    var st = function (ours, k) { return stVal(m, ours ? mh : !mh, k); };
+    var ht = !!(Y.mcHalf && Y.mcHalf(m) === 'ht'), mid = [m.date || '', m.home || '', m.away || ''].join('|');
+    var us = num(mh ? m.hs : m.as), th = num(mh ? m.as : m.hs);
+    var face = function (p) { return /^\d+$/.test(String(p.id)) ? '/img/face/' + p.id : undefined; };
+    var rot = [];   // the two "who is doing what" cards take turns, so the deck does not grow past what one look can follow
+
+    // kick: both sides' league place and last five, first ten minutes of a league match
+    if (min <= 10 && !ht) {
+      var me = findRow(d.table, '__mine__'), op = findRow(d.table, mh ? m.away : m.home);
+      var f5 = function (f) { return String(f || '').replace(/[^WDL]/gi, '').toUpperCase().slice(-5); };
+      var mf = f5((d.status && d.status.form) || (me && me.form)), of = f5(op && op.form);
+      if (me && op && me.pos && op.pos) out.push({ k:'duo', key:'kick', tag:'오늘 경기', top:top, a:me.pos + '위', b:op.pos + '위', c1:c1, c2:c2x,
+        la:me.points != null ? '승점 ' + me.points : '', lb:op.points != null ? '승점 ' + op.points : '', fa:mf || undefined, fb:of || undefined });
+    }
+    // threat: the man with the most expected goals, theirs and ours in turn
+    if (min >= 25 && !ht) {
+      var hot = function (L) { return L.filter(function (p) { return num(p.xg) >= 0.15 || num(p.shots) >= 2; }).sort(function (x, y) { return num(y.xg) - num(x.xg) || num(y.shots) - num(x.shots); })[0]; };
+      var ho = hot(opp), hm = hot(mine), who = ho && hm ? (Math.floor(min / 6) % 2 ? hm : ho) : ho || hm;
+      if (who) {
+        var ours = who === hm, team = ours ? mine : opp, all = team.reduce(function (n, p) { return n + num(p.shots); }, 0);
+        rot.push({ k:'star', key:'threat', tag:ours ? '우리 공격' : '상대 위협', top:'', main:boardText(ln(who.name),40),
+          sub:all > 0 && num(who.shots) > 0 ? (ours ? '우리' : '상대') + ' 슈팅 ' + all + '개 중 ' + num(who.shots) + '개' : '', c1:ours ? c1 : c2x, c2:c2,
+          stats:[{v:num(who.xg).toFixed(2), k:'기대 득점', hi:true}, {v:String(num(who.shots)), k:'슈팅'}, {v:String(num(who.onTarget)), k:'유효'}], face:face(who) });
+      }
+    }
+    // pass: completion of both sides and each side's top key passer
+    if (min >= 20 && !ht) {
+      var pc = function (ours) {
+        var v = st(ours, 'PassCompletionPercentage'); if (v != null && v > 0 && v <= 100) return Math.round(v);
+        var L = ours ? mine : opp, t = L.reduce(function (n, p) { return n + num(p.passes); }, 0), k = L.reduce(function (n, p) { return n + num(p.passesOk); }, 0);
+        return t >= 30 && k <= t ? Math.round(100 * k / t) : null;
+      };
+      var kp = function (L) { var p = L.slice().sort(function (x, y) { return num(y.keyPasses) - num(x.keyPasses); })[0]; return p && num(p.keyPasses) > 0 ? '키패스 ' + boardText(ln(p.name),14) + ' ' + num(p.keyPasses) : ''; };
+      var pa = pc(true), pb = pc(false);
+      if (pa != null && pb != null) rot.push({ k:'duo', key:'pass', tag:'패스 성공률', top:top, a:pa + '%', b:pb + '%', c1:c1, c2:c2x, la:kp(mine), lb:kp(opp), p:Math.round(100 * pa / (pa + pb)) });
+    }
+    // def: only while they are shooting; the keeper's saves, then the best tacklers and interceptors
+    var osot = st(false, 'ShotsOnTarget'), osh = st(false, 'TotalShots'), ush = st(true, 'TotalShots');
+    if (min >= 30 && !ht && ((osot != null && osot >= 3) || (osh != null && ush != null && osh - ush >= 4))) {
+      var gk = mine.slice().sort(function (x, y) { return num(y.saves) - num(x.saves); })[0], rows = [];
+      mine.slice().sort(function (x, y) { return num(y.tackles) - num(x.tackles); }).slice(0, 2).forEach(function (p) { if (num(p.tackles) >= 2) rows.push({a:'', k:boardText(ln(p.name),14) + ' 태클', b:String(num(p.tackles))}); });
+      var ic = mine.slice().sort(function (x, y) { return num(y.interceptions) - num(x.interceptions); })[0];
+      if (ic && num(ic.interceptions) >= 2) rows.push({a:'', k:boardText(ln(ic.name),14) + ' 가로채기', b:String(num(ic.interceptions))});
+      var sv = gk ? num(gk.saves) : 0;
+      if (sv >= 2 || rows.length >= 2) { if (rows[0]) rows[0].on = true;
+        out.push({ k:'def', key:'def', tag:'수비', top:'', main:sv >= 2 ? boardText(ln(gk.name),30) + ' 선방 ' + sv + '개' : '수비 기록',
+          sub:osot != null ? '상대 유효 슛 ' + osot + '개' : osh != null ? '상대 슈팅 ' + osh + '개' : '', c1:c1, c2:c2, rows:rows.length ? rows : undefined }); }
+    }
+    // subs: how many are made and the freshest three on the bench
+    if (min >= 60 && min <= 120 && !ht) {
+      var used = Math.max(0, mine.length - 11), onN = {}; mine.forEach(function (p) { onN[cn(p.name)] = 1; });
+      var bench = on(mh ? m.hBench : m.aBench).filter(function (p) { return !onN[cn(p.name)] && num(p.cond) > 0; }).sort(function (x, y) { return num(y.cond) - num(x.cond); });
+      if (bench.length) out.push({ k:'subs', key:'subs', tag:'교체', top:'', main:used ? '교체 ' + used + '명 사용' : '아직 교체 없음', sub:'벤치 ' + bench.length + '명 대기', c1:c1, c2:c2,
+        cond:bench.slice(0, 3).map(function (p) { return { k:boardText(ln(p.name),14), b:Math.round(p.cond) + '%' }; }) });
+    }
+    // half: the first half in three figures, kept for the first minutes of the second half
+    if (HALF.mid !== mid) { HALF.mid = mid; HALF.card = null; }
+    var ux = st(true, 'ExpectedGoals'), tx = st(false, 'ExpectedGoals'), po = st(true, 'TotalPossession');
+    if ((ht || (min >= 43 && min <= 45)) && ush != null && osh != null) {
+      var hs = [];
+      if (ux != null && tx != null) hs.push({v:ux.toFixed(2) + '–' + tx.toFixed(2), k:'기대 득점'});
+      hs.push({v:ush + '–' + osh, k:'슈팅'});
+      if (po != null && po > 0 && po <= 100) hs.push({v:Math.round(po) + '%', k:'점유'});
+      HALF.card = { k:'half1', key:'half1', tag:'전반 요약', top:'', main:boardText(usN,20) + ' ' + us + ' – ' + th + ' ' + boardText(thN,20), sub:ht ? '하프타임' : '전반 기록', c1:c1, c2:c2, stats:hs };
+    }
+    if (HALF.card && (ht || (min >= 43 && min <= 50))) out.push(HALF.card);
+    if (rot.length) out.push(rot[Math.floor(min / 3) % rot.length]);
   }
   var BOARD_KEY = 'yagobi.boardchat.v1', boardValue = '', boardAt = 0;
   function relayBoardChat(m, now) {
@@ -848,12 +975,14 @@
       : k === 'early' || k === 'ontop' ? 'stat' : '';
     return key ? key + '|' + at : '';
   }
+  var BT = {};
   function boardDeck(d,m,sh,mid) {
     var pages = sh && sh.pages;
     if (!pages || ntSpoilHolding(d)) return null;
     var tm = sh.tm || {}, mh = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d.club);
     var teams = {min:Y.mcMinute ? Y.mcMinute(m) : NaN, us:tm.us || (mh ? m.home : m.away), th:tm.th || (mh ? m.away : m.home),
       c1:boardColour(tm.cu || (mh ? m.hcol : m.acol)), c2:boardColour(tm.ct || (mh ? m.acol : m.hcol))};
+    BT = teams;
     var cards = [];
     for (var i = 0; i < pages.length && cards.length < 12; i++) {
       try {

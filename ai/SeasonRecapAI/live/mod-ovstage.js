@@ -27,7 +27,7 @@
       'html.ovstage body>*:not(#stRoot){display:none!important}',
       '#stRoot{position:fixed;inset:0;font-family:Pretendard,"Malgun Gothic",sans-serif;user-select:none}',
       '#stRoot .stp{position:absolute;max-width:96vw}',
-      '#stBoard{width:600px}#ovScorer{width:max-content;min-width:300px;max-width:min(700px,96vw)}#ovCapS{max-width:min(600px,92vw)}',   // the scorer card sets its own width (html.ovstage … .fjg), up to 700px
+      '#stBoard{width:600px}#ovScorer{width:max-content;min-width:300px;max-width:min(700px,96vw)}#stRoot #ovCapS{max-width:min(640px,92vw)}',   // the scorer card sets its own width (html.ovstage … .fjg), up to 700px
       '#stRoot #ovBoard{margin:0}#ovScorer .cx{margin:0}',
       '#stRoot.alt .stp{cursor:move;outline:2px dashed #f6b73c;outline-offset:-2px}',
       // The window cannot show FM through a blur, so the glass looks get a solid base (the board keeps its colours).
@@ -58,6 +58,12 @@
       // a new line: the photo settles and the words rise (inside the pill; the pill itself appears at once)
       '@keyframes stCapIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}@keyframes stCapAv{from{transform:scale(.82)}to{transform:none}}',
       '#ovCapS .bd{animation:stCapIn .3s ease-out}#ovCapS .co-av{animation:stCapAv .3s ease-out}',
+      // cap-more-v1: 할 일 tag, ✓ on a result line, the last lines under the pill while Alt is held
+      '#ovCapS .cw{display:flex;flex-direction:column}#ovCapS .bd{flex:1 1 auto}',
+      '#ovCapS .do{flex:none;max-width:190px;border-radius:16px;padding:4px 12px 5px;background:linear-gradient(180deg,#ffd778,#f6b73c);color:#14100a;font-size:13.5px;font-weight:900;line-height:17px;text-align:center}#ovCapS .do small{display:block;font-size:9px;font-weight:800;line-height:11px;letter-spacing:.6px;opacity:.72}',
+      '#ovCapS .ok{color:#3ddc84;font-weight:900}',
+      '#ovCapS .hs{display:none;width:0;min-width:calc(100% - 64px);box-sizing:border-box;margin:4px 32px 0;padding:5px 12px;border-radius:12px;background:#10141d;border:1px solid rgba(255,255,255,.14);font-size:11.5px;line-height:17px;color:#aeb7c6}#ovCapS .hs div{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#ovCapS .hs b{color:#ffd778;font-weight:800}',
+      '#stRoot.alt #ovCapS .hs{display:block}',
       '@media (prefers-reduced-motion:reduce){#ovCapS .bd,#ovCapS .co-av{animation:none}#ovCapS .tl{display:none}}'
     ].join('');
     document.head.appendChild(st);

@@ -92,6 +92,10 @@
       '#ovBoard .ld{display:flex;align-items:center;gap:6px;padding:0 14px 0 0;flex:none;font-weight:800;font-size:13px}#ovBoard .ld div{border-radius:8px;padding:4px 9px;background:rgba(255,255,255,.08);text-align:center;line-height:1.15;white-space:nowrap}#ovBoard .ld small{display:block;font-size:9.5px;color:#9aa4b2;font-weight:700}#ovBoard .ld .on{background:var(--gold);color:#14100a}#ovBoard .ld .on small{color:#5a430a}',
       '#ovBoard .pp{display:flex;gap:4px;margin-top:3px}#ovBoard .pp i{width:16px;height:5px;border-radius:3px;background:rgba(255,255,255,.16)}#ovBoard .pp i.on{background:var(--gold)}',
       '#ovBoard.w2 .kp b{font-size:15px;line-height:17px;font-weight:600}#ovBoard.w2 .fc{width:34px;height:34px}#ovBoard.w2 .pp,#ovBoard.w2 .cd,#ovBoard.w2 .dots{display:none}#ovBoard.w2 .ld{font-size:11.5px}#ovBoard.w2 .ld div{padding:2px 8px}',
+      // board-more-v1: flow bars, last-five squares, bench bars in green
+      '#ovBoard .sk{flex:none;display:flex;align-items:center;gap:2px;height:50px;padding:0 18px 3px 0}#ovBoard .sk i{display:block;width:7px;height:22px;position:relative}#ovBoard .sk i u{position:absolute;left:0;right:0;border-radius:2px}#ovBoard .sk i.a u{bottom:0;background:var(--gold)}#ovBoard .sk i.b u{top:0;background:#93a4bd}#ovBoard .sk i.a{align-self:flex-start}#ovBoard .sk i.b{align-self:flex-end}#ovBoard .sk i.z{align-self:center;height:2px;background:rgba(255,255,255,.2)}',
+      '#ovBoard .fm{display:flex;gap:3px;margin-top:2px}#ovBoard .sd.r .fm{justify-content:flex-end}#ovBoard .fm i{width:14px;height:14px;border-radius:4px;font-style:normal;font-size:9px;font-weight:900;line-height:14px;text-align:center;color:#0d1118}#ovBoard .fm .W{background:#3ddc84}#ovBoard .fm .D{background:#9aa4b2}#ovBoard .fm .L{background:#ff5a5f}',
+      '#ovBoard.w2 .sk,#ovBoard.w2 .fm{display:none}',
       '@media (prefers-reduced-motion:reduce){#ovBoard .pg,#ovBoard .cb.big{animation:none}}'
     ].join('');
     // The stage's 득점 카드 box wears the same look under its own id.
@@ -166,8 +170,28 @@
     let h = ''; for (let j = 0; j < goal; j++) h += '<i' + (j < goal - left ? ' class="on"' : '') + '></i>';
     return '<div class="pp">' + h + '</div>';
   }
+  // board-more-v1: two sides and one figure each (league place at kick-off, pass completion), small text or last five under the names.
+  function duoHtml(c, d) {
+    const t = d.tm || {}, c1 = hex(c.c1, '#35557d'), c2 = hex(c.c2, '#7d3535');
+    const names = String(c.top || '').split(' / ').map(n => { n = n.trim(); const w = n.split(' ')[0]; return n.length > 6 && w.length >= 2 ? w : n; });
+    const KO = { W: '승', D: '무', L: '패' }, form = f => /^[WDL]{1,5}$/.test(f || '') ? '<div class="fm">' + f.split('').map(x => '<i class="' + x + '">' + KO[x] + '</i>').join('') + '</div>' : '';
+    const under = (f, l) => form(f) || (l ? '<small>' + esc(l) + '</small>' : '');
+    return '<div class="cb duo" style="--c1:' + c1 + ';--c2:' + c2 + '">' +
+      '<div class="sd">' + crest(t.lu, names[0], c1) + '<span>' + esc(names[0] || '') + under(c.fa, c.la) + '</span></div>' +
+      '<div class="md"><span class="chip">' + esc(d.min || '') + ' · ' + esc(c.tag || '') + '</span><div class="nm"><span>' + esc(c.a) + '</span><i>–</i><span>' + esc(c.b) + '</span></div></div>' +
+      '<div class="sd r">' + crest(t.lt, names[1], c2) + '<span>' + esc(names[1] || '') + under(c.fb, c.lb) + '</span></div>' +
+      (c.p >= 0 && c.p <= 100 ? '<div class="ps"><i style="width:' + (+c.p) + '%;background:' + c1 + '"></i><i style="flex:1;background:' + c2 + '"></i></div>' : '') + '</div>';
+  }
+  // The flow of the match as small bars: ours rise in gold, theirs hang in grey (values −100…100, oldest first).
+  function spark(bars) {
+    const b = (bars || []).filter(v => Number.isFinite(+v)).slice(-18);
+    if (b.length < 4) return '';
+    return '<div class="sk">' + b.map(v => { const h = Math.round(Math.min(100, Math.abs(v)) * .22);
+      return h < 1 ? '<i class="z"></i>' : '<i class="' + (v > 0 ? 'a' : 'b') + '"><u style="height:' + h + 'px"></u></i>'; }).join('') + '</div>';
+  }
   function cardHtml(c, d) {
     const turn = turnHtml(d, c);
+    if (c.k === 'duo' && c.a && c.b) return duoHtml(c, d).replace(/<\/div>$/, turn[1] + '</div>');
     if (c.k === 'stat' && c.a && c.b && String(c.top || '').indexOf(' / ') > 0) return statHtml(c, d).replace(/<\/div>$/, turn[1] ? '' : '</div>') + (turn[1] ? '</div>' : '');
     // A list card already shows its figures in the rows; its headline is the card's name.
     const tired = c.key === 'tired' && c.rows && c.rows.length;
@@ -185,6 +209,9 @@
     else if (tired) side = '<div class="cd">' + c.rows.slice(0, 3).map(r => { const n = Math.max(0, Math.min(100, parseInt(r.b, 10) || 0));
       return '<div><span>' + esc(r.k) + '</span><u><i style="width:' + n + '%;background:' + (n <= 62 ? '#ff5a5f' : n <= 65 ? '#ff9d4d' : '#f6b73c') + '"></i></u><em>' + esc(r.b) + '</em></div>'; }).join('') + '</div>';
     else if (c.k === 'rank') side = ladder(c);
+    else if (c.cond && c.cond.length) side = '<div class="cd">' + c.cond.slice(0, 3).map(r => { const n = Math.max(0, Math.min(100, parseInt(r.b, 10) || 0));
+      return '<div><span>' + esc(r.k) + '</span><u><i style="width:' + n + '%;background:' + (n >= 85 ? '#3ddc84' : n >= 70 ? '#f6b73c' : '#ff9d4d') + '"></i></u><em>' + esc(r.b) + '</em></div>'; }).join('') + '</div>';
+    else if (c.bars) side = spark(c.bars);
     if (!side) side = (c.rows || []).length ? '<div class="rw">' + c.rows.slice(0, 3).map(r => '<div' + (r.on ? ' class="on"' : '') + '><span>' + esc([r.a, r.k].filter(Boolean).join(' ')) + '</span><span>' + esc(r.b) + '</span></div>').join('') + '</div>' : '';
     const face = c.k === 'star' ? '<div class="fc">' + (/^\/img\/face\/\d+$/.test(c.face || '') ? '<i style="background-image:url(' + c.face + ')"></i>' : esc(String(c.main || '?').slice(0, 1))) + '</div>' : '';
     const big = c.k === 'note' || c.major || c.urgent;
@@ -201,7 +228,14 @@
   // ov-stage-v1: the 비서 line as its own piece (looks: mod-ovstage.js): photo, then a small label over the line.
   // cap-up-v1 (jacob 12-22 '다 가능한거 넣어줘'): names in gold and figures in blue, a kind tag, the named player's face
   // (or a % ring), a line that runs out with the caption, and a long line turned sentence by sentence.
-  const CATS = { fit: ['체력', 'r'], flow: ['흐름', 'b'], plan: ['전술', ''], goal: ['골', 'g'] };
+  // cap-more-v1 (jacob 12-22 14:27 KST): a 할 일 tag at the right, kinds 결과 · 상대 · 하프타임 · 종료, and the last three lines under
+  // the pill while Alt is held (kept in this window only; nothing is stored).
+  const CATS = { fit: ['체력', 'r'], flow: ['흐름', 'b'], plan: ['전술', ''], goal: ['골', 'g'], res: ['결과', 'g'], opp: ['상대', 'b'], half: ['하프타임', ''], end: ['종료', ''] };
+  const said = [];
+  function recall(c) {
+    if (said[0] && said[0].t === c.text) return;
+    said.unshift({ t: c.text, m: c.minute || '', mid: c.mid }); if (said.length > 4) said.pop();
+  }
   let capKey = '', capOut = '';
   function mark(text, names) {
     let h = esc(text);
@@ -209,7 +243,7 @@
     return h.replace(/(\d+(?:\.\d+)?%|\d+(?:\.\d+)?(?=골|도움|분|명|위|점|장|번|개|회|경기))/g, '<em>$1</em>');
   }
   function pages(text) {
-    const parts = String(text || '').match(/[^.!?。]+[.!?。]*\s*/g) || [text];
+    const parts = String(text || '').split(/(?<=[.!?。])\s+/).filter(Boolean).map(x => x + ' ');   // not inside a figure (평점 8.1)
     if (String(text).length <= 46 || parts.length < 2) return [String(text)];
     const out = []; let cur = '';
     parts.forEach(s => { if (cur && (cur + s).length > 46) { out.push(cur.trim()); cur = s; } else cur += s; });
@@ -219,19 +253,23 @@
   function capAlone(c, card) {
     const now = Date.now(), from = Number.isFinite(c.from) && c.from <= now ? c.from : now, end = Number.isFinite(c.end) && c.end > from ? c.end : from + 15000;
     const pg = pages(c.text), each = (end - from) / pg.length, at = Math.max(0, Math.min(pg.length - 1, Math.floor((now - from) / each)));
-    const key = [c.text, at, c.urgent ? 1 : 0, look()].join('|');
+    recall(c);
+    const key = [c.text, at, c.urgent ? 1 : 0, look(), c.todo || ''].join('|');
     if (key === capKey) return capOut;   // the same markup while nothing changed, so the entrance and the time line are not restarted
     const av = Y.coachAv && Y.coachAv(''), cat = !c.urgent && CATS[c.cat], pl = c.pl, pct = /(\d{1,3})%/.exec(pg[at]);
     const dots = pg.length > 1 ? '<span class="pd">' + pg.map((x, n) => '<i' + (n === at ? ' class="on"' : '') + '></i>').join('') + '</span>' : '';
     let side = '';
     if (pl && pl.n && pg[at].indexOf(pl.n) >= 0) side = '<div class="pf">' + (pl.id ? '<i style="background-image:url(/img/face/' + esc(pl.id) + ')"></i>' : '') +
       '<s>' + esc(pl.n.slice(0, 1)) + '</s>' + (c.cat === 'fit' && pl.cond ? '<u>' + pl.cond + '%</u>' : '') + '</div>';
-    else if (pct && +pct[1] <= 100) side = '<div class="rg" style="--v:' + (+pct[1]) + '"><i>' + (+pct[1]) + '%</i></div>';
+    else if (pct && +pct[1] <= 100 && !c.todo) side = '<div class="rg" style="--v:' + (+pct[1]) + '"><i>' + (+pct[1]) + '%</i></div>';
     capKey = key;
-    capOut = '<div class="cs' + (c.urgent ? ' urgent' : '') + '" style="--c1:' + hex(card && card.c1, '#1d4ed8') + '">' +
+    const todo = !c.urgent && typeof c.todo === 'string' && c.todo.length <= 22 ? c.todo : '';
+    const old = said.filter(x => x.mid === c.mid && x.t !== c.text).slice(0, 3).map(x => '<div>' + (x.m ? '<b>' + esc(x.m) + '</b> ' : '') + esc(x.t) + '</div>').join('');
+    capOut = '<div class="cw"><div class="cs' + (c.urgent ? ' urgent' : '') + '" style="--c1:' + hex(card && card.c1, '#1d4ed8') + '">' +
       (av && av.includes('co-ph') ? av : '<span class="co-av">비</span>') + '<div class="bd"><div class="k"><span>' + (c.urgent ? '긴급' : '비서') +
-      (c.minute ? ' · ' + esc(c.minute) : '') + '</span>' + (cat ? '<em class="' + cat[1] + '">' + cat[0] + '</em>' : '') + dots + '</div><div class="t">' + mark(pg[at], c.names) + '</div></div>' + side +
-      '<div class="tl"><i style="animation-duration:' + ((end - from) / 1000).toFixed(1) + 's;animation-delay:-' + ((now - from) / 1000).toFixed(1) + 's"></i></div></div>';
+      (c.minute ? ' · ' + esc(c.minute) : '') + '</span>' + (cat ? '<em class="' + cat[1] + '">' + cat[0] + '</em>' : '') + dots + '</div><div class="t">' + mark(pg[at], c.names) + (c.cat === 'res' ? ' <span class="ok">✓</span>' : '') + '</div></div>' +
+      (todo ? '<div class="do"><small>지금 할 일</small>' + esc(todo) + '</div>' : '') + side +
+      '<div class="tl"><i style="animation-duration:' + ((end - from) / 1000).toFixed(1) + 's;animation-delay:-' + ((now - from) / 1000).toFixed(1) + 's"></i></div></div>' + (old ? '<div class="hs">' + old + '</div>' : '') + '</div>';
     return capOut;
   }
 
