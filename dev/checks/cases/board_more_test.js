@@ -33,7 +33,7 @@ for (const tree of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   // figures
   const all={}; for (let min=0;min<95;min++) ctx.run(match(min),data,min,min===45).forEach(x=>{all[x.key]=all[x.key]||x;}); for (let min=25;min<60;min++) ctx.run(match(min,{aMen:match(0).aMen.map(p=>Object.assign({},p,{xg:0,shots:0}))}),data,min,false).forEach(x=>{if(x.key==='threat'&&x.tag==='우리 공격')all.threatUs=x;});
   assert.equal(all.pass.a,'87%'); assert.equal(all.pass.b,'71%'); assert.equal(all.pass.la,'키패스 Solis 3');
-  assert.equal(all.def.main,'Beadle 선방 4개'); assert.equal(all.def.rows[0].k,'Klarer 태클');
+  assert.equal(all.keep.main,'Beadle 선방 4개'); assert.equal(all.keep.sv,4); assert.equal(all.def.men[0].n,'Klarer'); assert.equal(all.def.men[0].tk,5);   // the keeper and the best defender are two cards that take turns
   assert.equal(all.subs.main,'교체 2명 사용'); assert.deepEqual(Array.from(all.subs.cond,r=>r.k),['Jutkiewicz','Hall','James']);   // Sub1 is on the pitch, not on the bench
   assert.equal(all.threat.main,'Bowen'); assert.equal(all.threat.stats[0].v,'0.41'); assert.equal(all.threatUs.main,'Stansfield');
   assert.equal(all.half1.stats[0].v,'0.86–0.21'); assert.equal(all.half1.stats[1].v,'7–6');

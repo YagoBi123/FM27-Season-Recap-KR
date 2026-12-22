@@ -1975,7 +1975,9 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
     if (shots>0 && shots>=today) rows.push(row('슈팅',100*shots/Math.max(5,shots),shots+(on!=null && on>=today && on<=shots?' <small>유효 '+on+'</small>':'')));
     if (xg!=null) rows.push(row('기대 득점',100*xg/Math.max(1,xg),xg.toFixed(2)+(today-xg>=.05?' <small>'+(today-xg).toFixed(2)+'골 더 넣음</small>':'')));
     const team=card.tiles?.find(t=>t && t.top)?.top || [], first=team.find(q=>q && !q.me && q.pos===1), mine=team.find(q=>q && q.me);
-    if (me && me.rk && parseInt(String(me.rk).replace(/^=/,''),10)<=30 && board[0]?.v>0) rows.push(row('리그 득점',100*me.v/board[0].v,parseInt(String(me.rk).replace(/^=/,''),10)+'위 <small>'+me.v+'골'+(me.v<board[0].v?' · '+(board[0].v-me.v)+'골 차':'')+'</small>'));
+    // FM's list is the one from before this match unless it was seen to move: then today's goals are added and no place is claimed
+    const mv=me && me.v>0?me.v+(e.rankLive?0:today):0, place=me?parseInt(String(me.rk).replace(/^=/,''),10):0, best=Math.max(...board.filter(q=>q && !q.me).map(q=>+q.v||0),0);
+    if (mv && place<=30 && best>0) rows.push(row('리그 득점',100*mv/Math.max(best,mv),(e.rankLive?place+'위 ':'')+'<small>'+mv+'골'+(mv<best?' · 1위와 '+(best-mv)+'골 차':mv===best?' · 공동 선두':' · 선두')+'</small>'));
     else if (mine && mine.pos && (first || mine.pos===1)) rows.push(row('팀 득점',first?100*mine.v/Math.max(1,first.v,mine.v):100,mine.pos+'위 <small>'+(first && first.v>mine.v?'1위 '+esc(ln(first.n))+' '+first.v+'골':mine.v+'골')+'</small>'));
     // a thin record (an early goal, a man with few games): his season figures fill the card
     if (player && rows.length<4) { const sr=+player.rating, ap=r7Count(player.apps), as=r7Count(player.assists);

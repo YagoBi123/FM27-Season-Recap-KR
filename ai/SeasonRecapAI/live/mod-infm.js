@@ -676,8 +676,10 @@
       var gk = mine.slice().sort(function (x, y) { return num(y.saves) - num(x.saves); })[0], sv = gk ? num(gk.saves) : 0;
       var wall = mine.filter(function (p) { return p !== gk || !sv; }).map(function (p) { return { n:boardText(ln(p.name),18), f:face(p), tk:num(p.tackles), ic:num(p.interceptions), cl:num(p.x && p.x.Clearances) }; })
         .map(function (p) { p.s = p.tk + p.ic + p.cl; return p; }).filter(function (p) { return p.s >= 2; }).sort(function (x, y) { return y.s - x.s; }).slice(0, 3);
-      if (sv >= 2) rot.push({ k:'def', key:'keep', tag:'골키퍼', top:'', main:boardText(ln(gk.name),30) + ' 선방 ' + sv + '개', sub:osot != null ? '상대 유효 슛 ' + osot + '개' : '', c1:c1, c2:c2, n:boardText(ln(gk.name),18), f:face(gk), sv:sv, sot:osot });
-      if (wall[0] && wall[0].s >= 3) rot.push({ k:'def', key:'def', tag:'수비', top:'', main:wall[0].n + ' 수비 ' + wall[0].s + '번', sub:osh != null ? '상대 슈팅 ' + osh + '개' : '', c1:c1, c2:c2, men:wall });
+      var guard = [];
+      if (sv >= 2) guard.push({ k:'def', key:'keep', tag:'골키퍼', top:'', main:boardText(ln(gk.name),30) + ' 선방 ' + sv + '개', sub:osot != null ? '상대 유효 슛 ' + osot + '개' : '', c1:c1, c2:c2, n:boardText(ln(gk.name),18), f:face(gk), sv:sv, sot:osot });
+      if (wall[0] && wall[0].s >= 3) guard.push({ k:'def', key:'def', tag:'수비', top:'', main:wall[0].n + ' 수비 ' + wall[0].s + '번', sub:osh != null ? '상대 슈팅 ' + osh + '개' : '', c1:c1, c2:c2, men:wall });
+      if (guard.length) out.push(guard[Math.floor(min / 3) % guard.length]);
     }
     // subs: how many are made and the freshest three on the bench
     if (min >= 60 && min <= 120 && !ht) {
@@ -1656,10 +1658,10 @@
       groups = [['formula','leak'],['xi'],['venue'],['stake','rank']];
     } else if (min < 46) {
       core = ['stat', run, turn('rank', first(['xrank','way','year'][beat % 3],'xrank','way','year'))]; moment = first('first','share','mood','zone');
-      groups = [['dry','source'],['clean'],['star','maker'],['tilt','far','cross'],['tackle','rough','setp'],['luck','def'],['threat','pass'],['tired'],[major, near ? 'other' : '']];
+      groups = [['dry','source'],['clean'],['star','maker'],['tilt','far','cross'],['tackle','rough','setp'],['luck','def','keep'],['threat','pass'],['tired'],[major, near ? 'other' : '']];
     } else if (min < 80) {
       core = ['stat', run, min >= 70 ? turn('clinch','rank') : 'rank', turn('tired','slump')]; moment = first('first','share','mood','zone');
-      groups = [['halves', by.flow ? 'half' : ''],['clean'],['subfx'],['star','maker','source'],['fin','luck','def'],['run','lost'],['tilt','far','cross'],['tackle','rough','setp'],['threat','pass'],['card'],[near ? 'other' : '','clinch'],['stake']];
+      groups = [['halves', by.flow ? 'half' : ''],['clean'],['subfx'],['star','maker','source'],['fin','luck','def','keep'],['run','lost'],['tilt','far','cross'],['tackle','rough','setp'],['threat','pass'],['card'],[near ? 'other' : '','clinch'],['stake']];
     } else {
       core = ['late', turn('clinch','rank'),'tired','stat']; moment = first('first','share','mood','zone');
       groups = [['next'],['clean'],['subfx','slump'],['luck','fin'],['run'],['stake']];
