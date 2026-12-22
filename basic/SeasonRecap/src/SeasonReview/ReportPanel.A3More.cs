@@ -533,5 +533,185 @@ namespace SeasonReview
                 RxLabel(row, keep + " / " + all.Length + "명", 14f, keep < all.Length ? SeasonGold : TextColor, true, .7f, true);
             }
         }
+
+        // The season in one line: one cell per league game, grouped by month, with the running points.
+        private void A3SeasonPath(VisualElement host)
+        {
+            var flow = Rx.Flow;
+            var games = flow.Matches;
+            var months = flow.Months;
+            if (games.Length < 6 || months.Length < 2 || months.Sum(m => m.Count) != games.Length ||
+                flow.Rounds.Length != games.Length) return;
+            var card = RxCard(host, "시즌 한 줄", host.childCount == 0 ? 0f : RxGap, "칸 = 리그 경기");
+            var band = RxLine(card, 0f);
+            foreach (var m in months)
+            {
+                if (m.FirstRound < 1 || m.LastRound > games.Length || m.Count <= 0) return;
+                var part = RxStack(band, m.Count, band.childCount > 0 ? 6f : 0f);
+                var cells = RxLine(part, 18f);
+                for (int i = m.FirstRound - 1; i < m.LastRound; i++)
+                {
+                    var c = new VisualElement { pickingMode = PickingMode.Ignore };
+                    c.style.flexGrow = new StyleFloat(1f);
+                    c.style.height = new StyleLength(RxUnit(16f));
+                    if (i > m.FirstRound - 1) c.style.marginLeft = new StyleLength(RxUnit(2f));
+                    char o = games[i].Outcome;
+                    c.style.backgroundColor = new StyleColor(o == 'W' ? A3Win : o == 'L' ? A3Loss : Color.Lerp(TitleBg, DimColor, .45f));
+                    cells.Add(c);
+                }
+                RxLabel(RxLine(part, 20f), m.Month + "월 " + flow.Rounds[m.LastRound - 1].Points + "점", 14f, DimColor);
+            }
+        }
+
+        // Points made up of wins and draws, and how far the league season has gone.
+        private void A3PointsMix(VisualElement host, A3Race race)
+        {
+            var r = Rx.Cover.Total;
+            if (r == null || r.Played <= 0) return;
+            int pts = 3 * r.Won + r.Drawn;
+            var card = RxCard(host, "승점 구성", host.childCount == 0 ? 0f : RxGap, pts + "점");
+            if (pts > 0)
+            {
+                var bar = RxLine(card, 24f);
+                if (r.Won > 0)
+                {
+                    var w = RxLabel(bar, $"승 {r.Won} → {3 * r.Won}점", 14f, A3Ink, true, 3f * r.Won);
+                    w.style.backgroundColor = new StyleColor(A3Win);
+                    Pad(w, RxUnit(6f), 0f);
+                }
+                if (r.Drawn > 0)
+                {
+                    var dl = RxLabel(bar, $"무 {r.Drawn} → {r.Drawn}점", 14f, TextColor, true, Math.Max(r.Drawn, 6));
+                    dl.style.backgroundColor = new StyleColor(Color.Lerp(TitleBg, DimColor, .45f));
+                    Pad(dl, RxUnit(6f), 0f);
+                }
+            }
+            if (race.Left is int left)
+            {
+                var line = RxLine(card, RxRow);
+                RxLabel(line, "리그 진행", 14f, TextColor);
+                RxLabel(line, r.Played + " / " + (r.Played + left) + "경기", 14f, TextColor, true, 1f, true);
+                RxBar(RxLine(card, 10f), r.Played / (float)(r.Played + left), SeasonGold, 10f);
+            }
+        }
+
+        // Same point of last season, only when the save holds one comparable season.
+        private void A3LastYear(VisualElement host)
+        {
+            var old = A3LgPrevious();
+            var rows = new[] { ("순위", old.Rank), ("승점", old.Points), ("득실차", old.Difference) }
+                .Where(x => A3Layout.Known(x.Item2)).Select(x => new[] { x.Item1, x.Item2 }).ToArray();
+            if (rows.Length == 0) return;
+            var card = RxCard(host, "작년과 비교", host.childCount == 0 ? 0f : RxGap, "같은 리그");
+            foreach (var r in rows)
+            {
+                var line = RxLine(card, RxRow);
+                RxLabel(line, r[0], 14f, TextColor);
+                RxLabel(line, r[1], 16f, r[1].Contains("▲") ? SeasonGold : TextColor, true, 2f, true);
+            }
+        }
+
+        // Wage against the season score: every first-team player one dot.
+        private void A3WageScatter(VisualElement host, A3MeritBoard review)
+        {
+            if (review == null || Rx.Data.Unavailable.Contains("players")) return;
+            var dots = review.ByPlayer.Where(kv => kv.Value.Score.HasValue && kv.Key.WeeklyWage is double w &&
+                double.IsFinite(w) && w > 0).Select(kv => (Player: kv.Key, Merit: kv.Value)).ToArray();
+            bool shown = dots.Count(d => d.Player.WageShown) * 2 >= dots.Length;
+            dots = dots.Where(d => d.Player.WageShown == shown).ToArray();
+            if (dots.Length < 8) return;
+            double top = dots.Max(d => d.Player.WeeklyWage.Value);
+            var card = RxCard(host, "주급과 시즌 점수", host.childCount == 0 ? 0f : RxGap, "↖ 싸고 잘함 · ↘ 비싸고 못 뜀");
+            var plot = RxLine(card, A3Columns <= 2 ? 200f : 250f);
+            plot.style.position = new StyleEnum<Position>(Position.Relative);
+            plot.style.borderLeftWidth = plot.style.borderBottomWidth = new StyleFloat(RxUnit(1f));
+            plot.style.borderLeftColor = plot.style.borderBottomColor = new StyleColor(CardBorder);
+            var named = new HashSet<PlayerSeason>(dots.OrderByDescending(d => d.Merit.Score).Take(3).Select(d => d.Player)
+                .Concat(dots.OrderByDescending(d => d.Player.WeeklyWage.Value - top * d.Merit.Score.Value / 100.0).Take(1).Select(d => d.Player)));
+            foreach (var d in dots)
+            {
+                float x = (float)(d.Player.WeeklyWage.Value / top), y = Math.Clamp(d.Merit.Score.Value / 100f, 0f, 1f);
+                var spot = new VisualElement { pickingMode = PickingMode.Ignore };
+                var st = spot.style;
+                st.position = new StyleEnum<Position>(Position.Absolute);
+                st.left = new StyleLength(Length.Percent(2f + 88f * x));
+                st.top = new StyleLength(Length.Percent(88f * (1f - y)));
+                st.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+                st.alignItems = new StyleEnum<Align>(Align.Center);
+                var dot = new VisualElement { pickingMode = PickingMode.Ignore };
+                float size = named.Contains(d.Player) ? 16f : 11f;
+                dot.style.width = dot.style.height = new StyleLength(RxUnit(size));
+                dot.style.borderTopLeftRadius = dot.style.borderTopRightRadius = dot.style.borderBottomLeftRadius =
+                    dot.style.borderBottomRightRadius = new StyleLength(RxUnit(size / 2f));
+                dot.style.backgroundColor = new StyleColor(A3GradeColor(d.Merit.Grade));
+                spot.Add(dot);
+                if (named.Contains(d.Player))
+                    RxLabel(spot, " " + d.Player.Name + " " + d.Merit.Grade, 14f, TextColor, true, 0f);
+                plot.Add(spot);
+            }
+            var foot = RxLine(card, 24f);
+            RxLabel(foot, "가로 = 주급 (" + (shown ? "FM 표시 금액" : "파운드") + ", 최고 " + A3Amount(top) + ")", 14f, DimColor);
+            RxLabel(foot, "세로 = 시즌 점수", 14f, DimColor, false, .6f, true);
+        }
+
+        // The next three league games as big cards: crest, date, place, table, form, this season's first meeting.
+        private void A3NextCards(VisualElement host, A3Race race)
+        {
+            var games = race.Remaining.Take(3).ToArray();
+            if (games.Length == 0) return;
+            var played = Rx.Data.Unavailable.Contains("matches") ? Array.Empty<MatchResult>() :
+                Rx.Data.Matches.Where(m => m != null && m.League && !m.Friendly && !m.PlayOff).ToArray();
+            A3Grid(host, games.Select(m => (1f, (Action<VisualElement>)(p =>
+            {
+                race.Opponents.TryGetValue(m.Opponent, out var t);
+                var card = RxCard(p, null, 0f);
+                var top = RxLine(card, 64f);
+                A3Badge(top, m.Opponent, 56f);
+                var who = RxStack(top, 1f, 10f);
+                RxLabel(RxLine(who, 20f), A3Join(m.Date?.ToString("MM.dd"), RxFlowVenue(m)), 14f, DimColor);
+                RxLabel(RxLine(who, 30f), m.Opponent, 22f, TextColor, true);
+                if (t != null)
+                {
+                    var r = t.Record;
+                    string rec = A3LgRecord(r);
+                    RxLabel(RxLine(card, 24f), A3Join(t.Position + "위", t.Points + "점",
+                        r != null && rec != null ? "득실 " + A3LgDiff(r.GoalsFor - r.GoalsAgainst) : null, rec), 14f, TextColor);
+                    if (A3LgForm(t) is string form) RxLabel(RxLine(card, 24f), "최근 5  " + form, 14f, TextColor);
+                }
+                var meet = played.Where(g => string.Equals(g.Opponent, m.Opponent, StringComparison.OrdinalIgnoreCase))
+                    .OrderBy(g => g.Date ?? DateTime.MinValue).FirstOrDefault();
+                if (meet != null)
+                    RxLabel(RxLine(card, 24f), "이번 시즌 첫 맞대결  " + (meet.Home ? "홈 " : "원정 ") +
+                        meet.GoalsFor + "-" + meet.GoalsAgainst + " " + RxFlowResult(meet.Outcome), 14f, DimColor);
+            }))).ToArray());
+        }
+
+        // Points that make the relegation places unreachable, from every team's own games left.
+        private void A3Safety(VisualElement host, A3Race race)
+        {
+            var v = Rx.Cover;
+            int down = race.Bands.Relegation;
+            if (!race.CompleteTable || down <= 1 || race.Left is not int left || v.Points is not int ours ||
+                v.Total?.Played is not int played || v.Position >= down) return;
+            int total = played + left;
+            var below = race.Table.Where(t => t.Position >= down && t.Points.HasValue && t.Record?.Played > 0 &&
+                t.Record.Played <= total).ToArray();
+            if (below.Length == 0) return;
+            int Ceiling(RecapRcx.FlowStanding team) => team.Points.Value + 3 * (total - team.Record.Played);
+            int ceiling = below.Max(Ceiling);
+            int need = ceiling + 1 - ours;
+            var card = RxCard(host, "잔류 확정까지", host.childCount == 0 ? 0f : RxGap, "강등권 팀 최대 승점 기준");
+            var head = RxLine(card, 34f);
+            RxLabel(head, need <= 0 ? "잔류 확정" : need > 3 * left ? "남은 경기로는 확정 못 함" :
+                need + "점 더 (" + (int)Math.Ceiling(need / 3.0) + "승이면 확정)", 18f, need <= 0 ? A3Win : SeasonGold, true);
+            foreach (var t in below.OrderBy(x => x.Position).ToArray())
+            {
+                var row = RxLine(card, 30f);
+                A3Badge(row, t.Team, 20f);
+                RxLabel(row, " " + t.Position + "위 " + t.Team, 14f, TextColor, false, 1.6f);
+                RxLabel(row, "지금 " + t.Points, 14f, DimColor, false, .7f, true);
+                RxLabel(row, "최대 " + Ceiling(t), 14f, TextColor, true, .7f, true);
+            }
+        }
     }
 }
