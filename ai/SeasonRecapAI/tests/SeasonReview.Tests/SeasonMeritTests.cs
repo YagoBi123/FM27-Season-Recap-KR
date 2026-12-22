@@ -60,8 +60,11 @@ namespace SeasonReview.Tests
             var report = SeasonMerit.For(d);
             var a = report.Players[0];
             var b = report.Players[1];
-            Assert.Equal("25,15,30,15,15,5", string.Join(",", a.Parts.Select(x => (int)x.Max)));
-            Assert.Equal(5d, a.Parts.Last().Value);
+            Assert.Equal("25,15,30,15,15,5,15", string.Join(",", a.Parts.Select(x => (int)x.Max)));
+            Assert.Equal(5d, a.Parts[5].Value);
+            Assert.Equal("득점 보너스", a.Parts.Last().Label);   // goal-bonus-v1: 10 goals in 10 matches = full 15
+            Assert.Equal(15d, a.Parts.Last().Value);
+            Assert.DoesNotContain(b.Parts, x => x.Label == "득점 보너스");
             Assert.Equal(100, a.Score.Value);
             Assert.Equal("S+", a.Grade);
             Assert.Equal(12.5d, b.Parts[0].Value);
@@ -84,7 +87,7 @@ namespace SeasonReview.Tests
             var plain = SeasonMerit.For(d);
             Assert.Same(plain, SeasonMerit.For(d));
             Assert.Equal(0, plain.Players[0].Metrics.Length);
-            Assert.Equal(100d, Math.Round(plain.Players[0].Parts.Where(p => p.Label != "개인 수상").Sum(p => p.Max), 1));
+            Assert.Equal(100d, Math.Round(plain.Players[0].Parts.Where(p => p.Label is not ("개인 수상" or "득점 보너스")).Sum(p => p.Max), 1));
             const string stats = "{\"club\":\"City\",\"date\":\"2027-02-17\",\"players\":[" +
                 "{\"id\":1,\"s\":{\"tkc\":15,\"int\":5}},{\"id\":2,\"s\":{\"tkc\":8}}]}";
             Assert.Equal(0, SeasonMerit.For(d, stats.Replace("02-17", "02-16")).Players[0].Metrics.Length);

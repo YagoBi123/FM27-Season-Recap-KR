@@ -341,6 +341,14 @@ namespace SeasonReview
                 prevMax = max;
             }
             if (awardsAvailable) bars.Add(new MeritPart { Label = "개인 수상", Value = Math.Min(5, entry.Wins), Max = 5 });
+            // goal-bonus-v1 (jacob 12-22 "ㅇㅇ": 23-goal striker stuck at 69 C+): forwards earn up to
+            // +15 on top for goals per official match of the club (0.15 → 0, 0.5+ → full).
+            double bonus = 0;
+            if (card.Group == "공격" && !card.Loan && matches >= 5 && card.Goals is int goals && goals > 0)
+            {
+                bonus = Round(15 * Clip((goals / (double)matches - .15) / .35));
+                if (bonus > 0) bars.Add(new MeritPart { Label = "득점 보너스", Value = bonus, Max = 15 });
+            }
             card.Parts = bars.ToArray();
             card.Metrics = rows.Select(t => t.Metric).ToArray();
             card.Score = Math.Min(100, (int)Math.Round(Round(bars.Sum(b => b.Value)), MidpointRounding.AwayFromZero));
@@ -351,6 +359,7 @@ namespace SeasonReview
             var why = new List<string> { "가장 높은 항목  " + Explain(order[0]) };
             if (parts.Count > 1)
                 why.Add((parts[order[0]].Ratio > parts[order[^1]].Ratio ? "보완할 항목  " : "같은 달성률  ") + Explain(order[^1]));
+            if (bonus > 0) why.Add($"공식 {matches}경기 {card.Goals}골로 득점 보너스 {F(bonus)}점이 추가됐어요.");
             if (entry.Wins > 0) why.Add($"개인 수상 {entry.Wins}회로 {Math.Min(5, entry.Wins)}점이 추가됐어요.");
             else if (parts.Count < 5) why.Add($"확인된 {parts.Count}개 항목에 100점을 나눠 배정했어요.");
             card.Reasons = why.ToArray();
