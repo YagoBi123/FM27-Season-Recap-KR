@@ -510,7 +510,8 @@ namespace SeasonReview
                 (1f, area => A3Table(area, "임대 영입", new[] { "선수", "원소속 구단", "출전" }, loans, limit, 2,
                     detail: "transfers", weights: new[] { 2.3f, 1.8f, .8f }, badgeBefore: 1)),
                 (1f, area => A3Table(area, "21세 이하 출전", new[] { "선수", "나이", "경기", "분" }, youth, limit,
-                    detail: "players", weights: new[] { 2.2f, .8f, .8f, .85f })));
+                    detail: "players", weights: new[] { 2.2f, .8f, .8f, .85f })),
+                (1f, area => A3AgeBands(area, squad)));
         }
 
         private sealed class A3DealView
@@ -595,6 +596,8 @@ namespace SeasonReview
                         RxWide ? 6 : RxSmall ? 3 : 4, detail: "transfers",
                         weights: new[] { 2.5f, 1.1f, .76f, .92f, 1.25f, .86f });
                 }));
+            var review = A3Evaluation;
+            A3Grid(host, (1.2f, area => A3WageRank(area, review)), (1f, A3ContractYears));
             if (RxWide)
                 A3Grid(host,
                     (1.1f, area => A3Table(area, "지금 몸값", new[] { "선수", "범위" },
