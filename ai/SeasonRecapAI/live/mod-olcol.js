@@ -477,9 +477,23 @@
     });
     var title = L('title', typeof ang.title === 'function' ? ang.title(c, V) : ang.title);
     var esK = Object.keys(ESSAYS).filter(function (k2) { var E2 = ESSAYS[k2]; if (E2.a !== ang.id) return false; try { return !!E2.when(c, V) && E2.P.every(function (alts) { return alts.some(function (t) { return has(t, V); }); }); } catch (e) { return false; } })[0];
-    M.es = M.es || {}; var esU = esK ? (Array.isArray(M.es[esK]) ? M.es[esK] : []).filter(function (n) { return M.n - n < 100; }) : []; if (esK && esU.length >= Math.min.apply(null, ESSAYS[esK].P.map(function (x) { return x.length; }))) esK = null;   // each paragraph has two written versions: a third use would reprint one, so the mixer writes that one
+    M.es = M.es || {}; var esU = esK ? (Array.isArray(M.es[esK]) ? M.es[esK] : []).filter(function (n) { return M.n - n < 100; }) : []; if (esK && esU.length >= Math.min.apply(null, ESSAYS[esK].P.map(function (x) { return x.length; }))) esK = null;
+    // col-essay-v3 (coordinator 12-22: the sentence mixer must not print in a first season): when the picked subject has no fresh essay left, another
+    //   essay whose condition this match meets is printed instead (the one used least lately); the mixer is the last resort only.
+    if (!esK) { var esN = 0, esB = null, esBu = Infinity; Object.keys(ESSAYS).forEach(function (k3) { var E4 = ESSAYS[k3], ok3 = false; try { ok3 = !!E4.when(c, V) && E4.P.every(function (alts) { return alts.some(function (t) { return has(t, V); }); }); } catch (e4) { }
+        if (!ok3) return; var u3 = (Array.isArray(M.es[k3]) ? M.es[k3] : []).filter(function (n) { return M.n - n < 100; }); if (u3.length >= Math.min.apply(null, E4.P.map(function (x) { return x.length; }))) return;
+        var last3 = u3.length ? u3[u3.length - 1] : 0, sc3 = last3 * 10 + u3.length + (hash(c.id + k3) % 7) / 10; if (sc3 < esBu) { esBu = sc3; esB = k3; esN = u3; } });
+      if (esB) { esK = esB; esU = esN; } }   // each paragraph has two written versions: a third use would reprint one, so the mixer writes that one
     if (esK) { esU.push(M.n); M.es[esK] = esU; var E3 = ESSAYS[esK]; M.esu = M.esu || {}; paras = E3.P.map(function (alts, i) { var best = -1, bu = Infinity; alts.forEach(function (t, j) { if (!has(t, V)) return; var u = M.esu[esK + '.' + i + '.' + j] || 0; if (u < bu) { bu = u; best = j; } }); if (best < 0) return ''; M.esu[esK + '.' + i + '.' + best] = M.n; return fill(alts[best], V); });   // the version of each paragraph that was printed longest ago
       title = pk('es.' + esK + '.t', E3.T, V); thesis = pk('es.' + esK + '.d', E3.D, V); pullT = String(paras[1] || '').split(/(?<=[.?!])\s+/).filter(function (x) { return x.length >= 14 && x.length <= 46; })[0] || ''; shp = 'essay'; }
+    // col-note-v1 (coordinator 12-22: no mixer column in a season): a week with no fresh essay prints the columnist's short record note instead:
+    //   it argues nothing, it copies the record down. Facts only, so it can come round again without reading as a repeated opinion.
+    if (!esK && V.sh != null && V.osh != null) { var nI = (M.note = (M.note || 0) + 1), nf = function (t) { return has(t, V) ? fill(t, V) : ''; }, np = [];
+      np.push(nf(['{opp}전 {sc}. 이번 주는 주장을 세우지 않는다. 기록만 옮겨 적고 판단은 읽는 분께 맡긴다.', '{opp}전은 {sc:으로/로} 끝났다. 할 말을 고르다 그만두었다. 이런 주에는 숫자를 그대로 적어 두는 편이 정직하다.', '{sc}. {opp}전에 대해서는 의견보다 기록이 먼저다. 이번 주 이 자리는 기록 노트로 대신한다.'][nI % 3]));
+      np.push([nf('슈팅은 {club} {sh}개, {opp} {osh}개.'), nf('골문으로 향한 것은 {sot}개와 {osot}개.'), nf('기대 득점은 {xg} 대 {oxg}.'), nf('공을 가진 시간은 {poss}% 대 {oposs}%.')].filter(Boolean).join(' '));
+      np.push([nf('시즌 기록은 {played}경기 {won}승 {drawn}무 {lost}패, {sgf}득점 {sga}실점.'), nf('승점 {pts}, 순위는 {pos}위.'), nf('팀 최다 득점은 {ts}, {tg}골.'), nf('오늘 최고 평점은 {star}, {sr}.')].filter(Boolean).join(' '));
+      np.push(nf(['다음은 {next}전이다. 그 경기가 끝나면 다시 쓸 말이 생길 것이다.', '{next}전 뒤에 이 숫자들을 다시 꺼내 보겠다. 달라진 것이 있으면 그때 쓰겠다.', '기록은 여기까지다. 해석은 {next}전을 보고 나서 붙여도 늦지 않다.'][nI % 3]) || '기록은 여기까지다.');
+      paras = np.filter(Boolean); title = ['이번 주는 기록만 적는다', '칼럼니스트의 기록 노트', '말 대신 숫자'][nI % 3]; thesis = ['의견이 없는 주에는 기록을 남긴다', '판단은 독자의 몫으로 둔다', '숫자를 그대로 옮긴다'][nI % 3]; pullT = ''; shp = 'note'; }
     var out = { kick: '칼럼 · ' + (c.comp || '리그'), title: title, dek: thesis, by: '한도윤 · FM 스포츠 데일리 칼럼니스트', paras: paras.map(function (p) { return p.replace(/\s{2,}/g, ' ').trim(); }).filter(Boolean), pull: pullT && pullT !== thesis ? pullT : thesis, angle: ang.id, shape: shp };
     M.hist.push({ id: c.id, a: ang.id, th: thesis, md: c.md || '', opp: c.opp }); M.done[id] = out; M.dk.push(id); prune(M); return out;
   }
@@ -683,6 +697,25 @@
       ['오늘 승리의 값은 다음 몇 경기가 매겨 줄 것이다. 기회가 늘어나면 오늘은 예고편이었고, 골만 줄어들면 오늘은 덤이었다. 어느 쪽이든 승점 3은 돌려주지 않아도 된다.']]
   };
   Object.keys(ESS_MORE).forEach(function (k) { if (ESSAYS[k]) ESS_MORE[k].forEach(function (more, i) { ESSAYS[k].P[i] = ESSAYS[k].P[i].concat(more); }); });
+  // col-essay-v3: fourth and fifth versions of the three essays any match can take (승·무·패), so a week without a fresh essay is rare
+  var ESS_MORE2 = {
+    moodW: [['{club:이/가} {opp:을/를} 꺾었다. {sc}. 승리의 이유를 한 가지로 줄이라면 나는 "덜 틀렸다"를 고르겠다. 축구에서 이기는 팀은 대개 더 잘한 팀이 아니라 덜 틀린 팀이다.', '{opp}전 {sc}. 경기장을 나서며 가장 많이 들은 말은 "이길 만했다"였다. 흔한 말이지만 듣기 어려운 말이기도 하다. 이길 만한 경기를 실제로 이기는 일은 생각보다 드물다.'],
+      ['덜 틀린다는 건 화려하지 않다. 패스를 한 번 더 안전하게 돌리고, 무리한 슈팅 대신 한 번 더 기다리는 일이다. 관중이 환호하는 장면은 아니지만 승점은 그런 선택에서 나온다.', '이길 만한 경기를 놓치는 팀은 한 가지 버릇이 있다. 앞서면 물러선다. 오늘 {club:이/가} 그 버릇을 보였는지 아닌지가 결과만큼 중요하다. 앞선 뒤에도 같은 경기를 했다면 이 승리는 값이 다르다.'],
+      ['기록이 그 인상을 받쳐 주는지 보자. {club}의 슈팅 {sh}개 가운데 {sot}개가 골문으로 갔다. {opp:은/는} {osh}개 가운데 {osot}개였다. 골문 안으로 보낸 비율이 어느 쪽이 높았는지가 "덜 틀렸다"의 숫자 버전이다.', '슈팅 {sh} 대 {osh}, 유효 슈팅 {sot} 대 {osot}. 숫자는 경기 전체를 합친 것이라 언제 물러섰는지까지는 말해 주지 않는다. 다만 상대에게 내준 슈팅 {osh}개가 많다고 느껴진다면, 앞선 뒤의 시간을 다시 볼 필요가 있다.'],
+      ['그런 축구는 지루하다는 불만도 있다. 맞다. 하지만 지루함과 답답함은 다르다. 지루한 팀은 이기고 답답한 팀은 비긴다. 오늘은 앞쪽이었다.', '결과가 좋은데 굳이 흠을 찾느냐고 할 수 있다. 흠을 찾으려는 게 아니다. 이긴 날에 확인해 둔 것만 진 날에 쓸 수 있기 때문이다.'],
+      ['다음 경기에서도 같은 걸 보고 싶다. 대단한 장면이 아니라 틀리지 않는 90분. 그게 이어지면 순위표는 저절로 따라온다.', '오늘의 승점 3은 지켜 냈다는 데 의미가 있다. 다음에는 더 편하게 지킬 수 있는지 보겠다.']],
+    moodL: [['{opp}전 {sc} 패배. 지는 경기에는 늘 "그때 그 장면"이 있다. 그 장면만 없었으면 달랐을 거라고들 한다. 나는 그 말을 절반만 믿는다.', '{club:이/가} 졌다. {opp}전 {sc}. 패배 뒤의 며칠은 팀이 어떤 팀인지 가장 잘 드러나는 시간이다. 이기고 있을 때는 누구나 좋은 팀이다.'],
+      ['한 장면이 승부를 가르는 건 사실이다. 그런데 그 장면이 나올 자리에 계속 서 있었던 것도 사실이다. 운이 나빴던 경기와 운에 기대야 했던 경기는 구분해야 한다.', '좋은 팀은 진 다음 주에 달라진다. 무엇이 문제였는지 서로 말할 수 있고, 다음 경기에서 그 한 가지를 고쳐 온다. 나쁜 팀은 진 이유를 바깥에서 찾는다. 심판, 잔디, 일정.'],
+      ['구분하는 기준은 숫자다. 슈팅 {sh} 대 {osh}, 유효 슈팅 {sot} 대 {osot}. 상대가 골문 앞까지 온 횟수가 훨씬 많았다면 한 장면 탓을 하기 어렵다. 비슷했다면 그 말에도 일리가 있다.', '오늘의 기록은 슈팅 {sh}개와 유효 슈팅 {sot}개, 상대는 {osh}개와 {osot}개였다. 여기에 핑계를 댈 구석이 있는지 없는지는 선수들이 가장 잘 안다. 숫자는 누구 탓도 하지 않는다.'],
+      ['장면 하나를 탓하는 게 마음은 편하다. 고칠 게 없다는 뜻이니까. 하지만 고칠 게 없는 패배는 없다. 편한 설명을 고를수록 같은 패배가 다시 온다.', '선수들도 사람이니 실망할 시간이 필요하다는 말은 옳다. 하루면 충분하다. 이틀째부터는 실망이 아니라 습관이 된다.'],
+      ['오늘 진 경기에서 하나만 가져가자. 무엇이든 좋다. 하나를 들고 다음 경기에 나서는 팀은 같은 방식으로 두 번 지지 않는다.', '그래서 나는 결과보다 다음 경기의 첫 15분을 보려 한다. 진 팀이 어떤 얼굴로 다시 나오는지, 거기에 이 팀의 답이 있다.']],
+    moodD: [['{sc}. {opp}전은 누구의 것도 되지 못했다. 무승부 뒤에는 꼭 "아쉽다"와 "다행이다"가 함께 나온다. 둘 중 무엇이 먼저 나오느냐가 그 팀의 눈높이다.', '{club:과/와} {opp}의 경기는 {sc:으로/로} 끝났다. 승점 1. 적지도 많지도 않은 숫자다. 이 한 점을 어디에 올려놓을지는 경기 내용이 정한다.'],
+      ['아쉽다가 먼저 나오는 팀은 위를 보는 팀이다. 다행이다가 먼저 나오는 팀은 아래를 걱정하는 팀이다. 어느 쪽이 옳다는 게 아니다. 다만 한 시즌 동안 어떤 말을 더 자주 하느냐가 그 팀의 자리를 정한다.', '무승부에는 두 종류가 있다. 이기려다 비긴 경기와 지지 않으려다 비긴 경기다. 결과는 같아도 팀에 남는 것은 다르다. 앞의 것은 다음 경기의 연료가 되고, 뒤의 것은 버릇이 된다.'],
+      ['오늘은 어느 쪽이었을까. {club}의 슈팅은 {sh}개, 유효 슈팅은 {sot}개였다. {opp:은/는} 슈팅 {osh}개, 유효 슈팅 {osot}개. 더 많이 두드린 쪽이 "아쉽다"를 말할 자격이 있다.', '숫자로 보면 슈팅 {sh} 대 {osh}, 유효 슈팅 {sot} 대 {osot}다. 이기려고 한 팀은 슈팅 숫자에 흔적을 남긴다. 그 흔적이 어느 쪽에 더 짙은지 보면 오늘의 무승부가 어떤 종류였는지 알 수 있다.'],
+      ['비긴 것만으로 충분한 날도 있다는 반론은 인정한다. 일정이 빡빡하거나 주축이 빠진 날의 한 점은 값지다. 모든 경기를 이기려 드는 팀이 오히려 무너지기도 한다.', '내용이 좋았으면 됐다는 위로도 조심해야 한다. 내용이 좋은데 비기는 일이 되풀이되면 그건 내용에 무언가 빠져 있다는 뜻이다. 대개는 마지막 한 번의 정확함이다.'],
+      ['그래도 한 시즌에 무승부가 쌓이는 속도는 지켜봐야 한다. 세 번 비기면 한 번 이긴 것과 같다. 계산은 냉정하다.', '오늘의 한 점은 일단 주머니에 넣자. 다만 다음에 같은 경기를 한다면 두 점을 더 가져올 방법이 무엇이었는지는 이번 주 안에 찾아야 한다.']]
+  };
+  Object.keys(ESS_MORE2).forEach(function (k) { if (ESSAYS[k]) ESS_MORE2[k].forEach(function (more, i) { ESSAYS[k].P[i] = ESSAYS[k].P[i].concat(more); }); });
   var api = { story: story, column: column, fill: fill, jo: jo, version: 'col-one-v1' };
   if (typeof window !== 'undefined') { window.YG = window.YG || {}; window.YG.mods = window.YG.mods || {}; window.YG.mods.olcol = api; }
   if (typeof module !== 'undefined') module.exports = api;
