@@ -73,7 +73,7 @@
       '#stRoot.alt .stp::after{content:"";position:absolute;right:3px;bottom:3px;width:11px;height:11px;border-right:3px solid #f6b73c;border-bottom:3px solid #f6b73c;border-radius:0 0 4px 0;pointer-events:none}',
       '#stRoot.alt .stp::before{content:"";position:absolute;z-index:1;right:2px;top:50%;width:3px;height:22px;margin-top:-11px;border-radius:2px;background:#f6b73c;pointer-events:none}',
       '#stRoot .stz{position:fixed;z-index:5;padding:2px 8px;border-radius:9px;background:#f6b73c;color:#14100a;font-size:11.5px;font-weight:800;line-height:16px;pointer-events:none;white-space:nowrap}',
-      '#stBoard{width:600px}#ovScorer{width:max-content;min-width:300px;max-width:min(700px,96vw)}#stRoot #ovCapS{max-width:min(640px,92vw)}',   // the scorer card sets its own width (html.ovstage … .fjg), up to 700px
+      '#stBoard{width:600px}#ovScorer{width:max-content;min-width:300px;max-width:min(700px,96vw)}#stRoot #ovCapS{width:600px;max-width:92vw}#stRoot #ovCapS .cs{width:100%}',   // the scorer card sets its own width (html.ovstage … .fjg), up to 700px
       '#stRoot #ovBoard{margin:0}#ovScorer .cx{margin:0}',
       '#stRoot.alt .stp{cursor:move;outline:2px dashed #f6b73c;outline-offset:-2px}',
       // The window cannot show FM through a blur, so the glass looks get a solid base (the board keeps its colours).
@@ -186,7 +186,7 @@
     } else {
       const sh = small ? '' : 'ov:shape:' + boxes.join(';');
       if (sh && sh !== shape) { shape = sh; send(sh); }
-      if (vis !== 'show') { vis = 'show'; send('ov:op:96'); send('ov:show:800x600'); }
+      if (vis !== 'show') { vis = 'show'; send('ov:op:100'); send('ov:show:800x600'); }
     }
     const hm = 'ov:hot:' + hots.join(';'); if (hm !== hot) { hot = hm; send(hm); }
     // st-seen-v1 · st-diag-v1: one line for Yagobi.log (the main window passes it on). It starts with 'N box · show|hide' (web-host-v2

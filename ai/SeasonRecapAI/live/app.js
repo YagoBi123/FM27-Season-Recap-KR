@@ -22174,7 +22174,7 @@
       if (!ev && memOn && !cur.ko && m.playing !== 'False') { cur.ko = 1; if (!cur.hype && min <= 2 && c.freq !== 'goal') { try { var kt = coachKickoff(d, m, mh); if (kt) { ev = { k: 'ko', cls: 'chat', title: '킥오프', text: kt, when: '킥오프' }; var kp = coachNextGame(d, m); if (kp && kp.opp && kp.dd >= 1 && kp.dd <= 4) cur.koPlan = 1; } } catch (e) { diagNote('ko ' + e); } } }   // coach-kickoff-v1
       if (!ev && memOn && !cur.h2h && min >= 1 && min <= 10 && min - cur.said >= 2 && c.freq !== 'goal' && m.playing !== 'False') { cur.h2h = 1; try { var hh = coachH2H(d, m, mh); if (hh) ev = { k: 'h2h', cls: 'chat', title: '지난 맞대결', text: hh.text, h2h: hh.form }; } catch (e) { diagNote('h2h ' + e); } }
       // v5.22 🎯 a record reached today / ⏱ the clutch line (mod-matchday): one caption, said once
-      if (!ev && memOn && !spz.wait) { try { var mdv = window.YG && YG.mday && YG.mday.ev ? YG.mday.ev(d, m, mh, min, us, ts) : null; if (mdv) ev = mdv; } catch (e) { } }
+      if (!ev && memOn && !spz.wait) { try { var mdv = window.YG && YG.mday && YG.mday.ev ? YG.mday.ev(d, m, mh, min, us, ts) : null; if (mdv) { try { mdv.text = coachVoice(String(mdv.text || '')); } catch (e2) { } ev = mdv; } } catch (e) { } }   /* co-voice-md-v1 (PC 12-22 "80' 지금이 승부처예요" from a 비서 who says ~해/~야): these lines take the 비서's way of speaking too */
       if (!ev && memOn && !cur.early && min >= 4 && min <= 8 && min - cur.said >= 2 && c.freq !== 'goal' && m.playing !== 'False') { cur.early = 1; try { var er = coachEarly(d, m, mh, min); if (er) ev = { k: 'early', cls: 'chat', title: '초반 흐름', text: er }; } catch (e) { diagNote('early ' + e); } }   // coach-kickoff-v1
 
 
