@@ -696,7 +696,8 @@
     }
     var note = PN.item && PN.item.kind === 'note' && PN.until > now && PN.item.lines && PN.item.lines[0] ? {
       k:'note', tag:PN.item.tag || '이야기', top:PN.item.title || '', main:PN.item.lines[0].t || '',
-      sub:PN.item.lines[1] ? PN.item.lines[1].t || '' : '' } : null;
+      sub:PN.item.lines[1] ? PN.item.lines[1].t || '' : '',
+      rows:PN.item.tiles && PN.item.tiles.length ? PN.item.tiles.slice(0,3).map(function (v) { return { a:'', k:boardText(v.l,20), b:boardText(v.v,20) }; }) : undefined } : null;
     var cards = deck.cards;
     try { var more = boardWebCards(m, deck); if (more.length) cards = cards.concat(more); } catch (_) {}
     var body = JSON.stringify({ cards:cards, tm:deck.tm, lead:deck.lead || '', note:note, min:minuteLabel(m) });
@@ -855,6 +856,15 @@
         item.ck = 'hero'; pnHero(d, m, item, l1, l2);
       } else if (N && (N.id === 'fjclub' || tag === '구단 기록')) {
         item.ck = 'record'; pnRecord(item, l1, l2);
+      } else if (N && N.id === 'form' && N.g) {
+        // form-wdl-v1 (jacob 12-22 16:5x KST shot: '최근 5경기 · 승점 9 /15' with the right half empty): the note already carries the
+        // five results as a picture the ribbon cannot draw; they go out as the card's two side rows (oldest first), no C# change.
+        var res = (pnPlain(N.g).match(/[승무패]/g) || []).slice(-5);
+        if (res.length >= 3) {
+          var cnt = function (k) { return res.filter(function (r) { return r === k; }).length; };
+          item.tiles = [{ l:'옛 → 최근', v:res.join(' ') }, { l:'합계', v:cnt('승') + '승 ' + cnt('무') + '무 ' + cnt('패') + '패' }];
+          if (item.lines && item.lines[0] && item.lines[0].t) item.lines[0].t = String(item.lines[0].t).replace(/\s*\/\s*(\d)/, ' / $1');
+        }
       }
     } catch (e) { /* The existing note is still useful without an optional graphic. */ }
     return pnFit(item);
