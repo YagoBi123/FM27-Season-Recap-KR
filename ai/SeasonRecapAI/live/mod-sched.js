@@ -202,7 +202,7 @@
       else if (!ij && (reg || start) && p.cond != null && p.cond < C.cond) out.r.push({ p: p, t: (start && FMXI.length >= 9 ? 'FM 선발' : '선발 후보') + ' · 컨디션 낮음', v: '<i class="ys-mb"><i style="width:' + p.cond + '%;background:var(--bad)"></i></i><b class="bd">' + Math.round(p.cond) + '%</b>', sc: 80 - p.cond / 10 });
       var y = yc(p); if (y >= 4 && !ij) out.y.push({ p: p, t: '경고 쌓임 · 출전 정지 기준은 대회마다 달라요', v: '<b class="yc">🟨 ' + y + '장</b>', sc: 50 + y });
       if (!ij && (reg || start) && p.sharp != null && p.sharp < 70) out.y.push({ p: p, t: (start && FMXI.length >= 9 ? 'FM 선발 · ' : '') + '실전 감각 낮음', v: '<i class="ys-mb"><i style="width:' + p.sharp + '%;background:var(--warn)"></i></i><b>' + Math.round(p.sharp) + '%</b>', sc: 40 - p.sharp / 10 });
-      if (reg && p.morale && mor(p) <= 1) out.y.push({ p: p, t: '기분 나쁨', v: '<b class="yc">😠 ' + esc(String(p.morale).slice(0, 8)) + '</b>', sc: 35 });
+      if (reg && p.morale && mor(p) <= 1) out.y.push({ p: p, t: '기분 나쁨', v: '<b class="yc">😠 ' + esc(Y.moraleLevel && Y.moraleLevel(p.morale) != null ? ['낮음', '낮음', '보통', '좋음', '매우 좋음', '최상'][Y.moraleLevel(p.morale)] : String(p.morale).slice(0, 8)) + '</b>', sc: 35 });
     });
     try { var CB = (AM._club || {}).board; if (CB) out.y.unshift({ p: { name: d.club || '구단' }, club: 1, t: 'FM 소식: ' + CB.t.slice(0, 40) + ' · 이번 경기 결과가 중요해요', v: '<b class="yc">🏛 운영진</b>', sc: 60 }); } catch (e) { }   // board-mail-v1
     var good = sq.filter(function (p) { return p.morale && mor(p) >= 3; }).length;
