@@ -272,7 +272,7 @@ namespace SeasonReview
                     object value = board.Key == "expiry"
                         ? (object)player.ContractEnd.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
                         : Round(row.Score);
-                    if (rank <= 10) top.Add(new object[] { name, Clip(player.Club, clubLimit), player.ClubId, value, player.Ours ? 1 : 0 });
+                    if (rank <= 10) top.Add(new object[] { name, Clip(player.Club, clubLimit), player.ClubId, value, player.Ours ? 1 : 0, player.Id });   // lab-face-v1: [5] FM id, for the face
                     if (best == null && player.Ours) best = new object[] { name, rank, value };
                 }
                 cards[board.Key] = new { top, best };
