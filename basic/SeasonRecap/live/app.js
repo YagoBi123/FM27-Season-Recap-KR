@@ -22903,7 +22903,8 @@
     var mine = {}, oth = {}; ((mh ? m.hMen : m.aMen) || []).concat((mh ? m.hBench : m.aBench) || []).forEach(function (p) { if (p && p.name) mine[cleanName(p.name)] = 1; }); ((mh ? m.aMen : m.hMen) || []).concat((mh ? m.aBench : m.hBench) || []).forEach(function (p) { if (p && p.name) oth[cleanName(p.name)] = 1; });
     var out = [], seen = {}; [[(mh ? m.hInc : m.aInc) || [], 1], [(mh ? m.aInc : m.hInc) || [], 0]].forEach(function (x) { x[0].forEach(function (i) { if (!i || mcIncKind(i.type) !== 'og') return; var k = cleanName(i.p || ''), theirs = oth[k] && !mine[k], ours = mine[k] && !oth[k], q = (i.p || '') + '|' + (i.time || '') + '|' + i.type; if (seen[q]) return;
       if (theirs || (!ours && x[1])) { seen[q] = 1; out.push(Object.assign({ _og: 1 }, i)); } }); }); return out; }
-  function gwIncGoal(m, mh, n) { try { var inc = ((mh ? m.hInc : m.aInc) || []).filter(function (i) { return i && mcIncKind(i.type) === 'goal'; }).concat(gwOgFor(m, mh)).sort(function (a, b) { return (mcIncMin(a) || 0) - (mcIncMin(b) || 0); });   // og-v1 (jacob 12-14 '자책골도안나온다'): the other side's own goal counts for this side (FM files it under the player's own team)
+  function gwIncGoal(m, mh, n, gone) { try { var inc = ((mh ? m.hInc : m.aInc) || []).filter(function (i) { return i && mcIncKind(i.type) === 'goal'; }).concat(gwOgFor(m, mh)).sort(function (a, b) { return (mcIncMin(a) || 0) - (mcIncMin(b) || 0); });
+      (gone || []).forEach(function (v) { for (var x = 0; x < inc.length; x++) if (!inc[x]._og && cleanName(inc[x].p || '') === v.who && mcIncMin(inc[x]) === v.mn) { inc.splice(x, 1); break; } });   // void-keep-v1   // og-v1 (jacob 12-14 '자책골도안나온다'): the other side's own goal counts for this side (FM files it under the player's own team)
       if (inc.length !== n) return null; var i = inc[n - 1], mn = mcIncMin(i); return { who: i.p ? cleanName(i.p) : '', ast: i._og ? '' : i.p2 ? cleanName(i.p2) : '', og: i._og ? 1 : 0,
         goalType: mcIncRaw(i.type) === 'pen' ? 'PK' : i.goalType || i.shotType || i.type,
         foot: i.foot, min: mn != null ? (mcIncTx(i) || mn) + "'" : '', mn: mn }; } catch (e) { return null; } }   /* goal-ctx-v1: FM's second name on a goal = the assist */
@@ -23122,9 +23123,18 @@
   // the scorer: FM's goal record first, else whose goal count went up; season count for our men = squad goals + today's
   // A cancelled record can outlive the rollback. Do not lend it to the next goal.
   function gsSus(m, mh, u) { try { var n = 0; ((mh ? m.hMen : m.aMen) || []).forEach(function (p) { if (p && p.goals != null) n += (+p.goals || 0); }); return n > u; } catch (e) { return false; } }
-  function fjCut(g, m, mh, u) { g.voided = gwIncGoal(m, mh, u + 1); }
+  /* void-keep-v1 (jacob PC 12-22 Burnley 1-2: Agba's 1' goal was ruled out by VAR but FM kept its record listed, so at 38' the list
+     [Agba 1' (void), Atcheson 4'] had two rows for 'our second goal' and the web named Atcheson 4' for Agba's 38' goal): every record
+     taken back is remembered per side for the whole match and left out when goals are counted */
+  function fjGone(g, mh) { return (g.gone || []).filter(function (v) { return v.s === (mh ? 1 : 0); }); }
+  function fjCut(g, m, mh, u) {
+    var k = g.voided, same = function (x) { return k && x.who === k.who && x.mn === k.mn; };   // called every tick while the score holds: the record just taken back stays countable here
+    var v = g.voided = gwIncGoal(m, mh, u + 1, fjGone(g, mh).filter(function (x) { return !same(x); }));
+    if (v && v.who && v.mn != null && !v.og && !fjGone(g, mh).some(function (x) { return x.who === v.who && x.mn === v.mn; })) (g.gone = g.gone || []).push({ s: mh ? 1 : 0, who: v.who, mn: v.mn });
+  }
   function fjIncident(g, m, mh, u) {
-    var i = gwIncGoal(m, mh, u), v = g.voided;
+    var i = gwIncGoal(m, mh, u, fjGone(g, mh)), v = g.voided;
+    if (v && !i && ((mh ? m.hInc : m.aInc) || []).some(function (x) { return x && mcIncKind(x.type) === 'goal' && cleanName(x.p || '') === v.who && mcIncMin(x) === v.mn; })) return null;   // still listed, new record not in yet: keep waiting
     if (v && i && v.who === i.who && v.min === i.min) return null;
     g.voided = null;
     return i;
@@ -23165,7 +23175,7 @@
     if (!dupe && !c.who) who = gwUps(now, was, c.ours ? G.u : G.t,
       c.ours && !G.review && !G.voided && side);
     var delta = who;
-    var gi = null; try { gi = c.ours ? fjIncident(G, m, mh, G.u) : gwIncGoal(m, !mh, G.t); if (gi && gi.og) { c.og = 1; c.giOk = 1; c.who = gi.who || '자책골'; c.smp = !gi.who; c.today = 0; c.n = 0; c.ast = ''; return; } if (gi && fjKnown(gi.who)) { who = gi.who; if (gi.min) c.min = gi.min; c.giOk = 1; } } catch (e) { }   // og-v1: an own goal names the other side's player, no season count, no card
+    var gi = null; try { gi = c.ours ? fjIncident(G, m, mh, G.u) : gwIncGoal(m, !mh, G.t, fjGone(G, !mh)); var cm = mcMinute(m); if (gi && gi.mn != null && cm != null && cm - gi.mn > 5) { gi = null; c.fjMiss = 'old-record'; }   /* void-keep-v1: a record more than 5 minutes behind the clock is an earlier goal, wait for the new one */ if (gi && gi.og) { c.og = 1; c.giOk = 1; c.who = gi.who || '자책골'; c.smp = !gi.who; c.today = 0; c.n = 0; c.ast = ''; return; } if (gi && fjKnown(gi.who)) { who = gi.who; if (gi.min) c.min = gi.min; c.giOk = 1; } } catch (e) { }   // og-v1: an own goal names the other side's player, no season count, no card
     if (c.ours) G.us = fjCounts(was, now, G.u); else G.them = fjCounts(was, now, G.t);
     if (c.ours && G.voided && !gi) { c.fjMiss = 'voided'; return; }
     if (!who) {
