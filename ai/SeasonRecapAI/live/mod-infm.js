@@ -1911,13 +1911,19 @@
     if (Y.ov3 && Y.ov3.gsWho) Y.ov3.gsWho(d, m, mh, g);
     /* ng-web-v1 (PC 12-17 m2 Stansfield 34′: FM's pop-up named him at 0.3 s, the web's incident read only at 4.4 s, so the in-FM card
        sat 4.4 s with the name alone): the core's checked pop-up scorer for this goal number fills c.who when it is one of our players */
-    if (!c.who && !c.og) try {
+    /* who-agree-v1 (jacob PC 12-22 Burnley 1-4: 38' Agba shown as 4' Atcheson, 88' Fadera as 72' Naujoks; FM's pop-up had the right
+       name both times): when the pop-up for this goal number names one of our players and the record names someone else, the pop-up
+       wins and the record's minute and assist are dropped */
+    if (!c.og) try {
       var nw = String((d.liveMatch && d.liveMatch.ngWho) || S.ngWho || '').split('|');
       if (nw.length >= 6 && [nw[0], nw[1], nw[2]].join('|') === g.id && +nw[3] === c.score) {
-        if (nw[4] === '1') c.og = true;
+        if (nw[4] === '1') { if (!c.who) c.og = true; }
         else {
           var nn = cn(nw.slice(5).join('|')), hit = ((mh ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name && cn(p.name) === nn; });
-          if (nn && hit.length === 1) { c.who = nn; c.fjSource = 'fm-popup'; }
+          if (nn && hit.length === 1 && (!c.who || (cn(c.who) !== nn && ln(c.who) !== ln(nn)))) {
+            if (c.who) { c.incMn = null; c.incWho = ''; c.giOk = 0; c.ast = ''; c.today = 0; c.n = 0; c.fjk = null; c.fjMiss = 'popup-over-record'; }
+            c.who = nn; c.fjSource = 'fm-popup';
+          }
         }
       }
     } catch (e) { }

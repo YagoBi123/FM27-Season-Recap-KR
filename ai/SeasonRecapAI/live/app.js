@@ -23134,6 +23134,8 @@
     if (v && !i && ((mh ? m.hInc : m.aInc) || []).some(function (x) { return x && mcIncKind(x.type) === 'goal' && cleanName(x.p || '') === v.who && mcIncMin(x) === v.mn; })) return null;   // still listed, new record not in yet: keep waiting
     if (v && i && v.who === i.who && v.min === i.min) return null;
     g.voided = null;
+    // void-keep-v2: one record names one goal. A record already given to another goal number of this side is not the new goal: wait.
+    if (i && i.who && i.mn != null) { var ub = g.usedBy = g.usedBy || {}, uk = (mh ? 1 : 0) + '|' + i.who + '|' + i.mn; if (ub[uk] != null && ub[uk] !== u) return null; ub[uk] = u; }
     return i;
   }
   function fjKnown(n) {
