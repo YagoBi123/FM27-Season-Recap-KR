@@ -17,21 +17,42 @@ for (const tree of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   assert.match(s1,/^<div class="fjg s1" style="--club:#[0-9a-f]{6}">/i);
   assert.match(s2,/^<div class="fjg s2"><div class="fjg-pill">/);
   for (const html of [s1,s2]) {
-    assert.doesNotMatch(html,/<i>|<b>"|<more>|A<b>/,'card text is escaped');
+    assert.doesNotMatch(html,/"x" <i>|<more>|A<b>/,'card text is escaped');
     assert.match(html,/41′/); assert.match(html,/시즌 첫 골 &amp; &lt;more&gt;/);
     assert.doesNotMatch(html,/<button|<script|onerror|javascript:/i,'static markup only');
   }
-  assert.match(s1,/<b>7\.3<\/b><span>오늘 평점<\/span>/,'today tile gives way to the rating');
-  assert.doesNotMatch(s1,/평점 7\.3/,'rating is not repeated in the footer');
-  assert.match(s1,/오늘 슈팅 2 · xG 0\.24/);
+  assert.match(s1,/<b>7\.3<\/b><span>오늘 평점<\/span><em class="td">슈팅 2 · xG 0\.24<\/em>/,'today tile gives way to the rating');
+  assert.match(s1,/class="fjg-chips"><i>7\.0<\/i><i class="on" data-g="1">7\.3<\/i>/,'two rated games = chips');
+  assert.doesNotMatch(s1,/fjg-rank|<svg/,'no league board, no line chart without the data');
+  // sce4-panel-v1: league board around the scorer, rating line, today's shots and xG
+  const rich=JSON.parse(JSON.stringify(card)); rich.easy.how='41′ 오른발 · 도움 <W>';
+  rich.rank={cup:false,league:'EPL',g:[{rk:'1',n:'A King',team:'QPR',v:15},{rk:'=2',n:'B Fox',team:'WBA',v:13},{rk:'=2',n:'Al Fade',team:'L<Y',v:13,me:true},{rk:'4',n:'C Low',v:11},{rk:'5',n:'D Far',v:9}]};
+  rich.easy.tiles[2]={label:'리그 득점',value:'공동 2위',sub:'1위와 2골 차'};
+  rich.easy.matches=[{g:0,sh:1,xg:.1,r:6.9},{g:1,sh:3,xg:.5,r:null},{g:0,sh:0,xg:0,r:6.8},{g:2,sh:4,xg:1.1,r:8.6},{g:1,sh:2,xg:.24,r:7.3}];
+  rich.graphs={shots:2,goals:1,xg:.24,onTarget:1,rate:7.3};
+  const r1=fj.glass(rich,'w1',{squad:[]},{});
+  assert.match(r1,/class="fjg-how">오른발 · 도움 &lt;W&gt;</);
+  assert.equal(r1.split('class="fjg-row').length-1,4,'leader + rows around the scorer, four at most');
+  assert.match(r1,/class="fjg-row me"><i>2<\/i><span>Fade<small>L&lt;Y<\/small>/);
+  assert.match(r1,/EPL 득점 순위<\/span><b>1위와 2골 차<\/b>/,'the gap moves to the board head');
+  assert.doesNotMatch(r1,/<span>리그 득점<\/span>/,'rank is not shown twice');
+  assert.match(r1,/<svg viewBox="0 0 372 82"/); assert.equal(r1.split('<circle').length-1,4,'unrated game leaves a gap');
+  assert.match(r1,/4골 · 평균 7\.4/); assert.match(r1,/직전 ⚽⚽/);
+  assert.match(r1,/class="fjg-dots"><i class="g"><\/i><i class=""><\/i><\/div>/);
+  assert.match(r1,/기대보다 0\.76골 더 넣음/);
+  assert.doesNotMatch(r1,/<i>\s*"|<W>|L<Y/);
+  const cup=JSON.parse(JSON.stringify(rich)); cup.rank.cup=true; assert.doesNotMatch(fj.glass(cup,'w1',{},{}),/fjg-rank/);
+  assert.match(fj.glass(rich,'w2',{},{}),/fjg-p3"><small>오른발 · 도움 &lt;W&gt;<\/small>/);
   assert.match(s2,/<b>7\.3<\/b><small>평점<\/small>/);
   const hat=JSON.parse(JSON.stringify(card)); hat.easy.ribbon='해트트릭 · 12′ 34′ 88′'; hat.easy.matches[1].g=3;
   assert.match(fj.glass(hat,'w1',{},{}),/class="fjg-rib">해트트릭 · 12′ 34′ 88′<.*· 해트트릭</s);
   assert.match(fj.glass(hat,'w2',{},{}),/<small>해트트릭 · 12′ 34′ 88′<\/small>/);
   assert.equal(fj.glass({},'w1'),''); assert.equal(fj.glassLease(null,'w1'),'');
   const lease=fj.glassLease(card,'w1',{squad:[]},{});
-  assert.ok(lease.startsWith('<style>#ovBoard .fjg') && lease.length<8000,'lease carries its own scoped style');
-  assert.ok(lease.split('<style>')[1].split('</style>')[0].split('}').filter(Boolean).every(r=>/^(#ovBoard |@keyframes|@media|from\{|to\{|\s*$)/.test(r)||/^#ovBoard/.test(r.trim())||r.includes('opacity')||r.includes('transform')),'every rule stays inside #ovBoard');
+  assert.ok(lease.startsWith('<style>#ovBoard .fjg') && lease.length<16000,'lease carries its own scoped style');
+  const sheet=lease.split('<style>')[1].split('</style>')[0].replace(/@keyframes [^{]+\{(?:[^{}]*\{[^{}]*\})*\}/g,'').replace(/@media[^{]+\{([^{}]*\{[^{}]*\})\}/g,'$1');
+  for (const rule of sheet.split('}').filter(r=>r.trim())) for (const sel of rule.split('{')[0].split(/,(?![^(]*\))/))
+    assert.match(sel,/#ovBoard \.(fjg|s1 \.fjg)/,'every rule stays inside the card: '+sel);
   ls.setItem('yagobi.fj.glassflat','1'); assert.match(fj.glass(card,'w1',{},{}),/class="fjg s1 flat"/); ls.removeItem('yagobi.fj.glassflat');
 
   // reader: mod-chatboard.js shows a fresh lease for its match and drops it at its end time

@@ -1676,7 +1676,7 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
   const glassCSS =
     '#ovBoard .fjg,#ovBoard .fjg *{box-sizing:border-box}'+
     '#ovBoard .fjg{--gold:#f6b73c;color:#f4f6f9;font-variant-numeric:tabular-nums;text-align:left;word-break:keep-all}'+
-    '#ovBoard .fjg :is(.fjg-n,.fjg-k,.fjg-rec,.fjg-sc span,.fjg-ft,.fjg-pill>small){min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}'+
+    '#ovBoard .fjg :is(.fjg-n,.fjg-k,.fjg-sc span,.fjg-pill>small){min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}'+
     '#ovBoard .fjg-ph{position:relative;flex:none;display:grid;place-items:center;overflow:hidden;border-radius:50%;color:#fff;font-weight:800}'+
     '#ovBoard .fjg-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background-color:inherit}'+
     '#ovBoard .fjg-ph :is(.initials,img[hidden]){display:none!important}'+
@@ -1684,24 +1684,78 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
     '#ovBoard .fjg.s1.flat,#ovBoard .fjg.flat .fjg-pill{backdrop-filter:none;-webkit-backdrop-filter:none}'+
     '#ovBoard .fjg.s1.flat{background:linear-gradient(rgba(18,20,27,.95),rgba(12,14,19,.95))}'+
     '#ovBoard .fjg-rib{height:24px;padding:0 14px;font-size:13.5px;line-height:24px;font-weight:800;color:#111;background:var(--gold);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}'+
-    '#ovBoard .fjg-top{position:relative;display:flex;align-items:center;gap:11px;padding:10px 14px;border-bottom:2px solid var(--gold)}'+
-    '#ovBoard .fjg-top:before{content:"";position:absolute;inset:0;background:linear-gradient(100deg,var(--club) 0,transparent 70%);opacity:.8}'+
-    '#ovBoard .fjg-top>*{position:relative}'+
-    '#ovBoard .s1 .fjg-ph{width:58px;height:58px;font-size:22px;box-shadow:0 0 0 3px var(--gold)}'+
+    '#ovBoard .fjg.s1{width:100%;max-width:420px}'+
+    '#ovBoard .fjg-top{position:relative;display:flex;align-items:center;gap:11px;padding:11px 14px 10px;overflow:hidden;border-bottom:3px solid var(--gold)}'+
+    '#ovBoard .fjg-top:before{content:"";position:absolute;inset:0;background:linear-gradient(105deg,var(--club) 0,var(--club) 12%,transparent 78%);opacity:.85}'+
+    '#ovBoard .fjg-top[data-n]:after{content:attr(data-n);position:absolute;right:28%;top:-16px;font-size:92px;line-height:1;font-weight:900;letter-spacing:-4px;color:#fff;opacity:.07}'+
+    '#ovBoard .fjg-top>*{position:relative;z-index:1}'+
+    '#ovBoard .s1 .fjg-ph{width:62px;height:62px;font-size:22px;box-shadow:0 0 0 3px var(--gold)}'+
     '#ovBoard .fjg-id{flex:1 1 0;min-width:0}'+
     '#ovBoard .fjg-k{font-size:12px;line-height:16px;font-weight:800;color:#ffe2a3}'+
-    '#ovBoard .fjg-n{font-size:21px;line-height:27px;font-weight:800;letter-spacing:-.3px}'+
+    '#ovBoard .fjg-n{font-size:22px;line-height:27px;font-weight:800;letter-spacing:-.3px}'+
     '#ovBoard .fjg-n small{font-size:13px;color:#ffe2a3;margin-right:5px}'+
+    '#ovBoard .fjg-how{font-size:12px;line-height:16px;font-weight:600;color:#e9edf2;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}'+
     '#ovBoard .fjg-sc{flex:none;max-width:30%;text-align:right}'+
-    '#ovBoard .fjg-sc b{display:block;font-size:20px;line-height:24px}'+
+    '#ovBoard .fjg-sc b{display:block;font-size:21px;line-height:25px}'+
     '#ovBoard .fjg-sc span{display:block;font-size:11px;line-height:14px;font-weight:600;color:#d5dbe3}'+
-    '#ovBoard .fjg-rec{padding:8px 14px 0;font-size:14px;line-height:19px;font-weight:800;color:var(--gold)}'+
-    '#ovBoard .fjg-tiles{display:flex;padding:6px 6px 9px}'+
-    '#ovBoard .fjg-tiles div{flex:1 1 0;min-width:0;text-align:center;border-left:1px solid rgba(255,255,255,.1)}'+
-    '#ovBoard .fjg-tiles div:first-child{border-left:0}'+
-    '#ovBoard .fjg-tiles b{display:block;font-size:19px;line-height:24px;font-weight:800;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}'+
-    '#ovBoard .fjg-tiles span{display:block;font-size:11.5px;line-height:15px;font-weight:600;color:#aab3c0}'+
-    '#ovBoard .fjg-ft{padding:5px 14px 6px;font-size:12px;line-height:16px;color:#c3cad4;background:rgba(255,255,255,.05)}'+
+    '#ovBoard .fjg-rec{display:flex;align-items:center;gap:8px;padding:7px 14px;font-size:14px;line-height:19px;font-weight:800;color:var(--gold);background:linear-gradient(90deg,rgba(246,183,60,.18),transparent)}'+
+    '#ovBoard .fjg-rec span{flex:1 1 0;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}'+
+    '#ovBoard .fjg-rec small{flex:none;font-size:11px;font-weight:600;color:#aab3c0}'+
+    '#ovBoard .fjg-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px 10px}'+
+    '#ovBoard .fjg-tiles div{min-width:0;padding:7px 3px 6px;text-align:center;border-radius:9px;background:rgba(255,255,255,.06)}'+
+    '#ovBoard .fjg-tiles .hl{background:rgba(246,183,60,.14);box-shadow:inset 0 0 0 1px rgba(246,183,60,.4)}'+
+    '#ovBoard .fjg-tiles .hl b{color:var(--gold)}'+
+    '#ovBoard .fjg-tiles :is(b,span,em){display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}'+
+    '#ovBoard .fjg-tiles b{font-size:21px;line-height:25px;font-weight:800}'+
+    '#ovBoard .fjg-tiles span{font-size:11.5px;line-height:15px;font-weight:600;color:#aab3c0}'+
+    '#ovBoard .fjg-tiles em{font-style:normal;font-size:10.5px;line-height:14px;color:#8f99a8}'+
+    '#ovBoard .fjg-sec{padding:8px 14px 9px;border-top:1px solid rgba(255,255,255,.08)}'+
+    '#ovBoard .fjg-sec h4{display:flex;justify-content:space-between;gap:8px;margin:0 0 5px;font-size:11px;line-height:15px;font-weight:700;color:#8f99a8;white-space:nowrap}'+
+    '#ovBoard .fjg-sec h4 b{color:#e8ecf2}'+
+    '#ovBoard .fjg-row{display:flex;align-items:center;gap:8px;height:21px;padding:0 5px;border-radius:5px;font-size:12px;line-height:21px}'+
+    '#ovBoard .fjg-row i{flex:none;width:14px;font-style:normal;color:#8f99a8}'+
+    '#ovBoard .fjg-row span{flex:1 1 0;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}'+
+    '#ovBoard .fjg-row small{margin-left:5px;font-size:10.5px;color:#8f99a8}'+
+    '#ovBoard .fjg-row u{flex:none;width:40%;height:6px;border-radius:3px;background:none}'+
+    '#ovBoard .fjg-row s{display:block;height:100%;border-radius:3px;background:rgba(255,255,255,.24)}'+
+    '#ovBoard .fjg-row b{flex:none;width:22px;text-align:right;font-weight:800}'+
+    '#ovBoard .fjg-row.me{background:rgba(246,183,60,.1);color:var(--gold);font-weight:800}'+
+    '#ovBoard .fjg-row.me :is(i,small){color:var(--gold)}'+
+    '#ovBoard .fjg-row.me s{background:var(--gold)}'+
+    '#ovBoard .fjg-form svg{display:block;width:100%;height:auto}'+
+    '#ovBoard .fjg-form text{font-family:inherit;text-anchor:middle}'+
+    '#ovBoard .fjg-form text.v{font-size:11px;font-weight:800;fill:#fff}'+
+    '#ovBoard .fjg-form text.l{font-size:10.5px;fill:#8f99a8}'+
+    '#ovBoard .fjg-form text.on{fill:#f6b73c}'+
+    '#ovBoard .fjg-chips{display:flex;gap:5px}'+
+    '#ovBoard .fjg-chips i{position:relative;flex:1 1 0;border-radius:5px;background:#2d6a8f;color:#fff;font-style:normal;font-size:12.5px;line-height:22px;font-weight:800;text-align:center}'+
+    '#ovBoard .fjg-chips i.on{background:var(--gold);color:#111}'+
+    '#ovBoard .fjg-chips i[data-g]:after{content:attr(data-g);position:absolute;right:-4px;top:-7px;min-width:14px;height:14px;border-radius:7px;background:#fff;color:#111;font-size:10px;line-height:14px;font-weight:900}'+
+    '#ovBoard .fjg-today{display:none}'+
+    '#ovBoard .fjg-today>div{flex:1 1 0;min-width:0}'+
+    '#ovBoard .fjg-today>div+div{padding-left:14px;border-left:1px solid rgba(255,255,255,.08)}'+
+    '#ovBoard .fjg-today p{margin:0;font-size:24px;line-height:26px;font-weight:800}'+
+    '#ovBoard .fjg-today p small{margin-left:5px;font-size:11px;font-weight:600;color:#aab3c0}'+
+    '#ovBoard .fjg-today em{display:block;margin-top:5px;font-style:normal;font-size:10.5px;line-height:14px;color:#8f99a8}'+
+    '#ovBoard .fjg-dots{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}'+
+    '#ovBoard .fjg-dots i{width:15px;height:15px;border-radius:50%;border:2px solid rgba(255,255,255,.35)}'+
+    '#ovBoard .fjg-dots i.t{border-color:#4aa3d8;background:rgba(74,163,216,.3)}'+
+    '#ovBoard .fjg-dots i.g{border-color:var(--gold);background:var(--gold)}'+
+    '#ovBoard .fjg-xg{position:relative;height:8px;margin-top:8px;border-radius:4px;background:rgba(255,255,255,.1)}'+
+    '#ovBoard .fjg-xg s{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:#4aa3d8}'+
+    '#ovBoard .fjg-xg u{position:absolute;top:-3px;width:3px;height:14px;margin-left:-3px;border-radius:2px;background:var(--gold)}'+
+    // 가로 풀 패널: the stage window gives the card its own spot and lets it set the width (up to 700 px).
+    'html.ovstage #ovBoard .fjg.s1{width:680px;max-width:none;background:linear-gradient(rgba(18,20,27,.96),rgba(12,14,19,.96));backdrop-filter:none;-webkit-backdrop-filter:none}'+
+    'html.ovstage #ovBoard .fjg-top[data-n]:after{right:36%}'+
+    'html.ovstage #ovBoard .fjg-sc{max-width:24%}'+
+    'html.ovstage #ovBoard .fjg-body{display:flex}'+
+    'html.ovstage #ovBoard .fjg-l{flex:none;width:346px}'+
+    'html.ovstage #ovBoard .fjg-l:only-child{flex:1 1 0}'+
+    'html.ovstage #ovBoard .fjg-r{flex:1 1 0;min-width:0;border-left:1px solid rgba(255,255,255,.08)}'+
+    'html.ovstage #ovBoard .fjg-r>.fjg-sec:first-child{border-top:0}'+
+    'html.ovstage #ovBoard .fjg-today{display:flex;gap:14px}'+
+    // The wide shape draws today's shots and xG itself, so the rating tile drops its copy of them.
+    'html.ovstage #ovBoard .fjg-l:has(.fjg-today) .fjg-tiles em.td{display:none}'+
     '#ovBoard .fjg.s2{display:flex;flex-direction:column;align-items:flex-start;gap:6px;animation:fjg-in .35s ease-out}'+
     '#ovBoard .fjg-pill{display:flex;align-items:center;gap:9px;max-width:100%;height:46px;padding:0 16px 0 5px;border-radius:23px;background:rgba(255,255,255,.14);backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3);box-shadow:inset 0 0 0 1px rgba(255,255,255,.26);font-size:14.5px;line-height:20px;white-space:nowrap}'+
     '#ovBoard .fjg.flat .fjg-pill{background:rgba(24,34,30,.9)}'+
@@ -1712,6 +1766,8 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
     '#ovBoard .fjg-pill.sm{height:36px;padding:0 16px;gap:7px;overflow:hidden}'+
     '#ovBoard .fjg-pill.sm b{flex:none;max-width:none;font-size:20px;font-weight:300}'+
     '#ovBoard .fjg-pill.sm small{flex:none;font-size:11.5px;margin-right:5px;color:#dbe3de}'+
+    '#ovBoard .fjg-pill.fjg-p3 small{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;margin-right:0}'+
+    '#ovBoard .fjg-pill.fjg-p3 b{font-size:14px;font-weight:800}'+
     '@keyframes fjg-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}'+
     '@media(prefers-reduced-motion:reduce){#ovBoard .fjg{animation:none!important}}';
   function glass(card,look,d={},sh={}) {
@@ -1727,25 +1783,89 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
     const num=(v,n)=>Number.isFinite(v)?v.toFixed(n):'';
     const flat=easySetting('glassflat')==='1'?' flat':'';
     if (look==='w2' || look==='s2') {
+      const how2=String(e.how||'').replace(/^\s*\d+(\+\d+)?′\s*(·\s*)?/,'').trim(), place=easyLeague(card).place || '';
       const bits=e.tiles.slice(0,2).filter(t=>t.value && t.value!=='—').map(t=>'<b>'+esc(t.value)+'</b><small>'+esc(t.label)+'</small>');
       if (num(last.r,1)) bits.push('<b>'+num(last.r,1)+'</b><small>평점</small>');
       // The chat column can be 340 px: xG is the first to go when the two wire tiles are long.
       if (num(last.xg,2) && fjUnits(e.tiles.slice(0,2).map(t=>t.value).join(''))<=6) bits.push('<b>'+num(last.xg,2)+'</b><small>xG</small>');
       return '<div class="fjg s2'+flat+'"><div class="fjg-pill">'+photo+(when?'<b class="g">'+when+'</b>':'')+'<b>'+esc(fjHelper(e.name))+'</b>'+
         '<small>'+(e.ribbon?esc(e.ribbon):esc(tag)+' · ★ '+esc(e.record))+'</small></div>'+
-        (bits.length?'<div class="fjg-pill sm">'+bits.join('')+'</div>':'')+'</div>';
+        (bits.length?'<div class="fjg-pill sm">'+bits.join('')+'</div>':'')+
+        (how2 || place?'<div class="fjg-pill sm fjg-p3">'+(how2?'<small>'+esc(how2)+'</small>':'')+(place?'<small>'+(how2?'· ':'')+'리그 득점</small><b>'+esc(place)+'</b>':'')+'</div>':'')+'</div>';
     }
-    // The season tile already counts today's goal: a plain "오늘 N골" third tile gives way to today's rating.
-    const tiles=e.tiles.slice(0,3), rated=tiles[2]?.label==='오늘' && num(last.r,1);
-    if (rated) tiles[2]={label:'오늘 평점',value:rated};
-    const foot=[Number.isFinite(last.sh)?'오늘 슈팅 '+last.sh:'',num(last.xg,2) && 'xG '+num(last.xg,2),!rated && num(last.r,1) && '평점 '+num(last.r,1)].filter(Boolean).join(' · ');
+    // sce4-panel-v1 (jacob 12-22 "카드 좀더 키워도 괜찮으니까 정보 여러가지 더" + "그래프나 디자인적으로도",
+    // picked 가로 풀 + 세로 기본): one markup, two shapes. In the chat column it reads top to bottom (세로 기본);
+    // in the stage window (html.ovstage, own spot under the scoreboard) it becomes two columns and adds today's
+    // shots and xG (가로 풀 패널). A block without data is left out, so a thin record gives a short card.
+    const how=String(e.how||'').replace(/^\s*\d+(\+\d+)?′\s*(·\s*)?/,'').trim();
+    const comp={'epl':'EPL','챔피언십':'챔피언십','리그원':'리그 원','리그투':'리그 투'}[compKey(s.comp)] || s.comp || '';
+    // League scorers: the leader, then the rows around the scorer (FM's board holds the top 30 only).
+    const board=card.rank?.cup?[]:list(card.rank?.g).filter(r=>r && fjName(r.n) && !/[?？]/.test(r.n) && r.v>0);
+    const meAt=board.findIndex(r=>r.me);
+    let rows=[];
+    if (meAt>=0 && board.length>=2) {
+      const from=Math.max(0,Math.min(meAt-1,board.length-3)), pick=new Set([0]);
+      for (let i=from;i<board.length && pick.size<4;i++) pick.add(i);
+      rows=[...pick].sort((x,y)=>x-y).map(i=>board[i]);
+    }
+    const top=rows.length?Math.max(...rows.map(r=>r.v)):0;
+    const rank=rows.length?'<div class="fjg-sec fjg-rank"><h4><span>'+esc(card.rank.league||'리그')+' 득점 순위</span></h4>'+
+      rows.map(r=>'<div class="fjg-row'+(r.me?' me':'')+'"><i>'+esc(String(r.rk).replace(/^=/,''))+'</i><span>'+esc(ln(r.n))+
+        (r.team?'<small>'+esc(r.team)+'</small>':'')+'</span><u><s style="width:'+Math.round(100*r.v/top)+'%"></s></u><b>'+(+r.v)+'</b></div>').join('')+'</div>':'';
+    // With the board on the card, the third tile is free for today's rating.
+    const tiles=e.tiles.slice(0,3).map(t=>({...t}));
+    const third=tiles[2], rating=num(last.r,1);
+    if (third && rating && (third.label==='오늘' || (rank && /^(리그 득점|득점왕까지|리그 골)$/.test(third.label)))) {
+      if (rank && third.label!=='오늘') tiles.gap=third.label==='득점왕까지'?'1위와 '+third.value:third.sub;
+      tiles[2]={label:'오늘 평점',value:rating,today:true,sub:Number.isFinite(last.sh)?'슈팅 '+last.sh+(num(last.xg,2)?' · xG '+num(last.xg,2):''):''};
+    }
+    const tileHtml='<div class="fjg-tiles">'+tiles.map((t,i)=>'<div'+(i?'':' class="hl"')+'><b>'+esc(t.value)+'</b><span>'+esc(t.label)+'</span>'+
+      (t.sub?'<em'+(t.today?' class="td"':'')+'>'+esc(t.sub)+'</em>':'')+'</div>').join('')+'</div>';
+    // Recent form: a rating line with the goals under it; two or fewer rated games fall back to chips.
+    const games=e.matches, ratedN=games.filter(x=>Number.isFinite(x.r) && x.r>0), goals=games.reduce((v,x)=>v+(x.g>0?x.g:0),0);
+    const label=i=>{ const n=games.length-1-i; return n>1?n+'전':n?'직전':'오늘'; };
+    let form='';
+    if (games.length>=2 && ratedN.length>=2) {
+      const head='<h4><span>최근 '+games.length+'경기 평점과 골</span><b>'+(goals?goals+'골 · ':'')+'평균 '+(ratedN.reduce((v,x)=>v+x.r,0)/ratedN.length).toFixed(1)+'</b></h4>';
+      if (ratedN.length>=3) {
+        const lo=Math.min(...ratedN.map(x=>x.r)), hi=Math.max(...ratedN.map(x=>x.r)), span=Math.max(.6,hi-lo);
+        const W=372, x=i=>Math.round(34+i*(W-68)/(games.length-1)), y=r=>Math.round(58-34*(r-lo)/span);
+        const pts=games.map((g,i)=>Number.isFinite(g.r) && g.r>0?[x(i),y(g.r),g,i]:null).filter(Boolean);
+        const line=pts.map(q=>q[0]+','+q[1]).join(' ');
+        form='<div class="fjg-sec fjg-form">'+head+'<svg viewBox="0 0 '+W+' 82" preserveAspectRatio="xMidYMid meet">'+
+          '<line x1="0" y1="64" x2="'+W+'" y2="64" stroke="rgba(255,255,255,.1)"/>'+
+          '<polygon fill="rgba(74,163,216,.16)" points="'+line+' '+pts[pts.length-1][0]+',64 '+pts[0][0]+',64"/>'+
+          '<polyline fill="none" stroke="#4aa3d8" stroke-width="2.5" stroke-linejoin="round" points="'+line+'"/>'+
+          pts.map(q=>{ const now=q[3]===games.length-1; return '<circle cx="'+q[0]+'" cy="'+q[1]+'" r="'+(now?5.5:4)+'" fill="'+(now?'#f6b73c':'#4aa3d8')+'"/>'+
+            '<text x="'+q[0]+'" y="'+(q[1]-9)+'" class="v'+(now?' on':'')+'">'+q[2].r.toFixed(1)+'</text>'; }).join('')+
+          games.map((g,i)=>'<text x="'+x(i)+'" y="78" class="l'+(i===games.length-1?' on':'')+'">'+label(i)+(g.g>0?' '+'⚽'.repeat(Math.min(3,g.g)):'')+'</text>').join('')+
+          '</svg></div>';
+      } else form='<div class="fjg-sec fjg-form">'+head+'<div class="fjg-chips">'+games.map((g,i)=>'<i'+(i===games.length-1?' class="on"':'')+
+        (g.g>0?' data-g="'+(+g.g)+'"':'')+'>'+(Number.isFinite(g.r) && g.r>0?g.r.toFixed(1):'–')+'</i>').join('')+'</div></div>';
+    }
+    // Today (wide shape only): one dot per shot (goal / on target / off), and xG against the goals scored.
+    const G=card.graphs || {}, shots=r7Count(G.shots), on=r7Count(G.onTarget), xg=Number.isFinite(G.xg)?G.xg:null;
+    let todayHtml='';
+    if (shots>0 && shots>=today && today>0 && shots<=12) {
+      const onT=on!=null && on>=today && on<=shots?on:null;
+      const dots=Array.from({length:shots},(_,i)=>'<i class="'+(i<today?'g':onT!=null && i<onT?'t':'')+'"></i>').join('');
+      todayHtml+='<div><h4><span>오늘 슈팅</span></h4><p><b>'+shots+'</b>'+(onT!=null?'<small>유효 '+onT+'</small>':'')+'</p><div class="fjg-dots">'+dots+'</div></div>';
+    }
+    if (xg!=null && xg>0 && today>0) {
+      const scale=Math.max(today,xg)*1.05, diff=today-xg;
+      todayHtml+='<div><h4><span>오늘 xG</span><b>'+today+'골</b></h4><p><b>'+xg.toFixed(2)+'</b></p><div class="fjg-xg"><s style="width:'+Math.round(100*xg/scale)+'%"></s>'+
+        '<u style="left:'+Math.round(100*today/scale)+'%"></u></div><em>'+(Math.abs(diff)<.05?'기대만큼 넣음':'기대보다 '+Math.abs(diff).toFixed(2)+'골 '+(diff>0?'더 넣음':'덜 넣음'))+'</em></div>';
+    }
+    if (todayHtml) todayHtml='<div class="fjg-sec fjg-today">'+todayHtml+'</div>';
+    if (tiles.gap && rank) rows.gap=tiles.gap;
+    const rankHtml=rows.gap?rank.replace('</span></h4>','</span><b>'+esc(rows.gap)+'</b></h4>'):rank;
     return '<div class="fjg s1'+flat+'" style="--club:'+fill+'">'+(e.ribbon?'<div class="fjg-rib">'+esc(e.ribbon)+'</div>':'')+
-      '<div class="fjg-top">'+photo+'<div class="fjg-id"><div class="fjg-k">'+[when,esc(tag)].filter(Boolean).join(' · ')+'</div>'+
-      '<div class="fjg-n">'+(e.number?'<small>#'+esc(e.number)+'</small>':'')+esc(fjHelper(e.name))+'</div></div>'+
+      '<div class="fjg-top"'+(e.number?' data-n="'+esc(e.number)+'"':'')+'>'+photo+'<div class="fjg-id"><div class="fjg-k">'+[when,esc(tag)].filter(Boolean).join(' · ')+'</div>'+
+      '<div class="fjg-n">'+(e.number?'<small>#'+esc(e.number)+'</small>':'')+esc(fjHelper(e.name))+'</div>'+
+      (how?'<div class="fjg-how">'+esc(how)+'</div>':'')+'</div>'+
       '<div class="fjg-sc"><b>'+esc(s.hs)+'–'+esc(s.as)+'</b><span>'+esc(s.home)+' v '+esc(s.away)+'</span></div></div>'+
-      '<div class="fjg-rec">★ '+esc(e.record)+'</div>'+
-      '<div class="fjg-tiles">'+tiles.map(t=>'<div><b>'+esc(t.value)+'</b><span>'+esc(t.label)+'</span></div>').join('')+'</div>'+
-      (foot?'<div class="fjg-ft">'+foot+'</div>':'')+'</div>';
+      '<div class="fjg-rec"><span>★ '+esc(e.record)+'</span>'+(comp?'<small>'+esc(comp)+'</small>':'')+'</div>'+
+      '<div class="fjg-body"><div class="fjg-l">'+tileHtml+todayHtml+'</div>'+(rankHtml || form?'<div class="fjg-r">'+rankHtml+form+'</div>':'')+'</div></div>';
   }
   // The lease body: the style travels with the card, so the chat window needs no copy of this module.
   function glassLease(card,look,d,sh) { const html=glass(card,look,d,sh); return html?'<style>'+glassCSS+'</style>'+html:''; }
