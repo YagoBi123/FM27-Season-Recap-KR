@@ -11,8 +11,10 @@
     on: false, words: [], acceptedBoard: '', lastSig: '', lastData: null, timer: 0
   };
 
-  function fjWanted() { return hasWord('scorer') || hasWord('goal'); }   // fj-goal-v1 (PC kmix8a: 'scorer' left the switch, so the GOAL band lost its name feed)
+  function fjWanted() { return hasWord('scorer') || hasWord('goal') || hasWord('scorerchat'); }   // fj-goal-v1 (PC kmix8a: 'scorer' left the switch, so the GOAL band lost its name feed)
   function hasWord(w) { return S.words.indexOf(w) >= 0; }
+  // board-web-v1: 'boardchat' = the 정보판 is drawn by the chat window. The deck is built the same way, only its destination differs.
+  function boardWord() { return hasWord('board') || hasWord('boardchat'); }
 
   function readSpoil() {
     try {
@@ -425,13 +427,18 @@
     var m = liveMatchOf(d);
     if (!m) { CAP.mid = ''; CAP.lastText = ''; CAP.item = ALERT.item = null; CAP.until = 0; return; }
     var per = String(m.period || '');
-    if (/half\s*-?\s*time|^HT$|full\s*-?\s*time|^FT$|종료|하프타임/i.test(per)) { CAP.item = ALERT.item = null; return; }
+    // cap-more-v1: the web caption (word capchat) also says the half-time line the 비서 already makes, and one closing line.
+    var brk = /half\s*-?\s*time|^HT$|하프타임/i.test(per), over = /full\s*-?\s*time|^FT$|종료/i.test(per), web = hasWord('capchat') && !hasWord('cap');
+    if (over && web) { ALERT.item = null; collectFull(d, m, now, out); return; }
+    if (over || (brk && !web)) { CAP.item = ALERT.item = null; return; }
 
     var mid = matchKey(m);
     if (CAP.mid !== mid) { CAP.mid = mid; CAP.lastText = ''; CAP.lastBeatAt = 0; CAP.item = ALERT.item = null; CAP.until = 0; }
-    if (collectUrgent(m, now, out)) return;
+    if (!brk && collectUrgent(m, now, out)) return;
     var fd = Y.loadJson && Y.loadJson('yagobi.cofeed', null), ev = fd && fd.ev;
+    if (brk && !(ev && ev.k === 'half')) { CAP.item = ALERT.item = null; return; }
     var at = fd && +fd.at, txt = ev && typeof ev.text === 'string' ? ev.text.trim() : '';
+    if (brk && txt) txt = pnPlain(txt.replace(/<br\s*\/?>/gi, ' '));   // the half-time summary is markup; the caption takes its words
     if (!txt || fd.id !== [m.date || '', m.home || '', m.away || ''].join('|') ||
         obsoleteGoal(ev.goal, m) || ALERT.skip.has(txt) || !Number.isSafeInteger(at) ||
         at > now || now - at >= 15000 || /승리\s*확률/.test(txt)) {
@@ -439,7 +446,7 @@
       return;
     }
     if (!CAP.item || at !== CAP.lastBeatAt || txt !== CAP.lastText) {
-      CAP.lastBeatAt = at; CAP.lastText = txt; CAP.goal = ev.goal; CAP.until = at + 15000;
+      CAP.lastBeatAt = at; CAP.lastText = txt; CAP.goal = ev.goal; CAP.until = at + 15000; CAP.local = '';
       CAP.item = { id: 'cap', kind: 'caption', title: (Y.coachName && Y.coachName()) || '비서',
         sub: txt, ours: true, ttl: 15, goalPin: !!ev.goal, urgent: false };
     }
@@ -447,8 +454,76 @@
     out.push(CAP.item);
   }
 
+  // cap-more-v1 경기 끝 한 줄: once per match, 15 s from the whistle. Result, our best-rated man, the next fixture.
+  // Built here from the same match rows (no 비서 event exists for full time); web caption only.
+  var FULL = { mid:'', at:0, item:null };
+  function collectFull(d, m, now, out) {
+    var mid = matchKey(m);
+    if (FULL.mid !== mid) {
+      FULL.mid = mid; FULL.at = now; FULL.item = null;
+      var mh = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d.club), us = +(mh ? m.hs : m.as), th = +(mh ? m.as : m.hs);
+      if (Number.isFinite(us) && Number.isFinite(th) && !ntSpoilHolding(d)) {
+        var best = ((mh ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name && Number.isFinite(+p.rating) && +p.rating >= 7; })
+          .sort(function (a, b) { return b.rating - a.rating; })[0];
+        var from = Date.parse(m.date || d.gameDate || ''), nx = isNaN(from) ? null : (d.next || []).filter(function (f) { return f && f.date && f.opp && Date.parse(f.date) > from; })[0];
+        var dd = nx ? Math.round((Date.parse(nx.date) - from) / 864e5) : 0;
+        var text = us + '-' + th + (us > th ? ' 승리로 끝났어요.' : us < th ? ' 패배로 끝났어요.' : ' 무승부로 끝났어요.') +
+          (best ? ' 오늘은 ' + ln(best.name) + '(평점 ' + (+best.rating).toFixed(1) + ') 선수가 가장 좋았어요.' : '') +
+          (nx && dd >= 1 && dd <= 30 ? ' 다음은 ' + dd + '일 뒤 ' + cn(nx.opp) + '전이에요.' : '');
+        FULL.item = { id:'cap', kind:'caption', title:(Y.coachName && Y.coachName()) || '비서', sub:text, ours:true, ttl:15, goalPin:false, urgent:false, img:'none' };
+      }
+    }
+    if (!FULL.item || now - FULL.at >= 15000) { CAP.item = null; return; }
+    CAP.item = FULL.item; CAP.lastBeatAt = FULL.at; CAP.until = FULL.at + 15000; CAP.lastText = FULL.item.sub; CAP.local = 'full';
+    out.push(CAP.item);
+  }
+  // cap-more-v1 할 일 딱지: what to do about the line, in a few words. The 비서's own next step (ev.nx) when it has one,
+  // else the advice each tip already gives in its sentence (table by tip id; no new judgement).
+  var CAP_TODO = { pinned:'라인 내리고 역습', sterile:'템포 올리기', pass:'짧게 · 천천히', air:'짧게 풀어 가기', tackle:'서서 수비', flankL:'왼쪽 쓰기', flankR:'오른쪽 쓰기',
+    keeper:'압박 올리기', cross:'낮은 크로스로', offside:'발밑 패스로', corner:'짧은 코너로', ocorner:'세트피스 수비 보강', 'red-us':'라인 내리고 역습', 'red-them':'넓게 · 템포 올리기',
+    fresh:'압박 올리기', chase0:'공격 교체 준비', lead60:'75분까지 그대로', calm:'템포 낮추기', save:'주전 일찍 빼기', rest:'주전 빼기', weak:'그쪽 집중 공략', booked:'그쪽으로 돌파',
+    star:'밀착 마크', tiredmany:'지친 선수부터 교체' };
+  function capTodo(ev, tip) {
+    var nx = typeof ev.nx === 'string' ? ev.nx.replace(/<[^>]+>/g, ' ').replace(/\s*\(남은 교체 \d+\)\s*$/, '').replace(/^[^0-9A-Za-z가-힣]+/, '').replace(/\s+/g, ' ').trim() : '';
+    if (!nx && tip && String(ev.text || '').length) nx = CAP_TODO[tip.split(/[:@]/)[0]] || '';
+    return nx.length > 22 ? '' : nx;
+  }
+
   // Only the main window sees the authoritative words. The chat WebView
   // discards expired leases independently, even if this page is suspended.
+  // cap-up-v1 (jacob 12-22 14:12 KST '다 가능한거 넣어줘'): what the web caption draws beside the words. Nothing new is read:
+  // the kind comes from the 비서's own event, the player from our line-up when his name is in the line.
+  //   cat = fit | flow | plan | goal, from/end = when the line began and when it really ends (the lease itself is short),
+  //   names = our men named in the line, pl = the first of them (id for his face, cond for a tired line)
+  function capMore(d, m, item) {
+    var more = {};
+    try {
+      if (item === CAP.item && CAP.local === 'full') { more.cat = 'end'; more.from = CAP.lastBeatAt; more.end = CAP.until; }
+      else if (item === CAP.item) {
+        var fd = Y.loadJson && Y.loadJson('yagobi.cofeed', null), ev = fd && fd.ev || {}, tip = String(ev.tipId || fd && fd.tip || ''), id = String(tip || ev.id || ''), k = String(ev.k || '');
+        more.cat = /^res:/.test(String(ev.id || '')) ? 'res' : k === 'half' ? 'half' : /^(weak|booked|star|oppshape):/.test(tip) ? 'opp'
+          : /^(save|rest|fresh|tired)/.test(id) || k === 'tired' ? 'fit' : /^(goal|lead2|conceded)$/.test(k) ? 'goal'
+          : k === 'press' || k === 'early' || k === 'ontop' ? 'flow' : /^(protect|hold|chase|lead60|push85|plan|kick)/.test(id) || k === 'kickoff' ? 'plan' : '';
+        var todo = capTodo(ev, tip); if (todo) more.todo = todo;
+        more.from = CAP.lastBeatAt; more.end = CAP.until;
+      } else { more.end = ALERT.until; more.from = ALERT.until - 6000; }
+      var mh = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d.club), text = String(item.sub || ''), names = [], pl = null;
+      ((mh ? m.hMen : m.aMen) || []).forEach(function (p) {
+        var n = p && p.name ? ln(p.name) : '';
+        if (n.length < 2 || names.indexOf(n) >= 0 || text.indexOf(n) < 0 || names.length >= 4) return;
+        names.push(n);
+        if (!pl) pl = { n:n, id:/^\d+$/.test(String(p.id)) ? String(p.id) : '', cond:Number.isFinite(+p.cond) && +p.cond > 0 ? Math.round(p.cond) : 0 };
+      });
+      ((mh ? m.aMen : m.hMen) || []).forEach(function (p) {   // theirs: the name is marked, and his face shows when the line is about him
+        var n = p && p.name ? ln(p.name) : '';
+        if (n.length < 2 || names.indexOf(n) >= 0 || text.indexOf(n) < 0 || names.length >= 4) return;
+        names.push(n);
+        if (!pl && more.cat === 'opp') pl = { n:n, id:/^\d+$/.test(String(p.id)) ? String(p.id) : '', cond:0 };
+      });
+      if (names.length) { more.names = names; if (pl) more.pl = pl; }
+    } catch (_) {}
+    return more;
+  }
   var CHAT_KEY = 'yagobi.capchat.v1', chatValue;
   function clearChatCaption() {
     if (chatValue === '') return;
@@ -463,9 +538,155 @@
     collectCaption(d,now,out);
     var item = out[0], until = Math.min(lease, item === ALERT.item ? ALERT.until : CAP.until);
     if (!item || !item.sub || !(until > now)) { clearChatCaption(); return; }
-    var value = JSON.stringify({mid:[m.date || '',m.home || '',m.away || ''].join('|'),
-      text:item.sub, urgent:!!item.urgent, until:until, minute:minuteLabel(m)});
+    var value = JSON.stringify(Object.assign({mid:[m.date || '',m.home || '',m.away || ''].join('|'),
+      text:item.sub, urgent:!!item.urgent, until:until, minute:minuteLabel(m)}, capMore(d, m, item)));
     if (value !== chatValue) try { localStorage.setItem(CHAT_KEY,value); chatValue = value; } catch (_) {}
+  }
+
+  // board-web-v1: the chat window draws the 정보판 from this lease. It carries a fresh time stamp, so a
+  // suspended main window cannot leave a stale board on screen (the reader drops it after 6.5 s).
+  // sce3-glass-v1: 득점 카드 자리 = 채팅 창 (word "scorerchat"). The card is handed to the chat window as markup
+  // with its own end time; FM draws no scorer card then. Same match id as the board lease.
+  var SCORER_KEY = 'yagobi.fjchat.v1', SCORER_MS = 10000, scorerLease = false;
+  function relayScorerChat(m, html) {
+    try {
+      if (!m || !html) { if (scorerLease) { localStorage.removeItem(SCORER_KEY); scorerLease = false; } return; }
+      var now = Date.now();
+      localStorage.setItem(SCORER_KEY, JSON.stringify({ mid:[m.date || '', m.home || '', m.away || ''].join('|'), at:now, until:now + SCORER_MS, html:html }));
+      scorerLease = true;
+    } catch (_) {}
+  }
+  function scorerChatLook() { try { return localStorage.getItem('yagobi.boardchat.look') === 'w2' ? 'w2' : 'w1'; } catch (_) { return 'w1'; } }
+  // board-up-v1 (jacob 12-22 14:06 KST picked '지금 가능한 것 전부'): two cards only the web board draws (the in-FM deck is
+  // untouched), both from the line-up and score this page already holds.
+  //   star = our best-rated man on the pitch (from 20′, rating 7.3+): rating, goals, assists, condition
+  //   late = from 80′ with at most one goal between the sides: what is at stake and how many legs are gone
+  function boardWebCards(m, deck) {
+    var out = [], d = S.lastData || {}, mh = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d.club);
+    var min = Y.mcMinute ? +Y.mcMinute(m) : NaN, first = deck.cards[0] || {}, c1 = first.c1, c2 = first.c2;
+    if (!Number.isFinite(min)) return out;
+    var men = ((mh ? m.hMen : m.aMen) || []).filter(function (p) {
+      return p && p.name && !p.gone && p._mtOff !== true && !(p.off != null && !isNaN(p.off)) && !p.red;
+    });
+    if (min >= 20) {
+      var best = men.filter(function (p) { return Number.isFinite(+p.rating) && +p.rating >= 7.3; })
+        .sort(function (a, b) { return b.rating - a.rating; })[0];
+      if (best) {
+        var g = +best.goals || 0, as = +best.assists || 0, today = [g ? g + '골' : '', as ? as + '도움' : ''].filter(Boolean).join(' · ');
+        var stats = [{v:(+best.rating).toFixed(1), k:'평점', hi:true}, {v:String(g), k:'골'}, {v:String(as), k:'도움'}];
+        if (Number.isFinite(+best.cond) && +best.cond > 0) stats.push({v:Math.round(best.cond) + '%', k:'체력'});
+        out.push({ k:'star', key:'star', tag:'오늘의 선수', top:'', main:boardText(ln(best.name),40), sub:today ? '오늘 ' + today : '지금 우리 팀 최고 평점',
+          c1:c1, c2:c2, stats:stats, face:/^\d+$/.test(String(best.id)) ? '/img/face/' + best.id : undefined });
+      }
+    }
+    var us = +(mh ? m.hs : m.as), th = +(mh ? m.as : m.hs);
+    if (min >= 80 && min <= 130 && Number.isFinite(us) && Number.isFinite(th) && Math.abs(us - th) <= 1) {
+      var tired = men.filter(function (p) { return Number.isFinite(+p.cond) && +p.cond > 0 && +p.cond <= 65; }).length;
+      var rank = deck.cards.find(function (c) { return c && c.k === 'rank'; });
+      out.push({ k:'late', key:'late', tag:'막판 주의', urgent:true, top:'',
+        main:(us > th ? '1골 차 리드' : us < th ? '1골 차로 뒤짐' : '동점') + (min < 90 ? ' · 남은 ' + (90 - Math.floor(min)) + '분 + 추가 시간' : ' · 추가 시간'),
+        sub:rank ? boardText(String(rank.main || '').replace(/\s{2,}/g, ' '),60) : '', c1:c1, c2:c2,
+        stats:tired ? [{v:tired + '명', k:'체력 65%↓', hi:true}] : undefined });
+    }
+    try { boardMoreCards(m, d, mh, min, c1, c2, men, out); } catch (_) {}
+    return out;
+  }
+  // board-more-v1 (jacob 12-22 14:27 KST picked '지금 가능한 것 전부' of the second list): more web-only cards, all from
+  // figures this page already holds (line-up rows, team stats, bench, league table). Shown by match time so the turn stays short:
+  //   kick 0–10′ · threat 25′+ · pass 20′+ · def 30′+ when they shoot · subs 60′+ · half 43′–50′
+  var HALF = { mid:'', card:null };
+  function boardMoreCards(m, d, mh, min, c1, c2, men, out) {
+    var c2x = BT.c2 || boardColour(mh ? m.acol : m.hcol) || c2, usN = BT.us || (mh ? m.home : m.away), thN = BT.th || (mh ? m.away : m.home), top = usN + ' / ' + thN;
+    var num = function (v) { return Number.isFinite(+v) ? +v : 0; };
+    var on = function (L) { return (L || []).filter(function (p) { return p && p.name; }); };
+    var mine = on(mh ? m.hMen : m.aMen), opp = on(mh ? m.aMen : m.hMen);
+    var st = function (ours, k) { return stVal(m, ours ? mh : !mh, k); };
+    var ht = !!(Y.mcHalf && Y.mcHalf(m) === 'ht'), mid = [m.date || '', m.home || '', m.away || ''].join('|');
+    var us = num(mh ? m.hs : m.as), th = num(mh ? m.as : m.hs);
+    var face = function (p) { return /^\d+$/.test(String(p.id)) ? '/img/face/' + p.id : undefined; };
+    var rot = [];   // the two "who is doing what" cards take turns, so the deck does not grow past what one look can follow
+
+    // kick: both sides' league place and last five, first ten minutes of a league match
+    if (min <= 10 && !ht) {
+      var me = findRow(d.table, '__mine__'), op = findRow(d.table, mh ? m.away : m.home);
+      var f5 = function (f) { return String(f || '').replace(/[^WDL]/gi, '').toUpperCase().slice(-5); };
+      var mf = f5((d.status && d.status.form) || (me && me.form)), of = f5(op && op.form);
+      if (me && op && me.pos && op.pos) out.push({ k:'duo', key:'kick', tag:'오늘 경기', top:top, a:me.pos + '위', b:op.pos + '위', c1:c1, c2:c2x,
+        la:me.points != null ? '승점 ' + me.points : '', lb:op.points != null ? '승점 ' + op.points : '', fa:mf || undefined, fb:of || undefined });
+    }
+    // threat: the man with the most expected goals, theirs and ours in turn
+    if (min >= 25 && !ht) {
+      var hot = function (L) { return L.filter(function (p) { return num(p.xg) >= 0.15 || num(p.shots) >= 2; }).sort(function (x, y) { return num(y.xg) - num(x.xg) || num(y.shots) - num(x.shots); })[0]; };
+      var ho = hot(opp), hm = hot(mine), who = ho && hm ? (Math.floor(min / 6) % 2 ? hm : ho) : ho || hm;
+      if (who) {
+        var ours = who === hm, team = ours ? mine : opp, all = team.reduce(function (n, p) { return n + num(p.shots); }, 0);
+        rot.push({ k:'star', key:'threat', tag:ours ? '우리 공격' : '상대 위협', top:'', main:boardText(ln(who.name),40),
+          sub:all > 0 && num(who.shots) > 0 ? (ours ? '우리' : '상대') + ' 슈팅 ' + all + '개 중 ' + num(who.shots) + '개' : '', c1:ours ? c1 : c2x, c2:c2,
+          stats:[{v:num(who.xg).toFixed(2), k:'기대 득점', hi:true}, {v:String(num(who.shots)), k:'슈팅'}, {v:String(num(who.onTarget)), k:'유효'}], face:face(who) });
+      }
+    }
+    // pass: completion of both sides and each side's top key passer
+    if (min >= 20 && !ht) {
+      var pc = function (ours) {
+        var v = st(ours, 'PassCompletionPercentage'); if (v != null && v > 0 && v <= 100) return Math.round(v);
+        var L = ours ? mine : opp, t = L.reduce(function (n, p) { return n + num(p.passes); }, 0), k = L.reduce(function (n, p) { return n + num(p.passesOk); }, 0);
+        return t >= 30 && k <= t ? Math.round(100 * k / t) : null;
+      };
+      var kp = function (L) { var p = L.slice().sort(function (x, y) { return num(y.keyPasses) - num(x.keyPasses); })[0]; return p && num(p.keyPasses) > 0 ? '키패스 ' + boardText(ln(p.name),14) + ' ' + num(p.keyPasses) : ''; };
+      var pa = pc(true), pb = pc(false);
+      if (pa != null && pb != null) rot.push({ k:'duo', key:'pass', tag:'패스 성공률', top:top, a:pa + '%', b:pb + '%', c1:c1, c2:c2x, la:kp(mine), lb:kp(opp), p:Math.round(100 * pa / (pa + pb)) });
+    }
+    // def: only while they are shooting; the keeper's saves, then the best tacklers and interceptors
+    var osot = st(false, 'ShotsOnTarget'), osh = st(false, 'TotalShots'), ush = st(true, 'TotalShots');
+    if (min >= 30 && !ht && ((osot != null && osot >= 3) || (osh != null && ush != null && osh - ush >= 4))) {
+      var gk = mine.slice().sort(function (x, y) { return num(y.saves) - num(x.saves); })[0], rows = [];
+      mine.slice().sort(function (x, y) { return num(y.tackles) - num(x.tackles); }).slice(0, 2).forEach(function (p) { if (num(p.tackles) >= 2) rows.push({a:'', k:boardText(ln(p.name),14) + ' 태클', b:String(num(p.tackles))}); });
+      var ic = mine.slice().sort(function (x, y) { return num(y.interceptions) - num(x.interceptions); })[0];
+      if (ic && num(ic.interceptions) >= 2) rows.push({a:'', k:boardText(ln(ic.name),14) + ' 가로채기', b:String(num(ic.interceptions))});
+      var sv = gk ? num(gk.saves) : 0;
+      if (sv >= 2 || rows.length >= 2) { if (rows[0]) rows[0].on = true;
+        out.push({ k:'def', key:'def', tag:'수비', top:'', main:sv >= 2 ? boardText(ln(gk.name),30) + ' 선방 ' + sv + '개' : '수비 기록',
+          sub:osot != null ? '상대 유효 슛 ' + osot + '개' : osh != null ? '상대 슈팅 ' + osh + '개' : '', c1:c1, c2:c2, rows:rows.length ? rows : undefined }); }
+    }
+    // subs: how many are made and the freshest three on the bench
+    if (min >= 60 && min <= 120 && !ht) {
+      var used = Math.max(0, mine.length - 11), onN = {}; mine.forEach(function (p) { onN[cn(p.name)] = 1; });
+      var bench = on(mh ? m.hBench : m.aBench).filter(function (p) { return !onN[cn(p.name)] && num(p.cond) > 0; }).sort(function (x, y) { return num(y.cond) - num(x.cond); });
+      if (bench.length) out.push({ k:'subs', key:'subs', tag:'교체', top:'', main:used ? '교체 ' + used + '명 사용' : '아직 교체 없음', sub:'벤치 ' + bench.length + '명 대기', c1:c1, c2:c2,
+        cond:bench.slice(0, 3).map(function (p) { return { k:boardText(ln(p.name),14), b:Math.round(p.cond) + '%' }; }) });
+    }
+    // half: the first half in three figures, kept for the first minutes of the second half
+    if (HALF.mid !== mid) { HALF.mid = mid; HALF.card = null; }
+    var ux = st(true, 'ExpectedGoals'), tx = st(false, 'ExpectedGoals'), po = st(true, 'TotalPossession');
+    if ((ht || (min >= 43 && min <= 45)) && ush != null && osh != null) {
+      var hs = [];
+      if (ux != null && tx != null) hs.push({v:ux.toFixed(2) + '–' + tx.toFixed(2), k:'기대 득점'});
+      hs.push({v:ush + '–' + osh, k:'슈팅'});
+      if (po != null && po > 0 && po <= 100) hs.push({v:Math.round(po) + '%', k:'점유'});
+      HALF.card = { k:'half1', key:'half1', tag:'전반 요약', top:'', main:boardText(usN,20) + ' ' + us + ' – ' + th + ' ' + boardText(thN,20), sub:ht ? '하프타임' : '전반 기록', c1:c1, c2:c2, stats:hs };
+    }
+    if (HALF.card && (ht || (min >= 43 && min <= 50))) out.push(HALF.card);
+    if (rot.length) out.push(rot[Math.floor(min / 3) % rot.length]);
+  }
+  var BOARD_KEY = 'yagobi.boardchat.v1', boardValue = '', boardAt = 0;
+  function relayBoardChat(m, now) {
+    var deck = m && S.on && hasWord('boardchat') && PN.deck;
+    if (!deck) {
+      if (boardValue !== '') try { localStorage.removeItem(BOARD_KEY); boardValue = ''; } catch (_) {}
+      return;
+    }
+    var note = PN.item && PN.item.kind === 'note' && PN.until > now && PN.item.lines && PN.item.lines[0] ? {
+      k:'note', tag:PN.item.tag || '이야기', top:PN.item.title || '', main:PN.item.lines[0].t || '',
+      sub:PN.item.lines[1] ? PN.item.lines[1].t || '' : '' } : null;
+    var cards = deck.cards;
+    try { var more = boardWebCards(m, deck); if (more.length) cards = cards.concat(more); } catch (_) {}
+    var body = JSON.stringify({ cards:cards, tm:deck.tm, lead:deck.lead || '', note:note, min:minuteLabel(m) });
+    if (body === boardValue && now - boardAt < 2500) return;
+    try {
+      localStorage.setItem(BOARD_KEY, '{"mid":' + JSON.stringify([m.date || '', m.home || '', m.away || ''].join('|')) +
+        ',"at":' + now + ',' + body.slice(1));
+      boardValue = body; boardAt = now;
+    } catch (_) {}
   }
 
   // Reuse the existing story producer and its delayed match snapshot.
@@ -492,7 +713,7 @@
       FJ.cur = null; FJ.sent = Object.create(null);
     }
     if (hasWord('capchat')) clearChatCaption();
-    if (S.on && (hasWord('cap') || hasWord('board'))) S.varDirty = true;
+    if (S.on && (hasWord('cap') || boardWord())) S.varDirty = true;
   }
 
   function pnPlain(h) {
@@ -754,12 +975,14 @@
       : k === 'early' || k === 'ontop' ? 'stat' : '';
     return key ? key + '|' + at : '';
   }
+  var BT = {};
   function boardDeck(d,m,sh,mid) {
     var pages = sh && sh.pages;
     if (!pages || ntSpoilHolding(d)) return null;
     var tm = sh.tm || {}, mh = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d.club);
     var teams = {min:Y.mcMinute ? Y.mcMinute(m) : NaN, us:tm.us || (mh ? m.home : m.away), th:tm.th || (mh ? m.away : m.home),
       c1:boardColour(tm.cu || (mh ? m.hcol : m.acol)), c2:boardColour(tm.ct || (mh ? m.acol : m.hcol))};
+    BT = teams;
     var cards = [];
     for (var i = 0; i < pages.length && cards.length < 12; i++) {
       try {
@@ -768,12 +991,12 @@
       } catch (_) { /* an incomplete row must not suppress the other turns */ }
     }
     try { var tired = cards.length && cards.length < 12 && boardTired(m, mh, teams); if (tired) cards.push(tired); } catch (_) { }
-    return cards.length ? { id:'board', kind:'board', mid:mid, cards:cards } : null;
+    return cards.length ? { id:'board', kind:'board', mid:mid, cards:cards, tm:{ lu:boardText(tm.lu,160), lt:boardText(tm.lt,160) } } : null;
   }
 
   // A goal elsewhere takes precedence over a routine story.
   function collectOtherGoal(d, m, now, out) {
-    if (!hasWord('board') || !m || !Y.raceLive || (d.liveMatch && d.liveMatch.infm === false)) { S.race87 = null; return false; }
+    if (!boardWord() || !m || !Y.raceLive || (d.liveMatch && d.liveMatch.infm === false)) { S.race87 = null; return false; }
     var ev = Y.raceLive(S, d, now);
     if (!ev || ntSpoilHolding(d)) return false;
     if (!ev.fm) {
@@ -799,7 +1022,7 @@
 
   // Reuse the settled score and red-card trackers. Joining a match never replays old incidents.
   function collectStrip(d, m, now, out) {
-    if (!hasWord('board') || !m || !Y.ov3 || !Y.ov3.gsTrack || !Y.ov3.gxTrack ||
+    if (!boardWord() || !m || !Y.ov3 || !Y.ov3.gsTrack || !Y.ov3.gxTrack ||
         isFtPeriod(m.period) || (Y.mcHalf && Y.mcHalf(m) === 'ht')) return;
     var g = Y.ov3.gsTrack(d), x = Y.ov3.gxTrack(d);
     if (ntSpoilHolding(d) || /^(true|1)$/i.test(m.replay)) return;
@@ -813,7 +1036,7 @@
   }
 
   function collectNotes(d, now, out) {
-    if (!hasWord('board') || !d) { PN.item = null; PN.key = ''; return; }
+    if (!boardWord() || !d) { PN.item = null; PN.key = ''; return; }
     var m = liveMatchOf(d);
     if (!m || isFtPeriod(m.period) || (Y.mcHalf && Y.mcHalf(m) === 'ht')) { PN.item = null; PN.key = ''; return; }
     var mid = (Y.ov3 && Y.ov3.mcId) ? Y.ov3.mcId(m) : matchKey(m);
@@ -893,7 +1116,7 @@
     }
     if (PN.deck && !ntSpoilHolding(d)) {
       try { var lead = boardLead(m, now); if (lead) PN.deck.lead = lead; else delete PN.deck.lead; } catch (_) { delete PN.deck.lead; }
-      out.push(PN.deck);
+      if (hasWord('board')) out.push(PN.deck);
     }
     try { if (collectOtherGoal(d, m, now, out)) return; } catch (e87) { S.race87 = null; }
     if (PN.item && now < PN.until) out.push(PN.item);
@@ -937,10 +1160,12 @@
     collectMatchCards(d, now, items);
     collectNotices(d, now, items);
     if (!hasWord('capchat')) collectCaption(d, now, items);
-    if (m && hasWord('board')) {
+    if (m && boardWord()) {
       collectStrip(d, m, now, items);
       collectNotes(d, now, items);
+      relayBoardChat(m, now);
     } else {
+      relayBoardChat(null, now);
       PN.item = PN.deck = PN.source = null; PN.key = ''; PN.calcAt = 0; S.race87 = null;
     }
     var res = { v: 1, spoil: readSpoil(), items: items };
@@ -1091,7 +1316,8 @@
           body = mod.data(d, sh, cache);
           if (showCard && body && mod.goalModel) {
             var card = mod.goalModel(d, sh, cache);
-            if (card) {
+            if (card && hasWord('scorerchat')) { if (mod.glassLease) relayScorerChat(m, mod.glassLease(card, scorerChatLook(), d, sh)); }
+            else if (card) {
               var raw = JSON.stringify(card);
               // A UTF-16 code unit uses at most three UTF-8 bytes. Skip the encoding pass for normal cards.
               if (raw.length <= 5461 || new TextEncoder().encode(raw).length <= 16384) body.card = card;
@@ -1124,6 +1350,7 @@
       try {
         var cache = {}, body2 = mod.data(d2, sh, cache), card2 = body2 && mod.goalModel(d2, sh, cache);
         if (!card2) return;
+        if (hasWord('scorerchat')) { if (mod.glassLease) relayScorerChat(m2 || m, mod.glassLease(card2, scorerChatLook(), d2, sh)); return; }
         var raw = JSON.stringify(card2);
         if (raw.length > 5461 && new TextEncoder().encode(raw).length > 16384) return;
         body2.card = card2; body2.goalNo = score; if (g.review) body2.review = g.review;
@@ -1275,10 +1502,10 @@
       .then(function (r) { if (r.status === 404) S.dead = true; return r.ok ? r.json() : null; })
       .then(function (j) {
         S.pollBusy = false;
-        var hadBoard = S.on && hasWord('board'), hadScorer = S.on && hasWord('scorer');
+        var hadBoard = S.on && boardWord(), hadScorer = S.on && hasWord('scorer');
         S.on = !!(j && j.on);
         S.words = (j && Array.isArray(j.words)) ? j.words : [];
-        if (hadBoard !== (S.on && hasWord('board'))) {
+        if (hadBoard !== (S.on && boardWord())) {
           S.lastSig = S.acceptedBoard = '';
           PN.deck = PN.source = null; PN.calcAt = 0;
         }

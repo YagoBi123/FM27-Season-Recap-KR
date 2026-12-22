@@ -28,7 +28,7 @@
 
   // ── settings ──
   var CFG_KEY = 'yagobi.fanchat';
-  function cfg() { var c = Y.loadJson(CFG_KEY, null) || {}; return { on: c.on !== false, ov: c.ov !== false && (Y.loadJson('yagobi.overlay', {}) || {}).on !== false, me: c.me === true, nick: String(c.nick || '감독').slice(0, 14), ovn: Y.ovck && Y.ovck.lines ? Y.ovck.lines(c) : c.ovn || 24, fold: c.fold === true,   /* fold-off-v1 (jacob 12-07 "기본값을 끄기로 해"): 조용할 땐 접기 is off unless picked */ speed: c.speed || 'mid', heat: c.heat === 'mild' || c.heat === 'hot' || c.heat === 'mid' ? c.heat : c.troll === false ? 'mild' : 'mid' /* heat-v1: 채팅 수위 순한맛 · 보통 · 매운맛 (an old '분탕 없음' = 순한맛) */, troll: c.heat ? c.heat !== 'mild' : c.troll !== false, rival: c.rival !== false, don: c.don !== false, pred: c.pred !== false, story: c.story !== false /* story-v1 */, concept: /^(global|gall|away|tac)$/.test(c.concept) ? c.concept : '' /* cc-v1 채팅 컨셉 ('' = 스트리머 방) */ }; }
+  function cfg() { var c = Y.loadJson(CFG_KEY, null) || {}; return { on: c.on !== false, ov: c.ov !== false && (Y.loadJson('yagobi.overlay', {}) || {}).on !== false, me: c.me === true, nick: String(c.nick || '감독').slice(0, 14), ovn: Y.ovck && Y.ovck.lines ? Y.ovck.lines(c) : c.ovn || 24, fold: c.fold === true,   /* fold-off-v1 (jacob 12-07 "기본값을 끄기로 해"): 조용할 땐 접기 is off unless picked */ speed: c.speed || 'mid', heat: c.heat === 'mild' || c.heat === 'hot' || c.heat === 'mid' ? c.heat : c.troll === false ? 'mild' : 'mid' /* heat-v1: 채팅 수위 순한맛 · 보통 · 매운맛 (an old '분탕 없음' = 순한맛) */, troll: c.heat ? c.heat !== 'mild' : c.troll !== false, rival: c.rival !== false, don: c.don !== false, pred: c.pred !== false, story: c.story !== false /* story-v1 */, cast: c.cast !== false /* cast-v1 */, regs: c.regs !== false /* regs-v1 */, concept: /^(global|gall|away|tac)$/.test(c.concept) ? c.concept : '' /* cc-v1 채팅 컨셉 ('' = 스트리머 방) */ }; }
   function setCfg(k, v) { var c = Y.loadJson(CFG_KEY, null) || {}; c[k] = v; if (k === 'heat') HEAT = v; Y.saveJson(CFG_KEY, c);
     if (k === 'pred' && v === false) try { predOffRefund(); } catch (e) { Y.diag('fanchat', e); }   // off-v1 (jacob 12-11 "끌수있게하까"): switching 예측·프로토 off gives every open coin back
     if (k === 'ov') { var o = Y.loadJson('yagobi.overlay', {}) || {}; o.on = !!v; Y.saveJson('yagobi.overlay', o); }
@@ -517,12 +517,12 @@
     var used = {}, roster = [], F = fcLoad(d); try { shop(); shApply(); } catch (e) { }
     Object.keys(PER).forEach(function (k) {
       // most of the crowd are regulars who come back (the keenest first), the rest are new faces
-      var regs = k === 'rival' || k === 'mom' ? [] : Object.keys(F.fans).filter(function (n) { return F.fans[n].per === k; }).sort(function (a, b) { return (F.fans[b].xp + F.fans[b].don / 500) - (F.fans[a].xp + F.fans[a].don / 500); });
+      var regs = k === 'rival' || k === 'mom' ? [] : Object.keys(F.fans).filter(function (n) { return F.fans[n].per === k; }).sort(function (a, b) { return ((F.fans[b].reg ? 1 : 0) - (F.fans[a].reg ? 1 : 0)) || (F.fans[b].xp + F.fans[b].don / 500) - (F.fans[a].xp + F.fans[a].don / 500); });   /* regs-v1: the twelve regulars first, and they always come */
       for (var i = 0; i < PER[k][3]; i++) {
-        var reg = regs.length && chance(0.7) ? regs.splice(i < 2 ? 0 : rint(0, regs.length - 1), 1)[0] : null;
+        var rg0 = regs.length && F.fans[regs[0]].reg, reg = regs.length && (rg0 || chance(0.7)) ? regs.splice(rg0 || i < 2 ? 0 : rint(0, regs.length - 1), 1)[0] : null;
         if (reg && !used[reg]) { used[reg] = 1; var f = F.fans[reg];
           if (f.sub && chance(0.3)) f.sub++;
-          var regular = { per: k, nick: reg, sub: f.sub || 0, w: f.xp > 60 || f.don > 20000 ? 3 : 1 };
+          var regular = { per: k, nick: reg, sub: f.sub || 0, w: f.xp > 60 || f.don > 20000 ? 3 : 1 }; if (f.reg) { regular.reg = 1; regular.w = 3; }
           roster.push(regular); }
         else roster.push({ per: k, nick: nickFor(k, ctx, used), sub: (k === 'jjin' || k === 'old') && chance(0.4) || chance(0.1) ? rint(1, 12) : 0, w: chance(0.25) ? 3 : 1 });
       }
@@ -633,10 +633,29 @@
     if (!Y.talk2) try { Y.loadMod('talk2'); } catch (e) { }
     if (!Y.fcLines) try { Y.loadMod('fclines'); } catch (e) { }
     if (!Y.fcPhase) try { Y.loadMod('fcphase'); } catch (e) { }
-    if (!Y.fcStory && storyOn()) try { Y.loadMod('fcstory'); } catch (e) { }   // story-v1
+    if (!Y.fcStory && storyOn()) try { Y.loadMod('fcstory'); } catch (e) { }
+    if (!Y.chatCast && castOn()) try { Y.loadMod('chatcast'); } catch (e) { }
+    if (!Y.fcRegs && regsOn()) try { Y.loadMod('fcregs'); } catch (e) { }   // regs-v1: 단골 팬 12명   // cast-v1: the GOAL banner and sticker styles of the chat tab   // story-v1
   }
   // story-v1 (jacob 12-22 '경기를 아는 채팅'): 채팅 설정 › 이 경기 이야기 (기본 켜짐)
   function storyOn() { return cfg().story !== false; }
+  // cast-v1 (jacob 12-22 card 'B 방송 채팅'): 채팅 설정 › 방송 꾸밈 (기본 있음). Rows and pace stay; a GOAL banner, the cheers in one row, sticker words.
+  function castOn() { return cfg().cast !== false && !ccx(); }
+  function regsOn() { return cfg().regs !== false && !ccx(); }   // regs-v1 (jacob 12-22 'C 단골' + '다 가능한거 넣어줘')
+  var CC_EM = { goal: ['골', '최고', '미쳤다', '가자'], bigU: ['아깝', '헉'], bigT: ['휴', '헉'], conc: ['괜찮아'], ftW: ['승리', '최고'], redT: ['가자'], late: ['제발'], half2: ['가자'] };
+  function castEm(sit) { var a = CC_EM[sit]; if (!a || !chance(sit === 'goal' ? 0.3 : 0.16)) return ''; var k = Math.floor(Math.random() * a.length); return ' <i class="cc-em' + (k % 2 ? ' y' : '') + '">' + a[k] + '</i>'; }
+  // cast-v1b (jacob 12-22 '다 가능한거 넣어줘'): ③ a banner for every big moment · ④ the assist on the GOAL banner · ⑥ fans' man of the match · ⑦ the first half in three moments
+  function castAst(gn) { try { if (!gn || !C) return ''; var d = Y.state.data || {}, S = Y.state.mcS || (Y.mcStore && Y.mcStore(d)), ev = (S && S.live && S.live.id === C.id && S.live.ev) || [], mh = !!(C.snap && C.snap.mh), ours = ev.filter(function (e) { return e && e.k === 'goal' && !!e.home === mh; }); if (!C.snap || ours.length !== (C.snap.us || 0)) return ''; var e = ours[gn - 1]; return e && e.ast && e.ast !== e.who ? last(e.ast) : ''; } catch (e2) { return ''; } }
+  function castBan(x) {   // [kind, big word] for a system line that deserves a banner, or null
+    var h = String(x.html || ''); if (x.sys === 'goal') return ['goal', 'GOAL!']; if (x.sys === 'conc') return ['conc', '실점'];
+    if (x.sys !== 'mod') return null; if (/^🟥 상대/.test(h)) return ['redt', '상대 퇴장']; if (/^🟥/.test(h)) return ['redu', '퇴장']; if (/^⏸ 전반 종료/.test(h)) return ['half', '하프타임'];
+    if (/^🏁 경기 종료/.test(h)) return [/승리!$/.test(h) ? 'ftw' : /패배$/.test(h) ? 'ftl' : 'ftd', /승리!$/.test(h) ? '승리' : /패배$/.test(h) ? '경기 종료' : '무승부']; return null; }
+  function castMom() { try { var men = ((C.snap && C.snap.men) || []).filter(function (p) { return p && p.name && p.rating > 0; }).sort(function (a, b) { return b.rating - a.rating; }).slice(0, 3); if (men.length < 3 || men[0].rating < 6.8) return null;
+      var w = men.map(function (p, i) { return Math.pow(Math.max(0.2, p.rating - 5.6), 2.2) * (0.8 + Math.random() * 0.5) * (i ? 1 : 1.15); }), tot = w[0] + w[1] + w[2], pc = w.map(function (v) { return Math.round(v / tot * 100); }); pc[0] += 100 - pc[0] - pc[1] - pc[2];
+      var ord = [0, 1, 2].sort(function (a, b) { return pc[b] - pc[a]; }), votes = Math.max(300, Math.round((C.viewers || 3000) * (0.12 + Math.random() * 0.1)));
+      return { html: '<div class="cc-mom"><div class="cc-mh">📊 팬이 뽑은 오늘의 선수 <small>' + votes.toLocaleString('ko-KR') + '표</small></div>' + ord.map(function (k, i) { return '<div class="cc-mr' + (i ? '' : ' top') + '"><span>' + esc(last(men[k].name)) + '</span><i><u style="width:' + Math.max(6, Math.round(pc[k] / pc[ord[0]] * 100)) + '%"></u></i><b>' + pc[k] + '%</b></div>'; }).join('') + '</div>', first: last(men[ord[0]].name), second: last(men[ord[1]].name), close: pc[ord[0]] - pc[ord[1]] <= 12 }; } catch (e) { return null; } }
+  function castRecap() { try { var L = Y.fcStory && Y.fcStory.recap ? Y.fcStory.recap(C) : []; if (L.length < 2) return ''; return '<div class="cc-rec"><div class="cc-mh">📼 전반 다시 보기</div>' + L.map(function (e) { return '<div class="cc-rr"><i class="k-' + e[1] + '">' + e[0] + '\'</i><span>' + esc(e[2]) + '</span></div>'; }).join('') + '</div>'; } catch (e) { return ''; } }
+  function castWave(x) { var v = C ? Math.round(C.viewers || 0) : 0, n = Math.max(15, Math.min(99, Math.round(v / 2500) + rint(8, 24))); return '<span class="fc-t">골' + 'ㄹ'.repeat(rint(6, 10)) + ' <i class="cc-em">골</i><i class="cc-em y">골</i><i class="cc-em">골</i><b>× ' + n + '</b></span>'; }
   function poolPlus(pool, per, sit) { try { var X = Y.fcLines; if (!FV_PER.test(per) || (C.ai && C.ai[per])) return pool;
     if (PP.id !== C.id) PP = { id: C.id, m: {} }; var g = X ? X.pool(per, sit, C) : null, k = per + '|' + sit + '|' + HEAT, c = PP.m[k]; if (c && c.src === pool && c.g === g) return c.a;   // the book hands out a new list when the score or the men change
     var P = L[per] || {}, a = pool; if (/^idle./.test(sit) && P.idle && pool !== P.idle && pool !== P.idle._m) a = a.concat(mildPool(P.idle) || []);   // an idle moment also takes the voice's everyday lines
@@ -1511,7 +1530,11 @@
       if (per === 'mom' && /^(goal|hiR|loR|yelU|sub)$/.test(sit) && C.ctx.momOf) { var mine = last(C.ctx.momOf); if ((sit === 'goal' ? (x && x.g) || (C.snap && C.snap.g) : x && x.p) !== mine) continue; }
       var R = C.recent, tpl = null, ccL = 0, cc = C.over ? null : ccx(); var ccWant = CCC.v || ''; if (ccWant !== (C.ccNick || '') && (!ccWant || Y.fcConcept)) ccRenick(); if (cc && !/^(mom|rival|bj|mgr)$/.test(per) && Math.random() < Y.fcConcept.share(cc)) { var cp = ccPool(cc, sit); if (cp) { var cf = cp.filter(function (l) { return R.indexOf(l) < 0 && umAge(l) >= CC_AGE; }); if (cf.length) { tpl = rnd(cf); umMark(tpl); ccL = 1; } } }   /* cc-v1: a concept line only when not said in this career's last 10 matches, else the usual lines */
       if (!tpl) tpl = pickFresh(poolPlus(pool, per, sit), R);
-      try { if (!C.spW && !C.over && !ccL && Y.chatLive && !/^(mom|rival|troll|bj|mgr)$/.test(per) && chance(/^idle/.test(sit) ? 0.3 : 0.4)) { var cl0 = Y.chatLive.line(sit, C); if (cl0 && umAge(cl0) > 3 && umAge(cl0) >= umAge(tpl)) { tpl = cl0; umMark(cl0); } } } catch (e) { }   /* chatlive-v1: what this match showed */ try { var pk = plKey(tpl, x); if (pk && ((plB[pk] || 0) >= plCap || RK.filter(function (k) { return k === pk; }).length >= 4)) { var alt = poolPlus(pool, per, sit).filter(function (l) { return !plKey(l, x) && R.indexOf(l) < 0; }); if (alt.length) { tpl = pickFresh(alt, R); pk = ''; } } if (pk) plB[pk] = (plB[pk] || 0) + 1; RK.push(pk); if (RK.length > 14) RK.shift(); } catch (e) { }   /* pl-spread-v1 */ var stL = null; try { if (Y.fcStory && storyOn() && !ccL && !C.spW && (!C.over || /^ft[WDL]$/.test(sit)) && !/^(mom|rival|troll|bj|mgr|press|caster)$/.test(per)) stL = Y.fcStory.line(sit, C, x || {}, i, !!rep); } catch (e) { stL = null; } if (stL) tpl = stL;   /* story-v1: ② 이야기 · ③ 여운 (the first shouts of a moment stay as they are) */
+      try { if (!C.spW && !C.over && !ccL && Y.chatLive && !/^(mom|rival|troll|bj|mgr)$/.test(per) && chance(/^idle/.test(sit) ? 0.3 : 0.4)) { var cl0 = Y.chatLive.line(sit, C); if (cl0 && umAge(cl0) > 3 && umAge(cl0) >= umAge(tpl)) { tpl = cl0; umMark(cl0); } } } catch (e) { }   /* chatlive-v1: what this match showed */ try { var pk = plKey(tpl, x); if (pk && ((plB[pk] || 0) >= plCap || RK.filter(function (k) { return k === pk; }).length >= 4)) { var alt = poolPlus(pool, per, sit).filter(function (l) { return !plKey(l, x) && R.indexOf(l) < 0; }); if (alt.length) { tpl = pickFresh(alt, R); pk = ''; } } if (pk) plB[pk] = (plB[pk] || 0) + 1; RK.push(pk); if (RK.length > 14) RK.shift(); } catch (e) { }   /* pl-spread-v1 */ var stL = null; try { if (Y.fcStory && storyOn() && !ccL && !C.spW && (!C.over || /^ft[WDL]$/.test(sit)) && !/^(mom|rival|troll|bj|mgr|press|caster)$/.test(per)) stL = Y.fcStory.line(sit, C, x || {}, i, !!rep); } catch (e) { stL = null; } var rgL = null; try { if (Y.fcRegs && FC && regsOn() && !ccL && !C.spW && !rep) { if (C.regsAt !== C.id) { C.regsAt = C.id; Y.fcRegs.pick(C, FC.fans); fcSave(); }
+        if (!C.regsKick && !C.over && (sit === 'kick' || ((C.snap && C.snap.min) || 0) < 15)) { C.regsKick = 1; C.roster.filter(function (r) { return r.reg && r !== who; }).sort(function () { return Math.random() - 0.5; }).slice(0, 4).forEach(function (rk, ki) { var kl = Y.fcRegs.line('kick', C, {}, rk, FC.fans[rk.nick], false); if (kl) C.q.push({ at: t + 3500 + ki * 2600, who: rk, tpl: kl.t, x: {}, sit: 'kick', st: 1 }); }); }   // before kick-off a few regulars say who scores today
+        if (who.reg) rgL = Y.fcRegs.line(sit, C, x || {}, who, FC.fans[who.nick], !!rep); } } catch (e) { rgL = null; }
+      if (rgL) { stL = rgL.t; if (rgL.re) { var rw = rgL.by ? C.roster.filter(function (r) { return r.nick === rgL.by; })[0] : pickChatter('crowd'); if (rw && rw !== who) C.q.push({ at: t + i * 420 + rint(2200, 3400), who: rw, tpl: rgL.re[0] + rgL.re[1], x: {}, sit: sit, st: 1 }); } }   /* regs-v1: a regular's own line (favourite player, today's claim, a greeting) comes before the story line */
+      if (stL) tpl = stL;   /* story-v1: ② 이야기 · ③ 여운 (the first shouts of a moment stay as they are) */
       R.push(tpl); if (R.length > 14) R.shift();
       var sf = syncF(); C.q.push({ st: stL ? 1 : undefined, at: t + (/^(goal|conc)$/.test(sit) ? Math.round(2300 * Math.max(0.5, sf)) : 0) + Math.round((spread ? (i / n) * spread * sp + Math.random() * 900 : i * 700) * sf), who: who, tpl: tpl, x: x || {}, sit: sit, t2: !stL && !ccL && !aiPool(per,sit), gm: C.snap ? C.snap.min : null });   // chat-sync-v1   // fc-polish-v1: after the ⚽ line
     }
@@ -1845,7 +1868,7 @@
         turn.mood = C.mood; turn.hype = C.hype;
         goalJobs(turn.rid, function () {
           C.mood = Math.min(100, C.mood + 22); C.hype = Math.min(1, C.hype + 0.6);
-          var gx = { m: s.min, last: P.t2Lead, multi: s.us - P.us !== 1 || s.ts !== P.ts, sc: (P.us + g + 1) + '-' + s.ts, gk: 'us', gn: P.us + g + 1, rid: turn.rid }; if (s.min >= 90 && P.us + g + 1 - s.ts === 1) C.late = 1; sys('goal', rnd(MODL.goal), gx, 1800); burst('goal', gx, rint(BURST.goal[0], BURST.goal[1]), 11000);
+          var gx = { m: s.min, last: P.t2Lead, multi: s.us - P.us !== 1 || s.ts !== P.ts, sc: (P.us + g + 1) + '-' + s.ts, gk: 'us', gn: P.us + g + 1, rid: turn.rid }; if (s.min >= 90 && P.us + g + 1 - s.ts === 1) C.late = 1; sys('goal', rnd(MODL.goal), gx, 1800); if (castOn()) { sys('wave', castWave(gx), { raw: 1, rid: turn.rid, gk: 'us' }, 2700); try { if (Y.chatCast && Y.logoSrc) Y.chatCast.color(Y.logoSrc(mh ? m.homeLogo : m.awayLogo, mh ? m.home : m.away)); } catch (eC) { } } burst('goal', gx, rint(BURST.goal[0], BURST.goal[1]), 11000);
           if (chance(0.7)) donate('goal', {}, rint(3000, 8000), chance(0.15)); if (chance(0.35)) donate('goal', {}, rint(8000, 14000));
           if (chance(0.4)) sys('mod', rnd(MODL.slow), {}, 6000);
           if (chance(0.3)) { var gw = pickChatter('jjin'); if (gw) C.q.push({ at: Date.now() + rint(9000, 15000), subMsg: 1, gift: rnd([5, 10, 20]), who: gw, tpl: '', x: {} }); }
@@ -1884,7 +1907,7 @@
     P.xg = s.xg; P.oxg = s.oxg;
     // half-time, second half, the last ten minutes
     var HV = Y.mcHalf ? Y.mcHalf(m) : (s.min >= 46 && !s.paused ? '2h' : s.min >= 45 && s.paused ? 'ht' : '1h');   // half-v1: FM's half-time, not any pause after 45'
-    if (!C.seen.half && s.min >= 45 && s.min <= 55 && HV === 'ht') { try { aiHt(d, m, mh, s); } catch (eH) { } C.seen.half = 1; sys('mod', MODL.half[0], {}, 0); if (chance(0.6)) staffSay('bj', 'promo', {}, 17000); burst('half', {}, rint(6, 9), 14000); donate('half', {}, 6000); staffSay('bj', 'half', {}, 1500); if (!pxGo('poll', s)) poll(4000); }
+    if (!C.seen.half && s.min >= 45 && s.min <= 55 && HV === 'ht') { try { aiHt(d, m, mh, s); } catch (eH) { } C.seen.half = 1; sys('mod', MODL.half[0], {}, 0); if (chance(0.6)) staffSay('bj', 'promo', {}, 17000); burst('half', {}, rint(6, 9), 14000); if (castOn()) { var hr = castRecap(); if (hr) sys('htrec', hr, { raw: 1 }, 7000); } donate('half', {}, 6000); staffSay('bj', 'half', {}, 1500); if (!pxGo('poll', s)) poll(4000); }
     if (C.seen.half && !C.seen.half2 && HV === '2h' && !s.paused) { C.seen.half2 = 1; C.q = C.q.filter(function (j) { return j.sit !== 'half'; }); sys('mod', MODL.half2[0], {}, 0); burst('half2', {}, rint(3, 5), 5000); }
     /* chat-plan-v1 (audit 12-09, jacob '6개 전부'): the fans talk about the fixture list, a manager who has not used a sub, and the place this score gives */
     try { if (!C.seen.sched && s.min >= 58 && s.min <= 72 && Y.coachNextGame) { var ngF = Y.coachNextGame(d, m); C.seen.sched = 1; if (ngF && ngF.opp && ngF.dd >= 1 && ngF.dd <= 4) burst('sched', { n: ngF.dd, p: Y.cleanName ? Y.cleanName(ngF.opp) : ngF.opp }, rint(2, 3), 6000); }
@@ -1958,7 +1981,9 @@
     var B = C.prev.bf;
     var dedicated = B && (B.stake || (B.cup && (C.so || B.gap)));
     if (k === base && !dedicated) {
+      try { if (Y.fcRegs && FC && regsOn()) { Y.fcRegs.settle(C, FC.fans); fcSave(true); } } catch (eR) { }   // regs-v1
       sys('mod', rnd(MODL[k]), {}, 0); burst(k, x, rint(BURST[k][0], BURST[k][1]), 16000);
+      if (castOn() && !C.so && !C.msgs.some(function (q) { return q.px && q.px.c === 'poll' && /MOM/.test(q.px.q || ''); })) { var mv = castMom();   /* not when the 감독 투표 already asked for the MOM */ if (mv) { sys('momv', mv.html, { raw: 1 }, 9000); var m1 = pickChatter('jjin'), m2 = pickChatter('crowd'); if (m1) C.q.push({ at: Date.now() + 11500, who: m1, tpl: rnd([mv.first + ' 1등 인정', '오늘은 ' + mv.first + '지 당연히', mv.first + ' 뽑았다 나도']), x: {}, sit: k, st: 1 }); if (m2 && mv.close) C.q.push({ at: Date.now() + 13500, who: m2, tpl: rnd([mv.second + ' 뽑은 사람 손', '나는 ' + mv.second + ' 뽑았는데', mv.second + '도 MOM급이었다']), x: {}, sit: k, st: 1 }); } }   // cast-v1b ⑥
       if (k === 'ftW') ttlSay(7000); donate(k, x, 5000, k === 'ftW' && chance(0.4)); if (k === 'ftW') donate(k, x, 4500);
       staffSay('bj', k, {}, 2000);
       var room = C;
@@ -2377,7 +2402,7 @@
       if (j.t2 && PL_TOK.test(j.tpl)) x.t2Names = (x.t2Names || 0) + 1;
       j.who.busy = Date.now();
       if (!j.staff) shEntry(j.who);
-      msg = { who: j.who, re: j.re || undefined, html: j.mem ? body + '<i class="fc-mem">기억</i>' : rendered };
+      msg = { who: j.who, re: j.re || undefined, html: j.mem ? body + '<i class="fc-mem">기억</i>' : rendered + (!j.staff && !j.qa && !j.re && j.sit && castOn() && (j.who.per !== 'rival') ? castEm(j.sit) : '') };   /* cast-v1: a sticker word on some lines of a big moment */
       var EM = shEmotes(); if (EM.length && !j.qa && !j.staff && j.who.per !== 'rival' && chance(C.hype > 0.5 ? 0.3 : 0.1)) { var RE = C.emoR || (C.emoR = []), ef = EM.filter(function (e) { return RE.indexOf(e) < 0; }); if (ef.length) { var e1 = rnd(ef); RE.push(e1); if (RE.length > Math.min(4, EM.length - 1)) RE.shift(); C.emoAt = C.total; msg.html += shEmoHtml(e1); } }   // 🛍 the club emotes the manager bought
       // someone agrees: 2222, ㄹㅇ, ㅇㅈ
       if (chance(0.1) && !j.echo && !j.staff && !j.qa && !j.ev) { var e2 = pickChatter('crowd'); if (e2 && e2 !== j.who) C.q.push({ at: Date.now() + rint(700, 2200), who: e2, tpl: pickFresh(['그러게 말이야','나도 그렇게 봤어','이건 인정','내 말이 그 말','다들 같은 생각이네','그 마음 알지'],C.recent), x: {}, echo: 1 }); }
@@ -2388,6 +2413,7 @@
     }
     if (reactionId(j)) msg.rid = reactionId(j);
     if (j.sys === 'conc' && j.x && j.x.gn) msg.against = j.x.gn;
+    if (j.sys === 'goal' && j.x && j.x.gn) msg.gn = j.x.gn;   // cast-v1b ④: the assist is read when the row is drawn
     var fo = msg.who && fanOf(msg.who);
     if (fo) { fo.xp += 1; fcSave(); }
     msg.t = C.snap ? C.snap.min : 0; msg.at = Date.now(); msg.id = C.mid = (C.mid || 0) + 1;
@@ -2466,6 +2492,10 @@
     if (w.staff) return '<i class="fc-bd ' + w.staff + '">' + (w.staff === 'pl' ? '⚽ 선수' : w.staff === 'bj' ? 'BJ' : w.staff === 'me' ? (shTitle() ? shTitle().icon + ' ' + esc(shTitle().name) : '감독') : '매니저') + '</i><b class="fc-n st-' + w.staff + '">' + esc(w.nick) + '</b>';
     var tr = tierOf(w), f = FC && FC.fans[w.nick], lv = f ? lvOf(f) : 0;
     var badge = (tr ? '<i class="fc-tier ' + tr[2] + '">' + tr[0] + '</i>' : '') + (w.sub ? '<i class="fc-bd sb">' + (w.sub >= 36 ? '💎' : '⭐') + '</i>' : '') + (w.sub ? '<i class="fc-mo' + (w.sub >= 12 ? ' y1' : '') + '">' + w.sub + '개월</i>' : '')   /* chat-b-v1: the month badge of the overlay chat (hidden elsewhere) */ + (lv >= 5 ? '<i class="fc-lv l' + (lv >= 40 ? 4 : lv >= 20 ? 3 : lv >= 10 ? 2 : 1) + '">' + lv + '</i>' : '');
+    if (f && !tr && !w.sub && castOn()) {   // cast-v1b ②: one more badge for a fan without any (matches watched together · the favourite's shirt number · predictions that came true)
+      var h3 = hue(w.nick) % 3, fn = 0; if (h3 === 1 && f.fav && C && C.snap) { var fm = (C.snap.men || []).filter(function (p) { return p && last(p.name) === f.fav; })[0]; fn = fm && fm._sq && +fm._sq.number || 0; }
+      badge += (f.ch || 0) >= 2 ? '<i class="cc-bd h">적중 ' + f.ch + '</i>' : fn ? '<i class="cc-bd n">#' + fn + '</i>' : (f.n || 0) >= 8 && h3 !== 2 ? '<i class="cc-bd g">' + f.n + '경기</i>' : '';
+    }
     var tip = f && (tr || w.sub || lv >= 5) && Y.scTip ? ' data-mctip="' + Y.scTip((tr ? tr[0] + ' ' : '') + w.nick, [tr ? tr[1] : null, 'Lv.' + lv, f.don ? '보낸 ' + CUR.name + ' ' + wonT(f.don) : null, w.sub ? '구독 ' + w.sub + '개월' : null, '함께한 경기 ' + f.n, f.since ? '처음 온 날 ' + f.since : null, f.fav ? '최애 ' + f.fav : null].filter(Boolean).join(' · ')) + '"' : '';
     return badge + '<b class="fc-n' + (tr ? ' t-' + tr[2] : '') + '" style="--nc:' + col + '"' + tip + '>' + esc(w.nick) + '</b>';
   }
@@ -2483,6 +2513,10 @@
       var minute = goalMin('them', x.against);
       if (minute != null) x.html = x.html.replace(/\d+(?:\+\d+)?(?=['′]\s*실점)/, minute);
     }
+    if (x.sys === 'wave') return '<div class="fc-m sys wave">' + x.html + '</div>';   // cast-v1
+    if (x.sys === 'momv' || x.sys === 'htrec') return '<div class="fc-m sys ' + x.sys + '">' + x.html + '</div>';   // cast-v1b ⑥⑦: our own markup
+    var cb = (x.sys === 'goal' || x.sys === 'conc' || x.sys === 'mod') && castOn() ? castBan(x) : null;
+    if (cb) { var ast = cb[0] === 'goal' ? castAst(x.gn) : ''; return '<div class="fc-m sys ' + x.sys + ' cc-g cc-k-' + cb[0] + (Date.now() - (x.at || 0) > 7000 ? ' cc-gd' : '') + '"><b class="cc-gb">' + cb[1] + '</b><span class="fc-t">' + String(x.html).replace(/^(⚽|😣|🟥|⏸|🏁)\s*/, '') + (ast ? ' · 도움 ' + esc(ast) : '') + '</span></div>'; }   // cast-v1: a banner while pinned and fresh (~7 s), one coloured row in the list
     if (x.sys) return '<div class="fc-m sys ' + x.sys + '"><span class="fc-t">' + x.html + '</span></div>';
     if (x.don) return '<div class="fc-m don' + (x.don >= 30000 ? ' big' : '') + '"><div class="fc-dh">🎁 ' + nickHtml(x.who) + ' <em>' + won(x.don) + '</em></div><span class="fc-t">' + x.html + '</span></div>';
     if (x.dq && x.blk) return '<div class="fc-m don dqb' + (x.yt ? ' dqr' + x.yt : '') + (x.sh && Date.now() - (x.at || 0) < 4000 ? ' dqsh' : '') + '"><div class="fc-dh"><i class="fc-tg">' + (x.yt === 5 ? '레전드 후원' : '대박 후원') + '</i>' + nickHtml(x.who) + ' <em>' + (x.t || 0) + '\'</em></div><div class="fc-db"><span class="fc-t">' + x.html + '</span>' + (x.am ? '<b class="fc-da">' + wonN(x.am) + '<small>' + CUR.mark + '</small></b>' : '') + '</div><span class="fc-dk">오늘 ' + x.blk[0] + '번째 큰 후원' + (x.blk[1] > 1 ? ' · 이번 시즌 ' + x.blk[1] + '번째' : '') + '</span></div>';   // dqb-v1 + chat-don-v1 (jacob 12-16 '코인후원 너무 안이뻐'): broadcast-caption look, tag + name, words + number
@@ -2553,7 +2587,7 @@
     var overlay = Y.loadJson('yagobi.overlay', {}) || {};
     c.donlook = tickMode() ? 'tick' : 'row';
     return '<div class="fc-set"><label>채팅 컨셉</label>' + seg('concept', [['', '스트리머'], ['global', '글로벌'], ['gall', '갤러리'], ['away', '응원석'], ['tac', '분석실']]) + '<label>채팅 속도</label>' + seg('speed', [['slow', '느긋'], ['mid', '보통'], ['fast', '폭주']])
-      + '<label>채팅 수위</label>' + seg('heat', [['mild', '순한맛'], ['mid', '보통'], ['hot', '매운맛']]) + '<label>상대 팬</label>' + seg('rival', [[true, '있음'], [false, '없음']]) + '<label>이 경기 이야기</label>' + seg('story', [[true, '있음'], [false, '없음']])
+      + '<label>채팅 수위</label>' + seg('heat', [['mild', '순한맛'], ['mid', '보통'], ['hot', '매운맛']]) + '<label>상대 팬</label>' + seg('rival', [[true, '있음'], [false, '없음']]) + '<label>이 경기 이야기</label>' + seg('story', [[true, '있음'], [false, '없음']]) + '<label>방송 꾸밈</label>' + seg('cast', [[true, '있음'], [false, '없음']]) + '<label>단골 팬</label>' + seg('regs', [[true, '있음'], [false, '없음']])
       + '<label>' + (QUIET ? '후원' : CUR.name) + '</label>' + seg('don', [[true, '있음'], [false, '없음']])
       + '<label>후원·구독 알림</label>' + seg('donlook', [['tick', '위쪽 띠(기본)'], ['row', '예전처럼 채팅 안에']])
       + (QUIET ? '<label>승부 예측·YagoBet</label>' + seg('pred', [[true, '있음'], [false, '없음']]) : '') + '<label>경기 화면 위</label>' + seg('ov', [[true, '보기'], [false, '안 보기']])

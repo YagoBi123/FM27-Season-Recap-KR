@@ -271,5 +271,15 @@
   }
   function lg(C) { try { var d = data(), m = liveM(C); return !!(m && Y.mcLeagueMatch && Y.mcLeagueMatch(d, m)); } catch (e) { return false; } }
 
-  Y.fcStory = { note: note, line: line, cancel: cancel, _M: function () { return M; }, _store: function (C) { return store(C); }, _save: save };
+  // cast-v1b ⑦: the three moments of the first half, oldest first: [[minute, kind, text]…]
+  function recap(C) {
+    if (!M || !C || M.id !== C.id) return []; var L = [];
+    M.goals.forEach(function (g) { var w = who(C, g); L.push([g.t, 'g', (w.who ? w.who + ' ' : '') + (g.kind === 'open' ? '선제골' : g.kind === 'eq' ? '동점골' : g.kind === 'turn' ? '역전골' : '골') + (w.ast && w.ast !== w.who ? ' · 도움 ' + w.ast : ''), 3]); });
+    M.conc.forEach(function (c) { L.push([c.t, 'c', '실점 · ' + c.us + '-' + c.ts, 3]); });
+    M.bigU.forEach(function (t) { L.push([t, 'b', '큰 찬스 놓침', 1]); }); M.bigT.forEach(function (t) { L.push([t, 'b', '위기 넘김', 1]); });
+    if (M.redU) L.push([M.redU.t, 'r', '우리 퇴장', 2]); if (M.redT) L.push([M.redT.t, 'r', '상대 퇴장', 2]);
+    L = L.filter(function (e) { return e[0] > 0 && e[0] <= 50; }).sort(function (a, b) { return b[3] - a[3] || a[0] - b[0]; }).slice(0, 3).sort(function (a, b) { return a[0] - b[0]; });
+    return L;
+  }
+  Y.fcStory = { note: note, line: line, cancel: cancel, recap: recap, _M: function () { return M; }, _store: function (C) { return store(C); }, _save: save };
 })();

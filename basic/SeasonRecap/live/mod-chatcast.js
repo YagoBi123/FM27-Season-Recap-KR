@@ -1,0 +1,80 @@
+/* mod-chatcast.js — 방송 채팅 (cast-v1 · jacob 12-22 card "B 방송 채팅").
+   The chat keeps its rows (닉 + 한 줄) and its pace. This file only dresses the window: a club-colour head band with LIVE and a
+   chat-speed meter, a glass frame like the 정보판, the top row fading out instead of being cut, a GOAL banner for our goals
+   (in the pinned slot for a few seconds; the list keeps it as one coloured row), the cheers gathered in one "× n" row and small sticker words on some lines.
+   Loaded when a match chat opens (main window: mod-fanchat.js · game overlay: fanOvHtml in app.js), never at app start.
+   A worn coin-shop chat frame (mod-chatframes.js) and the small C look keep their own design: nothing here applies to them.
+   채팅 설정 › 방송 꾸밈 (기본 있음). Markup, row classes and the height maths (--ovn) of the chat are not changed. */
+(function () {
+  var Y = window.YG; if (!Y || Y.chatCast) return;
+  var CSS = [
+    // the window over the game
+    '.ov-fan.ygcast{--cast:var(--yg-cast,#3a4a66);border-radius:10px!important;overflow:hidden;border:1px solid rgba(255,255,255,.14)!important;background:linear-gradient(180deg,rgba(20,16,28,.93),rgba(14,14,20,.93))!important;box-shadow:0 8px 24px rgba(0,0,0,.4)}',
+    '.ov-fan.ygcast .ovf-h{margin:0 0 4px!important;padding:4px 8px!important;border:0!important;border-radius:6px!important;background:linear-gradient(90deg,var(--cast),color-mix(in srgb,var(--cast) 18%,transparent) 72%)!important;color:#e6ebf5!important}',
+    '.ov-fan.ygcast .ovf-h>i{display:none!important}.ov-fan.ygcast .ovf-h>b{color:#fff!important}',
+    '.cc-live{text-decoration:none;margin:0!important;font-weight:900;font-size:10.5px;letter-spacing:.3px;color:#fff;display:inline-flex;align-items:center;gap:3px;flex:none}.cc-live:before{content:"";width:6px;height:6px;border-radius:50%;background:#ff4d4d;box-shadow:0 0 0 2px rgba(255,77,77,.3)}',
+    '.cc-mt{display:inline-flex;align-items:flex-end;gap:2px;height:12px;flex:none}.cc-mt i{width:3px;border-radius:1px;background:rgba(255,255,255,.28);height:4px;transition:height .5s}',
+    '.cc-mt.l1 i:nth-child(-n+1),.cc-mt.l2 i:nth-child(-n+2),.cc-mt.l3 i:nth-child(-n+3),.cc-mt.l4 i:nth-child(-n+4),.cc-mt.l5 i{background:#f5b83d}',
+    '.cc-mt i:nth-child(1){height:4px}.cc-mt i:nth-child(2){height:6px}.cc-mt i:nth-child(3){height:8px}.cc-mt i:nth-child(4){height:10px}.cc-mt i:nth-child(5){height:12px}',
+    '.ov-fan.ygcast .ovf-rows{-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 26px);mask-image:linear-gradient(180deg,transparent 0,#000 26px)}',
+    // our goal: one coloured row in the list; while it is fresh the same row stands as a banner in the pinned slot above the lines
+    '.fc-m.sys.cc-g{position:relative;overflow:hidden;text-align:left!important;padding:3px 12px!important;margin:3px 0!important;border-radius:6px!important;color:#fff!important;background:linear-gradient(100deg,var(--yg-cast,#13893f),color-mix(in srgb,var(--yg-cast,#13893f) 55%,#000) 62%,#16121c)!important}',
+    '.fc-m.sys.cc-g .cc-gb{display:none}.fc-m.sys.cc-g .fc-t{color:#fff!important;font-weight:800!important}',
+    '.ovf-castg .fc-m.sys.cc-g:not(.cc-gd){display:flex!important;flex-direction:column;justify-content:center;align-items:flex-start;padding:6px 12px!important;margin:2px 0 4px!important}',
+    '.ovf-castg .fc-m.sys.cc-g:not(.cc-gd):after{content:"";position:absolute;right:-24px;top:-30px;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,rgba(245,184,61,.5),transparent 65%);pointer-events:none}',
+    '.ovf-castg .fc-m.sys.cc-g:not(.cc-gd) .cc-gb{display:block;font-size:22px;line-height:24px;font-weight:900;font-style:italic;letter-spacing:1px;text-shadow:0 2px 0 rgba(0,0,0,.35)}',
+    '.ovf-castg .fc-m.sys.cc-g:not(.cc-gd) .fc-t{font-size:11.5px!important;line-height:16px!important;color:#ffe3a6!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}',
+    '.ov-fan.ygcast .ovf-row.ovf-gbr{min-height:calc(var(--ovn,10)*19px - 60px)!important}.ovf-castg{flex:none}',
+    '.ovf-castg .cc-in .cc-gb{animation:ccPop .5s cubic-bezier(.2,1.5,.4,1) both}@keyframes ccPop{0%{transform:scale(.6);opacity:0}100%{transform:none;opacity:1}}',
+    // cast-v1b ③: the other big moments use the same banner in their own colour (conceded stays calm)
+    '.fc-m.sys.cc-g.cc-k-conc{background:linear-gradient(100deg,#4b5263,#2b2f3a)!important}.fc-m.sys.cc-g.cc-k-redu{background:linear-gradient(100deg,#6b2a26,#2b1a1a)!important}.fc-m.sys.cc-g.cc-k-redt{background:linear-gradient(100deg,#b3261e,#5a120e)!important}',
+    '.fc-m.sys.cc-g.cc-k-half,.fc-m.sys.cc-g.cc-k-ftd{background:linear-gradient(100deg,#3a4a66,#1d2330)!important}.fc-m.sys.cc-g.cc-k-ftw{background:linear-gradient(100deg,#0f6b3f,#0a2e1e)!important}.fc-m.sys.cc-g.cc-k-ftl{background:linear-gradient(100deg,#4b5263,#2b2f3a)!important}',
+    '.ovf-castg .fc-m.sys.cc-g:not(.cc-k-goal):not(.cc-gd) .cc-gb{font-size:16px;font-style:normal;letter-spacing:0;line-height:20px}.ovf-castg .fc-m.sys.cc-g:not(.cc-k-goal):not(.cc-gd):after{display:none}.ovf-castg .fc-m.sys.cc-g:not(.cc-k-goal):not(.cc-gd) .fc-t{color:#e6ebf5!important}',
+    // ⑤ the head band follows the mood of the room
+    '.ov-fan.ygcast .ovf-h:has(.cc-hot){background:linear-gradient(90deg,#d9541e,#f5a623 58%,color-mix(in srgb,#f5a623 20%,transparent))!important;box-shadow:0 0 14px rgba(245,166,35,.45)}.ov-fan.ygcast .ovf-h:has(.cc-cold){background:linear-gradient(90deg,#3b4252,rgba(59,66,82,.2))!important}',
+    // ⑧ the other side's fans carry their club's colour
+    '.ov-fan.ygcast .ovf-rl>.fc-m[data-yg-side="them"]{background:linear-gradient(90deg,color-mix(in srgb,var(--yg-cast2,#7a1326) 42%,transparent),transparent 75%);box-shadow:inset 3px 0 0 var(--yg-cast2,#a3253a);padding-left:6px}',
+    // ② one more nick badge
+    '.cc-bd{display:inline-block;font-style:normal;font-size:9.5px;font-weight:800;line-height:15px;border-radius:9px;padding:0 6px;margin-right:4px;vertical-align:1px}.cc-bd.g{background:#f5b83d;color:#14100a}.cc-bd.n{background:var(--yg-cast,#1e3a8a);color:#fff}.cc-bd.h{background:#0f5132;color:#c9f7dc}',
+    // ⑥ fans' man of the match · ⑦ the first half in three moments
+    '.fc-m.sys.momv,.fc-m.sys.htrec{display:block!important;text-align:left!important;background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.1)!important;border-radius:6px!important;padding:5px 9px!important;margin:3px 0!important;color:#e6ebf5!important}',
+    '.cc-mh{font-size:11.5px;font-weight:800;color:#ffd27a;margin-bottom:2px}.cc-mh small{font-weight:600;color:#aab4c6;margin-left:6px}',
+    '.cc-mr{display:grid;grid-template-columns:84px 1fr 36px;gap:8px;align-items:center;font-size:12px;font-weight:700;line-height:19px}.cc-mr span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cc-mr i{height:7px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden}.cc-mr u{display:block;height:100%;border-radius:4px;background:#59627a}.cc-mr.top u{background:#f5b83d}.cc-mr b{text-align:right;font-size:11.5px}',
+    '.cc-rr{display:flex;gap:8px;align-items:center;font-size:12.5px;line-height:21px;white-space:nowrap;overflow:hidden}.cc-rr i{font-style:normal;font-size:10px;font-weight:800;border-radius:9px;padding:0 6px;line-height:15px;background:#5a3d0c;color:#ffd27a;flex:none}.cc-rr i.k-g{background:var(--yg-cast,#1e3a8a);color:#fff}.cc-rr i.k-c{background:#4b5263;color:#e6ebf5}.cc-rr i.k-r{background:#b3261e;color:#fff}',
+    // the cheers in one row
+    '.fc-m.sys.wave{text-align:left!important;background:none!important;border:0!important;box-shadow:none!important;color:#ffd27a!important;font-weight:800!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.fc-m.sys.wave .fc-t{color:inherit!important}.fc-m.sys.wave b{margin-left:8px;font-size:11px;color:#ffd27a}',
+    // sticker words
+    '.cc-em{display:inline-block;font-style:normal;font-size:10px;line-height:16px;font-weight:900;padding:0 5px;margin:0 1px 0 3px;border-radius:5px;vertical-align:1px;color:#fff;background:var(--yg-cast,#c0303f);transform:rotate(-4deg)}.cc-em.y{background:#f5b83d;color:#14100a;transform:rotate(3deg)}',
+    '@media (prefers-reduced-motion:reduce){.ovf-castg .cc-in .cc-gb{animation:none}}'
+  ].join('\n');
+  try { var st = document.createElement('style'); st.id = 'yg-chatcast-css'; st.textContent = CSS; document.head.appendChild(st); } catch (e) { }
+
+  // the club's colour, read once from its crest (kept per crest; white text must stay readable on it)
+  var KEY = 'yagobi.castcol', asked = {}, cur = {};
+  function apply(c, v) { if (c && c !== cur[v]) { cur[v] = c; try { document.documentElement.style.setProperty(v, c); } catch (e) { } } }
+  function hsl(r, g, b) { r /= 255; g /= 255; b /= 255; var mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn, s = d ? d / (1 - Math.abs(2 * l - 1)) : 0, h = 0; if (d) { h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360; } return [h, s, l]; }
+  function color(src, them) {
+    var v = them ? '--yg-cast2' : '--yg-cast', K = KEY + (them ? '2' : ''); if (!src) return; var m = {}; try { m = JSON.parse(localStorage.getItem(K) || '{}') || {}; } catch (e) { m = {}; }
+    if (m.s === src && m.c) return apply(m.c, v); if (asked[src]) return; asked[src] = 1;
+    try { var im = new Image(); im.onload = function () { try {
+        var cv = document.createElement('canvas'); cv.width = cv.height = 24; var cx = cv.getContext('2d'); cx.drawImage(im, 0, 0, 24, 24); var px = cx.getImageData(0, 0, 24, 24).data, B = {}, best = null;
+        for (var i = 0; i < px.length; i += 4) { if (px[i + 3] < 200) continue; var q = hsl(px[i], px[i + 1], px[i + 2]); if (q[1] < 0.35 || q[2] < 0.15 || q[2] > 0.75) continue; var k = Math.round(q[0] / 24) % 15, b = B[k] || (B[k] = { n: 0, h: 0, s: 0 }); b.n += q[1]; b.h += q[0] * q[1]; b.s += q[1] * q[1]; if (!best || b.n > best.n) best = b; }
+        var c = best && best.n > 6 ? 'hsl(' + Math.round(best.h / best.n) + ' ' + Math.round(Math.min(78, Math.max(45, best.s / best.n * 100))) + '% 34%)' : them ? '#59627a' : '#3a4a66';   // a crest without a clear colour (or none): slate
+        localStorage.setItem(K, JSON.stringify({ s: src, c: c })); apply(c, v); } catch (e) { } };
+      im.onerror = function () { apply(them ? '#59627a' : '#3a4a66', v); };
+      im.src = src; } catch (e) { }
+  }
+  // head of the overlay window: LIVE + how fast the chat is going (lines of the last 12 s)
+  function head(rows, logo, mood, logo2) {
+    color(logo); color(logo2, 1); var now = Date.now(), n = 0; (rows || []).forEach(function (r) { if (now - (r.at || 0) < 12000) n++; });
+    var md = /열광/.test(mood || '') ? ' cc-hot' : /한숨|폭발/.test(mood || '') ? ' cc-cold' : '';
+    return '<u class="cc-live' + md + '">LIVE</u><span class="cc-mt l' + (n >= 9 ? 5 : n >= 6 ? 4 : n >= 4 ? 3 : n >= 2 ? 2 : 1) + '" title="채팅 속도"><i></i><i></i><i></i><i></i><i></i></span>';
+  }
+  // the freshest goal row of the feed, as a banner above the lines (~7 s); '' when there is none
+  function goal(rows) {
+    var now = Date.now(); for (var i = (rows || []).length - 1; i >= 0; i--) { var r = rows[i], a = now - (r.at || 0); if (a > 7000) break; if (r.html && r.html.indexOf(' cc-g') > 0) return '<div class="ovf-castg">' + (a < 900 ? r.html.replace(' cc-g', ' cc-g cc-in') : r.html) + '</div>'; }
+    return '';
+  }
+  Y.chatCast = { head: head, color: color, goal: goal };
+})();

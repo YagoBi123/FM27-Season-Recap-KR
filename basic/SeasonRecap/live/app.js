@@ -5555,7 +5555,7 @@
   var OVK = null, OVW = null;
   var OVPC = { x: 0, y: 0 };
   function ovFitMsg(text) {
-    var s0 = String(text || ''), mm = /^ov:show:(\d+)x(\d+)$/.exec(s0), ma = /^ov:(above|noteheight):(\d+)$/.exec(s0), mp = /^ov:pos:(-?\d+):(-?\d+)$/.exec(s0); if (!(mm || ma || mp) || !/[?&]overlay=1/.test(location.search) || /[?&]ck=1/.test(location.search) /* ov-ck-v1: the 👁 window keeps its exact size and never teaches the shared factor */) return text;
+    var s0 = String(text || ''), mm = /^ov:show:(\d+)x(\d+)$/.exec(s0), ma = /^ov:(above|noteheight):(\d+)$/.exec(s0), mp = /^ov:pos:(-?\d+):(-?\d+)$/.exec(s0); if (!(mm || ma || mp) || !/[?&]overlay=1/.test(location.search) || /[?&](ck|st)=1/.test(location.search) /* ov-ck-v1: the 👁 window keeps its exact size and never teaches the shared factor */) return text;
     if (!OVK) { try { OVK = JSON.parse(localStorage.getItem('yagobi.ovk') || 'null'); } catch (e) { OVK = null; } if (!OVK || !(OVK.x > 0.4 && OVK.x < 3.1 && OVK.y > 0.4 && OVK.y < 3.1)) OVK = { x: 1, y: 1 }; }
     // mv-scale-v1 (PC check of v5.25.12: the chat landed ~30 px below its sample): the header height and the drag steps are in
     // the page's pixels too, so they get the same factor as the size (the drag keeps the fractions, so the box stays under the mouse)
@@ -22504,9 +22504,13 @@
     var pl = 'overlay:place:' + ovPlaceMsg(c); if (pl !== ovPlaceSent) { ovPlaceSent = pl; hostMessage(pl); } // for Ctrl+Shift+Y
     var ckw = ovckIs('ck') && m && m.live && !m.done ? 'ovck:on:' + ovckPlace() : 'ovck:off';
     if (ckw !== state.ckHost || (ckw !== 'ovck:off' && Date.now() - (state.ckHostAt || 0) > 15000)) { state.ckHost = ckw; state.ckHostAt = Date.now(); hostMessage(ckw); }
+    // ov-stage-v1: the stage window is wanted while the web 정보판 is on (mod-infm.js keeps yagobi.boardchat.v1 only then) and its place is not the chat window
+    var stw = 'ovst:off'; try { if (m && m.live && !m.done && localStorage.getItem('yagobi.boardchat.v1') && localStorage.getItem('yagobi.stage.where') !== 'chat') stw = 'ovst:on'; } catch (e) { }
+    if (stw !== state.stHost || (stw !== 'ovst:off' && Date.now() - (state.stHostAt || 0) > 15000)) { state.stHost = stw; state.stHostAt = Date.now(); hostMessage(stw); }
   }
   var OVCK_W = ['on'];
-  var isCK = isOverlay && /[?&]ck=1/.test(location.search);
+  var isST = isOverlay && /[?&]st=1/.test(location.search);   // ov-stage-v1: the stage window (정보판 · 비서 · 득점 카드, each in its own spot)
+  var isCK = isOverlay && /[?&](ck|st)=1/.test(location.search);   // the small fixed windows: none of the chat window's own setup
   function ovckIs(k) { return k === 'on' ? ovCfg().on : k === 'ck' && (loadJson('yagobi.overlay', {}) || {}).ck !== false; }
   function ovckCount() { return OVCK_W.filter(ovckIs).length; }
   function ovckDone() { try { overlayHostTick(state.data); } catch (e) { } try { var n = ovckCount() + '/' + OVCK_W.length; [].forEach.call(document.querySelectorAll('[data-ovck] .v6ovn'), function (e) { e.textContent = n; }); } catch (e) { } }
@@ -23509,7 +23513,10 @@
       cf = YG.mods.chatframes;
       if (!cf) YG.loadMod('chatframes');
     }
-    return '<div class="ov-fan' + (cf ? cf.frame(wear[1]) : '') + '" style="--ovn:' + n + '"><div class="ovf-h"><i></i><b>팬 채팅</b>' + (std ? '<small class="ovf-std">' + esc(std) + '</small>' : '') + (function () { var o = null; try { o = loadJson(careerKey(state.data, 'wtitle'), null); } catch (e) { } return o && o.id && o.id !== 'base' && o.name ? '<small class="ovf-std ovf-ttl" title="내 감독 칭호">' + esc((o.icon || '🎖') + ' ' + o.name) + '</small>' : ''; })()   /* title-show-v1: the worn 감독 칭호 on the overlay chat header */ + '<span>👁 ' + esc(String(F.viewers || '')) + '</span>' + ovGripHtml(F.mood) + '</div>' + (function () { var al = !lkC && F.al && Date.now() < F.al.until; if (al && rows.length > 4) rows = rows.slice(2); return (F.px ? '<div class="ovf-px">' + F.px + '</div>' : '') + '<div class="ovf-row ovf-alrow">' + (al ? '<div class="ovf-al">' + F.al.html + '</div>' : '') + '<div class="ovf-list"><div class="ovf-rows"><div class="ovf-rl">' + (cf ? cf.read(F.id, rows, null, ovlNick) : rows.map(function (r) { return ovlNick(r.html); }).join('')) + '</div></div>' + '</div></div></div>'; })();   // al-row-v1 (jacob's photo 12-08: the '구독 시작!' card covered the chat lines): the alert is a bar above the lines, never over them
+    // cast-v1 (jacob 12-22 card 'B 방송 채팅'): the free default look gets the broadcast dress (lazy mod-chatcast.js); a worn frame and the C widget keep theirs
+    var cast = null; if (!wear && !lkC && fc.cast !== false && window.YG && YG.loadMod) { cast = YG.chatCast || null; if (!cast) try { YG.loadMod('chatcast'); } catch (e) { } }
+    var castH = ''; if (cast) try { var dC = state.data || {}, mhC = !!(dC.club && m.home === dC.club); castH = cast.head(rows, logoSrc(mhC ? m.homeLogo : m.awayLogo, mhC ? m.home : m.away), F.mood, logoSrc(mhC ? m.awayLogo : m.homeLogo, mhC ? m.away : m.home)); } catch (e) { castH = ''; }
+    return '<div class="ov-fan' + (cf ? cf.frame(wear[1]) : '') + (cast ? ' ygcast' : '') + '" style="--ovn:' + n + '"><div class="ovf-h"><i></i>' + castH + '<b>팬 채팅</b>' + (std ? '<small class="ovf-std">' + esc(std) + '</small>' : '') + (function () { var o = null; try { o = loadJson(careerKey(state.data, 'wtitle'), null); } catch (e) { } return o && o.id && o.id !== 'base' && o.name ? '<small class="ovf-std ovf-ttl" title="내 감독 칭호">' + esc((o.icon || '🎖') + ' ' + o.name) + '</small>' : ''; })()   /* title-show-v1: the worn 감독 칭호 on the overlay chat header */ + '<span>👁 ' + esc(String(F.viewers || '')) + '</span>' + ovGripHtml(F.mood) + '</div>' + (function () { var al = !lkC && F.al && Date.now() < F.al.until; if (al && rows.length > 4) rows = rows.slice(2); var gB = ''; if (cast && cast.goal && !al) try { gB = cast.goal(rows0); if (gB && rows.length > 5) rows = rows.slice(3); } catch (e) { gB = ''; }   /* cast-v1: our fresh goal stands above the lines for ~7 s */ return (F.px ? '<div class="ovf-px">' + F.px + '</div>' : '') + gB + '<div class="ovf-row ovf-alrow' + (gB ? ' ovf-gbr' : '') + '">' + (al ? '<div class="ovf-al">' + F.al.html + '</div>' : '') + '<div class="ovf-list"><div class="ovf-rows"><div class="ovf-rl">' + (cf ? cf.read(F.id, rows, null, ovlNick) : rows.map(function (r) { return ovlNick(r.html); }).join('')) + '</div></div>' + '</div></div></div>'; })();   // al-row-v1 (jacob's photo 12-08: the '구독 시작!' card covered the chat lines): the alert is a bar above the lines, never over them
   }
   var OV_TITLES = { chat: '잡담', goal: '골', lead2: '골', conceded: '실점', half: '하프타임', press: '흐름 주의', ontop: '흐름 좋음' };
   // The panel is drawn in two parts that change on their own: the coach's lines (a short chat: the newest at the
@@ -23633,6 +23640,7 @@
     if (ds.getPropertyValue('--ovp-c1') !== v) { ds.setProperty('--ovp-c1', v); ds.setProperty('--ovp-c2', r > 180 && g > 140 && b < 120 ? '#ffffff' : '#f2b632'); } }
   window.__ovAlt = function (on) { var r = $('ovRoot'); if (r) r.classList.toggle('alt', !!on); };
   window.__ovGripHot = function (on) { var r = $('ovRoot'); if (r) r.classList.toggle('griphot', !!on); };   // grip-v1
+  if (isOverlay) document.addEventListener('click', function (e) { var t = e.target && e.target.closest ? e.target.closest('[data-ovpv]') : null; if (!t) return; e.preventDefault(); try { saveJson('yagobi.ovvote', { v: t.getAttribute('data-ovpv'), at: Date.now() }); t.style.borderColor = '#f5b83d'; t.style.background = 'rgba(245,184,61,.22)'; } catch (er) { } });   // ov-vote-v1: the main window counts the vote (mod-fcplus.js) and the next feed shows it
   if (isOverlay) { try { var grSt = document.createElement('style'); grSt.textContent = '#ovRoot .ovf-grip{flex:none;width:22px;height:20px;margin-left:4px;padding:0;border:1px solid rgba(255,255,255,.22);border-radius:6px;background:rgba(255,255,255,.08);color:var(--uin35, #cfd8e6);font-size:13px;line-height:18px;text-align:center;cursor:pointer}#ovRoot .ov-move>span:first-child{flex:1;min-width:0}#ovRoot .ov-move button{white-space:nowrap}#ovRoot .ov-lines{flex:none;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-size:12px;color:var(--uin35, #cfd8e6)}#ovRoot .ov-lines button{width:22px;height:20px;padding:0;border:1px solid var(--uin20, #56627a);border-radius:6px;background:var(--uin13, #2a3344);color:#fff;font-weight:800;line-height:18px}#ovRoot.griphot .ovf-grip{background:var(--uic3_17_1, #f2c94c);border-color:var(--uic3_17_1, #f2c94c);color:var(--uin8, #14181f)}#ovRoot .ovf-h em.ovf-tip{color:var(--uic3_17_1, #f2c94c)}'; document.head.appendChild(grSt); } catch (e) { } }
     // v5.18.4 (jacob): Alt + mouse wheel over the panel makes the fan chat longer or shorter (3 to 16 lines, kept)
     document.addEventListener('wheel', function (e) { var r = $('ovRoot'); if (!r || !r.classList.contains('alt') || ovLook() === 'c') return; e.preventDefault(); var fc = loadJson('yagobi.fanchat', null) || {}, n = ovChatLines(fc), n2 = Math.max(3, Math.min(28, n + (e.deltaY < 0 ? 1 : -1))); if (n2 === n) return; fc.ovn = n2; saveJson('yagobi.fanchat', fc); try { overlayTick(state.data); } catch (er) { } }, { passive: false });
@@ -23649,6 +23657,7 @@
   function overlayTick(d) {
     try { ovSetSync(); } catch (e) { }   // ov-sets-v1
     try { ovLookSync(); } catch (e) { }   // ov-look-v1
+    if (isST) { var SG = YG.mods && YG.mods.ovstage; if (SG) { if (ovSent === 'ov:hide') { ovSent = ''; SG.reset(); }   /* the 8 s no-answer guard hid the window: name the boxes again */ SG.tick(d, hostMessage); } else loadMod('ovstage', function () { try { overlayTick(state.data); } catch (e) { } }); return; }   // ov-stage-v1
     if (isCK) return ckTick(d);   // ov-ck-v1
     try { var akd = 'chat'; if (YG.art) YG.art.ov(akd); else if (!state.artAsk && localStorage.getItem('yagobi.art') !== 'off') { state.artAsk = 1; YG.artWant = function () { YG.art.ov(akd); }; loadMod('art'); } } catch (e) { }   // mg-art-v1: 팬 채팅 뒤 관중석 · 중계 노트 뒤 경기장
     try { ovPartSync(); } catch (e) { }   // ov-parts-v1
@@ -23691,10 +23700,13 @@
     try { if (!fanHtml && !mv && c.on && live && m && !m.done && !preKo && chipOk && !away) { var fcq = loadJson('yagobi.fanchat', null) || {}, Fq = loadJson('yagobi.fcfeed', null); if (fcq.on !== false && fcq.ov !== false && Fq && Fq.id === mcId(m) && Date.now() - (Fq.at || 0) < 20000) fanHtml = '<div class="ov-fan ovf-chip" style="height:auto;min-height:0;padding:6px 12px;font-size:12px;color:var(--uin33, #b8c4d8);background:var(--uin9, #141c2b);border:1px solid var(--uin13, #2a3550);border-radius:10px">💬 ' + (talkNow ? '팬 채팅은 팀 대화 뒤 다시 나와요' : '경기 화면으로 돌아오면 채팅이 다시 나와요') + '</div>'; } } catch (e) { }   // ovchip-v1
     if (!mv && (fmTac(now) || m && m.overview === 'True' || fm2dView(now, m))) fanHtml = '';
     var fe = $('ovFan'); if (!fe) { fe = document.createElement('div'); fe.id = 'ovFan'; root.appendChild(fe); } try { if (ovLook() === 'c' && fe.style.getPropertyValue('--ovfl')) fe.style.removeProperty('--ovfl'); } catch (e) { }   /* ov-look-v1: the small chat never keeps the tall box it learned before */ ovFanSet(fe, fanHtml); try {
+      if (YG.mods.chatboard) YG.mods.chatboard.sync(fe, fanHtml && !mv && live && !away ? [m.date || '', m.home || '', m.away || ''].join('|') : '');   // board-web-v1: 정보판 in the chat window (drawn above the chat, before the caption decides where it goes)
+      else if (fanHtml && live && !mv && localStorage.getItem('yagobi.boardchat.v1')) loadMod('chatboard', function () { if (YG.mods.chatboard) overlayTick(state.data); });
       if (YG.mods.chatcaption) YG.mods.chatcaption.sync(fe, fanHtml && !mv && live && !away ? mcId(m) : '');
       else if (fanHtml && live && !mv && localStorage.getItem('yagobi.capchat.v1')) loadMod('chatcaption', function () { if (YG.mods.chatcaption) overlayTick(state.data); });
       if (window.__ovHot) {
         var hm = 'ov:hot:', zones = [];
+        if (!mv) [].forEach.call(fe.querySelectorAll('.ovf-px [data-ovpv]'), function (bt, bi) { if (bi > 2) return; var r = bt.getBoundingClientRect(); if (r.width && r.height) zones.push([Math.max(0, Math.round(r.left) - 1), Math.max(0, Math.round(r.top) - 2), Math.round(r.width) + 2, Math.round(r.height) + 4].join(':')); });   /* ov-vote-v1: the options of an open poll take the click (the host allows four small spots; the tools keep at least one) */
         if (!mv) [].forEach.call(fe.querySelectorAll('.ovf-h .co-tools, .ovf-h .ovf-gear:not(.co-tools *)'), function (bt) {
           var r = bt.getBoundingClientRect();
           if (r.width && r.height) zones.push([Math.max(0, Math.round(r.left) - 2), Math.max(0, Math.round(r.top) - 2), Math.round(r.width) + 4, Math.round(r.height) + 4].join(':'));
@@ -23735,7 +23747,7 @@
     window.__ovMoved = function (fx, fy, moved) {
       state.ovMove = false; ovPreview = null; ovBoxApply(); window.__ovCorner(false);
       if (moved !== 0 && fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) {
-        if (isCK) saveJson('yagobi.ovckp', { fx: +fx, fy: +fy });
+        if (isCK && !isST) saveJson('yagobi.ovckp', { fx: +fx, fy: +fy });
         else { ovMine('chat', fx, fy); ovSet('fx', +fx); ovSet('fy', +fy); ovSet('place', 'free'); }
       }
       try { overlayTick(state.data); } catch (e) { }
@@ -23743,7 +23755,7 @@
     var ovDrag = null, ovEnd = function () { ovDrag = null; if (window.__ovAll) hostMessage('ov:alldone'); hostMessage('ov:movedone'); };   // layout-v1: 모두 완료
     // ov-rsz-v1 (jacob 12-12 "모서리쪽 누르면서 움직이면 크기조정" · "그런건 모든 오버레이 다 적용"): every window over FM grows or shrinks
     // as a whole by dragging its bottom-right corner (Yagobi.exe zooms the window); the size is kept per window and sent back on start
-    var ovzKind = isCK ? 'ck' : 'chat', ovzDef = 1;
+    var ovzKind = isST ? 'st' : isCK ? 'ck' : 'chat', ovzDef = 1;
     window.__ovZ = +((loadJson('yagobi.ovzoom', {}) || {})[ovzKind]) || ovzDef;   /* Fable 614 G3: the card drops its chart strip below zoom 0.8 (labels under ~9 px) */
     var ovzSend = function () { var z = +((loadJson('yagobi.ovzoom', {}) || {})[ovzKind]) || ovzDef; if (z < 0.6 || z > 2) z = ovzDef; window.__ovZ = z; hostMessage('ov:zoom:' + Math.round(z * 100)); };
     window.__ovCorner = function (on) { var h = document.documentElement; h.classList.remove('ov-rsz', 'ov-rsz-r', 'ov-rsz-b', 'ov-rsz-d1', 'ov-rsz-d2'); if (on) h.classList.add(on === 'r' ? 'ov-rsz-r' : on === 'b' ? 'ov-rsz-b' : on === 'd1' ? 'ov-rsz-d1' : on === 'd2' ? 'ov-rsz-d2' : 'ov-rsz'); ovEditMeter(on); };   // ov-edge4-v2: d1 = top-left (↖↘), d2 = top-right / bottom-left (↗↙)

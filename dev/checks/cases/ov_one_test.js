@@ -8,8 +8,8 @@ const marker = 'yagobi.ovOne.v1';
 (async function() {
   const host = source('../src/Yagobi/Program.cs');
   const urls = [...host.matchAll(/\bOvNew\(\s*_home\s*\+\s*"([^"]+)"/g)].map(m => m[1]).sort();
-  assert.deepEqual(urls, ['?overlay=1','?overlay=1&ck=1']);
-  assert.match(source('../src/Yagobi/Overlay.cs'), /\bKind\s*=>\s*_ckWin\s*\?\s*"ck"\s*:\s*"chat"\s*;/);
+  assert.deepEqual(urls, ['?overlay=1','?overlay=1&ck=1','?overlay=1&st=1']);   // ov-stage-v1 (jacob 12-22): + the stage window for the web 정보판 · 비서 · 득점 카드
+  assert.match(source('../src/Yagobi/Overlay.cs'), /\bKind\s*=>\s*_stWin\s*\?\s*"stage"\s*:\s*_ckWin\s*\?\s*"ck"\s*:\s*"chat"\s*;/);
   for (const file of ['mod-ovck.js','mod-stprefs.js','mod-fanchat.js']) {
     assert.doesNotMatch(source(file), /경기 숫자 줄|data-ovkside|data-stov="capStyle"/);
   }

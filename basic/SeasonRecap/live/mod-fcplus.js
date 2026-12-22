@@ -57,6 +57,9 @@
       if (c === 'hit') t1 = '🎯 YagoBet 적중 · ' + p.v;
       if (c === 'poll') { var tt = p.v.reduce(function (a, b) { return a + b; }, 0), q = String(p.q).replace(/^감독 투표 · /, '');
         t1 = p.res != null ? '✅ ' + q + ' ' + (p.res >= 0 ? p.o[p.res] + ' · 맞힌 사람 ' + pct(p.v[p.res], tt) + '%' : 'MOM ' + (p.why || '다른 선수')) : '📊 ' + q + ' ' + p.o.map(function (o, i) { return (p.me === i ? '✓' : '') + cutT(p.a && p.a[i] && String(p.a[i]).length < String(o).length ? p.a[i] : o, 8) + ' ' + pct(p.v[i], tt) + '%'; }).slice(0, 3).join(' · '); }   // poll-pin-v1 (jacob 12-12 '짤린당'): the shorter of the option and the crowd's word (골 안 나와요 → 무득점), long names cut, so the line fits
+      if (c === 'poll' && p.res == null && p.open) {   // ov-vote-v1 (jacob 12-22 '저런 투표 저기서도 누를수없나'): over the game each option is a small button; only those spots take the click (app.js ov:hot), the rest still goes to FM
+        var tv = p.v.reduce(function (a, b) { return a + b; }, 0), qv = String(p.q).replace(/^감독 투표 · /, '');
+        return '<div class="fc-m sys px pxone pxc-poll"><span class="fc-t">📊 ' + esc(qv) + p.o.slice(0, 3).map(function (o, i) { var me = p.me === i; return ' <u data-ovpv="' + x.id + ':' + i + '" style="text-decoration:none;cursor:pointer;display:inline-block;border:1px solid ' + (me ? '#f5b83d' : 'rgba(255,255,255,.34)') + ';background:' + (me ? 'rgba(245,184,61,.22)' : 'rgba(255,255,255,.07)') + ';border-radius:9px;padding:0 7px;margin-left:3px">' + (me ? '✓' : '') + esc(cutT(p.a && p.a[i] && String(p.a[i]).length < String(o).length ? p.a[i] : o, 8)) + ' ' + pct(p.v[i], tv) + '%</u>'; }).join('') + '</span></div>'; }
       return '<div class="fc-m sys px pxone pxc-' + c + '"><span class="fc-t">' + esc(t1) + '</span></div>'; }
     if (c === 'poll') h = pollHtml(x, ov);
     else if (c === 'ch') { var n = chN(p); h = '<span class="fc-t">' + (p.mine ? '🎵 <u>우리 응원가</u> ' : '♪ ') + esc(p.tx) + '</span><small class="pxn">× ' + num(n) + '</small>'; }
@@ -141,10 +144,16 @@
   // a click on an option (main window only; the overlay shows the bars)
   document.addEventListener('click', function (e) {
     var t = e.target && e.target.closest ? e.target.closest('[data-fcpv]') : null; if (!t) return; e.preventDefault();
-    var A = Y.fcPlus && Y.fcPlus.A, C = A && A.C(); if (!C) return; var sp = String(t.getAttribute('data-fcpv')).split(':'), mid = +sp[0], oi = +sp[1];
-    var x = C.msgs.filter(function (m) { return m.id === mid; })[0], p = x && x.px; if (!p || p.c !== 'poll' || !p.open || !(oi >= 0 && oi < p.o.length)) return;
-    if (p.me >= 0) p.v[p.me] = Math.max(0, p.v[p.me] - 1); p.me = oi; p.v[oi]++; repaint(A, x);
+    vote(String(t.getAttribute('data-fcpv')));
   });
+  // one vote, changeable until the poll closes (a second press moves it)
+  function vote(key) {
+    var A = Y.fcPlus && Y.fcPlus.A, C = A && A.C(); if (!C) return; var sp = String(key).split(':'), mid = +sp[0], oi = +sp[1];
+    var x = C.msgs.filter(function (m) { return m.id === mid; })[0], p = x && x.px; if (!p || p.c !== 'poll' || !p.open || !(oi >= 0 && oi < p.o.length) || p.me === oi) return;
+    if (p.me >= 0) p.v[p.me] = Math.max(0, p.v[p.me] - 1); p.me = oi; p.v[oi]++; repaint(A, x);
+  }
+  // ov-vote-v1: a press on an option in the chat over the game arrives here from the overlay window
+  window.addEventListener('storage', function (e) { if (!e || e.key !== 'yagobi.ovvote' || !e.newValue) return; try { var o = JSON.parse(e.newValue); if (o && o.v && Date.now() - (o.at || 0) < 8000) vote(o.v); } catch (er) { } });
 
   // ── ④ 응원가 ──
   function chant(A, s, kind, x, ms) {

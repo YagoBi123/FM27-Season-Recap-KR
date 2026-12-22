@@ -99,6 +99,7 @@ namespace Yagobi
             // paints its background in a key colour (rgb 1,2,3) and the window lets the game show through that colour,
             // so only the photo and the speech bubbles float over the match.
             _ckWin = url != null && url.IndexOf("ck=1", StringComparison.Ordinal) >= 0;
+            _stWin = url != null && url.IndexOf("st=1", StringComparison.Ordinal) >= 0;   // ov-stage-v1
             UiOp.Note("overlay window new " + Kind);
             Bounds = new Rectangle(-32000, -32000, 10, 10);
             Opacity = 0;
@@ -144,15 +145,17 @@ namespace Yagobi
             }
             else
             {
-                bool want = _addon == null && alt && Bounds.Contains(cursor);
+                bool want = _addon == null && alt && Bounds.Contains(cursor);   // the stage: only tells its page that Alt is held
                 // grip-v1: over the ✥ button (and the panel really showing) the window takes the click; a press asks for 위치 조정.
                 bool grip = !alt && Opacity > 0.05 && GripWanted != null && GripRect().Contains(cursor);
                 if (grip != _gripHot) { _gripHot = grip; GripHint(grip); }
                 if (want != _altOn) { _altOn = want; AltHint(want); }
-                bool hot = !alt && !grip && Opacity > 0.05 && HotAt(cursor);   // one-hot-v1
-                if ((want || grip || hot) == _clickThrough) ClickThrough(!(want || grip || hot));
+                bool hot = (!alt || _stWin) && !grip && Opacity > 0.05 && HotAt(cursor);   // one-hot-v1
+                bool take = _stWin ? hot : want || grip || hot;   // ov-stage-v1: Alt alone never makes the whole stage take the mouse
+                if (take == _clickThrough) ClickThrough(!take);
                 if (grip && left && !_leftBefore) { _gripHot = false; GripHint(false); try { GripWanted?.Invoke(); } catch (Exception) { } }
-                if (want && left && !_leftBefore) { _drag = true; _dragOffset = new Point(cursor.X - Left, cursor.Y - Top); }
+                if (_stWin) { }
+                else if (want && left && !_leftBefore) { _drag = true; _dragOffset = new Point(cursor.X - Left, cursor.Y - Top); }
                 else if (want && right && !_rightBefore) { try { SettingsWanted?.Invoke(); } catch (Exception) { } }
             }
             _leftBefore = left; _rightBefore = right;
@@ -234,7 +237,7 @@ namespace Yagobi
                 else EndResize();
                 _leftBefore = left; return true;
             }
-            int hm = _addon == null && Opacity > 0.05 && !_drag && !_ckWin /* ov-ck-v1: fixed size (no corner/edge) */ && GetAsyncKeyState(0x12) >= 0 ? (CornerRect().Contains(cur) ? 1 : HotSide(cur)) : 0;
+            int hm = _addon == null && Opacity > 0.05 && !_drag && !_ckWin /* ov-ck-v1: fixed size (no corner/edge) */ && !_stWin && GetAsyncKeyState(0x12) >= 0 ? (CornerRect().Contains(cur) ? 1 : HotSide(cur)) : 0;
             bool hot = hm != 0;
             if (hm != _rszHotMode) { _rszHotMode = hm; _rszHot = hot; CornerHint(hm); ClickThrough(!hot); if (_shape != null) Round(); }
             if (!hot) return false;
@@ -332,9 +335,13 @@ namespace Yagobi
 
         // v5.18.5c: the 비서 caption is fully solid (at 0.95 the game showed through the bubbles and the name tag).
         private readonly bool _ckWin;
+        // ov-stage-v1 (jacob 12-22 "다 따로보고싶은데"): the stage window lies over FM's whole picture and is cut down to the boxes its page
+        // names (ov:shape), so several pieces (정보판 · 비서 · 득점 카드) share ONE web window, each in its own spot. It is never moved or
+        // resized as a window; with no box named nothing of it shows. Its hot spots (the pieces, while Alt is held) take the mouse.
+        private readonly bool _stWin;
         private int _raise;
         private double _panelOpacity = 0.86;
-        private string Kind => _ckWin ? "ck" : "chat";
+        private string Kind => _stWin ? "stage" : _ckWin ? "ck" : "chat";
         public event Action MoveAllWanted;
         private int _visEvery; private int _visSent = -1;
         private async void VisPush()
@@ -470,9 +477,9 @@ namespace Yagobi
                 var list = new System.Collections.Generic.List<Rectangle>();
                 foreach (var part in message.Substring(7).Split(';'))
                 {
-                    var hq = part.Split(':'); if (hq.Length != 4 || list.Count >= (_ckWin ? 8 : 4)) continue; var hn = new int[4]; bool okq = true;
+                    var hq = part.Split(':'); if (hq.Length != 4 || list.Count >= (_ckWin || _stWin ? 8 : 4)) continue; var hn = new int[4]; bool okq = true;
                     for (int i = 0; i < 4; i++) okq &= int.TryParse(hq[i], NumberStyles.None, CultureInfo.InvariantCulture, out hn[i]);
-                    if (okq && hn[2] > 0 && hn[3] > 0) list.Add(new Rectangle(hn[0], hn[1], Math.Min(_ckWin ? 1400 : 160, hn[2]), Math.Min(_ckWin ? 900 : 60, hn[3])));   // pp-ov-v1: the player panel's header row and its 항목 list are wide
+                    if (okq && hn[2] > 0 && hn[3] > 0) list.Add(new Rectangle(hn[0], hn[1], Math.Min(_ckWin || _stWin ? 1400 : 160, hn[2]), Math.Min(_ckWin || _stWin ? 900 : 60, hn[3])));   // pp-ov-v1: the player panel's header row and its 항목 list are wide
                 }
                 _hots = list.ToArray();
                 return;
@@ -520,7 +527,7 @@ namespace Yagobi
             }
             if (message.StartsWith("ov:op:", StringComparison.Ordinal)) { if (int.TryParse(message.Substring(6), NumberStyles.None, CultureInfo.InvariantCulture, out int op)) { _panelOpacity = Math.Max(0, Math.Min(100, op)) / 100.0; ApplyOpacity(); } return; }   // pnote-v1
             // pp-ov-v1: a press on the panel's title strip (a hot spot) starts the same drag as Alt + drag; the release saves the place.
-            if (message == "ov:grab") { if (_addon == null && !_moving && !_rsz && !_rszHot && !(!_ckWin && InEdge(Cursor.Position)) && GetAsyncKeyState(0x01) < 0) { var gc = Cursor.Position; _drag = true; _dragOffset = new Point(gc.X - Left, gc.Y - Top); } return; }
+            if (message == "ov:grab") { if (_addon == null && !_stWin && !_moving && !_rsz && !_rszHot && !(!_ckWin && InEdge(Cursor.Position)) && GetAsyncKeyState(0x01) < 0) { var gc = Cursor.Position; _drag = true; _dragOffset = new Point(gc.X - Left, gc.Y - Top); } return; }
             if (message.StartsWith("ov:zoom:", StringComparison.Ordinal)) { if (int.TryParse(message.Substring(8), NumberStyles.None, CultureInfo.InvariantCulture, out int zm) && zm >= 60 && zm <= 200 && !_rsz) { if (_addon == null) ApplyZoom(zm / 100.0); else { _addonOldZoom = zm / 100.0; PushAddonView(); } } return; }   // ov-rsz-v1
             if (message == "ov:moveall") { if (_ckWin /* ov-ck-v2: ✥ 끌어서 옮기기 in the 👁 list */) try { MoveAllWanted?.Invoke(); } catch (Exception) { } return; }
             if (message.StartsWith("ov:glass:", StringComparison.Ordinal)) { if (int.TryParse(message.Substring(9), NumberStyles.None, CultureInfo.InvariantCulture, out int gl)) SetGlass(gl); return; }   // glass-v1
@@ -550,6 +557,7 @@ namespace Yagobi
             float scale = Sc;   // ov-rsz-v1: × the user's zoom
             _size = new Size((int)(Math.Max(120, Math.Min(900, w)) * scale), (int)(Math.Max(24, Math.Min((int)(HCap() / _zoom), h)   /* lines-plus3b-v1: 560 → 760 (three more chat lines + the info board in one window) */) * scale));
             if (_addon != null) _size = AddonSize(GameArea(), _addonScale, _zoom);
+            if (_stWin) _size = GameArea().Size;   // ov-stage-v1: always FM's whole picture
             bool first = !_shown;
             if (first || Size != _size) UiOp.Note(Kind + (first ? " show " : " size ") + _size.Width + "x" + _size.Height + (Size != _size ? " (was " + Width + "x" + Height + ")" : ""));
             _shown = true; _hideHeld = false;
@@ -627,6 +635,7 @@ namespace Yagobi
             {
                 int r = (int)(12 * DeviceDpi / 96f) * 2;
                 if (_shape != null && !_moving && !_rszHot && !_rsz && ShapePath(out var shaped)) { using (shaped) { var o = Region; Region = new Region(shaped); if (o != null) o.Dispose(); } GlassRegion(); return; }
+                if (_stWin) { var none = Region; Region = new Region(Rectangle.Empty); if (none != null) none.Dispose(); return; }   // ov-stage-v1: no box named = nothing shows (never one dark sheet over FM)
                 using (var path = new GraphicsPath())
                 {
                     path.AddArc(0, 0, r, r, 180, 90); path.AddArc(Width - r, 0, r, r, 270, 90);
@@ -767,7 +776,7 @@ namespace Yagobi
 
         public void SetPlace(string place)
         {
-            if (_moving) return;
+            if (_moving || _stWin) return;
             place = place ?? "tr";
             if (place != PlaceNow) _reR = _reB = 0;   // ov-edge4-v1: the page echoing the place just saved keeps the fixed side
             if (place.StartsWith("pinb:", StringComparison.Ordinal) || place.StartsWith("pint:", StringComparison.Ordinal))
@@ -802,7 +811,7 @@ namespace Yagobi
         private void Place()
         {
             var area = GameArea();
-            var next = _addon == null ? LegacyBounds(area, _size, Sc) : AddonBounds(area);
+            var next = _stWin ? area : _addon == null ? LegacyBounds(area, _size, Sc) : AddonBounds(area);
             if (Bounds != next) { Bounds = next; Round(); }
         }
 
