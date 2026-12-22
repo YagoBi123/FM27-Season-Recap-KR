@@ -161,6 +161,9 @@
       if (ht && !(drag && drag.k === k) && y < 0.058 * H) y = 0.058 * H;
       x = Math.max(0, Math.min(Math.max(0, W - w), x)); y = Math.max(0, Math.min(Math.max(0, H - h), y));
       el.style.left = Math.round(x) + 'px'; el.style.top = Math.round(y) + 'px';
+      // st-inside-v1 (jacob PC 12-22: the board's top line was cut by the top of the screen): whatever made the piece's real box
+      // start above or left of the window, it is pushed back in
+      try { const rr = el.getBoundingClientRect(); if (rr.height > 0 && rr.top < 0) el.style.top = Math.round(y - rr.top) + 'px'; if (rr.width > 0 && rr.left < 0) el.style.left = Math.round(x - rr.left) + 'px'; } catch (e) { }
     });
   }
 
