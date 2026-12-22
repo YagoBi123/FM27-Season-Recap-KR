@@ -2880,6 +2880,42 @@ var LS = 'yagobi.outlets';
           city+'<path fill="#7f213e" d="M206 111V47h11v65h28V68h15v48L700 90v140H0V127z"/>'+tower(111,57,1,-7)+tower(605,73,.79,6)+
           '<path fill="#2c1d2b" d="M0 64l280 80 18-16 83 22 32-15 48 18 239-32v109H0z"/><path stroke="#e38c49" stroke-width="3" d="M0 69l238 73M0 92l226 60M6 116l205 45M0 150l192 14M40 184l620-46M140 189l560-42M204 197l496-39M290 204l410-33M437 207l263-23M530 211l170-15"/></svg>';
       }
+      // col-house-v1: the 편집부 칼럼 takes its drawing from its subject (five small still drawings beside the old sunset stand; no script, no animation)
+      const ART_CAP={stand:'해 질 무렵의 관중석',clock:'전광판의 시계',net:'흔들린 그물',note:'기록원의 수첩',road:'원정 가는 길',glove:'골키퍼의 장갑'};
+      function drawArt2(kind){
+        const sky='<path d="M0 0h700v230H0z" fill="#f5d69b"/>';
+        if(kind==='clock') return '<svg viewBox="0 0 700 230" aria-hidden="true">'+sky+'<circle cx="560" cy="70" r="46" fill="#eda443"/>'+
+          '<path fill="#2c1d2b" d="M120 40h360v130H120z"/><path fill="#7f213e" d="M132 52h336v106H132z"/><path fill="#2c1d2b" d="M286 170h28v60h-28z"/>'+
+          '<circle cx="300" cy="105" r="42" fill="#ffecbf"/><path d="M300 105V72M300 105l24 14" stroke="#2c1d2b" stroke-width="6" stroke-linecap="round" fill="none"/>'+
+          Array.from({length:12},(_,i)=>'<circle cx="'+(300+35*Math.sin(i*Math.PI/6)).toFixed(1)+'" cy="'+(105-35*Math.cos(i*Math.PI/6)).toFixed(1)+'" r="2.4" fill="#711d37"/>').join('')+
+          '<path fill="#ffecbf" d="M160 82h62v46h-62zM378 82h62v46h-62z"/><path stroke="#e38c49" stroke-width="3" d="M0 200h700M0 214h700"/></svg>';
+        if(kind==='net') { let n=''; for(let i=0;i<=14;i++) n+='<path d="M'+(150+i*28)+' 50v140"/>'; for(let j=0;j<=5;j++) n+='<path d="M150 '+(50+j*28)+'h392"/>';
+          return '<svg viewBox="0 0 700 230" aria-hidden="true">'+sky+'<circle cx="110" cy="64" r="40" fill="#eda443"/><path d="M0 190h700v40H0z" fill="#7f213e"/>'+
+          '<g stroke="#b9513b" stroke-width="1.6" fill="none">'+n+'</g><path d="M142 196V42h408v154" fill="none" stroke="#2c1d2b" stroke-width="12" stroke-linejoin="round"/>'+
+          '<path d="M410 92q42 18 30 62" fill="none" stroke="#711d37" stroke-width="3" stroke-dasharray="7 7"/><circle cx="436" cy="160" r="21" fill="#ffecbf" stroke="#2c1d2b" stroke-width="4"/><path d="M436 148l11 8-4 13h-14l-4-13z" fill="#2c1d2b"/></svg>'; }
+        if(kind==='note') { let l=''; for(let j=0;j<7;j++) l+='<path d="M196 '+(62+j*20)+'h'+(250-(j*37)%90)+'"/>';
+          return '<svg viewBox="0 0 700 230" aria-hidden="true">'+sky+'<path d="M0 176h700v54H0z" fill="#b9513b"/><path fill="#2c1d2b" d="M150 26h370v186H150z"/><path fill="#ffecbf" d="M164 36h342v166H164z"/>'+
+          '<g stroke="#7f213e" stroke-width="4" stroke-linecap="round">'+l+'</g><g fill="#2c1d2b">'+Array.from({length:8},(_,i)=>'<circle cx="178" cy="'+(52+i*19)+'" r="4"/>').join('')+'</g>'+
+          '<path d="M560 40l26 12-70 150-30 16 4-34z" fill="#eda443" stroke="#2c1d2b" stroke-width="4" stroke-linejoin="round"/><path d="M486 218l4-34 26 18z" fill="#2c1d2b"/></svg>'; }
+        if(kind==='road') { let h=''; for(let j=0;j<12;j++){const x=j*62, t=96+(j*29)%34; h+='<path d="M'+x+' '+t+'l22-14 22 14v60h-44z" fill="#b9513b"/>';}
+          return '<svg viewBox="0 0 700 230" aria-hidden="true">'+sky+'<circle cx="350" cy="92" r="62" fill="#eda443"/>'+h+'<path d="M0 150h700v80H0z" fill="#2c1d2b"/>'+
+          '<path d="M300 150h100l180 80H120z" fill="#7f213e"/><path d="M350 156v14m0 14v18m0 14v14" stroke="#ffecbf" stroke-width="5"/>'+
+          '<path fill="#ffecbf" d="M84 164h150v44H84z"/><path fill="#2c1d2b" d="M96 172h24v16H96zM126 172h24v16h-24zM156 172h24v16h-24zM186 172h36v16h-36z"/><circle cx="118" cy="210" r="11" fill="#eda443" stroke="#2c1d2b" stroke-width="4"/><circle cx="202" cy="210" r="11" fill="#eda443" stroke="#2c1d2b" stroke-width="4"/></svg>'; }
+        if(kind==='glove') { const gl=(x,r)=>'<g transform="translate('+x+' 128) rotate('+r+')"><path d="M-44 60V-8q0-14 12-14t12 14v-34q0-14 12-14t12 14v-8q0-14 12-14t12 14v14q0-13 11-13t11 13V60q0 22-22 22h-50q-22 0-22-22z" fill="#ffecbf" stroke="#2c1d2b" stroke-width="5" stroke-linejoin="round"/><path d="M-44 44h82" stroke="#b9513b" stroke-width="9"/><path d="M-60 -6q0-13 11-13t11 13v40h-22z" fill="#ffecbf" stroke="#2c1d2b" stroke-width="5" stroke-linejoin="round"/></g>';
+          return '<svg viewBox="0 0 700 230" aria-hidden="true">'+sky+'<circle cx="350" cy="40" r="52" fill="#eda443"/><path d="M0 196h700v34H0z" fill="#7f213e"/>'+
+          '<path d="M40 230V30h620v200" fill="none" stroke="#2c1d2b" stroke-width="12"/>'+gl(240,-12)+gl(470,12)+'</svg>'; }
+        return drawArt();
+      }
+      function houseCol(g,pts){
+        try {
+          const E=OC(); if(!E||!E.house||!g) return null;
+          const D=Y.data(); if(!D) return null;
+          const i=(D.recent||[]).findIndex(x=>x&&x.opp===g.opp&&+x.gf===+g.gf&&+x.ga===+g.ga); if(i<0) return null;
+          const f2=facts(D,i); if(!f2) return null;
+          try{columnOf(f2);}catch(_){}
+          const h=E.house(colCtx(f2),colMem(D),{points:!!pts}); colSave(); return h||null;
+        } catch(_) { return null; }
+      }
       const pair=(l,r)=>'<div class="p3d-stat"><span>'+e(l)+'</span><b>'+e(r)+'</b></div>';
       function side(r,st) {
         const {n,p,seq,wdl}=r, [w,dr]=wdl, tail=seq.slice(-3);
@@ -2902,7 +2938,13 @@ var LS = 'yagobi.outlets';
         if(!f.current) return '';
         const r=record(d,g,f), st=d.status||{};
         let title='', body='', why='';
-        if(r) {
+        // col-house-v1 (jacob 12-22 '이 칼럼 너무 맨날 똑같아'): the 편집부 칼럼 is written about one thing that happened in THIS match (mod-olcol house()),
+        //   a subject not used in the last ten issues; the four 승점 pieces stay as one subject among them ('points').
+        const hz=houseCol(g,!!(r&&r.seq.length===6)), own=!!(hz&&!hz.points&&hz.paras&&hz.paras.length);
+        if(own) {
+          title=hz.title; body=hz.paras.map(t=>say(t)).join('');
+          if(!inPaper) why=r?side(r,st):pair(d.club+' · '+g.opp,g.gf+' – '+g.ga);
+        } else if(r) {
           const {n,p,seq,wdl}=r, all=points(seq), full=column(d,r,phase);
           if(full) {
             const old=prev.map(x=>x.v3?.daily).find(x=>Array.isArray(x) && x[0]===n-6 && x[1]===p-all && x[3]===d.division && /^[WDL]{6}$/.test(x[2]));
@@ -2932,9 +2974,9 @@ var LS = 'yagobi.outlets';
         } else return '';
         return '<article class="p3d"><header class="p3d-mast"><span>'+e(d.club)+'</span><b>승부의 이면</b><span>'+
           e([d.season,g?day(g):d.gameDate].filter(Boolean).join('　·　'))+'</span></header>'+
-          '<div class="p3d-body"><div><span class="p3d-label">'+e([r?d.division:g.comp,r&&r.seq.length===6?'편집부 칼럼':'편집부 단신','가상 기고'].filter(Boolean).join('　/　'))+
+          '<div class="p3d-body"><div><span class="p3d-label">'+e([r?d.division:g&&g.comp,own||r&&r.seq.length===6?'편집부 칼럼':'편집부 단신','가상 기고'].filter(Boolean).join('　/　'))+
           '</span><h2>'+e(title)+'</h2><div class="p3d-column">'+body+'</div></div><aside>'+why+
-          '<figure>'+drawArt()+'<figcaption>해 질 무렵의 관중석　·　편집부 삽화</figcaption></figure></aside></div></article>';
+          '<figure>'+drawArt2(own?hz.art:'stand')+'<figcaption>'+e(ART_CAP[own&&ART_CAP[hz.art]?hz.art:'stand'])+'　·　편집부 삽화</figcaption></figure></aside></div></article>';
       };
       styles.push(`
   .s2 .p3d{background:#f6f0de;color:#241f1e;padding:0 clamp(15px,2.2cqw,33px);font-size:clamp(16px,1.4cqw,18px);margin:auto;max-width:1280px;border-radius:3px;overflow-wrap:anywhere}

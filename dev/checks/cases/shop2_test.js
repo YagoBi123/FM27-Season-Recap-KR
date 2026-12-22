@@ -482,6 +482,7 @@ async function ovt(b){
     if(out)await p.screenshot({path:path.join(out,'ovt-shelf-'+w+'.png')});
     for(const id of w===1920?concepts:['najeon']){
       await open(p,'ovset:'+id);await p.waitForTimeout(150);
+      assert(!(await p.locator('#ys2').innerText()).includes('FM 안 모양에서만'),id+' is dressed on the web windows too');
       assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll('#ys2 .ys2-main,#ys2 .ys2-actions button')].filter(n=>n.scrollWidth>n.clientWidth+2).length),0,id+' '+w);
       if(out)await p.screenshot({path:path.join(out,'ovt-'+id+'-'+w+'.png')});
     }

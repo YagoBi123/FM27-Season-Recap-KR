@@ -6,6 +6,8 @@
   const X=S.__x, Z=S.__x3, B=X.bridge;
 
   const feature={}, slots=['ovfjc','ovpp','ovtop','ovgoal','cap','ovother'];
+  // fm-only-v1: old 중계 items that the new web windows don't wear (jacob 12-22: keep, mark as FM-inside only)
+  function fmOnly(cat,id){ if(id==='base' || /^(manga|arcade|depart|najeon|jersey)$/.test(id)) return false; if(cat==='ovtop') return true; if(/^(bcast|sprint|folio|orbit)$/.test(id)) return /^(ovset|cap|ovfjc|ovgoal|ovpp|ovother)$/.test(cat); return cat==='ovgoal' && /^(net|flood|mosaic|smoke)$/.test(id); }
   const families=['manga','arcade','depart','najeon','jersey','bcast','sprint','folio','orbit'];
   const split=key=>[key.split('.')[0],key.slice(key.indexOf('.')+1)];
   const esc=value=>String(value==null?'':value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -675,6 +677,7 @@
     const i={key,cat,id,group,kind,area:areaNames[group],name,oldName,slot,six,own,wear,wish,price:q.due,list:q.list,due:q.due,credit:q.credit,need,
       target:use||cat==='big',included:slot>=0&&own&&!held&&!base,
       req:row&&!order&&row[4]||'',desc:use&&Z.USE[id]?Z.USE[id][3]:g&&g.note||'',info:'',blocked:q.blocked||'',location:kind,motion:'정지'};
+    if(fmOnly(cat,id)){i.fmOnly=true;i.location='FM 안 모양';i.desc='FM 안 모양에서만 보여요.'+(i.desc?' '+i.desc:'');}
     if(order){i.creditLabel='미보유 구성품 20% 할인';i.info=q.all.map(k=>X.item(...split(k))?.[1]||k).join(' · ');}
     if(i.target&&!own)i.blocked=i.blocked||(extras()?extras().reserve(i):'준비 중');
     if(use&&(data().archive||!s.ret4))i.blocked='읽기 전용이에요';

@@ -47,6 +47,7 @@
     extra:  ['#f4efe2', 'linear-gradient(#17140f,#0f0d0a)', '', 'box-shadow:inset 0 0 0 2px #f4efe2,inset 0 0 0 5px #17140f,inset 0 0 0 6px #f4efe2', 'border-bottom:4px double #f4efe2'],
     margin: ['#b08d57', 'linear-gradient(#1a1d24,#14161c)', '', 'padding:10px;box-shadow:inset 0 0 0 9px #efe7d6,inset 0 0 0 10px #b08d57', '']
   };
+  function onCol(h) { var m = /^#([0-9a-f]{6})$/i.exec(h || ''); if (!m) return '#ffffff'; var n = parseInt(m[1], 16), L = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; return L > 0.6 ? '#1a1205' : '#ffffff'; }   // letter colour that reads on a plain colour
   function grad(x) { return /gradient\(/.test(x) ? x : 'linear-gradient(' + x + ',' + x + ')'; }   // a plain colour is not allowed in a lower background layer
   var css = '@keyframes stwHolo{to{background-position:100% 0}}@keyframes stwShut{from{transform:translateY(0)}to{transform:translateY(-101%)}}@keyframes stwBand{from{background-position:0 0}to{background-position:64px 0}}';
   Object.keys(CAP).forEach(function (id) {
@@ -55,7 +56,10 @@
       + q + '.cs,' + q + '.t{color:' + c[1] + '}' + (c[6] ? q + '.t{' + c[6] + '}' : '')
       + q + '.k,' + q + '.k>span{background:none;-webkit-text-fill-color:' + c[3] + ';color:' + c[3] + '}'
       + q + '.t b,' + q + '.t em,' + q + '.ok{color:' + c[4] + '}'
-      + q + '.co-av{border-color:' + c[3] + '!important}'
+      // st-wear-v2 (shop audit 12-22 night): the 비서 line got a slanted picture block, a time line and a % ring in the data-lab purple and pink;
+      //   a worn look carries them too (its strong colour), so a yellow card no longer sits beside a purple block
+      + q + '.co-av{background-color:' + c[4] + ';color:' + onCol(c[4]) + '}' + q + '.tl i{background:' + c[4] + '}'
+      + q + '.rg{background:conic-gradient(' + c[4] + ' calc(var(--v)*1%),' + (onCol(c[1]) === '#ffffff' ? 'rgba(0,0,0,.16)' : 'rgba(255,255,255,.18)') + ' 0)}' + q + '.rg i{background:' + c[1] + ';color:' + onCol(c[1]) + '}'
       + q + '.pd i{background:' + c[1] + ';opacity:.3}' + q + '.pd i.on{background:' + c[4] + ';opacity:1}';
   });
   Object.keys(FJC).forEach(function (id) {
