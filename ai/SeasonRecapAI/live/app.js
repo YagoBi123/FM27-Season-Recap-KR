@@ -24611,8 +24611,8 @@
   // mc-grid-v1 (jacob 12-10 시안 '매치센터 3+3', 6.0.1): one picker at the room's top right (mod-rooms tab row) = 기본 · 큰 피치 · 3+3.
   //   3+3 = board on top (경기 흐름 | 점수 | 누적 xG 그래프) and three equal columns under it (순위 | 경기 기록 · 타임라인 | 교체 체크 · 피치 + 오늘 잘한 선수 · 지금 평점).
   //   Same pieces as 기본, only placed differently; nothing new runs per tick.
-  function mcLay() { try { var v = localStorage.getItem('yagobi.v6.mclay'); return v === 'grid' && window.innerWidth >= 1900 ? v : ''; } catch (e) { return ''; } }   /* mc-lay-w-v1 (Fable final FIX-6: at 1600 the 지금 평점 chips sat on the 컨디션 %): 큰 피치 · 3+3 only from 1750 px, else 기본; mc-lay-w-v2 (Fable re-check: 1760 still overlapped) → 1900 */
-  function mcLayPick() { try { var v = localStorage.getItem('yagobi.v6.mclay'); return v === 'grid' ? v : ''; } catch (e) { return ''; } }
+  function mcLay() { try { var v = localStorage.getItem('yagobi.v6.mclay'); return v === 'grid' && window.innerWidth >= 1900 ? v : (v == null || v === 'cast') && window.innerWidth >= 1280 ? 'cast' : ''; } catch (e) { return ''; } }   /* cast-desk-v1 (jacob 12-22 '이게좋은데'): 중계석 from 1280 px, and the layout of anyone who never picked one (a saved '' = 기본 stays 기본) */   /* mc-lay-w-v1 (Fable final FIX-6: at 1600 the 지금 평점 chips sat on the 컨디션 %): 큰 피치 · 3+3 only from 1750 px, else 기본; mc-lay-w-v2 (Fable re-check: 1760 still overlapped) → 1900 */
+  function mcLayPick() { try { var v = localStorage.getItem('yagobi.v6.mclay'); return v === 'grid' ? v : v == null || v === 'cast' ? 'cast' : ''; } catch (e) { return ''; } }
   // ov-ck-v1: 매치센터 › 👁 FM 위 오버레이 (button drawn by mod-rooms) opens the checklist (mod-ovck.js, loaded on the first press)
   if (!isOverlay) document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-ovck]'); if (!b) return; loadMod('ovck', function () { try { YG.mods.ovck.toggleMc(b); } catch (er) { } }); });
   document.addEventListener('change', function (e) { var b = e.target.closest && e.target.closest('select[data-mclay]'); if (!b) return; try { localStorage.setItem('yagobi.v6.mclay', b.value || ''); } catch (er) { } try { if (state.data && state.view === 'game') renderGame(state.data); } catch (er) { } });
@@ -25067,6 +25067,35 @@
   // a direct child of .mtc-sb).
   function matchCentreCard(d, full, blocks) { var h = matchCentreCard0(d, full, blocks); return typeof h === 'string' && h.indexOf(' sbx-cofull') > 0 && h.indexOf('<div class="sbx-hl htl') > 0 ? h.replace(' sbx-cofull', ' sbx-cofull has-htl') : h; }
   function efMatch(d) { return [d.career, d.club, mcId(d.liveMatch.match)].join('|'); }
+  // cast-desk-v1 (jacob 12-22 14:46 KST 시안 'A 중계석'): 배치 '중계석' — the same match data placed as one broadcast page (mod-cast.js,
+  //   loaded the first time the layout is picked). Only the pieces this layout shows are built; the board, the 비서 strip, the half-time
+  //   sheet and the 순위표 · 다른 경기 · 비서 · 채팅 tabs are the desk's own. '' = not ready (the default desk is drawn this once).
+  function mcCastDesk(d, m, mineHome, L, st, efHead, top, hts, block) {
+    var C = window.YG.mods && window.YG.mods.cast;
+    if (!C) { loadMod('cast', function () { try { if (state.view === 'game' && state.data) renderGame(state.data); } catch (e) { } }); return ''; }
+    if (!window.YG.castRedraw) window.YG.castRedraw = function () { try { if (state.view === 'game' && state.data) renderGame(state.data); } catch (e) { } };
+    var T = function (f) { try { return f() || ''; } catch (e) { return ''; } };
+    var P = { d: d, m: m, mh: mineHome, L: L, st: st || m, efHead: efHead || '', min: mcMinute(m) || 0 };
+    flCss();
+    P.shape = T(function () { return mcShapeHtml(d, m, mineHome, false); });
+    P.flow = T(function () { return mlbFlowBody(d, m, L.pts, mineHome, L.ev, true); });
+    P.xg = T(function () { return mcXgChart(m, L.pts, mineHome, L.ev); });
+    P.tl = T(function () { return mcTimeline(m, L.ev, mineHome); });
+    P.watch = T(function () { return mcWatch(m, mineHome, 'col'); });
+    var dRf = T(function () { return gmRaceHtml(d, true); }), dS = T(function () { return gmScoresHtml(d); }), lgT = false; try { lgT = !!mcLeagueMatch(d, m); } catch (e) { }
+    var lcA = { table: !!dRf || lgT, other: !!dS, co: true, chat: true }, lcP = lcolPick(); if (lcP && !lcA[lcP]) lcP = '';
+    var lcol = lcP || (lcA.table ? 'table' : dS ? 'other' : 'co');
+    var R = '<div class="dk-ltab" role="tablist">' + [['table', '순위표'], ['other', '다른 경기'], ['co', '비서'], ['chat', '채팅']].filter(function (t) { return lcA[t[0]]; }).map(function (t) { if (t[0] === 'co' && lcol === 'co') state.coNew = 0; return '<button type="button" data-lcol2="' + t[0] + '" class="' + (lcol === t[0] ? 'on' : '') + '">' + t[1] + (t[0] === 'co' && state.coNew ? '<i class="dk-new">' + Math.min(state.coNew, 9) + '</i>' : '') + '</button>'; }).join('') + '</div>';
+    if (lcol === 'table') R += block('table', 'dk-card mtc-col dk-tbl', (dRf || '<div class="dk-co0">순위표를 기다리는 중이에요 · FM이 이 경기의 순위를 아직 보내지 않았어요. 오면 바로 여기 떠요</div>'));
+    else if (lcol === 'other') R += '<div class="dk-card mtc-col dk-oth">' + dS + '</div>' + (dRf ? block('table', 'dk-card mtc-col dk-tbl', dRf) : '');
+    else if (lcol === 'co') R += '<div class="dk-card mtc-col dk-tbl dk-colog">' + T(function () { return coLogHtml(m); }) + '</div>';
+    else R += modPiece('fanchat', 'panel', [d]);
+    P.right = R; P.table = lcol === 'table';
+    var h = C.desk(P); if (!h || !h.body) return '';
+    return '<div class="card mtc-live full sbx-cofull mtc-dk cst">' + mcScore(m, true, top, L.ev)
+      + (hts ? hts + '<details class="mtc-htfold" data-htfold="' + esc(mcId(m)) + '"' + (state.htFold === mcId(m) ? ' open' : '') + '><summary>경기 화면 전체 ▸ 흐름 · 경기 기록 · 평점 · 교체 체크</summary>' : '')
+      + '<div class="dk-src" hidden><div class="dk-srcl">' + (h.l || '') + '</div><div class="dk-srcr">' + (h.r || '') + '</div></div>' + h.body + (hts ? '</details>' : '') + '</div>';
+  }
   function matchCentreCard0(d, full, blocks) {
     // Isolate large, independently changing fragments from the match clock.
     function block(key, cls, body) {
@@ -25109,6 +25138,7 @@
     var pMomUp = false;
     // Live desk. The board takes the two flank inserts from dk-src.
     if (full && !isMini && mcDeskOn(m)) {
+      if (mcLay() === 'cast' && !mcIsFT(m)) { var cstH = ''; try { cstH = mcCastDesk(d, m, mineHome, L, efStats, efHead, cupAggLine(state.data, m, true) + (coB && !hts && state.coHideTxt !== coTxt && !coFm ? '<div class="sbx-co' + (coOld ? ' old' : '') + '"><button type="button" class="sbx-cox" data-cox="1" title="닫기 · 다음 말이 나오면 다시 보여요">✕</button>' + coB + '</div>' : ''), hts, block); } catch (e) { modDiag('cast', e); cstH = ''; } if (cstH) return cstH; }
       var dk = function (h) { return h ? '<div class="dk-card mtc-col' + (/^<div class="zt-w/.test(h) ? ' zt-card' : '') + '">' + h + '</div>' : ''; }, dkM = function (h, id) { return dk(h).replace('<div class="dk-card', '<div data-dkmv="' + id + '" class="dk-card'); },   /* dk-bal-v1: a card the desk may move to the shortest column */ dX = '', dZ = '', dC = '', dG = '', dR = '', dM = '', dW = '', dS = '';
       try { dX = mcXgChart(m, L.pts, mineHome, L.ev); } catch (e) { } try { flCss(); dZ = mcZone(m, L.pts, mineHome, !mcIsFT(m)); } catch (e) { } try { dC = mcBigCh(m, L.pts, mineHome); } catch (e) { }
       try { dG = mcIsFT(m) ? mcFtCard(d, m, mineHome, L.ev) : ''; } catch (e) { } if (!dG) try { dG = mcMomentum(m, L.pts, mineHome); } catch (e) { }
