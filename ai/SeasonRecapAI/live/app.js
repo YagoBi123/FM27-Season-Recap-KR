@@ -5038,8 +5038,14 @@
   function offSave(force) {
     var d = state.data; if (!d || !d.club || isOverlay || isMini || !(window.chrome && window.chrome.webview) || state.offline) return;
     var key = (String(d.club) + ' ' + String(d.career || '').replace(/[^0-9A-Za-z]/g, '').slice(-12)).trim();
+    // off-thin-v1 (jacob 12-22: the copy written a minute after the FM start, in a match, was 95 KB for 152 KB: no player stats, no
+    //   round fixtures, the last match still the one before): the first read of a session has no stats yet. A copy without them never
+    //   replaces one that had them; it is written only when this career has no full copy yet.
+    var fullK = 'yagobi.off.full.' + key, thin = d.stats == null;
+    try { if (thin && localStorage.getItem(fullK)) { if (OFF.thinSaid !== key) { OFF.thinSaid = key; diagNote('FM 없이 보기용 기록: 선수 기록이 아직 없어 이전 것을 그대로 둬요'); } if (!force) OFF.at = Date.now() - 540000; return; } } catch (e) { }
     var json = JSON.stringify(d, function (k, v) { return k && k.charAt(0) === '_' ? undefined : v; });
     var meta = JSON.stringify(offMeta(d));
+    try { if (!thin) localStorage.setItem(fullK, String(d.gameDate || '1')); } catch (e) { }
     hostMessage('off:live:' + key + '\n' + meta + '\n' + json);
     OFF.at = Date.now(); OFF.day = String(d.gameDate || '');
   }

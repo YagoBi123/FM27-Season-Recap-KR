@@ -249,7 +249,10 @@ namespace SeasonReview
                 if (DateTime.UtcNow - _clientSeen > TimeSpan.FromSeconds(90) || _json == null) return false;
                 if (gameDate is DateTime changed && _gameDate is DateTime oldDay && changed.Date != oldDay.Date &&
                     DateTime.UtcNow - _refreshStarted >= TimeSpan.FromSeconds(1)) return true;
-                if (DateTime.UtcNow - _refreshStarted < TimeSpan.FromSeconds(20)) return false;
+                // stats-first-v1 (jacob 12-22 레이턴–웨스트햄: no scorer race boards in the first match, 6 min after the FM start): the first
+                // stats read of a session waited 20 s after the full read and then its turn; he was in the match 34 s after the load and
+                // nothing is read there. With no stats yet it may start 5 s after the full read.
+                if (DateTime.UtcNow - _refreshStarted < TimeSpan.FromSeconds(_statsJson == null ? 5 : 20)) return false;
                 if (DateTime.UtcNow - _statsStarted < TimeSpan.FromSeconds(60)) return false;
                 if (_statsRequested || _statsJson == null || LeagueForm.WantsFixtures) return true;
                 if (LiveStats.RetryNextDay && gameDate is DateTime rd && _statsDate is DateTime sd && rd.Date > sd.Date) return true;   // stat-keep-v1c
