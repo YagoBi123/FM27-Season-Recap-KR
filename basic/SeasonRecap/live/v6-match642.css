@@ -404,7 +404,7 @@ body.v6 .match642 .md-chip.md-top{--c:#5fe08a}
 body.v6 .match642 .md-chip.md-good{--c:var(--md-mint)}
 body.v6 .match642 .md-chip.md-mid{--c:var(--md-blue)}
 body.v6 .match642 .md-chip.md-low{--c:var(--md-red)}
-body.v6 .match642 .md-side{display:flex;flex-direction:column;gap:var(--gap);min-width:0}
+body.v6 .match642 .md-duo>.md-side{display:flex;flex-direction:column;gap:var(--gap);min-width:0}
 body.v6 .match642 .md-side>.s642{display:flex;flex-direction:column;gap:var(--gap);min-width:0;width:100%;max-width:none;align-self:stretch;margin:0}
 body.v6 .match642 .md-side>.s642:empty{display:none}
 body.v6 .match642 .md-side>.s642>:is(.s642-map,.s642-goals){width:100%;max-width:none;align-self:stretch;justify-self:stretch}
