@@ -425,6 +425,8 @@
   function capHalf(html) {
     var cells = [], h = String(html || '');
     h.replace(/<span class="ht-k"><i>([^<]{1,8})<\/i><b>([^<]{1,8})<\/b>(?:<u>:<\/u><b>([^<]{1,8})<\/b>)?<\/span>/g, function (_, k, a, b) { if (cells.length < 3) cells.push(b != null ? { k:k, a:a, b:b } : { k:k, a:a }); return ''; });
+    var plan = /<span class="ht-pl">([\s\S]*?)<\/span>\s*$/.exec(h);   // the plan is the point of the half-time line: it goes second, not last where the paging cut it
+    if (plan) h = h.replace(plan[0], '').replace(/(<span class="ht-hd">[\s\S]*?<\/span>)/, '$1' + plan[0]);
     var body = h.replace(/<span class="ht-st">[\s\S]*?<\/span>\s*<\/span>/, ' ').replace(/<i>후반 계획<\/i>/, ' 후반 계획: ').replace(/<em class="ht-ic">[\s\S]*?<\/em>/g, ' ').replace(/<br\s*\/?>/gi, ' ');
     if (cells.length) body = body.replace(/<span class="ht-k">[\s\S]*?<\/span>/g, ' ');
     return { text: pnPlain(body), cells: cells.length ? cells : null };
@@ -452,7 +454,9 @@
     if (txt && /<[a-z\/!]/i.test(txt)) {
       var hx = capHalf(txt); txt = hx.text; cells = hx.cells;
     }
+    if (txt && /&(?:amp;)?(?:#\d+|#x[0-9a-f]+|[a-z]+);/i.test(txt)) txt = pnPlain(pnPlain(txt)).replace(/&#(\d+);/g, function (_, n) { return +n === 39 ? "'" : +n === 34 ? '"' : ' '; });   // O&#39;Neill, also when escaped twice
     if (txt) txt = txt.replace(/&lt;|&gt;|<|>/g, ' ').replace(/\s+/g, ' ').trim();
+    if (txt) txt = txt.replace(/^\d{1,3}(?:\+\d+)?['′]\s*,?\s*(?=\S)/, '');   // the caption's own label already says the minute
     if (!txt || fd.id !== [m.date || '', m.home || '', m.away || ''].join('|') ||
         obsoleteGoal(ev.goal, m) || ALERT.skip.has(txt) || !Number.isSafeInteger(at) ||
         at > now || now - at >= 15000 || /승리\s*확률/.test(txt)) {
@@ -651,9 +655,9 @@
         var L = ours ? mine : opp, t = L.reduce(function (n, p) { return n + num(p.passes); }, 0), k = L.reduce(function (n, p) { return n + num(p.passesOk); }, 0);
         return t >= 30 && k <= t ? Math.round(100 * k / t) : null;
       };
-      var kp = function (L) { var p = L.slice().sort(function (x, y) { return num(y.keyPasses) - num(x.keyPasses); })[0]; return p && num(p.keyPasses) > 0 ? '키패스 ' + boardText(ln(p.name),14) + ' ' + num(p.keyPasses) : ''; };
+      var kpp = function (L) { var p = L.slice().sort(function (x, y) { return num(y.keyPasses) - num(x.keyPasses); })[0]; return p && num(p.keyPasses) > 0 ? p : null; }, kp = function (L) { var p = kpp(L); return p ? '키패스 ' + boardText(ln(p.name),14) + ' ' + num(p.keyPasses) : ''; }, kf = function (L) { var p = kpp(L); return p ? face(p) : undefined; };
       var pa = pc(true), pb = pc(false);
-      if (pa != null && pb != null) rot.push({ k:'duo', key:'pass', tag:'패스 성공률', top:top, a:pa + '%', b:pb + '%', c1:c1, c2:c2x, la:kp(mine), lb:kp(opp), p:Math.round(100 * pa / (pa + pb)) });
+      if (pa != null && pb != null) rot.push({ k:'duo', key:'pass', tag:'패스 성공률', top:top, a:pa + '%', b:pb + '%', c1:c1, c2:c2x, la:kp(mine), lb:kp(opp), ia:kf(mine), ib:kf(opp), p:Math.round(100 * pa / (pa + pb)) });
     }
     // def: only while they are shooting; the keeper's saves, then the best tacklers and interceptors
     var osot = st(false, 'ShotsOnTarget'), osh = st(false, 'TotalShots'), ush = st(true, 'TotalShots');
@@ -740,8 +744,8 @@
     // note-goal-v1 (jacob PC 12-22: the goal note was two short lines in a 600 px card): a goal note about one of our players on the
     // pitch carries his photo and today's figures; the name must match exactly one player, otherwise the note stays as it was
     try {
-      if (note && PN.item.major && /득점|골/.test(note.tag) && note.sub) {
-        var dn = S.lastData || {}, mhn = m.mineHome != null ? m.mineHome : cn(m.home) === cn(dn.club), nm = cn(note.sub);
+      if (note && PN.item.ours !== false && /득점|골/.test(note.tag) && !/실점|상대/.test(note.tag) && note.sub) {
+        var dn = S.lastData || {}, mhn = m.mineHome != null ? m.mineHome : cn(m.home) === cn(dn.club), nm = cn(String(note.sub).split('·')[0]);
         var hit = ((mhn ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name && (cn(p.name) === nm || ln(p.name) === nm); });
         if (hit.length === 1 && (+hit[0].goals || 0) > 0) {
           var hp = hit[0], st = [{ v:(mhn ? m.hs : m.as) + '–' + (mhn ? m.as : m.hs), k:'스코어', hi:true }, { v:String(+hp.goals || 0), k:'오늘 골' }];
@@ -768,7 +772,28 @@
         }
       }
     } catch (_) {}
-    var body = JSON.stringify({ cards:cards, tm:deck.tm, lead:deck.lead || '', note:note, min:minuteLabel(m) });
+    // polish-v3: the stage draws names and photos the deck does not carry: both club names, and on a player-state card each player's
+    // photo and (for a single player) the figures FM shows for him now. A name must match exactly one player on our side.
+    var tmx = deck.tm;
+    try {
+      var d3 = S.lastData || {}, mh3 = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d3.club), ours3 = (mh3 ? m.hMen : m.aMen) || [];
+      tmx = Object.assign({}, deck.tm, { nu:boardText(mh3 ? m.home : m.away, 40), nt:boardText(mh3 ? m.away : m.home, 40) });
+      var fid3 = function (p) { if (/^\d+$/.test(String(p.id))) return '/img/face/' + p.id; var q = (d3.squad || []).filter(function (x) { return x && x.name && cn(x.name) === cn(p.name); }); return q.length === 1 && /^\d+$/.test(String(q[0].id)) ? '/img/face/' + q[0].id : undefined; };
+      cards = cards.map(function (c) {
+        if (!c || c.key !== 'tired' || !c.rows || !c.rows.length) return c;
+        var rows = c.rows.map(function (r) {
+          var nm3 = cn(String(r.k || '').replace(/^벤치\s*/, '')), hit3 = ours3.filter(function (p) { return p && p.name && (cn(p.name) === nm3 || ln(p.name) === nm3); });
+          if (hit3.length !== 1) return r;
+          var p3 = hit3[0], x = [];
+          if (Number.isFinite(+p3.cond) && +p3.cond > 0 && !/%/.test(r.b || '')) x.push({ v:Math.round(p3.cond) + '%', k:'체력' });
+          if (Number.isFinite(+p3.rating) && +p3.rating > 0) x.push({ v:(+p3.rating).toFixed(1), k:'평점' });
+          if ((+p3.goals || 0) > 0) x.push({ v:String(+p3.goals), k:'골' });
+          return Object.assign({}, r, { f:fid3(p3), x:x });
+        });
+        return Object.assign({}, c, { rows:rows });
+      });
+    } catch (_) {}
+    var body = JSON.stringify({ cards:cards, tm:tmx, lead:deck.lead || '', note:note, min:minuteLabel(m) });
     if (body === boardValue && now - boardAt < 2500) return;
     try {
       localStorage.setItem(BOARD_KEY, '{"mid":' + JSON.stringify([m.date || '', m.home || '', m.away || ''].join('|')) +
@@ -1404,6 +1429,7 @@
       var play = men.filter(function (p) { return p.body && p.off == null && !p.red; }), bad = play.filter(function (p) { return low2.test(p.body); }), good = play.filter(function (p) { return !low2.test(p.body) && up2.test(p.body); });
       if (play.length >= 8 && Math.max(bad.length, good.length) >= 3) star('mood', '선수 분위기', bad.length >= good.length ? '흔들리는 선수 ' + bad.length + '명' : '자신감 있는 선수 ' + good.length + '명', boardText((bad.length >= good.length ? bad : good).slice(0,3).map(function (p) { return ln(p.name); }).join(', '),40),
         [{ v:String(good.length), k:'좋음', hi:good.length > bad.length }, { v:String(bad.length), k:'흔들림', hi:bad.length >= good.length }]);
+      if (out.length && out[out.length - 1].key === 'mood') out[out.length - 1].faces = (bad.length >= good.length ? bad : good).slice(0,3).map(face).filter(Boolean);   // polish-v3: the players' photos, not a letter
     }
     return out;
   }
