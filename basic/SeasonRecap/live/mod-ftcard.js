@@ -306,7 +306,7 @@
       var x = 56 + j * (width+gap), cx = x + width/2;
       pill(x, 481, width, 178, 16, '#ffffff19');
       pill(x+1, 482, width-2, 176, 15, '#101723');
-      var title = kind === 'star' ? '오늘의 선수' : kind === 'rank' ? '리그 순위 · ' + f.rank.basis : '경기 기록';
+      var title = kind === 'star' ? 'MOM' : kind === 'rank' ? '리그 순위 · ' + f.rank.basis : '경기 기록';
       label(title, x+26, 517, 21, gray);
       if (kind === 'star') {
         var rays = [];
