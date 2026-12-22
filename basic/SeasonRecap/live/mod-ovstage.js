@@ -3,10 +3,16 @@
 // boxes this page names (ov:shape), so only the pieces show and every other click goes to FM. Pieces: the 정보판 at the
 // top, the 비서 line alone, the 득점 카드 under FM's scoreboard. mod-chatboard.js draws them; this file places them,
 // reports their outlines, and lets the user drag each one while Alt is held (yagobi.stage.pos).
+// st-resize-v1 (jacob 12-22 17:50 KST "다들 사이즈 조절가능하게" · "가로 세로"): while Alt is held each piece also takes a pull on its
+// right edge (width), its bottom edge (height) and its corner (both). yagobi.stage.size = { piece: [W, z] }: W = the width seen on
+// screen in px, z = the scale. The piece is laid out W / z wide and scaled by z, so a taller piece has bigger words, never cut ones.
 (function (Y) {
   'use strict';
   if (!Y || !Y.mods || Y.mods.ovstage) return;
-  const POS = 'yagobi.stage.pos', ALIVE = 'yagobi.stage.at';
+  const POS = 'yagobi.stage.pos', ALIVE = 'yagobi.stage.at', SIZE = 'yagobi.stage.size';
+  // piece → [narrowest width its cards are laid out at (before the scale), widest width seen on screen]; the scale runs 0.7–1.6.
+  // The board's cards are built for 600 and their two team names meet the middle figures under 420 (board thread, 12-22).
+  const LIM = { board: [420, 960], cap: [320, 960], scorer: [300, 820] }, ZMIN = 0.7, ZMAX = 1.6, EDGE = 14;
   // piece → [x share of the width, y share of the height, anchor: c = its centre sits at x, l = its left edge]
   const DEF = { board: [0.42, 0.006, 'c'], cap: [0.5, 0.71, 'c'], scorer: [0.008, 0.068, 'l'] };
   const IDS = { board: 'stBoard', cap: 'ovCapS', scorer: 'ovScorer' };
@@ -17,6 +23,38 @@
   function spot(k) {
     const p = saved()[k], d = DEF[k];
     return Array.isArray(p) && p[0] >= 0 && p[0] <= 1 && p[1] >= 0 && p[1] <= 1 ? [+p[0], +p[1], d[2]] : d;
+  }
+
+  function sizes() { try { const v = JSON.parse(get(SIZE) || 'null'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }
+  function clampZ(z) { return Math.round(Math.max(ZMIN, Math.min(ZMAX, z)) * 100) / 100; }
+  // [seen width, scale] inside the limits: never laid out narrower than the cards can take, never wider than the page
+  function clamp(k, w, z) {
+    const top = Math.max(LIM[k][0] * ZMIN, Math.min(LIM[k][1], window.innerWidth * 0.96));
+    z = clampZ(Math.min(z, top / LIM[k][0]));
+    return [Math.round(Math.max(LIM[k][0] * z, Math.min(top, w))), z];
+  }
+  // the size in use: the one being pulled, else the saved one, else null (= the piece's own first size)
+  function dim(k) {
+    if (drag && drag.k === k && drag.sz) return drag.sz;
+    const v = sizes()[k];
+    return Array.isArray(v) && v[0] > 0 && v[1] > 0 ? clamp(k, +v[0], +v[1]) : null;
+  }
+  function dress() {
+    Object.keys(IDS).forEach(function (k) {
+      const el = document.getElementById(IDS[k]); if (!el) return;
+      const d = dim(k), key = d ? d.join('x') : '';
+      if (el.getAttribute('data-sz') === key) return;
+      el.setAttribute('data-sz', key);
+      if (!d) { el.style.width = el.style.minWidth = el.style.maxWidth = el.style.transform = ''; return; }
+      const w = Math.round(d[0] / d[1]) + 'px';
+      el.style.width = w; el.style.minWidth = w; el.style.maxWidth = w;
+      el.style.transform = d[1] === 1 ? '' : 'scale(' + d[1] + ')';
+    });
+  }
+  // which pull a press at (x, y) starts on the outline r: 'w' right edge, 'h' bottom edge, 'wh' corner, '' = move
+  function grip(r, x, y) {
+    const e = Math.min(EDGE, r.width / 4, r.height / 3), nr = x >= r.right - e, nb = y >= r.bottom - e;
+    return nr && nb ? 'wh' : nr ? 'w' : nb ? 'h' : '';
   }
 
   let dbg = '';
@@ -30,7 +68,11 @@
       'html.ovstage body>*:not(#stRoot){display:none!important}',
       'html.overlay.ovstage body>#stRoot{display:block!important}',
       '#stRoot{position:fixed;inset:0;font-family:Pretendard,"Malgun Gothic",sans-serif;user-select:none}',
-      '#stRoot .stp{position:absolute;max-width:96vw}',
+      '#stRoot .stp{position:absolute;max-width:96vw;transform-origin:0 0}',
+      // st-resize-v1: the corner mark and the two edge marks show only while Alt is held (drawn inside the outline, so FM keeps every other click)
+      '#stRoot.alt .stp::after{content:"";position:absolute;right:3px;bottom:3px;width:11px;height:11px;border-right:3px solid #f6b73c;border-bottom:3px solid #f6b73c;border-radius:0 0 4px 0;pointer-events:none}',
+      '#stRoot.alt .stp::before{content:"";position:absolute;z-index:1;right:2px;top:50%;width:3px;height:22px;margin-top:-11px;border-radius:2px;background:#f6b73c;pointer-events:none}',
+      '#stRoot .stz{position:fixed;z-index:5;padding:2px 8px;border-radius:9px;background:#f6b73c;color:#14100a;font-size:11.5px;font-weight:800;line-height:16px;pointer-events:none;white-space:nowrap}',
       '#stBoard{width:600px}#ovScorer{width:max-content;min-width:300px;max-width:min(700px,96vw)}#stRoot #ovCapS{max-width:min(640px,92vw)}',   // the scorer card sets its own width (html.ovstage … .fjg), up to 700px
       '#stRoot #ovBoard{margin:0}#ovScorer .cx{margin:0}',
       '#stRoot.alt .stp{cursor:move;outline:2px dashed #f6b73c;outline-offset:-2px}',
@@ -82,7 +124,7 @@
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
     window.addEventListener('resize', fit);
-    window.addEventListener('storage', function (e) { if (e.key === POS || e.key === 'yagobi.stage.want') fit(); });
+    window.addEventListener('storage', function (e) { if (e.key === POS || e.key === SIZE || e.key === 'yagobi.stage.want') fit(); });
     // st-wear-v1 (jacob 12-22 15:25 KST "웹 창에 다시 입히기"): coin-shop looks bought for the old web windows dress these pieces again.
     // mod-stwear.js (the 37 looks) is fetched only while one of them is worn; nothing loads for everyone else.
     let worn = null;
@@ -111,7 +153,7 @@
     const ht = /\|ht$/.test(get('yagobi.stage.want'));
     Object.keys(IDS).forEach(function (k) {
       const el = document.getElementById(IDS[k]); if (!el) return;
-      const p = drag && drag.k === k ? drag.at : spot(k), w = el.offsetWidth, h = el.offsetHeight;
+      const d = dim(k), z = d ? d[1] : 1, p = drag && drag.k === k ? drag.at : spot(k), w = el.offsetWidth * z, h = el.offsetHeight * z;
       let x = p[0] * W - (p[2] === 'c' ? w / 2 : 0), y = p[1] * H;
       // st-ht-v1 (jacob PC 12-22, half-time): FM's half-time and full-time screens put its own scoreboard and the 팀에게 말하기
       // button in the top bar, so a piece that sits up there drops to just under that bar for as long as that screen is up.
@@ -123,13 +165,14 @@
 
   function fit() {
     if (!root || !send) return;
-    place();
+    dress(); place();
     const boxes = [], hots = [];
     Object.keys(IDS).forEach(function (k) {
       const el = document.getElementById(IDS[k]), r = el && size(el, k); if (!r) return;
       const x = Math.max(0, Math.floor(r.left)), y = Math.max(0, Math.floor(r.top)), w = Math.ceil(r.width), h = Math.ceil(r.height);
-      let round = k === 'cap' ? Math.min(32, h / 2) : 14;
-      if (k === 'cap' && root.hasAttribute('data-cap')) { const cs = el.querySelector('.cs'), rr = cs ? parseFloat(getComputedStyle(cs).borderTopLeftRadius) : NaN; if (rr >= 0) round = Math.min(round, rr); }   // st-wear-v1: a worn look with squarer corners is cut to its own corners
+      const dz = dim(k), z = dz ? dz[1] : 1;
+      let round = k === 'cap' ? Math.min(32 * z, h / 2) : 14 * z;
+      if (k === 'cap' && root.hasAttribute('data-cap')) { const cs = el.querySelector('.cs'), rr = cs ? parseFloat(getComputedStyle(cs).borderTopLeftRadius) : NaN; if (rr >= 0) round = Math.min(round, rr * z); }   // st-wear-v1: a worn look with squarer corners is cut to its own corners
       boxes.push(['r', x, y, w, h, Math.round(round)].join(','));
       if (alt) hots.push([x, y, w, h].join(':'));
     });
@@ -158,13 +201,46 @@
 
   function down(e) {
     const el = alt && e.target.closest && e.target.closest('.stp'); if (!el) return;
-    const k = el.getAttribute('data-p'), r = el.getBoundingClientRect(), p = spot(k);
+    const k = el.getAttribute('data-p'), r = el.getBoundingClientRect(), p = spot(k), o = size(el, k) || r, g = grip(o, e.clientX, e.clientY);
     drag = { k: k, dx: e.clientX - r.left, dy: e.clientY - r.top, at: p };
+    if (g) {
+      // a pull starts from the size on screen now; the left edge (or the centre, for a centred piece) stays where it is
+      const d = dim(k) || [Math.round(r.width), 1];
+      drag.g = g; drag.x0 = e.clientX; drag.y0 = e.clientY; drag.w0 = d[0]; drag.z0 = d[1]; drag.h0 = Math.max(8, o.height); drag.sz = d;
+      if (p[2] !== 'c') drag.at = [Math.max(0, Math.min(1, r.left / window.innerWidth)), p[1], p[2]];
+    }
     e.preventDefault();
   }
+  function tip(el) {
+    let t = root.querySelector('.stz');
+    if (!drag || !drag.g) { if (t) t.remove(); return; }
+    if (!t) { t = document.createElement('div'); t.className = 'stz'; root.appendChild(t); }
+    const r = el.getBoundingClientRect();
+    t.textContent = '가로 ' + Math.round(r.width) + ' · 세로 ' + Math.round(r.height);
+    // inside the outline: the window shows nothing outside the boxes it was told
+    t.style.left = Math.round(r.left + 6) + 'px'; t.style.top = Math.round(r.top + 4) + 'px';
+  }
   function move(e) {
-    if (!drag) return;
-    const el = document.getElementById(IDS[drag.k]), W = window.innerWidth, H = window.innerHeight, w = el.offsetWidth;
+    if (!drag) {
+      // the pointer shape tells which pull a press would start
+      const el = alt && e.target.closest && e.target.closest('.stp');
+      if (el) { const o = size(el, el.getAttribute('data-p')), g = o ? grip(o, e.clientX, e.clientY) : ''; el.style.cursor = g === 'wh' ? 'nwse-resize' : g === 'w' ? 'ew-resize' : g === 'h' ? 'ns-resize' : ''; }
+      return;
+    }
+    const el = document.getElementById(IDS[drag.k]), W = window.innerWidth, H = window.innerHeight;
+    if (drag.g) {
+      const mx = (e.clientX - drag.x0) * (DEF[drag.k][2] === 'c' ? 2 : 1), my = e.clientY - drag.y0;
+      let w = drag.w0, z = drag.z0;
+      if (drag.g === 'w') w = drag.w0 + mx;
+      else {
+        // height (and the corner) work through the scale; the corner keeps the shape, the bottom edge keeps the width seen
+        const f = drag.g === 'h' ? (drag.h0 + my) / drag.h0 : Math.max((drag.w0 + mx) / drag.w0, (drag.h0 + my) / drag.h0);
+        z = clampZ(drag.z0 * f);
+        if (drag.g === 'wh') w = drag.w0 * z / drag.z0;
+      }
+      drag.sz = clamp(drag.k, w, z); fit(); tip(el); return;
+    }
+    const w = el.getBoundingClientRect().width;
     const left = e.clientX - drag.dx, top = e.clientY - drag.dy;
     drag.at = [Math.max(0, Math.min(1, (left + (DEF[drag.k][2] === 'c' ? w / 2 : 0)) / W)), Math.max(0, Math.min(1, top / H)), DEF[drag.k][2]];
     fit();
@@ -172,8 +248,13 @@
   function up() {
     if (!drag) return;
     const all = saved(); all[drag.k] = [+drag.at[0].toFixed(4), +drag.at[1].toFixed(4)];
-    try { localStorage.setItem(POS, JSON.stringify(all)); } catch (e) { }
-    drag = null; fit();
+    try {
+      if (drag.g) {
+        if (drag.sz[0] !== drag.w0 || drag.sz[1] !== drag.z0) { const sz = sizes(); sz[drag.k] = drag.sz; localStorage.setItem(SIZE, JSON.stringify(sz)); }
+        if (DEF[drag.k][2] !== 'c') localStorage.setItem(POS, JSON.stringify(all));
+      } else localStorage.setItem(POS, JSON.stringify(all));
+    } catch (e) { }
+    drag = null; tip(); fit();
   }
 
   function tick(d, post) {

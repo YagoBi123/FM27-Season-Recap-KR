@@ -211,6 +211,7 @@
     ops.forEach(function (op) {
       if (op.web) Object.assign(view.web, op.web);
       if (own(op, 'prev')) view.prev = op.prev;
+      if (op.rsz) view.rsz = true;   // size-all-v1: 'first size' for the in-FM pieces too
       if (!cfg) return;
       if (op.style) { applyLook(cfg, op.style); view.style = true; }
       if (op.fm || op.place || op.board || op.where || op.scorer) { edited = true; cfg.pieces = cfg.pieces || {}; }
@@ -273,6 +274,7 @@
         flight.forEach(function (op) { applyLook(payload, op.style); });
       }
       if (v.resets.length) payload.resetPlace = v.resets.length === 1 ? v.resets[0] : v.resets;
+      if (v.rsz) payload.resetSize = ['board', 'cap', 'info', 'pp', 'goal', 'scorer', 'subcard', 'pktrack'];
       if (/^[a-f0-9]{64}$/i.test(fresh.tag || '')) payload.baseCfgTag = fresh.tag;
       var body = JSON.stringify(payload);
       if (new TextEncoder().encode(body).length > 8192) throw Error('size');
@@ -478,10 +480,10 @@
       }
       h += g[1].map(function (r) { return rowHtml(v, r); }).join('') + (i === 1 ? quietHtml(v) : '');
     });
-    h += '<div class="ovk-ft"><button type="button" data-ovkmv="1" title="팬 채팅 창을 끌어 옮겨요">✥ 자리 옮기기</button><button type="button" data-ovkrs="1">↺ 처음 자리</button>' +
+    h += '<div class="ovk-ft"><button type="button" data-ovkmv="1" title="팬 채팅 창을 끌어 옮겨요">✥ 자리 옮기기</button><button type="button" data-ovkrs="1" title="옮긴 자리와 바꾼 크기를 처음으로 되돌려요">↺ 처음 자리 · 크기</button>' +
       (back ? '<button type="button" class="ovk-on" data-ovkall="on"' + (blocked ? ' disabled title="경기 중 FM 연결 필요"' : '') + '>다시 켜기</button>' :
       '<button type="button" class="ovk-off" data-ovkall="off"' + (loading ? ' disabled' : '') + '>전부 끄기</button>') + '</div>' +
-      '<div class="ovk-f"><span>' + (lookMode(v) !== 'fm' ? '야고비 창 조각은 Alt를 누른 채 끌어요' : '') + '</span>' +
+      '<div class="ovk-f"><span>' + (lookMode(v) !== 'fm' ? 'Alt를 누른 채 끌면 자리, 가장자리 · 모서리를 끌면 크기' : '가장자리 · 모서리를 끌면 크기') + '</span>' +
       (where === 'ov' ? '<button type="button" data-ovkpill="1" title="Alt를 누르고 끌면 옮겨요">' + (gearOn() ? '👁 버튼 늘 띄우기' : '채팅에서 열기') + '</button>' :
       '<button type="button" data-ovkset="1">설정 › 경기 중</button>') + '</div>';
     return h + '</div>';
@@ -546,7 +548,7 @@
       var dk = el.getAttribute('data-ovkd'); S.det = S.det === dk ? '' : dk; S.reveal = !!S.det;
     } else if ((el = t.closest('[data-ovko]'))) c.opt(el.getAttribute('data-ovko'), el.getAttribute('data-v'));
     else if (t.closest('[data-ovkmv]')) { c.moveAll(); close(); }
-    else if (t.closest('[data-ovkrs]')) { c.reset(); stageDel(['yagobi.stage.pos']); }
+    else if (t.closest('[data-ovkrs]')) { c.reset(); stageDel(['yagobi.stage.pos', 'yagobi.stage.size']); if (canFm()) schedule({ rsz: true }, true); }
     else if (t.closest('[data-ovkset]')) { close(); c.settings(); return false; }
     else if (t.closest('[data-ovkx]')) { close(); return false; }
     else return false;
