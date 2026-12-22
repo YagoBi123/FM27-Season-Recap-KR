@@ -277,7 +277,7 @@ namespace SeasonReview
             c.Fill = P4Stock ? (c.Assist ? Set51.Sky : Set51.Gold) :
                 !_ppLook.Family ? _ppLook.Text : cue != P4Cue.None ? P4CueInk(cue) :
                 c.Assist ? _ppLook.Assist : _ppLook.Accent;
-            c.Faint = _ppLook.Family && cue != P4Cue.None ? c.Fill : P4Stock ? Set51.Dim : _ppLook.Muted;
+            c.Faint = _ppLook.Family && cue != P4Cue.None ? c.Fill : P4Stock ? Color.clear : _ppLook.Muted;   // pp-up-v1: a 0 is left blank
             c.Old.style.color = new StyleColor(c.Fill);
             P4CounterInk(c, c.Value);
         }
@@ -426,6 +426,12 @@ namespace SeasonReview
 
         private sealed class Pp4Row
         {
+            // pp-up-v1: tired tint, rating move, pass bar (default look only)
+            public bool Tired;
+            public float TrendBy;
+            public DateTime TrendAt;
+            public VisualElement PassBar;
+            public int PassPct = -1;
             public Pp4Stamp? Stamp;
             public bool? Visible;
             public VisualElement Root, Injury, Face, Ring, Booking, FitnessSlot, RatingSlot;   // pp-pos-face-v1 / pp-ring-v1
@@ -973,8 +979,10 @@ namespace SeasonReview
                 var top = v.Top[i];
                 if (top == null) continue;
                 Round(top.Root, (look.Family ? Mathf.Min(5, look.Radius) : 5) * v.Unit);
-                top.Root.style.borderLeftWidth = look.Family && i > 0 ? v.Unit : 0f;
-                top.Root.style.borderLeftColor = new StyleColor(look.Divider);
+                // pp-up-v1: today's leader is the wide tile with a gold edge in the default look.
+                top.Root.style.flexGrow = P4Stock && i == 0 ? 1.5f : 1f;
+                top.Root.style.borderLeftWidth = look.Family && i > 0 ? v.Unit : P4Stock && i == 0 ? 3f * v.Unit : 0f;
+                top.Root.style.borderLeftColor = new StyleColor(P4Stock ? Set51.Gold : look.Divider);
                 top.Name.style.color = new StyleColor(look.Family && i == 0 ? look.Accent : look.Text);
             }
             if (v.Detail != null) v.Detail.style.borderLeftColor = new StyleColor(edge);
@@ -1056,9 +1064,10 @@ namespace SeasonReview
             if (P4Stock)
             {
                 var fill = r.Even ? Color.clear : Set51.Sub;
+                if (r.Tired) fill = new Color(1f, .42f, .42f, .10f);
                 if (r.Hot || r.Expanded == true) fill = P4Hover;
                 r.Root.style.backgroundColor = new StyleColor(fill);
-                r.Root.style.borderLeftColor = new StyleColor(r.Expanded == true ? P4Selected : Color.clear);
+                r.Root.style.borderLeftColor = new StyleColor(r.Expanded == true ? P4Selected : r.Tired ? PpRedRing : Color.clear);
                 if (r.Name != null) r.Name.style.color = new StyleColor(P4Ink);
                 return;
             }
@@ -1260,6 +1269,11 @@ namespace SeasonReview
                         var info = P4Box(row, 31 * u);
                         P4Grow(info);
                         info.style.overflow = _hidden;
+                        var pass = r.PassBar = P4Box(info, 2 * u);
+                        pass.style.position = Position.Absolute;
+                        pass.style.left = 0f; pass.style.bottom = 0f;
+                        Round(pass, u);
+                        P4Show(pass, false);
                         var first = P4Box(info, 17 * u, true);
                         r.Name = tile.Name = BuildPp4Name(first, u);
                         P4Grow(r.Name);
@@ -2598,7 +2612,40 @@ namespace SeasonReview
                 r.Expanded = expand;
                 P4RowColour(r);
             }
-            SetPpText(r.Summary, ref r.SummaryCache, d.Summary[index]);
+            // pp-up-v1: default look only. A rating move stays about two minutes; a tired
+            // starter gets a red edge; pass accuracy is a thin bar under the stat line.
+            bool same = old.HasValue && old.Value.Name == p.Name && old.Value.Shirt == p.No;
+            if (same && old.Value.Rating > 0 && p.Rating > 0 && Mathf.Abs(p.Rating - old.Value.Rating) >= .05f)
+            {
+                r.TrendBy = p.Rating - old.Value.Rating;
+                r.TrendAt = DateTime.UtcNow;
+            }
+            else if (!same) r.TrendBy = 0f;
+            bool moved = P4Stock && r.TrendBy != 0f && (DateTime.UtcNow - r.TrendAt).TotalSeconds < 150;
+            bool tired = P4Stock && !dim && !v.HideFitness && p.HasCond && p.Cond is > 0 and <= 65;
+            if (tired != r.Tired)
+            {
+                r.Tired = tired;
+                P4RowColour(r);
+            }
+            if (r.PassBar != null)
+            {
+                int pct = P4Stock && p.Passes >= 3 && p.PassesOk >= 0 && p.PassesOk <= p.Passes ? Mathf.RoundToInt(20f * p.PassesOk / p.Passes) * 5 : -1;
+                if (pct != r.PassPct)
+                {
+                    r.PassPct = pct;
+                    P4Show(r.PassBar, pct >= 0);
+                    if (pct >= 0)
+                    {
+                        r.PassBar.style.width = new StyleLength(Length.Percent(pct * .6f));
+                        r.PassBar.style.backgroundColor = new StyleColor(pct >= 85 ? P4Green : pct < 65 ? PpRedRing : Set51.Gold);
+                    }
+                }
+            }
+            string line = d.Summary[index];
+            if (moved) line = (r.TrendBy > 0 ? "▲" : "▼") + Mathf.Abs(r.TrendBy).ToString("0.0", CultureInfo.InvariantCulture) + " · " + line;
+            if (tired) line = "교체 생각 · " + line;
+            SetPpText(r.Summary, ref r.SummaryCache, line);
         }
 
         private void BindPp4Badges(Pp4View v, Pp4Row r, int i, Pp4Stamp key)
