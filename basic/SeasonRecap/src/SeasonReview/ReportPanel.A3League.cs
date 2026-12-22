@@ -752,7 +752,7 @@ namespace SeasonReview
             }
             bool final = Rx.Cover.Final;
             bool compact = A3Columns <= 2;
-            A3Grid(host, (1.44f, p => A3Ribbon(p, race, false)), (1f, A3Recent),
+            A3Grid(host, (1.44f, p => { A3Ribbon(p, race, false); A3SeasonPath(p); }), (1f, A3Recent),
                 (1f, compact ? null : p => { if (final) A3Venues(p); else A3TargetCard(p, race); }));
             if (compact)
             {
@@ -781,7 +781,7 @@ namespace SeasonReview
                     // recap-a3-fit-v1: few league games left → cup results fill the column.
                     if (!final && race.Remaining.Length < 6) A3CupLog(p, four ? 6 : 4);
                 }),
-                (1f, p => { A3Leaders(p, false); if (!four) A3Leaders(p, true); }),
+                (1f, p => { A3Leaders(p, false); if (!four) A3Leaders(p, true); A3PointsMix(p, race); }),
                 (1f, four ? p => { A3Leaders(p, true); if (!final) A3MonthsAhead(p, race); } : null));
         }
 
@@ -796,6 +796,7 @@ namespace SeasonReview
                     A3Ladder(p, race);
                     A3Venues(p);
                     A3OppTiers(p, race);
+                    A3LastYear(p);
                     A3CupLog(p, A3Columns == 4 ? 7 : 5);
                     if (A3Columns == 4) A3LgMonths(p, 6);
                     else A3Recent(p);
@@ -943,8 +944,9 @@ namespace SeasonReview
                 ("계약 만료 예정", count, due),
                 ("남은 홈", home.HasValue ? home + "경기" : null, null),
                 ("남은 원정", home.HasValue ? (race.Left - home) + "경기" : null, null));
+            A3NextCards(host, race);
             A3Grid(host, (1.15f, p => A3Calendar(p, race, 0, 7)), (1.15f, p => A3Calendar(p, race, 7, 7)),
-                (1f, p => A3TargetCard(p, race)));
+                (1f, p => { A3TargetCard(p, race); A3Safety(p, race); }));
             A3Grid(host, (1.86f, p => { A3Fixtures(p, race, true); A3CupDates(p); }),
                 (1f, p => { A3MonthsAhead(p, race); A3Scenarios(p, race); A3Contracts(p, players); A3SquadLines(p); }));
         }
