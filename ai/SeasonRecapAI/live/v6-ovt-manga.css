@@ -85,3 +85,4 @@ body #ovRoot #ovFan[data-ovt=manga][data-ovt] .ovf-castg .fc-m.sys.cc-g:is(.cc-k
 :is(#ovt-x,.mrcard,.ht-pop)[data-ovt=manga][data-ovt] .mra-tag{transform:rotate(-3deg)}
 :is(#ovt-x,.mrcard,.ht-pop)[data-ovt=manga][data-ovt] :is(.mra-line,.mra-star small){background:#111;padding:2px 9px;width:fit-content}:is(#ovt-x,.mrcard,.ht-pop)[data-ovt=manga][data-ovt] .mra-tiles .mra-tile:first-child{background:#ffd400!important}
 :is(#ovt-x,.mrcard,.ht-pop)[data-ovt=manga][data-ovt] .ht-pitch{--rp:radial-gradient(rgba(17,17,17,.16) 1.6px,transparent 2px) 0 0/8px 8px,#8fd694}:is(#ovt-x,.mrcard,.ht-pop)[data-ovt=manga][data-ovt]{--rp:radial-gradient(rgba(17,17,17,.16) 1.6px,transparent 2px) 0 0/8px 8px,#8fd694}
+#stBoard[data-ovt=manga][data-ovt] #ovBoard .bn b small{-webkit-text-stroke:0;color:#111}

@@ -61,3 +61,6 @@ body #ovRoot #ovFan[data-ovt=depart] .fc-m.sys.cc-g .cc-gb{font-weight:800!impor
 /* 경기 종료 창 */
 :is(#ovt-x,.mrcard,.ht-pop)[data-ovt=depart]{--hsc:linear-gradient(#2b2f35 0 48%,#0d0f11 48% 52%,#24282d 52%);--hscp:1px 10px;--tc1:#ffc61a;--tc1c:#15171a;--hb:#ffc61a;--hi:#15171a;--hn:#fff;--hop:1;--hk:#15171a;--hkc:#ffc61a;--hr:#15171a;--hrc:#ffc61a;--hs:#15171a;--hpr:6px;--hpf:0 0 0 5px #15171a;--rb:#23262b;--rh:#ffc61a;--rt0:#0b0c0e;--rl:#15171a;--rg:#8ff0a4;--rf:#ffc61a;--rfo:#8b929c;--tpi:#fff;--tps:#c9ced6;--tpa:#ffc61a;--tln:#3a3f47;--tlow:#ff9d8f;--tbt:#ffc61a;--tbtc:#15171a}
 :is(#ovt-x,.mrcard,.ht-pop)[data-ovt=depart] :is(.mra-num,.hta-n) b{display:inline-block;padding:.06em .16em .08em;border-radius:8px;background:var(--flap);line-height:1;letter-spacing:0}:is(#ovt-x,.mrcard,.ht-pop)[data-ovt=depart] :is(.mra-num,.hta-n) i{color:#15171a!important}
+#stBoard[data-ovt=depart] #ovBoard .k-flow .tx{flex:0 0 132px;max-width:none}
+#stBoard[data-ovt=depart] #ovBoard .k-flow .tx b{font-size:16px;line-height:20px}#stBoard[data-ovt=depart] #ovBoard .k-flow .tx small{font-size:12px;letter-spacing:-.4px;overflow:visible;text-overflow:clip}
+#stBoard[data-ovt=depart] #ovBoard .lt div{gap:5px;padding:0 5px;font-size:12px}

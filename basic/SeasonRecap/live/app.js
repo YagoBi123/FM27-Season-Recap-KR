@@ -24220,7 +24220,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
   // Six independent channels. Set only attributes, keeping clocks, scroll and DOM nodes alive.
   var ysSlots = {ovfjc:'scorer', ovpp:'pp', ovtop:'top', ovgoal:'goal', cap:'cap', ovother:'other'};
   function ysSync(raw) {
-    if (!isOverlay || isCK) return;
+    if (!isOverlay || isCK && !isST) return;   // ovt-v1: the stage window (st=1) counts as isCK but wears the set
     var b = document.body, c = state.data && state.data.color || '', parts = localStorage.getItem('yagobi.ovparts') || '';
     // ovt-v1: the five concept themes name themselves on pieces that can be drawn again at any time (chat, stage)
     if (state.ysBody === b && state.ysC === c && state.ysId === raw && state.ysParts === parts) { if (state.ysOvt) { if (YG.mods && YG.mods.ovt) YG.mods.ovt.sync(); else loadMod('ovt'); } return; }

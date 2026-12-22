@@ -25,6 +25,8 @@
     const c = [n >> 16, n >> 8 & 255, n & 255], light = lum(c) > .35, css = function (v) { return 'rgb(' + v.join(',') + ')'; };
     const base = light ? c : down(c, .165), ink = down(c, .1), dark = down(base, light ? .3 : lum(base) * .45);
     const set = { '--jc': css(base), '--jd': css(dark), '--ji': light ? '#1d1418' : '#fff', '--jt': css(ink), '--js': light ? 'rgba(255,255,255,.55)' : css(down(base, lum(base) * .25)), '--js2': css(down(ink, lum(ink) * .4)), '--jh': light ? '#1d1418' : '#ffe08a' };
+    // on a light shirt the cream bars would vanish: ours turn deep gold, theirs slate
+    set['--jb1'] = light ? '#a8741a' : '#ffe9b8'; set['--jb2'] = light ? '#8a5a10' : '#e8bf62'; set['--jf'] = light ? '#5b6572' : '#b9c2cc'; set['--jtr'] = light ? 'rgba(20,5,8,.2)' : 'rgba(20,5,8,.55)'; set['--jk'] = light ? '#5b6572' : '#fff6e4'; set['--jk3'] = light ? '#8a5a10' : '#ffe08a'; set['--jk4'] = light ? '#8a5a10' : '#ffd773'; set['--jf2'] = light ? '#5b6572' : '#fff6e4';
     Object.keys(set).forEach(function (k) { b.setProperty(k, set[k]); });
   }
   function sync() {

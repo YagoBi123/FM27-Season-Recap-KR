@@ -217,3 +217,12 @@ html body .ht-pop[data-ovt]>:is(#ovt-x,.ht-ft){background:var(--rf0,transparent)
 html body .ht-pop[data-ovt] .fth :is(#ovt-x,.ht-sc>b){font-family:var(--ff)!important;color:var(--hi,inherit)!important;font-weight:var(--fw,900)!important}
 html body .ht-pop[data-ovt] .fth :is(#ovt-x,.ht-sc .n){background:var(--hsc,none);border-radius:4px;padding:var(--hscp,0)}
 html body .ht-pop[data-ovt] .ht-pk :is(#ovt-x,.d){color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.6)!important}
+#stBoard[data-ovt] #ovBoard .vn>div{max-width:none}
+#stBoard[data-ovt] #ovBoard .vs .vn>div b{height:34px;font-size:var(--vn1,29px)!important;line-height:34px!important}
+#stBoard[data-ovt] #ovBoard .vs.la .vn>div:last-child b,#stBoard[data-ovt] #ovBoard .vs.lb .vn>div:first-child b{font-size:var(--vn2,23px)!important}
+#stBoard[data-ovt] #ovBoard .vs .vn.sm>div>b{font-size:var(--vn3,21px)!important}
+#stBoard[data-ovt] #ovBoard .vn .up{font-size:10.5px;text-shadow:none;margin-left:2px}
+#stBoard[data-ovt] #ovBoard .vr{gap:5px}
+#stBoard[data-ovt=depart][data-ovt]{--vn1:25px;--vn2:20px;--vn3:18px}
+#stBoard[data-ovt] #ovBoard .fm .W{background:#17804f}
+#ovCapS[data-ovt] .pf u{background:#c22f38}
