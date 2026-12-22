@@ -16,6 +16,7 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle' }));
   await p.goto('http://127.0.0.1:' + PORT + '/');
   await p.waitForFunction(() => window.YG && YG.state && YG.state.data && YG.state.data.table, null, { timeout: 60000 }).catch(() => { });
   await p.evaluate(() => new Promise(r => { try { YG.loadMod('matchday', r); } catch (e) { r(); } setTimeout(r, 5000); }));
+  await p.evaluate(() => new Promise(r => { try { YG.loadMod('mdposter', r); } catch (e) { r(); } setTimeout(r, 5000); }));   // md-poster-split-v1: the sheet's builder is its own file; M1 reads the sheet in the same tick
   // a league match after 6+ games (the stake line runs)
   const R = await p.evaluate(() => { const d = JSON.parse(JSON.stringify(YG.state.data)), me = (d.table || []).filter(r => r.mine)[0], opp = (d.table || []).filter(r => !r.mine)[0];
     if (!me || !opp) return { err: 'no table' }; me.played = Math.max(+me.played || 0, 10); d.next = [Object.assign({}, (d.next || [])[0] || {}, { opp: opp.team, home: true, comp: d.leagueName || (d.status && d.status.league) || '리그', league: true, date: d.gameDate })];
