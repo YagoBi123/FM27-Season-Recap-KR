@@ -26,6 +26,9 @@
   // the gift strip never runs under today's total; the pinned poll keeps to one line when the options are spots to press
   '#ovFan .ov-fan.ygcast .fc-tick{overflow:hidden}#ovFan .ov-fan.ygcast .fc-tks{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 14px),transparent)}#ovFan .ov-fan.ygcast .fc-tksum{padding-left:4px}',
   '@container ygc (max-width:470px){#ovFan .ov-fan.ygcast .fc-tks button.fc-tk{min-width:0!important;max-width:46%}#ovFan .ov-fan.ygcast .fc-tks button.fc-tk>span{overflow:hidden;text-overflow:ellipsis;min-width:0}}',
+  // tk-fade-v1 (jacob's photo 12-22 21:30: the last gift chip 'skydohyun5 Kris' cut hard before 오늘): over FM the strip cannot be scrolled, so a
+  // chip that does not fit fades out over its last 34 px instead of ending in half a word
+  '#ovFan .ov-fan.ygcast .fc-tks{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent calc(100% - 2px))!important;mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent calc(100% - 2px))!important}',
   'html body #ovRoot #ovFan .ov-fan.ygcast::before{opacity:.05!important}',
     // our goal: one coloured row in the list; while it is fresh the same row stands as a banner in the pinned slot above the lines
     '.fc-m.sys.cc-g{position:relative;overflow:hidden;text-align:left!important;padding:3px 12px!important;margin:3px 0!important;border-radius:6px!important;color:#fff!important;background:linear-gradient(100deg,var(--yg-cast,#13893f),color-mix(in srgb,var(--yg-cast,#13893f) 55%,#000) 62%,#16121c)!important}',

@@ -13355,3 +13355,7 @@ html[data-yg-set="g"] {
 .mra-pic:not([hidden]) { display: block; max-width: 760px; }
 @media (max-width: 1040px) { .mra-star { right: 190px; } .mra-star b { font-size: 24px; } .mra-star strong { font-size: 52px; } .mra-ph { width: 150px; height: 150px; } .mra-ph .mra-f { width: 140px; height: 140px; } .mra-t { font-size: 20px; } .mra-t img { height: 44px; } .mra-tiles, .mra-tiles.n3 { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 760px) { .mra-hero { min-height: 0; padding: 16px; } .mra-star { position: static; text-align: left; justify-items: start; margin-top: 12px; } .mra-ph { display: none; } .mra-line { max-width: none; } .mra-sc { gap: 12px; } .mra-tiles, .mra-tiles.n2, .mra-tiles.n3 { grid-template-columns: 1fr; } }
+
+/* tall-drag-v1 (jacob 12-22 "드래그해서 채팅 길게만들수있게해줘"): a chat window whose bottom edge the user dragged is filled by the chat box,
+   not held at the height of its line count; more lines show, the letters stay the same size. */
+html.overlay.ov-bh #ovFan > .ov-fan:not(.ovf-chip){height:max(var(--ovfl,0px),var(--ovmx,400px))}

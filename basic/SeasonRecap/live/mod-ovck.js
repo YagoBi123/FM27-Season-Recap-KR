@@ -366,6 +366,7 @@
   }
   // ov-set-a-v1 (jacob 12-22 "오버레이 설정도 새로 리뉴얼 · 더 쓰기 편하고 · 필요없는 거 없애고 · 보기 쉽게", picked A):
   // one look switch on top (새 모양 = Yagobi window / FM 안), a small screen map, six switches, the rest folded.
+  function chatPp() { try { return (JSON.parse(localStorage.getItem('yagobi.fanchat') || '{}') || {}).pp === true; } catch (e) { return false; } }
   function stageGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function stageDel(keys) { try { keys.forEach(function (k) { localStorage.removeItem(k); }); } catch (e) { } }
   function webHost() { try { return !!(window.chrome && window.chrome.webview); } catch (e) { return false; } }   // web-host-v1: no Yagobi window = the core keeps the FM look
@@ -405,6 +406,7 @@
     Object.keys(MAP).concat('cap').forEach(function (k) {
       var b = k === 'cap' ? cap.concat('비서 자막') : MAP[k], on = checked(v, k), no = own(FM, k) && !canFm();
       var fm = k === 'on' ? false : TWIN.indexOf(k) < 0 || side(v, k) === 'fm';
+      if (k === 'pp' && chatPp()) { b = [75, 44, 23, 12, '선수 기록']; fm = false; }   // chat-pp-set-v1: on the map it sits on top of the chat, in the window's colour
       h += '<button type="button" data-ovkm="' + k + '" class="' + (on ? 'on' : '') + (fm ? ' fm' : '') + '" aria-pressed="' + on + '" title="' + b[4] + (fm ? ' (FM 안)' : ' (야고비 창)') + (on ? ' 끄기' : ' 켜기') + '"' + (no ? ' disabled' : '') +
         ' style="left:' + b[0] + '%;top:' + b[1] + '%;width:' + b[2] + '%;height:' + b[3] + '%">' + b[4] + '</button>';
     });
@@ -447,14 +449,22 @@
         (r[0] === 'web' ? '야고비 창 (새 모양)' : 'FM 안') + '"' + (!canFm() ? ' disabled' : '') + '>' + r[1] + '</button>';
     }).join('') + '</span>';
   }
+  function ppSideHtml() {
+    var cur = chatPp() ? 'chat' : 'solo';
+    return '<span class="ovk-wf" role="group" aria-label="선수 기록 자리">' + [['solo', '따로', 'FM 안에 따로 떠요'], ['chat', '채팅 위', '팬 채팅 창 맨 위에 붙어요. 그동안 FM 안 판은 쉬어요']].map(function (r) {
+      return '<button type="button" data-ovkpp="' + r[0] + '" class="' + (cur === r[0] ? 'on' : '') + '" aria-pressed="' + (cur === r[0]) + '" title="' + r[2] + '">' + r[1] + '</button>';
+    }).join('') + '</span>';
+  }
   function rowHtml(v, r) {
     var k = r[0], fm = own(FM, k), disabled = fm && !canFm(), on = checked(v, k), gear = hasGear(v, k), op = gear && S.det === k;
-    var twin = TWIN.indexOf(k) >= 0, hint = twin ? '' : k === 'goal' ? lookName(v) : r[3] || '';
+    // chat-pp-set-v1 (jacob 12-22 "이거 합친거 어케보지" + "여기서한다고? 채팅이랑 합친버전?"): the 선수 기록 판 picks its place in its own row,
+    // like 창 | FM beside the others: 따로 (the board in FM) or 채팅 위 (the strip of mod-chatpp.js; the same switch as 채팅 설정 › 채팅 위 선수 기록).
+    var ppRow = k === 'pp', twin = TWIN.indexOf(k) >= 0 || ppRow, hint = twin ? '' : k === 'goal' ? lookName(v) : r[3] || '';
     return '<div class="ovk-rw' + (op ? ' open' : '') + (disabled ? ' muted' : '') + '"><button type="button" class="ovk-r' + (on ? ' on' : '') +
       '" data-ovkk="' + k + '" role="checkbox" aria-checked="' + on + '" title="' + esc(disabled ? need() : r[2]) + '"' + (disabled ? ' disabled' : '') +
       '><span class="ovk-ic" aria-hidden="true">' + r[1] + '</span><b>' + r[2] + '</b>' + (hint ? '<small>' + esc(hint) + '</small>' : '') +
       (twin ? '' : '<i class="ovk-sw" aria-hidden="true"></i>') + '</button>' +
-      (twin ? sideHtml(v, k) + '<button type="button" class="ovk-swb' + (on ? ' on' : '') + '" data-ovkm="' + k + '" aria-label="' + r[2] + (on ? ' 끄기' : ' 켜기') + '"' +
+      (twin ? (ppRow ? ppSideHtml() : sideHtml(v, k)) + '<button type="button" class="ovk-swb' + (on ? ' on' : '') + '" data-ovkm="' + k + '" aria-label="' + r[2] + (on ? ' 끄기' : ' 켜기') + '"' +
         (disabled ? ' disabled' : '') + '><i class="ovk-sw" aria-hidden="true"></i></button>' : '') +
       (gear ? '<button type="button" class="ovk-dt" data-ovkd="' + k + '" aria-label="' + r[2] + ' 설정" aria-expanded="' + op + '"' +
       (disabled ? ' disabled' : '') + '>' + (op ? '▴' : '▾') + '</button>' : '<span class="ovk-dt" aria-hidden="true"></span>') +
@@ -534,6 +544,9 @@
         if (side(v, 'cap') === 'web') stageCap(solo);
         else schedule({ where: solo ? 'solo' : 'board' }, true);
       }
+    }
+    else if ((el = t.closest('[data-ovkpp]'))) {
+      try { var fcc = JSON.parse(localStorage.getItem('yagobi.fanchat') || '{}') || {}; fcc.pp = el.getAttribute('data-ovkpp') === 'chat'; localStorage.setItem('yagobi.fanchat', JSON.stringify(fcc)); } catch (e) { }
     }
     else if ((el = t.closest('[data-ovkboard]'))) {
       var name = el.getAttribute('data-ovkboard');

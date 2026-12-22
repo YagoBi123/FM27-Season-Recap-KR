@@ -13,6 +13,9 @@
   function put(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { } }
   function num(v) { return v != null && v !== '' && isFinite(+v) ? +v : null; }
   function nm(p) { var n = Y.cleanName ? Y.cleanName(p.name || '') : String(p.name || ''); try { if (Y.lastName) n = Y.lastName(n) || n; } catch (e) { } return n; }
+  // big-v1 (jacob 12-22 "윗부분 좀더 키우고"): the numbers, names and ratings of the strip are a good size larger and the three cells carry the
+  // player's face (the same /img/face the other screens use; a face that does not load just leaves)
+  function face(p) { var id = p && (p._sq && p._sq.id != null ? p._sq.id : p.id); return id != null && /^[\w-]+$/.test(String(id)) ? '<img class="pf" alt="" src="/img/face/' + id + '" onerror="this.remove()">' : ''; }
   function tone(r) { return r >= 8 ? 'b' : r >= 7 ? 'g' : r >= 6.5 ? 'o' : 'r'; }
   function chip(r, c) { return '<b class="pr ' + (c || tone(r)) + '">' + (+r).toFixed(1) + '</b>'; }
   function style() {
@@ -20,24 +23,26 @@
     n.textContent = [
       '.ov-fan>.ovf-pp{flex:none;margin:1px 0 4px;border-radius:8px;overflow:hidden;border:1px solid rgba(192,132,252,.38);background:rgba(23,13,43,.92);color:#f4f0ff;text-shadow:none;font-size:12px;line-height:1.25;text-align:left;white-space:nowrap;container-type:inline-size}',
       '.ovf-pp *{box-sizing:border-box;min-width:0}',
-      '.ovf-pp .pt{display:flex;align-items:center;height:24px;padding:0 4px 0 2px}',
-      '.ovf-pp .pt>span{flex:1;text-align:center;border-right:1px solid rgba(192,132,252,.2);overflow:hidden}.ovf-pp .pt small{color:#b3a6d0;font-size:10.5px;margin-right:4px}.ovf-pp .pt b{font-size:13px;font-weight:800}.ovf-pp .pt u{text-decoration:none;color:#ff7ab8}',
+      '.ovf-pp .pt{display:flex;align-items:center;height:34px;padding:0 5px 0 2px}',
+      '.ovf-pp .pt>span{flex:1;text-align:center;border-right:1px solid rgba(192,132,252,.2);overflow:hidden}.ovf-pp .pt small{color:#b3a6d0;font-size:12px;margin-right:5px}.ovf-pp .pt b{font-size:17px;font-weight:800;letter-spacing:-.2px}.ovf-pp .pt u{text-decoration:none;color:#ff7ab8}',
       '',
-      '.ovf-pp .tg{flex:none;display:flex;align-items:center;gap:4px;height:22px;padding:0 8px;margin-left:4px;border-radius:6px;border:1px solid rgba(192,132,252,.5);background:rgba(124,58,237,.28);color:#fff;font:inherit;font-weight:800;font-size:12px;cursor:pointer}.ovf-pp .tg i{font-style:normal;color:#ffb84a;font-size:11px}',
-      '.ovf-pp .pbar{height:3px;background:rgba(192,132,252,.22)}.ovf-pp .pbar s{display:block;height:3px;background:linear-gradient(90deg,#a66bff,#ff3f8e)}',
-      '.ovf-pp .p3{display:flex;gap:5px;padding:4px 5px}.ovf-pp .p3>div{flex:1;display:flex;align-items:center;gap:5px;height:22px;padding:0 6px;border-radius:6px;background:rgba(124,58,237,.2);border-left:3px solid #8b6be0;font-size:12.5px}.ovf-pp .p3>div:first-child{border-left-color:#ff3f8e}',
-      '.ovf-pp .p3 small{color:#ff9cc8;font-size:10.5px;flex:none}.ovf-pp .p3 span{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis}',
+      '.ovf-pp .tg{flex:none;display:flex;align-items:center;gap:4px;height:26px;padding:0 9px;margin-left:5px;border-radius:7px;border:1px solid rgba(192,132,252,.5);background:rgba(124,58,237,.28);color:#fff;font:inherit;font-weight:800;font-size:13px;cursor:pointer}.ovf-pp .tg i{font-style:normal;color:#ffb84a;font-size:11px}',
+      '.ovf-pp .pbar{height:4px;background:rgba(192,132,252,.22)}.ovf-pp .pbar s{display:block;height:4px;background:linear-gradient(90deg,#a66bff,#ff3f8e)}',
+      '.ovf-pp .p3{display:flex;gap:6px;padding:5px 6px 6px}.ovf-pp .p3>div{flex:1;display:flex;align-items:center;gap:5px;height:40px;padding:0 5px 0 4px;border-radius:8px;background:rgba(124,58,237,.2);border-left:3px solid #8b6be0;font-size:14.5px}.ovf-pp .p3 .pf{flex:none;width:28px;height:28px;border-radius:50%;object-fit:cover;object-position:50% 12%;background:rgba(255,255,255,.1);border:1.5px solid rgba(192,132,252,.6)}.ovf-pp .p3>div:first-child .pf{border-color:#ff3f8e}.ovf-pp .p3 .nm{flex:1;display:flex;flex-direction:column;justify-content:center;line-height:1.12;overflow:hidden}.ovf-pp .p3 .pr{font-size:14.5px;line-height:22px;min-width:0;padding:0 5px}.ovf-pp .p3>div:first-child{border-left-color:#ff3f8e}',
+      '.ovf-pp .p3 small{color:#ff9cc8;font-size:11px;font-weight:700}.ovf-pp .p3 span{font-weight:800;overflow:hidden;text-overflow:ellipsis}',
       '.ovf-pp .pr{flex:none;display:inline-block;min-width:30px;text-align:center;border-radius:4px;padding:0 4px;font-weight:800;font-size:12px;line-height:17px;color:#fff;background:#16a34a}.ovf-pp .pr.b{background:#2563eb}.ovf-pp .pr.o{background:#d97706}.ovf-pp .pr.r{background:#dc2626}.ovf-pp .pr.n{background:rgba(255,255,255,.14);color:#cfc4e6}',
-      '.ovf-pp .al{padding:2px 8px;background:rgba(120,70,10,.42);color:#ffc86b;font-size:11.5px;overflow:hidden;text-overflow:ellipsis}',
-      '.ovf-pp .ph{display:flex;align-items:center;gap:5px;height:23px;padding:0 6px;border-top:1px solid rgba(192,132,252,.2);color:#a89bc4;font-size:10.5px}.ovf-pp .ph>span{flex:1}',
-      '.ovf-pp .ph button{flex:none;height:19px;padding:0 7px;border-radius:5px;border:1px solid rgba(192,132,252,.45);background:rgba(124,58,237,.22);color:#efe8ff;font:inherit;font-size:11px;font-weight:700;cursor:pointer}',
-      '.ovf-pp .pl>div{display:grid;grid-template-columns:34px minmax(0,1fr) 30px 56px 26px 34px;align-items:center;height:19px;padding:0 6px;font-size:12.5px}.ovf-pp .pl>div:nth-child(odd){background:rgba(124,58,237,.12)}',
-      '.ovf-pp .pl i{font-style:normal;color:#a89bc4;font-size:10.5px}.ovf-pp .pl span{font-weight:700;overflow:hidden;text-overflow:ellipsis}.ovf-pp .pl .ic{font-size:10.5px;letter-spacing:-1px;color:#fff}',
+      '.ovf-pp .al{padding:3px 8px;font-size:12.5px;background:rgba(120,70,10,.42);color:#ffc86b;font-size:11.5px;overflow:hidden;text-overflow:ellipsis}',
+      '.ovf-pp .ph{display:flex;align-items:center;gap:6px;height:28px;padding:0 6px;border-top:1px solid rgba(192,132,252,.2);color:#a89bc4;font-size:10.5px}.ovf-pp .ph>span{flex:1}',
+      '.ovf-pp .ph button{flex:none;height:22px;padding:0 8px;border-radius:6px;border:1px solid rgba(192,132,252,.45);background:rgba(124,58,237,.22);color:#efe8ff;font:inherit;font-size:12px;font-weight:700;cursor:pointer}',
+      '.ovf-pp .pl>div{display:grid;grid-template-columns:40px minmax(0,1fr) 34px 64px 30px 40px;align-items:center;height:24px;padding:0 7px;font-size:14.5px}.ovf-pp .pl>div:nth-child(odd){background:rgba(124,58,237,.12)}',
+      '.ovf-pp .pl i{font-style:normal;color:#a89bc4;font-size:12px}.ovf-pp .pl .pr{font-size:13.5px;line-height:19px}.ovf-pp .pl span{font-weight:700;overflow:hidden;text-overflow:ellipsis}.ovf-pp .pl .ic{font-size:10.5px;letter-spacing:-1px;color:#fff}',
       '.ovf-pp .pl .sb{height:5px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}.ovf-pp .pl .sb s{display:block;height:5px;background:#3fd17a}.ovf-pp .pl .w .sb s{background:#ff6b6b}.ovf-pp .pl .w>i.cn{color:#ff9a9a;font-weight:800}.ovf-pp .pl i.cn{text-align:right;padding-right:4px}',
       '.ovf-pp .pl .gp{border-top:1px solid rgba(192,132,252,.3)}.ovf-pp .yc,.ovf-pp .rc{display:inline-block;width:7px;height:10px;border-radius:1.5px;background:#ffd23f;vertical-align:-1px}.ovf-pp .rc{background:#ff4d4d}',
-      '.ovf-pp .pl.two{display:grid;grid-auto-flow:column;grid-template-rows:repeat(var(--ppn,6),19px);grid-template-columns:1fr 1fr;column-gap:1px}.ovf-pp .pl.two>div{grid-template-columns:30px minmax(0,1fr) 22px 24px 32px;padding:0 4px;background:none}.ovf-pp .pl.two .sb{display:none}.ovf-pp .pl.two .gp{border-top:0}.ovf-pp .pl.two>div:nth-child(-n+6){border-right:1px solid rgba(192,132,252,.2)}',
+      '.ovf-pp .pl.two{display:grid;grid-auto-flow:column;grid-template-rows:repeat(var(--ppn,6),23px);grid-template-columns:1fr 1fr;column-gap:1px}.ovf-pp .pl.two>div{grid-template-columns:34px minmax(0,1fr) 24px 26px 38px;padding:0 5px;font-size:13.5px;background:none}.ovf-pp .pl.two .sb{display:none}.ovf-pp .pl.two .gp{border-top:0}.ovf-pp .pl.two>div:nth-child(-n+6){border-right:1px solid rgba(192,132,252,.2)}',
       '.ovf-pp .none{padding:5px 8px;color:#b3a6d0}',
-      '@container (max-width:330px){.ovf-pp .pt small{display:none}.ovf-pp .p3 small{display:none}.ovf-pp .pl>div{grid-template-columns:30px minmax(0,1fr) 26px 24px 32px}.ovf-pp .pl .sb{display:none}}'
+      // a narrow window gives the room back to the chat: first the faces go, then the small sizes of before
+      '@container (max-width:385px){.ovf-pp .p3 .pf{display:none}.ovf-pp .p3>div{height:36px;font-size:14px}.ovf-pp .pt small{font-size:11px;margin-right:3px}.ovf-pp .pt b{font-size:15px}}',
+      '@container (max-width:330px){.ovf-pp .pt{height:26px}.ovf-pp .pt small{display:none}.ovf-pp .pt b{font-size:13.5px}.ovf-pp .p3 small{display:none}.ovf-pp .p3>div{height:26px;font-size:13px}.ovf-pp .p3 .pr{font-size:12.5px;line-height:18px;min-width:32px}.ovf-pp .pl>div{grid-template-columns:32px minmax(0,1fr) 26px 24px 36px;font-size:13px;height:21px}.ovf-pp .pl .sb{display:none}}'
     ].join('');
     document.head.appendChild(n);
   }
@@ -76,11 +81,11 @@
       + '<div class="pbar"><s style="width:' + (pEarly ? 50 : Math.max(0, Math.min(100, ps))) + '%"></s></div>';
     if (!s.open) {
       var top = [];
-      if (!early) top = sorted.slice(0, 3).map(function (p, i) { return '<div><small>' + (i + 1) + '위</small><span>' + esc(nm(p)) + '</span>' + chip(p.rating) + '</div>'; });
+      if (!early) top = sorted.slice(0, 3).map(function (p, i) { return '<div>' + face(p) + '<div class="nm"><small>' + (i + 1) + '위</small><span>' + esc(nm(p)) + '</span></div>' + chip(p.rating) + '</div>'; });
       else {
         var used = {}, best = function (k, min1) { var c = ours.filter(function (p) { return p._sq && !used[p.name] && num(p._sq[k]) >= min1; }).sort(function (a, b) { return p2(b._sq[k]) - p2(a._sq[k]); })[0]; if (c) used[c.name] = 1; return c; };
         var p2 = function (v) { return num(v) || 0; };
-        [['goals', '시즌 골', 1, 0], ['assists', '시즌 도움', 1, 0], ['rating', '시즌 평점', 0.1, 2]].forEach(function (r) { var c = best(r[0], r[2]); if (c) top.push('<div><small>' + r[1] + '</small><span>' + esc(nm(c)) + '</span><b class="pr n">' + (r[3] ? (+c._sq[r[0]]).toFixed(2) : Math.round(+c._sq[r[0]])) + '</b></div>'); });
+        [['goals', '시즌 골', 1, 0], ['assists', '시즌 도움', 1, 0], ['rating', '시즌 평점', 0.1, 2]].forEach(function (r) { var c = best(r[0], r[2]); if (c) top.push('<div>' + face(c) + '<div class="nm"><small>' + r[1] + '</small><span>' + esc(nm(c)) + '</span></div><b class="pr n">' + (r[3] ? (+c._sq[r[0]]).toFixed(2) : Math.round(+c._sq[r[0]])) + '</b></div>'); });
       }
       if (top.length) h += '<div class="p3">' + top.join('') + '</div>';
       return h;
@@ -111,7 +116,7 @@
     last = [fe, m, d, mh]; style();
     // a short window: the open table goes to two columns (down, then across) so the chat keeps its lines
     var room = 0; try { room = parseFloat(fe.style.getPropertyValue('--ovmx')) || fan.clientHeight || 0; } catch (e) { }
-    var h = ''; try { h = html(m, d, mh, room > 0 && room < 500); } catch (e) { return clear(); }
+    var h = ''; try { h = html(m, d, mh, room > 0 && room < 560); } catch (e) { return clear(); }
     if (!el) { el = document.createElement('div'); el.className = 'ovf-pp'; sig = ''; }
     if (h !== sig) { sig = h; el.innerHTML = h; }
     var after = spot(fan); if (el.parentNode !== fan || el.previousElementSibling !== after) fan.insertBefore(el, after.nextSibling);
