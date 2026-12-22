@@ -955,6 +955,9 @@
         if (note && /상대팀|순위/.test(String(note.tag || ''))) note = null;
       }
     } catch (_) {}
+    // season-early-v1 (jacob 12-22, second round of a new season: the board had little to say): while we have played three league games
+    // or fewer, three cards from values this page already holds join the deck in their own minutes
+    try { var se = seasonEarlyCards(S.lastData || {}, m); if (se.length) cards = cards.concat(se); } catch (_) {}
     // same-again-v1 (jacob PC 12-22: the same card came back six minutes later with the same figures): a card that left the deck and
     // returns unchanged within ten minutes waits, as long as two other cards remain
     try {
@@ -1296,6 +1299,48 @@
     return '';
   }
   var BSEEN = { mid:'', by:{}, last:{} };
+  function seasonEarlyCards(d, m) {
+    var out = [], min = Y.mcMinute ? +Y.mcMinute(m) : NaN, me = findRow(d.table, '__mine__');
+    if (!Number.isFinite(min) || !me || !(+me.played <= 3) || (Y.mcHalf && Y.mcHalf(m) === 'ht')) return out;
+    var mh = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d.club), men = ((mh ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name; });
+    var c1 = boardColour(mh ? m.hcol : m.acol) || undefined, c2 = boardColour(mh ? m.acol : m.hcol) || undefined;
+    var sq = function (p) { var L = (d.squad || []).filter(function (q) { return q && q.name && cn(q.name) === cn(p.name); }); return L.length === 1 ? L[0] : null; };
+    var face = function (p) { return p && /^\d+$/.test(String(p.id)) ? '/img/face/' + p.id : undefined; };
+    // 지난 시즌: our own last finished season at this club, with the places of the seasons before it as a small line
+    if ((min >= 3 && min < 12) || (min >= 50 && min < 56)) {
+      var L = (d.careerSeasons || []).filter(function (x) { return x && x.club && cn(x.club) === cn(d.club) && x.season && x.season !== d.season && /^\d+위$/.test(String(x.position || '')); });
+      var last = L[L.length - 1];
+      if (last) {
+        var pos = parseInt(last.position, 10), path = L.map(function (x) { return parseInt(x.position, 10); });
+        out.push({ k:'info', key:'lastyr', tag:'지난 시즌', top:'', main:last.outcome ? boardText(last.outcome, 14) + '한 지난 시즌' : '지난 시즌 최종 순위',   // the place is the big figure already
+          sub:boardText(last.division || '', 24) + (d.division && last.division && cn(d.division) !== cn(last.division) ? ' → 올 시즌 ' + boardText(d.division, 24) : ''),
+          c1:c1, c2:c2, big:{ v:pos, u:'위' }, path:path.length >= 4 ? path : undefined });
+      }
+    }
+    // 오늘 선발: the average age of the eleven who started, and the youngest of them with his photo
+    if (min >= 14 && min < 22 && men.length >= 11) {
+      var xi = men.slice(0, 11).map(function (p) { var q = sq(p); return q && +q.age >= 15 && +q.age <= 45 ? { p:p, a:+q.age } : null; }).filter(Boolean);
+      if (xi.length >= 9) {
+        var avg = xi.reduce(function (t, x) { return t + x.a; }, 0) / xi.length, by = xi.slice().sort(function (a, b) { return a.a - b.a; }), yo = by[0], ol = by[by.length - 1];
+        out.push({ k:'star', key:'xiage', tag:'오늘 선발', top:'', main:'선발 평균 ' + avg.toFixed(1) + '세', sub:'가장 어린 선수 ' + boardText(ln(yo.p.name), 20) + ' · ' + yo.a + '세',
+          c1:c1, c2:c2, face:face(yo.p), stats:[{ v:avg.toFixed(1), k:'평균 나이', hi:true }, { v:String(yo.a), k:'최연소' }, { v:String(ol.a), k:'최고령' }] });
+      }
+    }
+    // 시즌 첫 출전: someone on the pitch who had not played this season before today (not in the very first game, when that is everyone)
+    if (+me.played >= 1 && ((min >= 24 && min < 32) || (min >= 62 && min < 68))) {
+      var nw = men.filter(function (p) { var q = sq(p); return q && +q.apps === 0 && !p.gone && !p.red; });
+      if (nw.length >= 1 && nw.length <= 3) {
+        var who = nw.slice().sort(function (a, b) { return (+b.rating || 0) - (+a.rating || 0); })[0], st = [];
+        if (+who.rating > 0) st.push({ v:(+who.rating).toFixed(1), k:'평점', hi:true });
+        if (+who.goals > 0) st.push({ v:String(+who.goals), k:'골' });
+        if (+who.assists > 0) st.push({ v:String(+who.assists), k:'도움' });
+        var q2 = sq(who); if (q2 && +q2.age > 0) st.push({ v:q2.age + '세', k:'나이' });
+        out.push({ k:'star', key:'debut', tag:'시즌 첫 출전', top:'', main:boardText(ln(who.name), 40), sub:(+who.goals > 0 ? '첫 출전에 ' + (+who.goals) + '골' : '올 시즌 처음 나온 경기') + (nw.length > 1 ? ' · 외 ' + (nw.length - 1) + '명' : ''),
+          c1:c1, c2:c2, face:face(who), stats:st });
+      }
+    }
+    return out;
+  }
   function voiceHeld(m, now) {
     var mid = [m.date || '', m.home || '', m.away || ''].join('|'), min = Y.mcMinute ? +Y.mcMinute(m) : NaN;
     if (VOICE.mid !== mid) VOICE = { mid:mid, at:0, hold:{} };

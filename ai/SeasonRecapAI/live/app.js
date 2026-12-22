@@ -20346,11 +20346,18 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
     //   read '1위 ▲10'): FM gave no live table, so every other ground's score (live or just finished) is added the same way as ours
     var fr = function (n) { var k = nk(n); if (k.length < 2) return null; return T.filter(function (r) { return r.team === n; })[0] || T.filter(function (r) { return nk(r.team) === k; })[0]
       || (function () { var L = T.filter(function (r) { var t = nk(r.team); return t.length >= 2 && (t.indexOf(k) === 0 || k.indexOf(t) === 0); }); return L.length === 1 ? L[0] : null; })(); };   // two clubs that share a start ('맨체스터 …') are never guessed
+    var lpId = m ? [m.date, m.home, m.away].join('|') : '', lpMin = m ? mcMinute(m) : null;
+    if (liveProj.mid !== lpId) { liveProj.mid = lpId; liveProj.pre = {}; }
+    var LPRE = liveProj.pre;
+    if (lpMin != null && lpMin <= 5) (((d.liveMatch || {}).scores) || []).forEach(function (s) { if (s && s.done && !s.live && s.home && s.away) LPRE[s.home + '|' + s.away] = 1; });
     (((d.liveMatch || {}).scores) || []).forEach(function (s) { if (!s || s.mine || !s.home || !s.away || !raceScore(s.hs) || !raceScore(s.as) || !(s.live || s.done)) return;
       var rh = fr(s.home), ra = fr(s.away), h = +s.hs || 0, a = +s['as'] || 0; if (!rh || !ra || rh === ra || rh === me || ra === me || rh === op || ra === op || rh._lv || ra._lv) return;
       // done-once-v1 (jacob PC 12-22, first round at 33': a club stood on 6 points): a game that finished earlier today is already in
       // FM's table (both sides have played one more than we had before kick-off), so its score is not added a second time
-      if (s.done && !s.live && bm.played != null) { var bh = baseOf(rh), ba = baseOf(ra); if (bh && ba && +bh.played === +bm.played + 1 && +ba.played === +bm.played + 1) { rh._lv = ra._lv = 1; return; } }
+      // (PC data 12-22: Man City 1 game 3 points in the table before our kick-off, its finished game still in the scores list → 6.)
+      // Known two ways: the game was already '종료' in our first five minutes (remembered per match), or both sides have played one more.
+      if (s.done && !s.live) { var sk = s.home + '|' + s.away, bh = baseOf(rh), ba = baseOf(ra);
+        if (LPRE[sk] || (bm.played != null && bh && ba && +bh.played === +bm.played + 1 && +ba.played === +bm.played + 1)) { rh._lv = ra._lv = 1; return; } }
       set(rh, h, a); set(ra, a, h); rh._lv = ra._lv = 1; });
     var P0 = T.map(function (r) { return +r.pos || 0; }).sort(function (a, b) { return a - b; });   // the places these rows hold (a part-table keeps its numbers)
     T.sort(function (a, b) { return ((+b.points || 0) - (+a.points || 0)) || (((b.gf || 0) - (b.ga || 0)) - ((a.gf || 0) - (a.ga || 0))) || ((b.gf || 0) - (a.gf || 0)) || ((a.pos || 99) - (b.pos || 99)); });
