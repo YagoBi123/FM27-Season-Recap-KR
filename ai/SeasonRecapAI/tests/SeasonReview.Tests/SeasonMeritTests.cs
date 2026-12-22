@@ -169,7 +169,7 @@ namespace SeasonReview.Tests
             var rows = SeasonMerit.For(d).Players;
             Assert.Equal(3, rows.Length);
             Assert.Equal(3, rows.Select(p => p.Id).Distinct().Count());
-            Assert.True(rows.All(p => p.Parts.Last().Value == 0));
+            Assert.True(rows.All(p => p.Parts.Single(x => x.Label == "개인 수상").Value == 0));
             Assert.Same(a, rows[0].Source);
             var unavailable = Snapshot();
             Add(unavailable, "ST");
