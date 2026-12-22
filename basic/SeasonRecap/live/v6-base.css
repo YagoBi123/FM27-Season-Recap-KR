@@ -1367,3 +1367,6 @@ body.v6 .content main > :is(.view, #sbSlim, #v6alerts, .sbs-bigt) { max-width: n
 html[data-theme="light"] body.v6 :is(#md-prog .mp,.ht-ov .ht-pop){--bg:#141414;--bg2:#1b1b1b;--panel:#222222;--soft:#282828;--line:#333333;--hair:rgba(255,255,255,.06);--ink:#ebebeb;--muted:#bdbdbd;--faint:#9e9e9e;--ov:255,255,255;--win:#4c916b;--loss:#d3685c;--ok:#65b68c;--warn:#e7b663;--bad:#d3685c;color-scheme:dark}
 /* ltable-pos-light: 밝은 테마 홈 순위표의 7위 아래 순위 숫자가 흰 바탕에 연두색이라 안 읽히던 것 */
 html[data-theme="light"] body.v6 #view-now .ltable td.num.pos{color:var(--muted)!important}
+/* cc-chip-fix: 비서 "새 이야기 N개" 알림이 4.5초 뒤 작은 칩으로 줄 때, 사진 칸(40px)에 제목이 들어가 글자가 세로로 꺾이던 것 (jacob 12-22 사진) */
+#toasts .toast.cc-chip:not(:hover,:focus-within){display:flex;align-items:center}
+#toasts .toast.cc-chip:not(:hover,:focus-within) b{white-space:nowrap}
