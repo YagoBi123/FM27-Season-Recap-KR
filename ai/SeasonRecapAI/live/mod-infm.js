@@ -591,6 +591,12 @@
       scorerLease = true;
     } catch (_) {}
   }
+  // one-story-v1 (first real match 12-22: the 정보판 told Ugalde's story beside Ugalde's own goal card): while the scorer card is up,
+  // web or FM, the board leaves out what names him and shows the rest of its turn. Never an empty board because of this.
+  var SCORER_UP = { who:'', until:0 };
+  function scorerUp(who) { SCORER_UP = { who:cn(who || ''), until:Date.now() + SCORER_MS }; }
+  function scorerSame(c, now) { var n = SCORER_UP.until > now && ln(SCORER_UP.who); return !!(n && n.length > 1 && c && JSON.stringify(c).indexOf(n) >= 0); }
+  function scorerCut(cards, now) { var keep = Array.isArray(cards) ? cards.filter(function (c) { return !scorerSame(c, now); }) : []; return keep.length ? keep : cards; }
   function scorerChatLook() { try { return localStorage.getItem('yagobi.boardchat.look') === 'w2' ? 'w2' : 'w1'; } catch (_) { return 'w1'; } }
   // board-up-v1 (jacob 12-22 14:06 KST picked '지금 가능한 것 전부'): two cards only the web board draws (the in-FM deck is
   // untouched), both from the line-up and score this page already holds.
@@ -931,6 +937,7 @@
       }
     } catch (_) {}
     try { cards = voiceCut(cards, m, now); if (note && voiceNoteOff(note, m, now)) note = null; } catch (_) {}
+    try { cards = scorerCut(cards, now); if (note && cards.length && scorerSame(note, now)) note = null; } catch (_) {}
     // early-note-v1 (jacob PC 12-22, 2' at Arsenal: the board said only '첫 골을 기다리는 두 팀 / 경기 초반 · 동점'): in the first ten minutes a
     // goalless words-only note gives way to the cards that have something to show (league places, last meeting, what a win does)
     try {
@@ -1841,7 +1848,7 @@
     }
     if (PN.deck && !ntSpoilHolding(d)) {
       try { var lead = boardLead(m, now); if (lead) PN.deck.lead = lead; else delete PN.deck.lead; } catch (_) { delete PN.deck.lead; }
-      if (hasWord('board')) { var fmDeck = boardFmDeck(d, m, PN.deck); try { var vc = voiceCut(fmDeck.cards, m, now); if (vc !== fmDeck.cards && vc.length !== fmDeck.cards.length) fmDeck = Object.assign({}, fmDeck, { cards:vc }); } catch (_) {} out.push(fmDeck); }
+      if (hasWord('board')) { var fmDeck = boardFmDeck(d, m, PN.deck); try { var vc = scorerCut(voiceCut(fmDeck.cards, m, now), now); if (vc !== fmDeck.cards && vc.length !== fmDeck.cards.length) fmDeck = Object.assign({}, fmDeck, { cards:vc }); } catch (_) {} out.push(fmDeck); }
     }
     try { if (collectOtherGoal(d, m, now, out)) return; } catch (e87) { S.race87 = null; }
     if (PN.item && now < PN.until && !(PN.item.kind === 'note' && voiceNoteOff(PN.item, m, now))) out.push(PN.item);
@@ -2041,7 +2048,7 @@
         try {
           body = mod.data(d, sh, cache);
           if (showCard && body && mod.goalModel) {
-            var card = mod.goalModel(d, sh, cache); bootKeep(card, m);
+            var card = mod.goalModel(d, sh, cache); bootKeep(card, m); if (card) scorerUp(I.who);
             if (card && hasWord('scorerchat')) { if (mod.glassLease) relayScorerChat(m, mod.glassLease(card, scorerChatLook(), d, sh), mod.labLease && scorerChatLook() === 'w1' ? mod.labLease(card, d, sh) : ''); }
             else if (card) {
               var raw = JSON.stringify(card);
@@ -2075,9 +2082,9 @@
       if (full && I.ast) g.fill = null; else g.fill.full = full;
       var mod = Y.mods.fjcard;
       if (!mod || !mod.data || !mod.goalModel) return;
-      if (full) { I.xg = xg; I.sh = shN; } if (row && row.rating > 0) I.r = +row.rating;
+      if (full) { I.xg = xg; I.sh = shN; } if (row && row.rating > 0) { if (I.r > 0) I.r0 = +I.r; I.r = +row.rating; }
       try {
-        var cache = {}, body2 = mod.data(d2, sh, cache), card2 = body2 && mod.goalModel(d2, sh, cache); bootKeep(card2, m2 || m);
+        var cache = {}, body2 = mod.data(d2, sh, cache), card2 = body2 && mod.goalModel(d2, sh, cache); bootKeep(card2, m2 || m); if (card2) scorerUp(I.who);
         if (!card2) return;
         if (hasWord('scorerchat')) { if (mod.glassLease) relayScorerChat(m2 || m, mod.glassLease(card2, scorerChatLook(), d2, sh), mod.labLease && scorerChatLook() === 'w1' ? mod.labLease(card2, d2, sh, true) : ''); return; }
         var raw = JSON.stringify(card2);
