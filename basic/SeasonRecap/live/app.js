@@ -904,6 +904,7 @@
         if (sjDueReport) sjStartReport();
       }
       if (H && d && d.club && !isMini && !/[?&]overlay=1/.test(location.search)) try { loadMod('rooms', function () { var m = window.YG.mods.rooms; if (m && m.tick && state.data) m.tick(state.data); }); } catch (e) { }
+      if (d && d.club && !isMini && !/[?&]overlay=1/.test(location.search)) try { var mBk = window.YG.mods.back; if (mBk) mBk.tick(d); else if (!window.YG.bkT) window.YG.bkT = setTimeout(function () { loadMod('back', function () { try { window.YG.mods.back.tick(state.data); } catch (e) { } }); }, 2500); } catch (e) { }   // back-v1: 홈 › 지난번엔 여기까지 (one band after a break; loaded 2.5 s after the first data so the first screen never waits for it; snapshot written only when the FM day or last result changes)
       if (!H) try { checkYagobiAch(d, !wprev); } catch (e) { }
       if (!H) try { recordDiary(wprev, d); } catch (e) { }
       if (!H) try { checkNewTrophies(d, !wprev); } catch (e) { }
