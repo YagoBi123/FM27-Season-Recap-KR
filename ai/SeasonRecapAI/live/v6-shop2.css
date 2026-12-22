@@ -279,6 +279,9 @@
 #ys2 .ys2-receipt { height:15.2vh; margin-bottom:1em }
 #ys2 .ys2-receipt .ys2-overlay { width:56%; padding:1.3em; gap:1em }
 #ys2 .ys2-receipt h3 { font-size:1.5em }
+#ys2 .ys2-side > .s2a-pitch { left:40%; right:0; width:60%; border-radius:0 }
+#ys2 .ys2-side .ys2-overlay { width:40%; word-break:keep-all }
+#ys2 .ys2-hero.ys2-side > .s2a-pitch { left:52%; width:48% }
 #ys2 .ys2-total { margin-top:.65em; border-top:var(--stroke); font-size:1.24em; color:var(--paper); font-weight:700; padding:1.95vh 0 }
 #ys2 .ys2-total strong { color:var(--gold); font-size:1.6em; font-weight:900 }
 #ys2 .ys2-balance { border-radius:10px; background:var(--bg2s); margin-bottom:2.8vh; display:flex; align-items:center; gap:2.4em; padding:0 1.2em; min-height:6.85vh }

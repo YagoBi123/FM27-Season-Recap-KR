@@ -151,9 +151,24 @@ namespace SeasonReview
     // "막아냅니다" is also said of a block by an outfield man.
     internal static class SaveLine
     {
-        private static readonly Regex Saved = new(@"선방|세이브|막았|막아\s*[냈내낸]|쳐\s*[냈내낸]|\bsaves?\b|\bsaved\b|\bkeeps? it out\b|\btips? it\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-        private static readonly Regex Not = new(@"필요|기대|아쉽|아쉬|못\s*막|막지\s*못|놓칩|놓쳤|실점|수\s*있을까|해야|경기\s*(?:최다|기록)|지금까지|번째\s*(?:선방|세이브)", RegexOptions.CultureInvariant);
+        private static readonly Regex Saved = new(@"선방|세이브|막았|막아\s*[냈내낸냅]|쳐\s*[냈내낸냅]|튕겨\s*[냈내낸냅]|\bsaves?\b|\bsaved\b|\bkeeps? it out\b|\btips? it\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        private static readonly Regex Not = new(@"필요|기대|아쉽|아쉬|못\s*막|지\s*못|태클|놓칩|놓쳤|실점|수\s*있을까|해야|경기\s*(?:최다|기록)|지금까지|번째\s*(?:선방|세이브)", RegexOptions.CultureInvariant);
         private static readonly Regex Spot = new(@"페널티(?!\s*(?:에어리어|박스|지역|구역|아크|라인))|승부차기|\bpenalt(?:y|ies)\b(?!\s*(?:area|box|arc))|\bspot[- ]kick\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        // save-words-v1 (PC 12-23: 1 of 9): FM says a held shot with the words of any catch ('Beadle, 공을 잡습니다'), so a catch is a save only
+        // right after a shot line; a corner or a cross in between makes it an ordinary catch again.
+        private static readonly Regex Catch = new(@"잡습니다|잡았|잡아\s*[냈내냅낸]|잡는\s|품으로|손에.*안깁니다|쉽게\s*잡을", RegexOptions.CultureInvariant);
+        private static readonly Regex Shot = new(@"슛|슈팅|때리|때립|때려|감아\s*[찹차]|휘어\s*[찹차]|[^킥]\s*(?:찹니다|차는데요)|헤더(?:입니다|로군요|!)|(?:골|득점)을\s*노립|발리|바이시클|\bshoots?\b|\bshot\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        private static readonly Regex Cross = new(@"코너킥|크로스|스로인|골킥|벗어나|벗어납|빗나|크로스바|골대|차단|굴절|프리킥을\s*차기\s*전|넣습니다|들어갔|들어갑|\b(?:corner|cross|wide|over the bar|blocked)\b|골!", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        // 1 = a shot is on its way, -1 = it is over or something else happened, 0 = says nothing about it.
+        internal static int ShotNews(string line) => string.IsNullOrEmpty(line) ? 0 : Cross.IsMatch(line) ? -1 : Shot.IsMatch(line) ? 1 : 0;
+        internal static bool Mentions(string line, string[] keeper)
+        {
+            if (!string.IsNullOrEmpty(line) && keeper != null) foreach (string name in keeper) if (Names(line, name)) return true;
+            return false;
+        }
+        internal static bool Holds(string line, string[] keeper) => Mentions(line, keeper) && Catch.IsMatch(line) && !Not.IsMatch(line);
 
         internal static bool Penalty(string line) => line != null && Spot.IsMatch(line);
 

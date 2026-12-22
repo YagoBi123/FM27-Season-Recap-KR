@@ -175,6 +175,7 @@ namespace SeasonReview
             if (!HeardSave(now, armed, match) || goal || _open || _moment?.Playing == true || match.replay == "True" ||
                 (now - _momentGoalAt).TotalSeconds < MomentAfterGoal || (now - _momentEndAt).TotalSeconds < MomentGap || (now - _momentSaveAt).TotalSeconds < SaveAgain) return;
             _momentSaveAt = now;
+            Plugin.L.LogInfo("[moment] save scene for: " + _momentLine);
             v.Marks.Remove("pk");
             if ((now - _momentSpotAt).TotalSeconds < 15 || IsShootoutPeriod(match.period)) v.Marks.Add("pk");
             foreach (var box in v.Boxes) if (box.When != null) { box.Off = !MomentArt.Wanted(box.When, v.Marks); SetScorerDisplay(box.Outer.Box, !box.Off); }
@@ -186,24 +187,23 @@ namespace SeasonReview
 
         // ---- FM's commentary line (read only) ----------------------------------------------------------------------------------
 
-        private VisualElement _momentCom; private DateTime _momentComAt = DateTime.MinValue, _momentFindAt = DateTime.MinValue, _momentSpotAt = DateTime.MinValue;
+        private VisualElement _momentCom; private DateTime _momentComAt = DateTime.MinValue, _momentFindAt = DateTime.MinValue, _momentSpotAt = DateTime.MinValue, _momentShotAt = DateTime.MinValue;
         private string _momentLine = ""; private IEnumerator<bool> _momentFind; private int _momentSaves, _momentMisses;
         private readonly Stack<VisualElement> _momentLabels = new(40);
 
         private bool HeardSave(DateTime now, InFmMomentStore.Armed armed, LiveMatch.Detail match)
         {
             if (now < _momentComAt || armed == null) { StepMomentFind(); return false; }
-            _momentComAt = now.AddMilliseconds(400);
+            _momentComAt = now.AddMilliseconds(250);   // FM changes the line every half second when it plays fast
             if (IsHalfTimePeriod(match.period) || IsFullTimePeriod(match.period)) return false;
-            var com = _fbCom ?? _momentCom;   // the bar search may already hold it
-            bool there = false;
-            try { there = com != null && com.panel != null && com.worldBound.height > 1f; } catch (Exception) { }
-            if (!there)
+            // The bar search may already hold it. FM builds a new line after a highlight or the break, so a dead one never hides the living one.
+            var com = ComThere(_momentCom) ? _momentCom : ComThere(_fbCom) ? _fbCom : null;
+            if (com == null)
             {
                 _momentCom = null;
                 if (_momentFind == null && now >= _momentFindAt)
                 {
-                    _momentFindAt = now.AddSeconds(_momentMisses < 6 ? 5 : 30);
+                    _momentFindAt = now.AddSeconds(_momentMisses < 6 ? 3 : 10);
                     _momentFind = FindMomentCom().GetEnumerator();
                 }
                 return false;
@@ -230,10 +230,16 @@ namespace SeasonReview
             if (buffer.Slice(0, length).SequenceEqual(_momentLine.AsSpan())) return false;
             string old = _momentLine, line = _momentLine = new string(buffer.Slice(0, length));
             if (SaveLine.Penalty(line)) _momentSpotAt = now;
-            if (!SaveLine.By(line, armed.Keeper) || SaveLine.By(old, armed.Keeper) && old.Length > 0 && line.Contains(old, StringComparison.Ordinal)) return false;
-            if (_momentSaves++ < 12) Plugin.L.LogInfo("[moment] save: " + line);
-            return true;
+            if (old.Length > 0 && line.Contains(old, StringComparison.Ordinal) && SaveLine.By(old, armed.Keeper)) return false;
+            bool save = SaveLine.By(line, armed.Keeper), held = !save && (now - _momentShotAt).TotalSeconds < 5 && SaveLine.Holds(line, armed.Keeper);
+            // Every line with our keeper in it, so a wording that is still missing can be read from the log.
+            if (_momentSaves < 200 && SaveLine.Mentions(line, armed.Keeper)) { _momentSaves++; Plugin.L.LogInfo("[moment] keeper" + (save ? " save" : held ? " held a shot" : "") + ": " + line); }
+            int shot = save || held ? -1 : SaveLine.ShotNews(line);
+            if (shot != 0) _momentShotAt = shot > 0 ? now : DateTime.MinValue;
+            return save || held;
         }
+
+        private static bool ComThere(VisualElement com) { try { return com != null && com.panel != null && com.worldBound.height > 1f; } catch (Exception) { return false; } }
 
         private void StopMomentFind() { try { _momentFind?.Dispose(); } catch (Exception) { } _momentFind = null; }
 
@@ -261,7 +267,7 @@ namespace SeasonReview
                 while (queue.Count > 0 && visited < 8000)
                 {
                     var el = queue.Dequeue(); visited++;
-                    if (el.name == "CommentaryBar") { _momentCom = el; yield break; }
+                    if (el.name == "CommentaryBar") { if (ComThere(el)) { _momentCom = el; yield break; } continue; }   // an old screen's line may still be around
                     var children = el.hierarchy;
                     for (int i = 0, n = Math.Min(120, children.childCount); i < n; i++) queue.Enqueue(children.ElementAt(i));
                     yield return false;

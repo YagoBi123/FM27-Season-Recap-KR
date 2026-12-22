@@ -1090,7 +1090,8 @@ function page(v) {
   const price = i => i.own ? i.wear?'입는 중':i.included?'세트 포함':'보유' : i.due ? fmt(i.due) : '무료';
   const shortage = i => i.need>0 ? fmt(i.need)+' 부족'+(i.matches?' · 약 '+i.matches+'경기':'') : '';
   const heart = i => i.own&&!i.wish?'':button('wish',i.key,ico('heart',i.wish),'ys2-heart',i.name+(i.wish?' 찜 해제':' 찜하기'),tog(i.wish));
-  const artBox = (i,type,slotNo=0,txt='') => '<div class="ys2-art ys2-'+type+'">'+art(i,type,slotNo,v)+txt+'</div>';
+  // scene-side-v1 (PC 12-23: the white name lay on the white GOAL! picture): words beside a scene, never on it
+  const artBox = (i,type,slotNo=0,txt='') => { const a=art(i,type,slotNo,v); return '<div class="ys2-art ys2-'+type+(txt&&a.includes('s2a-gx')?' ys2-side':'')+'">'+a+txt+'</div>'; };
   const shortKind = i => ({album:'앨범 표지',sbst:'점수판',ovchat:'창 틀',cap:'자막'})[i.cat] || i.kind;
   const isOverride = i => part(i) && i.slot>=0;
   const kindWorn = i => i.cat==='ovchat'?'팬 채팅 창 틀':isOverride(i)?labels[i.slot]+' 단품':shortKind(i);
