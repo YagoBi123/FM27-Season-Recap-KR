@@ -1522,3 +1522,15 @@ body.v6 #main > #view-squad[data-sqt=now] > .sq-now2 > .rcare .rc-l li b{font-si
 
 /* sq-mins-r2 (jacob 12-22 시안 R2): 선수단 › 출전 시간 = 신호등과 선수별 출전 시간 표가 맨 위, 선발 계획 · 교체 기록은 그 아래 */
 body.v6 #main > #view-squad[data-sqt=mins].view.on > .cols{order:-1!important}
+/* home-a-v1 (3/3): 넓은 창에서 아래를 세 칸으로 — 순위표 | 이사회 목표·홈과 원정·시즌 흐름·TOP 3 | 베스트 11, 그 아래 이달의 선수·가판대·이정표 */
+@media (min-width:2100px){
+#view-now.on:has(>.ha642){display:grid;grid-auto-flow:row dense;grid-template-columns:minmax(0,1fr) minmax(0,.86fr) minmax(0,1fr);column-gap:12px;align-items:start}
+#view-now:has(>.ha642)>*{grid-column:1/-1;min-width:0}
+#view-now:has(>.ha642)>.card.today,#view-now:has(>.ha642)>.cols.now3,#view-now:has(>.ha642)>.cols.now3>.now-side{display:contents}
+#view-now:has(>.ha642)>.cols.now3>.stack{grid-column:1;grid-row:span 4;align-self:stretch;margin:0 0 12px}
+#view-now:has(>.ha642)>.cols.now3>.now-side>.stack:first-of-type{grid-column:3;grid-row:span 4;align-self:stretch;margin:0 0 12px}
+#view-now:has(>.ha642)>.card.today>*{grid-column:2;margin:0 0 12px;border:1px solid #303030;border-radius:8px;background:linear-gradient(180deg,#1f1f1f,#181818);min-height:0;align-self:stretch}
+#view-now:has(>.ha642)>.cols.now3>.now-side>.stack:last-of-type{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:12px;align-items:start;margin:0 0 12px}
+#view-now:has(>.ha642)>.cols.now3>.now-side>.stack:last-of-type>*{margin:0}
+#view-now:has(>.ha642)>.cols.now3>.now-side>.stack:last-of-type>.notes{grid-column:1/-1}
+}
