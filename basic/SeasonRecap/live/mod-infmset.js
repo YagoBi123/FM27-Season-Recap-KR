@@ -279,7 +279,7 @@
     try {
       String(localStorage.getItem('yagobi.ovparts') || '').split(/\s+/).forEach(function (word) {
         var m = /^(ovfjc|ovpp|ovtop|ovgoal|cap|ovother)-([a-z0-9]{2,10})$/.exec(word);
-        if (m && (/^(bcast|sprint|folio|orbit)$/.test(m[2]) ||
+        if (m && (/^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey)$/.test(m[2]) ||
           (m[1] !== 'cap' && X && X.item && m[2] !== 'base' && X.item(m[1], m[2])) ||
           (m[1] === 'ovgoal' && /^(flood|mosaic|net|sea|smoke|s\d\d)$/.test(m[2])) ||
           (m[1] === 'ovtop' && /^(board|bug|dot|flip2|pennant|scarf2|sea|slate3|ticket|s\d\d)$/.test(m[2])))) {
@@ -495,7 +495,7 @@
     if (raw && raw.ui && typeof raw.ui.quick === 'boolean') base.ui.quick = raw.ui.quick;
     txtLooks = {};
     String(txt || '').toLowerCase().split(/[\s,]+/).forEach(function (word) {
-      var m = /^part\.(scorer|pp|top|goal|cap|other)=(muk|bcast|sprint|folio|orbit)$/.exec(word);
+      var m = /^part\.(scorer|pp|top|goal|cap|other)=(muk|bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey)$/.exec(word);
       if (m) txtLooks[m[1]] = m[2];
     });
     TXT_OFF = /^\s*(?:0|off)(?:[\s,]|$)/i.test(txt || '');
@@ -706,7 +706,7 @@
       pal = GOAL_LOOKS.find(function (look) { return look[0] === CFG.goallook; }) || pal;
     var bg = pal[2], bd = pal[3], tx = pal[4], dm = pal[5], ac = pal[6];
     var op = pcfg.alpha === 1 ? '0.78' : pcfg.alpha === 3 ? '1' : '0.91';
-    if (/^([a-h]|muk|bcast|sprint|folio|orbit)$/.test(pal[0]) && /^(scorer|pp|board|info|goal|cap)$/.test(pid)) op = '1';
+    if (/^([a-h]|muk|bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey)$/.test(pal[0]) && /^(scorer|pp|board|info|goal|cap)$/.test(pid)) op = '1';
     var st = 'style="background:' + bg + ';border-color:' + bd + ';border-left-color:' + ac + ';color:' + tx + ';opacity:' + op + '"';
     if (NEW_PIECES.indexOf(pid) >= 0) return smallPreview(pid, st, ac, dm, pcfg);
     if (pid === 'board') return '<div class="ifs-pv" ' + st + '><div class="ifs-pv-r"><span style="color:' + ac + '">61′</span><span>경기 흐름</span></div><div style="font-size:11.5px">최근 슈팅 3–1</div></div>';

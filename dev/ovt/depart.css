@@ -1,7 +1,7 @@
 /* 출발 안내판 */
 :is(#stBoard,#ovCapS,#ovScorer)[data-ovt=depart]{--y:#ffc61a;--k:#15171a;--r:6px;--bg:#15171a;--ink:#fff;--sub:#c9ced6;--hot:#ffc61a;--hot2:#ffc61a;--foe:#8b929c;--flap:linear-gradient(#34383f 0 48%,#08090a 48% 53%,#24272c 53%);
 --cut:repeating-linear-gradient(90deg,transparent 0 10px,#15171a 10px 12px);--hotf:var(--cut),linear-gradient(#ffd34d 0 45%,#7a5c00 45% 55%,#f2b500 55%);--foef:var(--cut),linear-gradient(#a3aab4 0 45%,#3f444b 45% 55%,#7f8690 55%);--colf:linear-gradient(#a3aab4 0 45%,#3f444b 45% 55%,#7f8690 55%);--tr:var(--cut),linear-gradient(#3a3e45 0 45%,#0b0c0e 45% 55%,#2b2e33 55%);
---tagc:#15171a;--tagt:#15171a;--pn:#fff;--ff:Pretendard,"Malgun Gothic",sans-serif;--fw:800;--cell:#2b2e33;--mine:#3f3510;--lit:#ffc61a;--litc:#15171a;--ax:#5a6069;--ph:#50555e;--ring:#fff;--hole:#15171a;--hd:#ffc61a;--hdc:#15171a;--capb:rgba(21,23,26,.95);--upc:#8ff0a4;--sep:#15171a;--mec:#ffc61a;--dot:rgba(0,0,0,.3);
+--tagc:#15171a;--tagt:#15171a;--pn:#fff;--ff:YgLatin,Pretendard,"Malgun Gothic","Noto Sans KR",system-ui,sans-serif;--fw:800;--cell:#2b2e33;--mine:#3f3510;--lit:#ffc61a;--litc:#15171a;--ax:#5a6069;--ph:#50555e;--ring:#fff;--hole:#15171a;--hd:#ffc61a;--hdc:#15171a;--capb:rgba(21,23,26,.95);--upc:#8ff0a4;--sep:#15171a;--mec:#ffc61a;--dot:rgba(0,0,0,.3);
 --cbg:#fff;--cbgr:#ffd9d4;--cink:#15171a;--clab:#5b4300;--ctag:#15171a;--ctagc:#ffc61a;--cb:#15171a;--ce:#15171a;--cok:#0b7a35;--dobg:#15171a;--doc:#fff;--ctl:#ffc61a;--ctr:#d8dce2;--ccell:#e9ecf0;--chole:#fff}
 /* the yellow time block at the left, flap digits, a white crest block at the right */
 #stBoard[data-ovt=depart] #ovBoard .v2{padding:6px 122px 6px 112px;gap:12px}
@@ -48,3 +48,16 @@
 #stBoard[data-ovt=depart] #ovBoard.go .cb{animation:ovtDpIn .3s ease-out both}#stBoard[data-ovt=depart] #ovBoard.go :is(.lod,.ld div,.fm i){animation:ovtDpFl .55s linear .15s both}#stBoard[data-ovt=depart] #ovBoard.go .lod i{animation:none}#stBoard[data-ovt=depart] #ovBoard.go :is(.lt div,.br,.tx){animation:ovtDpFl .3s linear .12s both}#stBoard[data-ovt=depart] #ovBoard.go .v2g{animation:ovtDpX .6s steps(10) .2s both}
 #ovCapS[data-ovt=depart] .cs{animation:ovtDpIn .3s ease-out}#ovCapS[data-ovt=depart] :is(.bd,.co-av){animation:none}
 #ovScorer[data-ovt=depart] .fjl:not(.st){animation:ovtDpIn .4s ease-out both}#ovScorer[data-ovt=depart] .fjl:not(.st) :is(.fl-o,.fl-w>b,.fl-c i){animation:ovtDpFl .7s linear .3s both}#ovScorer[data-ovt=depart] .fjl:not(.st) :is(.fl-r s i,.fl-g s){animation:ovtDpX .8s steps(12) .4s both}
+/* 팬 채팅 */
+:is(#ovFan,.mrcard,.ht-pop)[data-ovt=depart]{--r:6px;--ff:YgLatin,Pretendard,"Malgun Gothic","Noto Sans KR",system-ui,sans-serif;--fw:800;--foe:#8b929c;--ph:#50555e;--ring:#fff;--cut:repeating-linear-gradient(90deg,transparent 0 10px,#15171a 10px 12px);--hotf:var(--cut),linear-gradient(#ffd34d 0 45%,#7a5c00 45% 55%,#f2b500 55%);--foef:var(--cut),linear-gradient(#a3aab4 0 45%,#3f444b 45% 55%,#7f8690 55%);--flap:linear-gradient(#34383f 0 48%,#08090a 48% 52%,#24272c 52%);
+--tb:#15171a;--ti:#fff;--tis:#c9ced6;--tpad:0 12px 10px;--thm:0 -12px 5px;--th:#ffc61a;--thc:#15171a;--tlv:#15171a;--tlvc:#ffc61a;--thr2:4px;--tm0:rgba(21,23,26,.25);--tm1:#15171a;--tbr:0;--trx:#15171a;--trow:1px solid #33373e;--tnm:100%;--tcr:4px;--tmg:#8ff0a4;--tmgc:#15171a;--tfoe:#23262b;--tfoel:#8b929c;--tmo:#ffc61a;--tmoc:#15171a;
+--tsy:#2b2e33;--tsyl:#ffc61a;--tac:#ffc61a;--tdn:#fff;--tdnc:#15171a;--tg:#ffc61a;--tgc:#15171a;--tg0:#fff;--tg0c:#15171a;
+--tch:#15171a;--tchc:#fff;--tp:#fff;--tpi:#15171a;--tps:#50555e;--tpa:#8a5b00;--tln:#c4c9d0;--tbt:#15171a;--tbtc:#ffc61a;--tc:var(--flap);--tc1:var(--flap);--tc1c:#ffc61a;--tfr:4px;--tal:#ffe9e4;--talc:#a01c10;--tlow:#b3261e}
+body #ovRoot #ovFan[data-ovt=depart] .ovf-h{padding:4px 12px!important;min-height:40px!important}
+body #ovRoot #ovFan[data-ovt=depart] .ovf-h:has(.cc-hot){background:repeating-linear-gradient(115deg,#ffc61a 0 22px,#ffd34d 22px 44px)!important}
+body #ovRoot #ovFan[data-ovt=depart] .ovf-pp .p3>div{color:#fff}body #ovRoot #ovFan[data-ovt=depart] .ovf-pp .p3>div:first-child span{color:#ffc61a}body #ovRoot #ovFan[data-ovt=depart] .ovf-pp .p3 small{color:#c9ced6}
+body #ovRoot #ovFan[data-ovt=depart] .ovf-pp .pl .sb{background:#d8dce2}
+body #ovRoot #ovFan[data-ovt=depart] .fc-m.sys.cc-g .cc-gb{font-weight:800!important}
+/* 경기 종료 창 */
+:is(#ovt-x,.mrcard,.ht-pop)[data-ovt=depart]{--hsc:linear-gradient(#2b2f35 0 48%,#0d0f11 48% 52%,#24282d 52%);--hscp:1px 10px;--tc1:#ffc61a;--tc1c:#15171a;--hb:#ffc61a;--hi:#15171a;--hn:#fff;--hop:1;--hk:#15171a;--hkc:#ffc61a;--hr:#15171a;--hrc:#ffc61a;--hs:#15171a;--hpr:6px;--hpf:0 0 0 5px #15171a;--rb:#23262b;--rh:#ffc61a;--rt0:#0b0c0e;--rl:#15171a;--rg:#8ff0a4;--rf:#ffc61a;--rfo:#8b929c;--tpi:#fff;--tps:#c9ced6;--tpa:#ffc61a;--tln:#3a3f47;--tlow:#ff9d8f;--tbt:#ffc61a;--tbtc:#15171a}
+:is(#ovt-x,.mrcard,.ht-pop)[data-ovt=depart] :is(.mra-num,.hta-n) b{display:inline-block;padding:.06em .16em .08em;border-radius:8px;background:var(--flap);line-height:1;letter-spacing:0}:is(#ovt-x,.mrcard,.ht-pop)[data-ovt=depart] :is(.mra-num,.hta-n) i{color:#15171a!important}

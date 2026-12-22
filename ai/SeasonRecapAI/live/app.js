@@ -7149,7 +7149,7 @@
     if (!popOn('match')) return;
     try { var HTm = window.YG.mods && window.YG.mods.halftime; if (HTm && HTm._H && HTm._H.ft && HTm._H.open) HTm.close(); } catch (eH) { }   // ft-one-pop-v2: a full-time report that opened first hands over to this card
     var box = document.createElement('div'); box.className = 'celebrate matchres';
-    box.innerHTML = mcCardHtml(prev, d, g);
+    box.innerHTML = mcCardHtml(prev, d, g); ovtDress(box.querySelector('.mrcard'));
     ftCardDock(box, prev, d, g);
     var close = function () { if (!box.parentNode) return; box.classList.add('out'); setTimeout(function () { box.remove(); nextCelebration(); }, 350); };
     box.onclick = function (e) { if (e.target.closest('.cb-x')) close(); else if (e.target.closest('[data-mra-mc]')) { close(); state.gxView = 'last'; state.gxFor = null; try { window.YG.navGo('game'); } catch (eN) { } } else if (e.target.closest('[data-mra-rep]')) { var goR = function () { var ok = false; try { ok = window.YG.mods.halftime.ftOpen(true); } catch (eR) { } if (ok) close(); else { close(); state.gxView = 'last'; state.gxFor = null; try { window.YG.navGo('game'); } catch (eN) { } } }; if (window.YG.mods.halftime) goR(); else if (window.YG.mods.subs) loadMod('halftime', goR); else loadMod('subs', function () { loadMod('halftime', goR); }); } else if (e.target.closest('[data-mra-pic]')) { var pb = box.querySelector('.mra-pic'); if (pb) { pb.hidden = !pb.hidden; if (!pb.hidden && pb.scrollIntoView) pb.scrollIntoView({ block: 'nearest' }); } } else if (e.target.closest('.mr-revall')) { close(); state.books = state.books || {}; state.books.paper = 3; openPaper(state.data || d); } else if (e.target.closest('.mr-paper')) { close(); openPaper(state.data || d, g); } else if (e.target.closest('[data-ybgo]')) close(); };   // yb-door-v1: the document listener then opens YagoBet
@@ -24219,20 +24219,21 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
   function ysSync(raw) {
     if (!isOverlay || isCK) return;
     var b = document.body, c = state.data && state.data.color || '', parts = localStorage.getItem('yagobi.ovparts') || '';
-    if (state.ysBody === b && state.ysC === c && state.ysId === raw && state.ysParts === parts) return;
+    // ovt-v1: the five concept themes name themselves on pieces that can be drawn again at any time (chat, stage)
+    if (state.ysBody === b && state.ysC === c && state.ysId === raw && state.ysParts === parts) { if (state.ysOvt) { if (YG.mods && YG.mods.ovt) YG.mods.ovt.sync(); else loadMod('ovt'); } return; }
     // Unworn and reset slots inherit e74e803d's native 먹빛 DOM, including the 96 counters.
-    var base = /^(bcast|sprint|folio|orbit)$/.test(raw) ? raw : '';
-    var wear = Object.create(null), active = false;
+    var base = /^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey)$/.test(raw) ? raw : '';
+    var wear = Object.create(null), active = false, old = false, ovt = false;
     var legacy = [];
     parts.split(/\s+/).forEach(function (word) {
       var m = /^(ovfjc|ovpp|ovtop|ovgoal|cap|ovother)-([a-z0-9]{2,10})$/.exec(word);
-      if (word && (!m || !/^(bcast|sprint|folio|orbit)$/.test(m[2]))) legacy.push(word);
-      if (m) wear[m[1]] = /^(bcast|sprint|folio|orbit)$/.test(m[2]) ? m[2] : '';
+      if (word && (!m || !/^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey)$/.test(m[2]))) legacy.push(word);
+      if (m) wear[m[1]] = /^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey)$/.test(m[2]) ? m[2] : '';
     });
     state.ysLegacy = legacy.join(" ");
     Object.keys(ysSlots).forEach(function (key) {
       var attr = 'data-ys-' + ysSlots[key], val = key in wear ? wear[key] : base;
-      if (val) { active = true; if (b.getAttribute(attr) !== val) b.setAttribute(attr, val); }
+      if (val) { active = true; if (/^(bcast|sprint|folio|orbit)$/.test(val)) old = true; else ovt = true; if (b.getAttribute(attr) !== val) b.setAttribute(attr, val); }
       else b.removeAttribute(attr);
     });
     if (active) {
@@ -24241,7 +24242,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
       var l = .2126 * lum(n >> 16) + .7152 * lum(n >> 8 & 255) + .0722 * lum(n & 255);
       b.style.setProperty('--ys-club', '#' + hex);
       b.style.setProperty('--ys-club-ink', l > .179 ? '#000' : '#fff');
-      if (!document.getElementById('ysCss')) {
+      if (old && !document.getElementById('ysCss')) {
         var link = document.createElement('link'); link.id = 'ysCss'; link.rel = 'stylesheet';
         link.href = '/v6-ovsets2.css?b=' + encodeURIComponent(window.BUILD_TAG || ''); document.head.appendChild(link);
       }
@@ -24251,6 +24252,19 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
     var pp = window.YG && YG.mods && YG.mods.ppview;
     if (pp && pp.ysSync) pp.ysSync();
     state.ysBody = b; state.ysC = c; state.ysId = raw; state.ysParts = parts;
+    if (YG.mods && YG.mods.ovt) YG.mods.ovt.sync(); else if (ovt) loadMod('ovt');
+    state.ysOvt = ovt;
+  }
+  // ovt-v1: the half-time and full-time windows of the main window wear the concept theme too (the set, or its 팬 채팅 piece)
+  function ovtDress(el) {
+    try {
+      if (!el || isOverlay) return;
+      var m = /(?:^| )ovother-([a-z0-9]+)/.exec(localStorage.getItem('yagobi.ovparts') || ''), id = m ? m[1] : localStorage.getItem('yagobi.ovset') || '';
+      if (!/^(manga|arcade|depart|najeon|jersey)$/.test(id)) return;
+      document.body.style.setProperty('--ys-club', state.data && state.data.color || '');
+      el.setAttribute('data-ovt', id);
+      loadMod('ovt', function () { try { YG.mods.ovt.need(id); } catch (e) { } });
+    } catch (e) { }
   }
   function ovSetSync() { var id = ''; try { id = String(localStorage.getItem('yagobi.ovset') || ''); } catch (e) { } try { ysSync(id); } catch (e) { } if (!/^(night|hall|terrace|paper|chalk|led|day)$/.test(id)) id = '';   /* only the 7 sets: 'base' or anything else = no set */ try { if ((id === 'paper' || id === 'day') && !isCK && /(^| )ovchat-(glass|kit|led|radio|booth)( |$)/.test(String(localStorage.getItem('yagobi.ovparts') || ''))) id = ''; } catch (e) { }   /* ovset-fix-v1: a dark 채팅 꾸미기 on a light set left dark text on a dark ground → in the chat window the part wins alone */ if (id === state.ovSetId && (!id || state.ovSetC === (state.data && state.data.color) && document.body.classList.contains('ysk-ovset-' + id))) return;   /* the overlay page resets body classes on some ticks: put it back */ state.ovSetId = id; state.ovSetC = state.data && state.data.color;
     var bc = document.body.classList; [].slice.call(bc).forEach(function (k) { if (/^ysk-ovset-/.test(k) && k !== 'ysk-ovset-' + id) bc.remove(k); }); if (id) { bc.add('ysk-ovset-' + id); ovSetCss(); } }
@@ -29891,7 +29905,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
   }
   Object.assign(window.YG,{scGroups,scSides,slp});
   window.YG.matchSet = matchSet;
-  try { window.YG.ovSetCss = ovSetCss; window.YG.ovSetSync = ovSetSync; } catch (e) { }
+  try { window.YG.ovSetCss = ovSetCss; window.YG.ovSetSync = ovSetSync; window.YG.ovtDress = ovtDress; } catch (e) { }
   window.YG.coQuestion = coQuestion;
   window.YG._coTick = function (d) { return coachMatchTick(d); }; window.YG._coFlush = function () { coSave(); };   // fv-test: the 비서's match tick, for the 3-match repeat check (dev/checks/cases/fv_test.js)
   window.YG.ovGear = ovGearHtml;

@@ -4,7 +4,7 @@
 (function (Y) {
   'use strict';
   if (!Y || !Y.mods || Y.mods.ovt) return;
-  const IDS = /^(manga|arcade|depart|najeon|jersey)$/, PIECE = { top: '#stBoard', cap: '#ovCapS', scorer: '#ovScorer' };
+  const IDS = /^(manga|arcade|depart|najeon|jersey)$/, PIECE = { top: '#stBoard', cap: '#ovCapS', scorer: '#ovScorer', other: '#ovFan' };
   function sheet(name) {
     const id = 'ovtCss-' + name; if (document.getElementById(id)) return;
     const l = document.createElement('link'); l.id = id; l.rel = 'stylesheet';

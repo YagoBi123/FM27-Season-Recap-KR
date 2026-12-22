@@ -124,3 +124,112 @@
 #ovScorer[data-ovt] .fjl .fl-m b:last-child{background:var(--lit);color:var(--litc)}
 #ovScorer[data-ovt] .fjl .fl-P{background:var(--pn)}
 #ovScorer[data-ovt] .fjl .fl-P:after{background:var(--shade,none)}
+/* 팬 채팅 + 선수 기록 띠 (the chat window). mod-chatcast.js and mod-chatpp.js own the layout; here only colour, face and lines change. */
+#ovFan[data-ovt]{font-synthesis:none}
+body #ovRoot #ovFan[data-ovt] .ov-fan.ygcast{border:0!important;border-radius:var(--r,0)!important;background:var(--tb)!important;box-shadow:none!important;color:var(--ti)!important;padding:var(--tpad,8px 12px 10px)!important;position:relative}
+body #ovRoot #ovFan[data-ovt] .ov-fan.ygcast .ovf-h{margin:var(--thm,0 0 5px)!important;border-radius:var(--thr,0)!important;background:var(--th)!important;color:var(--thc)!important;min-height:36px!important;box-shadow:none!important;text-shadow:none!important}
+body #ovRoot #ovFan[data-ovt] .ovf-h :is(span:not([class]),em,b){color:var(--thc)!important;text-shadow:none!important}
+body #ovRoot #ovFan[data-ovt] .cc-live{background:var(--tlv);color:var(--tlvc);padding:2px 8px;border-radius:var(--thr2,0);font-family:var(--ff);font-weight:var(--fw,900);font-size:15px!important;line-height:19px}
+body #ovRoot #ovFan[data-ovt] .cc-live:before{display:none}
+body #ovRoot #ovFan[data-ovt] .cc-mt i{background:var(--tm0);border-radius:0}
+body #ovRoot #ovFan[data-ovt] :is(.cc-mt.l1 i:nth-child(-n+1),.cc-mt.l2 i:nth-child(-n+2),.cc-mt.l3 i:nth-child(-n+3),.cc-mt.l4 i:nth-child(-n+4),.cc-mt.l5 i){background:var(--tm1)}
+body #ovRoot #ovFan[data-ovt] .cc-rx u{border:var(--tbr);border-radius:var(--tcr,0)!important;background:var(--trx)}
+body #ovRoot #ovFan[data-ovt] .fc-m{color:var(--ti)!important;text-shadow:none!important}
+body #ovRoot #ovFan[data-ovt] .ovf-rl>.fc-m:not(.sys):not(.don):not(.subm):not(.dq):not(.dqb){border-bottom:var(--trow,0)}
+body #ovRoot #ovFan[data-ovt] .fc-m .fc-t{color:inherit!important;text-shadow:none!important}
+body #ovRoot #ovFan[data-ovt] .fc-m .fc-n:not([class*="st-"]){color:color-mix(in srgb,var(--nc,#9fd3ff) var(--tnm,100%),var(--tnk,#000))!important;text-shadow:none!important}
+body #ovRoot #ovFan[data-ovt] .fc-m .fc-n[class*="st-"]{color:var(--tmg)!important;text-shadow:none!important}
+body #ovRoot #ovFan[data-ovt] .ovf-rl>.fc-m[data-yg-side="them"]{background:var(--tfoe);box-shadow:inset 3px 0 0 var(--tfoel)}
+body #ovRoot #ovFan[data-ovt] :is(.fc-mo,.cc-bd){background:var(--tmo)!important;color:var(--tmoc)!important;border:0!important;border-radius:var(--tcr,0)!important;opacity:1!important;box-shadow:none!important}
+body #ovRoot #ovFan[data-ovt] .fc-bd:not(.sb){background:var(--tmg)!important;color:var(--tmgc)!important;border-radius:var(--tcr,0)!important}
+/* rows of the room itself: tips, polls, questions, gifts, the caption */
+body #ovRoot #ovFan[data-ovt] .fc-m:is(.sys,.dq,.dqb,.subm,.re,.ovf-capln):not(.cc-g):not(.wave){background:var(--tsy)!important;border:0!important;border-left:4px solid var(--tsyl)!important;border-radius:var(--tcr,0)!important;color:var(--ti)!important;box-shadow:none!important}
+body #ovRoot #ovFan[data-ovt] .fc-m.sys.wave,body #ovRoot #ovFan[data-ovt] :is(.fc-m.sys.wave b,.cc-mh,.cc-sl b,.con){color:var(--tac)!important}
+body #ovRoot #ovFan[data-ovt] :is(.cc-mh small,.cl-t){color:var(--tis)!important}
+body #ovRoot #ovFan[data-ovt] .fc-tg{background:var(--tlv)!important;color:var(--tlvc)!important;border-radius:var(--tcr,0)!important}
+body #ovRoot #ovFan[data-ovt] .cc-mr i{background:var(--tm0);border-radius:0}body #ovRoot #ovFan[data-ovt] .cc-mr u{background:var(--foe);border-radius:0}body #ovRoot #ovFan[data-ovt] .cc-mr.top u{background:var(--tm1)}
+body #ovRoot #ovFan[data-ovt] .cc-rr i{background:var(--tmo);color:var(--tmoc);border-radius:var(--tcr,0)}
+body #ovRoot #ovFan[data-ovt] .fc-m.don{background:var(--tdn)!important;border:var(--tbr)!important;border-radius:var(--tcr,0)!important;color:var(--tdnc)!important}
+body #ovRoot #ovFan[data-ovt] .fc-m.don :is(.fc-t,.fc-dh .fc-n){color:var(--tdnc)!important}
+body #ovRoot #ovFan[data-ovt] .fc-m.don .fc-dh em{background:var(--tlv);color:var(--tlvc);border-radius:var(--tcr,0)}
+body #ovRoot #ovFan[data-ovt] .ovf-px :is(button,.ov-pv,[data-ovpv]),body #ovRoot #ovFan[data-ovt] .fc-tks button.fc-tk{background:var(--tch,var(--tc))!important;border:var(--tbr)!important;border-radius:var(--tcr,0)!important;color:var(--tchc,var(--tpi))!important;text-shadow:none!important}
+body #ovRoot #ovFan[data-ovt] .fc-tks button.fc-tk>span{color:var(--tchc,var(--tpi))!important}
+body #ovRoot #ovFan[data-ovt] .fc-tksum{color:var(--tac)!important}
+/* our goal and the other big moments */
+body #ovRoot #ovFan[data-ovt] .fc-m.sys.cc-g{background:var(--tg)!important;border:var(--tbr)!important;border-radius:var(--tcr,0)!important;color:var(--tgc)!important;box-shadow:none!important}
+body #ovRoot #ovFan[data-ovt] .fc-m.sys.cc-g:is(.cc-k-conc,.cc-k-redu,.cc-k-half,.cc-k-ftd,.cc-k-ftl){background:var(--tg0)!important;color:var(--tg0c)!important}
+body #ovRoot #ovFan[data-ovt] .fc-m.sys.cc-g .fc-t{color:inherit!important}
+body #ovRoot #ovFan[data-ovt] .ovf-castg .fc-m.sys.cc-g:after{display:none!important}
+body #ovRoot #ovFan[data-ovt] .fc-m.sys.cc-g .cc-gb{font-family:var(--ff)!important;font-weight:var(--fw,900)!important;font-style:normal!important;text-shadow:var(--tgs,none)!important;letter-spacing:0!important}
+/* 선수 기록 띠 */
+body #ovRoot #ovFan[data-ovt] .ovf-pp{background:var(--tp);color:var(--tpi);border:var(--tpb,var(--tbr));border-radius:var(--tcr,0)}
+body #ovRoot #ovFan[data-ovt] .ovf-pp :is(.pt>span,.ph,.pl .gp,.pl.two>div:nth-child(-n+6)){border-color:var(--tln)}
+body #ovRoot #ovFan[data-ovt] .ovf-pp :is(.pt small,.ph,.pl i,.none){color:var(--tps)}
+body #ovRoot #ovFan[data-ovt] .ovf-pp .pt u{color:var(--tpa)}
+body #ovRoot #ovFan[data-ovt] .ovf-pp .pt b{font-family:var(--ff);font-weight:var(--fw,800)}
+body #ovRoot #ovFan[data-ovt] .ovf-pp :is(.tg,.ph button){background:var(--tbt);color:var(--tbtc);border:var(--tbr);border-radius:var(--tcr,0)}
+body #ovRoot #ovFan[data-ovt] .ovf-pp .tg i{color:inherit}
+body #ovRoot #ovFan[data-ovt] .ovf-pp :is(.pbar,.pbar s){height:6px}body #ovRoot #ovFan[data-ovt] .ovf-pp .pbar{background:var(--foef)}body #ovRoot #ovFan[data-ovt] .ovf-pp .pbar s{background:var(--hotf)}
+body #ovRoot #ovFan[data-ovt] .ovf-pp .p3>div{background:var(--tc);border:var(--tbr);border-radius:var(--tcr,0)}
+body #ovRoot #ovFan[data-ovt] .ovf-pp .p3>div:first-child{background:var(--tc1);color:var(--tc1c)}
+body #ovRoot #ovFan[data-ovt] .ovf-pp .p3 small{color:var(--tps)}body #ovRoot #ovFan[data-ovt] .ovf-pp .p3>div:first-child small{color:var(--tc1c)}
+body #ovRoot #ovFan[data-ovt] .ovf-pp .p3 .pf{border-color:var(--ring);background-color:var(--ph);border-radius:var(--tfr,50%)}
+body #ovRoot #ovFan[data-ovt] .ovf-pp .pr{background:var(--pg,#157f3c);color:var(--pc,#fff);border-radius:var(--tcr,0);font-family:var(--ff);font-weight:var(--fw,800);box-shadow:var(--prl,none)}
+body #ovRoot #ovFan[data-ovt] .ovf-pp .pr.b{background:var(--pb,#1f56d6)}body #ovRoot #ovFan[data-ovt] .ovf-pp .pr.o{background:var(--po,#a65400)}body #ovRoot #ovFan[data-ovt] .ovf-pp .pr.r{background:var(--pr,#c02525)}body #ovRoot #ovFan[data-ovt] .ovf-pp .pr.n{background:var(--tm0);color:var(--tpi)}
+body #ovRoot #ovFan[data-ovt] .ovf-pp .al{background:var(--tal);color:var(--talc)}
+body #ovRoot #ovFan[data-ovt] .ovf-pp .pl>div:nth-child(odd){background:var(--tod,transparent)}body #ovRoot #ovFan[data-ovt] .ovf-pp .pl.two>div{border-bottom:1px solid var(--tln)}
+body #ovRoot #ovFan[data-ovt] .ovf-pp .pl .w>i.cn{color:var(--tlow)}body #ovRoot #ovFan[data-ovt] .ovf-pp .pl .ic{color:var(--tpi)}
+body #ovRoot #ovFan[data-ovt] .ovf-pp .pl .sb{background:var(--tm0);border-radius:0}
+/* the window's own frame, inside the box */
+body #ovRoot #ovFan[data-ovt] .ov-fan.ygcast:after{content:"";position:absolute;inset:var(--tfi,0);z-index:6;pointer-events:none;border:var(--tfb,0);border-radius:var(--tfrd,0);box-shadow:var(--tf,none);background:var(--tfg,none)}
+body #ovRoot #ovFan[data-ovt] .fc-tick{background:var(--tsy)!important;border:0!important;border-radius:var(--tcr,0)!important;color:var(--ti)!important}
+body #ovRoot #ovFan[data-ovt] .cc-mr.top{background:none!important;border:0!important;box-shadow:none!important;color:inherit!important}body #ovRoot #ovFan[data-ovt] .cc-mr.top u{background:var(--tac)}body #ovRoot #ovFan[data-ovt] .cc-mr :is(span,b){color:inherit!important}
+/* 경기 종료 창 (.mrcard) · 하프타임과 경기 리포트 (.ht-pop), in the main window. Layout stays app.css / mod-halftime.js. */
+html body :is(.mrcard,.ht-pop)[data-ovt]{--gold:var(--tac);--ln:var(--tln);--line:var(--tln);--cd:var(--tc);--cd2:var(--tc);--card:var(--tc);--mu:var(--tps);--muted:var(--tps);--tx:var(--tpi);--text:var(--tpi);--acc:var(--tac);--club-acc:var(--tac);position:relative;background:var(--tb)!important;color:var(--ti)!important;border:0!important;border-radius:var(--r,0)!important;box-shadow:none!important;outline:0!important;font-synthesis:none}
+/* the result card scrolls as a whole on a low screen: its frame is an outline around it, which stays put */
+html body .mrcard[data-ovt]{outline:var(--to,0)!important;outline-offset:0!important}
+html body .ht-pop[data-ovt]:after{content:"";position:absolute;inset:var(--tfi,0);z-index:4;pointer-events:none;border:var(--tfb,0);border-radius:var(--tfrd,0);box-shadow:var(--tf,none);background:var(--tfg,none)}
+html body :is(.mrcard,.ht-pop)[data-ovt] :is(.mra-hero,.ht-hd){background:var(--hb)!important;border:0!important;border-bottom:var(--hl,0)!important;color:var(--hi)!important}
+html body .mrcard[data-ovt] .mra-hero:before,html body .mrcard[data-ovt] .mra-hero:after{display:none}
+html body :is(.mrcard,.ht-pop)[data-ovt] :is(.mra-k,.hta-k,.mra-line,.mra-t,.mra-t.me,.hta-t,.hta-t.me,.mra-star>b,.mra-star small,.hta-mv>div>b,.fth-t small,.hti-mvp,.hti-mvp b,.ht-x){color:var(--hi)!important;text-shadow:none!important}
+html body :is(.mrcard,.ht-pop)[data-ovt] :is(.mra-t,.hta-t,.mra-star>b,.hta-mv>div>b,.mra-tag,.mra-k b,.ht-tag,.hta-n,.mra-num,.mra-star strong,.hta-mv strong,.mra-tile .v,.hta-pl b,.ht-sc .n,.ftk-t b,.hta-p strong,.mra-sr b,.ht-sb>b){font-family:var(--ff)!important;font-weight:var(--fw,900)!important}
+html body :is(.mrcard,.ht-pop)[data-ovt] :is(.mra-k b,.ht-tag,.mra-star em,.hta-mv em){background:var(--hk)!important;color:var(--hkc)!important;border-radius:var(--tcr,0)!important;font-style:normal}
+html body :is(.mrcard,.ht-pop)[data-ovt] :is(.mra-num,.hta-n,.ht-sc .n){letter-spacing:-.02em;text-shadow:var(--hns,none)!important;background:none}
+html body :is(.mrcard,.ht-pop)[data-ovt] :is(.mra-num b,.mra-num b.op,.mra-num b.me,.hta-n b,.ht-sc .n){color:var(--hn)!important}
+html body :is(.mrcard,.ht-pop)[data-ovt] :is(.mra-num i,.hta-n i){color:var(--hn)!important;opacity:.7}
+html body .mrcard.res-W[data-ovt] .mra-num b.op,html body .mrcard.res-L[data-ovt] .mra-num b.me{opacity:var(--hop,.72)}
+html body :is(.mrcard,.ht-pop)[data-ovt] .mra-tag{clip-path:none;background:var(--hr)!important;color:var(--hrc)!important;border-radius:var(--tcr,0);font-style:normal;padding:5px 18px 6px}
+html body :is(.mrcard,.ht-pop)[data-ovt] :is(.mra-star strong,.hta-mv strong){color:var(--hs)!important;background:none;text-shadow:var(--hss,none)}
+html body :is(.mrcard,.ht-pop)[data-ovt] :is(.mra-ph .mra-f,.hta-ph){border-radius:var(--hpr,50%)!important;box-shadow:var(--hpf)!important;background-color:var(--ph)}
+html body :is(.mrcard,.ht-pop)[data-ovt] :is(.mra-tile,.mra-box,.ht-box,.ftk-t,.fth-g,.mr-ybn,.mr-coin){background:var(--rb,var(--tp))!important;color:var(--tpi)!important;border:var(--rbr,var(--tbr))!important;border-radius:var(--tcr,0)!important;box-shadow:none!important}
+html body :is(.mrcard,.ht-pop)[data-ovt] :is(.mra-tile,.mra-box,.ht-box,.ftk-t,.mr-coin,.mr-ybn) :where(p,b,span,li,h4,h5,small,em):where(:not(.pr,.ht-r,.nm,.up,.dn,.wm-yb,.wm-yb *)){color:inherit!important;opacity:1!important}
+html body :is(.mrcard,.ht-pop)[data-ovt] :is(.mra-tile>small,.mra-tile p,.mra-box h4 small,.mra-sr span,.ht-sb em,.ht-box h4 small,.hta-p small,.hta-nt,.hta-nt span,.ht-mu,.hti-lg,.mrc-s,.ftk-t small,.ftk-t span,.hti-pln,.hti-ax,.hti-ax span){color:var(--tps)!important;opacity:1!important}
+html body :is(.mrcard,.ht-pop)[data-ovt] :is(.mra-box h4,.ht-box>h4,.ht-box>.t:first-child){background:none!important;border-left:0!important;color:var(--rh)!important;font-family:var(--ff)!important;font-weight:var(--fw,800)!important;padding-left:5px!important}
+html body :is(.mrcard,.ht-pop)[data-ovt] :is(.mra-box h4>span,.mra-box h4>b,.ht-box>h4>span,.ht-box>.t:first-child>span:first-child){color:var(--rh)!important;opacity:1!important}
+html body :is(.mrcard,.ht-pop)[data-ovt] :is(.mra-sr i,.mra-stats.aw .mra-sr i){height:10px;border-radius:0;background:var(--foef)!important;border:var(--rbb,0)}
+html body :is(.mrcard,.ht-pop)[data-ovt] :is(.mra-sr i u,.mra-stats.aw .mra-sr i u){border-radius:0;background:var(--hotf)!important;border-right-color:var(--tpi)!important}
+html body :is(.mrcard,.ht-pop)[data-ovt] .mra-stats.aw .mra-sr i{background:var(--hotf)!important}html body :is(.mrcard,.ht-pop)[data-ovt] .mra-stats.aw .mra-sr i u{background:var(--foef)!important}
+html body :is(.mrcard,.ht-pop)[data-ovt] :is(.mra-sr.w b:first-child,.mra-stats h4 b.me,.ht-sb b.ht-ld){color:var(--tpa)!important}html body :is(.mrcard,.ht-pop)[data-ovt] .mra-stats.aw .mra-sr.w b:first-child{color:var(--tpi)!important}html body :is(.mrcard,.ht-pop)[data-ovt] .mra-stats.aw .mra-sr.w b:last-of-type{color:var(--tpa)!important}
+html body :is(.mrcard,.ht-pop)[data-ovt] .ht-sb .ht-tr{height:11px;border-radius:0;background:var(--rt0);border:var(--rbb,0)}html body :is(.mrcard,.ht-pop)[data-ovt] .ht-sb .ht-tr i{border-radius:0}
+html body :is(.mrcard,.ht-pop)[data-ovt] .ht-sb .ht-tr.ht-l i{background:var(--hotf)!important}html body :is(.mrcard,.ht-pop)[data-ovt] .ht-sb .ht-tr.ht-r2 i{background:var(--foef)!important}html body :is(.mrcard,.ht-pop)[data-ovt] .hti-st.aw .ht-sb .ht-tr.ht-l i{background:var(--foef)!important}html body :is(.mrcard,.ht-pop)[data-ovt] .hti-st.aw .ht-sb .ht-tr.ht-r2 i{background:var(--hotf)!important}
+html body :is(.mrcard,.ht-pop)[data-ovt] .ht-sb.ht-proof{background:var(--rl)!important}
+html body :is(.mrcard,.ht-pop)[data-ovt] :is(.mra-gl li,.mra-rts>span,.hta-pl>div,.ftk-ch,.ht-kc span){background:var(--rl)!important;color:var(--tpi)!important;border:var(--rlb,0)!important;border-radius:var(--tcr,0)!important;box-shadow:none!important}
+html body :is(.mrcard,.ht-pop)[data-ovt] :is(.mra-gl li.me,.mra-rts>span.top,.hta-pl .up){background:var(--tc1)!important;color:var(--tc1c)!important}html body :is(.mrcard,.ht-pop)[data-ovt] :is(.mra-gl li.me,.mra-rts>span.top,.hta-pl .up) :is(b,em,span,small){color:var(--tc1c)!important}
+html body :is(.mrcard,.ht-pop)[data-ovt] .hta-pl>div>:is(b,span){color:inherit!important}
+html body :is(.mrcard,.ht-pop)[data-ovt] .mra-rts>span:not(.top).hi b{color:var(--rg)!important}html body :is(.mrcard,.ht-pop)[data-ovt] .mra-rts>span.lo b{color:var(--tlow)!important}
+html body :is(.mrcard,.ht-pop)[data-ovt] :is(.mra-tile .up,.ftk-t b em.up,.hta-p .g){color:var(--rg)!important}html body :is(.mrcard,.ht-pop)[data-ovt] :is(.mra-tile .dn,.ftk-t b em.dn,.hta-p .r,.hta-nt .i){color:var(--tlow)!important}
+html body :is(.mrcard,.ht-pop)[data-ovt] :is(.hta-p strong,.hta-p .o){color:var(--tpa)!important}
+html body :is(.mrcard,.ht-pop)[data-ovt] .hta-nt .y{color:var(--tpa)!important}
+html body :is(.mrcard,.ht-pop)[data-ovt] .mra-fl svg rect.me{fill:var(--rf)}html body :is(.mrcard,.ht-pop)[data-ovt] .mra-fl svg rect.op{fill:var(--rfo)}html body :is(.mrcard,.ht-pop)[data-ovt] .mra-fl svg line{stroke:var(--tps)}
+html body :is(.mrcard,.ht-pop)[data-ovt] .ht-mb .ht-up u{background:var(--rf);border-radius:0}html body :is(.mrcard,.ht-pop)[data-ovt] .ht-mb .ht-dn u{background:var(--rfo);border-radius:0}html body :is(.mrcard,.ht-pop)[data-ovt] :is(.hti-xg path.u){stroke:var(--rf)}html body :is(.mrcard,.ht-pop)[data-ovt] :is(.hti-xg path.o){stroke:var(--rfo)}
+html body :is(.mrcard,.ht-pop)[data-ovt] :is(.cb-go,.mra-b2,.ht-cb,.mr-ybn button){background:var(--rl)!important;color:var(--tpi)!important;border:var(--tbr)!important;border-radius:var(--tcr,0)!important;box-shadow:none!important;text-shadow:none!important}
+html body :is(.mrcard,.ht-pop)[data-ovt] :is(#ovt-x,.cb-go){background:var(--tbt)!important;color:var(--tbtc)!important}
+html body :is(.mrcard,.ht-pop)[data-ovt] .cb-x{background:var(--hk)!important;color:var(--hkc)!important;border:0!important;border-radius:var(--tcr,0)!important;z-index:7}
+html body .ht-pop[data-ovt] .ht-x{z-index:7}
+html body .ht-pop[data-ovt] .ht-pitch{background:var(--rp,repeating-linear-gradient(90deg,#1b4a30 0 10%,#184329 10% 20%))!important;border:var(--tbr)!important;border-radius:var(--tcr,0)!important}
+html body .ht-pop[data-ovt] .ht-pitch :is(#ovt-x,.nm,.ht-shape){color:#fff!important;background:rgba(10,14,20,.86)!important;text-shadow:none!important;-webkit-text-stroke:0!important}
+/* 경기 리포트: slim one-line header, the foot strip and the shirt dots */
+html body .ht-pop[data-ovt]>:is(#ovt-x,.ht-ft){background:var(--rf0,transparent)!important;border-color:var(--rbb,transparent)!important}
+html body .ht-pop[data-ovt] .fth :is(#ovt-x,.ht-sc>b){font-family:var(--ff)!important;color:var(--hi,inherit)!important;font-weight:var(--fw,900)!important}
+html body .ht-pop[data-ovt] .fth :is(#ovt-x,.ht-sc .n){background:var(--hsc,none);border-radius:4px;padding:var(--hscp,0)}
+html body .ht-pop[data-ovt] .ht-pk :is(#ovt-x,.d){color:#fff!important;text-shadow:0 1px 2px rgba(0,0,0,.6)!important}
