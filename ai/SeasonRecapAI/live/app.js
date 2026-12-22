@@ -5042,10 +5042,11 @@
     //   round fixtures, the last match still the one before): the first read of a session has no stats yet. A copy without them never
     //   replaces one that had them; it is written only when this career has no full copy yet.
     var fullK = 'yagobi.off.full.' + key, thin = d.stats == null;
+    try { if (thin && localStorage.getItem(fullK)) { if (OFF.thinKey !== key) { OFF.thinKey = key; OFF.thinT0 = Date.now(); } if (Date.now() - OFF.thinT0 >= 600000) { localStorage.removeItem(fullK); thin = false; diagNote('FM 없이 보기용 기록: 선수 기록이 10분 넘게 없어 지금 것으로 바꿔요'); } } } catch (e) { }   /* off-thin-v1b: the hold ends after 10 minutes, so a session that never gets stats still refreshes the copy */
     try { if (thin && localStorage.getItem(fullK)) { if (OFF.thinSaid !== key) { OFF.thinSaid = key; diagNote('FM 없이 보기용 기록: 선수 기록이 아직 없어 이전 것을 그대로 둬요'); } if (!force) OFF.at = Date.now() - 540000; return; } } catch (e) { }
     var json = JSON.stringify(d, function (k, v) { return k && k.charAt(0) === '_' ? undefined : v; });
     var meta = JSON.stringify(offMeta(d));
-    try { if (!thin) localStorage.setItem(fullK, String(d.gameDate || '1')); } catch (e) { }
+    try { if (d.stats != null) localStorage.setItem(fullK, String(d.gameDate || '1')); } catch (e) { }
     hostMessage('off:live:' + key + '\n' + meta + '\n' + json);
     OFF.at = Date.now(); OFF.day = String(d.gameDate || '');
   }
