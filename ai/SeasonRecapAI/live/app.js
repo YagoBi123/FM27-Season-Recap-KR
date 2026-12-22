@@ -15374,8 +15374,11 @@
     ((d && d.squad) || []).forEach(function (p) {
       try {
         if (!p || !p.pos || p._posFm != null || p.keeper || p.group === 'GK') return;
+        // sq-pos-fit-v3 (PC 12-23 94523946: Laird bestPos/poss 'D/WB (R)', poss2 'D (L)', read 'DL' → 뎁스 차트 still had him at left back and
+        //   asked for a right back): the read slot is the season's most used line-up place, not today's. Only FM's natural positions
+        //   (bestPos, poss) keep it; a slot FM lists merely as a second position gives way to the natural one.
         var set = {}, first = null;
-        [p.bestPos, p.poss, p.poss2].forEach(function (txt) { String(scPosEn(txt || '')).split(',').forEach(function (tok) {
+        [p.bestPos, p.poss].forEach(function (txt) { String(scPosEn(txt || '')).split(',').forEach(function (tok) {
           var m = tok.trim().toUpperCase().match(/^([A-Z/]+)\s*(?:\(([RLC]+)\))?$/); if (!m) return;
           m[1].split('/').forEach(function (role) { (m[2] || 'C').split('').forEach(function (sd) { var k = dkBest(role + ' (' + sd + ')'); if (k) { set[k] = 1; if (!first) first = k; } }); });
         }); });
@@ -15384,7 +15387,7 @@
         //   'listed'): a read slot on the opposite flank of FM's first position gives way too. Why the read says left is not known yet.
         //   Only when FM names one flank on its own somewhere ('WB (R)') and never the other on its own: 'AM (RL)' alone decides nothing.
         var one = '', back = played === 'LB' || played === 'RB';   // v2b: only the played line's own roles speak (D/WB for a back, M/AM for a winger); a '(RC)' group names no flank
-        [p.bestPos, p.poss, p.poss2].forEach(function (txt) { String(scPosEn(txt || '')).split(',').forEach(function (tok) {
+        [p.bestPos, p.poss].forEach(function (txt) { String(scPosEn(txt || '')).split(',').forEach(function (tok) {
           var m = tok.trim().toUpperCase().match(/^([A-Z/]+)\s*\(([RLC]+)\)$/); if (!m || /C/.test(m[2])) return;
           if (!m[1].split('/').some(function (role) { return back ? role === 'D' || role === 'WB' : role === 'M' || role === 'AM'; })) return;
           var r = /R/.test(m[2]), l = /L/.test(m[2]); if (r !== l) { var c = r ? 'R' : 'L'; if (one.indexOf(c) < 0) one += c; }
