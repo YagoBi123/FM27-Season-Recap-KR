@@ -329,6 +329,34 @@ assert.doesNotMatch(folded,/Roque|King|골 전환율|최근 평점|기대득점|
 const sparse=fixture([7]);
 delete sparse.d.squad[0].goals;
 assert.match(fj.goal(sparse.d,sparse.sh).html,/선제골/);
+
+// SCE2 folds the same v2 data into a ring and one stats line.
+const rankedHtml=fj.easyCard(isolated.model);
+assert.match(rankedHtml,/class="fje-ring[^"]*"[^>]*--pct:84%/);
+assert.match(rankedHtml,/링 = 득점왕 1위까지 84%/); // 16 league goals, not 17 season goals
+assert.match(rankedHtml,/class="fje-photo"[^>]*>12<\//);
+assert.doesNotMatch(rankedHtml,/initials|>MB<|fje-tile/);
+assert.match(rankedHtml,/class="fje-how"[^>]*><span>72′ · 오른발 · 도움 White<\/span><small>선제골<\/small>/);
+const statsText=html=>(html.match(/class="fje-stats"[^>]*>(.*?)<\/div>/s)?.[1] || '')
+  .replace(/<[^>]+>/g,'').replace(/&nbsp;|\s+/g,' ').trim();
+assert.equal(statsText(rankedHtml),'시즌 17골 · 팀 득점 1위 · 리그 득점 공동 2위');
+assert.match(statsText(fj.easyCard(top.model)),/오늘 슈팅 4 · xG 1\.32 · 평점 8\.2$/);
+const capped=fj.easyCard({...isolated.model,easy:{...easy,race:{...easy.race,pct:1.2}}});
+assert.match(capped,/--pct:100%/);
+assert.match(capped,/링 = 득점왕 1위까지 100%/);
+YG.fjH.faceHtml=()=>'<span class="initials fje-img">MB</span>';
+const fallback=fj.easyCard({...isolated.model,col:'#112244'});
+delete YG.fjH.faceHtml;
+assert.match(fallback,/class="fje-photo"[^>]*#112244[^>]*>12<\//);
+assert.doesNotMatch(fallback,/initials|>MB</);
+const seasonHtml=fj.easyCard(fa.model);
+assert.match(seasonHtml,/class="fje-ring[^"]*"[^>]*--pct:60%/);
+assert.match(seasonHtml,/시즌 10골까지 60%/);
+const bare=fj.goal(sparse.d,sparse.sh).html;
+assert.match(bare,/class="fje-ring/);
+assert.match(bare,/class="fje-how"[^>]*><span>72′<\/span><small>선제골<\/small>/);
+assert.doesNotMatch(bare,/--pct:|fje-cap|initials|>MB</);
+
 const opponent=fixture([7]);
 opponent.d.liveMatch.match.mineHome=true;
 assert.equal(fj.goalModel(opponent.d,opponent.sh),null);

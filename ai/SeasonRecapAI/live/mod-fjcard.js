@@ -279,12 +279,18 @@
     const no = onField?.no || fjOne(d.squad, 'name', key, onField?.id)?.number;
     return /^[1-9]\d{0,2}$/.test(String(no)) ? String(no) : '';
   }
-  function portrait(sh, cls, d) {
-    if (sh.photo) return '<span data-fjface class="' + cls + '"></span>';
-    var parts = cn(sh.fjIn.who).trim().split(/\s+/);
-    var text = parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '');
-    const no = d ? shirtNo(d, sh, sh.fjIn.who) : sh.shirtNo;
-    return '<span class="initials ' + cls + '"' + (/^[1-9]\d{0,2}$/.test(no) ? ' data-fj-shirt="' + no + '"' : '') + ' style="display:flex;align-items:center;justify-content:center">' + esc(text.toUpperCase()) + '</span>';
+  function goalColour(d,sh,m) {
+    const col=String((sh.side==='h'?m.hcol:m.acol) || sh.col || d.color || '').replace(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/,(_,r,g,b)=>'#'+((1<<24)+(r<<16)+(g<<8)+ +b).toString(16).slice(1));
+    return /^#[0-9a-f]{6}$/i.test(col)?col:'#1b5ce6';
+  }
+  // Same white-number contrast limits as ResolveScorerPortraitClubFill.
+  function shirtFill(col) {
+    let rgb=col.slice(1).match(/../g).map(s=>parseInt(s,16)/255);
+    const linear=c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4;
+    const lum=()=>.2126*linear(rgb[0])+.7152*linear(rgb[1])+.0722*linear(rgb[2]);
+    if (lum()<.015) return '#292b33';
+    for (let k=0;k<16 && lum()>.175;k++) rgb=rgb.map(c=>c*.88);
+    return '#'+rgb.map(c=>Math.round(c*255).toString(16).padStart(2,'0')).join('');
   }
   function opLb() { var v = 100; try { v = H().gop ? H().gop() : 100; } catch (e) { } return v >= 100 ? '진하게' : v >= 85 ? '보통' : '연하게'; }
   function goalMinute(o) { return o.min == null ? '' : String(o.min).replace(/['\u2032\s]+$/, ''); }
@@ -1164,9 +1170,8 @@
       sub:shots<=200 && shots>=today?'슈팅 '+shots:rating!=null?'평점 '+rating.toFixed(1):''});
     if (team) tiles.push({label:'팀 득점 순위',value:(team.tied?'공동 ':'')+team.pos+'위',unit:'',
       sub:team.pos===1?(team.tied?'공동 선두':'팀 내 최다'):(team.first.v-total>9?'':'1위와 ')+(team.first.v-total)+'골 차',top:team.top});
-    const col=String((sh.side==='h'?m.hcol:m.acol) || sh.col || d.color || '').replace(/^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/,(_,r,g,b)=>'#'+((1<<24)+(r<<16)+(g<<8)+ +b).toString(16).slice(1));
     const pick=H().pick || Y.fjPick, pk=pick && pick();
-    const card={v:2,col:/^#[0-9a-f]{6}$/i.test(col)?col:'#1b5ce6',
+    const card={v:2,col:goalColour(d,sh,m),
       score:{home:sh.home,away:sh.away,hs,as:away,min:sm2Time(sh.min) || frame?.facts?.minute || '',side:sh.side,comp:fjName(m.comp)?H().gwCompNm?.(m.comp)||(compKey(a.cx.cm)===compKey(m.comp)?a.cx.cm:m.comp):fjName(sh.comp)||a.cx.cm||'경기'},
       who:{first:fn(I.who),last:ln(I.who).toUpperCase(),faceKey:fjName(I.faceName) || fjName(p.name) || k,pick:!!pk && cn(pk.name)===k},
       wm:total,tags,tiles,form:[today]};
@@ -1402,31 +1407,34 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
 .fj-easy[data-skin=f]{--bg:#1e2424;--head:#101514;--cell:#101514;--fg:#fff8e8;--dim:#cbd3cc;--line:#47504d;--gold:#ffbb48}
 .fj-easy[data-skin=g]{--bg:#091c20;--head:#103836;--cell:#112d31;--fg:#f4faf8;--dim:#bccfcd;--line:#42615f;--gold:#d0fb72}
 .fj-easy,.fj-easy *{box-sizing:border-box}
-.fj-easy :is(.fje-head>span,.fje-name,.fje-how,.fje-rec,.fje-tile,.fje-ribbon,.fje-race span){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.fj-easy :is(.fje-head>span,.fje-name,.fje-how>span,.fje-rec,.fje-ribbon,.fje-race span){white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .fj-easy button{font:inherit;font-size:13px;border:0;background:none;color:var(--dim);padding:0 5px;cursor:pointer;white-space:nowrap}
 .fj-easy button:hover,.fj-easy button:focus-visible{color:var(--gold);background:var(--cell)}
 .fj-easy .fje-head,.fj-easy .fje-more{display:flex;align-items:center;background:var(--head);padding:0 10px;gap:6px}
 .fj-easy .fje-head{border-radius:6px 6px 0 0;cursor:grab;touch-action:none;height:36px}
 .fj-easy .fje-head button{height:25px;flex:none;border-radius:3px}
 .fj-easy .fje-head button:first-of-type{margin-left:auto}
-.fj-easy .fje-head strong,.fj-easy .fje-name b,.fj-easy .fje-rec b,.fj-easy .fje-more b{color:var(--gold)}
+.fj-easy .fje-head strong,.fj-easy .fje-name b,.fj-easy .fje-more b{color:var(--gold)}
 .fj-easy .fje-head>b{background:var(--cell);border-radius:4px;flex:none;font-size:17px;line-height:24px;padding:0 8px}
 .fj-easy .fje-badge{display:block;width:20px;height:20px;object-fit:contain;flex:none;pointer-events:none}
 .fj-easy .fje-crest{clip-path:polygon(0 0,100% 0,92% 72%,50% 100%,8% 72%);text-align:center;font-size:13px;line-height:17px;font-weight:800;color:#fff}
 .fj-easy .fje-ribbon{height:26px;padding:0 12px;font-size:15px;line-height:26px;background:var(--gold);color:var(--bg);font-weight:800}
-.fj-easy .fje-hero{display:flex;align-items:center;gap:12px;padding:8px 12px;height:96px}
-.fj-easy .fje-photo{width:68px;height:80px;flex:none;overflow:hidden;border-radius:5px;display:grid;place-items:center;background:var(--cell);font-size:24px}
-.fj-easy .fje-photo :is(img,span,.initials){width:100%;height:100%;object-fit:cover}
-.fj-easy .fje-hero>div:last-child{min-width:0}
-.fj-easy .fje-name{font-size:25px;line-height:31px;font-weight:800}
-.fj-easy .fje-how{margin:3px 0;font-size:16px;line-height:21px}
-.fj-easy .fje-hero small{display:inline-block;font-size:13px;font-weight:700;line-height:21px;padding:0 8px;border-radius:4px;margin-right:6px;background:var(--gold);color:var(--bg)}
-.fj-easy .fje-hero small+small{background:var(--cell);color:var(--fg)}
-.fj-easy .fje-rec{margin:0 12px;padding:0 10px;border-left:3px solid var(--gold);background:var(--cell);font-size:15px;line-height:31px;border-radius:3px}
-.fj-easy .fje-tiles{height:77px;display:grid;grid-template-columns:1fr 1fr 1.14fr;gap:6px;padding:7px 12px}
-.fj-easy .fje-tile{background:var(--cell);text-align:center;color:var(--dim);font:500 13px/17px Pretendard,"Segoe UI","Malgun Gothic",sans-serif;padding:1px 3px;border-radius:4px}
-.fj-easy:is([data-skin=d],[data-skin=e]) .fje-tile{outline:1px solid var(--line)}
-.fj-easy .fje-tile b{display:block;font-size:22px;line-height:27px;color:var(--fg)}
+.fj-easy .fje-hero{position:relative;display:flex;flex-direction:column;justify-content:center;gap:3px;padding:0 12px 0 98px;height:94px}
+.fj-easy .fje-ring{position:absolute;left:12px;top:10px;width:74px;height:74px;border-radius:50%;border:1px solid var(--line);padding:2px}
+.fj-easy .fje-ring[style]{border:0;padding:3px;background:conic-gradient(var(--gold) var(--pct),var(--line) 0)}
+.fj-easy .fje-photo{position:relative;width:100%;height:100%;overflow:hidden;border-radius:50%;border:3px solid var(--bg);display:grid;place-items:center;color:#fff;font-size:28px;font-weight:800}
+.fj-easy .fje-photo :is(img,[data-fjface]){position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background-size:cover;background-position:center}
+.fj-easy .fje-photo img{background-color:inherit}
+.fj-easy .fje-photo :is(.initials,img[hidden]){display:none!important}
+.fj-easy .fje-name{font-size:24px;line-height:29px;font-weight:800}
+.fj-easy .fje-how{display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:15px;line-height:21px}
+.fj-easy .fje-how small{flex:none;font-size:13px;font-weight:700;line-height:18px;padding:0 6px;border-radius:3px;border:1px solid currentColor;color:var(--gold)}
+.fj-easy .fje-cap{font-size:13px;line-height:18px;color:var(--dim);font-weight:500}
+.fj-easy .fje-rec{margin:0 12px;height:28px;color:var(--gold);font-size:15px;line-height:21px;font-weight:700}
+.fj-easy .fje-stats{white-space:normal;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;align-content:center;min-height:52px;margin:0 12px 8px;padding:7px 10px;background:var(--cell);border-radius:4px;color:var(--dim);font-weight:500;font-size:15px;line-height:19px}
+.fj-easy .fje-stats b{color:var(--fg);font-weight:800}
+.fj-easy[data-skin=""] .fje-stats{background:#1c2227;--fg:#fff}
+.fj-easy:is([data-skin=d],[data-skin=e]) .fje-stats{outline:1px solid var(--line)}
 .fj-easy .fje-more{justify-content:space-between;width:100%;height:28px;border-radius:0 0 6px 6px;padding:0 14px}
 .fj-easy .fje-more b{font-size:14px}
 .fj-easy .fje-detail{background:var(--bg);padding:6px 12px;height:150px;overflow:auto}
@@ -1439,12 +1447,14 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
 .fj-easy .fje-race{display:flex;gap:9px;align-items:center;height:32px;font-size:14px}
 .fj-easy .fje-race i{flex:1;min-width:40px;height:7px;background:var(--cell);border-radius:4px;overflow:hidden}
 .fj-easy .fje-race i:before{display:block;content:"";height:100%;width:var(--pct);background:var(--gold)}
-.fj-easy.mini>:not(.fje-head,.fje-hero),.fj-easy.mini small,.fj-easy.line>:not(.fje-head),.fj-easy.line .fje-head>:not([data-fj-fold]){display:none}
-.fj-easy.mini .fje-hero{height:64px}
-.fj-easy.mini .fje-photo{height:52px;width:46px;font-size:16px}
+.fj-easy.mini>:not(.fje-head,.fje-hero),.fj-easy.mini .fje-cap,.fj-easy.mini small+small,.fj-easy.line>:not(.fje-head),.fj-easy.line .fje-head>:not([data-fj-fold]){display:none}
+.fj-easy.mini .fje-hero{height:64px;padding-left:74px}
+.fj-easy.mini .fje-ring{top:6px;height:52px;width:52px}
+.fj-easy.mini .fje-photo{font-size:18px}
 .fj-easy.line .fje-head:before{content:attr(data-caption);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:auto}
 .fj-easy.line .fje-head{border-radius:6px}
-@media(max-width:460px){.fj-easy .fje-tiles{height:auto;grid-template-columns:1fr 1fr}.fj-easy .fje-tile:last-child{grid-column:1/-1}.fj-easy .fje-rec{font-size:13px}}
+@media(max-width:460px){.fj-easy :is(.fje-how,.fje-rec){font-size:13px}.fj-easy .fje-name{font-size:21px}}
+@media(max-width:400px){.fj-easy .fje-stats{font-size:13px}}
 `;
 
   function easySetting(key, value) {
@@ -1485,6 +1495,10 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
           if (!this.isConnected || this.events) return;
           this.events=new AbortController();
           const on=(el,type,fn)=>el.addEventListener(type,fn,{signal:this.events.signal});
+          // The host may supply the photo after mount. Failed images reveal the shirt.
+          this.addEventListener('error',ev=>{
+            if (ev.target.matches?.('.fje-photo img')) ev.target.hidden=true;
+          },{capture:true,signal:this.events.signal});
           this.more=this.querySelector('[data-fj-more]');
           this.closedText ??= this.more.innerHTML;
           this.head=this.querySelector('.fje-head');
@@ -1587,6 +1601,26 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
     });
   }
 
+  // Keep the SCE1 evidence (including the three wire tiles) unchanged.
+  function easyStats(card,season) {
+    const [,team,third]=card.easy.tiles;
+    const keep=text=>esc(text).replace(/ /g,'&nbsp;');
+    const metric=(label,value)=>keep(label)+'&nbsp;<b>'+keep(value)+'</b>';
+    const parts=[metric('시즌',season==null?'—':season+'골'),metric('팀 득점',team.value)];
+    if (third.label==='오늘') {
+      if (third.sub) {
+        third.sub.split(' · ').forEach((item,i)=>{
+          const split=item.lastIndexOf(' '), prefix=i?'':'오늘 ';
+          parts.push(split>0?metric(prefix+item.slice(0,split),item.slice(split+1)):keep(prefix+item));
+        });
+      } else if (/^\d+골$/.test(third.value)) parts.push(metric('오늘',third.value));
+    } else {
+      const place=third.label==='리그 득점'?third.value:easyLeague(card).place;
+      if (place && place!=='—') parts.push(metric('리그 득점',place));
+    }
+    return '<div class="fje-stats">'+parts.join(' · ')+'</div>';
+  }
+
   function easyCard(card,skin,d={},sh={},compact=false) {
     if (!card?.easy) return '';
     easyOn();
@@ -1598,8 +1632,22 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
       return '<span class="fje-badge fje-crest" style="background:'+fill+'">'+esc(Array.from(String(name||''))[0])+'</span>';
     };
     const player=fjOne(d.squad,'name',cn(e.name));
-    const face=(!sh.photo && h.faceHtml?.(player?.id??null,card.who?.faceKey||e.name,'fje-img')) ||
-      portrait({photo:sh.photo,fjIn:{who:e.name}},'fje-img');
+    const img=!sh.photo && h.faceHtml?.(player?.id??null,card.who?.faceKey||e.name,'fje-img');
+    const face=sh.photo?'<span data-fjface class="fje-img"></span>':/<img\b/i.test(img)?img:'';
+    const fill=shirtFill(/^#[0-9a-f]{6}$/i.test(card.col)?card.col:goalColour(d,sh,m));
+    const total=r7Count(card.wm) ?? (e.tiles[0].label==='시즌 골'?r7Count(e.tiles[0].value):null);
+    const today=e.matches[e.matches.length-1]?.g;
+    const season=total>0 && (today==null || total>=today)?total:null;
+    const race=Number.isFinite(e.race?.pct) && e.race.pct>=0;
+    const pct=race?Math.min(100,Math.round(e.race.pct*100)):season!=null?Math.min(100,season*10):null;
+    const progress=pct==null?'':(race?'링 = 득점왕 1위까지 ':'시즌 10골까지 ')+pct+'%';
+    const how=e.how.replace(/′ (?!·)/,'′ · ');
+    const tags=e.tags.slice();
+    if (e.ribbon) {
+      if (!tags[1] && tags[0]?.includes('경기 ')) tags[1]=tags[0];
+      tags[0]=({2:'멀티골',3:'해트트릭',4:'포트트릭'})[today] || '다득점';
+    }
+    if (!tags[0]) tags[0]='득점';
     const minute=sm2Time(s.min);
     const caption=[card.moment?.label||'득점',[minute && minute+'′',card.moment?.assistLead?card.moment.who:e.name].filter(Boolean).join(' ')].join(' · ');
     const recent=encodeURIComponent(JSON.stringify({matches:e.matches,race:e.race}));
@@ -1613,12 +1661,13 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
       badge(s.away,m.awayLogo??sh.awayLogo,m.acol,s.side==='a')+'<span>'+esc(s.away)+'</span>'+
       '<button type="button" data-fj-mode>작게</button><button type="button" data-fj-fold aria-label="한 줄로 접기">−</button></div>'+
       (e.ribbon?'<div class="fje-ribbon">'+esc(e.ribbon)+'</div>':'')+
-      '<div class="fje-hero"><div class="fje-photo">'+face+'</div><div><div class="fje-name">'+
+      '<div class="fje-hero"><div class="fje-ring"'+(pct==null?'':' style="--pct:'+pct+'%"')+'>'+
+      '<div class="fje-photo" style="background-color:'+fill+'">'+esc(e.number||'—')+face+'</div></div>'+
+      '<div class="fje-name">'+
       (e.number?'<b>#'+esc(e.number)+'</b> ':'')+esc(e.name)+'</div>'+
-      (e.how?'<div class="fje-how">'+esc(e.how)+'</div>':'')+
-      e.tags.map(t=>'<small>'+esc(t)+'</small>').join('')+'</div></div>'+
-      '<div class="fje-rec">이 골의 기록 · <b>'+esc(e.record)+'</b></div>'+
-      '<div class="fje-tiles">'+e.tiles.map(t=>'<div class="fje-tile">'+esc(t.label)+'<b>'+esc(t.value)+'</b>'+esc(t.sub)+'</div>').join('')+'</div>'+
+      '<div class="fje-how">'+(how?'<span>'+esc(how)+'</span>':'')+tags.map(t=>'<small>'+esc(t)+'</small>').join('')+'</div>'+
+      (progress?'<div class="fje-cap">'+progress+'</div>':'')+'</div>'+
+      '<div class="fje-rec">★ '+esc(e.record)+'</div>'+easyStats(card,season)+
       '<button type="button" class="fje-more" data-fj-more aria-expanded="false">최근 경기 표'+(e.race?' · 득점왕 경쟁':'')+'<b>자세히 ▾</b></button></yg-fj-card>';
   }
   function goal(d,sh,cache=null,compact=false) {
@@ -1633,7 +1682,7 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
     const card=(!cache && frame?.card) || goalModel(d,sh,cache,frame) || easySparseGoal(d,sh);
     if (!card?.easy) return null;
     const h=compact?102:easySetting('line')==='1'?38:easySetting('mini')==='1'?102:
-      270+(card.easy.ribbon?26:0)+(easySetting('detail')==='1'?150:0);
+      248+(card.easy.ribbon?26:0)+(easySetting('detail')==='1'?150:0);
     return {w:520,h,hot:[0,38,438,38],html:easyCard(card,sh.skin,d,sh,compact)};
   }
   // The compact host entry point shares the same released model and controls.

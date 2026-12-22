@@ -12,7 +12,8 @@ const past=(g,i,a=0,opp='Other')=>({date:'2026-11-'+String(i+1).padStart(2,'0'),
 const row=(name,value)=>({name,value,mine:name===G || name===A});
 function check(file) {
   let pre, count=0;
-  const document={getElementById:()=>null,createElement:()=>({}),head:{appendChild(){}}};
+  let css='';
+  const document={getElementById:()=>null,createElement:()=>({}),head:{appendChild(style){css=style.textContent;}}};
   const window={YG:{fjH:{loadJson:key=>key==='yagobi.fj.pre'?pre:null}}};
   vm.runInNewContext(fs.readFileSync(file,'utf8'),{window,document},{filename:file});
   const M=window.YG.mods.fjcard;
@@ -177,7 +178,7 @@ function check(file) {
   assert.equal(one.ribbon,''); assert.equal(one.tags[0],'선제골');
   assert.equal(one.record,'시즌 첫 골');
   assert.equal(one.how,'23′ 오른발');
-  assert.equal(M.goal(normal.d,normal.sh).h,270);
+  assert.equal(M.goal(normal.d,normal.sh).h,248);
   const comeback=scene([hit(44,B),hit(78,G,A,'Header')],{...oneDown,goals:9});
   const header=goal(comeback);
   assert.equal(header.how,'78′ 헤더 · 도움 Koné');
@@ -197,11 +198,12 @@ function check(file) {
   assert.equal(h.how,'64′ 오른발 · 도움 Koné');
   assert.equal(h.record,'시즌 7호 골 · 팀 득점 선두'); // ribbon already says 해트트릭
   assert.equal(h.tiles[2].value,'3골');
-  assert.equal(full.h,296);
+  assert.equal(full.h,274);
   const small=M.calm(special.d,special.sh);
   assert.equal(small.h,102);
   assert.match(small.html,/class="fj-easy mini"/);
   assert.match(full.html,/23′ 41′ 64′/);
+  assert.match(full.html,/64′ · 오른발 · 도움 Koné<\/span><small>해트트릭<\/small>/);
   assert.match(full.html,/자세히/);
   assert.doesNotMatch(full.html,/<table|골 전환율|최근 평점/);
   const ft=[h.ribbon,h.record,h.how,...h.tags,...h.tiles.flatMap(t=>[t.label,t.value,t.sub])].join(' ');
@@ -221,6 +223,22 @@ function check(file) {
   const climb=scene(undefined,{goals:7,sm2:{league:{g:{[G]:4}}},boards:[{title:'득점',
     rows:[row('Wright',7),row('Jones',5),row(G,5)]}]});
   assert.equal(goal(climb).record,'리그 득점 공동 2위로 ▲');
+  // A gap in the old tile projects to the rank in the folded line.
+  const stats=html=>(html.match(/class="fje-stats"[^>]*>(.*?)<\/div>/s)?.[1] || '')
+    .replace(/<[^>]+>/g,'').replace(/&nbsp;|\s+/g,' ').trim();
+  assert.match(stats(M.goal(climb.d,climb.sh).html),/리그 득점 공동 2위$/);
+  assert.match(stats(full.html),/오늘 3골$/);
+  // Exercise the long, two-line variant with the final rating intact.
+  const long=scene([hit(35)],{goals:110,apps:87,aGoals:111,
+    match:{aMen:[{name:G,goals:1,shots:118,xg:100.23,rating:10}]}});
+  const wide=M.goal(long.d,long.sh);
+  assert.equal(wide.h,248);
+  assert.match(wide.html,/시즌 10골까지 100%/);
+  assert.equal(stats(wide.html),'시즌 111골 · 팀 득점 공동 1위 · 오늘 슈팅 118 · xG 100.23 · 평점 10.0');
+  assert.match(css,/\.fje-stats\s*\{[^}]*white-space:\s*normal/);
+  assert.doesNotMatch(css,/\.fje-stats\b[^{}]*\{[^}]*(?:ellipsis|nowrap|overflow:\s*hidden)/);
+  assert.match(css,/\.fje-ring\s*\{[^}]*border:\s*1px solid/);
+  assert.match(css,/\.fje-photo\s*\{[^}]*border-radius:\s*50%/);
   const fix=scene([hit(15,G,A,'Header')]);
   const a1=M.goalModel(fix.d,fix.sh);
   fix.m.aInc[0].p2=''; fix.m.aInc[0].goalType='LeftFoot';

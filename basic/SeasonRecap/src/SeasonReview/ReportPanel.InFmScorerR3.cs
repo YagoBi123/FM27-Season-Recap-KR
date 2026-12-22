@@ -130,7 +130,7 @@ namespace SeasonReview
         {
             if (v.Mode == null) return;
             float w = v.Compact ? v.MiniW : v.LargeW;
-            float h = v.Compact ? ScorerCompactH : (v.SeasonVisible || v.Model == null ? 270 : 165) + (v.HasRibbon ? 26 : 0);
+            float h = v.Compact ? ScorerCompactH : (v.SeasonVisible || v.Model == null ? 248 : 159) + (v.HasRibbon ? 26 : 0);
             if (force || v.BaseW != w || v.BaseH != h)
             {
                 v.BaseW = w; v.BaseH = h;
@@ -163,7 +163,7 @@ namespace SeasonReview
             {
                 R3CardRect(v.Small, 0, 0, width, height);
                 R3CardRect(v.SmallCoin, pad, (height - 52 * k) / 2, 52 * k, 52 * k);
-                v.SmallInitials.style.fontSize = Mathf.Max(floor, 18 * k);
+                v.SmallShirt.style.fontSize = Mathf.Max(floor, 18 * k);
                 TextRect(v.SmallName, 70 * x, 7 * y, width - 198 * x, 28 * y, 19);
                 TextRect(v.SmallAssist, 70 * x, 35 * y, width - 198 * x, 25 * y, 15);
                 TextRect(v.SmallScore, width - 126 * x, 0, 60 * x, height, 21);
@@ -196,33 +196,36 @@ namespace SeasonReview
             float ribbon = v.HasRibbon ? 26 * y : 0;
             if (v.HasRibbon) TextRect(v.Ribbon, 0, head, width, ribbon, 15);
             float hero = head + ribbon, copy = 98 * x;
-            R3CardRect(v.PhotoBox, 12 * x, hero + 9 * y, 74 * x, 82 * y);
-            v.Initials.style.fontSize = Mathf.Max(floor, 26 * k);
-            float inset = string.IsNullOrEmpty(v.Tags[0].text) ? 12 * y : 0;
-            TextRect(v.FullName, copy, hero + 6 * y + inset, width - copy - pad, 32 * y, 25, v.NameEm);
-            TextRect(v.How, copy, hero + 38 * y + inset, width - copy - pad, 25 * y, 16);
-            foreach (var tag in v.Tags)
-            {
-                if (string.IsNullOrEmpty(tag.text)) continue;
-                float tagW = Mathf.Min(width - copy - pad, R3Em(tag.text) * Mathf.Max(floor, 13 * k) + 18 * x);
-                TextRect(tag, copy, hero + 68 * y, tagW, 21 * y, 13);
-                copy += tagW + 6 * x;
-            }
-            TextRect(v.Record, pad, hero + 99 * y, width - pad * 2, 30 * y, 15, v.RecordEm + 1);
-            float tileTop = hero + 136 * y, tileH = 62 * y;
-            float free = width - 2 * pad - 12 * x;
-            float third = free * (v.HasRibbon || v.Tiles[2].Cap.text == "오늘" ? .40f : .36f);
-            float left = pad;
-            for (int i = 0; i < 3; ++i)
-            {
-                var t = v.Tiles[i];
-                float w = i == 2 ? third : (free - third) / 2;
-                R3CardRect(t.Box, left, tileTop, w, tileH);
-                TextRect(t.Cap, 0, 1 * y, w, 18 * y, 13);
-                TextRect(t.Value, 0, 18 * y, w, 25 * y, 22);
-                TextRect(t.Sub, 0, 43 * y, w, 18 * y, 13);
-                left += w + 6 * x;
-            }
+            float ringTop = hero + 47 * y - 37 * k;
+            R3CardRect(v.Ring, 12 * x, ringTop, 74 * k, 74 * k);
+            var ring = v.Ring.style;
+            ring.borderTopWidth = ring.borderBottomWidth = ring.borderLeftWidth =
+                ring.borderRightWidth = (v.RingPct < 0 ? 1 : 3) * k;
+            R3CardRect(v.PhotoBox, 12 * x + 6 * k, ringTop + 6 * k, 62 * k, 62 * k);
+            v.Shirt.style.fontSize = Mathf.Max(floor, (v.MomentNo?.Length > 2 ? 23 : 28) * k);
+
+            float room = width - copy - pad;
+            float inset = v.RingPct < 0 ? 11 * y : 0;
+            TextRect(v.FullName, copy, hero + 7 * y + inset, room, 29 * y, 23, v.NameEm);
+            // Reserve both outlined tags before fitting the assist on the same baseline.
+            float TagWidth(Label tag) => string.IsNullOrEmpty(tag.text) ? 0 :
+                Mathf.Min(room * .32f, R3Em(tag.text) * Mathf.Max(floor, 13 * k) + 16 * x);
+            float first = TagWidth(v.Tags[0]), second = TagWidth(v.Tags[1]), gap = 6 * x;
+            float howEm = R3Em(v.How.text);
+            float how = Mathf.Min(room - first - second - 2 * gap,
+                howEm > 0 ? howEm * Mathf.Max(floor, 15 * k) + 5 * x : 0);
+            float baseline = hero + 38 * y + inset;
+            TextRect(v.How, copy, baseline, how, 23 * y, 15, howEm);
+            float left = copy + (how > 0 ? how + gap : 0);
+            if (first > 0) TextRect(v.Tags[0], left, baseline, first, 23 * y, 13);
+            if (second > 0) TextRect(v.Tags[1], left + first + gap, baseline, second, 23 * y, 13);
+            TextRect(v.Caption, copy, hero + 63 * y, room, 20 * y, 13);
+            TextRect(v.Record, 12 * x, hero + 94 * y, width - 24 * x, 25 * y, 15, v.RecordEm);
+
+            // Leave two full lines for the longest shot, xG and rating values.
+            R3CardRect(v.Stats, 12 * x, hero + 125 * y, width - 24 * x, 50 * y);
+            v.Stats.style.paddingLeft = v.Stats.style.paddingRight = 10 * x;
+            v.Stats.style.fontSize = Mathf.Max(floor, 15 * k);
             float footer = ScorerMoreH(v);
             TextRect(v.Hint, pad, 0, width - 110 * x, footer, 13);
             TextRect(v.Toggle, width - 94 * x, 0, 84 * x, footer, 14);
