@@ -750,6 +750,7 @@
     try { if (!/[?&](cap|note|rep)=1/.test(location.search) && !compatHeld()) fanTick(d); } catch (e) { }
   }
   function ovLiteRun(d) {
+    try { ftKeep(d); } catch (e) { }   // ft-zero-v1
     try { spoilGate(d); } catch (e) { diagNote('spoil ' + e); }
     try { doneGate(d); } catch (e) { }
     try { var lmD = d.liveMatch && d.liveMatch.match, dD = lmD && lmD.live && String(lmD.date || '').slice(0, 10); if (/^\d{4}-\d{2}-\d{2}$/.test(dD || '')) { state.fmDate = dD; state.fmDateAt = Date.now(); } } catch (e) { }
@@ -830,6 +831,7 @@
       try { if (d.level) d.level = levelHold(d); } catch (e) { }   // lv-hold-v1 // v5.21.1 (무한로딩): one odd field never keeps the whole screen away
       try { if (isOverlay && state.liveFull && state.liveFull.fv != null) state.ovBase = { fv: state.liveFull.fv, ver: OV_ONCE, d: Object.assign({}, d), next: d.next ? d.next.slice() : null, gameDate: d.gameDateRead || d.gameDate }; } catch (e) { state.ovBase = null; }   // ov-once-v1
       try { spoilGate(d); } catch (e) { diagNote('spoil ' + e); }
+      try { ftKeep(d); } catch (e) { }   // ft-zero-v1
       try { doneGate(d); } catch (e) { }
       try { var lmD = d.liveMatch && d.liveMatch.match, dD = lmD && lmD.live && String(lmD.date || '').slice(0, 10); if (/^\d{4}-\d{2}-\d{2}$/.test(dD || '')) { state.fmDate = dD; state.fmDateAt = Date.now(); } } catch (e) { }   // live-day-v1 (PC 12-09 카디프 10/17: top bar 10.16): during our match FM's day is the match's day even when FM's full read is a day behind   // done-gate-v1 (jacob 12-08 노츠 카운티: '경기 종료' at kick-off, chat ended, card stuck all match)
       try { nextHold(d); } catch (e) { }   // nx-hold-v1
@@ -4752,11 +4754,23 @@
   // ft-watch-v1: final whistle -> quick result pop-up, on every data read (it was inside renderNow, which only runs on 대시보드)
   // done-gate-v1 (jacob 12-08 노츠 카운티 9/12): FM's first read 7 s after kick-off already said HasResult, and the DLL's live ticks never
   //   clear it, so the match was 'over' from 0': quick result 0-0, fan chat settled, the 경기 종료 card stayed over the live match. A live
+  // ft-zero-v1 (jacob 12-22 레이턴–브렌트포드 2-1: the 매치센터 showed 0-0, 슈팅 0, xG 0.00, no ratings and three goals struck out
+  //   for a minute after he left the match): while FM closes a match its fixture row answers once more, emptied (0-0, no numbers,
+  //   'has result'). Such a read never replaces what the match last showed: the score, team numbers, players and events stay.
+  function ftKeep(d) { var m = d && d.liveMatch && d.liveMatch.match; if (!m || !m.home || !m.away) return;
+    var id = mcId(m), K = state.ftKeepM, sh = function (x) { return (mcSt(x, true, 'TotalShots') || 0) + (mcSt(x, false, 'TotalShots') || 0); }, mn = mcMinute(m);
+    if (K && K.id === id && ((+m.hs || 0) < K.hs || (+m.as || 0) < K.as) && sh(m) === 0 && K.sh > 0 && (mn == null || mn >= K.min)) {
+      ['hs', 'as', 'hStats', 'aStats', 'hMen', 'aMen', 'hInc', 'aInc', 'time', 'scorers', 'potm', 'potmRating', 'period', 'mscore'].forEach(function (k) { if (K.m[k] != null) m[k] = K.m[k]; });
+      m._kept = 1; if (K.said !== 1) { K.said = 1; try { ftLog('emptied read ignored · kept ' + K.hs + '-' + K.as + ' (raw ' + (m._rawHs != null ? m._rawHs : '0') + ')'); } catch (e) { } } return; }
+    if (sh(m) > 0 || m.live) state.ftKeepM = { id: id, hs: +m.hs || 0, as: +m.as || 0, sh: sh(m), min: mn == null ? 0 : mn, m: Object.assign({}, m), said: K && K.id === id ? K.said : 0 }; }
   function doneGate(d) { var m = d && d.liveMatch && d.liveMatch.match; if (!m || !m.done || !m.live) return; var per = String(m.period || '');
     if (/full|extra|penalt|shoot|승부|연장|종료/i.test(per)) return; var mn = mcMinute(m); if (mn == null) return;
 
     var id = mcId(m), t = String(m.time || ''), G = state.dgClk; if (!G || G.id !== id || G.t !== t) G = state.dgClk = { id: id, t: t, at: Date.now() };
-    if (mn >= 80 && Date.now() - G.at >= 15000) return;
+    // done-gate-v2 (jacob 12-22 레이턴–브렌트포드: 'final whistle 2-1' at 82', every window over FM went off for 8 s): the clock also
+    //   stands still while FM plays a long highlight, so 15 s at 80'+ was not proof of the end. FM names the period at the real whistle;
+    //   without it only a clock stopped for a minute in the 90th minute or later counts.
+    if (mn >= 90 && Date.now() - G.at >= 60000) return;
     m.done = false; m._doneRaw = 1; if (!state.dgLog || state.dgLog !== mcId(m)) { state.dgLog = mcId(m); try { ftLog('done flag ignored at ' + mn + "' (live, " + (per || 'no period') + ')'); } catch (e) { } } }
   function ftWatch(d) { var mdLm = d && d.liveMatch && d.liveMatch.match, nx0 = (d && (d.nextRaw || d.next) || [])[0];   // nx-done-v1: today's fixture even after it left 'next'
     try { if (state.ftAt && mdLm && mdLm.live && !mdLm.done && !/full|extra|penalt|shoot/i.test(String(mdLm.period || '')) && Date.now() - state.ftAt > 120000 && (mcMinute(mdLm) || 0) < 85) { state.ftAt = 0; state.ftFast = null; ftLog('final whistle taken back · live at ' + mcMinute(mdLm) + "'"); } } catch (e) { }   // done-gate-v1
@@ -19634,7 +19648,11 @@
       } else if(!hx || !ax) pt.xv=xv; // No tactical timeline. Preserve real zeroes.
       // Fast reads omit ChancesCreated.
       ['hc', 'ac'].forEach(function (k) { if (pt[k] == null) pt[k] = last && last[k] != null ? last[k] : 0; });
-      if (!last || ['t', 'hs', 'as', 'hx', 'ax', 'hh', 'ah', 'hp', 'hc', 'ac'].some(function (k) { return last[k] !== pt[k]; })) {
+      // ft-zero-v1: an emptied read (score down with every shot gone, or down once the match is over) is not a disallowed goal:
+      //   nothing is struck out of the timeline and no 0-0 point is drawn
+      var torn = last && (pt.hs < last.hs || pt.as < last.as) && ((pt.hh + pt.ah === 0 && last.hh + last.ah > 0) || lm.done || !lm.live || mcIsFT(lm));
+      if (torn) { if (state.mcTornLog !== id) { state.mcTornLog = id; incLog('emptied read ignored at ' + last.hs + '-' + last.as + ' (raw ' + pt.hs + '-' + pt.as + ')'); } }
+      else if (!last || ['t', 'hs', 'as', 'hx', 'ax', 'hh', 'ah', 'hp', 'hc', 'ac'].some(function (k) { return last[k] !== pt[k]; })) {
         if (last) {
           var sc = pt.hs + '-' + pt.as;
           if (pt.hs < last.hs || pt.as < last.as) { L.ev = L.ev.filter(function (e) { if (e.k !== 'goal') return true; var q = String(e.sc || '').split('-'); if (+q[0] > pt.hs || +q[1] > pt.as) { delete L.seen['g' + e.sc]; (L.vd = L.vd || []).push({ home: !!e.home, t: e.t, who: e.who || '', sc: e.sc, ev: e, at: Date.now() }); incLog('void ' + (e.home ? 'h' : 'a') + ' ' + e.t + '′ ' + (e.who || '?')); return false; } return true; }); }

@@ -1122,6 +1122,20 @@ namespace SeasonReview
                 }
             }
             catch (Exception) { }
+            // ft-zero-v1 (jacob 12-22 레이턴–브렌트포드 2-1: 0-0, no shots, no ratings for a minute after he left the match): while FM closes
+            // a match the next-fixture row answers once more as live with every number emptied. Such a read keeps what the match last had.
+            try
+            {
+                var pv = _last?.match; var em = result.match;
+                if (pv != null && em != null && em.home == pv.home && em.away == pv.away && (em.date == null || em.date == pv.date) && Emptied(em, pv))
+                {
+                    em.hs = pv.hs; em.@as = pv.@as; em.hStats = pv.hStats; em.aStats = pv.aStats; em.hMen = pv.hMen; em.aMen = pv.aMen;
+                    em.hInc = pv.hInc; em.aInc = pv.aInc; em.time = pv.time; em.matchClock = pv.matchClock; em.period = pv.period ?? em.period;
+                    em.mscore = pv.mscore ?? em.mscore; em.date ??= pv.date;
+                    Note += " || emptied read: kept " + pv.hs + "-" + pv.@as;
+                }
+            }
+            catch (Exception) { }
             HoldScore(result.match);
             MarkPlay(result.match);
             if (result.match != null) AttachTimeline(result.match);
@@ -1209,6 +1223,19 @@ namespace SeasonReview
         /// The game winds its score back while it replays a goal; the score we show never drops during a replay
         /// (outside one it may: a goal ruled out).
         /// </summary>
+        private static double ShotsOf(Detail d) => (d?.hStats != null && d.hStats.TryGetValue("TotalShots", out var h) ? h : 0) + (d?.aStats != null && d.aStats.TryGetValue("TotalShots", out var a) ? a : 0);
+        /// <summary>ft-zero-v1: a read of the same match whose score went down while every shot is gone (the old one had some), or that
+        /// fell to 0-0 from two or more goals: the fixture row FM empties while it closes the match, not a disallowed goal.</summary>
+        private static bool Emptied(Detail now, Detail old)
+        {
+            if (now == null || old == null) return false;
+            int nh = Math.Max(0, Goals(now.hs)), na = Math.Max(0, Goals(now.@as)), oh = Math.Max(0, Goals(old.hs)), oa = Math.Max(0, Goals(old.@as));
+            if (nh >= oh && na >= oa) return false;
+            // not a new play of the same fixture (a reload, then kick-off again): before the whistle the clock must not have gone back
+            if (!VizFm.IsFullTime(old.period) && TacticTimeline.Minute(now.matchClock) is int nm && TacticTimeline.Minute(old.matchClock) is int om && nm < om - 5) return false;
+            if (nh + na == 0 && oh + oa >= 2) return true;
+            return (now.hStats != null || now.aStats != null) && ShotsOf(now) == 0 && ShotsOf(old) > 0;
+        }
         private static void HoldScore(Detail d)
         {
             if (d == null) return;
@@ -2018,13 +2045,14 @@ namespace SeasonReview
                     // next full read, and that full read is asked for now.
                     if (++_miss < 2 || !last.match.live) return null;
                     last.match.live = false; _liveEndAt = DateTime.UtcNow;
-                    if (m != null && m.done && m.home == last.match.home && m.away == last.match.away) { last.match.done = true; last.match.hs = m.hs ?? last.match.hs; last.match.@as = m.@as ?? last.match.@as; NoteFullTimeCandidate(m); NoteFullTimeCandidate(last.match); }
+                    if (m != null && m.done && m.home == last.match.home && m.away == last.match.away) { last.match.done = true; if (!Emptied(m, last.match)) { last.match.hs = m.hs ?? last.match.hs; last.match.@as = m.@as ?? last.match.@as; }   /* ft-zero-v1 */ NoteFullTimeCandidate(m); NoteFullTimeCandidate(last.match); }
                     ReadWanted = true;
                     last.updated = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture); last.infm = InFmPushStore.On ? true : null; last.ngWho = InFmPushStore.On ? InFmPushStore.NativeGoalFresh() : null;
                     return JsonSerializer.Serialize(DisplayResult(last), Options);
                 }
                 _miss = 0;
                 var d = last.match;
+                if (Emptied(m, d)) return null;   // ft-zero-v1: the emptied row never overwrites the running match
                 // ko-gap-v1 (jacob's PC 12-12 22:36: every window over FM went off ~30 s right after kick-off): two quiet looks while FM was
                 // still settling into the match ended the live state, and only the next full read (15-30 s later) brought it back although
                 // the tick saw the same match live again a second later. The tick now brings it back itself and asks for the full read.
