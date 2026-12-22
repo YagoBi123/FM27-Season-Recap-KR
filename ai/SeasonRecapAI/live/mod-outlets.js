@@ -728,7 +728,8 @@ var LS = 'yagobi.outlets';
       goals: ev.map(function (e) { return { m: e.m != null ? parseInt(e.m, 10) : null, us: !!e.us, n: sur(e.n), og: !!e.og }; }).filter(function (e) { return ev.ok || e.m != null; }),   // opp-time-v1: goals with a minute go in even when the record is not complete (the column says only what it knows)
       st: f.st || {}, att: f.att || null,
       rows: (f.rows || []).map(function (x) { return { n: sur(x.n), r: x.r, pos: x.pos, m: x.m }; }),
-      star: f.star ? { n: sur(f.star.n), r: f.star.r, pos: f.star.pos } : null, worst: f.worst ? { n: sur(f.worst.n), r: f.worst.r } : null, gk: f.gk ? { n: sur(f.gk.n), r: f.gk.r } : null,
+      star: f.star ? { n: sur(f.star.n), r: f.star.r, pos: f.star.pos } : null, worst: f.worst ? { n: sur(f.worst.n), r: f.worst.r } : null, gk: f.gk ? { n: sur(f.gk.n), r: f.gk.r, sv: (function () { try { var m = (f.men || []).filter(function (x) { return x && x.name && sur(Y.cleanName(x.name)) === sur(f.gk.n); })[0]; return m && m.saves != null && !isNaN(+m.saves) ? +m.saves : null; } catch (e) { return null; } })() } : null,   // gk-saves-v1: the keeper's own saves from the match record (what the match centre shows)
+     
       scorers: f.sc.filter(function (x, i, a) { return !x.og && a.map(function (y) { return sur(y.n); }).indexOf(sur(x.n)) === i; }).map(function (x) { return { n: sur(x.n), season: f.sg(x.n) }; }),
       winRun: f.winRun || 0, unb: f.unb || 0, wless: f.wless >= 3 ? (f.wlessOpen ? -1 : f.wless + 1) : 0, recent: rec.slice(f.idx).map(function (g) { return { date: g.date, opp: g.opp, gf: g.gf, ga: g.ga, res: g.res, home: !!g.home }; }),
       squad: sqd.map(function (p) { return { name: sur(p.name), goals: p.goals || 0, age: p.age, apps: p.apps || 0 }; }),

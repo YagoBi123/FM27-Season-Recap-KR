@@ -913,7 +913,8 @@
       var cnt = {}; mine.forEach(function (e) { cnt[e.n] = (cnt[e.n] || 0) + 1; }); var ks = Object.keys(cnt); V.ns = ks.length;
       var top = ks.sort(function (x, y) { return cnt[y] - cnt[x]; })[0]; if (cnt[top] >= 2) { V.bn = top; V.bc = cnt[top]; }
     }
-    if (st.sh > 0 && st.osh > 0 && st.sot != null && st.osot != null) { V.acc = Math.round(st.sot * 100 / st.sh); V.oacc = Math.round(st.osot * 100 / st.osh); if (st.osot >= c.ga) V.sv = st.osot - c.ga; }
+    if (st.sh > 0 && st.osh > 0 && st.sot != null && st.osot != null) { V.acc = Math.round(st.sot * 100 / st.sh); V.oacc = Math.round(st.osot * 100 / st.osh); var ogA = (c.goals || []).filter(function (e) { return !e.us && e.og; }).length, svR = c.gk && c.gk.sv != null ? c.gk.sv : null;   // gk-saves-v1 (PC 12-23 faa9c578: column 5 saves, match centre 6; one of the three goals was an own goal, which is not a shot on target)
+      if (svR != null) { if (svR <= st.osot) V.sv = svR; } else if (st.osot >= c.ga - ogA) V.sv = st.osot - Math.max(0, c.ga - ogA); }
     var r = recentOf(c), prev = r.filter(function (x, i) { return i > 0 && x.opp === c.opp; })[0];
     if (prev) { var dm = /(\d{4})-(\d{1,2})-(\d{1,2})/.exec(String(prev.date || '')); if (dm) { V.pmd = (+dm[2]) + '월 ' + (+dm[3]) + '일'; V.pgf = prev.gf; V.pga = prev.ga; V.psc = prev.gf + '-' + prev.ga; } }
     var same = r.filter(function (x, i) { return i === 0 || !!x.home === !!c.home; }).slice(0, 5); if (same.length >= 3) { V.hn = same.length; V.hw = same.filter(function (x) { return x.res === 'W'; }).length; }
