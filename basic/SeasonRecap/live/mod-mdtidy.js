@@ -380,7 +380,7 @@
  #view-game .mt2 .mt-body .mt-story>div:last-child:not(.stx-t){grid-column:2;grid-row:2;justify-self:start}
 }
 /* pm-a-v1. Broadcast preview sheet: hero, stake strip, two rows of three, one tab bar. */
-#view-game .mdt.mta{--mta-us:var(--acc,#efb13f);--mta-op:var(--blue,#638ac2);--mta-club:var(--club-acc,var(--acc,#efb13f))}
+#view-game .mdt.mta{--mta-us:var(--acc,#efb13f);--mta-op:color-mix(in srgb,var(--blue,#638ac2) 45%,var(--mdt-fg));--mta-club:var(--club-acc,var(--acc,#efb13f))}
 #view-game .mdt.mta .mt-hero{grid-template-columns:minmax(0,1fr) minmax(280px,.72fr) minmax(0,1fr);overflow:hidden;
   background:linear-gradient(100deg,color-mix(in srgb,var(--mta-club) 36%,transparent),transparent 38%,transparent 62%,color-mix(in srgb,var(--mta-op) 30%,transparent)),var(--mdt-panel)}
 #view-game .mdt.mta .mt-hero .mt-team{justify-content:flex-start;gap:18px;padding-inline:calc(var(--mt-space) + 10px)}
