@@ -39,7 +39,7 @@
   function tip(id, x, seed, brief) {
     var pool = endgame[id];
     if (!Array.isArray(pool) || !x.min) return '';
-    var detail = x.min + '분, ' + x.us + '-' + x.ts;
+    var detail = x.min + '분, ' + (x.mh === false ? x.ts + '-' + x.us : x.us + '-' + x.ts);   // co-score-v1 (PC 12-22 away 0-1 said '(1-0)'): home first, like the scoreboard
     if (brief) return detail + '.';
     var text = pool[seed % pool.length];
     return text.slice(0, -1) + ' (' + detail + ').';
@@ -56,7 +56,7 @@
       key = diff < 0 ? 'downX' : 'evenX';
       detail = '누적 xG ' + x.a + ' 대 ' + x.b;
     } else {
-      detail = u + '-' + t;
+      detail = x.mh === false ? t + '-' + u : u + '-' + t;
       if (k === 'varus' || k === 'varthem') key = k;
       else if (x.du !== (k === 'conceded' ? 0 : 1) || x.dt !== (k === 'conceded' ? 1 : 0)) key = 'jump';
       else if (k === 'conceded') {

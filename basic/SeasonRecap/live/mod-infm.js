@@ -792,6 +792,17 @@
         });
         return Object.assign({}, c, { rows:rows });
       });
+      // bare-card-v1 (jacob PC 12-22 "이런것들 너무 밋밋해": '리드를 지켜낼 수 있을까 / 경기 초반 · 1골 앞' was two lines in an empty card):
+      // a card or note that carries words only gets the match's two live comparisons (기대 득점, 슈팅), once there is a shot to compare
+      var sv = function (ours, k) { var v = stVal(m, ours ? mh3 : !mh3, k); return v != null && Number.isFinite(+v) && +v >= 0 ? +v : null; };
+      var su = sv(true, 'TotalShots'), sth = sv(false, 'TotalShots'), xu = sv(true, 'ExpectedGoals'), xth = sv(false, 'ExpectedGoals'), tw3 = [];
+      if (xu != null && xth != null && xu + xth > 0) tw3.push({ k:'기대 득점', a:xu.toFixed(2), b:xth.toFixed(2) });
+      if (su != null && sth != null && su + sth > 0) tw3.push({ k:'슈팅', a:String(Math.round(su)), b:String(Math.round(sth)) });
+      var bare = function (c) { return c && !c.a && !c.b && !c.face && !c.faces && !c.big && !c.ring && !c.scene && !c.tw && !c.zones && !c.bars && !(c.rows && c.rows.length) && !(c.stats && c.stats.length) && !(c.cond && c.cond.length); };
+      if (tw3.length) {
+        cards = cards.map(function (c) { return bare(c) && c.k !== 'rank' ? Object.assign({}, c, { tw:tw3 }) : c; });
+        if (note && bare(note)) note.tw = tw3;
+      }
     } catch (_) {}
     var body = JSON.stringify({ cards:cards, tm:tmx, lead:deck.lead || '', note:note, min:minuteLabel(m) });
     if (body === boardValue && now - boardAt < 2500) return;
