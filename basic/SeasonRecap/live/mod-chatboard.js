@@ -119,7 +119,7 @@
       '#stBoard #ovBoard.w1 .cb:before,#stBoard #ovBoard.w1 .cb:after{display:none}#stBoard #ovBoard.w1 .cb.big{animation:none}',
       '#stBoard #ovBoard.w1 .cb.gold{background:linear-gradient(90deg,#f03c7b,#a02a9c 58%,#5f1aa0)}#stBoard #ovBoard.w1 .cb.gold .pn{background:linear-gradient(115deg,#4b1580,#7c22a8)}#stBoard #ovBoard.w1 .cb.red{background:linear-gradient(90deg,#c81e3c,#7d1038 58%,#3a0a24)}#stBoard #ovBoard.w1 .cb.red .pn{background:linear-gradient(115deg,#7d1038,#c81e3c 60%,#ff5a5f)}',
       '#stBoard #ovBoard.w1 :is(.gold,.red){--gold:#ffe3ee;--dim:#ffe3ee;--lb1:#fff}',
-      '#stBoard #ovBoard .v2{gap:16px;padding:27px 164px 9px 16px}#stBoard #ovBoard .v2 .tx{flex:1 1 0;padding:0}#stBoard #ovBoard .v2 .tx b{font-size:21px;font-weight:800;line-height:27px;letter-spacing:-.4px}#stBoard #ovBoard .v2 .tx.w2 b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;word-break:keep-all;font-size:18px;line-height:22px}#stBoard #ovBoard .v2 .tx small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#stBoard #ovBoard .v2 .tx small{font-size:13px;font-weight:600;line-height:18px;color:var(--dim)}',
+      '#stBoard #ovBoard .v2{gap:16px;padding:27px 164px 9px 16px}#stBoard #ovBoard .v2 .tx{flex:1 1 0;padding:0}#stBoard #ovBoard .v2 .tx b{font-size:21px;font-weight:800;line-height:27px;letter-spacing:-.4px}#stBoard #ovBoard .v2 .tx.w2 b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;word-break:keep-all;font-size:18px;line-height:22px}#stBoard #ovBoard .v2 .tx small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#stBoard #ovBoard .v2 .tx small{font-size:13px;font-weight:600;line-height:18px;color:var(--dim)}#stBoard #ovBoard .v2 .tx.t2 small:last-child{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:pre-line;word-break:keep-all}',
       '#stBoard #ovBoard .tb{position:absolute!important;padding:0;border:0;background:none;box-shadow:none;left:16px;top:8px;z-index:4!important;display:flex;align-items:center;white-space:nowrap;font-size:13px;font-weight:700;line-height:17px;color:#e3cdf4}#stBoard #ovBoard .tb b{margin-right:7px;font-weight:800;color:var(--gold)}#stBoard #ovBoard .gold .tb b,#stBoard #ovBoard .red .tb b{padding:0 7px;border-radius:3px;background:#1a0628;color:#ff86b1}#stBoard #ovBoard :is(.gold,.red) .tb{color:#fff}',
       '#stBoard #ovBoard.w1 .pn{position:absolute;right:0;top:0;bottom:0;width:150px;overflow:hidden;clip-path:polygon(36px 0,100% 0,100% 100%,0 100%);background:linear-gradient(115deg,#6a1fa8,#c23291 55%,#ff4a86)}#stBoard #ovBoard .pn .cr{position:absolute;right:26px;top:20px;width:64px;height:64px;font-size:20px}#stBoard #ovBoard .pn .cr.wm{right:-34px;top:-28px;width:160px;height:160px;opacity:.2}#stBoard #ovBoard .pn .cr.wm:not(.img){display:none}',
       '#stBoard #ovBoard .pn .ph{position:absolute;right:0;bottom:0;width:128px;height:104px;object-fit:cover;object-position:50% 10%;-webkit-mask:linear-gradient(270deg,#000 70%,transparent);mask:linear-gradient(270deg,#000 70%,transparent)}#stBoard #ovBoard .pn .ph~.cr{display:none}',
@@ -134,7 +134,7 @@
       '#stBoard #ovBoard .vr{flex:1 1 0;min-width:0;display:grid;gap:7px}#stBoard #ovBoard .vr>div{display:flex;align-items:center;gap:8px;min-width:0;font-size:13px;font-weight:700;line-height:17px;white-space:nowrap}#stBoard #ovBoard .vr u{flex:none;width:36px;text-decoration:none;font-weight:600;color:var(--dim)}#stBoard #ovBoard .vr em{flex:none;min-width:17px;font-style:normal;text-align:right}#stBoard #ovBoard .vr em:last-child{text-align:left}#stBoard #ovBoard .vr s{flex:1 1 0;display:block;height:12px;background:var(--lb2);text-decoration:none}#stBoard #ovBoard .vr s i{display:block;height:100%;border-right:2px solid #1c0b2d;background:linear-gradient(90deg,#a02a9c,var(--lb1))}#stBoard #ovBoard .vr>div>span{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;text-overflow:ellipsis}#stBoard #ovBoard .vr .cr{width:20px;height:20px;font-size:8px}#stBoard #ovBoard .vr .fm{margin:0}#stBoard #ovBoard .vr .fm i{width:19px;height:19px;font-size:12px;line-height:19px;color:#fff}#stBoard #ovBoard .vr .fm .W{background:#1f9d61}#stBoard #ovBoard .vr .fm .D{background:#6b7480}#stBoard #ovBoard .vr .fm .L{background:#d23b46}#stBoard #ovBoard .mf{display:inline-block;width:18px;height:18px;border-radius:50%;background-size:cover;background-position:center top;vertical-align:-4px;margin-right:0;flex:none}',
       // the flow graph, the three players, the little table
       '#stBoard #ovBoard .ag{flex:1 1 0;min-width:0;height:68px}#stBoard #ovBoard .gr .tx{flex:0 0 38%}',
-      '#stBoard #ovBoard .ps3{flex:1 1 0;min-width:0;display:flex;gap:12px}#stBoard #ovBoard .p3{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:8px}#stBoard #ovBoard .p3>.fc{flex:none;width:46px;height:46px;margin:0;border:2.5px solid var(--rc);background:#3a1f55;font-size:17px}#stBoard #ovBoard .p3>div:last-child{flex:1 1 0;min-width:0}#stBoard #ovBoard .p3 span{display:block;font-size:14px;font-weight:700;line-height:18px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#stBoard #ovBoard .p3 b{display:block;font-size:19px;font-weight:900;line-height:22px;color:var(--rt)}#stBoard #ovBoard .p3 u{display:block;height:7px;margin-top:3px;background:#3a1f55;text-decoration:none}#stBoard #ovBoard .p3 u i{display:block;height:100%;background:var(--rc)}',
+      '#stBoard #ovBoard .ps3{flex:1 1 0;min-width:0;display:flex;gap:12px}#stBoard #ovBoard .p3{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:8px}#stBoard #ovBoard .p3>.fc{flex:none;width:46px;height:46px;margin:0;border:2.5px solid var(--rc);background:#3a1f55;font-size:17px}#stBoard #ovBoard .p3>div:last-child{flex:1 1 0;min-width:0}#stBoard #ovBoard .p3 span{display:block;font-size:14px;font-weight:700;line-height:18px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#stBoard #ovBoard .p3 b{display:block;font-size:19px;font-weight:900;line-height:22px;color:var(--rt)}#stBoard #ovBoard .p3.sf b{font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#fff}#stBoard #ovBoard .p3 u{display:block;height:7px;margin-top:3px;background:#3a1f55;text-decoration:none}#stBoard #ovBoard .p3 u i{display:block;height:100%;background:var(--rc)}',
       '#stBoard #ovBoard .lt{flex:1 1 0;min-width:0;font-size:13px;font-weight:700}#stBoard #ovBoard .lt div{display:flex;gap:8px;height:22px;padding:0 8px;line-height:22px;white-space:nowrap}#stBoard #ovBoard .lt i{flex:none;min-width:12px;font-style:normal;color:var(--dim)}#stBoard #ovBoard .lt span{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis}#stBoard #ovBoard .lt .on{background:rgba(255,74,134,.3)}',
       '#stBoard #ovBoard .v2 .ld{gap:5px}#stBoard #ovBoard .v2 .ld div{min-width:46px;padding:5px 6px;border-radius:3px;background:#43225f;font-size:17px;font-weight:900}#stBoard #ovBoard .v2 .ld small{margin-top:2px;font-size:13px;font-weight:600;color:var(--dim)}#stBoard #ovBoard .v2 .ld .on{background:#ff4a86;color:#1a0628}#stBoard #ovBoard .v2 .ld .on small{color:#1a0628}',
       '#stBoard #ovBoard .v2 .fc{position:relative}#stBoard #ovBoard .v2 .fc i{position:absolute;inset:0;width:auto;height:auto}#stBoard #ovBoard .fs{display:flex;flex:none}#stBoard #ovBoard .fc.md{width:50px;height:50px;margin:0 0 0 -12px;font-size:15px;border:2.5px solid var(--gold)}#stBoard #ovBoard .fs .fc.md:first-child{margin-left:0}',
@@ -159,7 +159,7 @@
       '#stBoard #ovBoard .vn small{display:flex;align-items:center;gap:5px}#stBoard #ovBoard .vn small .cr{margin:0;font-size:0}#stBoard #ovBoard .lt .cr{font-size:0}',
       '#stBoard #ovBoard .lbh{flex:none;max-width:150px}#stBoard #ovBoard .lbh b{display:block;font-size:20px;font-weight:800;line-height:26px;letter-spacing:-.4px}#stBoard #ovBoard .lbh small{font-size:13px;font-weight:600;color:var(--dim)}#stBoard #ovBoard .lbd{flex:none;display:grid;gap:6px}#stBoard #ovBoard .lbd>div{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700}#stBoard #ovBoard .fc.xs{width:27px;height:27px;margin:0;font-size:11px;background:#3a1f55}#stBoard #ovBoard .v2 .fc.xl{width:66px;height:66px;margin:0;border:3px solid var(--gold);background:#3a1f55}',
       '#stBoard #ovBoard .pn>span{position:absolute;left:0;right:0;bottom:0;padding:0 8px 0 0;background:linear-gradient(90deg,transparent,rgba(22,8,36,.82) 40%);font-size:13px;font-weight:800;line-height:21px;text-align:right;white-space:nowrap}#stBoard #ovBoard .vn small .cr{display:inline-block;width:16px;height:16px;margin-right:5px;font-size:6px;vertical-align:-3px}#stBoard #ovBoard .lt .cr{flex:none;width:18px;height:18px;margin-top:2px;font-size:7px}#stBoard #ovBoard .lt em{flex:none;font-style:normal;color:#ffb3cd}#stBoard #ovBoard.w1 .v2 .kp b.hi{color:var(--gold)}',
-      '@container (max-width:520px){#stBoard #ovBoard .lbm{width:150px}#stBoard #ovBoard .lbc .lbr s{display:none}#stBoard #ovBoard .lbc .lbr>div{justify-content:center}#stBoard #ovBoard .p3 b{font-size:15px;white-space:nowrap}#stBoard #ovBoard .p3 span{font-size:12px}#stBoard #ovBoard .lbs b{font-size:28px}#stBoard #ovBoard .lbr.sm{flex-basis:170px}#stBoard #ovBoard .lbd,#stBoard #ovBoard .lbn>.p3,#stBoard #ovBoard .v2 .kp div:nth-child(n+2){display:none}}',
+      '@container (max-width:520px){#stBoard #ovBoard .lbm{width:150px}#stBoard #ovBoard .lbc .lbr s{display:none}#stBoard #ovBoard .lbc .lbr>div{justify-content:center}#stBoard #ovBoard .p3 b{font-size:15px;white-space:nowrap}#stBoard #ovBoard .p3.sf b{font-size:13px}#stBoard #ovBoard .p3 span{font-size:12px}#stBoard #ovBoard .lbs b{font-size:28px}#stBoard #ovBoard .lbr.sm{flex-basis:170px}#stBoard #ovBoard .lbd,#stBoard #ovBoard .lbn>.p3,#stBoard #ovBoard .v2 .kp div:nth-child(n+2){display:none}}',
       // the 비서 line joined under the board
       '#stBoard #ovBoard.w1 .cc{border-radius:0 0 8px 8px;border-top:0;box-shadow:none;background:#1c0b2d}#stBoard #ovBoard.w1.brd .cc{margin-top:0}',
       '@container (max-width:520px){#stBoard #ovBoard.w1 .pn{width:96px;clip-path:polygon(24px 0,100% 0,100% 100%,0 100%)}#stBoard #ovBoard .pn .cr{right:14px;top:28px;width:48px;height:48px}#stBoard #ovBoard .pn .ph{width:88px}#stBoard #ovBoard .v2{padding-right:104px}#stBoard #ovBoard .vn b{font-size:30px}#stBoard #ovBoard .vn small{max-width:64px}#stBoard #ovBoard .br>span{width:84px}#stBoard #ovBoard .p3>.fc,#stBoard #ovBoard .v2:not(.k-other) .lt,#stBoard #ovBoard .k-way .tx,#stBoard #ovBoard .k-other .tx{display:none}#stBoard #ovBoard .v2 .tx>b{font-size:17px;line-height:21px;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}}',
@@ -192,10 +192,19 @@
   }
   function look() { try { return localStorage.getItem(LOOK) === 'w2' ? 'w2' : 'w1'; } catch (e) { return 'w1'; } }
 
+  // cr-letter-v1 (jacob 12-22 27': an empty place where a crest should be): a picture that does not load gives way to the club's first letters.
+  const pics = {};
+  function letters(name) { return String(name || '?').replace(/\s/g, '').slice(0, 2).toUpperCase(); }
+  function hasPic(src) {
+    if (src in pics || src[0] !== '/') return pics[src] !== 0;
+    pics[src] = 1; const im = new Image();
+    im.onerror = function () { pics[src] = 0; document.querySelectorAll('.cr.img').forEach(e => { if (e.style.backgroundImage.indexOf('"' + src + '"') < 0) return; e.classList.remove('img'); e.style.backgroundImage = ''; e.textContent = e.getAttribute('data-n') || ''; }); };
+    im.src = src; return true;
+  }
   function crest(logo, name, colour) {
-    const c = hex(colour, '#3a4658'), src = /^(\/|data:image\/)[^"'()\s]*$/.test(logo || '') ? logo : '';
-    return '<i class="cr' + (src ? ' img' : '') + '" style="--dot:' + c + ';background-color:' + c + ';color:' + ink(c) +
-      (src ? ';background-image:url(&quot;' + esc(src) + '&quot;)' : '') + '">' + (src ? '' : esc(String(name || '?').replace(/\s/g, '').slice(0, 2).toUpperCase())) + '</i>';   // polish-v3: no letters over a crest picture
+    const c = hex(colour, '#3a4658'), ok = /^(\/|data:image\/)[^"'()\s]*$/.test(logo || '') ? logo : '', src = ok && hasPic(ok) ? ok : '';
+    return '<i class="cr' + (src ? ' img' : '') + '"' + (src ? ' data-n="' + esc(letters(name)) + '"' : '') + ' style="--dot:' + c + ';background-color:' + c + ';color:' + ink(c) +
+      (src ? ';background-image:url(&quot;' + esc(src) + '&quot;)' : '') + '">' + (src ? '' : esc(letters(name))) + '</i>';   // polish-v3: no letters over a crest picture
   }
   function count(v) { const n = parseInt(v, 10); return n > 0 ? n : 0; }
 
@@ -375,7 +384,12 @@
     return '<svg class="lbq" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '"><path class="ar" d="M' + pt + ' L' + x(k).toFixed(1) + ' ' + H + ' L8 ' + H + ' Z"/><path class="ln" pathLength="1" d="M' + pt + '"/><circle cx="' + x(k).toFixed(1) + '" cy="' + y(v[k]).toFixed(1) + '" r="5"/><text x="' + (x(k) + 9).toFixed(1) + '" y="' + (y(v[k]) + 5).toFixed(1) + '">' + v[k] + '</text></svg>';
   }
   const okFace = f => /^\/img\/p?face\/\d+$/.test(f || '');
-  const photo = (f, cls, nm) => '<div class="fc ' + cls + '">' + MAN + (okFace(f) ? '<i style="background-image:url(' + f + ')"></i>' : '') + '</div>';   // a plain figure sits under the photo and shows only when there is no photo; never a letter
+  // note-two-v1: a note whose title is a sentence of its own keeps it on the first small line, the figures go on the second.
+  const two = (c, u) => c.k === 'note' && String(c.top || '').length > 9 && u.indexOf(c.top + ' · ') === 0 ? c.top.replace(/^오늘 상대 /, '') + '\n' + u.slice(c.top.length + 3) : u;
+  // shirt-v1: under a photo lies the man's shirt with his number (a plain figure when the number is not known), so a missing photo never leaves a blank man
+  let nos = {}, shirtC = '';
+  const shirt = nm => { const n = +nos[nm]; return n > 0 && n < 100 ? '<svg viewBox="0 0 29 29"><path d="M10 6 4.5 9 2.5 14.5 7 16V25H22V16L26.5 14.5 24.5 9 19 6C17.5 8.5 11.5 8.5 10 6Z" fill="' + shirtC + '"/><text x="14.5" y="20.5" text-anchor="middle" font-size="10" font-weight="900" fill="' + ink(shirtC) + '">' + n + '</text></svg>' : MAN; };
+  const photo = (f, cls, nm) => '<div class="fc ' + cls + '">' + shirt(nm) + (okFace(f) ? '<i style="background-image:url(' + f + ')"></i>' : '') + '</div>';   // a plain figure sits under the photo and shows only when there is no photo; never a letter
   const chips = L => L.length ? '<div class="kp">' + L.map(v => '<div><b' + (v.hi ? ' class="hi"' : '') + '>' + odo(v.v) + '</b><span>' + esc(v.k) + '</span></div>').join('') + '</div>' : '';
   // several figures of the two sides, one row each: figure, bar, name, bar, figure (never the shape of a score)
   function cmpHtml(c, d, turn, t) {
@@ -401,10 +415,11 @@
     if (fit >= 16) b.style.fontSize = fit + 'px'; else b.style.cssText = '';
   }
   function v2(c, d, o) {
-    const key = c.key || c.k, raw = d.tm || {}, c1 = hex(o.c1, '#7a2a9a'), theirs = hex(c.c2, '#7d3535'), t = Object.assign({ c1: c1, c2: theirs }, raw), n = parseInt(d.min, 10) || 0;
+    nos = d.tm && d.tm.no || {}; shirtC = hex(o.c1, '#7a2a9a');
+    const key = c.key || c.k, raw = d.tm || {}, c1 = shirtC, theirs = hex(c.c2, '#7d3535'), t = Object.assign({ c1: c1, c2: theirs }, raw), n = parseInt(d.min, 10) || 0;
     const stats = c.stats || [], tag = String(c.tag || '정보'), turn = [o.turn[0], ''], num = v => parseInt(v, 10) || 0, low = v => v <= 62 ? '#ff5a5f' : v <= 70 ? '#ff9d4d' : '#ffca52';
     if (t.nx && /^다음 경기/.test(tag)) return nextHtml(c, d, turn, t);
-    let hero = '', mid = '', side = '', head = String(o.head || '').replace(/^감독 통산 /, '통산 '), under = o.pp || (o.under ? '<small>' + esc(o.under) + '</small>' : ''), words = true, face = '', cap = '', foe = c.opp === true || /^상대/.test(tag);
+    let hero = '', mid = '', side = '', head = String(o.head || '').replace(/^감독 통산 /, '통산 '), under = o.pp || (o.under ? '<small>' + esc(two(c, o.under)) + '</small>' : ''), words = true, face = '', cap = '', foe = c.opp === true || /^상대/.test(tag);
     // a booking, from the card page or from a note about it: who, when, and what one more would mean
     let bk = null;
     if (c.k === 'card' && c.rows && c.rows.length === 1) { const r = c.rows[0]; bk = (t.bk || []).find(b => b.n === r.k) || { n: r.k, t: num(r.b), f: r.f, y: r.yel }; }
@@ -417,7 +432,7 @@
       // how the substitutes are doing: each one's photo with what he has done since he came on
       const one = c.sf.length === 1, p = c.sf[0], come = r => r.on + '′ 투입 · ' + r.el + '분째', best = r => (r.it || []).find(v => v[0] === '평점') || (r.it || [])[0] || ['', ''], ink = r => r.tone === 'good' ? '--rc:#4be08e;--rt:#8df0b8' : r.tone === 'low' ? '--rc:#ff9d4d;--rt:#ffbe8a' : '--rc:#8b5cc4;--rt:#fff';
       if (one) { hero = photo(p.f, 'xl', p.n); head = p.n; under = '<small>' + esc(come(p)) + '</small>'; side = chips((p.it || []).slice(0, 3).map(v => ({ k: v[0], v: v[1], hi: v[0] === '평점' && p.tone === 'good' }))); }
-      else { words = false; mid = c.sf.slice(0, 2).map(r => '<div class="p3" style="' + ink(r) + '">' + photo(r.f, '', r.n) + '<div><span>' + esc(r.n + ' · ' + r.on + '′ 투입') + '</span><b>' + esc((r.it || []).slice(0, 2).map(v => v[0] + ' ' + v[1]).join(' · ')) + '</b></div></div>').join(''); }
+      else { words = false; mid = c.sf.slice(0, 2).map(r => '<div class="p3 sf" style="' + ink(r) + '">' + photo(r.f, '', r.n) + '<div><span>' + esc(r.n + ' · ' + r.on + '′ 투입') + '</span><b>' + esc((r.it || []).slice(0, 2).map(v => v[0] + ' ' + v[1]).join(' · ')) + '</b></div></div>').join(''); }
     } else if (c.k === 'star' || (c.k === 'note' && stats.length && okFace(c.face))) {
       const hi = stats.find(v => v.hi), rest = stats.filter(v => !v.hi && String(v.v).trim() !== '0'), many = (Array.isArray(c.faces) ? c.faces : []).filter(okFace).slice(0, 3), goal = c.k === 'note';
       face = okFace(c.face) ? c.face : '';
@@ -436,7 +451,7 @@
     } else if (c.k === 'rank') {
       const m = /(\d+)위/.exec(String(c.main || '')), rows = c.rows || [], me = rows.findIndex(r => r && r.on), at = me < 0 ? rows : rows.slice(Math.max(0, Math.min(me - 1, rows.length - 3)), Math.max(0, Math.min(me - 1, rows.length - 3)) + 3);
       if (m) { hero = '<div class="bn rk"><b>' + odo(m[1], 'rank') + '</b><small>위</small></div>'; }
-      if (at.length) { words = false; mid = '<div class="lt">' + at.map(r => '<div' + (r.on ? ' class="on"' : '') + '><i>' + esc(num(r.a) || '') + '</i>' + (r.logo ? crest(r.logo, r.k, r.c) : '') + '<span>' + esc(r.k) + '</span>' + (r.live ? '<em>' + esc(r.live) + '</em>' : '') + '<b>' + esc(num(r.b) || r.b || '') + '</b></div>').join('') + '</div>'; }
+      if (at.length) { words = false; mid = '<div class="lt">' + at.map(r => '<div' + (r.on ? ' class="on"' : '') + '><i>' + esc(num(r.a) || '') + '</i>' + crest(r.logo, r.k, r.c) + '<span>' + esc(r.k) + '</span>' + (r.live ? '<em>' + esc(r.live) + '</em>' : '') + '<b>' + esc(num(r.b) || r.b || '') + '</b></div>').join('') + '</div>'; }
       side = o.side;
     } else if (c.bars && (c.k === 'flow' || c.k === 'half' || c.k === 'race')) {
       const m = /([\d.]+)\s*–\s*([\d.]+)\s*$/.exec(head), parts = String(o.under || '').split('·').map(s => s.trim()).filter(Boolean), span = parts.find(s => /최근/.test(s)) || '';
@@ -503,7 +518,7 @@
     if (!hero && !mid && !side && !face) side = '<div class="lbs">' + crest(t.lu, t.nu, t.c1) + '<em>vs</em>' + crest(t.lt, t.nt, t.c2) + '</div>';
     const frame = c.urgent || /퇴장/.test(tag) ? ' red' : c.major && (c.k === 'note' || c.k === 'other') && !foe && !/실점/.test(tag) && !bk ? ' gold' : '';
     return '<div class="cb v2 k-' + esc(String(key).replace(/[^a-z0-9]/gi, '')) + frame + (mid && words ? ' gr' : '') + '" style="--c1:' + c1 + ';--c2:' + theirs + '">' + tbHtml(d.min, (foe && bk ? '상대 ' : '') + tag, turn[0]) +
-      hero + (words ? '<div class="tx' + (String(head).length > (mid ? 8 : side && hero ? 7 : side ? 11 : 16) ? ' w2' : '') + '"><b>' + esc(head) + '</b>' + under + '</div>' : '') + mid + side + (foe ? panel(t.lt, t.nt, t.c2, face) : panel(t.lu, t.nu, t.c1, face)) + '</div>';
+      hero + (words ? '<div class="tx' + (String(head).length > (mid ? 8 : side && hero ? 7 : side ? 11 : 16) ? ' w2' : (hero || c.k === 'note') && String(head).length < 11 ? ' t2' : '') + '"><b>' + esc(head) + '</b>' + under + '</div>' : '') + mid + side + (foe ? panel(t.lt, t.nt, t.c2, face) : panel(t.lu, t.nu, t.c1, face)) + '</div>';
   }
   function cardHtml(c, d) {
     const turn = turnHtml(d, c);

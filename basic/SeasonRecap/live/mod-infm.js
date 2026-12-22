@@ -54,6 +54,18 @@
 
   function cn(s) { return Y.cleanName ? Y.cleanName(s || '') : String(s || '').trim(); }
   function ln(s) { return Y.lastName ? Y.lastName(cn(s)) : cn(s); }
+  // sub-face-v1 (jacob PC 12-22, 82': O'Neill and Adams came on without a face): FM's live list has names but no player ids, so the
+  // photo is found through our squad by name. The table is made once per squad; two men with one name get no photo rather than the wrong one.
+  var MEN = { of:null, by:{} };
+  function squadMan(d, name) {
+    var L = d && d.squad; if (!Array.isArray(L)) return null;
+    if (MEN.of !== L) { MEN = { of:L, by:{} }; L.forEach(function (q) { if (q && q.name) { var k = cn(q.name); MEN.by[k] = k in MEN.by ? null : q; } }); }
+    return Object.prototype.hasOwnProperty.call(MEN.by, cn(name)) ? MEN.by[cn(name)] : null;
+  }
+  function faceOf(d, p) {
+    var id = p && p.id; if (!/^\d+$/.test(String(id))) id = p && p.name ? (squadMan(d, p.name) || {}).id : null;
+    return /^\d+$/.test(String(id)) ? '/img/face/' + id : undefined;
+  }
   function matchKey(m) { return [String((m && m.date) || '').slice(0, 10), cn(m && m.home), cn(m && m.away)].join('|'); }
   function isOurFixture(d, m) {
     if (!d || !d.club || !m || !m.home || !m.away) return false;
@@ -582,7 +594,7 @@
   // suspended main window cannot leave a stale board on screen (the reader drops it after 6.5 s).
   // sce3-glass-v1: 득점 카드 자리 = 채팅 창 (word "scorerchat"). The card is handed to the chat window as markup
   // with its own end time; FM draws no scorer card then. Same match id as the board lease.
-  var SCORER_KEY = 'yagobi.fjchat.v1', SCORER_MS = 10000, scorerLease = false;
+  var SCORER_KEY = 'yagobi.fjchat.v1', SCORER_MS = 11000, scorerLease = false;
   function relayScorerChat(m, html, st) {
     try {
       if (!m || !html) { if (scorerLease) { localStorage.removeItem(SCORER_KEY); scorerLease = false; } return; }
@@ -617,7 +629,7 @@
         var stats = [{v:(+best.rating).toFixed(1), k:'평점', hi:true}, {v:String(g), k:'골'}, {v:String(as), k:'도움'}];
         if (Number.isFinite(+best.cond) && +best.cond > 0) stats.push({v:Math.round(best.cond) + '%', k:'체력'});
         out.push({ k:'star', key:'star', tag:'오늘의 선수', top:'', main:boardText(ln(best.name),40), sub:today ? '오늘 ' + today : '지금 우리 팀 최고 평점',
-          c1:c1, c2:c2, stats:stats, face:/^\d+$/.test(String(best.id)) ? '/img/face/' + best.id : undefined });
+          c1:c1, c2:c2, stats:stats, face:faceOf(d, best) });
       }
     }
     var us = +(mh ? m.hs : m.as), th = +(mh ? m.as : m.hs);
@@ -644,7 +656,7 @@
     var st = function (ours, k) { return stVal(m, ours ? mh : !mh, k); };
     var ht = !!(Y.mcHalf && Y.mcHalf(m) === 'ht'), mid = [m.date || '', m.home || '', m.away || ''].join('|');
     var us = num(mh ? m.hs : m.as), th = num(mh ? m.as : m.hs);
-    var face = function (p) { return /^\d+$/.test(String(p.id)) ? '/img/face/' + p.id : undefined; };
+    var face = function (p) { return faceOf(d, p); };
     var rot = [];   // the two "who is doing what" cards take turns, so the deck does not grow past what one look can follow
 
     // kick: both sides' league place and last five, first ten minutes of a league match
@@ -861,7 +873,7 @@
           if (sq.length === 1 && Number.isFinite(+sq[0].goals)) st.push({ v:String((+sq[0].goals || 0) + (+hp.goals || 0)), k:'시즌 골' });
           // one-voice-v2: while the web 득점 카드 is on screen it shows these same figures, so the note keeps only the face and its words
           if (!scorerLease) note.stats = st;
-          note.major = true; if (/^\d+$/.test(String(hp.id))) note.face = '/img/face/' + hp.id;
+          note.major = true; if (faceOf(dn, hp)) note.face = faceOf(dn, hp);
         }
       }
     } catch (_) {}
@@ -869,8 +881,8 @@
       if (note && PN.item.sf) {
         var ds = S.lastData || {}, mhs = m.mineHome != null ? m.mineHome : cn(m.home) === cn(ds.club), ms = (mhs ? m.hMen : m.aMen) || [];
         note.sf = PN.item.sf.slice(0, 2).map(function (r) {
-          var p = ms.filter(function (q) { return q && q.name === r.name; }), id = p.length === 1 ? String(p[0].id) : '';
-          return { n:boardText(r.label || ln(r.name), 24), on:+r.on || 0, el:+r.elapsed || 0, it:(r.items || []).slice(0, 3).map(function (v) { return [boardText(v[0], 8), boardText(v[1], 10)]; }), tone:r.tone || '', f:/^\d+$/.test(id) ? '/img/face/' + id : undefined };
+          var p = ms.filter(function (q) { return q && q.name === r.name; });
+          return { n:boardText(r.label || ln(r.name), 24), on:+r.on || 0, el:+r.elapsed || 0, it:(r.items || []).slice(0, 3).map(function (v) { return [boardText(v[0], 8), boardText(v[1], 10)]; }), tone:r.tone || '', f:p.length === 1 ? faceOf(ds, p[0]) : undefined };
         });
       }
     } catch (_) {}
@@ -896,8 +908,10 @@
     try {
       var d3 = S.lastData || {}, mh3 = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d3.club), ours3 = (mh3 ? m.hMen : m.aMen) || [];
       tmx = Object.assign({}, deck.tm, { nu:boardText(mh3 ? m.home : m.away, 40), nt:boardText(mh3 ? m.away : m.home, 40) });
+      // shirt numbers of our men on the pitch: a man without a photo shows his shirt
+      tmx.no = {}; ours3.forEach(function (p) { var q = p && p.name && squadMan(d3, p.name); if (q && +q.number > 0) tmx.no[boardText(ln(p.name), 24)] = +q.number; });
       try { Object.assign(tmx, boardMatch(m, d3, mh3, Y.mcMinute ? Math.floor(+Y.mcMinute(m)) || 0 : 0)); } catch (_) {}
-      var fid3 = function (p) { if (/^\d+$/.test(String(p.id))) return '/img/face/' + p.id; var q = (d3.squad || []).filter(function (x) { return x && x.name && cn(x.name) === cn(p.name); }); return q.length === 1 && /^\d+$/.test(String(q[0].id)) ? '/img/face/' + q[0].id : undefined; };
+      var fid3 = function (p) { return faceOf(d3, p); };
       var bc = bootCard(d3, m, (cards[0] || {}).c1, (cards[0] || {}).c2); if (bc) cards = [bc].concat(cards).slice(0, 12);
       cards = cards.map(function (c) {
         // card-row-v1: a booking row carries the minute it shows as a number, and the player's photo when the name is one of ours
@@ -1383,7 +1397,7 @@
       return p && p.name && p.on != null && Number.isFinite(+p.on) && min - p.on >= 10 && min - p.on <= 25 && Number.isFinite(+p.rating) && +p.rating > 0;
     }).sort(function (a, b) { return b.rating - a.rating; });
     if (men[0]) out.push({ k:'star', key:'subfx', tag:'교체 효과', top:'', main:boardText(ln(men[0].name),40), sub:'들어온 지 ' + Math.floor(min - men[0].on) + '분',
-      c1:teams.c1, c2:teams.c2, face:/^\d+$/.test(String(men[0].id)) ? '/img/face/' + men[0].id : undefined,
+      c1:teams.c1, c2:teams.c2, face:faceOf(d, men[0]),
       stats:[{ v:(+men[0].rating).toFixed(1), k:'평점', hi:true }, { v:String(num(men[0].shots)), k:'슈팅' }, { v:String(num(men[0].keyPasses)), k:'키패스' }] });
     // 상대 전적 and 세트피스 only when FM really hands the figures over during a match.
     if (min <= 10 && Array.isArray(d.next)) {
@@ -1485,7 +1499,7 @@
     var us = num(mh ? m.hs : m.as), th = num(mh ? m.as : m.hs), S = boardSeason(d, m, mh), hub = d.stats && d.stats.hub;
     var st = function (ours, k) { return stVal(m, ours ? mh : !mh, k); };
     var men = ((mh ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name; });
-    var face = function (p) { return /^\d+$/.test(String(p.id)) ? '/img/face/' + p.id : undefined; };
+    var face = function (p) { return faceOf(d, p); };
     var star = function (key, tag, main, sub, stats, p, pic) { out.push(Object.assign({ k:'star', key:key, tag:tag, top:'', main:boardText(main,60), sub:boardText(sub,60), c1:teams.c1, c2:teams.c2, stats:stats, face:p && face(p) }, pic)); };
     var duo = function (key, tag, a, b, la, lb, p) { out.push({ k:'duo', key:key, tag:tag, a:a, b:b, la:la || '', lb:lb || '', p:p, c1:teams.c1, c2:teams.c2 }); };
     var wdl = function (a) { return a[0] + '승 ' + a[1] + '무 ' + a[2] + '패'; };
