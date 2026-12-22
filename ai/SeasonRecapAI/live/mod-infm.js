@@ -945,6 +945,27 @@
       if (note && !note.major && !note.stats && !note.face && emn <= 10 && !(+m.hs || 0) && !(+m.as || 0) &&
           cards.some(function (c) { return c && /^(kick|h2h|rank|stake)$/.test(String(c.key || c.k)); })) note = null;
     } catch (_) {}
+    // season-zero-v1 (jacob PC 12-22, first league match: '16위 · 승점 0'): before anyone has played, league places say nothing, so the
+    // place cards and the opponent's table note stay out
+    try {
+      var tb0 = (S.lastData && S.lastData.table) || [], zero = tb0.length >= 4 && tb0.every(function (r) { return r && !(+r.played) && !(+r.points); });
+      if (zero) {
+        var c0 = cards.filter(function (c) { return c && !/^(rank|xrank|kick|stake|way)$/.test(String(c.key || c.k)); });
+        if (c0.length) cards = c0;
+        if (note && /상대팀|순위/.test(String(note.tag || ''))) note = null;
+      }
+    } catch (_) {}
+    // same-again-v1 (jacob PC 12-22: the same card came back six minutes later with the same figures): a card that left the deck and
+    // returns unchanged within ten minutes waits, as long as two other cards remain
+    try {
+      var bmid = [m.date || '', m.home || '', m.away || ''].join('|'), sg = BSEEN.mid === bmid ? BSEEN : (BSEEN = { mid:bmid, by:{}, last:{} });
+      var sigs = cards.map(function (c) { return JSON.stringify(c); }), keys = cards.map(function (c) { return String(c && (c.key || c.k) || ''); });
+      var wait = cards.map(function (c, i) { var e = sg.by[keys[i]]; return !!(e && !sg.last[keys[i]] && e.sig === sigs[i] && now - e.at < 600000); });
+      if (cards.length - wait.filter(Boolean).length < 2) wait = wait.map(function () { return false; });
+      var inNow = {};
+      cards = cards.filter(function (c, i) { if (wait[i]) return false; sg.by[keys[i]] = { sig:sigs[i], at:now }; inNow[keys[i]] = 1; return true; });
+      sg.last = inNow;
+    } catch (_) {}
     var body = JSON.stringify({ cards:cards, tm:tmx, lead:deck.lead || '', note:note, min:minuteShown(m) });
     if (body === boardValue && now - boardAt < 2500) return;
     try {
@@ -1274,6 +1295,7 @@
     if (/^(stat|flow|half|race|pass|tackle|def|threat|corner|half1)$/.test(key) || /기대 득점|경기 흐름|슈팅|점유|패스|태클|코너/.test(tag)) return 'stat';
     return '';
   }
+  var BSEEN = { mid:'', by:{}, last:{} };
   function voiceHeld(m, now) {
     var mid = [m.date || '', m.home || '', m.away || ''].join('|'), min = Y.mcMinute ? +Y.mcMinute(m) : NaN;
     if (VOICE.mid !== mid) VOICE = { mid:mid, at:0, hold:{} };
@@ -1281,10 +1303,10 @@
     try {
       var fd = Y.loadJson && Y.loadJson('yagobi.cofeed', null), ev = fd && fd.ev, at = fd && +fd.at;
       if (ev && fd.id === mid && Number.isSafeInteger(at) && at <= now && now - at < 15000 && at !== VOICE.at) {
-        VOICE.at = at; var g = voiceGroupOfLine(ev); if (g) VOICE.hold[g] = min + 4;
+        VOICE.at = at; var g = voiceGroupOfLine(ev); if (g) VOICE.hold[g] = now + 45000;   // board-turn-v1: while the line is up and a little after (was four match minutes, which left one card standing)
       }
     } catch (_) {}
-    var on = {}; Object.keys(VOICE.hold).forEach(function (g) { if (min <= VOICE.hold[g] && min >= VOICE.hold[g] - 4.5) on[g] = 1; });
+    var on = {}; Object.keys(VOICE.hold).forEach(function (g) { if (now < VOICE.hold[g] && now > VOICE.hold[g] - 46000) on[g] = 1; });
     return Object.keys(on).length ? on : null;
   }
   function voiceCut(cards, m, now) {
@@ -1295,7 +1317,9 @@
       if (c.key === 'tired' && on.card && (c.rows || []).some(function (r) { return /경고/.test(String(r && r.b || '')); })) return false;
       return !(g && on[g]);
     });
-    return keep.length ? keep : cards;   // never an empty board because of this rule
+    // board-turn-v1 (jacob PC 12-22 "바뀌긴 하는데 전보다 늦는듯": the cut left one card for 35 s): the board keeps turning, so a deck of
+    // two or more never drops to one because of this rule
+    return keep.length >= Math.min(2, cards.length) ? keep : cards;
   }
   function voiceNoteOff(item, m, now) { var on = voiceHeld(m, now), g = on && item ? voiceGroupOfCard(item) : ''; return !!(g && on[g]); }
   function boardLead(m, now) {
@@ -1703,6 +1727,25 @@
     out = out.concat(boardGroups(by, groups.map(function (g) { return g.filter(function (k) { return !used[k]; }); }), 5 - out.length, beat));
     return out.length ? out : cards;
   }
+  // board-keep-v1 (jacob 12-22 "상단 정보는 계속 켜있는 모드도 만들어주고"): with 'yagobi.board.keep' = 'on' the board never goes away during
+  // a match. When there is no card to show, one plain card with the match figures (possession, shots, on target) stands in. It is
+  // not built while a goal is being held back from the screen, and FM's own hiding (menus) is untouched: only the deck is filled.
+  var KEEP = { mid:'', tm:null };
+  function boardKeep() { try { return localStorage.getItem('yagobi.board.keep') === 'on'; } catch (_) { return false; } }
+  function keepDeck(d, m, mid) {
+    try {
+      var mh = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d.club), n = function (k) { var a = stVal(m, mh, k), b = stVal(m, !mh, k); return a != null && b != null ? [a, b] : null; };
+      var po = n('TotalPossession'), sh = n('TotalShots'), so = n('ShotsOnTarget'), rows = [];
+      if (sh) rows.push({ k:'슈팅', a:String(sh[0]), b:String(sh[1]) });
+      if (so) rows.push({ k:'유효 슛', a:String(so[0]), b:String(so[1]) });
+      var c1 = boardColour(mh ? m.hcol : m.acol) || '#c8102e', c2 = boardColour(mh ? m.acol : m.hcol) || '#5b6472';
+      var top = boardText(mh ? m.home : m.away, 40) + ' / ' + boardText(mh ? m.away : m.home, 40), card;
+      if (po && po[0] > 0 && po[0] <= 100) card = { k:'stat', key:'base', tag:'경기 숫자', top:top, main:'점유율', a:Math.round(po[0]) + '%', b:(100 - Math.round(po[0])) + '%', c1:c1, c2:c2, rows:rows };
+      else if (sh) card = { k:'stat', key:'base', tag:'경기 숫자', top:top, main:'슈팅', a:String(sh[0]), b:String(sh[1]), c1:c1, c2:c2, rows:rows.slice(1) };
+      else return null;
+      return { id:'board', kind:'board', mid:mid, base:true, cards:[card], tm:KEEP.mid === mid && KEEP.tm ? KEEP.tm : { lu:'', lt:'' } };
+    } catch (_) { return null; }
+  }
   function boardFmDeck(d, m, deck) {
     var min = Y.mcMinute ? Math.floor(+Y.mcMinute(m)) : NaN;
     if (!Number.isFinite(min)) return deck;
@@ -1804,7 +1847,6 @@
       if (picked && picked.nk && picked.nk.pushMatch && picked.nk.pushMatch !== mid) picked = null;
       if (picked && picked.nk && Y.cancelledNote && Y.cancelledNote(picked.nk, mid, picked.at)) picked = null;
       if (picked && pKey) {
-        pKey += '|' + (picked.pg || '');
         var sensitive = !!pnBlocked(picked.nk);
         if (sensitive && ntSpoilHolding(d)) { PN.key = ''; PN.item = null; }
         else if (picked.nk && picked.nk.pushMatch === mid && picked.nk.pushEvent) {
@@ -1835,7 +1877,13 @@
           PN.goalMin = picked.nk && picked.nk.goalMin;
           PN.goal = picked.nk && Y.goalNote && Y.goalNote(picked.nk) ? picked.nk : null;
           PN.item = pnBuildItem(d, m, picked);
-          PN.until = now + 21500;
+          // note-once-v1 (PC log 12-22: the '상대팀' note stood for 44 s+): the page number is no longer part of the key (a deck that grew
+          // gave the same note a new 21.5 s each time), a plain note stays 14 s, and one that was up in the last three minutes is not
+          // pinned again (goal notes keep their own time)
+          PN.seen = PN.seenMid === mid ? PN.seen || {} : {}; PN.seenMid = mid;
+          var plain = !PN.goal && !(picked.nk && picked.nk.goalMin != null);
+          if (plain && PN.seen[pKey] && now - PN.seen[pKey] < 180000) { PN.item = null; PN.until = 0; }
+          else { PN.until = now + (plain ? 14000 : 21500); PN.seen[pKey] = now; }
         }
       } else {
         // A new turn may visit the same page again after a non-note page.
@@ -1846,6 +1894,8 @@
     if (PN.item && PN.goal && Y.cancelledNote && Y.cancelledNote(PN.goal, mid, PN.calcAt)) {
       PN.key = ''; PN.item = PN.goal = null; PN.until = 0;
     }
+    if (PN.deck && !PN.deck.base && PN.deck.tm) { KEEP.mid = mid; KEEP.tm = PN.deck.tm; }
+    if ((!PN.deck || PN.deck.base) && !ntSpoilHolding(d)) PN.deck = boardKeep() ? keepDeck(d, m, mid) : null;
     if (PN.deck && !ntSpoilHolding(d)) {
       try { var lead = boardLead(m, now); if (lead) PN.deck.lead = lead; else delete PN.deck.lead; } catch (_) { delete PN.deck.lead; }
       if (hasWord('board')) { var fmDeck = boardFmDeck(d, m, PN.deck); try { var vc = scorerCut(voiceCut(fmDeck.cards, m, now), now); if (vc !== fmDeck.cards && vc.length !== fmDeck.cards.length) fmDeck = Object.assign({}, fmDeck, { cards:vc }); } catch (_) {} out.push(fmDeck); }

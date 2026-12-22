@@ -20348,9 +20348,12 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
 
     //   read '1위 ▲10'): FM gave no live table, so every other ground's score (live or just finished) is added the same way as ours
     var fr = function (n) { var k = nk(n); if (k.length < 2) return null; return T.filter(function (r) { return r.team === n; })[0] || T.filter(function (r) { return nk(r.team) === k; })[0]
-      || T.filter(function (r) { var t = nk(r.team); return t.length >= 2 && (t.indexOf(k) === 0 || k.indexOf(t) === 0); })[0] || null; };
+      || (function () { var L = T.filter(function (r) { var t = nk(r.team); return t.length >= 2 && (t.indexOf(k) === 0 || k.indexOf(t) === 0); }); return L.length === 1 ? L[0] : null; })(); };   // two clubs that share a start ('맨체스터 …') are never guessed
     (((d.liveMatch || {}).scores) || []).forEach(function (s) { if (!s || s.mine || !s.home || !s.away || !raceScore(s.hs) || !raceScore(s.as) || !(s.live || s.done)) return;
       var rh = fr(s.home), ra = fr(s.away), h = +s.hs || 0, a = +s['as'] || 0; if (!rh || !ra || rh === ra || rh === me || ra === me || rh === op || ra === op || rh._lv || ra._lv) return;
+      // done-once-v1 (jacob PC 12-22, first round at 33': a club stood on 6 points): a game that finished earlier today is already in
+      // FM's table (both sides have played one more than we had before kick-off), so its score is not added a second time
+      if (s.done && !s.live && bm.played != null) { var bh = baseOf(rh), ba = baseOf(ra); if (bh && ba && +bh.played === +bm.played + 1 && +ba.played === +bm.played + 1) { rh._lv = ra._lv = 1; return; } }
       set(rh, h, a); set(ra, a, h); rh._lv = ra._lv = 1; });
     var P0 = T.map(function (r) { return +r.pos || 0; }).sort(function (a, b) { return a - b; });   // the places these rows hold (a part-table keeps its numbers)
     T.sort(function (a, b) { return ((+b.points || 0) - (+a.points || 0)) || (((b.gf || 0) - (b.ga || 0)) - ((a.gf || 0) - (a.ga || 0))) || ((b.gf || 0) - (a.gf || 0)) || ((a.pos || 99) - (b.pos || 99)); });
@@ -20362,7 +20365,8 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
   }
   function flPlace(d, m, mh, us, ts) {   // our league place for a final score us-ts, the other games as they stand
     var P = liveProj(d, m, us, ts); if (!P) return null;
-    var T = P.T, me = P.me, i = T.indexOf(me), base = P.base; return { pos: me.pos, mv: base ? base - me.pos : null, gap: i === 0 ? (T[1] ? me.points - T[1].points : 0) : T[i - 1].points - me.points, lead: i === 0, rows: (function () { var a = Math.max(0, Math.min(i - 1, T.length - 3)); return T.slice(a, a + 3).map(function (r, k) { var w = cleanName(String(r.team || '')), w1 = w.split(' ')[0]; return { pos: r.pos || a + k + 1, team: w.length > 6 && w1.length >= 2 ? w1 : w, logo: logoSrc(r.logo, r.team) || '', pts: +r.points || 0, me: r === me }; }); })() };
+    var T = P.T, me = P.me, i = T.indexOf(me), base = P.base; return { pos: me.pos, mv: base ? base - me.pos : null, gap: i === 0 ? (T[1] ? me.points - T[1].points : 0) : T[i - 1].points - me.points, lead: i === 0, rows: (function () { var a = Math.max(0, Math.min(i - 1, T.length - 3)); return T.slice(a, a + 3).map(function (r, k) { var w = cleanName(String(r.team || '')), w1 = w.split(' ')[0], twin = T.some(function (x) { return x !== r && cleanName(String(x.team || '')).split(' ')[0] === w1; });   // name-twin-v1: '맨체스터' alone could be City or United
+        return { pos: r.pos || a + k + 1, team: w.length > 6 && w1.length >= 2 ? (twin ? w1.slice(0, 1) + ' ' + w.slice(w1.length + 1) : w1) : w, logo: (r === me && d.hasCrest ? '/img/crest?v=' + encodeURIComponent(d.club || '') : logoSrc(r.logo, r.team)) || '', pts: +r.points || 0, me: r === me }; }); })() };
   }
   // idle-QA 12-04 (EFL컵 경기에 리그 '이대로 끝나면'): only a league match moves the league table. A cup tie (or any match whose
   // competition is not our division) shows no league stakes.
