@@ -25585,6 +25585,10 @@
     var pMomUp = false;
     // Live desk. The board takes the two flank inserts from dk-src.
     if (full && !isMini && mcDeskOn(m)) {
+      // cast-ft-now-v1 (검수 12-22: 종료 직후 FM '계속' 전에는 예전 배치가 잠깐 나옴): the picked '결과 한 장' from the whistle, with the last live
+      //   values and the waiting bar. Only when the end is certain (FM says done or full time AND the clock is at 90'+; a false end at 82' was seen);
+      //   if the match goes on (extra time) the next tick is not full time and the live desk is back.
+      if (mcLay() === 'cast' && mcIsFT(m) && (mcMinute(m) || 0) >= 90) { var cftH = ''; try { cftH = gmCastFt(d, m, mineHome, { wait: true, ev: L.ev, pts: L.pts, board: '<div class="gmd-sb"><h3 class="gm-lasth">방금 끝난 경기</h3>' + mcScore(m, false, '', L.ev) + '</div>' }); } catch (e) { modDiag('cast', e); cftH = ''; } if (cftH) return '<div class="gx gx-last gx-cft">' + cftH + '</div>'; }
       if (mcLay() === 'cast' && !mcIsFT(m)) { var cstH = ''; try { cstH = mcCastDesk(d, m, mineHome, L, efStats, efHead, cupAggLine(state.data, m, true) + (coB && !hts && state.coHideTxt !== coTxt && !coFm ? '<div class="sbx-co' + (coOld ? ' old' : '') + '"><button type="button" class="sbx-cox" data-cox="1" title="닫기 · 다음 말이 나오면 다시 보여요">✕</button>' + coB + '</div>' : ''), hts, block); } catch (e) { modDiag('cast', e); cstH = ''; } if (cstH) return cstH; }
       var dk = function (h) { return h ? '<div class="dk-card mtc-col' + (/^<div class="zt-w/.test(h) ? ' zt-card' : '') + '">' + h + '</div>' : ''; }, dkM = function (h, id) { return dk(h).replace('<div class="dk-card', '<div data-dkmv="' + id + '" class="dk-card'); },   /* dk-bal-v1: a card the desk may move to the shortest column */ dX = '', dZ = '', dC = '', dG = '', dR = '', dM = '', dW = '', dS = '';
       try { dX = mcXgChart(m, L.pts, mineHome, L.ev); } catch (e) { } try { flCss(); dZ = mcZone(m, L.pts, mineHome, !mcIsFT(m)); } catch (e) { } try { dC = mcBigCh(m, L.pts, mineHome); } catch (e) { }
