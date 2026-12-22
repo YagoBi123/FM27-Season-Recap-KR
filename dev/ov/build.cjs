@@ -41,7 +41,8 @@ function rewrite(s,changes) {
 }
 const hash=s=>crypto.createHash('sha256').update(s).digest('hex').slice(0,16);
 const decl=n=>n.type==='FunctionDeclaration';
-function strip(s) {
+// lines=true keeps every line break, so an error's line number is still the one in the source.
+function strip(s, lines=false) {
   // Only discard comments and indentation BETWEEN tokens. Keep newlines (ASI), regexps and template data.
   const changes=[],tokens=[];
   parse(s,{onToken:tokens});
@@ -51,11 +52,12 @@ function strip(s) {
       const gap=s.slice(pos,t.start);
       // Punctuation delimits tokens without a space. Keep ASI boundaries and check token identity below.
       const tight=/[,;:(){}\[\]]/.test(s[pos-1]||'') || /[,;:(){}\[\]]/.test(s[t.start]||'');
-      changes.push([pos,t.start,/[\r\n\u2028\u2029]/.test(gap)?'\n':tight?'':' ']);
+      const breaks=gap.match(/\r\n|[\r\n\u2028\u2029]/g);
+      changes.push([pos,t.start,breaks?'\n'.repeat(lines?breaks.length:1):tight?'':' ']);
     }
     pos=t.end;
   }
-  const lean=rewrite(s,changes).trim()+'\n';
+  const lean=(lines?rewrite(s,changes).trimEnd():rewrite(s,changes).trim())+'\n';
   let i=0;
   parse(lean,{onToken(t){
     const prev=tokens[i++];
@@ -177,5 +179,5 @@ function build(dir,check=false,debug){
     else fs.writeFileSync(path.join(dir,name),value);
   }
 }
-module.exports={block,hash,build};
+module.exports={block,hash,build,strip};
 if(require.main===module)build(process.argv[2]||'ai/SeasonRecapAI/live',process.argv.includes('--check'));

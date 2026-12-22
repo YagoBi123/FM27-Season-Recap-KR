@@ -40,6 +40,8 @@ tree() { # <ref|WORKTREE> <dir>
   mkdir -p "$2"
   if [ "$1" = WORKTREE ]; then cp -a "$R/ai/SeasonRecapAI/live/." "$2/"
   else git -C "$R" archive "$1" ai/SeasonRecapAI/live | tar -x -C "$2" --strip-components=3; fi
+  # slim-v1: measure what players get. A ref from before slim.cjs shipped its comments, so it is measured with them.
+  if [ "$1" = WORKTREE ] || git -C "$R" cat-file -e "$1:dev/ov/slim.cjs" 2>/dev/null; then node "$R/dev/ov/slim.cjs" "$2"; fi
 }
 lbl() { if [ "$1" = WORKTREE ]; then echo "작업트리-$(git -C "$R" rev-parse --short HEAD)"; else echo "$1" | tr '/ ' '__'; fi; }
 BL="$(lbl "$BASE")"; HL="$(lbl "$HEAD")"; [ "$BL" = "$HL" ] && HL="$HL-new"

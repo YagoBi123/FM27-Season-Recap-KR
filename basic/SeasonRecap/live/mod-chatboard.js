@@ -202,7 +202,6 @@
   // polish-v3 (jacob PC 12-22 "방향성은 좋은데 더 다듬어야"): every 'A – B' card of the stage in one frame: crest and name at both ends, two
   // large figures, bars that grow from the middle to each side, the side ahead in gold. Same team colours on both sides → theirs turns grey-blue.
   function rgb(h) { const m = /^#?([0-9a-f]{6})$/i.exec(String(h || '')); return m ? [0, 2, 4].map(i => parseInt(m[1].substr(i, 2), 16)) : null; }
-  function near(a, b) { const x = rgb(a), y = rgb(b); return !x || !y || Math.abs(x[0] - y[0]) + Math.abs(x[1] - y[1]) + Math.abs(x[2] - y[2]) < 150; }
   function vsHtml(o) {
     const num = v => { const n = parseFloat(String(v == null ? '' : v).replace('−', '-').replace(/[^\d.-]/g, '')); return Number.isFinite(n) ? n : NaN; };
     const place = /위$/.test(String(o.A)), a = num(o.A), b = num(o.B), lead = !(a !== b) || isNaN(a) || isNaN(b) ? 0 : (a > b) !== place ? 1 : 2;   // a league place is better when it is smaller
@@ -342,21 +341,6 @@
   const NET = '<svg class="net" width="62" height="46" viewBox="0 0 62 46"><path d="M3 44V4h56v40" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M3 14h56M3 24h56M3 34h56M13 4v40M23 4v40M33 4v40M43 4v40M53 4v40" stroke="rgba(255,255,255,.3)" stroke-width="1"/></svg>';
   const BALL = '<svg width="16" height="16" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="#fff" stroke="#111" stroke-width="1.2"/><path d="M10 5l4 3-1.5 5h-5L6 8z" fill="#111"/></svg>';
   const GLOVE = '<svg width="30" height="34" viewBox="0 0 40 46"><rect x="6" y="16" width="26" height="24" rx="8" fill="#7ee2a0"/><rect x="6" y="4" width="6" height="18" rx="3" fill="#7ee2a0"/><rect x="13" y="1" width="6" height="20" rx="3" fill="#7ee2a0"/><rect x="20" y="2" width="6" height="19" rx="3" fill="#7ee2a0"/><rect x="27" y="6" width="6" height="16" rx="3" fill="#7ee2a0"/><rect x="10" y="38" width="18" height="7" rx="2" fill="#3fae6b"/></svg>';
-  function areaBg(bars, c1, c2) {
-    const b = (bars || []).filter(v => Number.isFinite(+v)).slice(-18).map(v => Math.max(-100, Math.min(100, +v)));
-    if (b.length < 4) return '';
-    const W = 600, H = 80, x = i => (i * W / (b.length - 1)).toFixed(1), y = v => (H / 2 - v / 100 * (H / 2 - 4)).toFixed(1);
-    const path = f => 'M0 ' + H / 2 + b.map((v, i) => ' L' + x(i) + ' ' + y(f(v))).join('') + ' L' + W + ' ' + H / 2 + ' Z';
-    return '<svg class="ag" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none"><path d="' + path(v => Math.max(0, v)) + '" fill="' + c1 + '"/><path d="' + path(v => Math.min(0, v)) + '" fill="' + c2 + '"/>' +
-      '<line x1="0" y1="' + H / 2 + '" x2="' + W + '" y2="' + H / 2 + '" stroke="rgba(255,255,255,.28)"/><circle cx="' + (W - 5) + '" cy="' + y(b[b.length - 1]) + '" r="4" fill="#f6b73c"/></svg>';
-  }
-  function twinBars(stats, c1, c2) {
-    const rows = (stats || []).map(s => { const m = /^([\d.]+)\s*[–-]\s*([\d.]+)$/.exec(String(s.v || '')), one = /^(\d{1,3})%$/.exec(String(s.v || ''));
-      const a = m ? +m[1] : one ? +one[1] : NaN, b = m ? +m[2] : one ? 100 - one[1] : NaN;
-      return Number.isFinite(a) && Number.isFinite(b) && a + b > 0 ? { k: s.k, a: m ? m[1] : a + '%', b: m ? m[2] : b + '%', p: Math.round(100 * a / (a + b)) } : null; }).filter(Boolean).slice(0, 2);
-    if (!rows.length) return '';
-    return '<div class="tw">' + rows.map(r => '<div><b>' + esc(r.a) + '</b><u style="background:' + c2 + '"><i class="v2g" style="width:' + r.p + '%;background:' + c1 + '"></i></u><b>' + esc(r.b) + '</b><span>' + esc(r.k) + '</span></div>').join('') + '</div>';
-  }
   function short(n) { n = String(n || '').trim(); const w = n.split(' ')[0]; return n.length > 6 && w.length >= 2 ? w : n; }
   // lab-look-v1: the pieces a card is put together from. Every card ends with something to look at: when nothing else is there, the score
   // with both crests over the match's own time line (goals and red cards where they happened) stands in for a second line of words.

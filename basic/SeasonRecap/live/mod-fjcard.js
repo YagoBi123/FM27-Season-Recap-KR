@@ -292,7 +292,6 @@
     for (let k=0;k<16 && lum()>.175;k++) rgb=rgb.map(c=>c*.88);
     return '#'+rgb.map(c=>Math.round(c*255).toString(16).padStart(2,'0')).join('');
   }
-  function opLb() { var v = 100; try { v = H().gop ? H().gop() : 100; } catch (e) { } return v >= 100 ? '진하게' : v >= 85 ? '보통' : '연하게'; }
   function goalMinute(o) { return o.min == null ? '' : String(o.min).replace(/['\u2032\s]+$/, ''); }
   function milestone(sea, car) {
     var a = null, b = null, ns = nextStep(sea, STEPS); if (ns && ns - sea <= 5) a = { t: '시즌 ' + ns + '골까지', left: ns - sea, p: Math.round(sea / ns * 100) };
@@ -314,7 +313,6 @@
     return cn(s).length<=4 ? cn(s) : '';
   }
   // bar-label-v1 (PC c26: 3rd bar had no name): 왓퍼드 → 왓퍼, Watford → WAT
-  function r7Short(s) { const t=cn(s).replace(/\s*(FC|AFC|시티|유나이티드|United|City|Town)$/i,'').trim(); if (!t) return ''; return /[가-힣]/.test(t) ? t.replace(/\s+/g,'').slice(0,2) : t.replace(/[^A-Za-z]/g,'').slice(0,3).toUpperCase(); }
   function fjMatch(d,sh) {
     const raw=d.liveMatch && d.liveMatch.match;
     return raw && cn(raw.home)===cn(sh.home) && cn(raw.away)===cn(sh.away) &&

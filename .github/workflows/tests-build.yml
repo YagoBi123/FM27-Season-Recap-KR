@@ -33,6 +33,8 @@ jobs:
           npm i --no-save --silent acorn@8
           node dev/ov/build.cjs ai/SeasonRecapAI/live --check
           node dev/ov/build.cjs basic/SeasonRecap/live --check
+          node dev/ov/slim.cjs ai/SeasonRecapAI/live --dry
+          node dev/ov/slim.cjs basic/SeasonRecap/live --dry
       - name: AI판 테스트 빌드
         run: dotnet build ai/SeasonRecapAI/tests/SeasonReview.Tests -c Release --nologo
       - name: 기본판 테스트 빌드
