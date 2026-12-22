@@ -130,7 +130,15 @@ namespace SeasonReview
                     Table.Select((r, i) => r.Position == i + 1).All(valid => valid);
                 if (CompleteTable)
                 {
-                    Bands = A3LeagueRules.Bands(Table.Select(t => t.Team != null && d.TeamZones.TryGetValue(t.Team, out var z) ? z : null).ToArray());
+                    // recap-a3-zone-v1: mid-season FM marks only settled fates (e.g. only 24th as 'down'),
+                    // so the gap read '24위 왓포드' instead of the first relegation place. A known league
+                    // format (LeagueRules: Championship 1–2 up, 3–8 play-off, 22–24 down) fills the places.
+                    var fates = Table.Select(t => t.Team != null && d.TeamZones.TryGetValue(t.Team, out var z) ? z : null).ToArray();
+                    var format = Table.Select(t => LeagueRules.Zone(d.Division, Table.Length, t.Position)).ToArray();
+                    if (format.Any(z => z != null))
+                        for (int i = 0; i < fates.Length; i++)
+                            if (format[i] != null && format[i] is "champion" or "up" or "playoff" or "down") fates[i] = format[i];
+                    Bands = A3LeagueRules.Bands(fates);
                     var us = Table.First(t => t.IsOurs);
                     if (!d.SeasonComplete && rx.Cover.Position == us.Position && rx.Cover.Points == us.Points)
                         Target = A3LeagueRules.Target(us.Position, Table.Select(t => t.Points).ToArray(), Bands);
