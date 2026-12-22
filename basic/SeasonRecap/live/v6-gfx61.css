@@ -64,6 +64,9 @@ body.v6 #view-now.g61-on-now :is(.hh-c small,.hh-tip,.hh-r>em,.hh-all,.hh-fm i,.
 .g61-game .g61-content{display:flex;flex-direction:column;justify-content:space-evenly;gap:7px;overflow-wrap:anywhere}
 .g61-game .g61-dual{display:grid;align-items:center;grid-template-columns:minmax(3ch,auto) 1fr 4em 1fr minmax(3ch,auto);gap:7px;text-align:center;font-variant-numeric:tabular-nums}
 .g61-game .g61-dual>div:first-of-type{transform:scaleX(-1)}
+/* bar-role-v1 (art 2): us = club colour, them = slate, as in the live room */
+.g61-game .g61-dual>div:first-of-type .g61-rail>i{background-color:var(--club-acc,var(--g61-a))!important}
+.g61-game .g61-dual>div:last-of-type .g61-rail>i{background-color:var(--uin28,#94a3b8)!important}
 .g61-game .g61-dual>span,.g61-game small{color:var(--g61-muted);font-size:13px}
 .g61-game .g61-h2h{display:flex;gap:12px;justify-content:space-around;align-items:center;font-size:clamp(22px,1.7vw,36px)}
 .g61-game .g61-hurt{border-top:1px solid var(--g61-line);padding-top:8px;line-height:1.75}
