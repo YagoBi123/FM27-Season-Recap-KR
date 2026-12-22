@@ -36,8 +36,8 @@
     + '.lab-deck{container-type:inline-size}.lab-deck .lab-cards{grid-template-columns:minmax(0,1fr)!important;gap:14px}@container(min-width:640px){.lab-deck .lab-cards{grid-template-columns:repeat(2,minmax(0,1fr))!important}}@container(min-width:1000px){.lab-deck .lab-cards{grid-template-columns:repeat(3,minmax(0,1fr))!important}}@container(min-width:1420px){.lab-deck .lab-cards{grid-template-columns:repeat(4,minmax(0,1fr))!important}}'
     + '.lab-cards>.mod-wait{height:416px}@media(min-width:2200px){.opc{font-size:11px}.opc.big{font-size:12px}.lab-cards>.mod-wait{height:458px}}';
   function css() {
-    if (document.getElementById('opc-css')) return;
-    var s = document.createElement('style'); s.id = 'opc-css'; s.textContent = FONT + CSS; document.head.appendChild(s);
+    if (document.getElementById('labcard-css')) return;
+    var s = document.createElement('style'); s.id = 'labcard-css'; s.textContent = FONT + CSS; document.head.appendChild(s);
     // Korean stays in the app's own font, set by name because `inherit` cannot sit inside a font list.
     try { document.documentElement.style.setProperty('--opc-f', getComputedStyle(document.body).fontFamily); } catch (e) { }
   }

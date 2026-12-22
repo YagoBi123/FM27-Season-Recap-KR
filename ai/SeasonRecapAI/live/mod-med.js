@@ -129,7 +129,7 @@
   }
   var css = false;
   function addCss() {
-    if (css) return; css = true; var s = document.createElement('style'); s.id = 'md-css';
+    if (css) return; css = true; var s = document.createElement('style'); s.id = 'med-css';   // style-id-v1: 'md-css' is mod-matchday.js's id, whose guard skipped its own CSS after this
     s.textContent = [
       '.md-card h3{display:flex;align-items:baseline;gap:8px}.md-card h3 small{flex:1}.md-card .md-fold{font:inherit;font-size:12px;padding:2px 10px;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}',
       '.md-card .md-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:start}.md-card .md-grid.md-one{grid-template-columns:1fr}@media (max-width:1180px){.md-card .md-grid{grid-template-columns:1fr}}',
