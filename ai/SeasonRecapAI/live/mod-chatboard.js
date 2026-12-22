@@ -27,6 +27,8 @@
     node.textContent = [
       '#ovBoard{--gold:#f6b73c;box-sizing:border-box;min-width:340px;margin:0 0 6px;font-variant-numeric:tabular-nums;color:#f4f6f9;word-break:keep-all;text-shadow:none}',
       '#ovBoard *{box-sizing:border-box}',
+      // st-root-v1: the app's own sheet has '.chip', '.cb', '.cb i', '.cb i:last-child' rules (a bar on another page); keep them off the board
+      '#ovBoard .cb{grid-column:auto;gap:0}#ovBoard .cb i:last-child{flex:0 0 auto}#ovBoard .chip{border:0}',
       '#ovBoard .cb{position:relative;display:flex;align-items:center;height:60px;overflow:hidden;background:rgba(14,18,24,.78);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px rgba(255,255,255,.08)}',
       '#ovBoard.cap .cb{border-radius:14px 14px 0 0}',
       '#ovBoard .cb:before,#ovBoard .cb:after{content:"";position:absolute;top:0;bottom:0;width:38%;opacity:.7;pointer-events:none}',

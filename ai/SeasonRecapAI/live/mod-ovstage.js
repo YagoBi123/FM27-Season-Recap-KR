@@ -26,6 +26,7 @@
     st.textContent = [
       'html.ovstage,html.ovstage body{margin:0;width:100%;height:100%;overflow:hidden;background:#0d121c!important}',
       'html.ovstage body>*:not(#stRoot){display:none!important}',
+      'html.overlay.ovstage body>#stRoot{display:block!important}',
       '#stRoot{position:fixed;inset:0;font-family:Pretendard,"Malgun Gothic",sans-serif;user-select:none}',
       '#stRoot .stp{position:absolute;max-width:96vw}',
       '#stBoard{width:600px}#ovScorer{width:max-content;min-width:300px;max-width:min(700px,96vw)}#stRoot #ovCapS{max-width:min(640px,92vw)}',   // the scorer card sets its own width (html.ovstage … .fjg), up to 700px
@@ -51,7 +52,7 @@
       '#ovCapS .pf{position:relative;flex:none;width:38px;height:38px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:#2a3140;display:grid;place-items:center}#ovCapS .pf s{text-decoration:none;font-weight:900;font-size:14px}#ovCapS .pf i{position:absolute;inset:0;border-radius:50%;background:center/cover no-repeat}',
       '#ovCapS .pf u{position:absolute;right:-8px;bottom:-4px;text-decoration:none;background:#ff5a5f;color:#fff;font-size:9.5px;font-weight:900;line-height:13px;border-radius:7px;padding:0 4px}',
       '#ovCapS .rg{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#ff8a5f calc(var(--v)*1%),rgba(255,255,255,.13) 0)}#ovCapS .rg i{width:32px;height:32px;border-radius:50%;background:#0d1118;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:900;color:#ffb199}',
-      '@keyframes stCapLine{from{width:100%}to{width:0}}#ovCapS .tl{position:absolute;left:30px;right:30px;bottom:2px;height:2px;border-radius:2px;background:rgba(255,255,255,.1);overflow:hidden}#ovCapS .tl i{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,#ffd778,#9db8ff);animation:stCapLine 15s linear both}',
+      '@keyframes stCapLine{from{width:100%}to{width:0}}#ovCapS .tl{display:block;padding:0;position:absolute;left:30px;right:30px;bottom:2px;height:2px;border-radius:2px;background:rgba(255,255,255,.1);overflow:hidden}#ovCapS .tl i{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,#ffd778,#9db8ff);animation:stCapLine 15s linear both}',
       '#ovCapS .urgent .k>span{background:none;-webkit-text-fill-color:#ff8a8d;color:#ff8a8d}#ovCapS .urgent .tl i{background:#ff5a5f}',
       '#ovCapS .t{font-size:16px;font-weight:600;line-height:1.36;letter-spacing:-.2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}',
       '#ovCapS .urgent{background:linear-gradient(#1a0d10,#12080a) padding-box,linear-gradient(100deg,#ffb3b3,#ff5a5f 40%,#a3161c) border-box}',
@@ -70,6 +71,9 @@
     document.head.appendChild(st);
     document.documentElement.classList.add('ovstage');
     root = document.createElement('div'); root.id = 'stRoot';
+    // st-root-v1 (PC 12-22 'stage 0 box · hide' every time): the overlay page's own sheet hides every body child but #ovRoot
+    // (html.overlay body > :not(#ovRoot){display:none!important}), so the stage root was never laid out and no piece had a size.
+    root.style.setProperty('display', 'block', 'important');
     root.innerHTML = '<div class="stp" id="stBoard" data-p="board"><div id="stHost"></div></div><div class="stp" id="ovCapS" data-p="cap"></div><div class="stp" id="ovScorer" data-p="scorer"></div>';
     document.body.appendChild(root);
     root.addEventListener('pointerdown', down);

@@ -25,6 +25,8 @@ for (const tree of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   // st-seen-v1: the stage draws while the page counts as hidden (an empty outline is 'hidden' to the browser)
   assert.match(cb,/if \(!host \|\| !mid \|\| \(!ST && \(document\.hidden \|\| !host\.firstElementChild\)\)\) return clear\(\);/);
   assert.ok(st.includes("localStorage.setItem('yagobi.stage.dbg', dg)")); assert.ok(app.includes("hostMessage('log:stage ' + sdg)"));
+  // st-root-v1: the overlay sheet hides body children other than #ovRoot; the stage root must override it
+  assert.ok(st.includes("root.style.setProperty('display', 'block', 'important')")); assert.ok(st.includes('html.overlay.ovstage body>#stRoot{display:block!important}'));
   // pieces + messages
   for (const id of ['stBoard','ovCapS','ovScorer']) assert.ok(st.includes('id="'+id+'"'),id);
   for (const m of ["'ov:shape:'","'ov:hot:'","'ov:hide'","'ov:show:800x600'"]) assert.ok(st.includes(m),m);
