@@ -701,7 +701,11 @@
     var want = !!(m && S.on && (hasWord('boardchat') || hasWord('capchat') || hasWord('scorerchat')));
     try {
       if (!want) { if (S.stWant) { S.stWant = 0; localStorage.removeItem('yagobi.stage.want'); } }
-      else if (now - (S.stWant || 0) > 3000) { S.stWant = now; localStorage.setItem('yagobi.stage.want', String(now)); }
+      else {
+        // st-ht-v1: '|ht' while FM shows its half-time or full-time screen (the stage moves its top pieces out of FM's top bar)
+        var ht = (Y.mcHalf && Y.mcHalf(m) === 'ht') || isFtPeriod(m.period) ? '|ht' : '';
+        if (now - (S.stWant || 0) > 3000 || ht !== S.stHt) { S.stWant = now; S.stHt = ht; localStorage.setItem('yagobi.stage.want', now + ht); }
+      }
     } catch (_) {}
   }
   function relayBoardChat(m, now) {

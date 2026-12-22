@@ -22,6 +22,9 @@
   let dbg = '';
   function build() {
     if (root) return;
+    // st-font-v1 (jacob PC 12-22: the pieces came out in the Windows fallback font): the stage brings its own font file
+    const ft = document.createElement('link'); ft.rel = 'stylesheet'; ft.href = 'v6-stagefont.css'; document.head.appendChild(ft);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fit(); });
     const st = document.createElement('style');
     st.textContent = [
       'html.ovstage,html.ovstage body{margin:0;width:100%;height:100%;overflow:hidden;background:#0d121c!important}',
@@ -80,7 +83,7 @@
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
     window.addEventListener('resize', fit);
-    window.addEventListener('storage', function (e) { if (e.key === POS) fit(); });
+    window.addEventListener('storage', function (e) { if (e.key === POS || e.key === 'yagobi.stage.want') fit(); });
     // st-wear-v1 (jacob 12-22 15:25 KST "웹 창에 다시 입히기"): coin-shop looks bought for the old web windows dress these pieces again.
     // mod-stwear.js (the 37 looks) is fetched only while one of them is worn; nothing loads for everyone else.
     let worn = null;
@@ -106,10 +109,14 @@
 
   function place() {
     const W = window.innerWidth, H = window.innerHeight;
+    const ht = /\|ht$/.test(get('yagobi.stage.want'));
     Object.keys(IDS).forEach(function (k) {
       const el = document.getElementById(IDS[k]); if (!el) return;
       const p = drag && drag.k === k ? drag.at : spot(k), w = el.offsetWidth, h = el.offsetHeight;
       let x = p[0] * W - (p[2] === 'c' ? w / 2 : 0), y = p[1] * H;
+      // st-ht-v1 (jacob PC 12-22, half-time): FM's half-time and full-time screens put its own scoreboard and the 팀에게 말하기
+      // button in the top bar, so a piece that sits up there drops to just under that bar for as long as that screen is up.
+      if (ht && !(drag && drag.k === k) && y < 0.058 * H) y = 0.058 * H;
       x = Math.max(0, Math.min(Math.max(0, W - w), x)); y = Math.max(0, Math.min(Math.max(0, H - h), y));
       el.style.left = Math.round(x) + 'px'; el.style.top = Math.round(y) + 'px';
     });

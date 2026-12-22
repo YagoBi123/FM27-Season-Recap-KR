@@ -17,7 +17,7 @@ for (const tree of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   assert.match(ms,/OvOpen\(_stage\)/);
   // page: asked for only with the web board on and not placed in the chat window; the stage page never runs the chat window's tick
   // per-piece-v2: the window is asked for by a board lease OR the fresh 'stage wanted' flag (any web piece on), and the stage draws the line and the scorer card with no board
-  assert.ok(app.includes("(localStorage.getItem('yagobi.boardchat.v1') || Date.now() - (+localStorage.getItem('yagobi.stage.want') || 0) < 10000) && localStorage.getItem('yagobi.stage.where') !== 'chat') stw = 'ovst:on'"));
+  assert.ok(app.includes("(localStorage.getItem('yagobi.boardchat.v1') || Date.now() - (parseInt(localStorage.getItem('yagobi.stage.want'), 10) || 0) < 10000) && localStorage.getItem('yagobi.stage.where') !== 'chat') stw = 'ovst:on'"));
   { const im = rd('live/mod-infm.js');
     assert.ok(im.includes("hasWord('boardchat') || hasWord('capchat') || hasWord('scorerchat')")); assert.ok(im.includes("    stageWant(m, now);\n    if (m && boardWord()) {"));
     assert.ok(im.includes("else if (due && (WH.since += gap) > 30000) { WH.fail = true; return false; }")); }
@@ -37,6 +37,9 @@ for (const tree of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   assert.ok(st.includes("' | page ' + window.innerWidth")); assert.ok(cb.includes("why() { return !host ? 'no host'"));
   // st-keep-v1: a short gap in the lease does not close the window
   assert.match(app,/state\.stHost === 'ovst:on' && m && m\.live && !m\.done && localStorage\.getItem\('yagobi\.stage\.where'\) !== 'chat' && Date\.now\(\) - \(state\.stLeaseAt \|\| 0\) < 20000\) stw = 'ovst:on'/);
+  // st-ht-v1 + st-font-v1: top pieces drop under FM's bar on its half-time / full-time screen; the stage links its own font file
+  assert.ok(st.includes("if (ht && !(drag && drag.k === k) && y < 0.058 * H) y = 0.058 * H;")); assert.ok(st.includes("ft.href = 'v6-stagefont.css'"));
+  assert.ok(/^\/\* st-font-v1[^\n]*\n@font-face\{font-family:"Pretendard";/.test(rd('live/v6-stagefont.css'))); assert.ok(rd('live/mod-infm.js').includes("localStorage.setItem('yagobi.stage.want', now + ht)"));
   // pieces + messages
   for (const id of ['stBoard','ovCapS','ovScorer']) assert.ok(st.includes('id="'+id+'"'),id);
   for (const m of ["'ov:shape:'","'ov:hot:'","'ov:hide'","'ov:show:800x600'"]) assert.ok(st.includes(m),m);
