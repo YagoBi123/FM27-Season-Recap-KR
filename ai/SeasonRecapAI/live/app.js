@@ -2387,7 +2387,7 @@
       const flowA=!f5A || !current?'':'<div class="ha-fl '+(lastA==='L'?'l':lastA==='W'?'w':'d')+'"><label>지금 흐름</label><p><b>'+flowV+'</b><em>최근 '+f5A.length+'경기 '+f5A.split('').reduce((a,c)=>a+(c==='W'?3:c==='D'?1:0),0)+'점</em></p><s>'+f5A.split('').map(c=>'<i class="'+c+'"></i>').join('')+'</s></div>';
       const stripA=pre?'':'<div class="ha-strip'+(goalsA?' gg':'')+(flowA?' fl':'')+'">'+cell('리그 순위',current?pos+'위':'—',esc(d.division||''))+
         cell('승점',current?esc(String(pts)):'—',matches!=null?matches+'경기'+(ppgA?' · 경기당 '+ppgA+'점':''):'')+goalsA+flowA+
-        cell('지금 페이스면',paceA!=null && !end?paceA+'점':'—',matches!=null && left!=null && !end?(matches+left)+'경기를 다 치르면':'','a')+
+        (end?([status.won,status.drawn,status.lost].every(v=>Number.isInteger(+v) && v!=null)?cell('승 · 무 · 패',(+status.won)+' · '+(+status.drawn)+' · '+(+status.lost),'시즌 최종','a'):cell('최종 승점',current?esc(String(pts)):'—','시즌 최종','a')):cell('지금 페이스면',paceA!=null?paceA+'점':'—',matches!=null && left!=null?(matches+left)+'경기를 다 치르면':'','a'))+   /* end-strip-v1: once the season is over the pace cell shows the final record instead of an empty value */
         '<div class="ha-n3">'+safeCard(()=>raceN3(d,aligned,table,me,left,day,end))+'</div>'+
         '<div class="ha-left b1642">'+ring+'<span><label>'+(end?'최종 결과':'시즌 진행')+'</label><p><b>'+(end?'종료':left!=null && matches!=null && matches+left>0?Math.round(matches/(matches+left)*100)+'%':'—')+'</b></p></span></div></div>';
       return '<div class="ha-top noks">'+heroA+'<div class="ha-ks"></div>'+fxA+'</div>'+stripA;

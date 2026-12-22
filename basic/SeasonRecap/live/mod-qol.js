@@ -100,6 +100,7 @@
     if (!cnt[alFil]) alFil = 'all';
     var chips = !L.length ? '' : '<div class="yq-chips"><button type="button" data-yqfil="all" class="' + (alFil === 'all' ? 'on' : '') + '">전체 ' + L.length + '</button>'
       + ['pl', 'ach', 'co', 'fw', 'etc'].filter(function (k) { return cnt[k]; }).map(function (k) { return '<button type="button" data-yqfil="' + k + '" class="' + (alFil === k ? 'on' : '') + '">' + KIND[k][0] + ' ' + KIND[k][1] + ' ' + cnt[k] + '</button>'; }).join('') + '</div>';
+    var preL = d.seasonComplete || d.phase === 'review' ? '확인할 일 ' : '다음 경기 전 ';   // end-strip-v1
     var h = '<div class="yq-hd"><b>알림함</b><small>안 읽음 ' + unread() + ' · 이 세이브 · 최근 50개</small><span class="sp"></span><button type="button" class="yq-sm" data-yqread>모두 읽음</button><button type="button" class="yq-x" data-yqclose aria-label="닫기">✕</button></div>';
     var G = Y.checkRows ? Y.checkRows(d, Infinity) : null, gNow = G ? G.now : [], gPre = G ? G.pre.filter(function (r) { return !(r.ic && gNow.some(function (n) { return n.ic === r.ic; })); }) : [];
     const grouped=new Map();
@@ -110,13 +111,13 @@
     }
     gPre=Array.from(grouped.values());
     if (Y.gx7Slot) h += Y.gx7Slot('inboxCounters', [gNow.length, gPre.length],
-      '<div class="yq-sec">지금 처리 ' + gNow.length + ' · 다음 경기 전 ' + gPre.length + '</div>');
+      '<div class="yq-sec">지금 처리 ' + gNow.length + ' · ' + preL + gPre.length + '</div>');
     h += chips + '<div class="yq-body">';
     if (alFil !== 'all') { gNow = []; gPre = []; }
     var gGo = function (ic) { return ic === '📨' ? '' : /🩹|💪|🟨|🟥|🚑|🚪|⏱️|🔋|🪫/.test(ic) ? 'squad' : 'desk'; };   // go-same-v1 (Fable 12-12): same room as the 홈 chip
     if (gNow.length) h += '<div class="yq-sec yq-gn">지금 처리 ' + gNow.length + '</div>' + gNow.map(function (r) { var g = gGo(r.ic); return '<button type="button" class="yq-it yq-g" data-yqgo="' + g + '"><i>' + esc(r.ic) + '</i><span><b>' + esc(r.t) + '</b></span>' + (g ? '<em>' + esc(menuName(g)) + ' →</em>' : '') + '</button>'; }).join('');
     const alertRow=function (r) { return '<button type="button" class="yq-it yq-g" data-yqgo="' + esc(r.go || '') + '"><i class="yq-dot lv-' + esc(r.lv) + '"></i><span><b>' + esc(r.t) + '</b></span>' + (r.go ? '<em>' + esc(r.gn) + ' →</em>' : '') + '</button>'; };
-    if (gPre.length) h += '<div class="yq-sec yq-gp">다음 경기 전 ' + gPre.length + '</div>' + gPre.map(list=>{
+    if (gPre.length) h += '<div class="yq-sec yq-gp">' + preL + gPre.length + '</div>' + gPre.map(list=>{
       if (list.length===1) return alertRow(list[0]);
       const r=list[0], title=r.reason.replace(/^FM 선발 · /,'').replace('실전 감각 낮음','경기 감각 낮음');
       return '<details><summary class="yq-it yq-g"><i class="yq-dot lv-'+esc(r.lv)+'"></i><span><b>'+esc(title)+' '+list.length+'명</b></span><em>명단 ▾</em></summary>'+list.map(alertRow).join('')+'</details>';
