@@ -20798,7 +20798,12 @@
     var L = (list || []).filter(Boolean), starters = L.slice(0, 11), came = L.slice(11);
     var inj = state._mcInj || {};
     var free = []; // minutes in which a man came on, each still free to pair with the starter he replaced
-    L.forEach(function (p) { p._inj = false; p._cameOn = false; p._mtOff = false; p._for = null; p._slotIn = 0; });
+    L.forEach(function (p) { p._inj = false; p._cameOn = false; p._mtOff = false; p._for = null; p._slotIn = 0; p._slotMem = 0; });
+    // slot-mem-v1 (PC 12-22 아스날전 원본: during the match a sub's Position is his real slot, 1049600 = MCL …; at the whistle and after it
+    //   FM hands the subs over with no Position, and our men taken off lose theirs at once): the last slot FM gave each man of the
+    //   live match is remembered, so the full-time screens draw where he really played. Inheriting from the man replaced comes after this.
+    try { var lmS = state.data && state.data.liveMatch && state.data.liveMatch.match; if (lmS && (list === lmS.hMen || list === lmS.aMen)) { var sid = mcId(lmS) + (list === lmS.hMen ? '|h' : '|a'), SM = state.mcSlotMem && state.mcSlotMem.id === sid ? state.mcSlotMem : (state.mcSlotMem = { id: sid, by: {} });
+      L.forEach(function (p) { if (!p.name) return; var k = cleanName(p.name), v = p.slot != null && +p.slot > 0 ? +p.slot : p.x && +p.x.Position > 0 ? +p.x.Position : 0; if (v) SM.by[k] = v; else if (SM.by[k]) { p._slotIn = SM.by[k]; p._slotMem = 1; } }); } } catch (eS) { }
     came.forEach(function (q) { var v = q.on != null && !isNaN(q.on) ? +q.on : mt(q); q._cameOn = true; if (v != null) free.push({ v: v, q: q }); });
     // Two or more on in the same minute: each takes the starter whose position is nearest his own.
     var sqp = {}; try { ((state.data && state.data.squad) || []).forEach(function (s) { sqp[cleanName(s.name)] = posName(s.pos) || ''; }); } catch (e) { }
@@ -20839,8 +20844,8 @@
     // sub-slot-v1 (jacob 12-22 종료 창 '포메도이상해': 교체로 들어온 두 명이 둘 다 LW, 오른쪽이 빔): after the match FM's 'Position' of a man who
     //   came on is his own usual place, not where he played. Without a live tactic slot he takes the slot of the man he replaced
     //   (through a chain of subs); his own position only when that man's slot is unknown.
-    var slotInSet = function () { try { var src = function (p, n) { if (!p || n > 4) return 0; if (p.slot != null && +p.slot > 0) return +p.slot; if (p._cameOn && p._for) { var v = src(p._for, n + 1); if (v) return v; } return p.x && +p.x.Position > 0 && !p._cameOn ? +p.x.Position : 0; };
-      L.forEach(function (q) { if (q._cameOn && q._for && !(q.slot != null && +q.slot > 0)) { var v = src(q._for, 0); if (v) q._slotIn = v; } }); } catch (e) { } };
+    var slotInSet = function () { try { var src = function (p, n) { if (!p || n > 4) return 0; if (p.slot != null && +p.slot > 0) return +p.slot; if (p._slotMem && +p._slotIn > 0) return +p._slotIn; if (p._cameOn && p._for) { var v = src(p._for, n + 1); if (v) return v; } return p.x && +p.x.Position > 0 && !p._cameOn ? +p.x.Position : 0; };
+      L.forEach(function (q) { if (q._cameOn && q._for && !(q.slot != null && +q.slot > 0) && !(q._slotMem && +q._slotIn > 0) && !(q.x && +q.x.Position > 0)) { var v = src(q._for, 0); if (v) q._slotIn = v; } }); } catch (e) { } };
     starters.forEach(function (p) { if (p.gone !== true || p._mtOff) return; p._mtOff = true; var v = mt(p), k = v != null ? best(p, v) : -1; if (k >= 0) { free[k].q._for = p; free.splice(k, 1); } });
     starters.forEach(function (p) {
       if (p._mtOff || p.red) return;
