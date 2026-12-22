@@ -3160,7 +3160,9 @@ body.da-open .content::after{display:none!important}
  .da-book .da-chart{height:230px}
  .da-kpi>div{padding-inline:7px}
 }
-@media(max-height:780px){.da-attack:nth-child(n+5){display:none}}
+@media(max-height:780px){.da-attack:nth-child(n+5){display:none}
+ /* flow-row-v1 (QA 1280x720: 시즌 흐름 lost its 누적 row): compact round labels that keep their height, the graph takes the rest */
+ .da-line{padding-top:8px}.da-graph{margin-bottom:5px}.da-rounds{height:54px;flex-shrink:0}.da-rounds>span{gap:1px;line-height:1.25}.da-rounds .da-res{line-height:18px}.da-rounds label{top:62%;line-height:1.5}.da-long .da-rounds{height:24px}}
 .da-book .da-bars .da-attack{height:30px}
 .da-book :is(.da-attack,.da-mvp)[data-pid]{cursor:pointer}
 
