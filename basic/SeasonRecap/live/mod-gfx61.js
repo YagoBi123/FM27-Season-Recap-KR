@@ -548,40 +548,38 @@ add('youth',function(root,d,K){
       if(!Number.isInteger(j)||j<1||j>999)return K.chip(p.name);
       return '<svg class="g61-shirt" viewBox="0 0 52 46" aria-hidden="true"><path d="M16 2h20l8 3 7 12-8 5-3-5v27H12V17l-3 5-8-5L8 5Z" fill="currentColor"/><path d="M13 4v36h26V4l-4-1-9 6-9-6Z" fill="#622638"/><text x="26" y="29" text-anchor="middle" fill="#fff" font-size="13" font-weight="bold">'+j+'</text></svg>';
     }
-    var goals=rank('goals'),ratings=rank('rating'),points=rank('ap').slice(0,6);
+    var goals=rank('goals'),ratings=rank('rating');
     function podium(i,k,label,color,list){
       var p=list[0],sum=0;
       if(!p)return K.panel(i,label,'',K.empty(k==='rating'?'평점 기록 대기 중':label+' 기록 대기 중'));
       if(table&&k==='goals'&&players.every(function(x){return value(x,k)!=null;}))sum=list.reduce(function(v,x){return v+value(x,k);},0);
       var peak=value(p,k),tie=list.length>1&&value(list[1],k)===peak;
-      function show(x){var v=value(x,k);return sum?(100*v/sum).toFixed(1)+'%':k==='rating'?v.toFixed(2):v;}
+      function show(x){var v=value(x,k);return sum?(100*v/sum).toFixed(1)+'%':k==='rating'?v.toFixed(2):k==='minutes'?Math.round(v).toLocaleString()+'분':v;}
       var top='<div class="g61-sfirst">'+name(p,shirt(p))+'<strong>'+show(p)+'</strong></div>';
       var behind=list.slice(1,3).map(function(x){
         return '<div class="g61-sbar">'+name(x)+K.bar(value(x,k)*100/peak,color)+'<b>'+show(x)+'</b></div>';
       }).join('');
       return K.panel(i,label+(sum?' 비중':''),sum?'출전 선수 합계 기준':'',top+behind,K.tag(tie?'공동 1위':'1위',color));
     }
-    var leaders=podium(1,'goals','득점','a',goals)+podium(2,'assists','도움','b',rank('assists'))+podium(3,'rating','평점','g',ratings);
-    var top=players.filter(function(p){return value(p,'goals')!=null;}).sort(function(a,b){return b.goals-a.goals;}).slice(0,7);
+    var leaders=podium(1,'goals','득점','a',goals)+podium(2,'assists','도움','b',rank('assists'))+podium(3,'rating','평점','g',ratings)+podium(4,'minutes','출전 시간','b',rank('minutes'));   // stat-r7: fourth card
+    var top=players.filter(function(p){return value(p,'goals')!=null;}).sort(function(a,b){return b.goals-a.goals;}).slice(0,12);
     function rate(p,k){var x=value(p,k);return x==null?null:x/p.apps;}
     function cell(p,k,color){
       var best=Math.max.apply(null,top.map(function(x){return rate(x,k)||0;})),v=rate(p,k);
       return '<span>'+(v==null?'—':K.bar(best?100*v/best:0,color)+'<b>'+v.toFixed(2)+'</b>')+'</span>';
     }
-    var rows='<div class="g61-sline g61-sh"><b>선수</b><span>위치</span><span>경기</span><span>득점</span><span>도움</span><span>시간</span><span>평점 순위</span></div>';
+    var rows='<div class="g61-sline g61-sh"><b>선수</b><span>위치</span><span>경기</span><span>득점</span><span>도움</span><span>골+도움</span><span>90분당 골</span><span>시간</span><span>평점 순위</span></div>';
     rows+=top.map(function(p){
       var v=value(p,'rating'),place=v?ratings.findIndex(function(x){return value(x,'rating')===v;})+1:0;
       return '<div class="g61-sline">'+name(p,K.chip(p.name))+'<span>'+e(p.pos||'—')+'</span><b>'+n(p.apps)+'</b>'+cell(p,'goals','a')+cell(p,'assists','b')+
+        '<b>'+(value(p,'ap')==null?'—':value(p,'ap'))+'</b><span>'+(n(p.minutes)>0&&value(p,'goals')!=null?(p.goals*90/p.minutes).toFixed(2):'—')+'</span>'+
         '<span>'+(n(p.minutes)>0?(p.minutes/p.apps).toFixed(1)+'′':'—')+'</span><b>'+(place?place+'위':'—')+'</b></div>';
     }).join('');
     var basis='<details><summary>평점 기준</summary>출전하고 시즌 평점이 있는 선수만 비교해요. 최소 출전 시간은 없고 동점은 같은 순위예요. 미수집 값은 —로 표시해요.</details>';
-    var ap=points.map(function(p,i){
-      return '<div class="g61-sbar">'+name(p)+K.bar(100*value(p,'ap')/value(points[0],'ap'),i?'b':'a')+'<b>'+value(p,'ap')+'</b></div>';
-    }).join('');
-    var more=K.grid('minmax(0,1.9fr) minmax(0,1fr)',K.panel(4,'개인 기록','득점·도움·시간은 경기당 평균',top.length?rows+basis:K.empty('득점 기록 대기 중'),K.tag('득점순','a'))+
-      K.panel(5,'공격 포인트','득점과 도움의 합계',ap||K.empty('득점과 도움이 기록되면 표시해요.')));
-    if(table)more='<details class="g61-smore"><summary>개인 기록과 공격 포인트 비교</summary>'+more+'</details>';
-    return {at:anchor,after:true,html:K.grid('repeat(3,minmax(0,1fr))',leaders)+more};
+    // stat-r7 (jacob 12-22 시안 R7): one full-width table; the 공격 포인트 box repeated the same goals and assists, so it is a column now.
+    var more='<div class="g61-swide">'+K.panel(5,'개인 기록','득점·도움·시간은 경기당 평균 · 골+도움은 합계',top.length?rows+basis:K.empty('득점 기록 대기 중'),K.tag('득점순','a'))+'</div>';
+    if(table)more='<details class="g61-smore"><summary>개인 기록 표</summary>'+more+'</details>';
+    return {at:anchor,after:true,html:K.grid('repeat(4,minmax(0,1fr))',leaders)+more};
   });
 
 

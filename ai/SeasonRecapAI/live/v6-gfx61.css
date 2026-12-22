@@ -339,3 +339,8 @@ html[data-uiskin="pixel-town"] body.v6:not(.reportmode):not(.vw-now) #main:has(>
 @container(min-width:1201px){.g61-solo .g61-min.g61-no-mood{grid-template-columns:minmax(0,16em) 3.6em minmax(120px,560px) minmax(63px,.4fr) 3.4em}.g61-solo .g61-min.g61-no-mood.g61-no-fit{grid-template-columns:minmax(0,16em) 3.6em minmax(120px,560px) 3.4em}}
 @container(max-width:1200px){.g61-min.g61-no-mood{grid-template-columns:minmax(0,1fr) 85px 68px 41px}.g61-min.g61-no-mood.g61-no-fit{grid-template-columns:minmax(0,1fr) minmax(85px,.7fr) 41px}}
 .g61-solo{max-width:1080px}
+
+/* stat-r7: 선수 지표 개인 기록 = 화면 폭 표 하나 (9칸) */
+.g61-stats .g61-swide .g61-sline{grid-template-columns:1.8fr .6fr .45fr 1fr 1fr .6fr .7fr .65fr .75fr}
+.g61-stats .g61-swide .g61-sline>:nth-child(2){display:block}
+@container(max-width:1210px){.g61-stats .g61-swide .g61-sline{grid-template-columns:1.6fr .5fr .4fr 1fr 1fr .55fr .65fr .6fr .7fr;gap:8px}}
