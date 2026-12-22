@@ -731,6 +731,45 @@
       }
     } catch (_) {}
   }
+  // lab-look-v1: what the web board draws around its cards: the score, the goals and red cards with their minutes, the first shots one by one,
+  // who is booked, the man with the most expected goals and the next opponent. All read from what this page already holds.
+  var SHL = { id:'', u:0, t:0, l:null };
+  function boardMatch(m, d, mh, min) {
+    var o = { h:mh ? 1 : 0, sc:[+(mh ? m.hs : m.as) || 0, +(mh ? m.as : m.hs) || 0] }, men = (mh ? m.hMen : m.aMen) || [], foes = (mh ? m.aMen : m.hMen) || [];
+    var sq = function (n) { var L = (d.squad || []).filter(function (p) { return p && p.name && cn(p.name) === cn(n); }); return L.length === 1 ? L[0] : null; };
+    var face = function (n, id) { var q = /^\d+$/.test(String(id)) ? { id:id } : sq(n); return q && /^\d+$/.test(String(q.id)) ? '/img/face/' + q.id : undefined; };
+    o.ev = (m.ev || []).filter(function (e) { return e && (e.k === 'goal' || e.k === 'red') && Number.isFinite(+e.t); }).slice(-12).map(function (e) {
+      var ours = !!e.home === !!mh; return { t:+e.t, o:ours ? 1 : 0, k:e.k === 'red' ? 'r' : 'g', f:ours && !e.og && e.who ? face(e.who) : undefined }; });
+    var id = matchKey(m), su = +stVal(m, mh, 'TotalShots') || 0, st = +stVal(m, !mh, 'TotalShots') || 0;
+    if (SHL.id !== id) { SHL.id = id; SHL.u = su; SHL.t = st; SHL.l = su + st === 0 ? [] : null; }   // first seen mid-match: the minutes of the earlier shots are not known
+    if (SHL.l && (su !== SHL.u || st !== SHL.t)) {
+      if (su < SHL.u || st < SHL.t) SHL.l = null;
+      else { for (var i = SHL.u; i < su && SHL.l.length < 40; i++) SHL.l.push([min, 1]); for (i = SHL.t; i < st && SHL.l.length < 40; i++) SHL.l.push([min, 0]); }
+      SHL.u = su; SHL.t = st;
+    }
+    if (SHL.l && SHL.l.length && min <= 25) o.sh = SHL.l;
+    var bk = [];
+    [[men, mh, 0], [foes, !mh, 1]].forEach(function (s) { s[0].forEach(function (p) {
+      if (!p || !p.name || !p.yellow || p.red || p.off != null || bk.length >= 8) return;
+      var e = (m.ev || []).find(function (x) { return x && x.k === 'yellow' && !!x.home === !!s[1] && cn(x.who || '') === cn(p.name); });
+      bk.push({ n:ln(p.name), t:e && Number.isFinite(+e.t) ? +e.t : undefined, o:s[2] || undefined, f:s[2] ? undefined : face(p.name, p.id) });
+    }); });
+    if (bk.length) o.bk = bk;
+    var top = null; [[men, 1], [foes, 0]].forEach(function (s) { s[0].forEach(function (p) { if (p && p.name && +p.xg >= 0.15 && (!top || +p.xg > top.x)) top = { x:+p.xg, p:p, o:s[1] }; }); });
+    if (top && top.o) o.top = { n:ln(top.p.name), v:top.x.toFixed(2), o:1, f:face(top.p.name, top.p.id) };
+    if (min >= 70 && Array.isArray(d.next)) {
+      var nx = d.next.find(function (n) { return n && n.opp && n.date && String(n.date).slice(0,10) > String(m.date || '').slice(0,10); }), days = nx ? Math.round((Date.parse(String(nx.date).slice(0,10)) - Date.parse(String(m.date).slice(0,10))) / 864e5) : NaN;
+      if (nx && days >= 1 && days <= 30) {
+        var f5 = function (f) { return String(f || '').replace(/[^WDL]/gi, '').toUpperCase().slice(-5); }, me = findRow(d.table, '__mine__'), op = findRow(d.table, nx.opp);
+        var met = (nx.meetings || []).filter(function (x) { return x && x.gf != null && x.ga != null; }).sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); })[0];
+        var tired = men.filter(function (p) { return p && p.name && p.off == null && !p.red && +p.cond > 0 && +p.cond <= 62; }).sort(function (a, b) { return a.cond - b.cond; })[0], out = men.filter(function (p) { return p && p.name && p.red; })[0];
+        o.nx = { opp:boardText(nx.opp, 24), logo:nx.logo || (op && op.logo) || undefined, c:boardColour(nx.color || (op && op.color)) || undefined, home:nx.home === true, comp:boardText(nx.comp || '', 16), days:days,
+          me:me && +me.pos || undefined, pos:op && +op.pos || undefined, fa:f5(me && me.form) || undefined, fb:f5(op && op.form) || undefined, last:met ? met.gf + ' 대 ' + met.ga : undefined,
+          men:out ? [{ n:ln(out.name), v:'퇴장, 못 나와요', f:face(out.name, out.id) }] : tired ? [{ n:ln(tired.name), v:'체력 ' + Math.round(tired.cond) + '%', f:face(tired.name, tired.id) }] : undefined };
+      }
+    }
+    return o;
+  }
   function relayBoardChat(m, now) {
     var deck = m && S.on && hasWord('boardchat') && PN.deck;
     if (!deck) {
@@ -778,6 +817,7 @@
     try {
       var d3 = S.lastData || {}, mh3 = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d3.club), ours3 = (mh3 ? m.hMen : m.aMen) || [];
       tmx = Object.assign({}, deck.tm, { nu:boardText(mh3 ? m.home : m.away, 40), nt:boardText(mh3 ? m.away : m.home, 40) });
+      try { Object.assign(tmx, boardMatch(m, d3, mh3, Y.mcMinute ? Math.floor(+Y.mcMinute(m)) || 0 : 0)); } catch (_) {}
       var fid3 = function (p) { if (/^\d+$/.test(String(p.id))) return '/img/face/' + p.id; var q = (d3.squad || []).filter(function (x) { return x && x.name && cn(x.name) === cn(p.name); }); return q.length === 1 && /^\d+$/.test(String(q[0].id)) ? '/img/face/' + q[0].id : undefined; };
       cards = cards.map(function (c) {
         if (!c || c.key !== 'tired' || !c.rows || !c.rows.length) return c;
