@@ -12989,11 +12989,7 @@ u.mtag.t-ys{border-color:var(--acc)}u.mtag.t-eng{border-color:var(--uic3_17_1,#e
 .g2l .g2-pr{position:absolute;left:0;right:0;bottom:0;height:2px;background:#262626;overflow:hidden}.g2l .g2-pr .gt-pr{position:absolute;left:0;top:0;bottom:0;right:0;height:auto}
 .st-gsx-ppmg>span small{display:block;font-size:11px;font-weight:600;opacity:.75}
 
-/* sq-tg-v1 (jacob 12-13 'n년차랑 저 거도 한줄로'): 연차 · 임대 and ▲▼ sit in two fixed slots at the right of the name cell, one straight line down the table */
 .player > .sq-nmw { display: flex; align-items: center; flex: 1; min-width: 0; }
-.sq-tg { margin-left: auto; padding-left: 10px; display: inline-grid; grid-template-columns: 84px 44px; align-items: center; flex: none; }
-.sq-tg > span { display: flex; align-items: center; min-width: 0; }
-.sq-tg .ten { margin-left: 0; }
 .sq-capav { margin-right: 8px; }
 .fmt-capav { display: inline-flex; margin: 0 0 6px; }
 /* sc-ai-v1 + sc-fmord-v1 (12-13): ⓘ next to a name in 추천 순위 + the floating attribute box (FM order, our look) */

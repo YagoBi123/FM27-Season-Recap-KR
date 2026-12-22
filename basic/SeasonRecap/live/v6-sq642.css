@@ -5,7 +5,7 @@ table th.order642[aria-sort=descending]::after {content:' ↓'}
 table th.order642[aria-sort=ascending]::after {content:' ↑'}
 table th.order642:focus-visible {outline:2px solid #87c4ff;outline-offset:-2px}
 #view-squad td.sq-min642 {background-image:linear-gradient(90deg,#70dcb3 var(--played),#353e49 var(--played));background-size:calc(100% - 16px) 2px;background-position:center bottom 3px;background-repeat:no-repeat}
-#view-squad td[data-fm-order] {white-space:normal;color:#bed4ee;font-weight:650;min-width:66px}
+#view-squad td[data-fm-order] {color:#bed4ee;font-weight:650}
 #view-squad td[data-fm-order="0"] {color:#ffcf78}
 #view-desk :is(.value642,.contract642) {display:grid;gap:12px;min-width:0;align-items:start}
 #view-desk .value642 {grid-template-columns:minmax(0,.92fr) repeat(2,minmax(0,1fr))}
@@ -87,7 +87,6 @@ html[data-theme=light] :is(table th.order642[aria-sort],table th.order642:hover,
 #view-desk .contract642 .dc-row small {font-size:11px!important}
 #view-desk .value642 :is(.dbs-who,.dk-who) span {min-width:0;white-space:normal}
 #view-desk .value642 .dbs-r:has(.dbs-who) .dbs-who b {max-width:100%;overflow:visible;text-overflow:clip}
-#view-squad .squad .sq-nmw {white-space:normal;overflow-wrap:anywhere}
 
 .yu5-fhead [role=columnheader]{cursor:pointer}
 .yu5-fhead [aria-sort=ascending]{box-shadow:inset 0 2px currentColor}
@@ -183,8 +182,6 @@ body.v6 .content #main > .view:is(#view-squad,#view-desk,#view-training,#view-ta
 body.v6 #main #view-squad .sq-urg button[data-ndslot]:nth-of-type(-n+3) {background:var(--acc)!important;color:var(--on-acc,#161616)!important;border-color:transparent!important;font-weight:800}
 body.v6 #main #view-squad .sq-urg button[data-ndslot]:nth-of-type(-n+3)::before {counter-increment:priority;content:counter(priority) " · "}
 body.v6 #main #view-squad .sq-urg button[data-ndslot]:nth-of-type(n+4) {background:var(--soft)!important;color:var(--muted)!important;border-color:var(--line)!important;font-weight:500}
-#view-squad .squad :is(th,td):first-child {width:clamp(210px,18vw,305px)!important}
-#view-squad .squad td[data-fm-order] {width:clamp(135px,14vw,260px);word-break:keep-all}
 #view-squad [data-sq-season][aria-pressed=true] {color:var(--acc-t,var(--acc));border-color:currentColor}
 #view-desk .value642 .in-svg .dl {pointer-events:none}
 #view-desk .sq-prepay>.card {grid-column:1/-1}
@@ -198,3 +195,41 @@ body.v6 #main #view-squad .sq-urg button[data-ndslot]:nth-of-type(n+4) {backgrou
 #view-training .trn-split:has(.yu5-week-empty)>div>.card {flex:1 1 calc(50% - 6px);max-width:none;min-width:0}
 #view-training .trn-split:has(.yu5-week-empty)>div>.card:has(.yu5-week-empty) {flex-basis:100%;padding-block:10px!important}
 @media(max-width:1400px){#view-training .trn-split:has(.yu5-week-empty)>div>.card {flex-basis:100%}}
+
+/* sq-fm-v1 (jacob 12-22 'fm처럼'): 선수단 › 선수 표 reads like FM's squad screen. One line a man, everything left under its header,
+   state box · photo · blue loan names · grey/green rating pill · condition numbers · morale arrow. */
+#view-squad table.squad :is(th,td) {white-space:nowrap;text-align:left;padding-inline:10px}
+#view-squad table.squad tbody td {height:42px;padding-block:3px}
+#view-squad table.squad tbody tr:nth-child(even) {background:rgba(var(--ov,255,255,255),.03)}
+#view-squad table.squad td {border-bottom-color:transparent}
+#view-squad table.squad :is(th,td):first-child {width:1px;padding:3px 6px 3px 8px}
+#view-squad table.squad th[data-k=name] {width:19%}
+#view-squad table.squad th[data-k=pos] {width:12%}
+#view-squad table.squad .face,#view-squad table.squad .initials {width:34px;height:34px}
+#view-squad table.squad .sq-nmw {font-weight:600}
+#view-squad table.squad .sq-nmw.loan {color:#6cc4ee}
+#view-squad table.squad .sx-repb {margin-left:6px;padding:0 5px;border:1px solid var(--line);border-radius:5px;background:transparent;color:var(--muted);font-size:11px;line-height:17px;cursor:pointer}
+#view-squad .sq-sub {color:var(--muted)}
+.sq-st {display:inline-block;position:relative;min-width:42px;padding:3px 7px;border-radius:3px;font-size:12px;line-height:1.35;font-weight:800;text-align:center;color:#101512;background:#35d987}
+.sq-st.inj {background:#f58a1f}.sq-st.bad {background:#ff7d74}.sq-st.ask {background:#f3c343}.sq-st.loan {background:#6cc4ee}
+.sq-st sup {font-size:11px;line-height:0;margin-left:2px;vertical-align:3px}
+#view-squad table.squad .rt {min-width:54px;border-radius:99px;border:1px solid #8d949c;background:#50565d;color:#fff;font-weight:700}
+body.v6 #view-squad table.squad .rt:is(.r6,.r65) {border-color:#8d949c;background:#50565d!important;color:#fff!important}
+#view-squad table.squad .rt:is(.r7,.r8,.r9) {border-color:#9fc046;background:#4c6a0c}
+#view-squad table.squad .rt.r0 {border-color:#e08a80;background:#8c2f27}
+#view-squad .sq-pc {font-weight:600}
+#view-squad .p3 {color:#5fdc6b}#view-squad .p2 {color:#b4dc4a}#view-squad .p1 {color:#f0c23c}#view-squad .p0 {color:#ff8a5c}
+.sq-mo {display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#5bd75f;transform:rotate(0deg)}
+.sq-mo::before {content:'';width:10px;height:11px;background:#10180f;clip-path:polygon(50% 0,100% 100%,50% 76%,0 100%)}
+.sq-mo.mo4 {background:#8fdb4c;transform:rotate(25deg)}.sq-mo.mo3 {background:#c6dc3f;transform:rotate(50deg)}.sq-mo.mo2 {background:#f3c343;transform:rotate(90deg)}
+.sq-mo.mo1 {background:#f58a1f;transform:rotate(135deg)}.sq-mo.mo0 {background:#ff7d74;transform:rotate(180deg)}
+#view-squad td.sq-min642 {background-size:min(100% - 20px,96px) 3px;background-position:left 10px bottom 5px}
+#view-squad table.squad .ten {margin-left:0}
+html[data-theme=light] #view-squad table.squad .sq-nmw.loan {color:#0a6590}
+html[data-theme=light] #view-squad table.squad .ten {color:var(--ink)}html[data-theme=light] #view-squad table.squad .sgt.up {color:#125f1c}html[data-theme=light] #view-squad table.squad .sgt.dn {color:#9c2716}
+html[data-theme=light] #view-squad td.sq-min642 {background-image:linear-gradient(90deg,#1d8a5f var(--played),#c9ccc6 var(--played))}
+html[data-theme=light] #view-squad .p3 {color:#157a22}html[data-theme=light] #view-squad .p2 {color:#4f6f00}html[data-theme=light] #view-squad .p1 {color:#8a5c00}html[data-theme=light] #view-squad .p0 {color:#b23a0c}
+@media(max-width:1700px) {#view-squad table.squad :is(th,td):nth-child(8) {display:none}}
+@media(max-width:1500px) {#view-squad table.squad :is(th,td) {padding-inline:7px}#view-squad td.sq-min642 {background-position:left 7px bottom 5px;background-size:calc(100% - 14px) 3px}}
+@media(max-width:1400px) {#view-squad table.squad :is(th,td):nth-last-child(2):not(:first-child) {display:none}}
+@media(max-width:1200px) {#view-squad table.squad :is(:nth-child(13),:nth-last-child(3)):is(th,td) {display:none}#view-squad table.squad th[data-k=name] {width:auto}}

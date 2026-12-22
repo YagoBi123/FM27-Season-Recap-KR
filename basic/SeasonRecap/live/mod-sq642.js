@@ -184,18 +184,6 @@
   const drawer = document.getElementById('drawerCard');
   if (drawer) new MutationObserver(()=>prepare(drawer)).observe(drawer,{childList:true});
 
-  const roles={GK:'골키퍼',D:'수비수',WB:'윙백',DM:'수비형 미드필더',M:'미드필더',AM:'공격형 미드필더',ST:'공격수'};
-  const side={R:'오른쪽',L:'왼쪽',C:'중앙'};
-  function position(raw) {
-    return String(Y.fm642(raw)||'').split(/,\s*/).map(text=>{
-      const m=text.match(/^([A-Z/]+)(?:\s*\(([RLC]+)\))?$/);
-      if (!m) return text;
-      const parts=m[1].split('/');
-      if (!parts.every(k=>Object.hasOwn(roles,k))) return text;
-      const where=[...m[2]||''].map(k=>side[k]).join('·');
-      return (where?where+' ':'')+parts.map(k=>roles[k]).join(' / ');
-    }).join(', ');
-  }
   function season(d,q) {
     const key=[d.career,d.club,d.season].join('|');
     if (q.lastKey!==key || d.status?.played>0) { q.lastKey=key; q.previous=false; }
@@ -240,5 +228,5 @@
     const {esc}=Y, list=paid.map(p=>'<button type="button" data-pid="'+esc(p.name)+'"><b>'+esc(p.name)+'</b><span>'+esc(p.wageText||money(d,p.wage))+'</span><i style="width:'+Math.round(100*p.wage/paid[0].wage)+'%"></i></button>');
     return '<section class="card"><h3>선수별 주급<small>확인된 '+paid.length+'명 · 주급 높은 순</small></h3><div class="sq-pay">'+list.join('')+'</div></section>';
   }
-  Y.mods.sq642 = {render,sort,position,season,wages};
+  Y.mods.sq642 = {render,sort,season,wages};
 })();
