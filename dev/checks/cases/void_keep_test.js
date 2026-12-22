@@ -1,7 +1,7 @@
 // void-keep-v1: replay of jacob's 12-22 Burnley 1-2 Leyton sequence against the real app.js functions
 const fs=require('fs');const src=fs.readFileSync(process.argv[2]+'/app.js','utf8');
 function grab(name){const i=src.indexOf('  function '+name+'(');if(i<0)throw new Error(name);let d=0,j=src.indexOf('{',i);for(let k=j;k<src.length;k++){if(src[k]==='{')d++;else if(src[k]==='}'){d--;if(!d)return src.slice(i,k+1);}}}
-const cleanName=s=>String(s||'').trim(),mcIncKind=t=>t,mcIncMin=i=>i.mn,mcIncTx=()=>'',mcIncRaw=t=>t,gwOgFor=()=>[];
+const cleanName=s=>String(s||'').trim(),mcIncKind=t=>t,mcIncMin=i=>i.mn,mcIncAbs=i=>i.ab!=null?i.ab:i.mn,mcIncTx=()=>'',mcIncRaw=t=>t,gwOgFor=()=>[];
 eval(grab('gwIncGoal')+grab('fjGone')+grab('fjCut')+grab('fjIncident'));
 const A={type:'goal',p:'Peter Agba',mn:1},T={type:'goal',p:'Tom Atcheson',mn:4},A2={type:'goal',p:'Peter Agba',mn:38};
 const g={},m={aInc:[A]};let ok=true;const is=(c,t)=>{if(!c){ok=false;console.log('FAIL',t);}};
@@ -23,5 +23,9 @@ m.aInc=[T,A2];is(fjIncident(g,m,false,2).who==='Peter Agba','also when FM drops 
  m4.aInc.push({type:'goal',p:'K',mn:12});is(fjIncident(g4,m4,false,2).mn===12,'K 12′');
  const g5={},m5={aInc:[A]};fjIncident(g5,m5,false,1);fjCut(g5,m5,false,0);m5.aInc=[A,{type:'goal',p:'Peter Agba',mn:3}];is(fjIncident(g5,m5,false,1).mn===3,'void then same scorer 3′');}
 is(/who-agree-v1/.test(fs.readFileSync(process.argv[2]+'/mod-infm.js','utf8')),'pop-up over record');
-is(/cm - gi\.mn > 5/.test(src),'old-record guard');
+is(/cm - \(gi\.ab != null \? gi\.ab : gi\.mn\) > 5/.test(src),'old-record guard counts added time');
+{// inc-abs-v1 (QA): the same scorer at 90+2 and 90+7 are two records, and 90+6 is minute 96
+ const g6={},m6={aInc:[{type:'goal',p:'K',mn:90,ab:92}]};is(fjIncident(g6,m6,false,1).ab===92,'K 90+2');is(fjIncident(g6,m6,false,2)===null,'K again waits');
+ m6.aInc.push({type:'goal',p:'K',mn:90,ab:97});const r6=fjIncident(g6,m6,false,2);is(r6&&r6.ab===97,'K 90+7 is its own record');
+ const f=new Function('return '+grab('mcIncAbs'))();is(f({time:"90+6'"})===96&&f({time:"45+6"})===51&&f({time:"38'"})===38&&f({})===null,'mcIncAbs');}
 console.log(ok?'PASS void_keep':'FAIL');process.exit(ok?0:1);
