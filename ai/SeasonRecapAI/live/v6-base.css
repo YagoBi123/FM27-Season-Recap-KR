@@ -1860,3 +1860,27 @@ html[data-theme="light"] body.v6 :is(.mgc-n,.mgc-s b,.lg-row > i){color:#8a5a00!
 html[data-theme="light"] body.v6 .lg-st.out{color:#1d5c8f!important}
 html[data-theme="light"] body.v6 #view-matches .vz-card :is(.vz-c b,b){color:#23231f}
 html[data-theme="light"] body.v6 .ygrade.g-D{color:#7a5a00!important}
+/* rooms-audit-v1 light home: the last-match and run-in cards were written for dark only */
+html[data-theme="light"] #view-now .card.ha-last :is(.hl-sc,.hl-sc span,.hl-sc b,.hl-st>b,.hl-gl li b),html[data-theme="light"] #view-now .card.ha-phase :is(.hp-fx b,.hp-rv,.hp-rv b,.hp-line,.hp-cmp b){color:#23231f}
+html[data-theme="light"] #view-now .card.ha-last .hl-sc .me{color:var(--club-acc,#b01122)}
+html[data-theme="light"] #view-now .card.ha-last .hl-gl :is(small,li.more),html[data-theme="light"] #view-now .card:is(.ha-phase,.ha-out) :is(.hp-fx em,.hp-rv em,.hp-cmp small,.ho-fold,.ho-fold span,.ho-note){color:#5c5a52}
+html[data-theme="light"] #view-now .card.ha-last .hl-gl li i,html[data-theme="light"] #view-now .card.ha-phase .hp-line b{color:#8a5a00}
+html[data-theme="light"] #view-now .card.ha-out .ho-fold b,html[data-theme="light"] #view-now .card.ha-phase .hp-cmp b.up{color:#1d7a4c}
+html[data-theme="light"] #view-now .card.ha-phase .hp-cmp b.dn{color:#b5322c}
+/* 홈 큰 칸: '오늘 경기'가 옆 숫자에 겹치지 않게 */
+#view-now .ha642 .ha-dd strong.lg{font-size:2.35em}
+#view-now .ha642 .ha-fx .td-wx .sf-wx>span{font-size:.92em;letter-spacing:-.03em}
+/* 유스 인테이크 창: 뒤 화면이 비쳐 글이 겹쳐 읽히던 것 */
+.intake-ov{background:radial-gradient(circle at 50% 12%,rgba(var(--acc-rgb),.22),transparent 55%),#0b0d12}
+html[data-theme="light"] .intake-ov{background:radial-gradient(circle at 50% 12%,rgba(var(--acc-rgb),.16),transparent 55%),#f3f1ea}
+html[data-theme="light"] .ik-intro h1{background-image:linear-gradient(90deg,#23231f,#8a5a00)}
+html[data-theme="light"] #view-now .card.ha-out .ho-svg .gr{stroke:#d9d6cb}
+html[data-theme="light"] #view-now .card.ha-out .ho-svg .ax{fill:#6a675e}
+html[data-theme="light"] #view-now .card.ha-out .ho-svg .nw{fill:#23231f}
+html[data-theme="light"] #view-now .card.ha-out .ho-svg .pt{fill:#8a5a00}
+html[data-theme="light"] #view-now .card.ha-out .ho-svg .mx{stroke:#a5a196}
+html[data-theme="light"] #view-now .card.ha-out .ho-svg .tl{filter:brightness(.62)}
+html[data-theme="light"] #view-now .ha642 .ha-fx .td-wx .wx-ps small{color:#c9c9c9}
+html[data-theme="light"] #view-now.ha-on .ha-gs .td-goal .tg-bits>span{color:#33322e;background:#e9e7df;border-color:#cfccc0}
+html[data-theme="light"] #view-now.ha-on .ha-gs .td-goal .tg-bits>span :is(b,span){color:inherit}
+html[data-theme="light"] #view-now .nx-card>h3>select.xi-form{color:#f1f1ef;background-color:#2a2a2a;color-scheme:dark}
