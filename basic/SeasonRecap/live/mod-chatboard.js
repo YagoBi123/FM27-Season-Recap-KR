@@ -456,9 +456,10 @@
     const now = Date.now(), from = Number.isFinite(c.from) && c.from <= now ? c.from : now, end = Number.isFinite(c.end) && c.end > from ? c.end : from + 15000;
     const pg = pages(c.text), each = (end - from) / pg.length, at = Math.max(0, Math.min(pg.length - 1, Math.floor((now - from) / each)));
     recall(c);
-    const key = [c.text, at, c.urgent ? 1 : 0, look(), c.todo || ''].join('|');
+    const av = Y.coachAv && Y.coachAv('');   // cap-face-v1 (jacob PC 12-22, 2': the letter '비' stayed after the picture had loaded): the picture arriving redraws the strip
+    const key = [c.text, at, c.urgent ? 1 : 0, look(), c.todo || '', av && av.includes('co-ph') ? 1 : 0].join('|');
     if (key === capKey) return capOut;   // the same markup while nothing changed, so the entrance and the time line are not restarted
-    const av = Y.coachAv && Y.coachAv(''), cat = !c.urgent && CATS[c.cat], pl = c.pl, pct = /(\d{1,3})%/.exec(pg[at]);
+    const cat = !c.urgent && CATS[c.cat], pl = c.pl, pct = /(\d{1,3})%/.exec(pg[at]);
     const dots = pg.length > 1 ? '<span class="pd">' + pg.map((x, n) => '<i' + (n === at ? ' class="on"' : '') + '></i>').join('') + '</span>' : '';
     let side = '';
     if (pl && pl.n && pg[at].indexOf(pl.n) >= 0) side = '<div class="pf">' + (pl.id ? '<i style="background-image:url(/img/face/' + esc(pl.id) + ')"></i>' : '') +

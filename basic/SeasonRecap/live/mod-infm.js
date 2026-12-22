@@ -872,6 +872,13 @@
       }
     } catch (_) {}
     try { cards = voiceCut(cards, m, now); if (note && voiceNoteOff(note, m, now)) note = null; } catch (_) {}
+    // early-note-v1 (jacob PC 12-22, 2' at Arsenal: the board said only '첫 골을 기다리는 두 팀 / 경기 초반 · 동점'): in the first ten minutes a
+    // goalless words-only note gives way to the cards that have something to show (league places, last meeting, what a win does)
+    try {
+      var emn = Y.mcMinute ? +Y.mcMinute(m) : NaN;
+      if (note && !note.major && !note.stats && !note.face && emn <= 10 && !(+m.hs || 0) && !(+m.as || 0) &&
+          cards.some(function (c) { return c && /^(kick|h2h|rank|stake)$/.test(String(c.key || c.k)); })) note = null;
+    } catch (_) {}
     var body = JSON.stringify({ cards:cards, tm:tmx, lead:deck.lead || '', note:note, min:minuteShown(m) });
     if (body === boardValue && now - boardAt < 2500) return;
     try {
