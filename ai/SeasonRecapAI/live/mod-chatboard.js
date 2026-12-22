@@ -13,6 +13,7 @@
   function get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function stageUp(now) { const t = +get(ALIVE); return get(WHERE) !== 'chat' && t > now - 6000 && t <= now + 2000; }
   function put(el, html, cls) { if (!el) return; if (el.className !== cls) el.className = cls; if (el.__h !== html) { el.__h = html; el.innerHTML = html; } }
+  let why = 'not run';
   let host, mid, box, raw, deck, capRaw, cap, at = 0, index = 0, key = '', leadDone = '', shown = '', timer = 0, extra = '', fjRaw, fj;
 
   const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -307,6 +308,8 @@
     const b = read(KEY); if (b[0] !== raw) { raw = b[0]; deck = b[1]; }
     const c = read(CAP); if (c[0] !== capRaw) { capRaw = c[0]; cap = c[1]; }
     const live = deck && deck.mid === mid && Number.isFinite(deck.at) && now - deck.at < STALE && deck.at <= now + 2000 ? deck : null;
+    // st-diag-v1: why the board is or is not drawn, for the stage's one log line
+    why = !deck ? 'lease none' : deck.mid !== mid ? 'lease other match' : !live ? 'lease old ' + Math.round((now - deck.at) / 1000) + 's' : 'lease ok ' + (deck.cards || []).length + ' cards';
     const say = live && cap && cap.mid === mid && typeof cap.text === 'string' && cap.text.trim() &&
       Number.isFinite(cap.until) && cap.until > now && cap.until <= now + 2300 ? cap : null;
     Y.mods.chatboard.ownsCap = !!live;
@@ -358,6 +361,6 @@
   document.addEventListener('visibilitychange', refresh);
   // extra(html): another overlay (the goal-scorer card) may show its own trusted markup under the board for a
   // short while; '' takes it away. look() tells it which of the two web looks is on ('w1' | 'w2').
-  Y.mods.chatboard = { ownsCap: false, look: look, sync(el, id) { host = el; mid = id; refresh(); },
+  Y.mods.chatboard = { ownsCap: false, look: look, why() { return !host ? 'no host' : !mid ? 'no live match' : why; }, sync(el, id) { host = el; mid = id; refresh(); },
     extra(html) { html = typeof html === 'string' ? html : ''; if (html === extra) return; extra = html; refresh(); } };
 })(window.YG);

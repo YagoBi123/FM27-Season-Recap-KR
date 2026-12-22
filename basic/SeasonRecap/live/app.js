@@ -22660,7 +22660,11 @@
     if (ckw !== state.ckHost || (ckw !== 'ovck:off' && Date.now() - (state.ckHostAt || 0) > 15000)) { state.ckHost = ckw; state.ckHostAt = Date.now(); hostMessage(ckw); }
     // ov-stage-v1: the stage window is wanted while the web 정보판 is on (mod-infm.js keeps yagobi.boardchat.v1 only then) and its place is not the chat window
     var stw = 'ovst:off'; try { if (m && m.live && !m.done && localStorage.getItem('yagobi.boardchat.v1') && localStorage.getItem('yagobi.stage.where') !== 'chat') stw = 'ovst:on'; } catch (e) { }
-    try { var sdg = stw === 'ovst:on' ? localStorage.getItem('yagobi.stage.dbg') || '' : ''; if (sdg && sdg !== state.stDbg) { state.stDbg = sdg; hostMessage('log:stage ' + sdg); } } catch (e) { }   // st-seen-v1
+    // st-keep-v1 (PC 12-22: 창 켬/끔 every few seconds): the board lease drops out for a moment (an FM card opens, a spoiler hold) and came
+    // straight back; closing and reopening the window each time cost a second and restarted its page. With the match still live and the
+    // place unchanged, the window stays for 20 s without a lease (it shows nothing meanwhile: no lease = no box = no outline).
+    try { if (stw === 'ovst:on') state.stLeaseAt = Date.now(); else if (state.stHost === 'ovst:on' && m && m.live && !m.done && localStorage.getItem('yagobi.stage.where') !== 'chat' && Date.now() - (state.stLeaseAt || 0) < 20000) stw = 'ovst:on'; } catch (e) { }
+    try { var sdg = stw === 'ovst:on' ? localStorage.getItem('yagobi.stage.dbg') || '' : ''; if (sdg && sdg !== state.stDbg && (state.stDbgN = (state.stDbgN || 0) + 1) <= 120 && (Date.now() - (state.stDbgAt || 0) > 4000 || sdg.split(' | ')[0] !== String(state.stDbg || '').split(' | ')[0])) { state.stDbg = sdg; state.stDbgAt = Date.now(); hostMessage('log:stage ' + sdg.slice(0, 230)); }   /* st-diag-v1: at most one line per 4 s unless the box count or show/hide changes, 120 lines a run */ } catch (e) { }   // st-seen-v1
     if (stw !== state.stHost || (stw !== 'ovst:off' && Date.now() - (state.stHostAt || 0) > 15000)) { state.stHost = stw; state.stHostAt = Date.now(); hostMessage(stw); }
   }
   var OVCK_W = ['on'];

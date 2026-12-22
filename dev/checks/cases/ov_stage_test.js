@@ -24,9 +24,14 @@ for (const tree of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   assert.match(app,/function fanTick\(d\) \{\n    if \(isST\) return;/);
   // st-seen-v1: the stage draws while the page counts as hidden (an empty outline is 'hidden' to the browser)
   assert.match(cb,/if \(!host \|\| !mid \|\| \(!ST && \(document\.hidden \|\| !host\.firstElementChild\)\)\) return clear\(\);/);
-  assert.ok(st.includes("localStorage.setItem('yagobi.stage.dbg', dg)")); assert.ok(app.includes("hostMessage('log:stage ' + sdg)"));
+  assert.ok(st.includes("localStorage.setItem('yagobi.stage.dbg', dg)")); assert.ok(app.includes("hostMessage('log:stage ' + sdg.slice(0, 230))"));
   // st-root-v1: the overlay sheet hides body children other than #ovRoot; the stage root must override it
   assert.ok(st.includes("root.style.setProperty('display', 'block', 'important')")); assert.ok(st.includes('html.overlay.ovstage body>#stRoot{display:block!important}'));
+  // st-size-v1: a small (not yet sized) page still asks to be shown; st-diag-v1: the log line carries the page size and the lease verdict
+  assert.ok(!st.includes('!boxes.length || window.innerWidth < 200')); assert.ok(st.includes("const sh = small ? '' : 'ov:shape:' + boxes.join(';');"));
+  assert.ok(st.includes("' | page ' + window.innerWidth")); assert.ok(cb.includes("why() { return !host ? 'no host'"));
+  // st-keep-v1: a short gap in the lease does not close the window
+  assert.match(app,/state\.stHost === 'ovst:on' && m && m\.live && !m\.done && localStorage\.getItem\('yagobi\.stage\.where'\) !== 'chat' && Date\.now\(\) - \(state\.stLeaseAt \|\| 0\) < 20000\) stw = 'ovst:on'/);
   // pieces + messages
   for (const id of ['stBoard','ovCapS','ovScorer']) assert.ok(st.includes('id="'+id+'"'),id);
   for (const m of ["'ov:shape:'","'ov:hot:'","'ov:hide'","'ov:show:800x600'"]) assert.ok(st.includes(m),m);

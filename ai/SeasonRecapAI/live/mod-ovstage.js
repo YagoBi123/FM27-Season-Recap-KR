@@ -100,7 +100,8 @@
     const t = k === 'board' ? el.querySelector('#ovBoard') : el.firstElementChild;
     if (!t) return null;
     const r = t.getBoundingClientRect();
-    return r.width >= 8 && r.height >= 8 ? r : null;
+    // st-size-v1: on the 10 px starting window a piece is squeezed to almost nothing; it still counts, so the window gets asked for
+    return (r.width >= 8 && r.height >= 8) || window.innerWidth < 200 || window.innerHeight < 120 ? r : null;
   }
 
   function place() {
@@ -126,16 +127,27 @@
       boxes.push(['r', x, y, w, h, Math.round(round)].join(','));
       if (alt) hots.push([x, y, w, h].join(':'));
     });
-    if (!boxes.length || window.innerWidth < 200) {
+    // st-size-v1 (PC 12-22 'stage 1 box · hide'): the window is only sized to FM's picture once it is asked to show, so a page still
+    // at its small starting size must ask too. It names no outline until the page is big enough (no outline = nothing visible);
+    // the resize that follows runs fit() again and names the boxes in their real places.
+    const small = window.innerWidth < 200 || window.innerHeight < 120;
+    if (!boxes.length) {
       if (vis !== 'hide') { vis = 'hide'; shape = ''; send('ov:hide'); }
     } else {
-      const sh = 'ov:shape:' + boxes.join(';');
-      if (sh !== shape) { shape = sh; send(sh); }
+      const sh = small ? '' : 'ov:shape:' + boxes.join(';');
+      if (sh && sh !== shape) { shape = sh; send(sh); }
       if (vis !== 'show') { vis = 'show'; send('ov:op:96'); send('ov:show:800x600'); }
     }
     const hm = 'ov:hot:' + hots.join(';'); if (hm !== hot) { hot = hm; send(hm); }
-    // st-seen-v1: one short line for Yagobi.log (the main window passes it on): how many pieces are named and whether the page counts as hidden
-    try { const dg = boxes.length + ' box · ' + vis + (document.hidden ? ' · hidden' : ''); if (dg !== dbg) { dbg = dg; localStorage.setItem('yagobi.stage.dbg', dg); } } catch (e) { }
+    // st-seen-v1 · st-diag-v1: one line for Yagobi.log (the main window passes it on). It starts with 'N box · show|hide' (web-host-v2
+    // reads that), then everything needed to tell a page fault from a window fault: hidden flag, page size, live match, board module,
+    // the lease verdict, where the board is set to go, and the outline last sent to the window.
+    try {
+      const B = Y.mods.chatboard, dg = boxes.length + ' box · ' + vis + (document.hidden ? ' · hidden' : '') + ' | page ' + window.innerWidth + 'x' + window.innerHeight +
+        ' dpr ' + (window.devicePixelRatio || 1) + ' | ' + (mid ? 'live' : 'no live match') + ' | ' + (B ? B.why() : loading ? 'board loading' : 'board not loaded') +
+        ' | where ' + (get('yagobi.stage.where') || 'top') + ' | ' + (boxes.length ? boxes.join(';').slice(0, 90) : 'no outline');
+      if (dg !== dbg) { dbg = dg; localStorage.setItem('yagobi.stage.dbg', dg); }
+    } catch (e) { }
   }
 
   function down(e) {
