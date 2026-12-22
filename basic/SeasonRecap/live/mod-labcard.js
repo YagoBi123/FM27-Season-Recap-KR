@@ -75,7 +75,7 @@
   }
   function card(c, isBig, pinned) {
     css();
-    if (c.league) want(c.rows);
+    want(c.rows);
     var all = c.rows, lg = !!c.league, max = isBig ? all.length : lg || c.id === 'mine' ? 8 : 5, rows = all.slice(0, max), b = c.best;
     // Our own row always stays in view, with its real rank.
     var tail = all.slice(max).filter(function (r) { return r.mine; })[0] || (b ? { n: b.rank, name: b.name, small: '우리 팀 최고', val: b.val, mine: true, pic: crest() } : null);
