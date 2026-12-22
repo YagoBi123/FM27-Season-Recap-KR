@@ -1227,7 +1227,7 @@ namespace SeasonReview
                     today.HasValue ? "오늘 " + FjNum(today.Value) + "골" : "" });
             else if (today.HasValue) tiles.Add(new FjTile { Label = "이 경기", Value = FjNum(today.Value), Unit = "골", Hl = true });
             var t = fj?.Tdy;
-            if (t?.Xg is double xg && double.IsFinite(xg) && xg >= 0)
+            if (t?.Xg is double xg && double.IsFinite(xg) && xg > 0)
                 tiles.Add(new FjTile { Label = "오늘 기대득점", Value = xg.ToString("0.00", CultureInfo.InvariantCulture), Unit = "xG",
                     Sub = t.Sh is >= 1 and <= 200 && !(t.Sh < today) ? "슈팅 " + FjNum(t.Sh.Value) : "" });
             if (tiles.Count == 0) return null;

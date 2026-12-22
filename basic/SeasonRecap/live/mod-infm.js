@@ -1024,6 +1024,22 @@
       : k === 'early' || k === 'ontop' ? 'stat' : '';
     return key ? key + '|' + at : '';
   }
+  // late-figures-v1 (jacob's first real match: 0–1 with 슈팅 0 · xG 0.00): FM fills shots and xG some seconds after the
+  // goal. While a side has more goals than shots, or a goal and no xG, those figures wait. Own goals don't count.
+  function boardLate(m) {
+    var L = m.ev || [];
+    return [true,false].some(function (h) {
+      var goals = (+(h ? m.hs : m.as) || 0) - L.filter(function (e) { return e && e.k === 'goal' && e.og && !!e.home === h; }).length;
+      var sh = stVal(m, h, 'TotalShots'), xg = stVal(m, h, 'ExpectedGoals');
+      return goals > 0 && ((sh != null && sh < goals) || (xg != null && xg <= 0));
+    });
+  }
+  // Possession is right at any time, so it stands in and the board never goes empty.
+  function boardHold(c) {
+    if (c.k !== 'stat') return c;
+    var p = (c.rows || []).find(function (r) { return r.k === '점유율'; });
+    return p ? Object.assign({}, c, { main:'점유율', a:p.a, b:p.b, rows:[p] }) : null;
+  }
   var BT = {};
   function boardDeck(d,m,sh,mid) {
     var pages = sh && sh.pages;
@@ -1032,10 +1048,11 @@
     var teams = {min:Y.mcMinute ? Y.mcMinute(m) : NaN, us:tm.us || (mh ? m.home : m.away), th:tm.th || (mh ? m.away : m.home),
       c1:boardColour(tm.cu || (mh ? m.hcol : m.acol)), c2:boardColour(tm.ct || (mh ? m.acol : m.hcol))};
     BT = teams;
-    var cards = [];
+    var cards = [], late = boardLate(m);
     for (var i = 0; i < pages.length && cards.length < 12; i++) {
       try {
         var card = boardCard(d,pages[i],teams);
+        if (card && late) card = boardHold(card);
         if (card && !pnWinProb(card.top+card.main+card.sub)) cards.push(card);
       } catch (_) { /* an incomplete row must not suppress the other turns */ }
     }
@@ -1404,7 +1421,10 @@
       try {
         var mh = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d.club), teams = BT, cards = deck.cards.slice();
         var deep = []; try { deep = boardDeepCards(m, d, mh, min, teams); } catch (_) { }
+        var late = boardLate(m);
+        if (late) cards = cards.map(function (c) { return c.k === 'stat' && c.rows && c.rows.length === 1 ? Object.assign({}, c, { rows:[{ a:'', k:'줄', b:'' }, { a:'', k:'비율', b:'', p:c.rows[0].p }] }) : c; });
         boardWebCards(m, deck).concat(boardNewCards(m, d, mh, min, teams), deep).forEach(function (c) {
+          if (late && /^(fin|luck|half1)$/.test(c.key || '')) return;
           var fm = fmCard(d, c, teams); if (fm && !pnWinProb(String(fm.top || '') + fm.main + (fm.sub || ''))) cards.push(fm);
         });
         // 선수 상태 reads the bench from the subs card's rows

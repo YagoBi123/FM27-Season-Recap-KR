@@ -507,9 +507,10 @@ namespace SeasonReview
             s.N1.Box.style.fontSize = s.N2.Box.style.fontSize = (wide ? 29 : 24) * u;
 
             int cut = page.Top.IndexOf(" / ", StringComparison.Ordinal);
-            float room = wide ? 8.2f : 5f;
-            s.Club[0].Set(DeskName(page.Top.Substring(0, cut), room));
-            s.Club[1].Set(DeskName(page.Top.Substring(cut + 3), room));
+            // name-fit-v1 (jacob's first real match: '레이턴 오리…'): the room is what the strip really leaves.
+            float room = (d.BoardWidth / u - (wide ? 190 : 164)) * .5f - 60f;
+            FitCastClub(s.Club[0], page.Top.Substring(0, cut), room, u);
+            FitCastClub(s.Club[1], page.Top.Substring(cut + 3), room, u);
             float share = -1;
             string possA = "", possB = "", shotA = "", shotB = "", onA = "", onB = "", lineA = "", lineB = "";
             bool ownLine = false;
@@ -526,7 +527,7 @@ namespace SeasonReview
             }
             // An early 0 : 0 is not worth a line; shots appear once either side has one.
             bool shots = CastCount(shotA) + CastCount(shotB) > 0;
-            bool target = wide && shots && CastCount(onA) + CastCount(onB) > 0;
+            bool target = room >= 129f && shots && CastCount(onA) + CastCount(onB) > 0;
             s.Mini[0].Set(ownLine ? lineA : CastMini(possA, shotA, onA, shots, target));
             s.Mini[1].Set(ownLine ? lineB : CastMini(possB, shotB, onB, shots, target));
             for (int i = 0; i < 2; i++)
@@ -618,6 +619,22 @@ namespace SeasonReview
                 n = Math.Min(999, n * 10 + (c - '0'));
             }
             return n;
+        }
+
+        // The whole name first, a little smaller if it must be; then its first word; three letters last.
+        private static void FitCastClub(DeskLabel label, string team, float room, float u)
+        {
+            string name = InfoClub(team);
+            float least = Mathf.Max(13.5f, 12.5f / PpPanelScale() / u), size = room / (DeskEm(name) * 1.06f);
+            if (size < least)
+            {
+                int space = name.IndexOf(' ');
+                string word = space > 1 && name[0] >= 128 ? name.Substring(0, space) : Short3Club(name);
+                name = DeskEm(word) * 1.06f * least <= room ? word : Short3Club(name);
+                size = room / (DeskEm(name) * 1.06f);
+            }
+            label.Set(name);
+            label.Box.style.fontSize = Mathf.Clamp(size, least, 17f) * u;
         }
 
         private static string CastMini(string poss, string shots, string onTarget, bool showShots, bool showTarget)

@@ -1112,8 +1112,9 @@
     // sce-third-v1 (PC 36bfab88): outside the league top board there is no rank → today's line, never an empty '—'.
     if (multi || !league.place) {
       const parts=[];
-      if (graph.shots!=null) parts.push('슈팅 '+graph.shots);
-      if (graph.xg!=null) parts.push('xG '+graph.xg.toFixed(2));
+      // late-figures-v1: FM fills shots and xG some seconds after the goal; a scorer never has 0 of either.
+      if (graph.shots>0 && !(graph.shots<today)) parts.push('슈팅 '+graph.shots);
+      if (graph.xg>0) parts.push('xG '+graph.xg.toFixed(2));
       if (graph.rate!=null) parts.push('평점 '+graph.rate.toFixed(1));
       tiles.push({label:'오늘',value:today+'골',sub:parts.join(' · ')});
     } else if (league.place && record.startsWith('리그 득점 ') && league.race) {
@@ -1168,7 +1169,7 @@
     if (fjName(sh.mean)) tags.push({t:sh.mean,b:false});
     const tiles=[{label:'이번 시즌 전체',value:String(total),unit:'호골',hl:true,
       sub:apps==null?'오늘 '+today+'골':(apps+1)+'경기 출전'}];
-    if (xg!=null && xg<=200) tiles.push({label:'오늘 기대득점',value:xg.toFixed(2),unit:'xG',
+    if (xg>0 && xg<=200) tiles.push({label:'오늘 기대득점',value:xg.toFixed(2),unit:'xG',
       sub:shots<=200 && shots>=today?'슈팅 '+shots:rating!=null?'평점 '+rating.toFixed(1):''});
     if (team) tiles.push({label:'팀 득점 순위',value:(team.tied?'공동 ':'')+team.pos+'위',unit:'',
       sub:team.pos===1?(team.tied?'공동 선두':'팀 내 최다'):(team.first.v-total>9?'':'1위와 ')+(team.first.v-total)+'골 차',top:team.top});
@@ -1818,7 +1819,7 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
       const bits=e.tiles.slice(0,2).filter(t=>t.value && t.value!=='—').map(t=>'<b>'+esc(t.value)+'</b><small>'+esc(t.label)+'</small>');
       if (num(last.r,1)) bits.push('<b>'+num(last.r,1)+'</b><small>평점</small>');
       // The chat column can be 340 px: xG is the first to go when the two wire tiles are long.
-      if (num(last.xg,2) && fjUnits(e.tiles.slice(0,2).map(t=>t.value).join(''))<=6) bits.push('<b>'+num(last.xg,2)+'</b><small>xG</small>');
+      if (last.xg>0 && fjUnits(e.tiles.slice(0,2).map(t=>t.value).join(''))<=6) bits.push('<b>'+num(last.xg,2)+'</b><small>xG</small>');
       return '<div class="fjg s2'+flat+'"><div class="fjg-pill">'+photo+(when?'<b class="g">'+when+'</b>':'')+'<b>'+esc(fjHelper(e.name))+'</b>'+
         '<small>'+(e.ribbon?esc(e.ribbon):esc(tag)+' · ★ '+esc(e.record))+'</small></div>'+
         (bits.length?'<div class="fjg-pill sm">'+bits.join('')+'</div>':'')+

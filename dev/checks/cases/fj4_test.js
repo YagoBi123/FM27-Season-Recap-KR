@@ -114,7 +114,7 @@ assert.equal(only.g.games,undefined);
 const three=sample([null,7,8],(d,s,p)=>{p.shots=s.fjIn.sh=null; p.onTarget=p.touches=0;});
 assert.equal(three.g.shots,undefined); assert.equal(three.g.onTarget,0); assert.equal(three.g.touches,0);
 const zero=sample([null],(d,s,p)=>{strip(d,s,p); s.fjIn.xg=0;});
-assert.equal(zero.g.xg,0); assert.equal(zero.model.tiles.find(t=>t.unit==='xG').value,'0.00');
+assert.equal(zero.g.xg,0); assert.equal(zero.model.tiles.find(t=>t.unit==='xG'),undefined);  // late-figures-v1: a scorer never has 0.00 xG, FM just has not filled it yet
 const rate=sample([7.2],strip);
 assert.equal(rate.g.rate,7.2);
 const pass=sample([null],(d,s,p)=>{strip(d,s,p); p.passes=21; p.passesOk=18;});

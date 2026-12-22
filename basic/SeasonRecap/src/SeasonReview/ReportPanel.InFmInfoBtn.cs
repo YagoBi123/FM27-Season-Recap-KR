@@ -359,9 +359,14 @@ namespace SeasonReview
         private static string DeskName(string team, float room)
         {
             string name = InfoClub(team);
+            return DeskEm(name) <= room ? name : Short3Club(name);
+        }
+
+        private static float DeskEm(string name)
+        {
             float width = 0;
             foreach (char c in name) width += c >= 128 ? 1.02f : c == ' ' ? .4f : .72f;
-            return width <= room ? name : Short3Club(name);
+            return Mathf.Max(.1f, width);
         }
 
         private static string InfoClub(string club)

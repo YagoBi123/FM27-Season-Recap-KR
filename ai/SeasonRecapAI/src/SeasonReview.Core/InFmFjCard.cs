@@ -382,8 +382,9 @@ namespace SeasonReview
         private static string TodayLine(FjEasyMatch last)
         {
             var facts = new List<string>(3);
-            if (last.Sh.HasValue) facts.Add("슈팅 " + last.Sh);
-            if (last.Xg.HasValue) facts.Add("xG " + Fmt(last.Xg.Value));
+            // late-figures-v1: FM fills shots and xG some seconds after the goal; a scorer never has 0 of either.
+            if (last.Sh > 0 && !(last.Sh < last.G)) facts.Add("슈팅 " + last.Sh);
+            if (last.Xg > 0) facts.Add("xG " + Fmt(last.Xg.Value));
             if (last.R.HasValue) facts.Add("평점 " + Fmt(last.R.Value, "0.0"));
             return string.Join(" · ", facts);
         }
