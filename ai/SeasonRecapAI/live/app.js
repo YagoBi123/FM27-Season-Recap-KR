@@ -15759,7 +15759,30 @@
       if (v6On()) why = xiWhyHtml(B.fm, B.pool, 'fm');
     }
     return '<div class="card nx-card"><h3>⭐ 시즌 베스트 11<small>' + head + xlPick() + xiFormPick(d)
-      + '<button type="button" class="nx-foldb" data-nxfold="1">접기 ▴</button></h3>' + pitch + why + '<p class="nx-note">' + (v6On() ? '<span class="xi-lg">' + XI_BALL + '골 ' + XI_BOOT + '도움 <i class="r"></i>사진 둘레 = 평점</span> · ' : '') + note + '카드를 누르면 선수 정보</p></div>';
+      + '<button type="button" class="nx-foldb" data-nxfold="1">접기 ▴</button></h3>' + (v6On() ? xiHeroHtml(d, B, w) : '') + pitch + why + '<p class="nx-note">' + (v6On() ? '<span class="xi-lg"><img src="/xi-ball.webp" alt="">골 <img class="bt" src="/xi-boot.webp" alt="">도움 <i class="r"></i>사진 테두리 = 평점</span> · ' : '') + note + '카드를 누르면 선수 정보</p></div>';
+  }
+  // xi-c-v1 (jacob 12-22 KST 시안 C 'MVP 주인공 + 1위 띠'): the XI's best rating as a hero strip, then the team's top scorer · assister · G+A
+  function xiHeroHtml(d, B, w) {
+    try {
+      var X = (B && B[w]) || [], key = w === 'ys' ? 'ysA' : 'fmA', best = xiBest(X, key), m = null;
+      X.forEach(function (s) { if (!m && s.b && s.b[key] != null && s.b[key] === best) m = s; });
+      var out = '';
+      if (m) {
+        var b = m.b, g = B.per ? b.g : +b.p.goals || 0, a = B.per ? b.a : +b.p.assists || 0;
+        out += '<div class="xh" data-pid="' + esc(b.p.name) + '"' + pdIdAttr(b.p.id) + '><span class="xh-f">' + faceHtml(b.p.id, b.p.name, 'face', 'me') + '</span>'
+          + '<span class="xh-t"><i>★ ' + (B.per ? '이 기간' : '시즌') + ' MVP</i><b>' + esc(cleanName(b.p.name)) + '</b><small>' + esc(fm642(posName(m.pos) || m.pos || '')) + ' · ' + b.n + '경기 · ' + g + '골 ' + a + '도움</small></span>'
+          + '<span class="xh-n"><b>' + num(b[key], 1) + '</b><small>' + (key === 'ysA' ? '야고비 점수' : '평균 평점') + '</small></span></div>';
+      }
+      var pool = [];
+      if (B.per) X.forEach(function (s) { if (s.b) pool.push({ n: s.b.p.name, g: +s.b.g || 0, a: +s.b.a || 0 }); });
+      else (d.squad || []).forEach(function (p) { if (p && p.name && (p.apps || 0) > 0) pool.push({ n: p.name, g: +p.goals || 0, a: +p.assists || 0 }); });
+      var top = function (f) { var r = null; pool.forEach(function (p) { if (f(p) > 0 && (!r || f(p) > f(r))) r = p; }); return r; };
+      var cells = [['득점', '<img src="/xi-ball.webp" alt="">', top(function (p) { return p.g; }), function (p) { return p.g; }],
+        ['도움', '<img class="bt" src="/xi-boot.webp" alt="">', top(function (p) { return p.a; }), function (p) { return p.a; }],
+        ['골+도움', '', top(function (p) { return p.g + p.a; }), function (p) { return p.g + p.a; }]].filter(function (c) { return c[2]; });
+      if (cells.length) out += '<div class="xh-ld">' + cells.map(function (c) { return '<span data-pid="' + esc(c[2].n) + '"><i>' + c[0] + '</i>' + c[1] + '<b>' + esc(lastName(cleanName(c[2].n))) + '</b><em>' + c[3](c[2]) + '</em></span>'; }).join('') + '</div>';
+      return out;
+    } catch (e) { return ''; }
   }
   function xiWhyHtml(X, pool, w) {
     if (!pool || !pool.length) return '';
@@ -25905,7 +25928,7 @@
     var bands = {};
     X.forEach((s, i) => { var t = mxBandOf(s); (bands[t] = bands[t] || []).push({ s: s, i: i, w: mxWide(s) }); });
     var tiers = Object.keys(bands).map(Number).sort((a, b) => b - a), nT = tiers.length;
-    var xi6 = cmp && big === 'xi', TOP = xi6 ? 58 : cmp ? 46 : 52, GAP = xi6 ? 122 : cmp ? 96 : 106, BOT = xi6 ? 74 : cmp ? 60 : 58, h = Math.max(xi6 ? 500 : cmp ? 360 : 440, TOP + (nT - 1) * GAP + BOT);
+    var xi6 = cmp && big === 'xi', TOP = xi6 ? 50 : cmp ? 46 : 52, GAP = xi6 ? 108 : cmp ? 96 : 106, BOT = xi6 ? 70 : cmp ? 60 : 58, h = Math.max(xi6 ? 470 : cmp ? 360 : 440, TOP + (nT - 1) * GAP + BOT);   // xi-c-v1: compact C plates (face + name + one stat line) need 108 per row
     // fm-top-v1 (jacob 12-11 4-1-1-3-1 '포메도 이상하게나와'): with 6+ lines the striker sat at ~7% of the pitch, inside the box like a
     // second keeper; the front line now always starts at least 11% down (the pitch grows instead of the lines squeezing)
     if (nT > 1 && TOP < h * .11) { h = Math.max(h, Math.ceil(((nT - 1) * GAP + BOT) / .89)); TOP = Math.round(h * .11); }
@@ -25958,7 +25981,8 @@
         cells.push('<div class="mx-p' + (diff ? ' diff' : '') + (star ? ' star' : '') + xr + '"' + stx + ' data-pid="' + esc(b.p.name) + '"' + (big === 'xi' ? pdIdAttr(b.p.id) : '') + ' title="' + esc(cleanName(b.p.name) + ' · ' + (B.per ? '이달 ' : '') + b.n + '경기 · ' + g + '골 ' + a + '도움' + (B.per ? ' (시즌 ' + (+b.p.goals || 0) + '골 ' + (+b.p.assists || 0) + '도움)' : '') + xiKT(b.p, s.role) + ' · FM ' + (b.fmA != null ? num(b.fmA, 2) : '–') + ' · 야고비 ' + (b.ysA != null ? num(b.ysA, 2) : '–')) + '">'
           + (xi6 && star ? '<i class="mx-mvp">★ ' + (B.per ? '이달' : '시즌') + ' MVP</i>' : '')
           + '<span class="mx-f">' + (B.partial?'<em>'+esc(String(b.p.number||'·'))+'</em>':faceHtml(b.p.id, b.p.name, 'face', 'me')) + (cmp && pos ? '<i class="mx-pos">' + esc(fm642(pos)) + '</i>' : '') + (xi6 ? '<i class="mx-ba' + (a ? '' : ' z') + '" title="도움 ' + a + '"><b>' + a + '</b>' + XI_BOOT + '</i><i class="mx-bg' + (g ? '' : ' z') + '" title="골 ' + g + '">' + XI_BALL + '<b>' + g + '</b></i>' : '') + (v != null ? '<i class="mx-r t-' + (star ? 'star' : xiTier(v)) + '">' + num(v, 1) + (star ? '★' : '') + '</i>' : '') + '</span>'
-          + '<span class="mx-t"><b>' + esc(lastName(cleanName(b.p.name))) + '</b>'   /* xi-nonum-v1 (jacob 12-09 '등번호 나올 필요는 없을듯'): best-XI pitches show the name only */
+          + '<span class="mx-t"><b>' + (xi6 && pos ? '<i class="mx-pc">' + esc(String(fm642(pos)).split(' ')[0]) + '</i>' : '') + esc(lastName(cleanName(b.p.name))) + '</b>'
+          + (xi6 && (g || a) ? '<span class="mx-ga6">' + (g ? '<span><img src="/xi-ball.webp" alt="골">' + g + '</span>' : '') + (a ? '<span><img class="bt" src="/xi-boot.webp" alt="도움">' + a + '</span>' : '') + '</span>' : '')   // xi-c-v1 (jacob 12-22 시안 C + 진짜 공 · 흰금 축구화): goals · assists under the name, only when not 0   /* xi-nonum-v1 (jacob 12-09 '등번호 나올 필요는 없을듯'): best-XI pitches show the name only */
           + (xi6 ? gaX : cmp ? (ks ? '<small><span>' + esc(ks) + '</span></small>' : '') : '<small><u>' + esc(fm642(pos)) + '</u>' + (ks ? '<span>' + esc(ks) + '</span>' : '') + '</small>')   // pos-badge-v1 (jacob 12-08 '포지션은 사진 왼쪽위로'): compact pitches put the position on the photo, the line under the name is only goals · assists
           + (!cmp ? gaX : '')
           + '</span></div>');
