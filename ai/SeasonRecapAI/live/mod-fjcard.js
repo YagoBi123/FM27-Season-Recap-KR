@@ -947,6 +947,7 @@
     const before=1+rows.filter(r=>r!==me && r.v>=me.v).length;
     const after=1+rows.filter(r=>r.v>me.v).length;
     const jump=before-after;
+    if (!assist) { stakes.rankLive=true; stakes.jump=jump>0?jump:0; }   // sce5: the board is today's and holds this goal
     if (!assist && jump>0) stakes.moved=true;
     const other=rows.find(r=>r!==me);
     if (!other || !other.v || me.v<other.v || me.v-other.v>1) return jump>=3 ? {jump,after} : null;
@@ -1120,7 +1121,8 @@
         sub:league.gap?league.race.right.replace('득점왕 ',''):league.sub});
     } else tiles.push({label:'리그 득점',value:league.place || '—',sub:league.sub || ''});
     history.push({g:today,sh:graph.shots??null,xg:graph.xg??null,r:graph.rate??null});
-    return {name,number:shirtNo(d,sh,name),how,tags,ribbon,record,tiles,matches:history,race:league.race || null};
+    return {name,number:shirtNo(d,sh,name),how,tags,ribbon,record,tiles,matches:history,race:league.race || null,
+      rankLive:!!proof?.rankLive,up:proof?.rankLive?proof.jump|0:0};
   }
 
   // No season baseline yet. A released, unambiguous own-team goal can
@@ -1731,6 +1733,27 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
     '#ovBoard .fjg-chips i{position:relative;flex:1 1 0;border-radius:5px;background:#2d6a8f;color:#fff;font-style:normal;font-size:12.5px;line-height:22px;font-weight:800;text-align:center}'+
     '#ovBoard .fjg-chips i.on{background:var(--gold);color:#111}'+
     '#ovBoard .fjg-chips i[data-g]:after{content:attr(data-g);position:absolute;right:-4px;top:-7px;min-width:14px;height:14px;border-radius:7px;background:#fff;color:#111;font-size:10px;line-height:14px;font-weight:900}'+
+    '#ovBoard .fjg-how{display:flex;align-items:center;gap:5px}'+
+    '#ovBoard .fjg-how>span{min-width:0;overflow:hidden;text-overflow:ellipsis}'+
+    '#ovBoard .fjg-how>span.k{flex:none}'+
+    '#ovBoard .fjg-ic{flex:none;display:grid;place-items:center;width:18px;height:18px;border-radius:5px;background:rgba(255,255,255,.16)}'+
+    '#ovBoard .fjg-ic svg{width:13px;height:13px;fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}'+
+    '#ovBoard .fjg-ic svg .f{fill:#fff;stroke:none}'+
+    '#ovBoard .fjg-av{position:relative;flex:none;width:18px;height:18px;margin-left:3px;border-radius:50%;overflow:hidden;background:#3a4656;box-shadow:0 0 0 1.5px rgba(255,255,255,.55)}'+
+    '#ovBoard .fjg-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}'+
+    '#ovBoard .fjg-av :is(.initials,img[hidden]){display:none!important}'+
+    '#ovBoard .fjg-row>em{flex:none;margin-left:-3px;font-style:normal;font-size:10.5px;font-weight:800;color:#7ee0a1}'+
+    '#ovBoard .fjg-row>em.dn{color:#ff8a8a}'+
+    '#ovBoard .fjg-row.mv{animation:fjg-mv .5s ease-out .45s both}'+
+    '#ovBoard .fjg-tiles b.fjg-cnt{position:relative}'+
+    '#ovBoard .fjg-cnt i{display:block;font-style:normal;animation:fjg-ci .45s ease-out .5s both}'+
+    '#ovBoard .fjg-cnt i:first-child{position:absolute;left:0;right:0;top:0;color:#f4f6f9;animation-name:fjg-co}'+
+    '#ovBoard .fjg-tiles .hl.fl{animation:fjg-fl 1.3s ease-out .5s both}'+
+    '#ovBoard .fjg.s1.big{box-shadow:inset 0 0 0 2px var(--gold);animation:fjg-in .35s ease-out,fjg-big 1.5s ease-out .35s both}'+
+    '#ovBoard .fjg-tl{position:relative;height:8px;margin:14px 9px 16px;border-radius:4px;background:rgba(255,255,255,.12)}'+
+    '#ovBoard .fjg-tl i{position:absolute;top:-6px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:var(--gold);color:#111;font-style:normal;font-size:9.5px;line-height:20px;font-weight:900;text-align:center}'+
+    '#ovBoard .fjg-tl u{position:absolute;top:-3px;width:1px;height:14px;background:rgba(255,255,255,.35)}'+
+    '#ovBoard .fjg-tl small{position:absolute;top:13px;font-size:9.5px;line-height:12px;color:#8f99a8;transform:translateX(-50%)}'+
     '#ovBoard .fjg-today{display:none}'+
     '#ovBoard .fjg-today>div{flex:1 1 0;min-width:0}'+
     '#ovBoard .fjg-today>div+div{padding-left:14px;border-left:1px solid rgba(255,255,255,.08)}'+
@@ -1754,6 +1777,8 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
     'html.ovstage #ovBoard .fjg-r{flex:1 1 0;min-width:0;border-left:1px solid rgba(255,255,255,.08)}'+
     'html.ovstage #ovBoard .fjg-r>.fjg-sec:first-child{border-top:0}'+
     'html.ovstage #ovBoard .fjg-today{display:flex;gap:14px}'+
+    // The wide shape marks today's goals on a 90-minute strip, so the ribbon drops its copy of the minutes.
+    'html.ovstage #ovBoard .fjg:has(.fjg-tl) .fjg-rt{display:none}'+
     // The wide shape draws today's shots and xG itself, so the rating tile drops its copy of them.
     'html.ovstage #ovBoard .fjg-l:has(.fjg-today) .fjg-tiles em.td{display:none}'+
     '#ovBoard .fjg.s2{display:flex;flex-direction:column;align-items:flex-start;gap:6px;animation:fjg-in .35s ease-out}'+
@@ -1769,7 +1794,13 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
     '#ovBoard .fjg-pill.fjg-p3 small{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;margin-right:0}'+
     '#ovBoard .fjg-pill.fjg-p3 b{font-size:14px;font-weight:800}'+
     '@keyframes fjg-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}'+
-    '@media(prefers-reduced-motion:reduce){#ovBoard .fjg{animation:none!important}}';
+    // sce5: every extra motion plays once and ends on the plain card.
+    '@keyframes fjg-mv{from{transform:translateY(21px)}to{transform:none}}'+
+    '@keyframes fjg-co{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-100%)}}'+
+    '@keyframes fjg-ci{from{opacity:0;transform:translateY(100%)}to{opacity:1;transform:none}}'+
+    '@keyframes fjg-fl{from{box-shadow:inset 0 0 0 2px #f6b73c,inset 0 0 22px rgba(246,183,60,.75)}to{box-shadow:inset 0 0 0 1px rgba(246,183,60,.4)}}'+
+    '@keyframes fjg-big{from{box-shadow:inset 0 0 0 3px #f6b73c,inset 0 0 34px rgba(246,183,60,.6)}to{box-shadow:inset 0 0 0 2px #f6b73c}}'+
+    '@media(prefers-reduced-motion:reduce){#ovBoard .fjg,#ovBoard .fjg *{animation:none!important}}';
   function glass(card,look,d={},sh={}) {
     if (!card?.easy || !card.score) return '';
     const e=card.easy, s=card.score, m=fjMatch(d,sh), h=H();
@@ -1809,18 +1840,24 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
       rows=[...pick].sort((x,y)=>x-y).map(i=>board[i]);
     }
     const top=rows.length?Math.max(...rows.map(r=>r.v)):0;
+    // sce5 ①: this goal's move on the board, only when today's board already holds the goal.
+    const up=e.rankLive && e.up>0?e.up|0:0, mine=meAt>=0?board[meAt].v:NaN;
     const rank=rows.length?'<div class="fjg-sec fjg-rank"><h4><span>'+esc(card.rank.league||'리그')+' 득점 순위</span></h4>'+
-      rows.map(r=>'<div class="fjg-row'+(r.me?' me':'')+'"><i>'+esc(String(r.rk).replace(/^=/,''))+'</i><span>'+esc(ln(r.n))+
-        (r.team?'<small>'+esc(r.team)+'</small>':'')+'</span><u><s style="width:'+Math.round(100*r.v/top)+'%"></s></u><b>'+(+r.v)+'</b></div>').join('')+'</div>':'';
+      rows.map(r=>'<div class="fjg-row'+(r.me?' me'+(up?' mv':''):'')+'"><i>'+esc(String(r.rk).replace(/^=/,''))+'</i><span>'+esc(ln(r.n))+
+        (r.team?'<small>'+esc(r.team)+'</small>':'')+'</span>'+(r.me?(up?'<em>▲'+up+'</em>':''):e.rankLive && r.v===mine-1?'<em class="dn">▼1</em>':'')+'<u><s style="width:'+Math.round(100*r.v/top)+'%"></s></u><b>'+(+r.v)+'</b></div>').join('')+'</div>':'';
     // With the board on the card, the third tile is free for today's rating.
     const tiles=e.tiles.slice(0,3).map(t=>({...t}));
     const third=tiles[2], rating=num(last.r,1);
     if (third && rating && (third.label==='오늘' || (rank && /^(리그 득점|득점왕까지|리그 골)$/.test(third.label)))) {
       if (rank && third.label!=='오늘') tiles.gap=third.label==='득점왕까지'?'1위와 '+third.value:third.sub;
-      tiles[2]={label:'오늘 평점',value:rating,today:true,sub:Number.isFinite(last.sh)?'슈팅 '+last.sh+(num(last.xg,2)?' · xG '+num(last.xg,2):''):''};
+      tiles[2]={label:'오늘 평점',value:rating,today:true,sub:Number.isFinite(last.sh) && last.sh>0?'슈팅 '+last.sh+(last.xg>0?' · xG '+num(last.xg,2):''):''};
     }
-    const tileHtml='<div class="fjg-tiles">'+tiles.map((t,i)=>'<div'+(i?'':' class="hl"')+'><b>'+esc(t.value)+'</b><span>'+esc(t.label)+'</span>'+
-      (t.sub?'<em'+(t.today?' class="td"':'')+'>'+esc(t.sub)+'</em>':'')+'</div>').join('')+'</div>';
+    // sce5 ⑨: a tile with nothing to say is left out. ④: the season count rolls from the old number once.
+    const shown=tiles.filter(t=>t && t.value && t.value!=='—');
+    const roll=t=>t.label==='시즌 골' && /^[1-9]\d*$/.test(t.value);
+    const tileHtml=shown.length?'<div class="fjg-tiles"'+(shown.length<3?' style="grid-template-columns:repeat('+shown.length+',minmax(0,1fr))"':'')+'>'+
+      shown.map((t,i)=>'<div'+(i?'':' class="hl'+(roll(t)?' fl':'')+'"')+'>'+(!i && roll(t)?'<b class="fjg-cnt"><i>'+(t.value-1)+'</i><i>'+esc(t.value)+'</i></b>':'<b>'+esc(t.value)+'</b>')+
+      '<span>'+esc(t.label)+'</span>'+(t.sub?'<em'+(t.today?' class="td"':'')+'>'+esc(t.sub)+'</em>':'')+'</div>').join('')+'</div>':'';
     // Recent form: a rating line with the goals under it; two or fewer rated games fall back to chips.
     const games=e.matches, ratedN=games.filter(x=>Number.isFinite(x.r) && x.r>0), goals=games.reduce((v,x)=>v+(x.g>0?x.g:0),0);
     const label=i=>{ const n=games.length-1-i; return n>1?n+'전':n?'직전':'오늘'; };
@@ -1846,7 +1883,14 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
     // Today (wide shape only): one dot per shot (goal / on target / off), and xG against the goals scored.
     const G=card.graphs || {}, shots=r7Count(G.shots), on=r7Count(G.onTarget), xg=Number.isFinite(G.xg)?G.xg:null;
     let todayHtml='';
-    if (shots>0 && shots>=today && today>0 && shots<=12) {
+    // sce5 ⑤: two or more goals today → their minutes on a 90-minute strip, in the place of the shot dots.
+    const mins=(/오늘 ((?:\d+(?:\+\d+)?′\s*)+)$/.exec(e.ribbon||'')||[])[1]?.match(/\d+(?:\+\d+)?/g) || [];
+    if (mins.length>=2 && mins.length===today) {
+      const full=mins.some(t=>parseInt(t,10)>90)?120:90;
+      todayHtml+='<div><h4><span>오늘 '+today+'골</span><b>'+esc(tag)+'</b></h4><div class="fjg-tl"><u style="left:'+Math.round(4500/full)+'%"></u>'+
+        mins.map(t=>'<i style="left:'+Math.round(100*Math.min(parseInt(t,10),full)/full)+'%">'+parseInt(t,10)+'</i>').join('')+
+        '<small style="left:0">0</small><small style="left:'+Math.round(4500/full)+'%">45</small><small style="left:100%">'+full+'</small></div></div>';
+    } else if (shots>0 && shots>=today && today>0 && shots<=12) {
       const onT=on!=null && on>=today && on<=shots?on:null;
       const dots=Array.from({length:shots},(_,i)=>'<i class="'+(i<today?'g':onT!=null && i<onT?'t':'')+'"></i>').join('');
       todayHtml+='<div><h4><span>오늘 슈팅</span></h4><p><b>'+shots+'</b>'+(onT!=null?'<small>유효 '+onT+'</small>':'')+'</p><div class="fjg-dots">'+dots+'</div></div>';
@@ -1857,12 +1901,26 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
         '<u style="left:'+Math.round(100*today/scale)+'%"></u></div><em>'+(Math.abs(diff)<.05?'기대만큼 넣음':'기대보다 '+Math.abs(diff).toFixed(2)+'골 '+(diff>0?'더 넣음':'덜 넣음'))+'</em></div>';
     }
     if (todayHtml) todayHtml='<div class="fjg-sec fjg-today">'+todayHtml+'</div>';
+    // sce5 ③: the kind of goal as a small drawing and the assister's face, in the same one line.
+    const ICON={pk:'<path d="M2 11V3h10v8"/><circle class="f" cx="7" cy="9.6" r="1.4"/>',fk:'<path d="M2 10c2-8 8-8 10-3"/><path d="M5 12V9M7.5 12V9M10 12V9"/>',
+      head:'<circle cx="5.2" cy="9" r="3.3"/><circle class="f" cx="10.6" cy="3.6" r="2"/>',far:'<path d="M2 12L11.5 2.5M11.5 2.5H7M11.5 2.5V7"/>',
+      foot:'<path d="M4 2v6.5l4.5 1.6 3 .6V12H2V2z"/>'};
+    const parts=how.split(' · '), helpAt=parts.findIndex(t=>/^도움 /.test(t)), kindText=parts.filter((t,i)=>i!==helpAt).join(' · ');
+    const icon=/PK/.test(kindText)?'pk':/프리킥/.test(kindText)?'fk':/헤더/.test(kindText)?'head':/중거리/.test(kindText)?'far':/발/.test(kindText)?'foot':'';
+    const helper=helpAt>=0 && card.ast?.name?fjOne(d.squad,'name',cn(card.ast.name)):null;
+    const helpImg=helpAt>=0 && card.ast?.name?h.faceHtml?.(helper?.id??null,card.ast.name,'fjg-img'):'';
+    const howHtml=how?'<div class="fjg-how">'+(icon?'<i class="fjg-ic"><svg viewBox="0 0 14 14">'+ICON[icon]+'</svg></i>':'')+
+      (kindText?'<span class="k">'+esc(kindText)+'</span>':'')+(helpAt>=0?(/<img\b/i.test(helpImg)?'<i class="fjg-av">'+helpImg+'</i>':'')+'<span>'+esc(parts[helpAt])+'</span>':'')+'</div>':'';
+    const ribAt=(e.ribbon||'').indexOf(' · 오늘 ');
+    const ribHtml=!e.ribbon?'':ribAt<0?esc(e.ribbon):esc(e.ribbon.slice(0,ribAt))+'<span class="fjg-rt">'+esc(e.ribbon.slice(ribAt))+'</span>';
+    // sce5 ⑩: a big moment lights the frame once.
+    const big=today>=3 || /극장골|역전골|해트트릭|포트트릭|구단 통산 (50|100)골|^시즌 (10|15|20|30)호 골|이정표/.test(e.record||'');
     if (tiles.gap && rank) rows.gap=tiles.gap;
     const rankHtml=rows.gap?rank.replace('</span></h4>','</span><b>'+esc(rows.gap)+'</b></h4>'):rank;
-    return '<div class="fjg s1'+flat+'" style="--club:'+fill+'">'+(e.ribbon?'<div class="fjg-rib">'+esc(e.ribbon)+'</div>':'')+
+    return '<div class="fjg s1'+(big?' big':'')+flat+'" style="--club:'+fill+'">'+(e.ribbon?'<div class="fjg-rib">'+ribHtml+'</div>':'')+
       '<div class="fjg-top"'+(e.number?' data-n="'+esc(e.number)+'"':'')+'>'+photo+'<div class="fjg-id"><div class="fjg-k">'+[when,esc(tag)].filter(Boolean).join(' · ')+'</div>'+
       '<div class="fjg-n">'+(e.number?'<small>#'+esc(e.number)+'</small>':'')+esc(fjHelper(e.name))+'</div>'+
-      (how?'<div class="fjg-how">'+esc(how)+'</div>':'')+'</div>'+
+      howHtml+'</div>'+
       '<div class="fjg-sc"><b>'+esc(s.hs)+'–'+esc(s.as)+'</b><span>'+esc(s.home)+' v '+esc(s.away)+'</span></div></div>'+
       '<div class="fjg-rec"><span>★ '+esc(e.record)+'</span>'+(comp?'<small>'+esc(comp)+'</small>':'')+'</div>'+
       '<div class="fjg-body"><div class="fjg-l">'+tileHtml+todayHtml+'</div>'+(rankHtml || form?'<div class="fjg-r">'+rankHtml+form+'</div>':'')+'</div></div>';
