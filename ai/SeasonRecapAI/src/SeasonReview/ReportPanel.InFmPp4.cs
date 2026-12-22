@@ -1308,14 +1308,10 @@ namespace SeasonReview
                 float width = BandEm(value);
                 if (floor * width > room)
                 {
+                    // name-cut-v1: a one-word surname (Kristiansen) turned into "KR" here, which reads as a code.
+                    // Keep the surname at the smallest size; the label's own ellipsis cuts what is left over.
                     value = PpResolvedShortName(value);
                     width = BandEm(value);
-                    if (floor * width > room)
-                    {
-                        value = P4Initials(tile.NameCache.StartsWith("#", StringComparison.Ordinal) ?
-                            value : tile.NameCache);
-                        width = BandEm(value);
-                    }
                 }
                 size = Mathf.Clamp(room / width, floor, size);
             }
