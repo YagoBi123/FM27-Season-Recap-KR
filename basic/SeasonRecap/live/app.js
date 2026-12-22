@@ -10161,8 +10161,11 @@
     const ended=(m,g)=>m && !m.replay && (m.done || /^FullTime$/i.test(m.period)) &&
       day(m.date || d.gameDate)===day(g.date) &&
       (sameTeam(m.home,d.club) && sameTeam(m.away,g.opp) || sameTeam(m.away,d.club) && sameTeam(m.home,g.opp));
+    // nx-final-v1 (PC 4a117ba2: FT pop-up '다음 경기' = West Ham right after playing West Ham): between FM's continue (live data
+    //   gone) and FM filing the result, only the kept final (state.mcFinal) knows the match is over.
+    const fin = typeof state !== 'undefined' && state.mcFinal && state.mcFinal.m;
     const gone=g=>g?.date && (played.has(key(g)) || ended(lm,g) ||
-      (!lm?.live && ended(d.lastMatch,g)));
+      (!lm?.live && (ended(d.lastMatch,g) || ended(fin,g))));
     if (!gone(next[0])) return;
     d.nextRaw = next.slice(); // ftWatch still needs today's fixture.
     do next.shift(); while (gone(next[0]));
