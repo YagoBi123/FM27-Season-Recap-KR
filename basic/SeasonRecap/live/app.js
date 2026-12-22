@@ -5551,7 +5551,7 @@
   var OVK = null, OVW = null;
   var OVPC = { x: 0, y: 0 };
   function ovFitMsg(text) {
-    var s0 = String(text || ''), mm = /^ov:show:(\d+)x(\d+)$/.exec(s0), ma = /^ov:(above|noteheight):(\d+)$/.exec(s0), mp = /^ov:pos:(-?\d+):(-?\d+)$/.exec(s0); if (!(mm || ma || mp) || !/[?&]overlay=1/.test(location.search) || /[?&]ck=1/.test(location.search) /* ov-ck-v1: the 👁 window keeps its exact size and never teaches the shared factor */) return text;
+    var s0 = String(text || ''), mm = /^ov:show:(\d+)x(\d+)$/.exec(s0), ma = /^ov:(above|noteheight):(\d+)$/.exec(s0), mp = /^ov:pos:(-?\d+):(-?\d+)$/.exec(s0); if (!(mm || ma || mp) || !/[?&]overlay=1/.test(location.search) || /[?&](ck|st)=1/.test(location.search) /* ov-ck-v1: the 👁 window keeps its exact size and never teaches the shared factor */) return text;
     if (!OVK) { try { OVK = JSON.parse(localStorage.getItem('yagobi.ovk') || 'null'); } catch (e) { OVK = null; } if (!OVK || !(OVK.x > 0.4 && OVK.x < 3.1 && OVK.y > 0.4 && OVK.y < 3.1)) OVK = { x: 1, y: 1 }; }
     // mv-scale-v1 (PC check of v5.25.12: the chat landed ~30 px below its sample): the header height and the drag steps are in
     // the page's pixels too, so they get the same factor as the size (the drag keeps the fractions, so the box stays under the mouse)
@@ -22500,9 +22500,13 @@
     var pl = 'overlay:place:' + ovPlaceMsg(c); if (pl !== ovPlaceSent) { ovPlaceSent = pl; hostMessage(pl); } // for Ctrl+Shift+Y
     var ckw = ovckIs('ck') && m && m.live && !m.done ? 'ovck:on:' + ovckPlace() : 'ovck:off';
     if (ckw !== state.ckHost || (ckw !== 'ovck:off' && Date.now() - (state.ckHostAt || 0) > 15000)) { state.ckHost = ckw; state.ckHostAt = Date.now(); hostMessage(ckw); }
+    // ov-stage-v1: the stage window is wanted while the web 정보판 is on (mod-infm.js keeps yagobi.boardchat.v1 only then) and its place is not the chat window
+    var stw = 'ovst:off'; try { if (m && m.live && !m.done && localStorage.getItem('yagobi.boardchat.v1') && localStorage.getItem('yagobi.stage.where') !== 'chat') stw = 'ovst:on'; } catch (e) { }
+    if (stw !== state.stHost || (stw !== 'ovst:off' && Date.now() - (state.stHostAt || 0) > 15000)) { state.stHost = stw; state.stHostAt = Date.now(); hostMessage(stw); }
   }
   var OVCK_W = ['on'];
-  var isCK = isOverlay && /[?&]ck=1/.test(location.search);
+  var isST = isOverlay && /[?&]st=1/.test(location.search);   // ov-stage-v1: the stage window (정보판 · 비서 · 득점 카드, each in its own spot)
+  var isCK = isOverlay && /[?&](ck|st)=1/.test(location.search);   // the small fixed windows: none of the chat window's own setup
   function ovckIs(k) { return k === 'on' ? ovCfg().on : k === 'ck' && (loadJson('yagobi.overlay', {}) || {}).ck !== false; }
   function ovckCount() { return OVCK_W.filter(ovckIs).length; }
   function ovckDone() { try { overlayHostTick(state.data); } catch (e) { } try { var n = ovckCount() + '/' + OVCK_W.length; [].forEach.call(document.querySelectorAll('[data-ovck] .v6ovn'), function (e) { e.textContent = n; }); } catch (e) { } }
@@ -23645,6 +23649,7 @@
   function overlayTick(d) {
     try { ovSetSync(); } catch (e) { }   // ov-sets-v1
     try { ovLookSync(); } catch (e) { }   // ov-look-v1
+    if (isST) { var SG = YG.mods && YG.mods.ovstage; if (SG) { if (ovSent === 'ov:hide') { ovSent = ''; SG.reset(); }   /* the 8 s no-answer guard hid the window: name the boxes again */ SG.tick(d, hostMessage); } else loadMod('ovstage', function () { try { overlayTick(state.data); } catch (e) { } }); return; }   // ov-stage-v1
     if (isCK) return ckTick(d);   // ov-ck-v1
     try { var akd = 'chat'; if (YG.art) YG.art.ov(akd); else if (!state.artAsk && localStorage.getItem('yagobi.art') !== 'off') { state.artAsk = 1; YG.artWant = function () { YG.art.ov(akd); }; loadMod('art'); } } catch (e) { }   // mg-art-v1: 팬 채팅 뒤 관중석 · 중계 노트 뒤 경기장
     try { ovPartSync(); } catch (e) { }   // ov-parts-v1
@@ -23733,7 +23738,7 @@
     window.__ovMoved = function (fx, fy, moved) {
       state.ovMove = false; ovPreview = null; ovBoxApply(); window.__ovCorner(false);
       if (moved !== 0 && fx >= 0 && fx <= 1 && fy >= 0 && fy <= 1) {
-        if (isCK) saveJson('yagobi.ovckp', { fx: +fx, fy: +fy });
+        if (isCK && !isST) saveJson('yagobi.ovckp', { fx: +fx, fy: +fy });
         else { ovMine('chat', fx, fy); ovSet('fx', +fx); ovSet('fy', +fy); ovSet('place', 'free'); }
       }
       try { overlayTick(state.data); } catch (e) { }
@@ -23741,7 +23746,7 @@
     var ovDrag = null, ovEnd = function () { ovDrag = null; if (window.__ovAll) hostMessage('ov:alldone'); hostMessage('ov:movedone'); };   // layout-v1: 모두 완료
     // ov-rsz-v1 (jacob 12-12 "모서리쪽 누르면서 움직이면 크기조정" · "그런건 모든 오버레이 다 적용"): every window over FM grows or shrinks
     // as a whole by dragging its bottom-right corner (Yagobi.exe zooms the window); the size is kept per window and sent back on start
-    var ovzKind = isCK ? 'ck' : 'chat', ovzDef = 1;
+    var ovzKind = isST ? 'st' : isCK ? 'ck' : 'chat', ovzDef = 1;
     window.__ovZ = +((loadJson('yagobi.ovzoom', {}) || {})[ovzKind]) || ovzDef;   /* Fable 614 G3: the card drops its chart strip below zoom 0.8 (labels under ~9 px) */
     var ovzSend = function () { var z = +((loadJson('yagobi.ovzoom', {}) || {})[ovzKind]) || ovzDef; if (z < 0.6 || z > 2) z = ovzDef; window.__ovZ = z; hostMessage('ov:zoom:' + Math.round(z * 100)); };
     window.__ovCorner = function (on) { var h = document.documentElement; h.classList.remove('ov-rsz', 'ov-rsz-r', 'ov-rsz-b', 'ov-rsz-d1', 'ov-rsz-d2'); if (on) h.classList.add(on === 'r' ? 'ov-rsz-r' : on === 'b' ? 'ov-rsz-b' : on === 'd1' ? 'ov-rsz-d1' : on === 'd2' ? 'ov-rsz-d2' : 'ov-rsz'); ovEditMeter(on); };   // ov-edge4-v2: d1 = top-left (↖↘), d2 = top-right / bottom-left (↗↙)

@@ -1,0 +1,28 @@
+// ov-stage-v1: the stage window (web 정보판 · 비서 · 득점 카드, each in its own spot) — source contracts on both editions.
+// usage: node dev/checks/cases/ov_stage_test.js [repo root]
+const fs=require('fs'),path=require('path'),assert=require('assert');
+const root=path.resolve(process.argv[2]||'.');
+for (const tree of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
+  const rd=f=>fs.readFileSync(path.join(root,tree,f),'utf8');
+  const ov=rd('src/Yagobi/Overlay.cs'), pg=rd('src/Yagobi/Program.cs'), ms=rd('src/Yagobi/MemSaver.cs');
+  const app=rd('live/app.js'), st=rd('live/mod-ovstage.js'), cb=rd('live/mod-chatboard.js'), ck=rd('live/mod-ovck.js');
+  // host: one window, FM's whole picture, nothing shown without a named box, never dragged or resized as a window
+  assert.match(ov,/_stWin = url != null && url\.IndexOf\("st=1"/);
+  assert.match(ov,/var next = _stWin \? area :/);
+  assert.match(ov,/if \(_stWin\) \{ var none = Region; Region = new Region\(Rectangle\.Empty\)/);
+  assert.match(ov,/bool take = _stWin \? hot : want \|\| grip \|\| hot;/);
+  assert.match(ov,/!_ckWin \/\* ov-ck-v1: fixed size \(no corner\/edge\) \*\/ && !_stWin/);
+  assert.match(pg,/message == "ovst:on"\) SetStage\(true\)/); assert.match(pg,/message == "ovst:off"\) SetStage\(false\)/);
+  assert.equal((pg.match(/OvNew\(_home \+ "\?overlay=1&st=1"\)/g)||[]).length,1);
+  assert.match(ms,/OvOpen\(_stage\)/);
+  // page: asked for only with the web board on and not placed in the chat window; the stage page never runs the chat window's tick
+  assert.match(app,/localStorage\.getItem\('yagobi\.boardchat\.v1'\) && localStorage\.getItem\('yagobi\.stage\.where'\) !== 'chat'\) stw = 'ovst:on'/);
+  assert.match(app,/if \(isST\) \{ var SG = YG\.mods && YG\.mods\.ovstage;/);
+  assert.ok(app.indexOf('if (isST) {')<app.indexOf('if (isCK) return ckTick(d);'));
+  // pieces + messages
+  for (const id of ['stBoard','ovCapS','ovScorer']) assert.ok(st.includes('id="'+id+'"'),id);
+  for (const m of ["'ov:shape:'","'ov:hot:'","'ov:hide'","'ov:show:800x600'"]) assert.ok(st.includes(m),m);
+  assert.match(cb,/if \(!ST && live && stageUp\(now\)\) \{ clear\(\);/);
+  assert.match(ck,/data-ovkstage/); assert.match(ck,/data-ovkstcap/); assert.match(ck,/data-ovkstreset/);
+}
+console.log('PASS ov_stage · one window · empty without boxes · ask rule · pieces · settings rows');

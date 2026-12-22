@@ -6,6 +6,13 @@
   if (!Y || !Y.mods || Y.mods.chatboard) return;
   const KEY = 'yagobi.boardchat.v1', CAP = 'yagobi.capchat.v1', LOOK = 'yagobi.boardchat.look', FJ = 'yagobi.fjchat.v1';
   const TURN = 8000, STALE = 6500;
+  // ov-stage-v1 (jacob 12-22 "다 따로보고싶은데" · "정보판은 화면 상단"): the same cards can be drawn by the stage window
+  // (?overlay=1&st=1, mod-ovstage.js), each piece in its own spot. While that window is alive and the board's place is
+  // not 'chat', this (chat) window draws nothing of it. An old Yagobi.exe never opens the stage, so the chat keeps drawing.
+  const ST = typeof location !== 'undefined' && /[?&]st=1/.test(location.search || ''), WHERE = 'yagobi.stage.where', ALIVE = 'yagobi.stage.at', CAPW = 'yagobi.stage.cap';
+  function get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function stageUp(now) { const t = +get(ALIVE); return get(WHERE) !== 'chat' && t > now - 6000 && t <= now + 2000; }
+  function put(el, html, cls) { if (!el) return; if (el.className !== cls) el.className = cls; if (el.__h !== html) { el.__h = html; el.innerHTML = html; } }
   let host, mid, box, raw, deck, capRaw, cap, at = 0, index = 0, key = '', leadDone = '', shown = '', timer = 0, extra = '', fjRaw, fj;
 
   const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -72,6 +79,8 @@
       '#ovBoard.w2 .cc .t{font-weight:500}',
       '#ovBoard.w2 .cc>.co-av{width:34px!important;height:34px!important}'
     ].join('');
+    // The stage's 득점 카드 box wears the same look under its own id.
+    if (ST) node.textContent += node.textContent.replace(/#ovBoard/g, '#ovScorer');
     document.head.appendChild(node);
   }
 
@@ -119,6 +128,14 @@
       '<div><div class="k">' + (c.urgent ? '긴급' : '비서') + (c.minute ? ' · ' + esc(c.minute) : '') + '</div><div class="t">' + esc(c.text) + '</div></div></div>';
   }
 
+  // ov-stage-v1: the 비서 line as its own piece (mod-ovstage.js gives it one of four looks): photo + name + minute, then the line.
+  function capAlone(c, card) {
+    const av = Y.coachAv && Y.coachAv('');
+    return '<div class="cs' + (c.urgent ? ' urgent' : '') + '" style="--c1:' + hex(card && card.c1, '#f6b73c') + '"><div class="np">' +
+      (av && av.includes('co-ph') ? av : '<span class="co-av">비</span>') + '<b>' + (c.urgent ? '긴급' : '비서') +
+      (c.minute ? '<small>' + esc(c.minute) + '</small>' : '') + '</b></div><div class="t">' + esc(c.text) + '</div></div>';
+  }
+
   function pick(d, now) {
     const cards = d.cards || [];
     if (d.note && d.note.main) return d.note;
@@ -137,13 +154,14 @@
 
   function clear() {
     clearTimeout(timer); timer = 0;
+    if (ST) { put(document.getElementById('ovCapS'), '', 'stp'); put(document.getElementById('ovScorer'), '', 'stp'); if (Y.mods.ovstage) setTimeout(Y.mods.ovstage.fit, 0); }
     if (box) { box.remove(); box = null; }
     shown = '';
   }
 
   function refresh() {
     clearTimeout(timer); timer = 0;
-    if (!host || !mid || document.hidden || !host.firstElementChild) return clear();
+    if (!host || !mid || document.hidden || (!ST && !host.firstElementChild)) return clear();
     const now = Date.now();
     const b = read(KEY); if (b[0] !== raw) { raw = b[0]; deck = b[1]; }
     const c = read(CAP); if (c[0] !== capRaw) { capRaw = c[0]; cap = c[1]; }
@@ -151,12 +169,31 @@
     const say = live && cap && cap.mid === mid && typeof cap.text === 'string' && cap.text.trim() &&
       Number.isFinite(cap.until) && cap.until > now && cap.until <= now + 2300 ? cap : null;
     Y.mods.chatboard.ownsCap = !!live;
+    if (!ST && live && stageUp(now)) { clear(); timer = setTimeout(refresh, 1000); return; }   // the stage window shows it all
+    if (ST && get(WHERE) === 'chat') return clear();
     const card = live && pick(live, now);
     // sce3-glass-v1: the goal-scorer card (S1/S2) arrives as its own lease with an end time (mod-infm.js relayScorerChat).
     const g = read(FJ); if (g[0] !== fjRaw) { fjRaw = g[0]; fj = g[1]; }
     const goal = fj && fj.mid === mid && typeof fj.html === 'string' && Number.isFinite(fj.until) && fj.until > now &&
       fj.until <= now + 12000 && fj.at <= now + 2000 ? fj.html : '';
     const guest = goal || extra;
+    if (ST) {
+      // Each piece in its own box: the board at the top, the 비서 line alone (or under the board), the scorer card under FM's scoreboard.
+      const joined = get(CAPW) === 'board', lk = look();
+      put(document.getElementById('ovCapS'), say && !joined ? capAlone(say, card) : '', 'stp l' + (Y.mods.ovstage ? Y.mods.ovstage.capLook() : 'c'));
+      put(document.getElementById('ovScorer'), guest ? '<div class="cx">' + guest.replace(/#ovBoard/g, '#ovScorer') + '</div>' : '', 'stp ' + lk);
+      const top = (card ? cardHtml(card, live) : '') + (say && joined ? capHtml(say) : '');
+      if (!top) { if (box) { box.remove(); box = null; shown = ''; } }
+      else {
+        if (!box || box.parentNode !== host.parentNode) { if (box) box.remove(); box = document.createElement('div'); box.id = 'ovBoard'; shown = ''; host.parentNode.insertBefore(box, host); }
+        const tc = lk + (card ? ' brd' : '') + (say && joined ? ' cap' : '');
+        if (box.className !== tc) box.className = tc;
+        if (top !== shown) box.innerHTML = shown = top;
+      }
+      if (Y.mods.ovstage) Y.mods.ovstage.fit();
+      timer = setTimeout(refresh, 1000);
+      return;
+    }
     if (!card && !say && !guest) return clear();
     // .cx = a short guest card from another module (see extra below), under the board and the caption.
     const html = (card ? cardHtml(card, live) : '') + (say ? capHtml(say) : '') + (guest ? '<div class="cx">' + guest + '</div>' : '');
@@ -173,7 +210,7 @@
 
   style();
   window.addEventListener('storage', function (event) {
-    if (event.key && event.key !== KEY && event.key !== CAP && event.key !== LOOK && event.key !== FJ && event.key !== 'yagobi.coach.photo') return;
+    if (event.key && event.key !== KEY && event.key !== CAP && event.key !== LOOK && event.key !== FJ && event.key !== WHERE && event.key !== CAPW && event.key !== ALIVE && event.key !== 'yagobi.coach.photo') return;
     if (event.key === 'yagobi.coach.photo') shown = '';
     refresh();
   });

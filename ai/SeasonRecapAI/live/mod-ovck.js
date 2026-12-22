@@ -357,6 +357,7 @@
         '" title="' + l[1] + '"' + (!canFm() ? ' disabled' : '') + '><b>' + l[0].toUpperCase() + '</b><span>' + l[2] + '</span></button>';
     }).join('') + '</div>';
   }
+  function stageGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function boardLook() { try { return localStorage.getItem('yagobi.boardchat.look') === 'w2' ? 'w2' : 'w1'; } catch (e) { return 'w1'; } }
   function fmDetail(v, k) {
     var pc = piece(v.cfg, k), opts = FM[k][1], place = (k === 'scorer' ? pc.place7 : pc.place) || opts[0];
@@ -371,10 +372,16 @@
     if (k === 'board') {
       // board-web-v1 (jacob 12-22): the 정보판 can be drawn by the chat window instead, in one of two web looks.
       var web = pc.web === true, wl = boardLook();
-      options = '<div class="ovk-o"><span>정보판 자리</span><div>' + [[false, 'FM 안'], [true, '채팅 창 (웹)']].map(function (row) {
-        return '<button type="button" data-ovkboard="web" data-v="' + +row[0] + '" class="' + (web === row[0] ? 'on' : '') +
-          '" aria-pressed="' + (web === row[0]) + '">' + row[1] + '</button>';
-      }).join('') + '</div></div>' + (web ? '<div class="ovk-o"><span>웹 모양</span><div>' + [['w1', '방송 유리판'], ['w2', '유리 알약']].map(function (row) {
+      // ov-stage-v1 (jacob 12-22 "정보판은 화면 상단" · "다 따로"): the web board sits at the top of FM's picture in its own window, or in the chat window
+      var sw = stageGet('yagobi.stage.where') === 'chat' ? 'chat' : 'top', sc = stageGet('yagobi.stage.cap') === 'board' ? 'board' : 'solo';
+      var cur = !web ? 'fm' : sw;
+      options = '<div class="ovk-o"><span>정보판 자리</span><div>' + [['fm', 'FM 안'], ['top', '화면 위 (웹)'], ['chat', '채팅 창 (웹)']].map(function (row) {
+        return '<button type="button" data-ovkstage="' + row[0] + '" class="' + (cur === row[0] ? 'on' : '') +
+          '" aria-pressed="' + (cur === row[0]) + '">' + row[1] + '</button>';
+      }).join('') + '</div></div>' + (web && sw === 'top' ? '<div class="ovk-o"><span>비서 (웹)</span><div>' + [['solo', '따로'], ['board', '정보판 아래']].map(function (row) {
+        return '<button type="button" data-ovkstcap="' + row[0] + '" class="' + (sc === row[0] ? 'on' : '') +
+          '" aria-pressed="' + (sc === row[0]) + '">' + row[1] + '</button>';
+      }).join('') + '</div></div><div class="ovk-o"><span>웹 조각 자리</span><div><button type="button" data-ovkstreset="1">처음 자리로</button></div></div>' : '') + (web ? '<div class="ovk-o"><span>웹 모양</span><div>' + [['w1', '방송 유리판'], ['w2', '유리 알약']].map(function (row) {
         return '<button type="button" data-ovkblook="' + row[0] + '" class="' + (wl === row[0] ? 'on' : '') +
           '" aria-pressed="' + (wl === row[0]) + '">' + row[1] + '</button>';
       }).join('') + '</div></div>' : '') + options;
@@ -447,6 +454,16 @@
     else if ((el = t.closest('[data-ovkboard]'))) {
       var name = el.getAttribute('data-ovkboard');
       if (canFm() && /^(gstrip|gsq|web)$/.test(name)) { var board = {}; board[name] = el.getAttribute('data-v') === '1'; schedule({ board: board }); }
+    } else if ((el = t.closest('[data-ovkstage]'))) {
+      var sp = el.getAttribute('data-ovkstage');
+      if (canFm()) {
+        try { if (sp === 'chat') localStorage.setItem('yagobi.stage.where', 'chat'); else if (sp === 'top') localStorage.removeItem('yagobi.stage.where'); } catch (e) { }
+        schedule({ board: { web: sp !== 'fm' } });
+      }
+    } else if ((el = t.closest('[data-ovkstcap]'))) {
+      try { if (el.getAttribute('data-ovkstcap') === 'board') localStorage.setItem('yagobi.stage.cap', 'board'); else localStorage.removeItem('yagobi.stage.cap'); } catch (e) { }
+    } else if ((el = t.closest('[data-ovkstreset]'))) {
+      try { localStorage.removeItem('yagobi.stage.pos'); } catch (e) { }
     } else if ((el = t.closest('[data-ovkscorer]'))) {
       if (canFm()) schedule({ scorer: { web: el.getAttribute('data-v') === '1' } });
     } else if ((el = t.closest('[data-ovkblook]'))) {

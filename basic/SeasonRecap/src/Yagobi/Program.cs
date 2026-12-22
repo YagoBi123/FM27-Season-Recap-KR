@@ -1419,6 +1419,7 @@ namespace Yagobi
             {
                 try { if (_overlay != null) { _overlay.Close(); _overlay = null; } } catch (Exception) { }
                 try { if (_ck != null) { _ck.Close(); _ck = null; } } catch (Exception) { }   // ov-ck-v1
+                try { if (_stage != null) { _stage.Close(); _stage = null; } } catch (Exception) { }   // ov-stage-v1
                 try { if (_tray != null) { _tray.Visible = false; _tray.Dispose(); } } catch (Exception) { }
                 // auto-update-v1: Yagobi really closing (끝내기 / FM 꺼짐 → 끄기) with FM27 closed is the quietest moment to update.
                 try
@@ -1640,6 +1641,8 @@ namespace Yagobi
                 else if (message == "overlay:off") SetOverlay(false, null);
                 else if (message != null && message.StartsWith("ovck:on", StringComparison.Ordinal)) SetCk(true, message.Length > 8 ? message.Substring(8) : "free:0.2050:0.0120");   // ov-ck-v1
                 else if (message == "ovck:off") SetCk(false, null);
+                else if (message == "ovst:on") SetStage(true);   // ov-stage-v1
+                else if (message == "ovst:off") SetStage(false);
                 else if (message == "overlay:moveall") MoveAllAsk();   // layout-v1
                 else if (message != null && message.StartsWith("overlay:place:", StringComparison.Ordinal)) _overlayPlace = message.Substring(14);
                 else if (message != null && message.StartsWith("overlay:move", StringComparison.Ordinal)) MoveOverlay(message.Length > 13 ? message.Substring(13) : "tr");
@@ -1776,7 +1779,7 @@ namespace Yagobi
             timer.Tick += async (s, e) =>
             {
                 if (IsDisposed || Disposing || _allMoving || _overlayForMove) return;
-                if (_overlay?.Cold != true && _ck?.Cold != true) return;
+                if (_overlay?.Cold != true && _ck?.Cold != true && _stage?.Cold != true) return;
                 timer.Stop();
                 try
                 {
@@ -1786,6 +1789,7 @@ namespace Yagobi
                     if (IsDisposed || Disposing || _allMoving || _overlayForMove || AnyMoving()) return;
                     if (_overlay?.Cold == true) SetOverlay(false, null);
                     if (_ck?.Cold == true) SetCk(false, null);
+                    if (_stage?.Cold == true) SetStage(false);
                 }
                 catch (Exception ex) { if (StallLab.Has("ovmem")) YLog.Write("[ovmem] " + ex.Message); }
                 finally { if (!IsDisposed && !Disposing) timer.Start(); }
@@ -1893,6 +1897,34 @@ namespace Yagobi
             }
             catch (Exception e) { YLog.Write("오버레이 켜고 끄기 버튼 실패: " + e.Message); }
             finally { _ckStarting = false; if (form != _ck) DiscardStart(form); }
+        }
+
+        // ov-stage-v1 (jacob 12-22 13:35 KST "다 따로보고싶은데" · "정보판은 화면 상단"): one more web window over FM's whole picture for the web
+        // 정보판 · 비서 · 득점 카드, each in its own spot (Overlay.cs _stWin). The page asks for it (ovst:on, repeated every 15 s) only while
+        // the web 정보판 is on and placed outside the chat window; ovst:off closes it, so no match and no web board = no extra window.
+        private OverlayForm _stage; private bool _stageWanted, _stageStarting;
+        private async void SetStage(bool on) { try { await StageAsync(on); } catch (Exception) { } }
+        private async System.Threading.Tasks.Task StageAsync(bool on)
+        {
+            _stageWanted = on;
+            if (on) _stage?.KeepWarm();
+            if (_stageStarting) return;
+            OverlayForm form = null;
+            try
+            {
+                if (!on) { if (_stage != null) { var old = _stage; _stage = null; old.Close(); old.Dispose(); YLog.Write("웹 정보판 창 끔"); } return; }
+                if (_stage != null && _stage.IsDisposed) _stage = null;
+                if (_stage != null || _environment == null) return;
+                _stageStarting = true;
+                form = OvNew(_home + "?overlay=1&st=1");
+                form.Show();
+                await form.StartAsync(_environment);
+                if (!_stageWanted || IsDisposed || Disposing) return;
+                _stage = form;
+                YLog.Write("웹 정보판 창 켬");
+            }
+            catch (Exception e) { YLog.Write("웹 정보판 창 실패: " + e.Message); }
+            finally { _stageStarting = false; if (form != _stage) DiscardStart(form); }
         }
 
         private OverlayForm _overlay;
