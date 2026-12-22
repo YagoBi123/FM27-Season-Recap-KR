@@ -17,6 +17,9 @@ namespace SeasonReview
             internal readonly DeskLabel[] Letter = new DeskLabel[2], Club = new DeskLabel[2], Mini = new DeskLabel[2];
             internal readonly Texture2D[] CrestShown = new Texture2D[2], FadeShown = new Texture2D[2];
             internal bool Glass;
+            internal VisualElement Wash;
+            internal Texture2D WashShown;
+            internal bool WashOn;
             internal readonly Color[] Tile = new Color[2];
             internal DeskLabel Chip, N1, NDash, N2;
             internal bool CastOn;
@@ -51,6 +54,14 @@ namespace SeasonReview
             s.Body.style.overflow = _hidden;
             s.Body.style.borderTopWidth = 3 * u;
             Round(s.Body, 9 * u);
+            // cast-glass-v2: the club colour washes in from the left behind every ordinary card too.
+            s.Wash = DeskBox(s.Body);
+            s.Wash.style.position = new StyleEnum<Position>(Position.Absolute);
+            s.Wash.style.left = 0f;
+            s.Wash.style.top = 0f;
+            s.Wash.style.bottom = 0f;
+            s.Wash.style.width = new StyleLength(Length.Percent(46));
+            DeskShow(s.Wash, false);
             s.Tag = DeskBox(s.Body, 55 * u);
             s.Tag.style.justifyContent = Justify.Center;
             var timing = DeskBox(s.Tag, 20 * u, true);
@@ -262,6 +273,7 @@ namespace SeasonReview
                 DeskShow(s.Tag, !cast);
                 DeskShow(s.Copy, !cast);
                 if (cast) DeskShow(s.Side, false);
+                if (cast && s.WashOn) DeskShow(s.Wash, s.WashOn = false);
             }
             if (cast)
             {
@@ -271,17 +283,35 @@ namespace SeasonReview
 
             // board-a-v1 (jacob 12-22 picked A 중계 띠): no big colour block. The team colour is a
             // 3px top line; the left cell holds the minute and the card name once.
+            // cast-glass-v2 (jacob 12-22 '상단 정보는 하나하나 다 다듬어'): on dark looks the ordinary
+            // cards join the glass set: club wash from the left instead of the top line and the
+            // divider, and the card name as the same gold chip the 기대 득점 card has.
+            var wash = look.Light ? null : CastFade(0, CastBand(us), false);
+            bool glass = wash != null;
+            if (!ReferenceEquals(s.WashShown, wash))
+            {
+                s.WashShown = wash;
+                SetPicture(s.Wash, wash);
+            }
+            if (s.WashOn != glass) DeskShow(s.Wash, s.WashOn = glass);
+            Color soft = glass ? Color.Lerp(look.Text, look.Dim, .35f) : look.Dim;
             s.Body.style.backgroundColor = look.Bg;
-            s.Body.style.borderTopColor = EnsureContrast(us, look.Bg, 1.6f, look.Light);
-            s.Tag.style.backgroundColor = look.Bg;
-            s.Tag.style.borderRightWidth = u;
+            s.Body.style.borderTopColor = glass ? look.Bg : EnsureContrast(us, look.Bg, 1.6f, look.Light);
+            s.Tag.style.backgroundColor = glass ? Color.clear : look.Bg;
+            s.Tag.style.borderRightWidth = glass ? 0 : u;
             s.Tag.style.borderRightColor = look.Divider;
             float tag = units < 280 ? 58 : narrow ? 64 : 72;
             s.Tag.style.width = tag * u;
             foreach (var mark in s.Mark) DeskShow(mark, false);
             s.Time.Tint(look.Text);
             s.Time.Box.style.fontSize = (narrow ? 16 : 19) * u;
-            s.Heading.Tint(EnsureContrast(look.Accent, look.Bg, 4.5f, look.Light));
+            Color chipInk = EnsureContrast(look.Accent, look.Bg, 4.5f, look.Light);
+            s.Heading.Tint(glass ? P4Contrast(chipInk) : chipInk);
+            s.Heading.Box.style.backgroundColor = glass ? chipInk : Color.clear;
+            s.Heading.Box.style.alignSelf = glass ? Align.Center : Align.Stretch;
+            s.Heading.Box.style.height = glass ? new StyleLength(16 * u) : new StyleLength(StyleKeyword.Auto);
+            Pad(s.Heading.Box, glass ? 6 * u : 0, 0);
+            Round(s.Heading.Box, glass ? 8 * u : 0);
             s.Heading.Set(page.Tag);
             s.Heading.Box.style.fontSize = Math.Max(12.5f / PpPanelScale(), (page.Tag.Length > 4 || narrow ? 11 : 12) * u);
 
@@ -297,9 +327,9 @@ namespace SeasonReview
                 subLine = "";
             }
             s.Top.Set(topLine);
-            s.Top.Tint(look.Dim);
+            s.Top.Tint(soft);
             s.Sub.Set(subLine);
-            s.Sub.Tint(look.Dim);
+            s.Sub.Tint(soft);
             DeskShow(s.Top.Box, !string.IsNullOrEmpty(topLine));
             DeskShow(s.Sub.Box, !string.IsNullOrEmpty(subLine));
             DeskShow(s.Main.Box, !paired || compact);
