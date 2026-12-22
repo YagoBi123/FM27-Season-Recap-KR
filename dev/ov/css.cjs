@@ -22,6 +22,8 @@ function roomBranch(selector) {
 }
 
 function discard(selector) {
+  // ft-pop-a-v1: the full-time popup A (.mra…) is built by the main window and the mini only; the overlay entry never draws it
+  if (!/[@\\]|\/\*/.test(selector) && !(selector.includes(',') && /[(['"]/.test(selector)) && selector.split(',').every(x => /\.mra(?:-[a-z]+)?(?![a-z0-9_-])/.test(x))) return true;
   if (/[@\\+~]|\/\*|#ov|\.ov|\.ysk-|\.sk-|\.ysw-|\.sbx-|\.gxp-|\.cap-|\.gs-|\.gw-/.test(selector)) return false;
   // A comma inside a functional pseudo/quoted value is not a selector
   // separator. Leave those lists intact rather than approximating the grammar.
