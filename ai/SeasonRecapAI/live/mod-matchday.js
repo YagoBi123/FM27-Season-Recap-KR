@@ -160,14 +160,33 @@
       + '<div class="mps-c"><em>' + lab + (lowGood ? '<small>적을수록 좋아요</small>' : '') + '</em><span class="mps-t"><i class="l" style="width:' + sh.toFixed(1) + '%"></i><i class="r"></i></span></div>'
       + '<b class="' + (win !== 1 ? 'hi' : '') + '">' + fmt(b) + '</b></div>';
   }
+  // stake-rivals-v1 (jacob 12-22 MATCH DAY photo: '지면 6위까지' with two clubs one point behind): the lose line is the WORST place
+  // after this round, so it counts today's opponent taking 3 points and every rival who still has this round's game to play
+  // (d.roundFx: an unfinished league game from match day to 3 days on; with no round list, a rival who has not played more than us).
+  function loseIf(d, g) {
+    var T = d.table || [], my = me(d); if (!my || T.length < 4) return { pos: 0, may: 0 };
+    var gdOf = function (r) { return r.gd != null ? r.gd : (r.gf || 0) - (r.ga || 0); }, mp = my.points || 0, mg = gdOf(my) - 1, p = 1, may = 0;
+    var day = String(g.date || d.gameDate || '').slice(0, 10), t0 = Date.parse(day), fx = (d.roundFx || []).filter(function (f) { return f && f.h && f.a && f.d; });
+    var owes = function (r) {
+      if (!fx.length || isNaN(t0)) return (+r.played || 0) <= (+my.played || 0);
+      return fx.some(function (f) { var t = Date.parse(String(f.d).slice(0, 10)); return !f.r && t >= t0 && t <= t0 + 3 * 864e5 && (same(f.h, r.team) || same(f.a, r.team)); });
+    };
+    T.forEach(function (r) {
+      if (r.mine) return; var rp = r.points || 0, rg = gdOf(r);
+      if (rp > mp || rp === mp && rg > mg) { p++; return; }
+      var opp = same(r.team, g.opp), can = opp || owes(r);
+      if (can && (rp + 3 > mp || rp + 3 === mp && rg + 1 >= mg)) { p++; if (!opp) may++; }
+    });
+    return { pos: p, may: may };
+  }
   function stake(d, g) {
     if (!isLeague(d, g.comp, g) || !me(d) || (+me(d).played || 0) < 6) return null;   // swing-early-v1
-    var cur = me(d).pos, w = posIf(d, 3, 1, 1), l = posIf(d, 0, -1, 0), T = d.table || [];
+    var cur = me(d).pos, w = posIf(d, 3, 1, 1), LI = loseIf(d, g), l = LI.pos || posIf(d, 0, -1, 0), T = d.table || [];
     var above = T.filter(function (r) { return r.pos === w; })[0], my = me(d);
     var so = Y.sameOut ? Y.sameOut(d, [w + '위', l + '위']) : null; if (so) return { txt: '결과와 상관없이 ' + w + '위' + (w === cur ? ' 유지' : ''), sub: so.sure || '오늘 결과로 순위는 안 바뀌어요', same: 1 };   // same-out-v1
     var txt = w < cur ? '이기면 ' + w + '위' + (zoneName(zoneOf(d, w)) && zoneName(zoneOf(d, w)) !== zoneName(zoneOf(d, cur)) ? ' · ' + zoneName(zoneOf(d, w)) : '') : '이기면 ' + w + '위 유지';
     if (above && w !== cur && above.team && !above.mine) { var gap = (above.points || 0) - ((my.points || 0) + 3); if (gap >= 0 && gap <= 3) txt = '이기면 ' + w + '위 ' + esc(above.team) + '와 ' + gap + '점 차'; }
-    return { txt: txt, sub: '지면 ' + l + '위까지' + (zoneName(zoneOf(d, l)) === '강등권' ? ' · 강등권' : '') };
+    return { txt: txt, sub: '지면 ' + (LI.may ? '최대 ' : '') + l + '위까지' + (LI.may ? ' · 경쟁 ' + LI.may + '팀 결과에 따라' : '') + (zoneName(zoneOf(d, l)) === '강등권' ? ' · 강등권' : '') };
   }
   // kickoff-one-v1 (jacob 12-05 17:29 KST '같이 보면 좋은 건 한 번에'): 킥오프 전 한 장 = this programme + today's big-match banner + today's paper
   function kickExtra(d, g) {
