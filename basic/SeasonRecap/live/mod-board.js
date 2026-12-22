@@ -233,6 +233,7 @@ tok = tok.trim(); if (!tok) return;
   // "4-2-3-1" from the cells in use (DM and M merge into one number unless both are used)
   function shapeOf(ids) {
     var n = { D: 0, DM: 0, M: 0, AM: 0, ST: 0 }; ids.forEach(function (id) { var c = CELLS[id]; if (c && c.band !== 'GK') n[c.band]++; });
+    var one = Y.shapeName && Y.shapeName(ids.map(function (id) { return CELLS[id] ? CELLS[id].pos : ''; })); if (one) return one;   // shape-one-v1
     return ['D', 'DM', 'M', 'AM', 'ST'].map(function (b) { return n[b]; }).filter(function (x) { return x; }).join('-');
   }
   function pitch(M, A) {

@@ -522,8 +522,9 @@ function isHT(m){
       if (lk) lk = '<svg class="hti-pl" aria-hidden="true">' + lk + '</svg>'; } } catch (e) { lk = ''; }
     if (P.links) C.plDrawn = !!lk;   // Fable r1 #6: the legend only when lines were drawn
     var dep = {}; rows.forEach(function (r) { var x0 = r.dx != null ? r.dx : r.x; if (x0 > 10) dep[x0] = (dep[x0] || 0) + 1; });
-    var shape = Object.keys(dep).map(Number).sort(function (a, b) { return a - b; }).map(function (k) { return dep[k]; });
-    return '<div class="ht-pitch' + (P.vert ? ' v' : '') + '"><i class="ht-half"></i><i class="ht-circ"></i><i class="ht-box1"></i><i class="ht-box2"></i>' + (shape.reduce(function (a, b) { return a + b; }, 0) === 10 ? '<span class="ht-shape">' + shape.join('-') + '</span>' : '') + lk + html + '</div>'
+    var shape = Object.keys(dep).map(Number).sort(function (a, b) { return a - b; }).map(function (k) { return dep[k]; }), full = shape.reduce(function (a, b) { return a + b; }, 0) === 10;
+    var shName = full && (Y.shapeName && Y.shapeName(rows.map(function (r) { return r.pos; })) || shape.join('-'));   // shape-one-v1
+    return '<div class="ht-pitch' + (P.vert ? ' v' : '') + '"><i class="ht-half"></i><i class="ht-circ"></i><i class="ht-box1"></i><i class="ht-box2"></i>' + (shName ? '<span class="ht-shape">' + shName + '</span>' : '') + lk + html + '</div>'
       + (names.length ? '<div class="hti-keys">' + names.join('') + '</div>' : '');
   }
   // Our own small icons (no outside assets): a ball and a boot, stacked with overlap when there are two or more.

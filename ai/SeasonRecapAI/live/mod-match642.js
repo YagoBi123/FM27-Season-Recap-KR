@@ -521,7 +521,9 @@
     }
     // Player table. FM lists the eleven starters first and then each man who came on.
     const all=rows(m.home?r.hMen:r.aMen).filter(p=>p && p.name);
-    const posOf=p=>String(rows(d.squad).find(x=>x.name===p.name)?.pos||'').toUpperCase();
+    // played-pos-v1 (PC 12-23 웨스트햄: right-back Laird shown LB, winger Millar CDM): the place he held in THIS match, from the record's own mask.
+    // The squad's pos is his place in FM's line-up now, so without a mask his best position speaks instead.
+    const posOf=p=>{ const at=Y.mcBitPos(p); if(at) return at; const s=rows(d.squad).find(x=>x.name===p.name); return s?String(s.bestPos||s.poss?Y.dkKey({keeper:s.keeper,bestPos:s.bestPos,poss:s.poss}):s.pos||'').toUpperCase():''; };
     const roleOf=pos=>/^GK/.test(pos)?'GK':/^(D|CB|LB|RB|WB|LWB|RWB|SW)/.test(pos)?'DF':/^(ST|CF|FW|LW|RW|W$)/.test(pos)?'FW':pos?'MF':'';
     const has=v=>num(v)!=null;
     function keyOf(p,role){
