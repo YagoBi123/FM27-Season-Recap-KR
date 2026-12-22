@@ -12,6 +12,7 @@ namespace SeasonReview
         private void ResetBoardDeck()
         {
             _boardMatch = _boardPageKey = _boardResumeKey = null;
+            _boardLead = _boardLeadDone = null;
             _boardCount = _boardIndex = 0;
             _boardPinAsked = _deskPinned = false;
             _boardStats = _boardFlash = _boardNote = null;
@@ -128,6 +129,23 @@ namespace SeasonReview
             }
             if (current == null) _deskPinned = false;
             if (_deskPinned) return current;
+            // board-cast-v1 (jacob 12-22 picked 상황 연출): when the 비서 speaks about a number, the card
+            // that shows it takes the next turn. A pin, a quiet board and the 6-second incident still win.
+            if (_boardLead != null && _boardLead != _boardLeadDone)
+            {
+                _boardLeadDone = _boardLead;
+                int bar = _boardLead.IndexOf('|');
+                string wanted = bar > 0 ? _boardLead.Substring(0, bar) : _boardLead;
+                for (int i = 0; i < _boardCount; i++)
+                {
+                    var led = BoardPage(i, now);
+                    if (led == null || led.Key != wanted) continue;
+                    _boardIndex = i;
+                    _boardPageKey = led.Key;
+                    _infoPageAt = now;
+                    return led;
+                }
+            }
             // The web producer selects one story at a time. Give an ordinary note
             // the next turn before it expires, then continue the previous sequence.
             bool due = current == null || (now - _infoPageAt).TotalSeconds >= _deskPeriod;

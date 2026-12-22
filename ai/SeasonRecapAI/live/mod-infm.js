@@ -728,6 +728,32 @@
       bars:bars, img:img && img !== 'none' ? boardText(img,96) : undefined,
       major:k === 'card' && list.some(function (v) { return v.mn != null && Math.abs(teams.min - v.mn) < 2; }) || undefined };
   }
+  // board-cast-v1 (jacob 12-22 picked 상황 연출 · 새 카드 '체력 낮은 선수'): up to three of ours still on the pitch with
+  // the lowest condition. Read from the line-up this page already holds, so nothing new is sampled.
+  function boardTired(m, mh, teams) {
+    var men = ((mh ? m.hMen : m.aMen) || []).filter(function (p) {
+      return p && p.name && !p.gone && p._mtOff !== true && !(p.off != null && !isNaN(p.off)) && !p.red &&
+        Number.isFinite(+p.cond) && +p.cond > 0 && +p.cond <= (teams.min >= 55 ? 70 : 65);
+    }).sort(function (a, b) { return a.cond - b.cond; }).slice(0, 3);
+    if (!men.length) return null;
+    var rows = men.map(function (p) { return {a:'', k:boardText(ln(p.name),34), b:Math.round(p.cond) + '%'}; });
+    return { k:'stake', key:'tired', tag:'체력', top:'체력 낮은 선수',
+      main:boardText(rows.map(function (r) { return r.k + ' ' + r.b; }).join(' · '),86), sub:'',
+      c1:teams.c1, c2:teams.c2, rows:rows };
+  }
+  // The 비서's line and the board show the same moment: when the 비서 speaks, the card that holds its
+  // numbers comes up next (once per line). The board itself still decides whether that card exists.
+  function boardLead(m, now) {
+    var fd = Y.loadJson && Y.loadJson('yagobi.cofeed', null), ev = fd && fd.ev, at = fd && +fd.at;
+    if (!ev || !Number.isSafeInteger(at) || at > now || now - at >= 15000 ||
+        fd.id !== [m.date || '', m.home || '', m.away || ''].join('|')) return '';
+    var id = String(ev.tipId || ev.id || ''), k = String(ev.k || '');
+    var key = /^(save|rest|fresh|tired)/.test(id) || k === 'tired' ? 'tired'
+      : k === 'press' ? 'flow'
+      : k === 'conceded' || /^(protect|hold|chase|lead60|push85)/.test(id) ? 'rank'
+      : k === 'early' || k === 'ontop' ? 'stat' : '';
+    return key ? key + '|' + at : '';
+  }
   function boardDeck(d,m,sh,mid) {
     var pages = sh && sh.pages;
     if (!pages || ntSpoilHolding(d)) return null;
@@ -741,6 +767,7 @@
         if (card && !pnWinProb(card.top+card.main+card.sub)) cards.push(card);
       } catch (_) { /* an incomplete row must not suppress the other turns */ }
     }
+    try { var tired = cards.length && cards.length < 12 && boardTired(m, mh, teams); if (tired) cards.push(tired); } catch (_) { }
     return cards.length ? { id:'board', kind:'board', mid:mid, cards:cards } : null;
   }
 
@@ -864,7 +891,10 @@
     if (PN.item && PN.goal && Y.cancelledNote && Y.cancelledNote(PN.goal, mid, PN.calcAt)) {
       PN.key = ''; PN.item = PN.goal = null; PN.until = 0;
     }
-    if (PN.deck && !ntSpoilHolding(d)) out.push(PN.deck);
+    if (PN.deck && !ntSpoilHolding(d)) {
+      try { var lead = boardLead(m, now); if (lead) PN.deck.lead = lead; else delete PN.deck.lead; } catch (_) { delete PN.deck.lead; }
+      out.push(PN.deck);
+    }
     try { if (collectOtherGoal(d, m, now, out)) return; } catch (e87) { S.race87 = null; }
     if (PN.item && now < PN.until) out.push(PN.item);
   }

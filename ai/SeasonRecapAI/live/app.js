@@ -20804,7 +20804,10 @@
       if (!frame && t.pid == null) return t.text;
       return emoTrim(window.YG.mods.mytone.wrap(t, seed, frame || {}));
     }
-    if (tone === 'short') return t.short || t.text; if (tone === 'cold' && t.short) { var cw = COACH_WRAP.cold[Math.abs(seed || 0) % COACH_WRAP.cold.length]; return cw[0] + t.short + cw[1]; } var w = COACH_WRAP[tone]; if (!w) return coachEmo(coachVoice(t.text), seed); w = w[Math.abs(seed || 0) % w.length]; var act = false; try { act = /^(sub|gear)$/.test(coLabel(t.id)); } catch (e) { act = false; } return coachEmo(coachVoice(w[0] + t.text + (act ? '' : w[1])), seed); }   // tail-act-v1 (PC 12-07 '교체를 추천해. 할 수 있어!'): an advice to act ends on the action, the personality's closing words stay for the rest
+    if (tone === 'short') return t.short || t.text; if (tone === 'cold' && t.short) { var cw = COACH_WRAP.cold[Math.abs(seed || 0) % COACH_WRAP.cold.length]; return cw[0] + t.short + cw[1]; } var w = COACH_WRAP[tone]; if (!w) return coachEmo(coachVoice(t.text), seed); w = coHabit(w, seed); var act = false; try { act = /^(sub|gear)$/.test(coLabel(t.id)); } catch (e) { act = false; } return coachEmo(coachVoice(w[0] + t.text + (act ? '' : w[1])), seed); }   // tail-act-v1 (PC 12-07 '교체를 추천해. 할 수 있어!'): an advice to act ends on the action, the personality's closing words stay for the rest
+  // co-one-v1 (jacob 12-22: '헤헤', '있잖아~' 같은 말버릇은 3번에 1번만): the personality's opening or closing words came on
+  // nearly every line. Two lines in three now go without them; the way of speaking itself (coachVoice) is untouched.
+  function coHabit(w, seed) { var s = Math.abs(seed || 0); return s % 3 ? ['', ''] : w[Math.floor(s / 3) % w.length]; }
   function coachSide(ps) { return /^(LB|LWB|LM|LW)$/.test(ps) ? 'L' : /^(RB|RWB|RM|RW)$/.test(ps) ? 'R' : ''; }
   function coachNextGame(d, m) {
     var from = Date.parse(m.date || d.gameDate || ''); if (isNaN(from)) return null;
@@ -21066,7 +21069,7 @@
     fm: [['', ''], ['', ' 이게 풋매의 맛이죠.'], ['데이터 허브 보니까, ', ''], ['', ' 스크린샷 각이에요.']],
     mz: [['', ''], ['근데 ', ''], ['', ' 이거 완전 레전드.'], ['', ' 느낌 좋다~'], ['TMI인데 ', ''], ['', ' ㄹㅇ임.']]
   };
-  function coachChatWrap(t, seed) { var tone = coachCfg().tone, v = t.t[Math.abs(seed || 0) % t.t.length]; if (tone === 'short') return t.short || v; var w = COACH_CHAT_WRAP[tone]; if (!w) return coachEmo(coachVoice(v), seed); w = w[Math.abs((seed || 0) + t.id.length) % w.length]; return coachEmo(coachVoice(w[0] + v + w[1]), seed + t.id.length); }
+  function coachChatWrap(t, seed) { var tone = coachCfg().tone, v = t.t[Math.abs(seed || 0) % t.t.length]; if (tone === 'short') return t.short || v; var w = COACH_CHAT_WRAP[tone]; if (!w) return coachEmo(coachVoice(v), seed); w = coHabit(w, (seed || 0) + t.id.length); return coachEmo(coachVoice(w[0] + v + w[1]), seed + t.id.length); }
   function hs2(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 997; return h; }
   // fv-co-v1 (FM코리아 '똑같은 내용들이 매경기마다 반복' · jacob 12-11 "2~3경기는 겹치는 게 50% 넘지 않게"): a 비서 sentence said in this career's
   var COM = null, COM_T = 0, CO_KEEP = 10;   // fv-co-v2: the last 10 matches, least recently said first
@@ -21451,11 +21454,15 @@
       O = [book && book.coOpening ? book.coOpening(mh, sd) : '킥오프네요. 첫 패스부터 볼게요.'];
     }
     var t = (coFresh(d, mcId(m), O) || pick(O)) + (venue ? ' ' + (oE ? oE + '전은 ' : '오늘은 ') + (mh ? '홈이에요.' : '원정이에요.') : '');   // fv-co-v2: the opening said longest ago in this career
-    if (ranked) t += ' 우리 ' + me.pos + '위, 상대 ' + op.pos + '위.';
-    if (R.length >= 3) t += ' 최근 ' + R.length + '경기 ' + w + '승 ' + (R.length - w - l) + '무 ' + l + '패' + (w >= 4 ? ', 흐름 최고예요.' : l >= 3 ? ', 오늘 끊어야죠.' : '.');
-    if (ranked) t += opP + 4 <= mp ? ' 초반엔 라인 지키고 역습 노려요.' : mp + 4 <= opP ? ' 초반부터 몰아붙여요.' : ' 초반 10분은 차분하게 가요.';
+    // co-one-v1 (jacob 12-22 picked 상황 연출: 한 번에 한 가지): the kick-off line carried four things at once (places, form,
+    // the opening approach and the stamina plan). Now it names one plan: the schedule when a game is near, else the approach.
+    // Places and form stay on the 정보판; the 60~70′ 체력 안배 advice picks the schedule plan up again (coKoPlan below).
+    var plan = '';
+    try { var kn = coachNextGame(d, m); if (kn && kn.opp && kn.dd >= 1) plan = kn.dd <= 4 ? ' 다음 경기가 ' + kn.dd + '일 뒤 ' + esc(kn.opp) + '전이에요. 많이 뛰는 주전은 70분 전에 빼서 체력을 아껴요.' : kn.dd >= 6 && kn.dd <= 14 ? ' 다음 경기는 ' + kn.dd + '일 뒤예요. 오늘은 체력을 다 쏟아도 돼요.' : ''; } catch (e) { }   /* next-plan-v1 */
+    if (plan) t += plan;
+    else if (ranked) t += ' 우리 ' + me.pos + '위, 상대 ' + op.pos + '위.' + (opP + 4 <= mp ? ' 초반엔 라인 지키고 역습 노려요.' : mp + 4 <= opP ? ' 초반부터 몰아붙여요.' : ' 초반 10분은 차분하게 가요.');
+    else if (R.length >= 3 && (w >= 4 || l >= 3)) t += ' 최근 ' + R.length + '경기 ' + w + '승 ' + (R.length - w - l) + '무 ' + l + '패' + (w >= 4 ? ', 흐름 최고예요.' : ', 오늘 끊어야죠.');
     else t += ' 초반 10분은 차분하게 가요.';
-    try { var kn = coachNextGame(d, m); if (kn && kn.opp && kn.dd >= 1) t += kn.dd <= 4 ? ' 다음 경기가 ' + kn.dd + '일 뒤 ' + esc(kn.opp) + '전이에요. 많이 뛰는 주전은 70분 전에 빼서 체력을 아껴요.' : kn.dd >= 6 && kn.dd <= 14 ? ' 다음 경기는 ' + kn.dd + '일 뒤예요. 오늘은 체력을 다 쏟아도 돼요.' : ''; } catch (e) { }   /* next-plan-v1 */
     return coachEmo(coachVoice(t), ccSeed(mcId(m)));
   }
   function coachEarly(d, m, mh, min) {
@@ -21464,9 +21471,14 @@
     if (okS) detail.push('슈팅 ' + (+su) + ' 대 ' + (+st));
     if (okX) detail.push('xG ' + num(+a.ExpectedGoals, 2) + ' 대 ' + num(+b.ExpectedGoals, 2));
     if (okP) detail.push('점유율 ' + Math.round(a.TotalPossession) + '%');
-    var t = detail.length ? '초반 기록이에요. ' + detail.join(' · ') + '.' : '초반엔 어느 쪽이 먼저 흐름을 잡을까요?';
-    // talk2-advice-v1 (jacob '조언도'): with real figures, the old read + what to do
-    if (detail.length) { var sc = (okS ? su - st : 0) + (okP ? (a.TotalPossession - 50) / 8 : 0) + (okX ? (a.ExpectedGoals - b.ExpectedGoals) * 4 : 0); t += sc >= 2 ? ' 우리가 먼저 잡았어요. 이 흐름 이어 가요.' : sc <= -2 ? ' 상대가 먼저 몰아쳐요. 한 번 끊고 가요.' : ' 아직 서로 탐색 중이에요.'; }
+    // co-one-v1 (jacob 12-22: 뜻 없는 숫자는 말하지 않기 · 숫자 → 뜻 → 할 일): 'xG 0.18 대 0.03 · 팽팽해' read out numbers
+    // that told nothing. An even or empty start is left quiet (the 정보판 shows the figures); a one-sided start gets the
+    // one figure that shows it, what it means and one thing to do.
+    if (!detail.length) return null;
+    var sc = (okS ? su - st : 0) + (okP ? (a.TotalPossession - 50) / 8 : 0) + (okX ? (a.ExpectedGoals - b.ExpectedGoals) * 4 : 0);
+    if (sc > -2 && sc < 2) return null;
+    var fig = okS && (+su) + (+st) >= 2 ? detail[0] : okX && Math.abs(a.ExpectedGoals - b.ExpectedGoals) >= 0.15 ? 'xG ' + num(+a.ExpectedGoals, 2) + ' 대 ' + num(+b.ExpectedGoals, 2) : okP ? '점유율 ' + Math.round(a.TotalPossession) + '%' : detail[0];
+    var t = '초반 ' + fig + (sc >= 2 ? '. 우리가 먼저 잡았어요. 이 흐름 이어 가요.' : '. 상대가 먼저 몰아쳐요. 한 번 끊고 가요.');
     return coachEmo(coachVoice(t), min);
   }
   function coachH2H(d, m, mh) {
@@ -21862,7 +21874,7 @@
         if (!(book3 && book3.local ? book3.local(d, m, mh) : (d.rivalsFierce || []).indexOf(mh ? m.away : m.home) >= 0)) BM = null;
       }
       if (!ev && memOn && BM && !cur.hype && min <= 4 && m.playing !== 'False') { cur.hype = 1; var hy = bigLine('hype', BM, { opp: cleanName(mh ? m.away : m.home) }, min); if (hy) ev = { k: 'bighype', cls: 'goal', title: BM.label || '빅매치', text: hy }; }
-      if (!ev && memOn && !cur.ko && m.playing !== 'False') { cur.ko = 1; if (!cur.hype && min <= 2 && c.freq !== 'goal') { try { var kt = coachKickoff(d, m, mh); if (kt) ev = { k: 'ko', cls: 'chat', title: '킥오프', text: kt, when: '킥오프' }; } catch (e) { diagNote('ko ' + e); } } }   // coach-kickoff-v1
+      if (!ev && memOn && !cur.ko && m.playing !== 'False') { cur.ko = 1; if (!cur.hype && min <= 2 && c.freq !== 'goal') { try { var kt = coachKickoff(d, m, mh); if (kt) { ev = { k: 'ko', cls: 'chat', title: '킥오프', text: kt, when: '킥오프' }; var kp = coachNextGame(d, m); if (kp && kp.opp && kp.dd >= 1 && kp.dd <= 4) cur.koPlan = 1; } } catch (e) { diagNote('ko ' + e); } } }   // coach-kickoff-v1
       if (!ev && memOn && !cur.h2h && min >= 1 && min <= 10 && min - cur.said >= 2 && c.freq !== 'goal' && m.playing !== 'False') { cur.h2h = 1; try { var hh = coachH2H(d, m, mh); if (hh) ev = { k: 'h2h', cls: 'chat', title: '지난 맞대결', text: hh.text, h2h: hh.form }; } catch (e) { diagNote('h2h ' + e); } }
       // v5.22 🎯 a record reached today / ⏱ the clutch line (mod-matchday): one caption, said once
       if (!ev && memOn && !spz.wait) { try { var mdv = window.YG && YG.mday && YG.mday.ev ? YG.mday.ev(d, m, mh, min, us, ts) : null; if (mdv) ev = mdv; } catch (e) { } }
@@ -21894,6 +21906,8 @@
             if (plan) ev.text = plan;
           }
         }
+        // co-one-v1 (기억): the kick-off line promised this moment, so the advice says so, once.
+        if (tp && ev && cur.koPlan === 1 && /^(save|rest)$/.test(tp.id) && typeof ev.text === 'string' && !/^(short|cold|custom)$/.test(c.tone) && coLevel(c, tp.id, tp.pr) === 'full') { cur.koPlan = 2; ev.text = coachVoice('킥오프 때 말한 그 시간이에요. ') + ev.text; }
         if (tp && ev) { ev.tipId = tp.id; if (tp.subRisk) ev.subRisk = tp.subRisk; if (tp.tone && !ev.tone) ev.tone = tp.tone; if (tp.nx && !ev.nx) ev.nx = tp.nx; }   // biseourgent tag (mod-infm capRiskKey reads tipId/subRisk/tone)
       }
       if (!ev && memOn && c.freq !== 'goal' && window.YG.chatLive) { try { var clv = YG.chatLive.coTick(d, m, mh, cur, min, us, ts); if (clv) { clv.text = coachEmo(coachVoice(clv.text), min); ev = clv; } } catch (e) { } }   // chatlive-v1: FM 신호 통역 · 아까 한 말

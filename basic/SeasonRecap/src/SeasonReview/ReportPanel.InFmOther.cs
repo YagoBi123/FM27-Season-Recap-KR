@@ -71,6 +71,8 @@ namespace SeasonReview
         private int _boardCount, _boardRevision;
         private bool _boardTable = true;
         private string _boardMatch;
+        // board-cast-v1: "card key|token" from the producer: bring that card up next, once per token.
+        private string _boardLead, _boardLeadDone;
 
         private bool ReadBoardDeck(JsonElement item)
         {
@@ -78,6 +80,7 @@ namespace SeasonReview
             if (m == null || JsonStr(item, "mid") != m.date + "|" + m.home + "|" + m.away ||
                 !item.TryGetProperty("cards", out var cards) || cards.ValueKind != JsonValueKind.Array) return false;
             _boardMatch = JsonStr(item, "mid");
+            _boardLead = JsonStr(item, "lead");
             _boardCards ??= new BoardModel[12];
             _boardCount = 0;
             _infoHasTable = false;

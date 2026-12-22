@@ -10,6 +10,16 @@ namespace SeasonReview
         private sealed class StripView
         {
             internal VisualElement Body, Tag, Copy, Figures, Side, Grid, Plot;
+            // board-cast-v1: the match-numbers card as a broadcast graphic.
+            internal VisualElement Cast, Centre, PossL, PossR;
+            internal readonly VisualElement[] End = new VisualElement[2], Crest = new VisualElement[2], CrestImg = new VisualElement[2];
+            internal readonly VisualElement[] Fade = new VisualElement[10];
+            internal readonly DeskLabel[] Letter = new DeskLabel[2], Club = new DeskLabel[2], Mini = new DeskLabel[2];
+            internal readonly Texture2D[] CrestShown = new Texture2D[2];
+            internal readonly Color[] Tile = new Color[2];
+            internal DeskLabel Chip, N1, NDash, N2;
+            internal bool CastOn;
+            internal string CastMain;
             internal readonly VisualElement[] Mark = new VisualElement[3], Bars = new VisualElement[24];
             internal DeskLabel Time, Heading, Top, Main, Sub, Prefix, First, Dash, Second, Fold;
             internal readonly StripRow[] Row = new StripRow[3];
@@ -112,6 +122,8 @@ namespace SeasonReview
                 if ((i & 3) == 3) yield return ("board", "Trend");
             }
 
+            foreach (var phase in BoardCastSteps(s, look, u)) yield return phase;
+
             d.CaptionDock = DeskBox(_boardCard);
             _capHolder = DeskBox(root);
             _capCard = DeskBox(_capHolder);
@@ -206,10 +218,12 @@ namespace SeasonReview
                 s.Minute = _deskMinute;
                 s.Pinned = pinned;
                 s.Time.Set(_deskMinute + (pinned ? " · 고정" : ""));
+                if (s.CastOn) s.Chip.Set(CastChip(s));
                 foreach (var mark in s.Mark) DeskShow(mark, false);
             }
             if (page.Revision == d.StoryRevision)
             {
+                if (s.CastOn) PaintCastCrests(d);
                 if (d.PortraitRetries > 0 && _ipFaceTask == null)
                 {
                     d.PortraitRetries--;
@@ -235,6 +249,24 @@ namespace SeasonReview
             Color right = EnsureContrast(them, look.Bg, 4.5f, look.Light);
             if (Math.Abs(left.r - right.r) + Math.Abs(left.g - right.g) + Math.Abs(left.b - right.b) < .38f)
                 right = EnsureContrast(P4Rgb(look.Light ? 0x185289 : 0x93c6ff), look.Bg, 4.5f, look.Light);
+
+            bool cast = page.Kind == "stat" && units >= 430 && page.Rows > 0 &&
+                !string.IsNullOrEmpty(page.A) && !string.IsNullOrEmpty(page.B) &&
+                (page.Top ?? "").Contains(" / ", StringComparison.Ordinal);
+            if (s.CastOn != cast)
+            {
+                s.CastOn = cast;
+                s.CrestShown[0] = s.CrestShown[1] = null;
+                DeskShow(s.Cast, cast);
+                DeskShow(s.Tag, !cast);
+                DeskShow(s.Copy, !cast);
+                if (cast) DeskShow(s.Side, false);
+            }
+            if (cast)
+            {
+                PaintBoardCast(d, page, us, them, left, right);
+                return;
+            }
 
             // board-a-v1 (jacob 12-22 picked A 중계 띠): no big colour block. The team colour is a
             // 3px top line; the left cell holds the minute and the card name once.
@@ -299,6 +331,181 @@ namespace SeasonReview
             DeskShow(s.Plot, graph);
             if (graph) PaintBoardPlot(s, page, left, right, u);
             else PaintBoardRows(s, page, look, left, right, railWidth, u);
+        }
+
+        // board-cast-v1 (jacob 12-22 picked 방송 그래픽): club badge + team colour fading in from each
+        // end, the minute and the stat name in a chip over two big numbers, possession as one
+        // full-width bar on the bottom edge. Shots show under the club names once there are any.
+        private IEnumerable<(string Piece, string Op)> BoardCastSteps(StripView s, InFmLook look, float u)
+        {
+            s.Cast = DeskBox(s.Body, 55 * u);
+            DeskGrow(s.Cast);
+            DeskShow(s.Cast, false);
+            var line = DeskBox(s.Cast, 51 * u, true);
+            for (int i = 0; i < 2; i++)
+            {
+                var end = s.End[i] = DeskBox(line, 51 * u, true);
+                DeskGrow(end);
+                end.style.overflow = _hidden;
+                if (i == 1) end.style.flexDirection = FlexDirection.RowReverse;
+                for (int k = 0; k < 5; k++)
+                {
+                    var fade = s.Fade[i * 5 + k] = DeskBox(end);
+                    fade.style.position = new StyleEnum<Position>(Position.Absolute);
+                    fade.style.top = 0f;
+                    fade.style.bottom = 0f;
+                    fade.style.width = 17 * u;
+                    if (i == 0) fade.style.left = k * 17 * u; else fade.style.right = k * 17 * u;
+                }
+                var crest = s.Crest[i] = DeskBox(end, 34 * u);
+                crest.style.width = 34 * u;
+                crest.style.marginLeft = crest.style.marginRight = 10 * u;
+                crest.style.justifyContent = Justify.Center;
+                Round(crest, 6 * u);
+                s.Letter[i] = DeskText(crest, 12.5f, look.Text);
+                var img = s.CrestImg[i] = DeskBox(crest);
+                img.style.position = new StyleEnum<Position>(Position.Absolute);
+                img.style.left = 0f;
+                img.style.top = 0f;
+                img.style.right = 0f;
+                img.style.bottom = 0f;
+                DeskShow(img, false);
+                var names = DeskBox(end);
+                DeskGrow(names);
+                names.style.justifyContent = Justify.Center;
+                var side = i == 0 ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight;
+                s.Club[i] = DeskText(names, 15, look.Text, true, side);
+                s.Club[i].Box.style.height = 20 * u;
+                s.Mini[i] = DeskText(names, 12.5f, look.Dim, false, side);
+                s.Mini[i].Box.style.height = 16 * u;
+                yield return ("board", i == 0 ? "CastHome" : "CastAway");
+                if (i == 1) break;
+                s.Centre = DeskBox(line, 51 * u);
+                s.Centre.style.alignItems = Align.Center;
+                s.Centre.style.justifyContent = Justify.Center;
+                s.Chip = DeskText(s.Centre, 12.5f, look.Text);
+                s.Chip.Box.style.height = 16 * u;
+                Pad(s.Chip.Box, 8 * u, 0);
+                Round(s.Chip.Box, 8 * u);
+                var figures = DeskBox(s.Centre, 31 * u, true);
+                figures.style.justifyContent = Justify.Center;
+                s.N1 = DeskText(figures, 27, look.Text);
+                s.NDash = DeskText(figures, 16, look.Dim);
+                s.NDash.Set("–");
+                s.NDash.Box.style.width = 24 * u;
+                s.N2 = DeskText(figures, 27, look.Text);
+                yield return ("board", "CastCentre");
+            }
+            var poss = DeskBox(s.Cast, 4 * u, true);
+            s.PossL = DeskBox(poss, 4 * u);
+            s.PossR = DeskBox(poss, 4 * u);
+            DeskGrow(s.PossR);
+            yield return ("board", "CastBar");
+        }
+
+        private string CastChip(StripView s) =>
+            _deskMinute + " · " + s.CastMain + (s.Pinned ? " · 고정" : "");
+
+        private void PaintBoardCast(InfoView d, BoardModel page, Color us, Color them, Color left, Color right)
+        {
+            var s = d.Strip;
+            var look = d.BoardLook;
+            float u = d.Unit;
+            bool wide = d.BoardWidth / u >= 500;
+            s.Body.style.backgroundColor = look.Bg;
+            s.Body.style.borderTopColor = look.Bg;
+            s.CastMain = page.Main;
+            s.Chip.Set(CastChip(s));
+            Color chip = EnsureContrast(look.Accent, look.Bg, 4.5f, look.Light);
+            s.Chip.Box.style.backgroundColor = chip;
+            s.Chip.Tint(P4Contrast(chip));
+            s.Centre.style.width = (wide ? 190 : 164) * u;
+            s.N1.Set(page.A);
+            s.N2.Set(page.B);
+            s.N1.Tint(look.Text);
+            s.N2.Tint(look.Text);
+            s.NDash.Tint(look.Dim);
+            s.N1.Box.style.fontSize = s.N2.Box.style.fontSize = (wide ? 27 : 23) * u;
+
+            int cut = page.Top.IndexOf(" / ", StringComparison.Ordinal);
+            float room = wide ? 8.2f : 5f;
+            s.Club[0].Set(DeskName(page.Top.Substring(0, cut), room));
+            s.Club[1].Set(DeskName(page.Top.Substring(cut + 3), room));
+            float share = -1;
+            string possA = "", possB = "", shotA = "", shotB = "", onA = "", onB = "";
+            for (int i = 0; i < page.Rows; i++)
+            {
+                var row = page.Row[i];
+                if (row.K == "점유율") { possA = row.A; possB = row.B; share = row.Share; }
+                else if (row.K == "슈팅") { shotA = row.A; shotB = row.B; }
+                else if (row.K == "유효 슛") { onA = row.A; onB = row.B; }
+            }
+            // An early 0 : 0 is not worth a line; shots appear once either side has one.
+            bool shots = CastCount(shotA) + CastCount(shotB) > 0;
+            bool target = wide && shots && CastCount(onA) + CastCount(onB) > 0;
+            s.Mini[0].Set(CastMini(possA, shotA, onA, shots, target));
+            s.Mini[1].Set(CastMini(possB, shotB, onB, shots, target));
+            for (int i = 0; i < 2; i++)
+            {
+                Color club = i == 0 ? us : them;
+                club.a = 1f;
+                s.Club[i].Tint(look.Text);
+                s.Mini[i].Tint(look.Dim);
+                s.Tile[i] = club;
+                s.Letter[i].Tint(P4Contrast(club));
+                s.Letter[i].Set(Short3Club(i == 0 ? page.Top.Substring(0, cut) : page.Top.Substring(cut + 3)));
+                for (int k = 0; k < 5; k++)
+                {
+                    // Kept faint so the club name stays readable on any kit colour.
+                    club.a = (look.Light ? .20f : .34f) * (5 - k) / 5f;
+                    s.Fade[i * 5 + k].style.backgroundColor = club;
+                }
+            }
+            bool known = share >= 0;
+            s.PossL.style.width = new StyleLength(Length.Percent(known ? share : 50));
+            s.PossL.style.backgroundColor = known ? left : look.Track;
+            s.PossR.style.backgroundColor = known ? right : look.Track;
+            PaintCastCrests(d, true);
+        }
+
+        private static int CastCount(string value)
+        {
+            int n = 0;
+            foreach (char c in value ?? "")
+            {
+                if (c < '0' || c > '9') break;
+                n = Math.Min(999, n * 10 + (c - '0'));
+            }
+            return n;
+        }
+
+        private static string CastMini(string poss, string shots, string onTarget, bool showShots, bool showTarget)
+        {
+            // "점유 57%" alone, "57% · 슈팅 10 · 유효 4" once there are shots (fits the 129u name column).
+            string text = CastCount(poss) > 0 ? (showShots ? poss : "점유 " + poss) : "";
+            if (showShots) text += (text.Length > 0 ? " · " : "") + "슈팅 " + shots;
+            if (showTarget) text += " · 유효 " + onTarget;
+            return text;
+        }
+
+        // The player-record board already decodes both badges for this match. Borrow them while it
+        // is open; otherwise the club-colour tile with the short name stands in.
+        private void PaintCastCrests(InfoView d, bool repaint = false)
+        {
+            var s = d.Strip;
+            bool live = _ppBuiltFour && _ppHomeRaw != null && _ppHomeRaw == _infoHomeRaw && _ppAwayRaw == _infoAwayRaw;
+            for (int i = 0; i < 2; i++)
+            {
+                Texture2D badge = live ? _ppCrestTex[(i == 0) == d.MineHome ? 0 : 1] : null;
+                if (badge == null) badge = null; // a destroyed texture counts as none
+                bool same = ReferenceEquals(badge, s.CrestShown[i]);
+                if (same && !repaint) continue;
+                s.CrestShown[i] = badge;
+                if (badge != null && !same) SetPicture(s.CrestImg[i], badge);
+                DeskShow(s.CrestImg[i], badge != null);
+                DeskShow(s.Letter[i].Box, badge == null);
+                s.Crest[i].style.backgroundColor = badge != null ? Color.clear : s.Tile[i];
+            }
         }
 
         // "경기 숫자 · 뛴 거리 · 팀 합계" over "뛴 거리 11.0km" under the tag 경기 숫자 → "팀 합계".
