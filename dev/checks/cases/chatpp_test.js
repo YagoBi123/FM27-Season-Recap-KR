@@ -1,0 +1,25 @@
+// 채팅 위 선수 기록 (chat-pp-v1, jacob 12-22 'A 채팅 위 기록 띠' + '펼쳤을때 포지션순'): the strip's markup from a made-up match, no browser.
+// usage: node chatpp_test.js <live dir>
+const fs = require('fs'), path = require('path'); const LIVE = process.argv[2];
+const store = {}; const el = () => ({ style: {}, appendChild() { }, set textContent(v) { } });
+const win = { YG: { mods: {}, cleanName: n => n, lastName: n => n.split(' ').pop(), mcMinute: m => m.min, mcOrder: l => ({ men: l.slice().sort((a, b) => a.o - b.o) }) } };
+global.window = win; global.localStorage = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
+global.document = { createElement: el, head: el(), addEventListener() { } };
+new Function('window', fs.readFileSync(path.join(LIVE, 'mod-chatpp.js'), 'utf8'))(win);
+const P = win.YG.mods.chatpp, txt = h => h.replace(/<[^>]+>/g, '|').replace(/\|+/g, '|');
+const man = (name, ps, o, rating, cond, x) => Object.assign({ name, _ps: ps, o, rating, cond }, x || {});
+const men = [man("K O'Neill", 'CM', 5, 7.2, 79), man('A Brown', 'ST', 9, 8.1, 77, { goals: 1 }), man('Y Araki', 'LB', 2, 7.8, 84), man('H Hermansen', 'GK', 0, 7.1, 92), man('김민수', 'CM', 5.1, 6.8, 66, { yellow: 1 }),
+  man('S Crama', 'CB', 1, 7.3, 90), man('R Morita', 'CB', 1.1, 6.9, 91), man('설영우', 'RB', 2.1, 7.4, 88), man('J Agba', 'RM', 6, 7.6, 81), man('M <b>Adams', 'LM', 6.1, 6.4, 73), man('D Doumbia', 'CAM', 7, 6.6, 86), man('Off Man', 'ST', 9.5, 6.0, 40, { _gone: true })];
+const m = { min: 63, hMen: men, aMen: [man('Them One', 'GK', 0, 6.8, 90)], hStats: { TotalPossession: 58, TotalShots: 9, ShotsOnTarget: 4, ExpectedGoals: 1.31 }, aStats: { TotalPossession: 42, TotalShots: 4, ShotsOnTarget: 1, ExpectedGoals: 0.42 } };
+let all = true; const ok = (id, pass, msg) => { console.log((pass ? '✅ ' : '❌ ') + id + ' · ' + msg); all = all && pass; };
+store['yagobi.fanchat'] = '{}'; ok('P1', P.on() === false, '기본은 꺼짐'); store['yagobi.fanchat'] = '{"pp":true}'; ok('P2', P.on() === true, '설정을 켜면 켜짐');
+let h = P._html(m, {}, true); ok('P3', /58<\/u>:42/.test(h) && /9<\/u>:4/.test(h) && /1\.31<\/u>:0\.42/.test(h) && txt(h).indexOf('1위|Brown|8.1|2위|Araki|7.8|3위|Agba|7.6') >= 0 && /⚠1/.test(h), '접힘: 팀 기록 한 줄 · 오늘 1~3위 · 알림 수');
+store['yagobi.chatpp'] = '{"open":true}'; h = P._html(m, {}, true);
+const names = (h.match(/<span>[^<]+<\/span>/g) || []).map(s => s.replace(/<[^>]+>/g, ''));
+ok('P4', names.join(',') === "Hermansen,Crama,Morita,Araki,설영우,O&#39;Neill,김민수,Agba,&lt;b&gt;Adams,Doumbia,Brown", '펼침: 포지션 순서 (골키퍼, 수비, 미드필드, 공격) · 나간 선수 없음 · 이름 기호 한 번만 ' + names.join(','));
+ok('P5', /김민수 경고 · 체력 66%/.test(h) && /class="w/.test(h) && !/<b>Adams/.test(h), '경고와 체력 70% 미만 알림 줄 · 이름 속 꺾쇠는 글자로');
+store['yagobi.chatpp'] = '{"open":true,"rt":true}'; h = P._html(m, {}, true); ok('P6', (h.match(/<span>[^<]+<\/span>/g) || [])[0] === '<span>Brown</span>', '평점순으로 바꾸면 1위부터');
+store['yagobi.chatpp'] = '{"open":true,"them":true}'; h = P._html(m, {}, true); ok('P7', /Them One|One/.test(h) && !/Hermansen/.test(h), '상대로 바꾸기');
+store['yagobi.chatpp'] = '{}'; const e = Object.assign({}, m, { min: 0, hStats: { TotalPossession: 100, TotalShots: 0 }, aStats: { TotalPossession: 0, TotalShots: 0 }, hMen: men.map(p => Object.assign({}, p, { rating: 6.7, _fm: [{ r: p.rating }] })) });
+h = P._html(e, {}, true); ok('P8', /킥오프/.test(h) && !/100<\/u>/.test(h) && /최근 5경기/.test(h) && /pr n/.test(h) && !/1위/.test(h), '0분: 점유율 100:0과 모두 6.7은 숨기고 최근 5경기 좋은 3명');
+console.log(all ? 'OK chatpp' : 'FAIL chatpp'); process.exit(all ? 0 : 1);
