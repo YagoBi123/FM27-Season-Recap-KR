@@ -310,6 +310,9 @@ namespace SeasonReview
             var latest = d.Unavailable.Contains("matches") ? null :
                 d.Matches.Where(m => m != null && !m.Friendly && m.Date.HasValue &&
                     (!d.Date.HasValue || m.Date.Value.Date <= d.Date.Value.Date)).OrderByDescending(m => m.Date).FirstOrDefault();
+            // recap-a3-fit4 (PC check e22490be R5): FM's match MVP can be the other club's player; only ours is named here.
+            if (latest != null && A3LgKnown(latest.Potm) && !d.Players.Any(p => p != null && A3LgKnown(p.Name) &&
+                    string.Equals(p.Name.Trim(), latest.Potm.Trim(), StringComparison.OrdinalIgnoreCase))) latest = null;
             if (goal == null && !A3LgKnown(latest?.Potm)) return;
             var body = RxCard(host, null, host.childCount == 0 ? 0 : RxGap);
             if (goal != null)

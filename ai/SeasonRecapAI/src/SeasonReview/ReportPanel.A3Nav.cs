@@ -343,7 +343,8 @@ namespace SeasonReview
                 if (wrap && _wrap) lead.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.Normal);
                 lead.style.fontSize = new StyleLength(Math.Max(18f / _rxPixelsPerUnit, RxType(18f)));
             }
-            string status = Rx.Data.ReadyForFinalReview ? "확정 결산" : "중간 결산";
+            // recap-a3-fit4 (PC check e22490be R1): a finished season is not a '중간' recap even before the final one opens.
+            string status = Rx.Data.ReadyForFinalReview ? "확정 결산" : Rx.Data.SeasonComplete ? "시즌 종료" : "중간 결산";
             RxLabel(head, status + "   " + Rx.Data.Date?.ToString("yyyy.MM.dd"), 14f, SeasonGold, true, 0f);
             if (A3Parts[_rxIndex].Any(RxHasDetail))
                 RxButton(head, "더 보기", () => A3ShowPane(3));

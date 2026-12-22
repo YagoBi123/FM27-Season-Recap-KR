@@ -204,8 +204,12 @@ namespace SeasonReview
         private void A3RunChart(VisualElement host, RecapRcx.RecordView record)
         {
             if (record.LeagueCount < 2 || record.Runs.Count == 0) return;
-            var card = RxCard(host, "리그 최장 연속 기록", 0f, "첫 경기부터 " + record.LeagueCount + "번째까지");
-            A3RunStrip(card, Rx.Flow.Matches, A3Columns < 3 ? 12 : 22);
+            // recap-a3-fit4 (PC check e22490be R6): the strip shows only the latest games; the hint says so.
+            int cells = A3Columns < 3 ? 12 : 22;
+            int shownCells = Math.Min(cells, Rx.Flow.Matches.Length);
+            var card = RxCard(host, "리그 최장 연속 기록", 0f, shownCells < record.LeagueCount
+                ? $"칸 = 최근 {shownCells}경기  ·  막대 = 1~{record.LeagueCount}번째" : "첫 경기부터 " + record.LeagueCount + "번째까지");
+            A3RunStrip(card, Rx.Flow.Matches, cells);
             // At most three visual segments per row, independent of the number of league games.
             foreach (var range in record.Runs)
             {
