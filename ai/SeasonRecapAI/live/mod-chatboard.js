@@ -339,11 +339,15 @@
     } else if (c.k === 'card') {
       hero = '<div class="sc yw"><i class="fp"></i></div>';
     } else if (key === 'half1') {
-      const m = /(\d+)\s*–\s*(\d+)/.exec(String(c.main || '')), tw = twinBars(stats, c1, near(c1, hex(c.c2, '#8a94a6')) ? '#9aa6bd' : hex(c.c2, '#8a94a6'));
+      // half-home-v1: the card says the score home first (c.sc, c.mh) and brings its own headline; older leases keep the old reading
+      const hf = Array.isArray(c.sc) && c.sc.length === 2, m = hf ? ['', String(+c.sc[0] || 0), String(+c.sc[1] || 0)] : /(\d+)\s*–\s*(\d+)/.exec(String(c.main || ''));
+      const ca = hf ? hex(c.c1, c1) : c1, cb = hex(c.c2, '#8a94a6'), tw = twinBars(stats, ca, near(ca, cb) ? '#9aa6bd' : cb);
       if (m) hero = '<div class="bn sc2"><b>' + m[1] + '</b><small>–</small><b>' + m[2] + '</b></div>';
       if (tw) right = tw;
+      if (m && hf) { const na = c.mh === false ? t.nt : t.nu, nb = c.mh === false ? t.nu : t.nt;
+        head = esc(c.main || '전반 종료'); under = '<small>' + esc(na && nb ? short(na) + ' ' + m[1] + ' – ' + m[2] + ' ' + short(nb) : (c.sub || '전반 기록')) + '</small>'; }
       // the score is the big figure already: the headline says how the half went, from the same figures
-      if (m) { const x = stats.map(v => /^([\d.]+)\s*[–-]\s*([\d.]+)$/.exec(String(v.v || ''))).filter(Boolean)[0], g = x ? +x[1] - +x[2] : 0;
+      else if (m) { const x = stats.map(v => /^([\d.]+)\s*[–-]\s*([\d.]+)$/.exec(String(v.v || ''))).filter(Boolean)[0], g = x ? +x[1] - +x[2] : 0;
         head = !x ? '전반 종료' : Math.abs(g) < (/\./.test(x[0]) ? .15 : 2) ? '팽팽했던 전반' : g > 0 ? '우리가 더 위협적이었던 전반' : '상대가 더 위협적이었던 전반'; under = '<small>' + esc((t.nu && t.nt ? short(t.nu) + ' ' + m[1] + ' – ' + m[2] + ' ' + short(t.nt) : '전반 기록')) + '</small>'; }
     } else if (key === 'late') {
       const m = /남은\s*(\d+)분/.exec(String(c.main || '')), left = m ? +m[1] : 0;
