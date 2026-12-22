@@ -182,7 +182,7 @@ namespace SeasonReview {
             using (TimeHitch("ft", nameof(RebuildFtSidesDom)))
                 RebuildFtSidesDom(sidesWrap, look, edge, e.MineHome, e.HomeClub, e.AwayClub, e.HomeGoals, e.AwayGoals, e.HomeReds, e.AwayReds);
             ftBox.Add(sidesWrap);
-            if (e.MomName.Length > 0) { ftBox.Add(MakeFtSep(look)); ftBox.Add(MakeRecapPersonLine(look, "오늘의 선수", look.Accent, e.MomName, e.MomVal, 0f)); }
+            if (e.MomName.Length > 0) { ftBox.Add(MakeFtSep(look)); ftBox.Add(MakeRecapPersonLine(look, "MOM", look.Accent, e.MomName, e.MomVal, 0f)); }
             if (e.Top3.Count > 0) {
                 ftBox.Add(MakeFtSep(look)); ftBox.Add(GoalLabel("우리 평점 상위 3명", 18f, look.Dim, bold: true));
                 for (int i = 0; i < e.Top3.Count; i++) { var r = MakeFtRow(); r.style.marginTop = new StyleLength(3f); var nm = GoalLabel(e.Top3[i].Name, 18f, look.Text, bold: false); nm.style.flexGrow = new StyleFloat(1f); r.Add(nm); r.Add(GoalLabel(e.Top3[i].Val, 18f, i == 0 ? look.Accent : look.Text, bold: true)); ftBox.Add(r); }

@@ -1090,7 +1090,7 @@ namespace SeasonReview
             mvpTextCol.style.minWidth = new StyleLength(0f);
             Try(() => mvpTextCol.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
 
-            _ppMvpTagLbl = GoalLabel("오늘의 선수", fsSmall, P4Stock ? PpAmber : look.Accent, bold: true);
+            _ppMvpTagLbl = GoalLabel("MOM", fsSmall, P4Stock ? PpAmber : look.Accent, bold: true);
             _ppMvpNameLbl = GoalLabel("", fsF, P4Stock ? PpTextCol : look.Text, bold: true);
             if (_wrap) _ppMvpNameLbl.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.NoWrap);
             if (_clip) _ppMvpNameLbl.style.overflow = _hidden;
