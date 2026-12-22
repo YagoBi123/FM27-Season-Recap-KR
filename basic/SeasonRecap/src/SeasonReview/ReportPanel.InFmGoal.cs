@@ -573,7 +573,8 @@ namespace SeasonReview
             if (boardChat) boardOn = false;
             // sce3-glass-v1 (jacob 12-22): 득점 카드 자리 = 야고비 채팅 창 (only together with the web 정보판, whose
             // window part draws it). The page keeps the goal feed (word "scorerchat"); FM draws no scorer card.
-            bool scorerChat = boardChat && scorerOn && InFmCfg.GetBool("scorer", "web", webDef);
+            // per-piece-v2 (jacob 12-22 "하나하나 fm안 - 웹 정할 수 있게"): the card picks its own place; unset it follows the board.
+            bool scorerChat = scorerOn && webDef && InFmCfg.GetBool("scorer", "web", boardChat);
             if (scorerChat) scorerOn = false;
             // web-default-v1: "정보판 아래" follows the board. With the board on the web the 비서 line goes there too ("따로" stays in FM).
             if (boardChat && capWhere == "board") capWhere = "chat";
