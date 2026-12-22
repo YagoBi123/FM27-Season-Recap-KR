@@ -721,10 +721,14 @@
       + esc(from.name + ' → ' + to.name + ' · ' + levels[level]) + '</title></path>';
   }
 
-  function passPitch(P, shown, levels, team) {
+  function passPitch(P, shown, levels, team, weight) {
     const W = 340, H = 520, dots = {};
+    // passmap-v3 (jacob 12-22 "보기좋게 · 정보도 더"): circle size follows pass involvement, last name under each circle,
+    // a gold ring on the busiest player. weight = {no: involvement}; without it every circle keeps the old size.
+    const most = Math.max(0, ...P.map(q => +weight?.[q.no] || 0));
+    const hub = most > 0 ? P.slice().sort((x,y) => (+weight[y.no] || 0) - (+weight[x.no] || 0))[0].no : null;
     P.forEach(q => {
-      dots[q.no] = {x: q.y * W, y: (1 - q.x) * H, radius: 14, name: cn(q.nm) || q.no + '번'};
+      dots[q.no] = {x: q.y * W, y: (1 - q.x) * H, radius: most > 0 ? 11 + 6 * (+weight[q.no] || 0) / most : 14, name: cn(q.nm) || q.no + '번'};
     });
     // Only nudge centres too close for two small shirts and an arrow. Work in SVG
     // coordinates before rendering, with no DOM measurement or layout callbacks.
@@ -753,8 +757,9 @@
     const shirts = P.map(q => {
       const p = dots[q.no];
       return '<g transform="translate(' + p.x + ' ' + p.y + ')"><title>' + esc(p.name)
-        + '</title><circle r="' + p.radius + '" fill="#15191e" stroke="#fff" stroke-width="1.6"/>'
-        + '<text y="0.35em" font-size="' + Math.min(12, p.radius) + '">' + esc(q.no) + '</text></g>';
+        + '</title><circle r="' + p.radius.toFixed(1) + '" fill="#15191e" stroke="' + (q.no === hub ? '#f5c451' : '#fff') + '" stroke-width="' + (q.no === hub ? 2.4 : 1.6) + '"/>'
+        + '<text y="0.35em" font-size="' + Math.min(12, p.radius).toFixed(1) + '">' + esc(q.no) + '</text>'
+        + '<text class="vz-pm-nm" y="' + (p.radius + 10.5).toFixed(1) + '">' + esc(ln(p.name)) + '</text></g>';
     }).join('');
     return '<div class="vz-pm-field"><svg role="img" aria-label="' + esc(team) + ' 패스 연결 지도" viewBox="-15 -15 370 550">'
       + lines(W,H) + arrows + shirts + '</svg>↑ 공격 방향</div>';
@@ -776,22 +781,29 @@
     return '<p class="vz-say">' + text + '</p>';
   }
 
-  function passTable(r, squad, best) {
+  function passTable(r, squad, best, info, men) {
     const names = {}, totals = !isR(r) && !r.pt ? touches(r,squad.st) : {};
     for (const q of squad.st.concat(squad.sub)) names[q.no] = cn(q.nm);
     const total = q => r.pt?.[q.no]?.[0] ?? totals[q.no];
+    const top = Math.max(0, ...squad.st.map(q => +total(q) || 0)), lanes = {};
+    for (const link of info?.shown || []) lanes[link.b] = (lanes[link.b] || 0) + 1;   // drawn routes into each player, never a pass count
+    const keys = !!men && squad.st.some(q => men[q.no]?.keyPasses != null);
     const rows = squad.st.slice().sort((x,y) => (total(y) ?? -1) - (total(x) ?? -1)).map(q => {
       const target = best[q.no]?.b, pct = r.pt?.[q.no]?.[1];
       const who = target == null ? '–' : target + (names[target] ? ' ' + ln(names[target]) : '번');
+      const n = total(q), wide = top > 0 && n != null ? Math.round(100 * n / top) : 0;
       return '<tr><td><div><span>' + esc(q.no) + '</span>' + esc(names[q.no] || '–') + '</div></td>'
-        + '<td>' + esc(total(q) ?? '–') + '</td><td>' + (pct == null ? '–' : esc(pct) + '%') + '</td>'
+        + '<td class="vz-pm-inv"><b>' + esc(n ?? '–') + '</b><i><i style="width:' + wide + '%"></i></i></td><td>' + (pct == null ? '–' : esc(pct) + '%') + '</td>'
+        + (keys ? '<td>' + esc(men[q.no]?.keyPasses ?? '–') + '</td>' : '')
+        + '<td>' + (lanes[q.no] || 0) + '</td>'
         + '<td title="' + esc(names[target] || '') + '">' + esc(who) + '</td></tr>';
     }).join('');
-    return '<table class="vz-pm-table"><thead><tr><th>선수</th><th>패스 관여</th><th>성공률</th><th>가장 많이 준 상대</th></tr></thead><tbody>'
+    return '<table class="vz-pm-table' + (keys ? ' vz-pm-k' : '') + '"><thead><tr><th>선수</th><th title="패스를 주고받은 횟수">관여</th><th>성공률</th>' + (keys ? '<th>키패스</th>' : '')
+      + '<th title="이 선수에게 패스를 자주 보낸 동료 수">받는 길</th><th>가장 많이 준 상대</th></tr></thead><tbody>'
       + rows + '</tbody></table>';
   }
 
-  function passBody(d, r, side = 'us') {
+  function passBody(d, r, side = 'us', mr = null) {
     const op = r.op, theirPos = op?.pas?.length >= 7 ? op.pas : op?.att;
     const canSwitch = theirPos?.length >= 7 && op?.links?.some(k => k[2] > 0), away = canSwitch && side === 'op';
     const us = r.club || d?.club || '우리 팀', them = r.opp || '상대 팀';
@@ -811,11 +823,25 @@
     }
     const key = '<div class="vz-pm-key">' + levels.map((label,i) => '<span><i style="background:' + passColors[i]
       + ';height:' + passWidths[i] + 'px"></i>' + label + '</span>').join('') + '</div>';
-    const help = '<p class="vz-pm-help">원은 평균 위치, 숫자는 등번호, 화살표는 패스 방향을 뜻해요.<br>'
+    const help = '<p class="vz-pm-help">원은 평균 위치, 숫자는 등번호, 화살표는 패스 방향을 뜻해요. 원이 클수록 패스에 많이 관여했고, 금색 테두리가 가장 많이 관여한 선수예요.<br>'
       + (scale ? '굵기와 색은 FM 패스맵 기준이에요. 패스가 많을수록 화살표가 굵어요.' : '굵기와 색은 각 방향으로 보낸 패스 횟수를 나타내요.')
       + '<br>' + P.length + '명 사이에서 패스가 많은 경로를 최대 40개까지 표시해요.</p>';
-    return '<div class="vz-pm">' + passPitch(P,info.shown,levels,away ? them : us)
-      + '<div class="vz-side">' + toggle + passReading(team,P,at,info) + key + passTable(team,squad,info.best)
+    const weight = {}, counted = !scale && !team.pt ? touches(team,P) : {};
+    P.forEach(q => { weight[q.no] = team.pt?.[q.no]?.[0] ?? counted[q.no] ?? 0; });
+    // Match men by shirt number on the side shown; an old record without them simply has no 키패스 column.
+    let men = null;
+    try {
+      const list = mr && (away === !!r.home ? mr.aMen : mr.hMen);
+      if (Array.isArray(list)) { men = {}; list.forEach(p => { if (p && p.no != null && men[p.no] == null) men[p.no] = p; }); }
+    } catch (e) { men = null; }
+    const where = (a,b) => {
+      const y = (a.y + b.y) / 2, lane = y < 0.36 ? '왼쪽' : y > 0.64 ? '오른쪽' : '가운데', dx = b.x - a.x;
+      return lane + (dx > 0.08 ? ' · 앞으로' : dx < -0.08 ? ' · 뒤로' : ' · 옆으로');
+    };
+    const tops = info.shown.slice(0,3).map(l => '<div><b>' + esc(l.a + ' ' + ln(cn(at[l.a].nm) || '')) + ' → ' + esc(l.b + ' ' + ln(cn(at[l.b].nm) || ''))
+      + '</b><small>' + where(at[l.a],at[l.b]) + ' · ' + esc(levels[l.level]) + '</small></div>').join('');
+    return '<div class="vz-pm">' + passPitch(P,info.shown,levels,away ? them : us,weight)
+      + '<div class="vz-side">' + toggle + passReading(team,P,at,info) + '<div class="vz-pm-top">' + tops + '</div>' + key + passTable(team,squad,info.best,info,men)
       + help + sub + '</div></div>';
   }
 
@@ -989,6 +1015,26 @@
       +'</div></div>';
   }
 
+  // analysis-a-v1: both teams' per-shot pitches side by side for 매치센터 › 경기 분석 (the 슈팅 tab keeps the full view).
+  function shotMini(d, mr, side) {
+    try {
+      css();
+      const r=rec(d,mr.id);
+      if (!r || !readShots(r.shotList).length) return '';
+      const all=reconcileShots(r,mr,r.shotList), show=n=>n??'–', k=side==='op'?'op':'us';
+      const facts={us:shotSummary(r,mr,'us',all),op:shotSummary(r,mr,'op',all)}, f=facts[k];
+      const name=t=>(t==='us'?r.club:r.opp)||(t==='us'?'우리 팀':'상대 팀');
+      const toggle=['us','op'].map(t=>'<button type="button" class="md-btn" data-md642="shots" data-value="'+t+'" aria-pressed="'+(t===k)+'">'+esc(name(t))+' '+show(facts[t].n)+'</button>').join('');
+      const legend=Object.entries(shotKinds).map(([c,[label,color]])=>{
+        const n=c==='g'?f.score:c==='p' && f.wood!=null?f.wood:f.dots.length?f.count[c]:null;
+        return '<span><i style="background:'+color+'"></i>'+label+(n!=null?' <b>'+n+'</b>':'')+'</span>';
+      }).join('');
+      return '<div class="vz-mini"><div class="vz-mini-h"><div class="vz-sh-switch" role="group" aria-label="슈팅 팀 선택">'+toggle+'</div>'
+        +'<span>유효 '+show(f.target)+(f.xg!=null?' · xG '+f.xg:'')+(f.inside!=null?' · 박스 안 '+f.inside:'')+'</span></div>'
+        +shotPitch(f)+'<div class="vz-sh-key">'+legend+'</div></div>';
+    } catch (e) { return ''; }
+  }
+
   function tabsOf(r, planHtml) {
     const T=[];
     if (planHtml) T.push(['plan','계획']);
@@ -1003,7 +1049,7 @@
   function tabPref(T) { var v = ''; try { v = localStorage.getItem('yagobi.viz.ph') || ''; } catch (e) { } return T.some(function (t) { return t[0] === v; }) ? v : T.some(t=>t[0]==='att')?'att':'shot'; }
   function body(d, r, ph, mr) {
     if (ph === 'shot') return shotBody(r,mr);
-    if (ph === 'pass') return passBody(d, r);
+    if (ph === 'pass') return passBody(d, r, 'us', mr);
     if (ph === 'two') return twoBody(d, r);
     var S = players(r, ph), P = S.st;
     if (P.length < 7) return '<p class="vz-empty">' + (ph === 'att' ? '공을 가진' : '공이 없던') + ' 장면이 적어서 이 보기는 비어 있어요.</p>';
@@ -1810,7 +1856,7 @@
       const card=b.closest('.vz-card'), data=Y.data?.(), record=card && data && rec(data,card.dataset.vzid);
       if (!record || card.dataset.vzon!=='pass') return;
       const bodyEl=card.querySelector('.vz-body');
-      bodyEl.innerHTML=passBody(data,record,b.dataset.vzpass);
+      bodyEl.innerHTML=passBody(data,record,b.dataset.vzpass,mrOf(data,record.id)||card._vzmr||null);
       bodyEl.querySelector('[data-vzpass][aria-pressed="true"]')?.focus({preventScroll:true});
       return;
     }
@@ -1884,11 +1930,12 @@
     + '.vz-sh-table{border-collapse:collapse;table-layout:fixed;width:100%;margin-top:11px;font-size:13px;color:var(--ink)}.vz-sh-table th,.vz-sh-table td{text-align:right;width:13%;padding:4px;border-bottom:1px solid var(--line);white-space:normal;line-height:1.55}.vz-sh-table th{font-size:12px;font-weight:500;color:var(--muted)}.vz-sh-table tr:last-child td{border-bottom:0}.vz-sh-table :is(td,th):first-child{text-align:left;width:auto}.vz-sh-table td span{display:inline-grid;place-content:center;width:21px;height:21px;border-radius:50%;margin-right:7px;font-size:11px}'
     + '@container (max-width:800px){.vz-sh{grid-template-columns:1fr;gap:14px}}@container (max-width:365px){.vz-sh-key,.vz-sh-chips{grid-template-columns:repeat(2,minmax(0,1fr))}.vz-sh-table :is(td,th):not(:first-child){width:16%}.vz-sh-switch button{padding:5px 7px}}'
     + '@container (min-width:1250px){.vz-sh{gap:24px}.vz-sh,.vz-sh .vz-sh-note,.vz-sh-table,.vz-sh-key,.vz-sh-key b{font-size:15px}.vz-sh .vz-sh-note{padding:12px 15px}.vz-sh .vz-sh-help,.vz-sh-chips small,.vz-sh-table th{font-size:13px}.vz-sh-chips{margin:16px 0}.vz-sh-chips b{font-size:24px}.vz-sh-table td{padding:6px 4px}}'
-    + '.vz-pm{display:grid;grid-template-columns:min(39%,376px) minmax(0,1fr);gap:clamp(14px,2cqw,24px);align-items:start;color:var(--ink);font-size:13px;line-height:1.5;font-variant-numeric:tabular-nums;word-break:keep-all;overflow-wrap:anywhere}'
-    + '.vz-pm-field{min-width:0;text-align:center;color:var(--muted);font-size:12px}.vz-pm-field svg{display:block;width:100%;height:auto;max-width:376px;max-height:560px;margin:0 auto 5px;border-radius:8px;background:var(--vz-pass-pitch,#22262b)}'
+    + '.vz-pm{display:grid;grid-template-columns:min(42%,440px) minmax(0,1fr);gap:clamp(14px,2cqw,24px);align-items:start;color:var(--ink);font-size:13px;line-height:1.5;font-variant-numeric:tabular-nums;word-break:keep-all;overflow-wrap:anywhere}'
+    + '.vz-pm-field{min-width:0;text-align:center;color:var(--muted);font-size:12px}.vz-pm-field svg{display:block;width:100%;height:auto;max-width:440px;max-height:660px;margin:0 auto 5px;border-radius:8px;background:var(--vz-pass-pitch,#22262b)}'
     + '.vz-pm-field .vz-l{stroke:#e6ebf0;stroke-opacity:.72;stroke-width:1.2}.vz-pm-field text{fill:#fff;text-anchor:middle;font-family:Pretendard,"Malgun Gothic",sans-serif;font-weight:800}'
     + '.vz-pm .vz-sh-switch{margin-bottom:11px}.vz-pm .vz-say{margin:0;padding:8px 12px;border-radius:6px;font-size:inherit;line-height:1.6}.vz-pm-key{display:flex;flex-wrap:wrap;gap:6px 15px;margin:10px 0;color:var(--muted);font-size:12px}.vz-pm-key span{display:inline-flex;align-items:center;gap:6px}.vz-pm-key i{width:22px;border-radius:2px}'
-    + '.vz-pm-table{table-layout:fixed;border-collapse:collapse;width:100%;font-size:inherit;color:var(--ink)}.vz-pm-table :is(th,td){box-sizing:border-box;padding:4px;text-align:right;white-space:normal;border-bottom:1px solid var(--line);line-height:1.4}.vz-pm-table th{color:var(--muted);font-size:11.5px;font-weight:550}.vz-pm-table :is(th,td):first-child{text-align:left}.vz-pm-table th:nth-child(2){width:17%}.vz-pm-table th:nth-child(3){width:14%}.vz-pm-table th:last-child{width:29%}.vz-pm-table tr:last-child td{border:0}'
+    + '.vz-pm-table{table-layout:fixed;border-collapse:collapse;width:100%;font-size:inherit;color:var(--ink)}.vz-pm-table :is(th,td){box-sizing:border-box;padding:4px;text-align:right;white-space:normal;border-bottom:1px solid var(--line);line-height:1.4}.vz-pm-table th{color:var(--muted);font-size:11.5px;font-weight:550}.vz-pm-table :is(th,td):first-child{text-align:left}.vz-pm-table th{white-space:nowrap}.vz-pm-table th:nth-child(2){width:19%}.vz-pm-table th:nth-child(3){width:10%}.vz-pm-table th:nth-child(4){width:10%}.vz-pm-table.vz-pm-k th:nth-child(5){width:10%}.vz-pm-table th:last-child{width:21%}.vz-pm-table td div{overflow-wrap:normal}.vz-pm-table td:not(:first-child):not(:last-child){white-space:nowrap}'
+    + '.vz-pm-field text.vz-pm-nm{font-size:10px;font-weight:650;fill:#d5dce5;paint-order:stroke;stroke:#22262b;stroke-width:3px;stroke-linejoin:round}.vz-pm-top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0 0}.vz-pm-top div{background:var(--soft);border-radius:7px;padding:6px 9px;min-width:0}.vz-pm-top b{display:block;font-size:.95em}.vz-pm-top small{color:var(--muted);font-size:.85em}.vz-pm-inv{white-space:nowrap}.vz-pm-inv>i{display:inline-block;width:42%;max-width:70px;height:5px;margin-left:6px;border-radius:3px;background:var(--line);vertical-align:2px;text-align:left}.vz-pm-inv>i>i{display:block;height:5px;border-radius:3px;background:#1fb39a}@container (max-width:900px){.vz-pm-inv>i{display:none}.vz-pm-table th:nth-child(2){width:12%}.vz-pm-table th:nth-child(3){width:13%}}@container (max-width:520px){.vz-pm-top{grid-template-columns:minmax(0,1fr)}}.vz-pm-table tr:last-child td{border:0}'
     + '.vz-pm-table td div{display:flex;gap:7px;align-items:center}.vz-pm-table td span{display:inline-grid;place-content:center;flex:none;width:21px;height:21px;box-sizing:border-box;border-radius:50%;border:1px solid currentColor;font-size:10.5px;font-weight:700;background:var(--soft)}.vz-pm-help{margin:13px 0 0;color:var(--muted);font-size:11.5px;line-height:1.65}'
     + '@container (max-width:650px){.vz-pm{grid-template-columns:minmax(0,1fr)}}@container (max-width:400px){.vz-card[data-vzon="pass"] .vz-hd h4 small{display:block;margin:3px 0 0;word-break:keep-all;overflow-wrap:anywhere}.vz-pm-table{font-size:12px}.vz-pm-table :is(th,td){padding:4px 2px}.vz-pm-table td div{gap:4px}.vz-pm-key{gap:5px 10px}}'
     + '@container (min-width:1120px){.vz-pm,.vz-pm-key{font-size:14px}.vz-pm-help,.vz-pm-table th{font-size:12px}.vz-pm-table td{padding:4.5px 5px}}'
@@ -1989,6 +2036,6 @@
       return A.length >= 7 && D.length >= 7 ? { att: A, def: D } : null;
     } catch (e) { return null; }
   }
-  Y.mods.viz = { file, repLinks: repLinks, repAvg: repAvg, feed: feed, putFm: putFm, htMaps: htMaps, finish: finish, end: function (d) { if (L) finish(d); }, put: put, rec: rec, report: report, lab: lab, season: season, oppLine: oppLine,
+  Y.mods.viz = { file, repLinks: repLinks, repAvg: repAvg, feed: feed, putFm: putFm, htMaps: htMaps, finish: finish, end: function (d) { if (L) finish(d); }, put: put, rec: rec, report: report, shotMini: shotMini, lab: lab, season: season, oppLine: oppLine,
     _t: { players: players, shapeOf: shapeOf, meters: meters, mirrorY: mirrorY, dirOf: dirOf, blend: blend, pairs: pairs, fromFm: fromFm, fmName: fmName, touches: touches, seasonGoals: seasonGoals, sayOf: sayOf, get: get, mem: MEM, board: board, gap: gap, tris: tris, facts: facts, wantPlan: wantPlan, target: target, slotDict: slotDict, drawBody: drawBody, sceneChecks: sceneChecks, optA: optA, optB: optB, roleFor: roleFor, scMatches: scMatches, scBody: scBody, saveScene: saveScene, noteMeasure: noteMeasure, engBody: engBody, DRAW: DRAW, scLoad: scLoad, swing: swing, labSet: labSet, noteBody: noteBody, goalBody: goalBody, slotFm: slotFm } };
 })();

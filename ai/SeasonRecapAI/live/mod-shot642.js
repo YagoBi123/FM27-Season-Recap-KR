@@ -262,7 +262,7 @@
       const attr=c?'button type="button" data-s642="'+e(c.uid)+'" title="'+e(desc(c))+'"'+
         (ctx.old?' data-gcplay="'+e(c.uid)+'"':''):'div';
       return '<'+attr+' class="s642-row'+(c&&ctx.old?' gc-b':'')+(ours?' us':'')+'">'+
-        '<span>'+e(at)+'</span><b>'+e(who+tag)+'</b><span>'+e(sc)+'</span>'+(c?'<em>▶ 2D</em>':'')+'</'+(c?'button':'div')+'>';
+        '<span>'+e(at)+'</span><b>'+e(who+tag)+(v.ast?'<small>도움 '+e(v.ast)+'</small>':'')+'</b><span>'+e(sc)+'</span>'+(c?'<em>▶ 2D</em>':'')+'</'+(c?'button':'div')+'>';
     }).join('');
     const panel=slot.querySelector('.s642-goals');
     if (!rows && !r.scorers){
@@ -317,8 +317,8 @@
     goalList(slot,ctx);
     const field=slot.firstChild;
     if (!field.hidden) observer.observe(field);
-    const deck=slot.closest('.md-deck');
-    const other=deck?.querySelector('.md-graphics:not(:empty),.md-panel');
+    const deck=slot.closest('.md-deck,.md-sheet');   // analysis-a-v1: the one-sheet report has no deck
+    const other=deck?.querySelector('.md-graphics:not(:empty),.md-panel,.md-flowrow');
     if(field.hidden && slot.lastChild.hidden && !other) {
       if(ctx.old) slot.innerHTML='';
       else slot.innerHTML='<div class="s642-none">이 경기는 결과만 남아 있습니다.</div>';

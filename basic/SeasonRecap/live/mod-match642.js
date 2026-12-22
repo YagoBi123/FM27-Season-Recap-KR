@@ -165,7 +165,7 @@
     return el('tools',b('참가 대회 '+list.length+'개') + layout) + expected + el('competitions n'+Math.min(list.length,5),list.map(card).join('')+extra);
   }
 
-  const controls = {schedule:'',competition:'',season:'',site:''};
+  const controls = {schedule:'',competition:'',season:'',site:'',shots:'us'};
   const today = d => day((Y.topDate && Y.topDate(d)) || d.gameDate);
   const upcoming = d => d._nxHeld ? [] : rows(d.next).filter(g=>g.opp && !g.res && num(g.gf)==null && valid(day(g.date)) && day(g.date)>=today(d)).sort((a,c)=>day(a.date).localeCompare(day(c.date)));
   const lookup = (d,name) => rows(d.table).find(t=>t.team===name);
@@ -414,18 +414,87 @@
         (u!=null && v!=null && u+v>0 ? bar(100*u/(u+v)): ''));
     }).join('');
     const totalStats=stats?panel('팀 기록',note('우리 · 상대'),stats):'';
+    // analysis-a-v1 (jacob 12-22 "이 화면도 더 · 보기좋게 · 정보도 더 넣고", mockup A 한 장 정리): one scrolling sheet,
+    // score + scorers → event strip → player table | shots + goals → flow → 경기 지도. Stored record only, no new read.
+    const ev=rows(r.ev).filter(e=>e && num(e.t)!=null);
+    const last=x=>{ const t=String(x||'').trim().split(/\s+/); return t.length>1?t[t.length-1]:t[0]||''; };
+    const goalsOf=h=>{
+      const by=new Map();
+      ev.filter(e=>(e.k==='goal'||e.k==='og') && !!e.home===h).sort((a,c)=>a.t-c.t).forEach(e=>{
+        const who=(e.who?last(e.who):'골')+(e.og||e.k==='og'?' (자책)':'');
+        by.set(who,(by.get(who)||[]).concat(Math.round(e.t)+'′'+(e.pen?' PK':'')));
+      });
+      return [...by].map(([who,t])=>who+' '+t.join(' ')).join(' · ');
+    };
+    const hg=goalsOf(true), ag=goalsOf(false);
+    const scorers=hg||ag ? el('scorers','<span>'+(hg?'⚽ '+esc(hg):'')+'</span><span>'+(ag?'⚽ '+esc(ag):'')+'</span>') : '';
+    const outcome=m.gf>m.ga?tag('승','mint'):m.gf<m.ga?tag('패','red'):tag('무','muted');
     const score=el('score',el('meta',b(m.comp)+note(m.when+' · '+(m.home?'홈':'원정'))+(r.fromLive && m.when===day(d.gameDate)?note('종료 직후 기록'):'')+(num(r.att)>0?note('관중 '+Number(r.att).toLocaleString()+'명'):''))+
-      el('vs',m.home?team(d,d.club)+result(m.gf,m.ga)+team(d,m.opp,m.logo):   // away-order-v1: home side first, as FM and the FT popup
-        team(d,m.opp,m.logo)+(num(m.gf)==null||num(m.ga)==null?note('—'):b(+m.ga+' – '+ +m.gf,+m.gf>+m.ga?'mint':+m.gf<+m.ga?'red':'muted'))+team(d,d.club))+
-      el('meta',(r.potm?b('최우수 선수','gold')+b(r.potm)+(num(r.potmRating)>0?note(show(r.potmRating,1)):''):'')+button('series',m.id,'시즌 흐름 ›')));
-    const rating=m.players.filter(p=>num(p.rating)>0 && p.name).sort((a,c)=>c.rating-a.rating).map(p=>
-      el('rating',face(d,p)+b(p.name)+bar(+p.rating*10,p.rating>=7?'mint':'blue')+b(show(p.rating,1),p.rating>=7?'mint':'blue'))).join('');
-    const players=rating?panel('선수 평점',note('우리 팀 ↓'),rating):'';
+      el('mid',el('vs',m.home?team(d,d.club)+result(m.gf,m.ga)+team(d,m.opp,m.logo):   // away-order-v1: home side first, as FM and the FT popup
+        team(d,m.opp,m.logo)+(num(m.gf)==null||num(m.ga)==null?note('—'):b(+m.ga+' – '+ +m.gf,+m.gf>+m.ga?'mint':+m.gf<+m.ga?'red':'muted'))+team(d,d.club))+scorers)+
+      el('meta',outcome+(r.potm?b('최우수 선수','gold')+b(r.potm)+(num(r.potmRating)>0?note(show(r.potmRating,1)):''):'')+button('series',m.id,'시즌 흐름 ›')));
     const {body,interval}=flow(m);
-    const deck=el('deck',el('graphics',body+players)+interval+'<div class="s642"></div>');
+    const trace=rows(r.pts).map(p=>num(p.t)).filter(t=>t!=null && t<=150);
+    const end=Math.max(90,...ev.map(e=>Math.ceil(e.t)),trace.length?Math.ceil(Math.max(...trace)):0);
+    // Event strip: ours above the line, theirs below. Close marks step up a level so the labels stay readable.
+    let strip='';
+    const marks=ev.filter(e=>['goal','og','yellow','red','sub'].includes(e.k)).sort((a,c)=>a.t-c.t);
+    if (marks.length) {
+      const lane={true:[],false:[]};
+      const items=marks.map(e=>{
+        const ours=!!e.home===m.home, at=100*Math.min(e.t,end)/end, L=lane[ours];
+        let level=0; while (L.some(x=>x.level===level && Math.abs(x.at-at)<7.5)) level++;
+        L.push({at,level});
+        const icon=e.k==='sub'?'🔁':e.k==='yellow'?'🟨':e.k==='red'?'🟥':'⚽';
+        const who=e.who?last(e.who):(e.k==='goal'||e.k==='og'?(ours?'골':'실점'):'');
+        return '<span class="md-mark'+(ours?' us':' op')+' k-'+e.k+'" style="left:'+at.toFixed(1)+'%;--lv:'+Math.min(level,2)+'" title="'+esc(Math.round(e.t)+'′ '+(e.who||''))+'">'+
+          '<i>'+icon+'</i>'+esc(who)+(e.og||e.k==='og'?' (자책)':'')+'<em>'+Math.round(e.t)+'′</em></span>';
+      }).join('');
+      const depth=Math.max(0,...lane.true.map(x=>x.level),...lane.false.map(x=>x.level));
+      strip=el('evstrip',el('evhead','<strong>경기 흐름</strong>'+note('위 '+d.club+' · 아래 '+m.opp))+
+        el('evline',(end>45?'<span class="md-ht" style="left:'+(100*45/end).toFixed(1)+'%">HT</span>':'')+items,' style="--depth:'+Math.min(depth,2)+'"')+
+        el('evaxis',["0′","15′","30′","45′","60′","75′",end+'′'].map(note).join('')));
+    }
+    // Player table. FM lists the eleven starters first and then each man who came on.
+    const all=rows(m.home?r.hMen:r.aMen).filter(p=>p && p.name);
+    const posOf=p=>String(rows(d.squad).find(x=>x.name===p.name)?.pos||'').toUpperCase();
+    const roleOf=pos=>/^GK/.test(pos)?'GK':/^(D|CB|LB|RB|WB|LWB|RWB|SW)/.test(pos)?'DF':/^(ST|CF|FW|LW|RW|W$)/.test(pos)?'FW':pos?'MF':'';
+    const has=v=>num(v)!=null;
+    function keyOf(p,role){
+      const out=[], add=(label,v,extra='')=>{ if(has(v) && out.length<2) out.push(label+' '+ +v+extra); };
+      const pass=()=>{ if(has(p.passes) && +p.passes>0 && has(p.passesOk) && out.length<2) out.push('패스 '+ +p.passes+' · '+Math.round(100*p.passesOk/p.passes)+'%'); };
+      const air=()=>{ if(has(p.aerial) && +p.aerial>0 && has(p.aerialOk) && out.length<2) out.push('공중볼 '+ +p.aerialOk+'/'+ +p.aerial); };
+      const shot=()=>{ if(has(p.shots) && out.length<2) out.push('슈팅 '+ +p.shots+(+p.onTarget>0?' (유효 '+ +p.onTarget+')':'')); };
+      const xg=()=>{ if(has(p.xg) && +p.xg>0 && out.length<2) out.push('xG '+(+p.xg).toFixed(2)); };
+      if(role==='GK'){ add('선방',p.saves); pass(); }
+      else if(role==='DF'){ add('태클',p.tackles); add('가로채기',p.interceptions); air(); pass(); }
+      else if(role==='FW'){ shot(); xg(); add('키패스',p.keyPasses); add('드리블',p.dribbles); }
+      else { add('키패스',p.keyPasses); pass(); add('태클',p.tackles); shot(); }
+      return out.join(' · ');
+    }
+    const band=x=>x>=8?'top':x>=7?'good':x>=6.5?'mid':'low';
+    const line=(p,i)=>{
+      const came=i>=11, on=num(p.on) ?? (came && num(p.x?.MatchTime)>0 ? +p.x.MatchTime : null), off=num(p.off);
+      const mins=came ? (on==null?null:Math.max(0,(off ?? end)-on)) : Math.max(0,(off!=null && off>0 ? off : end));
+      const pos=posOf(p), role=roleOf(pos);
+      const icons='⚽'.repeat(Math.min(5,Math.max(0,+p.goals||0)))+'🅰'.repeat(Math.min(5,Math.max(0,+p.assists||0)))+(p.red?'🟥':p.yellow?'🟨':'');
+      return {p,came,mins,rating:num(p.rating),html:'<tr'+(came?' class="md-came"':'')+'><td>'+(pos?tag(pos.slice(0,3),'pos'):'')+'</td>'+
+        '<td class="md-who"><div>'+face(d,p)+b(p.name)+(r.potm && r.potm===p.name?tag('MOM','gold'):'')+'</div></td>'+
+        '<td>'+(mins==null?(came?'교체':'—'):Math.min(Math.round(mins),end)+'′')+'</td><td class="md-icons">'+icons+'</td>'+
+        '<td class="md-keys">'+esc(keyOf(p,role))+'</td><td>'+(num(p.rating)>0?'<b class="md-chip md-'+band(+p.rating)+'">'+show(p.rating,1)+'</b>':'')+'</td></tr>'};
+    };
+    // A man FM listed who never played (no minute on, no rating, or 0′ without a number) is left out.
+    const rated=all.map(line).filter(x=>x.rating>0 && !(x.came && x.mins===0 && !(+x.p.goals||+x.p.assists)));
+    const order=(a,c)=>c.rating-a.rating;
+    const first=rated.filter(x=>!x.came).sort(order), bench=rated.filter(x=>x.came).sort(order);
+    const players=first.length||bench.length ? panel('선수 평점',note('자리 · 뛴 시간 · 골/도움 · 핵심 기록'),
+      '<table class="md-men"><thead><tr><th>자리</th><th>선수</th><th>뛴 시간</th><th></th><th>이 선수의 핵심</th><th>평점</th></tr></thead><tbody>'+
+      first.map(x=>x.html).join('')+(bench.length?'<tr class="md-sep"><td colspan="6">교체 출전</td></tr>'+bench.map(x=>x.html).join(''):'')+'</tbody></table>','md-squad') : '';
+    const duo=el('duo'+(players?'':' md-solo'),players+el('side','<div class="md-shots" hidden></div><div class="s642"></div>'));
+    const flowrow=body||interval ? el('flowrow',body+interval) : '';
     const prior=!body && !players && !totalStats ? list.filter(g=>g.season===m.season && g.when<m.when).slice(0,4).reverse() : [];
     const context=prior.length?el('result-context',recentBars(d,[...prior,m],false,'선택 경기와 직전 '+prior.length+'경기')):'';
-    return el('history',selection+totalStats)+el('report',score+deck+'<div class="mvz642" hidden></div>'+context);
+    return el('history',selection+totalStats)+el('sheet',score+strip+duo+flowrow+'<div class="mvz642" hidden></div>'+context);
   }
 
   function trend(d,all) {
@@ -530,6 +599,7 @@
           return;
         }
         if (command==='player') { Y.openPlayer(value); return; }
+        if (command==='shots') controls.shots=value==='op'?'op':'us';   // analysis-a-v1: which team's per-shot pitch
         if (command==='open' || command==='select') {
           state.mcSel=value;
           state.mcDirect=true;
@@ -586,8 +656,16 @@
           box.hidden=!card;
           const c=box.querySelector('.vz-card'); if (c) c._vzmr=vmr;
         }
-        slot.hidden=per;
-        if (!per) zones(slot);
+        // analysis-a-v1: with per-shot dots the two pitches replace the zone map; 득점 장면 stays.
+        const mini=root.querySelector('.md-shots');
+        let dots=''; try { dots=per && Y.mods.viz.shotMini ? Y.mods.viz.shotMini(d,vmr,controls.shots) : ''; } catch(_) { dots=''; }
+        if (mini) {
+          const html=dots?panel('슈팅 지도',note('점 = 슈팅 위치 · 숫자 = 등번호'),dots):'';
+          if (mini._html!==html) { mini.innerHTML=html; mini._html=html; }
+          mini.hidden=!dots;
+        }
+        slot.classList.toggle('s642-dots',!!dots);
+        zones(slot);
       },()=>zones(slot));
     }
     if (root._markup===html && root.firstChild) { shots(); return; }

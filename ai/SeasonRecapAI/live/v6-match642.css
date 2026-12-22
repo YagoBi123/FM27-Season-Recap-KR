@@ -360,30 +360,86 @@ body.v6 .match642.md-comps .md-competitions .md-competition{min-height:0;align-s
 body.v6 .match642.md-comps .md-single{grid-template-rows:auto;align-content:start}
 body.v6 .match642.md-comps .md-competition .md-cbody>.md-grid{max-height:none}
 body.v6 .match642.md-comps .md-cbody>.md-note{padding:1.15em var(--pad);line-height:1.6;font-size:var(--size)}
-/* map-in-analysis-v2: the 🗺️ 경기 지도 card sits under the deck; the report column scrolls instead of squeezing the deck. */
-body.v6 .match642 .md-report:has(>.mvz642:not([hidden])){overflow-y:auto;overscroll-behavior:contain;padding-right:2px}
-body.v6 .match642 .md-report:has(>.mvz642:not([hidden]))>.md-deck{flex:0 0 auto;min-height:max(26em,calc(var(--available,100vh) - 10em))}
-body.v6 .match642 .md-report:has(.s642-none):has(>.mvz642:not([hidden]))>.md-deck{min-height:0}
-body.v6 .match642 .md-report>.mvz642{flex:none}
-body.v6 .match642 .md-report>.mvz642>.vz-card{margin:0}
-/* md-zone-v1: league rank chips + legend in the 참가 대회 card (colours = home table zone chips). */
-body.v6 .match642 .md-competition{--zc-champion:#f2c94c;--zc-europe:#3d7bff;--zc-europe2:#ff8a3d;--zc-europe3:#2fd27f;--zc-up:#2fd27f;--zc-playoff:#3d7bff;--zc-down:#f0545c}
-body.v6 .match642 .md-pchip{display:inline-grid;place-items:center;min-width:1.7em;height:1.3em;padding:0 .2em;border-radius:4px;font-weight:900;line-height:1;background:var(--zc);color:#fff}
-body.v6 .match642 :is(.md-pchip,.md-zlegend span).pz-champion{--zc:var(--zc-champion)}
-body.v6 .match642 :is(.md-pchip,.md-zlegend span).pz-europe{--zc:var(--zc-europe)}
-body.v6 .match642 :is(.md-pchip,.md-zlegend span).pz-europe2{--zc:var(--zc-europe2)}
-body.v6 .match642 :is(.md-pchip,.md-zlegend span).pz-europe3{--zc:var(--zc-europe3)}
-body.v6 .match642 :is(.md-pchip,.md-zlegend span).pz-up{--zc:var(--zc-up)}
-body.v6 .match642 :is(.md-pchip,.md-zlegend span).pz-playoff{--zc:var(--zc-playoff)}
-body.v6 .match642 :is(.md-pchip,.md-zlegend span).pz-down{--zc:var(--zc-down)}
-body.v6 .match642 .md-pchip:is(.pz-champion,.pz-europe2,.pz-europe3,.pz-up){color:#111}
-body.v6 .match642 .md-zlegend{display:flex;flex-wrap:wrap;gap:.25em .9em;padding:.4em .6em .1em;font-size:var(--tiny);color:var(--md-muted)}
-body.v6 .match642 .md-zlegend span{display:inline-flex;align-items:center;gap:.35em}
-body.v6 .match642 .md-zlegend i{width:.75em;height:.75em;border-radius:2px;background:var(--zc)}
-/* ltab-space-v1 (jacob 12-22 "너무 따닥따닥"): number columns get a fixed width + side padding, 최근 5 chips a real gap. */
-body.v6 .match642 table.md-table.md-standings tr>:is(:nth-child(n+3):nth-child(-n+8)){min-width:2.5em;padding-left:.5em!important;padding-right:.5em!important;font-variant-numeric:tabular-nums}
-body.v6 .match642 table.md-table.md-standings tr>:nth-child(7){min-width:3em}
-body.v6 .match642 table.md-table.md-standings tr>:nth-child(8){padding-right:.9em!important}
-body.v6 .match642 table.md-table.md-standings tr>:last-child{padding-left:.6em!important;padding-right:.6em!important}
-body.v6 .match642 .md-standings tr>:last-child .md-flex{gap:.28em;flex-wrap:nowrap}
-body.v6 .match642 .md-standings tr>:last-child .md-tag{min-width:1.55em;text-align:center;padding:0 .1em}
+/* analysis-a-v1 (mockup A 한 장 정리): the report is one scrolling sheet. Old .md-report/.md-deck rules stay for safety but are unused here. */
+body.v6 .match642 .md-sheet{display:flex;flex-direction:column;gap:var(--gap);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:3px}
+body.v6 .match642 .md-sheet>*{flex:none}
+body.v6 .match642 .md-sheet>.md-score{min-height:0;padding-block:.5em;grid-template-columns:20% 1fr 20%}
+body.v6 .match642 .md-mid{display:flex;flex-direction:column;gap:.15em}
+body.v6 .match642 .md-scorers{display:grid;grid-template-columns:1fr 1fr;gap:5.5em;font-size:var(--tiny);color:var(--md-muted)}
+body.v6 .match642 .md-scorers>span:first-child{text-align:right}
+body.v6 .match642 .md-scorers>span:last-child{text-align:left}
+body.v6 .match642 .md-score .md-meta>.md-tag{font-size:1.25em;font-weight:800;padding:.1em .8em;margin-bottom:.2em}
+body.v6 .match642 .md-evstrip{background:var(--md-panel);border:1px solid var(--md-edge);border-radius:9px;padding:.55em var(--pad) .4em}
+body.v6 .match642 .md-evhead{display:flex;justify-content:space-between;align-items:baseline;font-size:var(--tiny)}
+body.v6 .match642 .md-evhead strong{font-size:1.1em}
+body.v6 .match642 .md-evline{position:relative;height:calc(5.6em + var(--depth,0)*2.3em);margin:.2em 1.6em 0;font-size:var(--tiny);
+  background:linear-gradient(#3b4757,#3b4757) 0 50%/100% 2px no-repeat}
+body.v6 .match642 .md-ht{position:absolute;top:8%;bottom:8%;border-left:1px dashed #5c6b7d;padding-left:.3em;color:var(--md-muted);font-size:.85em}
+body.v6 .match642 .md-mark{position:absolute;transform:translateX(-50%);white-space:nowrap;text-align:center;line-height:1.15;font-weight:600}
+body.v6 .match642 .md-mark.us{bottom:calc(50% + .35em + var(--lv)*1.15em);color:var(--md-paper)}
+body.v6 .match642 .md-mark.op{top:calc(50% + .35em + var(--lv)*1.15em);color:var(--md-blue)}
+body.v6 .match642 .md-mark i{font-style:normal;margin-right:.2em}
+body.v6 .match642 .md-mark em{font-style:normal;color:var(--md-muted);font-weight:400;margin-left:.3em}
+body.v6 .match642 .md-mark.k-sub{font-weight:400;opacity:.8}
+body.v6 .match642 .md-evaxis{display:flex;justify-content:space-between;margin:0 1.1em;font-size:.8em}
+body.v6 .match642 .md-duo{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:var(--gap);align-items:start}
+body.v6 .match642 .md-duo.md-solo,body.v6 .match642 .md-duo:has(.md-shots[hidden]):has(.s642:empty),body.v6 .match642 .md-duo:has(.md-shots[hidden]):has(.s642-no-map.s642-no-goals){grid-template-columns:minmax(0,1fr)}
+body.v6 .match642 .md-duo>.md-squad{align-self:stretch}
+body.v6 .match642 .md-duo>.md-squad>.md-body{overflow-x:auto;overflow-y:visible;justify-content:flex-start}
+body.v6 .match642 .md-men{width:100%;border-collapse:collapse;font-size:var(--tiny)}
+body.v6 .match642 .md-men th{text-align:left;color:var(--md-muted);font-weight:600;font-size:.9em;padding:.2em .45em;border-bottom:1px solid var(--md-edge);white-space:nowrap}
+body.v6 .match642 .md-men td{padding:.3em .45em;border-bottom:1px solid #222a35;vertical-align:middle;white-space:nowrap}
+body.v6 .match642 .md-men td.md-who>div{display:flex;align-items:center;gap:.45em;font-size:1.06em}
+body.v6 .match642 .md-men td.md-keys{color:var(--md-muted);white-space:normal;min-width:9em}
+body.v6 .match642 .md-men td.md-who b{white-space:nowrap}
+body.v6 .match642 .md-men td.md-who .md-tag{white-space:nowrap;flex:none}
+body.v6 .match642 .md-men td:last-child,body.v6 .match642 .md-men th:last-child{text-align:right}
+body.v6 .match642 .md-men .md-face{width:1.7em;height:1.7em;flex:none}
+body.v6 .match642 .md-tag.md-pos{display:inline-block;min-width:2.9em;text-align:center;background:#232c38;color:#c9d4e2;font-weight:700;font-size:.85em}
+body.v6 .match642 .md-men .md-tag.md-gold{font-size:.75em;font-weight:800;padding:0 .4em}
+body.v6 .match642 .md-sep td{color:var(--md-muted);font-size:.9em;padding-top:.7em;border-bottom-color:var(--md-edge)}
+body.v6 .match642 .md-came td.md-who b{font-weight:500}
+body.v6 .match642 .md-chip{display:inline-block;min-width:2.9em;text-align:center;border-radius:5px;padding:.05em .4em;font-weight:800;border:1px solid var(--c);color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent)}
+body.v6 .match642 .md-chip.md-top{--c:#5fe08a}
+body.v6 .match642 .md-chip.md-good{--c:var(--md-mint)}
+body.v6 .match642 .md-chip.md-mid{--c:var(--md-blue)}
+body.v6 .match642 .md-chip.md-low{--c:var(--md-red)}
+body.v6 .match642 .md-side{display:flex;flex-direction:column;gap:var(--gap);min-width:0}
+body.v6 .match642 .md-side>.s642{display:flex;flex-direction:column;gap:var(--gap);min-width:0;width:100%;max-width:none;align-self:stretch;margin:0}
+body.v6 .match642 .md-side>.s642:empty{display:none}
+body.v6 .match642 .md-side>.s642>:is(.s642-map,.s642-goals){width:100%;max-width:none;align-self:stretch;justify-self:stretch}
+body.v6 .match642 .md-side .s642-row small{color:var(--s-muted);font-weight:400;margin-left:.5em}
+body.v6 .match642 .md-side>.s642.s642-dots>.s642-map{display:none}
+body.v6 .match642 .md-shots,body.v6 .match642 .md-shots>.md-panel{width:100%}
+body.v6 .match642 .md-shots>.md-panel>.md-body{overflow:visible}
+body.v6 .match642 .vz-mini{display:flex;flex-direction:column;gap:.5em;min-width:0}
+body.v6 .match642 .vz-mini-h{display:flex;justify-content:space-between;align-items:center;gap:.6em;flex-wrap:wrap;font-size:var(--tiny);color:var(--md-muted)}
+body.v6 .match642 .vz-mini .vz-sh-switch{margin:0}
+body.v6 .match642 .vz-mini svg{width:100%;height:auto;display:block;max-height:46vh}
+body.v6 .match642 .vz-mini .vz-sh-key{margin:0}
+body.v6 .match642 .md-duo .s642-map{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5em .8em}
+body.v6 .match642 .md-duo .s642-map[hidden]{display:none}
+body.v6 .match642 .md-duo .s642-map>:is(.s642-h,.s642-foot){grid-column:1/-1}
+body.v6 .match642 .md-duo .s642-field{flex:none;aspect-ratio:1.02;margin:0 .2em .2em}
+body.v6 .match642 .md-duo .s642-team.s642-brief{grid-column:auto}
+body.v6 .match642 .md-duo .s642-goals .s642-rows{flex:none;justify-content:flex-start;max-height:22em}
+body.v6 .match642 .md-duo .s642-none{padding:.7em;min-height:0}
+body.v6 .match642 .md-sheet:has(.md-squad) .s642-none{display:none}
+body.v6 .match642 .md-flowrow{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:var(--gap);height:clamp(190px,24vh,300px)}
+body.v6 .match642 .md-flowrow>.md-panel{min-height:0}
+body.v6 .match642 .md-sheet:has(.s642-none):not(:has(.md-squad)) .md-result-context{display:block}
+body.v6 .match642 .md-sheet>.mvz642>.vz-card{margin:0}
+@media(max-width:1500px){
+  body.v6 .match642 .md-duo{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:1140px){
+  body.v6 .match642 .md-sheet{overflow:visible;padding-right:0}
+  body.v6 .match642 .md-flowrow{grid-auto-flow:row;height:auto}
+  body.v6 .match642 .md-flowrow>.md-panel{min-height:170px}
+  body.v6 .match642 .md-scorers{gap:4em}
+}
+@media(max-width:760px){
+  body.v6 .match642 .md-men :is(th,td):nth-child(5){display:none}
+  body.v6 .match642 .md-duo .s642-map{grid-template-columns:minmax(0,1fr)}
+}
+body.v6 .match642 .md-duo.md-solo .s642-field{aspect-ratio:1.55}
