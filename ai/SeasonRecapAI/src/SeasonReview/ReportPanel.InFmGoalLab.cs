@@ -33,12 +33,13 @@ namespace SeasonReview
         {
             internal readonly VisualElement Box;
             private readonly IStyle _style;
-            private float _x = float.NaN, _y, _s = float.NaN, _r, _o = -1f;
+            private float _x = float.NaN, _y, _s = float.NaN, _sy, _r, _o = -1f;
             internal static bool Still;   // an interop without transforms keeps the final layout, never a half-moved one
             internal LabPart(VisualElement box) { Box = box; _style = box.style; }
 
-            internal void Pose(float x, float y, float opacity, float scale = 1f, float turn = 0f)
+            internal void Pose(float x, float y, float opacity, float scale = 1f, float turn = 0f, float tall = float.NaN)
             {
+                if (float.IsNaN(tall)) tall = scale;
                 opacity = Mathf.Clamp01(opacity);
                 if (_o != opacity) { _o = opacity; _style.opacity = new StyleFloat(opacity); }
                 if (Still || opacity <= 0f) return;
@@ -49,7 +50,7 @@ namespace SeasonReview
                         _x = x; _y = y;
                         _style.translate = new StyleTranslate(new Translate(new Length(x), new Length(y), 0f));
                     }
-                    if (_s != scale) { _s = scale; _style.scale = new StyleScale(new Scale(new Vector3(scale, scale, 1f))); }
+                    if (_s != scale || _sy != tall) { _s = scale; _sy = tall; _style.scale = new StyleScale(new Scale(new Vector3(scale, tall, 1f))); }
                     if (_r != turn) { _r = turn; _style.rotate = new StyleRotate(new Rotate(new Angle(turn, AngleUnit.Degree))); }
                 }
                 catch (Exception) { Still = true; }
@@ -102,11 +103,11 @@ namespace SeasonReview
 
         private struct LabGlyph { internal int X, W; }
 
-        private bool GoalLabStock => PieceStock("goal") && _igBand?.Styled != true;
+        private bool GoalLabStock => GoalPlateLook && _igBand?.Styled != true;
         private bool GoalLabOn => _igBand?.Lab?.Ready == true && (_igMode == IgMode.Moment || GoalLabStock);
         private long LabGoalKey => GoalEffectSerial * 10000L + _igHs * 100 + _igAs;   // one goal: fixture, rollback generation and score
-        private float GoalBaseW() => PieceStock("goal") ? PpPx(LabBoxW * LabSize) : PpPx(IgBandBoxW);
-        private float GoalBaseH() => PieceStock("goal") ? PpPx(LabBoxH * LabSize) : PpPx(IgBandBoxH);
+        private float GoalBaseW() => GoalPlateLook ? PpPx(LabBoxW * LabSize) : PpPx(IgBandBoxW);
+        private float GoalBaseH() => GoalPlateLook ? PpPx(LabBoxH * LabSize) : PpPx(IgBandBoxH);
 
         // ---- art (build queue only, except a rival colour and a special word) -----------------------------------------------
 
@@ -423,7 +424,7 @@ namespace SeasonReview
         }
 
         // The word, its colour and its scene. Called once per goal, or again when a plain GOAL! turns out to be a special one.
-        private void StartGoalLab(LabKind kind, string word, string marks)
+        private void StartGoalLab(LabKind kind, string word, string marks, bool plain = false)
         {
             var v = _igBand; var g = v.Lab;
             if (g.Serial != LabGoalKey || kind is LabKind.Cancel)
@@ -438,6 +439,7 @@ namespace SeasonReview
             g.Text = word;
             var n = Regex.Match(word, @"\d+");
             g.Number = n.Success && n.Value.Length < 4 ? int.Parse(n.Value, CultureInfo.InvariantCulture) : 0;
+            if (!plain && StartGoalFx(g)) { g.WordJob = null; LayoutGoalLab(); return; }   // goalfx-v1: a scene bought in the coin shop
             Texture2D plate = kind switch
             {
                 LabKind.Goal => g.Red, LabKind.Hat or LabKind.Many => g.Gold,
@@ -496,6 +498,7 @@ namespace SeasonReview
             if (g?.Ready != true) return;
             bool cancel = _igMode is IgMode.Var or IgMode.BandPullback;
             GoalCrests(out var home, out var away);
+            BindGoalFxCrests();
             BandImage(g.HomeCrest.Box, null, ref g.HomeShown, home);
             BandImage(g.AwayCrest.Box, null, ref g.AwayShown, away);
             g.FoldText.text = g.Text + "  " + _igHs + " - " + _igAs;
@@ -598,6 +601,7 @@ namespace SeasonReview
             }
             LayLabScene(g, left, top, pw, ph, u);
             g.Settled = false;
+            LayoutGoalFx();
         }
 
         // Everything the opening scene moves is placed once; the animation only shifts, fades and scales it.
@@ -694,6 +698,7 @@ namespace SeasonReview
 
         private void AnimateGoalLab(float age, float total)
         {
+            if (GoalFxActive) { AnimateGoalFx(age, total); return; }
             var g = _igBand.Lab;
             PumpLabWord(g);
             bool leaving = age > total - .2f;

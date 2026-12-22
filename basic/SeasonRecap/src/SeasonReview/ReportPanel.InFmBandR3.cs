@@ -52,6 +52,7 @@ namespace SeasonReview
         {
             var v = _igBand;
             if (v?.Ready != true) return;
+            SyncGoalFx();
             string want = R3Style("goal");
             if (want != (v.R3?.Style ?? "") && (want.Length == 0 || !R3KickHold()))
                 RefreshGoalLook();
@@ -106,7 +107,7 @@ namespace SeasonReview
                 return true;
             }
 
-            if (!v.LegacyWordReady && !PieceStock("goal"))
+            if (!v.LegacyWordReady && !GoalPlateLook)
             {
                 v.LegacyWordReady = true;
                 v.WordTexture = BakeBandWord();

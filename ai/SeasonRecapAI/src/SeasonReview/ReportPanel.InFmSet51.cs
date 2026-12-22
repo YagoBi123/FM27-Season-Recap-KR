@@ -68,7 +68,7 @@ namespace SeasonReview
         // style-h-v1 (jacob 12-22 picked A 방송 유리판): H is the stock glass set itself, so it has no family palette
         // and no R3 shape. A–G keep their own look; a worn 중계 세트 still wins piece by piece.
         private bool GlassStyle => _familyId == "h";
-        private string R3Style(string piece) => PieceStock(piece) && !GlassStyle ? _familyId : string.Empty;
+        private string R3Style(string piece) => PieceStock(piece) && !GlassStyle && (piece != "goal" || GoalFxId == null) ? _familyId : string.Empty;
         private InFmLook FamilyLook(string piece) => PieceStock(piece) && !GlassStyle
             ? InFmLook.FamilyById(_familyId) : PieceLook(piece);
 
