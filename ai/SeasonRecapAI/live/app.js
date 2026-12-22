@@ -435,7 +435,14 @@
     document.body.classList.toggle('stale', kind === 'off' && !!d && !state.fmOffBrowse);
   }
 
-  function overlay(show, title, text, waiting) {
+  // wait-last-v1 (jacob 12-22 20:41 KST 'ㄱㄱ 더 다듬어' on the start-screen mockup): while there is no save yet, show the club of last time and how far
+  // the start is (step 0 FM · 1 save · 2 reading). Drawn by mod-back.js, which also writes the few numbers it needs.
+  function ovLast(step) {
+    if (step == null) { $('overlay').classList.remove('ol-on'); return; }
+    if (window.__v6no2d && !isOverlay && !isMini && window.YG && window.YG.mods) loadMod('back', function () { try { if (!$('overlay').hidden && !$('overlay').__problem) window.YG.mods.back.wait(step); } catch (e) { } });
+  }
+  function overlay(show, title, text, waiting, step) {
+    $('overlay').__problem = !show || step == null; ovLast(show ? step : null);
     if ($('overlay').hidden !== !show) $('overlay').hidden = !show;
     if (title) $('overlayTitle').textContent = title;
     if (text) $('overlayText').textContent = text;
@@ -452,7 +459,7 @@
     try { if ($('overlayDiag')) $('overlayDiag').hidden = false; } catch (e) { }
   }
   function overlayNoSave(connection) {
-    if (connection === 'gone') { state.noDataSince = 0; return overlay(true, 'FM27을 기다리고 있어요', 'FM27을 켜고 커리어를 불러오면 자동으로 연결돼요.', true); }
+    if (connection === 'gone') { state.noDataSince = 0; return overlay(true, 'FM27을 기다리고 있어요', 'FM27을 켜고 커리어를 불러오면 자동으로 연결돼요.', true, 0); }
     if (!state.noDataSince) state.noDataSince = Date.now();
     // v5.17.4: the mod already knows why nothing can be read on this PC (GitHub #4, #5): say that instead of "waiting".
     var pb = String(state.problem || ''), pk = pb.split('|')[0], pd = pb.slice(pk.length + 1);
@@ -461,8 +468,8 @@
     if (pk === 'oldloader' || pk === 'paths') return overlay(true, 'BepInEx가 오래된 버전이에요', '이 PC의 BepInEx' + (pk === 'oldloader' && pd ? '(' + pd + ')' : '') + '로는 게임 정보를 읽지 못해요. 그래서 Ctrl+F6에서도 "구단과 시즌을 확인할 수 없습니다"가 떠요. FM27을 끄고 야고비 설치 파일(Install_FM27)을 다시 실행하면 BepInEx를 be.793으로 바꿔 줘요.', true);
     if (NC && NC.idle && Date.now() - NC.idle >= 120000) return overlay(true, '맡은 클럽을 아직 못 읽었어요', '지금 맡은 클럽이 없는 감독이라면 보여 줄 시즌 기록이 아직 없어요. 새 클럽을 맡으면 자동으로 읽고, 그때부터 기록이 쌓여요. 세이브를 불러오는 중이라면 조금만 기다려 주세요.', true);   // nc-first-v1
     var sec = (Date.now() - state.noDataSince) / 1000;
-    if (sec < 45) overlay(true, '세이브를 불러오면 자동으로 읽어요', 'FM27과 연결됐어요. 메인 메뉴에서는 읽을 시즌이 없어요. 커리어(세이브)를 불러오면 보통 1분 안에 화면이 채워져요.', connection === 'noCareer');
-    else overlay(true, '세이브를 기다리고 있어요', '커리어를 불러오면 자동으로 읽어요. 계속 기다리지 않아도 돼요: 이 창은 그대로 두고 게임을 하시면 돼요. 이미 커리어를 불러왔는데도 2분 넘게 그대로라면 아래를 확인해 주세요.', true);
+    if (sec < 45) overlay(true, '세이브를 불러오면 자동으로 읽어요', 'FM27과 연결됐어요. 메인 메뉴에서는 읽을 시즌이 없어요. 커리어(세이브)를 불러오면 보통 1분 안에 화면이 채워져요.', connection === 'noCareer', 1);
+    else overlay(true, '세이브를 기다리고 있어요', '커리어를 불러오면 자동으로 읽어요. 계속 기다리지 않아도 돼요: 이 창은 그대로 두고 게임을 하시면 돼요. 이미 커리어를 불러왔는데도 2분 넘게 그대로라면 아래를 확인해 주세요.', true, 1);
   }
 
   // FM patch safety (FM27 27.2.0, 2026-12): the mod checks every game part it uses when FM was updated and switches off
@@ -664,7 +671,7 @@
       setLive(gone ? 'off' : 'wait');
       try { if (gone && !isOverlay && ovSent !== 'overlay:off' && window.chrome && window.chrome.webview) { ovSent = 'overlay:off'; hostMessage('overlay:off'); } } catch (e) { } // the game went away: no panel left behind
       if (!state.data && (gone || state.lastOk)) overlayNoSave('gone');
-      else if (!state.data) { state.noDataSince = 0; overlay(true, 'FM27에 연결하고 있어요', 'FM27을 켜고 커리어를 불러오면 자동으로 연결돼요. (시즌 결산 모드 v4.6 이상)'); }
+      else if (!state.data) { state.noDataSince = 0; overlay(true, 'FM27에 연결하고 있어요', 'FM27을 켜고 커리어를 불러오면 자동으로 연결돼요. (시즌 결산 모드 v4.6 이상)', false, 0); }
       else if (state.fails > 1) overlay(false);
       try { fmOffTick(); } catch (e) { }
     }
@@ -6883,7 +6890,7 @@
     return new Promise(function (res) {
       var done = false, fin = function (ok) { if (done) return; done = true; if (ok) PK.tries[id] = 0; else if (PK.tries[id] >= 3) diagNote('세이브 창고에서 기록을 못 꺼냄 (기록은 창고에 그대로)'); res(); };
       setTimeout(function () { fin(false); }, 12000);
-      var bring = function () { if (done) return; if (!isOverlay) overlay(true, '이 세이브의 기록을 꺼내고 있어요', '창고에 있던 기록을 책상으로 옮기는 중이에요. 잠시면 돼요.');
+      var bring = function () { if (done) return; if (!isOverlay) overlay(true, '이 세이브의 기록을 꺼내고 있어요', '창고에 있던 기록을 책상으로 옮기는 중이에요. 잠시면 돼요.', false, 2);
         loadMod('park', function () { var m = window.YG.mods.park; if (!m) return fin(false); m.restore(d, function (ok) { if (!isOverlay) overlay(false); fin(ok); }); }); };
       // the FM-screen panel and the mini window let the main window bring it back; on their own after 4 s
       if (isOverlay || isMini) { var w = setInterval(function () { PK.idx = null; var J = pkIdx(); if (!J[id] && !J[id + '\u0002' + (d.season || '')]) { clearInterval(w); fin(true); } }, 300); setTimeout(function () { clearInterval(w); bring(); }, 4000); return; }

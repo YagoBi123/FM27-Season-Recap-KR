@@ -157,14 +157,51 @@
     save(o);
     if (S.base) { try { var x = diff(S.base, d); if (x.any) { css(); S.html = bandHtml(x); } } catch (e) { S.html = ''; } }
   }
+  // wait-last-v1: the start screen. One small record (about 400 B, one club) written with the snapshots above, read only while no save is open.
+  function keep(d) {
+    var st = d.status || {}, me = (d.table || []).filter(function (t) { return t && t.mine; })[0] || {}, r = (d.recent || [])[0], n = (d.next || [])[0], tn = n && (d.table || []).filter(function (t) { return t && t.team === n.opp; })[0];
+    try { localStorage.setItem('yagobi.last', JSON.stringify({ at: Date.now(), club: d.club, sea: d.season || '', div: d.division || '', gd: String(d.gameDate || '').slice(0, 10), col: /^#[0-9a-f]{6}$/i.test(d.color || '') ? d.color : '', id: me.logo == null ? null : me.logo,
+      pos: st.position || me.pos || 0, pts: st.points == null ? me.points : st.points, pl: me.played, form: String(me.form || st.form || '').replace(/[^WDL]/g, '').slice(-5),
+      r: r && r.gf != null ? { o: r.opp, h: !!r.home, f: r.gf, a: r.ga, d: String(r.date || '').slice(0, 10) } : null, n: n && n.opp ? { o: n.opp, h: !!n.home, d: String(n.date || '').slice(0, 10), p: tn && tn.pos } : null })); } catch (e) { }
+  }
+  function md(s) { var m = /^\d{4}-(\d\d)-(\d\d)/.exec(s || ''); return m ? +m[1] + '.' + +m[2] : ''; }
+  function wait(step) {
+    var ov = document.getElementById('overlay'), L; try { L = JSON.parse(localStorage.getItem('yagobi.last') || 'null'); } catch (e) { }
+    if (!ov || !L || !L.club) return;
+    if (!document.getElementById('yg-last-css')) {
+      var st = document.createElement('style'); st.id = 'yg-last-css';
+      st.textContent = '.overlay.ol-on{align-content:safe center;gap:26px;overflow:auto;padding:24px;color:#fff;backdrop-filter:none;background:repeating-linear-gradient(115deg,rgba(255,255,255,.035) 0 34px,transparent 34px 96px),radial-gradient(circle at 24% 38%,color-mix(in srgb,var(--lc) 72%,#000),color-mix(in srgb,var(--lc) 26%,#0c0d0f) 46%,#0e1012 78%)}' +
+        '.overlay:not(.ol-on)>#ovLast{display:none}#ovLast,.overlay.ol-on>.overlay-card{width:min(1040px,92vw);box-sizing:border-box}#ovLast .ol-t{display:flex;align-items:center;gap:36px}#ovLast .ol-t>img{width:128px;height:128px;object-fit:contain;flex:none}' +
+        '#ovLast em{display:inline-block;padding:2px 12px;font-style:normal;font-weight:850;font-size:15px;color:#1a1408;background:#f2b134;border-radius:3px}#ovLast h1{margin:8px 0 4px;font-size:clamp(32px,4.4vw,56px);font-weight:900;line-height:1.1;color:#fff}#ovLast .ol-t span{font-size:17px;color:#eadfde}' +
+        '#ovLast .ol-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:30px 0 28px}#ovLast .ol-g>div{padding:13px 16px;border-top:3px solid #f2b134;border-radius:4px;background:rgba(0,0,0,.5)}#ovLast .ol-g small{display:block;font-size:14px;color:#d8d2d1}#ovLast .ol-g b{display:block;margin:3px 0;font-size:27px;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+        '#ovLast .ol-s{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0;padding:0;list-style:none}#ovLast .ol-s li{padding-top:11px;border-top:7px solid rgba(255,255,255,.2);font-size:16px;font-weight:700;color:#aaa5a5}#ovLast .ol-s .ok{border-color:#2fae6b;color:#fff}#ovLast .ol-s .on{border-color:#f2b134;color:#fff}' +
+        '.overlay.ol-on>.overlay-card{padding:0;border:0;background:none;box-shadow:none;text-align:left}.overlay.ol-on .spinner{display:none}.overlay.ol-on .overlay-card h2{margin:0 0 4px;color:#fff;font-size:19px}.overlay.ol-on .overlay-card p,.overlay.ol-on .overlay-acts ul{color:#d8d2d1}.overlay.ol-on .overlay-acts .primary{display:inline-block;margin:0 8px 14px 0}.overlay.ol-on .overlay-acts b{color:#fff}' +
+        '@media (max-width:760px){#ovLast .ol-t{gap:18px}#ovLast .ol-t>img{width:72px;height:72px}}';
+      document.head.appendChild(st);
+    }
+    var h = document.getElementById('ovLast'); if (!h) { h = document.createElement('div'); h.id = 'ovLast'; ov.insertBefore(h, ov.firstChild); }
+    ov.style.setProperty('--lc', L.col || '#4a5870'); ov.classList.add('ol-on');
+    var f = L.form || '', k = f.slice(-1), n = 0; while (n < f.length && f.charAt(f.length - 1 - n) === k) n++;
+    var cnt = function (c) { return f.split(c).length - 1; }, T = [];
+    if (L.pos) T.push(['순위', L.pos + '위', [L.pts != null ? '승점 ' + L.pts : '', L.pl ? L.pl + '경기' : ''].filter(Boolean).join(' · ')]);
+    if (f) T.push(['흐름', n > 1 ? n + (k === 'D' ? '경기 연속 무' : '연' + resKo(k)) : resKo(k) + (k === 'W' ? '리' : k === 'L' ? '배' : '승부'), '최근 ' + f.length + '경기 ' + cnt('W') + '승 ' + cnt('D') + '무 ' + cnt('L') + '패']);
+    if (L.r) T.push(['지난 경기', L.r.f + ' – ' + L.r.a + ' ' + resKo(L.r.f > L.r.a ? 'W' : L.r.f < L.r.a ? 'L' : 'D'), md(L.r.d) + (L.r.h ? ' 홈 ' : ' 원정 ') + L.r.o]);
+    if (L.n) T.push(['다음 경기', L.n.o, md(L.n.d) + (L.n.h ? ' 홈' : ' 원정') + (L.n.p ? ' · ' + L.n.p + '위' : '')]);
+    var gd = /^(\d{4})-(\d\d)-(\d\d)/.exec(L.gd || ''), sg = JSON.stringify([step, L.at]); if (h.__s === sg) return; h.__s = sg;
+    h.innerHTML = '<div class="ol-t">' + (L.id != null ? '<img alt="" src="/img/club/' + encodeURIComponent(L.id) + '">' : '') + '<div><em>지난번엔 여기까지</em><h1>' + esc(L.club) + '</h1><span>' + esc([[L.sea, L.div].filter(Boolean).join(' '), gd ? 'FM ' + +gd[1] + '년 ' + +gd[2] + '월 ' + +gd[3] + '일' : '', agoKo(Date.now() - L.at).replace(/^0시간 전$/, '방금 전')].filter(Boolean).join(' · ')) + '</span></div></div>' +
+      '<div class="ol-g">' + T.map(function (t) { return '<div><small>' + t[0] + '</small><b>' + esc(t[1]) + '</b><small>' + esc(t[2]) + '</small></div>'; }).join('') + '</div>' +
+      '<ol class="ol-s">' + ['FM27 연결', '세이브 불러오기', '우리 팀 기록 읽기'].map(function (t, i) { return '<li class="' + (i < step ? 'ok' : i === step ? 'on' : '') + '">' + (i < step ? '✓ ' : '') + t + '</li>'; }).join('') + '</ol>';
+    var im = h.querySelector('img'); if (im) im.onerror = function () { im.remove(); };
+  }
   function tick(d) {
     if (!d || !d.club || !d.squad || !d.squad.length) return;
     var k = ckey(d);
+    if (k !== S.key || sig(d) !== S.lastSig) keep(d);
     if (k !== S.key) { S.lastSig = sig(d); begin(d); S.last = '\u0000'; paint(); return; }
     var sg = sig(d);
     if (sg !== S.lastSig) { S.lastSig = sg; var o = load(), c = o[k]; if (c) { c.at1 = Date.now(); save(o); } }
     paint();
   }
   window.addEventListener('yagobi:view', function () { try { if (S.html && S.open && !S.seen && Y.state && Y.state.view !== 'now') { S.seen = true; S.open = false; mark(); } paint(); if (S.html) { setTimeout(paint, 80); setTimeout(paint, 500); } } catch (e) { } });   // left the home after reading it: folded from now on
-  Y.mods.back = { tick: tick, diff: diff, snap: snap, _s: S };
+  Y.mods.back = { tick: tick, wait: wait, diff: diff, snap: snap, _s: S };
 })();
