@@ -2136,9 +2136,11 @@
       (bars?'<div class="n3bars">'+bars+'</div>':'')+(note?'<footer>'+esc(note)+'</footer>':'')+
       (detail?'<footer>'+esc(detail)+'</footer>':'')+'</article>';
     if (!full) {
-      note=s.played===0?'첫 리그 경기 뒤 순위 경쟁을 확인하세요.':'리그 순위표가 갱신되면 목표가 표시됩니다.';
+      note=end?'시즌이 끝났어요. 결산에서 최종 기록을 확인하세요.':s.played===0?'첫 리그 경기 뒤 순위 경쟁을 확인하세요.':'리그 순위표가 갱신되면 목표가 표시됩니다.';
       return card();
     }
+    // home-end-v1 (PC check faa9c578: a finished season still said '14위까지 0점'): season over = the final place, no chase
+    if (end) { title='🏁 최종 순위'; big=me && me.pos?me.pos+'위':''; sub=me && number(me.points)?'최종 승점 '+me.points+'점':''; note='시즌이 끝났어요. 결산에서 최종 기록을 확인하세요.'; return card(); }
     const pos=me.pos, pts=me.points, above=table[pos-2], below=table[pos];
     const total=me.played+left, cap=pts+3*left;
     const active=!end && !d._nxHeld && number(left) && left>0 && number(me.played) && total<=100;
@@ -2337,8 +2339,8 @@
         '<div class="ha-none">'+(end?'이번 시즌 기록과 다음 시즌 준비':held?'다음 일정이 확인되면 다시 표시됩니다.':'확정된 경기 일정이 들어오면 표시됩니다.')+'</div>';
       const line=usable?'<div class="ha-dl" style="--pass:'+elapsed+'%"><i></i><u></u><span>'+(earlier?'직전 <b>'+esc(dateStr(earlier))+'</b>':'첫 일정')+'</span><span class="n">'+(today?'<b>오늘 경기</b>':'<b>오늘 '+esc(dateStr(day))+'</b>')+'</span><span><b>'+esc(dateStr(nx.date))+'</b> '+esc(cleanName(nx.opp))+'</span></div>':'';
       // 오늘 볼 것 (jacob 12-22 KST "맞대결을 반만하고 거기에 2번"): 맞대결은 두 경기까지, 그 아래 급한 순 네 줄
-      let tipA=''; try { const x=coachDayTips(d)[0]; if (x) tipA=String(x.short||x.text||'').replace(/<[^>]+>/g,''); } catch (_) {}
-      const todoAll=hhRows(state.hhChk,12), tipL=tipA.length>22, todos=todoAll.slice(0,tipA?(tipL?2:3):4), shortT=t=>String(t).split(' · ').slice(0,2).join(' ');
+      let tipA=''; if (!end) try { const x=coachDayTips(d)[0]; if (x) tipA=String(x.short||x.text||'').replace(/<[^>]+>/g,''); } catch (_) {}
+      const todoAll=end?[]:hhRows(state.hhChk,12), tipL=tipA.length>22, todos=todoAll.slice(0,tipA?(tipL?2:3):4), shortT=t=>String(t).split(' · ').slice(0,2).join(' ');
       const todoA='<section class="ha-todo"><h5>오늘 볼 것'+(todoAll.length>todos.length?'<button type="button" data-bfall="1" class="ha-more">+'+(todoAll.length-todos.length)+'</button>':'')+'<span>'+(end?'<button data-nav="@report">시즌 결산 ↗</button>':usable?'<button data-hhone="1" class="on">경기 전 한 장 ↗</button>':'<button data-nav="squad">선수단 점검</button>')+
         (bm && usable?'<button data-bmopen="1">빅매치 특집</button>':'')+entry+'</span></h5>'+(tipA?'<p class="ha-bs'+(tipL?' l2':'')+'" title="'+esc(tipA)+'"><b>비서</b>'+esc(tipA)+'</p>':'')+
         (todos.length?todos.map(r=>'<button type="button" data-bfall="1" class="ha-td '+r.lv+'" title="'+esc(r.t)+'"><i>'+(r.lv==='bad'?'급함':'확인')+'</i><span>'+esc(shortT(r.t))+'</span></button>').join(''):
