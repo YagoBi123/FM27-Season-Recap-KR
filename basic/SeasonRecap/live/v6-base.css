@@ -1359,3 +1359,6 @@ body.v6 #view-squad .rcare .rc-l li > span { white-space: normal; overflow: visi
 @media (min-width: 1700px) { .g61-squad .g61-mright .g61-panel:only-child .g61-bars { height: 190px; } }
 /* review7-v3: 경기 중 지금 평점 표 kept its 380px pop-out width and left half of its card empty */
 .view .mtc-c-men yg-pp-four { width: 100%; --pp4w: 100%; }
+/* review7-v4: one content width. 홈 · 매치센터 · 선수단 ran edge to edge while the other rooms stopped at 1860px and sat 62px in
+   from the room bar on a 2203 window; every room now starts and ends with the bar */
+body.v6 .content main > :is(.view, #sbSlim, #v6alerts, .sbs-bigt) { max-width: none; }
