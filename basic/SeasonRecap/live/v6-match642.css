@@ -443,3 +443,39 @@ body.v6 .match642 .md-sheet>.mvz642>.vz-card{margin:0}
   body.v6 .match642 .md-duo .s642-map{grid-template-columns:minmax(0,1fr)}
 }
 body.v6 .match642 .md-duo.md-solo .s642-field{aspect-ratio:1.55}
+
+/* sched-up-v1: 일정 · 결과 = 다가오는 경기 위 고정 + 지난 결과 달마다 접기 + 시즌 한눈에 */
+body.v6 .match642 .md-sched{display:grid;gap:var(--gap);align-content:start;min-width:0}
+body.v6 .match642.md-matches .md-lower{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr)}
+body.v6 .match642.md-matches .md-lower>.md-sched:only-child{grid-column:1/-1}
+body.v6 .match642 .md-schedule .md-grid{max-height:none}
+body.v6 .match642 .md-fold>summary{display:flex;align-items:center;gap:.8em;padding:.5em var(--pad);cursor:pointer;list-style:none;background:rgba(255,255,255,.04);border-top:1px solid var(--md-edge)}
+body.v6 .match642 .md-fold>summary::-webkit-details-marker{display:none}
+body.v6 .match642 .md-fold>summary::before{content:"▸";color:var(--md-muted);width:1em}
+body.v6 .match642 .md-fold[open]>summary::before{content:"▾"}
+body.v6 .match642 .md-fold>summary .md-note{display:inline}
+body.v6 .match642 .md-fold .md-wdl{margin-left:auto;white-space:nowrap}
+body.v6 .match642 .md-fxp td,body.v6 .match642 .md-fxn td{white-space:nowrap}
+body.v6 .match642 .md-fxn .md-note,body.v6 .match642 .md-fxp .md-note{display:inline;margin-left:.45em}
+body.v6 .match642 .md-fxn tr>:first-child .md-note{display:block;margin-left:0}
+body.v6 .match642 .md-fxp tr>:nth-child(3),body.v6 .match642 .md-fxn tr>:nth-child(3){width:auto}
+body.v6 .match642 .md-fxp.md-rich td:nth-child(6){text-align:start;white-space:normal;min-width:9em}
+body.v6 .match642 .md-fxp td:nth-child(5) .md-tag{margin-right:.4em}
+body.v6 .match642 .md-wdl3{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;padding:.2em 0 .5em}
+body.v6 .match642 .md-wdl3 b{font-size:1.7em;display:block;line-height:1.1}
+@media (max-width:1500px){body.v6 .match642.md-matches .md-lower{grid-template-columns:minmax(0,1fr)}
+  body.v6 .match642 .md-fxp.md-rich :is(th,td):nth-child(9){display:none}}
+@media (max-width:1100px){body.v6 .match642 .md-fxp.md-rich :is(th,td):nth-child(7){display:none}}
+body.v6 .match642 table.md-fxp.md-rich{table-layout:fixed}
+body.v6 .match642 .md-fxp.md-rich :is(th,td):nth-child(1){width:7%}
+body.v6 .match642 .md-fxp.md-rich :is(th,td):nth-child(2){width:13%}
+body.v6 .match642 .md-fxp.md-rich :is(th,td):nth-child(3){width:14%}
+body.v6 .match642 .md-fxp.md-rich :is(th,td):nth-child(4){width:7%}
+body.v6 .match642 .md-fxp.md-rich :is(th,td):nth-child(5){width:10%}
+body.v6 .match642 .md-fxp.md-rich :is(th,td):nth-child(7){width:10%}
+body.v6 .match642 .md-fxp.md-rich :is(th,td):nth-child(8){width:13%}
+body.v6 .match642 .md-fxp.md-rich :is(th,td):nth-child(9){width:8%}
+body.v6 .match642 .md-fxp.md-rich :is(th,td):nth-child(10){width:8%}
+body.v6 .match642 .md-fxp.md-rich td{overflow:hidden;text-overflow:ellipsis}
+body.v6 .match642 .md-fxn td:nth-child(3) .md-note{display:inline}
+body.v6 .match642 .md-fxn td:nth-child(5) .md-note{margin:0 .5em 0 0}
