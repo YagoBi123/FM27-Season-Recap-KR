@@ -330,3 +330,5 @@
   body.v6 #main > #view-squad .sq-nx em { margin-inline-start: auto; }
   body.v6 #main > #view-squad :is(.sq-nx span, .rt3-say, .rt3-ft, .sgr-key, .note, .empty) { max-inline-size: 56em; overflow-wrap: anywhere; }
 }
+/* qa-tidy4-v1: '클럽하우스' fits the 16px rail (the hidden dot no longer costs a gap) */
+@media (min-width: 2200px) { body.v6 aside.side #v6rooms .sub { gap: 4px; } body.v6 aside.side #v6rooms .sub > span { letter-spacing: -0.02em; } }

@@ -1976,3 +1976,7 @@ html[data-theme="light"] #view-now.ha-on .ha-gs.rm .td-goal .tg-bits>span{backgr
 html[data-theme="light"] #view-now.ha-on .ha-rem .hr-g>i.u{color:#cfccc0}html[data-theme="light"] #view-now.ha-on .ha-rem .hr-g>i.nx{outline-color:#1d1c19}
 /* ha-zoom-v1: page-side zoom (browser, no native zoom) keeps window-width media rules, so the new home stays at 100% there instead of overlapping. The app itself zooms natively and never gets .zcss. */
 body.zcss #view-now.ha-on{zoom:var(--zinv)}
+/* qa-tidy4-v1 (QA full tidy pass): small-window text floor, next-matches box in two columns when it is full width, 비서 label clear of its edge bar */
+@media (max-width:1700px){#view-now .ha642 :is(.ha-tag,.ha-cmp label,.ha-h2h h5,.ha-h2h i,.ha-todo h5 button,.ha-bs,.ha-td,.ha-td i,.ha-dl>span,.ha-dl>b,.ha-card>header small,.ha-fx .ha-body>div>span:first-child,.ha-ha,.ha-fx em,.ha-fx u,.ha-note,.ha-strip label,.ha-strip p em,.ha-n3 .n3>header,.ha-n3 .n3>header b,.ha-n3 .b1total span,.ha-n3 .n3>footer,.ha-foot button){font-size:max(10px,.76em)!important}}
+@media (max-width:1499px){#view-now .ha642 .ha-fx .ha-body:not(.haswx){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:repeat(3,auto);grid-auto-flow:column;gap:4px 14px}}
+#view-now .ha642 .ha-todo .ha-bs{padding-left:.95em}
