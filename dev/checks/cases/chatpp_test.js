@@ -20,8 +20,11 @@ ok('P4', names.join(',') === "Hermansen,Crama,Morita,Araki,설영우,O&#39;Neill
 ok('P5', /김민수 경고 · 체력 66%/.test(h) && /class="w/.test(h) && !/<b>Adams/.test(h), '경고와 체력 70% 미만 알림 줄 · 이름 속 꺾쇠는 글자로');
 store['yagobi.chatpp'] = '{"open":true,"rt":true}'; h = P._html(m, {}, true); ok('P6', (h.match(/<span>[^<]+<\/span>/g) || [])[0] === '<span>Brown</span>', '평점순으로 바꾸면 1위부터');
 store['yagobi.chatpp'] = '{"open":true,"them":true}'; h = P._html(m, {}, true); ok('P7', /Them One|One/.test(h) && !/Hermansen/.test(h), '상대로 바꾸기');
-store['yagobi.chatpp'] = '{}'; const e = Object.assign({}, m, { min: 0, hStats: { TotalPossession: 100, TotalShots: 0 }, aStats: { TotalPossession: 0, TotalShots: 0 }, hMen: men.map(p => Object.assign({}, p, { rating: 6.7, _fm: [{ r: p.rating }] })) });
-h = P._html(e, {}, true); ok('P8', /킥오프/.test(h) && !/100<\/u>/.test(h) && /최근 5경기/.test(h) && /pr n/.test(h) && !/1위/.test(h), '0분: 점유율 100:0과 모두 6.7은 숨기고 최근 5경기 좋은 3명');
+store['yagobi.chatpp'] = '{}'; const sq = { "K O'Neill": { goals: 7, assists: 9, rating: 7.31 }, 'A Brown': { goals: 12, assists: 9, rating: 7.1 }, 'Y Araki': { goals: 0, assists: 3, rating: 7.42 } };
+const e = Object.assign({}, m, { min: 1, hStats: { TotalPossession: 100, TotalShots: 0, ExpectedGoals: 0 }, aStats: { TotalPossession: 0, TotalShots: 0, ExpectedGoals: 0 }, hMen: men.map(p => Object.assign({}, p, { rating: 6.7, goals: 0, _sq: sq[p.name] || null })) });
+h = P._html(e, {}, true); ok('P8', !/100<\/u>/.test(h) && /점유율<\/small><b>–/.test(h) && /xG<\/small><b>–/.test(h) && /width:50%/.test(h) && !/1위/.test(h) && txt(h).indexOf("시즌 골|Brown|12|시즌 도움|O&#39;Neill|9|시즌 평점|Araki|7.42") >= 0, '1분: 점유율과 xG는 –, 막대 반반, 오늘 순위 대신 시즌 최다 골·도움·평점 (같은 선수 두 번 없음) ' + txt(h).slice(-90));
+const e2 = Object.assign({}, m, { min: 12, hMen: men.map(p => Object.assign({}, p, { rating: 6.7, goals: 0 })) }); ok('P8b', !/1위/.test(P._html(e2, {}, true)), '10분이 지나도 평점이 다 같으면 오늘 순위 없음');
+const e3 = Object.assign({}, m, { min: 4 }); ok('P8c', /1위/.test(P._html(e3, {}, true)) && /점유율<\/small><b>–/.test(P._html(e3, {}, true)), '10분 전이라도 골이 있으면 오늘 순위는 바로');
 // the separate board in FM stands down while the strip shows: the strip beats, the poll carries the word, the core reads it (text pins; the real thing is a PC check)
 { const root = path.join(LIVE, '..'), rd = f => { try { return fs.readFileSync(f, 'utf8'); } catch (e) { return ''; } };
   const infm = rd(path.join(LIVE, 'mod-infm.js')), pp = rd(path.join(LIVE, 'mod-chatpp.js')), push = rd(path.join(root, 'src/SeasonReview.Core/InFmPush.cs')), goal = rd(path.join(root, 'src/SeasonReview/ReportPanel.InFmGoal.cs'));

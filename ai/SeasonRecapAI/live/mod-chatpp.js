@@ -22,7 +22,7 @@
       '.ovf-pp *{box-sizing:border-box;min-width:0}',
       '.ovf-pp .pt{display:flex;align-items:center;height:24px;padding:0 4px 0 2px}',
       '.ovf-pp .pt>span{flex:1;text-align:center;border-right:1px solid rgba(192,132,252,.2);overflow:hidden}.ovf-pp .pt small{color:#b3a6d0;font-size:10.5px;margin-right:4px}.ovf-pp .pt b{font-size:13px;font-weight:800}.ovf-pp .pt u{text-decoration:none;color:#ff7ab8}',
-      '.ovf-pp .pt>em{flex:3;font-style:normal;color:#cfc4e6;padding-left:8px;overflow:hidden;text-overflow:ellipsis}',
+      '',
       '.ovf-pp .tg{flex:none;display:flex;align-items:center;gap:4px;height:22px;padding:0 8px;margin-left:4px;border-radius:6px;border:1px solid rgba(192,132,252,.5);background:rgba(124,58,237,.28);color:#fff;font:inherit;font-weight:800;font-size:12px;cursor:pointer}.ovf-pp .tg i{font-style:normal;color:#ffb84a;font-size:11px}',
       '.ovf-pp .pbar{height:3px;background:rgba(192,132,252,.22)}.ovf-pp .pbar s{display:block;height:3px;background:linear-gradient(90deg,#a66bff,#ff3f8e)}',
       '.ovf-pp .p3{display:flex;gap:5px;padding:4px 5px}.ovf-pp .p3>div{flex:1;display:flex;align-items:center;gap:5px;height:22px;padding:0 6px;border-radius:6px;background:rgba(124,58,237,.2);border-left:3px solid #8b6be0;font-size:12.5px}.ovf-pp .p3>div:first-child{border-left-color:#ff3f8e}',
@@ -57,26 +57,30 @@
   }
   function html(m, d, mh, two) {
     var s = st(), min = 0; try { min = Y.mcMinute ? (Y.mcMinute(m) || 0) : 0; } catch (e) { }
-    var sh = stat(m, mh, 'TotalShots'), osh = stat(m, !mh, 'TotalShots'), ps = stat(m, mh, 'TotalPossession'), ops = stat(m, !mh, 'TotalPossession');
+    var sh = stat(m, mh, 'TotalShots'), osh = stat(m, !mh, 'TotalShots'), ps = stat(m, mh, 'TotalPossession'), ops = stat(m, !mh, 'TotalPossession'), flat;
     var sot = stat(m, mh, 'ShotsOnTarget'), osot = stat(m, !mh, 'ShotsOnTarget');
     var ours = order(mh ? m.hMen : m.aMen, d, false), rated = ours.filter(function (p) { return num(p.rating) > 0; });
-    var flat = rated.length > 1 && rated.every(function (p) { return +p.rating === +rated[0].rating; });
-    // the first minutes: 점유율 100:0 and eleven 6.7s say nothing, so the numbers wait for the fifth minute or the first shot
-    var early = min < 5 && !((sh || 0) + (osh || 0)) || ps == null && sh == null;
+    flat = rated.length > 1 && rated.every(function (p) { return +p.rating === +rated[0].rating; });
+    // early-one-v1 (the same rule as the board in FM, agreed with its thread 12-22 after jacob's 1′ photo: every rating 6.7 and "오늘 1위"):
+    // 점유율 is '–' with an even bar before the fifth minute; xG is '–' while nobody has shot; today's 1·2·3위 waits for the tenth
+    // minute and for ratings that differ, unless somebody already has a goal or an assist; until then the three cells show the
+    // season's top scorer, top maker and best rating among those playing today (never one man twice, a cell with no value is left out).
+    var noSh = !((sh || 0) + (osh || 0)), pEarly = min < 5 || ps == null, xEarly = noSh || stat(m, mh, 'ExpectedGoals') == null;
+    var sorted = rated.slice().sort(function (a, b) { return b.rating - a.rating; });
+    var ga = ours.some(function (p) { return +p.goals > 0 || +p.assists > 0; });
+    var early = !(sorted.length >= 3 && (ga || min >= 10 && +sorted[0].rating !== +sorted[2].rating));
     var al = alerts(ours), tg = '<button type="button" class="tg" data-ovpp="tg">' + (al.length && !s.open ? '<i>⚠' + al.length + '</i>' : '') + (s.open ? '접기 ▴' : '선수 ▾') + '</button>';
-    var h = '';
-    if (early) h += '<div class="pt"><span style="flex:none;padding:0 8px"><small>킥오프</small><b>' + Math.max(0, Math.round(min)) + '′</b></span><em>경기 기록은 5분 뒤부터 보여 드려요</em>' + tg + '</div>';
-    else {
-      if (ops == null && ps != null) ops = 100 - ps;
-      h += '<div class="pt"><span><small>점유율</small><b>' + pair(ps, ops) + '</b></span><span><small>슈팅</small><b>' + pair(sh, osh) + '</b></span>' + (sot != null || osot != null ? '<span><small>유효</small><b>' + pair(sot, osot) + '</b></span>' : '') + '<span><small>xG</small><b>' + pair(stat(m, mh, 'ExpectedGoals'), stat(m, !mh, 'ExpectedGoals'), 2) + '</b></span>' + tg + '</div>'
-        + (ps != null ? '<div class="pbar"><s style="width:' + Math.max(0, Math.min(100, ps)) + '%"></s></div>' : '');
-    }
+    if (ops == null && ps != null) ops = 100 - ps;
+    var cell = function (t, v) { return '<span><small>' + t + '</small><b>' + v + '</b></span>'; };
+    var h = '<div class="pt">' + cell('점유율', pEarly ? '–' : pair(ps, ops)) + cell('슈팅', pair(sh || 0, osh || 0)) + (sot != null || osot != null ? cell('유효', pair(sot, osot)) : '') + cell('xG', xEarly ? '–' : pair(stat(m, mh, 'ExpectedGoals'), stat(m, !mh, 'ExpectedGoals'), 2)) + tg + '</div>'
+      + '<div class="pbar"><s style="width:' + (pEarly ? 50 : Math.max(0, Math.min(100, ps))) + '%"></s></div>';
     if (!s.open) {
       var top = [];
-      if (!early && !flat) top = rated.slice().sort(function (a, b) { return b.rating - a.rating; }).slice(0, 3).map(function (p, i) { return '<div><small>' + (i + 1) + '위</small><span>' + esc(nm(p)) + '</span>' + chip(p.rating) + '</div>'; });
-      else {   // before the ratings move: the three starters in the best form (last five matches), in grey
-        top = ours.map(function (p) { var f = (p._fm || []).filter(function (x) { return x && x.r > 0; }); return f.length ? { p: p, r: f.reduce(function (a, x) { return a + x.r; }, 0) / f.length } : null; }).filter(Boolean)
-          .sort(function (a, b) { return b.r - a.r; }).slice(0, 3).map(function (x, i) { return '<div><small>' + (i ? '' : '최근 5경기') + '</small><span>' + esc(nm(x.p)) + '</span>' + chip(x.r, 'n') + '</div>'; });
+      if (!early) top = sorted.slice(0, 3).map(function (p, i) { return '<div><small>' + (i + 1) + '위</small><span>' + esc(nm(p)) + '</span>' + chip(p.rating) + '</div>'; });
+      else {
+        var used = {}, best = function (k, min1) { var c = ours.filter(function (p) { return p._sq && !used[p.name] && num(p._sq[k]) >= min1; }).sort(function (a, b) { return p2(b._sq[k]) - p2(a._sq[k]); })[0]; if (c) used[c.name] = 1; return c; };
+        var p2 = function (v) { return num(v) || 0; };
+        [['goals', '시즌 골', 1, 0], ['assists', '시즌 도움', 1, 0], ['rating', '시즌 평점', 0.1, 2]].forEach(function (r) { var c = best(r[0], r[2]); if (c) top.push('<div><small>' + r[1] + '</small><span>' + esc(nm(c)) + '</span><b class="pr n">' + (r[3] ? (+c._sq[r[0]]).toFixed(2) : Math.round(+c._sq[r[0]])) + '</b></div>'); });
       }
       if (top.length) h += '<div class="p3">' + top.join('') + '</div>';
       return h;
@@ -91,7 +95,7 @@
       var ic = (+p.goals > 0 ? '⚽' + (+p.goals > 1 ? p.goals : '') : '') + (+p.assists > 0 ? '🅰' : '') + (p.red ? '<b class="rc"></b>' : p.yellow ? '<b class="yc"></b>' : '') + (p._inj ? '✚' : '');
       return '<div class="' + (c != null && c < 70 ? 'w' : '') + (cut ? ' gp' : '') + '"><i>' + esc(POS[p._ps] || p._ps || '') + '</i><span>' + esc(nm(p)) + '</span><i class="ic">' + ic + '</i>'
         + (c != null ? '<div class="sb"><s style="width:' + Math.max(0, Math.min(100, c)) + '%"></s></div><i class="cn">' + Math.round(c) + '</i>' : '<div></div><i></i>')
-        + (r > 0 ? chip(r, early || (flat && !s.them) ? 'n' : '') : '<b class="pr n">–</b>') + '</div>';
+        + (r > 0 ? chip(r, flat && !s.them ? 'n' : '') : '<b class="pr n">–</b>') + '</div>';
     }).join('') + '</div>';
     return h;
   }
