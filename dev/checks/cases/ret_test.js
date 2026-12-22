@@ -19,7 +19,8 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', date
     Object.assign(s.own, { [RC + '.' + chat]: 1, ['speech.' + sp]: 1, 'sbst.gloss': 1, 'sbst.slim': 1, 'sbst.split': 1 }); delete s.own['sbst.flat'];
     s.paid = s.paid || {}; s.paid['sbst.gloss'] = [pr('sbst', 'gloss'), Date.now() - 9e5]; s.paid['sbst.split'] = [Math.round(pr('sbst', 'split') * 0.8 / 1000) * 1000, Date.now() - 8e5, 'setX'];
     s.eq.sbst = 'slim'; s.lvx = s.lvx || { pc: {}, sk: {} }; s.lvx.sk['sbst.gloss'] = { m: 12, w: 7, buy: 3, brs: { a: 1, b: 1 }, br: 'b' };
-    s.looks = { cur: 'n', L: { n: { eq: { sbst: 'split' } }, b: null, a: null } }; s.rev = Date.now(); Object.keys(localStorage).filter(k => k.indexOf('yagobi.fanclub.') === 0 || k === 'yagobi.shopall').forEach(k => { try { const o = JSON.parse(localStorage.getItem(k)), q = k === 'yagobi.shopall' ? o : o && o.shop; if (q) { delete q.ret1; delete q.ret2; localStorage.setItem(k, JSON.stringify(o)); } } catch (e) { } }); X.save();
+    s.looks = { cur: 'n', L: { n: { eq: { sbst: 'split' } }, b: null, a: null } }; s.rev = Date.now(); // store-v2 (12-22): the shop is kept in the records store now (not localStorage) → strip the wave marks from the stored copy there, or the save below takes the store's older shop back as a whole (shMerge: 'this copy predates the refund')
+    try { const K = X.bridge.key(), o = YG.loadJson(K, null), q = K === 'yagobi.shopall' ? o : o && o.shop; if (q) { delete q.ret1; delete q.ret2; YG.saveJson(K, o); } } catch (e) { } X.save();
     window.__F = { sp0: s.spent, w0: s.earned - s.spent, rev0: s.rev || 0, exp0: [RC, chat, sp] }; return 1; });
   const ov = await open('?overlay=1'); await sleep(2500);   // a stale window that loaded before the refund
   const r = await p.evaluate(() => { const X = YG.shop.__x, s = X.shop.__raw ? null : null; const pr = (c, id) => (X.item(c, id) || [0, 0, 0])[2]; const [RC, chat, sp] = window.__F.exp0, { sp0, w0, rev0 } = window.__F; const psp = Math.round(pr('sbst', 'split') * 0.8 / 1000) * 1000;
@@ -40,8 +41,9 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'idle', date
   const o = await open('?overlay=1'); await sleep(2500); await o.evaluate(() => { try { YG.shop.__x.save(); } catch (e) { } }); await sleep(1000);
   await p.evaluate(() => YG.shop.__x.save()); const w3 = await p.evaluate(() => YG.shop.__x.wallet()); ok('R8', w3 === w1, '창 두 개 저장 뒤에도 그대로 (' + w3 + ')');
   // banner
-  const ban = await p.evaluate(() => { YG.shop.__x.draw && YG.shop.open && YG.shop.open(); return [...document.querySelectorAll('.sh-ret')].map(x => x.textContent.slice(0, 120)); }); await sleep(500);
-  ok('R9', ban.length >= 1, '안내 ' + JSON.stringify(ban));
+  // notice: the new shop (mod-shop2) lists refunds under 정리 내역 from s.rlog, so each wave's line must carry its reason in words
+  const ban = await p.evaluate(() => (YG.shop.__x.shop().rlog || []).filter(r => r.k === 'retire').map(r => (r.why || r.k) + ' ' + r.v)); await sleep(200);
+  ok('R9', ban.length >= 1 && ban.every(t => /꾸미기/.test(t)), '정리 내역 ' + JSON.stringify(ban));
   ok('Z', errs.length === 0, 'JS 에러 ' + errs.length + (errs.length ? ' ' + errs.slice(0, 3).join(' | ') : ''));
   console.log((pass === n ? '✅' : '❌') + ' ret ' + pass + '/' + n); await b.close(); srv.kill(); process.exit(pass === n ? 0 : 1);
 })();

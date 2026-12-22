@@ -73,6 +73,8 @@ async function fixture(browser, opts = {}) {
     const note = (...args) => { TEST_NOTES.push(args); };
     window.YG = {
       state: { data: d }, mods: {}, loadMod, careerKey,
+      // records-shim (12-22): the shop reads the raw stored text through YG.records (the records store); here that store is localStorage
+      records: { get(key) { return localStorage.getItem(key); }, set(key, raw) { try { localStorage.setItem(key, raw); return true; } catch { return false; } } },
       loadJson(key, fallback) {
         try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
         catch { return fallback; }
@@ -371,6 +373,40 @@ async function money(b){
   assert.deepEqual(two.ret4,one.ret4);assert.deepEqual(two.rlog,one.rlog);assert.equal(two.earned-two.spent,3750000);
   await clean(old);console.log('PASS retire wave once across two opens');
 }
+// shop-tidy-7 (jacob 12-22 "웹 창에 다시 입히기" card: the looks with no window left go, owners get the price they paid back in full):
+// wave ret5 = ovrank · ovko · ovcard · ovsub · ovft · ovwh. An owner of all of them is paid back exactly once (the paid price when there is a
+// receipt, the list price when there is none), worn ones come off, everything else he owns stays. Someone who bought none keeps the same wallet.
+async function ret5(b){
+  const CATS=['ovrank','ovko','ovcard','ovsub','ovft','ovwh'];
+  const probe=await fixture(b,{shop:{earned:1000000,spent:0}});
+  const items=await probe.evaluate(C=>{const X=YG.shop.__x,o=[];C.forEach(c=>{const k=X.cat(c);(k?k.items:[]).forEach(i=>{if(i[0]!=='base')o.push([c+'.'+i[0],i[6]||i[2]]);});});return o;},CATS);
+  const none=await shop(probe);assert.equal(none.ret5.n,0);assert.equal(none.ret5.v,0);assert.equal(none.earned-none.spent,1000000,'no purchase: wallet untouched');
+  await clean(probe);
+  assert.equal(items.length,19,'ret5 items '+items.length);
+  // half paid a sale price (80%), one has no receipt (older shop: list price comes back), the rest paid list price
+  const own={'album.cream':1,'cap.hand':1,'frame.gold':1},paid={'album.cream':[250000,1],'cap.hand':[300000,2]},eq={album:'cream',cap:'hand'};let due=0;
+  items.forEach(([k,price],i)=>{own[k]=1;const pay=i===3?null:i%2?Math.round(price*0.8/1000)*1000:price;if(pay!=null)paid[k]=[pay,10+i];due+=pay==null?price:pay;});
+  due=Math.ceil(due/1000)*1000;
+  eq.ovrank=items.find(x=>x[0].startsWith('ovrank.'))[0].slice(7);eq.ovft=items.find(x=>x[0].startsWith('ovft.'))[0].slice(5);
+  const wish={[items[0][0]]:1,'cap.comic':1};
+  const p=await fixture(b,{shop:{earned:9000000,spent:6000000,ret1:{n:0},ret2:{n:0},ret3:{n:0},ret4:{n:0},own,paid,eq,wish}});
+  const one=await shop(p);
+  assert.equal(one.ret5.n,19);assert.equal(one.ret5.v,due);assert.equal(one.earned-one.spent,3000000+due,'paid back in full');
+  assert(!Object.keys(one.own).some(k=>CATS.includes(k.split('.')[0])),'removed items leave the wardrobe');
+  assert(!Object.keys(one.paid||{}).some(k=>CATS.includes(k.split('.')[0])),'receipts of removed items are closed (no second refund by selling back)');
+  assert(!one.eq.ovrank&&!one.eq.ovft,'worn removed items come off');assert(!one.wish[items[0][0]]&&one.wish['cap.comic'],'wish list follows');
+  assert(one.own['album.cream']&&one.own['cap.hand']&&one.own['frame.gold']&&one.eq.album==='cream'&&one.eq.cap==='hand','everything else stays, worn as before');
+  assert.equal(one.paid['cap.hand'][0],300000);assert.equal(one.rlog[0].k,'retire');assert.equal(one.rlog[0].v,due);assert.equal(one.rlog[0].n,19);assert.match(one.rlog[0].why,/7에서 보일 창이 없어진 꾸미기/);
+  const hid=await p.evaluate(C=>C.map(c=>!!(YG.shop.__x.retire[c]||YG.shop.__x.hide[c])),CATS);assert(hid.every(Boolean),'the six categories are off the shelves '+JSON.stringify(hid));
+  // once only: the shop opened again, the page reloaded on the same save, and the page opened a third time
+  await open(p);await tap(p,'close');const two=await shop(p);assert.deepEqual(two.ret5,one.ret5);assert.equal(two.earned-two.spent,3000000+due);
+  for(let i=0;i<2;i++){await p.reload();assert.ok(await p.evaluate(()=>!!YG.shop.__x.ensure()));const s=await shop(p);
+    assert.equal(s.ret5.n,19);assert.equal(s.ret5.at,one.ret5.at,'same refund record after reload '+(i+1));assert.equal(s.earned-s.spent,3000000+due,'no second refund after reload '+(i+1));assert.equal(s.rlog.filter(r=>r.k==='retire').length,1);}
+  // an owned item put back by hand after the wave (a stale copy) is not paid a second time
+  await p.evaluate(k=>{const X=YG.shop.__x,s=X.shop();s.own[k]=1;X.save();},items[0][0]);await p.reload();await p.evaluate(()=>YG.shop.__x.ensure());
+  const three=await shop(p);assert.equal(three.earned-three.spent,3000000+due,'a stale copy cannot trigger the wave again');
+  await clean(p);console.log('PASS ret5: 19 items, '+due/1000+' Y back once, non-buyers untouched');
+}
 async function town(b){
   const p=await fixture(b,{shop:{earned:999000000}});await open(p);await p.waitForFunction(()=>!!YG.mods.shop10);
   const ok=await p.evaluate(()=>{
@@ -399,7 +435,7 @@ async function searchTest(b){
 (async()=>{
   const b=await launch();
   try{
-    const tasks={shots:async b=>{for(const [w,h] of [[1280,720],[1920,1080],[2560,1440]])await shots(b,w,h);},isolate,toggleEvery,wardrobe,money,town,searchTest,edge,benchmark};
+    const tasks={shots:async b=>{for(const [w,h] of [[1280,720],[1920,1080],[2560,1440]])await shots(b,w,h);},isolate,toggleEvery,wardrobe,money,ret5,town,searchTest,edge,benchmark};
     for(const key of process.argv.length>2?process.argv.slice(2):Object.keys(tasks))await tasks[key](b);
   }finally{await b.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
