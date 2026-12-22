@@ -1362,3 +1362,6 @@ body.v6 #view-squad .rcare .rc-l li > span { white-space: normal; overflow: visi
 /* review7-v4: one content width. 홈 · 매치센터 · 선수단 ran edge to edge while the other rooms stopped at 1860px and sat 62px in
    from the room bar on a 2203 window; every room now starts and ends with the bar */
 body.v6 .content main > :is(.view, #sbSlim, #v6alerts, .sbs-bigt) { max-width: none; }
+
+/* brief-light-v1: 경기 전 한 장(.mp)과 하프타임 창(.ht-pop)은 밝은 테마에서도 어두운 창이라, 안쪽 칸이 밝은 테마 색(흰 바탕)을 받아 흰 글씨가 안 보이던 것 */
+html[data-theme="light"] body.v6 :is(#md-prog .mp,.ht-ov .ht-pop){--bg:#141414;--bg2:#1b1b1b;--panel:#222222;--soft:#282828;--line:#333333;--hair:rgba(255,255,255,.06);--ink:#ebebeb;--muted:#bdbdbd;--faint:#9e9e9e;--ov:255,255,255;--win:#4c916b;--loss:#d3685c;--ok:#65b68c;--warn:#e7b663;--bad:#d3685c;color-scheme:dark}
