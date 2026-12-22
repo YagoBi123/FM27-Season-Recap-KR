@@ -305,7 +305,17 @@ namespace Yagobi
         /// <summary>The window in front belongs to the game, to Yagobi itself, or the user wants the panel everywhere.</summary>
         /// <summary>v5.18.5: the main Yagobi window is up over the game (between 3D clips).</summary>
         public static volatile bool MainUp;
+        // st-front-v1 (jacob 12-22 "다른 거 켤 때 정보랑 비서 사라지는데 나오게 해줘 채팅처럼"): the stage window is as large as FM's picture, so
+        // any other app in front "reached over the panel" and all of it hid. Each piece is now judged by its own box, like the chat:
+        // a piece the front window covers is cut out of the outline, the others stay.
+        private Rectangle _stCover = Rectangle.Empty;
         private bool ForegroundOk()
+        {
+            var cover = Rectangle.Empty; bool ok = ForegroundOkCore(ref cover);
+            if (_stWin && cover != _stCover) { _stCover = cover; Round(); }
+            return ok;
+        }
+        private bool ForegroundOkCore(ref Rectangle cover)
         {
             if (_moving) return true;
             // The panels on the game (비서 caption, scoreboard + fan chat) are for the game screen: Yagobi already shows all of
@@ -328,6 +338,7 @@ namespace Yagobi
                 if (fm == IntPtr.Zero || IsIconic(fm)) return false;
                 if (!GetWindowRect(fg, out RECT r)) return false;
                 var fr = new Rectangle(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top);
+                if (_stWin) { cover = fr; return true; }   // st-front-v1: ShapePath leaves out the pieces under that window
                 return !fr.IntersectsWith(Bounds);
             }
             catch (Exception) { return true; }
@@ -615,6 +626,7 @@ namespace Yagobi
                 if (!float.TryParse(f[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float x) || !float.TryParse(f[2], NumberStyles.Float, CultureInfo.InvariantCulture, out float y)
                     || !float.TryParse(f[3], NumberStyles.Float, CultureInfo.InvariantCulture, out float w) || !float.TryParse(f[4], NumberStyles.Float, CultureInfo.InvariantCulture, out float h) || w < 1 || h < 1) continue;
                 x *= s; y *= s; w *= s; h *= s;
+                if (_stWin && !_stCover.IsEmpty && _stCover.IntersectsWith(new Rectangle(Left + (int)x, Top + (int)y, (int)Math.Ceiling(w), (int)Math.Ceiling(h)))) continue;   // st-front-v1
                 if (f[0] == "c") { path.AddEllipse(x, y, w, h); n++; continue; }
                 float rad = 0; if (f.Length > 5) float.TryParse(f[5], NumberStyles.Float, CultureInfo.InvariantCulture, out rad);
                 float d = Math.Min(Math.Min(w, h), Math.Max(0, rad * s) * 2);
