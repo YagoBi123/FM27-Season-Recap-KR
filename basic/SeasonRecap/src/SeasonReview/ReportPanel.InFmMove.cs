@@ -719,6 +719,7 @@ namespace SeasonReview {
             try { if (_ipObject != null && !AsideHide(_ipObject)) HideInFmPush(why); } catch (Exception) { }   // aside-keep-v1
             try { if (_moObject != null) DestroyMonthDocument(why); } catch (Exception) { }
             try { if (_pkObject != null) HideInFmPk(why); } catch (Exception) { }
+            try { MomentAside(); } catch (Exception) { }
             return true;
         }
 

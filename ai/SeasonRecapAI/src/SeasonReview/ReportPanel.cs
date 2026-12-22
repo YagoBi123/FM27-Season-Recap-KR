@@ -116,6 +116,7 @@ namespace SeasonReview
             StopNativeGoal();
             DropQuick();
             try { HideInFmPk("shutdown"); } catch (Exception) { }
+            try { HideInFmMoment("shutdown"); } catch (Exception) { }
             try { if (_open) Close(); } catch (Exception) { }
             try { HideToast(); } catch (Exception) { }
             try { HideInFmGoal("shutdown"); } catch (Exception) { }
@@ -186,6 +187,7 @@ namespace SeasonReview
                 if (HasPushState) HideInFmPush("panel off");
                 if (_moObject != null) HideInFmMonth("panel off");
                 if (_pkObject != null) HideInFmPk("panel off");
+                if (_moment != null || _momentSave != null) HideInFmMoment("panel off");
                 try { ShowFmBottom("panel off"); } catch (Exception) { }   // fm-bottom-v1 Fable FIX-1
                 try { InFmPushStore.SetState(false, "[]"); } catch (Exception) { }
                 InFmRecapWanted = false;
@@ -214,6 +216,7 @@ namespace SeasonReview
                 if (HasPushState) HideInFmPush("panel off");
                 if (_moObject != null) HideInFmMonth("panel off");
                 if (_pkObject != null) HideInFmPk("panel off");
+                if (_moment != null || _momentSave != null) HideInFmMoment("panel off");
                 try { ShowFmBottom("panel off"); } catch (Exception) { }   // fm-bottom-v1 Fable FIX-1
                 try { InFmPushStore.SetState(false, "[]"); } catch (Exception) { }
                 InFmRecapWanted = false;
@@ -248,6 +251,7 @@ namespace SeasonReview
                 TickGoalEffects();
                 using (LiveAlloc.Measure(LiveAlloc.Goal)) TickInFmGoal();   // infm-goal-v1 (lab, Gemini, default off)
                 TickInFmPk();     // infm-pktrack-v1 (lab, Gemini, default off)
+                TickInFmMoment(); // momentfx-v1: win, title, MOM and save scenes from the coin shop
                 using (LiveAlloc.Measure(LiveAlloc.Info)) TickInFmInfo();
                 using (LiveAlloc.Measure(LiveAlloc.Scorer)) TickInFmScorer(); // infm-scorer-v1 (lab, default off)
                 using (LiveAlloc.Measure(LiveAlloc.Native)) TickNativeGoal(); // fm-popup-v1 (lab, nativegoal=on): after the normal release / VAR checks

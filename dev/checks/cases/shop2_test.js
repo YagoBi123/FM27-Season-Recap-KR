@@ -27,7 +27,7 @@ async function fixture(browser, opts = {}) {
     const url = new URL(route.request().url()), name = url.pathname.slice(1);
     if (url.origin !== origin) return route.abort();
     if (!name) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: html });
-    if (/^goalfx-[a-z-]+\.bin$/.test(name) && fs.existsSync(path.join(live, '../infm', name)))
+    if (/^(goalfx|moment)-[a-z-]+\.bin$/.test(name) && fs.existsSync(path.join(live, '../infm', name)))
       return route.fulfill({ path: path.join(live, '../infm', name), contentType: 'application/octet-stream' });
     if (!assets.has(name)) return route.fulfill({ status: 404, body: '' });
     return route.fulfill({ path: path.join(live, name) });
@@ -434,6 +434,35 @@ async function searchTest(b){
   await open(p,'horn:tap');await p.evaluate(()=>{YG.muted=()=>true;YG.shop.__x.demo=()=>{throw Error('muted sound');};});
   await tap(p,'listen','tap');await clean(p);console.log('PASS aliases / wishlist / muted audition');
 }
+// momentfx-v1: twenty win, title, MOM and save scenes on their own shelf: every tile shows its picture, the big one moves, one of each kind is
+// worn, what FM hears of is only what is owned and worn, and a refund takes it off.
+async function moments(b){
+  const K={fxwin:['win',7],fxcup:['cup',7],fxmom:['mom',3],fxsave:['save',3]};
+  for(const [w,h] of [[1280,720],[1600,900],[1920,1080]]){
+    const p=await fixture(b,{width:w,height:h,shop:{earned:99000000}});await open(p);await tap(p,'go','tv');await tap(p,'tab','scene');
+    await p.waitForFunction(()=>document.querySelectorAll('#ys2 canvas[data-mo]').length>=6,null,{timeout:4000});
+    const seen=await p.evaluate(()=>YG.shop.__x.SHOP.filter(g=>/^fx/.test(g.cat)).map(g=>g.items.length-1));assert.deepEqual(seen,[7,7,3,3]);
+    await p.waitForFunction(()=>[...document.querySelectorAll('#ys2 .ys2-grid canvas[data-mo]')].every(c=>c.width!==300&&c.getContext('2d').getImageData(c.width>>2,c.height>>2,c.width>>1,c.height>>1).data.some(v=>v)),null,{timeout:9000});
+    if(out)await p.screenshot({path:path.join(out,'moments-'+w+'.png')});
+    if(w===1280){await clean(p);continue;}
+    for(const id of w===1920?['fxwin.scarf','fxcup.lift','fxmom.card','fxsave.octo']:['fxcup.star']){
+      await open(p,id.replace('.',':'));const live=p.locator('#ys2 canvas[data-live]').first();await live.waitFor({timeout:3000});
+      const pic=()=>live.evaluate(c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let a=0;for(let i=0;i<d.length;i+=97)a=(a*31+d[i])|0;return a;});
+      await p.waitForTimeout(600);const one=await pic();await p.waitForTimeout(250);assert.notEqual(await pic(),one,id+' moves');
+      if(out){await p.waitForTimeout(1500);await p.screenshot({path:path.join(out,'moments-'+id+'-'+w+'.png')});}
+      await tap(p,'close');await open(p);
+    }
+    if(w===1920){
+      const worn=()=>p.evaluate(()=>localStorage.getItem('yagobi.moments'));
+      assert.equal(await worn(),null,'nothing worn, nothing told');
+      await p.evaluate(()=>{const X=YG.shop.__x,s=X.shop();for(const k of ['fxwin.scarf','fxsave.octo'])s.own[k]=1;s.eq.fxwin='scarf';s.eq.fxsave='octo';s.eq.fxcup='lift';X.apply();});
+      assert.equal(await worn(),'win-scarf save-octo','owned and worn only');
+      await p.evaluate(()=>{const X=YG.shop.__x;X.shop().eq.fxwin='base';X.shop().eq.fxsave='base';X.apply();});assert.equal(await worn(),null,'taken off');
+    }
+    await clean(p);
+  }
+  console.log('PASS twenty scenes: shelf, pictures, motion, worn list');
+}
 // goalfx-v1: the bought centre goal scenes show themselves, sell once, reach FM's wardrobe list and refund like any item.
 async function goalfx(b){
   const fx=['glass','pulse','grass','block','brush'];
@@ -471,7 +500,7 @@ async function goalfx(b){
 (async()=>{
   const b=await launch();
   try{
-    const tasks={shots:async b=>{for(const [w,h] of [[1280,720],[1920,1080],[2560,1440]])await shots(b,w,h);},isolate,toggleEvery,wardrobe,money,ret5,town,searchTest,goalfx,edge,benchmark};
+    const tasks={shots:async b=>{for(const [w,h] of [[1280,720],[1920,1080],[2560,1440]])await shots(b,w,h);},isolate,toggleEvery,wardrobe,money,ret5,town,searchTest,goalfx,moments,edge,benchmark};
     for(const key of process.argv.length>2?process.argv.slice(2):Object.keys(tasks))await tasks[key](b);
   }finally{await b.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

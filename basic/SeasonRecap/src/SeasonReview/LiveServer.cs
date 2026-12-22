@@ -271,6 +271,13 @@ namespace SeasonReview
                         }
                     }
                     if (method == "GET" && path == "/api/infm") { /* background HTTP thread: volatile string read only, 0 Unity/FM calls */ InFmPushStore.MarkWebHost(target); Send(stream, 200, "application/json; charset=utf-8", InFmPushStore.MarkPolled()); return; }
+                    if (method == "POST" && path == "/api/moment")   // momentfx-v1: one scene to play, or which save scene is worn
+                    {
+                        if (length > InFmMomentStore.MaxBodyBytes) { Send(stream, 413, "application/json", "{\"error\":\"payload too large\"}"); return; }
+                        bool taken = InFmMomentStore.Receive(ReadBody(stream, rest, length, InFmMomentStore.MaxBodyBytes));
+                        Send(stream, 200, "application/json", taken ? "{\"ok\":true}" : "{\"ok\":false}");
+                        return;
+                    }
                     if (method == "POST" && path == "/api/infm/push")
                     {
                         // background HTTP thread: stores UTF-8 string + timestamp only, 0 Unity/FM calls.
@@ -587,8 +594,8 @@ namespace SeasonReview
                 return;
             }
             // goalfx-v1: the coin shop previews the centre goal scenes from the very packs FM draws (embedded once, under infm).
-            if (path.StartsWith("/goalfx-", StringComparison.Ordinal)
-                && System.Text.RegularExpressions.Regex.IsMatch(path, "^/goalfx-[a-z-]{1,20}\\.bin$"))
+            if ((path.StartsWith("/goalfx-", StringComparison.Ordinal) || path.StartsWith("/moment-", StringComparison.Ordinal))
+                && System.Text.RegularExpressions.Regex.IsMatch(path, "^/(?:goalfx|moment)-[a-z-]{1,20}\\.bin$"))
             {
                 SendFile(stream, path.Substring(1), "application/octet-stream", inm);
                 return;
@@ -765,7 +772,7 @@ namespace SeasonReview
                 if (SameTag(inm, etag)) { NotModified(stream, etag, policy); return; }
                 try
                 {
-                    using var resource = typeof(Plugin).Assembly.GetManifestResourceStream((name.StartsWith("goalfx-", StringComparison.Ordinal) ? "SeasonReview.infm." : "SeasonReview.live.") + name);
+                    using var resource = typeof(Plugin).Assembly.GetManifestResourceStream((name.StartsWith("goalfx-", StringComparison.Ordinal) || name.StartsWith("moment-", StringComparison.Ordinal) ? "SeasonReview.infm." : "SeasonReview.live.") + name);
                     if (resource != null)
                     {
                         using var copy = new MemoryStream();

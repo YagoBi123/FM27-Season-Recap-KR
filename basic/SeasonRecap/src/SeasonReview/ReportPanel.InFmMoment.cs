@@ -1,0 +1,445 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using Il2CppInterop.Runtime;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace SeasonReview
+{
+    // momentfx-v1 (jacob 12-22 "ㅇㅇ 다만들어바" + "나오는 타이밍도 잘 만들어" + "연장이나 승부차기같은 변수도생각하고" + "1,2차전있는경우도생각하고"):
+    // the win, title/promotion, MOM and save scenes bought in the coin shop, played in the middle of FM.
+    // Win, title and MOM: the page decides (live/mod-moment.js) and posts one scene. Save: the page only says which scene is worn and who
+    // our keeper is; FM's own commentary line starts it. Nothing worn = no document, no pictures, no walk through FM's screens.
+    // One thing at a time: a goal plate always comes first and a scene starts .6 s after it has gone.
+    internal sealed partial class ReportPanel
+    {
+        private const int MomentTurnBytes = 1_200_000, MomentTurnCount = 10, MomentTurnBoxes = 30;
+        private const double MomentAfterGoal = .6, MomentGap = .5, SaveAgain = 8;
+
+        private sealed class MomentBox
+        {
+            internal MomentArt.Node Node; internal LabPart Outer, Inner; internal string When;   // When: decided at the start, for a scene kept ready
+            internal bool Off;
+        }
+
+        private sealed class MomentView
+        {
+            internal InFmMomentStore.Play Play; internal bool Save;
+            internal MomentArt Art;
+            internal readonly ConcurrentQueue<(string Key, int W, int H, byte[] Rgba)> Painted = new();
+            internal readonly CancellationTokenSource Stop = new();
+            internal Task Work; internal int Held;   // bytes painted and not yet uploaded
+            internal readonly Dictionary<string, Texture2D> Pictures = new();
+            internal readonly Dictionary<string, (int W, int H)> Sizes = new();
+            internal readonly List<MomentBox> Boxes = new();
+            internal IEnumerator<int> Building;
+            internal GameObject Host; internal PanelSettings Own; internal VisualElement Root; internal LabPart Stage;
+            internal bool Ready, Playing; internal HashSet<string> Marks;
+            internal float U, PanelW, PanelH; internal DateTime Asked, Began;
+        }
+
+        private MomentView _moment, _momentSave;
+        private DateTime _momentTick = DateTime.MinValue, _momentGoalAt = DateTime.MinValue,
+            _momentEndAt = DateTime.MinValue, _momentSaveAt = DateTime.MinValue;
+        private bool _momentBroken; private int _momentErrors;
+        private InFmMomentStore.Armed _momentArmed;
+
+        private bool IsInFmMomentShowing => _moment?.Playing == true || _momentSave?.Playing == true;
+
+        // Every frame. Two reads of plain fields when nothing is worn.
+        private void TickInFmMoment()
+        {
+            var armed = InFmMomentStore.Save;
+            if (_moment == null && _momentSave == null && armed == null && InFmMomentStore.Count == 0) return;
+            if (_momentBroken) { InFmMomentStore.Clear(); return; }
+            var now = DateTime.UtcNow;
+            try
+            {
+                // An FM screen stood in front: the clocks skip that time.
+                double gone = _momentTick == DateTime.MinValue ? 0 : (now - _momentTick).TotalSeconds;
+                if (gone > .4) foreach (var v in new[] { _moment, _momentSave })
+                    if (v != null) { v.Began = v.Began.AddSeconds(gone); v.Asked = v.Asked.AddSeconds(gone); if (v.Playing) SetScorerDisplay(v.Root, true); }
+                _momentTick = now;
+                bool goal = IsInFmGoalShowing;
+                if (goal) _momentGoalAt = now;
+                TickMomentSave(now, armed, goal);
+                TickMomentShow(now, goal);
+            }
+            catch (Exception e)
+            {
+                _momentBroken = ++_momentErrors >= 3;   // one bad scene is skipped, a third error ends it for this session
+                try { Plugin.L.LogWarning("[moment] " + (_moment?.Play.Id ?? _momentSave?.Play.Id) + (_momentBroken ? " off for this session: " : " skipped: ") + e.GetBaseException().Message); } catch (Exception) { }
+                HideInFmMoment("error");
+            }
+        }
+
+        private void HideInFmMoment(string why)
+        {
+            if (_moment != null || _momentSave != null) try { Plugin.L.LogInfo("[moment] removed (" + why + ")."); } catch (Exception) { }
+            DropMoment(ref _moment); DropMoment(ref _momentSave);
+            _momentCom = null; StopMomentFind();
+        }
+
+        // FM's tactics screen or a dialog is in front: out of sight now, on again with the time that was left.
+        private void MomentAside()
+        {
+            foreach (var v in new[] { _moment, _momentSave }) if (v?.Playing == true) SetScorerDisplay(v.Root, false);
+            _momentCom = null; StopMomentFind();
+        }
+
+        private static void DropMoment(ref MomentView view)
+        {
+            var v = view; view = null;
+            if (v == null) return;
+            v.Stop.Cancel();
+            try { v.Building?.Dispose(); } catch (Exception) { }
+            try { if (v.Host != null) UnityEngine.Object.Destroy(v.Host); } catch (Exception) { }
+            try { if (v.Own != null) UnityEngine.Object.Destroy(v.Own); } catch (Exception) { }
+            foreach (var picture in v.Pictures.Values) { var one = picture; DropBandTexture(ref one); }
+            v.Pictures.Clear(); v.Boxes.Clear();
+        }
+
+        // ---- win, title, MOM ---------------------------------------------------------------------------------------------------
+
+        private void TickMomentShow(DateTime now, bool goal)
+        {
+            var v = _moment;
+            if (v == null)
+            {
+                if (InFmMomentStore.Count == 0 || _open || R3KickHold()) return;
+                var play = InFmMomentStore.Take();
+                if (play == null) return;
+                if (!MomentArt.Exists(play.Id)) { Plugin.L.LogWarning("[moment] no scene " + play.Id); return; }
+                _moment = StartMoment(play, false, now);
+                return;
+            }
+            if (!v.Ready)
+            {
+                if ((now - v.Asked).TotalSeconds > 20) { Plugin.L.LogWarning("[moment] " + v.Play.Id + " was not ready in time"); DropMoment(ref _moment); return; }
+                PrepareMoment(v);
+                return;
+            }
+            if (!v.Playing)
+            {
+                if ((now - v.Asked).TotalSeconds > 60) { DropMoment(ref _moment); return; }   // the moment has passed
+                if (goal || _open || _momentSave?.Playing == true || LiveMatch.MatchNow?.replay == "True" ||
+                    _ifDelay > 0 && _ifDelay <= 30 && v.Play.Age < _ifDelay ||   // the user's own spoiler delay for goals holds here too
+                    (now - _momentGoalAt).TotalSeconds < MomentAfterGoal || (now - _momentEndAt).TotalSeconds < MomentGap) return;
+                BeginMoment(v, now);
+            }
+            double age = (now - v.Began).TotalSeconds;
+            if (_open || age >= v.Art.Length) { _momentEndAt = now; DropMoment(ref _moment); return; }
+            if (goal)
+            {
+                // A late goal's plate after all: it goes first. A scene barely begun starts over, one mostly seen ends here.
+                if (age < v.Art.Length * .5) { SetScorerDisplay(v.Root, false); v.Playing = false; v.Asked = now; }
+                else { _momentEndAt = now; DropMoment(ref _moment); }
+                return;
+            }
+            PoseMoment(v, (float)age);
+        }
+
+        // ---- save --------------------------------------------------------------------------------------------------------------
+
+        // Kept ready while the match is live, because a save has to be on screen within the second.
+        private void TickMomentSave(DateTime now, InFmMomentStore.Armed armed, bool goal)
+        {
+            var match = LiveMatch.MatchNow; var v = _momentSave;
+            if (armed == null || match == null)
+            {
+                if (v != null && !v.Playing) { DropMoment(ref _momentSave); _momentCom = null; StopMomentFind(); }
+                _momentArmed = armed;
+                if (v?.Playing != true) return;
+            }
+            else if (v == null || !v.Playing && (_momentArmed?.Id != armed.Id || _momentArmed?.Club != armed.Club))
+            {
+                _momentArmed = armed;
+                if (goal || _moment != null || R3KickHold()) return;
+                DropMoment(ref _momentSave);
+                if (!MomentArt.Exists(armed.Id)) { InFmMomentStore.Clear(); return; }
+                _momentSave = StartMoment(new InFmMomentStore.Play { Id = armed.Id, Club = armed.Club }, true, now);
+                return;
+            }
+            if (armed != null) _momentArmed = armed;
+            if (!v.Ready) { if (!goal) PrepareMoment(v); return; }
+            if (v.Playing)
+            {
+                double age = (now - v.Began).TotalSeconds;
+                if (goal || _open || age >= v.Art.Length) { v.Playing = false; SetScorerDisplay(v.Root, false); _momentEndAt = now; return; }
+                PoseMoment(v, (float)age);
+                return;
+            }
+            if (!HeardSave(now, armed, match) || goal || _open || _moment?.Playing == true || match.replay == "True" ||
+                (now - _momentGoalAt).TotalSeconds < MomentAfterGoal || (now - _momentEndAt).TotalSeconds < MomentGap || (now - _momentSaveAt).TotalSeconds < SaveAgain) return;
+            _momentSaveAt = now;
+            v.Marks.Remove("pk");
+            if ((now - _momentSpotAt).TotalSeconds < 15 || IsShootoutPeriod(match.period)) v.Marks.Add("pk");
+            foreach (var box in v.Boxes) if (box.When != null) { box.Off = !MomentArt.Wanted(box.When, v.Marks); SetScorerDisplay(box.Outer.Box, !box.Off); }
+            BeginMoment(v, now);
+        }
+
+        private static bool IsShootoutPeriod(string p) => p != null &&
+            (p.IndexOf("pen", StringComparison.OrdinalIgnoreCase) >= 0 || p.IndexOf("shoot", StringComparison.OrdinalIgnoreCase) >= 0 || p.Contains("승부차기"));
+
+        // ---- FM's commentary line (read only) ----------------------------------------------------------------------------------
+
+        private VisualElement _momentCom; private DateTime _momentComAt = DateTime.MinValue, _momentFindAt = DateTime.MinValue, _momentSpotAt = DateTime.MinValue;
+        private string _momentLine = ""; private IEnumerator<bool> _momentFind; private int _momentSaves, _momentMisses;
+        private readonly Stack<VisualElement> _momentLabels = new(40);
+
+        private bool HeardSave(DateTime now, InFmMomentStore.Armed armed, LiveMatch.Detail match)
+        {
+            if (now < _momentComAt || armed == null) { StepMomentFind(); return false; }
+            _momentComAt = now.AddMilliseconds(400);
+            if (IsHalfTimePeriod(match.period) || IsFullTimePeriod(match.period)) return false;
+            var com = _fbCom ?? _momentCom;   // the bar search may already hold it
+            bool there = false;
+            try { there = com != null && com.panel != null && com.worldBound.height > 1f; } catch (Exception) { }
+            if (!there)
+            {
+                _momentCom = null;
+                if (_momentFind == null && now >= _momentFindAt)
+                {
+                    _momentFindAt = now.AddSeconds(_momentMisses < 6 ? 5 : 30);
+                    _momentFind = FindMomentCom().GetEnumerator();
+                }
+                return false;
+            }
+            Span<char> buffer = stackalloc char[200];
+            int length = 0, seen = 0;
+            try
+            {
+                _momentLabels.Push(com);
+                while (_momentLabels.Count > 0 && seen++ < 40)
+                {
+                    var el = _momentLabels.Pop();
+                    var label = el.TryCast<TextElement>()?.text;
+                    if (!string.IsNullOrWhiteSpace(label) && length < buffer.Length - 3)
+                    {
+                        if (length > 0) { " | ".AsSpan().CopyTo(buffer.Slice(length)); length += 3; }
+                        int take = Math.Min(label.Length, buffer.Length - length);
+                        label.AsSpan(0, take).CopyTo(buffer.Slice(length)); length += take;
+                    }
+                    for (int i = el.childCount - 1; i >= 0; i--) _momentLabels.Push(el[i]);
+                }
+            }
+            finally { _momentLabels.Clear(); }
+            if (buffer.Slice(0, length).SequenceEqual(_momentLine.AsSpan())) return false;
+            string old = _momentLine, line = _momentLine = new string(buffer.Slice(0, length));
+            if (SaveLine.Penalty(line)) _momentSpotAt = now;
+            if (!SaveLine.By(line, armed.Keeper) || SaveLine.By(old, armed.Keeper) && old.Length > 0 && line.Contains(old, StringComparison.Ordinal)) return false;
+            if (_momentSaves++ < 12) Plugin.L.LogInfo("[moment] save: " + line);
+            return true;
+        }
+
+        private void StopMomentFind() { try { _momentFind?.Dispose(); } catch (Exception) { } _momentFind = null; }
+
+        private void StepMomentFind()
+        {
+            if (_momentFind == null) return;
+            try { for (int i = 0; i < 60; i++) if (!_momentFind.MoveNext()) { StopMomentFind(); if (_momentCom == null) _momentMisses++; else _momentMisses = 0; return; } }
+            catch (Exception) { StopMomentFind(); _momentMisses++; }   // FM replaced the screen half way: looked for again later
+        }
+
+        private IEnumerable<bool> FindMomentCom()
+        {
+            var all = PanelWatch.RecentPanelDocuments() ?? UnityEngine.Object.FindObjectsOfType(Il2CppType.Of<UIDocument>());
+            if (all == null) yield break;
+            yield return false;
+            var queue = new Queue<VisualElement>(128);
+            int visited = 0;
+            foreach (var one in all)
+            {
+                var doc = one?.TryCast<UIDocument>();
+                if (doc == null || !doc.isActiveAndEnabled || (doc.gameObject?.name ?? "").StartsWith(OwnName, StringComparison.Ordinal)) continue;
+                var root = doc.rootVisualElement;
+                if (root == null || root.worldBound.width < 100f) continue;
+                queue.Enqueue(root);
+                while (queue.Count > 0 && visited < 8000)
+                {
+                    var el = queue.Dequeue(); visited++;
+                    if (el.name == "CommentaryBar") { _momentCom = el; yield break; }
+                    var children = el.hierarchy;
+                    for (int i = 0, n = Math.Min(120, children.childCount); i < n; i++) queue.Enqueue(children.ElementAt(i));
+                    yield return false;
+                }
+                queue.Clear();
+            }
+        }
+
+        // ---- getting ready -----------------------------------------------------------------------------------------------------
+
+        private MomentView StartMoment(InFmMomentStore.Play play, bool save, DateTime now)
+        {
+            LivePictureDecoder();
+            var v = new MomentView { Play = play, Save = save, Asked = now, Marks = new HashSet<string>(play.Marks) };
+            int club = MomentClub(play.Club);
+            var stop = v.Stop.Token;
+            v.Work = Task.Run(() =>   // System and Core only on this worker
+            {
+                var art = MomentArt.Load(play.Id);
+                void Give((string Key, int W, int H, byte[] Rgba) one)
+                {
+                    while (Volatile.Read(ref v.Held) > 4_000_000) { if (stop.IsCancellationRequested) return; Thread.Sleep(4); }
+                    Interlocked.Add(ref v.Held, one.Rgba.Length);
+                    v.Painted.Enqueue(one);
+                }
+                foreach (var (name, bytes) in play.Pictures)
+                {
+                    try { var p = ArtworkPixels.Decode(new ArtworkImage("image/png", new Lazy<byte[]>(() => bytes)), 320); MomentArt.Bleed(p.Rgba, p.Width, p.Height); Give(("@" + name, p.Width, p.Height, p.Rgba)); }
+                    catch (Exception) { }   // a scene without that crest is still a scene
+                }
+                var kinds = save ? new[] { new HashSet<string>(v.Marks), new HashSet<string>(v.Marks) { "pk" } } : new[] { v.Marks };
+                var done = new HashSet<string>();
+                foreach (var marks in kinds)
+                    foreach (var one in art.Paint(marks, play.Numbers, club)) { if (stop.IsCancellationRequested) return; if (done.Add(one.Key)) Give(one); }
+                v.Art = art;
+            }, stop);
+            return v;
+        }
+
+        // The same rule as the goal scenes: the colour is brought down until white letters read on it, and a white or grey club gets our red.
+        private int MomentClub(int club)
+        {
+            var c = club >= 0 ? (Color)Pc((byte)(club >> 16), (byte)(club >> 8), (byte)club) : TryGetOurClubColor() ?? Pc(213, 18, 46);
+            float top = Mathf.Max(c.r, Mathf.Max(c.g, c.b)), low = Mathf.Min(c.r, Mathf.Min(c.g, c.b));
+            if (top - low < .12f && top > .35f) c = Pc(213, 18, 46);
+            else if (c.r > .7f && c.g > c.r * .6f && c.b < c.g * .6f) c.g *= .72f;
+            return BandRgb(DarkenForContrast(c, .25f));
+        }
+
+        private void PrepareMoment(MomentView v)
+        {
+            for (int count = 0, bytes = 0; count < MomentTurnCount && bytes < MomentTurnBytes && v.Painted.TryDequeue(out var one); count++)
+            {
+                Interlocked.Add(ref v.Held, -one.Rgba.Length);
+                v.Pictures[one.Key] = BakeLabPixels(one.W, one.H, one.Rgba) ?? throw new Exception("no texture");
+                v.Sizes[one.Key] = (one.W, one.H);
+                bytes += one.Rgba.Length;
+            }
+            if (!v.Work.IsCompleted || !v.Painted.IsEmpty) return;
+            if (!v.Work.IsCompletedSuccessfully) throw v.Work.Exception ?? new Exception("painting stopped");
+            v.Building ??= BuildMoment(v).GetEnumerator();
+            for (int i = 0; i < MomentTurnBoxes; i++)
+                if (!v.Building.MoveNext()) { v.Building = null; v.Ready = true; LayoutMoment(v); return; }
+        }
+
+        private IEnumerable<int> BuildMoment(MomentView v)
+        {
+            var (host, root, _) = CreateDocument(OwnName + "InFmMoment", v.Save ? 2.55f : 2.8f, out var own);
+            v.Host = host; v.Own = own; root.pickingMode = PickingMode.Ignore;
+            v.Root = BandBox(root);
+            v.Stage = LabBox(v.Root);
+            SetScorerDisplay(v.Root, false);
+            for (int i = 0; i < MomentTurnBoxes; i++) yield return 0;   // the document has this turn to itself
+            foreach (int step in BuildMoment(v, v.Art.Nodes, v.Stage.Box)) yield return step;
+        }
+
+        private IEnumerable<int> BuildMoment(MomentView v, MomentArt.Node[] nodes, VisualElement parent)
+        {
+            foreach (var n in nodes)
+            {
+                bool later = v.Save && n.When is "pk" or "!pk";
+                if (!later && !MomentArt.Wanted(n.When, v.Marks)) continue;
+                if (n.Kind == 'c' && !v.Pictures.ContainsKey("@" + n.Value) || n.Kind == 'n' && !v.Play.Numbers.ContainsKey(n.Value) ||
+                    n.Kind == 't' && !v.Play.Text.ContainsKey(n.Value)) continue;
+                var box = new MomentBox { Node = n, Outer = LabBox(parent), When = later ? n.When : null };
+                if (n.Shear != null) box.Inner = LabBox(box.Outer.Box);   // a waving cloth needs a second turn inside
+                var face = (box.Inner ?? box.Outer).Box;
+                if (n.Kind == 's') SetPicture(face, v.Pictures[MomentArt.PictureKey(n)]);
+                else if (n.Kind == 'c') SetPicture(BandBox(face), v.Pictures["@" + n.Value]);
+                else if (n.Kind == 'n')
+                {
+                    string figure = v.Play.Numbers[n.Value];
+                    for (int i = 0; i < figure.Length; i++)
+                        if (v.Art.Digit(n, figure, i, out var key, out _, out _, out _, out _)) SetPicture(BandBox(face), v.Pictures[key]);
+                }
+                else if (n.Kind == 't')
+                {
+                    var label = BandLabel(face, Pc((byte)(n.Ink >> 16), (byte)(n.Ink >> 8), (byte)n.Ink),
+                        n.Align == "l" ? TextAnchor.MiddleLeft : n.Align == "r" ? TextAnchor.MiddleRight : TextAnchor.MiddleCenter);
+                    label.text = v.Play.Text[n.Value];
+                }
+                else if (n.Kind == 'x' && _clip) face.style.overflow = _hidden;
+                v.Boxes.Add(box);
+                yield return 0;
+                if (n.Children != null) foreach (int step in BuildMoment(v, n.Children, face)) yield return step;
+            }
+        }
+
+        // The scene keeps its own 16:9 shape on any screen; only the full-screen layers (night, rays) reach the edges.
+        private void LayoutMoment(MomentView v)
+        {
+            float k = PpPanelScale(), w = Screen.width / k, h = Screen.height / k;
+            float u = Mathf.Min(w / MomentArt.Width, h / MomentArt.Height) * v.Art.Size;
+            float left = (w - MomentArt.Width * u) / 2f, top = v.Art.Foot ? h - MomentArt.Height * u : (h - MomentArt.Height * u) / 2f;
+            v.U = u; v.PanelW = Screen.width; v.PanelH = Screen.height;
+            BandRect(v.Root, 0, 0, w, h);
+            BandRect(v.Stage.Box, left, top, MomentArt.Width * u, MomentArt.Height * u);
+            foreach (var box in v.Boxes)
+            {
+                var n = box.Node;
+                float bw = n.W * u, bh = n.H * u;
+                if (n.Kind == 'n') { BandRect(box.Outer.Box, n.X * u, n.Y * u, 0, 0); }
+                else if (n.Full) { n.X = -left / u; n.Y = -top / u; n.W = w / u; n.H = h / u; n.PivotX = n.X + n.W / 2f; n.PivotY = n.Y + n.H / 2f; bw = w; bh = h; BandRect(box.Outer.Box, -left, -top, w, h); }
+                else BandRect(box.Outer.Box, n.X * u, n.Y * u, bw, bh);
+                if (box.Inner != null) BandRect(box.Inner.Box, 0, 0, bw, bh);
+                var face = (box.Inner ?? box.Outer).Box;
+                if (n.Kind == 'c')
+                {
+                    var (pw, ph) = v.Sizes["@" + n.Value]; float q = Mathf.Min(bw / pw, bh / ph);
+                    BandRect(face[0], (bw - pw * q) / 2f, (bh - ph * q) / 2f, pw * q, ph * q);
+                }
+                else if (n.Kind == 'n')
+                {
+                    string figure = v.Play.Numbers[n.Value];
+                    for (int i = 0, at = 0; i < figure.Length; i++)
+                        if (v.Art.Digit(n, figure, i, out _, out float x, out float y, out float dw, out float dh)) BandRect(face[at++], x * u, y * u, dw * u, dh * u);
+                }
+                else if (n.Kind == 't')
+                {
+                    // FM's letters are a little wider than the shop's: .96 leaves room, and the box may stand over by a letter on each side.
+                    float size = Mathf.Min(n.Font, n.W * .96f / MomentArt.Em(v.Play.Text[n.Value])) * u, spare = n.Align == null ? size : 0f;
+                    BandRect(face[0], -spare, bh / 2f - size, bw + spare * 2f, size * 2f);
+                    face[0].style.fontSize = new StyleLength(size);
+                }
+            }
+        }
+
+        private void BeginMoment(MomentView v, DateTime now)
+        {
+            if (v.PanelW != Screen.width || v.PanelH != Screen.height) LayoutMoment(v);
+            v.Began = now; v.Playing = true;
+            PoseMoment(v, 0f);
+            SetScorerDisplay(v.Root, true);
+            Plugin.L.LogInfo("[moment] " + v.Play.Id + (v.Save ? "" : " · " + v.Play.Key) + " · " + v.Boxes.Count + " boxes, " + v.Pictures.Count + " pictures, ready in " +
+                (now - v.Asked).TotalSeconds.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " s");
+        }
+
+        private static void PoseMoment(MomentView v, float seconds)
+        {
+            float u = v.U;
+            foreach (var box in v.Boxes)
+            {
+                if (box.Off) continue;
+                var pose = MomentArt.At(box.Node, seconds);
+                if (pose.Opacity <= 0f) { box.Outer.Hide(); continue; }
+                MomentArt.Box(box.Node, pose, out float x, out float y, out float turn, out float sx, out float sy, out float inner);
+                box.Outer.Pose(x * u, y * u, pose.Opacity, sx, turn * Mathf.Rad2Deg, sy);
+                box.Inner?.Pose(0f, 0f, 1f, 1f, inner * Mathf.Rad2Deg);
+            }
+        }
+
+        private static bool _momentDecoder;
+        // The picture reader is loaded once, on FM's own thread, before the first worker needs it.
+        private static void LivePictureDecoder()
+        {
+            if (_momentDecoder) return;
+            _momentDecoder = true;
+            try { Plugin.LoadArtworkDecoder(); } catch (Exception) { }
+        }
+    }
+}

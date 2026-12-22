@@ -162,6 +162,7 @@ namespace SeasonReview
                 if (HasPushState) HideInFmPush("panel off");
                 if (_moObject != null) HideInFmMonth("panel off");
                 if (_pkObject != null) HideInFmPk("panel off");
+                if (_moment != null || _momentSave != null) HideInFmMoment("panel off");
                 try { ShowFmBottom("panel off"); } catch (Exception) { }   // fm-bottom-v1 Fable FIX-1
                 try { InFmPushStore.SetState(false, "[]"); } catch (Exception) { }
                 InFmRecapWanted = false;
@@ -190,6 +191,7 @@ namespace SeasonReview
                 if (HasPushState) HideInFmPush("panel off");
                 if (_moObject != null) HideInFmMonth("panel off");
                 if (_pkObject != null) HideInFmPk("panel off");
+                if (_moment != null || _momentSave != null) HideInFmMoment("panel off");
                 try { ShowFmBottom("panel off"); } catch (Exception) { }   // fm-bottom-v1 Fable FIX-1
                 try { InFmPushStore.SetState(false, "[]"); } catch (Exception) { }
                 InFmRecapWanted = false;
@@ -226,6 +228,7 @@ namespace SeasonReview
                 TickGoalEffects();
                 TickInFmGoal();   // infm-goal-v1 (lab, Gemini, default off)
                 TickInFmPk();     // infm-pktrack-v1 (lab, Gemini, default off)
+                TickInFmMoment(); // momentfx-v1: win, title, MOM and save scenes from the coin shop
                 TickInFmInfo();
                 TickInFmScorer(); // infm-scorer-v1 (lab, default off)
                 TickNativeGoal(); // fm-popup-v1 (lab, nativegoal=on): after the normal release / VAR checks
