@@ -33,16 +33,21 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: 
     // let the real queue draw a while with these names, then read what is on screen and in the room
     dress(); C.over = 0; for (let r = 0; r < 4; r++) { dress(); s.min = 30 + r; try { F._burst('goal', { g: bad(r) }, 6); F._burst('idleW', {}, 4); } catch (e) { } C.q.forEach(j => { j.at = Date.now() + 300 + Math.random() * 2500; }); await sleep(3500); }
     (C.msgs || []).forEach(m => rows.push(['msg', String(m.html || '')])); (C.tick || []).forEach(t => rows.push(['tick', F._fill(String(t.text || ''), {})]));
-    rows.push(['dom', (document.querySelector('.card.fc') || {}).innerHTML || '']);
+    // A tooltip is markup kept inside an attribute (data-mctip): there the browser writes its '&' as '&amp;' once more, which is right and
+    // not a name escaped twice (this row failed now and then, whenever a regular with a 최애 was on screen). Each tooltip is read as
+    // the markup it becomes, and the card is read without them.
+    const card = document.querySelector('.card.fc'), cl = card ? card.cloneNode(true) : null;
+    if (cl) { [].forEach.call(cl.querySelectorAll('*'), e => { [].slice.call(e.attributes).forEach(at => { if (/[<&]/.test(at.value)) { rows.push([/tip$/.test(at.name) ? 'tip' : 'attr:' + at.name, at.value]); e.removeAttribute(at.name); } }); }); rows.push(['dom', cl.innerHTML]); }
     return rows;
   });
   const TWICE = /&amp;(?:#\d+|amp|lt|gt|quot);/, TAG = /<b>Kay/, ERR = /^ERR /;
-  const twice = out.filter(r => TWICE.test(r[1])), tag = out.filter(r => TAG.test(r[1])), err = out.filter(r => ERR.test(r[1]));
+  if (process.env.FE_DUMP) out.filter(r => TWICE.test(r[1])).forEach(r => { const re = /&amp;(?:#\d+|amp|lt|gt|quot);/g; let m; while ((m = re.exec(r[1]))) console.log('DUMP', r[0], JSON.stringify(r[1].slice(Math.max(0, m.index - 420), m.index + 120))); });
+  const twice = out.filter(r => TWICE.test(r[1])), tag = out.filter(r => !/^attr:/.test(r[0]) && TAG.test(r[1]))   /* a plain attribute (a title) holds text, so '<' there is a letter */, err = out.filter(r => ERR.test(r[1]));
   const seen = out.filter(r => /O&#39;Neill|A&amp;B Smith|Mc&lt;b&gt;Kay/.test(r[1])).length, kinds = new Set(out.map(r => r[0])).size;
   const ok = (id, pass, msg) => { console.log((pass ? '✅ ' : '❌ ') + id + ' · ' + msg); return pass; };
   let all = true;
   all = ok('X1', twice.length === 0, '기호가 두 번 바뀐 줄 없음 ' + JSON.stringify(twice.slice(0, 4).map(r => [r[0], r[1].replace(/<[^>]+>/g, '').slice(0, 70)]))) && all;
-  all = ok('X2', tag.length === 0, '이름 속 꺾쇠가 태그로 살아난 줄 없음 ' + JSON.stringify(tag.slice(0, 3).map(r => r[0]))) && all;
+  all = ok('X2', tag.length === 0, '이름 속 꺾쇠가 태그로 살아난 줄 없음 ' + JSON.stringify(tag.slice(0, 3).map(r => [r[0], r[1].slice(Math.max(0, r[1].indexOf('<b>Kay') - 160), r[1].indexOf('<b>Kay') + 30)]))) && all;
   all = ok('X3', seen >= 20 && kinds >= 20, '기호 든 이름이 실제로 나온 줄 ' + seen + '개 · 말 종류 ' + kinds + '가지 · 전체 ' + out.length + '줄') && all;
   all = ok('X4', err.length === 0 && errs.length === 0, '오류 없음 ' + JSON.stringify(err.slice(0, 2).concat(errs.slice(0, 2)))) && all;
   console.log(all ? 'OK fc-esc' : 'FAIL fc-esc'); await b.close(); srv.kill(); process.exit(all ? 0 : 1);
