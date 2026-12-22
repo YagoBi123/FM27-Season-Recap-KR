@@ -2,6 +2,7 @@
   "main": "/",
   "overlay.chat": "/?overlay=1",
   "overlay.ck": "/?overlay=1&ck=1",
+  "overlay.stage": "/?overlay=1&st=1",
   "mini": "/?mini=1",
   "recapOnly": null
 }
