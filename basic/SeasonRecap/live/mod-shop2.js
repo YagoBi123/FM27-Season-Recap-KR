@@ -388,6 +388,9 @@
       // goalfx-v1: a bought centre goal scene is shown as itself, on the pitch. mod-goalfx.js paints the canvas after the page is in place.
       if(part==='ovgoal'&&GOAL_FX.test(look)) return '<span class="s2a-art s2a-pitch" aria-hidden="true"><svg viewBox="0 0 800 460" preserveAspectRatio="xMidYMid slice" focusable="false">'
         +pitch(team,true)+'</svg><canvas class="s2a-gx" data-gx="'+look+'"'+(stage?' data-live="1"':'')+'></canvas></span>';
+      // momentfx-v1: the same for the win, title, MOM and save scenes (mod-momentfx.js).
+      if(/^fx(win|cup|mom|save)$/.test(part)&&look!=='base') return '<span class="s2a-art s2a-pitch" aria-hidden="true"><svg viewBox="0 0 800 460" preserveAspectRatio="xMidYMid slice" focusable="false">'
+        +pitch(team,true)+'</svg><canvas class="s2a-gx" data-mo="'+look+'"'+(stage?' data-live="1"':'')+'></canvas></span>';
       let width=380, height=180, html='';
       if(type==='tile'&&concept&&Y.ovtArt?.[look]){
         // Shelf strip is about six times as wide as tall: a set lays three of its pieces side by side.
@@ -652,7 +655,7 @@
   }
 
 
-  const places={"ovset":["tv","중계 세트"],"ovfjc":["tv","득점 카드 케이스"],"ovpp":["tv","선수 기록판"],"ovtop":["tv","정보창"],"ovgoal":["tv","골 장면"],"ovother":["tv","타 구장 득점"],"ovrank":["tv","순위 변동"],"ovko":["tv","킥오프"],"ovcard":["tv","경고·퇴장"],"ovsub":["tv","교체 소식"],"ovft":["tv","경기 종료 카드"],"ovwh":["tv","종료 카드 등장"],"sbst":["pitch","매치센터 점수판"],"goal":["pitch","골 알림 띠"],"horn":["pitch","골 소리"],"engr":["pitch","우승 명판"],"ntag":["pitch","시즌 득점 꼬리표"],"mcsay":["pitch","점수판 아래 한마디"],"bmi":["pitch","빅매치 시작"],"flow":["pitch","경기 흐름 선"],"flg":["pitch","그래프 골 표시"],"xgs":["pitch","누적 xG 선"],"q15":["pitch","15분 요약"],"mcst":["pitch","경기 기록 막대"],"mctl":["pitch","타임라인 득점 줄"],"tl":["pitch","타임라인 기호"],"mcsea":["pitch","득점·도움 표"],"mclt":["pitch","우리 팀 순위 줄"],"mxp":["pitch","포메이션 바탕"],"mxf":["pitch","선수 사진 테두리"],"rt":["pitch","평점 색"],"crown":["pitch","최고 평점 표시"],"mcsub":["pitch","교체 제안"],"htb":["pitch","하프타임"],"mcft":["pitch","매치센터 결과"],"bg":["pitch","경기 배경"],"ovchat":["chat","채팅 창 틀"],"ovnick":["chat","내 이름표"],"ovpred":["chat","예측 카드 겉면"],"ovng":["chat","다음 골 카드 겉면"],"ovbadge":["chat","내 순위 배지"],"emote":["chat","응원 문구"],"title":["chat","감독 칭호"],"cap":["user","비서 자막"],"frame":["user","비서 사진 액자"],"voice":["user","비서 문체"],"gpack":["user","득점 대사"],"dth":["book","홈 카드 테마"],"ltb":["book","홈 순위표"],"paper":["book","오늘 신문 미리보기"],"troom":["book","트로피 진열장"],"nplate":["book","감독 명패"],"opn":["book","시즌 첫 일정"],"cer":["book","우승 장면"],"nxc":["book","다음 경기 카드"],"scb":["book","이적 후보 보드"],"album":["cards","시즌 앨범 표지"],"ccase":["cards","앨범 케이스"],"cback":["cards","카드 뒷면"],"cpack":["cards","카드 포장"],"dbg":["cards","시즌 덱 바탕"],"jar":["cards","시즌 보너스 용기"],"big":["box","구단 기념물"],"use":["ticket","한 번 쓰기"],"set":["pitch","화면 코디"]};
+  const places={"ovset":["tv","중계 세트"],"ovfjc":["tv","득점 카드 케이스"],"ovpp":["tv","선수 기록판"],"ovtop":["tv","정보창"],"ovgoal":["tv","골 장면"],"ovother":["tv","타 구장 득점"],"fxwin":["tv","승리 장면"],"fxcup":["tv","우승·승격 장면"],"fxmom":["tv","MOM 장면"],"fxsave":["tv","선방 장면"],"ovrank":["tv","순위 변동"],"ovko":["tv","킥오프"],"ovcard":["tv","경고·퇴장"],"ovsub":["tv","교체 소식"],"ovft":["tv","경기 종료 카드"],"ovwh":["tv","종료 카드 등장"],"sbst":["pitch","매치센터 점수판"],"goal":["pitch","골 알림 띠"],"horn":["pitch","골 소리"],"engr":["pitch","우승 명판"],"ntag":["pitch","시즌 득점 꼬리표"],"mcsay":["pitch","점수판 아래 한마디"],"bmi":["pitch","빅매치 시작"],"flow":["pitch","경기 흐름 선"],"flg":["pitch","그래프 골 표시"],"xgs":["pitch","누적 xG 선"],"q15":["pitch","15분 요약"],"mcst":["pitch","경기 기록 막대"],"mctl":["pitch","타임라인 득점 줄"],"tl":["pitch","타임라인 기호"],"mcsea":["pitch","득점·도움 표"],"mclt":["pitch","우리 팀 순위 줄"],"mxp":["pitch","포메이션 바탕"],"mxf":["pitch","선수 사진 테두리"],"rt":["pitch","평점 색"],"crown":["pitch","최고 평점 표시"],"mcsub":["pitch","교체 제안"],"htb":["pitch","하프타임"],"mcft":["pitch","매치센터 결과"],"bg":["pitch","경기 배경"],"ovchat":["chat","채팅 창 틀"],"ovnick":["chat","내 이름표"],"ovpred":["chat","예측 카드 겉면"],"ovng":["chat","다음 골 카드 겉면"],"ovbadge":["chat","내 순위 배지"],"emote":["chat","응원 문구"],"title":["chat","감독 칭호"],"cap":["user","비서 자막"],"frame":["user","비서 사진 액자"],"voice":["user","비서 문체"],"gpack":["user","득점 대사"],"dth":["book","홈 카드 테마"],"ltb":["book","홈 순위표"],"paper":["book","오늘 신문 미리보기"],"troom":["book","트로피 진열장"],"nplate":["book","감독 명패"],"opn":["book","시즌 첫 일정"],"cer":["book","우승 장면"],"nxc":["book","다음 경기 카드"],"scb":["book","이적 후보 보드"],"album":["cards","시즌 앨범 표지"],"ccase":["cards","앨범 케이스"],"cback":["cards","카드 뒷면"],"cpack":["cards","카드 포장"],"dbg":["cards","시즌 덱 바탕"],"jar":["cards","시즌 보너스 용기"],"big":["box","구단 기념물"],"use":["ticket","한 번 쓰기"],"set":["pitch","화면 코디"]};
 
 
   const areaNames={home:'상점 홈',tv:'중계',pitch:'경기 화면',chat:'팬 채팅',user:'비서',book:'홈 · 기록',cards:'클럽하우스',calendar:'이번 시즌',ticket:'한 번 쓰기',box:'큰 목표',wish:'찜한 상품',all:'전체 상품',mine:'내 옷장',ledger:'가계부',archive:'보관함'};
@@ -714,6 +717,7 @@
   function section(k){
     const [c,id]=split(k);
     if(c==='ovset')return families.includes(id)?'six':'theme';
+    if(/^fx/.test(c))return 'scene';
     return partFamily(k)?'parts':'other';
   }
   function selectGroup(k,group){
@@ -726,7 +730,7 @@
     let keys=mine?Array.from(new Set([...Object.keys(liveShop().own||{}),...allKeys().filter(k=>partFamily(k)&&ledgerOwn(liveShop(),k))])).filter(k=>valid(k)&&!k.endsWith('.base')&&ledgerOwn(liveShop(),k)):allKeys();
     if(!mine && (!v.q||ui.local)) keys=keys.filter(k=>selectGroup(k,v.group));
     if(tv){
-      v.tabs=[['six','6종 세트'],['theme','단일 테마'],['parts','세트 단품'],['other','경기 순간']].map(([id,name])=>({id,name,count:keys.filter(k=>section(k)===id).length}));
+      v.tabs=[['six','6종 세트'],['theme','단일 테마'],['parts','세트 단품'],['scene','승리·우승·선방'],['other','경기 순간']].map(([id,name])=>({id,name,count:keys.filter(k=>section(k)===id).length}));
       keys=keys.filter(k=>section(k)===v.tab);
     }
     let items=keys.map(entry).filter(Boolean);
@@ -734,6 +738,10 @@
     if(!v.q&&tv&&v.tab==='six'&&v.sort==='type'){
       const order=['manga','arcade','depart','najeon','jersey','sprint','folio','bcast','orbit'];
       items.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
+    }
+    if(!v.q&&tv&&v.tab==='scene'&&v.sort==='type'){   // momentfx-v1: win, title, MOM, save
+      const order=['fxwin','fxcup','fxmom','fxsave'], at=Object.fromEntries(allKeys().map((k,n)=>[k,n]));
+      items.sort((a,b)=>order.indexOf(split(a.key)[0])-order.indexOf(split(b.key)[0])||at[a.key]-at[b.key]);
     }
     v.title=mine?'내 옷장':v.q?'검색 결과':areaNames[v.group];
     v.items=items.slice(0,ui.limit);
@@ -944,6 +952,7 @@
       }
     }finally{painting=false;}
     if(!Y.ovtArt&&!artAsked&&root.querySelector('[data-ovt-art]')){artAsked=true;Y.loadMod('ovtart',()=>{if(root&&Y.ovtArt)draw();},()=>{artAsked=false;});}
+    if(root.querySelector('canvas[data-mo]')) Y.loadMod('momentfx',()=>{if(root)Y.mods.momentfx.shop(root,Y.state?.data);});
     if(root.querySelector('canvas[data-gx]')) Y.loadMod('goalfx',()=>{if(root)Y.mods.goalfx.shop(root,Y.state?.data);});
   }
   function dispatch(e){
@@ -1357,7 +1366,7 @@ function page(v) {
       const option=(k,name,values)=>'<label>'+name+' <select data-do="'+k+'">'+values.map(([id,n])=>'<option value="'+id+'"'+((ui[k]||'')===id?' selected':'')+'>'+n+'</option>').join('')+'</select></label>';
       v.options=(q?cmd('local','',ui.local?'현재 분류만 ✓':'현재 분류만'):'')+
         option('extra','상태',[['','전체'],['absent','미보유'],['show','표시 가능'],['req','기간·조건']])+
-        option('band','가격',[['','전체'],...['300','800','1500','1800','2000','2500','3600','4900','8100','18000'].map(n=>[n,fmt(n)])])+
+        option('band','가격',[['','전체'],...['300','800','1500','1800','2000','2500','3000','3600','4900','6000','7900','8100','18000'].map(n=>[n,fmt(n)])])+
         option('motion','효과',[['','전체'],...['정지','순간','지속','소리','확인 필요'].map(k=>[k,k==='정지'?'움직임 없음':k])])+cmd('reset','','필터 지우기');
     }
     const list=rows.filter(i=>{
@@ -1414,7 +1423,7 @@ function page(v) {
   feature.guide=i=>{
     const c=i.cat, slot=i.six&&ui?.selected===i.key?ui.slot:i.slot;
     const overlay=/^ov/.test(c)||c==='cap';
-    i.motion=c==='horn'?'소리':/^(opn|cer|ovwh|goal|ovgoal|ovko|ovcard|ovsub|htb|bmi|ovother|ovrank)$/.test(c)?'순간':
+    i.motion=c==='horn'?'소리':/^(opn|cer|ovwh|goal|ovgoal|fxwin|fxcup|fxmom|fxsave|ovko|ovcard|ovsub|htb|bmi|ovother|ovrank)$/.test(c)?'순간':
       /^(bg|flow|ovchat)\.(aurora|galaxy|rain|snow|laser|led)$/.test(i.key)?'지속':/^(q15|scb|engr)$/.test(c)?'확인 필요':'정지';
     i.info=i.info||(c==='voice'&&i.own?'문장 표현만 바뀌어요.':hints[c])||'';
     i.visible=!overlay&&!i.blocked;
@@ -1428,6 +1437,7 @@ function page(v) {
       i.visible=show===true;
       i.info=!supported?'이전 창 전용 · 예시만 보기':(chat?'팬 채팅':/^(manga|arcade|depart|najeon|jersey)$/.test(i.id)&&slots.includes(part)?{ovfjc:'골 선수 카드',ovpp:'선수 기록 판',ovtop:'정보판',ovgoal:'가운데 골 장면',cap:'비서',ovother:'팬 채팅과 경기 종료 창'}[part]:part==='ovtop'?'경기 카드 · 짧은 알림':part==='ovother'?'승부차기':'FM 안 그래픽')+(show===true?' 켜짐':show===false?' 꺼짐 · 예시만 보기':' · 설정에서 표시 여부 확인')+(i.info?' · '+i.info:'');
     }
+    if(/^fx/.test(c)){i.location='FM 경기 화면 가운데';i.info=c==='fxsave'?'FM 해설 자막이 켜져 있어야 나와요.':'FM 안에서만 나와요.';}
     if(c==='horn'){
       i.visible=!isSilent();
       i.info=(i.visible?'듣기를 누르면 한 번 재생해요.':'효과음 꺼짐 · 무음 유지')+' 점수판의 기본 골음 대신 들려요.';

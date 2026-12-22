@@ -3635,6 +3635,10 @@
           localStorage.setItem('yagobi.ovparts', ovs); ovChanged = true;
         }
       } catch (e) { }
+      try {   // momentfx-v1: what app.js reads. Only owned scenes, never one that is only tried on.
+        var fxw = [['fxwin', 'win'], ['fxcup', 'cup'], ['fxmom', 'mom'], ['fxsave', 'save']].filter(function (x) { var v = eq[x[0]]; return v && v !== 'base' && shItem(x[0], v) && shOwn(x[0], v); }).map(function (x) { return x[1] + '-' + eq[x[0]]; }).join(' ');
+        if ((localStorage.getItem('yagobi.moments') || '') !== fxw) { if (fxw) localStorage.setItem('yagobi.moments', fxw); else localStorage.removeItem('yagobi.moments'); }
+      } catch (e) { }
       x3Mirror();
     }
     var cr = shEq('crown'); if (cr && cr !== 'base') { keep.push('ysk-crown'); keep.push('ysk-crown-' + cr); }
@@ -5242,9 +5246,9 @@
   function fjcOff() { try { return (localStorage.getItem('yagobi.infm.pcs') || '').indexOf(',scorer,') < 0; } catch (e) { return true; } }
   var SH_SUBR = {   // sub-rows-v1: rows inside a long group (the shop's sub chips)
     match: [['점수판 · 골', ['sbst', 'sb', 'goal', 'horn', 'engr', 'ntag', 'mcsay', 'bmi']], ['그래프 · 기록', ['flow', 'flg', 'xgs', 'mom', 'q15', 'mcst', 'mctl', 'tl', 'mcsea', 'mclt']], ['피치 · 선수', ['pitch', 'mxp', 'mxf', 'rt', 'crown']], ['교체 · 경기 끝', ['mcsub', 'htb', 'mcft', 'bg']]],
-    ov: [['중계 세트 · 창', ['ovset', 'ovfjc', 'ovpp', 'ovtop', 'ovgoal', 'ovother']], ['채팅 · 예측', ['ovchat', 'ovnick', 'ovng', 'ovpred', 'ovbadge']], ['그 순간에만', ['ovrank', 'ovko', 'ovcard', 'ovsub', 'ovft', 'ovwh']], ['팬 채팅', ['emote', 'chat', 'flag', 'mascot', 'entry', 'nick', 'alert', 'boost', 'title']]]
+    ov: [['중계 세트 · 창', ['ovset', 'ovfjc', 'ovpp', 'ovtop', 'ovgoal', 'ovother']], ['승리 · 우승 · 선방', ['fxwin', 'fxcup', 'fxmom', 'fxsave']], ['채팅 · 예측', ['ovchat', 'ovnick', 'ovng', 'ovpred', 'ovbadge']], ['그 순간에만', ['ovrank', 'ovko', 'ovcard', 'ovsub', 'ovft', 'ovwh']], ['팬 채팅', ['emote', 'chat', 'flag', 'mascot', 'entry', 'nick', 'alert', 'boost', 'title']]]
   };
-  var SH_GRP = [['all', '✨ 전체'], ['match', '⚽ 경기 화면', ['sbst', 'engr', 'goal', 'horn', 'rt', 'crown', 'flow', 'q15', 'tl', 'bmi', 'bg', 'sb', 'pitch', 'mom']], ['ov', '📺 중계 · 팬 채팅', ['ovset', 'ovpp', 'ovother', 'ovchat', 'ovnick', 'ovtop', 'ovgoal', 'ovpred', 'ovbadge', 'emote', 'chat', 'flag', 'mascot', 'entry', 'nick', 'alert', 'boost', 'title']],
+  var SH_GRP = [['all', '✨ 전체'], ['match', '⚽ 경기 화면', ['sbst', 'engr', 'goal', 'horn', 'rt', 'crown', 'flow', 'q15', 'tl', 'bmi', 'bg', 'sb', 'pitch', 'mom']], ['ov', '📺 중계 · 팬 채팅', ['ovset', 'ovpp', 'ovother', 'ovchat', 'ovnick', 'ovtop', 'ovgoal', 'fxwin', 'fxcup', 'fxmom', 'fxsave', 'ovpred', 'ovbadge', 'emote', 'chat', 'flag', 'mascot', 'entry', 'nick', 'alert', 'boost', 'title']],
     ['coach', '🗣️ 비서', ['cap', 'frame', 'voice', 'gpack', 'speech']], ['dash', '🏟️ 홈 · 기록', ['dth', 'ltb', 'paper', 'troom', 'nplate']], ['col', '🎴 클럽하우스', ['album', 'ccase', 'cback', 'cpack', 'jar', 'dbg', 'cframe']], ['gear', '🎥 방송 장비', ['gear']], ['mine', '👕 내 옷장']];
   function shGroups() { var used = {}; SH_GRP.forEach(function (x) { (x[2] || []).forEach(function (c) { used[c] = 1; }); });
     var G = SH_GRP.map(function (x) { return x[2] ? [x[0], x[1], x[2].filter(function (c) { return shCat(c) && !shHid(c); })] : x; }).filter(function (x) { return !x[2] || x[2].length; });
@@ -5349,6 +5353,23 @@
       });
     });
   })();
+  // momentfx-v1 (jacob 12-22 "ㅇㅇ 다만들어바"): win, title/promotion, MOM and save scenes, drawn inside FM (ReportPanel.InFmMoment.cs).
+  // WHEN they play is decided in mod-moment.js. One of each kind is worn at a time, and nothing worn costs nothing.
+  [['fxwin', '🏁 승리 장면', '이긴 경기가 끝나면 FM 가운데에 한 번 나와요. 연장과 승부차기는 다 끝난 뒤, 2차전은 합계로 판단해요.', [
+      ['scarf', '머플러', 2500, '🧣', '팬들이 우리 팀 색 머플러를 활짝 펼쳐 올려요.'], ['stamp', '결과지 도장', 2500, '📜', '경기 결과지에 승리 도장이 쾅 찍혀요.'],
+      ['fire', '불꽃놀이', 3000, '🎆', '밤하늘 불꽃이 승리 글자로 모여요.'], ['bus', '승리 버스', 3000, '🚌', '점수를 붙인 우리 팀 버스가 달려와 멈춰요.'],
+      ['flag', '큰 깃발', 2500, '🚩', '커다란 우리 팀 깃발이 펄럭여요.'], ['magnet', '작전판 자석', 2500, '🧲', '작전판 자석들이 달려와 승리 글자를 만들어요.'], ['drum', '응원 북', 2500, '🥁', '북소리에 맞춰 승리 글자가 쿵쿵 박혀요.']]],
+    ['fxcup', '🏆 우승·승격 장면', '우승이나 승격이 확정되는 순간 FM 가운데에 한 번 나와요. 하나로 우승과 승격에 모두 쓰고, 그날은 승리 장면 대신 나와요.', [
+      ['lift', '트로피 들기', 6000, '🙌', '선수들 손이 트로피를 하늘로 밀어 올려요.'], ['grave', '이름 새기기', 7900, '🖋️', '명판에 우리 팀 이름이 한 글자씩 새겨져요.'],
+      ['table', '순위표 돌파', 6000, '📈', '우리 팀이 순위표를 뚫고 맨 위로 올라가요.'], ['star', '별 하나 더', 7900, '⭐', '로고 위에 새 별 하나가 내려와 박혀요.'],
+      ['cast', '황금 주조', 6000, '🪙', '녹인 금을 부어 우승 글자를 떠내요.'], ['parade', '퍼레이드', 7900, '🎉', '지붕 없는 버스가 꽃가루 거리를 지나가요.'], ['peak', '정상에 깃발', 6000, '⛰️', '산 정상에 우리 팀 깃발을 꽂아요.']]],
+    ['fxmom', '🌟 MOM 장면', '우리 선수가 MOM으로 뽑히면 승리 장면 다음에 한 번 나와요. 사진이 없는 선수는 유니폼으로 보여요.', [
+      ['card', '카드 뒤집기', 2500, '🃏', '카드가 빙글 돌아 오늘의 주인공을 보여 줘요.'], ['stage', '무대 주인공', 2500, '🎭', '막이 열리고 조명이 한 선수를 비춰요.'], ['mag', '잡지 표지', 2500, '📰', '카메라가 터지고 잡지 표지가 완성돼요.']]],
+    ['fxsave', '🧤 선방 장면', '우리 골키퍼가 막으면 바로 한 번 나와요. 페널티킥 선방도 포함해요.', [
+      ['glove', '철벽 장갑', 1500, '🧤', '커다란 장갑이 공을 덥석 잡아요.'], ['shut', '골문 셔터', 1500, '🚪', '골문 셔터가 쾅 내려와요.'], ['octo', '문어 골키퍼', 1500, '🐙', '문어 골키퍼가 다리를 뻗어 막아요.']]]
+  ].forEach(function (g) {
+    SHOP.push({ cat: g[0], name: g[1], note: g[2], items: [['base', '없음', 0, '⚽']].concat(g[3].map(function (r) { SH4_TXT[g[0] + '.' + r[0]] = r[4] + ' ' + g[2]; var it = [r[0], r[1], r[2] * CUR.per, r[3]]; it.shop2New = true; return it; })) });
+  });
   // myth35-v1 (v8 leftover, jacob 12-05 "ㅇ 다 고쳐줘": 신화 −35%, so a mid club reaches 신화 inside 20 seasons). The tier stays 신화: it[6] keeps the
   SHOP.forEach(function (g) { if (g.cat === 'gear' || g.cat === 'big') return; g.items.forEach(function (it) { if (it[6] || !(it[2] > 11250000) || shSecret(g.cat, it[0])) return; it[6] = it[2]; it[2] = Math.round(it[2] * 0.65 / 10000) * 10000; }); });
   // The new designs use the same equipment, chat-pack and match sound paths.

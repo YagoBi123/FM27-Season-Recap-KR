@@ -909,6 +909,7 @@
       try { var held = document.body.classList.contains('celeb-held'), on = matchOnNow(); if (on !== held) { document.body.classList.toggle('celeb-held', on); if (!on && celebrateQueue.length && !celebrating) nextCelebration(); } } catch (e) { } // pop-ups open at kick-off step aside until full time
       if (!H) try { var mdL = d.liveMatch && d.liveMatch.match; if (mdL && (mdL.live || mdL.done) && d.gameDate && (!mdL.date || String(mdL.date).slice(0, 10) === String(d.gameDate).slice(0, 10)) && (!d.club || mdL.home === d.club || mdL.away === d.club) && state.mdDone !== d.gameDate) { state.mdDone = d.gameDate; localStorage.setItem('yagobi.mddone.' + (d.career || d.club || ''), d.gameDate); } } catch (e) { }   // md-done-v2: noted on every read, whatever screen is open
       try { ftWatch(d); } catch (e) { }   // ft-watch-v1
+      try { momentTick(d, !wprev); } catch (e) { }   // moment-v1
       try { lhFlush(); } catch (e) { }   // live-hold-v1
       try { announce(prev, d); } catch (e) { }
       try { ftLateTick(d); } catch (e) { }   // ft-late-v1
@@ -4974,11 +4975,30 @@
   //   but the finished match stays in the next reads for a while and raised the whistle a second time. One whistle per play
   //   (same fixture and same run); a replay has another run. The mark lapses after 10 minutes.
   function ftOnce(m) { var W = state.ftWdone; return !!(W && m && W.id === mcId(m) && (!W.run || !m.gcRun || W.run === m.gcRun) && Date.now() - W.at < 600000); }   // v1b: the run is on live reads only, so it is compared only when both reads carry one
+  // moment-v1 (jacob 12-22 "나오는 타이밍도 잘 만들어"): win, title/promotion, MOM and save scenes from the coin shop. The shop writes what is worn
+  // to yagobi.moments; nothing worn = one storage read and nothing is loaded. The rules are in mod-moment.js.
+  function momentTick(d, quiet) {
+    if (isOverlay || isMini) return;
+    var worn = ''; try { worn = localStorage.getItem('yagobi.moments') || ''; } catch (e) { }
+    var M = window.YG.mods && window.YG.mods.moment;
+    if (!worn || !d) { if (M) M.off(); return; }
+    var X = {
+      data: function () { return state.data; }, worn: function () { try { return localStorage.getItem('yagobi.moments') || ''; } catch (e) { return ''; } },
+      clean: cleanName, minute: mcMinute, pens: psoOf, agg: cupAggOf, tie: tieOf, sim: getSim, zone: zoneSure, zoneName: zoneLabel,
+      sane: function (q, add) { if (q.seasonComplete) return true; var rows = (q.table || []).filter(function (r) { return r.team; }), me = rows.filter(function (r) { return r.mine; })[0]; return !!me && rows.length >= 4 && (+((q.status || {}).position) || 0) <= rows.length && (+me.played || 0) + add > rows.length - 1; },
+      cut: function (q) { var c = zoneCuts((q.table || []).map(function (r) { return r.zone || ''; })); return c.up ? c.up.to + 1 : 0; },
+      trophies: function (q) { var R = q.trophyRooms || []; return R.length ? trophyKeyList(R[0].shelves || []) : null; },
+      crest: function (q) { return q.hasCrest ? '/img/crest?v=' + encodeURIComponent(q.club || '') : ''; },
+      logo: function (q, m, side) { return m[side] === q.club && q.hasCrest ? '/img/crest?v=' + encodeURIComponent(q.club || '') : m[side + 'Logo'] != null ? logoSrc(m[side + 'Logo'], m[side]) : ''; }
+    };
+    loadMod('moment', function () { window.YG.mods.moment.tick(state.data || d, worn, X, quiet); });
+  }
+  function momentWait() { try { return window.YG.mods.moment ? window.YG.mods.moment.wait() : 0; } catch (e) { return 0; } }
   function ftWatch(d) { var mdLm = d && d.liveMatch && d.liveMatch.match, nx0 = (d && (d.nextRaw || d.next) || [])[0];   // nx-done-v1: today's fixture even after it left 'next'
     try { if (state.ftAt && mdLm && mdLm.live && !mdLm.done && !/full|extra|penalt|shoot/i.test(String(mdLm.period || '')) && Date.now() - state.ftAt > 120000 && (mcMinute(mdLm) || 0) < 85) { state.ftAt = 0; state.ftFast = null; ftLog('final whistle taken back · live at ' + mcMinute(mdLm) + "'"); } } catch (e) { }   // done-gate-v1
     state.ftLmNow = mdLm || null;   // ft-same-v1: the quick card takes the score of the newest read, 3 s after the whistle
     try { if (!isOverlay && !isMini) { if (mdLm && (mdLm.done || (/^FullTime$/i.test(String(mdLm.period || '')) && nx0 && nx0.league)) && !state.ftAt && !ftOnce(mdLm)) { state.pmHeld=d.gameDate||true; state.ftAt = state.ftSeenAt = Date.now(); state.ftGone = 0; state.ftWid = { id: mcId(mdLm), run: mdLm.gcRun || '' }; try { var cot = document.querySelector('.co-toast'); if (cot) cot.remove(); } catch (e0) { }   /* co-ft-v1 (PC 브롬리전: the 89' sub advice stayed in the 비서 bubble after full time) */ var mnW = null, cutW = false; try { mnW = mcMinute(mdLm); cutW = mnW != null && mnW < 85 && !/full|extra|penalt|shoot/i.test(String(mdLm.period || '')); } catch (eW) { }   /* ft-left-v1 (PC 리버풀전: he left at 57', the log said 'final whistle 4-1', FM's result was 5-1): a match left early is not a whistle; its score is not final and no quick card is asked for */
-      ftLog(cutW ? 'match left at ' + mnW + "' (" + (mdLm.hs != null ? mdLm.hs + '-' + mdLm.as : '') + " then) · waiting for FM's result" : 'final whistle' + (mdLm.done ? '' : ' (FullTime)') + ' ' + (mdLm.hs != null ? mdLm.hs + '-' + mdLm.as : '')); var ftD = d, ftN = nx0, ftM = mdLm; if (!cutW) setTimeout(function () { try { ftFast(ftD, ftN, state.ftLmNow || ftM); } catch (e) { } }, 3000); } if (!mdLm && state.ftAt && !state.ftGone) { state.ftGone = 1; ftLog('live data gone'); } } } catch (e) { }   // md-done-v1: FT timing for the post-match pop-up
+      ftLog(cutW ? 'match left at ' + mnW + "' (" + (mdLm.hs != null ? mdLm.hs + '-' + mdLm.as : '') + " then) · waiting for FM's result" : 'final whistle' + (mdLm.done ? '' : ' (FullTime)') + ' ' + (mdLm.hs != null ? mdLm.hs + '-' + mdLm.as : '')); var ftD = d, ftN = nx0, ftM = mdLm; if (!cutW) setTimeout(function ftGo() { var mw = momentWait(); if (mw > 0) { setTimeout(ftGo, mw); return; } try { ftFast(ftD, ftN, state.ftLmNow || ftM); } catch (e) { } }, 3000); } if (!mdLm && state.ftAt && !state.ftGone) { state.ftGone = 1; ftLog('live data gone'); } } } catch (e) { }   // md-done-v1: FT timing for the post-match pop-up
   }
   function ftBoxLive(bx) { if (!bx || bx.classList.contains('out')) return false; if (bx.isConnected) return true; if (celebrateQueue.some(function (x) { return x && x.custom === bx; })) return true; return !!(PMS && PMS.items && PMS.items.some(function (x) { return x && x.custom === bx; })); }   // ft-watch-v1
   function ftFast(d, nx, lm) {
