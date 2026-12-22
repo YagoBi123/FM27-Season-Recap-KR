@@ -171,15 +171,11 @@
     Object.keys(IDS).forEach(function (k) {
       const el = document.getElementById(IDS[k]), r = el && size(el, k); if (!r) return;
       const x = Math.max(0, Math.floor(r.left)), y = Math.max(0, Math.floor(r.top)), w = Math.ceil(r.width), h = Math.ceil(r.height);
-      let round = k === 'cap' ? Math.min(32, h / 2) : 14;
-      // st-corner-v1 (jacob PC 12-22 "코너쪽에 검정색으로 이상하게 나와"): the window was cut with 14 px corners while the card is drawn with
-      // 22 px ones, so the dark page behind the card showed in all four corners. The cut now follows the corner the card really has.
-      if (k !== 'cap') try {
-        const box = k === 'board' ? el.querySelector('#ovBoard .cb') : (el.querySelector('.fjg') || el.firstElementChild);
-        const cr = box ? parseFloat(getComputedStyle(box).borderTopLeftRadius) : NaN;
-        if (cr >= 0) round = Math.min(cr, h / 2);
-      } catch (e) { }
-      if (k === 'cap' && root.hasAttribute('data-cap')) { const cs = el.querySelector('.cs'), rr = cs ? parseFloat(getComputedStyle(cs).borderTopLeftRadius) : NaN; if (rr >= 0) round = Math.min(round, rr); }   // st-wear-v1: a worn look with squarer corners is cut to its own corners
+      const dz = dim(k), z = dz ? dz[1] : 1;
+      // st-corner-v1 (jacob PC 12-22 "코너쪽에 검정색으로 이상하게 나와"): the outline follows the corners of the card that is drawn, whatever
+      // look it wears. A fixed corner let the dark page behind the card show.
+      const first = el.querySelector('.cs,.fjl,.fjg,.cb') || el.firstElementChild, own = first ? parseFloat(getComputedStyle(first).borderTopLeftRadius) : NaN;
+      let round = k === 'cap' ? Math.min((own >= 0 ? own : 8) * z, h / 2) : Math.min((own >= 0 ? own : 14) * z, h / 2);
       boxes.push(['r', x, y, w, h, Math.round(round)].join(','));
       if (alt) hots.push([x, y, w, h].join(':'));
     });

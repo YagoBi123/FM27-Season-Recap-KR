@@ -458,7 +458,7 @@ namespace SeasonReview
             Texture2D plate = kind switch
             {
                 LabKind.Goal => g.Red, LabKind.Hat or LabKind.Many => g.Gold,
-                LabKind.Against or LabKind.Cancel => LabTeamPlate(g, kind == LabKind.Cancel ? 0x565f73 : BandRgb(CastBand(_igTheirColor))),
+                LabKind.Against or LabKind.Cancel => LabTeamPlate(g, kind == LabKind.Cancel ? 0x565f73 : LabAgainstInk()),
                 _ => g.Purple
             };
             BandSurface(g.Plate.Box, plate, kind == LabKind.Goal ? Pc(216, 18, 47) : Pc(160, 42, 156));
@@ -751,6 +751,13 @@ namespace SeasonReview
                 Show(g.Bits[i], bits);
                 if (bits) BandRect(g.Bits[i].Box, (left + pw * LabRnd(i)) * u, (top + (LabRnd(i + 50) > .45f ? 0f : ph)) * u, (9f + LabRnd(i + 3) * 15f) * u, (8f + LabRnd(i + 4) * 6f) * u);
             }
+        }
+
+        // Conceding must never look like our own red GOAL! plate, so a red rival gets a quiet slate instead.
+        private int LabAgainstInk()
+        {
+            int ink = BandRgb(CastBand(_igTheirColor));
+            return LiveMatch.NearColour("#" + ink.ToString("x6", CultureInfo.InvariantCulture), "#d8122f") || LiveMatch.NearColour("#" + ink.ToString("x6", CultureInfo.InvariantCulture), "#8d0b22") ? 0x46506a : ink;
         }
 
         private Color LabRival()

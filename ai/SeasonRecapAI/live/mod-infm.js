@@ -859,6 +859,15 @@
         }
       }
     } catch (_) {}
+    try {
+      if (note && PN.item.sf) {
+        var ds = S.lastData || {}, mhs = m.mineHome != null ? m.mineHome : cn(m.home) === cn(ds.club), ms = (mhs ? m.hMen : m.aMen) || [];
+        note.sf = PN.item.sf.slice(0, 2).map(function (r) {
+          var p = ms.filter(function (q) { return q && q.name === r.name; }), id = p.length === 1 ? String(p[0].id) : '';
+          return { n:boardText(r.label || ln(r.name), 24), on:+r.on || 0, el:+r.elapsed || 0, it:(r.items || []).slice(0, 3).map(function (v) { return [boardText(v[0], 8), boardText(v[1], 10)]; }), tone:r.tone || '', f:/^\d+$/.test(id) ? '/img/face/' + id : undefined };
+        });
+      }
+    } catch (_) {}
     var cards = deck.cards;
     try { var more = boardWebCards(m, deck); if (more.length) cards = cards.concat(more); } catch (_) {}
     // board-web-v2: when the deck builders of board-order-v1 are in this file (art thread: boardNewCards, boardDeepCards, boardFmTurn),
@@ -1083,6 +1092,7 @@
       title: head, sub: minuteLabel(m), img: pnWinProb(img) ? 'none' : img, lines: lines, ck: 'other'
     };
     if ((N && /^(goal|red|sub|against|othergoal)/.test(N.id || N.kind || ''))) item.major = true;
+    if (N && Array.isArray(N.sf)) item.sf = N.sf;   // who came on and what he has done, for the web board
     if (N && N.id) item.nid = boardText(String(N.id).split('@')[0], 24);   // the note's kind, for the stage's per-kind picture
     if (pnWinProb(item.sub)) return null;
     if (/^[1-9][0-9]*\/[1-9][0-9]*$/.test(raw.pg || '')) item.pg = raw.pg;
