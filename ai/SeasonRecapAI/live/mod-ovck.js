@@ -362,7 +362,8 @@
   // one look switch on top (새 모양 = Yagobi window / FM 안), a small screen map, six switches, the rest folded.
   function stageGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function stageDel(keys) { try { keys.forEach(function (k) { localStorage.removeItem(k); }); } catch (e) { } }
-  function lookMode(v) { return piece(v.cfg, 'board').web !== false ? 'web' : 'fm'; }   // web-default-v1: web unless FM was picked (core default is the same)
+  function webHost() { try { return !!(window.chrome && window.chrome.webview); } catch (e) { return false; } }   // web-host-v1: no Yagobi window = the core keeps the FM look
+  function lookMode(v) { var w = piece(v.cfg, 'board').web; return w === true || (w !== false && webHost()) ? 'web' : 'fm'; }   // web-default-v1: web unless FM was picked (core default is the same)
   function lookMixed(v) {
     return lookMode(v) === 'web' && (piece(v.cfg, 'scorer').web === false || piece(v.cfg, 'cap').where === 'solo' || stageGet('yagobi.stage.where') === 'chat');
   }
