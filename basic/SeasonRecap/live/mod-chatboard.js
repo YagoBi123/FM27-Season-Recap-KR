@@ -33,6 +33,8 @@
   function style() {
     const node = document.createElement('style');
     node.textContent = [
+      /* cap-cells-v1 (PC 12-23 'xG0.55:1.79슈팅5:10점유36%'): the half-time cells had their look only in the stage's own caption slot */
+      '.cw .hc{display:flex;flex-wrap:wrap;gap:6px;margin-top:3px}.cw .hc span{display:inline-flex;align-items:baseline;gap:5px;padding:1px 9px;border-radius:9px;background:rgba(255,255,255,.1);font-size:12px;line-height:18px}.cw .hc i{font-style:normal;font-size:10.5px;color:#aab3c2}.cw .hc b{color:#fff;font-weight:800}.cw .hc u{text-decoration:none;color:#7d8796}',
       '#ovBoard{--gold:#f6b73c;box-sizing:border-box;min-width:340px;margin:0 0 6px;font-variant-numeric:tabular-nums;color:#f4f6f9;word-break:keep-all;text-shadow:none}',
       '#ovBoard *{box-sizing:border-box}',
       // st-root-v1: the app's own sheet has '.chip', '.cb', '.cb i', '.cb i:last-child' rules (a bar on another page); keep them off the board
