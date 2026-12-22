@@ -1,0 +1,118 @@
+/* made by dev/ovt/build.cjs */
+:is(#stBoard,#ovCapS,#ovScorer)[data-ovt]{--foe:#8b5cc4;--ok:#1f9d61;--no:#d23b46;--even:#6b7480;--r:0px;font-synthesis:none}
+#stBoard[data-ovt] #ovBoard.w1{--gold:var(--tagc);--dim:var(--sub);--lb1:var(--hot);--lb2:var(--foe);color:var(--ink)}
+#stBoard[data-ovt] #ovBoard.w1 :is(.gold,.red){--gold:var(--tagc);--dim:var(--sub);--lb1:var(--hot)}
+#stBoard[data-ovt] #ovBoard.w1 .cb{border-radius:var(--r);background:var(--bg)}
+#stBoard[data-ovt] #ovBoard.w1 .cb.gold{background:var(--bgg,var(--bg))}
+#stBoard[data-ovt] #ovBoard.w1 .cb.red{background:var(--bgr,var(--bg))}
+#stBoard[data-ovt] #ovBoard.w1 .cb.bt{background:var(--bg)}
+#stBoard[data-ovt] #ovBoard.w1 .pn,#stBoard[data-ovt] #ovBoard.w1 :is(.gold,.red) .pn{background:var(--pn)}
+#stBoard[data-ovt] #ovBoard .tb,#stBoard[data-ovt] #ovBoard :is(.gold,.red) .tb{color:var(--tagt)}
+#stBoard[data-ovt] #ovBoard .tb b,#stBoard[data-ovt] #ovBoard :is(.gold,.red) .tb b{padding:0;border-radius:0;background:none;color:var(--tagc)}
+#stBoard[data-ovt] #ovBoard .dots i{background:var(--dot,rgba(255,255,255,.35))}
+#stBoard[data-ovt] #ovBoard .dots i.on{background:var(--tagc)}
+#stBoard[data-ovt] #ovBoard .up{color:var(--upc,#3ddc84)}
+#stBoard[data-ovt] #ovBoard :is(.bn b,.vn b,.lbs b,.lbsco,.lbr b,.kp b,.v2 .tx b,.lbh b,.bh span,.br>b,.lbp b,.gb b,.lbw p b,.ld div,.lbhs b){font-family:var(--ff);font-weight:var(--fw,900)}
+#stBoard[data-ovt] #ovBoard :is(.bn b,.bn.rk small,.lbn .bn b small,.vn b,.lbs b,.lbsco.on,.lbp b,.lbw p b,.lbhs b){color:var(--num,var(--ink))}
+#stBoard[data-ovt] #ovBoard .vs.la .vn>div:last-child b,#stBoard[data-ovt] #ovBoard .vs.lb .vn>div:first-child b,#stBoard[data-ovt] #ovBoard .lbc>.lbsco:not(.on),#stBoard[data-ovt] #ovBoard .lbr b{color:var(--sub)}
+#stBoard[data-ovt] #ovBoard .lbr :is(.la b:first-child,.lb b:last-child),#stBoard[data-ovt] #ovBoard .lbr>div:not(.la):not(.lb) b{color:var(--ink)}
+#stBoard[data-ovt] #ovBoard .vn>i,#stBoard[data-ovt] #ovBoard .lbs em{color:var(--sub)}
+#stBoard[data-ovt] #ovBoard .p3 b,#stBoard[data-ovt] #ovBoard .p3.sf b{color:var(--p3c,var(--rt))}
+#stBoard[data-ovt] #ovBoard .vr s{background:var(--foef,var(--foe))}
+#stBoard[data-ovt] #ovBoard :is(.lbr s,.gb s,.p3 u,.lbp s),#stBoard[data-ovt] #ovBoard .gold .lbr s{background:var(--tr)}
+#stBoard[data-ovt] #ovBoard :is(.vr s i,.gb s i,.lbr s.l i,.lbp .on s i,.aw .lbr s i){background:var(--hotf,var(--hot));border-right-color:var(--sep,transparent)}
+#stBoard[data-ovt] #ovBoard :is(.lbr s i,.lbp s i,.aw .lbr s.l i){background:var(--foef,var(--foe))}
+#stBoard[data-ovt] #ovBoard :is(.lbr s.l i,.aw .lbr s:not(.l) i,.lbp .on s i){background:var(--hotf,var(--hot))}
+#stBoard[data-ovt] #ovBoard .p3 u i{background:var(--manf,var(--rc))}
+#stBoard[data-ovt] #ovBoard .p3>.fc,#stBoard[data-ovt] #ovBoard .fc.xs,#stBoard[data-ovt] #ovBoard .v2 .fc.xl,#stBoard[data-ovt] #ovBoard .gi,#stBoard[data-ovt] #ovBoard .br :is(.bf,.bf img){background-color:var(--ph)}
+#stBoard[data-ovt] #ovBoard .lt .on{background:var(--mine)}
+#stBoard[data-ovt] #ovBoard .lt em{color:var(--hot2,var(--hot))}
+#stBoard[data-ovt] #ovBoard .v2 .ld div{background:var(--cell);border-radius:0;color:var(--ink)}
+#stBoard[data-ovt] #ovBoard .v2 .ld .on,#stBoard[data-ovt] #ovBoard .v2 .ld .on small{background:var(--lit);color:var(--litc)}
+#stBoard[data-ovt] #ovBoard .v2 .ld .on small{background:none}
+#stBoard[data-ovt] #ovBoard .lbt,#stBoard[data-ovt] #ovBoard .gold .lbt{background:var(--tr)}
+#stBoard[data-ovt] #ovBoard .lbt u{background:var(--hotf,var(--hot))}
+#stBoard[data-ovt] #ovBoard .lbt s{background:var(--sub)}
+#stBoard[data-ovt] #ovBoard .lbt i{border-color:var(--hot)}
+#stBoard[data-ovt] #ovBoard .lbt i.b{border-color:var(--foe)}
+#stBoard[data-ovt] #ovBoard .lbg>div{background:linear-gradient(var(--ax),var(--ax)) 0 27px/100% var(--axh,1px) no-repeat}
+#stBoard[data-ovt] #ovBoard .lbg s,#stBoard[data-ovt] #ovBoard .lbb{background:var(--hotf,var(--hot))}
+#stBoard[data-ovt] #ovBoard :is(.lbg s,.lbb).b{background:var(--foef,var(--foe))}
+#stBoard[data-ovt] #ovBoard .lbb{box-shadow:0 0 0 1px var(--ink)}
+#stBoard[data-ovt] #ovBoard .lbg em i{background-color:var(--ph);border-color:var(--ring,#fff)}
+#stBoard[data-ovt] #ovBoard .lbg b{color:var(--sub)}
+#stBoard[data-ovt] #ovBoard .lbq .ar{fill:var(--hot);fill-opacity:.2}
+#stBoard[data-ovt] #ovBoard .lbq .ln,#stBoard[data-ovt] #ovBoard .gl2 polyline{stroke:var(--hot)}
+#stBoard[data-ovt] #ovBoard .lbq :is(circle,text){fill:var(--ink)}
+#stBoard[data-ovt] #ovBoard .lbhs>s{background:var(--tr)}
+#stBoard[data-ovt] #ovBoard .lbhs>u,#stBoard[data-ovt] #ovBoard .lbhs>i.on{background:var(--hot)}
+#stBoard[data-ovt] #ovBoard .lbhs>i{background:var(--foe)}
+#stBoard[data-ovt] #ovBoard .lbz s i{background:var(--hotf,var(--hot))}
+#stBoard[data-ovt] #ovBoard .lbz u i{background:var(--foef,var(--foe))}
+#stBoard[data-ovt] #ovBoard .lbz p b,#stBoard[data-ovt] #ovBoard .lbz p b+b{color:var(--ink)}
+#stBoard[data-ovt] #ovBoard .zn u{background:var(--tr)}
+#stBoard[data-ovt] #ovBoard .zn i.on u{background:var(--hotf,var(--hot))}
+#stBoard[data-ovt] #ovBoard .pp i{background:var(--tr)}
+#stBoard[data-ovt] #ovBoard .pp i.on{background:var(--hot)}
+#stBoard[data-ovt] #ovBoard .rn{--rc:var(--hot)!important}
+#stBoard[data-ovt] #ovBoard .rn>i{background:conic-gradient(var(--rc) calc(var(--v)*1%),var(--tr) 0)}
+#stBoard[data-ovt] #ovBoard .rn>i b{background:var(--hole);color:var(--ink)}
+#stBoard[data-ovt] #ovBoard .pn>span{background:linear-gradient(90deg,transparent,var(--capb) 40%);color:var(--capc,#fff)}
+#stBoard[data-ovt] #ovBoard .bt .bh{background:var(--hd);color:var(--hdc)}
+#stBoard[data-ovt] #ovBoard .br:nth-child(even){background:var(--alt,transparent)}
+#stBoard[data-ovt] #ovBoard .br.me{background:var(--mine)}
+#stBoard[data-ovt] #ovBoard .br.out{border-top-color:var(--ax)}
+#stBoard[data-ovt] #ovBoard .br u{background:var(--tr)}
+#stBoard[data-ovt] #ovBoard .br u i{background:var(--foef,var(--foe))}
+#stBoard[data-ovt] #ovBoard .br.me u i{background:var(--hotf,var(--hot))}
+#stBoard[data-ovt] #ovBoard .br.me>b{color:var(--mec,var(--ink))}
+#stBoard[data-ovt] #ovBoard .br>small em{color:var(--upc,#3ddc84)}
+#stBoard[data-ovt] #ovBoard.w1 .cc{border-radius:0 0 var(--r) var(--r);background:var(--cbg);color:var(--cink)}
+#stBoard[data-ovt] #ovBoard.w1.cap .cb{border-radius:var(--r) var(--r) 0 0}
+#stBoard[data-ovt] #ovBoard .cc .k{color:var(--clab)}
+#ovCapS[data-ovt] .cs{border-radius:var(--r);background:var(--cbg);color:var(--cink)}
+#ovCapS[data-ovt] .urgent{background:var(--cbgr,var(--cbg))}
+#ovCapS[data-ovt] :is(.k,.k>span),#ovCapS[data-ovt] .urgent :is(.k,.k>span){color:var(--clab);-webkit-text-fill-color:currentColor}
+#ovCapS[data-ovt] .k em{background:var(--ctag);color:var(--ctagc);-webkit-text-fill-color:currentColor;font-size:12.5px;line-height:16px}
+#ovCapS[data-ovt] .k>span{font-size:13px}
+#ovCapS[data-ovt] .t b{color:var(--cb)}
+#ovCapS[data-ovt] .t em{color:var(--ce)}
+#ovCapS[data-ovt] .ok{color:var(--cok,var(--cb))}
+#ovCapS[data-ovt] .do{border-radius:0;background:var(--dobg);color:var(--doc)}
+#ovCapS[data-ovt] .do small{font-size:12px;line-height:13px}
+#ovCapS[data-ovt] .pd i{background:var(--dot,rgba(255,255,255,.35))}
+#ovCapS[data-ovt] .pd i.on{background:var(--clab)}
+#ovCapS[data-ovt] .tl{background:var(--ctr,rgba(255,255,255,.14))}
+#ovCapS[data-ovt] .tl i,#ovCapS[data-ovt] .urgent .tl i{background:var(--ctl)}
+#ovCapS[data-ovt] .hc span{background:var(--ccell);border-radius:0;font-size:13px}
+#ovCapS[data-ovt] .hc :is(i,u){color:inherit;opacity:.8;font-size:12px}
+#ovCapS[data-ovt] .hc b{color:inherit}
+#ovCapS[data-ovt] .rg{background:conic-gradient(var(--ctl) calc(var(--v)*1%),var(--ctr,rgba(255,255,255,.18)) 0)}
+#ovCapS[data-ovt] .rg i{background:var(--chole);color:var(--cink);font-size:12px}
+#ovCapS[data-ovt] .pf{border-color:var(--cink);background:var(--ph)}
+#ovCapS[data-ovt] .pf u{font-size:12px;line-height:15px;border-radius:0}
+#ovScorer[data-ovt] .fjl{border-radius:var(--r);background:var(--bg);color:var(--ink)}
+#ovScorer[data-ovt] .fjl .fl-t{color:var(--sub)}
+#ovScorer[data-ovt] .fjl .fl-t>b,#ovScorer[data-ovt] .fjl.big .fl-t>b{background:var(--lit);color:var(--litc)}
+#ovScorer[data-ovt] .fjl .fl-t>i{background:var(--ph)}
+#ovScorer[data-ovt] .fjl :is(.fl-n,.fl-w>b,.fl-t>b,.fl-s,.fl-P b){font-family:var(--ff);font-weight:var(--fw,900)}
+#ovScorer[data-ovt] .fjl .fl-n{color:var(--num,var(--ink))}
+#ovScorer[data-ovt] .fjl .fl-n small{color:var(--tagc);font-family:Pretendard,"Malgun Gothic",sans-serif}
+#ovScorer[data-ovt] .fjl :is(.fl-s em,.fl-r span,.fl-r b small,.fl-c>div,.fl-c .old b){color:var(--sub)}
+#ovScorer[data-ovt] .fjl .fl-r .fl-q{color:var(--ink)}
+#ovScorer[data-ovt] .fjl .fl-r b small{font-size:13px}
+#ovScorer[data-ovt] .fjl .fl-c>div{font-size:13px}
+#ovScorer[data-ovt] .fjl .fl-c b{color:var(--ink)}
+#ovScorer[data-ovt] .fjl .fl-c .on b{color:var(--hot2,var(--hot))}
+#ovScorer[data-ovt] .fjl :is(.fl-r s,.fl-g>div){background:var(--tr)}
+#ovScorer[data-ovt] .fjl :is(.fl-r s i,.fl-g s){background:var(--hotf,var(--hot))}
+#ovScorer[data-ovt] .fjl .fl-c i{background:var(--colf,var(--foef,var(--foe)))}
+#ovScorer[data-ovt] .fjl .fl-c .on i{background:var(--hotf,var(--hot))}
+#ovScorer[data-ovt] .fjl .fl-g u{background:var(--sub)}
+#ovScorer[data-ovt] .fjl .fl-g i b{color:var(--sub);font-size:13px}
+#ovScorer[data-ovt] .fjl .fl-g i.on b{color:var(--ink)}
+#ovScorer[data-ovt] .fjl svg circle{stroke:#111;stroke-width:1.4}
+#ovScorer[data-ovt] .fjl .fl-m b{background:var(--cell)}
+#ovScorer[data-ovt] .fjl .fl-m b:last-child{background:var(--lit);color:var(--litc)}
+#ovScorer[data-ovt] .fjl .fl-P{background:var(--pn)}
+#ovScorer[data-ovt] .fjl .fl-P:after{background:var(--shade,none)}

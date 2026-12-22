@@ -1,0 +1,38 @@
+// ovt-v1 (jacob 12-22 23:08 KST "전체적으로 다른 컨셉들 5가지 테마" · "모든 오버레이" · "코인샵에넣자", picked all five 23:22): 만화 한 컷 · 오락실 대전 ·
+// 출발 안내판 · 나전칠기 · 유니폼. Fetched only while one of the five is worn. The worn id of each slot is already on <body> (app.js ysSync,
+// data-ys-<slot>); this file fetches that theme's sheet and names the theme on the stage pieces (data-ovt), whose looks live in v6-ovt*.css.
+(function (Y) {
+  'use strict';
+  if (!Y || !Y.mods || Y.mods.ovt) return;
+  const IDS = /^(manga|arcade|depart|najeon|jersey)$/, PIECE = { top: '#stBoard', cap: '#ovCapS', scorer: '#ovScorer' };
+  function sheet(name) {
+    const id = 'ovtCss-' + name; if (document.getElementById(id)) return;
+    const l = document.createElement('link'); l.id = id; l.rel = 'stylesheet';
+    l.href = '/v6-ovt' + (name === 'base' ? '' : '-' + name) + '.css?b=' + encodeURIComponent(window.BUILD_TAG || '');
+    // a piece can change size with its theme: the stage names the boxes again once the sheet is in
+    l.onload = function () { try { if (Y.mods.ovstage) Y.mods.ovstage.fit(); } catch (e) { } };
+    document.head.appendChild(l);
+  }
+  function need(id) { if (!IDS.test(id || '')) return ''; sheet('base'); sheet(id); if (id === 'jersey') club(); return id; }
+  // 유니폼: the cloth takes the club's own colour. A dark or middle colour is taken down until cream letters read on it (4.8 : 1);
+  // a light one (yellow, white, sky) keeps its colour and takes dark letters. --jt is the same colour as ink on the cream parts.
+  function lum(c) { return [.2126, .7152, .0722].reduce(function (s, w, i) { const v = c[i] / 255; return s + w * (v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)); }, 0); }
+  function down(c, max) { let k = 1; while (k > .05 && lum(c.map(function (v) { return v * k; })) > max) k -= .02; return c.map(function (v) { return Math.round(v * k); }); }
+  let cloth = '';
+  function club() {
+    const b = document.body.style, m = /^#?([0-9a-f]{6})$/i.exec(b.getPropertyValue('--ys-club').trim()), n = parseInt(m ? m[1] : 'c4122c', 16);
+    if (cloth === String(n)) return; cloth = String(n);
+    const c = [n >> 16, n >> 8 & 255, n & 255], light = lum(c) > .35, css = function (v) { return 'rgb(' + v.join(',') + ')'; };
+    const base = light ? c : down(c, .165), ink = down(c, .1), dark = down(base, light ? .3 : lum(base) * .45);
+    const set = { '--jc': css(base), '--jd': css(dark), '--ji': light ? '#1d1418' : '#fff', '--jt': css(ink), '--js': light ? 'rgba(255,255,255,.55)' : css(down(base, lum(base) * .25)), '--js2': css(down(ink, lum(ink) * .4)), '--jh': light ? '#1d1418' : '#ffe08a' };
+    Object.keys(set).forEach(function (k) { b.setProperty(k, set[k]); });
+  }
+  function sync() {
+    ['top', 'cap', 'scorer', 'other', 'pp'].forEach(function (slot) {
+      const id = need(document.body.getAttribute('data-ys-' + slot)), q = PIECE[slot];
+      if (q) document.querySelectorAll(q).forEach(function (el) { if ((el.getAttribute('data-ovt') || '') === id) return; if (id) el.setAttribute('data-ovt', id); else el.removeAttribute('data-ovt'); });
+    });
+  }
+  Y.mods.ovt = { sync: sync, need: need };
+  sync();
+})(window.YG);

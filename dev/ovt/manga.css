@@ -1,0 +1,72 @@
+/* 만화 한 컷 */
+@font BHS bhs-k bhs-l
+:is(#stBoard,#ovCapS,#ovScorer)[data-ovt=manga]{--k:#111;--red:#e6202e;--y:#ffd400;--bg:#fff;--ink:#111;--sub:#444;--hot:#e6202e;--hot2:#c30f1d;--foe:#111;
+--hotf:repeating-linear-gradient(115deg,#e6202e 0 5px,#ff6a5e 5px 8px);--foef:repeating-linear-gradient(45deg,#fff 0 3px,#111 3px 5px);--colf:repeating-linear-gradient(45deg,#fff 0 4px,#111 4px 5.5px);--tr:#fff;
+--tagc:#111;--tagt:#111;--pn:radial-gradient(#ff8a7a 2px,transparent 2.4px) 0 0/9px 9px,#e6202e;--ff:BHS,Pretendard,sans-serif;--fw:400;--cell:#fff;--mine:#ffd400;--lit:#e6202e;--litc:#fff;--ax:#111;--axh:3px;
+--ph:#dfe4ea;--ring:#111;--hole:#fff;--hd:#ffd400;--hdc:#111;--capb:rgba(17,17,17,.9);--dot:rgba(0,0,0,.28);--upc:#0b7a35;--p3c:#111;--sep:#111;--mec:#c30f1d;
+--cbg:#ffd400;--cbgr:#ff9a8f;--cink:#111;--clab:#111;--ctag:#111;--ctagc:#ffd400;--cb:#c30f1d;--ce:#c30f1d;--dobg:#111;--doc:#ffd400;--ctl:#e6202e;--ctr:#fff;--ccell:#ffef9a;--chole:#fff}
+/* ink frame with a thick lower right edge, like a printed shadow, all inside the box */
+#stBoard[data-ovt=manga] #ovBoard.w1 .cb:after{display:block;content:"";inset:0;left:0;top:0;width:auto;height:auto;opacity:1;z-index:5;pointer-events:none;background:none;box-shadow:inset 0 0 0 4px #111,inset -6px -7px 0 #111}
+#ovCapS[data-ovt=manga] .cs:after,#ovScorer[data-ovt=manga] .fjl:after{content:"";position:absolute;inset:0;z-index:5;pointer-events:none;box-shadow:inset 0 0 0 4px #111,inset -6px -7px 0 #111}
+#stBoard[data-ovt=manga] #ovBoard .v2{padding:32px 166px 11px 18px}
+#stBoard[data-ovt=manga] #ovBoard .cb{--bgg:repeating-conic-gradient(from 0deg at 34% 60%,#ffd400 0 5deg,#ffe97a 5deg 10deg);--bgr:repeating-conic-gradient(from 0deg at 34% 60%,#ffd9d4 0 5deg,#fff 5deg 10deg)}
+#stBoard[data-ovt=manga] #ovBoard .tb{left:0;top:0;height:30px;padding:2px 12px 0 14px;font-size:15px;font-weight:800;border-radius:0;background:#ffd400;box-shadow:inset 0 0 0 4px #111}
+#stBoard[data-ovt=manga] #ovBoard .tb b{font:400 18px/26px BHS}
+#stBoard[data-ovt=manga] #ovBoard :is(.gold,.red) .tb{background:#e6202e;color:#fff}#stBoard[data-ovt=manga] #ovBoard :is(.gold,.red) .tb b{color:#fff}#stBoard[data-ovt=manga] #ovBoard :is(.gold,.red) .dots i{background:rgba(255,255,255,.55)}#stBoard[data-ovt=manga] #ovBoard :is(.gold,.red) .dots i.on{background:#fff}
+#stBoard[data-ovt=manga] #ovBoard.w1 .pn{width:152px;clip-path:none;border-left:4px solid #111}
+#stBoard[data-ovt=manga] #ovBoard .pn .cr{top:17px;right:42px}#stBoard[data-ovt=manga] #ovBoard .pn .cr.wm{display:none}
+#stBoard[data-ovt=manga] #ovBoard .pn .ph{right:6px;bottom:7px;height:93px;width:138px;filter:contrast(1.18) saturate(1.25)}
+#stBoard[data-ovt=manga] #ovBoard .pn>span{right:6px;bottom:7px}
+#stBoard[data-ovt=manga] #ovBoard :is(.v2 .tx b,.lbh b){font-size:23px;letter-spacing:0;line-height:28px}
+#stBoard[data-ovt=manga] #ovBoard .v2 .tx.w2 b{font-size:19px;line-height:23px}
+#stBoard[data-ovt=manga] #ovBoard .bn b{color:#e6202e;-webkit-text-stroke:5px #111;paint-order:stroke fill;letter-spacing:0}
+#stBoard[data-ovt=manga] #ovBoard .gr .tx b{font-size:20px}
+#stBoard[data-ovt=manga] #ovBoard .bn small,#stBoard[data-ovt=manga] #ovBoard .bn.rk small{color:#111}
+#stBoard[data-ovt=manga] #ovBoard .vn b{letter-spacing:0}
+#stBoard[data-ovt=manga] #ovBoard :is(.vr s,.lbr s,.gb s,.lbp s){box-sizing:border-box;height:15px;border:3px solid #111}
+#stBoard[data-ovt=manga] #ovBoard .vr s i{border-right-width:3px}
+#stBoard[data-ovt=manga] #ovBoard .lbr{gap:4px}
+#stBoard[data-ovt=manga] #ovBoard .p3>.fc{border:3px solid #111;border-radius:0}#stBoard[data-ovt=manga] #ovBoard .v2 .fc.xl{border:4px solid #111;border-radius:0}#stBoard[data-ovt=manga] #ovBoard .fc.xs{border:2px solid #111;border-radius:0}
+#stBoard[data-ovt=manga] #ovBoard .p3 u{height:12px;border:2.5px solid #111}#stBoard[data-ovt=manga] #ovBoard .p3 u i{background:var(--hotf)}
+#stBoard[data-ovt=manga] #ovBoard .lbg s{border:2px solid #111;border-bottom-width:0}#stBoard[data-ovt=manga] #ovBoard .lbg s.b{border-width:0 2px 2px}
+#stBoard[data-ovt=manga] #ovBoard .lbt{height:10px;margin-top:8px;border:2.5px solid #111}#stBoard[data-ovt=manga] #ovBoard .lbt i{top:-4px;border-color:#e6202e;box-shadow:0 0 0 2px #111}#stBoard[data-ovt=manga] #ovBoard .lbt i.b{border-color:#111}
+#stBoard[data-ovt=manga] #ovBoard .v2 .ld div,#stBoard[data-ovt=manga] #ovBoard .lt.gt{border:3px solid #111}
+#stBoard[data-ovt=manga] #ovBoard .lt:not(.gt){border:3px solid #111;background:#fff;margin-top:-2px}#stBoard[data-ovt=manga] #ovBoard .lt div{height:20px;line-height:20px}#stBoard[data-ovt=manga] #ovBoard .lt .on{background:#e6202e;color:#fff}#stBoard[data-ovt=manga] #ovBoard .lt .on :is(i,em){color:#fff}
+#stBoard[data-ovt=manga] #ovBoard .fm i{border:2px solid #111;border-radius:0;line-height:15px!important}
+#stBoard[data-ovt=manga] #ovBoard :is(.lbz s i,.lbz u i,.zn u){border:2px solid #111;border-radius:0}
+#stBoard[data-ovt=manga] #ovBoard .lbw>div{border:3px solid #111;height:20px;gap:0}
+#stBoard[data-ovt=manga] #ovBoard :is(.ycs,.sc.yw i){border:3px solid #111;box-shadow:none}#stBoard[data-ovt=manga] #ovBoard .ycs{display:inline-block;border-width:2px;vertical-align:-3px}
+#stBoard[data-ovt=manga] #ovBoard :is(.rn>i){box-shadow:0 0 0 3px #111}#stBoard[data-ovt=manga] #ovBoard .rn>i b{box-shadow:0 0 0 3px #111}
+#stBoard[data-ovt=manga] #ovBoard .svr i{border:2px solid #111;background:#fff}#stBoard[data-ovt=manga] #ovBoard .svr i.on{background:#2fa84f}
+#stBoard[data-ovt=manga] #ovBoard .cr:not(.img){box-shadow:0 0 0 2px #111}
+#stBoard[data-ovt=manga] #ovBoard .bt{padding-bottom:7px}#stBoard[data-ovt=manga] #ovBoard .bt .bh{height:38px;padding:0 18px;border-bottom:4px solid #111;font-weight:800}#stBoard[data-ovt=manga] #ovBoard .bt .bh span{font-size:20px}
+#stBoard[data-ovt=manga] #ovBoard .br{padding:0 18px;border-bottom:2px solid #111}#stBoard[data-ovt=manga] #ovBoard .br:last-child{border-bottom:0}#stBoard[data-ovt=manga] #ovBoard .br.me{background:radial-gradient(#ffc9c4 1.5px,transparent 2px) 0 0/6px 6px,#fff}#stBoard[data-ovt=manga] #ovBoard .br u{height:16px;border:2.5px solid #111}#stBoard[data-ovt=manga] #ovBoard .br.out{border-top:3px dashed #111}#stBoard[data-ovt=manga] #ovBoard .br .bf{border:2px solid #111;border-radius:0}
+/* 비서 = a speech bubble on yellow */
+#ovCapS[data-ovt=manga] .cs{gap:0;padding:6px 14px 8px 6px;min-height:72px}
+#ovCapS[data-ovt=manga] .co-av{align-self:center;width:56px!important;height:56px!important;min-height:0;margin:0 0 0 2px;clip-path:none;border:3px solid #111!important}
+#ovCapS[data-ovt=manga] .bd{position:relative;margin:0 0 0 20px;padding:4px 16px 6px;background:#fff;border:3px solid #111;border-radius:16px}
+#ovCapS[data-ovt=manga] .bd:before,#ovCapS[data-ovt=manga] .bd:after{content:"";position:absolute;left:-17px;top:50%;margin-top:-8px;border:8px solid transparent;border-right:17px solid #111;border-left:0}#ovCapS[data-ovt=manga] .bd:after{left:-10px;margin-top:-6px;border-width:6px 14px 6px 0;border-right-color:#fff}
+#ovCapS[data-ovt=manga] .t{font-weight:700}
+#ovCapS[data-ovt=manga] :is(.do,.pf,.rg){margin-left:10px}#ovCapS[data-ovt=manga] .do{font-family:BHS,Pretendard;font-weight:400;font-size:16px;line-height:20px}#ovCapS[data-ovt=manga] .do small{font-family:Pretendard}
+#ovCapS[data-ovt=manga] .tl{left:4px;right:6px;bottom:7px;height:4px;background:none}#ovCapS[data-ovt=manga] :is(.pf,.rg){box-shadow:0 0 0 3px #111}#ovCapS[data-ovt=manga] .pf u{border:2px solid #111;background:#e6202e}
+/* 골 선수 카드 = a page of cuts */
+#ovScorer[data-ovt=manga] .fjl{width:640px;background:#111}
+#ovScorer[data-ovt=manga] .fjl .fl-L{position:relative;margin-left:228px;width:auto;padding:4px 6px 7px 0;gap:4px;min-height:236px}
+#ovScorer[data-ovt=manga] .fjl .fl-L>div{background:#fff;color:#111}
+#ovScorer[data-ovt=manga] .fjl .fl-P{left:4px;right:auto;top:4px;bottom:7px;width:220px;clip-path:none;background:repeating-conic-gradient(from 0deg at 50% 42%,#ffd400 0 4deg,#fff 4deg 9deg)}
+#ovScorer[data-ovt=manga] .fjl .fl-P img[data-p]{filter:contrast(1.2) saturate(1.3)}
+#ovScorer[data-ovt=manga] .fjl .fl-P:after{height:auto;top:0;background:radial-gradient(rgba(17,17,17,.4) 1.2px,transparent 1.6px) 0 0/5px 5px;-webkit-mask-image:linear-gradient(205deg,transparent 45%,#000)}
+#ovScorer[data-ovt=manga] .fjl .fl-P b{right:8px;bottom:2px;font-size:78px;line-height:76px;font-style:normal;letter-spacing:0;color:#fff;-webkit-text-stroke:9px #111;paint-order:stroke fill}
+#ovScorer[data-ovt=manga] .fjl .fl-P span img{left:47px}
+#ovScorer[data-ovt=manga] .fjl .fl-t{height:44px;padding:0 12px;color:#111}#ovScorer[data-ovt=manga] .fjl .fl-t>b{padding:0 11px;border:3px solid #111;font-size:20px;line-height:26px;transform:rotate(-3deg)}
+#ovScorer[data-ovt=manga] .fjl .fl-L>.fl-h{height:66px;padding:0 14px;background:#ffd400}#ovScorer[data-ovt=manga] .fjl .fl-n{color:#e6202e;letter-spacing:0}#ovScorer[data-ovt=manga] .fjl .fl-o i{-webkit-text-stroke:6px #111;paint-order:stroke fill}#ovScorer[data-ovt=manga] .fjl .fl-o{padding:0 3px}#ovScorer[data-ovt=manga] .fjl .fl-n small{color:#111}
+#ovScorer[data-ovt=manga] .fjl .fl-w>b{font-size:30px;line-height:34px;letter-spacing:0}#ovScorer[data-ovt=manga] .fjl .fl-w>b.ln{font-size:23px}
+#ovScorer[data-ovt=manga] .fjl .fl-r{padding:9px 12px;gap:5px}#ovScorer[data-ovt=manga] .fjl .fl-r s{height:14px;border:2.5px solid #111}
+#ovScorer[data-ovt=manga] .fjl .fl-c{flex:1;width:auto;height:auto;min-height:82px;padding:8px 12px 5px}#ovScorer[data-ovt=manga] .fjl .fl-c i{border:2.5px solid #111}#ovScorer[data-ovt=manga] .fjl .fl-c .old i{opacity:1;border-style:dashed}
+#ovScorer[data-ovt=manga] .fjl .fl-g{flex:1;width:auto;min-height:74px;padding:6px 16px 0 42px}#ovScorer[data-ovt=manga] .fjl .fl-g>img{left:12px;top:12px}#ovScorer[data-ovt=manga] .fjl .fl-g>img+img{top:42px}#ovScorer[data-ovt=manga] .fjl .fl-g>div{height:8px;border:2px solid #111}
+#ovScorer[data-ovt=manga] .fjl .fl-m{padding:6px 12px}#ovScorer[data-ovt=manga] .fjl .fl-m b{border:2.5px solid #111;line-height:21px}
+/* motion: stamped in a few hard steps, like cuts being printed */
+@keyframes ovtMgIn{0%{transform:scale(.6) rotate(-3deg);opacity:0}55%{transform:scale(1.04) rotate(.6deg);opacity:1}100%{transform:none}}@keyframes ovtMgX{from{width:0}}@keyframes ovtMgY{from{transform:scaleY(0)}}@keyframes ovtMgHit{0%{transform:scale(2.2);opacity:0}100%{transform:none;opacity:1}}
+#stBoard[data-ovt=manga] #ovBoard.go .cb{animation:ovtMgIn .34s steps(5) both}#stBoard[data-ovt=manga] #ovBoard.go .v2g{animation:ovtMgX .45s steps(6) .3s both}#stBoard[data-ovt=manga] #ovBoard.go .lbg s{animation:ovtMgY .4s steps(5) .3s both;transform-origin:50% 100%}#stBoard[data-ovt=manga] #ovBoard.go .lbg s.b{transform-origin:50% 0}#stBoard[data-ovt=manga] #ovBoard.go .bn b{animation:ovtMgHit .3s cubic-bezier(.2,1.6,.4,1) .25s both}
+#ovCapS[data-ovt=manga] .bd{animation:ovtMgIn .32s steps(5)}#ovCapS[data-ovt=manga] .co-av{animation:none}
+#ovScorer[data-ovt=manga] .fjl:not(.st){animation:ovtMgIn .36s steps(5) both}#ovScorer[data-ovt=manga] .fjl:not(.st) .fl-c i{animation:ovtMgY .45s steps(5) .35s both;transform-origin:50% 100%}#ovScorer[data-ovt=manga] .fjl:not(.st) .fl-P b{animation:ovtMgHit .34s cubic-bezier(.2,1.6,.4,1) .3s both}#ovScorer[data-ovt=manga] .fjl:not(.st) .fl-r s i{animation-timing-function:steps(6)}
