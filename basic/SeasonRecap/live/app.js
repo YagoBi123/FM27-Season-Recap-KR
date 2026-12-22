@@ -2988,12 +2988,16 @@
   }
   // sq-wall-v1 (jacob 12-22 20:41 KST 'ㄱㄱ 더 다듬어' on the squad mockup): the whole squad as faces by line, most minutes first. Rating, games, goals,
   // assists, minutes and the one status that matters on each card; a click opens the player.
-  var SQ_WALL = [['골키퍼', /^GK$/], ['수비수', /^(CB|FB|SW|WB|D)$/], ['미드필더', /^(DM|CM|AM|M)$/], ['공격수', /./]];
+  var SQ_WALL = [['골키퍼', /^GK$/], ['수비수', /^(CB|FB|SW|WB|D)$/], ['미드필더', /^(DM|CM|AM|M)$/], ['공격수', /./], ['자리를 아직 못 읽은 선수', /^$/]];
+  function sqLine(p) {   // sq-nogroup-v1: FM leaves group empty for some men → their position text decides, and nobody drops off the wall
+    var t = String(p.pos || p.bestPos || p.poss || '').trim(); if (p.group || p.keeper) return p.group || 'GK'; if (!t) return '';
+    return /^(M[LR]|[LR]M)$|^M \([LR]/i.test(t) ? 'M' : { GK: 'GK', RB: 'D', CB: 'D', LB: 'D', CDM: 'M', CM: 'M', CAM: 'M' }[dkKey(p)] || 'ST';
+  }
   function sqWall(players) {
     var left = players.slice(), mx = players.reduce(function (m, p) { return Math.max(m, +p.minutes || 0); }, 1), ST = { 부상: 'r', 거부: 'r', 불만: 'r', 요청: 'o', 임대: 'b', 합류: 'b' };
     var best = players.filter(function (p) { return p.rating > 0 && p.minutes >= mx * 0.4; }).sort(function (a, b) { return b.rating - a.rating; })[0];
     return '<div class="sqw">' + SQ_WALL.map(function (g) {
-      var L = left.filter(function (p) { return g[1].test(p.group || ''); }); left = left.filter(function (p) { return L.indexOf(p) < 0; }); if (!L.length) return '';
+      var L = left.filter(function (p) { return g[1].test(sqLine(p)); }); left = left.filter(function (p) { return L.indexOf(p) < 0; }); if (!L.length) return '';
       L.sort(function (a, b) { return (+b.minutes || 0) - (+a.minutes || 0); });
       return '<section class="sqw-g" style="--n:' + L.length + '"><h3>' + g[0] + '<small>' + L.length + '명</small></h3><div>' + L.map(function (p) {
         var s = p.sts && p.sts[0], n = cleanName(p.name), rt = p.apps && p.rating > 0 ? p.rating : null;
