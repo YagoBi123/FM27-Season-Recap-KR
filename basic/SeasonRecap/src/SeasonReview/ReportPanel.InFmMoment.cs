@@ -164,6 +164,7 @@ namespace SeasonReview
                 return;
             }
             if (armed != null) _momentArmed = armed;
+            CountSaves(now, match);
             if (!v.Ready) { if (!goal) PrepareMoment(v); return; }
             if (v.Playing)
             {
@@ -174,7 +175,7 @@ namespace SeasonReview
             }
             if (!HeardSave(now, armed, match) || goal || _open || _moment?.Playing == true || match.replay == "True" ||
                 (now - _momentGoalAt).TotalSeconds < MomentAfterGoal || (now - _momentEndAt).TotalSeconds < MomentGap || (now - _momentSaveAt).TotalSeconds < SaveAgain) return;
-            _momentSaveAt = now;
+            _momentSaveAt = now; _momentCount.Shown(Seconds(now));
             Plugin.L.LogInfo("[moment] save scene for: " + _momentLine);
             v.Marks.Remove("pk");
             if ((now - _momentSpotAt).TotalSeconds < 15 || IsShootoutPeriod(match.period)) v.Marks.Add("pk");
@@ -193,7 +194,7 @@ namespace SeasonReview
 
         private bool HeardSave(DateTime now, InFmMomentStore.Armed armed, LiveMatch.Detail match)
         {
-            if (now < _momentComAt || armed == null) { StepMomentFind(); return false; }
+            if (now < _momentComAt || armed == null) { StepMomentFind(); return armed != null && _momentCount.Due(Seconds(now)); }
             _momentComAt = now.AddMilliseconds(250);   // FM changes the line every half second when it plays fast
             if (IsHalfTimePeriod(match.period) || IsFullTimePeriod(match.period)) return false;
             // The bar search may already hold it. FM builds a new line after a highlight or the break, so a dead one never hides the living one.
@@ -234,9 +235,26 @@ namespace SeasonReview
             bool save = SaveLine.By(line, armed.Keeper), held = !save && (now - _momentShotAt).TotalSeconds < 5 && SaveLine.Holds(line, armed.Keeper);
             // Every line with our keeper in it, so a wording that is still missing can be read from the log.
             if (_momentSaves < 200 && SaveLine.Mentions(line, armed.Keeper)) { _momentSaves++; Plugin.L.LogInfo("[moment] keeper" + (save ? " save" : held ? " held a shot" : "") + ": " + line); }
+            if (SaveLine.Busy(line, armed.Keeper)) _momentCount.Line(Seconds(now));
             int shot = save || held ? -1 : SaveLine.ShotNews(line);
             if (shot != 0) _momentShotAt = shot > 0 ? now : DateTime.MinValue;
             return save || held;
+        }
+
+        private readonly SaveCount _momentCount = new(); private DateTime _momentCountAt = DateTime.MinValue;
+        private static double Seconds(DateTime at) => at.Ticks / (double)TimeSpan.TicksPerSecond;
+
+        // FM's running totals as the one-second read already has them; no read of its own.
+        private void CountSaves(DateTime now, LiveMatch.Detail match)
+        {
+            if (match == null || now < _momentCountAt) return;
+            _momentCountAt = now.AddMilliseconds(250);
+            if (match.replay == "True") return;   // a replay may show an earlier score
+            var shots = LiveMatch.ReadStat(match.hStats, match.aStats, "ShotsOnTarget");
+            if (!(match.mineHome ? shots.HasAway : shots.HasHome) || !int.TryParse(match.mineHome ? match.@as : match.hs, out int goals)) return;
+            int onTarget = (int)(match.mineHome ? shots.Away : shots.Home);
+            if (_momentCount.Read(match.date + "|" + match.home + "|" + match.away, onTarget, goals, Seconds(now)))
+                Plugin.L.LogInfo("[moment] shots on target against us " + onTarget + ", goals " + goals + " at " + match.time);
         }
 
         private static bool ComThere(VisualElement com) { try { return com != null && com.panel != null && com.worldBound.height > 1f; } catch (Exception) { return false; } }

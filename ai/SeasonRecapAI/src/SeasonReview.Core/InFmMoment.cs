@@ -149,6 +149,43 @@ namespace SeasonReview
 
     // Does FM's commentary line say that OUR keeper has just saved a shot? The keeper's own name must stand in the same sentence, because
     // "막아냅니다" is also said of a block by an outfield man.
+    // save-count-v1 (PC 12-23 m3: 'Beadle, 펀칭합니다' and 'Beadle, 손쉽게 공을 잡습니다' were saves, the same words for a cross were not): FM's own
+    // count decides. Shots on target against us that were no goal went up, and our keeper was busy at that time = a save. One thread, no FM objects.
+    internal sealed class SaveCount
+    {
+        private const double LineFirst = 4, CountFirst = 6, GoalMayFollow = 1, Settle = 15, After = 8, None = double.MinValue;
+        private string _match; private int _best;
+        private double _rise = None, _line = None, _down = None, _used = None;
+
+        // Every read: their shots on target and their goals. A goal lifts both, one read apart at times, so it never counts. True = the count went up.
+        internal bool Read(string match, int onTarget, int goals, double now)
+        {
+            int saved = onTarget - goals;
+            if (match != _match) { _match = match; _best = saved; _rise = _line = _down = _used = None; return false; }
+            if (saved < _best)
+            {
+                _rise = None;
+                if (_down == None) _down = now; else if (now - _down > Settle) { _best = saved; _down = None; }   // an own goal, or a shot taken off the count
+                return false;
+            }
+            _down = None;
+            if (saved == _best) return false;
+            _best = saved;
+            if (_used == None || now - _used > After) _rise = now;   // otherwise that save has had its scene
+            return true;
+        }
+
+        internal void Line(double now) => _line = now;
+        internal void Shown(double now) { _used = now; _rise = _line = None; }
+
+        internal bool Due(double now)
+        {
+            if (_rise == None || now - _rise < GoalMayFollow) return false;
+            if (now - _rise > CountFirst + GoalMayFollow) { _rise = None; return false; }
+            return _line != None && _rise - _line <= LineFirst && _line - _rise <= CountFirst;
+        }
+    }
+
     internal static class SaveLine
     {
         private static readonly Regex Saved = new(@"선방|세이브|막았|막아\s*[냈내낸냅]|쳐\s*[냈내낸냅]|튕겨\s*[냈내낸냅]|\bsaves?\b|\bsaved\b|\bkeeps? it out\b|\btips? it\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
@@ -168,6 +205,9 @@ namespace SeasonReview
             if (!string.IsNullOrEmpty(line) && keeper != null) foreach (string name in keeper) if (Names(line, name)) return true;
             return false;
         }
+        // Anything a keeper does with his hands or to clear his goal; on its own it proves nothing (SaveCount does).
+        private static readonly Regex Hands = new(@"펀칭|주먹|걷어|클리어|처리|잡|품으로|안깁|막|쳐|튕|선방|세이브|\b(?:punch|claim|gather|hold|catch|clear|palm|push|parr)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        internal static bool Busy(string line, string[] keeper) => Mentions(line, keeper) && Hands.IsMatch(line) && !Not.IsMatch(line);
         internal static bool Holds(string line, string[] keeper) => Mentions(line, keeper) && Catch.IsMatch(line) && !Not.IsMatch(line);
 
         internal static bool Penalty(string line) => line != null && Spot.IsMatch(line);
