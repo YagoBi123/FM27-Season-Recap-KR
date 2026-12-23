@@ -24508,10 +24508,18 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
     // ov-rsz-v1 (jacob 12-12 "모서리쪽 누르면서 움직이면 크기조정" · "그런건 모든 오버레이 다 적용"): every window over FM grows or shrinks
     // as a whole by dragging its bottom-right corner (Yagobi.exe zooms the window); the size is kept per window and sent back on start
     var ovzKind = isST ? 'st' : isCK ? 'ck' : 'chat', ovzDef = 1;
-    // ov-fit-small-v1 (FM코리아 12-23, 1920×1080 laptop: windows over FM too big): the windows are sized in CSS px × Windows scale, so on a
-    // screen narrower than 1920 CSS px (1920×1080 at 125 % = 1536, 1366×768) they took a far bigger share of FM. Start smaller there
-    // (5 % steps, never under 70 %); a size the user set (yagobi.ovzoom) still wins, and wide screens stay at 100 %.
-    try { var ovzW = !isST && window.screen ? +screen.width : 0; if (ovzW >= 800 && ovzW < 1900) ovzDef = Math.round(Math.max(0.7, Math.min(1, ovzW / 1920)) * 20) / 20; } catch (e) { ovzDef = 1; }
+    // ov-fit-small-v2 (FM코리아 12-23, 1920×1080 laptop: windows over FM too big · jacob 12-23 "비율도 맞추고"): the windows are sized in CSS px ×
+    // Windows scale and never looked at the screen, so the narrower the screen the bigger their share of FM (정보판 25 % of a 2560 screen, 35 % of
+    // 1536). The starting zoom now keeps the 2560-wide share (screen.width / 2560), but never under 0.8 real px per CSS px (text stays readable) nor
+    // under the host's 60 %; 5 % steps. A size the user set (yagobi.ovzoom) still wins. The screen is measured once per window (yagobi.ovzs0, this
+    // window's session only): after a reload the WebView already carries our zoom, which changes devicePixelRatio.
+    try {
+      var ovzM = null;
+      try { ovzM = JSON.parse(sessionStorage.getItem('yagobi.ovzs0') || 'null'); } catch (e) { ovzM = null; }
+      if (!ovzM || !(ovzM.w > 0) || !(ovzM.d > 0)) { ovzM = { w: window.screen ? +screen.width : 0, d: +window.devicePixelRatio || 1 }; try { sessionStorage.setItem('yagobi.ovzs0', JSON.stringify(ovzM)); } catch (e) { } }
+      var ovzDpr = Math.max(1, Math.min(3, Math.round(ovzM.d * 4) / 4));
+      if (!isST && ovzM.w >= 800 && ovzM.w < 2500) ovzDef = Math.max(0.6, Math.min(1, Math.round(Math.max(ovzM.w / 2560, 0.8 / ovzDpr) * 20) / 20));
+    } catch (e) { ovzDef = 1; }
     window.__ovZ = +((loadJson('yagobi.ovzoom', {}) || {})[ovzKind]) || ovzDef;   /* Fable 614 G3: the card drops its chart strip below zoom 0.8 (labels under ~9 px) */
     var ovzSend = function () { var z = +((loadJson('yagobi.ovzoom', {}) || {})[ovzKind]) || ovzDef; if (z < 0.6 || z > 2) z = ovzDef; window.__ovZ = z; hostMessage('ov:zoom:' + Math.round(z * 100)); };
     window.__ovCorner = function (on) { var h = document.documentElement; h.classList.remove('ov-rsz', 'ov-rsz-r', 'ov-rsz-b', 'ov-rsz-d1', 'ov-rsz-d2'); if (on) h.classList.add(on === 'r' ? 'ov-rsz-r' : on === 'b' ? 'ov-rsz-b' : on === 'd1' ? 'ov-rsz-d1' : on === 'd2' ? 'ov-rsz-d2' : 'ov-rsz'); ovEditMeter(on); };   // ov-edge4-v2: d1 = top-left (↖↘), d2 = top-right / bottom-left (↗↙)
