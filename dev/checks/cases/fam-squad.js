@@ -49,7 +49,7 @@ module.exports = [
     const base = L.youth.players[0];
     const kids = ['Alfie Intake', 'Bobby Intake', 'Charlie Intake', 'Danny Intake'].map((n, i) => Object.assign({}, base, { name: n, id: 9000 + i, age: 15 + (i % 2), firstTeam: false, onLoan: false, grade: 'ABCB'[i], score: i, track: { joined: '2028-03-14' }, apps: 0, goals: 0 }));
     h.ctl({ mode: 'idle', gdate: '2028-03-15', patch: { youth: { players: L.youth.players.concat(kids), intakeDays: 0 } } }); await h.wait(8000);
-    const shown = await h.pg.evaluate(() => { const o = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.indexOf('yagobi.intakeShown.') === 0) o.push(k); } return o; });
+    const shown = await h.pg.evaluate(() => { const o = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^yagobi\.intakeShown2?\./.test(k)) o.push(k); } return o; });
     const ov = await h.pg.evaluate(() => document.querySelectorAll('.intake-ov').length);
     h.ok('Y01', '유스 4명 들어온 날 → 인테이크 화면 1번', shown.length === 1 && ov <= 1, shown.join(',') + ' 화면 ' + ov);
     await h.restart(6000);

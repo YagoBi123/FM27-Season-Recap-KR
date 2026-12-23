@@ -27,7 +27,7 @@ def clock(c):
     return min(t - 12, 93), False
 def match(c):
     t, ht = clock(c); mn = int(t)
-    aw = bool(c.get('away'))   # cases: we play away (home = the opponent)
+    aw = False   # ctl 'away' (we play away): main's swap block at the end of match() turns the sides (one swap only)
     if c.get('ev') is not None:   # cases: [[minute, 'us'|'them', scorer]] → the final score the case wants
         ev = [(e[0], ('h' if (e[1] == 'us') != aw else 'a'), 'goal', e[2] if len(e) > 2 else (sq[9] if e[1] == 'us' else opp[9]), None) for e in c['ev']]
     else:

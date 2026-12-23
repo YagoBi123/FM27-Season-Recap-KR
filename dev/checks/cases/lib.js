@@ -59,7 +59,8 @@ class H {
   wait(ms) { return sleep(ms); }
   async until(fn, ms) { const t = Date.now(); let v; while (Date.now() - t < (ms || 12000)) { v = await fn(); if (v) return v; await sleep(500); } return v; }
   async ls(prefix) { return this.pg.evaluate(p => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!p || k.indexOf(p) === 0) o[k] = localStorage.getItem(k); } return o; }, prefix || ''); }
-  async lsj(key, dflt) { const v = await this.pg.evaluate(k => localStorage.getItem(k), key); try { return v == null ? dflt : JSON.parse(v); } catch (e) { return dflt; } }
+  // 7.0 (records-v1): matches/cards/fanclub/… live in IndexedDB behind the app's loadJson → read through it when the app has it
+  async lsj(key, dflt) { const v = await this.pg.evaluate(k => { try { if (window.YG && typeof YG.loadJson === 'function') { const o = YG.loadJson(k, null); if (o != null) return JSON.stringify(o); } } catch (e) { } return localStorage.getItem(k); }, key); try { return v == null ? dflt : JSON.parse(v); } catch (e) { return dflt; } }
   async data() { return this.pg.evaluate(() => window.YG && YG.state && YG.state.data ? { career: YG.state.data.career, club: YG.state.data.club, season: YG.state.data.season, gameDate: YG.state.data.gameDate } : null); }
   async text(sel) { return this.pg.evaluate(s => { const e = document.querySelector(s || 'body'); return e ? e.innerText : ''; }, sel); }
   // reports filed for a career

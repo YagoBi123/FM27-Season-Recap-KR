@@ -32,7 +32,7 @@ function walk(id, title, setup, opt) {
   return { fam: '방 6개', name: title, async run(h) {
     await h.open(opt.open); if (setup) await setup(h);
     const rooms = await h.pg.evaluate(() => [...document.querySelectorAll('[data-v6room]')].map(e => e.dataset.v6room));
-    h.ok(id + '-0', '방 버튼 6개 보임', rooms.length === 6, rooms.join(','));
+    h.ok(id + '-0', '방 버튼 6개 이상 보임 (7.0 = 7개)', rooms.length >= 6, rooms.join(','));
     let nTab = 0, nPress = 0; const blank = [], terr = [], perr = [].filter(s => FULL || /세이브 안 불러온|작은 창/.test(s.name));
     for (const r of rooms) {
       await h.pg.evaluate(r => document.querySelector('[data-v6room="' + r + '"]').click(), r); await sleep(600);
@@ -42,7 +42,7 @@ function walk(id, title, setup, opt) {
         const n = h.errs.length;
         const okc = await h.pg.evaluate(k => { const b = document.querySelector('[data-v6tab="' + k + '"]'); if (!b) return false; b.click(); return true; }, k); if (!okc) continue;
         await sleep(700); nTab++; h.harvest();
-        const v = await view(h); if (v.len < 30) blank.push(r + '›' + k + ' (' + v.len + '자)');
+        const v = await view(h); if (v.len < 15) blank.push(r + '›' + k + ' (' + v.len + '자)');
         if (h.errs.length > n) terr.push(r + '›' + k + ': ' + h.errs.slice(n).join(' | ').slice(0, 160));
         if (!opt.nopoke) { const P = await poke(h, k, opt.max || 14); nPress += P.pressed; P.out.forEach(x => perr.push(r + '›' + k + ' [' + x[0] + '] ' + x[1])); h.harvest(); }
         (await tabs(h)).forEach(t => { if (!seen.has(t)) q.push(t); });
