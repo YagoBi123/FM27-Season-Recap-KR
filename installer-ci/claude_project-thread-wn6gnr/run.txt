@@ -1,4 +1,4 @@
-run: https://github.com/YagoBi123/FM27-Season-Recap-KR/actions/runs/51033796970
+run: https://github.com/YagoBi123/FM27-Season-Recap-KR/actions/runs/51202512066
 branch: claude/project-thread-wn6gnr
-commit: 250e24fd44f5c9497c423979136e845472000aac
-time: 2026-12-22T10:29:56.2495380+00:00
+commit: 3729021ea0247ab9f54161d326387f3389017a98
+time: 2026-12-23T00:00:14.0534598+00:00
