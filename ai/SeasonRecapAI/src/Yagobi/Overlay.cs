@@ -84,6 +84,33 @@ namespace Yagobi
             }
             catch (Exception) { }
         }
+        // ov-fit-small-v3c (PC 12-23: a window that was already up kept its old size and place after FM's window was resized or maximised —
+        // nothing re-measured until the page happened to send a new size, and the stage window never does): about once a second a shown window
+        // checks FM's picture. A new fit re-zooms the page and rescales the window; a moved or resized FM gets the window placed again.
+        private int _followEvery; private Rectangle _followArea;
+        private void FollowFm()
+        {
+            if (++_followEvery < 25) return;
+            _followEvery = 0;
+            try
+            {
+                if (!_shown || _moving || _drag || _rsz || _addon != null) return;
+                var fm = FmMain();
+                if (fm == IntPtr.Zero || IsIconic(fm)) return;
+                double old = Fit;
+                RefreshFit();
+                bool refit = Math.Abs(Fit - old) > 0.001;
+                if (refit)
+                {
+                    try { _web.ZoomFactor = WebZoom(_zoom); } catch (Exception) { }
+                    if (!_stWin) _size = new Size(Math.Max(1, (int)Math.Round(_size.Width * Fit / old)), Math.Max(1, (int)Math.Round(_size.Height * Fit / old)));
+                }
+                var area = GameArea();
+                if (_stWin) _size = area.Size;
+                if (refit || area != _followArea) { bool first = _followArea.IsEmpty; _followArea = area; if (refit || !first) Place(); }
+            }
+            catch (Exception) { }
+        }
         private double WebZoom(double z) { return _addon == null ? z * Fit : z; }
         private Rectangle[] _hots = new Rectangle[0];   // one-hot-v1: a part of the chat window that takes clicks itself (the info board's ‹ › and dots in the combined window)
 
@@ -149,6 +176,7 @@ namespace Yagobi
         private void AltTick()
         {
             if (IsDisposed || !IsHandleCreated) return;
+            FollowFm();
             if (++_fgEvery >= 6) { _fgEvery = 0; bool ok = ForegroundOk(); if (ok != _fgOk) { _fgOk = ok; ApplyOpacity(); } }
             if (_fgEvery == 0) VisPush();   // cap-once-fm-v1
             if (_fgEvery == 0) WinWhy();   // ov-why-v1
