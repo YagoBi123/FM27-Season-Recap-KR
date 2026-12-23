@@ -24511,6 +24511,10 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
     // ov-rsz-v1 (jacob 12-12 "모서리쪽 누르면서 움직이면 크기조정" · "그런건 모든 오버레이 다 적용"): every window over FM grows or shrinks
     // as a whole by dragging its bottom-right corner (Yagobi.exe zooms the window); the size is kept per window and sent back on start
     var ovzKind = isST ? 'st' : isCK ? 'ck' : 'chat', ovzDef = 1;
+    // ov-fit-small-v1 (FM코리아 12-23, 1920×1080 laptop: windows over FM too big): the windows are sized in CSS px × Windows scale, so on a
+    // screen narrower than 1920 CSS px (1920×1080 at 125 % = 1536, 1366×768) they took a far bigger share of FM. Start smaller there
+    // (5 % steps, never under 70 %); a size the user set (yagobi.ovzoom) still wins, and wide screens stay at 100 %.
+    try { var ovzW = !isST && window.screen ? +screen.width : 0; if (ovzW >= 800 && ovzW < 1900) ovzDef = Math.round(Math.max(0.7, Math.min(1, ovzW / 1920)) * 20) / 20; } catch (e) { ovzDef = 1; }
     window.__ovZ = +((loadJson('yagobi.ovzoom', {}) || {})[ovzKind]) || ovzDef;   /* Fable 614 G3: the card drops its chart strip below zoom 0.8 (labels under ~9 px) */
     var ovzSend = function () { var z = +((loadJson('yagobi.ovzoom', {}) || {})[ovzKind]) || ovzDef; if (z < 0.6 || z > 2) z = ovzDef; window.__ovZ = z; hostMessage('ov:zoom:' + Math.round(z * 100)); };
     window.__ovCorner = function (on) { var h = document.documentElement; h.classList.remove('ov-rsz', 'ov-rsz-r', 'ov-rsz-b', 'ov-rsz-d1', 'ov-rsz-d2'); if (on) h.classList.add(on === 'r' ? 'ov-rsz-r' : on === 'b' ? 'ov-rsz-b' : on === 'd1' ? 'ov-rsz-d1' : on === 'd2' ? 'ov-rsz-d2' : 'ov-rsz'); ovEditMeter(on); };   // ov-edge4-v2: d1 = top-left (↖↘), d2 = top-right / bottom-left (↗↙)
