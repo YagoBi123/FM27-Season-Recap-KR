@@ -1,0 +1,4 @@
+run: https://github.com/YagoBi123/FM27-Season-Recap-KR/actions/runs/51241286917
+branch: claude/setup-dedup-1797997791
+commit: 115958e5a1a21f14592aa3718938da0c91dd65fa
+time: 2026-12-23T03:53:44.3036313+00:00
