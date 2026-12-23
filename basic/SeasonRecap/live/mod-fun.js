@@ -467,7 +467,7 @@
   // ── C 영구결번 · D 퍼레이드: one calm stage (broadcast lower-third feel, no confetti). A short CSS intro (~2.5 s):
   //    a hairline draws, the number or the word rises, then the facts. Reduced motion skips it. Never during a match.
   function sznSpan(a, b) { return a === b ? a : String(a).slice(0, 4) + ' – ' + b; }
-  function leadsPush(outlet, head, date) { try { var L = JSON.parse(localStorage.getItem('yagobi.outlets.leads') || '{}') || {}; L.list = (L.list || []).filter(function (x) { return !(x.date === date && x.outlet === outlet && x.src === 'fun'); }); L.list.push({ date: date, outlet: outlet, head: String(head).slice(0, 60), src: 'fun' }); if (L.list.length > 30) L.list = L.list.slice(-30); localStorage.setItem('yagobi.outlets.leads', JSON.stringify(L)); } catch (e) { } }
+  function leadsPush(outlet, head, date) { try { var L = Y.loadJson('yagobi.outlets.leads',{}) || {}; L.list = (L.list || []).filter(function (x) { return !(x.date === date && x.outlet === outlet && x.src === 'fun'); }); L.list.push({ date: date, outlet: outlet, head: String(head).slice(0, 60), src: 'fun' }); if (L.list.length > 30) L.list = L.list.slice(-30); Y.saveJson('yagobi.outlets.leads', L); } catch (e) { } }
   function retTick(d) {
     var S = store(d), R = S.ret = S.ret || { seen: {}, c: {}, done: {} }, club = String(d.club || ''), now = String(d.gameDate || '').slice(0, 10), ch = 0;
     if (R.day === now) return; R.day = now;
@@ -525,7 +525,7 @@
     var S = store(d), P = S.parade || {}, gone = [];
     Object.keys(P).forEach(function (k) { var x = P[k]; if (x && x.season === d.season && x.club === d.club && (x.kind === 'title' || x.kind === 'promo')) { gone.push(String(d.club + ', ' + x.title).slice(0, 60)); delete P[k]; } });
     if (!gone.length) return 0; save(d);
-    try { var Ld = JSON.parse(localStorage.getItem('yagobi.outlets.leads') || '{}') || {}; if (Ld.list) { Ld.list = Ld.list.filter(function (x) { return !(x.src === 'fun' && gone.indexOf(x.head) >= 0); }); localStorage.setItem('yagobi.outlets.leads', JSON.stringify(Ld)); } } catch (e) { }
+    try { var Ld = Y.loadJson('yagobi.outlets.leads',{}) || {}; if (Ld.list) { Ld.list = Ld.list.filter(function (x) { return !(x.src === 'fun' && gone.indexOf(x.head) >= 0); }); Y.saveJson('yagobi.outlets.leads', Ld); } } catch (e) { }
     rer(); return gone.length;
   }
   var ST = { rr: 0 };

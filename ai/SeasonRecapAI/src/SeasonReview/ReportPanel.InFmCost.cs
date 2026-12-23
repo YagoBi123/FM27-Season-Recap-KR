@@ -204,13 +204,12 @@ namespace SeasonReview
                 try { CancelFontProbe(); } catch (Exception) { }
                 try { EndKickFixture(); } catch (Exception) { }
                 try { Shutdown(); } catch (Exception) { }
-                try { HideInFmLineup("off"); } catch (Exception) { }
                 try { HideInFmPk("off"); } catch (Exception) { }
                 _asideHidden.Clear();
                 _asideRestoring = _ifAside = _ifAsideChanged = false;
                 _openWhenIdle = false;
                 _hovSets.Clear();
-                InFmFtWanted = InFmBoardWanted = false;
+                InFmRecapWanted = false;
                 try { InFmPushStore.SetState(false, "[]"); } catch (Exception) { }
                 _ifNextSwitch = DateTime.UtcNow.AddSeconds(3);
             }

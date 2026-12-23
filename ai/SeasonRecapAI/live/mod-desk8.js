@@ -3,7 +3,7 @@
  *   01 이적시장 전력 보드   → already built as 이적시장 › 🧩 스쿼드 보강판 › 지금 시즌 (mod-nspnow: 주전·2번째·후보 3명 나란히 + 영입 가정). Nothing here.
  *   02 선수 커리어 카드     → card(d, p): 선수 창 › 커리어 맨 위. Front = FM face · back = 통산 출전, 시즌 장부 (시즌 + 구단 한 줄, 겹치면 한 번만), 100경기 패치.
  *   03 매치데이 오프닝      → opening(d, g): 매치데이 프로그램 안 ▶ 오프닝 (터널 → 대진 → 선발, 건너뛰기). FM 지금 선발이 없으면 대진까지만.
- *   04 유소년 성장 수첩     → youth(d): 아카데미 › 육성 보드 맨 위. 강점 · 보완 · 키울 능력 · 같은 자리 1군 · 추천 경로 vs 내가 고른 경로 (저장).
+ *   04 성장 수첩 → youth(d): 육성 보드의 선수 요약과 성장 경로.
  *   05 시즌 연감 책장       → shelf(d, at): 명예의 전당 › 커리어 북 위 책장. 책등 = 시즌, 누르면 그 시즌 장으로 (mod-book 의 data-bkgo 그대로).
  *   06 교체 타이밍 보드     → live slot 'd8sub' (매치센터 경기 중, 접힘). 피치 위 · 벤치 체력 · 경고 비교, 교체안 담기 = 이 기기 메모만. FM 에는 아무것도 안 보냄.
  *   07 임대생 관찰실        → loan(d, key): 아카데미 › 임대 성적표 안. 점검 사이 출전 경기 막대 4칸 (모르면 '미확인', 0 은 0) + 점검 메모 저장.
@@ -12,18 +12,19 @@
  * Weight: lazy (loaded by the screens above when they open; in a live match once, for the slot). Photos live in mod-desk8art.js,
  * loaded only by the opening / the shelf, never in a match. Colours = theme tokens only, so every UI skin applies.
  */
-(function () {
-  'use strict';
-  var Y = window.YG; if (!Y || Y.mods.desk8) return;
-  var esc = Y.esc, S = Y.state;
-  function cn(n) { return Y.cleanName ? Y.cleanName(n || '') : String(n || '').trim(); }
-  function ln(n) { return Y.lastName ? Y.lastName(n) : String(n || '').split(' ').slice(-1)[0]; }
-  function nm(v) { return typeof v === 'number' && isFinite(v); }
-  function key(d) { return Y.careerKey(d, 'desk8'); }
-  function store(d) { var s = Y.loadJson(key(d), null); if (!s || typeof s !== 'object') s = {}; ['yp', 'ln', 'sub'].forEach(function (k) { if (!s[k] || typeof s[k] !== 'object') s[k] = {}; }); return s; }
-  function put(d, s) { try { return Y.saveJson(key(d), s) === true; } catch (e) { return false; } }
-  function face(id, name, cls) { try { return Y.faceHtml(id, name, cls || 'face'); } catch (e) { return ''; } }
-  function art(k) { var A = Y.d8art; return A && A[k] ? A[k] : ''; }
+(function(){
+'use strict';
+function fmtPos642(p){return window.YG.fm642 ? window.YG.fm642(p):p;}
+var Y = window.YG;if(!Y || Y.mods.desk8)return;
+var esc = Y.esc,S = Y.state;
+function cn(n){return Y.cleanName ? Y.cleanName(n || ''):String(n || '').trim();}
+function ln(n){return Y.lastName ? Y.lastName(n):String(n || '').split(' ').slice(-1)[0];}
+function nm(v){return typeof v === 'number' && isFinite(v);}
+function key(d){return Y.careerKey(d,'desk8');}
+function store(d){var s = Y.loadJson(key(d),null);if(!s || typeof s !== 'object')s ={};['yp','ln','sub'].forEach(function(k){if(!s[k]|| typeof s[k]!== 'object')s[k]={};});return s;}
+function put(d,s){try{return Y.saveJson(key(d),s)=== true;}catch(e){return false;}}
+function face(id,name,cls){try{return Y.faceHtml(id,name,cls || 'face');}catch(e){return '';}}
+function art(k){var A = Y.d8art;return A && A[k]? A[k]:'';}
   function needArt(done) { if (Y.d8art) return true; Y.loadMod('desk8art', done); return false; }
   function lbl(t) { return '<p class="d8-lb">' + esc(t) + '</p>'; }
 
@@ -291,7 +292,7 @@
     var rows = M ? cardRows(M) : [];
     var known = rows.filter(function (r) { return nm(r.a); }), total = known.reduce(function (t, r) { return t + r.a; }, 0), goals = known.reduce(function (t, r) { return t + (r.g || 0); }, 0), ast = known.reduce(function (t, r) { return t + (r.x || 0); }, 0);
     var patch = total >= 100 ? Math.floor(total / 100) * 100 : 0, k = cn(p.name), fl = !!CARD.flip[k], club = d.club || '';
-    var front = '<div class="d8c-card">' + (p.number ? '<span class="d8c-no">' + esc(p.number) + '</span>' : '') + face(p.id, p.name, 'face') + '<div><b>' + esc(p.name) + '</b><small>' + esc([p.pos || '', p.age ? p.age + '세' : '', club].filter(Boolean).join(' · ')) + '</small></div></div>';
+    var front = '<div class="d8c-card">' + (p.number ? '<span class="d8c-no">' + esc(p.number) + '</span>' : '') + face(p.id, p.name, 'face') + '<div><b>' + esc(p.name) + '</b><small>' + esc([fmtPos642(p.pos) || '', p.age ? p.age + '세' : '', club].filter(Boolean).join(' · ')) + '</small></div></div>';
     var back = '<div class="d8c-card d8c-back">' + lbl('통산 출전') + '<span class="d8c-big">' + (rows.length ? total : '–') + '</span><small>' + goals + '골 · ' + ast + '도움</small><small>' + esc(p.name) + '</small></div>';
     var body = rows.length ? '<div class="d8c-scroll"><table><colgroup><col style="width:22%"><col><col style="width:13%"><col style="width:11%"><col style="width:11%"></colgroup><thead><tr><th>시즌</th><th>구단</th><th>출전</th><th>골</th><th>도움</th></tr></thead><tbody>'
       + rows.map(function (r) { return '<tr class="' + (r.ours ? 'ours' : '') + '"><td>' + esc(r.s) + '</td><td title="' + esc(r.ours ? club : r.club) + '">' + esc(r.ours ? club : r.club) + (r.loan ? ' <small>(임대)</small>' : '') + '</td><td>' + (nm(r.a) ? r.a : '–') + '</td><td>' + (r.g || 0) + '</td><td>' + (r.x || 0) + '</td></tr>'; }).join('') + '</tbody></table></div>'
@@ -347,8 +348,8 @@
     css(); var y = d.youth || {}, ps = (y.players || []).filter(function (p) { return p && p.name && !p.borrowed; }); if (!ps.length) return '';
     var sel = ps.filter(function (p) { return yk(p) === S.ydevSel; })[0] || ps[0];
     var list = function (a) { return (a || []).slice(0, 3).map(function (x) { return x && x.name ? attrK(x.name) + (nm(x.value) ? ' ' + x.value : '') : esc(x); }).join(' · ') || '–'; };
-    return '<div class="card d8y-card"><h3>📒 성장 수첩<small>육성 보드에서 고른 선수 · FM 에는 아무것도 안 보내요</small></h3><div class="d8y"><div class="d8y-pg"><div class="d8y-hd">' + face(sel.id, sel.name, 'face') + '<div><h3>' + esc(sel.name) + '</h3><small>' + esc([sel.age ? sel.age + '세' : '', sel.pos || ''].filter(Boolean).join(' · ')) + '</small></div></div>'
-      + '<table class="d8y-t"><tr><th>강점</th><td>' + esc(list(sel.strengths)) + '</td></tr><tr><th>보완</th><td>' + esc(list(sel.weaknesses)) + '</td></tr><tr><th>키울 능력</th><td>' + esc((sel.focus || []).map(attrK).join(' · ') || '–') + '</td></tr></table></div>'
+    return '<div class="card d8y-card"><h3>📒 성장 수첩<small>육성 보드에서 고른 선수 · FM 에는 아무것도 안 보내요</small></h3><div class="d8y"><div class="d8y-pg"><div class="d8y-hd">' + face(sel.id, sel.name, 'face') + '<div><h3>' + esc(sel.name) + '</h3><small>' + esc([sel.age>0?sel.age+'세':'',fmtPos642(sel.pos)].filter(Boolean).join(' · ')) + '</small></div></div>'
+      + '<table class="d8y-t" data-nosort><tr><th scope="row">강점</th><td>' + esc(list(sel.strengths)) + '</td></tr><tr><th scope="row">보완</th><td>' + esc(list(sel.weaknesses)) + '</td></tr><tr><th scope="row">키울 능력</th><td>' + esc((sel.focus || []).map(attrK).join(' · ') || '–') + '</td></tr></table></div>'
       + '<div class="d8y-pg">' + lbl('DEVELOPMENT · 자리와 계획') + '<div class="d8y-cl"><small>같은 자리 1군</small><b>' + esc(sel.blocker || '–') + '</b></div>'
       + '<p class="d8-note">출전 단계 계획(유스 → 임대 → 1군 로테이션 → 주전)은 바로 아래 육성 보드에서 카드를 옮겨 정해요. 이 수첩은 고른 선수의 강점 · 보완 · 키울 능력만 모아 보여줘요.</p></div></div></div>';
   }
@@ -418,7 +419,7 @@
   }
 
   function subsSlot(d, m, mineHome) {
-    if (!m || !m.live || m.done) return '';
+    if (!m || !m.live || m.done || /^\s*full\s*-?\s*time\s*$/i.test(String(m.period || ''))) return '';   // no subs after the whistle
     var C = sbCtx(d, m, mineHome); if (!C.on.length) return '';
     var tired = 0, known = 0, booked = 0;
     C.on.forEach(function (p) {
@@ -441,11 +442,11 @@
     var bench = C.bench.slice().sort(function (a, b) { return (grp(b.pos) === grp(out.pos) ? 1 : 0) - (grp(a.pos) === grp(out.pos) ? 1 : 0) || (b.cond || 0) - (a.cond || 0); });
     var inn = bench.filter(function (p) { return p.n === SB.inn; })[0] || bench[0];
     var saved = st.sub[fx] && st.sub[fx][out.n], sp = saved ? bench.filter(function (b) { return b.n === saved; })[0] : null;
-    var man = function (p, k, on0) { return '<button type="button" class="d8b-p' + (on0 ? ' on' : '') + '" data-d8sb' + k + '="' + esc(p.n) + '">' + (p.y ? '<i class="d8b-y" title="경고"></i>' : '') + '<span>' + esc(ln(p.n)) + ' <small>' + esc(p.pos) + '</small></span><em class="' + cc(p.cond) + '">' + pc(p.cond) + '</em></button>'; };
+    var man = function (p, k, on0) { return '<button type="button" class="d8b-p' + (on0 ? ' on' : '') + '" data-d8sb' + k + '="' + esc(p.n) + '">' + (p.y ? '<i class="d8b-y" title="경고"></i>' : '') + '<span>' + esc(ln(p.n)) + ' <small>' + esc(fmtPos642(p.pos)) + '</small></span><em class="' + cc(p.cond) + '">' + pc(p.cond) + '</em></button>'; };
     var pitchL = '<div class="d8b-bx">' + lbl('피치 위 · 컨디션 낮은 순') + on.map(function (p) { return man(p, 'o', p === out); }).join('') + '</div>';
     return '<details class="d8b" data-d8sb="1" open>' + head + '<div class="d8b-g">'
       + '<div class="d8b-bx d8b-pv">' + lbl('교체안 미리보기') + '<div class="d8b-arw">' + esc(ln(out.n)) + ' → ' + esc(inn ? ln(inn.n) : '벤치 없음') + '</div><div class="d8b-big">' + pc(out.cond) + ' → ' + pc(inn && inn.cond) + '</div>'
-      + '<p class="d8-note">' + esc(out.pos) + (out.y ? ' · 경고 1장' : '') + (out.r != null ? ' · 평점 ' + out.r.toFixed(1) : '') + '</p>'
+      + '<p class="d8-note">' + esc(fmtPos642(out.pos)) + (out.y ? ' · 경고 1장' : '') + (out.r != null ? ' · 평점 ' + out.r.toFixed(1) : '') + '</p>'
       + (inn ? '<button type="button" class="d8-btn main" data-d8sbq="' + esc(inn.n) + '" data-fx="' + esc(fx) + '" data-out="' + esc(out.n) + '">교체안 담기</button>' : '')
       + (saved ? '<p class="d8b-q" role="status">' + (sp ? '담긴 교체안' : '이전 메모 · 벤치 재확인') + ' · ' + esc(ln(out.n)) + ' → ' + esc(ln(saved)) + '</p>' : '')
       + '<p class="d8-note">교체안은 이 기기 메모예요. 실제 교체는 FM 에서 해요' + (Y.labOn && Y.labOn() ? ' (Quick Sub+ 실험 기능이 켜져 있으면 거기서도)' : '') + '.</p></div>'

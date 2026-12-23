@@ -1,18 +1,18 @@
 /* Yagobi v5.17 — 📰 the pre-match newspaper (out the day before a match) and the post-match column alert.
    Everything here is built from what the game shows: the table, our squad, the fixtures, past meetings
    from our own match archive. Pundits, fans and editors are invented; no real people or media brands. */
-(function () {
-  'use strict';
-  var Y = window.YG; if (!Y) return;
-  var esc = Y.esc;
-
+(function(){
+'use strict';
+function fmtPos642(p){return window.YG.fm642 ? window.YG.fm642(p):p;}
+var Y = window.YG;if(!Y)return;
+var esc = Y.esc;
   // ── Editions: the paper changes its name, colours and tone with the match ──
-  var EDITIONS = {
-    regular: { name: '야고비 스포츠', tag: '경기 전날판', cls: 'ed-regular', tone: 'calm' },
-    opening: { name: '야고비 스포츠', tag: '개막 특집호', cls: 'ed-opening', tone: 'hope' },
-    finalday: { name: '야고비 스포츠', tag: '최종전 특집호', cls: 'ed-finalday', tone: 'drama' },
-    derby: { name: '더비 데일리', tag: '더비 특별판', cls: 'ed-derby', tone: 'taunt' },
-    cupfinal: { name: '골든 에디션', tag: '결승 특별판', cls: 'ed-final', tone: 'glory' },
+  var EDITIONS ={
+regular:{name:'야고비 스포츠',tag:'경기 전날판',cls:'ed-regular',tone:'calm'},
+opening:{name:'야고비 스포츠',tag:'개막 특집호',cls:'ed-opening',tone:'hope'},
+finalday:{name:'야고비 스포츠',tag:'최종전 특집호',cls:'ed-finalday',tone:'drama'},
+derby:{name:'더비 데일리',tag:'더비 특별판',cls:'ed-derby',tone:'taunt'},
+cupfinal:{name:'골든 에디션',tag:'결승 특별판',cls:'ed-final',tone:'glory' },
     semi: { name: '야고비 스포츠', tag: '준결승 특별판', cls: 'ed-final', tone: 'glory' },
     euro: { name: '유럽의 밤', tag: '대륙 대회 특별판', cls: 'ed-euro', tone: 'grand' },
     title: { name: '챔피언 타임스', tag: '우승 결정판', cls: 'ed-title', tone: 'glory' },
@@ -23,6 +23,12 @@
   };
   function nextGame(d) { return (d && d.next || [])[0] || null; }
   function gid(g) { return g ? g.date + '|' + g.opp : ''; }
+  // paper-day-v1 (레이턴 PC: the window that opens ON the match day said '경기 전날판 · 내일 … 전'): the words follow the days left
+  function dayWord(d, g) { var dt = daysTo(d, g); return dt === 0 ? '오늘' : dt === 1 || dt == null ? '내일' : Y.md(g.date); }
+  function tagOf(E, d, g) { return E.tag === '경기 전날판' && daysTo(d, g) === 0 ? '경기 당일판' : E.tag; }
+  // a man who cannot play (injury list, ban, illness, international duty: the list the match-day check reads) holds no '걸린 기록' line
+  function outNames(d) { var o = {}; try { (d.injuries || []).forEach(function (x) { if (x && x.player) o[Y.cleanName(x.player)] = 1; }); (d.squad || []).forEach(function (p) { if (p && p.name && (p.injured || p.suspended)) o[Y.cleanName(p.name)] = 1; });
+    var X = Y.sched, INT = X && X.intlOf ? X.intlOf(d) || {} : {}, AM = X && X.amOf ? X.amOf(d) || {} : {}; Object.keys(INT).forEach(function (k) { o[Y.cleanName(k)] = 1; }); Object.keys(AM).forEach(function (k) { var a = AM[k] || {}; if (a.sus || a.ill || a.intl) o[Y.cleanName(k)] = 1; }); } catch (e) { } return o; }
   function daysTo(d, g) { var x = Date.parse(d.gameDate), y = Date.parse(g && g.date); return isNaN(x) || isNaN(y) ? null : Math.round((y - x) / 864e5); }
   function rows(d) { return d.table || []; }
   function meRow(d) { return rows(d).filter(function (r) { return r.mine; })[0] || null; }
@@ -95,7 +101,7 @@
     var winP = odds ? Math.round(odds.win * 100) : null;
     // headline by tone
     var H = {
-      calm: [us + ', ' + opp + ' 상대로 ' + (winP != null && winP >= 50 ? '승점 3점 사냥' : '시험대'), '“' + shortName(star && star.name) + '이 열쇠” ' + opp + '전 D-1'],
+      calm: [us + ', ' + opp + ' 상대로 ' + (winP != null && winP >= 50 ? '승점 3점 사냥' : '시험대'), '“' + shortName(star && star.name) + '이 열쇠” ' + opp + '전 ' + (daysTo(d, g) === 0 ? 'D-DAY' : 'D-1')],
       hope: ['새 시즌의 막이 오른다', us + ', 첫 단추는 ' + opp],
       drama: ['마지막 90분, 모든 것이 걸렸다', us + ' 운명의 날'],
       taunt: [opp + '? 이번엔 우리 차례다', '도시의 주인을 가리는 밤'],
@@ -106,7 +112,7 @@
     };
     var headline = pickR(rnd, H[E.tone] || H.calm);
     try { var PLv = Y.mods.plot && Y.mods.plot.voice ? Y.mods.plot.voice(d, g) : null; if (PLv && PLv.paper && E.tone !== 'glory' && E.tone !== 'drama') headline = PLv.paper; } catch (e) { }   // plot-v1: 오늘의 줄거리 1번이 1면 헤드라인
-    var sub = (me ? me.pos + '위 ' + us : us) + ' vs ' + (op ? op.pos + '위 ' + opp : opp) + ' · ' + where + ' · ' + Y.md(g.date) + (g.comp ? ' · ' + g.comp : '');
+    var sub = (me?.played ? me.pos + '위 ' + us : us) + ' vs ' + (op?.played ? op.pos + '위 ' + opp : opp) + ' · ' + where + ' · ' + Y.md(g.date) + (g.comp ? ' · ' + g.comp : '');
     var lead = (function () {
       var bits = [];
       if (me && op) { var gap = (+me.points || 0) - (+op.points || 0); bits.push('두 팀의 승점 차는 ' + Math.abs(gap) + '점' + (gap > 0 ? ', 우리가 앞서 있다.' : gap < 0 ? ', 상대가 앞서 있다.' : ', 똑같다.')); }
@@ -115,8 +121,9 @@
       return bits.join(' ');
     })();
     // milestones on the line (career apps for this club, season goals)
-    var miles = [];
+    var miles = [], outN = outNames(d);
     squad.forEach(function (p) {
+      if (outN[Y.cleanName(p.name)]) return;
       var c = careerApps(d, p);
       if (c) [50, 100, 150, 200, 250, 300].forEach(function (m) { if (c.apps === m - 1) miles.push({ p: p, t: '구단 통산 ' + m + '번째 경기' }); });
       if (c) [10, 25, 50, 75, 100].forEach(function (m) { if (c.goals === m - 1 && !p.keeper) miles.push({ p: p, t: '구단 통산 ' + m + '호 골까지 1골' }); });
@@ -219,9 +226,9 @@
   function fanVoices(d, g, ed, rnd, star, winP) {
     var opp = g.opp, s = shortName(star && star.name), mood = (d.fans && d.fans.mood) || 50;
     var pool = {
-      hope: ['내일 ' + opp + '전 직관 간다!!', s + ' 오늘도 한 골 부탁해', '이 분위기면 무조건 이긴다'],
+      hope: [dayWord(d, g) + ' ' + opp + '전 직관 간다!!', s + ' 오늘도 한 골 부탁해', '이 분위기면 무조건 이긴다'],
       worry: ['수비 라인 너무 불안한데…', '부상자 복귀 언제야', opp + ' 상대로 비기기만 해도 다행'],
-      taunt: [opp + ' 팬들 내일 조용해질 듯', '더비는 이기는 게 전부다', '내일 시내 술집은 우리 차지'],
+      taunt: [opp + ' 팬들 ' + dayWord(d, g) + ' 조용해질 듯', '더비는 이기는 게 전부다', dayWord(d, g) + ' 시내 술집은 우리 차지'],
       grim: ['이번에도 지면 진짜 끝이다', '선수들 제발 정신 차려', '그래도 끝까지 응원한다'],
       party: ['연승 몇 개까지 가냐 ㅋㅋ', '요즘 축구 볼 맛 난다', '감독님 재계약 해 주세요']
     };
@@ -250,7 +257,7 @@
         var p = sq[x.name] || {}, gA = (+p.goals || 0), aA = (+p.assists || 0), r = +p.rating || 0;
         out += '<div class="np-pp' + (x.out ? ' out' : '') + '" style="left:' + left.toFixed(1) + '%;top:' + top.toFixed(1) + '%" data-pid="' + esc(x.name) + '" title="' + esc(Y.cleanName(x.name) + ' · ' + (x.pos || '') + (r ? ' · 평점 ' + r.toFixed(2) : '') + (gA || aA ? ' · ' + gA + '골 ' + aA + '도움' : '') + (x.out ? ' · 부상' : '')) + '">'
           + Y.faceHtml(x.id != null ? x.id : p.id, x.name, 'np-pf', 'me') + (r ? '<i class="np-pr">' + r.toFixed(1) + '</i>' : '') + (gA ? '<i class="np-pg">⚽' + gA + '</i>' : '')
-          + '<b>' + esc(shortName(x.name)) + '</b><small>' + esc(x.pos || '') + '</small></div>';
+          + '<b>' + esc(shortName(x.name)) + '</b><small>' + esc(fmtPos642(x.pos) || '') + '</small></div>';
     }
     // v5.21: the same placement as every other 야고비 pitch (FM's own sides, lopsided shapes kept). Old layout below as fallback.
     var PH = 0, XR = null; try { XR = Y.xiLayout ? Y.xiLayout(P.xi, function (x) { return x; }) : null; } catch (e) { XR = null; }
@@ -363,7 +370,7 @@
     var P = build(d); if (!P) return '';
     var g = P.g, E = P.E, oi = P.oppInfo, o = P.odds, wx = weatherNow(d), sq = {}; (d.squad || []).forEach(function (p) { if (p && p.name) sq[p.name] = p; });
     css3();
-    var mast = '<div class="np-mast"><span class="np-tag">' + esc(E.tag) + '</span><b>' + esc(E.name) + '</b><span>' + esc(Y.md(d.gameDate)) + ' · 내일 ' + (g.home ? '홈' : '원정') + ' ' + esc(g.opp) + '전' + (wx ? ' · ' + wx.icon + ' ' + esc(wx.label) : '') + '</span></div>';
+    var mast = '<div class="np-mast"><span class="np-tag">' + esc(tagOf(E, d, g)) + '</span><b>' + esc(E.name) + '</b><span>' + esc(Y.md(d.gameDate)) + ' · ' + dayWord(d, g) + ' ' + (g.home ? '홈' : '원정') + ' ' + esc(g.opp) + '전' + (wx ? ' · ' + wx.icon + ' ' + esc(wx.label) : '') + '</span></div>';
     var v = myVote(d, g), wi = whatIf(d, g);
     // ── the key strip: three answers a reader wants first ──
     var K1 = '<div class="np3-k"><small>경기 장소</small><b>' + (g.home ? '홈' : '원정') + '</b><span class="np3-kx">' + esc(g.comp || '') + '</span></div>';
@@ -390,7 +397,7 @@
       + '<p class="np-foot">가상 신문 · 게임 화면에 보이는 정보로만 만들어요 · 선수를 누르면 정보가 열려요</p></section>';
     // ── page 2 ──
     var op = P.op, rk = oppRanks(d, op), tips = op ? oppTips(d, g, op, rk) : [];
-    var OPP = box3('상대 분석', op ? op.pos + '위 / ' + rows(d).length : '', (op ? '<div class="np3-oh">' + Y.clubLogo(op.logo != null ? op.logo : g.logo) + '<b>' + esc(g.opp) + '</b><span>' + op.won + '승 ' + op.drawn + '무 ' + op.lost + '패 · 승점 ' + op.points + '</span>' + formChips(op.form) + '</div>'
+    var OPP = box3('상대 분석', op?.played ? op.pos + '위 / ' + rows(d).length : '', (op ? '<div class="np3-oh">' + Y.clubLogo(op.logo != null ? op.logo : g.logo) + '<b>' + esc(g.opp) + '</b><span>' + op.won + '승 ' + op.drawn + '무 ' + op.lost + '패 · 승점 ' + op.points + '</span>' + formChips(op.form) + '</div>'
       + '<div class="np3-tiles"><span><b>' + (op.gf / Math.max(1, op.played)).toFixed(2) + '</b><small>경기당 득점' + (rk.att ? ' · ' + rk.att + '위' : '') + '</small></span><span><b>' + (op.ga / Math.max(1, op.played)).toFixed(2) + '</b><small>경기당 실점' + (rk.def ? ' · 적은 순 ' + rk.def + '위' : '') + '</small></span><span><b>' + ((+op.gd || 0) > 0 ? '+' : '') + (+op.gd || 0) + '</b><small>득실차</small></span></div>' : '<p class="np3-dim">리그 밖 상대라 순위표 정보가 없어요.</p>')
       + (oi && (oi.strong.length || oi.weak.length) ? '<div class="np3-sw">' + (oi.strong.length ? oi.strong.slice(0, 2).map(function (x) { return '<p class="s"><i>강점</i>' + esc(x) + '</p>'; }).join('') : '<p class="s"><i>강점</i>뚜렷한 강점 없음</p>') + (oi.weak.length ? oi.weak.slice(0, 2).map(function (x) { return '<p class="k"><i>약점</i>' + esc(x) + '</p>'; }).join('') : '<p class="k"><i>약점</i>뚜렷한 약점 없음</p>') + '</div>' : '')
       + (tips.length ? '<p class="np3-tip">' + esc(tips[0][1]) + '</p>' : ''));
@@ -486,7 +493,7 @@
     var g = nextGame(d), K = Y.saveKey(d, 'npalert'), A = Y.loadJson(K, {}) || {}, ch = false;
     document.body.classList.toggle('derby-week', !!(g && isDerby(d, g) && daysTo(d, g) != null && daysTo(d, g) >= 0 && daysTo(d, g) <= 7));
     if (g) { try { archive(d, g); } catch (e) { } }   // next major: 🗞 지난 호
-    if (g) { var dt = daysTo(d, g); if (dt != null && dt >= 0 && dt <= 1 && !A['p' + gid(g)] && !NP_ONCE['p' + gid(g)]) { A['p' + gid(g)] = 1; NP_ONCE['p' + gid(g)] = 1; /* qa523c-v1 */ ch = true; if (Y.popOn('paper')) toastOpen('📰', EDITIONS[editionOf(d, g)].tag + ' 도착', '내일 ' + g.opp + '전 · 눌러서 신문 펼치기', function () { open(Y.state.data || d); }, { game: gid(g), preview: true }); } }
+    if (g) { var dt = daysTo(d, g); if (dt != null && dt >= 0 && dt <= 1 && !A['p' + gid(g)] && !NP_ONCE['p' + gid(g)]) { A['p' + gid(g)] = 1; NP_ONCE['p' + gid(g)] = 1; /* qa523c-v1 */ ch = true; if (Y.popOn('paper')) toastOpen('📰', tagOf(EDITIONS[editionOf(d, g)], d, g) + ' 도착', dayWord(d, g) + ' ' + g.opp + '전 · 눌러서 신문 펼치기', function () { open(Y.state.data || d); }, { game: gid(g), preview: true }); } }
     var last = (d.recent || [])[0];
     if (last && last.date && !A['c' + last.date + '|' + last.opp] && !NP_ONCE['c' + last.date + '|' + last.opp]) {
       var first = !A.init; A['c' + last.date + '|' + last.opp] = 1; NP_ONCE['c' + last.date + '|' + last.opp] = 1; ch = true;   // qa523c-v1
@@ -505,7 +512,7 @@
     var K = Y.careerKey(d, 'paperarc'), A = Y.loadJson(K, null) || {}; A.list = A.list || [];
     if (A.list.some(function (x) { return x.id === id; })) return;
     var P = build(d); if (!P) return; var E = EDITIONS[P.ed] || EDITIONS.regular;
-    A.list.push({ id: id, date: g.date, opp: g.opp, ed: P.ed, tag: E.tag, name: E.name, hl: String(P.headline || '').slice(0, 80), sub: String(P.sub || '').slice(0, 120), season: d.season || '' });
+    A.list.push({ id: id, date: g.date, opp: g.opp, ed: P.ed, tag: tagOf(E, d, g), name: E.name, hl: String(P.headline || '').slice(0, 80), sub: String(P.sub || '').slice(0, 120), season: d.season || '' });
     if (A.list.length > 150) A.list = A.list.slice(-150);
     Y.saveJson(K, A);
   }
@@ -549,9 +556,9 @@
     if (!oi) return '<p class="oc-empty">상대 정보가 아직 없어요. 순위표나 맞대결 기록이 생기면 채워져요.</p>';
     var row = oi.row;
     return '<div class="oc">'
-      + (row ? '<div class="oc-top"><span class="oc-pos"><b>' + row.pos + '위</b>승점 ' + row.points + '</span>' + formWords(row.form) + '<span class="oc-n"><b>' + ((+row.gf || 0) / Math.max(1, +row.played || 0)).toFixed(1) + '</b>경기당 득점</span><span class="oc-n"><b>' + ((+row.ga || 0) / Math.max(1, +row.played || 0)).toFixed(1) + '</b>경기당 실점</span></div>' : '')
-      + '<div class="oc-sw"><div class="good"><h5>강점</h5>' + (oi.strong.length ? oi.strong.map(function (x) { return '<p>▲ ' + esc(x) + '</p>'; }).join('') : '<p class="oc-none">⚖️ 뚜렷한 강점 없음</p>') + '</div><div class="bad"><h5>약점</h5>' + (oi.weak.length ? oi.weak.map(function (x) { return '<p>▼ ' + esc(x) + '</p>'; }).join('') : '<p class="oc-none">🛡️ 뚜렷한 약점 없음</p>')   /* no-weak-v1 (jacob 12-12 UI 키트 ★6): an empty side is a small badge, not grey filler */ + '</div></div>'
-      + (oi.men.length ? '<div class="oc-men"><h5>주의할 선수</h5>' + oi.men.map(function (m) { return '<span><b>' + esc(Y.cleanName(m.name)) + '</b><i class="oc-rt ' + Y.rtClass(m.rating) + '">' + (+m.rating ? (+m.rating).toFixed(1) : '-') + '</i></span>'; }).join('') + '</div>' : '')   // opp-row-v2: no empty '주의할 선수 3' block
+      + (row && +row.played===0 ? '<div class="oc-top"><b>개막 전</b></div>' : row ? '<div class="oc-top"><span class="oc-pos"><b>' + row.pos + '위</b>승점 ' + row.points + '</span>' + formWords(row.form) + '<span class="oc-n"><b>' + ((+row.gf || 0) / Math.max(1, +row.played || 0)).toFixed(1) + '</b>경기당 득점</span><span class="oc-n"><b>' + ((+row.ga || 0) / Math.max(1, +row.played || 0)).toFixed(1) + '</b>경기당 실점</span></div>' : '')
+      + '<div class="oc-sw"><div class="good"><h5>강점</h5>' + (oi.strong.length ? oi.strong.map(function (x) { return '<p>▲ ' + esc(x) + '</p>'; }).join('') : '<p class="oc-none">⚖️ 뚜렷한 강점 없음</p>') + '</div><div class="bad"><h5>약점</h5>' + (oi.weak.length ? oi.weak.map(function (x) { return '<p>▼ ' + esc(x) + '</p>'; }).join('') : '<p class="oc-none">🛡️ 뚜렷한 약점 없음</p>') + '</div></div>'
+      + (oi.men.length ? '<div class="oc-men"><h5>주의할 선수</h5>' + oi.men.map(function (m) { return '<span><b>' + esc(Y.cleanName(m.name)) + '</b><i class="oc-rt ' + Y.rtClass(m.rating) + '">' + (+m.rating ? (+m.rating).toFixed(1) : '-') + '</i></span>'; }).join('') + '</div>' : '')
       + '<p class="oc-foot">게임 화면에 보이는 순위표와 지난 맞대결 기록으로만 봐요 · 상대 포메이션은 게임이 미리 보여주지 않아서 빼요 · <button type="button" class="linkish" data-npopen="1">📰 신문으로 크게 보기</button></p></div>';
   }
   Y.mods.paper = { oppCard: oppCard, open: open, tick: tick, html: html, build: build, editionOf: editionOf, isDerby: isDerby, columnLine: columnLine, EDITIONS: EDITIONS };

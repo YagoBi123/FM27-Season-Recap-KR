@@ -2,11 +2,11 @@
    jacob 12-07 22:01 KST "1,2,3우선 좋다 다듬어서 넣자" · 22:04 "공격시위치 수비시위치 / 그럼 전술만들때나 끝나고 보고서에" ·
    22:22 "패스맵은 굵기보다 색상이 다르게" · 22:23 "저런 정보들이 나오니까 더 발전시킬부분들은 발전시키고".
    v2 = Fable 검수 (plugin-ideas/fable/검수-결과.md) 반영: 선발만으로 모양, 쉬운 말 해설, 탭 한 줄, 세로 그림(포메이션 카드와 같은 방향),
-   계획 위에 실제 겹치기, 미터 숫자 세 개, 패스 3색 + 외로웠던 선수, 골 지도 반쪽 두 개 + 시즌별 보관, 경기 중 계산 초당 ~3번.
+   계획 위에 실제 겹치기, 미터 숫자 세 개, 패스 방향과 강도, 골 지도 반쪽 두 개 + 시즌별 보관, 경기 중 계산 초당 ~3번.
 
    One calculator, four places that never repeat each other:
    · 매치센터 › 지난 경기 리포트, under 📊 경기 기록: one card, one tab row 계획 · 공격 때 · 수비 때 · 패스 연결
-     (계획 = the existing 🧩 포메이션 · 패스 card; 패스 연결 only when FM's analysis gave the links).
+     (계획 = the existing 🧩 포메이션 · 패스 card; 패스 연결 shows a notice if FM supplied no links).
    · 전술 연구실 › 🔬 실전 검증: one fold, the same numbers added up over the last matches with this shape + 평소와 비교.
    · 매치센터 › 다음 경기 › 🔍 상대 분석: one line, where this opponent went for us last time (oppLine).
    · 기록실 › 팀 기록: ⚽ 시즌 골 지도 (two half pitches).
@@ -15,7 +15,8 @@
      Home/AwayPassMap PassCombinations · PassCompletionData; 6 thread probe 12-07), put in with put() by the DLL once the PC
      check reads the values. Record: { id, date, opp, home, club, season, form, src:'fm', gk:<shirt>, len, wid,
      pos: { all|att|def|pas: [[shirt, name, x, y, minutes, starter 1|0]] }, links: [[fromShirt, toShirt, colourScale, optionalPassMapSize]], lk: 'r' (value = FM's 0–1 colour scale,
-     no counts in FM), pt: { shirt: [passes involved, completion %] }, zones: { us, op: [def, mid, final third completed] }, shots: { us, op: [[zone, count, xG]] } }
+     no counts in FM), pt: { shirt: [passes involved, completion %] }, zones: { us, op: [def, mid, final third completed] }, shots: { us, op: [[zone, count, xG]] },
+     shotList?: [[side, shirt, x, y, endX, endY, result, minute]] or packed by saveShots, shotFm?: {h, a: [[shirt, attempts, target, woodwork, goals]]} }
      The DLL hands FM's raw numbers to putFm(d, raw, meta) — fromFm() turns them into this record (shape written next to it).
      x 0..1 toward the goal we attack, y 0..1 with our left at 0 (else my: 1). With it, the 2D numbers are not used for places.
    · '2d' — only when FM's are missing: the 2D frames the 🏟️ 2D 경기장 already reads (/api/pitch), added up ~3 times a second.
@@ -25,6 +26,7 @@
    before loading this file), 'vizg' = { <season>: [goals] } (kept whole, ~20 bytes a goal). Writes nothing to FM. */
 (function () {
   'use strict';
+  if (typeof window === 'undefined') return;
   var Y = window.YG; if (!Y || Y.mods.viz) return;
   var esc = Y.esc;
   var KEEP = 60, NEAR = 0.02, HOLD = 3000, STEP = 1000, TICK = 300, MIN2D = 1200;
@@ -38,6 +40,15 @@
     try { Y.saveJson(key(d, 'viz'), S); Y.saveJson(key(d, 'vizi'), ids); } catch (e) { }
   }
   var MEM = { k: '', S: null };
+  // Another dashboard may finish filing the same match first. Drop only
+  // this career's memo; the next read uses the regular validated JSON path.
+  if (typeof window.addEventListener === 'function') window.addEventListener('storage', e => {
+    if (MEM.k && (e.key === null || e.key === MEM.k)) {
+      MEM.S = null;
+      MEM.changed = true;
+      if (file.last) setTimeout(() => { const d=Y.data?.(); if (d?.vizFm?.raw && d.club && !Y.matchOn?.()) file(d,d.vizFm); });   // viz-refile-v1
+    }
+  });
   function get(d) { var k = key(d, 'viz'); if (MEM.k !== k || !MEM.S) { MEM.k = k; MEM.S = load(d); } return MEM.S; }
   function rec(d, id) { var S = get(d); return S.m[id] || null; }
   function minOf(t) { var m = /^(\d+)/.exec(String(t || '')); return m ? +m[1] + (/:/.test(String(t)) ? 1 : 0) : null; }
@@ -127,10 +138,10 @@
     if (X.n < 60) return;   // under a minute of pictures: nothing worth a map
     var avg = function (P, k) { var n = k ? P[k + 'n'] : P.n, x = k ? P[k + 'x'] : P.x, y = k ? P[k + 'y'] : P.y; return n >= 5 ? [P.no, P.nm, +(x / n).toFixed(3), +(y / n).toFixed(3), n, P.st] : null; };
     var L3 = function (k) { return Object.keys(X.P).map(function (q) { return avg(X.P[q], k); }).filter(Boolean); };
-    var r = { id: id, date: String(m.date || '').slice(0, 10), opp: X.side === 'h' ? m.away : m.home, home: X.side === 'h', club: d.club || '', season: d.season || '',
+    var r = { id: id, gcRun:m.gcRun, date: String(m.date || '').slice(0, 10), opp: X.side === 'h' ? m.away : m.home, home: X.side === 'h', club: d.club || '', season: d.season || '',
       form: d.formation || '', src: '2d', secs: X.n, gk: X.gk, pos: { all: L3(''), att: L3('a'), def: L3('d') }, dir: X.dir };
     r.my = mirrorY(d, r.pos.all);
-    var o = rec(d, id); if (o && o.src === '2d' && o.secs) r = merge(o, r);   // Yagobi restarted mid-match: both parts count
+    var o = rec(d, id); if (o && sameRun(o,r) && o.src === '2d' && o.secs) r = merge(o, r);   // Yagobi restarted mid-match: both parts count
     put(d, id, r);
   }
   function merge(o, r) {
@@ -161,12 +172,30 @@
     return l / ln0 > r / rn ? 1 : 0;   // on the map our left side is at small y
   }
   // Put a record in (also the door for FM's own post-match numbers: src 'fm' wins over '2d').
+  function sameRun(a,b) {
+    return (a.gcRun||'')===(b.gcRun||'') && ['hs','as','hShots','aShots'].every(k=>a[k]==null || b[k]==null || +a[k]===+b[k]);
+  }
+  // viz-play-v1 (PC 12-23 웨스트햄 원정, replayed without saving: 7·13 shots and 2 goals of the first play under the second one's 1-3): date and
+  // teams name the fixture, not the play. Run id, score and shot totals must agree with the match report before a map is shown for it.
+  function playOf(mr, r) {
+    if (mr.gcRun && r.gcRun && mr.gcRun!==r.gcRun) return false;
+    return sameRun({hs:mr.hs,as:mr.as,hShots:mr.hStats?.TotalShots,aShots:mr.aStats?.TotalShots},{...r,gcRun:''});
+  }
+  function recOf(d, mr) { const r=mr && mr.id!=null ? rec(d,mr.id) : null; return r && playOf(mr,r) ? r : null; }
   function put(d, id, r) {
     if (!d || !id || !r) return false;
     var S = get(d), o = S.m[id];
+    if (o?.gcRun && !r.gcRun) {   // an unmarked read gives way, unless the report says the filed one is another play
+      const mr=mrOf(d,id); if (!mr || playOf(mr,o) || !playOf(mr,r)) return false;
+    }
+    if (o && !sameRun(o,r)) o=null;
     if (o && o.src === 'fm' && r.src !== 'fm') return false;
     if (o && r.src === 'fm' && !r.dir && o.dir) r.dir = o.dir;   // FM's analysis has no attack sides; the 2D ones stay
     if (o && o.shots && !r.shots && r.src === '2d') r.shots = o.shots;
+    if (o && !r.shotList && o.home===r.home && o.club===r.club && o.opp===r.opp) {
+      if (o.shotList) r.shotList=o.shotList;
+      if (o.shotFm && !r.shotFm) r.shotFm=o.shotFm;
+    }
     S.m[id] = r; store(d, S); return true;
   }
   // FM's own post-match analysis → a record (PC probe round 3, 12-07: readable from LastFixture without opening FM's screen).
@@ -202,8 +231,7 @@
     if (archive && raw.op && fmThirds(raw.op.thirds)) (r.zones || (r.zones = {})).op = raw.op.thirds.slice();
     if (archive && raw.shots) r.shots = raw.shots;
     r.my = mirrorY(d, r.pos.all);   // safety net only: FM's frame already has our left at −X
-    // opp-map-v1 (jacob 12-12 "페이블 추천하는것들 넣자", ④ 상대 지도): the opponent's side of the same read, kept small (~1 KB)
-    // for 🔍 상대 분석 next time we meet them. Its own frame, as ours: x 0..1 toward the goal THEY attack, y 0..1 from THEIR left.
+    // The same read supplies the opponent, in their own frame: x toward THEIR target, y from THEIR left.
     var o = raw.op;
     if (o && ((o.att && o.att.length >= 7) || (archive && o.pass && o.pass.length))) {
       var sh = function (a) { var q = pt(a); return [q[0], ln(q[1]) || q[1], q[2], q[3]]; };
@@ -212,29 +240,291 @@
       if (o.pass && o.pass.length) {
         var on = {}; o.pass.forEach(function (a) { on[String(a[1])] = +a[0]; on[fmName(a[1])] = +a[0]; });
         r.op.pt = {}; r.op.links = [];
-        // Pass-map positions are independent of the in-possession shape.
-        if (archive) r.op.pas = OL('pass').slice(0, 11);
+        // Keep the directions (including weak returns and substitutes) for the report.
+        // Limit the drawing after finding each player's favourite target, never by pair.
+        if (archive) r.op.pas = OL('pass');
         var keep = {}; (r.op.pas || r.op.att).forEach(function (q) { keep[+q[0]] = 1; });
-        o.pass.forEach(function (a) { if (!keep[+a[0]]) return; r.op.pt[+a[0]] = [+a[4] || 0, +a[5] || 0]; (a[6] || []).forEach(function (c) { var bb = on[String(c[0])]; if (bb == null) bb = on[fmName(c[0])]; if (bb == null || bb === +a[0] || !keep[bb] || ((+c[1] || 0) < 0.1 && !(+c[2] > 0))) return; r.op.links.push(fmLink(a[0], bb, c, 2)); }); });
-        var strengths = archive ? r.op.links.map(function (k) { return [k[0], k[1], Math.max(k[2], k[3] || 0)]; }) : r.op.links;
-        var top = {}; pairs({ lk: 'r', links: strengths }).slice(0, 12).forEach(function (k) { top[k.a + '-' + k.b] = 1; });   // Fable: only the 12 busiest pairs are drawn, so only they are kept
-        r.op.links = r.op.links.filter(function (k) { return top[Math.min(k[0], k[1]) + '-' + Math.max(k[0], k[1])]; });
+        o.pass.forEach(function (a) {
+          if (!keep[+a[0]]) return;
+          r.op.pt[+a[0]] = [+a[4] || 0, +a[5] || 0];
+          (a[6] || []).forEach(function (c) {
+            const bb = on[String(c[0])] ?? on[fmName(c[0])];
+            if (bb == null || bb === +a[0] || !keep[bb]) return;
+            if (!archive && (+c[1] || 0) < 0.1 && !(+c[2] > 0)) return;
+            r.op.links.push(fmLink(a[0], bb, c, archive ? 3 : 2));
+          });
+        });
+        if (!archive) { // Keep the compact HT/FT view unchanged.
+          const top = new Set(pairs({ lk: 'r', links: r.op.links }).slice(0, 12).map(k => k.a + '-' + k.b));
+          r.op.links = r.op.links.filter(([a,b]) => top.has(Math.min(a,b) + '-' + Math.max(a,b)));
+        }
       }
     }
     return r;
   }
+  // Results may arrive in stages. A date/team match is not sufficient after replaying a save.
+  function file(d,v) {
+    const date=String(v.date).slice(0,10), id=[date,v.home,v.away].join('|');
+    const home=v.home===d.club;
+    if (!home && v.away!==d.club || v.weHome!=null && v.weHome!==home) return;
+    const mr=(Y.mcStore(d).list||[]).find(x=>x && x.id===id);
+    if (mr && (mr.gcRun && mr.gcRun!==v.gcRun || mr.mineHome!=null && !!mr.mineHome!==home ||
+      !sameRun({...mr,gcRun:v.gcRun,hShots:mr.hStats?.TotalShots,aShots:mr.aStats?.TotalShots},v))) return;
+    const meta={id,date,home,opp:home?v.away:v.home,club:d.club,season:d.season,form:v.form||mr?.form||d.formation||'',
+      gcRun:v.gcRun,hs:v.hs,as:v.as,hShots:v.hShots,aShots:v.aShots};
+    // A later read may fill in links or phases without changing either line-up.
+    const stamp=JSON.stringify([key(d,'viz'),meta,v.raw]);
+    // An unchanged payload needs re-filing only if a different window
+    // removed this record. Do not replace a newer play or keep writing at capacity.
+    const changed=MEM.changed;
+    MEM.changed=false;
+    // viz-refile-v1: the archive loads a moment after the page. A write before that is refused and the earlier play's record comes back,
+    // so 'a record is there' is not enough: it has to be this play's.
+    const kept=changed && rec(d,id);
+    if (file.last===stamp && (!changed || kept && sameRun(kept,v))) return;
+    if (putFm(d,v.raw,meta)) file.last=stamp;
+  }
+  // An incoming snapshot can be shorter than the one already filed. Validate
+  // each side independently; never splice individual zones from two reads.
+  function shotSample(rows,total) {
+    if (!Array.isArray(rows) || !rows.length || rows.length > 13) return null;
+    let seen=0, sum=0, xg=0;
+    for (const row of rows) {
+      if (!Array.isArray(row)) return null;
+      const [i,n,x]=row;
+      if (!Number.isInteger(i) || i<1 || i>13 || (seen & (1<<i)) ||
+          !Number.isSafeInteger(n) || n<0) return null;
+      seen |= 1<<i;
+      sum += n;
+      if (n && Number.isFinite(x) && x>=0 && x<=n) xg++;
+    }
+    if (!Number.isSafeInteger(sum)) return null;
+    if (total!=null && (sum>total || (rows.length===13 && sum<total))) return {rejected:sum};
+    return sum || total===0 ? {rows,sum,xg} : null;
+  }
+  function keepShots(r,prev) {
+    const latest=r.shots, old=prev?.shots;
+    if (!latest && !old) return;
+    const result={};
+    for (const k of ['us','op']) {
+      const total=(k==='us')===r.home ? r.hShots : r.aShots;
+      const a=shotSample(latest?.[k],total), b=shotSample(old?.[k],total);
+      const reason=k+'Rejected';
+      if (!a?.rows && !b?.rows) {
+        result[k]=[];
+        const n=a?.rejected ?? latest?.[reason] ?? b?.rejected ?? old?.[reason];
+        if (Number.isSafeInteger(n) && n>=0 && Number.isSafeInteger(total) && total!==n) result[reason]=n;
+        continue;
+      }
+      // A complete grid has priority. With only partial answers use the
+      // largest verified coverage, keeping known xG on an equal count.
+      const earlier=b?.rows && (!a?.rows || (b.rows.length===13 && a.rows.length<13) ||
+        (a.rows.length<13 && b.sum>a.sum) || (b.sum===a.sum &&
+         (b.rows.length>a.rows.length || (b.rows.length===a.rows.length && b.xg>a.xg))));
+      result[k]=(earlier?b:a).rows;
+    }
+    r.shots=result;
+  }
   function putFm(d, raw, meta) {
     var lm = d && d.liveMatch && d.liveMatch.match;
     if (!meta || !meta.id || !d || (lm && lm.live && !lm.done) || (Y.matchOn && Y.matchOn())) return false;
+    const old=rec(d,meta.id), prev=old && sameRun(old,meta)?old:null;
     var r = fromFm(d, raw, meta);
     // A shot-only read cannot stand in for a position map or erase one already filed.
-    if (!r && raw && raw.shots) {
-      r = Object.assign({}, rec(d, meta.id) || meta, { shots: raw.shots });
+    if (!r && raw && (raw.shots || raw.shotList || (meta.gcRun && (raw.shotMen || meta.hShots>0 || meta.aShots>0)))) {
+      r = Object.assign({}, prev || meta, { shots: raw.shots });
+      if (!r.pos) { r.len=+raw.len || 105; r.wid=+raw.wid || 68; }
       if (raw.us && fmThirds(raw.us.thirds)) (r.zones || (r.zones = {})).us = raw.us.thirds.slice();
       if (raw.op && fmThirds(raw.op.thirds)) (r.zones || (r.zones = {})).op = raw.op.thirds.slice();
     }
-    return r ? put(d, meta.id, r) : false;
+    if (!r) return false;
+    for (const k of ['gcRun','hs','as','hShots','aShots']) if (meta[k]!=null) r[k]=meta[k];
+    // A date and a score alone cannot identify one play after a reload.
+    const same=prev?.gcRun && prev.club===meta.club && prev.home===meta.home && prev.opp===meta.opp ? prev : null;
+    if (same) for (const k of ['hs','as','hShots','aShots']) if (r[k]==null && same[k]!=null) r[k]=same[k];
+    keepShots(r,same);
+    if (raw.shotList) withShots(r,mrOf(d,meta.id),raw);
+    else if (same?.shotList) withShots(r,mrOf(d,meta.id),{shotList:same.shotList,shotMen:raw.shotMen || same.shotFm});
+    else if (raw.shotMen && r.shots) withShots(r,mrOf(d,meta.id),raw);
+    if (!put(d,meta.id,r)) return false;
+    collectShots(d,meta,raw);
+    return true;
   }
+
+  // shotmap-v1. In both halves and for both teams 1 is the attacked goal.
+  // The wire uses thousandths, the page accepts the usual 0..1 viz coordinates too.
+  const shotKinds = {
+    g:['득점','#2fd9a0'], m:['빗나감 · 옆그물','#e5534b'], p:['골대','#e8a33d'],
+    s:['키퍼가 막음','#f2d23c'], b:['수비가 막음','#5b9bd5']
+  };
+  const shotCodes = 'gmpsb', digits64 = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_';
+  function shotCount(x) {
+    return x != null && x !== '' && Number.isSafeInteger(+x) && +x >= 0 ? +x : null;
+  }
+  function readShots(input) {
+    // A long match uses six pairs of printable base-64 digits per row, lossless at 0.001.
+    if (typeof input === 'string' && input.startsWith('!') && input.length <= 1024 && /^![0-9a-zA-Z_-]+$/.test(input)) {
+      const get = i => digits64.indexOf(input[i])*64 + digits64.indexOf(input[i+1]);
+      const rows = [];
+      for (let i=1; i+12<=input.length; i+=12) {
+        const shirt=get(i), result=get(i+10);
+        rows.push([shirt>=2048?'a':'h', shirt%2048, get(i+2), get(i+4), get(i+6), get(i+8), shotCodes[result%5], Math.floor(result/5)]);
+      }
+      input=rows;
+    }
+    if (!Array.isArray(input)) return [];
+    const rows=[];
+    input.forEach((a,i)=>{
+      if (!Array.isArray(a) || a.length!==8 || !['h','a'].includes(a[0]) || !Number.isInteger(a[1]) ||
+          a[1]<1 || a[1]>1295 || (typeof a[6]!=='string' || !Object.hasOwn(shotKinds,a[6])) || !Number.isInteger(a[7]) || a[7]<0 || a[7]>255) return;
+      const p=a.slice(2,6), scale=p.some(x=>x>1)?1000:1;
+      if (!p.every(x=>Number.isFinite(x) && x>=0 && x<=scale && (scale===1 || Number.isInteger(x)))) return;
+      rows.push({a:[a[0],a[1],...p.map(x=>Math.round(x*1000/scale)/1000),a[6],a[7]],i});
+    });
+    return rows;
+  }
+  function saveShots(r, rows) {
+    // Cap the whole increment to the existing viz record (including keys and FM quotas).
+    // Rows arrive in priority order, goals first. Never invent a point for an omitted shot.
+    const bytes = () => JSON.stringify({shotFm:r.shotFm,shotList:r.shotList}).length;
+    r.shotList=rows;
+    if (bytes()<=1024) return;
+    const pair = n => digits64[n>>6]+digits64[n&63];
+    r.shotList='!';
+    if (bytes()+12*rows.length>1024) delete r.shotFm;
+    const limit=Math.floor((1024-bytes())/12);
+    for (const [s,no,x,y,u,v,c,t] of rows.slice(0,limit)) {
+      r.shotList+=pair(no+(s==='a'?2048:0))+[x,y,u,v].map(z=>pair(Math.round(z*1000))).join('')+pair(t*5+shotCodes.indexOf(c));
+    }
+  }
+
+  // A player's shooting line is [shirt, attempts, on target, woodwork, goals].
+  // Discard partial line-ups as constraints when they do not add up to the final team line.
+  function shotFacts(r,mr,k) {
+    const home=(k==='us')===!!r.home, s=home?'h':'a', stats=mr?.[s+'Stats'] || {};
+    const team=shotCount(r[s+'Shots']) ?? shotCount(stats.TotalShots);
+    const grid=shotSample(r.shots?.[k],team);
+    const zones=grid?.rows || [], names=new Map();
+    const pos=k==='us'?r.pos:r.op;
+    for (const p of [...(pos?.all||[]),...(pos?.att||[]),...(pos?.pas||[])]) if (p?.[1]) names.set(+p[0],fmName(p[1]));
+    const line=[];
+    for (const p of mr?.[s+'Men'] || []) {
+      if (!p?.no) continue;
+      if (p.name) names.set(+p.no,fmName(p.name));
+      if (+p.shots>0) line.push([+p.no,+p.shots,shotCount(p.onTarget),shotCount(p.woodwork ?? p.x?.ShotHitWoodwork),shotCount(p.goals)]);
+    }
+    const sum=(arr,i)=>arr.length && arr.every(a=>a[i]!=null) ? arr.reduce((v,a)=>v+a[i],0) : null;
+    const full=team ?? (zones.length===13?grid.sum:null);
+    const valid=arr=>Array.isArray(arr) && arr.length>0 && arr.every(a=>Array.isArray(a) && a.length===5 &&
+      a.every(n=>n===null || (Number.isSafeInteger(n) && n>=0)) && a[0]>0 && a[0]<=1295 && a[1]>0 &&
+      (a[4]||0)<=(a[2]??a[1]) && (a[2]??a[4]??0)+(a[3]||0)<=a[1]) &&
+      new Set(arr.map(a=>a[0])).size===arr.length && (full==null || full===sum(arr,1)) && sum(arr,1)>=(grid?.sum||0);
+    const result=shotCount(r[home?'hs':'as']) ?? shotCount(mr?.[home?'hs':'as']);
+    const on=shotCount(stats.ShotsOnTarget);
+    const fm=[r.shotFm?.[s],line].find(rows=>valid(rows) && (result==null || sum(rows,4)<=result)
+      && (on==null || sum(rows,2)==null || sum(rows,2)===on)) || [];
+    const n=full ?? sum(fm,1), score=result ?? sum(fm,4);
+    const target=on ?? sum(fm,2), wood=sum(fm,3), credited=sum(fm,4) ?? score;
+    const covered=zones.length===13 || (n!=null && grid?.sum===n);
+    const known=covered && zones.every(([,count,x])=>!count || (Number.isFinite(x) && x>=0 && x<=count));
+    const xg=known?zones.reduce((v,[,count,x])=>v+(count?x:0),0):stats.ExpectedGoals;
+    return {k,s,n,score,credited,target,wood,fm,zones,covered,names,xg:Number.isFinite(xg) && xg>=0?xg.toFixed(2):'–'};
+  }
+  function reconcileShots(r,mr,input,confidence) {
+    const candidates=readShots(input);
+    for (const item of candidates) item.rank=Number.isFinite(confidence?.[item.i])?confidence[item.i]:0;
+    const priority=(u,v)=>(v.a[6]==='g')-(u.a[6]==='g') || v.rank-u.rank || u.i-v.i;
+    candidates.sort(priority);
+    const keep=[];
+    for (const k of ['us','op']) {
+      const f=shotFacts(r,mr,k);
+      // Reserve known outcomes even when a highlight is missing. A goal in the
+      // score but not credited to a shooter (e.g. an own goal) has no invented dot.
+      function budget([no,n,on,post,goal]) {
+        return {no,n,on,post,goal,other:n==null?null:n-(on??goal??0)-(post??0)};
+      }
+      const team=budget([0,f.n,f.target,f.wood,f.credited]), players=f.fm.map(budget);
+      function fits(b,c) {
+        if (b.n===0) return false;
+        if (c==='g') return b.goal!==0 && b.on!==0;
+        if (c==='s' && b.on!=null) return b.on>(b.goal??0);
+        if (c==='p' && b.post!=null) return b.post>0;
+        return b.other==null || b.other>0;
+      }
+      function take(b,c) {
+        if (b.n!=null) b.n--;
+        if (c==='g' && b.goal!=null) b.goal--;
+        if ((c==='s' || c==='g') && b.on!=null) b.on--;
+        else if (c==='p' && b.post!=null) b.post--;
+        else if (c!=='g' && b.other!=null) b.other--;
+      }
+      // Prefer retaining the observed shirt. Resolve mismatches only after
+      // reserving exact matches of the same outcome for later candidates.
+      for (const [index,item] of candidates.entries()) {
+        const a=item.a, c=a[6];
+        if (a[0]!==f.s || !fits(team,c) || (c==='g' && f.score==null)) continue;
+        const available=players.filter(b=>fits(b,c));
+        if (players.length && !available.length) continue;
+        const owner=available.find(b=>b.no===a[1]) || available.find(b=>!candidates.some((later,j)=>
+          j>index && later.a[0]===f.s && later.a[1]===b.no && later.a[6]===c)) || available[0];
+        if (owner) { take(owner,c); a[1]=owner.no; }
+        take(team,c);
+        keep.push(item);
+      }
+    }
+    return keep.sort(priority).map(x=>x.a);
+  }
+  function hasShots(r) {
+    return !!r && (readShots(r.shotList).length>0 ||
+      ['us','op'].some(k=>shotSample(r.shots?.[k],(k==='us')===r.home?r.hShots:r.aShots)?.rows));
+  }
+  function withShots(r,mr,raw) {
+    const candidate={...r,shotFm:{...r.shotFm}};
+    for (const side of ['h','a']) if (raw.shotMen?.[side]?.length) candidate.shotFm[side]=raw.shotMen[side];
+    const rows=reconcileShots(candidate,mr,raw.shotList,raw.confidence);
+    const stats={};
+    for (const k of ['us','op']) {
+      const f=shotFacts(candidate,mr,k);
+      if (f.fm.length) stats[f.s]=f.fm;
+    }
+    if (stats.h || stats.a) r.shotFm=stats;
+    else delete r.shotFm;
+    if (rows.length || readShots(raw.shotList).length) saveShots(r,rows);
+    else if (JSON.stringify({shotFm:r.shotFm}).length>1024) delete r.shotFm;
+    return r;
+  }
+
+  // The score, shots and lineup belong to one play. A late HTTP answer must
+  // neither replace a fuller FM map nor follow a reload to the next play.
+  let shotRequest=0;
+  async function collectShots(d,meta,raw) {
+    if (!meta.gcRun || typeof fetch!=='function' || raw?.shotList) return;
+    const request=++shotRequest, career=key(d,'viz');
+    try {
+      const response=await fetch('/api/pitch/shots',{cache:'no-store'});
+      const j=response.ok && await response.json();
+      const now=Y.data?.() || d;
+      if (!j || request!==shotRequest || key(now,'viz')!==career || j.gcRun!==meta.gcRun ||
+          j.m!==[meta.home?meta.club:meta.opp,meta.home?meta.opp:meta.club,meta.date].join('|') ||
+          !Array.isArray(j.shotList) || !j.shotList.length || Y.matchOn?.() ||
+          (now.liveMatch?.match?.live && !now.liveMatch.match.done)) return;
+      const prev=rec(now,meta.id), mr=mrOf(now,meta.id);
+      if (!prev || !sameRun(prev,meta) || prev.club!==meta.club || prev.home!==meta.home ||
+          (mr && !sameRun({...mr,gcRun:mr.gcRun||meta.gcRun,hShots:mr.hStats?.TotalShots,aShots:mr.aStats?.TotalShots},meta))) return;
+      const r=withShots({...prev},mr,{...j,shotMen:raw?.shotMen});
+      if (!r.shotList || JSON.stringify([prev.shotList,prev.shotFm])===JSON.stringify([r.shotList,r.shotFm])) return;
+      if (!put(now,meta.id,r)) return;
+      // A report already open on the grid can upgrade in place.
+      document.querySelectorAll('.vz-card[data-vzid]').forEach(card=>{
+        if (card.dataset.vzid!==meta.id || !hasShots(r)) return;
+        if (!card.querySelector('[data-vzph="shot"]')) {
+          card.querySelector('.vz-seg')?.insertAdjacentHTML('beforeend','<button type="button" role="tab" aria-selected="false" data-vzph="shot">슈팅</button>');
+        }
+        if (card.dataset.vzon==='shot') card.querySelector('.vz-body').innerHTML=shotBody(r,mr,card.querySelector('[data-vzteam][aria-pressed="true"]')?.dataset.vzteam);
+      });
+    } catch (_) { /* Older DLL / dashboard closed: keep the validated grid. */ }
+  }
+
 
   // ── numbers for the screens (one calculator) ───────────────────────────────────────────────────
   function Yv(r, y) { return r.my ? 1 - y : y; }
@@ -377,8 +667,7 @@
     return '2D 경기장 기준 · FM이 보여 준 ' + Math.max(1, Math.round((r.secs || 0) / 60)) + '분 (하이라이트 장면이라 대략)';
   }
 
-  // ── ② 패스 연결 (jacob "굵기보다 색" + Fable ②): 3 colours that differ in lightness (grey · sky · yellow, colour-blind safe on the
-  //    dark grass), width barely moves; A→B and B→A drawn as one line; the 14 busiest pairs with 3 passes or more.
+  // Shared pair-based analysis for HT/FT, opponent scouting and the tactics lab.
   // FM gives each link as its own 0–1 colour scale (the busiest link of the match = 1), not a count (probe round 3):
   // records with lk 'r' band on that scale; count records (lk missing) keep the pass-count bands.
   var BANDS = ['3~6회', '7~12회', '13회 이상'], BANDR = ['적음', '보통', '많음'];
@@ -390,22 +679,183 @@
   }
   // passes each man took part in: FM's own per-player total when there (a real count), else the links added up
   function touches(r, P) { var t = {}; P.forEach(function (q) { t[q.no] = 0; }); if (r.pt) { P.forEach(function (q) { var v = r.pt[q.no]; t[q.no] = v ? +v[0] || 0 : 0; }); return t; } (r.links || []).forEach(function (k) { if (t[k[0]] != null) t[k[0]] += +k[2] || 0; if (t[k[1]] != null) t[k[1]] += +k[2] || 0; }); return t; }
-  function passBody(d, r) {
-    var rr = isR(r), P = players(r, r.pos && r.pos.pas ? 'pas' : 'all').st, at = {}; P.forEach(function (q) { at[q.no] = q; });
-    var all = pairs(r); if (P.length < 7 || !all.length) return '<p class="vz-empty">이 경기는 패스 연결 기록이 없어요.</p>';
-    var shown = all.filter(function (o) { return at[o.a] && at[o.b]; }).slice(0, 14), left = 0;
-    if (!rr) (r.links || []).forEach(function (k) { if (!at[k[0]] || !at[k[1]]) left += +k[2] || 0; });
-    var svgL = shown.slice().reverse().map(function (o) { var a = at[o.a], c = at[o.b];
-      return '<line class="vz-k s' + band(o.n, rr) + '" x1="' + sx(a.y).toFixed(1) + '" y1="' + sy(a.x).toFixed(1) + '" x2="' + sx(c.y).toFixed(1) + '" y2="' + sy(c.x).toFixed(1) + '"><title>' + esc(rr ? ln(a.nm) + ' ↔ ' + ln(c.nm) + ' · ' + BANDR[band(o.n, rr)] : ln(a.nm) + ' → ' + ln(c.nm) + ' ' + o.ab + '회 · ' + ln(c.nm) + ' → ' + ln(a.nm) + ' ' + o.ba + '회') + '</title></line>'; }).join('');
-    var leg = '<p class="vz-kl">' + (rr ? BANDR : BANDS).map(function (b, i) { return '<span><i class="s' + i + '"></i>' + b + '</span>'; }).join('') + '<span class="vz-kn">' + (rr ? '두 선수 사이 패스 양 · FM 패스맵과 같은 기준 (그 경기 가장 많은 길 = 노랑 끝)' : '두 선수가 주고받은 패스 (양쪽 합)') + '</span></p>';
-    // one plain reading FM's own map does not give: the busiest lane and the loneliest man (Fable ② 더 좋게)
-    var top = shown[0], tot = touches(r, P);
-    var g = gkOf(r, P), cand = P.filter(function (q) { return q !== g; }).sort(function (a, b) { return tot[a.no] - tot[b.no]; }), lone = cand[0];
-    var front = P.slice().sort(function (a, b) { return b.x - a.x; })[0];
-    var say = top ? '가장 많이 이어진 길: <b>' + esc(ln(at[top.a].nm)) + ' ↔ ' + esc(ln(at[top.b].nm)) + '</b>' + (rr ? '.' : ' ' + top.n + '회.') : '';
-    if (lone && cand.length > 3 && tot[lone.no] <= tot[cand[Math.floor(cand.length / 2)].no] * 0.5) say += ' <b>' + esc(ln(lone.nm)) + '</b> 선수가 가장 외로웠어요 (패스 관여 ' + tot[lone.no] + '회' + (lone === front ? ' · 맨 앞에서 동료와 떨어져 있었어요' : '') + ').';
-    var z = r.zones && r.zones.us, zl = z && z.length === 3 ? '<p class="vz-src">성공한 패스 · 우리 진영 1/3 ' + z[0] + ' · 가운데 1/3 ' + z[1] + ' · 상대 진영 1/3 ' + z[2] + '</p>' : '';
-    return '<div class="vz-row">' + pitch(P, { links: svgL, label: '패스 연결 지도' }) + '<div class="vz-side">' + (say ? '<p class="vz-say">' + say + '</p>' : '') + leg + triSide(r, P) + zl + (left ? '<p class="vz-src">교체 선수가 낀 패스 ' + left + '회는 그림에서 빠졌어요.</p>' : '') + '</div></div>';
+  // ── 패스 연결 · direction is significant both for the map and for the table ─────────────
+  const passColors = ['#6f88b8', '#1fb39a', '#46e07a', '#d4f28a'];
+  const passWidths = [1.4, 2.3, 3.2, 4];
+  const passLevels = ['적음', '보통', '많음', '가장 많음'];
+
+  function passRoutes(r, at) {
+    const scale = isR(r), routes = new Map(), best = {}, incoming = {}, outgoing = {};
+    // Collapse duplicate entries only within a direction. The optional FM size is not a count.
+    for (const [from, to, value] of r.links || []) {
+      const a = +from, b = +to, n = +value;
+      if (a === b || !Number.isFinite(a) || !Number.isFinite(b) || !Number.isFinite(n) || n <= 0) continue;
+      const key = a + '>' + b, prev = routes.get(key)?.n || 0;
+      routes.set(key, {a, b, n: scale ? Math.max(n, prev) : n + prev});
+    }
+    let omitted = 0;
+    const eligible = [];
+    for (const link of routes.values()) {
+      const {a, b, n} = link;
+      if (!best[a] || n > best[a].n) best[a] = link;
+      if (!at[a] || !at[b]) { omitted += scale ? 1 : n; continue; }
+      incoming[b] = (incoming[b] || 0) + n;
+      outgoing[a] = (outgoing[a] || 0) + n;
+      if (n < (scale ? 0.1 : 3)) continue;
+      link.level = scale ? (n >= 0.8 ? 3 : n >= 0.6 ? 2 : n >= 0.4 ? 1 : 0) : band(n, false);
+      eligible.push(link);
+    }
+    const shown = eligible.sort((x,y) => y.n - x.n).slice(0, 40);
+    const visible = new Set(shown);
+    for (const link of shown) {
+      const back = routes.get(link.b + '>' + link.a);
+      link.paired = visible.has(back);
+      link.back = back?.n || 0;
+    }
+    return {shown, best, incoming, outgoing, omitted};
+  }
+
+  function passArrow(link, dots, levels) {
+    const {a, b, paired, level} = link, from = dots[a], to = dots[b];
+    const dx = to.x - from.x, dy = to.y - from.y, distance = Math.hypot(dx, dy);
+    // The local x-axis follows the pass. Reversing direction reverses the normal too.
+    // Intersect each offset shaft with its two circles, including the arrow tip.
+    const offset = paired ? 3.6 : 0;
+    const edge = p => Math.sqrt(p.radius * p.radius - offset * offset);
+    const start = edge(from), length = distance - start - edge(to);
+    if (length <= 0) return '';
+    const w = passWidths[level] / 2, head = Math.min(7 + 2*w, length * 0.78);
+    const wing = Math.min(2.5 + 1.25*w, paired && length < 2*head ? 3.3 : 5);
+    const shaft = length - head, angle = Math.atan2(dy,dx) * 180 / Math.PI;
+    const path = 'M0 ' + (-w) + 'H' + shaft + 'V' + (-wing) + 'L' + length + ' 0L' + shaft + ' ' + wing + 'V' + w + 'H0Z';
+    return '<path data-pass-from="' + a + '" data-pass-to="' + b + '" data-pass-band="' + level
+      + '" fill="' + passColors[level] + '" transform="translate(' + from.x + ' ' + from.y + ') rotate(' + angle
+      + ') translate(' + start + ' ' + offset + ')" d="' + path + '"><title>'
+      + esc(from.name + ' → ' + to.name + ' · ' + levels[level]) + '</title></path>';
+  }
+
+  function passPitch(P, shown, levels, team, weight) {
+    const W = 340, H = 520, dots = {};
+    // passmap-v3 (jacob 12-22 "보기좋게 · 정보도 더"): circle size follows pass involvement, last name under each circle,
+    // a gold ring on the busiest player. weight = {no: involvement}; without it every circle keeps the old size.
+    const most = Math.max(0, ...P.map(q => +weight?.[q.no] || 0));
+    const hub = most > 0 ? P.slice().sort((x,y) => (+weight[y.no] || 0) - (+weight[x.no] || 0))[0].no : null;
+    P.forEach(q => {
+      dots[q.no] = {x: q.y * W, y: (1 - q.x) * H, radius: most > 0 ? 11 + 6 * (+weight[q.no] || 0) / most : 14, name: cn(q.nm) || q.no + '번'};
+    });
+    // Only nudge centres too close for two small shirts and an arrow. Work in SVG
+    // coordinates before rendering, with no DOM measurement or layout callbacks.
+    const points = Object.values(dots);
+    const move = (p, dx, dy) => {
+      p.x = Math.max(0, Math.min(W, p.x + dx));
+      p.y = Math.max(0, Math.min(H, p.y + dy));
+    };
+    for (let step = 0; step < 4; step++) {
+      let moved = false;
+      for (let i = 1; i < points.length; i++) for (let j = 0; j < i; j++) {
+        const p = points[i], q = points[j], dx = p.x-q.x, dy = p.y-q.y, dist = Math.hypot(dx,dy);
+        if (dist >= 26.9) continue;
+        const shift = (27-dist)/2, angle = dist ? Math.atan2(dy,dx) : i * 2.4;
+        const x = shift * Math.cos(angle), y = shift * Math.sin(angle);
+        move(p,x,y);
+        move(q,-x,-y);
+        moved = true;
+      }
+      if (!moved) break;
+    }
+    for (const p of points) for (const q of points) {
+      if (p !== q) p.radius = Math.min(p.radius, Math.max(9, (Math.hypot(q.x-p.x,q.y-p.y) - 9) / 2));
+    }
+    const arrows = shown.slice().reverse().map(link => passArrow(link, dots, levels)).join('');
+    const shirts = P.map(q => {
+      const p = dots[q.no];
+      return '<g transform="translate(' + p.x + ' ' + p.y + ')"><title>' + esc(p.name)
+        + '</title><circle r="' + p.radius.toFixed(1) + '" fill="#15191e" stroke="' + (q.no === hub ? '#f5c451' : '#fff') + '" stroke-width="' + (q.no === hub ? 2.4 : 1.6) + '"/>'
+        + '<text y="0.35em" font-size="' + Math.min(12, p.radius).toFixed(1) + '">' + esc(q.no) + '</text>'
+        + '<text class="vz-pm-nm" y="' + (p.radius + 10.5).toFixed(1) + '">' + esc(ln(p.name)) + '</text></g>';
+    }).join('');
+    return '<div class="vz-pm-field"><svg role="img" aria-label="' + esc(team) + ' 패스 연결 지도" viewBox="-15 -15 370 550">'
+      + lines(W,H) + arrows + shirts + '</svg>↑ 공격 방향</div>';
+  }
+
+  function passReading(r, P, at, info) {
+    const {shown, incoming, outgoing} = info, top = shown[0], a = at[top.a], b = at[top.b];
+    const name = q => esc(cn(q.nm) || q.no + '번');
+    let text = '패스는 <b>' + name(a) + ' → ' + name(b) + '</b> 방향으로 가장 많이 이어졌어요.';
+    if (top.back >= (isR(r) ? 0.6 : 13)) {
+      const side = Math.max(a.y,b.y) < 0.33 ? '왼쪽 측면에서 ' : Math.min(a.y,b.y) > 0.67 ? '오른쪽 측면에서 ' : '';
+      text += ' 두 선수가 ' + side + '패스를 자주 주고받았어요.';
+    }
+    // Compare direction strengths, never present their sums as FM pass counts.
+    const keeper = gkOf(r,P), gap = q => incoming[q.no] - (outgoing[q.no] || 0);
+    const receiver = P.filter(q => q !== keeper && incoming[q.no] >= (isR(r) ? 0.4 : 7)
+      && (outgoing[q.no] || 0) <= incoming[q.no] * 0.4).sort((x,y) => gap(y) - gap(x))[0];
+    if (receiver) text += ' <b>' + name(receiver) + '</b> 선수는 받은 패스에 비해 돌려준 패스가 적었어요.';
+    return '<p class="vz-say">' + text + '</p>';
+  }
+
+  function passTable(r, squad, best, info, men) {
+    const names = {}, totals = !isR(r) && !r.pt ? touches(r,squad.st) : {};
+    for (const q of squad.st.concat(squad.sub)) names[q.no] = cn(q.nm);
+    const total = q => r.pt?.[q.no]?.[0] ?? totals[q.no];
+    const top = Math.max(0, ...squad.st.map(q => +total(q) || 0)), lanes = {};
+    for (const link of info?.shown || []) lanes[link.b] = (lanes[link.b] || 0) + 1;   // drawn routes into each player, never a pass count
+    const keys = !!men && squad.st.some(q => men[q.no]?.keyPasses != null);
+    const rows = squad.st.slice().sort((x,y) => (total(y) ?? -1) - (total(x) ?? -1)).map(q => {
+      const target = best[q.no]?.b, pct = r.pt?.[q.no]?.[1];
+      const who = target == null ? '–' : target + (names[target] ? ' ' + ln(names[target]) : '번');
+      const n = total(q), wide = top > 0 && n != null ? Math.round(100 * n / top) : 0;
+      return '<tr><td><div><span>' + esc(q.no) + '</span>' + esc(names[q.no] || '–') + '</div></td>'
+        + '<td class="vz-pm-inv"><b>' + esc(n ?? '–') + '</b><i><i style="width:' + wide + '%"></i></i></td><td>' + (pct == null ? '–' : esc(pct) + '%') + '</td>'
+        + (keys ? '<td>' + esc(men[q.no]?.keyPasses ?? '–') + '</td>' : '')
+        + '<td>' + (lanes[q.no] || 0) + '</td>'
+        + '<td title="' + esc(names[target] || '') + '">' + esc(who) + '</td></tr>';
+    }).join('');
+    return '<table class="vz-pm-table' + (keys ? ' vz-pm-k' : '') + '"><thead><tr><th>선수</th><th title="패스를 주고받은 횟수">관여</th><th>성공률</th>' + (keys ? '<th>키패스</th>' : '')
+      + '<th title="이 선수에게 패스를 자주 보낸 동료 수">받는 길</th><th>가장 많이 준 상대</th></tr></thead><tbody>'
+      + rows + '</tbody></table>';
+  }
+
+  function passBody(d, r, side = 'us', mr = null) {
+    const op = r.op, theirPos = op?.pas?.length >= 7 ? op.pas : op?.att;
+    const canSwitch = theirPos?.length >= 7 && op?.links?.some(k => k[2] > 0), away = canSwitch && side === 'op';
+    const us = r.club || d?.club || '우리 팀', them = r.opp || '상대 팀';
+    const toggle = canSwitch ? '<div class="vz-sh-switch" role="group" aria-label="패스 연결 팀 선택">'
+      + '<button type="button" data-vzpass="us" aria-pressed="' + !away + '">' + esc(us) + '</button>'
+      + '<button type="button" data-vzpass="op" aria-pressed="' + away + '">' + esc(them) + '</button></div>' : '';
+    // Opponent records use their own attacking frame. Older records only have att.
+    const team = away ? {pos:{pas:theirPos}, lk:'r', links:op.links, pt:op.pt} : r;
+    const squad = players(team, team.pos?.pas?.length ? 'pas' : 'all'), P = squad.st, at = {};
+    P.forEach(q => { at[q.no] = q; });
+    const info = passRoutes(team,at), scale = isR(team), levels = scale ? passLevels : BANDS;
+    const sub = info.omitted ? '<p class="vz-src">교체 선수가 낀 패스' + (scale ? '는' : ' ' + info.omitted + '회는') + ' 그림에서 빠졌어요.</p>' : '';
+    if (P.length < 7 || !info.shown.length) {
+      const message = !team.links?.length ? '이 경기는 패스 연결 기록이 없어요.'
+        : P.length < 7 ? '평균 위치 기록이 부족해서 패스 지도를 그릴 수 없어요.' : '표시 기준에 맞는 패스 연결이 없어요.';
+      return toggle + '<p class="vz-empty">' + message + '</p>' + (P.length >= 7 ? sub : '');
+    }
+    const key = '<div class="vz-pm-key">' + levels.map((label,i) => '<span><i style="background:' + passColors[i]
+      + ';height:' + passWidths[i] + 'px"></i>' + label + '</span>').join('') + '</div>';
+    const help = '<p class="vz-pm-help">원은 평균 위치, 숫자는 등번호, 화살표는 패스 방향을 뜻해요. 원이 클수록 패스에 많이 관여했고, 금색 테두리가 가장 많이 관여한 선수예요.<br>'
+      + (scale ? '굵기와 색은 FM 패스맵 기준이에요. 패스가 많을수록 화살표가 굵어요.' : '굵기와 색은 각 방향으로 보낸 패스 횟수를 나타내요.')
+      + '<br>' + P.length + '명 사이에서 패스가 많은 경로를 최대 40개까지 표시해요.</p>';
+    const weight = {}, counted = !scale && !team.pt ? touches(team,P) : {};
+    P.forEach(q => { weight[q.no] = team.pt?.[q.no]?.[0] ?? counted[q.no] ?? 0; });
+    // Match men by shirt number on the side shown; an old record without them simply has no 키패스 column.
+    let men = null;
+    try {
+      const list = mr && (away === !!r.home ? mr.aMen : mr.hMen);
+      if (Array.isArray(list)) { men = {}; list.forEach(p => { if (p && p.no != null && men[p.no] == null) men[p.no] = p; }); }
+    } catch (e) { men = null; }
+    const where = (a,b) => {
+      const y = (a.y + b.y) / 2, lane = y < 0.36 ? '왼쪽' : y > 0.64 ? '오른쪽' : '가운데', dx = b.x - a.x;
+      return lane + (dx > 0.08 ? ' · 앞으로' : dx < -0.08 ? ' · 뒤로' : ' · 옆으로');
+    };
+    const tops = info.shown.slice(0,3).map(l => '<div><b>' + esc(l.a + ' ' + ln(cn(at[l.a].nm) || '')) + ' → ' + esc(l.b + ' ' + ln(cn(at[l.b].nm) || ''))
+      + '</b><small>' + where(at[l.a],at[l.b]) + ' · ' + esc(levels[l.level]) + '</small></div>').join('');
+    return '<div class="vz-pm">' + passPitch(P,info.shown,levels,away ? them : us,weight)
+      + '<div class="vz-side">' + toggle + passReading(team,P,at,info) + '<div class="vz-pm-top">' + tops + '</div>' + key + passTable(team,squad,info.best,info,men)
+      + help + sub + '</div></div>';
   }
 
   // ── ㉒ 두 선수 (desk10, jacob 'Addon 21–27' 12-09 '동선 겹쳐보기'): two starters' average places with and without the ball.
@@ -443,10 +893,176 @@
   }
 
   // ── 매치센터 › 지난 경기: one card, one tab row 계획 · 공격 때 · 수비 때 · 패스 연결 (Fable ①-5) ───────────────
-  function tabsOf(r, planHtml) { var T = []; if (planHtml) T.push(['plan', '계획']); T.push(['att', '공격 때'], ['def', '수비 때']); if (r.src === 'fm' && r.links && r.links.length) T.push(['pass', '패스 연결']); if (players(r, 'att').st.length >= 7 && players(r, 'def').st.length >= 7) T.push(['two', '두 선수']); return T; }
-  function tabPref(T) { var v = ''; try { v = localStorage.getItem('yagobi.viz.ph') || ''; } catch (e) { } return T.some(function (t) { return t[0] === v; }) ? v : 'att'; }
+  // VizFm.ShotZones order. The binding gives named regions, not their polygons.
+  // Use the same boundaries for shading and subtracting mapped attempts.
+  function shotZones(w,depth) {
+    const mid=w/2, l=mid-20.16, r=mid+20.16, a=mid-9.16, b=mid+9.16;
+    // [left, distance from goal line, right, far edge] in metres, attacking upwards.
+    return [null,[0,27,w,depth],[l,16.5,mid,27],[0,0,l,10],[mid,16.5,r,27],[r,0,w,10],
+      [0,10,l,27],[r,10,w,27],[l,0,a,8.25],[l,8.25,a,16.5],[a,5.5,b,16.5],
+      [b,0,r,8.25],[b,8.25,r,16.5],[a,0,b,5.5]];
+  }
+  function shotSummary(r,mr,k,all) {
+    const f=shotFacts(r,mr,k), count={g:0,m:0,p:0,s:0,b:0}, by=new Map();
+    const L=r.len>=90 && r.len<=120?+r.len:105, W=r.wid>=55 && r.wid<=90?+r.wid:68;
+    const dots=all.filter(a=>a[0]===f.s).map(([,no,x,y,u,v,c,t])=>{
+      const p=by.get(no) || [no,0,0,0,0];
+      p[1]++; count[c]++; if (c==='s' || c==='g') p[2]++; if (c==='g') p[4]++;
+      by.set(no,p);
+      return {no,c,t,x:y*W,y:(1-x)*L,u:v*W,v:(1-u)*L};
+    });
+    const depth=Math.max(W*0.54,...dots.map(p=>Math.max(p.y,p.v)+3));
+    const boxes=shotZones(W,depth), left=Array(14).fill(null);
+    let listed=0, inside=0;
+    f.zones.forEach(([id,n])=>{left[id]=n; listed+=n; if (id>=8) inside+=n;});
+    // Exact matches first. With approximate boundaries, consume the nearest
+    // remaining FM cell only when the totals require it. Unknown cells stay unknown.
+    const missing=Math.max(0,(f.n??Math.max(dots.length,listed))-dots.length);
+    let remain=listed;
+    const distance=(p,[x,y,u,v])=>Math.hypot(Math.max(0,x-p.x,p.x-u),Math.max(0,y-p.y,p.y-v));
+    const others=[];
+    for (const p of dots) {
+      const id=boxes.findIndex((z,i)=>z && left[i]>0 && distance(p,z)===0);
+      if (id>0) { left[id]--; remain--; } else others.push(p);
+    }
+    for (const p of others) {
+      if (remain<=missing) break;
+      let best=0;
+      for (let i=1;i<=13;i++) if (left[i]>0 && (!best || distance(p,boxes[i])<distance(p,boxes[best]))) best=i;
+      if (best) { left[best]--; remain--; }
+    }
+    const mappedIn=dots.filter(p=>p.y<=16.5 && Math.abs(p.x-W/2)<=20.16);
+    const players=(f.fm.length?f.fm.slice():[...by.values()]).sort((a,b)=>b[1]-a[1] || b[4]-a[4] || b[2]-a[2] || a[0]-b[0]);
+    const n=f.n ?? (listed || dots.length?Math.max(listed,dots.length):null);
+    const partial=f.n==null && !!listed && !f.covered;
+    const full=!partial && n!=null && n===dots.length;
+    return {...f,W,depth,boxes,left,dots,count,players,missing,remain,mappedIn,n:partial?n+'+':n,full,
+      target:f.target ?? (full?count.g+count.s:null), score:f.score ?? (full?count.g:null),
+      inside:f.covered?inside:full?mappedIn.length:null};
+  }
+  function shotPitch(f) {
+    const sx=580/f.W, sy=314/f.depth, mid=290;
+    const X=x=>+(x*sx).toFixed(1), Y=y=>+(21+y*sy).toFixed(1);
+    const box=(half,d)=>'M'+(mid-X(half))+' 21V'+Y(d)+'H'+(mid+X(half))+'V21';
+    let grass='', labels='', paths='', points='';
+    for (let i=0;i<8;i+=2) grass+='<rect y="'+(21+i*39.25)+'" width="580" height="39.25" fill="#fff" opacity=".032"/>';
+    const arc=X(Math.sqrt(9.15**2-5.5**2));
+    const lines='<g stroke="#efffef" fill="none" stroke-width="1.8" stroke-opacity=".63"><path d="M0 21H580'+box(20.16,16.5)+box(9.16,5.5)
+      +'M'+(mid-arc)+' '+Y(16.5)+'A'+X(9.15)+' '+(9.15*sy).toFixed(1)+' 0 0 0 '+(mid+arc)+' '+Y(16.5)+'"/>'
+      +'<path stroke="white" stroke-opacity="1" stroke-width="2.2" d="M'+(mid-X(3.66))+' 21V7H'+(mid+X(3.66))+'V21Z"/></g>'
+      +'<circle cx="290" cy="'+Y(11)+'" r="2.4" fill="#efffef" opacity=".64"/>';
+    const occupied=[];
+    // Keep true starts and ends on the field. When shirts coincide, move the
+    // number just enough to read it and connect it to the exact starting point.
+    function place(x,y,r,limits=[0,1,580,335]) {
+      for (let d=0;d<=62;d+=6) for (let j=0;j<(d?16:1);j++) {
+        const a=j*Math.PI/8, u=Math.round(x+d*Math.cos(a)), v=Math.round(y+d*Math.sin(a));
+        if (u<limits[0]+r || v<limits[1]+r || u>limits[2]-r || v>limits[3]-r) continue;
+        if (occupied.every(p=>Math.hypot(p[0]-u,p[1]-v)>=p[2]+r+1)) {
+          occupied.push([u,v,r]); return [u,v];
+        }
+      }
+      return [Math.max(r,Math.min(580-r,x)),Math.max(r,Math.min(335-r,y))];
+    }
+    const peak=Math.max(1,...f.left);
+    for (let i=1;f.zones.length && i<=13;i++) {
+      const n=f.left[i];
+      if (f.dots.length && !n) continue;
+      const [a,b,c,d]=f.boxes[i], x=X(a), y=Y(b), w=X(c)-x, h=Y(d)-y;
+      grass+='<rect data-shot-zone="'+i+'" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="#f5d46a" fill-opacity="'+(n?(.12+.32*n/peak).toFixed(2):0)
+        +'" stroke="#fff" stroke-opacity=".24" stroke-dasharray="4 3"><title>FM '+i+'구역 · '+(n==null?'기록 없음':n+'개')+'</title></rect>';
+      const [u,v]=place(x+w/2,y+h/2,13,[x,y,x+w,y+h]);
+      labels+='<text x="'+u+'" y="'+(v+5)+'" class="vz-sh-zone" opacity="'+(n?1:.65)+'">'+(n??'–')+'</text>';
+    }
+    for (const p of f.dots.slice().sort((a,b)=>(b.c==='g')-(a.c==='g'))) {
+      const goal=p.c==='g', [name,color]=shotKinds[p.c], x=X(p.x), y=Y(p.y), radius=goal?13.5:11.5;
+      const [u,v]=place(x,y,radius);
+      const tip=(p.t?p.t+'′ · ':'')+(f.names.get(p.no)||p.no+'번')+' · '+name;
+      paths+='<path d="M'+x+' '+y+'L'+X(p.u)+' '+Y(p.v)+'" fill="none" stroke="'+color+'" stroke-linecap="round" stroke-width="'+(goal?2.8:1.9)
+        +'" opacity=".88"'+(p.c==='b'?' stroke-dasharray="4 4"':'')+'/>';
+      if (Math.hypot(x-u,y-v)>2) paths+='<path d="M'+x+' '+y+'L'+u+' '+v+'" stroke="#fff" stroke-width="1"/><circle cx="'+x+'" cy="'+y+'" r="2.5" fill="'+color+'"/>';
+      points+='<g data-shot="'+p.c+'"><title>'+esc(tip)+'</title><circle cx="'+u+'" cy="'+v+'" r="'+radius+'" fill="'+color+'" stroke="#091311" stroke-width="2.2"/>'
+        +'<text x="'+u+'" y="'+(v+4.5)+'" class="vz-sh-no">'+p.no+'</text>';
+      if (goal && p.t) {
+        const [a,b]=place(u,v+23,9);
+        points+='<text class="vz-sh-min" x="'+a+'" y="'+(b+4)+'">'+p.t+'′</text>';
+      }
+      points+='</g>';
+    }
+    return '<svg class="vz-sh-pitch" viewBox="0 0 580 335" role="img" aria-label="'+esc(f.label+' 슈팅 지도 · 골문은 위쪽')+'">'+grass+lines+paths+labels+points+'</svg>';
+  }
+  function shotComment(f) {
+    if (!f.dots.length && f.zones.length) return '이 경기는 FM 구역 기록만 있어요';
+    if (!f.dots.length) return f.n===0?'이 팀은 슈팅이 없었어요.':'이 팀의 슈팅 위치 기록이 없어요.';
+    const goals=f.mappedIn.filter(p=>p.c==='g').length;
+    if (goals && goals===f.score) return (goals===1?'득점은':'득점 '+goals+'개가 모두')+' <b>페널티 박스 안</b>에서 나왔어요.';
+    if (f.count.p) return '지도에 잡힌 슈팅 중 <b>'+f.count.p+'개</b>가 골대에 맞았어요.';
+    const [no,n]=f.players[0];
+    return (f.fm.length?'':'지도에 잡힌 슈팅 중 ')+'<b>'+esc(f.names.get(no)||no+'번')+'</b>의 슈팅이 '+n+'개로 가장 많았어요.';
+  }
+  function shotBody(r,mr,k='us') {
+    const all=reconcileShots(r,mr,r.shotList), us=shotSummary(r,mr,'us',all), op=shotSummary(r,mr,'op',all);
+    us.label=r.club||'우리 팀'; op.label=r.opp||'상대 팀';
+    const f=k==='op'?op:us, other=f===op?us:op, show=n=>n??'–';
+    const toggle=[us,op].map(t=>'<button type="button" data-vzteam="'+t.k+'" aria-pressed="'+(f===t)+'">'+esc(t.label)+' '+show(t.n)+'</button>').join('');
+    const chips=[['슈팅',f.n],['유효 슈팅',f.target],['xG (FM)',f.xg],['박스 안',f.inside]]
+      .map(([label,n])=>'<div><small>'+label+'</small><b>'+show(n)+'</b></div>').join('');
+    const legend=Object.entries(shotKinds).map(([c,[label,color]])=>{
+      const n=c==='g'?f.score:c==='p' && f.wood!=null?f.wood:f.dots.length?f.count[c]:null;
+      return '<span><i style="background:'+color+'"></i>'+label+' <b>'+show(n)+'</b></span>';
+    }).join('');
+    const table=f.players.map(([no,n,on,,goals])=>'<tr><td><span>'+no+'</span>'+esc(f.names.get(no)||no+'번')+'</td><td>'+n+'</td><td>'+show(on)+'</td><td>'+(goals?'⚽'+(goals>1?' ×'+goals:''):goals===0?'–':'?')+'</td></tr>').join('');
+    const missingGoal=Math.max(0,(f.score||0)-f.count.g);
+    let help=f.dots.length?'점은 슈팅 위치 · 숫자는 등번호 · 선은 공이 간 길 · 점선은 수비가 막은 슈팅':f.zones.length?'구역의 숫자는 슈팅 수예요. 색이 진할수록 슈팅이 많아요.':'';
+    if (f.dots.length && f.missing) help+='<br><b>하이라이트 밖 '+f.missing+'개</b>'+(f.remain?' · 구역 숫자로만 '+f.remain+'개 표시':'')+(f.missing>f.remain?' · 구역 미확인 '+(f.missing-f.remain)+'개':'');
+    else if (f.dots.length) help+='<br>슈팅 위치와 궤적은 2D 장면으로 추정했어요. 장면이 없으면 FM 구역에 숫자만 표시해요.';
+    if (missingGoal) help+='<br>득점 '+missingGoal+'개는 위치를 확인할 수 없어요.';
+    if (f.zones.length && !f.covered) help+='<br>FM 구역 기록 일부만 확인됐어요. –는 기록이 없는 칸이에요.';
+    const otherText=[(other===op?'상대 ':'우리 팀 ')+esc(other.label),other.n!=null?'슈팅 '+other.n+'개':'슈팅 기록 없음',
+      other.target!=null?'유효 '+other.target+'개':'',other.inside!=null?'박스 안 '+other.inside+'개':''].filter(Boolean).join(' · ');
+    return '<div class="vz-sh"><div>'+shotPitch(f)+'<p class="vz-sh-help">'+help+'</p><p class="vz-sh-note">'+otherText+'</p></div>'
+      +'<div><div class="vz-sh-switch" role="group" aria-label="슈팅 팀 선택">'+toggle+'</div><p class="vz-sh-note">'+shotComment(f)+'</p>'
+      +'<div class="vz-sh-chips">'+chips+'</div><div class="vz-sh-key">'+legend+'</div>'
+      +(f.dots.length && (!f.full || missingGoal)?'<p class="vz-sh-help">득점'+(f.wood!=null?'과 골대는':'은')+' FM 전체 기록, 나머지 결과는 지도에 표시된 슈팅 기준이에요.</p>':'')
+      +(table?'<table class="vz-sh-table"><thead><tr><th>선수'+(f.fm.length?'':' · 지도 기준')+'</th><th>슈팅</th><th>유효</th><th>골</th></tr></thead><tbody>'+table+'</tbody></table>':'')
+      +'</div></div>';
+  }
+
+  // analysis-a-v1: both teams' per-shot pitches side by side for 매치센터 › 경기 분석 (the 슈팅 tab keeps the full view).
+  function shotMini(d, mr, side) {
+    try {
+      css();
+      const r=recOf(d,mr);
+      if (!r || !readShots(r.shotList).length) return '';
+      const all=reconcileShots(r,mr,r.shotList), show=n=>n??'–', k=side==='op'?'op':'us';
+      const facts={us:shotSummary(r,mr,'us',all),op:shotSummary(r,mr,'op',all)}, f=facts[k];
+      const name=t=>(t==='us'?r.club:r.opp)||(t==='us'?'우리 팀':'상대 팀');
+      const toggle=['us','op'].map(t=>'<button type="button" class="md-btn" data-md642="shots" data-value="'+t+'" aria-pressed="'+(t===k)+'">'+esc(name(t))+' '+show(facts[t].n)+'</button>').join('');
+      const legend=Object.entries(shotKinds).map(([c,[label,color]])=>{
+        const n=c==='g'?f.score:c==='p' && f.wood!=null?f.wood:f.dots.length?f.count[c]:null;
+        return '<span><i style="background:'+color+'"></i>'+label+(n!=null?' <b>'+n+'</b>':'')+'</span>';
+      }).join('');
+      return '<div class="vz-mini"><div class="vz-mini-h"><div class="vz-sh-switch" role="group" aria-label="슈팅 팀 선택">'+toggle+'</div>'
+        +'<span>유효 '+show(f.target)+(f.xg!=null?' · xG '+f.xg:'')+(f.inside!=null?' · 박스 안 '+f.inside:'')+'</span></div>'
+        +shotPitch(f)+(f.dots.length?'<div class="vz-sh-key">'+legend+'</div>':'')+'</div>';
+    } catch (e) { return ''; }
+  }
+
+  function tabsOf(r, planHtml) {
+    const T=[];
+    if (planHtml) T.push(['plan','계획']);
+    if (usable(r)) {
+      T.push(['att','공격 때'],['def','수비 때']);
+      if (r.src==='fm' || r.links?.length) T.push(['pass','패스 연결']);
+      if (players(r,'att').st.length>=7 && players(r,'def').st.length>=7) T.push(['two','두 선수']);
+    }
+    if (hasShots(r)) T.push(['shot','슈팅']);
+    return T;
+  }
+  function tabPref(T) { var v = ''; try { v = localStorage.getItem('yagobi.viz.ph') || ''; } catch (e) { } return T.some(function (t) { return t[0] === v; }) ? v : T.some(t=>t[0]==='att')?'att':'shot'; }
   function body(d, r, ph, mr) {
-    if (ph === 'pass') return passBody(d, r);
+    if (ph === 'shot') return shotBody(r,mr);
+    if (ph === 'pass') return passBody(d, r, 'us', mr);
     if (ph === 'two') return twoBody(d, r);
     var S = players(r, ph), P = S.st;
     if (P.length < 7) return '<p class="vz-empty">' + (ph === 'att' ? '공을 가진' : '공이 없던') + ' 장면이 적어서 이 보기는 비어 있어요.</p>';
@@ -461,13 +1077,23 @@
       + chips(M, M && usual(d, r, ph), ph) + '<p class="vz-lgd">' + (pl ? '<span><i class="pl"></i>' + (G ? '전술판 칸 (실제 범위에 맞춤)' : '전술판 칸') + '</span>' : '') + '<span><i class="ac"></i>실제 평균 자리</span>' + (G ? '<span><i class="ac m1"></i>4 m 넘게 떨어짐</span><span><i class="ac m2"></i>8 m 넘게</span>' : '') + (subs.length ? '<span><i class="sb"></i>교체 선수 (모양 계산에서 뺌)</span>' : '') + '</p>'
       + gapSide(d, r, G) + '</div></div>';
   }
+  // map-ft-v1 (PC 4a117ba2 #34): FM files the post-match read only after 계속. Until then 경기 지도 uses the
+  // full-time result-screen read (d.vizHt, '|ft'), the same record the FT report's pass links already use.
+  function recOr(d, mr) {
+    var r = recOf(d, mr);
+    if (r || !mr || !mr.home) return r;
+    try { var f = repRec(d, mr, true, true); return f && ((f.links && f.links.length) || usable(f)) ? f : null; } catch (e) { return null; }
+  }
   function report(d, mr, planHtml) {
     css();
-    var r = rec(d, mr.id);
-    if (!r || !usable(r)) return planHtml ? '<div class="card gmd-c gmd-pitch">' + planHtml + '</div>' : '';
+    var r = recOr(d, mr);
+    if (!r || (!usable(r) && !hasShots(r)) || (mr.gcRun && r.gcRun && r.gcRun!==mr.gcRun))
+      return planHtml ? '<div class="card gmd-c gmd-pitch">' + planHtml + '</div>' : '';
     var T = tabsOf(r, planHtml), ph = tabPref(T);
     var seg = '<div class="vz-seg" role="tablist">' + T.map(function (t) { return '<button type="button" role="tab" aria-selected="' + (t[0] === ph) + '" data-vzph="' + t[0] + '"' + (t[0] === ph ? ' class="on"' : '') + '>' + t[1] + '</button>'; }).join('') + '</div>';
-    return '<div class="card gmd-c vz-card" data-vzid="' + esc(mr.id) + '" data-vzon="' + ph + '"><div class="vz-hd"><h4>🗺️ 실제로 선 자리<small>' + esc(src(r)) + '</small></h4>' + seg + '</div>'
+    const shots=T.some(t=>t[0]==='shot'), result=res({...mr,mineHome:r.home});
+    const title=shots ? [r.club,result?result.f+'–'+result.a:'',r.opp,mr.comp?'· '+mr.comp:'',r.home?'· 홈':'· 원정'].filter(Boolean).join(' ') : src(r);
+    return '<div class="card gmd-c vz-card'+(shots?' vz-has-shots':'')+'" data-vzid="' + esc(mr.id) + '" data-vzon="' + ph + '"><div class="vz-hd"><h4>🗺️ '+(shots?'경기 지도':'실제로 선 자리')+'<small>' + esc(title) + '</small></h4>' + seg + '</div>'
       + (planHtml ? '<div class="vz-plan">' + planHtml + '</div>' : '') + '<div class="vz-body">' + (ph === 'plan' ? '' : body(d, r, ph, mr)) + '</div><div class="vz-dirw">' + bars(dirOf(r)) + '</div></div>';
   }
 
@@ -573,13 +1199,33 @@
   // (contract with the half-time thread: each box .hts-c.hts-map, h4 13px, box ≤160 px, picture ≤120 px tall — HT thread 12-12 for 1456×819). FM's first-half maps (d.vizHt,
   // read once at half-time) go through the same fromFm/meters/pairs as the post-match card: one calculator. Not stored.
   // Pitches lie on their side here (attack →) so two fit in the short box. Heat map: added once the PC check shows FM's values.
-  var HTC = { k: '', r: null };
-  function htRec(d, m) {
-    var v = d && d.vizHt; if (!v || !v.raw || !v.key) return null;
-    if (m && m.home && m.away && (v.key.indexOf(m.home + '|' + m.away) !== 0)) return null;   // another match's read
-    if (HTC.k === v.key + '|' + v.min) return HTC.r;
-    var r = fromFm(d, v.raw, { id: 'ht|' + v.key, date: '', opp: v.weHome ? v.away : v.home, home: !!v.weHome, club: d.club, season: d.season, form: '' });
-    HTC.k = v.key + '|' + v.min; HTC.r = r; return r;
+  // A compact update brings a new raw object even when the teams, clock and
+  // final score are unchanged. Reuse work only within that particular answer.
+  const breakMaps = new WeakMap();
+  function breakRecord(d, v, id, home) {
+    if (!v.raw || typeof v.raw !== 'object') return null;
+    const known = breakMaps.get(v.raw);
+    if (known && known.id === id && known.home === home) return known;
+    const r = fromFm(d, v.raw, { id, date: v.date || '', opp: home ? v.away : v.home, home, club: d.club, season: d.season, form: '' });
+    if (r?.links?.length && r.pos.att.length >= 7 && r.pos.def.length >= 7) breakMaps.set(v.raw, r);
+    return r;
+  }
+  function matchesReport(d, m, v, atBreak) {
+    if (!m?.home || !m.away || !m.date || !v?.raw || (m.gcRun && m.gcRun !== v.gcRun)) return false;
+    const date = String(m.date).slice(0,10);
+    const home = m.mineHome == null ? m.home === d.club : !!m.mineHome;
+    if ((home ? m.home : m.away) !== d.club || (v.weHome != null && v.weHome !== home)) return false;
+    if (atBreak) {
+      const key = [m.home,m.away,date].join('|');
+      return (v.key === key || v.key === key+'|ft') && (!v.home || v.home === m.home) && (!v.away || v.away === m.away);
+    }
+    return v.home === m.home && v.away === m.away && String(v.date).slice(0,10) === date &&
+      sameRun({gcRun:v.gcRun,hs:m.hs,as:m.as,hShots:m.hStats?.TotalShots,aShots:m.aStats?.TotalShots},v);
+  }
+  function htRec(d, m, ft=false) {
+    const v = d?.vizHt;
+    if (!matchesReport(d,m,v,true) || !!(v.ft || v.key.endsWith('|ft')) !== !!ft) return null;
+    return breakRecord(d,v,'ht|'+v.key+'|'+(v.gcRun||''),v.weHome ?? (m.home===d.club));
   }
   var HW = 200, HH = 130;
   function hx(x) { return 6 + x * (HW - 12); }
@@ -770,13 +1416,6 @@
       if (!v) return; var bd = band(v, rr); if (!bk[from.no]) { midTo++; if (bd >= 1) midOk++; } if (bd >= 1) paths.push({ f: from, t: to, b: bd, v: v }); });
     paths.sort(function (x, y) { return y.v - x.v; });
     return { n: T.length, strong: T.filter(function (t) { return t.strong; }).length, cnt: cnt, paths: paths.slice(0, 3), midTo: midTo, midOk: midOk };
-  }
-  function triSide(r, P) {
-    var T = tris(r, P), rr = isR(r); if (!T) return '';
-    var p = T.paths.map(function (o) { return esc(ln(o.f.nm)) + ' → ' + esc(ln(o.t.nm)) + ' <small>' + (rr ? BANDR : BANDS)[o.b] + '</small>'; }).join(' · ');
-    return '<div class="vz-tri"><h5>🔺 삼각형 점검</h5><p class="vz-tr"><span><b>' + T.n + '</b>삼각형</span><span><b>' + T.strong + '</b>단단한 삼각형</span></p>'
-      + '<p class="vz-src">세 선수가 서로 모두 패스를 주고받으면 삼각형, 세 길이 모두 ‘보통’ 이상이면 단단한 삼각형이에요.</p>'
-      + '<p class="vz-say">' + (p ? '뒤에서 앞줄로 간 굵은 길: ' + p + '.' : '뒤에서 앞줄로 간 굵은 길(‘보통’ 이상)은 없었어요.') + (T.midTo >= 2 && !T.midOk ? ' 가운데에서 앞줄로 바로 간 길은 모두 ‘' + (rr ? '적음' : '3~6회') + '’이었어요.' : '') + '</p></div>';
   }
 
   // ── 전술 연구실 › 실전 검증 › tabs: 모양 · 전술판과 차이 · 내 축구 · 바꾼 뒤 · 원하는 모양 ───────────────────────────────
@@ -1142,7 +1781,7 @@
   }
   function dots(n) { return '<span class="vz-dots" title="그린 장면에 다가간 정도">' + [1, 2, 3].map(function (i) { return '<i' + (i <= n ? ' class="on"' : '') + '></i>'; }).join('') + '</span>'; }
   // what to look for in FM's highlights for each drawn line (eyes only: yagobi cannot see the moment itself)
-  function ro(w) { var c = String(w || '').slice(-1).charCodeAt(0) - 0xAC00; if (c < 0 || c > 11171) return '(으)로'; var j = c % 28; return j === 0 || j === 8 ? '로' : '으로'; }
+  function ro(w) { var c = String(w || '').slice(-1).charCodeAt(0) - 0xAC00; if (c < 0 || c > 11171) return /([mn]|ng|[0368])$/i.test(String(w || '')) ? '으로' : '로'; var j = c % 28; return j === 0 || j === 8 ? '로' : '으로'; }
   function watchS(L, ph) { return L.map(function (x) { var a = '<b>' + esc(ln(x.nm)) + '</b> 선수가 ', to = slotKo(x.t[0], x.t[1]);
     if (ph === 'def') return a + '공을 잃은 뒤 ' + esc(to) + ro(to) + ' 자리를 옮기는지';   // Fable C2: out of possession nobody runs onto a pass or carries
     return x.ty === 'run' ? a + '패스가 나오기 전에 이미 뛰기 시작하는지' : x.ty === 'carry' ? a + '공을 받은 뒤 ' + esc(to) + ro(to) + ' 몰고 가는지' : a + '공을 잡았을 때 <b>' + esc(ln(x.to)) + '</b> 선수가 받을 수 있게 떨어져 있는지'; }).join(' · '); }
@@ -1226,10 +1865,28 @@
   document.addEventListener('click', function (e) {
     var t = e.target, b; if (!t.closest) return;
     if ((b = t.closest('[data-vzsgp]'))) { var dg = Y.data && Y.data(), cg = b.closest('.vz-sg'); if (dg && cg) { SGP.n = b.getAttribute('data-vzsgp'); var w0 = document.createElement('div'); w0.innerHTML = season(dg); if (w0.firstChild) { cg.replaceWith(w0.firstChild); var f0 = document.querySelector('[data-vzsgp="' + (window.CSS && CSS.escape ? CSS.escape(SGP.n) : '') + '"]'); if (f0) f0.focus(); } } return; }   // ㉝
+    if ((b = t.closest('[data-vzpass]'))) {
+      const card=b.closest('.vz-card'), data=Y.data?.(), record=card && data && rec(data,card.dataset.vzid);
+      if (!record || card.dataset.vzon!=='pass') return;
+      const bodyEl=card.querySelector('.vz-body');
+      bodyEl.innerHTML=passBody(data,record,b.dataset.vzpass,mrOf(data,record.id)||card._vzmr||null);
+      bodyEl.querySelector('[data-vzpass][aria-pressed="true"]')?.focus({preventScroll:true});
+      return;
+    }
+    if ((b = t.closest('[data-vzteam]'))) {
+      const card=b.closest('.vz-card'), data=Y.data?.(), record=card && data && rec(data,card.dataset.vzid);
+      if (!record) return;
+      const team=b.dataset.vzteam==='op'?'op':'us', bodyEl=card.querySelector('.vz-body');
+      bodyEl.innerHTML=shotBody(record,mrOf(data,record.id),team);
+      bodyEl.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+      return;
+    }
     if ((b = t.closest('[data-vzph]'))) {
       var c = b.closest('.vz-card'), d = Y.data && Y.data(), ph = b.getAttribute('data-vzph'); if (!c || !d) return;
-      var id = c.getAttribute('data-vzid'), r = rec(d, id); if (!r) return;
-      var mr = null; try { var M = Y.mcStore ? Y.mcStore(d) : null; ((M && M.list) || []).forEach(function (x) { if (x.id === id) mr = x; }); } catch (e2) { }
+      var id = c.getAttribute('data-vzid'), mr = null;
+      try { var M = Y.mcStore ? Y.mcStore(d) : null; ((M && M.list) || []).forEach(function (x) { if (x.id === id) mr = x; }); } catch (e2) { }
+      if (!mr && c._vzmr && c._vzmr.id === id) mr = c._vzmr;   // map-ft-v1: a just-finished match is not filed yet
+      var r = recOr(d, mr || { id: id }); if (!r) return;
       c.setAttribute('data-vzon', ph);
       c.querySelector('.vz-body').innerHTML = ph === 'plan' ? '' : body(d, r, ph, mr || { id: id });
       c.querySelectorAll('[data-vzph]').forEach(function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
@@ -1274,6 +1931,27 @@
     + '.vz-seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.vz-seg button{font-size:12.5px;font-weight:750;padding:4px 11px;border:0;background:transparent;color:var(--muted);cursor:pointer}.vz-seg button.on{background:var(--acc);color:var(--on-acc,var(--uin8, #1a1407))}'
     + '.vz-card:not([data-vzon="plan"]) .vz-plan,.vz-card[data-vzon="plan"] .vz-body,.vz-card[data-vzon="pass"] .vz-dirw{display:none}.vz-plan .mtc-pitchc>h4{display:none}.vz-plan{max-width:560px}'
     + '.vz-card{container-type:inline-size}.vz-row{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:14px;align-items:start}@container (max-width:540px){.vz-row{grid-template-columns:1fr}}'
+    + '.vz-card[data-vzon="shot"] .vz-dirw{display:none}.vz-card .vz-seg{flex-wrap:wrap;max-width:100%}.vz-card.vz-has-shots .vz-hd{display:grid;gap:12px;justify-content:stretch;margin:0 0 15px}.vz-card.vz-has-shots h4{font-size:16px;color:var(--ink)}'
+    + '.vz-has-shots .vz-seg{gap:6px;border:0}.vz-has-shots .vz-seg button{padding:5px 13px;border-radius:24px;border:1px solid var(--line);font-weight:600;background:var(--soft)}.vz-has-shots .vz-seg button.on{border-color:transparent;background:var(--acc);color:var(--on-acc,#081915);font-weight:800}'
+    + '.vz-has-shots [data-vzph="shot"]::after{content:"NEW";display:inline-block;margin-left:5px;padding:1px 4px;border-radius:3px;font:italic 800 10px/1.05 sans-serif;color:#171008;background:#e8a33d;vertical-align:1px}'
+    + '.vz-sh{display:grid;grid-template-columns:minmax(0,1.33fr) minmax(350px,1fr);gap:18px;align-items:start;font-variant-numeric:tabular-nums;color:var(--ink);font-size:13px;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}.vz-sh>div{min-width:0}'
+    + '.vz-sh-pitch{display:block;box-sizing:border-box;width:100%;height:auto;border:1px solid var(--line);border-radius:9px;background:linear-gradient(#296536,#204d2c);text-anchor:middle}.vz-sh-pitch text{font:850 13px Pretendard,"Malgun Gothic",sans-serif;fill:#091311}.vz-sh-pitch .vz-sh-min,.vz-sh-pitch .vz-sh-zone{fill:#fff;paint-order:stroke;stroke:#0c1711;stroke-width:3px;stroke-linejoin:round;font-size:12px}.vz-sh-pitch .vz-sh-zone{font-size:16px}'
+    + '.vz-sh-switch{display:inline-flex;max-width:100%;gap:2px;padding:3px;border:1px solid var(--line);border-radius:9px;background:var(--soft);box-sizing:border-box}.vz-sh-switch button{font:inherit;font-weight:650;padding:4px 13px;border:0;border-radius:6px;background:none;color:var(--muted);cursor:pointer;overflow-wrap:anywhere}.vz-sh-switch button[aria-pressed="true"],.vz-sh-table td span{background:var(--vz-kit,#aa3423);color:#fff;font-weight:800}'
+    + '.vz-sh .vz-sh-note{margin:12px 0 0;border-left:3px solid var(--acc);background:var(--soft);border-radius:6px;font-size:13px;line-height:1.65;padding:9px 12px;color:var(--ink)}.vz-sh>div:first-child .vz-sh-note{border-color:#e5534b}.vz-sh .vz-sh-help{margin:10px 0 0;color:var(--muted);font-size:12px;line-height:1.65}.vz-sh-help b{color:var(--ink)}'
+    + '.vz-sh-chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}.vz-sh-chips div{background:var(--soft);padding:8px 10px;border-radius:8px}.vz-sh-chips small{display:block;font-size:11.5px;color:var(--muted)}.vz-sh-chips b{display:block;font-size:21px;line-height:1.18;color:var(--ink)}'
+    + '.vz-sh-key{display:grid;grid-template-columns:auto auto auto;gap:5px 10px;color:var(--muted);font-size:12.5px}.vz-sh-key span{display:flex;align-items:center;gap:6px}.vz-sh-key i{width:12px;height:12px;border-radius:50%;flex:none}.vz-sh-key b{color:var(--ink);font-size:14px}'
+    + '.vz-sh-table{border-collapse:collapse;table-layout:fixed;width:100%;margin-top:11px;font-size:13px;color:var(--ink)}.vz-sh-table th,.vz-sh-table td{text-align:right;width:13%;padding:4px;border-bottom:1px solid var(--line);white-space:normal;line-height:1.55}.vz-sh-table th{font-size:12px;font-weight:500;color:var(--muted)}.vz-sh-table tr:last-child td{border-bottom:0}.vz-sh-table :is(td,th):first-child{text-align:left;width:auto}.vz-sh-table td span{display:inline-grid;place-content:center;width:21px;height:21px;border-radius:50%;margin-right:7px;font-size:11px}'
+    + '@container (max-width:800px){.vz-sh{grid-template-columns:1fr;gap:14px}}@container (max-width:365px){.vz-sh-key,.vz-sh-chips{grid-template-columns:repeat(2,minmax(0,1fr))}.vz-sh-table :is(td,th):not(:first-child){width:16%}.vz-sh-switch button{padding:5px 7px}}'
+    + '@container (min-width:1250px){.vz-sh{gap:24px}.vz-sh,.vz-sh .vz-sh-note,.vz-sh-table,.vz-sh-key,.vz-sh-key b{font-size:15px}.vz-sh .vz-sh-note{padding:12px 15px}.vz-sh .vz-sh-help,.vz-sh-chips small,.vz-sh-table th{font-size:13px}.vz-sh-chips{margin:16px 0}.vz-sh-chips b{font-size:24px}.vz-sh-table td{padding:6px 4px}}'
+    + '.vz-pm{display:grid;grid-template-columns:min(42%,440px) minmax(0,1fr);gap:clamp(14px,2cqw,24px);align-items:start;color:var(--ink);font-size:13px;line-height:1.5;font-variant-numeric:tabular-nums;word-break:keep-all;overflow-wrap:anywhere}'
+    + '.vz-pm-field{min-width:0;text-align:center;color:var(--muted);font-size:12px}.vz-pm-field svg{display:block;width:100%;height:auto;max-width:440px;max-height:660px;margin:0 auto 5px;border-radius:8px;background:var(--vz-pass-pitch,#22262b)}'
+    + '.vz-pm-field .vz-l{stroke:#e6ebf0;stroke-opacity:.72;stroke-width:1.2}.vz-pm-field text{fill:#fff;text-anchor:middle;font-family:Pretendard,"Malgun Gothic",sans-serif;font-weight:800}'
+    + '.vz-pm .vz-sh-switch{margin-bottom:11px}.vz-pm .vz-say{margin:0;padding:8px 12px;border-radius:6px;font-size:inherit;line-height:1.6}.vz-pm-key{display:flex;flex-wrap:wrap;gap:6px 15px;margin:10px 0;color:var(--muted);font-size:12px}.vz-pm-key span{display:inline-flex;align-items:center;gap:6px}.vz-pm-key i{width:22px;border-radius:2px}'
+    + '.vz-pm-table{table-layout:fixed;border-collapse:collapse;width:100%;font-size:inherit;color:var(--ink)}.vz-pm-table :is(th,td){box-sizing:border-box;padding:4px;text-align:right;white-space:normal;border-bottom:1px solid var(--line);line-height:1.4}.vz-pm-table th{color:var(--muted);font-size:11.5px;font-weight:550}.vz-pm-table :is(th,td):first-child{text-align:left}.vz-pm-table th{white-space:nowrap}.vz-pm-table th:nth-child(2){width:19%}.vz-pm-table th:nth-child(3){width:10%}.vz-pm-table th:nth-child(4){width:10%}.vz-pm-table.vz-pm-k th:nth-child(5){width:10%}.vz-pm-table th:last-child{width:21%}.vz-pm-table td div{overflow-wrap:normal}.vz-pm-table td:not(:first-child):not(:last-child){white-space:nowrap}'
+    + '.vz-pm-field text.vz-pm-nm{font-size:10px;font-weight:650;fill:#d5dce5;paint-order:stroke;stroke:#22262b;stroke-width:3px;stroke-linejoin:round}.vz-pm-top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0 0}.vz-pm-top div{background:var(--soft);border-radius:7px;padding:6px 9px;min-width:0}.vz-pm-top b{display:block;font-size:.95em}.vz-pm-top small{color:var(--muted);font-size:.85em}.vz-pm-inv{white-space:nowrap}.vz-pm-inv>i{display:inline-block;width:42%;max-width:70px;height:5px;margin-left:6px;border-radius:3px;background:var(--line);vertical-align:2px;text-align:left}.vz-pm-inv>i>i{display:block;height:5px;border-radius:3px;background:#1fb39a}@container (max-width:900px){.vz-pm-inv>i{display:none}.vz-pm-table th:nth-child(2){width:12%}.vz-pm-table th:nth-child(3){width:13%}}@container (max-width:520px){.vz-pm-top{grid-template-columns:minmax(0,1fr)}}.vz-pm-table tr:last-child td{border:0}'
+    + '.vz-pm-table td div{display:flex;gap:7px;align-items:center}.vz-pm-table td span{display:inline-grid;place-content:center;flex:none;width:21px;height:21px;box-sizing:border-box;border-radius:50%;border:1px solid currentColor;font-size:10.5px;font-weight:700;background:var(--soft)}.vz-pm-help{margin:13px 0 0;color:var(--muted);font-size:11.5px;line-height:1.65}'
+    + '@container (max-width:650px){.vz-pm{grid-template-columns:minmax(0,1fr)}}@container (max-width:400px){.vz-card[data-vzon="pass"] .vz-hd h4 small{display:block;margin:3px 0 0;word-break:keep-all;overflow-wrap:anywhere}.vz-pm-table{font-size:12px}.vz-pm-table :is(th,td){padding:4px 2px}.vz-pm-table td div{gap:4px}.vz-pm-key{gap:5px 10px}}'
+    + '@container (min-width:1120px){.vz-pm,.vz-pm-key{font-size:14px}.vz-pm-help,.vz-pm-table th{font-size:12px}.vz-pm-table td{padding:4.5px 5px}}'
     + '.vz-p{display:block;width:100%;height:auto;max-width:320px;margin:0 auto;background:var(--uin10, #10261a);border-radius:8px}.vz-p.sm{max-width:240px}.vz-p.vz-half{max-width:none}'
     + '.vz-l{stroke:rgba(var(--uin38r, 230, 240, 250), .34);stroke-width:1.4;fill:none}.vz-pl{fill:none;stroke:rgba(var(--uin38r, 230, 240, 250), .6);stroke-width:1.6;stroke-dasharray:3 3}.vz-mv{stroke:rgba(var(--uin38r, 230, 240, 250), .45);stroke-width:1.4}'
     + '.vz-d circle{fill:var(--uin38, #e9eef4);stroke:var(--uin7, #0b1016);stroke-width:2}.vz-d.sub circle{fill:rgba(var(--uin38r, 233, 238, 244), .4);stroke-dasharray:3 2}.vz-n{font:800 11.5px Pretendard,sans-serif;fill:var(--uin7, #0b1016);text-anchor:middle}.vz-p.sm .vz-n{font-size:10.5px}'
@@ -1346,21 +2024,22 @@
   // rep-ov-v1 (jacob 12-14 22:35 KST "선 굵기나 색으로 어디가 연결 잘되는지" · "넣자그럼"): the half-time / full-time report draws our
   // busiest pass links on its own formation, so it asks only for names + strength (one calculator: the same fromFm/pairs/band as the
   // maps), plus average places (in / out of possession) for the full-time box. HT = d.vizHt (read once at half-time), FT = d.vizFm.
-  var RPC = { k: '', r: null };
-  function repRec(d, m, ft) {
-    var hv = d && d.vizHt, hft = !!(hv && (hv.ft || /\|ft$/.test(String(hv.key || ''))));
-    if (!ft) return hft ? null : htRec(d, m);
-    var v = d && d.vizFm; if (!v || !v.raw || !v.date || (m && m.home && m.away && (v.home !== m.home || v.away !== m.away))) return (repRec._ft = hft ? htRec(d, m) : null);   // rep-viz-v1 (PC 228): on FM's result screen the after-match read is not there yet → the full-time break read (vizHt ft)
-    var k = [v.date, v.home, v.away].join('|'); if (RPC.k === k) return RPC.r;
-    var home = m && m.mineHome != null ? !!m.mineHome : v.home === d.club;
-    RPC.k = k; RPC.r = fromFm(d, v.raw, { id: 'ft|' + k, date: v.date, opp: home ? v.away : v.home, home: home, club: d.club, season: d.season, form: '' }); return RPC.r;
+  function repRec(d, m, ft, links) {
+    if (!ft) return htRec(d,m);
+    const v = d?.vizFm;
+    if (matchesReport(d,m,v,false)) {
+      const r = breakRecord(d,v,'ft|'+mid(m)+'|'+(v.gcRun||''),v.home===d.club);
+      if (links ? r?.links?.length : r?.pos?.att?.length >= 7 && r?.pos?.def?.length >= 7) return r;
+    }
+    // A shot-only post-match read must not suppress the full-time break map.
+    return htRec(d,m,true);
   }
   function repLinks(d, m, ft) {
     try {
-      var r = repRec(d, m, ft); if (!r || !r.links || !r.links.length) return null;
+      var r = repRec(d, m, ft, true); if (!r || !r.links || !r.links.length) return null;
       var rr = isR(r), P = players(r, r.pos.pas ? 'pas' : 'all').st, at = {}; P.forEach(function (q) { at[q.no] = q; });
       var L = pairs(r).filter(function (o) { return at[o.a] && at[o.b]; }).slice(0, 14).map(function (o) { return { a: ln(at[o.a].nm), b: ln(at[o.b].nm), band: band(o.n, rr), n: o.n }; });
-      return L.length ? { links: L, min: d.vizHt && d.vizHt.min && (!ft || r === repRec._ft) ? String(d.vizHt.min).split(':')[0] : '' } : null;
+      return L.length ? { links: L, min: d.vizHt && d.vizHt.min && r.id.startsWith('ht|') ? String(d.vizHt.min).split(':')[0] : '' } : null;
     } catch (e) { return null; }
   }
   function repAvg(d, m, ft) {
@@ -1370,6 +2049,6 @@
       return A.length >= 7 && D.length >= 7 ? { att: A, def: D } : null;
     } catch (e) { return null; }
   }
-  Y.mods.viz = { repLinks: repLinks, repAvg: repAvg, feed: feed, putFm: putFm, htMaps: htMaps, finish: finish, end: function (d) { if (L) finish(d); }, put: put, rec: rec, report: report, lab: lab, season: season, oppLine: oppLine,
+  Y.mods.viz = { file, repLinks: repLinks, repAvg: repAvg, feed: feed, putFm: putFm, htMaps: htMaps, finish: finish, end: function (d) { if (L) finish(d); }, put: put, rec: rec, recOf: recOf, report: report, shotMini: shotMini, lab: lab, season: season, oppLine: oppLine,
     _t: { players: players, shapeOf: shapeOf, meters: meters, mirrorY: mirrorY, dirOf: dirOf, blend: blend, pairs: pairs, fromFm: fromFm, fmName: fmName, touches: touches, seasonGoals: seasonGoals, sayOf: sayOf, get: get, mem: MEM, board: board, gap: gap, tris: tris, facts: facts, wantPlan: wantPlan, target: target, slotDict: slotDict, drawBody: drawBody, sceneChecks: sceneChecks, optA: optA, optB: optB, roleFor: roleFor, scMatches: scMatches, scBody: scBody, saveScene: saveScene, noteMeasure: noteMeasure, engBody: engBody, DRAW: DRAW, scLoad: scLoad, swing: swing, labSet: labSet, noteBody: noteBody, goalBody: goalBody, slotFm: slotFm } };
 })();

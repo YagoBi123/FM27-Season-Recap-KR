@@ -1,4 +1,4 @@
-/* GPT-93 W-1 · Match mini-window markup and controls. Bound once on demand by app.js. */
+/* Match mini-window. */
 (function () {
   'use strict';
   window.YG.mods.miniwin = function (hooks) {
@@ -41,8 +41,8 @@
     }).sort(function (a, b) { return a.o - b.o || a.i - b.i; });
   }
   function mnRow(x) {
-    var p = x.p, r = p.rating, cls = r == null ? 'na' : r >= 7.5 ? 'hi' : r >= 7 ? 'mid' : r >= 6.5 ? 'lo' : 'bad';   /* cons-rt-v1: 평점 색 경계 7.5 · 7.0 · 6.5 (모든 화면 같게) */
-    return '<div class="mnl-r"><span class="p">' + esc(x.ps || (p.no != null ? p.no : '')) + '</span><b>' + esc(p.name) + (p.red ? ' 🟥' : p.yellow ? ' 🟨' : '') + '</b><span class="cd ' + (p.cond == null ? '' : p.cond <= 65 ? 'bad' : p.cond <= 72 ? 'low' : p.cond <= 80 ? 'mid' : '') + '">' + (p.cond != null ? p.cond + '%' : '') + '</span><span class="rt ' + cls + '">' + (r != null ? num(r, 1) : '–') + '</span><span class="ys rtg">' + (x.ys != null && r != null && Math.abs(x.ys - r) >= 1 && !ysMode() ? '<i title="기록으로 본 야고비 점수 ' + num(x.ys, 1) + '">' + (x.ys > r ? '▲' : '▼') + '</i>' : '') + '</span></div>';   // rt-one-v1: FM 평점 only, ▲▼ when 1+ apart
+    var p = x.p, r = p.rating, cls = r == null ? 'na' : r >= 7.5 ? 'hi' : r >= 7 ? 'mid' : r >= 6.5 ? 'lo' : 'bad';
+    return '<div class="mnl-r"><span class="p">' + esc(x.ps || (p.no != null ? p.no : '')) + '</span><b>' + esc(p.name) + (p.red ? ' 🟥' : p.yellow ? ' 🟨' : '') + '</b><span class="cd ' + (p.cond == null ? '' : p.cond <= 65 ? 'bad' : p.cond <= 72 ? 'low' : p.cond <= 80 ? 'mid' : '') + '">' + (p.cond != null ? p.cond + '%' : '') + '</span><span class="rt ' + cls + '" style="background:' + ({hi:'#206641',mid:'#496616',lo:'#89551e',bad:'#a33432',na:'#4b5565'})[cls] + '">' + (r != null ? num(r, 1) : '–') + '</span><span class="ys rtg">' + (x.ys != null && r != null && Math.abs(x.ys - r) >= 1 && !ysMode() ? '<i title="기록으로 본 야고비 점수 ' + num(x.ys, 1) + '">' + (x.ys > r ? '▲' : '▼') + '</i>' : '') + '</span></div>';   // rt-one-v1: FM 평점 only, ▲▼ when 1+ apart
   }
 
   function mnChips(d, m) {

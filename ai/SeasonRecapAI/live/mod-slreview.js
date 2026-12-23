@@ -41,7 +41,7 @@
     return s.rv.some(r=>r&&(day(r.at)>day(d.gameDate)||Object.values(r.b2?.obs||{}).some(o=>o&&o[0]>day(d.gameDate))));
   }
   function b2Target(p){
-    return /유망주/.test(p)?[180,450,6.6]:/되팔기/.test(p)?[270,600,6.7]:/임대/.test(p)?[270,540,6.7]:/가성비/.test(p)?[360,720,6.8]:[450,900,6.8];
+    return /유망주/.test(p)?[180,450,6.6]:/되팔기|키워서 팔기/.test(p)?[270,600,6.7]:/임대/.test(p)?[270,540,6.7]:/가성비/.test(p)?[360,720,6.8]:[450,900,6.8];
   }
   function b2Note(p){
     const t=b2Target(p);

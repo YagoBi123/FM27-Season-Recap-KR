@@ -574,8 +574,8 @@
     var cups = 0, up = 0;
     club.forEach(function (x) {
       cups += String(x.trophies).split(/,\s*/).filter(Boolean).length;
-      if (/승격/.test(x.outcome)) up++;
     });
+    up = window.YG.promoCount ? window.YG.promoCount(club.map(function (x) { return {season:x.season, club:x.club, division:x.division, outcome:x.outcome || x.result, position:x.pos ? x.pos + '위' : ''}; })) : 0;
     var n = sum('n'), items = [['시즌',club.length],['트로피',cups],['승격',up]];
     return '<section class="cyr-card cyr-club">' + yh('구단 통산 기록',rg('v:trophy@stat2','통산 · 비교  ›'))
       + '<strong>' + yt(r.club || '구단 미확인') + '<small>연감 수록분</small></strong>'
@@ -593,12 +593,13 @@
       }).join('') + '</tbody></table></div></section>';
   }
   var activeYear;
-  function yearbook(d) {
+  function yearbook(d, stage) {
     var rows = yearRows(d);
     if (!rows.length) return '<div class="cyr-note">시즌 정보가 들어오면 커리어 연감이 열려요.</div>';
     var id = String(d.career || d.club || ''), sel = activeYear && activeYear.id === id ? rows.findIndex(function (s) { return s.id === activeYear.season; }) : -1;
     if (sel < 0) sel = Math.max(0,rows.length - (rows[rows.length-1].open ? 2 : 1));
-    activeYear = {id:id,season:rows[sel].id,rows:rows};
+    activeYear = {id:id,season:rows[sel].id,rows:rows,stage:stage};
+    if (stage) stage(rows[sel].division);
     if (rows.length > 4) requestAnimationFrame(function () {
       var view = document.getElementById('view-trophy'), wrap = view && view.querySelector('.cyr-wrap');
       if (view && view._yagobiSame) return;   // Fable M-1: an unchanged page keeps the user's scroll
@@ -618,6 +619,7 @@
     var i = Number(b.dataset.yrpick), rows = activeYear.rows;
     if (!rows[i]) return;
     activeYear.season = rows[i].id;
+    if (activeYear.stage) activeYear.stage(rows[i].division);
     wrap.querySelector('.cyr-title span').textContent = rows[i].club;
     wrap.querySelector('.cyr-grid').innerHTML = yearGrid(rows,i);
     var current = wrap.querySelector('.cyr-chart [aria-pressed=true]') || wrap.querySelector('[data-yropen]');

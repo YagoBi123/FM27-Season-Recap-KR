@@ -58,8 +58,10 @@ const srv = http.createServer((req, res) => {
     await page.goto(origin + '/'); await page.waitForFunction(() => window.YG && YG.state.data);
     ok(await page.evaluate(() => !YG.mods.numline), 'lazy until the room opens');
     await page.evaluate(() => YG.navGo('club@shirts'));
-    await page.waitForSelector('#view-club [data-chnum="49"]');
-    await page.locator('#view-club [data-chnum="49"]').click({ timeout: 5000 });
+    await page.waitForSelector('#view-club .shw-t[data-chnum="49"]');
+    await page.locator('#view-club .shw-t[data-chnum="49"]').click({ timeout: 5000 });
+    ok(await page.evaluate(() => YG.state.view === 'club' && !!document.querySelector('.shw-t.on[data-chnum="49"]')), 'a shirt picks the number and stays (shirt-wall-v1)');
+    await page.locator('#view-club [data-chjump]').click({ timeout: 5000 });
     await page.waitForSelector('#view-records.on .nl-row[data-nl="49"][open] .nl-data');
     await page.waitForFunction(() => document.getElementById('numline-css').sheet);
     const row = page.locator('.nl-row[data-nl="49"]');

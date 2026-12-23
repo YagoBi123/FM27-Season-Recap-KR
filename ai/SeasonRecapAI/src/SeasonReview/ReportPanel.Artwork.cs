@@ -4,6 +4,7 @@ using System.IO;
 using System.Reflection;
 using System.Threading.Tasks;
 using System.Runtime.InteropServices;
+using Il2CppInterop.Runtime;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -163,6 +164,28 @@ namespace SeasonReview
             return picture;
         }
 
+        // Dormant deck pages may still own undecoded faces. Wake the visibility
+        // scan on layout, scrolling and page activation, not on each idle tick.
+        private bool _a3ArtDirty, _a3ArtFallback;
+
+        private void A3WatchArt(ScrollView view, RxBindings owner)
+        {
+            _a3ArtDirty = true;
+            if (_a3ArtFallback) return;
+            if (!Try(() =>
+            {
+                var target = view.contentContainer;
+                var layout = DelegateSupport.ConvertDelegate<EventCallback<GeometryChangedEvent>>(
+                    new Action<GeometryChangedEvent>(_ => { if (!owner.Retired) _a3ArtDirty = true; }));
+                target.RegisterCallback(layout, TrickleDown.NoTrickleDown);
+                owner.Detach.Add(() => target.UnregisterCallback(layout, TrickleDown.NoTrickleDown));
+                var scroll = DelegateSupport.ConvertDelegate<EventCallback<ChangeEvent<float>>>(
+                    new Action<ChangeEvent<float>>(_ => { if (!owner.Retired) _a3ArtDirty = true; }));
+                view.RegisterCallback(scroll, TrickleDown.TrickleDown);
+                owner.Detach.Add(() => view.UnregisterCallback(scroll, TrickleDown.TrickleDown));
+            })) _a3ArtFallback = true; // stripped event type: retain the original visible-only loader
+        }
+
         private void TickArtwork()
         {
             if (_decode is { } decoded)
@@ -189,6 +212,7 @@ namespace SeasonReview
                 return; // at most one upload per frame
             }
 
+            if (_rxRoot != null && !_a3ArtDirty && !_a3ArtFallback) return;
             if (!_open || _pendingArtwork.Count == 0 || _controller.GameBusy() || !PageReady()) return;
             var viewport = _tabViews[_pageIndex].contentViewport.worldBound;
             foreach (var (image, targets) in _pendingArtwork)
@@ -203,7 +227,7 @@ namespace SeasonReview
                         using (DiskWrites.Forbid(PanelRead.Reason))
                         {
                             if (image.Bytes == null) throw new InvalidDataException("The artwork is unavailable.");
-                            Plugin.LoadArtworkDecoder();
+                            // Render loads the decoder on the UI thread before the page is created.
                             return (ArtworkPixels.Decode(image, maximumSize), null);
                         }
                     }
@@ -211,6 +235,7 @@ namespace SeasonReview
                 }));
                 return;
             }
+            _a3ArtDirty = false;
         }
 
         private static void SetPicture(VisualElement element, Texture2D texture)

@@ -30,8 +30,7 @@ namespace Yagobi
         }
 
         private static bool OvOpen(Form f) => f != null && !f.IsDisposed && !f.Disposing;
-        private bool OverlaysOpen() => OvOpen(_overlay) || OvOpen(_note) || OvOpen(_pp) || OvOpen(_caption)
-            || OvOpen(_ck) || OvOpen(_goal) || OvOpen(_fj);
+        private bool OverlaysOpen() => OvOpen(_overlay) || OvOpen(_ck) || OvOpen(_stage);
 
         // mem-share-v1b (Fable c65 S-1): an overlay opened while Low is set goes back to Normal before its first paint,
         // not up to 5 s later on the tick (order 'minimized first, overlays later' as at 00:19 → 00:21).

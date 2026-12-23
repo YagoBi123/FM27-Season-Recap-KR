@@ -40,13 +40,13 @@ namespace SeasonReview
             _scorerHs = _scorerAs = -1;
             _scorerPendingGoal = false;
             _infoHomeRaw = _infoAwayRaw = _ppHomeRaw = _ppAwayRaw = null;
-            _infoHasStats = _infoHasTable = _infoCloseAsk = false;
+            _infoHasStats = _infoHasTable = false;
 
             // These existing retries otherwise use just two names. Reset once at this
             // boundary, even if a piece is switched off. Do not touch board/placement state.
-            _ppBroken = _infoBroken = _pkBroken = _luBroken = _coinBroken = false;
-            _ppErrCount = _infoErrCount = _pkErrCount = _luErrCount = _coinErrCount = 0;
-            _ppRetryAt = _infoRetryAt = _pkRetryAt = _luRetryAt = _coinRetryAt = default;
+            _ppBroken = _infoBroken = _pkBroken = false;
+            _ppErrCount = _infoErrCount = _pkErrCount = 0;
+            _ppRetryAt = _infoRetryAt = _pkRetryAt = default;
             ResetGoalRecovery();
         }
 

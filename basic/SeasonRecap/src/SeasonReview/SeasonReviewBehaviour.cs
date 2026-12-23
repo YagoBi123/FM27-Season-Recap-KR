@@ -33,18 +33,15 @@ namespace SeasonReview
                 _panel = ReportPanel.Create(_controller);
             }
             _panel?.Tick();
-            PassMap.Enabled = ReportPanel.InFmFtWanted && _panel?.WantsPassMap == true;
         }
     }
 
-    // InFmFtWanted is shared with recap. A recap-only configuration must never request this map.
-    internal sealed partial class ReportPanel { internal bool WantsPassMap => _ftOn && !_ftBroken; }
 
     /// <summary>
     /// Runs on Unity's main thread. Watches for the end of the club's season, handles the
     /// hotkey, and turns game data into reports. Only reads from the game.
     /// </summary>
-    internal sealed class SeasonController
+    internal sealed partial class SeasonController
     {
         private const double PeekSeconds = 3;            // how often to look at the in-game date
         private const double PreparedPeekSeconds = 0.1;
@@ -52,7 +49,7 @@ namespace SeasonReview
         private const double FallbackCheckSeconds = 15; // retry a missing or stale date around June 1
         private const double RetrySeconds = 30;
 
-        private enum Job { None, VizFm, VizHt, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, LiveStats, LiveTactic, LivePreview, LivePast, LiveMatch, LiveProbe, LiveTick, LiveFlags, ScoutDeep, LastFixture, ScoutWorld, PiProbe, PassMapRead, LabProbe, LabChunk, StatTypes }
+        private enum Job { None, VizFm, VizHt, HotkeyHeader, HotkeyReport, SeasonHeader, SeasonCheck, SeasonReport, PreparePopup, PopupHeader, AchievementCheck, LiveHeader, LiveRefresh, DayRefresh, LiveStats, LiveTactic, LivePreview, LivePast, LiveMatch, LiveProbe, LiveTick, LiveFlags, ScoutDeep, WhistleResult, LastFixture, ScoutWorld, PiProbe, LabProbe, LabChunk, StatTypes }
 
         private readonly GameReader _reader = new GameReader();
         private ReportedSeasons _reported;
@@ -170,6 +167,7 @@ namespace SeasonReview
 
         private void UpdateCore()
         {
+            GameReader.BeginFrame();
             try
             {
                 // FM patch safety: each feature runs on its own; one the new FM broke is switched off, the rest go on.
@@ -187,28 +185,18 @@ namespace SeasonReview
                     preparing.Tick();
                     if (Plugin.RecapOnly && !preparing.InFlight) MonthBook.Flush(); // outside the panel's read-only scope
                 }
+                FinishDayRefresh();
                 FinishBackgroundReport();
                 if (_job is Job.LabProbe or Job.LabChunk) CheckLabRead();
                 if (_job == Job.PiProbe && (LiveMatch.LiveNow || _bindings == null || BusyInGame(_bindings) || !PiProbe.Enabled))
                     DeferActiveRead();
-                if (_job == Job.PassMapRead && (!PassMap.Current || GameBusy() || _bindings == null ||
-                    BusyInGame(_bindings) || PassMapGame(_bindings) != _passMapGame))
-                    AbortPassMap("interrupted or game changed", retry: true);
                 // The live-match read is the one read allowed during a match (small, every 20 s, Yagobi only).
-                if (_reader.Busy && _job != Job.PassMapRead && GameBusy() && _job != Job.LiveMatch && _job != Job.LiveProbe && _job != Job.LiveTick && _job != Job.LiveFlags && _job != Job.VizHt) DeferActiveRead();
+                if (_reader.Busy && GameBusy() && _job != Job.LiveMatch && _job != Job.LiveProbe && _job != Job.LiveTick && _job != Job.LiveFlags && _job != Job.VizHt && !WhistleReadAllowed()) DeferActiveRead();
                 // viz-ht-v1: the half-time read runs only while the break lasts; play resumed → drop it (no big read in play)
                 if (_job == Job.VizHt && (!VizFm.IsBreak(LiveMatch.PeriodNow) || (DateTime.UtcNow - _vizHtStart).TotalSeconds > 10 || GameReader.Peek(_bindings ?? GameReader.TryGetBindings(), "GameProcessing") == "True")) {   /* rep-viz-v1 (Fable): the result screen's period stays FullTime after 계속 → stop when FM starts processing */   /* period freezes while the reader is busy (Fable) → hard 10 s cap */ _job = Job.None; _bindings = null; _reader.Cancel(); }
                 GameReader.Boost = _panelUserWaiting && _job == Job.None && _panelRead != null && _panelRead.ReadingGame
                     && Plugin.PanelFastRead?.Value != false && !LiveMatch.LiveNow && !GameBusy();
-                if (_job == Job.PassMapRead)
-                {
-                    // Use GameReader's existing 6 ms work slices only inside this reader tick.
-                    PassMap.StartSlice();
-                    bool previous = GameReader.Boost;
-                    try { GameReader.Boost = true; _reader.Tick(); }
-                    finally { GameReader.Boost = previous; PassMap.EndSlice(); }
-                }
-                else if (_efCost == null) _reader.Tick();
+                if (_efCost == null) _reader.Tick();
                 else
                 {
                     // Sum the actual work on the game's frames. Do not count time waiting between frames.
@@ -217,6 +205,7 @@ namespace SeasonReview
                     try { _reader.Tick(); } finally { cost.Stop(); }
                 }
                 if (_job != Job.None && _job != Job.LiveFlags) ReadOtherAt = Environment.TickCount;   // flag-busy-v1: another read holds the reader, so the fast flags wait
+                if (CheckNewDay()) return;
                 // v5.20 AI 영입 추천: the deep search read has its own time limit; over it, it is dropped (the page says so).
                 // world-v1 🌍: a chunk of the league walk over its time limit is dropped and counted as slow (the walk shrinks or stops).
                 if (_job == Job.ScoutWorld && ScoutWorld.ChunkOverdue)
@@ -245,7 +234,9 @@ namespace SeasonReview
                     _turns.WhileBusy(_panelRead != null && _panelRead.InFlight, _hotkey.PressedThisFrame);
                     return;
                 }
-                if (_preparingReport != null || _savingReport != null || _panelRead?.InFlight == true)
+                // speed1-ft: first free reader turn, ahead of probes, retries and the background hold.
+                if (_job == Job.None && TryWhistle()) return;
+                if (_dayWork != null || _dayForRetry != null || _preparingReport != null || _savingReport != null || _panelRead?.InFlight == true)
                 {
                     if (_hotkey.PressedThisFrame()) _turns.DeferReport();
                     return;
@@ -267,9 +258,8 @@ namespace SeasonReview
                 // (LivePast), and the panel, served last, waited until that and every live refresh had finished.
                 if (_turns.PanelWaiting && !GameBusy() && _turns.PanelTurn(false)) { StartPanelRead(); return; }
                 // passmap3: first idle slot after user requests, before match probes, LastFixture and live refreshes.
-                if (PassMap.Enabled && LiveMatch.PassMapKey != null && TryPassMap()) return;
                 // v5.13.1: is a match on? Asked (not peeked) every 6 seconds while a dashboard is open and no match is known.
-                bool ftFeed = (LiveServer.Running && LiveHub.ClientActive && Plugin.LiveMatchTable?.Value != false) || ReportPanel.InFmFtWanted;
+                bool ftFeed = (LiveServer.Running && LiveHub.ClientActive && Plugin.LiveMatchTable?.Value != false) || ReportPanel.InFmRecapWanted;
                 if (!MatchByRead && KickWatch.Take()) _nextMatchProbe = DateTime.MinValue;   // kick-now-v1 (late20: probe saw the match 14 s after kick-off)
                 if (ftFeed && DateTime.UtcNow >= _nextMatchProbe && !MatchByRead)
                 {
@@ -326,7 +316,6 @@ namespace SeasonReview
             }
             catch (Exception e)
             {
-                if (_job == Job.PassMapRead) { AbortPassMap(e.GetType().Name); return; }
                 if (_job is Job.LabProbe or Job.LabChunk) CancelLab(true);
                 // Never let an exception escape into the game's update loop.
                 Plugin.L.LogWarning($"Season Review update failed: {e.Message}");
@@ -496,6 +485,7 @@ namespace SeasonReview
             }
             if (_job == Job.ScoutDeep) ScoutDeep.Fail("busy");
             if (_job == Job.ScoutWorld) ScoutWorld.Paused(LiveMatch.LiveNow ? "match" : "busy");
+            if (_job == Job.DayRefresh) DayMiss("read interrupted");
             if (_job is Job.LiveHeader or Job.LiveRefresh) _liveCancels++;
             if (_job == Job.LivePast) PastRecords.Cancelled();
             if (_job == Job.StatTypes) StatTypeProbe.Cancelled();   // stat-types-v1
@@ -1196,17 +1186,21 @@ namespace SeasonReview
         private DateTime _nextMatchRead;
 
         /// <summary>Starts the small live-match read when a match is on (never between matches).</summary>
-        private DateTime _matchReadStart;
+        private long _matchReadStart;
+        private bool _currentOnly, _needFixtures, _eventTick;
+        private DateTime _lastFixtureCheck;
         private int _matchReads;
         private bool TryLiveMatch()
         {
             try
             {
+                _matchReadStart = System.Diagnostics.Stopwatch.GetTimestamp();
                 var bindings = GameReader.TryGetBindings();
                 if (bindings == null || !InMatch(bindings)) return false;
+                _currentOnly = !_needFixtures && LiveMatch.CurrentViewReady && (DateTime.UtcNow - _lastFixtureCheck).TotalSeconds < 60;
                 bool lpAsk = LiveMatch.WantLiveP();   // Fable U1: stamped only when the read starts
-                if (!_reader.Start(bindings, _owner, SeasonSpec.BuildLiveMatch(LiveHub.ClientActive, lpAsk, LiveMatch.WantCupScores && ReportPanel.InFmFtWanted, ReportPanel.InFmBoardWanted), OnLiveMatch)) { if (lpAsk) LiveMatch.LivePNotSent(); return false; }
-                _matchReadStart = DateTime.UtcNow;
+                if (!_reader.Start(bindings, _owner, SeasonSpec.BuildLiveMatch(LiveHub.ClientActive, lpAsk, LiveMatch.WantCupScores && ReportPanel.InFmRecapWanted, _currentOnly), OnLiveMatch)) { if (lpAsk) LiveMatch.LivePNotSent(); return false; }
+                if (!_currentOnly) { _needFixtures = false; _lastFixtureCheck = DateTime.UtcNow; }
                 _bindings = bindings;
                 _job = Job.LiveMatch;
                 return true;
@@ -1218,82 +1212,10 @@ namespace SeasonReview
             }
         }
 
-        private static void LogPassMap(string s) => Plugin.L.LogInfo(s);
-
-        private IntPtr _passMapGame;
-        private int _passMapDayFrames;
-        private static IntPtr PassMapGame(SI.Bindable.Bindings b)
+        private static IntPtr CurrentGamePointer(SI.Bindable.Bindings b)
         {
             try { return GameReader.FindTop(b, "game")?.Value?.Get()?.Pointer ?? IntPtr.Zero; }
             catch (Exception) { return IntPtr.Zero; }
-        }
-
-        private bool TryPassMap()
-        {
-            try
-            {
-                var now = DateTime.UtcNow;
-                if (_reader.Busy || !PassMap.Due(now, LogPassMap)) return false;
-                var b = GameReader.TryGetBindings();
-                if (b == null) { PassMap.Wait("no bindings", LogPassMap); return false; }
-                if (GameReader.Peek(b, "GameProcessing") == "True") { PassMap.Wait("FM processing", LogPassMap); return false; }
-                // GameBusy includes the cached match flag, not reader occupancy. Refresh a lingering FT
-                // flag with the normal small probe instead of waiting for another full live-table read.
-                if (GameBusy() || InMatch(b))
-                {
-                    PassMap.Wait("FM on match screens", LogPassMap);
-                    return MatchByRead && now >= _nextMatchProbe && (now - _matchByReadAt).TotalSeconds >= 6 &&
-                        GameReader.Peek(b, "IsDuringMatch") != "True" && GameReader.Peek(b, "IsViewingMatch") != "True" && TryMatchProbe();
-                }
-                // A Peek alone cannot restore a lost date node. KeepDay rebinds the loaded game
-                // and can return null on its first frame. Do not read from a menu or a different save.
-                var game = PassMapGame(b);
-                if (game == IntPtr.Zero || (PassMap.Confirming && _passMapGame != game))
-                { PassMap.Wait("no game or game changed", LogPassMap); return false; }
-                if (!PassMap.Ready && !GameText.TryParseGameDate(GameReader.KeepDay(b, _owner), out _) &&
-                    !GameText.TryParseGameDate(GameReader.Peek(b, "CurrentGameDate"), out _) &&
-                    SeasonDataBuilder.Text(GameReader.Peek(b, SeasonSpec.Team + ".Name")) == null)
-                {
-                    // A lost day key can need two ticks (bind, then answer). On a loaded game
-                    // the small query itself binds our club and fixture, even if both peeks stay blank.
-                    if (_passMapDayFrames < 2)
-                    {
-                        ++_passMapDayFrames;
-                        PassMap.Wait("no game date (rebinding)", LogPassMap, 0);
-                        return true;
-                    }
-                }
-                else _passMapDayFrames = 0;
-                _passMapGame = game;
-                _job = Job.PassMapRead; _bindings = b;
-                if (_reader.Start(b, _owner, PassMap.Begin(now), OnPassMap)) return true;
-                AbortPassMap("reader unavailable", retry: true);
-            }
-            catch (Exception e) { AbortPassMap(e.GetType().Name); }
-            return false;
-        }
-
-        private void AbortPassMap(string reason, bool retry = false)
-        {
-            if (_job == Job.PassMapRead) {
-                _job = Job.None; _bindings = null;
-                try { _reader.Cancel(); } catch (Exception) { }
-            }
-            if (retry) PassMap.Wait(reason, LogPassMap);
-            else PassMap.Fail(reason, LogPassMap);
-        }
-
-        private void OnPassMap(GameRecord raw)
-        {
-            _job = Job.None; _bindings = null;
-            try
-            {
-                var b = GameReader.TryGetBindings();
-                if (b == null || BusyInGame(b) || PassMapGame(b) != _passMapGame)
-                { PassMap.Wait("game busy or changed", LogPassMap); return; }
-                PassMap.Take(raw, LogPassMap);
-            }
-            catch (Exception e) { PassMap.Fail(e.GetType().Name, LogPassMap); }
         }
 
         private DateTime _nextLastRead;
@@ -1379,9 +1301,10 @@ namespace SeasonReview
                 var v = raw.Items(SeasonSpec.MatchFlags).FirstOrDefault();
                 if (v == null) return;
                 // goal-now-v2 (jacob 12-12 22:50 KST '골 들어가자마자'): the flags read now carries the score; when it moves, the tick runs on the next frame
-                try { string sc = v.Get("MatchHomeScore") + "-" + v.Get("MatchAwayScore"); if (sc != "-" && sc != _flagScore) { if (_flagScore != null) _nextMatchTick = DateTime.UtcNow; _flagScore = sc; } } catch (Exception) { }
+                try { string sc = v.Get("MatchHomeScore") + "-" + v.Get("MatchAwayScore"); if (sc != "-" && sc != _flagScore) { if (_flagScore != null) { _eventTick = true; _nextMatchTick = DateTime.UtcNow; } _flagScore = sc; } } catch (Exception) { }
                 LiveHub.PublishFlags(v.Get("MatchTime"), v.Get("IsInOverview"), v.Get("MatchHighlightVisibility"), v.Get("MatchIsInReplay"),
                     v.Get("IsPlaying"), v.Get("MatchIsCommentaryOnly"), v.Get("MatchEventBannerVisibility"), v.Get("MatchCurrentTimeSlice"), v.Get("MatchMaximumTimeSlice"));
+                if (LiveMatch.ObserveView(v)) _nextMatchTick = DateTime.UtcNow;
                 if (++_flagReads == 1 || _flagReads % 1500 == 0) Plugin.L.LogInfo("Yagobi match flags #" + _flagReads + ": " + LiveHub.Flags);
             }
             catch (Exception e) { Plugin.L.LogWarning("Yagobi match flags failed: " + e.Message); }
@@ -1435,7 +1358,8 @@ namespace SeasonReview
                 if (bindings == null) return false;
                 if (TryTacticTimeline(bindings)) return true; // EF-3 replaces this tick, never a parallel reader
                 bool tpAsk = LiveMatch.WantTickPlayers();
-                if (!_reader.Start(bindings, _owner, SeasonSpec.BuildMatchTick(tpAsk, LiveMatch.TickCondNow), OnMatchTick)) { if (tpAsk) LiveMatch.TickPNotSent(); return false; }
+                if (!_reader.Start(bindings, _owner, SeasonSpec.BuildMatchTick(tpAsk, LiveMatch.TickCondNow, _eventTick), OnMatchTick)) { if (tpAsk) LiveMatch.TickPNotSent(); return false; }
+                _eventTick = false;
                 _tickStart = DateTime.UtcNow;
                 _bindings = bindings;
                 _job = Job.LiveTick;
@@ -1456,7 +1380,7 @@ namespace SeasonReview
                 if (++_ticks % 300 == 1)
                 {
                     var v = raw.Items(SeasonSpec.MatchView).FirstOrDefault();
-                    Plugin.L.LogInfo($"Yagobi match tick #{_ticks}: average {_tickMs / Math.Max(1, _ticks == 1 ? 1 : 30):0} ms, {(json == null ? "no update" : "ok")}; clock={v?.Get("MatchTime")} score={v?.Get("MatchHomeScore")}-{v?.Get("MatchAwayScore")} overview={v?.Get("IsInOverview")} highlight={v?.Get("MatchHighlightVisibility")} replay={v?.Get("MatchIsInReplay")} stats={v?.Values.Count(x => x.Key.StartsWith("Stats.", StringComparison.Ordinal))}");
+                    Plugin.L.LogInfo($"Yagobi match tick #{_ticks}: average {_tickMs / Math.Max(1, _ticks == 1 ? 1 : 300):0} ms, {(json == null ? "no update" : "ok")}; clock={v?.Get("MatchTime")} score={v?.Get("MatchHomeScore")}-{v?.Get("MatchAwayScore")} overview={v?.Get("IsInOverview")} highlight={v?.Get("MatchHighlightVisibility")} replay={v?.Get("MatchIsInReplay")} stats={v?.Values.Count(x => x.Key.StartsWith("Stats.", StringComparison.Ordinal))}");
                     _tickMs = 0;
                 }
             }
@@ -1469,12 +1393,30 @@ namespace SeasonReview
             _bindings = null;
             try
             {
+                long ready = System.Diagnostics.Stopwatch.GetTimestamp();
+                if (_currentOnly && !LiveMatch.CompleteCurrentView(raw))
+                {
+                    _needFixtures = true;
+                    _nextMatchRead = DateTime.MinValue;
+                    Plugin.L.LogInfo($"[match-step] incomplete current view, keeping snapshot and requesting fixtures. {_reader.MatchProfile(_matchReadStart, ready, 0, 0)}");
+                    return;
+                }
                 NoteMatchState(raw, "live");
                 LiveMatch.TimelineFlag ??= System.IO.Path.Combine(BepInEx.Paths.BepInExRootPath, "SeasonReview", "ef-tl.flag");
                 string json = LiveMatch.Build(raw);
-                try { if (++_matchReads <= 3 || _matchReads % 60 == 0) Plugin.L.LogInfo($"Yagobi match read #{_matchReads}: {(DateTime.UtcNow - _matchReadStart).TotalMilliseconds:0} ms, {(json == null ? "nothing live" : json.Length + " bytes")}; {LiveMatch.Note2}; {LiveMatch.Note}"); } catch (Exception) { }
-                try { if (LiveMatch.Note != null && LiveMatch.Note != LiveMatch.NoteLogged) Plugin.L.LogInfo("Yagobi match read: " + (LiveMatch.NoteLogged = LiveMatch.Note)); } catch (Exception) { }
+                long built = System.Diagnostics.Stopwatch.GetTimestamp();
                 if (json != null) LiveHub.PublishMatch(json);
+                long sent = System.Diagnostics.Stopwatch.GetTimestamp();
+                try
+                {
+                    double elapsed = (sent - _matchReadStart) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+                    if (++_matchReads <= 3 || _matchReads % 60 == 0)
+                        Plugin.L.LogInfo($"Yagobi match read #{_matchReads}: {elapsed:0} ms, {(json == null ? "nothing live" : json.Length + " chars")}; {LiveMatch.Note2}; {LiveMatch.Note}");
+                    if (_matchReads <= 5 || _matchReads % 10 == 0 || elapsed > 1000)
+                        Plugin.L.LogInfo($"[match-step] #{_matchReads} currentOnly={_currentOnly} {_reader.MatchProfile(_matchReadStart, ready, built, sent)}");
+                }
+                catch (Exception) { }
+                try { if (LiveMatch.Note != null && LiveMatch.Note != LiveMatch.NoteLogged) Plugin.L.LogInfo("Yagobi match read: " + (LiveMatch.NoteLogged = LiveMatch.Note)); } catch (Exception) { }
                 if (_matchReads == 8 && MatchByRead) Probe.MatchTree(); // developer flag file only
             }
             catch (Exception e)
@@ -1505,7 +1447,7 @@ namespace SeasonReview
                 _busySince = DateTime.UtcNow;   // fm-day-v2: not held now
                 // fm-day-v3: FM keeps CurrentGameDate fresh only while it is bound; the lasting subscription first, the old peek as a fallback
                 DateTime? day = GameText.TryParseGameDate(GameReader.KeepDay(bindings, _owner) ?? GameReader.Peek(bindings, "CurrentGameDate"), out var parsed) ? parsed : null;
-                if (!LiveHub.WantsRefresh(day))
+                if (!LiveHub.WantsRefresh(day) && !EnrichmentDue)
                 {
                     // my-tac-v1: the tactic in use (전술 › 내 전술), read only, once per game day or when the window asks.
                     if (MyTactic.Wants(day, LiveHub.ClientActive))
@@ -1565,6 +1507,9 @@ namespace SeasonReview
                     _job = Job.LiveStats;
                     return true;
                 }
+                if (!EnrichmentDue && _dayMisses < 2 && !LiveHub.RefreshPending && day is DateTime nowDay &&
+                    LiveHub.GameDate is DateTime shown && nowDay.Date >= shown.Date)
+                    return TryDayRefresh(bindings, false);
                 if (!_reader.Start(bindings, _owner, SeasonSpec.BuildHeader(), OnLiveHeader)) return false;
                 LiveHub.RefreshStarted();
                 _bindings = bindings;
@@ -1655,7 +1600,7 @@ namespace SeasonReview
 
         private bool SameLabGame(SI.Bindable.Bindings b)
         {
-            var game = b == null ? IntPtr.Zero : PassMapGame(b);
+            var game = b == null ? IntPtr.Zero : CurrentGamePointer(b);
             if (game == _labGame) return game != IntPtr.Zero;
             LiveServer.CurrentLeague = null;
             _labGame = game;
@@ -2136,6 +2081,11 @@ namespace SeasonReview
                 NoteMonthRead(data);
                 var document = ReportBuilder.Build(data, strings, Money, Plugin.Version);
                 if (pending.Job != Job.PreparePopup) LiveHub.Publish(data, document, pending.Job.ToString(), Money);
+                if (ReferenceEquals(LiveHub.LastSeasonData, data))
+                {
+                    _dayEnrich = false;
+                    _dayMisses = 0;
+                }
                 // v5.20: the seasons before Yagobi belong to this career and club (their file is loaded once).
                 if (pending.Job != Job.PreparePopup) PastRecords.Note(Plugin.ReportFolder(), data, message => Plugin.L.LogWarning(message));
                 if (pending.Job is Job.AchievementCheck or Job.HotkeyReport or Job.SeasonReport or Job.LiveRefresh)

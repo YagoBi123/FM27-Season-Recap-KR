@@ -1,13 +1,8 @@
 {
   "main": "/",
   "overlay.chat": "/?overlay=1",
-  "overlay.cap": "/?overlay=1&cap=1",
-  "overlay.goal": "/?overlay=1&cap=1&goal=1",
-  "overlay.info": "/?overlay=1&note=1&blu=1",
-  "overlay.scorer": "/?overlay=1&note=1&fj=1",
-  "overlay.pp": "/?overlay=1&pp=1",
   "overlay.ck": "/?overlay=1&ck=1",
-  "overlay.rep": "/?overlay=1&rep=1",
+  "overlay.stage": "/?overlay=1&st=1",
   "mini": "/?mini=1",
   "recapOnly": null
 }

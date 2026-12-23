@@ -107,11 +107,6 @@ namespace SeasonReview
             if (forceLog || gChanged || tChanged)
                 Plugin.L.LogInfo(_partsOn ? $"In-FM parts (lab): on (goal={GoalPartId(wantGoal)}, top={TopPartId(wantTop)})." : "In-FM parts (lab): off.");
             if (gChanged && _igObject != null) HideInFmGoal("part change");
-            if (tChanged)
-            {
-                if (_infoObject != null) HideInFmInfo("part change");
-                if (_barObject != null) HideInFmBar("part change");
-            }
         }
 
         private static string StripPartPrefix(string raw, string prefix)

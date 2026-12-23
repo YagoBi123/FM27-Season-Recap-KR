@@ -20,6 +20,7 @@
     let mine=null, complete=!!n;
     if(Y.state.noClub||!text(d?.club)||d?.unemployed||d?.jobless||!text(d?.career))add('현재 소속 구단과 커리어를 확인할 수 없어요.');
     if(!text(d?.division)||!text(d?.season)||!date(today(d)))add('리그·시즌·기준일을 확인해 주세요.');
+    if(d?._tableOld)add('저장된 순위표예요. 현재 리그 순위표가 필요해요.');
     if(!n)add('아직 순위표가 없어요.');
     else if(!int(s.size,128)||n<4||s.size!==n)add('리그 전체 구단 수와 순위표를 맞춰 볼 수 없어요.');
     for(const r of rows){
@@ -68,14 +69,18 @@
     .sllab input[type=checkbox]{width:17px;height:17px;accent-color:var(--sl-t)}
     .sllab .slrow+.slrow{margin-top:7px}.sllab [role=status]:empty{display:none}
     @container(max-width:540px){.sllab .slchecks{grid-template-columns:1fr}.sllab .slodds{grid-template-columns:repeat(2,1fr)}.sllab .slcell{padding:8px}}
+    .sllab .slchk>summary{cursor:pointer;list-style:none;gap:10px;align-items:baseline}.sllab .slchk>summary::-webkit-details-marker{display:none}
+    .sllab .slchk>summary small{color:var(--muted);font-weight:400;margin-right:auto}.sllab .slchk>summary::after{content:"▾";color:var(--muted)}.sllab .slchk[open]>summary::after{content:"▴"}
+    .sllab .slchk[open]>summary{margin-bottom:10px}
     body.hts-on .sllab{display:none!important}`;
   const cell=(title,value)=>'<div class="slcell"><small>'+esc(title)+'</small><b>'+esc(value)+'</b></div>';
   function check(d,a){
     const t=a.t;
-    return '<div class="slhead"><strong>리그 기록 점검</strong><span class="slflag'+(a.ok?'':' slhold')+'">'+
-      (a.ok?'✓ 합계 일치':'! 확인 필요')+'</span></div><p>'+[d.division||'리그 미확인',d.season,today(d),a.n+'팀'].filter(Boolean).map(esc).join(' · ')+'</p>'+
+    // sl-chk-fold-v1 (디자인팀 12-22, 2차 28번): the sum check is one line; the three cells and the note open on a click
+    return '<details class="slchk"><summary class="slhead"><strong>리그 기록 점검</strong><small>'+[d.division||'리그 미확인',d.season,today(d),a.n+'팀'].filter(Boolean).map(esc).join(' · ')+'</small><span class="slflag'+(a.ok?'':' slhold')+'">'+
+      (a.ok?'✓ 합계 일치':'! 확인 필요')+'</span></summary>'+
       (t?'<div class="slchecks">'+cell('득점 / 실점',num(t.gf)+' / '+num(t.ga))+cell('승리 / 패배',num(t.won)+' / '+num(t.lost))+cell('경기 / 무승부',t.played%2||t.drawn%2?'확인 필요':num(t.played/2)+' / '+num(t.drawn/2))+'</div>':'')+
-      (a.ok?'<p>팀별 경기 수와 승·무·패가 맞아요. 승점 이월이나 징계는 따로 판단하지 않아요.</p>':'<p class="slnote">'+a.bad.map(esc).join(' ')+' 아래 원래 기록은 그대로 볼 수 있어요.</p>');
+      (a.ok?'<p>팀별 경기 수와 승·무·패가 맞아요. 승점 이월이나 징계는 따로 판단하지 않아요.</p>':'<p class="slnote">'+a.bad.map(esc).join(' ')+' 아래 원래 기록은 그대로 볼 수 있어요.</p>')+'</details>';
   }
   function panel(d,strengths,matchOdds){
     if(d!==Y.state.data||Y.state.view!=='lab'||Y.state.labTab!=='race'||active(d))return '';

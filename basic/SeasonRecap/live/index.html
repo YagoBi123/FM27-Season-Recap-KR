@@ -4,9 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Yagobi</title>
+<link rel="icon" href="data:,">
 <script>
-// Select before parsing. Only host-created ?overlay=1 pages are #ovRoot-only.
-// Bare note/win flags historically leave the desktop active. Never strip its rooms.
 (function () {
   var q = location.search, full = /[?&]ovfull=1(?:&|$)/.test(q);
   var ov = !full && /[?&]overlay=1(?:&|$)/.test(q);
@@ -14,7 +13,7 @@
   window.__ygEntry = ov ? '/mod-ovlean.js' : mini ? '/mod-minilean.js' : '/app.js';
   document.write(ov
     ? '<link rel="stylesheet" href="/v6-ovlean.css" onerror="this.onerror=null;this.href=\'/app.css\'">'
-    : '<link rel="stylesheet" href="/app.css">');
+    : '<link rel="stylesheet" href="/app.css">' + (mini ? '' : '<link rel=preload as=script href="/app.js">'));
 })();
 </script>
 <link rel="stylesheet" href="/v6-bsv.css">
@@ -34,6 +33,7 @@
     <button type="button" class="verpill wnbtn" id="wnBtn" title="이번 버전에서 바뀐 내용을 봐요">📋 패치 노트</button>
     <span class="date" id="gameDate" hidden></span>
     <span class="live-dot" id="liveDot"><i></i><b id="liveText">연결 중</b></span>
+    <button class="ghost hpbtn" id="rfBtn" type="button" title="야고비 화면을 통째로 다시 열어요 · 기록과 Y코인은 그대로예요" onclick="location.reload()"><i>🔄</i><span>화면 새로고침</span></button>
     <button class="ghost hpbtn" id="helpBtn" type="button" title="자주 묻는 질문 · 삭제, 소리, 채팅 옮기기, AI 연결, 기록 위치 (F1)"><i>❓</i><span>도움말</span></button>
     <button class="ghost thqbtn" id="thqBtn" type="button" aria-haspopup="true" title="화면 테마 빠르게 바꾸기 (먹빛 · 픽셀 타운 · 기존 야고비 · 바로 전 테마)"><i>🎨</i><span>테마</span></button>
     <button class="fbbtn" id="fbBtn" type="button" title="오류 신고 · 불편한 점 · 아이디어 보내기 (기록 파일을 만들고 GitHub 신고 양식을 채워서 열어요)"><i>🐞</i><span>오류 신고</span></button>
@@ -41,7 +41,7 @@
     <button class="ghost" id="coachOn" type="button" data-cochat="1" title="비서와 대화 (안의 ⚙에서 사진 · 말투 · 경기 화면 위 패널 설정)">🧢 비서</button>
     <button class="ghost pinbtn" id="pinBtn" type="button" hidden aria-pressed="false" title="야고비 창을 다른 창 위에 항상 보이게 고정해요 · 다시 누르면 풀려요"><i>📍</i><span>맨 위 고정</span></button>
     <button class="ghost" id="miniOn" type="button" title="작은 창으로 게임 위에 띄우기">📌 미니</button>
-    <button class="ghost" id="refresh" type="button" title="지금 다시 읽기">↻ 지금 갱신</button>
+    <button class="ghost" id="refresh" type="button" title="현재 화면은 그대로 두고 FM 기록만 다시 읽어요">↻ 지금 갱신</button>
     <span class="winbtns" id="winBtns" hidden><button type="button" data-win="min" title="최소화" aria-label="최소화">─</button><button type="button" data-win="max" title="최대화" aria-label="최대화">☐</button><button type="button" data-win="close" class="x" title="닫기" aria-label="닫기">✕</button></span>
   </div>
 </header>
@@ -53,49 +53,47 @@
     <button type="button" class="mode" data-mode="report"><i class="book">▤</i><span>시즌 결산</span><small>결산 리포트 전체</small></button>
   </nav>
   <nav class="subs" id="subs" aria-label="LIVE 화면" data-v520menu="1">
-    <p class="sub-group">매치데이</p>
-    <button type="button" class="sub" data-view="now"><i>📊</i><span>대시보드</span><kbd>1</kbd></button>
-    <button type="button" class="sub sub-game" data-view="game"><i>⚽</i><span>경기 중</span><kbd>G</kbd></button>
-    <button type="button" class="sub" data-view="matches"><i>🗂️</i><span>경기 리포트</span><kbd>M</kbd></button>
-    <button type="button" class="sub" data-view="predict"><i>🔮</i><span>시즌 전망</span><kbd>2</kbd></button>
-    <p class="sub-group">선수단</p>
-    <button type="button" class="sub" data-view="squad"><i>👥</i><span>스쿼드</span><kbd>3</kbd></button>
-    <button type="button" class="sub" data-view="desk"><i>🩺</i><span>스쿼드 플랜</span><kbd>D</kbd></button>
-    <button type="button" class="sub" data-view="tactic"><i>🧠</i><span>전술 연구실</span><kbd>J</kbd></button>
-    <button type="button" class="sub" data-view="training"><i>🏋️</i><span>훈련</span><kbd>T</kbd></button>
-    <button type="button" class="sub" data-view="youth"><i>🌱</i><span>아카데미</span><kbd>Y</kbd></button>
-    <p class="sub-group">영입</p>
-    <button type="button" class="sub" data-view="scout"><i>🔭</i><span>스카우팅</span><kbd>S</kbd></button>
-    <button type="button" class="sub" data-view="market"><i>💼</i><span>이적시장</span><kbd>6</kbd></button>
-    <p class="sub-group">미디어</p>
-    <button type="button" class="sub" data-view="stand"><i>🗞️</i><span>가판대</span></button>
-    <button type="button" class="sub" data-view="story"><i>📰</i><span>뉴스룸</span><kbd>N</kbd></button>
-    <button type="button" class="sub" data-view="fans"><i>📣</i><span>팬 광장</span><kbd>V</kbd></button>
-    <button type="button" class="sub" data-view="diary"><i>📔</i><span>다이어리</span><kbd>9</kbd></button>
-    <p class="sub-group">기록</p>
-    <button type="button" class="sub" data-view="stats"><i>📈</i><span>기록</span><kbd>4</kbd></button>
-    <button type="button" class="sub" data-view="trophy"><i>🏆</i><span>트로피룸</span><kbd>0</kbd></button>
-    <button type="button" class="sub" data-view="recap"><i>🖼️</i><span>시즌 리캡</span><kbd>R</kbd></button>
-    <p class="sub-group">컬렉션</p>
-    <button type="button" class="sub" data-view="ach"><i>🏅</i><span>업적</span><kbd>7</kbd></button>
-    <button type="button" class="sub" data-view="cards"><i>🎴</i><span>카드 앨범</span><kbd>C</kbd></button>
-    <button type="button" class="sub" data-view="deck"><i>🃏</i><span>시즌 덱</span><kbd>K</kbd></button>
-    <button type="button" class="sub sub-shop" data-view="shop"><i>🪙</i><span>Y코인 상점</span><kbd>8</kbd></button>
+<p class="sub-group">매치데이</p>
+<button type="button" class="sub" data-view="now"><i>📊</i><span>대시보드</span><kbd>1</kbd></button>
+<button type="button" class="sub sub-game" data-view="game"><i>⚽</i><span>경기 중</span><kbd>G</kbd></button>
+<button type="button" class="sub" data-view="matches"><i>🗂️</i><span>경기 리포트</span><kbd>M</kbd></button>
+<button type="button" class="sub" data-view="predict"><i>🔮</i><span>시즌 전망</span><kbd>2</kbd></button>
+<p class="sub-group">선수단</p>
+<button type="button" class="sub" data-view="squad"><i>👥</i><span>스쿼드</span><kbd>3</kbd></button>
+<button type="button" class="sub" data-view="desk"><i>🩺</i><span>스쿼드 플랜</span><kbd>D</kbd></button>
+<button type="button" class="sub" data-view="tactic"><i>🧠</i><span>전술 연구실</span><kbd>J</kbd></button>
+<button type="button" class="sub" data-view="training"><i>🏋️</i><span>훈련</span><kbd>T</kbd></button>
+<button type="button" class="sub" data-view="youth"><i>🌱</i><span>아카데미</span><kbd>Y</kbd></button>
+<p class="sub-group">영입</p>
+<button type="button" class="sub" data-view="scout"><i>🔭</i><span>스카우팅</span><kbd>S</kbd></button>
+<button type="button" class="sub" data-view="market"><i>💼</i><span>이적시장</span><kbd>6</kbd></button>
+<p class="sub-group">미디어</p>
+<button type="button" class="sub" data-view="stand"><i>🗞️</i><span>가판대</span></button>
+<button type="button" class="sub" data-view="story"><i>📰</i><span>뉴스룸</span><kbd>N</kbd></button>
+<button type="button" class="sub" data-view="fans"><i>📣</i><span>팬 광장</span><kbd>V</kbd></button>
+<button type="button" class="sub" data-view="diary"><i>📔</i><span>다이어리</span><kbd>9</kbd></button>
+<p class="sub-group">기록</p>
+<button type="button" class="sub" data-view="stats"><i>📈</i><span>기록</span><kbd>4</kbd></button>
+<button type="button" class="sub" data-view="trophy"><i>🏆</i><span>트로피룸</span><kbd>0</kbd></button>
+<button type="button" class="sub" data-view="recap"><i>🖼️</i><span>시즌 리캡</span><kbd>R</kbd></button>
+<p class="sub-group">컬렉션</p>
+<button type="button" class="sub" data-view="ach"><i>🏅</i><span>업적</span><kbd>7</kbd></button>
+<button type="button" class="sub" data-view="cards"><i>🎴</i><span>카드 앨범</span><kbd>C</kbd></button>
+<button type="button" class="sub" data-view="deck"><i>🃏</i><span>시즌 덱</span><kbd>K</kbd></button>
+<button type="button" class="sub sub-shop" data-view="shop"><i>🪙</i><span>Y코인 상점</span><kbd>8</kbd></button>
   </nav>
   <nav class="pins" id="pins" aria-label="자주 쓰는 화면"></nav>
   <nav class="subs" id="rsubs" aria-label="시즌 결산 화면" hidden>
     <p class="sub-group">결산</p>
-    <button type="button" class="sub" data-rv="home" data-chapter="지금까지"><i>01</i><span>지금까지</span><kbd>1</kbd></button>
-    <button type="button" class="sub" data-rv="table" data-chapter="순위와 대회"><i>02</i><span>순위와 대회</span><kbd>2</kbd></button>
-    <button type="button" class="sub" data-rv="players" data-chapter="선수 기록"><i>03</i><span>선수 기록</span><kbd>3</kbd></button>
-    <button type="button" class="sub" data-rv="market" data-chapter="이적과 재정"><i>04</i><span>이적과 재정</span><kbd>4</kbd></button>
-    <button type="button" class="sub" data-rv="honours" data-chapter="수상과 기록"><i>05</i><span>수상과 기록</span><kbd>5</kbd></button>
-    <button type="button" class="sub" data-rv="club" data-chapter="팬과 구단"><i>06</i><span>팬과 구단</span><kbd>6</kbd></button>
-    <button type="button" class="sub" data-rv="story" data-chapter="신문과 칼럼"><i>07</i><span>신문과 칼럼</span><kbd>7</kbd></button>
-    <button type="button" class="sub" data-rv="next" data-chapter="다음 일정"><i>08</i><span>다음 일정</span><kbd>8</kbd></button>
-    <p class="sub-group">더 보기</p>
-    <button type="button" class="sub" data-rv="recap"><i>🖼️</i><span>공유 보기</span><kbd>R</kbd></button>
-    <button type="button" class="sub" data-rv="old"><i>📄</i><span>이전 리포트</span><kbd>0</kbd></button>
+    <button class="sub" data-rv="home" data-chapter="지금까지"><i>01</i><span>지금까지</span><kbd>1</kbd></button>
+    <button class="sub" data-rv="table" data-chapter="순위·대회"><i>02</i><span>순위·대회</span><kbd>2</kbd></button>
+    <button class="sub" data-rv="players" data-chapter="선수 기록"><i>03</i><span>선수 기록</span><kbd>3</kbd></button>
+    <button class="sub" data-rv="market" data-chapter="이적·재정"><i>04</i><span>이적·재정</span><kbd>4</kbd></button>
+    <button class="sub" data-rv="honours" data-chapter="수상·기록"><i>05</i><span>수상·기록</span><kbd>5</kbd></button>
+    <button class="sub" data-rv="club" data-chapter="팬·구단·신문"><i>06</i><span>팬·구단·신문</span><kbd>6</kbd></button>
+    <button class="sub" data-rv="next" data-chapter="다음 일정"><i>07</i><span>다음 일정</span><kbd>7</kbd></button>
+    <button hidden class="sub" data-rv="recap"><kbd>R</kbd></button>
+    <button hidden class="sub" data-rv="old"><kbd>0</kbd></button>
   </nav>
   <p class="side-tip">숫자 0~9와 글자 키로 바로 이동 · <b>?</b> 단축키 보기 · ☆로 자주 쓰는 화면 고정</p>
   <div class="side-tools" data-v520menu="1">
@@ -177,8 +175,7 @@
 </div>
 
 <script>
-// v5.21.1 (무한로딩): if the screen code stops while starting, the spinner would turn for ever. After 25 s this says
-// what broke and offers a reload and a report bundle; app.js sets window.__yReady once it got to the end.
+// Recover if app.js never signals readiness.
 (function () {
   var errs = []; window.__yBootErrs = errs;
   window.addEventListener('error', function (e) { try { errs.push(String(e.message || 'error') + (e.filename ? ' @ ' + String(e.filename).split('/').pop() + ':' + e.lineno : '')); } catch (x) { } });
@@ -193,7 +190,7 @@
     document.getElementById('bootReload').onclick = function () { location.reload(); };
     document.getElementById('bootDiag').onclick = function () {
       var out = document.getElementById('bootOut'); out.textContent = '만드는 중…';
-      if (window.__yagobiReport && window.chrome && window.chrome.webview) {   // rpt-v1: Yagobi.exe makes the file, opens its folder and the filled-in GitHub form
+      if (window.__yagobiReport && window.chrome && window.chrome.webview) {
         window.yFbMade = function (r) { out.textContent = r && r.ok ? '✅ 문서 › 야고비 오류 신고에 ' + r.name + ' 파일을 만들었어요. 열린 GitHub 양식 맨 아래 칸에 끌어다 놓고 Create를 누르면 끝이에요.' : '파일을 만들지 못했어요. 열린 GitHub 양식에 무슨 일이 있었는지만 적어 주세요.'; };
         try { window.chrome.webview.postMessage('fb:make:bug\u001fboot\u001f1\u001f시작 실패\u001f\u001f[Yagobi 시작 실패]\n' + navigator.userAgent + '\n' + errs.join('\n')); } catch (x) { }
         return;
@@ -206,9 +203,9 @@
 })();
 </script>
 <script>
-// Only the selected theme requests the optional module. Its CSS failure can precede YG startup.
+// Theme CSS may fail before YG starts.
 (function(){
-  if(/[?&](overlay|mini|note|win)=/.test(location.search))return;   // fable 9.3 S-3: FM overlay / mini windows stay plain
+  if(/[?&](overlay|mini|note|win)=/.test(location.search))return;
   var id='pixel-town', pending=false;
   function recover(){var st=window.YG&&YG.state;if(st&&(st.fails||st.offline))return;if(window.YG&&YG.uiSkin){YG.uiSkin('claude-classic');try{YG.toast&&YG.toast('🎨','픽셀 타운을 불러오지 못해 먹빛으로 바꿨어요','설정 › 테마에서 다시 고를 수 있어요')}catch(e){}}else pending=true}
   function theme(e){

@@ -6,7 +6,7 @@ namespace SeasonReview
 {
     // One permit covers an indivisible UI operation or one bounded iterator turn.
     // Only the main thread calls this. No timers, delegates or lists per request.
-    internal enum InFmWork { Goal, Scorer, Pp, Push, Coin, Kick, Build, Restore, Bottom, Count }
+    internal enum InFmWork { Goal, Scorer, Pp, Push, Info, Kick, Build, Restore, Bottom, Count }
 
     internal sealed class InFmFrameBudget
     {
@@ -107,7 +107,7 @@ namespace SeasonReview
         internal void Clear() => _pending.Clear();
 
         private static bool CanWait(string id, int? needed) => needed.HasValue &&
-            id is "info" or "push" or "pp" or "coin" or "flow" or "lineup" or "subcard" or "othergoal";
+            id is "info" or "push" or "pp" or "subcard";
 
         internal bool RunOne(int frame, InFmFrameBudget budget)
         {
@@ -209,11 +209,10 @@ namespace SeasonReview
                     if ((_kickRunning && (piece is "scorer" or "goal") &&
                         (piece == "goal" ? _igObject == null : _scorerObject == null || op is "FjPalette" or "FjTab")) ||
                         op is "PublishSlot" or "BuildMore" or "AttachBandHeader" ||
-                        (piece == "coin" && (_coinObject == null || op == "CreateDocument")) ||
-                        (piece == "goal" && op == "BuildBandNames") || (piece == "cap" && op == "BuildFrame") ||
+                        (piece == "goal" && op == "BuildBandNames") ||
                         (piece == "pp" && op is "BuildMvp" or "PrepareFirstRow" or "FirstRowText" or "FirstRowBadges") ||
                         (piece == "scorer" && op is "BuildHeroAndTiles" or "CompactDone") ||
-                        (op == "CreateDocument" && piece is "goal" or "scorer" or "push" or "pp")) return false;
+                        (op == "CreateDocument" && piece is "goal" or "scorer" or "push" or "pp" or "info")) return false;
                     now = Stopwatch.GetTimestamp();
                 }
                 return false;
@@ -238,8 +237,7 @@ namespace SeasonReview
         {
             // Include JIT, preparation and the queue callback, even when split scopes were each under 8 ms.
             if (!_hitchLab || !q.OverBudget) return;
-            if (q.LastId == "ft") LogHitch("ft", "BuildInFmFt", q.LastMs);
-            else if (q.LastId is "push" or "coin" or "pp" or "goal" or "scorer" or "warm")
+            if (q.LastId is "push" or "info" or "pp" or "goal" or "scorer" or "warm")
                 LogHitch(_slicePiece ?? q.LastId, _sliceOp ?? "PrepareDocument", q.LastMs);
         }
 
@@ -260,7 +258,7 @@ namespace SeasonReview
                 int gc2 = GC.CollectionCount(2), gc0 = GC.CollectionCount(0);
                 if (!q.RunOne(_inFmBudget.Frame, _inFmBudget)) return;
                 CheckBuildTime(q);
-                // build-why-v1 (PC c28e: 'coin 1199.74 ms' after FM restart, no op named): GC counts in that job
+                // Count collections in this queue job as well as the elapsed time.
                 if (q.OverBudget && InFmPerf.Enabled)
                     Plugin.L.LogInfo(FormattableString.Invariant($"[infm-build] {q.LastId} {q.LastMs:0.00} ms, queued {q.Count}, op {_sliceOp ?? "-"}, gc0 +{GC.CollectionCount(0) - gc0} gc2 +{GC.CollectionCount(2) - gc2}"));
             }

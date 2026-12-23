@@ -16,7 +16,7 @@ namespace SeasonReview
             internal int Round;
         }
 
-        private const int RxContentsPage = 8;
+        private const int RxContentsPage = 7;
         // This panel owns its labels. A completed review must not rename a concurrent interim one.
         private readonly string[] RxNames = new string[RxContentsPage + 1];
         private int _rxPeoplePane;
@@ -135,7 +135,8 @@ namespace SeasonReview
 
         // Keep the original model and page number intact. The deck borrows
         // only the visible scroll slot, never inserts synthetic legacy tabs.
-        private int RxArtworkSlot => _rxRoot == null ? _pageIndex : -10 - _rxIndex;
+        private int RxArtworkSlot => _rxRoot == null ? _pageIndex :
+            _a3Sheet != null ? A3SheetSlot : -10 - _rxIndex;
 
         // PNG All temporarily iterates the unchanged projected season tabs.
         // The restoring render must be able to mount RCX even while rebuilding.
@@ -153,11 +154,16 @@ namespace SeasonReview
             if (view == null) return;
             _rxViews[index] = null;
             view.Events.Release();
+            A3ClearArt(-10 - index);
+        }
+
+        private void A3ClearArt(int slot)
+        {
             if (_pendingArtwork.Count == 0) return;
             List<ArtworkImage> empty = null;
             foreach (var entry in _pendingArtwork)
             {
-                entry.Value.RemoveAll(t => t.Page == -10 - index);
+                entry.Value.RemoveAll(t => t.Page == slot);
                 if (entry.Value.Count == 0) (empty ??= new List<ArtworkImage>()).Add(entry.Key);
             }
             if (empty != null) foreach (var image in empty) _pendingArtwork.Remove(image);
@@ -165,8 +171,15 @@ namespace SeasonReview
 
         private void RxTearDown(bool forget)
         {
+            if (!forget && _a3Sheet == null) A3Remember();
+            A3ClosePane(false);
+            _a3HeaderEvents?.Release();
+            _a3HeaderEvents = null;
+            _a3HeaderKeys.Clear();
+            _a3BasicSettings = _a3Options = _a3History = null;
             if (_rxGeometry != null)
             {
+                try { _rxRoot?.UnregisterCallback(_rxGeometry, TrickleDown.NoTrickleDown); } catch (Exception) { }
                 try { _box?.UnregisterCallback(_rxGeometry, TrickleDown.NoTrickleDown); } catch (Exception) { }
                 try { _rxViewport?.UnregisterCallback(_rxGeometry, TrickleDown.NoTrickleDown); } catch (Exception) { }
                 _rxGeometry = null;
@@ -180,6 +193,9 @@ namespace SeasonReview
             _rxRoot = _rxStage = _rxTabs = _rxFooter = null;
             _rxInitialOffset = Vector2.zero;
             _rxRawWidth = _rxRawHeight = 0;
+            _rxLayoutScale = _rxPixelsPerUnit = 1f;
+            RxWidth = RxHeight = 0;
+            if (forget) Array.Clear(_a3Offsets, 0, _a3Offsets.Length);
             Rx = null;
             if (forget)
             {
@@ -201,9 +217,14 @@ namespace SeasonReview
             RxTearDown(false);
             var doc = incoming?.Document;
             bool final = doc?.Data?.ReadyForFinalReview == true;
-            for (int i = 0; i < RxContentsPage; ++i)
-                RxNames[i] = ReportBuilder.ReviewName(i, final);
-            RxNames[RxContentsPage] = "전체 목차";
+            RxNames[0] = final ? "시즌 결산" : "지금까지";
+            RxNames[1] = "순위·대회";
+            RxNames[2] = "선수";
+            RxNames[3] = "이적·재정";
+            RxNames[4] = "수상·기록";
+            RxNames[5] = "팬·구단·신문";
+            RxNames[6] = final ? "다음 시즌" : "다음 일정";
+            _rxIndex = Math.Clamp(_rxIndex, 0, RxContentsPage - 1);
             if (!ReferenceEquals(_rxDocument, doc))
             {
                 bool same = doc != null && _rxDocument != null &&
@@ -211,6 +232,10 @@ namespace SeasonReview
                     doc.Club == _rxDocument.Club && doc.CareerFolder == _rxDocument.CareerFolder;
                 if (!same)
                 {
+                    Array.Clear(_a3Offsets, 0, _a3Offsets.Length);
+                    _a3FirstDeal = _a3FirstPlayer = 0;
+                    _a3RosterKey = A3RosterKey.Apps;
+                    _a3Ascending = false;
                     _rxComparing = false;
                     _rxChapterOffset = Vector2.zero;
                     _rxPlayerDetails = _rxFlowDetails = false;
@@ -224,33 +249,84 @@ namespace SeasonReview
                 _rxDocument = doc;
             }
 
-            // Only the settings owned by this Ctrl+F6 window may be changed.
-            // A constant-pixel root raises a geometry event even on a
-            // 16:9 -> 16:9 resize. Never modify a borrowed FM PanelSettings.
+            // Never write the FM-provided root or another overlay's PanelSettings.
+            _rxPixels = false;
+            // recap-a3-scale-v1: only the season deck uses the 1920x1080 A3 scale. Month/half/history/settings
+            // keep the host's FM-zoom reference (RecapReference, MatchWidthOrHeight 0.5), restored here.
+            if (_settings == null) return;
             bool deck = !_rxOld && RxAvailable(incoming);
-            bool pixels = deck && _settings != null;
-            if (_settings != null && pixels != _rxPixels)
+            if (deck && !_a3ScaleSaved)
             {
-                if (Try(() => _settings.scaleMode = pixels
-                    ? PanelScaleMode.ConstantPixelSize : PanelScaleMode.ScaleWithScreenSize))
+                Try(() =>
                 {
-                    _rxPixels = pixels;
-                    if (_panelSize != PanelSize.Full)
-                    {
-                        // Preserve the window's share of the 1920 x 1080 reference.
-                        // Its original max-size limits and margins stay in force.
-                        bool large = _panelSize == PanelSize.Large;
-                        float w = large ? PanelLayout.LargeWidth : PanelLayout.Width;
-                        float h = large ? PanelLayout.LargeHeight : PanelLayout.Height;
-                        float originalWidth = !large && Plugin.RecapOnly ? RecapLayout.SmallWidth : w;
-                        _box.style.width = pixels ? new StyleLength(Length.Percent(100f * w / 1920f)) : new StyleLength(originalWidth);
-                        _box.style.height = pixels ? new StyleLength(Length.Percent(100f * h / 1080f)) : new StyleLength(h);
-                    }
-                }
+                    _a3SavedMode = _settings.scaleMode;
+                    _a3SavedRef = _settings.referenceResolution;
+                    _a3SavedMatchMode = _settings.screenMatchMode;
+                    _a3SavedMatch = _settings.match;
+                    _settings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+                    _settings.referenceResolution = new Vector2Int(1920, 1080);
+                    _settings.screenMatchMode = PanelScreenMatchMode.Expand;
+                    _a3ScaleSaved = true;
+                });
+            }
+            else if (!deck && _a3ScaleSaved)
+            {
+                Try(() =>
+                {
+                    _settings.scaleMode = _a3SavedMode;
+                    _settings.referenceResolution = _a3SavedRef;
+                    _settings.screenMatchMode = _a3SavedMatchMode;
+                    _settings.match = _a3SavedMatch;
+                });
+                _a3ScaleSaved = false;
             }
         }
 
+        private bool _a3ScaleSaved;
+        private PanelScaleMode _a3SavedMode;
+        private Vector2Int _a3SavedRef;
+        private PanelScreenMatchMode _a3SavedMatchMode;
+        private float _a3SavedMatch;
+
         private void RxHeader(VisualElement side, bool periodBar = false)
+        {
+            if (!RxDeck) return;
+            A3Header(side, periodBar);
+        }
+
+        private void A3RailOwner(VisualElement tabs, VisualElement footer)
+        {
+            _rxTabs = tabs;
+            _rxFooter = footer;
+        }
+
+        private void A3Archive(VisualElement page)
+        {
+            A3CareerStage(page);
+            // Standalone reports can contain snapshots without any external report files.
+            var past = Rx.Data.PastSeasons.Where(s => A3Layout.Known(s.Season) &&
+                    s.Season != Rx.Data.Season && s.Played > 0)
+                .GroupBy(s => s.Season, StringComparer.Ordinal).Where(g => g.Count() == 1)
+                .OrderByDescending(g => g.Key, StringComparer.Ordinal).Select(g => g.First()).ToArray();
+            if (past.Length == 0) return;
+            int index = Array.FindIndex(past, s => s.Season == _a3Tab);
+            if (index >= 0)
+            {
+                var season = past[index];
+                A3Stats(page, ("승점", season.Points.ToString(), season.Season),
+                    ("경기", season.Played.ToString(), season.Division),
+                    ("승", season.Won.ToString(), null), ("무", season.Drawn.ToString(), null),
+                    ("패", season.Lost.ToString(), null),
+                    ("득점 / 실점", season.GoalsFor + " / " + season.GoalsAgainst, null));
+            }
+            var rows = past.Select(s => new string[] { s.Season, s.Division,
+                s.Position > 0 ? s.Position + "위" : null, s.Played.ToString(), s.Points.ToString() });
+            A3Table(page, "지난 시즌", new[] { "시즌", "대회", "순위", "경기", "승점" }, rows, past.Length,
+                left: 2, highlight: index, pick: i => A3ShowPane(1, past[i].Season));
+        }
+
+        // Compatibility implementation is retained for hosts without the deck.
+        private void RxLegacyHeader(VisualElement side, bool periodBar = false)
         {
             if (side == null || !RxDeck) return;
             if (periodBar)
@@ -278,19 +354,10 @@ namespace SeasonReview
         {
             if (!RxAvailable(model)) return false;
 
-            if (_rxOld)
-            {
-                // Run the previous split or grouped tabs below this single return row.
-                var back = SeasonLine(35f);
-                back.Add(MakeButton("‹ 전체 목차", TabBg, () => RxQueue(() => RxReturn(RxContentsPage))));
-                back.Add(MakeButton(RxNames[0], TabBg, () => RxQueue(() => RxReturn(0))));
-                _box.Add(back);
-                return false;
-            }
-
-            // The original projected tabs remain available through 상세 and PNG All.
+            // Details stay inside the current stage. Never expose the projected rail.
             Rx = RecapRcx.For(model, _recapStrings);
             if (Rx == null) return false;
+            _a3Venue = RecapStage.Automatic ? RecapStage.FromDivision(Rx.Data.Division) ?? RecapStage.Digital : null;
             _pageIndex = 0;
             _rxRoute = RxNavigate;
             // Basic artwork readiness and the single-page PNG crop share this body.
@@ -302,6 +369,7 @@ namespace SeasonReview
             {
                 _rxGeometry = DelegateSupport.ConvertDelegate<EventCallback<GeometryChangedEvent>>(
                     new Action<GeometryChangedEvent>(_ => { _rxMeasure = true; }));
+                _rxRoot.RegisterCallback(_rxGeometry, TrickleDown.NoTrickleDown);
                 _box.RegisterCallback(_rxGeometry, TrickleDown.NoTrickleDown);
                 _rxViewport.RegisterCallback(_rxGeometry, TrickleDown.NoTrickleDown);
             }
@@ -324,7 +392,8 @@ namespace SeasonReview
         private void RxReturn(int page)
         {
             _periodPicked = true;
-            _rxIndex = page;
+            if (_a3Sheet != null) { A3ClosePane(true); return; }
+            _rxIndex = Math.Clamp(page, 0, RxContentsPage - 1);
             _rxOld = false;
             Render(_model);
         }
@@ -345,33 +414,40 @@ namespace SeasonReview
                 float width = _box.resolvedStyle.width;
                 float root = _rxViewport.resolvedStyle.width;
                 int pixels = Screen.width;
-                float available = RecapRcx.AvailableWidth(width, root, pixels, _settings != null && !_rxPixels);
-                int tier = RecapRcx.Tier(available);
                 float h = _box.resolvedStyle.height;
-                if (tier < 0 || !float.IsFinite(h) || h <= 0f || !(root > 0f) || pixels <= 0) return;
-                float pixelRatio = pixels / root;
-                float layout = available / width;
-                float inset = Plugin.RecapOnly ? RecapLayout.PaddingX :
-                    _panelSize == PanelSize.Full ? PanelLayout.FullScreenPadding :
-                    _panelSize == PanelSize.Large ? 20f : PanelLayout.BoxPadding;
-                float body = Math.Max(1f, available - (2 * inset + PanelLayout.ScrollBarRoom + 2) * layout);
-                float rail = tier == 2 ? 218f : 0f;
-                bool reflow = _rxStage == null || RxTier != tier ||
-                    Math.Abs(_rxLayoutScale - layout) > .002f || Math.Abs(_rxPixelsPerUnit - pixelRatio) > .002f ||
-                    Math.Abs(_rxRawWidth - available) >= 1f || Math.Abs(_rxRawHeight - h) >= 1f;
-                if (!reflow) return;
+                float contentHeight = _rxRoot.layout.height;
+                if (!float.IsFinite(width) || width <= 0f || !float.IsFinite(root) || root <= 0f ||
+                    !float.IsFinite(h) || h <= 0f || !float.IsFinite(contentHeight) || contentHeight <= 0f || pixels < 1) return;
+                float ratio = pixels / root;
+                float available = width * ratio;
+                float scale = A3Layout.Scale(available, h * ratio, A3Zoom);
+                float layout = ratio / scale;
+                int tier = available >= 2050f && available / scale >= 1840f ? 2 :
+                    available / scale < 1500f ? 0 : 1;
+                if (_rxStage != null && RxTier == tier &&
+                    Math.Abs(_rxLayoutScale - layout) <= .002f && Math.Abs(_rxPixelsPerUnit - ratio) <= .002f &&
+                    Math.Abs(_rxRawWidth - available) < 1f && Math.Abs(_rxRawHeight - contentHeight) < 1f) return;
                 _rxRawWidth = available;
-                _rxRawHeight = h;
-                _rxPixelsPerUnit = pixelRatio;
+                _rxRawHeight = contentHeight;
+                _rxPixelsPerUnit = ratio;
                 _rxLayoutScale = layout;
+                float buttonFont = Math.Max(14f / ratio, 16f * Math.Min(scale, 1.25f) / ratio);
+                foreach (var key in _a3HeaderKeys) key.style.fontSize = new StyleLength(buttonFont);
                 RxTier = tier;
-                RxWidth = Math.Max(1f, body - rail);
-                RxHeight = Math.Max(1f, (_rxRoot.layout.height > 0f ? _rxRoot.layout.height : h - 120f) * layout
-                    - (tier == 2 ? 1 : 2) * (RxRow + RxGap));
-                var offset = _rxViews[_rxIndex]?.Scroll?.scrollOffset ?? _rxInitialOffset;
+                float widthInUnits = _rxRoot.layout.width * layout;
+                _a3Rail = widthInUnits >= 1040f;
+                float rail = _a3Rail ? (RxSmall ? 144f : 166f) + RxGap : 0f;
+                RxWidth = Math.Max(1f, widthInUnits - rail - PanelLayout.ScrollBarRoom * layout);
+                RxHeight = Math.Max(1f, contentHeight * layout - RxRow - 4f - (_a3Rail ? 0f : RxRow * 2f));
+                int pane = _a3Pane;
+                string tab = _a3Tab;
+                if (_a3Sheet == null) A3Remember();
+                else A3ClosePane(false);
+                if (_rxInitialOffset.y > 0f) _a3Offsets[_rxIndex] = _rxInitialOffset;
                 _rxInitialOffset = Vector2.zero;
                 for (int i = 0; i < _rxViews.Length; ++i) RxDrop(i);
-                RxShow(_rxIndex, false, offset);
+                RxShow(_rxIndex, false, _a3Offsets[_rxIndex]);
+                if (pane > 0) A3ShowPane(pane, tab);
             }
             catch (Exception e)
             {
@@ -379,7 +455,7 @@ namespace SeasonReview
                 // report, HTML, settings and close action usable.
                 _rxFallback = true;
                 _rxOld = false;
-                Plugin.L.LogWarning("Season review reverted to detail navigation: " + e.Message);
+                Plugin.L.LogWarning("Season review reverted to detail navigation: " + e);
                 Render(_model);
             }
         }
@@ -388,20 +464,18 @@ namespace SeasonReview
         {
             if (_rxRoot == null || Rx == null) return;
             _periodPicked = true; // do not let a pending automatic period choice undo a user action
-            if (id != null || page >= 0 && page < RxNames.Length) RxLeaveComparison();
             if (id != null)
             {
-                int target = RecapRcx.FindDetail(_model, id);
-                if (target < 0) { RxShow(RxContentsPage, false, Vector2.zero); return; }
-                _rxOld = true;
-                Render(_model, target);
+                if (RxHasDetail(id)) A3ShowPane(3, id);
                 return;
             }
             bool refresh = page == -1;
             if (refresh) page = _rxIndex;
-            if (page < 0 || page >= RxNames.Length) return;
-            var offset = refresh ? _rxViews[page]?.Scroll?.scrollOffset ?? Vector2.zero : Vector2.zero;
-            RxShow(page, refresh, offset);
+            if (page < 0 || page >= RxContentsPage) return;
+            if (_a3Sheet != null) A3ClosePane(true);
+            if (page == _rxIndex && !refresh && _rxStage != null) return;
+            A3Remember();
+            RxShow(page, refresh, _a3Offsets[page]);
         }
 
         private ScrollView RxScroller(VisualElement parent)
@@ -413,48 +487,57 @@ namespace SeasonReview
             var style = view.contentContainer.style;
             style.width = style.maxWidth = new StyleLength(Length.Percent(100f));
             style.minWidth = new StyleLength(0f);
+            // recap-a3-fit6 (PC 12-23: white default scroll bar pressed against the tables): a thin dark bar with a
+            // gap before it. Any part the game's UI build lacks is skipped and the default bar stays.
+            style.paddingRight = new StyleLength(RxUnit(8f));
+            Try(() =>
+            {
+                var bar = view.verticalScroller;
+                bar.style.width = new StyleLength(RxUnit(8f));
+                bar.style.backgroundColor = new StyleColor(new Color(0f, 0f, 0f, .25f));
+                bar.style.borderLeftWidth = bar.style.borderRightWidth = bar.style.borderTopWidth = bar.style.borderBottomWidth = new StyleFloat(0f);
+                bar.lowButton.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                bar.highButton.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                VisualElement Find(VisualElement root, string name)
+                {
+                    if (root == null) return null;
+                    if (root.name == name) return root;
+                    for (int i = 0; i < root.childCount; i++)
+                        if (Find(root.ElementAt(i), name) is { } hit) return hit;
+                    return null;
+                }
+                var track = Find(bar.slider, "unity-tracker");
+                if (track != null)
+                {
+                    track.style.backgroundColor = new StyleColor(new Color(0f, 0f, 0f, 0f));
+                    track.style.borderLeftWidth = track.style.borderRightWidth = track.style.borderTopWidth = track.style.borderBottomWidth = new StyleFloat(0f);
+                }
+                var drag = Find(bar.slider, "unity-dragger");
+                if (drag != null)
+                {
+                    drag.style.backgroundColor = new StyleColor(Color.Lerp(TitleBg, DimColor, .55f));
+                    drag.style.borderLeftWidth = drag.style.borderRightWidth = drag.style.borderTopWidth = drag.style.borderBottomWidth = new StyleFloat(0f);
+                    drag.style.borderTopLeftRadius = drag.style.borderTopRightRadius = drag.style.borderBottomLeftRadius =
+                        drag.style.borderBottomRightRadius = new StyleLength(RxUnit(4f));
+                    drag.style.left = new StyleLength(0f);
+                    drag.style.width = new StyleLength(RxUnit(8f));
+                }
+            });
             parent.Add(view);
             return view;
         }
 
-        private void RxShow(int index, bool refresh, Vector2 offset)
+        // Retained for source migration only. The new router never enters these pages.
+        private void RxLegacyBack()
         {
-            bool chrome = _rxStage == null || index != _rxIndex;
-            // Retain at most the destination and the previous page (including pending portraits).
-            if (chrome)
-                for (int i = 0; i < _rxViews.Length; i++)
-                    if (i != index && i != _rxIndex) RxDrop(i);
-            if (chrome && index == RxContentsPage && _rxIndex < RxContentsPage)
-            {
-                _bookPick = _rxIndex;
-                RxDrop(index);
-            }
-            _rxIndex = index;
-            if (!refresh || chrome || _rxChrome == null)
-            {
-                _rxChrome?.Release();
-                _rxChrome = _rxBinding = new RxBindings();
-                _rxStage?.Clear();
-                _rxRoot.Clear();
-                RxFrame();
-            }
-            _rxStage.Clear();
-            if (refresh || (index == 0 || index == 1 || index == 4) && _rxViews[index]?.Round != _rxMatch)
-                RxDrop(index);
+            var back = SeasonLine(35f);
+            back.Add(MakeButton("‹ 전체 목차", TabBg, () => RxQueue(() => RxReturn(RxContentsPage))));
+            back.Add(MakeButton(RxNames[0], TabBg, () => RxQueue(() => RxReturn(0))));
+            _box.Add(back);
+        }
 
-            var cached = _rxViews[index];
-            if (cached != null)
-            {
-                _tabViews[0] = cached.Scroll;
-                _rxStage.Add(cached.Scroll);
-                _rxBinding = null;
-                return;
-            }
-
-            var entry = _rxViews[index] = new RxView();
-            _rxBinding = entry.Events;
-            entry.Scroll = _tabViews[0] = RxScroller(_rxStage);
-            var host = entry.Scroll.contentContainer;
+        private void RxLegacyBody(VisualElement host, int index)
+        {
             if (index == RxContentsPage) RxContents(host);
             else if (_rxComparing)
             {
@@ -486,10 +569,46 @@ namespace SeasonReview
                     case "next": RxBookRead(host, "outlook"); break;
                 }
             }
+        }
+
+        private void RxShow(int index, bool refresh, Vector2 offset)
+        {
+            bool chrome = _rxStage == null || index != _rxIndex;
+            // Retain at most the destination and the previous page (including pending portraits).
+            if (chrome)
+                for (int i = 0; i < _rxViews.Length; i++)
+                    if (i != index && i != _rxIndex) RxDrop(i);
+            _rxIndex = index;
+            if (!refresh || chrome || _rxChrome == null)
+            {
+                _rxChrome?.Release();
+                _rxChrome = _rxBinding = new RxBindings();
+                _rxStage?.Clear();
+                _rxRoot.Clear();
+                A3Frame();
+            }
+            _rxStage.Clear();
+            if (refresh || (index == 0 || index == 1 || index == 4) && _rxViews[index]?.Round != _rxMatch)
+                RxDrop(index);
+
+            var cached = _rxViews[index];
+            if (cached != null)
+            {
+                _tabViews[0] = cached.Scroll;
+                _rxStage.Add(cached.Scroll);
+                Try(() => cached.Scroll.scrollOffset = offset);
+                _rxBinding = null;
+                return;
+            }
+
+            var entry = _rxViews[index] = new RxView();
+            _rxBinding = entry.Events;
+            entry.Scroll = _tabViews[0] = RxScroller(_rxStage);
+            var host = entry.Scroll.contentContainer;
+            A3Title(host);
+            A3Draw(host, index);
             entry.Round = _rxMatch;
-            if (host.childCount == 0)
-                RxLabel(RxLine(host, RxRow), "이 시즌에는 확인된 항목이 없습니다.", 15f, DimColor);
-            if (offset.y > 0f) Try(() => entry.Scroll.scrollOffset = offset);
+            A3Restore(entry.Scroll, offset, entry.Events);
             _rxBinding = null;
         }
     }

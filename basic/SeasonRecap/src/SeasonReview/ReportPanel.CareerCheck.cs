@@ -8,6 +8,11 @@ namespace SeasonReview
         private bool _checkOnly, _checkVisible, _checkGap;
         private int _checkRewind;
         private string _checkRaw, _checkCandidate, _checkedCareer;
+        // chk-once-v1 (#332, 6.0.43: the check card kept coming back in FM): a reset (binding gap, rewind) used to
+        // show it again for the same save, over and over if FM flickers. Once per save per FM run, at most 3 in all.
+        private readonly Dictionary<string, int> _checkShown = new();
+        private int _checkShows;
+        private bool _checkCapLogged;
 
         private void ResetCareerCheck()
         {
@@ -27,7 +32,7 @@ namespace SeasonReview
                 if (_checkRewind != _controller.CareerRewind) ResetCareerCheck();
                 if (string.IsNullOrWhiteSpace(game))
                 {
-                    // FM may retain its binding tree at the main menu.
+                    // FM may retain its binding tree at the main menu. chk-once-v1: a reset here no longer re-shows the same save.
                     if (_checkGap && _checkedCareer != null) ResetCareerCheck();
                     _checkGap = true;
                     _checkRaw = _checkCandidate = null;
@@ -52,6 +57,14 @@ namespace SeasonReview
                     _controller.HasAchievementToast || UpdateNotice.Checking)) return;
 
                 _checkedCareer = _checkCandidate;
+                if (_checkShows >= 3 || _checkShown.TryGetValue(_checkCandidate, out int seenAt) && seenAt == _checkRewind)
+                {
+                    if (!_checkCapLogged) { _checkCapLogged = true; Plugin.L.LogInfo("Career check: not shown again (" + (_checkShows >= 3 ? "3 this run" : "same save, rewind " + _checkRewind) + ")."); }
+                    return;
+                }
+                _checkShown[_checkCandidate] = _checkRewind;
+                _checkShows++;
+                Plugin.L.LogInfo("Career check: shown #" + _checkShows + " (rewind " + _checkRewind + ").");
                 ShowCareerCheck();
             }
             catch (Exception e)
@@ -99,14 +112,11 @@ namespace SeasonReview
                 on |= enabled;
                 failed |= enabled && broken;
             }
-            Piece(_ifOn, _ifBroken); Piece(_igOn, _igBroken); Piece(_barOn, _barBroken);
-            Piece(_coinOn, _coinBroken); Piece(_infoOn, _infoBroken); Piece(_scorerOn, _scorerBroken);
-            Piece(_ppOn, _ppBroken); Piece(_htOn, _htBroken); Piece(_ftOn, _ftBroken);
-            Piece(_recapOn, _recapBroken); Piece(_monthOn, _moBroken); Piece(_flowOn, _flowBroken);
-            Piece(_subcardOn, _subBroken); Piece(_lineupOn, _luBroken); Piece(_pktrackOn, _pkBroken);
-            Piece(_othergoalOn, _ogBroken);
-            Piece(_pushOn || _capOn || _noticeOn || _mcardOn || _noteOn, _ipBroken);
-            return failed ? "check.overlay.error" : on || _sqOn ? null : "check.overlay";
+            Piece(_igOn, _igBroken); Piece(DeskEnabled, _infoBroken); Piece(_scorerOn, _scorerBroken);
+            Piece(_ppOn, _ppBroken); Piece(_recapOn, _recapBroken); Piece(_monthOn, _moBroken);
+            Piece(_subcardOn, _subBroken); Piece(_pktrackOn, _pkBroken);
+            Piece(_pushOn || _capOn || _noticeOn || _mcardOn || _boardOn, _ipBroken);
+            return failed ? "check.overlay.error" : on ? null : "check.overlay";
         }
     }
 }

@@ -52,6 +52,7 @@ namespace SeasonReview
         {
             var v = _igBand;
             if (v?.Ready != true) return;
+            SyncGoalFx();
             string want = R3Style("goal");
             if (want != (v.R3?.Style ?? "") && (want.Length == 0 || !R3KickHold()))
                 RefreshGoalLook();
@@ -61,8 +62,8 @@ namespace SeasonReview
 
         private void ReflowBandStyle(string style)
         {
-            float w = style.Length == 0 ? PpPx(IgBandBoxW) : BandR3Width(style) * R3Unit();
-            float h = style.Length == 0 ? PpPx(IgBandBoxH) : BandR3Height(style) * R3Unit();
+            float w = style.Length == 0 ? GoalBaseW() : BandR3Width(style) * R3Unit();
+            float h = style.Length == 0 ? GoalBaseH() : BandR3Height(style) * R3Unit();
             _igBand.BaseWidth = w;
             _mvGoal.BindReflow(w, h, LayoutGoalBand);
         }
@@ -106,14 +107,14 @@ namespace SeasonReview
                 return true;
             }
 
-            if (!v.LegacyWordReady)
+            if (!v.LegacyWordReady && !GoalPlateLook)
             {
                 v.LegacyWordReady = true;
                 v.WordTexture = BakeBandWord();
                 if (!v.Styled && v.WordTexture != null) SetPicture(v.Lettering, v.WordTexture);
             }
             if (v.Styled) RestoreSetBand(v);
-            if (Mathf.Abs(v.BaseWidth - PpPx(IgBandBoxW)) > .05f)
+            if (Mathf.Abs(v.BaseWidth - GoalBaseW()) > .05f)
                 ReflowBandStyle("");
             return false;
         }

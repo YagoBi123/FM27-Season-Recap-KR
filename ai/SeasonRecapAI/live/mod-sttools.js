@@ -3,19 +3,18 @@
   'use strict';
   window.YG.mods.sttools = function (hooks) {
   const {
-    $, HK_DEF, MD, el, esc, hkFrom, hkNow, hostMessage, loadMod, mdAll, mdSig, menuCfg, menuKeyOf, menuParts,
-    openHelp, openMenuEdit, pkIdx, saveJson, state, yagobiKeys
+    $, HK_DEF, el, esc, hkFrom, hkNow, hostMessage, loadMod, menuCfg, menuKeyOf, menuParts,
+    openHelp, openMenuEdit, pkIdx, saveJson, state
   } = hooks;
 
   function openBackup() {
     var old = document.querySelector('.diag-ov'); if (old) old.remove();
-    var keys = yagobiKeys(), size = 0; keys.forEach(function (k) { size += (localStorage.getItem(k) || '').length; });
     var ov = el('<div class="diag-ov"><div class="diag-box" role="dialog" aria-label="기록 백업"><button type="button" class="diag-x" aria-label="닫기">✕</button>'
       + '<h2>💾 기록 백업 · 다른 PC로 옮기기</h2><p class="diag-lead">카드, 지난 경기 기록, 유스 메모, 업적, 다이어리, 설정(비서 · 메뉴 · 창)은 이 PC의 야고비 안에만 저장돼요. 파일 하나로 내려받아 새 PC에서 열면 그대로 이어져요.</p>'
       + '<p class="diag-note">🚚 <b>다른 PC로 옮기는 순서</b>: ① 여기서 백업 파일 저장 → ② 새 PC에 야고비 설치 → ③ FM 세이브 파일을 새 PC로 복사 → ④ 새 PC 야고비에서 이 창을 열어 백업 파일 열기. AI 연결(키)은 파일에 넣지 않으니 새 PC에서 한 번 다시 연결해 주세요.</p>'
       + (function () { var I = pkIdx(), ids = Object.keys(I), kb = 0; ids.forEach(function (k) { kb += I[k].kb || 0; }); return ids.length ? '<p class="diag-note">📦 <b>세이브 창고</b>: 지금 안 하는 세이브 ' + ids.length + '개 (' + (kb >= 1024 ? (kb / 1024).toFixed(1) + ' MB' : kb + ' KB') + ')는 큰 창고에 보관돼 있어요. FM에서 그 세이브를 불러오면 저절로 돌아오고, 백업 파일에도 같이 들어가요.</p>' : ''; })()   // park-v1
       + '<div class="bk-auto" id="bkAuto"></div>'   // bk-auto-v1
-      + '<ol class="diag-steps"><li><b>백업 파일 만들기</b><span>이 PC의 야고비 기록 전체 (' + (function () { var mb = function (k) { return k >= 1024 ? (k / 1024).toFixed(1) + ' MB' : Math.max(1, Math.round(k)) + ' KB'; }, I = pkIdx(), ids = Object.keys(I), pk = 0, ns = 0, nc = 0; ids.forEach(function (k) { pk += I[k].kb || 0; if (I[k].sea) ns++; else nc++; }); return '기록 ' + keys.length + '개 ' + mb(size * 2 / 1024) + (ids.length ? ' + 창고 ' + (nc ? '세이브 ' + nc + '개' : '') + (nc && ns ? ' · ' : '') + (ns ? '지난 시즌 ' + ns + '개' : '') + ' ' + mb(pk) : ''); })() + ' · 모든 세이브)를 파일 하나로 내려받아요.</span><label class="bk-opt"><input type="checkbox" id="bkPhoto"> 직접 넣은 사진(코치 · 유소년)도 파일에 넣기</label><button type="button" class="diag-go" id="bkSave">💾 백업 파일 저장</button><em class="diag-out" id="bkOut"></em></li>'
+      + '<ol class="diag-steps"><li><b>백업 파일 만들기</b><span>기본 저장소와 기록 창고(IndexedDB)에 있는 모든 세이브의 야고비 기록을 파일 하나로 내려받아요.</span><label class="bk-opt"><input type="checkbox" id="bkPhoto"> 직접 넣은 사진(코치 · 유소년)도 파일에 넣기</label><button type="button" class="diag-go" id="bkSave">💾 백업 파일 저장</button><em class="diag-out" id="bkOut"></em></li>'
       + '<li><b>백업에서 되살리기</b><span>저장해 둔 .json (또는 야고비 백업 폴더의 .json.gz) 파일을 고르면 기록을 합쳐서 되살려요. 같은 기록은 파일 쪽으로 바뀌어요. 공간이 모자라면 아무것도 바꾸지 않아요.</span><label class="diag-go ghost bk-file">📂 백업 파일 열기<input type="file" id="bkLoad" accept=".json,.gz,application/json" hidden></label><em class="diag-out" id="bkIn"></em></li></ol>'
       + '<p class="diag-note">🔒 파일에는 Yagobi 기록만 들어가요(세이브 파일·계정 정보 없음).</p></div></div>').firstChild;
     document.body.appendChild(ov);
@@ -26,34 +25,19 @@
     ov.onclick = function (e) { if (e.target === ov) close(); };
     loadMod('backup', function () { var m = window.YG.mods.backup; if (m && $('bkAuto')) m.section($('bkAuto')); });   // bk-auto-v1
     $('bkSave').onclick = function () {
-      if (Object.keys(pkIdx()).length && !this.pk) { var me0 = this; $('bkOut').className = 'diag-out'; $('bkOut').textContent = '창고에 있는 세이브 모으는 중…'; return loadMod('park', function () { var m = window.YG.mods.park; if (!m) { me0.pk = {}; return $('bkSave').onclick.call(me0); } m.exportAll(function (o) { me0.pk = o; $('bkSave').onclick.call(me0); }); }); }   // park-v1
-      if (MD.ready && !MD.all) { var me = this; $('bkOut').className = 'diag-out'; $('bkOut').textContent = '경기 그래프 모으는 중…'; return mdAll(function () { $('bkSave').onclick.call(me); }); }   // idb-lazy-v1: every chart into the file
-      var data = { app: 'Yagobi', version: 1, saved: new Date().toISOString(), club: (state.data && state.data.club) || '', items: {} };
-      var withPhoto = $('bkPhoto') && $('bkPhoto').checked;
-      yagobiKeys().forEach(function (k) { if ((k === 'yagobi.coach.photo' || k.indexOf('yagobi.yphoto.') === 0) && !withPhoto) return; if (k === 'yagobi.cofeed') return; data.items[k] = localStorage.getItem(k); });
-      if (this.pk && Object.keys(this.pk).length) data.park = this.pk; this.pk = null;   // park-v1
-      try { if (MD.ready) { data.mdet = {}; Object.keys(MD.c).forEach(function (k) { var o = {}, n = 0; Object.keys(MD.c[k]).forEach(function (id) { if (MD.ok[k] && MD.ok[k][id] === mdSig(MD.c[k][id])) { o[id] = MD.c[k][id]; n++; } }); if (n) data.mdet[k] = o; }); } } catch (e) { }   // idb-move-v1
-      // Current-career toon index and long-form records must travel together.
-      var active = state.data, saveButton = this;
-      saveButton.disabled = true;
+      var b = this, out = $('bkOut'), photo = $('bkPhoto').checked;
+      b.disabled = true; out.className = 'diag-out'; out.textContent = '기록과 창고를 확인하는 중…';
       function failed() {
-        saveButton.disabled = false;
-        $('bkOut').className = 'diag-out bad';
-        $('bkOut').textContent = '네 컷 보관본을 확인하지 못해 백업을 중단했어요. 저장 공간을 확인해 주세요.';
+        b.disabled = false; out.className = 'diag-out bad';
+        out.textContent = '저장된 기록을 모두 확인하지 못해 백업을 중단했어요. 다시 시도해 주세요.';
       }
-      function download() {
-        saveButton.disabled = false;
-        var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
-        var t = new Date(); a.download = 'Yagobi_백업_' + t.getFullYear() + ('0' + (t.getMonth() + 1)).slice(-2) + ('0' + t.getDate()).slice(-2) + '.json';
-        document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
-        $('bkOut').className = 'diag-out ok'; $('bkOut').textContent = '✅ 다운로드 폴더에 ' + a.download + ' 파일을 저장했어요.';
-      }
-      function hasIndex(items) { return Object.keys(items || {}).some(function (k) { return k.indexOf('yagobi.outlets.toon4.') === 0; }); }
-      if (!hasIndex(data.items) && !Object.keys(data.park || {}).some(function (id) { return hasIndex(data.park[id].items); })) return download();
       loadMod('backup', function () {
         var m = window.YG.mods.backup;
-        if (!m || !m.toonFile) return failed();
-        m.toonFile(data,active).then(download, failed);
+        if (!m || !m.downloadAll) return failed();
+        var t = new Date(), name = 'Yagobi_백업_' + t.getFullYear() + ('0' + (t.getMonth() + 1)).slice(-2) + ('0' + t.getDate()).slice(-2) + '.json';
+        m.downloadAll(name, photo).then(function (n) {
+          b.disabled = false; out.className = 'diag-out ok'; out.textContent = '✅ ' + name + ' · 기록 ' + n + '개와 창고를 담았어요.';
+        }, failed);
       }, failed);
     };
     $('bkLoad').onchange = function () {
@@ -171,5 +155,38 @@
   }
 
   return { openBackup, openUninstall, openKeysHelp };
+  };
+
+  // Only the storage row opens this dialog. Fetch totals without loading record values.
+  window.YG.mods.sttools.storage = async function () {
+    if (document.getElementById('stSpace')) return;
+    var box = document.createElement('dialog');
+    box.id = 'stSpace';
+    box.className = 'diag-box';
+    box.style.cssText = 'position:fixed;margin:auto;color:var(--ink)';
+    box.setAttribute('aria-label', '저장 공간');
+    box.innerHTML = '<button type="button" class="diag-x" aria-label="닫기" autofocus>✕</button><h2>📊 저장 공간</h2>'
+      + '<table style="width:100%;text-align:left;border-spacing:0 12px"><tbody>'
+      + '<tr><th scope="row">기본 저장소</th><td></td></tr>'
+      + '<tr><th scope="row">기록 창고 (IndexedDB)</th><td aria-live="polite">확인 중…</td></tr></tbody></table>';
+    box.querySelector('button').onclick = function () { box.close(); };
+    box.onkeydown = function (e) { e.stopPropagation(); };
+    box.onclose = function () { box.remove(); };
+    document.body.appendChild(box);
+    box.showModal();
+    var cells = box.querySelectorAll('td'), unavailable = '사용량을 확인하지 못했어요';
+    function size(bytes) {
+      return bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' MB' : Math.ceil(bytes / 1024) + ' KB';
+    }
+    try {
+      var kb = +window.YG.store.sjSize().kb;
+      cells[0].innerHTML = size(kb * 1024) + ' / 약 10 MB<br>'
+        + '<meter aria-label="기본 저장 공간" min="0" max="10240" high="8192" optimum="0" value="' + kb + '"></meter>'
+        + (kb >= 8192 ? '<br>⚠️ 80% 이상 사용 중 · 기록을 백업해 주세요' : '');
+    } catch (e) { cells[0].textContent = unavailable; }
+    try {
+      var totals = await window.YG.records.stats();
+      if (box.isConnected) cells[1].textContent = totals.count + '개 · ' + size(totals.bytes);
+    } catch (e) { cells[1].textContent = unavailable; }
   };
 })();

@@ -8,15 +8,16 @@
  *  ⑥ 보기 편하게 (설정 › 화면): 색약용 색 · 움직임 줄이기
  * Nothing here writes to FM. Storage: localStorage yagobi.a11y.cb / yagobi.a11y.rm / yagobi.kit.fin (fold state).
  */
-(function () {
-  'use strict';
-  var Y = window.YG; if (!Y || window.__yKit) return; window.__yKit = true;
-  var esc = Y.esc || function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-  var D = null;
-  function $(id) { return document.getElementById(id); }
-  function live() { try { return !!(Y.matchOn && Y.matchOn()); } catch (e) { return false; } }
-  function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { } return null; }
-  function dnum(s) { var t = Date.parse(String(s || '').slice(0, 10)); return isNaN(t) ? null : Math.round(t / 864e5); }
+(function(){
+'use strict';
+function fmtPos642(p){return window.YG.fm642 ? window.YG.fm642(p):p;}
+var Y = window.YG;if(!Y || window.__yKit)return;window.__yKit = true;
+var esc = Y.esc || function(s){return String(s == null ? '':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});};
+var D = null;
+function $(id){return document.getElementById(id);}
+function live(){try{return !!(Y.matchOn && Y.matchOn());}catch(e){return false;}}
+function ls(k,v){try{if(v === undefined)return localStorage.getItem(k);if(v === null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){}return null;}
+function dnum(s){var t = Date.parse(String(s || '').slice(0,10));return isNaN(t)? null : Math.round(t / 864e5); }
   function last(n) { var p = String(n || '').trim().split(/\s+/); return p[p.length - 1] || n; }
   // kit-won-v1: amounts follow the game's money (원 on a Korean game), like the war room above it.
   function rate() { try { return Y.moneyRate ? Y.moneyRate() || 0 : 0; } catch (e) { return 0; } }
@@ -32,7 +33,6 @@
     return p.slice(0, 2);
   }
   var GN = { GK: '골키퍼', CB: '센터백', FB: '풀백', CM: '중앙 미드', AM: '측면·공격형', ST: '스트라이커' };
-
   function css() {
     if ($('ykit-css')) return;
     var s = document.createElement('style'); s.id = 'ykit-css';
@@ -241,7 +241,7 @@
     var L = asks(d).filter(function (a) { return a.deal && a.p; }); if (!L.length) return '';
     return '<div class="yk-card" id="yk-offer"><div class="yk-h">📨 들어온 제의 <b>' + L.length + '</b><small>FM 받은 편지함에서 · 답장은 FM에서</small></div><div class="yk-offs">' + L.slice(0, 4).map(function (a) {
       var g = posGroup(a.p.pos), n = (d.squad || []).filter(function (x) { return posGroup(x.pos) === g; }).length;
-      return '<button type="button" class="yk-off" data-ykask="' + esc(a.id) + '"><b>' + esc(last(a.p.name)) + '</b>' + (a.p.pos ? ' <small>' + esc(a.p.pos) + '</small>' : '') + (a.fees.length ? ' · ' + esc(a.fees[0]) : '') + ' · ' + esc(GN[g] || '같은 자리') + ' ' + n + '→' + (n - 1) + '명' + (n - 1 <= 1 ? ' <span class="yk-tag yk-t-r">구멍</span>' : '') + '<i>보기 ›</i></button>';
+      return '<button type="button" class="yk-off" data-ykask="' + esc(a.id) + '"><b>' + esc(last(a.p.name)) + '</b>' + (a.p.pos ? ' <small>' + esc(fmtPos642(a.p.pos)) + '</small>' : '') + (a.fees.length ? ' · ' + esc(a.fees[0]) : '') + ' · ' + esc(GN[g] || '같은 자리') + ' ' + n + '→' + (n - 1) + '명' + (n - 1 <= 1 ? ' <span class="yk-tag yk-t-r">구멍</span>' : '') + '<i>보기 ›</i></button>';
     }).join('') + (L.length > 4 ? '<span class="yk-sub">+' + (L.length - 4) + '건은 받은 편지함에</span>' : '') + '</div></div>';
   }
   function offerPaint() {

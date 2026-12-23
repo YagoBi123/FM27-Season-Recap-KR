@@ -22,24 +22,26 @@
   const unavailable = '네 컷을 보관할 공간과 브라우저 권한을 확인해 주세요.';
   function requireOk(ok,message) { if (!ok) throw new Error(message || corrupt); }
   function validFields(x) { return !!x && fields.every(k => str(x[k],1024)); }
-  function index(ctx) {
+  const R=Y.records;
+  const read=k=>R?R.read(k,true):localStorage.getItem(k);
+  async function index(ctx) {
     requireOk(str(ctx.career,1024) && validFields(ctx), stale);
-    const key = prefix + ctx.career, before = localStorage.getItem(key);
+    const key = prefix + ctx.career, before = await read(key);
     const data = before == null ? { v:1, rows:[] } : JSON.parse(before);
     requireOk(data && data.v === 1 && Array.isArray(data.rows) && data.rows.every(r =>
       validFields(r) && /^[a-f0-9]{64}$/.test(r.id) && Number.isSafeInteger(r.serial) && r.serial > 0));
     return {key,before,rows:data.rows};
   }
-  function commit(ix, stillCurrent) {
-    requireOk(!stillCurrent || stillCurrent(), stale);
-    requireOk(localStorage.getItem(ix.key) === ix.before, stale);
-    const raw = JSON.stringify({v:1,rows:ix.rows});
-    localStorage.setItem(ix.key,raw);
-    requireOk(localStorage.getItem(ix.key) === raw, unavailable);
+  async function commit(ix,stillCurrent) {
+    requireOk(await read(ix.key)===ix.before&&(!stillCurrent||stillCurrent()),stale);
+    const raw=JSON.stringify({v:1,rows:ix.rows});
+    if(R){requireOk(R.write(ix.key,raw),unavailable);await R.flush();}
+    else localStorage.setItem(ix.key,raw);
+    requireOk(await read(ix.key)===raw,unavailable);
   }
   async function locked(ctx,fn) {
     requireOk(navigator.locks && crypto.subtle, unavailable);
-    return navigator.locks.request(prefix + ctx.career, () => fn(index(ctx)));
+    return navigator.locks.request(prefix + ctx.career, async () => fn(await index(ctx)));
   }
   async function digest(body) {
     const data = new TextEncoder().encode(JSON.stringify(body));
@@ -81,7 +83,7 @@
     return Object.assign({},b,{id:r.id,follow:chosen && chosen.follow});
   }
   async function list(ctx) {
-    const all = index(ctx).rows, rows = all.filter(r => same(r,ctx)).reverse();
+    const all = (await index(ctx)).rows, rows = all.filter(r => same(r,ctx)).reverse();
     const records = await bodies(ctx.career,rows);
     return rows.map((r,i) => episode(r,records[i],all));
   }
@@ -137,22 +139,17 @@
   }
 
   async function checkRoom() {
-    let used = 0;
-    for (let i=0;i<localStorage.length;i++) {
-      const k = localStorage.key(i);
-      if (k) used += k.length + (localStorage.getItem(k) || '').length;
-    }
-    requireOk(used + 16384 < 5*1024*1024, unavailable);
+    if(R)await R.probe();
     if (navigator.storage && navigator.storage.estimate) {
       const q = await navigator.storage.estimate();
       if (q.quota != null && q.usage != null) requireOk(q.quota-q.usage > 131072, unavailable);
     }
     // A failed capability check must block the paid action before it is offered.
     const probe = 'toon4-check-' + crypto.randomUUID();
-    try {
+    if(!R)try {
       localStorage.setItem(probe,'1');
-      requireOk(localStorage.getItem(probe) === '1', unavailable);
-    } finally { localStorage.removeItem(probe); }
+      requireOk(localStorage.getItem(probe)==='1',unavailable);
+    } finally {localStorage.removeItem(probe);}
     await transact('readwrite',st => [st.put(1,probe),st.delete(probe)]);
   }
   async function inspect(ctx,ix) {
@@ -195,10 +192,10 @@
         requireOk(!stillCurrent || stillCurrent(), stale);
         await transact('readwrite',st => [st.add(body,[ctx.career,row.id])]);
         ix.rows.push(row);
-        try { commit(ix,stillCurrent); }
+        try { await commit(ix,stillCurrent); }
         catch (err) {
           // Never remove an object referenced by a completed index commit.
-          if (!(localStorage.getItem(ix.key) || '').includes(row.id)) {
+          if (await read(ix.key) === ix.before && !(ix.before || '').includes(row.id)) {
             await transact('readwrite',st => [st.delete([ctx.career,row.id])]).catch(() => {});
           }
           throw err;
@@ -217,7 +214,7 @@
       requireOk(!related.some(r => r.follow && r.follow.published),'이미 다음 호에 실린 답변이에요.');
       for (const r of related) delete r.follow;
       row.follow = {choice:reply.choice,headline:reply.headline,text:reply.text,after:String(ctx.today || '').slice(0,10),published:''};
-      commit(ix,ctx.current);
+      await commit(ix,ctx.current);
       return episode(row,body,ix.rows);
     });
   }

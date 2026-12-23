@@ -334,40 +334,6 @@
  body.v6 #main > #view-game .mdt.mt2 :is(.mt-top,.mt-action,.mt-hero small,.mt-stake .hx-swing,.mt-title small,.mt-table th,.mt-foot){font-size:var(--mt-note)}
  #view-game:has(.mdt.mt2)>.gx-seg [data-gx] :is(small,b){font-size:15px}
 }
-/* Both columns describe this match. Detailed player controls remain below. */
-#view-game .mt2 .mt-pair{align-items:start;gap:var(--mt-space);margin-top:var(--mt-space)}
-#view-game .mt2 .mt-pair .mt-panel{border-radius:8px;padding:var(--mt-space);min-width:0}
-#view-game .mt2 .mt-pair .mt-title{border:0;padding:0;gap:8px;margin:0 0 12px}
-#view-game .mt2 .mt-pair .mt-title b{font-size:var(--mt-title)}
-#view-game .mt2 .mt-pair .mt-key{display:inline-block;font-size:var(--mt-note);letter-spacing:0;border:1px solid var(--mdt-line);padding:1px 6px;border-radius:4px}
-#view-game .mt2 .mt-pair .mt-title small{font-size:var(--mt-note)}
-#view-game .mt2 .mt-pair .mt-kpis{border:none;border-radius:6px;background:var(--mdt-alt);margin:0 0 10px}
-#view-game .mt2 .mt-pair .mt-kpis>div{padding:11px 14px;min-width:0}
-#view-game .mt2 .mt-pair .mt-kpis small{font-size:var(--mt-note);line-height:1.4;text-wrap:balance}
-#view-game .mt2 .mt-pair .mt-kpis b{font-size:var(--mt-title);line-height:1.4}
-#view-game .mt2 .mt-quick + .mt-kpis{margin:10px 0 0}
-#view-game .mt2 .mt-pair .mt-table :is(th,td){font-size:var(--mt-body);padding:7px 6px}
-#view-game .mt2 .mt-pair .mt-table th,#view-game .mt2 .mt-pair .mt-table :is(.mt-good,.mt-bad,.mt-dim,.mt-hot){font-size:var(--mt-note)}
-#view-game .mt2 .mt-pair .mt-table :is(.mt-good,.mt-bad){padding:3px 7px;border-radius:4px}
-#view-game .mt2 .mt-pair .mt-flags :is(th,td):first-child{width:36%}
-#view-game .mt2 .mt-pair .mt-flags .mt-num{width:16%}
-#view-game .mt2 .mt-pair .mt-foot{max-width:none;padding:10px 0 0;font-size:var(--mt-note)}
-#view-game .mt2 .mt-pair .mt-action{font-size:var(--mt-note)}
-#view-game .mt2 .mt-pair .mt-empty{color:var(--mdt-dim);font-size:var(--mt-body);max-width:46em}
-@container (max-width:1200px){
- #view-game .mt2 .mt-pair{--mt-space:12px;--mt-title:16px;--mt-body:14px;--mt-note:12px}
- #view-game .mt2 .mt-pair .mt-kpis>div{padding:7px 8px}
- #view-game .mt2 .mt-pair .mt-title{margin-bottom:8px}
- #view-game .mt2 .mt-pair .mt-table :is(th,td){padding:5px 4px}
- #view-game .mt2 .mt-pair .mt-table :is(.mt-good,.mt-bad){padding:2px 5px}
-}
-@container (max-width:890px){
- #view-game .mt2 .mt-pair{grid-template-columns:minmax(0,1fr)}
-}
-@container (max-width:470px){
- #view-game .mt2 .mt-pair .mt-kpis{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row}
- #view-game .mt2 .mt-pair .mt-flags .mt-num{white-space:normal}
-}
 /* Native disclosures. Their source controls, paper slot and six keys stay intact. */
 #view-game .mt2 .mt-folds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:var(--mt-space);align-items:start}
 #view-game .mt2 .mt-folds>details{border-radius:6px;overflow:visible}
@@ -413,6 +379,120 @@
  #view-game .mt2 .mt-body .omk{grid-template-columns:minmax(0,1fr) minmax(30px,1fr) 48px}
  #view-game .mt2 .mt-body .mt-story>div:last-child:not(.stx-t){grid-column:2;grid-row:2;justify-self:start}
 }
+/* pm-a-v1. Broadcast preview sheet: hero, stake strip, two rows of three, one tab bar. */
+#view-game .mdt.mta{--mta-us:var(--acc,#efb13f);--mta-op:color-mix(in srgb,var(--blue,#638ac2) 45%,var(--mdt-fg));--mta-club:var(--club-acc,var(--acc,#efb13f))}
+#view-game .mdt.mta .mt-hero{grid-template-columns:minmax(0,1fr) minmax(280px,.72fr) minmax(0,1fr);overflow:hidden;
+  background:linear-gradient(100deg,color-mix(in srgb,var(--mta-club) 36%,transparent),transparent 38%,transparent 62%,color-mix(in srgb,var(--mta-op) 30%,transparent)),var(--mdt-panel)}
+#view-game .mdt.mta .mt-hero .mt-team{justify-content:flex-start;gap:18px;padding-inline:calc(var(--mt-space) + 10px)}
+#view-game .mdt.mta .mt-hero .mt-away{justify-content:flex-end}
+#view-game .mdt.mta .mt-hero .mt-team img{width:84px;height:84px;max-width:84px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45))}
+#view-game .mdt.mta .mt-hero .mt-team b{font-size:calc(var(--mt-big) + 8px);font-weight:900;line-height:1.15}
+#view-game .mdt.mta .mt-hero .mt-team small{font-weight:650;color:var(--mdt-fg)}
+#view-game .mdt.mta .mt-mid{background:color-mix(in srgb,var(--mdt-panel) 78%,transparent);gap:6px;align-items:center}
+#view-game .mdt.mta .mt-mid>.mt-key{letter-spacing:.08em}
+#view-game .mdt.mta .mt-hero .mt-xg{width:100%;gap:12px;font-size:calc(var(--mt-big) + 16px);font-weight:900;line-height:1}
+#view-game .mdt.mta .mt-xg>b:first-child{color:var(--mta-us)}#view-game .mdt.mta .mt-xg>b:last-child{color:var(--mta-op)}
+#view-game .mdt.mta .mta-bal{flex:1;display:flex;gap:2px;height:10px;border-radius:5px;overflow:hidden;background:var(--mta-op)}
+#view-game .mdt.mta .mta-bal i{display:block;background:var(--mta-us);box-shadow:0 0 10px color-mix(in srgb,var(--mta-us) 60%,transparent)}
+#view-game .mdt.mta .mta-bal i+i{flex:1;background:var(--mta-op);box-shadow:none}
+#view-game .mdt.mta .mta-score{display:flex;align-items:baseline;gap:10px;justify-content:center}
+#view-game .mdt.mta .mta-score b{font-size:var(--mt-title);font-weight:900}
+#view-game .mdt.mta .mta-stake{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px 20px;margin-top:10px;padding:10px 18px;border-radius:8px;border-inline-start:1px solid var(--mdt-line)}
+#view-game .mdt.mta .mta-stake:has(.hx-swing){grid-template-columns:auto minmax(0,3fr) minmax(0,1.25fr)}
+#view-game .mdt.mta .mta-stake .mt-key{font-size:var(--mt-note);white-space:nowrap}
+#view-game .mdt.mta .mta-stake .hx-stk:not([data-hxstake],.one){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0}
+#view-game .mdt.mta .mta-stake .hx-stk>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;border:0;border-inline-start:1px solid var(--mdt-line);padding:2px 18px;background:none}
+#view-game .mdt.mta .mta-stake .hx-stk small{font-size:var(--mt-body);font-weight:800}
+#view-game .mdt.mta .mta-stake .hx-stk .w small{color:var(--mdt-good)}#view-game .mdt.mta .mta-stake .hx-stk .l small{color:var(--mdt-bad)}
+#view-game .mdt.mta .mta-stake .hx-stk b{margin:0;font-size:var(--mt-title);font-weight:900;color:var(--mdt-fg)}
+#view-game .mdt.mta .mta-stake .hx-stk em{margin-left:auto;min-width:0;font-weight:800;font-style:normal;font-size:var(--mt-note)}
+#view-game .mdt.mta .mta-stake .hx-stk .w em{color:var(--mdt-good)}#view-game .mdt.mta .mta-stake .hx-stk .l em{color:var(--mdt-bad)}
+#view-game .mdt.mta .mta-stake .hx-swing{margin:0;padding-inline-start:18px;border-inline-start:1px solid var(--mdt-line);line-height:1.45;color:var(--mdt-fg)}
+#view-game .mdt.mta .mta-stake .mt-impact{display:flex;align-items:baseline;gap:12px}
+#view-game .mdt.mta .mta-stake .mt-impact b{margin:0}
+#view-game .mdt.mta .mta-row{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr);gap:10px;margin-top:10px;align-items:stretch}
+#view-game .mdt.mta .mta-row:has(>:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+#view-game .mdt.mta .mta-row>.mt-panel{border-radius:8px;padding:0 14px 12px;overflow:hidden}
+#view-game .mdt.mta .mta-row>.mt-panel>.mt-title{margin:0 -14px 12px;padding:9px 14px;border:0;border-left:4px solid var(--mta-us);border-bottom:1px solid var(--mdt-line);
+  background:linear-gradient(90deg,color-mix(in srgb,var(--mta-us) 20%,transparent),transparent 64%)}
+#view-game .mdt.mta .mta-row .mt-title b{font-size:var(--mt-title);font-weight:900}
+#view-game .mdt.mta .mta-row .mt-title small{font-size:var(--mt-note)}
+#view-game .mdt.mta .mta-tag{font-size:12px;font-weight:800;line-height:1;font-style:normal;color:var(--mdt-good);border:1px solid currentColor;border-radius:4px;padding:3px 7px}
+#view-game .mdt.mta .mta-row .mt-kpis{border:0;gap:8px;margin:10px 0 0}
+#view-game .mdt.mta .mta-row .mt-kpis>div{background:var(--mdt-alt);border:0;border-radius:6px;padding:8px 10px}
+#view-game .mdt.mta .mta-row .mt-kpis small{font-size:var(--mt-note)}#view-game .mdt.mta .mta-row .mt-kpis b{font-size:var(--mt-title);font-weight:900}
+#view-game .mdt.mta .mta-row .mt-opp .mt-kpis{margin:0 0 8px}
+#view-game .mdt.mta .mta-row .mt-table :is(th,td){font-size:var(--mt-body);padding:6px 5px}
+#view-game .mdt.mta .mta-row .mt-table th,#view-game .mdt.mta .mta-row .mt-table :is(.mt-good,.mt-bad,.mt-dim,.mt-hot){font-size:var(--mt-note)}
+#view-game .mdt.mta .mta-row .mt-table :is(.mt-good,.mt-bad){padding:3px 7px;border-radius:4px;font-weight:800}
+#view-game .mdt.mta .mta-row .mt-foot{font-size:var(--mt-note);margin-top:auto;padding-top:8px}
+#view-game .mdt.mta .mta-row .mt-empty{color:var(--mdt-dim);font-size:var(--mt-body)}
+#view-game .mdt.mta .mta-cmp-h{display:flex;justify-content:space-between;font-size:var(--mt-body);margin-bottom:4px}
+#view-game .mdt.mta .mta-cmp-h b:first-child{color:var(--mta-us)}#view-game .mdt.mta .mta-cmp-h b:last-child{color:var(--mta-op)}
+#view-game .mdt.mta .mta-dual{display:grid;grid-template-columns:52px minmax(0,1fr) 52px minmax(0,1fr) 52px;align-items:center;gap:8px;padding:5px 0}
+#view-game .mdt.mta .mta-dual>span{text-align:center;font-size:var(--mt-note);font-weight:700;color:var(--mdt-dim)}
+#view-game .mdt.mta .mta-fig b{display:block;font-size:var(--mt-title);font-weight:900;line-height:1.1}
+#view-game .mdt.mta .mta-fig small{display:block;font-size:11px;font-weight:700;color:var(--mdt-dim)}
+#view-game .mdt.mta .mta-fig.us b{color:var(--mta-us)}#view-game .mdt.mta .mta-fig.op{text-align:right}#view-game .mdt.mta .mta-fig.op b{color:var(--mta-op)}
+#view-game .mdt.mta .mta-rail{display:flex;height:9px;border-radius:5px;background:var(--mdt-alt);overflow:hidden}
+#view-game .mdt.mta .mta-rail.us{justify-content:flex-end}
+#view-game .mdt.mta .mta-rail i{display:block;border-radius:5px;background:var(--mta-op)}
+#view-game .mdt.mta .mta-rail.us i{background:var(--mta-us);box-shadow:0 0 9px color-mix(in srgb,var(--mta-us) 55%,transparent)}
+#view-game .mdt.mta .mta-pitch{position:relative;flex:1 1 auto;min-height:230px;border-radius:8px;border:2px solid rgba(255,255,255,.42);overflow:hidden;
+  background:linear-gradient(90deg,transparent calc(50% - 1px),rgba(255,255,255,.4) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px)),repeating-linear-gradient(90deg,#1d5b45 0 10%,#1a5340 10% 20%)}
+#view-game .mdt.mta .mta-pitch::before,#view-game .mdt.mta .mta-pitch::after{content:"";position:absolute;top:22%;bottom:22%;width:11%;border:2px solid rgba(255,255,255,.4)}
+#view-game .mdt.mta .mta-pitch::before{left:-2px}#view-game .mdt.mta .mta-pitch::after{right:-2px}
+#view-game .mdt.mta .mta-man{position:absolute;transform:translate(-50%,-50%);text-align:center;z-index:1;display:grid;justify-items:center;gap:2px}
+#view-game .mdt.mta .mta-man i{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;font-size:10px;font-weight:900;line-height:1;letter-spacing:-.02em;font-style:normal;color:#17130a;background:var(--mta-us);border:2px solid #fff}
+#view-game .mdt.mta .mta-man span{font-size:12px;font-weight:800;color:#fff;background:rgba(0,0,0,.62);padding:1px 6px;border-radius:3px;white-space:nowrap;max-width:110px;overflow:hidden;text-overflow:ellipsis}
+#view-game .mdt.mta .mta-out{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:10px;font-size:var(--mt-note)}
+#view-game .mdt.mta .mta-out b{background:color-mix(in srgb,currentColor 14%,transparent);padding:2px 8px;border-radius:4px}
+#view-game .mdt.mta .mta-tally{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+#view-game .mdt.mta .mta-tally>div{background:var(--mdt-alt);border-radius:6px;padding:4px 14px;text-align:center}
+#view-game .mdt.mta .mta-tally b{display:block;font-size:var(--mt-big);font-weight:900;line-height:1.1}
+#view-game .mdt.mta .mta-tally small{font-size:11px;color:var(--mdt-dim);font-weight:700}
+#view-game .mdt.mta .mta-tally span{margin-left:8px;font-weight:700;font-size:var(--mt-note)}
+#view-game .mdt.mta .mta-meet{display:grid;grid-template-columns:auto 26px minmax(0,1fr) auto 62px;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--mdt-line);font-size:var(--mt-body)}
+#view-game .mdt.mta .mta-meet time{color:var(--mdt-dim);font-size:var(--mt-note)}
+#view-game .mdt.mta .mta-meet :is(img,.mta-nologo){width:26px;height:26px;object-fit:contain}
+#view-game .mdt.mta .mta-meet .mta-nologo{border-radius:50%;background:var(--mdt-alt)}
+#view-game .mdt.mta .mta-meet em{font-style:normal;font-weight:800;font-size:var(--mt-note);padding:2px 9px;border-radius:4px;background:color-mix(in srgb,currentColor 14%,transparent)}
+#view-game .mdt.mta .mta-meet b{text-align:right;font-size:var(--mt-title);font-weight:900}
+#view-game .mdt.mta .mta-row .mt-story{font-size:var(--mt-body);padding:8px 0}
+#view-game .mdt.mta .mta-row .mt-story:first-of-type{border-top:0;padding-top:0}
+#view-game .mdt.mta .mta-row .mt-story .stx-t b{font-size:var(--mt-body)}
+#view-game .mdt.mta .mta-row .mt-story small{font-size:var(--mt-note)}
+#view-game .mdt.mta .mta-sub{margin:12px 0 6px;font-size:var(--mt-note);font-weight:800;color:var(--mdt-acc)}
+#view-game .mdt.mta .mta-row .mt-strip{flex:0 0 auto;gap:6px}
+#view-game .mdt.mta .mta-row .mt-fixture{border-radius:6px;padding:8px;font-size:var(--mt-note)}
+#view-game .mdt.mta .mta-row .mt-fixture :is(b,small){font-size:var(--mt-note)}
+#view-game .mdt.mta .mt-folds{display:block;margin-top:10px;background:var(--mdt-panel);border:1px solid var(--mdt-line);border-radius:8px}
+#view-game .mdt.mta .mta-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px}
+#view-game .mdt.mta .mta-tabs span{font-size:var(--mt-note);font-weight:800;color:var(--mdt-dim);margin-inline:4px 6px}
+#view-game .mdt.mta .mta-tabs button{min-height:36px;padding:6px 16px;border:0;border-radius:6px;background:var(--mdt-alt);color:var(--mdt-fg);font:inherit;font-size:var(--mt-note);font-weight:800;cursor:pointer;box-shadow:none}
+#view-game .mdt.mta .mta-tabs button:hover{background:color-mix(in srgb,var(--mta-us) 22%,var(--mdt-alt))}
+#view-game .mdt.mta .mta-tabs button.on{background:var(--mta-us);color:var(--acc-ink,#17130a)}
+#view-game .mdt.mta .mt-folds>details{border:0;border-radius:0;background:none}
+#view-game .mdt.mta .mt-folds>details:not([open]),#view-game .mdt.mta .mt-folds>details>summary{display:none}
+#view-game .mdt.mta .mt-folds>details[open]{border-top:1px solid var(--mdt-line)}
+@container (max-width:1200px){
+ #view-game .mdt.mta .mt-hero .mt-team img{width:54px;height:54px;max-width:54px}
+ #view-game .mdt.mta .mt-hero .mt-team{gap:10px;padding-inline:var(--mt-space)}
+ #view-game .mdt.mta .mt-hero .mt-team b{font-size:calc(var(--mt-big) + 3px)}
+ #view-game .mdt.mta .mt-hero{grid-template-columns:minmax(0,1fr) minmax(220px,.8fr) minmax(0,1fr)}
+ #view-game .mdt.mta .mta-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #view-game .mdt.mta .mta-row>:last-child:nth-child(3){grid-column:1/-1}
+ #view-game .mdt.mta .mta-stake,#view-game .mdt.mta .mta-stake:has(.hx-swing){grid-template-columns:minmax(0,1fr)}
+ #view-game .mdt.mta .mta-stake .hx-swing{border:0;padding:0}
+ #view-game .mdt.mta .mta-stake .hx-stk>div{padding:2px 10px}
+}
+@container (max-width:760px){
+ #view-game .mdt.mta .mta-row{grid-template-columns:minmax(0,1fr)}
+ #view-game .mdt.mta .mt-hero{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #view-game .mdt.mta .mt-hero .mt-team{flex-direction:column;text-align:center}
+ #view-game .mdt.mta .mt-hero .mt-away img{order:-1}
+ #view-game .mdt.mta .mta-stake .hx-stk:not([data-hxstake],.one){grid-template-columns:minmax(0,1fr)}
+}
 `;
   const one = (root, sel) => root && root.querySelector(sel);
   const many = (root, sel) => root ? Array.from(root.querySelectorAll(sel)) : [];
@@ -429,7 +509,7 @@
   function card(heading, title, note, ...children) {
     const content = children.filter(Boolean);
     if (!content.length) return null;
-    return node('section', 'mt-panel', div('mt-title', key(heading),
+    return node('section', 'mt-panel', div('mt-title', heading && key(heading),
       node('b', '', title), note && node('small', '', note)), ...content);
   }
   function foot(...children) {
@@ -486,9 +566,13 @@
       // These are matchOdds.xg/xga (already ours first), independent of the edition's label order.
       const xg = (odds.dataset.mdXg || '').split(' ');
       if (xg.length === 2 && xg.every(Boolean)) {
-        mid.append(div('mt-xg', node('b', '', xg[0]), node('span', '', '예상 득점 (xG)'), node('b', '', xg[1])));
+        const a = +xg[0], b = +xg[1], share = a + b > 0 ? Math.round(100 * a / (a + b)) : 50;
+        const rail = div('mta-bal', node('i'), node('i'));
+        rail.firstChild.style.width = share + '%';
+        rail.title = '예상 득점 비율 · 우리 ' + share + '%';
+        mid.append(key('예상 득점 (xG)'), div('mt-xg', node('b', '', xg[0]), rail, node('b', '', xg[1])));
       }
-      if (score.length === 2) mid.append(node('small', '', '가장 유력한 스코어 ' + score.join('–')));
+      if (score.length === 2) mid.append(div('mta-score', node('small', '', '가장 유력한 스코어'), node('b', '', score.join(' – '))));
       const detail = one(odds, '.odetail');
       if (detail) {
         const teams = [P.club, g.opp];
@@ -518,15 +602,16 @@
     // A hubx placeholder is replaced in place. Its target stays live and the
     // fallback is still meaningful when the simulation has no result.
     const stake = one(src, '.hx-stk');
-    const gap = !P.cup && P.me && P.op && P.gap != null && Number.isFinite(P.gap);
+    const before=P.me && +P.me.played===0;
+    const gap = !before && !P.cup && P.me && P.op && P.gap != null && Number.isFinite(P.gap);
     const statement = P.cup ? g.stage || g.comp || '컵 경기' :
-      gap ? P.gap === 0 ? '승점 동률' : '승점 ' + P.gap + '점 ' + (+P.me.points > +P.op.points ? '앞섬' : '뒤짐') :
+      before ? '개막 전' : gap ? P.gap === 0 ? '승점 동률' : '승점 ' + P.gap + '점 ' + (+P.me.points > +P.op.points ? '앞섬' : '뒤짐') :
       '순위 자료 부족';
     const hint = P.cup ? '리그 승점에 반영되지 않아요.' : P.old ? '저장된 순위표 기준' :
-      gap ? '경기 전 두 팀의 승점 차' : '순위표가 확인되면 두 팀의 승점을 비교해요.';
+      before ? '리그 첫 경기 후 비교해요.' : gap ? '경기 전 두 팀의 승점 차' : '순위표가 확인되면 두 팀의 승점을 비교해요.';
     const fallback = div('mt-impact', node('b','',statement), node('small','',hint));
-    zone.append(div('mt-stake', key('경기 결과의 영향'), stake, one(src, '.hx-swing'), fallback));
-    return [line, zone];
+    const strip = div('mt-panel mt-stake mta-stake', key('경기 결과의 영향'), stake, fallback, one(src, '.hx-swing'));
+    return [line, zone, strip];
   }
   function opposition(src, g, P, folds) {
     const block = one(src, '.gmd-opp'), r = P.op;
@@ -579,8 +664,8 @@
     }
     const factRows = table(['구분','내용','근거'],leagueFacts,[]);
     const threats = table(['주의할 선수','평점'],men,[1]);
-    const body = card('01','상대 분석',note,grid,factRows,threats,foot(recap)) ||
-      card('01','상대 분석',note,div('mt-empty','이 상대의 리그 기록과 맞대결 자료가 없어요.'));
+    const body = card('','상대 분석',note,grid,factRows,threats) ||
+      card('','상대 분석',note,div('mt-empty','이 상대의 리그 기록과 맞대결 자료가 없어요.'));
     body.classList.add('mt-opp');
     return body;
   }
@@ -665,7 +750,7 @@
     const lab = one(details,'[data-pclab]');
     const hint = !xi && !diff && lab ? '선발을 정하면 두 명단을 비교할 수 있어요.' : '';
     if (!facts.length && !quick.length && !hint && !summary) quick.push(div('mt-empty','선수단 자료가 아직 없어요.'));
-    return card('02','우리 준비','출전 결정은 FM에서', ...quick, metrics(facts),
+    return card('','우리 준비','출전 결정은 FM에서', ...quick, metrics(facts),
       foot(summary && summary[0] || hint, lab && action(lab.cloneNode(true))));
   }
   function watch(src,d) {
@@ -689,7 +774,7 @@
     const ms = many(box,'.fjp-x > span').map(label).filter(Boolean);
     box.replaceChildren(rows);
     box.title = tip;
-    return card('Watch','오늘 주목할 선수 · MOM 픽',tip.includes('지금까지') ? tip.split(' · ').pop() : '',box,foot(ms.join(' · ')));
+    return card('주목','오늘 주목할 선수 · MOM 픽',tip.includes('지금까지') ? tip.split(' · ').pop() : '',box,foot(ms.join(' · ')));
   }
   function stories(src, folds) {
     const block = one(src,'.stx-dir');
@@ -704,7 +789,7 @@
       if (text(v)) (i ? folds.coach : folds.tomorrow).append(v);
     });
     many(block,':scope > :not(.stx-hd,.stx-rows,.stx-vo)').forEach(n => folds.tomorrow.append(n));
-    return card('Story','오늘의 줄거리','',...rows);
+    return card('줄거리','오늘의 줄거리','',...rows);
   }
   function runIn(src,folds) {
     const games = many(src,'.hx-fx > div').slice(0,5);
@@ -718,8 +803,98 @@
       if (when && who && chance) game.replaceChildren(node('b','',text(when)),text(who),node('small','',text(chance)));
       bar.append(game);
     });
-    return card('Run-in','앞으로 ' + games.length + '경기','상대와 경기 일정',
+    return card('남은 일정','앞으로 ' + games.length + '경기','상대와 경기 일정',
       bar,foot(text(one(src,'.hx-cap span')),...actions));
+  }
+  // pm-a-v1 (jacob 12-22 pick A): one broadcast-style preview sheet. Every figure below is read from data
+  // the page already has (table rows, FM's registered XI, saved meetings, recent results).
+  const fin = v => typeof v === 'number' && isFinite(v) ? v : typeof v === 'string' && v.trim() && isFinite(+v) ? +v : null;
+  function standing(rows, row, field, low) {
+    const v = fin(row[field]);
+    if (v == null) return '';
+    const set = rows.filter(r => r && r.played > 0 && fin(r[field]) != null);
+    if (set.length < 4) return '';
+    return set.filter(r => low ? fin(r[field]) < v : fin(r[field]) > v).length + 1 + '위';
+  }
+  function compare(d, g, P) {
+    const me = P.me, op = P.op, rows = P.T || [];
+    const paired = !P.cup && me && op && me.played > 0 && op.played > 0;
+    if (!paired) return card('', '전력 비교', '', div('mt-empty', P.cup ? '컵 경기는 리그 기록을 나란히 놓지 않아요.' : '같은 리그의 두 팀 기록이 있을 때 비교해요.'));
+    const body = div('mta-cmp');
+    body.append(div('mta-cmp-h', node('b', '', P.club), node('b', '', g.opp)));
+    [['승점', 'points', r => r.pos > 0 ? r.pos + '위' : ''], ['득점', 'gf', r => standing(rows, r, 'gf')],
+      ['실점', 'ga', r => standing(rows, r, 'ga', true)], ['승리', 'won'], ['패배', 'lost']].forEach(([name, field, sub]) => {
+      const a = fin(me[field]), b = fin(op[field]);
+      if (a == null || b == null || a < 0 || b < 0) return;
+      const top = Math.max(a, b, 1), bar = (v, cls) => { const r = div('mta-rail ' + cls, node('i')); r.firstChild.style.width = 100 * v / top + '%'; return r; };
+      const fig = (v, r, cls) => div('mta-fig ' + cls, node('b', '', String(v)), sub && sub(r) ? node('small', '', sub(r)) : null);
+      body.append(div('mta-dual', fig(a, me, 'us'), bar(a, 'us'), node('span', '', name), bar(b, 'op'), fig(b, op, 'op')));
+    });
+    const venue = g.home == null ? null : !!g.home;
+    const mine = (d.recent || []).filter(r => r && r.league && !r.friendly && /^[WDL]$/.test(r.res) && (venue == null || r.home === venue));
+    const tally = k => mine.filter(r => r.res === k).length;
+    const record = mine.length ? [['W', '승'], ['D', '무'], ['L', '패']].map(([k, t]) => tally(k) ? tally(k) + t : '').filter(Boolean).join(' ') : '';
+    const kp = metrics([
+      [venue == null ? '우리 최근 리그 ' + mine.length + '경기' : '우리 최근 ' + (venue ? '홈 ' : '원정 ') + mine.length + '경기', record],
+      ['경기당 득점', rate(me, 'gf') && rate(op, 'gf') ? rate(me, 'gf') + ' : ' + rate(op, 'gf') : ''],
+      ['경기당 실점', rate(me, 'ga') && rate(op, 'ga') ? rate(me, 'ga') + ' : ' + rate(op, 'ga') : '']]);
+    return card('', '전력 비교', P.old ? '저장된 순위표 기준' : '리그 누적 · 순위 포함', body, kp);
+  }
+  function surname(name) {
+    const n = String(name || '').trim(), parts = n.split(/\s+/);
+    return /[가-힣]/.test(n) || parts.length < 2 ? n : parts[parts.length - 1];
+  }
+  function lineup(d) {
+    const list = (Array.isArray(d.lineup) ? d.lineup : []).filter(p => p && p.name).slice(0, 11);
+    const hurt = (Array.isArray(d.squad) ? d.squad : []).filter(p => p && p.injured && p.name);
+    const out = hurt.length ? div('mta-out', node('b', 'mt-bad', '부상 ' + hurt.length + '명'),
+      hurt.slice(0, 3).map(p => surname(Y.cleanName ? Y.cleanName(p.name) : p.name)).join(' · ') + (hurt.length > 3 ? ' 외 ' + (hurt.length - 3) + '명' : '')) : null;
+    const lines = {};
+    list.forEach(p => { if (fin(p.line) != null) (lines[+p.line] || (lines[+p.line] = [])).push(p); });
+    const keys = Object.keys(lines).sort((a, b) => a - b);
+    if (!keys.length) return card('', '선발 배치', '', div('mt-empty', 'FM에 등록된 선발 정보가 없어요.'), out);
+    const pitch = div('mta-pitch');
+    keys.forEach((k, i) => {
+      const row = lines[k].sort((a, b) => (+a.index || 0) - (+b.index || 0));
+      row.forEach((p, j) => {
+        const dot = div('mta-man', node('i', '', String(p.pos || '').replace(/[^A-Za-z]/g, '').slice(0, 3) || '·'), node('span', '', surname(p.name)));
+        dot.style.left = (keys.length === 1 ? 50 : 7 + 86 * i / (keys.length - 1)) + '%';
+        dot.style.top = 100 - (j + .5) * 100 / row.length + '%';
+        dot.title = [p.pos, p.name].filter(Boolean).join(' ');
+        pitch.append(dot);
+      });
+    });
+    const panel = card('', '선발 배치', 'FM 등록 기준 · 우리 팀', pitch, out);
+    if (d.formation) one(panel, '.mt-title').insertBefore(node('em', 'mta-tag', String(d.formation)), one(panel, '.mt-title small'));
+    return panel;
+  }
+  function meetings(d, g) {
+    const list = (Array.isArray(g.meetings) ? g.meetings : []).filter(m => m && fin(m.gf) != null && fin(m.ga) != null)
+      .sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 5);
+    if (!list.length) return card('', '맞대결', '', div('mt-empty', '확인된 맞대결이 없어요.'));
+    const res = m => /^[WDL]$/.test(m.res) ? m.res : m.gf > m.ga ? 'W' : m.gf < m.ga ? 'L' : 'D';
+    const count = k => list.filter(m => res(m) === k).length;
+    const sum = f => list.reduce((t, m) => t + fin(m[f]), 0);
+    const head = div('mta-tally', ...[['W', '승', 'mt-good'], ['D', '무', ''], ['L', '패', 'mt-bad']].map(([k, t, c]) =>
+      div('', node('b', c, String(count(k))), node('small', '', t))), node('span', '', '득점 ' + sum('gf') + ' · 실점 ' + sum('ga')));
+    const logo = g.logo != null && Y.logoSrc ? Y.logoSrc(g.logo) : '';
+    const rows = list.map(m => {
+      const crest = logo ? node('img') : node('i', 'mta-nologo');
+      if (logo) { crest.src = logo; crest.alt = ''; crest.onerror = () => crest.remove(); }
+      const k = res(m);
+      return div('mta-meet', node('time', '', String(m.date || '').slice(0, 10).replace(/-/g, '.')), crest,
+        node('span', '', [m.home == null ? '' : m.home ? '홈' : '원정', g.opp].filter(Boolean).join(' · ')),
+        node('em', k === 'W' ? 'mt-good' : k === 'L' ? 'mt-bad' : 'mt-dim', {W:'승',D:'무',L:'패'}[k]), node('b', '', m.gf + ' – ' + m.ga));
+    });
+    return card('', '맞대결', '최근 ' + list.length + '경기 · 점수는 우리 팀 먼저', head, ...rows);
+  }
+  function briefing(story, run, folds) {
+    const lines = many(story, '.mt-story'), strip = one(run, '.mt-strip');
+    if (!lines.length && !strip) return null;
+    lines.slice(3).forEach(n => folds.story.append(n));
+    const count = strip ? strip.children.length : 0;
+    return card('', '비서 브리핑', lines.length ? '오늘의 줄거리' : '', ...lines.slice(0, 3),
+      strip && node('h5', 'mta-sub', '앞으로 ' + count + '경기'), strip, one(run, '.mt-foot'));
   }
   const titles = {readiness:'출전 점검 · 경기 감각',xi:'선발 비교 · 설명',odds:'확률 자세히',map:'지난 맞대결 상대 지도',
     schedule:'앞으로의 일정',picks:'주목할 선수 · MOM 픽',story:'오늘의 줄거리',
@@ -749,20 +924,46 @@
       });
       rail.append(item);
     });
+    // pm-a-v1: one tab row drives the same disclosures, so their listeners, saved state and lazy article stay as they were.
+    const items = many(rail,':scope > details');
+    if (items.length) {
+      const bar = div('mta-tabs',node('span','','더 보기'));
+      const sync = () => items.forEach((it,i) => {
+        const b = bar.children[i+1];
+        b.classList.toggle('on',it.open);
+        b.setAttribute('aria-expanded',it.open ? 'true' : 'false');
+      });
+      items.forEach(it => {
+        const b = node('button','',text(one(it,'summary')));
+        b.type = 'button';
+        b.addEventListener('click',() => {
+          const next = !it.open;
+          items.forEach(o => { if (o !== it && o.open) o.open = false; });
+          it.open = next;
+          sync();
+        });
+        it.addEventListener('toggle',sync);
+        bar.append(b);
+      });
+      let seen = false;
+      items.forEach(it => { if (it.open && seen) it.open = false; else if (it.open) seen = true; });
+      rail.prepend(bar);
+      sync();
+    }
     return rail;
   }
   function render(src,d,P) {
     const g = d.next[0];
-    const out = div('mdt mt2'), folds = {};
+    const out = div('mdt mt2 mta'), folds = {};
     out.dataset.look = src.dataset.look || 'skin';
     Object.keys(titles).forEach(id => { folds[id] = div('mt-body mt-' + (id === 'story' ? 'story-list' : id === 'picks' ? 'watch' : id)); });
     const old = one(src,'.np1-fold');
-    const [top,match] = hero(src,d,g,P,folds);
-    out.append(top,match);
+    const [top,match,stake] = hero(src,d,g,P,folds);
+    out.append(top,match,stake);
     const opp = opposition(src,g,P,folds), prep = preparation(src,d,folds);
-    const team = prep || card('02','우리 준비','',div('mt-empty','선수단 자료를 기다리고 있어요.'));
+    const team = prep || card('','우리 준비','',div('mt-empty','선수단 자료를 기다리고 있어요.'));
     team.classList.add('mt-prep');
-    out.append(div('mt-row mt-pair',opp,team));
+    out.append(div('mt-row mta-row',compare(d,g,P),lineup(d),meetings(d,g)));
     // Preserve the underlying buttons, data attributes and listeners. Put each
     // heading in the summary instead of repeating it inside the disclosure.
     function moveCard(id, panel) {
@@ -772,8 +973,8 @@
       folds[id].append(...many(panel,':scope > :not(.mt-title)'));
     }
     moveCard('picks',watch(src,d));
-    moveCard('story',stories(src,folds));
-    moveCard('schedule',runIn(src,folds));
+    const brief = briefing(stories(src,folds),runIn(src,folds),folds);
+    out.append(div('mt-row mta-row',opp,team,brief));
     // Preserve newspaper copy, secondary previews, extra meetings, cup and broadcast-plugin content.
     if (old) {
       folds.paper.prepend(...many(src,'.gxp-art > :is(h2,p,.gxp-duel), [data-np1-article]'));
@@ -814,7 +1015,7 @@
       const g = d.next[0], old = (d.table || []).length < 4 && d._tableOld && (d._tableShow || []).length >= 4;
       const rows = (old ? d._tableShow : d.table || []).filter(r => r && r.team);
       const me = rows.find(r => r.mine), op = rows.find(r => !r.mine && r.team === g.opp);
-      P = {me,op,old,cup:g.league === false,club:d.club || (me && me.team) || '우리'};
+      P = {T:rows,me,op,old,cup:g.league === false,club:d.club || (me && me.team) || '우리'};
     }
     src.__mdPending = true;
     let observer, stop;

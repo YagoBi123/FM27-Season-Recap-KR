@@ -135,7 +135,7 @@
   function money(x, cur) { return x == null ? '' : cur === '₩' ? '≈ ₩' + Math.round(x).toLocaleString() : '≈ $' + (x < 1 ? x.toFixed(3) : x.toFixed(2)); }
   function usageHtml() {
     var u = st.usage; if (!u) return '<div class="as-load">불러오는 중…</div>'; if (u.error) return '<p class="as-err">' + esc(u.error) + '</p>';
-    var k = function (t, x) { return '<div class="as-k"><small>' + t + '</small><b>' + (x.est ? '약 ' : '') + num(x.tok) + '</b><span>' + x.req + '번' + (x.cost != null ? ' · ' + money(x.cost, u.currency) : '') + '</span></div>'; };
+    var k = function (t, x) { x = x || { tok: 0, req: 0 }; return '<div class="as-k"><small>' + t + '</small><b>' + (x.est ? '약 ' : '') + num(x.tok) + '</b><span>' + x.req + '번' + (x.cost != null ? ' · ' + money(x.cost, u.currency) : '') + '</span></div>'; };
     var max = Math.max.apply(null, (u.days || []).map(function (d) { return d.tok; }).concat([1]));
     var lim = function (key, label) { return '<label class="as-f"><span>' + label + '</span><input type="number" min="0" step="1000" data-as-lim="' + key + '" value="' + (u[key] || '') + '" placeholder="없음 (토큰 수)"></label>'; };
     var reached = [];
@@ -177,7 +177,7 @@
       + '<div class="as-now"><span>공통 <b>' + LV_KO[L.set] + '</b></span><span>이 커리어 <b>' + (LV_KO[L.career] || '공통 따름') + '</b></span><span class="as-model">현재 적용 <b>' + LV_KO[L.lv] + '</b></span></div>'
       + '<p class="as-hint">요금제는 공통 강도와 작성 항목을 함께 바꿉니다. 카드 선택은 ' + (L.career ? '이 커리어의 강도만 바꿉니다.' : '공통 강도와 작성 항목을 바꿉니다.') + ' 적용 전 차이를 확인하세요.</p>'
       + '<div class="lv-plan"><span>요금제별 추천</span>' + PLANS.map(function (p) { return '<button type="button" data-as-plan="' + p[0] + '" class="' + (c.plan === p[0] ? 'on' : '') + '">' + esc(p[1]) + '</button>'; }).join('') + '</div>'
-      + (L.why ? '<p class="lv-why">지금은 ' + esc(L.why) + ' 잠깐 <b>가볍게</b>로 쓰고 있어요. 지나면 ' + LV_KO[cur] + '(으)로 돌아가요.</p>' : '')
+      + (L.why ? '<p class="lv-why">지금은 ' + esc(L.why) + ' 잠깐 <b>가볍게</b>로 쓰고 있어요. 지나면 다시 <b>' + LV_KO[cur] + '</b> 단계로 돌아가요.</p>' : '')
       + '<div class="lv-cards">' + cards + '</div>'
       + '<details class="lv-more"' + (st.lvOpen ? ' open' : '') + '><summary data-as-lvmore>공통 작성 항목 · 커리어별 강도</summary><p class="as-hint">체크는 모든 커리어에 저장됩니다. 현재 강도에서 작성하지 않는 항목은 체크해도 대기합니다.</p><div class="lv-feats">' + FEATS.map(function (f) {
         return '<label class="' + (lvOk(f[0]) ? '' : 'dim') + '"><input type="checkbox" data-as-feat="' + f[0] + '"' + (c.feats[f[0]] ? ' checked' : '') + '><span>' + f[2] + '<small>' + (lvOk(f[0]) ? '' : '대기 · ') + f[3] + '</small></span></label>';
@@ -225,8 +225,8 @@
     ov.appendChild(dialog); dialog.showModal();
   }
   function lvSet(c) { Y.aiLvSave(c); post('/api/ai/usage', { mode: SRV[c.lv] || 'normal' }).then(function (u) { st.usage = u; render(); try { Y.rerender && Y.rerender(); } catch (x) { } }); render(); }
-  function loadNotes() { return fetch('/api/ai/notes', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (n) { st.notes = n; render(); }).catch(function (e) { st.notes = { error: '읽지 못했어요: ' + e }; render(); }); }
-  function loadUsage() { return fetch('/api/ai/usage', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (u) { st.usage = u; render(); }).catch(function (e) { st.usage = { error: '읽지 못했어요: ' + e }; render(); }); }
+  function loadNotes() { return fetch('/api/ai/notes', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (n) { st.notes = n; render(); }).catch(function (e) { st.notes = { error: '읽지 못했어요. 잠시 뒤 다시 열어 주세요.' }; render(); }); }
+  function loadUsage() { return fetch('/api/ai/usage', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (u) { st.usage = u; render(); }).catch(function (e) { st.usage = { error: '읽지 못했어요. 잠시 뒤 다시 열어 주세요.' }; render(); }); }
   function notesForm() { var box = document.querySelector('.as-ov .as-body'), out = { world: (box.querySelector('[data-as-world]') || {}).value || '', players: [] }; [].forEach.call(box.querySelectorAll('.as-prow'), function (r) { var n = r.querySelector('[data-as-pname]').value.trim(), t = r.querySelector('[data-as-pnote]').value.trim(); if (n && t) out.players.push({ name: n, note: t }); }); return out; }
   function css() {
     if (document.getElementById('asCss522')) return; var e = document.createElement('style'); e.id = 'asCss522';
@@ -314,7 +314,7 @@
     ov.addEventListener('click', function (e) {
       var b;
       if ((b = e.target.closest('[data-as-tier]'))) { st.cur[st.sel] = b.getAttribute('data-as-tier'); st.typed[st.sel] = false; var mi2 = ov.querySelector('[data-as-model]'); if (mi2) mi2.value = st.cur[st.sel]; render(); return; }
-      if ((b = e.target.closest('[data-as-clitier]'))) { var ci = ov.querySelector('[data-as-climodel]'), cid = (st.sel || '').slice(4); if (ci) ci.value = b.getAttribute('data-as-clitier'); post('/api/ai/setup', { for: 'cli-' + cid, model: ci ? ci.value : '' }).then(function (s2) { if (s2.error) { try { Y.toast && Y.toast('⚠️', s2.error, ''); } catch (x) { } return; } done(s2, '모델을 ' + (ci ? ci.value : '') + '(으)로 저장했어요'); }); return; }
+      if ((b = e.target.closest('[data-as-clitier]'))) { var ci = ov.querySelector('[data-as-climodel]'), cid = (st.sel || '').slice(4); if (ci) ci.value = b.getAttribute('data-as-clitier'); post('/api/ai/setup', { for: 'cli-' + cid, model: ci ? ci.value : '' }).then(function (s2) { if (s2.error) { try { Y.toast && Y.toast('⚠️', s2.error, ''); } catch (x) { } return; } done(s2, '모델을 저장했어요' + (ci && ci.value ? ' · ' + ci.value : '')); }); return; }
       if (e.target === ov || e.target.closest('.tw-x')) return close();
       if ((b = e.target.closest('[data-as-tab]'))) { st.tab = b.getAttribute('data-as-tab'); st.redraw = true; render(); if (st.tab === 'notes' && !st.notes) loadNotes(); if (st.tab === 'usage') loadUsage(); return; }
       if ((b = e.target.closest('[data-as-clisave]'))) { var cm = document.querySelector('.as-ov [data-as-climodel]'); post('/api/ai/setup', { for: 'cli-' + b.getAttribute('data-as-clisave'), model: cm ? cm.value.trim() : '' }).then(function (s) { if (s.error) { try { Y.toast && Y.toast('⚠️', s.error, ''); } catch (x) { } return; } done(s, '모델을 저장했어요'); }); return; }

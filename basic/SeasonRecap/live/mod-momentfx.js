@@ -1,0 +1,164 @@
+/* momentfx-v1 (jacob 12-22 "좋다 다 만들어보고 더 종류 만들어보자" + "ㅇㅇ 다만들어바"): plays the win, title/promotion, MOM and save
+   scenes in the coin shop. The art is the same pack FM draws from (/moment-<id>.bin, embedded once in the DLL). MomentArt.cs +
+   ReportPanel.InFmMoment.cs are the other half: a change in the pack format or in the motion belongs in both. The packs are drawn by
+   dev/momentfx/build.js. Nothing is loaded or drawn until a preview asks for it. */
+(function () {
+  'use strict';
+  var Y = window.YG = window.YG || {}; Y.mods = Y.mods || {};
+  var W = 1280, H = 720, packs = {};
+  function load(id) {
+    return packs[id] || (packs[id] = fetch('/moment-' + id + '.bin').then(function (r) {
+      if (!r.ok) throw new Error('moment ' + id);
+      return new Response(r.body.pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+    }).then(parse).catch(function (e) { delete packs[id]; throw e; }));
+  }
+  // 'MX1' + json length + json, then per sprite: colour count, rows (r g b a w1 w2), one index byte per pixel.
+  function parse(buf) {
+    var b = new Uint8Array(buf), len = b[3] | b[4] << 8 | b[5] << 16, spec = JSON.parse(new TextDecoder().decode(b.subarray(6, 6 + len))), at = 6 + len;
+    spec.art = {};
+    spec.sprites.forEach(function (s) {
+      var n = b[at++] + 1, a = { w: s[1], h: s[2], at: s, pal: b.subarray(at, at + n * 6) };
+      at += n * 6; a.px = b.subarray(at, at + a.w * a.h); at += a.w * a.h; spec.art[s[0]] = a;
+    });
+    return spec;
+  }
+  function paint(a, c, d) {
+    var cv = document.createElement('canvas'), out, P = a.pal; cv.width = a.w; cv.height = a.h;
+    out = new ImageData(a.w, a.h);
+    for (var i = 0; i < a.px.length; i++) {
+      var p = a.px[i] * 6; if (!P[p + 3]) continue;
+      for (var k = 0; k < 3; k++) out.data[i * 4 + k] = P[p + k] + (c[k] * P[p + 4] + d[k] * P[p + 5]) / 255;
+      out.data[i * 4 + 3] = P[p + 3];
+    }
+    cv.getContext('2d').putImageData(out, 0, 0); return cv;
+  }
+  function rgb(v) { var n = parseInt(String(v || '').replace('#', ''), 16) || 0; return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+  // Straight lines between keys: [frame, value, frame, value …], 60 frames a second.
+  function key(k, f, def) {
+    if (!k) return def;
+    var n = k.length; if (f <= k[0]) return k[1]; if (f >= k[n - 2]) return k[n - 1];
+    var lo = 0, hi = n / 2 - 1; while (hi - lo > 1) { var m = lo + hi >> 1; if (k[m * 2] <= f) lo = m; else hi = m; }
+    return k[lo * 2 + 1] + (k[hi * 2 + 1] - k[lo * 2 + 1]) * (f - k[lo * 2]) / (k[hi * 2] - k[lo * 2]);
+  }
+  function wanted(f, on) { return !f || (f[0] === '!' ? !on[f.slice(1)] : !!on[f]); }
+  // data: {club:'#…', text:{home, away, club, comp, line, sub …}, num:{h, a, no}, img:{h, a, u, p, t}}. A mark is any text or number that is there.
+  function marks(data) { var on = {}, k; for (k in data.text) if (data.text[k]) on[k] = 1; for (k in data.on || {}) if (data.on[k]) on[k] = 1; if (data.img && data.img.p) on.face = 1; return on; }
+  // How wide a line is, in em: enough to shrink a long name before it is drawn. Same table in MomentArt.cs.
+  function em(s) { var w = 0; for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i); w += c >= 0x1100 ? .92 : c === 32 || c === 46 || c === 44 || c === 39 ? .28 : c >= 65 && c <= 90 ? .68 : c === 0xb7 ? .3 : .57; } return w; }
+  function draw(x, spec, data, t, view) {
+    var f = t * 60, on = data.marks || (data.marks = marks(data)), pics = data.pics || (data.pics = {}), club = rgb(data.club || '#d5122e'), dark = club.map(function (v) { return v * .66; });
+    function pic(n) { return pics[n] || (pics[n] = paint(spec.art[n], club, dark)); }
+    function one(n) {
+      if (!wanted(n.f, on)) return;
+      var k = n.t || {}, o = key(k.o, f, 100) / 100; if (o < .01) return;
+      var tx = key(k.x, f, 0) / 2, ty = key(k.y, f, 0) / 2, r = key(k.r, f, 0) / 573, sx = key(k.sx, f, 500) / 500, sy = key(k.sy, f, 500) / 500, sh = key(k.k, f, 0) / 1000;
+      x.save(); x.globalAlpha *= o;
+      var bx = n.x || 0, by = n.y || 0, px = bx + (n.p ? n.p[0] : (n.w || 0) / 2), py = by + (n.p ? n.p[1] : (n.k === 'n' ? 0 : (n.h || 0) / 2));
+      if (n.k === 'n') px = bx;
+      x.translate(px + tx, py + ty); if (r) x.rotate(r); if (sh) x.transform(1, sh, 0, 1, 0, 0); if (sx !== 1 || sy !== 1) x.scale(sx, sy); x.translate(-px, -py);
+      if (n.k === 'g') n.c.forEach(one);
+      else if (n.k === 'x') { x.beginPath(); x.rect(bx, by, n.w, n.h); x.clip(); x.translate(bx, by); n.c.forEach(one); }
+      else if (n.k === 's') {
+        var a = pic(n.n), u = n.u, full = n.full && view;
+        if (full) x.drawImage(a, view.x, view.y, view.w, view.h); else if (u) x.drawImage(a, u[0] / 1e4 * a.width, 0, u[1] / 1e4 * a.width, a.height, bx, by, n.w, n.h); else x.drawImage(a, bx, by, n.w, n.h);
+      } else if (n.k === 'c') { var im = data.img && data.img[n.v]; if (im && im.width) { var q = Math.min(n.w / im.width, n.h / im.height); x.drawImage(im, bx + (n.w - im.width * q) / 2, by + (n.h - im.height * q) / 2, im.width * q, im.height * q); } }
+      else if (n.k === 'n') {
+        var s = data.num && data.num[n.v]; if (s == null) { x.restore(); return; } s = String(s);
+        for (var i = 0; i < s.length; i++) { var m = spec.art[n.n + s[i]].at; x.drawImage(pic(n.n + s[i]), bx + (i - (s.length - 1) / 2) * n.w + m[3] * n.h, by + m[4] * n.h, m[5] * n.h, m[6] * n.h); }
+      } else if (n.k === 't') {
+        var line = data.text[n.v]; if (line) {
+          line = String(line); var fs = Math.min(n.fs, n.w / em(line)); x.font = '800 ' + fs + "px Pretendard,P,'Malgun Gothic',sans-serif"; x.fillStyle = n.c; x.textBaseline = 'middle'; x.textAlign = n.al === 'l' ? 'left' : n.al === 'r' ? 'right' : 'center';
+          x.fillText(line, n.al === 'l' ? bx : n.al === 'r' ? bx + n.w : bx + n.w / 2, by + n.h / 2 + fs * .04);
+        }
+      }
+      x.restore();
+    }
+    spec.nodes.forEach(one);
+  }
+  // A canvas shows the scene whole; the background layers fill it to the edge.
+  function show(cv, spec, data, t) {
+    var x = cv.getContext('2d'), z = Math.min(cv.width / W, cv.height / H); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height);
+    var ox = (cv.width - W * z) / 2, oy = (cv.height - H * z) / 2; x.setTransform(z, 0, 0, z, ox, oy); x.globalAlpha = 1; x.imageSmoothingQuality = 'high';
+    draw(x, spec, data, t, { x: -ox / z, y: -oy / z, w: cv.width / z, h: cv.height / z });
+  }
+  // ---- coin shop ----
+  // Tiles show one still picture, painted once and kept. Only the big preview moves, and it goes through the cases: a plain win, a first leg,
+  // a second leg on aggregate, a shoot-out … A MOM is shown with the shirt, because most players have no photo.
+  var AT = { scarf: 3, stamp: 3, fire: 3.2, bus: 2.8, flag: 2.8, magnet: 3.6, drum: 3.2, lift: 4, grave: 5.2, table: 4.6, star: 4.4, cast: 4.6, parade: 3.6, peak: 4.4, card: 3.4, stage: 3.6, mag: 3.4, glove: 1.4, shut: 1.5, octo: 1.6 };
+  var CUP = /^(lift|grave|table|star|cast|parade|peak)$/, MOM = /^(card|stage|mag)$/, SAVE = /^(glove|shut|octo)$/;
+  var running = [], stills = {}, queue = Promise.resolve(), pics = null, picsOf = '';
+  function clubInk(hex) {   // the same colour rule as mod-goalfx.js and MomentClub() in FM
+    var c = /^#?[0-9a-f]{6}$/i.test(hex || '') ? rgb(hex) : [213, 18, 46], top = Math.max.apply(0, c), low = Math.min.apply(0, c);
+    if (top - low < 31 && top > 89) c = [213, 18, 46]; else if (c[0] > 178 && c[1] > c[0] * .6 && c[2] < c[1] * .6) c = [c[0], c[1] * .72, c[2]];
+    function lum() { return c.reduce(function (s, v, i) { v /= 255; return s + [.2126, .7152, .0722][i] * (v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)); }, 0); }
+    for (var i = 0; i < 16 && lum() > .25; i++) c = c.map(function (v) { return v * .86; });
+    return '#' + c.map(function (v) { return ('0' + Math.round(v).toString(16)).slice(-2); }).join('');
+  }
+  function shield(col) {
+    var c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 96;
+    g.beginPath(); g.moveTo(12, 8); g.lineTo(84, 8); g.lineTo(84, 48); g.quadraticCurveTo(82, 78, 48, 92); g.quadraticCurveTo(14, 78, 12, 48); g.closePath();
+    g.fillStyle = col; g.fill(); g.lineWidth = 6; g.strokeStyle = '#fff'; g.stroke(); return c;
+  }
+  function image(src, other) { return new Promise(function (done) { if (!src) return done(other); var i = new Image(); i.onload = function () { done(i); }; i.onerror = function () { done(other); }; i.src = src; }); }
+  function pictures(d, ink) {
+    var key = (d && d.hasCrest ? d.club : '') + '|' + ink + '|' + (d && d.division || '');
+    if (picsOf === key && pics) return pics;
+    picsOf = key;
+    return (pics = Promise.all([image(d && d.hasCrest ? '/img/crest?v=' + encodeURIComponent(d.club || '') : '', shield(ink)), image('/img/trophy/' + encodeURIComponent(d && d.division || 'League One'), null)])
+      .then(function (r) { return { h: r[0], u: r[0], a: shield('#78869c'), t: r[1], p: null }; }));
+  }
+  function sample(id, n, d, ink, img) {
+    var club = d && d.club || '우리 팀', lg = d && d.division || '리그', year = d && d.season || '', men = d && d.squad || [], man = men.filter(function (p) { return p && p.name && !p.keeper; })[0] || { name: 'Alex Swan', number: 9 };
+    var words = String(man.name).split(' '), last = words.pop(), text = { home: club, away: '상대 팀', club: club, win: club + ' 승리', comp: lg, year: year }, on = {}, num = { h: 2, a: 1 };
+    if (CUP.test(id)) {
+      var up = n === 1, what = up ? '상위 리그 승격' : lg + ' 우승'; if (up) { on.up = 1; text.upper = '상위 리그'; }
+      text.line = club + ', ' + what; text.line2 = what + (year ? ' · ' + year : '');
+      (d && d.table || []).filter(function (r) { return r.team && !r.mine; }).slice(0, 5).forEach(function (r, i) { text['r' + i] = r.team; text['p' + i] = String(r.points == null ? '' : r.points); });
+    } else if (MOM.test(id)) {
+      num = { no: man.number || 9 }; text = { name: man.name, first: words.join(' '), last: last, shirt: last.toUpperCase(), rate: '8.4', stats: '1골 · 키패스 3 · 태클 5', s0: '1골', s1: '키패스 3', s2: '태클 5' };
+    } else if (SAVE.test(id)) { text = {}; num = {}; if (n === 1) on.pk = 1; }
+    else if (n === 1) text.sub = '1차전';
+    else if (n === 2) { on.thru = 1; text.sub = '합계 3 - 2'; text.win = club + ' 진출'; }
+    else if (n === 3) { num = { h: 1, a: 1 }; text.sub = '승부차기 4 - 3'; }
+    var all = {}; for (var k in img) all[k] = up && k === 't' ? null : img[k];
+    return { club: ink, on: on, text: text, num: num, img: all };
+  }
+  function cases(id) { return CUP.test(id) || SAVE.test(id) ? 2 : MOM.test(id) ? 1 : 4; }
+  function shop(root, d) {
+    running.forEach(function (r) { r.dead = true; }); running = [];
+    var ink = clubInk(d && d.color), quiet = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, list = [].slice.call(root.querySelectorAll('canvas[data-mo]'));
+    if (Object.keys(stills).length > 60) stills = {};
+    pictures(d, ink).then(function (img) {
+      list.forEach(function (c) {
+        var id = c.getAttribute('data-mo'), box = c.getBoundingClientRect(), z = Math.min(2, window.devicePixelRatio || 1), w = Math.round(Math.min(1100, (box.width || 240) * z)), h = Math.round(w * (box.height || 120) / (box.width || 240));
+        if (!c.isConnected || !w || !h) return;
+        c.width = w; c.height = h;
+        if (c.hasAttribute('data-live') && !quiet) {
+          var run = { dead: false }; running.push(run);
+          load(id).then(function (spec) {
+            var n = 0, from = performance.now(), data = sample(id, 0, d, ink, img);
+            (function step(now) {
+              if (run.dead || !c.isConnected) return;
+              var t = (now - from) / 1000;
+              if (t > spec.dur + .4) { n = (n + 1) % cases(id); from = now; t = 0; var pics0 = data.pics; data = sample(id, n, d, ink, img); data.pics = pics0; }
+              if (t >= 0) show(c, spec, data, Math.min(t, spec.dur));
+              requestAnimationFrame(step);
+            })(from);
+          }).catch(function () { });
+          return;
+        }
+        var key = [id, ink, picsOf, w, h].join('|');
+        if (stills[key]) { c.getContext('2d').drawImage(stills[key], 0, 0); return; }
+        queue = queue.then(function () {   // one tile at a time, so opening the shelf never holds the page
+          if (!c.isConnected) return;
+          return load(id).then(function (spec) {
+            show(c, spec, sample(id, 0, d, ink, img), AT[id] || 2);
+            var keep = document.createElement('canvas'); keep.width = w; keep.height = h; keep.getContext('2d').drawImage(c, 0, 0); stills[key] = keep;
+            return new Promise(function (r) { setTimeout(r, 16); });
+          });
+        }).catch(function () { });
+      });
+    });
+  }
+  Y.mods.momentfx = { load: load, parse: parse, show: show, em: em, key: key, shop: shop };
+})();

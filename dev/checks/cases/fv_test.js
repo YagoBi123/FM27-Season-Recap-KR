@@ -36,7 +36,7 @@ const SCORERS = ['Wood', 'Kemp', 'Walker', 'Hart', 'Cook'];
     res.push(await pg.evaluate(({ k, opp, sc, kind, S }) => {
       const F = YG.mods.fanchat, C = F._debug(), out = []; if (F._simStart) F._simStart('sim|' + k + '|' + opp, opp); else { C.id = 'sim|' + k; C.recent = []; C.ctx.os = opp; }
       const snap = C.snap; const set = (min, us, ts) => { snap.min = min; snap.us = us; snap.ts = ts; };
-      const run = (sit, n, x) => { C.q = []; F._burst(sit, x || {}, n); C.q.forEach(j => { if (j.tpl && !j.sys) out.push({ t: j.tpl, s: F._fill(j.tpl, j.x || {}).replace(/<[^>]+>/g, '').trim(), sit, per: j.who && j.who.per }); }); C.q = []; for (const w of C.roster) w.busy = 0; };
+      const run = (sit, n, x) => { C.q = []; F._burst(sit, x || {}, n); C.q.forEach(j => { if (j.tpl && !j.sys) out.push({ t: j.tpl, s: F._fill(j.tpl, j.x || {}).replace(/<[^>]+>/g, '').trim(), sit, per: j.who && j.who.per, st: j.st ? 1 : 0 }); }); C.q = []; for (const w of C.roster) w.busy = 0; };
       const idle = (n, a, z) => { n = Math.round(n * S); for (let i = 0; i < n; i++) { set(Math.round(a + (z - a) * i / n), snap.us, snap.ts); const s = snap.min < 12 && !snap.us && !snap.ts ? 'idle0' : snap.us > snap.ts ? 'idleW' : snap.us < snap.ts ? 'idleL' : 'idleD'; run(s, 1); } };
       // W: 1-0, 1-1, 2-1 · D: 0-1, 1-1 · L: 0-1, 1-1, 1-2
       const g1 = kind === 'W' ? [1, 0] : [0, 1], g2 = [1, 1], g3 = kind === 'W' ? [2, 1] : kind === 'L' ? [1, 2] : [1, 1];

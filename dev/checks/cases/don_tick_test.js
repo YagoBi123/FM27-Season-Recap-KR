@@ -15,6 +15,15 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: 
   await p.waitForFunction(() => window.YG && YG.shop && YG.shop.__x && YG.state && YG.state.data, null, { timeout: 60000 }).catch(() => { });
   await p.evaluate(() => { const g = document.querySelector('[data-go="game"]'); if (g) g.click(); });
   await p.waitForSelector('.card.fc[data-fc]', { timeout: 30000 }).catch(() => { });
+  // The first worker beat sets syncAt for a 1200ms handoff. It becomes zero
+  // only when pump has acquired the room and finished processing that handoff.
+  // Wait for the real queue to drain before inserting our fixture. Don't discard
+  // messages, bypass emit(), or extend T1's 1600ms observation window.
+  await p.waitForFunction(() => {
+    const c = YG.mods.fanchat._debug(), now = Date.now();
+    return c && c.syncAt === 0 && c.roster.some(w => !w.staff && w.per === 'jjin') &&
+      !c.q.some(j => j.at <= now) && !(c.prev?.bf?.hot && c.prev.bf.nextFan > now);
+  }, null, {timeout:15000}).catch(() => console.log('kick-off queue still busy after 15s'));
   const rows0 = await p.evaluate(() => YG.mods.fanchat._debug().msgs.filter(m => m.dq || m.sub || m.sys === 'dqrel').length);
   await p.evaluate(() => { const C = YG.mods.fanchat._debug(); C.dqAt = 0; const r = C.roster.filter(w => !w.staff && w.per === 'jjin'); const now = Date.now();
     window.__dqHold = setInterval(() => { C.q = C.q.filter(x => !(x.don || x.subMsg) || x.tst || x.chain); }, 100);
@@ -23,7 +32,7 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: 
   const s1 = await p.evaluate(() => { const C = YG.mods.fanchat._debug(), card = document.querySelector('.card.fc[data-fc]');
     return { chips: card.querySelectorAll('.fc-tick .fc-tks > *').length, big: !!card.querySelector('.fc-tick .big'), open: (card.querySelector('.fc-tkdetail') || {}).textContent || '',
       sum: (card.querySelector('.fc-tksum') || {}).textContent || '', rows: C.msgs.filter(m => m.dq || m.sub || m.sys === 'dqrel').length, dqb: card.querySelectorAll('.fc-rows .fc-m.dqb,.fc-rows .fc-m.dq').length,
-      pin: !!card.querySelector('.dqread,.dqbd'), sumV: C.dqSum }; });
+      pin: !!card.querySelector('.dqread,.dqbd,.ovf-capln'), sumV: C.dqSum }; });
   ok('T1', s1.chips >= 1 && s1.big && /10경기 무패/.test(s1.open) && s1.dqb === 0, '큰 후원 = 띠 칩(.big) + 6초 펼침, 목록 줄 0: ' + JSON.stringify(s1));
   ok('T2', !s1.pin && (!s1.sumV || /오늘 🪙/.test(s1.sum)), '비서 고정·오늘 합계 줄 없음, 합계는 띠 끝: "' + s1.sum + '"');
   await p.evaluate(() => { const C = YG.mods.fanchat._debug(), r = C.roster.filter(w => !w.staff && w.per === 'jjin'), now = Date.now();
@@ -32,7 +41,7 @@ fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify({ mode: 'live', t0: 
   await sleep(5500);
   const s2 = await p.evaluate(() => { const C = YG.mods.fanchat._debug(), card = document.querySelector('.card.fc[data-fc]'), rows = C.msgs.filter(m => m.dq || m.sub || m.sys === 'dqrel').length;
     const bj = C.msgs.filter(m => m.who && m.who.staff === 'bj').map(m => String(m.html)); return { chips: card.querySelectorAll('.fc-tick .fc-tks > *').length, subChip: /첫 구독|구독/.test((card.querySelector('.fc-tick') || {}).textContent || ''), rows: rows, bjNum: bj.filter(h => /🪙/.test(h)).length, tick: C.tick.length }; });
-  ok('T3', s2.chips >= 5 && s2.subChip && s2.rows === rows0, '따라 쏘기 3 + 구독 = 칩만 늘고 목록 줄 그대로: ' + JSON.stringify(s2) + ' (처음 ' + rows0 + ')');
+  ok('T3', s2.chips >= 5 && s2.subChip && s2.rows === rows0 && !await p.locator('.card.fc[data-fc] .ovf-capln').count(), '따라 쏘기 3 + 구독 = 칩만 늘고 목록 줄 그대로: ' + JSON.stringify(s2) + ' (처음 ' + rows0 + ')');
   ok('T4', s2.bjNum === 0, 'BJ 감사에 🪙 숫자 없음');
   // expiry: push every chip's end into the past → strip goes away on next refresh
   const old = await p.evaluate(() => { const C = YG.mods.fanchat._debug(); C.tick.forEach(x => x.until = Date.now() + 300); C.tkNext = Date.now() + 300; return C.tick.map(x => x.id); });

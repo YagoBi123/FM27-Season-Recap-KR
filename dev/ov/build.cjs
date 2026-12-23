@@ -41,7 +41,8 @@ function rewrite(s,changes) {
 }
 const hash=s=>crypto.createHash('sha256').update(s).digest('hex').slice(0,16);
 const decl=n=>n.type==='FunctionDeclaration';
-function strip(s) {
+// lines=true keeps every line break, so an error's line number is still the one in the source.
+function strip(s, lines=false) {
   // Only discard comments and indentation BETWEEN tokens. Keep newlines (ASI), regexps and template data.
   const changes=[],tokens=[];
   parse(s,{onToken:tokens});
@@ -49,11 +50,21 @@ function strip(s) {
   for(const t of tokens){
     if(t.start>pos){
       const gap=s.slice(pos,t.start);
-      changes.push([pos,t.start,/[\r\n\u2028\u2029]/.test(gap)?'\n':' ']);
+      // Punctuation delimits tokens without a space. Keep ASI boundaries and check token identity below.
+      const tight=/[,;:(){}\[\]]/.test(s[pos-1]||'') || /[,;:(){}\[\]]/.test(s[t.start]||'');
+      const breaks=gap.match(/\r\n|[\r\n\u2028\u2029]/g);
+      changes.push([pos,t.start,breaks?'\n'.repeat(lines?breaks.length:1):tight?'':' ']);
     }
     pos=t.end;
   }
-  return rewrite(s,changes).trim()+'\n';
+  const lean=(lines?rewrite(s,changes).trimEnd():rewrite(s,changes).trim())+'\n';
+  let i=0;
+  parse(lean,{onToken(t){
+    const prev=tokens[i++];
+    assert(prev && prev.type===t.type && s.slice(prev.start,prev.end)===lean.slice(t.start,t.end),'token drift');
+  }});
+  assert.equal(i,tokens.length);
+  return lean;
 }
 function prune(s,debug){
   const body=block(s), funcs=new Map();
@@ -89,6 +100,16 @@ function generate(s,mini,ref,debug){
   for(const id of views){
     const b=F.get(id).body;
     changes.push([b.start,b.end,'{}']);
+  }
+  // Both generated documents use the read-through client. The main-only
+  // IndexedDB implementation cannot be reached from either document.
+  if (F.has('makeRecords') && F.has('recordClient')) {
+    const init=body.find(n=>n.type==='VariableDeclaration' && text(n).startsWith('var records = '));
+    assert(init && text(init).endsWith('? recordClient() : makeRecords();'));
+    changes.push([init.start,init.end,'var records = recordClient();']);
+    const legacy=body.find(n=>n.type==='IfStatement' && text(n).startsWith('if (records.fill) try { mdOpen();'));
+    assert(legacy);
+    changes.push([legacy.start,legacy.end]);
   }
   if(!mini){
     let branch=0;
@@ -158,5 +179,5 @@ function build(dir,check=false,debug){
     else fs.writeFileSync(path.join(dir,name),value);
   }
 }
-module.exports={block,hash,build};
+module.exports={block,hash,build,strip};
 if(require.main===module)build(process.argv[2]||'ai/SeasonRecapAI/live',process.argv.includes('--check'));

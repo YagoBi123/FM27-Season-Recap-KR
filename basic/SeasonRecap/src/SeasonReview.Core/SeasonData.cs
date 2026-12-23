@@ -477,7 +477,7 @@ namespace SeasonReview
         /// (as happened right after the season ended: the game had moved on to the next
         /// season's table), the record is calculated from the club's league results instead.
         /// </summary>
-        private static void BuildLeague(GameRecord r, SeasonData data, Action<string> warn)
+        internal static void BuildLeague(GameRecord r, SeasonData data, Action<string> warn)
         {
             var leagueMatches = data.Matches.Where(m => m.League).ToList();
 
@@ -584,6 +584,17 @@ namespace SeasonReview
             foreach (var fate in fates)
             {
                 if (string.IsNullOrWhiteSpace(fate)) continue;
+                // zone-fate-v1 (jacob 12-22 KST FM table: 상태 C · UCL · UEL · UECL · R): FM's own short status marks, read as whole words.
+                switch (fate.Trim().Trim('(', ')', '[', ']', '.').ToUpperInvariant())
+                {
+                    case "C": case "CH": case "W": return "champion";
+                    case "UCL": case "CL": return "europe";
+                    case "UEL": case "EL": return "europe2";
+                    case "UECL": case "ECL": case "UCONF": return "europe3";
+                    case "R": case "REL": return "down";
+                    case "P": case "PRO": case "PROM": return "up";
+                    case "PO": case "PLO": return "playoff";
+                }
                 var text = fate.ToLowerInvariant();
                 bool Has(params string[] words) => words.Any(word => text.Contains(word));
                 if (Has("relegat", "강등", "düş")) return "down";
@@ -749,7 +760,7 @@ namespace SeasonReview
             return cands[0].Name;
         }
 
-        private static void BuildMatches(GameRecord r, SeasonData data)
+        internal static void BuildMatches(GameRecord r, SeasonData data)
         {
             var fixtures = Nested(r, SeasonSpec.Fixtures, SeasonSpec.Fixtures);
             if (fixtures.Count == 0) throw new InvalidOperationException("fixture list empty");
@@ -930,7 +941,7 @@ namespace SeasonReview
         /// <summary>The v5.0 player values: position, role, height, scouting notes, home-grown status, loan and morale.</summary>
 
         /// <summary>A shown percentage ("92%", 92, 0.92 or the game's 0-10000 scale) as 0-100; null when unreadable.</summary>
-        private static int? Percent(string raw)
+        internal static int? Percent(string raw)
         {
             if (string.IsNullOrWhiteSpace(raw)) return null;
             var m = System.Text.RegularExpressions.Regex.Match(raw, @"-?\d+(?:[.,]\d+)?");

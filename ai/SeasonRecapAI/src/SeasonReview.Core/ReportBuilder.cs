@@ -1020,6 +1020,29 @@ namespace SeasonReview
         /// <summary>An amount from the game's formatter, with this language's decimal separator.</summary>
         private string Cash(double pounds) => _s.LocalizeDecimal(_money(pounds));
 
+        // The June checklist is weekly. Some reads carry display amounts, so use the
+        // same conversion as the wage table before adding, then format just once.
+        private string JuneWeeklyWages(List<PlayerSeason> expiring)
+        {
+            bool ko = _s.Code == "ko";
+            double total = 0;
+            int missing = 0;
+            foreach (var player in expiring)
+            {
+                if (LiveSnapshot.PoundWage(player, _money) is double wage && wage > 0 && double.IsFinite(wage))
+                    total += wage;
+                else missing++;
+            }
+            if (missing > 0)
+                return ko ? $"모름 ({N(missing)}명 미확인)" : $"unknown ({N(missing)} missing)";
+            if (_money != null && double.IsFinite(total))
+            {
+                string amount = Cash(total);
+                if (!string.IsNullOrWhiteSpace(amount)) return amount;
+            }
+            return ko ? "모름" : "unknown";
+        }
+
         private static string N(int value) => value.ToString(CultureInfo.InvariantCulture);
     }
 }

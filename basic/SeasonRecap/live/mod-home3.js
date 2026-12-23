@@ -290,7 +290,7 @@
       if (t) line = String(t.short || t.text || '').replace(/<[^>]+>/g,'') + (t.fm ? ' · FM › ' + t.fm : '');
     } catch (_) { /* The assistant may be disabled. */ }
     return '<section class="card hh yh3" aria-label="감독 브리핑">' +
-      '<div class="h3-grid"><div class="h3-cell h3-fixture">' + ground() + fixture(d,c,big) + '</div>' +
+      '<div class="h3-grid">' +
       '<div class="h3-cell">' + checks(d,c) + '</div><div class="h3-cell">' + desk(d,c) + '</div></div>' +
       '<div class="h3-foot"><button type="button" data-h3-close>' + icon('back') + '기본 홈</button>' + fold(d) +
       '<span>' + (line ? '<b>비서</b> ' + esc(line) : '감독 브리핑') + '</span></div></section>';
@@ -313,7 +313,7 @@ html:not([data-uiskin="pixel-town"]) body.v6 #view-now .card.hh.yh3 {
 #view-now .yh3 button:hover{background:var(--h-tint);color:var(--ink)}
 #view-now .yh3 button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
 #view-now .yh3 .h3-icon{width:16px;height:16px;flex:none;display:inline-block}
-#view-now .yh3 .h3-grid{display:grid;grid-template-columns:1.05fr 1.12fr .76fr}
+#view-now .yh3 .h3-grid{display:grid;grid-template-columns:1.18fr 1fr}
 #view-now .yh3 .h3-cell{padding:12px clamp(13px,1.24cqw,22px) 15px;display:flex;flex-direction:column;gap:8px}
 #view-now .yh3 .h3-cell+.h3-cell{border-inline-start:1px solid var(--h-line)}
 #view-now .yh3 .h3-head,#view-now .yh3 .h3-foot{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-weight:700;font-size:14px}
@@ -372,7 +372,7 @@ html:not([data-uiskin="pixel-town"]) body.v6 #view-now:has(.yh3 [data-h3-records
 #view-now .yh3 .h3-foot>span{margin-inline-start:8px}
 @container(max-width:860px){
   #view-now .yh3 .h3-grid{grid-template-columns:1fr 1fr}
-  #view-now .yh3 .h3-cell:last-child{grid-column:1/-1;border-left:0;border-top:1px solid var(--h-line)}
+
   #view-now .yh3 .h3-cell:last-child .h3-rows{grid-template-columns:repeat(auto-fit,minmax(138px,1fr))}
 }
 @container(max-width:580px){

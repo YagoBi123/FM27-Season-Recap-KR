@@ -137,20 +137,17 @@ namespace SeasonReview {
         }
         // A bounded search only during the shootout. Cache the two labels (or one combined label), never their text.
         private void FindPkLabels() {
-            VisualElement bug = _fmSbEl ?? _coinFmEl;
+            VisualElement bug = null;
             var q = new Queue<VisualElement>();
-            if (bug == null || bug.WasCollected || bug.parent == null || bug.name != "ScoreBug") {
-                bug = null;
-                var docs = UnityEngine.Object.FindObjectsOfType(Il2CppType.Of<UIDocument>());
-                for (int i = 0; docs != null && i < docs.Length; i++) {
-                    var d = docs[i]?.TryCast<UIDocument>();
-                    if (d != null && d.isActiveAndEnabled && d.gameObject?.name == "MainUIDocument" && d.rootVisualElement != null) q.Enqueue(d.rootVisualElement);
-                }
-                for (int i = 0; q.Count > 0 && i < 400; i++) {
-                    var el = q.Dequeue();
-                    if (el.name == "ScoreBug") { bug = el; break; }
-                    if (FmLabelShown(el)) AddChildren(el);
-                }
+            var docs = UnityEngine.Object.FindObjectsOfType(Il2CppType.Of<UIDocument>());
+            for (int i = 0; docs != null && i < docs.Length; i++) {
+                var d = docs[i]?.TryCast<UIDocument>();
+                if (d != null && d.isActiveAndEnabled && d.gameObject?.name == "MainUIDocument" && d.rootVisualElement != null) q.Enqueue(d.rootVisualElement);
+            }
+            for (int i = 0; q.Count > 0 && i < 400; i++) {
+                var el = q.Dequeue();
+                if (el.name == "ScoreBug") { bug = el; break; }
+                if (FmLabelShown(el)) AddChildren(el);
             }
             if (bug == null) return;
             q.Clear(); q.Enqueue(bug);
@@ -375,7 +372,6 @@ namespace SeasonReview {
                 StylePkSlot(_pkAwaySlots[i], ref _pkAwayState[i], @as);
             }
 
-            if (_barObject != null && _barVisible) SetBarVisible(false);
             SetPkVisible(true);
         }
 

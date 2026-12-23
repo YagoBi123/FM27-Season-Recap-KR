@@ -8,7 +8,15 @@
   const key=d=>Y.careerKey(d,'slxp');
   const result=g=>g.gf>g.ga?'W':g.gf===g.ga?'D':'L';
   const final=g=>g&&g.league===true&&date(g.date)&&typeof g.home==='boolean'&&text(g.opp)&&int(g.gf,50)&&int(g.ga,50)&&g.res===result(g)&&!g.live&&!g.postponed&&!g.cancelled&&g.done!==false;
-  const sameLeague=(d,g)=>g.comp===d.division&&(!g.season||g.season===d.season);
+  function sameLeague(d,g){
+    if(g.comp!==d.division || g.friendly || g.penWin || g.penLoss || g.lv ||
+       g.club && g.club!==d.club || g.career && g.career!==d.career ||
+       g.division && g.division!==d.division || g.season && g.season!==d.season)return false;
+    const season=/^(\d{4})([\/-]\d{2,4})?$/.exec(d.season);
+    if(!season)return true;
+    const month=season[2]?'-07-01':'-01-01';
+    return g.date>=season[1]+month&&g.date<(+season[1]+1)+month;
+  }
   const match=(r,g)=>r.date===g.date&&r.home===g.home&&r.opp===g.opp;
   const probability=p=>Array.isArray(p)&&p.length===3&&p.every(x=>Number.isFinite(x)&&x>=0&&x<=1)&&Math.abs(p[0]+p[1]+p[2]-1)<1e-8;
   const expected=p=>p[0]*3+p[1],pts=i=>[3,1,0][i];
@@ -158,7 +166,7 @@
     const rows=(book?.rows||[]).filter(r=>r.scope===scope(d)&&r.at<=today(d)&&(!r.done||r.done.at<=today(d)));
     const fixed=next.row&&rows.find(r=>match(r,next.row));
     const r=fixed||next.row;
-    const allowed=!!store&&!store.future&&!!navigator.locks?.request;
+    const allowed=!!store&&!store.future&&!d.archive&&!Y.state.holdFrom&&!!navigator.locks?.request;
     const writable=allowed&&!store.recover;
     if(writable&&(store.raw||store.more)&&seeded!==store.id&&!read(store.good))seed(d,store);
     current={id:identity(d),at:today(d),d,strengths,matchOdds,r,writable,recovery:store?.recover&&allowed?store:null};
@@ -170,7 +178,7 @@
     if(!store)s+='<p>기록을 읽지 못해요. 저장된 내용은 그대로 두었어요.</p>';
     else if(store.future)s+='<p>되돌린 날짜보다 나중 기록은 숨겼어요. 앞선 날짜의 기록은 변경하지 않아요.</p>';
     else if(store.recover)s+='<p>원본 기록을 읽지 못해 마지막 정상 사본을 보여 드려요. '+(allowed?button('restore','마지막 정상 기록 복구'):'')+'</p>';
-    else if(!writable)s+='<p>다른 창과 안전하게 저장할 수 없어 읽기만 가능해요.</p>';
+    else if(!writable)s+='<p>지금은 전망 기록을 읽기만 할 수 있어요.</p>';
     s+='<p role="status">'+esc(notice)+'</p>'+history(d,rows,!!book?.assistant,writable);
     if(writable&&book.rows.length)s+='<div class="slrow slsep"><small>커리어 기록 '+book.rows.length+' / '+maxRecords+'건 · 최대 480 KB</small>'+
       (confirmKey===key(d)?button('remove','가장 오래된 기록 1건 삭제 확인')+button('cancel','취소'):button('ask','오래된 기록 정리'))+'</div>';
@@ -188,7 +196,7 @@
     return n;
   }
   let seeded='',last='';
-  const ready=d=>ownerOk(d)&&!active(d)&&!Y.state.holdFrom;
+  const ready=d=>ownerOk(d)&&!active(d)&&!d.archive&&!Y.state.holdFrom;
   // Migrate records written before this copy existed, without changing either primary key.
   function seed(d,s){
     if(!ready(d))return;
@@ -242,7 +250,7 @@
     const toggle=el.checked;
     try{
       await navigator.locks.request(key(c.d),()=>{
-        if(c!==current||!ownerOk(c.d)||c.d!==Y.state.data||!inRoom()||active(c.d)||today(c.d)!==c.at||identity(c.d)!==c.id)return;
+        if(c!==current||!ready(c.d)||c.d!==Y.state.data||!inRoom()||today(c.d)!==c.at||identity(c.d)!==c.id)return;
         const store=storage(c.d),{book,id,future}=store;
         if(future)return;
         if(store.recover){

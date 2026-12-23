@@ -51,7 +51,7 @@ async function newPage(ctx, vp) { const pg = await ctx.newPage(); if (vp) await 
   // ---------- live (match on, data every second) ----------
   section = 'live'; out.live = {};
   const ctx = await openCtx(false);
-  for (const [name, url, view, vp] of [['main_now', '/', 'now', null], ['main_game', '/', 'game', null], ['overlay', '/?overlay=1&cap=1', null, { width: 1920, height: 1080 }], ['mini', '/?mini=1', null, { width: 520, height: 300 }]]) {
+  for (const [name, url, view, vp] of [['main_now', '/', 'now', null], ['main_game', '/', 'game', null], ['overlay', '/?overlay=1', null, { width: 1920, height: 1080 }], ['mini', '/?mini=1', null, { width: 520, height: 300 }]]) {
     ctl({ mode: 'live', t0: Date.now() / 1000, speed: 1, start: 20 });
     const { pg, cdp } = await newPage(ctx, vp); await pg.goto(BASE + url); await sleep(3500);
     // Kick-off can open the match centre on either page. Check both ends of the sampling window.
@@ -86,7 +86,7 @@ async function newPage(ctx, vp) { const pg = await ctx.newPage(); if (vp) await 
   }
   // ---------- idle (no match, data unchanged) ----------
   section = 'idle'; out.idle = {}; ctl({ mode: 'idle' });
-  for (const [name, url, vp] of [['main', '/', null], ['overlay', '/?overlay=1&cap=1', null]]) {
+  for (const [name, url, vp] of [['main', '/', null], ['overlay', '/?overlay=1', null]]) {
     const { pg, cdp } = await newPage(ctx, vp); await pg.goto(BASE + url); await sleep(5000);
     const m0 = await metrics(cdp), t0 = Date.now(); await sleep(Math.max(10, SECS * 2 / 3) * 1000); const el = (Date.now() - t0) / 1000, m1 = await metrics(cdp);
     out.idle[name] = { cpu_pct: r1((m1.TaskDuration - m0.TaskDuration) / el * 100), style_ms_s: r1((m1.RecalcStyleDuration - m0.RecalcStyleDuration) / el * 1000), heap_mb: r1(m1.JSHeapUsedSize / 1e6) };

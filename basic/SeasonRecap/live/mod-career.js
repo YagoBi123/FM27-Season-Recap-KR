@@ -6,29 +6,30 @@
    · 🎬 야고비 기록 — what 야고비 saw itself, game by game (the ledger app.js keeps: club debut, first goal, hat-tricks,
      9+ ratings, club milestones, a new legend grade) plus the cards, the signing and the departure.
    Opened from 선수 정보 › 🏅 커리어 (compact) and from 레전드관 (wide, 📜 커리어 타임라인). Nothing here writes. */
-(function () {
-  'use strict';
-  var Y = window.YG; if (!Y || !window.YG_CT) return;
-  var H = window.YG_CT(), esc = H.esc, num = H.num, cn = H.cleanName;
+(function(){
+'use strict';
+function fmtPos642(p){return window.YG.fm642 ? window.YG.fm642(p):p;}
+var Y = window.YG;if(!Y || !window.YG_CT)return;
+var H = window.YG_CT(),esc = H.esc,num = H.num,cn = H.cleanName;
 
   var CSS = '.ct{--ct-pre:rgba(var(--uin28r, 148, 163, 184), .42);--ct-live:var(--acc,var(--uic5_15_1, #34c38f));font-variant-numeric:tabular-nums}'
-    + '.ct h4{margin:0;font-size:13px;font-weight:650}.ct small{color:var(--faint)}'
-    + '.ct-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:4px;margin:0 0 10px}'
-    + '.ct-k{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:6px 8px;text-align:center;min-width:0}'
-    + '.ct-k b{display:block;font-size:17px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ct-k span{font-size:11px;color:var(--faint)}'
-    + '.ct-k.tier b{font-size:14px}'
-    + '.ct-lane{border:1px solid var(--line);border-radius:10px;padding:8px 10px 6px;margin-bottom:10px;background:var(--panel)}'
-    + '.ct-lt{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--faint);margin-bottom:4px;flex-wrap:wrap}'
-    + '.ct-lg{display:flex;gap:10px}.ct-sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}'
-    + '.ct-bars{position:relative;display:flex;align-items:flex-end;gap:3px;height:92px;padding-top:16px}'
-    + '.ct-col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:2px}'
-    + '.ct-col i{display:block;width:100%;border-radius:3px 3px 0 0;background:var(--ct-pre)}'
-    + '.ct-col.live i{background:var(--ct-live)}.ct-col.loan i{background:repeating-linear-gradient(45deg,var(--ct-pre) 0 3px,transparent 3px 6px);border:1px solid var(--ct-pre);border-bottom:0}'
-    + '.ct-col b{font-size:10px;font-weight:650;color:var(--muted)}.ct-col em{font-style:normal;font-size:9.5px;color:var(--faint);white-space:nowrap}'
-    + '.ct-col u{text-decoration:none;font-size:10px;height:13px;line-height:13px}'
-    + '.ct-split{position:absolute;top:0;bottom:0;border-left:2px dashed var(--ct-live)}.ct-split span{position:absolute;top:-2px;left:4px;font-size:10px;font-weight:650;color:var(--ct-live);white-space:nowrap}'
-    + '.ct-split.r span{left:auto;right:4px}'
-    + '.ct-sec{border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow:hidden;margin-bottom:10px}'
++ '.ct h4{margin:0;font-size:13px;font-weight:650}.ct small{color:var(--faint)}'
++ '.ct-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:4px;margin:0 0 10px}'
++ '.ct-k{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:6px 8px;text-align:center;min-width:0}'
++ '.ct-k b{display:block;font-size:17px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ct-k span{font-size:11px;color:var(--faint)}'
++ '.ct-k.tier b{font-size:14px}'
++ '.ct-lane{border:1px solid var(--line);border-radius:10px;padding:8px 10px 6px;margin-bottom:10px;background:var(--panel)}'
++ '.ct-lt{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--faint);margin-bottom:4px;flex-wrap:wrap}'
++ '.ct-lg{display:flex;gap:10px}.ct-sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}'
++ '.ct-bars{position:relative;display:flex;align-items:flex-end;gap:3px;height:92px;padding-top:16px}'
++ '.ct-col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:2px}'
++ '.ct-col i{display:block;width:100%;border-radius:3px 3px 0 0;background:var(--ct-pre)}'
++ '.ct-col.live i{background:var(--ct-live)}.ct-col.loan i{background:repeating-linear-gradient(45deg,var(--ct-pre) 0 3px,transparent 3px 6px);border:1px solid var(--ct-pre);border-bottom:0}'
++ '.ct-col b{font-size:10px;font-weight:650;color:var(--muted)}.ct-col em{font-style:normal;font-size:9.5px;color:var(--faint);white-space:nowrap}'
++ '.ct-col u{text-decoration:none;font-size:10px;height:13px;line-height:13px}'
++ '.ct-split{position:absolute;top:0;bottom:0;border-left:2px dashed var(--ct-live)}.ct-split span{position:absolute;top:-2px;left:4px;font-size:10px;font-weight:650;color:var(--ct-live);white-space:nowrap}'
++ '.ct-split.r span{left:auto;right:4px}'
++ '.ct-sec{border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow:hidden;margin-bottom:10px}'
     + '.ct-sh{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}'
     + '.ct-tag{font-size:11px;padding:1px 7px;border-radius:4px;font-weight:600;background:var(--soft);color:var(--muted)}.ct-tag.live{background:rgba(var(--acc-rgb,52,195,143),.14);color:var(--ct-live)}'
     + '.ct-sh .ct-note{margin-left:auto;font-size:11px;color:var(--faint)}'
@@ -269,7 +270,7 @@
     var old = document.querySelector('.ct-ov'); if (old) old.remove();
     if (!M) return;
     var html = '<div class="tw-ov ct-ov"><div class="tw-box ct-box ct ct-wide"><button type="button" class="tw-x" aria-label="닫기">✕</button>'
-      + '<div class="ct-head">' + H.lgFace(M.id, M.p.n, 'face', null) + '<div><h2>' + esc(M.n) + (M.tier ? ' <span class="lg-tier t-' + M.tier[1] + '">' + esc(M.tier[2]) + '</span>' : '') + '</h2><p>' + esc([M.pos, M.age ? M.age + '세' : '', M.p.cur ? d.club + ' 현역' : '', M.pre.length ? (M.pre[0].s || seaLabel(d, M.pre[0].y)).slice(0, 4) + ' 데뷔' : '', '클럽 ' + M.clubs + '곳'].filter(Boolean).join(' · ')) + '</p></div></div>'
+      + '<div class="ct-head">' + H.lgFace(M.id, M.p.n, 'face', null) + '<div><h2>' + esc(M.n) + (M.tier ? ' <span class="lg-tier t-' + M.tier[1] + '">' + esc(M.tier[2]) + '</span>' : '') + '</h2><p>' + esc([fmtPos642(M.pos), M.age ? M.age + '세' : '', M.p.cur ? d.club + ' 현역' : '', M.pre.length ? (M.pre[0].s || seaLabel(d, M.pre[0].y)).slice(0, 4) + ' 데뷔' : '', '클럽 ' + M.clubs + '곳'].filter(Boolean).join(' · ')) + '</p></div></div>'
       + kpis(d, M, true) + lane(d, M) + bd(d, M, true) + '<div class="ct-cols">' + preSec(d, M, false) + liveSec(d, M, 0) + '</div></div></div>';
     var w = document.createElement('div'); w.innerHTML = html; var ov = w.firstChild; document.body.appendChild(ov);
     ov.addEventListener('click', function (ev) { if (ev.target === ov || ev.target.closest('.tw-x')) setTimeout(function () { ov.remove(); }, 0); });

@@ -5,27 +5,28 @@
    · box  🏋️ 훈련 효과: 3-month growth after a focus change, by focus (the same box sits on the 훈련 screen).
    Data: ygrow (monthly, app.js yGrowTick) + yfocus (app.js yFocusTick). Training is not the only cause of growth
    (minutes and age count too), so the box says "경향". Writes nothing. */
-(function () {
-  'use strict';
-  var Y = window.YG; if (!Y || !window.YG_YG) return;
-  var H = window.YG_YG(), esc = H.esc, num = H.num;
-  var CSS = '.yg svg{width:100%;height:auto;display:block}.yg svg text{fill:var(--faint);font-size:11px}.yg svg .gl{stroke:var(--line)}.yg svg .lb{font-weight:800;font-size:12px}.yg svg .an{font-weight:850;font-size:12px;fill:var(--uic5_14_1, #3fbf7f)}'
-    + '.yg-two{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(280px,1fr);gap:12px;align-items:start}.yg-wrap{container-type:inline-size}@container (max-width:860px){.yg-two{grid-template-columns:minmax(0,1fr)}}'
-    + '.yg-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}.yg-chips button{font:inherit;font-size:12.5px;font-weight:750;padding:4px 11px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}.yg-chips button.on{border-color:var(--acc);color:var(--acc)}.yg-chips select{font:inherit;font-size:12.5px;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}'
-    + '.yg-leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted);margin:6px 0 0}.yg-leg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:3px}'
-    + '.yg-t{width:100%;border-collapse:collapse;font-size:13px}.yg-t th{font-size:11.5px;color:var(--muted);font-weight:650;text-align:left;padding:3px 4px}.yg-t td{padding:6px 4px;border-top:1px solid var(--line)}.yg-t .r{text-align:right;font-variant-numeric:tabular-nums}.yg-t .up{color:var(--uic5_14_1, #3fbf7f);font-weight:800}.yg-t tr.thin td{opacity:.6}.yg-f{display:inline-block;font-size:11.5px;font-weight:800;padding:1px 7px;border-radius:5px}'
-    + '.yg-p{display:flex;align-items:center;gap:9px;padding:7px 0;border-top:1px solid var(--line)}.yg-p:first-of-type{border-top:0}.yg-p>i{font-style:normal;font-size:11.5px;font-weight:850;padding:2px 6px;border-radius:5px;background:var(--soft);border:1px solid var(--line);min-width:30px;text-align:center}.yg-p span{flex:1;min-width:0}.yg-p b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.yg-p small{display:block;font-size:11.5px;color:var(--muted)}.yg-p em{font-style:normal;font-size:11.5px;font-weight:800;padding:2px 7px;border-radius:6px;white-space:nowrap}'
-    + '.yg-note{font-size:12px;color:var(--faint);margin:6px 0 0;line-height:1.5}.yg-say{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;border:1px solid rgba(var(--uic1_13_2r, 229, 96, 79), .35);background:rgba(var(--uic1_13_2r, 229, 96, 79), .08);font-size:13.5px;margin-top:12px}.yg-say i{width:24px;height:24px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 35%,var(--uic1_17_1, #ffb199),var(--uic1_13_2, #e5604f))}'
-    + 'html[data-theme="light"] .yg-t .up,html[data-theme="light"] .yg svg .an{color:var(--uic5_9_1, #14603a);fill:var(--uic5_9_1, #14603a)}';
-  function css() { if (document.getElementById('yg-css')) return; var s = document.createElement('style'); s.id = 'yg-css'; s.textContent = CSS; document.head.appendChild(s); }
-  var COL = ['#3fbf7f', '#4f8dff', '#b59cf5', '#f0a142', '#e86aa6', '#2fb7c4'], UI = { k: null };
-  function colOf(a) { var h = 0; String(a || '').split('').forEach(function (c) { h = (h * 31 + c.charCodeAt(0)) % 997; }); return COL[h % COL.length]; }
-  function ps(d) { return ((d.youth && d.youth.players) || []).filter(function (p) { return p && p.name && !p.borrowed && p.ovr; }); }
+(function(){
+'use strict';
+function fmtPos642(p){return window.YG.fm642 ? window.YG.fm642(p):p;}
+var Y = window.YG;if(!Y || !window.YG_YG)return;
+var H = window.YG_YG(),esc = H.esc,num = H.num;
+var CSS = '.yg svg{width:100%;height:auto;display:block}.yg svg text{fill:var(--faint);font-size:11px}.yg svg .gl{stroke:var(--line)}.yg svg .lb{font-weight:800;font-size:12px}.yg svg .an{font-weight:850;font-size:12px;fill:var(--uic5_14_1, #3fbf7f)}'
++ '.yg-two{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(280px,1fr);gap:12px;align-items:start}.yg-wrap{container-type:inline-size}@container (max-width:860px){.yg-two{grid-template-columns:minmax(0,1fr)}}'
++ '.yg-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px}.yg-chips button{font:inherit;font-size:12.5px;font-weight:750;padding:4px 11px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}.yg-chips button.on{border-color:var(--acc);color:var(--acc)}.yg-chips select{font:inherit;font-size:12.5px;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}'
++ '.yg-leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted);margin:6px 0 0}.yg-leg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:3px}'
++ '.yg-t{width:100%;border-collapse:collapse;font-size:13px}.yg-t th{font-size:11.5px;color:var(--muted);font-weight:650;text-align:left;padding:3px 4px}.yg-t td{padding:6px 4px;border-top:1px solid var(--line)}.yg-t .r{text-align:right;font-variant-numeric:tabular-nums}.yg-t .up{color:var(--uic5_14_1, #3fbf7f);font-weight:800}.yg-t tr.thin td{opacity:.6}.yg-f{display:inline-block;font-size:11.5px;font-weight:800;padding:1px 7px;border-radius:5px}'
++ '.yg-p{display:flex;align-items:center;gap:9px;padding:7px 0;border-top:1px solid var(--line)}.yg-p:first-of-type{border-top:0}.yg-p>i{font-style:normal;font-size:11.5px;font-weight:850;padding:2px 6px;border-radius:5px;background:var(--soft);border:1px solid var(--line);min-width:30px;text-align:center}.yg-p span{flex:1;min-width:0}.yg-p b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.yg-p small{display:block;font-size:11.5px;color:var(--muted)}.yg-p em{font-style:normal;font-size:11.5px;font-weight:800;padding:2px 7px;border-radius:6px;white-space:nowrap}'
++ '.yg-note{font-size:12px;color:var(--faint);margin:6px 0 0;line-height:1.5}.yg-say{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;border:1px solid rgba(var(--uic1_13_2r, 229, 96, 79), .35);background:rgba(var(--uic1_13_2r, 229, 96, 79), .08);font-size:13.5px;margin-top:12px}.yg-say i{width:24px;height:24px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 35%,var(--uic1_17_1, #ffb199),var(--uic1_13_2, #e5604f))}'
++ 'html[data-theme="light"] .yg-t .up,html[data-theme="light"] .yg svg .an{color:var(--uic5_9_1, #14603a);fill:var(--uic5_9_1, #14603a)}';
+function css(){if(document.getElementById('yg-css'))return;var s = document.createElement('style');s.id = 'yg-css';s.textContent = CSS;document.head.appendChild(s);}
+var COL =['#3fbf7f','#4f8dff','#b59cf5','#f0a142','#e86aa6','#2fb7c4'],UI ={k:null};
+function colOf(a){var h = 0;String(a || '').split('').forEach(function(c){h =(h * 31 + c.charCodeAt(0))% 997;});return COL[h % COL.length];}
+function ps(d) { return ((d.youth && d.youth.players) || []).filter(function (p) { return p && p.name && !p.borrowed && p.ovr; }); }
   function F(d) { return H.loadJson(H.careerKey(d, 'yfocus'), null) || {}; }
   function mIdx(m) { var y = +String(m).slice(0, 4), mo = +String(m).slice(5, 7); return y * 12 + mo - 1; }
   function lab(sig) { return sig ? sig.split(',').map(H.attrKo).join(' · ') : '집중 없음'; }
   function ovrAt(line, mi) { var best = null; line.forEach(function (z) { if (/^\d{4}-\d{2}$/.test(z[0]) && mIdx(z[0]) <= mi) best = z; }); return best; }
-  // every focus change with the growth over the next 3 months
+  // Growth in the three months after a focus change
   function events(d) {
     var FF = F(d), out = [];
     ps(d).forEach(function (p) { var k = H.yKey(p), ch = FF[k] || [], line = H.yGrowLine(d, p).filter(function (z) { return /^\d{4}-\d{2}$/.test(z[0]); }); if (line.length < 2) return;
@@ -58,7 +59,7 @@
       return { code: code, s: s, age: p.age || null, c: c, lv: c ? c.r.level : 'none', urg: (p.age || 25) + (c ? 0 : 6) }; }).filter(Boolean).sort(function (a, b) { return b.urg - a.urg; }).slice(0, 4);
     if (!R.length) return '<p class="empty">선발 라인업이 기록되면 자리마다 후계자를 보여 줘요.</p>';
     return R.map(function (r) { var l = LV[r.lv] || LV.none;
-      return '<div class="yg-p"><i>' + esc(r.code) + '</i><span><b>' + esc(H.lastName(r.s.name || '?')) + (r.age ? ' (' + r.age + ')' : '') + ' → ' + (r.c ? esc(H.cleanName(r.c.y.name)) : '후계자 없음') + '</b><small>' + (r.c ? (r.c.r.gap != null ? (r.c.r.gap <= 0 ? '이미 주전 능력' : '능력 차이 ' + r.c.r.gap) : '비교할 능력 없음') + (r.c.r.eta && r.c.r.eta <= 36 ? ' · 이 속도면 ' + r.c.r.eta + '개월' : r.c.r.eta ? ' · 이 속도로는 3년 넘게' : '') : '유스에 같은 자리 선수가 없어요') + '</small></span><em style="background:' + l[1] + '22;color:' + l[1] + '">' + l[0] + '</em></div>'; }).join('')
+      return '<div class="yg-p"><i>'+esc(fmtPos642(r.code))+'</i><span><b>' + esc(H.lastName(r.s.name || '?')) + (r.age ? ' (' + r.age + ')' : '') + ' → ' + (r.c ? esc(H.cleanName(r.c.y.name)) : '후계자 없음') + '</b><small>' + (r.c ? (r.c.r.gap != null ? (r.c.r.gap <= 0 ? '이미 주전 능력' : '능력 차이 ' + r.c.r.gap) : '비교할 능력 없음') + (r.c.r.eta && r.c.r.eta <= 36 ? ' · 이 속도면 ' + r.c.r.eta + '개월' : r.c.r.eta ? ' · 이 속도로는 3년 넘게' : '') : '유스에 같은 자리 선수가 없어요') + '</small></span><em style="background:' + l[1] + '22;color:' + l[1] + '">' + l[0] + '</em></div>'; }).join('')
       + '<p class="yg-note"><button type="button" class="linkbtn" data-ytab="succ">자리별 전체 보기 ›</button></p>';
   }
 
@@ -100,7 +101,7 @@
       + (L.length > 3 ? '<select data-ygsel="1" aria-label="선수 고르기"><option value="">다른 선수…</option>' + L.slice(3).map(function (q) { return '<option value="' + esc(H.yKey(q)) + '"' + (q === p ? ' selected' : '') + '>' + esc(H.cleanName(q.name)) + ' · ' + q.ovr + '</option>'; }).join('') + '</select>' : '') + '</div>';
     var say = G.best ? esc(nm) + '는 <b>' + esc(lab(G.best.sig)) + '</b> 집중일 때 가장 빨리 컸어요.' + (G.cur != null ? ' 지금 집중은 ' + esc(lab(G.cur)) + '이에요.' : '') : (p.focus || []).length ? '지금 집중은 ' + esc(lab((p.focus || []).slice().sort().join(','))) + '이에요. 집중을 바꾸면 그날을 ▼로 표시해 둘게요.' : '훈련 집중을 정하면 그날부터 효과를 따라가요.';
     var SAY = '<div class="yg-say"><i></i><span>' + say + '</span></div>';
-    var left = '<div class="card yg"><h3>📈 ' + esc(H.cleanName(p.name)) + '<small>' + esc([p.pos, p.age ? p.age + '세' : '', p.grade ? '등급 ' + p.grade : '', '능력 (보이는 능력치 평균)'].filter(Boolean).join(' · ')) + '</small></h3>' + chips + G.svg
+    var left = '<div class="card yg"><h3>📈 ' + esc(H.cleanName(p.name)) + '<small>' + esc([fmtPos642(p.pos), p.age ? p.age + '세' : '', p.grade ? '등급 ' + p.grade : '', '능력 (보이는 능력치 평균)'].filter(Boolean).join(' · ')) + '</small></h3>' + chips + G.svg
       + '<div class="yg-leg"><span><i style="background:var(--uic5_14_1, #3fbf7f)"></i>' + esc(nm) + '</span>' + (G.cmp ? '<span><i style="background:var(--uin27, #8b95a5)"></i>우리 다른 유스 (같은 나이 때 평균)</span>' : '') + '<span><b style="color:var(--uic1_13_2, #e5604f)">▼</b> 훈련 집중 바꾼 날 · 칸 색 = 그 집중 · 숫자 = 다음 3개월 성장</span></div>' + SAY + '</div>';
     var right = box(d) + '<div class="card yg"><h3>🧭 성장 경로 · 후계자<small>주전이 나이 들수록 위에</small></h3>' + path(d) + '</div>';
     return '<div class="yg-page yg-wrap"><div class="yg-two"><div>' + left + '</div><div>' + right + '</div></div><p class="yg-note">쓰는 데이터: 유소년 월간 기록 (보이는 능력치) · 야고비가 기억한 훈련 집중 바뀐 날 · 지금 전술. 숨은 능력치 · 잠재력은 안 써요.</p></div>';

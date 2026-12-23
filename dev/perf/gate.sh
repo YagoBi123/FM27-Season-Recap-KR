@@ -40,6 +40,8 @@ tree() { # <ref|WORKTREE> <dir>
   mkdir -p "$2"
   if [ "$1" = WORKTREE ]; then cp -a "$R/ai/SeasonRecapAI/live/." "$2/"
   else git -C "$R" archive "$1" ai/SeasonRecapAI/live | tar -x -C "$2" --strip-components=3; fi
+  # slim-v1: measure what players get. A ref from before slim.cjs shipped its comments, so it is measured with them.
+  if [ "$1" = WORKTREE ] || git -C "$R" cat-file -e "$1:dev/ov/slim.cjs" 2>/dev/null; then node "$R/dev/ov/slim.cjs" "$2"; fi
 }
 lbl() { if [ "$1" = WORKTREE ]; then echo "작업트리-$(git -C "$R" rev-parse --short HEAD)"; else echo "$1" | tr '/ ' '__'; fi; }
 BL="$(lbl "$BASE")"; HL="$(lbl "$HEAD")"; [ "$BL" = "$HL" ] && HL="$HL-new"
@@ -75,7 +77,7 @@ serve() { # <port> <live dir> <run dir>
 }
 serve 27181 "$W/base" "$W/run-base"; serve 27182 "$W/head" "$W/run-head"
 
-echo "1) 실사용 크기 저장소 만들기 (기준 버전으로)"; node "$P/mkseed.js" 27181 "$W/run-base" "$W/seed.json"
+echo "1) 실사용 크기 저장소"; if [ -n "${YG_SEED:-}" ]; then cp "$YG_SEED" "$W/seed.json"; else node "$P/mkseed.js" 27181 "$W/run-base" "$W/seed.json"; fi
 for r in $(seq 1 "$ROUNDS"); do
   echo "2) 측정 $r/$ROUNDS: $BL"; : > "$W/run-base/applog.txt"; LIVE_DIR="$W/base" node "$P/measure.js" 27181 "$W/run-base" "$W/seed.json" "$OUTD/$BL.r$r.json" "$SECS"
   echo "   측정 $r/$ROUNDS: $HL"; : > "$W/run-head/applog.txt"; GATE_LS="$HLS" LIVE_DIR="$W/head" node "$P/measure.js" 27182 "$W/run-head" "$W/seed.json" "$OUTD/$HL.r$r.json" "$SECS"

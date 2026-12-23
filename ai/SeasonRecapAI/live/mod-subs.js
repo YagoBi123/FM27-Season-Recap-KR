@@ -6,20 +6,21 @@
    - Sending goes to the mod (/api/match/sub), which does exactly what FM's own match tactics screen does
      (making changes → swap → confirm). The game brings the player on at the next stoppage.
    Settings (mode) live in this browser only: localStorage 'yagobi.qsub'. */
-(function () {
-  'use strict';
-  var Y = window.YG; if (!Y) return;
-  var esc = Y.esc, cleanName = Y.cleanName;
+(function(){
+'use strict';
+function fmtPos642(p){return window.YG.fm642 ? window.YG.fm642(p):p;}
+var Y = window.YG;if(!Y)return;
+var esc = Y.esc,cleanName = Y.cleanName;
 
   var CFG_KEY = 'yagobi.qsub';
-  function cfg() { var c = Y.loadJson(CFG_KEY, null) || {}; return { mode: ['bal', 'goal', 'hold', 'rest'].indexOf(c.mode) >= 0 ? c.mode : 'bal', max: +c.max > 0 ? +c.max : 5 }; }
-  function setCfg(k, v) { var c = Y.loadJson(CFG_KEY, null) || {}; c[k] = v; Y.saveJson(CFG_KEY, c); }
+function cfg(){var c = Y.loadJson(CFG_KEY,null)||{};return{mode:['bal','goal','hold','rest'].indexOf(c.mode)>= 0 ? c.mode:'bal',max:+c.max > 0 ? +c.max:5};}
+function setCfg(k,v){var c = Y.loadJson(CFG_KEY,null)||{};c[k]= v;Y.saveJson(CFG_KEY,c);}
 
-  var S = { queue: [], sending: false, last: null, ctx: null, left: null, stops: null, dismiss: {}, pend: [] };
+  var S ={queue:[],sending:false,last:null,ctx:null,left:null,stops:null,dismiss:{},pend:[]};
 
   // ── positions ──
-  var GROUP = { GK: 0, SW: 1, CB: 1, LB: 1, RB: 1, LWB: 2, RWB: 2, CDM: 2, CM: 3, LM: 3, RM: 3, CAM: 4, LW: 4, RW: 4, ST: 5 };
-  var GROUP_KO = ['골키퍼', '수비', '수비형 미드', '미드필더', '공격형 미드', '공격수'];
+  var GROUP ={GK:0,SW:1,CB:1,LB:1,RB:1,LWB:2,RWB:2,CDM:2,CM:3,LM:3,RM:3,CAM:4,LW:4,RW:4,ST:5};
+var GROUP_KO =['골키퍼','수비','수비형 미드', '미드필더', '공격형 미드', '공격수'];
   function posOf(p, sq, bench) {
     // sub-pos-v2 (PC 12-05 프레스턴: "Stansfield ST → Hoorau" DM): a bench man has no spot on the pitch yet, so his match mask says
     // little; his own position from the squad (or the bench list) decides, the mask only when nothing else is known.
@@ -183,7 +184,7 @@
       + (c.pend ? '<span class="qs-chip" title="FM이 다음 경기 중단 때 넣어요">⏳ ' + c.pend + '명 대기</span>' : '')
       + '<span class="qs-modes">' + MODES.map(function (x) { return '<button class="qs-mode' + (conf.mode === x[0] ? ' on' : '') + '" data-qs-mode="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</span></div>';
     var recH = recs.length ? '<div class="qs-recs"><h6>🗂️ 비서 추천</h6>' + recs.map(function (r) {
-      return '<div class="qs-rec"><div class="qs-m"><div class="qs-ln"><span class="o">↓ ' + esc(Y.lastName(r.out.name)) + ' <small>' + esc(r.out.pos || '') + '</small></span><span class="ar">→</span>' + face(r.in.id, r.in.name) + '<span class="i">↑ ' + esc(Y.lastName(r.in.name)) + ' <small>' + esc(r.in.pos || '') + '</small></span></div>'
+      return '<div class="qs-rec"><div class="qs-m"><div class="qs-ln"><span class="o">↓ ' + esc(Y.lastName(r.out.name)) + ' <small>' + esc(r.out.pos || '') + '</small></span><span class="ar">→</span>' + face(r.in.id, r.in.name) + '<span class="i">↑ ' + esc(Y.lastName(r.in.name)) + ' <small>' + esc(fmtPos642(r.in.pos) || '') + '</small></span></div>'
         + '<div class="qs-why">' + r.why.map(function (w) { return '<span class="' + w[0] + '">' + esc(w[1]) + '</span>'; }).join('') + '</div></div>'
         + '<div class="qs-act"><button class="qs-go1" data-qs-out="' + esc(r.out.name) + '" data-qs-in="' + esc(r.in.name) + '">교체</button><button class="qs-add" data-qs-out="' + esc(r.out.name) + '" data-qs-in="' + esc(r.in.name) + '" title="대기열에 넣고 여러 명을 한 번에 교체">＋</button><button class="qs-no" data-qs-no="' + esc(r.out.name) + '" title="이 추천 숨기기">✕</button></div></div>';
     }).join('') + '</div>' : (c.bench.length ? '<p class="qs-calm">🗂️ 비서: 지금은 바꿀 선수가 안 보여요. 선수 줄을 누르면 직접 고를 수 있어요.</p>' : '<p class="qs-calm">후보 명단을 기다리는 중이에요.</p>');
@@ -227,14 +228,14 @@
     var name = el.getAttribute('data-man'), list = benchFor(name, c, cfg().mode);
     if (!list.length) { openPick(el, '<p class="qs-pe">남은 후보가 없어요.</p>'); return; }
     openPick(el, '<h6>↓ ' + esc(name) + ' 대신 들어갈 선수</h6>' + list.map(function (x, i) {
-      var b = x.b; return '<button class="qs-po" data-qs-out="' + esc(name) + '" data-qs-in="' + esc(b.name) + '">' + face(b.id, b.name) + '<span class="n">' + esc(b.name) + (i === 0 ? ' <em>추천</em>' : '') + '</span><small>' + esc(b.pos || '?') + '</small><i class="' + condCls(b.cond) + '">' + (b.cond != null ? b.cond + '%' : '–') + '</i>' + (x.k.f >= 3 ? '<u>같은 자리</u>' : x.k.f >= 2 ? '<u>같은 라인</u>' : x.k.f < 0 ? '<u class="x">다른 포지션</u>' : '') + '</button>';
+      var b = x.b; return '<button class="qs-po" data-qs-out="' + esc(name) + '" data-qs-in="' + esc(b.name) + '">' + face(b.id, b.name) + '<span class="n">' + esc(b.name) + (i === 0 ? ' <em>추천</em>' : '') + '</span><small>' + esc(fmtPos642(b.pos) || '?') + '</small><i class="' + condCls(b.cond) + '">' + (b.cond != null ? b.cond + '%' : '–') + '</i>' + (x.k.f >= 3 ? '<u>같은 자리</u>' : x.k.f >= 2 ? '<u>같은 라인</u>' : x.k.f < 0 ? '<u class="x">다른 포지션</u>' : '') + '</button>';
     }).join('') + '<p class="qs-pf">누르면 바로 교체 · <label><input type="checkbox" id="qsHold"> 대기열에만 넣기</label></p>');
   }
   function pickStarter(el) {
     var c = S.ctx; if (!c) return;
     var name = el.getAttribute('data-bench'), list = startersFor(name, c, cfg().mode);
     openPick(el, '<h6>↑ ' + esc(name) + ' 넣고 뺄 선수</h6>' + list.map(function (x, i) {
-      var p = x.p; return '<button class="qs-po" data-qs-out="' + esc(p.name) + '" data-qs-in="' + esc(name) + '">' + face(p.id, p.name) + '<span class="n">' + esc(p.name) + (i === 0 && x.s > 1 ? ' <em>추천</em>' : '') + '</span><small>' + esc(p.pos || '?') + '</small><i class="' + condCls(p.cond) + '">' + (p.cond != null ? p.cond + '%' : '–') + '</i>' + (p.rating != null ? '<u>' + p.rating.toFixed(1) + '</u>' : '') + (p.yellow ? '<u class="x">🟨</u>' : '') + '</button>';
+      var p = x.p; return '<button class="qs-po" data-qs-out="' + esc(p.name) + '" data-qs-in="' + esc(name) + '">' + face(p.id, p.name) + '<span class="n">' + esc(p.name) + (i === 0 && x.s > 1 ? ' <em>추천</em>' : '') + '</span><small>' + esc(fmtPos642(p.pos) || '?') + '</small><i class="' + condCls(p.cond) + '">' + (p.cond != null ? p.cond + '%' : '–') + '</i>' + (p.rating != null ? '<u>' + p.rating.toFixed(1) + '</u>' : '') + (p.yellow ? '<u class="x">🟨</u>' : '') + '</button>';
     }).join('') + '<p class="qs-pf">누르면 바로 교체 · <label><input type="checkbox" id="qsHold"> 대기열에만 넣기</label></p>');
   }
   function addPair(out, inn) {
@@ -373,36 +374,6 @@
   }
   var barCore = bar;
   bar = function (d, m, mineHome) { var h = barCore(d, m, mineHome), b = htHook(d, m, mineHome); return b ? h.replace('<span class="qs-modes">', b + '<span class="qs-modes">') : h; };
-
-  // Space = FM's own play/pause, from Yagobi's live screen (not while typing). Needs the DLL's /api/match/pause.
-  var PZ = { on: false, at: 0, warned: 0 };
-  function pzLive() { try { var d = Y.state.data, m = d && d.liveMatch && d.liveMatch.match; return !!(m && m.live && !m.done) && Y.state.view === 'game'; } catch (e) { return false; } }
-  function pzBadge() {
-    var b = document.getElementById('ygPause');
-    if (!PZ.on) { if (b) b.remove(); return; }
-    if (!b) { b = document.createElement('div'); b.id = 'ygPause'; b.style.cssText = 'position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:90;background:#0b1220ee;border:1px solid var(--uic3_18_1, #ffd166);color:var(--uic3_18_1, #ffd166);font-weight:800;font-size:14px;padding:6px 16px;border-radius:999px;box-shadow:0 6px 20px #0008;pointer-events:none;letter-spacing:.3px'; document.body.appendChild(b); }
-    b.textContent = '⏸ 일시정지 · 스페이스로 다시 시작';
-  }
-  document.addEventListener('keydown', function (e) {
-    if (e.code !== 'Space' && e.key !== ' ') return;
-    var t = e.target, tag = t && t.tagName;
-    if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
-    if (!pzLive()) return;
-    if (Y.labOn && !Y.labOn()) return; // 실험 기능 off: Space is not FM's play/pause here
-    if (Y.pauseToggle) return; // v5.20: app.js owns Space/P in a match (button + real state)
-    e.preventDefault();
-    fetch('/api/match/pause', { method: 'POST' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
-      if (j && j.state === 'queued') { PZ.on = !PZ.on; PZ.at = Date.now(); pzBadge(); try { Y.toast(PZ.on ? '⏸' : '▶', PZ.on ? '일시정지' : '다시 시작', PZ.on ? 'FM 경기를 멈췄어요' : 'FM 경기를 다시 시작했어요'); } catch (er) { } }
-    }).catch(function () { if (Date.now() - PZ.warned > 10000) { PZ.warned = Date.now(); try { Y.toast('⏸', '스페이스 일시정지', '다음 야고비 업데이트(FM을 끈 뒤 설치)부터 돼요'); } catch (er) { } } });
-  });
-  // The game's own state wins once the next read arrives (e.g. paused or resumed in FM itself).
-  setInterval(function () {
-    try {
-      var m = Y.state.data.liveMatch.match; if (!m || !m.live || m.done) { if (PZ.on) { PZ.on = false; pzBadge(); } return; }
-      if (Date.now() - PZ.at < 4000 || m.playing == null) return;
-      if (PZ.on && String(m.playing) === 'True') { PZ.on = false; pzBadge(); }
-    } catch (e) { }
-  }, 2000);
 
   // v5.19 (jacob): a clear swap sign beside the man who came on (green ↑ minute) and the man who went off (red ↓ minute)
   // in every player list (지금 평점, the match report), like FM and FotMob. The rows already know it (data-sub); this draws it.

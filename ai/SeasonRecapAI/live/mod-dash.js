@@ -3,7 +3,7 @@
   'use strict';
   var Y = window.YG;
   if (!Y || !Y.mods || Y.mods.dash) return;
-  // dash-look: own small sheet, loaded once with this module (not at app start).
+  // Lazy profile styles.
   try { if (!document.getElementById('dashCss')) { var l = document.createElement('link'); l.id = 'dashCss'; l.rel = 'stylesheet'; l.href = '/v6-dash.css?b=' + encodeURIComponent(window.BUILD_TAG || (Y.state && Y.state.data && Y.state.data.version) || '1'); document.head.appendChild(l); } } catch (e) { }
   function paused(d) {
     var m = d && d.liveMatch && d.liveMatch.match;
@@ -214,7 +214,7 @@
     if (rank && rank !== '시즌 평균 평점') chips.push(rank.replace(' · 시즌 평균 평점', ''));
     var facts = [['나이', p.age > 0 ? p.age + '세' : ''], ['주발', p.foot], ['주급', p.wageText], ['계약', !p.loanedIn && p.contract]];
     var info = facts.filter(function (row) { return row[1]; }).map(function (row) { return '<dt>' + row[0] + '</dt><dd>' + esc(row[1]) + '</dd>'; }).join('');
-    return '<section class="dp-hero"><small>' + [d.club, p.pos || p.bestPos].filter(Boolean).map(esc).join(' · ') + '</small>'
+    return '<section class="dp-hero"><small>' + [d.club, Y.fm642 ? Y.fm642(p.pos || p.poss || p.bestPos) : p.pos || p.bestPos].filter(Boolean).map(esc).join(' · ') + '</small>'
       + (p.number != null ? '<strong class="dp-no">#' + esc(p.number) + '</strong>' : '') + '<h2>' + esc(p.name) + '</h2>'
       + chips.map(function (s) { return '<span class="tag">' + esc(s) + '</span>'; }).join('')
       + (Y.faceHtml ? Y.faceHtml(/^\d+$/.test(p.id) ? p.id : null, p.name, 'pd-face', 'me') : '') + (info ? '<dl>' + info + '</dl>' : '')
@@ -325,11 +325,11 @@
   function daNum(n) { return typeof n === 'number' && Number.isFinite(n) && n >= 0 ? n : null; }
   function daList(a) { return Array.isArray(a) ? a : []; }
   function daEsc(s) { return Y.esc(s == null ? '' : String(s)); }
-  function daViz(d, id) {
+  function daViz(d, id, r) {
     if (!id) return {};
     try {
       var v = Y.mods && Y.mods.viz;
-      if (v && v.rec) return v.rec(d, id) || {};
+      if (v && v.recOf && r) return v.recOf(d, Object.assign({}, r, { id: id })) || {};   // viz-play-v1: only the record of this play
       // The analysis tab can open before mod-viz. Do not write a second cache.
       return ((Y.loadJson(Y.careerKey(d, 'viz'), {}) || {}).m || {})[id] || {};
     } catch (e) { return {}; }
@@ -395,7 +395,7 @@
   }
   function daModel(d, r) {
     var mh = r.mineHome != null ? !!r.mineHome : r.home === d.club, id = r.id || [r.date, r.home, r.away].join('|');
-    var v = daViz(d, id), u = daTeam(r, v, true, mh), o = daTeam(r, v, false, !mh);
+    var v = daViz(d, id, r), u = daTeam(r, v, true, mh), o = daTeam(r, v, false, !mh);
     var a = u.s, b = o.s, rows = [], tilt = null, say = '';
     function row(k, label, l, r, digits, suffix) {
       if (daNum(l) == null || daNum(r) == null) return;

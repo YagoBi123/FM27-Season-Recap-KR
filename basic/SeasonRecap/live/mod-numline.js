@@ -180,6 +180,7 @@
     var line = document.querySelector('#view-records [data-nl="' + Number(n) + '"]');
     if (!line) return;
     var more = line.closest('.nl-more'); if (more) more.open = true;
+    var fd = line.closest('.rc-fold'); if (fd) fd.open = true;
     line.open = true;
     var focus = function () {
       if (Y.state.view !== 'records' || !line.isConnected) return;
