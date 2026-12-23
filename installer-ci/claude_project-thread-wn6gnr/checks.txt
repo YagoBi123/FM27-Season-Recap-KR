@@ -21,7 +21,7 @@ PASS  AI plugin copied
 PASS  basic plugin switched off
 PASS  start menu: AI 연결 도우미.lnk
 PASS  package is AI only
-PASS  dedup: ai.zip lists shared files (950)
+PASS  dedup: ai.zip lists shared files (954)
 PASS  dedup: every shared file back in package/ai (missing 0)
 PASS  dedup: list file not left behind
 PASS  switch back to basic exit code 0
