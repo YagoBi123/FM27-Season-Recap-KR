@@ -44,10 +44,8 @@ html[data-uiskin="pixel-town"] #view-scout .ez :is(.ez-panel,.ez-card,.ez-inside
 #view-scout .ez-top .sc-tabs button{padding:7px 3px;border-bottom:3px solid transparent;border-radius:0;color:var(--fog);font-size:14px}
 #view-scout .ez-top .sc-tabs button.ez-on{color:var(--amber);background:none;border-bottom-color:currentColor}
 #view-scout .ez-top .sc-tabs small{display:inline;color:inherit;padding-left:3px}
-#view-scout .ez-top .ez-budget,#view-scout .ez-top .sc-fresh,#view-scout .ez-secondary button,#view-scout .ez .ez-controls button{padding:5px 9px;background:var(--paper);border-radius:5px;border:1px solid var(--rule)}
+#view-scout .ez-top .ez-budget,#view-scout .ez-secondary button,#view-scout .ez .ez-controls button{padding:5px 9px;background:var(--paper);border-radius:5px;border:1px solid var(--rule)}
 #view-scout .ez-top .ez-budget b{color:var(--amber);margin-left:9px}
-#view-scout .ez-top .sc-fresh{color:var(--blue)}
-#view-scout .ez-top .sc-gone,#view-scout .ez-top .sc-fresh-ok{order:5;color:var(--orange);font-size:12px}
 #view-scout .ez-more>summary,#view-scout .ez-internal>summary,#view-scout .ez-expanded>summary{display:none}
 #view-scout .ez .ez-controls button.ez-on,#view-scout .ez-secondary button.ez-on{border-color:var(--amber);color:var(--amber)}
 #view-scout .ez-secondary,#view-scout .ez-more[open],#view-scout .ez .ez-controls{margin-bottom:10px}
@@ -363,3 +361,29 @@ html[data-theme="light"] #view-scout .ez .toast{color:var(--ink)}
 #view-scout .ez [data-ez-toasts] #toasts>.co-toast .co-chips{flex:none;margin:0;display:flex;gap:4px;flex-wrap:nowrap}
 #view-scout .ez [data-ez-toasts] #toasts>.co-toast :is(.co-more,.co-nx){display:none}
 #view-scout .ez [data-ez-toasts] #toasts>.co-toast .co-x{top:50%;transform:translateY(-50%)}
+/* sc-scanbar-v1: 🌍 전체 선수 훑기 + 🔄 새로고침 in one bar under the scouting tabs */
+#view-scout .ez-scan{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:10px;margin:0 0 10px}
+#view-scout .ez-scan-w,#view-scout .ez-scan-f{min-height:56px;padding:8px 10px 8px 14px;border:1px solid var(--rule);border-radius:8px;background:var(--paper)}
+#view-scout .ez-scan-w{border-left:4px solid var(--amber)}
+#view-scout .ez-scan-f{border-left:4px solid var(--blue)}
+#view-scout .ez-scan-f,#view-scout .wd-mini{display:flex;align-items:center;gap:10px}
+#view-scout .wd-mini{flex-wrap:wrap;min-height:38px}
+#view-scout .ez-scan-c{flex:1 1 0}
+#view-scout .ez .ez-scan-c b,#view-scout .ez.ez-scan .ez-scan-c b{display:block;font-size:15px;color:var(--ink)}
+#view-scout .ez.ez-scan .ez-scan-c>span{display:block;font-size:13px;color:var(--fog)}
+#view-scout .ez.ez-scan .sc-gone{color:var(--orange)}
+#view-scout .ez.ez-scan .sc-fresh-ok{color:var(--green)}
+#view-scout .ez.ez-scan .sc-fresh-ok+.ez-scan-s{display:none}
+#view-scout .ez.ez-scan .wd-mrange{white-space:nowrap}
+#view-scout .ez.ez-scan :is(.wd-mbtn,.sc-fresh){flex:none;min-width:104px;padding:8px 14px;font-size:14px;font-weight:800;white-space:nowrap;border:1px solid #646a75;border-radius:6px;color:var(--ink);background:#30353c}
+#view-scout .ez.ez-scan .wd-mbtn.ez-primary{color:#211a11;background:var(--amber);border-color:var(--amber)}
+#view-scout .ez.ez-scan .wd-mbtn.ez-primary:hover{color:#211a11;background:#ffdc9c}
+#view-scout .ez.ez-scan .wd-mbtn:disabled{color:var(--fog);background:var(--coal);border-color:var(--rule)}
+#view-scout .wd-mbar{flex:0 0 100%;height:5px;border-radius:3px;background:#464e57;overflow:hidden}
+#view-scout .wd-mbar>i{display:block;height:100%;background:var(--amber)}
+@container scouting (max-width:910px){
+ #view-scout .ez-scan{grid-template-columns:minmax(0,1fr)}
+}
+/* 찾기 › 전체 선수 훑기 has the full strip (range, filter) right below: no second 훑기 button there */
+#view-scout .ez-head[data-ez-room="world"] .ez-scan{grid-template-columns:minmax(0,1fr)}
+#view-scout .ez-head[data-ez-room="world"] .ez-scan-w{display:none}

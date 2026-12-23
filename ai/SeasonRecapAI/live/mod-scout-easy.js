@@ -37,7 +37,7 @@
     if(career===ui.career)return;
     ui={career,open:new Set(),choice:{},swap:{},sort:'',dir:0,stage:'',board:'',group:false,side:0};
   }
-  function header(d,M,S,tab,LC,FO,tabs,sub,fresh,v6){
+  function header(d,M,S,tab,LC,FO,tabs,sub,fresh,v6,scan){
     reset(d);
     const count=Object.values(S.board||{}).filter(b=>b&&b.st!=='done'&&b.st!=='drop').length;
     const find=tabs.find(x=>x[0]==='find')[2], isFind=find.includes(tab);
@@ -52,7 +52,8 @@
       <div class="sc-subt">${links([...find,...list])}</div>`;
     return `<div class="sc-head ez-head" data-ez-room="${tab}">
        <div class="ez ez-top"><nav class="sc-tabs">${menu}</nav><span class="ez-budget">이적 예산 <b>${valid(d.market?.transferBudget)}</b></span>
-       ${tab==='evidence'?'':fresh}${!['today','rank','board'].includes(tab)?action('more','자세히 ▾','','','aria-expanded="'+ui.open.has('more')+'"'):''}</div>
+       ${!['today','rank','board'].includes(tab)?action('more','자세히 ▾','','','aria-expanded="'+ui.open.has('more')+'"'):''}</div>
+       ${tab==='evidence'?'':`<div class="ez ez-scan"><div class="ez-scan-w">${scan||''}</div><div class="ez-scan-f">${fresh}</div></div>`}
        ${isFind||list.includes(tab)?'<nav class="ez ez-secondary">'+links(isFind?find:list)+'</nav>':''}
        ${box('more','세부 메뉴 · 영입 체계',details,'ez-more')}${tab==='today'?'':'<div class="ez"><div data-ez-toasts></div></div>'}</div>`;
   }

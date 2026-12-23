@@ -19084,9 +19084,10 @@
   function scFreshHtml(d, M) {
     var G = scGone(M), msg = state.scFreshMsg && Date.now() - state.scFreshMsg.t < 12000 ? state.scFreshMsg.s : '';
     var tip = G.slice(0, 8).map(function (x) { return x.name + ' → ' + ((x.moved && x.moved.to) || (x.raw && x.raw.club) || '?'); }).join(' · ') + (G.length > 8 ? ' 외 ' + (G.length - 8) + '명' : '');
-    return (G.length ? '<span class="sc-gone" title="' + esc('다른 팀으로 간 선수는 추천에서 뺐어요 · 후보 명단엔 ✈️ 표시로 남아요\n' + tip) + '">✈️ 다른 팀 이적 ' + G.length + '명 뺌</span>' : '')
-      + '<button type="button" class="sc-fresh" data-scfresh title="FM 목록을 지금 모습대로 다시 읽어요 · 전에 본 FM 화면에서 남겨 둔 후보는 빼고, 다른 팀으로 간 선수는 추천에서 빼요 · FM은 건드리지 않아요">🔄 후보 다시 읽기</button>'
-      + (msg ? '<span class="sc-fresh-ok" role="status">' + esc(msg) + '</span>' : '');
+    // sc-scanbar-v1 (jacob 12-23 '전체선수훑기랑 새로고침은 잘보이는곳에나오게해줘'): right half of the bar under the scouting tabs
+    return '<div class="ez-scan-c"><b>🔄 후보 목록</b>' + (msg ? '<span class="sc-fresh-ok" role="status">' + esc(msg) + '</span>' : '')
+      + '<span class="ez-scan-s">지금 후보 ' + ((M.list || []).length - G.length) + '명' + (G.length ? ' · <span class="sc-gone" title="' + esc('다른 팀으로 간 선수는 추천에서 뺐어요 · 후보 명단엔 ✈️ 표시로 남아요\n' + tip) + '">✈️ 다른 팀 이적 ' + G.length + '명 뺌</span>' : ' · FM에서 새로 본 선수까지 다시 읽어요') + '</span></div>'
+      + '<button type="button" class="sc-fresh" data-scfresh title="FM 목록을 지금 모습대로 다시 읽어요 · 전에 본 FM 화면에서 남겨 둔 후보는 빼고, 다른 팀으로 간 선수는 추천에서 빼요 · FM은 건드리지 않아요">새로고침</button>';
   }
   function scFreshNow(d) {
     var before = {}; try { (scModel(d).list || []).forEach(function (x) { before[x.key] = 1; }); } catch (e) { }
@@ -19095,7 +19096,7 @@
     state.scM = null; state.scWorld = null;
     var M = scModel(d), out = Object.keys(before).filter(function (k) { return !M.list.some(function (x) { return x.key === k; }); }).length, G = scGone(M).length, wm = null; try { wm = scWorldMeta(d); } catch (e) { }
     var s = '✓ 다시 읽었어요 · 후보 ' + M.list.length + '명' + (out ? ' (예전 화면 ' + out + '명 뺌)' : '') + (G ? ' · 다른 팀 이적 ' + G + '명 추천 제외' : '');
-    if (wm && wm.age != null && wm.age > 14) s += ' · 🌍 전체 선수는 ' + wm.age + '일 전 소속이에요 (찾기 › 🌍에서 다시 훑기)';
+    if (wm && wm.age != null && wm.age > 14) s += ' · 🌍 전체 선수는 ' + wm.age + '일 전 소속이에요 (왼쪽 🌍에서 다시 훑기)';
     state.scFreshMsg = { t: Date.now(), s: s };
     clearTimeout(state.scFreshT); state.scFreshT = setTimeout(function () { state.scFreshMsg = null; var e = document.querySelector('#view-scout .sc-fresh-ok'); if (e) e.remove(); }, 12000);
   }
@@ -19103,7 +19104,7 @@
   // cmp-tab-v1: 오늘 · 찾기 pressed inside ⚖️ 선수 비교 left the room bar on 선수 비교
   function scCmpLit() { var on = state.scTab === 'cmp', R = window.YG.mods.rooms; if (state.view !== 'scout' || on === !!state.scCmpOn) return; state.scCmpOn = on; if (R && R.draw) try { R.draw(); } catch (e) { } }
   function scHeader(d, M, S, tab, LC, FO) {
-    return window.YG.mods.scoutEasy.header(d,M,S,tab,LC,FO,SC_TABS,SC_SUB,scFreshHtml(d,M),v6On());
+    return window.YG.mods.scoutEasy.header(d,M,S,tab,LC,FO,SC_TABS,SC_SUB,scFreshHtml(d,M),v6On(),tab==='evidence'?'':modPiece('world','mini',[d]));
   }
   function scPipe(d,v) {
     var m=d.liveMatch?.match;
