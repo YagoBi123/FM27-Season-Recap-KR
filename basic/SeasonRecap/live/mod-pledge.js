@@ -313,11 +313,12 @@
   }
   var PL_SEEN = null;
   function popTick(d) {
-    try { var lm = d && d.liveMatch && d.liveMatch.match; if (lm && !lm.done && (lm.live || lm.period || /[1-9]/.test(String(lm.time || '')))) PL_SEEN = String(d.gameDate || '').slice(0, 10) || null; } catch (e) { }   // pl-ht-v2 (PC 12-12 노팅엄 첫 경기: the card came up at half time, the break's live data didn't look live): once today's match was seen live, no pop that day (the menu route stays)
+    try { var lm = d && d.liveMatch && d.liveMatch.match; if (lm && !lm.done && (lm.live || lm.period || /[1-9]/.test(String(lm.time || '')))) PL_SEEN = String(d.gameDate || '').slice(0, 10) || null; } catch (e) { }
     if (!pending(d) || document.getElementById('pl-ov')) return;
     if (navigator.webdriver && !/[?&]pl=1/.test(location.search)) return;
     if (PL_SEEN && PL_SEEN === String(d.gameDate || '').slice(0, 10)) return;   // pl-ht-v2
-    if ((Y.popBusy && Y.popBusy('#pl-ov')) || document.querySelector('.tw-ov, .celebrate, .modal.on, .diag-ov, #ysk-settle, .wn-ov, #md-prog, .ht-ov')) return;   // next tick · pop-gate-v1 (pl-ht-v1: never over the locker room)
+    if ((Y.popBusy && Y.popBusy('#pl-ov')) || document.querySelector('.tw-ov, .celebrate, .modal.on, .diag-ov, #ysk-settle, .wn-ov, #md-prog, .ht-ov')) return;
+    if(!Y.autoPop(d)){PL_SEEN=String(d.gameDate).slice(0,10);return Y.noteOut('🎯','개막 공약','업적에서 보기','ach');}
     popOpen(d);
   }
 

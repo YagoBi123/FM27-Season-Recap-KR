@@ -19,18 +19,38 @@ namespace SeasonReview
         private float _rxPixelsPerUnit = 1f;
         private float _rxLayoutScale = 1f;
         private int _rxMatch;
-        private float RxGap => _rxGraphics ? (RxWide ? 16f : RxSmall ? 8f : 12f) : RxSmall ? 7f : 10f;
-        private float RxLedgerHeight => (_rxGraphics ? (RxWide ? 34f : 29f) : (RxWide ? 27f : 21f)) * Math.Max(1f, TextScale);
-        private bool RxTwoColumns => RxWidth >= 850f * Math.Max(1f, TextScale);
+        private float RxGap => A3Loose ? 14f : RxSmall ? 8f : 10f;
+        private float RxLedgerHeight => A3Loose ? 38f : RxSmall ? 28f : 32f;
+        private bool RxTwoColumns => A3Columns >= 2;
         // Scope the two surfaces to this deck, keeping the user's paper/club palette legible.
-        private PanelPalette RxSurface => _palette.Light ? _palette : _rxGraphics ? PanelPalette.Classic : PanelPalette.Muk;
+        private PanelPalette RxSurface => _palette;
+
+        // rcx-fill-v2 (PC m8 2560: 결산 3·4쪽 아래 ~40 % 빔): a tall two-column chapter is one screen high and its
+        //   main row stretches; cards that opt in share the rest, their rows grow up to 2× (never a few giant stripes).
+        private bool RxFillPage(VisualElement host, VisualElement split)
+        {
+            if (!RxTwoColumns || RxSmall || RxHeight <= 1f) return false;
+            host.style.minHeight = new StyleLength(Math.Max(0f, RxUnit(RxHeight - 3f * RxGap)));
+            split.style.flexGrow = new StyleFloat(1f);
+            split.style.alignItems = new StyleEnum<Align>(Align.Stretch);
+            return true;
+        }
+
+        private void RxGrowRow(VisualElement row)
+        {
+            row.style.height = new StyleLength(StyleKeyword.Auto);
+            row.style.minHeight = new StyleLength(RxUnit(RxLedgerHeight));
+            row.style.maxHeight = new StyleLength(RxUnit(RxLedgerHeight * 2f));
+            row.style.flexGrow = new StyleFloat(1f);
+        }
 
         private VisualElement RxLedgerLine(VisualElement card, int index, bool marked = false, float height = 0f)
         {
             var row = RxLine(card, height > 0 ? height : RxLedgerHeight);
             row.style.backgroundColor = new StyleColor(marked ? Color.Lerp(RxSurface.TileBg, SeasonGold, .15f)
                 : index < 0 ? RxSurface.HeadRowBg : (index & 1) == 1 ? RxSurface.AltRowBg : RxSurface.TitleBg);
-            Pad(row, RxUnit(5f), 0f);
+            Pad(row, RxUnit(4f), 0f);
+            if (marked) A3Mark(row);
             if (!_rxGraphics)
             {
                 row.style.borderBottomColor = new StyleColor(RxSurface.CardBorder);
@@ -42,24 +62,39 @@ namespace SeasonReview
         private void RxPair(VisualElement card, string label, string value, int row, Color? ink = null)
         {
             var line = RxLedgerLine(card, row);
-            RxLabel(line, label, 14f, DimColor, false, 1f);
-            RxLabel(line, string.IsNullOrWhiteSpace(value) ? "기록 없음" : value, _rxGraphics ? 17f : 14f,
+            RxLabel(line, label, 13f, DimColor, false, 1.3f);
+            RxLabel(line, string.IsNullOrWhiteSpace(value) ? "기록 없음" : value, _rxGraphics ? 14f : 13f,
                 ink ?? TextColor, true, 1.25f, true);
         }
 
-        private void RxEmpty(VisualElement card) => RxLabel(RxLine(card, RxRow), "기록 없음", 14f, DimColor);
+        private void RxEmpty(VisualElement card)
+        {
+            if (!Rx.Data.ReadyForFinalReview)
+            {
+                card.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                return;
+            }
+            RxLabel(RxLine(card, RxRow), "기록 없음", 14f, DimColor);
+        }
         private VisualElement RxDetailLink(VisualElement host, string id, string caption)
         {
             if (!RxHasDetail(id)) return null;
             return RxButton(RxLine(host, RxRow, RxGap), caption + "  ›", () => RxDetail(id), false, 1f);
         }
-        private float RxRow => (RxWide ? 38f : RxSmall ? 26f : 32f) * Math.Max(1f, TextScale);
+        private float RxRow => A3Loose ? 38f : 32f;
         private float RxUnit(float pixels) => pixels / _rxLayoutScale;
-        private float RxType(float pixels) => Math.Max(14f / _rxPixelsPerUnit, RxUnit(pixels * TextScale));
+        private float RxType(float pixels)
+        {
+            float size = pixels <= 14 ? 14f : pixels <= 16 ? 16f : pixels <= 20 ? 18f : pixels <= 32 ? 24f : 40f;
+            return Math.Max((size <= 14 ? 14f : 15f) / Math.Max(.01f, _rxPixelsPerUnit), RxUnit(size));
+        }
 
         // Only the mount owns routing. A detached tree cannot open an old report.
         private Action<int, string> _rxRoute;
-        private void RxOpen(int page) => _rxRoute?.Invoke(page, null);
+        private void RxOpen(int page)
+        {
+            if (page >= 0 && page < RxContentsPage) _rxRoute?.Invoke(page, null);
+        }
         private void RxRefresh() => _rxRoute?.Invoke(-1, null);
         private void RxDetail(string id) => _rxRoute?.Invoke(-1, id);
         private bool RxHasDetail(string id) => RecapRcx.FindDetail(_model, id) >= 0;
@@ -69,11 +104,14 @@ namespace SeasonReview
             internal readonly List<object> Roots = new();
             internal readonly List<(VisualElement Element, EventCallback<PointerUpEvent> Callback)> Clicks = new();
             internal readonly List<VisualElement> Paints = new();
+            internal readonly List<Action> Detach = new();
             internal bool Retired;
 
             internal void Release()
             {
                 Retired = true;
+                foreach (var detach in Detach) try { detach(); } catch (Exception) { }
+                Detach.Clear();
                 foreach (var entry in Clicks)
                     try { entry.Element.UnregisterCallback(entry.Callback, TrickleDown.NoTrickleDown); }
                     catch (Exception) { } // a destroyed panel already dropped its handlers
@@ -104,6 +142,7 @@ namespace SeasonReview
             element.pickingMode = PickingMode.Position;
             element.RegisterCallback(callback, TrickleDown.NoTrickleDown);
             group.Clicks.Add((element, callback));
+            A3Hover(group, element);
         }
 
         private VisualElement RxLine(VisualElement parent, float height = 0f, float top = 0f)
@@ -153,7 +192,7 @@ namespace SeasonReview
         private VisualElement RxCard(VisualElement parent, string title = null, float top = 0f, string hint = null)
         {
             var card = new VisualElement();
-            float pad = RxUnit(_rxGraphics ? RxWide ? 14f : RxSmall ? 8f : 12f : 7f);
+            float pad = RxUnit(A3Pad);
             var s = card.style;
             s.backgroundColor = new StyleColor(RxSurface.TitleBg);
             s.minWidth = new StyleLength(0f);
@@ -163,11 +202,13 @@ namespace SeasonReview
             s.borderTopColor = s.borderBottomColor = s.borderLeftColor = s.borderRightColor = new StyleColor(RxSurface.CardBorder);
             s.borderTopLeftRadius = s.borderTopRightRadius = s.borderBottomLeftRadius =
                 s.borderBottomRightRadius = new StyleLength(RxUnit(_rxGraphics ? 9f : 3f));
-            Pad(card, pad, pad);
+            s.borderTopColor = new StyleColor(Color.Lerp(TitleBg, SeasonGold, .42f));
+            Pad(card, pad, RxUnit(A3Loose ? 8f : 4f));
+            if (_a3CoverStage) A3StageCard(card, !string.IsNullOrWhiteSpace(title));
             parent.Add(card);
             if (!string.IsNullOrWhiteSpace(title))
             {
-                var line = RxLine(card, _rxGraphics ? RxRow : Math.Max(RxLedgerHeight, 26f));
+                var line = RxLine(card, RxRow);
                 Pad(line, RxUnit(6f), 0f);
                 if (_rxGraphics)
                 {
@@ -175,27 +216,37 @@ namespace SeasonReview
                     line.style.borderLeftWidth = new StyleFloat(RxUnit(3f));
                 }
                 else line.style.backgroundColor = new StyleColor(RxSurface.HeadRowBg);
-                RxLabel(line, title, _rxGraphics ? RxWide ? 20f : 17f : 15f, TextColor, true);
-                if (!string.IsNullOrWhiteSpace(hint)) RxLabel(line, hint, _rxGraphics && RxWide ? 16f : 14f, DimColor, false, hint.Length > 16 ? 1.4f : 1f, true);
-                line.style.marginBottom = new StyleLength(RxUnit(4f));
+                RxLabel(line, title, 18f, TextColor, true);
+                if (A3Layout.Known(hint)) RxLabel(line, hint, 14f, DimColor, false, hint.Length > 16 ? 1.4f : 1f, true);
+                line.style.marginBottom = new StyleLength(RxUnit(2f));
             }
             return card;
         }
 
         private VisualElement RxButton(VisualElement parent, string caption, Action click,
-            bool selected = false, float weight = 0f)
+            bool selected = false, float weight = 0f, int icon = -1)
         {
             var key = RxLine(parent, RxRow);
             var s = key.style;
-            s.backgroundColor = new StyleColor(selected ? SeasonGold : RxSurface.TileBg);
+            s.backgroundColor = new StyleColor(selected ? TabActiveBg : RxSurface.TileBg);
+            if (selected) A3Mark(key);
             s.marginLeft = new StyleLength(RxUnit(4f));
             s.borderTopLeftRadius = s.borderTopRightRadius = s.borderBottomLeftRadius =
                 s.borderBottomRightRadius = new StyleLength(RxUnit(4f));
             Pad(key, RxUnit(RxWide ? 11f : 8f), 0f);
             if (weight > 0f) SeasonShare(key, weight);
-            var label = RxLabel(key, caption, RxWide ? 17f : 15f,
-                selected ? BoxBg : TextColor, true, weight > 0f ? 1f : 0f);
+            var label = RxLabel(key, caption, 14f,
+                selected ? SeasonGold : TextColor, true, weight > 0f ? 1f : 0f);
             if (_right) label.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
+            if (icon >= 0)
+            {
+                s.marginTop = new StyleLength(RxUnit(4f));
+                s.height = new StyleLength(RxUnit(RxRow + 9f));
+                s.paddingLeft = new StyleLength(RxUnit(35f));
+                s.backgroundColor = new StyleColor(selected ? Color.Lerp(TitleBg, SeasonGold, .13f) : TabBg);
+                label.style.fontSize = new StyleLength(RxType(16f));
+                A3Decorate(key, icon, selected);
+            }
             RxAction(key, click);
             return key;
         }

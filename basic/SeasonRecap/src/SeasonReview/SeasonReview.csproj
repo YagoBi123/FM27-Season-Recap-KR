@@ -2,10 +2,10 @@
 
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework>
-    <DefineConstants>$(DefineConstants);INFM_BOARDDATA;INFM_COINDATA;INFM_SUBQMODEL;INFM_SUBQLOOK;INFM_SCORER2</DefineConstants>
+    <DefineConstants>$(DefineConstants);INFM_SCORER2</DefineConstants>
     <AssemblyName>SeasonRecapKR</AssemblyName>
     <RootNamespace>SeasonReview</RootNamespace>
-    <Version>6.0.36</Version>
+    <Version>7.0.0</Version>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
@@ -27,6 +27,7 @@
     <EmbeddedResource Include="../../lang/*.txt" LogicalName="SeasonReview.lang.%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../live/*" Exclude="../../live/v6-art-*" LogicalName="SeasonReview.live.%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../assets/*" LogicalName="SeasonReview.art.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../infm/*" LogicalName="SeasonReview.infm.%(Filename)%(Extension)" />
     <PackageReference Include="StbImageSharp" Version="2.30.16" />
   </ItemGroup>
 
@@ -84,7 +85,8 @@
   <Target Name="DeployToGame" AfterTargets="Build" Condition="'$(DeployToGame)' == 'true'">
     <ItemGroup>
       <LangFiles Include="../../lang/*.txt" />
-      <LiveFiles Include="../../live/*" />
+      <!-- Optional JS defaults are embedded only. Preserve any per-install overrides. -->
+      <LiveFiles Include="../../live/*" Exclude="../../live/mod-ystatcfg.js;../../live/mod-unpark.js" />
     </ItemGroup>
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(BepInExDir)/plugins/SeasonRecapKR" />
     <Copy SourceFiles="$(TargetDir)StbImageSharp.dll" DestinationFolder="$(BepInExDir)/plugins/SeasonRecapKR" />

@@ -12,7 +12,7 @@ const acorn = require(path.join(NM, 'acorn')), walk = require(path.join(NM, 'aco
 const dir = process.argv[2], dry = process.argv.includes('--dry');
 const file = path.join(dir, 'app.js'), src = fs.readFileSync(file, 'utf8');
 if (src.indexOf('v6-split-v1') >= 0) { console.error('이미 나눈 app.js 예요. 원본에 돌려 주세요.'); process.exit(2); }
-const ast = acorn.parse(src, { ecmaVersion: 2020, sourceType: 'script' });
+const ast = acorn.parse(src, { ecmaVersion: 'latest', sourceType: 'script' });
 let iife = null; walk.simple(ast, { FunctionExpression(n) { if (!iife || n.body.body.length > iife.body.body.length) iife = n; } });
 const body = iife.body.body;
 const F = {}, other = [];

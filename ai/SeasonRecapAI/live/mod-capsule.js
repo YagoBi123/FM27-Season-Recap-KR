@@ -23,7 +23,7 @@
     return '🔒 ' + (m ? (+m[2]) + '/' + (+m[3]) + ' ' : '') + '잠금';
   }
   function firstOfficial(d) {
-    // seasonGames merges our recorded matches and FM's played fixtures (including cups before MD1).
+    // Includes cups before MD1.
     var first = '', now = day(d.gameDate), seen = false;
     (Y.seasonGames(d) || []).forEach(function (g) {
       if (!g || !/^[WDL]$/.test(g.res || '') || isFr(g.comp) || g.friendly) return;
@@ -108,8 +108,7 @@
     var s = d && d.seasonComplete && read(d);
     return s && s.result ? summary(s.result) : '';
   }
-  // A cold season-end launch can finish writing the ordinary recap before this module has
-  // loaded. Also replace only this one line when the scorer table or a self-grade arrives late.
+  // Patch late results into an existing recap.
   function fillRecap(d, text) {
     var id = d.club + '|' + d.season;
     ['reviews', 'rvsnaps'].forEach(function (name) {
@@ -141,7 +140,7 @@
     if (s.result && d.seasonComplete && (changed || published !== tag(d))) {
       published = tag(d);
       fillRecap(d, summary(s.result));
-      // PRS owns the one preview/book POST. Only numeric totals cross to the panel.
+
       Y.loadMod('prs', function () {
         var fresh = Y.state.data;
         if (Y.mods.prs && fresh && tag(fresh) === tag(d) && fresh.seasonComplete) Y.mods.prs.book(fresh);
@@ -161,16 +160,18 @@
   }
   function squad(d) { return (d.squad || []).filter(function (x) { return x && x.name; }); }
   function playerKey(p) { return p && (p.id != null ? 'i' + p.id : 'n' + p.name); }
-  function form(d, s) {
+  function form(d, s, mode) {
     var p = draft && draft.key === tag(d) ? draft.p : s ? s.picks : {};
     var players = squad(d), ranks = [], size = Math.min(100, Math.max(1, +(d.status || {}).size || (d.table || []).length || 24));
     for (var i = 1; i <= size; i++) ranks.push(i + '위');
     if (p.scorer && !players.some(function (x) { return playerKey(x) === playerKey(p.scorer); })) players.push(p.scorer);
     var keys = players.map(playerKey);
-    return title(d, s && !draft ? '저장됨' : '', '3~5개 선택 · 첫 공식 경기 결과가 나오면 잠겨요')
-      + '<div class="cap-grid">' + select(labels[0], 'rank', ranks, p.rank - 1)
-      + select(labels[1], 'scorer', players.map(function (x) { return x.name; }), keys.indexOf(playerKey(p.scorer)))
-      + select(labels[2], 'goals', ranges, p.goals) + select(labels[3], 'cup', cups, p.cup)
+    var head = title(d, s && !draft ? '저장됨' : '', '3~5개 선택 · 첫 공식 경기 결과가 나오면 잠겨요');
+    var sel = [select(labels[0], 'rank', ranks, p.rank - 1), select(labels[1], 'scorer', players.map(function (x) { return x.name; }), keys.indexOf(playerKey(p.scorer))),
+      select(labels[2], 'goals', ranges, p.goals), select(labels[3], 'cup', cups, p.cup)];
+    var draw = mode === 'preview' && Y.mods.prsshow;   // prs-show-v1: same fields, picked on pictures
+    if (draw) return draw.tiles(d, head, sel, { rank: p.rank ? p.rank - 1 : '', scorer: keys.indexOf(playerKey(p.scorer)), goals: p.goals, cup: p.cup, note: p.note || '', n: count(p) }, { ranks: ranks, players: players, goals: ranges, cups: cups });
+    return head + '<div class="cap-grid">' + sel.join('')
       + '<label>자유 한 줄<input type="text" data-cpick="note" maxlength="30" placeholder="결산 때 직접 판정 · 30자" value="' + esc(p.note || '') + '"></label>'
       + '<button type="button" data-csave>예상 저장</button></div><span class="cap-msg" role="status"></span>';
   }
@@ -199,11 +200,14 @@
     var s = read(d), sealedNow = s && s.lockedAt;
     if (!sealedNow && (mode === 'recap' || mode === 'summary' || Y.capsuleHeld() || firstOfficial(d))) return '';
     if (mode === 'summary') return s && s.result && d.seasonComplete ? '<p class="cap-line" data-line-tag="' + esc(tag(d)) + '">' + esc(summary(s.result)) + '</p>' : '';
-    return '<section class="cap-box" data-cap-tag="' + esc(tag(d)) + '" data-cap-mode="' + esc(mode) + '">'
-      + (sealedNow ? sealed(d, s) : form(d, s)) + '</section>';
+    const attrs=' data-cap-tag="'+esc(tag(d))+'" data-cap-mode="'+esc(mode)+'">';
+    if (mode==='home') return '<button type="button" class="linkbtn" data-go="predict"'+attrs+
+      (s?'내 예상 '+(sealedNow?'잠금':'저장됨')+' → 시즌 전망':'예상 아직 안 함 → 하러 가기')+'</button>';
+    return '<section class="cap-box"'+attrs
+      + (sealedNow ? sealed(d, s) : form(d, s, mode)) + '</section>';
   }
   function redraw(d) {
-    [].forEach.call(document.querySelectorAll('.cap-box[data-cap-tag]'), function (el) {
+    [].forEach.call(document.querySelectorAll('[data-cap-tag]'), function (el) {
       if (el.dataset.capTag === tag(d)) el.outerHTML = render(d, el.dataset.capMode);
     });
     [].forEach.call(document.querySelectorAll('#view-review .cap-line'), function (el) {

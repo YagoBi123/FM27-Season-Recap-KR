@@ -9,34 +9,42 @@ namespace SeasonReview
 {
     internal sealed partial class ReportPanel
     {
-        // A02. This document is independent of PP, push, goal and the WebView windows.
-        // No update handler, input hook or global mouse catcher. Keep only a header
-        // until the first explicit press. The existing switch poll supplies the model.
+        // A click asks the existing checklist host first. The local grid is still
+        // usable without the desktop app or when its checklist window is disabled.
         private static readonly (string Id, string Name)[] QuickItems = {
-            ("scorer","득점자 카드"), ("goal","GOAL 띠"), ("pp","선수 기록 판"), ("cap","비서 자막"),
-            ("subcard","교체 카드"), ("othergoal","다른 경기 골"),
-            ("bar","점수 띠"), ("info","경기 기록"), ("note","이야기 카드"), ("mcard","경기 카드"),
-            ("notice","짧은 알림"), ("pktrack","승부차기"),
-            ("ht","하프타임 카드"), ("ft","경기 끝 카드"), ("lineup","선발 카드"), ("coin","코인 후원"),
-            ("recap","결산 최근 경기")
+            ("board","정보판 (가운데 위)"), ("info","경기 기록 (오른쪽 위)"),
+            ("cap","비서 자막"), ("pp","선수 기록 판"), ("goal","GOAL!"), ("scorer","득점 카드"),
+            ("subcard","교체 카드"), ("pktrack","승부차기"),
+            ("mcard","경기 카드"), ("notice","짧은 알림"), ("recap","결산 최근 경기")
         };
-        private static readonly string[] QuickIdsLook = { "a", "b", "c", "d", "e", "f", "g" };
+        private static readonly string[] QuickCaptionPlaces = { "board", "chat", "solo" };
+        private static readonly string[] QuickCaptionLabels = { "정보판 아래", "채팅 안", "따로" };
+        private static readonly string[] QuickIdsLook = { "a", "b", "c", "d", "e", "f", "g", "h" };
         private static readonly string[] QuickNames = { "A 클럽 임팩트", "B 데이터 데스크", "C 나이트 매치",
-            "D 터치라인", "E 골 특보", "F 홈 엔드", "G 그라운드 라이트" };
-        private static readonly string[] QuickShort = { "A 클럽", "B 데이터", "C 나이트", "D 터치라인", "E 골 특보", "F 홈 엔드", "G 그라운드" };
-        private static readonly string[] QuickPages = { "1 / 3", "2 / 3", "3 / 3" };
+            "D 터치라인", "E 골 특보", "F 홈 엔드", "G 그라운드 라이트", "H 방송 유리판" };
+        private static readonly string[] QuickShort = { "A 클럽", "B 데이터", "C 나이트", "D 터치라인", "E 골 특보", "F 홈 엔드", "G 그라운드", "H 유리판" };
+        private static readonly (int First, int Count, string Title, string Page)[] QuickPages = {
+            (0, 6, "경기 중", "1 / 2"), (6, 5, "교체 · 승부차기 · 알림 · 결산", "2 / 2")
+        };
+        private static int QuickIndex(int page, int slot)
+        {
+            var group = QuickPages[page];
+            return (uint)slot < (uint)group.Count ? group.First + slot : -1;
+        }
 
         private sealed class QuickView
         {
             public GameObject Host;
             public PanelSettings Settings;
-            public VisualElement Box, Head, Body, Min, Close, Arrow, Rule;
-            public Label Look, Page, Status;
-            public readonly Label[] Chip = new Label[7], Names = new Label[6], State = new Label[6];
+            public VisualElement Box, Head, Body, Min, Close, Arrow, Rule, CaptionRow;
+            public readonly Label[] CaptionOptions = new Label[3];
+            public Label Look, LookKey, Group, Page, Status;
+            public VisualElement Icon;
+            public readonly Label[] Chip = new Label[8], Names = new Label[6], State = new Label[6];
             public readonly VisualElement[] Cells = new VisualElement[6];
             public readonly List<object> Events = new(20);
             public int PageIndex, ScreenW, ScreenH;
-            public bool Open, MouseDown, Parked, HadPp, Pending;
+            public bool Open, MouseDown, Parked, HadPp, AtBreak, Pending, GearHidden;
             public float K, U, X, Y, Width, Height;
             public long Session;
         }
@@ -44,35 +52,35 @@ namespace SeasonReview
         private QuickView _quick;
         private readonly InFmMover _mvQuick = new("quick", false, true);
         private bool _quickOn, _quickBroken, _quickLive;
-        private int _quickMask, _quickLook = 4;
+        private int _quickMask, _quickLook = 7;
+        private string _quickWhere = "board";
         private Rect _quickPpBounds;
         private const string QuickMoveHint = "제목을 끌어 이동";
         private static readonly Color QuickText = P4Rgb(0xF4F7FB), QuickMute = P4Rgb(0xBCC9D3),
             QuickMint = P4Rgb(0x79F0C9), QuickInk = P4Rgb(0x11202B);
 
         // All identifiers below are the web editor's pieces keys, never FM commands.
-        private bool QuickLegacy(string id) => id switch
+        private bool QuickResolved(string id) => id switch
         {
             "pp" => _ppOn, "scorer" => _scorerOn, "goal" => _igOn, "cap" => _capOn,
-            "bar" => _barOn, "info" => _infoOn, "ht" => _htOn, "ft" => _ftOn,
-            "note" => _noteOn, "mcard" => _mcardOn, "notice" => _noticeOn,
-            "coin" => _coinOn, "lineup" => _lineupOn, "recap" => _recapOn,
-            _ => _infmNamed?.Contains(id) == true
+            "board" => _boardOn, "info" => _infoOn, "mcard" => _mcardOn, "notice" => _noticeOn,
+            "subcard" => _subcardOn, "pktrack" => _pktrackOn, "recap" => _recapOn,
+            _ => false
         };
 
         private void QuickSwitches()
         {
             if (_quickBroken) return;
-            bool json = InFmCfg.HasJson;
             int bits = 0;
             for (int i = 0; i < QuickItems.Length; i++)
             {
                 string id = QuickItems[i].Id;
-                if (json ? InFmCfg.PieceOn(id) : QuickLegacy(id)) bits |= 1 << i;
+                if (QuickResolved(id)) bits |= 1 << i;
             }
             int look = Array.IndexOf(QuickIdsLook, InFmCfg.GoalLook);
             if (look < 0) look = 4;
-            bool changed = bits != _quickMask || look != _quickLook;
+            bool changed = bits != _quickMask || look != _quickLook || _quickWhere != _capWhere;
+            _quickWhere = _capWhere;
             _quickLook = look;
             _quickMask = bits;
             _quickOn = Screen.width >= 480 && Screen.height >= 300 && InFmCfg.QuickEnabledFor(bits != 0);
@@ -96,7 +104,7 @@ namespace SeasonReview
                 q.Status.text = "위치를 저장하지 못했어요";
         }
 
-        private void QuickChange(QuickView q, string style, int index)
+        private void QuickChange(QuickView q, string style, int index, string where = null)
         {
             if (!q.Open || q.Pending || InFmCfg.QuickBusy || !_quickOn ||
                 !ReferenceEquals(q, _quick) || _ifAside || _open || !LiveMatch.LiveNow) return;
@@ -108,7 +116,9 @@ namespace SeasonReview
                     if ((_quickMask & (1 << i)) != 0) on.Add(QuickItems[i].Id);
                 seed = on.ToArray();
             }
-            if (style != null)
+            if (where != null)
+                q.Pending = InFmCfg.QueueQuickCaption(where, seed);
+            else if (style != null)
                 q.Pending = InFmCfg.QueueQuickLook(style, seed);
             else if ((uint)index < (uint)QuickItems.Length)
                 q.Pending = InFmCfg.QueueQuickPiece(QuickItems[index].Id, (_quickMask & (1 << index)) == 0, seed);
@@ -164,12 +174,40 @@ namespace SeasonReview
                 }
                 if (down) return;
                 _dragging = false;
-                if (!_quickMoved) { owner.ExpandQuick(q, !q.Open); return; }
+                if (!_quickMoved)
+                {
+                    if (q.Open || !LiveServer.TryOpenChecklist()) owner.ExpandQuick(q, !q.Open);
+                    return;
+                }
                 _x = q.X; _y = q.Y;
                 float k = InFmTextK();
                 InFmCfg.QueueQuickPlace((_x * k).ToString("0", CultureInfo.InvariantCulture) + " " +
                     (_y * k).ToString("0", CultureInfo.InvariantCulture) + _size.Format(false));
             }
+        }
+
+        private const float QuickClosedW = 136f;
+
+        // qk-icon-v1: three slider rails with knobs, drawn from boxes (no texture to load), gold like the chips.
+        private static VisualElement QuickSliders(VisualElement parent, float u, float x, float y)
+        {
+            var icon = QuickBox(parent, u, x, y, 24, 37);
+            icon.pickingMode = PickingMode.Ignore;
+            Color gold = P4Rgb(0xFFCA64), back = P4Rgb(0x121C28);
+            float[] rows = { 13f, 18.5f, 24f }, knobs = { 8f, 15f, 10f };
+            for (int i = 0; i < 3; i++)
+            {
+                var rail = QuickBox(icon, u, 3, rows[i] - .9f, 18, 1.8f);
+                rail.style.backgroundColor = new StyleColor(gold);
+                rail.pickingMode = PickingMode.Ignore;
+                var knob = QuickBox(icon, u, knobs[i] - 2.8f, rows[i] - 2.8f, 5.6f, 5.6f);
+                knob.pickingMode = PickingMode.Ignore;
+                knob.style.backgroundColor = new StyleColor(back);
+                knob.style.borderTopWidth = knob.style.borderBottomWidth = knob.style.borderLeftWidth = knob.style.borderRightWidth = new StyleFloat(1.7f * u);
+                knob.style.borderTopColor = knob.style.borderBottomColor = knob.style.borderLeftColor = knob.style.borderRightColor = new StyleColor(gold);
+                knob.style.borderTopLeftRadius = knob.style.borderTopRightRadius = knob.style.borderBottomLeftRadius = knob.style.borderBottomRightRadius = new StyleLength(2.8f * u);
+            }
+            return icon;
         }
 
         private static VisualElement QuickBox(VisualElement parent, float u, float x, float y, float w, float h)
@@ -219,19 +257,24 @@ namespace SeasonReview
             if (Screen.width < 480 || Screen.height < 300) return;
             var q = _quick = new QuickView { ScreenW = Screen.width, ScreenH = Screen.height,
                 Session = OverlayMatchSerial, K = PpPanelScale() };
-            q.U = Mathf.Min(Mathf.Clamp(q.ScreenH / 819f, 1f, 1.45f), (q.ScreenW * .25f - 12f) / 322f) / q.K;
+            q.U = Mathf.Min(Mathf.Clamp(q.ScreenH / 819f, 1f, 1.45f), Mathf.Max(1f, (q.ScreenW * .25f - 12f) / 322f)) / q.K;
             float u = q.U;
             var (host, root, _) = CreateDocument(OwnName + "InFmQuick", 3.1f, out var settings);
             q.Host = host; q.Settings = settings;
             root.pickingMode = PickingMode.Ignore;
             _mvQuick.InitQuick(this, u);
-            q.Box = QuickBox(root, u, 0, 0, 183, 37);
+            q.Box = QuickBox(root, u, 0, 0, QuickClosedW, 37);
             q.Box.pickingMode = PickingMode.Position; // Blank space inside the panel is not a pitch click.
             Round(q.Box, 7 * u);
-            q.Head = QuickBox(q.Box, u, 0, 0, 183, 37);
-            QuickLabel(q.Head, u, 12, 0, 69, 37, "빠른 설정", 14, QuickText);
-            q.Look = QuickLabel(q.Head, u, 80, 0, 77, 37, "", 12.5f, QuickText, true);
-            q.Arrow = QuickLabel(q.Head, u, 155, 0, 21, 37, "∨", 13, QuickText, true);
+            q.Head = QuickBox(q.Box, u, 0, 0, QuickClosedW, 37);
+            // qk-icon-v1 (jacob 12-18 picked C '아이콘만' + '가로 좀 줄여도'): a drawn slider icon + 빠른 설정 only while folded;
+            // the style (gold keycap + name) shows in the header once it is open. Folded width 183 → 136.
+            q.Icon = QuickSliders(q.Head, u, 8, 0);
+            QuickLabel(q.Head, u, 35, 0, 69, 37, "빠른 설정", 14, QuickText);
+            q.LookKey = QuickLabel(q.Head, u, 110, 9, 19, 19, "", 11.5f, QuickInk, true);
+            Round(q.LookKey, 4 * u);
+            q.Look = QuickLabel(q.Head, u, 134, 0, 112, 37, "", 12f, QuickMute);
+            q.Arrow = QuickLabel(q.Head, u, 107, 0, 21, 37, "∨", 13, QuickText, true);
             QuickBind(q, q.Head, () => _mvQuick.PressQuick(q.X, q.Y));
             PaintQuick(q);
             PlaceQuick(q);
@@ -248,34 +291,48 @@ namespace SeasonReview
             q.Rule = QuickBox(b, u, 12, 0, 298, 1);
             q.Rule.style.backgroundColor = new StyleColor(new Color(1f, 1f, 1f, .18f));
             QuickLabel(b, u, 13, 4, 175, 26, "중계 스타일", 12, QuickMute);
-            for (int i = 0; i < 7; i++)
+            for (int i = 0; i < q.Chip.Length; i++)
             {
                 int slot = i;
-                var chip = q.Chip[i] = QuickLabel(b, u, 12 + i * 43, 33, 39, 32,
+                var chip = q.Chip[i] = QuickLabel(b, u, 12 + i * 37.5f, 33, 34, 32,
                     QuickIdsLook[i].ToUpperInvariant(), 14, QuickText, true);
                 Round(chip, 5 * u);
                 QuickBind(q, chip, () => QuickChange(q, QuickIdsLook[slot], -1));
             }
 
-            QuickLabel(b, u, 13, 72, 171, 27, "FM 안에 표시", 12, QuickMute);
+            q.Group = QuickLabel(b, u, 13, 72, 185, 27, QuickPages[0].Title, 12, QuickMute);
             var back = QuickLabel(b, u, 203, 71, 30, 28, "‹", 18, QuickText, true);
-            q.Page = QuickLabel(b, u, 233, 71, 47, 28, QuickPages[0], 12, QuickText, true);
+            q.Page = QuickLabel(b, u, 233, 71, 47, 28, QuickPages[0].Page, 12, QuickText, true);
             var next = QuickLabel(b, u, 280, 71, 30, 28, "›", 18, QuickText, true);
             back.style.backgroundColor = next.style.backgroundColor = new StyleColor(new Color(1f, 1f, 1f, .09f));
             Round(back, 5 * u); Round(next, 5 * u);
-            QuickBind(q, back, () => { q.PageIndex = (q.PageIndex + 2) % 3; PaintQuick(q); });
-            QuickBind(q, next, () => { q.PageIndex = (q.PageIndex + 1) % 3; PaintQuick(q); });
+            QuickBind(q, back, () => { q.PageIndex = (q.PageIndex + QuickPages.Length - 1) % QuickPages.Length; PaintQuick(q); PlaceQuick(q); });
+            QuickBind(q, next, () => { q.PageIndex = (q.PageIndex + 1) % QuickPages.Length; PaintQuick(q); PlaceQuick(q); });
             for (int i = 0; i < 6; i++)
             {
                 int slot = i;
                 var cell = q.Cells[i] = QuickBox(b, u, 12 + i % 2 * 151, 105 + i / 2 * 37, 147, 32);
                 Round(cell, 5 * u);
-                q.Names[i] = QuickLabel(cell, u, 9, 0, 108, 32, "", 12.3f, QuickText);
-                q.State[i] = QuickLabel(cell, u, 118, 0, 23, 32, "", 12.3f, QuickMint, true);
-                QuickBind(q, cell, () => QuickChange(q, null, q.PageIndex * 6 + slot));
+                q.Names[i] = QuickLabel(cell, u, 5, 0, 116, 32, "", 11.5f, QuickText);
+                q.State[i] = QuickLabel(cell, u, 123, 0, 20, 32, "", 12.3f, QuickMint, true);
+                QuickBind(q, cell, () => QuickChange(q, null, QuickIndex(q.PageIndex, slot)));
             }
-            q.Status = QuickLabel(b, u, 13, 216, 296, 25, QuickMoveHint, 11.8f, QuickMute);
+            q.CaptionRow = QuickBox(b, u, 12, 216, 298, 32);
+            QuickLabel(q.CaptionRow, u, 1, 0, 62, 32, "비서 자리", 12f, QuickMute);
+            for (int i = 0; i < QuickCaptionPlaces.Length; i++)
+            {
+                string where = QuickCaptionPlaces[i];
+                float x = i == 0 ? 65 : i == 1 ? 159 : 235;
+                float w = i == 0 ? 90 : i == 1 ? 72 : 63;
+                var option = q.CaptionOptions[i] = QuickLabel(q.CaptionRow, u, x, 0, w, 32,
+                    QuickCaptionLabels[i], 12f, QuickText, true);
+                Round(option, 5 * u);
+                QuickBind(q, option, () => QuickChange(q, null, -1, where));
+            }
+            q.Status = QuickLabel(b, u, 13, 253, 296, 25, QuickMoveHint, 11.8f, QuickMute);
         }
+
+        private static int QuickHeight(QuickView q) => q.Open ? 171 + 37 * ((QuickPages[q.PageIndex].Count + 1) / 2) + (q.PageIndex == 0 ? 37 : 0) : 37;
 
         private void PaintQuick(QuickView q)
         {
@@ -283,23 +340,38 @@ namespace SeasonReview
             Color accent = g ? P4Rgb(0xFFD786) : P4Rgb(0xFFCA64);
             var tile = new StyleColor(g ? P4Rgb(0x26403B) : P4Rgb(0x273644));
             q.Box.style.backgroundColor = new StyleColor(g ? P4Rgb(0x192D29) : P4Rgb(0x121C28));
-            q.Look.text = (q.Open ? QuickNames : QuickShort)[_quickLook];
-            q.Look.style.color = new StyleColor(accent);
+            string look = (q.Open ? QuickNames : QuickShort)[_quickLook];
+            P4Show(q.Look, q.Open); P4Show(q.LookKey, q.Open);   // qk-icon-v1: style shows only when open
+            q.LookKey.text = look.Substring(0, 1);
+            q.LookKey.style.backgroundColor = new StyleColor(accent);
+            q.Look.text = look.Length > 2 ? look.Substring(2) : look;
             if (!q.Open) return;
             for (int i = 0; i < q.Chip.Length; i++)
             {
                 q.Chip[i].style.backgroundColor = i == _quickLook ? new StyleColor(accent) : tile;
                 q.Chip[i].style.color = new StyleColor(i == _quickLook ? QuickInk : QuickText);
             }
-            q.Page.text = QuickPages[q.PageIndex];
+            P4Show(q.CaptionRow, q.PageIndex == 0);
+            for (int i = 0; i < QuickCaptionPlaces.Length; i++)
+            {
+                bool selected = QuickCaptionPlaces[i] == _quickWhere;
+                q.CaptionOptions[i].style.backgroundColor = selected ? new StyleColor(accent) : tile;
+                q.CaptionOptions[i].style.color = new StyleColor(selected ? QuickInk : QuickText);
+            }
+            int body = QuickHeight(q) - 37;
+            q.Box.style.height = QuickHeight(q) * q.U;
+            q.Body.style.height = body * q.U;
+            q.Status.style.top = (body - 29) * q.U;
+            q.Group.text = QuickPages[q.PageIndex].Title;
+            q.Page.text = QuickPages[q.PageIndex].Page;
             for (int i = 0; i < q.Cells.Length; i++)
             {
-                int index = q.PageIndex * 6 + i;
-                P4Show(q.Cells[i], index < QuickItems.Length);
-                if (index >= QuickItems.Length) continue;
-                q.Cells[i].style.backgroundColor = tile;
+                int index = QuickIndex(q.PageIndex, i);
+                P4Show(q.Cells[i], index >= 0);
+                if (index < 0) continue;
                 q.Names[i].text = QuickItems[index].Name;
                 bool on = (_quickMask & (1 << index)) != 0;
+                q.Cells[i].style.backgroundColor = on ? new StyleColor(g ? P4Rgb(0x23544B) : P4Rgb(0x204443)) : tile;
                 q.State[i].text = on ? "켬" : "끔";
                 q.State[i].style.color = new StyleColor(on ? QuickMint : QuickMute);
             }
@@ -313,10 +385,9 @@ namespace SeasonReview
             _mvQuick.Folded = !open;
             P4Show(q.Body, open); P4Show(q.Min, open); P4Show(q.Close, open);
             P4Show(q.Arrow, !open);
-            q.Head.style.width = (open ? 251 : 183) * q.U;
-            q.Look.style.width = (open ? 165 : 77) * q.U;
-            q.Box.style.width = (open ? 322 : 183) * q.U;
-            q.Box.style.height = (open ? 282 : 37) * q.U;
+            q.Head.style.width = (open ? 251 : QuickClosedW) * q.U;
+            q.Box.style.width = (open ? 322 : QuickClosedW) * q.U;
+            q.Box.style.height = QuickHeight(q) * q.U;
             if (open && !q.Pending) q.Status.text = InFmCfg.QuickPlaceError ? "위치를 저장하지 못했어요" : QuickMoveHint;
             PaintQuick(q);
             PlaceQuick(q);
@@ -324,7 +395,7 @@ namespace SeasonReview
 
         // Track the resolved PP rectangle using the mover, not a layout query in Update.
         // Reserve the whole top band for FM's score/time and match controls. Width is
-        // bounded to a quarter screen, so a half-width PP always leaves one free side.
+        // about a quarter screen at 720p or larger. Keep a legible 322px minimum.
         private void QuickPpMoved(float x, float y, float w, float h)
         {
             var old = _quickPpBounds;
@@ -334,13 +405,22 @@ namespace SeasonReview
             if (q != null && !q.Parked && _ppVisible) PlaceQuick(q);
         }
 
+        private static bool QuickBreak() => LiveMatch.CardNow is { } card &&
+            (IsHalfTimePeriod(card.Period) || IsFullTimePeriod(card.Period));
+
         private void PlaceQuick(QuickView q)
         {
             float sw = q.ScreenW / q.K, sh = q.ScreenH / q.K;
             float gap = 5f / q.K, top = Mathf.Max(60 * q.U, sh * (56f / 819f));
-            float w = (q.Open ? 322 : 183) * q.U, h = (q.Open ? 282 : 37) * q.U;
+            float w = (q.Open ? 322 : QuickClosedW) * q.U, h = QuickHeight(q) * q.U;
             float x = Mathf.Clamp(_mvQuick.PosX, gap, sw - gap - w);
             float y = Mathf.Clamp(_mvQuick.PosY, top, sh - gap - h);
+            q.AtBreak = QuickBreak();
+            if (q.AtBreak && !q.Open)
+            {
+                x = Mathf.Clamp(sw * .66f, gap, sw - gap - w);
+                y = gap;
+            }
             q.HadPp = _ppVisible && _ppBuiltFour;
             if (q.HadPp)
             {
@@ -358,6 +438,17 @@ namespace SeasonReview
             if (q.X != x) { q.X = x; q.Box.style.left = x; }
             if (q.Y != y) { q.Y = y; q.Box.style.top = y; }
             q.Width = w; q.Height = h;
+        }
+
+        internal int _gearSeenAt = Environment.TickCount - 60000;
+        // win-gear-v1: a window's sliders → the web list (LiveServer relay); if no 👁 host is up, the in-FM 빠른 설정 opens instead.
+        internal void OpenOverlayList()
+        {
+            if (LiveServer.TryOpenChecklist()) return;
+            var q = _quick;
+            if (q == null || q.Parked || !_quickOn) return;
+            if (q.GearHidden) { q.GearHidden = false; P4Show(q.Box, true); }
+            ExpandQuick(q, true);
         }
 
         private void ParkQuick()
@@ -381,7 +472,7 @@ namespace SeasonReview
                 if (q != null) DropQuick();
                 return;
             }
-            if (_open || _ifAside) { ParkQuick(); return; }
+            if (_open || _ifAside || LiveMatch.LeftAfterFullTime) { ParkQuick(); return; }   // ft-leave-v1: off FM's match screen after full time
             if (q == null) { BuildQuick(); return; }
             if (q.Session != OverlayMatchSerial)
             {
@@ -389,8 +480,12 @@ namespace SeasonReview
                 q.Session = OverlayMatchSerial;
                 q.PageIndex = 0;
             }
-            if (q.Parked) { q.Parked = false; PlaceQuick(q); P4Show(q.Box, true); }
-            if (q.HadPp != (_ppVisible && _ppBuiltFour)) PlaceQuick(q);
+            if (q.Parked) { q.Parked = false; q.GearHidden = false; PlaceQuick(q); P4Show(q.Box, true); }
+            // win-gear-v1 (jacob 12-19 '창마다 sliders (칩 없앰)'): while an in-FM window with sliders is up, the folded chip hides; it is the way back only when none is.
+            bool hide = !q.Open && !_mvQuick.QuickHeld && unchecked(Environment.TickCount - _gearSeenAt) < 1500;
+            if (hide != q.GearHidden) { q.GearHidden = hide; P4Show(q.Box, !hide); }
+            if (hide) return;
+            if (q.HadPp != (_ppVisible && _ppBuiltFour) || q.AtBreak != QuickBreak()) PlaceQuick(q);
             if (!q.Open && !_mvQuick.QuickHeld) return;
             bool down = IsDown(VkLButton);
             if (_mvQuick.QuickHeld) _mvQuick.TrackQuick(this, q, down);

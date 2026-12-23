@@ -202,7 +202,7 @@
       else if (!ij && (reg || start) && p.cond != null && p.cond < C.cond) out.r.push({ p: p, t: (start && FMXI.length >= 9 ? 'FM 선발' : '선발 후보') + ' · 컨디션 낮음', v: '<i class="ys-mb"><i style="width:' + p.cond + '%;background:var(--bad)"></i></i><b class="bd">' + Math.round(p.cond) + '%</b>', sc: 80 - p.cond / 10 });
       var y = yc(p); if (y >= 4 && !ij) out.y.push({ p: p, t: '경고 쌓임 · 출전 정지 기준은 대회마다 달라요', v: '<b class="yc">🟨 ' + y + '장</b>', sc: 50 + y });
       if (!ij && (reg || start) && p.sharp != null && p.sharp < 70) out.y.push({ p: p, t: (start && FMXI.length >= 9 ? 'FM 선발 · ' : '') + '실전 감각 낮음', v: '<i class="ys-mb"><i style="width:' + p.sharp + '%;background:var(--warn)"></i></i><b>' + Math.round(p.sharp) + '%</b>', sc: 40 - p.sharp / 10 });
-      if (reg && p.morale && mor(p) <= 1) out.y.push({ p: p, t: '기분 나쁨', v: '<b class="yc">😠 ' + esc(String(p.morale).slice(0, 8)) + '</b>', sc: 35 });
+      if (reg && p.morale && mor(p) <= 1) out.y.push({ p: p, t: '기분 나쁨', v: '<b class="yc">😠 ' + esc(Y.moraleLevel && Y.moraleLevel(p.morale) != null ? ['낮음', '낮음', '보통', '좋음', '매우 좋음', '최상'][Y.moraleLevel(p.morale)] : String(p.morale).slice(0, 8)) + '</b>', sc: 35 });
     });
     try { var CB = (AM._club || {}).board; if (CB) out.y.unshift({ p: { name: d.club || '구단' }, club: 1, t: 'FM 소식: ' + CB.t.slice(0, 40) + ' · 이번 경기 결과가 중요해요', v: '<b class="yc">🏛 운영진</b>', sc: 60 }); } catch (e) { }   // board-mail-v1
     var good = sq.filter(function (p) { return p.morale && mor(p) >= 3; }).length;
@@ -290,7 +290,7 @@
       + (!chk.r.length && !chk.y.length ? '<p class="ys-ok">긴급·확인 내역이 없어요.</p>' : '') + '</div>';
     var nxt = up.slice(0, 3), strip = nxt.map(function (f, i) {
       var gap = i ? dnum(f.d) - dnum(nxt[i - 1].d) - 1 : null;
-      return (gap != null ? '<div class="ys-gap' + (gap <= 2 ? ' hot' : '') + '"><b>' + gap + '일</b>쉼</div>' : '') + '<div class="ys-m"><b>' + wd(f.d) + ' · ' + esc(f.o || '') + '</b><small>' + (f.h ? '🏠 홈' : '✈ 원정') + '</small><i class="ys-cp" style="--c:' + CK[compKind(f.c)][1] + '">' + esc(stageTxt(f)) + '</i></div>';
+      return (gap != null ? '<div class="ys-gap' + (gap <= 2 ? ' hot' : '') + '"><b>' + gap + '일</b>쉼</div>' : '') + '<div class="ys-m"><small class="ys-wd">' + wd(f.d) + ' · ' + (f.h ? '🏠 홈' : '✈ 원정') + '</small><b class="ys-op" title="' + esc(f.o || '') + '">' + esc(f.o || '') + '</b><i class="ys-cp" style="--c:' + CK[compKind(f.c)][1] + '">' + esc(stageTxt(f)) + '</i></div>';
     }).join(''), span = nxt.length > 1 ? dnum(nxt[nxt.length - 1].d) - dnum(nxt[0].d) + 1 : 0;
     var c2 = '<div class="ys-col"><div class="ys-cd"><h4>🗓 ' + (span ? span + '일에 ' + nxt.length + '경기' : '다음 경기') + ' <small>경기 사이 쉬는 날</small></h4><div class="ys-strip">' + strip + '</div></div>'
       + '<div class="ys-cd"><h4>🔄 아낄 선수 → 대신 뛸 선수 <small>같은 포지션 · 컨디션 높은 순</small></h4>' + (sw.length ? sw.map(function (s) { return '<div class="ys-sw"><i class="ys-pos">' + esc(s.g) + '</i><b>' + esc(ln(s.a.name)) + ' ' + (s.inj ? '🩹' : s.a.cond != null ? Math.round(s.a.cond) + '%' : '') + '</b><span>→</span><b>' + esc(ln(s.b.name)) + (s.b.cond != null ? ' ' + Math.round(s.b.cond) + '%' : '') + '</b><em class="' + (s.inj ? 'r' : '') + '">' + esc(s.when) + '</em></div>'; }).join('') : '<p class="ys-ok">바꿀 만한 선수가 없어요.</p>')
@@ -435,8 +435,8 @@
       + '.ys-pos{font-style:normal;font-size:10px;font-weight:800;background:var(--soft);color:var(--muted);border-radius:4px;padding:1px 0;flex:none;min-width:26px;text-align:center}'
       + '.ys-mb{display:inline-block;width:64px;height:6px;border-radius:3px;background:var(--soft);overflow:hidden;font-style:normal}.ys-mb>i{display:block;height:100%}.ys-mb.w{flex:1;width:auto}'
       + '.ys-ok{color:var(--muted);font-size:12.5px;margin:4px 0}.ys-note{color:var(--faint);font-size:11px;margin:6px 0 0}'
-      + '.ys-strip{display:flex;align-items:stretch}.ys-m{flex:1;min-width:0;background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:6px 8px;font-size:12px;display:flex;flex-direction:column;gap:2px}.ys-m b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ys-m small{color:var(--muted)}'
-      + '.ys-gap{flex:none;width:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10.5px;color:var(--faint)}.ys-gap b{font-size:13px;color:var(--muted)}.ys-gap.hot b{color:var(--bad)}'
+      + '.ys-strip{display:flex;align-items:stretch}.ys-m{flex:1;min-width:0;background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:6px 8px;font-size:12px;display:flex;flex-direction:column;gap:2px}.ys-m b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ys-m b.ys-op{white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.ys-m small{color:var(--muted)}'
+      + '.ys-gap{flex:none;width:32px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10.5px;color:var(--faint)}.ys-gap b{font-size:13px;color:var(--muted)}.ys-gap.hot b{color:var(--bad)}'
       + '.ys-cp{font-style:normal;display:inline-block;max-width:100%;font-size:11px;font-weight:800;border-radius:4px;padding:0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent);vertical-align:1px}'
       + '.ys-sw{display:flex;align-items:center;gap:7px;font-size:12.5px;padding:5px 0;border-bottom:1px solid var(--hair);min-width:0}.ys-sw b{white-space:nowrap}.ys-sw>span{color:var(--faint)}.ys-sw em{margin-left:auto;font-style:normal;font-size:11px;font-weight:800;border-radius:5px;padding:1px 6px;background:rgba(var(--uic9_13_2r, 79, 143, 247), .15);color:var(--uic9_16_1, #8fb6ff);white-space:nowrap}.ys-sw em.r{background:rgba(var(--uic1_13_2r, 229, 83, 75), .15);color:var(--bad)}'
       + '.ys-pw{display:flex;align-items:center;gap:8px;font-size:12.5px;padding:4px 0}.ys-pw b{width:26px}.ys-pw em{font-style:normal;font-weight:800;width:24px;text-align:right}'
@@ -474,5 +474,8 @@
     lset('yagobi.sched.sw', 'tbl');
     var v = document.getElementById('view-matches'); if (v) v.classList.remove('ys-calon');
   }
-  Y.mods.sched = { tick: tick, openTable: openTable, oneHtml: function (d) { try { css(); return checkHtml(d || S.d, true) || ''; } catch (e) { return ''; } } };
+  Y.mods.sched = { tick: tick, openTable: openTable,
+    // kick-poster-v1: the same check as oneHtml, as data, for the match-day sheet's own compact 감독이 볼 것 box
+    oneData: function (d) { try { d = d || S.d; var F = fixtures(d), today = day(gd(d)), up = F.filter(function (f) { return f.d >= today && !f.r; }); if (!up.length) return null; var chk = check(d); return { chk: chk, sw: swaps(d, chk, up), pw: power(d), up: up.slice(0, 3), cfg: cfg() }; } catch (e) { return null; } },
+    oneHtml: function (d) { try { css(); return checkHtml(d || S.d, true) || ''; } catch (e) { return ''; } } };
 })();

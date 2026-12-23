@@ -13,14 +13,15 @@
  * Only touches the paper's DOM after app.js drew it (renderStory / openPaper). Loaded the first time the paper shows;
  * nothing runs in-match. Numbers come from the data app.js already has (recent, next, table, squad, matchReview).
  */
-(function () {
-  'use strict';
-  var Y = window.YG; if (!Y || Y.mods.np2) return;
-  var KEY = 'yagobi.v6.paperlook', LOOKS = [['base', '기본'], ['tab', '타블로이드'], ['dark', '다크']];
-  function esc(s) { return Y.esc ? Y.esc(s) : String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function cn(n) { return Y.cleanName ? Y.cleanName(n || '') : String(n || ''); }
-  function look() { try { var v = localStorage.getItem(KEY); return v === 'tab' || v === 'dark' ? v : 'base'; } catch (e) { return 'base'; } }
-  function md(dt) { dt = String(dt || ''); return dt.length >= 10 ? (+dt.slice(5, 7)) + '.' + (+dt.slice(8, 10)) : ''; }
+(function(){
+'use strict';
+function fmtPos642(p){return window.YG.fm642 ? window.YG.fm642(p):p;}
+var Y = window.YG;if(!Y || Y.mods.np2)return;
+var KEY = 'yagobi.v6.paperlook',LOOKS =[['base','기본'],['tab','타블로이드'],['dark','다크']];
+function esc(s){return Y.esc ? Y.esc(s):String(s == null ? '':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function cn(n){return Y.cleanName ? Y.cleanName(n || ''):String(n || '');}
+function look(){try{var v = localStorage.getItem(KEY);return v === 'tab' || v === 'dark' ? v:'base';}catch(e){return 'base';}}
+function md(dt) { dt = String(dt || ''); return dt.length >= 10 ? (+dt.slice(5, 7)) + '.' + (+dt.slice(8, 10)) : ''; }
   function LG() { try { return window.YG_LG ? window.YG_LG() : null; } catch (e) { return null; } }
   function crest(id) { var L = LG(); return L && L.clubLogo && id != null ? L.clubLogo(id) : ''; }
   function mine(d) { return (d.table || []).filter(function (t) { return t.mine; })[0] || null; }
@@ -242,7 +243,7 @@
     var pid = t.getAttribute('data-pid'), club = t.getAttribute('data-np2club');
     if (pid) {
       var p = (d.squad || []).filter(function (q) { return q.name === pid; })[0]; if (!p) return '';
-      return (Y.faceHtml ? Y.faceHtml(p.id, p.name, 'np2-cf', 'me') : '') + '<div><b>' + esc(cn(p.name)) + '</b>' + esc([Y.posName ? Y.posName(p.pos) || p.pos : p.pos, p.age ? p.age + '세' : ''].filter(Boolean).join(' · ')) + '<br>' + esc('시즌 ' + (p.apps || 0) + '경기 ' + (p.goals || 0) + '골 ' + (p.assists || 0) + '도움' + (p.rating ? ' · 평점 ' + (+p.rating).toFixed(2) : '')) + '<u>누르면 선수 카드</u></div>';
+      return (Y.faceHtml ? Y.faceHtml(p.id, p.name, 'np2-cf', 'me') : '') + '<div><b>' + esc(cn(p.name)) + '</b>' + esc([Y.fm642 ? fmtPos642(p.pos) || p.pos : p.pos, p.age ? p.age + '세' : ''].filter(Boolean).join(' · ')) + '<br>' + esc('시즌 ' + (p.apps || 0) + '경기 ' + (p.goals || 0) + '골 ' + (p.assists || 0) + '도움' + (p.rating ? ' · 평점 ' + (+p.rating).toFixed(2) : '')) + '<u>누르면 선수 카드</u></div>';
     }
     if (club) {
       var rv = t.getAttribute('data-np2rv'), n = (d.next || [])[0], rk = rankOf(d, club), lg = null;

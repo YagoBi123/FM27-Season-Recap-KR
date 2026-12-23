@@ -8,20 +8,21 @@
    · the recap image pages for 영입 and 방출 (each its own page, a long list continues on the next page)
    Loaded on the market page or when recap pages are built; nothing runs in a match. Max-with-clauses fees show only when the
    deal carries maxFee (the DLL fills it once FM's field is confirmed on the PC). */
-(function () {
-  'use strict';
-  var Y = window.YG; if (!Y || !Y.xb) return;
-  var X = Y.xb, esc = Y.esc, num = X.num;
-  var PER_PAGE = 12;   // one-line rows (with window headers) that fit a 1600×900 / 1280×720 image page; the first 영입 page 10 (money strip)
+(function(){
+'use strict';
+function fmtPos642(p){return window.YG.fm642 ? window.YG.fm642(p):p;}
+var Y = window.YG;if(!Y || !Y.xb)return;
+var X = Y.xb,esc = Y.esc,num = X.num;
+var PER_PAGE = 12;   // one-line rows (with window headers) that fit a 1600×900 / 1280×720 image page; the first 영입 page 10 (money strip)
 
-  function cn(n) { return X.cleanName(n || ''); }
-  function money(S, v) { return v == null || !isFinite(v) ? '' : X.moneyRaw(S, v); }
-  function day(s) { var p = String(s || '').slice(0, 10).split('-'); return p.length === 3 ? (+p[1]) + '월 ' + (+p[2]) + '일' : ''; }
-  function slash(S) { return /\//.test(String(S.season || '')); }
+  function cn(n){return X.cleanName(n || '');}
+function money(S,v){return v == null || !isFinite(v)? '':X.moneyRaw(S,v);}
+function day(s){var p = String(s || '').slice(0,10).split('-');return p.length === 3 ?(+p[1])+ '월 ' +(+p[2])+ '일':'';}
+function slash(S){return /\//.test(String(S.season || ''));}
   // Which transfer window a date belongs to. 2028/29-type seasons: Dec–Apr = 겨울, else 여름; one-year seasons (K리그 etc.): Dec–Apr = 겨울·봄.
-  function win(S, t) { var m = +String(t.date || '').slice(5, 7); if (!m) return 's'; return m <= 4 || m === 12 ? 'w' : 's'; }
-  function winName(S, w) { return w === 'w' ? (slash(S) ? '❄️ 겨울 이적시장' : '❄️ 겨울 · 봄 이적시장') : '☀️ 여름 이적시장'; }
-  function seasonRange(S) {
+  function win(S,t){var m = +String(t.date || '').slice(5,7);if(!m)return 's';return m <= 4 || m === 12 ? 'w':'s';}
+function winName(S,w){return w === 'w' ?(slash(S)? '❄️ 겨울 이적시장':'❄️ 겨울 · 봄 이적시장'):'☀️ 여름 이적시장';}
+function seasonRange(S) {
     var s = String(S.season || ''), y = parseInt(s, 10); if (!y) return null;
     return slash(S) ? [y + '-07-01', (y + 1) + '-06-30'] : [y + '-01-01', y + '-12-31'];
   }
@@ -58,7 +59,7 @@
   // ── the rows ──
   // r3: only join a paid player's record if the name and available ID agree.
   function recapRating(t, p) {
-    if (+t.rating > 0 && +t.rating <= 10) return +t.rating;
+    if (+t.apps > 0 && +t.rating > 0 && +t.rating <= 10) return +t.rating;
     if (!p || !(p.apps > 0) || !(p.rating > 0 && p.rating <= 10)) return null;
     if (t.id != null && p.id != null && String(t.id) !== String(p.id)) return null;
     return cn(p.name).trim().toLowerCase() === cn(t.player).trim().toLowerCase() ? +p.rating : null;
@@ -69,7 +70,9 @@
     try { (X.gradeSignings(S) || []).forEach(function (x) { grades[cn(x.t.player)] = x; }); } catch (e) { }
     var ctx = ctxOf(S);
     var ins = (m.arrivals || []).filter(function (t) { return t && t.player; }).map(function (t) {
-      var p = (t.id != null && sq[t.id]) || sqN[cn(t.player)] || null;   // rc3 FIX-3 (Fable): id stays the stronger key; recapRating stays strict
+      var found = (S.squad || []).filter(function (p) { return p && p.name && cn(p.name) === cn(t.player) &&
+        (p.id == null || t.id == null || String(t.id) === String(p.id)); });
+      var p = found.length === 1 ? found[0] : null;
       return { t: t, p: p, g: grades[cn(t.player)] || null, w: win(S, t) };
     });
     var outs = (m.departures || []).filter(function (t) { return t && t.player; }).map(function (t) {
@@ -88,7 +91,7 @@
   }
 
   // ── cells ──
-  function rt(r) { return r ? '<u class="xb-rt ' + (r >= 7.2 ? 'g' : r >= 6.9 ? 'o' : 'b') + '">' + num(r, 2) + '</u>' : '<span class="xb-mu">–</span>'; }
+  function rt(r) { return r > 0 && r <= 10 ? '<u class="xb-rt ' + (r >= 7.2 ? 'g' : r >= 6.9 ? 'o' : 'b') + '">' + num(r, 2) + '</u>' : '<small class="xb-mu">평점 없음</small>'; }
   function crest(t) { return t.clubId != null ? X.rcLogo('club', t.clubId) : '<i class="xb-cr0"></i>'; }
   function face(id) { return id != null ? '<i class="rc-lg xb-fc" data-img="/img/face/' + id + '"></i>' : '<i class="xb-fc0"></i>'; }
   function fee(S, t) {
@@ -108,7 +111,7 @@
     var t = x.t, p = x.p || {}, pa = [X.posName(p.pos) || '', p.age ? p.age + '세' : ''].filter(Boolean).join(' · ');
     return '<tr><td class="xb-dt">' + day(t.date) + '</td><td><span class="xb-pl">' + face(t.id != null ? t.id : p.id) + '<span><b>' + esc(cn(t.player)) + '</b>' + (t.loan ? '<em class="xb-tag">임대</em>' : '') + (pa ? '<small class="xb-pa">' + esc(pa) + '</small>' : '') + '</span></span></td>'
       + '<td class="xb-cl">' + crest(t) + esc(t.club || '–') + '</td><td class="r">' + fee(S, t) + '</td>'
-      + (x.p ? '<td class="n">' + (p.apps || 0) + '</td><td class="n">' + (p.keeper ? '–' : (p.goals || 0)) + '</td><td class="n">' + (p.keeper ? '–' : (p.assists || 0)) + '</td><td class="n">' + rt(p.rating) + '</td>'
+      + (x.p ? '<td class="n">' + (p.apps || 0) + '</td><td class="n">' + (p.keeper ? '–' : (p.goals || 0)) + '</td><td class="n">' + (p.keeper ? '–' : (p.assists || 0)) + '</td><td class="n">' + rt(recapRating(t,p)) + '</td>'
         : '<td class="n" colspan="4"><span class="xb-mu">' + (t.loan ? '임대 끝 · 돌아감' : '떠났어요') + '</span></td>')
       + '<td>' + chip(x.g) + '</td></tr>';
   }
@@ -116,7 +119,7 @@
     var t = x.t, pr = '<span class="xb-mu">–</span>';
     if (!t.loan && !t.comp && t.amount > 0) pr = x.buy == null ? '<span class="xb-mu">–†</span>' : '<b class="' + (t.amount - x.buy >= 0 ? 'up' : 'dn') + '">' + (t.amount - x.buy >= 0 ? '+' : '−') + esc(money(S, Math.abs(t.amount - x.buy))) + '</b> <small>' + (x.buy > 0 ? '(산 값 ' + esc(money(S, x.buy)) + ')' : '(유스·자유 영입)') + '</small>';
     var ours = x.our ? x.our.a + '경기 ' + x.our.g + '골 ' + rt(x.our.r) : '<span class="xb-mu">–</span>';
-    var now = t.apps != null && (t.nowClub || t.club) ? t.apps + '경기 ' + (t.goals || 0) + '골 ' + rt(t.rating) : '<span class="xb-mu">–</span>';
+    var now = t.apps != null && (t.nowClub || t.club) ? t.apps + '경기 ' + (t.goals || 0) + '골 ' + rt(t.apps > 0 ? t.rating : null) : '<span class="xb-mu">–</span>';
     return '<tr><td class="xb-dt">' + day(t.date) + '</td><td><span class="xb-pl"><span><b>' + esc(cn(t.player)) + '</b>' + (t.loan ? '<em class="xb-tag">임대</em>' : '') + '</span></span></td>'
       + '<td class="xb-cl">' + crest(t) + esc(t.club || '–') + '</td><td class="r">' + fee(S, t) + '</td><td class="r xb-pr">' + pr + '</td>' + (x.noOur ? '' : '<td>' + ours + '</td>') + '<td>' + now + '</td></tr>';
   }
@@ -207,10 +210,10 @@
       bars = '<div class="xb-eff"><small>합류 효과 · 경기당 ' + (E.def ? '실점 (낮을수록 좋아요)' : '득점 (높을수록 좋아요)') + '</small>'
         + '<div class="xb-br"><span>오기 전 ' + E.nb + '경기</span><i><u style="width:' + pc(E.before) + '%"></u></i><b>' + num(E.before, 2) + '</b></div>'
         + '<div class="xb-br g"><span>뛴 ' + E.nw + '경기</span><i><u style="width:' + pc(E.with_) + '%"></u></i><b>' + num(E.with_, 2) + ' <em>' + (E.def ? '▼' : '▲') + num(dlt, 2) + '</em></b></div>'
-        + '<p>' + esc(X.lastName(t.player)) + (E.def ? '이(가) 뛴 경기에서 실점이 경기당 ' : '이(가) 뛴 경기에서 득점이 경기당 ') + num(dlt, 1) + '골 ' + (E.def ? '줄었어요.' : '늘었어요.') + '</p></div>';
+        + '<p>' + esc(window.YG.jos(X.lastName(t.player), '이', '가')) + (E.def ? ' 뛴 경기에서 실점이 경기당 ' : ' 뛴 경기에서 득점이 경기당 ') + num(dlt, 1) + '골 ' + (E.def ? '줄었어요.' : '늘었어요.') + '</p></div>';
     }
     return '<div class="card xb-spot"><span class="xb-kick">💎 이번 시즌 최고의 한 수</span><div class="xb-sb">' + face(t.id != null ? t.id : p.id).replace('xb-fc', 'xb-fcL')
-      + '<div class="xb-si"><b>' + esc(cn(t.player)) + '</b><span>' + esc([X.posName(p.pos), p.age ? p.age + '세' : '', day(t.date) + ' ' + (t.club ? t.club + '에서' : '')].filter(Boolean).join(' · ')) + '</span>'
+      + '<div class="xb-si"><b>' + esc(cn(t.player)) + '</b><span>' + esc([fmtPos642(p.pos), p.age ? p.age + '세' : '', day(t.date) + ' ' + (t.club ? t.club + '에서' : '')].filter(Boolean).join(' · ')) + '</span>'
       + '<div class="xb-sn"><div><small>이적료</small><b>' + (t.loan ? '임대' : t.amount > 0 ? esc(t.fee || money(S, t.amount)) : '자유') + '</b>' + (t.maxFee > t.amount ? '<em>최대 ' + esc(money(S, t.maxFee)) + '</em>' : '') + '</div>'
       + '<div><small>출전</small><b>' + (p.apps || 0) + '</b><em>경기' + (p.keeper ? '' : ' · ' + (p.goals || 0) + '골') + '</em></div><div><small>평점</small><b class="g">' + num(p.rating, 2) + '</b><em>팀 ' + rank + '위</em></div></div></div></div>' + bars + '</div>';
   }

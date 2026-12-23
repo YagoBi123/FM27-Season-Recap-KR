@@ -12,6 +12,31 @@ namespace SeasonReview
         private string _popup, _rows, _web, _card, _comment;
         private bool _disputed, _popupOwn;
 
+        // The opponent has no FJ envelope. Unlike our celebration, a goal
+        // conceded via an own goal keeps the identity of the actual player.
+        internal string Source { get; private set; }
+        internal void ObserveOpponent(bool record, bool own, string incident, string popup, bool popupOwn, string rows)
+        {
+            if (record)
+            {
+                Official = true;
+                OwnGoal = own;
+                Who = incident;
+                Source = "incident";
+            }
+            else if (!Official && popup != null)
+            {
+                OwnGoal = popupOwn;
+                Who = popup;
+                Source = "fm-popup";
+            }
+            else if (!Official && Who == null && rows != null)
+            {
+                Who = rows;
+                Source = "rows";
+            }
+        }
+
         internal void Observe(bool record, bool own, string incident, string popup,
             string rows, string web, string card, string comment, Func<string, string, bool> same, bool popupOwn = false)
         {

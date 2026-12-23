@@ -134,16 +134,24 @@
 
   // ── 📈 성장 기록: 우리 손을 거친 선수 성장표 ──
   var UI = { f: 'all', span: 'all', sort: 'dv', asc: false, more: false };
+  // One visible-card scale per spell. A loan-to-academy switch resets the baseline in sgrTick.
+  function cardChange(e, season, now, academy) {
+    if (!e || !!e.y !== !!academy || !(now > 0)) return null;
+    var base = season ? e.s?.[season] : e.c0;
+    return base > 0 ? now - base : null;
+  }
   function rows(d) {
     var S = M.sgrStore(d), sq = (d.squad || []).filter(function (p) { return p && p.name && !p.loanedIn; }), yth = (d.youth && d.youth.players) || [];
     var buys = {}; try { var B = M.byStore(d).b || {}; Object.keys(B).forEach(function (k) { var b = B[k]; if (b && !b.loan) { buys[cn(b.n || b.player || '')] = 1; if (b.id != null) buys['#' + b.id] = 1; } }); } catch (e) { }
     var ys = {}; yth.forEach(function (p) { if (p && p.name && (p.firstTeam || /클럽 육성|club/i.test(p.homeGrown || ''))) ys[cn(p.name)] = 1; });
     var out = [], one = function (p, now, kind) {
       var e = S.p[M.lgId(p.id, p.name)]; if (!e || !(now > 0)) return;
-      var base = UI.span === 'sea' ? e.s[d.season] : e.c0; if (base == null) return;
+      var dv = cardChange(e, UI.span === 'sea' ? d.season : '', now, kind === 'loan');
+      if (dv == null) return;
+      var base = now - dv;
       var g = null; if (kind !== 'loan') { try { g = M.seasonGrowth(d, p); } catch (x) { g = null; } }
       var ups = g ? g.ups.slice(0, 2).map(function (u) { return M.attrKo(u[0]); }) : [], dn = g && g.downs[0] ? M.attrKo(g.downs[0][0]) + ' ▼' : '';
-      out.push({ p: p, n: cn(p.name), age: p.age || null, kind: kind, c0: base, d0: UI.span === 'sea' ? '' : e.d0, now: now, dv: now - base, why: now - base < 0 && dn ? dn : ups.join(' · ') || (now - base < 0 ? dn : '') });
+      out.push({ p: p, n: cn(p.name), age: p.age || null, kind: kind, c0: base, d0: UI.span === 'sea' ? '' : e.d0, now: now, dv: dv, why: now - base < 0 && dn ? dn : ups.join(' · ') || (now - base < 0 ? dn : '') });
     };
     sq.forEach(function (p) { one(p, +p.card || 0, (p.id != null && buys['#' + p.id]) || buys[cn(p.name)] ? 'buy' : ys[cn(p.name)] ? 'yt' : 'sq'); });
     yth.forEach(function (p) { if (p && p.onLoan && !p.borrowed) one(p, +p.ovr || 0, 'loan'); });
@@ -183,5 +191,11 @@
     if (e.target.closest('[data-sgrmore]')) { UI.more = !UI.more; swap(); return; }
     if ((b = e.target.closest('[data-sgrp]'))) { try { M.openPlayer(b.getAttribute('data-sgrp')); } catch (er) { } }
   });
-  Y.mods.mgrcard = { card: card, mini: mini, page: page, grow: grow, subjects: subjects };
+  function hall(d, all, gone, archive) {
+    return M.matchOnNow() ? '' : Y.modPiece('medals', 'hall', [d, all, gone, archive]);
+  }
+  function chronicle(d) {
+    return card(d) + (M.matchOnNow() ? '' : Y.modPiece('medals', 'profile', [d]));
+  }
+  Y.mods.mgrcard = { card: chronicle, mini: mini, page: page, grow: grow, subjects: subjects, hall, cardChange };
 })();

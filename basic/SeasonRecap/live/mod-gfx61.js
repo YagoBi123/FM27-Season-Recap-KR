@@ -1,4 +1,4 @@
-/* 6.1 | Room graphics. Read-only projections; existing room nodes stay owned by their renderers. */
+/* 6.1 | Room graphics. Read-only projections of room content. */
 (function (Y) {
   'use strict';
   if (!Y || !Y.state || !Y.mods || Y.mods.gfx61) return;
@@ -16,7 +16,7 @@
   function div(c,s,attr){return '<div class="g61-'+c+'"'+(attr||'')+'>'+s+'</div>';}
   function grid(cols,html){return div('grid',html,' style="--g61-cols:'+e(cols)+'"');}
   function tag(l,c){return '<span class="g61-tag" style="color:'+color(c)+'">'+e(l)+'</span>';}
-  function empty(l){return div('empty',e(l||'기록을 기다리고 있습니다.'));}
+  function empty(l){return div('empty',e(l||'기록을 기다리고 있어요.'));}
   function head(i,t,s,r){
     return div('head','<b>'+e(('0'+i).slice(-2))+'</b><strong>'+e(t)+'</strong>'+(s?'<small>'+e(s)+'</small>':'')+(r?div('right',r):''));
   }
@@ -41,7 +41,7 @@
   }
   function spark(v,c,reverse){
     var a=v.map(n), valid=a.filter(function(x){return x!=null;});
-    if(valid.length<2)return empty('두 경기 이상의 기록이 필요합니다.');
+    if(valid.length<2)return empty('두 경기 이상의 기록이 필요해요.');
     var lo=Math.min.apply(null,valid), hi=Math.max.apply(null,valid), marks='', path='', points=[];
     function flush(){
       if(points.length>1){
@@ -62,12 +62,15 @@
     var s=String(name||'').trim().split(/\s+/);
     return (s.length>1?s[0].slice(0,1)+s[s.length-1].slice(0,1):s[0].slice(0,2)).toUpperCase();
   }
-  function chip(name,club){var label=initials(name);if(club&&label===name&&/^[가-힣]{2}$/.test(label))label=label[0];return '<span class="g61-chip'+(club?' g61-club':'')+'" title="'+e(name)+'" aria-hidden="true">'+e(label||'—')+'</span>';}
+  function chip(name,club){
+    if(!club&&Y.faceHtml){var sp=((Y.state.data||{}).squad||[]).filter(function(p){return p.name===name})[0];if(sp)return '<span class="g61-chip g61-face" aria-hidden="true">'+Y.faceHtml(sp.id,sp.name,'face xs')+'</span>';}
+    if(club&&Y.teamLogo){var lg=Y.teamLogo(Y.state.data,name,'g61-crest');if(lg)return lg;}
+    var label=initials(name);if(club&&label===name&&/^[가-힣]{2}$/.test(label))label=label[0];return '<span class="g61-chip'+(club?' g61-club':'')+'" title="'+e(name)+'" aria-hidden="true">'+e(label||'—')+'</span>';}
   function pitch(list,id){
     var cols=Object.create(null),dots='';
     (list||[]).slice(0,11).forEach(function(p){if(p&&n(p.line)!=null)(cols[+p.line]||(cols[+p.line]=[])).push(p);});
     var rows=Object.keys(cols).sort(function(a,b){return a-b;});
-    if(!rows.length)return empty('선발 위치 정보가 없습니다.');
+    if(!rows.length)return empty('선발 위치 정보가 없어요.');
     rows.forEach(function(k,i){
       var a=cols[k].sort(function(x,y){return (+x.index||0)-(+y.index||0);});
       a.forEach(function(p,j){
@@ -86,7 +89,7 @@
   add('now', function (root, d, K, Y) {
     var skin = document.documentElement.getAttribute('data-uiskin'), s = d.status || {}, m = d.liveMatch && d.liveMatch.match;
     if (skin === 'pixel-town' || d.phase === 'review' || d.seasonComplete || (m && m.live) ||
-        !d.club || (Y.state && Y.state.noClub) || root.querySelector('.gpt-home,.card.livematch')) return;
+        !d.club || (Y.state && Y.state.noClub) || root.querySelector('.b1642,.gpt-home,.card.livematch')) return;
     var at = root.querySelector(':scope > .card.hh') || root.querySelector(':scope > .gx7-today,:scope > .card.today,:scope > .cols.now3');
     var n = K.n, e = K.e, played = n(s.played), left = n(s.remaining), pos = n(s.position), pts = n(s.points);
     if (!at || !(played > 0) || !(pos > 0) || pts === null) return;
@@ -106,7 +109,7 @@
     var f = String((mine && table.length && mine.form) || s.form || '').slice(-5);
     var first = K.panel(1, chase ? '승격 경쟁' : '리그 경쟁', '', race, /^[WDL]+$/.test(f) ? K.form(f,true) : '');
     var fixtures = !d._nxHeld && Array.isArray(d.next) ? d.next.filter(function (x) { return x && x.opp; }) : [];
-    var nxDup = fixtures.length > 1 && root.querySelector(':scope > .card.hh');   // Fable FIX-2: 다음 경기 card shows the first one
+    var nxDup = fixtures.length > 1 && root.querySelector(':scope > .card.hh');
     fixtures = fixtures.slice(nxDup ? 1 : 0, nxDup ? 4 : 3);
     var list = fixtures.map(function (x) {
       var t = x.league && table.find(function (r) { return r.team === x.opp; });
@@ -126,7 +129,7 @@
     if (end > played + 1) end = 0;
     var start = Math.max(1, end - 9);
     for (var i = start; i <= end; i++) curve.push(map[i] || null);
-    var from = curve.findIndex(Boolean), plot = K.empty('순위 기록이 두 경기 이상 쌓이면 표시됩니다.');
+    var from = curve.findIndex(Boolean), plot = K.empty('순위 기록이 두 경기 이상 쌓이면 표시돼요.');
     if (from >= 0 && end > start + from) {
       start += from;
       plot = K.spark(curve.slice(from), 'a', true) +
@@ -137,7 +140,7 @@
   // 1403 / Follow the original next-match tab. The live board and alternate layouts keep their own renderers.
   add('game', function (root, d, K, Y) {
     var host = root.querySelector('.gx.gx-next'), m = d.liveMatch && d.liveMatch.match;
-    if (!host || d.phase === 'review' || !d.club || (m && m.live) || root.querySelector('.gmd-just,.mtc-sb,[data-prehub],.psa')) return null;
+    if (!host || d.phase === 'review' || !d.club || (m && m.live) || root.querySelector('.gmd-just,.mtc-sb,[data-prehub],.psa,.mdt.mta')) return null;   // pm-a-v1: the A sheet draws its own record, lineup and meetings
     var f = d.next && d.next[0], hero = host.querySelector('.mdt > .mt-hero');
     if (!f || !f.opp || d._nxHeld || f.friendly || (Y && Y.prsSeason && Y.prsSeason(d))) return null;
     var tOld = !(Array.isArray(d.table) && d.table.length >= 4) && d._tableOld && Array.isArray(d._tableShow) && d._tableShow.length >= 4;   // md-pair-v1: saved table like the rest of the page
@@ -158,18 +161,18 @@
     function club(n, r, c) {
       return '<div>' + side(n,c) + (paired ? ' <small>' + e(r.played) + '경기</small>' : '') + '</div>';
     }
-    var comparison = K.between(club(d.club,me,'a') + club(f.opp,op,'b')) + (paired ? paired + (tOld ? '<small class="g61-old">' + e(String(d._tableOld).slice(0,10)) + ' 저장 순위 기준</small>' : '') : K.empty('같은 리그의 두 팀 기록이 있을 때 비교합니다.'));
+    var comparison = K.between(club(d.club,me,'a') + club(f.opp,op,'b')) + (paired ? paired + (tOld ? '<small class="g61-old">' + e(String(d._tableOld).slice(0,10)) + ' 저장 순위 기준</small>' : '') : K.empty('같은 리그의 두 팀 기록이 있을 때 비교해요.'));
     var matches = Array.isArray(f.meetings) ? f.meetings.filter(function (x) { return x && K.n(x.gf) != null && K.n(x.ga) != null; }) : [];
     var last = matches.sort(function (a,b) { return String(b.date).localeCompare(String(a.date)); })[0];
     var score = last ? '<div class="g61-h2h">' + K.chip(d.club,true) + '<b>' + e(last.gf) + ' – ' + e(last.ga) + '</b>' + K.chip(f.opp,true) + '</div>' +
       K.between('<small>' + e(String(last.date || '').slice(0,10).replace(/-/g,'.')) + '</small>' +
-      K.tag(last.home == null ? '우리 팀 기준' : last.home ? '홈' : '원정', 'muted')) : K.empty('확인된 맞대결이 없습니다.');
+      K.tag(last.home == null ? '우리 팀 기준' : last.home ? '홈' : '원정', 'muted')) : K.empty('확인된 맞대결이 없어요.');
     var hurt = Array.isArray(d.squad) ? d.squad.filter(function (p) { return p && p.injured && p.name; }) : [];
     if (hurt.length) score += '<div class="g61-hurt">' + K.tag('부상 ' + hurt.length + '명','r') + ' ' + e(hurt.slice(0,2).map(function (p) { return p.name; }).join(' · ')) +
       (hurt.length > 2 ? ' 외 ' + (hurt.length-2) + '명' : '') + '</div>';
     return { at: hero || host, after: !!hero, html: K.grid('1.15fr 1fr .85fr',
       K.panel(1,'두 팀의 기록',paired ? '리그 누적' : '',comparison) +
-      K.panel(2,'최근 등록 배치','',list.length ? K.pitch(list) : K.empty('등록된 선발 정보가 없습니다.'),d.formation ? K.tag(d.formation,'g') : '') +
+      K.panel(2,'최근 등록 배치','',list.length ? K.pitch(list) : K.empty('등록된 선발 정보가 없어요.'),d.formation ? K.tag(d.formation,'g') : '') +
       K.panel(3,'직전 맞대결','우리 팀 먼저',score)) };
   });
   // 1404 / Do not interrupt mod-rooms' adjacency between the fixture strip and the FM table.
@@ -199,7 +202,7 @@
       }).slice(0,10).reverse() : [];
       note = '최근 공식전 '+set.length+'경기';
     }
-    if (set.length < 2) return {at:anchor,html:K.empty('경기 기록이 두 건 쌓이면 흐름이 표시됩니다.')};
+    if (set.length < 2) return {at:anchor,html:K.empty('경기 기록이 두 건 쌓이면 흐름이 표시돼요.')};
     var form = set.map(function (r) { return /^[WDL]$/.test(r.res) ? r.res : ''; }).join('');
     function trend(id,label,field,unit,tone) {
       var vals = set.map(function (r) { var v = n(r[field]); return field === 'pos' && !(v>0) ? null : v; });
@@ -208,7 +211,7 @@
         '<div class="g61-dates">' + vals.map(function (v,i) {
           return '<span><b>' + (v == null ? '–' : K.e(v)) + '</b><small>' +
             K.e(league && set[i].round ? set[i].round+'R' : String(set[i].date || '').slice(5,10).replace('-','.')) + '</small></span>';
-        }).join('') + '</div>' : K.empty('기록이 더 필요합니다.');
+        }).join('') + '</div>' : K.empty('기록이 더 필요해요.');
       var last=ok.length ? ok[ok.length-1] : null, current=null;
       if (league && d.status) {
         if (field==='points') current=n(d.status.points);
@@ -217,7 +220,7 @@
       var tag=current!=null && current!==last ? '현재 '+current+unit : last!=null ? last+unit : '';
       return K.panel(id,label,note,line,tag ? K.tag(tag,tone) : '');
     }
-    var result = K.empty('확인된 승무패가 없습니다.');
+    var result = K.empty('확인된 승무패가 없어요.');
     if (form) {
       var counts = ['W','D','L'].map(function (s) { return form.split(s).length-1; });
       result = K.between(K.ring(100*counts[0]/form.length,Math.round(100*counts[0]/form.length)+'%','g') +
@@ -261,7 +264,7 @@ add('squad',function(root,d,K,Y){
   var moodOn=mood.some(Boolean), rowClass='g61-min'+(fitness?'':' g61-no-fit')+(moodOn?'':' g61-no-mood');
   var rows=top.map(function(p){
     var c=K.n(p.cond),i=level(p);
-    return '<div class="'+rowClass+'">'+name(p,true)+'<span>'+K.e(p.pos||'–')+'</span>'+meter(100*p.minutes/ordered[0].minutes,(+p.minutes).toLocaleString('ko-KR')+'′','b')+
+    return '<div class="'+rowClass+'">'+name(p,true)+'<span>'+K.e(Y.fm642(p.pos)||'–')+'</span>'+meter(100*p.minutes/ordered[0].minutes,(+p.minutes).toLocaleString('ko-KR')+'′','b')+
       (!fitness?'':c!=null&&c>=0&&c<=100?meter(c,c+'%',c<75?'r':c<85?'a':'g'):'<span>–</span>')+(moodOn?'<span>'+(i==null?'–':K.tag(labels[i],i<=2?'g':i===4?'r':'muted'))+'</span>':'')+K.heat(p.apps>0&&p.rating>0&&p.rating<=10?p.rating:null)+'</div>'
   }).join('');
   var head='<div class="'+rowClass+' g61-mh"><span>선수</span><span>위치</span><span>출전 시간</span>'+(fitness?'<span>체력</span>':'')+(moodOn?'<span>사기</span>':'')+'<span>평점</span></div>';
@@ -275,7 +278,8 @@ add('squad',function(root,d,K,Y){
     }).join('')+'</div>';
   }
   if(mood.some(Boolean))side+=K.panel(heat?3:2,'사기 분포','',dist);   // mood-hide-v1: no morale read (e.g. Birmingham) → no empty box
-  var minutes=K.panel(1,'출전 시간',rows?'시즌 누적 상위 '+top.length+'명':'',rows?head+rows:K.empty('아직 출전 시간이 없습니다.'),'<button type="button" class="ghost" data-nav="squad@mins">전체 보기 →</button>');
+  var minutes=K.panel(1,'출전 시간',rows?'시즌 누적 상위 '+top.length+'명':'',rows?head+rows:K.empty('아직 출전 시간이 없어요.'),'<button type="button" class="ghost" data-nav="squad@mins">전체 보기 →</button>');
+  if(root.querySelector('.sqw'))return side?{at:anchor,after:true,html:'<div class="g61-mright g61-wide">'+side+'</div>'}:undefined;   // sq-wall-v1: minutes are on every card
   return {at:anchor,after:true,html:side?K.grid('1.35fr 1fr',minutes+'<div class="g61-mright">'+side+'</div>'):'<div class="g61-solo">'+minutes+'</div>'};
 });
 add('player',function(root,d,K,Y){
@@ -288,7 +292,7 @@ add('player',function(root,d,K,Y){
   var p=hits[0], m=K.n(p.minutes), score=K.n(p.rating), log=K.g61Log(d,Y,20), history=[];
   log.series(p).forEach(function(r,i){if(r)history.push({r:r,g:log.games[i]})});
   var recent=history.slice(-10), seq=recent.map(function(x){return x.r});
-  var chart=seq.length>1?K.spark(seq,'g'):K.empty(seq.length?'평점 두 건부터 흐름을 표시합니다.':'선수별 평점이 기록되면 흐름이 표시됩니다.');
+  var chart=seq.length>1?K.spark(seq,'g'):K.empty(seq.length?'평점 두 건부터 흐름을 표시해요.':'선수별 평점이 기록되면 흐름이 표시돼요.');
   if(seq.length)chart+='<div class="g61-pcells">'+recent.map(function(t){
     return '<div title="'+K.e([t.g.date,t.g.opp].filter(Boolean).join(' · '))+'">'+K.heat(t.r)+'<small>'+K.e(String(t.g.date||'').slice(5,10).replace('-','.'))+'</small></div>'
   }).join('')+'</div>';
@@ -304,7 +308,7 @@ add('player',function(root,d,K,Y){
   var title=K.row(K.chip(p.name,false)+'<strong>'+K.e(p.name)+'</strong>');
   return {at:tabs,after:true,html:'<div class="g61-pid">'+title+'</div>'+
     K.grid('1.5fr 1fr',K.panel(1,'경기별 평점',seq.length?'최근 '+seq.length+'건 · 이전 → 최근':'',chart,seq.length?K.tag('평균 '+(seq.reduce(function(a,b){return a+b},0)/seq.length).toFixed(2),'g'):'')+
-    K.panel(2,p.keeper?'팀 내 출전 시간':'팀 내 득점','시즌 누적'+(m>=90&&K.n(p.goals)>0&&!p.keeper?' · 90분당 '+(90*p.goals/m).toFixed(2)+'골':''),bars||K.empty('아직 비교할 기록이 없습니다.')))}
+    K.panel(2,p.keeper?'팀 내 출전 시간':'팀 내 득점','시즌 누적'+(m>=90&&K.n(p.goals)>0&&!p.keeper?' · 90분당 '+(90*p.goals/m).toFixed(2)+'골':''),bars||K.empty('아직 비교할 기록이 없어요.')))}
 });
 add('training',function(root,d,K){
   var wk=root.querySelector('.trn-wk');
@@ -325,8 +329,8 @@ add('training',function(root,d,K){
   var day=String(d.gameDate||'').slice(0,10),up=Array.isArray(d.next)&&d.next.filter(function(g){return g&&g.opp&&g.date&&g.date>=day;})[0];
   var next=up?K.tag(String(up.date).slice(5,10).replace('-','.')+' · '+up.opp,'a'):'';
   var caption=fitness?'누적 출전 시간 · 현재 체력':'누적 시간 · 최다 출전 대비';
-  var board=K.panel(1,fitness?'출전과 회복':'출전 시간',rows.length?caption:'',list||K.empty('출전 시간이 기록되면 선수별로 비교합니다.'),next);
-  var injury=hurt.length?'<div class="g61-trhurt">'+hurt.slice(0,4).map(who).join('')+'</div>':K.empty(squad.length?'선수단에 부상 표시가 없습니다.':'선수단 정보를 기다립니다.');
+  var board=K.panel(1,fitness?'출전과 회복':'출전 시간',rows.length?caption:'',list||K.empty('출전 시간이 기록되면 선수별로 비교해요.'),next);
+  var injury=hurt.length?'<div class="g61-trhurt">'+hurt.slice(0,4).map(who).join('')+'</div>':K.empty(squad.length?'선수단에 부상 표시가 없어요.':'선수단 정보를 기다립니다.');
   if(hurt.length>4)injury+='<details><summary>나머지 '+(hurt.length-4)+'명</summary><div class="g61-trhurt">'+hurt.slice(4).map(who).join('')+'</div></details>';
   return {at:wk,after:true,html:(document.documentElement.getAttribute('data-uiskin')==='pixel-town'?'':board)+K.panel(2,'부상 선수','',injury,squad.length?K.tag(hurt.length+'명',hurt.length?'r':'g'):'')};
 });
@@ -383,7 +387,7 @@ add('youth',function(root,d,K){
   if(!chart){
     var top=ranked.filter(function(p){return p.mins>0;}).slice(0,4);
     title='유망주 출전 시간';sub='누적 출전 분 기준';
-    chart=top.length?top.map(function(p){return '<div class="g61-ybar">'+who(p)+K.bar(100*p.mins/top[0].mins,'b')+'<b>'+K.e(p.mins)+'분</b></div>';}).join(''):K.empty('시즌 기록 또는 월별 관찰이 쌓이면 변화가 표시됩니다.');
+    chart=top.length?top.map(function(p){return '<div class="g61-ybar">'+who(p)+K.bar(100*p.mins/top[0].mins,'b')+'<b>'+K.e(p.mins)+'분</b></div>';}).join(''):K.empty('시즌 기록 또는 월별 관찰이 쌓이면 변화가 표시돼요.');
   }
   if(!pick)return {at:at,html:K.panel(1,title,sub,chart)};
   var senior=pick.firstTeam&&!pick.onLoan;
@@ -422,7 +426,7 @@ add('youth',function(root,d,K){
     var labels=Object.keys(years), values=labels.map(function(y){return years[y];});
     if(labels.length>6){labels=labels.slice(0,5).concat(labels[5]+'+');values=values.slice(0,5).concat(values.slice(5).reduce(function(s,x){return s+x;},0));}
     if(past.length){labels.unshift('경과');values.unshift(past.length);}
-    var bars=values.length?K.bars(values,labels,labels.map(function(l){return l==='경과'?'r':l===first.slice(0,4)?'a':'b';})):K.empty('경기 날짜와 계약 만료일이 확인되면 표시합니다.');
+    var bars=values.length?K.bars(values,labels,labels.map(function(l){return l==='경과'?'r':l===first.slice(0,4)?'a':'b';})):K.empty('경기 날짜와 계약 만료일이 확인되면 표시해요.');
     var distribution=K.panel(1,'계약 만료 시점','계약일 확인 · 임대 영입 제외',bars,K.tag('단위 명','muted'));
     var wages=n(m.wagesRaw), cap=n(m.budgetRaw), ratio=cap>0&&wages!=null&&wages>=0?100*wages/cap:null;
     // Compare only unambiguous amounts. Do not substitute a sum of listed deals for season totals.
@@ -440,7 +444,7 @@ add('youth',function(root,d,K){
     if(deals)deals='<div class="g61-xdeals">'+deals+'</div>';
     if(false&&m.net)deals+=flow(n(m.netRaw)<0?'순수입':'순지출',m.net,Math.abs(n(m.netRaw)||0),'a');
     var meter=ratio==null?'':'<div class="g61-xcap">'+K.ring(ratio,ratio.toFixed(1)+'%',ratio>100?'r':'b')+'<div>주급 예산 사용률'+(m.wageBudget?'<small>한도 '+e(m.wageBudget)+'</small>':'')+'</div></div>';
-    if(meter&&n(m.wageLeftRaw)!=null&&Math.abs(cap-wages-n(m.wageLeftRaw))>1)meter+='<small>표시된 여유액과 차이가 있어 총주급과 한도로 계산했습니다.</small>';
+    if(meter&&n(m.wageLeftRaw)!=null&&Math.abs(cap-wages-n(m.wageLeftRaw))>1)meter+='<small>표시된 여유액과 차이가 있어 총주급과 한도로 계산했어요.</small>';
     if(m.spend)meter+='<details class="g61-xbudget"><summary>예산 내역</summary>'+K.between('<span>시작 대비 사용액</span><b>'+e(m.spend)+'</b>')+'</details>';
     var finances=document.documentElement.getAttribute('data-uiskin')==='pixel-town'?'':K.panel(2,'이적료와 주급','시즌 누계',deals+meter||K.empty('이적료와 주급 예산을 기다립니다.'));
     var top=due.length?n(due[0].wage):0;
@@ -448,10 +452,13 @@ add('youth',function(root,d,K){
       var w=n(p.wage), label=p.wageText||(w!=null?w.toLocaleString('ko-KR'):'—');
       return '<div class="g61-xline">'+who(p)+'<span>'+e(p.pos||'—')+'</span><span>'+e(p.age>0?p.age+'세':'—')+'</span>'+(w!=null&&top>0?K.bar(w*100/top,'a'):'<span></span>')+'<b>'+e(label)+'</b></div>';
     }
-    var list=due.length?'<div class="g61-xline g61-xhead"><span>선수</span><span>위치</span><span>나이</span><span></span><span>주급</span></div>'+due.slice(0,7).map(row).join(''):K.empty('예정된 계약 만료일이 없습니다.');
+    var list=due.length?'<div class="g61-xline g61-xhead"><span>선수</span><span>위치</span><span>나이</span><span></span><span>주급</span></div>'+due.slice(0,7).map(row).join(''):K.empty('예정된 계약 만료일이 없어요.');
     if(due.length>7)list+='<details><summary>나머지 '+(due.length-7)+'명</summary>'+due.slice(7).map(row).join('')+'</details>';
     if(past.length)list+='<div class="g61-xpast">'+K.tag('계약일 경과','r')+past.slice(0,3).map(who).join('')+(past.length>3?' 외 '+(past.length-3)+'명':'')+'</div>';
-    return {at:at,after:true,html:K.grid('1fr 1.15fr','<div class="g61-xstack">'+distribution+finances+'</div>'+K.panel(3,'다음 만료 예정',first?first.replace(/-/g,'.')+' · 주급순':'',list))};
+    // tidy-all-1219: contract chart/list duplicate gx7 contracts below
+    // wage ring duplicates 이적 작전실; keep the g61 surface classes only
+    void distribution; void list; void finances;
+    return {at:at,after:true,html:'<i class="g61-xnone" hidden></i>'};
   });
 
 
@@ -494,9 +501,9 @@ add('youth',function(root,d,K){
         var v=value(p,k);
         return '<div class="g61-sattr"><span>'+attrs[k]+'</span>'+K.bar(v*5,i?'b':'a')+'<b>'+v+'</b></div>';
       }).join('');
-      return K.panel(i+1,p.name,n(p.age)>0?p.age+'세':'',desc+(metrics||K.empty(shared?'공통 비교 외의 세부 능력치는 미확인입니다.':'관찰한 능력치가 아직 없습니다.')),K.tag(i?'B':'A',i?'b':'a'));
+      return K.panel(i+1,p.name,n(p.age)>0?p.age+'세':'',desc+(metrics||K.empty(shared?'공통 비교 외의 세부 능력치는 미확인이에요.':'관찰한 능력치가 아직 없어요.')),K.tag(i?'B':'A',i?'b':'a'));
     }
-    var comparison=K.empty('두 후보 모두에게 확인된 항목이 필요합니다.');
+    var comparison=K.empty('두 후보 모두에게 확인된 항목이 필요해요.');
     if(shared){
       var a=value(pair[0],shared), b=value(pair[1],shared);
       comparison=K.between('<strong>'+attrs[shared]+'</strong>'+K.tag(a===b?'동일':(a>b?'A':'B')+' +'+Math.abs(a-b),a>=b?'a':'b'))+K.bars([a,b],['A','B'],['a','b']);
@@ -514,8 +521,9 @@ add('youth',function(root,d,K){
     if(start>0&&left!=null&&left>=0)budget=K.row(K.ring(left*100/start,Math.round(left*100/start)+'%','a')+'<span>시작 예산 대비 잔액</span>');
     if(m.policy)budget+=K.between('<span>영입 방침</span><b>'+e(m.policy)+'</b>');
     if(cap>0&&wages!=null&&wages>=0)budget+=K.between('<span>주급 예산 사용률</span><b>'+(100*wages/cap).toFixed(1)+'%</b>')+K.bar(100*wages/cap,wages>cap?'r':'b');
-    var upper=K.grid('1fr 1fr .92fr',candidate(pair[0],0)+candidate(pair[1],1)+K.panel(3,'공통 항목 비교','20점 기준',comparison,K.tag(source,'muted')));
-    return {at:head,after:true,html:upper+K.grid('1.8fr 1fr',K.panel(4,'우리 팀 '+names[group],resources.length>4?'출전 시간 상위 4명':'등록 위치 기준',lines||K.empty('같은 위치에 등록된 선수가 없습니다.'))+K.panel(5,'영입 여건','',budget||K.empty('예산을 기다립니다.')))};
+    // tidy-all-1219: no empty compare panel
+    var upper=shared?K.grid('1fr 1fr .92fr',candidate(pair[0],0)+candidate(pair[1],1)+K.panel(3,'공통 항목 비교','20점 기준',comparison,K.tag(source,'muted'))):K.grid('1fr 1fr',candidate(pair[0],0)+candidate(pair[1],1)), nx=shared?4:3;
+    return {at:head,after:true,html:upper+K.grid('1.8fr 1fr',K.panel(nx,'우리 팀 '+names[group],resources.length>4?'출전 시간 상위 4명':'등록 위치 기준',lines||K.empty('같은 위치에 등록된 선수가 없어요.'))+K.panel(nx+1,'영입 여건','',budget||K.empty('예산을 기다립니다.')))};
   });
 
 
@@ -544,40 +552,38 @@ add('youth',function(root,d,K){
       if(!Number.isInteger(j)||j<1||j>999)return K.chip(p.name);
       return '<svg class="g61-shirt" viewBox="0 0 52 46" aria-hidden="true"><path d="M16 2h20l8 3 7 12-8 5-3-5v27H12V17l-3 5-8-5L8 5Z" fill="currentColor"/><path d="M13 4v36h26V4l-4-1-9 6-9-6Z" fill="#622638"/><text x="26" y="29" text-anchor="middle" fill="#fff" font-size="13" font-weight="bold">'+j+'</text></svg>';
     }
-    var goals=rank('goals'),ratings=rank('rating'),points=rank('ap').slice(0,6);
+    var goals=rank('goals'),ratings=rank('rating');
     function podium(i,k,label,color,list){
       var p=list[0],sum=0;
       if(!p)return K.panel(i,label,'',K.empty(k==='rating'?'평점 기록 대기 중':label+' 기록 대기 중'));
       if(table&&k==='goals'&&players.every(function(x){return value(x,k)!=null;}))sum=list.reduce(function(v,x){return v+value(x,k);},0);
       var peak=value(p,k),tie=list.length>1&&value(list[1],k)===peak;
-      function show(x){var v=value(x,k);return sum?(100*v/sum).toFixed(1)+'%':k==='rating'?v.toFixed(2):v;}
+      function show(x){var v=value(x,k);return sum?(100*v/sum).toFixed(1)+'%':k==='rating'?v.toFixed(2):k==='minutes'?Math.round(v).toLocaleString()+'분':v;}
       var top='<div class="g61-sfirst">'+name(p,shirt(p))+'<strong>'+show(p)+'</strong></div>';
       var behind=list.slice(1,3).map(function(x){
         return '<div class="g61-sbar">'+name(x)+K.bar(value(x,k)*100/peak,color)+'<b>'+show(x)+'</b></div>';
       }).join('');
       return K.panel(i,label+(sum?' 비중':''),sum?'출전 선수 합계 기준':'',top+behind,K.tag(tie?'공동 1위':'1위',color));
     }
-    var leaders=podium(1,'goals','득점','a',goals)+podium(2,'assists','도움','b',rank('assists'))+podium(3,'rating','평점','g',ratings);
-    var top=players.filter(function(p){return value(p,'goals')!=null;}).sort(function(a,b){return b.goals-a.goals;}).slice(0,7);
+    var leaders=podium(1,'goals','득점','a',goals)+podium(2,'assists','도움','b',rank('assists'))+podium(3,'rating','평점','g',ratings)+podium(4,'minutes','출전 시간','b',rank('minutes'));   // stat-r7: fourth card
+    var top=players.filter(function(p){return value(p,'goals')!=null;}).sort(function(a,b){return b.goals-a.goals;}).slice(0,12);
     function rate(p,k){var x=value(p,k);return x==null?null:x/p.apps;}
     function cell(p,k,color){
       var best=Math.max.apply(null,top.map(function(x){return rate(x,k)||0;})),v=rate(p,k);
       return '<span>'+(v==null?'—':K.bar(best?100*v/best:0,color)+'<b>'+v.toFixed(2)+'</b>')+'</span>';
     }
-    var rows='<div class="g61-sline g61-sh"><b>선수</b><span>위치</span><span>경기</span><span>득점</span><span>도움</span><span>시간</span><span>평점 순위</span></div>';
+    var rows='<div class="g61-sline g61-sh"><b>선수</b><span>위치</span><span>경기</span><span>득점</span><span>도움</span><span>골+도움</span><span>90분당 골</span><span>시간</span><span>평점 순위</span></div>';
     rows+=top.map(function(p){
       var v=value(p,'rating'),place=v?ratings.findIndex(function(x){return value(x,'rating')===v;})+1:0;
       return '<div class="g61-sline">'+name(p,K.chip(p.name))+'<span>'+e(p.pos||'—')+'</span><b>'+n(p.apps)+'</b>'+cell(p,'goals','a')+cell(p,'assists','b')+
+        '<b>'+(value(p,'ap')==null?'—':value(p,'ap'))+'</b><span>'+(n(p.minutes)>0&&value(p,'goals')!=null?(p.goals*90/p.minutes).toFixed(2):'—')+'</span>'+
         '<span>'+(n(p.minutes)>0?(p.minutes/p.apps).toFixed(1)+'′':'—')+'</span><b>'+(place?place+'위':'—')+'</b></div>';
     }).join('');
-    var basis='<details><summary>평점 기준</summary>출전하고 시즌 평점이 있는 선수만 비교합니다. 최소 출전 시간은 없고 동점은 같은 순위입니다. 미수집 값은 —로 표시합니다.</details>';
-    var ap=points.map(function(p,i){
-      return '<div class="g61-sbar">'+name(p)+K.bar(100*value(p,'ap')/value(points[0],'ap'),i?'b':'a')+'<b>'+value(p,'ap')+'</b></div>';
-    }).join('');
-    var more=K.grid('minmax(0,1.9fr) minmax(0,1fr)',K.panel(4,'개인 기록','득점·도움·시간은 경기당 평균',top.length?rows+basis:K.empty('득점 기록 대기 중'),K.tag('득점순','a'))+
-      K.panel(5,'공격 포인트','득점과 도움의 합계',ap||K.empty('득점과 도움이 기록되면 표시합니다.')));
-    if(table)more='<details class="g61-smore"><summary>개인 기록과 공격 포인트 비교</summary>'+more+'</details>';
-    return {at:anchor,after:true,html:K.grid('repeat(3,minmax(0,1fr))',leaders)+more};
+    var basis='<details><summary>평점 기준</summary>출전하고 시즌 평점이 있는 선수만 비교해요. 최소 출전 시간은 없고 동점은 같은 순위예요. 미수집 값은 —로 표시해요.</details>';
+    // stat-r7 (jacob 12-22 시안 R7): one full-width table; the 공격 포인트 box repeated the same goals and assists, so it is a column now.
+    var more='<div class="g61-swide">'+K.panel(5,'개인 기록','득점·도움·시간은 경기당 평균 · 골+도움은 합계',top.length?rows+basis:K.empty('득점 기록 대기 중'),K.tag('득점순','a'))+'</div>';
+    if(table)more='<details class="g61-smore"><summary>개인 기록 표</summary>'+more+'</details>';
+    return {at:anchor,after:true,html:K.grid('repeat(4,minmax(0,1fr))',leaders)+more};
   });
 
 
@@ -614,17 +620,17 @@ add('youth',function(root,d,K){
         }).map(function(x){return '<span>'+x[1]+'</span><b>'+e(supp[x[0]]||'—')+'</b><b>'+e(board[x[0]]||'—')+'</b>';}).join('');
         var ident=score!=null&&score>=0&&score<=100&&find('.ch6-temp .big')&&String(Math.round(score))===find('.ch6-temp .big').textContent.trim().split(/\D/)[0];
         var mood=ident?'<div class="g61-c-mood">'+K.ring(score,Math.round(score)+'/100','g')+'<strong>'+e((d.fans||{}).label||'시즌 팬 온도')+'</strong></div>':'';
-        var comp=rows?'<div class="g61-c-rate"><small>항목</small><small>서포터</small><small>이사회</small>'+rows+'</div>':K.empty('평가 기록이 쌓이면 항목별로 비교합니다.');
+        var comp=rows?'<div class="g61-c-rate"><small>항목</small><small>서포터</small><small>이사회</small>'+rows+'</div>':K.empty('평가 기록이 쌓이면 항목별로 비교해요.');
         var table=d._tableOld?[]:arr(d.table).filter(function(t){return t.team&&n(t.pos)>0&&n(t.points)!=null;}).sort(function(a,b){return a.pos-b.pos;});
         var idx=table.findIndex(function(t){return t.mine;}),start=Math.max(0,Math.min(idx-1,table.length-3)),games=arr(d.next),f=!d._nxHeld&&games[0];
         var race=idx<0?'':table.slice(start,start+3).map(function(t){
           return '<div class="g61-c-race">'+K.tag(t.pos+'위',t.mine?'a':'muted')+'<b>'+e(t.team)+'</b><small>'+e(t.played==null?'':t.played+'경기')+'</small><b>'+e(t.points)+'점</b></div>';
         }).join('');
         if(f&&f.opp)race+=K.between('<small>다음 경기</small><b>'+e(f.opp)+'</b>'+K.tag(String(f.date||'').slice(5,10).replace('-','.'),'b'));
-        return K.grid('1.2fr 1fr',K.panel(1,'팬과 구단의 평가','',K.row(mood+comp))+K.panel(2,'리그 순위 경쟁','',race||K.empty('다음 일정과 순위가 확인되면 표시합니다.')));
+        return K.grid('1.2fr 1fr',K.panel(1,'팬과 구단의 평가','',K.row(mood+comp))+K.panel(2,'리그 순위 경쟁','',race||K.empty('다음 일정과 순위가 확인되면 표시해요.')));
       }
       function cards(){
-        if(!players.length)return K.empty('선수단 카드 점수가 등록되면 상위 선수와 분포를 보여 줍니다.');
+        if(!players.length)return K.empty('선수단 카드 점수가 등록되면 상위 선수와 분포를 보여 줘요.');
         var bins=Object.create(null),tops=players.slice(0,5).map(function(p){
           var c=p.card>=80?'a':p.card>=75?'g':p.card>=70?'b':'muted';
           return player(p,'shirt','<span style="--tone:var(--g61-'+c+')">'+K.between('<strong>'+n(p.card)+'</strong>'+K.tag(p.pos||'—',c))+
@@ -649,7 +655,7 @@ add('youth',function(root,d,K){
           if(matches.length!==1||chosen.indexOf(matches[0])>=0)return;
           var p=matches[0];chosen.push(p);(lines[+slot.line]||(lines[+slot.line]=[])).push(p);
         });
-        if(!chosen.length)return K.empty('등록 선발과 선수단 카드가 연결되면 배치 예시가 표시됩니다.');
+        if(!chosen.length)return K.empty('등록 선발과 선수단 카드가 연결되면 배치 예시가 표시돼요.');
         var order=Object.keys(lines).map(Number).sort(function(a,b){return a-b;});
         var field=order.map(function(k){return '<div>'+lines[k].slice().reverse().map(function(p){
           return player(p,'spot',K.chip(p.name)+'<b>'+n(p.card)+' '+e(String(p.name).split(/\s+/).pop())+'</b>');
@@ -660,7 +666,7 @@ add('youth',function(root,d,K){
         var rest=players.filter(function(p){return chosen.indexOf(p)<0;});
         var reserve=list(rest.slice(0,5))+(rest.length>5?'<details><summary>나머지 '+(rest.length-5)+'명 보기</summary>'+list(rest.slice(5))+'</details>':'');
         var view=K.grid('1.42fr 1fr',K.panel(1,'카드 배치 예시','등록 선발 기준 · '+chosen.length+'명','<div class="g61-c-field">'+field+'</div>',K.tag(d.formation||'등록 선발','g'))+
-          '<div class="g61-c-stack">'+K.panel(2,'라인별 카드 평균','',bars,K.tag('전체 '+avg(chosen),'a'))+K.panel(3,'선발 외 선수',rest.length+'명',reserve||K.empty('추가 카드가 없습니다.'))+'</div>');
+          '<div class="g61-c-stack">'+K.panel(2,'라인별 카드 평균','',bars,K.tag('전체 '+avg(chosen),'a'))+K.panel(3,'선발 외 선수',rest.length+'명',reserve||K.empty('추가 카드가 없어요.'))+'</div>');
         return find('.dk-grid')?'<details class="g61-c-demo"><summary>등록 선발로 본 카드 배치와 라인별 평균</summary>'+view+'</details>':view;
       }
       function ach(){

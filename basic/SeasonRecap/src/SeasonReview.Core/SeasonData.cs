@@ -234,6 +234,8 @@ namespace SeasonReview
         // Same read as the panel. Never fetch or update MonthBook while rendering a recap.
         [System.Text.Json.Serialization.JsonIgnore]
         internal MonthBook.Month RecapMonth;
+        [System.Text.Json.Serialization.JsonIgnore]
+        internal List<MonthBook.Month> RecapMonths;
         /// <summary>v5.17.5: the game's own Team of the Week, and award line-ups such as Team of the Year.</summary>
         public List<BestPick> GameTeamOfWeek = new();
         public string GameTeamOfWeekTitle;
@@ -475,7 +477,7 @@ namespace SeasonReview
         /// (as happened right after the season ended: the game had moved on to the next
         /// season's table), the record is calculated from the club's league results instead.
         /// </summary>
-        private static void BuildLeague(GameRecord r, SeasonData data, Action<string> warn)
+        internal static void BuildLeague(GameRecord r, SeasonData data, Action<string> warn)
         {
             var leagueMatches = data.Matches.Where(m => m.League).ToList();
 
@@ -582,6 +584,17 @@ namespace SeasonReview
             foreach (var fate in fates)
             {
                 if (string.IsNullOrWhiteSpace(fate)) continue;
+                // zone-fate-v1 (jacob 12-22 KST FM table: 상태 C · UCL · UEL · UECL · R): FM's own short status marks, read as whole words.
+                switch (fate.Trim().Trim('(', ')', '[', ']', '.').ToUpperInvariant())
+                {
+                    case "C": case "CH": case "W": return "champion";
+                    case "UCL": case "CL": return "europe";
+                    case "UEL": case "EL": return "europe2";
+                    case "UECL": case "ECL": case "UCONF": return "europe3";
+                    case "R": case "REL": return "down";
+                    case "P": case "PRO": case "PROM": return "up";
+                    case "PO": case "PLO": return "playoff";
+                }
                 var text = fate.ToLowerInvariant();
                 bool Has(params string[] words) => words.Any(word => text.Contains(word));
                 if (Has("relegat", "강등", "düş")) return "down";
@@ -747,7 +760,7 @@ namespace SeasonReview
             return cands[0].Name;
         }
 
-        private static void BuildMatches(GameRecord r, SeasonData data)
+        internal static void BuildMatches(GameRecord r, SeasonData data)
         {
             var fixtures = Nested(r, SeasonSpec.Fixtures, SeasonSpec.Fixtures);
             if (fixtures.Count == 0) throw new InvalidOperationException("fixture list empty");
@@ -928,7 +941,7 @@ namespace SeasonReview
         /// <summary>The v5.0 player values: position, role, height, scouting notes, home-grown status, loan and morale.</summary>
 
         /// <summary>A shown percentage ("92%", 92, 0.92 or the game's 0-10000 scale) as 0-100; null when unreadable.</summary>
-        private static int? Percent(string raw)
+        internal static int? Percent(string raw)
         {
             if (string.IsNullOrWhiteSpace(raw)) return null;
             var m = System.Text.RegularExpressions.Regex.Match(raw, @"-?\d+(?:[.,]\d+)?");
@@ -1069,8 +1082,8 @@ namespace SeasonReview
                         ClubName = Text(p.Get("Club.Name")),
                         ClubId = TrophyPack.DatabaseId(p.Get("Club.UniqueId")),
                         NationName = Text(p.Get("Nation.Name")),
-                        Attributes = PlayerAttributes.Read(attribute => p.Get("Attribute" + attribute + ".PropertyValue")),
-                        AttrRange = PlayerAttributes.ReadRanges(attribute => p.Get("Attribute" + attribute + ".PropertyValue")),
+                        Attributes = PlayerAttributes.Read(attribute => p.Get("Attribute" + attribute + ".PropertyValue"), out var ranges),
+                        AttrRange = ranges,
                     };
                     // v5.12: season numbers, contract and division for the scouting desk (each optional).
                     try
@@ -1205,8 +1218,8 @@ namespace SeasonReview
                         AverageRating = Math.Round(Number(p.Get("ClubAverageRatingThisSeason")) ?? 0, 2),
                         Minutes = Int(p.Get("Minutes.PropertyValue")) ?? 0,
                         ContractEnd = Date(p.Get("FullContract.EndDate")),
-                        Attributes = PlayerAttributes.Read(attribute => p.Get("Attribute" + attribute + ".PropertyValue")),
-                        AttrRange = PlayerAttributes.ReadRanges(attribute => p.Get("Attribute" + attribute + ".PropertyValue")),
+                        Attributes = PlayerAttributes.Read(attribute => p.Get("Attribute" + attribute + ".PropertyValue"), out var ranges),
+                        AttrRange = ranges,
                         YouthTeam = label,
                     };
                     ReadYouthFields(p, player);
@@ -1347,7 +1360,8 @@ namespace SeasonReview
                     WeeklyWage = Wage(p, out var shownWage),
                     WageShown = shownWage,
                     SquadNumber = Positive(Int(p.Get("SquadNumber")) ?? Int(p.Get("SquadNumber.PropertyValue"))),
-                    Attributes = PlayerAttributes.Read(name => p.Get("Attribute" + name + ".PropertyValue")),
+                    Attributes = PlayerAttributes.Read(name => p.Get("Attribute" + name + ".PropertyValue"), out var ranges),
+                    AttrRange = ranges,
                 });
                 ReadYouthFields(p, data.Players[data.Players.Count - 1]);
             }

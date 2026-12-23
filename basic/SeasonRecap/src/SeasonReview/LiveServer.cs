@@ -20,6 +20,33 @@ namespace SeasonReview
         private static volatile bool _running;
         private static int _port;
 
+        // Only the main WebView with an active checklist marks its normal version
+        // poll. No new endpoint, timer, FM access or UI object on the HTTP thread.
+        private static long _checklistHostAt, _checklistAsk;
+
+        internal static bool TryOpenChecklist()
+        {
+            long last = Volatile.Read(ref _checklistHostAt);
+            if (!_running || last == 0 || Environment.TickCount64 - last >= 3000)
+            {
+                Interlocked.Exchange(ref _checklistAsk, 0);
+                return false;
+            }
+            Interlocked.Exchange(ref _checklistAsk, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+            return true;
+        }
+
+        // Keep the original cached body intact. Only an explicit click creates
+        // a modified response. Handle both text and UTF-8 VersionBody variants.
+        private static string ChecklistBody(string body, long at)
+        {
+            if (string.IsNullOrEmpty(body) || body[0] != '{' || body.Length < 3) return body;
+            return body.Insert(1, "\"ovckAsk\":" + at.ToString(System.Globalization.CultureInfo.InvariantCulture) + ",");
+        }
+
+        private static byte[] ChecklistBody(byte[] body, long at) =>
+            Encoding.UTF8.GetBytes(ChecklistBody(Encoding.UTF8.GetString(body), at));
+
         // dlg-v1: published on the main thread. A request can only select the currently
         // loaded save, never supply a directory or a key for a different save.
         internal sealed record LeagueContext(string Career, DateTime? Day, string Division, string Season);
@@ -111,6 +138,8 @@ namespace SeasonReview
         public static void Stop()
         {
             CurrentLeague = null;
+            Interlocked.Exchange(ref _checklistHostAt, 0);
+            Interlocked.Exchange(ref _checklistAsk, 0);
             _running = false;
             try { _listener?.Stop(); } catch (Exception) { }
         }
@@ -214,6 +243,8 @@ namespace SeasonReview
                     if (origin != null && origin != "http://127.0.0.1" + port && origin != "http://localhost" + port) { Send(stream, 403, "text/plain", "forbidden"); return; }
 
                     string path = target.Split('?')[0];
+                    // A snapshot only. Asking for shots must never arm or renew the 2D reader.
+                    if (method == "GET" && path == "/api/pitch/shots") { Send(stream, 200, "application/json; charset=utf-8", GoalClip.ShotsJson()); return; }
                     if (path == "/api/pitch/clips") { int qq = target.IndexOf('?'); Send(stream, 200, "application/json; charset=utf-8", GoalClip.Json(qq >= 0 ? target.Substring(qq + 1) : null)); return; }   // gclip-v1
                     if (method == "POST" && path == "/api/refresh")
                     {
@@ -222,6 +253,13 @@ namespace SeasonReview
                         return;
                     }
                     if (method == "GET" && path == "/api/infm/perf") { Send(stream, 200, "application/json; charset=utf-8", InFmPerf.Json); return; }
+                    if (method == "POST" && path == "/api/recap-stage")
+                    {
+                        bool valid = target == path + "?on=1" || target == path + "?on=0";
+                        bool ok = valid && RecapStage.SetAutomatic(target == path + "?on=1");
+                        Send(stream, ok ? 200 : 400, "application/json", ok ? "{\"ok\":true}" : "{\"ok\":false}");
+                        return;
+                    }
                     if (path == "/api/infm/config")
                     {
                         if (string.IsNullOrEmpty(InFmCfg.ConfigFolder)) InFmCfg.ConfigFolder = BepInEx.Paths.ConfigPath;
@@ -232,7 +270,14 @@ namespace SeasonReview
                             Send(stream, 200, "application/json; charset=utf-8", InFmCfg.SaveHttpJson(ReadBody(stream, rest, length, InFmCfg.MaxConfigBytes))); return;
                         }
                     }
-                    if (method == "GET" && path == "/api/infm") { /* background HTTP thread: volatile string read only, 0 Unity/FM calls */ if (target.IndexOf("chat=1", StringComparison.Ordinal) > 0) InFmPushStore.NoteWebChat(); Send(stream, 200, "application/json; charset=utf-8", InFmPushStore.MarkPolled()); return; }
+                    if (method == "GET" && path == "/api/infm") { /* background HTTP thread: volatile string read only, 0 Unity/FM calls */ InFmPushStore.MarkWebHost(target); Send(stream, 200, "application/json; charset=utf-8", InFmPushStore.MarkPolled()); return; }
+                    if (method == "POST" && path == "/api/moment")   // momentfx-v1: one scene to play, or which save scene is worn
+                    {
+                        if (length > InFmMomentStore.MaxBodyBytes) { Send(stream, 413, "application/json", "{\"error\":\"payload too large\"}"); return; }
+                        bool taken = InFmMomentStore.Receive(ReadBody(stream, rest, length, InFmMomentStore.MaxBodyBytes));
+                        Send(stream, 200, "application/json", taken ? "{\"ok\":true}" : "{\"ok\":false}");
+                        return;
+                    }
                     if (method == "POST" && path == "/api/infm/push")
                     {
                         // background HTTP thread: stores UTF-8 string + timestamp only, 0 Unity/FM calls.
@@ -277,6 +322,11 @@ namespace SeasonReview
                         Send(stream, 200, "application/json; charset=utf-8", method != "POST" && target.IndexOf("lite=1", StringComparison.Ordinal) >= 0 ? ScoutDeep.Status(false) : ScoutDeep.Json);
                         return;
                     }
+                    if (method == "GET" && path == "/api/lab/faces")   // lab-face-v1: which of these players have a face in the packs
+                    {
+                        Send(stream, 200, "application/json; charset=utf-8", LabFaces.Ask(target));
+                        return;
+                    }
                     if (method == "GET" && (path == "/api/lab/league" || path == "/api/lab/teams"))
                     {
                         Send(stream, 200, "application/json; charset=utf-8", LeagueJson(target, path == "/api/lab/teams"));
@@ -311,6 +361,11 @@ namespace SeasonReview
                     {
                         // Snapshot only. No FM access and no probe start from HTTP.
                         Send(stream, 200, "application/json; charset=utf-8", PiProbe.Json);
+                        return;
+                    }
+                    if (method == "GET" && path == "/api/tactics/positions")
+                    {
+                        Send(stream, 200, "application/json; charset=utf-8", PositionReports.Json(target));
                         return;
                     }
                     if (path == "/api/tactics/mine")
@@ -538,6 +593,13 @@ namespace SeasonReview
                 SendFile(stream, path.Substring(1), "text/javascript; charset=utf-8", inm);
                 return;
             }
+            // goalfx-v1: the coin shop previews the centre goal scenes from the very packs FM draws (embedded once, under infm).
+            if ((path.StartsWith("/goalfx-", StringComparison.Ordinal) || path.StartsWith("/moment-", StringComparison.Ordinal))
+                && System.Text.RegularExpressions.Regex.IsMatch(path, "^/(?:goalfx|moment)-[a-z-]{1,20}\\.bin$"))
+            {
+                SendFile(stream, path.Substring(1), "application/octet-stream", inm);
+                return;
+            }
             // v6-css-route-v1 (12-08 '흰띠'): the 야고비 6 look layers (v6-base/v6-read/v6-lite.css) were never served here (404),
             // so every v6 rule was missing on the PC (white unstyled buttons on 홈 and 매치센터); the dev mock server served them.
             if (path.StartsWith("/v6-", StringComparison.Ordinal) && path.EndsWith(".css", StringComparison.Ordinal)
@@ -560,15 +622,28 @@ namespace SeasonReview
                     SendFile(stream, "app.css", "text/css; charset=utf-8", inm);
                     return;
                 case "/api/version":
+                {
                     LiveHub.Touch();
-                    Send(stream, 200, "application/json", "{\"version\":" + LiveHub.Version.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    string version = "{\"version\":" + LiveHub.Version.ToString(System.Globalization.CultureInfo.InvariantCulture)
                         + ",\"report\":" + (LiveHub.Html != null ? "true" : "false")
                         + ",\"html\":" + LiveHub.HtmlVersion.ToString(System.Globalization.CultureInfo.InvariantCulture) + LiveHub.ProblemField() + Compat.VersionField()
                         + ",\"fv\":" + LiveHub.FullVersion.ToString(System.Globalization.CultureInfo.InvariantCulture)   // live-part-v1
-                        + (LiveHub.Flags is string fl && LiveMatch.LiveNow ? ",\"flags\":" + fl + (SeasonController.ReadOtherAt != 0 && unchecked((uint)(Environment.TickCount - SeasonController.ReadOtherAt)) < 800u ? ",\"rb\":1" : "") + (TacWatch.On ? ",\"tc\":1" : "") + (PanelWatch.On ? ",\"fp\":1" : "") : "") + "}");   // flag-busy-v1
+                        + (LiveHub.Flags is string fl && LiveMatch.LiveNow ? ",\"flags\":" + fl + (SeasonController.ReadOtherAt != 0 && unchecked((uint)(Environment.TickCount - SeasonController.ReadOtherAt)) < 800u ? ",\"rb\":1" : "") + (TacWatch.On ? ",\"tc\":1" : "") + (PanelWatch.On ? ",\"fp\":1" : "") : "") + "}";   // flag-busy-v1
+                    if (target == "/api/version?ovck=1")
+                    {
+                        Volatile.Write(ref _checklistHostAt, Environment.TickCount64);
+                        long at = Interlocked.Exchange(ref _checklistAsk, 0);
+                        if (at > 0 && DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - at < 5000)
+                            version = ChecklistBody(version, at);
+                    }
+                    Send(stream, 200, "application/json", version);
                     return;
+                }
                 case "/api/compat":
                     Send(stream, 200, "application/json; charset=utf-8", Compat.Json());
+                    return;
+                case "/api/season-merit":
+                    Send(stream, 200, "application/json; charset=utf-8", LiveHub.MeritJson());
                     return;
                 case "/api/live":
                     LiveHub.Touch();
@@ -605,7 +680,7 @@ namespace SeasonReview
                 try { name = Uri.UnescapeDataString(path.Substring("/img/trophy/".Length)); } catch (Exception) { name = null; }
                 var picture = !string.IsNullOrWhiteSpace(name) && name.Length <= 120 ? LiveHub.Picture("trophy", null, name) : null;
                 if (picture == null) { Send(stream, 404, "text/plain", "not found"); return; }
-                Send(stream, 200, "image/png", picture);
+                Send(stream, 200, "image/png", picture, cache: true);   // lg-tro-pack-v1: the table head asks on every redraw
                 return;
             }
             if (path.StartsWith("/img/comp/", StringComparison.Ordinal))
@@ -616,6 +691,14 @@ namespace SeasonReview
                 var picture = !string.IsNullOrWhiteSpace(name) && name.Length <= 120 ? LiveHub.Picture("comp", null, name) : null;
                 if (picture == null) { Send(stream, 404, "text/plain", "not found"); return; }
                 Send(stream, 200, "image/png", picture, cache: true);
+                return;
+            }
+            if (path.StartsWith("/img/pface/", StringComparison.Ordinal))   // lab-face-v1: another club's player, straight from the face pack
+            {
+                var face = uint.TryParse(path.Substring("/img/pface/".Length), System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture, out var person) ? LabFaces.Png(person) : null;
+                if (face == null) { Send(stream, 404, "text/plain", "not found"); return; }
+                Send(stream, 200, "image/png", face, cache: true);
                 return;
             }
             if (path == "/img/crest" || path == "/img/league" || path.StartsWith("/img/face/", StringComparison.Ordinal) || path.StartsWith("/img/club/", StringComparison.Ordinal))
@@ -689,7 +772,7 @@ namespace SeasonReview
                 if (SameTag(inm, etag)) { NotModified(stream, etag, policy); return; }
                 try
                 {
-                    using var resource = typeof(Plugin).Assembly.GetManifestResourceStream("SeasonReview.live." + name);
+                    using var resource = typeof(Plugin).Assembly.GetManifestResourceStream((name.StartsWith("goalfx-", StringComparison.Ordinal) || name.StartsWith("moment-", StringComparison.Ordinal) ? "SeasonReview.infm." : "SeasonReview.live.") + name);
                     if (resource != null)
                     {
                         using var copy = new MemoryStream();

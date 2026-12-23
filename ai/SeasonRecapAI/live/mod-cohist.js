@@ -80,7 +80,7 @@
     }
     // 2 N년 전 오늘
     var md = today.slice(5), ago = L.filter(function (g) { return String(g.date).slice(5, 10) === md && String(g.date).slice(0, 4) !== today.slice(0, 4); }).pop();
-    if (ago) { var ay = +today.slice(0, 4) - +String(ago.date).slice(0, 4); add('ago:' + ago.date, 'ago', 65, { tag: '오늘의 기억', ic: '📅', t: ay + '년 전 오늘', l1: E(ago.opp) + '전 <em>' + ago.gf + '-' + ago.ga + ' ' + resKo(ago.res) + '</em>', l2: E((ago.club && ago.club !== club ? ago.club + ' · ' : '') + (ago.season || '')) },
+    if (ago) { var ay = +today.slice(0, 4) - +String(ago.date).slice(0, 4); add('ago:' + ago.date, 'ago', String(ago.opp || '') === String(opp || '') ? 65 : 40,   /* today-first-v1: a memory about another club waits behind lines about today's opponent */ { tag: '오늘의 기억', ic: '📅', t: ay + '년 전 오늘', l1: E(ago.opp) + '전 <em>' + ago.gf + '-' + ago.ga + ' ' + resKo(ago.res) + '</em>', l2: E((ago.club && ago.club !== club ? ago.club + ' · ' : '') + (ago.season || '')) },
       [ay + '년 전 오늘 기억나요? ' + E(ago.opp) + '전 ' + ago.gf + '-' + ago.ga + (ago.res === 'W' ? ' 승리였어요.' : ago.res === 'D' ? ' 무승부였어요.' : '로 졌어요.'), '오늘 날짜에 ' + ay + '년 전엔 ' + E(ago.opp) + '전이 있었어요. ' + ago.gf + '-' + ago.ga + '.', '딱 ' + ay + '년 전 오늘, ' + josa(E(ago.opp), '을', '를') + ' 상대로 ' + ago.gf + '-' + ago.ga + '. 시간 빠르네요.']); }
     // 3 작년 이맘때 (league games of this club)
     var history = leagueHistory(d, L), cur = history.cur, seas = history.seas, ly = lastYear(d, history);

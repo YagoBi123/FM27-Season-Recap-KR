@@ -249,8 +249,19 @@
       else hint += ' · 팔 때 체크 기준은 재계약 먼저';
     } else if (chip && !warning && p.age >= 31) hint = '';
     // Fable: .dc-row .dc-hint is hidden under 야고비 6 (mod-deep) → the band sits next to it in its own row
-    return chip ? '<span class="xw-row">' + chip + (hint ? '<small>' + esc(hint) + '</small>' : '') + '</span>' : hint ? '<span class="dc-hint">' + esc(hint) + '</span>' : '';
+    var go = /^[1-9]\d{0,18}$/.test(p.id) && days>0 ? '<button class="ghost sm" type="button" data-slp-keep="' + p.id + '" data-slp-owner="' + esc(JSON.stringify([d.career,d.club,d.season,d.gameDate])) + '">매각 손익분기 ▸</button>' : '';
+    return chip || go ? '<span class="xw-row">' + chip + (hint ? '<small>' + esc(hint) + '</small>' : '') + go + '</span>' : hint ? '<span class="dc-hint">' + esc(hint) + '</span>' : '';
   };
+
+  document.addEventListener('click',function(e){
+    const b=e.target.closest?.('[data-slp-keep]'); if(!b)return;
+    e.preventDefault();e.stopImmediatePropagation();
+    const d=Y.state.data;
+    if(busy(d)||Y.state.noClub||b.dataset.slpOwner!==JSON.stringify([d.career,d.club,d.season,d.gameDate]))return;
+    const p=(d.squad||[]).find(x=>String(x?.id)===b.dataset.slpKeep); if(!p)return;
+    Y.state.slpKeep=[b.dataset.slpOwner,String(p.id),p.keeper?'GK':p.pos&&Y.dkPos(p.pos)];
+    Y.navGo('scout@evidence');
+  },true);
 
   // X3. One record per career, shared by 홈, 시장 현황 and the existing daily desk tick.
   // The window name is stable even if an FM inbox message corrects its closing date.
@@ -373,7 +384,7 @@
         (Y.scWorldRows(d) || []).forEach(function (w) { world[Y.scId(w)] = w; });
       }
       var why = xhWhy(d, now ? now[pl.key] : r, world);
-      if (why) out.push(Object.assign({}, r, { ev: Object.assign({}, r.ev, { xhChip: ['xh-chip', '🍯 출전 기근', why + ' · 지금 주전감 점수가 이 자리 주전 이상'] }) }));
+      if (why) out.push(Object.assign({}, r, { ev: Object.assign({}, r.ev, { xhChip: ['xh-chip', '🍯 출전 적음', why + ' · 지금 주전감 점수가 이 자리 주전 이상'] }) }));
       else if (!Y.state.scHungry) out.push(r);
     });
     return out;
@@ -383,10 +394,10 @@
     // On a cold load the initial list has already painted without chips. Redraw once via modPiece's onload.
     if (n == null) { if (Y.state.view === 'scout' && Y.state.scTab === 'rank') Y.renderScout(); return ''; }
     var on = !!Y.state.scHungry;
-    return '<button type="button" class="ghost sc-undb' + (on ? ' on' : '') + '" data-xhonly aria-pressed="' + on + '" title="소속팀에서 적게 뛰면서 지금 주전감 점수가 이 자리 주전 이상인 선수">🍯 출전 기근만 ' + n + '</button>';
+    return '<button type="button" class="ghost sc-undb' + (on ? ' on' : '') + '" data-xhonly aria-pressed="' + on + '" title="소속팀에서 덜 뛰지만 점수는 우리 주전 이상인 선수">🍯 적게 뛴 선수만 ' + n + '</button>';
   };
   api.hungryWorld = function (d) {
-    return busy(d) ? '' : '<button type="button" class="ghost" data-xhonly="world">🍯 출전 기근만 자리별로 보기 →</button>';
+    return busy(d) ? '' : '<button type="button" class="ghost" data-xhonly="world">🍯 적게 뛴 선수만 자리별로 보기 →</button>';
   };
   api.hungryToggle = function (d, origin) {
     if (busy(d)) return;

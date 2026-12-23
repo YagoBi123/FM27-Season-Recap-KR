@@ -1,21 +1,16 @@
-/* Yagobi — 📸 영입 · 작별 포스터 (jacob 2026-12-05, A안).
-   SNS-style image for one move (or a whole window's signings), drawn only when 📸 is pressed.
-   · background = our FM team colour (too light → dark fallback), our crest from the logo pack as white line-art,
-     +25 % size with its top edge on the card's top edge (jacob 04:02 KST)
-   · big face photo; no photo (생성 선수, no facepack) → drawn back of the shirt (default ① 홈 클래식, 10 patterns)
-   · good or bad deal looks the same; titles always English; only the 3 fan lines differ (rule-based, no slurs)
-   · settings live in localStorage yagobi.poster: img face|shirt, kit home|away, pat, fans 3|0, mild
-   Reads only what 야고비 already has. Writes nothing to the game. Nothing loads until the button is pressed. */
+/* Yagobi • A1 다크 이적 포스터. Lazy, local assets only. No game writes.
+   API: render(d, row, history, scale, format, reaction), renderGroup(d, list, scale, format, today).
+   Settings remain under yagobi.poster. Legacy three-line preferences migrate on read. */
 (function () {
   'use strict';
   var Y = window.YG; if (!Y) return;
   var KEY = 'yagobi.poster', W = 310, H = 466, SC = 3.5;
   var FONT = '"Pretendard","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif';
-  var TFONT = '"Arial Narrow","Bahnschrift","Roboto Condensed",Impact,"Arial Black",sans-serif';
+  var TFONT = 'Impact,"Arial Narrow","Bahnschrift",sans-serif', HEAVY = '"Arial Black","Segoe UI Black",' + FONT;
   var PATS = [['classic', '① 홈 클래식'], ['pin', '② 핀스트라이프'], ['away', '③ 원정 흰색'], ['yoke', '④ 어깨 띠'], ['fade', '⑤ 그라데이션'], ['stripes', '⑥ 세로 줄무늬'], ['hoops', '⑦ 가로 줄'], ['sash', '⑧ 사선 띠'], ['halves', '⑨ 반반'], ['plain', '⑩ 단색']];
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function cfg() { var c = {}; try { c = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { } return { img: c.img === 'shirt' ? 'shirt' : 'face', kit: c.kit === 'away' ? 'away' : 'home', pat: c.pat || 'classic', fans: c.fans === '0' ? '0' : '3', mild: !!c.mild }; }
+  function cfg() { var c = {}; try { c = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { } return { img: c.img === 'shirt' ? 'shirt' : 'face', kit: c.kit === 'away' ? 'away' : 'home', pat: PATS.some(function (p) { return p[0] === c.pat; }) ? c.pat : 'classic', fans: c.fans === '0' ? '0' : '2', mild: !!c.mild }; }
   function setCfg(k, v) { var c = cfg(); c[k] = v; try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) { } }
 
   // ── colours ──
@@ -23,54 +18,57 @@
   function hex(c) { return '#' + c.map(function (v) { v = Math.max(0, Math.min(255, Math.round(v))); return (v < 16 ? '0' : '') + v.toString(16); }).join(''); }
   function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
   function lum(c) { return (c[0] * 0.299 + c[1] * 0.587 + c[2] * 0.114) / 255; }
-  // The poster colour: the club's FM colour; near-white → near-black (white crest lines must show), light (gold) → keep but darken the crest lines.
+  // Preserve the team's kit colours, darkening only the poster inks for white lettering.
   function palette(d) {
-    var c = rgb(d && d.color), L = lum(c), light = false;
-    if (L > 0.86) c = [24, 24, 27]; else if (L > 0.6) light = true;
-    var top = light ? mix(c, [255, 255, 255], 0.15) : mix(c, [255, 255, 255], 0.22);
-    return { c: c, top: top, bot: [5, 7, 13], light: light, shirt: hex(rgb(d && d.color)), shirtL: lum(rgb(d && d.color)) };
+    var shirt = rgb(d && d.color), c = lum(shirt) > .86 ? [36, 43, 56] : shirt;
+    var rel = c.map(function (v) { v /= 255; return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); });
+    var l = .2126 * rel[0] + .7152 * rel[1] + .0722 * rel[2];
+    if (l > .155) c = c.map(function (v) { return v * Math.pow(.155 / l, .47); });
+    return { c: c, shirt: hex(shirt), shirtL: lum(shirt) };
   }
 
-  // ── images ──
-  var IMG = {};
+  // Hold decoded faces and fallback shirts, never full-size poster copies.
+  var IMG = new Map(), MASK = new WeakMap();
   function load(src) {
-    if (IMG[src]) return IMG[src];
-    IMG[src] = new Promise(function (ok) { var i = new Image(); i.onload = function () { ok(i.naturalWidth ? i : null); }; i.onerror = function () { ok(null); }; i.src = src; });
-    return IMG[src];
+    if (IMG.has(src)) return IMG.get(src);
+    var job = new Promise(function (ok) {
+      var img = new Image();
+      img.onload = function () { ok(img.naturalWidth ? img : null); };
+      img.onerror = function () { ok(null); };
+      img.src = src;
+    });
+    if (IMG.size >= 48) IMG.delete(IMG.keys().next().value);
+    IMG.set(src, job);
+    job.then(function (img) { if (!img && IMG.get(src) === job) IMG.delete(src); });
+    return job;
   }
-  // Our crest from the logo pack → white line-art: strong outer outline, inner details at 35 %.
-  var ART = {};
-  function crestArt(img, light) {
-    var k = (img.src || '') + (light ? 'L' : ''); if (ART[k]) return ART[k];
-    var S = 520, r = Math.min(S / img.naturalWidth, S / img.naturalHeight), w = Math.max(8, Math.round(img.naturalWidth * r)), h = Math.max(8, Math.round(img.naturalHeight * r));
-    var a = document.createElement('canvas'); a.width = w + 8; a.height = h + 8; var x = a.getContext('2d'); x.drawImage(img, 4, 4, w, h);
-    var W0 = a.width, H0 = a.height, src = x.getImageData(0, 0, W0, H0).data, n = W0 * H0, A = new Float32Array(n), G = new Float32Array(n), i;
-    var minX = W0, minY = H0, maxX = 0, maxY = 0;
-    for (i = 0; i < n; i++) {
-      var al = src[i * 4 + 3] / 255; A[i] = al; G[i] = (src[i * 4] * 0.299 + src[i * 4 + 1] * 0.587 + src[i * 4 + 2] * 0.114) * al;
-      if (al > 0.3) { var px = i % W0, py = (i / W0) | 0; if (px < minX) minX = px; if (px > maxX) maxX = px; if (py < minY) minY = py; if (py > maxY) maxY = py; }
-    }
-    if (maxX <= minX) return null;
-    // round badge? (corners of the box are empty) → the outer outline is a thin ring
-    var bw = maxX - minX, bh = maxY - minY, cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
-    var ci = function (px, py) { return A[(Math.round(py) * W0 + Math.round(px))] || 0; };
-    var round = Math.abs(bw - bh) / Math.max(bw, bh) < 0.08 && ci(minX + bw * 0.1, minY + bh * 0.1) < 0.2 && ci(maxX - bw * 0.1, maxY - bh * 0.1) < 0.2;
-    var o = x.createImageData(W0, H0), od = o.data, col = light ? 20 : 255;
-    for (var yy = 1; yy < H0 - 1; yy++) for (var xx = 1; xx < W0 - 1; xx++) {
-      i = yy * W0 + xx;
-      var sx = function (F) { return (F[i - W0 + 1] + 2 * F[i + 1] + F[i + W0 + 1]) - (F[i - W0 - 1] + 2 * F[i - 1] + F[i + W0 - 1]); };
-      var sy = function (F) { return (F[i + W0 - 1] + 2 * F[i + W0] + F[i + W0 + 1]) - (F[i - W0 - 1] + 2 * F[i - W0] + F[i - W0 + 1]); };
-      var ea = Math.sqrt(Math.pow(sx(A), 2) + Math.pow(sy(A), 2)), eg = Math.sqrt(Math.pow(sx(G), 2) + Math.pow(sy(G), 2)) / 255;
-      var outer = Math.min(1, ea * 1.6), inner = A[i] > 0.6 ? Math.max(0, Math.min(1, (eg - 0.12) * 2.6)) : 0;
-      if (round) { var dd = Math.sqrt((xx - cx) * (xx - cx) + (yy - cy) * (yy - cy)) / (bw / 2); if (dd > 0.86) inner = 0; outer = Math.max(Math.abs(dd - 0.9) < 0.012 ? 0.9 : 0, dd < 0.97 ? 0 : outer * 0.4); }
-      var v = Math.max(outer, inner * 0.55);
-      if (v > 0.06) { od[i * 4] = od[i * 4 + 1] = od[i * 4 + 2] = col; od[i * 4 + 3] = Math.round(v * 255); }
-    }
-    var b = document.createElement('canvas'); b.width = W0; b.height = H0; var y2 = b.getContext('2d'); y2.putImageData(o, 0, 0);
-    var c = document.createElement('canvas'); c.width = bw + 6; c.height = bh + 6; var z = c.getContext('2d');
-    try { z.filter = 'blur(0.6px)'; } catch (e) { }
-    z.drawImage(b, minX - 3, minY - 3, bw + 6, bh + 6, 0, 0, bw + 6, bh + 6);
-    return (ART[k] = { cv: c, round: round });
+  function portrait(img) {
+    if (!img) return null;
+    if (MASK.has(img)) return MASK.get(img);
+    // Only an opaque photo needs the old soft mask. Check once per decoded source.
+    var c = document.createElement('canvas'), x = c.getContext('2d');
+    c.width = c.height = 4;
+    x.drawImage(img, 0, 0, 4, 4);
+    var data = x.getImageData(0, 0, 4, 4).data;
+    if ([3, 15, 51, 63].some(function (k) { return data[k] < 220; })) { MASK.set(img, img); return img; }
+    var k = Math.min(1, 540 / Math.max(img.naturalHeight, img.naturalWidth));
+    c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+    x.drawImage(img, 0, 0, c.width, c.height);
+    x.scale(c.width, c.height); x.globalCompositeOperation = 'destination-in';
+    var g = x.createRadialGradient(.5, .46, .27, .5, .46, .5);
+    g.addColorStop(0, '#000'); g.addColorStop(1, 'transparent'); x.fillStyle = g; x.fillRect(0, 0, 1, 1);
+    MASK.set(img, c); return c;
+  }
+  function crestFor(d) {
+    return d.hasCrest === false ? Promise.resolve(null) : load('/img/crest?v=' + encodeURIComponent(d.club || ''));
+  }
+  function playerImage(r, pal, c, num, small) {
+    var photo = c.img === 'face' && r.id != null ? load('/img/face/' + encodeURIComponent(r.id)) : Promise.resolve(null);
+    return photo.then(function (img) {
+      if (img) return { img: portrait(img), kit: false };
+      var name = small ? '' : lastName(r.n);
+      return svgImg(shirtSvg(shirtOpts(pal, name, num, c))).then(function (shirt) { return { img: shirt, kit: true }; });
+    });
   }
 
   // ── the back of the shirt (SVG, the same drawing as the SHIRT2 시안) ──
@@ -86,7 +84,7 @@
     if (o.pat === 'fade') extra = '<rect x="-20" y="150" width="240" height="140" fill="url(#gf)" clip-path="url(#c)"/>';
     if (o.panel) panel = '<rect x="58" y="' + o.panel + '" width="84" height="104" rx="6" fill="' + o.panelC + '" clip-path="url(#c)"/>';
     var fill = pat ? 'url(#p)' : c1, txt = o.txt, out = o.out, trim = o.trim, ny = o.panel ? o.panel + 22 : 84, my = o.panel ? o.panel + 92 : 178;
-    var nm = String(o.name || '').toUpperCase().replace(/[&<>]/g, ''), fs = nm.length > 10 ? 13 : 17;
+    var nm = String(o.name || '').toUpperCase().replace(/[&<>]/g, ''), fs = 20; if (nm.length > 9) nm = nm.slice(0, 8) + '…';
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 0 240 290" width="480" height="580"><defs>' + pat
       + '<clipPath id="c"><path d="' + P + '"/></clipPath>'
       + '<linearGradient id="sh" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".38"/><stop offset=".18" stop-color="#000" stop-opacity=".05"/><stop offset=".5" stop-color="#fff" stop-opacity=".10"/><stop offset=".82" stop-color="#000" stop-opacity=".05"/><stop offset="1" stop-color="#000" stop-opacity=".4"/></linearGradient>'
@@ -100,7 +98,7 @@
       + '<path d="' + P + '" fill="url(#sh)"/><path d="' + P + '" fill="url(#vs)"/>'
       + '<path d="M70 18 Q100 30 130 18 Q100 40 70 18 Z" fill="' + trim + '"/><path d="M68 17 Q100 36 132 17" stroke="' + trim + '" stroke-width="5" fill="none"/>'
       + '<path d="M-10 118 L20 131" stroke="' + trim + '" stroke-width="5"/><path d="M180 131 L210 118" stroke="' + trim + '" stroke-width="5"/>'
-      + '<text x="100" y="' + ny + '" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="' + fs + '" letter-spacing="3.5" fill="' + txt + '" stroke="' + out + '" stroke-width=".8" paint-order="stroke">' + nm + '</text>'
+      + '<text x="100" y="' + ny + '" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="' + fs + '" letter-spacing="1" fill="' + txt + '" stroke="' + out + '" stroke-width=".8" paint-order="stroke">' + nm + '</text>'
       + '<g transform="translate(100 ' + my + ') scale(.78 1)"><text x="0" y="0" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="86" fill="' + txt + '" stroke="' + (o.numOut || out) + '" stroke-width="' + (o.numOutW || 3) + '" paint-order="stroke" letter-spacing="-3">' + esc(o.num || '') + '</text></g></svg>';
   }
   function shirtOpts(pal, name, num, c) {
@@ -120,365 +118,856 @@
   }
   function svgImg(svg) { return load('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)); }
 
-  // ── fan reactions: rule-based, 3 voices (for · against · joke); no slurs, no looks/family/nationality ──
-  var VOICES = ['홈 서포터', '시즌권 20년차', '이적시장러', 'KRO', '원정석', '응원가 담당', '분석충', '익명의 팬'];
-  function seed(s) { var h = 2166136261; s = String(s || ''); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
-  function pick(a, s) { return a[s % a.length]; }
-  function sitOf(d, r, all) {
-    var t = r.t, amt = r.amt || 0, ag = r.ag || 0, n = r.now || {}, apps = n.a || 0, rt = n.r || 0;
-    var bud = r.snap && r.snap.bud != null ? r.snap.bud : null, top = 0;
-    (all || []).forEach(function (x) { if (x.t === t && x.k !== r.k && (x.amt || 0) > top) top = x.amt || 0; });
-    var mo = r.date ? +String(r.date).slice(5, 7) : 0, dy = r.date ? +String(r.date).slice(8, 10) : 0, late = (mo === 8 && dy >= 28) || (mo === 9 && dy <= 2) || (mo === 1 && dy >= 29) || (mo === 2 && dy <= 2);
-    if (t === 'in') {
-      if (apps >= 10 && /S|A/.test(r.gr || '')) return 'hit';
-      if (apps >= 10 && /D/.test(r.gr || '')) return 'flop';
-      if (r.loan) return 'loanin';
-      if (r.free || !amt) return 'free';
-      if (amt > 0 && amt > top && (all || []).filter(function (x) { return x.t === 'in' && x.amt > 0; }).length >= 3) return 'record';
-      if (late) return 'deadline';
-      if (bud != null && bud >= 35) return 'pricey';
-      if (ag && ag <= 20) return 'kid';
-      if (ag >= 31) return 'vet';
-      return 'normal';
+  // Amounts stay in game units until the last step. A historic row may only carry a won string.
+  function isFree(r) { return r.free === true || (r.free == null && /^(자유 방출|자유 이적)$/.test(r.fee)); }
+  function knownFee(r) { return isFree(r) || (r.feeKnown !== false && (r.amt > 0 || r.feeWon > 0)); }
+  function rateOf(d) {
+    try { var lg = window.YG_LG(); return lg.moneyRate && lg.moneyRate(d) || 0; } catch (e) { return 0; }
+  }
+  function wonText(a, fan) {
+    a = Math.round(a);
+    if (a >= 1e8 && fan) return Math.round(a / 1e8).toLocaleString('ko-KR') + '억';
+    if (a >= 1e8) {
+      var units = Math.round(a / 1e7), tail = units % 10;
+      return Math.floor(units / 10).toLocaleString('ko-KR') + '억' + (tail ? ' ' + tail + '천만' : '') + ' 원';
     }
-    if (t === 'loan') return 'loanout';
-    if (t === 'out') {
-      if (apps >= 150 || r.legend) return 'legend';
+    if (a >= 1e4) {
+      var man = Math.round(a / 1e4);
+      return (man === 10000 ? '1억' : man.toLocaleString('ko-KR') + '만') + (fan ? '' : ' 원');
+    }
+    return a.toLocaleString('ko-KR') + '원';
+  }
+  function moneyText(d, raw, amountWon, rate, fan) {
+    if (amountWon > 0) return wonText(amountWon, fan);
+    if (raw > 0 && rate) return wonText(raw * rate, fan);
+    if (amountWon > 0 || rate) return wonText(amountWon, fan);
+    if (!(raw > 0)) return '£0';
+    if (raw < 1000) return '£' + Math.round(raw).toLocaleString('en-GB');
+    try { return window.YG_LG().moneyRaw(d, raw); } catch (e) { return '£' + Math.round(raw).toLocaleString('en-GB'); }
+  }
+  function feeText(d, r, fan) {
+    if ((r.loan || r.t === 'loan') && (!knownFee(r) || isFree(r))) return '임대';
+    if (isFree(r)) return r.t === 'in' ? '자유 이적' : '자유 방출';
+    if (!knownFee(r)) return r.loan || r.t === 'loan' ? '임대' : '금액 미확인';
+    var txt = moneyText(d, +r.amt || 0, +r.feeWon || 0, rateOf(d), fan);
+    return !fan && r.compensation ? '보상금 ' + txt : txt;
+  }
+  function totals(d, items) {
+    var rate = rateOf(d), won = rate > 0 || items.some(function (r) { return r.feeWon > 0; });
+    var paid = 0, got = 0, excluded = 0, seen = new Set();
+    items.forEach(function (r) {
+      var key = [r.t, r.id != null ? r.id : r.k || r.n, r.date, r.from || r.to || ''].join('|');
+      if (seen.has(key)) return;
+      seen.add(key);
+      if (isFree(r) || ((r.loan || r.t === 'loan') && !(r.amt > 0 || r.feeWon > 0))) return;
+      // Sum in a single unit. When the rate is unavailable do not silently add pounds to won.
+      var a = rate ? (+r.amt || +r.feeWon / rate) : won ? +r.feeWon : +r.amt;
+      if (!knownFee(r) || !Number.isFinite(a) || !(a > 0)) { excluded++; return; }
+      if (r.t === 'in') paid += a; else got += a;
+    });
+    var fmt = function (v) { return won ? wonText(v * (rate || 1)) : moneyText(d, v, 0, 0); };
+    return [fmt(paid), fmt(got), paid >= got ? '순지출' : '순수입', fmt(Math.abs(paid - got)), excluded];
+  }
+
+  function ymd(s) {
+    var m = /^(\d{4})[-.](\d{1,2})[-.](\d{1,2})/.exec(String(s || ''));
+    return m ? m[1] + '.' + (+m[2]) + '.' + (+m[3]) : '';
+  }
+  function moveDate(r) {
+    var dt = ymd(r.date).split('.');
+    return dt.length === 3 ? dt[1] + '월 ' + dt[2] + '일 ' + (r.t === 'in' ? '합류' : r.t === 'loan' ? '임대' : '이적') : '일정 미정';
+  }
+  function shirtNo(d, r) {
+    var n = r.number, p;
+    if (n == null && r.id != null) {
+      p = (d.squad || []).find(function (a) { return !a.loanedOut && a.id != null && String(a.id) === String(r.id); });
+      n = p && p.number;
+    }
+    return /^\d{1,2}$/.test(n) && +n > 0 ? String(+n) : '';
+  }
+
+  // Fan reactions are assigned to the complete batch before any filtering or paging.
+  var VOICES = ['홈 서포터', '시즌권자', '원정석', '골대 뒤', '전술 노트', '북쪽 관중', '응원단', '동쪽 관중', '유니폼 팬', '직관파'];
+  function seed(s) { var h = 2166136261; s = String(s || ''); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function lastName(n) { var p = String(n || '').trim().split(/\s+/); return p[p.length - 1] || ''; }
+
+  function sitOf(d, r, all) {
+    var age = +r.ag || 0, paid = !isFree(r) && knownFee(r) && (r.amt > 0 || r.feeWon > 0);
+    if (r.t === 'loan') return 'loanout';
+    if (r.t === 'out') {
+      // r.now belongs to the NEW club. Only confirmed appearances for us count here.
+      if (r.legend || (r.us && r.us.apps >= 150)) return 'legend';
+      if (isFree(r)) return age >= 31 ? 'vetfree' : 'free_out';
+      if (!paid) return 'sale';
       if (r.tone === 'bad') return 'badsale';
       if (r.tone === 'good') return 'goodsale';
-      if (!amt) return ag >= 31 ? 'vetfree' : 'free_out';
-      if (ag && ag <= 21) return 'kidsale';
-      return 'sale';
+      return age > 0 && age <= 21 ? 'kidsale' : 'sale';
     }
-    return 'normal';
+    var apps = r.now && r.now.a;
+    if (apps >= 10 && /^[SA]$/.test(r.gr)) return 'hit';
+    if (apps >= 10 && r.gr === 'D') return 'flop';
+    if (r.loan) return 'loanin';
+    if (isFree(r)) return 'free';
+    if (paid && r.amt > 0) {
+      var top = 0, count = 0;
+      (all || []).forEach(function (x) {
+        if (x.t !== 'in' || x.loan || isFree(x) || !knownFee(x) || !(x.amt > 0)) return;
+        count++;
+        if (x !== r && (!r.k || x.k !== r.k)) top = Math.max(top, x.amt);
+      });
+      if (count >= 3 && r.amt > top) return 'record';
+    }
+    var mo = +String(r.date || '').slice(5, 7), dy = +String(r.date || '').slice(8, 10);
+    if ((mo === 8 && dy >= 28) || (mo === 9 && dy <= 2) || (mo === 1 && dy >= 29) || (mo === 2 && dy <= 2)) return 'deadline';
+    if (paid && r.snap && r.snap.bud >= 35) return 'pricey';
+    return age > 0 && age <= 20 ? 'kid' : age >= 31 ? 'vet' : 'normal';
   }
-  // [good %, [for…], [against…], [joke…]]; {n} = last name, {f} = fee, {c} = other club
-  var LINES = {
-    normal: [70, ['{n} 어서 와! 기대된다', '딱 필요한 자리 채웠네', '스카우트 일 잘한다'], ['{f}면 좀 비싼 거 아님?', '굳이 이 선수였어야 했나', '벤치만 늘어나는 거 아니지?'], ['이름 외우기 쉬워서 합격', '유니폼 마킹 벌써 고민 중', '오늘부터 {n} 팬클럽 회장']],
-    record: [64, ['구단 역사상 최고액 실화', '이게 진짜 야망이지', '드디어 돈 쓰는 구단'], ['{f}?? 숫자 잘못 본 줄', '이 돈이면 둘은 샀다', '실패하면 몇 년 고생한다'], ['보드진 지갑 털렸다', '{n} 연봉 협상 내가 했어야', '응원 현수막 크게 만든다']],
-    pricey: [55, ['비싸도 좋은 선수면 됐지', '이 선수라면 이 정도는 쓸 만해'], ['예산 절반을 한 명에?', '{f}면 오버페이 맞다', '보드진 이거 누가 결재했냐'], ['통장 잔고 보고 울었다', '이제 라면만 먹는 구단']],
-    deadline: [58, ['마감 직전에 해냈다!!', '막판 뒤집기 영입'], ['급하게 산 거 티 난다', '마감 패닉 바이 아니냐'], ['밤새 새로고침한 보람', '단장 커피 몇 잔 마셨을까']],
-    kid: [78, ['{n} 우리가 키운다', '어린데 벌써 이 정도면'], ['당장 쓸 수 있는 선수가 필요했는데', '육성은 장기전이다'], ['내 막내 동생보다 어림', '10년 뒤 레전드 예약']],
-    vet: [52, ['경험이 필요했어', '라커룸 리더 왔다'], ['{n} 나이가 좀…', '2년 뒤가 걱정이다'], ['노련미로 다 뛴다', '마지막 불꽃 보여줘']],
-    free: [80, ['공짜로 이 선수를!', '자유 이적이면 무조건 이득'], ['주급은 비쌀 텐데', '공짜엔 다 이유가 있다'], ['이적료 0원 단장 칭찬해', '공짜 좋아하는 구단 ㅋㅋ']],
-    loanin: [66, ['임대라도 반갑다', '딱 필요한 시즌에 왔다'], ['정 붙이면 떠나잖아', '임대는 늘 아쉽다'], ['완전 영입 옵션 없냐', '반년 동안 잘 부탁해']],
-    hit: [92, ['{n} 영입 원탑 인정', '{f} 비싸다던 사람 손', '이건 단장 업적이다'], ['이제 다른 팀이 노린다', '재계약 빨리 해라'], ['{c} 고맙다 진짜', '{n} 유니폼 품절']],
-    flop: [18, ['아직 적응 중이잖아', '조금만 더 기다려 보자'], ['{f} 주고 이게 뭐냐', '환불 되냐', '보드진 이거 누가 결재했냐'], ['벤치가 제일 잘 어울림', '이적시장 흑역사 추가']],
-    loanout: [60, ['가서 많이 뛰고 와', '임대가 정답이다'], ['우리 팀에서 쓸 생각은 없나', '돈 주고 사서 임대라니'], ['딴 사람 돼서 돌아와', '임대 일기 써서 보내줘']],
-    goodsale: [82, ['이 가격이면 잘 팔았다', '서로 윈윈'], ['그래도 정든 선수인데', '대체자는 있냐'], ['{c} 가서 잘 살아라', '이적료로 뭐 살까']],
-    badsale: [22, ['파는 게 맞을 수도', '본인이 원했겠지'], ['그 돈에 {n} 판다고? 정신 차려', '헐값 세일이다', '이거 누가 승인했냐'], ['{c} 팬들만 신났다', '고마웠다 {n}…']],
-    sale: [62, ['좋은 값에 보냈다', '새 출발 응원한다'], ['굳이 팔아야 했나', '대체자부터 구해라'], ['{c}에서도 잘해라', '다음 경기 상대로 만나면 무섭겠다']],
-    kidsale: [35, ['큰 돈 받았으면 된 거지'], ['키워서 팔 거면 왜 키웠냐', '우리 미래였는데', '유스 출신을 벌써 판다고?'], ['나중에 비싸게 다시 사 오겠지']],
-    free_out: [55, ['길이 달랐을 뿐', '새 팀에서 잘 되길'], ['공짜로 보내기엔 아깝다', '계약 관리 좀 하자'], ['그동안 고마웠다', '{n} 마지막 인사 짠하다']],
-    vetfree: [70, ['수고 많았다 {n}', '나이는 어쩔 수 없지'], ['1년만 더 해주지 아쉽네', '라커룸 분위기 메이커였는데'], ['다음엔 코치로 와라', '은퇴 경기 꼭 보러 간다']],
-    legend: [96, ['평생 고마워 {n}', '등번호 영구결번 가자'], ['보내는 게 맞나… 아직도 모르겠다'], ['눈물 난다 진짜', '경기장 앞에 동상 세우자']]
-  };
-  var MILD = { '보드진 이거 누가 결재했냐': '조금 아쉬운 결정이다', '환불 되냐': '반등을 기다려 본다', '이거 누가 승인했냐': '조금 아쉬운 결정이다', '그 돈에 {n} 판다고? 정신 차려': '그 값에 보내긴 아쉽다', '{f} 주고 이게 뭐냐': '{f}만큼 해주길', '헐값 세일이다': '값이 좀 아쉽다', '통장 잔고 보고 울었다': '지갑이 가벼워졌다' };
-  function reactions(d, r, all, c) {
-    var sit = sitOf(d, r, all), L = LINES[sit] || LINES.normal, s = seed(r.k + '|' + sit);
-    var sub = function (t) { if (c.mild && MILD[t]) t = MILD[t]; return t.replace(/\{n\}/g, lastName(r.n)).replace(/\{f\}/g, r.fee && !/^(자유|임대)/.test(r.fee) ? String(r.fee).replace(/ 판매$/, '') : '이 돈').replace(/\{c\}/g, r.to || r.from || '그쪽'); };
-    var v0 = s % VOICES.length, good = L[0] + (s % 7) - 3;
-    var lines = [[good >= 50 ? '#86efac' : '#93c5fd', VOICES[v0], sub(pick(L[1], s >>> 3))], ['#fca5a5', VOICES[(v0 + 3) % VOICES.length], sub(pick(L[2], s >>> 5))], ['#cbd5e1', VOICES[(v0 + 5) % VOICES.length], sub(pick(L[3], s >>> 7))]];
-    if (good < 50) lines = [lines[1], lines[0], lines[2]];
-    return { good: Math.max(4, Math.min(97, good)), lines: lines, sit: sit };
-  }
-  function lastName(n) { var p = String(n || '').trim().split(/\s+/); return p.length > 1 ? p[p.length - 1] : p[0] || ''; }
 
-  // ── what the poster says ──
+  // [approval %, support, concern, preferred support count, preferred concern count].
+  // Each special situation inherits the full fallback pool for its direction.
+  function pool(good, yes, no, base) {
+    var a = yes.split('|'), b = no.split('|');
+    return [good, a.concat(base ? base[1] : []), b.concat(base ? base[2] : []), a.length, b.length];
+  }
+  var IN_LINES = pool(70,
+    '첫 홈 경기부터 보러 갈게|우리 유니폼 잘 어울리겠다|이제 선발 경쟁 볼만하겠네|응원가부터 정하자|첫 경기 벌써 기다려진다|우리 팀에 온 걸 환영해|어디에 쓸지 기대된다|전술에 잘 맞을 것 같아|유니폼에 이름 새겨야지|직관 갈 이유가 하나 늘었네|{n}, 어서 와|이런 영입 기다렸어|첫 훈련 영상도 챙겨 봐야지|잘 적응했으면 좋겠다',
+    '첫 경기는 일단 지켜볼래|적응할 시간은 줘야지|누가 벤치로 가려나|선발로 바로 쓸 수 있을까|감독이 어떻게 쓸지 궁금해|뛰는 거 보고 판단할게|우리 전술에 맞을까|다른 자리도 챙겨야 할 텐데|훈련부터 잘 따라가야지|팀에 녹아드는 게 먼저야|기대는 조금만 할래|기회는 충분히 주겠지');
+  var OUT_LINES = pool(62,
+    '어디서 뛰든 응원할게|앞으로도 좋은 소식 들려줘|다음에 만나면 박수 쳐 줄게|잘 지내고 다치지 마|새 출발 응원한다|다음 경기 꼭 챙겨 볼게|언젠가 다시 보자|건강하게 오래 뛰자|그동안 고마웠어|다음엔 웃으면서 만나자|{n}, 잘 가|우리 팀에 와 줘서 고마워|새 팀에서도 잘해 줘|종종 소식 전해 줘',
+    '한 시즌 더 보고 싶었어|이렇게 보내려니 아쉽네|작별은 매번 어렵다|홈에서 인사하고 가지|조금만 더 같이 뛰지|막상 떠나니 허전하다|다른 유니폼은 낯설겠네|헤어질 때가 벌써 왔네|떠난다니 실감이 안 나|끝까지 남아 주길 바랐어|마지막 인사라도 하고 싶다|다음 명단 보면 허전하겠네');
+  var LINES = {
+    normal: IN_LINES, sale: OUT_LINES,
+    record: pool(64, '제대로 힘을 실어 줬네|이왕 데려왔으니 믿어 보자|큰맘 먹은 보람 있길|구단도 이번엔 작정했네',
+      '이적료만큼 해 줘야 할 텐데|기대가 커서 더 걱정이야|다음 영입 예산은 남았나|몸값 얘긴 한동안 나오겠다', IN_LINES),
+    pricey: pool(55, '쓸 때는 제대로 써야지|이 정도 투자는 반갑네|이왕 쓴 돈 잘해 주길|과감한 선택 마음에 든다',
+      '한 명한테 너무 쓴 거 아냐|다른 자리 채울 돈은 남았나|값이 좀 세긴 하네|주급까지 생각하면 부담돼', IN_LINES),
+    deadline: pool(58, '지금이라도 와서 다행이야|늦게 온 만큼 더 반갑네|소식 기다린 보람 있네|막판까지 지켜보길 잘했다',
+      '조금만 더 일찍 오지|호흡 맞출 시간은 있을까|서두른 건 아닌지 걱정돼|합을 빨리 맞춰야 할 텐데', IN_LINES),
+    kid: pool(78, '어떻게 클지 기대된다|우리 팀에서 자리 잡자|어린 선수 데려온 건 좋아|천천히 키워 보자',
+      '급하게 키우진 말자|벤치에만 앉히진 않겠지|실수해도 좀 기다려 주자|당장 주전은 무리 아닐까', IN_LINES),
+    vet: pool(52, '이런 경험이 필요했어|큰 경기에서 힘이 되겠다|후배들이 많이 배우겠네|노련한 선수라 든든해',
+      '빡빡한 일정이 걱정이야|체력 안배 잘해 줘야지|다음 시즌까지 뛸 수 있을까|무리해서 쓰진 말자', IN_LINES),
+    free: pool(80, '이적료 없이 잘 데려왔네|자유 이적이라 더 반갑다|아낀 돈으로 또 영입하자|이적료 안 든 건 마음에 들어',
+      '계약금은 얼마나 줬을까|주급이 좀 걱정되네|이적료만 보고 좋아하긴 일러|결국 뛰는 게 중요하지', IN_LINES),
+    loanin: pool(66, '임대라도 와 줘서 고마워|짧아도 좋은 기억 남기자|임대로 먼저 보는 것도 좋아|있는 동안 잘 부탁해',
+      '잘하면 더 아쉽겠네|정들면 또 보내야 하잖아|다음엔 완전 영입도 되나|임대 끝나면 또 구해야겠네', IN_LINES),
+    hit: pool(92, '데려오길 진짜 잘했어|믿고 본 보람이 있네|우리 전술에 딱 맞네|이 맛에 영입 소식 기다리지|이제는 없으면 허전해|스카우트 칭찬 좀 해 주자|다음 경기에도 부탁해|{n}, 계속 이렇게만 해 줘|요즘 보는 맛이 나|이대로 쭉 가자|이젠 믿고 맡길 수 있겠네|다음 경기도 기대된다|더 잘할 것 같아',
+      '다른 팀에서 눈독 들이겠네|잘할 때 너무 무리시키지 마|다음 시즌에도 볼 수 있을까|다치지만 않았으면 좋겠다|쉬어 갈 때도 있어야지|상대 견제도 심해지겠다|이제 기대치가 너무 높아졌어|계속 이 정도면 좋겠는데|너무 기대해도 되나|지금 리듬만 안 깨졌으면|체력 관리 잘해 줘야지|이럴 때 부상 조심해야 해'),
+    flop: pool(18, '반등할 수 있다고 봐|한 번만 더 믿어 보자|아직 포기하긴 일러|한 경기만 풀리면 될 텐데|나는 좀 더 기다려 볼래|다음 경기엔 꼭 웃자|역할을 바꿔 보면 어떨까|기회는 더 줘 봤으면|아직 기회는 있어|주눅 들지 말자|잘하는 것부터 해 보자|좋은 날도 곧 오겠지',
+      '솔직히 기대에 못 미쳐|이젠 보여 줘야지|다른 선수도 써 보자|어디서부터 꼬였을까|기대했던 모습은 이게 아냐|한동안 벤치에서 쉬면 어때|이대로는 선발 힘들겠네|경기 볼 때마다 아쉽다|기다리는 것도 쉽진 않네|아직은 손발이 안 맞네|자리부터 다시 찾아보자|이대로 가도 괜찮을까'),
+    loanout: pool(60, '가서 많이 뛰고 와|임대 가는 동안에도 응원할게|돌아올 때가 기대된다|경험 쌓고 다시 만나자|거기서 주전 꿰차고 와|다치지 말고 잘 다녀와|경기 소식 기다릴게|이번 임대가 기회가 되길|적응 잘하고 돌아와|꾸준히 뛰고 오면 좋겠다|임대 경기 챙겨 봐야겠네|성장해서 돌아오길',
+      '우리 팀에서도 써 보지|거기선 자주 뛸 수 있을까|적응하자마자 끝날까 봐|임대 기간이 좀 걱정돼|돌아오면 자리가 있을까|가서도 기회는 줘야 할 텐데|다른 팀에 맡겨도 괜찮을까|직접 키웠으면 좋았을 텐데|여기서 뛰는 걸 보고 싶었어|중간에 불러올 수는 있나|경기 감각 잃지만 않길|기회가 없다면 일찍 돌아와'),
+    goodsale: pool(82, '이 값이면 괜찮은 거래네|좋은 조건에 보낸 것 같아|받은 돈 잘 써 보자|구단 선택 이해돼',
+      '값을 떠나 보내기 아쉽다|다음 영입이 더 중요해|이젠 누가 그 자리에 설까|이적료보다 빈자리가 걱정돼', OUT_LINES),
+    badsale: pool(22, '선수한텐 기회일 수 있지|그 돈이라도 잘 쓰자|다른 곳에서 꽃피우길|좋은 기억만 챙겨 갈게',
+      '그 값에 꼭 보내야 했나|조금 더 받을 수 있었잖아|이적료가 너무 아쉽다|좀 더 기다려 보지', OUT_LINES),
+    kidsale: pool(35, '다음 팀에선 주전 잡자|더 크게 자라길 바랄게|앞날이 긴 만큼 응원할게|더 자라서 다시 만나자',
+      '벌써 보내긴 이른 것 같아|조금 더 키워 보지|몇 년 뒤가 더 궁금했는데|우리 팀에서 클 줄 알았어', OUT_LINES),
+    free_out: pool(55, '새 팀에서는 맘껏 뛰어라|다음 팀에서 자리 잡길|새 유니폼 입고도 잘해라|좋은 기회 꼭 잡아|앞으로도 경기 챙겨 볼게|앞으로 더 자주 뛰길|새 출발 잘 풀리길|좋은 곳에서 다시 만나자',
+      '재계약은 어려웠을까|이적료 없이 보내기 아깝네|계약 한 번 더 해 보지|한 번만 더 기회 주지|그냥 보내긴 아까운데|조금 더 지켜보고 싶었어|이대로 끝이라니 아쉽다|다시 볼 수는 있을까', OUT_LINES),
+    vetfree: pool(70, '그동안 정말 수고했어|오래오래 그라운드에서 보자|다음 도전도 응원한다|나중에 코치로 또 보자',
+      '딱 한 해만 더 함께하지|그 경험이 아쉬울 때가 올걸|여기서 은퇴했으면 했는데|후배들이 더 배웠으면 했어', OUT_LINES),
+    legend: pool(96, '오래 함께해 줘서 고마워|두고두고 얘기할 선수야|넌 우리한테 늘 전설이야|언젠가 꼭 다시 돌아와',
+      '이런 날이 안 오길 바랐어|아직 작별할 준비가 안 됐어|빈자리가 너무 크다|어떻게 널 보내냐', OUT_LINES)
+  };
+  var MILD = {
+    '한 명한테 너무 쓴 거 아냐': '예산이 조금 걱정되네', '그 값에 꼭 보내야 했나': '조금 더 받았다면 좋았겠어',
+    '조금 더 받을 수 있었잖아': '다음 거래는 더 잘해 보자', '솔직히 기대에 못 미쳐': '아직은 조금 아쉽네',
+    '이젠 보여 줘야지': '잘 풀리는 날이 올 거야', '이대로는 선발 힘들겠네': '선발 경쟁이 쉽진 않겠네',
+    '기대했던 모습은 이게 아냐': '다음 경기를 기다려 볼게', '어떻게 널 보내냐': '많이 그리울 거야',
+    '이적료 없이 보내기 아깝네': '조금 아쉬운 이별이네', '{f}이면 부담 좀 되겠다': '{f}, 기대도 크겠네',
+    '이적료 {f}, 좀 세네': '이적료 {f}, 기대할게'
+  };
+
+  // All layouts reserve at least this much room for a full, untruncated comment.
+  var fanCtx, fanWidths = new Map();
+  function fanFits(text) {
+    if (!text || text.length > 40) return false;
+    if (!fanWidths.has(text)) {
+      if (!fanCtx) {
+        var canvas = document.createElement('canvas'); canvas.width = canvas.height = 1;
+        fanCtx = canvas.getContext('2d'); fanCtx.font = '500 14px ' + FONT;
+      }
+      if (fanWidths.size >= 384) fanWidths.clear();
+      fanWidths.set(text, fanCtx.measureText(text).width <= 196);
+    }
+    return fanWidths.get(text);
+  }
+  function assignReactions(d, items, all, c) {
+    var used = new Set(), bodies = new Set(), result = new Array(items.length);
+    var entries = items.map(function (r, i) {
+      var key = [d && d.club, d && d.gameDate, r.t, r.id, r.date, r.from, r.to, r.k, r.n].join('|');
+      return { key: key, row: r, index: i };
+    }).sort(function (a, b) { return a.key < b.key ? -1 : a.key > b.key ? 1 : 0; });
+    entries.forEach(function (entry) {
+      var r = entry.row, sit = sitOf(d, r, all), L = LINES[sit], s = seed(entry.key + '|' + sit);
+      var good = Math.min(96, Math.max(4, L[0] + (seed((r.k || entry.key) + '|' + sit) % 7) - 3));
+      var lines = [], positive = [], negative = [], us = r.us || {};
+      var vars = { n: lastName(r.n), c: r.t === 'in' ? r.from : r.to, a: us.apps, y: us.seasons };
+      if (!c || c.fans !== '0') {
+        if (r.t === 'out') {
+          if (us.seasons >= 2) positive.push('{y}시즌 동안 고마웠어');
+          if (us.goals >= 1 && us.apps >= 1) positive.push('네 첫 골 아직도 생각나');
+          if (r.to && r.to !== '?') positive.push('{c}에서도 응원할게');
+          if (us.apps > 0 && us.apps <= 5) negative.push('{a}경기로는 좀 아쉽지');
+          if (us.apps >= 96 && us.apps < 100) negative.push('100경기 채우고 가지');
+          if (r.pos === 'CB' && r.ag > 0 && r.ag <= 21) negative.push('센터백은 좀 더 기다려 주지');
+        } else if (r.t === 'in' && !r.loan && !isFree(r) && knownFee(r) && (r.amt > 0 || r.feeWon > 0) && sit !== 'hit') {
+          vars.f = feeText(d, r, true);
+          if (vars.f && !/[?]/.test(vars.f)) negative.push(/[억만원]$/.test(vars.f) ? '{f}이면 부담 좀 되겠다' : '이적료 {f}, 좀 세네');
+        }
+        choose(1, positive, s >>> 3, '#6ae4bc');
+        choose(2, negative, s >>> 9, '#ff9094');
+      }
+      function choose(side, personal, start, color) {
+        var choices = L[side], first = L[side + 2];
+        // Rotate within each tier, not across tiers. Unused generic lines are the last resort.
+        if (take(personal, 0, personal.length) || take(choices, 0, first)) return;
+        take(choices, first, choices.length - first);
+        function take(pool, from, count) {
+          for (var j = 0; j < count; j++) {
+            var tpl = pool[from + (start + j) % count];
+            if (used.has(tpl) || (tpl.indexOf('{n}') !== -1 && !vars.n)) continue;
+            var line = c && c.mild && MILD[tpl] || tpl;
+            line = line.replace(/\{([ncfay])\}/g, function (m, k) { return vars[k]; }).replace(/\s+/g, ' ').trim();
+            var key = line.normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]/gu, '');
+            if (!key || bodies.has(key) || !fanFits(line)) continue;
+            used.add(tpl); bodies.add(key);
+            lines.push([color, VOICES[(s + (side - 1) * 3) % VOICES.length], line]);
+            return true;
+          }
+        }
+      }
+      if (good < 50) lines.reverse();
+      result[entry.index] = { good: good, lines: lines, sit: sit };
+    });
+    return result;
+  }
+  function reactions(d, r, all, c) { return assignReactions(d, [r], all, c)[0]; }
   function titleOf(r, sit) {
     if (r.t === 'in') return 'HERE WE GO';
     if (r.t === 'loan') return 'SEE YOU SOON';
     if (sit === 'legend') return 'LEGEND';
-    if (sit === 'vetfree' || sit === 'free_out') return sit === 'vetfree' ? 'GOOD LUCK' : 'FAREWELL';
-    return r.amt > 0 ? 'THANK YOU' : 'FAREWELL';
+    if (sit === 'vetfree') return 'GOOD LUCK';
+    return isFree(r) ? 'FAREWELL' : 'THANK YOU';
   }
-  function ribbonOf(title) { return title === 'HERE WE GO' ? '' : title === 'SEE YOU SOON' ? 'ON LOAN' : title === 'LEGEND' ? 'LEGEND' : title === 'THANK YOU' ? 'THANK YOU' : 'FAREWELL'; }
-  function ymd(s) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? m[1] + '.' + (+m[2]) + '.' + (+m[3]) : '';   /* cons-date-v1: 2026.3.5 */ }
-  function shirtNo(d, r) { var p = ((d && d.squad) || []).filter(function (x) { return x.id != null && String(x.id) === String(r.id); })[0]; return p && p.number ? String(p.number) : ''; }
 
-  // ── drawing ──
-  function rr(x, X, Yp, w, h, rad) { x.beginPath(); x.moveTo(X + rad, Yp); x.arcTo(X + w, Yp, X + w, Yp + h, rad); x.arcTo(X + w, Yp + h, X, Yp + h, rad); x.arcTo(X, Yp + h, X, Yp, rad); x.arcTo(X, Yp, X + w, Yp, rad); x.closePath(); }
-  function fitText(x, t, max) { t = String(t || ''); if (x.measureText(t).width <= max) return t; while (t.length > 1 && x.measureText(t + '…').width > max) t = t.slice(0, -1); return t + '…'; }
-  function bg(x, pal) {
-    var g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, hex(pal.top)); g.addColorStop(0.5, hex(pal.c)); g.addColorStop(1, hex(pal.bot));
-    x.fillStyle = g; x.fillRect(0, 0, W, H);
-    x.fillStyle = 'rgba(255,255,255,.07)'; for (var yy = 250; yy < 360; yy += 12) x.fillRect(0, yy, W, 5);
+  // Layout is in logical pixels. Only the last scale step knows the export dimensions.
+  var SIZES = { base: [1085, 1631], port: [1080, 1350], square: [1080, 1080], wide: [1280, 720], compact: [1085, 812] };
+  var WHITE = '#fff', DARK = '#101218', MUTED = '#c2c6d0', GOLD = '#ffdc8c', YES = '#6ae4bc', NO = '#ff9094';
+  function dims(format) { return Object.prototype.hasOwnProperty.call(SIZES, format) ? SIZES[format] : SIZES.base; }
+  function makeCanvas(sc, format) {
+    var size = dims(format), w = format === 'wide' ? 640 : W, h = w * size[1] / size[0];
+    var c = document.createElement('canvas'), full = !sc || sc === SC;
+    c.width = full ? size[0] : Math.round(sc * w); c.height = full ? size[1] : Math.round(sc * h);
+    var x = c.getContext('2d');
+    x.scale(c.width / w, c.height / h);
+    return { c: c, x: x, w: w, h: h };
   }
-  function drawCrest(x, art, pal) {
-    if (!art) return;
-    var w = art.round ? 251 : 295, h = w * art.cv.height / art.cv.width;
-    x.save(); x.globalAlpha = pal.light ? 0.3 : 1; x.shadowColor = pal.light ? 'rgba(0,0,0,0)' : 'rgba(255,255,255,.5)'; x.shadowBlur = 8;
-    // the very top of the crest sits under the tag/ribbon and the chip → that first band is a little softer
-    if (!art.soft) { var t = document.createElement('canvas'); t.width = art.cv.width; t.height = art.cv.height; var tz = t.getContext('2d'); tz.drawImage(art.cv, 0, 0); tz.globalCompositeOperation = 'destination-out'; var band = t.height * 34 / h, g = tz.createLinearGradient(0, 0, 0, band); g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)'); tz.fillStyle = g; tz.fillRect(0, 0, t.width, band); art.soft = t; }
-    x.drawImage(art.soft, (W - w) / 2, 0, w, h); x.restore();
+  function finish(cv) {
+    var shop = Y.mods.shop10;
+    if (shop && shop.finish) {
+      try { shop.finish(cv.x, cv.w, cv.h, FONT); } catch (err) { if (Y.modDiag) Y.modDiag('shop10', err); }
+    }
+    return cv.c;
   }
-  function drawFace(x, img, cxp, top, w, h) {
-    var c = document.createElement('canvas'), k = 3; c.width = w * k; c.height = h * k; var z = c.getContext('2d');
-    var s = Math.max(c.width / img.naturalWidth, c.height / img.naturalHeight), iw = img.naturalWidth * s, ih = img.naturalHeight * s;
-    z.drawImage(img, (c.width - iw) / 2, (c.height - ih) * 0.12, iw, ih);
-    z.globalCompositeOperation = 'destination-in';
-    z.save(); z.translate(c.width * 0.5, c.height * 0.36); z.scale(0.5 * c.width / (0.6 * c.height), 1);
-    var R = 0.6 * c.height, g = z.createRadialGradient(0, 0, 0, 0, 0, R); g.addColorStop(0, '#000'); g.addColorStop(0.5, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)');
-    z.fillStyle = g; z.fillRect(-c.width * 2, -c.height * 2, c.width * 4, c.height * 4); z.restore();
-    x.drawImage(c, cxp - w / 2, top, w, h);
+  function rect(x, a, b, w, h, col) { x.fillStyle = col; x.fillRect(a, b, w, h); }
+  function text(x, s, a, b, size, color, max, align, family, weight) {
+    x.font = (weight || 700) + ' ' + size + 'px ' + (family || FONT);
+    x.textAlign = align || 'left'; x.fillStyle = color || WHITE;
+    x.fillText(s, a, b, max || 1000);
   }
-  function drawFade(x) { var g = x.createLinearGradient(0, 170, 0, 360); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.7, 'rgba(0,0,0,.78)'); g.addColorStop(1, 'rgba(0,0,0,.85)'); x.fillStyle = g; x.fillRect(0, 170, W, H - 170); }
-  function drawTag(x, rib, pal) {
-    if (rib) {
-      x.save(); x.translate(51, 52); x.rotate(-38 * Math.PI / 180); x.fillStyle = '#fff'; x.fillRect(-95, -10, 190, 20);
-      x.fillStyle = pal.light ? '#111827' : hex(pal.c); x.font = '900 11px ' + FONT; x.textAlign = 'center'; x.textBaseline = 'middle';
-      var t = rib.split('').join(String.fromCharCode(8202)); x.fillText(t, 0, 1); x.restore();
-    } else {
-      x.fillStyle = 'rgba(255,255,255,.9)'; x.font = 'italic 900 11px ' + FONT; x.textAlign = 'left'; x.textBaseline = 'top'; x.fillText('YAGOBI', 12, 10); x.fillText('속보', 12, 22);
+  function bg(x, pal, w, h) {
+    var g = x.createLinearGradient(0, 0, w * .9, h * .43), c = pal.c;
+    var mid = hex(c), low = hex(mix(c, [30, 0, 20], .25)), soft = hex(mix(c, [42, 0, 15], .10));
+    g.addColorStop(0, low); g.addColorStop(.21, soft); g.addColorStop(.21, mid);
+    g.addColorStop(.28, mid); g.addColorStop(.28, soft); g.addColorStop(.67, mid);
+    g.addColorStop(.67, low); g.addColorStop(.865, low); g.addColorStop(.865, mid); g.addColorStop(1, low);
+    rect(x, 0, 0, w, h, g);
+  }
+  function drawCrest(x, crest, cx, y, side) {
+    if (!crest || !side) return;
+    var k = side / Math.max(crest.naturalWidth, crest.naturalHeight), w = crest.naturalWidth * k, h = crest.naturalHeight * k;
+    x.globalAlpha = .07; x.drawImage(crest, cx - w / 2, y, w, h); x.globalAlpha = 1;
+  }
+  function drawFace(x, media, cx, y, w, h) {
+    var img = media.img; if (!img) return;
+    var k = Math.min(w / img.width, h / img.height);
+    x.drawImage(img, cx - img.width * k / 2, y, img.width * k, img.height * k);
+  }
+  function drawFade(x, w, bottom, height) {
+    var g = x.createLinearGradient(0, bottom - height, 0, bottom);
+    g.addColorStop(0, 'rgba(29,0,8,0)'); g.addColorStop(.55, 'rgba(32,2,12,.80)'); g.addColorStop(1, DARK);
+    rect(x, 0, bottom - height, w, height, g);
+  }
+  function drawTitle(x, title, cx, base, width, size, straight) {
+    x.save(); x.translate(cx, base);
+    if (!straight) x.rotate(-.042);
+    x.transform(1, 0, -.175, 1, 0, 0);
+    x.font = '400 ' + size + 'px ' + TFONT; x.textAlign = 'center'; x.fillStyle = WHITE;
+    x.scale(width / Math.max(1, x.measureText(title).width), 1); x.fillText(title, 0, 0); x.restore();
+  }
+  function drawTag(x, inbound, y) {
+    x.save(); x.translate(15, y); x.transform(1, 0, -.14, 1, 0, 0);
+    text(x, inbound ? 'YAGOBI  속보' : 'YAGOBI', 0, 0, 14, WHITE, 112, 'left', HEAVY, 900); x.restore();
+  }
+  function drawChip(x, p) { text(x, p.date, 295, 25, 14, WHITE, 152, 'right'); }
+  function statNum(v) { return v != null && v !== '' && Number.isFinite(+v) && +v >= 0 ? String(+v) : '—'; }
+  function statsFor(r) {
+    var incoming = r.t === 'in', u = (incoming ? r.prev : r.us) || {};
+    var apps = statNum(u.apps), g = statNum(u.goals), a = statNum(u.assists);
+    var rating = u.rating > 0 && u.rating <= 10 && u.apps > 0 ? (+u.rating).toFixed(2) : '—';
+    var values = incoming ? [apps, g, a, rating] : [statNum(u.seasons), apps, g + ' / ' + a, rating];
+    return {
+      values: values, tags: incoming ? ['출전', '골', '도움', '평점'] : ['시즌', '출전', '골 · 도움', '평점'],
+      caption: incoming ? '지난 시즌 기록' : '우리 팀 기록',
+      empty: values.every(function (s) { return s === '—' || s === '— / —'; })
+    };
+  }
+  function cardInfo(d, r, R) {
+    var num = shirtNo(d, r), info = [r.pos, r.ag > 0 ? r.ag + '세' : ''].filter(Boolean).join('  ·  ');
+    var incoming = r.t === 'in', path = incoming ? [r.from, d.club] : [d.club, r.to];
+    return { num: num, info: info, combined: [num ? '#' + num : '', info].filter(Boolean).join('   '),
+      name: String(r.n || '').toUpperCase(), route: path.filter(Boolean).join(' → '), fee: feeText(d, r, false),
+      date: moveDate(r), title: titleOf(r, R.sit), stats: statsFor(r), incoming: incoming };
+  }
+  function drawLines(x, p, left, right, y, size) {
+    x.font = '700 ' + size + 'px ' + FONT;
+    var fw = Math.min((right - left) * .46, Math.ceil(x.measureText(p.fee).width) + 1);
+    var rw = right - left - fw - 10, path = p.route;
+    if (path.length > 14 && x.measureText(path).width > rw * 1.2) {
+      path = path.split(' → ').map(function (s) { return s.length > 10 ? Array.from(s).slice(0, 9).join('') + '…' : s; }).join(' → ');
+    }
+    text(x, path, left, y, size, WHITE, rw);
+    text(x, p.fee, right, y, size, GOLD, fw, 'right');
+  }
+  function drawStats(x, st, left, w, y, scale, tight) {
+    var cx = left + w / 2, k = scale, gap = st.empty ? 77 : 58;
+    rect(x, left + 6, y - 5, w / 2 - gap - 6, 1, '#454850');
+    rect(x, cx + gap, y - 5, w / 2 - gap - 6, 1, '#454850');
+    text(x, st.caption + (st.empty ? ' 없음' : ''), cx, y, 14 * k, MUTED, gap * 2 - 6, 'center');
+    if (st.empty) return;
+    for (var i = 0; i < 4; i++) {
+      var a = left + w * (i + .5) / 4;
+      text(x, st.values[i], a, y + (tight ? 21 : 37) * k, (tight ? 18 : st.values[i].length > 4 ? 21 : 24) * k, WHITE, w / 4 - 5, 'center', HEAVY, 900);
+      text(x, st.tags[i], a, y + (tight ? 37 : 57) * k, 14 * k, MUTED, w / 4 - 4, 'center');
     }
   }
-  function drawChip(x, crest, date, ps) {
-    x.font = '900 11px ' + FONT; var w1 = x.measureText(date).width; x.font = '700 10px ' + FONT; var w2 = x.measureText(ps).width;
-    var w = 5 + 26 + 7 + Math.max(w1, w2) + 9, X0 = W - 10 - w;
-    rr(x, X0, 10, w, 36, 18); x.fillStyle = 'rgba(2,6,23,.45)'; x.fill(); x.strokeStyle = 'rgba(255,255,255,.18)'; x.lineWidth = 1; x.stroke();
-    if (crest) x.drawImage(crest, X0 + 5, 15, 26, 26 * crest.naturalHeight / crest.naturalWidth > 26 ? 26 : 26 * crest.naturalHeight / crest.naturalWidth);
-    x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.fillStyle = '#fff'; x.font = '900 11px ' + FONT; x.fillText(date, X0 + 38, 26); x.fillStyle = '#bfdbfe'; x.font = '700 10px ' + FONT; x.fillText(ps, X0 + 38, 39);
-  }
-  function drawTitle(x, t, yb) {
-    x.save(); x.textAlign = 'center'; x.textBaseline = 'alphabetic'; var fs = 46; x.font = 'italic 900 ' + fs + 'px ' + TFONT;
-    while (x.measureText(t).width > W - 18 && fs > 28) { fs -= 2; x.font = 'italic 900 ' + fs + 'px ' + TFONT; }
-    x.translate(W / 2, yb); x.scale(1, 1.12); x.shadowColor = 'rgba(0,0,0,.6)'; x.shadowBlur = 4; x.shadowOffsetY = 3; x.fillStyle = '#fff'; x.fillText(t, 0, 0); x.restore();
-  }
-  function drawLines(x, name, sub) {
-    x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = '900 13px ' + FONT; x.fillText(fitText(x, name, W - 20), W / 2, 297);
-    x.fillStyle = '#cbd5e1'; x.font = '800 11px ' + FONT; x.fillText(fitText(x, sub, W - 16), W / 2, 315);
-  }
-  function drawFans(x, R) {
-    var bh = 90, X0 = 10, Y0 = H - 10 - bh, w = W - 20;
-    rr(x, X0, Y0, w, bh, 9); x.fillStyle = 'rgba(2,6,23,.75)'; x.fill(); x.strokeStyle = 'rgba(255,255,255,.12)'; x.stroke();
-    var mw = w - 20, gw = Math.round(mw * R.good / 100);
-    rr(x, X0 + 10, Y0 + 7, mw, 6, 3); x.save(); x.clip(); x.fillStyle = '#22c55e'; x.fillRect(X0 + 10, Y0 + 7, gw, 6); x.fillStyle = '#ef4444'; x.fillRect(X0 + 10 + gw, Y0 + 7, mw - gw, 6); x.restore();
-    x.font = '800 10px ' + FONT; x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.fillStyle = '#86efac'; x.fillText('좋아 ' + R.good, X0 + 10, Y0 + 24); x.textAlign = 'right'; x.fillStyle = '#fca5a5'; x.fillText('싫어 ' + (100 - R.good), X0 + w - 10, Y0 + 24);
-    x.textAlign = 'left';
+  function drawFans(x, R, left, y, w, k, tight) {
+    var pad = 63 * k, mid = w - 2 * pad, cut = mid * R.good / 100;
+    text(x, '좋아 ' + R.good + '%', left, y, 14 * k, YES, pad - 5);
+    text(x, '싫어 ' + (100 - R.good) + '%', left + w, y, 14 * k, NO, pad - 5, 'right');
+    rect(x, left + pad, y - 7 * k, cut - 1, 5 * k, '#4fd3a4');
+    rect(x, left + pad + cut + 1, y - 7 * k, mid - cut - 1, 5 * k, '#f97381');
     R.lines.forEach(function (m, i) {
-      var yy = Y0 + 42 + i * 17; x.font = '800 11.5px ' + FONT; x.fillStyle = m[0]; x.fillText(m[1], X0 + 10, yy);
-      var nw = x.measureText(m[1]).width + 5; x.font = '500 11.5px ' + FONT; x.fillStyle = '#e2e8f0'; x.fillText(fitText(x, m[2], w - 20 - nw), X0 + 10 + nw, yy);
+      var yy = y + (tight ? 17 + 16 * i : 26 + 22 * i) * k;
+      text(x, m[1], left, yy, 14 * k, m[0], 74 * k);
+      text(x, m[2], left + 82 * k, yy, 14 * k, '#f4f5f7', w - 82 * k, 'left', FONT, 500);
     });
   }
-  // pp-grid-v1: sc = draw scale (grid tiles draw at screen size; 3.5× only for the big view and when saving)
-  function makeCanvas(sc) { sc = sc || SC; var c = document.createElement('canvas'); c.width = Math.round(W * sc); c.height = Math.round(H * sc); var x = c.getContext('2d'); x.scale(sc, sc); return { c: c, x: x }; }
-
-  function one(d, r, all, sc) {
-    var c = cfg(), pal = palette(d), cv = makeCanvas(sc), x = cv.x, R = reactions(d, r, all, c), title = titleOf(r, R.sit);
-    var nm = (r.n || '').toUpperCase(), num = shirtNo(d, r), wantFace = c.img === 'face' && r.id != null;
-    return Promise.all([load('/img/crest'), wantFace ? load('/img/face/' + r.id) : Promise.resolve(null)]).then(function (got) {
-      var crest = d.hasCrest === false ? null : got[0], face = got[1];
-      var draw = function (shirtImg) {
-        bg(x, pal); if (crest) drawCrest(x, crestArt(crest, pal.light), pal);
-        if (face) drawFace(x, face, W / 2, 62, 190, 210);
-        else if (shirtImg) { x.save(); x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 16; x.shadowOffsetY = 14; x.drawImage(shirtImg, W / 2 - 100, 64, 200, 242); x.restore(); }
-        drawFade(x); drawTag(x, ribbonOf(title), pal);
-        var pos = [r.pos, r.ag ? r.ag + '세' : ''].filter(Boolean).join(' · ');
-        drawChip(x, crest, ymd(r.date) || String(d.season || ''), pos || (r.t === 'in' ? '영입' : '작별'));
-        drawTitle(x, title, 270);
-        var club = d.club || '';
-        var sub = r.t === 'in' ? [(r.from ? r.from + ' → ' : '') + club, r.fee].filter(Boolean).join(' · ') : [club + ' → ' + (r.to || '?'), r.fee].filter(Boolean).join(' · ');
-        drawLines(x, nm + (num ? ' · #' + num : ''), sub);
-        if (c.fans !== '0') drawFans(x, R);
-        x.textAlign = 'right'; x.fillStyle = 'rgba(255,255,255,.35)'; x.font = '700 7px ' + FONT; if (c.fans === '0') x.fillText('Yagobi · FM27', W - 10, H - 8);
-        try { if (YG.mods && YG.mods.shop10) YG.mods.shop10.finish(x, W, H, FONT); } catch (e) { }   // shop10-v1 포스터 마감
-        return cv.c;
-      };
-      if (face) return draw(null);
-      return svgImg(shirtSvg(shirtOpts(pal, lastName(r.n), num, c))).then(draw);
-    });
-  }
-
-  // Several signings: one poster, the most expensive big, the rest small (2–4 side by side, 5+ as a grid).
-  function group(d, list, sc) {
-    var c = cfg(), pal = palette(d), cv = makeCanvas(sc), x = cv.x;
-    list = list.slice().sort(function (a, b) { return (b.amt || 0) - (a.amt || 0); }).slice(0, 9);
-    var mo = list[0] && list[0].date ? +String(list[0].date).slice(5, 7) : 7, title = mo >= 1 && mo <= 3 ? 'WINTER SIGNINGS' : 'SUMMER SIGNINGS';
-    var jobs = [load('/img/crest')].concat(list.map(function (r) { return c.img === 'face' && r.id != null ? load('/img/face/' + r.id) : Promise.resolve(null); }));
-    return Promise.all(jobs).then(function (got) {
-      var crest = d.hasCrest === false ? null : got[0], faces = got.slice(1);
-      return Promise.all(list.map(function (r, i) { return faces[i] ? Promise.resolve(null) : svgImg(shirtSvg(shirtOpts(pal, lastName(r.n), shirtNo(d, r), c))); })).then(function (shirts) {
-        bg(x, pal); if (crest) drawCrest(x, crestArt(crest, pal.light), pal);
-        drawTag(x, '', pal); drawChip(x, crest, String(d.season || ''), list.length + '명 영입');
-        var tile = function (r, i, X0, Y0, w, h, big) {
-          rr(x, X0, Y0, w, h, 8); x.save(); x.clip(); x.fillStyle = 'rgba(2,6,23,.35)'; x.fillRect(X0, Y0, w, h);
-          if (faces[i]) drawFace(x, faces[i], X0 + w / 2, Y0 + 2, w * 0.92, h * 0.86);
-          else if (shirts[i]) x.drawImage(shirts[i], X0 + w * 0.12, Y0 + h * 0.06, w * 0.76, w * 0.76 * 1.21);
-          var g = x.createLinearGradient(0, Y0 + h * 0.55, 0, Y0 + h); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.85)'); x.fillStyle = g; x.fillRect(X0, Y0, w, h);
-          x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = '900 ' + (big ? 12 : 9.5) + 'px ' + FONT; x.fillText(fitText(x, lastName(r.n).toUpperCase(), w - 6), X0 + w / 2, Y0 + h - (big ? 20 : 15));
-          x.fillStyle = '#cbd5e1'; x.font = '700 ' + (big ? 10 : 8.5) + 'px ' + FONT; x.fillText(fitText(x, r.fee || '', w - 6), X0 + w / 2, Y0 + h - (big ? 7 : 5));
-          x.restore(); x.strokeStyle = 'rgba(255,255,255,.18)'; x.lineWidth = 1; rr(x, X0, Y0, w, h, 8); x.stroke();
-        };
-        var n = list.length, top = 66, area = 300;
-        if (n <= 4) { var gap = 8, w = (W - 24 - gap * (n - 1)) / n; list.forEach(function (r, i) { tile(r, i, 12 + i * (w + gap), top + 20, w, Math.min(area - 40, w * 1.6), n <= 2); }); }
-        else {
-          tile(list[0], 0, 12, top, 140, 226, true);
-          var rest = list.slice(1), cols = 2, sw = (W - 24 - 140 - 8 - 8) / cols, rows = Math.ceil(rest.length / cols), sh = Math.min(110, (226 - 8 * (rows - 1)) / rows);
-          rest.forEach(function (r, j) { tile(r, j + 1, 12 + 148 + (j % cols) * (sw + 8), top + Math.floor(j / cols) * (sh + 8), sw, sh, false); });
-        }
-        var g2 = x.createLinearGradient(0, 300, 0, H); g2.addColorStop(0, 'rgba(0,0,0,0)'); g2.addColorStop(0.4, 'rgba(0,0,0,.7)'); x.fillStyle = g2; x.fillRect(0, 300, W, H - 300);
-        drawTitle(x, title, 352);
-        var tot = list.reduce(function (t, r) { return t + (r.amt || 0); }, 0);
-        x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = '900 13px ' + FONT; x.fillText((d.club || '') + ' · ' + (d.season || ''), W / 2, 380);
-        x.fillStyle = '#cbd5e1'; x.font = '800 11px ' + FONT; x.fillText(n + '명' + (tot && window.YG_LG ? ' · 총 ' + window.YG_LG().moneyRaw(d, tot) : ''), W / 2, 398);
-        x.textAlign = 'right'; x.fillStyle = 'rgba(255,255,255,.35)'; x.font = '700 7px ' + FONT; x.fillText('Yagobi · FM27', W - 10, H - 8);
-        try { if (YG.mods && YG.mods.shop10) YG.mods.shop10.finish(x, W, H, FONT); } catch (e) { }   // shop10-v1 포스터 마감
-        return cv.c;
-      });
-    });
-  }
-
-  // ── the window (pp-grid-v1, jacob 12-14 "사진만 + 구석 설정 + 8장까지 한 창") ──
-  // one poster → the poster alone + a slim rail (⚙ 💾 📋 ✕); ⚙ slides the settings out on the right.
-  // 2+ posters → one window, up to 8 at a time in an auto grid (biggest poster that fits, fewest empty cells);
-  // hover → ⤢ 💾 📋, click → big view with ‹ ›; 전부 저장 / 골라서 저장. Grid tiles draw at screen size, 3.5× only for the big view / saving.
-  var PER = 8, GEAR = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.82 1.17V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 7.2 19.7l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 3.2 14H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.3 7.2l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 10 3.2V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 2.82 1.17l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 20.8 10H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>';
-  var L = 'var(--line,var(--uin13, #2a3342))', SOFT = 'var(--soft,var(--uin10, #1b2230))', INK = 'var(--ink,var(--uin37, #e2e8f0))', MUT = 'var(--muted,var(--uin28, #94a3b8))', ACC = 'var(--acc,var(--uic9_13_2, #4f8dff))';
-  var CSS = '.ypo-wrap{position:fixed;inset:0;z-index:9500;display:grid;place-items:center;padding:44px 0 12px;box-sizing:border-box;background:rgba(var(--uin5r, 5, 8, 16), .62);backdrop-filter:blur(3px)}'
-    + '.ypo{position:relative;display:flex;max-width:96vw;max-height:calc(100vh - 56px);border-radius:14px;background:var(--card,var(--uin9, #141a24));border:1px solid ' + L + ';box-shadow:0 30px 80px rgba(0,0,0,.6)}'
-    + '.ypo-one{padding:12px;gap:8px;align-items:flex-start}'
-    + '.ypo-pv{position:relative;flex:none;aspect-ratio:310/466;border-radius:10px;overflow:hidden;background:var(--uin7, #0b1020);display:grid;place-items:center;color:' + MUT + ';font-size:12px}.ypo-pv canvas{width:100%;height:100%;display:block}'
-    + '.ypo-rail{display:flex;flex-direction:column;gap:6px}'
-    + '.ypo-b{width:32px;height:32px;flex:none;display:grid;place-items:center;font:inherit;font-size:14px;border-radius:8px;border:1px solid ' + L + ';background:' + SOFT + ';color:' + INK + ';cursor:pointer;padding:0}.ypo-b:hover{border-color:' + ACC + '}.ypo-b.on{border-color:' + ACC + ';color:' + ACC + '}'
-    + '.ypo-side{display:none;width:250px;flex:none;flex-direction:column;gap:11px;font-size:13px;padding:2px 4px 2px 6px;overflow:auto;max-height:calc(100vh - 82px)}.ypo.on .ypo-side{display:flex}'
-    + '.ypo-side h3{margin:0;font-size:15px}.ypo-side small{color:' + MUT + ';font-size:11.5px;line-height:1.4}'
-    + '.ypo-row b{display:block;font-size:12px;color:' + MUT + ';margin-bottom:5px}.ypo-seg{display:flex;flex-wrap:wrap;gap:5px}.ypo-seg button{font:inherit;font-size:12px;font-weight:750;padding:5px 9px;border-radius:8px;border:1px solid ' + L + ';background:' + SOFT + ';color:' + INK + ';cursor:pointer}.ypo-seg button.on{border-color:' + ACC + ';box-shadow:0 0 0 1px ' + ACC + ' inset}'
-    + '.ypo-side select{font:inherit;font-size:12.5px;padding:5px 8px;border-radius:8px;border:1px solid ' + L + ';background:' + SOFT + ';color:' + INK + ';width:100%;margin-top:6px}'
-    + '.ypo-g{flex-direction:column}.ypo-hd{display:flex;align-items:center;gap:8px;padding:9px 10px 9px 14px;border-bottom:1px solid ' + L + ';font-size:13px;white-space:nowrap}.ypo-hd h3{margin:0;font-size:14.5px}.ypo-hd .mut{color:' + MUT + ';font-size:12px;overflow:hidden;text-overflow:ellipsis}.ypo-hd .sp{flex:1}'
-    + '.ypo-p{font:inherit;font-size:12.5px;font-weight:800;padding:6px 11px;border-radius:9px;border:1px solid ' + L + ';background:' + SOFT + ';color:' + INK + ';cursor:pointer;white-space:nowrap}.ypo-p.pri{background:' + ACC + ';border-color:' + ACC + ';color:var(--on-acc,#fff)}.ypo-p:disabled{opacity:.45;cursor:default}'
-    + '.ypo-bd{display:flex;justify-content:center;min-height:0;padding:12px;gap:12px}.ypo-grid{display:grid;gap:10px;align-content:center;justify-content:center}'
-    + '.ypo-t{cursor:zoom-in}.ypo-t:hover{outline:2px solid ' + ACC + ';outline-offset:2px}.ypo-tt{position:absolute;top:6px;right:6px;display:none;gap:4px}.ypo-t:hover .ypo-tt{display:flex}.ypo-tt .ypo-b{width:28px;height:28px;font-size:13px;background:rgba(10,10,10,.7);border-color:rgba(255,255,255,.2);color:#fff}'
-    + '.ypo-ck{position:absolute;left:6px;top:6px;width:22px;height:22px;border-radius:6px;background:rgba(0,0,0,.6);border:1.5px solid rgba(255,255,255,.65);display:grid;place-items:center;font-size:13px;font-weight:900;color:#111}.ypo-ck.on{background:' + ACC + ';border-color:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.65)}.ypo-picking .ypo-t{cursor:pointer}.ypo-t.off canvas{opacity:.4}'
-    + '.ypo-fz{display:flex;align-items:center;gap:10px}.ypo-nav{width:34px;height:60px;border-radius:9px;border:1px solid ' + L + ';background:' + SOFT + ';color:' + INK + ';font:inherit;font-size:22px;font-weight:800;cursor:pointer}.ypo-nav:disabled{opacity:.3;cursor:default}';
-  function css() { if (document.getElementById('ypo-css')) return; var s = document.createElement('style'); s.id = 'ypo-css'; s.textContent = CSS; document.head.appendChild(s); }
-  var CUR = null;
-  function seg(k, opts) { var v = cfg()[k]; return '<div class="ypo-seg">' + opts.map(function (o) { return '<button type="button" data-ypo="' + k + ':' + o[0] + '" class="' + (String(v) === String(o[0]) ? 'on' : '') + '">' + esc(o[1]) + '</button>'; }).join('') + '</div>'; }
-  function side() {
-    var c = cfg(), many = CUR.items.length > 1;
-    return '<h3>포스터 설정</h3><small>' + (many ? '모든 포스터에 같이 적용돼요. ' : '') + '잘한 이적이든 아니든 포스터는 같고, 팬 반응만 달라요.</small>'
-      + '<div class="ypo-row"><b>선수 그림</b>' + seg('img', [['face', '얼굴 사진'], ['shirt', '등판 유니폼']]) + '<small>얼굴 사진이 없는 선수(생성 선수 등)는 자동으로 등판 유니폼</small></div>'
-      + '<div class="ypo-row"><b>유니폼</b>' + seg('kit', [['home', '홈'], ['away', '원정']]) + '<select data-ypopat="1">' + PATS.map(function (p) { return '<option value="' + p[0] + '"' + (c.pat === p[0] ? ' selected' : '') + '>' + esc(p[1]) + '</option>'; }).join('') + '</select></div>'
-      + '<div class="ypo-row"><b>팬 반응</b>' + seg('fans', [['3', '3줄'], ['0', '끄기']]).replace(/<\/div>$/, '') + '<button type="button" data-ypo="mild:' + (c.mild ? '0' : '1') + '" class="' + (c.mild ? 'on' : '') + '">순하게</button></div></div>'
-      + '<small>' + (CUR.today ? 'FM이 오늘 이적을 마무리했어요. ' : '') + '이적 장부 📸에서 언제든 다시 만들 수 있어요 · 설정 › 팝업 › 📸 이적 포스터로 끌 수 있어요.</small>';
-  }
-  function lab(r) { return r.t === 'in' ? '영입 포스터' : r.t === 'loan' ? '임대 포스터' : '작별 포스터'; }
-  function itemAt(i) { return i === -1 ? null : CUR.items[i]; }   // -1 = the 'all in one' group poster
-  function render(i, sc) { return i === -1 ? group(CUR.d, CUR.items, sc) : one(CUR.d, CUR.items[i], CUR.all, sc); }
-  function fileOf(i) { var r = itemAt(i); return 'Yagobi_' + String(r ? r.n + '_' + (r.t === 'in' ? 'in' : r.t === 'loan' ? 'loan' : 'out') : (CUR.d.season || '') + ' 영입').replace(/[\\/:*?"<>|]/g, '') + '.png'; }
-  function bigH(head) { return Math.max(300, Math.min(innerHeight - 56 - 26 - (head ? 52 : 0), 760)); }   // 44 px top room: the app's 🐞 오류 신고 button sits there
-  // grid: biggest poster height for n tiles in aw × ah; prefer fewer empty cells when sizes are close
-  function fit(n, aw, ah, gap) {
-    var best = null; for (var c = 1; c <= n; c++) { var r = Math.ceil(n / c), h = Math.min((ah - gap * (r - 1)) / r, (aw - gap * (c - 1)) / c * H / W), e = r * c - n; if (!best || h > best.h * 1.03 || (h > best.h * 0.97 && e < best.e)) best = { c: c, r: r, h: Math.floor(h), e: e }; }
-    return best;
-  }
-  function pageItems() { var s = CUR.pg * PER; return CUR.items.slice(s, s + PER).map(function (r, j) { return s + j; }); }
-  function head() {
-    var n = CUR.items.length, pages = Math.ceil(n / PER), x = '<button type="button" class="ypo-b' + (CUR.side ? ' on' : '') + '" data-ypo-gear="1" title="포스터 설정">' + GEAR + '</button><button type="button" class="ypo-b" data-ypo-close="1" title="닫기 (Esc)">✕</button>';
-    if (CUR.fi != null) {
-      var cnt = CUR.fi === -1 ? '한 장으로' : (CUR.fi + 1) + ' / ' + n;
-      return '<button type="button" class="ypo-p" data-ypo-back="1" data-close="1" title="모아 보기로 (Esc)">‹ ' + (n > PER ? '모아 보기' : n + '장 모아 보기') + '</button><h3>' + cnt + '</h3><span class="mut">' + esc(CUR.fi === -1 ? '이번 시즌 영입 한 장' : lab(CUR.items[CUR.fi]) + ' · ' + (CUR.items[CUR.fi].n || '')) + '</span><span class="sp"></span>'
-        + '<button type="button" class="ypo-p pri" data-ypo-save="' + CUR.fi + '">💾 이 장 저장</button><button type="button" class="ypo-p" data-ypo-copy="' + CUR.fi + '">📋 복사</button>' + x;
+  function posterTall(cv, p, R, pal, crest, media, fans, port) {
+    var x = cv.x, h = cv.h, cut = port ? 170 : 247;
+    // Give the picture the space saved by an empty record or disabled fan block.
+    if (!fans) cut += 55;
+    if (p.stats.empty) cut += 38;
+    bg(x, pal, W, cut + 1);
+    drawCrest(x, crest, 162, 34, cut - 39);
+    var label = p.num || p.info;
+    var cx = label ? (media.kit ? 200 : 178) : 155;
+    var photoTop = media.kit ? Math.max(31, Math.floor((cut - 224) / 2)) : 31;
+    drawFace(x, media, cx, photoTop, label && media.kit ? 185 : 214, cut - photoTop - 4);
+    drawFade(x, W, cut, port ? 76 : 102);
+    rect(x, 0, cut, W, h - cut, DARK);
+    drawTag(x, p.incoming, 25); drawChip(x, p);
+    if (p.num) {
+      x.save(); x.translate(14, port ? 78 : 103); x.transform(1, 0, -.09, 1, 0, 0);
+      text(x, '#' + p.num, 0, 0, port ? 41 : 54, WHITE, 82, 'left', TFONT, 400); x.restore();
     }
-    var pk = CUR.pick ? CUR.sel : null, ns = pk ? Object.keys(pk).length : n;
-    return '<h3>📸 ' + esc(CUR.title) + '</h3><span class="mut">' + esc(CUR.sub) + (CUR.pick ? '' : ' · 누르면 크게') + '</span><span class="sp"></span>'
-      + (pages > 1 ? '<button type="button" class="ypo-p" data-ypo-pg="-1"' + (CUR.pg ? '' : ' disabled') + '>‹</button><b style="font-variant-numeric:tabular-nums">' + (CUR.pg + 1) + '/' + pages + '</b><button type="button" class="ypo-p" data-ypo-pg="1"' + (CUR.pg < pages - 1 ? '' : ' disabled') + '>›</button>' : '')
-      + (CUR.grp ? '<button type="button" class="ypo-p" data-ypo-open="-1" title="영입 전부를 한 장에">🖼 한 장으로</button>' : '')
-      + (CUR.pick ? '<button type="button" class="ypo-p" data-ypo-all="1">' + (ns === n ? '전부 해제' : '전부 선택') + '</button><button type="button" class="ypo-p" data-ypo-pick="0">고르기 끝</button>' : '<button type="button" class="ypo-p" data-ypo-pick="1">☑ 골라서 저장</button>')
-      + '<button type="button" class="ypo-p pri" data-ypo-saveall="1"' + (ns && !CUR.saving ? '' : ' disabled') + '>💾 ' + (CUR.saving ? '저장 중…' : CUR.pick ? '고른 ' + ns + '장 저장' : '전부 저장 (' + n + '장)') + '</button>' + x;
+    if (p.info) text(x, p.info, 15, p.num ? (port ? 102 : 127) : 69, 14, WHITE, 86);
+    var width = p.title === 'LEGEND' ? 208 : p.title.length > 9 ? 275 : 254;
+    drawTitle(x, p.title, 149, cut - 14, width, port ? 43 : 58);
+    text(x, p.name, 155, cut + 15, 20, WHITE, 278, 'center', HEAVY, 900);
+    drawLines(x, p, 15, 295, cut + 39, 14);
+    drawStats(x, p.stats, 7, 296, h - (fans ? (p.stats.empty ? 111 : 150) : (p.stats.empty ? 34 : 88)), 1);
+    if (fans) drawFans(x, R, 15, h - 63, 280, 1);
   }
-  function tileSc(w) { return Math.min(2, Math.max(1, Math.ceil((w * (window.devicePixelRatio || 1) / W - 0.06) * 2) / 2)); }
-  function canvasInto(box, i, sc) {
-    var key = i + '|' + sc + '|' + CUR.ver, have = CUR.th[key];
-    var put = function (cv) { if (!CUR || !box.isConnected) return; var old = box.querySelector('canvas'); if (old === cv) return; if (old) old.remove(); box.insertBefore(cv, box.firstChild); var t = box.querySelector('.ypo-ld'); if (t) t.remove(); };
-    if (have) { have.then(put); return have; }
-    if (sc === SC) Object.keys(CUR.th).forEach(function (k) { if (k.split('|')[1] === String(SC)) delete CUR.th[k]; });   // one 3.5× copy at a time (~7 MB each)
-    var p = CUR.th[key] = render(i, sc); p.then(put, function (e) { box.textContent = '이미지를 만들지 못했어요'; try { Y.modDiag && Y.modDiag('poster', e); } catch (x) { } });
+  function posterShort(cv, p, R, pal, crest, media, fans, tight) {
+    var x = cv.x, cut = tight ? 91 : 126;
+    if (!fans) cut += tight ? 36 : 54;
+    if (p.stats.empty) cut += tight ? 19 : 38;
+    bg(x, pal, W, cut + 1);
+    var top = tight ? 4 : 30, offset = Math.round((cut - (tight ? 91 : 126)) / 2);
+    drawCrest(x, crest, 243, top, Math.min(cut - top, 117));
+    drawFace(x, media, 244, top, 123, cut - top + 8);
+    rect(x, 0, cut, W, cv.h - cut, DARK);
+    if (tight) text(x, p.date, 12, 18, 14, WHITE, 170);
+    else { drawTag(x, p.incoming, 25); drawChip(x, p); }
+    drawTitle(x, p.title, 94, (tight ? 47 : 65) + offset, 162, tight ? 29 : 39, true);
+    if (tight) {
+      text(x, p.name, 12, 66 + offset, 16, WHITE, 165, 'left', HEAVY, 900);
+      text(x, p.combined, 12, 84 + offset, 14, WHITE, 166);
+    } else {
+      text(x, p.name, 11, 91 + offset, 16, WHITE, 164, 'left', HEAVY, 900);
+      text(x, p.combined, 12, 114 + offset, 14, WHITE, 170);
+    }
+    drawLines(x, p, 13, 297, cut + (tight ? 17 : 22), 14);
+    drawStats(x, p.stats, 6, 298, cut + (tight ? 36 : 43), 1, tight);
+    if (fans) drawFans(x, R, 13, cv.h - (tight ? 40 : 57), 284, 1, tight);
+  }
+  function posterWide(cv, p, R, pal, crest, media, fans) {
+    var x = cv.x;
+    rect(x, 0, 0, 640, 360, DARK);
+    x.save(); x.beginPath(); x.rect(0, 0, 285, 360); x.clip();
+    bg(x, pal, 285, 360); drawCrest(x, crest, 142, 42, 262);
+    drawFace(x, media, 147, 38, 284, 334);
+    drawFade(x, 285, 360, 135); drawTag(x, p.incoming, 27);
+    drawTitle(x, p.title, 137, 325, 248, 58); x.restore();
+    text(x, p.combined, 304, 36, 17, MUTED, 166);
+    text(x, p.date, 622, 36, 16, WHITE, 144, 'right');
+    text(x, p.name, 304, 76, 30, WHITE, 317, 'left', HEAVY, 900);
+    drawLines(x, p, 304, 622, 109, 16);
+    drawStats(x, p.stats, 300, 326, (fans ? 151 : 194) + (p.stats.empty ? 28 : 0), 1.14);
+    if (fans) drawFans(x, R, 304, 271, 318, 1.15);
+  }
+  function one(d, r, all, sc, format, reaction) {
+    var c = cfg(), pal = palette(d), R = reaction || reactions(d, r, all, c), p = cardInfo(d, r, R);
+    var short = format === 'square' || format === 'compact', fans = c.fans !== '0';
+    return Promise.all([crestFor(d), playerImage(r, pal, c, p.num, short || format === 'port')]).then(function (images) {
+      var cv = makeCanvas(sc, format);
+      if (format === 'wide') posterWide(cv, p, R, pal, images[0], images[1], fans);
+      else if (short) posterShort(cv, p, R, pal, images[0], images[1], fans, format === 'compact');
+      else posterTall(cv, p, R, pal, images[0], images[1], fans, format === 'port');
+      return finish(cv);
+    });
+  }
+
+  // One sheet for the chosen subset. Keep the order in the window, including departures.
+  function group(d, list, sc, format, today) {
+    var c = cfg(), pal = palette(d), n = list.length, many = n > 8;
+    var jobs = [crestFor(d)].concat(list.map(function (r) {
+      return many ? null : playerImage(r, pal, c, shirtNo(d, r), true);
+    }));
+    return Promise.all(jobs).then(function (assets) {
+      var cv = makeCanvas(sc, format), x = cv.x, w = cv.w, h = cv.h, wide = format === 'wide';
+      var top = wide ? 72 : 67, gap = n > 6 ? 2 : 4, pad = wide ? 17 : 10;
+      var cols = many ? Math.ceil(n / Math.floor((h - top - pad) / 26)) : 1, rows = Math.ceil(n / cols);
+      var rowH = (h - top - pad) / Math.max(1, rows), rowW = (w - 2 * pad + gap) / cols - gap;
+      var count = list.filter(function (r) { return r.t === 'in'; }).length;
+      rect(x, 0, 0, w, h, DARK);
+      bg(x, pal, w, top - gap); drawCrest(x, assets[0], w * .53, 4, top - 12);
+      text(x, d.club || 'YAGOBI', pad, 23, 15, WHITE, w * .50, 'left', FONT, 800);
+      text(x, today ? [ymd(d.gameDate), '확정'].filter(Boolean).join(' ') : d.season || '', w - pad, 23, 14, WHITE, w * .40, 'right');
+      drawTitle(x, 'TRANSFERS', wide ? 118 : 91, top - 12, wide ? 198 : 154, wide ? 32 : 28, true);
+      text(x, '영입 ' + count + '  ·  떠남 ' + (n - count), w - pad, top - 14, 14, WHITE, w * .39, 'right');
+      list.forEach(function (r, i) {
+        var a = pad + Math.floor(i / rows) * (rowW + gap), y = top + (i % rows) * rowH, ht = rowH - gap;
+        var inb = r.t === 'in', club = (inb ? r.from : r.to) || '', right = a + rowW - 6;
+        var pw = Math.min(wide ? 105 : 61, ht * 1.4), left = a + pw + 7, num = shirtNo(d, r);
+        var name = String(r.n || '').toUpperCase(), fee = feeText(d, r, false);
+        rect(x, a, y, rowW, ht, '#21252e');
+        if (many) {
+          text(x, (inb ? '영입 ' : r.t === 'loan' ? '임대 ' : '이적 ') + name, a + 4, y + ht / 2 + 4, 13, WHITE, rowW * .59);
+          text(x, fee, right, y + ht / 2 + 4, 13, GOLD, rowW * .35, 'right');
+          return;
+        }
+        rect(x, a, y, pw, ht, hex(pal.c));
+        x.save(); x.beginPath(); x.rect(a, y, pw, ht); x.clip();
+        drawFace(x, assets[i + 1], a + pw / 2, y + 2, pw, ht * 1.18); x.restore();
+        var mid = y + ht / 2, sz = wide ? 16 : 13, line = Math.min(ht * .31, wide ? 16 : 12);
+        var rightW = wide ? 147 : 92;
+        text(x, name, left, mid + 4 - line * .8, sz + 1, WHITE, right - left - rightW - 3, 'left', HEAVY, 900);
+        text(x, moveDate(r), right, mid + 4 - line * .8, sz, MUTED, rightW, 'right');
+        var trail = (inb ? '영입' : r.t === 'loan' ? '임대' : '떠남') + (club ? ' · ' + club : '');
+        if (wide && num) trail = '#' + num + '   ' + trail;
+        text(x, trail, left, mid + 4 + line, sz, '#e3e6ed', right - left - rightW - 4);
+        text(x, fee, right, mid + 4 + line, sz, GOLD, rightW, 'right');
+      });
+      return finish(cv);
+    });
+  }
+
+  // A1 window. Indices always refer to the original list, including across filters and pages.
+  var PER = 8, CUR = null;
+  var FORMAT_LABELS = { base: '원본', port: '4:5', square: '1:1', wide: '1280×720' };
+  var CSS = [
+    '#ypo{position:fixed;inset:0;z-index:9500;display:flex;align-items:center;justify-content:center;padding:44px 16px 12px;background:rgba(6,8,12,.79);backdrop-filter:blur(3px);color:#f5f6fa;color-scheme:dark;font:14px/1.4 "Segoe UI","Malgun Gothic",sans-serif;font-variant-numeric:tabular-nums}',
+    '#ypo,#ypo *{box-sizing:border-box}#ypo .ypo{position:relative;display:flex;flex-direction:column;width:min(1680px,100%);max-height:100%;border-radius:16px;border:1px solid #373b43;background:#1c1f25;box-shadow:0 18px 44px #0005;overflow:hidden}',
+    '#ypo button,#ypo select{appearance:none;font:700 13px/1 "Segoe UI","Malgun Gothic",sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:7px;border:1px solid transparent;background:none;color:inherit;height:36px;padding:0 11px;margin:0;cursor:pointer;white-space:nowrap;box-shadow:none}',
+    '#ypo button:disabled{opacity:.42;cursor:default}#ypo :focus-visible{outline:2px solid #ffc456;outline-offset:2px}',
+    '#ypo .ypo-p,#ypo select{border-color:#454951;background:#2a2e36}#ypo .ypo-b{padding:0;width:32px;height:32px;color:#c8cdd6;flex:none}',
+    '#ypo .ypo-i{font:normal 16px/1 "Segoe Fluent Icons","Segoe MDL2 Assets";display:inline-block;flex:none}',
+    '#ypo .ypo-hd,#ypo .ypo-fl,#ypo .ypo-tools,#ypo .ypo-tabs,#ypo .ypo-fz,#ypo .ypo-tt,#ypo .ypo-sum,#ypo .ypo-title,#ypo .ypo-seg{display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
+    '#ypo .ypo-hd,#ypo .ypo-fl,#ypo .ypo-tt{justify-content:space-between;flex:none}#ypo .ypo-hd{padding:18px 20px 16px}',
+    '#ypo .ypo-title{gap:13px;flex-wrap:nowrap;min-width:0;flex:1 1 244px}#ypo .ypo-title>div{min-width:0}#ypo .ypo-title>.ypo-i{font-size:29px;color:#ffc456}',
+    '#ypo .ypo-title h3,#ypo .ypo-title small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0;color:inherit;font:700 20px/1.36 "Segoe UI","Malgun Gothic",sans-serif;letter-spacing:-.6px}#ypo .ypo-title b{color:#ffc456}',
+    '#ypo .ypo-title small{display:block;color:#c4c9d2;font-size:13px;letter-spacing:0;font-weight:500;margin-top:4px}#ypo .ypo-title i{display:inline-block;width:1px;height:10px;margin:0 10px;background:#626670}',
+    '#ypo .ypo-tools{font-size:13px;color:#bbc0ca}#ypo .ypo-tools .ypo-p{color:#f3f5f8}#ypo .ypo-seg{padding:3px;gap:2px;background:#111419;border-radius:8px}#ypo .ypo-seg button{height:30px;padding:0 9px;color:#bec4cd;border-radius:5px}',
+    '#ypo .ypo-seg button.on{background:#3b404a;color:#fff}#ypo button.ypo-pri{background:#ffc456;color:#231b0b;min-width:110px}#ypo button:not(:disabled):hover{background:#393e49;color:white}#ypo button.ypo-pri:not(:disabled):hover{background:#ffda90;color:#231b0b}',
+    '#ypo .ypo-fl{padding:0 20px;background:#181b21;border-block:1px solid #31353d}#ypo .ypo-tabs{gap:18px}#ypo .ypo-tabs button{height:50px;font-size:14px;border:0;color:#b7bcc7;border-radius:0;padding:0 2px}',
+    '#ypo .ypo-tabs button.on{color:#ffc456;box-shadow:inset 0 -3px #ffc456}#ypo .ypo-sum{gap:18px;color:#bcc3cf;font-size:13px;padding:8px 0}#ypo .ypo-sum strong{border-right:1px solid #474b54;padding-right:16px}#ypo .ypo-sum b{font-size:14px;color:#f5f6fa;margin-left:8px}#ypo b.ypo-spend{color:#ff9fa5}#ypo b.ypo-get{color:#70debc}',
+    '#ypo .ypo-bd{min-height:0;overflow:auto;padding:20px 20px 16px}#ypo .ypo-grid{display:grid;justify-content:safe center;gap:12px}#ypo .ypo-cell{min-width:0}',
+    '#ypo .ypo-pv{display:grid;place-items:center;position:relative;width:100%;height:auto;overflow:hidden;padding:0;border:0;color:#c4c9d2;font-size:13px;background:#101218;box-shadow:0 0 0 1px #ffffff1c;border-radius:9px}#ypo .ypo-t{cursor:zoom-in}#ypo .ypo-t:hover,#ypo .ypo-t.on{box-shadow:0 0 0 2px #ffc456}#ypo .ypo-t.off{opacity:.56;cursor:pointer}',
+    '#ypo .ypo-pv canvas{display:block;position:absolute;inset:0;width:100%;height:100%;max-width:none}#ypo .ypo-tt{padding-top:8px;gap:2px;flex-wrap:nowrap}#ypo .ypo-tt .ypo-b:hover,#ypo .ypo-b.on,#ypo .ypo-ck.on{color:#ffc456}#ypo .ypo-ck{font-size:12px;color:#c3c9d4;margin-right:auto;padding:0 5px;height:32px}',
+    '#ypo .ypo-fz{flex-wrap:nowrap;justify-content:safe center;gap:14px}#ypo .ypo-fz .ypo-pv{flex:none}#ypo button.ypo-nav{height:56px;font-size:24px;padding:0;width:34px;flex:none}#ypo .ypo-pages{display:flex;align-items:center;gap:4px;font-size:13px}#ypo .ypo-pages button{font-size:22px}',
+    '#ypo .ypo-side{position:absolute;z-index:1;top:8px;right:8px;width:min(284px,96%);max-height:calc(100% - 16px);padding:16px;overflow:auto;border:1px solid #525661;box-shadow:0 8px 38px #000b;border-radius:12px;background:#23262d}#ypo .ypo-side b{display:block;font-size:13px;color:#d6dbe3;margin:12px 0 5px}#ypo .ypo-side small{display:block;font-size:12px;color:#c0c6d0;margin-top:7px}#ypo .ypo-side select{appearance:auto;width:100%;margin-top:7px}#ypo .ypo-side .ypo-b{position:absolute;top:9px;right:10px}',
+    '#ypo .ypo-status{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font-size:14px;font-weight:700;background:#f5f6fa;border-radius:8px;padding:10px 16px;color:#101218;pointer-events:none}#ypo .ypo-status:empty{display:none}',
+    '#ypo .ypo-dense .ypo-hd{padding-block:10px}#ypo .ypo-dense .ypo-tabs button{height:41px}#ypo .ypo-dense .ypo-grid{gap:10px}#ypo .ypo-dense .ypo-bd{padding-block:12px}#ypo .ypo-dense .ypo-tt{padding-top:4px}',
+    '@media(min-width:1550px){#ypo .ypo-hd{padding:22px 25px 20px}#ypo .ypo-fl{padding-inline:25px}#ypo .ypo-title h3{font-size:23px}#ypo .ypo-title small,#ypo .ypo-sum{font-size:14px}#ypo .ypo-grid{gap:18px}#ypo .ypo-bd{padding:24px 24px 17px}#ypo .ypo-tabs button{height:55px}#ypo .ypo-tools{gap:11px}}',
+    '@media(max-width:1320px){#ypo .ypo-tools{gap:6px}#ypo .ypo-sum{gap:12px}}',
+    '@media(max-width:1240px){#ypo{padding-inline:10px}#ypo .ypo-bd,#ypo .ypo-hd,#ypo .ypo-fl{padding-inline:12px}#ypo .ypo-grid{gap:8px}}',
+    '@media(max-width:1060px){#ypo .ypo-caption{display:none}#ypo .ypo-title{flex-basis:100%}#ypo .ypo-sum{gap:8px;flex-wrap:wrap}#ypo .ypo-hd{padding-block:9px}}'
+  ].join('');
+  function css() {
+    if (document.getElementById('ypo-css')) return;
+    var s = document.createElement('style'); s.id = 'ypo-css'; s.textContent = CSS; document.head.appendChild(s);
+  }
+  function icon(glyph) { return '<span aria-hidden="true" class="ypo-i">' + esc(glyph) + '</span>'; }
+  function btn(action, value, label, cls, glyph, disabled, active, title) {
+    return '<button type="button" data-ypo' + (action ? '-' + action : '') + '="' + esc(value) + '" class="ypo-' + cls + (active ? ' on' : '') + '"' +
+      (disabled ? ' disabled' : '') + (active == null ? '' : ' aria-pressed="' + !!active + '"') +
+      (title ? ' title="' + esc(title) + '"' : '') + (cls === 'b' ? ' aria-label="' + esc(label) + '"' : '') + '>' +
+      (glyph ? icon(glyph) : '') + (cls === 'b' ? '' : esc(label)) + '</button>';
+  }
+  function tool(action, i, label, glyph, player) {
+    return btn(action, i, player ? player + ' ' + label : label, 'b', glyph, false, null, label);
+  }
+  function seg(k, opts) {
+    var v = cfg()[k];
+    return '<div class="ypo-seg">' + opts.map(function (o) {
+      return btn('', k + ':' + o[0], o[1], 'opt', null, false, k === 'mild' ? v : v === o[0]);
+    }).join('') + '</div>';
+  }
+  function side() {
+    var c = cfg();
+    return '<div class="ypo-side" role="group" aria-label="포스터 설정"><strong>포스터 설정</strong>' + tool('gear', 0, '설정 닫기', '\uE711') +
+      '<b>선수 그림</b>' + seg('img', [['face', '얼굴 사진'], ['shirt', '등판 유니폼']]) +
+      '<small>사진이 없으면 유니폼으로 표시해요.</small><b>유니폼</b>' + seg('kit', [['home', '홈'], ['away', '원정']]) +
+      '<select data-ypopat="1" aria-label="유니폼 무늬">' + PATS.map(function (p) {
+        return '<option value="' + esc(p[0]) + '"' + (p[0] === c.pat ? ' selected' : '') + '>' + esc(p[1]) + '</option>';
+      }).join('') + '</select><b>팬 반응</b>' + seg('fans', [['2', '2줄'], ['0', '끄기']]) +
+      '<b>팬 말투</b>' + seg('mild', [[c.mild ? '0' : '1', '순하게']]) +
+      '<small>모든 카드에 같이 적용돼요. 이적 장부에서도 다시 열 수 있어요.</small></div>';
+  }
+  function itemAt(i) { return i === -1 ? null : CUR.items[i]; }
+  function fileOf(i) {
+    var r = itemAt(i), name = r ? r.n + '_' + (r.t === 'in' ? 'in' : r.t === 'loan' ? 'loan' : 'out') : (CUR.d.season || '') + ' 이적';
+    return 'Yagobi_' + String(name).replace(/[\\/:*?"<>|\x00-\x1f]/g, '') + '.png';
+  }
+  function pageItems() { return CUR.ids.slice(CUR.pg * PER, (CUR.pg + 1) * PER); }
+  function targets() { return CUR.pick ? CUR.ids.filter(function (i) { return CUR.sel.has(i); }) : CUR.ids; }
+  function isIn(i) { return itemAt(i).t === 'in'; }
+  function visible(c) {
+    return c.indices.filter(function (i) { return c.filter === 'all' || (c.filter === 'in') === isIn(i); });
+  }
+  function headline(c) {
+    var n = c.items.length, r = c.fi == null ? null : itemAt(c.fi);
+    var t = c.today ? '오늘 확정된 이적' : c.grp ? '이번 시즌 영입' : '이적 포스터';
+    var title = c.fi === -1 ? '한 장으로' : r ? r.n : t;
+    var count = c.fi === -1 ? c.bundle.length + '명' : r ? n > 1 ? (c.ids.indexOf(c.fi) + 1) + ' / ' + c.ids.length : '' : n + (c.grp ? '명' : '건');
+    var date = ymd(c.d.gameDate).split('.');
+    var sub = c.today ? (date.length === 3 ? date[0] + '년 ' + date[1] + '월 ' + date[2] + '일 확정' : '확정일 미확인') : c.d.season;
+    return '<div class="ypo-title">' + (c.fi != null && n > 1 ? btn('back', 1, '모아 보기', 'p', '\uE72B') : icon('\uE722')) +
+      '<div><h3>' + esc(title) + ' <b>' + esc(count) + '</b></h3><small>' + esc(c.d.club) + (sub ? '<i></i>' + esc(sub) : '') + '</small></div></div>';
+  }
+  function head(c) {
+    var n = targets().length, active = c.ids.length;
+    var h = headline(c) + '<div class="ypo-tools"><span class="ypo-caption">저장 크기</span><div class="ypo-seg" role="group" aria-label="저장 크기">' +
+      Object.keys(FORMAT_LABELS).map(function (k) {
+        return btn('fmt', k, FORMAT_LABELS[k], 'opt', null, false, c.fmt === k, dims(k).join(' × ') + ' px');
+      }).join('') + '</div>';
+    if (c.fi == null) {
+      h += btn('open', -1, '한 장으로', 'p', '\uE8A9', (n || active) < 2);
+      h += c.pick ? btn('all', 1, n === active ? '전부 해제' : '전부 선택', 'p') + btn('pick', 0, '고르기 끝', 'p') : btn('pick', 1, '골라서 저장', 'p', '\uE73A');
+      h += btn('saveall', 1, (c.pick ? '선택 ' : c.filter === 'all' ? '전체 ' : c.filter === 'in' ? '영입 ' : '떠남 ') + n + '장 저장', 'pri', '\uE896', !n);
+    } else h += btn('save', c.fi, '이 장 저장', 'pri', '\uE896') + btn('copy', c.fi, '복사', 'p', '\uE8C8');
+    return '<div class="ypo-hd">' + h + tool('gear', 1, '포스터 설정', '\uE713') + tool('close', 1, '닫기 (Esc)', '\uE711') + '</div></div>';
+  }
+  function filterRow(c) {
+    var n = c.items.length, incoming = c.indices.filter(isIn).length, pages = Math.ceil(c.ids.length / PER);
+    var h = '<div class="ypo-fl"><div class="ypo-tabs">' +
+      [['all', '전체', n], ['in', '영입', incoming], ['out', '떠남', n - incoming]].map(function (t) {
+        return btn('filter', t[0], t[1] + '  ' + t[2], 'tab', null, !t[2], c.filter === t[0]);
+      }).join('') + '</div>';
+    if (pages > 1) h += '<div class="ypo-pages">' + btn('pg', -1, '‹', 'p', null, !c.pg, null, '이전 페이지') +
+      esc((c.pg + 1) + ' / ' + pages) + btn('pg', 1, '›', 'p', null, c.pg + 1 >= pages, null, '다음 페이지') + '</div>';
+    var m = c.money;
+    return h + '<div class="ypo-sum"><strong>' + (c.today ? '오늘' : '시즌') + ' 이적료</strong>' +
+      '<span>지출<b class="ypo-spend">' + esc(m[0]) + '</b></span><span>수입<b class="ypo-get">' + esc(m[1]) + '</b></span>' +
+      '<span>' + esc(m[2]) + '<b>' + esc(m[3]) + '</b></span>' + (m[4] ? '<span>미확인 ' + esc(m[4]) + '건 제외</span>' : '') + '</div></div>';
+  }
+  function tile(c, i) {
+    var yes = c.sel.has(i), n = c.items[i].n || '';
+    return '<div class="ypo-cell"><button type="button" data-ypo-tile="' + esc(i) + '" class="ypo-pv ypo-t' + (yes ? ' on' : c.pick ? ' off' : '') +
+      '" aria-label="' + esc(n + (c.pick ? ' 선택 전환' : ' 크게 보기')) + '">만드는 중…</button>' +
+      '<div class="ypo-tt">' + btn('select', i, yes ? '선택됨' : '선택', 'ck', yes ? '\uE73A' : '\uE739', false, yes, n + ' 선택') +
+      tool('open', i, '크게 보기', '\uE740', n) + tool('copy', i, '복사', '\uE8C8', n) + tool('save', i, '이 장 저장', '\uE896', n) + '</div></div>';
+  }
+  function big(c) {
+    var p = c.ids.indexOf(c.fi), arrows = c.ids.length > 1 && p >= 0;
+    return '<div class="ypo-fz">' + (arrows ? btn('step', -1, '‹', 'nav', null, !p, null, '이전 선수') : '') +
+      '<div class="ypo-pv" role="img" aria-label="' + esc(c.fi < 0 ? '단체 포스터' : itemAt(c.fi).n) + '">만드는 중…</div>' +
+      (arrows ? btn('step', 1, '›', 'nav', null, p === c.ids.length - 1, null, '다음 선수') : '') + '</div>';
+  }
+  function scene(c, i, sc, format) {
+    if (i === -1) return group(c.d, c.bundle.map(function (j) { return c.items[j]; }), sc, format, c.today);
+    return one(c.d, c.items[i], c.all, sc, format, c.reactions[i]);
+  }
+  // One queue per window. Superseded tasks bail out before loading or allocating a canvas.
+  function enqueue(c, work) {
+    var p = c.queue.then(function () { return CUR === c ? work() : null; });
+    c.queue = p.catch(function (err) { try { if (Y.modDiag) Y.modDiag('poster', err); } catch (e) {} });
     return p;
   }
-  function draw() {
-    var w = document.getElementById('ypo'); if (!w || !CUR) return;
-    var many = CUR.items.length > 1, el = w.firstChild;
-    if (!many) {
-      el.className = 'ypo ypo-one' + (CUR.side ? ' on' : '');
-      el.innerHTML = '<div class="ypo-pv" style="height:' + bigH(false) + 'px"><span class="ypo-ld">만드는 중…</span></div><div class="ypo-rail"><button type="button" class="ypo-b' + (CUR.side ? ' on' : '') + '" data-ypo-gear="1" title="포스터 설정">' + GEAR + '</button><button type="button" class="ypo-b" data-ypo-save="0" title="PNG로 저장">💾</button><button type="button" class="ypo-b" data-ypo-copy="0" title="복사">📋</button><button type="button" class="ypo-b" data-ypo-close="1" title="닫기 (Esc)">✕</button></div><div class="ypo-side">' + side() + '</div>';
-      canvasInto(el.querySelector('.ypo-pv'), 0, SC); return;
-    }
-    el.className = 'ypo ypo-g' + (CUR.side ? ' on' : '') + (CUR.pick ? ' ypo-picking' : '');
-    var body;
-    if (CUR.fi != null) {
-      var i = CUR.fi, last = CUR.items.length - 1;
-      body = '<div class="ypo-fz"><button type="button" class="ypo-nav" data-ypo-step="-1"' + (i > 0 ? '' : ' disabled') + '>‹</button><div class="ypo-pv" style="height:' + bigH(true) + 'px"><span class="ypo-ld">만드는 중…</span></div><button type="button" class="ypo-nav" data-ypo-step="1"' + (i >= 0 && i < last ? '' : ' disabled') + '>›</button></div>';
-    } else body = '<div class="ypo-grid"></div>';
-    el.innerHTML = '<div class="ypo-hd">' + head() + '</div><div class="ypo-bd">' + body + '<div class="ypo-side">' + side() + '</div></div>';
-    if (CUR.fi != null) { canvasInto(el.querySelector('.ypo-pv'), CUR.fi, SC); return; }
-    var g = el.querySelector('.ypo-grid'), ids = pageItems(), f = fit(ids.length, Math.min(innerWidth * 0.96, 1880) - 26 - (CUR.side ? 262 : 0), innerHeight - 56 - 52 - 26, 10), tw = Math.floor(f.h * W / H), sc = tileSc(tw);
-    g.style.gridTemplateColumns = 'repeat(' + f.c + ',' + tw + 'px)';
-    g.innerHTML = ids.map(function (i) {
-      var on = !CUR.pick || CUR.sel[i];
-      return '<div class="ypo-pv ypo-t' + (on ? '' : ' off') + '" data-ypo-tile="' + i + '" style="height:' + f.h + 'px"><span class="ypo-ld">만드는 중…</span>'
-        + (CUR.pick ? '<span class="ypo-ck' + (on ? ' on' : '') + '">' + (on ? '✓' : '') + '</span>' : '<span class="ypo-tt"><button type="button" class="ypo-b" data-ypo-open="' + i + '" title="크게">⤢</button><button type="button" class="ypo-b" data-ypo-save="' + i + '" title="이 장 저장">💾</button><button type="button" class="ypo-b" data-ypo-copy="' + i + '" title="복사">📋</button></span>') + '</div>';
-    }).join('');
-    // tiles one after another (not 8 at once) so the window opens without a stall
-    var q = ids.slice(), next = function () { if (!CUR || !q.length) return; var i = q.shift(), box = g.querySelector('[data-ypo-tile="' + i + '"]'); if (!box) return; canvasInto(box, i, sc).then(next, next); };
-    next();
+  function full(c, i) {
+    var key = [i, c.fmt, c.ver, i === -1 ? c.bundle.join(',') : ''].join('|');
+    if (c.large && c.large.key === key) return c.large.promise;
+    var slot = c.large = { key: key };
+    slot.promise = enqueue(c, function () { return c.large === slot ? scene(c, i, SC, c.fmt) : null; });
+    slot.promise.catch(function () { if (c.large === slot) c.large = null; });
+    return slot.promise;
   }
-  var rzT = 0; function onResize() { clearTimeout(rzT); rzT = setTimeout(draw, 160); }
-  function start(o) {
-    css(); close();
-    CUR = { d: o.d, all: o.all || [], items: o.items, title: o.title || '', sub: o.sub || '', today: !!o.today, grp: !!o.grp, fi: o.items.length > 1 ? null : 0, pg: 0, side: false, pick: false, sel: {}, th: {}, ver: 0 };
-    var w = document.createElement('div'); w.className = 'ypo-wrap'; w.id = 'ypo';
-    w.innerHTML = '<div class="ypo" role="dialog" aria-label="포스터"></div>';
+  function canvasInto(box, promise, c, revision) {
+    function live() { return CUR === c && c.revision === revision && box.isConnected; }
+    promise.then(function (cv) {
+      if (cv && live() && box.firstChild !== cv) { box.textContent = ''; box.appendChild(cv); }
+    }, function () { if (live()) box.textContent = '이미지를 만들지 못했어요'; });
+  }
+  function tileSc(w) { return Math.min(2, Math.ceil(w * (window.devicePixelRatio || 1)) / W); }
+  function thumbnails(c, grid, ids, w, format) {
+    var sc = tileSc(w), revision = ++c.revision, ver = c.ver;
+    ids.forEach(function (i) {
+      var box = grid.querySelector('[data-ypo-tile="' + i + '"]'), key = [i, sc, format, ver].join('|');
+      var cached = c.tiles.get(key);
+      if (cached) { canvasInto(box, Promise.resolve(cached), c, revision); return; }
+      var work = enqueue(c, function () {
+        if (c.revision !== revision) return null;
+        return c.tiles.get(key) || scene(c, i, sc, format);
+      });
+      work.then(function (cv) {
+        if (!cv || CUR !== c || c.ver !== ver) return;
+        c.tiles.set(key, cv);
+        if (c.tiles.size > PER) c.tiles.delete(c.tiles.keys().next().value);
+      }, function () {});
+      canvasInto(box, work, c, revision);
+    });
+  }
+  function fit(n, aw, ah, gap, tools) {
+    // At 14 logical px, a 222px-wide preview keeps the smallest label at 10 CSS px.
+    var cols = Math.min(n > 5 ? Math.ceil(n / 2) : n, Math.max(1, Math.floor((aw + gap) / (222 + gap))));
+    var rows = Math.ceil(n / cols), slot = (ah - gap * (rows - 1)) / rows - tools;
+    var fmt = slot < 222 * H / W ? 'compact' : 'base', d = dims(fmt);
+    var width = Math.floor(Math.min((aw - (cols - 1) * gap) / cols, slot * d[0] / d[1], 336));
+    return { cols: cols, w: Math.max(222, width), fmt: fmt, ratio: d[0] + ' / ' + d[1] };
+  }
+  function boxSpace(el) {
+    var s = getComputedStyle(el);
+    return [el.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight),
+      el.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom)];
+  }
+  function layout(c) {
+    if (CUR !== c) return;
+    var panel = c.wrap.firstChild, body = panel.querySelector('.ypo-bd'), space = boxSpace(c.wrap);
+    var hd = panel.querySelector('.ypo-hd'), fl = panel.querySelector('.ypo-fl'), style = getComputedStyle(body);
+    var aw = boxSpace(body)[0], ah = Math.floor(space[1] - (panel.offsetHeight - panel.clientHeight) -
+      hd.getBoundingClientRect().height - (fl ? fl.getBoundingClientRect().height : 0) - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom));
+    if (c.fi != null) {
+      var box = body.querySelector('.ypo-pv'), dimsNow = dims(c.fmt), nav = body.querySelector('.ypo-nav');
+      var room = aw - (nav ? 2 * (nav.offsetWidth + parseFloat(getComputedStyle(box.parentElement).columnGap)) : 0);
+      var w = Math.max(1, Math.floor(Math.min(room, ah * dimsNow[0] / dimsNow[1], dimsNow[0])));
+      box.style.width = w + 'px'; box.style.aspectRatio = dimsNow.join(' / ');
+      if (!c.layoutKey) { c.layoutKey = 'big'; canvasInto(box, full(c, c.fi), c, ++c.revision); }
+      return;
+    }
+    var grid = body.firstChild, ids = pageItems();
+    var f = fit(ids.length, aw, ah, parseFloat(getComputedStyle(grid).columnGap), grid.querySelector('.ypo-tt').offsetHeight);
+    var key = [f.cols, f.w, f.fmt, window.devicePixelRatio].join('|');
+    if (key === c.layoutKey) return;
+    c.layoutKey = key;
+    grid.style.gridTemplateColumns = 'repeat(' + f.cols + ',' + f.w + 'px)';
+    grid.querySelectorAll('.ypo-t').forEach(function (t) { t.style.aspectRatio = f.ratio; });
+    thumbnails(c, grid, ids, f.w, f.fmt);
+  }
+  function onResize() {
+    var c = CUR;
+    if (!c || c.frame) return;
+    c.frame = requestAnimationFrame(function () { c.frame = 0; layout(c); });
+  }
+  function draw() {
+    var c = CUR, el = c.wrap.firstChild, grid = c.fi == null, ids = grid ? pageItems() : [];
+    var old = document.activeElement, focus = old && el.contains(old) && Array.from(old.attributes).find(function (a) { return a.name.indexOf('data-ypo') === 0; });
+    if (c.ro) c.ro.disconnect();
+    c.layoutKey = '';
+    el.className = 'ypo' + (ids.length > 5 ? ' ypo-dense' : '');
+    el.innerHTML = head(c) + (grid ? filterRow(c) : '') + '<div class="ypo-bd">' +
+      (grid ? '<div class="ypo-grid">' + ids.map(function (i) { return tile(c, i); }).join('') + '</div>' : big(c)) +
+      '</div>' + (c.side ? side() : '') + '<div class="ypo-status" role="status"></div>';
+    layout(c);
+    if (c.ro) {
+      c.ro.observe(c.wrap);
+      el.querySelectorAll('.ypo-hd,.ypo-fl').forEach(function (bar) { c.ro.observe(bar); });
+    }
+    if (focus) {
+      var b = Array.from(el.querySelectorAll('[' + focus.name + ']')).find(function (x) { return x.getAttribute(focus.name) === focus.value && !x.disabled; });
+      (b || el).focus({ preventScroll: true });
+    }
+  }
+  function start(d, items, all, today, grp, initial) {
+    if (!items.length) return;
+    close(); css();
+    var w = document.createElement('div'); w.className = 'ypo-wrap ypo-ov'; w.id = 'ypo';
+    w.innerHTML = '<div class="ypo" role="dialog" aria-modal="true" tabindex="-1" aria-label="이적 포스터"></div>';
+    var ids = items.map(function (_, i) { return i; });
+    CUR = { d: d, items: items, all: all, today: today, grp: grp, wrap: w, fi: items.length === 1 ? 0 : null,
+      pg: Math.floor(Math.max(0, items.indexOf(initial)) / PER), indices: ids, ids: ids, filter: 'all', fmt: 'base',
+      sel: new Set(), pick: false, bundle: [], side: false, money: totals(d, items), reactions: assignReactions(d, items, all, cfg()),
+      ver: 0, revision: 0, tiles: new Map(), queue: Promise.resolve(), ro: window.ResizeObserver ? new ResizeObserver(onResize) : null };
+    w.addEventListener('click', onClick);
+    w.addEventListener('change', function (e) {
+      if (CUR && !CUR.saving && e.target.matches('[data-ypopat]')) applySetting('pat', e.target.value);
+    });
     document.body.appendChild(w); window.addEventListener('resize', onResize); draw();
   }
-  // tf-post-v1: q = the day's completed moves → one window (deadline day stays one pop-up); now a grid when 2+
   function open(d, r, all, q) {
-    var items = q && q.length > 1 ? q.slice() : [r], dt = ymd(r && r.date);
-    start({ d: d, all: all, items: items, today: !!(q && q.length), title: q && q.length > 1 ? '오늘 확정된 이적 ' + items.length + '건' : lab(r), sub: dt });
-    if (CUR && items.length > 1) { var k = items.indexOf(r); if (k > 0) { CUR.pg = Math.floor(k / PER); draw(); } }
+    var today = !!(q && q.length), items = today ? q.slice() : r ? [r] : [];
+    start(d, items, all || items, today, false, r);
   }
   function openGroup(d, list) {
-    if (!list || !list.length) return; if (list.length === 1) return open(d, list[0], list);
+    if (!list || !list.length) return;
     var items = list.slice().sort(function (a, b) { return String(a.date || '').localeCompare(String(b.date || '')); });
-    start({ d: d, all: list, items: items, grp: true, title: '이번 시즌 영입 ' + items.length + '명', sub: String(d.season || '') });
+    start(d, items, list, false, true);
   }
-  function close() { var w = document.getElementById('ypo'); if (w) w.remove(); window.removeEventListener('resize', onResize); CUR = null; }
-  function download(cv, name) { return new Promise(function (ok) { cv.toBlob(function (blob) { if (!blob) return ok(); var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); ok(); }, 400); }, 'image/png'); }); }
-  function full(i) { var k = i + '|' + SC + '|' + CUR.ver; return CUR.th[k] || render(i, SC); }   // saving never keeps the 3.5× copies of grid tiles
-  function saveOne(i, btn) { var c = CUR, ic = btn.classList.contains('ypo-b'); btn.textContent = '…'; full(i).then(function (cv) { return download(cv, fileOf(i)); }).then(function () { if (c === CUR && btn.isConnected) btn.textContent = ic ? '✓' : '✓ 저장됨'; }); }
-  function copyOne(i, btn) {
-    full(i).then(function (cv) { cv.toBlob(function (blob) { try { navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(function () { btn.textContent = btn.classList.contains('ypo-b') ? '✓' : '✓ 복사됨'; }, function () { btn.textContent = '복사 안 됨'; }); } catch (er) { btn.textContent = '복사 안 됨'; } }, 'image/png'); });
+  function close() {
+    var c = CUR;
+    if (!c) return;
+    CUR = null;
+    if (c.ro) c.ro.disconnect();
+    if (c.frame) cancelAnimationFrame(c.frame);
+    window.removeEventListener('resize', onResize);
+    clearTimeout(c.notice); c.tiles.clear(); c.large = null; c.wrap.remove();
+    IMG.clear();   // decoded faces/shirts are not kept once the window is gone
   }
-  function saveAll(btn) {
-    if (CUR.saving) return; var c = CUR, ids = CUR.items.map(function (r, i) { return i; }).filter(function (i) { return !c.pick || c.sel[i]; }), k = 0;
-    c.saving = true; btn.disabled = true;
-    var step = function () { if (CUR !== c) return; btn = document.querySelector('[data-ypo-saveall]') || btn; if (k >= ids.length) { c.saving = false; btn.textContent = '✓ ' + ids.length + '장 저장됨'; setTimeout(function () { if (CUR === c) draw(); }, 1600); return; }
-      btn.textContent = '저장 중 ' + (k + 1) + '/' + ids.length + '…'; var i = ids[k++]; full(i).then(function (cv) { return download(cv, fileOf(i)); }).then(step, step); };
-    step();
+  function flash(c, s) {
+    if (CUR !== c) return;
+    var out = c.wrap.querySelector('.ypo-status');
+    clearTimeout(c.notice); out.textContent = s;
+    c.notice = setTimeout(function () { out.textContent = ''; }, 2000);
   }
-  document.addEventListener('click', function (e) {
-    if (!CUR || !e.target.closest) return; var b, t = e.target;
-    if (t.id === 'ypo' || t.closest('[data-ypo-close]')) { close(); return; }
-    if (t.closest('[data-ypo-gear]')) { CUR.side = !CUR.side; draw(); return; }
-    if ((b = t.closest('[data-ypo-save]'))) { saveOne(+b.getAttribute('data-ypo-save'), b); return; }
-    if ((b = t.closest('[data-ypo-copy]'))) { copyOne(+b.getAttribute('data-ypo-copy'), b); return; }
-    if ((b = t.closest('[data-ypo-saveall]'))) { saveAll(b); return; }
-    if ((b = t.closest('[data-ypo-open]'))) { CUR.fi = +b.getAttribute('data-ypo-open'); draw(); return; }
-    if (t.closest('[data-ypo-back]')) { if (CUR.fi >= 0) CUR.pg = Math.floor(CUR.fi / PER); CUR.fi = null; draw(); return; }
-    if ((b = t.closest('[data-ypo-step]'))) { var j = CUR.fi + (+b.getAttribute('data-ypo-step')); if (j >= 0 && j < CUR.items.length) { CUR.fi = j; draw(); } return; }
-    if ((b = t.closest('[data-ypo-pg]'))) { var p2 = CUR.pg + (+b.getAttribute('data-ypo-pg')); if (p2 >= 0 && p2 * PER < CUR.items.length) { CUR.pg = p2; draw(); } return; }
-    if ((b = t.closest('[data-ypo-pick]'))) { CUR.pick = b.getAttribute('data-ypo-pick') === '1'; CUR.sel = {}; if (CUR.pick) CUR.items.forEach(function (r, i) { CUR.sel[i] = 1; }); draw(); return; }
-    if (t.closest('[data-ypo-all]')) { var allOn = Object.keys(CUR.sel).length === CUR.items.length; CUR.sel = {}; if (!allOn) CUR.items.forEach(function (r, i) { CUR.sel[i] = 1; }); draw(); return; }
-    if ((b = t.closest('[data-ypo-tile]'))) { var ti = +b.getAttribute('data-ypo-tile'); if (CUR.pick) { if (CUR.sel[ti]) delete CUR.sel[ti]; else CUR.sel[ti] = 1; draw(); } else { CUR.fi = ti; draw(); } return; }
-    if ((b = t.closest('[data-ypo]'))) { var kv = b.getAttribute('data-ypo').split(':'); setCfg(kv[0], kv[0] === 'mild' ? kv[1] === '1' : kv[1]); CUR.ver++; CUR.th = {}; draw(); return; }
-  });
-  document.addEventListener('change', function (e) { var s = e.target.closest && e.target.closest('[data-ypopat]'); if (!s || !CUR) return; setCfg('pat', s.value); CUR.ver++; CUR.th = {}; draw(); });
-  // Esc in the big view → back to the grid (capture: the app's 'Esc closes the top window' helpers run later and see defaultPrevented)
+  function png(cv) {
+    return new Promise(function (resolve, reject) {
+      cv.toBlob(function (blob) { if (blob) resolve(blob); else reject(new Error('PNG')); }, 'image/png');
+    });
+  }
+  async function download(c, i) {
+    var cv = await full(c, i);
+    if (!cv || c !== CUR) return;
+    var blob = await png(cv);
+    if (CUR !== c) return;
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fileOf(i);
+    document.body.appendChild(a);
+    try { a.click(); await new Promise(function (ok) { setTimeout(ok, 400); }); }
+    finally { URL.revokeObjectURL(a.href); a.remove(); }
+  }
+  async function saveAll(ids) {
+    var c = CUR, failed = 0, btn = c.wrap.querySelector('[data-ypo-saveall]');
+    if (!ids.length || c.saving) return;
+    c.saving = true;
+    try {
+      for (var k = 0; k < ids.length && c === CUR; ++k) {
+        if (btn && ids.length > 1) btn.textContent = '저장 중 ' + (k + 1) + '/' + ids.length;
+        try { await download(c, ids[k]); } catch (e) { failed++; }
+        if (c.fi == null) c.large = null;
+      }
+    } finally {
+      c.saving = false;
+      if (c === CUR) {
+        if (btn && ids.length > 1) draw();
+        flash(c, failed ? failed + '장을 저장하지 못했어요' : ids.length + '장 저장을 요청했어요');
+      }
+    }
+  }
+  async function copyOne(i) {
+    var c = CUR; c.saving = true;
+    try {
+      var cv = await full(c, i);
+      if (!cv || CUR !== c) return;
+      var blob = await png(cv); if (CUR !== c) return;
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      flash(c, '포스터를 복사했어요');
+    } catch (e) { flash(c, '복사하지 못했어요. PNG로 저장해 주세요.'); }
+    finally { c.saving = false; if (c.fi == null) c.large = null; }
+  }
+  function applySetting(k, value) {
+    setCfg(k, value);
+    CUR.ver++; CUR.tiles.clear(); CUR.large = null;
+    if (k === 'mild' || k === 'fans') CUR.reactions = assignReactions(CUR.d, CUR.items, CUR.all, cfg());
+    draw();
+  }
+  function endPick(c) { c.pick = false; c.sel.clear(); }
+  function select(c, i) {
+    c.pick = true;
+    if (c.sel.has(i)) c.sel.delete(i); else c.sel.add(i);
+  }
+  function back(c) {
+    if (c.fi >= 0) c.pg = Math.floor(c.ids.indexOf(c.fi) / PER);
+    c.fi = null; c.large = null; c.bundle = [];
+  }
+  function step(c, delta) {
+    var next = c.ids[c.ids.indexOf(c.fi) + delta];
+    if (c.fi >= 0 && next != null) { c.fi = next; draw(); }
+  }
+  function onClick(e) {
+    var c = CUR, t = e.target;
+    if (!c || this !== c.wrap) return;
+    if (t === c.wrap || t.closest('[data-ypo-close]')) { close(); return; }
+    if (c.saving) return;
+    if (c.side && !t.closest('.ypo-side')) { c.side = false; draw(); return; }
+    var b = t.closest('button');
+    if (!b || b.disabled) return;
+    var a = b.dataset;
+    if (a.ypoGear != null) c.side = !c.side;
+    else if (a.ypoSave != null) { saveAll([+a.ypoSave]); return; }
+    else if (a.ypoCopy != null) { copyOne(+a.ypoCopy); return; }
+    else if (a.ypoSaveall != null) { saveAll(targets()); return; }
+    else if (a.ypoFmt != null) {
+      if (a.ypoFmt === c.fmt) return;
+      c.fmt = a.ypoFmt; c.large = null;
+    } else if (a.ypoFilter != null) {
+      if (c.filter === a.ypoFilter) return;
+      c.filter = a.ypoFilter; c.ids = visible(c); c.pg = 0; endPick(c);
+    } else if (a.ypoPg != null) c.pg += +a.ypoPg;
+    else if (a.ypoPick != null) { endPick(c); c.pick = a.ypoPick === '1'; }
+    else if (a.ypoAll != null) c.sel = new Set(c.sel.size === c.ids.length ? [] : c.ids);
+    else if (a.ypoSelect != null) select(c, +a.ypoSelect);
+    else if (a.ypoTile != null) {
+      if (c.pick) select(c, +a.ypoTile); else c.fi = +a.ypoTile;
+    } else if (a.ypoOpen != null) {
+      c.fi = +a.ypoOpen;
+      if (c.fi === -1) c.bundle = (c.sel.size ? targets() : c.ids).slice();
+    } else if (a.ypoBack != null) back(c);
+    else if (a.ypoStep != null) { step(c, +a.ypoStep); return; }
+    else if (a.ypo) {
+      var kv = a.ypo.split(':');
+      applySetting(kv[0], kv[0] === 'mild' ? kv[1] === '1' : kv[1]); return;
+    } else return;
+    draw();
+  }
+  // Consume Esc at window capture, ahead of document-level closing helpers.
   window.addEventListener('keydown', function (e) {
-    if (CUR && CUR.pick && CUR.fi == null && e.key === 'Escape' && !e.shiftKey) { e.preventDefault(); e.stopImmediatePropagation(); CUR.pick = false; CUR.sel = {}; draw(); return; }   // Esc ends 고르기 first
-    if (!CUR || CUR.fi == null || CUR.items.length < 2) return;
-    if (e.key === 'Escape' && !e.shiftKey) { e.preventDefault(); e.stopImmediatePropagation(); if (CUR.fi >= 0) CUR.pg = Math.floor(CUR.fi / PER); CUR.fi = null; draw(); return; }
-    if (CUR.fi >= 0 && !/^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName || '') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { var j = CUR.fi + (e.key === 'ArrowLeft' ? -1 : 1); if (j >= 0 && j < CUR.items.length) { e.preventDefault(); CUR.fi = j; draw(); } }
+    var c = CUR; if (!c || e.defaultPrevented) return;
+    if (e.key === 'Escape') {
+      if (e.shiftKey) { close(); return; }
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (e.repeat) return;
+      if (c.side) c.side = false;
+      else if (c.pick && c.fi == null) endPick(c);
+      else if (c.fi != null && c.items.length > 1) back(c);
+      else { close(); return; }
+      draw(); return;
+    }
+    if (c.saving || c.fi == null || c.fi < 0 || /^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName || '')) return;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault(); e.stopImmediatePropagation(); step(c, e.key === 'ArrowLeft' ? -1 : 1);
+    }
   }, true);
-  document.addEventListener('keydown', function (e) { if (CUR && e.key === 'Escape' && !e.defaultPrevented) close(); });
-  Y.mods.poster = { open: open, openGroup: openGroup, render: one, renderGroup: group, reactions: reactions, shirtSvg: shirtSvg };
+  Y.mods.poster = { open: open, openGroup: openGroup, render: one, renderGroup: group, reactions: reactions, assignReactions: assignReactions, shirtSvg: shirtSvg };
 })();

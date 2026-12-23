@@ -1,47 +1,40 @@
-/* Yagobi — 📦 세이브 창고 (mod-park.js, park-v1, jacob 2026-12-05 "저장공간을 늘리거나 파일을 여러개로").
-   localStorage is ~10 MB per origin (WebView2's fixed limit). Every save used to keep all its records there, so a PC with a
-   few test saves filled it (12-05: 9.7 MB) and saves started to fail. Now only the save being played sits in localStorage;
-   every other save waits in IndexedDB ('yagobi-park', hundreds of MB), one record per save.
-   - park: copy the save's keys to the db → read them back and compare → only then remove them from localStorage.
-     A key that changed meanwhile stays where it is. Never during a match (app.js only calls this when no match is on).
-   - restore: when FM loads a parked save, app.js holds its data ticks until the keys are back (well under a second).
-     Before that every other save is parked first, so the desk has room.
-   - The wallet (fanclub), backups, photos and settings never move.
-   Loaded only when there is something to park or bring back. */
+/* park-v1. Whole saves use string keys, active record rows use array keys.
+   Keep the local source until every parked value reads back unchanged. */
 (function () {
   'use strict';
   var Y = window.YG; if (!Y || !Y.store) return;
-  var ST = Y.store, IDX = 'yagobi.park.idx';
-  var P = { db: null, wait: [], fail: false, busy: false };
-  // keys that never move: backups, this module's index, photos, live feeds, the wallet, cross-save links, settings without a save
+  var ST = Y.store, R = Y.records, IDX = 'yagobi.park.idx';
+  var P = { busy: false };
   var SKIP = /^yagobi\.(bk\.|park\.|mig|coach\.photo|yphoto\.|cofeed$|fcfeed$|fcstate$|fanclub\.|linkseen\.|shopall)/;
-  // families written as careerKey(d, x) = 'yagobi.x.' + career: the suffix is a save id
-  var FAM = ['matches', 'cards', 'scpool', 'training', 'aipc', 'press', 'fanvote', 'signings', 'scworld', 'xcart', 'xdl', 'pval'];
+  var FAM = ['matches', 'cards', 'scpool', 'training', 'aipc', 'press', 'fanvote', 'signings', 'scworld', 'scobs', 'slprof', 'scout', 'slxp', 'desk10', 'slxr', 'slxg', 'xcart', 'xdl', 'pval'];
 
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function log(t) { try { ST.sjLog('park: ' + t); } catch (e) { } }
   function idx() { try { var o = JSON.parse(get(IDX) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
-  function setIdx(o) { try { if (Object.keys(o).length) localStorage.setItem(IDX, JSON.stringify(o)); else localStorage.removeItem(IDX); } catch (e) { } try { ST.pkReset(); } catch (e) { } }
-
-  function db(cb) {
-    if (P.db) return cb(P.db); if (P.fail) return cb(null);
-    P.wait.push(cb); if (P.wait.length > 1) return;
-    var done = function (d) { var w = P.wait; P.wait = []; w.forEach(function (f) { try { f(d); } catch (e) { } }); };
-    var to = setTimeout(function () { if (!P.db) { P.fail = true; log('db no answer in 5s'); done(null); } }, 5000);
+  function setIdx(o) {
     try {
-      var rq = indexedDB.open('yagobi-park', 1);
-      rq.onupgradeneeded = function () { try { if (!rq.result.objectStoreNames.contains('save')) rq.result.createObjectStore('save'); } catch (e) { } };
-      rq.onsuccess = function () { clearTimeout(to); if (P.fail) { try { rq.result.close(); } catch (e) { } return; } P.db = rq.result; try { P.db.onversionchange = function () { try { P.db.close(); } catch (e) { } P.db = null; }; } catch (e) { } done(P.db); };
-      rq.onerror = rq.onblocked = function () { clearTimeout(to); P.fail = true; log('db open failed ' + String(rq.error && rq.error.name || 'blocked')); done(null); };
-    } catch (e) { clearTimeout(to); P.fail = true; log('db unavailable'); done(null); }
+      if (Object.keys(o).length) localStorage.setItem(IDX, JSON.stringify(o));
+      else localStorage.removeItem(IDX);
+      ST.pkReset(); return true;
+    } catch (_) { log('index unavailable'); return false; }
   }
-  function dbGet(id, cb) { db(function (d) { if (!d) return cb(null, true); try { var rq = d.transaction('save', 'readonly').objectStore('save').get(id); rq.onsuccess = function () { cb(rq.result || null); }; rq.onerror = function () { cb(null, true); }; } catch (e) { cb(null, true); } }); }
-  function dbPut(id, rec, cb) { db(function (d) { if (!d) return cb(false); try { var tx = d.transaction('save', 'readwrite'); tx.objectStore('save').put(rec, id); tx.oncomplete = function () { cb(true); }; tx.onerror = tx.onabort = function () { log('put failed ' + String(tx.error && tx.error.name || '')); cb(false); }; } catch (e) { cb(false); } }); }
-  function dbDel(id, cb) { db(function (d) { if (!d) return cb && cb(false); try { var tx = d.transaction('save', 'readwrite'); tx.objectStore('save')['delete'](id); tx.oncomplete = function () { if (cb) cb(true); }; tx.onerror = tx.onabort = function () { if (cb) cb(false); }; } catch (e) { if (cb) cb(false); } }); }
-  function dbAll(cb) { db(function (d) { if (!d) return cb([]); var out = []; try { var cu = d.transaction('save', 'readonly').objectStore('save').openCursor(); cu.onsuccess = function () { var c = cu.result; if (c) { out.push([String(c.key), c.value]); c['continue'](); } else cb(out); }; cu.onerror = function () { cb(out); }; } catch (e) { cb(out); } }); }
-
+  function dbGet(id, cb) {
+    var q;
+    R.saves('readonly', function (st) { q = st.get(id); }).then(function () { cb(q.result || null); }, function () { cb(null, true); });
+  }
+  function dbDel(id, cb, expected) {
+    R.saves('readwrite', function (st, guard) {
+      var q = st.get(id);
+      q.onsuccess = guard(function () {
+        if (expected && JSON.stringify(expected) !== JSON.stringify(q.result)) throw Error('save changed');
+        st.delete(id);
+      });
+    }).then(function () { cb(true); }, function () { cb(false); });
+  }
   // the save id only as a whole key part ('.id', '.id|…', '.club.id', '.id#n'), as in mod-backup
   function part(k, id) {
+    var p = /^yagobi\.(scobs|slprof|scout|slxp|desk10|slxr|slxg)\./.exec(k);
+    if (p) return k === p[0] + id;
     for (var i = k.indexOf(id); i > 0; i = k.indexOf(id, i + 1)) { var a = k.charAt(i - 1), z = k.charAt(i + id.length); if ((a === '.' || a === '|') && (z === '' || z === '|' || z === '.' || z === '#')) return true; }
     return false;
   }
@@ -52,17 +45,16 @@
     return Object.keys(seen).filter(function (id) { return id !== cur && id !== club && !(cur && (id.indexOf(cur) >= 0 || cur.indexOf(id) >= 0)); });
   }
   function keysOf(id, cur, club) {
-    return ST.sjKeys().filter(function (k) { return k.indexOf('yagobi.') === 0 && !SKIP.test(k) && part(k, id) && !(cur && part(k, cur)) && !(!cur && club && part(k, club)); });
+    return ST.sjKeys().filter(function (k) { return k.indexOf('yagobi.') === 0 && !R.owns(k) && !SKIP.test(k) && part(k, id) && !(cur && part(k, cur)) && !(!cur && club && part(k, club)); });
   }
 
-  // park-v2 (12-05): seasons of the save being played that are 2+ seasons old go to the db too, one record per season
-  // (id = career + SEP + season). FM loading an older save of that season brings them back the same way as a parked save.
+  // Old seasons use career + SEP + season.
   var SEP = '\u0002';
-  function seaOf(k) { var m = /[|.](\d{4}(?:\/\d{2,4})?)$/.exec(k); return m ? m[1] : ''; }
+  function seaOf(k) { if (/^yagobi\.(scobs|slxp|slxr|slxg|desk10|slprof|scout)\./.test(k)) return ''; var m = /[|.](\d{4}(?:\/\d{2,4})?)$/.exec(k); return m ? m[1] : ''; }
   function oldSeasons(cur, now) {
     if (!cur || !now) return [];
     var by = {};
-    ST.sjKeys().forEach(function (k) { if (k.indexOf('yagobi.') !== 0 || SKIP.test(k) || !part(k, cur)) return; var s = seaOf(k); if (s && s !== now) (by[s] = by[s] || []).push(k); });
+    ST.sjKeys().forEach(function (k) { if (k.indexOf('yagobi.') !== 0 || R.owns(k) || SKIP.test(k) || !part(k, cur)) return; var s = seaOf(k); if (s && s !== now) (by[s] = by[s] || []).push(k); });
     // keep this season and the one before it on the desk (the season change still writes the old one for a while)
     var keep = Object.keys(by).concat([now]).sort(); keep = keep.slice(keep.indexOf(now) - 1 < 0 ? 0 : keep.indexOf(now) - 1);
     return Object.keys(by).filter(function (s) { return s < now && keep.indexOf(s) < 0; }).sort().map(function (s) { return { s: s, keys: by[s] }; });
@@ -71,27 +63,17 @@
   function parkOne(id, cur, club, cb, given) {
     var ks = given || keysOf(id, cur, club); if (!ks.length) return cb(0);
     var items = {}, ch = 0; ks.forEach(function (k) { var v = get(k); if (v != null) { items[k] = v; ch += k.length + v.length; } });
-    dbGet(id, function (old, bad) {
-      if (bad) return cb(-1);
-      // a save parked before and partly back (a key written later): merge, the newer localStorage value wins
-      var all = {}; if (old && old.items) Object.keys(old.items).forEach(function (k) { all[k] = old.items[k]; });
-      Object.keys(items).forEach(function (k) { all[k] = items[k]; });
-      var rec = { v: 1, id: id, items: all, at: Date.now(), n: Object.keys(all).length };
-      dbPut(id, rec, function (ok) {
-        if (!ok) return cb(-1);
-        dbGet(id, function (back) {
-          if (!back || !back.items) { log('verify failed ' + id.slice(0, 30)); return cb(-1); }
-          var moved = 0, kb = 0;
-          Object.keys(items).forEach(function (k) {
-            if (back.items[k] !== items[k]) return;            // not the same in the db: keep it here
-            if (get(k) !== items[k]) return;                   // changed meanwhile: keep it here (parked again next time)
-            try { localStorage.removeItem(k); moved++; } catch (e) { }
-            try { var MD = ST.MD; if (MD && MD.c) delete MD.c[k]; } catch (e) { }
-          });
-          Object.keys(all).forEach(function (k) { kb += k.length + all[k].length; });
-          var I = idx(); I[id] = { at: Date.now(), n: rec.n, kb: Math.max(1, Math.round(kb * 2 / 1024)), name: String(id.split('|')[0] || '').replace(/^"|"$/g, '').slice(0, 60) }; if (given) I[id].sea = 1; setIdx(I);
-          cb(moved, Math.round(ch * 2 / 1024));
+    var part = Object.create(null); part[id] = {items: items};
+    importAll(part, function (n) {
+      if (n !== 1) return cb(-1);
+      dbGet(id, function (back) {
+        if (!back || !back.items) return cb(-1);
+        var moved = 0;
+        Object.keys(items).forEach(function (k) {
+          if (back.items[k] !== items[k] || get(k) !== items[k]) return;
+          try { localStorage.removeItem(k); moved++; } catch (_) {}
         });
+        cb(moved, Math.round(ch * 2 / 1024));
       });
     });
   }
@@ -114,7 +96,6 @@
     var id = String(d && d.career || ''); if (!id) return cb(true);
     var sid = id + SEP + String(d.season || '');
     if (!idx()[id] && idx()[sid]) return putBack(sid, cb);
-    var t0 = Date.now();
     P.busy = false;   // a park pass from before the switch must not hold this up
     parkAll({ career: id, club: d.club }, function () {
       putBack(id, cb);
@@ -124,24 +105,26 @@
     var t0 = Date.now();
       dbGet(id, function (rec, bad) {
         if (bad) { log('restore: db unreadable for ' + id.slice(0, 30)); return cb(false); }
-        var I = idx();
-        if (!rec || !rec.items) { delete I[id]; setIdx(I); return cb(true); }
-        var put = 0, kept = 0, fail = 0;
+        if (!rec || !rec.items) { log('missing parked save'); return cb(false); }
+        var put = 0, kept = 0, fail = 0, shelf = {};
         Object.keys(rec.items).sort(function (a, b) { return rec.items[a].length - rec.items[b].length; }).forEach(function (k) {
           var v = rec.items[k], now = get(k);
-          // something wrote this key while the save was parked (only a window that did not wait): keep it unless it is
-          // much smaller than the parked one (a fresh, empty store)
-          if (now != null && now.length >= v.length * 0.5) { kept++; return; }
+          if (R.owns(k)) { shelf[k] = v; return; }
+          if (now != null) {
+            if (now !== v) shelf['yagobi.recovery.' + Date.now() + '.' + k] = v;
+            kept++; return;
+          }
           try { localStorage.setItem(k, v); put++; } catch (e) { fail++; }
         });
         if (fail) { log('restore: ' + fail + ' keys did not fit (' + ST.sjSize().kb + 'KB), save stays parked'); return cb(false); }
-        dbDel(id, function () { var J = idx(); delete J[id]; setIdx(J); log('restored ' + put + ' keys' + (kept ? ' (' + kept + ' newer here)' : '') + ' of ' + id.replace(SEP, ' · ').slice(0, 40) + ' in ' + (Date.now() - t0) + 'ms'); cb(true); });
+        R.adopt(shelf).then(function () {
+          dbDel(id, function (ok) { if (!ok) return cb(false); var J = idx(); delete J[id]; setIdx(J); log('restored ' + put + ' keys' + (kept ? ' (' + kept + ' newer here)' : '') + ' of ' + id.replace(SEP, ' · ').slice(0, 40) + ' in ' + (Date.now() - t0) + 'ms'); cb(true); }, rec);
+        }, function () { log('restore verification failed, kept the parked copy'); cb(false); });
       });
   }
   // the old seasons of one save (for its per-save snapshot): { key: value }
   function seasonsOf(career, cb) { var ids = Object.keys(idx()).filter(function (k) { return k.indexOf(career + SEP) === 0; }), out = {}, i = 0;
-    var next = function () { if (i >= ids.length) return cb(out); dbGet(ids[i++], function (r) { if (r && r.items) Object.keys(r.items).forEach(function (k) { if (!(k in out)) out[k] = r.items[k]; }); next(); }); }; next(); }
-  // unpark (rollback / PC test kit): every parked save and season back onto the desk, smallest first; what does not fit stays
+    var next = function () { if (i >= ids.length) return cb(out); dbGet(ids[i++], function (r) { if (!r || !r.items) return cb(null); Object.keys(r.items).forEach(function (k) { if (!(k in out)) out[k] = r.items[k]; }); next(); }); }; next(); }
   function restoreAll(cb) {
     var I = idx(), ids = Object.keys(I).sort(function (a, b) { return (I[a].kb || 0) - (I[b].kb || 0); }), i = 0, ok = 0, left = [], t0 = Date.now();
     var next = function () {
@@ -150,33 +133,83 @@
     };
     next();
   }
-  // 💾 백업 file: every parked save goes in too
-  function exportAll(cb) { dbAll(function (rows) { var o = {}; rows.forEach(function (r) { if (r[1] && r[1].items) o[r[0]] = r[1]; }); cb(o); }); }
-  // 💾 백업 file restore: parked saves of the file go straight to the db (merged, the file wins), never onto the desk
-  function importAll(park, cb) {
-    var ids = Object.keys(park || {}), i = 0, n = 0;
-    var next = function () {
-      if (i >= ids.length) return cb(n);
-      var id = ids[i++], rec = park[id]; if (!rec || !rec.items) return next();
-      dbGet(id, function (old) {
-        var all = {}; if (old && old.items) Object.keys(old.items).forEach(function (k) { all[k] = old.items[k]; });
-        Object.keys(rec.items).forEach(function (k) { all[k] = rec.items[k]; });
-        dbPut(id, { v: 1, id: id, items: all, at: Date.now(), n: Object.keys(all).length }, function (ok) { if (ok) { n++; var I = idx(), kb = 0; Object.keys(all).forEach(function (k) { kb += k.length + all[k].length; }); I[id] = { at: Date.now(), n: Object.keys(all).length, kb: Math.max(1, Math.round(kb * 2 / 1024)), name: String(id.split('|')[0] || '').replace(/^"|"$/g, '').slice(0, 60) }; setIdx(I); } next(); });
+  // Array keys are the active record shelf, exported through R.visit().
+  function exportAll(cb) {
+    var out = Object.create(null);
+    R.saves('readonly', function (st, guard) {
+      var q = st.openCursor(IDBKeyRange.upperBound([], true));
+      q.onsuccess = guard(function () {
+        var c = q.result;
+        if (!c) return;
+        if (!c.value || !c.value.items) throw Error('invalid parked save');
+        out[c.key] = c.value;
+        c.continue();
       });
-    };
-    next();
+    }).then(function () { cb(out); }, function () { cb(null); });
+  }
+  // Read, merge and verify all saves in a single transaction. Never commit a
+  // partial import on a cursor/put failure, or replace a save from a stale read.
+  function importAll(park, cb) {
+    var ids = Object.keys(park || {}), meta = Object.create(null), before = Object.create(null), prior;
+    // The file importer also writes desk and active rows. If those fail, roll
+    // back just the touched park rows unless another writer has changed them.
+    async function undo() {
+      await R.saves('readwrite', function (st, guard) {
+        ids.forEach(function (id) {
+          var q = st.get(id);
+          q.onsuccess = guard(function () {
+            var row = q.result, expected = Object.assign(Object.create(null), before[id] && before[id].items, park[id].items);
+            if (!row || row.at !== meta[id].at || JSON.stringify(row.items) !== JSON.stringify(expected)) throw Error('park changed');
+            if (before[id]) st.put(before[id], id); else st.delete(id);
+          });
+        });
+      });
+      var index = idx();
+      ids.forEach(function (id) {
+        if (!index[id] || index[id].at !== meta[id].at) return;
+        if (prior[id]) index[id] = prior[id]; else delete index[id];
+      });
+      if (!setIdx(index)) throw Error('park index rollback failed');
+    }
+    R.saves('readwrite', function (st, guard) {
+      ids.forEach(function (id) {
+        var q = st.get(id);
+        q.onsuccess = guard(function () {
+          var rec = park[id]; before[id] = q.result;
+          if (!rec || !rec.items || q.result && !q.result.items) throw Error('invalid parked save');
+          var items = Object.assign(Object.create(null), q.result && q.result.items, rec.items);
+          var keys = Object.keys(items), kb = 0, at = Date.now();
+          keys.forEach(function (k) {
+            if (typeof items[k] !== 'string' || !k.startsWith('yagobi.')) throw Error('invalid parked key');
+            kb += k.length + items[k].length;
+          });
+          st.put({ v: 1, id: id, items: items, at: at, n: keys.length }, id);
+          var check = st.get(id);
+          check.onsuccess = guard(function () {
+            var row = check.result;
+            if (!row || Object.keys(row.items).length !== keys.length || keys.some(function (k) { return items[k] !== row.items[k]; })) throw Error('park verification failed');
+            meta[id] = { at: at, n: keys.length, kb: Math.max(1, Math.round(kb / 512)), name: id.split('|')[0].replace(/^"|"$/g, '').slice(0, 60) };
+            if (id.indexOf(SEP) >= 0) meta[id].sea = 1;
+          });
+        });
+      });
+    }).then(function () {
+      prior = idx();
+      if (!setIdx(Object.assign(Object.create(null), prior, meta))) return undo().then(function () { cb(null); }, function () { cb(null); });
+      cb(ids.length, undo);
+    }, function () { cb(null); });
   }
   // a backup file's items: this save and global keys stay for the desk; other saves' keys go to the db as parked saves
   function split(items, d) {
     var cur = String(d && d.career || ''), club = String(d && d.club || ''), ks = Object.keys(items || {}), ids = others(cur, club, ks), desk = {}, park = {};
     ks.forEach(function (k) {
-      var id = null; if (!SKIP.test(k) && !(cur && part(k, cur))) for (var i = 0; i < ids.length; i++) if (part(k, ids[i])) { id = ids[i]; break; }
+      var id = null; if (!R.owns(k) && !SKIP.test(k) && !(cur && part(k, cur))) for (var i = 0; i < ids.length; i++) if (part(k, ids[i])) { id = ids[i]; break; }
       if (id) ((park[id] = park[id] || { items: {} }).items[k] = items[k]); else desk[k] = items[k];
     });
     return { desk: desk, park: park };
   }
   // a per-save snapshot of a parked save is being restored: the snapshot replaces it, so the parked copy goes
-  function forget(id, cb) { dbDel(id, function () { var I = idx(); delete I[id]; setIdx(I); if (cb) cb(); }); }
+  function forget(id, cb) { dbDel(id, function (ok) { if (ok) { var I = idx(); delete I[id]; setIdx(I); } if (cb) cb(ok); }); }
 
   window.YG.mods.park = { park: parkAll, restore: restore, exportAll: exportAll, importAll: importAll, forget: forget, split: split, restoreAll: restoreAll, seasonsOf: seasonsOf, _old: oldSeasons, _others: others, _keysOf: keysOf };
 })();

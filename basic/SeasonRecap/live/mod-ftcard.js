@@ -62,10 +62,11 @@
   function star(records) {
     var who = pick(records, function (m) { return name(m.potm); }); if (!who) return null;
     var rating = pick(records, function (m) {
-      var r = name(m.potm) === who ? num(m.potmRating) : null;
-      if (r > 0 && r <= 10) return r;
+      // ft-one-rate-v1: the man's own line first, the same number the rating lists show
       var men = list(m.hMen).concat(list(m.aMen)).filter(function (p) { return p && name(p.name) === who; });
-      r = men.length === 1 ? num(men[0].rating) : null;
+      var r = men.length === 1 ? num(men[0].rating) : null;
+      if (r > 0 && r <= 10) return r;
+      r = name(m.potm) === who ? num(m.potmRating) : null;
       return r > 0 && r <= 10 ? r : null;
     });
     return rating ? { name: who, rating: rating.toFixed(1) } : null;
@@ -145,6 +146,10 @@
     var live = store.live && records.some(function (r) {
       return store.live.id === [r.date, r.home, r.away].join('|');
     }) ? store.live.ev : null;
+    // ft-replay-v1 (PC kit9 12-19: MIL 1-1 BIR popup named Ivanović 64′ / Gray 12′ from an earlier unsaved play of the same fixture, same score;
+    //   real Stansfield 10′ / Doughty 17′): when this play's own live goals add up to the score, the archived record of the fixture is an older play
+    var liveGoals = list(live).filter(function (e) { return e && e.k === 'goal'; }).length;
+    if (saved && liveGoals && liveGoals === f.hs + f.as && saved !== rec) records = records.filter(function (r) { return r !== saved; });
     f.hg = goals(records, live, true, f.hs);
     f.ag = goals(records, live, false, f.as);
     if (f.hg.length + f.ag.length < f.hs + f.as) {
@@ -301,7 +306,7 @@
       var x = 56 + j * (width+gap), cx = x + width/2;
       pill(x, 481, width, 178, 16, '#ffffff19');
       pill(x+1, 482, width-2, 176, 15, '#101723');
-      var title = kind === 'star' ? '오늘의 선수' : kind === 'rank' ? '리그 순위 · ' + f.rank.basis : '경기 기록';
+      var title = kind === 'star' ? 'MOM' : kind === 'rank' ? '리그 순위 · ' + f.rank.basis : '경기 기록';
       label(title, x+26, 517, 21, gray);
       if (kind === 'star') {
         var rays = [];

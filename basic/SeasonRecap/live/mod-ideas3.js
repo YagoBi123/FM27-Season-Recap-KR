@@ -32,30 +32,30 @@
   }
   function standings(v, S) {
     var grid = v.querySelector('.tablefill .rc-lt');
-    if (!grid || grid.classList.contains('i3-rank')) return;
-    var table = ((S.table || []).length >= 4 ? S.table : S._tableShow || S.table || []).filter(function (x) { return x && x.team; });
-    var mine = table.filter(function (x) { return x.mine; }), rows = grid.querySelectorAll('.rc-lr');
+    if (!grid || grid.matches('.i3-rank')) return;
+    var table = ((S.table || []).length >= 4 ? S.table : S._tableShow || S.table || []).filter(x => x?.team);
+    var mine = table.filter(x => x.mine), rows = grid.querySelectorAll('.rc-lr');
     if (rows.length !== table.length + 1) return;
     grid.classList.add('i3-rank');
-    var base = mine.length === 1 ? mine[0].points : null;
+    var base = mine.length===1 && mine[0].points;
     if (!Number.isFinite(base)) {
       grid.style.setProperty('--i3-gap', '0px');
-      rows.forEach(function (row, i) { if (i && !Number.isFinite(table[i - 1].points)) row.querySelector('.pt').textContent = '–'; });
+      rows.forEach((row, i) => { if (i && !Number.isFinite(table[i-1].points)) row.querySelector('.pt').textContent = '–'; });
       return;
     }
     grid.insertAdjacentHTML('beforebegin', '<p class="i3-base">우리 팀 승점 ' + base + '점 기준 · 앞선 팀은 +, 뒤진 팀은 −</p>');
-    rows.forEach(function (row, i) {
-      var cell = document.createElement('span'), x = table[i - 1];
+    rows.forEach((row, i) => {
+      var cell = document.createElement(row.cells ? (i ? 'td' : 'th') : 'span'), x = table[i - 1];
       cell.className = 'i3-gap';
-      if (!i) cell.textContent = '승점 차';
+      if (!i) { cell.tabIndex = 0; cell.textContent = '승점 차'; }
       else if (!Number.isFinite(x.points)) {
         row.querySelector('.pt').textContent = '–';
         cell.textContent = '–';
       } else {
-        var gap = x.points - base;
+        var gap = x.points - base; cell.dataset.sort = gap;
         cell.textContent = x.mine ? '기준' : (gap > 0 ? '+' : '') + gap;
       }
-      row.appendChild(cell);
+      row.append(cell);
     });
   }
   function competitions(v, S, page, md) {
@@ -582,7 +582,7 @@
           + '</span><b>' + fmt(subs(p)) + '</b><span>' + fmt(p.minutes) + '</span><span>' + fmt(p.goals) + '</span><span>' + fmt(p.assists) + '</span></div>';
       }).join('') + '</details>';
     var apps = total(group,'apps'), excluded = d.squad.length - rows.length;
-    return card('i3-sub', 'SEASON MINUTES', '선발보다 교체 출전이 잦은 ' + group.length + '명',
+    return card('i3-sub', '시즌 출전', '선발보다 교체 출전이 잦은 ' + group.length + '명',
       '총 ' + fmt(apps) + '회 출전 중 교체 ' + fmt(apps-total(group,'starts')) + '회　·　세로선은 인원 비중 ' + mark + '%',
       '<div class="i3-bars">' + bars + '</div>' + table,
       '<span>시즌 전체 기록 · 선발 출전 때의 골과 도움도 포함</span><span>집계 ' + rows.length + '명 중 ' + group.length + '명'
@@ -629,7 +629,7 @@
           + '</span><b>' + esc(p.name) + '</b><span>' + time([p]) + '</span></div>'; }).join('') + '</details>';
     }).join('');
     footSheet();
-    return card('i3-map','SQUAD PROFILE', '국적 ' + by.size + '개 · 주발 지도',
+    return card('i3-map','선수단 구성', '국적 ' + by.size + '개 · 주발 지도',
       esc(d.season || '') + '　·　' + rows.length + '명' + (rows.length < d.squad.length ? ' · 식별 불가 ' + (d.squad.length-rows.length) + '명 제외' : ''),
       '<div class="i3-legend">' + legend + '</div><div class="i3-atlas">' + body + '</div>',
       '<span>한 칸에 한 명 · 국적을 열면 선수별 주발과 출전 시간이 나옵니다.</span><span>'

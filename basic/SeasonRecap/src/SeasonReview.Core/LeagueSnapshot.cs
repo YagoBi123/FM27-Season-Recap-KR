@@ -14,6 +14,7 @@ namespace SeasonReview
         internal static string Root;
         internal static readonly string[] Keys = { "xg", "shots", "xa", "kp", "cc", "drb", "prog", "tkc", "int", "pcp", "hdc" };
         private const int PointLimit = 700, ByteTarget = 64 * 1024;
+        private const int Format = 2;   // 2 = top rows carry the FM player id (lab-face-v1)
         private static readonly JsonSerializerOptions Options = new()
         {
             DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
@@ -75,19 +76,21 @@ namespace SeasonReview
 
         internal static (string Date, string Season, int Played) Last(string career, string div)
         {
-            Read(career, null, div, null, out var stamp);
-            return stamp;
+            Read(career, null, div, null, out var stamp, out bool old);
+            // lab-face-v2: a file written before player ids were kept counts as no checkpoint, so the next idle
+            // league walk (never during a match, same slices as a game-day walk) rewrites it once with ids.
+            return old ? default : stamp;
         }
 
         // The scheduling stamp survives even a day with no qualified players. Consumers get no
         // baseline for that day, a different season/division or a save rewound before this snapshot.
         internal static string Read(string career, DateTime? date, string division, string season) =>
-            Read(career, date, division, season, out _);
+            Read(career, date, division, season, out _, out _);
 
         private static string Read(string career, DateTime? date, string div, string season,
-            out (string Date, string Season, int Played) stamp)
+            out (string Date, string Season, int Played) stamp, out bool old)
         {
-            stamp = default;
+            stamp = default; old = false;
             try
             {
                 string path = FileFor(career);
@@ -107,6 +110,7 @@ namespace SeasonReview
                 if (played < 1 || string.IsNullOrWhiteSpace(savedSeason) || root.GetProperty("n").ValueKind != JsonValueKind.Object ||
                     root.GetProperty("q").ValueKind != JsonValueKind.Object || root.GetProperty("p").ValueKind != JsonValueKind.Array) return "{}";
                 stamp = (day, savedSeason, played);
+                old = !(root.TryGetProperty("v", out var format) && format.ValueKind == JsonValueKind.Number && format.GetInt32() >= Format);
                 // Minutes and goal totals can be ready before the first 450-minute cohort.
                 bool hasData = root.GetProperty("q").EnumerateObject().Any() ||
                     (root.TryGetProperty("cards", out var cards) && cards.ValueKind == JsonValueKind.Object && cards.EnumerateObject().Any()) ||
@@ -272,7 +276,7 @@ namespace SeasonReview
                     object value = board.Key == "expiry"
                         ? (object)player.ContractEnd.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
                         : Round(row.Score);
-                    if (rank <= 10) top.Add(new object[] { name, Clip(player.Club, clubLimit), player.ClubId, value, player.Ours ? 1 : 0 });
+                    if (rank <= 10) top.Add(new object[] { name, Clip(player.Club, clubLimit), player.ClubId, value, player.Ours ? 1 : 0, player.Id });   // lab-face-v1: [5] FM id, for the face
                     if (best == null && player.Ours) best = new object[] { name, rank, value };
                 }
                 cards[board.Key] = new { top, best };
@@ -379,7 +383,7 @@ namespace SeasonReview
                     .Select(i => others[(int)((i + 0.5) * others.Length / count)].Point)).ToArray();
                 // Sampled dots must not move the full league's mean lines.
                 var sums = p.Length < rows.Count ? totals : null;
-                return JsonSerializer.Serialize(new { c = career, date, div, season, played, n, q, q21, counts, sums,
+                return JsonSerializer.Serialize(new { c = career, v = Format, date, div, season, played, n, q, q21, counts, sums,
                     ours = own.Length, ids, p, cards, teams, rk }, Options);
             }
 

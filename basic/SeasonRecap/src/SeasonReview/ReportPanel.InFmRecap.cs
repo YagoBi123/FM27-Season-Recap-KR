@@ -111,7 +111,7 @@ namespace SeasonReview {
             CollectFtSides(d, e.HomeGoals, e.AwayGoals, e.HomeReds, e.AwayReds);
             PickFtTop3(d.mineHome ? d.hMen : d.aMen, out var m1, out var m2, out var m3);
             e.MomName = !string.IsNullOrWhiteSpace(d.potm) ? ShortPerson(d.potm) : (m1 != null ? ShortPerson(m1.name) : "");
-            double? momR = d.potmRating ?? FindManRating(d.hMen, d.aMen, d.potm) ?? m1?.rating;
+            double? momR = FindManRating(d.hMen, d.aMen, d.potm) ?? d.potmRating ?? m1?.rating;   // ft-one-rate-v1: the man's own line first, the number the rating lists show
             e.MomVal = momR is double mr && mr > 0 ? mr.ToString("0.0", CultureInfo.InvariantCulture) : "";
             e.Top3.Clear(); AddRecapTop(e.Top3, 1, m1); AddRecapTop(e.Top3, 2, m2); AddRecapTop(e.Top3, 3, m3);
             e.AttLine = d.att is int att && att > 0 ? "관중 " + att.ToString("N0", CultureInfo.InvariantCulture) + "명" : "";
@@ -182,7 +182,7 @@ namespace SeasonReview {
             using (TimeHitch("ft", nameof(RebuildFtSidesDom)))
                 RebuildFtSidesDom(sidesWrap, look, edge, e.MineHome, e.HomeClub, e.AwayClub, e.HomeGoals, e.AwayGoals, e.HomeReds, e.AwayReds);
             ftBox.Add(sidesWrap);
-            if (e.MomName.Length > 0) { ftBox.Add(MakeFtSep(look)); ftBox.Add(MakeRecapPersonLine(look, "오늘의 선수", look.Accent, e.MomName, e.MomVal, 0f)); }
+            if (e.MomName.Length > 0) { ftBox.Add(MakeFtSep(look)); ftBox.Add(MakeRecapPersonLine(look, "MOM", look.Accent, e.MomName, e.MomVal, 0f)); }
             if (e.Top3.Count > 0) {
                 ftBox.Add(MakeFtSep(look)); ftBox.Add(GoalLabel("우리 평점 상위 3명", 18f, look.Dim, bold: true));
                 for (int i = 0; i < e.Top3.Count; i++) { var r = MakeFtRow(); r.style.marginTop = new StyleLength(3f); var nm = GoalLabel(e.Top3[i].Name, 18f, look.Text, bold: false); nm.style.flexGrow = new StyleFloat(1f); r.Add(nm); r.Add(GoalLabel(e.Top3[i].Val, 18f, i == 0 ? look.Accent : look.Text, bold: true)); ftBox.Add(r); }

@@ -14,6 +14,9 @@ namespace SeasonReview
         private float SeasonCanvasWidth => Math.Max(1, Screen.width) / SeasonScale;
         private bool CompactRail => SeasonCanvasWidth < 1100f;
 
+        // rcx-kit9-v1c (Fable P-1): only a screen of 2200+ px gets the wider 1760 page; 1920 keeps 1536.
+        private static float SeasonFullCap => Screen.width >= 2200 ? 1760f : 1536f;
+
         private float SeasonPageWidth
         {
             get
@@ -38,7 +41,7 @@ namespace SeasonReview
                 }
                 if (Plugin.RecapOnly) inset = RecapLayout.PaddingX;
                 float usable = w - 2f * inset - 2f;
-                if (!Plugin.RecapOnly && _panelSize == PanelSize.Full) usable = Math.Min(1536f, usable);
+                if (!Plugin.RecapOnly && _panelSize == PanelSize.Full) usable = Math.Min(SeasonFullCap, usable);
                 return Math.Max(1f, usable - SideNavWidth);
             }
         }
@@ -112,7 +115,7 @@ namespace SeasonReview
             bool small = room < 710f;
             // jacob 12-16 '읽기좋게 에펨처럼 비율': tall screens get roomier rows instead of an empty strip at the bottom
             float row = small ? 22f : room > 850f ? 30f : 26f, head = small ? 24f : room > 850f ? 30f : 28f;
-            float width = Math.Min(1424f, SeasonPageWidth);
+            float width = Math.Min(SeasonFullCap - 112f, SeasonPageWidth);   // rcx-kit9-v1c: 1424 below 2200 px, 1648 above
             host.style.alignItems = new StyleEnum<Align>(Align.FlexStart);
 
             if (data.Focus.Length > 0)
@@ -288,8 +291,8 @@ namespace SeasonReview
                 "league" => new[] { 11, 34, 12, 13, 13, 17 },
                 "leaders" => new[] { 32, 42, 26 },
                 "transfers" => new[] { 29, 16, 20, 35 },
-                "comps" => new[] { 43, 30, 27 },
-                "board" => new[] { 59, 41 },
+                "comps" => new[] { 34, 18, 48 },   // m10-fix: the expectation text needs the room
+                "board" => new[] { 38, 62 },
                 "finance" => new[] { 42, 58 },
                 _ => new[] { 19, 55, 26 }
             };

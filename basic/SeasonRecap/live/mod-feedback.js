@@ -1,16 +1,4 @@
-/* Yagobi — 🐞 오류 신고 (mod-feedback.js), loaded by app.js when the top bar's 🐞 오류 신고 button (or 도구 › 오류 신고,
-   설정 › 정보 · 도구, the stuck screen) is pressed.
-   rpt-v1 (jacob 2026-12-05 "오류 신고 버튼 한 번에"): with the new Yagobi.exe (window.__yagobiReport) one press makes the
-   zip in 문서\야고비 오류 신고 (Yagobi.exe makes it, so it works with FM27 off or crashed), shows it in Explorer and opens
-   the GitHub bug form filled in (version, FM version, edition, what was written). The rest of this note is the older
-   path, used with an old Yagobi.exe or in a browser:
-   One press of 📨 보내기 makes one zip with:
-   - a capture of the Yagobi screen as it was (Yagobi.exe takes it; this popup is hidden for that moment),
-   - what was written and the kind (버그 / 불편 / 아이디어), the screen facts and the recent steps and errors,
-   - the mod, Yagobi and install logs (the same set as 🧰 문제 보고).
-   The game mod writes it to BepInEx\SeasonRecap-logs\feedback (the newest 30 are kept) and takes personal data out first:
-   the Windows user and PC name, e-mail addresses and anything shaped like an API key or token. Nothing leaves the PC by
-   itself: "GitHub에도 올리기" opens a filled-in issue form and the folder, and the person drops the zip in. */
+/* Public feedback includes IndexedDB totals. A separate private backup is opt-in. */
 (function () {
   'use strict';
   var Y = window.YG; if (!Y) return;
@@ -45,6 +33,7 @@
       + '<textarea id="fbNote" maxlength="1500" rows="3" placeholder="무슨 일이 있었나요? 한 줄이면 충분해요 (비워도 돼요)"></textarea>'
       + (mk ? '<ol class="fb-how"><li>📦 기록 파일을 <b>문서 › 야고비 오류 신고</b>에 만들어요</li><li>📂 그 폴더와 🐙 GitHub 신고 양식이 같이 열려요</li><li>🖱️ 파일을 양식 맨 아래 칸에 끌어다 놓고 <b>Create</b>를 누르면 끝</li></ol>' : '')
       + '<label class="fb-opt"><input type="checkbox" id="fbShot"' + (hostShot() ? ' checked' : ' disabled') + '> 📸 지금 화면 캡처 넣기' + (hostShot() ? '' : ' <em>(야고비 프로그램에서만)</em>') + '</label>'
+      + '<label class="fb-opt"><input type="checkbox" id="fbBackup"> 💾 IndexedDB 포함 개인 백업도 따로 저장 <em>공개 신고에 첨부하지 마세요</em></label>'
       + '<button type="button" class="fb-send" id="fbSend">' + (mk ? '📨 신고 파일 만들고 GitHub 열기' : '📨 보내기') + ' <kbd>Ctrl+Enter</kbd></button>'
       + '<p class="fb-note">🔒 세이브 · 계정 · AI 키는 안 넣고, 사용자 이름 · PC 이름 · 이메일은 가려요. 캡처는 야고비 창만.' + (mk ? ' 저절로 보내지는 건 없어요.' : '') + '</p>';
     document.body.appendChild(p); F.pop = p; place();
@@ -74,7 +63,9 @@
     var o = { id: id, kind: F.kind, note: note, shot: shot ? id : '', ver: ver(), view: '', page: '' };
     try { o.view = document.querySelector('.side .on, .nav .on') ? (document.querySelector('.side .on, .nav .on').textContent || '').trim().slice(0, 40) : ''; } catch (e) { }
     var page = ''; try { page = Y.store.diagPage(); } catch (e) { }
-    try { var z = Y.store.sjSize(); page += '\n\n[저장 공간]\n' + z.kb + ' KB / 약 10240 KB · ' + z.top.slice(0, 5).join(', '); } catch (e) { }
+    try { var z = Y.store.sjSize(); page += '\n\n[저장 공간]\n' + z.kb + ' KB / 약 10240 KB'; } catch (e) { }
+    // Report storage totals only.
+    page += '\nIndexedDB · ' + (F.storeInfo || '확인 전');
     o.page = page;
     // the game mod reads at most 32 KB of a request
     var s = JSON.stringify(o); while (new Blob([s]).size > 30000 && o.page.length > 1000) { o.page = o.page.slice(Math.floor(o.page.length / 4)); s = JSON.stringify(o); }
@@ -101,10 +92,23 @@
   }
   function openFolder() { try { fetch('/api/diag/feedback/open', { method: 'POST', cache: 'no-store', body: '' }).catch(function () { }); } catch (e) { } }
 
-  function send() {
+  async function send() {
     if (!F.pop || F.busy) return;
     var note = (F.pop.querySelector('#fbNote').value || '').trim(), wantShot = F.pop.querySelector('#fbShot').checked && hostShot();
     var b = F.pop.querySelector('#fbSend'); F.busy = true; b.disabled = true; b.textContent = '⏳ 담는 중…';
+    var withBackup = F.pop.querySelector('#fbBackup').checked;
+    try {
+      var info = await Y.records.stats();
+      F.storeInfo = info.count + ' keys · ' + Math.round(info.bytes / 1024) + ' KiB';
+      if (withBackup) {
+        await new Promise(function (ok, fail) { Y.loadMod('backup', ok, fail); });
+        await Y.mods.backup.downloadAll('yagobi-backup.json', true);
+      }
+    } catch (err) {
+      F.storeInfo = '읽기 실패';
+      if (withBackup) { F.busy = false; b.disabled = false; b.textContent = '개인 백업 실패 · 다시 시도'; return; }
+    }
+    if (!F.pop || !b.isConnected) { F.busy = false; return; }
     var id = 'fb' + Date.now().toString(36);
     var post = function (shot) {
       if (F.anchor) F.anchor.classList.add('on');

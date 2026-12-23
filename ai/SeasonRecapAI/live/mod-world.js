@@ -64,6 +64,7 @@
     try {
       if (S.view !== 'scout' || !S.data) return;
       if (full) { Y.renderScout(S.data); return; }
+      var m = document.querySelector('.wd-mini'); if (m) { var mt = document.createElement('div'); mt.innerHTML = mini(S.data); if (mt.firstChild) m.replaceWith(mt.firstChild); }
       var el = document.querySelector('.wd-strip'); if (!el) return;
       var t = document.createElement('div'); t.innerHTML = strip(S.data); if (t.firstChild) el.replaceWith(t.firstChild);
     } catch (e) { }
@@ -151,12 +152,30 @@
     return '<div class="wd-strip' + (j && running(j) ? ' run' : '') + '">' + h + '</div>';
   }
 
-  function bar(d) {
-    try {
-      // one look at the DLL when the room opens (at most every 5 s); polling only while a walk runs
-      if (Date.now() - W.getAt > 5000) { W.getAt = Date.now(); api('').then(function (j) { if (!j) return; var had = W.j; W.j = j; if (running(j)) startPoll(); var meta = Y.scWorldMeta(d); if ((j.state === 'done' || j.state === 'stop') && j.kept > 0 && (!meta || meta.at !== j.at)) fetchPlayers(d); else if (!had || had.state !== j.state) redraw(false); }); }
-      return strip(d);
-    } catch (e) { return ''; }
+  // sc-scanbar-v1: the same walk in one line, under the scouting tabs on every scouting page (range, filter and ⓘ stay in 찾기 › 전체 선수 훑기)
+  function mini(d) {
+    var j = mine(W.j), meta = Y.scWorldMeta ? Y.scWorldMeta(d) : null, isLive = live(d), run = running(j), fail = j && !run && (j.state === 'stop' || j.state === 'fail') && j.why !== 'user';
+    var t = '전체 선수 훑기', s, b, hot = true;
+    if (run) {
+      var p = pct(j); t = '전체 선수 훑는 중 ' + p + '%'; b = '멈추기'; hot = false;
+      s = isLive ? '⏸ 경기가 끝나면 이어서 읽어요' : j.state === 'pause' ? '⏸ ' + esc(why(j.why)) : j.state === 'list' || !j.leagues ? '리그 목록을 읽는 중…' : '리그 ' + (j.leaguesDone || 0) + '/' + j.leagues + ' · 본 선수 ' + (j.seen || 0) + '명 · 후보 ' + (j.kept || 0) + '명';
+    } else if (fail) { s = esc(why(j.why)) + (j.kept ? ' · 후보 ' + j.kept + '명은 추천에 들어갔어요' : ''); b = j.why === 'slow' ? '천천히 이어서' : '다시 시도'; }
+    else if (meta && meta.kept) {
+      var a = meta.age, cont = !meta.done && j && j.started && j.started === meta.st && j.state === 'stop'; hot = a > 30 || !!cont; b = cont ? '이어서 훑기' : '다시 훑기';
+      s = '마지막 ' + esc(meta.date ? Y.ymd(meta.date) : '') + (a > 0 ? ' (' + a + '일 전)' : a === 0 ? ' (오늘)' : '') + ' · ' + (a > 120 ? '오래돼서 추천에서 뺐어요' : (meta.done ? '' : '일부만 · ') + '후보 ' + meta.kept + '명 반영 중');
+    } else { s = '아직 안 했어요 · 지금은 FM에서 본 선수 안에서만 추천해요'; b = '훑기 시작'; }
+    if (isLive && !run) b = '경기 끝나고';
+    return '<div class="wd-mini' + (run ? ' run' : '') + '"><div class="ez-scan-c"><b>🌍 ' + t + '</b><span class="ez-scan-s">' + s + '</span></div>'
+      + '<button type="button" class="wd-mrange" data-sctab="world" title="훑을 범위 · 나이·국적·리그 좁히기">범위: ' + (scope() === 'cont' ? '대륙까지' : '우리 나라') + ' ›</button>'
+      + '<button type="button" class="wd-mbtn' + (hot ? ' ez-primary' : '') + '" ' + (run ? 'data-wdstop' : 'data-wdgo' + (isLive ? ' disabled' : '')) + '>' + b + '</button>'
+      + (run ? '<i class="wd-mbar" role="progressbar" aria-label="전체 선수 훑기" aria-valuenow="' + p + '" aria-valuemin="0" aria-valuemax="100"><i style="width:' + p + '%"></i></i>' : '') + '</div>';
+  }
+  function miniBar(d) { look(d, running(W.j) && !W.poll ? 3000 : 60000); return mini(d); }
+
+  function bar(d) { try { look(d, 5000); return strip(d); } catch (e) { return ''; } }
+  function look(d, gap) {
+      // one look at the DLL when the room opens (at most every 5 s on 전체 선수 훑기, once a minute elsewhere); polling only while a walk runs
+      if (Date.now() - W.getAt > gap) { W.getAt = Date.now(); api('').then(function (j) { if (!j) return; var had = W.j; W.j = j; if (running(j)) startPoll(); var meta = Y.scWorldMeta(d); if ((j.state === 'done' || j.state === 'stop') && j.kept > 0 && (!meta || meta.at !== j.at)) fetchPlayers(d); else if (!had || had.state !== j.state) redraw(false); }); }
   }
 
   document.addEventListener('click', function (e) {
@@ -169,5 +188,5 @@
   // dev tools (ranking dump, replay pack) live in dev/checks/scout-dev/mod-worlddev.js, never in the release; a test PC loads them with
   // localStorage 'yagobi.dev.worlddev' = '1' (Fable 3차 #6)
   try { if (localStorage.getItem('yagobi.dev.worlddev') === '1' && Y.loadMod) Y.loadMod('worlddev'); } catch (e) { }
-  Y.mods.world = { bar: bar, _t: { strip: strip, pack: pack, W: W } };
+  Y.mods.world = { bar: bar, mini: miniBar, _t: { mini: mini, strip: strip, pack: pack, W: W } };
 })();

@@ -36,8 +36,8 @@ ctl({ mode: 'idle', date: '2027-10-19', patch: { next: nx('2027-10-20', '밀월'
   await pick(); s1 = await p.evaluate(() => ({ T: YG.fcToto(), w: YG.shop.wallet() }));
   // match day: the programme gets the card under every block it already has
   ctl({ mode: 'idle', date: '2027-10-20', patch: { next: nx('2027-10-20', '밀월'), roundFx: R1 } }); await sleep(4500);
-  const mp = await p.evaluate(() => new Promise(r => YG.loadMod('matchday', () => { try { YG.mods.matchday.program(YG.state.data); } catch (e) { } setTimeout(() => { const el = document.querySelector('#md-prog'); r({ on: !!el, ybp: !(el && el.querySelector('.mp-ybp, .mp-ybs .ybp')), secs: el ? el.querySelectorAll('.mp-body > section').length : 0, slip: !!el }); }, 400); })));
-  ok('M1', mp.on && mp.ybp && mp.secs === 3 && mp.slip, '경기 날 한 장 · 기존 3칸 그대로 · 다른 경기 미리 걸기는 매치센터에만 (jacob: 경기 날 창엔 우리 경기만) ' + JSON.stringify(mp));
+  const mp = await p.evaluate(() => new Promise(r => YG.loadMod('matchday', () => { try { YG.mods.matchday.program(YG.state.data); } catch (e) { } setTimeout(() => { const el = document.querySelector('#md-prog'); r({ on: !!el, ybp: !(el && el.querySelector('.mp-ybp, .mp-ybs .ybp')), secs: el ? el.querySelectorAll('.mpk-row .mpk-p').length : 0, slip: !!el }); }, 400); })));
+  ok('M1', mp.on && mp.ybp && mp.secs >= 5 && mp.slip, '경기 날 한 장 · 킥오프 포스터 칸 5개 이상 (kick-poster-v1) · 다른 경기 미리 걸기는 매치센터에만 (jacob: 경기 날 창엔 우리 경기만) ' + JSON.stringify(mp));
   if (SD) try { await (await p.$('#md-prog .mp')).screenshot({ path: path.join(SD, 'ybp-matchday.png') }); } catch (e) { }
   await p.evaluate(() => { const el = document.querySelector('#md-prog'); if (el) el.remove(); });
   // kick-off: the slip becomes this match's slip, the live list fills it

@@ -12,6 +12,10 @@ namespace SeasonReview
         // Reuse the finished season read for the panel without serializing the underlying data.
         [System.Text.Json.Serialization.JsonIgnore]
         internal SeasonData Data;
+
+        // Owned by this completed read. Neither rendering again nor switching chapters rescans the season.
+        private Dictionary<string, string> _recapHeadlines;
+        internal Dictionary<string, string> RecapHeadlines => _recapHeadlines ??= ReportBuilder.BuildRecapHeadlines(Data);
         public string Language, Title, Subtitle, Notice, Banner;
         public string Seal;   // yic-v2: the cover's seal (master · peak · win · draw · loss), null for none
         public string Club, Season, CoverTitle, StartReview, PreviousPage, NextPage, SectionMenu, GoalsLabel, AssistsLabel;
@@ -258,7 +262,7 @@ namespace SeasonReview
     /// <summary>Month by month: results, goals and a school grade from points per game.</summary>
     internal sealed class MonthReport : Block
     {
-        public string Title, Note, BestLabel;
+        public string Title, Note, BestLabel, ScoreLabel;
         public readonly List<MonthRow> Months = new();
     }
 
@@ -471,7 +475,7 @@ namespace SeasonReview
         public readonly List<string> Items = new();
     }
 
-    internal sealed class Subheading : Block { public string Text, Key; }
+    internal sealed class Subheading : Block { public string Text, Key, Conclusion; }
 
     internal enum FeedbackTone { None, Positive, Negative }
     internal enum AmountSign { None, Positive, Negative }

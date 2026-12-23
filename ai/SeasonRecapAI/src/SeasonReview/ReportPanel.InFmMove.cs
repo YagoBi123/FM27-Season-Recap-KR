@@ -21,7 +21,7 @@ namespace SeasonReview {
             public bool UseRight, HasCustomPos, Folded;
             private readonly List<object> _cb = new();
             private VisualElement _holder, _box, _grip;
-            private Button _minBtn, _xBtn;
+            private Button _gearBtn, _minBtn, _xBtn;   // Open the overlay list from any persistent header.
             private VisualElement _bar; private bool _thin;   // thin-head-v1
             private Label _foldLbl;
             // A sibling of the card, never part of the content's layout, pivot or saved bounds.
@@ -30,7 +30,7 @@ namespace SeasonReview {
             private bool _docked, _editHot, _saveAfterFit;
             private int _readW, _readH;
             private Action<bool> _onFold;
-            private bool _loaded, _hdrHot, _btnHot, _lmbWas, _dragging, _minAsk, _closeAsk;
+            private bool _loaded, _hdrHot, _btnHot, _lmbWas, _dragging, _minAsk, _closeAsk, _gearAsk;
             private int _fitAt;
             private string _closedMatch;
             private float _x = -1f, _y = -1f, _defX, _defY, _approxW, _dragX, _dragY;
@@ -63,35 +63,22 @@ namespace SeasonReview {
             internal bool Placing => _dragging || (_owner != null && ReferenceEquals(_owner._activeResize, this));
             private float LimitPp4Zoom(float scale)
             {
-                // CoinFs already spends its full text margin at 720p. Respect that floor on old saves too.
-                if (Id == "coin") return Mathf.Max(scale, 11.5f / (CoinFs(11.5f) * PpPanelScale()));
-                if (Id is "scorer" or "goal" or "othergoal" or "push-bc")
+                // Floor 12.5px information text at 11.5px on a 720p screen.
+                if (Id == "info" || IsStrip)
                 {
-                    float minZoom = BasePanelScale() < 1f ? 1f : .8f;
-                    float maxZoom = Id == "push-bc" ? 84f / (76f * Mathf.Clamp(Axes.Height, 52f / 76f, 84f / 76f)) : 2f;
-                    return Mathf.Clamp(scale, minZoom, maxZoom);
+                    float minimum = Mathf.Max(.8f, .92f / (DeskUnit * PpPanelScale()));
+                    float stripWidth = (Id == "board" ? 556f : Id == "cap" ? 470f : 352f) * DeskUnit;
+                    return Mathf.Clamp(scale, minimum, Mathf.Max(minimum, Mathf.Min(2f, Screen.width / (PpPanelScale() * stripWidth))));
                 }
+                if (Id is "scorer" or "goal") return Mathf.Clamp(scale, BasePanelScale() < 1f ? 1f : .8f, 2f);
                 if (!IsPp4) return scale;
                 // Keep the smallest R6 text at 11.5 screen pixels, including saved resize transforms.
                 float min = Mathf.Max(.8f, 1f / (Pp4Unit() * PpPanelScale()));
                 float width = Mathf.Max(1, _owner._pp4?.Width ?? _approxW);
                 float max = Mathf.Min(2f, Screen.width / PpPanelScale() * .5f / width);
                 // The expanded player and the full 42px detail need to fit together.
-                max = Mathf.Max(min, Mathf.Min(max, Pp4Room() / (Pp4MinOpen * Pp4Unit() + (_owner._pp4?.CapH ?? 0f))));
+                max = Mathf.Max(min, Mathf.Min(max, Pp4Room() / (Pp4MinOpen * Pp4Unit())));
                 return Mathf.Clamp(scale, min, max);
-            }
-            internal void RefitPpCaption()
-            {
-                if (!IsPp4 || _scaleHost == null) return;
-                // Reflow may need a temporary height ceiling at maximum zoom.
-                // Never overwrite Axes.Zoom just because a line appeared or a fold saved.
-                float old = _scale, h = _owner._pp4.CapH;
-                float min = Mathf.Max(.8f, 1f / (Pp4Unit() * PpPanelScale()));
-                _ppCapLimit = h > 0f ? Mathf.Max(min, Pp4Room() / (Pp4MinOpen * Pp4Unit() + h)) : 0f;
-                if (old != _scale) { ApplyAxes(); ApplyResize(); }
-                else if (!Folded) _owner.FitPp4List(_scale);
-                ApplyPlace();
-                _fitResize = true;
             }
             private int _startCursorX;
             private bool _fitResize, _pivotPending;
@@ -131,7 +118,6 @@ namespace SeasonReview {
 
             internal void SyncResize(ReportPanel owner, VisualElement host, VisualElement box, bool right)
             {
-                right = Id == "bar" && owner._fmBoard == "cover" && !HasCustomPos ? false : right;
                 if (_fitResize && ReferenceEquals(box, _scaleBox) && box != null) FinishResizeLayout();
                 try {
                     bool same = ReferenceEquals(host, _scaleHost) && ReferenceEquals(box, _scaleBox);
@@ -175,7 +161,7 @@ namespace SeasonReview {
                     _owner = owner; _scaleHost = host; _scaleBox = box; _rightCorner = right;
                     if (host == null || box == null || _resizeFailed) return;
                     if (!_loaded) Load();
-                    if (_ppCapLimit <= 0f) _scale = LimitPp4Zoom(_scale);
+                    _scale = LimitPp4Zoom(_scale);
                     if (!same && (Axes.Width != 1 || Axes.Height != 1))
                     {
                         if (_reflow != null || IsPp4) ApplyAxes();
@@ -189,7 +175,9 @@ namespace SeasonReview {
             private void ApplyResize()
             {
                 if (_scaleHost == null) return;
+                if (IsStrip) ApplyStripPlace();
                 if (IsPp4) _owner.FitPp4List(_scale);
+                else if (Id == "pp") _scaleHost.style.maxHeight = new StyleLength(Length.Percent(100f / _scale));
                 _fitResize = true; _pivotPending = false;
                 // A centred default holder can span the screen. Pivot at the card's top corner inside it.
                 var x = new Length(_rightCorner ? 100f : 0f, LengthUnit.Percent);
@@ -206,8 +194,8 @@ namespace SeasonReview {
             }
 
             // Only these event cards reserve the top strip. No scene/scoreboard lookup.
-            private bool EventCard => Id is "goal" or "scorer" or "coin" or "subcard" or "lineup" or "othergoal";
-            private float EventTop => Id == "scorer" ? PpPx(ScorerTopInset) : Id == "othergoal" ? PpPx(78f) : EventCard ? Mathf.Max(PpPx(106f), 106f / PpPanelScale()) : 0f;
+            private bool EventCard => Id is "goal" or "scorer" or "subcard";
+            private float EventTop => Id == "scorer" ? ScorerSafeTopStatic() : EventCard ? Mathf.Max(PpPx(106f), 106f / PpPanelScale()) : 0f;
             private float LimitTop(float y, float room)
             {
                 float min = EventTop;
@@ -231,17 +219,10 @@ namespace SeasonReview {
                         if (_saveAfterFit) { _saveAfterFit = false; SaveResize(); }   // pp-rsz-v1: the late-axes path saves too
                         return;
                     }
-                    if (_owner._fmBoard == "cover" && Id == "bar" && !HasCustomPos)
-                    {
-                        _pin = false; Nudge(0, 0);
-                        if (_saveAfterFit) { _saveAfterFit = false; SaveResize(); }
-                        return;
-                    }
                     PinEdge(r);
                     float left = r.xMin - _nudgeX, top = r.yMin - _nudgeY;
                     float desired = left + PpPx(Axes.OffsetX);
                     float wantedTop = top + PpPx(Axes.OffsetY);
-                    if (Id == "push-bc") sh = Mathf.Min(sh, PpPx(822f));
                     float x = r.width > sw && _rightCorner ? sw - r.width : Mathf.Clamp(desired, 0f, Mathf.Max(0f, sw - r.width));
                     Nudge(x - left, LimitTop(wantedTop, sh - r.height) - top);
                     if (_saveAfterFit && !_pin) { _saveAfterFit = false; SaveResize(); }
@@ -288,6 +269,7 @@ namespace SeasonReview {
                 if (!InFmCfg.TakePlaceReset(Id) &&
                     (!_savedScale || !_size.Changed || ReferenceEquals(_owner?._activeResize, this) || File.Exists(PlacePath))) return;
                 ForgetPlace();
+                if (IsStrip) ApplyFold();
                 if (Id == "scorer" && _owner?._fjView?.Mode != null)
                 {
                     _owner.SetScorerMode(false);
@@ -308,10 +290,13 @@ namespace SeasonReview {
                     Detach(); if (!_loaded) Load(); if (!HasCustomPos || Id == "pp") UseRight = useRight;
                     _holder = holder; _box = box ?? holder; float tk0 = InFmTextK(); _defX = defX / tk0; _defY = defY / tk0;   /* fm-text-v2 (Fable R-1): places are given and saved in 1920×1080 units; only sizes shrink */ _approxW = approxW; _onFold = onFold;
                     header.pickingMode = PickingMode.Position; RegisterHover(header, v => _hdrHot = v);
-                    _minBtn = MakeBtn(p, Folded ? "+" : "–", look, () => _minAsk = true, 8f);
+                    // The settings control precedes minimise and close.
+                    _gearBtn = MakeBtn(p, "", look, () => _gearAsk = true, 8f);
+                    GearGlyph(_gearBtn, look.Light ? new Color(0.1f, 0.1f, 0.12f, 1f) : Color.white, look.Light ? new Color(1f, 1f, 1f, 0.96f) : new Color(0.05f, 0.06f, 0.08f, 0.92f));   // Draw the icon geometrically to support FM fonts.
+                    _minBtn = MakeBtn(p, Folded ? "+" : "–", look, () => _minAsk = true, 4f);
                     _xBtn = MakeBtn(p, "×", look, () => _closeAsk = true, 4f);
-                    header.Add(_minBtn); header.Add(_xBtn);
-                    _headerHover = p.HoverReveal(_box, _minBtn, _xBtn);   // hover-btn-v1 (jacob 12-14 15:15 '최소화랑 x 마우스 올려놔야 나오게')
+                    header.Add(_gearBtn); header.Add(_minBtn); header.Add(_xBtn);
+                    _headerHover = p.HoverReveal(_box, _gearBtn, _minBtn, _xBtn);   // hover-btn-v1 (jacob 12-14 15:15 '최소화랑 x 마우스 올려놔야 나오게')
                     SyncResize(p, _holder, _box, UseRight);
                     if (AlwaysPlace || HasCustomPos) ApplyPlace();
                     ApplyFold();
@@ -352,9 +337,11 @@ namespace SeasonReview {
 
             private void PlaceButtons(VisualElement host)
             {
-                host.Add(_minBtn); host.Add(_xBtn);
+                host.Add(_gearBtn); host.Add(_minBtn); host.Add(_xBtn);
+                float bw = Mathf.Max(24f, 20f / PpPanelScale());
                 FloatBtn(_xBtn, 3f);
-                FloatBtn(_minBtn, 8f + Mathf.Max(24f, 20f / PpPanelScale()));
+                FloatBtn(_minBtn, 8f + bw);
+                FloatBtn(_gearBtn, 13f + 2f * bw);   // win-gear-v1
             }
 
             private void UndockEdit()
@@ -381,12 +368,11 @@ namespace SeasonReview {
             // Shared hover pass only. A pointer can cross the gutter to the
             // buttons without closing the strip. Keep the original grab zone
             // for a folded, clipped, very narrow or boxed-in card.
-            internal bool EditHover(bool have, float cx, float cy)
+            internal bool EditHover(bool have, float cx, float cy, VisualElement measured, Rect bounds)
             {
-                if (!have || Folded || _holder == null || _box == null ||
-                    _box.parent?.Pointer != _holder.Pointer || _holder.style.overflow.value == Overflow.Hidden)
+                if (!have || Folded || _holder == null || _box == null)
                 { UndockEdit(); return false; }
-                Rect r = _box.worldBound;
+                Rect r = ReferenceEquals(measured, _box) ? bounds : _box.worldBound;
                 float k = PpPanelScale(), u = Mathf.Max(.1f, _scale);
                 float band = Mathf.Max(24f, 20f / k) + 5f;
                 float h = band * u, gap = 3f * u, screenH = Screen.height / k;
@@ -398,6 +384,9 @@ namespace SeasonReview {
                 if (!Placing && !_editHot && !_hdrHot && !_rszHot && !_btnHot && !border && !near)
                 { UndockEdit(); return false; }
 
+                // Only enter IL2CPP for parent/style once close enough to edit.
+                if (_box.parent?.Pointer != _holder.Pointer || _holder.style.overflow.value == Overflow.Hidden)
+                { UndockEdit(); return false; }
                 float font = Mathf.Max(14f, 12f / (k * u));
                 float inset = 13f + 2f * (band - 5f);
                 Rect local = _box.layout;
@@ -449,7 +438,7 @@ namespace SeasonReview {
 
             private Button MakeBtn(ReportPanel p, string text, InFmLook look, Action onClick, float ml) {
                 var b = new Button { text = text, pickingMode = PickingMode.Position };
-                b.style.fontSize = new StyleLength(Id == "flow" ? Mathf.Max(15f, 12f / PpPanelScale()) : Mathf.Max(17f, 14f / PpPanelScale())); b.style.color = new StyleColor(look.Light ? new Color(0.1f, 0.1f, 0.12f, 1f) : Color.white); b.style.backgroundColor = new StyleColor(look.Light ? new Color(1f, 1f, 1f, 0.96f) : new Color(0.05f, 0.06f, 0.08f, 0.92f));   // btn-see-v1 (jacob 12-14 16:16 '안보여 · 있긴한거같은데'): white sign on a solid chip, amber edge
+                b.style.fontSize = new StyleLength(Mathf.Max(17f, 14f / PpPanelScale())); b.style.color = new StyleColor(look.Light ? new Color(0.1f, 0.1f, 0.12f, 1f) : Color.white); b.style.backgroundColor = new StyleColor(look.Light ? new Color(1f, 1f, 1f, 0.96f) : new Color(0.05f, 0.06f, 0.08f, 0.92f));   // btn-see-v1 (jacob 12-14 16:16 '안보여 · 있긴한거같은데'): white sign on a solid chip, amber edge
                 b.style.width = b.style.height = new StyleLength(22f); b.style.marginLeft = new StyleLength(ml);
                 b.style.marginRight = b.style.marginTop = b.style.marginBottom = new StyleLength(0f);
                 b.style.paddingLeft = b.style.paddingRight = b.style.paddingTop = b.style.paddingBottom = new StyleLength(0f);
@@ -472,18 +461,19 @@ namespace SeasonReview {
             }
 
             public void Tick(ReportPanel p, string matchKey, bool visible, Action onClosed) {
-                if (Id != "subq" && (p._ifAside || p._ifAsideChanged)) return;
+                if (p._ifAside || p._ifAsideChanged) return;
                 if (visible && _fitResize && _scaleBox != null) FinishResizeLayout();
-                if (Id == "subq" && ReferenceEquals(p._activeResize, this) && p._ifAside) DragResize();
                 if (_holder != null && _scaleHost != null && !_resizeFailed && ((_corner != null) != _resizeOn))
                     SyncResize(p, _holder, _box, UseRight);
-                if (_holder == null || !visible) { if (!visible) ClearHot(); _minAsk = _closeAsk = false; return; }
+                if (_holder == null || !visible) { if (!visible) ClearHot(); _minAsk = _closeAsk = _gearAsk = false; return; }
+                if (_gearBtn != null && (Id == "pp" || Id == "info")) p._gearSeenAt = Environment.TickCount;   // A visible settings control takes the place of the quick chip.
                 if (_corner != null && Environment.TickCount - _gripTopAt > 500) { _gripTopAt = Environment.TickCount; KeepGripsOnTop(); }   // grip-top-v1
                 if (!_dragging && (AlwaysPlace || HasCustomPos) && Environment.TickCount - _fitAt > 500) { _fitAt = Environment.TickCount; FitOnScreen(); }   // pp-fit-v1
+                if (_gearAsk) { _gearAsk = false; ClearHot(); p.OpenOverlayList(); return; }   // win-gear-v1
                 if (!_minAsk && !_closeAsk && !_hdrHot && !_editHot && !_dragging && !_lmbWas) return;
                 long t0 = Stopwatch.GetTimestamp();
                 try {
-                    if (_minAsk) { _minAsk = false; Folded = !Folded; p._moveActions++; ApplyFold(); Save(); }   // Fable R-1: save fold immediately
+                    if (_minAsk) { _minAsk = false; Folded = !Folded; p._moveActions++; ApplyFold(); Save(); if (IsStrip) return; }   // Fable R-1: save fold immediately
                     if (_closeAsk) { _closeAsk = false; _closedMatch = OnlyThis ? null : matchKey ?? ""; p._moveActions++; ClearHot(); onClosed?.Invoke(); Plugin.L.LogInfo("In-FM " + Id + " (lab): " + (OnlyThis ? "this card closed (×)." : "closed for this match (×).")); return; }
                     bool lmb = IsDown(VkLButton) && GameHasFocus();
                     if (lmb && !_lmbWas && (_hdrHot || _editHot) && !_btnHot && !_rszHot && !ReferenceEquals(p._activeResize, this)
@@ -498,7 +488,7 @@ namespace SeasonReview {
                             Axes.OffsetX = Axes.OffsetY = 0;
                             Nudge(0f, 0f);
                         }
-                        _dragging = true; _dragFrom = pt; p._moveActions++;
+                        _dragging = true; _stripMoved = false; _dragFrom = pt; p._moveActions++;
                         float k = PpPanelScale(), refW = Screen.width / k;
                         if (!HasCustomPos && !AlwaysPlace && _box != null && _box.worldBound.width > 1f) {
                             var wb = _box.worldBound;
@@ -507,13 +497,21 @@ namespace SeasonReview {
                         }
                         _dragX = PosX; _dragY = PosY;
                     } else if (lmb && _dragging && GetCursorPos(out var q)) {
+                        if (IsStrip && !_stripMoved)
+                        {
+                            if (Math.Abs(q.X - _dragFrom.X) < 4 && Math.Abs(q.Y - _dragFrom.Y) < 4) return;
+                            _stripMoved = true;
+                        }
                         float k = PpPanelScale(), refW = Screen.width / k, refH = Screen.height / k, w = CurrentWidth();
-                        if (Id == "push-bc") refH = Mathf.Min(refH, PpPx(822f));
                         float dx = (q.X - _dragFrom.X) / k, dy = (q.Y - _dragFrom.Y) / k;
                         _x = Mathf.Clamp(UseRight ? _dragX - dx : _dragX + dx, 0f, Mathf.Max(0f, refW - w));
                         _y = LimitTop(_dragY + dy, refH - CurrentHeight());
                         HasCustomPos = true; ApplyPlace();
-                    } else if (!lmb && _dragging) { _dragging = false; Save(); }
+                    } else if (!lmb && _dragging) {
+                        _dragging = false;
+                        if (!IsStrip || _stripMoved) Save();
+                        else if (_hdrHot && !_btnHot && !_rszHot && !Folded && GameHasFocus()) _onTap?.Invoke();
+                    }
                     _lmbWas = lmb;
                 } catch (Exception e) { if (Id == "subcard") p.FailSub(e); else p.FailInFmMove(Id, e); }
                 finally { try { p.RecordMoveTicks(t0); } catch (Exception) { } }
@@ -525,13 +523,14 @@ namespace SeasonReview {
 
             public void ApplyPlace() {
                 if (_holder == null || (!AlwaysPlace && !HasCustomPos)) return;
+                if (IsStrip) { ApplyStripPlace(); return; }
                 if (IsPp4) {
                     var view = _owner._pp4;
                     if (view == null) return;
                     float h = (Folded ? P4FoldedH(view) : view.FixedH + view.ListHeight) * _scale;
                     float maxLeft = Mathf.Max(0f, Screen.width / PpPanelScale() - view.Width * _scale);
                     float left = Mathf.Clamp(PosX, 0f, Mathf.Max(0f, Screen.width / PpPanelScale() - view.Width * _scale));   // pp-right-v1 (jacob 12-16 '오른쪽으로 안가'): whole screen, not the left half
-                    float top = Mathf.Clamp(PosY, Pp4Top(), Mathf.Max(Pp4Top(), Screen.height / PpPanelScale() - 6f / PpPanelScale() - h));   // pp-drag-low-v1 (jacob 12-15 '채팅창만큼 내리고싶은데'): drag down to the screen bottom
+                    float top = Mathf.Clamp(PosY, Pp4Top(), Mathf.Max(Pp4Top(), Screen.height / PpPanelScale() - PpPx(6f) - h));   // low-drag-v1 (jacob 12-22 "창 자체를 저 밑으로 못내려"): drag down to the screen's bottom edge; the first place still starts at the top.
                     if (_x < 0f && AutoMinX > left) left = Mathf.Min(AutoMinX, maxLeft);   // pp-clear-v1: default place steps right of FM's own left tiles
                     if (_x >= 0f) _x = left;
                     if (_y >= 0f) _y = top;
@@ -541,7 +540,6 @@ namespace SeasonReview {
                     return;
                 }
                 float k = PpPanelScale(), refW = Screen.width / k, refH = Screen.height / k, w = CurrentWidth();
-                if (Id == "push-bc") refH = Mathf.Min(refH, PpPx(822f));
                 if (_x >= 0f) _x = Mathf.Clamp(_x, 0f, Mathf.Max(0f, refW - w));   // Fable S-1: clamp saved place into current screen
                 if (_y >= 0f) _y = LimitTop(_y, refH - CurrentHeight());
                 if (EventCard && _nudgeY != 0f && Axes.OffsetY == 0f) Nudge(_nudgeX, 0f);
@@ -550,13 +548,13 @@ namespace SeasonReview {
                     _holder.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
                     _holder.style.alignItems = new StyleEnum<Align>(UseRight ? Align.FlexEnd : Align.FlexStart);
                 }
-                if (UseRight) { if (!AlwaysPlace) _holder.style.left = new StyleLength(StyleKeyword.Auto); _holder.style.right = new StyleLength(PosX); }
+                if (UseRight) { if (!AlwaysPlace || Id == "info") _holder.style.left = new StyleLength(StyleKeyword.Auto); _holder.style.right = new StyleLength(PosX); }
                 else { _holder.style.right = new StyleLength(StyleKeyword.Auto); _holder.style.left = new StyleLength(PosX); }
                 _holder.style.top = new StyleLength(EventCard ? Mathf.Max(EventTop, PosY) : PosY);
             }
 
             private void FitOnScreen() {
-                if (_box == null || Folded) return;
+                if (_box == null || Folded || IsStrip) return;
                 if (IsPp4) { ApplyPlace(); return; }
                 float h = CurrentHeight(); if (float.IsNaN(h) || h <= 0f) return;
                 float refH = Screen.height / PpPanelScale(), top = PosY;
@@ -600,9 +598,9 @@ namespace SeasonReview {
                 _headerHover = _gripHover = null;
                 DropCorner(); ClearMeasured(); _scaleHost = _scaleBox = null;
                 _reflow = null; _naturalW = _naturalH = 0;
-                _ppCapLimit = 0;
-                _holder = _box = _grip = _bar = null; _minBtn = _xBtn = null; _thin = false; _foldLbl = null; _onFold = null;
-                ClearHot(); _minAsk = _closeAsk = false; _cb.Clear();
+                _onTap = null; _stripWidth = _stripHeight = 0;
+                _holder = _box = _grip = _bar = null; _gearBtn = _minBtn = _xBtn = null; _thin = false; _foldLbl = null; _onFold = null;
+                ClearHot(); _minAsk = _closeAsk = _gearAsk = false; _cb.Clear();
             }
 
             private void Load() {
@@ -623,7 +621,8 @@ namespace SeasonReview {
 
             internal void SaveMonthScale() { if (_size.Changed) Save(); }
             private bool Save() {
-                float tk2 = InFmTextK(), sx = HasCustomPos ? PosX * tk2 : (AlwaysPlace ? _defX * tk2 : -1f), sy = HasCustomPos ? PosY * tk2 : (AlwaysPlace ? _defY * tk2 : -1f);
+                bool saveDefault = AlwaysPlace && !IsStrip && Id != "info";
+                float tk2 = InFmTextK(), sx = HasCustomPos ? PosX * tk2 : (saveDefault ? _defX * tk2 : -1f), sy = HasCustomPos ? PosY * tk2 : (saveDefault ? _defY * tk2 : -1f);
                 if (Id == "month" && _owner != null) {
                     float width = _owner._moBuiltSeason ? MoSeasonW : MoMonthW;
                     sx = _owner._moRight >= 0 ? _owner._moRight : _owner.DefaultMonthRight(width);
@@ -639,8 +638,39 @@ namespace SeasonReview {
         /// <summary>fm-text-v1 (jacob 12-14 16:05 '글자가 다 너무 커 · FM 글자 크기에 맞게'): every in-FM piece is drawn at FM's own text size —
         /// 0.8 of the old size at 1080p and up, unchanged at 720p (readability), in between eased. Off with '-fmtext'.</summary>
         internal static bool InFmFmText = true;
-        private static float BasePanelScale() => Mathf.Max(0.1f, Mathf.Pow(Mathf.Max(1f, Screen.width) / 1920f, 0.5f) * Mathf.Pow(Mathf.Max(1f, Screen.height) / 1080f, 0.5f));
-        internal static float InFmTextK() { if (!InFmFmText) return 1f; float b = BasePanelScale(); return b >= 1f ? 0.8f : b <= 0.667f ? 1f : Mathf.Lerp(1f, 0.8f, (b - 0.667f) / 0.333f); }
+        // One lazy screen sample per UI update. Outside this scope (layout callbacks,
+        // previews, etc.) always check dimensions. Never retain UI objects here.
+        [ThreadStatic] private static int _scaleDepth, _scaleW, _scaleH;
+        [ThreadStatic] private static float _baseScale, _textScale;
+        [ThreadStatic] private static bool _scaleSampled;
+        private readonly struct InFmScaleFrame : IDisposable
+        {
+            public void Dispose() { if (--_scaleDepth == 0) _scaleSampled = false; }
+        }
+        private static InFmScaleFrame BeginInFmScaleFrame()
+        {
+            ++_scaleDepth;
+            return default;
+        }
+        private static float BasePanelScale()
+        {
+            if (_scaleSampled) return _baseScale;
+            int w = Screen.width, h = Screen.height;
+            if (_baseScale == 0f || w != _scaleW || h != _scaleH)
+            {
+                float b = Mathf.Max(0.1f, Mathf.Pow(Mathf.Max(1f, w) / 1920f, 0.5f) * Mathf.Pow(Mathf.Max(1f, h) / 1080f, 0.5f));
+                _textScale = b >= 1f ? 0.8f : b <= 0.667f ? 1f : Mathf.Lerp(1f, 0.8f, (b - 0.667f) / 0.333f);
+                _baseScale = b; _scaleW = w; _scaleH = h;
+            }
+            _scaleSampled = _scaleDepth > 0;
+            return _baseScale;
+        }
+        internal static float InFmTextK()
+        {
+            if (!InFmFmText) return 1f;
+            BasePanelScale();
+            return _textScale;
+        }
         private static float PpPanelScale() => BasePanelScale() * InFmTextK();
         /// <summary>fm-text-v2: a 1920-base left edge that centres a piece of panel width w (the mover divides by the text factor).</summary>
         private static float CentreX(float w) => (1920f - w * InFmTextK()) / 2f;
@@ -661,8 +691,9 @@ namespace SeasonReview {
             _ifAsideChanged = aside != _ifAside;
             if (!_ifAsideChanged) return aside;
             _ifAside = aside;
-            if (!aside) { AsideShowAll(); Plugin.L.LogInfo("In-FM (lab): FM tactics/dialog closed, pieces back."); return false; }
-            if (_activeResize?.Id != "subq") _activeResize?.CancelDrag();
+            if (!aside) { AsideShowAll(); ShiftGoalClocks(); Plugin.L.LogInfo("In-FM (lab): FM tactics/dialog closed, pieces back."); return false; }
+            _dlgAsideAt = dlg ? DateTime.UtcNow : DateTime.MinValue; _goalAsideAt = DateTime.UtcNow;
+            _activeResize?.CancelDrag();
             try { ParkQuick(); } catch (Exception e) { QuickFailure(e); }
             string why = tac ? "FM tactics screen" : "FM dialog";
             Plugin.L.LogInfo("In-FM (lab): " + why + " open, pieces step aside.");
@@ -674,55 +705,89 @@ namespace SeasonReview {
             _fbNextFind = DateTime.MinValue;
             _fbAfterAside = _hitchLab ? 6 : 0;
             _fbNoWhy = null;
-            try { if (_ifObject != null) HideInFm(why); } catch (Exception) { }
             try {
                 if (_igObject != null) {
                     if (!AsideHide(_igObject)) HideInFmGoal(why);
-                    else if (_igMode != IgMode.None) DismissInFmGoal();
+                    else if (!dlg) DropUnseenGoal(why);   // dlg-keep-goal-v1, goal-stay-v3: a plate already up is only hidden and finishes when FM is back (PC 22:09:02: tactics opened 1 s after the goal wiped it)
                 }
             } catch (Exception) { }
-            try { if (_barObject != null) HideInFmBar(why); } catch (Exception) { }
-            try { if (_infoObject != null) HideInFmInfo(why); } catch (Exception) { }
+            try { if (_deskSteps != null || (_infoObject != null && !AsideHide(_infoObject))) HideInFmInfo(why); } catch (Exception) { }
             try {
                 if (_scorerObject != null) {
                     if (!AsideHide(_scorerObject)) DestroyScorerDocument(why);
-                    else DismissInFmScorer();   // Also cancel a sliced bind before its first visible frame.
+                    // dlg-keep-goal-v1 (jacob 12-21 NOR 1-2 LEY 62′: FM '전술 변경 확인' popup came up with our goal → GOAL band + scorer
+                    // card gone for good): an FM dialog only hides the card; it comes back on close and still ends at its own time.
+                    // The tactics screen keeps the old rule (cancel, also a sliced bind before its first visible frame).
+                    else if (!dlg) DismissInFmScorer();
                 }
             } catch (Exception) { }
             try { if (_subActive != null) CloseSub(); } catch (Exception e) { FailSub(e); }
             try { if (_ppObject != null && !AsideHide(_ppObject)) HideInFmPp(why); } catch (Exception) { }   // aside-keep-v1
             try { if (_ipObject != null && !AsideHide(_ipObject)) HideInFmPush(why); } catch (Exception) { }   // aside-keep-v1
-            try { if (_htObject != null) HideInFmHt(why); } catch (Exception) { }
-            try { if (_ftObject != null && !AsideHide(_ftObject)) { bool was = _ftActive; HideInFmFt(why); if (was) _ftShownKey = null; } } catch (Exception) { }   // aside-keep-v1
             try { if (_moObject != null) DestroyMonthDocument(why); } catch (Exception) { }
-            try { ResetOther(); } catch (Exception) { }
-            if (_flowOn) CloseFlow();
-            try { if (_luObject != null) HideInFmLineup(why); } catch (Exception) { }
             try { if (_pkObject != null) HideInFmPk(why); } catch (Exception) { }
-            try { if (_coinObject != null && !AsideHide(_coinObject)) StepAsideInFmCoin(why); else _coinLastTick = DateTime.MinValue; } catch (Exception) { }   // aside-keep-v1
+            try { MomentAside(); } catch (Exception) { }
             return true;
+        }
+
+        // dlg-keep-goal-v1b (Fable S-1): FM is paused under its dialog, so the GOAL band / scorer card clocks skip the time it stood open (cap 30 s).
+        private DateTime _dlgAsideAt = DateTime.MinValue, _goalAsideAt = DateTime.MinValue;
+        private void ShiftGoalClocks() {
+            // The centre plate skips the time behind any FM screen: 30 s at most for a dialog, 15 s for the tactics screen.
+            if (_goalAsideAt != DateTime.MinValue && _igShownAt != DateTime.MinValue)
+                _igShownAt = _igShownAt.AddSeconds(Math.Clamp((DateTime.UtcNow - _goalAsideAt).TotalSeconds, 0, _dlgAsideAt == DateTime.MinValue ? 15 : 30));
+            _goalAsideAt = DateTime.MinValue;
+            if (_dlgAsideAt == DateTime.MinValue) return;
+            var gap = DateTime.UtcNow - _dlgAsideAt; _dlgAsideAt = DateTime.MinValue;
+            if (gap <= TimeSpan.Zero) return; if (gap > TimeSpan.FromSeconds(30)) gap = TimeSpan.FromSeconds(30);
+            static DateTime Sh(DateTime t, TimeSpan g) => t == DateTime.MinValue || t == DateTime.MaxValue ? t : t + g;
+            _scorerShownAt = Sh(_scorerShownAt, gap); _scorerGoalAt = Sh(_scorerGoalAt, gap);
+            _scorerNameAt = Sh(_scorerNameAt, gap); _momentUntil = Sh(_momentUntil, gap);
         }
 
         private bool _moveOn, _moveBroken;
         private DateTime _moveLogAt = DateTime.MinValue;
         private long _moveTicks, _moveTicksMax, _moveFrames, _moveActions;
-        private readonly InFmMover _mvStrip = new("strip"), _mvGoal = new("goal") { OnlyThis = true }, _mvBar = new("bar"), _mvInfo = new("info", true);
+        private readonly InFmMover _mvGoal = new("goal") { OnlyThis = true }, _mvInfo = new("info", true, true);
         private readonly InFmMover _mvSub = new("subcard", true) { OnlyThis = true };
-        private readonly InFmMover _mvScorer = new("scorer") { OnlyThis = true }, _mvPp = new("pp", true, true), _mvHt = new("ht", true), _mvFt = new("ft");
-        private readonly InFmMover[] _mvPush = { new("push-tc") { OnlyThis = true }, new("push-tr", true) { OnlyThis = true }, new("push-bl") { OnlyThis = true }, new("push-br", true) { OnlyThis = true }, new("push-c") { OnlyThis = true }, new("push-bc") { OnlyThis = true } };
-        private readonly InFmMover _mvOther = new("othergoal") { OnlyThis = true };
-        private readonly InFmMover _mvLineup = new("lineup", true);
-        private readonly InFmMover _mvPk = new("pktrack"), _mvCoin = new("coin", true) { OnlyThis = true };
+        private readonly InFmMover _mvScorer = new("scorer") { OnlyThis = true }, _mvPp = new("pp", true, true);
+        private readonly InFmMover[] _mvPush = { new("push-tc") { OnlyThis = true }, new("push-tr", true) { OnlyThis = true }, new("push-bl") { OnlyThis = true }, new("push-br", true) { OnlyThis = true }, new("push-c") { OnlyThis = true } };
+        private readonly InFmMover _mvPk = new("pktrack");
 
         // hover-btn-v1 (jacob 12-14 15:15): –/× show only while the mouse is over that piece (settings 'ui.hover', txt '-hoverbtn' = always shown).
         // One cursor read per 80 ms for all pieces; buttons use visibility so nothing moves when they appear.
-        private sealed class HoverSet { public InFmMover Editor; public VisualElement Box; public VisualElement[] Btns; public bool Shown = true, Edges; }
+        private sealed class HoverSet { public InFmMover Editor; public VisualElement Box; public VisualElement[] Btns; public bool Shown = true, Edges, OnlyInside; public float RightPad; }
         private readonly List<HoverSet> _hovSets = new();
         private int _hovAt; private bool _uiHover = true, _uiThin = true;
+        // win-gear-v2: the settings mark drawn from boxes (three rails + knobs, same idea as the 빠른 설정 icon), sized in % of its button.
+        private static void GearGlyph(VisualElement b, Color line, Color fill)
+        {
+            if (b == null) return;
+            float[] rows = { 30f, 50f, 70f }, knobs = { 38f, 62f, 46f };
+            for (int i = 0; i < 3; i++)
+            {
+                var rail = new VisualElement { pickingMode = PickingMode.Ignore };
+                rail.style.position = new StyleEnum<Position>(Position.Absolute);
+                rail.style.left = new StyleLength(Length.Percent(20f)); rail.style.width = new StyleLength(Length.Percent(60f));
+                rail.style.top = new StyleLength(Length.Percent(rows[i] - 4f)); rail.style.height = new StyleLength(Length.Percent(8f));
+                rail.style.backgroundColor = new StyleColor(line);
+                b.Add(rail);
+                var knob = new VisualElement { pickingMode = PickingMode.Ignore };
+                knob.style.position = new StyleEnum<Position>(Position.Absolute);
+                knob.style.left = new StyleLength(Length.Percent(knobs[i] - 10f)); knob.style.width = new StyleLength(Length.Percent(20f));
+                knob.style.top = new StyleLength(Length.Percent(rows[i] - 10f)); knob.style.height = new StyleLength(Length.Percent(20f));
+                knob.style.backgroundColor = new StyleColor(fill);
+                knob.style.borderTopWidth = knob.style.borderBottomWidth = knob.style.borderLeftWidth = knob.style.borderRightWidth = new StyleFloat(1.5f);
+                knob.style.borderTopColor = knob.style.borderBottomColor = knob.style.borderLeftColor = knob.style.borderRightColor = new StyleColor(line);
+                Round(knob, 3f);
+                b.Add(knob);
+            }
+        }
+
         private HoverSet HoverReveal(VisualElement box, params VisualElement[] btns) {
             if (box == null || btns == null) return null;
             if (_hovSets.Count > 64) { int old = _hovSets.FindIndex(x => !x.Edges); if (old >= 0) _hovSets.RemoveAt(old); }
-            var h = new HoverSet { Box = box, Btns = btns }; _hovSets.Add(h); SetHov(h, !_uiHover); return h;
+            var h = new HoverSet { Box = box, Btns = btns }; _hovSets.Add(h); _hoverCount = -1; SetHov(h, !_uiHover); return h;
         }
         private static void SetHov(HoverSet h, bool show) {
             if (h.Shown == show) return; h.Shown = show;
@@ -738,29 +803,22 @@ namespace SeasonReview {
         // on the existing shared hover cadence. All other boxes register in AttachHeader.
         private void SyncResizeSwitch(bool lab)
         {
-            bool compare = _infmNamed.Contains("compare");
-            InFmCfg.Compare = InFmCfg.HasJson ? InFmCfg.GetBool("ui", "compare", compare) : compare;
             InFmPerf.SetEnabled(lab && InFmExtraOn("perf"));   // Fable P-1: lab testers only, never for ordinary users (PC 1e5: AnyInFmActive flicker kept resetting the table to "첫 1분")
             _resizeOn = InFmExtraOn("resize");
-            _mvSub.CheckSizeReset(); _mvOther.CheckSizeReset(); _mvLineup.CheckSizeReset(); _mvPk.CheckSizeReset();
-            if (_mvFlow == null && InFmCfg.TakeSizeReset("flow")) InFmCfg.ResetSavedSize("flow");
-            if (_sqPlan == null && InFmCfg.TakeSizeReset("subq")) InFmCfg.ResetSavedSize("subq");
-            _mvStrip.CheckPlaceReset(); _mvBar.CheckPlaceReset(); _mvInfo.CheckPlaceReset(); _mvGoal.CheckPlaceReset();
-            _mvScorer.CheckPlaceReset(); _mvPp.CheckPlaceReset(); _mvHt.CheckPlaceReset(); _mvFt.CheckPlaceReset();
+            _mvSub.CheckSizeReset(); _mvPk.CheckSizeReset();
+            _mvInfo.CheckPlaceReset(); _mvGoal.CheckPlaceReset();
+            _mvBoard.CheckPlaceReset(); _mvCap.CheckPlaceReset();
+            _mvScorer.CheckPlaceReset(); _mvPp.CheckPlaceReset();
             foreach (var mover in _mvPush) mover.CheckPlaceReset();
-            _mvFlow?.CheckPlaceReset(); _monthSize.CheckPlaceReset(); _sqPlan?.Move.CheckPlaceReset();
+            _monthSize.CheckPlaceReset();
         }
 
         private void SyncResizeCards() {
-            _mvStrip.SyncResize(this, _ifColumn, _ifStrip, _ifPlace == "tr");
             _mvGoal.SyncResize(this, _igHolder, _igCard, _igPlace == "tr");
-            _mvOther.SyncResize(this, _ogHolder, _ogBox, false);
-            _mvBar.SyncResize(this, _barHolder, _barBox, _barPlace == "tr");
             _mvInfo.SyncResize(this, _infoHolder, _infoCard, _infoPlace == "tr");
+            if (_boardVisible) _mvBoard.SyncResize(this, _boardHolder, _boardCard, false);
+            if (_capVisible) _mvCap.SyncResize(this, _capHolder, _capCard, false);
             _mvScorer.SyncResize(this, _scorerHolder, _scorerCard, _scorerPlace == "tr");
-            _mvHt.SyncResize(this, _htCard, _htCard, true);
-            if (!_moveOn && !_uiThin)
-                _mvCoin.SyncResize(this, _coinStackHolder, _coinStackBox, true);
             _mvPp.SyncResize(this, _ppBoard, _ppBoard, !_ppBuiltFour);   // pp-resize-v1 (PC 8e1/1e5: the 선수 기록 판 never had a resize handle, so nothing saved)
             _monthSize.SyncResize(this, _moCard, _moCard, true);
             if (_moCard != null && !_moDragging && (_monthWasDragging || _monthWasFolded != _moMin))
@@ -771,35 +829,44 @@ namespace SeasonReview {
                 _mvPush[i].SyncResize(this, slot?.Holder, slot?.Card, IpPlaceIds[i] == "tr" || IpPlaceIds[i] == "br");
             }
         }
+        private int _hoverSweepAt, _hoverCount = -1;
+        private float _hoverX, _hoverY;
+        private bool _hoverHadPointer, _hoverMode;
         private void TickHoverReveal() {
             if (_ifAside || _ifAsideChanged) return; // No resize probes, bounds reads or hover restyling on the switch frame.
             _activeResize?.DragResize();
             int t = Environment.TickCount; if (unchecked(t - _hovAt) < 80) return; _hovAt = t;
-            if (_pp4 != null) ExpireSubsNotice();
-            SyncResizeCards();
+            using (TimeHitch("move", "resize")) SyncResizeCards();
             if (_hovSets.Count == 0) return;
             long t0 = Stopwatch.GetTimestamp();
             bool have = false; float cx = 0f, cy = 0f;
+            using (TimeHitch("move", "pointer"))
             try {
                 if (GameHasFocus() && GetCursorPos(out var pt)) {
                     var o = new TbPoint();
                     if (ClientToScreen(GetForegroundWindow(), ref o)) { float k = PpPanelScale(); cx = (pt.X - o.X) / k; cy = (pt.Y - o.Y) / k; have = true; }
                 }
             } catch (Exception) { have = false; }
-            // Thin grip, resize edges and header can refer to one box. Only
-            // reuse the bounds within this pass until any style/reorder change.
+            // A stationary pointer still notices moving UI within 240 ms. Motion,
+            // focus changes, new controls and resizing retain the normal cadence.
+            if (_activeResize == null && _hoverCount == _hovSets.Count && _hoverMode == _uiHover &&
+                have == _hoverHadPointer && cx == _hoverX && cy == _hoverY &&
+                unchecked((uint)(t - _hoverSweepAt)) < 240u) { RecordMoveTicks(t0); return; }
+            _hoverCount = _hovSets.Count; _hoverMode = _uiHover; _hoverHadPointer = have;
+            _hoverX = cx; _hoverY = cy; _hoverSweepAt = t;
+            using var hoverTime = TimeHitch("move", "bounds");
             VisualElement measured = null;
             Rect bounds = default;
             for (int i = _hovSets.Count - 1; i >= 0; i--) {
                 var h = _hovSets[i];
                 try {
                     if (h.Box == null) { _hovSets.RemoveAt(i); continue; }   // hover-fix-v1 (PC 005b63fc: '.panel' through the game's wrapper dropped every set → buttons never came back)
-                    bool show = !h.Edges && !_uiHover;
+                    bool show = !h.Edges && !h.OnlyInside && !_uiHover;
                     if (!show && have) {
                         if (!ReferenceEquals(measured, h.Box)) { bounds = h.Box.worldBound; measured = h.Box; }
                         var r = bounds;
-                        float pad = h.Edges ? 0f : 24f;
-                        show = r.width > 1f && cx >= r.xMin - pad && cx <= r.xMax + pad && cy >= r.yMin - pad && cy <= r.yMax + pad;
+                        float pad = h.Edges || h.OnlyInside ? 0f : 24f;
+                        show = r.width > 1f && cx >= r.xMin - pad && cx <= r.xMax + pad + h.RightPad && cy >= r.yMin - pad && cy <= r.yMax + pad;
                         if (show && h.Edges)
                         {
                             float edge = Mathf.Max(20f, 16f / PpPanelScale());
@@ -809,7 +876,7 @@ namespace SeasonReview {
                     }
                     if (h.Editor != null)
                     {
-                        bool editing = h.Editor.EditHover(have, cx, cy);
+                        bool editing = h.Editor.EditHover(have, cx, cy, measured, bounds);
                         if (_uiHover) show = editing || (h.Editor.Folded && show);
                         measured = null;
                     }
@@ -823,8 +890,6 @@ namespace SeasonReview {
         private void RecordMoveTicks(long t0) { long s = Stopwatch.GetTimestamp() - t0; _moveTicks += s; if (s > _moveTicksMax) _moveTicksMax = s; }
 
         private void FailInFmMove(string id, Exception e) {
-            if (id == "flow") { FailFlow(e); return; }
-            if (id == "othergoal") { FailOther(e); return; }
             if (_moveBroken) return;
             _moveBroken = true; _moveOn = false;
             try { Plugin.L.LogWarning("In-FM move (lab) switched off for this session after an error on '" + id + "': " + e.Message); } catch (Exception) { }
@@ -832,17 +897,11 @@ namespace SeasonReview {
         }
 
         private void ResetInFmMoveViews() {
-            if (_ifObject != null) HideInFm("move switch");
             if (_igObject != null) HideInFmGoal("move switch");
-            if (_barObject != null) HideInFmBar("move switch");
-            if (_infoObject != null) HideInFmInfo("move switch");
+            if (_infoObject != null || _deskSteps != null) HideInFmInfo("move switch");
             if (_scorerObject != null) DestroyScorerDocument("move switch");   // Fable S-3: preserve loaded faces
             if (_ipObject != null) HideInFmPush("move switch");
-            if (_htObject != null) HideInFmHt("move switch");
-            if (_ftObject != null) { bool was = _ftActive; HideInFmFt("move switch"); if (was) _ftShownKey = null; }
-            if (_luObject != null) HideInFmLineup("move switch");
             if (_pkObject != null) HideInFmPk("move switch");
-            if (_coinObject != null) DestroyCoinDocument("move switch");
         }
 
         private void TickInFmMove(DateTime now) {

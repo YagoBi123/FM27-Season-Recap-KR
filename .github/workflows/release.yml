@@ -64,6 +64,13 @@ jobs:
           npm i --no-save --silent acorn@8
           foreach ($live in 'ai/SeasonRecapAI/live', 'basic/SeasonRecap/live') { node dev/ov/build.cjs $live --check; if ($LASTEXITCODE) { Write-Error "$live 경량 파일이 app.js/app.css와 다름: node dev/ov/build.cjs $live 로 다시 만들기"; exit 1 } }
 
+      - name: 화면 파일에서 설명글·들여쓰기 빼기 (slim-v1)
+        if: steps.info.outputs.go == 'yes'
+        shell: pwsh
+        run: |
+          # only this checkout: the repository keeps its comments. The zips and the DLL's built-in copy both come from here
+          foreach ($live in 'ai/SeasonRecapAI/live', 'basic/SeasonRecap/live') { node dev/ov/slim.cjs $live; if ($LASTEXITCODE) { Write-Error "$live slim 실패"; exit 1 } }
+
       - name: zip 두 개 만들기
         if: steps.info.outputs.go == 'yes'
         shell: pwsh

@@ -423,7 +423,8 @@ namespace SeasonReview
                     _ppKickedOff = false;
                 }
 
-                if (_open || IsHalfTimePeriod(raw.Period) || IsFullTimePeriod(raw.Period) || !_ppKickedOff)
+                if (_open || IsHalfTimePeriod(raw.Period) || IsFullTimePeriod(raw.Period) || !_ppKickedOff ||
+                string.Equals(LiveMatch.MatchNow?.overview, "True", StringComparison.OrdinalIgnoreCase))
                 {
                     SetPpVisible(false);
                     // pp-prebuild-v1: build the board, hidden, before kick-off
@@ -434,15 +435,16 @@ namespace SeasonReview
                 // A prebuilt board needs neither a fresh snapshot nor a row job yet.
                 if (R3KickHold()) return;
                 string ppKey = _ppKeyCached;
-                { int mm = 0; foreach (char ch in raw.Min ?? "") { if (ch < '0' || ch > '9') break; mm = mm * 10 + (ch - '0'); } if (mm >= 3 && InFmBottomProbe) try { ProbeFmBottom(ppKey); } catch (Exception) { } }
+                if (InFmBottomProbe) { int mm = 0; foreach (char ch in raw.Min ?? "") { if (ch < '0' || ch > '9') break; mm = mm * 10 + (ch - '0'); } if (mm >= 3) try { ProbeFmBottom(ppKey); } catch (Exception) { } }
                 if (_mvPp.IsClosed(ppKey)) { SetPpVisible(false); return; }
 
                 bool wantThin = _uiThin && !_moveBroken;
-                bool want720 = PpPanelScale() < 0.74f;
+                float panelScale = PpPanelScale();
+                bool want720 = panelScale < 0.74f;
                 bool wantFour = !_infmNamed.Contains("-fotmob4");
                 // ppmix-v1: rebuild cleanly if scale, thin mode, or pp.cols selection/order changed
                 if (_ppObject != null && (_ppBuiltFour != wantFour || _ppBuiltThin != wantThin || _ppBuilt720 != want720
-                    || (_ppBuiltFour && Math.Abs(_ppBuiltScale - PpPanelScale()) > .001f)
+                    || (_ppBuiltFour && Math.Abs(_ppBuiltScale - panelScale) > .001f)
                     || (now >= _ppNextData && _ppBuiltColsSig != CurrentPpColsSig())))
                     HideInFmPp("scale/thin/cols switch");
                 if (_ppObject == null || _ppSteps != null)
@@ -619,7 +621,10 @@ namespace SeasonReview
             data.CopyDetail(det);
             // Existing club-scoped tactics cache only. No new request or FM binding.
             if (data.Four && viewOurs && _pp4?.Tab == 1 && !data.Held)
+            {
                 data.PossessionJson = MyTactic.Json;
+                MyTactic.AskDaily();   // pp-form-fb-v1: the board's 포메이션 tab wants FM's 공 소유 시 sample: read 내 전술 once per game day (never in a match)
+            }
             data.NextAt = _ppNextData;
             if (data.Four)
             {
@@ -949,6 +954,7 @@ namespace SeasonReview
             _ppBoard.style.right = new StyleLength(PpRightX);
             _ppBoard.style.top = new StyleLength(PpTopY);
             _ppBoard.style.width = new StyleLength(PpWidthNow * InFmCfg.ScaleFactor("pp"));
+            _ppBoard.style.maxHeight = new StyleLength(Length.Percent(100f));
             _ppBoard.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
             _ppBoard.style.backgroundColor = new StyleColor(P4Stock ? CfgBg(PpBgTop, "pp") : look.Bg);
             _ppBoard.style.borderTopWidth = _ppBoard.style.borderRightWidth = _ppBoard.style.borderBottomWidth = new StyleFloat(1f);
@@ -973,6 +979,7 @@ namespace SeasonReview
             _ppHeaderBand = new VisualElement { pickingMode = PickingMode.Position };
             _ppHeaderBand.style.position = new StyleEnum<Position>(Position.Relative);
             _ppHeaderBand.style.height = new StyleLength(hdH);
+            _ppHeaderBand.style.flexShrink = 0f;
             _ppHeaderBand.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
             _ppHeaderBand.style.alignItems = new StyleEnum<Align>(Align.Center);
             _ppHeaderBand.style.paddingRight = new StyleLength(PpMixUnit(8f, is720));
@@ -1019,25 +1026,32 @@ namespace SeasonReview
             _ppHeaderBand.Add(_ppMinPill);
             yield return ("pp", "BuildHeader");
 
-            _ppBodyWrap = new VisualElement { pickingMode = PickingMode.Ignore };
-            _ppBodyWrap.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
+            // Compact board only. Keep the header and bench toggle outside the list.
+            var list = new ScrollView(ScrollViewMode.Vertical);
+            list.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+            list.style.flexGrow = list.style.flexShrink = 1f;
+            list.style.minHeight = 0f;
+            list.contentContainer.style.width = new StyleLength(Length.Percent(100f));
+            _ppBodyWrap = list;
 
             Action<bool> onPpFold = f =>
             {
-                if (_ppBodyWrap != null) _ppBodyWrap.style.display = new StyleEnum<DisplayStyle>(f ? DisplayStyle.None : DisplayStyle.Flex);
+                P4Show(_ppBodyWrap, !f);
+                P4Show(_ppBenchBox, !f);
                 if (!f) _ppNextData = DateTime.MinValue;
             };
 
             int beforeAttach = _ppHeaderBand.childCount;
             _mvPp.AttachHeader(this, _ppHeaderBand, _ppBoard, _ppBoard, look, true, PpRightX, PpTopY, PpWidthNow, onPpFold);
             // ppmix-v1: float – / × hover controls between '선수 기록' and '67′' so the minute pill stays flush at right: 8 px
-            if (_ppHeaderBand.childCount >= beforeAttach + 2)
+            if (_ppHeaderBand.childCount >= beforeAttach + 3)   // win-gear-v2: ⚙ – × (was – ×; × fell out of the row on PC m7)
             {
                 float btSz = PpMixUnit(18f, is720);
                 float btFs = PpMixUnit(11.5f, is720);
                 float btTop = (hdH - PpMixUnit(2f, is720) - btSz) * 0.5f;
-                StylePpHeaderFloatBtn(_ppHeaderBand.ElementAt(beforeAttach), btSz, btFs, btTop, PpMixUnit(68f, is720));
-                StylePpHeaderFloatBtn(_ppHeaderBand.ElementAt(beforeAttach + 1), btSz, btFs, btTop, PpMixUnit(46f, is720));
+                StylePpHeaderFloatBtn(_ppHeaderBand.ElementAt(beforeAttach), btSz, btFs, btTop, PpMixUnit(90f, is720));
+                StylePpHeaderFloatBtn(_ppHeaderBand.ElementAt(beforeAttach + 1), btSz, btFs, btTop, PpMixUnit(68f, is720));
+                StylePpHeaderFloatBtn(_ppHeaderBand.ElementAt(beforeAttach + 2), btSz, btFs, btTop, PpMixUnit(46f, is720));
             }
             ApplyPpHeaderBandPalette(_ppAppliedBandPal, true);
             _ppBoard.Add(_ppHeaderBand);
@@ -1076,7 +1090,7 @@ namespace SeasonReview
             mvpTextCol.style.minWidth = new StyleLength(0f);
             Try(() => mvpTextCol.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
 
-            _ppMvpTagLbl = GoalLabel("오늘의 선수", fsSmall, P4Stock ? PpAmber : look.Accent, bold: true);
+            _ppMvpTagLbl = GoalLabel("MOM", fsSmall, P4Stock ? PpAmber : look.Accent, bold: true);
             _ppMvpNameLbl = GoalLabel("", fsF, P4Stock ? PpTextCol : look.Text, bold: true);
             if (_wrap) _ppMvpNameLbl.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.NoWrap);
             if (_clip) _ppMvpNameLbl.style.overflow = _hidden;
@@ -1424,7 +1438,7 @@ namespace SeasonReview
             // 5. Always-visible Collapsible Bench Footer (ReportPanel.InFmPpBench.cs)
             foreach (var step in BuildInFmPpBench(_ppBodyWrap, is720, minFs, tk)) yield return step;
 
-            if (_mvPp.Folded) _ppBodyWrap.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+            if (_mvPp.Folded) { P4Show(_ppBodyWrap, false); P4Show(_ppBenchBox, false); }
 
             _ppVisible = false; _ppAppliedCrestSlot = -1; _ppAppliedMvpFaceKey = null; _ppMvpRtToneCache = 0;
             _ppHeaderClubCache = _ppScoreCache = _ppVsCache = _ppMinCache = _ppMvpNameCache = _ppMvpRtCache = _ppMoreCache = _ppCrestIniCache = null;
@@ -1709,7 +1723,7 @@ namespace SeasonReview
 
             if (pKey.Length == 0 || _ppMvpFaceTask != null || !_ppMvpFaceTried.Add(pKey)) return;
             string fullName = LiveHub.FullName(pKey) ?? pKey;
-            ArtworkImage faceImg = LiveHub.FaceByName(pKey) ?? LiveHub.FaceByName(fullName);
+            ArtworkImage faceImg = LiveHub.FaceByName(pKey) ?? LiveHub.FaceByName(fullName) ?? ResolveLiveHubFace(pKey).Image;   // pp-face-v1 (FMK 꽃바람순이 12-18): match names like "B. Marshall" never hit the squad-name map; use the scorer card's initial/last-name match
             if (faceImg == null) return;
 
             try { Plugin.LoadArtworkDecoder(); } catch (Exception) { return; }
@@ -1829,7 +1843,7 @@ namespace SeasonReview
                 string key = _ppRowFaceWant.Dequeue();
                 if (_ppMvpFaceTexMap.ContainsKey(PpRowFaceMapKey(key, _ppBuiltFour))) { _ppRowFaceMiss.Remove(key); continue; }   // Fable S-1
                 string fullName = LiveHub.FullName(key) ?? key;
-                ArtworkImage faceImg = LiveHub.FaceByName(key) ?? LiveHub.FaceByName(fullName);
+                ArtworkImage faceImg = LiveHub.FaceByName(key) ?? LiveHub.FaceByName(fullName) ?? ResolveLiveHubFace(key).Image;   // pp-face-v1
                 if (faceImg == null) { _ppRowFaceMiss.TryGetValue(key, out int miss); if (miss < 10) _ppRowFaceMiss[key] = miss + 1; if (miss + 1 == 10) Plugin.L.LogInfo("[pp-face] gave up '" + key + "' (full '" + fullName + "') after 10 tries"); continue; }
                 if (_ppRowFaceMiss.TryGetValue(key, out int missed)) Plugin.L.LogInfo("[pp-face] retry hit '" + key + "' after " + missed + " miss(es)");   // PC: proves the cause (Fable)
                 _ppRowFaceMiss.Remove(key);
@@ -2380,7 +2394,7 @@ namespace SeasonReview
             return chip;
         }
 
-        /// <summary>Font-independent up/down arrow icon built from pixel VisualElements (used by bench &amp; SubQ).</summary>
+        /// <summary>Font-independent up/down arrow icon built from pixel VisualElements (used by the bench).</summary>
         private static VisualElement MakePpArrowIcon(bool up, Color c, float tk)
         {
             float k = 0.85f / tk;
@@ -2435,7 +2449,6 @@ namespace SeasonReview
         private static string PpGroupTitle(byte grp) =>
             grp == 0 ? "골키퍼" : grp == 1 ? "수비" : grp == 2 ? "미드필드" : "공격";
 
-        // Retained for sibling partial compatibility (SubQ)
         private static byte PpChipRatingTier(float r)
         {
             if (r <= 0f) return 0;
@@ -2483,7 +2496,13 @@ namespace SeasonReview
             if (!on && _ppPending != null) { DropPpData(); _ppNextData = default; }
             if (_ppBoard == null || _ppVisible == on) return;
             _ppVisible = on;
-            if (!on) _mvPp.ClearHot();
+            if (!on)
+            {
+                _mvPp.ClearHot();
+                if (_pp4?.Hover != null && LiveMatch.CardNow is { } card && IsFullTimePeriod(card.Period))
+                    P4HoverReset(_pp4);
+                else P4HoverStop(_pp4);
+            }
             else InvalidateSubPlacement();
             _ppBoard.style.display = new StyleEnum<DisplayStyle>(on ? DisplayStyle.Flex : DisplayStyle.None);
         }

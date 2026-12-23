@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-from entry_weight import DEFAULT, ROUTES, check, compare, report, totals
+from entry_weight import read_budget, DEFAULT, ROUTES, check, compare, report, totals
 
 
 def compare_entries(folder, old, new, required=False):
@@ -14,8 +14,8 @@ def compare_entries(folder, old, new, required=False):
     try:
         before, after, parser = [json.loads(p.read_text(encoding='utf-8')) for p in files]
         check(len(before) == len(after) == 2, 'both cold windows are required')
-        fails, static = report(json.loads(DEFAULT.read_text(encoding='utf-8')), parser)
-        lines = ['', '## B4 · 파서 예산 (6118ae9 기준)', ''] + static.splitlines()[2:]
+        fails, static = report(read_budget(DEFAULT), parser)
+        lines = ['', '## B4 · 파서 예산 (%s 기준)' % DEFAULT.stem.replace('entry-', ''), ''] + static.splitlines()[2:]
         warns = []
         for left, right, seconds in zip(before, after, (3, 30)):
             errors, rows = compare(left, right, 'cold-' + str(seconds * 1000))

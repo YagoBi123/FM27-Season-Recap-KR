@@ -24,8 +24,9 @@ namespace SeasonReview.Tests
             var model = PanelModelBuilder.Build(doc, strings);
 
             // recap-join-v1: thin sections ride on the page they belong with; every section is still shown once.
+            // recap-major-1219: the eight-chapter book order (지금까지 → 순위 → 선수 → 이적 → 수상 → 팬 → 신문 → 다음).
             Assert.Equal(doc.Pages.Select(s => s.Id), model.Tabs.Select(t => t.Id));
-            Assert.Equal(new[] { "summary", "league", "lab", "players", "awards", "fut", "transfers", "story", "fans", "career", "achievements", "outlook" }, model.Tabs.Select(t => t.Id));
+            Assert.Equal(new[] { "summary", "league", "lab", "players", "transfers", "awards", "achievements", "career", "fut", "fans", "story", "outlook" }, model.Tabs.Select(t => t.Id));
             Assert.Equal(doc.Sections.Select(s => s.Id).OrderBy(id => id), model.Tabs.SelectMany(t => t.Parts.Select(p => p.Id)).OrderBy(id => id));
             Assert.Equal(new[] { "lineup", "players", "injuries" }, model.Tabs.Single(t => t.Id == "players").Parts.Select(p => p.Id));
             Assert.Equal(new[] { "transfers", "finances" }, model.Tabs.Single(t => t.Id == "transfers").Parts.Select(p => p.Id));

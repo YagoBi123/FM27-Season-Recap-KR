@@ -133,7 +133,7 @@
   body.v6 #view-market .gx7-contracts .gx5-row { padding-block: 11px; }
   body.v6 #view-nsp :is(.ns-guide,.nw-strip,.nw-rn b,.ns-fold > button) { font-size: var(--xl-body); }
   body.v6 #view-nsp :is(.nw-why,.ns-none,.nw-rl,.nw-rn small,.nw-rv,.ns-foot,.ns-lnk,.ns-btn) { font-size: var(--xl-sub); }
-  body.v6 #view-nsp .nw-r { grid-template-columns: 78px minmax(0,1fr) auto auto; padding-block: 11px; }
+  body.v6 #view-nsp .nw-r { grid-template-columns: 78px minmax(0,1fr) 92px 122px; padding-block: 11px; }
   body.v6 #view-nsp .ns-guide { max-width: 72em; }
   body.v6 #view-desk :is(.lgx-kpi small,.lgx-kpi u,.lgx-hab small,.lgx-lab,.lgx-gh,.lgx-nm small,.lgx-hd small,.lgx-c small,.lgx-bar,.lgx-note,.lgx-f button,.lgx-bdg span,.stk span) { font-size: var(--xl-sub); }
   body.v6 #view-desk :is(.lgx-nm b,.lgx-tc b,.lgx-chk span,.lgx-chk em,.stk .mv-n,.stk em) { font-size: var(--xl-body); }
@@ -242,11 +242,8 @@
   body.v6 #view-club :is(.ch6-press.empty, p.empty, .pc-opts button, .pc-done .pc-ans, .sh-row b) { font-size: var(--xl-body); }
   body.v6 :is(#view-club, #view-fans, #view-cards, #view-deck, #view-bingo) h3 { font-size: var(--xl-body) !important; min-height: 30px; }
   body.v6 #view-club .ch6-press.empty b { font-size: var(--xl-title); }
-  body.v6 #view-club :is(.pc-ai summary, .pc-opts button > span, .ch6-nums .sh-tile > span, .sh-row small, .ch6-shl small) { font-size: var(--xl-sub); }
+  body.v6 #view-club :is(.pc-ai summary, .pc-opts button > span, .sh-row small, .ch6-shl small) { font-size: var(--xl-sub); }
   body.v6 :is(#view-club, #view-fans, #view-cards, #view-deck, #view-bingo) h3 small { font-size: var(--xl-sub) !important; }
-  body.v6 #view-club.on:has(> .card .ch6-nums) { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
-  body.v6 #view-club .sh-grid.ch6-nums { grid-template-columns: repeat(auto-fill, minmax(102px, 1fr)); gap: 9px; }
-  body.v6 #view-club .ch6-nums .sh-tile { padding-block: 12px; }
   body.v6 #view-club :is(.sh-row > span, .ch6-shl button),
   body.v6 #view-fans :is(.cd-tabs button, .ch6-src b, .fv-opt b, .sns-me > span) { font-size: var(--xl-note); }
   body.v6 #view-fans .ch6-fan { gap: 16px; }
@@ -328,21 +325,10 @@
   body.v6 #main > #view-game .mt2 .mt-folds > details[open] > .mt-body { max-width: 1824px; margin-inline: auto; }
   body.v6 #main > .view:is(#view-game,#view-matches,#view-comps) :is(.note, .empty, .mt-meta, .mt-pair .mt-foot span, .mt-body p) { max-inline-size: 56em; overflow-wrap: anywhere; }
 
-  /* 1503 · Keep the eight-match matrix readable by bringing the care and injury cards alongside it. */
   body.v6 .content #main > #view-squad.view,
   body.v6 .content #main:has(> #view-squad.on) > :is(#v6alerts,#sbSlim,.sbs-bigt) { max-width: none; }
-  body.v6 #main > #view-squad[data-sqt=now].view.on:has(> .yu5-form[open] + .sq-now2:not(:empty)) {
-    display: grid !important; grid-template-columns: minmax(0, 2.75fr) minmax(526px, 1fr);
-    align-items: start !important; column-gap: 18px;
-  }
-  body.v6 #main > #view-squad[data-sqt=now].on:where(:has(> .yu5-form[open] + .sq-now2:not(:empty))) > * { grid-column: 1 / -1; min-width: 0; }
-  body.v6 #main > #view-squad[data-sqt=now].on > .yu5-form[open]:has(+ .sq-now2:not(:empty)) { grid-column: 1; }
-  body.v6 #main > #view-squad[data-sqt=now].on > .yu5-form[open] + .sq-now2:not(:empty) { grid-column: 2; grid-template-columns: minmax(0, 1fr); align-content: start; }
-  body.v6 #main > #view-squad[data-sqt=now].on > .yu5-form[open]:has(+ .sq-now2:not(:empty) + .sq-nx) { grid-row: span 2; }
-  body.v6 #main > #view-squad[data-sqt=now].on > .yu5-form[open] + .sq-now2:not(:empty) + .sq-nx {
-    grid-column: 2; display: grid; grid-template-columns: 1fr auto; gap: 10px 12px; padding: 16px;
-  }
-  body.v6 #main > #view-squad[data-sqt=now].on > .yu5-form[open] + .sq-now2:not(:empty) + .sq-nx span { grid-column: 1 / -1; grid-row: 2; white-space: normal; }
   body.v6 #main > #view-squad .sq-nx em { margin-inline-start: auto; }
   body.v6 #main > #view-squad :is(.sq-nx span, .rt3-say, .rt3-ft, .sgr-key, .note, .empty) { max-inline-size: 56em; overflow-wrap: anywhere; }
 }
+/* qa-tidy4-v1: '클럽하우스' fits the 16px rail (the hidden dot no longer costs a gap) */
+@media (min-width: 2200px) { body.v6 aside.side #v6rooms .sub { gap: 4px; } body.v6 aside.side #v6rooms .sub > span { letter-spacing: -0.02em; } }

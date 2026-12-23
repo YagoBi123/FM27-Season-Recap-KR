@@ -1,26 +1,27 @@
 /* GX7 · read-only views. Requested through loadMod only on demand. */
-(function (Y) {
-  'use strict';
-  if (!Y || !Y.mods || Y.mods.gx7) return;
-  var api = {};
-  function esc(value) {
-    return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
-      return ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[c];
-    });
-  }
-  function valid(n) {
-    return (typeof n === 'number' || (typeof n === 'string' && n.trim() !== '')) && Number.isFinite(+n);
-  }
-  function fmt(n, digits) {
-    return valid(n) ? (+n).toFixed(digits || 0).replace(/\B(?=(\d{3})+(?!\d))/g, ',') : '–';
-  }
-  function blank(message) { return '<div class="gx7 gx7-empty">' + esc(message) + '</div>'; }
-  function cap(kicker, title, right) {
-    return '<div class="gx7-cap"><div><small>' + esc(kicker) + '</small><b>' + esc(title) +
-      '</b></div>' + (right ? '<div class="gx7-side">' + right + '</div>' : '') + '</div>';
-  }
-  function foot(a, b) {
-    return '<div class="gx7-foot"><span>' + esc(a) + '</span>' + (b ? '<span>' + esc(b) + '</span>' : '') + '</div>';
+(function(Y){
+'use strict';
+function fmtPos642(p){return window.YG.fm642 ? window.YG.fm642(p):p;}
+if(!Y || !Y.mods || Y.mods.gx7)return;
+var api ={};
+function esc(value){
+return String(value == null ? '':value).replace(/[&<>"']/g,function(c){
+return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];
+});
+}
+function valid(n){
+return(typeof n === 'number' ||(typeof n === 'string' && n.trim()!== ''))&& Number.isFinite(+n);
+}
+function fmt(n,digits){
+return valid(n)?(+n).toFixed(digits || 0).replace(/\B(?=(\d{3})+(?!\d))/g,','):'–';
+}
+function blank(message){return '<div class="gx7 gx7-empty">' + esc(message)+ '</div>';}
+function cap(kicker,title,right){
+return '<div class="gx7-cap"><div><small>' + esc(kicker)+ '</small><b>' + esc(title)+
+'</b></div>' +(right ? '<div class="gx7-side">' + right + '</div>':'')+ '</div>';
+}
+function foot(a,b){
+return '<div class="gx7-foot"><span>' + esc(a) + '</span>' + (b ? '<span>' + esc(b) + '</span>' : '') + '</div>';
   }
   var css = `
 .gx7 {
@@ -110,7 +111,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
 `;
     function streak(d,s,ppg,review) {
       const form = String(s.form || '').slice(-Math.min(6,+s.played));
-      if (!/^[WDL]+$/.test(form)) return blank('최근 리그 경기 기록이 없습니다.');
+      if (!/^[WDL]+$/.test(form)) return blank('최근 리그 경기 기록이 없어요.');
       const verified = g => valid(g.gf) && valid(g.ga) &&
         (g.season ? g.season === d.season : review);
       const n = form.length, games = (Array.isArray(d.recent) ? d.recent : [])
@@ -143,7 +144,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
     }
     function record(s) {
       var values = [s.won,s.drawn,s.lost], tones = ['up','mute','down'];
-      if (!values.every(valid)) return blank('리그 전적이 없습니다.');
+      if (!values.every(valid)) return blank('리그 전적이 없어요.');
       return '<div><div class="gx7-pair"><b>리그 전적</b><small>n = ' + fmt(s.played) + '경기</small></div><div class="gx7-pair">' +
         values.map(function (v,j) { return '<strong class="gx7-' + tones[j] + '">' + fmt(v) + '<em>' + ['승','무','패'][j] + '</em></strong>'; }).join('') +
         '</div><div class="gx7-sbar">' + values.map(function (v,j) { return +v > 0 ? '<i class="gx7-' + tones[j] + '" style="flex:' + (+v) + '"></i>' : ''; }).join('') +
@@ -153,7 +154,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
     // 1105 · The three boards share a roster and the existing home records toggle.
     function lrBoards(sq) {
       const roster = sq.filter(p => p && typeof p.name === 'string' && p.name.trim());
-      if (!roster.length) return '<div class="gx7-boards lr-boards">' + blank('선수단 기록이 없습니다.') + '</div>';
+      if (!roster.length) return '<div class="gx7-boards lr-boards">' + blank('선수단 기록이 없어요.') + '</div>';
       const count = n => valid(n) && Number.isSafeInteger(+n) && +n >= 0;
       const mins = p => count(p.minutes) ? +p.minutes : -1;
       const rate = (key, n) => valid(n) && +n >= 0 && +n <= 100 ? key + ' ' + fmt(n) + '%' : '';
@@ -183,14 +184,14 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       function check(p, injury) {
         const metric = injury ? rate('컨디션', p.cond) : (mins(p) >= 0 ? '출전 ' + fmt(p.minutes) + '분' : '');
         const extra = injury ? rate('감각', p.sharp) : (p.wageShown === true && p.wageText ? '주급 ' + p.wageText : '');
-        return '<div class="lr-check"><span>' + esc(p.pos) + '</span>' + name(p) +
+        return '<div class="lr-check"><span>' + esc(fmtPos642(p.pos)) + '</span>' + name(p) +
           '<span>' + esc(metric) + '</span><span>' + esc(extra) + '</span></div>';
       }
-      const checks = card('TEAM SHEET', '오늘의 점검', '선수단 ' + roster.length + '명',
+      const checks = card('오늘 명단', '오늘의 점검', '선수단 ' + roster.length + '명',
         band('부상 표시', hurt.length + '명', 'lr-injury') +
-        (hurt.slice(0, 2).map(p => check(p, true)).join('') || empty('부상 표시가 없습니다.')) +
+        (hurt.slice(0, 2).map(p => check(p, true)).join('') || empty('부상 표시가 없어요.')) +
         band('가장 먼저 끝나는 계약', due.length ? due[0].contract.replace(/-/g, '.') + ' · ' + due.length + '명' : '–', 'lr-expiry') +
-        (due.slice(0, 2).map(p => check(p, false)).join('') || empty('확인된 계약 만료일이 없습니다.')),
+        (due.slice(0, 2).map(p => check(p, false)).join('') || empty('확인된 계약 만료일이 없어요.')),
         '부상과 계약은 항목별 최대 2명 표시');
 
       // Include known 0+0 records in the baseline, but only positive totals in the top five.
@@ -208,8 +209,8 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
         return '<div class="lr-points"><span>' + (i + 1) + '</span>' + name(p) + bar +
           '<span>' + fmt(p.goals) + '</span><span>' + fmt(p.assists) + '</span><b>' + fmt(ga(p)) + '</b></div>';
       }).join('');
-      const leaders = card('PLAYER INDEX', '공격 포인트', '전체 대회',
-        best ? header + scores : empty(scoring.length ? '아직 골과 도움이 없습니다.' : '골과 도움 기록을 기다리고 있습니다.'),
+      const leaders = card('선수 순위', '공격 포인트', '전체 대회',
+        best ? header + scores : empty(scoring.length ? '아직 골과 도움이 없어요.' : '골과 도움 기록을 기다리고 있어요.'),
         scoring.length ? '선수단 평균 ' + fmt(avg,2) + '개 · 동률 시 득점순' : '골과 도움이 모두 확인된 선수 기준');
 
       // Unknown minutes are a separate count, especially at the start of a season.
@@ -227,8 +228,8 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       const distribution = bins.map((n,i) => '<div class="lr-min lr-min-' + i + '"><span>' + labels[i] +
         '</span><span class="lr-dots" aria-hidden="true">' + (dots ? '<i></i>'.repeat(n) : '') +
         '</span><b>' + n + '명</b></div>').join('');
-      const minutes = card('SQUAD MINUTES', '출전 시간 분포', '전체 대회',
-        known ? band(unknown ? '기록 확인' : '시즌 누적', summary) + distribution : empty('출전 시간 기록을 기다리고 있습니다.'),
+      const minutes = card('출전 시간', '출전 시간 분포', '전체 대회',
+        known ? band(unknown ? '기록 확인' : '시즌 누적', summary) + distribution : empty('출전 시간 기록을 기다리고 있어요.'),
         [dots ? '점 1개당 1명' : '', known ? '450분 미만 ' + (bins[2] + bins[3]) + '명' : '',
           unknown ? '미상 ' + unknown + '명' : ''].filter(Boolean).join(' · '));
       return '<div class="gx7-boards lr-boards">' + checks + leaders + minutes + '</div>';
@@ -280,13 +281,18 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
 .gx7-today .lr-slot{flex:1;min-width:0;position:relative;display:grid;place-items:center}
 .gx7-today .lr-slot i{position:absolute;inset:0 6%;background:var(--zone);border-radius:2px}
 .gx7-today .lr-slot small{position:absolute;top:calc(100% + 5px);font-size:max(11px,.83em);color:var(--gx-muted)}
-.gx7-today .lr-slot.lr-mine b{position:absolute;z-index:1;display:grid;place-items:center;line-height:1;min-width:1.32em;height:2em;padding-inline:2px;color:var(--on-acc,#1a1521);background:var(--gx-acc);border-radius:2px;border-bottom:4px solid var(--zone);font-size:1em;box-shadow:0 0 0 1px var(--gx-panel)}
-.gx7-today .lr-slot.lr-target i{outline:1.5px solid var(--gx-ink)}
-.gx7-today .lr-slot.lr-target:before{content:"";position:absolute;bottom:calc(100% + 4px);border:5px solid transparent;border-bottom:0;border-top-color:var(--gx-ink)}
-.gx7-today .lr-slot.lr-target.lr-mine:before{bottom:calc(100% + 11px)}
-.gx7-today .lr-ruler{position:absolute;bottom:calc(100% + 12px);border-top:2px solid var(--gx-up);height:6px;background:linear-gradient(to right,currentColor 1px,transparent 1px) 0 0/calc(100% / var(--steps)) 100%;color:var(--gx-up);border-right:1px solid}
-.gx7-today .lr-ruler:before{content:"";position:absolute;left:0;top:-4px;width:6px;height:6px;transform:rotate(-45deg);border-left:2px solid;border-top:2px solid}
-.gx7-today .lr-ruler.lr-rev{transform:scaleX(-1);color:var(--gx-down);border-color:currentColor}
+.gx7-today .lr-slot.lr-mine b{position:absolute;z-index:1;display:grid;place-items:center;line-height:1;min-width:1.32em;width:max-content;white-space:nowrap;height:2em;padding-inline:2px;color:var(--on-acc,#1a1521);background:var(--gx-acc);border-radius:2px;border-bottom:4px solid var(--zone);font-size:1em;box-shadow:0 0 0 1px var(--gx-panel)}
+.gx7-today .lr-goal{position:absolute;top:-15px;bottom:-4px;width:0;border-left:2px dashed var(--gx-ink);z-index:2;pointer-events:none}
+.gx7-today .lr-scale:has(.lr-goal){padding-top:15px}
+.gx7-today .lr-goal em{position:absolute;bottom:100%;left:0;transform:translateX(-50%);font-style:normal;font-weight:700;font-size:max(11px,.8em);white-space:nowrap;color:var(--gx-ink);background:var(--gx-panel);padding:0 4px;line-height:1.3}
+.gx7-today .lr-goal.lr-gl em{transform:translateX(-6px)}
+.gx7-today .lr-goal.lr-gr em{transform:translateX(calc(6px - 100%))}
+.gx7-today .lr-slot.lr-guess i,.gx7-today .lr-gk{outline:2px solid var(--gx-acc);outline-offset:1px}
+.gx7-today .lr-gk{display:inline-block;width:7px;height:7px;border-radius:1px;margin-right:6px;vertical-align:middle}
+.gx7-today .lr-gaps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.gx7-today .lr-gaps span{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--gx-soft);border-radius:4px;padding:6px 10px;color:var(--gx-muted);font-size:max(12px,.88em)}
+.gx7-today .lr-gaps b{font-size:1.15em;white-space:nowrap}
+.gx7-today .lr-early{color:var(--gx-muted);font-size:max(11px,.8em);text-align:center;margin-top:-4px}
 .gx7-today .lr-legend,.gx7-today .lr-odds{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;color:var(--gx-muted);font-size:max(12px,.89em)}
 .gx7-today .lr-legend i{display:inline-block;width:7px;height:7px;border-radius:1px;margin-right:5px;vertical-align:middle}
 .gx7-today .lr-legend strong,.gx7-today .lr-odds b{color:var(--gx-ink)}
@@ -370,6 +376,10 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
 .gx7-today .lr-weather .lr-month :is(b:last-child,span){font-size:max(12px,.92em)}
 .gx7-today .lr-weather :is(.lr-sun strong,.lr-weather-foot b){color:var(--gx-acc)}
 .gx7-today .lr-weather .lr-weather-foot{border-top:1px solid var(--gx-line);padding-top:8px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px;font-size:max(12px,.92em);color:var(--gx-muted)}
+.gx7-today .lr-weather .lr-many .lr-month{gap:2px;padding:2px 0;font-size:max(11px,.86em);letter-spacing:-.3px}
+.gx7-today .lr-weather .lr-many .lr-month svg{width:clamp(22px,5.5cqi,34px)}
+.gx7-today .lr-weather .lr-many .lr-month strong{font-size:1em;white-space:nowrap;overflow:hidden;text-overflow:clip;max-width:100%}
+.gx7-today .lr-weather .lr-many .lr-month[data-spk].lr-now{background:var(--gx-soft)}
 @container lrwx (max-width:285px){
   .gx7-today .lr-weather .lr-months:has(>:nth-child(3)) .lr-month{font-size:12px;letter-spacing:-.5px}
 }
@@ -541,14 +551,25 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
         esc([d.division, d.season].filter(Boolean).join('　/　')) + '</strong></div><div><span>' + fmt(s.played) +
         '경기</span>' + wdl + '</div><div>' + goals + part('경기당 승점',fmt(ppg,2),'acc') + '</div>' + flags + '</div>';
     }
-    // Same mapping as objTarget, kept in this lazy view so app.js gets no new startup bytes.
-    function lrTarget(goal, n) {
-      const k = /강등/.test(goal) ? n-2 : /하위/.test(goal) ? Math.round(n*.75) :
-        /중위|중하위|잔류/.test(goal) ? Math.round(n*.55) : /상위|유럽|플레이오프/.test(goal) ? 6 :
+    // lr-band-a (jacob 12-19 pick A): the goal line comes from the read table's own zones, so "강등 피하기" is the last safe place
+    // (24 teams, 3 down -> 21위; 4 down -> 20위). Without zones it falls back to objTarget's mapping (n-3 for 강등).
+    function lrZoneEnd(rows, re) {
+      let last = 0;
+      if (rows) rows.forEach((r, i) => { if (re.test(r.zone || '')) last = i + 1; });
+      return last;
+    }
+    function lrTarget(goal, n, rows) {
+      const down = rows ? rows.findIndex(r => r.zone === 'down') : -1;
+      if (/강등/.test(goal)) return down > 0 ? down : n > 3 ? n - 3 : 0;
+      const k = /하위/.test(goal) ? Math.round(n*.75) :
+        /중위|중하위|잔류/.test(goal) ? Math.round(n*.55) :
+        /플레이오프/.test(goal) ? lrZoneEnd(rows, /^playoff$/) || 6 :
+        /승격/.test(goal) ? lrZoneEnd(rows, /^(champion|up)$/) || 2 :
+        /상위|유럽/.test(goal) ? lrZoneEnd(rows, /^europe/) || 6 :
         /우승|선두/.test(goal) ? 1 : 0;
       return k > 0 && k <= n ? k : 0;
     }
-    function lrRail(rows, pos, target) {
+    function lrRail(rows, pos, target, guess) {
       const n = rows.length, zones = new Map(), legend = [];
       const names = {champion:'우승', europe:'대륙 대회', europe2:'대륙 대회 2', europe3:'대륙 대회 3',
         up:'승격', playoff:'플레이오프', down:'강등'};
@@ -556,26 +577,59 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
         up:'--gx-up', playoff:'--lr-purple', down:'--gx-down'};
       let zoneLabel;
       try { if (typeof window.YG_IN === 'function') zoneLabel = window.YG_IN().zoneLabel; } catch (_) { /* neutral labels */ }
+      const zoneOf = row => Object.prototype.hasOwnProperty.call(colors,row.zone) ? row.zone : '';
+      // Numbers only where a zone starts or ends (1·2·6·21·24), not at fixed places.
+      const ticks = new Set([1, n]);
+      rows.forEach((row, i) => { if (i && zoneOf(row) !== zoneOf(rows[i-1])) ticks.add(zoneOf(rows[i-1]) ? i : i+1); });
+      if (target) { [target-1, target+1].forEach(t => { if (t > 1 && t < n) ticks.delete(t); }); ticks.add(target); }
       const cells = rows.map((row, i) => {
-        const p = i+1, z = Object.prototype.hasOwnProperty.call(colors,row.zone) ? row.zone : '';
+        const p = i+1, z = zoneOf(row);
         if (z && !zones.has(z)) {
           const label = (zoneLabel && zoneLabel(z)) || names[z];
           zones.set(z, label);
           legend.push('<span><i style="background:var(' + colors[z] + ')"></i>' + esc(label) + '</span>');
         }
-        const tip = [p+'위', row.team, row.points+'점', zones.get(z), p === target ? '이사회 목표 추정' : ''].filter(Boolean).join(' · ');
-        const tick = p === 1 || p === n || (n-p > 1 && (n <= 24 ? [4,6,11,15,18].includes(p) : p % 5 === 0));
-        return '<span class="lr-slot' + (row.mine ? ' lr-mine' : '') + (p === target ? ' lr-target' : '') +
+        const tip = [p+'위', row.team, row.points+'점', zones.get(z), p === target ? '이사회 목표선' : '',
+          p === guess ? '예상 최종 순위' : ''].filter(Boolean).join(' · ');
+        // Hide a number that would sit right under our marker's neighbour edge.
+        const tick = ticks.has(p) && (n <= 24 || p === 1 || p === n || p % 5 === 0 || p === target);
+        return '<span class="lr-slot' + (row.mine ? ' lr-mine' : '') + (p === guess && !row.mine ? ' lr-guess' : '') +
           '" style="--zone:' + (z ? 'var(' + colors[z] + ')' : 'var(--lr-neutral)') + '" title="' + esc(tip) +
           '" aria-label="' + esc(tip) + '" role="img"><i></i>' +
           (row.mine ? '<b>' + p + '</b>' : tick ? '<small>' + p + '</small>' : '') + '</span>';
       }).join('');
-      const start = (Math.min(pos,target)-.5)*100/n, end = (Math.max(pos,target)-.5)*100/n;
-      const ruler = target && target !== pos ? '<i class="lr-ruler' + (target < pos ? ' lr-rev' : '') +
-        '" style="left:' + start + '%;right:' + (100-end) + '%;--steps:' + Math.abs(pos-target) + '"></i>' : '';
-      const goal = target ? '<strong>목표 ' + target + '위 추정</strong>' : '';
-      return '<div class="lr-scale' + (n>24 ? ' lr-wide' : '') + '"><div class="lr-track">' + ruler + cells + '</div>' +
-        (legend.length || goal ? '<div class="lr-legend">' + legend.join('') + goal + '</div>' : '') + '</div>';
+      const line = target && target < n ? '<i class="lr-goal' + (target/n < .15 ? ' lr-gl' : target/n > .85 ? ' lr-gr' : '') + '" style="left:' + (target*100/n) + '%"><em>목표선 ' + target + '위</em></i>' : '';
+      const guessKey = guess && guess !== pos ? '<span><i class="lr-gk"></i>예상 최종 ' + guess + '위</span>' : '';
+      return '<div class="lr-scale' + (n>24 ? ' lr-wide' : '') + '"><div class="lr-track">' + line + cells + '</div>' +
+        (legend.length || guessKey ? '<div class="lr-legend">' + legend.join('') + guessKey + '</div>' : '') + '</div>';
+    }
+    // Two point gaps: the nearest zone line above us and the drop line (or the safe line when we are in it).
+    function lrGaps(rows, pos, pts) {
+      const n = rows.length, z = r => r.zone || '', me = rows[pos-1], out = [];
+      const pt = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + '점';
+      let zoneLabel;
+      try { if (typeof window.YG_IN === 'function') zoneLabel = window.YG_IN().zoneLabel; } catch (_) { /* fixed names */ }
+      for (let i = z(me) === 'down' ? 0 : pos - 1; i >= 1; i--) {
+        if (z(rows[i-1]) && z(rows[i-1]) !== z(me)) {
+          const v = pts - rows[i-1].points;
+          const zn = z(rows[i-1]);
+          out.push('<span>' + esc((zoneLabel && zoneLabel(zn)) || ({champion:'우승', up:'승격', playoff:'플레이오프', europe:'대륙 대회', europe2:'대륙 대회', europe3:'대륙 대회'})[zn] || '위 구간') +
+            '선 ' + i + '위<b class="gx7-' + (v >= 0 ? 'up' : 'down') + '">' + pt(v) + '</b></span>');
+          break;
+        }
+      }
+      const d = rows.findIndex(r => r.zone === 'down') + 1;
+      if (d > 1 && pos < d) out.push('<span>강등선 ' + d + '위<b class="gx7-up">' + pt(pts - rows[d-1].points) + '</b></span>');
+      else if (d > 1) { const v = pts - rows[d-2].points; out.push('<span>잔류선 ' + (d-1) + '위<b class="gx7-' + (v >= 0 ? 'up' : 'down') + '">' + pt(v) + '</b></span>'); }
+      return out.length ? '<div class="lr-gaps">' + out.join('') + '</div>' : '';
+    }
+    // Sure when every team below the goal line already cannot reach our points.
+    function lrClinched(rows, pos, target, left) {
+      if (!lrInt(left) || +left < 0 || pos > target) return false;
+      const me = rows[pos-1];
+      let can = 0;
+      rows.forEach((r, i) => { if (i+1 > pos && +r.points + 3 * left >= +me.points) can++; });
+      return pos + can <= target;
     }
     function lrClub(d, rows, old) {
       // lr5-club-v1 (jacob 12-17 Leyton League One after 3 games: 'CLUB / 4 TEAMS' and an empty box while the table was not read yet):
@@ -584,26 +638,29 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       const s = d.status, pos = lrInt(s.position) ? +s.position : 0,
         n = rows ? rows.length : lrInt(s.size) && +s.size >= 10 ? +s.size : 0;
       const goal = String(d.leagueObjective || '').trim();
-      const target = goal && pos > 0 && pos <= n ? lrTarget(goal,n) : 0;
-      const diff = target - pos;
-      const aim = !goal ? '' : '<div class="lr-aim"><span>이사회 목표　' + esc(goal) + '</span>' +
+      const target = goal && pos > 0 && pos <= n ? lrTarget(goal,n,rows) : 0;
+      const diff = target - pos, sure = rows && target && lrClinched(rows,pos,target,s.remaining);
+      const aim = !goal ? '' : '<div class="lr-aim"><span>이사회 목표　' + esc(d.division && goal.startsWith(d.division) ? goal.slice(d.division.length).replace(/^\s*에서\s*/, '') || goal : goal) + '</span>' +
         (target ? '<strong class="gx7-' + (diff >= 0 ? 'up' : 'down') + '">' +
-          (diff === 0 ? '목표 순위' : Math.abs(diff) + '계단 ' + (diff > 0 ? '위' : '아래')) +
-          '</strong><span>' + (diff >= 5 ? '목표보다 훨씬 위' : diff >= 0 ? '목표 안' : '목표까지 ' + -diff + '계단') +
-          (rows ? '' : ' · ' + target + '위 추정') + '</span>' : '') + '</div>';
+          (sure ? '목표 확정 ✓' : diff === 0 ? '딱 목표선' : Math.abs(diff) + '계단 ' + (diff > 0 ? '위' : '아래')) +
+          '</strong><span>' + (sure ? '남은 ' + +s.remaining + '경기로 ' + target + '위 밖 불가' : '목표선 ' + target + '위' + (diff > 0 ? '보다' : diff < 0 ? '까지' : '')) + '</span>' : '') + '</div>';
       const stats = [];
+      let guess = 0;
       // seasonGoalHtml already applied the active league names, cut-offs and clinches.
       if (rows && old) old.querySelectorAll('.td-goal .tg-odds > span').forEach(cell => {
         const k = cell.querySelector('em'), v = cell.querySelector('b');
         if (!k || !v || cell.classList.contains('xp') || !v.textContent.trim()) return;
         stats.push('<span>' + esc(k.textContent) + ' <b>' + esc(v.textContent) + '</b></span>');
+        const g = /예상/.test(k.textContent) && v.textContent.match(/^\s*(\d+)\s*위/);
+        if (g && +g[1] >= 1 && +g[1] <= n) guess = +g[1];
       });
       return '<div class="lr-card lr-club" data-go="predict" role="button" tabindex="0" title="순위 예측 보기">' +
         '<div class="lr-core"><div>' + lrCap('CLUB' + (rows ? '  /  ' + rows.length + ' TEAMS' : ''),d.club) +
         '<div class="lr-pair">' + (lrInt(pos) && pos > 0 && (!n || pos <= n) ? '<strong>' + pos + '<em>위</em></strong>' : '') +
         '<strong class="gx7-acc">' + fmt(s.points) + '<em>점</em></strong></div></div>' + aim + '</div>' +
-        (rows ? lrRail(rows,pos,target) : '<div class="lr-wait">순위표를 읽으면 리그 전체 순위 탑과 목표선이 여기에 나와요</div>') +
-        (stats.length ? '<div class="lr-odds">' + stats.join('') + '</div>' : '') + '</div>';
+        (rows ? lrRail(rows,pos,target,guess) + lrGaps(rows,pos,+s.points) : '<div class="lr-wait">순위표를 읽으면 리그 전체 순위 탑과 목표선이 여기에 나와요</div>') +
+        (stats.length ? '<div class="lr-odds">' + stats.join('') + '</div>' : '') +
+        (stats.length && lrInt(s.played) && +s.played < 10 ? '<div class="lr-early">' + +s.played + '경기째 · 예상은 10경기쯤부터 믿을 만해요</div>' : '') + '</div>';
     }
     // 1102. All-competition results; only league games count towards a venue grade.
     function lrSides(d, games) {
@@ -676,7 +733,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
           where + ' 승률</div>' + totals + (venue.length ? '<div class="lrs-results">' +
           venue.slice(-5).map(score).join('') + '</div>' : '') + grade(home, core, venue) + '</div>';
       }
-      return '<div class="lr-card lr-sides" data-go="records" role="button" tabindex="0" title="기록실에서 보기">' +
+      return '<div class="lr-card lr-sides" data-go="records" role="button" tabindex="0" title="분석실에서 보기">' +
         lrCap('HOME / AWAY', '홈 요새 · 원정 군단', '전체 대회') +
         '<div class="lrs-body">' + column('home') + column('away') + '</div></div>';
     }
@@ -711,7 +768,8 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       }
       if (months.has(current) && rank(s.position)) months.get(current).pos = +s.position;
       const all = [...months.values()].sort((a, b) => a.key.localeCompare(b.key));
-      const visible = all.slice(months.has(current) ? -3 : -2);
+      // wx-all-v1 (jacob 12-21 '여기 왜 이거밖에안나오지'): every month from the season start, not the last 2–3.
+      const visible = all;
       const month = q => +q.key.slice(5) + '월';
       let best;
       for (const q of all) {
@@ -742,46 +800,25 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
         };
         return '<svg aria-hidden="true" viewBox="0 0 60 56" fill="none" stroke-linecap="round">' + shape[k] + '</svg>';
       }
+      const many = visible.length > 4;
       const tiles = visible.map(q => {
         const [label, kind] = wxKind(q), now = q.key === current;
-        const pos = q.pos ? (now ? '현재 ' : '월말 ') + q.pos + '위' : '';
-        const wdl = q.W + '승 ' + q.D + '무 ' + q.L + '패';
-        const tip = [q.key, label, wdl, pos, '경기당 ' + fmt(q.ppg, 2) + '점', '월 상세 보기'].filter(Boolean).join(' · ');
-        return '<button type="button" data-spk="' + q.key + '" class="lr-month lr-' + kind + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '">' +
-          '<b>' + month(q) + (now ? ' · 현재' : '') + '</b>' + icon(kind) + '<strong>' + label + '</strong>' +
+        const pos = q.pos ? (many ? '' : now ? '현재 ' : '월말 ') + q.pos + '위' : '';
+        const wdl = many ? q.W + '-' + q.D + '-' + q.L : q.W + '승 ' + q.D + '무 ' + q.L + '패';
+        const tip = [q.key, label, q.W + '승 ' + q.D + '무 ' + q.L + '패', q.pos ? (now ? '현재 ' : '월말 ') + q.pos + '위' : '', '경기당 ' + fmt(q.ppg, 2) + '점', '월 상세 보기'].filter(Boolean).join(' · ');
+        return '<button type="button" data-spk="' + q.key + '" class="lr-month lr-' + kind + (now ? ' lr-now' : '') + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '">' +
+          '<b>' + month(q) + (now && !many ? ' · 현재' : '') + '</b>' + icon(kind) + '<strong>' + label + '</strong>' +
           '<span>' + wdl + '</span>' + (pos ? '<b>' + pos + '</b>' : '') + '</button>';
       }).join('');
       const a = visible[visible.length - 2], b = visible[visible.length - 1];
       const delta = a && a.pos && b.pos ? a.pos - b.pos : null;
       const move = delta == null ? '' : !delta ? '리그 순위 유지' : '리그 ' + Math.abs(delta) + '계단 ' + (delta > 0 ? '상승' : '하락');
       return '<div class="lr-card lr-weather" data-sppop="wx">' + lrCap('SEASON / WEATHER', '시즌 흐름', '전체 대회') +
-        '<div class="lr-months">' + tiles + '</div>' +
+        '<div class="lr-months' + (many ? ' lr-many' : '') + '">' + tiles + '</div>' +
         '<div class="lr-weather-foot">' + (best ? '<b>최고의 달 ' + month(best) + '</b>' : '') +
         '<span>' + (move || '월별 상세 보기 ›') + '</span></div></div>';
     }
     // 1104 · Count other teams, not matches. Do not infer anything from a partial table.
-    function lrCluster(rows, s) {
-      if (!rows) return '';
-      const pts = +s.points, other = rows.filter(r => !r.mine && Math.abs(r.points - pts) <= 3);
-      const unequal = other.some(r => +r.played !== +s.played);
-      const lo = Math.max(pts-3, Math.min(0, ...rows.map(r => +r.points)));
-      const hi = Math.min(pts+3, Math.max(pts, ...rows.map(r => Math.max(3*r.played,+r.points))));
-      const bins = Array.from({length:hi-lo+1}, (_, i) => ({p:i+lo, teams:[]}));
-      for (const row of other) bins[row.points-lo].teams.push(row.pos + '위 ' + row.team + ' (' + row.played + '경기)');
-      const peak = Math.max(...bins.map(b => b.teams.length));
-      const plot = bins.map(({p, teams}) => {
-        const n = teams.length, tip = p + '점 · ' + n + '팀' + (n ? ' · ' + teams.join(', ') : '');
-        return '<div class="' + (p === pts ? 'lr-equal' : p < pts ? 'lr-below' : 'lr-above') +
-          '" role="img"' + (n ? ' tabindex="0"' : '') + ' aria-label="' + esc(tip) + '" title="' + esc(tip) + '"><span>' +
-          (peak > 4 ? (n ? '<b>' + n + '</b>' : '') : '<i></i>'.repeat(n)) + '</span><b>' + p + '</b></div>';
-      }).join('');
-      return '<div class="lr-card lr-cluster">' + lrCap('POINTS CLUSTER','승점 3점 이내') +
-        '<div class="lr-total"><strong>' + other.length + '<em>팀</em></strong>' +
-        '<div>우리 팀 제외<b>' + pts + '점 동률 ' + bins[pts-lo].teams.length + '팀</b></div>' +
-        '<span>동률 <i></i></span></div><div class="lr-bins">' + plot + '</div>' +
-        '<div class="lr-key">' + (unequal ? '경기 수 다름' : '승점 ' + lo + '~' + hi + '점 구간') +
-        '　·　' + (peak > 4 ? '숫자는 팀 수' : '점 1개당 1팀') + '</div></div>';
-    }
     // 1106 · Only prune direct summary children rendered above. Preserve sibling content,
     // including pre-season/capsule links, the rival widget and all season view controls.
     function lrDetail(template, original, complete, venues, weather) {
@@ -837,13 +874,20 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       } catch (_) { /* Retain supplied venue records if match history is unavailable. */ }
       const sides = lrSides(d, games);
       const weather = lrWeather(d, games);
-      const cards = [lrClub(d, rows, old), sides, weather, lrCluster(rows, d.status)];
-      const top = '<div class="lr-grid lr-n' + cards.filter(Boolean).length + '">' + cards.join('') + '</div>';
-      const squad = (Array.isArray(d.squad) ? d.squad : []).filter(p => p && p.name);
+      const cards = [sides, weather];
+      const top = !cards.some(Boolean) ? '' : '<div class="lr-grid lr-n' + cards.filter(Boolean).length + '">' + cards.join('') + '</div>';
       const detail = lrDetail(template, original, rows, sides, weather);
-      return '<section class="gx7 gx7-today lr-desk">' + lrMast(d, d.status, ppg) + top + lrBoards(squad) +
-        (detail ? '<details class="gx7-aux"><summary>시즌 상세 펼쳐보기</summary>' + detail + '</details>' : '') + '</section>';
+      return '<section class="gx7 gx7-today lr-desk">' + top + '<details class="gx7-aux"><summary>시즌 상세 · 선수단 점검</summary>' + '<div data-b1-details></div>' + detail + '</details>' + '</section>';
     }
+    // The collapsed lower boards do not contribute to the first frame.
+    document.addEventListener('toggle',function(ev){
+      const details=ev.target;
+      if(!details.open || !details.matches('#view-now .gx7-aux'))return;
+      const box=details.querySelector('[data-b1-details]'), d=Y.state.data;
+      if(!box || !d?.status || box.firstChild)return;
+      const squad=(d.squad||[]).filter(p=>p && p.name);
+      box.innerHTML=lrMast(d,d.status,d.status.ppg)+lrBoards(squad);
+    },true);
     // A single delegated handler, installed once with the module. Clicks still use data-go.
     document.addEventListener('keydown', function (e) {
       if (e.defaultPrevented || e.repeat || (e.key !== 'Enter' && e.key !== ' ')) return;
@@ -854,12 +898,14 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
     });
     api.today = function (d, review, original) {
       var s=d && d.status;
-      if (!s || !valid(s.played) || +s.played <= 0 || !valid(s.points) || !d.club) return original || blank('리그 기록이 없습니다.');
+      if (!s || !valid(s.played) || +s.played <= 0 || !valid(s.points) || !d.club) return original || blank('리그 기록이 없어요.');
       var ppg = valid(s.ppg) ? +s.ppg : s.points/s.played;
       if (!review) {
         if ((Y.state && Y.state.noClub) || (d.liveMatch && d.liveMatch.match && d.liveMatch.match.live) ||
             (Y.matchOn && Y.matchOn())) return original || '';
-        return lrReport(d, original, ppg);
+        // home-keep-v1 (jacob 12-21 '홈이 2번처럼나와야하는데 경기중에만 2번처럼'): the season home keeps the regular cards
+        // (이사회 목표 · 홈/원정 · 시즌 흐름 tabs · TOP 3) before and after the first click; the report desk stays for the review only.
+        return original || lrReport(d, original, ppg);
       }
       var crest = !review && Y.teamLogo ? Y.teamLogo(d,d.club,'gx7-crest') : '';
       var code = /^[a-zA-Z]{3}$/.test(d.clubCode || '') ? '<small>'+esc(d.clubCode.toUpperCase())+'</small>' : '';
@@ -941,9 +987,9 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
         return sample.length >= 4 ? sample[2] : Infinity;
       });
       var body = rows.map(function (r, i) {
-        return '<tr class="click" data-pid="' + esc(r.name) + '"><td><span class="player"><span class="gx-idx">' + (i + 1) +
+        return '<tr class="click" data-pid="' + esc(r.name) + '"' + (r.id ? ' data-puid="' + esc(r.id) + '"' : '') + '><td><span class="player"><span class="gx-idx">' + (i + 1) +
           '</span>' + face(r.id, r.name) + '<span class="gx-name" title="' + esc(r.name) + '">' + esc(r.name) +
-          '</span><em class="pmeta">' + esc(r.pos) + '</em></span></td>' + cols.map(function (c, j) {
+          '</span><em class="pmeta">' + esc(fmtPos642(r.pos)) + '</em></span></td>' + cols.map(function (c, j) {
           var p = cells[i][j], sample = c.pct || c.minN;
           var hi = p.rank && p.x > 0 && p.x >= best[j];
           var tip = c.minN ? c.minN[2] + ' ' + c.minN[1] + '회 이상' : '상대 유효슈팅 수 미제공';
@@ -1022,9 +1068,9 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
     }
     // The third argument to finishing is reserved for web recap. Only 'cre' switches axes.
     var shot = { x:'xg', y:'goals', count:'shots', extra:'슈팅', code:'xG', expected:'기대 득점', unit:'골',
-      kicker:'SHOT ANALYSIS', help:'슈팅 위치와 상황에 따른 득점 확률의 합입니다. 페널티킥을 포함합니다.' };
+      kicker:'SHOT ANALYSIS', help:'슈팅 위치와 상황에 따른 득점 확률의 합이에요. 페널티킥을 포함해요.' };
     var pass = { x:'xa', y:'assists', count:'kp', extra:'키패스', code:'xA', expected:'기대 도움', unit:'도움',
-      kicker:'PASS ANALYSIS', help:'패스가 골로 이어질 가능성을 바탕으로 계산한 기대 도움의 합입니다.' };
+      kicker:'PASS ANALYSIS', help:'패스가 골로 이어질 가능성을 바탕으로 계산한 기대 도움의 합이에요.' };
     function extra(z, metric) {
       return z.count == null ? '' : ' · ' + metric.extra + ' ' + fmt(z.count);
     }
@@ -1042,7 +1088,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       return '<div class="gx2-r gx2-head"><span>선수 / 출전 시간</span><span class="gx2-axis">' + labels + '</span><span>' + metric.code + '</span><span>' + metric.unit + '</span><span>차이</span></div>' +
         rows.map(function (z, i) {
           return '<button type="button" class="gx2-r" title="' + tip(z, metric) + '" data-puid="' + esc(z.id) + '" data-pid="' + esc(z.name) + '"><span class="gx2-player"><em>0' + (i+1) + '</em><b>' + esc(z.name) +
-            '</b><small>' + (z.pos ? esc(z.pos) + ' · ' : '') + fmt(z.m) + '분' + extra(z, metric) + '</small></span>' +
+            '</b><small>' + (z.pos ? esc(fmtPos642(z.pos)) + ' · ' : '') + fmt(z.m) + '분' + extra(z, metric) + '</small></span>' +
             '<svg aria-hidden="true">' + lines + '<line x1="5%" x2="95%" y1="36" y2="36" stroke="var(--gx-line)"/><line x1="' + x(z.x) + '" x2="' + x(z.y) + '" y1="36" y2="36" stroke="var(--gx-acc)" stroke-width="2.5"/>' +
             '<circle cx="' + x(z.x) + '" cy="36" r="5" fill="var(--gx-panel)" stroke="var(--gx-ink)" stroke-width="2"/><circle cx="' + x(z.y) + '" cy="36" r="6" fill="var(--gx-acc)" stroke="var(--gx-panel)"/></svg>' +
             '<span>' + fmt(z.x, 2) + '</span><b class="gx2-goal">' + fmt(z.y) + '</b><span class="' + tone(z.d) + '">' + (z.d > 0 ? '▲ ' : '▼ ') + signed(z.d) + '</span></button>';
@@ -1137,7 +1183,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       left += '<div class="gx2-note"><span>' + medianLine + metric.code + ' 중앙값 ' + fmt(center,2) + '</span>' +
         '<details class="gx2-help"><summary>' + metric.expected + ' 뜻 보기</summary><p>' + metric.help + '</p></details></div>' +
         foot('FM 선수 기록 · 시즌 합계 · 필드 선수 180분 이상', '공식전 전체');
-      var right = cap('SQUAD MAP','선수별 분포','n = ' + fmt(all.length)) +
+      var right = cap('선수 지도','선수별 분포','n = ' + fmt(all.length)) +
         '<div class="gx2-title"><span class="gx2-key"><i class="gx2-g"></i>차이 1' + metric.unit + ' 이상</span><span class="gx2-key"><i class="gx2-eq"></i>' +
         metric.unit + ' = ' + metric.code + '</span></div>' + plot(all, metric) +
         '<div class="gx7-kpis gx2-summary">' + stat('기대 초과',fmt(above)+'명','gx7-acc') + stat('기대 미만',fmt(below)+'명') + stat('차이 중앙값',signed(balance)) + '</div>' +
@@ -1191,9 +1237,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
 #yqAl .yq-it em{max-width:42%;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
 #yqAl .yq-it u{border-radius:0;color:var(--gx-pop-hi);background:none}
 #yqAl .yq-it small{line-height:1.45}
-.cc-ov .cc-box{height:auto;max-height:calc(100vh - 40px)}
-.cc-ov .cc-box>.cc-head{padding:16px;align-items:flex-start;background:var(--panel);
-  flex:none;max-height:min(52vh,calc(100vh - 260px));overflow:auto}
+.cc-ov .cc-box>.cc-head{padding:16px;align-items:flex-start;background:var(--panel)}
 .cc-ov .cc-head h2{font-size:18px;overflow-wrap:anywhere}
 .cc-ov .cc-head .cc-trust{background:none;border:0;padding:0;margin:4px 0 0;font-weight:600}
 .cc-ov .cc-head .cc-trust i{width:56px;height:3px}
@@ -1201,9 +1245,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
 .cc-ov .cc-head .cc-rel{grid-template-columns:repeat(4,minmax(0,1fr));margin:8px 0 0}
 .cc-ov .cc-rel>button.cc-memb{flex-direction:column;align-items:stretch;text-align:left;padding:8px;gap:0}
 .cc-ov .cc-rel>button.cc-memb b{font-size:16px;font-weight:800;text-align:right;overflow-wrap:anywhere;white-space:normal;color:var(--ink)}
-.cc-ov .cc-box>.cc-body{flex:0 1 auto;min-height:64px;gap:12px;padding:16px}
-.cc-ov .cc-body>.cc-m{flex-shrink:0}
-.cc-ov .cc-box>:is(.cc-chips,.cc-in,.cc-foot){flex:none}
+.cc-ov .cc-box>.cc-body{gap:12px;padding:16px}
 .pc-ov .pc-box{padding:20px;height:auto;min-height:0}
 .pc-ov .pc-box:has(>.pc-body>.pc-empty:only-child){width:min(480px,100%);padding:16px 20px}
 .pc-ov .pc-box>.cb-kicker{display:block;margin:0 48px 4px 0;border-radius:0;background:none;padding-block:2px}
@@ -1216,11 +1258,6 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
   .cc-ov .cc-rel>button.cc-memb:nth-child(n+3){border-top:1px solid var(--gx-pop-rule)}
   .cc-ov .cc-head{flex-wrap:wrap}
   .cc-ov .cc-head>div{min-width:160px}
-}
-@media(max-height:500px){
-  .cc-ov .cc-box{overflow:auto}
-  .cc-ov .cc-box>.cc-head{max-height:unset}
-  .cc-ov .cc-box>.cc-body{min-height:96px}
 }
 `;
 
@@ -1295,13 +1332,13 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
     }
     function cell(text, cls) { return '<span class="' + (cls || '') + '">' + esc(text) + '</span>'; }
     function issueList(issues, players) {
-      if (!issues.length) return blank('현재 자료에 결장 표시가 없습니다. 출전 여부는 FM에서 확인하세요.');
+      if (!issues.length) return blank('현재 자료에 결장 표시가 없어요. 출전 여부는 FM에서 확인하세요.');
       return '<div class="gr-row gr-issue gr-head">' + cell('선수 · 사유','gr-name') + cell('위치','gr-pos') + cell('컨디션') + cell('감각') + '</div>' +
         issues.map(function (x) {
           var p = players.get(x.n) || {};
           return '<div class="gr-row gr-issue" title="' + esc([x.n,x.why,x.tip].filter(Boolean).join(' · ')) + '"><span class="gr-name">' +
             esc(x.n) + '<span class="gr-why ' + (x.lv === 'r' ? 'gx7-down">결장' : 'gx7-acc">확인') + ' · ' + esc(x.why) + '</span></span>' +
-            cell(p.pos || '–','gr-pos') + cell(pct(p.cond)) + cell(pct(p.sharp)) + '</div>';
+            cell(fmtPos642(p.pos || '–'),'gr-pos') + cell(pct(p.cond)) + cell(pct(p.sharp)) + '</div>';
         }).join('');
     }
     function distribution(known) {
@@ -1322,17 +1359,17 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
     }
     function sharpness(rows, scope) {
       var known = rows.filter(function (p) { return p.sharp != null; });
-      if (!known.length) return blank('경기 감각 자료가 없습니다.');
+      if (!known.length) return blank('경기 감각 자료가 없어요.');
       var low = known.filter(function (p) { return p.sharp < 70; }), med = median(known, 'sharp');
       var html = '<div class="gx7-kpis">' + kpi('감각 확인',known.length + '명') + kpi('감각 70% 미만',low.length + '명',true) +
         kpi('감각 중앙값',pct(med)) + kpi('컨디션 중앙값',pct(median(rows,'cond'))) + '</div>';
-      if (!low.length) html += blank('경기 감각이 70% 미만인 선수가 없습니다.');
+      if (!low.length) html += blank('경기 감각이 70% 미만인 선수가 없어요.');
       else html += '<div class="gr-row gr-low gr-head">' + cell('순번','gr-rank') + cell('감각 70% 미만','gr-name') + cell('위치','gr-pos') +
         '<span class="gr-track"><i>0</i><i>50</i><i>100%</i></span>' + cell('감각') + cell('중앙값 대비','gr-diff') + cell('컨디션') + '</div>' +
         low.map(function (p,i) {
           var diff = p.sharp - med;
           return '<div class="gr-row gr-low">' + cell(String(i+1).padStart(2,'0'),'gr-rank') +
-            '<span class="gr-name" title="' + esc(p.n) + '">' + esc(p.n) + '</span>' + cell(p.pos || '–','gr-pos') +
+            '<span class="gr-name" title="' + esc(p.n) + '">' + esc(p.n) + '</span>' + cell(fmtPos642(p.pos || '–'),'gr-pos') +
             '<span class="gr-meter"><i style="height:6px;width:' + p.sharp + '%"></i><u style="left:' + med + '%"></u></span>' + cell(pct(p.sharp),'gx7-acc') +
             cell((diff < 0 ? '▼ −' : diff > 0 ? '▲ +' : '') + decimal(Math.abs(diff)) + '%p','gr-diff ' + (diff < 0 ? 'gx7-down' : diff > 0 ? 'gx7-up' : 'gx7-mute')) +
             cell(pct(p.cond)) + '</div>';
@@ -1366,7 +1403,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
         }
         if (!p.injured && !issues.some(function (x) { return x.lv === 'r' && x.n === n; })) rows.push(row);
       });
-      if (!names.size && !issues.length && !meta.shootout && !meta.base) return blank('선수단 자료를 기다리고 있습니다.');
+      if (!names.size && !issues.length && !meta.shootout && !meta.base) return blank('선수단 자료를 기다리고 있어요.');
       rows.sort(function (a,b) { return a.sharp - b.sharp || (+a.no || 0) - (+b.no || 0); });
       var known = rows.filter(function (p) { return p.sharp != null; });
       var xiRows = rows.filter(function (p) { return starters.has(p.n) && players.has(p.n); });
@@ -1376,9 +1413,9 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       var notice = meta.low && meta.low.length ? '<div class="gr-note"><b class="gx7-acc">' + basis + ' 중 경기 감각 70% 미만 ' +
         meta.low.length + '명</b>　' + meta.low.map(function (p) { return esc(p.n) + ' ' + pct(value(p.v)); }).join(' · ') + '</div>' : '';
       var label = (count ? '결장 표시 ' + count + '명　' : '') + (issues.length > count ? '확인 ' + (issues.length-count) + '명' : '');
-      var report = '<div class="gx7-box">' + cap('AVAILABILITY','출전 점검','<b class="' + (count ? 'gx7-down' : 'gx7-acc') + '">' + label + '</b>') +
+      var report = '<div class="gx7-box">' + cap('출전 가능','출전 점검','<b class="' + (count ? 'gx7-down' : 'gx7-acc') + '">' + label + '</b>') +
         issueList(issues,players) + distribution(known) + (known.length ? foot('FM 선수단 · 부상 표시 및 결장자 제외','전체 감각 분포') : '') + '</div>';
-      var table = '<div class="gx7-box">' + cap('PRE-MATCH CHECK','경기 전 확인',toggle) + notice +
+      var table = '<div class="gx7-box">' + cap('경기 전','경기 전 확인',toggle) + notice +
         '<div class="gr-all">' + sharpness(rows,'선수단 전체') + '</div>' +
         (toggle ? '<div class="gr-pick">' + sharpness(xiRows,basis) + '</div>' : '') + '</div>';
       // Only previously escaped, trusted markup from precheck.card. Keep lab control and PK details.
@@ -1465,7 +1502,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       return '<details' + (index < 2 ? ' open' : '') + '><summary><span>' + shownWageSum(group.rows) + '</span><b class="gx7-acc">' + title + '</b>　' + group.rows.length + '명</summary>'
         + group.rows.map(function (x) {
           var p = x.p, name = Y.cleanName ? Y.cleanName(p.name) : p.name;
-          var line = [valid(p.number) && +p.number > 0 ? '#' + fmt(+p.number) : '–', name, p.pos || '–', x.minute == null ? '–' : fmt(x.minute), x.pay || '–']
+          var line = [valid(p.number) && +p.number > 0 ? '#' + fmt(+p.number) : '–', name, fmtPos642(p.pos || '–'), x.minute == null ? '–' : fmt(x.minute), x.pay || '–']
             .map(function (str) { return '<span title="' + esc(String(str)) + '">' + esc(String(str)) + '</span>'; }).join('');
           return review ? '<div class="gx5-row">' + line + '</div>'
             : '<button type="button" class="gx5-row" data-pid="' + esc(p.name) + '"' + (+p.id > 0 ? ' data-puid="' + esc(p.id) + '"' : '') + '>' + line + '</button>';
@@ -1483,7 +1520,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
         return p && p.name && !p.loanedIn;
       }).map(member);
       var validRows = list.filter(function (x) { return !!x.date; });
-      if (!validRows.length) return review ? '' : blank('확인할 수 있는 계약 만료일이 없습니다.');
+      if (!validRows.length) return review ? '' : blank('확인할 수 있는 계약 만료일이 없어요.');
       var years = new Map(), dates = new Map();
       validRows.sort(function (a, b) {
         return a.date.localeCompare(b.date) || (b.minute == null ? -1 : b.minute) - (a.minute == null ? -1 : a.minute);
@@ -1520,13 +1557,13 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       }).join('') + '</div>' + heatmap + '</div></div>';
       var key = '<div class="gx5-key"><span>전체 대비 비중 · 임대 영입 제외</span><span>낮음 '
         + shades.map(function (level) { return '<i style="--gx5-shade:' + level + '%"></i>'; }).join('') + ' 높음</span></div>';
-      var summary = '<div class="gx7-box">' + cap('Contract cycle', '계약 만료 연도', '<i class="gx5-dash"></i>만료 연도 평균 ' + fmt(mean, 1) + '명')
+      var summary = '<div class="gx7-box">' + cap('계약 주기', '계약 만료 연도', '<i class="gx5-dash"></i>만료 연도 평균 ' + fmt(mean, 1) + '명')
         + '<div class="gx7-kpis">' + kpis.map(function (p, j) {
           return '<div><small>' + p[0] + '</small><b' + (j ? '' : ' class="gx7-acc"') + '>' + p[1] + '</b></div>';
         }).join('') + '</div>' + chart + key + foot('FM 선수단 · 만료일 확인 ' + validRows.length + ' / ' + list.length + '명', ys.length + '개 연도') + '</div>';
       var due = iso(d.gameDate) && valid(expiring) && valid(soon) ? '1년 이내 ' + fmt(expiring) + '명 · 6개월 이내 ' + fmt(soon) + '명' : '';
       var actions = review ? '' : '<div class="gx5-actions">' + due + '<button type="button" class="linkbtn" data-goto="desk" data-dktab="alert">계약 센터에서 결정하기 →</button></div>';
-      var detail = '<div class="gx7-box">' + cap('Next expiries', '먼저 만료되는 계약', '만료일별 펼치기')
+      var detail = '<div class="gx7-box">' + cap('곧 만료', '먼저 만료되는 계약', '만료일별 펼치기')
         + '<div class="gx5-row gx5-th"><span>번호</span><span>선수</span><span>위치</span><span>출전 (분)</span><span>주급</span></div>'
         + '<div class="gx5-list">' + byDate.map(function (g, i) { return rows(g, i, review); }).join('') + '</div>' + actions
         + foot('FM 계약 기록 · ' + (d.season || '선택 시즌'), '같은 날은 출전 시간순') + '</div>';
@@ -1613,9 +1650,9 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
           '명</strong><span title="' + esc(lead) + '">' + esc(lead) + '</span></summary><div class="gh-detail">' +
           detail + '<span>집계 n=' + rank.length + '</span></div></details>');
       });
-      if (!parts.length) return blank('선수별 패스 기록이 쌓이면 기여도를 표시합니다.');
+      if (!parts.length) return blank('선수별 패스 기록이 쌓이면 기여도를 표시해요.');
       return '<section class="gx7 gx7-half"><div class="gx7-box">' +
-        cap('Half share', '기록의 절반을 몇 명이 만들었나', '한 조각에 한 명　·　세로선은 집계 합계의 50%') +
+        cap('기록 쏠림', '기록의 절반을 몇 명이 만들었나', '한 조각에 한 명　·　세로선은 집계 합계의 50%') +
         '<div class="gh-row gh-head" aria-hidden="true"><span>기록</span><span class="gh-ticks"><i>0</i><i>50%</i><i>100%</i></span>' +
         '<span>누적 / 합계</span><span>비중</span><span>최소 인원</span><span>기여 선수</span></div>' + parts.join('') +
         foot('FM 선수 기록 · 현 명단 · 전체 대회' + (d.stats.date ? ' · ' + d.stats.date : ''), '기록이 있는 선수 기준 · 행을 열어 개인별 횟수 확인') + '</div></section>';
@@ -1775,7 +1812,7 @@ ${front} :is(.pp-box,.pp-nums) b{font-weight:800;font-size:14px;color:var(--gx-i
         var gap = r.p.goals - first.p.goals;
         if (gap > best) { pair = [first, r]; best = gap; }
       });
-      if (!pair) return blank('450분 이상 뛴 선수 중 유효슈팅이 5회 이상으로 같은 두 선수가 필요합니다.');
+      if (!pair) return blank('450분 이상 뛴 선수 중 유효슈팅이 5회 이상으로 같은 두 선수가 필요해요.');
       var peak = Math.max(pair[0].s.shots, pair[1].s.shots);
       var mag = Math.pow(10, Math.floor(Math.log10(peak / 7)));
       var step = Math.max(1, [1,2,5,10].find(function (x) { return x * mag >= peak / 7; }) * mag);
@@ -1798,7 +1835,7 @@ ${front} :is(.pp-box,.pp-nums) b{font-weight:800;font-size:14px;color:var(--gx-i
           fmt(100 * goals / target, 1) + '%</b></div>';
       }).join('');
       return '<section class="gx7 gx7-paths"><div class="gx7-box">' +
-        cap('Same target', '유효슈팅 ' + fmt(pair[0].s.sot) + '회, 두 선수의 득점 경로', legend) +
+        cap('슈팅 비교', '유효슈팅 ' + fmt(pair[0].s.sot) + '회, 두 선수의 득점 경로', legend) +
         '<div class="gp-grid gp-head"><span>선수 · 출전 시간</span><span class="gp-axis">' + ticks + '</span>' +
         '<span>슈팅</span><span>유효슈팅</span><span>골</span><span>골 / 유효슈팅</span></div>' + chart +
         foot('FM 선수 기록 · 현 명단 · 전체 대회 · 450분 이상 · 유효슈팅 5회 이상 · n=' + candidates.length,
@@ -1922,11 +1959,11 @@ ${front} :is(.pp-box,.pp-nums) b{font-weight:800;font-size:14px;color:var(--gx-i
         rows += row([label, target, need?'+'+need:'0', fmt(per,2), status], status==='동일'?'gxp-same':'');
         if (need && need <= left*3 && !headline) {
           headline = '<div class="gxp-note"><strong>'+label+' 기준선까지 '+need+'점</strong>'+
-            '남은 '+left+'경기에서 경기당 '+fmt(per,2)+'점이 필요합니다.</div>';
+            '남은 '+left+'경기에서 경기당 '+fmt(per,2)+'점이 필요해요.</div>';
         }
       });
       if (!rows) return '';
-      return '<div class="gx7-box gxp-goals">'+cap('RUN-IN','목표별 필요 승점','잔여 '+left+'경기')+
+      return '<div class="gx7-box gxp-goals">'+cap('남은 일정','목표별 필요 승점','잔여 '+left+'경기')+
         row(['목표','기준','추가','경기당','현재 대비'],'gxp-head')+rows+headline+
         foot('기준은 모의 시즌 평균 승점 올림','대비는 경기당 승점 차')+'</div>';
     }
@@ -1936,7 +1973,7 @@ ${front} :is(.pp-box,.pp-nums) b{font-weight:800;font-size:14px;color:var(--gx-i
       var played = whole(mine.played) ? +mine.played : (whole(s.played) ? +s.played : 0);
       var left = me && whole(me.left) ? +me.left : (whole(s.remaining) ? +s.remaining : -1);
       var now = me && whole(me.points) ? +me.points : whole(mine.points) ? +mine.points : whole(s.points) ? +s.points : null;
-      if (!played || played < 0 || left < 0 || now == null) return me && targets && targets.length ? null : blank('리그 경기 수와 승점이 집계되면 페이스를 표시합니다.');
+      if (!played || played < 0 || left < 0 || now == null) return me && targets && targets.length ? null : blank('리그 경기 수와 승점이 집계되면 페이스를 표시해요.');
       var fromStatus = whole(s.points) && now === +s.points && played === +s.played;
       var ppg = now / played, limit = now + 3*left;
       var published = fromStatus && left === +s.remaining && whole(s.pace) && +s.pace >= now && +s.pace <= limit;
@@ -1955,7 +1992,7 @@ ${front} :is(.pp-box,.pp-nums) b{font-weight:800;font-size:14px;color:var(--gx-i
       var legend = '<div class="gxp-key">'+(series.length>1?'<span>실제 승점</span>':'')+'<span class="gxp-dash">현재 페이스</span><span class="gxp-max">전승 상한</span></div>';
       var goals = compact ? '' : targetList(me, targets, maxO, now, left, ppg);
       return start+'<div class="gxp-grid'+(goals?' gxp-pair':'')+'"><div class="gx7-box gxp-main">'+
-        cap('POINTS PROJECTION','시즌 승점 전망',compact?'남은 '+left+'경기':legend)+metrics+
+        cap('끝까지 가면','시즌 승점 전망',compact?'남은 '+left+'경기':legend)+metrics+
         (compact?'':pointsChart(now, projection, limit, played, left, series))+
         foot('FM 리그 기록 · '+played+' / '+(played+left)+'경기', compact?'현재 페이스 기준 · 순위 보장 없음':'음영은 가능한 승점 범위 · 순위 보장 없음')+
         '</div>'+goals+'</div>'+stop;
@@ -2041,7 +2078,7 @@ ${front} :is(.pp-box,.pp-nums) b{font-weight:800;font-size:14px;color:var(--gx-i
           passes: pa > 0 && ok != null ? fmt(ok) + ' / ' + fmt(pa) : '–' });
       });
       var own = rows.filter(function (r) { return r.p === me; })[0];
-      if (!own) return blank('이 시즌의 골키퍼 기록이 없습니다.');
+      if (!own) return blank('이 시즌의 골키퍼 기록이 없어요.');
       rows.sort(function (a, b) { return a === b ? 0 : a === own ? -1 : b === own ? 1 : b.p.apps - a.p.apps; });
       function comparison(label, key, sub) {
         var x = own[key], nums = rows.filter(function (r) { return r[key] != null; });
@@ -2053,7 +2090,7 @@ ${front} :is(.pp-box,.pp-nums) b{font-weight:800;font-size:14px;color:var(--gx-i
       }
       var avg = rows.length > 1 ? '지표별 단순 평균 · 2명 이상' : '비교 선수 없음';
       var rating = qty(me.rating, 10);
-      var body = cap('GOALKEEPER', '골키퍼 기록', esc(c.sea) + ' · ' + fmt(+me.apps) + '경기') +
+      var body = cap('골문', '골키퍼 기록', esc(c.sea) + ' · ' + fmt(+me.apps) + '경기') +
         '<div class="gx7-kpis">' + kpi('선방', pretty(own.sv), '회') + kpi('선방률', pc(own.svp)) +
         kpi('무실점', pretty(own.cs), '경기') + kpi('평균 평점', rating > 0 ? fmt(rating, 2) : '–', '', true) + '</div>' +
         '<div class="gk-h">선방과 배급<span>' + avg + '</span></div>' +
@@ -2110,7 +2147,7 @@ ${front} :is(.pp-box,.pp-nums) b{font-weight:800;font-size:14px;color:var(--gx-i
         group.reduce(function (sum, p) { return sum + (+p[k]); }, 0) : null;
     }
     api.arrivals = function (d) {
-      var missing = '선수단에 입단일과 출전 시간 기록이 쌓이면 표시합니다.';
+      var missing = '선수단에 입단일과 출전 시간 기록이 쌓이면 표시해요.';
       if (!d || !Array.isArray(d.squad)) return blank(missing);
       var buckets = new Map(), seen = new Set(), players = [], partial = 0;
       d.squad.forEach(function (p) {
@@ -2147,7 +2184,7 @@ ${front} :is(.pp-box,.pp-nums) b{font-weight:800;font-size:14px;color:var(--gx-i
           }).join('') + '</div></details>';
       }).join('');
       return '<section class="gx7 gx7-era"><div class="gx7-box">' +
-        cap('Arrival year', '입단 연도별 시즌 기록', esc(d.season || '') + '　·　' + players.length + '명　·　' + fmt(minutes) + '분') +
+        cap('입단 연도', '입단 연도별 시즌 기록', esc(d.season || '') + '　·　' + players.length + '명　·　' + fmt(minutes) + '분') +
         '<div class="ge-row ge-head"><span>입단 연도</span><span>인원</span><span class="ge-scale"><span>0</span><span>50%</span><span>100%</span></span>' +
         '<span>출전 시간</span><span>비중</span><span>골</span><span>도움</span><span>출전 시간순</span></div>' + body +
         foot('FM 선수단 · 현 명단 · 전체 대회' + (partial ? ' · 시간 미상 ' + partial + '명 제외' : ''), '연도를 열어 선수별 기록 확인 · 입단일의 달력 연도 기준') +

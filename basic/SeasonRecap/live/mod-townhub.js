@@ -201,7 +201,7 @@ function souvenir(c){return '<div class="yphoto">'+jersey(c)+'<div><small>'+esc(
 function museum(){
  const list=people().filter(x=>x.leg).sort((a,b)=>(b.leg.apps||0)-(a.leg.apps||0)),x=list.find(v=>v.id===sel.legend)||list[0];
  return over('레전드 박물관','통산 100경기 또는 50골부터 벽화 · 300경기 또는 150골부터 동상',x?hubSteps(x,true)+options('legend',list.map(v=>[v.id,v.name+' · '+star(v.leg)]),x.id,'선수 전시관'):'')+
- (x?portrait(x,'명예의 전당　·　'+star(x.leg)):empty('통산 기록에 선수 ID가 있는 선수를 전시합니다.'))+
+ (x?portrait(x,'명예의 전당　·　'+star(x.leg)):empty('통산 기록에 선수 ID가 있는 선수를 전시해요.'))+
  block('작별 인사',m.away.map((a,i)=>line(row(day(a.date),label(a),a.other||a.to||a.team||a.club||'행선지 미확인'),make('bye:'+i,'작별 카드 보관'))).join('')||empty('날짜가 확인된 이적이 없어요.'))+
  (p.cards.length?grid(...p.cards.slice().reverse().map(souvenir)):'')
 }
@@ -259,7 +259,7 @@ function analytics(){
  return over('데이터 분석실',m.season+' · 확인된 공식전만 집계 · 최근 순',options('comp',[[0,'모든 대회'],...comps.map((s,i)=>[i+1,s])],sel.comp||0,'대회'))+
  line(metric('전적',form(list),list.length+'경기'),metric('득점',list.length?v.gf:'—','무득점 '+list.filter(x=>x.gf===0).length+'경기'),metric('실점',list.length?v.ga:'—','장소 미확인 '+list.filter(x=>x.home==null).length+'경기'))+
  grid(pane('홈',list.filter(x=>x.home===true)),pane('원정',list.filter(x=>x.home===false)))+
- block('최근 12경기',list.slice(0,12).map(x=>'<div class="ybar"><small>'+x.date.slice(5)+'</small><b>'+esc(x.opp)+'</b><i><u style="width:'+100*x.gf/top+'%"></u></i><strong>'+x.gf+' – '+x.ga+'</strong><i><u style="width:'+100*x.ga/top+'%"></u></i></div>').join('')||empty('공식전 결과가 없습니다.'),'민트 득점　/　주황 실점')+make('go:lab','야고비 데이터 랩 ↗')
+ block('최근 12경기',list.slice(0,12).map(x=>'<div class="ybar"><small>'+x.date.slice(5)+'</small><b>'+esc(x.opp)+'</b><i><u style="width:'+100*x.gf/top+'%"></u></i><strong>'+x.gf+' – '+x.ga+'</strong><i><u style="width:'+100*x.ga/top+'%"></u></i></div>').join('')||empty('공식전 결과가 없어요.'),'민트 득점　/　주황 실점')+make('go:lab','야고비 데이터 랩 ↗')
 }
 function events(){
  const a=m.games.map(x=>({kind:'match',date:x.date,tag:x.comp||'공식전',title:x.opp+'전 '+x.gf+'–'+x.ga+' '+({W:'승리',D:'무승부',L:'패배'})[x.res],body:x.home===true?'홈 경기':x.home===false?'원정 경기':'장소 미확인'}));
@@ -270,7 +270,7 @@ function events(){
 function press(){
  const start=new Date(Date.parse(m.today)-6*864e5).toISOString().slice(0,10),a=events().filter(x=>x.date>=start).reverse(),lead=a[0],nx=m.next[0];
  return '<div class="ypaper"><div class="yphead">'+esc(m.club)+'　주간지</div><div class="ypdate">'+start+' — '+m.today+'　 /　'+esc(m.season)+'</div><h2>'+esc(lead?lead.title+(art&&['영입','이적'].includes(lead.tag)?' '+lead.tag:''):nx?nx.opp+'전 준비':'이번 주 소식 대기')+'</h2>'+
- '<p>'+esc(lead?[lead.date,lead.tag,lead.body].filter(Boolean).join(' · '):'최근 7일 동안 확인된 새 기록이 없습니다.')+'</p>'+
+ '<p>'+esc(lead?[lead.date,lead.tag,lead.body].filter(Boolean).join(' · '):'최근 7일 동안 확인된 새 기록이 없어요.')+'</p>'+
  grid(block('이번 주 기록',a.length?a.map(x=>row(x.date.slice(5),x.tag,x.title)).join(''):empty('확인된 경기나 이적 없음')),block('다가오는 경기',m.next.slice(0,4).map(x=>row(day(x.date),x.opp,x.comp)).join('')||empty('일정 대기')))+
  '<div class="ypdate">'+esc(m.club)+'　·　'+esc(form(m.games.filter(x=>x.date>=start)))+'　/　확인된 경기 기준</div></div>'+make('tab:film','시즌 다큐 보기 ▶')
 }
@@ -411,7 +411,7 @@ function geography(clubs){
  return block('부임 지도',line(options('mapClub',names.map(x=>[x,x]),sel.mapClub,'지도에 표시할 구단'),make('unpin','위치 지우기'))+
  '<svg id="ygeo" viewBox="0 0 1000 350" role="img" aria-label="대륙 윤곽을 단순화한 부임 지도. 선택한 팀의 위치를 누르세요."><g fill="#436d70" stroke="#63958e" stroke-width="1.3">'+
  '<path d="M53 65L80 35 170 34 199 22 296 48 269 69 326 93 247 133 209 134 216 156 188 142 162 149 200 189 165 175 128 117 101 73 62 81Z M288 20L376 12 347 65 309 62Z M208 177L253 163 330 206 288 263 250 285 237 331 221 287 229 247 200 209Z M438 107L458 79 482 85 503 47 520 35 548 55 585 24 786 32 843 50 921 48 877 76 860 74 815 117 778 123 748 169 714 165 718 204 673 170 642 213 607 162 589 181 565 179 548 136 510 126 501 108 481 115 469 104 438 121Z M445 126L508 121 554 151 565 178 600 176 560 215 558 267 511 306 485 246 471 203 429 196 408 166Z M774 246L822 217 851 238 876 222 913 263 886 304 852 278 807 289 781 277Z M936 308L949 276 953 293 941 309Z M449 79L445 94 455 92Z M824 107L817 132 803 137 M715 199L737 221 802 229 777 210Z M586 245L579 268 587 263Z"/></g>'+route+
- marks.map((v,i)=>v?'<g transform="translate('+xy(v)+')"><circle r="7" fill="'+(v.club===sel.mapClub?'#ffda73':'#89efd0')+'" stroke="#19172e" stroke-width="3"/><text text-anchor="'+(v.x>800?'end':'start')+'" x="'+(v.x>800?-10:10)+'" y="'+(v.y>900?-7:6)+'">'+esc(v.club)+'</text></g>':'').join('')+'</svg>'+empty('구단을 고르고 지도에서 위치를 눌러 보세요. 직접 표시한 구단끼리 이동 경로가 연결됩니다. 실제 좌표를 표시하는 지도는 아닙니다.'))
+ marks.map((v,i)=>v?'<g transform="translate('+xy(v)+')"><circle r="7" fill="'+(v.club===sel.mapClub?'#ffda73':'#89efd0')+'" stroke="#19172e" stroke-width="3"/><text text-anchor="'+(v.x>800?'end':'start')+'" x="'+(v.x>800?-10:10)+'" y="'+(v.y>900?-7:6)+'">'+esc(v.club)+'</text></g>':'').join('')+'</svg>'+empty('구단을 고르고 지도에서 위치를 눌러 보세요. 직접 표시한 구단끼리 이동 경로가 연결돼요. 실제 좌표를 표시하는 지도는 아니에요.'))
 }
 function career(){
  const grouped=new Map();
@@ -432,9 +432,9 @@ function career(){
 }
 function settings(){
  const editable=(a,n,k)=>a.map((v,i)=>line('<b>'+(i+1)+'</b>',options(k+i,n.map((x,j)=>[j,x]),v,'배치 '+k+' '+(i+1)))).join('');
- return over('내 화면 설정','같은 커리어 · 같은 구단에 저장합니다. 위치를 바꾸면 두 칸을 맞바꿉니다.')+
+ return over('내 화면 설정','같은 커리어 · 같은 구단에 저장해요. 위치를 바꾸면 두 칸을 맞바꿉니다.')+
  grid(block('감독실 위젯',editable(p.home,widgets,'home')),block('기본 거리 순서 · 변경 시 자유 배치 초기화',editable(p.layout,slots,'slot')))+
- block('화질과 움직임',line(options('quality',[['auto','기본'],['lite','절전 · 정지'],['high','고화질 · 인파 추가']],p.quality,'화질'),make('tab:office','감독실 보기'),art?make('tab:town','도시 보기'):'')+empty('시스템 동작 줄이기와 픽셀 타운의 움직임 끄기를 우선합니다. 경기 중에는 새 화면을 닫습니다.'))+
+ block('화질과 움직임',line(options('quality',[['auto','기본'],['lite','절전 · 정지'],['high','고화질 · 인파 추가']],p.quality,'화질'),make('tab:office','감독실 보기'),art?make('tab:town','도시 보기'):'')+empty('시스템 동작 줄이기와 픽셀 타운의 움직임 끄기를 우선해요. 경기 중에는 새 화면을 닫아요.'))+
  (art?make('locker','기존 기록 보관소 ↗'):'')
 }
 
@@ -623,9 +623,9 @@ function lab(){
  return grid('<div class="field14"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path fill="none" stroke="#ccebdd85" stroke-width=".38" d="M3 3H97V97H3Z M3 50H97 M23 3V19H77V3 M23 97V81H77V97 M37 3V9H63V3 M37 97V91H63V97"/><ellipse cx="50" cy="50" rx="12" ry="9" stroke="#ccebdd85" fill="none" stroke-width=".4"/>'+now.joins+'</svg>'+a.map((t,j)=>'<button type="button" data-dot="'+j+'" style="left:'+t.x+'%;top:'+t.y+'%" class="'+(i===j?'sel':'')+'"><b>'+t.r+'</b><span>'+esc(player(t)?.name||'미배정')+'</span></button>').join('')+'</div>',
  block('전술 실험실',line(options('ball',[['on','공 소유'],['off','공 미소유']],sel.ball||'on','플레이 상황'),options('dot',g.map((k,j)=>[j,(j+1)+' · '+a[j].r]),i,'수정할 위치'),options('assignment',role14[g[i]].map(k=>[k,k]),v.r,'역할'))+
  line(options('pick14',[['','미배정'],...names],player(v)?v.id:'','배치 선수'),make('mirror14','좌우 반전'),make('reform','이 단계 초기화'))+
- '<p>'+esc((player(v)&&role(player(v))!==g[i]?'주 포지션과 달라요. ':'')+(m.health.includes(player(v))?'부상 표시가 있어요. ':'')+'드래그나 방향키로 이동합니다. 역할을 바꾸면 추천 위치로 옮깁니다.')+'</p>'+
+ '<p>'+esc((player(v)&&role(player(v))!==g[i]?'주 포지션과 달라요. ':'')+(m.health.includes(player(v))?'부상 표시가 있어요. ':'')+'드래그나 방향키로 이동해요. 역할을 바꾸면 추천 위치로 옮깁니다.')+'</p>'+
  row('필드 선수',title,compare)+['폭','깊이','고립','밀집','후방 40%'].map((k,j)=>row(k,now.values[j],b.values[j])).join('')+
- '<p>'+esc((now.alone.length?'고립 · '+now.alone.join(', '):'23m 안에 동료가 있습니다.')+(now.overlap.length?'　8m 미만 · '+now.overlap.join(', '):''))+'</p><small>105 × 68m 기준의 배치 비교입니다. 실제 경기 예측과 무관합니다.</small>',p.plan))
+ '<p>'+esc((now.alone.length?'고립 · '+now.alone.join(', '):'23m 안에 동료가 있어요.')+(now.overlap.length?'　8m 미만 · '+now.overlap.join(', '):''))+'</p><small>105 × 68m 기준의 배치 비교예요. 실제 경기 예측과 무관해요.</small>',p.plan))
 }
 function labChange(k,n){
  const a=board(),i=+(sel.dot??4);
@@ -663,7 +663,7 @@ function town(){
  const stage=['동네 거리','역 앞 상권','호텔 거리','구단 광장','기념 지구'][v.lv-1];
  return over(flags+'　·　'+v.name,v.desc,line(make('wmode:map','입체 지도','gold'),make('door:9','방송국'),make('arc:city','구단 이야기','gold'),make('arc:street','경기일 거리'),make('tab:settings','화면 설정')))+groundBar()+
  '<div class="pt-townview"><div class="yscene" aria-label="구단의 성장과 계절을 반영한 픽셀 거리"></div>'+
- '<div class="pt-townfacts" style="--built:'+v.lv*20+'%">'+(sel.place?'<p>건물을 끌거나 방향키로 옮기세요. Shift와 방향키를 함께 누르면 다섯 칸씩 움직입니다.</p>':'')+
+ '<div class="pt-townfacts" style="--built:'+v.lv*20+'%">'+(sel.place?'<p>건물을 끌거나 방향키로 옮기세요. Shift와 방향키를 함께 누르면 다섯 칸씩 움직여요.</p>':'')+
  '<div class="ytalk"><b>'+esc(v.host)+'</b><span>'+esc(v.voice)+'</span>'+make('tab:press','주간지 ▶')+'</div>'+
  line(metric('마을 연출 단계 '+v.lv+' / 5',stage,'리그 성장 · 관중 · 우승 반영'),metric(text(c.stadium)||'홈구장',fnum(c.capacity,'석'),a?.cap&&num(c.capacity)!=null?'첫 기록 대비 '+(c.capacity>a.cap?'+':'')+(c.capacity-a.cap).toLocaleString('ko-KR')+'석':'수용 인원'),metric('평균 관중',fnum(c.average,'명'),n?day(n.date)+'　'+text(n.opp):'일정 미확인'))+
  line(make('scene','도시 변경'),make('weather','계절과 조명'),make('years','구장 기록'),v.win?make('fest','우승 행사 ▶','gold'):'')+'</div></div>'
@@ -780,7 +780,7 @@ function biography20(x){
   line(options('milestone',tagged20.map(x=>[x,x]),sel.milestone||tagged20[0],'기념일'),field20('date','기록 날짜',m.today,'type="date" max="'+m.today+'"'),make('note20:'+x.id,'기념일 저장'))+
   W().manual.map((v,i)=>v.id===x.id?line(row(v.date,v.tag),make('unmark20:'+i,'기록 취소')):'').join('')+
   line('<label class="ctl20">첫 사진 · PNG, JPEG, WebP 130KB 이하<input type="file" accept="image/png,image/jpeg,image/webp" data-photo="'+x.id+'"></label>',portrait?make('photoOff:'+x.id,'사진 빼기'):'')+
-  '<small>직접 넣은 사진은 최대 6명까지 기기와 야고비 세이브 백업에 포함됩니다. 입력한 기념일은 공개 기록과 구별됩니다.</small></details>','기록 '+facts.length+'개')
+  '<small>직접 넣은 사진은 최대 6명까지 기기와 야고비 세이브 백업에 포함돼요. 입력한 기념일은 공개 기록과 구별돼요.</small></details>','기록 '+facts.length+'개')
 }
 function upload20(input){
  const f=input.files?.[0],who=input.dataset.photo,host=dlg,x=people().find(v=>v.id===who);
@@ -860,8 +860,8 @@ function hall20(){
  const list=people(),x=list.find(v=>v.id===sel.hall)||hero()||list[0];
  return block('영구결번과 레전드 거리',(x?line(options('hall',list.map(t=>[t.id,t.name+' · '+t.id]),x.id,'기념할 선수'),field20('number','등번호',x.sq?.number||'','type="number" min="1" max="99"'),make('honor:'+x.id,'명판 걸기','gold')):empty('선수 식별자 대기'))+
  '<div class="kits20">'+W().honors.map((a,i)=>'<div class="honor20">'+jersey({number:a.no})+make('who:'+a.id,a.name)+make('release:'+i,sel.release===i?'해제 확인':'해제')+'</div>').join('')+'</div>'+
- empty('기념관에서만 적용합니다. FM의 등번호는 그대로 유지돼요.')+line(make('tab:museum','선수 전시실'),make('tab:career','감독 명예의 전당')),'테마 기념')+
- block('구단의 얼굴',people().filter(x=>x.leg).sort((a,b)=>(b.leg.apps||0)-(a.leg.apps||0)).slice(0,10).map(x=>line(make('who:'+x.id,x.name),row(star(x.leg),fnum(x.leg.apps,'경기'),fnum(x.leg.goals,'골')))).join('')||empty('통산 기록이 쌓이면 전시합니다.'))
+ empty('기념관에서만 적용해요. FM의 등번호는 그대로 유지돼요.')+line(make('tab:museum','선수 전시실'),make('tab:career','감독 명예의 전당')),'테마 기념')+
+ block('구단의 얼굴',people().filter(x=>x.leg).sort((a,b)=>(b.leg.apps||0)-(a.leg.apps||0)).slice(0,10).map(x=>line(make('who:'+x.id,x.name),row(star(x.leg),fnum(x.leg.apps,'경기'),fnum(x.leg.goals,'골')))).join('')||empty('통산 기록이 쌓이면 전시해요.'))
 }
 const decor20=['우승컵','유니폼','기념사진','전술판','화분','축구공'];
 function home20(){
@@ -872,7 +872,7 @@ function home20(){
 }
 function trip20(){
  const l=m.all.filter(x=>x.home===false),names=[...new Set(l.map(x=>x.opp))],key=sel.station||names[0],q=l.filter(x=>x.opp===key);
- return block('원정 승차권',names.length?line(options('station',names.map(x=>[x,x]),key,'원정 상대'),metric('방문 상대',names.length+'팀'),metric('이곳에서',form(q)),make('tab:career','부임 경로'))+q.map(score).join(''):empty('장소가 원정으로 확인된 경기가 필요합니다.'),'방문 구단 기준')+
+ return block('원정 승차권',names.length?line(options('station',names.map(x=>[x,x]),key,'원정 상대'),metric('방문 상대',names.length+'팀'),metric('이곳에서',form(q)),make('tab:career','부임 경로'))+q.map(score).join(''):empty('장소가 원정으로 확인된 경기가 필요해요.'),'방문 구단 기준')+
  block('다음 원정',m.next.filter(x=>x.home===false).map(x=>row(day(x.date),x.opp,x.comp)).join('')||empty('다음 원정 일정 대기'))+line(make('door:2','원정 호텔'),make('tab:rival','상대별 전적'))
 }
 function paper20(){
@@ -1003,7 +1003,7 @@ function city20(){
  return over(v.event,m.club+' · '+['동네 운동장','상점 거리','도시 광장','스포츠 지구','전설의 도시'][v.stage-1],line(options('period',[['auto','시즌과 연동'],['am','아침'],['noon','낮'],['pre','경기 전'],['after','경기 후'],['eve','야간']],sel.period||'auto','도시 시각'),make('zoom:out','−'),make('zoom:home',Math.round(100*(sel.zoom||1))+'%'),make('zoom:in','＋')))+
  '<div class="cam20" tabindex="0" aria-label="도시 지도. 확대 후 드래그 또는 방향키로 이동"><div class="map20"><canvas width="704" height="366"></canvas></div></div>'+
  line(...rooms20.map((s,i)=>make('door:'+i,s+(open20(i,v)?'':' · 휴식'))))+
- '<small>건물을 눌러 들어가세요. 확대 후 끌어서 이동할 수 있어요. 시간대와 주민의 일상은 테마 연출입니다.</small>'
+ '<small>건물을 눌러 들어가세요. 확대 후 끌어서 이동할 수 있어요. 시간대와 주민의 일상은 테마 연출이에요.</small>'
 }
 function map20(){
  const area=$('.cam20'),el=$('.map20'),c=el.querySelector('canvas'),v=day20(),t=art?.model(d,m,p);
@@ -1134,7 +1134,7 @@ function dashboard20(){
  return over('내 대시보드','카드를 끌어서 순서를 바꾸거나 목록에서 다른 항목을 고르세요.',line(options('layout',[['auto','자동'],['compact','노트북'],['desk','데스크톱'],['wide','와이드']],W().layout,'대시보드 배치'),make('side20','보조 화면 열기')))+tiles20()+
  grid(block('포지션별 비교',options('comparePos',Object.entries(roles),k,'선수 포지션')+(u&&v?line(select('x1',u),select('x2',v))+row('선수',u.name,v.name)+[['나이','age'],['출전','apps'],['골','goals'],['도움','assists']].map(([t,n])=>row(t,fmt(u.sq[n]),fmt(v.sq[n]))).join('')+row('평점',rating(u.sq),rating(v.sq))+line(make('who:'+u.id,'첫 선수 기록'),make('need:'+k,'영입 비교')):empty('같은 포지션 두 명의 기록이 필요해요.'))),
  block('세대교체와 계약',roleKeys.map(key=>{const l=ages.filter(x=>role(x)===key),young=l.filter(x=>x.age<=23).length,old=l.filter(x=>x.age>=30).length,exp=m.exp.filter(x=>role(x)===key).length;
- return '<div class="age20"><b>'+key+'</b><i><u style="width:'+young*100/(l.length||1)+'%"></u><em style="width:'+old*100/(l.length||1)+'%"></em></i><span>'+young+' / '+old+' / '+exp+'명</span>'+make('need:'+key,old>young||exp?'후계자 검토':'후보 보기')+'</div>'}).join('')+empty('왼쪽부터 23세 이하, 30세 이상, 180일 이내 만료입니다. 나이 미확인 선수는 연령 집계에서 제외합니다.'),'30세 이상 '+group.length+'명'))+
+ return '<div class="age20"><b>'+key+'</b><i><u style="width:'+young*100/(l.length||1)+'%"></u><em style="width:'+old*100/(l.length||1)+'%"></em></i><span>'+young+' / '+old+' / '+exp+'명</span>'+make('need:'+key,old>young||exp?'후계자 검토':'후보 보기')+'</div>'}).join('')+empty('왼쪽부터 23세 이하, 30세 이상, 180일 이내 만료예요. 나이 미확인 선수는 연령 집계에서 제외해요.'),'30세 이상 '+group.length+'명'))+
  block('계약 달력',m.exp.slice().sort((a,b)=>String(a.contract).localeCompare(String(b.contract))).map(x=>row(x.name,pos(x),day(x.contract),Math.round((Date.parse(day(x.contract))-Date.parse(m.today))/86400000)+'일 남음')).join('')||empty('180일 내 만료되는 계약이 없어요.'))
 }
 function change20(){
@@ -1146,7 +1146,7 @@ function change20(){
   return block(x.name,row('가용 인원',a.length+'명','가정 '+(a.length+1)+'명')+row('필요 인원',need+'명',a.length<need?'부족 '+(need-a.length)+'명':'선발 충족')+
   row('표본 평균 평점',valid.length?(avg/valid.length).toFixed(2):'—',v>0?((avg+v)/(valid.length+1)).toFixed(2):'—')+make('tab:tactics','배치 확인'),k+' · 영입 가정')
  };
- return l||r?grid(box(l),box(r))+empty('영입 가정은 현재 가용 명단에 후보 한 명을 더합니다. 평점은 표기된 선수의 단순 평균이며 리그 수준과 출전 시간은 보정하지 않습니다.'):''
+ return l||r?grid(box(l),box(r))+empty('영입 가정은 현재 가용 명단에 후보 한 명을 더해요. 평점은 표기된 선수의 단순 평균이며 리그 수준과 출전 시간은 보정하지 않아요.'):''
 }
 function movement20(){
  const a=board('off'),b=board('on'),g=m.games;
@@ -1157,11 +1157,11 @@ function movement20(){
  }).join('')+'</svg>'+row('소유 고립',assess14(b).alone.length+'명','미소유 고립',assess14(a).alone.length+'명')+
  line(options('fixture20',g.map((x,i)=>[i,x.date+' '+x.opp]),sel.fixture20||0,'경기 선택'),g.length?make('sheet20','현재 두 배치를 이 경기에 기록','gold'):'',make('tab:scout','보강 후보'))+
  W().sheets.slice().reverse().map((t,i)=>line(row(t.date,t.opp,t.score,t.plan),make('readSheet:'+i,sel.sheet===i?'배치 두 개 불러오기 확인':'다시 보기'))).join('')+
- empty('경기별 배치는 감독이 수동으로 남긴 실험 기록입니다. 불러오면 해당 포메이션의 현재 두 배치를 교체합니다.'),sel.reverse?'수비 전환':'공격 전환')
+ empty('경기별 배치는 감독이 수동으로 남긴 실험 기록이에요. 불러오면 해당 포메이션의 현재 두 배치를 교체해요.'),sel.reverse?'수비 전환':'공격 전환')
 }
 function recap20(){
  const all=years20(),years=all.slice(-10),count=years.reduce((n,y)=>n+y.t.length,0),first=years[0],last=years.at(-1);
- if(!first)return empty('시즌이 확인되면 첫 페이지를 시작합니다.');
+ if(!first)return empty('시즌이 확인되면 첫 페이지를 시작해요.');
  const set=new Map();
  for(const y of all)for(const [pid,name,pos,apps,goals,assists] of y.r){
   const o=set.get(pid)||{pid,name,apps:null,goals:null,assists:null,seasons:0};
@@ -1175,12 +1175,12 @@ function recap20(){
  const change=first.r.length&&last.r.length?last.r.filter(r=>first.r.some(v=>v[0]===r[0])).length:null;
  return over(m.club+'의 '+years.length+'시즌',first.s+' — '+last.s+'　·　기록이 있는 최신 10시즌까지',make('decade','회고 영상 ▶','gold'))+
  line(metric('확인된 우승',count+'회','최근 '+years.length+'시즌'),metric('연속 우승',best+'시즌','전 기간 최장'),metric('함께한 선수',change==null?'—':change+'명','첫·마지막 명단 대조'))+
- block('감독 명예의 전당',intro20(text(d.manager)||'나의 커리어',first.s+'의 '+(first.div||'첫 기록')+'에서 '+last.s+'의 '+(last.div||'현재 리그')+'까지. '+(count?'기록으로 남은 우승컵은 '+count+'개입니다.':'아직 확인된 우승 기록은 없습니다.'))+
+ block('감독 명예의 전당',intro20(text(d.manager)||'나의 커리어',first.s+'의 '+(first.div||'첫 기록')+'에서 '+last.s+'의 '+(last.div||'현재 리그')+'까지. '+(count?'기록으로 남은 우승컵은 '+count+'개예요.':'아직 확인된 우승 기록은 없어요.'))+
  years.map(y=>'<div class="hist20"><b>'+esc(y.s)+'</b><i><em style="width:'+Math.min(100,(y.pts||0)*100/Math.max(1,...years.map(x=>x.pts||0)))+'%"></em></i><span>'+esc(y.div||'—')+'　'+fnum(y.pts,'점')+' · '+fnum(y.rank,'위')+'　'+esc(y.t.join(' · '))+'</span></div>').join('')+make('tab:career','부임 지도와 역대 순위'))+
  (a&&b?block('역대 선수 비교',line(compare('a20',a),compare('b20',b))+row('이름',a.name,b.name)+row('기록 시즌',a.seasons,b.seasons)+row('출전',fmt(a.apps),fmt(b.apps))+row('득점',fmt(a.goals),fmt(b.goals))+row('도움',fmt(a.assists),fmt(b.assists))+
- empty('보관한 선수단 시즌과 이번 시즌의 표시 기록만 합산합니다. 생애 통산과 다를 수 있어요.')):'')+
+ empty('보관한 선수단 시즌과 이번 시즌의 표시 기록만 합산해요. 생애 통산과 다를 수 있어요.')):'')+
  block('시즌 앨범',line(make('album','현재 시즌 저장','gold'),make('auto20',W().track?'새 날짜 기록 끄기':'새 날짜 기록 켜기'))+
- '<p>켜면 본부를 연 날 기준으로 시즌마다 한 권을 갱신해요. 최대 60시즌, 시즌당 출전 순 60명, 기사 20건과 이적·유스·추적 선수 관찰 기록 최대 80명을 보관합니다. 빈 시즌을 꾸며내지 않아요.</p>'+
+ '<p>켜면 본부를 연 날 기준으로 시즌마다 한 권을 갱신해요. 최대 60시즌, 시즌당 출전 순 60명, 기사 20건과 이적·유스·추적 선수 관찰 기록 최대 80명을 보관해요. 빈 시즌을 꾸며내지 않아요.</p>'+
  W().seasons.map((h,i)=>line(row(h.s,h.date,h.r.length+'명',h.t.join(' · ')),make('discard20:'+i,sel.discard===i?'삭제 확인':'제거'))).join(''),W().seasons.length+' / 60')
 }
 function storyFilm20(){
@@ -1190,14 +1190,14 @@ function storyFilm20(){
   return [{date:v.date,tag:v.comp,kind:'open',title:m.club+' × '+v.opp,body:'공식전 기록'}, {date:v.date,tag:'이전 맞대결',kind:'open',title:form(h),body:'이 경기 전 기준 기록'}, {date:v.date,tag:'최종 결과',kind:'match',title:v.gf+' – '+v.ga,body:v.opp+'전 · '+({W:'승리',D:'무승부',L:'패배'})[v.res]}]
  }
  const y=years20().slice(-10);if(!y.length)return [];
- return [{date:y[0].s+' – '+y.at(-1).s,tag:'감독 회고',kind:'open',title:m.club,body:'기록이 남은 '+y.length+'시즌'},...y.map(a=>({date:a.s,tag:a.div||'시즌 기록',title:a.t.length?a.t.join(' · ')+' 우승':a.rank?'리그 '+a.rank+'위':a.stad||a.s,body:[a.pts!=null?'승점 '+a.pts:'',a.cap?'구장 '+fmt(a.cap)+'석':'',a.r.length?'기록 선수 '+a.r.length+'명':''].filter(Boolean).join(' · '),kind:'history'})),{date:m.today,tag:'감독 회고',kind:'open',title:'우승 '+y.reduce((n,h)=>n+h.t.length,0)+'회',body:'다음 이야기는 계속됩니다.'}]
+ return [{date:y[0].s+' – '+y.at(-1).s,tag:'감독 회고',kind:'open',title:m.club,body:'기록이 남은 '+y.length+'시즌'},...y.map(a=>({date:a.s,tag:a.div||'시즌 기록',title:a.t.length?a.t.join(' · ')+' 우승':a.rank?'리그 '+a.rank+'위':a.stad||a.s,body:[a.pts!=null?'승점 '+a.pts:'',a.cap?'구장 '+fmt(a.cap)+'석':'',a.r.length?'기록 선수 '+a.r.length+'명':''].filter(Boolean).join(' · '),kind:'history'})),{date:m.today,tag:'감독 회고',kind:'open',title:'우승 '+y.reduce((n,h)=>n+h.t.length,0)+'회',body:'다음 이야기는 계속돼요.'}]
 }
 
 
 
 function local20(){
  const x=mood20(),a=assess14(board('on')),v=m.next[0],short=Object.keys(roles).filter((k,i)=>m.sq.filter(t=>role(t)===k&&!m.health.includes(t)).length<plans[p.plan][i]),k=sel.local||'team';
- const cases={team:['전력',form(x.l)+'　·　'+m.health.length+'명 부상 표시　·　'+m.exp.length+'명 계약 확인','wmode:panel'],attack:['전술',p.plan+' 공격 배치에서 고립 '+a.alone.length+'명, 8m 이내 '+a.overlap.length+'쌍. '+(a.alone[0]||'측면 간격도 확인하세요.'),'tab:tactics'],next:['상대',v?v.opp+' · 맞대결 '+form(m.all.filter(t=>t.opp===v.opp)):'예정된 상대가 없어요.','door:9'],market:['보강',short.length?'가용 선수가 부족한 포지션 · '+short.join(' · '):'현재 선발 필요 인원을 충족합니다. 후계자를 확인하세요.','tab:scout']};
+ const cases={team:['전력',form(x.l)+'　·　'+m.health.length+'명 부상 표시　·　'+m.exp.length+'명 계약 확인','wmode:panel'],attack:['전술',p.plan+' 공격 배치에서 고립 '+a.alone.length+'명, 8m 이내 '+a.overlap.length+'쌍. '+(a.alone[0]||'측면 간격도 확인하세요.'),'tab:tactics'],next:['상대',v?v.opp+' · 맞대결 '+form(m.all.filter(t=>t.opp===v.opp)):'예정된 상대가 없어요.','door:9'],market:['보강',short.length?'가용 선수가 부족한 포지션 · '+short.join(' · '):'현재 선발 필요 인원을 충족해요. 후계자를 확인하세요.','tab:scout']};
  return '<details class="local20" '+(sel.localOpen?'open':'')+'><summary>기기 분석　·　'+esc(x.title)+'</summary>'+line(options('local',Object.entries(cases).map(([q,r])=>[q,r[0]]),k,'분석 항목'),'<span>'+esc(cases[k][1])+'</span>',make(cases[k][2],'자세히 ↗'))+'</details>'
 }
 function world20(){
@@ -1205,10 +1205,10 @@ function world20(){
  return sub20('wmode',[['map','입체 지도'],['in','건물 안으로'],['panel','대시보드'],['year','구단 연감'],['health','성능 점검']],mode)+({map:city20,in:venue20,panel:dashboard20,year:recap20,health:health20})[mode]()
 }
 function health20(){
- return over('성능과 기록 보호','FPS는 이 화면이 열려 있을 때만 짧게 측정합니다.',make('measure20','2초 측정'))+
+ return over('성능과 기록 보호','FPS는 이 화면이 열려 있을 때만 짧게 측정해요.',make('measure20','2초 측정'))+
  line(metric('화면 갱신율',sel.fps||'—','브라우저 프레임'),metric('JS 메모리',sel.heap||'—','브라우저가 제공할 때'),metric('구단 기록','저장 공간 약 '+Math.ceil(new Blob([store.raw||'']).size/1024).toLocaleString('ko-KR')+' KB'))+
  block('안전 모드',line(make('safe20',W().safe?'안전 모드 해제':'안전 모드 켜기','gold'),make('tab:settings','설정'))+empty('안전 모드에서는 거리 움직임, 사진 불러오기, 자동 앨범 갱신과 음악을 쉬어 갑니다. 손상된 저장소는 덮어쓰지 않아요.'))+
- empty('감독의 기록은 야고비의 세이브별 백업으로 관리합니다.')
+ empty('감독의 기록은 야고비의 세이브별 백업으로 관리해요.')
 }
 function read20(){
  const host=dlg;let t=0,frames=0,key;
@@ -1387,7 +1387,7 @@ function ready100(){
  writer=false;
  navigator.locks.request('yagobi-write-'+key(d).key,{ifAvailable:true},async l=>{
   if(dlg!==host)return;
-  if(!l){$('#ynotice').textContent='다른 창에서 편집 중입니다. 이 창은 읽기 전용이에요.';return}
+  if(!l){$('#ynotice').textContent='다른 창에서 편집 중이에요. 이 창은 읽기 전용이에요.';return}
   writer=true;if(W().track&&!W().safe&&!store.lock){remember20(true);render()}
   await new Promise(ok=>release100=ok)
  }).catch(()=>{if(dlg===host){writer=false;$('#ynotice').textContent='편집 권한을 확인할 수 없어 읽기 전용이에요.'}})
@@ -1406,7 +1406,7 @@ function vault100(){
   if(!target||!valid(target)||conflict(target))throw Error('이 날짜와 호환되는 기록을 선택하세요.');
   const rest=a.filter((_,i)=>i!==index);
   if(q)rest.push({name:name||'보관 '+(q.date||m.today),q});
-  if(rest.length>8)throw Error('분기는 8개까지 보관할 수 있습니다.');
+  if(rest.length>8)throw Error('분기는 8개까지 보관할 수 있어요.');
   const out={...db,archives:{...db.archives,[slot]:rest},clubs:{...db.clubs,[slot]:target}};
   if(!Y.saveJson(v.key,out))throw Error('저장 공간을 확인하세요.');
   const next=load(d);store=next;p=next.p;sel={arc:'vault',zVault:'0'};notice='원본을 보관하고 전환했어요.'
@@ -1419,7 +1419,7 @@ function follow100(){
 function monitor100(players=[]){
  follow100();
  const w=window.open('','_blank','popup,width=570,height=730');
- if(!w){notice='보조 창을 열 수 없어 이 창의 요약을 표시합니다.';sel.show100=true;return}
+ if(!w){notice='보조 창을 열 수 없어 이 창의 요약을 표시해요.';sel.show100=true;return}
  screen100=w;w.opener=null;const root=w.document;
  root.title='야고비 · 고정 요약';
  const h=root.createElement('article');h.style.cssText='font:20px/1.8 system-ui;padding:8%;background:#142337;color:#f6e7c1;min-height:85vh;white-space:pre-wrap';
@@ -1710,7 +1710,7 @@ function draw20(top=0,a='',k=''){
  skin100();archive=null;const body=sel.arc?draw30():({town,world:world20,office,hero:person,museum,class:academy,house,rival,tactics,scout,stats:analytics,press,film,career,settings})[tab]();
  hubDraw();
  const main=$('main');main.innerHTML=(tab==='settings'||tab==='film'&&sel.play?'':ai20())+body;main.scrollTop=top;
- $('#ynotice').textContent=store.lock?'날짜 역행, 저장소 오류 또는 다른 창의 변경으로 읽기 전용입니다.':notice;
+ $('#ynotice').textContent=store.lock?'날짜 역행, 저장소 오류 또는 다른 창의 변경으로 읽기 전용이에요.':notice;
  if(tab==='film'&&sel.play){const frame=$('.yframe');frame.onanimationend=e=>{if(dlg&&frame.isConnected&&tab==='film'&&e.animationName==='ycount'&&sel.play&&!playing(Y.state.data)){sel.frame=String(+(sel.frame||0)+1);render()}}}
  if(tab==='career'){
   const map=$('#ygeo');

@@ -8,8 +8,8 @@ using UnityEngine.UIElements;
 namespace SeasonReview
 {
     // The achievement notice: a small card in the bottom-right corner, in its own overlay
-    // document, shown for a few seconds whether the panel is open or not. It never takes
-    // the pointer, so the game stays usable underneath.
+    // document. The career check uses the same slot at bottom centre. Only that card
+    // and the usual close controls take the pointer.
     internal sealed partial class ReportPanel
     {
         private const double ToastSeconds = 9;
@@ -30,6 +30,11 @@ namespace SeasonReview
             {
                 if (_toastObject != null)
                 {
+                    if (_checkVisible && (_open || LiveMatch.LiveNow || _controller.GameBusy() || !Plugin.CareerCheckToast.Value))
+                    {
+                        HideToast();
+                        return;
+                    }
                     var lmbDown = IsDown(VkLButton) && GameHasFocus();
                     if (_toastHot && _toastLmbWasDown && !lmbDown)
                     {
@@ -39,7 +44,7 @@ namespace SeasonReview
                     _toastLmbWasDown = lmbDown;
                 }
                 if (_toastObject != null && DateTime.UtcNow >= _toastUntil) HideToast();
-                if (_toastObject != null || !GameHasFocus()) return;
+                if (_toastObject != null || _checkOnly || !GameHasFocus()) return;
                 if (_controller.HasAchievementToast)
                 {
                     if (_controller.TakeAchievementToast() is { } toast) ShowToast(toast);
@@ -61,7 +66,7 @@ namespace SeasonReview
             }
         }
 
-        private void ShowToast(AchievementToast toast)
+        private void ShowToast(AchievementToast toast, List<string> checkLines = null, string closeHint = null)
         {
             // toast-once-v1: one notice at a time. A second one used to replace _toastObject and leave the first card
             // in the game with nothing left to remove it (the mid-season notice right after an achievement notice).
@@ -69,7 +74,8 @@ namespace SeasonReview
             var (host, root, _) = CreateDocument(OwnName + "Toast", 1f, out var own);
             _toastObject = host;
             _toastSettings = own;
-            _toastUntil = DateTime.UtcNow.AddSeconds(ToastSeconds);
+            bool check = _checkVisible = checkLines != null;
+            _toastUntil = DateTime.UtcNow.AddSeconds(check ? 7 : ToastSeconds);
             root.pickingMode = PickingMode.Ignore;
 
             var created = new List<VisualElement>();
@@ -80,13 +86,15 @@ namespace SeasonReview
             }
 
             var best = toast.Badges.Count > 0 ? toast.Badges[0].Tier : BadgeTier.Gold;
-            var accent = MedalColor(best);
+            var accent = check ? AccentColor : MedalColor(best);
             var card = Keep(new VisualElement());
-            card.style.width = new StyleLength(390f);
+            // Keep the small print near 12 screen pixels at 720p. Other notices keep their size.
+            float k = check ? Mathf.Clamp(12f / (14f * BasePanelScale()), 1f, 1.4f) : 1f;
+            card.style.width = new StyleLength(check ? 360f * k : 390f);
             var (padRight, padBottom) = TaskbarInset();   // toast-taskbar-v1
-            card.style.marginRight = new StyleLength(28f + padRight);
+            // Equal auto margins centre the load notice, clear of both corners and saved match positions.
+            card.style.marginRight = check ? new StyleLength(StyleKeyword.Auto) : new StyleLength(28f + padRight);
             card.style.marginBottom = new StyleLength(28f + padBottom);
-            // Auto margins push the card into the bottom-right corner of the full-screen root.
             card.style.marginTop = new StyleLength(StyleKeyword.Auto);
             card.style.marginLeft = new StyleLength(StyleKeyword.Auto);
             card.style.backgroundColor = new StyleColor(BoxBg);
@@ -96,19 +104,20 @@ namespace SeasonReview
             card.style.borderLeftWidth = new StyleFloat(5f);
             card.style.borderLeftColor = new StyleColor(accent);
             Round(card, 10f);
-            Pad(card, 16f, 12f);
+            Pad(card, 16f * k, 12f * k);
 
-            // The title with a close button: the only part of the notice that takes the pointer.
+            // Reuse the close control even on the fully clickable load notice.
             var head = Keep(new VisualElement());
             if (_rows) head.style.flexDirection = _rowDirection;
             head.style.alignItems = new StyleEnum<Align>(Align.Center);
-            head.style.marginBottom = new StyleLength(6f);
-            var title = Keep(Text(PanelText.Bold("★ " + toast.Title), 17f, AccentColor, rich: true, wrap: false));
+            head.style.marginBottom = new StyleLength(check ? 0f : 6f);
+            var title = Keep(Text(PanelText.Bold(check ? toast.Title : "★ " + toast.Title), 17f, AccentColor, rich: true, wrap: false));
+            if (check) title.style.fontSize = new StyleLength(17f * k);
             title.style.flexGrow = new StyleFloat(1f);
             title.style.flexShrink = new StyleFloat(1f);
             title.style.minWidth = new StyleLength(0f);
             head.Add(title);
-            Try(() => head.Add(ToastCloseButton()));
+            if (!check || _rows) Try(() => head.Add(ToastCloseButton(closeHint, k)));
             card.Add(head);
 
             foreach (var badge in toast.Badges)
@@ -148,25 +157,44 @@ namespace SeasonReview
                 hint.style.marginTop = new StyleLength(8f);
                 card.Add(hint);
             }
+            if (check)
+                foreach (string reason in checkLines)
+                {
+                    var row = Keep(Text(reason, 14f, TextColor, wrap: false));
+                    row.style.fontSize = new StyleLength(14f * k);
+                    row.style.marginTop = new StyleLength(4f * k);
+                    card.Add(row);
+                }
             foreach (var element in created) element.pickingMode = PickingMode.Ignore;
+            if (check)
+            {
+                card.pickingMode = PickingMode.Position;
+                var up = DelegateSupport.ConvertDelegate<EventCallback<PointerUpEvent>>(
+                    InFmCost.Bind<PointerUpEvent>(e => { if (e.button == 0) _toastUntil = DateTime.MinValue; }));
+                card.RegisterCallback(up, TrickleDown.NoTrickleDown);
+                _toastHover.Add(up);
+                Try(() => ToastHover(card));
+            }
             root.Add(card);
         }
 
         /// <summary>The "×" in the notice's corner. It only marks the notice as over; the next tick removes it
         /// (never destroyed inside its own click).</summary>
-        private Button ToastCloseButton()
+        private Button ToastCloseButton(string closeHint, float k)
         {
             _toastCloseHandler = DelegateSupport.ConvertDelegate<Il2CppSystem.Action>(
                 InFmCost.Bind(() => Guarded("toast close", () => _toastUntil = DateTime.MinValue)));
             var close = new Button();
             close.text = "×";
-            close.tooltip = Plugin.LoadStrings().Get("toast.close");
-            close.style.fontSize = new StyleLength(18f);
+            close.tooltip = closeHint ?? Plugin.LoadStrings().Get("toast.close");
+            close.style.fontSize = new StyleLength(18f * k);
             close.style.color = new StyleColor(DimColor);
             close.style.backgroundColor = new StyleColor(Color.clear);
             close.style.width = new StyleLength(28f);
-            close.style.height = new StyleLength(28f);
+            close.style.height = new StyleLength(28f * k);
             close.style.marginLeft = new StyleLength(8f);
+            if (closeHint != null)
+                close.style.marginTop = close.style.marginBottom = close.style.marginRight = new StyleLength(0f);
             close.style.flexShrink = new StyleFloat(0f);
             close.style.paddingLeft = close.style.paddingRight = close.style.paddingTop = close.style.paddingBottom = new StyleLength(0f);
             close.style.borderTopWidth = close.style.borderBottomWidth = close.style.borderLeftWidth = close.style.borderRightWidth = new StyleFloat(1f);
@@ -175,7 +203,7 @@ namespace SeasonReview
             if (_haveFont) Try(() => close.style.unityFontDefinition = new StyleFontDefinition(_font));
             close.pickingMode = PickingMode.Position;
             close.add_clicked(_toastCloseHandler);
-            Try(() => ToastHover(close));
+            if (closeHint == null) Try(() => ToastHover(close));
             return close;
         }
 
@@ -229,10 +257,13 @@ namespace SeasonReview
 
         private void HideToast()
         {
+            try { if (_checkVisible && _toastObject != null) _docRoots.Remove(_toastObject.Pointer); }
+            catch (Exception) { }
             try { if (_toastObject != null) UnityEngine.Object.Destroy(_toastObject); }
             catch (Exception e) { Plugin.L.LogWarning("Could not remove the achievement notice: " + e.Message); }
             try { if (_toastSettings != null) UnityEngine.Object.Destroy(_toastSettings); }
             catch (Exception) { }
+            _checkVisible = false;
             _toastObject = null;
             _toastSettings = null;
             _toastCloseHandler = null;

@@ -46,13 +46,21 @@ const home = list('app art brief cardrec continue fanchat find fun gloss hubx in
 const chat = list('app art chatlive cohist fanchat fclines hubx ovuni paper plugins shopx ybx');
 const note = list('app art ovuni plugins pnote');
 const settings = [...home, 'ovmap', 'uiskin'];
-const lab = list('infm infmcoin infmprev infmset');
+// Keep the frozen limits. The lean entry runs in chat, and the main window now
+// sends info to the DLL. Charge the relay plus any extra scripts observed against
+// an otherwise identical live main window with FM drawing off.
+const retained = (...keys) => keys.filter(k=>fs.existsSync(path.join(live,file(k))));
+const currentHome = [...home,'capsule','ovck'];
+const currentChat = list('ovlean art fanchat fclines fcphase fcstory chatcast fcregs fcsys ovuni shopx talk2 talk3 ybx');
+const relay = ['infm','pnote'];
+const currentSettings = [...currentHome,'uiskin','stprefs','setv2'];
+const lab = list('infm infmprev infmset');
 const rows = [
-  ['main', '1 Home / no click', home, []],
-  ['chat', '2 Live overlay / chat', chat, ['autoarrange','fcphase']],
-  ['note', '3 Live info / picture', note, ['autoarrange','noteview','pnotepic']],
-  ['settings', '4 Settings opened', settings, ['stprefs','ovmode']],
-  ['lab', '5 Settings + lab ON', settings, ['stprefs','ovmode',...lab]]
+  ['main', '1 Home / no click', home, currentHome],
+  ['chat', '2 Live overlay / chat', chat, currentChat],
+  ['info', '3 Live info / incremental relay', note, relay],
+  ['settings', '4 Settings opened', settings, currentSettings],
+  ['lab', '5 Settings + FM options', settings, [...currentSettings,...lab]]
 ];
 function table(traces) {
   let fail = false;
@@ -64,24 +72,26 @@ function table(traces) {
     console.log('| ' + [label,prior,current,(d > 0 ? '+' : '') + d,status].join(' | ') + ' |');
   }
   const details = [], sets = {};
-  for (const [i,[id,label,before,add]] of rows.entries()) {
-    const files = sets[id] = new Set([...before, ...add, ...traces[id] || []]);
+  for (const [i,[id,label,before,now]] of rows.entries()) {
+    const files = sets[id] = new Set([...now, ...traces[id] || []]);
     // Charge the optional fan event even when it did not happen in this 24 s replay.
     // The measured 6.0.23 comparison excludes it. This deliberately uses the tighter cap.
-    if (id === 'chat') files.add('fcevt');
+    // Keep the live desktop chat helpers in the budget even with the lean entry.
+    if (id === 'chat') for (const k of ['fcevt','chatlive','cohist','talk2co']) files.add(k);
+    if (id === 'info') for (const name of retained('pnotepic')) files.add(name);
     row(label,sum(before,old),sum(files,read),i < 3);
     details.push(id + ': ' + [...files].sort().map(k => file(k) + '=' + read(k)).join(' '));
   }
   // Force the rare book into the budget even when the fixture drew a common page.
-  row('2b Chat + fan event + goal sequence',sum(chat,old),sum([...sets.chat,'goalseq'],read),true);
-  row('3b Picture + all rare makers',sum(note,old),sum([...sets.note,'pnoterare'],read),true);
-  console.log('Lab-only modules: ' + sum(lab,read) + ' B. Card modules only (core / picture / rare): ' +
-    ['pnote','pnotepic','pnoterare'].map(read).join(' / ') + ' B.');
+  row('2b Chat + fan event + goal sequence',sum(chat,old),sum([...sets.chat,...retained('goalseq')],read),true);
+  row('3b Info relay + all rare makers',sum(note,old),sum([...sets.info,'pnoterare'],read),true);
+  console.log('FM modules: ' + sum(lab,read) + ' B. Card modules in distribution: ' +
+    ['pnote',...retained('pnotepic'),'pnoterare'].map(k=>k+'='+read(k)).join(' / ') + ' B.');
   if (args.includes('--details')) console.log(details.join('\n'));
   if (fail) throw Error('6.0.23 normal user JS budget exceeded');
 }
 
-function fixture(match,version) {
+function fixture(match,version,infm) {
   const players = home => [1,4,16,16,8,128,1024,1024,2048,4096,16384].map((Position,i) => ({
     id:(home?1:2)*100+i, name:(home?'Bradford ':'QPR ')+(i+1), number:i+1, rating:6.5+i/10,
     condition:90, apps:15, goals:0, shots:i>7?1:0, x:{Position}
@@ -93,10 +103,11 @@ function fixture(match,version) {
     aStats:{TotalShots:3,ShotsOnTarget:1,TotalPossession:42,Corners:1,ExpectedGoals:0.27}};
   return {version,club:home,career:'weight-synthetic',season:'2027/28',gameDate:date,color:'#7a1f2b',league:comp,
     squad:hMen,recent:[],table:[],stats:{league:[]},next:[{date:match?date:'2027-10-27',opp:away,home:true,league:true,comp}],
-    liveMatch:match?{match:m,others:[]}:null};
+    liveMatch:match?{match:m,others:[],infm}:null};
 }
 async function trace(browser,kind,found) {
-  const overlay=kind==='chat'||kind==='note', labOn=kind==='lab', origin='http://127.0.0.1:29331';
+  const overlay=kind==='chat', labOn=kind==='lab', match=overlay||kind==='match'||kind==='info';
+  const infm=labOn||kind==='info', origin='http://127.0.0.1:29331';
   const ctx=await browser.newContext({viewport:{width:1920,height:1080},screen:{width:1920,height:1080},locale:'ko-KR',serviceWorkers:'block'});
   const loaded=new Set(), errors=[];
   let v=0;
@@ -105,13 +116,13 @@ async function trace(browser,kind,found) {
       const u=new URL(r.request().url()), api=u.pathname;
       if (u.origin!==origin) return r.abort();
       if (api.startsWith('/api/')) {
-        const json=api==='/api/version'?{version:overlay?++v:1}:api==='/api/live'?fixture(overlay,overlay?v:1):
-          api==='/api/infm'?{on:labOn,words:labOn?['coin']:[]}:api==='/api/infm/config'?{cfg:{on:labOn}}:
+        const json=api==='/api/version'?{version:match?++v:1}:api==='/api/live'?fixture(match,match?v:1,infm):
+          api==='/api/infm'?{on:infm,words:infm?['info']:[]}:api==='/api/infm/config'?{cfg:{on:infm}}:
           api==='/api/club'?{club:'Bradford'}:{};
         return r.fulfill({json});
       }
       const f=api.slice(1)||'index.html', p=path.join(live,f);
-      if (!/^[a-z0-9_-][a-z0-9._-]*$/i.test(f)||!fs.existsSync(p)||!fs.statSync(p).isFile()) {
+      if (!/^[a-z0-9_-][a-z0-9._-]*$/i.test(f)||!fs.existsSync(p)||!fs.statSync(p).isFile()||!fs.statSync(p).size) {
         if (/\.js$/i.test(f)&&!/^mod-(ystatcfg|unpark)\.js$/.test(f)) errors.push('missing '+f);
         return r.fulfill({status:404,body:''});
       }
@@ -127,26 +138,29 @@ async function trace(browser,kind,found) {
       window.chrome=window.chrome||{}; window.chrome.webview={postMessage:()=>{},addEventListener:()=>{}};
       localStorage.setItem('yagobi.whatsnew','9.9.9'); localStorage.setItem('yagobi.v6.tour','1');
       if (overlay) {
-        localStorage.setItem('yagobi.overlay',JSON.stringify({on:true,when:'match',gstrip:true,gslive:true}));
+        localStorage.setItem('yagobi.overlay',JSON.stringify({on:true,when:'match'}));
         localStorage.setItem('yagobi.fanchat',JSON.stringify({on:true,ov:true}));
       }
       if (labOn) localStorage.setItem('yagobi.infm','1');
     },{labOn,overlay});
     const pg=await ctx.newPage();
     pg.on('pageerror',e=>errors.push(String(e)));
-    await pg.goto(origin+'/'+(overlay?'?overlay=1'+(kind==='note'?'&note=1':''):''));
+    await pg.goto(origin+'/'+(overlay?'?overlay=1':''));
     await pg.waitForFunction(()=>window.__yReady && window.YG?.state?.data?.club==='Bradford');
     await pg.waitForTimeout(24000);
     async function snapshot(id) {
-      const body=await pg.evaluate(()=>(document.querySelector('#ovRoot')||document.body).innerText.trim());
+      const body=await pg.evaluate(overlay=>(overlay ? document.querySelector('#ovRoot') : document.body).innerText.trim(),overlay);
       assert(body.length,id+' empty');
-      if (id==='note') assert(body.includes('0.81')&&body.includes('0.27'),'expected the live stats story');
       if (id==='chat') assert(body.includes('팬 채팅'),'chat must render');
       if (id==='settings'||id==='lab') assert(await pg.locator('.st-tog').count(),'settings must render');
-      const [, , expected, add]=rows.find(r=>r[0]===id);
-      for(const k of [...expected,...add]) assert(loaded.has(k),id+' did not load '+k);
-      for(const k of lab) assert.equal(loaded.has(k),id==='lab',id+' lab gate: '+k);
-      for(const k of ['pptab','ppview','ppfotmob','ftcard','fjcard','sttools','miniwin','captionview','seasonpages'])
+      const expected=id==='match'?['app','chatlive','cohist','talk2co']:rows.find(r=>r[0]===id)[3];
+      for(const k of expected) assert(loaded.has(k),id+' did not load '+k);
+      if(id==='chat') assert(!loaded.has('app'),'lean chat loaded the full desktop entry');
+      for(const k of ['noteview','infmcoin','captionview','ftcard','fjcard','miniwin','seasonpages'])
+        assert(!loaded.has(k),id+' unexpected '+k);
+      for(const k of lab) assert.equal(loaded.has(k),id==='lab'||(id==='info'&&k==='infm'),id+' lab gate: '+k);
+      // Live desktop views still use the player table and match pages.
+      if(!match||overlay) for(const k of ['pptab','ppview','ppfotmob','sttools'])
         assert(!loaded.has(k),id+' unexpected '+k);
       if(id==='main') for(const k of ['pnote','pnotepic','pnoterare','noteview','fcphase','fclines','autoarrange','ovmode','stprefs'])
         assert(!loaded.has(k),'cold start loaded '+k);
@@ -155,7 +169,7 @@ async function trace(browser,kind,found) {
       console.log('TRACE '+id+': '+loaded.size+' JS files, '+sum(loaded,read)+' B');
     }
     if (!labOn) await snapshot(kind);
-    if (!overlay) {
+    if (!match) {
       await pg.evaluate(()=>document.getElementById('notiBtn').click());
       await pg.waitForSelector('.st-tog',{state:'attached'});
       await pg.waitForTimeout(1200);
@@ -175,7 +189,8 @@ async function trace(browser,kind,found) {
       args:['--disable-background-networking','--disable-component-update','--disable-sync','--disable-breakpad']
     });
     try {
-      for(const group of [['main','note'],['chat','lab']]) await Promise.all(group.map(k=>trace(browser,k,traces)));
+      for(const group of [['main','chat'],['match','info','lab']]) await Promise.all(group.map(k=>trace(browser,k,traces)));
+      traces.info=traces.info.filter(k=>!traces.match.includes(k));
     } finally {await browser.close();}
   }
   table(traces);

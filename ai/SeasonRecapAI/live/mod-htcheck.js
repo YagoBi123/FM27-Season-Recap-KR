@@ -145,7 +145,9 @@
     return TONE[k] + ' (팀 전체)';
   }
   function planOf(d, m, mh) {
-    var id = mid(m), c = C[id]; if (!c || c.none) { try { c = build(d, m, mh); } catch (e) { c = null; } }
+    // plan-sc-v1 (PC tour 12-23, 웨스트햄 1-1 HT: '2골 차라 더 먹히지 않는 게 먼저'): the same fixture played again without a restart
+    // (a reloaded save) has the same id, so the check kept from the first run (0-2) spoke for the new one. Kept only for its own score.
+    var id = mid(m), c = C[id], sc = (+m.hs || 0) + ':' + (+m['as'] || 0); if (!c || c.none || c.sc !== sc) { try { c = build(d, m, mh); } catch (e) { c = null; } }
     if (!c || !c.tips || !c.tips.length) return null;
     return { tac: c.tips[0], sub: subLine(m, mh), talk: talkLine(d, m, mh) };
   }

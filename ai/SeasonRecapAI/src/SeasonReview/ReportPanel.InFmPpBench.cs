@@ -95,6 +95,7 @@ namespace SeasonReview
             float fsChipPos = PpMixUnit(Mathf.Max(8.5f, sPx * 0.8f), is720);
 
             _ppBenchBox = new VisualElement { pickingMode = PickingMode.Ignore };
+            _ppBenchBox.style.flexShrink = 0f;
             _ppBenchBox.style.paddingLeft = _ppBenchBox.style.paddingRight = new StyleLength(PpMixUnit(10f, is720));
             _ppBenchBox.style.paddingTop = new StyleLength(PpMixUnit(5f, is720));
             _ppBenchBox.style.paddingBottom = new StyleLength(PpMixUnit(7f, is720));
@@ -176,7 +177,8 @@ namespace SeasonReview
             // ppmix-v1: .bbc unfolded bench chips (margin-top: 5px, gap: 4px, radius: 3px, padding: 1px 6px)
             _ppBenchBody = new VisualElement { pickingMode = PickingMode.Ignore };
             _ppBenchBody.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
-            _ppBenchBody.style.marginTop = new StyleLength(PpMixUnit(5f, is720));
+            _ppBenchBody.style.backgroundColor = new StyleColor(PpBenchBg);
+            Pad(_ppBenchBody, PpMixUnit(10f, is720), PpMixUnit(5f, is720));
 
             _ppBenchList = new VisualElement { pickingMode = PickingMode.Ignore };
             _ppBenchList.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
@@ -246,9 +248,10 @@ namespace SeasonReview
                 yield return ("bench", "BuildSub");
             }
 
-            _ppBenchBox.Add(_ppBenchBody);
+            // Reveal the bench just after today's player, above the column labels.
+            parent.contentContainer.Insert(1, _ppBenchBody);
             ApplyPpBenchFoldVisual();
-            parent.Add(_ppBenchBox);
+            _ppBoard.Add(_ppBenchBox);
 
             _ppBenchTitleCache = _ppBenchSubWordCache = _ppBenchSubNumCache = _ppBenchSubMaxCache = _ppBenchStopNumCache = null;
             _ppChipsShown = _ppSubsShown = 0;
@@ -271,6 +274,7 @@ namespace SeasonReview
         private void ApplyPpBenchFoldVisual()
         {
             if (_ppBenchBox == null) return;
+            if (!_ppBenchFolded && _ppBodyWrap is ScrollView list) list.scrollOffset = Vector2.zero;
             if (_ppBenchBody != null) _ppBenchBody.style.display = new StyleEnum<DisplayStyle>(_ppBenchFolded ? DisplayStyle.None : DisplayStyle.Flex);
             if (_ppBenchToggleLbl != null) _ppBenchToggleLbl.text = _ppBenchFolded ? "펼치기" : "접기";
             if (_ppBenchTriUp != null) _ppBenchTriUp.style.display = new StyleEnum<DisplayStyle>(_ppBenchFolded ? DisplayStyle.None : DisplayStyle.Flex);
@@ -337,10 +341,6 @@ namespace SeasonReview
                 }
                 _ppSubsShown = _ppSubPairCount;
             }
-
-            // ppmix-v1: bottom row is always visible ('후보 8')
-            if (_ppBenchBox.style.display != DisplayStyle.Flex)
-                _ppBenchBox.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex);
 
             string titleTxt = benchCount > 0 ? ("후보 " + ScoreText(benchCount)) : "후보";
             SetPpText(_ppBenchTitleLbl, ref _ppBenchTitleCache, titleTxt);

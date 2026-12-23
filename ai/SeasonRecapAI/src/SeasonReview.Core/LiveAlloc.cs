@@ -11,11 +11,11 @@ namespace SeasonReview
     internal static class LiveAlloc
     {
         internal const int Flags = 0, Tick = 1, Full = 2, Reader = 3, Http = 4,
-            Pp = 5, Shape = 6, Queue = 7, Scorer = 8, Native = 9, Push = 10, Coin = 11,
-            Bottom = 12, Move = 13, Pitch = 14, Bar = 15, Inbox = 16, Goal = 17;
+            Pp = 5, Shape = 6, Queue = 7, Scorer = 8, Native = 9, Push = 10, Info = 11,
+            Bottom = 12, Move = 13, Pitch = 14, Inbox = 15, Goal = 16;
         private static readonly string[] Labels = { "flags", "tick", "full", "reader", "http",
-            "pp", "ppShape", "queue", "scorer", "native", "push", "coin",
-            "fmbottom", "move", "pitch", "bar", "inbox", "goal" };
+            "pp", "ppShape", "queue", "scorer", "native", "push", "info",
+            "fmbottom", "move", "pitch", "inbox", "goal" };
         private static readonly long[] Totals = new long[Labels.Length];
         private static volatile int _epoch; // odd while perf is enabled
         private static volatile bool _unavailable;

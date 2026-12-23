@@ -33,4 +33,15 @@ const c = {cond:{on:true,n:60,where:'caption'}};
 tick(snap(70, [{name:'J. Smith', no:8, cond:61}], []), c, h);
 ev = tick(snap(71, [{name:'J. Smith', no:8, cond:58}], []), c, h);
 assert.match(ev[0].text, /^8번 J\. Smith 체력 58%/);
-console.log('PASS addon inj/card: seed, injury by kind, red, replay hold, yellow wording, off, named stamina');
+// cond-once-v1 (PC kit8): a half-time recovery 58 → 61 → 59 is not a second alert for the same man
+tick(snap(72, [{name:'J. Smith', no:8, cond:61}], []), c, h);
+assert.deepEqual(tick(snap(73, [{name:'J. Smith', no:8, cond:59}], []), c, h), []);
+// card-min-v1 (PC kit8: 5′ vs FM 7′): the minute FM wrote for the card wins over the clock
+E.reset();
+const hc = {mcIncRaw: t => t === '38' ? 'yellow' : ''}, cc = {card:{on:true,n:1,where:'toast'}};
+tick(snap(8, men(false,false), []), cc, hc);
+ev = tick(snap(9, men(true,false), [{type:'38', p:'J. Smith', time:'7'}]), cc, hc);
+assert.equal(ev.length, 1); assert.equal(ev[0].minute, 7);
+E.reset(); tick(snap(8, men(false,false), []), cc, hc);
+assert.equal(tick(snap(9, men(true,false), []), cc, hc)[0].minute, 9, 'no record yet → clock minute');
+console.log('PASS addon inj/card: seed, injury by kind, red, replay hold, yellow wording, off, named stamina, once per man, FM card minute');

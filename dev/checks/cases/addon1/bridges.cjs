@@ -16,21 +16,22 @@ const ctx={state:new Proxy({data:d},{set(o,k,v){if(k==='addonEv'&&v)events.push(
  isMini:false,isOverlay:false,hostMessage:m=>{msgs.push(m);return true},__addonHost:1,
  setTimeout:f=>timers.push(f),paneFail:()=>assert.fail('missing module'),toast:(...a)=>toasts.push(a),
  loadMod:(id,cb)=>{loads.push(id);callbacks.push(cb)},mcId:m=>m.date,coBigEvent:e=>e?.k==='goal',
- coachCfg:()=>({}),ovCfg:()=>({cap:true}),ovAllows:()=>true,coLevel:()=>'brief',esc:s=>s.replaceAll('<','&lt;'),
+ coachCfg:()=>({}),ovCfg:()=>({on:true}),localStorage:{getItem:k=>k==='yagobi.infm.pcs'?',cap,':null},ovAllows:()=>true,coLevel:()=>'brief',esc:s=>s.replaceAll('<','&lt;'),
  COACH_SRC:'fixture',mnMineHome:(_,m)=>m.mineHome,mcMinute:m=>+m.time,mcMarkCopy:l=>structuredClone(l),spoilSc:()=>({wait:false}),mcIncRaw:t=>/inj/i.test(String(t))?'inj':''};
 ctx.window=ctx;vm.createContext(ctx);
-vm.runInContext(fragment('  function careerKey(d, what)','  function lastName(')+fragment('  var layoutKey =','  function ovMvBtns()')+fragment('  var rulesKey,','  function coachMatchTick('),ctx);
+vm.runInContext(fragment('  function careerKey(d, what)','  function lastName(')+fragment('  var layoutKey =','  function ovMvBtns()')+fragment('  function ovCaptionOn()','  function capWorthy(')+fragment('  var rulesKey,','  function coachMatchTick('),ctx);
+map.set('yagobi.addon.alerts.A',{}); // saved, all off (a save with nothing saved starts with defaults on: addon-def-v1)
 for(let i=0;i<3;i++){ctx.layoutSync(d);ctx.addonTick(d,null)}
 assert.deepEqual(loads,[]); assert.equal(msgs.filter(m=>m.includes('probe')).length,0);
 const L='yagobi.addon.layout.A', A='yagobi.addon.alerts.A', F='yagobi.cofeed';
 const s=(w,h,p)=>({key:w+'x'+h+'@'+p,w,h,scale:p/100,windows:{}});
 const fhd=s(1920,1080,100),qhd=s(2560,1440,125);
-map.set(L,{[fhd.key]:{pp:{x:.2,y:.6,zoom:1.2}},[qhd.key]:{pp:{x:.05,y:.8,zoom:.85}}});
+map.set(L,{[fhd.key]:{chat:{x:.2,y:.6,zoom:1.2}},[qhd.key]:{chat:{x:.05,y:.8,zoom:.85}}});
 ctx.layoutSync(d,true);
 assert.equal(msgs.filter(m=>m.startsWith('addon:cache:')).length,2);
 assert.deepEqual(loads,[],'no editor on restore');
 ctx.__addonScreen(fhd); const m0=msgs.at(-1);
-ctx.__addonScreen(qhd);assert.ok(msgs.at(-1).endsWith('|pp,0.050000,0.800000,0.8500'));
+ctx.__addonScreen(qhd);assert.ok(msgs.at(-1).endsWith('|chat,0.050000,0.800000,0.8500'));
 ctx.__addonScreen(fhd);assert.equal(m0,msgs.at(-1));
 let api, opens=0, invalidated=0;
 ctx.__addonEdit();assert.equal(loads.at(-1),'addonlayout');
@@ -51,7 +52,8 @@ callbacks.shift()();
 const m=d.liveMatch.match;
 m.time='67';m.hMen[0].cond=58;m.hStats.YellowCards=4;ctx.addonTick(d,null);
 m.time='68';m.hMen[0].cond=57;ctx.addonTick(d,null);
-assert.equal(toasts.length,1);assert.match(toasts[0][2],/58%/);
+// One physical delivery even though two thresholds cross on different channels.
+assert.equal(toasts.length,0);assert.match(events[0][1].ev.text,/58%/);
 assert.equal(events.length,1);assert.equal(events[0][0],'queue');assert.match(events[0][1].ev.text,/경고 누적 4장/);
 map.set(A,{cond:{on:true,n:60,where:'caption'}});m.hMen[0].cond=60;ctx.__addonRules();
 m.hMen[0].cond=55;ctx.addonTick(d,{k:'goal'});assert.equal(events.length,1);
@@ -61,6 +63,22 @@ ctx.coLevel=()=> 'full';ctx.addonTick(null,null);ctx.addonTick(d,null);
 assert.equal(events.length,1,'no fabricated crossing after missing data');
 map.set(A,{});ctx.__addonRules();ctx.addonTick(d,null);
 assert.equal(events.length,1);
+
+// A standalone toast still works and does not post a second caption.
+map.set(A,{cond:{on:true,n:60,where:'toast'}});m.hMen[0].cond=60;ctx.__addonRules();
+m.hMen[0].cond=58;ctx.addonTick(d,null);
+assert.equal(toasts.length,1);assert.match(toasts[0][2],/58%/);assert.equal(events.length,1);
+// A single new rule is enough to load the evaluator, including on an old five-rule save.
+for (const k of ['foul','loss','air','dry','chance','blank','keypass','multi','impact','lead','adv','level']) {
+  delete ctx.YG.mods.addonalerts;
+  const n=loads.length;
+  map.set(A,{[k]:{on:false,n:1,where:'toast'}});ctx.__addonRules();
+  assert.equal(loads.length,n);
+  map.set(A,{[k]:{on:true,n:1,where:'toast'}});ctx.__addonRules();ctx.addonTick(d,null);
+  assert.equal(loads.length,n+1,k);
+  assert.equal(loads.at(-1),'addonalerts');
+  map.set(A,{});ctx.__addonRules();callbacks.shift()();
+}
 assert.ok(prefs.includes('data-addon-alerts')&&prefs.includes('data-addon-layout')&&prefs.includes('window.YG.careerKey'));
 assert.ok(app.includes('addonTick(H || state.offline ? null : d,coEv)'));
 assert.ok(!read('mod-addonbuilder.js').includes('loadMod('));

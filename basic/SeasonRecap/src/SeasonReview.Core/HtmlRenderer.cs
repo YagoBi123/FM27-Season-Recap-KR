@@ -44,6 +44,8 @@ namespace SeasonReview
             // recap-join-v1: a joined section's id still opens the page it sits on.
             foreach (var section in _doc.Sections.Where(s => s.JoinedTo != null))
                 body.Append("<span class=\"route\" id=\"").Append(E(section.Id)).AppendLine("\"></span>");
+            foreach (var alias in ChapterRoutes())
+                body.Append("<span class=\"route\" id=\"").Append(E(alias.Id)).AppendLine("\"></span>");
             body.AppendLine("</div>");
             // recap-dual-v3: optional summary, never a prerequisite for the complete report.
             var review = new StringBuilder();
@@ -99,6 +101,8 @@ namespace SeasonReview
             try { html.Append(ClubThemeStyles()); } catch (Exception) { /* the classic colours stay */ }
             WriteRoutes(html);
             if (review.Length > 0) html.AppendLine(ReviewStyles);
+            var venue = RecapStage.Automatic ? RecapStage.FromDivision(_doc.Data?.Division) : null;
+            if (venue is RecapStage.Scrap or RecapStage.Office) html.AppendLine(RecapStageStyles);
             foreach (var (picture, number) in _pictures)
             {
                 // Browsers drop a CSS picture of more than about 2 MB: big photos go in shrunk.
@@ -113,6 +117,7 @@ namespace SeasonReview
                     .Append(";base64,").Append(Convert.ToBase64String(bytes)).AppendLine("')}");
             }
             html.Append("</style></head><body");
+            if (venue is RecapStage.Scrap or RecapStage.Office) html.Append(" data-recap-stage='").Append(venue).Append("'");
             if (_interactive && !string.IsNullOrEmpty(_doc.KeysHint)) html.Append(" data-keys=\"").Append(E(_doc.KeysHint)).Append('"');
             html.AppendLine(">").Append(body);
             if (_interactive)
@@ -132,6 +137,21 @@ namespace SeasonReview
             return ScopeSvgIds(html.AppendLine("</body></html>").ToString());
         }
 
+        private IEnumerable<(string Id, string JoinedTo)> ChapterRoutes()
+        {
+            for (int i = 0; i < 8; ++i)
+            {
+                var key = ReportBuilder.ReviewKey(i);
+                var first = _pages.FirstOrDefault(p => p.TabGroup == i);
+                if (first != null && !_doc.Sections.Any(s => s.Id == key)) yield return (key, first.Id);
+            }
+            if (_pages.Count > 0)
+            {
+                yield return ("R", _pages[0].Id);
+                yield return ("0", _pages[0].Id);
+            }
+        }
+
         private void WriteRoutes(StringBuilder h)
         {
             // Targets live above the document pages, so a link can reveal any page and reset its scroll.
@@ -149,7 +169,7 @@ namespace SeasonReview
                 h.Append(route).Append(" .subtabs .tab-").Append(i).AppendLine("{color:var(--on-accent);background:var(--gold);border-color:var(--gold)}");
                 h.Append(route).Append(" .rail .tab-").Append(i).AppendLine("{color:var(--ink);background:var(--hair);box-shadow:inset 3px 0 var(--gold)}");   // motta-ui-v1
             }
-            var joined = _doc.Sections.Where(s => s.JoinedTo != null).ToList();
+            var joined = _doc.Sections.Where(s => s.JoinedTo != null).Select(s => (Id: s.Id, JoinedTo: s.JoinedTo)).Concat(ChapterRoutes()).ToList();
             for (int k = 0; k < joined.Count; k++)
             {
                 int page = _pages.FindIndex(p => p.Id == joined[k].JoinedTo) + 1;
@@ -177,7 +197,7 @@ namespace SeasonReview
                 Art(h, _art.Crest, "symbol");
                 h.Append(E(_doc.Club ?? _doc.Title)).AppendLine("</a>");
             }
-            if (showReview) h.Append("<a class='rd-back' href='#ygr3'>← ").Append(RdText("결산 7장", "Season review")).Append("</a>");
+            if (showReview) h.Append("<a class='rd-back' href='#ygr3'>← ").Append(RdText("결산 8장", "Season review")).Append("</a>");
             if (_doc.OtherSeasons.Count == 0)
                 h.Append("<span class=\"season\">").Append(E(_doc.CoverTitle)).AppendLine("</span></div>");
             else
@@ -198,8 +218,7 @@ namespace SeasonReview
             {
                 var section = _pages[index];
                 if (index > 0 && section.TabGroup == _pages[index - 1].TabGroup) continue;
-                int members = _pages.Count(s => s.TabGroup == section.TabGroup);
-                string label = members > 1 && section.TabGroup < _doc.TabGroupNames.Count && !string.IsNullOrEmpty(_doc.TabGroupNames[section.TabGroup])
+                string label = section.TabGroup >= 0 && section.TabGroup < _doc.TabGroupNames.Count && !string.IsNullOrEmpty(_doc.TabGroupNames[section.TabGroup])
                     ? _doc.TabGroupNames[section.TabGroup] : section.TabLabel ?? section.Title;
                 Link(h, section, label, "grp-" + section.TabGroup + (index == 0 ? " tab-1" : ""), GroupIcon(section.TabGroup));
             }
@@ -638,6 +657,7 @@ namespace SeasonReview
                     break;
                 case Subheading s:
                     h.Append("<h3>").Append(E(s.Text)).AppendLine("</h3>");
+                    if (!string.IsNullOrEmpty(s.Conclusion)) RdConclusion(h, s.Conclusion);
                     break;
                 case Bullets b:
                     h.AppendLine(b.Feedback == FeedbackTone.None ? "<ul>" : "<ul class=\"rated-feedback\">");
@@ -805,7 +825,7 @@ namespace SeasonReview
 
         // tab-ico-v1: the masks are drawn for the old 11 tabs (cover, now, wrapped, competitions, players, cards, transfers &
         // finances, club & fans, career, achievements, next); the six tabs since tabs6-v1 pick the matching one.
-        internal static readonly int[] GroupIcons = { 0, 3, 4, 6, 7, 8 };
+        internal static readonly int[] GroupIcons = { 0, 3, 4, 6, 8, 7, 7, 8 };
         internal static int GroupIcon(int group) => group >= 0 && group < GroupIcons.Length ? GroupIcons[group] : -1;
 
         private static void Link(StringBuilder h, ReportSection target, string label, string css = null, int iconGroup = -1)

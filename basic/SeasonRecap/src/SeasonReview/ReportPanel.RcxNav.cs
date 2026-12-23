@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEngine.UIElements;
 
 namespace SeasonReview
@@ -7,8 +8,8 @@ namespace SeasonReview
     {
         private static readonly string[] RxSubtitles =
         {
-            "시즌 성적과 흐름", "올해의 선수와 배치", "두 선정 기준 대조", "선수별 기록과 분포",
-            "이적 장부와 합계", "리그와 컵 성적", "수상과 이정표", "리그 목표와 선수단 점검"
+            "순위와 목표선 · 득점과 도움", "리그 전체 표 · 홈과 원정 · 컵", "선수 명단 · 선발 배치", "이적 장부 · 주급 · 잔여 예산",
+            "트로피 · 부문별 선두 · 업적", "구단 평가 · 관중", "경기 기사 · 시즌 칼럼", "남은 일정과 시즌 전망"
         };
 
         private static string RxDetailTitle(PanelTab tab) =>
@@ -42,6 +43,7 @@ namespace SeasonReview
                 RxFixed(left, 210f);
                 split.Add(left);
                 var rail = RxScroller(left).contentContainer;
+                rail.style.paddingLeft = new StyleLength(RxUnit(8f));   // xi-pitch-v2: rail titles never touch the window edge
                 RxLabel(RxLine(rail, RxRow), "시즌 결산", 16f, SeasonGold, true);
                 for (int i = 0; i < RxNames.Length; ++i)
                 {
@@ -89,27 +91,18 @@ namespace SeasonReview
             RxButton(bottom, "그래픽형", () => RxSetStyle(true), _rxGraphics);
             RxButton(bottom, "데이터형", () => RxSetStyle(false), !_rxGraphics);
             if (_rxIndex < RxContentsPage - 1) RxButton(bottom, narrow ? "›" : "다음  ›", () => RxOpen(_rxIndex + 1));
-            else RxButton(bottom, narrow ? "처음" : "시즌 요약  ›", () => RxOpen(0));
+            else RxButton(bottom, narrow ? "처음" : RxNames[0] + "  ›", () => RxOpen(0));
         }
 
         private void RxContents(VisualElement host)
         {
-            int across = RxWidth < 510f ? 1 : RxSmall ? 2 : 4;
-            for (int i = 0; i < RxContentsPage; i += across)
+            BookContents(host);
+            var check = Plugin.CareerCheckToast;
+            RxButton(RxLine(host, RxRow, RxGap), Plugin.CheckStrings().Get(check.Value ? "check.toggle.on" : "check.toggle.off"), () =>
             {
-                var row = RxLine(host, 0f, i == 0 ? 0f : RxGap);
-                for (int j = 0; j < across && i + j < RxContentsPage; ++j)
-                {
-                    int page = i + j;
-                    var tile = RxCard(RxStack(row, 1f, j == 0 ? 0f : RxGap));
-                    var jump = RxLine(tile, RxRow);
-                    RxLabel(jump, "0" + (page + 1) + "    " + RxNames[page], 18f, SeasonGold, true);
-                    RxLabel(jump, "›", 20f, TextColor, true, 0f, true);
-                    if (!RxSmall) RxLabel(RxLine(tile, RxRow), RxSubtitles[page], 15f, DimColor);
-                    RxAction(tile, () => RxOpen(page));
-                }
-            }
-
+                check.Value = !check.Value;
+                RxRefresh();
+            }, check.Value);
             if (Plugin.RecapOnly)
             {
                 // Use the local report and the existing basic settings drawer.
@@ -124,6 +117,7 @@ namespace SeasonReview
                 }, _recapSettings);
             }
 
+            // Retain the original detail index, including the settings route, below the book.
             var tabs = _model.Tabs;
             if (tabs.Count == 0) return;
             _rxTocSelection = Math.Clamp(_rxTocSelection, 0, tabs.Count - 1);
@@ -131,7 +125,7 @@ namespace SeasonReview
             // rcx-toc-fill-v4 (PC kit11 2560: page still ended at ~55 %): the page is one screen tall again (v1, shown to
             // work on kit10), the section takes the rest, and the list card and the preview card grow into it; list rows
             // share the height evenly, so no empty block is left under the list or on the right.
-            bool fill = !RxSmall && RxHeight > 1f;
+            bool fill = false;
             if (fill)
             {
                 host.style.minHeight = new StyleLength(Math.Max(0f, RxUnit(RxHeight - 3f * RxGap)));
@@ -219,5 +213,86 @@ namespace SeasonReview
                 }
             }
         }
+
+        private int _bookPick;
+        private void BookContents(VisualElement host)
+        {
+            var frame = RxLine(host);
+            var main = RxStack(frame, .88f);
+            var side = RxTwoColumns ? RxStack(frame, 1f, RxGap) : main;
+            var list = RxCard(main, "결산 책", 0f, "8개 장   /   선택한 장 미리보기");
+            for (int i = 0; i < RxContentsPage; i++)
+            {
+                int page = i;
+                var row = RxLedgerLine(list, i, i == _bookPick);
+                var ink = i == _bookPick ? SeasonGold : TextColor;
+                BookCell(row, "0" + (i + 1), .45f, false, ink);
+                BookCell(row, RxNames[i], 1.4f, false, ink, true);
+                BookCell(row, RxSubtitles[i], 2.6f, false, DimColor);
+                BookCell(row, "›", .3f, true, ink);
+                RxAction(row, () => { _bookPick = page; RxRefresh(); });
+            }
+            var scope = RxCard(main, "기간과 자료 범위", RxGap, Rx.Doc.Season);
+            int at = 0;
+            if (Rx.Data.RecapMonth != null) RxPair(scope, "월간 선수 기록", Rx.Data.RecapMonth.month, at++);
+            if (Rx.Data.RecapMonths?.Count > 0) RxPair(scope, "기록된 월", Rx.Data.RecapMonths.Count + "개월", at++);
+            foreach (var past in Rx.Data.PastSeasons.Take(2 + BookMore))
+                RxPair(scope, past.Season, past.Division, at++);
+            if (Rx.Data.PastPlayers.Count > 0) RxPair(scope, "저장한 선수 기록", Rx.Data.PastPlayers.Count + "시즌", at++);
+            RxPair(scope, "리그 경기 기록", Rx.Flow.Matches.Length + "경기", at);
+            var preview = RxCard(side, RxNames[_bookPick], RxTwoColumns ? 0f : RxGap, Rx.Data.Division);
+            var strip = RxLine(preview, 47f);
+            if (Rx.Data.LeaguePosition is int position) BookValue(strip, position + "위");
+            BookCell(strip, RxSubtitles[_bookPick], 2.2f, false, TextColor, true);
+            RxButton(strip, "이 장 열기  ›", () => RxOpen(_bookPick), true);
+            if (_bookPick == 0 || _bookPick == 1)
+            {
+                int n = Rx.Flow.Rounds.Length;
+                if (n > 1)
+                {
+                    var flows = RxCard(side, "시즌 흐름", RxGap, "1–" + n + "R");
+                    var both = RxLine(flows);
+                    var first = RxStack(both);
+                    float height = 110f + BookMore * 12f;
+                    if (Rx.Flow.HasPositions && Rx.Flow.Rounds.Count(r => r.Position.HasValue) * 2 >= n)
+                    {
+                        RxLabel(RxLine(first, RxLedgerHeight), "순위", 12f, DimColor);
+                        RxFlowPlot(first, height);
+                        first = RxStack(both, 1f, RxGap);
+                    }
+                    RxLabel(RxLine(first, RxLedgerHeight), "누적 승점", 12f, SeasonGold);
+                    var graph = RxLine(first, height - RxLedgerHeight);
+                    int[] values = Rx.Flow.Rounds.Select(r => r.Points).ToArray();
+                    RxCoverPath(graph, values, Math.Max(1, values.Max()), SeasonGold);
+                    BookCell(RxLine(first, RxLedgerHeight), $"{n}R   {values[^1]}점", 1f, true, SeasonGold, true);
+                }
+                var pair = RxLine(side, 0f, RxGap);
+                if (Rx.Flow.TableCount > 0) BookTable(RxStack(pair), 4 + BookMore);
+                BookGames(RxStack(pair, 1f, RxGap), 3 + BookMore);
+            }
+            else if (_bookPick == 2 || _bookPick == 4)
+            {
+                var panel = RxCard(side, _bookPick == 4 ? "수상과 시즌 기록" : "선수단 주요 기록", RxGap);
+                int index = 0;
+                if (_bookPick == 4)
+                    foreach (var award in Rx.Players.Official.Take(5)) RxPair(panel, award.Name, award.Recipient, index++, SeasonGold);
+                foreach (var leader in Rx.Players.Leaders.Take(8 + BookMore))
+                    RxPair(panel, leader.Title, leader.Name + "   " + leader.Value, index++);
+                if (index == 0) BookGames(panel, 5);
+            }
+            else if (_bookPick == 3)
+            {
+                var panel = RxCard(side, "최근 영입", RxGap, "파운드 기준");
+                int i = 0;
+                foreach (var item in Rx.Data.Arrivals.OrderByDescending(t => t.Date).Take(8 + BookMore))
+                    RxPair(panel, item.Player, item.Loan ? "임대" : BookFee(item.Fee), i++);
+                if (i == 0) BookGames(panel, 5);
+            }
+            else if (_bookPick == 7) BookGames(side, 8 + BookMore, RxGap);
+            else if (_bookPick == 6) RxBookRead(side, "story");
+            else RxBookRead(side, "fans", "board");
+        }
+
+
     }
 }

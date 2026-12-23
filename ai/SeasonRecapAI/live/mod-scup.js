@@ -111,7 +111,7 @@
     var act = Object.keys(B).filter(function (k) { var st = B[k].st; return st !== 'done' && st !== 'drop'; });
     var slots = Y.scSlots(d) || [], BS = Y.scBest ? Y.scBest(d, 'now') : {}, lv = { bad: 0, warn: 1, good: 2 };
     var lane = {}, other = [];
-    act.forEach(function (k) { var sk = laneOf(by[k], k, BS, slots); if (sk) (lane[sk] = lane[sk] || []).push(k); else other.push(k); });
+    act.forEach(function (k) { var sk = slots.some(function(s){return s.k===B[k].slSlot;}) ? B[k].slSlot : laneOf(by[k], k, BS, slots); if (sk) (lane[sk] = lane[sk] || []).push(k); else other.push(k); });
     var order = slots.slice().sort(function (a, b) { return (lv[a.lv] != null ? lv[a.lv] : 1) - (lv[b.lv] != null ? lv[b.lv] : 1) || a.score - b.score; });
     var STG = {}; (Y.SC_STAGES || []).forEach(function (s) { STG[s[0]] = s[2] + ' ' + s[1].replace(/ 중$/, ''); });
     var sortK = function (ks) { return ks.slice().sort(function (a, b) { var oa = B[a].ord, ob = B[b].ord; if (oa != null || ob != null) return (oa == null ? 99 : oa) - (ob == null ? 99 : ob);
@@ -119,7 +119,7 @@
     var card = function (k, i, sk) { var b = B[k], pl = by[k], bs = BS[k], rk = i === 0 ? '1순위' : i === 1 ? '2순위' : '플랜 B';
       return '<div class="scl-c' + (i === 0 ? ' p1' : i >= 2 ? ' pb' : '') + '"' + (pl ? ' data-scp="' + esc(k) + '"' : '') + '><span class="rk">' + rk + '</span><span class="stg">' + esc(STG[b.st] || '') + '</span>'
         + (i > 0 ? '<button type="button" class="up" data-sclup="' + esc(k) + '" data-sk="' + esc(sk) + '" title="순위 올리기">▲</button>' : '')
-        + '<b class="n">' + esc(b.name || (pl && pl.name) || '') + '</b><small>' + (pl ? (pl.age ? pl.age + '세' : '') + (/\d/.test(Y.scMoneyText(pl)) ? ' · ' + esc(Y.scMoneyText(pl)) : '') + (pl.months != null && pl.months <= 12 ? ' · 계약 ' + pl.months + '개월' : '') : '게임 명단에서 빠졌어요') + '</small>'
+        + '<b class="n">' + esc(b.name || (pl && pl.name) || '') + '</b><small>' + (pl ? (pl.age ? pl.age + '세' : '') + (/\d/.test(Y.scMoneyText(pl)) ? ' · ' + esc(Y.scMoneyText(pl)) : '') + (pl.months != null && pl.months <= 12 ? ' · ' + (pl.months < 0 ? Y.scContract(pl) : '계약 ' + Y.scContract(pl)) : '') : '게임 명단에서 빠졌어요') + '</small>'
         + (bs ? '<span class="gr">' + gradeHtml(bs.ev.total, pl) + '</span>' : '') + '</div>'; };
     var empty = function (sk, what) { return '<div class="scl-e"><span>' + what + ' · <button type="button" data-sclgo="' + esc(sk) + '">자리별 추천에서 채우기 →</button></span></div>'; };
     var html = '', calm = [], bare = [];
@@ -151,7 +151,7 @@
     if ((k = b.getAttribute('data-scsimbd'))) { var M = Y.scModel(d), pl = (M.all || []).filter(function (x) { return x.key === k; })[0]; if (pl && !S.board[k]) { S.board[k] = { st: 'watch', name: pl.name, t: d.gameDate }; Y.scSave(d, S); S0.scS = S; } try { Y.toast('📋', '영입 보드에 넣었어요', pl ? pl.name : '', 'info'); } catch (e2) { } again(); return; }
     if ((k = b.getAttribute('data-sclup'))) { var sk = b.getAttribute('data-sk'), M2 = Y.scModel(d), BS = Y.scBest ? Y.scBest(d, 'now') : {};
       var by2 = {}; (M2.pool || M2.list || []).forEach(function (x) { by2[x.key] = x; }); var SL2 = Y.scSlots(d) || [];
-      var ks = Object.keys(S.board).filter(function (x) { var s = S.board[x]; return s.st !== 'done' && s.st !== 'drop' && (laneOf(by2[x], x, BS, SL2) || '') === (sk === 'other' ? '' : sk); });
+      var ks = Object.keys(S.board).filter(function (x) { var s = S.board[x]; return s.st !== 'done' && s.st !== 'drop' && ((SL2.some(function(t){return t.k===s.slSlot;}) ? s.slSlot : laneOf(by2[x], x, BS, SL2)) || '') === (sk === 'other' ? '' : sk); });
       var cur = lanesOrder(S.board, ks, BS), i = cur.indexOf(k); if (i > 0) { cur.splice(i, 1); cur.splice(i - 1, 0, k); cur.forEach(function (x, j) { S.board[x].ord = j; }); Y.scSave(d, S); S0.scS = S; } void M2; again(); return; }
     if ((k = b.getAttribute('data-sclgo'))) { S0.scSlot = k; S0.scTab = 'rank'; S0.scPurpose = 'now'; again(); window.scrollTo(0, 0); return; }
     if ((k = b.getAttribute('data-sclview'))) { S0.scBoardView = k; again(); }

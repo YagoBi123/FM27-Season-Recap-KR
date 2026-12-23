@@ -10,7 +10,10 @@ namespace SeasonReview
         internal long Rise = -1;
         internal bool Visible = false;
         internal bool BlockNext = false;
+        internal bool ScoredAgainst;
+        internal long TheirDownAt = -1;
         internal int Serial = 0;
+        internal long DownAt = -1;
 
         internal void Clear()
         {
@@ -21,9 +24,11 @@ namespace SeasonReview
             this.Visible = false;
             this.BlockNext = false;
             this.Serial = 0;
+            this.DownAt = TheirDownAt = -1;
+            ScoredAgainst = false;
         }
 
-        internal bool Sample(long ms, int ours, int theirs, bool banner)
+        internal bool Sample(long ms, int ours, int theirs, bool banner, bool includeTheirs = false)
         {
             if (ours < 0 || theirs < 0) { this.Clear(); return false; }
             if (this.Our < 0)
@@ -36,6 +41,7 @@ namespace SeasonReview
             bool changed = ours != this.Our || theirs != this.Their;
             bool down = ours < this.Our || theirs < this.Their;
             bool single = ours == this.Our + 1 && theirs == this.Their;
+            bool against = includeTheirs && theirs == this.Their + 1 && ours == this.Our;
             bool opening = banner && !this.Visible;
             this.Visible = banner;
             if (!banner && this.Edge >= 0)
@@ -45,11 +51,18 @@ namespace SeasonReview
             }
             if (changed)
             {
+                bool ourDrop = ours < Our;
+                if (theirs < Their) TheirDownAt = ms;
                 this.Our = ours;
                 this.Their = theirs;
-                bool allowed = single && !this.BlockNext && !down;
-                if (down) this.BlockNext = true;
-                else if (single) this.BlockNext = false;
+                // ng-void-v1 (PC kit9 m3: VAR took back the 10′ goal → the block stayed for 13 minutes and the real 23′ goal got
+                //   no quick card). The block only covers the same goal coming back, so it ends 30 s after the score went down.
+                if (this.BlockNext && this.DownAt >= 0 && ms - this.DownAt > 30000) this.BlockNext = false;
+                // A withdrawal blocks only a quick re-award for that same side.
+                bool allowed = (single && !BlockNext) || (against && (TheirDownAt < 0 || ms - TheirDownAt > 30000));
+                if (ourDrop || (down && !includeTheirs)) { BlockNext = true; DownAt = ms; }
+                else if (single) BlockNext = false;
+                if (against) TheirDownAt = -1;
                 // A single uninterrupted banner cannot serve two increases.
                 if (!allowed || (this.Rise >= 0 && this.Edge >= 0 && !opening))
                 {
@@ -57,6 +70,7 @@ namespace SeasonReview
                     this.Rise = -1;
                     return false;
                 }
+                ScoredAgainst = against;
                 this.Rise = ms;
                 this.Serial++;
             }

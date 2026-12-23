@@ -11,7 +11,19 @@ import sys
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 ROUTES = json.loads((HERE / 'entry_routes.json').read_text(encoding='utf-8'))
-DEFAULT = HERE / 'baseline' / 'entry-6118ae9.json'
+DEFAULT = HERE / 'baseline' / 'entry-97ca721.json'
+
+
+def read_budget(path):
+    # Historical snapshots contain six retired URLs. Preserve the archived files and
+    # every byte/request limit on surviving routes. Unknown routes still fail compare().
+    data = json.loads(path.read_text(encoding='utf-8'))
+    for key in ('cap', 'goal', 'info', 'scorer', 'pp', 'rep'):
+        name = 'overlay.' + key
+        if name not in ROUTES:
+            data['entries'].pop(name, None)
+            data['routes'].pop(name, None)
+    return data
 
 
 def check(ok, why):
@@ -162,7 +174,7 @@ def main():
     args.out.write_bytes((json.dumps(data, ensure_ascii=False, indent=2) + '\n').encode('utf-8'))
     if args.record:
         return 0
-    base = json.loads(args.baseline.read_text(encoding='utf-8'))
+    base = read_budget(args.baseline)
     fails, doc = report(base, data)
     if args.report:
         args.report.write_bytes(doc.encode('utf-8'))

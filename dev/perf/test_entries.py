@@ -10,12 +10,12 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from entry_compare import compare_entries
-from entry_weight import collect, compare, DEFAULT, HERE, ROOT, ROUTES, totals, check_host
+from entry_weight import read_budget, collect, compare, DEFAULT, HERE, ROOT, ROUTES, totals, check_host
 
 
 class EntryBudget(unittest.TestCase):
     def setUp(self):
-        self.before = json.loads(DEFAULT.read_text(encoding='utf-8'))
+        self.before = read_budget(DEFAULT)
         self.after = copy.deepcopy(self.before)
         self.src = ROOT / 'ai' / 'SeasonRecapAI'
 
@@ -27,7 +27,7 @@ class EntryBudget(unittest.TestCase):
             if key == 'recapOnly':
                 self.assertEqual(totals(row), (0, 0))
             else:
-                first = 5664414 if key == 'main' else 4225083 if key == 'mini' else 3297308
+                first = 5672207 if key == 'main' else 4229941 if key == 'mini' else 3300969
                 self.assertEqual(totals(row), (first, 4))
 
     def test_each_entry_independent(self):
@@ -42,7 +42,7 @@ class EntryBudget(unittest.TestCase):
             self.assertIn(name + ' index.html', fails[0])
 
     def test_new_request_even_with_zero_body(self):
-        self.after['entries']['overlay.cap']['unexpected.js'] = [0, 1]
+        self.after['entries']['overlay.chat']['unexpected.js'] = [0, 1]
         self.assertIn('unexpected.js', compare(self.before, self.after)[0][0])
 
     def test_missing_or_invalid_data(self):
@@ -97,10 +97,10 @@ class EntryBudget(unittest.TestCase):
             write('b.parser.json', self.before)
             run(0)
             self.assertIn('mod-minilean.js', (folder / 'report.md').read_text(encoding='utf-8'))
-            runtime[1]['entries']['overlay.goal']['mod-extra.js'] = [32, 1]
+            runtime[1]['entries']['overlay.ck']['mod-extra.js'] = [32, 1]
             write('b.entry.json', runtime)
-            self.assertTrue(any('cold-30000 overlay.goal mod-extra.js' in x for x in run(1)['fails']))
-            runtime[1]['entries']['overlay.goal'].pop('mod-extra.js')
+            self.assertTrue(any('cold-30000 overlay.ck mod-extra.js' in x for x in run(1)['fails']))
+            runtime[1]['entries']['overlay.ck'].pop('mod-extra.js')
             runtime[0]['api']['mini']['api/new'] = [1, 1]
             write('b.entry.json', runtime)
             self.assertTrue(any('api/new' in x for x in run(1)['fails']))

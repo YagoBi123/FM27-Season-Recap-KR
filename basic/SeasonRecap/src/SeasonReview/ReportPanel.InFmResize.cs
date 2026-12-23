@@ -14,10 +14,9 @@ namespace SeasonReview
             private readonly InFmSizeState _size = new();
             private readonly VisualElement[] _handles = new VisualElement[4];
             private InFmSizeState.Size Axes => _size.Active;
-            private float _ppCapLimit;
             private float _scale
             {
-                get => _ppCapLimit > 0f ? Mathf.Min(Axes.Zoom, _ppCapLimit) : Axes.Zoom;
+                get => Axes.Zoom;
                 set => Axes.Zoom = value;
             }
             internal float HeightRatio => Axes.Height;
@@ -68,11 +67,10 @@ namespace SeasonReview
                     float floor = (_owner._ppColBody ? 364 : 334) * v.Unit;
                     return Mathf.Clamp(value, Mathf.Min(cap, floor) / v.NaturalWidth, cap / v.NaturalWidth);
                 }
+                if (IsStrip) return BoundStrip(value, height);
                 if (_reflow == null) return Mathf.Clamp(value, .8f, 2f);
                 float room = height ? Screen.height / PpPanelScale() - EventTop : Screen.width / PpPanelScale();
                 float max = Mathf.Min(1.6f, room / (_scale * (height ? _naturalH : _naturalW)));
-                if (Id == "push-bc")
-                    return height ? Mathf.Clamp(value, 52f / 76f, 84f / (76f * _scale)) : Mathf.Clamp(value, 500f / 720f, Mathf.Max(500f / 720f, max));
                 float min = Id == "scorer" ? Mathf.Clamp(12f / (16f * R3Unit() * PpPanelScale() * _scale), .8f, 1f)
                     : height ? .8f : .9f;
                 return Mathf.Clamp(value, min, Mathf.Max(min, max));
@@ -80,6 +78,14 @@ namespace SeasonReview
 
             private void ApplyAxes()
             {
+                if (IsStrip)
+                {
+                    // The painter reads StripRatio and lays the row out again.
+                    if (_owner != null) _owner._deskNextPaint = default;
+                    _lateAxes = false;
+                    _fitResize = true;
+                    return;
+                }
                 if (_reflow != null)
                 {
                     float w = _naturalW * BoundRatio(Axes.Width, false);
@@ -223,6 +229,19 @@ namespace SeasonReview
 
             private void AttachResizeGrips(ReportPanel owner, VisualElement box, bool right)
             {
+                // strip-axes-v1 (jacob 12-22 '다들 사이즈 조절 가능하게 · 가로 세로'): the edges work here too.
+                if (IsStrip)
+                {
+                    for (int i = 0; i < _handles.Length; ++i) AddGrip(box, (Grip)i, right);
+                    _corner = _handles[(int)Grip.Corner];
+                    _cornerFolded = Folded;
+                    _sizeHover = new HoverSet { Box = box, Btns = _handles, Edges = true };
+                    owner._hovSets.Add(_sizeHover);
+                    owner._hoverCount = -1;
+                    SetHov(_sizeHover, false);
+                    SetGripsVisible(!Folded);
+                    return;
+                }
                 for (int i = 0; i < _handles.Length; ++i) AddGrip(box, (Grip)i, right);
                 _corner = _handles[(int)Grip.Corner];
                 // edge-why-v1 (PC kit2/kit3: pp right-edge drag opened a row, no resize): a press within 24 px of the box's
@@ -245,7 +264,12 @@ namespace SeasonReview
                             bool l = px <= bb.xMin + band, r = px >= bb.xMax - band, b = py >= bb.yMax - band;
                             bool below = py >= bb.yMin + 32f * _scale && py <= bb.yMax - 13f * _scale;
                             Grip? pick = null;
-                            if (py >= bb.yMax - cb && (_rightCorner ? px <= bb.xMin + cb : px >= bb.xMax - cb)) pick = Grip.Corner;
+                            // catch-in-v1 (jacob 12-22, 7 d354ae72: 득점 카드 "접기 ▲" did nothing): children drawn outside the box
+                            //   (the scorer card's 펼친 표 + its 접기 row hang below it) are not the box's edge. A press there
+                            //   was taken as a bottom-edge resize and never reached the row. Only presses inside the box count.
+                            bool inBox = px >= bb.xMin - 1f && px <= bb.xMax + 1f && py >= bb.yMin - 1f && py <= bb.yMax + 1f;
+                            if (!inBox) { }
+                            else if (py >= bb.yMax - cb && (_rightCorner ? px <= bb.xMin + cb : px >= bb.xMax - cb)) pick = Grip.Corner;
                             else if (b) pick = Grip.Bottom;
                             else if ((l || r) && below) pick = l ? Grip.Left : Grip.Right;
                             if (pick is Grip edge)
@@ -267,6 +291,7 @@ namespace SeasonReview
                 _cornerFolded = Id == "month" ? owner._moMin : Folded;
                 _sizeHover = new HoverSet { Box = box, Btns = _handles, Edges = true };
                 owner._hovSets.Add(_sizeHover);
+                owner._hoverCount = -1; // A replacement grip can keep the same list size.
                 SetHov(_sizeHover, false);
                 SetGripsVisible(!_cornerFolded);
             }
@@ -301,7 +326,7 @@ namespace SeasonReview
                 if (side)
                 {
                     s.width = 10f;
-                    s.top = 32f;   // grip-top-v1b (Fable c71): side strips start below the header so ×/fold stay clickable now grips sit on top
+                    s.top = IsStrip ? 0f : 32f;   // grip-top-v1b (Fable c71): side strips start below the header so ×/fold stay clickable now grips sit on top
                     s.bottom = 13f;
                     if (left) s.left = 0f; else s.right = 0f;
                 }
@@ -381,6 +406,7 @@ namespace SeasonReview
                 _edge = edge;
                 _fixedX = edge == Grip.Left ? r.xMax : r.xMin;
                 _fixedY = r.yMin;
+                _stripRight = PosX + _stripWidth * _scale;
                 _startRatio = BoundRatio(edge == Grip.Bottom ? Axes.Height : Axes.Width, edge == Grip.Bottom);
                 _startScale = _scale; _startCursorX = cursor.X; _startCursorY = cursor.Y;
                 _owner._activeResize = this; _dragging = false;
@@ -413,6 +439,8 @@ namespace SeasonReview
                     {
                         bool height = _edge == Grip.Bottom;
                         float delta = height ? dy : _edge == Grip.Left ? -dx : dx;
+                        // A strip on its own place grows from the middle, so its edge moves by half.
+                        if (IsStrip && !height && !HasCustomPos) delta *= 2f;
                         float next = BoundRatio(InFmSizeState.Drag(_startRatio, delta, height ? _startHeight : _startWidth), height);
                         if (next == (height ? Axes.Height : Axes.Width))
                         {
@@ -422,7 +450,7 @@ namespace SeasonReview
                         if (!_edgeLogged) { _edgeLogged = true; ResizeLog(FormattableString.Invariant($"edge moves {_edge} {(height ? Axes.Height : Axes.Width):0.###}→{next:0.###}")); }
                         if (height) Axes.Height = next; else Axes.Width = next;
                         _axesFrame = Time.frameCount;
-                        _pin = true;
+                        _pin = !IsStrip;   // strips keep their edge in ApplyStripPlace
                         ApplyAxes();
                     }
                     _hasClick = false;
@@ -446,7 +474,7 @@ namespace SeasonReview
                 _pin = _lateAxes = _saveAfterFit = false;
                 if (both) _size.ResetSizes(); else Axes.Reset();
                 if (_scaleHost == null) return;
-                if (_reflow != null || _measured || IsPp4) ApplyAxes();
+                if (_reflow != null || _measured || IsPp4 || IsStrip) ApplyAxes();
                 Nudge(0, 0);
                 ApplyResize();
                 FitOnScreen();

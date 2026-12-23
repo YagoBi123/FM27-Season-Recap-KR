@@ -64,7 +64,7 @@ namespace Yagobi
             return true;
         }
 
-        private OverlayForm[] AddonForms() => new[] { _overlay, _caption, _goal, _note, _pp, _ck, _fj };
+        private OverlayForm[] AddonForms() => new[] { _overlay, _ck };
 
         private void RefreshAddon()
         {
@@ -229,11 +229,12 @@ namespace Yagobi
         private Size _addonCss;
         private string AddonId => _url != null && _url.Contains("&rep=1") ? "rep" : Kind;
 
-        private Size AddonSize(Rectangle area, float scale, double zoom)
+        private Size AddonSize(Rectangle area, float scale, double zoom, bool forPlacement = false)
         {
-            int cap = _capWin ? 700 : Math.Max(300, Math.Min(760, (int)(area.Height * 0.75 / scale)));
+            int cap = Math.Max(300, Math.Min(760, (int)(area.Height * 0.75 / scale)));
             int w = Math.Max(120, Math.Min(900, _addonCss.Width));
-            int h = Math.Max(24, Math.Min((int)(cap / zoom), _addonCss.Height));
+            int cssHeight = _addonCss.Height;
+            int h = Math.Max(24, Math.Min((int)(cap / zoom), cssHeight));
             return new Size(Math.Min(area.Width, (int)(w * scale * zoom)),
                             Math.Min(area.Height, (int)(h * scale * zoom)));
         }
@@ -241,9 +242,10 @@ namespace Yagobi
         private Rectangle AddonBounds(Rectangle area)
         {
             int w = Math.Min(area.Width, _size.Width), h = Math.Min(area.Height, _size.Height);
+            int shownHeight = h;
             int left = area.Left + (int)Math.Round(_addon.X * (area.Width - w));
             int top = area.Top + (int)Math.Round(_addon.Y * (area.Height - h));
-            return new Rectangle(left, top, w, h);
+            return new Rectangle(left, top, w, shownHeight);
         }
 
         // Keep JS-only size decisions (e.g. compact scorer artwork) in sync.
@@ -275,7 +277,7 @@ namespace Yagobi
                 _drag = _rsz = _rszFlushR = false;
                 _reR = _reB = _rszMode = 0;
                 if (_rszHot) { _rszHot = false; _rszHotMode = 0; CornerHint(false); }
-                if (_hideHeld) { _hideHeld = false; MarkHidden(); ApplyOpacity(); GoalPark(); }
+                if (_hideHeld) { _hideHeld = false; MarkHidden(); ApplyOpacity(); }
                 double z = slot?.Zoom ?? _addonOldZoom;
                 if (Math.Abs(z - _zoom) > 0.00001)
                 {
@@ -301,7 +303,9 @@ namespace Yagobi
         {
             if (_addonCss.IsEmpty) return null; // unmeasured ghosts use the editor's examples
             double oldZoom = _addon == null ? _zoom : _addonOldZoom;
-            Size dim = AddonSize(area, scale, oldZoom);
+            // The editor maps a fraction of the remaining space. Use the same
+            // footprint as AddonBounds so the saved anchor survives a fold.
+            Size dim = AddonSize(area, scale, oldZoom, true);
             Rectangle before = LegacyBounds(area, dim, scale * (float)oldZoom);
             double bx = Fraction(before.Left - area.Left, area.Width - before.Width);
             double by = Fraction(before.Top - area.Top, area.Height - before.Height);
