@@ -161,7 +161,7 @@ namespace SeasonReview
         private DeskLabel DeskText(VisualElement parent, float size, Color colour, bool bold = true,
             TextAnchor anchor = TextAnchor.MiddleCenter, bool wrap = false)
         {
-            var label = GoalLabel("", Mathf.Max(12.5f / PpPanelScale(), size * _desk.Unit), colour, bold);
+            var label = GoalLabel("", Mathf.Max(11f / PpPanelScale(), size * _desk.Unit), colour, bold);
             label.enableRichText = false;
             label.style.unityTextAlign = anchor;
             if (wrap) label.style.whiteSpace = WhiteSpace.Normal;

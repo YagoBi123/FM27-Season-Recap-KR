@@ -371,7 +371,7 @@ namespace SeasonReview
             Pad(s.Heading.Box, glass ? 6 * u : 0, 0);
             Round(s.Heading.Box, glass ? 8 * u : 0);
             s.Heading.Set(page.Tag);
-            s.Heading.Box.style.fontSize = Math.Max(12.5f / PpPanelScale(), (page.Tag.Length > 4 || narrow ? 11 : 12) * u);
+            s.Heading.Box.style.fontSize = Math.Max(11f / PpPanelScale(), (page.Tag.Length > 4 || narrow ? 11 : 12) * u);
 
             float railWidth = narrow ? 150 : 182;
             float room = units - tag - (side ? railWidth : 0) - (photo || s.BadgeOn ? 46 : 0) - 20;
@@ -639,7 +639,7 @@ namespace SeasonReview
         private static void FitCastClub(DeskLabel label, string team, float room, float u)
         {
             string name = InfoClub(team);
-            float least = Mathf.Max(13.5f, 12.5f / PpPanelScale() / u), size = room / (DeskEm(name) * 1.06f);
+            float least = Mathf.Max(13.5f, 11f / PpPanelScale() / u), size = room / (DeskEm(name) * 1.06f);
             if (size < least)
             {
                 int space = name.IndexOf(' ');
