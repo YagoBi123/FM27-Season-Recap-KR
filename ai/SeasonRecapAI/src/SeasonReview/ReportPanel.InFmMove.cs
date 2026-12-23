@@ -63,7 +63,7 @@ namespace SeasonReview {
             internal bool Placing => _dragging || (_owner != null && ReferenceEquals(_owner._activeResize, this));
             private float LimitPp4Zoom(float scale)
             {
-                // Floor 12.5px information text at 11.5px on a 720p screen.
+                // Floor 12.5px information text at 10 real px (infm-fit-small-v1; was 11.5).
                 if (Id == "info" || IsStrip)
                 {
                     float minimum = Mathf.Max(.8f, .8f / (DeskUnit * PpPanelScale()));   // infm-fit-small-v1: 1080p can shrink to 80 % (was 92 %: a corner drag did nothing)
