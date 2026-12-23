@@ -279,11 +279,9 @@ namespace Yagobi
                 if (_rszHot) { _rszHot = false; _rszHotMode = 0; CornerHint(false); }
                 if (_hideHeld) { _hideHeld = false; MarkHidden(); ApplyOpacity(); }
                 double z = slot?.Zoom ?? _addonOldZoom;
-                if (Math.Abs(z - _zoom) > 0.00001)
-                {
-                    _zoom = z;
-                    _web.ZoomFactor = WebZoom(z); // visual scale as well as native bounds
-                }
+                if (Math.Abs(z - _zoom) > 0.00001) _zoom = z;
+                // ov-fit-small-v3: the fit factor belongs to the plain layout only, so a mode flip changes the WebView zoom even at the same z
+                try { if (Math.Abs(_web.ZoomFactor - WebZoom(z)) > 0.0005) _web.ZoomFactor = WebZoom(z); } catch (Exception) { }
             }
             if (changed || redraw) PushAddonView();
             if (redraw && _shown)

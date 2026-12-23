@@ -63,25 +63,26 @@ namespace Yagobi
         private float Sc { get { return (_addon == null ? DeviceDpi / 96f * (float)Fit : _addonScale) * (float)_zoom; } }
         // ov-fit-small-v3 (FM코리아 12-23, 1920×1080 laptop: windows over FM too big · jacob 12-23 "비율도 맞추고"): the windows were sized in CSS px ×
         // Windows scale and never looked at FM's size, so the narrower FM the bigger their share of it (정보판 25 % of a 2560 screen, 35 % of 1536).
-        // Fit keeps the 2560-wide share (FM width / 2560), but never under 0.8 real px per CSS px (text stays readable) nor under 60 %; 5 % steps.
-        // FM 2500 px wide or more = 1 (nothing changes there). It multiplies the Windows scale, so the user's own zoom (60–200 %) and the
-        // 작게 · 보통 · 크게 setting keep their meaning. Measured once per window. The 배치 편집 (addon) layout has its own scale and is left alone.
+        // Fit = FM width / 2560 (the 2560-wide share at the user's own Windows scale), never under 0.8 real px per CSS px (text stays readable),
+        // 60 %–100 %, 5 % steps; FM 2560 wide or more = 1 (nothing changes there). It multiplies the Windows scale, so the user's own zoom
+        // (60–200 %) and the 작게 · 보통 · 크게 setting keep their meaning. Measured only while FM's window is found (never from the monitor
+        // fallback) and again each time the page sends its size, so a resized FM is followed. The 배치 편집 (addon) layout has its own scale.
         private double _fit = -1;
-        private double Fit
+        private double Fit { get { return _fit > 0 ? _fit : 1; } }
+        private void RefreshFit()
         {
-            get
+            try
             {
-                if (_fit > 0) return _fit;
-                double f = 1;
-                try
-                {
-                    int w = GameArea().Width; double s = Math.Max(0.5, DeviceDpi / 96.0);
-                    if (w >= 640 && w < 2500) f = Math.Max(0.6, Math.Min(1, Math.Round(Math.Max(w / (2560.0 * s), 0.8 / s) * 20) / 20));
-                    if (f < 0.999) YLog.Write("오버레이 화면 맞춤: " + Kind + " FM 폭 " + w + ", 배율 " + Math.Round(s * 100) + "% → " + Math.Round(f * 100) + "%");
-                }
-                catch (Exception) { f = 1; }
-                return _fit = f;
+                var fm = FmMain();
+                if (fm == IntPtr.Zero || IsIconic(fm) || _rsz || _moving || _drag) return;
+                int w = GameArea().Width; double s = Math.Max(0.5, DeviceDpi / 96.0);
+                if (w < 640) return;
+                double f = Math.Max(0.6, Math.Min(1, Math.Round(Math.Max(w / 2560.0, 0.8 / s) * 20) / 20));
+                if (Math.Abs(f - Fit) < 0.001) { _fit = f; return; }
+                _fit = f;
+                YLog.Write("오버레이 화면 맞춤: " + Kind + " FM 폭 " + w + ", 배율 " + Math.Round(s * 100) + "% → " + Math.Round(f * 100) + "%");
             }
+            catch (Exception) { }
         }
         private double WebZoom(double z) { return _addon == null ? z * Fit : z; }
         private Rectangle[] _hots = new Rectangle[0];   // one-hot-v1: a part of the chat window that takes clicks itself (the info board's ‹ › and dots in the combined window)
@@ -494,6 +495,7 @@ namespace Yagobi
                 try { await Task.Delay(2000 * misses); if (!IsDisposed && _web.CoreWebView2 != null) _web.CoreWebView2.Navigate(_url); } catch (Exception) { }
             };
             // fan chat 12-03 (jacob: 3-4 more chat lines): the panel may be up to 560 px tall; the page reads this limit.
+            RefreshFit();
             try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovMax=" + HCap().ToString(CultureInfo.InvariantCulture) + ";"); } catch (Exception) { }
             try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovAll=1;"); } catch (Exception) { }
             try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovGrip=1;window.__ovGlass=1;window.__ovHot=1;"); } catch (Exception) { }   // grip-v1: this exe knows ov:grip   // layout-v1: this exe knows ov:alldone / ov:undo
@@ -594,6 +596,7 @@ namespace Yagobi
             _addonCss = new Size(w, h);
             // A parked overlay can first appear after the dashboard saved its layout.
             if (Main is MainForm owner && owner.AddonActive) SyncAddon(owner, false);
+            RefreshFit();
             try { double zf = WebZoom(_zoom); if (Math.Abs(_web.ZoomFactor - zf) > 0.001) _web.ZoomFactor = zf; } catch (Exception) { }   // ov-fit-small-v3: a navigation that dropped the zoom gets it back
             float scale = Sc;   // ov-rsz-v1: × the user's zoom
             _size = new Size((int)(Math.Max(120, Math.Min(900, w)) * scale), (int)(Math.Max(24, Math.Min((int)(HCap() / _zoom), h)   /* lines-plus3b-v1: 560 → 760 (three more chat lines + the info board in one window) */) * scale));
