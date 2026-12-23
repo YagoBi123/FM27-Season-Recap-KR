@@ -60,7 +60,13 @@ namespace Yagobi
         private double _zoom = 1; private bool _rsz, _rszHot; private Point _rszFrom; private double _rszZ0; private Size _rszS0; private Point _rszP0; private bool _rszFlushR, _rszMoved; private int _reR, _reB;   // ov-edge4-v1: a left/top drag keeps the right/bottom side where it was (screen px, 0 = none)   // ov-redge-v1b: the panel sat against the right edge when the resize began
         // ov-edge-v1 (jacob 12-12 22:41 KST "끝쪽 누르면서 드레그하면 크기 변경 · 가로세로 둘다" + "오버레이 다"): 1 = corner (zoom), 2 = right edge (width), 3 = bottom edge (height)
         private int _rszMode, _rszHotMode; private int _boxSentW, _boxSentH;
-        private float Sc { get { return (_addon == null ? DeviceDpi / 96f * (float)Fit : _addonScale) * (float)_zoom; } }
+        private float Sc { get { return (_addon == null ? Mon * (float)Fit : _addonScale) * (float)_zoom; } }
+        // ov-mon-dpi-v1 (PC 12-23, Windows scale 125 %: the stage window's outline was cut at 80 % of the page — DeviceDpi said 96 while the
+        // WebView drew at the monitor's 120): the page's CSS px are converted with the DPI of the monitor FM is on (as the addon layout
+        // already does), not with what WinForms remembers for this form. Re-read about once a second with the fit.
+        private float _mon = -1;
+        private float Mon { get { return _mon > 0 ? _mon : DeviceDpi / 96f; } }
+        private void RefreshMon() { try { ScreenInfo(out string k, out float sc, DeviceDpi); if (sc >= 0.5f && sc <= 8f) _mon = sc; } catch (Exception) { } }
         // ov-fit-small-v3 (FM코리아 12-23, 1920×1080 laptop: windows over FM too big · jacob 12-23 "비율도 맞추고"): the windows were sized in CSS px ×
         // Windows scale and never looked at FM's size, so the narrower FM the bigger their share of it (정보판 25 % of a 2560 screen, 35 % of 1536).
         // Fit = FM width / 2560 (the 2560-wide share at the user's own Windows scale), never under 0.8 real px per CSS px (text stays readable),
@@ -72,9 +78,11 @@ namespace Yagobi
         {
             try
             {
+                if (_rsz || _moving || _drag) return;
+                RefreshMon();
                 var fm = FmMain();
-                if (fm == IntPtr.Zero || IsIconic(fm) || _rsz || _moving || _drag) return;
-                int w = GameArea().Width; double s = Math.Max(0.5, DeviceDpi / 96.0);
+                if (fm == IntPtr.Zero || IsIconic(fm)) return;
+                int w = GameArea().Width; double s = Math.Max(0.5, Mon);
                 if (w < 640) return;
                 double f = Math.Max(0.6, Math.Min(1, Math.Round(Math.Max(w / 2560.0, 0.8 / s) * 20) / 20));
                 if (Math.Abs(f - Fit) < 0.001) { _fit = f; return; }
@@ -96,13 +104,14 @@ namespace Yagobi
                 if (!_shown || _moving || _drag || _rsz || _rszHot || _addon != null) return;
                 var fm = FmMain();
                 if (fm == IntPtr.Zero || IsIconic(fm)) return;
-                double old = Fit;
+                double old = Fit * Mon;
                 RefreshFit();
-                bool refit = Math.Abs(Fit - old) > 0.001;
+                double now = Fit * Mon;
+                bool refit = Math.Abs(now - old) > 0.001;
                 if (refit)
                 {
                     try { _web.ZoomFactor = WebZoom(_zoom); } catch (Exception) { }
-                    if (!_stWin) _size = new Size(Math.Max(1, (int)Math.Round(_size.Width * Fit / old)), Math.Max(1, (int)Math.Round(_size.Height * Fit / old)));
+                    if (!_stWin) _size = new Size(Math.Max(1, (int)Math.Round(_size.Width * now / old)), Math.Max(1, (int)Math.Round(_size.Height * now / old)));
                 }
                 var area = GameArea();
                 if (_stWin) _size = area.Size;
@@ -224,7 +233,7 @@ namespace Yagobi
 
         // fit-75-v1 (Fable review 12-08: the taller chat window ran over FM's bottom rows at 1080p with 150 % scaling and on 1366x768): the
         // height limit is 760 CSS px or three quarters of FM's screen, whichever is smaller; the page reads it as __ovMax and fits its lines.
-        private int HCap() { try { float sc = DeviceDpi / 96f * (_addon == null ? (float)Fit : 1f); int h = (int)(GameArea().Height * 0.75f / sc); return Math.Max(300, Math.Min(760, h)); } catch (Exception) { return 560; } }
+        private int HCap() { try { float sc = _addon == null ? Mon * (float)Fit : DeviceDpi / 96f; int h = (int)(GameArea().Height * 0.75f / sc); return Math.Max(300, Math.Min(760, h)); } catch (Exception) { return 560; } }
 
         private bool HotAt(Point cursor)
         {

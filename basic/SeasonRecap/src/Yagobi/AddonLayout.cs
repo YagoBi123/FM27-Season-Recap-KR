@@ -256,7 +256,7 @@ namespace Yagobi
             {
                 var core = _web.CoreWebView2;
                 if (core == null || !string.Equals(core.Source, _url, StringComparison.Ordinal)) return;
-                float scale = _addon == null ? DeviceDpi / 96f * (float)Fit : _addonScale;
+                float scale = _addon == null ? Mon * (float)Fit : _addonScale;
                 int cap = Math.Max(300, Math.Min(760, (int)(GameArea().Height * 0.75 / scale)));
                 core.ExecuteScriptAsync(FormattableString.Invariant($"window.__ovZ={_zoom:0.####};window.__ovMax={cap};"));
             }
@@ -286,7 +286,7 @@ namespace Yagobi
             if (changed || redraw) PushAddonView();
             if (redraw && _shown)
             {
-                _size = AddonSize(GameArea(), slot == null ? DeviceDpi / 96f * (float)Fit : _addonScale, _zoom);
+                _size = AddonSize(GameArea(), slot == null ? Mon * (float)Fit : _addonScale, _zoom);
                 Place();
                 Round();
             }
