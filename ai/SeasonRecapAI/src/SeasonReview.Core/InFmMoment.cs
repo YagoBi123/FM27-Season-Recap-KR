@@ -1,0 +1,249 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+namespace SeasonReview
+{
+    // momentfx-v1: win, title/promotion, MOM and save scenes bought in the coin shop. The page decides when a win, a title or a MOM is
+    // certain (live/mod-moment.js) and posts one scene with its words and pictures; saves are only armed here (FM's own commentary
+    // decides, ReportPanel.InFmMoment). Any thread, System only. Nothing worn = nothing is ever posted and nothing runs.
+    internal static class InFmMomentStore
+    {
+        internal const int MaxBodyBytes = 1_500_000;   // four pictures of up to 256 px in base64
+        private const int MaxWaiting = 3, KeepKeys = 24;
+        private const long ArmedMs = 150_000, WaitMs = 60_000;
+
+        internal sealed class Play
+        {
+            internal string Key, Id; internal int Club, Order;
+            internal long Until;
+            internal double Age => (Environment.TickCount64 - Until + WaitMs) / 1000d;   // seconds since the page asked
+            internal readonly HashSet<string> Marks = new();
+            internal readonly Dictionary<string, string> Text = new(), Numbers = new();
+            internal readonly Dictionary<string, byte[]> Pictures = new();
+        }
+
+        internal sealed class Armed { internal string Id; internal string[] Keeper; internal int Club; internal long Until; }
+
+        private static readonly object Gate = new();
+        private static readonly List<Play> Waiting = new();
+        private static readonly Queue<string> Seen = new();
+        private static volatile Armed _armed;
+        private static volatile int _count;
+
+        internal static int Count => _count;
+        private static readonly Regex Name = new("^[a-z]{2,10}$", RegexOptions.CultureInvariant);
+
+        internal static Armed Save
+        {
+            get
+            {
+                var a = _armed;
+                if (a != null && Environment.TickCount64 > a.Until) { _armed = null; return null; }
+                return a;
+            }
+        }
+
+        // {"save":{"id","club","gk":[names]}|null} and/or {"play":{"key","id","order","club","on":[],"text":{},"num":{},"img":{}}}
+        internal static bool Receive(string body)
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(body, new JsonDocumentOptions { MaxDepth = 6 });
+                var root = doc.RootElement;
+                if (root.ValueKind != JsonValueKind.Object) return false;
+                if (root.TryGetProperty("save", out var save)) _armed = ReadSave(save);
+                return !root.TryGetProperty("play", out var play) || Add(ReadPlay(play));
+            }
+            catch (Exception) { return false; }
+        }
+
+        internal static void Clear() { lock (Gate) { Waiting.Clear(); _count = 0; } _armed = null; }
+
+        // The scene that comes first of those waiting: a win or a title before a MOM.
+        internal static Play Take()
+        {
+            if (_count == 0) return null;
+            lock (Gate)
+            {
+                long now = Environment.TickCount64;
+                Waiting.RemoveAll(p => now > p.Until);
+                Play first = null;
+                foreach (var p in Waiting) if (first == null || p.Order < first.Order) first = p;
+                if (first != null) Waiting.Remove(first);
+                _count = Waiting.Count;
+                return first;
+            }
+        }
+
+        private static bool Add(Play play)
+        {
+            if (play == null) return false;
+            lock (Gate)
+            {
+                if (Seen.Contains(play.Key)) return true;   // two pages of ours may both decide: played once
+                Seen.Enqueue(play.Key);
+                if (Seen.Count > KeepKeys) Seen.Dequeue();
+                if (Waiting.Count >= MaxWaiting) return false;
+                play.Until = Environment.TickCount64 + WaitMs;
+                Waiting.Add(play);
+                _count = Waiting.Count;
+            }
+            return true;
+        }
+
+        private static Armed ReadSave(JsonElement e)
+        {
+            if (e.ValueKind != JsonValueKind.Object || Scene(e) is not { } id) return null;
+            var names = new List<string>();
+            if (e.TryGetProperty("gk", out var gk) && gk.ValueKind == JsonValueKind.Array)
+                foreach (var one in gk.EnumerateArray())
+                    if (names.Count < 4 && Line(one, 60) is { Length: >= 2 } name) names.Add(name);
+            return names.Count == 0 ? null : new Armed { Id = id, Keeper = names.ToArray(), Club = Colour(e), Until = Environment.TickCount64 + ArmedMs };
+        }
+
+        private static Play ReadPlay(JsonElement e)
+        {
+            if (e.ValueKind != JsonValueKind.Object || Scene(e) is not { } id) return null;
+            string key = e.TryGetProperty("key", out var k) ? Line(k, 160) : null;
+            if (string.IsNullOrEmpty(key)) return null;
+            var play = new Play { Key = key, Id = id, Club = Colour(e), Order = e.TryGetProperty("order", out var o) && o.TryGetInt32(out int order) ? order : 0 };
+            if (e.TryGetProperty("on", out var on) && on.ValueKind == JsonValueKind.Array)
+                foreach (var one in on.EnumerateArray()) if (Line(one, 12) is { Length: > 0 } mark) play.Marks.Add(mark);
+            Lines(e, "text", 80, play.Text); Lines(e, "num", 3, play.Numbers);
+            foreach (var number in play.Numbers.Values) foreach (char c in number) if (c is < '0' or > '9') return null;
+            foreach (var name in play.Text.Keys) play.Marks.Add(name);
+            if (e.TryGetProperty("img", out var img) && img.ValueKind == JsonValueKind.Object)
+                foreach (var one in img.EnumerateObject())
+                    if (play.Pictures.Count < 6 && one.Name.Length <= 2 && one.Value.ValueKind == JsonValueKind.String &&
+                        one.Value.TryGetBytesFromBase64(out var bytes) && bytes.Length is > 60 and < 600_000) play.Pictures[one.Name] = bytes;
+            if (play.Pictures.ContainsKey("p")) play.Marks.Add("face");
+            return play;
+        }
+
+        private static void Lines(JsonElement e, string name, int max, Dictionary<string, string> into)
+        {
+            if (!e.TryGetProperty(name, out var list) || list.ValueKind != JsonValueKind.Object) return;
+            foreach (var one in list.EnumerateObject())
+                if (into.Count < 24 && one.Name.Length <= 8 && Line(one.Value, max) is { Length: > 0 } text) into[one.Name] = text;
+        }
+
+        private static string Scene(JsonElement e) =>
+            e.TryGetProperty("id", out var v) && v.ValueKind == JsonValueKind.String && v.GetString() is { } id && Name.IsMatch(id) ? id : null;
+
+        // Plain words only: no markup and no control characters ever reach an FM label.
+        private static string Line(JsonElement e, int max)
+        {
+            string s = e.ValueKind == JsonValueKind.String ? e.GetString()?.Trim() : e.ValueKind == JsonValueKind.Number ? e.GetRawText() : null;
+            if (s == null || s.Length > max) return null;
+            foreach (char c in s) if (char.IsControl(c) || c is '<' or '>') return null;
+            return s;
+        }
+
+        private static int Colour(JsonElement e) =>
+            e.TryGetProperty("club", out var v) && v.ValueKind == JsonValueKind.String &&
+            int.TryParse(v.GetString()?.TrimStart('#'), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int rgb) ? rgb & 0xffffff : -1;
+    }
+
+    // Does FM's commentary line say that OUR keeper has just saved a shot? The keeper's own name must stand in the same sentence, because
+    // "막아냅니다" is also said of a block by an outfield man.
+    // save-count-v1 (PC 12-23 m3: 'Beadle, 펀칭합니다' and 'Beadle, 손쉽게 공을 잡습니다' were saves, the same words for a cross were not): FM's own
+    // count decides. Shots on target against us that were no goal went up, and our keeper was busy at that time = a save. One thread, no FM objects.
+    internal sealed class SaveCount
+    {
+        private const double LineFirst = 3, CountFirst = 6, GoalMayFollow = 1, LineAge = 4, Settle = 15, Owed = 15, GoalQuiet = 8, None = double.MinValue;
+        private string _match; private int _best, _goals;
+        private double _rise = None, _line = None, _down = None, _owed = None, _goalAt = None;
+
+        // Every read: their shots on target and their goals. A goal lifts both, one read apart at times, so it never counts. True = the count went up.
+        internal bool Read(string match, int onTarget, int goals, double now)
+        {
+            int saved = onTarget - goals;
+            if (match != _match) { _match = match; _best = saved; _goals = goals; _rise = _line = _down = _owed = _goalAt = None; return false; }
+            if (goals != _goals)
+            {
+                // A goal against us ends whatever was waiting; one taken back only moves the count, it is no save.
+                if (goals > _goals) _goalAt = now; else { _best = saved; _down = None; }
+                _goals = goals; _rise = _line = None;
+            }
+            if (saved < _best)
+            {
+                _rise = None;
+                if (_down == None) _down = now; else if (now - _down > Settle) { _best = saved; _down = None; }   // an own goal, or a shot taken off the count
+                return false;
+            }
+            _down = None;
+            if (saved == _best) return false;
+            _best = saved;
+            // FM counts a shot up to some eight seconds late (PC m6): the first step after a scene its words started belongs to that scene.
+            if (_owed != None && now - _owed <= Owed) { _owed = None; return true; }
+            _owed = None;
+            if (!GoalNear(now)) _rise = now;
+            return true;
+        }
+
+        internal void Line(double now) => _line = now;
+        internal bool GoalNear(double now) => _goalAt != None && now - _goalAt < GoalQuiet;
+        internal void Shown(double now, bool counted) { _owed = counted ? None : now; _rise = _line = None; }
+
+        internal bool Due(double now)
+        {
+            if (_rise == None || now - _rise < GoalMayFollow) return false;
+            if (now - _rise > CountFirst + GoalMayFollow) { _rise = None; return false; }
+            return !GoalNear(now) && _line != None && now - _line <= LineAge && _rise - _line <= LineFirst && _line - _rise <= CountFirst;
+        }
+    }
+
+    internal static class SaveLine
+    {
+        private static readonly Regex Saved = new(@"선방|세이브|막았|막아\s*[냈내낸냅]|쳐\s*[냈내낸냅]|튕겨\s*[냈내낸냅]|\bsaves?\b|\bsaved\b|\bkeeps? it out\b|\btips? it\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        private static readonly Regex Not = new(@"필요|기대|아쉽|아쉬|못\s*막|지\s*못|태클|놓칩|놓쳤|실점|수\s*있을까|해야|경기\s*(?:최다|기록)|지금까지|번째\s*(?:선방|세이브)", RegexOptions.CultureInvariant);
+        private static readonly Regex Spot = new(@"페널티(?!\s*(?:에어리어|박스|지역|구역|아크|라인))|승부차기|\bpenalt(?:y|ies)\b(?!\s*(?:area|box|arc))|\bspot[- ]kick\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        // save-words-v1 (PC 12-23: 1 of 9): FM says a held shot with the words of any catch ('Beadle, 공을 잡습니다'), so a catch is a save only
+        // right after a shot line; a corner or a cross in between makes it an ordinary catch again.
+        private static readonly Regex Catch = new(@"잡습니다|잡았|잡아\s*[냈내냅낸]|잡는\s|품으로|손에.*안깁니다|쉽게\s*잡을", RegexOptions.CultureInvariant);
+        private static readonly Regex Shot = new(@"슛|슈팅|때리|때립|때려|감아\s*[찹차]|휘어\s*[찹차]|[^킥]\s*(?:찹니다|차는데요)|헤더(?:입니다|로군요|!)|(?:골|득점)을\s*노립|발리|바이시클|\bshoots?\b|\bshot\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        private static readonly Regex Cross = new(@"코너킥|크로스|스로인|골킥|벗어나|벗어납|빗나|크로스바|골대|차단|굴절|프리킥을\s*차기\s*전|넣습니다|들어갔|들어갑|\b(?:corner|cross|wide|over the bar|blocked)\b|골!", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        // 1 = a shot is on its way, -1 = it is over or something else happened, 0 = says nothing about it.
+        internal static int ShotNews(string line) => string.IsNullOrEmpty(line) ? 0 : Cross.IsMatch(line) ? -1 : Shot.IsMatch(line) ? 1 : 0;
+        internal static bool Mentions(string line, string[] keeper)
+        {
+            if (!string.IsNullOrEmpty(line) && keeper != null) foreach (string name in keeper) if (Names(line, name)) return true;
+            return false;
+        }
+        // Anything a keeper does with his hands (a clearance follows every catch, so it is left out); on its own it proves nothing (SaveCount does).
+        private static readonly Regex Hands = new(@"펀칭|주먹|잡|품으로|안깁|막|쳐|튕|선방|세이브|\b(?:punch|claim|gather|hold|catch|palm|push|parr)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        internal static bool Busy(string line, string[] keeper) => Mentions(line, keeper) && Hands.IsMatch(line) && !Not.IsMatch(line);
+        internal static bool Holds(string line, string[] keeper) => Mentions(line, keeper) && Catch.IsMatch(line) && !Not.IsMatch(line);
+
+        internal static bool Penalty(string line) => line != null && Spot.IsMatch(line);
+
+        internal static bool By(string line, string[] keeper)
+        {
+            if (string.IsNullOrEmpty(line) || keeper == null) return false;
+            foreach (string part in Regex.Split(line, @"(?<=[!?])\s+|(?<=\.)\s+(?=\S)|\s\|\s"))
+            {
+                if (!Saved.IsMatch(part) || Not.IsMatch(part)) continue;
+                foreach (string name in keeper)
+                    if (Names(part, name)) return true;
+            }
+            return false;
+        }
+
+        // The whole name, not a piece of a longer one ("Ram" in "Ramsdale").
+        private static bool Names(string part, string name)
+        {
+            for (int at = 0; (at = part.IndexOf(name, at, StringComparison.OrdinalIgnoreCase)) >= 0; at++)
+            {
+                char before = at == 0 ? ' ' : part[at - 1], after = at + name.Length >= part.Length ? ' ' : part[at + name.Length];
+                bool korean = name[^1] >= 0xac00;
+                if (!char.IsLetter(before) && (korean || !char.IsLetter(after) || after >= 0xac00)) return true;
+            }
+            return false;
+        }
+    }
+}

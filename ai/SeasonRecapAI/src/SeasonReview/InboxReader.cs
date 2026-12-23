@@ -20,7 +20,14 @@ namespace SeasonReview
         private const string Root = "YagobiInbox";
         private const int ListMax = 80, ActItems = 10, ActMax = 8;
 
-        private enum Stage { Idle, Look, Lists, Items, Acts }
+        private enum Stage { Idle, Look, Lists, BindItems, Items, Acts, Drain }
+        private readonly List<Il2CppSystem.Object> _objects = new(ListMax);
+        private readonly HashSet<string> _seen = new();
+        private readonly List<(string Name, List<Il2CppSystem.Object> L)> _candidates = new();
+        private int _cursor;
+        private long _sliceStart;
+        private bool Room => GameReader.FrameRoom && System.Diagnostics.Stopwatch.GetTimestamp() - _sliceStart <
+            System.Diagnostics.Stopwatch.Frequency / 500;
 
         private Stage _stage;
         private Bindings _bindings;
@@ -52,6 +59,8 @@ namespace SeasonReview
         {
             try
             {
+                _sliceStart = System.Diagnostics.Stopwatch.GetTimestamp();
+                if (!GameReader.FrameRoom) return;
                 if (_stage == Stage.Idle)
                 {
                     _openId = InboxRead.TakeOpen();
@@ -63,7 +72,9 @@ namespace SeasonReview
                 {
                     case Stage.Look: Look(); break;
                     case Stage.Lists: Lists(); break;
+                    case Stage.BindItems: BindItems(); break;
                     case Stage.Items: Items(); break;
+                    case Stage.Drain: Drain(); break;
                     case Stage.Acts: Acts(); break;
                 }
             }
@@ -72,6 +83,7 @@ namespace SeasonReview
 
         private void Begin()
         {
+            _objects.Clear(); _seen.Clear(); _candidates.Clear(); _cursor = 0;
             _lines.Clear(); _items.Clear(); _actionItems.Clear(); _lists.Clear(); _n = 0; _source = null;
             _bindings = GameReader.TryGetBindings();
             var node = _bindings == null ? null : GameReader.FindTop(_bindings, "game");
@@ -118,11 +130,16 @@ namespace SeasonReview
         private void Lists()
         {
             if (_frames < 10) return;
-            var got = _lists.Select(l => (l.Name, Obj: Get(l.Key)?.Get())).ToList();
-            if (got.All(g => g.Obj == null) && _frames < 120) return;
-            var objs = new List<Il2CppSystem.Object>();
+            if (_candidates.Count == 0 && _frames < 120 && !_lists.Any(l => Get(l.Key)?.Get() != null)) return;
+            while (_candidates.Count < _lists.Count)
+            {
+                if (!Room) return;
+                var candidate = _lists[_candidates.Count];
+                var obj = Get(candidate.Key)?.Get();
+                _candidates.Add((candidate.Name, obj == null ? new List<Il2CppSystem.Object>() : Enumerate(obj, ListMax)));
+            }
+            var lists = _candidates;
             var ids = new HashSet<IntPtr>();
-            var lists = got.Select(g => (g.Name, L: g.Obj == null ? new List<Il2CppSystem.Object>() : Enumerate(g.Obj, ListMax))).ToList();
             _lines.Add(string.Join(" ", lists.Select(l => l.Name + "=" + l.L.Count)));
             // The fullest whole-inbox list wins; new + unread together only when none of them answers.
             var full = lists.Where(l => l.Name != "new" && l.Name != "unread" && l.L.Count > 0).OrderByDescending(l => l.L.Count).FirstOrDefault();
@@ -132,16 +149,28 @@ namespace SeasonReview
                 foreach (var o in list)
                 {
                     var p = o; var w = o?.TryCast<TypedValue>(); if (w != null) p = w.Get();
-                    if (p != null && ids.Add(p.Pointer)) objs.Add(p);
+                    if (p != null && ids.Add(p.Pointer) && _objects.Count < ListMax) _objects.Add(p);
                 }
-            foreach (var p in objs.Take(ListMax))
+            _candidates.Clear();
+            _stage = Stage.BindItems;
+            _cursor = 0;
+        }
+
+        private void BindItems()
+        {
+            int cap = 6;
+            while (_cursor < _objects.Count && cap-- > 0 && Room)
             {
+                var p = _objects[_cursor++];
                 string c = Container(Root + ".i" + (_n++).ToString("X"), p, null, _manager);
                 var pend = new Pending { Obj = p };
                 foreach (var fl in Fields) pend.Keys[fl] = Bind(c, fl);
                 _items.Add(pend);
                 pend.Item = new InboxRead.Item { Id = c };
             }
+            if (_cursor < _objects.Count) return;
+            _objects.Clear();
+            _cursor = 0;
             _stage = Stage.Items; _frames = 0;
             if (_items.Count == 0) Finish();
         }
@@ -150,17 +179,16 @@ namespace SeasonReview
         {
             // The first eleven frames never consume the result. Do not marshal 80 titles per frame.
             if (_frames < 12) return;
-            if (_frames < 120)
-                foreach (var p in _items)
-                    if (T(p, "NewsTitleString") == null && T(p, "UniqueId") == null) return;
-            int acts = 0;
-            var seenIds = new HashSet<string>();
-            foreach (var pend in _items.ToList())
+            int cap = 6;
+            while (_cursor < _items.Count && cap-- > 0 && Room)
             {
+                var pend = _items[_cursor];
+                if (_frames < 120 && T(pend, "NewsTitleString") == null && T(pend, "UniqueId") == null) return;
                 var c = pend.Item.Id;
                 var it = pend.Item;
                 it.Id = T(pend, "UniqueId") ?? T(pend, "NewsItemId") ?? c;
-                if (!seenIds.Add(it.Id)) { _items.Remove(pend); continue; } // new and unread hold the same message
+                if (!_seen.Add(it.Id)) { _items.RemoveAt(_cursor); continue; }
+                _cursor++; // new and unread hold the same message
                 it.Title = Clean(T(pend, "NewsTitleString")); it.Sender = Clean(T(pend, "NewsPersonSender.Name"));
                 it.SenderTeam = Clean(T(pend, "NewsPersonSenderTeam.Name"));
                 it.Body = CleanBody(T(pend, "NewsBodyString")) ?? Clean(T(pend, "NewsFirstBubbleSpeechString"));
@@ -171,8 +199,14 @@ namespace SeasonReview
                 it.Read = T(pend, "NewsItemHasBeenRead") == "True";
                 it.Important = T(pend, "NewsItemIsImportant") == "True" || T(pend, "NewsItemIsPriority") == "True";
                 it.Respond = T(pend, "CanRespond") == "True"; it.Responded = T(pend, "NewsHasResponded") == "True";
-                if (it.Respond && !it.Responded && acts++ < ActItems) pend.ActList = Bind(c, "SpeakTo.Actions.ActionsForButtonsList");
+                if (it.Respond && !it.Responded && _actionItems.Count < ActItems)
+                {
+                    pend.ActList = Bind(c, "SpeakTo.Actions.ActionsForButtonsList");
+                    if (pend.ActList.IsValid()) _actionItems.Add(pend);
+                }
             }
+            if (_cursor < _items.Count) return;
+            _cursor = 0;
             if (_openId != null) { Open(); return; }
             if (_items.Count > 0) _lines.Add("tag " + (T(_items[0], "TagsList") ?? "-") + " / " + (T(_items[0], "MediaNewsCategory") ?? "-"));
             _stage = Stage.Acts; _frames = 0;
@@ -181,14 +215,13 @@ namespace SeasonReview
         private void Acts()
         {
             var want = _actionItems;
-            want.Clear();
-            foreach (var item in _items) if (item.ActList.IsValid()) want.Add(item);
             if (want.Count == 0) { Finish(); return; }
             if (_frames < 10) return;
-            if (want.Any(p => p.Acts.Count == 0 && p.Item.Acts.Count == 0) && _frames == 10)
+            if (_cursor < want.Count)
             {
-                foreach (var p in want)
+                while (_cursor < want.Count && Room)
                 {
+                    var p = want[_cursor++];
                     var obj = Get(p.ActList)?.Get();
                     var list = obj == null ? new List<Il2CppSystem.Object>() : Enumerate(obj, ActMax);
                     int k = 0;
@@ -202,17 +235,23 @@ namespace SeasonReview
                         p.Acts.Add(d); k++;
                     }
                 }
+                if (_cursor < want.Count) return;
+                _frames = 10;
                 _lines.Add("acts " + string.Join(",", want.Select(p => p.Acts.Count)));
                 return;
             }
             if (_frames < 24) return;
-            foreach (var p in want)
+            while (_cursor < want.Count * 2)
+            {
+                if (!Room) return;
+                var p = want[_cursor++ - want.Count];
                 foreach (var d in p.Acts)
                 {
                     string t = Clean(Text(d["ActionTitle"]));
                     if (t == null) continue;
                     p.Item.Acts.Add(new InboxRead.Act { Title = t, Sub = Clean(Text(d["ActionSubTitle"])), Recommended = Text(d["Recommended"]) == "True", Disabled = Text(d["IsDisabled"]) == "True" });
                 }
+            }
             Finish();
         }
 
@@ -252,8 +291,22 @@ namespace SeasonReview
         {
             if (why != null) { try { InboxRead.Publish(InboxRead.Json("failed", null, why, null, _lines)); } catch (Exception) { } }
             try { Plugin.L.LogInfo("Yagobi inbox: " + (why ?? "ok") + " · " + _items.Count + " | " + string.Join("; ", _lines)); } catch (Exception) { }
-            try { foreach (var k in _keys) { var key = k; if (key.IsValid()) _bindings.Unbind(ref key, _callback); } } catch (Exception) { }
-            _keys.Clear(); _items.Clear(); _actionItems.Clear(); _lists.Clear();
+            _stage = Stage.Drain;
+            _objects.Clear(); _seen.Clear(); _candidates.Clear();
+            _items.Clear(); _actionItems.Clear(); _lists.Clear();
+        }
+
+        private void Drain()
+        {
+            int cap = 96;
+            while (_keys.Count > 0 && cap-- > 0 && Room)
+            {
+                int index = _keys.Count - 1;
+                var key = _keys[index];
+                _keys.RemoveAt(index);
+                try { if (key.IsValid()) _bindings.Unbind(ref key, _callback); } catch (Exception) { }
+            }
+            if (_keys.Count != 0 || !Room) return;
             Remove(Root);
             _bindings = null; _owner = null; _callback = null; _manager = _team = null;
             _stage = Stage.Idle;

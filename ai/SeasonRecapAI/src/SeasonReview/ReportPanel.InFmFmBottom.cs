@@ -19,6 +19,7 @@ namespace SeasonReview {
         private VisualElement _fbSquad, _fbCom;
         private float _fbToPx = 1f;
         private bool _fbHidden;
+        private DateTime _fbCheckAlive;
         private StyleEnum<Visibility> _fbOldVis; private StyleFloat _fbOldOp; private StyleTranslate _fbOldTr;
         private DateTime _fbNextFind = DateTime.MinValue, _fbRecheck = DateTime.MinValue, _fbLastIn = DateTime.MinValue, _fbCheck = DateTime.MinValue;
         private const string KickKey = "\0kick";
@@ -126,7 +127,13 @@ namespace SeasonReview {
             try
             {
                 if (_fbMatch == KickKey) _fbMatch = mk; else if (_fbMatch != mk) { CancelBottomWalk(); _fbMatch = mk; _fbLiftOff = false; _fbLiftSlow = 0; _fbRecheckLogged = false; _fbTries = 0; _fbZeroLooks = 0; _fbNextFind = now.AddSeconds(2); }   // fb-kick-v1: keep the kick-off pick   // ko-stagger-v1 (PC c28c: KO frame 21.8 ms = fmbottom find+recheck + fmcol + coin + pp): first find 2 s after KO
-                if (_fbSquad != null) { bool alive = false; try { alive = _fbSquad.parent != null && _fbSquad.worldBound.height > 1f; } catch (Exception) { } if (!alive) { ShowFmBottom("lost"); _fbSquad = _fbCom = null; } }
+                if (_fbSquad != null && (!_fbHidden || now >= _fbCheckAlive))
+                {
+                    _fbCheckAlive = now.AddMilliseconds(400);
+                    bool alive = false;
+                    try { alive = _fbSquad.parent != null && _fbSquad.worldBound.height > 1f; } catch (Exception) { }
+                    if (!alive) { ShowFmBottom("lost"); _fbSquad = _fbCom = null; }
+                }
                 // Consume a finished search in a different turn. Mouse and commentary
                 // polling against an existing bar continue even while a recheck waits.
                 if (_fbPickReady && !AcceptBottomPick(now, false) && _fbSquad == null) return;
@@ -152,7 +159,7 @@ namespace SeasonReview {
                 }
                 if (inZone) { _fbLastIn = now; ShowFmBottom(null); return; }
                 if ((now - _fbLastIn).TotalSeconds < 1.2) return;
-                if (_fbHidden && now >= _fbRecheck && _fbJob == null && !_fbPickReady)
+                if (_fbHidden && BottomRecheckDue(now) && _fbJob == null && !_fbPickReady)
                 {
                     _fbRecheck = now.AddSeconds(30);
                     StartBottomWalk(FbWork.Recheck, FindFmBottomSteps(_fbSquad));
@@ -236,6 +243,12 @@ namespace SeasonReview {
             Plugin.L.LogInfo("[com-probe] " + DateTime.Now.ToString("HH:mm:ss.f") + " " + cn.Hs + "-" + cn.As + " " + cn.Min + " · " + t);
         }
 
+        // Prefer the next diagnostic snapshot during the last five seconds.
+        // Never delay a due search if the probe stopped or the snapshot expired.
+        private bool BottomRecheckDue(DateTime now) =>
+            now >= _fbRecheck || ((_fbRecheck - now).TotalSeconds <= 5 &&
+                PanelWatch.RecentPanelDocuments() != null);
+
         private void HideFmBottom()
         {
             if (_fbSquad == null) return;
@@ -245,8 +258,13 @@ namespace SeasonReview {
                 if (_fbOldOp.keyword == StyleKeyword.Undefined && _fbOldOp.value <= 0.01f) _fbOldOp = new StyleFloat(StyleKeyword.Null);
                 if (_fbCom != null) _fbOldTr = _fbCom.style.translate;
             }
-            _fbSquad.style.visibility = new StyleEnum<Visibility>(Visibility.Hidden);   // hidden = not picked: no clicks reach the cards
-            _fbSquad.style.opacity = new StyleFloat(0f);
+            // Avoid invalidating the same hidden tree every second. Reassert
+            // either property if FM restored it under us.
+            var style = _fbSquad.style;
+            if (!_fbHidden || style.visibility.keyword != StyleKeyword.Undefined || style.visibility.value != Visibility.Hidden)
+                style.visibility = new StyleEnum<Visibility>(Visibility.Hidden);
+            if (!_fbHidden || style.opacity.keyword != StyleKeyword.Undefined || style.opacity.value != 0f)
+                style.opacity = new StyleFloat(0f);
             if (_fbCom != null)
             {
                 // the commentary line sits right above the card bar; slide it down by the bar's height (visual only)
@@ -409,7 +427,7 @@ namespace SeasonReview {
                     more = _fbJob.MoveNext();
                     if (!more || _fbJob.Current == 1) break;
                 }
-                while (++checkpoints < 64 && Stopwatch.GetTimestamp() - start < Stopwatch.Frequency / 800 && InFmTimeLeft());
+                while (++checkpoints < 64 && Stopwatch.GetTimestamp() - start < Stopwatch.Frequency / 1600 && InFmTimeLeft());
             }
             catch (Exception)
             {
@@ -507,7 +525,10 @@ namespace SeasonReview {
         private IEnumerable<int> FindFmBottomSteps(VisualElement mine)
         {
             int bestRank = -1;
-            var all = UnityEngine.Object.FindObjectsOfType(Il2CppType.Of<UIDocument>());
+            // First search, re-entry, and lost bars always get a fresh snapshot.
+            // A periodic recheck alone can borrow one no more than 200 ms old.
+            var cached = mine == null ? null : PanelWatch.RecentPanelDocuments();
+            var all = cached ?? UnityEngine.Object.FindObjectsOfType(Il2CppType.Of<UIDocument>());
             if (all == null) yield break;
             yield return 1; // isolate the native document snapshot from tree traversal
             var queue = _fbSearch;

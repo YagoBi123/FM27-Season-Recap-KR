@@ -221,8 +221,8 @@
   function wonly() { try { return !!(Y.mods.cont && Y.mods.cont.watchOnly); } catch (e) { return false; } }
   function drawCtl() {
     var box = ctl(), d = S.d; if (!box) return;
-    if (!d || !d.club || wonly()) { box.hidden = true; return; }
-    box.hidden = false;
+    if (!d || !d.club || wonly()) { if (!box.hidden) box.hidden = true; return; }
+    if (box.hidden) box.hidden = false;
     // In a match: one press of FM's own continue (half-time, a stoppage, after a highlight). Space stays FM's play/pause.
     if (liveNow(d)) { setHtml(box, '<button type="button" class="yct-go" data-yct="press" title="FM의 계속 버튼을 한 번 눌러요 (하프타임 · 경기 중단 · 하이라이트 뒤)">' + (S.run ? '<span class="spin"></span>' : '') + '▶ 진행</button>'); return; }
     if (S.run) {
@@ -501,7 +501,7 @@
     var kept = annot(st.items).filter(function (i) { return i.keep; });
     if (reason.indexOf('확인할 소식') === 0 && kept.length) {
       var n = kept.length, i = kept[Math.min(DK.si, n - 1)];
-      return { k: i.why || '확인할 소식', ti: i.title || i.task || '소식', from: i.from, why: (i.body || '').replace(/\s+/g, ' ').slice(0, 140) || (i.from ? i.from + '이(가) 보낸 소식이에요.' : ''), todo: TIP[i.why] || (i.respond ? 'FM에서 답장해요.' : 'FM에서 메시지를 열어 확인해요.'), due: i.deadline && /\d/.test(i.deadline) ? i.deadline : '', item: i, n: n, canGo: canGo, choices: Array.isArray(i.choices) ? i.choices.slice(0, 5) : (i.id && IB.by[i.id] && IB.by[i.id].acts || []).map(function (a) { return (a.t || '') + (a.rec ? ' (추천)' : ''); }).filter(Boolean).slice(0, 5) };
+      return { k: i.why || '확인할 소식', ti: i.title || i.task || '소식', from: i.from, why: (i.body || '').replace(/\s+/g, ' ').slice(0, 140) || (i.from ? window.YG.jos(i.from, '이', '가') + ' 보낸 소식이에요.' : ''), todo: TIP[i.why] || (i.respond ? 'FM에서 답장해요.' : 'FM에서 메시지를 열어 확인해요.'), due: i.deadline && /\d/.test(i.deadline) ? i.deadline : '', item: i, n: n, canGo: canGo, choices: Array.isArray(i.choices) ? i.choices.slice(0, 5) : (i.id && IB.by[i.id] && IB.by[i.id].acts || []).map(function (a) { return (a.t || '') + (a.rec ? ' (추천)' : ''); }).filter(Boolean).slice(0, 5) };
     }
     if (st.state === 'done' || st.state === 'arrived') return null;
     if (reason === '멈춤 요청') return { paused: true, k: '⏸ 일시정지', ti: '여기서 멈췄어요', todo: '이어서 가려면 계속을 눌러요.', canGo: canGo };

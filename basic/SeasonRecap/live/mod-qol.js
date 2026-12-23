@@ -1,15 +1,4 @@
-/* Yagobi — 편의성 묶음 (mod-qol.js), next major. Loaded with the other small helpers once a save is read (not in the
-   mini window or the panel over FM).
-   🔔 알림함   : every notice (toast) and 비서 line that flashed by, kept per save (last 50). The 3줄 브리핑 of the last
-                 match sits on top, so one place answers "뭐가 바뀌었지?". Visiting a screen marks its notices read.
-                 During a live match notices are only collected, nothing is drawn.
-   ◀ ▶ 이동   : back / forward between Yagobi screens (tab too): buttons by the club name, Alt+← / Alt+→, mouse side
-                 buttons, a long press (or right click) on ◀ lists the last screens.
-   📌 내 카드  : up to 4 small number cards pinned on top of 대시보드 (picked from 12 kinds), per save.
-   🌙 오늘 한 판: when FM closes, one summary of this sitting (dates, matches, rank, coins, highlights, 할 일). The next
-                 launch shows "지난번 여기까지" once under the briefing.
-   It also loads, only when needed: mod-sched.js (🧾 경기 전 점검표 · 🗓 시즌 달력) and mod-gloss.js (📖 숫자 설명 풍선).
-   Reads only what Yagobi already reads; nothing is sent to FM. */
+/* 알림함 · 이동 기록 · 내 카드 · 지난 세션 요약. 알림은 세이브당 최근 50개까지 보관. */
 (function () {
   'use strict';
   var Y = window.YG; if (!Y || Y.mods.qol) return;
@@ -29,7 +18,7 @@
       RM.ROOMS.forEach(function (r) { r.tabs.forEach(function (t) { (t[3] || [t]).forEach(function (m) { if (!hit && (m[0] === k0 || String(m[0]).split('@')[0] === k0 && m[0].indexOf('@') < 0)) hit = r.n + ' › ' + String(m[1]).replace(/^[^\s가-힣A-Za-z0-9]+\s*/, ''); }); }); });
       if (hit) return hit; } } catch (e) { }
     var b = document.querySelector('#subs .sub[data-view="' + v + '"]'); if (b) { var sp = b.querySelector('span'), ic = b.querySelector('i'); if (sp && sp.textContent.trim()) return ((ic ? ic.textContent.trim() + ' ' : '') + sp.textContent.trim()); var t = strip(b.textContent).replace(/[\s★☆⭐]*([A-Z0-9][\s★☆⭐]*)?$/, '').trim(); if (t) return t; }
-    var N = { now: '📊 대시보드', game: '⚽ 경기 중', matches: '🗂 경기 리포트', predict: '🔮 시즌 전망', squad: '👥 스쿼드', desk: '🗒 스쿼드 플랜', training: '🏋️ 훈련', youth: '🌱 아카데미', scout: '🔭 스카우팅', market: '💼 이적시장', story: '📰 뉴스룸', ach: '🎯 목표 · 업적', trophy: '🏆 트로피룸', cards: '🃏 카드', stats: '📈 선수 기록', records: '🏟️ 팀 기록', fans: '📣 팬 광장', tactic: '🧠 전술 연구실', lab: '🧪 데이터 랩', track: '🎯 업적', rival: '⚔️ 라이벌', diary: '📓 다이어리', bingo: '▦ 시즌 빙고', deck: '🃏 시즌 덱', stand: '🗞️ 가판대', club: '🎙️ 기자회견', comps: '🏆 참가 대회', nsp: '🧩 스쿼드 보강판', xfer: '📔 이적 일기', recap: '🎬 시즌 리캡', mcard: '🃏 감독 카드', shop: '🛒 상점' };
+    var N = { now: '📊 대시보드', game: '⚽ 경기 중', matches: '🗂 경기 리포트', predict: '🔮 시즌 전망', squad: '👥 스쿼드', desk: '🗒 스쿼드 플랜', training: '🏋️ 훈련', youth: '🌱 아카데미', scout: '🔭 스카우팅', market: '💼 이적시장', story: '📰 뉴스룸', ach: '🎯 목표 · 업적', trophy: '🏆 트로피룸', cards: '🃏 카드', stats: '📈 선수 기록', records: '🏟️ 팀 기록', fans: '📣 팬 광장', tactic: '🧠 전술 연구실', lab: '🧪 데이터 랩', track: '🎯 업적', rival: '⚔️ 라이벌', diary: '📓 다이어리', bingo: '▦ 시즌 빙고', deck: '🃏 시즌 덱', stand: '🗞️ 가판대', club: '🎙️ 기자회견', comps: '🏆 참가 대회', nsp: '🧩 여름 계획', xfer: '📔 이적 일기', recap: '🎬 시즌 리캡', mcard: '🃏 감독 카드', shop: '🛒 상점' };
     return N[v] || v;
   }
 
@@ -81,15 +70,22 @@
     var b = document.getElementById('yqBell'); if (b) return b;
     var st = document.querySelector('.top .state'); if (!st) return null;
     b = document.createElement('button'); b.type = 'button'; b.id = 'yqBell'; b.className = 'ghost yq-bell'; b.title = '알림함: 지나간 알림 · 비서 말 · 지난 경기 브리핑';
-    b.innerHTML = '🔔<span>알림</span><b class="yq-n" hidden></b>';
+    b.innerHTML = '<i class="yq-old" style="font-style:normal">🔔<span>알림</span></i><span class="yq-tasks" style="display:none">할 일 <b id="v6Tasks">–</b></span><b class="yq-n" hidden></b>';
     // bell-ins-v2 (PC 12-12: bell landed right of ─ ☐ ✕ = misclick on close): before 비서, else before 맨 위 고정 / 미니 / the window buttons, never after them
     var at = null; ['coachOn', 'pinBtn', 'miniOn', 'refresh', 'winBtns'].some(function (id) { var x = document.getElementById(id); if (x && x.parentNode === st) { at = x; return true; } return false; });
     st.insertBefore(b, at);   // bell-ins-v1: #coachOn can sit elsewhere while the top bar redraws (chaos 400-player scene)
-    b.onclick = function (e) { e.stopPropagation(); alToggle(); };
+    b.onclick = function () {
+      if (!AL.open && document.body.classList.contains('v6')) openAlarm('tasks');
+      else alToggle();
+    };
     return b;
   }
   // bell-now-v1 (Fable 12-12: '모두 읽음' left a 1 on the bell): the number is unread notices only; 지금 처리 is a separate red dot
-  function bellPaint() { var b = bell(); if (!b) return; var n = unread(), k = nowN(), e = b.querySelector('.yq-n'); e.hidden = !n; e.textContent = n > 9 ? '9+' : String(n); b.classList.toggle('on', AL.open); b.classList.toggle('yq-now', k > 0); b.title = '알림함' + (n ? ' · 안 읽은 알림 ' + n : '') + (k ? ' · 지금 처리 ' + k : ''); }
+  function bellPaint() { var b = bell(); if (!b) return; var n = unread(), k = nowN(), e = b.querySelector('.yq-n'); var text = n > 9 ? '9+' : String(n), title = '알림함' + (n ? ' · 안 읽은 알림 ' + n : '') + (k ? ' · 지금 처리 ' + k : '');
+    if (e.hidden !== !n) e.hidden = !n;
+    if (e.textContent !== text) e.textContent = text;
+    b.classList.toggle('on', AL.open); b.classList.toggle('yq-now', k > 0);
+    if (b.title !== title) b.title = title; }
   function dayLabel(x, today) {
     var date = String(x.gd || '').slice(0, 10);
     if (!md(date)) return '날짜 미상';
@@ -104,17 +100,28 @@
     if (!cnt[alFil]) alFil = 'all';
     var chips = !L.length ? '' : '<div class="yq-chips"><button type="button" data-yqfil="all" class="' + (alFil === 'all' ? 'on' : '') + '">전체 ' + L.length + '</button>'
       + ['pl', 'ach', 'co', 'fw', 'etc'].filter(function (k) { return cnt[k]; }).map(function (k) { return '<button type="button" data-yqfil="' + k + '" class="' + (alFil === k ? 'on' : '') + '">' + KIND[k][0] + ' ' + KIND[k][1] + ' ' + cnt[k] + '</button>'; }).join('') + '</div>';
+    var preL = d.seasonComplete || d.phase === 'review' ? '확인할 일 ' : '다음 경기 전 ';   // end-strip-v1
     var h = '<div class="yq-hd"><b>알림함</b><small>안 읽음 ' + unread() + ' · 이 세이브 · 최근 50개</small><span class="sp"></span><button type="button" class="yq-sm" data-yqread>모두 읽음</button><button type="button" class="yq-x" data-yqclose aria-label="닫기">✕</button></div>';
-    // al-one-v1 (UI redo 공통 틀): three groups, each thing once — 지금 처리 (red rows of the 감독 체크리스트) · 다음 경기 전 (the same rows as
-    //   홈's '확인할 것', Y.checkRows) · 읽어볼 소식 (the kept notices below). The first two are worked out now, not stored.
     var G = Y.checkRows ? Y.checkRows(d, Infinity) : null, gNow = G ? G.now : [], gPre = G ? G.pre.filter(function (r) { return !(r.ic && gNow.some(function (n) { return n.ic === r.ic; })); }) : [];
+    const grouped=new Map();
+    for (const r of gPre) {
+      const key=r.n && r.reason ? [r.lv,r.go,r.reason.replace(/^FM 선발 · /,'')].join('|') : r;
+      if (!grouped.has(key)) grouped.set(key,[]);
+      grouped.get(key).push(r);
+    }
+    gPre=Array.from(grouped.values());
     if (Y.gx7Slot) h += Y.gx7Slot('inboxCounters', [gNow.length, gPre.length],
-      '<div class="yq-sec">지금 처리 ' + gNow.length + ' · 다음 경기 전 ' + gPre.length + '</div>');
+      '<div class="yq-sec">지금 처리 ' + gNow.length + ' · ' + preL + gPre.length + '</div>');
     h += chips + '<div class="yq-body">';
     if (alFil !== 'all') { gNow = []; gPre = []; }
     var gGo = function (ic) { return ic === '📨' ? '' : /🩹|💪|🟨|🟥|🚑|🚪|⏱️|🔋|🪫/.test(ic) ? 'squad' : 'desk'; };   // go-same-v1 (Fable 12-12): same room as the 홈 chip
     if (gNow.length) h += '<div class="yq-sec yq-gn">지금 처리 ' + gNow.length + '</div>' + gNow.map(function (r) { var g = gGo(r.ic); return '<button type="button" class="yq-it yq-g" data-yqgo="' + g + '"><i>' + esc(r.ic) + '</i><span><b>' + esc(r.t) + '</b></span>' + (g ? '<em>' + esc(menuName(g)) + ' →</em>' : '') + '</button>'; }).join('');
-    if (gPre.length) h += '<div class="yq-sec yq-gp">다음 경기 전 ' + gPre.length + '</div>' + gPre.map(function (r) { return '<button type="button" class="yq-it yq-g" data-yqgo="' + esc(r.go || '') + '"><i class="yq-dot lv-' + esc(r.lv) + '"></i><span><b>' + esc(r.t) + '</b></span>' + (r.go ? '<em>' + esc(r.gn) + ' →</em>' : '') + '</button>'; }).join('');
+    const alertRow=function (r) { return '<button type="button" class="yq-it yq-g" data-yqgo="' + esc(r.go || '') + '"><i class="yq-dot lv-' + esc(r.lv) + '"></i><span><b>' + esc(r.t) + '</b></span>' + (r.go ? '<em>' + esc(r.gn) + ' →</em>' : '') + '</button>'; };
+    if (gPre.length) h += '<div class="yq-sec yq-gp">' + preL + gPre.length + '</div>' + gPre.map(list=>{
+      if (list.length===1) return alertRow(list[0]);
+      const r=list[0], title=r.reason.replace(/^FM 선발 · /,'').replace('실전 감각 낮음','경기 감각 낮음');
+      return '<details><summary class="yq-it yq-g"><i class="yq-dot lv-'+esc(r.lv)+'"></i><span><b>'+esc(title)+' '+list.length+'명</b></span><em>명단 ▾</em></summary>'+list.map(alertRow).join('')+'</details>';
+    }).join('');
     if ((gNow.length || gPre.length) && (B || L.length)) h += '<div class="yq-sec yq-gr">읽어볼 소식</div>';
     if (B && alFil === 'all') {
       var r = B.res || {};
@@ -154,7 +161,9 @@
     if (!p) { p = document.createElement('div'); p.id = 'yqAl'; p.className = 'yq-pop'; document.body.appendChild(p); }
     p.innerHTML = alHtml(d);
     var b = bell(); if (b) {
-      var r = b.getBoundingClientRect(), top = Math.max(10, Math.min(r.bottom + 8, window.innerHeight - 260));
+      var r = b.getBoundingClientRect();
+      if (!r.width && document.getElementById('ptMenuButton')) r = document.getElementById('ptMenuButton').getBoundingClientRect();
+      var top = Math.max(10, Math.min(r.bottom + 8, window.innerHeight - 260));
       p.style.top = top + 'px'; p.style.maxHeight = 'min(620px,calc(100vh - ' + (top + 10) + 'px))';
       p.style.right = Math.max(10, Math.min(window.innerWidth - 490, window.innerWidth - r.right - 60)) + 'px';
     }
@@ -203,6 +212,7 @@
     w = document.createElement('span'); w.id = 'yqNav'; w.className = 'yq-nav';
     w.innerHTML = '<button type="button" data-yqnav="-1" title="뒤로 (Alt+← · 마우스 옆 버튼) · 꾹 누르면 최근 화면">◀</button><button type="button" data-yqnav="1" title="앞으로 (Alt+→)">▶</button>';
     var st = document.querySelector('.top .state'); if (st) st.insertBefore(w, st.firstChild); else br.appendChild(w);
+    if (Y.mods.rooms && Y.mods.rooms.more) Y.mods.rooms.more();
     var hold = 0, back = w.querySelector('[data-yqnav="-1"]');
     back.addEventListener('mousedown', function () { hold = setTimeout(function () { hold = -1; nvMenu(true); }, 450); });
     back.addEventListener('mouseup', function () { if (hold > 0) clearTimeout(hold); });

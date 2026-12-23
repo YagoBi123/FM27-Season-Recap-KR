@@ -12,7 +12,9 @@
   function M$(n) { n = +n || 0; if (Y.money) return Y.money(n); return n >= 1e6 ? '£' + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n > 0 ? '£' + Math.round(n / 1e3) + 'K' : '£0'; }
   function cm(pl) { var m = String(pl.raw.height || '').match(/(\d{3})/); return m ? +m[1] : null; }
   function vMax(pl) { var b = Y.parseMoney(pl.raw.valueMax), a = Y.parseMoney(pl.raw.valueMin); return b != null ? b : a; }
-  function vMin(pl) { var a = Y.parseMoney(pl.raw.valueMin), b = Y.parseMoney(pl.raw.valueMax); return a != null ? a : b; }
+  // money-twice-v1: limits and budget are raw £, the value text can be won
+  function vRate() { return Y.moneyRate && Y.moneyRate() || 1; }
+  function vMin(pl) { var a = Y.parseMoney(pl.raw.valueMin), b = Y.parseMoney(pl.raw.valueMax); var v = a != null ? a : b; return v == null ? v : v / vRate(); }
   function normLg(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9가-힣]/g, ''); }
 
   // [id, label, test(r, ctx) → true | false | null (unknown), hint]
@@ -27,8 +29,8 @@
     ['under', '🔍 저평가', function (r) { return r.ev.under ? true : window.YG.mods.dbuy ? false : null; }, '실력은 이 자리 상위인데 FM 몸값은 하위 · xG보다 덜 넣은 공격수 (dbuy-v1, 🎯 추천의 🔍 저평가만과 같은 판정)'],
     ['budget', '남은 예산 안', function (r, c) { var v = vMin(r.pl); return v == null || !c.budget ? null : v <= c.budget; }, '몸값 범위의 아래쪽이 남은 이적 예산 안'],
     ['wageok', '주급 여유 안', function (r, c) { var w = r.pl.wage; return w == null || !c.wageLeft ? null : w <= c.wageLeft; }, '지금 주급이 우리 주급 여유보다 적어요'],
-    ['expiring', '계약 12개월 이하', function (r) { var m = r.pl.months; return m == null ? null : m <= 12; }],
-    ['free', '사전 계약 가능 (6개월 이하)', function (r) { var m = r.pl.months; return m == null ? null : m <= 6; }],
+    ['expiring', '계약 12개월 이하', function (r) { var m = r.pl.months; return m == null ? null : m >= 0 && m <= 12; }],
+    ['free', '사전 계약 가능 (6개월 이하)', function (r) { var m = r.pl.months; return m == null ? null : m >= 0 && m <= 6; }],
     ['proven', '검증된 실전파', function (r) { return r.pl.minutes >= 1800 && (r.pl.rating || 0) >= 7; }, '1,800분 이상 · 평점 7.0 이상'],
     ['rated', '평점 7.0 이상', function (r) { return r.pl.rating ? r.pl.rating >= 7 : null; }],
     ['regular', '주전급 출전 (1,800분+)', function (r) { return r.pl.minutes >= 1800; }],

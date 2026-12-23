@@ -6,19 +6,19 @@
    the match-centre records (mcStore), the club ledger (lgAll), squad and fixtures. No hidden values, nothing written to FM.
    Work happens once per FM day (memo on day + last result), never during a match. News goes to the 🔔 알림함 only
    (dev rule 6: 놀이터 소식은 토스트 없이). Store: careerKey 'tale' (세이브 창고 moves it like any other career key). */
-(function () {
-  'use strict';
-  var Y = window.YG; if (!Y || Y.mods.tale) return;
-  var esc = Y.esc, num = Y.num || function (n) { return String(n); };
-
+(function(){
+'use strict';
+function fmtPos642(p){return window.YG.fm642 ? window.YG.fm642(p):p;}
+var Y = window.YG;if(!Y || Y.mods.tale)return;
+var esc = Y.esc,num = Y.num || function(n){return String(n);};
   // ── helpers ──────────────────────────────────────────────
-  function key(d) { return Y.careerKey(d, 'tale'); }
-  var STC = { k: '', s: null };
-  function store(d) { var k = key(d); if (STC.k === k && STC.s) return STC.s; var s = Y.loadJson(k, null); if (!s || typeof s !== 'object') s = {}; s.jx = s.jx || {}; s.ch = s.ch || {}; s.arc = s.arc || {}; STC.k = k; STC.s = s; return s; }
-  var REV = 0;
-  function save(d) { REV++; try { Y.saveJson(key(d), store(d)); } catch (e) { } }
-  var MEMO = {};
-  function dkey(d) { var r = (d.recent || [])[0], n = (d.next || [])[0]; return [d.club, d.season, d.gameDate, r ? r.date + r.res + r.gf + r.ga : '', n ? n.date + n.opp : '', (d.squad || []).length, REV].join('|'); }
+  function key(d){return Y.careerKey(d,'tale');}
+var STC ={k:'',s:null};
+function store(d){var k = key(d);if(STC.k === k && STC.s)return STC.s;var s = Y.loadJson(k,null);if(!s || typeof s !== 'object')s ={};s.jx = s.jx ||{};s.ch = s.ch ||{};s.arc = s.arc ||{};STC.k = k;STC.s = s;return s;}
+var REV = 0;
+function save(d){REV++;try{Y.saveJson(key(d),store(d));}catch(e){}}
+var MEMO ={};
+function dkey(d){var r =(d.recent ||[])[0],n =(d.next ||[])[0];return[d.club, d.season, d.gameDate, r ? r.date + r.res + r.gf + r.ga : '', n ? n.date + n.opp : '', (d.squad || []).length, REV].join('|'); }
   function mm(name, fn) { return function (d, x) { if (!d) return ''; var k = dkey(d) + '|' + (x || ''), M = MEMO[name]; if (M && M.k === k) return M.h; var h = fn(d, x); MEMO[name] = { k: k, h: h }; return h; }; }
   function cn(n) { try { return Y.cleanName(n); } catch (e) { return String(n || ''); } }
   function ln(n) { try { return Y.lastName(n); } catch (e) { var p = String(n || '').split(' '); return p[p.length - 1]; } }
@@ -396,7 +396,7 @@
     var a = A.filter(function (x) { return x.k === PICK; })[0] || A[0], T = ARC[a.kind];
     var face = ''; try { face = Y.faceHtml(a.p.id, a.p.name, 'face'); } catch (e) { } if (!face) face = '<span class="tz-fc">' + esc(String(a.p.name || '?').split(' ').map(function (w) { return w.charAt(0); }).join('').slice(0, 2)) + '</span>';
     var CH = chapters(a);
-    var main = '<div class="tz-arc">' + face + '<div><h4>' + esc(cn(a.p.name)) + '</h4><small>' + esc([a.p.pos, a.p.age ? a.p.age + '세' : '', (d.season || '') + ' 시즌의 이야기'].filter(Boolean).join(' · ')) + '</small><span class="tz-tag ' + T[1] + '">' + esc(T[0]) + '</span></div></div>' + spark(a)
+    var main = '<div class="tz-arc">' + face + '<div><h4>' + esc(cn(a.p.name)) + '</h4><small>' + esc([fmtPos642(a.p.pos), a.p.age ? a.p.age + '세' : '', (d.season || '') + ' 시즌의 이야기'].filter(Boolean).join(' · ')) + '</small><span class="tz-tag ' + T[1] + '">' + esc(T[0]) + '</span></div></div>' + spark(a)
       + CH.map(function (c, i) { return '<div class="tz-ch"><b>' + (i + 1) + '장</b><span>' + esc(c.t) + (i === CH.length - 1 ? ' <i>지금 여기</i>' : '') + '</span></div>'; }).join('');
     var list = A.slice(0, 6).map(function (x) { var t = ARC[x.kind]; return '<button type="button" class="tz-pick' + (x === a ? ' on' : '') + '" data-tlarc="' + esc(x.k) + '"><span>' + esc(cn(x.p.name)) + '<small>' + esc(x.why) + '</small></span><span class="tz-tag ' + t[1] + '">' + esc(t[0]) + '</span></button>'; }).join('');
     var sum = '<span class="tz-k">Story</span><span class="tz-h">' + esc(ln(a.p.name)) + ' · ' + esc(T[0]) + (A.length > 1 ? ' 외 ' + (A.length - 1) + '명' : '') + '</span><span class="tz-s">이번 시즌 선수들의 이야기</span>';
@@ -513,7 +513,7 @@
     var bar = function (lbl, v, cls) { return '<div class="tz-jb"><span>' + lbl + '</span><i><u class="' + cls + '" style="width:' + Math.round((v || 0) / 3 * 100) + '%"></u></i><b>' + f2(v) + '</b></div>'; };
     var side = '<div><p class="tz-sub">경기당 승점 (3점 만점)</p>' + (a != null ? bar('부임 전', a, 'pre') : '') + bar('부임 뒤', b, 'post')
       + (left && b != null ? '<p class="tz-jp">남은 리그 <b>' + left + '경기</b> · 이 페이스면 시즌 끝 약 <b>' + Math.round((J.pre.pts + J.post.pts) + b * left) + '점</b>' + (a != null ? '<br><small>부임 전 페이스였다면 약 ' + Math.round((J.pre.pts + J.post.pts) + a * left) + '점</small>' : '') + '</p>' : '') + '</div>';
-    var body = big + '<div class="tz-cols">' + tbl + side + '</div><p class="tz-note">' + (say ? say + ' · ' : '') + '리그만 · 부임 전 = FM 시즌 기록 − 야고비가 저장한 부임 뒤 경기 · 순위 그래프는 기록실 › 시즌 전망</p>';
+    var body = big + '<div class="tz-cols">' + tbl + side + '</div><p class="tz-note">' + (say ? say + ' · ' : '') + '리그만 · 부임 전 = FM 시즌 기록 − 야고비가 저장한 부임 뒤 경기 · 순위 그래프는 분석실 › 시즌 전망</p>';
     var open = true; try { open = localStorage.getItem('yagobi.tale.open.join') !== '0'; } catch (e) { }
     return '<details class="card tz-card tz-joinc" style="margin:0 0 14px" data-tlfold="join"' + (open ? ' open' : '') + '><summary>' + sum + '</summary><div class="tz-body">' + body + '</div></details>';
   }

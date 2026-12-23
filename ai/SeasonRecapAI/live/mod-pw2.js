@@ -89,7 +89,7 @@
         x.goals != null && x.goals > 0 ? x.goals + '골' : ''].filter(Boolean).join(' · ');
       const tone = x.r >= 7.5 ? 'high' : x.r >= 7 ? 'good' : x.r < 6.5 ? 'low' : 'base';
       return '<li class="pw2-' + tone + '" title="' + esc(tip) + '" aria-label="' + esc(tip) + '"><time datetime="' + x.date + '">' +
-        date + '</time><b>' + mark + '</b><span>' + (x.mins == null ? '시간 미상' : x.mins + '분') + '</span></li>';
+        date + '</time><b>' + mark + '</b><i class="pw2-bar" aria-hidden="true"><i style="width:' + Math.round(Math.max(8,Math.min(100,(x.r - 5.5) * 100 / 3.5))) + '%"></i></i><span>' + (x.mins == null ? '시간 미상' : x.mins + '분') + '</span></li>';
     }).join('');
     return '<div class="pw2-panel pw2-trend"><div class="pw2-head"><h3>최근 ' + rated.length +
       '경기 평점</h3><span class="pw2-avg">평균 <b>' + avg.toFixed(2) + '</b></span>' + diff +
@@ -165,6 +165,44 @@
         empty('비교할 선수단 기록이 부족해요.')) + '</div>';
   }
 
+  // pw-more-v1 (jacob 12-22 시안 3 "추천하는대로 고치고"): strengths and weak spots, rivals for the same line, and how he is now,
+  // from the squad snapshot only (six overview values, line, minutes, morale, contract). No role or fitness: FM does not hand them over.
+  function more(d, p) {
+    const squad = list(d.squad).filter(x => x && !x.loanedOut), out = [];
+    const st = list(p.stats).length === 6 && p.stats.every(Number.isFinite) ? p.stats : null;
+    const names = (Y.statNames || {})[p.keeper ? 'keeper' : 'field'];
+    if (st && names) {
+      const pool = squad.filter(x => !!x.keeper === !!p.keeper && list(x.stats).length === 6);
+      const avg = pool.length >= 3 ? st.map((_,k) => pool.reduce((a,x) => a + x.stats[k],0) / pool.length) : null;
+      const rows = st.map((v,k) => ({ v, name: names[k], gap: avg ? Math.round(v - avg[k]) : null })).sort((a,b) => b.v - a.v);
+      const line = (x,cls) => '<div class="pw2-attr pw2-' + cls + '"><span>' + esc(x.name) + '</span><i aria-hidden="true"><i style="width:' +
+        Math.max(4,Math.min(100,x.v)) + '%"></i></i><b>' + Math.round(x.v) + '</b><em>' + (x.gap == null ? '' : (x.gap > 0 ? '+' : '') + x.gap) + '</em></div>';
+      out.push('<div class="pw2-panel pw2-sw"><div class="pw2-head"><h3>강점 · 약점</h3><span>능력치 개요 여섯 칸' + (avg ? ' · 옆 숫자는 팀 평균과 차이' : '') + '</span></div>' +
+        '<h4>강점</h4>' + rows.slice(0,3).map(x => line(x,'up')).join('') + '<h4>약점</h4>' + rows.slice(3).reverse().map(x => line(x,'dn')).join('') + '</div>');
+    }
+    const zone = n => n === 0 ? 0 : n === 1 ? 1 : n >= 2 && n <= 4 ? 2 : n === 5 ? 3 : null, mine = zone(p.line);
+    if (mine != null) {
+      const rivals = squad.filter(x => zone(x.line) === mine).sort((a,b) => (count(b.minutes) || 0) - (count(a.minutes) || 0));
+      const at = rivals.indexOf(p), from = Math.max(0,Math.min(at - 2,rivals.length - 5)), shown = rivals.slice(from,from + 5);
+      if (rivals.length >= 2 && at >= 0) out.push('<div class="pw2-panel pw2-rivals"><div class="pw2-head"><h3>같은 자리 경쟁</h3><span>' +
+        ['골키퍼','수비','미드필더','공격'][mine] + ' ' + rivals.length + '명 · 출전 시간 순</span></div>' +
+        '<div class="pw2-rv pw2-rvh"><span>#</span><span>선수</span><span>나이</span><span>경기</span><span>시간</span><span>평점</span></div>' +
+        shown.map((x,i) => '<div class="pw2-rv' + (x === p ? ' me' : '') + '"><span>' + (from + i + 1) + '</span><span><b>' + esc(text(x.name)) + '</b><small>' +
+          esc(Y.fm642 ? Y.fm642(x.pos) || '' : x.pos || '') + '</small></span><span>' + (x.age || '') + '</span><span>' + (count(x.apps) ?? '–') + '</span><span>' +
+          (count(x.minutes) == null ? '–' : x.minutes.toLocaleString('ko-KR')) + '</span><span>' + (x.apps >= 3 && rating(x.rating) ? x.rating.toFixed(2) : '–') + '</span></div>').join('') + '</div>');
+    }
+    const rows = [], mor = { superb:['최상','up'], 'very good':['매우 좋음','up'], good:['좋음','up'], okay:['보통',''], poor:['낮음','dn'], 'very poor':['낮음','dn'], abysmal:['낮음','dn'] }[String(p.morale || '').toLowerCase()];
+    rows.push(['몸 상태', p.injured ? '<b class="dn">부상 중</b>' : '<b>뛸 수 있어요</b>']);
+    if (mor) rows.push(['사기', '<b class="' + mor[1] + '">' + mor[0] + '</b>']);
+    const team = Math.max(0,...squad.map(x => count(x.apps) || 0)), mins = count(p.minutes);
+    if (mins != null && team >= 3) rows.push(['출전 비중', '<b>' + Math.min(100,Math.round(mins * 100 / (team * 90))) + '%</b> <small>팀 최다 출전 ' + team + '경기 기준</small>']);
+    const end = day(p.contract), now = day(d.gameDate);
+    if (valid(end) && valid(now)) { const mo = Math.round((Date.parse(end) - Date.parse(now)) / 2629800000);
+      rows.push(['계약', '<b class="' + (mo <= 6 ? 'dn' : '') + '">' + (mo >= 12 ? Math.floor(mo / 12) + '년 ' + (mo % 12 ? mo % 12 + '개월 ' : '') : Math.max(0,mo) + '개월 ') + '남음</b>']); }
+    if (rows.length > 1) out.push('<div class="pw2-panel pw2-now"><div class="pw2-head"><h3>지금 상태</h3></div>' + rows.map(r => '<div class="pw2-st"><span>' + r[0] + '</span><p>' + r[1] + '</p></div>').join('') + '</div>');
+    return out.length ? '<div class="pw2-more3" style="--pw-m:' + out.length + '">' + out.join('') + '</div>' : '';
+  }
+
   function fold(node, key, title, desc, memory) {
     const details = document.createElement('details');
     details.className = 'pw2-fold pw2-' + key;
@@ -189,6 +227,7 @@
     const memo = card.querySelector(':scope > .pd-memo');
     board.before(view);
     view.prepend(hero);
+    try { view.insertAdjacentHTML('afterend', more(d, p)); } catch (e) { }
     fold(board, 'more', '상세 기록', '능력치 · 경기별 추이 · 이적 시세', memory);
     if (contract && contract.matches('.pd-sec:not(.pd-memo)'))
       fold(contract, 'contract', '계약과 성장', '주급 · 계약 만료 · 구단 경력', memory);
@@ -276,6 +315,35 @@
     #drawerCard .pw2-rank{grid-template-columns:1fr 1fr 1fr 1fr;gap:4px;padding:7px 0}
     #drawerCard .pw2-rank>i{grid-row:2;grid-column:1/-1}
   }
+  #drawerCard .pw2-form .pw2-bar,#drawerCard .pw2-form .pw2-bar>i{display:block;height:5px;border-radius:2px}
+  #drawerCard .pw2-form .pw2-bar{width:72%;background:var(--line)}
+  #drawerCard .pw2-form .pw2-bar>i{background:var(--pw-color)}
+  #drawerCard .pw2-more3{--pw-fs:13px;--pw-sm:12px;--pw-h:16px;--pw-pad:16px;display:grid;grid-template-columns:repeat(var(--pw-m),minmax(0,1fr));gap:12px;margin-top:12px;font-size:var(--pw-fs);color:var(--ink);font-variant-numeric:tabular-nums}
+  #drawerCard .pw2-more3 .pw2-rivals{flex:1.35}
+  #drawerCard .pw2-more3 h3{margin:0;color:var(--ink);font-size:var(--pw-h);font-weight:800;letter-spacing:-.03em}
+  #drawerCard .pw2-more3 h4{margin:10px 0 2px;font-size:var(--pw-sm);color:var(--muted);font-weight:700}
+  #drawerCard .pw2-more3 .pw2-head{margin-bottom:6px}
+  #drawerCard .pw2-attr{display:grid;grid-template-columns:4.6em minmax(30px,1fr) 2em 2.4em;align-items:center;gap:8px;min-height:2em}
+  #drawerCard .pw2-attr>i,#drawerCard .pw2-attr>i>i{display:block;height:7px;border-radius:2px;background:var(--line)}
+  #drawerCard .pw2-attr.pw2-up>i>i{background:var(--good,var(--win,#39b98b))}
+  #drawerCard .pw2-attr.pw2-dn>i>i{background:var(--bad,#d87068)}
+  #drawerCard .pw2-attr b{text-align:right}
+  #drawerCard .pw2-attr em{font-style:normal;text-align:right;color:var(--muted);font-size:var(--pw-sm)}
+  #drawerCard .pw2-rv{display:grid;grid-template-columns:1.4em minmax(0,1fr) 2.4em 2.6em 3.6em 3em;gap:8px;align-items:center;min-height:2.3em;border-top:1px solid var(--line);text-align:right}
+  #drawerCard .pw2-rv>span:nth-child(2){text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #drawerCard .pw2-rv small{margin-left:6px;color:var(--muted);font-size:var(--pw-sm)}
+  #drawerCard .pw2-rvh{border-top:0;color:var(--muted);font-size:var(--pw-sm);min-height:1.6em}
+  #drawerCard .pw2-rv.me{background:color-mix(in srgb,var(--acc) 14%,transparent);box-shadow:inset 3px 0 0 var(--acc)}
+  #drawerCard .pw2-rv.me>span:first-child{padding-left:4px}
+  #drawerCard .pw2-st{display:grid;grid-template-columns:5em minmax(0,1fr);gap:8px;align-items:baseline;min-height:2.3em;padding-top:6px;border-top:1px solid var(--line)}
+  #drawerCard .pw2-st span{color:var(--muted)}
+  #drawerCard .pw2-st p{margin:0}
+  #drawerCard .pw2-st small{color:var(--muted);font-size:var(--pw-sm)}
+  #drawerCard .pw2-more3 b.up{color:var(--good,var(--win,#39b98b))}
+  #drawerCard .pw2-more3 b.dn{color:var(--bad,#d87068)}
+  @media(min-width:2200px){#drawerCard .pw2-more3{--pw-fs:15px;--pw-sm:14px;--pw-h:18px;--pw-pad:18px}}
+  @media(max-width:1500px){#drawerCard .pw2-more3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media(max-width:920px){#drawerCard .pw2-more3{grid-template-columns:minmax(0,1fr)}}
   `;
   if (!document.getElementById(style.id)) document.head.appendChild(style);
   Y.mods.pw2 = { mount };

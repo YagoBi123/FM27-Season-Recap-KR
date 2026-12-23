@@ -399,7 +399,7 @@ namespace SeasonReview
                 foreach (var name in shelf.Competitions)
                 {
                     var row = RxLedgerLine(trophy, at++, false, _rxGraphics ? Math.Max(82f, RxRow * 2f) : RxLedgerHeight);
-                    if (_rxGraphics && Rx.Doc.Artwork?.Trophy(name) is { } trophyArt &&
+                    if (_rxGraphics && Rx.Doc.Artwork?.TrophyOrDrawn(name) is { } trophyArt &&
                         TrophyDisplay(trophyArt, RxUnit(58f), RxUnit(74f)) is { } image)
                         row.Add(image);
                     RxLabel(row, shelf.Caption(name), _rxGraphics ? 18f : 14f, SeasonGold, true, 1.65f);

@@ -80,7 +80,9 @@ namespace SeasonReview
             foreach (var leader in leaders.OrderByDescending(r => r.Percentile).ThenByDescending(r => r.Player.Minutes)
                 .ThenBy(r => r.Player.Name, StringComparer.Ordinal).Take(6))
                 table.Rows.Add(leader.Row);
-            section.Add(new Subheading { Text = "리그에서 통한 우리 선수", Key = "lab.league.title" });
+            var bestRow = table.Rows[0];
+            section.Add(new Subheading { Text = "리그에서 통한 우리 선수", Key = "lab.league.title",
+                Conclusion = RecapName(bestRow[0]) ? $"{bestRow[0]}의 {bestRow[1]} 기록은 같은 포지션에서 백분위 {leaders.Max(r => r.Percentile)}에 올랐다." : null });
             section.Add(new Note { Text = root.GetProperty("date").GetString() + " 기준 · 같은 포지션 450분 이상 · 선수별 최고 기록만 표시 · 패스 성공률은 %" });
             section.Add(table);
         }
@@ -155,7 +157,9 @@ namespace SeasonReview
                 }
                 table.Rows.Add(cells);
             }
-            section.Add(new Subheading { Text = "리그 전체 TOP", Key = "lab.league.top.title" });
+            int featured = lists.Count(l => l.Rows.Any(r => r.Mine));
+            section.Add(new Subheading { Text = "리그 전체 TOP", Key = "lab.league.top.title",
+                Conclusion = featured > 0 && lists.Count >= 2 ? $"리그 상위 기록 {lists.Count}개 부문 중 {featured}개에 우리 팀이 이름을 올렸다." : null });
             if (root.TryGetProperty("date", out var day) && day.ValueKind == JsonValueKind.String)
                 section.Add(new Note { Text = day.GetString() + " 집계" + (hasRatings ? " · 평점은 5경기 이상 출전한 선수만 표시" : "") });
             section.Add(table);
@@ -199,7 +203,8 @@ namespace SeasonReview
                 });
                 table.Effects.Add(Math.Max(0.1, ppg));
             }
-            section.Add(new Subheading { Text = _s.Get("lab.opp.title"), Key = "lab.opp.title" });
+            var heading = new Subheading { Text = _s.Get("lab.opp.title"), Key = "lab.opp.title" };
+            section.Add(heading);
             section.Add(new Note { Text = _s.Format("lab.opp.note", ("size", N(size)), ("third", N(third))) });
             section.Add(table);
             var seen = ppgs.Where(x => x.Played >= 4).OrderByDescending(x => x.Ppg).ToList();
@@ -209,7 +214,9 @@ namespace SeasonReview
                 string read = bestAlone && worstAlone ? _s.Format("lab.opp.read", ("best", _s.Get(seen[0].Key)), ("worst", _s.Get(seen[^1].Key)))
                     : bestAlone ? _s.Format("lab.opp.read.best", ("best", _s.Get(seen[0].Key)))
                     : worstAlone ? _s.Format("lab.opp.read.worst", ("worst", _s.Get(seen[^1].Key))) : null;
-                if (read != null) section.Add(new Bullets { Items = { read } });
+                if (_s.Code == "ko")
+                    heading.Conclusion = $"{_s.Get(seen[0].Key)}을 상대로 {_s.Get(seen[^1].Key)}보다 경기당 승점을 {Decimal1(seen[0].Ppg - seen[^1].Ppg)}점 더 따냈다.";
+                else if (read != null) section.Add(new Bullets { Items = { read } });
             }
         }
 
@@ -233,14 +240,16 @@ namespace SeasonReview
                 table.Rows.Add(new[] { _s.Get(row.Key), N(group.Count), draw ? "-" : N(group.Count(m => m.Outcome == 'W')), draw ? "-" : N(group.Count(m => m.Outcome == 'L')) });
             }
             if (table.Rows.Count < 2) return;
-            section.Add(new Subheading { Text = _s.Get("lab.margin.title"), Key = "lab.margin.title" });
+            var heading = new Subheading { Text = _s.Get("lab.margin.title"), Key = "lab.margin.title" };
+            section.Add(heading);
             section.Add(table);
             var close = games.Where(m => Math.Abs(m.GoalsFor - m.GoalsAgainst) == 1).ToList();
             if (close.Count >= 4)
             {
                 int won = close.Count(m => m.Outcome == 'W');
                 string key = won * 3 >= close.Count * 2 ? "lab.margin.read.good" : won * 3 <= close.Count ? "lab.margin.read.bad" : "lab.margin.read.even";
-                section.Add(new Bullets { Items = { _s.Format(key, ("won", N(won)), ("count", N(close.Count))) } });
+                if (_s.Code == "ko") heading.Conclusion = $"한 골 차로 끝난 {close.Count}경기 중 {won}경기를 이겼다.";
+                else section.Add(new Bullets { Items = { _s.Format(key, ("won", N(won)), ("count", N(close.Count))) } });
             }
         }
 
@@ -269,12 +278,16 @@ namespace SeasonReview
                 }
                 table.Rows.Add(row);
             }
-            section.Add(new Subheading { Text = _s.Get("lab.score.title"), Key = "lab.score.title" });
+            var heading = new Subheading { Text = _s.Get("lab.score.title"), Key = "lab.score.title" };
+            section.Add(heading);
             section.Add(new Note { Text = _s.Get("lab.score.how") });
             section.Add(table);
             var common = games.GroupBy(m => (m.GoalsFor, m.GoalsAgainst)).OrderByDescending(g => g.Count()).First();
             if (common.Count() >= 3)
-                section.Add(new Bullets { Items = { _s.Format("lab.score.read", ("score", common.Key.GoalsFor + "-" + common.Key.GoalsAgainst), ("count", N(common.Count()))) } });
+            {
+                if (_s.Code == "ko") heading.Conclusion = $"공식전 {games.Count}경기 중 {common.Count()}경기가 {common.Key.GoalsFor}대{common.Key.GoalsAgainst}로 끝났다.";
+                else section.Add(new Bullets { Items = { _s.Format("lab.score.read", ("score", common.Key.GoalsFor + "-" + common.Key.GoalsAgainst), ("count", N(common.Count()))) } });
+            }
         }
 
         // Who shares the goals: by line (the players page already lists the top scorers by name).
@@ -301,7 +314,10 @@ namespace SeasonReview
                 table.Rows.Add(new[] { _s.Get(line.Key), N(g), N(a), N((int)Math.Round(share)) + "%" });
                 table.Effects.Add(Math.Max(0.1, share));
             }
-            section.Add(new Subheading { Text = _s.Get("lab.share.title"), Key = "lab.share.title" });
+            int topShare = (int)Math.Round(scorers[0].Goals * 100.0 / goals);
+            section.Add(new Subheading { Text = _s.Get("lab.share.title"), Key = "lab.share.title",
+                Conclusion = _s.Code == "ko" && topShare >= 25 && RecapName(scorers[0].Name) && !squad.Any(p => p.JoinedMidSeason && p.Goals > 0)
+                    ? $"선수단 득점의 {topShare}%가 {scorers[0].Name} 한 명에게서 나왔다." : null });
             if (table.Rows.Count >= 2) section.Add(table);
             var facts = new Facts();
             facts.Items.Add((_s.Get("lab.share.scorers"), _s.Format("lab.people", ("count", N(scorers.Count)))));
@@ -327,7 +343,8 @@ namespace SeasonReview
             var iron = squad.OrderByDescending(p => p.Minutes).Take(3).ToList();
             facts.Items.Add((_s.Get("lab.min.iron"), string.Join(" · ", iron.Select(p =>
                 _s.Format("lab.min.ironvalue", ("player", p.Name), ("pct", N((int)Math.Round(Math.Min(100, p.Minutes * 100.0 / possible)))))))));
-            section.Add(new Subheading { Text = _s.Get("lab.min.title"), Key = "lab.min.title" });
+            section.Add(new Subheading { Text = _s.Get("lab.min.title"), Key = "lab.min.title",
+                Conclusion = _s.Code == "ko" && squad.Count > 11 ? $"출전 선수 {squad.Count}명 중 상위 11명이 전체 출전 시간의 {eleven}%를 차지했다." : null });
             section.Add(facts);
         }
 
@@ -338,6 +355,7 @@ namespace SeasonReview
             if (home.Count < 3) return;
             var facts = new Facts();
             facts.Items.Add((_s.Get("lab.crowd.avg"), _s.Format("lab.people", ("count", Big((int)Math.Round(home.Average(m => (double)m.Attendance.Value)))))));
+            string conclusion = null;
             var most = home.OrderByDescending(m => m.Attendance).First();
             facts.Items.Add((_s.Get("lab.crowd.max"), _s.Format("lab.crowd.game", ("count", Big(most.Attendance.Value)), ("team", most.Opponent ?? "?"))));
             var least = home.OrderBy(m => m.Attendance).First();
@@ -349,9 +367,11 @@ namespace SeasonReview
                 double last = home.Skip(home.Count - half).Average(m => (double)m.Attendance.Value);
                 double change = (last - first) * 100 / Math.Max(1, first);
                 string key = change >= 5 ? "lab.crowd.up" : change <= -5 ? "lab.crowd.down" : "lab.crowd.flat";
+                if (_s.Code == "ko" && Math.Abs(change) >= 5)
+                    conclusion = $"최근 홈 {half}경기 평균 관중이 첫 {half}경기보다 {Math.Round(Math.Abs(change))}% {(change > 0 ? "늘었다" : "줄었다")}.";
                 facts.Items.Add((_s.Get("lab.crowd.trend"), _s.Format(key, ("pct", N((int)Math.Round(Math.Abs(change)))))));
             }
-            section.Add(new Subheading { Text = _s.Get("lab.crowd.title"), Key = "lab.crowd.title" });
+            section.Add(new Subheading { Text = _s.Get("lab.crowd.title"), Key = "lab.crowd.title", Conclusion = conclusion });
             section.Add(facts);
         }
 

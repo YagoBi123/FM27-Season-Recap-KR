@@ -27,7 +27,7 @@
     gkb: ['발 기술', '킥 · 던지기 · 패스', { Kicking: 1.5, Throwing: 1, Passing: 1, FirstTouch: 0.5 }],
     gkd: ['판단', '위치 선정 · 예측 · 판단', { Positioning: 1.5, Anticipation: 1, Decisions: 1, RushingOut: 1 }]
   };
-  // Tools shown for each position group (most important first) and their weight in the overall grade (OFP).
+  // Position tools, ordered by priority, and their OFP weights.
   var BY = {
     GK: [['ref', 3], ['hnd', 2], ['cmd', 2], ['gkd', 2], ['gkb', 1]],
     CB: [['def', 3], ['air', 2.5], ['phy', 1.5], ['spd', 1.5], ['pas', 1], ['eng', 0.5]],
@@ -143,7 +143,7 @@
   function xiAvg(d) { var c = (d.squad || []).map(function (x) { return +x.card || 0; }).filter(Boolean).sort(function (a, b) { return b - a; }).slice(0, 11); return c.length ? c.reduce(function (a, b) { return a + b; }, 0) / c.length : null; }
   function cumGain(age, yrs) { var s = 0; for (var i = 0; i < yrs; i++) s += Math.max(0, Math.round(ageGain(age + i) / 5)); return s; }   // ability points (card scale) a year
   function yKey(p) { return p.id != null ? 'id:' + p.id : 'name:' + p.name; }
-  var GRP = [['GK', 'GK'], ['CB', 'CB'], ['FB', 'FB'], ['DM', 'DM/CM'], ['AM', 'AM/W'], ['ST', 'ST']];
+  var GRP = [['GK','GK'],['CB','D (C)'],['FB','D/WB (RL)'],['DM','DM/M (C)'],['AM','AM (RLC)'],['ST','ST (C)']];
   function grpOf(p) { var s = String(p.pos || '').toUpperCase(); if (/GK|골키퍼/.test(s)) return 'GK'; if (/ST|스트라|공격수/.test(s)) return 'ST'; if (/AM|W|윙|공격형/.test(s)) return 'AM'; if (/DM|M |M\(|^M|미드/.test(s)) return 'DM'; if (/D \(R|D \(L|WB|풀백|D \(RL/.test(s)) return 'FB'; if (/D/.test(s)) return 'CB'; return { W: 'AM', CM: 'DM' }[p.group] || p.group || 'DM'; }
   function attrGrade(v) { return r5(20 + (v - 1) * 60 / 19); }
   function prospects(d) {

@@ -621,8 +621,8 @@
   }
 
   // ── screen ──
-  var VLS = 'yagobi.outlets.bdvote', CUR = {}, TAB = {}, OPEN = {};
-  function votes() { try { return JSON.parse(localStorage.getItem(VLS) || '{}') || {}; } catch (e) { return {}; } }
+  var CUR = {}, TAB = {}, OPEN = {};
+  function votes() { return window.YG.mods.outlets?.vote()||{}; }
   function ago(m) { return m < 60 ? m + '분' : m < 1440 ? Math.floor(m / 60) + '시간' : Math.floor(m / 1440) + '일'; }
   var TABS = [['all', '전체글'], ['hot', '⚽ 골망글'], ['경기', '경기'], ['짤', '짤'], ['talk', '뇌피셜·질문'], ['이적', '이적']];
   var TC = { 프리뷰: '#1f6f8b', 예상: '#9b3d8a', 직관: '#c2571a', 공지: '#c0392b', 경기: '#2e7d4f', 짤: '#7a4bc2', 뇌피셜: '#b26b00', 질문: '#2a6f97', 일반: '#5f6368', 이적: '#8a5a2b' };
@@ -654,11 +654,12 @@
   }
   function paint() { var T2 = typeof window !== 'undefined' && window.YG && window.YG.mods && window.YG.mods.oltoon; if (T2 && T2.paint) T2.paint(); }
   function redraw(host) { var id = host.getAttribute('data-bdid'), cur = CUR[id]; if (!cur) return; var tmp = document.createElement('div'); tmp.innerHTML = html(cur.bd, cur.o); host.parentNode.replaceChild(tmp.firstChild, host); paint(); }
-  if (typeof document !== 'undefined') document.addEventListener('click', function (e) {
+  if (typeof document !== 'undefined') document.addEventListener('click', function click(e,ready) {
     var t = e.target, host = t && t.closest && t.closest('.bd[data-bdid]'); if (!host) return; var id = host.getAttribute('data-bdid'), b;
+    if(!ready)return window.YG.mods.outlets?.board(()=>{if(host.isConnected)click(e,true);});
     if ((b = t.closest('[data-bdtab]'))) { TAB[id] = b.getAttribute('data-bdtab'); var L = listOf(CUR[id].bd, TAB[id]); if (L.length && !L.some(function (p) { return p.k === OPEN[id]; })) OPEN[id] = (L.filter(function (p) { return !p.pin; })[0] || L[0]).k; redraw(host); return; }
     if ((b = t.closest('[data-bdopen]'))) { OPEN[id] = b.getAttribute('data-bdopen'); redraw(host); var po = document.querySelector('.bd[data-bdid="' + id.replace(/"/g, '\\"') + '"] .bd-post'); if (po && po.getBoundingClientRect().top < 0) po.scrollIntoView({ block: 'start' }); return; }
-    if ((b = t.closest('[data-bdv]'))) { var v = votes(), k = id + '|' + b.getAttribute('data-bdp'), n = +b.getAttribute('data-bdv'); if (v[k] === n) delete v[k]; else v[k] = n; var ks = Object.keys(v); while (ks.length > 300) delete v[ks.shift()]; try { localStorage.setItem(VLS, JSON.stringify(v)); } catch (x) { } redraw(host); }
+    if ((b = t.closest('[data-bdv]'))) { var v = votes(), k = id + '|' + b.getAttribute('data-bdp'), n = +b.getAttribute('data-bdv'); if (v[k] === n) delete v[k]; else v[k] = n; var ks = Object.keys(v); while (ks.length > 300) delete v[ks.shift()]; window.YG.mods.outlets.vote(v); redraw(host); }
   });
   var CSSON = false;
   function css() {

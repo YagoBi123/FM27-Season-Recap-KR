@@ -1,13 +1,4 @@
-/* Yagobi next major — 기존 화면 업그레이드 묶음 (jacob 12-04 "1,3,4,5,7,8,9 다듬고 만들어줘"). Loaded lazily by modPiece.
-   · outlook  🔮 시즌 전망: 확률 변화 + 예측 순위 변화를 한 그래프로, ◆ 판을 바꾼 경기 (목표 확률 10%p 이상), 다음 경기에 걸린 것
-   · injuries 👥 스쿼드 부상자 명단: 이번 시즌 부상 일지 (접기) + 다시 다침 · 과부하 배지
-   · forms    🧠 전술 연구실 📊 성적표: 포메이션별 성적 (경기를 저장할 때 그날 포메이션을 같이 적어 둬요)
-   · papers   📰 신문 "지난 호": 경기 전날 1면을 모아 보기
-   · opp      🤜🤛 상대 전적 · 다음 상대 분석에서 여는 상대 페이지
-   · wagemap  💼 영입 데스크 › 주급 · 방출 후보 맨 위: 주급 × 활약 지도
-   · situ     ⚔️ 징크스 리포트: 상황별 성적표 (선제골 · 하프타임 · 휴식일 · 막판)
-   Reads only what 야고비 already keeps (odds history, match log, match archive, its own injury log). Nothing here writes
-   except the per-gameDate cache of the next-match stake (memory only). */
+/* Lazy views for forecasts, injuries, tactics, match history, wages and records. */
 (function () {
   'use strict';
   var Y = window.YG; if (!Y || !window.YG_IN) return;
@@ -285,8 +276,7 @@
   // ═════ 8 주급 효율 지도 ═════
   function wagemap(d) {
     css();
-    var played = Math.max(1, (d.status && d.status.played) || 0);
-    var P = (d.squad || []).filter(function (p) { return p && p.name && +p.wage > 0 && !/loan|임대/i.test(String(p.status || '')); });
+    var P = (d.squad || []).filter(function (p) { return p && p.name && p.apps>0 && p.rating>0 && +p.wage > 0 && !/loan|임대/i.test(String(p.status || '')); });
     if (P.length < 6) return '';
     var mxMin = Math.max.apply(null, P.map(function (p) { return +p.minutes || 0; }).concat([1]));
     P = P.map(function (p) { return { p: p, w: +p.wage, r: +p.rating || 0, sh: (+p.minutes || 0) / mxMin }; });
@@ -300,13 +290,13 @@
     for (var rv = Math.ceil(rlo * 2) / 2; rv <= rhi; rv += 0.5) s += '<line class="gl" x1="' + L0 + '" x2="' + (W - R0) + '" y1="' + y(rv) + '" y2="' + y(rv) + '"/><text x="' + (L0 - 6) + '" y="' + (y(rv) + 4) + '" text-anchor="end">' + rv.toFixed(1) + '</text>';
     s += '<line x1="' + x(wmed) + '" x2="' + x(wmed) + '" y1="' + T0 + '" y2="' + (Ht - B0) + '" stroke="#8b95a5" stroke-dasharray="5 4"/><line x1="' + L0 + '" x2="' + (W - R0) + '" y1="' + y(rmed) + '" y2="' + y(rmed) + '" stroke="#8b95a5" stroke-dasharray="5 4"/>';
     s += '<text x="' + (L0 + 6) + '" y="' + (T0 + 13) + '" class="dl" style="fill:var(--uic5_14_1, #3fbf7f)">💎 가성비</text><text x="' + (W - R0 - 6) + '" y="' + (T0 + 13) + '" text-anchor="end" class="dl" style="fill:var(--uic9_13_2, #4f8dff)">⭐ 제값</text><text x="' + (W - R0 - 6) + '" y="' + (Ht - B0 - 8) + '" text-anchor="end" class="dl" style="fill:var(--uic1_13_2, #e5604f)">💸 비싼 벤치</text>';
-    var exp = [], val = [], placed = [];
+    var exp = [], val = [], placed = P.map(o=>{const w=x(o.w),h=y(o.r),r=7+o.sh*9;return [w-r,h-r,w+r,h+r]});
     P.forEach(function (o) {
       var cls = o.w >= wmed && o.sh < 0.4 ? 'exp' : o.w <= wmed && o.r >= rmed && o.sh >= 0.25 ? 'val' : '';
       if (cls === 'exp') exp.push(o); if (cls === 'val') val.push(o);
       var c = cls === 'exp' ? '#e5604f' : cls === 'val' ? '#3fbf7f' : o.w >= wmed ? '#4f8dff' : '#8b95a5', cy = o.r > 0 ? y(o.r) : Ht - B0 - 4, rad = 4 + o.sh * 9;
       s += '<circle cx="' + x(o.w).toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + rad.toFixed(1) + '" fill="' + c + '" fill-opacity=".3" stroke="' + c + '" stroke-width="1.6" data-pid="' + esc(o.p.name) + '" style="cursor:pointer"><title>' + esc(H.cleanName(o.p.name) + ' · ' + mny(o.w) + ' · 평점 ' + (o.r ? o.r.toFixed(2) : '–') + ' · 출전 ' + Math.round(o.sh * 100) + '%') + '</title></circle>';
-      if (cls || o.w >= ws[ws.length - 3]) { var nm = (H.sqName || H.lastName)(o.p.name), lx = x(o.w) + rad + 3, lw = nm.length * 6.6 + 4, box = [lx, cy - 8, lx + lw, cy + 6]; if (lx + lw > W - R0) { box = [x(o.w) - rad - 3 - lw, cy - 8, x(o.w) - rad - 3, cy + 6]; } if (!placed.some(function (q) { return box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1]; })) { placed.push(box); s += '<text x="' + box[0].toFixed(1) + '" y="' + (cy + 4).toFixed(1) + '" class="dl">' + esc(nm) + '</text>'; } }
+      if (cls || o.w >= ws[ws.length - 3]) { var nm = (H.sqName || H.lastName)(o.p.name), lx = x(o.w) + rad + 3, lw = nm.length * 12 + 5, box = [lx, cy - 8, lx + lw, cy + 6]; if (lx + lw > W - R0) { box = [x(o.w) - rad - 3 - lw, cy - 8, x(o.w) - rad - 3, cy + 6]; } if (box[0]>L0 && box[1]>T0+18 && box[3]<Ht-B0-16 && !placed.some(function (q) { return box[0] < q[2] && box[2] > q[0] && box[1] < q[3] && box[3] > q[1]; })) { placed.push(box); s += '<text x="' + box[0].toFixed(1) + '" y="' + (cy + 4).toFixed(1) + '" class="dl">' + esc(nm) + '</text>'; } }
     });
     s += '<text x="' + (W - R0) + '" y="' + (Ht - 4) + '" text-anchor="end">주급 →</text><text x="' + L0 + '" y="' + (T0 - 2) + '" text-anchor="start">↑ 평균 평점</text>';
     exp.sort(function (a, b) { return b.w - a.w; }); val.sort(function (a, b) { return b.r - a.r || a.w - b.w; });
@@ -316,7 +306,7 @@
     return '<div class="card in-c in-wrap"><h3>🗺 주급 × 활약 지도<small>가로 주급 · 세로 평균 평점 · 원 크기 = 출전 시간 · 점선 = 팀 중간값</small></h3><div class="in-map"><svg class="in-svg" viewBox="0 0 ' + W + ' ' + Ht + '" role="img" aria-label="주급 효율 지도">' + s + '</svg>'
       + '<div style="display:grid;gap:10px;align-content:start"><div class="in-box"><h4>💸 비싼 벤치 <small>주급 상위 절반 · 출전 40% 미만</small></h4>' + (exp.length ? li(exp, function (o) { return '<span class="in-bd y">' + (o.p.contract ? '~' + yr(o.p.contract) : '') + '</span>'; }) : '<p class="in-note">없어요. 주급이 뛰는 선수에게 가고 있어요.</p>') + '</div>'
       + '<div class="in-box"><h4>💎 가성비 <small>주급 하위 절반 · 평점 팀 중간 이상</small></h4>' + (val.length ? li(val, function (o) { var dd = o.p.contract ? dayDiff(d.gameDate, o.p.contract) : null; return dd != null && dd < 400 ? '<span class="in-bd g">재계약</span>' : ''; }) : '<p class="in-note">아직 없어요.</p>') + '</div>'
-      + '<p class="in-note">주급의 <b>' + (tot ? Math.round(ew / tot * 100) : 0) + '%</b>가 비싼 벤치 ' + exp.length + '명에게 가요 · 점이나 이름을 누르면 선수 정보</p></div></div></div>';
+      + '<p class="in-note">평점이 있는 선수 주급의 <b>' + (tot ? Math.round(ew / tot * 100) : 0) + '%</b>가 비싼 벤치 ' + exp.length + '명에게 가요 · 점이나 이름을 누르면 선수 정보</p></div></div></div>';
   }
 
   // ═════ 9 상황별 성적표 ═════

@@ -1003,7 +1003,7 @@ html.ypt200 #ptWorldBook #wtFind [type=submit]{background:#ffda72;color:#2b152c;
 html.ypt200 #ptWorldBook #wtFind [type=submit]:hover{background:#ffeeb5}
 @media(max-width:860px){html.ypt200 #ptWorldBook #wtFind{width:100%}html.ypt200 #ptWorldBook #wtFind input{flex:1}}
 
-html.ypt200{--pt-ready:7017}
+html.ypt200{--pt-ready:7018}
 /* Rematch selector scoped to the station notebook. */
 html.ypt200 #ptWorldBook .wt-recall{border-left:4px solid var(--mint);padding:.65em .9em;background:#30233f;color:#fff5e1;overflow-wrap:anywhere}
 html.ypt200 #ptWorldBook .wt-recall>div{display:flex;align-items:center;gap:.45em;flex-wrap:wrap}
@@ -1546,7 +1546,7 @@ html.ypt200 #pxStage .px-press b{overflow-wrap:anywhere}
 html.ypt200 #pxStage[data-format=story] .px-press .px-line{
  padding:.8em 1.1em;background:#fff0ce;color:#162335;box-shadow:inset 5px 0 var(--pt-kit)
 }
-html.ypt200 #pxStage[data-format=story] .px-press .px-line span{color:#61403a}
+html.ypt200 #pxStage[data-format=story] .px-press .px-line :is(span,small){color:#61403a!important}
 html.ypt200 #pxStage .px-dots i{box-shadow:0 2px #0d1d2a,inset 0 2px #fff7;clip-path:polygon(0 15%,25% 0,40% 0,40% 20%,60% 20%,60% 0,75% 0,100% 15%,100% 55%,82% 55%,82% 100%,18% 100%,18% 55%,0 55%)}
 @media(min-width:1201px){
  html.ypt200 #pxStage[data-format=squad] .px-tile{grid-template-columns:clamp(50px,4.5vw,80px) minmax(0,1fr);gap:4px 9px}
@@ -2814,7 +2814,7 @@ html.ypt200 body[data-pt=map] #pt{
  /* Keep the same six destination actions. The seventh cell sits clear of the assistant tray. */
  & #ptDock{
   width:min(51vw,34.5em);height:3.87em;bottom:2.35%;padding:.22em .26em;gap:3px;
-  display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) minmax(0,1.14fr);
+  display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) minmax(0,1.14fr);
   background:linear-gradient(#2c465a,#172d44 42%,#0c2037);
   border:1px solid #0a172a;box-shadow:0 0 0 2px #e5c288,0 0 0 5px #0a172a,0 7px 0 4px #0b172785,inset 0 -2px #b9864d
  }
@@ -3841,8 +3841,8 @@ html.ypt200 body[data-pt=map] #pt:is([data-city],.pt-alt){
 
  /* 실제 텍스트는 버튼 안에 남겨 키보드와 터치에도 이름이 보이게 한다. */
  & #ptDock{
-  display:grid;z-index:3;grid-template-columns:85fr repeat(5,57fr) 121fr;
-  width:max(405px,calc(522 * var(--qh-u)));height:max(46px,calc(55 * var(--qh-u)));
+  display:grid;z-index:3;grid-template-columns:85fr repeat(6,57fr) 121fr;
+  width:max(448px,calc(579 * var(--qh-u)));height:max(46px,calc(55 * var(--qh-u)));
   gap:calc(2 * var(--qh-u));padding:max(4px,calc(6 * var(--qh-u)));bottom:2.5%;
   background:var(--qh-ink);box-shadow:var(--qh-frame);border:0;border-radius:2px;overflow:visible
  }
@@ -4017,4 +4017,12 @@ html.ypt200 body[data-pt=room] #pt.pt-review{--pt-keep:112px}
 html.ypt200 body[data-pt=summary] #pt{position:sticky;top:0;z-index:31}
 html.ypt200 body[data-pt=room] #ptHud{top:var(--pt-sy,0px)}
 html.ypt200 body[data-pt=room] #ptDock{transform:translateY(var(--pt-sy,0px))}
+html.ypt200 body #pt #ptDock .pt-go .pt-icon.p6{
+  background:linear-gradient(#95c6ff 22%,#3777bc 22%) 12% 84% / 20% 38%,
+    linear-gradient(#fff5ac 15%,#ffb13c 15%) 50% 84% / 20% 80%,
+    linear-gradient(#c6ffec 18%,#27af87 18%) 88% 84% / 20% 58%;
+  background-repeat:no-repeat;filter:drop-shadow(1px 1px #132b46)
+}
 html.ypt200 body[data-pt=room] #ptMenu{top:calc(56px + var(--pt-sy,0px))}
+/* pt-toast-v2: home notices sit bottom-right beside the dock, off the 이적시장 label (covered it at 1280) */
+@media(max-aspect-ratio:2/1){html.ypt200 body[data-pt=map] #toasts{left:auto;right:1.85%;top:auto;bottom:3.3%!important;max-height:min(27vh,40%)}}

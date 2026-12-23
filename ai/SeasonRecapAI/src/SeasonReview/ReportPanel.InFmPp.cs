@@ -423,7 +423,8 @@ namespace SeasonReview
                     _ppKickedOff = false;
                 }
 
-                if (_open || IsHalfTimePeriod(raw.Period) || IsFullTimePeriod(raw.Period) || !_ppKickedOff)
+                if (_open || IsHalfTimePeriod(raw.Period) || IsFullTimePeriod(raw.Period) || !_ppKickedOff ||
+                string.Equals(LiveMatch.MatchNow?.overview, "True", StringComparison.OrdinalIgnoreCase))
                 {
                     SetPpVisible(false);
                     // pp-prebuild-v1: build the board, hidden, before kick-off
@@ -434,15 +435,16 @@ namespace SeasonReview
                 // A prebuilt board needs neither a fresh snapshot nor a row job yet.
                 if (R3KickHold()) return;
                 string ppKey = _ppKeyCached;
-                { int mm = 0; foreach (char ch in raw.Min ?? "") { if (ch < '0' || ch > '9') break; mm = mm * 10 + (ch - '0'); } if (mm >= 3 && InFmBottomProbe) try { ProbeFmBottom(ppKey); } catch (Exception) { } }
+                if (InFmBottomProbe) { int mm = 0; foreach (char ch in raw.Min ?? "") { if (ch < '0' || ch > '9') break; mm = mm * 10 + (ch - '0'); } if (mm >= 3) try { ProbeFmBottom(ppKey); } catch (Exception) { } }
                 if (_mvPp.IsClosed(ppKey)) { SetPpVisible(false); return; }
 
                 bool wantThin = _uiThin && !_moveBroken;
-                bool want720 = PpPanelScale() < 0.74f;
+                float panelScale = PpPanelScale();
+                bool want720 = panelScale < 0.74f;
                 bool wantFour = !_infmNamed.Contains("-fotmob4");
                 // ppmix-v1: rebuild cleanly if scale, thin mode, or pp.cols selection/order changed
                 if (_ppObject != null && (_ppBuiltFour != wantFour || _ppBuiltThin != wantThin || _ppBuilt720 != want720
-                    || (_ppBuiltFour && Math.Abs(_ppBuiltScale - PpPanelScale()) > .001f)
+                    || (_ppBuiltFour && Math.Abs(_ppBuiltScale - panelScale) > .001f)
                     || (now >= _ppNextData && _ppBuiltColsSig != CurrentPpColsSig())))
                     HideInFmPp("scale/thin/cols switch");
                 if (_ppObject == null || _ppSteps != null)
@@ -1088,7 +1090,7 @@ namespace SeasonReview
             mvpTextCol.style.minWidth = new StyleLength(0f);
             Try(() => mvpTextCol.style.justifyContent = new StyleEnum<Justify>(Justify.Center));
 
-            _ppMvpTagLbl = GoalLabel("오늘의 선수", fsSmall, P4Stock ? PpAmber : look.Accent, bold: true);
+            _ppMvpTagLbl = GoalLabel("MOM", fsSmall, P4Stock ? PpAmber : look.Accent, bold: true);
             _ppMvpNameLbl = GoalLabel("", fsF, P4Stock ? PpTextCol : look.Text, bold: true);
             if (_wrap) _ppMvpNameLbl.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.NoWrap);
             if (_clip) _ppMvpNameLbl.style.overflow = _hidden;
@@ -2392,7 +2394,7 @@ namespace SeasonReview
             return chip;
         }
 
-        /// <summary>Font-independent up/down arrow icon built from pixel VisualElements (used by bench &amp; SubQ).</summary>
+        /// <summary>Font-independent up/down arrow icon built from pixel VisualElements (used by the bench).</summary>
         private static VisualElement MakePpArrowIcon(bool up, Color c, float tk)
         {
             float k = 0.85f / tk;
@@ -2447,7 +2449,6 @@ namespace SeasonReview
         private static string PpGroupTitle(byte grp) =>
             grp == 0 ? "골키퍼" : grp == 1 ? "수비" : grp == 2 ? "미드필드" : "공격";
 
-        // Retained for sibling partial compatibility (SubQ)
         private static byte PpChipRatingTier(float r)
         {
             if (r <= 0f) return 0;

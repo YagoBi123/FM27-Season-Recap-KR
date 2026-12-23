@@ -17,21 +17,29 @@
   function opposition(d) {
     const today = d && String(d.gameDate || '').slice(0, 10);
     if (!date(today)) return null;
-    const matches = Array.isArray(d.next) ? d.next : [];
-    const next = matches.filter(g => g && typeof g.opp === 'string' && g.opp.trim() && date(g.date) && g.date >= today)
-      .sort((a,b) => a.date.localeCompare(b.date))[0];
-    const seen = new Set(), recent = [];
-    const games = Array.isArray(d.recent) ? d.recent : [];
     const sea = /^(\d{4})([\/-]\d{2,4})?$/.exec(d.season || '');
-    const start = sea && sea[1] + (sea[2] ? '-07-01' : '-01-01');
-    for (const g of games) {
-      if (!g || g.league !== true || !date(g.date) || g.date > today || typeof g.opp !== 'string' || !g.opp.trim() ||
+    const month = sea && (sea[2] ? '-07-01' : '-01-01');
+    const start = sea && sea[1] + month, end = sea && (+sea[1]+1) + month;
+    const scoped = g => g && date(g.date) && (!sea || (g.date>=start && g.date<end)) &&
+      (!g.club || g.club===d.club) && (!g.career || g.career===d.career) &&
+      (!g.season || g.season===d.season) && (!g.division || g.division===d.division) &&
+      typeof g.opp==='string' && g.opp.trim() && g.opp!==d.club && !g.cancelled && !g.postponed && !g.live && !g.lv;
+    const league = g => g.league === true && !g.friendly && !g.penWin && !g.penLoss &&
+      (!g.comp || g.comp==='league' || g.comp===d.division);
+    const matches = Array.isArray(d.next) ? d.next : [];
+    const next = matches.filter(g => scoped(g) && g.date>=today && !g.res && !g.done && g.gf==null && g.ga==null &&
+      (g.league!==true || league(g))).sort((a,b) => a.date.localeCompare(b.date))[0];
+    // The same result may arrive twice. Conflicting scores are not evidence of a win or loss.
+    const seen = new Map();
+    for (const g of Array.isArray(d.recent) ? d.recent : []) {
+      if (!scoped(g) || !league(g) || g.date>today || g.done===false || (Y && typeof g.home!=='boolean') ||
           !valid(g.gf,50) || !valid(g.ga,50) || g.res !== (g.gf>g.ga ? 'W' : g.gf===g.ga ? 'D' : 'L')) continue;
-      if (Y && ((start && g.date < start) || (g.comp && g.comp !== 'league' && g.comp !== d.division) ||
-          typeof g.home !== 'boolean' || g.friendly || g.cancelled || g.postponed || g.live || g.done === false)) continue;
-      const key = g.date + '|' + g.opp;
-      if (!seen.has(key)) { seen.add(key); recent.push(g); }
+      const old = seen.get(g.date);
+      if (!seen.has(g.date)) seen.set(g.date,g);
+      else if (old && (old.opp!==g.opp || old.home!==g.home || old.gf!==g.gf || old.ga!==g.ga ||
+        (old.oppId && g.oppId && old.oppId!==g.oppId))) seen.set(g.date,null);
     }
+    const recent = [...seen.values()].filter(Boolean);
     recent.sort((a,b) => b.date.localeCompare(a.date));
     recent.splice(20);
     const rows = Array.isArray(d.table) ? d.table.filter(t => t && valid(t.played,100) && t.played>0) : [];
@@ -50,13 +58,14 @@
     if (Array.isArray(scores) && scores.some(s=>s && s.mine && s.live && !s.done)) return '';
     if (d.jobless || d.unemployed || d.noClub || (Y && Y.state.noClub)) return '';
     const o = opposition(d);
-    if (!o || (!Y && !o.long.n) || !o.next || o.next.league !== true || g.opp !== o.next.opp || g.date !== o.next.date) return '';
+    if (!o || (!Y && !o.long.n) || !o.next || o.next.league !== true || g.opp !== o.next.opp || g.date !== o.next.date ||
+        g.home !== o.next.home || g.live || g.done || g.cancelled || g.postponed || g.friendly) return '';
     const entry = (label,s) => s.n ? '<span>' + label + ' ' + s.n + '경기 <b>' + s.ppg.toFixed(2) + '</b></span>' : '';
     const delta = o.short.ppg-o.long.ppg;
     const trend = o.long.n>5 ? entry('최근',o.short) + '<span>최근 ' + o.long.n + '경기 대비 <b>' +
       (delta>0?'+':'') + delta.toFixed(2) + '</b></span>' : '';
     return '<yg-opp-flow data-opp-flow class="oc-top" style="margin-top:.6em;padding:.7em;background:var(--soft);color:var(--ink);font-size:14px;line-height:1.5">' +
-      '<b style="width:100%">우리 팀 · 리그 경기당 승점</b>' + entry('최근',o.long) + entry('홈',o.home) + entry('원정',o.away) + trend +
+      '<b style="width:100%">우리 팀 · 리그 경기당 승점</b>' + (o.long.n ? entry('최근',o.long) : '<span>확인된 리그 경기 기록이 없어요.</span>') + entry('홈',o.home) + entry('원정',o.away) + trend +
       (Y ? Y.modPiece('slteam','slot',[d,'flow']) : '') + '</yg-opp-flow>';
   }
   if (Y) {

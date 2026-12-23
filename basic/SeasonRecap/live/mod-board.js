@@ -5,25 +5,26 @@
    used to, condition and 야고비 평점 live, and warnings that look at the opponent. 비서 suggests swaps and subs with
    the reasons; with a man sent off, one tap loads a 10-man plan. [FM에 적용] sends the same actions FM's own match
    screen sends (swap players → confirm) and FM's own tactical tweaks. Visible information only. */
-(function () {
-  'use strict';
-  var OFF = true;   // fm-ctl-off-v1 (jacob 12-14 "야고비에서 에펨 조종하는 기능들은 없애"): hidden, code kept so it can come back
-  var Y = window.YG; if (!Y) return;
-  var esc = Y.esc, clean = Y.cleanName || function (s) { return String(s || '').trim(); };
-  function K() { return Y.mods.halftime && Y.mods.halftime._kit; }
-  function last(n) { try { return Y.lastName(n); } catch (e) { var p = String(n || '').trim().split(/\s+/); return p[p.length - 1] || n; } }
+(function(){
+'use strict';
+function fmtPos642(p){return window.YG.fm642 ? window.YG.fm642(p):p;}
+var OFF = true;   // fm-ctl-off-v1 (jacob 12-14 "야고비에서 에펨 조종하는 기능들은 없애"): hidden, code kept so it can come back
+  var Y = window.YG;if(!Y)return;
+var esc = Y.esc,clean = Y.cleanName || function(s){return String(s || '').trim();};
+function K(){return Y.mods.halftime && Y.mods.halftime._kit;}
+function last(n){try{return Y.lastName(n);}catch(e){var p = String(n || '').trim().split(/\s+/);return p[p.length - 1]|| n;}}
 
   // ── positions ──
-  var GROUP = { GK: 0, SW: 1, CB: 1, LB: 1, RB: 1, LWB: 2, RWB: 2, CDM: 2, DM: 2, CM: 3, LM: 3, RM: 3, CAM: 4, LW: 4, RW: 4, ST: 5, CF: 5 };
-  var LINE = { GK: 'gk', SW: 'def', CB: 'def', LB: 'def', RB: 'def', LWB: 'def', RWB: 'def', CDM: 'mid', DM: 'mid', CM: 'mid', LM: 'mid', RM: 'mid', CAM: 'att', LW: 'att', RW: 'att', ST: 'att', CF: 'att' };
-  var LINE_KO = { gk: '골문', def: '수비', mid: '중원', att: '공격' };
-  var POS_KO = { GK: '골키퍼', SW: '리베로', CB: '센터백', LB: '왼쪽 풀백', RB: '오른쪽 풀백', LWB: '왼쪽 윙백', RWB: '오른쪽 윙백', CDM: '수비형 미드', DM: '수비형 미드', CM: '중앙 미드', LM: '왼쪽 미드', RM: '오른쪽 미드', CAM: '공격형 미드', LW: '왼쪽 윙', RW: '오른쪽 윙', ST: '스트라이커', CF: '스트라이커' };
-  function side(p) { return /^L/.test(p) ? -1 : /^R/.test(p) ? 1 : 0; }
+  var GROUP ={GK:0,SW:1,CB:1,LB:1,RB:1,LWB:2,RWB:2,CDM:2,DM:2,CM:3,LM:3,RM:3,CAM:4,LW:4,RW:4,ST:5,CF:5};
+var LINE ={GK:'gk',SW:'def',CB:'def',LB:'def',RB:'def',LWB:'def',RWB:'def',CDM:'mid',DM:'mid',CM:'mid',LM:'mid',RM:'mid',CAM:'att',LW:'att',RW:'att',ST:'att',CF:'att'};
+var LINE_KO ={gk:'골문',def:'수비',mid:'중원',att:'공격'};
+var POS_KO ={GK:'골키퍼',SW:'리베로',CB:'센터백',LB:'왼쪽 풀백',RB:'오른쪽 풀백',LWB:'왼쪽 윙백',RWB:'오른쪽 윙백',CDM:'수비형 미드',DM:'수비형 미드',CM:'중앙 미드',LM:'왼쪽 미드',RM:'오른쪽 미드',CAM:'공격형 미드',LW:'왼쪽 윙',RW:'오른쪽 윙',ST:'스트라이커',CF:'스트라이커'};
+function side(p){return /^L/.test(p)? -1:/^R/.test(p)? 1:0;}
   // FM's position text ("D (RC), DM", "AM (RL)", or a single code) → our codes.
-  function natural(q, now) {
-    var out = {}, raw = [q && q.pos, q && q.bestPos].filter(Boolean).join(',');
-    raw.split(/,(?![^(]*\))/).forEach(function (tok) {
-      tok = tok.trim(); if (!tok) return;
+  function natural(q,now){
+var out ={},raw =[q && q.pos,q && q.bestPos].filter(Boolean).join(',');
+raw.split(/,(?![^(]*\))/).forEach(function(tok){
+tok = tok.trim(); if (!tok) return;
       var m = /^([A-Z/]+)\s*\(([RLC]+)\)$/.exec(tok);
       if (m) {
         m[1].split('/').forEach(function (b) {
@@ -232,6 +233,7 @@
   // "4-2-3-1" from the cells in use (DM and M merge into one number unless both are used)
   function shapeOf(ids) {
     var n = { D: 0, DM: 0, M: 0, AM: 0, ST: 0 }; ids.forEach(function (id) { var c = CELLS[id]; if (c && c.band !== 'GK') n[c.band]++; });
+    var one = Y.shapeName && Y.shapeName(ids.map(function (id) { return CELLS[id] ? CELLS[id].pos : ''; })); if (one) return one;   // shape-one-v1
     return ['D', 'DM', 'M', 'AM', 'ST'].map(function (b) { return n[b]; }).filter(function (x) { return x; }).join('-');
   }
   function pitch(M, A) {
@@ -241,7 +243,7 @@
     var html = '', arrows = '';
     rows.forEach(function (r) {
       var st = 'left:' + r.L.toFixed(1) + '%;top:' + r.T.toFixed(1) + '%';
-      if (r.ghost) { html += '<div class="bd-pk ghost" style="' + st + '"><span class="bd-gh">' + esc(r.pos) + '</span><span class="bd-nm">🟥 빈 자리</span><s>' + esc(last(r.ghost.name)) + '</s></div>'; return; }
+      if (r.ghost) { html += '<div class="bd-pk ghost" style="' + st + '"><span class="bd-gh">' + esc(fmtPos642(r.pos)) + '</span><span class="bd-nm">🟥 빈 자리</span><s>' + esc(last(r.ghost.name)) + '</s></div>'; return; }
       var sl = r.sl, mn = sl.man; if (!mn) return;
       var f = fit(sl.pos, mn), moved = sl.orig && mn.name !== sl.orig.name, sel = B.sel === mn.name;
       if (sl.moved) { var c0 = CELLS[sl.cell0]; if (c0) arrows += '<path class="mvp" d="M' + c0.L + ' ' + c0.T + ' L' + r.L + ' ' + r.T + '"/>'; }
@@ -249,14 +251,14 @@
       var pc = f < 1.2 ? ' bad' : f < 2 ? ' meh' : '', V = view(), rt = M.live ? mn.rating : mn.season;
       html += '<div class="bd-pk' + (sl.sub ? ' sub' : moved || sl.moved ? ' mv' : '') + (sel ? ' sel' : '') + pc + '" style="' + st + '" data-bd="p" data-bd-n="' + esc(mn.name) + '" data-bd-pos="' + esc(sl.pos) + '">';
       if (V === 'card') // FM-like card: photo, name, position, rating, condition bar, stars
-        html += '<div class="bd-cd2"><i class="bd-cp ' + (LINE[sl.pos] || '') + pc + '">' + esc(sl.pos) + '</i>' + face(mn, 'sm') + '<span class="bd-ci"><b>' + esc(last(mn.name)) + '</b>' + (sl.sub ? '<s>↓ ' + esc(last(sl.off)) + '</s>' : gaIcons(mn) || stars(mn.card)) + '</span>'
+        html += '<div class="bd-cd2"><i class="bd-cp ' + (LINE[sl.pos] || '') + pc + '">' + esc(fmtPos642(sl.pos)) + '</i>' + face(mn, 'sm') + '<span class="bd-ci"><b>' + esc(last(mn.name)) + '</b>' + (sl.sub ? '<s>↓ ' + esc(last(sl.off)) + '</s>' : gaIcons(mn) || stars(mn.card)) + '</span>'
           + (rt != null ? '<i class="bd-r ' + rc(rt) + '">' + rt.toFixed(1) + '</i>' : '') + (mn.red ? '<em class="bd-cd r"></em>' : mn.yellow ? '<em class="bd-cd y"></em>' : '') + (mn.inj ? '<b class="bd-j">✚</b>' : '') + (sl.sub ? '<b class="bd-in">↑</b>' : '')
           + '<span class="bd-cb"><em style="width:' + (mn.cond != null ? mn.cond : 0) + '%;background:' + cc(mn.cond) + '"></em></span></div>';
       else if (V === 'basic') // plain: a shirt dot in the line colour + the name
-        html += '<span class="bd-dot ' + (LINE[sl.pos] || '') + pc + '">' + esc(sl.pos) + (sl.sub ? '<b class="bd-in">↑</b>' : '') + (mn.red ? '<em class="bd-cd r"></em>' : mn.yellow ? '<em class="bd-cd y"></em>' : '') + '</span><span class="bd-nm">' + esc(last(mn.name)) + gaIcons(mn) + '</span>' + (sl.sub ? '<s>↓ ' + esc(last(sl.off)) + '</s>' : '');
+        html += '<span class="bd-dot ' + (LINE[sl.pos] || '') + pc + '">' + esc(fmtPos642(sl.pos)) + (sl.sub ? '<b class="bd-in">↑</b>' : '') + (mn.red ? '<em class="bd-cd r"></em>' : mn.yellow ? '<em class="bd-cd y"></em>' : '') + '</span><span class="bd-nm">' + esc(last(mn.name)) + gaIcons(mn) + '</span>' + (sl.sub ? '<s>↓ ' + esc(last(sl.off)) + '</s>' : '');
       else // FotMob-like: face circle with condition ring, rating badge, icons, name below
         html += '<div class="bd-fw">' + face(mn) + badges(mn, M.live) + (sl.sub ? '<b class="bd-in">↑</b>' : '') + '</div>'
-          + '<span class="bd-nm">' + esc(last(mn.name)) + '</span><span class="bd-ps' + pc + '">' + esc(sl.pos) + (f < 2 ? ' ⚠' : '') + '</span>'
+          + '<span class="bd-nm">' + esc(last(mn.name)) + '</span><span class="bd-ps' + pc + '">' + esc(fmtPos642(sl.pos)) + (f < 2 ? ' ⚠' : '') + '</span>'
           + (sl.sub ? '<s>↓ ' + esc(last(sl.off)) + '</s>' : '');
       html += '</div>';
     });
@@ -316,7 +318,7 @@
     var shape = Object.keys(dep).map(Number).sort(function (a, b) { return a - b; }).map(function (x) { return dep[x]; }).join('-');
     var h = rows.map(function (r) {
       var o = r.o, L = 100 - r.y, T = 6 + r.x * 0.86, hot = top && o.name === top.name && o.rating >= 7;
-      return '<div class="bd-op2' + (hot ? ' hot' : '') + '" style="left:' + L.toFixed(1) + '%;top:' + T.toFixed(1) + '%"><i class="d">' + esc(o.pos) + (o.yellow ? '<em class="bd-cd y"></em>' : '') + (o.rating != null ? '<b class="bd-r ' + rc(o.rating) + '">' + o.rating.toFixed(1) + '</b>' : '') + '</i><span>' + esc(last(o.name)) + gaIcons(o) + '</span></div>';
+      return '<div class="bd-op2' + (hot ? ' hot' : '') + '" style="left:' + L.toFixed(1) + '%;top:' + T.toFixed(1) + '%"><i class="d">' + esc(fmtPos642(o.pos)) + (o.yellow ? '<em class="bd-cd y"></em>' : '') + (o.rating != null ? '<b class="bd-r ' + rc(o.rating) + '">' + o.rating.toFixed(1) + '</b>' : '') + '</i><span>' + esc(last(o.name)) + gaIcons(o) + '</span></div>';
     }).join('');
     return '<div class="bd-opp"><i class="bd-half"></i><i class="bd-circ"></i><i class="bd-box1"></i><i class="bd-box2"></i><span class="bd-dir">▼ 상대 공격</span><span class="bd-oshape">' + esc(shape) + (O.guess ? ' 추정' : '') + '</span>' + h + '</div>';
   }
@@ -339,7 +341,7 @@
     var ycards = O.men.filter(function (p) { return p.yellow; }).length, tired = O.men.filter(function (p) { return p.cond != null && p.cond < 75; }).sort(function (a, b) { return a.cond - b.cond; }).slice(0, 3);
     var facts = '<div class="bd-ofacts"><span><b>' + (O.used) + '</b>교체 사용</span><span><b>' + ycards + '</b>경고</span><span><b>' + (O.red || 0) + '</b>퇴장</span><span><b>' + (tired.length ? tired[0].cond + '%' : '—') + '</b>가장 지친 선수</span></div>';
     return vsHead(M, '상대 라인업 · 맞대결') + '<div class="bd-u-opp">' + oppPitch(O) + '<div class="bd-u-r"><h5>⚔️ 자리별 맞대결 <small>평점 + 체력 · 막대가 길수록 우리가 유리</small></h5><div class="bd-duels">' + (dz || '<p class="bd-empty">상대 위치를 아직 못 읽었어요</p>') + '</div>'
-      + '<div class="bd-o2"><div><h5>👀 상대 위협 TOP 3</h5><div class="bd-thr">' + top.map(function (p, i) { return '<span><i>' + (i + 1) + '</i><b>' + esc(last(p.name)) + '</b><small>' + esc(p.pos) + '</small><em class="bd-r ' + rc(p.rating) + '">' + p.rating.toFixed(1) + '</em>' + gaIcons(p) + (p.shots ? '<small>슈팅 ' + p.shots + '</small>' : '') + '</span>'; }).join('') + '</div></div>'
+      + '<div class="bd-o2"><div><h5>👀 상대 위협 TOP 3</h5><div class="bd-thr">' + top.map(function (p, i) { return '<span><i>' + (i + 1) + '</i><b>' + esc(last(p.name)) + '</b><small>' + esc(fmtPos642(p.pos)) + '</small><em class="bd-r ' + rc(p.rating) + '">' + p.rating.toFixed(1) + '</em>' + gaIcons(p) + (p.shots ? '<small>슈팅 ' + p.shots + '</small>' : '') + '</span>'; }).join('') + '</div></div>'
       + '<div><h5>🎯 공략 포인트</h5>' + facts + (tired.length ? '<p class="bd-tip">지친 ' + tired.map(function (p) { return '<b>' + esc(last(p.name)) + '</b> ' + p.pos + ' ' + p.cond + '%'; }).join(', ') + ' 쪽으로 빠른 선수를 붙여 보세요</p>' : '') + '</div></div>'
       + (O.guess ? '<p class="bd-note">상대 위치 일부는 FM 명단 순서로 추정했어요</p>' : '') + '</div></div>';
   }
@@ -374,11 +376,11 @@
     var when = all.filter(function (x) { return x.p.cond != null && x.proj < 66; }).map(function (x) { var m0 = Math.max(M.min || 0, Math.round((M.min || 0) + (x.p.cond - 66) / 0.22)); return { x: x, at: Math.min(90, m0) }; }).sort(function (a, b) { return a.at - b.at; }).slice(0, 4);
     var cards = all.filter(function (x) { return x.p.yellow; }), oc = M.live ? oppMen(M).men.filter(function (p) { return p.yellow; }) : [];
     var bar = function (v, w) { return '<span class="bd-rb"><i style="width:' + v + '%;background:' + cc(v) + '"></i>' + (w != null ? '<u style="left:' + w + '%"></u>' : '') + '</span>'; };
-    return vsHead(M, '체력 · 카드') + '<div class="bd-u-risk"><div><h5>🔋 체력 <small>막대 = 지금 · 흰 선 = 90′ 예상</small></h5>' + (low.map(function (x) { return '<div class="bd-rk">' + face(x.p, 'xs') + '<b>' + esc(last(x.p.name)) + '</b><small>' + esc(x.pos) + '</small>' + bar(x.p.cond, x.proj) + '<em style="color:' + cc(x.p.cond) + '">' + x.p.cond + '%</em><small class="pj">→ ' + x.proj + '%</small></div>'; }).join('') || '<p class="bd-empty">체력 정보를 기다리는 중이에요</p>') + '</div>'
-      + '<div><h5>⏰ 교체 타이밍 <small>체력 66% 아래로 떨어질 때</small></h5>' + (when.length ? when.map(function (w) { var nowish = w.at <= (M.min || 0) + 3; return '<div class="bd-rk"><span class="bd-min' + (nowish ? ' hot' : '') + '">' + (nowish ? '지금' : w.at + '′') + '</span><b>' + esc(last(w.x.p.name)) + '</b><small>' + esc(w.x.pos) + '</small><span class="bd-tag2 ' + (nowish ? 'd' : 'w') + '">' + (nowish ? '바로 교체 추천' : '그 전에 교체') + '</span></div>'; }).join('') : '<p class="bd-empty">90′까지 버틸 수 있어요 👍</p>')
+    return vsHead(M, '체력 · 카드') + '<div class="bd-u-risk"><div><h5>🔋 체력 <small>막대 = 지금 · 흰 선 = 90′ 예상</small></h5>' + (low.map(function (x) { return '<div class="bd-rk">' + face(x.p, 'xs') + '<b>' + esc(last(x.p.name)) + '</b><small>' + esc(fmtPos642(x.pos)) + '</small>' + bar(x.p.cond, x.proj) + '<em style="color:' + cc(x.p.cond) + '">' + x.p.cond + '%</em><small class="pj">→ ' + x.proj + '%</small></div>'; }).join('') || '<p class="bd-empty">체력 정보를 기다리는 중이에요</p>') + '</div>'
+      + '<div><h5>⏰ 교체 타이밍 <small>체력 66% 아래로 떨어질 때</small></h5>' + (when.length ? when.map(function (w) { var nowish = w.at <= (M.min || 0) + 3; return '<div class="bd-rk"><span class="bd-min' + (nowish ? ' hot' : '') + '">' + (nowish ? '지금' : w.at + '′') + '</span><b>' + esc(last(w.x.p.name)) + '</b><small>' + esc(fmtPos642(w.x.pos)) + '</small><span class="bd-tag2 ' + (nowish ? 'd' : 'w') + '">' + (nowish ? '바로 교체 추천' : '그 전에 교체') + '</span></div>'; }).join('') : '<p class="bd-empty">90′까지 버틸 수 있어요 👍</p>')
       + '<h5 style="margin-top:12px">🪑 바로 넣을 수 있는 후보 <small>체력·시즌 평점 순</small></h5>' + (A.bench || []).filter(function (p) { return p && !p.inj && (p.nat || [])[0] !== 'GK' && p.pos !== 'GK'; }).sort(function (x, y) { return ((y.season || 6.5) + (y.cond || 90) / 50) - ((x.season || 6.5) + (x.cond || 90) / 50); }).slice(0, 5).map(function (p) { return '<div class="bd-rk">' + face(p, 'xs') + '<b>' + esc(last(p.name)) + '</b><small>' + esc((p.nat || []).slice(0, 2).join('/')) + '</small><em style="color:' + cc(p.cond) + '">' + (p.cond != null ? p.cond + '%' : '') + '</em>' + (p.season != null ? '<i class="bd-r ' + rc(p.season) + '" style="position:static;margin-left:auto">' + p.season.toFixed(1) + '</i>' : '') + '</div>'; }).join('')
-      + '</div><div><h5>🟨 카드 위험</h5>' + (cards.length ? cards.map(function (x) { var df = LINE[x.pos] === 'def'; return '<div class="bd-rk"><em class="bd-cdi y"></em><b>' + esc(last(x.p.name)) + '</b><small>' + esc(x.pos) + '</small><span class="bd-tag2 ' + (df ? 'd' : 'w') + '">' + (df ? '수비 · 위험 높음' : '조심') + '</span></div>'; }).join('') : '<p class="bd-empty">우리 팀 경고 없음 👍</p>')
-      + '<h5 style="margin-top:10px">🎯 상대 경고 <small>돌파로 공략</small></h5>' + (oc.length ? oc.map(function (p) { return '<div class="bd-rk"><em class="bd-cdi y"></em><b>' + esc(last(p.name)) + '</b><small>' + esc(p.pos) + '</small><span class="bd-tag2 g">한 번 더면 퇴장</span></div>'; }).join('') : '<p class="bd-empty">상대 경고 없음</p>') + '</div></div>';
+      + '</div><div><h5>🟨 카드 위험</h5>' + (cards.length ? cards.map(function (x) { var df = LINE[x.pos] === 'def'; return '<div class="bd-rk"><em class="bd-cdi y"></em><b>' + esc(last(x.p.name)) + '</b><small>' + esc(fmtPos642(x.pos)) + '</small><span class="bd-tag2 ' + (df ? 'd' : 'w') + '">' + (df ? '수비 · 위험 높음' : '조심') + '</span></div>'; }).join('') : '<p class="bd-empty">우리 팀 경고 없음 👍</p>')
+      + '<h5 style="margin-top:10px">🎯 상대 경고 <small>돌파로 공략</small></h5>' + (oc.length ? oc.map(function (p) { return '<div class="bd-rk"><em class="bd-cdi y"></em><b>' + esc(last(p.name)) + '</b><small>' + esc(fmtPos642(p.pos)) + '</small><span class="bd-tag2 g">한 번 더면 퇴장</span></div>'; }).join('') : '<p class="bd-empty">상대 경고 없음</p>') + '</div></div>';
   }
   function underHtml(M, A) {
     var u = under();
@@ -404,7 +406,7 @@
   }
   function opsList(M) {
     var sl = (B.slot != null ? '<div class="bd-op slot"><span>📋 FM 전술 <b>' + (B.slot + 1) + '번</b>으로 바꾸기</span><button data-bd-slot="' + B.slot + '" title="빼기">✕</button></div>' : '')
-      + (B.ment != null ? '<div class="bd-op slot"><span>🧭 마인드셋 <b>' + MENT[B.ment - 1][2] + '</b>(으)로</span><button data-bd-ment="' + B.ment + '" title="빼기">✕</button></div>' : '');
+      + (B.ment != null ? '<div class="bd-op slot"><span>🧭 마인드셋 <b>' + MENT[B.ment - 1][2] + '</b></span><button data-bd-ment="' + B.ment + '" title="빼기">✕</button></div>' : '');
     if (sl) return '<div class="bd-ops">' + sl + '</div>' + opsList0(M);
     return opsList0(M);
   }
@@ -534,7 +536,7 @@
     var M = B._M, k = K(); if (!M || !k) return;
     if (!M.live) {
       var A = B._A;
-      B.msg = '<p><b>FM 팀 선발에서 이렇게 맞춰 주세요</b> (경기 전 자동 적용은 준비 중이에요)' + (Y.fmFront ? ' <button class="bd-btn" data-bd-do="fm">🎮 FM으로</button>' : '') + '</p><ul>' + A.slots.filter(function (s) { return s.man && s.orig && (s.man.name !== s.orig.name || s.moved); }).map(function (s) { return '<li><b>' + esc(s.pos) + '</b> → ' + esc(s.man.name) + (s.moved ? ' <small>(' + esc(CELLS[s.cell0] ? CELLS[s.cell0].pos : '') + '에서 옮김)</small>' : '') + (s.sub ? ' <small>(선발로)</small>' : '') + '</li>'; }).join('') + '</ul>';
+      B.msg = '<p><b>FM 팀 선발에서 이렇게 맞춰 주세요</b> (경기 전 자동 적용은 준비 중이에요)' + (Y.fmFront ? ' <button class="bd-btn" data-bd-do="fm">🎮 FM으로</button>' : '') + '</p><ul>' + A.slots.filter(function (s) { return s.man && s.orig && (s.man.name !== s.orig.name || s.moved); }).map(function (s) { return '<li><b>' + esc(fmtPos642(s.pos)) + '</b> → ' + esc(s.man.name) + (s.moved ? ' <small>(' + esc(CELLS[s.cell0] ? CELLS[s.cell0].pos : '') + '에서 옮김)</small>' : '') + (s.sub ? ' <small>(선발로)</small>' : '') + '</li>'; }).join('') + '</ul>';
       draw(); return;
     }
     if (B.slot != null || B.ment != null) {
@@ -542,7 +544,7 @@
       B.busy = true; B.msg = ''; draw();
       k.tweakSend(pre, function (tok, tmsg) {
         B.busy = false; B.slot = null; B.ment = null;
-        B.slotMsg = '<p class="' + (tok ? 'ok' : 'bad') + '">' + (tok ? '✓ ' + [sl != null ? 'FM 전술 ' + (sl + 1) + '번' : '', mt != null ? '마인드셋 ' + MENT[mt - 1][2] : ''].filter(Boolean).join(' · ') + '(으)로 바꿨어요' : esc(tmsg)) + '</p>';
+        B.slotMsg = '<p class="' + (tok ? 'ok' : 'bad') + '">' + (tok ? '✓ ' + [sl != null ? 'FM 전술 ' + (sl + 1) + '번' : '', mt != null ? '마인드셋 ' + MENT[mt - 1][2] : ''].filter(Boolean).join(' · ') + ' · 바꿨어요' : esc(tmsg)) + '</p>';
         if (tok) try { if (sl != null) localStorage.setItem('yagobi.board.slot', String(sl)); if (mt != null) localStorage.setItem('yagobi.board.ment', String(mt)); } catch (e) { }
         if (!tok || (!B.ops.length && !Object.keys(B.tw).length)) { B.msg = B.slotMsg; B.slotMsg = ''; draw(); if (tok) setTimeout(function () { close(true); }, 1600); return; }
         sendAll();

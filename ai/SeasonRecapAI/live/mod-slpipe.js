@@ -1,4 +1,4 @@
-/* 영입 체계 · 공개 관측과 직접 남긴 결정만 사용해요. */
+/* 영입 현황 · 공개 관측과 직접 남긴 결정만 사용해요. */
 (function (create) {
   'use strict';
   if (typeof module === 'object' && module.exports) module.exports = create;
@@ -7,7 +7,7 @@
   'use strict';
   const slots = ['GK','RB','CB','LB','CDM','CM','CAM','RW','LW','ST'];
   const checks = ['스카우트 보고 받기','영상 확인','요구액 확인'];
-  const names = {wide:'넓은 풀',watch:'후보 명단',scout:'심층 확인',talk:'결정'};
+  const names = {wide:'전체 후보',watch:'관찰 중',scout:'스카우팅 중',talk:'협상 중'};
   const active = ['watch','scout','talk'];
   const roles = Y.SC_ROLES;
   const attrKeys = [...new Set(Object.values(roles).flatMap(r=>r[3].concat(r[4])))];
@@ -106,7 +106,7 @@
       count(p.minutes)==null?null:p.minutes>=a.mins,
       !parts.length?null:parts.includes(false)?false:parts.includes(null)?null:true
     ];
-    const labels=['나이','시세 상한','주급','출전 시간','필수 능력치'];
+    const labels=['나이','시세 한도','주급','출전 시간','필수 능력치'];
     const hint=flags.map((v,i)=>labels[i]+' '+(v==null?'미확인':v?'충족':'미달')).join(' · ');
     return {n:flags.filter(Boolean).length,unknown:flags.filter(x=>x==null).length,hint,flags,parts};
   }
@@ -285,7 +285,7 @@
       if(!Array.isArray(obj.decisions)||obj.decisions.some(r=>!r||r.date>date(c.d)||Object.values(r.results||{}).some(t=>t.at>date(c.d))))
         throw Error('날짜를 되돌렸거나 이전 기록을 읽을 수 없어 저장을 멈췄어요.');
     }
-    if(family==='slprof'&&obj.v!=null&&obj.v!==1)throw Error('다른 버전의 선수상이 있어요.');
+    if(family==='slprof'&&obj.v!=null&&obj.v!==1)throw Error('다른 버전의 선수 조건이 있어요.');
     fn(obj);
     const txt=JSON.stringify(obj);
     if(localStorage.getItem(k)!==raw)throw Error('다른 창에서 기록이 바뀌었어요. 다시 열어 주세요.');
@@ -305,18 +305,18 @@
   const rowOf=(c,id)=>c.rows.find(t=>t.key===id);
   const cell=(s,l)=>`<div><small>${s}</small><strong>${l}</strong></div>`;
   function badge(c,x,k){
-    if(!x||!k)return '<span class="slp-fit">맞음 —/5 · 자료 부족 · 자리 또는 관측 미확인</span>';
+    if(!x||!k)return '<span class="slp-fit slp-missing" role="img" aria-label="선수나 자리 확인 필요" title="선수나 자리 확인 필요">ⓘ</span>';
     const m=match(c,x,k);
-    return `<span class="slp-fit" title="${esc(k+' · '+m.hint)}">${k} 맞음 ${m.n}/5${m.unknown?' · 미확인 '+m.unknown:''}</span>`;
+    return `<span class="slp-fit" title="${esc(k+' · '+m.hint)}">${k} 조건 충족 ${m.n}/5${m.unknown?' · 미확인 '+m.unknown:''}</span>`;
   }
   function strip(c){
     const counts=slots.map(k=>[k,c.rows.filter(r=>r.k===k).length]).filter(t=>t[1]);
     const missing=c.rows.filter(t=>!t.k).length;
     const free=c.team.xi.filter(t=>!externals(c,t.k).length).length;
     const wait=c.cards.filter(r=>due(c.d,r,180)||due(c.d,r,365)).length;
-    return `<section class="slp-strip" aria-label="영입 체계"><b>영입 체계</b>${btn('funnel','파이프라인 <strong>'+c.rows.length+'</strong>')}
-      <div class="slp-counts">${counts.map(([k,n])=>btn('funnel',k+' '+n,k)).join('')}${missing?btn('funnel','미정 '+missing,'?'):''}</div>
-      ${btn('profile','구단 선수상')}${btn('market','저평가 시장')}${btn('succ','후계 공석 <strong>'+(c.team.size?free:'—')+'</strong>')}${btn('review','회고 대기 <strong>'+wait+'</strong>')}</section>`;
+    return `<section class="slp-strip" aria-label="영입 현황"><b>영입 현황</b>${btn('funnel','진행 중 <strong>'+c.rows.length+'</strong>')}
+      <div class="slp-counts">${counts.map(([k,n])=>btn('funnel',k+' '+n,k)).join('')}${missing?btn('funnel','자리 미확인 '+(missing===c.rows.length?'':missing),'?'):''}</div>
+      ${btn('profile','원하는 선수 조건')}${btn('market','가성비 좋은 리그')}${btn('succ','대체 후보 없음 <strong>'+(c.team.size?free:'—')+'</strong>')}${btn('review','결과 확인 대기 <strong>'+wait+'</strong>')}</section>`;
   }
   function editor(c,k){
     const p=ui.suggest?propose(c,k):profile(c,k);
@@ -324,14 +324,14 @@
     const keys=attrKeys.slice().sort((a,b)=>c.H.scAttrKo(a).localeCompare(c.H.scAttrKo(b),'ko'));
     return `<form data-slform="profile"><div class="slp-line">${pick(k)}${role('ip')}${role('oop')}</div>
       <div class="slpipe-grid">${num('from','최소 나이',p.from,14,60)}${num('to','최대 나이',p.to,14,60)}${num('mins','최소 출전 분',p.mins,0,12000)}
-      ${select('unit','통화',options(['','£','€','$','₩'],p.unit,a=>a||'미상'))}${input('fee','이적료 상한',p.fee)}${input('wage','주급 상한',p.wage)}</div>
+      ${select('unit','통화',options(['','£','€','$','₩'],p.unit,a=>a||'미상'))}${input('fee','이적료 한도',p.fee)}${input('wage','주급 한도',p.wage)}</div>
       <h4>꼭 필요한 공개 능력치 <small>최대 5개 · 범위는 하한으로 확인해요</small></h4>
       <div class="slp-attrs">${Array.from({length:5},(_,i)=>{
         const [a,n]=p.must[i]||['',10];
         return '<div>'+select('a'+i,'항목 '+(i+1),options(['',...keys],a,v=>v?c.H.scAttrKo(v):'선택 안 함'))+num('n'+i,'하한',n,1,20)+'</div>';
       }).join('')}</div>
-      ${note((!ui.suggest&&c.book.slots?.[k]?'저장한 선수상':'전술·선택 역할을 반영한 제안')+'이에요. 두 역할의 핵심 능력치를 먼저 골라요. 나이·시세·주급·출전·필수 능력치 묶음이 각 1점이에요. 빈칸과 미확인은 점수를 주지 않아요.')}
-      <div class="slp-line"><button class="ghost" type="submit">선수상 저장</button>${btn('suggest','전술로 다시 제안')}${btn('funnel','이 자리 후보 보기',k)}</div></form>`;
+      ${note((!ui.suggest&&c.book.slots?.[k]?'저장한 선수 조건':'전술·선택 역할을 반영한 제안')+'이에요. 두 역할의 핵심 능력치를 먼저 골라요. 나이·시세·주급·출전·필수 능력치 묶음이 각 1점이에요. 빈칸과 미확인은 점수를 주지 않아요.')}
+      <div class="slp-line"><button class="ghost" type="submit">선수 조건 저장</button>${btn('suggest','전술로 다시 제안')}${btn('funnel','이 자리 후보 보기',k)}</div></form>`;
   }
   const ratio=(value,max)=>max>0?Math.max(0,Math.min(100,value*100/max)):0;
   const bar=(v,max,mark=null)=>'<span class="slpf-meter" aria-hidden="true"><i style="width:'+ratio(v,max)+'%"></i>'+
@@ -354,23 +354,23 @@
     const chart=stages.map((s,i)=>{
       const p=ratio(n[i],n[0]),q=ratio(n[i+1]??n[i],n[0]);
       const shape=n[i]?`<polygon points="${50-p/2},1 ${50+p/2},1 ${50+q/2},19 ${50-q/2},19"/>`:'';
-      return `<div class="slpf-rung"><span>${['전체','보드','심층 이상','결정'][i]}</span>
+      return `<div class="slpf-rung"><span>${['전체','보드','조사 이상','협상'][i]}</span>
         <svg aria-hidden="true" viewBox="0 0 100 20" preserveAspectRatio="none">${shape}</svg><b>${n[i]}명</b></div>`;
     }).join('');
     const rows=index.counts.filter(([t,v])=>t===k||v.some(Boolean)),max=stages.map((_,i)=>Math.max(1,...rows.map(([,v])=>v[i])));
     const bySlot=rows.map(([t,v])=>`<div class="slpf-lane${t===k?' is-current':''}">
-      ${btn('funnel',t==='?'?'미정':t,t,'aria-pressed="'+(t===k)+'"')}
+      ${btn('funnel',t==='?'?'자리 미확인':t,t,'aria-pressed="'+(t===k)+'"')}
       ${v.map((a,i)=>`<span role="img" aria-label="${t} ${names[stages[i]]} ${a}명" style="--slpf-size:${ratio(a,max[i])}%">${a}</span>`).join('')}</div>`).join('');
     return `<div class="slpf-view">
-      <div class="slpf-box"><b>${k==='?'?'미정':k} · 영입 깔때기</b>
+      <div class="slpf-box"><b>${k==='?'?'자리 미확인':k} · 단계별 인원</b>
         <small>해당 단계와 다음 단계에 있는 선수까지 세요.</small>
         <div class="slpf-shape">${chart}</div>
         <small>띠 윗변은 전체 후보 중 해당 인원의 비율이에요.</small>
         <div class="slp-steps">${stages.map((s,i)=>btn('stage',`<span>${i+1}　${names[s]}</span><strong>${current[i]}</strong>`,s,'aria-pressed="'+(i===ix)+'"')).join('')}</div>
         <small>${info}</small>
       </div>
-      <div class="slpf-box"><b>자리별 현재 인원</b><small>열마다 가장 많은 자리를 기준으로 비교해요. 여러 자리에 뛸 수 있으면 풀에 중복돼요.</small>
-        <div class="slpf-lane slpf-labels"><b>자리</b><b>넓은 풀</b><b>후보</b><b>심층</b><b>결정</b></div>${bySlot}
+      <div class="slpf-box"><b>자리별 현재 인원</b><small>열마다 가장 많은 자리를 기준으로 비교해요. 여러 자리에 뛸 수 있으면 각 자리에 한 번씩 세요.</small>
+        <div class="slpf-lane slpf-labels"><b>자리</b><b>전체</b><b>관찰</b><b>조사</b><b>협상</b></div>${bySlot}
       </div>
     </div>`;
   }
@@ -385,14 +385,14 @@
     const goal=target>0?`<path class="slpf-target" d="M5 ${y(target)} H235"/>`:'';
     const legends=seen.map((v,i)=>`<span>${[180,365][i]}일 · ${v==null?'미확인':v+'분'}</span>`).join('');
     return `<div class="slpf-trend">
-      <div><b>결정 후 출전 시간</b><small>점 · 각 관측일의 시즌 누계</small>
-      <small>${goal?'점선 · 당시 선수상 최소 '+target+'분':'당시 저장한 최소 출전 기준이 없어요.'}</small></div>
+      <div><b>결정 후 출전 시간</b><small>점 · 각 확인일의 시즌 누계</small>
+      <small>${goal?'점선 · 당시 선수 조건 최소 '+target+'분':'당시 저장한 최소 출전 기준이 없어요.'}</small></div>
       <div><svg aria-hidden="true" viewBox="0 0 240 70"><path class="slpf-gridline" d="M5 62 H235 M5 36 H235 M5 10 H235"/>
       ${goal}${line}${dots}</svg><div class="slpf-legend">${legends}</div></div>
       <small>${pair&&items[0].season!==items[1].season?'시즌이 달라 출전 분을 합치지 않아요.':'시점별 기록을 그대로 비교해요.'} 경기 출전 예측값은 없어요.</small></div>`;
   }
 
-  const funnelNav=(c,k)=>`<div class="slp-line slpf-nav">${select('slSlot','자리',options([...slots,...(c.rows.some(t=>!t.k)?['?']:[])],k,v=>v==='?'?'미정':slotLabel(v)))}
+  const funnelNav=(c,k)=>`<div class="slp-line slpf-nav">${select('slSlot','자리',options([...slots,...(c.rows.some(t=>!t.k)?['?']:[])],k,v=>v==='?'?'자리 미확인':slotLabel(v)))}
       ${tab('world','전체 선수 훑기')}${tab('kw','조건으로 찾기')}${tab('board','영입 보드')}${tab('evidence','영입 분석실')}</div>`;
   function funnel(c,k){
     const index=funnelIndex(c),groups=index.lists.get(k),stages=['wide',...active];
@@ -408,7 +408,7 @@
       const move=(to,label)=>btn('move',label,key,'data-to="'+to+'"');
       return `<div class="slpipe-row"><div>${who} ${badge(c,x,k==='?'?null:k)}
         ${b&&x?.slots.length>1?'<select aria-label="보드에서 검토할 자리" data-slassign="'+esc(key)+'">'+options(x.slots,k,slotLabel)+'</select>':''}
-        <small>${esc(x?.p.club||'')} ${b?(age==null?'날짜 미상':(age>=30?'<b>30일 이상 · </b>':'')+age+'일째'):'풀에서 관찰 중'}</small></div>
+        <small>${esc(x?.p.club||'')} ${b?(age==null?'날짜 미상':(age>=30?'<b>30일 이상 · </b>':'')+age+'일째'):'전체 후보'}</small></div>
         ${b?`<div class="slp-line">${checks.map((s,i)=>`<label class="slp-check"><input type="checkbox" data-slcheck="${i}" data-id="${esc(key)}"${b.slChecks&(1<<i)?' checked':''}>${s}</label>`).join('')}</div>`:'<span>'+esc(x.p.lg||'리그 미상')+'</span>'}
         <div class="slp-line">${!b?btn('add','후보 명단에 담기',key):((ix>1?move(stages[ix-1],'이전 단계'):'')+(ix<3?move(stages[ix+1],names[stages[ix+1]]+' ▸'):btn('decide','결정 카드',key)))}${b?move('drop','포기'):''}</div></div>`;
     }).join('');
@@ -419,9 +419,9 @@
   function marketView(c,k){
     const p=profile(c,k),m=ui.market;
     const head=`<div class="slp-line">${pick(k)}${select('slUnit','통화',options(['','£','€','$','₩'],m?.unit||p.unit,v=>v||'선택'))}
-      ${input('slLimit','공통 이적료 상한',m?.limit??p.fee)}${btn('compute','시장 계산')}${tab('world','전체 선수 훑기')}</div>`;
-    const info=note('같은 리그·자리에서 경기 지수를 계산해요. 시세 중간값이 리그 중앙값 이하이고 시세 상한이 공통 예산 안인 선수만 따로 봐요. 이들의 지수 중앙값과 리그 중앙값 차이로 정렬해요. 리그 수준은 환산하지 않아요.');
-    if(!m)return head+info+note('전체 선수 관측 '+c.world.length+'명 · '+esc(c.meta?.date||'관측일 미상')+' · 계산할 때만 집계해요.');
+      ${input('slLimit','공통 이적료 한도',m?.limit??p.fee)}${btn('compute','시장 계산')}${tab('world','전체 선수 훑기')}</div>`;
+    const info=note('같은 리그·자리에서 경기 지수를 계산해요. 시세 중간값이 리그 중앙값 이하이고 최고 시세가 예산 안인 선수만 따로 봐요. 이들의 지수 중앙값과 리그 중앙값 차이로 정렬해요. 리그 수준은 환산하지 않아요.');
+    if(!m)return head+info+note('전체 선수 확인 '+c.world.length+'명 · '+esc(c.meta?.date||'확인일 미상')+' · 계산할 때만 집계해요.');
     if(m.why)return head+info+lack(m.why);
     const cap=m.list.reduce((n,t)=>Math.max(n,t.med),0);
     const line=(t,i)=>`<div class="slp-market slpf-league">
@@ -430,7 +430,7 @@
         <div><small>경기 지수 · 100점 기준</small><b>조건 안 ${t.form?.toFixed(1)??'—'} · 전체 ${t.base.toFixed(1)}</b>
         ${bar(t.form??0,100,t.base)}<small>세로선 · 전체 중앙값</small></div>
         <div><small>리그 안 차이</small><strong>${t.delta==null?'—':(t.delta>0?'+':'')+t.delta.toFixed(1)+'점'}</strong></div>
-        ${t.best.length?`<div class="slp-line">${t.best.map(id=>btn('detail',esc(c.by.get(id)?.p.name||'관측 변경')+' '+badge(c,c.by.get(id),k),id)).join('')}</div>`:''}</div>`;
+        ${t.best.length?`<div class="slp-line">${t.best.map(id=>btn('detail',esc(c.by.get(id)?.p.name||'정보 변경')+' '+badge(c,c.by.get(id),k),id)).join('')}</div>`:''}</div>`;
 
     return head+info+`<h4>같은 돈으로 살펴볼 시장 TOP 5 <small>${k} · ${fmt(m.unit,m.limit)} 이내</small></h4>`+
       (m.top.map((t,i)=>line(t,i+1)).join('')||lack('유효 표본 8명 이상에서 조건 안 지수가 리그 중앙값보다 높은 시장이 없어요.'))+
@@ -439,7 +439,7 @@
   }
   function detail(c,k){
     const x=c.by.get(ui.id);
-    if(!x||!x.slots.includes(k))return lack('현재 관측과 자리가 일치하지 않아요.');
+    if(!x||!x.slots.includes(k))return lack('확인한 선수의 자리와 달라요.');
     const p=x.p,m=match(c,x,k),a=profile(c,k),u=price(p,c.H),w=pay(c.d,p),d=ui.dist;
     const attrs=a.must.map(([t,n],i)=>{
       const r=attr(p,t);
@@ -447,7 +447,7 @@
     }).join('');
     return `<div class="slp-line"><h3>${esc(p.name)}</h3>${badge(c,x,k)}${esc(p.club)} · ${esc(p.lg||'리그 미상')}
       ${btn('open','선수 카드',x.key)}${btn('evidence','근거 보기',x.key)}
-      ${!c.store.board[x.key]?btn('add','후보 명단에 담기',x.key):btn('funnel','파이프라인',k)}</div>
+      ${!c.store.board[x.key]?btn('add','후보 명단에 담기',x.key):btn('funnel','진행 중',k)}</div>
       ${note(esc(roles[a.ip][0])+' / '+esc(roles[a.oop][0])+' · '+m.hint)}
       <div class="slp-market">${cell('나이',p.age?esc(p.age)+'세':'미상')}${cell('출전',count(p.minutes)!=null?p.minutes+'분':'미상')}
       ${cell('시세',u?fmt(u.unit,u.lo)+' – '+fmt(u.unit,u.hi):'미상')}${cell('주급',w?fmt(w.unit,w.n):'미상')}${attrs}</div>
@@ -463,19 +463,20 @@
       const age=count(p.age,60),left=day(p.contract)!=null&&p.contract>=date(c.d)?count(months):null;
       const face=Y.faceHtml?.(pid(p)?p.id:null,p.name,'face slpf-portrait','me')||'<b>'+esc(clean(p.name).slice(0,1) || '?')+'</b>';
       return `<div class="slpf-box slpf-person">
-        <div class="slpf-id"><div>${face}</div><b>${k} · ${esc(p.name)}</b><span class="slpf-chip">${ext.length?'외부 '+ext.length+'명':'외부 공석'}</span></div>
+        <div class="slpf-id"><div>${face}</div><b>${k} · ${esc(p.name)}</b><span class="slpf-chip">${ext.length?'외부 '+ext.length+'명':'다른 팀 후보 없음'}</span></div>
         <div class="slpf-gauges">
-          <div><b>${age?age+'세':'나이 미상'}</b>${age?bar(age,40,30)+'<small>기준선 30세 · 최대 40세</small>':''}</div>
-          <div><b>${left!=null?'계약 '+left+'개월 남음':'계약 미상'}</b>${left!=null?bar(left,36,12)+'<small>기준선 12개월 · 최대 36개월</small>':''}</div>
+          <div><b>${age?age+'세':'나이 미상'}</b>${age?bar(age,40,30)+'<small>기준 30세 · 최대 40세</small>':''}</div>
+          <div><b>${left!=null?'계약 '+left+'개월 남음':'계약 미상'}</b>${left!=null?bar(left,36,12)+'<small>기준 12개월 · 최대 36개월</small>':''}</div>
         </div>
-        <small>내부 후보 · 두 국면 하한 중 낮은 값</small>
+        <details data-succ-id="${pid(p)}" ${ui.expanded?.has(pid(p))?'open':''}><summary>내부 후보와 영입 보드</summary>
+        <small>내부 후보 · 공이 있을 때와 없을 때 중 낮은 점수</small>
         <div class="slpf-tags">${internal.length?internal.map(t=>'<span class="slpf-chip">'+esc(t.name)+' '+t.score.toFixed(1)+'</span>').join(''):lack('같은 자리의 비주전 또는 공개 능력치가 부족해요.')}</div>
         <small>외부 후보 · 영입 보드 순서</small>
-        <div class="slpf-tags">${[0,1,2].map(i=>ext[i]?btn('detail',(i+1)+' '+esc(ext[i].x.p.name)+' '+badge(c,ext[i].x,k),ext[i].key):btn('funnel',(i+1)+' 공석',k)).join('')}</div>
+        <div class="slpf-tags">${[0,1,2].map(i=>ext[i]?btn('detail',(i+1)+' '+esc(ext[i].x.p.name)+' '+badge(c,ext[i].x,k),ext[i].key):btn('funnel',(i+1)+' 후보 찾기',k)).join('')}</div></details>
       </div>`;
     }).join('')+'</div>';
 
-    return note('주전 중 30세 이상 또는 계약 12개월 이하를 살펴봐요. 후계 공석은 확인된 외부 후보가 없는 주전 자리예요. 내부 후보는 자리별 대안이라 중복될 수 있어요.')+rows+
+    return note('주전 중 30세 이상 또는 계약 12개월 이하를 살펴봐요. ‘대체 후보 없음’은 다른 팀에서 대체할 선수를 아직 찾지 못한 자리예요. 내부 후보는 자리별 대안이라 중복될 수 있어요.')+rows+
       `<div class="slp-line">${tab('sim','닮은 선수')}${tab('timing','영입 타이밍')}${tab('board','보드 우선순위')}</div>`;
   }
   function decisionView(c,k){
@@ -491,22 +492,22 @@
   const cardId=r=>JSON.stringify([r.club,r.date,r.key]);
   function resultView(c,r,n){
     const t=r.results?.[n],age=days(r.date,date(c.d));
-    if(!t&&n===180&&age>=365)return lack('180~364일 사이에 남긴 회고가 없어요.');
+    if(!t&&n===180&&age>=365)return lack('180~364일 사이에 남긴 결과가 없어요.');
     const wait=age<n?note((n-age)+'일 뒤 확인해요.'):btn('record','현재 결과 기록',cardId(r),'data-n="'+n+'"');
-    if(!t||t.at>date(c.d))return '<div><small>'+n+'일 회고</small>'+(t?'날짜를 되돌려 기록을 숨겼어요.':wait)+'</div>';
+    if(!t||t.at>date(c.d))return '<div><small>'+n+'일 결과</small>'+(t?'날짜를 되돌려 기록을 숨겼어요.':wait)+'</div>';
     const a=v=>v==null?'—':esc(v);
-    return `<div><small>${n}일 회고 · ${esc(t.at)} · ${esc(t.season)}</small>
+    return `<div><small>${n}일 결과 · ${esc(t.at)} · ${esc(t.season)}</small>
       ${t.identified?`<strong>${a(t.apps)}경기 · ${a(t.minutes)}분 · ${a(t.goals)}골 ${a(t.assists)}도움</strong>`:lack('선수단에서 같은 ID와 이름을 찾지 못했어요.')}
       <small>이적료 ${esc(t.fee||'미상')} · 급여 ${esc(t.wage||'미상')}</small></div>`;
   }
   function reviewView(c){
-    const cards=c.cards.map(r=>`<div class="slpipe-row"><div>${cell(esc(r.date)+' · '+r.slot,esc(r.name)+' · 맞음 '+(count(r.fit,5)??'—')+'/5')}
+    const cards=c.cards.map(r=>`<div class="slpipe-row"><div>${cell(esc(r.date)+' · '+r.slot,esc(r.name)+' · 조건 충족 '+(count(r.fit,5)??'—')+'/5')}
       <span>${esc(r.reason)}</span><small>대안 · ${[0,1].map(i=>esc(r.alts?.[i]?.name||'자료 부족')).join(' / ')}</small></div>${resultView(c,r,180)}${resultView(c,r,365)}${trend(c,r)}</div>`);
-    return note('결정 후 180일·365일이 지나면 그날 확인한 시즌 누계와 실제 이적료·표시 급여를 기록해요. 이전 시즌과 합산하지 않아요. 늦게 열면 그날의 관측일을 함께 남겨요.')+
-      (cards.join('')||note('아직 결정 카드가 없어요. 파이프라인의 결정 단계에서 이유와 대안을 남겨 보세요.'))+
+    return note('결정 후 180일·365일이 지나면 그날 확인한 시즌 누계와 실제 이적료·표시 급여를 기록해요. 이전 시즌과 합산하지 않아요. 늦게 열면 실제 확인 날짜도 남겨요.')+
+      (cards.join('')||note('아직 결정 카드가 없어요. 진행 중인 후보의 협상 단계에서 이유와 대안을 남겨 보세요.'))+
       `<div class="slp-line">${btn('funnel','결정 후보 보기',ui.slot)}${btn('history','추천 복기로 이동')}</div>`;
   }
-  const pages={profile:['구단 선수상',editor],funnel:['자리별 파이프라인',funnel],market:['저평가 시장',marketView],detail:['선수상과 현재 시세',detail],succ:['핵심 선수 후계 계획',successionView],decide:['결정 카드',decisionView],review:['추천 성적표 · 결정 회고',reviewView]};
+  const pages={profile:['원하는 선수 조건',editor],funnel:['자리별 영입 진행 상황',funnel],market:['가성비 좋은 리그',marketView],detail:['선수 조건과 현재 시세',detail],succ:['주전을 대신할 선수',successionView],decide:['결정 카드',decisionView],review:['추천 성적표 · 결정 결과',reviewView]};
   function panel(c){
     if(!pages[ui.view])return '';
     const [title,render]=pages[ui.view];
@@ -537,6 +538,8 @@ body #view-scout .card.slp-body :is(button,select,small,summary,.slp-fit),body #
 .slp-body h4 small{display:inline}
 .slpipe-note,.slp-status:not(:empty){padding-block:.75em}
 .slp-status:not(:empty){font-weight:700;border-inline-start:.25em solid var(--yg-key);padding-inline:.7em;margin-bottom:.7em}
+.slp-fit.slp-missing{border:0;margin:0 .3em;line-height:1;cursor:help;white-space:nowrap}
+#view-scout .slp-explain{font-size:max(14px,.92rem);line-height:1.5;margin:.4em 0 .75em;color:var(--ink)}
 .slp-fit{display:inline-block;font-weight:650;white-space:normal;overflow-wrap:anywhere;max-width:100%;border-bottom:2px solid var(--yg-key);margin:.15em .2em;vertical-align:middle}
 .slp-line{margin-block:.35em;align-items:end;gap:.65em}
 .slp-body label{display:grid;gap:.3em;font-size:1em;flex:1 1 12em;min-width:0;font-weight:600}
@@ -576,7 +579,13 @@ body #view-scout .card.slp-body :is(button,select,small,summary,.slp-fit),body #
 .slpf-items>.slpipe-row{margin:0;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) auto}
 @container(max-width:62em){.slpf-items>.slpipe-row{grid-template-columns:1fr auto}}
 @container(max-width:36em){.slpf-items>.slpipe-row{grid-template-columns:1fr}}
-.slpf-cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,23em),1fr))}
+.slpf-cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,18em),1fr));align-items:start}
+.slp-body{scroll-margin-block-start:4rem}
+.slpf-box.slpf-person{padding:.7em}
+.slpf-person .slpf-gauges{align-items:start;margin:.45em 0;padding:.45em 0}
+.slpf-person summary{font-weight:650}
+.slpf-person details[open] summary{margin-bottom:.6em}
+#view-scout .slp-body:not(:has(.slpipe-row,.slpf-cards,.slpf-view,.slp-attrs,.slp-market,.slpipe-grid)){max-width:min(100%,54rem)}
 .slpf-box,.slpf-trend{min-width:0;border-radius:.7em;border:1px solid var(--yg-rule);background:var(--slpf-tint);padding:.9em}
 .slpf-view>.slpf-box:first-child{display:grid;align-self:stretch;grid-template-rows:auto auto 1fr auto auto auto;gap:.3em}
 .slpf-view>.slpf-box:last-child{display:grid;grid-template-rows:auto auto auto;grid-auto-rows:minmax(min-content,1fr);align-self:stretch}
@@ -611,7 +620,7 @@ body #view-scout .card.slp-body :is(button,select,small,summary,.slp-fit),body #
 .slpf-trend path.slpf-actual{stroke:var(--yg-key);stroke-width:3}
 .slpf-trend circle{fill:var(--yg-key);stroke:var(--yg-paper);stroke-width:1.5}
 .slpf-legend{justify-content:space-between;margin:0 auto;max-width:20em}
-@container(max-width:52em){.slpf-view,.slpf-trend{grid-template-columns:1fr}.slpf-league.slp-market{grid-template-columns:1fr 1fr}}
+@container(max-width:39em){.slpf-view,.slpf-trend{grid-template-columns:1fr}.slpf-league.slp-market{grid-template-columns:1fr 1fr}}
 @container(max-width:26em){.slpf-gauges,.slpf-league.slp-market{grid-template-columns:1fr}.slpf-box{padding:.55em}.slpf-id{grid-template-columns:3.3em minmax(0,1fr)}.slpf-id>.slpf-chip{grid-column:1/-1}.slpf-lane{gap:.15em}}
 
 `;
@@ -622,7 +631,7 @@ body #view-scout .card.slp-body :is(button,select,small,summary,.slp-fit),body #
     if(!observer){
       observer=new MutationObserver(changes=>{
         if(!ready()||Y.state.data!==ctx.d)return;
-        if(changes.some(m=>[...m.addedNodes].some(n=>n.nodeType===1&&!n.matches('.slp-fit')&&
+        if(changes.some(m=>[...m.addedNodes,...m.removedNodes].some(n=>n.nodeType===1&&!n.matches('.slp-fit')&&
           (n.matches(marker)||n.querySelector(marker)))))decorate(ctx,v);
       });
       observer.observe(v,{childList:true,subtree:true});
@@ -641,6 +650,10 @@ body #view-scout .card.slp-body :is(button,select,small,summary,.slp-fit),body #
       if(!target||target.querySelector('.slp-fit'))continue;
       target.insertAdjacentHTML('beforeend',badge(c,x,k));
     }
+    const guide=v.querySelector('.slp-explain');
+    if(!v.querySelector('.slp-missing'))guide?.remove();
+    else if(!guide)v.querySelector('.slp-strip')?.insertAdjacentHTML('afterend',
+      '<p class="slp-explain">ⓘ 표시가 있는 선수는 선수 정보나 자리를 확인할 수 없어 조건을 비교하지 못했어요.</p>');
   }
   function editing(d,v){
     return !!(ctx&&ui.view&&ctx.sig===owner(d)&&!locked(d)&&ui.tab===Y.state.scTab&&v?.querySelector('.slp-body')&&
@@ -649,7 +662,7 @@ body #view-scout .card.slp-body :is(button,select,small,summary,.slp-fit),body #
   function mount(d,v,H){
     if(d!==Y.state.data||Y.state.view!=='scout'||!v.isConnected)return;
     if(locked(d)){
-      if(Y.state.noClub||!d.club)v.querySelector('.sc-head')?.insertAdjacentHTML('afterend',lack('맡은 구단이 없어 영입 체계를 쉬어요.'));
+      if(Y.state.noClub||!d.club)v.querySelector('.sc-head')?.insertAdjacentHTML('afterend',lack('맡은 구단이 없어 영입 현황을 표시할 수 없어요.'));
       return;
     }
     if(!doc.getElementById('slpipe-css')){
@@ -664,7 +677,7 @@ body #view-scout .card.slp-body :is(button,select,small,summary,.slp-fit),body #
       v.dataset.slOwner=c.sig;ctx=c;
       const id=v.querySelector('[data-yejump],[data-scadd],[data-scmv]')?.dataset;
       const x=c.by.get(id?.yejump||id?.scadd||id?.scmv),k=x&&groupOf(c,x,id?.yeslot||ui.slot);
-      if(x&&k)v.querySelector('.sc-dt-id h2')?.insertAdjacentHTML('afterend',badge(c,x,k)+btn('detail','선수상 · 재판매',x.key)+
+      if(x&&k)v.querySelector('.sc-dt-id h2')?.insertAdjacentHTML('afterend',badge(c,x,k)+btn('detail','선수 조건 · 다시 팔 때',x.key)+
         (active.includes(c.store.board[x.key]?.st)?btn('finish','결정 카드 · 영입 완료',x.key):''));
       return;
     }
@@ -673,11 +686,11 @@ body #view-scout .card.slp-body :is(button,select,small,summary,.slp-fit),body #
     if(ui.market&&(ui.market.world!==c.world||ui.market.k!==ui.slot))ui.market=null;
     const head=v.querySelector('.sc-subt')||v.querySelector('.sc-head');
     if(!head)return;
-    v.querySelector('.slp-strip')?.remove();v.querySelector('.slp-body')?.remove();
+    v.querySelector('.slp-strip')?.remove();v.querySelector('.slp-body')?.remove();v.querySelector('.slp-explain')?.remove();
     head.insertAdjacentHTML('afterend',strip(c)+panel(c));
     if(ui.view)v.querySelector('.slp-strip [data-slp="'+ui.view+'"]')?.setAttribute('aria-pressed','true');
     const rv=v.querySelector('.d10-rv summary');
-    if(rv&&!rv.querySelector('[data-slp]'))rv.insertAdjacentHTML('beforeend',btn('review','결정 회고 '+c.cards.length));
+    if(rv&&!rv.querySelector('[data-slp]'))rv.insertAdjacentHTML('beforeend',btn('review','결정 결과 '+c.cards.length));
     decorate(c,v);watchRows(v);
   }
   function redraw(message='',focus=false){
@@ -760,7 +773,7 @@ body #view-scout .card.slp-body :is(button,select,small,summary,.slp-fit),body #
         if(!valid(p,k))throw Error('나이 범위, 금액과 통화, 능력치 중복을 확인해 주세요.');
         persist(c,'slprof',o=>{o.v=1;o.slots={...o.slots,[k]:p};});
         ui.suggest=false;ui.market=null;ui.inside=null;
-        redraw('이 커리어에 '+k+' 선수상을 저장했어요.',true);
+        redraw('이 커리어에 '+k+' 선수 조건을 저장했어요.',true);
       });
     }catch(err){warning(err);}
   }
@@ -850,12 +863,12 @@ body #view-scout .card.slp-body :is(button,select,small,summary,.slp-fit),body #
         if(![180,365].includes(n))return;
         persist(c,'desk10',o=>{
           const r=o.decisions.find(t=>cardId(t)===id&&t.club===c.d.club);
-          if(!r||!due(c.d,r,n))throw Error('회고 날짜나 기존 기록을 확인해 주세요.');
+          if(!r||!due(c.d,r,n))throw Error('확인 날짜나 기존 기록을 확인해 주세요.');
           const result=outcome(c.d,r);
           if(!result.identified&&!result.fee)throw Error('자료 부족 · 같은 선수의 출전이나 이적 기록이 없어 다음에 다시 확인해 주세요.');
           (r.results||(r.results={}))[n]=result;
         });
-        redraw(n+'일 회고에 오늘 확인한 결과를 남겼어요.');return;
+        redraw(n+'일 후 결과를 저장했어요.');return;
       }
       if(!pages[a])return;
       ui.view=a;ui.page=0;ui.suggest=false;
@@ -872,6 +885,12 @@ body #view-scout .card.slp-body :is(button,select,small,summary,.slp-fit),body #
     }catch(err){warning(err);}
   }
   if(doc){
+    doc.addEventListener('toggle',e=>{
+      const el=e.target,id=el.dataset?.succId;
+      if(!id||!el.isConnected||!el.closest('#view-scout .slpf-person'))return;
+      ui.expanded ||= new Set();
+      if(el.open)ui.expanded.add(id);else ui.expanded.delete(id);
+    },true);
     doc.addEventListener('click',click,true);
     doc.addEventListener('change',change,true);
     doc.addEventListener('submit',submit,true);

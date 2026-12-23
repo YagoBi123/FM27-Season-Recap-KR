@@ -143,11 +143,23 @@
     if (!n) return ''; n = cn(n); var o = '';
     (d.injuries || []).forEach(function (x) { if (x && cn(x.player || x.name || '') === n) o = '부상'; });
     if (!o) (d.squad || []).forEach(function (p) { if (p && cn(p.name) === n && (p.injured || p.suspended)) o = p.injured ? '부상' : '출장 정지'; });
+    // plot-away-v1 (레이턴 11.11 리즈 원정: 'Atcheson, 100번째 경기' while he was away with his country): the same list the match-day check reads
+    if (!o) try { var X = Y.sched, INT = X && X.intlOf ? X.intlOf(d) || {} : {}, AM = X && X.amOf ? X.amOf(d) || {} : {};
+      Object.keys(INT).forEach(function (k) { if (cn(k) === n) o = '대표팀 차출'; });
+      if (!o) Object.keys(AM).forEach(function (k) { var a = AM[k] || {}; if (cn(k) === n) o = a.sus ? '출장 정지' : a.ill ? '병' : a.intl ? '대표팀 차출' : o; }); } catch (e) { }
     return o;
   }
+  // plot-mile-once-v1 (레이턴: 11.08 레흐 포즈난전과 11.11 리즈전 제목이 둘 다 'Atcheson, 100번째 경기'): the club count can lag a match behind
+  //   (cup and European games reach it late), so a 기념 경기 that was already announced for an earlier match he then played in is not announced again.
+  function milePlayed(d, s, S, gk) { try {
+    if (!s || s.kind !== 'mile' || !s.meta || !s.meta.n) return false; var n = cn(s.meta.n), L = (Y.mcStore ? Y.mcStore(d).list : []) || [];
+    return S.hist.some(function (h) { if (h.g === gk || (h.k || []).indexOf(s.key) < 0) return false; var dt = String(h.g || '').slice(0, 10);
+      return L.some(function (r) { if (!r || String(r.date || '').slice(0, 10) !== dt) return false; return (r.hMen || []).concat(r.aMen || []).some(function (m) { return m && m.name && cn(m.name) === n; }); }); });
+  } catch (e) { return false; } }
   function pick(d, g) {
     var S = store(d), all = gather(d, g), gk = gKey(g), H = S.hist.filter(function (h) { return h.g !== gk; }).slice(-2), main = [], rest = [];
-    all = all.filter(function (s) { var w = outMan(d, s.meta && (s.meta.n || s.meta.by)); if (w) { s.sub = (s.sub ? s.sub + ' · ' : '') + w + ' 중 · 복귀 후'; rest.push(s); return false; } return true; });
+    all = all.filter(function (s) { return !milePlayed(d, s, S, gk); });
+    all = all.filter(function (s) { var w = outMan(d, s.meta && (s.meta.n || s.meta.by)); if (w) { s.sub = (s.sub ? s.sub + ' · ' : '') + w + (/차출$/.test(w) ? ' · 복귀 후' : ' 중 · 복귀 후'); rest.push(s); return false; } return true; });
     all.forEach(function (s) { var twice = H.length === 2 && H.every(function (h) { return (h.k || []).indexOf(s.key) >= 0; }); if (twice || main.length >= 3) rest.push(s); else main.push(s); });
     rest.sort(function (a, b) { return /복귀 후$/.test(a.sub || '') - /복귀 후$/.test(b.sub || ''); });
     return { main: main, rest: rest.slice(0, 2), all: all };

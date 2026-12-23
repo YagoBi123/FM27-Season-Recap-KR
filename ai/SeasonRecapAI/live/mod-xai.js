@@ -384,7 +384,7 @@
         (Y.scWorldRows(d) || []).forEach(function (w) { world[Y.scId(w)] = w; });
       }
       var why = xhWhy(d, now ? now[pl.key] : r, world);
-      if (why) out.push(Object.assign({}, r, { ev: Object.assign({}, r.ev, { xhChip: ['xh-chip', '🍯 출전 기근', why + ' · 지금 주전감 점수가 이 자리 주전 이상'] }) }));
+      if (why) out.push(Object.assign({}, r, { ev: Object.assign({}, r.ev, { xhChip: ['xh-chip', '🍯 출전 적음', why + ' · 지금 주전감 점수가 이 자리 주전 이상'] }) }));
       else if (!Y.state.scHungry) out.push(r);
     });
     return out;
@@ -394,10 +394,10 @@
     // On a cold load the initial list has already painted without chips. Redraw once via modPiece's onload.
     if (n == null) { if (Y.state.view === 'scout' && Y.state.scTab === 'rank') Y.renderScout(); return ''; }
     var on = !!Y.state.scHungry;
-    return '<button type="button" class="ghost sc-undb' + (on ? ' on' : '') + '" data-xhonly aria-pressed="' + on + '" title="소속팀에서 적게 뛰면서 지금 주전감 점수가 이 자리 주전 이상인 선수">🍯 출전 기근만 ' + n + '</button>';
+    return '<button type="button" class="ghost sc-undb' + (on ? ' on' : '') + '" data-xhonly aria-pressed="' + on + '" title="소속팀에서 덜 뛰지만 점수는 우리 주전 이상인 선수">🍯 적게 뛴 선수만 ' + n + '</button>';
   };
   api.hungryWorld = function (d) {
-    return busy(d) ? '' : '<button type="button" class="ghost" data-xhonly="world">🍯 출전 기근만 자리별로 보기 →</button>';
+    return busy(d) ? '' : '<button type="button" class="ghost" data-xhonly="world">🍯 적게 뛴 선수만 자리별로 보기 →</button>';
   };
   api.hungryToggle = function (d, origin) {
     if (busy(d)) return;

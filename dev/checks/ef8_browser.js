@@ -1,5 +1,5 @@
 // node dev/checks/ef8_browser.js <live directory> <empty output directory> <port> [--base] [--light]
-// Requires Playwright and dev/perf/mock/srv.py with its demo images and MOCK_LIVE. Uses loopback only.
+// Requires Playwright and dev/perf/mock/srv.py with its demo images and MOCK_LIVE. Use a MOCK_LIVE fixture with squad attrs for the tactic page. Uses loopback only.
 'use strict';
 const fs=require('node:fs'), path=require('node:path'), cp=require('node:child_process'), assert=require('node:assert/strict');
 const { chromium }=require('playwright');
@@ -97,7 +97,9 @@ async function tick(k){
     assert(req.has('v6-ef-flow.css'));
     await pg.waitForSelector('[data-efseg=all][aria-pressed=true]');
     const dims=await pg.locator('.ef-seg').evaluate(el=>[el.offsetHeight,el.firstElementChild.offsetHeight]);
-    assert.deepEqual(dims,[30,24]);
+    // ef-in-v1 puts the switch in the match stats header, separate from its KPI tiles.
+    assert.equal(await pg.locator('.ef-h4 .ef-in .ef-seg').count(),1);
+    assert.deepEqual(dims,[30,20]);
     // Hold one frame while the test drives the existing click listener through three observations.
     const pause=new Promise(ok=>{release=ok;});
     await pg.route('**/api/live*',async r=>{await pause;await r.continue().catch(()=>{});});
@@ -106,7 +108,7 @@ async function tick(k){
     assert(req.has('mod-efseg.js')&&!req.has('mod-desk10.js'));
     for(const i of [0,1,2])await tick(i);
     await click('last');
-    const desk=()=>pg.locator('.ef-p5').first().innerText();
+    const desk=()=>pg.locator('.ef-h4 .ef-in').innerText();
     console.log('last',await desk()); assert.match(await desk(),/33–43분/);
     assert.equal(await pg.locator('.ef-p5-kpi').count(),4);
     await badge('.ef-p5',true);

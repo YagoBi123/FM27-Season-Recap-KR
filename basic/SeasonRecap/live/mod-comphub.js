@@ -98,7 +98,7 @@
         rec: recOf(d, r.name, 0), pl: leaders(d, pg.filter(function (g) { return g.comp === r.name; })) });
     });
     // cups FM still lists for the season but with no run read (finished before Yagobi or not drawn yet): one quiet line
-    (d.cups || []).forEach(function (c) { if (!c || !c.name || seen[c.name]) return; seen[c.name] = 1; out.push({ name: c.name, kc: kindOf(c.name, 0), img: '', run: null, obj: '', next: null, st: c.winner ? 'win' : 'old', outcome: c.outcome || '', rec: recOf(d, c.name, 0), pl: [] }); });
+    (d.cups || []).forEach(function (c) { if (!c || !c.name || seen[c.name]) return; seen[c.name] = 1; out.push({ name: c.name, kc: kindOf(c.name, 0), img: '', run: null, obj: '', next: null, st: c.winner ? 'win' : !c.outcome && !d.seasonComplete && Y.noLeagueYet?.(d) ? 'pre' : 'old', outcome: c.outcome || '', rec: recOf(d, c.name, 0), pl: [] }); });
     var rank = { alive: 0, wait: 1, win: 2, pre: 3, old: 4, out: 5, done: 0 };
     var lg = out.filter(function (c) { return c.lg; }), cups = out.filter(function (c) { return !c.lg; }).sort(function (a, b) { return rank[a.st] - rank[b.st]; });
     return lg.concat(cups);
@@ -107,11 +107,11 @@
 
   // ── small pieces ────────────────────────────────────────
   function pill(c) {
-    if (c.lg) { if (!c.me) return '<span class="ch-pl pre">시작 전</span>'; var z = zoneName(c.me.zone); return '<span class="ch-pl ' + (c.me.zone === 'down' ? 'out' : 'al') + '">' + c.me.pos + '위' + (z ? ' · ' + esc(z) : '') + '</span>'; }
+    if (c.lg) { if (!c.me || +c.me.played===0) return '<span class="ch-pl pre">개막 전</span>'; var z = zoneName(c.me.zone); return '<span class="ch-pl ' + (c.me.zone === 'down' ? 'out' : 'al') + '">' + c.me.pos + '위' + (z ? ' · ' + esc(z) : '') + '</span>'; }
     var r = c.run || {};
     if (c.st === 'win') return '<span class="ch-pl win">🏆 우승</span>';
     if (c.st === 'out') return '<span class="ch-pl out">탈락' + (r.outStage ? ' · ' + esc(r.outStage) : '') + '</span>';
-    if (c.st === 'pre') return '<span class="ch-pl pre">시작 전</span>';
+    if (c.st === 'pre') return '<span class="ch-pl pre">'+(c.next||c.lg?'시작 전':'추첨 전')+'</span>';
     if (c.st === 'old') return '<span class="ch-pl pre">' + esc(c.outcome || '끝남') + '</span>';
     var last = (r.games || [])[r.games.length - 1];
     if (c.st === 'wait') return '<span class="ch-pl wait">' + esc(last && last.stage ? (grp(last.stage) ? '조별 리그 진행 중' : stg(last.stage) + ' 통과') : '진행 중') + '</span>';
@@ -122,7 +122,7 @@
   function zoneName(z) { return { champion: '우승권', europe: '유럽 대항전', europe2: '유럽 대항전', europe3: '유럽 대항전', up: '승격권', playoff: '플레이오프권', down: '강등권' }[z] || ''; }
   function sub(c, sh) {
     if (c.lg && sh && c.me) return '승점 ' + (c.me.points != null ? c.me.points : '–') + ' · ' + c.me.won + '승 ' + c.me.drawn + '무 ' + c.me.lost + '패';
-    if (c.lg) { var r = c.rec, m = c.me; if (!m) return '첫 경기 전'; return m.played + '경기 ' + m.won + '승 ' + m.drawn + '무 ' + m.lost + '패 · 승점 ' + (m.points != null ? m.points : '–') + ' · ' + m.gf + '득 ' + m.ga + '실'; }
+    if (c.lg) { var r = c.rec, m = c.me; if (!m || +m.played===0) return '개막 전'; return m.played + '경기 ' + m.won + '승 ' + m.drawn + '무 ' + m.lost + '패 · 승점 ' + (m.points != null ? m.points : '–') + ' · ' + m.gf + '득 ' + m.ga + '실'; }
     var r2 = c.run || {}, g = r2.games || [];
     if (c.st === 'out') return (r2.outBy ? esc(r2.outBy) + '에 ' : '') + esc(r2.outScore || '') + (/승부차기/.test(r2.outScore || '') ? '' : ' 패배');
     if (c.st === 'pre') return c.next ? '첫 경기 ' + md(c.next.date) + (c.next.opp ? ' · ' + esc(c.next.opp) : '') : '대진이 나오면 여기 채워져요';
@@ -163,7 +163,7 @@
     return { rows: idx.map(function (k) { return T[k]; }), idx: idx };
   }
   function table(c, full) {
-    if (!c.table.length) return '<p class="ch-empty">순위표는 리그 첫 경기 뒤에 나와요</p>';
+    if (!c.table.length || +c.me?.played===0) return '<p class="ch-empty">순위표는 리그 첫 경기 뒤에 나와요</p>';
     var R = rowsOf(c, full), last = -1, h = '<table class="ch-tb"><thead><tr><th>#</th><th>팀</th><th>경기</th><th>승</th><th>무</th><th>패</th><th>득실</th><th>승점</th><th class="ch-fmh">최근</th></tr></thead><tbody>';
     R.rows.forEach(function (t, j) {
       var at = R.idx ? R.idx[j] : j; if (R.idx && last >= 0 && at > last + 1) h += '<tr class="ch-gap"><td colspan="9">· · · ' + (last + 2) + '–' + at + '위 · · ·</td></tr>'; last = at;
@@ -241,6 +241,7 @@
   }
   function track(c) {
     if (c.lg) {
+      if(+c.me?.played===0)return '';
       var n = c.table.length || 1, p = c.me ? c.me.pos : 0, cuts = {};
       c.table.forEach(function (t, k) { var z = zc(t.zone); if (z) { cuts[z] = cuts[z] || [k, k]; cuts[z][1] = k; } });
       var bands = Object.keys(cuts).map(function (z) { var a = cuts[z]; return '<i class="' + z + '" style="left:' + (a[0] / n * 100) + '%;width:' + ((a[1] - a[0] + 1) / n * 100) + '%"></i>'; }).join('');
@@ -326,7 +327,7 @@
       + '.ch-btns{display:flex;gap:6px;padding:0 12px 10px;justify-content:flex-end;flex-wrap:wrap}.ch-btn{border:1px solid var(--line);background:var(--soft);border-radius:7px;padding:5px 10px;font-size:12px;font-weight:650}.ch-btn:after{content:" ›";color:var(--muted)}'
       + '.ch-slim{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:8px 12px}.ch-slim .ch-nm b{font-size:13.5px;display:inline}.ch-slim .ch-nm small{display:inline;margin-left:8px}.ch-slim .ch-pl{margin-left:auto}'
       + '.ch-a{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px;align-items:start}.ch-a.one{grid-template-columns:repeat(auto-fit,minmax(420px,1fr))}.ch-col{display:flex;flex-direction:column;gap:12px;min-width:0}'
-      + '.ch-b{display:grid;grid-template-columns:minmax(250px,320px) minmax(0,1fr);gap:12px;align-items:start}.ch-list{display:flex;flex-direction:column;gap:6px}'
+      + '.ch-b{display:grid;grid-template-columns:minmax(270px,30%) minmax(0,1fr);gap:12px;align-items:start}.ch-list{display:flex;flex-direction:column;gap:6px}'
       + '.ch-li{display:grid;grid-template-columns:36px 1fr;gap:4px 10px;align-items:center;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:9px 11px}.ch-li .t{display:flex;flex-direction:column;gap:3px;align-items:flex-start;min-width:0}.ch-li .t b{font-size:14px}'
       + '.ch-li .s2{grid-column:1/-1;font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:5px;margin-top:3px}.ch-li .s2 b{color:var(--ink)}.ch-li.on{border-color:rgba(var(--acc-rgb),.6);box-shadow:inset 3px 0 var(--acc)}.ch-li.dim{opacity:.72}'
       + '.ch-det{display:flex;flex-direction:column;gap:12px;min-width:0}.ch-bdet{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px;align-items:start}.ch-bside{display:flex;flex-direction:column;gap:12px;min-width:0}.ch-bside .ch-btns{padding:0}.ch-bside .ch-plg{grid-template-columns:1fr}.ch-b .ch-bside .ch-plg{grid-template-columns:1fr}.ch-c .ch-bside .ch-plg{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}'

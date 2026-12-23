@@ -39,6 +39,7 @@ namespace SeasonReview
             internal int LastPlayer = -1;
             internal string Ticker;
             internal readonly Pp4Events[] Marks = new Pp4Events[24];
+            internal readonly LiveMatch.StatSnap[] TeamStats = new LiveMatch.StatSnap[4];   // pp-team-v1: 점유율 · 슈팅 · 유효 · xG
             internal readonly string[] ShortNames = new string[24];
             internal readonly Dictionary<string, string> Aliases = new(StringComparer.Ordinal);
             internal readonly HashSet<string> Playing = new(StringComparer.OrdinalIgnoreCase);
@@ -73,7 +74,7 @@ namespace SeasonReview
             internal void Reset()
             {
                 Array.Clear(Players); Array.Clear(Fallback); Array.Clear(Full); Array.Clear(Sent);
-                Array.Clear(PitchSlot);
+                Array.Clear(PitchSlot); Array.Clear(TeamStats);
                 PossessionJson = PitchCaption = null;
                 PitchReady = false;
                 Array.Clear(Order); Array.Clear(Group); Array.Clear(TopOrder);
@@ -108,6 +109,10 @@ namespace SeasonReview
                 Detail.hInc = _hInc.Copy(Four ? d.hInc : null);
                 Detail.aInc = _aInc.Copy(Four ? d.aInc : null);
                 Detail.hBench = _hBench.Copy(d.hBench);
+                TeamStats[0] = LiveMatch.ReadStat(d.hStats, d.aStats, "TotalPossession", "Possession", 0, true);
+                TeamStats[1] = LiveMatch.ReadStat(d.hStats, d.aStats, "TotalShots", "Shots");
+                TeamStats[2] = LiveMatch.ReadStat(d.hStats, d.aStats, "ShotsOnTarget");
+                TeamStats[3] = LiveMatch.ReadStat(d.hStats, d.aStats, "ExpectedGoals", null, 2);
                 Detail.aBench = _aBench.Copy(d.aBench);
             }
 

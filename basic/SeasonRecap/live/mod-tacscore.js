@@ -29,8 +29,8 @@
 
   // ── numbers per saved name ──
   function rowsOf(A, d, s) {
-    var L = A.matchList(d), by = {}, ch = 0; s.games = s.games || {};
-    if (s.use) L.forEach(function (g) { if (!s.games[g.id] && g.date >= s.use.from) { s.games[g.id] = s.use.name; ch = 1; } });   // matches from the day it was picked
+    var L = A.matchList(d), by = Object.create(null), ch = 0; s.games = s.games || {};
+    if (s.use && (s.use.src!=='current' || A.current?.(d)?.name===s.use.name)) L.forEach(function (g) { if (!s.games[g.id] && g.date >= s.use.from) { s.games[g.id] = s.use.name; ch = 1; } });   // matches from the day it was picked
     if (ch) A.save(d, s);
     L.forEach(function (g) {
       var n = s.games[g.id]; if (!n) return;
@@ -85,8 +85,24 @@
     return { a: m(pre), b: m(post) };
   }
 
+  function chalkboard(d, t, fm) {
+    function pitch(raw, label) {
+      const shape=String(raw||'').match(/\d(?:\s*-\s*\d){1,5}/)?.[0].replace(/\s/g,'');
+      if (!shape) return '';
+      const rows=shape.split('-').map(Number);
+      if (rows.some(n=>!n || n>6) || rows.reduce((a,b)=>a+b)!==10) return '';
+      let dots='<circle cx="75" cy="117" r="5" fill="#ffe198"/>';
+      rows.forEach((n,i)=>{
+        const y=Math.round(94-i*78/(rows.length-1));
+        for(let k=1;k<=n;k++) dots+='<circle cx="'+Math.round(150*k/(n+1))+'" cy="'+y+'" r="5"/>';
+      });
+      return '<figure><figcaption>'+label+' · '+shape+'</figcaption><svg aria-hidden="true" viewBox="0 0 150 130" fill="#f5fbff"><rect width="150" height="130" rx="5" fill="#215849"/><g stroke="#ffffff70" fill="none"><path d="M5 5h140v120H5zM5 65h140M45 5v18h60V5M45 125v-18h60v18"/><circle cx="75" cy="65" r="15"/></g>'+dots+'</svg></figure>';
+    }
+    const h=(fm && (pitch(fm.ip,'공격 시') + pitch(fm.oop,'수비 시'))) || pitch(d.formation,'우리 팀') || pitch(t?.form,'연구실 계획');
+    return h ? '<div class="tsc-board">'+h+'</div>' : '';
+  }
   function html(A, d, s, t) {
-    var list = files(function () { A.redraw(); }) || [], R0 = rowsOf(A, d, s), R = R0.R, use = s.use;
+    var fm = A.current?.(d), list = fm ? [] : files(function () { A.redraw(); }) || [], R0 = rowsOf(A, d, s), R = R0.R, use = !fm && s.use?.src==='current' ? null : s.use;
     var curName = use && use.name, cur = R.filter(function (x) { return x.n === curName; })[0] || null;
     var linked = use && use.lab && t && use.lab === t.name, P = null;
     if (linked) { try { P = prepOf(A, d, t); s.prep = s.prep || {}; var old = s.prep[curName]; if (!old || old.v !== P.v) { s.prep[curName] = { v: P.v, at: String(d.gameDate || '').slice(0, 10) }; A.save(d, s); } if (cur) score(cur, s); } catch (e) { Y.diag && Y.diag('tacscore.prep', e); } }
@@ -96,10 +112,10 @@
     var opts = list.map(function (f) { return '<option value="' + esc(f.n) + '"' + (f.n === curName ? ' selected' : '') + '>' + esc(f.n) + '</option>'; }).join('');
     if (curName && !list.some(function (f) { return f.n === curName; })) opts = '<option value="' + esc(curName) + '" selected>' + esc(curName) + ' (연구실 이름)</option>' + opts;
     var unassigned = R0.L.filter(function (g) { return !(s.games || {})[g.id]; }).length;
-    var pick = '<div class="tsc-pick"><span>지금 FM에 건 전술</span>' + (list.length || curName ? '<select data-tscuse="1"><option value="">고르기…</option>' + opts + '</select>' : '<em>' + (F.list == null ? '저장한 전술을 읽는 중…' : F.why === 'nofolder' ? 'FM tactics 폴더가 비어 있어요 · FM 전술 화면에서 저장하면 여기 이름이 나와요' : '저장한 전술 이름을 못 읽었어요') + '</em>')
+    var pick = '<div class="tsc-pick"><span>지금 FM에 건 전술</span>' + (fm ? '<b>'+esc(fm.name)+'</b> · FM 자동 확인' : list.length || curName ? '<select data-tscuse="1"><option value="">고르기…</option>' + opts + '</select>' : '<em>' + (F.list == null ? '저장한 전술을 읽는 중…' : F.why === 'nofolder' ? 'FM tactics 폴더가 비어 있어요 · FM 전술 화면에서 저장하면 여기 이름이 나와요' : '저장한 전술 이름을 못 읽었어요') + '</em>')
       + (askNew && newest ? '<button type="button" class="ghost sm" data-tscnew="' + esc(newest.n) + '">🆕 새로 저장한 <b>' + esc(newest.n) + '</b> 쓰나요? 네, 지금부터</button>' : '')
       + (curName && unassigned ? '<button type="button" class="ghost sm" data-tscfill="1">이름 없는 이번 시즌 경기 ' + unassigned + '개도 이 전술로</button>' : '') + '</div>'
-      + '<p class="tsc-hint">경기 기록은 고른 날부터 그 이름으로 쌓여요 · 같은 포메이션이라도 저장 이름이 다르면 다른 줄 · 이름과 저장 시각만 읽고 파일은 열지 않아요</p>';
+      + (fm ? '<p class="tsc-hint">확인한 날부터 이 이름으로 기록해요. 이미 분류한 경기는 그대로 유지해요.</p>' : '<p class="tsc-hint">경기 기록은 고른 날부터 그 이름으로 쌓여요 · 같은 포메이션이라도 저장 이름이 다르면 다른 줄 · 이름과 저장 시각만 읽고 파일은 열지 않아요</p>');
     // 큰 점수
     var big = '';
     if (cur) {
@@ -114,7 +130,7 @@
     // 순위표
     var tab = R.length ? '<table class="tl-tab sm tsc-tab"><thead><tr><th>#</th><th>저장한 전술 이름</th><th>기간</th><th>경기</th><th>승-무-패</th><th>승점/경기</th><th>xG차/경기</th><th>최근</th><th>점수</th></tr></thead><tbody>'
       + R.map(function (x) { return '<tr class="' + (x.n === curName ? 'cur' : '') + '"><td class="rk">' + (x.rk || '–') + '</td><td><b>' + esc(x.n) + '</b>' + (x.n === curName ? ' <em class="tl-xi">지금</em>' : '') + (x.rk ? '' : ' <small>맛보기</small>') + '</td><td><small>' + esc(x.from.slice(5).replace('-', '.')) + '~' + esc(x.to.slice(5).replace('-', '.')) + '</small></td><td>' + x.p + '</td><td>' + x.w + '-' + x.d + '-' + x.l + '</td><td>' + r2(x.ppg) + '</td><td>' + (x.xn ? sgn((x.xf - x.xa) / x.xn) : '–') + '</td><td class="tsc-f">' + x.last.slice(-5).map(function (r) { return '<i class="' + r + '">' + (r === 'W' ? '승' : r === 'D' ? '무' : '패') + '</i>'; }).join('') + '</td><td><b>' + (x.rk ? x.sc : '–') + '</b>' + (x.prep == null && x.rk ? '<small title="준비 점검 없이 기록만">기록</small>' : '') + '</td></tr>'; }).join('') + '</tbody></table>'
-      : '<p class="tsc-hint">위에서 지금 FM에 건 전술을 고르면 그날부터 경기가 이름별로 쌓여요.</p>';
+      : curName ? '' : '<p class="tsc-hint">위에서 지금 FM에 건 전술을 고르면 그날부터 경기가 이름별로 쌓여요.</p>';
     // TOP 3 + 전·후 비교
     var Pl = P; if (!Pl && t) { try { Pl = prepOf(A, d, t); } catch (e) { Pl = null; } }
     var recs = Pl ? recsOf(Pl, cur) : [], chg = s.chg || [];
@@ -126,7 +142,7 @@
       var verdict = !ok ? '<em>' + b.n + '/5경기 지남</em>' : b.ppg - a.ppg >= 0.4 || (b.x != null && a.x != null && b.x - a.x >= 0.3) ? '<em class="up">✓ 좋아졌어요</em>' : a.ppg - b.ppg >= 0.4 || (b.x != null && a.x != null && a.x - b.x >= 0.3) ? '<em class="dn">✗ 나빠졌어요 · 되돌려 보기</em>' : '<em>≈ 비슷해요</em>';
       return '<p><small>' + esc(c.d.slice(5).replace('-', '.')) + '</small> ' + esc(c.w) + ' → <b>' + esc(c.to) + '</b> · 승점/경기 ' + (a.ppg == null ? '–' : r2(a.ppg)) + ' → ' + (b.ppg == null ? '–' : r2(b.ppg)) + (a.x != null && b.x != null ? ' · xG차 ' + sgn(a.x) + ' → ' + sgn(b.x) : '') + ' ' + verdict + '</p>'; }).join('') + '</div>' : '';
     book(d, R, cur);
-    return '<div class="tsc">' + pick + '<div class="tsc-g"><div>' + big + '</div><div class="tsc-tw">' + tab + '</div></div><div class="tsc-g"><div>' + rec + '</div><div>' + ba + '</div></div></div>';
+    return '<div class="tsc">' + pick + '<div class="tsc-g"><div>' + big + rec + '</div><div class="tsc-tw">' + chalkboard(d,t,fm) + tab + ba + '</div></div></div>';
   }
 
   // 결산 한 줄용 요약을 DLL에 맡겨요 (바뀔 때만)
@@ -159,7 +175,7 @@
   }
 
   var CSS = '.tsc-pick{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0 2px;font-size:13.5px}.tsc-pick>span{font-weight:700}.tsc-pick select{max-width:280px;font-size:13.5px;padding:3px 6px}.tsc-pick em{font-style:normal;opacity:.8}'
-    + '.tsc-hint{font-size:12px;opacity:.72;margin:4px 0 8px;line-height:1.5}.tsc-g{display:grid;grid-template-columns:minmax(300px,520px) minmax(0,1fr);gap:16px;align-items:start;margin-top:8px}@media(max-width:1500px){.tsc-g{grid-template-columns:1fr}}.tsc-tw{overflow-x:auto}'
+    + '.tsc-hint{font-size:12px;opacity:.72;margin:4px 0 8px;line-height:1.5}.tsc-g{display:grid;grid-template-columns:minmax(0,38fr) minmax(0,62fr);gap:16px;align-items:start;margin-top:8px}.tsc-board{display:flex;justify-content:center;gap:16px;background:var(--soft);padding:10px;border-radius:8px;margin-bottom:10px}.tsc-board figure{margin:0;flex:1;max-width:374px}.tsc-board figcaption{font-weight:bold;text-align:center;margin-bottom:6px}.tsc-board svg{width:100%;display:block}.tsc-pick b{overflow-wrap:anywhere}@media(max-width:1500px){.tsc-g{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}@media(max-width:1050px){.tsc-g{grid-template-columns:1fr}}.tsc-tw{overflow-x:auto}'
     + '.tsc-big{display:flex;gap:14px;align-items:center;margin-bottom:6px}.tsc-sc{font-size:46px;font-weight:800;line-height:1;color:var(--acc,var(--uic9_12_1, #3d7bd9))}.tsc-sc small{font-size:15px;opacity:.6;font-weight:600}.tsc-nm{font-size:16px}.tsc-big p{margin:3px 0 0;font-size:12.5px;opacity:.85}'
     + '.tsc-bar{display:grid;grid-template-columns:100px 1fr 30px;gap:2px 8px;align-items:center;margin:5px 0;font-size:13px}.tsc-bar i{height:8px;border-radius:4px;background:var(--line,var(--uin13, #2a3442));overflow:hidden}.tsc-bar u{display:block;height:100%;background:var(--uic5_13_1, #3aa76d)}.tsc-bar u.w{background:var(--uic2_15_1, #e0a03a)}.tsc-bar b{text-align:right}.tsc-bar small{grid-column:2/4;font-size:11.5px;opacity:.72}'
     + '.tsc-link{font-size:12.5px;margin:6px 0}.tsc-tab td.rk{font-weight:800}.tsc-tab tr.cur td{background:rgba(var(--uic5_13_1r, 58, 167, 109), .10)}.tsc-tab small{opacity:.7;font-size:11px;margin-left:3px}.tsc-f i{display:inline-block;width:17px;height:17px;border-radius:3px;font-style:normal;font-size:10.5px;text-align:center;line-height:17px;margin-right:2px;color:#fff}.tsc-f i.W{background:var(--uic5_12_1, #2e9e5b)}.tsc-f i.D{background:var(--uin22, #6b7280)}.tsc-f i.L{background:var(--uic1_11_2, #c0392b)}'

@@ -63,7 +63,7 @@
     var near = cards.filter(function (x) { return x.lvl < 3 && x.near > 0; }).sort(function (a, b) { return b.near - a.near; }).slice(0, 3);
     cards.sort(function (a, b) { return b.lvl - a.lvl || b.near - a.near; });
     var tierCount = [1, 2, 3].map(function (n) { return cards.filter(function (x) { return x.lvl >= n; }).length; });
-    var head = '<div class="card aw-hero"><div><span class="tr-kick">MANAGER WALL</span><h2>업적 벽</h2><p>감독으로서 해낸 도전들이에요. 선수 카드가 아니라 내 커리어 기록이에요.</p></div>'
+    var head = '<div class="card aw-hero"><div><span class="tr-kick">감독 업적</span><h2>업적 벽</h2><p>감독으로서 해낸 도전들이에요. 선수 카드가 아니라 내 커리어 기록이에요.</p></div>'
       + '<div class="aw-sum"><span class="b"><b>' + tierCount[0] + '</b>브론즈</span><span class="s"><b>' + tierCount[1] + '</b>실버</span><span class="g"><b>' + tierCount[2] + '</b>골드</span><span class="all"><b>' + earned + '<small>/' + max + '</small></b>배지</span></div></div>';
     var nearHtml = near.length ? '<div class="card aw-near"><h3>🎯 곧 딸 수 있어요</h3><div class="aw-nrow">' + near.map(function (x) { return '<div><i>' + x.c[1] + '</i><b>' + esc(x.c[2]) + ' ' + TIER[x.lvl] + '</b><span>' + esc(x.c[3]) + ' ' + x.best + ' / ' + x.next + '</span><em style="--p:' + x.pct + '%"></em></div>'; }).join('') + '</div></div>' : '';
     var grid = '<div class="aw-grid">' + cards.map(function (x) {

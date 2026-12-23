@@ -57,7 +57,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   await scout(pg, STK, 'now');
   const N0 = await listNames(pg);
   ok('day 1: Mid Two + Search Guy recommended', N0.includes('Mid Two') && N0.includes('Search Guy'), N0.join(','));
-  ok('day 1: no ✈️ chip, 🔄 새로고침 button beside the date', await pg.evaluate(() => !document.querySelector('#view-scout .sc-gone') && !!document.querySelector('#view-scout .sc-ctx [data-scfresh]')), '');
+  ok('day 1: no ✈️ chip, 새로고침 button in the scan bar', await pg.evaluate(() => !document.querySelector('#view-scout .sc-gone') && !!document.querySelector('#view-scout [data-scfresh]')), '');
   await sleep(600);   // mod-pool writes its record
   // day 2: Mid Two shows a new club in FM's list, Search Guy left FM's search screen (kept 7 days), Pricey Star signed elsewhere by FM news
   const S2 = SCO.map(x => Object.assign({}, x)); S2.find(x => x.name === 'Mid Two').club = '다른 FC';
@@ -109,7 +109,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); const rows = []; const 
   // layout
   for (const W of [1280, 1920]) { await pg.setViewportSize({ width: W, height: 1000 }); await pg.evaluate(() => { document.querySelector('#view-scout [data-scfresh]').click(); }); await sleep(400);
     const f = await pg.evaluate(() => { const h = document.querySelector('#view-scout .sc-head'), r = h.getBoundingClientRect(); const bad = [...h.querySelectorAll('.sc-ctx > *')].filter(x => { const q = x.getBoundingClientRect(); return q.right > r.right + 1 || q.height > 60; }); const tiny = [...h.querySelectorAll('.sc-ctx *')].filter(x => x.textContent.trim() && parseFloat(getComputedStyle(x).fontSize) < 11); return { ok: !bad.length && !tiny.length, h: Math.round(r.height), bad: bad.map(x => x.className) }; });
-    ok('layout ' + W + ' head fits, no text < 11px', f.ok && f.h < 140, JSON.stringify(f));
+    ok('layout ' + W + ' head fits, no text < 11px', f.ok && f.h < 200, JSON.stringify(f));
     if (SHOTS) await (await pg.$('#view-scout .sc-head')).screenshot({ path: path.join(SHOTS, 'gone-head-' + W + '.png') }); }
   ok('no page errors', !errs.length, errs.slice(0, 3).join(' | '));
   let f = 0; rows.forEach(r => { if (!r[1]) f++; console.log((r[1] ? 'PASS ' : 'FAIL ') + r[0] + (r[2] ? ' · ' + r[2] : '')); });

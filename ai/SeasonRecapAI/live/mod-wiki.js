@@ -9,18 +9,19 @@
    theme instead of a white sheet. Everything comes from what 야고비 already keeps (match log, chronicle, 레전드관 store,
    영입/방출 stores); the league place per round and the crowd are kept per season by chTick (app.js, wiki-season-v1).
    Loaded only when the wiki is opened; nothing runs during a match; writes nothing but the open tab (localStorage yagobi.wiki). */
-(function () {
-  'use strict';
-  var Y = window.YG; if (!Y || Y.mods.wiki) return;
-  var esc = Y.esc;
-  function cn(n) { try { return Y.cleanName(n); } catch (e) { return String(n || ''); } }
-  function ln(n) { try { return Y.lastName(n); } catch (e) { var p = String(n || '').split(' '); return p[p.length - 1]; } }
-  function jo(w, a, b) { try { return Y.jos(w, a, b); } catch (e) { return w + a; } }
-  function isFriendly(c) { return /친선|friendly/i.test(String(c || '')); }
-  function isLg(m) { return m.lg === true || m.league === true || (m.lg !== false && m.league !== false && /리그|league|division|championship|premier|챔피언십|프리미어/i.test(String(m.comp || '')) && !/컵|cup|trophy|트로피|shield|플레이오프|play-?off|champions|europa|conference|챔피언스|유로파|컨퍼런스/i.test(String(m.comp || ''))); }
-  function sk(s) { try { return Y.seasonSortKey ? Y.seasonSortKey(s) : +String(s).slice(0, 4); } catch (e) { return +String(s).slice(0, 4) || 0; } }
-  function dash(s) { var m = /^(\d{4})\D?(\d{2,4})?$/.exec(String(s || '')); return m ? m[1] + (m[2] ? '–' + String(m[2]).slice(-2) : '') : String(s || ''); }
-  function mdy(s) { var p = String(s || '').slice(0, 10).split('-'); return p.length === 3 ? p[0] + '년 ' + +p[1] + '월 ' + +p[2] + '일' : String(s || ''); }
+(function(){
+'use strict';
+function fmtPos642(p){return window.YG.fm642 ? window.YG.fm642(p):p;}
+var Y = window.YG;if(!Y || Y.mods.wiki)return;
+var esc = Y.esc;
+function cn(n){try{return Y.cleanName(n);}catch(e){return String(n || '');}}
+function ln(n){try{return Y.lastName(n);}catch(e){var p = String(n || '').split(' ');return p[p.length - 1];}}
+function jo(w,a,b){try{return Y.jos(w,a,b);}catch(e){return w + a;}}
+function isFriendly(c){return /친선|friendly/i.test(String(c || ''));}
+function isLg(m){return m.lg === true || m.league === true ||(m.lg !== false && m.league !== false && /리그|league|division|championship|premier|챔피언십|프리미어/i.test(String(m.comp || ''))&& !/컵|cup|trophy|트로피|shield|플레이오프|play-?off|champions|europa|conference|챔피언스|유로파|컨퍼런스/i.test(String(m.comp || '')));}
+function sk(s){try{return Y.seasonSortKey ? Y.seasonSortKey(s):+String(s).slice(0,4);}catch(e){return +String(s).slice(0,4)|| 0;}}
+function dash(s){var m = /^(\d{4})\D?(\d{2,4})?$/.exec(String(s || ''));return m ? m[1]+(m[2]? '–' + String(m[2]).slice(-2):''):String(s || '');}
+function mdy(s){var p = String(s || '').slice(0,10).split('-'); return p.length === 3 ? p[0] + '년 ' + +p[1] + '월 ' + +p[2] + '일' : String(s || ''); }
   function md(s) { var p = String(s || '').slice(0, 10).split('-'); return p.length === 3 ? +p[1] + '.' + +p[2] : ''; }
   function mlog(d) { try { return (Y.recordMatches(d) || []).filter(function (m) { return m && m.date && m.res && !isFriendly(m.comp); }); } catch (e) { return []; } }
   function LG() { try { return window.YG_LG ? window.YG_LG() : null; } catch (e) { return null; } }
@@ -178,7 +179,7 @@
     var by = function (f, k) { return Q.filter(f || function () { return true; }).sort(function (a, b) { return (b[k] || 0) - (a[k] || 0) || b.a - a.a; })[0]; };
     var g = by(function (q) { return q.g > 0; }, 'g'), x = by(function (q) { return q.x > 0; }, 'x'), a = by(null, 'a'), mx = Math.max.apply(null, Q.map(function (q) { return q.a; })), r = by(function (q) { return q.r && q.a >= Math.max(5, mx * 0.3); }, 'r');
     var lead = '<div class="wk-four">' + [['득점', g, g && g.g + '골'], ['도움', x, x && x.x + '도움'], ['출전', a, a && a.a + '경기'], ['평점', r, r && (+r.r).toFixed(2)]].map(function (z) { return '<div><small>' + z[0] + ' 1위</small><b>' + (z[1] ? pl(z[1].n) : '–') + '</b><em>' + (z[2] || '') + '</em></div>'; }).join('') + '</div>';
-    var rows = Q.sort(function (p, q) { return q.a - p.a || q.g - p.g; }), row = function (q) { return '<tr><td>' + pl(q.n) + (q.cur ? '' : ' <small class="wk-empty">떠남</small>') + '</td><td>' + esc(q.pos || '') + '</td><td class="n">' + q.a + '</td><td class="n">' + q.g + '</td><td class="n">' + q.x + '</td><td class="n">' + (q.r ? (+q.r).toFixed(2) : '') + '</td></tr>'; };
+    var rows = Q.sort(function (p, q) { return q.a - p.a || q.g - p.g; }), row = function (q) { return '<tr><td>' + pl(q.n) + (q.cur ? '' : ' <small class="wk-empty">떠남</small>') + '</td><td>' + esc(fmtPos642(q.pos) || '') + '</td><td class="n">' + q.a + '</td><td class="n">' + q.g + '</td><td class="n">' + q.x + '</td><td class="n">' + (q.r ? (+q.r).toFixed(2) : '') + '</td></tr>'; };
     var head = '<tr><th>선수</th><th>포지션</th><th class="n">경기</th><th class="n">골</th><th class="n">도움</th><th class="n">평점</th></tr>';
     var gs = Q.filter(function (q) { return q.g > 0; }).sort(function (p, q) { return q.g - p.g || q.x - p.x; }).slice(0, 6);
     var side = lead + (gs.length ? '<h4 style="margin-top:4px">득점 순위</h4><ul class="wk-li">' + gs.map(function (q, i) { return '<li><span>' + (i + 1) + '. ' + pl(q.n) + '</span><b>' + q.g + '골 <small>' + q.x + '도움</small></b></li>'; }).join('') + '</ul>' : '');
@@ -294,9 +295,9 @@
     var list = '<div class="wk-pl">' + (L.slice(0, 8).indexOf(p) < 0 && p ? plb(p) : '') + L.slice(0, 8).map(plb).join('') + (more.length ? '<details class="wk-more"><summary>다른 선수 ' + more.length + '명</summary>' + more.map(plb).join('') + '</details>' : '') + '</div>';
     var ss = (p.seasons || []).slice(), rows = ss.map(function (s) { var v = p.rows[s] || []; return '<tr><td>' + esc(dash(s)) + (p.pre && p.pre[s] ? ' 📼' : '') + '</td><td class="n">' + (v[0] || 0) + '</td><td class="n">' + (v[1] || 0) + '</td><td class="n">' + (v[2] || 0) + '</td><td class="n">' + (v[3] ? (+v[3]).toFixed(2) : '') + '</td></tr>'; }).join('');
     var eraNames = {}; ss.forEach(function (s) { var e = eraOf(E, { s: s, club: d.club }); if (e) eraNames[e.name] = e; });
-    var lede = '<b>' + esc(cn(p.n)) + '</b>' + (p.pos ? '(' + esc(p.pos) + ')' : '') + jo(cn(p.n), '은', '는').slice(-1) + ' ' + esc(d.club) + '에서 ' + ss.length + '시즌 동안 ' + (p.apps || 0) + '경기 ' + (p.goals || 0) + '골 ' + (p.assists || 0) + '도움을 기록' + (p.cur ? '하고 있는' : '한') + ' 선수다.' + (Object.keys(eraNames).length ? ' ' + Object.keys(eraNames).map(function (n) { return '<button type="button" class="wk-a" data-wkera="' + eraNames[n].id + '">' + esc(n) + '</button>'; }).join(', ') + '을 함께했다.' : '') + (p.trophies && p.trophies.length ? ' 트로피 ' + p.trophies.length + '개를 들었다.' : '');
+    var lede = '<b>' + esc(cn(p.n)) + '</b>' + (p.pos ? '(' + esc(fmtPos642(p.pos)) + ')' : '') + jo(cn(p.n), '은', '는').slice(-1) + ' ' + esc(d.club) + '에서 ' + ss.length + '시즌 동안 ' + (p.apps || 0) + '경기 ' + (p.goals || 0) + '골 ' + (p.assists || 0) + '도움을 기록' + (p.cur ? '하고 있는' : '한') + ' 선수다.' + (Object.keys(eraNames).length ? ' ' + Object.keys(eraNames).map(function (n) { return '<button type="button" class="wk-a" data-wkera="' + eraNames[n].id + '">' + esc(n) + '</button>'; }).join(', ') + '을 함께했다.' : '') + (p.trophies && p.trophies.length ? ' 트로피 ' + p.trophies.length + '개를 들었다.' : '');
     var body = list + '<p>' + lede + '</p><h4>시즌별 기록</h4><table class="wk-t"><tr><th>시즌</th><th>경기</th><th>골</th><th>도움</th><th>평점</th></tr>' + rows + '</table><p><button type="button" class="wk-a" data-ctl="' + esc(p.k) + '">커리어 타임라인 열기 ▸</button></p>';
-    var box = ib(cn(p.n), [['포지션', esc(p.pos || '')], ['나이', p.age ? p.age + '세' : ''], ['구단 기록', (p.apps || 0) + '경기 ' + (p.goals || 0) + '골 ' + (p.assists || 0) + '도움'], ['평균 평점', p.rating ? (+p.rating).toFixed(2) : ''], ['시즌', ss.length ? esc(dash(ss[0]) + ' ~ ' + (p.cur ? '지금' : dash(ss[ss.length - 1]))) : ''], ['트로피', (p.trophies || []).map(function (t) { return esc(t.t + ' ' + dash(t.s)); }).join('<br>')], ['상태', p.cur ? '뛰는 중' : '떠남']]);
+    var box = ib(cn(p.n), [['포지션', esc(fmtPos642(p.pos) || '')], ['나이', p.age ? p.age + '세' : ''], ['구단 기록', (p.apps || 0) + '경기 ' + (p.goals || 0) + '골 ' + (p.assists || 0) + '도움'], ['평균 평점', p.rating ? (+p.rating).toFixed(2) : ''], ['시즌', ss.length ? esc(dash(ss[0]) + ' ~ ' + (p.cur ? '지금' : dash(ss[ss.length - 1]))) : ''], ['트로피', (p.trophies || []).map(function (t) { return esc(t.t + ' ' + dash(t.s)); }).join('<br>')], ['상태', p.cur ? '뛰는 중' : '떠남']]);
     return { title: cn(p.n), html: '<div class="wk-g"><div>' + body + '</div>' + box + '</div>' };
   }
   // ── 시대 문서 ──

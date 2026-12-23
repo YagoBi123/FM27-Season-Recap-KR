@@ -1,4 +1,4 @@
-/* 야고비 6 방 메뉴 · 기존 화면/탭을 재사용. 1~6 방, [ ] 탭. */
+/* 야고비 6 방 메뉴 · 기존 화면/탭을 재사용. 1~7 방, [ ] 탭. */
 (function () {
   'use strict';
   var Y = window.YG; if (!Y || window.__yRooms) return; window.__yRooms = true;
@@ -6,20 +6,26 @@
   // [탭 키(navGo), 이름, (선택) 이 탭이 켜진 상태인지 판별]
   var ROOMS = [
     { k: 'today', n: '홈', key: '1', tabs: [['now', '오늘']] },
-    { k: 'match', n: '매치센터', key: '2', tabs: [['game', '경기 중'], ['matches', '일정 · 리포트'], ['comps', '참가 대회']] },   // comp-hub-v1
+    { k: 'match', n: '매치센터', key: '2', tabs: [['game', '경기 중'], ['matches', '일정 · 리포트'], ['comps', '참가 대회'], ['analysis', '경기 분석']] },   // comp-hub-v1
     // 묶음 탭의 4번째 칸은 #v6sub 목록. 이전 desk 링크는 navGo에서 변환.
-    { k: 'squad', n: '선수단', key: '3', tabs: [['squad@now', '한눈에'], ['squad@list', '선수', 0, [['squad@list', '📋 목록'], ['squad@xi', '⭐ 베스트 11 · TOP 3'], ['squad@mins', '⏱️ 출전 시간'], ['squad@grow', '📈 성장 기록']]], ['tactic', '전술'], ['desk@check', '스쿼드 플랜', 0, [['desk@check', '🩺 뎁스 · 나이'], ['desk@alert', '📝 계약'], ['desk@value', '💷 주급 · 팔 선수']]], ['training', '훈련'], ['youth', '아카데미']] },
-    { k: 'buy', n: '이적시장', key: '4', tabs: [['scout', '스카우팅'], ['market', '시장 현황'], ['nsp', '스쿼드 보강판'], ['desk@ledger', '이적 장부', 0, [['desk@ledger', '📒 장부 · 성적표'], ['xfer', '📔 이적 일기']]]] },
-    // Keep all legacy destinations in the group map, including the original recap key.
-    { k: 'rec', n: '기록실', key: '5', tabs: [
+    { k: 'squad', n: '선수단', key: '3', tabs: [['squad@now', '한눈에'], ['squad@list', '선수', 0, [['squad@list', '📋 목록'], ['squad@xi', '⭐ 베스트 11 · TOP 3'], ['squad@mins', '⏱️ 출전 시간'], ['squad@grow', '📈 성장 기록']]], ['tactic', '전술'], ['desk@check', '스쿼드 플랜', 0, [['desk@check', '🩺 뎁스 · 나이'], ['desk@alert', '📝 계약'], ['desk@value', '💷 주급 · 팔 선수']]], ['training', '훈련'], ['youth', '아카데미'], ['scout@cmp', '⚖️ 선수 비교']] },
+    { k: 'data', n: '분석실', key: '4', tabs: [['insights','한눈에'], ['lab','데이터 랩'], ['leaders','리그 TOP'], ['stats','선수 지표'], ['records','팀 기록'], ['trend','시즌 흐름'], ['predict','시즌 전망'], ['rival','라이벌']] },
+    { k: 'buy', n: '이적시장', key: '5', tabs: [['scout', '스카우팅'], ['scout@cmp', '⚖️ 선수 비교'], ['market', '시장 현황'], ['nsp', '여름 계획'], ['desk@ledger', '이적 장부', 0, [['desk@ledger', '📒 장부 · 성적표'], ['xfer', '📔 이적 일기']]]] },
+    // Preserve legacy recap links.
+    { k: 'rec', n: '기록실', key: '6', tabs: [
       ['lobby', '홈'],
       ['@report', '시즌 결산', 0, [['@report', '결산 책'], ['recap', '공유 보기']]],
-      ['stats', '선수'],
-      ['records', '팀과 대회', 0, [['records', '팀 기록'], ['predict', '시즌 전망'], ['rival', '라이벌'], ['lab', '데이터 랩']]],
       ['trophy', '커리어', 0, [['trophy', '트로피 · 레전드'], ['diary', '다이어리'], ['mcard', '감독 카드']]]
     ] },
-    { k: 'play', n: '클럽하우스', key: '6', low: 1, tabs: [['story', '신문', 0, [['story', '📰 오늘 신문'], ['stand', '🗞️ 가판대']]], ['club', '미디어', 0, [['club', '🎙️ 기자회견'], ['fans', '📣 팬 광장'], ['club@shirts', '🔢 등번호 계보']]], ['cards', '카드', 0, [['cards', '🎴 카드 앨범'], ['deck', '🃏 시즌 덱']]], ['ach', '업적', 0, [['ach', '🎯 업적'], ['bingo', '▦ 시즌 빙고']]], ['shop', '상점']] }
+    { k: 'play', n: '클럽하우스', key: '7', low: 1, tabs: [['story', '신문', 0, [['story', '📰 오늘 신문'], ['stand', '🗞️ 가판대']]], ['club', '미디어', 0, [['club', '🎙️ 기자회견'], ['fans', '📣 팬 광장'], ['club@shirts', '🔢 등번호 계보']]], ['cards', '카드', 0, [['cards', '🎴 카드 앨범'], ['deck', '🃏 시즌 덱']]], ['ach', '업적', 0, [['ach', '🎯 업적'], ['bingo', '▦ 시즌 빙고']]], ['shop', '상점']] }
   ];
+  ['insights','leaders','analysis','trend'].forEach(function (id) {
+    var base=$('view-matches');
+    if (base && !$('view-'+id)) {
+      var el=document.createElement('section'); el.className='view'; el.id='view-'+id;
+      base.parentNode.insertBefore(el,base.nextSibling);
+    }
+  });
   function mem(t) { return t[3] || [t]; }
   function flat(r) { return r.tabs.flatMap(mem); }
   function grp(r, key) { return r ? r.tabs.find(t => mem(t).some(m => m[0] === key)) : null; }
@@ -34,6 +40,7 @@
     match: '<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M12 5v14"/><circle cx="12" cy="12" r="2.8"/><path d="M2.5 9.5h2.5v5H2.5M21.5 9.5H19v5h2.5"/>',
     squad: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3 19.5c.6-3.4 3-5.3 6-5.3s5.4 1.9 6 5.3"/><circle cx="17" cy="9.5" r="2.4"/><path d="M16.2 14.3c2.6-.2 4.4 1.5 4.9 4.4"/>',
     buy: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5M10.5 7.8v5.4M7.8 10.5h5.4"/>',
+    data: '<path d="M3 3v18h18M7 16l4-7 4 3 6-8"/><circle cx="11" cy="9" r="1.8"/>',
     rec: '<path d="M4 20V10M10 20V5M16 20v-7M22 20H2"/><path d="M4 7.5l6-3.5 6 6 5-4" stroke-dasharray="0"/>',
     play: '<path d="M12 3.5l2.2 4.8 5.2.5-3.9 3.5 1.1 5.1L12 14.8l-4.6 2.6 1.1-5.1-3.9-3.5 5.2-.5z"/><path d="M19 3v3M17.5 4.5h3"/>'
   };
@@ -49,8 +56,9 @@
     today: ['오늘 할 일과 다음 경기를 한눈에', '순위 경쟁 · 내 자리 온도계 · 시즌 흐름', '클럽하우스 소식은 맨 위 한 줄로만'],
     match: ['경기 전: 상대 분석 · 예상 승률', '경기 중: 스코어 · 흐름 · 비서 조언 (FM 위 오버레이도)', '일정 · 리포트: 일정표 · 달력 · 지난 경기 리포트', '참가 대회: 리그 순위 · 컵 진행 · 대회별 잘한 선수'],
     squad: ['한눈에: 오늘 먼저 챙길 선수 · 부상 · 라커룸', '선수: 목록 · 베스트 11 · 출전 시간', '전술 · 스쿼드 플랜(뎁스 · 계약 · 주급) · 훈련 · 아카데미'],
-    buy: ['스카우팅에서 후보 찾기 · 비교, 시장 현황에서 나온 선수와 제의 보기', '다음 시즌 준비: 누가 남고 떠나는지 · 비는 자리 · 여름 할 일', '이적 장부: 사고판 기록 · 성적표 · 이적 일기'],
-    rec: ['홈에서 지난 시즌과 보던 기록 이어 읽기', '시즌 결산과 공유 보기', '선수 기록과 베스트 XI', '팀과 대회에서 전망 · 라이벌 · 데이터 랩 보기', '커리어에서 트로피 · 연대기 · 다이어리 보기'],
+    buy: ['스카우팅에서 후보 찾기 · 비교, 시장 현황에서 나온 선수와 제의 보기', '여름 계획에서 잔류 선수와 보강할 자리 확인', '이적 장부: 사고판 기록 · 성적표 · 이적 일기'],
+    data: ['데이터 랩 · 리그 TOP · 선수 지표', '팀 기록과 시즌 흐름 비교', '시즌 전망 · 라이벌'],
+    rec: ['구단 연감과 읽던 결산', '수상과 명예의 전당', '커리어 · 다이어리 · 감독 카드'],
     play: ['신문 · 미디어(기자회견 · 팬 광장): 경기 뒤 이야기', '카드 앨범 채우기 · 목표와 업적 (Y코인은 업적 · 시즌 보상으로 조용히)', '상점에서 꾸미기']
   };
   var HOWQ = {
@@ -84,14 +92,14 @@
     if (S.mode === 'report') return '@report';
     if (v === 'desk' && (S.dkTab === 'ledger' || S.dkTab === 'loan')) return 'desk@ledger';
     if (v === 'desk') return 'desk@' + (/^(alert|value)$/.test(S.dkTab) ? S.dkTab : 'check');   // sq-rooms-v1
+    if (v === 'scout' && S.scTab === 'cmp') return 'scout@cmp';   // cmp-up-v1 (jacob 12-21 '선수비교는어디있지')
     if (v === 'squad') return 'squad@' + (/^(list|xi|mins|grow)$/.test(S.sqTab) ? S.sqTab : 'now');
     if (v === 'club' && S.chTab === 'shirts') return 'club@shirts';   // ch6-fix-v1: 등번호 계보 is its own chip under 미디어
     if (v === 'pledge' || v === 'track') return 'ach';
     return v;
   }
   function roomOf(key) {
-    var v = String(key).split('@')[0], hit = null;
-    ROOMS.forEach(function (r) { if (!hit && flat(r).some(function (t) { return t[0] === key; })) hit = r; });
+    var v = String(key).split('@')[0], hs = ROOMS.filter(function (r) { return flat(r).some(function (t) { return t[0] === key; }); }), hit = hs.filter(function (r) { return r.k === S.v6rm; })[0] || hs[0] || null;   // cmp-up-v1: a tab in two rooms stays in the room it was opened from
     if (!hit) ROOMS.forEach(function (r) { if (!hit && flat(r).some(function (t) { return t[0].split('@')[0] === v; })) hit = r; });
     return hit;
   }
@@ -99,6 +107,35 @@
     if ($('v6-css')) return;
     var st = document.createElement('style'); st.id = 'v6-css';
     st.textContent = [
+      `/* Small labels on dark panels, light rating chips and paper surfaces. */
+html[data-uiskin="claude-classic"]:not([data-theme]) body.v6:not(#uisk) {--faint:#909090}
+@media(min-width:810px) and (max-width:960px){
+ html.ypt200 body.v6 #pxStage[data-format=squad]{
+  & .px-main{display:grid;grid-template-columns:32% minmax(0,1fr);gap:8px}
+  & .px-stars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  & .px-tile{grid-template-columns:44px minmax(0,1fr)}
+ }
+ html.ypt200 body.v6 #pxStage[data-format=squad] .px-tile b{white-space:normal;overflow-wrap:anywhere}
+}
+html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="pixel-town"]) {
+ & :is(#view-tactic .te-guide u,#view-scout .sce-steps b,#view-desk .lgx-g.B,#view-ach .ttl-b:not(.gh),#bkSave,.trl-age em b) {color:#191520!important}
+ & :is(.np-form i.d,.sc-bdpos button.on,.ach-tabs button.on) {background:#345c91!important;color:white!important}
+ & :is(#view-game .hx-stk .l b,#view-squad .t3-warn b,#view-squad .t3-warn em,#view-market .dk-tag.bad,#view-nsp .bad,#view-nsp .lv-bad .ns-empty,#view-desk .lgx-chk .n,#view-xfer .xf-h em.bad,#view-lab .dn,#view-lab .fin-lv.h,#view-stats .gx7-down,#view-predict .dn) {color:#ffafa3!important}
+ & :is(#view-trophy .ss-c.up b,#view-trophy .ss-c.up u,#view-diary .rW b,#view-desk .lgx-chk .y,#view-desk .lgx-hab .ok i,#view-desk .lgx-tg.good,#view-deck .ds-r.near strong,#view-nsp .ns-yo,#view-nsp .ns-tag.good,#view-lab .up) {color:#92dbaf!important}
+ & #view-xfer .xf-h em.warn {color:#ffdb92!important}
+ & .st-ovr button.st-ovgh {background:var(--soft);color:var(--ink)}
+ & #view-records .sfa-say em,& #view-desk .lgx-lab b,& #view-nsp .ns-tag.info {color:#acd5ff!important}
+ & #view-bingo .yz-cell.on small {color:#cad6ce!important}
+ & :is(#view-story,#view-stand) {
+  & .ol-s-daily :is(.ol-folio,.ol-ear span,.ol-dl,.ol-secbar span,.ol-scrapb),& .ol-pq2 cite,& :is(.ol-c-daily,.ol-c-pitch,.ol-c-chron,.ol-c-terrace) .ft span {color:#524b50!important}
+  & .ol-s-daily :is(.ol-by span:not(.ol-ini),.ol-cap,.ol-cap i,.ol-kpi>div>span,.ol-frm small,.ol-kv span,.ol-mir span,.ol-iby,.ol-igl .us span,.ol-igl .th span,.ol-igl .th b,.ol-foot span,.ol-ih small) {color:#524452!important}
+  & .ol-c-whistle .ft span {color:white!important}
+  & .ol-c-chron .nm b.t,& .ol-n-chron .mh {color:#8f362d!important}
+  & .ol-n-board .mh {color:#245536!important}
+  & .mx-r.t-g {background:#23643f!important}
+  & .mx-r.t-o {background:#844504!important}
+ }
+}`,
       'body.v6 #subs,body.v6 #pins,body.v6 .side-tip,body.v6 #hubbar,body.v6 #menuBtn,body.v6 aside.side>.modes{display:none!important}',
       '#v6bar .v6rep .v6new{margin-left:6px;padding:1px 5px;border-radius:4px;background:var(--acc);color:var(--on-acc,#fff);font-size:10px;font-weight:900;font-style:normal;vertical-align:1px}',
       '#v6rooms{display:none;flex-direction:column;gap:2px;padding:6px 8px;flex:1;min-height:0}',
@@ -109,11 +146,9 @@
       '#v6edge{display:none}body.v6 #v6edge{display:grid;place-items:center;position:absolute;top:50%;right:-13px;width:26px;height:44px;margin-top:-22px;padding:0;border-radius:13px;border:1px solid var(--line);background:var(--panel,var(--uin9, #121a26));color:var(--ink);cursor:pointer;z-index:30;box-shadow:0 2px 8px rgba(0,0,0,.35)}body.v6 #v6edge:hover{background:var(--acc);color:#fff;border-color:var(--acc)}body.v6.v6mini #v6edge svg{transform:scaleX(-1)}body.v6 aside.side{overflow:visible}',
       '@media (max-width:1150px){body.v6 #v6edge{display:none}}',
       'body.v6 #footDelW{display:none}' +
-      '#v6del{display:none}body.v6 #v6del{display:flex;align-items:center;justify-content:center;gap:8px;width:calc(100% - 4px);margin:8px 2px 4px;padding:9px 12px;border-radius:9px;border:1px solid rgba(var(--uic1_12_2r, 220, 60, 50), .75);background:rgba(var(--uic1_12_2r, 220, 60, 50), .10);color:var(--uic1_14_2, #ff6b5e);font-size:13px;font-weight:750;cursor:pointer}body.v6 #v6del:hover{background:rgba(var(--uic1_12_2r, 220, 60, 50), .2)}html[data-theme="light"] body.v6 #v6del{color:var(--uic1_11_2, #c0281c);background:rgba(var(--uic1_12_2r, 220, 60, 50), .07);border-color:var(--uic1_11_2, #d0392d)}',
-      'body.v6.v6mini #v6del{width:44px;height:36px;padding:0;margin:8px auto 4px}body.v6.v6mini #v6del b{display:none}@media (max-width:1150px){body.v6 #v6del{width:44px;height:36px;padding:0;margin:8px auto 4px}body.v6 #v6del b{display:none}}',
+      '#main.room-loading>:is(.view,#v6fmt,#v6alerts,#v6fmtpair,#v6news){display:none!important}#roomWait{padding:20px 0;color:var(--muted);font-size:14px}#roomWait:after{content:"";display:block;margin-top:16px;border-radius:9px;height:clamp(180px,40vh,450px);background:linear-gradient(90deg,transparent 58%,var(--bg) 58% 60%,transparent 60%),repeating-linear-gradient(var(--line) 0 30px,transparent 30px 46px)}',
       /* 사이드바 168px, 도구는 아래 고정 */
       'body.v6:not(.v6mini){--sidew:168px}body.v6 aside.side{display:flex;flex-direction:column}body.v6:not(.v6mini) aside.side{padding:14px 8px 10px}body.v6 aside.side>.side-tools{margin-top:auto;padding-top:10px;border-top:1px solid var(--line);grid-template-columns:1fr!important;gap:4px}body.v6 aside.side>#v6rooms{flex:none}body.v6 #v6rooms .v6sp{flex:none!important;min-height:0;height:12px}@media (min-width:1151px){body.v6:not(.v6mini) aside.side .side-tools .soundbtn{grid-column:auto;font-size:12px;padding:6px 8px;justify-content:flex-start;text-align:left}}' +
-      '@media (min-width:1151px){body.v6:not(.v6mini) #v6del{width:100%;margin:6px 0 0;padding:6px 8px;justify-content:flex-start}}body.v6 #v6del{border-color:transparent;background:none;font-size:12px;font-weight:650}body.v6 #v6del:hover{background:rgba(var(--uic1_12_2r, 220, 60, 50), .12);border-color:rgba(var(--uic1_12_2r, 220, 60, 50), .5)}html[data-theme="light"] body.v6 #v6del{background:none;border-color:transparent}' +
       'body.v6:not(.v6mini) #v6rooms .sub{gap:9px;padding:9px 10px;font-size:14px}body.v6:not(.v6mini) #v6rooms .sub small{font-size:11px}body.v6:not(.v6mini) #v6rooms .sub span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.2px}body.v6 aside.side .side-tools #notiBtn{border-color:var(--line)}',
       '#v6rooms .v6fold{display:flex;align-items:center;gap:8px;margin-top:6px;padding:7px 12px;border:0;background:none;color:var(--muted);font-size:12px;font-weight:650;border-radius:8px;cursor:pointer}#v6rooms .v6fold:hover{color:var(--ink);background:var(--soft,rgba(255,255,255,.05))}',
       'body.v6.v6mini{--sidew:74px}body.v6.v6mini aside.side{padding:12px 8px}body.v6.v6mini aside.side .mode{justify-content:center;padding:12px 6px}body.v6.v6mini aside.side .mode span,body.v6.v6mini .side-tip,body.v6.v6mini #v6pins{display:none}',
@@ -159,7 +194,7 @@
       '@media (max-width:1499px){.v6fmt-pair{grid-template-columns:minmax(0,1fr)}}#v6fmtpair #v6fmt tbody tr{cursor:pointer}#v6fmtpair #v6fmt tbody tr.bp-on td{background:color-mix(in srgb,var(--acc) 14%,transparent)}',
       '#v6bar .v6lay{margin-left:auto;align-self:center;font:inherit;font-size:12.5px;font-weight:700;padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}#v6bar .v6lay + .v6q{margin-left:6px}',
       '@media (max-width:1499px){#v6bar .v6lay:not(.pl){display:none}#v6bar .v6lay:not(.pl) + .v6q{margin-left:auto}}',
-      '#v6bar .v6ovck{margin-left:auto;align-self:center;display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:12.5px;font-weight:800;padding:4px 10px;border-radius:8px;border:1px solid var(--acc,#f5c96b);background:var(--soft);color:var(--ink);cursor:pointer;white-space:nowrap}#v6bar .v6ovck .v6ovn{color:var(--muted);font-weight:700}#v6bar .v6ovck i{font-style:normal;font-size:10px;color:var(--muted)}#v6bar .v6ovck.on{background:var(--panel)}#v6bar .v6ovck ~ .v6lay,#v6bar .v6ovck ~ .v6q{margin-left:6px!important}',
+      '#v6bar .v6ovck{margin-left:auto;align-self:center;display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:12.5px;font-weight:800;padding:4px 10px;border-radius:8px;border:1px solid var(--acc,#f5c96b);background:var(--soft);color:var(--ink);cursor:pointer;white-space:nowrap}#v6bar .v6ovck i{font-style:normal;font-size:10px;color:var(--muted)}#v6bar .v6ovck.on{background:var(--panel)}#v6bar .v6ovck ~ .v6lay,#v6bar .v6ovck ~ .v6q{margin-left:6px!important}',
       '#v6bar .v6q.on{opacity:1;color:var(--acc)}',
       '#v6sub{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 12px}',
       'body:not(.v6) #v6sub{display:none!important}',
@@ -225,8 +260,6 @@
       }).join('') + '<button type="button" class="v6fold" data-v6fold="1"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6.5L9 12l5.5 5.5M20 5v14"/></svg><span>메뉴 접기</span></button>';
       if (modes && modes.nextSibling) side.insertBefore(nav, modes.nextSibling); else if (side) side.appendChild(nav);
     }
-    // 삭제는 기존 도구 메뉴의 확인 절차를 사용한다.
-    if (side && !$('v6del')) { var dl = document.createElement('button'); dl.type = 'button'; dl.id = 'v6del'; dl.title = '야고비 삭제 (지우기 전에 한 번 더 물어봐요 · FM 세이브는 그대로)'; dl.innerHTML = '<span aria-hidden="true">🗑</span><b>야고비 삭제</b>'; dl.onclick = function () { var b = $('delBtn'); if (b) b.click(); }; var st = side.querySelector('.side-tools'); if (st && st.nextSibling) side.insertBefore(dl, st.nextSibling); else side.appendChild(dl); }
     if (side && !$('v6edge')) { var eg = document.createElement('button'); eg.type = 'button'; eg.id = 'v6edge'; eg.setAttribute('data-v6fold', '1'); eg.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6.5L9 12l5.5 5.5"/></svg>'; side.appendChild(eg); }
     if (!$('v6bar')) {
       var ct = document.querySelector('.content'), first = ct && ct.querySelector('.view');
@@ -244,7 +277,7 @@
     if (api && api.paint) { api.paint(ROOMS, room, key, live); return; }
     if (Y.loadMod && Date.now() - (geminiLoadAt[uid] || 0) > 30000) { geminiLoadAt[uid] = Date.now(); Y.loadMod(uid, draw); }
   }
-  // 같은 버튼을 옮겨 기존 클릭, 숫자 키, 리캡과 예전 결산을 유지한다.
+  // Move existing buttons to keep bindings.
   var smallReview = matchMedia('(width < 1400px), (height < 800px)'), topReview = false, lastPage;
   function reviewTabs() {
     if (!topReview && S.mode !== 'report') return;
@@ -275,9 +308,7 @@
       if (pick) pick.classList.add('v6-lead');
     } catch (e) { }
   }
-  // club-tint-v1 (6.1 디자인 꾸러미 ③): FM이 준 우리 구단 색(d.color)을 테마에 맞게 밝기·채도를 고쳐 딱 두 곳에만 써요
-  //   (로고 뒤 은은한 빛 · 지금 있는 방 막대). 점수판은 원래 구단 색이에요. 흰색·검정·회색 구단이면 스킨 색 그대로.
-  //   설정 › 기본 › '구단 색 포인트'로 끌 수 있어요 (yagobi.clubtint = 'off'). 색이나 테마가 바뀔 때만 다시 계산해요.
+  // club-tint-v1 · Tint the logo and room accent only. Keep the original scoreboard colours.
   var CT = { k: null };
   function artWanted() { try { return localStorage.getItem('yagobi.art') !== 'off'; } catch (e) { return true; } }
   function clubTintOn() { try { return localStorage.getItem('yagobi.clubtint') !== 'off'; } catch (e) { return true; } }
@@ -306,7 +337,6 @@
   Y.clubTintRedo = function () { CT.k = null; if (on()) draw(); };
   // A single hook on the existing room lifecycle. Nothing is loaded at kickoff.
   // 6.0.30 DECISION-1: 먹빛 14 additions (홈 수첩 줄 · 구단 본부 · Alt+Shift+Y) are OFF until jacob says yes.
-  // Flip INK14_DEFAULT to true to ship them on; localStorage 'yagobi.ink14' = '1' / '0' overrides per PC (testing).
   const INK14_DEFAULT=false;
   const ink14On=()=>{try{const v=localStorage.getItem('yagobi.ink14');return v==null?INK14_DEFAULT:v==='1'}catch(e){return INK14_DEFAULT}};
   const ink13=()=>ink14On()&&/^claude-(classic|claret)$/.test(document.documentElement.dataset.uiskin);
@@ -337,6 +367,7 @@
   });
   document.addEventListener('click',e=>{if(e.target.closest?.('#v6tabs [data-club13],#v6bar [data-club13],button[data-club13]'))clubOpen()});
   function draw() {
+    if (pending) return;
     if (window.YgTown) window.YgTown.draw();
     window.__v6no2d = on();
     if (!on()) { reviewTabs(); sync13(S.data); try { geminiSkin(); } catch (e) { } document.body.classList.remove('v6', 'yl', 'v6mini'); sheet('v6-base', false); sheet('v6-read', false); sheet('v6-lite', false); sheet('v6-polish', false); sheet('v6-dense', false); sheet('v6-bcast', false); clubTint(false); tg(); return; }
@@ -349,7 +380,7 @@
     if (fb && fb.title !== foldLabel) fb.title = foldLabel;
     if (fb && fb.getAttribute('aria-expanded') !== expanded) fb.setAttribute('aria-expanded', expanded);
     var lay = layout(); document.body.classList.toggle('yl', lay === 'lite'); sheet('v6-base', true); sheet('v6-read', true); sheet('v6-lite', lay === 'lite'); sheet('v6-polish', true); sheet('v6-dense', true); clubTint(true); leadCard();
-    var key = curKey(), r = roomOf(key), live = false;
+    var key = curKey(), r = roomOf(key), live = false; if (r) S.v6rm = r.k;
     sheet('v6-bcast', !!r);
     try { var lm = S.data && S.data.liveMatch && S.data.liveMatch.match; live = !!(lm && lm.live && !lm.done && !/^\s*full\s*-?\s*time\s*$/i.test(String(lm.period || ''))); } catch (e) { }   // pso-ft-v1: FM's FullTime ends the LIVE chip too
     [].forEach.call(document.querySelectorAll('#v6rooms .sub'), function (b) {
@@ -364,29 +395,39 @@
     var bar = $('v6bar'); if (!bar) return;
     try { geminiSkin(r, key, live); } catch (e) { }
     try { if (Y.art) Y.art.room(key, r && r.k); else if (Y.loadMod && artWanted() && !Y.artWant) { Y.artWant = function () { var k2 = curKey(), r2 = roomOf(k2); Y.art.room(k2, r2 && r2.k); }; setTimeout(function () { Y.loadMod('art'); setTimeout(function () { if (!Y.art) Y.artWant = null; }, 8000); }, 400); } } catch (e) { }
+    head(bar,key,r,live);
+  }
+  function head(bar,key,r,live,preview) {
     if (!r) { howKey = ''; bar.style.display = 'none'; if ($('v6how')) $('v6how').style.display = 'none'; if ($('v6sub')) $('v6sub').style.display = 'none'; return; }
     bar.style.display = '';
     var g = grp(r, key);
-    if (r && key !== '@report') { LAST[r.k] = key; if (g && g[3]) LAST['g:' + g[0]] = key; try { localStorage.setItem('yagobi.v6.last', JSON.stringify(LAST)); } catch (e) { } }
+    if (!preview && key !== '@report') {
+      const group=g?.[3] && 'g:'+g[0];
+      if (LAST[r.k]!==key || (group && LAST[group]!==key)) {
+        LAST[r.k]=key;
+        if (group) LAST[group]=key;
+        try { localStorage.setItem('yagobi.v6.last', JSON.stringify(LAST)); } catch (e) { }
+      }
+    }
     var tabs = r.tabs.filter(function (t) { return gShow(t, key); });
     var html = '<span class="bc-room' + (r.k === 'rec' ? ' rec-name' : '') + '"><b aria-hidden="true">0' + r.key + '</b>' + esc(r.n) + '</span>' + tabs.map(function (t) {
-      if (r.k === 'rec') {
+      if (r.k === 'rec' || r.k === 'data') {
         var dest = t[0] === '@report' ? '@report' : gGo(t);
         return '<button type="button" data-v6tab="' + esc(dest) + '" aria-pressed="' + (t === g) + '" class="' + (t[0] === '@report' ? 'v6rep ' : '') + (t === g ? 'on' : '') + '">' + esc(t[1]) + '</button>';
       }
       if (t[3]) return '<button type="button" data-v6tab="' + gGo(t) + '" class="' + (t === g ? 'on' : '') + '">' + esc(t[1]) + '</button>';
       return '<button type="button" data-v6tab="' + t[0] + '" class="' + (t[0] === key ? 'on' : '') + '">' + esc(t[0] === 'game' && !live && !(old('game') && label(t) !== t[1]) ? '다음 경기' : label(t)) + '</button>';
     }).join('');
-    if (key === 'game' && live && Y.ovck) html += '<button type="button" class="v6ovck" data-ovck="1" title="FM 위에 띄우는 것 켜고 끄기 · 한 번에 다 끄기">👁 FM 위 오버레이 <span class="v6ovn">' + Y.ovck.count() + '/' + Y.ovck.rows.length + '</span><i>▾</i></button>';
-    if (key === 'game' && live && Y.mcLay) { var ml = Y.mcLay(); html += '<select class="v6lay" data-mclay title="매치센터 배치 바꾸기 · 넓은 화면(가로 1900px 이상) · 좁으면 기본으로 보여요">' + [['', '배치: 기본'], ['grid', '배치: 3+3']]   /* lay-two-v1 (jacob 12-11 '바꿔도 딱히 달라지는게없음'): 큰 피치 only grew the pitch a little, so it went; a saved 'pitch' reads as 기본 */.map(function (o) { return '<option value="' + o[0] + '"' + (ml === o[0] ? ' selected' : '') + '>' + o[1] + (o[0] && ml === o[0] && window.innerWidth < 1900 ? ' (좁아서 기본)' : '') + '</option>'; }).join('') + '</select>'; }
+    if (key === 'game' && live && Y.ovck) html += '<button type="button" class="v6ovck" data-ovck="1" title="팬 채팅과 FM 안 그래픽 켜고 끄기">👁 경기 오버레이<i>▾</i></button>';
+    if (key === 'game' && live && Y.mcLay) { var ml = Y.mcLay(); html += '<select class="v6lay" data-mclay title="매치센터 배치 바꾸기 · 넓은 화면(가로 1900px 이상) · 좁으면 기본으로 보여요">' + [['', '배치: 기본'], ['cast', '배치: 중계석'], ['grid', '배치: 3+3']]   /* lay-two-v1 (jacob 12-11 '바꿔도 딱히 달라지는게없음'): 큰 피치 only grew the pitch a little, so it went; a saved 'pitch' reads as 기본 */.map(function (o) { return '<option value="' + o[0] + '"' + (ml === o[0] ? ' selected' : '') + '>' + o[1] + (o[0] && ml === o[0] && window.innerWidth < (o[0] === 'cast' ? 1280 : 1900) ? ' (좁아서 기본)' : '') + '</option>'; }).join('') + '</select>'; }
     else if (key === 'game' && !live && Y.preLay) { var pl = Y.preLay(); html += '<select class="v6lay pl" data-prelay title="다음 경기 화면 배치 바꾸기">' + [['', '배치: 신문 1면'], ['classic', '배치: 기본 (예전)'], ['hub', '배치: 프리뷰 허브'], ['prog', '배치: 매치데이 프로그램'], ['board', '배치: 작전 보드']].map(function (o) { return '<option value="' + o[0] + '"' + (pl === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'
       + (pl === '' ? (function () { var lk = 'skin'; try { lk = localStorage.getItem('yagobi.v6.nplook') || 'skin'; } catch (e) { } return '<select class="v6lay pl" data-nplook title="다음 경기 화면 색 바꾸기">' + [['skin', '색: 먹빛 (스킨)'], ['opta', '색: 옵타'], ['paper', '색: 신문']].map(function (o) { return '<option value="' + o[0] + '"' + (lk === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; })() : ''); }
-    if (key === 'matches' && Y.schLay) { var sl = Y.schLay(); html += '<select class="v6lay pl" data-schlay title="일정 · 리포트 배치 바꾸기">' + [['', '배치: 기본'], ['race', '배치: 시즌 레이스']].map(function (o) { return '<option value="' + o[0] + '"' + (sl === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; }
+    if (key === 'matches' && !on() && Y.schLay) { var sl = Y.schLay(); html += '<select class="v6lay pl" data-schlay title="일정 · 리포트 배치 바꾸기">' + [['', '배치: 기본'], ['race', '배치: 시즌 레이스']].map(function (o) { return '<option value="' + o[0] + '"' + (sl === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; }
     if(r.k==='play'&&inkOK(S.data))html+='<button type="button" data-club13>구단 본부</button>';
     var welc = false;
     try { welc = r.k === 'today' && localStorage.getItem('yagobi.welcome') === 'show'; } catch (e) {}
     var hk = key === '@report' ? key + (S.rvPage || 'home') : key;
-    if (howKey !== hk || welc) {
+    if (!preview && (howKey !== hk || welc)) {
       howKey = welc ? '' : hk;
       howOpen = !!(HOW[r.k] && !welc && HOWF[r.k] === undefined);
       if (howOpen) {
@@ -397,30 +438,32 @@
     if (HOW[r.k]) html += '<button type="button" class="v6q' + (howOpen ? ' on' : '') + '" data-v6how="' + r.k + '" aria-controls="v6how" aria-expanded="' + howOpen + '" aria-label="방 안내" title="이 방에서 할 수 있는 것">?</button>';
     if (bar._h !== html) { bar.innerHTML = html; bar._h = html; }
     var sb = $('v6sub'), sh = g && g[3] ? g[3].filter(function (m) { return has(m[0]) && (!hidden(m[0]) || m[0] === key); }).map(function (m) { return '<button type="button" data-v6tab="' + m[0] + '" class="' + (m[0] === key ? 'on' : '') + '">' + esc(String(label(m)).replace(/^[^\s가-힣A-Za-z0-9]+\s*/, '')) + '</button>'; }).join('') : '';
-    // The book already owns its chapter row. Extra shortcuts never change the owner of a view.
+    // The book owns its chapter row.
     if (key === '@report') sh = '';
     if (key === 'lobby') {
       sh = '<button type="button" class="on" data-v6tab="lobby">이어서 읽기</button>'
         + '<button type="button" data-v6tab="trophy@year">구단 연감</button>'
-        + '<button type="button" data-v6tab="trophy@room">트로피와 레전드</button>'
+        + '<button type="button" data-v6tab="trophy@room">수상 · 명예의 전당</button>'
         + '<button type="button" data-v6tab="diary">다이어리</button>'
-        + '<button type="button" data-v6tab="mcard">감독 카드</button>';
+        + '<button type="button" data-v6tab="mcard">감독 카드</button>'
+        + '<button type="button" data-v6tab="trophy@lives">감독 인생</button>'
+        + '<button type="button" data-v6tab="trophy@stamps">원정 도장판</button>';   // lives-v1
     } else if (key === 'stats') {
       sh = '<button type="button" class="on" data-v6tab="stats">선수 기록</button>'
         + '<button type="button" data-v6tab="squad@xi">베스트 XI · 부문별 순위</button>'
         + '<button type="button" data-v6tab="squad@mins">출전 시간</button>'
         + '<button type="button" data-v6tab="youth">유스</button>';
-    } else if (g && g[0] === 'records' && has('matches')) sh += '<button type="button" data-v6tab="matches">경기 보관함</button>';
+    } else if (key === 'records') sh += '<button type="button" data-v6tab="analysis">경기 보관함</button>';
     // 트로피룸 자체 탭도 같은 칩 줄에 표시.
     if (sh && g && g[0] === 'trophy' && has('trophy')) {
-      var tt = S.trTab, tOn = function (k) { return key === 'trophy' && (k === 'room' ? !/^(year|chron|legend|wall|book|kits|stat2)$/.test(tt || '') : tt === k); };
-      sh = [['year', '커리어 연감'], ['room', '트로피룸'], ['chron', '감독 연대기'], ['book', '커리어 북'], ['legend', '레전드관'], ['stat2', '통산 · 비교'], ['kits', '유니폼 · 매치볼']].map(function (x) { return '<button type="button" data-v6tab="trophy" data-trtab="' + x[0] + '" class="' + (tOn(x[0]) ? 'on' : '') + '">' + x[1] + '</button>'; }).join('')
+      var tt = S.trTab, tOn = function (k) { return key === 'trophy' && (k === 'room' ? !/^(year|chron|legend|wall|book|kits|stat2|lives|stamps)$/.test(tt || '') : tt === k); };
+      sh = [['year', '커리어 연감'], ['room', '트로피룸'], ['chron', '감독 연대기'], ['book', '커리어 북'], ['legend', '레전드관'], ['stat2', '통산 · 비교'], ['lives', '감독 인생'], ['stamps', '원정 도장판'], ['kits', '유니폼 · 매치볼']].map(function (x) { return '<button type="button" data-v6tab="trophy" data-trtab="' + x[0] + '" class="' + (tOn(x[0]) ? 'on' : '') + '">' + x[1] + '</button>'; }).join('')
         + '<i class="v6sub-sep"></i>' + g[3].filter(function (m) { return m[0] !== 'trophy' && has(m[0]) && (!hidden(m[0]) || m[0] === key); }).map(function (m) { return '<button type="button" data-v6tab="' + m[0] + '" class="' + (m[0] === key ? 'on' : '') + '">' + esc(String(label(m)).replace(/^[^\s가-힣A-Za-z0-9]+\s*/, '')) + '</button>'; }).join('');
     }
     if (!sb) { sb = document.createElement('div'); sb.id = 'v6sub'; sb.setAttribute('role', 'tablist'); bar.parentNode.insertBefore(sb, bar.nextSibling); }
     if (sb._h !== sh) { sb.innerHTML = sh; sb._h = sh; } sb.style.display = sh ? '' : 'none';
     var hw = $('v6how'), hh = howOpen ? '<b>' + esc(r.n) + '에서 할 수 있는 것</b>' + HOW[r.k].map(function (x, i) { return '<span><i>' + (i + 1) + '</i>' + esc(x) + '</span>'; }).join('') + (HOWQ[r.k] ? '<span class="v6how-q"><em>자주 묻는 것</em>' + HOWQ[r.k].map(function (q) { return '<button type="button" data-faq="' + q[0] + '">' + esc(q[1]) + '</button>'; }).join('') + '</span>' : '') + '<button type="button" data-v6how="' + r.k + '">접기</button>' : '';
-    // 홈 체크리스트는 안내를 접어도 유지.
+    if(preview){if(hw)hw.style.display='none';return;}
     try {
       var HL = r.k === 'today' && key === 'now' && !welc ? Y.homeLine : null;
       if (HL) {
@@ -434,7 +477,7 @@
     if (hw._h !== hh) { hw.innerHTML = hh; hw._h = hh; }
     if (hw.style.display !== (hh ? '' : 'none')) hw.style.display = hh ? '' : 'none';
   }
-  // room badge = the old menu's badges (hidden in 6) added up for that room's tabs
+  // Sum legacy badges by room.
   function count(k) {
     var R = ROOMS.filter(function (x) { return x.k === k; })[0], o = { n: 0, w: 0, t: '' }; if (!R) return o;
     flat(R).forEach(function (t) {
@@ -444,51 +487,54 @@
     });
     return o;
   }
-  // nfold-v1 (jacob 12-08 14:43 KST '이런 것들 … 그 빈자리에 알람들같은걸'): the notice bars stacked above 홈's first card
-  //   (지난 경기 뒤 바뀐 것 · 클럽하우스 소식 · 지난번 여기까지 · 경기 전 점검 · 숫자 고정 …) fold into ONE line '소식 N개 펼치기' above the room;
-  //   (a right-hand column was weighed: with fit-v1 zoom a spare side strip only exists past ~2600px, so it is not built). Nothing is moved: each module keeps
-  //   its own element where it puts it; only a class is set, so no module fights over the first slot.
-  // wel-open-v1 (screens-up ③): the first-run welcome card is never folded into a chip (it was cut to '야고비 처음이세요? 이 세 가지만…').
+  // nfold-v1 · Fold home notices via classes. Each module keeps its own DOM position.
   var NF = { mo: null, t: 0 };
   function nfold() {
     var v = $('view-now'), bar = $('v6alerts');
     var list = [];
     if (v && S.view === 'now') {
-      var stop = v.querySelector(':scope > .card.hh, :scope > .gx7-today, :scope > .card.today, :scope > .card.livematch, :scope > .cols, :scope > .card.brief, :scope > .gpt-home, :scope > .g61');   // gfx61-home-v1: the 6.1 summary box is the first card, not a notice   // gpt-today-v1: GPT 홈 배치 묶음은 알림 접기에 안 들어가요
-      for (var e = v.firstElementChild; e && e !== stop; e = e.nextElementSibling) if (e.tagName !== 'STYLE' && e.tagName !== 'SCRIPT' && e.id !== 'ys-check' && !e.matches('.ycfront,.locker-home,.mp-cover,.yb-welcome,.pm-home,.cap-box') && !e.querySelector(':scope > .yb-welcome') && !e.hidden && (e.textContent || '').trim()) list.push(e);
+      var stop = v.querySelector(':scope > .pk, :scope > .prs-wait, :scope > .h642, :scope > .card.hh, :scope > .gx7-today, :scope > .card.today, :scope > .card.livematch, :scope > .cols, :scope > .card.brief, :scope > .gpt-home, :scope > .g61');
+      for (var e = v.firstElementChild; e && e !== stop; e = e.nextElementSibling) if (e.tagName !== 'STYLE' && e.tagName !== 'SCRIPT' && e.id !== 'ys-check' && !e.matches('[data-nav="nsp@plan"],.ycfront,.locker-home,.mp-cover,.yb-welcome,.pm-home,.cap-box') && !e.querySelector(':scope > .yb-welcome') && !e.hidden && (e.textContent || '').trim()) list.push(e);
       [].forEach.call(v.querySelectorAll(':scope > .nf'), function (x) { if (list.indexOf(x) < 0) x.classList.remove('nf'); });
       if (!NF.mo && window.MutationObserver) { NF.mo = new MutationObserver(function () { if (NF.t) return; NF.t = requestAnimationFrame(function () { NF.t = 0; nfold(); }); }); NF.mo.observe(v, { childList: true }); }
     }
-    // ins-bar-v1 (jacob 12-11 '인사이트만 옮겨서' → 알림 줄 빈 오른쪽): Yagobi 인사이트 sits in this line as one sentence + '전부 보기',
-    //   so 시즌 흐름 no longer stretches the top row; the card lower on 홈 hides while the line carries it (body.nf-insb)
     var INS = []; if (v && S.view === 'now') { try { INS = Y.insFacts ? Y.insFacts(S.data) || [] : []; } catch (e) { INS = []; } }
     document.body.classList.toggle('nf-insb', !!INS.length);
-    var G = null; try { G = Y.checkRows ? Y.checkRows(S.data) : null; } catch (e) { }
+    var G = null; try { G = Y.checkRows ? Y.checkRows(S.data, Infinity) : null; } catch (e) { }
+    var preL = S.data && (S.data.seasonComplete || S.data.phase === 'review') ? '확인할 일 ' : '다음 경기 전 ';   // end-strip-v1: no next match once the season is over
     var gN = G ? G.now.length : 0, gP = G ? G.pre.filter(function (r) { return !(r.ic && G.now.some(function (n) { return n.ic === r.ic; })); }).length : 0;
+    if (document.body.classList.contains('v6')) {
+      fixture(S.data);
+      var tasks = $('v6Tasks'), total = String(gN + gP);
+      if (tasks && G) {
+        if (tasks.textContent !== total) tasks.textContent = total;
+        var tip = '지금 처리 ' + gN + '건 · ' + preL + gP + '건';
+        if (tasks.parentNode.title !== tip) {
+          tasks.parentNode.title = tip;
+          tasks.parentNode.setAttribute('aria-label', '할 일 ' + total + '건 · ' + tip);
+        }
+      }
+    }
     // cnt-quiet-v1 (Fable 12-12): the 알림함 counts stay on quiet days
     var cntKeep = (gN || gP) && v && S.view === 'now' && !liveKey();   // only on 홈 outside a live match (the half-time sheet needs the room)
     if (list.length < 2 && !INS.length && !cntKeep) { list.forEach(function (x) { x.classList.remove('nf'); }); if (bar) bar.remove(); document.body.classList.remove('nf-has'); return; }
     var fold = list.length >= 2; if (!fold) { list.forEach(function (x) { x.classList.remove('nf'); }); list = []; }
     list.forEach(function (x) { if (!x.classList.contains('nf')) x.classList.add('nf'); });
-    // nf-chips-v1 (tidy-1210 S1 '위 알림 5줄 → 한 줄'): one chip per notice in one row; a chip opens only its own line (again = closes),
-    // '모두' opens every line as before. Nothing is removed: the notices stay where their modules put them, only folded.
     if (NF.one && list.indexOf(NF.one) < 0) NF.one = null;
     var allOpen = document.body.classList.contains('nf-open');
     list.forEach(function (x) { x.classList.toggle('nf-show', !allOpen && x === NF.one); });
-    var chipTxt = function (x) {
-      var h = x.querySelector('b, h4, h3, .yq-sec, strong'), ht = String((h || x).textContent || '').replace(/^[^\wㄱ-힣]+/, '').replace(/\s+/g, ' ').trim();
-      var tw = document.createTreeWalker(x, 4), tn, tp = []; while ((tn = tw.nextNode())) { if (!(tn.parentNode && tn.parentNode.closest && tn.parentNode.closest('.yb-tempo, .yb-more, .yb-fold, .yb-x, .nf-skip')) && !(h && h.contains(tn))) tp.push(tn.nodeValue); }   // chip-gap-v1: '승' + '2029.04.21' no longer glued, button words left out
-      var all = tp.join(' ').replace(/✕/g, ' ').replace(/\s+/g, ' ').trim();
-      var rest = (h ? all : all.slice(ht.length)).replace(/^[^\wㄱ-힣£$€₩]+/, '');   // the heading's own words are skipped above (h.contains)
-      if (ht.length > 18) ht = ht.slice(0, 17) + '…'; if (rest.length > 26) rest = rest.slice(0, 25) + '…';
-      return '<b>' + esc(ht || '알림') + '</b>' + (rest ? '<small>' + esc(rest) + '</small>' : '');
+    const chipTxt = x => {
+      const h=x.querySelector('b,h4,h3,.yq-sec,strong');
+      const short=t=>String(t||'').trim().replace(/^[^\wㄱ-힣]+/,'').split(/\s*[·|]\s*|\n/)[0].trim();
+      const head=x.querySelector('.yq-pins0') && !x.querySelector('.yq-resume')?'숫자 고정하기':short((h||x).textContent);
+      const sub=short(x.id==='v6news'?x.querySelector(':scope > button')?.textContent:x.querySelector('.yq-resume span')?.textContent);
+      return '<b>'+esc(head && head.length<=14?head:'소식 보기')+'</b>'+(sub && sub!==head && sub.length<=10?'<small>'+esc(sub)+'</small>':'');
     };
     var insTx = function (h) { return String(h || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(); };
     var insH = INS.length ? '<span class="nf-ins' + (NF.insOpen ? ' on' : '') + '"><b>💡 인사이트</b><span class="nf-it">' + esc(insTx(INS[0][1])) + '</span>' + '<button type="button" class="nf-ia" data-nfins="1" aria-expanded="' + !!NF.insOpen + '">' + (NF.insOpen ? '접기 ▴' : '전부 보기 ' + INS.length + ' ›') + '</button>'
       + (NF.insOpen ? '<div class="nf-insp">' + INS.map(function (f) { return '<p><span>' + f[0] + '</span> ' + f[1] + '</p>'; }).join('') + '</div>' : '') + '</span>' : '';
-    // head-one-v1: the 🔔 알림함's two worked-out groups as counts at the right end (one click opens it); the status line (NF.hl) at the left
-    var cnt = gN || gP ? '<button type="button" class="nf-cnt" data-nfbell="1" title="알림함에서 지금 처리할 일 보기">' + (gN ? '<span class="nf-g1">오늘 할 일 ' + gN + '건</span>' : '') + (gP ? '<span class="nf-g2">다음 경기 전 ' + gP + '건</span>' : '') + '<em>알림함 →</em></button>' : '';
-    var html = (NF.hl ? '<span class="nf-hl">' + NF.hl + '</span>' : '') + (fold ? '<button type="button" class="nf-c nf-n" data-nfall="1" aria-expanded="' + allOpen + '">소식 ' + list.length + '개 ' + (allOpen ? '접기 ▴' : '펼치기 ▾') + '</button><span class="nf-chips">' + list.map(function (x, i) { return '<button type="button" class="nf-chip' + (!allOpen && x === NF.one ? ' on' : '') + '" data-nfi="' + i + '" aria-pressed="' + (!allOpen && x === NF.one) + '">' + chipTxt(x) + '</button>'; }).join('') + '</span>'
+    var cnt = gN || gP ? '<button type="button" class="nf-cnt" data-nfbell="1" title="알림함에서 지금 처리할 일 보기">' + (gN ? '<span class="nf-g1">오늘 할 일 ' + gN + '건</span>' : '') + (gP ? '<span class="nf-g2">' + preL + gP + '건</span>' : '') + '<em>알림함 →</em></button>' : '';
+    var html = (NF.hl ? '<span class="nf-hl">' + NF.hl + '</span>' : '') + (fold ? '<button type="button" class="nf-c nf-n" data-nfall="1" aria-expanded="' + allOpen + '">소식 ' + list.length + '개 ' + (allOpen ? '접기 ▴' : '펼치기 ▾') + '</button><span class="nf-chips">' + list.slice(0,2).map(function (x, i) { return '<button type="button" class="nf-chip' + (!allOpen && x === NF.one ? ' on' : '') + '" data-nfi="' + i + '" aria-pressed="' + (!allOpen && x === NF.one) + '">' + chipTxt(x) + '</button>'; }).join('') + '</span>'
       : '') + insH + cnt;
     if (!bar) { bar = document.createElement('div'); bar.id = 'v6alerts'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', '알림');
       bar.onclick = function (e) {
@@ -506,10 +552,10 @@
   }
   // 클럽하우스 소식: one quiet line on 홈 > 오늘, only when something is waiting (never a toast, never during our match)
   function news(live) {
-    var v = $('view-' + S.view), old = $('v6news'); if (!v) { if (old) old.remove(); return; }
+    var v = !live && (S.view==='now' || S.view==='matches') && $('view-' + S.view), old = $('v6news'); if (!v) { if (old) old.remove(); return; }
     var items = [], d = S.data || {}, lab = '클럽하우스 소식';
-    if (!live && S.view === 'matches') {
-      // after the whistle: 매치센터 > 리포트 hands over to 클럽하우스 (fun things about the match just played)
+    if (!live && S.view === 'matches' && !on()) {
+      // Match report to clubhouse.
       try { var p = (d.recent || [])[0], tp = p && Date.parse(p.date), tn = Date.parse(Y.topDate ? Y.topDate(d) : d.gameDate); if (p) { lab = (tn - tp <= 864e5 ? '방금 경기' : '지난 경기 ' + esc(p.opp || '')) + ' · 클럽하우스'; items.push('<button type="button" data-v6tab="story">📰 신문</button>', '<button type="button" data-v6tab="cards">🎴 카드</button>', '<button type="button" data-v6tab="fans">📣 팬 반응</button>'); } } catch (e) { }
     }
     if (!live && S.view === 'now') {
@@ -524,21 +570,18 @@
     var html = (items.length ? '<b>' + lab + '</b>' + items.join('') : '') + tz;
     if (!html) { if (old) old.remove(); return; }
     if (!old) { old = document.createElement('div'); old.id = 'v6news'; old.className = 'v6news'; }
-    // mod-brief's observer keeps #yb-wrap first. Respect that settled order so a
-    // four-second refresh doesn't detach and reinsert both unchanged bands.
+    // Keep #yb-wrap first across refreshes.
     var anchor = v.firstChild;
     if (S.view === 'now' && anchor && anchor.id === 'yb-wrap') anchor = anchor.nextSibling;
     if (old !== anchor) v.insertBefore(old, anchor);
     if (old._h !== html) { old.innerHTML = html; old._h = html; }
   }
-  // FM 순서 표 (fmtab-v1): FM 에서 보던 표를 FM 열 순서 그대로, 접을 수 있는 칸 하나로. mod-fmtab.js 는 필요할 때만 불러온다.
-  //   기록>시즌 전망 = 전체 순위표 · 경기 리포트 = 다가오는 경기(지난 결과는 아래 지난 경기 기록과 겹쳐서 뺌) · 스쿼드 = 선수 목록(처음엔 접힘)
-  //   홈 > 오늘에는 넣지 않는다: 홈에 리그 순위표 카드가 이미 있어서 겹친다.
+  // fmtab-v1 · Load FM tables on demand. Omit duplicate fixtures and the home table.
   var FMT = { predict: ['league', {}, '순위표 (FM 순서)', 1, 'top'], matches: ['fixtures', { limit: 6, one: 1 }, '일정 · 결과 (FM 순서)', 1, 'top'], squad: ['squad', {}, '선수 목록 (FM 순서)', 0, 'top'] }, FML = 0;
-  // 야고비 Lite 는 FM 표가 먼저: 처음엔 모든 FM 표가 펼쳐져 있다 (사람이 접으면 그대로 기억)
+  // Lite opens tables until the user folds them.
   function fmtOpen(v) { var d0 = !!FMT[v][3] || layout() === 'lite'; try { var x = localStorage.getItem('yagobi.v6.fmt.' + v); return x == null ? d0 : x === '1'; } catch (e) { return d0; } }
   function fmt() {
-    var old = $('v6fmt'), c = on() && S.mode === 'live' && !(S.view === 'squad' && S.sqTab !== 'list') && FMT[S.view], v = c && $('view-' + S.view), d = S.data;
+    var old = $('v6fmt'), c = on() && S.mode === 'live' && !(S.view === 'predict' && Y.mods.prs && Y.mods.prs.on(S.data)) && !(S.view === 'squad' && S.sqTab !== 'list') && S.view !== 'matches' && FMT[S.view], v = c && $('view-' + S.view), d = S.data;
     if (!c || !v || !d) { if (old) old.remove(); return; }
     if (!(Y.mods && Y.mods.fmtab)) { if (!FML && Y.loadMod) { FML = 1; try { Y.loadMod('fmtab', function () { fmt(); }); } catch (e) { } } return; }
     var op = fmtOpen(S.view); try { if (S.view === 'predict' && Y.prsSeason && Y.prsSeason(d) && localStorage.getItem('yagobi.v6.fmt.predict') == null) op = false; } catch (e) { }   // prs-v1: before the first league game the 0-point table folds under the season preview
@@ -557,8 +600,6 @@
     if (old.parentNode !== v || (at ? old.nextSibling !== at && old !== at : v.lastChild !== old)) v.insertBefore(old, at);
     if (S.view === 'squad') try { budPair(v); } catch (e) { }
   }
-  // bud-side-v1 (jacob 12-10 '밑으로 내려서 선수 목록이랑 같이'): ⏱ 출전 시간 예산 sits in the empty right half beside 선수 목록 (FM 순서);
-  //   narrow windows (<1500) stack it under the list. A row clicked in the list opens that man's place in the budget (mod-desk10 budPick).
   function budPair(v) {
     var fm = $('v6fmt'), bu = v.querySelector('.d10-bu'); if (!fm || !bu) return;
     var pr = $('v6fmtpair'), home = $('v6buhome');
@@ -571,7 +612,7 @@
     var tr = e.target.closest && e.target.closest('#v6fmtpair #v6fmt tbody tr'); if (!tr) return; var nm = tr.querySelector('td.tm'); if (!nm || !(Y.mods && Y.mods.desk10 && Y.mods.desk10.budPick)) return;
     [].forEach.call(document.querySelectorAll('#v6fmtpair #v6fmt tr.bp-on'), function (x) { x.classList.remove('bp-on'); }); tr.classList.add('bp-on'); Y.mods.desk10.budPick(nm.textContent.trim());
   });
-  // 설정 > 화면: 6 에서는 맨 위에 '레이아웃' 줄 (색·모양 = 화면 테마와는 따로). 설정 창이 열릴 때만 한 번 넣는다.
+  // Add the layout row when settings opens.
   function setRow() {
     var g = on() && document.querySelector('.st-ov #st-look .st-grid'); if (!g) return;
     var r = $('v6layrow');
@@ -582,21 +623,17 @@
   // first time on: a 30-second note, once
   function tour() {
     try { if (localStorage.getItem('yagobi.v6.tour')) return; localStorage.setItem('yagobi.v6.tour', '1'); if (localStorage.getItem('yagobi.welcome') === 'show') return; } catch (e) { return; }   // welcome-v1: a new user never had the old menu
+    if(S.pmHeld || document.querySelector('.celebrate'))return;
     var t = document.createElement('div'); t.id = 'v6tour'; t.setAttribute('role', 'dialog');
-    t.innerHTML = '<h4>메뉴가 방 6개로 바뀌었어요</h4><ul><li>왼쪽 <b>홈 · 매치센터 · 선수단 · 이적시장 · 기록실</b>, 맨 아래 <b>클럽하우스</b></li><li>방 안의 화면은 위쪽 탭으로 골라요</li><li><kbd>1</kbd>~<kbd>6</kbd> 방 옮기기 · <kbd>[</kbd> <kbd>]</kbd> 탭 넘기기 · 글자 단축키(G, M…)는 그대로</li><li>위쪽 <b>' + (REL ? '예전 메뉴로' : '6 미리보기 켜짐') + '</b>를 누르면 언제든 예전 메뉴로 돌아가요</li></ul><button type="button" data-v6tourx="1">알겠어요</button>';
+    t.innerHTML = '<h4>메뉴가 방 7개로 바뀌었어요</h4><ul><li>왼쪽 <b>홈 · 매치센터 · 선수단 · 분석실 · 이적시장 · 기록실</b>, 맨 아래 <b>클럽하우스</b></li><li>방 안의 화면은 위쪽 탭으로 골라요</li><li><kbd>1</kbd>~<kbd>7</kbd> 위에서부터 차례로 · <kbd>[</kbd> <kbd>]</kbd> 탭 넘기기 · 글자 단축키(G, M…)는 그대로</li><li>위쪽 <b>' + (REL ? '예전 메뉴로' : '6 미리보기 켜짐') + '</b>를 누르면 언제든 예전 메뉴로 돌아가요</li></ul><button type="button" data-v6tourx="1">알겠어요</button>';
     document.body.appendChild(t);
   }
   function layout() { try { return localStorage.getItem('yagobi.layout') === 'lite' ? 'lite' : 'yg'; } catch (e) { return 'yg'; } }
-  // look layers from the design hand-off: loaded only when used (v6-base under 6, v6-lite only for 야고비 Lite). A missing file is just skipped.
-  // css-retry-v1 (jacob 12-08 14:21 home + 매치센터: white empty boxes = v6-only buttons with no style): a sheet that failed to load once
-  // (the PC's files were being replaced at that moment) was switched off for the whole session. It is asked again 4 times (1 · 3 · 8 · 20 s).
   function sheetRetry(n, id, k) {
     var l = $(id); if (!l) return; if (k >= 4) { l.disabled = true; try { if (YG.diag) YG.diag('rooms', n + '.css failed 5 times'); } catch (e) { } sheetInline(n, id); return; }
     setTimeout(function () { var o = $(id); if (!o) return; var x = document.createElement('link'); x.id = id; x.rel = 'stylesheet'; x.href = '/' + n + '.css?b=' + encodeURIComponent(window.BUILD_TAG || '') + '&r=' + (k + 1) + '.' + Date.now();
       x.onerror = function () { sheetRetry(n, id, k + 1); }; x.onload = function () { sheetCheck(n, id); }; o.parentNode.replaceChild(x, o); }, [1000, 3000, 8000, 20000][k]);
   }
-  // css-inline-v1 (jacob 12-08 '흰띠': white bars on 홈 and 매치센터 = buttons none of v6-base's rules reached, while the sheet
-  //   counted as loaded): a v6 sheet that loads without its rules (or never loads) is fetched as text and put in a <style> next to it.
   function sheetOk(l) { try { return !!(l && !l.disabled && l.sheet && l.sheet.cssRules && l.sheet.cssRules.length > 0); } catch (e) { return false; } }
   function sheetInline(n, id) {
     if ($(id + '-inl')) return;
@@ -615,19 +652,17 @@
     if (want && !l) { l = document.createElement('link'); l.id = id; l.rel = 'stylesheet'; l.href = '/' + n + '.css?b=' + encodeURIComponent(window.BUILD_TAG || ''); l.onerror = function () { sheetRetry(n, id, 0); }; l.onload = function () { sheetCheck(n, id); }; document.head.appendChild(l); setTimeout(function () { sheetCheck(n, id); }, 15000); }
     else if (!want && l) { l.remove(); var si = $(id + '-inl'); if (si) si.remove(); }
   }
-  // 슬림 점수판 (sb-slim-v1): under 6, during our live match, a 46px bar replaces the big scoreboard (큰 점수판 brings it back).
-  // win % comes from the app's one model (YG.winOddsFor = the same numbers as '이대로' and the 승리 확률 chart).
+  // Share YG.winOddsFor with the odds chart.
   var SB = { ld: 0 };
-  // 상점 스코어보드 꾸미기(프레임·스타일·각인)는 슬림 점수판에도 입혀짐 (mod-sbslim 6f53faa) → 기본은 슬림
+  // The slim board supports purchased styles.
   function sbBig() { try { var v = localStorage.getItem('yagobi.v6.sbbig'); return v === '1'; } catch (e) { return false; } }
-  // sb-hero-v1 (12-07 jacob '스코어보드 더 크게 · 업글'): 기본 = 큰 점수판 2 (방송 그래픽 급). 버튼 하나로 슬림 ↔ 큰 점수판 2
+  // sb-hero-v1 · Default to the large board.
   function sbHero() { try { return localStorage.getItem('yagobi.v6.sbstyle') !== 'slim'; } catch (e) { return true; } }
   function slim() {
     var v = $('view-game'), d = S.data, m = d && d.liveMatch && d.liveMatch.match, hero = v && v.querySelector('.mtc-sb');
     var want = on() && !!hero && !!m && m.live && !m.done && !sbBig();
     document.body.classList.toggle('sbslim', want); document.body.classList.toggle('sbhero', want && sbHero());   // mc-desk-v1: 큰 점수판 2 아래 배치 (CSS는 mod-sbslim 안)
     var host = $('sbSlim'), tg2 = $('sbBigT'), show = on() && S.view === 'game' && !!hero && !!m && m.live && !m.done;
-    // the bar lives just above #view-game (outside what the app redraws every second), so it is written only when its numbers change
     if (show) {
       if (!host) { host = document.createElement('div'); host.id = 'sbSlim'; host.className = 'sbs'; v.parentNode.insertBefore(host, v); if (Y.sbSlim) Y.sbSlim._S.sig = ''; }
       if (!tg2) { tg2 = document.createElement('button'); tg2.type = 'button'; tg2.id = 'sbBigT'; tg2.className = 'sbs-bigt'; v.parentNode.insertBefore(tg2, v); }
@@ -645,23 +680,59 @@
       try { var tb = (d.table || []), fr = function (n) { for (var i = 0; i < tb.length; i++) if (tb[i] && tb[i].team === n) return { pos: tb[i].pos, form: tb[i].form }; return null; }, th = fr(m.home), ta = fr(m.away); if (th || ta) op.tab = { h: th, a: ta }; } catch (e) { }
       var gd = String(d.gameDate || m.date || '').replace(/-/g, '.'); op.line = (gd ? gd + ' · ' : '') + (m.mineHome ? '홈' : '원정');
       try { var ca = Y.cupAggOf && Y.cupAggOf(d, Object.assign({ live: true }, m)); if (ca) op.agg = ca; } catch (e) { }   // cup-agg-v1: 2nd leg 합계 on the big board
-      try { var gp = v.querySelector('.gm-pause'); if (gp) op.pause = (gp.firstChild && gp.firstChild.nodeType === 3 ? gp.firstChild.nodeValue : gp.textContent).replace(/[^\uAC00-\uD7A3\s]/g, '').trim() || '일시정지'; } catch (e) { }
+      try { var gp = v.querySelector('.gm-pause'); if (gp && !gp.hidden) op.pause = (gp.firstChild && gp.firstChild.nodeType === 3 ? gp.firstChild.nodeValue : gp.textContent).replace(/[^\uAC00-\uD7A3\s]/g, '').trim() || '일시정지'; } catch (e) { }
       try { var fl = v.querySelector('.dk-srcl'), fr = v.querySelector('.dk-srcr'); if (fl && fl.innerHTML) op.fl = fl.innerHTML; if (fr && fr.innerHTML) op.fr = fr.innerHTML; } catch (e) { }   // mc-desk-v3: 점수판 양옆 = 경기 기록 · 교체 체크
       try { var gsm = v.querySelector('.gs-mc'); op.gs = gsm ? gsm.innerHTML : ''; } catch (e) { }   // gs-top-v1: the goal strip rides in the board's top row
       try { var cb = v.querySelector('.mtc-sb .sbx-co .co-b'), cp = cb && cb.querySelector('p'), ct = cb && cb.querySelector('b small'), cc = cb && cb.querySelector('.co-cat'), cn = cb && cb.querySelector('.co-nx'); if (cp && cp.textContent.trim()) op.co = [ct ? ct.textContent.trim() : '', cp.textContent.trim(), cc ? cc.textContent.trim() : '', cc ? (cc.getAttribute('data-tone') || '') : '', cn ? cn.textContent.trim() : '']; } catch (e) { }
     }
     try { Y.sbSlim.render(host, m, op); } catch (e) { }
-    // co-one-v2 (Fable 12-08): the 비서 photo pop-up goes only when it says what the board's 비서 strip already says; other lines still pop up
     try { if (op.co && op.co[1]) { var k0 = op.co[1].replace(/\s+/g, '').slice(0, 24); [].forEach.call(document.querySelectorAll('.co-toast'), function (t) { if (k0 && (t.textContent || '').replace(/\s+/g, '').indexOf(k0) >= 0) t.remove(); }); } } catch (e) { }
   }
-  function go(key) { if (key === '@report') { if (Y.reviewOpen) { Y.reviewOpen('home', 'live'); setTimeout(draw, 0); return; } var rb = document.querySelector('.mode[data-mode="report"]'); if (rb) rb.click(); setTimeout(draw, 0); return; } if (key === 'shop') { try { Y.navGo('ach'); } catch (e) { } var b = document.querySelector('[data-hub="shop"]'); if (b) b.click(); else { try { window.YG.shop.open(''); } catch (e) { } } return; } try { Y.navGo(key); } catch (e) { } setTimeout(draw, 0); }
+  let pending;
+  function cancel() {
+    if(pending){
+      const v=pending.prev;
+      if(v && !document.querySelector('.view.on'))v.classList.add('on');
+      $('main')?.classList.remove('room-loading');
+      pending.remove(); pending=null;
+    }
+  }
+  // Paint navigation before a slow, synchronous panel. Never empty a cached view.
+  function go(key) {
+    cancel();
+    const r=roomOf(key), bar=$('v6bar');
+    if(!bar || !r || key==='shop' || key===curKey() || !S.data) return enter(key);
+    const node=document.createElement('div');
+    node.id='roomWait';
+    node.setAttribute('role','status');
+    node.textContent=r.n+' 여는 중…';
+    pending=node;
+    const run=()=>{ if(pending===node){cancel();enter(key);} };
+    try {
+      for(const b of $('v6rooms').querySelectorAll('.sub')) b.classList.toggle('on',b.dataset.v6room===r.k);
+      head(bar,key,r,!!liveKey(),true);
+      node.prev=document.querySelector('.view.on');
+      node.prev?.classList.remove('on');
+      bar.parentNode.insertBefore(node,bar.parentNode.querySelector('.view'));
+      node.parentNode.classList.add('room-loading');
+      window.scrollTo(0,0);
+      requestAnimationFrame(()=>setTimeout(run,0));
+    } catch(e) {run();}
+  }
+  function enter(key) { if (key === '@report') { if (Y.reviewOpen) { Y.reviewOpen('home', 'live'); setTimeout(draw, 0); return; } var rb = document.querySelector('.mode[data-mode="report"]'); if (rb) rb.click(); setTimeout(draw, 0); return; } if (key === 'shop') { try { Y.navGo('ach'); } catch (e) { } var b = document.querySelector('[data-hub="shop"]'); if (b) b.click(); else { try { window.YG.shop.open(''); } catch (e) { } } return; } try { Y.navGo(key==='scout' && S.scTab==='cmp'?'scout@today':key); } catch (e) { draw(); } }
   function openRoom(k) {
     var r = ROOMS.filter(function (x) { return x.k === k; })[0]; if (!r) return;
+    if (k === 'data') return go('insights');
     if (k === 'rec' && has('lobby') && !hidden('lobby')) { go('lobby'); return; }
+    S.v6rm=k;
     var last = LAST[k], first = flat(r).filter(function (t) { return has(t[0]) && t[0] !== 'shop' && !hidden(t[0]); })[0];
-    // nsp-v1 (jacob 12-09 '시즌 끝나고 이적시장에 다음 시즌 준비'): the first visit to 이적시장 once a season is over opens 다음 시즌 준비 (once per save and season, Fable 12-09)
     try { var dd = S.data || {}, sk = String(dd.career || dd.club || '') + '|' + String(dd.season || dd.gameDate || '').slice(0, 9); if (k === 'buy' && has('nsp') && dd.seasonComplete && (LAST.nspSeen || {})[sk] !== 1) { var NS0 = LAST.nspSeen && typeof LAST.nspSeen === 'object' ? LAST.nspSeen : {}; NS0[sk] = 1; var ks = Object.keys(NS0); if (ks.length > 40) delete NS0[ks[0]]; LAST.nspSeen = NS0; try { localStorage.setItem('yagobi.v6.last', JSON.stringify(LAST)); } catch (e) { } go('nsp'); return; } } catch (e) { }
-    go(last && has(last) && last !== 'shop' ? last : first ? first[0] : 'now');
+    if (k === 'play' && (!last || last === 'stand' || last === 'story') &&
+        !(S.data?.recent || []).some(g=>g && g.gf != null) && (last === 'stand' || !S.data?.paper?.headline)) {
+      const alt=['cards','ach'].find(t=>has(t) && !hidden(t));
+      if (alt) return go(alt);
+    }
+    go(last && roomOf(last) === r && has(last) && last !== 'shop' ? last : first ? first[0] : 'now');
   }
   function step(dir) {
     var r = roomOf(curKey()); if (!r) return;
@@ -675,13 +746,48 @@
     var T = flat(r).filter(function (t) { return has(t[0]) && t[0] !== 'shop' && !hidden(t[0]); }).map(function (t) { return t[0]; }), i = T.indexOf(curKey());
     if (i < 0) i = 0; go(T[(i + dir + T.length) % T.length]);
   }
+  // 홈과 같은 일정만 사용한다. 시각이 없는 일정에는 요일까지만 표시한다.
+  function fixture(d) {
+    var b = $('v6Next'); if (!b || !d) return;
+    var date = String(Y.topDate(d) || '').slice(0, 10), m = d.liveMatch && d.liveMatch.match;
+    var active = m && m.live && !m.done && !/^\s*full\s*-?\s*time\s*$/i.test(m.period || '');
+    var game = !S.noClub && d.club && !d._nxHeld && !d.seasonComplete && d.phase !== 'review' &&
+      (d.next || []).find(g => g && g.opp && (!g.date || String(g.date).slice(0, 10) >= date));
+    var day = game && String(game.date || '').slice(0, 10);
+    var clock = game && /^([01]?\d|2[0-3]):[0-5]\d$/.test(game.time) ? game.time : '';
+    var key = active ? 'live' : game ? [day, clock, game.opp, game.home, game.comp, date].join('|') : 'none';
+    if (b._fixture === key) return;
+    b._fixture = key;
+    b.hidden = !active && !game;
+    if (b.hidden) return;
+    var when = '일정 미정';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(Date.parse(day))) {
+      var dt = new Date(day + 'T00:00:00Z');
+      when = day === date ? '오늘' : (dt.getUTCMonth() + 1) + '.' + dt.getUTCDate() + '(' + '일월화수목금토'[dt.getUTCDay()] + ')';
+    }
+    if (clock) when += ' ' + clock;
+    var where = game && typeof game.home === 'boolean' ? (game.home ? '홈' : '원정') : '';
+    b.title = active ? '매치센터 · 경기 중' : ['매치센터 · 일정과 리포트', game.comp, when, game.opp, where].filter(Boolean).join(' · ');
+    b.innerHTML = icon('match') + (active ? '<strong>경기 중</strong> 매치센터' :
+      '<span class="v6-next-label">다음 경기</span> <time>' + esc(when) + '</time> · <strong>' + esc(game.opp) + '</strong>' + (where ? ' <small>' + where + '</small>' : ''));
+  }
   // 메뉴로 옮길 때 원본 버튼과 연결을 보존한다.
-  var MORE = ['wnBtn', 'yqNav', 'lvBtn', 'verPill', 'aiChip', 'coachOn', 'miniOn', 'refresh', 'achPopBtn'], PH = {};
+  var MORE = ['yqNav', 'soundBtn', 'coachOn', 'pinBtn', 'miniOn', 'rfBtn', 'helpBtn', 'wnBtn', 'fbBtn', 'lvBtn', 'verPill', 'aiChip', 'achPopBtn', 'ybDoor'], PH = {};
+  function closeMore(focus) {
+    var p = $('v6morep'), b = $('v6moreb'); if (!p || p.hidden) return;
+    p.hidden = true; b.setAttribute('aria-expanded', 'false');
+    if (focus) b.focus();
+  }
   function more() {
     var o = on(), m = $('v6more'), bar = $('v6tg') && $('v6tg').parentNode; if (!bar) return;
     if (o && !m) {
       m = document.createElement('span'); m.id = 'v6more'; m.innerHTML = '<button type="button" class="ghost" id="v6moreb" aria-haspopup="true" title="나머지 버튼">⋯</button><div id="v6morep" role="menu" hidden><div class="v6lay"><span>레이아웃</span><button type="button" data-v6lay="yg">야고비</button><button type="button" data-v6lay="lite">야고비 Lite (FM 느낌)</button></div></div>';
-      bar.appendChild(m);
+      bar.insertBefore(m, $('winBtns'));
+      var mb = $('v6moreb');
+      mb.setAttribute('aria-label', '더보기'); mb.setAttribute('aria-controls', 'v6morep'); mb.setAttribute('aria-expanded', 'false');
+      var next = document.createElement('button'); next.id = 'v6Next'; next.type = 'button'; next.hidden = true;
+      next.onclick = function () { Y.navGo(next._fixture === 'live' ? 'game' : 'matches'); };
+      bar.insertBefore(next, $('liveDot'));
     }
     var pan = $('v6morep'); if (pan) [].forEach.call(pan.querySelectorAll('[data-v6lay]'), function (x) { x.classList.toggle('on', x.getAttribute('data-v6lay') === layout()); });
     MORE.forEach(function (id) {
@@ -689,14 +795,14 @@
       if (o && pan && e.parentNode !== pan) { if (!PH[id]) { PH[id] = document.createComment('v6:' + id); e.parentNode.insertBefore(PH[id], e); } pan.appendChild(e); }
       else if (!o && PH[id] && PH[id].parentNode && e.parentNode !== PH[id].parentNode) PH[id].parentNode.insertBefore(e, PH[id]);
     });
-    if (!o && m) m.remove();
+    if (!o && m) { m.remove(); $('v6Next').remove(); }
   }
   function tg() {
     var b = $('v6tg');
     if (!b) {
       var anchor = [$('wnBtn'), $('verPill'), $('v6more')].filter(function (x) { return x && x.parentNode && !x.closest('#v6morep'); })[0]; if (!anchor) return;   // tb-more-v1: never inside ⋯
       b = document.createElement('button'); b.type = 'button'; b.id = 'v6tg'; b.className = 'verpill';
-      b.title = REL ? '예전 메뉴(왼쪽 긴 목록)로 돌아가요. 다시 누르면 방 6개로. 기록·설정은 그대로예요.' : '야고비 6 미리보기: 메뉴를 방 6개로 바꿔 봐요. 다시 누르면 지금 메뉴로 돌아가요. 기록·설정은 그대로예요.';
+      b.title = REL ? '예전 메뉴(왼쪽 긴 목록)로 돌아가요. 다시 누르면 방 7개로. 기록·설정은 그대로예요.' : '야고비 6 미리보기: 메뉴를 방 7개로 바꿔 봐요. 다시 누르면 지금 메뉴로 돌아가요. 기록·설정은 그대로예요.';
       anchor.parentNode.insertBefore(b, anchor.nextSibling);
     }
     var o = on(); b.classList.toggle('on', o); var label = REL ? (o ? '예전 메뉴로' : '야고비 6 으로') : (o ? '6 미리보기 켜짐' : '6 미리보기');
@@ -710,8 +816,8 @@
     var fd = e.target && e.target.closest && e.target.closest('[data-v6fold]'); if (fd) { setFold(!folded()); draw(); try { window.dispatchEvent(new Event('resize')); } catch (er) { } return; }
     var t = e.target.closest ? e.target : null; if (!t) return;
     var mb = t.closest('#v6moreb'), mp = $('v6morep');
-    if (mb && mp) { mp.hidden = !mp.hidden; return; }
-    if (mp && !mp.hidden && !t.closest('#v6morep')) mp.hidden = true;
+    if (mb && mp) { mp.hidden = !mp.hidden; mb.setAttribute('aria-expanded', String(!mp.hidden)); return; }
+    if (mp && !mp.hidden && !t.closest('[data-v6lay],#soundBtn,#pinBtn,#achPopBtn')) closeMore(false);
     var ly = t.closest('[data-v6lay]'); if (ly) { try { localStorage.setItem('yagobi.layout', ly.getAttribute('data-v6lay')); } catch (er) { } draw(); more(); setRow(); return; }
     var b = t.closest('#v6tg'); if (b) { try { localStorage.setItem('yagobi.v6', on() ? '0' : '1'); } catch (er) { } draw(); if (on()) tour(); else { var tt = $('v6tour'); if (tt) tt.remove(); var nw = $('v6news'); if (nw) nw.remove(); var fx = $('v6fmt'); if (fx) fx.remove();   /* fmt-off-v1 (PC 12-06: the FM-order table stayed in 예전 메뉴 with no v6 CSS → giant crests) */ try { Y.navGo(S.view || 'now'); } catch (er) { } } try { if (Y.rerender) Y.rerender(); } catch (er) { } return; }   /* sq-rooms-v1: both menus redraw rooms that differ (선수단 · 스쿼드 플랜) */
     if (t.closest('[data-v6tourx]')) { var tw = $('v6tour'); if (tw) tw.remove(); return; }
@@ -729,6 +835,7 @@
   });
   document.addEventListener('keydown', function (e) {
     if (!on() || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (e.key === 'Escape' && $('v6morep') && !$('v6morep').hidden) { closeMore(true); e.preventDefault(); return; }
     var a = document.activeElement, tag = a && a.tagName; if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (a && a.isContentEditable)) return;
     if (e.key === 'Escape' && $('v6tour')) { $('v6tour').remove(); return; }
     if (document.querySelector('.tw-ov,.diag-ov,.modal:not([hidden]),.rs-ov,.rs-card,#yb-share-panel[open]')) return;   // recshow-v1: not under 감상 모드
@@ -746,13 +853,12 @@
     if (e.key === '[' || e.key === ']') { e.preventDefault(); e.stopImmediatePropagation(); step(e.key === ']' ? 1 : -1); }
   }, true);
   window.addEventListener('yagobi:uiskin', draw);
-  window.addEventListener('yagobi:view', function () { setTimeout(draw, 0); });
+  window.addEventListener('yagobi:view', function () { cancel(); setTimeout(draw, 0); });
   setInterval(function () { if (on() && !document.hidden) draw(); }, 4000);   /* cons-tick-v1: nothing to redraw while 야고비 is hidden/minimized */
   // 홈 > 오늘 is redrawn by the app; put the 클럽하우스 line back right after (only while 6 is on)
   (function () { var g = $('view-game'); if (!g || !window.MutationObserver) return; var q = 0; new MutationObserver(function () { if (q) return; q = 1; setTimeout(function () { q = 0; try { slim(); } catch (e) { } }, 400); }).observe(g, { childList: true, subtree: true }); })(); // at most one look per 0.4 s; draws only when the bar's numbers change
   ['view-now', 'view-matches', 'view-predict', 'view-squad'].forEach(function (id) { var v = $(id); if (!v || !window.MutationObserver) return; var q = 0; new MutationObserver(function () { if (q || !on() || id !== 'view-' + S.view) return; q = 1; try { var lm = S.data && S.data.liveMatch && S.data.liveMatch.match; if (!v.contains($('v6news'))) news(!!(lm && lm.live && !lm.done)); if (FMT[S.view] && !v.contains($('v6fmt'))) fmt(); } catch (e) { } q = 0; }).observe(v, { childList: true }); });
-  Y.mods = Y.mods || {}; Y.mods.rooms = { ROOMS: ROOMS, currentRoom: function(){return roomOf(curKey())?.k}, tick: function(d){ if(window.YgTown) window.YgTown.tick(d); sync13(d); }, draw: draw, open: openRoom, on: on };
-  // no2d-v1: 6 shelves the 2D pitch; if an older setting (or '풍부') left the game-side 2D reads on, turn them off once
+  Y.mods = Y.mods || {}; Y.mods.rooms = { ROOMS: ROOMS, currentRoom: function(){return roomOf(curKey())?.k}, tick: function(d){ if(window.YgTown) window.YgTown.tick(d); sync13(d); fixture(d); }, draw: draw, open: openRoom, on: on, more: more };
   window.__v6no2d = on();
   if (on()) try { fetch('/api/perf', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.pitch === true) fetch('/api/perf?pitch=0', { method: 'POST' }).catch(function () { }); }).catch(function () { }); } catch (e) { }
   draw();

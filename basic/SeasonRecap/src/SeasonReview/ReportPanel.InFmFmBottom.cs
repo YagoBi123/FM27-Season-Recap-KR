@@ -19,6 +19,7 @@ namespace SeasonReview {
         private VisualElement _fbSquad, _fbCom;
         private float _fbToPx = 1f;
         private bool _fbHidden;
+        private DateTime _fbCheckAlive;
         private StyleEnum<Visibility> _fbOldVis; private StyleFloat _fbOldOp; private StyleTranslate _fbOldTr;
         private DateTime _fbNextFind = DateTime.MinValue, _fbRecheck = DateTime.MinValue, _fbLastIn = DateTime.MinValue, _fbCheck = DateTime.MinValue;
         private const string KickKey = "\0kick";
@@ -99,7 +100,13 @@ namespace SeasonReview {
             try
             {
                 if (_fbMatch == KickKey) _fbMatch = mk; else if (_fbMatch != mk) { _fbMatch = mk; _fbLiftOff = false; _fbLiftSlow = 0; _fbRecheckLogged = false; _fbTries = 0; _fbZeroLooks = 0; _fbNextFind = now.AddSeconds(2); }   // fb-kick-v1: keep the kick-off pick   // ko-stagger-v1 (PC c28c: KO frame 21.8 ms = fmbottom find+recheck + fmcol + coin + pp): first find 2 s after KO
-                if (_fbSquad != null) { bool alive = false; try { alive = _fbSquad.parent != null && _fbSquad.worldBound.height > 1f; } catch (Exception) { } if (!alive) { ShowFmBottom("lost"); _fbSquad = _fbCom = null; } }
+                if (_fbSquad != null && (!_fbHidden || now >= _fbCheckAlive))
+                {
+                    _fbCheckAlive = now.AddMilliseconds(400);
+                    bool alive = false;
+                    try { alive = _fbSquad.parent != null && _fbSquad.worldBound.height > 1f; } catch (Exception) { }
+                    if (!alive) { ShowFmBottom("lost"); _fbSquad = _fbCom = null; }
+                }
                 if (_fbSquad == null)
                 {
                     if (now < _fbNextFind) return;
@@ -126,7 +133,7 @@ namespace SeasonReview {
                 }
                 if (inZone) { _fbLastIn = now; ShowFmBottom(null); return; }
                 if ((now - _fbLastIn).TotalSeconds < 1.2) return;
-                if (_fbHidden && now >= _fbRecheck)   // fm-bottom-v3: FM may build a new bar without removing the old one → look again every 10 s
+                if (_fbHidden && BottomRecheckDue(now))   // fm-bottom-v3: FM may build a new bar without removing the old one → look again every 10 s
                 {
                     _fbRecheck = now.AddSeconds(30);   // Fable R-1: every 30 s (a walk can visit up to 8,000 nodes)
                     var oldSq = _fbSquad; var oldCom = _fbCom;
@@ -178,6 +185,12 @@ namespace SeasonReview {
             Plugin.L.LogInfo("[com-probe] " + DateTime.Now.ToString("HH:mm:ss.f") + " " + cn.Hs + "-" + cn.As + " " + cn.Min + " · " + t);
         }
 
+        // Prefer the next diagnostic snapshot during the last five seconds.
+        // Never delay a due search if the probe stopped or the snapshot expired.
+        private bool BottomRecheckDue(DateTime now) =>
+            now >= _fbRecheck || ((_fbRecheck - now).TotalSeconds <= 5 &&
+                PanelWatch.RecentPanelDocuments() != null);
+
         private void HideFmBottom()
         {
             if (_fbSquad == null) return;
@@ -187,8 +200,13 @@ namespace SeasonReview {
                 if (_fbOldOp.keyword == StyleKeyword.Undefined && _fbOldOp.value <= 0.01f) _fbOldOp = new StyleFloat(StyleKeyword.Null);
                 if (_fbCom != null) _fbOldTr = _fbCom.style.translate;
             }
-            _fbSquad.style.visibility = new StyleEnum<Visibility>(Visibility.Hidden);   // hidden = not picked: no clicks reach the cards
-            _fbSquad.style.opacity = new StyleFloat(0f);
+            // Avoid invalidating the same hidden tree every second. Reassert
+            // either property if FM restored it under us.
+            var style = _fbSquad.style;
+            if (!_fbHidden || style.visibility.keyword != StyleKeyword.Undefined || style.visibility.value != Visibility.Hidden)
+                style.visibility = new StyleEnum<Visibility>(Visibility.Hidden);
+            if (!_fbHidden || style.opacity.keyword != StyleKeyword.Undefined || style.opacity.value != 0f)
+                style.opacity = new StyleFloat(0f);
             if (_fbCom != null)
             {
                 // the commentary line sits right above the card bar; slide it down by the bar's height (visual only)
@@ -289,18 +307,28 @@ namespace SeasonReview {
         private bool FindFmBottomFresh(VisualElement mine, out VisualElement squadOut, out VisualElement comOut, out float toPx)
         {
             squadOut = comOut = null; toPx = 1f; int bestRank = -1;
-            var all = UnityEngine.Object.FindObjectsOfType(Il2CppType.Of<UIDocument>());
+            // First search, re-entry, and lost bars always get a fresh snapshot.
+            // A periodic recheck alone can borrow one no more than 200 ms old.
+            var cached = mine == null ? null : PanelWatch.RecentPanelDocuments();
+            var all = cached ?? UnityEngine.Object.FindObjectsOfType(Il2CppType.Of<UIDocument>());
             if (all == null) return false;
             var queue = new Queue<VisualElement>(); int visited = 0;
             for (int d = 0; d < all.Length; d++)
             {
-                var doc = all[d]?.TryCast<UIDocument>();
-                if (doc == null || !doc.isActiveAndEnabled) continue;
+                UIDocument doc;
+                try
+                {
+                    doc = all[d]?.TryCast<UIDocument>();
+                    if (doc == null || doc.WasCollected || !doc.isActiveAndEnabled) continue;
+                }
+                catch (Exception) { continue; }
                 string gname = ""; try { gname = doc.gameObject?.name ?? ""; } catch (Exception) { }
                 if (gname.StartsWith(OwnName, StringComparison.Ordinal) || gname.IndexOf("SeasonRecap", StringComparison.OrdinalIgnoreCase) >= 0) continue;
                 VisualElement root = null; try { root = doc.rootVisualElement; } catch (Exception) { }
                 if (root == null) continue;
-                var rb = root.worldBound; if (rb.width < 100f) continue;
+                Rect rb;
+                try { rb = root.worldBound; } catch (Exception) { continue; }
+                if (rb.width < 100f) continue;
                 queue.Clear(); queue.Enqueue(root);
                 VisualElement com = null; var squads = new List<VisualElement>(2);
                 while (queue.Count > 0 && visited < 8000)
@@ -317,7 +345,8 @@ namespace SeasonReview {
                 }
                 foreach (var squad in squads)
                 {
-                    var sr = squad.worldBound;
+                    Rect sr;
+                    try { sr = squad.worldBound; } catch (Exception) { continue; }
                     if (sr.height < 20f || sr.yMin < rb.yMin + rb.height * 0.5f) { if (_fbLogs++ < 8) Plugin.L.LogInfo("[fmbottom] card bar box looks wrong (" + sr + "), left alone."); continue; }
                     bool shown = false; try { var rs = squad.resolvedStyle; shown = rs.display == DisplayStyle.Flex && rs.visibility == Visibility.Visible && rs.opacity > 0.01f; } catch (Exception) { }
                     int rank = squad == mine ? 1 : shown ? 2 : 0;

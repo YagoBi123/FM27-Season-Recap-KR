@@ -130,6 +130,7 @@ namespace Yagobi
     ///   nomem      the hidden-window memory saver is off
     ///   keepnote   the player note window is hidden and kept, not closed and made again
     ///   nowake     the watchdog does not send its wake-up message (stall-wake-v1 off)
+    ///   loop2      the window thread waits at most 0.1 s per pass (MsgWaitForMultipleObjectsEx + DoEvents) instead of WaitMessage (loop2-v1)
     ///   sizegate   an overlay window changes size at most once per 250 ms</summary>
     internal static class StallLab
     {

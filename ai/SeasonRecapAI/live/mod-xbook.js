@@ -8,20 +8,21 @@
    · the recap image pages for 영입 and 방출 (each its own page, a long list continues on the next page)
    Loaded on the market page or when recap pages are built; nothing runs in a match. Max-with-clauses fees show only when the
    deal carries maxFee (the DLL fills it once FM's field is confirmed on the PC). */
-(function () {
-  'use strict';
-  var Y = window.YG; if (!Y || !Y.xb) return;
-  var X = Y.xb, esc = Y.esc, num = X.num;
-  var PER_PAGE = 12;   // one-line rows (with window headers) that fit a 1600×900 / 1280×720 image page; the first 영입 page 10 (money strip)
+(function(){
+'use strict';
+function fmtPos642(p){return window.YG.fm642 ? window.YG.fm642(p):p;}
+var Y = window.YG;if(!Y || !Y.xb)return;
+var X = Y.xb,esc = Y.esc,num = X.num;
+var PER_PAGE = 12;   // one-line rows (with window headers) that fit a 1600×900 / 1280×720 image page; the first 영입 page 10 (money strip)
 
-  function cn(n) { return X.cleanName(n || ''); }
-  function money(S, v) { return v == null || !isFinite(v) ? '' : X.moneyRaw(S, v); }
-  function day(s) { var p = String(s || '').slice(0, 10).split('-'); return p.length === 3 ? (+p[1]) + '월 ' + (+p[2]) + '일' : ''; }
-  function slash(S) { return /\//.test(String(S.season || '')); }
+  function cn(n){return X.cleanName(n || '');}
+function money(S,v){return v == null || !isFinite(v)? '':X.moneyRaw(S,v);}
+function day(s){var p = String(s || '').slice(0,10).split('-');return p.length === 3 ?(+p[1])+ '월 ' +(+p[2])+ '일':'';}
+function slash(S){return /\//.test(String(S.season || ''));}
   // Which transfer window a date belongs to. 2028/29-type seasons: Dec–Apr = 겨울, else 여름; one-year seasons (K리그 etc.): Dec–Apr = 겨울·봄.
-  function win(S, t) { var m = +String(t.date || '').slice(5, 7); if (!m) return 's'; return m <= 4 || m === 12 ? 'w' : 's'; }
-  function winName(S, w) { return w === 'w' ? (slash(S) ? '❄️ 겨울 이적시장' : '❄️ 겨울 · 봄 이적시장') : '☀️ 여름 이적시장'; }
-  function seasonRange(S) {
+  function win(S,t){var m = +String(t.date || '').slice(5,7);if(!m)return 's';return m <= 4 || m === 12 ? 'w':'s';}
+function winName(S,w){return w === 'w' ?(slash(S)? '❄️ 겨울 이적시장':'❄️ 겨울 · 봄 이적시장'):'☀️ 여름 이적시장';}
+function seasonRange(S) {
     var s = String(S.season || ''), y = parseInt(s, 10); if (!y) return null;
     return slash(S) ? [y + '-07-01', (y + 1) + '-06-30'] : [y + '-01-01', y + '-12-31'];
   }
@@ -209,10 +210,10 @@
       bars = '<div class="xb-eff"><small>합류 효과 · 경기당 ' + (E.def ? '실점 (낮을수록 좋아요)' : '득점 (높을수록 좋아요)') + '</small>'
         + '<div class="xb-br"><span>오기 전 ' + E.nb + '경기</span><i><u style="width:' + pc(E.before) + '%"></u></i><b>' + num(E.before, 2) + '</b></div>'
         + '<div class="xb-br g"><span>뛴 ' + E.nw + '경기</span><i><u style="width:' + pc(E.with_) + '%"></u></i><b>' + num(E.with_, 2) + ' <em>' + (E.def ? '▼' : '▲') + num(dlt, 2) + '</em></b></div>'
-        + '<p>' + esc(X.lastName(t.player)) + (E.def ? '이(가) 뛴 경기에서 실점이 경기당 ' : '이(가) 뛴 경기에서 득점이 경기당 ') + num(dlt, 1) + '골 ' + (E.def ? '줄었어요.' : '늘었어요.') + '</p></div>';
+        + '<p>' + esc(window.YG.jos(X.lastName(t.player), '이', '가')) + (E.def ? ' 뛴 경기에서 실점이 경기당 ' : ' 뛴 경기에서 득점이 경기당 ') + num(dlt, 1) + '골 ' + (E.def ? '줄었어요.' : '늘었어요.') + '</p></div>';
     }
     return '<div class="card xb-spot"><span class="xb-kick">💎 이번 시즌 최고의 한 수</span><div class="xb-sb">' + face(t.id != null ? t.id : p.id).replace('xb-fc', 'xb-fcL')
-      + '<div class="xb-si"><b>' + esc(cn(t.player)) + '</b><span>' + esc([X.posName(p.pos), p.age ? p.age + '세' : '', day(t.date) + ' ' + (t.club ? t.club + '에서' : '')].filter(Boolean).join(' · ')) + '</span>'
+      + '<div class="xb-si"><b>' + esc(cn(t.player)) + '</b><span>' + esc([fmtPos642(p.pos), p.age ? p.age + '세' : '', day(t.date) + ' ' + (t.club ? t.club + '에서' : '')].filter(Boolean).join(' · ')) + '</span>'
       + '<div class="xb-sn"><div><small>이적료</small><b>' + (t.loan ? '임대' : t.amount > 0 ? esc(t.fee || money(S, t.amount)) : '자유') + '</b>' + (t.maxFee > t.amount ? '<em>최대 ' + esc(money(S, t.maxFee)) + '</em>' : '') + '</div>'
       + '<div><small>출전</small><b>' + (p.apps || 0) + '</b><em>경기' + (p.keeper ? '' : ' · ' + (p.goals || 0) + '골') + '</em></div><div><small>평점</small><b class="g">' + num(p.rating, 2) + '</b><em>팀 ' + rank + '위</em></div></div></div></div>' + bars + '</div>';
   }

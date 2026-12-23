@@ -193,7 +193,7 @@ namespace SeasonReview {
             }
             // Team talks and interviews can outlast LiveNow. Keep the UI tree walk in-match only.
             // fmmodal2-r2 (Fable R-2): outside a match, read FM's flow only while one of our pieces could be showing
-            bool flowWanted = LiveMatch.LiveNow || CountInFmDocs() > 0 || (now - _ftShownAt).TotalMinutes <= 10;
+            bool flowWanted = LiveMatch.LiveNow || CountInFmDocs() > 0 || LiveMatch.FullTimeNow != null;
             string hitWhy = flowWanted ? ReadFmFlow(now) : null;
             _kickScreen = LiveMatch.LiveNow ? ReadFmMatchScreen(now) : null;
             if (LiveMatch.LiveNow) hitWhy = MatchScreenReason(_kickScreen, hitWhy);

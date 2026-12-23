@@ -154,21 +154,25 @@
     if (!G || G.ck !== ck || G.mineSig !== env.mineSig) {
       var lib = Y.mods.taclib, fm = env.mine ? X.fromFM(env.mine, lib) : null;
       if (fm && !fm.slots.length) fm = null;
-      if (!fm) { var k0 = lib && lib.files && (lib.files['4231m'] ? '4231m' : Object.keys(lib.files)[0]); fm = k0 ? X.fromLib(k0, lib) : null; if (fm) fm.name = 'FM 전술을 아직 못 읽어 기본 틀'; }
+      if (!fm) { var k0 = lib && lib.files && (lib.files['4231m'] ? '4231m' : Object.keys(lib.files)[0]); fm = k0 ? X.fromLib(k0, lib) : null; if (fm) { fm.name = 'FM 전술을 아직 못 읽어 기본 틀'; fm._guess = 1; } }
       var old = G && G.ck === ck ? G : null, kept = old && old.eOwn ? old.e : null, slotA = kept ? null : X.loadSlot(ck, 'A');
       G = { ck: ck, mineSig: env.mineSig, fm: fm, eOwn: !!(kept || slotA), e: kept || slotA || (fm && X.fromJSON(X.toJSON(fm))), b: X.loadSlot(ck, 'B'), cmp: old ? old.cmp : null, tiAll: 0, sc: {}, codec: !!(Y.mods.fmfc) };
       if (G.e && fm && !G.e.slots.length) G.e = X.fromJSON(X.toJSON(fm));
-      G.ch = [{ id: 'fm', label: '지금 FM 전술' }, { id: 'e', label: '✏️ 편집안' }];
+      // tlx-guess-v1 (PC 12-23 버밍엄: FM's tactic was not read, the stand-in 4-2-3-1 was called '지금 FM 전술' and compared with its own
+      //   copy: '두 전술이 같아요' while the team played 4-3-3): the stand-in is named for what it is and never spoken of as FM's tactic.
+      G.guess = !!(fm && fm._guess);
+      G.ch = [{ id: 'fm', label: G.guess ? '기본 틀 (FM 전술 못 읽음)' : '지금 FM 전술' }, { id: 'e', label: '✏️ 편집안' }];
       var files = (lib && lib.files) || {}; Object.keys(files).forEach(function (k) { G.ch.push({ id: 'lib:' + k, label: '⚡ ' + (files[k].name || k) }); });
       if (!G.cmp) G.cmp = { A: 'fm', B: G.b ? 'b' : 'e' };
     }
+    if (G.e && G.e.name === 'FM 전술을 아직 못 읽어 기본 틀') G.e.name = '편집안';   // tlx-guess-v1b: the stand-in's name is not carried into an edit or a saved file
     if (G.b && !G.ch.some(function (c) { return c.id === 'b'; })) G.ch.splice(2, 0, { id: 'b', label: '담아 둔 B안' });
     if (!G.fm || !G.e) { el.innerHTML = '<p class="empty">전술을 읽지 못했어요. FM에서 전술 화면을 한 번 열어 주세요.</p>'; return; }
     var keep = function () { G.eOwn = true; X.saveSlot(ck, 'A', G.e); }, say = function (t, ok) { ST.msg = { ok: ok !== false, t: t }; };
     var draw = function () { try { (kind === 'cmp' ? compare : edit)(el, api); } catch (e) { Y.diag && Y.diag('tlxui', e); el.innerHTML = '<p class="empty">화면을 그리지 못했어요.</p>'; } };
     var api = {
       model: function () { var v = view(X, G.e, G.fm, 'e', G.e.name || 'FM 전술에서 시작'), tl = tiList(X, G.e, G.fm); v.ti = tl.rows; v.tiMore = G.tiAll ? -1 : tl.hid; v.title = '✏️ ' + (G.e.name || '편집안'); return v; },
-      summary: function () { var mm = X.metaMatch(G.e); return { changes: X.changes(G.e, G.fm), meta: mm.hit + '/' + mm.of, fam: X.famHint(G.e, G.fm), undo: X.canUndo(G.e), redo: X.canRedo(G.e), score: G.sc.e != null ? G.sc.e : null }; },
+      summary: function () { var mm = X.metaMatch(G.e); return { changes: X.changes(G.e, G.fm), meta: mm.hit + '/' + mm.of, fam: G.guess ? 'FM 전술을 못 읽어 알 수 없어요' : X.famHint(G.e, G.fm), undo: X.canUndo(G.e), redo: X.canRedo(G.e), score: G.sc.e != null ? G.sc.e : null }; },
       roleOptions: function (key, ph) {
         var s = G.e.slots.filter(function (x) { return x.key === key; })[0], cur = s && s[ph + 'Role'];
         return X.roleOptions(G.e, key, ph).map(function (o) { return { role: o.key, label: o.name, pct: o.pct != null ? Math.round(o.pct) : null, tag: o.count ? o.count + '번' : '', now: o.key === cur }; });
@@ -176,7 +180,7 @@
       setRole: function (k, ph, r) { X.setRole(G.e, k, ph, r); delete G.sc.e; keep(); },
       setTI: function (lab, v) { var f = X.tiFields().filter(function (x) { return x.name === lab; })[0]; if (f) { X.setTI(G.e, f.field, v); delete G.sc.e; keep(); } },
       undo: function () { if (!X.canUndo(G.e)) return; X.undo(G.e); delete G.sc.e; keep(); }, redo: function () { if (!X.canRedo(G.e)) return; X.redo(G.e); delete G.sc.e; keep(); },
-      resetToFM: function () { if (!X.changes(G.e, G.fm)) return; var n0 = X.canUndo(G.e); X.resetToFM(G.e); if (X.changes(G.e, G.fm)) { G.e = X.fromJSON(X.toJSON(G.fm)); say('FM 전술로 되돌렸어요'); } else say('FM 전술로 되돌렸어요' + (n0 || X.canUndo(G.e) ? ' · Ctrl+Z로 취소' : '')); delete G.sc.e; keep(); },
+      resetToFM: function () { if (!X.changes(G.e, G.fm)) return; var n0 = X.canUndo(G.e); X.resetToFM(G.e); if (X.changes(G.e, G.fm)) { G.e = X.fromJSON(X.toJSON(G.fm)); say((G.guess ? '기본 틀로' : 'FM 전술로') + ' 되돌렸어요'); } else say((G.guess ? '기본 틀로' : 'FM 전술로') + ' 되돌렸어요' + (n0 || X.canUndo(G.e) ? ' · Ctrl+Z로 취소' : '')); delete G.sc.e; keep(); },
       tiAll: function () { G.tiAll = G.tiAll ? 0 : 1; },
       toMeta: function () { ST.pop = null; ST.msg = null; try { Y.mods.tactic.fold('tab:meta'); } catch (e) { } },
       keepB: function () { X.saveSlot(ck, 'B', G.e); G.b = X.loadSlot(ck, 'B'); G.cmp.B = 'b'; say('B안으로 담았어요 · ⚖️ 비교에서 골라 볼 수 있어요'); },
@@ -188,7 +192,8 @@
       swap: function () { var t = G.cmp.A; G.cmp.A = G.cmp.B; G.cmp.B = t; },
       bEdit: function () { var b = pickModel(X, G.cmp.B); if (!b || b === G.e) { env.go && env.go('edit'); return; } var c = X.fromJSON(X.toJSON(b)); if (!c.slots.some(function (s) { return s.name; })) c.slots.forEach(function (s, i) { var v = api.pair().B.slots[i]; if (v) s.name = v.name; }); G.e = c; keep(); say('B를 편집안으로 옮겼어요 · FM 전술로 리셋하면 되돌아가요'); env.go && env.go('edit'); },
       say: function () {
-        var a = pickModel(X, G.cmp.A) || G.fm, b = pickModel(X, G.cmp.B) || G.e, n = api.diff().filter(function (r) { return !r.unk; }).length; if (!n) return '두 전술이 같아요.';
+        var a = pickModel(X, G.cmp.A) || G.fm, b = pickModel(X, G.cmp.B) || G.e, n = api.diff().filter(function (r) { return !r.unk; }).length, gz = G.guess && (G.cmp.A === 'fm' || G.cmp.B === 'fm') ? 'FM 전술을 아직 못 읽어서 한쪽은 기본 틀이에요. FM에서 전술 화면을 한 번 열면 지금 전술로 바뀌어요. ' : ''; if (!n) return gz ? gz + '지금은 기본 틀끼리 견준 것이라 차이가 없어요.' : '두 전술이 같아요.';
+        if (gz) return gz + n + '곳이 달라요.';
         var ma = X.metaMatch(a).hit, mb = X.metaMatch(b).hit, line = n + '곳이 달라요. ';
         line += mb > ma ? 'B가 27.2 상위 전술과 ' + (mb - ma) + '개 더 닮았어요. ' : mb < ma ? 'A가 27.2 상위 전술과 ' + (ma - mb) + '개 더 닮았어요. ' : '27.2 상위 전술과 닮은 정도는 같아요. ';
         if (G.cmp.A === 'fm') line += 'FM 지금 전술에서 바꾸면 익숙함은 ' + X.famHint(b, a) + ' · ' + X.famReason(b, a);

@@ -79,6 +79,9 @@ class H(http.server.SimpleHTTPRequestHandler):
     def fv(self, c): return zlib.crc32(json.dumps({k: v for k, v in c.items() if k not in ('t0', 'speed', 'start')}, sort_keys=True).encode())   # live-part-v1: moves with everything but the match clock
     def do_GET(self):
         p = self.path.split('?')[0]; c = ctl()
+        # Opt-in loopback contract for the old and new main-window producers.
+        if p == '/api/infm' and c.get('infmWord') in ('board', 'info'):
+            return self.j(dict(on=True, words=[c['infmWord'], 'cap']))
         if p == '/api/version':
             v = {'version': self.ver(c), 'report': True, 'fv': self.fv(c)}
             if 'flags' in c: v['flags'] = dict({'n': int(time.time() * 5), 'p': 1, 'o': 0}, **c['flags'])   # pp-sub-v1 tests: FM's fast flags (p 0 = paused while 'playing' still says True)
@@ -92,6 +95,7 @@ class H(http.server.SimpleHTTPRequestHandler):
             if c.get('patch'): d.update(c['patch'])   # wf-case test: market / squad of a case
             m = c.get('mode', 'live')
             d['liveMatch']['match'] = match(c) if m in ('live', 'done') else {'live': False}
+            if c.get('infmWord') in ('board', 'info'): d['liveMatch']['infm'] = True
             if c.get('others') and m == 'live':   # ov-up6 tests: the other grounds move (goals at set minutes) — team names from the table
                 t, _ = clock(c); T = [r['team'] for r in d.get('table', []) if not r.get('mine')]
                 G = [(T[0], T[6], [(58, 'a'), (77, 'h')]), (T[1], T[9], [(64, 'h')]), (T[2], T[11], [(20, 'a'), (70, 'a')])] if len(T) >= 12 else []
@@ -123,7 +127,7 @@ class H(http.server.SimpleHTTPRequestHandler):
         if p.startswith('/img/club/c-'): return self.raw(solid_png(bytes.fromhex(p[12:18])), 'image/png')
         if p.startswith('/img/club') or p.startswith('/img/crest'): return self.raw(IMG['logo'], 'image/png')
         if p.startswith('/img/face'): return self.raw(IMG['face'], 'image/png')
-        if p.startswith('/img/comp'): return self.raw(IMG['cup'], 'image/png')
+        if p.startswith(('/img/comp', '/img/trophy/')): return self.raw(IMG['cup'], 'image/png')
         if p.startswith('/img/'): return self.send_error(404)
         if p == '/': self.path = '/index.html'
         return super().do_GET()

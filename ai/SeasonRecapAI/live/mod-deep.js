@@ -10,15 +10,16 @@
    · 🏃 같은 시점 페이스  기록실 › 시즌 전망 (pace)
        N경기째 승점: 올해 · 지난 시즌 · 구단 최고 (시즌 끝 보관본 rvsnaps). 끝 숫자는 시즌 전망 계산기(getSim) 그대로.
    Store: 'yagobi.deep.*' UI choices only (fold open, heat range). */
-(function () {
-  'use strict';
-  var Y = window.YG; if (!Y || Y.mods.deep) return;
-  var esc = Y.esc;
-  function cn(n) { try { return Y.cleanName(n); } catch (e) { return String(n || ''); } }
-  function ln(n) { try { return Y.lastName(n); } catch (e) { var p = String(n || '').split(' '); return p[p.length - 1]; } }
-  function f1(v) { return (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v).toFixed(1); }
-  function isFriendly(c) { try { var F = window.YG_IN ? window.YG_IN().isFriendlyComp : null; return F ? F(c) : /친선|friendly/i.test(String(c || '')); } catch (e) { return /친선|friendly/i.test(String(c || '')); } }
-  function lsGet(k, def) { try { var v = localStorage.getItem('yagobi.deep.' + k); return v == null ? def : v; } catch (e) { return def; } }
+(function(){
+'use strict';
+function fmtPos642(p){return window.YG.fm642 ? window.YG.fm642(p):p;}
+var Y = window.YG;if(!Y || Y.mods.deep)return;
+var esc = Y.esc;
+function cn(n){try{return Y.cleanName(n);}catch(e){return String(n || '');}}
+function ln(n){try{return Y.lastName(n);}catch(e){var p = String(n || '').split(' ');return p[p.length - 1];}}
+function f1(v){return(v > 0 ? '+':v < 0 ? '−':'±')+ Math.abs(v).toFixed(1);}
+function isFriendly(c){try{var F = window.YG_IN ? window.YG_IN().isFriendlyComp:null;return F ? F(c):/친선|friendly/i.test(String(c || ''));}catch(e){return /친선|friendly/i.test(String(c || ''));}}
+function lsGet(k, def) { try { var v = localStorage.getItem('yagobi.deep.' + k); return v == null ? def : v; } catch (e) { return def; } }
   function lsSet(k, v) { try { localStorage.setItem('yagobi.deep.' + k, v); } catch (e) { } }
   var D10 = function (s) { return String(s || '').slice(0, 10); };
   function joinDay(d) { return D10(d.clubJoined || ''); }
@@ -96,7 +97,7 @@
     var A = onoffAll(d), R = A.rows.filter(ooEnough).sort(function (a, b) { return b.diff - a.diff; });
     if (R.length < 4) return '<p class="empty">골 시간이 남은 경기가 ' + A.T.n + '번이에요. 270분 넘게 뛴 선수가 4명 이상이면 순위가 나와요.</p>';
     var pick = R.slice(0, 4).concat(R.length > 6 ? R.slice(-2) : []), byN = {}; ((d.squad) || []).forEach(function (p) { byN[cn(p.name)] = p; });
-    var row = function (q) { var sp = byN[q.n] || {}; return '<tr data-pid="' + esc(sp.name || q.n) + '"><td class="dp-nm">' + esc(ln(q.n)) + '<small>' + esc(Y.posName ? Y.posName(sp.pos) || '' : '') + '</small></td><td class="r">' + Math.round(q.min) + '′</td><td class="r">' + f1(q.on) + '</td><td class="r">' + f1(q.off) + '</td><td class="r"><b class="' + (q.diff >= 0 ? 'pos' : 'neg') + '">' + f1(q.diff) + '</b></td></tr>'; };
+    var row = function (q) { var sp = byN[q.n] || {}; return '<tr data-pid="' + esc(sp.name || q.n) + '"><td class="dp-nm">' + esc(ln(q.n)) + '<small>' + esc(Y.fm642 ? fmtPos642(sp.pos) || '' : '') + '</small></td><td class="r">' + Math.round(q.min) + '′</td><td class="r">' + f1(q.on) + '</td><td class="r">' + f1(q.off) + '</td><td class="r"><b class="' + (q.diff >= 0 ? 'pos' : 'neg') + '">' + f1(q.diff) + '</b></td></tr>'; };
     var top = R[0], miss = top.miss.n ? ' · 그가 빠진 ' + top.miss.n + '경기 ' + wdl(top.miss) : '';
     return '<table class="dp-tab"><thead><tr><th>선수</th><th class="r">뛴 시간</th><th class="r">있을 때</th><th class="r">없을 때</th><th class="r">차이</th></tr></thead><tbody>' + pick.slice(0, 4).map(row).join('') + (pick.length > 4 ? '<tr class="dp-gap"><td colspan="5">⋯ 아래쪽</td></tr>' + pick.slice(4).map(row).join('') : '') + '</tbody></table>'
       + '<p class="dp-note">💡 <b>' + esc(ln(top.n)) + '</b>가 뛸 때 90분당 ' + f1(top.on) + ', 없을 때 ' + f1(top.off) + miss + ' · 골 시간이 남은 ' + A.T.n + '경기 기준</p>';

@@ -18,6 +18,7 @@
   // ── store ──
   function skey(d) { return Y.careerKey(d, 'aipc'); }
   var MEMO = { k: null, v: null };
+  window.addEventListener('storage', function (e) { if (e.key === MEMO.k) MEMO.v = null; });
   function store(d) { var k = skey(d); if (MEMO.k !== k || !MEMO.v) { MEMO.k = k; MEMO.v = Y.loadJson(k, {}) || {}; } return MEMO.v; }
   function keep(d, id, a) {
     if (!a || !a.data) return null;
@@ -26,12 +27,8 @@
     var s = store(d); if (s[id] && s[id].raw === a.data) return withObj(s[id]);
     s[id] = { at: a.at || '', en: a.engine || '', t: Date.now(), raw: a.data }; // the text only: parsed again when read
     PARSED[a.data] = o;
-    var ids = Object.keys(s).sort(function (x, y) { return (s[y].t || 0) - (s[x].t || 0); });
-    ids.slice(90).forEach(function (k) { delete s[k]; });
     MEMO.k = skey(d); MEMO.v = s;
-    try { localStorage.setItem(skey(d), JSON.stringify(s)); } catch (e) { // full: keep the newest 30 and try again
-      ids.slice(30).forEach(function (k) { if (k !== id) delete s[k]; }); try { localStorage.setItem(skey(d), JSON.stringify(s)); } catch (e2) { }
-    }
+    Y.saveJson(MEMO.k, s); // paid AI text is a record, never a quota victim
     return withObj(s[id]);
   }
   var PARSED = {};
@@ -235,22 +232,22 @@
     text.push('[스튜디오 출연진] ' + P.map(function (p, i) { return i + '=' + p.name + '(' + p.role + ')'; }).join(', '));
     var LV = Y.aiLevel ? Y.aiLevel(d).lv : 'normal';
     if (LV === 'lite') return { task: '스포츠 신문 "FM 스포츠 데일리"의 이번 호 1면 칼럼과 4면 평점 한 줄 평만 짧게 써.\n'
-      + '1면 칼럼: 직전 경기로 시작해서 시즌 흐름과 다음 경기로 끝맺는 2~3문단. 이름·숫자를 살려서.\n'
+      + '1면 칼럼: 직전 경기를 두고 주장 하나만 세워 쓰는 2~3문단(질문, 주장과 숫자 근거, 다음 경기). 자료에 없는 장면은 지어내지 마. thesis는 주장 한 문장.\n'
       + '4면 평점 한 줄 평: [직전 경기 우리 선수 평점]의 선수마다 한 줄(20~40자). name은 자료의 이름 그대로.' + JSON_ONLY
-      + '{ "column": { "kicker": "칼럼 머리말 짧게", "title": "제목", "lead": "첫 문단", "paragraphs": ["둘째 문단"], "quote": "", "closing": "마지막 한 줄" },\n  "ratings": [ { "name": "선수 이름", "line": "한 줄 평" } ] }', text: text.join('\n'), label: '이번 호 신문 (가볍게)' };
+      + '{ "column": { "kicker": "칼럼 머리말 짧게", "title": "제목", "thesis": "주장 한 문장", "lead": "첫 문단", "paragraphs": ["둘째 문단"], "quote": "", "closing": "마지막 한 줄" },\n  "ratings": [ { "name": "선수 이름", "line": "한 줄 평" } ] }', text: text.join('\n'), label: '이번 호 신문 (가볍게)' };
     if (LV === 'rich') { // the last edition, so this one can follow it up like a running story
       var me = paperId(d), st0 = store(d), prev = Object.keys(st0).filter(function (k) { return /^paper\./.test(k) && k !== me; }).sort(function (a, b) { return (st0[b].t || 0) - (st0[a].t || 0); })[0], po = prev ? withObj(st0[prev]) : null;
       if (po && po.o) { var pc = po.o.column || {}; text.push('[지난 호] 1면 제목: ' + clip(str(pc.title), 60) + (arr(po.o.rumors).length ? ' · 루머: ' + arr(po.o.rumors).slice(0, 3).map(function (r) { return clip(str(r && r.head), 40); }).join(' / ') : '')); }
     }
     var task = '스포츠 신문 "FM 스포츠 데일리"의 이번 호(직전 경기 다음 날)를 만들어. 네 면이 있어.\n'
-      + '1면 칼럼: 칼럼니스트가 이 팀을 두고 쓰는 칼럼. 직전 경기 얘기로 시작해서 시즌 흐름, 눈에 띄는 선수(이름·숫자), 짚고 넘어갈 문제, 다음 경기로 끝맺어. 진짜 신문처럼 생생하고 개성 있게, 같은 말 반복 없이. 4~5문단.\n'
+      + '1면 칼럼: 축구 칼럼니스트가 직전 경기를 두고 쓰는 칼럼. 주장은 하나만 세우고 끝까지 그 주장만 밀어. 순서는 (1) 직전 경기에서 출발하는 질문 (2) 내 주장 (3) 자료의 숫자·이름으로 근거 (4) 반대 의견을 인정하고 답하기 (5) 다음 경기에서 무엇을 보면 되는지로 맺기. 문단은 앞 문단을 받아서 이어지게. 자료에 없는 장면·대화·날씨·관중 반응은 지어내지 마. 숫자는 자료 그대로. "답은 숫자 안에 있다" 같은 아무 경기에나 붙는 말, 같은 말 반복, 감탄만 하는 문장은 빼. thesis는 주장 한 문장(부제). 5문단, 문단마다 3~5문장.\n'
       + '2면 스튜디오: [스튜디오 출연진] 중 4명이 이 팀 얘기를 한 마디씩(각 1~2문장). 사람마다 성격이 뚜렷하게(독설, 전술 분석, 공격수 편, 유튜버, 유쾌한 진행). who는 출연진 번호.\n'
       + '3면 루머: 자료에 근거한 그럴듯한 가상 소문 3~4개(재계약·관심·영입·불만·예산 같은 것). 확정된 이적처럼 쓰지 말고 "~라는 얘기가 돈다" 식으로. rel은 신뢰도 1~3.\n'
       + '4면 평점 한 줄 평: [직전 경기 우리 선수 평점]의 선수마다 기자의 한 줄 평(20~45자, 재치 있게, 평점과 맞게). name은 자료의 이름 그대로.\n'
       + '4면 독자 편지: 가상 팬 3명의 짧은 투고(1~3문장, 웃기거나 뭉클하게)와 편집자 한마디(없으면 빈 문자열).'
       + (LV === 'rich' ? '\n[지난 호]가 있으면 이어지는 후속 보도처럼: 지난 루머가 어떻게 됐는지 한 줄, 칼럼은 지난 호와 다른 각도로.' : '')
       + JSON_ONLY
-      + '{ "column": { "kicker": "칼럼 머리말 짧게", "title": "제목", "lead": "첫 문단", "paragraphs": ["둘째 문단", "…"], "quote": "감독이 했을 법한 한마디(가상)", "closing": "마지막 한 줄" },\n'
+      + '{ "column": { "kicker": "칼럼 머리말 짧게", "title": "제목", "thesis": "주장 한 문장", "lead": "첫 문단", "paragraphs": ["둘째 문단", "…"], "quote": "감독이 했을 법한 한마디(가상)", "closing": "마지막 한 줄" },\n'
       + '  "studio": [ { "who": 0, "text": "…" } ],\n'
       + '  "rumors": [ { "tag": "재계약|관심|영입|불만|예산|기타 중 하나", "head": "제목", "body": "본문 1~2문장", "rel": 2 } ],\n'
       + '  "ratings": [ { "name": "선수 이름", "line": "한 줄 평" } ],\n'
@@ -681,6 +678,7 @@
     analysis: analysis, bookChapter: bookChapter, warroom: warroom, mood: mood, legendStory: legendStory, searchBox: searchBox, block: block, generic: generic,
     onStatus: function (s) { return onStatus(Y.state.data, s); }, tick: tick, ask: ask, want: want, get: get, bar: bar, on: on, BUILD: BUILD, LABEL: LABEL, DONE: DONE,
     teamLines: teamLines, topMen: topMen, rateLines: rateLines, clip: clip, tag: aiTag,
+    paperColumn: function (d) { var p = paperOf(d), c = p && p.o && p.o.column, g = lastGame(d); if (!c || !g) return null; var ps = [str(c.lead)].concat(arr(c.paragraphs).map(str), [str(c.closing)]).filter(function (t) { return t && t.length > 20; }); if (ps.length < 3) return null; return { title: clip(str(c.title), 60), kick: clip(str(c.kicker), 30), dek: clip(str(c.thesis), 90), paras: ps.slice(0, 7), opp: g.opp, gf: g.gf, ga: g.ga }; },   // col-ai-v1
     paperPiece: function (d) { var p = paperOf(d), c = p && p.o && p.o.column; if (!c || !(c.lead || arr(c.paragraphs).length)) return null; return { title: str(c.title), text: [str(c.lead)].concat(arr(c.paragraphs).map(str)).filter(Boolean).join('\n\n'), about: (lastGame(d) || {}).opp || '', piece: 1 }; },   // ai-paper-v2
     paperBar: paperBar, paperCol: paperCol, paperStudio: paperStudio, paperRumors: paperRumors, paperRateLines: paperRateLines, paperLetters: paperLetters,
   };

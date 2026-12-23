@@ -18,6 +18,7 @@
   // ── store ──
   function skey(d) { return Y.careerKey(d, 'aipc'); }
   var MEMO = { k: null, v: null };
+  window.addEventListener('storage', function (e) { if (e.key === MEMO.k) MEMO.v = null; });
   function store(d) { var k = skey(d); if (MEMO.k !== k || !MEMO.v) { MEMO.k = k; MEMO.v = Y.loadJson(k, {}) || {}; } return MEMO.v; }
   function keep(d, id, a) {
     if (!a || !a.data) return null;
@@ -26,12 +27,8 @@
     var s = store(d); if (s[id] && s[id].raw === a.data) return withObj(s[id]);
     s[id] = { at: a.at || '', en: a.engine || '', t: Date.now(), raw: a.data }; // the text only: parsed again when read
     PARSED[a.data] = o;
-    var ids = Object.keys(s).sort(function (x, y) { return (s[y].t || 0) - (s[x].t || 0); });
-    ids.slice(90).forEach(function (k) { delete s[k]; });
     MEMO.k = skey(d); MEMO.v = s;
-    try { localStorage.setItem(skey(d), JSON.stringify(s)); } catch (e) { // full: keep the newest 30 and try again
-      ids.slice(30).forEach(function (k) { if (k !== id) delete s[k]; }); try { localStorage.setItem(skey(d), JSON.stringify(s)); } catch (e2) { }
-    }
+    Y.saveJson(MEMO.k, s); // paid AI text is a record, never a quota victim
     return withObj(s[id]);
   }
   var PARSED = {};

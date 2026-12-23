@@ -1,19 +1,20 @@
 /* Yagobi — 재미 묶음의 큰 화면들 (mod-funv.js): 지난 오늘 팝업, 빙고판, 감독 카드, 카드 세트·각성, 결번식, 퍼레이드, 트로피룸 전시.
    mod-fun.js (대시보드 조각과 기록)만 늘 올라오고, 이 파일은 화면을 열 때만 불러와요 (무게 점검 12-04). */
-(function () {
-  'use strict';
-  var Y = window.YG; if (!Y || !Y.mods.fun || Y.mods.funv) return;
-  var K = Y.mods.fun._, esc = Y.esc, num = Y.num || function (n) { return String(n); };
-  var ST = K.ST, V = K.V, bgMonth = K.bgMonth, bgState = K.bgState, cn = K.cn, days = K.days, goalsOf = K.goalsOf, key = K.key, lineName = K.lineName, ln = K.ln, log = K.log, mcRec = K.mcRec, mcSnap = K.mcSnap, mcl = K.mcl, mdKo = K.mdKo, mm = K.mm, parade = K.parade, perMatch = K.perMatch, press = K.press, recMineHome = K.recMineHome, rival = K.rival, setsData = K.setsData, setsPay = K.setsPay, shortClub = K.shortClub, store = K.store, tdFind = K.tdFind, tick = K.tick, top = K.top, ymdKo = K.ymdKo, css = K.css;
-  var CSS = [
-    '.yz-ov{position:fixed;inset:0;z-index:90;background:rgba(var(--uin5r, 5, 8, 13), .72);display:grid;place-items:center;padding:20px}',
-    '.yz-box{width:min(1040px,100%);max-height:calc(100vh - 40px);overflow:auto;background:var(--bg2,var(--uin8, #0e1520));border:1px solid var(--line);border-radius:14px;padding:16px 18px;position:relative}',
-    '.yz-box>h2{margin:0 0 12px;font-size:18px;font-weight:900;display:flex;align-items:baseline;gap:10px}.yz-box>h2 small{font-size:12px;color:var(--faint);font-weight:600}',
-    '.yz-close{position:absolute;right:12px;top:12px}',
-    '.yz-g3{display:grid;grid-template-columns:1fr 1.2fr .9fr;gap:12px}.yz-g2{display:grid;grid-template-columns:1.3fr 1fr;gap:12px}',
-    '@media (max-width:980px){.yz-g3,.yz-g2{grid-template-columns:1fr}}',
-    '.yz-c{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}',
-    '.yz-c h3{margin:0 0 9px;font-size:13.5px;font-weight:800;display:flex;align-items:baseline;gap:8px}.yz-c h3 small{color:var(--faint);font-weight:600;font-size:11.5px}.yz-c h3 .r{margin-left:auto}',
+(function(){
+'use strict';
+function fmtPos642(p){return window.YG.fm642 ? window.YG.fm642(p):p;}
+var Y = window.YG;if(!Y || !Y.mods.fun || Y.mods.funv)return;
+var K = Y.mods.fun._,esc = Y.esc,num = Y.num || function(n){return String(n);};
+var ST = K.ST,V = K.V,bgMonth = K.bgMonth,bgState = K.bgState,cn = K.cn,days = K.days,goalsOf = K.goalsOf,key = K.key,lineName = K.lineName,ln = K.ln,log = K.log,mcRec = K.mcRec,mcSnap = K.mcSnap,mcl = K.mcl,mdKo = K.mdKo,mm = K.mm,parade = K.parade,perMatch = K.perMatch,press = K.press,recMineHome = K.recMineHome,rival = K.rival,setsData = K.setsData,setsPay = K.setsPay,shortClub = K.shortClub,store = K.store,tdFind = K.tdFind,tick = K.tick,top = K.top,ymdKo = K.ymdKo,css = K.css;
+var CSS =[
+'.yz-ov{position:fixed;inset:0;z-index:90;background:rgba(var(--uin5r, 5, 8, 13), .72);display:grid;place-items:center;padding:20px}',
+'.yz-box{width:min(1040px,100%);max-height:calc(100vh - 40px);overflow:auto;background:var(--bg2,var(--uin8, #0e1520));border:1px solid var(--line);border-radius:14px;padding:16px 18px;position:relative}',
+'.yz-box>h2{margin:0 0 12px;font-size:18px;font-weight:900;display:flex;align-items:baseline;gap:10px}.yz-box>h2 small{font-size:12px;color:var(--faint);font-weight:600}',
+'.yz-close{position:absolute;right:12px;top:12px}',
+'.yz-g3{display:grid;grid-template-columns:1fr 1.2fr .9fr;gap:12px}.yz-g2{display:grid;grid-template-columns:1.3fr 1fr;gap:12px}',
+'@media (max-width:980px){.yz-g3,.yz-g2{grid-template-columns:1fr}}',
+'.yz-c{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}',
+'.yz-c h3{margin:0 0 9px;font-size:13.5px;font-weight:800;display:flex;align-items:baseline;gap:8px}.yz-c h3 small{color:var(--faint);font-weight:600;font-size:11.5px}.yz-c h3 .r{margin-left:auto}',
     '.yz-lbl{font-size:11px;color:var(--faint);font-weight:700}',
     '.yz-tabs{display:flex;gap:4px}.yz-tabs button{padding:3px 10px;border-radius:7px;border:1px solid var(--line);background:none;color:var(--muted);font-size:12px;font-weight:800}.yz-tabs button.on{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}',
     '.yz-score{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:8px 0}.yz-score .s{font-size:32px;font-weight:900;letter-spacing:-.02em;font-variant-numeric:tabular-nums}',
@@ -210,7 +211,7 @@
     var R = store(d).ret, c = R && R.done[key]; if (!c) return; var hl = bigCards(d, c.n), club = esc(d.club || '');
     var face = ''; try { face = Y.faceHtml ? Y.faceHtml(c.id, c.n, 'face') : ''; } catch (e) { }
     stage('yz-retov', '<div class="yz-stk"><span>' + club + '</span><i></i><span>영구결번</span></div>'
-      + '<div class="yz-sthero"><div class="yz-bignum">' + esc(c.num || '★') + '</div><div class="yz-sthn">' + (face ? '<span class="yz-stface">' + face + '</span>' : '') + '<b>' + esc(c.n) + '</b><small>' + esc([c.pos, c.span, c.seasons + '시즌'].filter(Boolean).join(' · ')) + '</small><em>' + (c.num ? esc(c.num) + '번은 이제 누구도 달지 않습니다' : '클럽이 그의 이름을 남깁니다') + '</em></div></div>'
+      + '<div class="yz-sthero"><div class="yz-bignum">' + esc(c.num || '★') + '</div><div class="yz-sthn">' + (face ? '<span class="yz-stface">' + face + '</span>' : '') + '<b>' + esc(c.n) + '</b><small>' + esc([fmtPos642(c.pos), c.span, c.seasons + '시즌'].filter(Boolean).join(' · ')) + '</small><em>' + (c.num ? esc(c.num) + '번은 이제 누구도 달지 않습니다' : '클럽이 그의 이름을 남깁니다') + '</em></div></div>'
       + '<div class="yz-stnums"><span><b>' + fmtN(c.apps) + '</b><small>경기</small></span><span><b>' + fmtN(c.goals) + '</b><small>골</small></span><span><b>' + fmtN(c.assists) + '</b><small>도움</small></span><span><b>' + fmtN(c.tro) + '</b><small>트로피</small></span><span><b>' + c.pct + '<em>%</em></b><small>팬 찬성</small></span></div>'
       + '<div class="yz-stcols"><div>' + (function () { var rw = c.rows || [], mx = Math.max.apply(null, [1].concat(rw.map(function (r) { return r[1]; })));
           return (rw.length ? '<h4>시즌별 출전</h4>' + rw.map(function (r) { return '<div class="yz-srow"><small>' + esc(r[0]) + '</small><i><u style="width:' + Math.round(r[1] / mx * 100) + '%"></u></i><b>' + r[1] + '</b><em>' + (r[2] ? r[2] + '골' : '') + '</em></div>'; }).join('') : '')

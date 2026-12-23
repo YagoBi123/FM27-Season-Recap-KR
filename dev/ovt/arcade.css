@@ -1,0 +1,86 @@
+/* 오락실 대전 */
+@font G11 g11b
+@font G14 g14
+:is(#stBoard,#ovCapS,#ovScorer)[data-ovt=arcade]{--c:#2ee6ff;--m:#ff3d8b;--y:#ffe24a;--bg:repeating-linear-gradient(0deg,rgba(255,255,255,.04) 0 2px,transparent 2px 4px),#0c0b2e;--ink:#fff;--sub:#c9cbff;--hot:#ffe24a;--hot2:#ffe24a;--foe:#ff3d8b;
+--cut:repeating-linear-gradient(90deg,transparent 0 6px,#000 6px 8px);--hotf:var(--cut),linear-gradient(#fff 0 2px,#ffe24a 2px 5px,#ff9d1e 5px);--foef:var(--cut),linear-gradient(#ffd3e4 0 2px,#ff6aa6 2px 5px,#e0266f 5px);--tr:var(--cut),#2b2a55;
+--tagc:#ffe24a;--tagt:#2ee6ff;--pn:repeating-linear-gradient(90deg,#2a2890 0 8px,#232178 8px 16px);--ff:G11,G14,Pretendard,sans-serif;--fw:700;--cell:#2a2890;--mine:#3a2f8f;--lit:#ff3d8b;--litc:#000;--ax:#5a59d8;--axh:2px;
+--ph:#2a2890;--ring:#ffe24a;--hole:#0c0b2e;--hd:#2a2890;--hdc:#ffe24a;--capb:rgba(0,0,0,.92);--upc:#6dff8a;--sep:#000;--mec:#ffe24a;--dot:#3b3aa8;
+--cbg:#1a1a9c;--cbgr:#8c0f4c;--cink:#fff;--clab:#ffe24a;--ctag:#ffe24a;--ctagc:#000;--cb:#ffe24a;--ce:#6dff8a;--dobg:#fff;--doc:#1a1a9c;--ctl:#ffe24a;--ctr:#0c0b2e;--ccell:#0c0b2e;--chole:#1a1a9c;font-family:G14,Pretendard,sans-serif}
+/* an 8-bit window: white rim, black gap, blue line, corners cut in steps (the page behind is the same black) */
+#stBoard[data-ovt=arcade] #ovBoard.w1 .cb:after{display:block;content:"";left:0;top:0;right:0;bottom:0;width:auto;opacity:1;z-index:5;pointer-events:none;background:linear-gradient(#000,#000) 0 0/4px 4px no-repeat,linear-gradient(#000,#000) 100% 0/4px 4px no-repeat,linear-gradient(#000,#000) 0 100%/4px 4px no-repeat,linear-gradient(#000,#000) 100% 100%/4px 4px no-repeat;box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 6px #000,inset 0 0 0 8px #3b3aa8}
+#ovCapS[data-ovt=arcade] .cs:after,#ovScorer[data-ovt=arcade] .fjl:after{content:"";position:absolute;inset:0;z-index:5;pointer-events:none;background:linear-gradient(#000,#000) 0 0/4px 4px no-repeat,linear-gradient(#000,#000) 100% 0/4px 4px no-repeat,linear-gradient(#000,#000) 0 100%/4px 4px no-repeat,linear-gradient(#000,#000) 100% 100%/4px 4px no-repeat;box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 6px #000,inset 0 0 0 8px #3b3aa8}
+#stBoard[data-ovt=arcade] #ovBoard,#ovCapS[data-ovt=arcade] .cs,#ovScorer[data-ovt=arcade] .fjl{font-family:G14,Pretendard,sans-serif;letter-spacing:0;-webkit-font-smoothing:none}
+#stBoard[data-ovt=arcade] #ovBoard *{letter-spacing:0;border-radius:0!important}
+#stBoard[data-ovt=arcade] #ovBoard .v2{padding:33px 154px 12px 20px}
+#stBoard[data-ovt=arcade] #ovBoard .cb{--bgg:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 2px,transparent 2px 4px),#5a0f52;--bgr:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 2px,transparent 2px 4px),#6b0a22}
+#stBoard[data-ovt=arcade] #ovBoard .tb{left:20px;top:13px;font-size:14px;font-weight:400;line-height:18px;-webkit-text-stroke:.4px currentColor}
+#stBoard[data-ovt=arcade] #ovBoard .tb b,#stBoard[data-ovt=arcade] #ovBoard :is(.gold,.red) .tb b{padding:1px 6px;background:#ffe24a;color:#000;font-weight:400}
+#stBoard[data-ovt=arcade] #ovBoard :is(small,u,span,em,.vr em,.p3 span,.lt div,.br small,.lbg b,.kp span,.fm i,.pn>span){font-weight:400}
+#stBoard[data-ovt=arcade] #ovBoard :is(.lt div,.vr>div,.lbf>div,.br){font-weight:400;-webkit-text-stroke:.4px currentColor}
+#stBoard[data-ovt=arcade] #ovBoard .dots i,#stBoard[data-ovt=arcade] #ovBoard .dots i.on{width:6px;height:6px}
+#stBoard[data-ovt=arcade] #ovBoard.w1 .pn{right:8px;top:8px;bottom:8px;width:130px;clip-path:none;border-left:4px solid #2ee6ff}
+#stBoard[data-ovt=arcade] #ovBoard .pn .cr{right:31px;top:12px;image-rendering:pixelated}#stBoard[data-ovt=arcade] #ovBoard .pn .cr.wm{display:none}
+#stBoard[data-ovt=arcade] #ovBoard .pn .ph{width:126px;height:88px;image-rendering:pixelated;-webkit-mask:none;mask:none}
+#stBoard[data-ovt=arcade] #ovBoard :is(.v2 .tx b,.lbh b){font-size:18px;line-height:24px}#stBoard[data-ovt=arcade] #ovBoard .v2 .tx.w2 b{font-size:16px;line-height:20px}
+#stBoard[data-ovt=arcade] #ovBoard .v2 .tx small{font-size:14px}
+#stBoard[data-ovt=arcade] #ovBoard .bn b{font-size:36px;line-height:42px;color:#ffe24a;text-shadow:3px 3px 0 #a02a00}#stBoard[data-ovt=arcade] #ovBoard .lbn .bn b{font-size:32px}
+#stBoard[data-ovt=arcade] #ovBoard .vn b{font-size:32px;line-height:40px;color:#ffe24a;text-shadow:3px 3px 0 #a02a00}#stBoard[data-ovt=arcade] #ovBoard .vn.sm b{font-size:24px}#stBoard[data-ovt=arcade] #ovBoard .vs.la .vn>div:last-child b,#stBoard[data-ovt=arcade] #ovBoard .vs.lb .vn>div:first-child b{font-size:24px;color:#c9cbff;text-shadow:none}
+#stBoard[data-ovt=arcade] #ovBoard .lbs b{font-size:32px;color:#ffe24a}#stBoard[data-ovt=arcade] #ovBoard .lbs.xl b{font-size:44px;line-height:52px;text-shadow:4px 4px 0 #a02a00}#stBoard[data-ovt=arcade] #ovBoard .lbs .cr{image-rendering:pixelated}
+#stBoard[data-ovt=arcade] #ovBoard :is(.vr s,.lbr s,.gb s,.lbp s){box-sizing:border-box;height:16px;padding:2px;border:2px solid #fff;background:#000}
+#stBoard[data-ovt=arcade] #ovBoard .vr s{background:var(--foef);background-clip:content-box;background-color:#000}
+#stBoard[data-ovt=arcade] #ovBoard .lbr b{font-size:16px}#stBoard[data-ovt=arcade] #ovBoard .lbr{gap:4px}#stBoard[data-ovt=arcade] #ovBoard .lbr>div{height:18px}
+#stBoard[data-ovt=arcade] #ovBoard .p3>.fc,#stBoard[data-ovt=arcade] #ovBoard .v2 .fc.xl{border:2px solid #2ee6ff}#stBoard[data-ovt=arcade] #ovBoard .fc i{image-rendering:pixelated}
+#stBoard[data-ovt=arcade] #ovBoard .p3 b{font-size:16px}#stBoard[data-ovt=arcade] #ovBoard .p3 u{height:10px}#stBoard[data-ovt=arcade] #ovBoard .p3 u i{background:var(--cut),var(--rc)}
+#stBoard[data-ovt=arcade] #ovBoard .kp b{font-size:20px}
+#stBoard[data-ovt=arcade] #ovBoard .lbt{height:8px}#stBoard[data-ovt=arcade] #ovBoard .lbt i{background:#fff;border-width:2px}
+#stBoard[data-ovt=arcade] #ovBoard .lbg s{background:repeating-linear-gradient(0deg,#ffe24a 0 4px,transparent 4px 6px)}#stBoard[data-ovt=arcade] #ovBoard .lbg s.b{background:repeating-linear-gradient(180deg,#ff3d8b 0 4px,transparent 4px 6px)}
+#stBoard[data-ovt=arcade] #ovBoard :is(.lbz s i,.zn i.on u){background:repeating-linear-gradient(0deg,#ffe24a 0 4px,transparent 4px 6px)}#stBoard[data-ovt=arcade] #ovBoard .lbz u i{background:repeating-linear-gradient(180deg,#ff3d8b 0 4px,transparent 4px 6px)}#stBoard[data-ovt=arcade] #ovBoard .zn u{background:repeating-linear-gradient(0deg,#5a59d8 0 4px,transparent 4px 6px)}
+#stBoard[data-ovt=arcade] #ovBoard .lbq .ln{stroke-width:4;stroke-linejoin:miter;shape-rendering:crispEdges}
+#stBoard[data-ovt=arcade] #ovBoard .lt .on :is(span,b,i){color:#ffe24a}#stBoard[data-ovt=arcade] #ovBoard .v2 .ld div{font-size:15px;border:2px solid #5a59d8}#stBoard[data-ovt=arcade] #ovBoard .v2 .ld .on{border-color:#fff}
+#stBoard[data-ovt=arcade] #ovBoard .lbw p b{font-size:16px}#stBoard[data-ovt=arcade] #ovBoard .lbh b{font-size:17px}
+#stBoard[data-ovt=arcade] #ovBoard .ycs{display:inline-block}
+#stBoard[data-ovt=arcade] #ovBoard .bt{padding:8px}#stBoard[data-ovt=arcade] #ovBoard .bt .bh{height:34px;padding:0 12px}#stBoard[data-ovt=arcade] #ovBoard .bh span{font-size:18px}#stBoard[data-ovt=arcade] #ovBoard .br{padding:0 12px}#stBoard[data-ovt=arcade] #ovBoard .br>b{font-size:18px}#stBoard[data-ovt=arcade] #ovBoard .br.me span{color:#ffe24a}
+/* 비서 = the text box of an RPG, a blinking arrow at the end of the line */
+#ovCapS[data-ovt=arcade] .cs{gap:14px;min-height:72px;padding:0 20px 0 14px}
+#ovCapS[data-ovt=arcade] .co-av{align-self:center;width:46px!important;height:46px!important;min-height:0;clip-path:none;border:2px solid #fff!important;image-rendering:pixelated}
+#ovCapS[data-ovt=arcade] .bd{padding:10px 0 12px}#ovCapS[data-ovt=arcade] :is(.k,.k>span){letter-spacing:0;font-weight:400}#ovCapS[data-ovt=arcade] .k em{font-weight:400}
+#ovCapS[data-ovt=arcade] .t{font-weight:400;letter-spacing:0;-webkit-text-stroke:.4px currentColor}#ovCapS[data-ovt=arcade] .t:after{content:"";display:inline-block;margin-left:9px;border:6px solid transparent;border-top:8px solid #fff;border-bottom:0;animation:ovtArBl 1s steps(2,jump-none) 6}
+#ovCapS[data-ovt=arcade] :is(.t b,.t em,.hc b){font-weight:400}
+#ovCapS[data-ovt=arcade] .do{font-weight:400;font-size:14px}#ovCapS[data-ovt=arcade] .do small{font-weight:400}
+#ovCapS[data-ovt=arcade] .tl{left:8px;right:8px;bottom:8px;height:4px}
+#ovCapS[data-ovt=arcade] :is(.pf,.pf i,.pf u){border-radius:0}
+/* 골 선수 카드 = the player select screen */
+#ovScorer[data-ovt=arcade] .fjl{width:636px}
+#ovScorer[data-ovt=arcade] .fjl *{letter-spacing:0}
+#ovScorer[data-ovt=arcade] .fjl .fl-L{width:auto;margin-right:230px;padding:20px 14px 18px 22px;gap:11px}
+#ovScorer[data-ovt=arcade] .fjl .fl-P{right:16px;top:16px;bottom:16px;width:206px;clip-path:none;border:4px solid #ff3d8b;background:repeating-linear-gradient(0deg,#2a2890 0 12px,#322fb0 12px 24px)}
+#ovScorer[data-ovt=arcade] .fjl .fl-P img[data-p]{image-rendering:pixelated}#ovScorer[data-ovt=arcade] .fjl .fl-P span img{left:36px;image-rendering:pixelated}
+#ovScorer[data-ovt=arcade] .fjl .fl-P b{right:auto;left:6px;top:4px;bottom:auto;font-size:26px;line-height:32px;font-style:normal;color:#ffe24a;-webkit-text-stroke:5px #000;paint-order:stroke fill}#ovScorer[data-ovt=arcade] .fjl .fl-P b:before{content:"1P ";color:#2ee6ff}
+#ovScorer[data-ovt=arcade] .fjl .fl-t{font-size:14px;font-weight:400;-webkit-text-stroke:.4px currentColor}#ovScorer[data-ovt=arcade] .fjl .fl-t>b{font-size:16px;-webkit-text-stroke:0}#ovScorer[data-ovt=arcade] .fjl .fl-t>i{border-radius:0}
+#ovScorer[data-ovt=arcade] .fjl .fl-n{font-size:52px;color:#ffe24a}#ovScorer[data-ovt=arcade] .fjl .fl-o{text-shadow:4px 4px 0 #a02a00;padding-right:5px}#ovScorer[data-ovt=arcade] .fjl .fl-n small{font-family:G14;font-weight:400;color:#2ee6ff}
+#ovScorer[data-ovt=arcade] .fjl .fl-w>b{font-size:27px;line-height:34px;text-shadow:3px 3px 0 #3b3aa8}#ovScorer[data-ovt=arcade] .fjl .fl-w>b.ln{font-size:19px}
+#ovScorer[data-ovt=arcade] .fjl .fl-r>div{font-weight:400}#ovScorer[data-ovt=arcade] .fjl .fl-r b{font-weight:400;-webkit-text-stroke:.4px currentColor}#ovScorer[data-ovt=arcade] .fjl .fl-r s{height:15px;padding:2px;border:2px solid #fff;background:#000}
+#ovScorer[data-ovt=arcade] .fjl .fl-r span{width:60px}
+#ovScorer[data-ovt=arcade] .fjl .fl-c{width:auto}#ovScorer[data-ovt=arcade] .fjl .fl-c :is(b,div){font-weight:400}#ovScorer[data-ovt=arcade] .fjl .fl-c i{background:repeating-linear-gradient(0deg,#6c6be0 0 4px,transparent 4px 6px)}#ovScorer[data-ovt=arcade] .fjl .fl-c .on i{background:repeating-linear-gradient(0deg,#ffe24a 0 4px,transparent 4px 6px)}
+#ovScorer[data-ovt=arcade] .fjl .fl-g{width:auto}#ovScorer[data-ovt=arcade] .fjl .fl-g>div{height:8px}
+/* motion: everything ticks on in whole steps */
+@keyframes ovtArBl{50%{opacity:0}}@keyframes ovtArIn{0%{clip-path:inset(48% 0)}}@keyframes ovtArX{0%{clip-path:inset(0 100% 0 0)}}@keyframes ovtArY{0%{clip-path:inset(100% 0 0 0)}}@keyframes ovtArSh{0%{transform:translate(8px,-4px)}30%{transform:translate(-8px,4px)}60%{transform:translate(4px,0)}}
+#stBoard[data-ovt=arcade] #ovBoard.go .cb{animation:ovtArIn .4s steps(4,jump-none) both}#stBoard[data-ovt=arcade] #ovBoard.go .v2g{animation:ovtArX .5s steps(10) .35s both}#stBoard[data-ovt=arcade] #ovBoard.go .lbg s{animation:ovtArX .4s steps(3) .35s both}#stBoard[data-ovt=arcade] #ovBoard.go :is(.bn b,.lbs.xl){animation:ovtArSh .4s steps(4) .35s both}
+#ovCapS[data-ovt=arcade] .bd{animation:none}#ovCapS[data-ovt=arcade] .t{animation:ovtArX .6s steps(24)}#ovCapS[data-ovt=arcade] .co-av{animation:none}
+#ovScorer[data-ovt=arcade] .fjl:not(.st){animation:ovtArIn .45s steps(5,jump-none) both}#ovScorer[data-ovt=arcade] .fjl:not(.st) :is(.fl-r s i,.fl-g s){animation:ovtArX .7s steps(12) .4s both}#ovScorer[data-ovt=arcade] .fjl:not(.st) .fl-c i{animation:ovtArY .6s steps(7) .5s both}#ovScorer[data-ovt=arcade] .fjl:not(.st) .fl-P{animation:ovtArSh .5s steps(5) .4s}
+/* 팬 채팅 */
+:is(#ovFan,.mrcard,.ht-pop)[data-ovt=arcade]{--to:3px solid #fff;--ff:G11,G14,Pretendard,sans-serif;--fw:700;--foe:#ff3d8b;--ph:#2a2890;--ring:#ffe24a;--cut:repeating-linear-gradient(90deg,transparent 0 6px,#000 6px 8px);--hotf:var(--cut),linear-gradient(#fff 0 2px,#ffe24a 2px 4px,#ff9d1e 4px);--foef:var(--cut),linear-gradient(#ffd3e4 0 2px,#ff6aa6 2px 4px,#e0266f 4px);
+--tb:repeating-linear-gradient(0deg,rgba(255,255,255,.04) 0 2px,transparent 2px 4px),#0c0b2e;--ti:#fff;--tis:#c9cbff;--tpad:12px 14px 14px;--th:#2a2890;--thc:#ffe24a;--tlv:#ff3d8b;--tlvc:#000;--tm0:#4a49b8;--tm1:#6dff8a;--tbr:2px solid #5a59d8;--trx:#0c0b2e;--trow:1px dashed #34338a;--tnm:100%;--tmg:#6dff8a;--tmgc:#000;--tfoe:rgba(255,61,139,.16);--tfoel:#ff3d8b;--tmo:#2ee6ff;--tmoc:#000;
+--tsy:#1e1d66;--tsyl:#2ee6ff;--tac:#ffe24a;--tdn:#4a2f00;--tdnc:#ffe24a;--tg:repeating-linear-gradient(90deg,#1a1a9c 0 8px,#2422b8 8px 16px);--tgc:#fff;--tg0:#2b2a55;--tg0c:#fff;--tgs:3px 3px 0 #a02a00;
+--tp:#0c0b2e;--tpi:#fff;--tps:#c9cbff;--tpa:#ffe24a;--tln:#3b3aa8;--tbt:#ff3d8b;--tbtc:#000;--tc:#1e1d66;--tc1:#3a2f8f;--tc1c:#ffe24a;--tfr:0;--pb:#2ee6ff;--pg:#6dff8a;--po:#ffb03a;--pr:#ff6a7a;--pc:#000;--tal:#4a2f00;--talc:#ffe24a;--tlow:#ff8dbb;--tf:inset 0 0 0 3px #fff,inset 0 0 0 6px #000,inset 0 0 0 8px #3b3aa8;
+--tfg:linear-gradient(#000,#000) 0 0/4px 4px no-repeat,linear-gradient(#000,#000) 100% 0/4px 4px no-repeat,linear-gradient(#000,#000) 0 100%/4px 4px no-repeat,linear-gradient(#000,#000) 100% 100%/4px 4px no-repeat;font-family:G14,Pretendard,sans-serif}
+body #ovRoot #ovFan[data-ovt=arcade] :is(.ov-fan,.ovf-h,.ovf-pp,.fc-m,.fc-m .fc-t,.fc-m .fc-n,button,.fc-mo){font-family:G14,Pretendard,sans-serif!important;letter-spacing:0!important}
+body #ovRoot #ovFan[data-ovt=arcade] .cc-live{animation:none}
+body #ovRoot #ovFan[data-ovt=arcade] .fc-m.sys.cc-g .cc-gb{color:#ffe24a;font-family:G11!important;font-size:24px!important}
+body #ovRoot #ovFan[data-ovt=arcade] :is(.fc-t,.fc-n,.ovf-pp,.ovf-h em,.ovf-h>span,.fc-tick){-webkit-text-stroke:.5px currentColor}
+body #ovRoot #ovFan[data-ovt=arcade] .ovf-pp :is(.pr,.pt b){-webkit-text-stroke:0}
+/* 경기 종료 창 */
+:is(#ovt-x,.mrcard,.ht-pop)[data-ovt=arcade]{--hb:repeating-linear-gradient(0deg,#1b1a70 0 12px,#201f82 12px 24px);--hl:4px solid #2ee6ff;--hi:#fff;--hn:#ffe24a;--hns:6px 6px 0 #a02a00;--hk:#ff3d8b;--hkc:#000;--hr:#6dff8a;--hrc:#000;--hs:#2ee6ff;--hpr:0;--hpf:0 0 0 4px #000,0 0 0 8px #ffe24a;--rb:#111048;--rh:#ffe24a;--rt0:var(--cut),#2b2a55;--rl:#2a2890;--rg:#6dff8a;--rf:#ffe24a;--rfo:#ff3d8b;font-family:G14,Pretendard,sans-serif!important}
+:is(#ovt-x,.mrcard,.ht-pop)[data-ovt=arcade] *{font-family:inherit;letter-spacing:0!important}
+:is(#ovt-x,.mrcard,.ht-pop)[data-ovt=arcade] :is(.mra-tile,.mra-box,.ht-box,.mra-btn,.mra-line,.mra-k,.hta-k){-webkit-text-stroke:.45px currentColor}:is(#ovt-x,.mrcard,.ht-pop)[data-ovt=arcade] :is(.mra-tile .v,.hta-pl b,.mra-sr b,.ht-sb>b,h4){-webkit-text-stroke:0}
+#ovCapS[data-ovt=arcade] .k{margin-bottom:4px}#ovCapS[data-ovt=arcade] .bd{padding:7px 0 12px}

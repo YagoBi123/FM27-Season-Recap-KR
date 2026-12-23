@@ -30,15 +30,23 @@ namespace SeasonReview
         // '불러오는 중' and the game is idle (never in a match), more requests stay open and more are polled per frame, inside a
         // per-frame time box so FM's frame never takes much longer. Same calls on the same (main) thread, only more per frame.
         internal static bool Boost;
-        private const double BoostFrameMs = 6.0;
+        // One soft deadline for inbox, main and side readers together. BeginFrame
+        // runs on the controller's main thread, including frames spent in cleanup.
+        private static long _frameStart;
+        private static readonly long WorkTicks = System.Diagnostics.Stopwatch.Frequency * 5 / 1000;
+        internal static void BeginFrame() => _frameStart = System.Diagnostics.Stopwatch.GetTimestamp();
+        internal static bool FrameRoom => _frameStart == 0 ||
+            System.Diagnostics.Stopwatch.GetTimestamp() - _frameStart < WorkTicks;
+        private bool _dayRead;
+        internal double DayWorstMs { get; private set; }
+        internal int DayOver8 { get; private set; }
         private static int ScopesPerFrame => Boost ? 16 : 6;
         private static int ListItemsPerFrame => Boost ? 32 : 12;
-        private static int PollsPerFrame => Boost ? 384 : 72;
+        private int PollsPerFrame => _dayRead ? 192 : Boost ? 384 : 72;
         private static int ListReadsPerFrame => Boost ? 12 : 4;
         private static int MaxOpenRequests => Boost ? 1536 : 384;
-        private readonly System.Diagnostics.Stopwatch _frameWatch = new();
         private LeagueSlice _league;
-        private bool OverFrameBudget => _league != null ? !_league.Room : Boost && _frameWatch.Elapsed.TotalMilliseconds > BoostFrameMs;
+        private bool OverFrameBudget => !FrameRoom || _league != null && !_league.Room;
         private const int RequestFrames = 240;
         private int _requestFrames = RequestFrames;
         private const int MaxFrames = 60 * 90;     // hard stop
@@ -47,6 +55,7 @@ namespace SeasonReview
 
         private sealed class Scope
         {
+            public int NextPath;
             public Bindings.Key Root;
             public Spec Spec;
             public GameRecord GameRecord;
@@ -68,10 +77,53 @@ namespace SeasonReview
         private sealed class ListWork
         {
             public Request Request;
-            public List<Il2CppSystem.Object> Items;
+            public readonly List<Il2CppSystem.Object> Items = new();
             public List<GameRecord> Records;
             public string TypeName, ItemType = "-";
             public int Next;
+        }
+
+        // speed1-pool. Only the reader owns the scratch queues. Keep neither
+        // FM wrappers nor results (including LastPair and worker-owned rows).
+        private readonly Stack<Scope> _freeScopes = new();
+        private readonly Stack<ListWork> _freeLists = new();
+
+        private void QueueScope(Bindings.Key key, Spec spec, GameRecord row,
+            string type = null, Il2CppSystem.Object team = null)
+        {
+            if (!_freeScopes.TryPop(out var scope)) scope = new Scope();
+            scope.Root = key;
+            scope.Spec = spec;
+            scope.GameRecord = row;
+            scope.TypeName = type;
+            scope.TeamContext = team;
+            scope.NextPath = 0;
+            _scopes.Enqueue(scope);
+        }
+
+        private void ReturnScope(Scope scope)
+        {
+            // Metadata follow-ups may retain these scopes in several lists.
+            if (scope.Spec.FixtureLineup || scope.Spec.CompetitionHistoryEntry ||
+                scope.Spec.PlayerInjuryHistory || _freeScopes.Count >= 256) return;
+            scope.Root = default;
+            scope.Spec = null;
+            scope.GameRecord = null;
+            scope.TypeName = null;
+            scope.TeamContext = null;
+            _freeScopes.Push(scope);
+        }
+
+        private void ReturnList(ListWork work)
+        {
+            if (work.Items.Capacity > 256 || _freeLists.Count >= 48) return;
+            work.Items.Clear();
+            work.Request = null;
+            work.Records = null;
+            work.TypeName = null;
+            work.ItemType = "-";
+            work.Next = 0;
+            _freeLists.Push(work);
         }
 
         private readonly Queue<Scope> _scopes = new();
@@ -108,10 +160,29 @@ namespace SeasonReview
         public int Answered => _answered;
         public int Requested => _requested;
 
+        // One wall timeline for a full live read. Times overlap: a later wave can
+        // bind while an earlier wave is answering. The bind sum is native-call time.
+        private long _matchStart, _parkedAt, _boundAt, _bindSum, _firstHit, _lastHit, _drainAt;
+        private int _cachedScalars, _maxPending;
+        private static long MatchStamp() => System.Diagnostics.Stopwatch.GetTimestamp();
+        internal string MatchProfile(long entry, long ready, long built, long sent)
+        {
+            double ms = 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+            double Offset(long at) => at == 0 ? -1 : (at - entry) * ms;
+            return $"ms from start: query={Offset(_matchStart):F2} park={Offset(_parkedAt):F2} lastBind={Offset(_boundAt):F2} firstAnswer={Offset(_firstHit):F2} lastAnswer={Offset(_lastHit):F2} cleanup={Offset(_drainAt):F2} ready={Offset(ready):F2} build={Offset(built):F2} publish={Offset(sent):F2}"
+                + $" bindSumMs={_bindSum * ms:F2} frames={_frames} limit={_requestFrames} peak={_maxPending} answered={_answered}/{_requested} missing={_requested - _answered} cached={_cachedScalars}";
+        }
+
         public bool Start(Bindings bindings, Il2CppSystem.Object owner, Spec spec, Action<GameRecord> done)
         {
             if (Busy) return false;
 
+            _matchStart = spec.Globals.Count >= 3 && spec.Globals[2].Key == SeasonSpec.MatchView + SeasonSpec.MatchBench ? MatchStamp() : 0;
+            if (_matchStart != 0)
+            {
+                _boundAt = _bindSum = _firstHit = _lastHit = _drainAt = 0;
+                _cachedScalars = _maxPending = 0;
+            }
             var game = FindGameNode(bindings);
             if (game == null)
             {
@@ -137,13 +208,19 @@ namespace SeasonReview
             _seasonYear = spec.SeasonYear;
             _shortMatchRead = spec.ShortMatchRead;
             _matchNames.Clear();
+            _dayRead = ReferenceEquals(spec, LiveHub.DayPlan);
+            if (_dayRead) { DayWorstMs = 0; DayOver8 = 0; }
             _requestFrames = spec.RequestFrames > 0 ? spec.RequestFrames : RequestFrames;
             _awardEntries = 0;
             // Keep the subscription alive. Read its cached value in Tick, never inside the game's update callback.
             _callback = (Action<Bindings.Key, TypedValue>)((_, _) => { });
 
-            _scopes.Enqueue(new Scope { Root = game.Key, Spec = spec, GameRecord = _result });
-            foreach (var global in spec.Globals) ParkGlobal(bindings, global);
+            QueueScope(game.Key, spec, _result);
+            // All Match contexts in this synchronous Start share the same root
+            // lookup. Never hold the native node across frames, saves or rebinds.
+            Bindings.Node match = null;
+            foreach (var global in spec.Globals) ParkGlobal(bindings, global, ref match);
+            if (_matchStart != 0) _parkedAt = MatchStamp();
             return true;
         }
 
@@ -152,11 +229,11 @@ namespace SeasonReview
         /// object goes on a private node with the spec's contexts, exactly like a list item. Nothing is written to the
         /// game's own node. Never throws; a missing node simply leaves the list empty.
         /// </summary>
-        private void ParkGlobal(Bindings bindings, ListSpec global)
+        private void ParkGlobal(Bindings bindings, ListSpec global, ref Bindings.Node match)
         {
             try
             {
-                var node = FindTopNode(bindings, global.Path);
+                var node = global.Path == "Match" ? (match ??= FindTopNode(bindings, global.Path)) : FindTopNode(bindings, global.Path);
                 Il2CppSystem.Object payload = null;
                 try { payload = node?.Value?.Get(); } catch (Exception) { }
                 if (payload == null) { _result.ListNotes[global.Key] = node == null ? "no node" : "no object"; return; }
@@ -176,8 +253,7 @@ namespace SeasonReview
                 }
                 var span = Il2CppMemory.AsSpan(SourceName(container, _privateCount - 1));
                 var key = _bindings.Set(ref span, ReferenceValue(payload), Bindings.NodeFlags.None, (Bindings.SetFlags)0);
-                _scopes.Enqueue(new Scope { Root = key, Spec = global.Item, GameRecord = record,
-                    TeamContext = global.Item.MatchTeamContext ? payload : null });
+                QueueScope(key, global.Item, record, team: global.Item.MatchTeamContext ? payload : null);
             }
             catch (Exception e) { Plugin.L.LogDebug($"Skipped the top-level '{global.Path}': {e.Message}"); }
         }
@@ -220,7 +296,23 @@ namespace SeasonReview
         /// <summary>Call once per frame.</summary>
         public void Tick()
         {
-            if (!Busy) return;
+            if (!Busy || !FrameRoom) return;
+            bool timed = _dayRead;
+            try { TickBudgeted(); }
+            finally
+            {
+                if (timed)
+                {
+                    double elapsed = (System.Diagnostics.Stopwatch.GetTimestamp() - _frameStart) * 1000d /
+                        System.Diagnostics.Stopwatch.Frequency;
+                    DayWorstMs = Math.Max(DayWorstMs, elapsed);
+                    if (elapsed > 8) DayOver8++;
+                }
+            }
+        }
+
+        private void TickBudgeted()
+        {
             var slice = _league;
             if (slice == null) { TickFrame(); return; }
             slice.Begin(System.Diagnostics.Stopwatch.GetTimestamp());
@@ -243,22 +335,21 @@ namespace SeasonReview
                 bool drain = _league == null || _done == null;
                 bool canFinish = drain || (_open.Count == 0 && _cleanupIndex == _privateCount);
                 int remaining = drain ? CleanupPerFrame : LeagueSlice.Cleanup;
-                while (remaining > 0 && (_league == null || _league.Room) && _open.TryDequeue(out var request))
+                while (remaining > 0 && !OverFrameBudget && _open.TryDequeue(out var request))
                 {
                     remaining--;
                     Unbind(request);
                 }
                 if (_open.Count == 0)
                 {
-                    for (int i = 0; i < remaining && _cleanupIndex < _privateCount && (_league == null || _league.Room); i++)
+                    for (int i = 0; i < remaining && _cleanupIndex < _privateCount && !OverFrameBudget; i++)
                         RemoveNode(ContainerName(_cleanupIndex++));
                     // Keep root release and the result callback on a fresh tick.
-                    if (canFinish && _cleanupIndex == _privateCount && (_league == null || _league.Room)) Finish();
+                    if (canFinish && _cleanupIndex == _privateCount && !OverFrameBudget) Finish();
                 }
                 return;
             }
             _frames++;
-            _frameWatch.Restart();
 
             int items = _league == null ? ListItemsPerFrame : LeagueSlice.ListItems;
             for (int i = 0; i < items && !OverFrameBudget && _lists.TryPeek(out var work); i++)
@@ -270,19 +361,18 @@ namespace SeasonReview
                         $"type {work.TypeName}; {work.Records.Count} items of {work.ItemType}";
                     _lists.Dequeue();
                     Unbind(work.Request);
+                    ReturnList(work);
                 }
             }
             if (_league != null) OpenLeagueScopes();
-            else
-                for (int i = 0; i < ScopesPerFrame && _scopes.Count > 0 && _open.Count < MaxOpenRequests && !OverFrameBudget; i++)
-                    OpenScope(_scopes.Dequeue());
+            else OpenScopes();
 
             // Round-robin polling bounds the number of IL2CPP calls even with many lineups.
             int polls = Math.Min(_league == null ? PollsPerFrame : LeagueSlice.Polls, _open.Count);
             int listReads = 0, listCap = ListReadsPerFrame;
             for (int i = 0; i < polls; i++)
             {
-                if ((_league != null || (i & 31) == 31) && OverFrameBudget) break;
+                if (OverFrameBudget) break;
                 var r = _open.Dequeue();
                 if (r.List != null && listReads >= listCap)
                 {
@@ -302,8 +392,11 @@ namespace SeasonReview
                 if (answered || _frames >= r.Deadline) Unbind(r);
                 else _open.Enqueue(r);
             }
+            if (OverFrameBudget) return;
             bool moreLineups = RequestMatchLineups();
+            if (OverFrameBudget) return;
             bool moreWinners = RequestCompetitionWinners();
+            if (OverFrameBudget) return;
 
             if (_open.Count == 0 && _scopes.Count == 0 && _lists.Count == 0 && !moreLineups && !moreWinners && !RequestInjuryHistory())
             {
@@ -478,7 +571,7 @@ namespace SeasonReview
             {
                 int count = scope.Spec.Values.Count;
                 int paths = count + scope.Spec.Lists.Count;
-                if (!_league.TakePath(paths, System.Diagnostics.Stopwatch.GetTimestamp(), out int index)) return;
+                if (!FrameRoom || !_league.TakePath(paths, System.Diagnostics.Stopwatch.GetTimestamp(), out int index)) return;
                 if (index == 0)
                 {
                     if (++_scopeCount > MaxScopes) { _scopes.Clear(); return; }
@@ -494,15 +587,32 @@ namespace SeasonReview
             }
         }
 
-        private void OpenScope(Scope scope)
+        // Stop inside a large squad member instead of binding a whole scope
+        // after the deadline. The cursor is owned by the queue head, so cancel
+        // and a fresh read cannot resume an old plan.
+        private void OpenScopes()
         {
-            if (++_scopeCount > MaxScopes) return;
-            // Bind prepopulates one slot per path even if FM never answers.
-            int count = scope.Spec.Values.Count;
-            if (count > 3) scope.GameRecord.Values.EnsureCapacity(count);
-            foreach (var path in scope.Spec.Values) Bind(scope, path, null);
-            foreach (var list in scope.Spec.Lists) Bind(scope, list.Path, list);
-            OpenMetadata(scope);
+            int remaining = _dayRead ? 10 : ScopesPerFrame;
+            while (remaining > 0 && _open.Count < MaxOpenRequests && !OverFrameBudget && _scopes.TryPeek(out var scope))
+            {
+                int count = scope.Spec.Values.Count;
+                if (scope.NextPath == 0)
+                {
+                    if (++_scopeCount > MaxScopes) { _scopes.Clear(); return; }
+                    if (count > 3) scope.GameRecord.Values.EnsureCapacity(count + 1);
+                }
+                if (scope.NextPath < count) Bind(scope, scope.Spec.Values[scope.NextPath++], null);
+                else if (scope.NextPath - count < scope.Spec.Lists.Count)
+                {
+                    var list = scope.Spec.Lists[scope.NextPath++ - count];
+                    Bind(scope, list.Path, list);
+                }
+                else
+                {
+                    remaining--;
+                    OpenMetadata(_scopes.Dequeue());
+                }
+            }
         }
 
         private void OpenMetadata(Scope scope)
@@ -540,6 +650,7 @@ namespace SeasonReview
                 Bind(scope, "BuyingTeam.Club." + transferClubId, null, "BuyingTeam.DatabaseId");
                 Bind(scope, "SellingTeam.Club." + transferClubId, null, "SellingTeam.DatabaseId");
             }
+            ReturnScope(scope);
         }
 
         private bool RequestInjuryHistory()
@@ -548,10 +659,7 @@ namespace SeasonReview
             if (InjuryHistory.NeedsPlayerHistory(_result))
                 foreach (var player in _injuryPlayers)
                     if (InjuryHistory.HasPlayerInjuries(player.GameRecord))
-                        _scopes.Enqueue(new Scope
-                        {
-                            Root = player.Root, GameRecord = player.GameRecord, Spec = SeasonSpec.InjuryHistoryFallback,
-                        });
+                        QueueScope(player.Root, SeasonSpec.InjuryHistoryFallback, player.GameRecord);
             _injuryPlayers.Clear();
             return _scopes.Count > 0;
         }
@@ -565,6 +673,7 @@ namespace SeasonReview
             for (int i = _lineupFixtures.Count - 1; i >= 0 && scheduled < ScopesPerFrame; i--)
             {
                 if (_open.Count >= MaxOpenRequests) break;
+                if (OverFrameBudget) return true;
                 var scope = _lineupFixtures[i];
                 var data = scope.GameRecord;
                 if (!bool.TryParse(data.Get("HasResult"), out bool played)) continue;
@@ -598,6 +707,7 @@ namespace SeasonReview
             int scheduled = 0;
             for (int i = _competitionEditions.Count - 1; i >= 0 && scheduled < ScopesPerFrame && _open.Count < MaxOpenRequests; i--)
             {
+                if (OverFrameBudget) return true;
                 var scope = _competitionEditions[i];
                 var edition = scope.GameRecord.Get("Year");
                 if (string.IsNullOrWhiteSpace(edition)) continue;
@@ -618,9 +728,25 @@ namespace SeasonReview
 
             try
             {
+                // ExpandItem already copied many literal player values from the
+                // same DynamicReference. Rebind dotted paths and empty placeholders.
+                if (_matchStart != 0 && list == null && path == resultPath && path.IndexOf('.') < 0 &&
+                    scope.Spec.Values.Count > 2 && scope.Spec.Values[0] == "Player.Name" &&
+                    scope.Spec.Contexts.ContainsKey("isHomeTeam") && !string.IsNullOrEmpty(scope.GameRecord.Get(path)))
+                {
+                    _cachedScalars++;
+                    return;
+                }
                 var root = scope.Root;
                 var span = Il2CppMemory.AsSpan(path);
+                long bind = _matchStart != 0 ? MatchStamp() : 0;
                 var key = _bindings.Bind(ref root, ref span, _owner, _callback);
+                if (_matchStart != 0)
+                {
+                    _boundAt = MatchStamp();
+                    _bindSum += _boundAt - bind;
+                    _maxPending = Math.Max(_maxPending, _open.Count + 1);
+                }
                 if (!_freeRequests.TryPop(out var request)) request = new Request();
                 request.Key = key;
                 request.Path = resultPath;
@@ -637,6 +763,14 @@ namespace SeasonReview
             }
         }
 
+        private void AnsweredOne()
+        {
+            _answered++;
+            if (_matchStart == 0) return;
+            _lastHit = MatchStamp();
+            if (_firstHit == 0) _firstHit = _lastHit;
+        }
+
         private bool Answer(Request r, TypedValue value)
         {
             if (value == null) return false;
@@ -646,7 +780,7 @@ namespace SeasonReview
                 Il2CppSystem.Object obj = null;
                 try { obj = value.Get(); } catch (Exception) { }
                 if (obj == null) return false;
-                _answered++;
+                AnsweredOne();
                 QueueList(r, obj);
                 return true;
             }
@@ -661,7 +795,7 @@ namespace SeasonReview
             // non-borrowed full-read branches with the original hidden-name guard.
             if (r.Path == "Stats" || (!_shortMatchRead && !r.GameRecord.BorrowedMatchRow))
                 Flatten(r.GameRecord, r.Path, value, directOnly: _shortMatchRead, names: _matchBuffer != null ? _matchNames : null);
-            _answered++;
+            AnsweredOne();
             return true;
         }
 
@@ -702,38 +836,37 @@ namespace SeasonReview
             string typeName = "?";
             try { typeName = obj.GetIl2CppType().FullName; } catch (Exception) { }
 
-            List<Il2CppSystem.Object> items;
+            if (!_freeLists.TryPop(out var work)) work = new ListWork();
+            var items = work.Items;
             try
             {
                 int limit = r.List.MaxItems;
                 if (r.List.Item.AwardEntry)
                 {
                     limit = Math.Min(limit, MaxAwardEntries - _awardEntries);
-                    if (limit == 0) return;
+                    if (limit == 0) { ReturnList(work); return; }
                 }
                 int skip = r.List.Skip;
                 bool worldKey = r.List.Key != null && r.List.Key.StartsWith("World", StringComparison.Ordinal);
-                items = Enumerate(obj, limit + skip, out int whole, worldKey);
+                Enumerate(obj, limit + skip, out int whole, worldKey, items);
                 // world-v1: a chunk of a long list (전체 선수 훑기) passes over the items read before and says how long the list is.
                 if (worldKey)
                     r.GameRecord.Values["#n:" + r.List.Key] = whole.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                if (skip > 0 && items != null) items = items.Count > skip ? items.GetRange(skip, items.Count - skip) : new List<Il2CppSystem.Object>();
-                if (r.List.Item.AwardEntry && items != null) _awardEntries += items.Count;
+                if (skip > 0) items.RemoveRange(0, Math.Min(skip, items.Count));
+                if (r.List.Item.AwardEntry) _awardEntries += items.Count;
             }
             catch (Exception e)
             {
+                ReturnList(work);
                 r.GameRecord.ListNotes[r.List.Key] = $"type {typeName}; cannot enumerate: {e.Message}";
                 return;
             }
-            if (items == null)
-            {
-                r.GameRecord.ListNotes[r.List.Key] = $"type {typeName}; not a collection";
-                return;
-            }
-
             if (items.Count > records.Capacity) records.Capacity = items.Count;
             r.Expanding = true;
-            _lists.Enqueue(new ListWork { Request = r, Items = items, Records = records, TypeName = typeName });
+            work.Request = r;
+            work.Records = records;
+            work.TypeName = typeName;
+            _lists.Enqueue(work);
         }
 
         private void ExpandItem(ListWork work, Il2CppSystem.Object item)
@@ -817,7 +950,7 @@ namespace SeasonReview
                     // IL2CPP wrapper for the same player or keep a native object.
                     Flatten(record, "", wrapped, names: _matchBuffer != null ? _matchNames : null, payload: payload);
                 }
-                _scopes.Enqueue(new Scope { Root = key, Spec = itemSpec, GameRecord = record, TypeName = payloadType, TeamContext = team });
+                QueueScope(key, itemSpec, record, payloadType, team);
             }
             catch (Exception e)
             {
@@ -894,9 +1027,9 @@ namespace SeasonReview
         private static List<Il2CppSystem.Object> Enumerate(Il2CppSystem.Object obj, int max) => Enumerate(obj, max, out _, false);
 
         /// <param name="whole">The list's whole size when the game says it (an indexed list), else the items seen (at most max).</param>
-        private static List<Il2CppSystem.Object> Enumerate(Il2CppSystem.Object obj, int max, out int whole, bool probe)
+        private static List<Il2CppSystem.Object> Enumerate(Il2CppSystem.Object obj, int max, out int whole, bool probe, List<Il2CppSystem.Object> result = null)
         {
-            var result = new List<Il2CppSystem.Object>();
+            result ??= new List<Il2CppSystem.Object>();
 
             var list = obj.TryCast<Il2CppCollections.IList>();
             var collection = obj.TryCast<Il2CppCollections.ICollection>();
@@ -904,7 +1037,7 @@ namespace SeasonReview
             {
                 whole = collection.Count;
                 int count = Math.Min(whole, max);
-                if (count > 0) result.Capacity = count;
+                if (count > result.Capacity) result.Capacity = count;
                 for (int i = 0; i < count; i++) result.Add(list[i]);
                 return result;
             }
@@ -927,6 +1060,7 @@ namespace SeasonReview
         {
             if (_cleaningUp) return;
             _cleaningUp = true;
+            if (_matchStart != 0) _drainAt = MatchStamp();
             if (timedOut && _league != null) _result = null; // do not publish a partial roster
             // Some values legitimately never answer (e.g. the competition of an objective that
             // has none), so unanswered values are only worth a warning on a hard timeout.
@@ -935,8 +1069,9 @@ namespace SeasonReview
             else
                 Plugin.L.LogDebug($"Game data read finished: {Progress}, {_open.Count} without an answer.");
 
+            if (timedOut && _dayRead) _result = null;
             _scopes.Clear();
-            while (_lists.TryDequeue(out var list)) _open.Enqueue(list.Request);
+            while (_lists.TryDequeue(out var list)) { _open.Enqueue(list.Request); ReturnList(list); }
             _lineupFixtures.Clear();
             _competitionEditions.Clear();
             _competitionsRead.Clear();
@@ -1032,57 +1167,77 @@ namespace SeasonReview
             return null;
         }
 
-        // fm-day-v3 (PC 12/5 · 11/21: the page's day ran ~2.5 min behind FM after each day jump, fmDay never showed and the log never had
-        // 'is past the last full read'): Peek reads a node's cached value, and FM only keeps a node fresh while someone is bound to it.
-        // CurrentGameDate was bound only during a full read, so between reads the peek kept the last read's day and the day-change trigger
-        // never fired (only the 90 s timer did). One lasting subscription keeps FM's day fresh for the peek.
-        // Same pattern as ContinueWriter.WatchDate (which found the same thing for 야고비 진행): bound on the game node, rebound when a save is loaded.
+        // This private alias keeps its own date node while report roots are
+        // released. Only the subscription and a game identity outlive a read.
+        private const string DayRoot = MainRoot + "Date";
         private static IntPtr _dayTree, _dayGame;
         private static Bindings.ValueChangedCallback _dayCb;
         private static Bindings.Key _dayKey;
         private static int _dayFail;
-        private static System.DateTime _dayLostNoted = System.DateTime.MinValue;
-        private static Il2CppSystem.Object _dayOwner;   // its own owner (like ContinueWriter), so no read's cleanup touches it
-        /// <summary>FM's day from a lasting subscription (null on the first frame after (re)binding, or when it failed).</summary>
-        public static string KeepDay(Bindings bindings, Il2CppSystem.Object owner)
+        private static long _dayRetry, _dayBoundAt, _dayLogAt;
+        private static Il2CppSystem.Object _dayOwner;
+
+        internal static void DropDay(Bindings bindings)
         {
-            if (bindings == null || owner == null || _dayFail >= 3) return null;
-            try
+            if (bindings != null && bindings.Pointer == _dayTree)
             {
-                var game = FindGameNode(bindings);
-                Il2CppSystem.Object g = null;
-                try { g = game?.Value?.Get(); } catch (Exception) { }
-                if (game == null || g == null) return null;
-                if (bindings.Pointer != _dayTree || g.Pointer != _dayGame || !_dayKey.IsValid())
-                {
-                    try { if (_dayKey.IsValid() && _dayTree == bindings.Pointer) { var k = _dayKey; bindings.Unbind(ref k, _dayCb); } } catch (Exception) { }
-                    _dayCb = (Action<Bindings.Key, TypedValue>)((_, _) => { });
-                    var root = game.Key;
-                    var span = Il2CppMemory.AsSpan("CurrentGameDate");
-                    _dayOwner = new Il2CppSystem.Object();
-                    _dayKey = bindings.Bind(ref root, ref span, _dayOwner, _dayCb);
-                    _dayTree = bindings.Pointer; _dayGame = g.Pointer;
-                    Plugin.L.LogInfo("Yagobi: FM day subscription on");
-                    return null;   // fills on a later frame
-                }
-                // fm-day-v4 (PC Venezia 6.0.133: KeyNotFoundException from Bindings.Get on match entry and day advance, 3 times → the
-                // subscription switched off and the peek stuck on 3/20 while the reads went on to 4/04): FM drops the node now and then;
-                // a lost key is bound again on the next call and never counts as a failure
+                try { if (_dayKey.IsValid()) { var k = _dayKey; bindings.Unbind(ref k, _dayCb); } } catch (Exception) { }
                 try
                 {
-                    var key = _dayKey;
-                    var v = bindings.Get(ref key)?.AsString();
-                    _dayFail = 0;
-                    return v;
+                    var span = Il2CppMemory.AsSpan(DayRoot);
+                    var root = Bindings.MakeKey(ref span);
+                    if (root.IsValid()) bindings.Remove(ref root);
                 }
-                catch (Exception)
+                catch (Exception) { }
+            }
+            _dayTree = _dayGame = IntPtr.Zero;
+            _dayKey = default;
+            _dayOwner = null;
+            _dayCb = null;
+        }
+
+        public static string KeepDay(Bindings bindings, Il2CppSystem.Object owner)
+        {
+            if (bindings == null || owner == null) return null;
+            long now = Environment.TickCount64;
+            if (now < _dayRetry) return null;
+            try
+            {
+                var payload = FindGameNode(bindings)?.Value?.Get();
+                if (payload == null) { DropDay(bindings); return null; }
+                if (bindings.Pointer != _dayTree || payload.Pointer != _dayGame || !_dayKey.IsValid())
                 {
-                    _dayTree = IntPtr.Zero; _dayKey = default;
-                    if (System.DateTime.UtcNow - _dayLostNoted > System.TimeSpan.FromMinutes(10)) { _dayLostNoted = System.DateTime.UtcNow; Plugin.L.LogInfo("Yagobi: FM day key lost; binding again"); }
+                    DropDay(bindings);
+                    _dayTree = bindings.Pointer;
+                    _dayGame = payload.Pointer;
+                    _dayCb = (Action<Bindings.Key, TypedValue>)((_, _) => { });
+                    _dayOwner = new Il2CppSystem.Object();
+                    var source = Il2CppMemory.AsSpan(DayRoot + ".src");
+                    var root = bindings.Set(ref source, ReferenceValue(payload), Bindings.NodeFlags.None, (Bindings.SetFlags)0);
+                    var path = Il2CppMemory.AsSpan("CurrentGameDate");
+                    _dayKey = bindings.Bind(ref root, ref path, _dayOwner, _dayCb);
+                    if (!_dayKey.IsValid()) throw new InvalidOperationException("invalid day key");
+                    _dayBoundAt = now;
                     return null;
                 }
+                var key = _dayKey;
+                string date = bindings.Get(ref key)?.AsString();
+                if (!string.IsNullOrEmpty(date)) { _dayFail = 0; _dayBoundAt = now; return date; }
+                if (now - _dayBoundAt < 1500) return null;
+                throw new InvalidOperationException("empty day key");
             }
-            catch (Exception e) { _dayFail++; _dayTree = IntPtr.Zero; Plugin.L.LogWarning("Yagobi: FM day subscription failed (" + _dayFail + "/3): " + e.Message); return null; }
+            catch (Exception e)
+            {
+                DropDay(bindings);
+                _dayFail = Math.Min(_dayFail + 1, 5);
+                _dayRetry = now + (100L << (_dayFail - 1));
+                if (now >= _dayLogAt)
+                {
+                    _dayLogAt = now + 60000;
+                    Plugin.L.LogInfo("Yagobi [day] subscription retry: " + e.GetType().Name);
+                }
+                return null;
+            }
         }
 
         // Sample the three busy flags in a single walk. No wrapper, key or node survives the call.

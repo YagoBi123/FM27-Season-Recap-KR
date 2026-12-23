@@ -46,10 +46,7 @@ namespace SeasonReview
         internal static ConfigEntry<bool> MidSeasonPopup;
         internal static ConfigEntry<bool> AchievementToasts;
         internal static ConfigEntry<bool> CareerCheckToast;
-        internal static ConfigEntry<bool> InFmCard;   // infm-v1 (lab)
         internal static ConfigEntry<bool> InFmGoal;   // infm-goal-v1 (lab)
-        internal static ConfigEntry<bool> InFmBar;    // infm-bar-v1 (lab)
-        internal static ConfigEntry<bool> InFmInfo;   // infm-info-v1 (lab)
         internal static ConfigEntry<bool> InFmScorer; // infm-scorer-v1 (lab)
         internal static ConfigEntry<bool> InFmPp;     // infm-pp-v1 (lab)
         internal static ConfigEntry<bool> InFmSubcard;
@@ -57,19 +54,12 @@ namespace SeasonReview
         internal static ConfigEntry<bool> InFmMcard;  // infm-mcard-v1 (lab)
         internal static ConfigEntry<bool> InFmNotice; // infm-notice-v1 (lab)
         internal static ConfigEntry<bool> InFmSets;   // infm-sets-v1 (lab)
-        internal static ConfigEntry<bool> InFmHt;     // infm-ht-v1 (lab)
-        internal static ConfigEntry<bool> InFmFt;     // infm-ft-v1 (lab)
         internal static ConfigEntry<bool> InFmCap;    // infm-cap-v1 (lab)
-        internal static ConfigEntry<bool> InFmNote;   // infm-note-v1 (lab)
         internal static ConfigEntry<bool> InFmRecap;  // infm-recap-v1 (lab)
-        internal static ConfigEntry<bool> InFmMove;   // infm-move-v1 (lab)
         internal static ConfigEntry<bool> InFmFmmodal; // infm-fmmodal-v1 (lab)
         internal static ConfigEntry<bool> InFmParts;  // infm-parts-v1 (lab)
         internal static ConfigEntry<bool> InFmMonth;  // infm-month-v1 (lab)
-        internal static ConfigEntry<bool> InFmOthergoal, InFmFlow;
         internal static ConfigEntry<bool> InFmWeblook; // infm-weblook-v1 (lab)
-        internal static ConfigEntry<bool> InFmSbskin; // infm-sbskin-v1 (lab)
-        internal static ConfigEntry<bool> InFmLineup; // infm-lineup-v1 (lab)
         internal static ConfigEntry<bool> InFmPktrack; // infm-pktrack-v1 (lab)
         internal static ConfigEntry<bool> PanelArrowKeys;
         internal static ConfigEntry<int> AchievementCheckDays;
@@ -166,14 +156,8 @@ namespace SeasonReview
                 "Show a seven-second Yagobi check once per career load, even when the review panel is off.");
             AchievementToasts = Config.Bind("Panel", "AchievementToasts", true,
                 "Show a small notice in the corner of the screen when the club earns a new achievement (also after the hotkey review and the final review).");
-            InFmCard = Config.Bind("Lab", "InFmCard", false,
-                "LAB test (off by default): draw a slim score strip and a GOAL card inside FM itself during our match, instead of a separate window. The file BepInEx\\config\\yagobi-infm.txt ('1' / '0', optional place tc|tr|bl, dN hold seconds) switches it without a restart.");
             InFmGoal = Config.Bind("Lab", "InFmGoal", false,
-                "LAB test (off by default): draw Yagobi's GOAL box inside FM itself during our match (replaces InFmCard's prototype GOAL card when 'goal' is listed in BepInEx\\config\\yagobi-infm.txt, e.g. '1 tc goal').");
-            InFmBar = Config.Bind("Lab", "InFmBar", false,
-                "LAB test (off by default): draw Yagobi's broadcast score bar inside FM itself during our match (switch word 'bar' in BepInEx\\config\\yagobi-infm.txt, e.g. '1 tc bar').");
-            InFmInfo = Config.Bind("Lab", "InFmInfo", false,
-                "LAB test (off by default): draw Yagobi's rotating match numbers and 5-row live table card inside FM itself during our match (switch word 'info' in BepInEx\\config\\yagobi-infm.txt).");
+                "Draw the GOAL! band inside FM during our match.");
             InFmScorer = Config.Bind("Lab", "InFmScorer", false,
                 "LAB test (off by default): draw Yagobi's goal-scorer card inside FM itself after our goal (switch word 'scorer' in BepInEx\\config\\yagobi-infm.txt).");
             InFmSubcard = Config.Bind("Lab", "InFmSubcard", false, "Six-second substitution card (subcard, -subtheirs for our side only).");
@@ -187,32 +171,18 @@ namespace SeasonReview
                 "LAB test (off by default): show short 6 s non-overlapping notices (injuries, completed transfers, milestones, imminent contracts) inside FM when 'notice' is listed in BepInEx\\config\\yagobi-infm.txt.");
             InFmSets = Config.Bind("Lab", "InFmSets", false,
                 "LAB test (off by default): apply Yagobi's 7 coin-shop broadcast colour sets (night, hall, terrace, chalk, led, paper, day) to in-FM cards via 'sets' / 'set=<id>' in BepInEx\\config\\yagobi-infm.txt.");
-            InFmHt = Config.Bind("Lab", "InFmHt", false,
-                "LAB test (off by default): draw a C#-only half-time stats card inside FM itself at top-right during half-time when 'ht' is listed in BepInEx\\config\\yagobi-infm.txt.");
-            InFmFt = Config.Bind("Lab", "InFmFt", false,
-                "LAB test (off by default): draw a C#-only full-time result card inside FM itself for 25 s when our match ends (also works in RecapOnly mode) when 'ft' is listed in BepInEx\\config\\yagobi-infm.txt.");
             InFmCap = Config.Bind("Lab", "InFmCap", false,
-                "LAB test (off by default): draw Yagobi's assistant caption inside FM itself at bottom-centre above the control bar when 'cap' is listed in BepInEx\\config\\yagobi-infm.txt.");
-            InFmNote = Config.Bind("Lab", "InFmNote", false,
-                "LAB test (off by default): draw Yagobi's story cards from the top info board inside FM itself, alternating with 'info' when both are active (switch word 'note' in BepInEx\\config\\yagobi-infm.txt).");
+                "Show the assistant strip below the information panel.");
             InFmRecap = Config.Bind("Lab", "InFmRecap", false,
                 "LAB test (off by default): keep the last 5 matches' FT result and HT summary in memory (zero disk writes, RecapOnly-ready) and show a collapsible '최근 경기' section at the bottom of Ctrl+F6 when 'recap' is listed in BepInEx\\config\\yagobi-infm.txt.");
-            InFmMove = Config.Bind("Lab", "InFmMove", false,
-                "LAB test (off by default): add header drag, '–' fold, '×' close-for-match, and saved placement to every in-FM overlay piece when 'move' is listed in BepInEx\\config\\yagobi-infm.txt.");
             InFmFmmodal = Config.Bind("Lab", "InFmFmmodal", false,
                 "LAB test (off by default): inspect FM's UI Toolkit panels every 0.5 s (read-only) during a match and step aside whenever an FM modal/dialog/popup is open (switch word 'fmmodal' in BepInEx\\config\\yagobi-infm.txt, also logs visible panel roots every 5 s up to 30 times).");
             InFmParts = Config.Bind("Lab", "InFmParts", false,
                 "LAB test (off by default): apply Yagobi's 14 coin-shop overlay part skins (5 ovgoal, 9 ovtop) to in-FM GOAL, info, and score bar cards when 'parts' is listed in BepInEx\\config\\yagobi-infm.txt.");
             InFmMonth = Config.Bind("Lab", "InFmMonth", false,
                 "LAB test (off by default): show a C#-only monthly summary card (on month change) and season summary card (after final league match) inside FM, including RecapOnly mode, when 'month' is listed in BepInEx\\config\\yagobi-infm.txt.");
-            InFmFlow = Config.Bind("Lab", "InFmFlow", false, "Read-only 15-minute match flow cards at 15, 30, 60 and 75 minutes (flow).");
-            InFmOthergoal = Config.Bind("Lab", "InFmOthergoal", false, "Show live league rival goals for five seconds (othergoal, optional otherall).");
             InFmWeblook = Config.Bind("Lab", "InFmWeblook", false,
                 "LAB test (off by default): style every in-FM overlay piece 1:1 after Yagobi's web overlays (ov-one-v1 / fjq / ic2-v1 / v6-ovsets.css) when 'weblook' is listed in BepInEx\\config\\yagobi-infm.txt.");
-            InFmSbskin = Config.Bind("Lab", "InFmSbskin", false,
-                "LAB test (off by default): draw the in-FM score bar in a chosen broadcast skin via 'sbskin=<fm|band|slim|led|paper|stack|ribbon|split|wings>' in BepInEx\\config\\yagobi-infm.txt (default 'fm' keeps FM's own scoreboard and draws nothing).");
-            InFmLineup = Config.Bind("Lab", "InFmLineup", false,
-                "LAB test (off by default): show a 520 px pre-match line-up and formation card inside FM for 20 s around kick-off when 'lineup' is listed in BepInEx\\config\\yagobi-infm.txt.");
             InFmPktrack = Config.Bind("Lab", "InFmPktrack", false,
                 "LAB test (off by default): draw a live penalty shoot-out tracker (5+ sudden-death kick circles, PK score, next kicker, 3 s win/loss handoff) inside FM when 'pktrack' is listed in BepInEx\\config\\yagobi-infm.txt.");
             PanelTheme = Config.Bind("Panel", "Theme", "muk",

@@ -225,7 +225,7 @@
   const fmt=n=>n==null?'—':String(round(n));
   const range=f=>!f?'—':fmt(f.lo)+(round(f.lo)!==round(f.hi)?'–'+fmt(f.hi):'');
 
-  const nav={list:'후보',tactic:'선수 비교',cost:'계약 계산',history:'관찰 일지'};
+  const nav={list:'후보',tactic:'후보 비교',cost:'계약 계산',history:'관찰 일지'};
   const poses={ST:'최전방',LW:'왼쪽 윙',RW:'오른쪽 윙',CAM:'공격형 미드필더',CM:'중앙 미드필더',CDM:'수비형 미드필더',LB:'왼쪽 풀백',RB:'오른쪽 풀백',CB:'센터백',GK:'골키퍼'};
   const plans={
     ST:['n_chf','n_tcf','n_dlf','n_cf'], LW:['n_wgip','n_twg','n_isw','n_wg'], RW:['n_if','n_wg','n_wf','n_twg'],

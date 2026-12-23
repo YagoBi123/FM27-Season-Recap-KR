@@ -226,7 +226,7 @@
       { lab: '헤더 성공률', v: function (t) { return tm[t.team] ? tm[t.team].air : null; }, unit: '%', good: 1, note: '공중볼 경합에서 이긴 비율' }];
     // dh-xg-v1 (Fable 검수-결과-데이터허브 3): FM's own league xG table, one row 득점 − xG (FM's goals and FM's xG, one source).
     //   Colour only from 10 games and a gap of 3 goals (a rank alone says nothing about luck); no row when FM gave no table.
-    var xg = {}; ((d.stats && d.stats.xg) || []).forEach(function (x) { if (x && x.team && x.xgf != null && x.gf != null) xg[x.team] = x.gf - x.xgf; });
+    var xg = {}; ((d.stats && d.stats.xg) || []).forEach(function (x) { var tg = x && (d.table || []).filter(function (t) { return t.team === x.team; })[0]; if (tg && x.xgf != null && tg.gf != null) xg[x.team] = tg.gf - x.xgf; });   // x.gf is FM's own difference column, not the goals
     if (Object.keys(xg).length >= 4) rows.splice(3, 0, { lab: '득점 − xG', v: function (t) { return xg[t.team]; }, d: 1, good: 1, note: 'FM xG 표 · +면 기대보다 많이',
       cls: function (v) { return (+me.played || 0) < 10 ? '' : v >= 3 ? 'good' : v <= -3 ? 'bad' : ''; }, sgn: 1 });
     var body = rows.map(function (R) { return stripRow(R, T, me, opp, ded, snap); }).filter(Boolean).join('');
@@ -279,6 +279,106 @@
   }
   function fmt(R, v) { return R.unit ? Math.round(v) + R.unit : (R.sgn && v > 0 ? '+' : '') + (+v).toFixed(R.d || 0); }
   function shortName(n) { n = String(n || ''); return n.length > 7 ? n.slice(0, 6) + '…' : n; }
+
+  // ════ dh-map-v1 · 지도 읽어 주기 (jacob 12-22 FM 데이터 허브: "쓸만한 거 + 더 업글") ════
+  // FM's hub scatter leaves the reading to you (no names, no axis words). 데이터 랩's two maps already show crests and axes;
+  // this adds the answer under them: our place on both axes, which corner that is, the two most alike clubs, the next opponent.
+  // tx/ty = two 리그 팀 기록 board types (팀 기록 지도); none = 공격 · 수비 지도 (순위표 경기당 득점 · 실점). Reads only what is already loaded.
+  function mapRead(d, tx, ty) {
+    css(); var P = [], xl, yl, xInv = false, yInv = false, gfga = tx == null;
+    if (gfga) {
+      (d.table || []).forEach(function (r) { if (r && r.team && r.played >= 3) P.push({ n: r.team, me: !!r.mine, x: (+r.gf || 0) / r.played, y: (+r.ga || 0) / r.played }); });
+      xl = '경기당 득점'; yl = '경기당 실점'; yInv = true;
+    } else {
+      var B = (d.stats && d.stats.teams) || [], bx = B.filter(function (b) { return String(b.type) === String(tx); })[0], by = B.filter(function (b) { return String(b.type) === String(ty); })[0]; if (!bx || !by || bx === by) return '';
+      var yv = {}; by.rows.forEach(function (r) { if (r.value != null) yv[r.team] = r.value; });
+      bx.rows.forEach(function (r) { if (r.value != null && yv[r.team] != null) P.push({ n: r.team, me: !!r.mine, x: +r.value, y: +yv[r.team] }); });
+      xl = String(bx.title || '가로'); yl = String(by.title || '세로');
+    }
+    var me = P.filter(function (p) { return p.me; })[0]; if (!me || P.length < 4) return '';
+    var xs = P.map(function (p) { return p.x; }), ys = P.map(function (p) { return p.y; });
+    var sp = function (a) { return (Math.max.apply(null, a) - Math.min.apply(null, a)) || 1; }, sx = sp(xs), sy = sp(ys);
+    var med = function (a) { a = a.slice().sort(function (p, q) { return p - q; }); return a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2; };
+    var rkx = function (p) { return rankOf(xs, p.x, !xInv); }, rky = function (p) { return rankOf(ys, p.y, !yInv); };
+    var rk = function (r) { return (r.tie ? '공동 ' : '') + r.rk + '위'; };
+    var near = P.filter(function (p) { return !p.me; }).map(function (p) { var a = (p.x - me.x) / sx, b = (p.y - me.y) / sy; return { p: p, d: a * a + b * b }; }).sort(function (a, b) { return a.d - b.d; }).slice(0, 2).map(function (z) { return z.p.n; });
+    var hiX = me.x > med(xs), hiY = yInv ? me.y < med(ys) : me.y > med(ys), eqX = Math.abs(me.x - med(xs)) < 1e-9, eqY = Math.abs(me.y - med(ys)) < 1e-9, where = '';
+    if (!eqX && !eqY) where = gfga ? (hiX && hiY ? '잘 넣고 잘 막는 칸' : hiX ? '넣는 건 잘하는 칸' : hiY ? '막는 건 잘하는 칸' : '둘 다 리그 중간 아래 칸')
+      : (hiX && hiY ? '둘 다 리그 중간보다 높아요' : hiX ? esc(xl) + '만 리그 중간보다 높아요' : hiY ? esc(yl) + '만 리그 중간보다 높아요' : '둘 다 리그 중간보다 낮아요');
+    var nx = (d.next || [])[0], on = nx && nx.opp ? P.filter(function (p) { return p.n === String(nx.opp); })[0] : null;
+    var note = gfga ? '순위표 경기당 득실 기준(보정 전) · 실점은 적을수록 높은 순위' : '순위는 숫자가 큰 순서 · 좋고 나쁨이 아닌 기록도 있어요';
+    return '<div class="sfa-mapread"><p><b>' + esc(me.n) + '</b> · ' + esc(xl) + ' <em>' + rk(rkx(me)) + '</em> · ' + esc(yl) + ' <em>' + rk(rky(me)) + '</em>' + (where ? ' · ' + where : '') + '</p>'
+      + '<p class="s">' + (near.length ? '가장 비슷한 팀 <b>' + near.map(esc).join('</b> · <b>') + '</b>' : '')
+      + (on ? (near.length ? ' · ' : '') + '⚔️ 다음 상대 <b>' + esc(on.n) + '</b> ' + esc(xl) + ' ' + rk(rkx(on)) + ' · ' + esc(yl) + ' ' + rk(rky(on)) : '') + '</p><small>' + P.length + '팀 중 · ' + note + '</small></div>';
+  }
+
+  // ════ dh-goal-v1 · ⚽ 골 해부 (jacob 12-22 FM 데이터 허브 화면: "쓸만한 거 + 더 업글") ════
+  // FM's 데이터 허브 › 골 기록 분석 (d.stats.hub, read with the off-match stats read) on one card, answer first:
+  // how we score / how we concede (where · what shot · when · what assist · which position) and up to three things to look at.
+  // FM's numbers only (its own window of recent matches, every competition) — never mixed with 야고비's xG or own match log.
+  var GH_T = ['1-15', '16-30', '31-45', '46-60', '61-75', '76-90', '90+'], GH_POS = ['GK', 'DL', 'DC', 'DR', 'WBL', 'WBR', 'DM', 'ML', 'MC', 'MR', 'AML', 'AMC', 'AMR', 'ST'];
+  var GH_AL = ['박스 안', '박스 바로 앞', '왼쪽 측면', '오른쪽 측면', '우리 진영'];
+  function ghSum(a) { return (a || []).reduce(function (x, y) { return x + (+y || 0); }, 0); }
+  function ghTop(a) { var m = -1, i = -1; (a || []).forEach(function (v, k) { if (v > m) { m = v; i = k; } }); return i; }
+  function ghPct(v, t) { return t > 0 ? Math.round(v * 100 / t) : 0; }
+  function ghAreas(z) {   // 13 FM shot zones → 7 areas a person reads: 골문 앞 · 박스 가운데 · 박스 왼/오 · 박스 밖 가운데 · 먼 왼/오
+    return z && z.length === 13 ? { six: z[0], mid: z[1], bl: z[2] + z[4], br: z[3] + z[5], out: z[6] + z[7] + z[8], wl: z[9] + z[11], wr: z[10] + z[12] } : null;
+  }
+  function ghPitch(A, cls) {
+    if (!A) return ''; var mx = Math.max(A.six, A.mid, A.bl, A.br, A.out, A.wl, A.wr, 1);
+    var c = function (k, v, st) { return '<i class="z ' + k + (v === mx ? ' ghx' : '') + '" style="' + st + ';--a:' + (v ? (0.12 + 0.6 * v / mx).toFixed(2) : 0) + '">' + (v || '–') + '</i>'; };
+    return '<div class="sfa-ghp ' + cls + '" role="img" aria-label="슈팅 위치별 골 수">' + c('six', A.six, 'left:34%;top:0;width:32%;height:26%') + c('mid', A.mid, 'left:34%;top:26%;width:32%;height:32%')
+      + c('bl', A.bl, 'left:14%;top:0;width:20%;height:58%') + c('br', A.br, 'left:66%;top:0;width:20%;height:58%')
+      + c('wl', A.wl, 'left:0;top:0;width:14%;height:100%') + c('wr', A.wr, 'left:86%;top:0;width:14%;height:100%') + c('out', A.out, 'left:14%;top:58%;width:72%;height:42%') + '</div>';
+  }
+  function ghBars(rows, max, n) {   // [{k,v}] biggest first, n rows, the top one marked
+    var L = (rows || []).filter(function (r) { return r && r.v > 0; }).sort(function (a, b) { return b.v - a.v; }).slice(0, n); if (!L.length) return '';
+    var mx = L[0].v, tot = ghSum((rows || []).map(function (r) { return r.v; }));
+    return '<div class="sfa-ghb">' + L.map(function (r, i) { return '<div' + (i === 0 ? ' class="ghx"' : '') + '><span>' + esc(r.k) + '</span><u><i style="width:' + Math.max(3, Math.round(r.v * 100 / mx)) + '%"></i></u><b>' + r.v + '</b><em>' + ghPct(r.v, tot) + '%</em></div>'; }).join('') + '</div>';
+  }
+  function ghTimes(t) {
+    if (!t || t.length !== 7) return ''; var mx = Math.max.apply(null, t.concat([1])), top = ghTop(t);
+    return '<div class="sfa-ght">' + t.map(function (v, i) { return '<div' + (i === top && v > 0 ? ' class="ghx"' : '') + '><b>' + v + '</b><i style="height:' + Math.round(v * 56 / mx) + 'px"></i><span>' + GH_T[i] + '</span></div>'; }).join('') + '</div>';
+  }
+  function ghPosChips(p) {
+    if (!p || p.length !== 14) return ''; var L = p.map(function (v, i) { return { k: GH_POS[i], v: v }; }).filter(function (x) { return x.v > 0; }).sort(function (a, b) { return b.v - a.v; }).slice(0, 5);
+    return L.length ? '<div class="sfa-ghc">' + L.map(function (x, i) { return '<span' + (i === 0 ? ' class="ghx"' : '') + '>' + x.k + '<b>' + x.v + '</b></span>'; }).join('') + '</div>' : '';
+  }
+  function ghSide(S, ours) {
+    var tot = ghSum(S.t) || ghSum(S.z) || ghSum((S.how || []).map(function (r) { return r.v; })), A = ghAreas(S.z), cls = ours ? 'f' : 'a';
+    var blk = function (lab, h) { return h ? '<div class="sfa-ghk"><h4>' + lab + '</h4>' + h + '</div>' : ''; };
+    var al = S.al && S.al.length === 5 ? ghBars(S.al.map(function (v, i) { return { k: GH_AL[i], v: v }; }), 0, 3) : '';
+    return '<div class="sfa-ghs ' + cls + '"><div class="sfa-ghn"><b>' + tot + '</b><span>' + (ours ? '득점' : '실점') + '</span></div>'
+      + '<div class="sfa-ghg">' + blk('어디서 찼나', ghPitch(A, cls)) + blk('어떤 슛', ghBars(S.how, 0, 5)) + blk('언제', ghTimes(S.t)) + blk(ours ? '어떤 도움' : '어떤 도움을 내줬나', ghBars(S.ah, 0, 4))
+      + blk(ours ? '도움이 나온 곳' : '도움을 내준 곳', al) + blk(ours ? '누가 (자리)' : '상대 누구에게 (자리)', ghPosChips(S.pos)) + '</div></div>';
+  }
+  function ghSay(S, ours) {   // one sentence per side, from the biggest share of each kind (only what FM answered)
+    var P = [], tot = ghSum(S.t) || ghSum(S.z); if (!tot) return '';
+    var A = ghAreas(S.z); if (A) { var box = A.six + A.mid; if (box > 0) P.push(tot + (ours ? '골' : '실점') + ' 중 <em>' + box + '골이 골문 앞 가운데</em>'); }
+    var ah = (S.ah || []).slice().sort(function (a, b) { return b.v - a.v; })[0], at = ghSum((S.ah || []).map(function (r) { return r.v; }));
+    if (ah && ah.v > 0) P.push((ours ? '도움 1위는 ' : '내준 도움 1위는 ') + '<em>' + esc(ah.k) + ' ' + ah.v + '개</em>(' + ghPct(ah.v, at) + '%)');
+    if (S.t && S.t.length === 7) { var i = ghTop(S.t); if (S.t[i] > 0) P.push('<em>' + GH_T[i] + '분</em>에 가장 많이 ' + (ours ? '넣었어요' : '먹었어요') + '(' + S.t[i] + '골)'); }
+    return P.length ? P.join(' · ') : '';
+  }
+  function ghTodo(H) {   // up to three plain observations; a line only when the share is clearly lopsided
+    var out = [], F = H.f, A = H.a;
+    if (A && A.t && A.t.length === 7) { var ta = ghSum(A.t), i = ghTop(A.t); if (ta >= 10 && A.t[i] >= ta / 7 * 1.5) out.push('실점이 <b>' + GH_T[i] + '분</b>에 몰려요 (' + A.t[i] + '골 · ' + ghPct(A.t[i], ta) + '%). 그 시간대 집중력과 교체 시점을 확인해 보세요.'); }
+    if (A && A.ah) { var at = ghSum(A.ah.map(function (r) { return r.v; })), a1 = A.ah.slice().sort(function (x, y) { return y.v - x.v; })[0]; if (at >= 10 && a1 && a1.v >= at * 0.3) out.push('내준 도움의 <b>' + ghPct(a1.v, at) + '%가 ' + esc(a1.k) + '</b>예요. 그 길을 막는 수비 훈련과 지시를 확인해 보세요.'); }
+    if (F && F.pos && F.pos.length === 14) { var tp = ghSum(F.pos), k = ghTop(F.pos); if (tp >= 10 && F.pos[k] >= tp * 0.45) out.push('득점의 <b>' + ghPct(F.pos[k], tp) + '%가 ' + GH_POS[k] + ' 한 자리</b>에서 나와요. 그 선수가 빠지는 날의 두 번째 길을 준비해 두세요.'); }
+    if (out.length < 3 && F && F.t && F.t.length === 7) { var tf = ghSum(F.t), late = F.t[5] + F.t[6]; if (tf >= 10 && late <= tf * 0.12) out.push('<b>76분 이후 득점이 ' + late + '골</b>뿐이에요 (' + ghPct(late, tf) + '%). 막판 체력과 교체 카드를 확인해 보세요.'); }
+    return out.slice(0, 3);
+  }
+  function goalhub(d) {
+    var H = d && d.stats && d.stats.hub; if (!H || (!H.f && !H.a)) return ''; css();
+    var n = (H.f && H.f.n) || (H.a && H.a.n), say = '', todo = ghTodo(H);
+    if (H.f) { var s1 = ghSay(H.f, true); if (s1) say += '<div class="f"><small>넣는 법</small><p>' + s1 + '</p></div>'; }
+    if (H.a) { var s2 = ghSay(H.a, false); if (s2) say += '<div class="a"><small>먹는 법</small><p>' + s2 + '</p></div>'; }
+    return '<div class="card sfa sfa-gh" style="margin-top:14px"><h3>⚽ 골 해부<small>FM 데이터 허브 집계' + (n ? ' · 최근 ' + n + '경기 안팎' : '') + ' · 모든 대회</small></h3>'
+      + (say ? '<div class="sfa-ghsay">' + say + '</div>' : '')
+      + '<div class="sfa-gh2">' + (H.f ? ghSide(H.f, true) : '') + (H.a ? ghSide(H.a, false) : '') + '</div>'
+      + (todo.length ? '<div class="sfa-ghtodo"><small>그래서 볼 것</small><ol>' + todo.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ol></div>' : '')
+      + '<p class="sfa-note">FM이 센 숫자예요. 야고비가 못 본 경기도 들어 있어서 위 \'15분 득실\'(야고비가 본 경기)과 다를 수 있어요. 실점의 자리는 골을 넣은 상대 선수의 자리예요.</p></div>';
+  }
 
   // ════ 🎯 기대 대비 결과 ════
   function xpect(d, cat) {
@@ -352,6 +452,16 @@
   function css() {
     wire(); if (document.getElementById('sfa-css')) return; var s = document.createElement('style'); s.id = 'sfa-css';
     s.textContent = [
+      '.sfa-gh{--ghf:var(--sfg);--gha:var(--sfb)}.sfa-ghsay{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:2px 0 12px}.sfa-ghsay>div{border-left:4px solid var(--ghf);background:var(--soft);border-radius:0 8px 8px 0;padding:7px 12px}.sfa-ghsay>div.a{border-color:var(--gha)}.sfa-ghsay small{font-size:11.5px;font-weight:800;letter-spacing:.04em;color:var(--ghf)}.sfa-ghsay .a small{color:var(--gha)}.sfa-ghsay p{margin:2px 0 0;font-size:15.5px;font-weight:700;line-height:1.45;color:var(--ink)}.sfa-ghsay p em{font-style:normal;color:var(--acc)}',
+      '.sfa-gh2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 20px}.sfa-ghs{--c:var(--ghf);min-width:0}.sfa-ghs.a{--c:var(--gha);border-left:1px solid var(--line);padding-left:20px}.sfa-ghn{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}.sfa-ghn b{font-size:38px;font-weight:900;line-height:1;color:var(--c)}.sfa-ghn span{font-size:14px;font-weight:700;color:var(--muted)}',
+      '.sfa-ghg{display:grid;grid-template-columns:repeat(auto-fit,minmax(212px,1fr));gap:12px 18px}.sfa-ghk{min-width:0}.sfa-ghk h4{margin:0 0 5px;font-size:11.5px;font-weight:800;letter-spacing:.04em;color:var(--muted)}',
+      '.sfa-ghp{position:relative;height:140px;max-width:230px;border:2px solid var(--muted);border-bottom-style:dashed;border-radius:2px}.sfa-ghp .z{position:absolute;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:14px;font-weight:800;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line);background:color-mix(in srgb,var(--c) calc(var(--a)*100%),transparent)}.sfa-ghp .z.ghx{font-size:18px;font-weight:900;box-shadow:inset 0 0 0 2px var(--acc)}.sfa-ghp .z.wl,.sfa-ghp .z.wr{font-size:12px}',
+      '.sfa-ghb>div{display:grid;grid-template-columns:minmax(64px,auto) minmax(0,1fr) 26px 34px;gap:7px;align-items:center;height:22px;font-size:13.5px}.sfa-ghb span{white-space:nowrap;color:var(--ink)}.sfa-ghb u{height:9px;border-radius:2px;background:var(--soft);text-decoration:none;overflow:hidden}.sfa-ghb u i{display:block;height:100%;background:var(--c);border-radius:2px}.sfa-ghb .ghx u i{background:var(--acc)}.sfa-ghb b{text-align:right;font-weight:800}.sfa-ghb em{font-style:normal;font-size:11.5px;color:var(--faint);text-align:right}',
+      '.sfa-ght{display:flex;gap:5px;align-items:flex-end;height:96px}.sfa-ght>div{flex:1 1 0;min-width:0;max-width:40px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}.sfa-ght b{font-size:13.5px;font-weight:800}.sfa-ght i{width:100%;border-radius:3px 3px 0 0;background:var(--c);min-height:2px}.sfa-ght .ghx i{background:var(--acc)}.sfa-ght .ghx b{color:var(--acc)}.sfa-ght span{font-size:10px;letter-spacing:-.4px;color:var(--faint);margin-top:3px;white-space:nowrap}',
+      '.sfa-ghc{display:flex;flex-wrap:wrap;gap:5px}.sfa-ghc span{font-size:13px;font-weight:700;padding:2px 8px;border-radius:5px;background:var(--soft);border:1px solid var(--line);color:var(--ink)}.sfa-ghc span b{margin-left:5px;color:var(--c)}.sfa-ghc span.ghx{border-color:var(--acc)}',
+      '.sfa-ghtodo{margin:14px 0 2px;padding:9px 14px;border:1px solid var(--line);border-radius:8px;background:var(--soft)}.sfa-ghtodo small{font-size:11.5px;font-weight:800;letter-spacing:.04em;color:var(--acc)}.sfa-ghtodo ol{margin:5px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:6px 18px;counter-reset:gh}.sfa-ghtodo li{counter-increment:gh;position:relative;padding-left:28px;font-size:14px;line-height:1.5;color:var(--ink)}.sfa-ghtodo li:before{content:counter(gh);position:absolute;left:0;top:1px;width:20px;height:20px;border-radius:50%;background:var(--acc);color:#fff;font-size:12px;font-weight:800;text-align:center;line-height:20px}',
+      '@container (max-width:860px){.sfa-ghsay,.sfa-gh2{grid-template-columns:minmax(0,1fr)}.sfa-ghs.a{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:12px;margin-top:12px}}',
+      '.sfa-mapread{margin:8px 6px 2px;padding:8px 12px;border-left:4px solid var(--acc);background:var(--soft);border-radius:0 8px 8px 0;font-variant-numeric:tabular-nums}.sfa-mapread p{margin:0;font-size:15px;font-weight:700;line-height:1.45;color:var(--ink)}.sfa-mapread p em{font-style:normal;color:var(--acc)}.sfa-mapread p.s{font-size:13.5px;font-weight:600;color:var(--muted)}.sfa-mapread p.s b{color:var(--ink)}.sfa-mapread p.s:empty{display:none}.sfa-mapread small{display:block;margin-top:2px;font-size:11.5px;color:var(--faint)}',
       '.sfa{--sfu:' + C_US + ';--sfg:' + C_GOOD + ';--sfb:' + C_BAD + ';font-variant-numeric:tabular-nums;container-type:inline-size}',
       '.sfa h3{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sfa-chips{display:inline-flex;gap:4px;margin-left:auto}.sfa-chips.sm{margin-left:8px}',
       '.sfa-chips button{font:inherit;font-size:12px;font-weight:650;padding:3px 9px;border-radius:6px;border:1px solid var(--line);background:var(--soft);color:var(--muted);cursor:pointer}.sfa-chips button.on{background:var(--acc);border-color:var(--acc);color:#fff}.sfa-chips button:disabled{opacity:.5;cursor:default}.sfa-chips small{font-size:11px;font-weight:500}',
@@ -380,5 +490,5 @@
     document.head.appendChild(s);
   }
 
-  Y.mods.sfa = { style: style, league: league, xpect: xpect, _: { goalsOf: goalsOf, slots: slots, agg: agg, sentence: sentence } };
+  Y.mods.sfa = { style: style, league: league, xpect: xpect, mapRead: mapRead, goalhub: goalhub, _: { goalsOf: goalsOf, slots: slots, agg: agg, sentence: sentence } };
 })();

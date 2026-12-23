@@ -27,7 +27,7 @@ namespace SeasonReview
         private void AddPotmLine(VisualElement row)
         {
             if (_model == null || !(PotmLines.TryGetValue(_model, out string line) || (_model.Source != null && PotmLines.TryGetValue(_model.Source, out line)))) return;
-            var summary = Text(line, 13f, TextColor);
+            var summary = Text(line, 14f, TextColor);
             summary.style.marginBottom = new StyleLength(6f);
             Try(() => summary.style.width = new StyleLength(Length.Percent(100f)));
             Try(() => summary.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.Normal));
@@ -54,7 +54,7 @@ namespace SeasonReview
         private void AddCapsuleLine(VisualElement row)
         {
             if (_model == null || !(CapsuleLines.TryGetValue(_model, out var summary) || (_model.Source != null && CapsuleLines.TryGetValue(_model.Source, out summary)))) return;
-            var label = Text(summary, 13f, AccentColor);
+            var label = Text(summary, 14f, AccentColor);
             label.style.marginBottom = new StyleLength(6f);
             Try(() => label.style.width = new StyleLength(Length.Percent(100f)));
             row.Add(label);
@@ -97,7 +97,7 @@ namespace SeasonReview
             // and links what the full 야고비 has in its own menu: 이번에 바뀐 것, 자주 묻는 질문, 오류 신고, and the key that opens the panel.
             string avail = UpdateNotice.Available;
             var ver = Text(strings.Format("recap.set.ver", ("ver", Plugin.Version)) + "  " + (avail != null ? strings.Format("recap.set.newer", ("ver", avail)) : strings.Get("recap.set.latest"))
-                + "  ·  " + strings.Format("recap.set.key", ("key", Plugin.PanelHotkeyText.Value ?? Plugin.DefaultPanelHotkey)), 13f, avail != null ? AccentColor : TextColor);
+                + "  ·  " + strings.Format("recap.set.key", ("key", Plugin.PanelHotkeyText.Value ?? Plugin.DefaultPanelHotkey)), 14f, avail != null ? AccentColor : TextColor);
             ver.style.marginBottom = new StyleLength(6f);
             Try(() => ver.style.width = new StyleLength(Length.Percent(100f)));
             row.Add(ver);
@@ -106,7 +106,7 @@ namespace SeasonReview
             string panelStatus = InFmCfg.PanelStatus;
             if (!string.IsNullOrEmpty(panelStatus))
             {
-                var status = Text(panelStatus, 13f, NoticeColor);
+                var status = Text(panelStatus, 14f, NoticeColor);
                 Try(() => status.style.width = new StyleLength(Length.Percent(100f)));
                 row.Add(status);
             }
@@ -130,7 +130,7 @@ namespace SeasonReview
             Toggle(Plugin.RecapAutoInstall, "recap.set.autoupdate");
             Toggle(Plugin.PanelArt, "recap.set.art", () => { try { if (_model != null) Render(_model, _pageIndex); } catch (Exception) { } });   // mg-art-v1
 
-            // set-tabs-v1 (jacob 12-12 settings tidy): the switches come first, then 이번에 바뀐 것 · 자주 묻는 질문 · 오류 신고, then 야고비 전부 켜기.
+            // set-tabs-v1 (jacob 12-12 settings tidy): the switches come first, then 이번에 바뀐 것 · 자주 묻는 질문 · 오류 신고.
             Link("recap.set.notes", () => UpdateNotice.Page);
             Link("recap.set.faq", () => "https://github.com/" + UpdateNotice.Repository + "/blob/main/FAQ.md");
             Link("recap.set.bug", () =>
@@ -140,24 +140,14 @@ namespace SeasonReview
                 return "https://github.com/" + UpdateNotice.Repository + "/issues/new/choose";
             });
 
-            // Back to the whole of 야고비: the setup program on this PC (installed with 야고비 설치·관리), else the
-            // download page. Both start outside the game, so Steam does not count them as part of FM27.
-            var full = MakeButton(strings.Get("recap.set.full"), TabBg, OpenFullYagobi);
-            full.style.marginRight = new StyleLength(8f);
-            full.style.marginBottom = new StyleLength(4f);
-            full.style.fontSize = new StyleLength(13f);
-            full.style.color = new StyleColor(AccentColor);
-            if (!_rows) full.style.width = new StyleLength(240f);
-            row.Add(full);
-
-            var hint = Text(strings.Get("recap.set.hint"), 12f, NoticeColor);
+            var hint = Text(strings.Get("recap.set.hint"), 14f, NoticeColor);
             hint.style.marginTop = new StyleLength(2f);
             Try(() => hint.style.width = new StyleLength(Length.Percent(100f)));
             row.Add(hint);
             string numline = NumlineRecap(_model);
             if (numline != null)
             {
-                var shirt = Text(numline, 13f, TextColor);
+                var shirt = Text(numline, 14f, TextColor);
                 shirt.style.marginTop = new StyleLength(4f);
                 Try(() => shirt.style.width = new StyleLength(Length.Percent(100f)));
                 row.Add(shirt);
@@ -205,6 +195,20 @@ namespace SeasonReview
                 return name == null ? null : $"올해의 {number}번: {name} · {goals}골";
             }
             catch (Exception) { return null; } // Earlier report formats may not carry squad numbers.
+        }
+
+        // Kept for the legacy host only. The standalone recap has no full-app link.
+        private void LegacyFullLink(VisualElement row, Strings strings)
+        {
+            // Back to the whole of 야고비: the setup program on this PC (installed with 야고비 설치·관리), else the
+            // download page. Both start outside the game, so Steam does not count them as part of FM27.
+            var full = MakeButton(strings.Get("recap.set.full"), TabBg, OpenFullYagobi);
+            full.style.marginRight = new StyleLength(8f);
+            full.style.marginBottom = new StyleLength(4f);
+            full.style.fontSize = new StyleLength(13f);
+            full.style.color = new StyleColor(AccentColor);
+            if (!_rows) full.style.width = new StyleLength(240f);
+            row.Add(full);
         }
 
         private static void OpenFullYagobi()

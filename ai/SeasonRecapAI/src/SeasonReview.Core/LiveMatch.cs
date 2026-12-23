@@ -57,6 +57,23 @@ namespace SeasonReview
             return sb.ToString();
         }
 
+        // apart-colour-v1 (jacob 12-22 photo, Leyton Orient at Arsenal: both red, so the xG and shot bars could not be told apart).
+        internal static bool NearColour(string a, string b)
+        {
+            if (a == null || b == null || a.Length != 7 || b.Length != 7) return false;
+            int x = Convert.ToInt32(a.Substring(1), 16), y = Convert.ToInt32(b.Substring(1), 16);
+            int r1 = x >> 16, r2 = y >> 16, dr = r1 - r2, dg = ((x >> 8) & 255) - ((y >> 8) & 255), db = (x & 255) - (y & 255);
+            float mean = (r1 + r2) / 2f;   // "redmean": close to how far apart two colours look, 0..765
+            return Math.Sqrt((2 + mean / 256) * dr * dr + 4 * dg * dg + (2 + (255 - mean) / 256) * db * db) < 150;
+        }
+
+        internal static string ApartColour(string ours, string theirs, params string[] others)
+        {
+            if (!NearColour(ours, theirs)) return theirs;
+            foreach (var c in others) if (c != null && !NearColour(ours, c)) return c;
+            return NearColour(ours, "#aab4c6") ? "#3f4a63" : "#aab4c6";
+        }
+
         internal sealed class Detail
         {
             internal DateTime TickSeen, ConditionSeen, RatingSeen;
@@ -64,6 +81,8 @@ namespace SeasonReview
             internal bool IsPlayOff, SecondLeg;
             internal int? AggHome, AggAway;
             public string home, away, hs, @as, time, comp, stage, date, scorers, potm;
+            public string gcRun;
+            public long? gcStart;
             internal string matchClock; // MatchTime only, never a scheduled kick-off or latest-score time
             public TacticTimeline.Change[] tacTl;
             /// <summary>club-col-v1 (jacob '우리 팀 파란색이랑 정보창 파란색이랑 달라'): FM's own club primary colours (#rrggbb, what FM's scoreboard shows), null when unknown.</summary>
@@ -260,6 +279,101 @@ namespace SeasonReview
             else if (time != _flagTime && ClockSeconds(_flagTime) >= 0) _clockMovedAt = now;
             _flagAt = now; _flagTime = time; _flagPlay = playing; _flagReplay = replay;
             _flagHome = m?.home; _flagAway = m?.away; _flagDate = m?.date;
+        }
+
+        // The Match global can change underneath a read. Compare its own identity
+        // to the active run and cache just managed strings, never an FM object.
+        private static string _viewRun, _viewHome, _viewAway, _viewDate;
+        private static DateTime _viewAt, _catchupAt;
+        private static bool _viewActive;
+        private static readonly int[] LagWindow = new int[64];
+        private static int _lagCount;
+        private static string _sampleRun;
+
+        private static bool IsSameView(GameRecord v, Detail m)
+        {
+            if (v == null || m?.gcRun == null || m.date == null || m.home == null || m.away == null) return false;
+            string h = v.Get("HomeTeam.Name"), a = v.Get("AwayTeam.Name"), day = v.Get("FixtureDate");
+            if (h == null || a == null || day == null) return false;
+            if (_viewRun == m.gcRun && h == _viewHome && a == _viewAway && day == _viewDate) return true;
+            if (m.home != SeasonDataBuilder.Text(h) || m.away != SeasonDataBuilder.Text(a) ||
+                m.date != SeasonDataBuilder.Date(day)?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)) return false;
+            _viewRun = m.gcRun; _viewHome = h; _viewAway = a; _viewDate = day;
+            return true;
+        }
+
+        // One sample per verified, playing, non-replay flags response. Include zero
+        // and small gaps, independently of the rate-limited "[fresh] lag" warnings.
+        private static void FlushLag()
+        {
+            int n = _lagCount;
+            if (n == 0) return;
+            _lagCount = 0;
+            Array.Sort(LagWindow, 0, n);
+            double median = (LagWindow[(n - 1) / 2] + LagWindow[n / 2]) / 2.0;
+            LiveHub.Trace?.Invoke($"[fresh] samples={n} median={median:0.#}s p90={LagWindow[(9 * n - 1) / 10]}s max={LagWindow[n - 1]}s (FM clock)");
+        }
+
+        internal static bool ObserveView(GameRecord v)
+        {
+            _viewActive = false;
+            var m = MatchNow;
+            if (!IsSameView(v, m) || v.Get("MatchIsInReplay") != "False") return false;
+            var period = v.Get("MatchStatePeriod");
+            if (string.IsNullOrEmpty(period)) return false;
+            if (_sampleRun != m.gcRun) { FlushLag(); _sampleRun = m.gcRun; _catchupAt = default; }
+            WhistleGate(m, period);  // extra time or shoot-out also re-arms the FT edge
+            if (VizFm.IsFullTime(period))
+            {
+                FlushLag();
+                return false;
+            }
+            if (m.replay == "True" || v.Get("IsPlaying") != "True" || period != m.period || VizFm.IsHalfTime(period)) return false;
+            int flags = ClockSeconds(v.Get("MatchTime")), tick = ClockSeconds(m.matchClock);
+            if (tick < 0 || flags < 0) return false;
+            _viewAt = DateTime.UtcNow;
+            _viewActive = true;
+            int gap = Math.Max(0, flags - tick);
+            LagWindow[_lagCount++] = gap;
+            if (_lagCount == LagWindow.Length) FlushLag();
+            if (gap < 4 || _viewAt < _catchupAt) return false;
+            _catchupAt = _viewAt.AddMilliseconds(350);
+            return true;
+        }
+
+        internal static bool CurrentViewReady
+        {
+            get
+            {
+                var m = MatchNow;
+                return _viewActive && !LastWanted && m != null && m.gcRun == _viewRun &&
+                    m.replay != "True" && !VizFm.IsBreak(m.period) && (DateTime.UtcNow - _viewAt).TotalSeconds < 2 &&
+                    m.hMen?.Count >= 7 && m.aMen?.Count >= 7;
+            }
+        }
+
+        // Do not publish a partial short answer over a complete snapshot. The
+        // controller immediately retries once with both fixture branches enabled.
+        internal static bool CompleteCurrentView(GameRecord raw)
+        {
+            var m = MatchNow;
+            var h = raw.Items(SeasonSpec.MatchView).FirstOrDefault();
+            var a = raw.Items(SeasonSpec.MatchView + SeasonSpec.MatchAwayKey).FirstOrDefault();
+            if (!IsSameView(h, m)) return false;
+            if (h.Get("MatchIsInReplay") == "False") WhistleGate(m, h.Get("MatchStatePeriod"));
+            if (a == null || (raw.Get("IsDuringMatch") != "True" && raw.Get("IsViewingMatch") != "True") ||
+                SeasonDataBuilder.Text(raw.Get(SeasonSpec.Team + ".Name")) != _last?.club ||
+                h.Get("MatchIsLive") != "True" || string.IsNullOrEmpty(h.Get("MatchStatePeriod")) ||
+                h.Get("MatchIsInReplay") != "False" || VizFm.IsBreak(h.Get("MatchStatePeriod")) ||
+                ClockSeconds(h.Get("MatchTime")) < 0 || Goals(h.Get("MatchHomeScore")) < 0 || Goals(h.Get("MatchAwayScore")) < 0)
+                return false;
+            static bool Ready(GameRecord side, string key)
+            {
+                if (!side.Lists.TryGetValue(key, out var men) || men == null || men.Count < 7) return false;
+                foreach (var row in men) if (string.IsNullOrEmpty(row.Get("Player.Name"))) return false;
+                return !string.IsNullOrEmpty(side.Get("Stats"));
+            }
+            return Ready(h, SeasonSpec.MatchPlayersHome) && Ready(a, SeasonSpec.MatchPlayersAway);
         }
 
         internal static int ClockSeconds(string text)
@@ -483,6 +597,7 @@ namespace SeasonReview
         {
             public string name;
             public int? no, goals, assists, shots, onTarget, passes, passesOk, keyPasses, dribbles, tackles, interceptions, lost, fouls, saves;
+            internal int? woodwork; // Keep a real zero distinct from a key absent in this build's GameRecord.
             public double? rating, xg, xa, km;
             public int? aerialOk, aerial; // preserve real 0/3, distinct from missing extras
             /// <summary>Condition in percent as the game shows it (null when it gave none).</summary>
@@ -654,6 +769,7 @@ namespace SeasonReview
                     name = name, no = Whole(p.Get("SquadNumber")),
                     rating = rating is double r && r > 0 && r <= 10 ? Math.Round(r, 1) : null,
                     goals = Whole(p.Get("Goals")), assists = Whole(p.Get("Assists")), shots = Whole(p.Get("ShotAttempts")),
+                    woodwork = Whole(p.Get("ShotHitWoodwork")),
                     onTarget = Whole(p.Get("ShotsOnTarget")), xg = Num(p.Get("ExpectedGoals")), xa = Num(p.Get("ExpectedAssists")),
                     passes = Whole(p.Get("PassAttempts")), passesOk = Whole(p.Get("PassCompleted")), keyPasses = Whole(p.Get("KeyPasses")),
                     aerial = Whole(p.Get("AerialDuelsAttempted")), aerialOk = Whole(p.Get("AerialDuelsCompleted")),
@@ -909,6 +1025,9 @@ namespace SeasonReview
                     det.AwayPrimary = f.Get("AwayTeam.PrimaryColour"); det.AwaySecondary = f.Get("AwayTeam.SecondaryColour");
                     det.hcol = HexColour(det.HomePrimary); det.acol = HexColour(det.AwayPrimary);
                     det.HomeKit = f.Get("MatchHomeKitColour"); det.AwayKit = f.Get("MatchAwayKitColour");
+                    // Our own colour never moves. A rival in the same colour is drawn in its shirt or second colour.
+                    if (det.mineHome) det.acol = ApartColour(det.hcol, det.acol, HexColour(det.AwayKit), HexColour(det.AwaySecondary));
+                    else det.hcol = ApartColour(det.acol, det.hcol, HexColour(det.HomeKit), HexColour(det.HomeSecondary));
                 }
                 XiOf(det, f);
                 return det;
@@ -1021,6 +1140,9 @@ namespace SeasonReview
             {
                 var m = DetailOf(Fixture(r, key), result.club, during, today, rootClock);
                 notes = notes == null ? Note : notes + " || " + Note;
+                if (key == SeasonSpec.MatchView && m != null && m.replay == "False" && _last?.match is { } prior &&
+                    m.home == prior.home && m.away == prior.away && m.date == prior.date)
+                    WhistleGate(prior, m.period);
                 if (m != null && (m.home == result.club || m.away == result.club)) NoteFullTimeCandidate(m);
                 if (m == null || !m.live || m.home != result.club && m.away != result.club) continue;
                 // The fullest answer wins (the match on screen usually; the next fixture as the fallback).
@@ -1090,7 +1212,22 @@ namespace SeasonReview
                 }
             }
             catch (Exception) { }
+            // ft-zero-v1 (jacob 12-22 레이턴–브렌트포드 2-1: 0-0, no shots, no ratings for a minute after he left the match): while FM closes
+            // a match the next-fixture row answers once more as live with every number emptied. Such a read keeps what the match last had.
+            try
+            {
+                var pv = _last?.match; var em = result.match;
+                if (pv != null && em != null && em.home == pv.home && em.away == pv.away && (em.date == null || em.date == pv.date) && Emptied(em, pv))
+                {
+                    em.hs = pv.hs; em.@as = pv.@as; em.hStats = pv.hStats; em.aStats = pv.aStats; em.hMen = pv.hMen; em.aMen = pv.aMen;
+                    em.hInc = pv.hInc; em.aInc = pv.aInc; em.time = pv.time; em.matchClock = pv.matchClock; em.period = pv.period ?? em.period;
+                    em.mscore = pv.mscore ?? em.mscore; em.date ??= pv.date;
+                    Note += " || emptied read: kept " + pv.hs + "-" + pv.@as;
+                }
+            }
+            catch (Exception) { }
             HoldScore(result.match);
+            MarkPlay(result.match);
             if (result.match != null) AttachTimeline(result.match);
             if (result.match != null) NoteFullTimeCandidate(result.match);
             NoteFtTable(result);
@@ -1114,7 +1251,7 @@ namespace SeasonReview
             if (!keepLast) { _last = result.match != null ? result : null; _miss = 0; _lastAt = DateTime.UtcNow; }   // a kept match does not renew LiveNow (Fable 615 S-1)
             if (result.table.Count == 0 && result.scores.Count == 0 && result.match == null) return null;
             result.infm = InFmPushStore.On ? true : null; result.ngWho = InFmPushStore.On ? InFmPushStore.NativeGoalFresh() : null;
-            return serialize(result);
+            return serialize(DisplayResult(result));
         }
 
         // EF-3. The full match read alone checks whether to arm the sampler. No disk polling every tick.
@@ -1176,6 +1313,19 @@ namespace SeasonReview
         /// The game winds its score back while it replays a goal; the score we show never drops during a replay
         /// (outside one it may: a goal ruled out).
         /// </summary>
+        private static double ShotsOf(Detail d) => (d?.hStats != null && d.hStats.TryGetValue("TotalShots", out var h) ? h : 0) + (d?.aStats != null && d.aStats.TryGetValue("TotalShots", out var a) ? a : 0);
+        /// <summary>ft-zero-v1: a read of the same match whose score went down while every shot is gone (the old one had some), or that
+        /// fell to 0-0 from two or more goals: the fixture row FM empties while it closes the match, not a disallowed goal.</summary>
+        private static bool Emptied(Detail now, Detail old)
+        {
+            if (now == null || old == null || now.replay == "True") return false;   // a replayed goal shows an earlier score: HoldScore's case
+            int nh = Math.Max(0, Goals(now.hs)), na = Math.Max(0, Goals(now.@as)), oh = Math.Max(0, Goals(old.hs)), oa = Math.Max(0, Goals(old.@as));
+            if (nh >= oh && na >= oa) return false;
+            // not a new play of the same fixture (a reload, then kick-off again): before the whistle the clock must not have gone back
+            if (!VizFm.IsFullTime(old.period) && TacticTimeline.Minute(now.matchClock) is int nm && TacticTimeline.Minute(old.matchClock) is int om && nm < om - 5) return false;
+            if (nh + na == 0 && oh + oa >= 2) return true;
+            return (now.hStats != null || now.aStats != null) && ShotsOf(now) == 0 && ShotsOf(old) > 0;
+        }
         private static void HoldScore(Detail d)
         {
             if (d == null) return;
@@ -1192,7 +1342,7 @@ namespace SeasonReview
 
         /// <summary>True while the last full read found our match running (the one-second tick only runs then).</summary>
         /// <summary>The match is over: forget it, so the one-second tick stops.</summary>
-        public static void Forget() => _last = null;
+        public static void Forget() { if (_play != null) _play.Closed = true; _last = null; _viewActive = false; FlushLag(); }
         /// <summary>v5.18 Quick Sub: our club and whether it is the home side of the live match (null when no match is live).</summary>
         public static (string Club, bool Home)? Ours { get { var l = _last; return l?.match == null || !l.match.live ? null : (l.club, l.match.mineHome); } }
         private static int _miss;
@@ -1247,8 +1397,6 @@ namespace SeasonReview
                 dst[n++] = new(t.team, t.logo, t.pos, t.points, t.gf - t.ga, t.mine || t.team == r.club, r.division);
             return n;
         }
-        // Only the fixture seen live and then finished can own the in-game pass map.
-        internal static string PassMapKey { get; private set; }
         private static string _ftLiveKey;
         private static Detail _ftDetail;
         private static DateTime _ftAt = DateTime.MinValue;
@@ -1269,13 +1417,16 @@ namespace SeasonReview
             if (m == null || m.replay == "True" || m.home == null || m.away == null) return;
             string k = (m.date ?? "") + "|" + m.home + "|" + m.away;
             bool fin = m.done || (!string.IsNullOrEmpty(m.period) && (m.period.Equals("FullTime", StringComparison.OrdinalIgnoreCase) || m.period.Equals("FT", StringComparison.OrdinalIgnoreCase) || m.period.IndexOf("After", StringComparison.OrdinalIgnoreCase) == 0 || m.period.IndexOf("종료", StringComparison.Ordinal) >= 0));
-            if (m.live && !fin) { _ftLiveKey = k; PassMapKey = null; return; }
+            if (m.live && !fin) { _ftLiveKey = k; return; }
             if (!fin || k != _ftLiveKey) return;
+            // Preserve the already materialised result for the later LastFixture pass.
+            // Keep this independent of _ftDetail, whose identity is only a date and two teams.
+            var play = _play;
+            if (play != null && play.Same(m.date, m.home, m.away) && (m.gcRun == null || m.gcRun == play.Id)
+                && (m.hMen != null || m.aMen != null)) play.ShotResult = m;
             if (_ftDetail == null || ((_ftDetail.date ?? "") + "|" + _ftDetail.home + "|" + _ftDetail.away) != k) _ftDetail = m;
             else { _ftDetail.done |= m.done; _ftDetail.homeWon |= m.homeWon; _ftDetail.awayWon |= m.awayWon; _ftDetail.mscore = m.mscore ?? _ftDetail.mscore; _ftDetail.period = m.period ?? _ftDetail.period; _ftDetail.hs = m.hs ?? _ftDetail.hs; _ftDetail.@as = m.@as ?? _ftDetail.@as; _ftDetail.potm ??= m.potm; _ftDetail.potmRating ??= m.potmRating; _ftDetail.att ??= m.att; _ftDetail.comp ??= m.comp; if ((m.hInc?.Count ?? 0) >= (_ftDetail.hInc?.Count ?? 0)) _ftDetail.hInc = m.hInc ?? _ftDetail.hInc; if ((m.aInc?.Count ?? 0) >= (_ftDetail.aInc?.Count ?? 0)) _ftDetail.aInc = m.aInc ?? _ftDetail.aInc; if ((m.hMen?.Count ?? 0) >= (_ftDetail.hMen?.Count ?? 0)) _ftDetail.hMen = m.hMen ?? _ftDetail.hMen; if ((m.aMen?.Count ?? 0) >= (_ftDetail.aMen?.Count ?? 0)) _ftDetail.aMen = m.aMen ?? _ftDetail.aMen; if (m.hStats != null && m.hStats.Count >= (_ftDetail.hStats?.Count ?? 0)) _ftDetail.hStats = m.hStats; if (m.aStats != null && m.aStats.Count >= (_ftDetail.aStats?.Count ?? 0)) _ftDetail.aStats = m.aStats; }
             _ftAt = DateTime.UtcNow;
-            if (PassMap.Enabled && !string.IsNullOrEmpty(m.date) && m.period is not ("HT" or "HalfTime" or "전반 종료" or "전반종료"))
-                PassMapKey = k;
         }
         /// <summary>infm-v1 (lab, jacob 12-14 '우리도 그런 식으로'): what the in-FM test card shows: both clubs, score, clock,
         /// period, whether we are home, and the game's scorer text; null with no live match. Read only.</summary>
@@ -1704,7 +1855,7 @@ namespace SeasonReview
         /// <summary>ft-cup-v2 diag: how many other scores the match reads carried (most seen, last), for the FT log line.</summary>
         // ft-cup-v3: ask the live match's competition list only while the league list is empty during a live match
         private static bool _leagueScoresEmpty; private static int _cupSeen;
-        public static bool WantCupScores => LiveNow && _leagueScoresEmpty;   // callers add the in-FM FT gate (ReportPanel.InFmFtWanted)
+        public static bool WantCupScores => LiveNow && _leagueScoresEmpty;   // callers add the recent match gate (ReportPanel.InFmRecapWanted)
         public static string FtScoresDiag => "cup list max " + _cupSeen + ", scores seen max " + _ftScoresMax + ", last " + _ftScoresLast + ", kept " + (_ftScores?.Count ?? -1) + ", key " + (_ftTblKey == null ? "none" : "set");
         public static int CopyFtOthers(Detail d, (string Home, string Hs, string As, string Away, bool Done)[] dst)
         {
@@ -1821,6 +1972,138 @@ namespace SeasonReview
             return n;
         }
 
+        // Same fixture, different play after a reload. Build/Tick publish a single identity;
+        // the frame reader and VizFm only read it. A pause or a missing tick is not a restart.
+        private sealed class Play
+        {
+            internal readonly string Date, Home, Away, Key;
+            internal readonly string Id = Guid.NewGuid().ToString("N");
+            internal readonly long Start = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            internal int Peak;
+            internal bool Closed;
+            internal Detail ShotResult;
+            internal Play(Detail d) { Date = d.date; Home = d.home; Away = d.away; Key = TimelineKey(d); }
+            internal bool Same(string date, string home, string away) => Date == date && Home == home && Away == away;
+        }
+        private static volatile Play _play;
+        // speed1-ft. The game can report HasResult from kick-off. Only the period edge
+        // of our actual play arms a read. A replay of the same fixture gets another run.
+        internal readonly record struct Whistle(string Run, string Day, string Home, string Away,
+            bool MineHome, long At);
+        internal static Whistle? PendingWhistle;
+        private static string _whistledRun;
+        internal static void WhistleGate(Detail m, string period)
+        {
+            if (m == null || m.replay == "True" || !m.live || m.gcRun == null || string.IsNullOrEmpty(period) ||
+                m.gcRun != GcRun(m.date, m.home, m.away)) return;
+            if (string.Equals(period, "FullTime", StringComparison.OrdinalIgnoreCase))
+            {
+                if (m.gcRun == _whistledRun) return;
+                _whistledRun = m.gcRun;
+                PendingWhistle = new Whistle(m.gcRun, m.date, m.home, m.away, m.mineHome, Environment.TickCount64);
+            }
+            else if (_whistledRun == m.gcRun && (period.StartsWith("ExtraTime", StringComparison.OrdinalIgnoreCase)
+                || period.StartsWith("Penalt", StringComparison.OrdinalIgnoreCase) || period.StartsWith("Shoot", StringComparison.OrdinalIgnoreCase)))
+            {
+                PendingWhistle = null;
+                _whistledRun = null;
+                LiveHub.WhistleResult = null;
+            }
+        }
+        internal static bool SameWhistle(Whistle w) => _whistledRun == w.Run && w.Run == GcRun(w.Day, w.Home, w.Away);
+        // Do not let LastPair fill a missing half from an earlier play of this fixture.
+        internal static Detail ReadWhistle(GameRecord raw, string club)
+        {
+            var home = raw.Items(SeasonSpec.MatchLast).FirstOrDefault();
+            var away = raw.Items(SeasonSpec.MatchLast + SeasonSpec.MatchAwayKey).FirstOrDefault();
+            if (!HasSide(home) || !HasSide(away) || FixtureId(home) == null || FixtureId(home) != FixtureId(away) ||
+                ScoreOf(home) == null || ScoreOf(home) != ScoreOf(away) ||
+                home.Get("HasResult") != "True" || away.Get("HasResult") != "True") return null;
+            var detail = DetailOf(LastPair(home, away), club);
+            if (detail != null)
+            {
+                // The in-play Match*Score can still lag the two settled rows.
+                detail.hs = home.Get("HomeScore");
+                detail.@as = home.Get("AwayScore");
+            }
+            return detail;
+        }
+
+        private static Result _whistlePacket;
+        private static Result DisplayResult(Result current)
+        {
+            var m = current?.match;
+            return m != null && _whistledRun != null && m.gcRun == _whistledRun &&
+                _whistlePacket?.match?.gcRun == m.gcRun && LiveHub.WhistleResult != null
+                    ? _whistlePacket : current;
+        }
+
+        internal static bool ConfirmWhistle(Whistle w, Detail d)
+        {
+            if (!SameWhistle(w) || d == null || d.live || !d.done || d.replay == "True" ||
+                d.date != w.Day || d.home != w.Home || d.away != w.Away || d.mineHome != w.MineHome ||
+                !int.TryParse(d.hs, out int h) || !int.TryParse(d.@as, out int a) || h < 0 || a < 0) return false;
+            d.tacTl = FinishedTimeline(d);
+            d.period = "FullTime";
+            d.gcRun = w.Run;
+            // A separate object from _last/_ftDetail. Neither flags nor a later tick
+            // may change what the incremental snapshot is about to consume.
+            var result = new Result { match = d, club = w.MineHome ? w.Home : w.Away,
+                updated = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture) };
+            if (_last?.match?.gcRun == w.Run)
+            {
+                result.table = _last.table;
+                result.division = _last.division;
+                foreach (var x in _last.scores)
+                    if (!x.mine) result.scores.Add(x);
+            }
+            result.scores.Add(new Score { mine = true, done = true, home = w.Home, away = w.Away, hs = d.hs, @as = d.@as });
+            LiveHub.PublishMatch(JsonSerializer.Serialize(result, Options));
+            _whistlePacket = result;
+            LiveHub.WhistleResult = d;
+            return true;
+        }
+        internal static Detail ShotResult(string run, int home, int away)
+        {
+            var play = _play;
+            var m = play?.ShotResult;
+            return m != null && play.Id == run && Goals(m.hs) == home && Goals(m.@as) == away ? m : null;
+        }
+        internal static string GcRun(string date, string home, string away)
+        {
+            var p = _play;
+            return p != null && p.Same(date, home, away) ? p.Id : null;
+        }
+        private static void MarkPlay(Detail d)
+        {
+            if (d == null || !d.live || string.IsNullOrEmpty(d.date) || string.IsNullOrEmpty(d.home) || string.IsNullOrEmpty(d.away)) return;
+            var p = _play;
+            // Read MatchTime only, never scheduled kickoff. No parsing allocations on the tick.
+            string t = d.matchClock;
+            int n = 0, i = 0;
+            while (t != null && i < t.Length && i < 3 && t[i] >= '0' && t[i] <= '9') n = n * 10 + (t[i++] - '0');
+            bool same = p != null && p.Same(d.date, d.home, d.away);
+            bool kick = string.Equals(d.period, "KickOff", StringComparison.OrdinalIgnoreCase);
+            bool replay = string.Equals(d.replay, "True", StringComparison.OrdinalIgnoreCase);
+            bool fresh = same && i != 0 && n <= 5 && !d.done && !replay && Goals(d.hs) == 0 && Goals(d.@as) == 0
+                && (kick || string.IsNullOrEmpty(d.period) || string.Equals(d.period, "FirstHalf", StringComparison.OrdinalIgnoreCase))
+                && (p.Closed || p.Peak > n + 20 || (kick && n == 0 && p.Peak > 0));
+            if (!same || fresh) { _whistlePacket = null; _play = p = new Play(d); }
+            if (!replay) p.Peak = Math.Max(p.Peak, n);
+            if (string.Equals(d.period, "FullTime", StringComparison.OrdinalIgnoreCase)) p.Closed = true;
+            d.gcRun = p.Id;
+            d.gcStart = p.Start;
+            WhistleGate(d, d.period);
+        }
+        internal static (string Key, string Run, long Start, string Hs, string As, string Min)? ClipNow
+        {
+            get
+            {
+                var d = _last?.match; var p = _play;
+                if (p == null || d == null || !d.live || !LiveNow || d.gcRun != p.Id) return null;
+                return (p.Key, p.Id, p.Start, d.hs, d.@as, d.matchClock);
+            }
+        }
         /// <summary>gclip-v1: the live match (home|away|date), its score as the tick last saw it, and its clock; null with no live match.</summary>
         public static (string Key, string Hs, string As, string Min)? ScoreNow { get { var m = _last?.match; return m == null || !m.live || !LiveNow ? null : (m.home + "|" + m.away + "|" + m.date, m.hs, m.@as, m.time); } }
 
@@ -1848,7 +2131,11 @@ namespace SeasonReview
                 // The small tick needs the same merge, without constructing and discarding the full-read log.
                 var f = FixtureCore(r, SeasonSpec.MatchView, false, out var separateAway);
                 var m = DetailCore(f, last.club, true, last.match.date, null, separateAway);
-                if (m != null && m.live && (m.home != last.match.home || m.away != last.match.away)) return null;
+                if (m != null && m.live && (m.home != last.match.home || m.away != last.match.away || (m.date != null && m.date != last.match.date))) return null;
+                if (m != null && !m.live && m.replay != "True" && m.date == last.match.date &&
+                    m.home == last.match.home && m.away == last.match.away &&
+                    string.Equals(m.period, "FullTime", StringComparison.OrdinalIgnoreCase))
+                    WhistleGate(last.match, m.period);
                 if (m == null || !m.live)
                 {
                     // v5.16.2: the match screen is gone or the game has the result. Two quiet looks in a row (never
@@ -1856,13 +2143,14 @@ namespace SeasonReview
                     // next full read, and that full read is asked for now.
                     if (++_miss < 2 || !last.match.live) return null;
                     last.match.live = false; _liveEndAt = DateTime.UtcNow;
-                    if (m != null && m.done && m.home == last.match.home && m.away == last.match.away) { last.match.done = true; last.match.hs = m.hs ?? last.match.hs; last.match.@as = m.@as ?? last.match.@as; NoteFullTimeCandidate(m); NoteFullTimeCandidate(last.match); }
+                    if (m != null && m.done && m.home == last.match.home && m.away == last.match.away) { last.match.done = true; if (!Emptied(m, last.match)) { last.match.hs = m.hs ?? last.match.hs; last.match.@as = m.@as ?? last.match.@as; }   /* ft-zero-v1 */ NoteFullTimeCandidate(m); NoteFullTimeCandidate(last.match); }
                     ReadWanted = true;
                     last.updated = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture); last.infm = InFmPushStore.On ? true : null; last.ngWho = InFmPushStore.On ? InFmPushStore.NativeGoalFresh() : null;
-                    return serialize(last);
+                    return serialize(DisplayResult(last));
                 }
                 _miss = 0;
                 var d = last.match;
+                if (Emptied(m, d)) return null;   // ft-zero-v1: the emptied row never overwrites the running match
                 // ko-gap-v1 (jacob's PC 12-12 22:36: every window over FM went off ~30 s right after kick-off): two quiet looks while FM was
                 // still settling into the match ended the live state, and only the next full read (15-30 s later) brought it back although
                 // the tick saw the same match live again a second later. The tick now brings it back itself and asks for the full read.
@@ -1885,6 +2173,14 @@ namespace SeasonReview
                 d.replay = m.replay ?? d.replay; d.playing = m.playing ?? d.playing;
                 d.commentary = m.commentary ?? d.commentary; d.banner = m.banner ?? d.banner;
                 d.period = m.period ?? d.period; d.mscore = m.mscore ?? d.mscore;
+                MarkPlay(d);
+                if (m.date != null && m.date == d.date && m.replay == "False")
+                {
+                    // Only score-change ticks request incidents. The next full
+                    // read reconciles corrections, including event deletions.
+                    if (m.hInc != null && m.hInc.Count >= (d.hInc?.Count ?? 0)) d.hInc = m.hInc;
+                    if (m.aInc != null && m.aInc.Count >= (d.aInc?.Count ?? 0)) d.aInc = m.aInc;
+                }
                 NoteFullTimeCandidate(d);
                 // v5.18.5: the tick only has the fixture's 6 running totals; merge them so the full read's other
                 // numbers (만든 기회, 패스 성공...) stay until the next full read instead of blinking out.
@@ -1892,7 +2188,7 @@ namespace SeasonReview
                 if (m.aStats != null) d.aStats = MergeStats(d.aStats, m.aStats);
                 TickPlayers(r, d);   // pp-fast-v1
                 last.updated = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture); last.infm = InFmPushStore.On ? true : null; last.ngWho = InFmPushStore.On ? InFmPushStore.NativeGoalFresh() : null;
-                return serialize(last);
+                return serialize(DisplayResult(last));
             }
             catch (Exception) { return null; }
         }
