@@ -1,12 +1,12 @@
 // node dev/goalfx/build.js <folder with the fonts> : draws art.js once and writes infm/goalfx-*.bin for both editions.
-// The folder holds PretendardVariable.woff2 and @fontsource (noto-serif-kr, black-han-sans, dokdo, alfa-slab-one) as fs/. All OFL.
+// The folder holds PretendardVariable.woff2 and @fontsource (noto-serif-kr, black-han-sans, dokdo, alfa-slab-one, big-shoulders-display) as fs/. All OFL.
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), zlib = require('zlib');
 const fonts = path.resolve(process.argv[2] || '.'), root = path.resolve(__dirname, '../..'), only = (process.argv[3] || '').split(',').filter(Boolean);
 const LATIN = "GOALHTRICKSEN!-+0123456789PBDFJMQUVWXYZ'", HANGUL = '실점극장골역전해트포오늘도움구단통산경기연속시즌호멀티첫득위분만에우리팀번째취소이달최다헤더프킥왼발른중거바운드어스릭선제동추격상대자책개인록교체확정';
 const page = `<!doctype html><meta charset=utf8><style>@font-face{font-family:P;src:url(PretendardVariable.woff2);font-weight:45 920}</style>
-<link rel=stylesheet href="fs/noto-serif-kr/900.css"><link rel=stylesheet href="fs/black-han-sans/400.css"><link rel=stylesheet href="fs/dokdo/400.css"><link rel=stylesheet href="fs/alfa-slab-one/400.css"><script>${fs.readFileSync(path.join(__dirname, 'art.js'), 'utf8')}\n${fs.readFileSync(path.join(__dirname, 'rows.js'), 'utf8')}</script>`;
+<link rel=stylesheet href="fs/noto-serif-kr/900.css"><link rel=stylesheet href="fs/black-han-sans/400.css"><link rel=stylesheet href="fs/dokdo/400.css"><link rel=stylesheet href="fs/alfa-slab-one/400.css"><link rel=stylesheet href="fs/big-shoulders-display/900.css"><script>${fs.readFileSync(path.join(__dirname, 'art.js'), 'utf8')}\n${fs.readFileSync(path.join(__dirname, 'rows.js'), 'utf8')}\n${fs.readFileSync(path.join(__dirname, 'art-sets.js'), 'utf8')}</script>`;
 const full = v => typeof v === 'string' && /^#...$/.test(v) ? v.replace(/[^#]/g, '$&$&') : Array.isArray(v) ? v.map(full) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, full(x)])) : v;   // #abc -> #aabbcc
-const FACE = { p: ['900', 'P', LATIN + HANGUL], se: ['900', '"Noto Serif KR"', LATIN + HANGUL], bh: ['400', '"Black Han Sans"', LATIN + HANGUL], dk: ['400', '"Dokdo"', LATIN + HANGUL], sl: ['400', '"Alfa Slab One"', LATIN] };
+const FACE = { p: ['900', 'P', LATIN + HANGUL], se: ['900', '"Noto Serif KR"', LATIN + HANGUL], bh: ['400', '"Black Han Sans"', LATIN + HANGUL], dk: ['400', '"Dokdo"', LATIN + HANGUL], sl: ['400', '"Alfa Slab One"', LATIN], bs: ['900', '"Big Shoulders Display"', LATIN] };
 
 // Up to 255 colours of (r g b a tint1 tint2): median cut, then the mean of every box.
 const key = (px, i) => { let k = 0; for (let j = 0; j < 6; j++) k = k * 64 + (px[i + j] >> 2); return k; };
@@ -34,7 +34,8 @@ function palette(px) {
   await p.goto('file://' + tmp);
   const save = (name, raw) => { const z = zlib.deflateRawSync(raw, { level: 9 }); for (const d of ['ai/SeasonRecapAI', 'basic/SeasonRecap']) fs.writeFileSync(path.join(root, d, 'infm', 'goalfx-' + name + '.bin'), z); console.log(name, raw.length, '->', z.length); return z.length; };
   let sum = 0;
-  if (!only.length || only.includes('fonts')) for (const [id, [wt, fam, chars]] of Object.entries(FACE)) {
+  if (!only.length || only.some(v => v.startsWith('font'))) for (const [id, [wt, fam, chars]] of Object.entries(FACE)) {
+    if (only.length && !only.includes('fonts') && !only.includes('font-' + id)) continue;
     const list = await p.evaluate(async ([wt, fam, chars]) => {
       await document.fonts.load(`${wt} 40px ${fam}`, chars); await document.fonts.ready;
       const c = document.createElement('canvas'); c.width = c.height = 420; const x = c.getContext('2d', { willReadFrequently: true }), out = [];
@@ -51,7 +52,7 @@ function palette(px) {
     list.forEach((g, i) => { const o = 5 + i * 13; head.writeUInt16LE(g.ch.charCodeAt(0), o); head[o + 2] = g.em; [g.adv, g.ox, g.top, g.w, g.h].forEach((v, k) => head.writeInt16LE(v, o + 3 + k * 2)); const q = Buffer.alloc(Math.ceil(g.px.length / 2)); g.px.forEach((v, k) => { q[k >> 1] |= k & 1 ? v : v << 4; }); body.push(q); });
     sum += save('font-' + id, Buffer.concat([head, ...body]));
   }
-  const ids = await p.evaluate(async () => { await document.fonts.load('900 40px P', '대0'); return [...Object.keys(FX), ...Object.keys(ROW).map(id => 'row-' + id)]; });
+  const ids = await p.evaluate(async () => { await document.fonts.load('900 40px P', '대0'); await document.fonts.load('900 40px "Noto Serif KR"', '득점활약분발GOALSTRNEX'); return [...Object.keys(FX), ...Object.keys(ROW).map(id => 'row-' + id)]; });
   for (const id of ids) {
     if (only.length && !only.includes(id)) continue;
     const r = await p.evaluate(id => {

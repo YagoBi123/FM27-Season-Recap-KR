@@ -64,6 +64,6 @@ function rowCell(id,main,calm){const o=ROW[id],w=main?RMAIN:RRIGHT-RLEFT-RMAIN-(
 const rowShirt=(g,C)=>po(g,[[33,7],[67,7],[92,19],[86,45],[75,40],[75,83],[25,83],[25,40],[14,45],[8,19]],C,'#fff',3);
 function rowPack(id){const o=ROW[id],gap=o.gap??20,d=[106,90],x=o.x||22,sl=o.shape===HOLE.slant,jag=o.shape===HOLE.jag;
  const art={m:rowCell(id,1,0),h:rowCell(id,0,0),shirt:rowShirt};if(o.calm){art.mc=rowCell(id,1,1);art.hc=rowCell(id,0,1)}
- return{fonts:[o.no[0]],pad:2,tint:[['C','D'],['C','D'],['#44506a','#323c52']],y:o.y,gap,round:o.shape===HOLE.round?1:0,
+ return{fonts:[o.no[0]],pad:2,tint:o.tint||[['C','D'],['C','D'],['#44506a','#323c52']],y:o.y,gap,round:o.shape===HOLE.round?1:0,
   hole:d.map((v,i)=>jag?[x-4,(RCELL-v)/2-4,v+8,v+8]:[x-1,(RCELL-v)/2-1,sl?Math.round(v*1.1)+2:v+2,v+2]),text:d.map(v=>x+v+26+(sl?4:0)),
   ink:{name:o.name,sub:o.sub,chip:o.chip},no:{fl:o.no[0],fh:o.no[0],skew:o.no[1],ink:o.no[2]},art}}
