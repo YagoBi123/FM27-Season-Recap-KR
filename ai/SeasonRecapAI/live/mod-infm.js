@@ -2618,9 +2618,9 @@
     for (var i = 0; i < tok.length; i++) {
       var m = /^(ovfjc|ovpp|ovtop|ovgoal|cap|ovother)-([a-z0-9]{2,10})$/.exec(tok[i]);
       if (!m) continue;
-      var slot = styleSlots[m[1]], id = /^s\d\d$/.test(m[2]) ? 'sea' : m[2];
+      var slot = styleSlots[m[1]], id = slot !== 'goal' && /^s\d\d$/.test(m[2]) ? 'sea' : m[2];   // the goal scene writes its season on the ribbon
       if (/^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy)$/.test(id) ||
-          (slot === 'goal' && /^(flood|mosaic|net|sea|smoke|glass|grass|block|pulse|brush)$/.test(id)) ||
+          (slot === 'goal' && /^(flood|mosaic|net|sea|smoke|shutter|chant|s\d\d|glass|grass|block|pulse|brush)$/.test(id)) ||
           (slot === 'top' && /^(board|bug|dot|flip2|pennant|scarf2|sea|slate3|ticket)$/.test(id))) out[slot] = id;
     }
     S.partsRaw = raw;

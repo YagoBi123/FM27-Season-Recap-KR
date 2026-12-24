@@ -221,7 +221,7 @@
       else if (node.k === 'mark') (o.marks || []).slice(-3).forEach(function (m, i) {
         push({ k: 's', tr: node.tr, q: node.q }, i, 3, node.x + i * node.step, node.y, spec.art[name].w, spec.art[name].h, art(name), { label: m + '′', lx: node.tx, ls: node.fs * (m.length > 4 ? .62 : m.length > 3 ? .74 : 1), lc: named(spec, node.c, kind, T) });
       });
-      else if (node.k === 'text') push(node, 0, 1, node.x, node.y, 0, 0, null, { label: node.min ? (o.minute || '') + '′' : name === '@head' ? o.head || '' : name, ls: node.fs, lc: named(spec, node.c, kind, T), al: node.al });
+      else if (node.k === 'text') push(node, 0, 1, node.x, node.y, 0, 0, null, { label: node.min ? (o.minute || '') + '′' : name === '@head' ? o.head || '' : name === '@season' ? o.season || '' : name, ls: node.fs, lc: named(spec, node.c, kind, T), al: node.al });
     });
     return out;
   }
@@ -338,7 +338,7 @@
         var id = c.getAttribute('data-gx'), box = c.getBoundingClientRect(), scale = Math.min(2, window.devicePixelRatio || 1), w = Math.round(Math.min(1100, (box.width || 240) * scale)), h = Math.round(w * (box.height || 120) / (box.width || 240));
         if (!c.isConnected || !w || !h) return;
         c.width = w; c.height = h;
-        function look(n) { var s = SCENES[n]; return Object.assign({ club: ink, second: ink.map(function (v) { return v * .76; }), crest: pair }, s, { men: s.men.map(function (m) { return { no: m[0], name: en ? EN[m[1]] : m[1], line: en ? EN[m[2]] : m[2], crest: s.kind === 'calm' ? pair[1] : null }; }) }, en ? { en: 1, word: EN[s.word] || s.word, head: EN[s.head] } : null); }
+        function look(n) { var s = SCENES[n]; return Object.assign({ season: c.getAttribute('data-season') || '', club: ink, second: ink.map(function (v) { return v * .76; }), crest: pair }, s, { men: s.men.map(function (m) { return { no: m[0], name: en ? EN[m[1]] : m[1], line: en ? EN[m[2]] : m[2], crest: s.kind === 'calm' ? pair[1] : null }; }) }, en ? { en: 1, word: EN[s.word] || s.word, head: EN[s.head] } : null); }
         if (c.hasAttribute('data-live') && !quiet) {
           var n = 0, run = null, dead = false;
           running.push({ stop: function () { dead = true; if (run) run.stop(); } });
@@ -346,7 +346,7 @@
           var next = function () { if (!dead && c.isConnected) play(c, id, Object.assign(look(n), { still: true })).then(function (r) { run = r; if (dead) r.stop(); }, function () { }); };
           next(); return;
         }
-        var key = [id, ink.map(Math.round).join('.'), crestOf, w, h, en ? 'en' : ''].join('|');
+        var key = [id, c.getAttribute('data-season') || '', ink.map(Math.round).join('.'), crestOf, w, h, en ? 'en' : ''].join('|');
         if (stills[key]) { c.getContext('2d').drawImage(stills[key], 0, 0); return; }
         queue = queue.then(function () {   // one tile at a time, so opening the shelf never holds the page
           if (!c.isConnected) return;

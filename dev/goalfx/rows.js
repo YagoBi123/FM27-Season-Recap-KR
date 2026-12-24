@@ -40,7 +40,21 @@ const ROW={
  bill:{y:466,gap:0,shape:HOLE.sq(4),ring:['#161616',2],name:'#161616',sub:'#c4161c',no:['p',0,'#161616'],chip:['#161616','#f4f1e8'],
   cell:(g,x,y,X,Y,C,D,m,cm)=>{const p=[],n=Math.round((X-x)/24);p.push([x,y],[X,y]);for(let i=n;i>=0;i--)p.push([x+(X-x)*i/n,i%2?Y+8:Y-4]);po(g,p,'#f4f1e8');g.setLineDash([9,7]);g.strokeStyle='#8d887c';g.lineWidth=2.5;g.beginPath();g.moveTo(x+18,y+6);g.lineTo(X-18,y+6);if(!m){g.moveTo(x,y+22);g.lineTo(x,Y-16)}g.stroke();g.setLineDash([])}},
  groovy:{y:470,shape:HOLE.round,ring:['#f0a51f',7],ring2:'#d9501e',name:'#4a1d0c',sub:'#d9501e',no:['bh',0,'#1f6f6b'],chip:['#1f6f6b','#fff1cf'],
-  cell:(g,x,y,X,Y,C,D,m,cm)=>{rr(g,x,y,X-x,Y-y,(Y-y)/2,'#fff1cf');rr(g,x+7,y+7,X-x-14,Y-y-14,(Y-y)/2-7,null,m?'#f0a51f':'#1f6f6b',5)}}};
+  cell:(g,x,y,X,Y,C,D,m,cm)=>{rr(g,x,y,X-x,Y-y,(Y-y)/2,'#fff1cf');rr(g,x+7,y+7,X-x-14,Y-y-14,(Y-y)/2-7,null,m?'#f0a51f':'#1f6f6b',5)}},
+ net:{y:470,shape:HOLE.round,ring:['#fff',5],name:'#fff',sub:'#b9f0c4',no:['p',0,'#fff'],chip:['#fff','#0f2a20'],
+  cell:(g,x,y,X,Y,C,D,m,cm)=>{rr(g,x,y,X-x,Y-y,10,'#0c2119');g.save();g.beginPath();g.roundRect(x,y,X-x,Y-y,10);g.clip();g.strokeStyle='rgba(255,255,255,.13)';g.lineWidth=2;g.beginPath();for(let i=x-150;i<X+150;i+=26){g.moveTo(i,y);g.lineTo(i+112,Y);g.moveTo(i,y);g.lineTo(i-112,Y)}g.stroke();g.fillStyle=m?C:'#1d5a2c';g.fillRect(x,Y-10,X-x,10);g.restore();rr(g,x+2,y+2,X-x-4,Y-y-4,8,null,'#fff',4)}},
+ flood:{y:468,shape:HOLE.sq(12),ring:['#ffe7a0',4],name:'#fffef6',sub:'#ffe08a',no:['p',0,'#ffe08a'],chip:['#ffe7a0','#05070d'],
+  cell:(g,x,y,X,Y,C,D,m,cm)=>{rr(g,x,y,X-x,Y-y,8,'#080c17');const f=g.createLinearGradient(0,y,0,Y);f.addColorStop(0,'rgba(255,246,205,.24)');f.addColorStop(1,'rgba(255,246,205,0)');rr(g,x,y,X-x,Y-y,8,f);g.fillStyle=m?C:'#3c4964';g.fillRect(x,Y-8,X-x,8)}},
+ mosaic:{y:464,shape:HOLE.px,ring:['#fff',5],name:'#fff',sub:'#ffe9a8',no:['bh',0,'#fff'],chip:['#fff','#141824'],
+  cell:(g,x,y,X,Y,C,D,m,cm)=>{rr(g,x,y,X-x,Y-y,4,'#0c101b');const c=m?C:'#3a4560';for(let i=0;i<(X-x-8)/25-.5;i++)for(let j=0;j<5;j++){const a=x+5+i*25,b=y+5+j*24,v=rnd(i*7+j*3+(m?1:60));g.globalAlpha=1;g.fillStyle=c;const w=Math.min(23,X-5-a);g.fillRect(a,b,w,22);g.globalAlpha=.06+v*.14;g.fillStyle='#000';g.fillRect(a,b,w,22)}g.globalAlpha=1}},
+ smoke:{y:468,shape:HOLE.round,ring:['#fff',4],name:'#fff',sub:'#ffe0b0',no:['p',0,'#fff'],chip:['#fff','#0a0c14'],
+  cell:(g,x,y,X,Y,C,D,m,cm)=>{rr(g,x,y,X-x,Y-y,12,'#12151f');g.save();g.beginPath();g.roundRect(x,y,X-x,Y-y,12);g.clip();const c=m?C:'#5c6a86';for(let i=0;i<9;i++){const a=x+(X-x)*(.05+i*.12),r=60+rnd(i+(m?2:30))*46,f=g.createRadialGradient(a,Y+8,0,a,Y+8,r);f.addColorStop(0,c);f.addColorStop(1,c+(c.length>5?'00':'0'));g.globalAlpha=.6;g.fillStyle=f;g.fillRect(a-r,Y-r,r*2,r)}g.restore()}},
+ shutter:{y:468,shape:HOLE.sq(4),ring:['#ffb52e',4],name:'#fff',sub:'#ffc24a',no:['bh',0,'#ffb52e'],chip:['#ffb52e','#12151d'],
+  cell:(g,x,y,X,Y,C,D,m,cm)=>{rr(g,x,y,X-x,Y-y,5,'#12151d');for(let j=0;j<5;j++){g.fillStyle='#262b37';g.fillRect(x,y+4+j*25,X-x,2.5);g.fillStyle='#07090e';g.fillRect(x,y+26+j*25,X-x,3)}rr(g,x+2,y+2,X-x-4,Y-y-4,4,null,'#4b5260',4);g.fillStyle=m?'#ffb52e':'#4b5260';g.fillRect(x+4,y+4,8,Y-y-8)}},
+ chant:{y:474,shape:HOLE.round,ring:['#fff',5],name:'#fff',sub:'#ffe9a8',no:['bh',0,'#fff'],chip:['#fff','#141824'],
+  cell:(g,x,y,X,Y,C,D,m,cm)=>{const c=m?C:'#3a4560';g.fillStyle=c;g.fillRect(x+12,y,X-x-24,Y-y);g.fillStyle='rgba(0,0,0,.1)';for(let i=x+12;i<X-14;i+=6)for(let j=0;j<11;j++)g.fillRect(i,y+j*12+(i/6%2|0?0:4),3,5);g.fillStyle='#fff';g.fillRect(x+12,y+6,X-x-24,4);g.fillRect(x+12,Y-10,X-x-24,4);for(let j=0;j<12;j++){g.fillStyle=j%2?'#fff':c;g.fillRect(x,y+2+j*10.7,12,7);g.fillRect(X-12,y+2+j*10.7,12,7)}}},
+ sea:{y:468,shape:HOLE.round,ring:['#7ff0c3',4],name:'#fff',sub:'#a8f5d8',no:['p',0,'#7ff0c3'],chip:['#7ff0c3','#06291f'],
+  cell:(g,x,y,X,Y,C,D,m,cm)=>{const f=g.createLinearGradient(x,0,X,0);f.addColorStop(0,'#0b4a37');f.addColorStop(1,'#06291f');rr(g,x+2,y+2,X-x-4,Y-y-4,18,f,'#7ff0c3',3.5);g.fillStyle=m?C:'#2c5a4a';g.beginPath();g.roundRect(x+16,Y-15,X-x-32,6,3);g.fill()}}};
 // One cell as a sprite: the plate, the hole, the ring round it.
 function rowCell(id,main,calm){const o=ROW[id],w=main?RMAIN:RRIGHT-RLEFT-RMAIN-(o.gap??20);return(g,C,D)=>{const d=RCELL-(main?24:40),x=o.x||22,y=(RCELL-d)/2,c=v=>v==='C'?C:v==='D'?D:v;
  g.save();o.cell(g,0,0,w,RCELL,C,D,main,calm);g.restore();g.save();o.shape(g,x,y,d);g.globalCompositeOperation='destination-out';g.fillStyle='#000';g.fill();g.restore();

@@ -36,7 +36,8 @@ namespace SeasonReview
         private static readonly (string Id, string Name)[] OvsScenes = {
             ("", "테마 따라"), ("muk", "기본"), ("glass", "유리 와장창"), ("pulse", "심장박동"), ("grass", "잔디 페인트"), ("block", "입체 글자"),
             ("brush", "붓글씨"), ("manga", "만화"), ("arcade", "오락실"), ("depart", "안내판"), ("najeon", "나전칠기"), ("jersey", "유니폼"),
-            ("alley", "네온"), ("snack", "분식집"), ("bill", "영수증"), ("groovy", "70년대")
+            ("alley", "네온"), ("snack", "분식집"), ("bill", "영수증"), ("groovy", "70년대"),
+            ("net", "골망 출렁"), ("flood", "조명 번쩍"), ("mosaic", "카드섹션"), ("smoke", "연막 기둥"), ("shutter", "LED 셔터"), ("chant", "응원 띠")
         };
         private static readonly (string Kind, string Name, (string Id, string Name)[] Items)[] OvsMoments = {
             ("win", "승리", new[] { ("", "없음"), ("scarf", "머플러"), ("stamp", "결과지 도장"), ("fire", "불꽃놀이"), ("bus", "승리 버스"), ("flag", "큰 깃발"), ("magnet", "작전판 자석"), ("drum", "응원 북") }),
@@ -260,7 +261,7 @@ namespace SeasonReview
             for (int i = 0; i < OvsScenes.Length; i++)
             {
                 string id = OvsScenes[i].Id;
-                var chip = OvsChip(b, u, 14 + i % 6 * 102.4f, 187 + i / 6 * 33, 98, 28, OvsScenes[i].Name, 12.2f); OvsPick(chip, id == scene);
+                var chip = OvsChip(b, u, 14 + i % 8 * 76.8f, 187 + i / 8 * 33, 73, 28, OvsScenes[i].Name, 11.6f); OvsPick(chip, id == scene);
                 OvsBind(v, v.Events, chip, () => OvsSave(v, ("goal.scene", id)));
                 OvsHover(v, chip, "goal", scene: id, note: id == "" ? "고른 테마에 맞는 골 장면이 나와요." : "골이 들어가면 이 장면이 나와요. 아래에 득점 선수와 도움 선수가 붙어요.");
             }

@@ -290,7 +290,7 @@
         var m = /^(ovfjc|ovpp|ovtop|ovgoal|cap|ovother)-([a-z0-9]{2,10})$/.exec(word);
         if (m && (/^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy)$/.test(m[2]) ||
           (m[1] !== 'cap' && X && X.item && m[2] !== 'base' && X.item(m[1], m[2])) ||
-          (m[1] === 'ovgoal' && /^(flood|mosaic|net|sea|smoke|glass|grass|block|pulse|brush|s\d\d)$/.test(m[2])) ||
+          (m[1] === 'ovgoal' && /^(flood|mosaic|net|sea|smoke|shutter|chant|glass|grass|block|pulse|brush|s\d\d)$/.test(m[2])) ||
           (m[1] === 'ovtop' && /^(board|bug|dot|flip2|pennant|scarf2|sea|slate3|ticket|s\d\d)$/.test(m[2])))) {
           if (m[2] !== 'sea' || !worn[m[1]]) worn[m[1]] = m[2];
         }

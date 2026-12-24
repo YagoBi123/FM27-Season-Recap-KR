@@ -13,9 +13,13 @@ namespace SeasonReview
     // The packs are drawn by dev/goalfx/build.js.
     internal sealed class GoalFxArt
     {
-        internal static readonly string[] Ids = { "manga", "arcade", "depart", "najeon", "jersey", "glass", "grass", "block", "pulse", "brush", "alley", "snack", "bill", "groovy" };
+        internal static readonly string[] Ids = { "manga", "arcade", "depart", "najeon", "jersey", "glass", "grass", "block", "pulse", "brush", "alley", "snack", "bill", "groovy",
+            "net", "flood", "mosaic", "smoke", "shutter", "chant", "sea" };
         internal const string RowMark = "row-";   // goal-pair-v1: "row-<scene>" holds the scorer and assister cells (dev/goalfx/rows.js); the free plate draws its own
-        internal static string Known(string id) => id != null && Array.IndexOf(Ids, id) >= 0 ? id : null;
+        internal static string Known(string id) => id == null ? null : Array.IndexOf(Ids, id) >= 0 ? id : SeasonOf(id).Length > 0 ? "sea" : null;
+        // A season's goal scene is sold as s28 and says 28/29 on its ribbon. All seasons share one pack.
+        internal static string SeasonOf(string id) => id is { Length: 3 } && id[0] == 's' && char.IsDigit(id[1]) && char.IsDigit(id[2])
+            ? id.Substring(1) + "/" + (((id[1] - '0') * 10 + id[2] - '0' + 1) % 100).ToString("00") : "";
 
         internal enum Ease : byte { Line, Out, In, Back, Step }
         internal enum Move : byte { In, Out, Kick, Beat, Shake, Fly, Wipe, Drain }
@@ -61,7 +65,7 @@ namespace SeasonReview
 
         internal sealed class Call
         {
-            internal int Kind, Home, Away, OldHome, OldAway, Club; internal bool English; internal string Word = "", Head = "", Minute = ""; internal string[] Marks = Array.Empty<string>(); internal float Sharp = 1f;
+            internal int Kind, Home, Away, OldHome, OldAway, Club; internal bool English; internal string Word = "", Head = "", Season = "", Minute = ""; internal string[] Marks = Array.Empty<string>(); internal float Sharp = 1f;
         }
 
         internal sealed class Scene
@@ -629,7 +633,7 @@ namespace SeasonReview
                     default:
                     {
                         var item = Put(node, 0, 1, node.X, node.Y, 0f, 0f, null);
-                        string text = node.Minute ? call.Minute.Length > 0 ? call.Minute.TrimEnd('′', '\'') + "′" : "" : node.Name[0] == "@head" ? call.Head : node.Name[0];
+                        string text = node.Minute ? call.Minute.Length > 0 ? call.Minute.TrimEnd('′', '\'') + "′" : "" : node.Name[0] == "@head" ? call.Head : node.Name[0] == "@season" ? call.Season : node.Name[0];
                         item.Label = text; item.LabelSize = node.FontSize; item.LabelInk = InkOf(At(node.InkName, kind), c, d); item.LabelRight = node.AlignRight;
                         break;
                     }

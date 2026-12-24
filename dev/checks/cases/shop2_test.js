@@ -490,7 +490,7 @@ async function moments(b){
 }
 // goalfx-v1: the bought centre goal scenes show themselves, sell once, reach FM's wardrobe list and refund like any item.
 async function goalfx(b){
-  const fx=['glass','pulse','grass','block','brush'];
+  const fx=['glass','pulse','grass','block','brush','net','flood','mosaic','smoke','shutter','chant'];
   for(const [w,h] of [[1280,720],[1600,900],[1920,1080]]){
     const p=await fixture(b,{width:w,height:h,shop:{earned:99000000}});await open(p);await p.locator('[data-search]').fill('골 장면');
     await p.waitForFunction(n=>document.querySelectorAll('#ys2 .ys2-grid canvas[data-gx]').length>=n,fx.length,{timeout:4000});
@@ -511,16 +511,17 @@ async function goalfx(b){
     await clean(p);
   }
   const p=await fixture(b,{shop:{earned:99000000}});await open(p);
-  const price={glass:1500,pulse:1500,grass:2000,block:2000,brush:2000};
+  const price={glass:1500,pulse:1500,grass:2000,block:2000,brush:2000,net:800,flood:800,mosaic:1800,smoke:1800,shutter:800,chant:800};
   for(const id of fx){
     const k='ovgoal.'+id,before=await shop(p);await open(p,'ovgoal:'+id);
     assert(/^FM 가운데 골 장면이 바뀌어요/.test(await p.evaluate(k=>YG.shop.__x.txt[k],k)));
+    assert((await p.locator('#ys2').innerText()).includes('FM 가운데 골 장면이 바뀌어요'),id+' says what it does');
     await tap(p,'buy',k);await tap(p,'accept');const s=await shop(p);
     assert.equal(s.spent-before.spent,price[id]*1000,k);assert.equal(s.paid[k][0],price[id]*1000);assert.equal(s.own[k],1);assert.equal(s.eq.ovgoal,id,'one scene at a time');
     assert.match(await p.evaluate(()=>localStorage.getItem('yagobi.ovparts')||''),new RegExp('(^| )ovgoal-'+id+'( |$)'),'FM reads the worn scene from this list');
     assert.equal(await p.evaluate(k=>YG.shop.shop2.refundInfo(k).amount,k),price[id]/2,'the usual half back');
   }
-  await clean(p);console.log('PASS goalfx: 5 scenes, tiles + moving preview at 3 sizes, price, wear');
+  await clean(p);console.log('PASS goalfx: 11 scenes, tiles + moving preview at 3 sizes, price, wear');
 }
 // ovt-v1 (jacob 12-22 picked all five, set 9,000 Y, piece 2,000 Y; 12-23 four more at the same prices): the concept sets stand first, show their own pictures, and FM/web get their words.
 const concepts=['alley','snack','bill','groovy','manga','arcade','depart','najeon','jersey'], goalY={manga:2000,arcade:2000,depart:2500,najeon:4900,jersey:2500,alley:2000,snack:2000,bill:2000,groovy:2000};

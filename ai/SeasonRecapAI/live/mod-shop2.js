@@ -7,7 +7,7 @@
 
   const feature={}, slots=['ovfjc','ovpp','ovtop','ovgoal','cap','ovother'];
   // fm-only-v1: old 중계 items that the new web windows don't wear (jacob 12-22: keep, mark as FM-inside only)
-  function fmOnly(cat,id){ if(id==='base' || /^(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy)$/.test(id)) return false; if(cat==='ovtop') return true; if(/^(bcast|sprint|folio|orbit)$/.test(id)) return /^(ovset|cap|ovfjc|ovgoal|ovpp|ovother)$/.test(cat); return cat==='ovgoal' && /^(net|flood|mosaic|smoke)$/.test(id); }
+  function fmOnly(cat,id){ if(id==='base' || /^(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy)$/.test(id)) return false; if(cat==='ovtop') return true; if(/^(bcast|sprint|folio|orbit)$/.test(id)) return /^(ovset|cap|ovfjc|ovgoal|ovpp|ovother)$/.test(cat); return false; }
   const families=['manga','arcade','depart','najeon','jersey','alley','snack','bill','groovy','bcast','sprint','folio','orbit'];
   const split=key=>[key.split('.')[0],key.slice(key.indexOf('.')+1)];
   const esc=value=>String(value==null?'':value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -49,7 +49,10 @@
   const art = (function () {
     // Local display models only. Never invoke a legacy preview, trial, wear or save path.
     const slots = ['ovfjc','ovpp','ovtop','ovgoal','cap','ovother'];
-    const GOAL_FX = /^(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|glass|grass|block|pulse|brush)$/;
+    const GOAL_FX = /^(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|glass|grass|block|pulse|brush|net|flood|mosaic|smoke|shutter|chant|s\d\d)$/;
+    // shop-real-v1 (jacob 12-24 "밑에 얘들 왜 안보이지"): items whose card said the same for every design now wear their own live CSS (shSample, markup only).
+    const REAL = /^(ovtop|ovpred|ovchat|ovnick|ovbadge|ovfjc|nplate|cback|ntag|jar|cpack|mcst|mcsea|mcft|mclt|mcsay|mctl|mcsub|mxp|mxf|htb|ovng|opn|cer|nxc|scb|engr|ovcard|ovsub|ovrank|ovko|ovwh|ovft)$/, KEEP = /^(ovfjc\.margin|ovchat\.(scarf|group|radio|bus|glass|forum|prog|s27|sidelight))$/;
+    const ICON = /^(bmi|tl|q15|big|use)$/, CORNER = /^(frame|dbg)$/;   // the design's own sign: in the middle, or in a corner of a card that already differs
     const sets = {
       // Background, header, cell, divider, text, secondary, accent, assist, radius, canvas.
       base:   ['#161616','#1b1b1b','#222222','#383838','#ededed','#bdbdbd','#f2b134','#ededed',3,'#4b4131'],
@@ -127,6 +130,17 @@
         +label(21,151,'도움    Kjærgaard',14,assist);
     }
 
+    function real(cat,id) {
+      const it=X.item(cat,id); if(!it||!X.sample) return '';
+      let html=''; try { html=String(X.sample(cat,id,it)||''); } catch(e) { return ''; }
+      return html&&!/class="sh-(big|chat)/.test(html) ? plate(0,0,342,171,'#12161d',9,'#ffffff22')+legacy('s2a-real r-'+cat,html,0,0,178,89,1.9214) : '';
+    }
+    function signed(sample,cat,id,team) {
+      const sign=X.item(cat,id)?.[3]; if(typeof sign!=='string'||!sign||id==='base') return sample;
+      if(CORNER.test(cat)) return sample+dot(312,26,21,'#0d1218d9','#ffffff3a')+mid(312,27,sign,23);
+      const [title,sub]={bmi:['빅매치',team+'  VS  원정'],tl:['경기 기록','71′  득점  ·  Swan'],q15:['15분 요약','60′ – 75′  슈팅 3'],big:['큰 목표',team],use:['다음 한 경기만','한 번 쓰기']}[cat], tone=tint(id);
+      return plate(0,0,342,171,navy,9,tone,1)+plate(0,0,342,171,tone+'14',9)+mid(171,25,title,16,tone,800)+mid(171,83,sign,58)+mid(171,147,sub,18,white,800,310);
+    }
     function pitch(team,mini) {
       const us=[[60,235],[126,130],[164,216],[159,315],[177,385],[297,199],[379,260],[431,347],[489,174],[619,370],[657,218]];
       const away=[[373,71],[501,123],[557,199],[513,342],[639,366],[674,282],[684,344],[704,175],[724,86],[746,224],[620,132]];
@@ -387,11 +401,13 @@
       else if(part==='horn') sample=sound(id,current.name);
       else if(part==='paper') sample=news(id,team);
       else sample=panel(part,look,team,current.name||'기본',current.kind||'경기 기록');
+      if(type!=='hero'&&id!=='base'&&!set&&!sets[look]&&(REAL.test(part)&&!KEEP.test(part+'.'+look)||part==='cap'&&/^(neon|gold|holo|comic)$/.test(look))) sample=real(part,look)||sample;
+      if(type!=='hero'&&(ICON.test(part)||CORNER.test(part))) sample=signed(sample,part,look,team);
       const concept=slots.includes(part)&&/^(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy)$/.test(look);
       const front=(x,y,s,angle=0)=>put(sample,x,y,s,angle,'s2a-face');
       // goalfx-v1: a bought centre goal scene is shown as itself, on the pitch. mod-goalfx.js paints the canvas after the page is in place.
       if(part==='ovgoal'&&GOAL_FX.test(look)) return '<span class="s2a-art s2a-pitch" aria-hidden="true"><svg viewBox="0 0 800 460" preserveAspectRatio="xMidYMid slice" focusable="false">'
-        +pitch(team,true)+'</svg><canvas class="s2a-gx" data-gx="'+look+'"'+(stage?' data-live="1"':'')+'></canvas></span>';
+        +pitch(team,true)+'</svg><canvas class="s2a-gx" data-gx="'+(/^s\d\d$/.test(look)?'sea" data-season="'+look.slice(1)+'/'+String((+look.slice(1)+1)%100).padStart(2,'0'):look)+'"'+(stage?' data-live="1"':'')+'></canvas></span>';
       // momentfx-v1: the same for the win, title, MOM and save scenes (mod-momentfx.js).
       if(/^fx(win|cup|mom|save)$/.test(part)&&look!=='base') return '<span class="s2a-art s2a-pitch" aria-hidden="true"><svg viewBox="0 0 800 460" preserveAspectRatio="xMidYMid slice" focusable="false">'
         +pitch(team,true)+'</svg><canvas class="s2a-gx" data-mo="'+look+'"'+(stage?' data-live="1"':'')+'></canvas></span>';
@@ -400,6 +416,9 @@
         // Shelf strip is about six times as wide as tall: a set lays three of its pieces side by side.
         const strip=(p,x,w)=>`<image class="s2a-face" href="${esc(Y.ovtArt[look][p])}" x="${x}" y="5" width="${w}" height="94" preserveAspectRatio="xMidYMid meet"/>`;
         cls='grid';width=set?580:260;height=104;html=set?strip('ovfjc',6,186)+strip('ovtop',198,192)+strip('ovpp',396,176):strip(part,0,260);
+      } else if(type==='tile'&&set&&sets[look]&&id!=='base'){   // the older sets lay out three pieces too
+        cls='grid';width=580;height=104;
+        html=[['ovfjc',10],['ovtop',198],['ovpp',386]].map(([s,x])=>put(card(look,team,s),x,7,.54,0,'s2a-face')).join('');
       } else if(type==='hero'){
         cls='hero'; width=840; height=320;
         const back=plate(0,0,302,365,'#152a41',7,'#8aaec4')+label(19,52,'MATCHDAY',24,'#c4d8ed',900)+end(276,52,season,14,muted)
@@ -1164,10 +1183,11 @@ function page(v) {
   function tile(i,small=false) {
     const active = !small && sel && sel.key===i.key;
     const amount = '<strong class="'+(i.own?'ys2-mint':small||active?'ys2-gold':'')+'">'+text(i.wear?'벗기':price(i))+'</strong>';
-    const meta = six(i)&&i.wear ? '입는 중'+(overs.length?' · '+overs.length+'칸은 단품 우선':'') : i.benefit || (i.wear?'입는 중':i.own?price(i):i.blocked || shortage(i)) || (i.credit?fmt(i.credit)+' 차감':'');
-    const line = '<span class="ys2-flex"><b>'+text(i.name)+'</b>'+amount+'</span>';
-    const label = small?'<span class="ys2-caption">'+cats(i)+'</span>'+line : line+
-      '<span class="ys2-caption '+(i.wear?'ys2-mint':'')+'">'+(six(i)?'':cats(i)+(meta?' · ':''))+text(meta)+'</span>';
+    const meta = six(i)&&i.wear ? '입는 중'+(overs.length?' · '+overs.length+'칸은 단품 우선':'') : i.benefit || (i.wear?'입는 중':i.own?price(i):i.blocked || (!small&&!six(i)&&i.need>0&&i.matches ? '약 '+i.matches+'경기 더' : shortage(i))) || (i.credit?fmt(i.credit)+' 차감':'');
+    const line = '<span class="ys2-flex'+(String(i.name||'').length>8?' ys2-long':'')+'"><b title="'+text(i.name)+'">'+text(i.name)+'</b>'+amount+'</span>';
+    // Outside the wide set tiles the name has a line of its own; the price opens the line below it.
+    const label = small?'<span class="ys2-caption">'+cats(i)+'</span>'+line : six(i)?line+'<span class="ys2-caption '+(i.wear?'ys2-mint':'')+'">'+text(meta)+'</span>'
+      :'<span class="ys2-name'+(String(i.name||'').length>10?' ys2-long':'')+'"><b title="'+text(i.name)+'">'+text(i.name)+'</b></span><span class="ys2-caption '+(i.wear?'ys2-mint':'')+'">'+amount+(meta&&meta!==price(i)?text(meta)+' · ':'')+(v.group===i.group?text(shortKind(i)):cats(i))+'</span>';
     return '<div class="ys2-tilewrap'+(active?' ys2-selected':'')+'">'+
       button('pick',i.key,artBox(i,'tile',slot(i))+label,'ys2-pick',i.name+' · '+(i.wear?'벗기':i.own?'입기':'시착'))+
       heart(i)+button('detail',i.key,ico('eye'),'ys2-eye',i.name+' 상세 보기')+'</div>';
@@ -1453,7 +1473,7 @@ function page(v) {
       const part=i.six?slots[slot]:c;
       const piece=({ovfjc:'scorer', ovpp:'pp', ovtop:'notice|mcard', ovother:'pktrack', ovgoal:'goal', cap:'cap', ovchat:'chat', ovnick:'chat', ovpred:'chat', ovng:'chat', ovbadge:'chat'})[part];
       const chat=piece==='chat';
-      const custom=part==='ovgoal'&&/^(flood|mosaic|net|sea|smoke|s[0-9][0-9]|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|glass|grass|block|pulse|brush)$/.test(i.id)||part==='ovtop'&&/^(board|bug|dot|flip2|pennant|scarf2|sea|slate3|ticket|s[0-9][0-9])$/.test(i.id);
+      const custom=part==='ovgoal'&&/^(flood|mosaic|net|sea|smoke|shutter|chant|s[0-9][0-9]|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|glass|grass|block|pulse|brush)$/.test(i.id)||part==='ovtop'&&/^(board|bug|dot|flip2|pennant|scarf2|sea|slate3|ticket|s[0-9][0-9])$/.test(i.id);
       const supported=chat||piece&&(i.six||partFamily(i.key)||custom||i.id==='base');
       const show=supported&&panelState(piece);
       i.visible=show===true;
@@ -1844,6 +1864,8 @@ function page(v) {
 
   feature.cosmetic=i=>{
     const row=X.item(i.cat,i.id);
+    // The older goal items are not new, but each has its own line. Seasons share one.
+    if(i.cat==='ovgoal')i.desc=X.txt?.[/^s\d\d$/.test(i.id)?'ovgoal.sea':i.key]||i.desc;
     if(!row?.shop2New)return;
     i.isNew=true;
     i.desc=X.txt?.[i.key]||i.desc;
