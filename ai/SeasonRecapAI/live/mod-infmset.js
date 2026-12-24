@@ -11,8 +11,8 @@
   function onlySet() { return !!(HOST_EL && HOST_EL.hasAttribute && HOST_EL.hasAttribute('data-ifs-set-only')); }
   function syncSet(next) {
     if (!next || !CFG || styleOps.length || !HOST_EL || !HOST_EL.isConnected || saving || SAVE_T || LAST_SAVED !== JSON.stringify(CFG)) return;
-    var same = CFG.goallook === normGoalLook(next.goallook) && CFG.setchat === (next.setchat === true);
-    CFG.goallook = normGoalLook(next.goallook); CFG.setchat = next.setchat === true;
+    var same = CFG.goallook === normGoalLook(next.goallook) && CFG.setchat === (next.setchat === true) && CFG.clubcol === (next.clubcol === true);
+    CFG.goallook = normGoalLook(next.goallook); CFG.setchat = next.setchat === true; CFG.clubcol = next.clubcol === true;
     if (!same || typeof next.gAuto === 'boolean') CFG.gAuto = ownsChat(next);
     LAST_SAVED = JSON.stringify(CFG);
     render();
@@ -446,7 +446,11 @@
       + '<label class="ns-row st-tog" data-sttxt="채팅 중계 스타일 V1 V2" style="margin:0">'
       + '<span class="ns-ic" aria-hidden="true">💬</span><span><b>팬 채팅도 스타일 맞추기</b>'
       + '<small>끄면 채팅은 원래 모습으로 돌아가요.</small></span>'
-      + '<input type="checkbox" data-ifs-setchat="1"' + (CFG.setchat ? ' checked' : '') + '><i class="ns-sw"></i></label>';
+      + '<input type="checkbox" data-ifs-setchat="1"' + (CFG.setchat ? ' checked' : '') + '><i class="ns-sw"></i></label>'
+      + '<label class="ns-row st-tog" data-sttxt="정보판 비서 구단색 맡은 팀 색 보라" style="margin:0">'
+      + '<span class="ns-ic" aria-hidden="true">🎨</span><span><b>정보판·비서를 맡은 팀 색으로</b>'
+      + '<small>끄면 기본 보라색이에요. 코인샵 테마를 입힌 조각은 테마 색을 지켜요.</small></span>'
+      + '<input type="checkbox" data-ifs-clubcol="1"' + (CFG.clubcol ? ' checked' : '') + '><i class="ns-sw"></i></label>';
   }
 
   // One preference covers both pieces without changing either piece's on/off state.
@@ -471,7 +475,7 @@
     pcs.scorer.season = true;
     pcs.notice.kinds = ['inj', 'trf', 'rec', 'con'];
     var wSet = shopSet();
-    return { v: 1, on: true, set: wSet || 'muk', goallook: 'h', setchat: false, ui: { hover: true, thin: true, fmmodal: true, bottom: false }, pieces: pcs };
+    return { v: 1, on: true, set: wSet || 'muk', goallook: 'h', setchat: false, clubcol: false, ui: { hover: true, thin: true, fmmodal: true, bottom: false }, pieces: pcs };
   }
 
   // infmset-txt-v1 (PC 2bac4658): with no json yet, start from the txt lab switch so a first save never turns FM drawing off
@@ -497,6 +501,7 @@
     var base = defaultCfg();
     base.goallook = normGoalLook(raw && raw.goallook);
     base.setchat = !!raw && raw.setchat === true;
+    base.clubcol = !!raw && raw.clubcol === true;
     base.gAuto = !!raw && ownsChat(raw);
     if (raw && raw.ui && typeof raw.ui.quick === 'boolean') base.ui.quick = raw.ui.quick;
     txtLooks = {};
@@ -1111,6 +1116,10 @@
   function onChange(e) {
     var t = e.target; if (!t || !t.getAttribute) return;
     if (t.getAttribute('data-ifs-master')) { CFG.on = !!t.checked; render(); scheduleSave(); return; }
+    if (t.getAttribute('data-ifs-clubcol')) {
+      if (!READ_OK) { t.checked = !!CFG.clubcol; setStatus('연결 대기 · 저장하지 않았어요.'); return; }
+      CFG.clubcol = !!t.checked; scheduleSave(); return;
+    }
     if (t.getAttribute('data-ifs-setchat')) {
       if (!READ_OK) { t.checked = !!CFG.setchat; setStatus('연결 대기 · 저장하지 않았어요.'); return; }
       styleOps.push(!!t.checked);

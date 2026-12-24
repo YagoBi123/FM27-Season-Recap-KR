@@ -244,15 +244,23 @@ html body .ht-pop[data-ovt] .ht-pk :is(#ovt-x,.d){color:#fff!important;text-shad
 #stBoard[data-ovt] #ovBoard .fm .W{background:#17804f}
 #ovCapS[data-ovt] .pf u{background:#c22f38}
 /* board-plus-v1: the figures of the newer cards (tactics columns, shapes, league steps): ours, theirs, marker, ink on ours */
-#stBoard[data-ovt=manga] #ovBoard{--pa:#e8202c;--pb:#111;--pm:#111;--pi:#fff}
-#stBoard[data-ovt=arcade] #ovBoard{--pa:#ffe24a;--pb:#ff3d8b;--pm:#fff;--pi:#111}
-#stBoard[data-ovt=depart] #ovBoard{--pa:#ffc61a;--pb:#a9b0ba;--pm:#fff;--pi:#111}
-#stBoard[data-ovt=najeon] #ovBoard{--pa:#a8dcdc;--pb:#c08a4a;--pm:#f0d38a;--pi:#1a0f08}
-#stBoard[data-ovt=jersey] #ovBoard{--pa:#ffe08a;--pb:#d5dae4;--pm:#fff;--pi:#3a0a10}
-#stBoard[data-ovt=alley] #ovBoard{--pa:#ff8cc4;--pb:#4fdcff;--pm:#fff;--pi:#111}
-#stBoard[data-ovt=snack] #ovBoard{--pa:#c3170f;--pb:#1c4fb0;--pm:#222;--pi:#fff}
-#stBoard[data-ovt=bill] #ovBoard{--pa:#111;--pb:#8a857a;--pm:#111;--pi:#fff}
-#stBoard[data-ovt=groovy] #ovBoard{--pa:#d9501e;--pb:#1f6f68;--pm:#4a1d0c;--pi:#fff}
+#stBoard[data-ovt=manga] #ovBoard{--pa:#e8202c;--pb:#111;--pm:#111;--pi:#fff;--pj:#fff}
+#stBoard[data-ovt=arcade] #ovBoard{--pa:#ffe24a;--pb:#ff3d8b;--pm:#fff;--pi:#111;--pj:#111}
+#stBoard[data-ovt=depart] #ovBoard{--pa:#ffc61a;--pb:#a9b0ba;--pm:#fff;--pi:#111;--pj:#111}
+#stBoard[data-ovt=najeon] #ovBoard{--pa:#a8dcdc;--pb:#c08a4a;--pm:#f0d38a;--pi:#1a0f08;--pj:#111}
+#stBoard[data-ovt=jersey] #ovBoard{--pa:#ffe08a;--pb:#d5dae4;--pm:#fff;--pi:#3a0a10;--pj:#111}
+#stBoard[data-ovt=alley] #ovBoard{--pa:#ff8cc4;--pb:#4fdcff;--pm:#fff;--pi:#111;--pj:#111}
+#stBoard[data-ovt=snack] #ovBoard{--pa:#c3170f;--pb:#1c4fb0;--pm:#222;--pi:#fff;--pj:#fff}
+#stBoard[data-ovt=bill] #ovBoard{--pa:#111;--pb:#8a857a;--pm:#111;--pi:#fff;--pj:#111}
+#stBoard[data-ovt=groovy] #ovBoard{--pa:#d9501e;--pb:#1f6f68;--pm:#4a1d0c;--pi:#fff;--pj:#fff}
+/* board-set-v1: one man, both teams, three shares, fouls, the last minutes */
+#stBoard[data-ovt] #ovBoard :is(.ac span,.acr .lb b:last-child,.acr>div:not(.la):not(.lb) b,.solo.hot b small,.ways span,.k-late .lbs.xl em,.sds [data-w] em){color:var(--ink)}
+#stBoard[data-ovt] #ovBoard .v2 .tx small.wrn{color:var(--ink);font-weight:800}
+#stBoard[data-ovt] #ovBoard .sds b{background:var(--pb);color:var(--pj)}#stBoard[data-ovt] #ovBoard .sds .on b{background:var(--pa);color:var(--pi)}#stBoard[data-ovt] #ovBoard .sds [data-w] em{background:none;box-shadow:inset 0 0 0 1.5px var(--ax)}
+#stBoard[data-ovt] #ovBoard .sds{gap:5px}#stBoard[data-ovt] #ovBoard .sds p{height:23px;line-height:23px}#stBoard[data-ovt] #ovBoard .sds .cr{width:23px;height:23px}
+#stBoard[data-ovt] #ovBoard .ways{gap:0}#stBoard[data-ovt] #ovBoard .ways>div{height:18px}#stBoard[data-ovt] #ovBoard .ways b{font-size:16px;line-height:18px}#stBoard[data-ovt] #ovBoard .ways span{font-size:14px;line-height:18px}
+#stBoard[data-ovt] #ovBoard .solo>.fc.fc,#stBoard[data-ovt] #ovBoard .ac .fc.fc{width:52px;height:52px}#stBoard[data-ovt] #ovBoard .v2.v2 .solo b{font-size:27px;line-height:29px;letter-spacing:-.4px}#stBoard[data-ovt] #ovBoard .v2 .solo span{font-size:14px;line-height:18px}#stBoard[data-ovt] #ovBoard .v2 .solo .ln{font-size:13px}
+#stBoard[data-ovt] #ovBoard .acr{gap:0}#stBoard[data-ovt] #ovBoard .acr>div{line-height:18px}#stBoard[data-ovt] #ovBoard .acr b{font-size:15px}
 /* 골 선수 카드 아래 판 (fj-pane-v1): the theme's own cell, words and light; --o is the bar of the others, set by each theme */
 #ovScorer[data-ovt] .fjl .fl-q{--a:var(--hot2,var(--hot));--c:var(--cell);--k:var(--sub);color:var(--ink)}
 #ovScorer[data-ovt] .fjl .fl-q :is(.fl-g h6 b,.fl-k p){font-family:var(--ff)}#ovScorer[data-ovt] .fjl .fl-k p span{font-family:Pretendard,"Malgun Gothic",sans-serif}

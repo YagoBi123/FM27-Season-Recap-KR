@@ -125,25 +125,64 @@ namespace SeasonReview
             return last != 0 && unchecked((uint)(System.Environment.TickCount - last)) < 2000u;
         }
 
-        // GPT-110 broadcast family. Value types only. No stylesheet, font, texture
-        // or per-panel settings lookup is needed to paint a row.
+        // set-purple-v1 (jacob 12-24, all in-match pieces as one set, "A. 지금 보라판으로 모두 맞추기"): the substitution, the notices, the shootout,
+        // the player board and the match record wear the colours of the info board. Colours only: no size, place or line of text changes here.
+        // With the club colour setting on they take the managed club's tone, the same one the board has (BoardArt.OfClub).
         private static class Set51
         {
-            internal static readonly Color Panel = Pc(11, 24, 43);
-            internal static readonly Color Head = Pc(20, 35, 56);
-            internal static readonly Color Cell = Pc(23, 44, 69);
-            internal static readonly Color Sub = Pc(16, 31, 51);
-            internal static readonly Color Line = Pc(51, 72, 96);
-            internal static readonly Color Text = Pc(247, 250, 255);
-            internal static readonly Color Muted = Pc(189, 205, 224);
-            internal static readonly Color Dim = Pc(133, 147, 171);
-            internal static readonly Color Gold = Pc(255, 202, 82);
-            internal static readonly Color Mint = Pc(120, 234, 207);
-            internal static readonly Color Sky = Pc(132, 222, 248);
-            internal static readonly Color Red = Pc(255, 139, 134);
-            internal static readonly Color Ink = Pc(10, 22, 42);
-            internal static readonly InFmLook Standard = new(Panel, Line, Line, Text, Muted,
-                Gold, Gold, Sky, Red, Cell, stock: true);
+            private static readonly Color[] Purple =
+            {
+                Pc(28, 12, 46), Pc(42, 20, 68), Pc(53, 25, 79), Pc(36, 16, 56), Pc(76, 45, 104),
+                Pc(244, 246, 249), Pc(213, 195, 228), Pc(171, 148, 192), Pc(255, 127, 174), Pc(111, 227, 165),
+                Pc(184, 155, 232), Pc(255, 157, 77), Pc(27, 11, 44), Pc(255, 74, 134), Pc(106, 31, 168)
+            };
+            private static Color[] _wear = Purple;
+            private static string _of = "";
+            private static InFmLook? _standard;
+            internal static Color[] Wearing => _wear;   // a painted piece keeps this to find its colours again after a change
+            internal static Color Panel => _wear[0];
+            internal static Color Head => _wear[1];
+            internal static Color Cell => _wear[2];
+            internal static Color Sub => _wear[3];
+            internal static Color Line => _wear[4];
+            internal static Color Text => _wear[5];
+            internal static Color Muted => _wear[6];
+            internal static Color Dim => _wear[7];
+            internal static Color Gold => _wear[8];   // the accent of the set: pink, or the club's own
+            internal static Color Mint => _wear[9];
+            internal static Color Sky => _wear[10];
+            internal static Color Red => _wear[11];
+            internal static Color Ink => _wear[12];
+            internal static Color Edge => _wear[13];
+            internal static Color Side => _wear[14];   // the board's slanted panel, one flat colour
+            internal static InFmLook Standard => _standard ??= new InFmLook(Panel, Line, Line, Text, Muted,
+                Gold, Edge, Sky, Red, Cell, stock: true);
+
+            /// <summary>null = the stock purple. True when the colours changed, so what is on the screen has to be painted again.</summary>
+            internal static bool Wear(BoardArt.Tone tone)
+            {
+                string of = tone?.Id ?? "";
+                if (of == _of) return false;
+                _of = of; _standard = null;
+                if (tone == null) { _wear = Purple; return true; }
+                static Color C(int rgb) => P4Rgb(rgb);
+                Color bg = C(tone.Bg), bg2 = C(tone.Bg2), track = C(tone.Track), panel = Color.Lerp(bg, bg2, .4f), soft = C(tone.Soft);
+                _wear = new[]
+                {
+                    panel, Color.Lerp(bg2, track, .4f), track, bg2, Color.Lerp(track, soft, .18f),
+                    C(tone.Ink), soft, Color.Lerp(soft, bg, .24f), C(tone.Lit), Purple[9],
+                    C(tone.Theirs), Purple[11], bg, C(tone.Ours), C(tone.Side2)
+                };
+                return true;
+            }
+
+            /// <summary>The same part of the set in the colours worn now; a colour that is not of the set stays.</summary>
+            internal static Color Now(Color old, Color[] was)
+            {
+                if (ReferenceEquals(was, _wear)) return old;
+                for (int i = 0; i < was.Length; i++) if (was[i] == old) return _wear[i];
+                return old;
+            }
 
             // Existing match snapshot only. Club colour is an accent, never a text colour.
             internal static Color Club(Color fallback)
@@ -159,7 +198,7 @@ namespace SeasonReview
                 s.borderTopColor = new StyleColor(edge);
                 s.borderLeftWidth = s.borderRightWidth = s.borderBottomWidth = new StyleFloat(unit);
                 s.borderLeftColor = s.borderRightColor = s.borderBottomColor = new StyleColor(Line);
-                Round(box, 8f * unit);
+                Round(box, 10f * unit);
             }
         }
     }

@@ -36,26 +36,26 @@ namespace SeasonReview
            PpWidthUnused = 0f, PpRightX = 16f, PpTopY = 190f;
 
         // Compact fallback uses the same surface and typography as PP4.
-        private static readonly Color PpBgTop = Set51.Panel;
+        private static Color PpBgTop => Set51.Panel;
         private static readonly Color PpZebraBg = new Color(1f, 1f, 1f, 0.03f);
-        private static readonly Color PpBorderCol = Set51.Line;
-        private static readonly Color PpMvpRuleCol = Set51.Line;
+        private static Color PpBorderCol => Set51.Line;
+        private static Color PpMvpRuleCol => Set51.Line;
         private static readonly Color PpDefaultClub = new Color(0.478f, 0.122f, 0.169f, 1f);     // #7a1f2b
         private static readonly Color PpDefaultOpp = new Color(0.110f, 0.247f, 0.580f, 1f);      // #1c3f94
         private static readonly Color PpAmber = new Color(0.949f, 0.694f, 0.204f, 1f);           // #f2b134
         private static readonly Color PpAmberPillBg = new Color(0.949f, 0.694f, 0.204f, 0.15f);  // rgba(242,177,52,.15)
         private static readonly Color PpAmberInk = new Color(0.078f, 0.063f, 0.039f, 1f);        // #14100a
         private static readonly Color PpCrestInk = new Color(0.294f, 0.067f, 0.098f, 1f);        // #4b1119
-        private static readonly Color PpTextCol = Set51.Text;
-        private static readonly Color PpSubtleText = Set51.Muted;
-        private static readonly Color PpHeroMetaCol = Set51.Muted;
-        private static readonly Color PpGrpCol = Set51.Dim;
-        private static readonly Color PpPosCol = Set51.Muted;
-        private static readonly Color PpFitNumCol = Set51.Text;
-        private static readonly Color PpRingTrack = Set51.Line;
-        private static readonly Color PpRingInnerBg = Set51.Sub;
-        private static readonly Color PpHdrBtnBg = Set51.Cell;
-        private static readonly Color PpHdrBtnFg = Set51.Text;
+        private static Color PpTextCol => Set51.Text;
+        private static Color PpSubtleText => Set51.Muted;
+        private static Color PpHeroMetaCol => Set51.Muted;
+        private static Color PpGrpCol => Set51.Dim;
+        private static Color PpPosCol => Set51.Muted;
+        private static Color PpFitNumCol => Set51.Text;
+        private static Color PpRingTrack => Set51.Line;
+        private static Color PpRingInnerBg => Set51.Sub;
+        private static Color PpHdrBtnBg => Set51.Cell;
+        private static Color PpHdrBtnFg => Set51.Text;
 
         // ppmix-v1: fitness ring colour tiers (>=90 green #3fd17a, >=84 yellow #f2b134, <84 red #ff6b6b)
         private static readonly Color PpGreen = new Color(0.247f, 0.820f, 0.478f, 1f);           // #3fd17a
@@ -944,7 +944,7 @@ namespace SeasonReview
             foreach (var step in BakePpUiTextureSteps()) yield return step;
             for (int r = 0; r < PpMaxRows; r++) { _ppFaceImg[r] = null; _ppFaceIni[r] = null; _ppFaceHas[r] = false; _ppFaceName[r] = null; }
 
-            var look = _ppLook = FamilyLook("pp");
+            var look = _ppLook = PushLook(FamilyLook("pp"));
             var initDet = LiveMatch.MatchNow;
             _ppAppliedBandPal = ResolvePpClubBandPalette(initDet, initDet?.mineHome ?? true, true);
 
@@ -963,7 +963,7 @@ namespace SeasonReview
             _ppBoard.style.borderTopColor = _ppBoard.style.borderRightColor = _ppBoard.style.borderBottomColor = new StyleColor(P4Stock ? PpBorderCol : look.Border);
             _ppBoard.style.borderLeftColor = new StyleColor(_ppAppliedBandPal.Left);
             if (_clip) _ppBoard.style.overflow = _hidden;
-            if (P4Stock) Set51.Frame(_ppBoard, _ppAppliedBandPal.Left, PpMixUnit(1f, is720));
+            if (P4Stock) Set51.Frame(_ppBoard, Set51.Edge, PpMixUnit(1f, is720));
             else Round(_ppBoard, PpMixUnit(look.Radius, is720));
             if (look.Id == "bcast")
             {

@@ -15,6 +15,11 @@ namespace SeasonReview
             internal readonly record struct Two(string Name, int A, int B);
             internal readonly record struct Runner(string Name, string Who, uint Id, int Place, int Goals, int Today, bool Ours);
             internal readonly record struct Rail(string Name, string Value, float Is, float Usual);
+            // board-set-v1: one man (Cells at his right, or Goal), three of them, a bar for each side, the ways of scoring
+            internal readonly record struct Someone(string Name, string Who, string Value, string Unit, int No, int Goal, bool Hot, bool Theirs, bool Lit, BoardArt.Story.Figure[] Cells);
+            internal Someone[] Some = Array.Empty<Someone>();
+            internal (string Said, string Rest, float Part, bool Whole)[] Bars = Array.Empty<(string, string, float, bool)>();
+            internal string[] Words = Array.Empty<string>(); internal int CardsA, CardsB;
             internal string Kind = "", Big, Unit = "", From, To, Minute;
             internal Man[] Men = Array.Empty<Man>();
             internal Two[] Twos = Array.Empty<Two>();
@@ -33,6 +38,16 @@ namespace SeasonReview
                     {
                         case "crew": case "man": case "tally": case "ace": c.Men = List(p, "L", 3, e => new Man(DeskString(e, "n"), JsonStr(e, "w"), DeskString(e, "v"), DeskString(e, "u"), (int)Of(e, "no"), Of(e, "p"))); if (c.Men.Length == 0) return null; break;
                         case "tw": break;
+                        case "solo": case "trio":
+                            c.Some = List(p, "L", 3, e => new Someone(DeskString(e, "n"), JsonStr(e, "w"), DeskString(e, "v"), DeskString(e, "u"), (int)Of(e, "no"), (int)Of(e, "g"), Of(e, "h") > 0f, Of(e, "o") > 0f, Of(e, "me") > 0f,
+                                List(e, "x", 3, x => new BoardArt.Story.Figure { Value = DeskString(x, "v"), Name = DeskString(x, "k") })));
+                            if (c.Kind == "trio" ? c.Some.Length != 3 : c.Some.Length is < 1 or > 2) return null; break;
+                        case "sides": c.Bars = List(p, "L", 2, e => (DeskString(e, "a"), DeskString(e, "b"), Of(e, "p"), Of(e, "whole") > 0f)); if (c.Bars.Length == 0) return null; break;
+                        case "ways": c.Bars = List(p, "L", 3, e => (DeskString(e, "k"), "", Of(e, "p"), false)); if (c.Bars.Length < 2) return null; break;
+                        case "fouls": c.CardsA = (int)Of(p, "a"); c.CardsB = (int)Of(p, "b"); break;
+                        case "late":
+                            c.Words = new[] { DeskString(p, "v"), DeskString(p, "u"), DeskString(p, "h"), DeskString(p, "s") }; string[] score = List(p, "sc", 2, e => e.GetString() ?? "");
+                            if (c.Words[0] == "" || score.Length != 2) return null; c.Words = new[] { c.Words[0], c.Words[1], c.Words[2], c.Words[3], score[0], score[1] }; break;
                         case "boot":
                             c.Field = List(p, "L", 3, e => new Runner(DeskString(e, "n"), JsonStr(e, "w"), e.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.Number && id.TryGetUInt32(out uint one) ? one : 0, (int)Of(e, "rk"), (int)Of(e, "v"), (int)Of(e, "td"), Of(e, "me") > 0f));
                             if (c.Field.Length != 3 || Array.FindAll(c.Field, r => r.Ours).Length > 1) return null; break;
@@ -67,6 +82,13 @@ namespace SeasonReview
             {
                 if (!art.Can(Big) || !art.Can(Unit) || !art.Can(Minute)) return false;
                 foreach (var m in Men) if (!art.Can(m.Name) || !art.Can(m.Value) || !art.Can(m.Unit)) return false;
+                foreach (var m in Some)
+                {
+                    if (!art.Can(m.Name) || !art.Can(m.Value) || !art.Can(m.Unit)) return false;
+                    foreach (var x in m.Cells) if (!art.Can(x.Value) || !art.Can(x.Name)) return false;
+                }
+                foreach (var b in Bars) if (!art.Can(b.Said) || !art.Can(b.Rest)) return false;
+                foreach (string w in Words) if (!art.Can(w)) return false;
                 foreach (var t in Twos) if (!art.Can(t.Name)) return false;
                 foreach (var r in Field) if (!art.Can(r.Name)) return false;
                 foreach (var r in Rails) if (!art.Can(r.Name) || !art.Can(r.Value)) return false;
@@ -75,6 +97,8 @@ namespace SeasonReview
             }
         }
 
+        /// <summary>The key a photo is found under: one of ours by his name, another club's man by "#" and his ID.</summary>
+        private static string AnyFace(string who) => who is { Length: > 1 } && who[0] == '#' ? who : ArtFace(who);
         private static string ShirtNo(int no) => no is > 0 and < 100 ? ScoreText(no) : null;
 
         private static BoardArt.Card ArtPicture(BoardArt art, BoardModel page)
@@ -86,12 +110,22 @@ namespace SeasonReview
             if (p.Kind == "ace")
             {
                 if (p.Men.Length != 2 || twos.Length == 0 || !Has(page.A) || !Has(page.B)) return null;
-                return new BoardArt.Ace { Tag = page.Tag, A = page.A, B = page.B, NameA = p.Men[0].Name, NameB = p.Men[1].Name, WhoA = ArtFace(p.Men[0].Who), NoA = ShirtNo(p.Men[0].No), NoB = ShirtNo(p.Men[1].No), InkA = ours, InkB = theirs, Rows = twos };
+                return new BoardArt.Ace { Tag = page.Tag, A = page.A, B = page.B, NameA = p.Men[0].Name, NameB = p.Men[1].Name, Lean = ArtLean(page.A, page.B), WhoA = ArtFace(p.Men[0].Who), WhoB = AnyFace(p.Men[1].Who), NoA = ShirtNo(p.Men[0].No), NoB = ShirtNo(p.Men[1].No), InkA = ours, InkB = theirs, Rows = twos };
             }
             if (p.Kind == "boot")
                 return new BoardArt.Chase { Tag = page.Tag, Men = Array.ConvertAll(p.Field, r => new BoardArt.Chase.Man { Name = r.Name, Who = (r.Ours ? ArtFace(r.Who) : null) ?? (r.Id != 0 ? "#" + r.Id.ToString(CultureInfo.InvariantCulture) : null), Place = r.Place, Goals = r.Goals, Today = r.Today, Ours = r.Ours }) };
             if (p.Kind == "crew")
                 return new BoardArt.Squad { Tag = page.Tag, Men = Array.ConvertAll(p.Men, m => new BoardArt.Squad.Man { Name = m.Name, Who = ArtFace(m.Who) ?? m.Name, Value = m.Value, Unit = m.Unit, Part = m.Part, Ink = -1, No = ShirtNo(m.No), Shirt = ours }) };
+            BoardArt.Solo.Man Alone(BoardPic.Someone m) => new() { Name = m.Name, Who = AnyFace(m.Who), Value = m.Value, Unit = m.Unit, No = ShirtNo(m.No), Hot = m.Hot, Theirs = m.Theirs, Shirt = m.Theirs ? theirs : ours };
+            switch (p.Kind)
+            {
+                case "solo": return new BoardArt.Solo { Tag = page.Tag, One = Alone(p.Some[0]), Pair = p.Some.Length > 1, Two = p.Some.Length > 1 ? Alone(p.Some[1]) : default, Cells = p.Some[0].Cells, Goal = p.Some[0].Goal is >= 2 and <= 30 ? p.Some[0].Goal : 0 };
+                case "trio": return new BoardArt.Trio { Tag = page.Tag, Theirs = p.Some[0].Theirs, Men = Array.ConvertAll(p.Some, m => new BoardArt.Trio.Man { Name = m.Name, Who = AnyFace(m.Who), Value = m.Value, Unit = m.Unit, No = ShirtNo(m.No), Lit = m.Lit, Shirt = m.Theirs ? theirs : ours }) };
+                case "sides": return new BoardArt.Sides { Tag = page.Tag, Whole = p.Bars[0].Whole, Rows = Array.ConvertAll(p.Bars, b => new BoardArt.Sides.Row { Said = b.Said, Rest = b.Rest, Part = b.Part }) };
+                case "ways": return new BoardArt.Ways { Tag = page.Tag, Rows = Array.ConvertAll(p.Bars, b => new BoardArt.Ways.Row { Name = b.Said, Part = (int)Math.Round(b.Part) }) };
+                case "fouls": return Has(page.A) && Has(page.B) ? new BoardArt.Fouls { Tag = page.Tag, A = page.A, B = page.B, CardsA = p.CardsA, CardsB = p.CardsB } : null;
+                case "late": return new BoardArt.Late { Tag = page.Tag, Left = p.Words[0], Under1 = p.Words[1], Head = p.Words[2], Warn = p.Words[3], Score = new[] { p.Words[4], p.Words[5] } };
+            }
             float Share(float v, float usual) => 100f * v / (Math.Max(1f, Math.Max(v, usual)) * 1.12f);
             BoardArt.View side = p.Kind switch
             {

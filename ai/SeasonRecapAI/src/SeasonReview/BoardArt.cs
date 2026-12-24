@@ -32,7 +32,7 @@ namespace SeasonReview
             internal int Bg = 0x160824, Bg2 = 0x241038, Lit = 0xff6fa3, Tag = 0xe3cdf4, Ink = 0xf4f6f9, Soft = 0xd5c3e4, Axis = 0x7c5a99,
                 Side = 0x6a1fa8, Side2 = 0xc23291, Side3 = 0xff4a86, Ours = 0xff4a86, Ours2 = 0xa02a9c, Theirs = 0x8b5cc4,
                 Track = 0x3a1f55, Quiet = 0xdccbec, Row = 0x501c4c, Mid = -1, Chip = -1, Rail = 0x2f1846,
-                Head = -1, Num = -1, Mark = 0xffc84a;   // Head: a band behind the name of the card; Num: large figures (-1 = Ink); Mark: the colour of "here". Mid: a third plate colour at 58%; Chip: field under the minute
+                Head = -1, Num = -1, Mark = 0xffc84a, End = -1;   // End: the panel's last colour where it is not Side3; Head: a band behind the name of the card; Num: large figures (-1 = Ink); Mark: the colour of "here". Mid: a third plate colour at 58%; Chip: field under the minute
             internal float Round = 8f, Slant = 36f;
             internal string Wear = ""; internal bool Light;   // the overlay theme (BoardArt.Dress.cs); a pale plate
             internal int Big => Num < 0 ? Ink : Num;
@@ -97,7 +97,7 @@ namespace SeasonReview
                 {
                     float cover = Clamp(x + 1f - edge) * (x > c.W / 2 && !(tone.Joined && y > c.H / 2) ? Corner(x, y, c.W, c.H, radius) : 1f); if (cover <= 0f) continue;
                     float t = Clamp((float)((((x + .5) / scale - PanelW / 2) * sx + ((y + .5) / scale - Height / 2) * sy) / run + .5));
-                    c.Put(x, y, tone.Wear != "" ? tone.Side : t < .55f ? Mix(tone.Side, tone.Side2, t / .55f) : Mix(tone.Side2, tone.Side3, (t - .55f) / .45f), cover);
+                    c.Put(x, y, tone.Wear != "" ? tone.Side : t < .55f ? Mix(tone.Side, tone.Side2, t / .55f) : Mix(tone.Side2, tone.End < 0 ? tone.Side3 : tone.End, (t - .55f) / .45f), cover);
                 }
             }
             if (tone.Wear != "") { Field(c, tone); if (!tone.Joined) Edge(c, Width - PanelW, tone); }

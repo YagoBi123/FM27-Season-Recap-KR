@@ -221,10 +221,11 @@ namespace SeasonReview
         private static HashSet<string> _onPieces;
         private static bool _hasJson, _masterOn, _masterOffSaid;
         internal const string DefaultGoalLook = "h";   // style-h-v1: H 방송 유리판
-        internal const string DefaultStyleFlags = "{\"goallook\":\"" + DefaultGoalLook + "\",\"setchat\":false}";
+        internal const string DefaultStyleFlags = "{\"goallook\":\"" + DefaultGoalLook + "\",\"setchat\":false,\"clubcol\":false}";
         private static string _setId;
         private static volatile string _clientFlagsJson = DefaultStyleFlags;
         private static volatile string _goalLook = DefaultGoalLook;
+        private static volatile bool _clubCol;
         private static DateTime _lastCheckUtc = DateTime.MinValue, _lastMtimeUtc = DateTime.MinValue;
         internal static string ConfigFolder;
         // Read-only view state. Never merged into the saved cfg or the lab switch text.
@@ -286,6 +287,8 @@ namespace SeasonReview
         internal static string SetId { get { lock (Gate) return _setId; } }
         // The HTTP worker only normalizes JSON. ReportPanel resolves worn pieces on the UI thread.
         internal static string GoalLook => _goalLook;
+        /// <summary>club-col-v1: the stock purple of the information board and the assistant's voice in the managed club's colour.</summary>
+        internal static bool ClubCol => _clubCol;
         private static string ParseGoalLook(JsonElement value) =>
             value.ValueKind == JsonValueKind.String
                 ? value.GetString()?.Trim() switch
@@ -829,6 +832,8 @@ namespace SeasonReview
                     fields["goallook"] = JsonSerializer.SerializeToElement(ParseGoalLook(look));
                 if (fields.TryGetValue("setchat", out var chat))
                     fields["setchat"] = JsonSerializer.SerializeToElement(ParseSetChat(chat));
+                if (fields.TryGetValue("clubcol", out var clubField))
+                    fields["clubcol"] = JsonSerializer.SerializeToElement(clubField.ValueKind == JsonValueKind.True);
                 if (fields.Count > 0 && !WriteConfig(path, fields)) return "{\"ok\":false}";
                 if (doc.RootElement.TryGetProperty("resetSize", out var sizes) && sizes.ValueKind == JsonValueKind.Array)
                     lock (Gate) foreach (var item in sizes.EnumerateArray())
@@ -900,7 +905,7 @@ namespace SeasonReview
             _lastCheckUtc = now;
             try
             {
-                if (!System.IO.File.Exists(p)) { lock (Gate) { _lastMtimeUtc = DateTime.MinValue; _hasJson = _masterOn = false; _masterOffSaid = false; _goalLook = DefaultGoalLook; _onPieces = null; _vals.Clear(); _clientFlagsJson = DefaultStyleFlags; } return false; }
+                if (!System.IO.File.Exists(p)) { lock (Gate) { _lastMtimeUtc = DateTime.MinValue; _hasJson = _masterOn = false; _masterOffSaid = false; _clubCol = false; _goalLook = DefaultGoalLook; _onPieces = null; _vals.Clear(); _clientFlagsJson = DefaultStyleFlags; } return false; }
                 var mt = System.IO.File.GetLastWriteTimeUtc(p);
                 if (!force && _hasJson && mt == _lastMtimeUtc) return true;
                 MoveToGlass(p, true);
@@ -912,6 +917,7 @@ namespace SeasonReview
                 string setId = root.TryGetProperty("set", out var sEl) && sEl.ValueKind == System.Text.Json.JsonValueKind.String ? sEl.GetString() : null;
                 string goalLook = root.TryGetProperty("lookv", out _) && root.TryGetProperty("goallook", out var gl) ? ParseGoalLook(gl) : DefaultGoalLook;
                 bool setChat = root.TryGetProperty("setchat", out var sc) && ParseSetChat(sc);
+                bool clubCol = root.TryGetProperty("clubcol", out var cc) && cc.ValueKind == JsonValueKind.True;
                 var pcs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 string noticeCsv = "inj,trf,rec,con";
@@ -955,11 +961,11 @@ namespace SeasonReview
                 string flags = JsonSerializer.Serialize(new
                 {
                     notice = noticeCsv,
-                    goallook = goalLook, setchat = setChat, times = Times(map),
+                    goallook = goalLook, setchat = setChat, clubcol = clubCol, times = Times(map),
                     gAuto = root.TryGetProperty("gAuto", out var ga) && (ga.ValueKind is JsonValueKind.True or JsonValueKind.False)
                         ? (bool?)(ga.ValueKind == JsonValueKind.True) : null
                 });
-                lock (Gate) { _lastMtimeUtc = mt; _hasJson = true; _masterOn = master; _masterOffSaid = offSaid; _setId = setId; _onPieces = pcs; _vals = map; _clientFlagsJson = flags; _goalLook = goalLook; }
+                lock (Gate) { _lastMtimeUtc = mt; _hasJson = true; _masterOn = master; _masterOffSaid = offSaid; _setId = setId; _onPieces = pcs; _vals = map; _clientFlagsJson = flags; _goalLook = goalLook; _clubCol = clubCol; }
                 return true;
             }
             catch (Exception) { return false; }

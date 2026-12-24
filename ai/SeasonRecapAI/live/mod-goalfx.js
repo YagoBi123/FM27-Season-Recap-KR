@@ -257,11 +257,9 @@
     var at = {}; spec.sprites.forEach(function (s) { at[s[0]] = s; });
     return o.men.map(function (m, i) {
       var name = i ? 'h' : 'm'; if (kind === 2 && at[name + 'c']) name += 'c';
-      var w = i ? 472 - spec.gap : 676, x = i ? 742 + spec.gap : o.men[1] ? 66 : 302, face = { fl: spec.no.fl, fh: spec.no.fl, skew: spec.no.skew };
+      var w = i ? 472 - spec.gap : 676, x = i ? 742 + spec.gap : o.men[1] ? 66 : 302;
       var cell = { m: m, w: w, x: x, y: spec.y, img: bmp(pixels(spec, name, T)), s: at[name], hole: spec.hole[i], tx: spec.text[i], round: spec.round, big: !i, name: css(spec.ink.name), sub: css(spec.ink.sub) };
       if (!m.crest) cell.shirt = bmp(pixels(spec, 'shirt', T));
-      if (!i) cell.no = paint(spec, [[0, 0, 0, spec.no.ink]], line(spec, face, String(m.no), 200, 42), 0, String(m.no).length, kind, T, q, spec.no.skew || 0);
-      if (cell.no) cell.noImg = bmp(cell.no);
       return cell;
     });
   }
@@ -278,7 +276,6 @@
       }
       g.drawImage(c.img, c.s[3], c.s[4]);
       g.textAlign = 'left'; g.textBaseline = 'middle';
-      if (c.noImg) { g.drawImage(c.noImg, x, 43 - c.no.uh / 2, c.no.uw, c.no.uh); x += c.no.uw + 14; }
       g.fillStyle = c.name; g.font = '800 ' + (c.big ? 54 : 36) + 'px Pretendard, sans-serif'; g.fillText(c.m.name, x, c.big ? 47 : 50, c.w - x - 26);
       g.fillStyle = c.sub; g.font = '800 ' + (c.big ? 35 : 28) + 'px Pretendard, sans-serif'; g.fillText(c.m.line, c.tx, c.big ? 94 : 93, c.w - c.tx - 26);
       g.restore();

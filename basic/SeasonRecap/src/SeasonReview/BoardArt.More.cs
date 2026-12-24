@@ -128,41 +128,49 @@ namespace SeasonReview
             if (r >= .5f) list.Add(Grows(id + "r", right, y + 9.5f - h / 2f, r, h, tone.Theirs, Move.Right, at));
         }
 
-        /// <summary>에이스 대결: the best rated man of each side, and three figures between them.</summary>
+        /// <summary>에이스 대결: the best rated man of each side, and three figures between them. board-set-v1: large faces, whole names, and the better figure is the bright one.</summary>
         internal sealed class Ace : Card
         {
-            internal string A = "", B = "", NameA = "", NameB = "", WhoA, NoA, NoB; internal int InkA, InkB;
+            internal string A = "", B = "", NameA = "", NameB = "", WhoA, WhoB, NoA, NoB; internal int InkA, InkB, Lean;   // Lean > 0: ours is the better rated one
             internal Two[] Rows = Array.Empty<Two>();
-            internal override string Stamp { get { string s = "ace|" + Tag + "|" + A + NameA + NoA + "|" + B + NameB + NoB; foreach (var r in Rows) s += "|" + r.Name + r.A + "/" + r.B; return s; } }
+            internal override string Stamp { get { string s = "ace|" + Tag + "|" + Lean + A + NameA + NoA + "|" + B + NameB + NoB; foreach (var r in Rows) s += "|" + r.Name + r.A + "/" + r.B; return s; } }
 
-            private static Strip Mark27(Tone tone) => new() { Size = 27f, Gap = -.6f, Ink = tone.Big };
-            private static readonly float MarkLine = Line(54.7f, 27f, 27f);
-            private float WideA(BoardArt art) => Math.Min(80f, Math.Max(art.Measure(NameA, 700, 13f), art.Measure(A, 900, 27f, -.6f)));
-            private float WideB(BoardArt art) => Math.Min(80f, Math.Max(art.Measure(NameB, 700, 13f), art.Measure(B, 900, 27f, -.6f)));
-            private (float X, float Bar) Mid(BoardArt art)
+            private const float LeftX = 88f, RightX = 364f, Most = 88f;
+            private static readonly float NameLine = Line(36f, 17f, 14f), MarkLine = Line(54.7f, 30f, 27f);
+            private static Strip Mark27(Tone tone, bool less) => new() { Size = 27f, Gap = -.6f, Ink = less ? tone.Quiet : tone.Big };
+            private static float Wide(BoardArt art, string name, string mark) => Math.Min(Most, Math.Max(art.Measure(name, 700, 14f), art.Measure(mark, 900, 27f, -.6f)));
+            private (float Mid, float Half) Mid(BoardArt art)
             {
-                float x = 74f + WideA(art) + 12f, end = 378f - WideB(art) - 12f;
-                return (x, Math.Max(12f, (end - x - 32f - 20f - 44f) / 2f));
+                float from = LeftX + Wide(art, NameA, A) + 10f, to = RightX - Wide(art, NameB, B) - 10f; return ((from + to) / 2f, Math.Min(62f, (to - from) / 2f));
             }
-            private float Row(int i) => 61f - (Rows.Length * 24f - 5f) / 2f + i * 24f;
+            private float Row(int i) => 61f - (Rows.Length * 23f - 3f) / 2f + i * 23f;
+            private static Strip Fig(Tone tone, int own, int other, bool ours) => new() { Size = 17f, Gap = -.3f, Ink = own < other ? tone.Quiet : ours && own > other ? (tone.Chip < 0 && tone.Head < 0 ? tone.Lit : tone.Big) : tone.Ink };
+            private static float FigX(BoardArt art, float mid, float half, string s, bool ours) => mid + (ours ? -1f : 1f) * (half + 22f) / 2f - art.Measure(s, 900, 17f, -.3f) / 2f;   // in the middle between the name of the figure and the edge
 
             internal override void Paint(BoardArt art, Canvas g, Tone tone)
             {
-                float nameA = 13f, nameB = 13f;
-                string first = art.Fit(NameA, 700, ref nameA, 80f), name = art.Fit(NameB, 700, ref nameB, 80f);
-                art.Text(g, first, 700, nameA, 74f, Line(37.5f, 17f, 13f), tone.Soft);
-                art.Figure(g, A, Mark27(tone), 74f, MarkLine);
-                art.Text(g, name, 700, nameB, 378f - art.Measure(name, 700, nameB), Line(37.5f, 17f, 13f), tone.Soft);
-                art.Figure(g, B, Mark27(tone), 378f - art.Measure(B, 900, 27f, -.6f), MarkLine);
-                var m = Mid(art); for (int i = 0; i < Rows.Length; i++) art.PaintTwo(g, Rows[i], m.X, Row(i), 16f, 16f, m.Bar, 5f, 44f, 11f, tone);
+                float nameA = 14f, nameB = 14f; string first = art.Fit(NameA, 700, ref nameA, Most), name = art.Fit(NameB, 700, ref nameB, Most);
+                art.Text(g, first, 700, nameA, LeftX, NameLine, tone.Ink); art.Figure(g, A, Mark27(tone, Lean < 0), LeftX, MarkLine);
+                art.Text(g, name, 700, nameB, RightX - art.Measure(name, 700, nameB), NameLine, tone.Ink); art.Figure(g, B, Mark27(tone, Lean > 0), RightX - art.Measure(B, 900, 27f, -.6f), MarkLine);
+                var m = Mid(art);
+                for (int i = 0; i < Rows.Length; i++)
+                {
+                    var r = Rows[i]; float y = Row(i), line = Line(y, 20f, 17f); art.Text(g, r.Name, 600, 13f, m.Mid - art.Measure(r.Name, 600, 13f) / 2f, Line(y, 20f, 13f), tone.Soft);
+                    art.Figure(g, Num(r.A), Fig(tone, r.A, r.B, true), FigX(art, m.Mid, m.Half, Num(r.A), true), line); art.Figure(g, Num(r.B), Fig(tone, r.B, r.A, false), FigX(art, m.Mid, m.Half, Num(r.B), false), line);
+                }
             }
             internal override Part[] Parts(BoardArt art, Tone tone)
             {
-                var one = Portrait("ours", WhoA ?? NameA, 16f, 36f, 50f, 2.5f, tone.Side3, .1f); one.Shirt = NoA; one.Fill = InkA;
-                var two = Portrait("theirs", "", 386f, 36f, 50f, 2.5f, tone.Theirs, .22f); two.Shirt = NoB; two.Fill = InkB;
+                var one = Portrait("ours", WhoA ?? NameA, 16f, 30f, 62f, 2.5f, tone.Side3, .1f); one.Shirt = NoA; one.Fill = InkA;
+                var two = Portrait("theirs", WhoB ?? "", 374f, 30f, 62f, 2.5f, tone.Theirs, .22f); two.Shirt = NoB; two.Fill = InkB;
                 var list = new List<Part> { one, two };
-                art.Reels(list, "a", A, null, Mark27(tone), 74f, MarkLine, .15f); art.Reels(list, "b", B, null, Mark27(tone), 378f - art.Measure(B, 900, 27f, -.6f), MarkLine, .25f);
-                var m = Mid(art); for (int i = 0; i < Rows.Length; i++) art.PartsTwo(list, "r" + i, Rows[i], m.X, Row(i), 16f, 16f, m.Bar, 5f, 44f, 11f, tone, .3f + .1f * i);
+                art.Reels(list, "a", A, null, Mark27(tone, Lean < 0), LeftX, MarkLine, .15f); art.Reels(list, "b", B, null, Mark27(tone, Lean > 0), RightX - art.Measure(B, 900, 27f, -.6f), MarkLine, .25f);
+                var m = Mid(art);
+                for (int i = 0; i < Rows.Length; i++)
+                {
+                    var r = Rows[i]; float line = Line(Row(i), 20f, 17f), at = .3f + .1f * i;
+                    art.Reels(list, "r" + i + "a", Num(r.A), null, Fig(tone, r.A, r.B, true), FigX(art, m.Mid, m.Half, Num(r.A), true), line, at); art.Reels(list, "r" + i + "b", Num(r.B), null, Fig(tone, r.B, r.A, false), FigX(art, m.Mid, m.Half, Num(r.B), false), line, at);
+                }
                 return list.ToArray();
             }
         }

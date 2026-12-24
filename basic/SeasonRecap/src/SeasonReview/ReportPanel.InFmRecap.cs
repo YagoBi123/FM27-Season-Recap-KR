@@ -128,7 +128,7 @@ namespace SeasonReview {
             try {
                 if (!string.IsNullOrWhiteSpace(_model?.Club)) SyncRecapClubOwner(ShortClub(_model.Club));
                 var look = Set51.Standard;
-                var edge = look.ResolveClubEdge(Set51.Club(TryGetOurClubColor() ?? look.ClubEdge));
+                var edge = Set51.Edge;
                 var sec = MakeRecapCardBox(edge, look.Bg, 12f, 10f);
                 sec.style.marginTop = new StyleLength(10f);
                 var listWrap = new VisualElement(); listWrap.style.marginTop = new StyleLength(8f);

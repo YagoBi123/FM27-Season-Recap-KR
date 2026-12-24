@@ -124,7 +124,7 @@ namespace SeasonReview
 
         private BoardArt.Tone ArtTone(InFmLook look)
         {
-            if (PieceStock("board") && !look.Light && !look.Concept) return _artTones["lab"];
+            if (PieceStock("board") && !look.Light && !look.Concept) return ClubTone() ?? _artTones["lab"];
             string id = look.Id + InFmLook.Rgb(look.Bg) + InFmLook.Rgb(look.Accent);
             if (_artTones.TryGetValue(id, out var tone)) return tone;
             if (_artTones.Count > 24) { var lab = _artTones["lab"]; _artTones.Clear(); _artTones["lab"] = lab; }
@@ -141,6 +141,15 @@ namespace SeasonReview
                 Ours = Ink(accent, 3f), Ours2 = Ink(Color.Lerp(accent, look.Bg, .25f), 2f), Theirs = Ink(look.Muted, 3f)
             };
         }
+        // club-col-v1: null while the setting is off or the club's crest has not been read yet (then the stock purple stands).
+        private BoardArt.Tone ClubTone()
+        {
+            if (!InFmPush.ClubCol || LiveHub.ClubColorNow is not { } c) return null;
+            int rgb = c.R << 16 | c.G << 8 | c.B;
+            if (_clubTone == null || _clubToneOf != rgb) { _clubTone = Named(BoardArt.OfClub(rgb), "club" + rgb.ToString("x6")); _clubToneOf = rgb; }
+            return _clubTone;
+        }
+        private BoardArt.Tone _clubTone; private int _clubToneOf = -1;
         private BoardArt.Tone OpenTone(BoardArt.Tone tone) { string id = tone.Id + (NoFace ? "-" : "+"); return _artTones.TryGetValue(id, out var open) ? open : _artTones[id] = tone.Open(NoFace); }
         private static BoardArt.Tone Named(BoardArt.Tone tone, string id) { tone.Id = id; return tone; }
         private readonly Dictionary<string, BoardArt.Tone> _artTones = new() { ["lab"] = new BoardArt.Tone() };

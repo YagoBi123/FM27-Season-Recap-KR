@@ -336,7 +336,7 @@ namespace SeasonReview
         {
             bool stock = look.Id == "muk";
             box.style.backgroundColor = new StyleColor(stock ? Set51.Panel : look.Bg);
-            Set51.Frame(box, look.ClubEdge, u);
+            Set51.Frame(box, stock ? Set51.Edge : look.ClubEdge, u);
             if (!stock)
             {
                 box.style.borderLeftColor = box.style.borderBottomColor = box.style.borderRightColor = new StyleColor(look.Border);
@@ -456,7 +456,8 @@ namespace SeasonReview
         private void BindSub(LiveMatch.Detail d, SubBatch q)
         {
             var (outgoing, incoming) = q.Pairs[0];
-            var edge = q.Home == d.mineHome ? _igLook.ResolveClubEdge(TryGetOurClubColor())
+            bool ours = q.Home == d.mineHome;
+            var edge = _igLook.Id == "muk" ? ours ? Set51.Edge : Set51.Sky : ours ? _igLook.ResolveClubEdge(TryGetOurClubColor())
                 : BoardColor(q.Home ? d.HomePrimary : d.AwayPrimary, OppClubRing(_igLook));
             TintTeamNotice(_subBox, _subTab, _subClub, edge);
             _subClub.text = NoEmoji(ShortClub(q.Home ? d.home : d.away));

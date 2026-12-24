@@ -316,7 +316,7 @@ namespace SeasonReview {
             if (_pkEnded && (now - _pkEndAt).TotalSeconds >= PkEndHoldSec) { SetPkVisible(false); return; }
             if (_pkCard == null) return;
 
-            var look = FamilyLook("other");
+            var look = PushLook(FamilyLook("other"));
             SetPkClub(_pkHomeClub, ref _pkHomeCache, ref _pkHomeFull, m.home);
             SetPkClub(_pkAwayClub, ref _pkAwayCache, ref _pkAwayFull, m.away);
             SetPkText(_pkHomeScoreLbl, ref _pkHomeScCache, ScoreText(Math.Max(0, _pkSpoilPh)));
@@ -499,7 +499,7 @@ namespace SeasonReview {
             BakePkDotTextures();
             yield return ("pktrack", "BakeDots");
 
-            var look = FamilyLook("other");   // Re-resolve after the final warm-up yield.
+            var look = PushLook(FamilyLook("other"));   // Re-resolve after the final warm-up yield.
             _pkUnit = Mathf.Max(PpPx(1f), 12f / (14f * PpPanelScale())) * InFmCfg.ScaleFactor("pktrack");
             float headFs = 15f * _pkUnit;
             float topY = PpPx(PkTopY1080);
@@ -691,15 +691,15 @@ namespace SeasonReview {
         // when a style changes mid-shootout, including during the post-result hold.
         private void RefreshPkLook() {
             if (_pkCard == null || _pkAwayScoreLbl == null) return;
-            var look = FamilyLook("other");
+            var look = PushLook(FamilyLook("other"));
             float u = _pkUnit;
             var bg = CfgBg(look.Bg, "pktrack");
             bg.a = Mathf.Max(bg.a, .95f);
             if (look.Family) ApplyCompactFrame(_pkCard, look, u);
             else {
-                Set51.Frame(_pkCard, Set51.Club(look.ClubEdge), u);
+                Set51.Frame(_pkCard, look.Id == "muk" ? Set51.Edge : Set51.Club(look.ClubEdge), u);
                 _pkCard.style.borderLeftColor = _pkCard.style.borderRightColor = _pkCard.style.borderBottomColor = new StyleColor(look.Border);
-                Round(_pkCard, u * look.Radius);
+                Round(_pkCard, u * (look.Id == "muk" ? 10f : look.Radius));
             }
             _pkCard.style.backgroundColor = new StyleColor(bg);
             GroundHeader(ref _pkGroundMark, _pkHead, look, u);

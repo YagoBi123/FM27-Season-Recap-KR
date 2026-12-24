@@ -584,7 +584,7 @@ namespace SeasonReview
                 var slot = _ipSlots[i];
                 if (slot?.Id == null) continue;
                 if (!topChanged) continue;
-                var look = FamilyLook("top");
+                var look = PushLook(FamilyLook("top"));
                 {
                     bool compact = slot.CompactNotice;
                     var edge = slot.NoticeOurs ? PushEdge(look) : look.OpponentEdge;
@@ -615,11 +615,11 @@ namespace SeasonReview
                 _ipDeferNoticeLook = true;
                 return Set51.Standard;
             }
-            return FamilyLook("top");
+            return PushLook(FamilyLook("top"));
         }
 
         private Color PushEdge(InFmLook look) =>
-            look.Family ? look.Accent : Set51.Club(look.ResolveClubEdge(TryGetOurClubColor()));
+            look.Family ? look.Accent : look.Id == "muk" ? Set51.Edge : Set51.Club(look.ResolveClubEdge(TryGetOurClubColor()));
 
         private void ApplyPushFramePalette(IpSlot slot, InFmLook look, Color edge, bool note)
         {
