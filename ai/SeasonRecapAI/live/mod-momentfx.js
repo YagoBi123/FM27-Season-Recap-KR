@@ -85,7 +85,7 @@
   // Tiles show one still picture, painted once and kept. Only the big preview moves, and it goes through the cases: a plain win, a first leg,
   // a second leg on aggregate, a shoot-out … A MOM is shown with the shirt, because most players have no photo.
   var AT = { scarf: 3, stamp: 3, fire: 3.2, bus: 2.8, flag: 2.8, magnet: 3.6, drum: 3.2, lift: 4, grave: 5.2, table: 4.6, star: 4.4, cast: 4.6, parade: 3.6, peak: 4.4, card: 3.4, stage: 3.6, mag: 3.4, glove: 1.4, shut: 1.5, octo: 1.6 };
-  var CUP = /^(lift|grave|table|star|cast|parade|peak)$/, MOM = /^(card|stage|mag)$/, SAVE = /^(glove|shut|octo)$/;
+  var CUP = /^(lift|grave|table|star|cast|parade|peak|(crst|hanji|pure|dlab|metro)c)$/, MOM = /^(card|stage|mag)$/, SAVE = /^(glove|shut|octo|(crst|hanji|pure|dlab|metro)s)$/;
   var running = [], stills = {}, queue = Promise.resolve(), pics = null, picsOf = '';
   function clubInk(hex) {   // the same colour rule as mod-goalfx.js and MomentClub() in FM
     var c = /^#?[0-9a-f]{6}$/i.test(hex || '') ? rgb(hex) : [213, 18, 46], top = Math.max.apply(0, c), low = Math.min.apply(0, c);

@@ -1,0 +1,104 @@
+// Sixteen match moments. In play: kick, red (small, in the middle), late, sub, rank (the thin band, seen 135 x 76). At the whistle, in the place
+// of the win scene: clean, turn, derby, streak, big, pens, giant, hundred, round. In the title band, seen 320 x 180: stay, top.
+// Texts from the page: us, op (the two clubs), comp, line, name, min, note. Numbers: u, o (ours, theirs), n. Pictures: u ours, o theirs.
+MAKERS.push(()=>{
+const CX=640,NK='#0f1420',WH='#fff';
+const bg=(c,a=.2,d=0)=>R(0,0,W,H,c,t=>show(t,d,a),{full:1});
+const letters=(ko,en,cx,cy,mw,mh,c,a,o={})=>KE(ko,en,(w,l)=>LET(w,o.font||P,cx,cy,mw,mh,o.gap??-6,[{f:c}],o.pose||((i,t)=>rise(t,a+i*(w.length>6?.03:.06),.35,o.y??60)),{id:(o.id||'m')+l,al:o.al}));
+const sc=(x,y,s,c,a,id,g=.62)=>[DIG('u',x-s*g,y,s,c,P,t=>rise(t,a,.3,30),id,s?58:0),DIG('o',x+s*g,y,s,c,P,t=>rise(t,a+.08,.3,30),id,58),colon(x,y,s*.75,c,t=>show(t,a+.05))];
+// the strip under a scene: our crest, score, their crest, one line
+const strip=(y,c,ink,a,id,note)=>G(t=>rise(t,a,.35,60),[R(0,y,W,H-y,c,null,{full:0}),CR('u',430,y+(H-y)/2,86),CR('o',850,y+(H-y)/2,86),...[DIG('u',570,y+(H-y)/2+2,92,ink,P,null,id,56),DIG('o',710,y+(H-y)/2+2,92,ink,P,null,id,56),colon(640,y+(H-y)/2,70,ink)],T('us',360,y+(H-y)/2,34,ink,null,{al:'r',w:320}),T('op',920,y+(H-y)/2,34,ink,null,{al:'l',w:320})]);
+
+/* 킥오프: both colours push in from the sides and meet */
+scene('kick',{dur:2.6},O=>{const HIT=.42,j=t=>{const h=t-HIT;return h>0?Math.sin(h*46)*14*Math.exp(-h*8):0},q=t=>inn(seg(t,0,HIT));return G(ends(O),[bg(WH,.05,HIT-.05),
+ G(t=>({x:-700*(1-q(t))+j(t)}),[S(art('L',(x,C)=>{poly(x,[[-20,-10],[700,-10],[580,730],[-20,730]],C);circ(x,200,360,250,null,'rgba(255,255,255,.13)',20);circ(x,200,360,180,null,'rgba(255,255,255,.13)',20)},{box:[-20,-10,725,740],k:.8})),CR('u',290,250,250),T('us',270,455,54,WH,null,{w:430})]),
+ G(t=>({x:700*(1-q(t))-j(t)}),[S(art('Rr',x=>{poly(x,[[715,-10],[1300,-10],[1300,730],[595,730]],'#2b3346');circ(x,1080,360,250,null,'rgba(255,255,255,.1)',20);circ(x,1080,360,180,null,'rgba(255,255,255,.1)',20)},{box:[590,-10,712,740],k:.8})),CR('o',1000,250,250),T('op',1010,455,54,WH,null,{w:430})]),
+ RING(HIT,CX,360,WH,60,520,.5),G(t=>pops(t,HIT,.3,1.4),[S(art('pl',x=>rr(x,390,528,500,140,16,WH),{box:[390,528,500,140]})),letters('킥오프','KICK-OFF',CX,598,420,92,NK,0,{pose:()=>({})})],{pv:[CX,598]})])});
+
+/* 퇴장: the card is slapped down. On our side the ground stays dark, on theirs it is bright */
+scene('red',{dur:2.8},O=>{const HIT=.3;return G(ends(O),[R(0,0,W,H,'#f2efe8',t=>show(t,0,.15),{full:1,f:'them'}),R(0,0,W,H,'#171a22',t=>show(t,0,.15),{full:1,f:'!them'}),
+ S(art('card',x=>{rr(x,-196,-262,400,540,34,'rgba(0,0,0,.28)');rr(x,-205,-275,400,540,34,'#d8232a')},{box:[-210,-280,420,564]}),t=>{const q=seg(t,.02,HIT-.02),h=t-HIT;return{s:lerp(2.2,1,inn(q)),r:lerp(.5,-.1,inn(q))+(h>0?Math.sin(h*30)*.03*Math.exp(-h*7):0),o:cl(q*3)}},{x:345-210,y:350-280,pv:[345,350]}),
+ G(t=>({r:-.1,...show(t,HIT,.08)}),[KE('퇴장','RED',(w,l)=>LET(w,P,340,345,w>'~'?320:330,190,0,[{f:WH}],null,{id:'rd'+l}))],{pv:[345,350]}),
+ G(t=>rise(t,.5,.35,50),[S(art('pl',x=>rr(x,620,170,600,380,18,WH),{box:[620,170,600,380]})),T('min',670,245,72,'#d8232a',null,{al:'l',w:300}),CR('o',1130,250,104,null,{f:'them'}),CR('u',1130,250,104,null,{f:'!them'}),T('name',670,365,76,NK,null,{al:'l',w:510}),T('note',670,465,40,'#5b626d',null,{al:'l',w:510})])])});
+
+/* 극장골: the hand runs into the last minute, the dial lights up */
+scene('late',{dur:3},O=>{const HIT=.62,X=400,Y=360;return G(ends(O),[bg('#141018',.15),S(art('rays',x=>{for(let i=0;i<24;i++){const q=i*TAU/24;poly(x,[[X+Math.cos(q)*330,Y+Math.sin(q)*330],[X+Math.cos(q-.05)*1100,Y+Math.sin(q-.05)*1100],[X+Math.cos(q+.05)*1100,Y+Math.sin(q+.05)*1100]],'#3a2413')}},{box:[0,0,W,H],k:.6}),t=>show(t,HIT,.12)),
+ S(art('dial',x=>{circ(x,X,Y,300,'#fff8e6','#ffb01f',26);for(let i=0;i<60;i++){const q=i*TAU/60-Math.PI/2,b=i%5===0;line(x,[[X+Math.cos(q)*(b?232:252),Y+Math.sin(q)*(b?232:252)],[X+Math.cos(q)*274,Y+Math.sin(q)*274]],i>=50?'#d8232a':'#4a3a22',b?10:4,'butt')}},{box:[80,40,640,640]}),t=>pops(t,0,.24,1.3),{pv:[X,Y]}),
+ S(art('hand',x=>{line(x,[[X,Y+46],[X,Y-218]],'#d8232a',15);circ(x,X,Y,24,'#d8232a')},{box:[X-30,Y-232,60,300]}),t=>({r:lerp(-1.9,-.02,io(seg(t,.12,HIT-.12)))+(t>HIT?Math.sin((t-HIT)*40)*.05*Math.exp(-(t-HIT)*7):0),o:seg(t,.1,.05)}),{pv:[X,Y]}),
+ G(t=>pops(t,HIT,.26,1.8),[S(art('pl',x=>rr(x,X-190,Y+34,380,136,20,'#d8232a'),{box:[X-190,Y+34,380,136]})),T('min',X,Y+104,96,WH,null,{w:340})],{pv:[X,Y+100]}),
+ letters('극장골','LATE!',975,300,500,200,'#ffd23f',0,{pose:(i,t)=>slam(t,HIT+.04+i*.07)}),T('name',975,470,60,WH,t=>rise(t,HIT+.35),{w:500})])});
+
+/* 교체 투입 골: the board with the number of the man who came on, then a tick through it */
+scene('sub',{dur:3},O=>{const lamp=(x,i)=>{const m=document.createElement('canvas');m.width=14;m.height=20;const q=m.getContext('2d',{willReadFrequently:true}),L=lay(String(i),P,13,19);word(q,L,7-L.w/2,10-L.h/2,{f:'#fff'});const d=q.getImageData(0,0,14,20).data;for(let a=0;a<14;a++)for(let b=0;b<20;b++)circ(x,a*18-117,b*18-171,7.4,d[(b*14+a)*4+3]>120?'#4dff88':'#12301f')};
+ return G(ends(O),[bg('#0d3b2a',.15),S(art('sh',x=>{x.fillStyle='rgba(255,255,255,.05)';for(let i=0;i<7;i++)x.fillRect(i*200,0,100,H)},{box:[0,0,W,H],k:.5}),t=>show(t,0,.15)),
+ G(t=>{const p=back(seg(t,0,.34),1.3);return{y:700*(1-p)}},[S(art('board',x=>{rr(x,392,560,46,170,10,'#8a93a3');rr(x,120,80,590,490,46,'#0b0f14','#39424e',12);rr(x,150,110,530,430,26,'#0a1a12')},{box:[110,70,610,660]})),NUM('n',415,326,100,'#4dff88',null,{st:'led',step:258,draw:lamp,box:[-130,-184,260,368],k:.7})]),
+ S(art('up',x=>poly(x,[[0,-86],[92,16],[38,16],[38,86],[-38,86],[-38,16],[-92,16]],'#4dff88'),{box:[-96,-90,192,180]}),t=>rise(t,.36,.3,90),{x:985-96,y:120}),
+ letters('교체 카드 적중','SUPER SUB',985,400,500,110,WH,.5,{gap:-3}),T('name',985,515,60,'#4dff88',t=>rise(t,.75),{w:500})])});
+
+/* 순위 변동: the old place rolls away, the new one rolls in, the arrow says which way */
+scene('rank',{dur:3},O=>G(ends(O),[R(0,0,W,H,'#0b5d3b',t=>show(t,0,.15),{full:1,f:'!down'}),R(0,0,W,H,'#6b1f2a',t=>show(t,0,.15),{full:1,f:'down'}),
+ [['!down',1],['down',-1]].map(([f,s])=>G(null,[0,1,2].map(i=>S(art('ch'+s,x=>{poly(x,[[0,-s*70],[130,s*40],[130,s*100],[0,-s*10],[-130,s*100],[-130,s*40]],WH)},{box:[-136,-106,272,212]}),t=>{const q=(t*1.1+i/3)%1;return{y:s*(150-q*300),o:Math.sin(q*Math.PI)}},{x:270-136,y:360-106})),{f})),
+ CUT(440,130,560,460,null,[[['!down',1],['down',-1]].map(([f,s])=>G(null,[NUM('o',720,360,440,WH,t=>{const q=io(seg(t,.55,.4));return{y:-s*-460*q,o:q<1?1:0}},{st:'rk',step:56}),NUM('n',720,360,440,WH,t=>{const q=io(seg(t,.55,.4));return{y:-s*460*(1-q),o:q>0?1:0}},{st:'rk',step:56})],{f}))]),
+ SAY(S(art('wi',x=>tx(x,'위',0,0,P(190),WH),{box:[-110,-110,220,220]}),t=>show(t,.2),{x:1050-110,y:420-110}),S(art('pos',x=>tx(x,'POS',0,0,P(110),WH),{box:[-130,-70,260,140]}),t=>show(t,.2),{x:1110-130,y:460-70}))]));
+
+/* 무실점: a big nought is the net, the ball bounces off it */
+scene('clean',{dur:4},O=>{const HIT=.72,X=340,Y=350;return G(ends(O),[bg('#0c2f2a'),S(art('zero',x=>{x.save();x.beginPath();x.ellipse(X,Y,250,300,0,0,TAU);x.ellipse(X,Y,112,164,0,0,TAU,true);x.clip();x.fillStyle='#e9fff4';x.fillRect(0,0,700,720);x.strokeStyle='#8fbfae';x.lineWidth=3;x.beginPath();for(let i=-20;i<40;i++){x.moveTo(i*34-300,0);x.lineTo(i*34+300,720);x.moveTo(i*34+300,0);x.lineTo(i*34-300,720)}x.stroke();x.restore()},{box:[80,40,520,620]}),t=>{const h=t-HIT;return{s:Math.max(.01,pop(t,.05,.4,1.2)),x:h>0?-Math.sin(h*30)*16*Math.exp(-h*6):0}},{pv:[X,Y]}),
+ S(art('b',x=>ball(x,0,0,78),{box:[-84,-84,168,168]}),t=>{if(t<HIT){const q=seg(t,.3,HIT-.3);return{x:lerp(760,190,q),y:lerp(300,60,q),r:-q*6,o:q>0?1:0}}const q=out(seg(t,HIT,.6));return{x:lerp(190,330,q),y:60+q*180-Math.sin(q*Math.PI)*120,r:-6+q*4}},{x:X-84,y:Y-84}),
+ letters('무실점','CLEAN SHEET',930,235,560,180,'#e9fff4',.75),T('name',930,390,56,'#8fe0c0',t=>rise(t,1.15),{w:540}),T('note',930,465,38,'#cfeee0',t=>rise(t,1.3),{w:540}),G(t=>show(t,1.4),sc(930,580,96,'#e9fff4',1.4,'cl'))])});
+
+/* 역전승: our row climbs over theirs and our number counts past */
+scene('turn',{dur:4.4},O=>{const SW=.9,q=t=>io(seg(t,SW,.5)),row=(id,c,y)=>S(art('row'+id,(x,C)=>rr(x,0,0,860,220,14,c==='C'?C:c),{box:[0,0,860,220]}),null,{x:50,y});return G(ends(O),[bg('#f6f3ec'),
+ G(t=>({y:250*(1-q(t)),x:-920*(1-out(seg(t,0,.35))),s:1+.05*Math.sin(q(t)*Math.PI)}),[row('u','C',110),CR('u',175,220,150),T('us',285,220,62,WH,null,{al:'l',w:380}),DIG('u',790,222,190,WH,P,t=>pops(t,SW+.4,.3,1.8),'tw',50)],{pv:[480,220]}),
+ G(t=>({y:-250*(1-q(t)),x:-920*(1-out(seg(t,.08,.35))),s:1-.05*Math.sin(q(t)*Math.PI)}),[row('o','#cbc6ba',360),CR('o',175,470,150),T('op',285,470,62,'#4a463e',null,{al:'l',w:380}),DIG('o',790,472,190,'#4a463e',P,null,'tg',50)],{pv:[480,470]}),
+ S(art('arr',x=>poly(x,[[0,-130],[110,0],[46,0],[46,130],[-46,130],[-46,0],[-110,0]],'#d8232a'),{box:[-114,-134,228,268]}),t=>rise(t,SW+.35,.4,160),{x:1095-114,y:90}),
+ letters('역전승','COMEBACK',1095,480,300,130,NK,SW+.45,{gap:-4}),T('note',480,645,40,'#5d584e',t=>show(t,1.5),{w:820})])});
+
+/* 더비 승리: the town fills with our colour from the left */
+scene('derby',{dur:4.4},O=>{const sky=c=>(x,C)=>{x.fillStyle=c==='C'?C:c;let X=-10,i=0;while(X<1290){const w=54+rnd(i+2)*74,h=130+rnd(i*3+1)*190;x.fillRect(X,560-h,w,h);if(rnd(i*5)>.62)x.fillRect(X+w/2-4,560-h-46,8,50);X+=w+4;i++}poly(x,[[420,560],[420,330],[500,270],[580,330],[580,560]],c==='C'?C:c);x.beginPath();x.moveTo(760,560);x.lineTo(760,350);x.quadraticCurveTo(880,270,1000,350);x.lineTo(1000,560);x.fill()};const wn=x=>{x.fillStyle='#ffe9a0';for(let i=0;i<150;i++)x.fillRect(rnd(i)*1260,400+rnd(i+300)*150,9,13)};
+ return G(ends(O),[bg('#eef1f6'),S(art('s0',sky('#a7aebd'),{box:[-10,230,1300,340],k:.8}),t=>rise(t,.05,.35,200)),REV(0,230,1280,340,.5,.8,S(art('s1',sky('C'),{box:[-10,230,1300,340],k:.8}))),S(art('wn',wn,{box:[0,395,1280,170],k:.8}),t=>show(t,1.1,.3)),
+ letters('더비는 우리 것','DERBY IS OURS',CX,130,1040,140,NK,.75,{gap:-3}),strip(560,NK,WH,.95,'db')])});
+
+/* 연승: one block for every win, stacked like a wall, then the number */
+scene('streak',{dur:4},O=>{const cell=i=>[60+(i%5)*122,500-(i/5|0)*122];return G(ends(O),[bg('#1a1440'),[...Array(10)].map((_,i)=>{const[x,y]=cell(i);return S(art('blk',(q,C)=>{rr(q,0,0,114,114,14,'#ff8a1f');rr(q,0,0,114,14,[14,14,0,0],'#ffc06a');tx(q,'W',57,64,P(68),WH)},{box:[0,0,114,114]}),t=>{const p=seg(t,.1+i*.08,.2);return{y:-520*(1-inn(p)),o:p>0?1:0}},{x,y,f:'k'+(i+1)})}),
+ NUM('n',965,270,390,'#ffd23f',t=>pops(t,1,.32,1.7),{st:'sk',step:60}),letters('연승','IN A ROW',965,545,480,130,WH,1.15)])});
+
+/* 대승: the numbers of a scoreboard fall in and bend it */
+scene('big',{dur:4},O=>{const HIT=.5,j=t=>{const h=t-HIT;return h>0?Math.sin(h*40)*16*Math.exp(-h*5):0},drop=(t,a)=>{const p=seg(t,a,.22);return{y:-560*(1-inn(p)),o:p>0?1:0}};return G(ends(O),[bg('#ffcf24'),CONF(HIT,30,['C',WH,NK],77),
+ G(t=>({y:j(t),r:t>HIT?-.035*out(seg(t,HIT,.3)):0}),[S(art('bd',(x,C)=>{rr(x,130,60,1020,390,24,NK);rr(x,152,82,480,346,10,'#1c2434');rr(x,648,82,480,346,10,'#1c2434')},{box:[130,60,1020,390]}),t=>rise(t,0,.25,-200)),DIG('u',392,262,330,'#ffd23f',P,t=>drop(t,HIT-.22),'bg',54),DIG('o',888,262,230,'#8b95a8',P,t=>drop(t,HIT-.1),'bh',54)],{pv:[CX,250]}),
+ letters('대승','BIG WIN',CX,560,760,170,NK,0,{pose:(i,t)=>slam(t,.8+i*.08)}),T('us',392,680,34,NK,t=>show(t,1.2),{w:420}),T('op',888,680,34,NK,t=>show(t,1.2),{w:420})])});
+
+/* 승부차기 승리: the ball goes in, the net bulges */
+scene('pens',{dur:4.2},O=>{const HIT=.62;return G(ends(O),[bg('#0f2a20'),S(art('goal',x=>{x.strokeStyle='rgba(255,255,255,.3)';x.lineWidth=3;x.beginPath();for(let i=0;i<=20;i++){x.moveTo(180+i*46,90);x.lineTo(210+i*43,400)}for(let j=0;j<8;j++){x.moveTo(185,90+j*42);x.lineTo(1095,90+j*42)}x.stroke();line(x,[[170,430],[170,80],[1110,80],[1110,430]],WH,20,'butt')},{box:[155,65,970,370]}),t=>show(t,0,.2)),
+ S(art('bul',x=>{for(let i=1;i<5;i++)circ(x,0,0,i*34,null,'rgba(255,255,255,.5)',4)},{box:[-142,-142,284,284]}),t=>{const q=seg(t,HIT,.6);return{s:.6+out(q)*.7,o:q>0?1-q:0}},{x:910-142,y:190-142}),S(art('b',x=>ball(x,0,0,58),{box:[-62,-62,124,124]}),t=>{const q=seg(t,.12,HIT-.12);if(t<HIT)return{x:lerp(-270,0,q),y:lerp(480,0,out(q)),s:lerp(1.9,1,q),r:q*8,o:q>0?1:0};const h=seg(t,HIT,.45);return{y:165*inn(h),r:8+h}},{x:910-62,y:190-62}),
+ letters('승부차기 승리','WON ON PENS',CX,520,1080,140,'#ffd23f',.8,{gap:-4}),T('note',CX,645,52,WH,t=>rise(t,1.2),{w:900})])});
+
+/* 상위 팀 격파: a small crest runs at a big block and it goes over */
+scene('giant',{dur:4.2},O=>{const HIT=.62,X=700,Y=500;return G(ends(O),[bg('#e9e4d8'),R(0,500,W,220,'#d3ccbc',t=>show(t,0,.2)),
+ G(t=>{const h=seg(t,HIT,.6);return{r:1.5*inn(h),y:Math.sin(seg(t,HIT+.6,.2)*Math.PI)*-12}},[S(art('blk',x=>{rr(x,-250,-330,270,330,14,'#2b3346');x.fillStyle='rgba(255,255,255,.08)';x.fillRect(-250,-330,270,22)},{box:[-250,-330,270,330]}),null,{x:X-250,y:Y-330}),CR('o',X-115,Y-205,150),T('oprank',X-115,Y-68,68,WH,null,{w:240})],{pv:[X+20,Y]}),
+ G(t=>{const q=inn(seg(t,.1,HIT-.1)),h=out(seg(t,HIT,.35));return{x:lerp(-460,12,q)-h*40,r:t<HIT?0:-.2*(1-h)}},[S(art('disc',(x,C)=>circ(x,0,0,104,C,WH,10),{box:[-112,-112,224,224]}),null,{x:330-112,y:394-112}),CR('u',330,394,132)],{pv:[330,394]}),
+ S(art('hit',x=>star(x,0,0,120,'#ffd23f',null,0,.5),{box:[-122,-122,244,244]}),t=>{const q=seg(t,HIT,.3);return{s:.6+q*.7,o:q>0&&q<1?1-q:0}},{x:450-122,y:370-122}),
+ letters('거인을 잡았어요','GIANT KILLING',CX,110,1120,130,NK,.95,{gap:-3}),T('note',CX,620,48,'#4a463e',t=>rise(t,1.4),{w:1100})])});
+
+/* 감독 통산 100승: laurels close round the number */
+scene('hundred',{dur:4.6},O=>{const leaf=s=>S(art('lf'+s,x=>{for(let i=0;i<10;i++){const a=1.4-i*.235;x.save();x.translate(s*Math.cos(a)*330,Math.sin(a)*250);x.rotate(Math.atan2(-Math.cos(a)*250,s*Math.sin(a)*330)+Math.PI/2+(i%2?.5:-.5));x.beginPath();x.moveTo(0,-50);x.quadraticCurveTo(36,0,0,50);x.quadraticCurveTo(-36,0,0,-50);x.fillStyle=i%2?'#d9a93c':'#f0c866';x.fill();x.restore()}},{box:[-400,-310,800,640],k:1}),t=>{const p=out(seg(t,.1,.7));return{r:s*.9*(1-p),o:p}},{x:CX-400,y:310-310,pv:[CX,310]});
+ return G(ends(O),[bg('#10231c'),leaf(1),leaf(-1),NUM('n',CX,270,250,'#ffe9ad',t=>{const p=pop(t,.35,.4,1.5);return{s:Math.max(.01,p),o:p>0?1:0}},{st:'hd',step:62}),letters('승','WINS',CX,440,260,90,'#ffe9ad',.7),letters('감독 통산','AS MANAGER',CX,628,620,70,WH,.95,{gap:-2}),T('name',CX,690,30,'#b9d3c6',t=>show(t,1.2),{w:800})])});
+
+/* 다음 라운드 진출: our line goes on through the bracket, theirs stops */
+scene('round',{dur:4},O=>G(ends(O),[bg('#101a3a'),S(art('br',x=>{const c='#33437a';for(const y of[130,300,470,640]){line(x,[[60,y],[250,y]],c,12,'butt')}line(x,[[244,470],[244,640]],c,12,'square');line(x,[[250,555],[470,555]],c,12,'butt');line(x,[[244,130],[244,300]],c,12,'square');line(x,[[470,555],[470,360]],c,12,'square');line(x,[[250,215],[470,215]],c,12,'butt');line(x,[[470,215],[470,360]],c,12,'square')},{box:[50,110,440,550]}),t=>show(t,.05,.25)),
+ REV(50,115,212,30,.2,.3,R(50,121,200,18,'#ffd23f')),REV(235,121,18,103,.45,.2,R(235,121,18,103,'#ffd23f')),REV(235,206,250,18,.6,.25,R(235,206,250,18,'#ffd23f')),R(461,206,18,163,'#ffd23f',t=>show(t,.82,.1)),REV(461,351,130,18,.9,.2,R(461,351,130,18,'#ffd23f')),
+ G(t=>{const k=[[.2,0,0],[.45,170,0],[.62,170,85],[.85,390,85],[.95,390,230],[1.15,520,230]];let x=0,y=0;for(let i=1;i<k.length;i++){const p=io(seg(t,k[i-1][0],k[i][0]-k[i-1][0]));if(t>=k[i-1][0]){x=lerp(k[i-1][1],k[i][1],p);y=lerp(k[i-1][2],k[i][2],p)}}return{x,y,o:seg(t,.05,.15)}},[S(art('dc',(x,C)=>circ(x,0,0,62,WH,'#ffd23f',9),{box:[-68,-68,136,136]}),null,{x:90-68,y:130-68}),CR('u',90,130,84)]),
+ letters('다음 라운드로','THROUGH',960,270,540,120,WH,1.05,{gap:-4}),T('note',960,400,56,'#ffd23f',t=>rise(t,1.35),{w:540}),G(null,sc(960,530,120,WH,1.45,'rd')),T('op',960,632,34,'#a9b6dd',t=>show(t,1.6),{w:540})]));
+
+/* 잔류 확정: the water comes up, our crest floats over the line */
+scene('stay',{dur:6.4},O=>{const wy=t=>lerp(260,0,io(seg(t,.2,1.1)));return G(ends(O),[bg('#f3efe4'),R(640,366,640,9,'#c43a10',t=>show(t,.2)),
+ [0,1,2].map(i=>G(t=>rise(t,.1+i*.08,.3,40),[S(art('rw'+(i?1:0),x=>rr(x,0,0,470,96,12,i?'#ded8c8':'#ded8c8'),{box:[0,0,470,96]}),null,{x:750,y:420+i*108})])),
+ G(t=>({y:lerp(420,0,io(seg(t,.5,1.2)))+(t>1.7?Math.sin(t*3)*7:0),r:t>1.7?Math.sin(t*2.2)*.012:0}),[S(art('our',(x,C)=>rr(x,0,0,520,150,18,C),{box:[0,0,520,150]}),null,{x:725,y:190}),CR('u',815,265,110),T('us',890,265,52,WH,null,{al:'l',w:330})],{pv:[985,265]}),
+ G(t=>({y:wy(t)+Math.sin(t*2)*6}),[S(art('wat',x=>{x.beginPath();x.moveTo(600,400);for(let X=600;X<=1300;X+=70)x.quadraticCurveTo(X+35,400+(X/70%2?-26:26),X+70,400);x.lineTo(1370,760);x.lineTo(600,760);x.closePath();x.fillStyle='rgba(36,110,176,.86)';x.fill()},{box:[600,370,700,390],k:.8}))]),
+ S(art('mask',x=>{x.fillStyle='#f3efe4';x.fillRect(0,0,640,H)},{box:[0,0,640,H],k:.1}),t=>show(t,0,.2)),
+ letters('잔류','SAFE',70,250,520,250,NK,1.3,{al:'l',y:120}),letters('확정','AT LAST',70,470,520,130,'#1c6aa8',1.55,{al:'l',y:80}),T('comp',76,620,42,'#4a463e',t=>show(t,2),{al:'l',w:540})])});
+
+/* 1위 등극: up the steps to the top place */
+scene('top',{dur:5},O=>G(ends(O),[bg('#17130a'),[3,2,1].map((n,i)=>S(art('st'+n,x=>{rr(x,0,0,230,520,[16,16,0,0],n===1?'#ffd23f':n===2?'#6b6149':'#4a4333');tx(x,String(n),115,110,P(150),n===1?'#17130a':'#a89c7c')},{box:[0,0,230,520]}),t=>{const p=out(seg(t,.05+i*.12,.4));return{y:560*(1-p)}},{x:520+i*240,y:[500,400,290][i]})),
+ G(t=>{const h=(a,x0,x1,y0,y1)=>{const p=seg(t,a,.34);return[lerp(x0,x1,p),lerp(y0,y1,p)-Math.sin(p*Math.PI)*110]};let p=t<.95?h(.55,-480,-240,210,110):h(1.05,-240,0,110,0);return{x:p[0],y:p[1],o:seg(t,.4,.12),s:t>1.4?1+.06*Math.sin(seg(t,1.4,.3)*Math.PI):1}},[CR('u',1115,185,190)],{pv:[1115,185]}),RING(1.4,1115,185,'#ffd23f',90,360,.6),
+ letters('1위 등극','TOP SPOT',70,200,560,150,WH,1.35,{al:'l',gap:-4}),T('us',74,350,50,'#ffd23f',t=>show(t,1.7),{al:'l',w:420}),T('comp',74,418,38,'#c9bd9a',t=>show(t,1.85),{al:'l',w:420})]));
+});
