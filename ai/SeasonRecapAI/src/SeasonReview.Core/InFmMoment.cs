@@ -64,6 +64,9 @@ namespace SeasonReview
 
         internal static void ClearPlays() { lock (Gate) { Waiting.Clear(); _count = 0; } }
 
+        /// <summary>moment-here-v1: everything of the match that was left. A title settled on another day (no score) stays.</summary>
+        internal static void ClearMatch() { if (_count == 0) return; lock (Gate) { Waiting.RemoveAll(p => KindOf(p.Key) != "cup" || p.Text.ContainsKey("score")); _count = Waiting.Count; } }
+
         /// <summary>moment-band-v1: win, cup or mom, from the page's key.</summary>
         internal static string KindOf(string key) => string.IsNullOrEmpty(key) ? "win" : key[0] switch { 't' => "cup", 'p' => "mom", _ => "win" };
 

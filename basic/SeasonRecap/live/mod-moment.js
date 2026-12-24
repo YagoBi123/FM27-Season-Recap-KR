@@ -9,7 +9,8 @@
   var Y = window.YG = window.YG || {}; Y.mods = Y.mods || {};
   var LEN = { scarf: 5.2, stamp: 5.2, fire: 5.2, bus: 5.2, flag: 5.2, magnet: 5.4, drum: 5, lift: 6.4, grave: 7.2, table: 6.4, star: 6.4, cast: 6.6, parade: 6.6, peak: 6.6 };
   // A win and an ordinary MOM stay for three seconds (ReportPanel.InFmMomentBand.cs MomentShort); a title plays in full.
-  var SHORT = 3.2, SETTLE = 650;
+  // moment-here-v1 (jacob 12-24 "넘 뜬금없이 늦게나온다"): a scene of a match is decided while FM still shows that match, or not at all.
+  var SHORT = 3.2, SETTLE = 650, LATE = 45000, RIVALS = 5000;
   var S = null, busyTill = 0, post = send;
   function day(x) { return String(x || '').slice(0, 10); }
   function num(x) { if (x == null || x === '') return null; var n = parseInt(x, 10); return isNaN(n) ? null : n; }
@@ -114,8 +115,9 @@
     }
     var s = S.game;
     if (s && !s.over && m && m.done) settle(s, X);   // ended from FM's menu before 85': waits for FM's own result
-    else if (s && !s.over && !m && s.m) { s.gone = s.gone || Date.now(); if (Date.now() - s.gone > 600000) S.game = null; else settle(s, X); }   // left early: FM's own result decides
+    else if (s && !s.told && !m && s.m) { s.gone = s.gone || Date.now(); if (Date.now() - s.gone > 3000) s.told = true; }   // left (one lost read is not leaving): no scene follows him to another screen
     else if (s && s.over && !s.told) settle(s, X);
+    if (s && m) s.gone = 0;
     if (!(s && s.m && !s.told && (m && m.live || s.over))) laterTitle(d, w, X, quiet || S.first);
     S.first = false;
   }
@@ -132,7 +134,7 @@
     if (!s.over && !g) return;
     s.over = s.over || now;
     if (now - s.over < SETTLE) return;
-    if (now - s.over > 600000) { s.told = true; return; }
+    if (now - s.over > LATE) { s.told = true; return; }
     var hs = num(m._rawHs != null ? m._rawHs : m.hs), as = num(m._rawAs != null ? m._rawAs : m['as']), us = g ? +g.gf : mine ? hs : as, them = g ? +g.ga : mine ? as : hs;
     var league = g ? !!g.league : !!(s.fx && s.fx.league), st = stage(s, m, g), pens = X.pens(d, m), tie = g ? X.tie(d, g) : null, L = league ? 0 : leg(s.fx, st, s.later);
     if (g && (g.penWin || g.penLoss)) pens = { w: g.penWin ? 'W' : 'L', u: pens && pens.u, t: pens && pens.t };
@@ -146,7 +148,7 @@
       kind = clinch(sim, X.cut(d), s.opp, us, them, inc);
       if (kind && has(d, kind)) kind = '';
       // It may be settled today by the other results: the win waits for them a little, so the day has one scene, not two.
-      if (!kind && w.cup && now - s.over < 25000) { var may = clinch(sim, X.cut(d), s.opp, us, them, inc, !inc); if (may && !has(d, may)) return; }
+      if (!kind && w.cup && now - s.over < RIVALS) { var may = clinch(sim, X.cut(d), s.opp, us, them, inc, !inc); if (may && !has(d, may)) return; }
     } else if (v.win && (isFinal(st) || X.final && X.final(d, m)) && L !== 1) {
       var lad = (d.table || []).filter(function (r) { return r.mine; })[0];
       kind = /play-?\s?off|플레이오프/i.test(comp + ' ' + st) && lad && lad.zone === 'playoff' && X.zoneName('playoff') ? 'playoff' : /play-?\s?off|플레이오프/i.test(comp + ' ' + st) ? '' : 'cup';
@@ -205,8 +207,10 @@
       if (S.trophies[t.key]) return; S.trophies[t.key] = 1;
       var lg = norm(t.name) === norm(d.division), same = load(seenKey(d)).some(function (k) { var c = /\|cup:(.+)$/.exec(k); return c && k.indexOf((d.season || '') + '|') === 0 && (norm(t.name).indexOf(c[1]) >= 0 || c[1].indexOf(norm(t.name)) >= 0); });
       if (quiet || !w.cup || lg || same) return;
-      if (S.game) S.game.cup = true;
-      title(d, w, X, 'cup', t.name);
+      var o = S.game && S.game.m, now = d.liveMatch && d.liveMatch.match;   // only while its match is still on the screen; the score ties it to that match in FM
+      if (!o || !now || !(now.live || now.done)) { mark(d, 'cup', t.name); return; }
+      S.game.cup = true;
+      title(d, w, X, 'cup', t.name, o.home + ' ' + num(o.hs) + ' : ' + num(o['as']) + ' ' + o.away);
     });
   }
 

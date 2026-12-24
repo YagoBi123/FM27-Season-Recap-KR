@@ -24,7 +24,7 @@ namespace SeasonReview
             internal Label Pill, Head, Sub, Figure; internal Button Close, Off; internal HoverSet Hover;
             internal readonly System.Collections.Generic.List<object> Kept = new();   // callbacks FM must not lose
             internal float Length => Title || Save ? Art.Length : Mathf.Min(Art.Length, MomentShort);
-            internal bool Title;
+            internal bool Title, OnReport; internal DateTime AwayAt = DateTime.MinValue;
             internal bool Wide; internal Rect Fit; internal DateTime FitAt;   // shares of the screen; empty = the usual frame
         }
 
@@ -39,9 +39,41 @@ namespace SeasonReview
         /// <summary>FM's team talk is what the pieces stepped aside for: a scene may stay, as a thin band below it.</summary>
         private bool MomentTalk => _ifAside && !TacWatch.On && !PanelWatch.On && _fmModalOpenWhy?.Contains("talk", StringComparison.OrdinalIgnoreCase) == true;
 
-        // A plain win is news of the whistle. Once the match screen is gone it is over.
-        private static bool MomentTooLate(MomentView v) => !v.Title && !v.Save &&
-            (LiveMatch.LeftAfterFullTime || LiveMatch.MatchNow == null && LiveMatch.FullTimeNow == null);
+        // moment-here-v1 (jacob 12-24 "넘 뜬금없이 늦게나온다": a win came up over FM's tactics page, the match long left behind). A scene of a match
+        // belongs to that match's own screens. It starts only there and is thrown away, never kept, the moment they are gone. Only a league
+        // title settled by other results on another day has no match to belong to.
+        private const double MomentWinWait = 20, MomentTitleWait = 60, MomentReportWait = 4, MomentBlink = .7;
+        private static bool MomentFree(MomentView v) => v.Kind == "cup" && !v.Play.Text.ContainsKey("score");
+
+        private bool MomentHere(MomentView v)
+        {
+            if (v.Save || MomentFree(v)) return true;
+            if (PanelWatch.TeamReport) { v.OnReport = true; return true; }   // FM's result window
+            if (MomentTalk) return true;                                     // its team talk: the thin band
+            if (v.OnReport || MomentLeft()) return false;
+            // No result window yet: a title may come in the trophy ceremony, a win waits for the window and then takes the match screen instead.
+            return v.Title ? !LiveMatch.LeftAfterFullTime : v.Play.Age > MomentReportWait && LiveMatch.MatchScreenSeen(2);
+        }
+
+        // FM itself says that no match is played or watched, or our live read of it has ended.
+        private static bool MomentLeft() =>
+            LiveMatch.MatchNow == null || SeasonController.MatchScreenOffAt > LiveMatch.FlagsSeenAt;
+
+        private bool MomentTooLate(MomentView v)
+        {
+            if (v.Save || MomentFree(v)) return false;
+            if (v.Play.Age > (v.Title ? MomentTitleWait : MomentWinWait) + Math.Clamp(_ifDelay, 0, 30)) return true;   // his own spoiler delay comes on top
+            return !PanelWatch.TeamReport && !MomentTalk && (MomentLeft() || !v.Title && LiveMatch.LeftAfterFullTime);
+        }
+
+        // While it plays: out of sight at once when its screen goes, over for good unless FM's team talk takes that place.
+        private bool MomentGone(MomentView v, DateTime now)
+        {
+            if (MomentHere(v)) { if (v.AwayAt != DateTime.MinValue) { v.AwayAt = DateTime.MinValue; SetScorerDisplay(v.Root, true); } return false; }
+            if (v.Title && !v.OnReport && !MomentLeft()) return false;       // the ceremony may stop FM's flags: a title begun there plays on
+            if (v.AwayAt == DateTime.MinValue) { v.AwayAt = now; SetScorerDisplay(v.Root, false); }
+            return (now - v.AwayAt).TotalSeconds > MomentBlink;
+        }
 
         // ---- the frame ---------------------------------------------------------------------------------------------------------
 
