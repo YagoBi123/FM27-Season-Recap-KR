@@ -181,7 +181,7 @@ namespace SeasonReview
         private void LookSub()
         {
             var d = LiveMatch.MatchNow;
-            if (d?.home == null || d.away == null || IsMatchFinished(d.done, d.period, d.time)) { if (_subH != null) ResetSub(); return; }
+            if (d?.home == null || d.away == null || LiveMatchOver(d.done, d.period, d.time)) { if (_subH != null) ResetSub(); return; }
             if (_subH != d.home || _subA != d.away || (_subDate != null && d.date != null && d.date != _subDate))
             { ResetSub(); _subH = d.home; _subA = d.away; }
             _subDate ??= d.date;
@@ -312,7 +312,7 @@ namespace SeasonReview
                 var d = LiveMatch.MatchNow;
                 if (d == null || d.home != _subH || d.away != _subA || d.replay == "True" ||
                     (_subDate != null && d.date != null && _subDate != d.date) ||
-                    IsHalfTimePeriod(d.period) || IsMatchFinished(d.done, d.period, d.time) ||
+                    IsHalfTimePeriod(d.period) || LiveMatchOver(d.done, d.period, d.time) ||
                     (!_subTheirs && d.mineHome != _subActive.Home)) { CloseSub(); return; }
                 using var timer = InFmPerf.Enabled ? new InFmPerf.Timer(PerfPart.Subcard, true) : default;
                 if (_subObject == null || _subSteps != null)
