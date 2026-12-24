@@ -3,6 +3,7 @@
    Rules: only once the match is truly over; a level cup tie waits for extra time and the shoot-out; a first leg says so; a second leg counts by
    the aggregate; a title counts the moment nobody can catch us, and takes the place of that day's win scene.
    One scene a match (jacob 12-24 "한경기에 하나씩이 좋을거같은데"): title, else a special win, else win, else MOM if he is ours. One that is not worn or is switched off passes its turn on.
+   A win and the MOM share that one scene, 6 : 4 (moment-pair-v1, jacob 12-25 "승리랑 mom동시에나오게하는건어떄", picked "승리를 더 크게").
    Anything unknown = no scene. Loaded by app.js only while such an item is worn. Nothing here writes to a save. */
 (function () {
   'use strict';
@@ -11,7 +12,7 @@
     crstc: 6.4, hanjic: 6.6, purec: 6.4, dlabc: 6.4, metroc: 6.4, islec: 6.4, novac: 6.4, fcutc: 6.4, stay: 6.4, top: 5 };
   // A win and an ordinary MOM stay for three seconds (ReportPanel.InFmMomentBand.cs MomentShort); a title plays in full.
   // moment-here-v1 (jacob 12-24 "넘 뜬금없이 늦게나온다"): a scene of a match is decided while FM still shows that match, or not at all.
-  var SHORT = 3.2, SETTLE = 650, LATE = 45000, RIVALS = 5000;
+  var SHORT = 3.2, PAIR = 4.2, SETTLE = 650, NAMED = 2000, LATE = 45000, RIVALS = 5000;
   var S = null, busyTill = 0, post = send;
   function day(x) { return String(x || '').slice(0, 10); }
   function num(x) { if (x == null || x === '') return null; var n = parseInt(x, 10); return isNaN(n) ? null : n; }
@@ -172,15 +173,19 @@
       var lad = (d.table || []).filter(function (r) { return r.mine; })[0];
       kind = /play-?\s?off|플레이오프/i.test(comp + ' ' + st) && lad && lad.zone === 'playoff' && X.zoneName('playoff') ? 'playoff' : /play-?\s?off|플레이오프/i.test(comp + ' ' + st) ? '' : 'cup';
     }
+    // The MOM stands beside the win when he is ours. FM may name him a moment after the whistle: two seconds, then the win goes alone.
+    var best = v.win && w.mom && !(kind && w.cup) ? momBody(d, w, X, s) : null;
+    if (best === undefined && now - s.over < NAMED) { setTimeout(function () { settle(s, X); }, 250); return; }
     s.told = true;
     if (once('m|' + S.who + '|' + s.id)) return;
+    s.pair = best || null;
     var H = { club: d.color, num: { h: mine ? us : them, a: mine ? them : us }, text: { home: m.home, away: m.away, club: d.club, win: d.club + (v.thru ? ' 진출' : ' 승리'), comp: comp, sub: v.sub || '' }, on: v.thru ? ['thru'] : [] };
     var line = us == null || them == null ? '' : m.home + ' ' + H.num.h + ' : ' + H.num.a + ' ' + m.away; H.text.score = line;
     var turns = [], next = function () { var f = turns.shift(); if (f) f(); };   // a scene switched off in FM is refused: the next one has its turn
     if (kind && w.cup) turns.push(function () { title(d, w, X, kind, comp, line, next); });
     else if (kind) mark(d, kind, comp);   // the scene is not worn: do not bring it up later as news
     turns.push(function () { if (!moment(d, w, X, s, v, kind, { us: us, them: them, league: league, st: st, sim: sim, inc: inc, comp: comp, leg: L }, next)) next(); });   // a special win goes before the plain one, never with it
-    if (v.win && w.win) turns.push(function () { var pics = extras(d, w.win, m, X, H, mine, league && s) || { h: X.logo(d, m, 'home'), a: X.logo(d, m, 'away'), u: X.crest(d) }; play('w|' + s.id, w.win, 0, H, pics, true, next); });
+    if (v.win && w.win) turns.push(function () { var pics = extras(d, w.win, m, X, H, mine, league && s) || { h: X.logo(d, m, 'home'), a: X.logo(d, m, 'away'), u: X.crest(d) }; play('w|' + s.id, w.win, 0, H, pics, true, next, s.pair); });
     if (w.mom) turns.push(function () { mom(d, w, X, s, 0); });
     next();
   }
@@ -254,7 +259,7 @@
     if (id === 'hundred') { nums.n = f.wins; text.name = '리그 경기 기준'; }
     if (id === 'streak') { nums.n = f.run; for (var i = 1; i <= Math.min(10, f.run); i++) on.push('k' + i); }
     if (id === 'clean') { var gk = keepers(m.home === d.club ? m.hMen : m.aMen, d.squad, [], X.clean)[0]; if (gk) text.name = gk; }
-    play('x|' + s.id, id, 0, { club: d.color, num: nums, text: text, on: on }, pics, true, refused);
+    play('x|' + s.id, id, 0, { club: d.color, num: nums, text: text, on: on }, pics, true, refused, s.pair);
     return true;
   }
 
@@ -307,13 +312,19 @@
   // MOM: FM's own man of the match, when he is one of ours. FM may write him down a moment after the whistle.
   function mom(d, w, X, s, tries) {
     if (s.cup) return;   // a cup came in while FM was still choosing him
+    var b = momBody(d, w, X, s);
+    if (b === undefined) { if (tries < 5) setTimeout(function () { if (S && S.game === s) mom(X.data() || d, w, X, s, tries + 1); }, 1500); return; }
+    if (b) play(b.key, b.id, 2, b.body, b.pics, true);
+  }
+  // undefined = FM has not named him yet, null = he is not ours.
+  function momBody(d, w, X, s) {
     var m = s.m, men = (m.home === d.club ? m.hMen : m.aMen) || [], who = X.clean(m.potm || ''), p = who && men.filter(function (q) { return q && X.clean(q.name) === who; })[0];
-    if (!who) { if (tries < 5) setTimeout(function () { if (S && S.game === s) mom(X.data() || d, w, X, s, tries + 1); }, 1500); return; }
-    var rate = p && (m.potmRating || p.rating); if (!p || !rate) return;
+    if (!who) return undefined;
+    var rate = p && (m.potmRating || p.rating); if (!p || !rate) return null;
     var words = who.split(' '), last = words.pop(), st = manStats(p), t = { name: who, first: words.join(' '), last: last, shirt: last.toUpperCase(), rate: (+rate).toFixed(1), stats: st.join(' · ') };
     st.forEach(function (x, i) { t['s' + i] = x; });
     var sq = (d.squad || []).filter(function (q) { return q && X.clean(q.name) === who; })[0] || {}, no = num(p.no != null ? p.no : sq.number);
-    play('p|' + s.id, w.mom, 2, { club: d.color, num: no == null ? {} : { no: no }, text: t }, { p: sq.id != null ? '/img/face/' + sq.id : '', u: X.crest(d) }, true);
+    return { key: 'p|' + s.id, id: w.mom, body: { club: d.color, num: no == null ? {} : { no: no }, text: t }, pics: { p: sq.id != null ? '/img/face/' + sq.id : '', u: X.crest(d) } };
   }
 
   // ---- titles and promotions ----
@@ -383,15 +394,21 @@
       im.src = src;
     });
   }
-  function play(key, id, order, body, pics, short, refused) {
-    var now = Date.now(), len = (short ? SHORT : LEN[id] || 5) * 1000 + 500; busyTill = Math.max(busyTill, now + 1500) + len;
+  function play(key, id, order, body, pics, short, refused, pair) {
+    var now = Date.now(), len = (pair ? PAIR : short ? SHORT : LEN[id] || 5) * 1000 + 500; busyTill = Math.max(busyTill, now + 1500) + len;
+    Promise.all([packed(key, id, order, body, pics), pair && packed(pair.key, pair.id, 2, pair.body, pair.pics)]).then(function (p) {
+      if (p[1]) p[0].with = p[1];   // both parts in one post: they start and end together
+      post({ play: p[0] }, function () { busyTill -= len; if (refused) refused(); });   // switched off in FM: nothing to wait for
+    });
+  }
+  function packed(key, id, order, body, pics) {
     var names = Object.keys(pics || {}).filter(function (k) { return pics[k]; });
-    Promise.all(names.map(function (k) { return picture(pics[k]); })).then(function (got) {
+    return Promise.all(names.map(function (k) { return picture(pics[k]); })).then(function (got) {
       var img = {}; names.forEach(function (k, i) { if (got[i]) img[k] = got[i]; });
       if (id === 'fcutw' && img.u) ['p', 'q', 'r'].forEach(function (k) { if (pics[k] != null && !img[k]) img[k] = img.u; });   // no photo: the crest on his card
       var num0 = {}, text = {}; Object.keys(body.num || {}).forEach(function (k) { if (body.num[k] != null) num0[k] = String(body.num[k]); });
       Object.keys(body.text || {}).forEach(function (k) { var v = String(body.text[k] == null ? '' : body.text[k]).replace(/[<>\u0000-\u001f]/g, '').trim(); if (v) text[k] = v.slice(0, 80); });
-      post({ play: { key: key, id: id, order: order, club: body.club || '', on: body.on || [], num: num0, text: text, img: img } }, function () { busyTill -= len; if (refused) refused(); });   // switched off in FM: nothing to wait for
+      return { key: key, id: id, order: order, club: body.club || '', on: body.on || [], num: num0, text: text, img: img };
     });
   }
   function send(o, refused) { try { fetch('/api/moment', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o) }).then(function (r) { return r.json(); }).then(function (j) { if (refused && j && j.ok === false) refused(); }).catch(function () { }); } catch (e) { } }

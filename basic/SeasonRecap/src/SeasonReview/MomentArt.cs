@@ -22,6 +22,7 @@ namespace SeasonReview
             internal int CropAt, CropWidth; internal bool Full;
             internal int[] Mx, My, Turn, ScaleX, ScaleY, Shear, Opacity;
             internal Node[] Children;
+            internal float[] Half;   // moment-pair-v1: the same where a win and the MOM share the window, 6 : 4
             internal float[] Wide;   // moment-wide-v1: zoom, shift x, shift y of a group over FM's statistics box (about 3 : 1)
         }
 
@@ -92,6 +93,7 @@ namespace SeasonReview
                     n.Mx = Keys(t, "x"); n.My = Keys(t, "y"); n.Turn = Keys(t, "r"); n.ScaleX = Keys(t, "sx"); n.ScaleY = Keys(t, "sy");
                     n.Shear = Keys(t, "k"); n.Opacity = Keys(t, "o");
                 }
+                if (e.TryGetProperty("hz", out var half) && half.ValueKind == JsonValueKind.Array && half.GetArrayLength() == 3) n.Half = new[] { half[0].GetSingle(), half[1].GetSingle(), half[2].GetSingle() };
                 if (e.TryGetProperty("wz", out var wide) && wide.ValueKind == JsonValueKind.Array && wide.GetArrayLength() == 3) n.Wide = new[] { wide[0].GetSingle(), wide[1].GetSingle(), wide[2].GetSingle() };
                 if (e.TryGetProperty("c", out var children) && children.ValueKind == JsonValueKind.Array) n.Children = ReadNodes(children);
             }
@@ -126,15 +128,17 @@ namespace SeasonReview
             return keys[lo + 1] + (keys[hi + 1] - keys[lo + 1]) * (frame - keys[lo]) / (keys[hi] - keys[lo]);
         }
 
+        internal const float HalfHigh = 1090f, MateWidth = 1140f, MateHigh = 1466f;   // moment-pair-v1: units in sight, the win (1280 wide) and the MOM
         internal const float WideWidth = 1376f;   // how much of the wide arrangement must be in sight
-        internal static Pose At(Node n, float seconds, bool wide = false)
+        internal static Pose At(Node n, float seconds, bool wide = false, bool half = false)
         {
             float f = seconds * 60f;
             var p = new Pose { Opacity = Key(n.Opacity, f, 100f) / 100f };
             if (p.Opacity < .01f) { p.Opacity = 0f; return p; }
             p.X = Key(n.Mx, f, 0f) / 2f; p.Y = Key(n.My, f, 0f) / 2f; p.Turn = Key(n.Turn, f, 0f) / 573f;
             p.ScaleX = Key(n.ScaleX, f, 500f) / 500f; p.ScaleY = Key(n.ScaleY, f, 500f) / 500f; p.Shear = Key(n.Shear, f, 0f) / 1000f;
-            if (wide && n.Wide != null) { p.ScaleX *= n.Wide[0]; p.ScaleY *= n.Wide[0]; p.X += n.Wide[1]; p.Y += n.Wide[2]; }
+            var at = half && n.Half != null ? n.Half : wide ? n.Wide : null;
+            if (at != null) { p.ScaleX *= at[0]; p.ScaleY *= at[0]; p.X += at[1]; p.Y += at[2]; }
             return p;
         }
 

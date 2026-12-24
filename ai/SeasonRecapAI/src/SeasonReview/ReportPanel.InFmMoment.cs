@@ -103,6 +103,7 @@ namespace SeasonReview
             var v = view; view = null;
             if (v == null) return;
             v.Stop.Cancel();
+            if (v.Mate != null) { var mate = v.Mate; v.Mate = null; DropMoment(ref mate); }
             try { FreeMoment(v); if (v.Hover != null) _hovSets.Remove(v.Hover); } catch (Exception) { }
             try { v.Building?.Dispose(); } catch (Exception) { }
             try { if (v.Host != null) UnityEngine.Object.Destroy(v.Host); } catch (Exception) { }
@@ -132,6 +133,7 @@ namespace SeasonReview
                 PrepareMoment(v);
                 return;
             }
+            if (!MateSettled(v, now)) return;
             if (!v.Playing)
             {
                 if ((now - v.Asked).TotalSeconds > 60) { EndMoment(now); return; }   // the moment has passed
@@ -326,6 +328,12 @@ namespace SeasonReview
             LivePictureDecoder();
             var v = new MomentView { Play = play, Save = save, Asked = now, Marks = new HashSet<string>(play.Marks), English = SceneWords.English, Kind = MomentKind(play, save), Keeper = keeper };
             v.Title = v.Kind == "cup" || play.Key?.StartsWith("s|", StringComparison.Ordinal) == true;
+            if (play.With != null && v.Fills && MomentArt.Exists(play.With.Id))
+            {
+                play.With.Marks.Add("half");
+                v.Mate = StartMoment(play.With, false, now);
+                v.Mate.Beside = v.Mate.Half = true;
+            }
             if (v.English)   // scene-lang-v1: the art has its English letters under the mark "en"; the page sends its lines in Korean
             {
                 v.Marks.Add("en");
@@ -347,7 +355,7 @@ namespace SeasonReview
                     try { var p = ArtworkPixels.Decode(new ArtworkImage("image/png", new Lazy<byte[]>(() => bytes)), 320); MomentArt.Bleed(p.Rgba, p.Width, p.Height); Give(("@" + name, p.Width, p.Height, p.Rgba)); }
                     catch (Exception) { }   // a scene without that crest is still a scene
                 }
-                var kinds = save || v.Fills ? new[] { new HashSet<string>(v.Marks), new HashSet<string>(v.Marks) { save ? "pk" : "wide" } } : new[] { v.Marks };
+                var kinds = save || v.Fills ? new[] { new HashSet<string>(v.Marks), new HashSet<string>(v.Marks) { save ? "pk" : "wide" }, new HashSet<string>(v.Marks) { save ? "pk" : "wide", save ? "pk" : "half" } } : new[] { v.Marks };
                 var done = new HashSet<string>();
                 foreach (var marks in kinds)
                     foreach (var one in art.Paint(marks, play.Numbers, club)) { if (stop.IsCancellationRequested) return; if (done.Add(one.Key)) Give(one); }
@@ -377,9 +385,27 @@ namespace SeasonReview
             }
             if (!v.Work.IsCompleted || !v.Painted.IsEmpty) return;
             if (!v.Work.IsCompletedSuccessfully) throw v.Work.Exception ?? new Exception("painting stopped");
-            v.Building ??= BuildMoment(v).GetEnumerator();
+            v.Building ??= (v.Beside ? BuildMate(v) : BuildMoment(v)).GetEnumerator();
             for (int i = 0; i < MomentTurnBoxes; i++)
-                if (!v.Building.MoveNext()) { v.Building = null; v.Ready = true; PlaceMoment(v); return; }
+                if (!v.Building.MoveNext()) { v.Building = null; v.Ready = true; if (!v.Beside) PlaceMoment(v); return; }
+        }
+
+        // The MOM's half of the frame: its box is already there, beside the win's.
+        private IEnumerable<int> BuildMate(MomentView v)
+        {
+            v.Stage = LabBox(v.Clip);
+            foreach (int step in BuildMoment(v, v.Art.Nodes, v.Stage.Box)) yield return step;
+        }
+
+        // The win is ready first. A MOM that is late or broken stays away and the win fills the window by itself.
+        private bool MateSettled(MomentView v, DateTime now)
+        {
+            if (v.Mate == null || v.Mate.Ready) return true;
+            string why = (now - v.Asked).TotalSeconds > MateWait ? "late" : null;
+            if (why == null) try { PrepareMoment(v.Mate); return false; } catch (Exception e) { why = e.GetBaseException().Message; }
+            Plugin.L.LogWarning("[moment] the win goes without its MOM: " + why);
+            var mate = v.Mate; v.Mate = null; DropMoment(ref mate);
+            return true;
         }
 
         private IEnumerable<int> BuildMoment(MomentView v)
@@ -398,7 +424,7 @@ namespace SeasonReview
         {
             foreach (var n in nodes)
             {
-                bool later = v.Save && n.When is "pk" or "!pk" || v.Fills && n.When is "wide" or "!wide";
+                bool later = v.Save && n.When is "pk" or "!pk" || v.Fills && n.When is "wide" or "!wide" or "half" or "!half";
                 if (!later && !MomentArt.Wanted(n.When, v.Marks)) continue;
                 if (n.Kind == 'c' && !v.Pictures.ContainsKey("@" + n.Value) || n.Kind == 'n' && !v.Play.Numbers.ContainsKey(n.Value) ||
                     n.Kind == 't' && !v.Play.Text.ContainsKey(n.Value)) continue;
@@ -470,18 +496,24 @@ namespace SeasonReview
             HoldMoment(v);
             PoseMoment(v, 0f);
             SetScorerDisplay(v.Root, true);
-            Plugin.L.LogInfo("[moment] " + v.Play.Id + (v.Save ? "" : " · " + v.Play.Key) + " · " + v.Kind + " " + v.Form + " · " + v.Boxes.Count + " boxes, " + v.Pictures.Count + " pictures, ready in " +
+            Plugin.L.LogInfo("[moment] " + v.Play.Id + (v.Paired ? " + " + v.Mate.Play.Id : "") + (v.Save ? "" : " · " + v.Play.Key) + " · " + v.Kind + " " + v.Form + " · " + v.Boxes.Count + " boxes, " + v.Pictures.Count + " pictures, ready in " +
                 (now - v.Asked).TotalSeconds.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " s");
         }
 
         private void PoseMoment(MomentView v, float seconds)
         {
             PoseMomentCard(v, seconds);
+            if (v.Paired) PoseMomentArt(v.Mate, seconds);
+            PoseMomentArt(v, seconds);
+        }
+
+        private static void PoseMomentArt(MomentView v, float seconds)
+        {
             float u = v.U;
             foreach (var box in v.Boxes)
             {
                 if (box.Off) continue;
-                var pose = MomentArt.At(box.Node, seconds, v.Wide);
+                var pose = MomentArt.At(box.Node, seconds, v.Wide, v.Half);
                 if (pose.Opacity <= 0f) { box.Outer.Hide(); continue; }
                 MomentArt.Box(box.Node, pose, out float x, out float y, out float turn, out float sx, out float sy, out float inner);
                 box.Outer.Pose(x * u, y * u, pose.Opacity, sx, turn * Mathf.Rad2Deg, sy);

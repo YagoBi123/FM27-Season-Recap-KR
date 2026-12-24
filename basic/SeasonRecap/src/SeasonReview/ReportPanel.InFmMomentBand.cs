@@ -15,7 +15,7 @@ namespace SeasonReview
         private enum MomentForm { Band, Middle, Small, Thin, Screen }
 
         // Sizes as drawn in the mockup on a 2405 × 1392 screen.
-        private const float MomentShort = 3.2f, MomentIn = .3f, MomentOut = .25f, MomentShutFor = 45f, MomentLiveFor = 25f;
+        private const float MomentShort = 3.2f, MomentPair = 4.2f, MateWait = 4f, WinShare = .6f, MomentIn = .3f, MomentOut = .25f, MomentShutFor = 45f, MomentLiveFor = 25f;
 
         private sealed partial class MomentView
         {
@@ -23,11 +23,15 @@ namespace SeasonReview
             internal VisualElement Holder, Clip, Row, Crest; internal LabPart Card;
             internal Label Pill, Head, Sub, Figure; internal Button Close, Off; internal HoverSet Hover;
             internal readonly System.Collections.Generic.List<object> Kept = new();   // callbacks FM must not lose
-            internal float Length => Title || Save ? Art.Length : Mathf.Min(Art.Length, MomentShort);
+            internal float Length => Title || Save ? Art.Length : Mathf.Min(Art.Length, Mate?.Ready == true ? MomentPair : MomentShort);
             internal bool Title, OnReport; internal DateTime AwayAt = DateTime.MinValue;   // Title: a title, safety or first place
             // moment-more-v1: while the ball is in play a scene stays small: kick-off and a red card in a small frame, the rest in the thin band.
             internal bool Strip => Kind == "live" && Play.Key[0] == 'l';
             internal bool Wide; internal Rect Fit; internal DateTime FitAt;   // shares of the screen; empty = the usual frame
+            // moment-pair-v1 (jacob 12-25 "승리랑 mom동시에나오게하는건어떄", picked "승리를 더 크게"): the MOM stands beside a win in the same frame, 6 : 4,
+            // begins and ends with it and shares its ×. In the thin band and over the whole screen the win is alone, as before.
+            internal MomentView Mate; internal bool Beside, Half; internal VisualElement Seam;   // Beside: this view is the MOM of another
+            internal bool Paired => Mate?.Ready == true && Form == MomentForm.Middle;
             internal bool Fills => Kind == "win" || Kind == "big" && !Title;   // a win, or the special win in its place
         }
 
@@ -89,6 +93,12 @@ namespace SeasonReview
             var card = v.Card.Box;
             v.Clip = BandBox(card);
             if (_clip) v.Clip.style.overflow = _hidden;
+            if (v.Mate != null)
+            {
+                v.Seam = BandBox(card); v.Seam.style.backgroundColor = new StyleColor(Pc(11, 6, 18));
+                v.Mate.Clip = BandBox(card);
+                if (_clip) v.Mate.Clip.style.overflow = _hidden;
+            }
             v.Row = BandBox(card);
             v.Row.style.justifyContent = Justify.Center;
             Color ink = Set51.Text, soft = Set51.Muted;
@@ -201,16 +211,19 @@ namespace SeasonReview
             v.Clip.style.borderTopLeftRadius = v.Clip.style.borderBottomLeftRadius = new StyleLength(round);
             v.Clip.style.borderTopRightRadius = v.Clip.style.borderBottomRightRadius = new StyleLength(words ? 0f : round);
             float pw = screen ? sw : words ? pic * q : cw;
+            if (v.Seam != null) PlaceMate(v, ref pw, cw, ch, 6f * q, round);
             BandRect(v.Clip, 0f, 0f, pw, ch);
             // In a frame the scene fills it; over the whole screen it keeps the size it was drawn for.
-            v.Wide = v.Fills && v.Fit.width > 0f && cw > ch * 1.6f;
+            v.Half = v.Paired;
+            v.Wide = v.Half || v.Fills && v.Fit.width > 0f && cw > ch * 1.6f;
             if (v.Fills)
             {
                 if (v.Wide) v.Marks.Add("wide"); else v.Marks.Remove("wide");
+                if (v.Half) v.Marks.Add("half"); else v.Marks.Remove("half");
                 foreach (var box in v.Boxes) if (box.When != null) { box.Off = !MomentArt.Wanted(box.When, v.Marks); SetScorerDisplay(box.Outer.Box, !box.Off); }
             }
-            float u = Mathf.Min(pw / (v.Wide ? MomentArt.WideWidth : MomentArt.Width), ch / MomentArt.Height) * (screen ? v.Art.Size : 1f);
-            PlaceMomentArt(v, u, pw, ch, v.Wide || screen && v.Art.Foot);   // the wide arrangement stands on the lower edge
+            float u = v.Half ? Mathf.Min(pw / MomentArt.Width, ch / MomentArt.HalfHigh) : Mathf.Min(pw / (v.Wide ? MomentArt.WideWidth : MomentArt.Width), ch / MomentArt.Height) * (screen ? v.Art.Size : 1f);
+            PlaceMomentArt(v, u, pw, ch, !v.Half && (v.Wide || screen && v.Art.Foot));   // the wide arrangement stands on the lower edge
 
             float unit = screen ? Mathf.Max(.64f, Mathf.Min(Screen.width / 2405f, Screen.height / 1392f)) / k : q;
             PlaceMomentWords(v, words, q, cw, ch, pw);
@@ -228,6 +241,23 @@ namespace SeasonReview
             v.Close.style.fontSize = new StyleLength(side * .72f); v.Off.style.fontSize = new StyleLength(font);
             Round(v.Close, 7f * unit); Round(v.Off, 7f * unit);
             v.PanelW = Screen.width; v.PanelH = Screen.height;
+        }
+
+        // The MOM's part at the right and the thin seam between the two; pw = what is left for the win.
+        private static void PlaceMate(MomentView v, ref float pw, float cw, float ch, float seam, float round)
+        {
+            bool on = v.Paired;
+            SetScorerDisplay(v.Seam, on);
+            if (v.Mate == null) return;
+            SetScorerDisplay(v.Mate.Clip, on);
+            if (!on) return;
+            pw = Mathf.Round(cw * WinShare);
+            float mw = cw - pw - seam;
+            v.Clip.style.borderTopRightRadius = v.Clip.style.borderBottomRightRadius = new StyleLength(0f);
+            v.Mate.Clip.style.borderTopRightRadius = v.Mate.Clip.style.borderBottomRightRadius = new StyleLength(round);
+            BandRect(v.Seam, pw, 0f, seam, ch);
+            BandRect(v.Mate.Clip, pw + seam, 0f, mw, ch);
+            PlaceMomentArt(v.Mate, Mathf.Min(mw / MomentArt.MateWidth, ch / MomentArt.MateHigh), mw, ch, false);
         }
 
         // moment-window-v1: a win (and an ordinary MOM) fills FM's result window exactly; the stadium, FM's score bar and its button stay in sight.

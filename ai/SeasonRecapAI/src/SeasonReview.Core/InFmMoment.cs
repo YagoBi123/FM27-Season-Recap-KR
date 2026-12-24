@@ -11,7 +11,7 @@ namespace SeasonReview
     // decides, ReportPanel.InFmMoment). Any thread, System only. Nothing worn = nothing is ever posted and nothing runs.
     internal static class InFmMomentStore
     {
-        internal const int MaxBodyBytes = 1_500_000;   // four pictures of up to 256 px in base64
+        internal const int MaxBodyBytes = 2_200_000;   // eight pictures of up to 256 px in base64
         private const int MaxWaiting = 3, KeepKeys = 24;
         private const long ArmedMs = 150_000, WaitMs = 60_000;
 
@@ -20,6 +20,7 @@ namespace SeasonReview
             internal string Key, Id; internal int Club, Order;
             internal long Until;
             internal double Age => (Environment.TickCount64 - Until + WaitMs) / 1000d;   // seconds since the page asked
+            internal Play With;   // moment-pair-v1: the MOM beside a win, on screen for exactly as long
             internal readonly HashSet<string> Marks = new();
             internal readonly Dictionary<string, string> Text = new(), Numbers = new();
             internal readonly Dictionary<string, byte[]> Pictures = new();
@@ -89,6 +90,9 @@ namespace SeasonReview
         private static bool Add(Play play)
         {
             if (play == null || InFmCfg.MomentIsOff(KindOf(play.Key))) return false;   // the page hears no scene comes, so nothing waits for it
+            if (play.With != null && InFmCfg.MomentIsOff("mom")) play.With = null;
+            // He has his own half then: a win that also names him would say it twice.
+            if (play.With != null) foreach (var twice in new[] { "mom", "rate", "stats" }) { play.Text.Remove(twice); play.Marks.Remove(twice); }
             lock (Gate)
             {
                 if (Seen.Contains(play.Key)) return true;   // two pages of ours may both decide: played once
@@ -116,7 +120,7 @@ namespace SeasonReview
             return new Armed { Id = id, Keeper = names.ToArray(), Club = Colour(e), Until = Environment.TickCount64 + ArmedMs, Face = face };
         }
 
-        private static Play ReadPlay(JsonElement e)
+        private static Play ReadPlay(JsonElement e, bool part = false)
         {
             if (e.ValueKind != JsonValueKind.Object || Scene(e) is not { } id) return null;
             string key = e.TryGetProperty("key", out var k) ? Line(k, 160) : null;
@@ -134,6 +138,7 @@ namespace SeasonReview
             if (play.Pictures.ContainsKey("p")) play.Marks.Add("face");
             if (play.Pictures.ContainsKey("l")) play.Marks.Add("logo");
             if (play.Pictures.ContainsKey("t")) play.Marks.Add("tro");
+            if (!part && e.TryGetProperty("with", out var with) && ReadPlay(with, true) is { } mate && KindOf(mate.Key) == "mom" && KindOf(key) is "win" or "big") play.With = mate;
             return play;
         }
 
