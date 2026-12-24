@@ -5,6 +5,7 @@ using UnityEngine.UIElements;
 namespace SeasonReview
 {
     // ovt-v1 (jacob 12-22 "모든 오버레이" · picked all five): the concept themes inside FM.
+    // 엠블럼, 먹과 한지, 깔끔 화이트, 데이터 분석실, 노선도 (ovt-v3, jacob 12-24) and
     // 만화 한 컷, 오락실 대전, 출발 안내판, 나전칠기, 유니폼, 네온 골목, 분식집 메뉴판, 영수증, 70년대 포스터. The player board is dressed with its own header picture,
     // frame, fitness meter and rating chip; the other in-FM pieces take the palette. Pixels come from ConceptArt.
     internal readonly partial struct InFmLook
@@ -26,6 +27,21 @@ namespace SeasonReview
             0x161616, 0x4a473f, 0x5f5b52, 0x161616, 0x55514a, 0xb01218, 0f, true);
         private static readonly InFmLook Groovy = new("groovy", 0xfff1cf, 0x4a1d0c, 0xf7dc9f, 0xdfc48a,
             0x4a1d0c, 0x6e3d26, 0x7a4a30, 0xa3350c, 0x17605c, 0xa01c10, 10f, true);
+        private static readonly InFmLook Hanji = new("hanji", 0xefe6d2, 0xefe6d2, 0xe4d9c0, 0xc3b594,
+            0x17130f, 0x554b3e, 0x5f5546, 0xa3201a, 0x17130f, 0xa3201a, 2f, true);
+        private static readonly InFmLook Pure = new("pure", 0xf5f5f7, 0xffffff, 0xffffff, 0xd9dde5,
+            0x1d1d1f, 0x5c5c61, 0x5c5c61, 0x0060cc, 0x1d1d1f, 0xb3261e, 18f, true);
+        private static readonly InFmLook Dlab = new("dlab", 0x1c0e2f, 0x1c0e2f, 0x2a163f, 0x4a2f6e,
+            0xffffff, 0xd6c8ea, 0xbfaed8, 0xff6fa8, 0xd6c8ea, 0xffb07a, 0f, false);
+        private static readonly InFmLook Metro = new("metro", 0xffffff, 0x1f4fd8, 0xeef1f6, 0xc4cad4,
+            0x14161a, 0x4b515a, 0x4b515a, 0x1f4fd8, 0x00794a, 0xb5300f, 4f, true);
+        private static int Tint(int a, int b, double t) => ConceptArt.Mix(a, b, t);
+        // 엠블럼: Head keeps the club colour as it came, which is how a change of club is seen.
+        private static InFmLook CrstOf(int club)
+        {
+            bool pale = ConceptArt.Pale(club); int bg = ConceptArt.Badge(club), ink = pale ? 0x15171c : 0xffffff, gold = pale ? 0x15171c : 0xffe08a;
+            return new("crst", bg, club, pale ? Tint(bg, 0xffffff, .3) : Tint(bg, 0, .22), Tint(bg, ink, .28), ink, Tint(bg, ink, .86), Tint(bg, ink, .8), gold, Tint(bg, ink, .86), pale ? 0xa11b22 : 0xffc9b8, 4f, pale);
+        }
         private static InFmLook JerseyOf(int club)
         {
             int cloth = ConceptArt.Cloth(club);
@@ -35,7 +51,8 @@ namespace SeasonReview
         internal static InFmLook ConceptById(string id, int club) => id switch
         {
             "manga" => Manga, "arcade" => Arcade, "depart" => Depart, "najeon" => Najeon,
-            "alley" => Alley, "snack" => Snack, "bill" => Bill, "groovy" => Groovy, _ => JerseyOf(club)
+            "alley" => Alley, "snack" => Snack, "bill" => Bill, "groovy" => Groovy,
+            "crst" => CrstOf(club), "hanji" => Hanji, "pure" => Pure, "dlab" => Dlab, "metro" => Metro, _ => JerseyOf(club)
         };
 
         internal bool Concept => ConceptArt.Known(Id);
@@ -45,23 +62,26 @@ namespace SeasonReview
         {
             "depart" => Hex(0x15171a), "arcade" => Accent,
             "jersey" => ConceptArt.Lum(Pack(Head)) > ConceptArt.PaleClub ? Text : Hex(0xfff6e4),
-            "alley" => Hex(0xffe3f0), "bill" => Text, "groovy" => Hex(0xffe2a0), _ => Hex(0xfff8ee)
+            "alley" => Hex(0xffe3f0), "bill" or "crst" or "hanji" or "pure" => Text, "groovy" => Hex(0xffe2a0), "dlab" or "metro" => Color.white, _ => Hex(0xfff8ee)
         };
         // A full and a tiring meter. Both stand on Track.
         internal Color Fit => Id switch
         {
             "manga" => Hex(0x1f9140), "arcade" => Hex(0x5dff8a), "depart" => Hex(0xf4f5f7), "najeon" => Hex(0x8fe8d4),
-            "alley" => Hex(0x4fdcff), "snack" => Hex(0x1f8a4c), "bill" => Text, "groovy" => Hex(0x1f6f6b), _ => Hex(0x2f8a4e)
+            "alley" => Hex(0x4fdcff), "snack" => Hex(0x1f8a4c), "bill" => Text, "groovy" => Hex(0x1f6f6b),
+            "crst" => Text, "hanji" => Text, "pure" => Hex(0x0a6fe0), "dlab" => Hex(0xf7478f), "metro" => Hex(0x1f4fd8), _ => Hex(0x2f8a4e)
         };
         internal Color Tiring => Id switch
         {
             "manga" => Hex(0xe6202e), "arcade" => Hex(0xff5c9e), "depart" => Hex(0xff8a78), "najeon" => Hex(0xff8f7d),
-            "alley" => Hex(0xff7a8e), "snack" => Hex(0xc3170f), "bill" => Hex(0xc4161c), "groovy" => Hex(0xc2330f), _ => Hex(0xc02a33)
+            "alley" => Hex(0xff7a8e), "snack" => Hex(0xc3170f), "bill" => Hex(0xc4161c), "groovy" => Hex(0xc2330f),
+            "crst" => Light ? Hex(0xa11b22) : Hex(0xffb09c), "hanji" => Hex(0xb3261e), "pure" => Hex(0xd1372b), "dlab" => Hex(0xffb07a), "metro" => Hex(0xe2542b), _ => Hex(0xc02a33)
         };
         internal Color TiredRow => Id switch
         {
             "manga" => Hex(0xffe3e1), "arcade" => Hex(0x4a1245), "depart" => Hex(0x3a2422), "najeon" => Hex(0x4c1613),
-            "alley" => Hex(0x46172c), "snack" => Hex(0xffd9d0), "bill" => Hex(0xf7ded4), "groovy" => Hex(0xffcfb8), _ => Hex(0xf6d3cd)
+            "alley" => Hex(0x46172c), "snack" => Hex(0xffd9d0), "bill" => Hex(0xf7ded4), "groovy" => Hex(0xffcfb8),
+            "crst" => Hex(Light ? Tint(Pack(Bg), 0xa11b22, .25) : Tint(Pack(Bg), 0, .4)), "hanji" => Hex(0xe8c9b4), "pure" => Hex(0xfbe0dc), "dlab" => Hex(0x4a2338), "metro" => Hex(0xfde0d6), _ => Hex(0xf6d3cd)
         };
     }
 
@@ -69,12 +89,13 @@ namespace SeasonReview
     {
         private InFmLook _jerseyLook;
         private int _jerseyClub = -1;
+        private string _jerseyId = "";
 
         private InFmLook ConceptLook(string id)
         {
-            if (id != "jersey") return InFmLook.ConceptById(id, 0);
+            if (!ConceptArt.OfClub(id)) return InFmLook.ConceptById(id, 0);
             int club = InFmLook.Rgb(Set51.Club(Pc(154, 20, 44)));
-            if (club != _jerseyClub) { _jerseyClub = club; _jerseyLook = InFmLook.ConceptById("jersey", club); }
+            if (club != _jerseyClub || id != _jerseyId) { _jerseyClub = club; _jerseyId = id; _jerseyLook = InFmLook.ConceptById(id, club); }
             return _jerseyLook;
         }
 
@@ -83,8 +104,8 @@ namespace SeasonReview
         // FM hands over the club colour a little after the board is built.
         private void ConceptClub(Pp4View v)
         {
-            if (_ppLook.Id != "jersey") return;
-            var look = ConceptLook("jersey");
+            if (!ConceptArt.OfClub(_ppLook.Id)) return;
+            var look = ConceptLook(_ppLook.Id);
             if (look.Head == _ppLook.Head) return;
             _ppLook = look;
             foreach (var (box, stock, role) in v.Colours) P4Paint(box, stock, role, false);
@@ -98,7 +119,7 @@ namespace SeasonReview
         private void ConceptDress(Pp4View v)
         {
             var look = _ppLook;
-            string key = look.Concept ? look.Id + (look.Id == "jersey" ? InFmLook.Rgb(look.Head).ToString() : "") : null;
+            string key = look.Concept ? look.Id + (ConceptArt.OfClub(look.Id) ? InFmLook.Rgb(look.Head).ToString() : "") : null;
             if (v.ConceptKey != key)
             {
                 v.ConceptKey = key;
@@ -193,6 +214,15 @@ namespace SeasonReview
                 case "snack": (back, ink) = tier switch { 4 => (0x1d4fa8, 0xffffff), 3 => (0x1f7a43, 0xffffff), 2 => (0xe4e0d3, 0x1b1b1b), _ => (0xc3170f, 0xffffff) }; break;
                 case "bill": (back, ink) = tier switch { 4 => (0x161616, 0xffffff), 3 => (0x55514a, 0xffffff), 2 => (0xd9d3c4, 0x161616), _ => (0xc4161c, 0xffffff) }; break;
                 case "groovy": (back, ink) = tier switch { 4 => (0x4a1d0c, 0xffd98a), 3 => (0x1f6f6b, 0xffffff), 2 => (0xecd7a4, 0x4a1d0c), _ => (0xb83c10, 0xffffff) }; break;
+                case "crst":
+                    int plate = InFmLook.Rgb(look.Bg);
+                    (back, ink) = look.Light ? tier switch { 4 => (0x15171c, 0xffffff), 3 => (0x3d434e, 0xffffff), 2 => (0xffffff, 0x15171c), _ => (0xa11b22, 0xffffff) }
+                        : tier switch { 4 => (0xffe08a, 0x1a1f2c), 3 => (0xffffff, 0x1a1f2c), 2 => (ConceptArt.Mix(plate, 0, .45), 0xffffff), _ => (0xa5202b, 0xffffff) };
+                    break;
+                case "hanji": (back, ink) = tier switch { 4 => (0xb3261e, 0xfff4e2), 3 => (0x17130f, 0xffffff), 2 => (0xd8ccb2, 0x17130f), _ => (0x6a5f50, 0xffffff) }; break;
+                case "pure": (back, ink) = tier switch { 4 => (0x0060cc, 0xffffff), 3 => (0xcfe2fa, 0x0b3a78), 2 => (0xe4e7ed, 0x1d1d1f), _ => (0xc4261c, 0xffffff) }; break;
+                case "dlab": (back, ink) = tier switch { 4 => (0xf7478f, 0x1c0e2f), 3 => (0x9c2f74, 0xffffff), 2 => (0x3d2460, 0xffffff), _ => (0xffb07a, 0x2a1206) }; break;
+                case "metro": (back, ink) = tier switch { 4 => (0x1f4fd8, 0xffffff), 3 => (0x00794a, 0xffffff), 2 => (0xdde1e8, 0x14161a), _ => (0xb5300f, 0xffffff) }; break;
                 case "arcade":
                     bg = Color.clear;
                     fg = P4Rgb(tier switch { 4 => 0xffe24a, 3 => 0x5dff8a, 2 => 0xffffff, _ => 0xff7fb0 });
@@ -250,7 +280,7 @@ namespace SeasonReview
                     lane.style.backgroundColor = new StyleColor(look.Track);
                     if (look.Id == "najeon") lane.style.marginTop = 3 * u;
                     if (look.Id == "manga") P4Border(lane, 2 * u, look.Text);
-                    if (look.Id is "jersey" or "alley" or "groovy") { Round(lane, (look.Id == "jersey" ? 3 : 4) * u); lane.style.overflow = _hidden; }
+                    if (look.Id is "jersey" or "alley" or "groovy" or "pure" or "metro") { Round(lane, (look.Id == "jersey" ? 3 : 4) * u); lane.style.overflow = _hidden; }
                     r.GroundFill = P4Box(lane);
                     r.GroundFill.style.height = new StyleLength(Length.Percent(100));
                     if (look.Id == "najeon")

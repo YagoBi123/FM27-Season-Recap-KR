@@ -12,7 +12,7 @@ var card = new BoardArt.Duel { Tag = "기대 득점", A = "1.84", B = "0.71", Le
 const string Say = "{\"g\":\"흐름\",\"p\":[[[\"지금 흐름이 좋아요. \",0],[\"58%\",2],[\"로 공을 더 오래 갖고 있어요.\",0]]]}";
 string scorer = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "scorer.json"));
 var o = new Dictionary<string, object>();
-foreach (string id in "muk bcast sprint folio orbit manga arcade depart najeon jersey alley snack bill groovy".Split(' '))
+foreach (string id in "muk bcast sprint folio orbit manga arcade depart najeon jersey alley snack bill groovy crst hanji pure dlab metro".Split(' '))
 {
     bool concept = BoardArt.KitFor(id, 0x1d4fa8) != null && ConceptArt.Known(id);
     var tone = id == "muk" ? new BoardArt.Tone() : concept ? BoardArt.Wear(id, 0x1d4fa8) : Look.Tone(id);

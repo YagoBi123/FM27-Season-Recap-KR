@@ -36,35 +36,40 @@ namespace SeasonReview
         {
             "a" => Head, "c" => Hex(0x161135), "d" => Hex(0x032e26),
             "e" => Hex(0xfff5e0), "f" => Hex(0x1a180d), "g" => Hex(0x0a2324),
-            "arcade" => Hex(0x14104a), "depart" => Hex(0x15171a), "najeon" => Hex(0x0a2420), _ => Light ? Color.white : Bg
+            "arcade" => Hex(0x14104a), "depart" => Hex(0x15171a), "najeon" => Hex(0x0a2420),
+            "crst" => Light ? Color.white : Hex(0x10224f), "dlab" => Hex(0x1c0e2f), _ => Light ? Color.white : Bg
         };
         internal Color Hot => Id switch
         {
             "a" => Hex(0x88233d), "b" => Hex(0xa0f1d8), "c" => Hex(0xcdff65),
             "e" => Hex(0xa52b1b), "manga" => Hex(0xffd400), "arcade" => Hex(0x2a2796),
             "depart" => Hex(0x3b3520), "najeon" => Hex(0x14444a), "jersey" => Hex(0xffe08a),
-            "alley" => Hex(0x43203a), "snack" => Hex(0xffe75e), "bill" => Hex(0xd9d3c4), "groovy" => Hex(0xf0a51f), _ => Accent
+            "alley" => Hex(0x43203a), "snack" => Hex(0xffe75e), "bill" => Hex(0xd9d3c4), "groovy" => Hex(0xf0a51f),
+            "crst" => Light ? Hex(0x15171c) : Hex(0xffe08a), "hanji" => Hex(0xb3261e), "pure" => Hex(0x0a6fe0), "dlab" => Hex(0xf7478f), "metro" => Hex(0x1f4fd8), _ => Accent
         };
         internal Color HotText => Id switch
         {
             "a" => Color.white, "b" => Hex(0x073334), "d" => Head,
             "e" => Hex(0xfff3d9), "f" => Hex(0x161711), "manga" => Text, "arcade" => Accent,
             "depart" => Accent, "najeon" => Text, "jersey" => Text,
-            "alley" => Hex(0xffd95e), "snack" => Text, "bill" => Text, "groovy" => Text, _ => OnAccent
+            "alley" => Hex(0xffd95e), "snack" => Text, "bill" => Text, "groovy" => Text,
+            "hanji" => Hex(0xfff4e2), _ => OnAccent
         };
         internal Color Track => Id switch
         {
             "a" => Hex(0x48586b), "b" => Hex(0xcbdbdb), "c" => Hex(0x524b77),
             "d" => Hex(0x34655e), "e" => Hex(0xd7bf99), "f" => Hex(0x46514d), "g" => Hex(0x324d4f),
             "manga" => Hex(0xffffff), "arcade" => Hex(0x2a2870), "depart" => Hex(0x3a3f47), "najeon" => Hex(0x5a4030), "jersey" => Hex(0xdccba4),
-            "alley" => Hex(0x3a2e48), "snack" => Hex(0xd9d5c8), "bill" => Hex(0xd2ccbe), "groovy" => Hex(0xe0c88f), _ => Divider
+            "alley" => Hex(0x3a2e48), "snack" => Hex(0xd9d5c8), "bill" => Hex(0xd2ccbe), "groovy" => Hex(0xe0c88f),
+            "hanji" => Hex(0xd3c6a9), "pure" => Hex(0xd9dde5), "dlab" => Hex(0x3d2460), "metro" => Hex(0xd9dee6), _ => Divider
         };
         internal Color Rim => Id switch
         {
             "a" => Hex(0x13263b), "b" => Head, "c" => Hex(0x52458c),
             "d" => Hex(0x0c4b41), "e" => Text, "f" => Hex(0x111514), "g" => Hex(0x42615f),
             "manga" => Text, "arcade" => Text, "depart" => Hex(0x15171a), "najeon" => Hex(0xb88f45), "jersey" => Accent,
-            "alley" => Hex(0xff5fab), "snack" => Hex(0xb9bdc4), "bill" => Text, "groovy" => Hex(0xd9501e), _ => Border
+            "alley" => Hex(0xff5fab), "snack" => Hex(0xb9bdc4), "bill" => Text, "groovy" => Hex(0xd9501e),
+            "hanji" => Hex(0x17130f), "pure" => Hex(0xf5f5f7), "dlab" => Hex(0x3d2460), "metro" => Hex(0x1f4fd8), _ => Border
         };
         internal Color Alt => Id switch { "b" => Hex(0xf0f6f6), "e" => Hex(0xf1d8b4),
             "arcade" or "najeon" or "jersey" or "alley" or "bill" => Color.clear, _ => Cell };

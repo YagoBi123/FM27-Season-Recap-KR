@@ -24834,13 +24834,13 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
     // ovt-v1: the five concept themes name themselves on pieces that can be drawn again at any time (chat, stage)
     if (state.ysBody === b && state.ysC === c && state.ysId === raw && state.ysParts === parts) { if (state.ysOvt) { if (YG.mods && YG.mods.ovt) YG.mods.ovt.sync(); else loadMod('ovt'); } return; }
     // Unworn and reset slots inherit e74e803d's native 먹빛 DOM, including the 96 counters.
-    var base = /^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy)$/.test(raw) ? raw : '';
+    var base = /^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro)$/.test(raw) ? raw : '';
     var wear = Object.create(null), active = false, old = false, ovt = false;
     var legacy = [];
     parts.split(/\s+/).forEach(function (word) {
       var m = /^(ovfjc|ovpp|ovtop|ovgoal|cap|ovother)-([a-z0-9]{2,10})$/.exec(word);
-      if (word && (!m || !/^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy)$/.test(m[2]))) legacy.push(word);
-      if (m) wear[m[1]] = /^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy)$/.test(m[2]) ? m[2] : '';
+      if (word && (!m || !/^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro)$/.test(m[2]))) legacy.push(word);
+      if (m) wear[m[1]] = /^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro)$/.test(m[2]) ? m[2] : '';
     });
     state.ysLegacy = legacy.join(" ");
     Object.keys(ysSlots).forEach(function (key) {
@@ -24872,7 +24872,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
     try {
       if (!el || isOverlay) return;
       var m = /(?:^| )ovother-([a-z0-9]+)/.exec(localStorage.getItem('yagobi.ovparts') || ''), id = m ? m[1] : localStorage.getItem('yagobi.ovset') || '';
-      if (!/^(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy)$/.test(id)) return;
+      if (!/^(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro)$/.test(id)) return;
       document.body.style.setProperty('--ys-club', state.data && state.data.color || '');
       el.setAttribute('data-ovt', id);
       loadMod('ovt', function () { try { YG.mods.ovt.need(id); } catch (e) { } });

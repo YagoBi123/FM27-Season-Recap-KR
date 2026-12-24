@@ -3499,8 +3499,10 @@
     // ovt-v1 (jacob 12-22 23:22 KST: all five, set 9,000 Y): [set, piece, GOAL plate where it has a price of its own]
     manga: [9000, 2000], arcade: [9000, 2000], depart: [9000, 2000, 2500], najeon: [9000, 2000, 4900], jersey: [9000, 2000, 2500],
     // ovt-v2 (jacob 12-23 10:08 KST, picked four more of eight)
-    alley: [9000, 2000], snack: [9000, 2000], bill: [9000, 2000], groovy: [9000, 2000] };
-  function ysItem(c, id) { return /^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy)$/.test(id) && (c === 'ovset' || YS_PARTS.indexOf(c) >= 0); }
+    alley: [9000, 2000], snack: [9000, 2000], bill: [9000, 2000], groovy: [9000, 2000],
+    // ovt-v3 (jacob 12-24 15:15 and 15:49 KST, picked five of thirteen; the fan chat keeps its usual look)
+    crst: [15000, 3400], hanji: [15000, 3400], pure: [15000, 3400], dlab: [15000, 3400], metro: [15000, 3400] };
+  function ysItem(c, id) { return /^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro)$/.test(id) && (c === 'ovset' || YS_PARTS.indexOf(c) >= 0); }
   function ysComplete(s, id) { return YS_PARTS.every(function (c) { return !!s.own[c + '.' + id]; }); }
   function ysPaid(s, k) {
     var p = s.own[k] && s.paid && s.paid[k];
@@ -5112,6 +5114,11 @@
       "snack":{"bg":"#FBFAF4","head":"#C3170F","cell":"#FFE75E","line":"#1B1B1B","text":"#1B1B1B","dim":"#4A4640","muted":"#4A4640","accent":"#B1140D","assist":"#1D4FA8","warn":"#B1140D","radius":"3px"},
       "bill":{"bg":"#F4F1E8","head":"#F4F1E8","cell":"#E4DFD0","line":"#161616","text":"#161616","dim":"#4A463D","muted":"#4A463D","accent":"#161616","assist":"#161616","warn":"#A3121A","radius":"0px"},
       "groovy":{"bg":"#FFF1CF","head":"#A3350C","cell":"#F7DC9F","line":"#4A1D0C","text":"#4A1D0C","dim":"#6B3A20","muted":"#6B3A20","accent":"#A3350C","assist":"#17605C","warn":"#A3350C","radius":"14px"},
+      "crst":{"bg":"#173FA6","head":"#0F2E80","cell":"#12358F","line":"#3560CF","text":"#FFFFFF","dim":"#D3DEFF","muted":"#D3DEFF","accent":"#FFE08A","assist":"#FFFFFF","warn":"#FFC9B8","radius":"4px"},
+      "hanji":{"bg":"#EFE6D2","head":"#EFE6D2","cell":"#E4D9C0","line":"#17130F","text":"#17130F","dim":"#554B3E","muted":"#554B3E","accent":"#A3201A","assist":"#17130F","warn":"#A3201A","radius":"2px"},
+      "pure":{"bg":"#F5F5F7","head":"#FFFFFF","cell":"#E9EBF0","line":"#D2D5DC","text":"#1D1D1F","dim":"#5C5C61","muted":"#5C5C61","accent":"#0060CC","assist":"#1D1D1F","warn":"#B3261E","radius":"18px"},
+      "dlab":{"bg":"#1C0E2F","head":"#2C1847","cell":"#341D52","line":"#5A3A80","text":"#FFFFFF","dim":"#D6C8EA","muted":"#D6C8EA","accent":"#FF6FA8","assist":"#D6C8EA","warn":"#FFB07A","radius":"0px"},
+      "metro":{"bg":"#FFFFFF","head":"#1F4FD8","cell":"#EEF1F6","line":"#C4CAD4","text":"#14161A","dim":"#4B515A","muted":"#4B515A","accent":"#1F4FD8","assist":"#00794A","warn":"#B5300F","radius":"4px"},
       "orbit":{"bg":"#1B162C","head":"#271F3E","cell":"#31264B","line":"#493A67","text":"#FAF8FF","dim":"#D8D0E7","muted":"#ADA0C9","accent":"#66F0CD","assist":"#C5A7FF","warn":"#FF907C","radius":"14px"}
     };
     var p = ysPalette[id], club = String((Y.state && Y.state.data && Y.state.data.color) || '');
@@ -5435,13 +5442,16 @@
   [['nmatch', '🌙 나이트 매치 세트'], ['poster', '📰 1면 포스터 세트'], ['emblem', '🛡 엠블럼 메탈 세트']].forEach(function (l) { if (!SETS.some(function (x) { return x[0] === 'ln' + l[0]; })) SETS.push(['ln' + l[0], l[1], { sbst: l[0], flow: l[0], mxp: l[0], ntag: l[0] }]); });
   // style-sets. Install after shop9 creates ovfjc. ovng remains the next-goal prediction.
   (function () {
-    var sets = { bcast: '방송', sprint: '스프린트', folio: '폴리오', orbit: '오비트', manga: '만화 한 컷', arcade: '오락실 대전', depart: '출발 안내판', najeon: '나전칠기', jersey: '유니폼', alley: '네온 골목', snack: '분식집 메뉴판', bill: '영수증', groovy: '70년대 포스터' };
-    var about = { manga: '굵은 먹선과 망점, 말풍선이에요. ', arcade: '도트 글씨와 체력 막대가 있는 격투 게임 화면이에요. ', depart: '공항 출발 안내판처럼 숫자판이 넘어가요. ', najeon: '옻칠 바탕에 자개 조각과 금선을 둘렀어요. ', jersey: '우리 팀 유니폼 천에 박음질한 모양이에요. 팀 색을 그대로 따라가요. ', alley: '밤 벽돌 골목에 켜진 네온 간판이에요. 그래프도 빛나는 관이에요. ', snack: '흰 아크릴판에 빨간 시트 글씨를 붙인 메뉴판이에요. ', bill: '감열지에 까만 글씨와 바코드가 찍힌 영수증이에요. ', groovy: '크림색 종이에 주황, 갈색 둥근 줄무늬를 두른 옛날 포스터예요. ' };
+    var sets = { bcast: '방송', sprint: '스프린트', folio: '폴리오', orbit: '오비트', manga: '만화 한 컷', arcade: '오락실 대전', depart: '출발 안내판', najeon: '나전칠기', jersey: '유니폼', alley: '네온 골목', snack: '분식집 메뉴판', bill: '영수증', groovy: '70년대 포스터',
+      crst: '엠블럼', hanji: '먹과 한지', pure: '깔끔 화이트', dlab: '데이터 분석실', metro: '노선도' };
+    var about = { manga: '굵은 먹선과 망점, 말풍선이에요. ', arcade: '도트 글씨와 체력 막대가 있는 격투 게임 화면이에요. ', depart: '공항 출발 안내판처럼 숫자판이 넘어가요. ', najeon: '옻칠 바탕에 자개 조각과 금선을 둘렀어요. ', jersey: '우리 팀 유니폼 천에 박음질한 모양이에요. 팀 색을 그대로 따라가요. ', alley: '밤 벽돌 골목에 켜진 네온 간판이에요. 그래프도 빛나는 관이에요. ', snack: '흰 아크릴판에 빨간 시트 글씨를 붙인 메뉴판이에요. ', bill: '감열지에 까만 글씨와 바코드가 찍힌 영수증이에요. ', groovy: '크림색 종이에 주황, 갈색 둥근 줄무늬를 두른 옛날 포스터예요. ',
+      crst: '판 전체가 우리 팀 색이고 큰 엠블럼 무늬가 깔려요. 팀을 옮기면 같이 바뀌어요. ', hanji: '한지에 먹으로 긋고 붉은 도장을 찍어요. ', pure: '하얗고 둥근 판에 글자는 크게, 색은 파랑 하나예요. ', dlab: '짙은 보라에 분홍, 진한 칸으로 읽는 분석 방송이에요. ', metro: '경기 기록이 지하철 노선이 돼요. 골은 역 하나, 승리는 종착역이에요. ' };
     var labels = ['득점 카드', '선수 기록 판', '정보창', 'GOAL 띠', '비서 자막', '타 구장 득점'];
     var icons = ['🃏', '📋', '📊', '⚽', '🗨️', '🏟️'], old = labels;
     Object.keys(sets).forEach(function (id) {
       var name = sets[id], ovt = !!about[id];
-      labels = ovt ? old.slice(0, 5).concat('팬 채팅') : old;   // the five concept themes dress the whole fan chat in the last slot
+      var chatty = ovt && !/^(crst|hanji|pure|dlab|metro)$/.test(id);
+      labels = ovt ? old.slice(0, 5).concat(chatty ? '팬 채팅' : '경기 종료 창') : old;   // the first nine concept themes dress the whole fan chat in the last slot, the five of ovt-v3 only the full-time window
       shCat('ovset').items.push([id, name + ' 세트', YS_PRICES[id][0] * CUR.per, '📺']);
       SH4_TXT['ovset.' + id] = (about[id] || '') + labels.join(' · ') + '까지 6종이에요. 앞서 단품에 쓴 코인은 세트 가격에서 빼 드려요. 단품 6종을 모아도 세트가 돼요. 입은 단품은 그대로 유지되고 환불은 세트 전체에 적용돼요.';
       YS_PARTS.forEach(function (c, i) {
@@ -5452,7 +5462,7 @@
           OVP_CATS.push(c);
         }
         g.items.push([id, name + ' ' + labels[i], (c === 'ovgoal' && YS_PRICES[id][2] || YS_PRICES[id][1]) * CUR.per, icons[i]]);
-        SH4_TXT[c + '.' + id] = name + ' ' + labels[i] + (ovt && i === 5 ? '과 선수 기록 띠, 타 구장 득점' : '') + '만 따로 입어요. 단품을 벗으면 세트로 돌아가요. 세트에 포함된 단품은 세트와 함께 환불돼요.';
+        SH4_TXT[c + '.' + id] = name + ' ' + labels[i] + (ovt && i === 5 ? chatty ? '과 선수 기록 띠, 타 구장 득점' : '과 하프타임 창' : '') + '만 따로 입어요. 단품을 벗으면 세트로 돌아가요. 세트에 포함된 단품은 세트와 함께 환불돼요.';
       });
     });
   })();

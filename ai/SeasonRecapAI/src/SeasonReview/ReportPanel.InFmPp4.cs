@@ -264,7 +264,7 @@ namespace SeasonReview
             rt.style.color = new StyleColor(fg);
             if (restyle)
             {
-                float radius = _ppLook.Family ? _ppLook.Id is "d" or "najeon" or "alley" or "groovy" ? 11 : Mathf.Min(5, _ppLook.Radius)
+                float radius = _ppLook.Family ? _ppLook.Id is "d" or "najeon" or "alley" or "groovy" or "pure" ? 11 : Mathf.Min(5, _ppLook.Radius)
                     : tile.TableRow ? 5 : 4;
                 Round(rt, radius * _pp4.Unit);
                 ConceptChip(tile);
@@ -1054,6 +1054,7 @@ namespace SeasonReview
                 "e" => look.Text, "f" => P4Rgb(0xaf8439), "orbit" => look.Assist,
                 "manga" => look.Text, "arcade" => look.Assist, "najeon" => look.Rim, "jersey" => look.Accent,
                 "alley" => look.Rim, "snack" or "bill" => look.Text, "groovy" => P4Rgb(0xf0a51f),
+                "crst" => look.Accent, "hanji" => look.Text, "dlab" => look.Accent,
                 _ => P4Stock ? Set51.Edge : look.Divider
             };
             P4Divider(_ppHeaderBand, (look.Id is "orbit" or "manga" ? 3f : look.Id is "e" or "arcade" or "jersey" or "alley" or "snack" or "bill" or "groovy" || P4Stock ? 2f : 1f) * v.Unit, rule);
@@ -1075,11 +1076,12 @@ namespace SeasonReview
             var clockBg = look.Id switch
             {
                 "a" => P4Rgb(0xa61f3a), "b" => look.Head, "f" => P4Rgb(0x23251b),
-                "manga" => P4Rgb(0xffd400), "depart" => P4Rgb(0x15171a), "arcade" or "najeon" or "jersey" or "alley" => Color.clear,
+                "manga" => P4Rgb(0xffd400), "depart" => P4Rgb(0x15171a), "arcade" or "najeon" or "jersey" or "alley" or "crst" or "pure" => Color.clear,
+                "hanji" => P4Rgb(0xb3261e), "metro" => Color.white,
                 "snack" => P4Rgb(0xffe75e), "bill" => look.Text, "groovy" => P4Rgb(0xf0a51f),
                 _ => look.Family ? look.Accent : P4Stock ? new Color(0f, 0f, 0f, .34f) : P4GreenBg
             };
-            var clockInk = look.Id is "manga" or "snack" or "groovy" ? look.Text : look.Id == "bill" ? look.Bg : look.Id == "alley" ? P4Rgb(0xffd95e) : look.Id == "depart" ? look.Accent : look.Id == "najeon" ? look.Assist : look.Concept || look.Id is "a" or "b" or "f" ? look.HeadAccent : look.Family ? look.OnAccent : P4Stock ? Set51.Gold : P4Green;
+            var clockInk = look.Id is "manga" or "snack" or "groovy" ? look.Text : look.Id == "bill" ? look.Bg : look.Id == "alley" ? P4Rgb(0xffd95e) : look.Id == "depart" ? look.Accent : look.Id == "najeon" ? look.Assist : look.Id is "crst" or "pure" or "metro" ? look.Accent : look.Id is "hanji" or "dlab" ? look.OnAccent : look.Concept || look.Id is "a" or "b" or "f" ? look.HeadAccent : look.Family ? look.OnAccent : P4Stock ? Set51.Gold : P4Green;
             clock.style.backgroundColor = new StyleColor(clockBg);
             P4Border(clock, look.Id == "f" ? v.Unit : look.Id == "manga" ? 2 * v.Unit : 0f, look.Id == "manga" ? look.Text : P4Rgb(0x505041));
             if (look.Id == "a")

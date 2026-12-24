@@ -236,7 +236,7 @@
       var a = Y.shop.shop2, r = a && a.refundInfo && a.refundInfo(c + '.' + id);
       return r ? { v: r.amount * PER, keys: r.keys, set: '' } : null;
     }
-    if (/^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy)$/.test(id) && c !== 'ovset' && !((S() || {}).own || {})[c + '.' + id]) return null;   // shop review 1: a piece that comes with a set has no refund of its own
+    if (/^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro)$/.test(id) && c !== 'ovset' && !((S() || {}).own || {})[c + '.' + id]) return null;   // shop review 1: a piece that comes with a set has no refund of its own
     var s = S(), k = c + '.' + id, it = X.item(c, id); if (!s || !it || id === 'base' || !X.own(c, id) || c === 'engr' || c === 'title') return null;
     if (X.secret(c, id) || (it[4] && /^(trk|dex|engr):/.test(it[4])) || !(it[2] > 0)) return null;
     if (/^s\d\d$/.test(id)) { try { var Z3 = Y.shop.__x3; if (!Z3 || +id.slice(1) !== Z3.yy()) return null; } catch (e) { return null; } }   // a past season's edition can't be bought again → no refund
