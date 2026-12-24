@@ -745,7 +745,7 @@
       var on = off.indexOf(r[0]) < 0; return '<button type="button" data-ovkmo="' + r[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '"' + no + '>' + r[1] + '</button>'; }).join('') + '</div></div>' +
       '<div class="ovk-o"><span>크기</span><div>' + [['s', '작게'], ['m', '보통'], ['f', '전체 화면']].map(function (r) {
       return '<button type="button" data-ovkmz="' + r[0] + '" class="' + (size === r[0] ? 'on' : '') + '" aria-pressed="' + (size === r[0]) + '"' + no + '>' + r[1] + '</button>'; }).join('') + '</div></div>' +
-      '<p class="ovk-note">' + (size === 'f' ? '선방과 경기 중 순간은 전체 화면에서도 작게 나와요. ' : '') + '장면은 끌어서 옮길 수 있고, X를 누르면 바로 닫혀요.</p>' +
+      '<p class="ovk-note">경기가 끝나면 우승, 특별한 승리, 승리, MOM 순서로 하나만 나와요. ' + (size === 'f' ? '선방과 경기 중 순간은 전체 화면에서도 작게 나와요. ' : '') + '장면은 끌어서 옮길 수 있고, X를 누르면 바로 닫혀요.</p>' +
       '<div class="ovk-ft"><button type="button" data-ovkmr="1" title="끌어서 옮긴 장면을 처음 자리와 크기로 되돌려요"' + no + '>↺ 장면 처음 자리로</button></div>';
   }
   function lookHtml(v) {

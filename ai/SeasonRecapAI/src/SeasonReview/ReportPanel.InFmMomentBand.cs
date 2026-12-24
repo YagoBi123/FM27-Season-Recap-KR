@@ -15,16 +15,16 @@ namespace SeasonReview
         private enum MomentForm { Band, Middle, Small, Thin, Screen }
 
         // Sizes as drawn in the mockup on a 2405 × 1392 screen.
-        private const float MomentShort = 3.2f, MomentIn = .3f, MomentOut = .25f, MomentShutFor = 45f, MomentWithTitle = 60f, MomentLiveFor = 25f;
+        private const float MomentShort = 3.2f, MomentIn = .3f, MomentOut = .25f, MomentShutFor = 45f, MomentLiveFor = 25f;
 
         private sealed partial class MomentView
         {
-            internal string Kind; internal MomentForm Form; internal bool Talk, Joined, Moved;
+            internal string Kind; internal MomentForm Form; internal bool Talk, Moved;
             internal VisualElement Holder, Clip, Row, Crest; internal LabPart Card;
             internal Label Pill, Head, Sub, Figure; internal Button Close, Off; internal HoverSet Hover;
             internal readonly System.Collections.Generic.List<object> Kept = new();   // callbacks FM must not lose
             internal float Length => Title || Save ? Art.Length : Mathf.Min(Art.Length, MomentShort);
-            internal bool Title;   // a title, the MOM of that match, safety or first place
+            internal bool Title;   // a title, safety or first place
             // moment-more-v1: while the ball is in play a scene stays small: kick-off and a red card in a small frame, the rest in the thin band.
             internal bool Strip => Kind == "live" && Play.Key[0] == 'l';
             internal bool Wide; internal Rect Fit; internal DateTime FitAt;   // shares of the screen; empty = the usual frame
@@ -32,8 +32,8 @@ namespace SeasonReview
         }
 
         private readonly InFmMover _mvTitle = new("mocup") { OnlyThis = true }, _mvWin = new("mowin") { OnlyThis = true }, _mvSave = new("mosave") { OnlyThis = true }, _mvLive = new("molive") { OnlyThis = true };
-        private MomentView _momentNext; private bool _momentCloseAsk, _momentOffAsk;
-        private DateTime _momentTitleAt = DateTime.MinValue, _momentShutUntil = DateTime.MinValue;
+        private bool _momentCloseAsk, _momentOffAsk;
+        private DateTime _momentShutUntil = DateTime.MinValue;
 
         private static string MomentKind(InFmMomentStore.Play play, bool save) =>
             save ? "save" : InFmMomentStore.KindOf(play.Key);
@@ -320,10 +320,10 @@ namespace SeasonReview
             try { v.Holder.style.scale = new StyleScale(new Scale(Vector3.one)); v.Holder.style.translate = new StyleTranslate(new Translate(new Length(0f), new Length(0f), 0f)); } catch (Exception) { }
         }
 
-        // Slides in and out; a scene that follows in the same band only changes what is in it.
+        // Slides in and out.
         private void PoseMomentCard(MomentView v, float age)
         {
-            float on = v.Joined ? 1f : Mathf.Clamp01(age / MomentIn), left = _momentNext?.Ready == true && !v.Save && v.Form == MomentForm.Band ? 1f : Mathf.Clamp01((v.Length - age) / MomentOut);
+            float on = Mathf.Clamp01(age / MomentIn), left = Mathf.Clamp01((v.Length - age) / MomentOut);
             on = 1f - (1f - on) * (1f - on) * (1f - on);
             float seen = Mathf.Min(on, left);
             v.Card.Pose(0f, v.Form is MomentForm.Screen or MomentForm.Middle ? 0f : (1f - on) * v.Holder.style.height.value.value * .15f, seen);
@@ -339,9 +339,9 @@ namespace SeasonReview
                 Plugin.L.LogInfo("[moment] " + v.Kind + (off ? " switched off by the user" : " closed (×)"));
                 _momentEndAt = DateTime.UtcNow;
                 if (v.Save) { FreeMoment(v); v.Playing = false; SetScorerDisplay(v.Root, false); return true; }
-                _momentShutUntil = DateTime.UtcNow.AddSeconds(MomentShutFor);   // the MOM that belongs to it stays away too
+                _momentShutUntil = DateTime.UtcNow.AddSeconds(MomentShutFor);   // nothing else of that match comes up
                 InFmMomentStore.ClearPlays();
-                DropMoment(ref _momentNext); DropMoment(ref _moment);
+                DropMoment(ref _moment);
                 return true;
             }
             if (MomentTalk && !v.Talk)

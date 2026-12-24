@@ -54,7 +54,7 @@ namespace SeasonReview
         private void TickInFmMoment()
         {
             var armed = InFmMomentStore.Save;
-            if (_moment == null && _momentSave == null && _momentNext == null && armed == null && InFmMomentStore.Count == 0) return;
+            if (_moment == null && _momentSave == null && armed == null && InFmMomentStore.Count == 0) return;
             if (armed != null && InFmCfg.MomentIsOff("save")) armed = null;
             if (_momentBroken) { InFmMomentStore.Clear(); return; }
             var now = DateTime.UtcNow;
@@ -62,7 +62,7 @@ namespace SeasonReview
             {
                 // An FM screen stood in front: the clocks skip that time.
                 double gone = _momentTick == DateTime.MinValue ? 0 : (now - _momentTick).TotalSeconds;
-                if (gone > .4) foreach (var v in new[] { _moment, _momentSave, _momentNext })
+                if (gone > .4) foreach (var v in new[] { _moment, _momentSave })
                     if (v != null) { v.Began = v.Began.AddSeconds(gone); v.Asked = v.Asked.AddSeconds(gone); if (v.Playing) SetScorerDisplay(v.Root, true); }
                 _momentTick = now;
                 bool goal = IsInFmGoalShowing;
@@ -81,7 +81,7 @@ namespace SeasonReview
         private void HideInFmMoment(string why)
         {
             if (_moment != null || _momentSave != null) try { Plugin.L.LogInfo("[moment] removed (" + why + ")."); } catch (Exception) { }
-            DropMoment(ref _moment); DropMoment(ref _momentSave); DropMoment(ref _momentNext);
+            DropMoment(ref _moment); DropMoment(ref _momentSave);
             _momentCom = null; StopMomentFind();
         }
 
@@ -119,9 +119,6 @@ namespace SeasonReview
                 _moment = StartMoment(play, false, now);
                 return;
             }
-            // The scene after this one is painted while this one plays, so a title goes over into its MOM without a gap.
-            if (_momentNext != null) { if (!_momentNext.Ready) PrepareMoment(_momentNext); }
-            else if (v.Playing && InFmMomentStore.Count > 0 && InFmMomentStore.Take() is { } next && MomentWanted(next, now)) _momentNext = StartMoment(next, false, now);
             if (!v.Ready)
             {
                 if ((now - v.Asked).TotalSeconds > 20) { Plugin.L.LogWarning("[moment] " + v.Play.Id + " was not ready in time"); DropMoment(ref _moment); return; }
@@ -130,7 +127,7 @@ namespace SeasonReview
             }
             if (!v.Playing)
             {
-                if ((now - v.Asked).TotalSeconds > 60 || MomentTooLate(v)) { NextMoment(now, false); return; }   // the moment has passed
+                if ((now - v.Asked).TotalSeconds > 60 || MomentTooLate(v)) { EndMoment(now); return; }   // the moment has passed
                 if (goal || _open || _momentSave?.Playing == true || LiveMatch.MatchNow?.replay == "True" ||
                     _ifDelay > 0 && _ifDelay <= 30 && v.Play.Age < _ifDelay ||   // the user's own spoiler delay for goals holds here too
                     (now - _momentGoalAt).TotalSeconds < MomentAfterGoal || (now - _momentEndAt).TotalSeconds < MomentGap) return;
@@ -138,12 +135,12 @@ namespace SeasonReview
             }
             double age = (now - v.Began).TotalSeconds;
             if (MindMoment(v)) return;
-            if (_open || age >= v.Length) { NextMoment(now, !_open); return; }
+            if (_open || age >= v.Length) { EndMoment(now); return; }
             if (goal)
             {
                 // A late goal's plate after all: it goes first. A scene barely begun starts over, one mostly seen ends here.
                 if (age < v.Length * .5) { FreeMoment(v); SetScorerDisplay(v.Root, false); v.Playing = false; v.Asked = now; }
-                else NextMoment(now, false);
+                else EndMoment(now);
                 return;
             }
             PoseMoment(v, (float)age);
@@ -155,18 +152,7 @@ namespace SeasonReview
             return now >= _momentShutUntil && !InFmCfg.MomentIsOff(MomentKind(play, false));
         }
 
-        // This scene is over. The one waiting takes its band at once when it is painted and belongs there; otherwise the usual pause.
-        private void NextMoment(DateTime now, bool join)
-        {
-            bool band = _moment?.Form == MomentForm.Band, talk = _moment?.Talk == true;
-            var next = _momentNext; _momentNext = null;
-            _momentEndAt = now;
-            DropMoment(ref _moment);
-            if (next == null) return;
-            _moment = next; next.Asked = now;
-            if (!join || !next.Ready || !band || !next.Title || talk || MomentTalk) return;
-            next.Joined = true; BeginMoment(next, now);
-        }
+        private void EndMoment(DateTime now) { _momentEndAt = now; DropMoment(ref _moment); }
 
         // ---- save --------------------------------------------------------------------------------------------------------------
 
@@ -328,8 +314,7 @@ namespace SeasonReview
         {
             LivePictureDecoder();
             var v = new MomentView { Play = play, Save = save, Asked = now, Marks = new HashSet<string>(play.Marks), English = SceneWords.English, Kind = MomentKind(play, save), Keeper = keeper };
-            if (v.Kind == "cup") _momentTitleAt = now;
-            v.Title = v.Kind == "cup" || play.Key?.StartsWith("s|", StringComparison.Ordinal) == true || v.Kind == "mom" && (now - _momentTitleAt).TotalSeconds < MomentWithTitle;
+            v.Title = v.Kind == "cup" || play.Key?.StartsWith("s|", StringComparison.Ordinal) == true;
             if (v.English)   // scene-lang-v1: the art has its English letters under the mark "en"; the page sends its lines in Korean
             {
                 v.Marks.Add("en");
