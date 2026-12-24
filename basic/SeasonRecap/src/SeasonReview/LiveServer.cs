@@ -688,7 +688,7 @@ namespace SeasonReview
                         + ",\"report\":" + (LiveHub.Html != null ? "true" : "false")
                         + ",\"html\":" + LiveHub.HtmlVersion.ToString(System.Globalization.CultureInfo.InvariantCulture) + LiveHub.ProblemField() + Compat.VersionField()
                         + ",\"fv\":" + LiveHub.FullVersion.ToString(System.Globalization.CultureInfo.InvariantCulture)   // live-part-v1
-                        + (LiveHub.Flags is string fl && LiveMatch.LiveNow ? ",\"flags\":" + fl + (SeasonController.ReadOtherAt != 0 && unchecked((uint)(Environment.TickCount - SeasonController.ReadOtherAt)) < 800u ? ",\"rb\":1" : "") + (TacWatch.On ? ",\"tc\":1" : "") + (PanelWatch.On ? ",\"fp\":1" : "") : "") + "}";   // flag-busy-v1
+                        + (LiveHub.Flags is string fl && LiveMatch.LiveNow ? ",\"flags\":" + fl + (SeasonController.ReadOtherAt != 0 && unchecked((uint)(Environment.TickCount - SeasonController.ReadOtherAt)) < 800u ? ",\"rb\":1" : "") + (TacWatch.On ? ",\"tc\":1" : "") + (PanelWatch.On ? ",\"fp\":1" : "") + (PanelWatch.TeamReport ? ",\"tr\":1" : ",\"tr\":0") /* cup-day-v1 */ : "") + "}";   // flag-busy-v1
                     if (target == "/api/version?ovck=1")
                     {
                         Volatile.Write(ref _checklistHostAt, Environment.TickCount64);

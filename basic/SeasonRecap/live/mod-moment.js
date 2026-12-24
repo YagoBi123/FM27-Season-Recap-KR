@@ -132,7 +132,7 @@
       if (kind && has(d, kind)) kind = '';
       // It may be settled today by the other results: the win waits for them a little, so the day has one scene, not two.
       if (!kind && w.cup && now - s.over < 25000) { var may = clinch(sim, X.cut(d), s.opp, us, them, inc, !inc); if (may && !has(d, may)) return; }
-    } else if (v.win && isFinal(st) && L !== 1) {
+    } else if (v.win && (isFinal(st) || X.final && X.final(d, m)) && L !== 1) {
       var lad = (d.table || []).filter(function (r) { return r.mine; })[0];
       kind = /play-?\s?off|플레이오프/i.test(comp + ' ' + st) && lad && lad.zone === 'playoff' && X.zoneName('playoff') ? 'playoff' : /play-?\s?off|플레이오프/i.test(comp + ' ' + st) ? '' : 'cup';
     }

@@ -18,7 +18,7 @@ namespace SeasonReview
         internal static int OpenAt { get => LivePublished.PanelAt; set => LivePublished.PanelAt = value; }
         internal static volatile string Why;
         /// <summary>report-gate-v1: FM's half-time or full-time report is on screen. The match period follows seconds later (up to about 12 s seen), so pieces over its score go by this. Main thread.</summary>
-        internal static bool TeamReport { get; private set; }
+        internal static bool TeamReport { get => LivePublished.ReportOpen; private set => LivePublished.ReportOpen = value; }
         private static UIDocument _doc;
         private static int _next, _nextFind, _logged, _misses;
         private static string _sig;

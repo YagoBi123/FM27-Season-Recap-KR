@@ -502,7 +502,7 @@
     var per = String(m.period || '');
     // cap-more-v1: the web caption (word capchat) also says the half-time line the 비서 already makes, and one closing line.
     // voice-d-v1: FM draws them too now.
-    var brk = /half\s*-?\s*time|^HT$|하프타임/i.test(per), over = /full\s*-?\s*time|^FT$|종료/i.test(per);
+    var brk = /half\s*-?\s*time|^HT$|하프타임/i.test(per), over = /full\s*-?\s*time|^FT$|종료|^After(ExtraTime|Penalties)$/i.test(per);
     if (over) { ALERT.item = null; collectFull(d, m, now, out); return; }
 
     var mid = matchKey(m);
@@ -550,11 +550,17 @@
 
   // cap-more-v1 경기 끝 한 줄: once per match, 15 s from the whistle. Result, our best-rated man, the next fixture.
   // Built here from the same match rows (no 비서 event exists for full time).
-  var FULL = { mid:'', at:0, item:null };
+  var FULL = { mid:'', at:0, item:null, more:null, n:0 };
+  function fullLine(text) {
+    try { if (Y.coachVoice) text = Y.coachVoice(text); } catch (_) {}   // full-voice-v1 (PC 12-24: '번리전이에요' at full time from the 비서 who says 반말)
+    return { id:'cap', kind:'caption', title:(Y.coachName && Y.coachName()) || '비서', sub:text, ours:true, ttl:ovTime('cap', 15, 5, 30), goalPin:false, urgent:false, img:'none' };
+  }
   function collectFull(d, m, now, out) {
     var mid = matchKey(m);
+    // cup-day-v1: a level cup match may only be at its 90th minute: nothing is said until extra time or the shoot-out has decided it
+    if (FULL.mid !== mid && String(m.hs) === String(m.as) && Y.mcLeagueMatch && !Y.mcLeagueMatch(d, m) && !cupEnd(d, m)) { CAP.item = null; return; }
     if (FULL.mid !== mid) {
-      FULL.mid = mid; FULL.at = now; FULL.item = null;
+      FULL.mid = mid; FULL.at = now; FULL.item = null; FULL.more = null; FULL.n = 0;
       var mh = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d.club), us = +(mh ? m.hs : m.as), th = +(mh ? m.as : m.hs);
       if (Number.isFinite(us) && Number.isFinite(th) && !ntSpoilHolding(d)) {
         var best = ((mh ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name && Number.isFinite(+p.rating) && +p.rating >= 7; })
@@ -564,10 +570,16 @@
         var text = us + '-' + th + (us > th ? ' 승리로 끝났어요.' : us < th ? ' 패배로 끝났어요.' : ' 무승부로 끝났어요.') +
           (best ? ' 가장 좋았던 선수는 ' + ln(best.name) + '(' + (+best.rating).toFixed(1) + ')예요.' : '') +
           (nx && dd >= 1 && dd <= 30 ? ' 다음은 ' + dd + '일 뒤 ' + cn(nx.opp) + '전이에요.' : '');
-        try { if (Y.coachVoice) text = Y.coachVoice(text); } catch (_) {}   // full-voice-v1 (PC 12-24: '번리전이에요' at full time from the 비서 who says 반말)
-        FULL.item = { id:'cap', kind:'caption', title:(Y.coachName && Y.coachName()) || '비서', sub:text, ours:true, ttl:ovTime('cap', 15, 5, 30), goalPin:false, urgent:false, img:'none' };
+        FULL.item = fullLine(text);
       }
     }
+    // cup-day-v1: a cup won or lost, a tie decided: said as that, in place of the plain result, and after a title up to two more lines while the
+    // cup is lifted (the way here, the scorer, the records on file). The competition's file may arrive a moment after the whistle.
+    if (FULL.item && !FULL.more && now - FULL.at < 60000) {
+      var cr = cupEnd(d, m), cs = cr && Y.cup.say(d, m, cr);
+      if (cs && cs.length && !ntSpoilHolding(d)) { FULL.more = cs; FULL.n = 0; FULL.at = now; FULL.item = fullLine(cs[0]); }
+    }
+    if (FULL.item && FULL.more && FULL.n + 1 < FULL.more.length && now - FULL.at >= 17000) { FULL.n++; FULL.at = now; FULL.item = fullLine(FULL.more[FULL.n]); }
     if (!FULL.item || now - FULL.at >= 15000) { CAP.item = null; return; }
     FULL.item.img = syncCapPhoto() ? 'face:assistant' : 'none';
     CAP.item = FULL.item; CAP.lastBeatAt = FULL.at; CAP.until = FULL.at + ovTime('cap', 15, 5, 30) * 1000; CAP.lastText = FULL.item.sub; CAP.local = 'full';
@@ -2272,18 +2284,23 @@
     return out;
   }
   // ⑫ after the whistle, until FM leaves the match: the score, the way our league place moved and the man of the match
+  // cup-day-v1: a cup match is told as a cup match (mod-cupday.js, read only on such a day): 우승, 준우승, 진출, 탈락; never a league place.
+  function cupEnd(d, m) {
+    try { if (Y.cup) return Y.cup.result(d, m); if (Y.loadMod && Y.mcLeagueMatch && !Y.mcLeagueMatch(d, m)) Y.loadMod('cupday'); } catch (_) { }
+    return null;
+  }
   function boardEndCard(m, d) {
     var mh = m.mineHome != null ? m.mineHome : cn(m.home) === cn(d.club), us = +(mh ? m.hs : m.as), th = +(mh ? m.as : m.hs); if (!Number.isFinite(us) || !Number.isFinite(th)) return null;
-    var pl = Y.ftPlace && Y.ftPlace(d, m, mh, us, th), me = findRow(d.table, '__mine__'), a = pl && me ? +me.pos : 0, b = pl ? +pl.pos : 0;
+    var cup = cupEnd(d, m), cw = cup && Y.cup.board(cup), pl = cup ? null : Y.ftPlace && Y.ftPlace(d, m, mh, us, th), me = findRow(d.table, '__mine__'), a = pl && me ? +me.pos : 0, b = pl ? +pl.pos : 0;
     // end-draw-v1 (PC 12-24, league 2-2): a level cup tie may still have extra time to come; a level league match is over. Without this the
     // board went on turning the cards of the last minutes (체력, 실시간 순위) after the whistle.
     var lg = false; try { lg = !!(Y.mcLeagueMatch && Y.mcLeagueMatch(d, m));   /* end-draw-v2 (PC 12-24, 1-1 away): both were asked of Y.ov3, which has neither */ } catch (_) { lg = false; }
-    if (!pl && us === th && !lg && !/After/i.test(m.period)) return null;
+    if (!pl && us === th && !lg && !cw && !/After/i.test(m.period)) return null;
     var men = ((mh ? m.hMen : m.aMen) || []).concat((mh ? m.aMen : m.hMen) || []).filter(function (p) { return p && p.name; }), mom = m.potm ? men.filter(function (p) { return cn(p.name) === cn(m.potm); })[0] : null, S = [];
     if (a > 0 && b > 0 && a !== b) for (var i = Math.min(3, Math.abs(a - b)); i >= 0; i--) S.push(b + (a > b ? i : -i));
     var ours = mom && squadMan(d, mom.name);
-    return { k:'info', key:'end', tag:'경기 결과', top:'', main:a > b && b > 0 ? b + '위로 올라가요' : b > a && a > 0 ? b + '위로 내려가요' : b > 0 ? b + '위 그대로예요' : us > th ? '이겼어요' : us < th ? '졌어요' : '비겼어요',
-      sub:mom ? 'MOM ' + boardText(ln(mom.name),16) + (+mom.rating > 0 ? ' ' + (+mom.rating).toFixed(1) : '') : m.league === false ? boardText(m.comp || '',30) : '', c1:BT.c1, c2:BT.c2, pic:{ t:'end', S:S }, face:ours ? faceOf(d, mom) : undefined };
+    return { k:'info', key:'end', tag:'경기 결과', top:'', main:cw ? cw.main : a > b && b > 0 ? b + '위로 올라가요' : b > a && a > 0 ? b + '위로 내려가요' : b > 0 ? b + '위 그대로예요' : us > th ? '이겼어요' : us < th ? '졌어요' : '비겼어요',
+      sub:mom ? (cw && cw.sub ? cw.sub + ' · ' : '') + 'MOM ' + boardText(ln(mom.name),16) + (+mom.rating > 0 ? ' ' + (+mom.rating).toFixed(1) : '') : cw ? cw.sub || boardText(m.comp || '',30) : m.league === false ? boardText(m.comp || '',30) : '', c1:BT.c1, c2:BT.c2, pic:{ t:'end', S:S }, face:ours ? faceOf(d, mom) : undefined };
   }
   function boardFmEnd(m, d) {
     var mh = m.mineHome != null ? !!m.mineHome : cn(m.home) === cn(d.club), c = boardEndCard(m, d), rows = [];
