@@ -96,7 +96,11 @@
   function row(C, P, t, at) { var d = day(C), w = rnd(d.who.filter(function (x) { return P.rows.slice(-4).every(function (r) { return r.who !== x; }); })) || d.who[0]; P.rows.push({ who: w, html: P.esc ? P.esc(t) : t, at: at, t: P.min, id: ++P.k, rid: P.rid }); }
   // back in our room: what waited comes out one after another, not all at once
   function close(C, A, now, cut) {
-    var P = C.peek; C.peek = null; var k = 0; C.q.forEach(function (j) { if (j.at < now && j.sys !== 'goal' && j.sys !== 'conc') j.at = now + 300 + 450 * k++; });
+    var P = C.peek; C.peek = null; var k = 0, late = C.q.filter(function (j) { return j.at < now && j.sys !== 'goal' && j.sys !== 'conc'; });
+    // peek-news-v1: the news lines that waited (other results, YagoBet, posts) go first and at once; behind the fans' lines they were still waiting at the final whistle and were dropped
+    late.filter(function (j) { return j.sys; }).forEach(function (j) { j.at = now; });
+    late.filter(function (j) { return !j.sys; }).forEach(function (j) { j.at = now + 300 + 450 * k++; });
+    C.q.sort(function (x, y) { return x.at - y.at; });
     C.nextIdle = Math.max(C.nextIdle || 0, now + 1500);
     if (!cut) { var s = C.snap || {}, up = (s.ts || 0) > (s.us || 0), v = { c: C.ctx.cs, o: C.ctx.os }; L.back = BACK; L.backUp = BACK_UP; var a = take(C, 'back', 1, v); if (up) a = take(C, 'backUp', 1, v).concat(a); else a = a.concat(take(C, 'back', 1, v));
       A.back(a, P.rid); save(C); }
