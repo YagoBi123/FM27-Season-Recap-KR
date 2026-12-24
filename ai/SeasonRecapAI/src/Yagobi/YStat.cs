@@ -64,6 +64,7 @@ namespace Yagobi
             new[] { "6592EB836CE8F61BB5C2DA781DDA2C5D05A4141E0953AB4EBAEB0C7C8451441F", "aisel", "generous15" }, new[] { "29B3AA8F62344F0C6795FC3F827F90E6C35D7FFF7E781461A5A2BBAE182DF68D", "aisel", "generous15" },   // 1.5.1 / 1.5.2 + AI (27.1)
             new[] { "3747B8575E0676D5360868B0A0EBCE12DE5E210C1838F6D070B196E1555A7DAD", "aisel", "generous15" },   // 1.5.2 + AI v1 (27.2; ported with 27.1 starting points)
             new[] { "73FFC99FB513EABBD3E572AD5E8FF07C9DC9D0360580967CEE4163A761E5AEFD", "aisel", "generous15" },   // 1.5.2 + AI v2 (27.2; ported with 27.1 starting points)
+            new[] { "586238D384F0956BED52211237357E15E857965936402C57F62E6EC7AD1B74C5", "aisel", "generous16" },   // 1.6 + AI v2 (27.2.1)
             new[] { "2FD9A198C2C7B786C3ACFF3BBEFC37BA75A296B62BEB217C7BC74B60DACD5131", "rf", "" },   // Realistic Football 1.7
         };
 
