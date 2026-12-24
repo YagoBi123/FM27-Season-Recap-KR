@@ -228,7 +228,7 @@ namespace SeasonReview
                     slot.Text ??= BandLabel(slot.Outer.Box, Color.white);
                     slot.Text.text = item.Label;
                     slot.Text.style.color = new StyleColor(Pc((byte)(item.LabelInk >> 16), (byte)(item.LabelInk >> 8), (byte)item.LabelInk));
-                    slot.Text.style.unityTextAlign = new StyleEnum<TextAnchor>(item.LabelX > 0f ? TextAnchor.MiddleCenter : item.LabelRight ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft);
+                    slot.Text.style.unityTextAlign = new StyleEnum<TextAnchor>(item.LabelX > 0f || item.LabelMid ? TextAnchor.MiddleCenter : item.LabelRight ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft);
                     slot.Empty = false;
                 }
                 if (slot.Text != null) SetScorerDisplay(slot.Text, item.Label != null);
@@ -287,7 +287,7 @@ namespace SeasonReview
                 if (item.Label == null) continue;
                 slot.Text.style.fontSize = item.LabelSize * u;
                 if (item.LabelX > 0f) BandRect(slot.Text, (item.LabelX - 70f) * u, 0, 140f * u, item.H * u);
-                else BandRect(slot.Text, (item.LabelRight ? -400f : 0f) * u, -30f * u, 400f * u, 60f * u);
+                else BandRect(slot.Text, (item.LabelRight ? -400f : item.LabelMid ? -200f : 0f) * u, -30f * u, 400f * u, 60f * u);
             }
             fx.Settled = false;
         }

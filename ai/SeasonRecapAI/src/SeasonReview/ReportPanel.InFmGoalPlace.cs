@@ -129,7 +129,7 @@ namespace SeasonReview
             bool names = _igMode != IgMode.Var && _pair?.Broken != true; float drop = 0f;
             if (GoalLabOn)
             {   // shop scenes in their own units: the plates' middle is 321, their upper edge depends on the scene
-                float top = GoalFxId switch { "block" => 256f, "brush" => 205f, "flood" => 134f, "shutter" => 170f, "crst" or "hanji" or "pure" or "dlab" or "metro" => 200f, _ => 190f };
+                float top = GoalFxId switch { "block" => 256f, "brush" => 205f, "flood" => 134f, "shutter" => 170f, "crst" or "hanji" or "pure" or "dlab" or "metro" or "isle" or "nova" => 200f, "fcut" => 150f, _ => 190f };
                 float row = GoalFxId switch { "manga" => 496f, "block" => 486f, "brush" => 476f, "snack" or "chant" => 474f, "groovy" or "net" => 470f, "flood" or "smoke" or "shutter" or "sea" => 468f, "mosaic" => 464f, _ => 466f };
                 float middle = GoalFxId == null ? LabTop + (names ? LabHigh + LabGap + PillHigh * PairSize : LabHigh) / 2f : (names ? (top + row + PairCell * PairSize) / 2f : 321f) - FxTop;
                 drop = (middle - LabBoxH / 2f) * v.Lab.U;

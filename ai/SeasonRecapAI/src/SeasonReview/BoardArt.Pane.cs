@@ -119,6 +119,9 @@ namespace SeasonReview
                     case "pure": t.Rest = 0xc3c8d1; t.Track = 0xdcdfe6; t.Round = 14f; t.Bar = 0x0a6fe0; break;
                     case "dlab": t.Rest = 0x6a4a92; t.Track = 0x341d52; t.Bar = 0xf7478f; break;
                     case "metro": t.Rest = 0xaab2bf; t.Track = 0xdde1e8; t.Round = 3f; t.Bar = 0x1f4fd8; break;
+                    case "isle": t.Rest = 0xb8a5bc; t.Track = 0xe6dde8; t.Round = 8f; t.Bar = 0x37003c; break;
+                    case "nova": t.Rest = 0x4a63ff; t.Track = 0x05055c; t.Bar = 0x38d6ff; break;
+                    case "fcut": t.Rest = 0x5b6480; t.Track = 0x31364a; t.Bar = 0x1fe06c; break;
                 }
                 return t;
             }

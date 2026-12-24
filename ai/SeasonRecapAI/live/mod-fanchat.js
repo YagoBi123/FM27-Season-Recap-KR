@@ -3501,8 +3501,10 @@
     // ovt-v2 (jacob 12-23 10:08 KST, picked four more of eight)
     alley: [9000, 2000], snack: [9000, 2000], bill: [9000, 2000], groovy: [9000, 2000],
     // ovt-v3 (jacob 12-24 15:15 and 15:49 KST, picked five of thirteen; the fan chat keeps its usual look)
-    crst: [15000, 3400], hanji: [15000, 3400], pure: [15000, 3400], dlab: [15000, 3400], metro: [15000, 3400] };
-  function ysItem(c, id) { return /^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro)$/.test(id) && (c === 'ovset' || YS_PARTS.indexOf(c) >= 0); }
+    crst: [15000, 3400], hanji: [15000, 3400], pure: [15000, 3400], dlab: [15000, 3400], metro: [15000, 3400],
+    // ovt-v4 (jacob 12-24 18:53 KST "셋다 좋다")
+    isle: [15000, 3400], nova: [15000, 3400], fcut: [15000, 3400] };
+  function ysItem(c, id) { return /^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut)$/.test(id) && (c === 'ovset' || YS_PARTS.indexOf(c) >= 0); }
   function ysComplete(s, id) { return YS_PARTS.every(function (c) { return !!s.own[c + '.' + id]; }); }
   function ysPaid(s, k) {
     var p = s.own[k] && s.paid && s.paid[k];
@@ -3732,7 +3734,7 @@
       try {   // momentfx-v1: what app.js reads. Only owned scenes, never one that is only tried on.
         var fxw = [['fxwin', 'win'], ['fxcup', 'cup'], ['fxmom', 'mom'], ['fxsave', 'save']].filter(function (x) { var v = eq[x[0]]; return v && v !== 'base' && shItem(x[0], v) && shOwn(x[0], v); }).map(function (x) { return x[1] + '-' + eq[x[0]]; });
         // moment-more-v1: a worn set brings its own win, title and save scene where none is picked, and the single moments are worn side by side
-        var fxs = eq.ovset; if (/^(crst|hanji|pure|dlab|metro)$/.test(fxs || '') && shOwn('ovset', fxs)) [['win', 'w'], ['cup', 'c'], ['save', 's']].forEach(function (x) { if (!fxw.some(function (w) { return w.indexOf(x[0] + '-') === 0; })) fxw.push(x[0] + '-' + fxs + x[1]); });
+        var fxs = eq.ovset; if (/^(crst|hanji|pure|dlab|metro|isle|nova|fcut)$/.test(fxs || '') && shOwn('ovset', fxs)) [['win', 'w'], ['cup', 'c'], ['save', 's']].forEach(function (x) { if (!fxw.some(function (w) { return w.indexOf(x[0] + '-') === 0; })) fxw.push(x[0] + '-' + fxs + x[1]); });
         shCat('fxone').items.forEach(function (it) { if (it[2] && shOwn('fxone', it[0]) && !((shop() || {}).shop2Off || {})['fxone.' + it[0]]) fxw.push('one-' + it[0]); });
         fxw = fxw.join(' ');
         if ((localStorage.getItem('yagobi.moments') || '') !== fxw) { if (fxw) localStorage.setItem('yagobi.moments', fxw); else localStorage.removeItem('yagobi.moments'); }
@@ -5123,6 +5125,9 @@
       "pure":{"bg":"#F5F5F7","head":"#FFFFFF","cell":"#E9EBF0","line":"#D2D5DC","text":"#1D1D1F","dim":"#5C5C61","muted":"#5C5C61","accent":"#0060CC","assist":"#1D1D1F","warn":"#B3261E","radius":"18px"},
       "dlab":{"bg":"#1C0E2F","head":"#2C1847","cell":"#341D52","line":"#5A3A80","text":"#FFFFFF","dim":"#D6C8EA","muted":"#D6C8EA","accent":"#FF6FA8","assist":"#D6C8EA","warn":"#FFB07A","radius":"0px"},
       "metro":{"bg":"#FFFFFF","head":"#1F4FD8","cell":"#EEF1F6","line":"#C4CAD4","text":"#14161A","dim":"#4B515A","muted":"#4B515A","accent":"#1F4FD8","assist":"#00794A","warn":"#B5300F","radius":"4px"},
+      "isle":{"bg":"#FFFFFF","head":"#0D2BB4","cell":"#F3EEF4","line":"#D8CCDA","text":"#37003C","dim":"#5C3A62","muted":"#5C3A62","accent":"#B3135F","assist":"#37003C","warn":"#B3261E","radius":"8px"},
+      "nova":{"bg":"#07077C","head":"#0B0AA8","cell":"#0D12A0","line":"#2F45E0","text":"#FFFFFF","dim":"#DFE4FF","muted":"#C3CCFF","accent":"#4FE0E8","assist":"#C9B8FF","warn":"#FFA8BC","radius":"0px"},
+      "fcut":{"bg":"#12141C","head":"#12141C","cell":"#1E2230","line":"#31364A","text":"#FFFFFF","dim":"#D6DBE6","muted":"#B4BCCB","accent":"#1FE06C","assist":"#35D5FF","warn":"#FF9AA6","radius":"0px"},
       "orbit":{"bg":"#1B162C","head":"#271F3E","cell":"#31264B","line":"#493A67","text":"#FAF8FF","dim":"#D8D0E7","muted":"#ADA0C9","accent":"#66F0CD","assist":"#C5A7FF","warn":"#FF907C","radius":"14px"}
     };
     var p = ysPalette[id], club = String((Y.state && Y.state.data && Y.state.data.color) || '');
@@ -5447,15 +5452,17 @@
   // style-sets. Install after shop9 creates ovfjc. ovng remains the next-goal prediction.
   (function () {
     var sets = { bcast: '방송', sprint: '스프린트', folio: '폴리오', orbit: '오비트', manga: '만화 한 컷', arcade: '오락실 대전', depart: '출발 안내판', najeon: '나전칠기', jersey: '유니폼', alley: '네온 골목', snack: '분식집 메뉴판', bill: '영수증', groovy: '70년대 포스터',
-      crst: '엠블럼', hanji: '먹과 한지', pure: '깔끔 화이트', dlab: '데이터 분석실', metro: '노선도' };
+      crst: '엠블럼', hanji: '먹과 한지', pure: '깔끔 화이트', dlab: '데이터 분석실', metro: '노선도',
+      isle: '잉글랜드 중계', nova: '유럽 대항전 중계', fcut: '축구 게임 카드' };
     var about = { manga: '굵은 먹선과 망점, 말풍선이에요. ', arcade: '도트 글씨와 체력 막대가 있는 격투 게임 화면이에요. ', depart: '공항 출발 안내판처럼 숫자판이 넘어가요. ', najeon: '옻칠 바탕에 자개 조각과 금선을 둘렀어요. ', jersey: '우리 팀 유니폼 천에 박음질한 모양이에요. 팀 색을 그대로 따라가요. ', alley: '밤 벽돌 골목에 켜진 네온 간판이에요. 그래프도 빛나는 관이에요. ', snack: '흰 아크릴판에 빨간 시트 글씨를 붙인 메뉴판이에요. ', bill: '감열지에 까만 글씨와 바코드가 찍힌 영수증이에요. ', groovy: '크림색 종이에 주황, 갈색 둥근 줄무늬를 두른 옛날 포스터예요. ',
-      crst: '판 전체가 우리 팀 색이고 큰 엠블럼 무늬가 깔려요. 팀을 옮기면 같이 바뀌어요. ', hanji: '한지에 먹으로 긋고 붉은 도장을 찍어요. ', pure: '하얗고 둥근 판에 글자는 크게, 색은 파랑 하나예요. ', dlab: '짙은 보라에 분홍, 진한 칸으로 읽는 분석 방송이에요. ', metro: '경기 기록이 지하철 노선이 돼요. 골은 역 하나, 승리는 종착역이에요. ' };
+      crst: '판 전체가 우리 팀 색이고 큰 엠블럼 무늬가 깔려요. 팀을 옮기면 같이 바뀌어요. ', hanji: '한지에 먹으로 긋고 붉은 도장을 찍어요. ', pure: '하얗고 둥근 판에 글자는 크게, 색은 파랑 하나예요. ', dlab: '짙은 보라에 분홍, 진한 칸으로 읽는 분석 방송이에요. ', metro: '경기 기록이 지하철 노선이 돼요. 골은 역 하나, 승리는 종착역이에요. ',
+      isle: '잉글랜드 주말 경기 중계처럼 보여요. 우리 팀 색 띠에 비스듬한 조각이 깔리고, 형광 연두 칸에 선수가 서요. ', nova: '유럽 대항전 밤 경기 중계처럼 보여요. 짙은 파랑 판에 무지개 별빛이 겹겹이 흘러요. ', fcut: '축구 게임처럼 보여요. 골은 선수 카드가 뒤집히는 무대에서, 승리는 금색 카드로 나와요. 카드 딱지는 이번 시즌 골 수예요. ' };
     var labels = ['득점 카드', '선수 기록 판', '정보창', 'GOAL 띠', '비서 자막', '타 구장 득점'];
     var icons = ['🃏', '📋', '📊', '⚽', '🗨️', '🏟️'], old = labels;
     Object.keys(sets).forEach(function (id) {
       var name = sets[id], ovt = !!about[id];
-      var chatty = ovt && !/^(crst|hanji|pure|dlab|metro)$/.test(id);
-      labels = ovt ? old.slice(0, 5).concat(chatty ? '팬 채팅' : '경기 종료 창') : old;   // the first nine concept themes dress the whole fan chat in the last slot, the five of ovt-v3 only the full-time window
+      var chatty = ovt && !/^(crst|hanji|pure|dlab|metro|isle|nova|fcut)$/.test(id);
+      labels = ovt ? old.slice(0, 5).concat(chatty ? '팬 채팅' : '경기 종료 창') : old;   // the first nine concept themes dress the whole fan chat in the last slot, those of ovt-v3 and ovt-v4 only the full-time window
       shCat('ovset').items.push([id, name + ' 세트', YS_PRICES[id][0] * CUR.per, '📺']);
       SH4_TXT['ovset.' + id] = (about[id] || '') + labels.join(' · ') + '까지 6종이에요. ' + (chatty || !ovt ? '' : '승리 · 우승 · 선방 장면도 세트에 맞춰 같이 나와요. ') + '앞서 단품에 쓴 코인은 세트 가격에서 빼 드려요. 단품 6종을 모아도 세트가 돼요. 입은 단품은 그대로 유지되고 환불은 세트 전체에 적용돼요.';
       YS_PARTS.forEach(function (c, i) {

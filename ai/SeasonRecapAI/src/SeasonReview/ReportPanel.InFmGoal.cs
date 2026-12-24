@@ -95,6 +95,7 @@ namespace SeasonReview
                 case "manga": case "arcade": case "depart": case "najeon": case "jersey":
                 case "alley": case "snack": case "bill": case "groovy":
                 case "crst": case "hanji": case "pure": case "dlab": case "metro":
+                case "isle": case "nova": case "fcut":
                     canonical = id.Trim().ToLowerInvariant(); return ConceptById(canonical, 0x9a142c);
                 case "night": canonical = "night"; return Night;
                 case "hall": canonical = "hall"; return Hall;
@@ -1445,6 +1446,7 @@ namespace SeasonReview
             "manga" => "manga", "arcade" => "arcade", "depart" => "depart", "najeon" => "najeon", "jersey" => "jersey",
             "alley" => "alley", "snack" => "snack", "bill" => "bill", "groovy" => "groovy",
             "crst" => "crst", "hanji" => "hanji", "pure" => "pure", "dlab" => "dlab", "metro" => "metro",
+            "isle" => "isle", "nova" => "nova", "fcut" => "fcut",
             "muk" => "muk", _ => null
         };
 
@@ -1460,7 +1462,7 @@ namespace SeasonReview
             "folio" => InFmLook.Folio, "orbit" => InFmLook.Orbit,
             "manga" or "arcade" or "depart" or "najeon" or "jersey"
                 or "alley" or "snack" or "bill" or "groovy"
-                or "crst" or "hanji" or "pure" or "dlab" or "metro" => ConceptLook(PieceId(part)), _ => _igLook
+                or "crst" or "hanji" or "pure" or "dlab" or "metro" or "isle" or "nova" or "fcut" => ConceptLook(PieceId(part)), _ => _igLook
         };
 
         private string ResolveSkinPart(string part)

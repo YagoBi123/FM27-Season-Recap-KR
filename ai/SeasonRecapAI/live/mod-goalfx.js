@@ -217,7 +217,7 @@
           push(node, 0, 1, node.x - a.uw / 2, node.y - a.uh / 2, a.uw, a.uh, bmp(a), { num: on ? j ? 'to' : 'from' : '', box: node.box || sp.h * 1.15 });
         });
       }
-      else if (node.k === 'crest') push(node, 0, 1, node.x - node.d / 2, node.y - node.d / 2, node.d, node.d, o.crest && o.crest[node.side]);
+      else if (node.k === 'crest') push(node, 0, 1, node.x - node.d / 2, node.y - node.d / 2, node.d, node.d, o.crest && o.crest[node.side === 2 ? hot : node.side]);
       else if (node.k === 'mark') (o.marks || []).slice(-3).forEach(function (m, i) {
         push({ k: 's', tr: node.tr, q: node.q }, i, 3, node.x + i * node.step, node.y, spec.art[name].w, spec.art[name].h, art(name), { label: m + '′', lx: node.tx, ls: node.fs * (m.length > 4 ? .62 : m.length > 3 ? .74 : 1), lc: named(spec, node.c, kind, T) });
       });

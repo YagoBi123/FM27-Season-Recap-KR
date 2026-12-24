@@ -72,6 +72,16 @@ namespace SeasonReview
                     Side = 0x2a163f, Side2 = 0x2a163f, Side3 = 0xf7478f, Ours = 0xf7478f, Ours2 = 0xf7478f, Theirs = 0x9d86c4, Track = 0x341d52, Quiet = 0xd6c8ea, Row = 0x5c1f4c, Rail = 0x341d52, Mark = 0xffd21f };
                 case "metro": return new Tone { Wear = id, Light = true, Round = 4f, Slant = 0f, Bg = 0xffffff, Bg2 = 0xffffff, Lit = 0x1f4fd8, Tag = 0x14161a, Ink = 0x14161a, Soft = 0x4b515a, Num = 0x14161a, Axis = 0x9aa2ae,
                     Side = 0x1f4fd8, Side2 = 0x1f4fd8, Side3 = 0xffffff, Ours = 0x1f4fd8, Ours2 = 0x1f4fd8, Theirs = 0x8a1f3f, Track = 0xdde1e8, Quiet = 0x4b515a, Row = 0xdbe5ff, Rail = 0xdde1e8, Mark = 0x00794a };
+                case "isle":   // 잉글랜드 중계: white sheet, purple ink, the club's colour on the title band
+                {
+                    bool pale = ConceptArt.Pale(cloth); int club = ConceptArt.Badge(cloth), on = pale ? 0x37003c : 0xffffff, ours = pale ? 0x37003c : club;
+                    return new Tone { Wear = id, Light = true, Round = 10f, Slant = 0f, Bg = 0xffffff, Bg2 = 0xffffff, Head = club, Lit = on, Tag = on, Ink = 0x37003c, Soft = 0x5c3a62, Num = 0x37003c, Axis = 0xb3a0b7,
+                        Side = club, Side2 = club, Side3 = 0xff4f6d, Ours = ours, Ours2 = ours, Theirs = 0xa58fab, Track = 0xe6dde8, Quiet = 0x5c3a62, Row = 0xe4ff1a, Rail = 0xe6dde8, Mark = 0xb3135f };
+                }
+                case "nova": return new Tone { Wear = id, Round = 0f, Slant = 0f, Bg = 0x0d0fb4, Bg2 = 0x07077c, Lit = 0x4fe0e8, Tag = 0x4fe0e8, Ink = 0xffffff, Soft = 0xdfe4ff, Num = 0xffffff, Axis = 0x4a63ff,
+                    Side = 0x05024a, Side2 = 0x05024a, Side3 = 0x4fe0e8, Ours = 0x38d6ff, Ours2 = 0x4b6bff, Theirs = 0xb79dff, Track = 0x05055c, Quiet = 0xdfe4ff, Row = 0x1a35ff, Rail = 0x05055c, Mark = 0xffce54 };
+                case "fcut": return new Tone { Wear = id, Round = 0f, Slant = 0f, Bg = 0x12141c, Bg2 = 0x12141c, Lit = 0x1fe06c, Tag = 0x1fe06c, Ink = 0xffffff, Soft = 0xd6dbe6, Num = 0xffffff, Axis = 0x4a5168,
+                    Side = 0x1b1046, Side2 = 0x1b1046, Side3 = 0x1fe06c, Ours = 0x1fe06c, Ours2 = 0x1fe06c, Theirs = 0x9aa3b8, Track = 0x31364a, Quiet = 0xd6dbe6, Row = 0x15502f, Rail = 0x31364a, Mark = 0x35d5ff };
                 default: return null;
             }
         }
@@ -81,7 +91,7 @@ namespace SeasonReview
         {
             "manga" => (0xd0142a, 0xffffff), "arcade" => (0xc41f63, 0xffffff), "depart" => (0xffc61a, 0x15171a), "najeon" => (0x8e1f3a, 0xffffff), "alley" => (0xc01868, 0xffffff),
             "snack" => (0xc3170f, 0xffffff), "bill" => (0x161616, 0xffffff), "groovy" => (0xb43a0e, 0xffffff), "jersey" or "crst" => t.Light ? (0xa11b22, 0xffffff) : (0xfff6e4, 0x7a0f18),
-            "hanji" => (0xa3201a, 0xffffff), "pure" => (0xc4261c, 0xffffff), "dlab" => (0xd12a72, 0xffffff), "metro" => (0xb5300f, 0xffffff), _ => (0xd4206f, 0xffffff)
+            "hanji" => (0xa3201a, 0xffffff), "pure" => (0xc4261c, 0xffffff), "dlab" => (0xd12a72, 0xffffff), "metro" => (0xb5300f, 0xffffff), "isle" => (0xc2134f, 0xffffff), "nova" => (0xffffff, 0x0a0a7a), "fcut" => (0x1fe06c, 0x07150c), _ => (0xd4206f, 0xffffff)
         };
 
         // ---- what lies on the plate; x0 = where this picture starts on the board (0 the plate, 450 the field at the right) ----
@@ -99,6 +109,7 @@ namespace SeasonReview
                 case "najeon": break;
                 case "crst": { int line = Mix(t.Bg, t.Light ? 0x000000 : 0xffffff, .09f); float r = Height > 100f ? 112f : 64f; Badge(c, 392f, 46f, r, 4f, line); Badge(c, 392f, 46f, r * .7f, 2.5f, line); break; }
                 case "hanji": Fibres(c); break;
+                case "nova": Star(c, 404f, 40f, Height > 100f ? 210f : 150f, 14f, 1.2f, 0x2f55ff, .5f); break;
             }
             if (t.Head >= 0)
             {
@@ -106,6 +117,7 @@ namespace SeasonReview
                 if (t.Wear == "manga") c.Box(0, band, Width, 2.5f, 0x111111, 0x111111);
                 if (t.Wear == "snack") for (float x = 9f; x < Width; x += 12f) c.Disc(x, band, 2f, 0xffe75e);
                 if (t.Wear == "groovy") { c.Box(0, band, Width, 2f, 0xd9501e, 0xd9501e); c.Box(0, band + 2f, Width, 2f, 0xf0a51f, 0xf0a51f); }
+                if (t.Wear == "isle") Zigs(c, 0f, 0f, Width, band, Zig(t), 1.5f);
             }
         }
 
@@ -128,6 +140,9 @@ namespace SeasonReview
                 case "metro": c.Box(0, 49f, PanelW, 6f, 0xffffff, 0xffffff); foreach (float x in new[] { 16f, 138f }) { c.Disc(x, 52f, 10f, 0xffffff); c.Disc(x, 52f, 5.5f, 0x1f4fd8); } c.Disc(92f, 52f, 40f, 0xffffff); break;
                 case "bill": for (float y = 6f; y < Height; y += 8f) c.Box(0, y, 1.5f, 4f, t.Ink, t.Ink); Code(c, 16f, 88f, 118f, 9f, t.Ink); break;
                 case "groovy": { int[] ring = { 0x4a1d0c, 0xd9501e, 0xf0a51f, 0xfff1cf, 0x1f6f6b }; for (int i = 0; i < ring.Length; i++) c.Disc(92f, 52f, 78f - 9f * i, ring[i]); c.Disc(92f, 52f, 36f, 0xfff1cf); break; }
+                case "isle": Zigs(c, 0f, 0f, PanelW, Height, Zig(t), 1.1f); break;
+                case "nova": Waves(c, 158f, 112f, 128f, -8f, 5.4f, 1.5f); break;
+                case "fcut": Stage(c, 0f, 0f, PanelW, Height, 78f); break;
             }
         }
 
@@ -154,7 +169,9 @@ namespace SeasonReview
                     Neon(c, 9f - x0, 3f, wide - 9f - x0, 3f, 0xff5fab); Neon(c, 9f - x0, tall - 3f, wide - 9f - x0, tall - 3f, 0xff5fab); Neon(c, 3f - x0, 9f, 3f - x0, tall - 9f, 0xff5fab); Neon(c, wide - 3f - x0, 9f, wide - 3f - x0, tall - 9f, 0xff5fab); break;
                 case "snack": Rect(0f, 1.5f, 0x1b1b1b); break;
                 case "groovy": break;
-                case "pure": break;
+                case "pure" or "isle": break;
+                case "nova": Rainbow(c, x0, wide, 0f, 3f); break;
+                case "fcut": Rect(0f, 1.6f, 0x2c7c72); break;
                 case "bill":   // the paper is torn off at both ends
                     for (int x = 0; x < c.W; x++)
                     {
@@ -190,6 +207,9 @@ namespace SeasonReview
                     case "pure": k.Cell = 0xffffff; k.Old = 0xc3c8d1; k.Gold = 0x0060cc; k.Pink = 0x0060cc; k.Pill = 0x0a6fe0; k.PillInk = 0xffffff; k.Mint = 0x0060cc; k.Low = 0x1d1d1f; break;
                     case "dlab": k.Cell = 0x341d52; k.Old = 0x6a4a92; k.Gold = 0xff6fa8; k.Pink = 0xff6fa8; k.Pill = 0xf7478f; k.PillInk = 0x1c0e2f; k.Mint = 0xffd21f; k.Low = 0x1c0e2f; break;
                     case "metro": k.Cell = 0xeef1f6; k.Old = 0xaab2bf; k.Gold = 0x1f4fd8; k.Pink = 0x14161a; k.Pill = 0x1f4fd8; k.PillInk = 0xffffff; k.Mint = 0x00794a; k.Low = 0xffffff; break;
+                    case "isle": k.Cell = 0xf3eef4; k.Old = 0xc3b2c7; k.Gold = 0x37003c; k.Pink = 0x5c3a62; k.Pill = 0x37003c; k.PillInk = 0xffffff; k.Band = t.Tag; k.Mint = 0xb3135f; k.Low = 0x37003c; k.Side = k.Side2 = 0xe4ff1a; k.Own = k.Clear = true; k.Band = -1; k.Shift = 212f; k.Strip = 0x37003c; k.Lamp = 0xe4ff1a; k.Badge = 40f; k.BadgeW = 126f; break;
+                    case "nova": k.Cell = 0x0a0a96; k.Old = 0x3a4bd8; k.Gold = 0x4fe0e8; k.Pink = 0x4fe0e8; k.Pill = 0xffffff; k.PillInk = 0x0a0a50; k.Mint = 0xffce54; k.Low = 0x05024a; k.Own = k.Far = true; k.Badge = Scorer.SideX + 78f; k.BadgeW = 126f; break;
+                    case "fcut": k.Cell = 0x1e2230; k.Old = 0x4a5168; k.Gold = 0x1fe06c; k.Pink = 0x1fe06c; k.Pill = 0xffcf12; k.PillInk = 0x17130a; k.Mint = 0x35d5ff; k.Low = 0x0b0a24; k.Own = true; k.Shift = 216f; k.Badge = 82f; k.BadgeW = 78f; break;
                     case "jersey": k.Cell = Mix(cloth, t.Light ? 0xffffff : 0x000000, t.Light ? .35f : .28f); k.Old = Mix(cloth, t.Light ? 0x000000 : 0xffffff, .32f); k.Pill = t.Num; k.PillInk = t.Light ? 0xffffff : Mix(cloth, 0, .35f); k.Gold = t.Light ? t.Mark : 0xffe08a; k.Low = Mix(cloth, 0, .35f); break;
                 }
                 return Kits[key] = k;
@@ -217,7 +237,87 @@ namespace SeasonReview
                 case "metro": c.Box(0, h * .5f - 5f, w, 10f, 0xffffff, 0xffffff); foreach (float x in new[] { 34f, w - 34f }) { c.Disc(x, h * .5f, 16f, 0xffffff); c.Disc(x, h * .5f, 9f, 0x1f4fd8); } break;
                 case "bill": Code(c, 96f, 22f, 124f, 26f, t.Ink); Code(c, 40f, h - 92f, 90f, 22f, t.Ink); break;
                 case "groovy": { int[] ring = { 0x4a1d0c, 0xd9501e, 0xf0a51f, 0xfff1cf, 0x1f6f6b }; for (int i = 0; i < ring.Length; i++) c.Disc(w * .58f, h * .43f, 112f - 9f * i, ring[i]); c.Disc(w * .58f, h * .43f, 70f, 0xfff1cf); break; }
+                case "isle": Zigs(c, 0f, 0f, w, h, 0xc9e80a, 1f); break;
+                case "nova": Waves(c, w - 6f, h * .62f, 190f, 14f, 8f, 2.1f); break;
+                case "fcut": Stage(c, 0f, 0f, w, h, h * .84f); break;
             }
+        }
+
+        // ---- 잉글랜드 중계, 유럽 대항전 중계, 축구 게임 카드 (ovt-v4) ----
+        private static int Zig(Tone t) => Mix(t.Head, ConceptArt.Pale(t.Head) ? 0x000000 : 0xffffff, ConceptArt.Pale(t.Head) ? .12f : .16f);
+        private static readonly float[] Bolt = { 0, 0, 36, 0, 86, 62, 68, 60, 122, 128, 78, 128, 22, 58, 42, 60 };
+        // Slanted pieces like the hair of a mane, three across a strip.
+        private static void Zigs(Canvas c, float left, float top, float wide, float tall, int ink, float k)
+        {
+            foreach (var (x, y, s, a) in new[] { (-.12f, -.1f, 110f, 1f), (.3f, -.35f, 92f, .8f), (.62f, .18f, 110f, .7f) })
+            {
+                float z = tall / s * k; var p = new float[Bolt.Length]; for (int i = 0; i < p.Length; i += 2) { p[i] = left + wide * x + Bolt[i] * z; p[i + 1] = top + tall * y + Bolt[i + 1] * z; }
+                Poly(c, p, ink, a, left, top, left + wide, top + tall);
+            }
+        }
+        // A filled outline inside a frame, soft at its edges.
+        private static void Poly(Canvas c, float[] p, int ink, float a, float l, float t, float r, float b, Canvas from = null, float fx = 0f, float fy = 0f)   // from: a picture in place of the one colour
+        {
+            const int Sub = 4; float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f; for (int i = 0; i < p.Length; i += 2) { x0 = Math.Min(x0, p[i]); x1 = Math.Max(x1, p[i]); y0 = Math.Min(y0, p[i + 1]); y1 = Math.Max(y1, p[i + 1]); }
+            int left = Math.Max(0, (int)(Math.Max(x0, l) * c.S)), right = Math.Min(c.W, (int)Math.Ceiling(Math.Min(x1, r) * c.S)); if (right <= left) return; var row = new float[right - left]; var cut = new float[p.Length];
+            for (int j = Math.Max(0, (int)(Math.Max(y0, t) * c.S)); j < Math.Min(c.H, Math.Min(y1, b) * c.S); j++)
+            {
+                Array.Clear(row, 0, row.Length);
+                for (int s = 0; s < Sub; s++)
+                {
+                    float y = (j + (s + .5f) / Sub) / c.S; int n = 0;
+                    for (int i = 0, q = p.Length - 2; i < p.Length; q = i, i += 2) if (p[i + 1] > y != p[q + 1] > y) cut[n++] = (p[i] + (y - p[i + 1]) / (p[q + 1] - p[i + 1]) * (p[q] - p[i])) * c.S;
+                    Array.Sort(cut, 0, n);
+                    for (int i = 0; i + 1 < n; i += 2) for (int x = Math.Max(left, (int)cut[i]); x < Math.Min(right, cut[i + 1]); x++) row[x - left] += Clamp(Math.Min(x + 1, cut[i + 1]) - Math.Max(x, cut[i])) / Sub;
+                }
+                for (int x = left; x < right; x++) if (row[x - left] > 0f)
+                {
+                    if (from != null) { int at = (Math.Clamp(j - (int)Math.Round(fy * c.S), 0, from.H - 1) * from.W + Math.Clamp(x - (int)Math.Round(fx * c.S), 0, from.W - 1)) * 4; ink = from.Px[at] << 16 | from.Px[at + 1] << 8 | from.Px[at + 2]; }
+                    c.Blend(x, j, ink, row[x - left] * a);
+                }
+            }
+        }
+        // The outline of a five-pointed star with round corners.
+        private static void Star(Canvas c, float cx, float cy, float r, float turn, float thick, int ink, float a)
+        {
+            const float K = .52f; var p = new (float X, float Y)[10]; for (int i = 0; i < 10; i++) { double g = (turn - 90 + i * 36) * Math.PI / 180, q = i % 2 == 1 ? r * K : r; p[i] = (cx + (float)(Math.Cos(g) * q), cy + (float)(Math.Sin(g) * q)); }
+            int blend = a >= 1f ? ink : -1; float lx = 0f, ly = 0f; bool first = true; float fx = 0f, fy = 0f;
+            void To(float x, float y) { if (first) { first = false; fx = x; fy = y; } else Line(lx, ly, x, y); lx = x; ly = y; }
+            void Line(float x0, float y0, float x1, float y1)
+            {   // only what can be seen
+                float m = thick + 1f, w = c.W / c.S, h = c.H / c.S; if (Math.Max(x0, x1) < -m || Math.Min(x0, x1) > w + m || Math.Max(y0, y1) < -m || Math.Min(y0, y1) > h + m) return;
+                int parts = Math.Max(1, (int)(Math.Max(Math.Abs(x1 - x0), Math.Abs(y1 - y0)) / 24f));
+                for (int i = 0; i < parts; i++) { float u = i / (float)parts, v = (i + 1f) / parts, ax = x0 + (x1 - x0) * u, ay = y0 + (y1 - y0) * u, bx = x0 + (x1 - x0) * v, by = y0 + (y1 - y0) * v; if (blend >= 0) c.Stroke(ax, ay, bx, by, thick, ink); else Thin(c, ax, ay, bx, by, thick, ink, a); }
+            }
+            for (int i = 0; i < 10; i++)
+            {
+                var (o, b, e) = (p[i], p[(i + 9) % 10], p[(i + 1) % 10]); float f = i % 2 == 1 ? .22f : .16f, sx = o.X + (b.X - o.X) * f, sy = o.Y + (b.Y - o.Y) * f, ex = o.X + (e.X - o.X) * f, ey = o.Y + (e.Y - o.Y) * f;
+                To(sx, sy); for (int k = 1; k <= 5; k++) { float t = k / 5f, s = 1f - t; To(s * s * sx + 2f * s * t * o.X + t * t * ex, s * s * sy + 2f * s * t * o.Y + t * t * ey); }
+            }
+            Line(lx, ly, fx, fy);
+        }
+        private static void Thin(Canvas c, float x0, float y0, float x1, float y1, float thick, int ink, float a)
+        {
+            x0 *= c.S; y0 *= c.S; x1 *= c.S; y1 *= c.S; float r = thick * c.S / 2f, dx = x1 - x0, dy = y1 - y0, len = dx * dx + dy * dy; if (len <= 0f) return;
+            for (int j = Math.Max(0, (int)(Math.Min(y0, y1) - r - 1)); j < Math.Min(c.H, Math.Max(y0, y1) + r + 1); j++) for (int i = Math.Max(0, (int)(Math.Min(x0, x1) - r - 1)); i < Math.Min(c.W, Math.Max(x0, x1) + r + 1); i++)
+            { float t = ((i + .5f - x0) * dx + (j + .5f - y0) * dy) / len; if (t < 0f || t >= 1f) continue; float u = i + .5f - x0 - dx * t, v = j + .5f - y0 - dy * t; c.Blend(i, j, ink, a * Clamp(r + .5f - (float)Math.Sqrt(u * u + v * v))); }
+        }
+        private static readonly int[] Beams = { 0x5a49c8, 0xc9b8ff, 0x6a35d8, 0xb79dff, 0xff3f8e, 0xffce54, 0x8dff7a, 0x45ffd2, 0x35d5ff, 0x2f8dff, 0x1e55f0, 0x1536b8 };
+        // Lines of light in the shape of a star, one inside the other.
+        private static void Waves(Canvas c, float cx, float cy, float r, float turn, float step, float thick) { for (int i = 0; i < Beams.Length; i++) Star(c, cx, cy, r - i * step, turn, thick * (i is >= 4 and <= 9 ? 1f : .7f), Beams[i], 1f); }
+        private static readonly int[] Bow = { 0xff7a4a, 0xffd84a, 0x37e6a4, 0x27d8ff, 0x4b6bff };
+        private static void Rainbow(Canvas c, float x0, float wide, float top, float thick)
+        {
+            for (float x = Math.Max(0f, -x0); x < Math.Min(c.W / c.S, wide - x0); x += 3f) { float u = Clamp((x + x0) / wide) * 3.999f; int i = (int)u, ink = Mix(Bow[i], Bow[i + 1], u - i); c.Box(x, top, 3f, thick, ink, ink); }
+        }
+        // The stage where a player card is turned over: purple light from behind, streaks flying out of it, grass in front.
+        private static void Stage(Canvas c, float left, float top, float wide, float tall, float floor)
+        {
+            float cx = left + wide * .56f, cy = top + tall * .46f, far = Math.Max(wide, tall) * .62f;
+            for (int j = 0; j < c.H; j++) for (int i = 0; i < c.W; i++) { float x = (i + .5f) / c.S - cx, y = (j + .5f) / c.S - cy; c.Blend(i, j, Mix(0x7a45d8, 0x150c3a, Clamp((float)Math.Sqrt(x * x + y * y) / far)), 1f); }
+            for (int i = 0; i < 26; i++) { double g = i * 2.399; float q = far * (.45f + i * 37 % 23 / 23f * .8f), len = far * (.1f + i * 17 % 11 / 11f * .16f); float x = cx + (float)Math.Cos(g) * q, y = cy + (float)Math.Sin(g) * q; Thin(c, x, y, x + (float)Math.Cos(g) * len, y + (float)Math.Sin(g) * len, i % 3 == 0 ? 2f : 1.2f, i % 4 == 0 ? 0xffffff : 0xb79dff, .75f); }
+            for (float y = floor; y < top + tall; y += 1f) c.Box(left, y, wide, 1f, 0x1c7a36, 0x1c7a36);
+            for (int i = -4; i <= 4; i += 2) Poly(c, new[] { cx + i * wide * .1f, floor, cx + (i + 1) * wide * .1f, floor, cx + (i + 1) * wide * .22f, top + tall, cx + i * wide * .22f, top + tall }, 0x2f9a48, 1f, left, floor, left + wide, top + tall);
         }
 
         // The lines of a badge: flat top, straight sides, a point below. r = half its height.

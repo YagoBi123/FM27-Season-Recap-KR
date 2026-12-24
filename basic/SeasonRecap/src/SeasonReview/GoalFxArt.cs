@@ -15,7 +15,7 @@ namespace SeasonReview
     {
         internal static readonly string[] Ids = { "manga", "arcade", "depart", "najeon", "jersey", "glass", "grass", "block", "pulse", "brush", "alley", "snack", "bill", "groovy",
             "net", "flood", "mosaic", "smoke", "shutter", "chant", "sea",
-            "crst", "hanji", "pure", "dlab", "metro" };
+            "crst", "hanji", "pure", "dlab", "metro", "isle", "nova", "fcut" };
         internal const string RowMark = "row-";   // goal-pair-v1: "row-<scene>" holds the scorer and assister cells (dev/goalfx/rows.js); the free plate draws its own
         internal static string Known(string id) => id == null ? null : Array.IndexOf(Ids, id) >= 0 ? id : SeasonOf(id).Length > 0 ? "sea" : null;
         // A season's goal scene is sold as s28 and says 28/29 on its ribbon. All seasons share one pack.
@@ -39,7 +39,7 @@ namespace SeasonReview
             internal float X, Y, W, H, D, Step, TextX, FontSize, Quant, AltTurn, AltRise, Box, FlapAt, FlapStop;
             internal float CellX, CellW, CellMax, CellH;
             internal int Side = -1, Only = 7;
-            internal string Lang; internal bool Whole, Reverse, FromRight, Minute, AlignRight, Flap, Cells;
+            internal string Lang; internal bool Whole, Reverse, FromRight, Minute, AlignRight, AlignMid, Flap, Cells;
             internal int[] Ink;
             internal string[] InkName;
         }
@@ -61,7 +61,7 @@ namespace SeasonReview
         internal sealed class Item
         {
             internal Node Node; internal int I, N; internal float X, Y, W, H; internal string Key, Label; internal int Num;   // Num: 1 old figure, 2 new figure
-            internal float LabelX, LabelSize, RollBox; internal int LabelInk, Side = -1; internal bool LabelRight;
+            internal float LabelX, LabelSize, RollBox; internal int LabelInk, Side = -1; internal bool LabelRight, LabelMid;
         }
 
         internal sealed class Call
@@ -204,7 +204,7 @@ namespace SeasonReview
                 Name = Names(e, "n"), Tracks = Tracks(e, "tr"), Shadow = Flag(e, "shadow") ? Tracks(e, "shadow") : null,
                 X = Num1(e, "x"), Y = Num1(e, "y"), D = Num1(e, "d"), Step = Num1(e, "step"), TextX = Num1(e, "tx"), FontSize = Num1(e, "fs"), Quant = Num1(e, "q"), Box = Num1(e, "box"),
                 Side = (int)Num1(e, "side", -1f), Whole = Flag(e, "whole"), Lang = e.TryGetProperty("lang", out var lang) ? lang.GetString() : null, Reverse = Flag(e, "rev"), FromRight = Flag(e, "wr"), Minute = Flag(e, "min"), InkName = Names(e, "c"),
-                AlignRight = e.TryGetProperty("al", out var al) && al.GetString() == "right"
+                AlignRight = e.TryGetProperty("al", out var al) && al.GetString() == "right", AlignMid = al.ValueKind == JsonValueKind.String && al.GetString() == "center"
             };
             if (e.TryGetProperty("only", out var only)) { n.Only = 0; foreach (var k in only.EnumerateArray()) n.Only |= 1 << k.GetInt32(); }
             if (e.TryGetProperty("alt", out var alt)) { n.AltTurn = alt[0].GetSingle(); n.AltRise = alt[1].GetSingle(); }
@@ -618,7 +618,7 @@ namespace SeasonReview
                         }
                         break;
                     }
-                    case Part.Crest: Put(node, 0, 1, node.X - node.D / 2f, node.Y - node.D / 2f, node.D, node.D, null).Side = node.Side; break;
+                    case Part.Crest: Put(node, 0, 1, node.X - node.D / 2f, node.Y - node.D / 2f, node.D, node.D, null).Side = node.Side == 2 ? hot : node.Side; break;   // 2 = the side that has scored
                     case Part.Mark:
                     {
                         string name = At(node.Name, kind);
@@ -635,7 +635,7 @@ namespace SeasonReview
                     {
                         var item = Put(node, 0, 1, node.X, node.Y, 0f, 0f, null);
                         string text = node.Minute ? call.Minute.Length > 0 ? call.Minute.TrimEnd('′', '\'') + "′" : "" : node.Name[0] == "@head" ? call.Head : node.Name[0] == "@season" ? call.Season : node.Name[0];
-                        item.Label = text; item.LabelSize = node.FontSize; item.LabelInk = InkOf(At(node.InkName, kind), c, d); item.LabelRight = node.AlignRight;
+                        item.Label = text; item.LabelSize = node.FontSize; item.LabelInk = InkOf(At(node.InkName, kind), c, d); item.LabelRight = node.AlignRight; item.LabelMid = node.AlignMid;
                         break;
                     }
                 }

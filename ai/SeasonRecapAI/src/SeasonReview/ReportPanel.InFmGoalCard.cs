@@ -15,7 +15,7 @@ namespace SeasonReview
     {
         private sealed class GoalArt
         {
-            internal string Story, Who; internal BoardArt.Kit Kit = GoalKit;
+            internal string Story, Who, SideFor; internal BoardArt.Kit Kit = GoalKit;
             internal BoardArt.Scorer Card; internal BoardArt.Layer[] Layers = Array.Empty<BoardArt.Layer>(); internal BoardArt.Part[] Parts;
             internal readonly List<(string Id, LabPart Pose, Texture2D Tex)> Shown = new();
             internal LabPart Side; internal Texture2D SideTex, BallTex, ManTex;
@@ -148,8 +148,8 @@ namespace SeasonReview
         {
             var a = _artGoal; var g = _goalArt; float k = a.K;
             for (int i = 0; i < g.Shown.Count; i++) { var l = g.Layers[i]; BandRect(g.Shown[i].Pose.Box, l.X * k, l.Y * k, l.W * k, l.H * k); }
-            BandRect(a.Panel.Box, BoardArt.Scorer.SideX * k, 0f, BoardArt.Scorer.SideW * k, GoalArtHeight * k);
-            BandRect(a.Crest.Box, (BoardArt.Scorer.SideX + 78f) * k, (GoalArtHeight / 2f - 76f) * k, 126f * k, 126f * k);
+            var kit = g.Kit; BandRect(a.Panel.Box, (kit.Shift > 0f ? 0f : BoardArt.Scorer.SideX) * k, 0f, BoardArt.Scorer.SideW * k, GoalArtHeight * k);
+            BandRect(a.Crest.Box, kit.Badge * k, (GoalArtHeight / 2f - 13f - kit.BadgeW / 2f) * k, kit.BadgeW * k, kit.BadgeW * k);
         }
 
         // Every frame the scorer card is up. After the last part stands, only a late photo or a changed figure does anything here.
@@ -272,6 +272,8 @@ namespace SeasonReview
             PlaceGoalLayers();
         }
 
+        private static string SideStamp(GoalArt g) => g.Who + "|" + g.Card.Number + (g.Kit.Own ? "|" + g.Card.Minute + "|" + g.Card.Now : "");
+
         // The slanted field: without his photo at once, with it as soon as it is decoded.
         private void PumpGoalSide(DateTime now)
         {
@@ -280,26 +282,29 @@ namespace SeasonReview
             {
                 var job = g.SideJob; g.SideJob = null;
                 if (!job.IsCompletedSuccessfully) { FailGoalArt(job.Exception?.GetBaseException().Message ?? "side"); return; }
-                if (job.Result.Story == g.Who + "|" + g.Card.Number)
+                if (job.Result.Story == SideStamp(g))
                 {
+                    g.SideFor = job.Result.Story;
                     var old = g.SideTex; g.SideTex = ArtTexture(job.Result.Picture); SetPicture(a.Panel.Box, g.SideTex); DropBandTexture(ref old);
                     if (g.SideAt == default) g.SideAt = now;
                     a.Settled = false;
                 }
             }
-            if (g.SideJob != null || g.HasPhoto) return;
+            if (g.SideJob != null) return;
+            string stamp = SideStamp(g); bool other = g.Kit.Own && g.SideTex != null && g.SideFor != stamp;   // the player card says his goals: a corrected count paints it again
+            if (g.HasPhoto && !other) return;
             var image = ResolveLiveHubFace(g.Who).Image; bool photo = image != null;
-            if (!photo && g.SideTex != null) return;
+            if (!photo && g.SideTex != null && !other) return;
             if (photo) try { Plugin.LoadArtworkDecoder(); } catch (Exception) { photo = false; if (g.SideTex != null) { g.HasPhoto = true; return; } }
             g.HasPhoto = photo;
-            string stamp = g.Who + "|" + g.Card.Number, number = g.Card.Number; float height = g.Card.H, scale = g.Scale; var art = a.Art; var kit = g.Kit;
+            string number = g.Card.Number, minute = g.Card.Minute, goals = g.Card.Now, name = g.Card.Name; float height = g.Card.H, scale = g.Scale; var art = a.Art; var kit = g.Kit;
             g.SideJob = Task.Run(() =>   // System and SeasonReview.Core only on this worker
             {
                 BoardArt.Picture face = default;
                 if (photo)   // decoded for Unity, lowest row first; the painter reads from the top
                     using (DiskWrites.Forbid(PanelRead.Reason))
                         try { var p = ArtworkPixels.Decode(image, 512); if (p != null) { face = new BoardArt.Picture { W = p.Width, H = p.Height, Rgba = (byte[])p.Rgba.Clone() }; BoardArt.Turn(face); } } catch (Exception) { }
-                return (stamp, BoardArt.Lay(art.Side(scale, kit, height, number, face)));
+                return (stamp, BoardArt.Lay(art.Side(scale, kit, height, number, face, minute, goals, name)));
             });
         }
 
@@ -313,9 +318,9 @@ namespace SeasonReview
                 var l = g.Layers[i]; float here = BoardArt.Arrive(l, t), grown = BoardArt.Grown(l, t);
                 g.Shown[i].Pose.Pose(l.Dx * (1f - here) * k, l.Dy * (1f - here) * k, grown > 0f ? here : 0f, grown);
             }
-            a.Panel.Pose(BoardArt.SideIn(side) * k, 0f, side < 0f ? 0f : 1f);
+            float way = g.Kit.Shift > 0f ? -k : k; a.Panel.Pose(BoardArt.SideIn(side) * way, 0f, side < 0f ? 0f : 1f);
             bool badge = !g.HasPhoto && a.CrestTex[0] != null && g.SideAt != default; DeskShow(a.Crest.Box, badge);
-            if (badge) a.Crest.Pose(BoardArt.SideIn(side) * k, 0f, 1f);
+            if (badge) a.Crest.Pose(BoardArt.SideIn(side) * way, 0f, 1f);
             PoseParts(a, t);
             a.Settled = t > g.Ends && side > .7f;
             if (a.Settled) for (int i = 0; i < a.Used; i++) if (t < a.Parts[i].Born + a.Parts[i].Part.At + a.Parts[i].Part.For) a.Settled = false;

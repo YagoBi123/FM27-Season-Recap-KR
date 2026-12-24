@@ -1,11 +1,11 @@
 // ovt-v1 (jacob 12-22 23:08 KST "전체적으로 다른 컨셉들 5가지 테마" · "모든 오버레이" · "코인샵에넣자", picked all five 23:22): 만화 한 컷 · 오락실 대전 ·
 // 출발 안내판 · 나전칠기 · 유니폼. Fetched only while one of the concept sets is worn (12-23: 네온 골목, 분식집 메뉴판, 영수증, 70년대 포스터 joined;
-// 12-24: 엠블럼, 먹과 한지, 깔끔 화이트, 데이터 분석실, 노선도, which leave the fan chat as it is). The worn id of each slot is already on <body> (app.js ysSync,
+// 12-24: 엠블럼, 먹과 한지, 깔끔 화이트, 데이터 분석실, 노선도, 잉글랜드 중계, 유럽 대항전 중계, 축구 게임 카드, which leave the fan chat as it is). The worn id of each slot is already on <body> (app.js ysSync,
 // data-ys-<slot>); this file fetches that theme's sheet and names the theme on the stage pieces (data-ovt), whose looks live in v6-ovt*.css.
 (function (Y) {
   'use strict';
   if (!Y || !Y.mods || Y.mods.ovt) return;
-  const IDS = /^(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro)$/, PIECE = { top: '#stBoard', cap: '#ovCapS', scorer: '#ovScorer', other: '#ovFan' }, PLAIN = /^(crst|hanji|pure|dlab|metro)$/;
+  const IDS = /^(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut)$/, PIECE = { top: '#stBoard', cap: '#ovCapS', scorer: '#ovScorer', other: '#ovFan' }, PLAIN = /^(crst|hanji|pure|dlab|metro|isle|nova|fcut)$/;
   function sheet(name) {
     const id = 'ovtCss-' + name; if (document.getElementById(id)) return;
     const l = document.createElement('link'); l.id = id; l.rel = 'stylesheet';
@@ -14,7 +14,7 @@
     l.onload = function () { try { if (Y.mods.ovstage) Y.mods.ovstage.fit(); } catch (e) { } };
     document.head.appendChild(l);
   }
-  function need(id) { if (!IDS.test(id || '')) return ''; sheet('base'); sheet(id); if (id === 'jersey' || id === 'crst') club(); return id; }
+  function need(id) { if (!IDS.test(id || '')) return ''; sheet('base'); sheet(id); if (id === 'jersey' || id === 'crst' || id === 'isle') club(); return id; }
   // 유니폼: the cloth takes the club's own colour. A dark or middle colour is taken down until cream letters read on it (4.8 : 1);
   // a light one (yellow, white, sky) keeps its colour and takes dark letters. --jt is the same colour as ink on the cream parts.
   function lum(c) { return [.2126, .7152, .0722].reduce(function (s, w, i) { const v = c[i] / 255; return s + w * (v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4)); }, 0); }

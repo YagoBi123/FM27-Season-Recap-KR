@@ -42,7 +42,7 @@
   }
   function wanted(f, on) { return !f || (f[0] === '!' ? !on[f.slice(1)] : !!on[f]); }
   // data: {club:'#…', text:{home, away, club, comp, line, sub …}, num:{h, a, no}, img:{h, a, u, p, t}}. A mark is any text or number that is there.
-  function marks(data) { var on = {}, k; for (k in data.text) if (data.text[k]) on[k] = 1; for (k in data.on || {}) if (data.on[k]) on[k] = 1; if (data.img && data.img.p) on.face = 1; return on; }
+  function marks(data) { var on = {}, k; for (k in data.text) if (data.text[k]) on[k] = 1; for (k in data.on || {}) if (data.on[k]) on[k] = 1; if (data.img) { if (data.img.p) on.face = 1; if (data.img.l) on.logo = 1; if (data.img.t) on.tro = 1; } return on; }
   // How wide a line is, in em: enough to shrink a long name before it is drawn. Same table in MomentArt.cs.
   function em(s) { var w = 0; for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i); w += c >= 0x1100 ? .92 : c === 32 || c === 46 || c === 44 || c === 39 ? .28 : c >= 65 && c <= 90 ? .68 : c === 0xb7 ? .3 : .57; } return w; }
   function draw(x, spec, data, t, view) {
@@ -86,11 +86,11 @@
   // Tiles show one still picture, painted once and kept. Only the big preview moves, and it goes through the cases: a plain win, a first leg,
   // a second leg on aggregate, a shoot-out … A MOM is shown with the shirt, because most players have no photo.
   var AT = { scarf: 3, stamp: 3, fire: 3.2, bus: 2.8, flag: 2.8, magnet: 3.6, drum: 3.2, lift: 4, grave: 5.2, table: 4.6, star: 4.4, cast: 4.6, parade: 3.6, peak: 4.4, card: 3.4, stage: 3.6, mag: 3.4, glove: 1.4, shut: 1.5, octo: 1.6,
-    crsts: 1.3, hanjis: 1.4, pures: 1.4, dlabs: 1.4, metros: 1.4, crstw: 2.6, hanjiw: 2.6, purew: 2.6, dlabw: 2.6, metrow: 2.6, crstc: 4, hanjic: 4.4, purec: 4, dlabc: 4, metroc: 4,
+    crsts: 1.3, hanjis: 1.4, pures: 1.4, dlabs: 1.4, metros: 1.4, isles: 1.4, novas: 1.4, fcuts: 1.5, islew: 2.6, novaw: 2.6, fcutw: 2.7, islec: 4, novac: 4, fcutc: 4, crstw: 2.6, hanjiw: 2.6, purew: 2.6, dlabw: 2.6, metrow: 2.6, crstc: 4, hanjic: 4.4, purec: 4, dlabc: 4, metroc: 4,
     kick: 1.3, red: 1.6, late: 1.6, sub: 1.6, rank: 1.8, stay: 4, top: 3 };
   var MORE = /^(kick|red|late|sub|rank|clean|turn|derby|streak|big|pens|giant|hundred|round|stay|top)$/;   // moment-more-v1
-  var CUP = /^(lift|grave|table|star|cast|parade|peak|(crst|hanji|pure|dlab|metro)c)$/, MOM = /^(card|stage|mag)$/, SAVE = /^(glove|shut|octo|(crst|hanji|pure|dlab|metro)s)$/;
-  var SETW = /^(crst|hanji|pure|dlab|metro)w$/;
+  var CUP = /^(lift|grave|table|star|cast|parade|peak|(crst|hanji|pure|dlab|metro|isle|nova|fcut)c)$/, MOM = /^(card|stage|mag)$/, SAVE = /^(glove|shut|octo|(crst|hanji|pure|dlab|metro|isle|nova|fcut)s)$/;
+  var SETW = /^(crst|hanji|pure|dlab|metro|isle|nova|fcut)w$/;
   var running = [], stills = {}, queue = Promise.resolve(), pics = null, picsOf = '';
   function clubInk(hex) {   // the same colour rule as mod-goalfx.js and MomentClub() in FM
     var c = /^#?[0-9a-f]{6}$/i.test(hex || '') ? rgb(hex) : [213, 18, 46], top = Math.max.apply(0, c), low = Math.min.apply(0, c);
@@ -134,8 +134,14 @@
       (d && d.table || []).filter(function (r) { return r.team && !r.mine; }).slice(0, 5).forEach(function (r, i) { text['r' + i] = r.team; text['p' + i] = String(r.points == null ? '' : r.points); });
     } else if (MOM.test(id)) {
       num = { no: man.number || 9 }; text = { name: man.name, first: words.join(' '), last: last, shirt: last.toUpperCase(), rate: '8.4', stats: '1골 · 키패스 3 · 태클 5', s0: '1골', s1: '키패스 3', s2: '태클 5' };
-    } else if (SAVE.test(id)) { text = {}; num = {}; if (n === 1) on.pk = 1; }
+    } else if (SAVE.test(id)) { text = { gk: (men.filter(function (p) { return p && p.name && p.keeper; })[0] || { name: 'Jack Butler' }).name }; num = {}; if (n === 1) on.pk = 1; }
     else if (id === 'dlabw') { [['기대 득점', '1.84', '0.92'], ['슈팅', '14', '8'], ['유효 슈팅', '6', '3'], ['점유율', '57%', '43%']].forEach(function (r, i) { text['x' + i] = r[0]; text['x' + i + 'h'] = r[1]; text['x' + i + 'a'] = r[2]; }); }
+    else if (id === 'islew' || id === 'novaw' || id === 'fcutw') {
+      num = { u: 2, o: 1 }; text.us = club; text.op = '상대 팀'; text.mom = last; text.rate = '8.4'; text.stats = '1골 · 키패스 3';
+      text.g0 = last + ' 23′'; text.g1 = 'Hornby 71′'; text.o0 = 'Grant 58′'; text.goals = last + ' 23′, Hornby 71′ / Grant 58′';
+      [['기대 득점', '1.84', '0.92'], ['슈팅', '14', '8'], ['점유율', '57%', '43%']].forEach(function (r, i) { text['x' + i] = r[0]; text['x' + i + 'h'] = r[1]; text['x' + i + 'a'] = r[2]; });
+      text.pt = '61'; text.rk = '4위'; text.rn = '5'; text.nq = 'Hornby'; text.rq = '7.6'; text.nr = 'Butler'; text.rr = '7.3';
+    }
     else if (id === 'metrow') { text.g0 = last; text.g0m = '23′'; text.g1 = 'Hornby'; text.g1m = '71′'; }
     if (/w$/.test(id) && SETW.test(id)) { if (n === 1) { on.thru = 1; text.win = club + ' 진출'; } }
     else if (MORE.test(id) || CUP.test(id) || MOM.test(id) || SAVE.test(id)) { }
@@ -149,7 +155,7 @@
   // The sample lines in English. FM says the real ones itself (SceneWords.cs).
   var EN = [[/^상대 팀$/, 'Away'], [/^우리 팀/, 'Home'], [/^상위 리그$/, 'THE NEXT DIVISION'], [/상위 리그 승격/, 'Up to the next division'], [/(^|, )(.+) 우승/, '$1$2 champions'], [/ 승리$/, ' WIN'], [/ 진출$/, ' GO THROUGH'],
     [/^1차전$/, 'FIRST LEG'], [/^합계/, 'AGG'], [/^승부차기/, 'PENS'], [/1골/, '1 goal'], [/키패스 3/, '3 key passes'], [/태클 5/, '5 tackles'],
-    [/^기대 득점$/, 'xG'], [/^슈팅$/, 'Shots'], [/^유효 슈팅$/, 'On target'], [/^점유율$/, 'Possession'], [/^(\d+ : \d+)에서 (\d+ : \d+)로$/, 'From $1 to $2'], [/ · 10명$/, ' · 10 men'], [/^상대 팀 · /, 'Away · '], [/^(\d+)위를 (\d+ : \d+)로 이겼어요$/, 'Beat No. $1, $2'], [/^2위$/, '2ND'], [/^리그 경기 기준$/, 'League matches']];
+    [/^기대 득점$/, 'xG'], [/^슈팅$/, 'Shots'], [/^유효 슈팅$/, 'On target'], [/^점유율$/, 'Possession'], [/^(\d+ : \d+)에서 (\d+ : \d+)로$/, 'From $1 to $2'], [/ · 10명$/, ' · 10 men'], [/^상대 팀 · /, 'Away · '], [/^(\d+)위를 (\d+ : \d+)로 이겼어요$/, 'Beat No. $1, $2'], [/^2위$/, '2ND'], [/^4위$/, '4TH'], [/^리그 경기 기준$/, 'League matches']];
   function cases(id) { return MORE.test(id) ? id === 'red' || id === 'rank' ? 2 : 1 : SETW.test(id) || CUP.test(id) || SAVE.test(id) ? 2 : MOM.test(id) ? 1 : 4; }
   function shop(root, d, en) {
     running.forEach(function (r) { r.dead = true; }); running = [];

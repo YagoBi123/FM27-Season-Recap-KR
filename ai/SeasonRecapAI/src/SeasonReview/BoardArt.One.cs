@@ -52,7 +52,7 @@ namespace SeasonReview
             /// <summary>The frame of a theme, over the card and the row. Empty for the plain look.</summary>
             internal Picture Frame(float scale)
             {
-                if (Skin == null || Skin.Wear is "" or "bill" or "groovy" or "pure") return default;   // these have none, or tear the paper itself
+                if (Skin == null || Skin.Wear is "" or "bill" or "groovy" or "pure" or "isle") return default;   // these have none, or tear the paper itself
                 var c = Canvas.Empty(Place.PlateW, One.H, scale); c.Clear = true; BoardArt.Edge(c, 0f, Skin, One.H, Place.PlateW); return c.Done();
             }
 

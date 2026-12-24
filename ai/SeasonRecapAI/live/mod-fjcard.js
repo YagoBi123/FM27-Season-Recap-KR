@@ -2427,7 +2427,7 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
       '<div class="fl-h"><div class="fl-n"><small class="fl-pr">'+pre+'</small>'+count+'<small>'+under+'</small></div><div class="fl-w" style="--n:'+fjWide(fjUnits(e.name)>28?fjHelper(e.name):e.name).toFixed(1)+'"><b'+(fjUnits(e.name)>19?' class="ln"':'')+'>'+esc(fjUnits(e.name)>28?fjHelper(e.name):e.name)+'</b><div class="fl-u">'+sub+'</div></div></div>'+
       (mins.length>=2 && mins.length===today && one?.kind!=='hat'?'<div class="fl-m">'+mins.slice(-5).map(t=>'<b>'+BALLV+t+'′</b>').join('')+'</div>':'')+
       (one?one.html:three.length?'<div class="fl-b">'+three.map(box).join('')+'</div>':'')+'<div class="fl-d">오늘 '+(line.slice(0,3).join(' · ') || '<b>'+today+'골</b>')+'</div></div>'+
-      '<div class="fl-P">'+'<span>'+logo(s.side==='a'?m.awayLogo:m.homeLogo)+'</span>'+(/<img\b/i.test(img)?img.replace('<img','<img data-p'):'')+(e.number?'<b>'+esc(e.number)+'</b>':'')+'</div></div>'+paneHtml(pane)+'</div>';
+      '<div class="fl-P" data-n="'+esc(total>0?total:today)+'" data-lv="'+(total>10?3:total>7?2:total>4?1:0)+'" data-w="'+esc(fjUnits(e.name)>16?fjHelper(e.name):e.name)+'">'+'<span>'+logo(s.side==='a'?m.awayLogo:m.homeLogo)+'</span>'+(/<img\b/i.test(img)?img.replace('<img','<img data-p'):'')+(e.number?'<b>'+esc(e.number)+'</b>':'')+'</div></div>'+paneHtml(pane)+'</div>';
   }
   function labModel(card,d,sh) { try { return glassLab(card,d,sh,true,'model') || null; } catch (_) { return null; } }
   function labLease(card,d,sh,still) { const html=glassLab(card,d,sh,still); return html?'<style>'+labCSS+'</style>'+html:''; }

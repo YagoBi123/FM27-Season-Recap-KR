@@ -8,7 +8,7 @@
   'use strict';
   var Y = window.YG = window.YG || {}; Y.mods = Y.mods || {};
   var LEN = { scarf: 5.2, stamp: 5.2, fire: 5.2, bus: 5.2, flag: 5.2, magnet: 5.4, drum: 5, lift: 6.4, grave: 7.2, table: 6.4, star: 6.4, cast: 6.6, parade: 6.6, peak: 6.6,
-    crstc: 6.4, hanjic: 6.6, purec: 6.4, dlabc: 6.4, metroc: 6.4, stay: 6.4, top: 5 };
+    crstc: 6.4, hanjic: 6.6, purec: 6.4, dlabc: 6.4, metroc: 6.4, islec: 6.4, novac: 6.4, fcutc: 6.4, stay: 6.4, top: 5 };
   // A win and an ordinary MOM stay for three seconds (ReportPanel.InFmMomentBand.cs MomentShort); a title plays in full.
   var SHORT = 3.2, SETTLE = 650;
   var S = null, busyTill = 0, post = send;
@@ -178,13 +178,14 @@
     if (kind && w.cup) turns.push(function () { title(d, w, X, kind, comp, line, next); });
     else if (kind) mark(d, kind, comp);   // the scene is not worn: do not bring it up later as news
     turns.push(function () { if (!moment(d, w, X, s, v, kind, { us: us, them: them, league: league, st: st, sim: sim, inc: inc, comp: comp, leg: L }, next)) next(); });   // a special win goes before the plain one, never with it
-    if (v.win && w.win) turns.push(function () { extras(d, w.win, m, X, H, mine); play('w|' + s.id, w.win, 0, H, { h: X.logo(d, m, 'home'), a: X.logo(d, m, 'away'), u: X.crest(d) }, true, next); });
+    if (v.win && w.win) turns.push(function () { var pics = extras(d, w.win, m, X, H, mine, league && s) || { h: X.logo(d, m, 'home'), a: X.logo(d, m, 'away'), u: X.crest(d) }; play('w|' + s.id, w.win, 0, H, pics, true, next); });
     if (w.mom) turns.push(function () { mom(d, w, X, s, 0); });
     next();
   }
 
   // The numbers of the match for 데이터 분석실, our goals as stations for 노선도. Only what the page really has.
-  function extras(d, id, m, X, H, mine) {
+  function extras(d, id, m, X, H, mine, s) {
+    if (/^(isle|nova|fcut)w$/.test(id)) return cast(d, id, m, X, H, mine, s);
     if (id === 'dlabw') [['기대 득점', 'ExpectedGoals', 2], ['슈팅', 'TotalShots', 0], ['유효 슈팅', 'ShotsOnTarget', 0], ['점유율', 'TotalPossession', 0]].forEach(function (r, i) {
       var h = X.stat(m, true, r[1]), a = X.stat(m, false, r[1]); if (h == null || a == null || !(h + a > 0)) return;
       if (r[1] === 'TotalPossession') { h = Math.round(h / (h + a) * 100); a = 100 - h; }
@@ -193,6 +194,38 @@
     if (id === 'metrow') (X.ev && X.ev(m) || []).filter(function (e) { return e && (e.k === 'goal' || e.k === 'og') && !!e.home === mine && e.t != null; }).sort(function (a, b) { return a.t - b.t; }).slice(-3).forEach(function (e, i) {
       H.text['g' + i] = e.og || e.k === 'og' || !e.who ? '골' : X.clean(e.who).split(' ').pop(); H.text['g' + i + 'm'] = (e.tx || e.t) + '′';
     });
+  }
+  // 잉글랜드 중계, 유럽 대항전 중계, 축구 게임 카드 tell a win from our side: who scored for whom, the numbers, our best man, where it leaves us.
+  function cast(d, id, m, X, H, mine, s) {
+    var t = H.text, us = mine ? H.num.h : H.num.a, them = mine ? H.num.a : H.num.h, pics = sides(d, m, X), our = [], their = [], all = {};
+    H.num = { u: us, o: them }; t.us = d.club; t.op = mine ? m.away : m.home; if (t.comp) pics.l = '/img/complogo/' + encodeURIComponent(t.comp);
+    (X.ev && X.ev(m) || []).filter(function (e) { return e && (e.k === 'goal' || e.k === 'og') && e.t != null; }).sort(function (a, b) { return a.t - b.t; }).forEach(function (e) {
+      var own = e.og || e.k === 'og', side = !!e.home === mine ? our : their, who = own ? '자책골' : e.who ? X.clean(e.who).split(' ').pop() : '골', min = (e.tx || e.t) + '′', was = !own && side.filter(function (r) { return r.who === who; })[0];
+      if (was) was.min += ', ' + min; else side.push({ who: who, min: min });
+    });
+    var say = function (r) { return r.who + ' ' + r.min; };
+    if (id === 'islew') { our.slice(0, 3).forEach(function (r, i) { t['g' + i] = say(r); }); their.slice(0, 3).forEach(function (r, i) { t['o' + i] = say(r); }); }
+    else { while (our.length && (all = our.map(say).join(', ') + (their.length ? ' / ' + their.map(say).join(', ') : '')).length > 78) (their.length > our.length ? their : our).pop(); if (our.length) t.goals = all; }
+    if (id === 'novaw') { [['기대 득점', 'ExpectedGoals', 2], ['슈팅', 'TotalShots', 0], ['점유율', 'TotalPossession', 0]].forEach(function (r) {
+      var h = X.stat(m, mine, r[1]), a = X.stat(m, !mine, r[1]), i; if (h == null || a == null || !(h + a > 0)) return;
+      if (r[1] === 'TotalPossession') { h = Math.round(h / (h + a) * 100); a = 100 - h; }
+      var f = function (x) { return (+x).toFixed(r[2]) + (r[1] === 'TotalPossession' ? '%' : ''); }; for (i = 0; t['x' + i];) i++; t['x' + i] = r[0]; t['x' + i + 'h'] = f(h); t['x' + i + 'a'] = f(a);
+    }); return pics; }
+    var men = ((mine ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name && +p.rating > 0; }).sort(function (a, b) { return b.rating - a.rating; }), who = X.clean(m.potm || ''), best = men.filter(function (p) { return X.clean(p.name) === who; })[0];
+    if (best) {   // FM's own man of the match and only when he is ours
+      t.mom = who.split(' ').pop(); t.rate = (+(m.potmRating || best.rating)).toFixed(1);
+      if (id === 'fcutw') {
+        var face = function (p) { var q = (d.squad || []).filter(function (x) { return x && X.clean(x.name) === X.clean(p.name); })[0]; return q && q.id != null ? '/img/face/' + q.id : ''; };
+        pics.p = face(best); t.stats = manStats(best).slice(0, 2).join(' · ');
+        men.filter(function (p) { return p !== best; }).slice(0, 2).forEach(function (p, i) { var k = 'qr'[i]; t['n' + k] = X.clean(p.name).split(' ').pop(); t['r' + k] = (+p.rating).toFixed(1); pics[k] = face(p); });
+      }
+    }
+    if (id === 'fcutw' && s) {
+      var me = (d.table || []).filter(function (r) { return r.mine; })[0], place = X.place(d, m, mine, us, them), run = X.wins ? X.wins(d, s.day) : null;
+      if (me && me.points != null && s.played != null) t.pt = String(+me.points + ((+me.played || 0) > s.played ? 0 : 3));
+      if (place) t.rk = place + '위'; if (run) t.rn = String(run.row + 1);
+    }
+    return pics;
   }
   // What else this match was. True when a scene of it plays; then the ordinary win stays away.
   function moment(d, w, X, s, v, kind, o, refused) {
@@ -298,7 +331,7 @@
     var what = up ? t.upper + ' 승격' : nm + ' 우승';
     t.line = d.club + ', ' + what; t.line2 = what + (year ? ' · ' + year : '');
     if (kind !== 'cup') (d.table || []).filter(function (r) { return r.team && !r.mine; }).sort(function (a, b) { return (b.points || 0) - (a.points || 0); }).slice(0, 5).forEach(function (r, i) { t['r' + i] = r.team; t['p' + i] = String(r.points == null ? '' : r.points); });
-    play('t|' + S.who + '|' + tag(d, kind, comp), w.cup, 0, { club: d.color, on: up ? ['up'] : [], num: {}, text: t }, { u: X.crest(d), t: up ? '' : '/img/trophy/' + encodeURIComponent(nm) }, false, refused);
+    play('t|' + S.who + '|' + tag(d, kind, comp), w.cup, 0, { club: d.color, on: up ? ['up'] : [], num: {}, text: t }, { u: X.crest(d), t: up ? '' : '/img/trophy/' + encodeURIComponent(nm), l: /^(isle|nova)c$/.test(w.cup) && nm ? '/img/complogo/' + encodeURIComponent(nm) : '' }, false, refused);
   }
   // Settled on a day without our match, or a cup the final whistle did not name: once, and never for something older than this visit.
   function laterTitle(d, w, X, quiet) {

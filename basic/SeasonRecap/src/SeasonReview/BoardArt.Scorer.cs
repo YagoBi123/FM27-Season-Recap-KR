@@ -107,13 +107,14 @@ namespace SeasonReview
             // ---- layers: pictures that come in as a whole ----------------------------------------------------------------------
             internal Layer[] Layers(BoardArt art, float scale, Kit k)
             {
-                var list = new List<Layer>();
+                var list = new List<Layer>(); float Left = Scorer.Left + k.Shift, stop = End(k);
                 // the plate: goal minute, how, who helped, the words around the season count
                 var g = Canvas.Empty(W, H, scale); float round = k.Round * scale;
                 for (int y = 0; y < g.H; y++) for (int x = 0; x < g.W; x++) { float a = Corner(x, y, g.W, g.H, round); if (a > 0f) g.Put(x, y, k.Bg, a); }
                 int bandInk = k.Band >= 0 ? k.Band : k.Text;
-                if (k.Wear != null) { Cloth(g, k.Wear, KitBand); Edge(g, 0f, k.Wear, H, W); }
-                float cx = CountX(art), at = Left + art.Measure(PillText, 800, 14f, -.2f) + 22f + 9f, end = 396f;
+                if (k.Wear != null) { if (!k.Clear) Cloth(g, k.Wear, KitBand); Edge(g, 0f, k.Wear, H, W); }
+                if (k.Strip >= 0 && Boxes.Length > 0) g.Box(Left, BoxY, Math.Min(Room, Boxes.Length * (BoxW + 6f) - 6f), StripH, k.Strip, k.Strip);
+                float cx = CountX(art) + k.Shift, at = Left + PillW(art, k), end = stop;
                 float help = Help == "" ? 0f : art.Measure(Help, 700, 15f, -.2f) + 9f + (Helper != "" ? 35f : 0f);
                 string head = HeadIn(art, end - at - help); at = art.Text(g, head, 700, 15f, at, Line(14f, 26f, 15f), bandInk, -.2f) + 9f;
                 if (Help != "") art.Text(g, Help, 700, 15f, at + (Helper != "" ? 35f : 0f), Line(14f, 26f, 15f), bandInk, -.2f);
@@ -123,9 +124,9 @@ namespace SeasonReview
                 // GOAL 85′
                 var p = Canvas.Empty(art.Measure(PillText, 800, 14f, -.2f) + 22f, 26f, scale); int gold = Big && k.Band < 0 ? k.Gold : k.Pill;
                 p.Fill(gold); art.Text(p, PillText, 800, 14f, 11f, Line(0f, 26f, 14f), k.PillInk >= 0 ? k.PillInk : k.Bg, -.2f);
-                list.Add(new Layer { Id = "pill", Picture = p.Done(), X = Left, Y = 14f, W = p.W / scale, H = 26f, At = .2f, For = .35f, Dx = -14f });
+                if (!k.Far) list.Add(new Layer { Id = "pill", Picture = p.Done(), X = Left, Y = 14f, W = p.W / scale, H = 26f, At = .2f, For = .35f, Dx = -14f });
                 // his name
-                float nx = under + art.Measure(Under, 700, 15f, -.3f) + 16f, room = 396f - nx, size = 24f; while (size > 17f && art.Measure(Name, 800, size, -.6f) > room) size -= .5f;
+                float nx = under + art.Measure(Under, 700, 15f, -.3f) + 16f, room = stop - nx, size = 24f; while (size > 17f && art.Measure(Name, 800, size, -.6f) > room) size -= .5f;
                 var w = Canvas.Empty(room, 53f, scale); w.Clear = true;
                 art.Text(w, art.Cut(Name, 800, size, room, -.6f), 800, size, 0f, Line(0f, 30f, size), k.Ink, -.6f);
                 art.Text(w, art.Cut(Sub, 700, 14f, room, -.2f), 700, 14f, 0f, Line(32f, 21f, 14f), k.Text, -.2f);
@@ -155,6 +156,9 @@ namespace SeasonReview
                 string end = t.Substring(gap); return art.Cut(art.Cut(t.Substring(0, gap), 600, 13f, room - art.Measure(end, 600, 13f, -.2f), -.2f) + end, 600, 13f, room, -.2f);
             }
             private string PillText => "GOAL " + Minute;
+            private float PillW(BoardArt art, Kit k) => k.Far ? 0f : art.Measure(PillText, 800, 14f, -.2f) + 31f;   // nova says the minute on the photo
+            private static float End(Kit k) => k.Shift > 0f ? W - 12f : 396f;
+            private const float StripH = 30f;
 
             private Picture Chips(BoardArt art, float scale, Kit k)
             {
@@ -171,7 +175,8 @@ namespace SeasonReview
             private void PaintBox(BoardArt art, Canvas g, Box b, Kit k)
             {
                 float room = BoxW - 15f, x = 9f, y = 33f, size = 16f; var p = b.Pic;
-                art.Text(g, Label(art, b.Label, room), 600, 13f, x, Line(9f, 16f, 13f), k.Quiet, -.2f);
+                if (k.Strip >= 0) g.Box(0f, 0f, BoxW, StripH, k.Strip, k.Strip);
+                art.Text(g, Label(art, b.Label, room), 600, 13f, x, Line(k.Strip >= 0 ? 7f : 9f, 16f, 13f), k.Strip >= 0 ? 0xffffff : k.Quiet, -.2f);
                 while (size > 13f && art.Measure(b.Value, 800, size, -.6f) > room) size -= .5f;
                 art.Text(g, art.Cut(b.Value, 800, size, room, -.6f), 800, size, x, Line(83f, 20f, size), k.Ink, -.6f);
                 if (p.Kind == "ball") for (int i = 0; i < p.On.Length; i++) { if (p.On[i] == 0) g.Hoop(x + 7.5f + 18f * i, y + 21f, 7.5f, 2f, Mix(k.Cell, k.Quiet, .6f)); }
@@ -204,9 +209,9 @@ namespace SeasonReview
 
             private void PaintWide(BoardArt art, Canvas g, Kit k)
             {
-                float x = 12f; int gold = Gold(k);
-                foreach (var q in Title) x = art.Text(g, q.Text, q.Lit ? 800 : 700, 16f, x, Line(9f, 20f, 16f), q.Lit ? gold : k.Ink, -.2f);
-                art.Text(g, Note, 600, 13f, Room - 12f - art.Measure(Note, 600, 13f, -.2f), Line(9f, 20f, 13f), k.Quiet, -.2f);
+                float x = 12f; int gold = Gold(k), name = k.Ink, lit = gold, note = k.Quiet; if (k.Strip >= 0) { g.Box(0f, 0f, Room, StripH, k.Strip, k.Strip); name = note = 0xffffff; lit = k.Lamp; }
+                foreach (var q in Title) x = art.Text(g, q.Text, q.Lit ? 800 : 700, 16f, x, Line(9f, 20f, 16f), q.Lit ? lit : name, -.2f);
+                art.Text(g, Note, 600, 13f, Room - 12f - art.Measure(Note, 600, 13f, -.2f), Line(9f, 20f, 13f), note, -.2f);
                 var rows = Wide.Rows; int n = rows.Length; float y = 36f;
                 if (Wide.Kind == "clock")
                 {
@@ -247,11 +252,11 @@ namespace SeasonReview
             // ---- parts: what grows, pops and rolls ----------------------------------------------------------------------------
             internal Part[] Parts(BoardArt art, Kit k)
             {
-                var list = new List<Part>(); float face = Left + art.Measure(PillText, 800, 14f, -.2f) + 31f;
-                art.Reels(list, "n", Now, Now == Was ? null : Was, Count(k), CountX(art), Line(50f, 62f, 64f), InCount);
+                var list = new List<Part>(); float Left = Scorer.Left + k.Shift, face = Left + PillW(art, k);
+                art.Reels(list, "n", Now, Now == Was ? null : Was, Count(k), CountX(art) + k.Shift, Line(50f, 62f, 64f), InCount);
                 if (Help != "" && Helper != "")
                 {
-                    float help = art.Measure(Help, 700, 15f, -.2f) + 44f; face += art.Measure(HeadIn(art, 396f - face - help), 700, 15f, -.2f) + 9f;
+                    float help = art.Measure(Help, 700, 15f, -.2f) + 44f; face += art.Measure(HeadIn(art, End(k) - face - help), 700, 15f, -.2f) + 9f;
                     list.Add(Portrait("help", Helper, face, 14f, 26f, 0f, k.Old, .35f));
                 }
                 for (int i = 0; i < Boxes.Length; i++) Graph(art, list, "b" + i, Boxes[i].Pic, Left + i * (BoxW + 6f) + 9f, BoxY + 33f, BoxW - 15f, InBox + BoxStep * i + InGraph, k);
@@ -282,7 +287,7 @@ namespace SeasonReview
             /// <summary>The large words of a box ("15경기"): pictures of their own, so they can pop.</summary>
             internal Layer[] Words(BoardArt art, float scale, Kit k)
             {
-                var list = new List<Layer>();
+                var list = new List<Layer>(); float Left = Scorer.Left + k.Shift;
                 for (int i = 0; i < Boxes.Length; i++)
                 {
                     var p = Boxes[i].Pic; if (p.Kind != "big") continue;
@@ -295,7 +300,7 @@ namespace SeasonReview
 
             private void Story(BoardArt art, List<Part> list, Kit k)
             {
-                float at = InBox + InGraph, x = Left + 12f, y = BoxY + 36f; int gold = Gold(k), n = Wide.Rows.Length, soft = Mix(k.Cell, k.Quiet, .6f);
+                float Left = Scorer.Left + k.Shift, at = InBox + InGraph, x = Left + 12f, y = BoxY + 36f; int gold = Gold(k), n = Wide.Rows.Length, soft = Mix(k.Cell, k.Quiet, .6f);
                 if (Wide.Kind == "clock")
                 {
                     list.Add(new Part { Id = "run", Look = Look.Fade, Ink = gold, Fill = k.Old, Move = Move.Right, X = x + 6f, Y = y + 22f, W = 314f * .97f, H = 8f, At = at, For = .9f });
@@ -340,12 +345,14 @@ namespace SeasonReview
             internal int Bg = 0x1d0a33, Cell = 0x35184f, Old = 0x5b3a7a, Quiet = 0xcdb4e0, Gold = 0xffc84a, Pink = 0xff9dbf, Mint = 0x5ff0c0, Pill = 0xff4a86, Ink = 0xffffff, Text = 0xe5d3f3, Side = 0x4b1580, Side2 = 0xd23a8e;
             internal float Round = 8f; internal string Id = "lab";
             internal int Line = -1;   // the outline of its boxes, for a look whose boxes have the colour of the plate
+            internal bool Own, Far, Clear; internal float Shift, Badge = 454f, BadgeW = 126f; internal int Strip = -1, Lamp = -1;   // a set with its own places (BoardArt.Cast.cs): the words move right of a field at the left; Strip: a band behind the names of the boxes, Lamp: what is lit on it
             internal Tone Wear; internal string Digits = ""; internal int Band = -1, PillInk = -1, Low = -1;   // a theme: what its plate wears, its figures, the ink on its title band and on the pill, the foot of the field
         }
 
         /// <summary>The slanted field at the right, his photo in it when there is one, and his number. Photo: straight RGBA, top row first.</summary>
-        internal Picture Side(float scale, Kit k, float height, string number, Picture photo)
+        internal Picture Side(float scale, Kit k, float height, string number, Picture photo, string minute = null, string goals = null, string name = null)
         {
+            if (k.Own) return SideOwn(scale, k, height, number, photo, minute, goals, name);
             const float w = Scorer.SideW; var c = Canvas.Empty(w, height, scale);
             var back = k.Wear == null ? null : Canvas.Empty(w, height, scale); if (back != null) { back.Fill(k.Side); KitField(back, k); }
             double turn = 200 * Math.PI / 180, sx = Math.Sin(turn), sy = -Math.Cos(turn), run = Math.Abs(w * sx) + Math.Abs(height * sy);

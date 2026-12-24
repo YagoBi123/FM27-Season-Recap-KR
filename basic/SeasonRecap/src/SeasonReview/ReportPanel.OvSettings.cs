@@ -32,19 +32,20 @@ namespace SeasonReview
             ("muk", "기본"), ("bcast", "방송"), ("sprint", "스프린트"), ("folio", "폴리오"), ("orbit", "오비트"),
             ("manga", "만화 한 컷"), ("arcade", "오락실 대전"), ("depart", "출발 안내판"), ("najeon", "나전칠기"), ("jersey", "유니폼"),
             ("alley", "네온 골목"), ("snack", "분식집 메뉴판"), ("bill", "영수증"), ("groovy", "70년대 포스터"), ("crst", "엠블럼"),
-            ("hanji", "먹과 한지"), ("pure", "깔끔 화이트"), ("dlab", "데이터 분석실"), ("metro", "노선도")
+            ("hanji", "먹과 한지"), ("pure", "깔끔 화이트"), ("dlab", "데이터 분석실"), ("metro", "노선도"),
+            ("isle", "잉글랜드 중계"), ("nova", "유럽 대항전 중계"), ("fcut", "축구 게임 카드")
         };
         private static readonly (string Id, string Name)[] OvsScenes = {
             ("", "테마 따라"), ("muk", "기본"), ("glass", "유리 와장창"), ("pulse", "심장박동"), ("grass", "잔디 페인트"), ("block", "입체 글자"),
             ("brush", "붓글씨"), ("manga", "만화"), ("arcade", "오락실"), ("depart", "안내판"), ("najeon", "나전칠기"), ("jersey", "유니폼"),
-            ("alley", "네온"), ("snack", "분식집"), ("bill", "영수증"), ("groovy", "70년대"), ("crst", "엠블럼"), ("hanji", "먹과 한지"), ("pure", "화이트"), ("dlab", "분석실"), ("metro", "노선도"),
+            ("alley", "네온"), ("snack", "분식집"), ("bill", "영수증"), ("groovy", "70년대"), ("crst", "엠블럼"), ("hanji", "먹과 한지"), ("pure", "화이트"), ("dlab", "분석실"), ("metro", "노선도"), ("isle", "잉글랜드"), ("nova", "유럽 대항전"), ("fcut", "게임 카드"),
             ("net", "골망 출렁"), ("flood", "조명 번쩍"), ("mosaic", "카드섹션"), ("smoke", "연막 기둥"), ("shutter", "LED 셔터"), ("chant", "응원 띠")
         };
         private static readonly (string Kind, string Name, (string Id, string Name)[] Items)[] OvsMoments = {
-            ("win", "승리", new[] { ("", "없음"), ("scarf", "머플러"), ("stamp", "결과지 도장"), ("fire", "불꽃놀이"), ("bus", "승리 버스"), ("flag", "큰 깃발"), ("magnet", "작전판 자석"), ("drum", "응원 북"), ("crstw", "엠블럼"), ("hanjiw", "먹과 한지"), ("purew", "깔끔 화이트"), ("dlabw", "데이터 분석실"), ("metrow", "노선도") }),
-            ("cup", "우승 · 승격", new[] { ("", "없음"), ("lift", "트로피 들기"), ("grave", "이름 새기기"), ("table", "순위표 돌파"), ("star", "별 하나 더"), ("cast", "황금 주조"), ("parade", "퍼레이드"), ("peak", "정상에 깃발"), ("crstc", "엠블럼"), ("hanjic", "먹과 한지"), ("purec", "깔끔 화이트"), ("dlabc", "데이터 분석실"), ("metroc", "노선도") }),
+            ("win", "승리", new[] { ("", "없음"), ("scarf", "머플러"), ("stamp", "결과지 도장"), ("fire", "불꽃놀이"), ("bus", "승리 버스"), ("flag", "큰 깃발"), ("magnet", "작전판 자석"), ("drum", "응원 북"), ("crstw", "엠블럼"), ("hanjiw", "먹과 한지"), ("purew", "깔끔 화이트"), ("dlabw", "데이터 분석실"), ("metrow", "노선도"), ("islew", "잉글랜드 중계"), ("novaw", "유럽 대항전 중계"), ("fcutw", "축구 게임 카드") }),
+            ("cup", "우승 · 승격", new[] { ("", "없음"), ("lift", "트로피 들기"), ("grave", "이름 새기기"), ("table", "순위표 돌파"), ("star", "별 하나 더"), ("cast", "황금 주조"), ("parade", "퍼레이드"), ("peak", "정상에 깃발"), ("crstc", "엠블럼"), ("hanjic", "먹과 한지"), ("purec", "깔끔 화이트"), ("dlabc", "데이터 분석실"), ("metroc", "노선도"), ("islec", "잉글랜드 중계"), ("novac", "유럽 대항전 중계"), ("fcutc", "축구 게임 카드") }),
             ("mom", "MOM", new[] { ("", "없음"), ("card", "카드 뒤집기"), ("stage", "무대 주인공"), ("mag", "잡지 표지") }),
-            ("save", "선방", new[] { ("", "없음"), ("glove", "철벽 장갑"), ("shut", "골문 셔터"), ("octo", "문어 골키퍼"), ("crsts", "엠블럼"), ("hanjis", "먹과 한지"), ("pures", "깔끔 화이트"), ("dlabs", "데이터 분석실"), ("metros", "노선도") }),
+            ("save", "선방", new[] { ("", "없음"), ("glove", "철벽 장갑"), ("shut", "골문 셔터"), ("octo", "문어 골키퍼"), ("crsts", "엠블럼"), ("hanjis", "먹과 한지"), ("pures", "깔끔 화이트"), ("dlabs", "데이터 분석실"), ("metros", "노선도"), ("isles", "잉글랜드 중계"), ("novas", "유럽 대항전 중계"), ("fcuts", "축구 게임 카드") }),
             ("more", "그 밖의 순간", new[] { ("", "없음"), ("all", "모두 켜기"), ("big", "특별한 승리만"), ("live", "경기 중만") })
         };
         // The limits are those of InFmCfg.TimeKeys, so a value picked here is the value used. The start value is what the pieces use without one.
