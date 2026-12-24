@@ -1817,6 +1817,7 @@
         && state.view === 'now' && v6On()) renderNow(state.data);
   });
   function ownMore() { try { return localStorage.getItem('yagobi.own.more') === '1'; } catch (e) { return false; } }
+  function ownXi(d) { var B = nowXiData(d); return B && B.fm ? { form: B.formation || d.formation || '', list: mxPlace(B.fm, true, 'xi').place.map(function (q) { var p = q.c.s.b && q.c.s.b.p; return { x: q.x, y: q.y, pos: fm642(q.c.s.pos) || q.c.s.pos || '', p: p || null, r: q.c.s.b ? q.c.s.b.fmA : null, attr: p ? 'data-pid="' + esc(p.name) + '"' + pdIdAttr(p.id) : '' }; }) } : null; }
   // The theme module gets the same numbers the usual 홈 uses, so nothing is worked out twice.
   function ownHome(d) {
     return modPiece(uiSkinWant(), 'home', [d, {
@@ -1828,7 +1829,7 @@
         return L.slice(0, 6); },
       odds: function (n) { try { return matchOdds(strengths(d) || { map: {} }, myTeamName(d), n.opp, n.home); } catch (e) { return null; } },
       sim: function () { return homeSimMe(d); }, targets: function (me) { return homeTargets(d, me); }, pace: paceOf,
-      xi: function () { var B = nowXiData(d); return B && B.fm ? { form: B.formation || d.formation || '', list: mxPlace(B.fm, true, 'xi').place.map(function (q) { var p = q.c.s.b && q.c.s.b.p; return { x: q.x, y: q.y, pos: fm642(q.c.s.pos) || q.c.s.pos || '', p: p || null, r: q.c.s.b ? q.c.s.b.fmA : null, attr: p ? 'data-pid="' + esc(p.name) + '"' + pdIdAttr(p.id) : '' }; }) } : null; },
+      xi: function () { return ownXi(d); },
       lastRec: function (g) { try { var dt = String(g.date).slice(0, 10), op = cleanName(g.opp); return (mcStore(d).list || []).filter(function (r) { var h = r.mineHome != null ? r.mineHome : r.home === d.club; return r && String(r.date || '').slice(0, 10) === dt && cleanName(h ? r.away : r.home) === op; })[0] || null; } catch (e) { return null; } },
       form: function (row) { var f = String(row && row.form || '').slice(-5).replace(/[^WDL]/g, ''); return { f: f, tips: (f && (formTips(d, f, row.mine ? (d.club || row.team) : row.team) || (row.mine ? formTips(d, f) : null))) || [] }; },
       zone: zoneLabel, money: moneyShown, logo: teamLogo, last: lastName, between: daysBetween, pid: pdIdAttr
@@ -3122,6 +3123,14 @@
     var t = String(p.pos || p.bestPos || p.poss || '').trim(); if (p.group || p.keeper) return p.group || 'GK'; if (!t) return '';
     return /^(M[LR]|[LR]M)$|^M \([LR]/i.test(t) ? 'M' : { GK: 'GK', RB: 'D', CB: 'D', LB: 'D', CDM: 'M', CM: 'M', CAM: 'M' }[dkKey(p)] || 'ST';
   }
+  // own-squad-v1: themes listed here also draw the top of 선수단 › 한눈에 (선발 11 and the picked man) in their own file; the cards below stay as they are.
+  var SQ_OWN = { 'claude-fcut': 1, 'claude-nova': 1 };
+  function sqOwn(d, players, n) {
+    var id = uiSkinWant(); if (!SQ_OWN[id] || !uiSkinOwn() || !d.club || state.noClub) return '';
+    var m = window.YG && window.YG.mods && window.YG.mods[id];
+    if (!m) { loadMod(id, function () { if (state.view === 'squad' && state.data && window.YG.mods[id]) renderSquad(state.data); }); return '<div class="own-wait"></div>'; }
+    return safeCard(function () { return m.squad ? m.squad(d, { players: players, n: n, xi: ownXi(d), line: sqLine, pos: function (p) { return fm642(p.poss || p.pos) || p.pos || ''; }, last: lastName, pid: pdIdAttr, ymd: ymd }) : ''; });
+  }
   function sqWall(players) {
     var left = players.slice(), mx = players.reduce(function (m, p) { return Math.max(m, +p.minutes || 0); }, 1), ST = { 부상: 'r', 거부: 'r', 불만: 'r', 요청: 'o', 임대: 'b', 합류: 'b' };
     var best = players.filter(function (p) { return p.rating > 0 && p.minutes >= mx * 0.4; }).sort(function (a, b) { return b.rating - a.rating; })[0];
@@ -3135,7 +3144,7 @@
           + (s ? '<s class="' + (ST[s[0]] || 'b') + '">' + esc(s[0]) + '</s>' : '')
           + '<span class="sqw-t"><b>' + esc(lastName(n)) + '</b><small><span>' + (p.apps || 0) + '경기</span>' + (p.goals ? '<span>⚽' + p.goals + '</span>' : '') + (p.assists ? '<span>👟' + p.assists + '</span>' : '') + '</small><u><i style="width:' + Math.round((+p.minutes || 0) / mx * 100) + '%"></i></u></span></button>';
       }).join('') + '</div></section>';
-    }).join('') + '<p class="sqw-k">아래 줄은 출전 시간 · ' + ({ 'claude-white': '파란 평점은', 'claude-note': '파란 테두리는', 'claude-isle': '하얀 테두리는' }[document.documentElement.getAttribute('data-uiskin')] || '금색 테두리는') + ' 우리 팀 평점 1위 · 최근 8경기 평점표는 <button type="button" class="linkish" data-nav="squad@list">선수 탭</button>에 있어요</p></div>';
+    }).join('') + '<p class="sqw-k">아래 줄은 출전 시간 · ' + ({ 'claude-white': '파란 평점은', 'claude-note': '파란 테두리는', 'claude-isle': '하얀 테두리는', 'claude-fcut': '초록 테두리는', 'claude-nova': '하얀 테두리는' }[document.documentElement.getAttribute('data-uiskin')] || '금색 테두리는') + ' 우리 팀 평점 1위 · 최근 8경기 평점표는 <button type="button" class="linkish" data-nav="squad@list">선수 탭</button>에 있어요</p></div>';
   }
   function sqLocker(d, room) {
     return '<section class="card sq-locker"><h3>라커룸 · 자리별 사기</h3>' + modPiece('mood', 'positions', [d, room])
@@ -3232,7 +3241,7 @@
       if (state.view !== 'squad' || state.mode !== 'live') { (state.dirty || (state.dirty = {})).squad = true; return; }
       if (sqT === 'now') {
         var r3m = window.YG && window.YG.mods && window.YG.mods.rot3, r3 = r3m ? modPiece('rot3', 'card', [d]) : '', r3s = (r3.match(/rt3-say">([\s\S]*?)<\/p>/) || [])[1] || '';
-        sqH = head + safeCard(function () { return sqWall(players); }) + '<div class="sq-urg">' + needLine(d) + '</div>'
+        sqH = (sqOwn(d, players, { exp: expiring, age: avgAge, hurt: hurt.length, out: sqOut.length }) || head + safeCard(function () { return sqWall(players); })) + '<div class="sq-urg">' + needLine(d) + '</div>'
           + '<div class="sq-now2">' + modPiece('mood', 'care', [d, room]) + modPiece('insight', 'injuries', [d, mergedInjuries]) + '</div>'
           + (r3s ? '<button type="button" class="card sq-nx" data-nav="squad@mins"><b>⚽ 다음 경기</b><span>' + r3s.replace(/^🧑‍💼\s*/, '') + '</span><em>선발 계획 · 출전 시간 →</em></button>' : '')
           + (!matchOnNow() && players.some(p=>p.nation) ? '<details class="card sq-map"' + (q.mapOpen ? ' open' : '') + '><summary>국적 · 주발 지도</summary>' + (q.mapOpen ? modPiece('ideas3','footMap',[d]) : '') + '</details>' : '')
@@ -5603,7 +5612,7 @@
   }
   // Themes (dark / black / light) and text size. On a light page the club colour is darkened for text.
   // own-look-v1 (jacob 12-23 '1번은 완전 애플꺼처럼'): a theme listed here is drawn as one light look with its own menu and 홈 (mod-<id>.js); 밝기 is fixed to 화이트 while it is on.
-  var UISK_OWN = { 'claude-white': 'light', 'claude-note': 'light', 'claude-isle': 'dark' };   // isle-v1: 잉글랜드 중계 is one dark (purple) look
+  var UISK_OWN = { 'claude-white': 'light', 'claude-note': 'light', 'claude-isle': 'dark', 'claude-fcut': 'dark', 'claude-nova': 'dark' };   // isle-v1 · fcut-nova-v1: one dark look each
   function uiSkinOwn() { var w = uiSkinWant(); return !!UISK_OWN[w] && UISK.fail !== w; }
   function themeNow() { if (UISK && uiSkinOwn()) return UISK_OWN[uiSkinWant()]; try { var t = localStorage.getItem('yagobi.theme'); return t === 'black' || t === 'light' ? t : 'dark'; } catch (e) { return 'dark'; } }
   // fit-v1 (jacob 12-08 14:26–14:29 KST '큰화면들은 양쪽가로를 다 줄여서 … 모두 디폴트화면으로 보게'): under 야고비 6 the 글자 크기 default is 자동 —
@@ -18378,8 +18387,8 @@
       var cur = 'claude-classic', prev = ''; try { cur = localStorage.getItem('yagobi.uiskin') || cur; prev = localStorage.getItem('yagobi.uiskin.prev') || ''; } catch (e) { }
       var m = window.YG.mods.uiskin, all = m && m.list ? m.list() : [];
       var nm = function (id) { if (id === 'default') return '기존 야고비'; var s = all.filter(function (x) { return x.id === id; })[0]; return s ? s.name : ''; };
-      var ids = ['claude-classic', 'pixel-town', 'claude-white', 'claude-note', 'claude-isle', 'default']; [cur, prev].forEach(function (id) { if (id && ids.indexOf(id) < 0) ids.push(id); });
-      ids = ids.filter(function (id) { return nm(id); }).slice(0, 7);
+      var ids = ['claude-classic', 'pixel-town', 'claude-white', 'claude-note', 'claude-isle', 'claude-fcut', 'claude-nova', 'default']; [cur, prev].forEach(function (id) { if (id && ids.indexOf(id) < 0) ids.push(id); });
+      ids = ids.filter(function (id) { return nm(id); }).slice(0, 9);
       var p = document.createElement('div'); p.id = 'thqPop'; p.className = 'thq-pop'; p.setAttribute('role', 'menu');
       p.innerHTML = '<b>화면 테마</b>' + ids.map(function (id) { return '<button type="button" role="menuitem" data-thq="' + esc(id) + '"' + (id === cur ? ' class="on" aria-current="true"' : '') + '>' + (id === cur ? '✓ ' : '') + esc(nm(id)) + '</button>'; }).join('') + '<button type="button" role="menuitem" class="all" data-thq="*">전체 테마 · 색 고르기 →</button>';
       document.body.appendChild(p);
