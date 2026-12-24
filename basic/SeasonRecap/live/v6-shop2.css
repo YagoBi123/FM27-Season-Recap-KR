@@ -482,3 +482,6 @@
 /* buy-read-v1: the name over an item picture sits on a dark side panel, so it reads on white art (PC check e22490be S1; themes, single parts and every other item, also with scene-side-v1) */
 #ys2 .ys2-receipt .ys2-overlay, #ys2 .ys2-compare .ys2-overlay { background:linear-gradient(90deg, rgba(8,10,14,.9) 0, rgba(8,10,14,.9) 86%, rgba(8,10,14,0)); text-shadow:0 1px 2px rgba(0,0,0,.9) }
 #ys2 .ys2-receipt .ys2-overlay h3, #ys2 .ys2-receipt .ys2-overlay b, #ys2 .ys2-compare .ys2-overlay b, #ys2 .ys2-compare .ys2-overlay .ys2-note { color:#f4f5f3 }
+/* goal-foe-v1: where a bought goal scene is used */
+#ys2 .ys2-goalfor { display:flex; flex-wrap:wrap; gap:8px; margin-top:9px }
+#ys2 .ys2-goalfor button { flex:1 1 84px; display:flex; align-items:center; justify-content:center; min-height:40px; padding:6px 10px; font-size:14px; font-weight:700; white-space:nowrap }

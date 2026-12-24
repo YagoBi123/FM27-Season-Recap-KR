@@ -178,7 +178,7 @@ namespace SeasonReview
         private bool _igPlateUp;
         private DateTime _igNoCardAt;
         private bool GoalPlateUp => _igPlateUp && _igMode is IgMode.Band or IgMode.Moment or IgMode.Var or IgMode.Check && _igBind is GoalBind.None or GoalBind.Refresh;
-        private string GoalPlateName => _igMode == IgMode.Var ? "cancelled" : _igMode == IgMode.Check ? "VAR " + _igBand?.Lab?.Text : _igTheirs ? "against" : _igMode == IgMode.Moment ? "special " + _igBand?.Lab?.Text : "goal";
+        private string GoalPlateName => _igMode == IgMode.Var ? "cancelled" : _igMode == IgMode.Check ? "VAR " + _igBand?.Lab?.Text : _igTheirs ? "against " + _foeWord : _igMode == IgMode.Moment ? "special " + _igBand?.Lab?.Text : "goal";
         private void GoalPlateShown()
         {
             _igPlateUp = true;
@@ -459,7 +459,7 @@ namespace SeasonReview
         /// Shared 3-second switch reader for <c>yagobi-infm.txt</c> and <c>[Lab]</c> config entries.
         /// Format: <c>1|0 [tc|tr|bl] [goal] [info] [pp] ...</c>.
         /// </summary>
-        private bool _subTheirs = true, _goalTheirs = true;
+        private bool _subTheirs = true, _goalTheirs = true, _goalOurs = true;   // goal-foe-v1: the scene for our goals can be off on its own too
         private HashSet<string> _infmNamed = new(StringComparer.OrdinalIgnoreCase);
         private bool InFmExtraOn(string word) => !_infmNamed.Contains("-" + word);
         private bool _ifMasterOffSaid;
@@ -473,7 +473,7 @@ namespace SeasonReview
             bool infoOn = false, boardOn = true, scorerOn = Plugin.InFmScorer?.Value == true, ppOn = Plugin.InFmPp?.Value == true;
             bool pushOn = Plugin.InFmPush?.Value == true, mcardOn = Plugin.InFmMcard?.Value == true, noticeOn = Plugin.InFmNotice?.Value == true;
             bool setsOn = Plugin.InFmSets?.Value == true, capOn = Plugin.InFmCap?.Value == true, recapOn = Plugin.InFmRecap?.Value == true, moveOn = !_moveBroken, fmmodalOn = Plugin.InFmFmmodal?.Value == true, partsOn = Plugin.InFmParts?.Value == true, monthOn = Plugin.InFmMonth?.Value == true, weblookOn = Plugin.InFmWeblook?.Value == true, pktrackOn = Plugin.InFmPktrack?.Value == true;
-            bool subTheirs = true, goalTheirs = true;
+            bool subTheirs = true, goalTheirs = true, goalOurs = true;
             string explicitPlace = null, setWord = null, partGoalWord = null, partTopWord = null;
             string partScorer = null, partPp = null, partCap = null, partOther = null;
             int delay = 0; bool hasDelay = false;
@@ -597,6 +597,7 @@ namespace SeasonReview
                     uiHover = InFmCfg.GetBool("ui", "hover", true); uiThin = InFmCfg.GetBool("ui", "thin", true); fmBottom = InFmCfg.GetBool("ui", "bottom", false);
                     subTheirs = InFmCfg.GetBool("subcard", "theirs", subTheirs);
                     goalTheirs = InFmCfg.GetBool("goal", "theirs", InFmCfg.GetBool("scorer", "theirs", goalTheirs));
+                    goalOurs = InFmCfg.GetBool("goal", "ours", true);
                     if (swNamed != null && swMt > DateTime.MinValue && InFmCfg.JsonOlderThan(swMt))
                     {   // switch-wins-v1: a kit switch written after the settings json decides the lab pieces it lists (and those it leaves out)
                         goalOn = swNamed.Contains("goal"); scorerOn = swNamed.Contains("scorer"); ppOn = swNamed.Contains("pp"); capOn = swNamed.Contains("cap");
@@ -622,7 +623,8 @@ namespace SeasonReview
                 if (_igTheirs) DismissInFmGoal("setting off");
                 if (_scorerTheirs) DismissInFmScorer();
             }
-            _goalTheirs = goalTheirs;
+            if (_goalOurs && !goalOurs && !_igTheirs) DismissInFmGoal("setting off");
+            _goalTheirs = goalTheirs; _goalOurs = goalOurs; SyncFoeLook();
             Say(goalOn, _igOn, "goal", "c");
             string scorerPlace = InFmCfg.HasJson ? (InFmCfg.GetStr("scorer", "place7", null) ?? "tl") : "tl";   // scorer-tl-v1 (c20 PC: old json place "tc" from the small card put the R7 card top-centre): the R7 card reads its own key, default tl
             string capWhere = InFmCfg.GetStr("cap", "where", "board");
@@ -787,13 +789,13 @@ namespace SeasonReview
             if (ours < prior || (ours == prior && opposing < previousOpp))
             {
                 bool against = ours == prior;
-                if (against && !_goalTheirs) { if (_igMode != IgMode.None) DismissInFmGoal("goal taken back"); return; }
+                if (!(against ? _goalTheirs : _goalOurs)) { if (_igMode != IgMode.None) DismissInFmGoal("goal taken back"); return; }
                 ShowInFmVar(now, hs, @as, c.Min, c.Period, against);
                 return;
             }
             bool initial = ours > prior || opposing > previousOpp;
             bool theirs = initial ? LatestGoalAgainst(c.MineHome, hs, @as, prior, previousOpp) : _igTheirs;
-            if (theirs && !_goalTheirs) { if (_igMode != IgMode.None) DismissInFmGoal("newer goal"); return; }
+            if (!(theirs ? _goalTheirs : _goalOurs)) { if (_igMode != IgMode.None) DismissInFmGoal("newer goal"); return; }
             if (!initial && _igMode == IgMode.Moment)
             {
                 // A web-only card has no native scorer poll watching for a revised assist.
@@ -1407,7 +1409,7 @@ namespace SeasonReview
             _igSteps = null;
             bool had = _igObject != null;
             _igBand?.Release();
-            ReleaseGoalFx();
+            ReleaseBothFx(); ReleaseFoeLine();
             ReleaseGoalPair(); _goalPairShown = false;
             _smSerial = -1; _smSource = null; _smChoice = null;
             _igBand = null;

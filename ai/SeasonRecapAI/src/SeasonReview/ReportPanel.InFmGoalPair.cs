@@ -43,7 +43,7 @@ namespace SeasonReview
         private PairRow _pair;
 
         // True only while the names really are on screen, so FM's own caption stays whenever ours could not come.
-        internal bool GoalPeopleShowing => _pair?.Up == true ||
+        internal bool GoalPeopleShowing => _pair?.Up == true || FoeLineNamed ||
             _igBand?.Styled == true && _igMode == IgMode.Band && _igBind is GoalBind.None or GoalBind.Refresh && _igHasIncident;
 
         // The usual band writes the scorer itself. With the row under it, it names the club, so nobody is on screen twice.
@@ -79,7 +79,7 @@ namespace SeasonReview
             var g = _goalPair; var v = _igBand;
             if (v == null) return;
             bool plate = _igMode is IgMode.Band or IgMode.Moment or IgMode.Check && _igBind is GoalBind.None or GoalBind.Refresh && !v.Folded;
-            if (!plate || g?.Scorer?.Name is not { Length: > 0 }) { HideGoalPair(); return; }
+            if (!plate || FoeLineUp || g?.Scorer?.Name is not { Length: > 0 }) { HideGoalPair(); return; }
             bool lab = GoalLabOn, scene = lab && _fx?.Active == true, letters = !lab && v.Styled;
             if (scene && _fx.Live == null) return;                                   // the clock starts with the first picture
             if (letters && (g.Assist == null || v.R3?.Style == "g")) { HideGoalPair(); return; }   // those bands write the scorer, one of them both

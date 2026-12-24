@@ -60,7 +60,8 @@ const web={on:true};window.YG={mods:{},ovck:{rows:['on'],lines:()=>8,is:k=>!!web
     YG.mods.shop2 = { mine: cs => Object.fromEntries(cs.map(c => [c, c === 'ovset' ? [{ key: 'ovset.base', name: '먹빛', wear: !worn.length }, { key: 'ovset.terrace', name: '테라스', wear: !!worn.length }] : [{ key: c + '.base', name: '기본', wear: true }]])), wear: k => { worn.push(k); return true; } }; });
   await p.click('[data-ovktab="time"]'); await p.click('[data-ovktab="look"]'); await p.waitForTimeout(50);
   // style-4-v1: the owned theme sits in the style row (base theme = the styles themselves), scenes stay below
-  assert.equal((await p.$$('[data-ovkwear]')).length, 6); assert.ok(await p.$('.ovk-st [data-ovkwear="ovset.terrace"]')); assert.equal(await p.$('[data-ovkwear="ovset.base"]'), null);
+  assert.equal((await p.$$('[data-ovkwear]')).length, 5);   // goal-foe-v1: the goal scenes moved to their own picker (goal_foe_test)
+  assert.ok(await p.$('.ovk-st [data-ovkwear="ovset.terrace"]')); assert.equal(await p.$('[data-ovkwear="ovset.base"]'), null);
   assert.equal(await p.$eval('[data-ovkst="h"]', e => e.className), 'on');
   await p.click('[data-ovkwear="ovset.terrace"]'); await p.waitForTimeout(50);
   assert.deepEqual(await p.evaluate(() => worn), ['ovset.terrace']); assert.equal(await p.$eval('[data-ovkwear="ovset.terrace"]', e => e.className), 'th on');

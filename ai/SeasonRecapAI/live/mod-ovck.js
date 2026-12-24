@@ -21,7 +21,7 @@
     info: ['두 팀의 점유율 · 슈팅 · xG를 보여줘요. 팬 채팅 위에 붙이거나 FM 안에 따로 띄울 수 있어요.', ['tr', 'tc', 'bl']],
     cap: ['비서가 상황에 맞춰 한마디씩 해요. 따로 떼면 끌어서 옮길 수 있어요 (야고비 창이면 Alt를 누른 채 끌기).', []],
     pp: ['우리 팀 선수의 평점과 체력을 보여줘요. 팬 채팅 위에 붙이거나 FM 안에 따로 띄울 수 있어요.', ['tr']],
-    goal: ['우리 팀이 골을 넣을 때 GOAL! 연출을 보여줘요. 자리와 크기는 자리 · 크기에서 바꿔요.', []],
+    goal: ['골이 들어갈 때 가운데에 장면을 보여줘요. 우리 골과 실점의 모습은 모양에서, 자리는 자리 · 크기에서 바꿔요.', []],
     scorer: ['득점자의 얼굴과 시즌 기록을 보여줘요.', ['tl', 'tc', 'tr', 'bl']],
     subcard: ['교체 시각과 들어오고 나간 선수를 6초간 보여줘요.', []],
     pktrack: ['승부차기 점수와 성공 여부를 보여줘요.', []],
@@ -244,6 +244,7 @@
       });
       if (op.mo) cfg.ui = Object.assign({}, cfg.ui, op.mo);
       if (op.moReset) { view.rszMo = true; MO_ID.forEach(function (k) { if (view.resets.indexOf(k) < 0) view.resets.push(k); }); }
+      if (op.goal) { edited = true; Y.mods.goalpick.apply(cfg, op.goal); }   // goal-foe-v1
       if (op.lang) cfg.pieces.goal = Object.assign({}, cfg.pieces.goal, { lang: op.lang });
       // goal-size-v1 (jacob 12-23 "가운데 goal 이거도 위치조정이나 사이즈 조절 가능하게"): nothing of it is kept in the config. The size
       // goes as a one-shot setSize {goal: percent} (the core writes it where a drag inside FM writes too, and reports it back as
@@ -715,7 +716,7 @@
   }
   // ov-set-shop-v1 (12-23, coordinator's call after jacob's "더 쉽고 쓰기편하게"): the coin-shop overlay themes and scenes the user owns are
   // picked here too. The shop module does the wearing (same rules, nothing bought here); it lives in the main window only.
-  var WEARS = [['ovgoal', '골 장면'], ['fxwin', '승리 장면'], ['fxcup', '우승 · 승격 장면'], ['fxmom', 'MOM 장면'], ['fxsave', '선방 장면']], shopAsk = 0;
+  var WEARS = [['fxwin', '승리 장면'], ['fxcup', '우승 · 승격 장면'], ['fxmom', 'MOM 장면'], ['fxsave', '선방 장면']], shopAsk = 0;
   function shopMod() { return !isOv && Y.shop && Y.shop.__x && Y.mods.shop2 && Y.mods.shop2.mine ? Y.mods.shop2 : null; }
   function wearHtml() {
     var m = shopMod(), h = '<h4 class="ovk-sh">상점에서 산 장면<small>가진 것 중에서 골라요</small></h4>';
@@ -748,10 +749,18 @@
       '<p class="ovk-note">경기가 끝나면 우승, 특별한 승리, 승리, MOM 순서로 하나만 나와요. ' + (size === 'f' ? '선방과 경기 중 순간은 전체 화면에서도 작게 나와요. ' : '') + '장면은 끌어서 옮길 수 있고, X를 누르면 바로 닫혀요.</p>' +
       '<div class="ovk-ft"><button type="button" data-ovkmr="1" title="끌어서 옮긴 장면을 처음 자리와 크기로 되돌려요"' + no + '>↺ 장면 처음 자리로</button></div>';
   }
+  // goal-foe-v1: our goals and goals against, each with its own scene (mod-goalpick.js)
+  var pickAsk = 0;
+  function goalHtml(v) {
+    var p = Y.mods.goalpick;
+    if (!p && !pickAsk && Y.loadMod) { pickAsk = 1; Y.loadMod('goalpick', function () { redraw(); }); }
+    return '<h4 class="ovk-sh">골 장면</h4>' + (p ? '<div class="ovk-gp">' + p.html(v.cfg, { locked: !canFm(), noShop: isOv }) + '</div>' : '<p class="ovk-note">불러오는 중…</p>');
+  }
   function lookHtml(v) {
     var lang = piece(v.cfg, 'goal').lang === 'en' ? 'en' : 'ko', no = !canFm() ? ' disabled' : '';
     return '<h4 class="ovk-sh">중계 모양<small>하나만 골라요</small></h4>' + styleHtml(v) +
       '<p class="ovk-note ovk-stn">' + (themesMine().some(function (it) { return it.wear; }) ? '내 테마를 입고 있어요. 스타일을 누르면 테마를 벗고 그 스타일로 바뀌어요.' : '스타일은 FM 안 조각의 색과 모서리를 바꿔요.' + (shopMod() ? '' : ' 산 테마는 야고비 창의 👁 설정에서 같이 보여요.')) + '</p>' +
+      goalHtml(v) +
       '<h4 class="ovk-sh">장면 글자<small>GOAL · 승리 같은 큰 글자</small></h4><div class="ovk-o"><span>글자</span><div>' + [['ko', '한국어'], ['en', 'English']].map(function (r) {
         return '<button type="button" data-ovklang="' + r[0] + '" class="' + (lang === r[0] ? 'on' : '') + '" aria-pressed="' + (lang === r[0]) + '"' + no + '>' + r[1] + '</button>'; }).join('') + '</div></div>' +
       wearHtml() + momentHtml(v) +
@@ -794,11 +803,11 @@
   }
   // which piece a control belongs to (rows, switches, 창 | FM, ▾, sliders, places, style chips, shop scenes)
   function keyOf(t) {
-    var el = t && t.closest && t.closest('[data-ovkk],[data-ovkm],[data-ovkpc],[data-ovkd],[data-ovkt],[data-ovktp],[data-ovkpl],[data-ovkcap],[data-ovkst],[data-ovklang],[data-ovkwear],[data-ovkkeep],[data-ovkrec],[data-ovkz],[data-ovkgz]');
+    var el = t && t.closest && t.closest('[data-ovkk],[data-ovkm],[data-ovkpc],[data-ovkd],[data-ovkt],[data-ovktp],[data-ovkpl],[data-ovkcap],[data-ovkst],[data-ovklang],[data-ovkwear],[data-ovkkeep],[data-ovkrec],[data-ovkz],[data-ovkgz],[data-gpk],[data-gpkplay]');
     if (!el) { el = t && t.closest && t.closest('.ovk-rw,.ovk-tm'); el = el && el.querySelector('[data-ovkk],[data-ovkt]'); if (!el) return ''; }
     var a = function (n) { return el.getAttribute('data-ovk' + n); };
     return a('k') || a('m') || a('pc') || a('rec') || a('d') || a('t') || a('tp') || a('pl') || (a('cap') != null ? 'cap' : '') || (a('keep') != null ? 'board' : '') ||
-      (a('st') || a('lang') || a('z') || a('gz') ? 'goal' : '') || (/^(ovgoal|fx)/.test(a('wear') || '') ? 'goal' : '');
+      (a('st') || a('lang') || a('z') || a('gz') || el.hasAttribute('data-gpk') || el.hasAttribute('data-gpkplay') ? 'goal' : '') || (/^fx/.test(a('wear') || '') ? 'goal' : '');
   }
   // no redraw: the picture and its line change in place while the pointer moves
   function hint(t) {
@@ -838,7 +847,15 @@
   }
   function act(t) {
     if (!t || t.disabled) return false;
-    var c = K(), v = current(), el;
+    var c = K(), v = current(), el, got = tab() === 'look' && Y.mods.goalpick && Y.mods.goalpick.press(t, v.cfg);
+    if (got) {
+      if (got.shop) { close(); Y.mods.goalpick.openShop(); return false; }
+      if (got.goal && canFm()) {
+        var gm = got.wear && shopMod(); if (gm) gm.wear(got.wear);
+        schedule(got.goal.on ? { goal: got.goal, master: true, prev: null } : { goal: got.goal }, true);
+      }
+      return true;
+    }
     if ((el = t.closest('[data-ovktab]'))) { S.tab = el.getAttribute('data-ovktab'); S.det = ''; try { localStorage.setItem(TAB, S.tab); } catch (e) { } }
     else if ((el = t.closest('[data-ovkta]'))) {
       var pa = el.getAttribute('data-ovkta'), tm = {};
@@ -957,10 +974,11 @@
     var focus = document.activeElement, query = '';
     if (focus && host.contains(focus) && focus.attributes) {
       Array.prototype.forEach.call(focus.attributes, function (a) {
-        if (/^data-(ovk[a-z]+|v)$/.test(a.name) && /^[a-z0-9._:-]+$/.test(a.value)) query += '[' + a.name + '="' + a.value + '"]';
+        if (/^data-(ovk[a-z]+|gpk[a-z]*|v)$/.test(a.name) && /^[a-z0-9._:-]+$/.test(a.value)) query += '[' + a.name + '="' + a.value + '"]';
       });
     }
     host.innerHTML = html;
+    if (Y.mods.goalpick) Y.mods.goalpick.paint(host, current().cfg);
     lst = host.querySelector('.ovk');
     if (lst) {
       var pill = host.querySelector('.ovk-pill'), mx = isOv ? +window.__ovMax : parseInt(host.style.maxHeight, 10);
@@ -1122,6 +1140,7 @@
       ".ovk-pv{flex:none;width:340px;box-sizing:border-box;padding:12px;background:#0c0f13;border-left:1px solid var(--line)}.ovk-pv>b{font-size:14px}.ovk-pv .ovk-note{margin:3px 0 8px;padding:0}.ovk-pv .ovk-map{margin:0;height:208px}.ovk-pv button{font:inherit;cursor:pointer;color:inherit;padding:0;border:0;background:transparent}.ovk-w .ovk-map button{flex-direction:column;gap:2px;overflow:hidden;font-size:10px;transition:box-shadow .15s}.ovk-map button span{white-space:nowrap}.ovk-map button small{display:inline;margin-left:3px;font-size:9px;font-weight:700;color:var(--accent)}.ovk-map button s{display:flex;text-decoration:none;gap:2px;width:78%;opacity:.3}.ovk-map button.on s{opacity:1}.ovk-map s u{display:block;height:3px;border-radius:2px;background:#8f9bb0;text-decoration:none}.ovk-map .a-row{align-items:center}.ovk-map .a-row u{flex:1}.ovk-map .a-row b{width:14px;height:6px;border-radius:2px;background:var(--accent)}.ovk-map .a-face{flex-wrap:wrap;align-items:center}.ovk-map .a-face:before{content:'';width:9px;height:9px;border-radius:50%;background:var(--accent);flex:none}.ovk-map .a-face u{flex:1 1 60%}.ovk-map .a-face u+u{flex-basis:100%;margin-left:11px}.ovk-map .a-face u+u+u{width:40%;flex:none}.ovk-map .a-goal{justify-content:center;font-size:15px;font-weight:900;letter-spacing:.5px;color:var(--accent);font-style:italic}.ovk-map .a-bars,.ovk-map .a-list,.ovk-map .a-chat{flex-direction:column}.ovk-map .a-bars u{height:4px;background:linear-gradient(90deg,#ff5a7a 40%,#39445a 40%)}.ovk-map .a-bars u+u{background:linear-gradient(90deg,#ff5a7a 62%,#39445a 62%)}.ovk-map .a-list u:nth-child(odd){background:#6f7b90}.ovk-map .a-chat u:nth-child(1){width:70%}.ovk-map .a-chat u:nth-child(2){width:95%}.ovk-map .a-chat u:nth-child(3){width:55%}.ovk-map .a-chat u:nth-child(4){width:85%}.ovk-w .ovk-map button.mn span{display:none}.ovk-w .ovk-map button.mn s{width:84%}.ovk-w .ovk-map button.mn s u+u+u{display:none}.ovk-w .ovk-map button.gh{display:none}.ovk-w .ovk-map button.gh.hl{display:flex;z-index:3}.ovk-w .ovk-map button.hl{z-index:4;background:#0e1116;box-shadow:0 0 0 2px #fff,0 0 0 5px rgba(255,255,255,.28);animation:ovkHl 1.1s ease-in-out infinite}@keyframes ovkHl{50%{box-shadow:0 0 0 2px #fff,0 0 0 9px rgba(255,255,255,.08)}}.ovk-map .pg{position:absolute;left:0;bottom:0;height:2px;width:100%;background:var(--accent);transform-origin:0 50%;animation:ovkPg 3s linear infinite}@keyframes ovkPg{from{transform:scaleX(0)}to{transform:none}}.ovk-tell{margin:8px 0 0;min-height:58px;padding:8px 9px;border-radius:7px;background:#171b22;font-size:11.5px;line-height:1.45;color:var(--muted)}.ovk-tell b{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-bottom:3px;font-size:12.5px;color:var(--ink)}.ovk-tell em{font-style:normal;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:8px;background:#2a3039;color:var(--muted)}.ovk-tell em.on{background:var(--accent);color:#17130a}.ovk-pic{position:relative;display:flex;align-items:center;justify-content:center;min-height:86px;margin:0 0 7px;padding:8px;border-radius:6px;overflow:hidden;background:linear-gradient(#2f7a46,#27653a)}.ovk-pic img{display:block;max-width:100%;max-height:190px;border-radius:4px}.ovk-pic .n2{position:absolute;left:8px;top:50%;width:calc(100% - 16px);transform:translateY(-50%);animation:ovkN2 5s steps(1) infinite}@keyframes ovkN2{0%{opacity:0}50%,100%{opacity:1}}.ovk-pic .pg{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--accent);transform-origin:0 50%;animation:ovkPg 3s linear infinite}.ovk-pic.sk{flex-direction:column;gap:7px;background:#20262f}.ovk-pic.sk s{display:flex;gap:4px;width:62%;text-decoration:none}.ovk-pic.sk s u{display:block;height:6px;border-radius:3px;background:#8f9bb0;text-decoration:none}.ovk-pic.sk small{font-size:10.5px;color:var(--muted)}.ovk-pic.sk .a-row{align-items:center}.ovk-pic.sk .a-row u{flex:1}.ovk-pic.sk .a-row b{width:26px;height:11px;border-radius:3px;background:var(--accent)}.ovk-pic.sk .a-face{flex-wrap:wrap;align-items:center}.ovk-pic.sk .a-face:before{content:'';width:18px;height:18px;border-radius:50%;background:var(--accent);flex:none}.ovk-pic.sk .a-face u{flex:1 1 60%}.ovk-pic.sk .a-face u+u{flex-basis:100%;margin-left:22px}.ovk-pic.sk .a-goal{justify-content:center;font-size:30px;font-weight:900;font-style:italic;color:var(--accent)}.ovk-pic.sk .a-bars,.ovk-pic.sk .a-list{flex-direction:column}.ovk-pic.sk .a-bars u{height:8px;background:linear-gradient(90deg,#ff5a7a 40%,#39445a 40%)}.ovk-pic.sk .a-bars u+u{background:linear-gradient(90deg,#ff5a7a 62%,#39445a 62%)}@media (prefers-reduced-motion:reduce){.ovk-w .ovk-map button,.ovk-map .pg,.ovk-pic .pg,.ovk-pic .n2{animation:none!important}}[data-theme=\"light\"] .ovk-wmc .ovk-tell{background:#fff}[data-theme=\"light\"] .ovk-wmc .ovk-tell em{background:#dfe5ee}" +
       ".ovk-tl{margin-top:12px;display:grid;gap:6px}.ovk-tl>small{color:var(--muted);font-size:11.5px}.ovk-tl>div{display:grid;grid-template-columns:74px 1fr 58px;align-items:center;gap:7px;font-size:11.5px;color:var(--muted)}.ovk-tl em{font-style:normal}.ovk-tl u{display:block;height:8px;border-radius:4px;background:#232a34;text-decoration:none;overflow:hidden}.ovk-tl u i{display:block;height:100%;border-radius:4px;background:var(--accent)}.ovk-tl u.dots{display:flex;gap:3px;background:none}.ovk-tl u.dots i{flex:1 1 0;background:#4d7fd6}.ovk-tl span{text-align:right;color:var(--ink);font-weight:700}.ovk-tl .off{opacity:.4}" +
       ".ovk-sh{margin:12px 12px 5px;font-size:13px;font-weight:800;color:var(--ink)}.ovk-sh small{margin-left:7px;font-size:11.5px;font-weight:500;color:var(--muted)}.ovk-w .ovk-sh+.ovk-d,.ovk-w .ovk-sh+.ovk-st,.ovk-w .ovk-sh+.ovk-o{margin-top:0}.ovk-a>.ovk-st,.ovk-a>.ovk-o{margin:0 12px 6px}.ovk-a>.ovk-note{margin:10px 12px}" +
+      ".ovk-gp{margin:0 12px 12px}" +
       ".ovk-w .ovk-pl{padding-top:2px;padding-bottom:2px;border:0}.ovk-w .ovk-pl .ovk-o>span{flex:none;width:98px;white-space:nowrap}.ovk-w .ovk-wr{grid-template-columns:118px 1fr;margin:0 12px 5px;align-items:flex-start}.ovk-w .ovk-wr>span{flex:none;width:118px;padding-top:5px;white-space:nowrap}.ovk-w .ovk-wr>div{display:flex;flex-wrap:wrap;gap:4px}.ovk-w .ovk-wr em{font-style:normal;font-size:11.5px;color:var(--muted);align-self:center;margin-left:4px}.ovk-th{display:flex;align-items:center;gap:8px;margin:10px 12px 8px;color:var(--muted);font-size:12px}.ovk-th .ovk-tr{margin-left:auto}.ovk-w .ovk-tr{all:unset;box-sizing:border-box;cursor:pointer;padding:6px 11px;border:1px solid #3a414b;border-radius:7px;color:var(--ink);font-size:12px;font-weight:700}.ovk-tr:hover{border-color:var(--accent)}.ovk-tr[disabled]{opacity:.45;cursor:default}" +
       ".ovk-pc{display:inline-flex;flex:none;border:1px solid #3a414b;border-radius:7px;overflow:hidden}.ovk-w .ovk-pc button{all:unset;box-sizing:border-box;cursor:pointer;padding:6px 10px;font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap}.ovk-w .ovk-pc button+button{border-left:1px solid #3a414b}.ovk-w .ovk-pc button.on{background:var(--accent);color:#17130a}.ovk-w .ovk-pc button[disabled]{opacity:.45;cursor:default}.ovk-w .ovk-pc button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}" +
       ".ovk-tm{display:grid;grid-template-columns:118px minmax(60px,1fr) auto 44px;align-items:center;gap:10px;margin:0 12px 6px;padding:9px 11px;background:#1b1f26;border-radius:8px}.ovk-tn b{display:block;font-size:13.5px}.ovk-tn small{display:block;margin-top:1px;font-size:11px;color:var(--muted)}.ovk-w .ovk-gz{grid-template-columns:118px minmax(60px,1fr) 52px}.ovk-w.nar .ovk-gz{grid-template-columns:1fr 52px}.ovk-tm input{width:100%;margin:0;accent-color:var(--accent);cursor:pointer}.ovk-tm input[disabled]{opacity:.45;cursor:default}.ovk-tm output{text-align:right;font-size:14px;font-weight:800;color:var(--accent);white-space:nowrap}" +

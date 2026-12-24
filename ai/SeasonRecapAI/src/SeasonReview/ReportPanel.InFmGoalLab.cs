@@ -134,7 +134,7 @@ namespace SeasonReview
         private struct LabGlyph { internal int X, W; }
 
         private bool GoalLabStock => GoalPlateLook && _igBand?.Styled != true;
-        private bool GoalLabOn => _igBand?.Lab?.Ready == true && (_igMode is IgMode.Moment or IgMode.Check || GoalLabStock);
+        private bool GoalLabOn => _igBand?.Lab?.Ready == true && (_igMode is IgMode.Moment or IgMode.Check || FoeNow || GoalLabStock);
         private long LabGoalKey => GoalEffectSerial * 10000L + _igHs * 100 + _igAs;   // one goal: fixture, rollback generation and score
         private const float GoalFit = InFmSizeState.GoalFit;   // goal-fit-v1 (jacob 12-23 17:34 KST "goal 전체적인 사이즈도 한 10퍼", 19:21 "Goal 15퍼정도 더", and 19:22 the same for the two cells; 23:23 "goal 전체사이즈 10퍼 키우자"): plate and names together
         private float GoalBaseW() => GoalPlateLook ? PpPx(LabBoxW * LabSize) : PpPx(IgBandBoxW * GoalFit);
@@ -542,12 +542,15 @@ namespace SeasonReview
             g.Number = n.Success && n.Value.Length < 4 ? int.Parse(n.Value, CultureInfo.InvariantCulture) : 0;
             if (SceneWords.English) word = SceneWords.Big(word);   // scene-lang-v1: everything above was decided on the Korean word
             g.Text = word;
+            if (plain) StopFoeLine();
+            else if (StartFoeLine(g)) { StartGoalFx(g); g.WordJob = null; SetScorerDisplay(g.Stage.Box, false); LayoutGoalLab(); return; }   // goal-foe-v1
             if (!plain && StartGoalFx(g)) { g.WordJob = null; LayoutGoalLab(); return; }   // goalfx-v1: a scene bought in the coin shop
             g.Text = word = word.TrimEnd('!');
-            var tone = LabToneOf(g.Look, kind);
+            var tone = kind == LabKind.Against && _foeWord == "club" ? FoeClubTone() : LabToneOf(g.Look, kind);
+            SetScorerDisplay(g.Stage.Box, true);
             BandSurface(g.Plate.Box, kind == LabKind.Goal ? g.Red : tone.Main == LabToneOf(g.Look, LabKind.Special).Main ? g.Gold : LabTeamPlate(g, tone), LabInk(tone.Main));
             g.Word.style.color = new StyleColor(LabInk(tone.Word));
-            int bar = kind == LabKind.Goal ? g.Look.Bar : kind == LabKind.Against ? g.Look.Theirs : tone.Line;
+            int bar = kind == LabKind.Goal ? g.Look.Bar : kind == LabKind.Against && _foeWord != "club" ? g.Look.Theirs : tone.Line;
             foreach (var mark in g.Mark) mark.Box.style.backgroundColor = new StyleColor(LabInk(bar));
             g.TagText.style.backgroundColor = new StyleColor(LabInk(tone.Line)); g.TagText.style.color = new StyleColor(LabInk(LabOn(tone.Line)));
             g.WordFor = null; g.WordMap = null;
@@ -602,7 +605,7 @@ namespace SeasonReview
             if (g?.Ready != true) return;
             bool cancel = _igMode is IgMode.Var or IgMode.BandPullback;
             GoalCrests(out var home, out var away);
-            BindGoalFxCrests();
+            BindGoalFxCrests(); _foeDirty = _foeLine;
             BandImage(g.HomeCrest.Box, null, ref g.HomeShown, home);
             BandImage(g.AwayCrest.Box, null, ref g.AwayShown, away);
             g.FoldText.text = g.Text + "  " + GoalShownHs + " - " + GoalShownAs;
@@ -680,7 +683,7 @@ namespace SeasonReview
             PlaceLabLine(g);
             LayLabScene(g, left, top, pw, ph, u);
             g.Settled = false;
-            LayoutGoalFx();
+            LayoutGoalFx(); SetScorerDisplay(g.Stage.Box, !GoalFxActive && !FoeLineUp); LayFoeLine();
         }
 
         // The row of names carries the round corners on its side of the sheet.
@@ -830,6 +833,7 @@ namespace SeasonReview
         private void AnimateGoalLab(float age, float total)
         {
             if (GoalFxActive) { AnimateGoalFx(age, total); return; }
+            if (FoeLineUp) { AnimateFoeLine(age, total); return; }
             var g = _igBand.Lab;
             PumpLabWord(g);
             g.Seen = Environment.TickCount;

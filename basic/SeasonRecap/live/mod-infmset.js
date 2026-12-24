@@ -272,6 +272,7 @@
       '.st-infmset .ifs-wrap .ifs-bd{background:var(--panel);padding:11px 13px;gap:11px}.st-infmset .ifs-wrap .ifs-col{min-height:32px}',
       '.st-infmset .ifs-wrap .ifs-col-mv{width:28px;height:26px}.st-infmset .ifs-wrap .ifs-cks .ifs-ck{color:inherit}',
       '.st-infmset .ifs-wrap .ifs-st .ifs-msg{white-space:normal}.st-infmset .ifs-wrap .ifs-sample{display:flex;align-items:center;flex-wrap:wrap;gap:8px}',
+      '.st-infmset .ifs-goalpick{grid-column:1/-1;min-width:0;padding:13px 14px 15px;background:var(--panel)}',
       '.st-infmset .ifs-wrap .ifs-sample>small{flex:1;min-width:120px}.st-infmset .ifs-wrap .ifs-perf :is(tfoot,.is-heavy) :is(th,td){color:var(--acc-t,var(--acc))}'
     ].join('');
     document.head.appendChild(st);
@@ -462,6 +463,7 @@
   }
 
   // One preference covers both pieces without changing either piece's on/off state.
+  var pickAsk = 0;
   function setGoalTheirs(pcs, show) {
     pcs.goal.theirs = pcs.scorer.theirs = show;
   }
@@ -472,6 +474,7 @@
       pcs[p.id] = { on: p.defOn, place: p.defPl || 'tc', scale: 100, alpha: 2 };
     });
     setGoalTheirs(pcs, true);
+    pcs.goal.ours = true; pcs.goal.against = 'line';   // goal-foe-v1
     pcs.subcard.theirs = true;
     pcs.cap.where = 'board';
     pcs.board.gstrip = true; pcs.board.gsq = false;
@@ -569,6 +572,8 @@
       } else if (p.id === 'goal') {
         if (Number.isInteger(s.hold) && s.hold >= 3 && s.hold <= 20) d.hold = s.hold;   // ov-time-v1: any whole second the 👁 시간 page can set (was 5 / 7 / 10 only, which threw the user's time away on the next save here)
         if (s.lang === 'ko' || s.lang === 'en') d.lang = s.lang;   // scene-lang-v1
+        if (typeof s.ours === 'boolean') d.ours = s.ours;
+        if (typeof s.against === 'string' && /^[a-z0-9]{2,10}$/.test(s.against)) d.against = s.against;
       }
       else if (p.id === 'scorer' && typeof s.season === 'boolean') d.season = s.season;
       if (p.id === 'cap' && /^(board|chat|solo)$/.test(s.where)) d.where = s.where;
@@ -904,9 +909,13 @@
     var chosen = PIECES.filter(function (m) { return CFG.pieces[m.id].on; }).length;
     function groupHtml(group) {
       var items = group.items, count = items.filter(function (m) { return CFG.pieces[m.id].on; }).length + '/' + items.length;
-      var shared = group.goals ? '<div class="ifs-row ifs-pref" style="grid-column:1/-1" role="group" aria-label="상대 골도 보이기" data-sttxt="상대 골도 보이기 실점 골 연출 goal 득점자 카드">'
-        + '<div><b>상대 골도 보이기</b><small>골 연출과 득점자 카드 중 켜 둔 항목에 적용돼요.</small></div>'
-        + segHtml('pbool', 'goal.theirs', [['1', '켜기'], ['0', '끄기']], CFG.pieces.goal.theirs ? '1' : '0') + '</div>' : '';
+      // goal-foe-v1: our goals and goals against, each with its own scene (was one 상대 골도 보이기 switch)
+      var shared = '', pick = Y.mods.goalpick;
+      if (group.goals) {
+        if (pick) shared = '<div class="ifs-goalpick">' + pick.html(CFG, { locked: !READ_OK }) + '</div>';
+        else if (!pickAsk && Y.loadMod) { pickAsk = 1; Y.loadMod('goalpick', wornChanged); }
+        if (pick && pickAsk < 2) { pickAsk = 2; pick.ready(wornChanged); }
+      }
       var list = '<div class="ifs-list">' + shared + items.map(pieceHtml).join('') + '</div>';
       if (group.fold) return fold(group.fold, group.title, count) + list + '</details>';
       return '<section><div class="ifs-labhd"><b>' + group.title + '</b><small>' + count + '</small></div>' + list + '</section>';
@@ -980,7 +989,7 @@
     });
     updateGate();
     if (oldFocus && oldFocus.matches('button, input')) {
-      var selector = ['data-ifs', 'data-ifs-master', 'data-ifs-pon', 'data-k', 'data-v'].map(function (n) {
+      var selector = ['data-ifs', 'data-ifs-master', 'data-ifs-pon', 'data-k', 'data-v', 'data-gpk', 'data-gpkplay'].map(function (n) {
         return oldFocus.hasAttribute(n) ? '[' + n + '="' + CSS.escape(oldFocus.getAttribute(n)) + '"]' : '';
       }).join('');
       var next = selector && HOST_EL.querySelector(selector);
@@ -989,6 +998,7 @@
         if (next) next.focus({ preventScroll: true });
       }
     }
+    if (Y.mods.goalpick) Y.mods.goalpick.paint(HOST_EL, CFG);
     preview();
     if (OV_EL && OV_EL.__stRefresh) try { OV_EL.__stRefresh(); } catch (e) { }
   }
@@ -1001,6 +1011,18 @@
 
   function onClick(e) {
     if (e.target && e.target.getAttribute && e.target.getAttribute('data-ifs-pon')) { e.stopPropagation(); return; }
+    var got = Y.mods.goalpick && Y.mods.goalpick.press(e.target, CFG);
+    if (got) {
+      if (got.shop) { Y.mods.goalpick.openShop(); return; }
+      if (got.goal) {
+        if (!READ_OK) { setStatus('연결 대기 · 저장하지 않았어요.'); return; }
+        selected = 'goal';
+        Object.assign(CFG.pieces.goal, got.goal); setGoalTheirs(CFG.pieces, got.goal.theirs);
+        if (got.wear) wearLook('ovgoal', got.wear.split('.')[1]);
+        scheduleSave();
+      }
+      render(); return;
+    }
     var b = e.target && e.target.closest ? e.target.closest('[data-ifs]') : null;
     if (!b || b.disabled) return;
     var act = b.getAttribute('data-ifs'), k = b.getAttribute('data-k') || '', v = b.getAttribute('data-v') || '';
@@ -1011,7 +1033,7 @@
     if (act === 'open') selected = OPEN_MAP[k] ? '' : k;
     else if (act === 'nkind') selected = 'notice';
     else if (act === 'ppcol' || act === 'ppmove') selected = 'pp';
-    else if (act === 'ui' || act === 'set' || k === 'goal.theirs') selected = '';
+    else if (act === 'ui' || act === 'set') selected = '';
     else if (CFG.pieces[k.split('.')[0]]) selected = k.split('.')[0];
     if (act === 'open') { OPEN_MAP[k] = !OPEN_MAP[k]; render(); return; }
     if (act === 'enable') { CFG.on = true; render(); scheduleSave(); HOST_EL.querySelector('[data-ifs-master]').focus({ preventScroll:true }); return; }
@@ -1074,7 +1096,6 @@
     var sp = k.split('.'), pc = CFG.pieces[sp[0]];
     if (!pc || !sp[1]) return;
     if (act === 'pint') pc[sp[1]] = +v;
-    else if (act === 'pbool' && k === 'goal.theirs') setGoalTheirs(CFG.pieces, v === '1');
     else if (act === 'pbool') pc[sp[1]] = v === '1';
     else if (act === 'pstr' && (k !== 'cap.where' || /^(board|chat|solo)$/.test(v))) pc[sp[1]] = v;
     render(); scheduleSave();
@@ -1196,5 +1217,13 @@
       });
   }
 
-  Y.mods.infmset = { mount: mount, wornChanged: wornChanged, syncSet: syncSet };
+  // The coin shop saved a goal scene while this page stood open behind it.
+  function takeGoal(g) {
+    if (!CFG || !LAST_SAVED || !g) return;
+    var was = JSON.parse(LAST_SAVED);
+    [CFG, was].forEach(function (c) { ['on', 'ours', 'theirs', 'against'].forEach(function (k) { if (g[k] != null) c.pieces.goal[k] = g[k]; }); setGoalTheirs(c.pieces, c.pieces.goal.theirs); });
+    LAST_SAVED = JSON.stringify(was); wornChanged();
+  }
+
+  Y.mods.infmset = { mount: mount, takeGoal: takeGoal, wornChanged: wornChanged, syncSet: syncSet };
 })();

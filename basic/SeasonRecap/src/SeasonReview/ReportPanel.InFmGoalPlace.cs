@@ -111,7 +111,7 @@ namespace SeasonReview
         }
 
         // The smallest words of the two names are 31 units at PairSize (22 of the sheet itself in the free scene); a band with its own lettering (no plate) keeps the older limit.
-        private float GoalLeastZoom => GoalPlateLook ? Mathf.Clamp(12f / ((GoalFxId == null ? 22f : 31f * PairSize) * LabSize * BasePanelScale()), .5f, 1f) : BasePanelScale() < 1f ? 1f : .8f;
+        private float GoalLeastZoom => GoalPlateLook ? Mathf.Clamp(12f / ((OurFxId == null ? 22f : 31f * PairSize) * LabSize * BasePanelScale()), .5f, 1f) : BasePanelScale() < 1f ? 1f : .8f;
 
         private string GoalSampleLook => GoalFxId + "|" + LabLookKey() + "|" + SceneWords.English;
 

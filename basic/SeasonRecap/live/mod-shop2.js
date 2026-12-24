@@ -831,7 +831,7 @@
       if(!i){nav('home');return model();}
       const actual=worn.find(w=>w.cat===i.cat&&(multiple(i.cat)?w.id===i.id:true));
       v.currentItem=(i.six&&overrides.find(w=>w.slot===ui.slot))||actual||(i.slot>=0&&currentSet.six?currentSet:entry(i.cat+'.base'))||i;
-      i.extra=(extras()?extras().extra(i):'')+(feature.controls?feature.controls(i):'');
+      i.extra=(extras()?extras().extra(i):'')+(feature.controls?feature.controls(i):'')+goalUse(i);
       i.refundable=i.own&&!!refundInfo(i.key);
     }
     return v;
@@ -890,6 +890,26 @@
       (rows.map(receipt).join('')+lines||'아직 구입한 상품이 없어요.')+'</div>'+
       '<div class="ys2-panel"><h3>정리 내역</h3>'+((s.rlog||[]).slice(0,12).map(r=>'<p>'+esc(r.why||entry(r.k)?.name||r.key||r.k||'단종 환급')+'　'+fmt((r.v||0)/X.CUR.per)+'</p>').join('')||'정리 내역이 없어요.')+'</div></section>';
   }
+  // goal-foe-v1 (jacob 12-24 22:42 KST): one purchase serves our goals and the goals against. The scene for ours is the worn piece, the one against is
+  // pieces.goal.against in the FM settings. Without FM only the first can be chosen.
+  const GOAL_FX=/^ovgoal\.(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|glass|grass|block|pulse|brush|net|flood|mosaic|smoke|shutter|chant|s\d\d)$/;
+  const foeOf=c=>{const g=c&&c.pieces&&c.pieces.goal;return g&&g.on===true&&g.theirs!==false?g.against||'line':'';};
+  function setFoe(id,said,both){
+    Y.loadMod('goalpick',()=>{const p=Y.mods.goalpick;
+      p.save(c=>{const n=p.patch(c,'foe',id).goal;if(both)n.ours=true;goalSet=p.apply(JSON.parse(JSON.stringify(c)),n);return n;}).then(()=>notify(said),()=>{goalSet=null;langAt=0;notify('실점 장면은 저장하지 못했어요. FM이 켜져 있을 때 다시 골라 주세요.');});
+    },()=>notify('실점 장면은 저장하지 못했어요. 다시 골라 주세요.'));
+  }
+  // After a refund: a scene that is no longer owned leaves the goals against too.
+  function foeCheck(){
+    if(!GOAL_FX.test('ovgoal.'+(goalSet?.pieces?.goal?.against||'crst')))return;
+    Y.loadMod('goalpick',()=>{Y.mods.goalpick.save(c=>{const a='ovgoal.'+(c.pieces?.goal?.against||'');return GOAL_FX.test(a)&&!ledgerOwn(liveShop(),a)?{against:'line'}:null;}).then(()=>{langAt=0;},()=>{});});
+  }
+  const goalSeg=(op,rows)=>'<div class="ys2-scenes ys2-goalfor">'+rows.map(r=>'<button type="button" data-do="'+op+'" data-val="'+r[0]+'" aria-pressed="'+!!r[2]+'">'+r[1]+'</button>').join('')+'</div>';
+  function goalUse(i){
+    if(!i.own||!GOAL_FX.test(i.key))return '';
+    if(!goalSet)return '';
+    return '<div class="ys2-info"><b>쓰는 곳</b>'+goalSeg('goaluse',[['us','우리 골',i.wear],['foe','실점',foeOf(goalSet)===i.id]])+'</div>';
+  }
   function startBuy(key){
     const orig=entry(key), use=orig?.cat==='use';
     if(orig?.target&&ui.view!=='detail'){detail(key);return draw();}
@@ -902,12 +922,22 @@
       refund:use?'':item.six?'환불할 때는 세트와 차감한 단품이 함께 돌아가요.':item.cat==='set'?'함께 산 구성품 단위로 환불해요.':'구입 기록 기준으로 환불해요.',
       help:'대상 상품은 산 값의 절반을 돌려받아요. 시즌당 3회까지 가능하며, 선물과 한 번 쓰기는 제외돼요.',
       run:()=>use?extras()?.consume(item):buy(q,(s,k)=>{detach(s);return !extras()||extras().mutate(s,k);})};
+    if(!use&&GOAL_FX.test(q.key)&&goalSet){
+      ui.goalFor='us';
+      pending.message='';pending.top=()=>'<div class="ys2-info"><b>어디에 쓸까요?</b><p>한 번 사면 두 곳에 다 쓸 수 있어요.</p>'+goalSeg('goalfor',[['us','우리 골'],['foe','실점'],['both','둘 다']].map(r=>r.concat(ui.goalFor===r[0])))+'</div>';
+      const before=liveShop().eq.ovgoal||'base',plain=pending.run;
+      pending.run=()=>{
+        const to=ui.goalFor,ok=to==='foe'?buy(q,(s,k)=>{s.eq.ovgoal=before;return !extras()||extras().mutate(s,k);}):plain();
+        if(ok&&to!=='us')setFoe(split(q.key)[1],to==='foe'?'실점 장면으로 저장했어요':'우리 골과 실점에 같이 저장했어요',to==='both');
+        return ok;
+      };
+    }
     draw();
   }
   function askRefund(k){
     const r=refundInfo(k);
     if(!r||!r.left)return notify('이번 시즌 환불 가능 횟수를 확인해 주세요.');
-    pending={title:'환불 확인',button:'환불하기',html:'<p>'+esc(r.keys.map(x=>entry(x)?.name||x).join(' · '))+'</p><p>사용 권리가 사라져요. 산 값의 절반인 '+fmt(r.amount)+'를 돌려받아요.</p><p>이번 시즌 남은 횟수　'+r.left+'회</p>',run:()=>refund(k,r.token)};
+    pending={title:'환불 확인',button:'환불하기',html:'<p>'+esc(r.keys.map(x=>entry(x)?.name||x).join(' · '))+'</p><p>사용 권리가 사라져요. 산 값의 절반인 '+fmt(r.amount)+'를 돌려받아요.</p><p>이번 시즌 남은 횟수　'+r.left+'회</p>',run:()=>{const ok=refund(k,r.token);if(ok&&r.keys.concat(k).some(x=>/^(ovgoal|ovset)\./.test(x)))foeCheck();return ok;}};
     draw();
   }
   function accept(){
@@ -962,9 +992,9 @@
     try{X.apply();}catch(e){}   // shop-apply-v1: and on close (committed wear only; try-on lives in its own copy)
   }
   // scene-lang-v1: the previews speak the language set for the scenes in FM (pieces.goal.lang). Read again at most every five seconds.
-  let langAt=0,langJob=null;
+  let langAt=0,langJob=null,goalSet=null;   // goalSet: pieces.goal as last read (goal-foe-v1)
   function sceneLang(){
-    if(!langJob||Date.now()-langAt>5000){langAt=Date.now();langJob=fetch('/api/infm/config',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>((j&&j.cfg||j||{}).pieces?.goal?.lang)==='en').catch(()=>false);}
+    if(!langJob||Date.now()-langAt>5000){langAt=Date.now();langJob=fetch('/api/infm/config',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{const c=j&&j.cfg||j||{},was=JSON.stringify(goalSet);goalSet=c.on===undefined?null:c;if(JSON.stringify(goalSet)!==was&&ui?.view==='detail'&&/^ovgoal\./.test(ui.selected))setTimeout(draw,0);return c.pieces?.goal?.lang==='en';}).catch(()=>false);}
     return langJob;
   }
   function draw(){
@@ -1020,7 +1050,7 @@
     if(op.startsWith('sp-'))return extras()?.handle(op,t.dataset.val,t,e);
     if(e.type!==(t.tagName==='SELECT'?'change':'click'))return;
     e.preventDefault();e.stopPropagation();
-    if(pending&&op!=='cancel'&&op!=='accept')return;
+    if(pending&&op!=='cancel'&&op!=='accept'&&op!=='goalfor')return;
     ui.notice='';const stopping=op==='listen'&&stopDemo;quietDemo();if(stopping)return draw();
     if(op==='close')return quit();
     if(op==='go')nav(k);
@@ -1043,6 +1073,12 @@
     else if(op==='compare')ui.current=k==='current';
     else if(op==='buy')return startBuy(k);
     else if(op==='accept')return accept();
+    else if(op==='goalfor')ui.goalFor=k;
+    else if(op==='goaluse'){
+      const i=entry(ui.selected);if(!i)return;
+      if(k==='us')return toggle(i.key);
+      const on=foeOf(goalSet)===i.id;return setFoe(on?'line':i.id,on?'실점은 얇은 한 줄로 돌렸어요':'실점 장면으로 저장했어요');
+    }
     else if(op==='cancel')pending=null;
     else if(op==='refund')return askRefund(k);
     else if(op==='tab'){ui.tab=k;ui.limit=12;ui.selected='';ui.slot=0;ui.scroll=0;}
@@ -1070,6 +1106,7 @@
   X.shop2Tx=tx;
   S.shop2={open:mount,close:unmount,refresh:draw,quote,price,refundInfo,refund,
     off:group=>feature.off?.(group),
+    find(q){if(!root)return;nav('tv');ui.q=q;draw();},
     preview(o){if(!root)return;const c=Object.keys(o||{})[0];if(c)detail(c==='__set'?'set.'+o[c]:c+'.'+o[c]);draw();},
     buy(c,id){const k=c+'.'+id;if(!root||!entry(k)?.canBuy)return false;startBuy(k);return false;},
     // ov-set-shop-v1 (12-23): the 👁 오버레이 설정 window lists what the user owns and wears it with the same rules as the shop itself
@@ -1308,7 +1345,7 @@ function page(v) {
     if(i) {
       const hasCredit = i.credit>0;
       const msg = c.message || (i.own?'':i.action && i.action.includes('입기')?'구매하면 바로 입어요.':'');
-      body = artBox(i,'receipt',slot(i),'<div class="ys2-overlay"><h3>'+text(i.name)+'</h3><b>'+text(i.area)+'　·　'+text(c.subtitle || (six(i)?'중계 세트':i.kind))+'</b></div>')+
+      body = artBox(i,'receipt',slot(i),'<div class="ys2-overlay"><h3>'+text(i.name)+'</h3><b>'+text(i.area)+'　·　'+text(c.subtitle || (six(i)?'중계 세트':i.kind))+'</b></div>')+(c.top?c.top():'')+
         row(six(i)?'세트 정가':'상품 정가',fmt(i.list))+
         (hasCredit?row(i.creditLabel || '보유 단품 차감　·　산 값 기준','−'+fmt(i.credit),'ys2-discount'):'')+
         row('쓸 코인',fmt(i.due),'ys2-total')+

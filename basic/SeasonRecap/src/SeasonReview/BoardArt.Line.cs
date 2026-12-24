@@ -15,11 +15,11 @@ namespace SeasonReview
             internal enum Tint : byte { Ink, Soft, Hot, Warn }
             internal struct Bit { internal What What; internal string Text; internal float Size, Gap; internal int Weight; internal Tint Tint; internal bool Gives, End; internal Picture Crest; }
 
-            internal string Kind = "", Tab = ""; internal bool Warn; internal float Least = 260f, Most = 640f;
+            internal string Kind = "", Tab = ""; internal bool Warn, Calm; internal float Least = 260f, Most = 640f;
             internal readonly List<Bit> Bits = new();
             /// <summary>Everything the picture depends on besides the look and the size.</summary>
             private string _stamp;
-            internal string Stamp { get { if (_stamp != null) return _stamp; string s = Kind + "|" + Tab + (Warn ? "!" : ""); foreach (var b in Bits) s += "|" + b.Text + (b.What == What.Crest ? b.Crest.Rgba != null ? "c" : "-" : ""); return _stamp = s; } }
+            internal string Stamp { get { if (_stamp != null) return _stamp; string s = Kind + "|" + Tab + (Warn ? "!" : Calm ? "," : ""); foreach (var b in Bits) s += "|" + b.Text + (b.What == What.Crest ? b.Crest.Rgba != null ? "c" : "-" : ""); return _stamp = s; } }
 
             private Line1 Say(string text, float size, int weight, Tint tint, float gap, bool gives = false, bool end = false)
             { if (!string.IsNullOrEmpty(text)) Bits.Add(new Bit { Text = text, Size = size, Weight = weight, Tint = tint, Gap = gap, Gives = gives, End = end }); return this; }
@@ -88,7 +88,8 @@ namespace SeasonReview
             internal Picture Paint(BoardArt art, float scale, Tone tone)
             {
                 float w = W(art); var own = OwnLine(art, this, scale, tone); if (own.Rgba != null) return own;
-                var d = LineDress.Of(tone); var t = tone.Bare(); var c = Canvas.Empty(w, H, scale); float round = Math.Min(t.Round, H / 2f) * scale;
+                var d = LineDress.Of(tone); var t = tone.Bare(); if (Calm && t.Wear == "") { d.Tab = d.Tab2 = Mix(t.Plate(.5f), t.Soft, t.Light ? .55f : .24f); d.TabInk = Contrast(0xffffff, d.Tab) >= 4.5 ? 0xffffff : t.Ink; d.Hot = d.Soft; }   // a goal against is no feast
+                var c = Canvas.Empty(w, H, scale); float round = Math.Min(t.Round, H / 2f) * scale;
                 for (int y = 0; y < c.H; y++) for (int x = 0; x < c.W; x++) { float cover = Corner(x, y, c.W, c.H, round); if (cover > 0f) c.Put(x, y, t.Plate((x + .5f) / c.W), cover); }
                 if (t.Wear is not ("" or "crst")) Cloth(c, t, H + 9f);   // no title band, no ruled line through the words
                 float tab = TabW(art);
