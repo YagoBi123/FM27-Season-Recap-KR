@@ -42,7 +42,10 @@ namespace SeasonReview
             if (g && a) { if (!_seedNoted && !_done) { _seedNoted = true; Log?.Invoke("[stat-types] 득점/도움 boards came with the read (ids " + string.Join("/", Seed) + "); no probe"); } return; }
             if (!_needed && !_done) { _needed = true; Log?.Invoke("[stat-types] stats read had " + (g ? "" : "no 득점 ") + (a ? "" : "no 도움 ") + "board; probing"); }
         }
-        public static bool Wants => _needed && !_done && DateTime.UtcNow >= _holdUntil && InFmCfg.GetBool("lab", "stattypes", true);
+        /* stat-probe-off-v1 (#339 camjdk 12-24, 7.0.1 Game Pass 27.0.9: 득점왕 레이스 listed keepers 61/57/41): one stats read came back without
+           the 득점/도움 boards, the probe ran and took type 40, which FM also heads '골|득점' but is not the scorers' table (61 = career goals).
+           A header cannot tell them apart, so the probe is off unless pieces.lab.stattypes=true; with no board the race shows nothing. */
+        public static bool Wants => _needed && !_done && DateTime.UtcNow >= _holdUntil && InFmCfg.GetBool("lab", "stattypes", false);
 
         public static Spec NextSpec()
         {
