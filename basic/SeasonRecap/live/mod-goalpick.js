@@ -8,7 +8,7 @@
   Y.mods = Y.mods || {};
   if (Y.mods.goalpick) return;
   var esc = Y.esc || function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); };
-  var FX = /^(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|glass|grass|block|pulse|brush|net|flood|mosaic|smoke|shutter|chant|sea|s\d\d)$/;
+  var FX = /^(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|glass|grass|block|pulse|brush|net|flood|mosaic|smoke|shutter|chant|sea|wcup|kleague|news|arena|gift|variety|s\d\d)$/;
   var FREE = [['line', '얇은 한 줄'], ['grey', '회색 한 장'], ['club', '상대 팀 색 한 장']];
   // paper, tab, letters, letters on the tab: the four styles of the free scene, then the shop sets
   var PAL = { h: ['#1a0a2a', '#d62f8c', '#ffffff', '#ffffff'], a: ['#101e33', '#ffce59', '#f6f9ff', '#101e33'], c: ['#1b1839', '#cefa69', '#fcfaff', '#1b1839'], e: ['#f3ddbc', '#a22a1b', '#271e18', '#fff5e0'],

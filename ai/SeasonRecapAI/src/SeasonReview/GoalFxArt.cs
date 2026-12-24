@@ -15,7 +15,8 @@ namespace SeasonReview
     {
         internal static readonly string[] Ids = { "manga", "arcade", "depart", "najeon", "jersey", "glass", "grass", "block", "pulse", "brush", "alley", "snack", "bill", "groovy",
             "net", "flood", "mosaic", "smoke", "shutter", "chant", "sea",
-            "crst", "hanji", "pure", "dlab", "metro", "isle", "nova", "fcut" };
+            "crst", "hanji", "pure", "dlab", "metro", "isle", "nova", "fcut",
+            "wcup", "kleague", "news", "arena", "gift", "variety" };
         internal const string RowMark = "row-";   // goal-pair-v1: "row-<scene>" holds the scorer and assister cells (dev/goalfx/rows.js); the free plate draws its own
         internal static string Known(string id) => id == null ? null : Array.IndexOf(Ids, id) >= 0 ? id : SeasonOf(id).Length > 0 ? "sea" : null;
         // A season's goal scene is sold as s28 and says 28/29 on its ribbon. All seasons share one pack.
