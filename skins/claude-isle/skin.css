@@ -82,6 +82,8 @@ body.vw-now.isle-shell #view-now>:is(#v6news,#yq-top,#ys-check){display:none}
 .ih .r2{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;gap:.8em}
 .ih .r3{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:.8em;flex:1}
 .ih .r4{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.8em}
+.ih .r2.z{grid-template-columns:1.25fr 3fr}.ih .r2.z .ix-mo button{flex:1;min-width:0;padding-block:1.6em}.ih .r2.z .ix-mo b{font-size:2em;overflow:hidden;text-overflow:ellipsis}.ih .r4:empty{display:none}
+body.v6 #main#main .ih .ix-xi .e{margin:auto;padding:1.5em;text-align:center;word-break:keep-all;text-wrap:balance}
 .ih :is(.ix-cr,.ix-cm,.ix-cs){flex:none;display:inline-grid;place-items:center;object-fit:contain;border:0;border-radius:0;background:none;box-shadow:none}
 .ih .ix-cs{width:1.65em;height:1.65em}.ih .ix-cm{width:2.3em;height:2.3em}.ih .ix-cr{width:8.4em;height:8.4em;filter:drop-shadow(0 .35em .6em rgba(20,0,24,.45))}
 .ih .no{border-radius:50%;background:#6a2472;color:#fff;font-weight:800}
@@ -320,3 +322,27 @@ body.v6 #main#main .match642 .md-head .md-blue:not(.md-tag){color:#6a3a71}
 #view-tactic .te-kbtn>b{opacity:1}
 body.v6 #view-now .ih .ix-pt u{font-size:inherit!important;line-height:inherit!important}
 body.v6 #main#main .dk-card.dk-tbl{border-radius:8px}
+/* 시즌 전 홈 (개막 카운트다운) */
+body.v6 #main#main .pk{--pc:#6d1fd1!important;--gd:#00ff87!important}
+body.v6 #main#main .pk .pk-hero{background:linear-gradient(118deg,#ff2882 0 9%,transparent 9.1%),linear-gradient(118deg,#7a1fd6 0 34%,transparent 34.1%),linear-gradient(118deg,#5a0f9e 0 52%,transparent 52.1%),#3d0745;border:0}
+body.v6 #main#main .pk .pk-hero small{color:#eadcf0}
+body.v6 #main#main .pk .pk-ct strong{color:#fff;text-shadow:none}
+body.v6 #main#main .pk .pk-tag{color:#2b0030}
+body.v6 #main#main .pk :is(.pk-rd,.pk-tl){background:#2b0030;border:0}
+body.v6 #main#main .pk .pk-off{background:#2b0030;border-color:#8d5a99}
+body.v6 #main#main .pk .pk-tl svg{background:#5b1a66}
+body.v6 #main#main .pk .pk-tl .pk-n :is(b,em){color:#00ff87}
+body.v6 #main#main .pk .pk-cd{background:#4a0f52;border:0}
+body.v6 #main#main .pk .pk-cd>header{background:#fff;border-left-color:#00ff87}
+body.v6 #main#main .pk .pk-cd>header h4{color:#2b0030}
+body.v6 #main#main .pk .pk-cd>header :is(small,em){color:#5f4a64}
+body.v6 #main#main .pk .pk-pt{background:repeating-linear-gradient(#5f1a72 0 9.09%,#561567 9.09% 18.18%)}
+body.v6 #main#main .pk .pk-pt>div>b{background:#fff;color:#2b0030}
+body.v6 #main#main .pk .pk-pt :is(span,span>em){background-color:#2b0030}
+body.v6 #main#main .pk .pk-nf>div{background:linear-gradient(118deg,#ff2882 0 22%,transparent 22.1%),#6d1fd1}
+body.v6 #main#main .pk .pk-nf>div>em{background:#e9ff1f;color:#2b0030}
+body.v6 #main#main .pk .pk-nf small{color:#fff}
+body.v6 #main#main .pk .pk-hi{color:#e9ff1f}
+body.v6 #main#main .pk button.g{background:#00ff87;border-color:#00ff87;color:#2b0030}
+body.v6 #main#main .pk .pk-ax>u{background:#e9ff1f}
+body.v6 #main#main .pk{margin-top:14px}

@@ -44,6 +44,7 @@
   function pitchLine(d, me, T, nx) {   // 이 경기를 이기면 (승점 같으면 득실 → 다득점)
     if (!nx) return '';
     var opR = T.filter(function (r) { return Y.cleanName(r.team) === Y.cleanName(nx.opp); })[0]; if (!me || nx.league === false || !opR) return '';
+    if (me.played === 0) return '리그 첫 경기';   // prs-day-v1: a 0-point table has no real places
     var p = +me.points + 3, wg = (+me.gd || 0) + 1, wf = (+me.gf || 0) + 1, up = T.filter(function (r) { var g = +r.gd || 0; return !r.mine && +r.pos < +me.pos && (+r.points < p || +r.points === p && (g < wg || g === wg && (+r.gf || 0) <= wf)); });
     var near = T.filter(function (r) { return +r.pos === +me.pos - 1; })[0], und = T.filter(function (r) { return +r.pos === 2; })[0];
     if (+me.pos === 1) return und ? '이기면 2위와 ' + (p - und.points) + '점 차' : '';
@@ -51,7 +52,7 @@
     return near ? '이기면 ' + near.pos + '위와 ' + (near.points - p) + '점 차' : '';
   }
   var SHARD = '<svg class="ix-sh" viewBox="0 0 1000 360" preserveAspectRatio="none" aria-hidden="true"><path class="a" d="M0 0h330l-92 150h74L150 360H0z"/><path class="b" d="M0 0h190l-70 116h58L62 360H0z"/><path class="c" d="M1000 0H690l70 130h-66l116 230h190z"/><path class="d" d="M1000 0H828l56 104h-52l96 256h72z"/></svg>';
-  function side(d, K, nm, row, cls, cap) { return '<div class="ix-s ' + cls + '">' + crest(d, K, nm, 'ix-cr') + '<b title="' + esc(nm) + '">' + esc(nm) + '</b><span>' + (row && row.pos ? row.pos + '위, ' + row.points + '점' : esc(cap || '')) + '</span>' + (row ? dots(K, row) : '') + '</div>'; }
+  function side(d, K, nm, row, cls, cap) { return '<div class="ix-s ' + cls + '">' + crest(d, K, nm, 'ix-cr') + '<b title="' + esc(nm) + '">' + esc(nm) + '</b><span>' + (row && row.pos && row.played !== 0 ? row.pos + '위, ' + row.points + '점' : esc(cap || '')) + '</span>' + (row ? dots(K, row) : '') + '</div>'; }
   function duo(R) {   // 왼쪽이 홈. [이름, 홈 값, 원정 값, 숫자 홈, 숫자 원정]
     return '<dl class="ix-duo">' + R.map(function (r) { var a = +r[3], b = +r[4], w = a + b > 0 ? 100 * a / (a + b) : 50; return '<div><dd>' + r[1] + '</dd><dt>' + r[0] + '</dt><dd>' + r[2] + '</dd><u><i style="width:' + w.toFixed(1) + '%"></i></u></div>'; }).join('') + '</dl>';
   }
@@ -74,7 +75,7 @@
     var R2 = [], od = K.odds(nx), per = function (r, f) { return r && r.played > 0 && OK(r[f]) ? r[f] / r.played : null; }, add = function (l, a, b, f) { if (a == null || b == null) return; var x = away ? b : a, y = away ? a : b; R2.push([l, f(x), f(y), x, y]); };
     var two = function (v) { return n1(v, 2); };
     add('경기당 득점', per(me, 'gf'), per(opR, 'gf'), two); add('경기당 실점', per(me, 'ga'), per(opR, 'ga'), two);
-    if (me && opR && OK(me.won) && OK(opR.won)) add('승리', +me.won, +opR.won, String);
+    if (me && opR && OK(me.won) && OK(opR.won) && (me.played !== 0 || opR.played !== 0)) add('승리', +me.won, +opR.won, String);
     if (od && OK(od.xg) && OK(od.xga)) add('예상 득점', +od.xg, +od.xga, function (v) { return n1(v, 1); });
     var mt = (nx.meetings || []).filter(function (x) { return x && x.res; }).slice().sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); })[0];
     return h + (R2.length ? vsCard(d, K, L[0], Rr[0], R2, mt ? '지난 맞대결 ' + mt.gf + '-' + mt.ga + ' ' + RES[mt.res] : '맞대결 비교') : '');
@@ -92,6 +93,7 @@
   function zones(K, T) { var seen = {}, L = []; T.forEach(function (r) { var z = K.zone(r.zone); if (z && !seen[z]) { seen[z] = 1; L.push('<span><i class="z-' + esc(r.zone) + '"></i>' + esc(z) + '</span>'); } }); return L.length ? '<p class="zn">' + L.join('') + '</p>' : ''; }
   function posCard(d, K, me, s, seaEnd) {
     var pts = me ? me.points : s.points, pos = me ? me.pos : s.position, played = me && me.played != null ? me.played : s.played, left = s.remaining; if (!OK(pos)) return '';
+    if (played === 0) return '<article class="ix ix-pos"><h2><button type="button" data-v6tab="predict">새 시즌</button></h2><p class="n">개막</p><p class="s">' + (OK(left) && +left > 0 ? '<b>리그 ' + left + '경기</b>' : '') + '</p></article>';   // prs-day-v1
     var pace = !seaEnd && OK(pts) && +played ? K.pace(d, pts, +played, +left) : null, R = (d.chart && d.chart.rounds || []).filter(function (r) { return r && OK(r.round) && OK(r.pos); });
     if (R.length && +played > R[R.length - 1].round) R = R.concat([{ round: +played, pos: +pos }]);
     var n = Math.max.apply(null, R.map(function (r) { return +r.pos; }).concat([4])), W = 300, H = 100, x0 = R.length ? R[0].round : 0, x1 = R.length ? R[R.length - 1].round : 1, svg = '';
@@ -116,7 +118,7 @@
     return box('ix-td', '오늘 볼 것', L.length ? L.length + '건' : '', (L.length ? '<ul>' + L.slice(0, max).map(function (r) { var p = String(r.t).split(' · '); return '<li><button type="button" data-bfall="1"><em class="' + r.lv + '">' + (r.lv === 'bad' ? '급함' : '확인') + '</em><span><b>' + esc(p[0]) + '</b>' + (p[1] ? '<small>' + esc(p.slice(1).join(', ')) + '</small>' : '') + '</span></button></li>'; }).join('') + '</ul>' : '<p class="e">급한 일이 없어요. 바로 진행해도 돼요.</p>') + (tip ? '<p class="tip"><b>비서</b> ' + esc(tip) + '</p>' : ''), 'data-bfall="1"');
   }
   function fixtures(d, K, L, T) {
-    var h = L.slice(1, 5).map(function (g) { var o = Y.cleanName(g.opp), r = T.filter(function (x) { return Y.cleanName(x.team) === o; })[0], D = day(g.date); return '<li><time>' + (D ? D.m + '.' + D.d + ' ' + D.w : '') + '</time>' + crest(d, K, o, 'ix-cs') + '<b>' + esc(o) + '</b><small>' + (r ? r.pos + '위' : '') + '</small><em class="' + (g.home === false ? 'a' : 'h') + '">' + (g.home == null ? '' : g.home ? '홈' : '원정') + '</em></li>'; }).join('');
+    var h = L.slice(1, 5).map(function (g) { var o = Y.cleanName(g.opp), r = T.filter(function (x) { return Y.cleanName(x.team) === o; })[0], D = day(g.date); return '<li><time>' + (D ? D.m + '.' + D.d + ' ' + D.w : '') + '</time>' + crest(d, K, o, 'ix-cs') + '<b>' + esc(o) + '</b><small>' + (r && r.played !== 0 ? r.pos + '위' : '') + '</small><em class="' + (g.home === false ? 'a' : 'h') + '">' + (g.home == null ? '' : g.home ? '홈' : '원정') + '</em></li>'; }).join('');
     return box('ix-fx', '다음 일정', '', h ? '<ul>' + h + '</ul>' : '<p class="e">아직 정해진 경기가 없어요.</p>', 'data-v6tab="matches"');
   }
   function lastBar(d, K) {
@@ -135,9 +137,9 @@
     pid = K.pid;
     var T = d._tableOld ? [] : (d.table || []).filter(function (r) { return r && r.team && OK(r.points); }).slice().sort(function (a, b) { return a.pos - b.pos; }), me = T.filter(function (r) { return r.mine; })[0] || null, s = d.status || {}, L = K.nextOf() || [];
     var end = !!(d.seasonComplete || d.phase === 'review' || (s.remaining != null && s.remaining !== '' && +s.remaining === 0 && +(me && me.played != null ? me.played : s.played) > 0)), min = Math.min(5, Math.max(1, Math.round((s.played || 0) * .15)));
-    return '<div class="ih' + (T.length ? '' : ' notb') + (T.length > 20 ? ' t24' : '') + '" style="--us:' + (/^#[0-9a-f]{6}$/i.test(d.color || '') ? d.color : '#7a2cff') + '">' + table(d, K, T) + '<div class="ih-m"><div class="r1">' + hero(d, K, T, me, L[0] || null) + '</div><div class="r2">' + posCard(d, K, me, s, end)
-      + star(d, 'goals', '득점 1위', '골', 'lime', String, function (p) { return +p.goals > 0; }) + star(d, 'assists', '도움 1위', '도움', 'pink', String, function (p) { return +p.assists > 0; }) + star(d, 'rating', '평점 1위', '', 'sun', function (v) { return n1(v, 2); }, function (p) { return +p.rating > 0 && (+p.apps || 0) >= min; })
-      + '</div><div class="r3">' + xiCard(K) + todo(K) + fixtures(d, K, L, T) + '</div><div class="r4">' + lastBar(d, K) + money(d) + '</div></div>'
+    var st = star(d, 'goals', '득점 1위', '골', 'lime', String, function (p) { return +p.goals > 0; }) + star(d, 'assists', '도움 1위', '도움', 'pink', String, function (p) { return +p.assists > 0; }) + star(d, 'rating', '평점 1위', '', 'sun', function (v) { return n1(v, 2); }, function (p) { return +p.rating > 0 && (+p.apps || 0) >= min; }), mo = money(d);   // no man has played yet = 예산 · 이사회 stand in the row of the leaders
+    return '<div class="ih' + (T.length ? '' : ' notb') + (T.length > 20 ? ' t24' : '') + '" style="--us:' + (/^#[0-9a-f]{6}$/i.test(d.color || '') ? d.color : '#7a2cff') + '">' + table(d, K, T) + '<div class="ih-m"><div class="r1">' + hero(d, K, T, me, L[0] || null) + '</div><div class="r2' + (st ? '' : ' z') + '">' + posCard(d, K, me, s, end) + (st || mo)
+      + '</div><div class="r3">' + xiCard(K) + todo(K) + fixtures(d, K, L, T) + '</div><div class="r4">' + lastBar(d, K) + (st ? mo : '') + '</div></div>'
       + '<p class="ix-mr"><button type="button" data-ownmore="' + (K.more ? 0 : 1) + '">' + (K.more ? '홈 카드 접기' : '홈 카드 더 보기') + '</button></p></div>';
   }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('.ih [data-ownmore]'); if (!b) return; try { localStorage.setItem('yagobi.own.more', b.getAttribute('data-ownmore')); } catch (er) { } if (S.data && Y.redrawNow) Y.redrawNow(); });
