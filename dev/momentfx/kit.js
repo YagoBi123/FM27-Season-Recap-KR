@@ -32,8 +32,8 @@ const art=(name,draw,o={})=>{FXC.art[name]??=[draw,o];return name};
 const SAY=(ko,en)=>[{k:'g',c:[ko],f:'!en'},{k:'g',c:[en],f:'en'}];
 const S=(n,pose,o={})=>({k:'s',n,pose,...o});
 const G=(pose,kids,o={})=>({k:'g',pose,c:kids,...o});
-// moment-wide-v1: over FM's statistics box a win is about 3 : 1 (scene units 2160 x 720, x from -440 to 1720). CAM enlarges and moves a part there and does
-// nothing at 16 : 9, so both shapes share the art. WIDE / SLIM = only in that shape.
+// moment-wide-v1: over FM's result window a win is about 1.9 : 1 and must fill it (scene units 1376 x 720, x from -48 to 1328). CAM enlarges and moves a
+// part there and does nothing in the ordinary 16 : 9 frame, so both share the art. WIDE / SLIM = only in that shape.
 const CAM=(z,dx,dy,kids,cx=640,cy=360)=>({k:'g',c:kids,pv:[cx,cy],wz:[z,dx,dy]});
 const WIDE=(...kids)=>({k:'g',c:kids,f:'wide'}),SLIM=(...kids)=>({k:'g',c:kids,f:'!wide'});
 const CUT=(x,y,w,h,pose,kids,o={})=>({k:'x',x,y,w,h,pose,c:kids,...o});

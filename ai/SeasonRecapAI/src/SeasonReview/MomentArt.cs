@@ -126,7 +126,7 @@ namespace SeasonReview
             return keys[lo + 1] + (keys[hi + 1] - keys[lo + 1]) * (frame - keys[lo]) / (keys[hi] - keys[lo]);
         }
 
-        internal const float WideWidth = 2120f;   // how much of the wide arrangement must be in sight
+        internal const float WideWidth = 1376f;   // how much of the wide arrangement must be in sight
         internal static Pose At(Node n, float seconds, bool wide = false)
         {
             float f = seconds * 60f;

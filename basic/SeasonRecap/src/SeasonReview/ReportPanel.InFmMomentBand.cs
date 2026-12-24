@@ -163,14 +163,14 @@ namespace SeasonReview
             float pw = screen ? sw : words ? pic * q : cw;
             BandRect(v.Clip, 0f, 0f, pw, ch);
             // In a frame the scene fills it; over the whole screen it keeps the size it was drawn for.
-            v.Wide = v.Kind == "win" && v.Fit.width > 0f && cw > ch * 2.4f;
+            v.Wide = v.Kind == "win" && v.Fit.width > 0f && cw > ch * 1.6f;
             if (v.Kind == "win")
             {
                 if (v.Wide) v.Marks.Add("wide"); else v.Marks.Remove("wide");
                 foreach (var box in v.Boxes) if (box.When != null) { box.Off = !MomentArt.Wanted(box.When, v.Marks); SetScorerDisplay(box.Outer.Box, !box.Off); }
             }
             float u = Mathf.Min(pw / (v.Wide ? MomentArt.WideWidth : MomentArt.Width), ch / MomentArt.Height) * (screen ? v.Art.Size : 1f);
-            PlaceMomentArt(v, u, pw, ch, screen && v.Art.Foot);
+            PlaceMomentArt(v, u, pw, ch, v.Wide || screen && v.Art.Foot);   // the wide arrangement stands on the lower edge
 
             float unit = screen ? Mathf.Max(.64f, Mathf.Min(Screen.width / 2405f, Screen.height / 1392f)) / k : q;
             PlaceMomentWords(v, words, q, cw, ch, pw);
@@ -180,20 +180,27 @@ namespace SeasonReview
             float right = screen ? sw * .16f : edge;
             if (v.Form == MomentForm.Thin) right = 12f * unit;
             float top = screen ? sh * .13f : edge;
-            BandRect(v.Close, cw - right - side, top, side, side);
-            BandRect(v.Off, cw - right - side - 8f * unit - offW, top, offW, side);
+            // The fan chat may stay open over the result window; the cross then goes to the other corner, never under it.
+            float both = side + 8f * unit + offW;
+            bool swap = v.Fit.width > 0f && ChatOver((x + cw - right - both) / sw, (y + top) / sh, both / sw, side / sh);
+            BandRect(v.Close, swap ? right : cw - right - side, top, side, side);
+            BandRect(v.Off, swap ? right + side + 8f * unit : cw - right - both, top, offW, side);
             v.Close.style.fontSize = new StyleLength(side * .72f); v.Off.style.fontSize = new StyleLength(font);
             Round(v.Close, 7f * unit); Round(v.Off, 7f * unit);
             v.PanelW = Screen.width; v.PanelH = Screen.height;
         }
 
-        // moment-fit-v1: a win (and an ordinary MOM) covers FM's statistics box exactly. The scene keeps its shape and its background runs on to
-        // the edges. Own place, own size, another size in the settings, the fan chat on that box, or no such box: the usual frame.
+        // moment-window-v1: a win (and an ordinary MOM) fills FM's result window exactly; the stadium, FM's score bar and its button stay in sight.
+        // The fan chat is a window of its own above FM, so the scene goes under it. Own place, another size in the settings, or no such window:
+        // the usual frame.
         private Rect MomentFit(MomentView v)
         {
             if (v.Form != MomentForm.Middle || InFmCfg.GetStr("ui", "mosize", "m") != "m" || MomentMover(v).Touched) return default;
-            if (!PanelWatch.ReportBox(out var box)) return default;
-            try { return GameHasFocus() && AppWindowOver(box.x, box.y, box.width, box.height) ? default : box; } catch (Exception) { return default; }
+            return PanelWatch.ReportBox(out var box) ? box : default;
+        }
+        private bool ChatOver(float x, float y, float w, float h)
+        {
+            try { return GameHasFocus() && AppWindowOver(x, y, w, h); } catch (Exception) { return false; }
         }
 
         // FM's report slides in around the whistle, so the box is looked at again while the scene begins.
