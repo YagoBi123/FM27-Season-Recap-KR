@@ -10,22 +10,46 @@ namespace SeasonReview
     {
         internal sealed partial class Line1
         {
-            internal const float H = 42f;
+            internal const float H = 42f, Row2 = 32f;
             internal enum What : byte { Text, Up, Down, Form, Kicks, Crest, Score }
             internal enum Tint : byte { Ink, Soft, Hot, Warn }
             internal struct Bit { internal What What; internal string Text; internal float Size, Gap; internal int Weight; internal Tint Tint; internal bool Gives, End; internal Picture Crest; }
 
             internal string Kind = "", Tab = ""; internal bool Warn, Calm; internal float Least = 260f, Most = 640f;
             internal readonly List<Bit> Bits = new();
+            /// <summary>under-v1 (jacob 12-25 00:33 KST "B로 전부"): the small second row; empty = the thin line alone. Parts stand 16 apart.</summary>
+            internal readonly List<Bit> Under = new();
+            internal float Tall => Under.Count > 0 ? H + Row2 : H;
             /// <summary>Everything the picture depends on besides the look and the size.</summary>
             private string _stamp;
-            internal string Stamp { get { if (_stamp != null) return _stamp; string s = Kind + "|" + Tab + (Warn ? "!" : Calm ? "," : ""); foreach (var b in Bits) s += "|" + b.Text + (b.What == What.Crest ? b.Crest.Rgba != null ? "c" : "-" : ""); return _stamp = s; } }
+            internal string Stamp { get { if (_stamp != null) return _stamp; string s = Kind + "|" + Tab + (Warn ? "!" : Calm ? "," : ""); foreach (var b in Bits) s += "|" + b.Text + (b.What == What.Crest ? b.Crest.Rgba != null ? "c" : "-" : ""); if (Under.Count > 0) s += "||"; foreach (var b in Under) s += "|" + (b.What == What.Text ? b.Text : b.What.ToString()) + (b.Gap >= Apart ? "/" : ""); return _stamp = s; } }
 
             private Line1 Say(string text, float size, int weight, Tint tint, float gap, bool gives = false, bool end = false)
             { if (!string.IsNullOrEmpty(text)) Bits.Add(new Bit { Text = text, Size = size, Weight = weight, Tint = tint, Gap = gap, Gives = gives, End = end }); return this; }
             private Line1 Add(What what, string text, float gap, bool end = false, Picture crest = default) { Bits.Add(new Bit { What = what, Text = text, Gap = gap, End = end, Crest = crest }); return this; }
             /// <summary>The badge, or the club's name where there is none.</summary>
             private Line1 Club(Picture crest, string name, float gap, bool end = false) => crest.Rgba != null ? Add(What.Crest, name, gap, end, crest) : Say(name, 15f, 800, Tint.Ink, gap, false, end);
+
+            private const float Apart = 16f;
+            /// <summary>The second row from one string: parts between '|', what is *between stars* in the strong ink, a leading ▲ or ▼ as an arrow. Null or empty = no row.</summary>
+            internal Line1 Below(string said)
+            {
+                foreach (string raw in (said ?? "").Split('|'))
+                {
+                    string part = raw.Trim(); if (part.Trim('*', '▲', '▼', ' ') == "") continue;
+                    float gap = Under.Count == 0 ? 0f : Apart;
+                    if (part[0] is '▲' or '▼') { Under.Add(new Bit { What = part[0] == '▲' ? What.Up : What.Down, Gap = gap }); gap = 7f; part = part.Substring(1).TrimStart(); }
+                    bool strong = false; float space = 0f;
+                    foreach (string piece in part.Split('*'))
+                    {
+                        string word = piece.Trim();
+                        if (word != "") { Under.Add(new Bit { Text = word, Size = 15f, Weight = strong ? 820 : 600, Tint = strong ? Tint.Ink : Tint.Soft, Gap = gap + (piece[0] == ' ' ? 4.5f : 0f) + space }); gap = 0f; space = piece[piece.Length - 1] == ' ' ? 4.5f : 0f; }
+                        else if (piece != "") space = 4.5f;
+                        strong = !strong;
+                    }
+                }
+                _stamp = null; return this;
+            }
 
             internal static Line1 Sub(string minute, string comes, string goes, string rating, Picture badge = default, string club = "") => (club == "" ? new Line1 { Kind = "sub", Tab = minute } : new Line1 { Kind = "sub", Tab = minute }.Club(badge, club, 0f))   // the other side brings its badge
                 .Add(What.Up, "", club == "" ? 0f : 13f).Say(comes, 20f, 800, Tint.Ink, 8f).Add(What.Down, "", 18f).Say(goes, 16f, 700, Tint.Soft, 8f).Say(rating, 14f, 700, Tint.Soft, 9f);
@@ -51,6 +75,7 @@ namespace SeasonReview
             {
                 if (!art.Can(Tab)) return false;
                 foreach (var b in Bits) if (b.What is What.Text or What.Score && !art.Can(b.Text)) return false;
+                foreach (var b in Under) if (b.What == What.Text && !art.Can(b.Text)) { Under.Clear(); break; }   // the line itself still stands
                 return true;
             }
 
@@ -82,22 +107,25 @@ namespace SeasonReview
                     var b = Bits[i]; if (b.What != What.Text || b.Size < 16f || b.Weight == 900) continue;
                     float has = Wide(art, b); b.Text = art.Fit(b.Text, b.Weight, ref b.Size, Math.Max(70f, has - over), 14f); Bits[i] = b; over = Sum() - Most;
                 }
-                _laid = true; return _w = (float)Math.Ceiling(Math.Max(Least, Sum()));
+                float Low() { float s = 14f + After; foreach (var b in Under) s += b.Gap + Wide(art, b); return s; }
+                while (Under.Count > 0 && Low() > Most) { int last = Under.Count - 1; while (last > 0 && Under[last].Gap < Apart) last--; Under.RemoveRange(last, Under.Count - last); }   // the last part goes, whole
+                _laid = true; return _w = (float)Math.Ceiling(Math.Max(Math.Max(Least, Sum()), Under.Count > 0 ? Low() : 0f));
             }
 
             internal Picture Paint(BoardArt art, float scale, Tone tone)
             {
                 float w = W(art); var own = OwnLine(art, this, scale, tone); if (own.Rgba != null) return own;
                 var d = LineDress.Of(tone); var t = tone.Bare(); if (Calm && t.Wear == "") { d.Tab = d.Tab2 = Mix(t.Plate(.5f), t.Soft, t.Light ? .55f : .24f); d.TabInk = Contrast(0xffffff, d.Tab) >= 4.5 ? 0xffffff : t.Ink; d.Hot = d.Soft; }   // a goal against is no feast
-                var c = Canvas.Empty(w, H, scale); float round = Math.Min(t.Round, H / 2f) * scale;
+                float full = Tall; var c = Canvas.Empty(w, full, scale); float round = Math.Min(t.Round, H / 2f) * scale;
                 for (int y = 0; y < c.H; y++) for (int x = 0; x < c.W; x++) { float cover = Corner(x, y, c.W, c.H, round); if (cover > 0f) c.Put(x, y, t.Plate((x + .5f) / c.W), cover); }
-                if (t.Wear is not ("" or "crst")) Cloth(c, t, H + 9f);   // no title band, no ruled line through the words
+                if (t.Wear is not ("" or "crst")) Cloth(c, t, full > H ? H - 1f : H + 9f);   // no title band, no ruled line through the words
                 float tab = TabW(art);
                 if (tab > 0f)
                 {
                     Slab(c, 0f, tab, 0f, d.Slant, Warn ? d.Warn : d.Tab, Warn ? d.Warn : d.Tab2);
                     art.Text(c, Tab, 850, 18f, (tab - d.Slant * .8f - art.Measure(Tab, 850, 18f)) / 2f, Line(0f, H, 18f), Warn ? d.WarnInk : d.TabInk);
                 }
+                LowRow(art, c, w, t.Ink, d.Soft, d.Hot, d.Bad, Mix(t.Plate(.5f), d.Soft, .3f), t.Wear == "bill");
                 float at = Start(art), end = w - After; foreach (var b in Bits) if (b.End) end -= b.Gap + Wide(art, b);
                 bool right = false;
                 foreach (var b in Bits)
@@ -130,16 +158,32 @@ namespace SeasonReview
                     }
                     at += wide;
                 }
-                if (t.Wear != "") Edge(c, 0f, t, H, w);
+                if (t.Wear != "") Edge(c, 0f, t, full, w);
                 return c.Done();
+            }
+
+            private void LowRow(BoardArt art, Canvas c, float w, int ink, int soft, int up, int down, int rule, bool ruled = false)
+            {
+                if (Under.Count == 0) return;
+                if (!ruled) c.Box(0f, H, w, 1f, rule, rule);
+                float at = 14f, mid = H + Row2 / 2f;
+                foreach (var b in Under)
+                {
+                    at += b.Gap;
+                    if (b.What == What.Up) c.Shape(new[] { at + 1f, mid + 4.5f, at + 7f, mid - 4.5f, at + 13f, mid + 4.5f }, up);
+                    else if (b.What == What.Down) c.Shape(new[] { at + 1f, mid - 4.5f, at + 7f, mid + 4.5f, at + 13f, mid - 4.5f }, down);
+                    else art.Text(c, b.Text, b.Weight, b.Size, at, Line(H, Row2, b.Size), b.Tint == Tint.Ink ? ink : soft);
+                    at += Wide(art, b);
+                }
             }
 
             // A field with leaning ends: open to the left by `lean` at the foot, closed at the right by `slant` at the foot.
             private static void Slab(Canvas c, float from, float to, float lean, float slant, int left, int right)
             {
-                for (int y = 0; y < c.H; y++)
+                float high = H * c.S;   // a field stands in the first row only
+                for (int y = 0; y < Math.Min(c.H, high); y++)
                 {
-                    float down = (y + .5f) / c.H, l = (from + lean * (1f - down)) * c.S, r = (to - slant * down) * c.S;
+                    float down = (y + .5f) / high, l = (from + lean * (1f - down)) * c.S, r = (to - slant * down) * c.S;
                     for (int x = Math.Max(0, (int)l); x < Math.Min(c.W, r); x++) c.Blend(x, y, left == right ? left : Mix(left, right, Clamp((x / c.S - from) / (to - from))), Clamp(Math.Min(r, x + 1) - Math.Max(l, x)));
                 }
             }

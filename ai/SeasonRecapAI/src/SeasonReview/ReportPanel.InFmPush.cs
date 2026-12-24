@@ -37,7 +37,7 @@ namespace SeasonReview
             public float FrameW, FrameH;
             public bool HasShape, Folded, CompactNotice, NoticeDirty, NoticeOurs;
             public string NoticeSkin;
-            public BoardArt.Line1 Line; public LineView LineView; public bool LineOn; public float LineWide;   // line-v1
+            public BoardArt.Line1 Line; public LineView LineView; public bool LineOn; public float LineWide, LineHigh;   // line-v1
             public VisualElement Holder, Card, HeadRow, TagPill, BodyRow, ImgEl, LinesWrap, RowsWrap;
             public Label Title, Sub, TagLbl, FoldLbl;
             public readonly Label[] Lines = new Label[IpMaxLines];

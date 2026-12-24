@@ -13,7 +13,7 @@
     sot: ['유효 슈팅', 4, 1], chances: ['기회', 3, 2], corners: ['코너킥', 3, 1],
     pass: ['패스', '89%', '81%'], fouls: ['파울', 4, 7]
   };
-  const kinds = { inj: '부상', trf: '이적', rec: '기록', con: '계약' };
+  const kinds = { inj: '부상', trf: '이적', rec: '경기·기록', con: '계약' };
   const defaultSet = ['muk', '', '#1a0a2a', '#4a2468', '#ffffff', '#cbb9dc', '#ff7aa6'];   // the purple set
   const lines = ['subcard', 'pktrack', 'notice', 'mcard'];   // line-v1: one thin line each
 
@@ -116,6 +116,7 @@
       .ifp-box.ifp-go-live{border-left-color:var(--ip-ac);box-shadow:0 0 0 1px var(--ip-ac),0 4px 15px #04091299}
       .ifp-line,.ifp-sheet{display:flex;align-items:stretch;gap:5px;flex:auto;min-width:0;padding-right:5px}
       .ifp-line>*,.ifp-sheet>*{display:flex;align-items:center;white-space:nowrap;min-width:0}
+      .ifp-low{border-top:1px solid color-mix(in srgb,var(--ip-dim) 35%,transparent);padding-left:.6em;flex:0 0 43%!important;font-size:.88em}
       .ifp-line b{flex:none;font-weight:850;color:var(--ip-text)}.ifp-line span{color:var(--ip-dim);overflow:hidden}
       .ifp-frame .ifp-tab{flex:none;justify-content:center;background:var(--ip-ac);color:var(--ip-bg);font-weight:900;padding:0 .9em 0 .6em;clip-path:polygon(0 0,100% 0,calc(100% - .5em) 100%,0 100%)}
       .ifp-line .ifp-tab:not(:first-child){padding:0 1em;margin:auto;clip-path:polygon(.5em 0,100% 0,calc(100% - .5em) 100%,0 100%)}
@@ -156,9 +157,9 @@
     return ({
       pp: [372, (p.rows === 11 ? 11 : 16) * 23 + 51, 'tr'],
       board: [556, 58, 'tc'], info: [352, 180, 'tr'], cap: [262, 58, 'tc'],
-      mcard: [470, 46, 'tr'], notice: [400, 46, 'tr'], goal: [860, 165, 'tc'],
-      scorer: [470, 175, 'tl'], subcard: [380, 46, 'tr'],
-      recap: [620, 270, 'tc'], pktrack: [470, 46, 'tc']
+      mcard: [470, 74, 'tr'], notice: [400, 74, 'tr'], goal: [860, 165, 'tc'],
+      scorer: [470, 175, 'tl'], subcard: [440, 74, 'tr'],
+      recap: [620, 270, 'tc'], pktrack: [470, 74, 'tc']
     })[id];
   }
 
@@ -196,11 +197,11 @@
       notice: ['알림 때'], subcard: ['교체 때'], mcard: ['시작 전'], pktrack: ['PK 때'], recap: ['시즌 결산']
     };
     if (!ghost && lines.includes(id)) {
-      const roomy = width >= 118, field = s => '<strong class="ifp-tab">' + s + '</strong>', say = (...bits) => '<div class="ifp-line">' + bits.join('') + '</div>';
-      if (id === 'pktrack') return say(text('●●●'), field('3:2'), text('●○●'));
-      if (id === 'subcard') return say(field('70′'), b(short ? '▲ L' : '▲ 선수 L'), roomy ? text('▼ 선수 J') : '');
-      if (id === 'mcard') return say(field('상대'), b('8위'), roomy ? text('승승무승패') : '');
-      return say(field(kinds[notice]), b('선수 B'), roomy ? text({inj:'2주 결장',trf:'임대 합류',rec:'100경기',con:'4개월 남음'}[notice]) : '');
+      const roomy = width >= 118, field = s => '<strong class="ifp-tab">' + s + '</strong>', say = (low, ...bits) => '<div class="ifp-line">' + bits.join('') + '</div><div class="ifp-line ifp-low">' + low + '</div>';   // under-v1: the small second row
+      if (id === 'pktrack') return say(text('넣으면 이겨요'), text('●●●'), field('3:2'), text('●○●'));
+      if (id === 'subcard') return say(text(roomy ? '▲ 시즌 7.03 ▼ 체력 58%' : '시즌 7.03'), field('70′'), b(short ? '▲ L' : '▲ 선수 L'), roomy ? text('▼ 선수 J') : '');
+      if (id === 'mcard') return say(text('이기면 2위') + (roomy ? text('지난번 1:1') : ''), field('상대'), b('8위'), roomy ? text('승승무승패') : '');
+      return say(text({inj:'3경기 결장',trf:'24세 AMR',rec:'투입 뒤 슈팅 5:1',con:'이번 시즌 18경기'}[notice]), field(kinds[notice]), b('선수 B'), roomy ? text({inj:'2주 결장',trf:'임대 합류',rec:'투입 10분 7.1',con:'4개월 남음'}[notice]) : '');
     }
     if (id === 'recap') return row(b('최근 경기'), text('3승 1무 1패')) +
       [['승','2 : 1','번리','홈'],['무','1 : 1','코번트리','원정'],['승','3 : 0','왓퍼드','홈'],['패','0 : 2','셰필드 U','원정'],['승','2 : 0','QPR','홈']]

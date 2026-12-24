@@ -15,9 +15,9 @@ namespace SeasonReview
         private sealed class LineView
         {
             internal VisualElement Box; internal Texture2D Tex; internal BoardArt.Line1 Line;
-            internal Task<LineMade> Job; internal string Shown, Asked; internal DateTime At; internal float W = 1f, Tab = 78f; internal bool Good;
+            internal Task<LineMade> Job; internal string Shown, Asked; internal DateTime At; internal float W = 1f, Tab = 78f, High = BoardArt.Line1.H; internal bool Good;
         }
-        private sealed class LineMade { internal string Stamp; internal BoardArt.Line1 Line; internal BoardArt.Picture Picture; internal float W, Tab; }
+        private sealed class LineMade { internal string Stamp; internal BoardArt.Line1 Line; internal BoardArt.Picture Picture; internal float W, Tab, High; }
         private enum LineTurn { Plain, Wait, Show }
 
         private string _lineBroken;
@@ -48,7 +48,7 @@ namespace SeasonReview
                     if (v.Good)
                     {
                         var old = v.Tex; v.Tex = ArtTexture(made.Picture); SetPicture(v.Box, v.Tex); DropBandTexture(ref old);
-                        v.W = made.W; v.Tab = made.Tab; v.Line = made.Line;
+                        v.W = made.W; v.Tab = made.Tab; v.High = made.High; v.Line = made.Line;
                     }
                 }
                 if (v.Shown == stamp) return v.Good ? LineTurn.Show : LineTurn.Plain;
@@ -63,7 +63,7 @@ namespace SeasonReview
                         v.Job = Task.Run(() =>   // System only on this worker
                         {
                             var face = art.Faced(tone.Wear); var made = new LineMade { Stamp = stamp, Line = line }; if (!line.Can(face)) return made;
-                            made.W = line.W(face); made.Tab = Math.Max(78f, line.TabW(face)); made.Picture = BoardArt.Lay(line.Paint(face, scale, tone)); return made;
+                            made.W = line.W(face); made.Tab = Math.Max(78f, line.TabW(face)); made.High = line.Tall; made.Picture = BoardArt.Lay(line.Paint(face, scale, tone)); return made;
                         });
                     }
                 }
@@ -86,7 +86,7 @@ namespace SeasonReview
             DropBandTexture(ref v.Tex);
         }
 
-        private static void LayLine(LineView v, float k) => BandRect(v.Box, 0f, 0f, v.W * k, BoardArt.Line1.H * k);
+        private static void LayLine(LineView v, float k) => BandRect(v.Box, 0f, 0f, v.W * k, v.High * k);
 
         // The picture brings its own plate, edge and corners.
         private static void BareFrame(VisualElement box)
@@ -143,8 +143,8 @@ namespace SeasonReview
             if (item.TryGetProperty("line", out var line) && line.ValueKind == JsonValueKind.Object)
             {
                 string S(string name) => NoEmoji(PlainPushText(JsonStr(line, name) ?? "")).Trim();
-                if (kind == "card") { var pre = BoardArt.Line1.Before(badge, club, S("place"), S("form"), S("watch"), S("note")); return pre; }
-                string tab = S("tab"); return tab == "" ? null : BoardArt.Line1.Note(tab, line.TryGetProperty("warn", out var w) && w.ValueKind == JsonValueKind.True, S("name"), S("note"));
+                if (kind == "card") { var pre = BoardArt.Line1.Before(badge, club, S("place"), S("form"), S("watch"), S("note")).Below(S("under")); return pre; }
+                string tab = S("tab"); return tab == "" ? null : BoardArt.Line1.Note(tab, line.TryGetProperty("warn", out var w) && w.ValueKind == JsonValueKind.True, S("name"), S("note")).Below(S("under"));
             }
             if (kind != "notice" || !item.TryGetProperty("lines", out var lines) || lines.ValueKind != JsonValueKind.Array || lines.GetArrayLength() != 1) return null;
             var one = lines[0]; string said = one.ValueKind == JsonValueKind.String ? one.GetString() : one.ValueKind == JsonValueKind.Object ? JsonStr(one, "t") : null;
@@ -176,19 +176,19 @@ namespace SeasonReview
 
         private void LinePushShape(IpSlot slot)
         {
-            float k = LineUnit(), wide = slot.LineView.W * k; if (slot.LineWide == wide && slot.HasShape) return;
-            slot.LineWide = wide; slot.HasShape = true; _mvPush[slot.Index].BindReflow(wide, BoardArt.Line1.H * k, slot.Reflow);
+            float k = LineUnit(), wide = slot.LineView.W * k, high = slot.LineView.High * k; if (slot.LineWide == wide && slot.LineHigh == high && slot.HasShape) return;
+            slot.LineWide = wide; slot.LineHigh = high; slot.HasShape = true; _mvPush[slot.Index].BindReflow(wide, high, slot.Reflow);
         }
 
         // A drag of the edge changes the width; the line keeps its proportions and grows with it.
         private static void LayPushLine(IpSlot slot, float width)
         {
             float k = width / slot.LineView.W; var s = slot.Card.style; Pad(slot.Card, 0f, 0f);
-            s.width = s.minWidth = s.maxWidth = new StyleLength(width); s.height = BoardArt.Line1.H * k; LayLine(slot.LineView, k);
+            s.width = s.minWidth = s.maxWidth = new StyleLength(width); s.height = slot.LineView.High * k; LayLine(slot.LineView, k);
         }
 
         // ---- the substitution ----
-        private BoardArt.Line1 _subLine; private LineView _subLineView; private bool _subLineOn; private float _subLineWide; private VisualElement _subMid, _subSlot;
+        private BoardArt.Line1 _subLine; private LineView _subLineView; private bool _subLineOn; private float _subLineWide, _subLineHigh; private VisualElement _subMid, _subSlot;
         private Func<BoardArt.Picture, BoardArt.Line1> _subLineOf;
 
         private bool StepSubLine(DateTime now)
@@ -199,12 +199,12 @@ namespace SeasonReview
             if (turn == LineTurn.Wait)
             {
                 if (_subLineOn && _subLineView?.Line == _subLine) return true;   // only its size or look is being painted again
-                if (_subLineOf == null || (now - _subStart).TotalSeconds < 1) { _subEnd = now.AddSeconds(6); return false; }
+                if (_subLineOf == null || (now - _subStart).TotalSeconds < 1) { _subEnd = now.AddSeconds(_subLine?.Tall > BoardArt.Line1.H ? 8 : 6); return false; }
                 _subLine = _subLineOf(default); _subLineOf = null; return false;
             }
-            bool on = turn == LineTurn.Show; float wide = on ? _subLineView.W * LineUnit() : 0f;
-            if (on == _subLineOn && wide == _subLineWide) return true;
-            _subLineOn = on; _subLineWide = wide; ShapeSub(_mvSub.Folded); InvalidateSubPlacement();
+            bool on = turn == LineTurn.Show; float wide = on ? _subLineView.W * LineUnit() : 0f, high = on ? _subLineView.High : 0f;
+            if (on == _subLineOn && wide == _subLineWide && high == _subLineHigh) return true;
+            _subLineOn = on; _subLineWide = wide; _subLineHigh = high; ShapeSub(_mvSub.Folded); InvalidateSubPlacement();
             return false;
         }
 
@@ -216,14 +216,14 @@ namespace SeasonReview
             if (line)
             {
                 float k = LineUnit(); BareFrame(_subBox); LayLine(_subLineView, k);
-                s.width = new StyleLength((folded ? _subLineView.Tab : _subLineView.W) * k); s.height = new StyleLength(BoardArt.Line1.H * k); return;
+                s.width = new StyleLength((folded ? _subLineView.Tab : _subLineView.W) * k); s.height = new StyleLength((folded ? BoardArt.Line1.H : _subLineView.High) * k); return;
             }
             StyleTeamNotice(_subBox, _igLook, u);
             s.width = new StyleLength((folded ? 160f : 480f) * u); s.height = new StyleLength(folded ? Mathf.Max(38f * u, _subFontFloor * 2.8f) : 64f * u);
         }
 
         // ---- the shootout ----
-        private BoardArt.Line1 _pkLine; private LineView _pkLineView; private string _pkLineKey; private bool _pkLineOn; private float _pkLineWide;
+        private BoardArt.Line1 _pkLine; private LineView _pkLineView; private string _pkLineKey; private string _pkUnderOf, _pkUnder; private DateTime _pkUnderAt; private bool _pkLineOn; private float _pkLineWide, _pkLineHigh;
 
         // The last five kicks of each side. False = the picture is a moment away and nothing stands there yet.
         private bool StepPkLine(LiveMatch.Detail m, InFmLook look, DateTime now)
@@ -231,13 +231,39 @@ namespace SeasonReview
             if (!LineBadges(out var home, out var away)) { _pkNextLook = now.AddMilliseconds(40); return _pkVisible; }
             int most = Math.Max(_pkSpoilHN, _pkSpoilAN), rounds = Math.Max(5, most + (!_pkEnded && _pkSpoilHN == _pkSpoilAN && most >= 5 ? 1 : 0)), from = rounds - 5;
             string h = PkKicks(_pkSpoilH, _pkSpoilHN, from, !_pkEnded && _pkSpoilHN <= _pkSpoilAN), a = PkKicks(_pkSpoilA, _pkSpoilAN, from, !_pkEnded && _pkSpoilAN < _pkSpoilHN);
-            string score = ScoreText(Math.Max(0, _pkSpoilPh)) + ":" + ScoreText(Math.Max(0, _pkSpoilPa)), key = _lineBadgeOf + h + score + a;
-            if (_pkLineKey != key) { _pkLineKey = key; _pkLine = BoardArt.Line1.Shootout(home, NoEmoji(ShortClub(m.home)), h, score, a, away, NoEmoji(ShortClub(m.away))); }
+            string score = ScoreText(Math.Max(0, _pkSpoilPh)) + ":" + ScoreText(Math.Max(0, _pkSpoilPa)), kicks = _lineBadgeOf + h + score + a;
+            if (_pkUnderOf != kicks || now >= _pkUnderAt) { _pkUnderOf = kicks; _pkUnderAt = now.AddSeconds(2); _pkUnder = PkUnder(m); }
+            string under = _pkUnder, key = _lineBadgeOf + h + score + a + under;
+            if (_pkLineKey != key) { _pkLineKey = key; _pkLine = BoardArt.Line1.Shootout(home, NoEmoji(ShortClub(m.home)), h, score, a, away, NoEmoji(ShortClub(m.away))).Below(under); }
             var turn = StepLine(_pkLineView ??= MakeLine(_pkCard), _pkLine, LineTone(look), LineUnit() * _mvPk.Pp4Scale, now);
             if (turn == LineTurn.Wait) { _pkNextLook = now.AddMilliseconds(40); return _pkVisible; }
-            bool on = turn == LineTurn.Show; float wide = on ? _pkLineView.W * LineUnit() : 0f;
-            if (on != _pkLineOn || on && wide != _pkLineWide) { _pkLineOn = on; _pkLineWide = wide; DressPk(_mvPk.Folded); BindPkSize(); }
+            bool on = turn == LineTurn.Show; float wide = on ? _pkLineView.W * LineUnit() : 0f, high = on ? _pkLineView.High * LineUnit() : 0f;
+            if (on != _pkLineOn || on && (wide != _pkLineWide || high != _pkLineHigh)) { _pkLineOn = on; _pkLineWide = wide; _pkLineHigh = high; DressPk(_mvPk.Folded); BindPkSize(); }
             return true;
+        }
+
+        // under-v1: what the next kick decides, and the best of our men who have not kicked yet (FM does not say who is next). Nothing is said while a kick is still unread.
+        private string PkUnder(LiveMatch.Detail m)
+        {
+            if (_pkEnded) return "";
+            static int Scored(byte[] kicks, int taken) { int n = 0; for (int i = 0; i < taken; i++) { if (i >= kicks.Length || kicks[i] is not (2 or 3)) return -1; if (kicks[i] == 2) n++; } return n; }
+            int h = Scored(_pkSpoilH, _pkSpoilHN), a = Scored(_pkSpoilA, _pkSpoilAN); if (h < 0 || a < 0 || h != _pkSpoilPh || a != _pkSpoilPa) return "";
+            string say = m.mineHome ? ShootoutWords.Say(h, _pkSpoilHN, a, _pkSpoilAN) : ShootoutWords.Say(a, _pkSpoilAN, h, _pkSpoilHN);
+            int taken = m.mineHome ? _pkSpoilHN : _pkSpoilAN; string best = null; double top = 0;
+            var men = m.mineHome ? m.hMen : m.aMen; var kicks = m.mineHome ? m.hInc : m.aInc; if (men == null || taken >= 5) return say;
+            int named = 0; if (kicks != null) foreach (var i in kicks) if (i?.type?.Trim() is "7" or "8" && !string.IsNullOrWhiteSpace(i.p)) named++;
+            if (named < taken) return say;   // a kick without its name: he may be the one
+            foreach (var man in men)
+            {
+                if (man == null || string.IsNullOrWhiteSpace(man.name) || man.red || man.off > 0 || man.gone == true) continue;
+                int seen = 0; bool done = false;
+                if (kicks != null) foreach (var i in kicks) if (i?.type?.Trim() is "7" or "8" && seen++ < taken && i.p == man.name) { done = true; break; }
+                if (done || P4FindPlayer(LiveHub.LastSeasonData, man.name.Trim(), (LiveHub.FullName(man.name.Trim()) ?? man.name).Trim(), man.no ?? 0) is not { } p) continue;
+                if (p.AttrRange?.ContainsKey("PenaltyTaking") == true || !p.Attributes.TryGetValue("PenaltyTaking", out double skill) || skill <= top) continue;
+                top = skill; best = man.name;
+            }
+            if (best == null) return say;
+            return (say == "" ? "" : say + "|") + "아직 안 찬 선수 *" + NoEmoji(LastPersonToken(best)) + "* 페널티킥 *" + ScoreText((int)Math.Round(top)) + "*";
         }
 
         private static string PkKicks(byte[] kicks, int taken, int from, bool next)
@@ -269,7 +295,8 @@ namespace SeasonReview
             string S(string name) => NoEmoji(PlainPushText(JsonStr(line, name) ?? "")).Trim();
             string tab = S("tab"), who = S("name"), minute = S("min"), note = S("note"), score = S("score"), home = NoEmoji(ShortClub(S("home"))), away = NoEmoji(ShortClub(S("away")));
             bool warn = line.TryGetProperty("warn", out var w) && w.ValueKind == JsonValueKind.True; if (tab == "") return null;
-            return (h, a) => BoardArt.Line1.Big(tab, warn, who, minute, note, h, home, score, a, away);
+            string under = S("under");
+            return (h, a) => BoardArt.Line1.Big(tab, warn, who, minute, note, h, home, score, a, away).Below(under);
         }
 
         // The width and height the line takes, in panel units; (0, 0) = it does not stand there.
@@ -285,7 +312,7 @@ namespace SeasonReview
             bool on = turn == LineTurn.Show || turn == LineTurn.Wait && _flashOn && _flashOf == page.Revision; if (on) _flashOf = page.Revision;
             if (on != _flashOn) { _flashOn = on; if (_flashLine != null) DeskShow(_flashLine.Box, on); }
             if (!on) return turn == LineTurn.Wait ? (-1f, 0f) : (0f, 0f);
-            float k = LineUnit() * tall; LayLine(_flashLine, k); return (_flashLine.W * k, BoardArt.Line1.H * k);
+            float k = LineUnit() * tall; LayLine(_flashLine, k); return (_flashLine.W * k, _flashLine.High * k);
         }
     }
 }

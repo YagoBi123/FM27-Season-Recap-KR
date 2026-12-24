@@ -124,7 +124,7 @@ namespace SeasonReview
             {
                 if (Kind != "sub" || t.Wear is not ("isle" or "nova" or "fcut")) return default;
                 float w = W(art), tab = TabW(art), mid = H / 2f, at = Start(art), leave = w; foreach (var b in Bits) { at += b.Gap; if (b.What == What.Down) leave = at - 11f; at += Wide(art, b); }
-                var c = Canvas.Empty(w, H, scale); float round = Math.Min(t.Round, H / 2f) * scale; string id = t.Wear;
+                float full = Tall; var c = Canvas.Empty(w, full, scale); float round = Math.Min(t.Round, H / 2f) * scale; string id = t.Wear;
                 for (int y = 0; y < c.H; y++) for (int x = 0; x < c.W; x++) { float cover = Corner(x, y, c.W, c.H, round); if (cover > 0f) c.Put(x, y, t.Plate((x + .5f) / c.W), cover); }
                 int up, down, soft, ink; float lean = id == "nova" ? 0f : 9f;
                 if (id == "isle")
@@ -159,8 +159,9 @@ namespace SeasonReview
                     }
                     at += wide;
                 }
-                if (id == "nova") Edge(c, 0f, t, H, w);
-                if (id == "fcut") { Edge(c, 0f, t, H, w); for (int x = 0; x < c.W; x++) for (int y = 0; y < Math.Max(1, (int)(1.8f * scale)); y++) { float u = (x + .5f) / c.W, a = Clamp(1f - Math.Abs(u - .4f) / .22f), z = Clamp(1f - Math.Abs(u - .7f) / .2f); c.Blend(x, y, 0xc9ffe0, a); c.Blend(x, c.H - 1 - y, 0x9db4ff, z); } }
+                LowRow(art, c, w, t.Ink, LineDress.Of(t).Soft, LineDress.Of(t).Hot, LineDress.Of(t).Bad, Mix(t.Plate(.5f), LineDress.Of(t).Soft, .3f));
+                if (id == "nova") Edge(c, 0f, t, full, w);
+                if (id == "fcut") { Edge(c, 0f, t, full, w); for (int x = 0; x < c.W; x++) for (int y = 0; y < Math.Max(1, (int)(1.8f * scale)); y++) { float u = (x + .5f) / c.W, a = Clamp(1f - Math.Abs(u - .4f) / .22f), z = Clamp(1f - Math.Abs(u - .7f) / .2f); c.Blend(x, y, 0xc9ffe0, a); c.Blend(x, c.H - 1 - y, 0x9db4ff, z); } }
                 return c.Done();
             }
         }

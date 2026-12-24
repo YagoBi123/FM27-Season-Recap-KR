@@ -105,6 +105,33 @@
     return null;
   }
 
+  // under-v1 (jacob 12-25 00:33 KST "B로 전부"): the small second row of a thin line. Parts between '|', *strong*; a part that is not known is left out.
+  function lowRow(parts) { return parts.filter(Boolean).join('|'); }
+  function preUnder(d, m, mh, g, P) {
+    var win = null, met = null;
+    try { win = Y.ftPlace && Y.ftPlace(d, m, mh, 1, 0); } catch (e) { win = null; }
+    var all = (g && g.meetings && g.meetings.length ? g.meetings : []).filter(function (x) { return x && x.gf != null && x.ga != null; });
+    met = all.slice().sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); })[0];
+    var rec = !met && P && P.oppInfo && P.oppInfo.rec;
+    if (rec && rec.hs != null && rec['as'] != null) { var ours = rec.mineHome != null ? rec.mineHome : cn(rec.home) === cn(d.club); met = { gf: ours ? rec.hs : rec['as'], ga: ours ? rec['as'] : rec.hs }; }
+    return lowRow([win && +win.pos > 0 ? '오늘 이기면 *' + win.pos + '위*' : '', met ? '지난 맞대결 *' + (+met.gf) + ':' + (+met.ga) + '*' : '']);
+  }
+  // Another man for the same place: fit, not on the pitch already, the best season rating. `from` = only these names.
+  function standIn(d, name, from, busy) {
+    var him = squadMan(d, name), pos = him && String(him.pos || him.position || '').trim(); if (!pos) return '';
+    var ok = from && from.map(function (p) { return cn(p && p.name); });
+    var L = (d.squad || []).filter(function (p) { return p && p.name && p !== him && String(p.pos || p.position || '').trim() === pos && !p.injured && !p.loanedOut && +p.rating > 0 && (+p.apps || 0) >= 3 && (!ok || ok.indexOf(cn(p.name)) >= 0) && !(busy && busy[cn(p.name)]); })
+      .sort(function (a, b) { return b.rating - a.rating; });
+    return L[0] ? (from ? '벤치 ' : '같은 자리 ') + '*' + ln(L[0].name) + '* 시즌 *' + (+L[0].rating).toFixed(2) + '*' : '';
+  }
+  // How many of our fixtures lie inside the days he is out. Only when the days and the fixtures are known.
+  function missed(d, x) {
+    var days = +x.days, from = Date.parse(String(d.gameDate || '').slice(0, 10)); if (!(days > 0) || isNaN(from)) return '';
+    var F = Array.isArray(d.fixtures) && d.fixtures.length ? d.fixtures.filter(function (g) { return g && !g.r && g.gf == null; }).map(function (g) { return g.d; }) : [];
+    if (!F.length) return '';
+    var n = F.filter(function (t) { var at = Date.parse(String(t || '').slice(0, 10)); return at > from && at < from + days * 864e5; }).length;
+    return n ? '*' + n + '경기* 결장' : '';
+  }
   function buildPreCard(d, m, mh, id, now) {
     if (Y.loadMod && (!Y.mods || !Y.mods.paper)) Y.loadMod('paper');
     var opp = mh ? m.away : m.home, g = (d.next || [])[0];
@@ -135,7 +162,7 @@
     var said = boardWord(); if (said) rows = [];
     // line-v1: the pieces of the thin line inside FM
     var bits = { place: said || !(opRow && opRow.pos) ? '' : opRow.pos + '위', form: said || opForm === '-' ? '' : opForm.replace(/-/g, ''),
-      watch: watch && watch.name ? ln(watch.name) + (watch.rating ? ' ' + (+watch.rating).toFixed(1) : '') : '', note: pt && !/확률/.test(pt) ? pt : '' };
+      watch: watch && watch.name ? ln(watch.name) + (watch.rating ? ' ' + (+watch.rating).toFixed(1) : '') : '', note: pt && !/확률/.test(pt) ? pt : '', under: preUnder(d, m, mh, g, P) };
     MC.preShownId = id;
     if (!rows.length && !lines.length) { MC.preUntil = 0; return (MC.preItem = null); }
     MC.preUntil = now + 20000;
@@ -208,7 +235,7 @@
       goalRel: !!goalRel,
       item: {
         id: 'notice-' + key.replace(/[^0-9a-zA-Z가-힣_-]/g, '').slice(0, 28),
-        kind: 'notice', place: 'bl', ttl: ovTime('notice', 6, 3, 20), ours: true,
+        kind: 'notice', place: 'bl', ttl: ovTime('notice', bits && bits.under ? 8 : 6, 3, 20), ours: true,
         title: title,
         img: faceId != null ? ('face:' + faceId) : 'none',
         lines: [{ t: line, s: tone || 'text', b: false }],
@@ -263,6 +290,35 @@
     NT.sigKnown = {}; ((Y.loadJson && Y.loadJson('yagobi.fj.sig', [])) || []).forEach(function (s) { if (s && s.id) NT.sigKnown[s.id] = 1; });
     NT.achKnown = {}; (Y.yAchGot ? Y.yAchGot(d) : []).forEach(function (a) { if (a && a.id) NT.achKnown[a.id] = 1; });
   }
+  function onNow(men) { var on = {}; (men || []).forEach(function (p) { if (p && p.name) on[cn(p.name)] = 1; }); return on; }
+  function manUnder(d, name) { var p = squadMan(d, name); return p ? lowRow([+p.age > 0 ? '*' + p.age + '세*' : '', p.pos ? '*' + boardText(p.pos, 12) + '*' : '']) : ''; }
+  function seasonUnder(d, name) { var p = squadMan(d, name); return p ? lowRow(['이번 시즌 *' + (+p.apps || 0) + '경기*', +p.goals > 0 ? '*' + p.goals + '골*' : '', +p.rating > 0 ? '평점 *' + (+p.rating).toFixed(2) + '*' : '']) : ''; }
+
+  // Two notices of the match itself. They do not use up the five of the day, wait for nothing older and are dropped once they are late.
+  function ntLive(d, key, title, line, until, bits, goalRel) {
+    if (S.cfg && typeof S.cfg.notice === 'string' && S.cfg.notice.indexOf('rec') < 0) return;
+    NT.queue.unshift({ key: key, live: until, goalRel: goalRel, item: { id: 'notice-' + key.replace(/[^0-9a-zA-Z가-힣_-]/g, '').slice(0, 28), kind: 'notice', place: 'bl', ttl: ovTime('notice', 8, 3, 20), ours: true, title: title, img: 'none', lines: [{ t: line, s: 'text', b: false }], line: bits } });
+  }
+  // Ten minutes after our man came on: his rating, and the shots of both sides since then beside the ten minutes before.
+  function ntAfterSub(d, m, mh, now) {
+    var min = Y.mcMinute ? Math.floor(+Y.mcMinute(m)) : NaN, mid = matchKey(m); if (!Number.isFinite(min)) return;
+    if (NT.subMid !== mid) { NT.subMid = mid; NT.subDone = {}; NT.subN = 0; }
+    var came = ((mh ? m.hMen : m.aMen) || []).filter(function (p) { return p && p.name && +p.on >= 10 && min - p.on >= 10 && min - p.on <= 12 && p.off == null && !p.gone && !p.red && !NT.subDone[+p.on]; });
+    if (!came.length || (Y.mcHalf && Y.mcHalf(m) === 'ht')) return;
+    var on = Math.min.apply(null, came.map(function (p) { return +p.on; })); came = came.filter(function (p) { return +p.on === on; }).sort(function (a, b) { return (+b.rating || 0) - (+a.rating || 0); });
+    NT.subDone[on] = 1; if (NT.subN >= 3) return;
+    var p0 = boardPoint(m, on - 10), p1 = p0 && boardPoint(m, on), p2 = p1 && boardPoint(m, on + 10); if (!p2) return;
+    var a = mh ? 'h' : 'a', b = mh ? 'a' : 'h', bu = p1[a] - p0[a], bt = p1[b] - p0[b], u = p2[a] - p1[a], t = p2[b] - p1[b]; if (Math.min(bu, bt, u, t) < 0 || u + t + bu + bt < 2) return;
+    NT.subN++; var man = came[0], rated = +man.rating > 0 ? ' ' + (+man.rating).toFixed(1) : '', who = ln(man.name) + (came.length > 1 ? ' 외 ' + (came.length - 1) + '명' : '');
+    ntLive(d, 'sfx|' + mid + '|' + on, '교체 10분 뒤', who + ' 투입 10분' + rated + ', 슈팅 ' + u + ':' + t, now + 45000, { tab: min + '′', name: who, note: '투입 10분' + (came.length > 1 ? '' : rated), under: '투입 뒤 슈팅 *' + u + ':' + t + '*|그 전 10분 ' + bu + ':' + bt });
+  }
+  // A goal at another ground that moves our place. The board tells it itself, so this speaks only where no board stands.
+  function ntOtherGoal(d, now) {
+    if (boardWord() || !Y.raceLive) { NT.race = null; return; }
+    var ev = Y.raceLive(NT.race || (NT.race = {}), d, now); if (!ev || NT.raceKey === ev.key) return; NT.raceKey = ev.key;
+    var rows = ev.nk && ev.nk.pic && ev.nk.pic.rows || [], i = rows.findIndex(function (r) { return r.me; }), me = rows[i], near = me && (+me.pos === 1 ? rows[i + 1] : rows[i - 1]), move = String(ev.rank || '').replace(/^→\s*우리\s*/, '').replace(/^(\d+위)/, '*$1*');
+    ntLive(d, 'oth|' + ev.key, '다른 구장 골', ev.title, now + 15000, { tab: '타구장', name: ev.title, note: '', under: lowRow([move ? '이대로면 ' + move : '', near ? near.pos + '위와 *' + (near.pts === me.pts ? '승점 같음*' : Math.abs(near.pts - me.pts) + '점* 차') : '']) }, true);
+  }
   function ntSummaryNames(arr) { return arr.slice(0, 3).join(', ') + (arr.length > 3 ? ' …' : ''); }
 
   function ntScanSources(d) {
@@ -283,9 +339,11 @@
         var ik = ntCn(inc.p) + '|' + (inc.time || '');
         if (NT.incKnown[ik]) return;
         NT.incKnown[ik] = 1;
-        if (!firstSee) ntEnqueue(d, 'minj|' + mid + '|' + ik, '경기 중 부상', ntJos(ntLn(inc.p), '이', '가') + ' 경기 중 부상 신호예요 (' + minuteLabel({ time: inc.time }) + ').', 'bad', false, findPid(inc.p), { tab: '부상', warn: true, name: ntLn(inc.p), note: [minuteLabel({ time: inc.time }), '경기 중 부상 신호'].filter(Boolean).join(' ') });
+        if (!firstSee) ntEnqueue(d, 'minj|' + mid + '|' + ik, '경기 중 부상', ntJos(ntLn(inc.p), '이', '가') + ' 경기 중 부상 신호예요 (' + minuteLabel({ time: inc.time }) + ').', 'bad', false, findPid(inc.p), { tab: '부상', warn: true, name: ntLn(inc.p), note: [minuteLabel({ time: inc.time }), '경기 중 부상 신호'].filter(Boolean).join(' '), under: standIn(d, inc.p, ((mh ? m.hBench : m.aBench) || []), onNow((mh ? m.hMen : m.aMen))) });
       });
     }
+
+    if (m && !ntSpoilHolding(d)) { try { ntAfterSub(d, m, mh, Date.now()); } catch (e1) { } try { ntOtherGoal(d, Date.now()); } catch (e2) { NT.race = null; } }
 
     // 1b. Training / squad injuries (bundled when >=2 arrive together)
     var newInj = [];
@@ -296,7 +354,7 @@
     });
     if (newInj.length === 1) {
       var ix = newInj[0].x, dur = String(ix.duration || '').replace(/(\d)\s+(?=[일주개월])/g, '$1');
-      ntEnqueue(d, 'inj|' + newInj[0].ik, '부상 알림', ntJos(ntLn(ix.player), '이', '가') + ' ' + (ix.what ? ix.what + ' 부상으로 ' : '부상으로 ') + (dur ? dur + ' 정도 ' : '한동안 ') + '빠져요.', 'bad', false, findPid(ix.player), { tab: '부상', warn: true, name: ntLn(ix.player), note: [ix.what || '', dur ? dur + ' 결장' : '한동안 결장'].filter(Boolean).join(', ') });
+      ntEnqueue(d, 'inj|' + newInj[0].ik, '부상 알림', ntJos(ntLn(ix.player), '이', '가') + ' ' + (ix.what ? ix.what + ' 부상으로 ' : '부상으로 ') + (dur ? dur + ' 정도 ' : '한동안 ') + '빠져요.', 'bad', false, findPid(ix.player), { tab: '부상', warn: true, name: ntLn(ix.player), note: [ix.what || '', dur ? dur + ' 결장' : '한동안 결장'].filter(Boolean).join(', '), under: lowRow([missed(d, ix), standIn(d, ix.player)]) });
     } else if (newInj.length > 1) {
       ntEnqueue(d, 'inj|grp|' + ntDayOf(d) + '|' + newInj.length, '부상 알림', '부상 선수 ' + newInj.length + '명: ' + ntSummaryNames(newInj.map(function (e) { return ntLn(e.x.player); })), 'bad', false, null, { tab: '부상', warn: true, name: newInj.length + '명', note: ntSummaryNames(newInj.map(function (e) { return ntLn(e.x.player); })) });
     }
@@ -313,7 +371,8 @@
         : ntCn(x.player) + ' · ' + (x.club ? window.YG.ro(x.club) + ' ' : '') + (x.loan ? '임대 떠났어요.' : '이적이 완료됐어요.');
       ntEnqueue(d, 'tf|' + tk, ttl, msg, e.inbound ? 'good' : 'dim', false, findPid(x.player), { tab: e.inbound ? '영입' : x.loan ? '임대' : '이적', name: ntCn(x.player),
         note: e.inbound ? [x.club ? x.club + '에서' : '', x.loan ? '임대로 합류' : x.free || !x.amount ? '자유 계약으로 합류' : (x.fee || '') + '에 영입'].filter(Boolean).join(' ')
-          : [x.club ? window.YG.ro(x.club) : '', x.loan ? '임대 떠남' : '이적'].filter(Boolean).join(' ') });
+          : [x.club ? window.YG.ro(x.club) : '', x.loan ? '임대 떠남' : '이적'].filter(Boolean).join(' '),
+        under: e.inbound ? manUnder(d, x.player) : '' });
     });
 
     // 3. Milestones & achievements (yagobi.fj.sig + newly earned achievements)
@@ -343,7 +402,7 @@
         }
         if (ctList.length) {
           if (Y.saveJson) Y.saveJson(ck, seenCt);
-          if (ctList.length === 1) ntEnqueue(d, 'ct|' + (d.season || '') + '|' + ctList[0].pk, '계약 만료 임박', ntLn(ctList[0].pk) + ' 계약이 ' + ctList[0].mos + '개월밖에 안 남았어요.', 'accent', false, ctList[0].id, { tab: '계약', name: ntLn(ctList[0].pk), note: '끝나기까지 ' + ctList[0].mos + '개월' });
+          if (ctList.length === 1) ntEnqueue(d, 'ct|' + (d.season || '') + '|' + ctList[0].pk, '계약 만료 임박', ntLn(ctList[0].pk) + ' 계약이 ' + ctList[0].mos + '개월밖에 안 남았어요.', 'accent', false, ctList[0].id, { tab: '계약', name: ntLn(ctList[0].pk), note: '끝나기까지 ' + ctList[0].mos + '개월', under: seasonUnder(d, ctList[0].pk) });
           else ntEnqueue(d, 'ct|grp|' + (d.season || '') + '|' + ctList[0].pk + '|' + ctList.length, '계약 만료 임박', '계약 끝나는 선수 ' + ctList.length + '명: ' + ntSummaryNames(ctList.map(function (c) { return ntLn(c.pk); })), 'accent', false, null, { tab: '계약', name: ctList.length + '명', note: '곧 끝나요: ' + ntSummaryNames(ctList.map(function (c) { return ntLn(c.pk); })) });
         }
       }
@@ -355,17 +414,18 @@
     if (now - NT.scanAt >= 1000) { NT.scanAt = now; ntScanSources(d); }
 
     if (NT.active && now >= NT.active.until) NT.active = null;
+    if (NT.queue.some(function (q) { return q.live && q.live < now; })) NT.queue = NT.queue.filter(function (q) { return !(q.live && q.live < now); });
     var busy3d = !!liveMatchOf(d) && ntGoalScreenBusy(d, now);
-    if (!NT.active && !busy3d && now >= NT.nextShowAt && NT.queue.length > 0) {
+    if (!NT.active && !busy3d && NT.queue.length > 0 && (now >= NT.nextShowAt || NT.queue[0].live)) {
       var ds = ntDayStore(d, false);
-      if ((ds.st.n || 0) >= 5) { NT.queue = []; }
-      else {
+      if ((ds.st.n || 0) >= 5) NT.queue = NT.queue.filter(function (q) { return q.live; });
+      if (NT.queue.length) {
         var holdGoal = ntSpoilHolding(d), pickIdx = -1;
         for (var i = 0; i < NT.queue.length; i++) if (!NT.queue[i].goalRel || !holdGoal) { pickIdx = i; break; }
         if (pickIdx >= 0) {
           var next = NT.queue.splice(pickIdx, 1)[0];
-          ds.st.n = (ds.st.n || 0) + 1; if (Y.saveJson) Y.saveJson(ds.sk, ds.st);
-          NT.active = { key: next.key, item: next.item, until: now + 6200 }; NT.nextShowAt = now + 20000;
+          if (!next.live) ds.st.n = (ds.st.n || 0) + 1; if (Y.saveJson) Y.saveJson(ds.sk, ds.st);
+          NT.active = { key: next.key, item: next.item, until: now + (next.item.line && next.item.line.under ? 8200 : 6200) }; NT.nextShowAt = now + 20000;
         }
       }
     }

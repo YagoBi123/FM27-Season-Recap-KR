@@ -624,8 +624,8 @@ namespace SeasonReview {
         private void BindPkSize() {
             if (_pkLineOn)
             {
-                if (!_moveBroken) _mvPk.BindReflow(_pkLineWide, BoardArt.Line1.H * LineUnit(), _pkReflow ??= LayoutPkCard);
-                else LayoutPkCard(_pkLineWide, BoardArt.Line1.H * LineUnit());
+                if (!_moveBroken) _mvPk.BindReflow(_pkLineWide, _pkLineHigh, _pkReflow ??= LayoutPkCard);
+                else LayoutPkCard(_pkLineWide, _pkLineHigh);
                 return;
             }
             float w = (PkBaseW1080 + (_pkAppliedCols - 5) * PkExtraColW1080) * _pkUnit;
@@ -650,7 +650,7 @@ namespace SeasonReview {
             if (_pkLineOn && _pkLineView != null)
             {   // the line keeps its proportions; a drag of the edge makes all of it larger
                 float k = w / _pkLineView.W; LayLine(_pkLineView, k);
-                _pkOpenHeight = BoardArt.Line1.H * k;
+                _pkOpenHeight = _pkLineView.High * k;
                 _pkCard.style.width = _pkCard.style.minWidth = _pkCard.style.maxWidth = new StyleLength(w);
                 _pkCard.style.minHeight = _mvPk.Folded ? 0f : _pkOpenHeight;
                 return;
@@ -761,7 +761,7 @@ namespace SeasonReview {
             _pkSteps = null;
             bool had = _pkObject != null;
             DestroyPkDotTextures();
-            FreeLine(ref _pkLineView); _pkLine = null; _pkLineKey = null; _pkLineOn = false; _pkLineWide = 0f;
+            FreeLine(ref _pkLineView); _pkLine = null; _pkLineKey = null; _pkLineOn = false; _pkLineWide = _pkLineHigh = 0f;
             try { if (_pkObject != null) UnityEngine.Object.Destroy(_pkObject); } catch (Exception) { }
             try { if (_pkSettings != null) UnityEngine.Object.Destroy(_pkSettings); } catch (Exception) { }
             if (had) Plugin.L.LogInfo("In-FM pktrack (lab): removed (" + why + ").");

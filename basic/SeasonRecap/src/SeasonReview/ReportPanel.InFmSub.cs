@@ -483,11 +483,32 @@ namespace SeasonReview
             }
             string rated = !InFmStatsHeld && outgoing.rating is double mark && mark > 0 && double.IsFinite(mark) ? mark.ToString("0.0", CultureInfo.InvariantCulture) : "";
             string minute = FormatMinute(ScoreText(q.Minute)), comes = _subInName.text, goes = NoEmoji(FtName(outgoing.name)), club = ours ? "" : NoEmoji(ShortClub(q.Home ? d.home : d.away));
-            _subLine = null; _subLineOf = badge => BoardArt.Line1.Sub(minute, comes, goes, rated, ours ? default : badge, club);
-            if (_subStart == default) { _subStart = DateTime.UtcNow; _subEnd = _subStart.AddSeconds(6); }
+            string under = SubUnder(incoming, outgoing, ours, showPosition ? _subPos.text : "");
+            _subLine = null; _subLineOf = badge => BoardArt.Line1.Sub(minute, comes, goes, rated, ours ? default : badge, club).Below(under);
+            if (_subStart == default) { _subStart = DateTime.UtcNow; _subEnd = _subStart.AddSeconds(under == "" ? 6 : 8); }
             _subAlpha = 0f; _subBox.style.opacity = new StyleFloat(0f);
             _subBox.style.display = DisplayStyle.Flex; _subVisible = true;
             InvalidateSubPlacement();
+        }
+
+        // under-v1: who he is this season, and what the man he replaces did today. What is not known is left out; while the figures are held back none of today's are told.
+        private string SubUnder(LiveMatch.Man comes, LiveMatch.Man goes, bool ours, string pos)
+        {
+            string up = pos == "" ? "" : "*" + pos + "*", down = "";
+            void Up(string part) => up += (up == "" ? "" : "|") + part;
+            void Down(string part) => down += (down == "" ? "" : "|") + part;
+            if (ours && P4FindPlayer(LiveHub.LastSeasonData, comes.name.Trim(), (LiveHub.FullName(comes.name.Trim()) ?? comes.name).Trim(), comes.no ?? 0) is { } p)
+            {
+                if (p.Appearances >= 3 && p.AverageRating > 0 && double.IsFinite(p.AverageRating)) Up("시즌 *" + p.AverageRating.ToString("0.00", CultureInfo.InvariantCulture) + "*");
+                if (p.Goals > 0) Up("*" + ScoreText(p.Goals) + "골*");
+                else if (p.Assists > 0) Up("도움 *" + ScoreText(p.Assists) + "*");
+            }
+            if (!InFmStatsHeld)
+            {
+                if (goes.shots is int s && s > 0) Down("슈팅 *" + ScoreText(s) + "*");
+                if (goes.cond is int c && c > 0 && c <= 100) Down("체력 *" + ScoreText(c) + "%*");
+            }
+            return (up == "" ? "" : "▲" + up) + (up != "" && down != "" ? "|" : "") + (down == "" ? "" : "▼" + down);
         }
 
         private static ArtworkPixels DecodeSubFace(ArtworkImage image)
@@ -547,7 +568,7 @@ namespace SeasonReview
             _subSteps?.Dispose(); _subSteps = null;
             try { if (_subObject != null) UnityEngine.Object.Destroy(_subObject); } catch (Exception) { }
             try { if (_subSettings != null) UnityEngine.Object.Destroy(_subSettings); } catch (Exception) { }
-            FreeLine(ref _subLineView); _subLineOn = false; _subLineWide = 0f; _subMid = _subSlot = null;
+            FreeLine(ref _subLineView); _subLineOn = false; _subLineWide = _subLineHigh = 0f; _subMid = _subSlot = null;
             _subObject = null; _subSettings = null;
             _subHolder = _subBox = _subTab = _subRing = _subFace = null;
             _subClub = _subTitle = _subOutName = _subInName = _subPos = _subInit = null;
