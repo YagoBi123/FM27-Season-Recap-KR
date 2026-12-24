@@ -192,13 +192,18 @@
     base = null; S.msg = ''; loading = true;
     migrate().then(readConfig).then(function (fresh) {
       if (request !== epoch) return;
-      base = fresh; S.msg = fresh.locked ? 'FM 안 표시가 꺼져 있어요' : '';
+      base = fresh; goalMirror(); S.msg = fresh.locked ? 'FM 안 표시가 꺼져 있어요' : '';
       // style-4-v1: someone on a style that left moves once to the one it merged into (the saved value changes, so FM follows)
       var gone = LOOK_MERGE[String(fresh.cfg.goallook || '').trim().toLowerCase()];
       if (gone && !fresh.locked && canFm()) moveLook = gone;
     }).catch(function () { if (request === epoch) S.msg = '⚠ FM 연결 확인'; }).then(function () {
       if (request === epoch) { loading = false; if (active()) redraw(); if (moveLook) { var to = moveLook; moveLook = ''; schedule({ style: to }, true); } }
     });
+  }
+  // dodge-v1: where FM's GOAL scene stands and how big it is, for the stage window ('moved' = the user put it somewhere else)
+  function goalMirror() {
+    if (!base) return;
+    try { localStorage.setItem('yagobi.stage.goal', base.moved.indexOf('goal') >= 0 ? 'moved' : String(Math.round((+(base.sizes && base.sizes.goal) || 1) * 100))); } catch (e) { }
   }
   function canFm() { return !!base && !base.locked; }
   function piece(cfg, k) { return cfg && cfg.pieces && cfg.pieces[k] || {}; }
@@ -337,6 +342,7 @@
           base = { cfg: !styleOnly && obj(j.cfg) ? j.cfg : v.cfg, tag: j.cfgTag, locked: false,
             moved: Array.isArray(j.moved) ? j.moved : fresh.moved.filter(function (k) { return v.resets.indexOf(k) < 0; }),
             sizes: obj(j.sizes) ? j.sizes : fresh.sizes || {}, testGoal: typeof j.testGoal === 'boolean' ? j.testGoal : !!fresh.testGoal };
+          goalMirror();
           writeWeb(v.web);
           if (flight.some(function (op) { return own(op, 'prev'); })) store(PREV, v.prev);
           if (v.style) broadcast(base.cfg);
@@ -345,7 +351,7 @@
           // goal-size-v1c: the core may keep another size than the one asked for (small screens stop higher, some 중계 스타일 stop at
           // 80 %), so what it really kept is read back and shown; the same read tells whether the sample GOAL is up
           if (v.goalSize || v.rszGoal || typeof v.testGoal === 'boolean') {
-            return readConfig().then(function (now) { base.sizes = now.sizes || {}; base.testGoal = !!now.testGoal; S.gz = 0; S.tg = null; }).catch(function () { });
+            return readConfig().then(function (now) { base.sizes = now.sizes || {}; base.testGoal = !!now.testGoal; goalMirror(); S.gz = 0; S.tg = null; }).catch(function () { });
           }
         });
     }
@@ -457,12 +463,71 @@
   function pinned(v, where) { return { board: { web: side(v, 'board') === 'web' }, scorer: { web: side(v, 'scorer') === 'web' }, where: where }; }
   function modeHtml(v) {
     var m = lookMode(v), no = !canFm() ? ' disabled' : '';
-    var inFmN = TWIN.filter(startFm).length, start = function (all) { return all ? ' · 기본' : ''; };
-    return '<div class="ovk-mode" role="group" aria-label="한꺼번에 바꾸기">' + [['fm', '전부 FM 안', '더 가벼움' + start(inFmN === TWIN.length)], ['web', '전부 야고비 창', 'FM 위에 따로 뜨는 창' + start(!inFmN)]].map(function (r) {
-      return '<button type="button" data-ovkmode="' + r[0] + '" class="' + (m === r[0] ? 'on' : '') + '" aria-pressed="' + (m === r[0]) + '"' + no +
-        '><b>' + r[1] + '</b><small>' + r[2] + '</small></button>';
-    }).join('') + '</div><p class="ovk-note">' + (!canFm() ? need() + ' · 지금은 팬 채팅만 바꿀 수 있어요' :
-      (m === 'mix' ? '조각마다 따로 골랐어요 · ' : '') + '<i class="w"></i>야고비 창 <i class="f"></i>FM 안') + '</p>';
+    return '<div class="ovk-at"><span>보이는 곳</span><div class="ovk-pc" role="group" aria-label="한꺼번에 바꾸기">' + [['fm', 'FM 안', '정보판 · 비서 · 득점 카드를 모두 FM 안으로 (더 가벼움)'], ['web', '야고비 창', '정보판 · 비서 · 득점 카드를 모두 야고비 창으로']].map(function (r) {
+      return '<button type="button" data-ovkmode="' + r[0] + '" class="' + (m === r[0] ? 'on' : '') + '" aria-pressed="' + (m === r[0]) + '" title="' + r[2] + '"' + no + '>' + r[1] + '</button>';
+    }).join('') + '</div><small>' + (!canFm() ? need() + ' · 지금은 팬 채팅만' : m === 'mix' ? '조각마다 따로 골랐어요' : '') + '</small></div>';
+  }
+  // ov-pre-v1 (jacob 12-24 09:26 KST "A+b"): 가볍게 / 기본 / 풍부하게 set every match piece at once: what shows, how often the board turns, how much
+  // the 비서 and the fans say. Nothing outside the match (경기 카드, 짧은 알림, 결산), no place, size, theme or window choice is touched.
+  // What the user had made by hand is kept as '내 설정' and comes back with one press. Never picked by itself.
+  var PRE = [
+    ['lite', '가볍게', '경기에 집중', { rot: 12, chat: false, freq: 'goal', more: false, pp: 'chat' }, '채팅 없이 조용하게, 골 때만 크게'],
+    ['std', '기본', '처음 모습', { rot: 8, chat: true, freq: 'normal', more: false, pp: 'chat' }, '정보판 · 비서 · 팬 채팅을 알맞게'],
+    ['rich', '풍부하게', '전부 다', { rot: 5, chat: true, freq: 'chatty', more: true, pp: 'solo' }, '선수 기록 · 교체 카드까지, 비서도 자주']];
+  var MINE = 'yagobi.ovpre.mine', ASK = 'yagobi.ovpre.ask';
+  function coachFreq(to) {
+    var c = saved('yagobi.coach'); c = obj(c) ? c : {};
+    if (to && to !== c.freq) { c.freq = to; store('yagobi.coach', c); }
+    return ['off', 'goal', 'normal', 'often', 'chatty'].indexOf(c.freq) >= 0 ? c.freq : 'normal';
+  }
+  // the whole choice in one flat object: pieces in FM's file, the board's turn, the fan chat, where the two record boards sit, how much the 비서 says
+  function preNow(v) {
+    var o = { rot: timeOf(v, TIMES[0]), chat: web(v, 'on'), freq: coachFreq(), infoAt: recAt(v, 'info'), ppAt: recAt(v, 'pp') };
+    ['board', 'cap', 'scorer', 'goal', 'subcard', 'pktrack'].forEach(function (k) { o[k] = inFm(v, k); });
+    return o;
+  }
+  function preWant(p) {
+    return { rot: p.rot, chat: p.chat, freq: p.freq, infoAt: 'chat', ppAt: p.pp, board: true, cap: true, scorer: true, goal: true, subcard: p.more, pktrack: p.more };
+  }
+  function same(a, b) { return Object.keys(a).every(function (k) { return a[k] === b[k]; }); }
+  function preOf(v) {
+    if (!canFm()) return '';
+    var now = preNow(v), hit = PRE.filter(function (r) { return same(preWant(r[3]), now); })[0];
+    return hit ? hit[0] : '';
+  }
+  function preSet(v, w) {
+    var fm = { info: w.infoAt === 'solo', pp: w.ppAt === 'solo' }, c = fcGet();
+    ['board', 'cap', 'scorer', 'goal', 'subcard', 'pktrack'].forEach(function (k) { fm[k] = !!w[k]; });
+    c.rec = w.infoAt === 'chat'; c.pp = w.ppAt === 'chat'; store('yagobi.fanchat', c);
+    coachFreq(w.freq);
+    schedule({ fm: fm, master: true, web: { on: !!w.chat }, time: { board: w.rot === TIMES[0][5] ? null : w.rot }, prev: null }, true);
+    timeMirror(current());
+  }
+  function prePick(v, id) {
+    if (!canFm()) return;
+    var mine = saved(MINE), hit = PRE.filter(function (r) { return r[0] === id; })[0];
+    if (id === 'mine') { if (obj(mine)) preSet(v, mine); return; }
+    if (!hit) return;
+    if (!preOf(v) && total(v)) store(MINE, preNow(v));   // made by hand: kept, so one press brings it back
+    preSet(v, preWant(hit[3]));
+  }
+  function preBtns(cur, attr, no) {
+    return PRE.map(function (r) {
+      return '<button type="button" ' + attr + '="' + r[0] + '" class="p-' + r[0] + (cur === r[0] ? ' on' : '') + '" aria-pressed="' + (cur === r[0]) + '" title="' + r[4] + '"' + no +
+        '><i aria-hidden="true"><u></u><u></u><u></u></i><b>' + r[1] + '</b><small>' + r[2] + '</small></button>'; }).join('');
+  }
+  function preHtml(v) {
+    var cur = preOf(v), mine = saved(MINE), isMine = obj(mine) && canFm() && same(mine, preNow(v)), no = !canFm() ? ' disabled' : '';
+    return '<div class="ovk-pre" role="group" aria-label="한 번에 고르기">' + preBtns(cur, 'data-ovkpre', no) + '</div><p class="ovk-note ovk-prn">' +
+      (!canFm() ? need() + ' · 그때 고를 수 있어요' : cur ? PRE.filter(function (r) { return r[0] === cur; })[0][4] : '내 설정으로 보는 중') +
+      (obj(mine) && !isMine && cur ? '<button type="button" data-ovkpre="mine">↺ 내 설정으로</button>' : '') + '</p>';
+  }
+  // ov-pre-ask-v1 (same pick, "b"): a brand-new install is asked once, over FM at its first match. No answer in a minute = the first look stays.
+  function askWaits() { return stageGet(ASK) === '1'; }
+  function askDone() { stageDel([ASK]); S.askAt = 0; }
+  function askHtml() {
+    return '<div class="ovk ovk-a ovk-ask" role="dialog" aria-label="경기 화면 고르기"><div class="ovk-h"><div><b>경기 화면, 얼마나 보여드릴까요?</b><small>나중에 오버레이 설정에서 바꿀 수 있어요</small></div>' +
+      '<button type="button" class="ovk-x" data-ovkask="" aria-label="닫기">✕</button></div><div class="ovk-pre">' + preBtns(preOf(current()), 'data-ovkask', '') + '</div></div>';
   }
   // ov-set-show-v1 (jacob 12-23 "오버레이설정은 저거 누르면 어떤식으로 바뀌는지 보여주는 화면 넣자" · "경기기록은 왜 나오는거"): the picture draws every
   // piece as a small sketch of itself where it sits, names what the pointer is on (what it is, when it comes, how long), pulses it,
@@ -526,6 +591,7 @@
       if (k === 'info' && recAt(v, k) !== 'solo') b = [75, 44, 23, 7, '경기 기록'];
       else if (k === 'pp' && recAt(v, k) !== 'solo') b = [75, 51, 23, 7, '선수 기록'];
       else if (k === 'pp' && infoSolo) { b[1] = 37; b[3] = 19; }
+      else if (k === 'pp') b[3] = 26;   // clear of the 경기 기록 strip on top of the chat
       if (own(REC, k) && recAt(v, k) === 'chat' && !checked(v, 'on')) on = false;   // nothing to sit on while the chat is off
       var an = '';
       if (k === 'goal') an = ';transform:scale(' + (goalZoom() / 100 * .8).toFixed(2) + ')';
@@ -673,6 +739,10 @@
   function placeHtml(v) {
     var h = '<p class="ovk-note">' + (lookMode(v) !== 'fm' ? '야고비 창 조각은 Alt를 누른 채 끌면 자리, 가장자리 · 모서리를 끌면 크기가 바뀌어요. ' : '') + 'FM 안 조각과 팬 채팅은 그냥 끌어요.</p>' +
       '<div class="ovk-ft"><button type="button" data-ovkmv="1" title="팬 채팅 창을 끌어 옮겨요">✥ 팬 채팅 옮기기</button><button type="button" data-ovkrs="1" title="옮긴 자리와 바꾼 크기를 처음으로 되돌려요">↺ 처음 자리 · 크기</button></div>';
+    // dodge-v1: mod-ovstage moves a covered piece aside; the choice is kept on this PC
+    var dg = stageGet('yagobi.stage.dodge') !== 'off';
+    if (lookMode(v) !== 'fm') h += '<div class="ovk-o ovk-dg"><span>겹칠 때</span><div>' + [['on', '빈자리로 비키기'], ['off', '그대로 두기']].map(function (r) {
+      var on = (r[0] === 'on') === dg; return '<button type="button" data-ovkdg="' + r[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '">' + r[1] + '</button>'; }).join('') + '</div></div>';
     h += goalPlaceHtml(v);
     ['cap'].concat(IDS.filter(function (k) { return k !== 'cap' && k !== 'goal' && FM[k][1].length > 1; })).forEach(function (k) {
       var d = fmDetail(v, k, true); if (d) h += d.replace('<div class="ovk-d">', '<div class="ovk-d ovk-pl">').replace(/<span>(자리|보이기)<\/span>/, '<span>' + (k === 'cap' ? '비서 말' : name(k)) + '</span>');
@@ -727,7 +797,7 @@
       '<b>👁 오버레이 설정</b><small><span role="status">' + esc(status) + '</span></small></div>' +
       '<button type="button" class="ovk-x" data-ovkx="1" aria-label="닫기">✕</button></div>';
     if (tb !== 'on') return h + (tb === 'time' ? timeHtml(v) : tb === 'look' ? lookHtml(v) : placeHtml(v)) + '</div>' + previewHtml(v) + '</div>';
-    h += modeHtml(v);
+    h += preHtml(v) + modeHtml(v);
     G.forEach(function (g, i) {
       if (g[2]) {
         var open = !!(S.fold & (1 << i));
@@ -765,6 +835,10 @@
     else if ((el = t.closest('[data-ovkk]') || t.closest('[data-ovkm]'))) {
       var rk = el.getAttribute('data-ovkk') || el.getAttribute('data-ovkm');
       if (own(REC, rk)) recSet(v, rk, checked(v, rk) ? 'off' : 'chat'); else toggleRow(v, rk);
+    }
+    else if ((el = t.closest('[data-ovkpre]'))) prePick(v, el.getAttribute('data-ovkpre'));
+    else if ((el = t.closest('[data-ovkdg]'))) {
+      try { if (el.getAttribute('data-ovkdg') === 'off') localStorage.setItem('yagobi.stage.dodge', 'off'); else localStorage.removeItem('yagobi.stage.dodge'); } catch (e) { }
     }
     else if ((el = t.closest('[data-ovkmode]'))) {
       // all three at once. A web caption is cap.where 'board' with the board on the web (the core sends it along and brings it back to FM
@@ -928,7 +1002,12 @@
     // ov-gear-close-v1 (PC 225 G1: the list stayed open until half-time): mouse moves can keep coming over a click-through window,
     // so a click is the only sure sign of use → closes 25 s after it opened (time to read) or 15 s after the last click in it, whichever is later
     if (S.open && S.useAt && Date.now() > Math.max((S.openAt || 0) + 25000, S.useAt + 15000)) { S.open = false; S.leftAt = 0; S.useAt = 0; }
-    var html = pillHtml() + (S.open ? listHtml('ov') : '');
+    // ov-pre-ask-v1: only once FM's settings are read, and never over an open list
+    var asking = !S.open && askWaits();
+    if (asking && !canFm()) { asking = false; if (!loading && Date.now() - (S.askTry || 0) > 5000) { S.askTry = Date.now(); begin(); } }
+    if (asking && !S.askAt) S.askAt = Date.now();
+    if (asking && Date.now() - S.askAt > 60000) { askDone(); asking = false; }
+    var html = asking ? askHtml() : pillHtml() + (S.open ? listHtml('ov') : '');
     if (!html) { if (S.sent !== 'ov:hide') { S.sent = 'ov:hide'; S.hot = ''; root.__h = ''; root.innerHTML = ''; send('ov:hide'); } return; }   // ov-gear-v1: nothing to show until opened
     if (root.__h !== html) { root.__h = html; paint(root, html); }
     // gear-head-v1 (PC 225 G1: the checklist showed no title and no ✕): with no 👁 button above it, the list wears its own header (sticky while it scrolls), and the page never scrolls the window itself
@@ -938,7 +1017,7 @@
     if (msg !== S.sent) { S.sent = msg; send(msg); }
     // the parts that take the mouse: the button, and the whole list while it is open (everything else lets clicks through to FM)
     var R = [], add = function (el) { if (!el) return; var r = el.getBoundingClientRect(); if (r.width > 0 && r.height > 0) R.push([Math.round(r.left), Math.round(r.top), Math.ceil(r.width), Math.ceil(r.height)].join(':')); };
-    add(root.querySelector('.ovk-pill')); add(root.querySelector('.ovk-w') || root.querySelector('.ovk'));   // ov-set-wide-v1: the menu and the picture take the mouse too
+    add(root.querySelector('.ovk-pill') || root.querySelector('.ovk-ask')); add(root.querySelector('.ovk-w') || root.querySelector('.ovk:not(.ovk-ask)'));   // ov-set-wide-v1: the menu and the picture take the mouse too
     var hm = 'ov:hot:' + R.join(';'); if (hm !== S.hot) { S.hot = hm; send(hm); }
   }
   function ovRedraw() { try { if (Y.ovRedraw) Y.ovRedraw(); } catch (e) { } }
@@ -947,6 +1026,8 @@
       var t = e.target; if (!t || !t.closest) return;
       if (t.closest('[data-ovkpill]')) { try { if (gearOn()) localStorage.setItem('yagobi.ovckpill', '1'); else localStorage.removeItem('yagobi.ovckpill'); } catch (er) { } ovRedraw(); return; }
       S.useAt = Date.now();
+      var ak = t.closest('[data-ovkask]');
+      if (ak) { ak = ak.getAttribute('data-ovkask'); if (ak && ak !== preOf(current())) prePick(current(), ak); askDone(); ovRedraw(); return; }
       if (t.closest('[data-ovkopen]')) { S.open = !S.open; S.det = ''; if (S.open) begin(); S.openAt = Date.now(); S.leftAt = 0; S.mvAt = Date.now(); S.fk = ''; ovRedraw(); return; }
       act(t, 'ov'); ovRedraw();
     });
@@ -971,6 +1052,7 @@
       }
       if (S.open && k === S.det) { close(); ovRedraw(); return; }
       var first = !S.open;
+      askDone();   // the settings are open: the question is answered there
       S.open = true; S.openAt = S.useAt = S.mvAt = Date.now();
       S.leftAt = 0; S.det = k; S.fk = ''; S.reveal = !!k;
       if (first) begin();
@@ -1043,8 +1125,12 @@
       ".ovk-f{height:28px;border-top:1px solid var(--line);font-size:11.5px}.ovk-f button{font-weight:650;color:var(--muted)}.ovk-f button:hover{color:var(--accent)}",
       ".ovk-a .ovk-h{height:42px;border-bottom:0}.ovk-a .ovk-h small{margin-top:1px}",
       ".ovk-ov .ovk-h{cursor:move;user-select:none;-webkit-user-select:none}.ovk-ov .ovk-h button{cursor:pointer}",
-      ".ovk-mode{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 11px}.ovk .ovk-mode button{height:48px;padding:0 10px;text-align:left;border:1.5px solid #3a414b;border-radius:8px;background:rgba(137,157,180,.07)}",
-      ".ovk-mode b{display:block;font-size:13.5px;font-weight:800}.ovk-mode small{display:block;margin-top:2px;font-size:11.5px;color:var(--muted)}.ovk .ovk-mode button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--panel))}.ovk .ovk-mode button:enabled:hover{border-color:var(--accent)}",
+      ".ovk-pre{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:2px 11px 0}.ovk .ovk-pre button{display:block;height:74px;padding:0 4px;text-align:center;border:1.5px solid #3a414b;border-radius:8px;background:rgba(137,157,180,.07)}",
+      ".ovk-pre b{display:block;margin-top:6px;font-size:14.5px;font-weight:800}.ovk-pre small{display:block;margin-top:1px;font-size:12px;color:var(--muted)}.ovk .ovk-pre button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--panel))}.ovk .ovk-pre button:enabled:hover{border-color:var(--accent)}",
+      ".ovk-pre i{display:flex;justify-content:center;align-items:flex-end;gap:3px;height:14px}.ovk-pre u{width:5px;height:6px;border-radius:1px;background:#59657a}.ovk-pre u+u{height:10px}.ovk-pre u+u+u{height:14px}.p-lite u:first-child,.p-std u:nth-child(-n+2),.p-rich u{background:var(--accent)!important}",
+      ".ovk.ovk-a .ovk-prn{display:flex;margin:0;justify-content:space-between;gap:8px;min-height:27px;align-items:center;padding:3px 12px 2px;font-size:12px}.ovk .ovk-prn button{flex:none;height:22px;padding:0 8px;border:1px solid #505b69;border-radius:5px;font-size:12px;font-weight:700;color:var(--ink)}.ovk .ovk-prn button:hover{border-color:var(--accent)}",
+      ".ovk-at{display:flex;align-items:center;gap:9px;padding:0 12px 8px;font-size:12px;color:var(--muted)}.ovk-at>span{font-weight:700}.ovk-at small{font-size:11.5px}.ovk .ovk-at .ovk-pc button{padding:0 10px;height:24px;font-size:12px}",
+      ".ovk-w .ovk-dg{margin:0 12px 6px}.ovk.ovk-ask{padding-bottom:11px;border-color:var(--accent)}.ovk-ask .ovk-h{height:52px!important}.ovk-ask .ovk-h b{font-size:15.5px}.ovk-ask .ovk-h small{font-size:12px}",
       ".ovk-note{margin:0;padding:5px 12px 6px;font-size:11.5px;color:var(--muted)}",
       ".ovk-note i{display:inline-block;width:9px;height:9px;margin:0 4px 0 2px;border-radius:2px;border:1.5px solid var(--accent);vertical-align:-1px}.ovk-note i.f{border-color:#5fd0a8;margin-left:9px}",
       ".ovk-map{position:relative;height:126px;margin:0 11px 6px;border:1px solid #3a414b;border-radius:7px;overflow:hidden;background:linear-gradient(#2a303b 0 28%,#2c7040 28% 100%)}",

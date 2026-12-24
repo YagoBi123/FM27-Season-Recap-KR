@@ -97,6 +97,15 @@ namespace SeasonReview {
 
             private bool Centred => Id == "goal" && !HasCustomPos;
 
+            /// <summary>goal-room-v1: the GOAL scene in its first place is drawn smaller for now (1 = the user's own size, which stays saved).</summary>
+            private float _squeeze = 1f;
+            internal void Squeeze(float k)
+            {
+                if (Mathf.Abs(k - _squeeze) < .01f || _dragging || Placing) return;
+                _squeeze = k;
+                try { if (_scaleHost != null) ApplyResize(); } catch (Exception ex) { FailResize(ex); }
+            }
+
             /// <summary>Another surface that drags the piece, over all of it.</summary>
             internal void AddHandle(VisualElement area) { area.pickingMode = PickingMode.Position; RegisterHover(area, v => _hdrHot = v); }
             internal void HeaderToFront() { if (!_docked) _gearBtn?.parent?.BringToFront(); KeepGripsOnTop(); }
@@ -218,7 +227,8 @@ namespace SeasonReview {
                     } else _pivotPending = true;
                 } // Nested cards use the holder's edge. Do not retry an indirect parent every frame.
                 _scaleHost.style.transformOrigin = new StyleTransformOrigin(new TransformOrigin(x, y, 0f));
-                _scaleHost.style.scale = new StyleScale(new Scale(new Vector3(_scale, _scale, 1f)));
+                float seen = Centred ? _scale * _squeeze : _scale;   // goal-room-v1
+                _scaleHost.style.scale = new StyleScale(new Scale(new Vector3(seen, seen, 1f)));
             }
 
             // Only these event cards reserve the top strip. No scene/scoreboard lookup.

@@ -919,6 +919,7 @@
       else {
         // st-ht-v1: '|ht' while FM shows its half-time or full-time screen (the stage moves its top pieces out of FM's top bar)
         var ht = (Y.mcHalf && Y.mcHalf(m) === 'ht') || isFtPeriod(m.period) ? '|ht' : '';
+        if (hasWord('goal')) ht = '|g' + ht;   // dodge-v1: FM's own GOAL scene is on, so the stage keeps the middle free after a goal
         if (now - (S.stWant || 0) > 3000 || ht !== S.stHt) { S.stWant = now; S.stHt = ht; localStorage.setItem('yagobi.stage.want', now + ht); }
       }
     } catch (_) {}

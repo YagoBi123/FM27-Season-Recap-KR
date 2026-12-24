@@ -170,6 +170,7 @@ namespace Yagobi
             // so only the photo and the speech bubbles float over the match.
             _ckWin = url != null && url.IndexOf("ck=1", StringComparison.Ordinal) >= 0;
             _stWin = url != null && url.IndexOf("st=1", StringComparison.Ordinal) >= 0;   // ov-stage-v1
+            if (!_ckWin && !_stWin) _chatForm = this;   // dodge-v1
             UiOp.Note("overlay window new " + Kind);
             Bounds = new Rectangle(-32000, -32000, 10, 10);
             Opacity = 0;
@@ -198,6 +199,7 @@ namespace Yagobi
             FollowFm();
             if (++_fgEvery >= 6) { _fgEvery = 0; bool ok = ForegroundOk(); if (ok != _fgOk) { _fgOk = ok; ApplyOpacity(); } }
             if (_fgEvery == 0) VisPush();   // cap-once-fm-v1
+            if (_fgEvery == 0) ChatSpot();   // dodge-v1
             if (_fgEvery == 0) WinWhy();   // ov-why-v1
             if (!_shown || _moving) { if (_rsz || _rszHot) { _rsz = false; _rszFlushR = false; _rszHot = false; _rszHotMode = 0; _rszMode = 0; if (!_moving) CornerHint(false); } if (_gripHot) { _gripHot = false; GripHint(false); } if (_drag) { _drag = false; if (!_moving && Left > -30000) SavePlace(); } if (_altOn) { _altOn = false; AltHint(false); if (!_moving) ClickThrough(true); } else if (!_moving && !_clickThrough) ClickThrough(true); return; }
             if (RszTick()) return;   // ov-rsz-v1
@@ -442,6 +444,21 @@ namespace Yagobi
         private double _panelOpacity = 0.86;
         private string Kind => _stWin ? "stage" : _ckWin ? "ck" : "chat";
         public event Action MoveAllWanted;
+        // dodge-v1 (jacob 12-24 picked "옆 빈자리로 비키기"): the stage page moves a piece aside when it would lie on the fan chat window, so it is
+        // told where that window stands, in shares of FM's picture ('' = not shown). Said again now and then, for a page that was reloaded.
+        private static OverlayForm _chatForm;
+        private string _chatSent; private int _chatEvery;
+        private async void ChatSpot()
+        {
+            if (!_stWin || !_shown || _web.CoreWebView2 == null) return;
+            string at = "";
+            var c = _chatForm;
+            if (c != null && !c.IsDisposed && c._shown && c._addon == null && c.Opacity > 0.05 && Width >= 200 && Height >= 120 && c.Bounds.IntersectsWith(Bounds))
+                at = string.Format(CultureInfo.InvariantCulture, "{0:0.####},{1:0.####},{2:0.####},{3:0.####}", (c.Left - Left) / (double)Width, (c.Top - Top) / (double)Height, c.Width / (double)Width, c.Height / (double)Height);
+            if (at == _chatSent && ++_chatEvery < 40) return;
+            _chatEvery = 0; _chatSent = at;
+            try { await _web.CoreWebView2.ExecuteScriptAsync("window.__ovChat&&window.__ovChat('" + at + "')"); } catch (Exception) { }
+        }
         private int _visEvery; private int _visSent = -1;
         private async void VisPush()
         {
