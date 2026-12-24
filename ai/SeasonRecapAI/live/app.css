@@ -6000,13 +6000,10 @@ body.mini .toast.cc-t .ti .co-av { width: 28px !important; height: 28px !importa
 
 /* Yagobi Stat 모드: one rating (FM 평점 = 야고비 점수), so the second column and the FM/야고비 switches go away. */
 /* v5.18: 조언 성적표 */
-.cc-adv-list .adv-kpi { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 4px; }
-.cc-adv-list .adv-kpi span { display: grid; justify-items: center; padding: 6px 4px; border-radius: 10px; background: var(--panel2, rgba(255,255,255,.04)); border: 1px solid var(--line); font-size: 11px; color: var(--mut); }
-.cc-adv-list .adv-kpi b { font-size: 17px; color: var(--ink); font-variant-numeric: tabular-nums; }
-.cc-adv-list > div:not(.adv-kpi) { display: flex; justify-content: space-between; gap: 8px; } .cc-adv-list > div > b { font-variant-numeric: tabular-nums; }
 .cc-advb b { font-variant-numeric: tabular-nums; }
 .cc-rel { gap: 6px; } .cc-rel .cc-memb { padding-left: 9px; padding-right: 9px; }
-.cc-adv-list, .cc-bet-list { max-height: 260px; overflow: auto; }
+.cc-bet-list { max-height: 260px; overflow: auto; } .cc-adv-list { flex: 1; min-height: 0; overflow: auto; padding: 12px 18px; }
+.cc-ov.sc-on :is(.cc-body, .cc-chips) { display: none; }
 .cc-rel .cc-trust i { width: 44px; } .cc-rel .cc-memb { font-size: 12px; }
 /* v5.18.0 경기 중 (jacob): bigger clock · crests · names on the score header */
 .mtc-live.full .mtc-sb .sc i { font-size: 15px; font-weight: 900; letter-spacing: .02em; } .mtc-live.full .mtc-sb .sc strong { font-size: 42px; }

@@ -632,7 +632,7 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
     var v = $('view-game'), d = S.data, m = d && d.liveMatch && d.liveMatch.match, hero = v && v.querySelector('.mtc-sb');
     var want = on() && !!hero && !!m && m.live && !m.done && !sbBig();
     document.body.classList.toggle('vw-live', !!(on() && S.view === 'game' && m && m.live && !m.done));   // paper-w-v1: the live match keeps the whole window
-    document.body.classList.toggle('sbslim', want); document.body.classList.toggle('sbhero', want && sbHero()); document.body.classList.toggle('mcbig', want && sbHero() && !!v.querySelector('.cb-flow') && !document.body.classList.contains('ysw-sbst') && !/^(bar|half)$/.test(sbLk()));   // mc-desk-v1: 큰 점수판 2 아래 배치 (CSS는 mod-sbslim 안)
+    document.body.classList.toggle('sbslim', want); document.body.classList.toggle('sbhero', want && sbHero()); document.body.classList.toggle('mcbig', want && sbHero() && !!v.querySelector('.cb-flow') && !v.querySelector('.hts2') && !document.body.classList.contains('ysw-sbst') && !/^(bar|half)$/.test(sbLk()));   // mc-desk-v1: 큰 점수판 2 아래 배치 (CSS는 mod-sbslim 안)
     var host = $('sbSlim'), tg2 = $('sbBigT'), show = on() && S.view === 'game' && !!hero && !!m && m.live && !m.done;
     if (show) {
       if (!host) { host = document.createElement('div'); host.id = 'sbSlim'; host.className = 'sbs'; v.parentNode.insertBefore(host, v); if (Y.sbSlim) Y.sbSlim._S.sig = ''; }
