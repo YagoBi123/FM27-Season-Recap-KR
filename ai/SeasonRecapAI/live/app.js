@@ -15088,7 +15088,11 @@
       qs.push(extra2[sd2 % extra2.length]);
       if (qs.length > 3) qs.splice(1, qs.length - 3);
     }
-    return pressPlus(d, kind, ctx, qs.slice(0, 3));
+    qs = qs.slice(0, 3);
+    // press-sit-v1: what really happened comes first (mod-presssit); it stays out when the module could not be loaded
+    try { var PS = window.YG.mods.presssit; if (PS) qs = PS.mix(d, kind, ctx, qs, { log: recordMatches(d), games: perfAll(d).games || [], recs: mcStore(d).list || [], rival: rivalOf, friendly: isFriendlyComp, clean: cleanName, last: lastName,
+      past: pressAll(d).list.filter(function (e) { return e.club === d.club; }).reduce(function (a, e) { return a.concat(e.qs || []); }, []) }); } catch (e) { diagNote('press sit ' + e); }
+    return pressPlus(d, kind, ctx, qs);
   }
   var PRESS_FX = { pre: { humble: 1, bold: 2, provoke: 2, dodge: -1, joke: 1 }, W: { humble: 1, bold: 2, provoke: 0, dodge: -1, joke: 2 }, L: { humble: 2, bold: -1, provoke: -2, dodge: -2, joke: -3 }, D: { humble: 1, bold: 0, provoke: -1, dodge: -1, joke: 0 } };
   function pressHead(e, tone) {
@@ -15105,6 +15109,13 @@
     dodge: ['또 노코멘트… 기자들 한숨', '노련하다고 해야 하나', '할 말은 해 주세요 감독님'],
     joke: ['아 감독님 예능 나가세요 ㅋㅋㅋ', '분위기 메이커 인정', '농담할 때가 아닌데…']
   };
+  // The question book is fetched when a conference is about to be written; that conference is then written right after it (or without it).
+  function pressSitReady() {
+    if (pressTick.bare || window.YG && window.YG.mods && window.YG.mods.presssit) return true;
+    var again = function () { var d = state.data; if (!d) return; try { pressTick(d); } catch (e) { diagNote('press ' + e); } if (state.view === 'club') redraw('club', renderClub, d); else if (state.view === 'now') redraw('now', renderNow, d); };
+    if (!pressTick.ask) { pressTick.ask = 1; setTimeout(function () { loadMod('presssit', again, function () { pressTick.bare = 1; again(); }); }, 0); }
+    return false;
+  }
   function pressTick(d) {
     var club = d.club, sea = d.season || ''; if (!club) return;
     var P = pressAll(d), changed = false, list = P.list, has = {}, pgd0 = String(d.gameDate || '').slice(0, 10);
@@ -15117,7 +15128,7 @@
     var g0 = perfAll(d).games[0];
     if (g0 && !g0.multi) {
       var id = 'post|' + club + '|' + g0.id;
-      if (!has[id] && perfAll(d).games.length > 1) {
+      if (!has[id] && perfAll(d).games.length > 1 && pressSitReady()) {
         var ps = g0.ps.filter(function (x) { return x.r && x.m >= 45; }).sort(function (a, b) { return b.r - a.r; });
         var e = { id: id, kind: 'post', club: club, sea: sea, date: g0.date, opp: g0.opp, home: g0.home, res: g0.res, gf: g0.gf, ga: g0.ga };
         e.qs = pressQs(d, 'post', { id: g0.id, res: g0.res, gf: g0.gf, ga: g0.ga, best: ps[0], worst: ps.length > 3 ? ps[ps.length - 1] : null });
@@ -15127,7 +15138,7 @@
     var nx = (d.next || [])[0];
     if (nx && nx.date && d.gameDate) {
       var days = (Date.parse(nx.date) - Date.parse(d.gameDate)) / 864e5, pid = 'pre|' + club + '|' + nx.date + '|' + nx.opp;
-      if (days >= 0 && days <= 3 && !has[pid]) {
+      if (days >= 0 && days <= 3 && !has[pid] && pressSitReady()) {
         var pe = { id: pid, kind: 'pre', club: club, sea: sea, date: nx.date, opp: nx.opp, home: nx.home, gid: nx.date + '|' + nx.opp, qs: pressQs(d, 'pre', { opp: nx.opp, home: nx.home, date: nx.date }) };
         var star0 = (d.squad || []).slice().sort(function (a0, b0) { return (b0.goals || 0) - (a0.goals || 0); })[0];
         if (star0 && pe.qs.some(function (q) { return q.q.indexOf(lastName(star0.name)) === 0; })) pe.star = cleanName(star0.name);
@@ -15184,12 +15195,12 @@
         qs = [mq].concat(qs).slice(0, 3);
       }
       var sd = seedOf(String(now) + (ctx.opp || ''));
-      qs.forEach(function (q, i) { q.rep = pressRepFor(q, i, sd); });
+      qs.forEach(function (q, i) { if (!q.sit) q.rep = pressRepFor(q, i, sd); });
     } catch (e) { }
     return qs;
   }
   function pressRepTag(q) { var r = PRESS_REP[q.rep]; return r ? '<i class="pc-rep" title="' + esc(r.o + ' · ' + r.sty) + '">' + esc(r.o) + ' · ' + esc(r.n) + (r.push || r.sty === '데이터형' ? ' <u>' + esc(r.sty) + '</u>' : '') + '</i>' : '<i>기자</i>'; }
-  function pressQHtml(q) { return '<p>' + pressRepTag(q) + (q.mem ? '<em class="pc-mem">지난 답변 기억 · ' + esc(md(q.mem.date)) + ' ' + esc(q.mem.opp || '') + '전</em>' : '') + (q.fu ? '<em class="pc-mem">꼬리 질문</em>' : '') + esc(q.q) + '</p>'; }
+  function pressQHtml(q) { return '<p>' + pressRepTag(q) + (q.mem ? '<em class="pc-mem">지난 답변 기억 · ' + esc(md(q.mem.date)) + ' ' + esc(q.mem.opp || '') + '전</em>' : '') + (q.fu ? '<em class="pc-mem">꼬리 질문</em>' : '') + (q.sit ? '<em class="pc-sit">' + esc(q.sit.t) + '</em>' : '') + esc(q.q) + '</p>' + (q.sit && !(q.pick >= 0) && (q.sit.f || []).length ? '<div class="pc-fs">' + q.sit.f.map(function (f) { return '<span><b>' + esc(f[0]) + '</b>' + esc(f[1]) + '</span>'; }).join('') + '</div>' : ''); }
   function pressLead(e) {
     try {
       var q = e.qs.filter(function (x) { return x.pick >= 0 && x.o[x.pick].tone === e.tone; })[0] || e.qs[0], r = PRESS_REP[q && q.rep] || PRESS_REP[0];
@@ -17476,7 +17487,7 @@
   function renderDiary(d) {
     if (state.view !== 'diary') { state.dirty = state.dirty || {}; state.dirty.diary = true; return; }
     var v = $('view-diary');
-    v.innerHTML = '<div class="cols diarycols"><div class="stack">' + safeCard(function () { return diaryCard(d); }) + '</div><div class="stack">' + safeCard(function () { return diarySummaryCard(d); }) + safeCard(function () { return diaryAiCard(d); }) + safeCard(function () { return notesFull(d); }) + (v6On() ? cupLink(d) : safeCard(function () { return cupJourneyCard(d); })) + '</div></div>';
+    v.innerHTML = modPiece('fill3', 'diary', [d]) + '<div class="cols diarycols"><div class="stack">' + safeCard(function () { return diaryCard(d); }) + '</div><div class="stack">' + safeCard(function () { return diarySummaryCard(d); }) + safeCard(function () { return diaryAiCard(d); }) + safeCard(function () { return notesFull(d); }) + (v6On() ? cupLink(d) : safeCard(function () { return cupJourneyCard(d); })) + '</div></div>';
     var b = $('diaryText'); if (b) b.onclick = function () { diaryText(d); };
   }
   function rerenderNotes() {

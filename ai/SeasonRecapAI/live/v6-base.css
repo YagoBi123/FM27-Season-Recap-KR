@@ -2283,3 +2283,7 @@ body.v6 .tl-pg-tune>.tm-load .te-link{grid-column:1/-1;justify-self:start;margin
 @media (max-width:1439px){body.v6 #v6sidec .v6c-bd0{flex-wrap:wrap}body.v6 #v6sidec .v6c-bd0>.v6c-big{flex:1 0 100%;max-width:none}}
 @media (min-width:1900px){body.v6 #view-bingo .yz-bg .yz-cell{min-height:clamp(96px,11.5vh,170px)}}
 @media (max-width:1439px){body.v6 .xf-pipe{align-items:start}}
+/* press-sit-v1: situation chip and the numbers behind the question */
+body.v6 .pc-sit{display:inline-block;margin:0 8px 0 0;padding:1px 9px;border-radius:5px;background:var(--acc);color:var(--on-acc,#14100a);font-style:normal;font-size:max(12px,.82em);font-weight:800;vertical-align:1px}
+body.v6 .pc-fs{display:flex;flex-wrap:wrap;gap:6px 26px;margin:2px 0 12px;padding:9px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);color:var(--muted);font-size:13px}
+body.v6 .pc-fs b{margin-right:7px;color:var(--ink);font-size:18px;font-variant-numeric:tabular-nums}
