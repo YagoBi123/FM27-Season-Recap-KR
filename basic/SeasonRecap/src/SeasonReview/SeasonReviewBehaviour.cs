@@ -228,6 +228,15 @@ namespace SeasonReview
                 if (_flagReader.Busy) _flagReader.Tick();
                 else if (_reader.Busy && _job == Job.LiveMatch && LiveServer.Running && LiveMatch.LiveNow && LiveHub.ClientActive && Plugin.LiveMatchTable?.Value != false && DateTime.UtcNow >= _nextSideFlags)
                 { _nextSideFlags = DateTime.UtcNow.AddMilliseconds(500); TrySideFlags(); }
+                // recap-wait-v1 (jacob 12-24 photo, 7.1.1: Ctrl+F6 sat on '읽을 차례를 기다리는 중 · 14초' on an empty page): the panel
+                // waited for whatever background read held the one reader (the dashboard's career refresh, past seasons, the league
+                // walk…), which can take tens of seconds. When the player is waiting, such a read is cut short (each of them is read
+                // again later on its own) and the recap goes first. Match reads, reports and season checks are never cut.
+                if (_reader.Busy && _panelUserWaiting && _turns.PanelWaiting && PanelMayCut(_job) && !GameBusy())
+                {
+                    Plugin.L.LogInfo("Panel: cut short a background read (" + _job + ") so the recap goes first.");
+                    DeferActiveRead();
+                }
                 if (_reader.Busy)
                 {
                     // Busy for the panel: still watch the report hotkey, so the report is not lost and goes next.
@@ -452,10 +461,17 @@ namespace SeasonReview
             answered = requested = 0;
             if (_panelShow == null) return null;
             if (GameBusy()) return "busy";
+            // recap-wait-v1: say what the turn waits for: a match read (never cut) or a background read being stopped
+            if (_panelRead == null && _reader.Busy) return _job is Job.LiveMatch or Job.LiveProbe or Job.LiveTick or Job.LiveFlags or Job.VizHt
+                or Job.WhistleResult or Job.LastFixture ? "wait.match" : PanelMayCut(_job) ? "wait.cut" : "wait";
             if (_panelRead == null || !_panelRead.InFlight) return _panelRead == null ? "wait" : _panelRead.Step;
             if (_panelRead.ReadingGame) { answered = _reader.Answered; requested = _reader.Requested; }
             return _panelRead.Step;
         }
+
+        private static bool PanelMayCut(Job job) => job is Job.LiveHeader or Job.LiveRefresh or Job.LiveStats
+            or Job.LiveTactic or Job.LivePreview or Job.LivePast or Job.ScoutDeep or Job.ScoutWorld or Job.PiProbe or Job.LabProbe
+            or Job.LabChunk or Job.StatTypes or Job.VizFm;
 
         internal bool GameBusy()
         {

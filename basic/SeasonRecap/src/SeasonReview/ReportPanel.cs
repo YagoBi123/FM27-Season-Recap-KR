@@ -507,9 +507,11 @@ namespace SeasonReview
             {
                 _prefetching = false;
                 if (model == null || model.Message != null) { _prefetchDone = false; _idleSince = DateTime.MaxValue; return; }
-                // recap-part-v1: a pre-read made before FM had the fixtures and line-ups is not kept; it is tried again later (3 times at most)
-                if (PartialRead(model) && ++_prePartial <= 3) { Plugin.L.LogInfo("Panel: pre-read was partial; trying again later."); _prefetchDone = false; _idleSince = DateTime.MaxValue; return; }
+                // recap-part-v1: a pre-read made before FM had the fixtures and line-ups is tried again later (3 times at most)
+                // recap-wait-v1 (jacob 12-24: an empty page for the whole read): it is still kept meanwhile, so Ctrl+F6 opens on it at
+                // once (with the '미리 읽어 둔 결산' line) instead of an empty page; the panel's own fresh read replaces it as before
                 _lastShown = model; _lastShownAt = DateTime.Now; _lastShownPre = true;
+                if (PartialRead(model) && ++_prePartial <= 3) { Plugin.L.LogInfo("Panel: pre-read was partial; kept for now, trying again later."); _prefetchDone = false; _idleSince = DateTime.MaxValue; return; }
                 Plugin.L.LogInfo("Panel: pre-read ready.");
             }), userWaiting: false);
         }
