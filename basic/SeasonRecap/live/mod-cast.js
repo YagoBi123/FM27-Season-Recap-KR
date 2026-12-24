@@ -167,6 +167,7 @@
     + 'html[data-uiskin=claude-note] body.mcbig #sbSlim#sbSlim#sbSlim#sbSlim .sbh .sbh-nm{font-size:clamp(22px,1.5vw,40px)!important}'
     + 'body.mcbig #sbSlim#sbSlim#sbSlim#sbSlim .sbh .sbh-sl{overflow:visible!important}'
     + 'body.mcbig #sbSlim#sbSlim#sbSlim#sbSlim .sbh .sbh-co>*{flex:none}body.mcbig #sbSlim#sbSlim#sbSlim#sbSlim .sbh .sbh-co>span{flex:0 1 auto}'
+    + 'html[data-theme=light][data-uiskin=claude-classic] body.mcbig #sbSlim#sbSlim#sbSlim#sbSlim .sbh .sbh-co>span{color:#23262d!important}html[data-theme=light][data-uiskin=claude-classic] body.mcbig #sbSlim#sbSlim#sbSlim#sbSlim .sbh .sbh-co .co-nx{color:#704300!important}'   // the big board is light here, so its 비서 line needs dark letters
     // ── full time (cast-ft-v1): the same frame after the whistle ──
     + '.cft{display:grid;gap:12px;min-width:0}.cft .cst-g{grid-template-columns:minmax(0,760fr) minmax(0,730fr) minmax(0,620fr)}'
     + '.cft-sc{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;font-size:15px;font-weight:800;margin:-4px 0 0}.cft-sc span.op{color:var(--op2)}.cft-sc small{font-weight:600;color:var(--muted,#b4b4b4);font-size:13px;margin-left:4px}'

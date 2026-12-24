@@ -1,0 +1,37 @@
+[
+ {"id": "orange", "name": "주황", "dot": "#ff9a57", "modes": {
+   "dark": {"bg": "#131414", "bg2": "#1a1b1b", "panel": "#222323", "soft": "#2d2e2e", "line": "#535555", "faint": "#9d9f9d", "muted": "#cdcfca", "ink": "#f9f9f3", "accent": "#ff9a57"},
+   "black": {"bg": "#090a0a", "bg2": "#111212", "panel": "#191a1a", "soft": "#242525", "line": "#494b4a", "faint": "#929590", "muted": "#c6c9c2", "ink": "#f8f9f4", "accent": "#ff9a57"},
+   "light": {"bg": "#f2f1ed", "bg2": "#e9e7e2", "panel": "#fffefa", "soft": "#faf9f5", "line": "#bbb9b2", "faint": "#5f5b52", "muted": "#494640", "ink": "#20201c", "accent": "#b4531a"}
+ }},
+ {"id": "wood", "name": "나무", "dot": "#a4622f", "modes": {
+   "dark": {"bg": "#24130b", "bg2": "#2a160c", "panel": "#3a1f10", "soft": "#452614", "line": "#6e3f20", "faint": "#b49a7c", "muted": "#dcc6a6", "ink": "#fff4e2", "accent": "#f2b33d"},
+   "black": {"bg": "#120905", "bg2": "#170b06", "panel": "#24130a", "soft": "#2e180c", "line": "#55301a", "faint": "#ad9375", "muted": "#d8c2a2", "ink": "#fff4e2", "accent": "#f2b33d"},
+   "light": {"bg": "#f3ead6", "bg2": "#ecdfc4", "panel": "#fffaf0", "soft": "#f8f0df", "line": "#d6c09a", "faint": "#6f5534", "muted": "#573f24", "ink": "#2a1a0b", "accent": "#8a5209"}
+ }},
+ {"id": "claret", "name": "클라렛", "dot": "#a3263f", "modes": {
+   "dark": {"bg": "#160b10", "bg2": "#1b0e14", "panel": "#241219", "soft": "#301a23", "line": "#4a2a36", "faint": "#b08f99", "muted": "#d6bdc5", "ink": "#fdf2f5", "accent": "#f5b52e"},
+   "black": {"bg": "#0b0507", "bg2": "#10080b", "panel": "#180c11", "soft": "#221219", "line": "#381f29", "faint": "#a5858f", "muted": "#cdb3bb", "ink": "#fbf0f3", "accent": "#f5b52e"},
+   "light": {"bg": "#f3e8eb", "bg2": "#ebdde1", "panel": "#fffafb", "soft": "#f8eff1", "line": "#dcc3ca", "faint": "#775a62", "muted": "#523a41", "ink": "#24141a", "accent": "#9b1c3f"}
+ }},
+ {"id": "lime", "name": "라임", "dot": "#a3e635", "modes": {
+   "dark": {"bg": "#0c0f0c", "bg2": "#121612", "panel": "#171c17", "soft": "#202720", "line": "#313b31", "faint": "#909c90", "muted": "#bdc8bd", "ink": "#f2f6f2", "accent": "#a3e635"},
+   "black": {"bg": "#050705", "bg2": "#0b0e0b", "panel": "#111511", "soft": "#191f19", "line": "#293229", "faint": "#899589", "muted": "#b6c1b6", "ink": "#f3f7f3", "accent": "#a3e635"},
+   "light": {"bg": "#eef2ee", "bg2": "#e4eae4", "panel": "#ffffff", "soft": "#f3f6f3", "line": "#c6d2c6", "faint": "#4d5c4d", "muted": "#303e30", "ink": "#111811", "accent": "#4d7c0f"}
+ }},
+ {"id": "emerald", "name": "에메랄드", "dot": "#10b981", "modes": {
+   "dark": {"bg": "#08110f", "bg2": "#0c1715", "panel": "#11201c", "soft": "#182b26", "line": "#274039", "faint": "#86a198", "muted": "#b5cbc3", "ink": "#eff7f4", "accent": "#2fd0a0"},
+   "black": {"bg": "#040807", "bg2": "#080d0b", "panel": "#0c1613", "soft": "#131f1b", "line": "#20362f", "faint": "#809b92", "muted": "#afc5bd", "ink": "#f0f7f4", "accent": "#2fd0a0"},
+   "light": {"bg": "#eaf3ef", "bg2": "#dfebe6", "panel": "#ffffff", "soft": "#f1f7f4", "line": "#c2d6cd", "faint": "#4f665d", "muted": "#324a41", "ink": "#0d1c16", "accent": "#047857"}
+ }},
+ {"id": "sky", "name": "하늘", "dot": "#38bdf8", "modes": {
+   "dark": {"bg": "#070e18", "bg2": "#0c1524", "panel": "#101c2e", "soft": "#17263e", "line": "#273d60", "faint": "#89a0c4", "muted": "#b7c8e3", "ink": "#eef5ff", "accent": "#38bdf8"},
+   "black": {"bg": "#03070d", "bg2": "#070d17", "panel": "#0c1422", "soft": "#131f33", "line": "#223654", "faint": "#8399be", "muted": "#b1c3df", "ink": "#f0f6ff", "accent": "#38bdf8"},
+   "light": {"bg": "#eaf1f8", "bg2": "#dfeaf4", "panel": "#ffffff", "soft": "#f0f6fb", "line": "#bfd1e5", "faint": "#4a6180", "muted": "#2b3f5c", "ink": "#0b1626", "accent": "#0270a8"}
+ }},
+ {"id": "indigo", "name": "인디고", "dot": "#818cf8", "modes": {
+   "dark": {"bg": "#0c0d14", "bg2": "#11131d", "panel": "#161926", "soft": "#1f2334", "line": "#2f3550", "faint": "#9199ba", "muted": "#bcc3df", "ink": "#f3f4fa", "accent": "#929cfb"},
+   "black": {"bg": "#06070b", "bg2": "#0b0c13", "panel": "#10121c", "soft": "#181b2a", "line": "#272d44", "faint": "#8b93b3", "muted": "#b6bdd9", "ink": "#f4f5fb", "accent": "#818cf8"},
+   "light": {"bg": "#f2f4fa", "bg2": "#e8ebf5", "panel": "#ffffff", "soft": "#f6f7fc", "line": "#cdd3e8", "faint": "#525a7a", "muted": "#343b57", "ink": "#131626", "accent": "#4f46e5"}
+ }}
+]

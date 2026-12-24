@@ -1062,7 +1062,7 @@ body.v6 .trl-fam > p { max-width: 72em; }
 .st-card #st-tactic .ns-row.st-tog{grid-template-columns:18px minmax(0,1fr) 40px;gap:6px}
 /* 스킨 카드: 작은 카드 4칸 + 미리보기는 이름 · 적용 줄만 (큰 그림은 '크게 미리보기') */
 .st-card.st-csk .usk-wrap{grid-template-columns:minmax(0,1fr);gap:8px;margin-top:2px}
-.st-card.st-csk .usk-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.st-card.st-csk .usk-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .st-card.st-csk .usk-card{padding:4px 4px 5px;gap:2px}
 .st-card.st-csk .usk-card small,.st-card.st-csk .usk-card em,.st-card.st-csk .usk-by{display:none}
 .st-card.st-csk .usk-pv,.st-card.st-csk .usk-mini{height:24px}
@@ -1070,7 +1070,7 @@ body.v6 .trl-fam > p { max-width: 72em; }
 .st-card.st-csk .usk-prev{position:static;padding:8px;gap:6px}
 .st-card.st-csk:not(.st-skbig) .usk-prev.go{position:sticky;top:auto;bottom:0;z-index:2;box-shadow:0 -6px 18px rgba(0,0,0,.18)}
 .st-card.st-csk .usk-mc.pt{min-height:0}
-@media (max-width:1180px){.st-card.st-csk .usk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:900px){.st-card.st-csk .usk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .st-card.st-csk .usk-big{display:none}
 .st-card.st-csk.st-skbig .usk-big{display:block}
 .st-card.st-csk .usk-ph .usk-seg{display:none}
@@ -2113,7 +2113,6 @@ html:is([data-uiskin=claude-white],[data-uiskin=claude-note]) #view-review#view-
 /* 밝은 테마에서 어두운 채로 남는 창은 어두운 값을 통째로 (brief-light-v1 과 같은 방식) */
 html[data-theme=light] body.v6 .rw-box{--bg:#141414;--bg2:#1b1b1b;--panel:#222;--soft:#282828;--line:#333;--hair:rgba(255,255,255,.06);--ink:#ebebeb;--muted:#bdbdbd;--faint:#9e9e9e;--ov:255,255,255;--acc:#e7b663;--acc-t:#e7b663;--on-acc:#1a1300;--win:#4c916b;--loss:#d3685c;--ok:#65b68c;--warn:#e7b663;--bad:#d3685c;color:var(--ink);color-scheme:dark}
 html[data-theme=light] body.v6 .rw-box :is(h2,.rw-pos>span,.rw-wdl .d){color:#ebebeb}
-html[data-theme=light][data-uiskin=claude-glass] body.v6 :is(.rw-box,.mpk-go) .ghost{background:rgba(255,255,255,.12)!important;color:#fff!important}
 html[data-theme=light] body.v6 .mon-go .primary{color:var(--on-acc,#fff)!important}
 html[data-theme=light] body.v6 .gx7-keeper .gx7-cap .gx7-side{color:var(--muted)!important}
 html[data-uiskin=claude-note] body.v6 :is(.tw-box,.yc-back,.pack-box,.sum-card) .cb-kicker{color:var(--ink)!important}
@@ -2135,7 +2134,6 @@ html:not([data-theme=light]) body.v6 #view-trophy .ss-c.up :is(b,u){color:#92dba
 html[data-uiskin=pixel-town]:not([data-theme=light]) body.v6.da-open{--da-win:#7fd3a2}
 body.v6 .tw-ov > .tw-box:is(.twx,.bmp-box,.lab-box){overflow-x:hidden}
 html[data-uiskin=claude-white] body.v6 #view-review .dh-flow{background:rgba(0,0,0,.05)}html[data-uiskin=claude-white] body.v6 #view-review .dh-flow :is(span,b){color:#1d1d1f}
-html[data-uiskin=claude-trophy][data-theme=light] body.v6 .td-goal small .obj-ok{color:#a9d694}
 html[data-uiskin=pixel-town][data-theme=light] body.v6 #view-review span.me[class*=z-]>b{color:#fff}
 html[data-theme=light] body.v6 .packpop .pack-box>.sum-acts{background:linear-gradient(to bottom,transparent,color-mix(in srgb,var(--panel) 88%,transparent) 28%)}
 html[data-theme=light] body.v6 .packpop :is(.pk-xp,.pk-xp span b){color:var(--ink)}html[data-theme=light] body.v6 .packpop :is(.pk-xp span em,.pk-absi>em){color:#8a5200}html[data-theme=light] body.v6 .packpop .pk-xp>i{background:rgba(0,0,0,.12)}
