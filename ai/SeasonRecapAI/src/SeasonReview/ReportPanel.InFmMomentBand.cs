@@ -27,6 +27,8 @@ namespace SeasonReview
             internal bool Title;   // a title, the MOM of that match, safety or first place
             // moment-more-v1: while the ball is in play a scene stays small: kick-off and a red card in a small frame, the rest in the thin band.
             internal bool Strip => Kind == "live" && Play.Key[0] == 'l';
+            internal bool Wide; internal Rect Fit; internal DateTime FitAt;   // shares of the screen; empty = the usual frame
+            internal bool Fills => Kind == "win" || Kind == "big" && !Title;   // a win, or the special win in its place
         }
 
         private readonly InFmMover _mvTitle = new("mocup") { OnlyThis = true }, _mvWin = new("mowin") { OnlyThis = true }, _mvSave = new("mosave") { OnlyThis = true }, _mvLive = new("molive") { OnlyThis = true };
@@ -150,7 +152,9 @@ namespace SeasonReview
             float q = Mathf.Min(Mathf.Max(.64f, Mathf.Min(Screen.width / 2405f, Screen.height / 1392f) * small) / k, sw * .94f / w);
             BandRect(v.Root, 0f, 0f, sw, sh);
             float cw = screen ? sw : w * q, ch = screen ? sh : h * q, x = (sw - cw) / 2f, y = 0f;
-            if (!screen)
+            v.Fit = MomentFit(v);
+            if (v.Fit.width > 0f) { x = v.Fit.x * sw; y = v.Fit.y * sh; cw = v.Fit.width * sw; ch = v.Fit.height * sh; }
+            else if (!screen)
             {
                 y = v.Talk ? sh - ch - 14f * q : v.Save || v.Strip ? sh * .812f - ch : v.Form == MomentForm.Small ? (sh - ch) * .3f : v.Form == MomentForm.Band ? sh - ch - 40f * q : (sh - ch) * .55f;
                 if (!v.Talk && !MomentMover(v).HasSavedCustomPos()) MomentClear(ref x, ref y, cw / sw, ch / sh, sw, sh);
@@ -162,11 +166,17 @@ namespace SeasonReview
             Round(v.Card.Box, round);
             v.Clip.style.borderTopLeftRadius = v.Clip.style.borderBottomLeftRadius = new StyleLength(round);
             v.Clip.style.borderTopRightRadius = v.Clip.style.borderBottomRightRadius = new StyleLength(words ? 0f : round);
-            float pw = screen ? sw : pic * q;
+            float pw = screen ? sw : words ? pic * q : cw;
             BandRect(v.Clip, 0f, 0f, pw, ch);
             // In a frame the scene fills it; over the whole screen it keeps the size it was drawn for.
-            float u = Mathf.Min(pw / MomentArt.Width, ch / MomentArt.Height) * (screen ? v.Art.Size : 1f);
-            PlaceMomentArt(v, u, pw, ch, screen && v.Art.Foot);
+            v.Wide = v.Fills && v.Fit.width > 0f && cw > ch * 1.6f;
+            if (v.Fills)
+            {
+                if (v.Wide) v.Marks.Add("wide"); else v.Marks.Remove("wide");
+                foreach (var box in v.Boxes) if (box.When != null) { box.Off = !MomentArt.Wanted(box.When, v.Marks); SetScorerDisplay(box.Outer.Box, !box.Off); }
+            }
+            float u = Mathf.Min(pw / (v.Wide ? MomentArt.WideWidth : MomentArt.Width), ch / MomentArt.Height) * (screen ? v.Art.Size : 1f);
+            PlaceMomentArt(v, u, pw, ch, v.Wide || screen && v.Art.Foot);   // the wide arrangement stands on the lower edge
 
             float unit = screen ? Mathf.Max(.64f, Mathf.Min(Screen.width / 2405f, Screen.height / 1392f)) / k : q;
             PlaceMomentWords(v, words, q, cw, ch, pw);
@@ -176,11 +186,37 @@ namespace SeasonReview
             float right = screen ? sw * .16f : edge;
             if (v.Form == MomentForm.Thin) right = 12f * unit;
             float top = screen ? sh * .13f : edge;
-            BandRect(v.Close, cw - right - side, top, side, side);
-            BandRect(v.Off, cw - right - side - 8f * unit - offW, top, offW, side);
+            // The fan chat may stay open over the result window; the cross then goes to the other corner, never under it.
+            float both = side + 8f * unit + offW;
+            bool swap = v.Fit.width > 0f && ChatOver((x + cw - right - both) / sw, (y + top) / sh, both / sw, side / sh);
+            BandRect(v.Close, swap ? right : cw - right - side, top, side, side);
+            BandRect(v.Off, swap ? right + side + 8f * unit : cw - right - both, top, offW, side);
             v.Close.style.fontSize = new StyleLength(side * .72f); v.Off.style.fontSize = new StyleLength(font);
             Round(v.Close, 7f * unit); Round(v.Off, 7f * unit);
             v.PanelW = Screen.width; v.PanelH = Screen.height;
+        }
+
+        // moment-window-v1: a win (and an ordinary MOM) fills FM's result window exactly; the stadium, FM's score bar and its button stay in sight.
+        // The fan chat is a window of its own above FM, so the scene goes under it. Own place, another size in the settings, or no such window:
+        // the usual frame.
+        private Rect MomentFit(MomentView v)
+        {
+            if (v.Form != MomentForm.Middle || InFmCfg.GetStr("ui", "mosize", "m") != "m" || MomentMover(v).Touched) return default;
+            return PanelWatch.ReportBox(out var box) ? box : default;
+        }
+        private bool ChatOver(float x, float y, float w, float h)
+        {
+            try { return GameHasFocus() && AppWindowOver(x, y, w, h); } catch (Exception) { return false; }
+        }
+
+        // FM's report slides in around the whistle, so the box is looked at again while the scene begins.
+        private void RefitMoment(MomentView v, DateTime now)
+        {
+            if (v.Form != MomentForm.Middle || now < v.FitAt || (now - v.Began).TotalSeconds > 1.5) return;
+            v.FitAt = now.AddMilliseconds(250);
+            var to = MomentFit(v);
+            if (Mathf.Abs(to.x - v.Fit.x) + Mathf.Abs(to.y - v.Fit.y) + Mathf.Abs(to.width - v.Fit.width) + Mathf.Abs(to.height - v.Fit.height) < .006f) return;
+            FreeMoment(v); PlaceMoment(v); HoldMoment(v);
         }
 
         private void PlaceMomentWords(MomentView v, bool shown, float q, float cw, float ch, float from)
@@ -313,12 +349,15 @@ namespace SeasonReview
                 v.Talk = true; FreeMoment(v); PlaceMoment(v);
                 Plugin.L.LogInfo("[moment] " + v.Kind + ": team talk opened, thin band");
             }
-            else if (v.Moved) MomentMover(v).Tick(this, "", true, null);
+            else { RefitMoment(v, DateTime.UtcNow); if (v.Moved) MomentMover(v).Tick(this, "", true, null); }
             return false;
         }
 
         private sealed partial class InFmMover
         {
+            /// <summary>Moved or resized by hand: that place and size come first.</summary>
+            internal bool Touched => HasSavedCustomPos() || _savedScale || _size.Changed;
+
             /// <summary>moment-band-v1: the scene has its own × and "장면 끄기", so only the drag and the corner stay.</summary>
             internal void DragOnly(params VisualElement[] own)
             {

@@ -149,13 +149,62 @@ namespace SeasonReview
             catch (Exception) { }
             return false;
         }
+        // moment-window-v1 (jacob 12-24 "통계만이아니라 저 큰 네모 전체"): FM's whole full-time result window, header to charts, as shares of FM's screen.
+        // Found by shape, not by name (skins differ): the largest box under FM's top bar that is nearly as wide as the screen. A skin may draw
+        // no such box; then it is the frame around the report's own panels. Read only, and walked only while a win or MOM scene asks for it.
+        private static VisualElement _reportEl, _reportBox; private static UnityEngine.Rect _reportFrame; private static int _reportWalks;
+        internal static bool ReportBox(out UnityEngine.Rect share)
+        {
+            share = default;
+            try
+            {
+                var root = _doc == null ? null : _doc.rootVisualElement;
+                if (!TeamReport || root == null || _reportEl == null || _reportEl.panel == null) return false;
+                var full = root.worldBound;
+                if (full.width < 200f || full.height < 200f) return false;
+                if (_reportBox != null && _reportBox.panel != null && IsWindow(share = Share(_reportBox, full))) return true;
+                _reportBox = null; share = _reportFrame;
+                if (_reportWalks++ >= 6) return share.width > 0f;
+                float x0 = 1f, y0 = 1f, x1 = 0f, y1 = 0f;
+                var queue = new System.Collections.Generic.Queue<VisualElement>(128);
+                queue.Enqueue(_reportEl); share = default;
+                for (int seen = 0; queue.Count > 0 && seen < 1500; seen++)
+                {
+                    var el = queue.Dequeue();
+                    if (!Shown(el)) continue;
+                    var at = Share(el, full);
+                    if (IsWindow(at) && at.width * at.height > share.width * share.height) { _reportBox = el; share = at; }
+                    // a panel of the report: under the top bar, on the screen, no backdrop
+                    if (at.width >= .12f && at.height is >= .08f and < .75f && at.y >= .05f && at.yMax <= 1f && at.x >= 0f && at.xMax <= 1f)
+                    { x0 = Math.Min(x0, at.x); y0 = Math.Min(y0, at.y); x1 = Math.Max(x1, at.xMax); y1 = Math.Max(y1, at.yMax); }
+                    for (int i = 0, n = Math.Min(60, el.hierarchy.childCount); i < n; i++) queue.Enqueue(el.hierarchy.ElementAt(i));
+                }
+                if (_reportBox == null)
+                {
+                    share = new UnityEngine.Rect(x0, y0, x1 - x0, y1 - y0);
+                    if (!IsWindow(share)) { share = _reportFrame; return share.width > 0f; }
+                    _reportFrame = share;
+                }
+                Plugin.L.LogInfo("[moment] FM's result window: " + (_reportBox == null ? "around its panels" : _reportBox.name ?? "?") + " " + share.ToString());
+                return true;
+            }
+            catch (Exception) { _reportBox = null; share = default; return false; }   // the scene keeps its usual size
+        }
+        private static UnityEngine.Rect Share(VisualElement el, UnityEngine.Rect full)
+        {
+            var b = el.worldBound;
+            return new UnityEngine.Rect((b.x - full.x) / full.width, (b.y - full.y) / full.height, b.width / full.width, b.height / full.height);
+        }
+        // FM's score bar and the button to go on are above it, so a box that reaches the top of the screen is never the window.
+        private static bool IsWindow(UnityEngine.Rect at) =>
+            at.width is >= .7f and <= 1.001f && at.height is >= .65f and <= .95f && at.y is >= .05f and <= .25f && at.yMax <= 1.005f && Math.Abs(at.center.x - .5f) < .03f;
         private static bool HasTeamReport(VisualElement body)
         {
             int c = Math.Min(16, body.hierarchy.childCount);
             for (int j = 0; j < c; j++)
             {
                 var ch = body.hierarchy.ElementAt(j);
-                if ((ch?.name is "FullTimeTeamReport" or "HalfTimeTeamReport") && Shown(ch)) return true;
+                if ((ch?.name is "FullTimeTeamReport" or "HalfTimeTeamReport") && Shown(ch)) { if (!ReferenceEquals(ch, _reportEl) && ch.name == "FullTimeTeamReport") { _reportEl = ch; _reportBox = null; _reportFrame = default; _reportWalks = 0; } return true; }
             }
             return false;
         }
