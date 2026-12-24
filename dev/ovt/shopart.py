@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Shop pictures of the concept overlay sets: real renders of the overlay pieces → live/mod-ovtart.js (first five) or mod-ovtart2.js (the next four), both editions.
-usage: shopart.py <1|2> <folder with <id>-<scorer|top1|top2|cap1|cap2|chat|pp>.png>   (pieces are photographed with a drawn silhouette, never a real face)"""
+"""Shop pictures of the concept overlay sets: real renders of the overlay pieces → live/mod-ovtart.js (first five) mod-ovtart2.js (the next four) or mod-ovtart3.js (the five of ovt-v3), both editions.
+usage: shopart.py <1|2|3> <folder with <id>-<scorer|top1|top2|cap1|cap2|chat|pp>.png>   (pieces are photographed with a drawn silhouette, never a real face)"""
 import base64, io, json, pathlib, sys
 from PIL import Image
-SETS = {'1': ('ovtart', ('manga', 'arcade', 'depart', 'najeon', 'jersey')), '2': ('ovtart2', ('alley', 'snack', 'bill', 'groovy'))}
+SETS = {'1': ('ovtart', ('manga', 'arcade', 'depart', 'najeon', 'jersey')), '2': ('ovtart2', ('alley', 'snack', 'bill', 'groovy')),
+        '3': ('ovtart3', ('crst', 'hanji', 'pure', 'dlab', 'metro'))}   # their sixth piece is the full-time window, not the fan chat
 name, ids = SETS[sys.argv[1]]
 src = pathlib.Path(sys.argv[2]); root = pathlib.Path(__file__).resolve().parents[2]
 W, H = 480, 240

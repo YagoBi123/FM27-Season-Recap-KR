@@ -255,6 +255,8 @@
 #ys2 .ys2-scene { flex:1 }
 #ys2 .ys2-stage-panel>.ys2-caption { padding:.25em .16em 0 }
 #ys2 .ys2-scenes { display:grid; gap:.65em; grid-template-columns:repeat(6,minmax(0,1fr)) }
+#ys2 .ys2-scenes.ys2-nine { grid-template-columns:repeat(9,minmax(0,1fr)); gap:.4em }
+#ys2 .ys2-nine button { padding-inline:.15em; text-align:center; word-break:keep-all }
 #ys2 .ys2-scenes button { flex-direction:column; gap:.7em; background:#212428; border:1px solid #373b40; font-weight:700; min-height:8.65vh }
 #ys2 .ys2-scenes button[aria-pressed=false] .ys2-i { color:var(--sub) }
 #ys2 .ys2-detail-panel .ys2-receipt-body { display:flex; flex-direction:column; gap:1.38vh; flex:1 }

@@ -261,7 +261,7 @@ async function shots(b,width,height){
   }
   await shot('01');
   await tap(p,'go','tv');
-  assert.match(await p.locator('#ys2').innerText(),/약 7경기/);
+  assert.match(await p.locator('#ys2').innerText(),/약 \d+경기/);
   await shot('02');
   await tap(p,'detail','ovset.folio');await shot('03');
   await tap(p,'buy','ovset.folio');
@@ -330,7 +330,7 @@ async function toggleEvery(b){
       const row=g.items.find(r=>r[0]!=='base'&&!X.hideIt[g.cat+'.'+r[0]]);
       if(row){keys.add(g.cat+'.'+row[0]);categories.push(g.cat);}
     }
-    const multi=c=>/^(emote|gpack|big)$/.test(c);
+    const multi=c=>/^(emote|gpack|big|fxone)$/.test(c);
     if(!X.shop2Tx(s=>{
       s.shop2Off={};s.eq={};
       for(const k of keys){s.own[k]=1;if(multi(k.split('.')[0]))s.shop2Off[k]=1;}
@@ -466,7 +466,7 @@ async function moments(b){
   for(const [w,h] of [[1280,720],[1600,900],[1920,1080]]){
     const p=await fixture(b,{width:w,height:h,shop:{earned:99000000}});await open(p);await tap(p,'go','tv');await tap(p,'tab','scene');
     await p.waitForFunction(()=>document.querySelectorAll('#ys2 canvas[data-mo]').length>=6,null,{timeout:4000});
-    const seen=await p.evaluate(()=>YG.shop.__x.SHOP.filter(g=>/^fx/.test(g.cat)).map(g=>g.items.length-1));assert.deepEqual(seen,[7,7,3,3]);
+    const seen=await p.evaluate(()=>YG.shop.__x.SHOP.filter(g=>/^fx/.test(g.cat)).map(g=>g.items.length-1));assert.deepEqual(seen,[7,7,3,3,15]);   // fxone has no base row
     await p.waitForFunction(()=>[...document.querySelectorAll('#ys2 .ys2-grid canvas[data-mo]')].every(c=>c.width!==300&&c.getContext('2d').getImageData(c.width>>2,c.height>>2,c.width>>1,c.height>>1).data.some(v=>v)),null,{timeout:9000});
     if(out)await p.screenshot({path:path.join(out,'moments-'+w+'.png')});
     if(w===1280){await clean(p);continue;}
@@ -483,6 +483,9 @@ async function moments(b){
       await p.evaluate(()=>{const X=YG.shop.__x,s=X.shop();for(const k of ['fxwin.scarf','fxsave.octo'])s.own[k]=1;s.eq.fxwin='scarf';s.eq.fxsave='octo';s.eq.fxcup='lift';X.apply();});
       assert.equal(await worn(),'win-scarf save-octo','owned and worn only');
       await p.evaluate(()=>{const X=YG.shop.__x;X.shop().eq.fxwin='base';X.shop().eq.fxsave='base';X.apply();});assert.equal(await worn(),null,'taken off');
+      await p.evaluate(()=>{const X=YG.shop.__x,s=X.shop();s.own['ovset.crst']=1;s.eq.ovset='crst';s.own['fxone.turn']=s.own['fxone.kick']=1;s.own['fxone.red']=1;(s.shop2Off=s.shop2Off||{})['fxone.red']=1;X.apply();});
+      assert.deepEqual((await worn()).split(' ').sort(),['cup-crstc','one-kick','one-turn','save-crsts','win-crstw'],'the set brings its scenes, single moments side by side');
+      await p.evaluate(()=>{const X=YG.shop.__x,s=X.shop();s.eq.fxwin='scarf';X.apply();});assert.match(await worn(),/(^| )win-scarf( |$)/,'a picked win scene goes before the one of the set');
     }
     await clean(p);
   }
@@ -524,15 +527,17 @@ async function goalfx(b){
   await clean(p);console.log('PASS goalfx: 11 scenes, tiles + moving preview at 3 sizes, price, wear');
 }
 // ovt-v1 (jacob 12-22 picked all five, set 9,000 Y, piece 2,000 Y; 12-23 four more at the same prices): the concept sets stand first, show their own pictures, and FM/web get their words.
+const fresh=['crst','hanji','pure','dlab','metro'];   // moment-more-v1: five more stand before the nine, 15,000 Y
 const concepts=['alley','snack','bill','groovy','manga','arcade','depart','najeon','jersey'], goalY={manga:2000,arcade:2000,depart:2500,najeon:4900,jersey:2500,alley:2000,snack:2000,bill:2000,groovy:2000};
 async function ovt(b){
   for(const [w,h] of [[1280,720],[1920,1080],[2560,1440]]){
     const p=await fixture(b,{width:w,height:h,shop:{earned:99000000}});await open(p);await tap(p,'go','tv');
     await p.waitForFunction(()=>YG.ovtArt&&document.querySelectorAll('#ys2 .ys2-grid image[href^="data:image/webp"]').length>=27,null,{timeout:5000});
-    assert.deepEqual((await p.locator('#ys2 .ys2-pick').evaluateAll(a=>a.map(n=>n.dataset.val))).slice(0,9).sort(),[...concepts].map(id=>'ovset.'+id).sort(),'concept sets first');
+    const row=(await p.locator('#ys2 .ys2-pick').evaluateAll(a=>a.map(n=>n.dataset.val.slice(6))));
+    assert.deepEqual(row.slice(0,5).sort(),[...fresh].sort(),'the newest five first');assert(row.slice(5,9).every(id=>concepts.includes(id)),'then the nine '+row);
     assert(await contrast(p)>=4.5);
     if(out)await p.screenshot({path:path.join(out,'ovt-shelf-'+w+'.png')});
-    for(const id of w===1920?concepts:['najeon','alley']){
+    for(const id of w===1920?[...fresh,...concepts]:['najeon','alley','crst','dlab']){
       await open(p,'ovset:'+id);await p.waitForTimeout(150);
       assert(!(await p.locator('#ys2').innerText()).includes('FM 안 모양에서만'),id+' is dressed on the web windows too');
       assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll('#ys2 .ys2-main,#ys2 .ys2-actions button')].filter(n=>n.scrollWidth>n.clientWidth+2).length),0,id+' '+w);
@@ -540,11 +545,11 @@ async function ovt(b){
     }
     await clean(p);
   }
-  const p=await fixture(b,{shop:{earned:99000000}});await open(p);
+  const p=await fixture(b,{shop:{earned:199000000}});await open(p);
   const words=()=>p.evaluate(()=>[localStorage.getItem('yagobi.ovset'),localStorage.getItem('yagobi.ovparts')||'']);
-  for(const id of concepts){
+  for(const id of [...fresh,...concepts]){
     const k='ovset.'+id,before=await shop(p);await open(p,'ovset:'+id);await tap(p,'buy',k);await tap(p,'accept');
-    const s=await shop(p);assert.equal(s.spent-before.spent,9000000,k);assert.equal(s.eq.ovset,id);assert.equal((await words())[0],id,'overlays read the worn set');
+    const s=await shop(p);assert.equal(s.spent-before.spent,fresh.includes(id)?15000000:9000000,k);assert.equal(s.eq.ovset,id);assert.equal((await words())[0],id,'overlays read the worn set');
   }
   await clean(p);
   for(const id of ['manga','alley']){
