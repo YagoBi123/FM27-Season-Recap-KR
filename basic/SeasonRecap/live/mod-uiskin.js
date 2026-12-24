@@ -28,7 +28,18 @@
   function byId(id) { return all().filter(function (s) { return s.id === id; })[0] || DEF; }
   // sk-def-v1b (Fable): nothing chosen + 먹빛 failed to load → the screen shows the old look, so the picker says so too
   function cur() { try { var v = localStorage.getItem('yagobi.uiskin') || ''; if (!v) { var a = ''; try { a = Y.uiSkin(); } catch (e) { a = HOME; } return a === HOME ? HOME : 'default'; } return v === 'default' || SKINS.some(function (s) { return s.id === v; }) ? v : 'default'; } catch (e) { return 'default'; } }
-  function theme() { var t = document.documentElement.getAttribute('data-theme'); return t === 'light' || t === 'black' ? t : 'dark'; }
+  // th-shot-v1: the brightness the user chose, not the one on screen (깔끔 화이트 · 감독 수첩 force light, which painted 먹빛 white here)
+  function theme() { var t = ''; try { t = localStorage.getItem('yagobi.theme') || ''; } catch (e) { } return t === 'light' || t === 'black' ? t : 'dark'; }
+  // th-shot-v1 (jacob 12-24 '여기 기본 첫페이지화면정도는 나오면 좋을듯'): each card shows the theme's real 홈, taken with made-up records by dev/skins/theme_shots.cjs.
+  //   One picture file per brightness, read only when this list is on screen; 블랙 shares the 다크 pictures. No file → the drawn picture below.
+  var SHOT = {};
+  function shotNeed(host, t) {
+    var m = t === 'light' ? 'light' : 'dark'; if (SHOT[m]) return;
+    SHOT[m] = 1; var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = '/v6-art-theme-' + m + '.css?b=' + encodeURIComponent(window.BUILD_TAG || '');
+    l.onerror = function () { l.remove(); SHOT[m] = 'x'; if (document.body.contains(host)) paint(host); };
+    document.head.appendChild(l);
+  }
+  function shotVar(s, t) { var m = t === 'light' ? 'light' : 'dark'; return s.id === 'default' || SHOT[m] === 'x' ? '' : 'var(--ths-' + s.id + (m === 'light' || one(s) ? '-l' : '-d') + ')'; }
   function bad() { try { var b = (localStorage.getItem('yagobi.uiskin.bad') || '').split('|'); return b[0] && Date.now() - (+b[2] || 0) < 7 * 864e5 ? b[0] : ''; } catch (e) { return ''; } }
   function accNow() { return (getComputedStyle(document.documentElement).getPropertyValue('--acc') || '').trim() || '#f2ad3d'; }
   function one(s) { return s.id !== 'default' && s.modes.length === 1 && s.modes[0] === 'light'; }   // own-look-v1: 밝은 화면 하나로만 만든 테마
@@ -38,7 +49,7 @@
   function club() { try { var d = Y.state.data; return { me: d.club || '우리 팀', opp: (d.next && d.next[0] && d.next[0].opp) || '상대 팀' }; } catch (e) { return { me: '우리 팀', opp: '상대 팀' }; } }
   // 작은 그림 (카드 안): 왼쪽 메뉴 · 카드 두 장
   function pvHtml(s) {
-    if (s.id === 'pixel-town') return '<span class="usk-pv usk-ptv" aria-hidden="true"><i class="usk-ptb">✦ 픽셀</i></span>';   // th-main-v1: real town picture (CSS background → loads only while the picker is shown)
+    var sv = shotVar(s, theme()); if (sv) return '<span class="usk-pv usk-shot" aria-hidden="true" style="background-image:' + sv + ';background-color:' + pal(s, theme()).p[0] + '"></span>';
     var q = pal(s, theme()), p = q.p, rr = rad(s, 4), bx = function (x) { return 'background:' + x; };
     return '<span class="usk-pv' + (q.off ? ' off' : '') + '" style="' + bx(p[0]) + ';border-color:' + p[3] + '">'
       + '<i class="usk-sd" style="' + bx(p[1]) + ';border-color:' + p[3] + '"><u style="' + bx(q.acc) + '"></u><u style="' + bx(p[5]) + '"></u><u style="' + bx(p[5]) + '"></u></i>'
@@ -77,6 +88,7 @@
     return hex(fallback) && ok(fallback) ? fallback : b / .05 >= 1.05 / b ? '#000000' : '#ffffff';
   }
   function big(s, t, vw) {
+    var sv = vw === 'home' ? shotVar(s, t) : ''; if (sv) return '<div class="usk-big usk-shot" role="img" aria-label="' + esc(s.name) + ' 홈 화면" style="background-image:' + sv + ';background-color:' + pal(s, t).p[0] + '"></div>';
     var q = pal(s, t), p = q.p, a = q.acc, r = rad(s, 8), rs = rad(s, 5), k = club();
     var st = '--b:' + p[0] + ';--p:' + p[1] + ';--s:' + p[2] + ';--l:' + p[3] + ';--i:' + p[4] + ';--m:' + p[5] + ';--a:' + a + ';--r:' + r + 'px;--rs:' + rs + 'px';
     st += ';--ub-btn-ink:' + previewInk(p[0], a) + ';--ub-time-ink:' + previewInk(a, p[2], p[4]);
@@ -100,6 +112,7 @@
   function paint(host) {
     if (!host) return;
     var c = cur(), b = bad(); if (!UI.sel) UI.sel = c; if (!UI.prev) UI.prev = prevGet(); if (!UI.th) UI.th = theme();
+    shotNeed(host, theme()); shotNeed(host, UI.th);
     var h = '';
     // th-main-v1 (jacob 12-17 16:58 KST "우리는 두개를 메인으로 … 픽셀이랑 먹빛"): 먹빛 + 픽셀 타운 = big main cards on top, the rest below as 다른 테마
     var mh = '';
@@ -107,12 +120,12 @@
     h = (mh ? '<div class="usk-mh">메인 테마</div><div class="usk-main">' + mh + '</div><div class="usk-mh sub">다른 테마</div>' : '') + h;
     var s = byId(UI.sel), same = s.id === c;
     host.innerHTML = '<div class="usk-wrap"><div class="usk-grid">' + h + '</div>'
-      + '<div class="usk-prev"><div class="usk-ph"><b>' + esc(s.name) + '</b><span class="usk-by">' + esc(s.author) + '</span>' + seg(VW, UI.vw, 'data-uskvw', '미리볼 화면') + (one(s) ? '<span class="usk-by">밝은 화면 하나</span>' : seg(TH, UI.th, 'data-uskth', '미리볼 밝기')) + '</div>'
+      + '<div class="usk-prev' + (same ? '' : ' go') + '"><div class="usk-ph"><b>' + esc(s.name) + '</b><span class="usk-by">' + esc(s.author) + '</span>' + seg(VW, UI.vw, 'data-uskvw', '미리볼 화면') + (one(s) ? '<span class="usk-by">밝은 화면 하나</span>' : seg(TH, UI.th, 'data-uskth', '미리볼 밝기')) + '</div>'
       + big(s, UI.th, UI.vw)
       + '<div class="usk-act">' + (same ? '<span class="usk-now">✓ 지금 쓰는 테마예요</span>' : '<button type="button" class="primary sm" data-uskapply="' + esc(s.id) + '">적용</button><span class="usk-now">적용하기 전까진 지금 테마(' + esc(byId(c).name) + ') 그대로예요</span>')
       + (c !== HOME ? '<button type="button" class="ghost sm" data-uskapply="' + HOME + '">↺ 기본 테마(먹빛)으로</button>' : '')
       + (UI.prev && UI.prev !== c ? '<button type="button" class="ghost sm" data-uskapply="' + esc(UI.prev) + '">↶ 바로 전 (' + esc(byId(UI.prev).name) + ')</button>' : '') + '</div></div></div>'
-      + '<div class="usk-msg" role="status">' + (host._msg || '카드를 누르면 미리보기만 바뀌어요 · [적용]을 눌러야 저장돼요 · 테마 파일이 고장 나면 저절로 기존 야고비 모습으로 돌아가요') + '</div>';
+      + '<div class="usk-msg" role="status">' + (host._msg || '그림은 연습용 기록으로 찍은 실제 홈이에요 · 카드를 고르고 [적용]을 눌러야 바뀌어요 · 테마 파일이 고장 나면 저절로 기존 야고비 모습으로 돌아가요') + '</div>';
   }
   function css() {
     if (document.getElementById('uskCss')) return;
@@ -125,8 +138,8 @@
       '.usk-grid .usk-mh{padding:0!important}.usk-card.on:not(.sel){border-style:dashed}.usk-mc.pt>.usk-card.on:not(.sel){border-color:#e7ab67;box-shadow:none}.usk-mh{grid-column:1/-1;font-size:12px;font-weight:800;letter-spacing:.04em;color:var(--muted);margin:2px 0 -2px}.usk-mh.sub{margin-top:6px}',
       '.usk-main{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.usk-mc{min-width:0}.usk-mc>.usk-card,.usk-mc>.usk-fam>.usk-card{padding:9px 9px 10px;border-width:2px}',
       '.usk-mc>.usk-card,.usk-mc>.usk-fam{width:100%}.usk-main .usk-mc .usk-pv,.st-card .usk-main .usk-mc .usk-pv{height:clamp(64px,7vw,104px)}.usk-mc .usk-t b{font-size:15px}.usk-mc .usk-card small{font-size:13px}',
-      '.usk-ptv{border:0!important;background:#2b1d3a url(/pt-small.webp) 50% 42%/cover no-repeat;image-rendering:pixelated}.usk-ptv .usk-ptb{position:absolute;left:6px;top:6px;padding:1px 7px;border:1px solid #ffdc87;border-radius:2px;background:#2e193dcc;color:#ffe9a8;font:800 12px/1.5 var(--font,inherit);font-style:normal}',
-      '.usk-mc.pt>.usk-card{border-color:#e7ab67;background:linear-gradient(180deg,#3a2448,#241732);color:#fff1cd}.usk-mc.pt>.usk-card small,.usk-mc.pt .usk-by{color:#e9d6b4}.usk-mc.pt>.usk-card.sel{border-color:#ffdc87;box-shadow:0 0 0 2px #ffdc8766,inset 0 0 0 1px #ffdc87}',
+      '.usk-shot{border-color:var(--line)!important;background-position:50% 0;background-size:cover;background-repeat:no-repeat}.usk-main .usk-mc .usk-pv.usk-shot,.st-card .usk-main .usk-mc .usk-pv.usk-shot{height:auto;aspect-ratio:5/2}.usk-grid .usk-pv.usk-shot,.st-card.st-csk .usk-pv.usk-shot{height:auto;aspect-ratio:2/1}.usk-big.usk-shot{height:auto;aspect-ratio:2/1;width:100%;max-width:960px;background-position:50% 0;background-size:cover;background-repeat:no-repeat}',
+      '.usk-mc.pt>.usk-card{border-color:#e7ab67;background:linear-gradient(180deg,#3a2448,#241732);color:#fff1cd}.usk-mc.pt>.usk-card .usk-t b{color:#fff1cd!important}.usk-mc.pt>.usk-card small,.usk-mc.pt .usk-by{color:#e9d6b4!important}.usk-mc.pt>.usk-card.sel{border-color:#ffdc87;box-shadow:0 0 0 2px #ffdc8766,inset 0 0 0 1px #ffdc87}',
       '.usk-grid{align-items:start}.usk-fam{display:flex;flex-direction:column;gap:4px;min-width:0}.usk-dots{display:flex;flex-wrap:wrap;align-items:center;gap:2px;min-width:0}.usk-dot{display:inline-grid;place-items:center;width:20px;height:20px;padding:0;border:2px solid transparent;border-radius:50%;background:none;cursor:pointer}.usk-dot i{width:13px;height:13px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.35)}.usk-dot.use{border-color:var(--line)}.usk-dot.on{border-color:var(--acc)}.usk-dot:focus-visible{outline:2px solid var(--acc);outline-offset:1px}.usk-tn{margin-left:3px;font-size:12px;color:var(--muted);white-space:nowrap}.st-csk .usk-tn{display:none}',
       '.usk-card{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:3px;min-width:0;padding:7px 7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--ink);text-align:left;font:inherit;cursor:pointer}',
       '.usk-card:hover{border-color:var(--muted)}.usk-card:focus-visible{outline:2px solid var(--acc);outline-offset:2px}',
