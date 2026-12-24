@@ -23095,6 +23095,11 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
 
 
       if (!ev && memOn && !spz.wait && c.freq !== 'goal' && window.YG.coHist && min >= 15 && min <= 80 && (cur.memN || 0) < 2 && min >= (cur.memAt || 0) && min - cur.said >= (c.freq === 'chatty' ? 3 : 5) && m.playing !== 'False') { cur.memAt = min + 20; try { var mz = YG.coHist.say(d, m, mh); if (mz) { cur.memN = (cur.memN || 0) + 1; ev = { k: 'mem', cls: 'chat', title: '기억', text: coachEmo(coachVoice(mz.text), min), cat: 'mem' }; } } catch (e) { diagNote('cohist ' + e); } }
+      // coach-tell-v1: what the 비서 remembers or sees coming, when it leads to something to do. Three a match at most, looked at once a match minute.
+      if (!ev && memOn && !spz.wait && c.freq !== 'goal' && window.YG.coHist && window.YG.coHist.tell && min >= 3 && min <= 80 && cur.telMin !== min && (cur.telN || 0) < 3 && min >= (cur.telAt || 0) && min - cur.said >= (c.freq === 'chatty' ? 3 : 5) && m.playing !== 'False') {
+        cur.telMin = min; try { var busy = Object.assign({}, cur.subSaid); if (cur.koPlan || Object.keys(cur.tipSaid).some(function (k) { return /^(save|rest|fresh)/.test(k); })) busy['*next'] = 1;
+          var tz = YG.coHist.tell(d, m, mh, min, us, ts, busy); if (tz) { cur.telN = (cur.telN || 0) + 1; cur.telAt = min + 14; cur.memAt = Math.max(cur.memAt || 0, min + 8); ev = { k: 'mem', cls: 'chat', title: /^(race|next|back)$/.test(tz.kind) ? '다음을 보며' : '기억', text: coachEmo(coachVoice(tz.text), min), cat: 'mem' }; } } catch (e) { diagNote('tell ' + e); }
+      }
       if (!ev && !spz.wait && state.addonEv) { var aq = state.addonEv; if (aq.id === id && Date.now() - aq.at < 9e4) ev = aq.ev; state.addonEv = null; }   // addon-queue-v1
       // Advice: the most pressing thing not said yet (urgent ones do not wait for the quiet gap).
       try {
