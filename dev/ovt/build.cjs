@@ -7,7 +7,7 @@ const tight = s => s.replace(/\[data-ovt=(\w+)\]/g, '[data-ovt=$1][data-ovt]').r
 const face = (name, file, range) => '@font-face{font-family:' + name + ';font-display:swap;src:url(data:font/woff2;base64,' + fs.readFileSync(path.join(here, 'fonts', file + '.woff2')).toString('base64') + ') format("woff2")' + (range ? ';unicode-range:' + range : '') + '}';
 const LAT = 'U+0-24FF,U+25A0-27FF', KO = 'U+3000-D7FF';
 const out = { 'v6-ovt.css': '/* made by dev/ovt/build.cjs */\n' + tight(fs.readFileSync(path.join(here, 'skeleton.css'), 'utf8')) };
-for (const id of ['manga', 'arcade', 'depart', 'najeon', 'jersey', 'alley', 'snack', 'bill', 'groovy']) {
+for (const id of ['manga', 'arcade', 'depart', 'najeon', 'jersey', 'alley', 'snack', 'bill', 'groovy', 'crst', 'hanji', 'pure', 'dlab', 'metro']) {
   const f = path.join(here, id + '.css'); if (!fs.existsSync(f)) continue;
   out['v6-ovt-' + id + '.css'] = '/* made by dev/ovt/build.cjs */\n' + tight(fs.readFileSync(f, 'utf8').replace(/^@font (\S+) (\S+)(?: (\S+))?$/gm, (m, n, a, b) => b ? face(n, a, KO) + '\n' + face(n, b, LAT) : face(n, a)));
 }

@@ -30,7 +30,7 @@
     set['--jb1'] = light ? '#a8741a' : '#ffe9b8'; set['--jb2'] = light ? '#8a5a10' : '#e8bf62'; set['--jf'] = light ? '#5b6572' : '#b9c2cc'; set['--jtr'] = light ? 'rgba(20,5,8,.2)' : 'rgba(20,5,8,.55)'; set['--jk'] = light ? '#5b6572' : '#fff6e4'; set['--jk3'] = light ? '#8a5a10' : '#ffe08a'; set['--jk4'] = light ? '#8a5a10' : '#ffd773'; set['--jf2'] = light ? '#5b6572' : '#fff6e4';
     // 엠블럼: the plate itself is the club's colour, white letters at 6 : 1 or dark ones on a light club; --kl draws the big badge line in it
     const k = light ? c : down(c, .125), to = function (v, w, t) { return css(v.map(function (x) { return Math.round(x + (w - x) * t); })); };
-    Object.assign(set, { '--kc': css(k), '--kd': light ? to(k, 0, .12) : to(k, 0, .3), '--kl': light ? to(k, 0, .1) : to(k, 255, .13), '--ki': light ? '#15171c' : '#fff', '--ks': light ? '#2b2f38' : to(k, 255, .84), '--kg': light ? '#15171c' : '#ffe08a', '--kf': light ? to(k, 0, .48) : to(k, 255, .5), '--kt': light ? to(k, 0, .16) : to(k, 0, .42) });
+    Object.assign(set, { '--kc': css(k), '--kd': light ? to(k, 0, .12) : to(k, 0, .3), '--kl': light ? to(k, 0, .1) : to(k, 255, .13), '--ki': light ? '#15171c' : '#fff', '--ks': light ? '#2b2f38' : to(k, 255, .84), '--kn': light ? '#fff' : '#10224f', '--kg': light ? '#15171c' : '#ffe08a', '--kf': light ? to(k, 0, .48) : to(k, 255, .5), '--kt': light ? to(k, 0, .16) : to(k, 0, .42) });
     Object.keys(set).forEach(function (k) { b.setProperty(k, set[k]); });
   }
   function sync() {
