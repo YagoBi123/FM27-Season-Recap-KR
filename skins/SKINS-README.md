@@ -211,3 +211,7 @@ jacob 기준: "스킨마다 모든 페이지 · 모든 팝업 · 모든 상황�
 | 글꼴이 안 바뀜 | PC에 그 글꼴이 없거나, 사용자가 설정 › 글꼴에서 다른 글꼴을 고름 |
 
 저장 칸: `localStorage` `yagobi.uiskin` (고른 스킨 id, 기본 = `default`), `yagobi.uiskin.bad` (마지막으로 기본으로 돌린 이유), `yagobi.uiskin.boot` (시작 확인용).
+
+## 테마 고르기 미리보기 그림
+설정 › 테마의 카드에는 테마마다 진짜 홈을 연습용 기록으로 찍은 그림이 나와요 (`live/v6-art-theme-dark.css`, `v6-art-theme-light.css`).
+테마 모양이나 홈을 바꾸거나 테마를 새로 넣으면 `python3 tools/skins.py build` 뒤에 `node dev/skins/theme_shots.cjs` 를 한 번 돌려 다시 찍어요 (약 1분 20초, Playwright 필요). 빠진 그림은 `--check` 로 찾아요.

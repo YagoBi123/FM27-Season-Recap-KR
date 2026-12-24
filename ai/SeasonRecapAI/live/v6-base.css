@@ -1068,6 +1068,9 @@ body.v6 .trl-fam > p { max-width: 72em; }
 .st-card.st-csk .usk-pv,.st-card.st-csk .usk-mini{height:24px}
 .st-card.st-csk .usk-t{margin-top:2px}.st-card.st-csk .usk-t b{font-size:12px}
 .st-card.st-csk .usk-prev{position:static;padding:8px;gap:6px}
+.st-card.st-csk:not(.st-skbig) .usk-prev.go{position:sticky;top:auto;bottom:0;z-index:2;box-shadow:0 -6px 18px rgba(0,0,0,.18)}
+.st-card.st-csk .usk-mc.pt{min-height:0}
+@media (max-width:1180px){.st-card.st-csk .usk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .st-card.st-csk .usk-big{display:none}
 .st-card.st-csk.st-skbig .usk-big{display:block}
 .st-card.st-csk .usk-ph .usk-seg{display:none}
