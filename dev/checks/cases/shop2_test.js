@@ -492,10 +492,10 @@ async function moments(b){
 }
 // goalfx-v1: the bought centre goal scenes show themselves, sell once, reach FM's wardrobe list and refund like any item.
 async function goalfx(b){
-  const fx=['glass','pulse','grass','block','brush','net','flood','mosaic','smoke','shutter','chant'];
+  const air=['wcup','kleague','news','arena','gift','variety'],fx=['glass','pulse','grass','block','brush','net','flood','mosaic','smoke','shutter','chant',...air];   // goal-air-v1: six more, 2,500 Y
   for(const [w,h] of [[1280,720],[1600,900],[1920,1080]]){
     const p=await fixture(b,{width:w,height:h,shop:{earned:99000000}});await open(p);await p.locator('[data-search]').fill('골 장면');
-    await p.waitForFunction(n=>document.querySelectorAll('#ys2 .ys2-grid canvas[data-gx]').length>=n,fx.length,{timeout:4000});
+    await tap(p,'more');await p.waitForFunction(n=>document.querySelectorAll('#ys2 .ys2-grid canvas[data-gx]').length>=n,fx.length,{timeout:4000});
     const lit=()=>p.evaluate(()=>[...document.querySelectorAll('#ys2 .ys2-grid canvas[data-gx]')].map(c=>{
       if(!c.width||!c.height)return 0;const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=64)if(d[i]>200)n++;return n/(d.length/64);}));
     await p.waitForFunction(()=>[...document.querySelectorAll('#ys2 .ys2-grid canvas[data-gx]')].every(c=>c.width!==300&&c.getContext('2d').getImageData(c.width>>2,c.height>>1,40,1).data.some(v=>v)),null,{timeout:9000});
@@ -508,12 +508,12 @@ async function goalfx(b){
       const pic=()=>live.evaluate(c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let a=0;for(let i=0;i<d.length;i+=97)a=(a*31+d[i])|0;return a;});
       await p.waitForTimeout(500);const one=await pic();await p.waitForTimeout(250);assert.notEqual(await pic(),one,id+' moves in the big preview');
       if(out){await p.waitForTimeout(1300);await p.screenshot({path:path.join(out,'goalfx-'+id+'-'+w+'.png')});}
-      await tap(p,'close');await open(p);await p.locator('[data-search]').fill('골 장면');
+      await tap(p,'close');await open(p);await p.locator('[data-search]').fill('골 장면');await tap(p,'more');
     }
     await clean(p);
   }
   const p=await fixture(b,{shop:{earned:99000000}});await open(p);
-  const price={glass:1500,pulse:1500,grass:2000,block:2000,brush:2000,net:800,flood:800,mosaic:1800,smoke:1800,shutter:800,chant:800};
+  const price={glass:1500,pulse:1500,grass:2000,block:2000,brush:2000,net:800,flood:800,mosaic:1800,smoke:1800,shutter:800,chant:800};for(const id of air)price[id]=2500;
   for(const id of fx){
     const k='ovgoal.'+id,before=await shop(p);await open(p,'ovgoal:'+id);
     assert(/^FM 가운데 골 장면이 바뀌어요/.test(await p.evaluate(k=>YG.shop.__x.txt[k],k)));
@@ -523,7 +523,7 @@ async function goalfx(b){
     assert.match(await p.evaluate(()=>localStorage.getItem('yagobi.ovparts')||''),new RegExp('(^| )ovgoal-'+id+'( |$)'),'FM reads the worn scene from this list');
     assert.equal(await p.evaluate(k=>YG.shop.shop2.refundInfo(k).amount,k),price[id]/2,'the usual half back');
   }
-  await clean(p);console.log('PASS goalfx: 11 scenes, tiles + moving preview at 3 sizes, price, wear');
+  await clean(p);console.log('PASS goalfx: 17 scenes, tiles + moving preview at 3 sizes, price, wear');
 }
 // ovt-v1 (jacob 12-22 picked all five, set 9,000 Y, piece 2,000 Y; 12-23 four more at the same prices): the concept sets stand first, show their own pictures, and FM/web get their words.
 const fresh=['isle','nova','fcut','crst','hanji','pure','dlab','metro'];   // moment-more-v1: five more stand before the nine, 15,000 Y

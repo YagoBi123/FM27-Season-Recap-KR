@@ -51,7 +51,7 @@
   const art = (function () {
     // Local display models only. Never invoke a legacy preview, trial, wear or save path.
     const slots = ['ovfjc','ovpp','ovtop','ovgoal','cap','ovother'];
-    const GOAL_FX = /^(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|glass|grass|block|pulse|brush|net|flood|mosaic|smoke|shutter|chant|s\d\d)$/;
+    const GOAL_FX = /^(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|glass|grass|block|pulse|brush|net|flood|mosaic|smoke|shutter|chant|wcup|kleague|news|arena|gift|variety|s\d\d)$/;
     // shop-real-v1 (jacob 12-24 "밑에 얘들 왜 안보이지"): items whose card said the same for every design now wear their own live CSS (shSample, markup only).
     const REAL = /^(ovtop|ovpred|ovchat|ovnick|ovbadge|ovfjc|nplate|cback|ntag|jar|cpack|mcst|mcsea|mcft|mclt|mcsay|mctl|mcsub|mxp|mxf|htb|ovng|opn|cer|nxc|scb|engr|ovcard|ovsub|ovrank|ovko|ovwh|ovft)$/, KEEP = /^(ovfjc\.margin|ovchat\.(scarf|group|radio|bus|glass|forum|prog|s27|sidelight))$/;
     const ICON = /^(bmi|tl|q15|big|use)$/, CORNER = /^(frame|dbg)$/;   // the design's own sign: in the middle, or in a corner of a card that already differs
@@ -892,7 +892,7 @@
   }
   // goal-foe-v1 (jacob 12-24 22:42 KST): one purchase serves our goals and the goals against. The scene for ours is the worn piece, the one against is
   // pieces.goal.against in the FM settings. Without FM only the first can be chosen.
-  const GOAL_FX=/^ovgoal\.(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|glass|grass|block|pulse|brush|net|flood|mosaic|smoke|shutter|chant|s\d\d)$/;
+  const GOAL_FX=/^ovgoal\.(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|glass|grass|block|pulse|brush|net|flood|mosaic|smoke|shutter|chant|wcup|kleague|news|arena|gift|variety|s\d\d)$/;
   const foeOf=c=>{const g=c&&c.pieces&&c.pieces.goal;return g&&g.on===true&&g.theirs!==false?g.against||'line':'';};
   function setFoe(id,said,both){
     Y.loadMod('goalpick',()=>{const p=Y.mods.goalpick;
@@ -1524,7 +1524,7 @@ function page(v) {
       const part=i.six?slots[slot]:c;
       const piece=({ovfjc:'scorer', ovpp:'pp', ovtop:'notice|mcard', ovother:'pktrack', ovgoal:'goal', cap:'cap', ovchat:'chat', ovnick:'chat', ovpred:'chat', ovng:'chat', ovbadge:'chat'})[part];
       const chat=piece==='chat';
-      const custom=part==='ovgoal'&&/^(flood|mosaic|net|sea|smoke|shutter|chant|s[0-9][0-9]|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|glass|grass|block|pulse|brush)$/.test(i.id)||part==='ovtop'&&/^(board|bug|dot|flip2|pennant|scarf2|sea|slate3|ticket|s[0-9][0-9])$/.test(i.id);
+      const custom=part==='ovgoal'&&/^(flood|mosaic|net|sea|smoke|shutter|chant|wcup|kleague|news|arena|gift|variety|s[0-9][0-9]|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut|glass|grass|block|pulse|brush)$/.test(i.id)||part==='ovtop'&&/^(board|bug|dot|flip2|pennant|scarf2|sea|slate3|ticket|s[0-9][0-9])$/.test(i.id);
       const supported=chat||piece&&(i.six||partFamily(i.key)||custom||i.id==='base');
       const show=supported&&panelState(piece);
       i.visible=show===true;

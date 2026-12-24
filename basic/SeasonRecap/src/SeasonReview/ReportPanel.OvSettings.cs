@@ -39,7 +39,8 @@ namespace SeasonReview
             ("", "테마 따라"), ("muk", "기본"), ("glass", "유리 와장창"), ("pulse", "심장박동"), ("grass", "잔디 페인트"), ("block", "입체 글자"),
             ("brush", "붓글씨"), ("manga", "만화"), ("arcade", "오락실"), ("depart", "안내판"), ("najeon", "나전칠기"), ("jersey", "유니폼"),
             ("alley", "네온"), ("snack", "분식집"), ("bill", "영수증"), ("groovy", "70년대"), ("crst", "엠블럼"), ("hanji", "먹과 한지"), ("pure", "화이트"), ("dlab", "분석실"), ("metro", "노선도"), ("isle", "잉글랜드"), ("nova", "유럽 대항전"), ("fcut", "게임 카드"),
-            ("net", "골망 출렁"), ("flood", "조명 번쩍"), ("mosaic", "카드섹션"), ("smoke", "연막 기둥"), ("shutter", "LED 셔터"), ("chant", "응원 띠")
+            ("net", "골망 출렁"), ("flood", "조명 번쩍"), ("mosaic", "카드섹션"), ("smoke", "연막 기둥"), ("shutter", "LED 셔터"), ("chant", "응원 띠"),
+            ("wcup", "세계 대회"), ("kleague", "한국 리그"), ("news", "뉴스 속보"), ("arena", "e스포츠"), ("gift", "방송 알림"), ("variety", "예능 자막")
         };
         private static readonly (string Kind, string Name, (string Id, string Name)[] Items)[] OvsMoments = {
             ("win", "승리", new[] { ("", "없음"), ("scarf", "머플러"), ("stamp", "결과지 도장"), ("fire", "불꽃놀이"), ("bus", "승리 버스"), ("flag", "큰 깃발"), ("magnet", "작전판 자석"), ("drum", "응원 북"), ("crstw", "엠블럼"), ("hanjiw", "먹과 한지"), ("purew", "깔끔 화이트"), ("dlabw", "데이터 분석실"), ("metrow", "노선도"), ("islew", "잉글랜드 중계"), ("novaw", "유럽 대항전 중계"), ("fcutw", "축구 게임 카드") }),
