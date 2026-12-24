@@ -17,10 +17,13 @@ function clubVault(Y,d,kind){
   if(r.v!==1||!r.clubs||typeof r.clubs!=='object'||Array.isArray(r.clubs))throw Error('unknown');
   return r
  }
- function get(){const r=root();return Object.hasOwn(r.clubs,club)?r.clubs[club]:read(legacy)}
- function raw(){const x=get();return x===null?null:JSON.stringify(x)}
- function put(value){
-  const r=root();r.clubs[club]=value;
+ function get(r=root()){return Object.hasOwn(r.clubs,club)?r.clubs[club]:read(legacy)}
+ function raw(r){const x=get(r);return x===null?null:JSON.stringify(x)}
+ function put(value,expected){
+  // Compare the exact snapshot being merged. Never reuse it across actions.
+  const r=root();
+  if(raw(r)!==expected)throw Error('changed');
+  r.clubs[club]=value;
   if(!Y.saveJson(key,r))throw Error('storage');
   return true
  }
@@ -133,12 +136,19 @@ const rating=x=>{const a=num(x?.rating??x?.avg);return a>0?a.toFixed(2):'—'};
 const jersey=(x,big=false)=>'<div class="yshirt '+(big?'big':'')+'"><b>'+esc(x?.number||'★')+'</b></div>';
 const score=x=>row(x.date.slice(5),x.home===true?'홈':x.home===false?'원정':'—',x.opp,x.gf+' – '+x.ga,({W:'승',D:'무',L:'패'})[x.res],x.comp);
 const save=(edit,msg='저장했어요.')=>{
- if(!writable()||!dlg||playing(Y.state.data)||store.lock||identity(d)!==identity(Y.state.data)||m.today!==day(Y.state.data.gameDate)){notice='기록을 보호하기 위해 저장을 중단했어요.';return false}
+ if(!writable()||!dlg||playing(Y.state.data)||store.lock||identity(d)!==identity(Y.state.data)||m.today!==day(Y.state.data.gameDate)){notice=store?.writerNotice||'기록을 보호하기 위해 저장을 중단했어요.';return false}
  try{
-  if(key(d).raw()!==store.raw||changed100(p,Y.state.data))throw Error();
-  const q={...p,date:m.today};edit(q);q.h100={...(q.h100||init100()),fixtures:fixtures()};
+  const expected=store.raw;
+  // First saves and older albums may not yet contain the displayed match.
+  const shown=fixtures(),keys=shown.concat(p.h100?.fixtures||[]);
+  if(changed100({h100:{fixtures:keys}},Y.state.data)){
+   store.lock=true;
+   notice=store.staleResult='경기 결과가 바뀌었어요. 구단 본부를 다시 열어 주세요.';
+   return false
+  }
+  const q={...p,date:m.today};edit(q);q.h100={...(q.h100||init100()),fixtures:shown};
   if(!valid(q)){notice='입력 항목을 확인하세요.';return false}
-  const s=JSON.stringify(q);key(d).put(q);store.undo=p;store.raw=s;store.p=p=q;notice=msg;return true
+  const s=JSON.stringify(q);key(d).put(q,expected);store.undo=p;store.raw=s;store.p=p=q;notice=msg;return true
  }catch(_){store.lock=true;notice='다른 창의 변경 또는 저장소 오류가 있어 읽기만 가능해요.';return false}
 };
 function office(){
@@ -782,21 +792,54 @@ function biography20(x){
   line('<label class="ctl20">첫 사진 · PNG, JPEG, WebP 130KB 이하<input type="file" accept="image/png,image/jpeg,image/webp" data-photo="'+x.id+'"></label>',portrait?make('photoOff:'+x.id,'사진 빼기'):'')+
   '<small>직접 넣은 사진은 최대 6명까지 기기와 야고비 세이브 백업에 포함돼요. 입력한 기념일은 공개 기록과 구별돼요.</small></details>','기록 '+facts.length+'개')
 }
+// One active selection per hub. Detached callbacks may still be queued.
+let photoJob20=null;
+function cancelPhoto20(){
+ const job=photoJob20;if(!job)return;
+ photoJob20=null;
+ const {read,img}=job;
+ read.onload=read.onerror=read.onabort=null;
+ if(read.readyState===1)read.abort();
+ if(img){img.onload=img.onerror=null;img.removeAttribute('src')}
+}
 function upload20(input){
- const f=input.files?.[0],who=input.dataset.photo,host=dlg,x=people().find(v=>v.id===who);
- if(!f||!x)return;
- if(!/^image\/(png|jpeg|webp)$/.test(f.type)||f.size>130000){$('#ynotice').textContent='PNG, JPEG, WebP 130KB 이하로 골라 주세요.';return}
- const read=new FileReader();
+ cancelPhoto20();
+ const f=input.files?.[0],who=input.dataset.photo,host=dlg;
+ if(!f||!host||!input.isConnected)return;
+ input.value=''; // Allow the same file to be picked again after a failed read.
+ const tell=msg=>{$('#ynotice').textContent=msg};
+ if(!writable()||store.lock){
+  tell(store.writerNotice||store.staleResult||'기록을 보호하기 위해 저장을 중단했어요.');return
+ }
+ if(!/^image\/(png|jpeg|webp)$/.test(f.type)||f.size>130000){tell('PNG, JPEG, WebP 130KB 이하로 골라 주세요.');return}
+ const photos=W().photos;
+ if(photos.length>=6&&!photos.some(v=>v.id===who)){tell('첫 사진은 6명까지예요. 다른 사진을 먼저 빼 주세요.');return}
+ const x=people().find(v=>v.id===who);if(!x)return;
+ const read=new FileReader(),job=photoJob20={read};
+ const current=()=>{
+  if(photoJob20!==job)return false;
+  if(host===dlg&&input.isConnected&&input.dataset.photo===who&&writable()&&!store.lock)return true;
+  cancelPhoto20();return false
+ };
+ const fail=()=>{if(current()){cancelPhoto20();tell('사진을 읽을 수 없어요.')}};
+ read.onerror=read.onabort=fail;
  read.onload=()=>{
-  if(host!==dlg||!input.isConnected)return;
-  const img=new Image();
-  img.onerror=()=>{if(host===dlg)$('#ynotice').textContent='사진을 읽을 수 없어요.'};
-  img.onload=()=>{
-   if(host!==dlg||!input.isConnected)return;
-   if(img.naturalWidth*img.naturalHeight>12000000){$('#ynotice').textContent='사진 크기를 줄여 주세요.';return}
-   update20(w=>w.photos=w.photos.filter(v=>v.id!==who).concat({id:who,name:brief(x.name),date:m.today,url:read.result}),'첫 사진을 저장했어요.');render()
-  };img.src=read.result
- };read.readAsDataURL(f)
+  if(!current())return;
+  try{
+   const img=job.img=new Image();
+   img.onerror=fail;
+   img.onload=()=>{
+    if(!current())return;
+    const w=img.naturalWidth,h=img.naturalHeight,url=read.result;
+    cancelPhoto20();
+    if(!w||!h){tell('사진을 읽을 수 없어요.');return}
+    if(w*h>12000000){tell('사진 크기를 줄여 주세요.');return}
+    update20(world=>world.photos=world.photos.filter(v=>v.id!==who).concat({id:who,name:brief(x.name),date:m.today,url}),'첫 사진을 저장했어요.');render()
+   };
+   img.src=read.result
+  }catch(_){fail()}
+ };
+ try{read.readAsDataURL(f)}catch(_){fail()}
 }
 function group20(){
  const a=new Map(m.players);
@@ -1697,18 +1740,37 @@ function writable(){
  return !!(writer&&dlg&&!playing(Y.state.data)&&stamp===identity(Y.state.data)+day(Y.state.data.gameDate)+Y.state.data.season)
 }
 function ready100(){
- const host=dlg;writer=true;
- if(!navigator.locks?.request||!Y.loadMod)return;
+ const host=dlg;
  writer=false;
- navigator.locks.request('yagobi-write-'+key(d).key,{ifAvailable:true},async l=>{
+ const deny=reason=>{
   if(dlg!==host)return;
-  if(!l){$('#ynotice').textContent='다른 창에서 편집 중이에요. 이 창은 읽기 전용이에요.';return}
-  writer=true;if(W().track&&!W().safe&&!store.lock){remember20(true);render()}
-  await new Promise(ok=>release100=ok)
- }).catch(()=>{if(dlg===host){writer=false;$('#ynotice').textContent='편집 권한을 확인할 수 없어 읽기 전용이에요.'}})
+  writer=false;
+  store.writerNotice=reason;
+  host.setAttribute('aria-label','야고비 구단 본부 · 읽기 전용');
+  $('#ynotice').textContent=reason
+ };
+ const failed=()=>deny('편집 권한 확인 실패 · 읽기 전용');
+ try{
+  const locks=navigator.locks;
+  if(!locks?.request||!Y.loadMod){writer=true;return}
+  locks.request('yagobi-write-'+key(d).key,{ifAvailable:true},async l=>{
+   if(dlg!==host||playing(Y.state.data))return;
+   if(!l)return deny('읽기 전용 · 다른 편집 창을 닫고 본부를 다시 열어 주세요.');
+   // A previous owner may have committed between open and lock acquisition.
+   if(key(d).raw()!==store.raw)return deny('기록 변경 · 읽기 전용 · 본부를 다시 열어 주세요.');
+   writer=true;
+   if(W().track&&!W().safe&&!store.lock){remember20(true);render()}
+   await new Promise(ok=>release100=ok)
+  }).catch(failed)
+ }catch(_){failed()}
+}
+// Only the selected row needs its full record. Other menus use the full API.
+function vaultRows100(rows,selected){
+ return rows.map((entry,i)=>i===selected?entry:
+  {name:entry.name,other:entry.other,q:{date:entry.q?.date}})
 }
 function vault100(){
- const slot=slotKey(),v=key(d),db=v.root(),raw=v.raw(),q=raw===null?null:JSON.parse(raw);
+ const slot=slotKey(),v=key(d),db=v.root(),raw=v.raw(db),q=raw===null?null:JSON.parse(raw);
  if(db.archives!==undefined&&(!db.archives||typeof db.archives!=='object'||Array.isArray(db.archives)))throw Error();
  const a=db.archives?.[slot]||[];
  if(!Array.isArray(a)||a.some(s=>!s||typeof s.name!=='string'||typeof s.q!=='object'))throw Error();
@@ -1716,13 +1778,33 @@ function vault100(){
   try{const [career,club]=JSON.parse(k);return k!==slot&&career===d.career&&typeof club==='string'&&valid(c)?[{name:club,q:c,other:true}]:[]}catch(_){return []}
  });
  const token=JSON.stringify(db);
+ if(sel.arc==='vault'){
+  // The first click redraws the list. Keep confirmation bound to the
+  // previously displayed snapshot, not just the button or row number.
+  const at=Number(sel.zVault||0),prior=store.vaultView;
+  if(!Number.isInteger(at)||at<0||at>a.length+clubs.length||
+     (sel.pending100&&(!prior||prior.token!==token||prior.raw!==raw||prior.at!==at))){
+   delete sel.pending100;
+   sel.zVault='0';
+   notice='기록이 바뀌었어요. 다시 선택해 주세요.'
+  }
+  store.vaultView={token,raw,at:Number(sel.zVault||0)}
+ }
  function swap(target,name,index=-1){
-  if(!writable()||store.raw!==raw||v.raw()!==raw||JSON.stringify(v.root())!==token)throw Error('동시 변경 또는 읽기 전용');
+  if(store.staleResult)throw Error(store.staleResult);
+  if(!writable()||store.raw!==raw)throw Error('동시 변경 또는 읽기 전용');
   if(!target||!valid(target)||conflict(target))throw Error('이 날짜와 호환되는 기록을 선택하세요.');
-  const rest=a.filter((_,i)=>i!==index);
+  // The dialog can outlive a same-day result refresh. Check both histories only at commit.
+  const keys=fixtures().concat(target.h100?.fixtures||[]);
+  if(changed100({h100:{fixtures:keys}},Y.state.data))throw Error('경기 결과가 바뀌었어요. 구단 본부를 다시 열어 주세요.');
+  // Never persist menu rows. Rebuild from the fresh root after the full
+  // conflict check, so this callback need not hold every parsed branch.
+  const current=v.root();
+  if(v.raw(current)!==raw||JSON.stringify(current)!==token)throw Error('동시 변경 또는 읽기 전용');
+  const rest=(current.archives?.[slot]||[]).filter((_,i)=>i!==index);
   if(q)rest.push({name:name||'보관 '+(q.date||m.today),q});
   if(rest.length>8)throw Error('분기는 8개까지 보관할 수 있어요.');
-  const out={...db,archives:{...db.archives,[slot]:rest},clubs:{...db.clubs,[slot]:target}};
+  const out={...current,archives:{...current.archives,[slot]:rest},clubs:{...current.clubs,[slot]:target}};
   if(!Y.saveJson(v.key,out))throw Error('저장 공간을 확인하세요.');
   const next=load(d);store=next;p=next.p;sel={arc:'vault',zVault:'0'};notice='원본을 보관하고 전환했어요.'
  }
@@ -1882,8 +1964,14 @@ function valid30(p){
   return ({build:idx(r,4)&&a.length===1,tie:a.length===5&&wid(a[0])&&(!a[1]||wid(a[1]))&&idx(a[2],6),fan:a.length===4&&(!a[0]||wid(a[0])),hall:wid(r)&&a.length===2,room:a.length===5&&idx(a[0],3)&&a.slice(1).every(x=>idx(x,7)),dna:a.length===5&&['','low','high'].includes(a[2])&&(!a[3]||wid(a[3]))&&a.slice(0,2).every(x=>!x||/^[3-5](-[1-6]){2,4}$/.test(x)),pin:a.length===1&&idx(a[0],26)&&+a[0]>0,rank:a.length===3&&/^\d+$/.test(a[2]),end:a.length===1})[k]
  })
 }
+function vaultMenu100(){
+ const view=vault100();
+ if(sel.arc!=='vault')return view;
+ const row=Number(sel.zVault||0)-1;
+ return {...view,a:vaultRows100(view.a,row),clubs:vaultRows100(view.clubs,row-view.a.length)}
+}
 function draw30(){
- archive=Y.mods.archive30.create({m,d,p,sel,aiPanel7:!!d.ai?.edition,role200:role,board4:board,shape4:assess14,cleanup200:fn=>{const old=dispose;dispose=()=>{old();fn()}},pid:id,init:init100,vault:vault100,monitor:monitor100,rollback:()=>{if(store.undo){const last=store.undo;if(save(q=>{for(const k of Object.keys(q))delete q[k];Object.assign(q,last,{date:m.today})},'직전 변경을 취소했어요.'))store.undo=null}},people,life20,years20,day,fmt,esc,arr,num,summary,form,make,options,row,block,line,grid,empty,metric,brief,tint,$,save,realFace,art,info:x=>notice=x,
+ archive=Y.mods.archive30.create({m,d,p,sel,aiPanel7:!!d.ai?.edition,role200:role,board4:board,shape4:assess14,cleanup200:fn=>{const old=dispose;dispose=()=>{old();fn()}},pid:id,init:init100,vault:vaultMenu100,monitor:monitor100,rollback:()=>{if(store.undo){const last=store.undo;if(save(q=>{for(const k of Object.keys(q))delete q[k];Object.assign(q,last,{date:m.today})},'직전 변경을 취소했어요.'))store.undo=null}},people,life20,years20,day,fmt,esc,arr,num,summary,form,make,options,row,block,line,grid,empty,metric,brief,tint,$,save,realFace,art,info:x=>notice=x,
  film:(a,title)=>{if(!a.length)return;delete sel.arc;delete sel.decade;delete sel.replay;delete sel.filmId;delete sel.aiTopic;sel.careerFilm=a;sel.cutName=title;tab='film';sel.frame=0;sel.play=false}});
  return archive.view()
 }
@@ -2014,6 +2102,7 @@ function change(k,n){
 }
 let dispose=()=>{};
 function render(...args){
+ cancelPhoto20();
  try{draw20(...args)}catch(err){
   console.warn('Club rendering failed',err);stop20();endScore20();dispose();dispose=()=>{};
   if(dlg)$('main').innerHTML=make('arc:access','화면·점검')+empty('이 화면의 자료를 열 수 없어요.')+line(make('safe20','안전 모드 전환'),make('tab:hero','선수 일지'),make('exit','닫기'))
@@ -2021,11 +2110,12 @@ function render(...args){
 }
 function draw20(top=0,a='',k=''){
  stop20();
+ if(sel.arc!=='vault')delete store.vaultView;
  dispose();dispose=()=>{};
  skin100();archive=null;const body=sel.arc?draw30():({town,world:world20,office,hero:person,museum,class:academy,house,rival,tactics,scout,stats:analytics,press,film,career,settings})[tab]();
  hubDraw();
  const main=$('main');main.innerHTML=(tab==='settings'||tab==='film'&&sel.play?'':ai20())+body;main.scrollTop=top;
- $('#ynotice').textContent=store.lock?'날짜 역행, 저장소 오류 또는 다른 창의 변경으로 읽기 전용이에요.':notice;
+ $('#ynotice').textContent=store.writerNotice||store.staleResult|| (store.lock?'날짜 역행, 저장소 오류 또는 다른 창의 변경으로 읽기 전용이에요.':notice);
  if(tab==='film'&&sel.play){const frame=$('.yframe');frame.onanimationend=e=>{if(dlg&&frame.isConnected&&tab==='film'&&e.animationName==='ycount'&&sel.play&&!playing(Y.state.data)){sel.frame=String(+(sel.frame||0)+1);render()}}}
  if(tab==='career'){
   const map=$('#ygeo');
@@ -2039,6 +2129,7 @@ function draw20(top=0,a='',k=''){
  focus?.focus({preventScroll:true});$('nav .sel')?.scrollIntoView({block:'nearest',inline:'nearest'})
 }
 function close(){
+ cancelPhoto20();
  ++ticket;archive=null;release100?.();release100=null;follow100();const old=dlg;dlg=null;if(!old)return;dispose();dispose=()=>{};
  stop20();endScore20();old.close();old.remove();m=d=p=store=sel=null;notice='';stamp='';
  if(back?.isConnected)back.focus({preventScroll:true});back=null;
