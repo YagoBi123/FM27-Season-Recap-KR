@@ -196,7 +196,13 @@ namespace SeasonReview
                     {
                         string liveTarget = Path.Combine(pluginFolder, "live");
                         Directory.CreateDirectory(liveTarget);
-                        foreach (var file in Directory.GetFiles(newLive)) File.Copy(file, Path.Combine(liveTarget, Path.GetFileName(file)), true);
+                        foreach (var file in Directory.GetFiles(newLive))
+                        {
+                            string name = Path.GetFileName(file), to = Path.Combine(liveTarget, name);
+                            // own-live-v1 (PC 12-24): these two ship empty and are filled on the PC (rating formula, moved records)
+                            if (name is "mod-ystatcfg.js" or "mod-unpark.js" && File.Exists(to)) continue;
+                            File.Copy(file, to, true);
+                        }
                     }
                 }
                 catch (Exception e) { Plugin.L.LogInfo("Yagobi page not updated yet: " + e.Message); }

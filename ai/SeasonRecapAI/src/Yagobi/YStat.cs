@@ -294,6 +294,35 @@ namespace Yagobi
             return at == len ? o : null;
         }
 
+        private static bool _cfgSeen;
+        /// <summary>own-live-v1 (PC 12-24): an in-app update before this one emptied mod-ystatcfg.js, so 평점 해설 went back to the
+        /// plain table. Once per run: when our formula is in the game and that file is empty or gone, it is written again.</summary>
+        public static void KeepCfg()
+        {
+            if (_cfgSeen) return;
+            _cfgSeen = true;
+            lock (Gate)
+            {
+                try
+                {
+                    string game = Updater.GameDir(); if (game == null) return;
+                    string sha = FileSha(Simatch(game)), cur = Kind(sha);
+                    Line line = LineOf(sha);
+                    if (line == null || Row(line, cur) == null) return;
+                    foreach (var ed in new[] { "SeasonRecapAI", "SeasonRecapKR", "SeasonRecap" })
+                    {
+                        string live = Path.Combine(game, "BepInEx", "plugins", ed, "live");
+                        var file = new FileInfo(Path.Combine(live, "mod-ystatcfg.js"));
+                        if (!Directory.Exists(live) || (file.Exists && file.Length > 3)) continue;
+                        WriteCfg(game, line, cur);
+                        YLog.Write("[Yagobi Stat] 평점 해설 설정을 다시 씀: " + cur);
+                        return;
+                    }
+                }
+                catch (Exception e) { YLog.Write("[Yagobi Stat] 평점 해설 설정 확인 실패: " + e.Message); }
+            }
+        }
+
         /// <summary>Tells the dashboard which formula is in the game (mod-ystatcfg.js, same file the old installer wrote),
         /// so the report's 🧮 평점 해설 uses the right table.</summary>
         private static void WriteCfg(string game, Line line, string state)

@@ -235,6 +235,19 @@ function Get-PackageVersion {
     return ''
 }
 
+# rh-v2 (PC 12-24): an update from inside 야고비 left no line in 설치 기록. Same tab format as YagobiManager's History.
+function Add-ZipHistory([string] $Edition, [string] $Dir) {
+    $ver = Get-PackageVersion
+    if (-not $ver) { return }
+    if (-not $Dir) { $Dir = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Yagobi/setup' }
+    [void] [IO.Directory]::CreateDirectory($Dir)
+    $file = Join-Path $Dir 'history.txt'
+    $lines = @(); if (Test-Path -LiteralPath $file) { $lines = @([IO.File]::ReadAllLines($file, [Text.Encoding]::UTF8)) }
+    $action = if ($lines.Count) { '업데이트' } else { '설치' }
+    $lines += (Get-Date).ToString('yyyy-MM-dd HH:mm', [Globalization.CultureInfo]::InvariantCulture) + "`t$ver`t$Edition`t$action`t"
+    [IO.File]::WriteAllLines($file, [string[]] @($lines | Select-Object -Last 40), (New-Object Text.UTF8Encoding($false)))
+}
+
 function Save-GameFolder([string] $Cache, [string] $Folder) {
     # Remembered for Setup's uninstaller (it removes the mod from this folder).
     try { Set-Content -LiteralPath (Join-Path $Cache 'gamedir.txt') -Value $Folder -Encoding UTF8 } catch { }
@@ -698,6 +711,8 @@ function Install-Prebuilt([string] $Folder, [string] $WorkFolder, [string] $Preb
         $liveTarget = Join-Path $target 'live'
         [void] [IO.Directory]::CreateDirectory($liveTarget)
         foreach ($file in (Get-ChildItem -LiteralPath $live -File)) {
+            # own-live-v1 (PC 12-24): these two ship empty and are filled on the PC (the rating formula in the game, moved records)
+            if ($file.Name -in @('mod-ystatcfg.js', 'mod-unpark.js') -and (Test-Path -LiteralPath (Join-Path $liveTarget $file.Name))) { continue }
             Copy-Item -LiteralPath $file.FullName -Destination $liveTarget -Force
         }
     }
@@ -912,6 +927,7 @@ function Install-SeasonRecap([string] $RequestedGame) {
             try { $made = [bool] (@(Install-Yagobi $folder $sdk $work) | Select-Object -Last 1) } catch { $made = $false; $yagobiError = $_.Exception.Message }
             # The mod is in place, but Yagobi itself was not replaced: say so instead of '설치 완료'.
             if ($yagobiError) { throw $yagobiError }
+            try { Add-ZipHistory 'ai' } catch { }   # rh-v2
             if ($made) { Write-Host '바탕화면과 시작 메뉴에 Yagobi 프로그램을 설치했습니다. FM27을 켜면 자동으로 연결됩니다.' }
             else {
                 try { New-LiveShortcut; Write-Host '바탕화면에 Yagobi 아이콘을 만들었습니다. FM27을 켠 뒤 열면 실시간 대시보드가 나옵니다.' }
