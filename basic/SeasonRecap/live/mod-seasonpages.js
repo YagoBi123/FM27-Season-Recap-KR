@@ -164,12 +164,16 @@
   }
   // rv-looks-v1 (jacob 12-23 "시즌결산도 종류 테마 고를수있게" + "첫 화면에 이미지 나오고 누르면 그걸로"): the recap has its own looks, apart from the
   // app theme. The first visit opens on a picker with one live miniature per look; after that the chosen look opens at once and
-  // '모양 바꾸기' comes back here. A new look = one row in RV_LOOKS (mod = the file that draws it, needs = a file it reads first) and nothing else.
+  // '모양 바꾸기' comes back here. A new look = one row in RV_LOOKS (mod = the file that draws it, needs = files it reads first) and nothing else.
+  const RV_BOLD=['recapbold','YgHeavy','700 900'],RV_SHOT='.ss-all{display:none!important}article.ss{padding-top:40px!important}';
   const RV_LOOKS=[
     {id:'now',name:'야고비 기본',note:'한 화면에 기록을 촘촘하게 모아 봐요.',shot:'#view-review{padding:22px 24px 0!important;box-sizing:border-box}.da-pair button,.da-pager{display:none!important}.sh-port .dh-k{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:6px!important}.sh-port .dh-k>div:nth-child(4){border-left:0;padding-left:0}.sh-port .merit-top{flex-wrap:wrap}.sh-port .merit-top>b{width:100%}.sh-port .dh-honours .dh-pod:nth-child(4){display:none}.sh-port .dh-pod b{white-space:normal!important}.sh-port .da-mvp .da-name b{max-width:none!important}.sh-port .da-squad .da-name b{font-size:.88em}'},
     {id:'clean',name:'깔끔 화이트',note:'큰 글자와 넓은 여백으로, 넘겨 보는 발표처럼.',mod:'seasonclean',body:'kn-on',nav:'kn-nav',foot:'kend kn',shot:'.kspec,.kreel nav,.kn [data-yb-share],.kn .klink{display:none!important}.kreel-t{display:grid!important;grid-auto-flow:row!important;grid-template-columns:1fr 1fr!important;overflow:visible!important}.kreel article{width:auto!important;height:auto!important;grid-template-columns:1fr!important;align-content:space-between}.sh-port .dp-facts>*{white-space:normal!important;overflow:visible!important}'},
     {id:'graph',name:'데이터 그래픽',note:'차트마다 한 줄 결론. 리그 전체와 견줘 봐요.',mod:'seasongraph',body:'gd-on',nav:'gd-nav',foot:'gd-end',shot:'.gd-all{display:none!important}#view-review{padding-top:26px!important}'},
-    {id:'note',name:'감독 수첩',note:'손으로 적은 두 쪽. 작년 숙제도 채점해요.',mod:'seasonnote',needs:'seasondata',body:'sn-on',nav:'sn-nav',foot:'sn-end',vh:1010,font:['recappen','SnPen'],shot:'.sn-all{display:none!important}.sn{padding-top:22px!important}.sn .sn-bk{border-radius:10px;padding-top:30px}.sn::before{top:10px!important;border-radius:16px!important}.sn .sn-rm{top:46px!important}'}];
+    {id:'note',name:'감독 수첩',note:'손으로 적은 두 쪽. 작년 숙제도 채점해요.',mod:'seasonnote',needs:'seasondata',body:'sn-on',nav:'sn-nav',foot:'sn-end',vh:1010,font:['recappen','SnPen'],shot:'.sn-all{display:none!important}.sn{padding-top:22px!important}.sn .sn-bk{border-radius:10px;padding-top:30px}.sn::before{top:10px!important;border-radius:16px!important}.sn .sn-rm{top:46px!important}'},
+    {id:'tile',name:'큰 숫자 타일',note:'타일 한 칸에 숫자 하나. 멀리서도 읽혀요.',mod:'seasontile',needs:['seasondata','seasonsum'],body:'st-on',nav:'ss-nav ss-tile',foot:'ss-end ss-tile',vh:1000,font:RV_BOLD,shot:RV_SHOT},
+    {id:'card',name:'선수 카드',note:'축구 게임처럼 선수와 기록을 카드로 모아요.',mod:'seasoncard',needs:['seasondata','seasonsum'],body:'sc-on',nav:'ss-nav ss-card',foot:'ss-end ss-card',vh:1000,font:RV_BOLD,shot:RV_SHOT},
+    {id:'air',name:'경기 중계',note:'보라와 초록 자막판으로, 축구 중계를 보듯이.',mod:'seasonair',needs:['seasondata','seasonsum'],body:'sa-on',nav:'ss-nav ss-air',foot:'ss-end ss-air',vh:1000,font:RV_BOLD,shot:RV_SHOT}];
   const rvLookKits={};let rvLookS;
   function rvLookSaved(){try{return RV_LOOKS.find(l=>l.id===localStorage.getItem('yagobi.rc.look'))?.id||'';}catch(_){return state.rvLook||'now';}}
   function rvLookNow(){return matchOnNow()?'now':state.rvLook||rvLookSaved()||'now';}
@@ -183,7 +187,7 @@
     const again=()=>{if(state.mode==='report'&&v.isConnected){v.removeAttribute('data-sig');renderReview(state.data);}};
     for(const l of RV_LOOKS){
       if(!l.mod||l.gone||rvLookKits[l.id]||!rvPicking()&&l.id!==rvLookNow())continue;
-      const miss=[l.needs,l.mod].find(m=>m&&!window.YG.mods[m]);
+      const miss=[].concat(l.needs||[],l.mod).find(m=>!window.YG.mods[m]);
       if(miss){
         // a missing or broken file must never leave the recap empty: the picker goes on without that look, the look itself falls back to the ordinary one for this visit
         loadMod(miss,again,()=>{if(!rvPicking()||l.id==='clean'){state.rvLook='now';state.rvPick=false;}else l.gone=true;again();});
@@ -199,6 +203,7 @@
     note:(S,p)=>window.YG.xiNoteInfo?.(S,p),homework:S=>seasonHomework(S),marks:S=>seasonMarks(S),months:(S,iso)=>dkMonths(S,iso),load:loadMod,toast,
       redraw:again,askNotes:()=>{if(!window.YG.mods.xinote&&!matchOnNow())loadMod('xinote',again);}};
     if(window.YG.mods.seasondata)H.data=window.YG.mods.seasondata(H);
+    if(window.YG.mods.seasonsum)H.sum=window.YG.mods.seasonsum(H);
     return H;
   }
   // season-one-v1: '한 명씩 보기' on the players' chapter, one player's season on one screen (mod-seasonone.js, loaded on the first press)
@@ -219,9 +224,12 @@
         looks.map(l=>'<button type="button" data-look="'+l.id+'"'+(l.id===rvLookSaved()?' aria-current="true"':'')+' aria-label="'+l.name+' 모양으로 보기"><span class="rv-shot '+l.id+'" aria-hidden="true" inert><span style="width:'+W+'px;height:'+H+'px"></span></span><b>'+l.name+(l.id===rvLookSaved()?'<i>지금 쓰는 모양</i>':'')+'</b><small>'+l.note+'</small></button>').join('')+
         '</div><p class="rv-tip">고른 모양은 기억해 둘게요. 결산 위쪽 ‘모양 바꾸기’로 언제든 다시 고를 수 있어요.</p></div>';
       const fit=()=>v.querySelectorAll('.rv-shot').forEach(b=>{b.style.height=b.clientWidth*H/W+'px';b.firstChild.style.transform='scale('+b.clientWidth/W+')';});
-      fit();window.addEventListener('resize',()=>{if(v.querySelector('.rv-shot'))fit();},{once:true});
+      const refit=()=>{if(v.querySelector('.rv-shot'))fit();else window.removeEventListener('resize',refit);};
+      fit();window.addEventListener('resize',refit);
       // the frames are on screen first, then one miniature per frame, so no single long step
+      // and a frame further down waits until it is nearly in view
       const draw=L=>{const l=L.shift(),box=l&&v.querySelector('.rv-shot.'+l.id+'>span');if(!box)return;
+        if(box.parentNode.getBoundingClientRect().top>innerHeight+200){L.unshift(l);new IntersectionObserver((e,o)=>{if(e.some(x=>x.isIntersecting)){o.disconnect();draw(L);}},{rootMargin:'200px'}).observe(box.parentNode);return;}
         try{box.innerHTML=l.mod?rvLookPage(S,'home',l.id,W):daPage(S,'home').html;}catch(e){diagNote('look '+l.id+' '+e);}
         box.querySelectorAll('[tabindex]').forEach(e=>e.removeAttribute('tabindex'));reviewImages(box);
         requestAnimationFrame(()=>setTimeout(()=>draw(L),0));};

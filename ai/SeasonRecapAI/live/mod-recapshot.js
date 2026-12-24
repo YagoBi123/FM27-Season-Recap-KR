@@ -119,7 +119,7 @@
     async function face(name) {   // a font a look reads from its own file
       if (!name) return ''; if (faces[name]) return faces[name];
       const t = await (await fetch('/mod-' + name[0] + '.js?b=' + encodeURIComponent(T.tag))).text(), m = /atob\("([^"]+)"\)/.exec(t);
-      return m ? faces[name] = '@font-face{font-family:' + name[1] + ';src:url(data:font/woff2;base64,' + m[1] + ')}' : '';
+      return m ? faces[name] = '@font-face{font-family:' + name[1] + (name[2] ? ';font-weight:' + name[2] : '') + ';src:url(data:font/woff2;base64,' + m[1] + ')}' : '';
     }
     async function copy(f, port) {
       const v = f.v, box = [f.d.body, v, ...v.children].reduce((h, e) => Math.max(h, e.getBoundingClientRect().bottom), 0), W = f.vw, H = Math.max(Math.ceil(box), port ? 0 : W * .42), k = Math.min(K, 14000 / H);
