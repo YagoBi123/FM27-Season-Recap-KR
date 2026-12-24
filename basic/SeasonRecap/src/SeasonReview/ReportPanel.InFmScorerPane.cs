@@ -132,8 +132,8 @@ namespace SeasonReview
                     if (!a.Loading.IsCompletedSuccessfully) { FailPane(a.Loading.Exception?.GetBaseException().Message ?? "no letters"); return; }
                     a.Art = a.Loading.Result; a.Loading = null;
                 }
-                bool drawn = GoalArtOn; float wide = drawn ? BoardArt.Scorer.W : Mathf.Clamp(v.BaseW, 480f, 620f), k = v.Width / wide; if (k <= 0f) return;
-                float scale = Mathf.Clamp(k * PpPanelScale() * Mathf.Max(.01f, _mvScorer.R3Zoom), .7f, 2.2f); var kit = PaneKit(v);
+                bool drawn = GoalArtOn; float wide = drawn ? BoardArt.Scorer.W : Mathf.Clamp(v.BaseW, 480f, 620f), zoom = ArtZoom(a, _mvScorer), k = v.Width / wide * zoom; if (k <= 0f) return;
+                float scale = Mathf.Clamp(k * PpPanelScale(), .7f, 2.2f), stale = _mvScorer.Placing ? .12f : .004f; var kit = PaneKit(v);
                 string key = kit.Id + "|" + wide + "|" + (drawn ? 1 : 0) + (v.ShowRace ? 1 : 0) + "|" + _paneStory;
                 if (p.Job?.IsCompleted == true)
                 {
@@ -145,7 +145,7 @@ namespace SeasonReview
                 }
                 if (p.Laid != null && LayPane(p.Laid)) { var made = p.Laid; p.Laid = null; PutPane(p, made, kit, wide, now); }
                 var have = p.Laid ?? p.Now;
-                if (p.Job == null && (have == null || have.Key != key || Mathf.Abs(have.Scale - scale) > .12f) && p.Asked != key + scale.ToString("0.0")) AskPane(p, key, kit, scale, wide, drawn, v.ShowRace);
+                if (p.Job == null && (have == null || have.Key != key || Mathf.Abs(have.Scale - scale) > stale) && p.Asked != key + scale.ToString("0.###")) AskPane(p, key, kit, scale, wide, drawn, v.ShowRace);
                 if (p.Now == null) return;
                 if (p.Want && !a.On && (!drawn || _artGoal.On && (now - _artGoal.ShownAt).TotalSeconds > .45))
                 {   // out it comes; every opening is told from the start
@@ -160,7 +160,7 @@ namespace SeasonReview
                 if (!a.Dressed) { a.Dressed = true; DressParts(a, p.Now.Parts, t); foreach (int i in Enumerable.Range(0, p.Shown.Count)) if (p.Now.Layers[i].Id == "mesh") p.Shown[i].Pose.Box.BringToFront(); }
                 float here = open * (1f - Mathf.Clamp01(gone));
                 a.Root.Pose(0f, (p.Up ? 1f : -1f) * PaneFrom * k * (1f - here), here);
-                if (a.Settled) return;
+                if (a.Settled) { if (here >= 1f && !_mvScorer.Placing && Time.frameCount % 12 == 0) a.Root.Sit(zoom); return; }
                 for (int i = 0; i < p.Shown.Count; i++) { var l = p.Now.Layers[i]; float on = l.Id == "plate" ? 1f : BoardArt.Arrive(l, t); p.Shown[i].Pose.Pose(0f, l.Dy * (1f - on) * k, on); }
                 PoseParts(a, t);
                 if (t < BoardArt.Pane.InBar) for (int i = 0; i < p.Shown.Count; i++) if (p.Now.Layers[i].Id == "race")
@@ -174,7 +174,7 @@ namespace SeasonReview
 
         private void AskPane(PaneArt p, string key, BoardArt.Kit kit, float scale, float wide, bool foot, bool race)
         {
-            p.Asked = key + scale.ToString("0.0"); string story = _paneStory; var art = p.A.Art.Faced(kit.Digits);
+            p.Asked = key + scale.ToString("0.###"); string story = _paneStory; var art = p.A.Art.Faced(kit.Digits);
             p.Job = Task.Run(() =>   // System only on this worker
             {
                 var made = new PaneMade { Key = key, Scale = scale }; var pane = BoardArt.Pane.Read(story, race);
@@ -223,7 +223,7 @@ namespace SeasonReview
         // Below the card, or above it when only there is room. Written when the card's size or the side changes, not while it is dragged.
         private void PlacePane(PaneArt p, ScorerFjView v, float k, bool choose)
         {
-            var a = p.A; float tall = p.Now.Pane.H * k; bool up = p.Up;
+            var a = p.A; float zoom = Mathf.Max(.01f, a.Zoom), tall = p.Now.Pane.H * k / zoom; bool up = p.Up;
             var card = _scorerCard.worldBound; var screen = v.Root.worldBound;
             if (card.height > 0f && screen.height > 0f)
             {
@@ -232,10 +232,10 @@ namespace SeasonReview
             }
             if (!choose && up == p.Up && Mathf.Abs(a.K - k) < .0005f) return;
             p.Up = up; if (Mathf.Abs(a.K - k) >= .0005f) { a.K = k; a.Dressed = false; a.Settled = false; }
-            float hidden = BoardArt.Pane.Hidden * k;
-            BandRect(a.Root.Box, 0f, up ? -tall : v.Height, v.Width, tall);
-            BandRect(p.Plate.Box, 0f, up ? 0f : -hidden, v.Width, tall + hidden);
-            for (int i = 0; i < p.Shown.Count; i++) { var l = p.Now.Layers[i]; BandRect(p.Shown[i].Pose.Box, l.X * k, l.Y * k, l.W * k, l.H * k); }
+            float hidden = BoardArt.Pane.Hidden * k, wide = v.Width * zoom, high = tall * zoom; a.Root.Fit(1f / zoom);
+            BandRect(a.Root.Box, 0f, up ? -tall : v.Height, wide, high);
+            BandRect(p.Plate.Box, 0f, up ? 0f : -hidden, ArtPx(wide), ArtPx(high + hidden));
+            for (int i = 0; i < p.Shown.Count; i++) { var l = p.Now.Layers[i]; BandRect(p.Shown[i].Pose.Box, l.X * k, l.Y * k, ArtPx(l.W * k), ArtPx(l.H * k)); }
         }
 
         // Which of the two lines of help is there.

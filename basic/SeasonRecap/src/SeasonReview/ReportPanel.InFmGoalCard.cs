@@ -20,7 +20,7 @@ namespace SeasonReview
             internal readonly List<(string Id, LabPart Pose, Texture2D Tex)> Shown = new();
             internal LabPart Side; internal Texture2D SideTex, BallTex, ManTex;
             internal Task<GoalMade> Job; internal GoalMade Laid; internal Task<(string Story, BoardArt.Picture Picture)> SideJob;
-            internal DateTime Asked, SideAt; internal float Scale, Ends; internal bool Wanted, HasPhoto;
+            internal DateTime Asked, SideAt; internal float Scale, Ends, LaidW, LaidH; internal bool Wanted, HasPhoto;
         }
         private sealed class GoalMade
         {
@@ -138,8 +138,9 @@ namespace SeasonReview
 
         private void LayGoalArt(float width, float height)
         {
-            var a = _artGoal; float k = Mathf.Min(width / BoardArt.Scorer.W, height / GoalArtHeight);
-            BandRect(a.Root.Box, 0f, 0f, width, height); Round(a.Root.Box, _goalArt.Kit.Round * k);
+            var a = _artGoal; float zoom = ArtZoom(a, _mvScorer), k = Mathf.Min(width / BoardArt.Scorer.W, height / GoalArtHeight) * zoom;
+            _goalArt.LaidW = width; _goalArt.LaidH = height; a.Root.Fit(1f / zoom);
+            BandRect(a.Root.Box, 0f, 0f, ArtPx(width * zoom), ArtPx(height * zoom)); Round(a.Root.Box, _goalArt.Kit.Round * k);
             if (Mathf.Abs(a.K - k) < .0005f) return;
             a.K = k; a.Dressed = false; a.Settled = false; PlaceGoalLayers();
         }
@@ -147,8 +148,8 @@ namespace SeasonReview
         private void PlaceGoalLayers()
         {
             var a = _artGoal; var g = _goalArt; float k = a.K;
-            for (int i = 0; i < g.Shown.Count; i++) { var l = g.Layers[i]; BandRect(g.Shown[i].Pose.Box, l.X * k, l.Y * k, l.W * k, l.H * k); }
-            BandRect(a.Panel.Box, BoardArt.Scorer.SideX * k, 0f, BoardArt.Scorer.SideW * k, GoalArtHeight * k);
+            for (int i = 0; i < g.Shown.Count; i++) { var l = g.Layers[i]; BandRect(g.Shown[i].Pose.Box, l.X * k, l.Y * k, ArtPx(l.W * k), ArtPx(l.H * k)); }
+            BandRect(a.Panel.Box, BoardArt.Scorer.SideX * k, 0f, ArtPx(BoardArt.Scorer.SideW * k), ArtPx(GoalArtHeight * k));
             BandRect(a.Crest.Box, (BoardArt.Scorer.SideX + 78f) * k, (GoalArtHeight / 2f - 76f) * k, 126f * k, 126f * k);
         }
 
@@ -166,7 +167,8 @@ namespace SeasonReview
                     a.Art = a.Loading.Result.Faced(g.Kit.Digits); a.Loading = null;
                 }
                 if (a.K <= 0f) { UpdateR3Size(_fjView, true); if (a.K <= 0f) return; }
-                float scale = Mathf.Clamp(a.K * PpPanelScale() * Mathf.Max(.01f, _mvScorer.R3Zoom), .7f, 2.2f);
+                float zoomed = a.Zoom; if (ArtZoom(a, _mvScorer) != zoomed) LayGoalArt(g.LaidW, g.LaidH);   // pulled at the corner
+                float scale = Mathf.Clamp(a.K * PpPanelScale(), .7f, 2.2f), stale = _mvScorer.Placing ? .12f : .004f;
                 if (g.Job != null && g.Job.IsCompleted)
                 {
                     var job = g.Job; g.Job = null;
@@ -175,13 +177,14 @@ namespace SeasonReview
                     if (job.Result.Story == g.Story) { DropLaid(g); g.Laid = job.Result; }
                 }
                 if (g.Laid != null && LayTextures(g.Laid)) { var made = g.Laid; g.Laid = null; ShowGoalArt(made, now); }
-                if (g.Job == null && g.Laid == null && (g.Card == null || g.Card.Stamp != g.Story || Mathf.Abs(g.Scale - scale) > .12f)) AskGoalArt(scale);
+                if (g.Job == null && g.Laid == null && (g.Card == null || g.Card.Stamp != g.Story || Mathf.Abs(g.Scale - scale) > stale)) AskGoalArt(scale);
                 if (g.Card == null) { GoalArtLate(now); return; }
                 PumpArtCrests(a, _fjView == null || !_fjView.AwaySide);
                 PumpGoalSide(now);
                 if (!a.Dressed) { a.Dressed = true; DressParts(a, g.Parts, (float)(now - a.ShownAt).TotalSeconds); g.Ends = BoardArt.Scorer.Ends(g.Layers, g.Parts); }
                 PumpArtFaces(a); PumpArtOwn(a);
                 AnimateGoalArt(now);
+                if (a.Settled && !_mvScorer.Placing && Time.frameCount % 12 == 0) a.Root.Sit(a.Zoom);
             }
             catch (Exception e) { FailGoalArt(e.GetBaseException().Message); }
         }
@@ -196,7 +199,7 @@ namespace SeasonReview
 
         private void AskGoalArt(float scale)
         {
-            var a = _artGoal; var g = _goalArt; var art = a.Art; var kit = g.Kit; string story = g.Story; bool all = g.BallTex == null || Mathf.Abs(g.Scale - scale) > .12f;
+            var a = _artGoal; var g = _goalArt; var art = a.Art; var kit = g.Kit; string story = g.Story; bool all = g.BallTex == null || Mathf.Abs(g.Scale - scale) > .004f;
             var have = all ? new HashSet<string>() : new HashSet<string>(a.Sheets.Keys);
             g.Job = Task.Run(() =>   // System only on this worker
             {

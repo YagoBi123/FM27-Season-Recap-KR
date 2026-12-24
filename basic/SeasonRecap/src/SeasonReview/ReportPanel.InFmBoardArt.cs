@@ -39,7 +39,8 @@ namespace SeasonReview
             internal Task<ArtworkPixels[]> CrestJob; internal string CrestMatch;
             internal string Stamp, SetStamp, MinuteText, Key, Broken, PhotoOf;
             internal BoardArt.Card Card, Worn; internal BoardModel From; internal string CardStamp;   // the card made last, and what it was made from
-            internal float K, MinuteWide; internal bool Dressed, Themed;
+            internal float K, Zoom, MinuteWide;   // K: panel units a board unit takes on the screen, the card's zoom counted in
+            internal bool Dressed, Themed;
             internal bool On, Settled, Leaving, Said;
             internal DateTime ShownAt, LeftAt, Asked, EnteredAt;
         }
@@ -86,6 +87,14 @@ namespace SeasonReview
             if (_artGoal == null && _voice == null) _artLetters = null;
             FreeArt(a);
         }
+
+        // crisp-v1 (jacob 12-24 18:57 KST '오버레이 글씨들이 좀 흐린거같은데'): the pictures were painted for a card of 100 % and stretched by its zoom
+        // (정보판 105 %, 비서 95 %), and could lie between two pixels. They are painted and laid out at their real size, the zoom is taken back on
+        // the root, and what stands still sits on whole pixels. While a card is pulled its pictures stretch; they are painted anew when it is let go.
+        private static float ArtZoom(ArtBoard a, InFmMover mover) =>
+            LabPart.Still ? (a.Zoom = 1f) : a.Zoom > 0f && mover.Placing ? a.Zoom : (a.Zoom = Mathf.Max(.01f, mover.R3Zoom));
+        /// <summary>The length a picture of it has on the screen, in whole pixels.</summary>
+        private static float ArtPx(float units) { float px = PpPanelScale(); return Mathf.Round(units * px) / px; }
 
         private static void FreeArt(ArtBoard a)
         {
@@ -190,7 +199,7 @@ namespace SeasonReview
                 }
                 PumpArtCrests(a, d.MineHome);
                 var tone = ArtTone(d.BoardLook); if (one) tone = OpenTone(tone); a.Art = a.Art.Faced(tone.Wear);
-                float k = width / BoardArt.Width, scale = Mathf.Clamp(k * PpPanelScale(), .7f, 2.2f);
+                float zoom = ArtZoom(a, _mvBoard), k = width / BoardArt.Width * zoom, scale = Mathf.Clamp(k * PpPanelScale(), .7f, 2.2f);
                 string set = tone.Id + "|" + scale.ToString("0.###", CultureInfo.InvariantCulture);
                 string minute = _deskMinute, stamp = set + "|" + Mathf.RoundToInt(a.Art.MinuteRoom(minute, tone)) + "|" + card.Stamp;
                 bool still = a.Stamp != stamp; string key = page.Kind is "note" or "strip" ? page.Kind + "|" + page.Main : page.Key;
@@ -248,6 +257,7 @@ namespace SeasonReview
                 if (!a.Dressed || a.Worn != card) { a.Dressed = true; a.Worn = card; DressArtBoard(a, card, tone, fresh ? 0f : (float)(now - a.ShownAt).TotalSeconds); }
                 PumpArtFaces(a); PumpArtOwn(a);
                 AnimateArtBoard(now);
+                if (a.Settled && !a.Leaving && !_mvBoard.Placing) a.Root.Sit(zoom);
                 return ArtTurn.Show;
             }
             catch (Exception e) { FailArtBoard(a, e.GetBaseException().Message); return ArtTurn.Plain; }
@@ -277,10 +287,12 @@ namespace SeasonReview
         private static void LayArtBoard(ArtBoard a)
         {
             float k = a.K;
-            a.Root.Box.style.width = BoardArt.Width * k; a.Root.Box.style.height = BoardArt.Height * k;
-            BandRect(a.Under, 0, 0, BoardArt.Width * k, BoardArt.Height * k);
-            BandRect(a.Still, 0, 0, BoardArt.Width * k, BoardArt.Height * k);
-            BandRect(a.Minute, BoardArt.MinuteX * k, BoardArt.MinuteY * k, a.MinuteWide * k, BoardArt.MinuteH * k);
+            float wide = ArtPx(BoardArt.Width * k), high = ArtPx(BoardArt.Height * k), zoom = Mathf.Max(.01f, a.Zoom);
+            a.Root.Box.style.width = wide; a.Root.Box.style.height = high; a.Root.Fit(1f / zoom);
+            a.Root.Box.style.marginBottom = BoardArt.Height * k / zoom - high;   // the room it takes among the rows of the card stays that of the zoomed piece
+            BandRect(a.Under, 0, 0, wide, high);
+            BandRect(a.Still, 0, 0, wide, high);
+            BandRect(a.Minute, BoardArt.MinuteX * k, BoardArt.MinuteY * k, ArtPx(a.MinuteWide * k), ArtPx(BoardArt.MinuteH * k));
             BandRect(a.Panel.Box, (BoardArt.Width - BoardArt.PanelW) * k, 0, BoardArt.PanelW * k, BoardArt.Height * k);
             BandRect(a.Water.Box, 24f * k, -28f * k, 160f * k, 160f * k);
             BandRect(a.Crest.Box, 60f * k, 20f * k, 64f * k, 64f * k);
@@ -336,7 +348,7 @@ namespace SeasonReview
             box.style.overflow = new StyleEnum<Overflow>(sheet != null ? Overflow.Hidden : Overflow.Visible);
             if (window)
             {
-                slot.Sheet ??= LabBox(box); BandRect(slot.Sheet.Box, 0f, 0f, p.W * k, p.H * k * BoardArt.SheetCells(p)); SetPicture(slot.Sheet.Box, a.Sheets[sheet]);
+                slot.Sheet ??= LabBox(box); BandRect(slot.Sheet.Box, 0f, 0f, ArtPx(p.W * k), ArtPx(p.H * k * BoardArt.SheetCells(p))); SetPicture(slot.Sheet.Box, a.Sheets[sheet]);
             }
             if (slot.Sheet != null) DeskShow(slot.Sheet.Box, window);
             bool ours = p.Look == BoardArt.Look.OurCrest, crest = ours || p.Look == BoardArt.Look.TheirCrest, club = crest || p.Look == BoardArt.Look.Club;
@@ -561,7 +573,7 @@ namespace SeasonReview
                 {
                     float cell = BoardArt.Cell(slot.Part, t - slot.Born);
                     slot.Pose.Pose(0f, 0f, cell < 0f ? 0f : 1f);
-                    if (cell >= 0f) slot.Sheet?.Pose(0f, -cell * slot.Part.H * k, 1f);
+                    if (cell >= 0f) slot.Sheet?.Pose(0f, -ArtPx(cell * slot.Part.H * k), 1f);
                     continue;
                 }
                 float grown = BoardArt.Pose(slot.Part, t - slot.Born);
