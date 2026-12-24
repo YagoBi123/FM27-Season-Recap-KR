@@ -28,7 +28,7 @@ namespace SeasonReview
         {
             internal float Unit, Width, BoardWidth, BoardK, CapK, CapStretch;
             internal bool Ready, DataChanged = true, ClubsReady, MineHome, NoFace;
-            internal bool? StatsFold;
+            internal bool? StatsFold; internal bool SheetOn; internal float SheetH;   // stats-sheet-v1
             internal InFmLook Look, CapLook, BoardLook;
             internal Color HomeBar, AwayBar;
             internal string HomeHex, AwayHex, Minute;
@@ -71,8 +71,7 @@ namespace SeasonReview
             var look = PushLook(PieceLook("info"));   // set-purple-v1
             if (look.Id == d.Look.Id && look.Bg == d.Look.Bg) return;
             d.Look = look; DressInfo(d);
-            _infoCard.style.backgroundColor = InfoGround(look);
-            d.Header.style.backgroundColor = look.Head;
+            if (!d.SheetOn) { _infoCard.style.backgroundColor = InfoGround(look); d.Header.style.backgroundColor = look.Head; }
             d.Clock.Box.style.backgroundColor = look.Accent;
             d.Clock.Tint(P4Contrast(look.Accent));
             d.Title.Tint(look.HeadText);
@@ -96,6 +95,7 @@ namespace SeasonReview
         // title band, sheet, border and inner line (ConceptArt). Places and letter sizes are the same in every theme.
         private void DressInfo(InfoView d)
         {
+            if (d.SheetOn) { BareStats(d); return; }
             var look = d.Look; string key = look.Concept ? look.Id + InFmLook.Rgb(look.Head) : null;
             if (d.ConceptKey == key || _infoCard == null) return;
             d.ConceptKey = key; float u = d.Unit;
@@ -301,8 +301,9 @@ namespace SeasonReview
                 _infoPlace == "tr", 24, 106, d.Width, _ => _deskNextPaint = default);
             _mvInfo.SizeDeskControls(u);
             yield return ("info", "AttachHeader");
-            _mvInfo.BindReflow(352 * u, 148 * u, (w, h) =>
+            _mvInfo.BindReflow(352 * u, 148 * u, _infoReflow = (w, h) =>
             {
+                if (d.SheetOn) { LayStatsSheet(d, w); return; }
                 d.Width = Mathf.Max(330 * u, w);
                 _infoCard.style.width = d.Width;
                 float body = Mathf.Max(148 * u, h);
@@ -415,7 +416,7 @@ namespace SeasonReview
             float w = _desk.Width * _mvInfo.R3Zoom;
             float x = PpPx(24f), y = PpPx(106f);
             if (_infoPlace == "tc") x = Mathf.Max(0f, (sw - w) / 2f);
-            if (_infoPlace == "bl") y = Mathf.Max(y, sh - PpPx(144) - 180 * _desk.Unit * _mvInfo.R3Zoom);
+            if (_infoPlace == "bl") y = Mathf.Max(y, sh - PpPx(144) - StatsHigh(_desk) * _mvInfo.R3Zoom);
             if (_infoPlace == "tr" && _ppVisible && _ppBoard != null)
             {
                 Rect p = _ppBoard.worldBound;
@@ -429,7 +430,7 @@ namespace SeasonReview
             {
                 var board = _mvBoard.StripBounds;
                 float left = _infoPlace == "tr" ? sw - x - w : x;
-                float h = 180 * _desk.Unit * _mvInfo.R3Zoom;
+                float h = StatsHigh(_desk) * _mvInfo.R3Zoom;
                 if (board.height > 0 && board.xMin < left + w && board.xMax > left && board.yMin < y + h && board.yMax > y)
                 {
                     float below = board.yMax + 6 * _desk.Unit;

@@ -178,7 +178,7 @@ namespace SeasonReview
             }
 
             // A field with leaning ends: open to the left by `lean` at the foot, closed at the right by `slant` at the foot.
-            private static void Slab(Canvas c, float from, float to, float lean, float slant, int left, int right)
+            internal static void Slab(Canvas c, float from, float to, float lean, float slant, int left, int right)
             {
                 float high = H * c.S;   // a field stands in the first row only
                 for (int y = 0; y < Math.Min(c.H, high); y++)
