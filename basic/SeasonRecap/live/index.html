@@ -50,7 +50,7 @@
 <aside class="side" aria-label="메뉴">
   <nav class="modes" aria-label="보기 전환">
     <button type="button" class="mode" data-mode="live"><i class="dot"></i><span>LIVE</span><small>실시간 현황</small></button>
-    <button type="button" class="mode" data-mode="report"><i class="book">▤</i><span>시즌 결산</span><small>결산 리포트 전체</small></button>
+    <button type="button" class="mode" data-mode="report"><i class="book">▤</i><span>시즌 결산</span><small>이번 시즌과 지난 시즌</small></button>
   </nav>
   <nav class="subs" id="subs" aria-label="LIVE 화면" data-v520menu="1">
 <p class="sub-group">매치데이</p>
@@ -99,7 +99,7 @@
   <div class="side-tools" data-v520menu="1">
   <button type="button" class="soundbtn" id="menuBtn" title="왼쪽 메뉴의 순서, 이름, 아이콘을 바꾸고 안 쓰는 메뉴를 숨겨요"><i>🧩</i><span>메뉴 커스텀</span></button>
   <button type="button" class="soundbtn" id="achPopBtn">🏅 업적 알림 켜짐</button>
-  <button type="button" class="soundbtn" id="notiBtn" title="테마, 글자 크기, 팝업과 알림을 골라요"><i>⚙️</i><span>설정 · 테마</span></button>
+  <button type="button" class="soundbtn" id="notiBtn" title="테마, 글자 크기, 팝업과 알림을 골라요"><i>⚙️</i><span>설정 · 테마</span><b class="tools-dot" hidden></b></button>
   <button type="button" class="soundbtn tools-tg" id="toolsBtn" aria-expanded="false" title="기록 백업 · 플러그인 점검 · 오류 신고"><i>🔧</i><span>도구</span><b class="tools-dot" hidden></b></button>
   <div class="side-more" id="sideMore" hidden>
     <button type="button" class="soundbtn" id="backupBtn" title="Yagobi 기록을 파일로 백업하고 되살려요"><i>💾</i><span>기록 백업</span></button>
@@ -147,7 +147,7 @@
   <section class="view" id="view-mini"></section>
   <section class="view" id="view-review"></section>
   <section class="view" id="view-report">
-    <div class="report-bar"><span id="reportNote">결산 리포트</span><button class="ghost" id="reportReload" type="button" hidden>새 결산 불러오기</button></div>
+    <div class="report-bar"><span id="reportNote">시즌 결산</span><button class="ghost" id="reportReload" type="button" hidden>새 결산 불러오기</button></div>
     <iframe id="reportFrame" title="시즌 결산" src="about:blank"></iframe>
   </section>
 </main>

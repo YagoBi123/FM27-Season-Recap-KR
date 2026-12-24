@@ -83,7 +83,7 @@
     var deep = function (def) { return chase ? CHASE : hold ? HOLD : ((Y.htDeep && Y.htDeep(d)) || def); }, deepFm = function (fm) { return chase ? CHASE_FM : hold ? HOLD_FM : fm; };
     // the style's own promise first
     if (S && poss) {
-      if ((S[2] === 'poss' || S[2] === 'press') && poss.a < S[1] - 6) add('bad', S[0] + '인데 점유 ' + Math.round(poss.a) + '%', '공을 못 갖고 있어요. 템포 낮추기 · 짧은 패스를 FM에서 확인해 보세요.' + (poss.a < S[1] - 15 ? ' 연구실 밖에서 만든 전술을 쓰는 중이면 위 \'연구실 기준 빼기\'를 눌러요.' : ''), '팀 지침 › 공 소유 시 › 템포 · 패스 방식');
+      if ((S[2] === 'poss' || S[2] === 'press') && poss.a < S[1] - 6) add('bad', S[0] + '인데 점유 ' + Math.round(poss.a) + '%', '공을 못 갖고 있어요. 템포 낮추기 · 짧은 패스를 FM에서 확인해 보세요.', '팀 지침 › 공 소유 시 › 템포 · 패스 방식'), tips[tips.length - 1].n = poss.a < S[1] - 15 ? ' 연구실 밖에서 만든 전술을 쓰는 중이면 위 \'연구실 기준 빼기\'를 눌러요.' : '';   // tip-note-v1 (PC 12-24 웨스트햄 HT): '위 버튼을 눌러' belongs to the sheet that has the button; the 비서's words over FM have none
       else if (S[2] === 'counter' && poss.a > 58) add('warn', '역습형인데 점유 ' + Math.round(poss.a) + '%', '상대가 내려앉아 뒷공간이 없어요. 라인을 조금 올리거나 측면을 넓혀 보세요.', '팀 지침 › 공 소유 시 › 공격 폭 · 공 미소유 시 › 수비 라인');
       else if (S[2] === 'block' && ch && ch.b >= 5) add('bad', '낮은 블록인데 상대 기회 ' + ch.b, '박스 앞이 열려요. ' + deep('수비 라인과 압박 기준선을 한 칸 내려 보세요.'), deepFm('팀 지침 › 공 미소유 시 › 수비 라인 · 압박 기준선'));
     }
@@ -167,8 +167,8 @@
     var skipP = sk ? '<p class="htc-sk">' + (sk[0] === 'off' ? '연구실 전술 기준은 뺐어요 · 숫자만 봐요' : 'FM 기록상 많이 쓴 포메이션 ' + esc(sk[0]) + ' · 연구실 ' + esc(sk[1]) + ' 달라서 스타일 기준은 뺐어요' + (c.sig ? ' <button type="button" class="htc-off" data-htcon="' + esc(c.sig) + '" title="FM에서 지금 연구실 전술(' + esc(sk[1]) + ')을 쓰고 있으면 눌러요">지금 연구실 전술 써요</button>' : '')) + '</p>' : '';
     var rows = c.R.map(function (r) { var tot = r.a + r.b, pu = tot > 0 ? r.a / tot * 100 : 50; return '<div class="htc-r"><b class="' + (r.a > r.b ? 'up' : '') + '">' + n1(r.a, r.f) + '</b><em>' + r.n + '</em><span><i style="width:' + pu.toFixed(0) + '%"></i></span><b class="' + (r.b > r.a ? 'up' : '') + '">' + n1(r.b, r.f) + '</b></div>'; }).join('');
     return '<div class="htc"><h4>🧾 하프타임 전술 체크<small>' + (c.S ? esc(c.S[0]) + ' 기준 · ' : '') + '전반 ' + c.gf + '-' + c.ga + by + '</small></h4>' + skipP
-      + (function () { var P = { tac: c.tips[0], sub: subLine(m, mineHome), talk: talkLine(d, m, mineHome) }, li = function (k, v, cls) { return v ? '<li class="' + (cls || '') + '"><i>' + k + '</i><span>' + v + '</span></li>' : ''; }; return '<ol class="htc-dec">' + li('전술', '<b>' + esc(P.tac.h) + '</b> ' + esc(P.tac.p) + (P.tac.fm && P.tac.fm !== '-' ? '<small class="htc-fm">🧭 FM: 전술 › ' + esc(P.tac.fm) + '</small>' : ''), P.tac.c) + li('교체', esc(P.sub)) + li('팀 토크', P.talk ? esc(P.talk) + ' <small>FM 라커룸 대화에서</small>' : '') + '</ol>'; })()
-      + '<div class="htc-b"><div class="htc-rows">' + rows + '</div>' + (c.tips.length > 1 ? '<details class="htc-more"><summary>다른 조언 ' + (c.tips.length - 1) + '개</summary>' : '<div>') + '<ul class="htc-t">' + c.tips.slice(1).map(function (x) { return '<li class="' + x.c + '"><b>' + esc(x.h) + '</b><span>' + esc(x.p) + '</span>' + (x.fm && x.fm !== '-' ? '<small class="htc-fm">🧭 FM: 전술 › ' + esc(x.fm) + '</small>' : '') + '</li>'; }).join('') + '</ul>' + (c.tips.length > 1 ? '</details>' : '</div>') + '</div>'
+      + (function () { var P = { tac: c.tips[0], sub: subLine(m, mineHome), talk: talkLine(d, m, mineHome) }, li = function (k, v, cls) { return v ? '<li class="' + (cls || '') + '"><i>' + k + '</i><span>' + v + '</span></li>' : ''; }; return '<ol class="htc-dec">' + li('전술', '<b>' + esc(P.tac.h) + '</b> ' + esc(P.tac.p + (P.tac.n || '')) + (P.tac.fm && P.tac.fm !== '-' ? '<small class="htc-fm">🧭 FM: 전술 › ' + esc(P.tac.fm) + '</small>' : ''), P.tac.c) + li('교체', esc(P.sub)) + li('팀 토크', P.talk ? esc(P.talk) + ' <small>FM 라커룸 대화에서</small>' : '') + '</ol>'; })()
+      + '<div class="htc-b"><div class="htc-rows">' + rows + '</div>' + (c.tips.length > 1 ? '<details class="htc-more"><summary>다른 조언 ' + (c.tips.length - 1) + '개</summary>' : '<div>') + '<ul class="htc-t">' + c.tips.slice(1).map(function (x) { return '<li class="' + x.c + '"><b>' + esc(x.h) + '</b><span>' + esc(x.p + (x.n || '')) + '</span>' + (x.fm && x.fm !== '-' ? '<small class="htc-fm">🧭 FM: 전술 › ' + esc(x.fm) + '</small>' : '') + '</li>'; }).join('') + '</ul>' + (c.tips.length > 1 ? '</details>' : '</div>') + '</div>'
       + '<p class="htc-f">조언만 해요 · 전술은 FM에서 직접 바꿔요 · 후반 10분까지 보여요</p></div>';
   }
 
@@ -284,11 +284,11 @@
     // red-sub-v1 (PC 링컨전 HT: 퇴장 뒤 지고 있는데 '교체는 아직 필요 없어요'): a man down, the card says what the subs are for
     if (!s0 && dn > 0) { subM = us < ts ? '60분쯤 공격 카드를 준비해요' : '빈 자리부터 메워요'; subS = us < ts ? '한 명이 적어 남은 선수들이 빨리 지쳐요. 지친 미드필더를 새 선수로 바꾸고, 한 골이 필요하면 공격수를 한 명 더 넣어요.' : '한 명이 적어 남은 선수들이 빨리 지쳐요. 퇴장으로 빈 자리에 맞는 선수를 넣고, 체력이 떨어지는 선수부터 바꿔요.'; subT = '60분 전후'; }
     var plan = '<div class="hts-acts">'
-      + card(1, '전술', tac.c, '', esc(tac.h), esc(tac.p), (tac.fm && tac.fm !== '-' ? '<span class="hts-fm">🧭 FM 전술 › ' + esc(tac.fm) + '</span>' : '') + fx)
+      + card(1, '전술', tac.c, '', esc(tac.h), esc(tac.p + (tac.n || '')), (tac.fm && tac.fm !== '-' ? '<span class="hts-fm">🧭 FM 전술 › ' + esc(tac.fm) + '</span>' : '') + fx)
       + card(2, '교체', s0 || dn > 0 ? 'warn' : 'ok', subT, subM, subS, subI ? '<span class="hts-nx">' + subI + '</span>' : '')
       + card(3, '팀 토크', '', '', esc(tk || '🙂 격려'), '팀 전체에게 · FM 라커룸 대화에서', '')
       + '</div>' + fxRep
-      + (c.tips.length > 1 ? '<details class="htc-more hts-more"><summary>다른 조언 ' + (c.tips.length - 1) + '개</summary><ul class="htc-t">' + c.tips.slice(1).map(function (x) { return '<li class="' + x.c + '"><b>' + esc(x.h) + '</b><span>' + esc(x.p) + '</span>' + (x.fm && x.fm !== '-' ? '<small class="htc-fm">🧭 FM: 전술 › ' + esc(x.fm) + '</small>' : '') + '</li>'; }).join('') + '</ul></details>' : '');
+      + (c.tips.length > 1 ? '<details class="htc-more hts-more"><summary>다른 조언 ' + (c.tips.length - 1) + '개</summary><ul class="htc-t">' + c.tips.slice(1).map(function (x) { return '<li class="' + x.c + '"><b>' + esc(x.h) + '</b><span>' + esc(x.p + (x.n || '')) + '</span>' + (x.fm && x.fm !== '-' ? '<small class="htc-fm">🧭 FM: 전술 › ' + esc(x.fm) + '</small>' : '') + '</li>'; }).join('') + '</ul></details>' : '');
     var KEYS = [['ExpectedGoals', '기대 득점 xG'], ['TotalShots', '슈팅'], ['ShotsOnTarget', '유효 슈팅'], ['ChancesCreated', '만든 기회'], ['TotalPossession', '점유율']], byK = {};
     c.R.forEach(function (r) { byK[r.k] = r; });
     var bars = KEYS.map(function (k) { var r = byK[k[0]]; if (!r) return ''; var tot = r.a + r.b, sh = r.f === '%' ? r.a : tot > 0 ? r.a / tot * 100 : 50;
@@ -421,7 +421,7 @@
     var bf = e.target && e.target.closest && e.target.closest('[data-htfix]'); if (bf) { try { var d1 = Y.data ? Y.data() : null, F = SH.fix; if (d1 && F && !bf.disabled) { var o = fixLog(d1); o.L = o.L.filter(function (x) { return x.m !== F.m; }); o.L.push(F); o.L = o.L.slice(-60); Y.saveJson(fixKey(d1), o); bf.textContent = '✓ 적용 기록함'; bf.disabled = true; } } catch (x) { } return; }
     var bo = e.target && e.target.closest && e.target.closest('[data-htcon]'); if (bo) { try { var d0 = Y.data ? Y.data() : null; if (d0) { Y.saveJson(onKey(d0), bo.getAttribute('data-htcon')); Y.saveJson(offKey(d0), ''); offN++; bo.textContent = '연구실 기준으로 다시 봐요'; bo.disabled = true; } } catch (x) { } return; }
     var b = e.target && e.target.closest && e.target.closest('[data-htcoff]'); if (!b) return;
-    try { var d = Y.data ? Y.data() : null; if (!d) return; Y.saveJson(offKey(d), b.getAttribute('data-htcoff')); Y.saveJson(onKey(d), ''); offN++; b.textContent = '기준 뺐어요 · 다음 갱신 때 반영'; b.disabled = true; } catch (x) { }
+    try { var d = Y.data ? Y.data() : null; if (!d) return; Y.saveJson(offKey(d), b.getAttribute('data-htcoff')); Y.saveJson(onKey(d), ''); offN++; b.textContent = '기준 뺐어요 · 다음에 새로 읽을 때 반영'; b.disabled = true; } catch (x) { }
   });
   // one-ht-pop-v1 (jacob 12-14 22:03 KST "하프타임 팝업하나 경기후 팝업하나"): with the 📊 하프타임 리포트 on (default), the sheet no longer
   // takes over the match screen (app.js skips sheet()); its two lines the report lacks come from brief(): the first tactic tip and

@@ -100,8 +100,7 @@ namespace SeasonReview
                     if (hit.Key != null)
                     {
                         e.Loaded = true;
-                        if (!string.IsNullOrEmpty(hit.Value) && !string.IsNullOrEmpty(e.Version) && !e.Version.StartsWith(hit.Value, StringComparison.Ordinal) && !hit.Value.StartsWith(e.Version, StringComparison.Ordinal))
-                            e.Notes.Add("파일 버전 " + e.Version + " · 실행 중 버전 " + hit.Value + " (게임을 다시 켜면 맞춰져요)");
+                        if (!string.IsNullOrEmpty(hit.Value)) e.Version = hit.Value;   // plug-ver-v1: the version the plugin names itself; the file version (often 1.0.0.0) is no sign of trouble
                         foreach (var kv in byTag)
                         {
                             string k = Norm(kv.Key);

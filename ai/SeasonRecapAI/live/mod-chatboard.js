@@ -5,7 +5,15 @@
   'use strict';
   if (!Y || !Y.mods || Y.mods.chatboard) return;
   const KEY = 'yagobi.boardchat.v1', CAP = 'yagobi.capchat.v1', LOOK = 'yagobi.boardchat.look', FJ = 'yagobi.fjchat.v1';
-  const TURN = 8000, STALE = 6500;
+  const STALE = 6500;
+  // ov-time-v1: the turn time is the user's (settings › 시간, 4–30 s, 8 by default); the main window mirrors it in yagobi.ovtime
+  let TURN = 8000, turnRaw = null;
+  function turnTime() {
+    let raw = ''; try { raw = localStorage.getItem('yagobi.ovtime') || ''; } catch (e) { }
+    if (raw === turnRaw) return; turnRaw = raw;
+    let v = 0; try { v = +(JSON.parse(raw || '{}') || {}).board; } catch (e) { }
+    TURN = (v > 0 ? Math.max(4, Math.min(30, Math.round(v))) : 8) * 1000;
+  }
   // ov-stage-v1 (jacob 12-22 "다 따로보고싶은데" · "정보판은 화면 상단"): the same cards can be drawn by the stage window
   // (?overlay=1&st=1, mod-ovstage.js), each piece in its own spot. While that window is alive and the board's place is
   // not 'chat', this (chat) window draws nothing of it. An old Yagobi.exe never opens the stage, so the chat keeps drawing.
@@ -119,10 +127,11 @@
       '#stBoard #ovBoard.w1{--gold:#ff6fa3;--lb1:#ff4a86;--lb2:#8b5cc4;--dim:#d5c3e4}',
       '#stBoard #ovBoard.w1 .cb{height:104px;border-radius:8px;box-shadow:none;background:linear-gradient(90deg,#160824,#241038)}#stBoard #ovBoard.w1.cap .cb{border-radius:8px 8px 0 0}',
       '#stBoard #ovBoard.w1 .cb:before,#stBoard #ovBoard.w1 .cb:after{display:none}#stBoard #ovBoard.w1 .cb.big{animation:none}',
-      '#stBoard #ovBoard.w1 .cb.gold{background:linear-gradient(90deg,#f03c7b,#a02a9c 58%,#5f1aa0)}#stBoard #ovBoard.w1 .cb.gold .pn{background:linear-gradient(115deg,#4b1580,#7c22a8)}#stBoard #ovBoard.w1 .cb.red{background:linear-gradient(90deg,#c81e3c,#7d1038 58%,#3a0a24)}#stBoard #ovBoard.w1 .cb.red .pn{background:linear-gradient(115deg,#7d1038,#c81e3c 60%,#ff5a5f)}',
-      '#stBoard #ovBoard.w1 :is(.gold,.red){--gold:#ffe3ee;--dim:#ffe3ee;--lb1:#fff}',
+      // plate-calm-v1 (12-23, with board-base-v1 'the base stays, the inside changes'): a big-moment card keeps the usual dark plate; only
+      // its tag and a thin line at the foot take the colour (pink = big moment, red = warning)
+      '#stBoard #ovBoard.w1 .cb.gold{box-shadow:inset 0 -3px 0 #ff4fa3}#stBoard #ovBoard.w1 .cb.red{box-shadow:inset 0 -3px 0 #ff5a5f}',
       '#stBoard #ovBoard .v2{gap:16px;padding:27px 164px 9px 16px}#stBoard #ovBoard .v2 .tx{flex:1 1 0;padding:0}#stBoard #ovBoard .v2 .tx b{font-size:21px;font-weight:800;line-height:27px;letter-spacing:-.4px}#stBoard #ovBoard .v2 .tx.w2 b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;word-break:keep-all;font-size:18px;line-height:22px}#stBoard #ovBoard .v2 .tx small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#stBoard #ovBoard .v2 .tx small{font-size:13px;font-weight:600;line-height:18px;color:var(--dim)}#stBoard #ovBoard .v2 .tx.t2 small:last-child{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:pre-line;word-break:keep-all}',
-      '#stBoard #ovBoard .tb{position:absolute!important;padding:0;border:0;background:none;box-shadow:none;left:16px;top:8px;z-index:4!important;display:flex;align-items:center;white-space:nowrap;font-size:13px;font-weight:700;line-height:17px;color:#e3cdf4}#stBoard #ovBoard .tb b{margin-right:7px;font-weight:800;color:var(--gold)}#stBoard #ovBoard .gold .tb b,#stBoard #ovBoard .red .tb b{padding:0 7px;border-radius:3px;background:#1a0628;color:#ff86b1}#stBoard #ovBoard :is(.gold,.red) .tb{color:#fff}',
+      '#stBoard #ovBoard .tb{position:absolute!important;padding:0;border:0;background:none;box-shadow:none;left:16px;top:8px;z-index:4!important;display:flex;align-items:center;white-space:nowrap;font-size:13px;font-weight:700;line-height:17px;color:#e3cdf4}#stBoard #ovBoard .tb b{margin-right:7px;font-weight:800;color:var(--gold)}#stBoard #ovBoard .gold .tb b,#stBoard #ovBoard .red .tb b{padding:0 7px;border-radius:3px;background:#ff4fa3;color:#1a0628}#stBoard #ovBoard .red .tb b{background:#ff5a5f;color:#fff}#stBoard #ovBoard :is(.gold,.red) .tb{color:#fff}',
       '#stBoard #ovBoard.w1 .pn{position:absolute;right:0;top:0;bottom:0;width:150px;overflow:hidden;clip-path:polygon(36px 0,100% 0,100% 100%,0 100%);background:linear-gradient(115deg,#6a1fa8,#c23291 55%,#ff4a86)}#stBoard #ovBoard .pn .cr{position:absolute;right:26px;top:20px;width:64px;height:64px;font-size:20px}#stBoard #ovBoard .pn .cr.wm{right:-34px;top:-28px;width:160px;height:160px;opacity:.2}#stBoard #ovBoard .pn .cr.wm:not(.img){display:none}',
       '#stBoard #ovBoard .pn .ph{position:absolute;right:0;bottom:0;width:128px;height:104px;object-fit:cover;object-position:50% 10%;-webkit-mask:linear-gradient(270deg,#000 70%,transparent);mask:linear-gradient(270deg,#000 70%,transparent)}#stBoard #ovBoard .pn .ph~.cr{display:none}',
       '#stBoard #ovBoard .v2 .rw,#stBoard #ovBoard .v2 .kp,#stBoard #ovBoard .v2 .ld,#stBoard #ovBoard .v2 .cd,#stBoard #ovBoard .v2 .sk{padding-right:0}#stBoard #ovBoard .v2 .rw{max-width:52%;font-size:13px;line-height:19px}',
@@ -136,7 +145,9 @@
       '#stBoard #ovBoard .vr{flex:1 1 0;min-width:0;display:grid;gap:7px}#stBoard #ovBoard .vr>div{display:flex;align-items:center;gap:8px;min-width:0;font-size:13px;font-weight:700;line-height:17px;white-space:nowrap}#stBoard #ovBoard .vr u{flex:none;width:36px;text-decoration:none;font-weight:600;color:var(--dim)}#stBoard #ovBoard .vr em{flex:none;min-width:17px;font-style:normal;text-align:right}#stBoard #ovBoard .vr em:last-child{text-align:left}#stBoard #ovBoard .vr s{flex:1 1 0;display:block;height:12px;background:var(--lb2);text-decoration:none}#stBoard #ovBoard .vr s i{display:block;height:100%;border-right:2px solid #1c0b2d;background:linear-gradient(90deg,#a02a9c,var(--lb1))}#stBoard #ovBoard .vr>div>span{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden;text-overflow:ellipsis}#stBoard #ovBoard .vr .cr{width:20px;height:20px;font-size:8px}#stBoard #ovBoard .vr .fm{margin:0}#stBoard #ovBoard .vr .fm i{width:19px;height:19px;font-size:12px;line-height:19px;color:#fff}#stBoard #ovBoard .vr .fm .W{background:#1f9d61}#stBoard #ovBoard .vr .fm .D{background:#6b7480}#stBoard #ovBoard .vr .fm .L{background:#d23b46}#stBoard #ovBoard .mf{display:inline-block;width:18px;height:18px;border-radius:50%;background-size:cover;background-position:center top;vertical-align:-4px;margin-right:0;flex:none}',
       // the flow graph, the three players, the little table
       '#stBoard #ovBoard .ag{flex:1 1 0;min-width:0;height:68px}#stBoard #ovBoard .gr .tx{flex:0 0 38%}',
+      '#stBoard #ovBoard .p3 b{white-space:nowrap}#stBoard #ovBoard .p3 b>small{margin-right:5px;font-size:12px;font-weight:700;color:#c9c3dd}#stBoard #ovBoard .p1x{flex:1.1 1 0;min-width:0;display:grid;align-content:center;gap:5px}#stBoard #ovBoard .p1c{display:flex;gap:14px}#stBoard #ovBoard .p1c span{text-align:center}#stBoard #ovBoard .p1c b{display:block;font-size:17px;font-weight:800;line-height:20px;color:#fff}#stBoard #ovBoard .p1c small{font-size:12px;line-height:15px;color:#c9c3dd}#stBoard #ovBoard .p1s{font-size:12.5px;line-height:16px;color:#e3cdf4;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}',
       '#stBoard #ovBoard .ps3{flex:1 1 0;min-width:0;display:flex;gap:12px}#stBoard #ovBoard .p3{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:8px}#stBoard #ovBoard .p3>.fc{flex:none;width:46px;height:46px;margin:0;border:2.5px solid var(--rc);background:#3a1f55;font-size:17px}#stBoard #ovBoard .p3>div:last-child{flex:1 1 0;min-width:0}#stBoard #ovBoard .p3 span{display:block;font-size:14px;font-weight:700;line-height:18px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#stBoard #ovBoard .p3 b{display:block;font-size:19px;font-weight:900;line-height:22px;color:var(--rt)}#stBoard #ovBoard .p3.sf b{font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#fff}#stBoard #ovBoard .p3 u{display:block;height:7px;margin-top:3px;background:#3a1f55;text-decoration:none}#stBoard #ovBoard .p3 u i{display:block;height:100%;background:var(--rc)}',
+      '#stBoard #ovBoard .pn .sgn{position:absolute;left:18px;bottom:8px;width:34px;height:34px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.45))}#stBoard #ovBoard .lgs{flex:none;display:grid;gap:6px}#stBoard #ovBoard .lgs>div{display:flex;align-items:center;gap:7px}#stBoard #ovBoard .lgs span{width:42px;font-size:13px;font-weight:600;color:var(--dim)}#stBoard #ovBoard .lgs b{min-width:52px;font-size:21px;font-weight:900;line-height:26px;text-align:center}#stBoard #ovBoard .lgs .cr{flex:none;width:22px;height:22px;font-size:8px}#stBoard #ovBoard .kck{position:relative}#stBoard #ovBoard .kck>em{position:absolute;z-index:1;left:-4px;top:-3px;width:19px;height:19px;border-radius:50%;background:#fff;color:#1a0628;font-style:normal;font-size:13px;font-weight:900;line-height:19px;text-align:center}@container (max-width:520px){#stBoard #ovBoard .pn .sgn{left:8px;bottom:6px;width:26px;height:26px}#stBoard #ovBoard .kck>em{position:static;flex:none}#stBoard #ovBoard :is(.k-line,.k-rout,.k-etfit) .lbp{width:136px}#stBoard #ovBoard :is(.k-line,.k-rout,.k-etfit) .lbp span{width:30px}#stBoard #ovBoard :is(.k-line,.k-rout) .tx.w2 small,#stBoard #ovBoard .lgs .cr{display:none}#stBoard #ovBoard .lgs b{min-width:44px;font-size:18px}}',
       '#stBoard #ovBoard .lt{flex:1 1 0;min-width:0;font-size:13px;font-weight:700}#stBoard #ovBoard .lt div{display:flex;gap:8px;height:22px;padding:0 8px;line-height:22px;white-space:nowrap}#stBoard #ovBoard .lt i{flex:none;min-width:12px;font-style:normal;color:var(--dim)}#stBoard #ovBoard .lt span{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis}#stBoard #ovBoard .lt .on{background:rgba(255,74,134,.3)}',
       '#stBoard #ovBoard .v2 .ld{gap:5px}#stBoard #ovBoard .v2 .ld div{min-width:46px;padding:5px 6px;border-radius:3px;background:#43225f;font-size:17px;font-weight:900}#stBoard #ovBoard .v2 .ld small{margin-top:2px;font-size:13px;font-weight:600;color:var(--dim)}#stBoard #ovBoard .v2 .ld .on{background:#ff4a86;color:#1a0628}#stBoard #ovBoard .v2 .ld .on small{color:#1a0628}',
       '#stBoard #ovBoard .v2 .fc{position:relative}#stBoard #ovBoard .v2 .fc i{position:absolute;inset:0;width:auto;height:auto}#stBoard #ovBoard .fs{display:flex;flex:none}#stBoard #ovBoard .fc.md{width:50px;height:50px;margin:0 0 0 -12px;font-size:15px;border:2.5px solid var(--gold)}#stBoard #ovBoard .fs .fc.md:first-child{margin-left:0}',
@@ -146,7 +157,7 @@
       '@keyframes labMv{from{transform:translateY(calc(var(--mv)*33px))}}#stBoard #ovBoard.go .br.mv{animation:labMv .6s .3s cubic-bezier(.3,.8,.3,1) both}',
       // the match in one block (score + time line), the flow graph, rows of two figures, the next match, small lists
       '#stBoard #ovBoard .lbs{display:flex;align-items:center;gap:8px;justify-content:center}#stBoard #ovBoard .lbs .cr{flex:none;width:32px;height:32px;font-size:11px}#stBoard #ovBoard .lbs b{font-size:36px;font-weight:900;line-height:40px;letter-spacing:-1px}#stBoard #ovBoard .lbs em{font-style:normal;font-weight:700;color:var(--dim)}#stBoard #ovBoard .lbs.xl{flex:none}#stBoard #ovBoard .lbs.xl b{font-size:52px;line-height:56px}#stBoard #ovBoard .lbs.xl .cr{width:38px;height:38px}',
-      '#stBoard #ovBoard .lbm{flex:none;width:204px}#stBoard #ovBoard .lbt{position:relative;height:6px;margin:9px 4px 5px;background:#3a1f55}#stBoard #ovBoard .gold .lbt{background:#7a1c62}#stBoard #ovBoard .lbt u{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#a02a9c,#ff4a86)}#stBoard #ovBoard .lbt s{position:absolute;top:-2px;width:2px;height:10px;background:#cbb6dc}#stBoard #ovBoard .lbt i{position:absolute;top:-4px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#fff;border:3px solid #ff4a86}#stBoard #ovBoard .lbt i.b{border-color:#8b5cc4}#stBoard #ovBoard .lbt i.rd{width:9px;border:0;border-radius:2px;background:#ff3b4f}',
+      '#stBoard #ovBoard .lbm{flex:none;width:204px}#stBoard #ovBoard .lbt{position:relative;height:6px;margin:9px 4px 5px;background:#3a1f55}#stBoard #ovBoard .lbt u{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#a02a9c,#ff4a86)}#stBoard #ovBoard .lbt s{position:absolute;top:-2px;width:2px;height:10px;background:#cbb6dc}#stBoard #ovBoard .lbt i{position:absolute;top:-4px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#fff;border:3px solid #ff4a86}#stBoard #ovBoard .lbt i.b{border-color:#8b5cc4}#stBoard #ovBoard .lbt i.rd{width:9px;border:0;border-radius:2px;background:#ff3b4f}',
       '#stBoard #ovBoard .lbg{flex:1 1 0;min-width:0;position:relative;height:68px;padding-left:24px}#stBoard #ovBoard .lbg>.cr{position:absolute;left:0;top:4px;width:20px;height:20px;font-size:7px}#stBoard #ovBoard .lbg>.cr~.cr{top:31px}#stBoard #ovBoard .lbg>div{position:relative;height:56px;background:linear-gradient(#7c5a99,#7c5a99) 0 27px/100% 1px no-repeat}#stBoard #ovBoard .lbg s{position:absolute;bottom:29px;background:linear-gradient(0deg,#a02a9c,#ff4a86)}#stBoard #ovBoard .lbg s.b{bottom:auto;top:28px;background:#8b5cc4}#stBoard #ovBoard .lbg b{position:absolute;top:55px;transform:translateX(-50%);white-space:nowrap;font-size:12px;font-weight:600;line-height:13px;color:var(--dim)}#stBoard #ovBoard .lbg b:last-child{transform:translateX(-100%)}#stBoard #ovBoard .lbg b:first-of-type{transform:none}',
       '#stBoard #ovBoard .lbg em{position:absolute;top:0;width:24px;height:24px;margin-left:-12px;z-index:1}#stBoard #ovBoard .lbg em.b{top:31px}#stBoard #ovBoard .lbg em i{display:block;width:24px;height:24px;border-radius:50%;border:2px solid #fff;background:#3a1f55 center top/cover}#stBoard #ovBoard .lbg em svg{display:block;margin:4px}#stBoard #ovBoard .lbb{position:absolute;top:calc(14px - var(--j)*13px);width:11px;height:11px;margin-left:-5px;border-radius:50%;background:#ff4a86;box-shadow:0 0 0 1px #160824}#stBoard #ovBoard .lbb.b{top:calc(31px + var(--j)*13px);background:#a98cff}',
       '#stBoard #ovBoard .lbc>.cr{flex:none;width:44px;height:44px;font-size:15px}#stBoard #ovBoard .lbr{flex:1 1 0;min-width:0;display:grid;gap:5px}#stBoard #ovBoard .lbr>div{display:flex;align-items:center;gap:8px;height:19px;font-weight:700}#stBoard #ovBoard .lbr b{flex:none;width:36px;font-size:18px;font-weight:900;line-height:19px;letter-spacing:-.5px;color:#dccbec}#stBoard #ovBoard .lbr b:first-child{text-align:right}#stBoard #ovBoard .lbr .la b:first-child,#stBoard #ovBoard .lbr .lb b:last-child,#stBoard #ovBoard .lbr>div:not(.la):not(.lb) b{color:#fff}#stBoard #ovBoard .lbr u{flex:none;min-width:58px;text-align:center;text-decoration:none;font-size:13px;color:var(--dim)}#stBoard #ovBoard .lbr s{flex:1 1 0;display:flex;height:11px;background:#2f1846;text-decoration:none}#stBoard #ovBoard .lbr s.l{justify-content:flex-end}#stBoard #ovBoard .lbr s i{height:100%;background:#8b5cc4}#stBoard #ovBoard .lbr s.l i{background:linear-gradient(270deg,#a02a9c,var(--lb1))}#stBoard #ovBoard .lbr.sm{flex:0 0 196px}#stBoard #ovBoard .lbr.sm b{width:32px;font-size:15px}#stBoard #ovBoard .gold .lbr s{background:#7a1c62}',
@@ -168,6 +179,16 @@
       // the 비서 line joined under the board
       '#stBoard #ovBoard.w1 .cc{border-radius:0 0 8px 8px;border-top:0;box-shadow:none;background:#1c0b2d}#stBoard #ovBoard.w1.brd .cc{margin-top:0}',
       '@container (max-width:520px){#stBoard #ovBoard.w1 .pn{width:96px;clip-path:polygon(24px 0,100% 0,100% 100%,0 100%)}#stBoard #ovBoard .pn .cr{right:14px;top:28px;width:48px;height:48px}#stBoard #ovBoard .pn .ph{width:88px}#stBoard #ovBoard .v2{padding-right:104px}#stBoard #ovBoard .vn b{font-size:30px}#stBoard #ovBoard .vn small{max-width:64px}#stBoard #ovBoard .br>span{width:84px}#stBoard #ovBoard .p3>.fc,#stBoard #ovBoard .v2:not(.k-other) .lt:not(.gt):not(.so),#stBoard #ovBoard .k-way .tx,#stBoard #ovBoard .k-other .tx{display:none}#stBoard #ovBoard .v2 .tx>b{font-size:17px;line-height:21px;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}#stBoard #ovBoard .k-flow .tx small{white-space:normal}}',
+      // board-plus-v1
+      '#stBoard #ovBoard .p3 b small{margin-left:1px;font-size:13px;font-weight:700;color:var(--dim)}#stBoard #ovBoard .p3.one{flex:0 0 126px}#stBoard #ovBoard .p3.one b{font-size:26px;line-height:30px}#stBoard #ovBoard .p3.one b small{font-size:17px}',
+      '#stBoard #ovBoard .ac{flex:none;display:flex;align-items:center;gap:8px}#stBoard #ovBoard .ac .fc{flex:none;width:50px;height:50px;margin:0;border:2.5px solid var(--pa,#ff4a86);background:#3a1f55}#stBoard #ovBoard .ac.o .fc{border-color:var(--pb,#8b5cc4)}#stBoard #ovBoard .ac>div:not(.fc){max-width:62px}#stBoard #ovBoard .ac span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13px;font-weight:700;line-height:17px;color:var(--dim)}#stBoard #ovBoard .ac b{display:block;font-size:27px;font-weight:900;line-height:30px;letter-spacing:-.6px}#stBoard #ovBoard .ac.o{text-align:right}',
+      '#stBoard #ovBoard .k-ace{gap:12px}#stBoard #ovBoard .k-ace .lbr>div{gap:5px}#stBoard #ovBoard .k-ace .lbr b{width:16px;font-size:16px;text-align:center}#stBoard #ovBoard .k-ace .lbr u{min-width:44px}',
+      '#stBoard #ovBoard .k-after .lbr.sm{flex-basis:226px}#stBoard #ovBoard .k-after .lbr.sm>div{height:24px}#stBoard #ovBoard .k-after .lbr.sm b{width:22px;font-size:18px}#stBoard #ovBoard .k-after .lbr.sm s{height:14px}#stBoard #ovBoard .k-after .lbr.sm u{min-width:70px}',
+      '#stBoard #ovBoard .pmo{position:relative;flex:none;display:flex;gap:3px;width:196px;height:62px}#stBoard #ovBoard .pmo>i{position:relative;flex:1 1 0}#stBoard #ovBoard .pmo>i:before{content:"";position:absolute;left:0;right:-3px;top:32px;height:1px;background:color-mix(in srgb,currentColor 25%,transparent)}#stBoard #ovBoard .pmo u{position:absolute;left:0;right:0;bottom:30px;background:var(--pa,#ff4a86)}#stBoard #ovBoard .pmo u.o{bottom:auto;top:33px;background:var(--pb,#8b5cc4)}#stBoard #ovBoard .pmo .dim u{opacity:.45}#stBoard #ovBoard .pmo em{position:absolute;top:0;bottom:0;margin-left:-3px;border-left:2px dashed var(--pm,#ffc84a)}#stBoard #ovBoard .pmo em b{position:absolute;right:6px;top:-4px;font-size:13px;font-style:normal;font-weight:800;line-height:16px;color:var(--pm,#ffc84a);white-space:nowrap}',
+      '#stBoard #ovBoard .ppt{flex:none;display:flex;align-items:center;gap:7px}#stBoard #ovBoard .ptl{flex:none;display:flex;gap:10px}#stBoard #ovBoard .ptl span{position:relative}#stBoard #ovBoard .ptl .fc{width:48px;height:48px;margin:0;border:2.5px solid var(--pa,#ff4a86);background:#3a1f55}#stBoard #ovBoard .ptl b{position:absolute;right:-5px;bottom:-4px;width:21px;height:21px;border-radius:50%;background:#fff;color:#1a0628;font-size:14px;font-weight:900;line-height:21px;text-align:center}',
+      '#stBoard #ovBoard .avg{gap:5px}#stBoard #ovBoard .avg s,#stBoard #ovBoard .psm s{position:relative}#stBoard #ovBoard .avg>div,#stBoard #ovBoard .avg b{height:19px;font-size:16px;line-height:19px}#stBoard #ovBoard .avg s{height:11px}#stBoard #ovBoard .avg s u{position:absolute;top:-3px;width:3px;height:17px;margin-left:-1px;background:var(--pm,#ffc84a)}#stBoard #ovBoard .psm s{height:5px;overflow:visible!important}#stBoard #ovBoard .psm .on s i{background:color-mix(in srgb,var(--pa,#ff4a86) 55%,transparent)}#stBoard #ovBoard .psm s u{position:absolute;top:-4px;width:13px;height:13px;margin-left:-6px;border-radius:50%;background:#fff;border:3px solid var(--pb,#8b5cc4)}#stBoard #ovBoard .psm s u.a{border-color:var(--pa,#ff4a86)}#stBoard #ovBoard .psm b{min-width:36px}#stBoard #ovBoard .cost .cr{flex:none;width:26px;height:26px;font-size:9px}#stBoard #ovBoard .cost b{min-width:56px;white-space:nowrap}',
+      '#stBoard #ovBoard .pst{flex:none;display:flex;align-items:flex-end;gap:3px;height:56px}#stBoard #ovBoard .pst i{display:block;width:28px;background:color-mix(in srgb,currentColor 17%,transparent);text-align:center}#stBoard #ovBoard .pst em{font-style:normal;font-size:15px;font-weight:800;line-height:20px}#stBoard #ovBoard .pst .on{background:var(--pa,#ff4a86)}#stBoard #ovBoard .pst .on em{color:var(--pi,#fff)}#stBoard #ovBoard .k-end{gap:14px}',
+      '@container (max-width:520px){#stBoard #ovBoard .k-ace .lbr,#stBoard #ovBoard .ppt>svg:not(:last-child),#stBoard #ovBoard .k-usual .bn,#stBoard #ovBoard .k-air .bn,#stBoard #ovBoard .k-bench .bn,#stBoard #ovBoard .k-same .tx small,#stBoard #ovBoard .k-end .pst{display:none}#stBoard #ovBoard .k-ace{justify-content:space-between}#stBoard #ovBoard .pmo{width:110px}#stBoard #ovBoard :is(.avg,.psm,.cost){width:140px}#stBoard #ovBoard .avg span{width:36px;font-size:12px}#stBoard #ovBoard .k-after .lbr.sm{flex-basis:150px}#stBoard #ovBoard .k-after .lbr.sm s{display:none}#stBoard #ovBoard .k-after .lbr.sm>div{justify-content:center}#stBoard #ovBoard .ptl{gap:6px}#stBoard #ovBoard .ptl .fc{width:36px;height:36px}#stBoard #ovBoard .p3.one{flex-basis:84px}}',
       '#stBoard #ovBoard .rns{display:flex;gap:14px;flex:none}#stBoard #ovBoard .rn{display:flex;align-items:center;gap:7px;flex:none;font-size:12.5px;font-weight:700}#stBoard #ovBoard .rn span{max-width:74px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}',
       '#stBoard #ovBoard .rn>i{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--rc) calc(var(--v)*1%),rgba(255,255,255,.12) 0)}#stBoard #ovBoard .rn>i b{width:33px;height:33px;border-radius:50%;background:#0d1018;display:grid;place-items:center;font-size:13px;font-weight:800;font-style:normal}',
       '#stBoard #ovBoard .ycs{flex:none;width:12px;height:17px;border-radius:2.5px;background:#facc15}#stBoard #ovBoard .rn span{max-width:110px}',
@@ -183,7 +204,9 @@
       '#stBoard{container-type:inline-size}@container (max-width:520px){#stBoard #ovBoard .rns .rn:nth-child(n+3),#stBoard #ovBoard .v2 .kp div:nth-child(n+3){display:none}#stBoard #ovBoard .tw{width:150px}#stBoard #ovBoard .v2{gap:10px;padding-left:14px;padding-right:104px}#stBoard #ovBoard .bn.sc2 b{font-size:36px}#stBoard #ovBoard .zn i{width:9px}}',
       // one-shot motions: only the start state is named, so a card with no 'go' is simply its finished picture
       '@keyframes v2Roll{from{transform:translateY(105%)}}@keyframes v2Pop{from{transform:scale(0);opacity:0}}@keyframes v2Grow{from{width:0}}@keyframes v2Wipe{from{clip-path:inset(0 100% 0 0)}}@keyframes v2Fly{from{transform:translate(-90px,26px) scale(1.5);opacity:0}}@keyframes v2Shake{20%{transform:translateX(3px)}40%{transform:translateX(-3px)}60%{transform:translateX(2px)}}@keyframes v2Glove{from{transform:translate(-20px,12px) rotate(-30deg)}}@keyframes v2Shot{from{transform:translate(90px,20px);opacity:0}}@keyframes v2Flip{from{transform:rotateY(90deg) scale(2)}}@keyframes v2Pulse{50%{box-shadow:inset 0 0 36px rgba(239,68,68,.75)}}@keyframes v2In{from{transform:translateY(-10px) scale(.98);opacity:0}}',
-      '#stBoard #ovBoard.go .cb{animation:v2In .3s cubic-bezier(.2,1.2,.4,1) both}#stBoard #ovBoard.go .cb.red{animation:v2In .3s both,v2Pulse .9s ease-in-out}',
+      // board-base-v1 (jacob 12-23 14:24 KST "베이스 사이즈는 그냥 두고 안에 내용이 바뀌는 느낌 · 오른쪽 로고는 애니메이션 빼자 · 왼쪽 그래프 같은 것만
+      // 움직이도록"): the plate itself, its title row and the logo / photo panel at the right never move; only the graphs, bars and figures in the left part do.
+      '#stBoard #ovBoard .cb,#stBoard #ovBoard .tb,#stBoard #ovBoard .tb *,#stBoard #ovBoard .pn,#stBoard #ovBoard .pn *{animation:none!important;transition:none!important}',
       '#stBoard #ovBoard.go .rl i{animation:v2Roll .5s .1s cubic-bezier(.2,.9,.2,1) both}#stBoard #ovBoard.go .v2g,#stBoard #ovBoard.go .ps i:first-child{animation:v2Grow .7s .1s cubic-bezier(.2,.8,.2,1) both}#stBoard #ovBoard.go .ag{animation:v2Wipe .85s ease-out both}',
       '#stBoard #ovBoard.go .rn>i,#stBoard #ovBoard.go .fc.xl,#stBoard #ovBoard.go .sdt i{animation:v2Pop .4s .1s cubic-bezier(.2,1.5,.4,1) both}#stBoard #ovBoard.go .fy{animation:v2Fly .5s .1s cubic-bezier(.2,.8,.3,1) both}#stBoard #ovBoard.go .net{animation:v2Shake .3s .6s both}',
       '#stBoard #ovBoard.go .gl{animation:v2Glove .35s .3s cubic-bezier(.2,1.4,.4,1) both}#stBoard #ovBoard.go .sh{animation:v2Shot .35s .05s ease-in both}#stBoard #ovBoard.go .fp{animation:v2Flip .45s .2s both}',
@@ -203,7 +226,7 @@
   function hasPic(src) {
     if (src in pics || src[0] !== '/') return pics[src] !== 0;
     pics[src] = 1; const im = new Image();
-    im.onerror = function () { pics[src] = 0; document.querySelectorAll('.cr.img').forEach(e => { if (e.style.backgroundImage.indexOf('"' + src + '"') < 0) return; e.classList.remove('img'); e.style.backgroundImage = ''; e.textContent = e.getAttribute('data-n') || ''; }); };
+    im.onerror = function () { pics[src] = 0; shown = ''; try { setTimeout(refresh, 0); } catch (e) { } document.querySelectorAll('.cr.img').forEach(e => { if (e.style.backgroundImage.indexOf('"' + src + '"') < 0) return; e.classList.remove('img'); e.style.backgroundImage = ''; e.textContent = e.getAttribute('data-n') || ''; }); };
     im.src = src; return true;
   }
   function crest(logo, name, colour) {
@@ -211,6 +234,10 @@
     return '<i class="cr' + (src ? ' img' : '') + '"' + (src ? ' data-n="' + esc(letters(name)) + '"' : '') + ' style="--dot:' + c + ';background-color:' + c + ';color:' + ink(c) +
       (src ? ';background-image:url(&quot;' + esc(src) + '&quot;)' : '') + '">' + (src ? '' : esc(letters(name))) + '</i>';   // polish-v3: no letters over a crest picture
   }
+  // crest-all-v1 (jacob 12-23 "로고 안나오는데 못넣을꺼면 이름만 나오게"): in a list of clubs the crests show only when every row has
+  // one that loads; otherwise the whole list goes by name alone (no letters in circles, no mix of the two).
+  function okPic(logo) { return /^(\/|data:image\/)[^"'()\s]*$/.test(logo || '') && hasPic(logo); }
+  function allPics(rows, f) { return rows.length > 0 && rows.every(r => okPic(f(r))); }
   function count(v) { const n = parseInt(v, 10); return n > 0 ? n : 0; }
 
   // polish-v3 (jacob PC 12-22 "방향성은 좋은데 더 다듬어야"): every 'A – B' card of the stage in one frame: crest and name at both ends, two
@@ -228,10 +255,16 @@
     if (!rows && a >= 0 && b >= 0 && a + b > 0 && !place) rows = '<div><s><i class="v2g" style="width:' + Math.round(100 * a / (a + b)) + '%"></i></s></div>';
     return '<div class="cb v2 vs' + (lead ? lead === 1 ? ' la' : ' lb' : '') + '" style="--c1:' + o.c1 + ';--c2:' + o.c2 + '">' + tbHtml(o.min, o.tag + (o.say ? ' · ' + o.say : ''), o.turn[0]) +
       '<div class="vn' + (String(o.A).length > 4 || String(o.B).length > 4 ? ' sm' : '') + '">' + col(o.A, key + 'a', o.xa, o.n1, o.lu, o.c1) + col(o.B, key + 'b', o.xb, o.n2, o.lt, o.c2) + '</div>' +
-      '<div class="vr">' + rows + '</div>' + (o.top ? panel(o.top.o ? o.lu : o.lt, o.top.o ? o.n1 : o.n2, o.top.o ? o.c1 : o.c2, o.top.f, o.top.n + ' ' + o.top.v) : panel(o.lt, o.n2, o.c2)) + '</div>';
+      '<div class="vr">' + rows + '</div>' + (o.top ? panel(o.top.o ? o.lu : o.lt, o.top.o ? o.n1 : o.n2, o.top.o ? o.c1 : o.c2, o.top.f, o.top.n + ' ' + o.top.v) : o.sg ? signed(panel(o.lu, o.n1, o.c1), o.sg) : panel(o.lu, o.n1, o.c1))   /* xg-ours-v1 */ + '</div>';
   }
   function tbHtml(min, tag, dots) { return '<span class="tb"><b>' + esc(mnt(min)) + '</b>' + esc(tag || '정보') + (dots || '') + '</span>'; }
   // The slanted panel at the right: the crest, or a player's photo (no photo file → the crest shows).
+  // sit-look-v1: what has just happened to the man or the side, as one small sign on the panel (card, injury, substitution)
+  const SIGN = { red10: 'r', redopp: 'r', injout: 'i', subin: 's' }, SIGNS = {
+    r: '<rect x="8" y="4" width="16" height="24" rx="3" fill="#ff2f45" stroke="#fff" stroke-width="2.4" transform="rotate(9 16 16)"/>',
+    i: '<rect x="3" y="3" width="26" height="26" rx="6" fill="#fff"/><path d="M16 8v16M8 16h16" stroke="#e11d48" stroke-width="6"/>',
+    s: '<rect x="1" y="3" width="30" height="26" rx="6" fill="#1a0628"/><path d="M10 24V10M5 14l5-5 5 5" stroke="#4fe09a" stroke-width="3.4" fill="none"/><path d="M22 8v14M17 18l5 5 5-5" stroke="#ff5a5f" stroke-width="3.4" fill="none"/>' };
+  const signed = (h, key) => SIGN[key] ? h.replace(/<\/div>$/, '<svg class="sgn" viewBox="0 0 32 32">' + SIGNS[SIGN[key]] + '</svg></div>') : h;
   function panel(logo, name, col, face, cap) {
     const c = crest(logo, name, col);
     return '<div class="pn">' + c.replace('class="cr', 'class="wm cr') + (/^\/img\/p?face\/\d+$/.test(face || '') ? '<img class="ph" src="' + face + '" alt="" onerror="this.remove()">' : '') + c + (cap && okFace(face) ? '<span>' + esc(cap) + '</span>' : '') + '</div>';
@@ -247,7 +280,9 @@
       if (was[key].p && now - was[key].at < 3000) from = was[key].p;
     }
     if (get('yagobi.stage.anim') === 'off' || !/\d/.test(v) || v.length > 7) return esc(v);
-    const live = from != null && !!(key && was[key].p === from), f = from == null ? '' : String(from).padStart(v.length, '0').slice(-v.length);
+    // odo-calm-v1 (jacob PC 12-23 "기대득점 너무 여러번 흔들려"): a decimal or % figure ticks all match long, and every redraw of the card
+    // started its roll again. Only whole figures (goals, the score, a rank) roll when they rise; the others just change.
+    const live = from != null && !!(key && was[key].p === from) && !/[.%]/.test(v), f = from == null ? '' : String(from).padStart(v.length, '0').slice(-v.length);
     return v.split('').map((ch, i) => { if (!/\d/.test(ch)) return esc(ch); const d = +ch, s = /\d/.test(f[i] || '') ? +f[i] : 0, top = Math.max(d, s); let h = ''; for (let j = 0; j <= top; j++) h += (j ? '<br>' : '') + j;
       return '<var class="lod' + (live && s !== d ? ' ch' : '') + '" style="--d:' + d + ';--f:' + s + '"><i>' + h + '</i></var>'; }).join('');
   }
@@ -257,9 +292,16 @@
     const top = Math.max.apply(null, c.boot.map(r => +r.v || 0).concat([1]));
     return '<div class="cb bt"><div class="bh"><span>' + esc(c.tag) + turn[0] + '</span><small>' + esc([c.sub, c.added ? '오늘 골 포함' : c.pre ? '경기 전 순위' : ''].filter(Boolean).join(' · ')) + '</small></div>' + c.boot.slice(0, 6).map(r =>
       '<div class="br' + (r.me ? ' me' : '') + (r.out ? ' out' : '') + (r.up > 0 && !r.out ? ' mv' : '') + '" style="--mv:' + (+r.up || 0) + '"><i>' + esc(r.rk) + '</i><div class="bf">' + MAN + (/^\/img\/p?face\/\d+$/.test(r.f || '') ? '<img src="' + r.f + '" alt="" onerror="this.remove()">' : '') + '</div>' +
-      crest(r.logo, r.team, r.c) + '<span>' + esc(r.n) + '</span><u><i class="v2g" style="width:' + Math.round(100 * r.v / top) + '%"></i></u><b>' + odo(r.v, 'boot|' + r.n, r.today ? r.v - r.today : null) + '</b><small>' + (r.up > 0 ? '<em>▲</em> ' : '') + (r.gap > 0 ? r.gap + (c.unit || '골') + ' 차' : '선두') + '</small></div>').join('') + turn[1] + '</div>';
+      (allPics(c.boot.slice(0, 6), x => x.logo) ? crest(r.logo, r.team, r.c) : '') + '<span>' + esc(r.n) + '</span><u><i class="v2g" style="width:' + Math.round(100 * r.v / top) + '%"></i></u><b>' + odo(r.v, 'boot|' + r.n, r.today ? r.v - r.today : null) + '</b><small>' + (r.up > 0 ? '<em>▲</em> ' : '') + (r.gap > 0 ? r.gap + (c.unit || '골') + ' 차' : '선두') + '</small></div>').join('') + turn[1] + '</div>';
   }
   function statHtml(c, d, turn) {
+    // half-side-v1 (PC 12-24 H48): at half time away from home the 전반 요약 page is home first (as FM's scoreboard), so the 경기 기록
+    //   page that follows it is turned the same way: both sides swap, crests, names, colours and figures together
+    if (c.hf && !c._sw) {
+      const t0 = d.tm || {}, sw = r => r ? Object.assign({}, r, { a: r.b, b: r.a, p: r.p >= 0 ? 100 - r.p : r.p }) : r;
+      c = Object.assign({}, c, { _sw: 1, a: c.b, b: c.a, c1: c.c2, c2: c.c1, top: String(c.top || '').split(' / ').reverse().join(' / '), rows: (c.rows || []).map(sw) });
+      d = Object.assign({}, d, { tm: Object.assign({}, t0, { lu: t0.lt, lt: t0.lu, nu: t0.nt, nt: t0.nu, sc: Array.isArray(t0.sc) ? t0.sc.slice().reverse() : t0.sc, top: null }) });
+    }
     const t = d.tm || {}, c1 = hex(c.c1, '#35557d'), c2 = hex(c.c2, '#7d3535'), rows = c.rows || [];
     const find = k => rows.find(r => r && r.k === k) || {};
     const poss = find('점유율'), shots = find('슈팅'), any = count(shots.a) + count(shots.b) > 0;
@@ -293,7 +335,7 @@
     const n = (d.cards || []).length, i = (d.cards || []).indexOf(c);
     if (i < 0 || n < 2) return ['', ''];
     let dots = ''; if (n <= 8) { for (let j = 0; j < n; j++) dots += '<i' + (j === i ? ' class="on"' : '') + '></i>'; dots = '<span class="dots">' + dots + '</span>'; }
-    return [dots, V2() ? '' : '<div class="pg" style="animation-delay:-' + Math.max(0, Math.min(TURN, Date.now() - at) / 1000).toFixed(1) + 's"></div>'];
+    return [dots, V2() ? '' : '<div class="pg" style="animation-duration:' + TURN / 1000 + 's;animation-delay:-' + Math.max(0, Math.min(TURN, Date.now() - at) / 1000).toFixed(1) + 's"></div>'];
   }
   // "이기면 12위" pieces of the rank card as three boxes; the lit one is the result as it stands.
   function ladder(c) {
@@ -323,8 +365,8 @@
     const names = String(c.top || '').split(' / ').map(n => { n = n.trim(); const w = n.split(' ')[0]; return n.length > 6 && w.length >= 2 ? w : n; });
     const KO = { W: '승', D: '무', L: '패' }, form = f => /^[WDL]{1,5}$/.test(f || '') ? '<div class="fm">' + f.split('').map(x => '<i class="' + x + '">' + KO[x] + '</i>').join('') + '</div>' : '';
     const under = (f, l) => form(f) || (l ? '<small>' + esc(l) + '</small>' : '');
-    if (turn && V2()) { const nm = names[0] ? names : [t.nu, t.nt].map(n => { n = String(n || '').trim(); const w = n.split(' ')[0]; return n.length > 6 && w.length >= 2 ? w : n; });
-      return vsHtml({ tag: c.tag, min: d.min, turn: turn, c1: c1, c2: c2, lu: t.lu, lt: t.lt, n1: nm[0], n2: nm[1], A: c.a, B: c.b, s1: form(c.fa) || esc(c.la || ''), s2: form(c.fb) || esc(c.lb || ''), p: c.p, f1: c.ia, f2: c.ib }); }
+    if (turn && V2()) { const nm = names[1] ? names : [t.nu, t.nt].map(n => { n = String(n || '').trim(); const w = n.split(' ')[0]; return n.length > 6 && w.length >= 2 ? w : n; });
+      return vsHtml({ tag: c.tag, say: names[1] ? '' : c.top || '', sg: SIGN[c.key] ? c.key : '', min: d.min, turn: turn, c1: c1, c2: c2, lu: t.lu, lt: t.lt, n1: nm[0], n2: nm[1], A: c.a, B: c.b, s1: form(c.fa) || esc(c.la || ''), s2: form(c.fb) || esc(c.lb || ''), p: c.p, f1: c.ia, f2: c.ib }); }
     return '<div class="cb duo" style="--c1:' + c1 + ';--c2:' + c2 + '">' +
       '<div class="sd">' + crest(t.lu, names[0], c1) + '<span>' + esc(names[0] || '') + under(c.fa, c.la) + '</span></div>' +
       '<div class="md"><span class="chip">' + esc(mnt(d.min)) + ' · ' + esc(c.tag || '') + '</span><div class="nm"><span>' + esc(c.a) + '</span><i>–</i><span>' + esc(c.b) + '</span></div></div>' +
@@ -396,7 +438,8 @@
   const two = (c, u) => c.k === 'note' && String(c.top || '').length > 9 && u.indexOf(c.top + ' · ') === 0 ? c.top.replace(/^오늘 상대 /, '') + '\n' + u.slice(c.top.length + 3) : u;
   // shirt-v1: under a photo lies the man's shirt with his number (a plain figure when the number is not known), so a missing photo never leaves a blank man
   let nos = {}, shirtC = '';
-  const shirt = nm => { const n = +nos[nm]; return n > 0 && n < 100 ? '<svg viewBox="0 0 29 29"><path d="M10 6 4.5 9 2.5 14.5 7 16V25H22V16L26.5 14.5 24.5 9 19 6C17.5 8.5 11.5 8.5 10 6Z" fill="' + shirtC + '"/><text x="14.5" y="20.5" text-anchor="middle" font-size="10" font-weight="900" fill="' + ink(shirtC) + '">' + n + '</text></svg>' : MAN; };
+  const shirtOf = (n, c) => n > 0 && n < 100 ? '<svg viewBox="0 0 29 29"><path d="M10 6 4.5 9 2.5 14.5 7 16V25H22V16L26.5 14.5 24.5 9 19 6C17.5 8.5 11.5 8.5 10 6Z" fill="' + c + '"/><text x="14.5" y="20.5" text-anchor="middle" font-size="10" font-weight="900" fill="' + ink(c) + '">' + n + '</text></svg>' : MAN;
+  const shirt = nm => shirtOf(+nos[nm], shirtC);
   const photo = (f, cls, nm) => '<div class="fc ' + cls + '">' + shirt(nm) + (okFace(f) ? '<i style="background-image:url(' + f + ')"></i>' : '') + '</div>';   // a plain figure sits under the photo and shows only when there is no photo; never a letter
   const chips = L => L.length ? '<div class="kp">' + L.map(v => '<div><b' + (v.hi ? ' class="hi"' : '') + '>' + odo(v.v) + '</b><span>' + esc(v.k) + '</span></div>').join('') + '</div>' : '';
   // keeper-row-v1 (coordinator 12-22: 'Araki 선방 7개' had only a crest): one ball per shot on target, saved ones lit
@@ -428,6 +471,28 @@
     const fit = Math.floor(size * room / need * 2) / 2;
     if (fit >= 16) b.style.fontSize = fit + 'px'; else b.style.cssText = '';
   }
+  // board-plus-v1: the pictures of the cards that carry `pic` (mod-infm boardPlusCards). A bad value draws nothing.
+  //   crew three men with a bar · man one man · mo minutes with a marker · pitch two shapes · avg figures with the usual one · same two
+  //   matches up to this minute · tally faces with a count · cost two sums · end league places   (ace and end draw the whole card)
+  const pitch = (s, c) => '<svg width="96" height="62" viewBox="0 0 96 62"><path d="M.5.5h95v61H.5zM48 .5v61M.5 18h11v26H.5M95.5 18h-11v26h11" fill="currentColor" fill-opacity=".05" stroke="currentColor" stroke-opacity=".28"/>' + [1].concat(s.split('-').map(Number)).map((n, i, a) => Array.from({ length: n }, (_, j) => '<circle cx="' + (8 + i * 78 / (a.length - 1)).toFixed(1) + '" cy="' + (62 * (j + 1) / (n + 1)).toFixed(1) + '" r="3.6" style="fill:' + c + '"/>').join('')).join('') + '</svg>';
+  const pct = v => Math.max(0, Math.min(100, +v || 0));
+  function picOf(c, t, min) {
+    const q = c.pic, L = Array.isArray(q.L) ? q.L.slice(0, 3) : [];
+    if (q.t === 'crew') return { mid: '<div class="ps3">' + L.map(r => '<div class="p3" style="--rc:#ff4a86;--rt:#fff">' + photo(r.f, '', r.n) + '<div><span>' + esc(r.n) + '</span><b>' + odo(r.v) + '<small>' + esc(r.u) + '</small></b><u><i class="v2g" style="width:' + pct(r.p) + '%"></i></u></div></div>').join('') + '</div>' };
+    if (q.t === 'man') return { side: '<div class="p3 one" style="--rc:#ff4a86;--rt:#fff">' + photo(q.f, '', q.n) + '<div><span>' + esc(q.n) + '</span><b>' + odo(q.v) + '<small>' + esc(q.u) + '</small></b></div></div>' };
+    if (q.t === 'mo' && Array.isArray(q.v)) { const top = Math.max(...q.v.map(v => Math.abs(+v || 0)), 1); return { side: '<div class="pmo">' + q.v.map((v, i) => '<i' + (i < q.at ? ' class="dim"' : '') + '><u class="v2h' + (v < 0 ? ' o' : '') + '" style="height:' + (Math.abs(v) < .1 ? 0 : Math.round(3 + 25 * Math.abs(v) / top)) + 'px"></u></i>').join('') + '<em style="left:' + (100 * q.at / q.v.length).toFixed(1) + '%"><b>' + esc(q.k) + '</b></em></div>' }; }
+    if (q.t === 'pitch' && /^[\d-]+$/.test(q.a + q.b)) return { side: '<div class="ppt">' + pitch(q.a, 'var(--pb,#8b5cc4);opacity:.65') + '<svg class="to" width="16" height="18" viewBox="0 0 16 18"><path d="M1 9h12M8 4l5 5-5 5" stroke="currentColor" stroke-width="2.4" fill="none"/></svg>' + pitch(q.b, 'var(--pb,#cbb2f5)') + '</div>' };
+    if (q.t === 'avg') return { side: '<div class="lbp avg">' + L.map(r => { const top = Math.max(+r.v, +r.m, 1) * 1.12; return '<div class="on"><span>' + esc(r.k) + '</span><s><i class="v2g" style="width:' + pct(100 * r.v / top) + '%"></i><u style="left:' + pct(100 * r.m / top) + '%"></u></s><b>' + odo(r.v) + '</b></div>'; }).join('') + '</div>' };
+    if (q.t === 'same') return { side: '<div class="lbp psm">' + L.map((r, i) => '<div' + (i ? ' class="on"' : '') + '><span>' + esc(r.k) + '</span><s><i style="width:' + pct(100 * q.now / 90) + '%"></i>' + (r.g || []).slice(-8).map(g => '<u class="' + (g[1] ? 'a' : 'b') + '" style="left:' + Math.min(97, pct(100 * g[0] / 90)).toFixed(1) + '%"></u>').join('') + '</s><b>' + esc(r.sc) + '</b></div>').join('') + '</div>' };
+    if (q.t === 'tally') return { side: '<div class="ptl">' + L.map(r => '<span>' + photo(r.f, '', r.n) + '<b>' + esc(r.v) + '</b></span>').join('') + '</div>' };
+    if (q.t === 'cost') return { side: '<div class="lbp cost"><div class="on">' + crest(t.lu, t.nu, t.c1) + '<s><i class="v2g" style="width:' + pct(q.a) + '%"></i></s><b>' + esc(q.ta) + '</b></div><div>' + crest(t.lt, t.nt, t.c2) + '<s><i class="v2g" style="width:' + pct(q.b) + '%"></i></s><b>' + esc(q.tb) + '</b></div></div>' };
+    return {};
+  }
+  function aceHtml(c, d, turn) {
+    const t = d.tm || {}, q = c.pic; nos = t.no || {}; shirtC = hex(c.c1, '#7a2a9a'); const c2 = hex(c.c2, '#7d3535');
+    return '<div class="cb v2 k-ace">' + tbHtml(d.min, c.tag, turn[0]) + '<div class="ac">' + photo(q.fa, '', c.la) + '<div><span>' + esc(c.la) + '</span><b>' + odo(c.a) + '</b></div></div><div class="lbr">' + (q.rows || []).slice(0, 3).map(r => { const m = Math.max(+r.a, +r.b, 1);
+      return '<div class="' + (+r.a > +r.b ? 'la' : +r.b > +r.a ? 'lb' : '') + '"><b>' + esc(r.a) + '</b><s class="l"><i class="v2g" style="width:' + pct(100 * r.a / m) + '%"></i></s><u>' + esc(r.k) + '</u><s><i class="v2g" style="width:' + pct(100 * r.b / m) + '%"></i></s><b>' + esc(r.b) + '</b></div>'; }).join('') + '</div><div class="ac o"><div><span>' + esc(c.lb) + '</span><b>' + odo(c.b) + '</b></div><div class="fc">' + shirtOf(+q.nb, c2) + '</div></div>' + panel(t.lt, t.nt, c2) + turn[1] + '</div>';
+  }
   function v2(c, d, o) {
     nos = d.tm && d.tm.no || {}; shirtC = hex(o.c1, '#7a2a9a');
     const key = c.key || c.k, raw = d.tm || {}, c1 = shirtC, theirs = hex(c.c2, '#7d3535'), t = Object.assign({ c1: c1, c2: theirs }, raw), n = parseInt(d.min, 10) || 0;
@@ -448,6 +513,10 @@
       const one = c.sf.length === 1, p = c.sf[0], come = r => r.on + '′ 투입 · ' + r.el + '분째', best = r => (r.it || []).find(v => v[0] === '평점') || (r.it || [])[0] || ['', ''], ink = r => r.tone === 'good' ? '--rc:#4be08e;--rt:#8df0b8' : r.tone === 'low' ? '--rc:#ff9d4d;--rt:#ffbe8a' : '--rc:#8b5cc4;--rt:#fff';
       if (one) { hero = photo(p.f, 'xl', p.n); head = p.n; under = '<small>' + esc(come(p)) + '</small>'; side = chips((p.it || []).slice(0, 3).map(v => ({ k: v[0], v: v[1], hi: v[0] === '평점' && p.tone === 'good' }))); }
       else { words = false; mid = c.sf.slice(0, 2).map(r => '<div class="p3 sf" style="' + ink(r) + '">' + photo(r.f, '', r.n) + '<div><span>' + esc(r.n + ' · ' + r.on + '′ 투입') + '</span><b>' + esc((r.it || []).slice(0, 2).map(v => v[0] + ' ' + v[1]).join(' · ')) + '</b></div></div>').join(''); }
+    } else if (c.pic && typeof c.pic === 'object') {
+      const q = c.pic, p = picOf(c, t, n); mid = p.mid || ''; side = p.side || ''; if (mid) words = false; if (q.opp) foe = true;
+      if (q.t === 'end') { hero = scoreHtml(t); face = okFace(c.face) ? c.face : ''; const S = (Array.isArray(q.S) ? q.S : []).filter(v => +v > 0).slice(-4), up = S[0] > S[S.length - 1];
+        if (S.length > 1) side = '<div class="pst">' + S.map((v, i) => '<i' + (i === S.length - 1 ? ' class="on"' : '') + ' style="height:' + (up ? 20 + 10 * i : 20 + 10 * (S.length - 1 - i)) + 'px"><em>' + esc(v) + '</em></i>').join('') + '</div>'; }
     } else if (c.k === 'star' || (c.k === 'note' && stats.length && okFace(c.face))) {
       const hi = stats.find(v => v.hi), rest = stats.filter(v => !v.hi && String(v.v).trim() !== '0'), many = (Array.isArray(c.faces) ? c.faces : []).filter(okFace).slice(0, 3), goal = c.k === 'note';
       face = okFace(c.face) ? c.face : '';
@@ -466,7 +535,7 @@
     } else if (c.k === 'rank') {
       const m = /(\d+)위/.exec(String(c.main || '')), rows = c.rows || [], me = rows.findIndex(r => r && r.on), at = me < 0 ? rows : rows.slice(Math.max(0, Math.min(me - 1, rows.length - 3)), Math.max(0, Math.min(me - 1, rows.length - 3)) + 3);
       if (m) { hero = '<div class="bn rk"><b>' + odo(m[1], 'rank') + '</b><small>위</small></div>'; }
-      if (at.length) { words = false; mid = '<div class="lt">' + at.map(r => '<div' + (r.on ? ' class="on"' : '') + '><i>' + esc(num(r.a) || '') + '</i>' + crest(r.logo, r.k, r.c) + '<span>' + esc(r.k) + '</span>' + (r.live ? '<em>' + esc(r.live) + '</em>' : '') + '<b>' + esc(num(r.b) || r.b || '') + '</b></div>').join('') + '</div>'; }
+      if (at.length) { words = false; const lg = allPics(at, r => r.logo); mid = '<div class="lt">' + at.map(r => '<div' + (r.on ? ' class="on"' : '') + '><i>' + esc(num(r.a) || '') + '</i>' + (lg ? crest(r.logo, r.k, r.c) : '') + '<span>' + esc(r.k) + '</span>' + (r.live ? '<em>' + esc(r.live) + '</em>' : '') + '<b>' + esc(num(r.b) || r.b || '') + '</b></div>').join('') + '</div>'; }
       side = o.side; if (mid && side.indexOf('class="rw"') >= 0) { side = ''; mid = mid.replace('class="lt"', 'class="lt so"'); }   // rank-once-v1 (QA 12-22): the table is drawn once, the right side keeps only a different value
     } else if (c.bars && (c.k === 'flow' || c.k === 'half' || c.k === 'race')) {
       const m = /([\d.]+)\s*–\s*([\d.]+)\s*$/.exec(head), parts = String(o.under || '').split('·').map(s => s.trim()).filter(Boolean), span = parts.find(s => /최근/.test(s)) || '';
@@ -478,7 +547,14 @@
     } else if (key === 'tired' && c.rows && c.rows.length) {
       words = false;
       mid = '<div class="ps3">' + c.rows.slice(0, 3).map(r => { const p = /^\d{1,3}%$/.test(String(r.b || '').trim()), v = num(r.b), bench = /^벤치/.test(r.k || ''), col = bench ? '#4fe09a' : p ? low(v) : '#facc15';
-        return '<div class="p3" style="--rc:' + col + ';--rt:' + col + '">' + photo(r.f, '', String(r.k || '').replace(/^벤치\s*/, '')) + '<div><span>' + esc(r.k) + '</span><b>' + (p ? odo(v) + '%' : '<em class="ycs"></em> ' + esc(String(r.b || '').replace(/^경고\s*/, '') || '경고')) + '</b>' + (p ? '<u><i class="v2g" style="width:' + v + '%"></i></u>' : '') + '</div></div>'; }).join('') + '</div>';
+        return '<div class="p3" style="--rc:' + col + ';--rt:' + col + '">' + photo(r.f, '', String(r.k || '').replace(/^벤치\s*/, '')) + '<div><span>' + esc(r.k) + '</span><b>' + (p ? '<small>체력</small>' + odo(v) + '%' : '<em class="ycs"></em> ' + esc(String(r.b || '').replace(/^경고\s*/, '') || '경고')) + '</b>' + (p ? '<u><i class="v2g" style="width:' + v + '%"></i></u>' : '') + '</div></div>'; }).join('') +
+        // tired-three-v1: a card with one man tells more about him (place, rating, when he came on) and what to do, instead of an empty half
+        (c.rows.length === 1 ? (r => { const p = /^\d{1,3}%$/.test(String(r.b || '').trim()), v = num(r.b), xs = (Array.isArray(r.x) ? r.x : []).filter(z => z && z.k && z.v != null).slice(0, 3);
+          return '<div class="p1x"><div class="p1c">' + (r.pos ? '<span><b>' + esc(String(r.pos).slice(0, 8)) + '</b><small>자리</small></span>' : '') + xs.map(z => '<span><b>' + esc(String(z.v).slice(0, 6)) + '</b><small>' + esc(String(z.k).slice(0, 4)) + '</small></span>').join('') + '</div>' +
+            (p ? '<small class="p1s">' + (v <= 60 ? '많이 지쳤어요 · 교체를 생각해 보세요' : '지쳐 가요 · 남은 시간 지켜보세요') + '</small>' : '') + '</div>'; })(c.rows[0]) : '') + '</div>';
+    } else if (key === 'pkorder' && c.cond && c.cond.length) {
+      words = false; lab = tag + ' · ' + head;
+      mid = '<div class="ps3">' + c.cond.slice(0, 3).map((r, i) => { const v = num(r.b), col = v > 75 ? '#4fe09a' : low(v); return '<div class="p3 kck" style="--rc:' + col + ';--rt:' + col + '"><em>' + (i + 1) + '</em>' + photo(r.f, '', r.k) + '<div><span>' + esc(r.k) + '</span><b>' + odo(v) + '%</b><u><i class="v2g" style="width:' + v + '%"></i></u></div></div>'; }).join('') + '</div>';
     } else if (c.cond && c.cond.length) {
       words = false; hero = '<div class="lbh"><b>' + esc(head) + '</b><small>' + esc(o.under) + '</small></div>';
       mid = '<div class="ps3">' + c.cond.slice(0, 2).map(r => '<div class="p3" style="--rc:#4fe09a;--rt:#4fe09a">' + photo(r.f, '', r.k) + '<div><span>' + esc(r.k) + '</span><b>' + odo(num(r.b)) + '%</b><u><i class="v2g" style="width:' + num(r.b) + '%"></i></u></div></div>').join('') + '</div>';
@@ -504,7 +580,7 @@
       if (m && L.length) return cmpHtml({ tag: '전반 요약' + (hf && c.main ? ' · ' + c.main : ''), rows: L, sc: [m[1], m[2]], away: away }, d, turn, T2);
     } else if (key === 'late') {
       const m = /남은\s*(\d+)분/.exec(String(c.main || '')), left = m ? +m[1] : 0;
-      hero = ringHtml(m ? Math.round(100 * (90 - left) / 90) : 100, m ? left + '분' : '+', '', '#ff4a86').replace('class="rn"', 'class="rn ck"');
+      hero = ringHtml(m ? Math.round(100 * (90 - left) / 90) : 100, m ? left + '분' : '90+', '', '#ff4a86').replace('class="rn"', 'class="rn ck"');
       side = matchHtml(t, d.min);
     }
     // Generic hero fields, so a new card needs no new drawing code (all optional, all checked; a bad value draws nothing):
@@ -524,7 +600,7 @@
       else if (gx.ic) hero = '<div class="gi">' + esc(gx.ic) + '</div>';
       if (side) o.side = '';
     }
-    if (!hero && c.big && c.big.v != null && String(c.big.v).length <= 6) hero = '<div class="bn rk"><b>' + odo(c.big.v) + '</b>' + (c.big.u ? '<small>' + esc(String(c.big.u).slice(0, 6)) + '</small>' : '') + '</div>';
+    if (!hero && c.big && c.big.v != null && String(c.big.v).length <= 6) hero = '<div class="bn' + (String(c.big.u || '').length > 2 ? '' : ' rk') + '"><b>' + odo(c.big.v) + '</b>' + (c.big.u ? '<small>' + esc(String(c.big.u).slice(0, 6)) + '</small>' : '') + '</div>';
     if (!hero && c.ring && fin(c.ring.p)) hero = ringHtml(+c.ring.p, String(c.ring.t == null ? Math.round(c.ring.p) : c.ring.t).slice(0, 5), '', hex(c.ring.c, '#ff6fa3')).replace('class="rn"', 'class="rn ck"');
     if (!hero && c.scene) hero = c.scene === 'goal' ? '<div class="sc">' + NET + '<span class="fy">' + BALL + '</span></div>' : c.scene === 'save' ? '<div class="sc sv">' + NET + '<span class="gl">' + GLOVE + '</span><span class="sh">' + BALL + '</span></div>' :
       c.scene === 'post' ? '<div class="sc po">' + NET + '<span class="pb">' + BALL + '</span></div>' : c.scene === 'card' || c.scene === 'red' ? '<div class="sc yw' + (c.scene === 'red' ? ' rd' : '') + '"><i class="fp"></i></div>' : '';
@@ -535,7 +611,7 @@
     if (Array.isArray(c.path) && c.path.length >= 4 && c.path.every(v => +v > 0)) side = pathHtml(c.path.slice(-46).map(Number));
     if (c.scale && c.scale.n > 1 && fin(c.scale.a) && fin(c.scale.b)) { const at = v => (100 * (Math.max(1, Math.min(c.scale.n, +v)) - 1) / (c.scale.n - 1)).toFixed(1);
       side = '<div class="lbhs"><s></s><u class="v2g" style="left:' + Math.min(at(c.scale.a), at(c.scale.b)) + '%;width:' + Math.abs(at(c.scale.a) - at(c.scale.b)).toFixed(1) + '%"></u><i style="left:' + at(c.scale.a) + '%"><b>' + esc(c.scale.a) + '위</b><small>' + esc(c.scale.ka) + '</small></i><i class="on" style="left:' + at(c.scale.b) + '%"><b>' + esc(c.scale.b) + '위</b><small>' + esc(c.scale.kb) + '</small></i></div>'; }
-    if (Array.isArray(c.pair) && c.pair.length === 2 && c.pair.every(v => v && fin(v.v) && +v.v >= 0)) { const mx = Math.max(+c.pair[0].v, +c.pair[1].v, 1); if (!c.ring) hero = '';
+    if (Array.isArray(c.pair) && c.pair.length === 2 && c.pair.every(v => v && fin(v.v) && +v.v >= 0)) { const mx = Math.max(+c.pair[0].v, +c.pair[1].v, 1); if (!c.ring && !c.big) hero = '';
       side = '<div class="lbp">' + c.pair.map((v, i) => '<div' + (i ? ' class="on"' : '') + '><span>' + esc(v.k) + '</span><s><i class="v2g" style="width:' + Math.round(100 * v.v / mx) + '%"></i></s><b>' + odo(v.v) + '</b></div>').join('') + '</div>'; }
     if (c.zones && Array.isArray(c.zones.v) && c.zones.v.length >= 3 && c.zones.v.length <= 9 && c.zones.v.every(fin)) {
       const lo = Array.isArray(c.zones.b) && c.zones.b.length === c.zones.v.length && c.zones.b.every(fin) ? c.zones.b : null, mx = Math.max.apply(null, c.zones.v.concat(lo || []).map(Number).concat([1]));
@@ -543,17 +619,20 @@
       else
       side = '<div class="zn">' + c.zones.v.map((v, i) => '<i' + (i === c.zones.on ? ' class="on"' : '') + '><u class="v2h" style="height:' + Math.round(4 + 44 * Math.max(0, +v) / mx) + 'px"></u></i>').join('') + '</div>';
     }
+    //   legs [{k, a, b}] the games of a tie, ours first
+    if (Array.isArray(c.legs) && c.legs.length && c.legs.every(r => r && fin(r.a) && fin(r.b))) side = '<div class="lgs">' + c.legs.slice(0, 2).map(r => '<div><span>' + esc(r.k) + '</span>' + crest(t.lu, t.nu, t.c1) + '<b>' + esc(+r.a) + ' : ' + esc(+r.b) + '</b>' + crest(t.lt, t.nt, t.c2) + '</div>').join('') + '</div>';
     if (c.pips && c.pips.n >= 2 && c.pips.n <= 12 && c.pips.on >= 0 && c.pips.on <= c.pips.n) { let h = ''; for (let j = 0; j < c.pips.n; j++) h += '<i' + (j < c.pips.on ? ' class="on"' : '') + '></i>'; under = '<small>' + esc(o.under) + '</small><div class="pp">' + h + '</div>'; }
     if (!mid && !side && c.rows && c.rows.length && !c.rows.every(r => squash(head).indexOf(squash(r.b)) >= 0)) side = o.side;
-    if (!mid && !side && (!hero || c.k !== 'star')) side = matchHtml(t, d.min);
+    if (!mid && !side && (!hero || c.k !== 'star') && !c.pic) side = matchHtml(t, d.min);
     if (!hero && !mid && !side && !face) side = '<div class="lbs">' + crest(t.lu, t.nu, t.c1) + '<em>vs</em>' + crest(t.lt, t.nt, t.c2) + '</div>';
     const frame = c.urgent || /퇴장/.test(tag) ? ' red' : c.major && (c.k === 'note' || c.k === 'other') && !foe && !/실점/.test(tag) && !bk ? ' gold' : '';
-    return '<div class="cb v2 k-' + esc(String(key).replace(/[^a-z0-9]/gi, '')) + frame + (mid && words ? ' gr' : '') + '" style="--c1:' + c1 + ';--c2:' + theirs + '">' + tbHtml(d.min, (foe && bk ? '상대 ' : '') + (lab || tag), turn[0]) +
-      hero + (words ? '<div class="tx' + (String(head).length > (mid ? 8 : side && hero ? 7 : side ? 11 : 16) ? ' w2' : (hero || c.k === 'note') && String(head).length < 11 ? ' t2' : '') + '"><b>' + esc(head) + '</b>' + under + '</div>' : '') + mid + side + (foe ? panel(t.lt, t.nt, t.c2, face) : panel(t.lu, t.nu, t.c1, face)) + '</div>';
+    return '<div class="cb v2 k-' + esc(String(key).replace(/[^a-z0-9]/gi, '')) + frame + (mid && words ? ' gr' : '') + '" style="--c1:' + c1 + ';--c2:' + theirs + '">' + tbHtml(key === 'end' ? '끝' : d.min, (foe && bk ? '상대 ' : '') + (lab || tag), turn[0]) +
+      hero + (words ? '<div class="tx' + (String(head).length > (mid ? 8 : side && hero ? 7 : side ? 11 : 16) ? ' w2' : (hero || c.k === 'note') && String(head).length < 11 ? ' t2' : '') + '"><b>' + esc(head) + '</b>' + under + '</div>' : '') + mid + side + signed(foe ? panel(t.lt, t.nt, t.c2, face) : panel(t.lu, t.nu, t.c1, face), key) + '</div>';
   }
   function cardHtml(c, d) {
     const turn = turnHtml(d, c);
     if (V2() && Array.isArray(c.boot) && c.boot.length) return bootHtml(c, d, turn);
+    if (V2() && c.key === 'ace' && c.pic) return aceHtml(c, d, turn);
     if (V2() && c.k !== 'stat' && c.rows && c.rows.length && c.rows.every(r => r && r.a !== '' && r.b !== '' && Number.isFinite(+r.a) && Number.isFinite(+r.b)) && c.k !== 'rank') return cmpHtml(c, d, turn, Object.assign({ c1: hex(c.c1, '#7a2a9a'), c2: hex(c.c2, '#7d3535') }, d.tm));
     if (V2() && c.k === 'duo' && c.a && c.b) return duoHtml(c, d, turn);
     if (V2() && c.k === 'stat' && c.a && c.b && String(c.top || '').indexOf(' / ') > 0) return statHtml(c, d, turn);
@@ -602,7 +681,7 @@
   // (or a % ring), a line that runs out with the caption, and a long line turned sentence by sentence.
   // cap-more-v1 (jacob 12-22 14:27 KST): a 할 일 tag at the right, kinds 결과 · 상대 · 하프타임 · 종료, and the last three lines under
   // the pill while Alt is held (kept in this window only; nothing is stored).
-  const CATS = { fit: ['체력', 'r'], flow: ['흐름', 'b'], plan: ['전술', ''], goal: ['골', 'g'], res: ['결과', 'g'], opp: ['상대', 'b'], half: ['하프타임', ''], end: ['종료', ''] };
+  const CATS = { fit: ['체력', 'r'], flow: ['흐름', 'b'], plan: ['전술', ''], goal: ['골', 'g'], res: ['결과', 'g'], opp: ['상대', 'b'], half: ['하프타임', ''], end: ['경기 종료', ''] };
   const said = [];
   function recall(c) {
     if (said[0] && said[0].t === c.text) return;
@@ -631,34 +710,184 @@
     if (out.length > 3) out.splice(2, out.length - 2, out.slice(2).join(' '));
     return out;
   }
-  function capAlone(c, card) {
+  // cap-sharp-v1 (jacob PC 12-23, the round 92 face: "화질 왜케 안좋지"): the 비서 photo is kept 1000 px wide and the page shrank it
+  // more than ten times in one go as a background, which comes out soft and grainy. The stage makes one small copy of the part that
+  // shows (halving step by step, sized for the screen's scale) and draws that; until it is ready the usual picture shows.
+  const sharp = { k: '', url: '', busy: '' };
+  function sharpAv(av) {
+    if (!ST || !av || !av.includes('co-ph')) return av;
+    try {
+      const st = /style="([^"]*)"/.exec(av), css = st ? st[1] : '', src = getComputedStyle(document.documentElement).getPropertyValue('--co-photo').trim().replace(/^url\(["']?/, '').replace(/["']?\)$/, '');
+      const bs = /background-size:\s*(auto\s+)?([\d.]+)%(\s+auto)?/.exec(css), bp = /background-position:\s*([\d.]+)%\s+([\d.]+)%/.exec(css);
+      if (!/^data:image\//.test(src) || !bs || !bp) return av;
+      const S = 86, T = Math.min(344, Math.round(S * Math.max(2, (window.devicePixelRatio || 1) * 1.5))), k = src.length + '|' + src.slice(-24) + '|' + bs[0] + '|' + bp[0] + '|' + T;
+      if (sharp.k === k && sharp.url) return '<span class="co-av co-ph" data-noshare="1" style="background-image:url(' + sharp.url + ');background-size:100% 100%"></span>';
+      if (sharp.busy !== k) {
+        sharp.busy = k; const im = new Image();
+        im.onload = function () {
+          try {
+            if (sharp.busy !== k || !im.width || !im.height) return;
+            const z = +bs[2] / 100, wide = !!bs[1], h = wide ? S * z : S * z * im.height / im.width, w = wide ? h * im.width / im.height : S * z, r = T / S;
+            const ox = (S - w) * (+bp[1] / 100), oy = (S - h) * (+bp[2] / 100);
+            let cur = im, cw = im.width, ch = im.height;
+            while (w * r / cw < 0.5 && cw > 8 && ch > 8) { const c2 = document.createElement('canvas'); c2.width = Math.round(cw / 2); c2.height = Math.round(ch / 2); const g2 = c2.getContext('2d'); g2.imageSmoothingEnabled = true; g2.imageSmoothingQuality = 'high'; g2.drawImage(cur, 0, 0, c2.width, c2.height); cur = c2; cw = c2.width; ch = c2.height; }
+            const cv = document.createElement('canvas'); cv.width = cv.height = T; const g = cv.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+            g.fillStyle = '#7a2a9a'; g.fillRect(0, 0, T, T); g.drawImage(cur, ox * r, oy * r, w * r, h * r);
+            sharp.url = cv.toDataURL('image/jpeg', 0.92); sharp.k = k; shown = ''; refresh();
+          } catch (e) { }
+        };
+        im.src = src;
+      }
+    } catch (e) { }
+    return av;
+  }
+  function capAlone(c, card, page, pgs) {
     const now = Date.now(), from = Number.isFinite(c.from) && c.from <= now ? c.from : now, end = Number.isFinite(c.end) && c.end > from ? c.end : from + 15000;
-    const pg = pages(c.text), each = (end - from) / pg.length, at = Math.max(0, Math.min(pg.length - 1, Math.floor((now - from) / each)));
+    // cap-same-v1: the lease may carry the pages (pg) and the tag's second half (mn: '전반 끝', '2 : 1 승'), so this window and the in-FM caption turn and read alike
+    const pg = Array.isArray(pgs) && pgs.length ? pgs : pages(c.text), each = (end - from) / pg.length, at = Number.isFinite(page) ? Math.max(0, Math.min(pg.length - 1, page)) : Math.max(0, Math.min(pg.length - 1, Math.floor((now - from) / each)));
     recall(c);
-    const av = Y.coachAv && Y.coachAv('');   // cap-face-v1 (jacob PC 12-22, 2': the letter '비' stayed after the picture had loaded): the picture arriving redraws the strip
+    const av = sharpAv(Y.coachAv && Y.coachAv(''));   // cap-face-v1 (jacob PC 12-22, 2': the letter '비' stayed after the picture had loaded): the picture arriving redraws the strip
     const key = [c.text, at, c.urgent ? 1 : 0, look(), c.todo || '', av && av.includes('co-ph') ? 1 : 0].join('|');
     if (key === capKey) return capOut;   // the same markup while nothing changed, so the entrance and the time line are not restarted
     const cat = !c.urgent && CATS[c.cat], pl = c.pl, pct = /(\d{1,3})%/.exec(pg[at]);
     const dots = pg.length > 1 ? '<span class="pd">' + pg.map((x, n) => '<i' + (n === at ? ' class="on"' : '') + '></i>').join('') + '</span>' : '';
-    let side = '';
-    if (pl && pl.n && pg[at].indexOf(pl.n) >= 0) side = '<div class="pf">' + (pl.id ? '<i style="background-image:url(/img/face/' + esc(pl.id) + ')"></i>' : '') +
-      '<s>' + MAN + '</s>' + (c.cat === 'fit' && pl.cond ? '<u>' + pl.cond + '%</u>' : '') + '</div>';
-    else if (pct && +pct[1] <= 100 && !c.todo) side = '<div class="rg" style="--v:' + (+pct[1]) + '"><i>' + (+pct[1]) + '%</i></div>';
+    // cap-box-d-v1: one small picture at the right, the same for every page of a line. The lease names it (vz, written by
+    // capMore): cells = half-time figures as bars, swap = the tired player and the one to bring on, man = a face with up to
+    // three figures, ring = a %. A lease without vz (an older DLL or page) falls back to what the line itself carries.
+    const fine = (v, n) => (typeof v === 'string' || typeof v === 'number') && String(v).length <= (n || 10) && !/[<>&"]/.test(String(v));
+    const faceOf = p => '<div class="pf">' + (p && /^\d+$/.test(String(p.id || '')) ? '<i style="background-image:url(/img/face/' + p.id + ')"></i>' : '') + '<s>' + shirtOf(+(p && p.no), hex(p && p.op ? card && card.c2 : card && card.c1, p && p.op ? '#7d3535' : '#7a2a9a')) + '</s></div>';
+    const bar = n => { n = Math.max(0, Math.min(100, Math.round(+n) || 0)); return '<div class="cbar"><b>' + n + '%</b><u><i style="width:' + n + '%"></i></u></div>'; };
+    let vz = c.vz && typeof c.vz === 'object' ? c.vz : null, side = '';
+    if (!vz) {
+      const num = v => /^\d+(\.\d+)?%?$/.test(String(v == null ? '' : v)), cl = Array.isArray(c.cells) ? c.cells.slice(0, 3).filter(x => x && num(x.a) && num(x.b)) : [];
+      if (pl && pl.n && String(pg[at]).indexOf(pl.n) >= 0) vz = { t:'man', n:pl.n, id:pl.id, st:c.cat === 'fit' && pl.cond > 0 ? [[pl.cond + '%', '체력']] : [] };
+      else if (cl.length >= 2 && cl.length === Math.min(3, c.cells.length)) vz = { t:'cells', c:cl.map(x => { const a = parseFloat(x.a), b = parseFloat(x.b); return [x.k, x.a, x.b, a + b > 0 ? 100 * a / (a + b) : 50]; }) };
+      else if (pct && +pct[1] <= 100 && !c.todo) vz = { t:'ring', v:+pct[1], k:'' };
+    }
+    let bars = false;
+    try {
+      if (vz && vz.t === 'cells' && Array.isArray(vz.c)) { const rows = vz.c.slice(0, 3).filter(x => Array.isArray(x) && fine(x[0], 8) && fine(x[1], 8) && fine(x[2], 8));
+        if (rows.length) { bars = true; side = '<div class="cvb">' + rows.map(x => '<div><span>' + esc(x[0]) + '</span><b>' + esc(x[1]) + '</b><u><i style="width:' + Math.max(0, Math.min(100, Math.round(+x[3]) || 50)) + '%"></i></u><b>' + esc(x[2]) + '</b></div>').join('') + '</div>'; } }
+      else if (vz && vz.t === 'swap' && vz.a && vz.b && (pg.length === 1 || !vz.a.n || String(pg[at]).indexOf(vz.a.n) >= 0)) side = faceOf(vz.a) + (vz.a.cond > 0 ? bar(vz.a.cond) : '') + '<span class="ar"></span>' + faceOf(vz.b);
+      else if (vz && vz.t === 'man' && (pg.length === 1 || !vz.n || String(pg[at]).indexOf(vz.n) >= 0)) { const st = (Array.isArray(vz.st) ? vz.st : []).slice(0, 3).filter(x => Array.isArray(x) && fine(x[0], 6) && fine(x[1], 6));
+        side = faceOf(vz) + (st.length === 1 && /^\d{1,3}%$/.test(String(st[0][0])) && st[0][1] === '체력' ? bar(parseInt(st[0][0], 10)) : st.map(x => '<div class="sv"><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></div>').join('')); }
+      else if (vz && vz.t === 'ring' && +vz.v >= 0 && +vz.v <= 100) side = '<div class="rg" style="--v:' + Math.round(+vz.v) + '"><i>' + Math.round(+vz.v) + '%' + (fine(vz.k, 6) && vz.k ? '<small>' + esc(vz.k) + '</small>' : '') + '</i></div>';
+    } catch (e) { side = ''; }
+    if (side) side = '<div class="sd">' + side + '</div>';
     capKey = key;
     const todo = !c.urgent && typeof c.todo === 'string' && c.todo.length <= 22 ? c.todo : '';
     const old = said.filter(x => x.mid === c.mid && x.t !== c.text).slice(0, 3).map(x => '<div>' + (x.m ? '<b>' + esc(x.m) + '</b> ' : '') + esc(x.t) + '</div>').join('');
     capOut = '<div class="cw"><div class="cs' + (c.urgent ? ' urgent' : '') + '" style="--c1:' + hex(card && card.c1, '#1d4ed8') + '">' +
-      (av && av.includes('co-ph') ? av : '<span class="co-av">비</span>') + '<div class="bd"><div class="k"><span>' + (c.urgent ? '긴급' : '비서') +
-      (c.minute ? ' · ' + esc(mnt(c.minute)) : '') + '</span>' + (cat ? '<em class="' + cat[1] + '">' + cat[0] + '</em>' : '') + dots + '</div><div class="t">' + mark(pg[at], c.names) + (at === 0 ? cellsHtml(c.cells) : '') + (c.cat === 'res' ? ' <span class="ok">✓</span>' : '') + '</div></div>' +
-      (todo ? '<div class="do"><small>지금 할 일</small>' + esc(todo) + '</div>' : '') + side +
-      '<div class="tl"><i style="animation-duration:' + ((end - from) / 1000).toFixed(1) + 's;animation-delay:-' + ((now - from) / 1000).toFixed(1) + 's"></i></div></div>' + (old ? '<div class="hs">' + old + '</div>' : '') + '</div>';
+      '<div class="ph">' + (av && av.includes('co-ph') ? av : '<span class="co-av">비</span>') + '</div><div class="pn"><div class="bd"><div class="k"><span>' + (c.urgent ? '긴급' : '비서') + '</span>' +
+      ((cat || c.minute) ? '<em>' + [cat ? cat[0] : '', typeof c.mn === 'string' && c.mn && c.mn.length <= 14 ? esc(c.mn) : c.minute ? esc(mnt(c.minute)) : ''].filter(Boolean).join(' · ') + '</em>' : '') + (todo ? '<em class="do">할 일 · ' + esc(todo) + '</em>' : '') + dots + '</div><div class="t">' + mark(pg[at], c.names) + (at === 0 && !bars ? cellsHtml(c.cells) : '') + (c.cat === 'res' ? ' <span class="ok">✓</span>' : '') + '</div></div>' + side +
+      '</div></div>' + (old ? '<div class="hs">' + old + '</div>' : '') + '</div>';
     return capOut;
   }
 
+  // cap-base-v1 (jacob 12-23 14:21 KST "기본 베이스는 있고 안에 내용만 바뀌는 걸로 · 계속 새로 나오니까 정신없어 · 무슨 말 하면 1초
+  // 정도는 안 바뀌게 · 읽기도 전에 다음 이야기로 넘어가"): once the 비서 has spoken in a match the box stays where it is, at one
+  // size, and only the words change.
+  //  - reading time: a page of up to 24 letters stays 4 s, a longer one 6 s; pages turn on that clock, not the lease's.
+  //  - a new line waits until every page of the one on show has had its time. An urgent line waits 1 s at least.
+  //  - nothing queues: the lease holds one line, so a line that ran out while waiting is never shown.
+  const readMs = t => String(t || '').replace(/\s/g, '').length <= 24 ? 4000 : 6000;
+  let base = null, baseAt = 0, baseSig = '', basePg = [], baseMin = -1;
+  // dot-back-v1 (jacob 12-23 "동그란거 전에꺼 누르면 다시 돌아가게"): a press on the turn dots of the board or the page dots of the 비서
+  // box shows that card or page for 8 s, then the usual turn goes on. Stage window only; the window takes the mouse on the dots alone.
+  const PIN_MS = 8000; let pinB = null, pinC = null;
+  function dotPress(e) {
+    // the press may land in the 8 px around the dots (the same margin the window's hot spot has), so the row is found by place
+    let g = null; Array.prototype.forEach.call(document.querySelectorAll('#stRoot .dots,#stRoot .pd'), function (n) { const q = n.getBoundingClientRect(); if (q.width >= 8 && e.clientX >= q.left - 8 && e.clientX <= q.right + 8 && e.clientY >= q.top - 8 && e.clientY <= q.bottom + 8) g = n; });
+    if (!g || !g.children.length) return;
+    let i = 0, best = 1e9; Array.prototype.forEach.call(g.children, function (n, j) { const r = n.getBoundingClientRect(), dx = Math.abs(e.clientX - (r.left + r.width / 2)); if (dx < best) { best = dx; i = j; } });
+    if (g.className === 'pd') { if (base) pinC = { i: i, text: base.text, until: Date.now() + PIN_MS }; }
+    else pinB = { i: i, n: g.children.length, until: Date.now() + PIN_MS };
+    refresh();
+  }
+  if (ST && typeof document !== 'undefined') document.addEventListener('click', dotPress, true);
+  // cap-fit-v1 (jacob PC 12-23, half-time: a long line was cut at two rows, '공을…'): the box never grows, so a line is turned
+  // page by page at what two rows hold: 50 letters, 32 beside a picture. A sentence longer than that breaks at a space.
+  // cap-paren-v1 (PC 12-24 62' '지친 선수가 3명이야(Stansfield,' and full time '7.8) 선수가 가장 좋았어요'): no page ends inside a bracket;
+  // the page ends before the word that carries it, else before the bracket, else after it when that still fits.
+  function capWhole(sen, k, lim) {
+    const o = sen.lastIndexOf('(', k - 1); if (o < 0 || sen.lastIndexOf(')', k - 1) > o) return k;
+    const w = sen.lastIndexOf(' ', o), e = sen.indexOf(')', o);
+    if (w >= lim * 0.3) return w;
+    if (o >= lim * 0.2) return o;
+    return e > 0 && e + 1 <= lim + 8 ? e + (/[.!?]/.test(sen[e + 1] || '') ? 2 : 1) : k;
+  }
+  function capPages(c) {
+    const lim = c.vz || c.pl || (Array.isArray(c.cells) && c.cells.length) || /\d%/.test(String(c.text)) ? 32 : 50, out = [];
+    const src = Array.isArray(c.pg) && c.pg.length >= 1 && c.pg.length <= 4 && c.pg.every(x => typeof x === 'string' && x.trim() && x.length <= 120) ? c.pg : String(c.text || '').split(/(?<=[.!?。~])\s+/).filter(x => x.trim());
+    let cur = '';
+    // cap-sent-v1 (PC 12-24 번리전 48' '…1도움이야. 오늘' / '경기의 주인공이야.', 54' '말고 거리를 두는 편이 안전해.'): the pages handed in are made for 46
+    // letters; beside a picture the box holds 32, so each is taken apart at its sentences first and only a long sentence is cut at a space.
+    src.reduce((a, p) => a.concat(p.length > lim ? p.split(/(?<=[.!?。~])\s+/).filter(x => x.trim()) : [p]), []).forEach(sen => { sen = sen.trim();
+      if (cur && (cur + ' ' + sen).length <= lim) { cur += ' ' + sen; return; }
+      if (cur) { out.push(cur); cur = ''; }
+      while (sen.length > lim) { let k = sen.lastIndexOf(' ', Math.min(lim, Math.ceil(sen.length / Math.ceil(sen.length / lim)) + 5)); if (k < lim * 0.4) k = sen.lastIndexOf(' ', lim); if (k < lim * 0.4) k = lim; k = capWhole(sen, k, lim); out.push(sen.slice(0, k).trim()); sen = sen.slice(k).trim(); }
+      cur = sen; });
+    if (cur) out.push(cur);
+    for (let i = out.length - 1; i > 0; i--) if (!/[\p{L}\p{N}]/u.test(out[i])) { out[i - 1] += ' ' + out[i]; out.splice(i, 1); }
+    // cap-even-v1 (PC 12-24 27' '가네. ✨' alone on page two, 6' the ✨ alone on row two): pages split near the middle, a closing picture stays with its word
+    return (out.length ? out.slice(0, 6) : [String(c.text || '')]).map(x => x.replace(/^\(([^()]+)\)[.!]?$/, '$1').replace(/ (?=\p{Extended_Pictographic}[\uFE0F]?\s*$)/u, '\u00a0'));   // cap-paren-v3 (12-24 76' '(Stansfield, Vicente 등).'): a page that is only a bracket drops the bracket
+  }
+  // cap-keep-v1 (jacob PC 12-23 "비서는 저러다가 한마디 하고 다시 돌아가"; the resting words filled most of the match): the last
+  // line stays until the next one comes. The resting words show only before the first line, and after a line went stale:
+  // the score changed since it was said, or it is 8 minutes old. goal-old-v1 (PC match 2, 12-23: words about a 4' goal stood until 13'; a whole
+  // match can pass in 8 minutes): what was said about a goal goes after 5 minutes on the match clock.
+  // cap-tail-v1 (PC 12-24: '59%', '플레이에 눈이 가네.' stood for minutes with nobody named): the page kept is the last one when it can be read by
+  // itself; a short tail (under 14 letters) gives way to the first page, which names the man.
+  const capKeep = pg => pg.length > 1 && String(pg[pg.length - 1]).replace(/[^\p{L}\p{N}]/gu, '').length < 14 ? 0 : pg.length - 1;
+  const STALE_MS = 8 * 60000, GOAL_MIN = 5;
+  function capMin() { const n = deck && deck.mid === mid ? parseInt(deck.min, 10) : NaN; return n >= 0 ? n : -1; }
+  function capSig() { const t = deck && deck.mid === mid && deck.tm; return t && Array.isArray(t.sc) ? t.sc.join(':') : ''; }
+  function capRest(text) {
+    const av = sharpAv(Y.coachAv && Y.coachAv(''));
+    return '<div class="cw"><div class="cs idle"><div class="ph">' + (av && av.includes('co-ph') ? av : '<span class="co-av">비</span>') + '</div><div class="pn"><div class="bd"><div class="k"><span>비서</span></div><div class="t">' + esc(text) + '</div></div></div></div></div>';
+  }
+  let restText = '경기를 보고 있어요';
+  function capBase(say, card, now) {
+    if (base && base.mid !== mid) base = null;
+    // cap-on-v1: the box is there only while the 비서 line belongs to the web. The main page says so every 3 s ('time|resting words');
+    // a hidden page's timers are slow, so 20 s.
+    const on = String(get('yagobi.capchat.on') || '').split('|'), onAt = +on[0] || 0;
+    if (on[1] && on[1].length <= 24) restText = on[1];
+    if (say && typeof say.idle === 'string' && say.idle && say.idle.length <= 24) restText = say.idle;
+    if (!say && now - onAt > 20000) { base = null; return ''; }
+    // cap-field-v1 (jacob PC 12-23 66', FM's tactics screen: the box covered the player list; "ㅇㅇ 비서말만"): while FM shows a screen
+    // without the pitch the box is put away, like the board. The line is kept and comes back with the pitch.
+    const off = on[2] === '0' && now - onAt <= 20000;
+    const need = base ? basePg.reduce((a, p) => a + readMs(p), 0) : 0, shownFor = now - baseAt;
+    if (say && (!base || say.text !== base.text)) {
+      if (!base || shownFor >= need || (say.urgent && shownFor >= 1000)) { base = say; baseAt = now; basePg = capPages(say); baseSig = capSig(); baseMin = capMin(); }
+    } else if (say) base = say;
+    if (off) return '';
+    if (!base) return capRest(restText);
+    let n = 0, t = now - baseAt; while (n < basePg.length - 1 && t >= readMs(basePg[n])) { t -= readMs(basePg[n]); n++; }
+    const pinned = pinC && now < pinC.until && pinC.text === base.text && pinC.i < basePg.length ? pinC.i : -1; if (pinned >= 0) n = pinned; else pinC = null;
+    const mine = say && say.text === base.text;
+    if (mine || now - baseAt < need) return capAlone(base, card, n, basePg);   // being read (its lease may be over, or a newer line is waiting)
+    const sig = capSig();
+    if (baseMin < 0) baseMin = capMin();
+    if (now - baseAt > STALE_MS || (base.gl && baseMin >= 0 && capMin() - baseMin >= GOAL_MIN) || (baseSig && sig && sig !== baseSig)) { base = null; return capRest(restText); }
+    if (!baseSig && sig) baseSig = sig;
+    // cap-ht-turn-v1 (PC 12-24 half-time: only page three '공간을 먼저 막아 (FM에서 …)' stood for the whole break, without the words before it): nothing
+    // moves on the pitch then, so the pages of a half-time or full-time line go round again: 12 s on the page kept, then from the first one.
+    let kp = capKeep(basePg);
+    if (pinned < 0 && basePg.length > 1 && (base.cat === 'end' || (base.cat === 'half' && capMin() <= 45))) {
+      const lap = 12000 + basePg.reduce((q, p) => q + readMs(p), 0); let u = (now - baseAt - need) % lap;
+      if (u >= 12000) { u -= 12000; kp = 0; while (kp < basePg.length - 1 && u >= readMs(basePg[kp])) { u -= readMs(basePg[kp]); kp++; } }
+    }
+    return capAlone(base.urgent ? Object.assign({}, base, { urgent: false }) : base, card, pinned >= 0 ? pinned : kp, basePg);   // kept until the next line; an urgent one calms down
+  }
+
   function pick(d, now) {
+    turnTime();
     const cards = d.cards || [];
     if (d.note && d.note.main) return d.note;
     if (!cards.length) return null;
+    if (pinB) { if (now < pinB.until && pinB.n === cards.length && cards[pinB.i]) { index = pinB.i; key = cards[index].key || cards[index].k; at = now; return cards[index]; } pinB = null; }   // dot-back-v1
     if (d.lead && d.lead !== leadDone) {
       leadDone = d.lead;
       const want = d.lead.split('|')[0], i = cards.findIndex(c => (c.key || c.k) === want);
@@ -708,7 +937,7 @@
     if (ST) {
       // Each piece in its own box: the board at the top, the 비서 line alone (or under the board), the scorer card under FM's scoreboard.
       const joined = get(CAPW) === 'board', lk = look();
-      put(document.getElementById('ovCapS'), say && (!joined || !card) ? capAlone(say, card) : '', 'stp');
+      put(document.getElementById('ovCapS'), !joined || !card ? capBase(say, card, now) : '', 'stp');
       // lab-card-v1: the stage draws the B card; a coin-shop case or entrance worn on the scorer card keeps the card it was made for
       const wear = (document.getElementById('stRoot') || {}).dataset || {}, own = goal && lk === 'w1' && typeof fj.st === 'string' && fj.st && !wear.fjc && !wear.goal ? fj.st : '';
       put(document.getElementById('ovScorer'), own ? '<div class="cx">' + own + '</div>' : guest ? '<div class="cx">' + guest.replace(/#ovBoard/g, '#ovScorer') + '</div>' : '', 'stp ' + lk);

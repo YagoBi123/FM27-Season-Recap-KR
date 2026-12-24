@@ -9,18 +9,26 @@ using System.Text.RegularExpressions;
 namespace YagobiManager.Core
 {
     /// <summary>recap-v1 (jacob 12-06 "게임 안 시즌 결산만"): Recap = the basic mod with recap-only.txt beside its DLL —
-    /// the in-game season review only, no Yagobi.exe, no live server, nothing read during matches.</summary>
-    public enum Edition { None, Basic, Ai, Recap }
+    /// the in-game season review only, no Yagobi.exe, no live server, nothing read during matches.
+    /// RecapOverlay and Overlay (jacob 12-23 "설치 때 고르기") add overlays.txt: the overlays inside FM27, with or without the season review.</summary>
+    public enum Edition { None, Basic, Ai, Recap, RecapOverlay, Overlay }
 
     /// <summary>recap-v1: one place for the edition's command-line word, payload zip and plugin folder.</summary>
     public static class Editions
     {
         public const string RecapMarker = "recap-only.txt";
-        public static string Arg(Edition e) { return e == Edition.Ai ? "ai" : e == Edition.Recap ? "recap" : "basic"; }
+        public const string OverlayMarker = "overlays.txt";
+        /// <summary>The kinds without Yagobi.exe: everything happens inside FM27.</summary>
+        public static bool Light(Edition e) { return e == Edition.Recap || e == Edition.RecapOverlay || e == Edition.Overlay; }
+        /// <summary>install.ps1 -Overlays, which is also what the mod reads from overlays.txt.</summary>
+        public static string Overlays(Edition e) { return e == Edition.RecapOverlay ? "recap" : e == Edition.Overlay ? "only" : "off"; }
+        public static string Arg(Edition e) { return e == Edition.Ai ? "ai" : e == Edition.Recap ? "recap" : e == Edition.RecapOverlay ? "recap-overlay" : e == Edition.Overlay ? "overlay" : "basic"; }
         public static Edition Parse(string text)
         {
             if (string.Equals(text, "ai", StringComparison.OrdinalIgnoreCase)) return Edition.Ai;
             if (string.Equals(text, "recap", StringComparison.OrdinalIgnoreCase)) return Edition.Recap;
+            if (string.Equals(text, "recap-overlay", StringComparison.OrdinalIgnoreCase)) return Edition.RecapOverlay;
+            if (string.Equals(text, "overlay", StringComparison.OrdinalIgnoreCase)) return Edition.Overlay;
             return Edition.Basic;
         }
         /// <summary>The payload zip / package folder: the recap edition installs from the basic zip.</summary>
@@ -267,7 +275,10 @@ namespace YagobiManager.Core
                 }
                 catch (Exception) { }
                 if (dll == ai) return Edition.Ai;
-                return File.Exists(Path.Combine(Path.GetDirectoryName(basic), Editions.RecapMarker)) ? Edition.Recap : Edition.Basic;
+                string plugin = Path.GetDirectoryName(basic), kind = Path.Combine(plugin, Editions.OverlayMarker);
+                if (!File.Exists(Path.Combine(plugin, Editions.RecapMarker))) return Edition.Basic;
+                if (!File.Exists(kind)) return Edition.Recap;
+                return File.ReadAllText(kind).Trim().Equals("only", StringComparison.OrdinalIgnoreCase) ? Edition.Overlay : Edition.RecapOverlay;
             }
             catch (Exception) { return Edition.None; }
         }

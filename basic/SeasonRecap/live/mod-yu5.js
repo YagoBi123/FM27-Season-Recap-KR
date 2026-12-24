@@ -901,7 +901,7 @@ const date = day(g.date), opp = clean(g.opp);
         : d.club && Y.teamLogo ? Y.teamLogo(d, d.club, 'yu5-acrest') : '';
       return { badge, name: g.pid || d.club, target: plain(target).replace(/까지$/, ''), left: rem ? plain(rem[1]) + ' 남음' : '' };
     }
-    const cards = list.map(g => {
+    const cards = list.map((g, at) => {
       const ok = g.st === 'ok', fail = g.st === 'fail', settled = closed(g);
       const fraction = ok ? 1 : fail ? null : ratio(g);
       const mile = g.src === 'mile' && g.html ? milestone(g) : null;
@@ -914,7 +914,8 @@ const date = day(g.date), opp = clean(g.opp);
       const action = g.act && /^data-[a-z]+="[\w-]+"$/.test(g.act[1])
         ? '<button type="button" class="ghost" ' + g.act[1] + '>' + esc(text(g.act[0])) + '</button>' : '';
       const link = g.pid && !action;
-      const top = '<span class="yu5-atop">' + (mile?.badge || '') + '<b>' + esc(name) + '</b><small>' + esc(type) + '</small></span>';
+      const face = at < 3 && fraction != null && !settled && g.pid && Y.faceHtml ? '<span class="yu5-aface">' + Y.faceHtml(g.puid, g.pid) + '</span>' : '';   // ach-near-v1
+      const top = '<span class="yu5-atop">' + face + (mile?.badge || '') + '<b>' + esc(name) + '</b><small>' + esc(type) + '</small></span>';
       const title = detail && detail !== info && !link
         ? '<details><summary>' + top + '</summary><div>' + esc(detail) + '</div></details>' : top;
       const readout = '<span class="yu5-aread">' + meta.map(v => '<span>' + esc(v) + '</span>').join('') + '</span>';
@@ -922,7 +923,7 @@ const date = day(g.date), opp = clean(g.opp);
       const percent = fraction == null ? '' : '<strong>' + Math.min(fraction < 1 ? 99 : 100, Math.round(fraction * 100)) + '%</strong>';
       const bar = fraction == null ? '' : '<span aria-hidden="true" class="yu5-abar"><i style="width:' + (fraction * 100) + '%"></i>'
         + (settled ? '' : mark) + '</span>';
-      return '<div role="listitem">' + (link ? '<button type="button" data-pid="' + esc(g.pid) + '"' + (validId(g.puid) ? ' data-puid="' + esc(g.puid) + '"' : '') : '<div')
+      return '<div role="listitem"' + (at < 3 && fraction != null && !settled ? ' class="yu5-near"' : '') + '>' + (link ? '<button type="button" data-pid="' + esc(g.pid) + '"' + (validId(g.puid) ? ' data-puid="' + esc(g.puid) + '"' : '') : '<div')
         + ' class="yu5-acard' + (settled ? ' yu5-aend' : '') + (ok ? ' yu5-aok' : fail || g.st === 'risk' ? ' yu5-awarn' : '') + '">'
         + title + '<span class="yu5-aline">' + readout + right + percent + action + '</span>' + bar + (link ? '</button>' : '</div>') + '</div>';
     });

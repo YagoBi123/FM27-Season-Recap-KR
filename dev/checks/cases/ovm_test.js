@@ -60,7 +60,7 @@ async function fixture(opts = {}) {
       for (const key of ['baseCfgTag', 'resetPlace', 'resetSize']) delete cfg[key];
       version++;
     }
-    return reply({ cfg, cfgTag: tag(), moved: opts.moved || [], sizes: {}, txt: opts.txt || '' });
+    return reply({ startFm: opts.startFm, cfg, cfgTag: tag(), moved: opts.moved || [], sizes: {}, txt: opts.txt || '' });
   }
   async function advance(ms = 1000) {
     const until = now + ms;
@@ -99,6 +99,7 @@ async function fixture(opts = {}) {
     ovSet: (k, v) => saveJson('yagobi.overlay', { ...overlay(), [k]: v }),
   });
   ctx.window = ctx;
+  if (opts.host) ctx.chrome = { webview: {} };
   vm.runInContext(bridge, ctx, { filename: 'app.js (YG.ovck)' });
   await advance(0);
   vm.runInContext(moduleJs, ctx, { filename: 'mod-ovck.js' });
@@ -131,12 +132,12 @@ function test(name, fn) { cases.push({ name, fn }); }
 
 test('6줄 + 접힌 두 묶음 · 접기 기억 · 닫은 동안 요청 없음', async () => {
   const x = await fixture();
-  assert(x.html().includes('👁 경기 화면'), 'title');
+  assert(x.html().includes('👁 오버레이 설정'), 'title');
   assert.doesNotMatch(x.html(), /ovk-tag|개 중|data-ovkstage|data-ovkscorer|data-ovkwhere|data-ovkblook/);
-  assert.deepEqual([...x.html().matchAll(/data-ovkk="([^"]+)"/g)].map(m => m[1]), ['on','board','cap','scorer','pp','goal']);
+  assert.deepEqual([...x.html().matchAll(/data-ovkk="([^"]+)"/g)].map(m => m[1]), ['on','board','cap','scorer','info','pp','goal']);
   x.click('fold', '1'); x.click('fold', '2');
   const ids = page => [...page.html().matchAll(/data-ovkk="([^"]+)"/g)].map(m => m[1]);
-  const order = ['on','board','cap','scorer','pp','goal','subcard','pktrack','info','mcard','notice','recap'];
+  const order = ['on','board','cap','scorer','info','pp','goal','subcard','pktrack','mcard','notice','recap'];
   assert.deepEqual(ids(x), order);
   x.click('x', '1');
   const count = x.calls.length;
@@ -151,9 +152,9 @@ test('비서 자막 · 선수 기록 판 · 골 연출은 FM 설정으로만 변
   assert.doesNotMatch(x.html(), /data-ovkside|ovk-switch/);
   const original = x.storage.get('yagobi.overlay');
   for (const on of [true,false]) {
-    for (const k of ['cap','pp','goal']) x.click('k', k);
+    for (const k of ['cap','goal']) x.click('k', k);
     await x.advance();
-    for (const k of ['cap','pp','goal']) assert.equal(x.cfg().pieces[k].on, on);
+    for (const k of ['cap','goal']) assert.equal(x.cfg().pieces[k].on, on);
     assert.equal(x.storage.get('yagobi.overlay'), original);
   }
 });
@@ -187,7 +188,7 @@ test('기존 6개 키 ovckprev 읽기', async () => {
 test('FM 안 다섯 번 클릭 · 마지막 입력 후 400ms 이상 · POST 한 번', async () => {
   const x = await fixture({ master: false });
   x.click('fold', '1');
-  const keys = ['pp', 'info', 'scorer', 'subcard', 'pktrack'];
+  const keys = ['goal', 'cap', 'scorer', 'subcard', 'pktrack'];
   for (const key of keys) { x.click('k', key); await x.advance(50); }
   await x.advance(349);
   assert.equal(x.posts.length, 0);
@@ -200,18 +201,18 @@ test('FM 안 다섯 번 클릭 · 마지막 입력 후 400ms 이상 · POST 한 
 test('충돌 뒤 한 번만 다시 읽기 · 다른 변경 보존 · 재충돌 중단', async () => {
   for (const conflicts of [1, 2]) {
     const x = await fixture({ conflicts });
-    x.click('k', 'pp');
+    x.click('k', 'goal');
     await x.advance(5000);
     assert.deepEqual(x.calls.slice(x.calls.indexOf('POST')), ['POST', 'GET', 'POST']);
     assert.equal(x.cfg().ui.thin, false);
-    assert.equal(x.cfg().pieces.pp.on, conflicts === 1);
+    assert.equal(x.cfg().pieces.goal.on, conflicts === 1);
   }
 });
 
 test('득점자 카드 자리 · 기존 이동값 해제', async () => {
   const x = await fixture({ fm: ['scorer'], moved: ['scorer'] });
   x.click('d', 'scorer');
-  x.click('pl', 'scorer', 'bl');
+  x.click('tab', 'place'); x.click('pl', 'scorer', 'bl');   // ov-set-wide-v1: places live on the 자리 · 크기 page
   await x.advance();
   assert.equal(x.cfg().pieces.scorer.place, 'bl');
   assert.equal(x.cfg().pieces.scorer.place7, 'bl');
@@ -229,26 +230,26 @@ test('FM 연결이 없을 때 창은 계속 사용', async () => {
 
 test('8 KB 한도는 UTF-8 바이트 기준', async () => {
   const x = await fixture({ large: true });
-  x.click('fold', '1'); x.click('k', 'info');
+  x.click('fold', '1'); x.click('k', 'subcard');
   await x.advance();
   assert.equal(x.posts.length, 0);
 });
 
-test('한 묶음에서 두 번 전환 · 자리 두 곳 · 중계 스타일 G', async () => {
+test('한 묶음에서 두 번 전환 · 자리 두 곳 · 중계 스타일', async () => {
   const x = await fixture({ web: ['on'], fm: ['scorer', 'info'], moved: ['scorer', 'info'] });
   x.click('k', 'cap'); x.click('k', 'cap');
-  x.click('d', 'scorer'); x.click('pl', 'scorer', 'tc');
-  x.click('fold', '1'); x.click('d', 'info'); x.click('pl', 'info', 'tr');
-  x.click('d', 'goal'); x.click('st', 'g');
+  x.click('tab', 'place'); x.click('pl', 'scorer', 'tc'); x.click('pl', 'info', 'tr');
+  x.click('tab', 'look'); x.click('st', 'c');   // style-4-v1: four styles; ov-set-wide-v1: places on 자리 · 크기, the style chips on 테마 · 장면
   await x.advance();
   assert.equal(x.posts.length, 1);
   assert.deepEqual(x.posts[0].resetPlace, ['scorer', 'info']);
   assert(x.web().on && !x.cfg().pieces.cap.on);
   assert.equal(x.cfg().pieces.info.place, 'tr');
   assert.equal(x.cfg().pieces.scorer.place7, 'tc');
-  assert(x.cfg().setchat && x.cfg().gAuto);
+  assert.equal(x.cfg().goallook, 'c');
+  assert.doesNotMatch(x.html(), /data-ovkst="[bdfg]"/);
   x.click('st', 'e'); await x.advance();
-  assert(!x.cfg().setchat && !x.cfg().gAuto);
+  assert.equal(x.cfg().goallook, 'e');
 });
 
 test('마스터가 꺼져 있어도 항목별 기억 · 숨은 정보판 설정', async () => {
@@ -274,11 +275,11 @@ test('저장 대기 중 닫기 · 한 번만 저장하고 대기 종료', async 
 
 test('활성 전부 포함 · 접힌 묶음 3/3 표시 · 즉시 복원', async () => {
   const x = await fixture({ web: webKeys, fm: fmKeys });
-  assert.equal(x.html().split('>3/3<').length, 3);
+  assert(x.html().includes('>2/2<') && x.html().includes('>3/3<'));   // rec-3way-v1: the records box left the first fold
   x.click('all', 'off'); x.click('all', 'on');
   await x.advance();
   assert.equal(x.posts.length, 1);
-  assert.equal(x.html().split('>3/3<').length, 3);
+  assert(x.html().includes('>2/2<') && x.html().includes('>3/3<'));   // rec-3way-v1: the records box left the first fold
   assert(x.html().includes('data-ovkall="off"'));
   assert(!x.storage.has('yagobi.ovckprev'));
 });
@@ -348,7 +349,7 @@ test('조각마다 창 / FM · 하나씩 따로 · 정보판을 옮겨도 나머
   fresh.click('pc', 'board', 'web'); await fresh.advance();
   p = fresh.cfg().pieces;
   assert(p.board.web === true && p.scorer.web === false && p.cap.where === 'solo', 'unset pieces are pinned, not dragged along');
-  fresh.click('m', 'pp'); await fresh.advance();
+  fresh.click('rec', 'pp', 'solo'); await fresh.advance();
   assert.equal(fresh.cfg().pieces.pp.on, true);
 });
 
@@ -381,12 +382,60 @@ test('모양 스위치는 기다리지 않고 저장 · 창이 숨겨져도 대�
   x.click('x', '1'); await x.advance(100); await x.open();
   x.click('mode', 'web'); await x.advance(50);
   assert.equal(x.posts.length, 1, 'no 450 ms wait');
-  x.click('k', 'pp');
+  x.click('k', 'goal');
   x.YG.mods.ovck.ovTick(false, () => {});
   assert(x.YG.mods.ovck.isOpen(), 'list in use stays while a save waits');
   await x.advance(50);
   assert.equal(x.posts.length, 2, 'flushed at hide');
-  assert.equal(x.cfg().pieces.pp.on, true);
+  assert.equal(x.cfg().pieces.goal.on, true);
+});
+
+// rec-3way-v1 (jacob 12-23 "지금이 디폴트로 하고(야고비) 원하면 다 따로 뺄 수도 있게")
+test('경기 기록 · 선수 기록: 채팅 위(기본) / 따로 / 끄기', async () => {
+  const x = await fixture({ web: ['on'], fm: ['board', 'cap', 'scorer'] });
+  const fc = () => JSON.parse(x.storage.get('yagobi.fanchat') || '{}');
+  const cur = k => (x.html().match(new RegExp('data-ovkrec="' + k + '" data-v="(\\w+)" class="on"')) || [])[1];
+  assert.equal(cur('info'), 'chat'); assert.equal(cur('pp'), 'chat');           // nothing saved = on top of the chat
+  x.click('rec', 'info', 'solo'); await x.advance();
+  assert.equal(fc().rec, false); assert.equal(x.cfg().pieces.info.on, true); assert.equal(cur('info'), 'solo');
+  x.click('rec', 'info', 'chat'); await x.advance();
+  assert.equal(fc().rec, true); assert.equal(x.cfg().pieces.info.on, false, 'the FM box is switched off, so closing the chat pops nothing up');
+  x.click('rec', 'pp', 'off'); await x.advance();
+  assert.equal(fc().pp, false); assert.notEqual(x.cfg().pieces.pp.on, true); assert.equal(cur('pp'), 'off');
+  x.click('k', 'pp'); await x.advance();                                         // the row itself: off ↔ on top of the chat
+  assert.equal(fc().pp, true); assert.equal(cur('pp'), 'chat');
+  const kept = await fixture({ web: ['on'], fm: ['board', 'pp'], storage: new Map([['yagobi.fanchat', '{"pp":false}']]) });
+  assert.match(kept.html(), /data-ovkrec="pp" data-v="solo" class="on"/, 'a saved 따로 stays');
+});
+
+// start-fm-v1: the core names the pieces that start inside FM; a saved side always wins
+test('처음 자리 · 조각마다 FM 안 / 야고비 창 · 고른 것은 그대로 · 어느 조합에서도 누른 쪽으로', async () => {
+  const T = ['board', 'cap', 'scorer'];
+  const on = { on: true, pieces: { board: { on: true }, cap: { on: true }, scorer: { on: true } } };
+  const tag = (x, k, v) => (x.html().match(new RegExp('<button[^>]*data-ovkpc="' + k + '" data-v="' + v + '"[^>]*>')) || [''])[0];
+  const sides = x => T.map(k => /class="on"/.test(tag(x, k, 'web')) ? 'w' : 'f').join('');
+  for (let m = 0; m < 8; m++) {
+    const startFm = T.filter((k, i) => m >> i & 1), first = T.map((k, i) => m >> i & 1 ? 'f' : 'w').join('');
+    for (let i = 0; i < 3; i++) {
+      const x = await fixture({ host: true, web: ['on'], cfg: on, startFm });
+      assert.equal(sides(x), first, 'start ' + startFm);
+      const to = first[i] === 'w' ? 'fm' : 'web', want = T.map((k, n) => n === i ? to[0] : first[n]).join('');
+      x.click('pc', T[i], to); await x.advance();
+      assert.equal(sides(x), want, startFm + ' press ' + T[i]);
+      x.click('pc', T[i], to === 'fm' ? 'web' : 'fm'); await x.advance();
+      assert.equal(sides(x), first, startFm + ' back ' + T[i]);
+    }
+  }
+  const all = await fixture({ host: true, web: ['on'], cfg: on, startFm: T });
+  assert.match(all.html(), /전부 FM 안<\/b><small>더 가벼움 · 기본/); assert.doesNotMatch(all.html(), /따로 뜨는 창 · 기본/);
+  const none = await fixture({ host: true, web: ['on'], cfg: on, startFm: [] });
+  assert.match(none.html(), /따로 뜨는 창 · 기본/); assert.doesNotMatch(none.html(), /가벼움 · 기본/);
+  const web = copy(on); web.pieces.board.web = web.pieces.scorer.web = true; web.pieces.cap.where = 'board';
+  assert.equal(sides(await fixture({ host: true, web: ['on'], cfg: web, startFm: T })), 'www', 'who pressed 전부 야고비 창 keeps it');
+  const top = await fixture({ host: true, web: ['on'], cfg: on, startFm: T, storage: [['yagobi.stage.cap', 'chat']] });
+  assert.equal(sides(top), 'fwf', '비서 on top of the fan chat stays there');
+  top.click('pc', 'cap', 'fm'); await top.advance();
+  assert.equal(sides(top), 'fff');
 });
 
 module.exports = { fixture, fmKeys, source, live };

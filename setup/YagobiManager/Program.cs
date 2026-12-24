@@ -125,6 +125,7 @@ namespace YagobiManager
                 new KeyValuePair<string, Action<MainForm>>("1c-check-gamepass", f => { f.State = new GameState { GameDir = @"D:\XboxGames\Football Manager 27\Content", FoundByXbox = true, LoaderBuild = 0, OtherMods = new List<string>(), SdkCached = true }; f.ShowCheck(); }),
                 new KeyValuePair<string, Action<MainForm>>("2-edition", f => { f.Chosen = Edition.Basic; f.ShowEdition(); }),
                 new KeyValuePair<string, Action<MainForm>>("2b-edition-recap", f => { f.Chosen = Edition.Recap; f.ShowEdition(); }),
+                new KeyValuePair<string, Action<MainForm>>("2c-edition-overlay", f => { f.Chosen = Edition.Overlay; f.ShowEdition(); }),
                 new KeyValuePair<string, Action<MainForm>>("3-progress", f =>
                 {
                     f.Chosen = Edition.Basic;
@@ -139,6 +140,7 @@ namespace YagobiManager
                 }),
                 new KeyValuePair<string, Action<MainForm>>("4-done", f => { f.Chosen = Edition.Ai; f.ShowDone(); }),
                 new KeyValuePair<string, Action<MainForm>>("4c-done-recap", f => { f.Chosen = Edition.Recap; f.ShowDone(); }),
+                new KeyValuePair<string, Action<MainForm>>("4d-done-overlay", f => { f.Chosen = Edition.Overlay; f.ShowDone(); }),
                 new KeyValuePair<string, Action<MainForm>>("4b-failed", f =>
                 {
                     f.Chosen = Edition.Basic;

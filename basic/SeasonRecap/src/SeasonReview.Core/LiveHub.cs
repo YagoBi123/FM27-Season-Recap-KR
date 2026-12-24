@@ -95,10 +95,12 @@ namespace SeasonReview
         internal static bool MatchOn { get { lock (Gate) return _matchJson != null && DateTime.UtcNow - _matchAt < TimeSpan.FromMinutes(2); } }
         internal static void PictureDecoder() => BeforePictures?.Invoke();
 
+        /// <summary>feed-v1: an overlay edition reads for itself; there is no dashboard to ask.</summary>
+        internal static bool AlwaysRead;
         /// <summary>A dashboard has asked for something within the last 90 seconds.</summary>
         public static bool ClientActive
         {
-            get { lock (Gate) return DateTime.UtcNow - _clientSeen < TimeSpan.FromSeconds(90); }
+            get { if (AlwaysRead) return true; lock (Gate) return DateTime.UtcNow - _clientSeen < TimeSpan.FromSeconds(90); }
         }
 
         public static long Version { get { lock (Gate) return _version; } }
@@ -309,6 +311,9 @@ namespace SeasonReview
             }
         }
         /// <summary>rt-one-v1 (C#): the last season-stats read, only when it is this club's and at most 10 game days from <paramref name="date"/>.</summary>
+        // v14: the app's /api/season-merit inputs (latest full read + latest stats), so the in-FM recap can score with the same ones
+        internal static (SeasonData Data, string Stats) MeritInputs() { lock (Gate) return (_meritSnapshot, _statsJson); }
+
         internal static string StatsFor(DateTime? date)
         {
             lock (Gate)
@@ -1538,9 +1543,10 @@ namespace SeasonReview
                         {
                             bool partial = RecapOnly && ((today.Day > 1 && _book.Months.Count == 0) ||
                                 PlayedAlready(d, today));
-                            _book.Months[month] = new Start { Date = stamp, Players = now, Partial = partial };
+                            _book.Months[month] = FromLast(d, today, key + "|" + owner, now) ?? new Start { Date = stamp, Players = now, Partial = partial };
                             _dirty = true;
                         }
+                        Remember(d, today, key + "|" + owner, now);
                         Flush();
                     }
                     if (_book == null || _book.Key != key || _book.Owner != owner || _loadedPath != File) return result;
@@ -1600,6 +1606,39 @@ namespace SeasonReview
             }
             catch (Exception) { /* a nicety */ }
             return result;
+        }
+
+        // month-last-v1 (PC 12-24: 1 May's match counted in April, because May was first read on 3 May).
+        // The last read before a new month is that month's true start, when no match was missed in between.
+        private static Start _last;
+        private static string _lastKey, _lastMonth;
+        private static DateTime _lastMatch;
+
+        private static DateTime LatestMatch(SeasonData d, DateTime before)
+        {
+            var latest = DateTime.MinValue;
+            foreach (var m in d.Matches)
+                if (m.Date is DateTime at && at.Date < before && at.Date > latest) latest = at.Date;
+            return latest;
+        }
+
+        private static Start FromLast(SeasonData d, DateTime today, string key, Dictionary<string, Totals> now)
+        {
+            var first = new DateTime(today.Year, today.Month, 1);
+            if (_last == null || _lastKey != key || _lastMonth != first.AddMonths(-1).ToString("yyyy-MM", CultureInfo.InvariantCulture)) return null;
+            if (_lastMatch != LatestMatch(d, first)) return null;
+            // Only when this month already has a match, and nobody played more than those matches since the last read.
+            int games = d.Matches.Count(m => !m.Friendly && m.Date is DateTime at && at.Date >= first && at.Date <= today.Date);
+            if (games == 0 || now.Any(p => p.Value.Apps - (_last.Players.TryGetValue(p.Key, out var was) ? was.Apps : p.Value.Apps) > games)) return null;
+            return new Start { Date = first.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), Players = _last.Players };
+        }
+
+        private static void Remember(SeasonData d, DateTime today, string key, Dictionary<string, Totals> now)
+        {
+            _last = new Start { Players = now };
+            _lastKey = key;
+            _lastMonth = today.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+            _lastMatch = LatestMatch(d, today.Date.AddDays(1));
         }
 
         private static bool PlayedAlready(SeasonData d, DateTime boundary) =>
@@ -1701,6 +1740,8 @@ namespace SeasonReview
             /// <summary>Which save this is (career name and start), so Yagobi keeps each save's own notes.</summary>
             public string career;
             public bool seasonComplete, readyForFinalReview, hasCrest, hasLeagueLogo;
+            public int seasonMvpMin;   // the fewest games that count for it
+            public string seasonMvp;   // the recap's one 시즌 MVP, so the page never names a second
             public ReportBuilder.ReviewChapter[] reviewChapters;
             public Dictionary<string, string> recapHeadlines;
             public Status status;
@@ -2160,7 +2201,7 @@ namespace SeasonReview
                 nation = d.Nation,
                 // v5.20 (#34): the save's own name, so a linked save keeps its own notes, fan club and Y코인 on the page.
                 career = string.IsNullOrWhiteSpace(d.SaveName ?? d.Career) ? null : (d.SaveName ?? d.Career) + "|" + (d.CareerStart ?? ""),
-                seasonComplete = d.SeasonComplete,
+                seasonComplete = d.SeasonComplete, seasonMvp = d.PlayerOfTheSeason?.Name, seasonMvpMin = d.PlayerOfTheSeasonMinimum,
                 readyForFinalReview = d.ReadyForFinalReview,
                 reviewChapters = ReportBuilder.ReviewChapters(d.ReadyForFinalReview),
             };
@@ -2405,6 +2446,12 @@ namespace SeasonReview
                     zone = LeagueRules.Zone(d.Division, d.Standings.Count, place);
                 // zone-po-v1 (PC check 36bfab88, Championship 44/46: FM marked 1–8 all '플레이오프', legend '플레이오프 1–8'): before the
                 // season ends FM's play-off mark also covers the automatic places; where the league's rules say 우승/승격, those win.
+                // zone-down-v1 (PC 12-23, Championship 45/46: FM marks 22-24 red, the table only 24): the first 강등 fate is one club that is
+                // already down. Cups never move the relegation places, so until the season ends the league's rule still marks the others.
+                // zone-open-v1 (PC 12-24, Championship 44/46: FM's own table marks 3-8, ours only 3-7): the seven clubs sure of a play-off had the
+                // fate, 8th had none yet. Cups do not move the promotion and play-off places either.
+                else if (!fated && !over && row.Position is int low && LeagueRules.Zone(d.Division, teams, low) is string open && (open is "down" or "playoff" or "up"))
+                    zone = open;
                 else if (fated && zone == "playoff" && !over && row.Position is int top
                          && LeagueRules.Zone(d.Division, teams, top) is string rule && (rule == "champion" || rule == "up"))
                     zone = rule;

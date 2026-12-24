@@ -47,8 +47,8 @@ body.v6 :is(.ghost, .pill) { border-color: var(--tr-rim); }
 html:not(.yg-live) body.v6 :is(button.primary, .ghost):hover { filter: brightness(1.08); }
 
 /* 표 = 금 머리줄 · 나뭇결 줄무늬 */
-body.v6 .view table:not(.paper table) th { background: linear-gradient(180deg, #5a3a1a, #3e2810); color: #ffe7b0; border-color: var(--tr-edge); font-weight: 700; }
-html[data-theme="light"] body.v6 .view table:not(.paper table) th { background: linear-gradient(180deg, #8a5a22, #6b4216); color: #fff3d6; }
+body.v6 .view table:not(.paper table, .ol-it) th { background: linear-gradient(180deg, #5a3a1a, #3e2810); color: #ffe7b0; border-color: var(--tr-edge); font-weight: 700; }
+html[data-theme="light"] body.v6 .view table:not(.paper table, .ol-it) th { background: linear-gradient(180deg, #8a5a22, #6b4216); color: #fff3d6; }
 body.v6 .view table:not(.paper table) tbody tr:nth-child(even) > td { background: rgba(242, 179, 61, .045); }
 body.v6 .view table:not(.paper table) td { border-color: color-mix(in srgb, var(--tr-rim) 22%, transparent); }
 
@@ -112,3 +112,8 @@ html[data-theme="light"] body.v6 #v6how { background: rgba(120, 70, 20, .07); }
 body.v6 :is(#v6rooms .sub.on, #v6bar > button.on:not(.v6q), .seg > button.on) { background: var(--tr-gold-flat); }
 body.v6 #v6rooms .sub.on svg { color: var(--tr-gold-ink); }
 body.v6 #v6rooms .sub { padding-inline: 10px; letter-spacing: 0; }
+/* theme-audit-v1 */
+html[data-theme="light"] body.v6 header.top #liveDot, html[data-theme="light"] body.v6 header.top #liveDot * { color: #fff3d6; }
+html[data-theme="light"] body.v6 .view#view-youth table.ytable thead th:nth-child(n) { color: #5a3a1a; }
+html[data-theme="light"] body.v6 .view table th :is(small, button, button *) { color: #ffe7b0; }
+html[data-theme="light"] body.v6 .lab-tabs button.on { color: var(--tr-gold-ink) !important; }

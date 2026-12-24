@@ -135,13 +135,13 @@
       const me = c.table.find(t => t.mine), pts = t => num(t.points);
       if (!me || pts(me) == null || c.table.length < 6) return grid(['순','팀','경기','승','무','패','득실','승점','최근 5'],body,'md-standings') + legend;
       const i = c.table.indexOf(me), good = ['champion','europe','europe2','europe3','up','playoff'];
-      const goals = [];
+      const goals = [], over = !(d.next || []).length && (d.seasonComplete || d.status?.remaining === 0 && d.status.played > 0);   // season over: the gaps are final, not something still ahead
       const above = c.table.slice(0,i).reverse().find(t => t.zone !== me.zone && good.includes(t.zone) && pts(t) != null);
-      if (above) goals.push(b(zl[above.zone]+'까지 '+(pts(above)-pts(me))+'점','mint') + note(show(above.pos)+'위 '+above.team+' '+pts(above)+'점'));
-      else if (i > 0 && pts(c.table[i-1]) != null) goals.push(b(show(c.table[i-1].pos)+'위까지 '+(pts(c.table[i-1])-pts(me))+'점','mint') + note(c.table[i-1].team+' '+pts(c.table[i-1])+'점'));
+      if (above) goals.push(b(zl[above.zone]+(over?' 자리와 ':'까지 ')+(pts(above)-pts(me))+(over?'점 차로 끝':'점'),'mint') + note(show(above.pos)+'위 '+above.team+' '+pts(above)+'점'));
+      else if (i > 0 && pts(c.table[i-1]) != null) goals.push(b(show(c.table[i-1].pos)+(over?'위와 ':'위까지 ')+(pts(c.table[i-1])-pts(me))+(over?'점 차로 끝':'점'),'mint') + note(c.table[i-1].team+' '+pts(c.table[i-1])+'점'));
       const below = c.table.slice(i+1).find(t => t.zone !== me.zone && pts(t) != null);
       if (good.includes(me.zone) && below) goals.push(b(zl[me.zone]+' 자리 '+(pts(me)-pts(below))+'점 앞','gold') + note(show(below.pos)+'위 '+below.team+' '+pts(below)+'점'));
-      else { const down = c.table.slice(i+1).find(t => t.zone === 'down' && pts(t) != null); if (down) goals.push(b('강등권과 '+(pts(me)-pts(down))+'점 차',pts(me)-pts(down) <= 6 ? 'red' : 'muted') + note(show(down.pos)+'위 '+down.team+' '+pts(down)+'점')); }
+      else { const down = c.table.slice(i+1).find(t => t.zone === 'down' && pts(t) != null); if (down) goals.push(b('강등권과 '+(pts(me)-pts(down))+(over?'점 차로 끝':'점 차'),pts(me)-pts(down) <= 6 ? 'red' : 'muted') + note(show(down.pos)+'위 '+down.team+' '+pts(down)+'점')); }
       const from = Math.max(0, Math.min(c.table.length-5, i-2));
       const near = c.table.slice(from, from+5).map(t => tr([rank(t),team(d,t.team,t.logo),show(t.played),show(t.gd),b(show(t.points)),form(t.form)],t.mine?'md-on':'')).join('');
       const left = num(me.played) != null && c.table.length > 1 ? (c.table.length-1)*2 - me.played : null;
@@ -231,7 +231,7 @@
   const friendly=g=>!!g.friendly || Y.isFriendlyComp(g.comp);
   function calendar(d,nx) {
     const begin = today(d);
-    if (!valid(begin)) return panel('경기 몰림 달력','',note('기준일을 확인할 수 없어요.'));
+    if (!valid(begin)) return panel('경기 몰림 달력','',note('게임 날짜를 확인할 수 없어요.'));
     const days = Array.from({length:21},(_,i)=>ahead(begin,i));
     const matches = nx.filter(g=>days.includes(day(g.date)));
     const cells = days.slice(0,7).map(s=>note('일월화수목금토'[new Date(s).getUTCDay()])).join('') +
@@ -275,11 +275,11 @@
     const fixtures=t=>t.mine?ours:fx.filter(g=>g.h===t.team || g.a===t.team)
       .map(g=>({opp:g.h===t.team?g.a:g.h,date:g.d})).filter(g=>g.opp);
     const compareTeams=aligned?[me,...rivals.filter(t=>fixtures(t).some(g=>num(lookup(d,g.opp)?.pos)>0))]:[];
-    const compare=panel('남은 상대 평균 순위',note('확인된 일정'), compareTeams.map(t=>{
+    const compare=panel('남은 상대 평균 순위','', compareTeams.map(t=>{
       const games=fixtures(t);
       const rank=games.map(g=>num(lookup(d,g.opp)?.pos)).filter(p=>p>0 && p<=n), avg=mean(rank);
       if (!avg) return '';
-      const sum=pair('<span class="md-rk">'+team(d,t.team,t.logo)+'</span>'+bar((n+1-avg)/n*100,t.mine?'mint':'blue')+note(rank.length+'경기')+b(show(avg,1,'위')));
+      const sum=pair('<span class="md-rk">'+team(d,t.team,t.logo)+'</span>'+bar((n+1-avg)/n*100,t.mine?'mint':'blue')+note(rank.length+'경기')+b('평균 '+Math.round(avg)+'위'));
       const details=compareTeams.length===1 ? games.slice(0,3).map(g=>{
         const opp=lookup(d,g.opp);
         return opp && validRank(opp)?pair(note(md(g.date))+team(d,g.opp,g.logo)+b(opp.pos+'위','blue')):'';
@@ -319,6 +319,7 @@
       if (promotion.length && table.slice(0,Math.max(...promotion)).every(t=>t.zone==='up'||t.zone==='champion')) calc+=target(Math.max(...promotion),'자동 승격');
       calc+=target(1,'우승')+note('자력 확정 · 승점 단독 우위 기준');
     }
+    if (!left && !nx.length && st.played>0) return ['',''];   // season-over-v1: nothing left to race for
     return [compare,panel('순위 경쟁',left>0?note(left+'경기 남음'):'',calc+games||note('남은 경기 수와 순위표가 필요해요.'))];
   }
   function schedule(d,games) {
@@ -391,7 +392,7 @@
     const wdl=a=>{ const w=a.filter(g=>+g.gf>+g.ga).length, l=a.filter(g=>+g.gf<+g.ga).length; return [w,a.length-w-l,l]; };
     const big=offDone.filter(g=>+g.gf>+g.ga).sort((x,y)=>(y.gf-y.ga)-(x.gf-x.ga)||y.gf-x.gf)[0];
     const [sw,sd,sl]=wdl(offDone), hm=wdl(offDone.filter(g=>g.home)), aw=wdl(offDone.filter(g=>!g.home));
-    const season=offDone.length?panel('이번 시즌 한눈에',note('공식전 '+offDone.length+'경기'),
+    const season=offDone.length?panel('이번 시즌 한눈에',note(offDone.length+'경기'),
       el('wdl3','<span>'+b(sw,'mint')+note('승')+'</span><span>'+b(sd)+note('무')+'</span><span>'+b(sl,'red')+note('패')+'</span>')+
       pair(note('홈')+b(hm[0]+'승 '+hm[1]+'무 '+hm[2]+'패'))+pair(note('원정')+b(aw[0]+'승 '+aw[1]+'무 '+aw[2]+'패'))+
       (big?pair(note('가장 큰 승리')+flex(result(big.gf,big.ga)+note(big.opp))):''),'md-season'):'';
@@ -470,7 +471,7 @@
       team(d,m.opp,m.logo)+pair(note(md(m.when))+result(m.gf,m.ga)))).join('')));
   }
   function analysis(d,list) {
-    if (!list.length) return panel('경기 분석','',note('경기 종료 후 기록이 여기에 표시돼요.'));
+    if (!list.length) return Y.modPiece('empty','page',['analysis',d]);
     const m=list.find(g=>g.id===state.mcSel)||list[0], r=m.r;
     const selection=panel('경기 선택',note(list.length+'경기'),list.map(g=>button('select',g.id,
       note(md(g.when))+ha(g.home)+team(d,g.opp,g.logo)+result(g.gf,g.ga),'md-game'+(g===m?' md-on':''))).join(''),'md-select');
@@ -619,6 +620,7 @@
     const head=el('tools',flex(b('시즌 흐름')+choice('season',seasons.map(v=>[v,v]),controls.season,'시즌') +
       choice('competition',[['','전체 대회'],...comps.map(v=>[v,v])],controls.competition,'대회')+
       choice('site',[['','홈 · 원정'],['H','홈'],['A','원정']],controls.site,'장소')) + note('숫자와 막대는 고른 조건의 '+list.length+'경기'));
+    if (!active && !within.length) return Y.modPiece('empty','page',['trend',d]);
     if (!active) return head+panel('경기별 기록','',note('이 조건에 맞는 경기 기록이 없어요.'));
     const way=mine?journey(d,within):null, me=rows(d.table).find(t=>t.mine), rounds=+d.chart?.length||0;
     const end=mine && me && num(me.points)!=null && +me.played>=5 && rounds>+me.played?Math.round(me.points/me.played*rounds):null;
@@ -744,6 +746,23 @@
     if (html==null) return;
     root._stamp=stamp;
     if(view==='analysis') root._viz=viz;
+    // flow-fit-v1: the running charts sit under the shorter of the two columns (ratings | shots and goals), so neither ends in a blank
+    function place(){
+      const duo=root.querySelector('.md-duo'), row=root.querySelector('.md-flowrow'), men=duo?.querySelector('.md-men'), side=duo?.querySelector('.md-side');
+      if (!row || !men || !side) return;
+      const two=getComputedStyle(duo).gridTemplateColumns.split(' ').length>1, gap=two && side.offsetHeight ? side.offsetHeight-(men.offsetHeight+70) : 0;
+      const to=gap>230?'l':gap<-230?'r':'';
+      if ((duo.dataset.flow||'')===to) return;
+      duo.dataset.flow=to;
+      if (to) duo.append(row); else duo.after(row);
+    }
+    function watch(){
+      root._fit?.disconnect();
+      const duo=root.querySelector('.md-duo');
+      if (!duo || !root.querySelector('.md-flowrow') || !window.ResizeObserver) return;
+      root._fit=new ResizeObserver(()=>requestAnimationFrame(place));
+      for (const x of [duo.querySelector('.md-men'),duo.querySelector('.md-side')]) if (x) root._fit.observe(x);
+    }
     function zones(slot){
       Y.loadMod('shot642',()=>{
         if (slot.isConnected && slot._match===report && state.view===view) Y.mods.shot642.mount(slot,d,report);
@@ -791,6 +810,7 @@
     root.innerHTML=html;
     root._markup=html;
     shots();
+    watch();
     const gameList=root.querySelector('.md-select .md-body');
     if (gameList && scroll && first===gameList.querySelector('.md-game')?.dataset.value) gameList.scrollTop=scroll;
     const active=root.querySelector('.md-fx .md-on');

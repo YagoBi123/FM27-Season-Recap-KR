@@ -24,16 +24,36 @@ namespace SeasonReview
             internal int Shape, FirstLoan, Slot = -1;
             internal bool ScoreMode;
 
+            internal readonly SeasonData Snap;   // v14: the read and stats this board was scored from
+            internal readonly string Stats;
+
             internal A3MeritBoard(RecapRcx owner)
             {
                 var data = owner.Data;
-                Book = SeasonMerit.For(data, LiveHub.StatsFor(data.Date));
+                // v14 (PC c903ebfa: Beadle 86 in the app, 80 here; Stansfield 62 C, 83 A 15 s later): score with exactly what the
+                // app's /api/season-merit uses when that read is this recap's save, club, season and day; the players are then
+                // matched back to this recap's rows by FM id, else by name. Otherwise this recap's own read with the stats of its day.
+                var (snap, stats) = LiveHub.MeritInputs();
+                bool same = snap != null && snap.Club == data.Club && snap.Season == data.Season && (snap.Career ?? "") == (data.Career ?? "") &&
+                    snap.Date?.Date == data.Date?.Date;
+                Snap = same ? snap : null;
+                Stats = same ? stats : LiveHub.StatsFor(data.Date);
+                Book = SeasonMerit.For(same ? snap : data, Stats);
+                if (same && !ReferenceEquals(snap, data))
+                {
+                    var byId = data.Players.Where(p => p?.PersonId != null).GroupBy(p => p.PersonId.Value).Where(g => g.Count() == 1).ToDictionary(g => g.Key, g => g.First());
+                    var byName = data.Players.Where(p => !string.IsNullOrEmpty(p?.Name)).GroupBy(p => p.Name, StringComparer.Ordinal).Where(g => g.Count() == 1).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+                    foreach (var p in Book.Players)
+                        if (p.Source != null)
+                            p.Source = p.Source.PersonId is uint id && byId.TryGetValue(id, out var mine) ? mine :
+                                p.Source.Name != null && byName.TryGetValue(p.Source.Name, out var named) ? named : null;
+                }
                 ById = Book.Players.ToDictionary(p => p.Id, StringComparer.Ordinal);
-                ByPlayer = Book.Players.Where(p => !p.Loan && p.Source != null).ToDictionary(p => p.Source);
+                ByPlayer = Book.Players.Where(p => !p.Loan && p.Source != null).GroupBy(p => p.Source).ToDictionary(g => g.Key, g => g.First());
                 Squad = ByPlayer.Keys.ToArray();
                 Loans = Book.Players.Where(p => p.Loan)
                     .OrderByDescending(p => p.Score).ThenBy(p => p.Name, StringComparer.Ordinal).ToArray();
-                var assessed = Book.Players.Where(p => p.Score.HasValue && !string.IsNullOrEmpty(p.Grade)).ToArray();
+                var assessed = Book.Players.Where(p => !p.Loan && p.Score.HasValue && !string.IsNullOrEmpty(p.Grade)).ToArray();   // v16: players out on loan are not in the squad table (25 vs 22), like the app
                 foreach (var player in assessed)
                 {
                     int index = "SABCDF".IndexOf(player.Grade[0]);
@@ -50,11 +70,29 @@ namespace SeasonReview
             get
             {
                 var owner = Rx;
-                if (_a3Evaluations.TryGetValue(owner, out var existing)) return existing;
+                if (_a3Evaluations.TryGetValue(owner, out var existing))
+                {
+                    // v14: a board scored before the stats (or a newer read of the same day) arrived is scored again, keeping its picks
+                    if (LiveMatch.LiveNow || !A3MeritStale(owner, existing)) return existing;
+                    _a3Evaluations.Remove(owner);
+                    var fresh = _a3Evaluations.GetValue(owner, key => new A3MeritBoard(key));
+                    fresh.Expanded = existing.Expanded; fresh.Shape = existing.Shape; fresh.FirstLoan = existing.FirstLoan; fresh.Slot = existing.Slot; fresh.ScoreMode = existing.ScoreMode;
+                    return fresh;
+                }
                 // A manual panel open must not trigger the optimizer during a match.
                 return LiveMatch.LiveNow ? null : _a3Evaluations.GetValue(owner, key => new A3MeritBoard(key));
             }
         }
+        private static bool A3MeritStale(RecapRcx owner, A3MeritBoard board)
+        {
+            var data = owner.Data;
+            var (snap, stats) = LiveHub.MeritInputs();
+            bool same = snap != null && snap.Club == data.Club && snap.Season == data.Season && (snap.Career ?? "") == (data.Career ?? "") &&
+                snap.Date?.Date == data.Date?.Date;
+            return same ? !ReferenceEquals(snap, board.Snap) || !ReferenceEquals(stats, board.Stats)
+                : board.Snap != null || !ReferenceEquals(LiveHub.StatsFor(data.Date), board.Stats);
+        }
+
         // 34 reference units at 1280 become 30 physical pixels.
         private float A3MeritRow => RxSmall ? 34f : 32f;
         private static string A3MeritNumber(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);

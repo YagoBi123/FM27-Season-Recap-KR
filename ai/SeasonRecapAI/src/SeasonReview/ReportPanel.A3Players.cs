@@ -23,6 +23,12 @@ namespace SeasonReview
                     portrait = art.MvpPortrait;
                 if (player.SquadNumber > 0) number = player.SquadNumber.Value.ToString();
             }
+            if (_a3Rec?.Probe is { } probe)   // recap-draw-v4: a row's face, recorded (the picture goes on as a slot)
+            {
+                probe.Face = player?.Name ?? (A3UsableName(name) ? name : null);
+                probe.Tag = int.TryParse(number, out int shirt) && shirt > 0 ? shirt.ToString() : A3UsableName(name) ? StringInfo.GetNextTextElement(name.Trim()) : null;
+                return;
+            }
             float pixels = RxUnit(side);
             var image = portrait == null || portrait == art?.Kit ? null : Picture(portrait, pixels, pixels);
             if (image != null)
@@ -170,14 +176,21 @@ namespace SeasonReview
                         hint += delta == 0 ? "  같은 기록" : (delta > 0 ? "  ▲ " : "  ▼ ") + Math.Abs(delta);
                     }
                 }
-                A3StatStrip(host, grades,
+                // recap-draw-v8: in a paint look the hero and its grade tile are a picture; the roster, its sorting and the pitches stay boxes
+                if (!_a3GraphTop)   // recap-draw-v10: the app-layout picture above is this chapter's top
+                A3PaintPart(host, "hero", top => A3StatStrip(top, grades,
                     (p.Goals > 0 && p.Goals == scorer.Goals ? "최다 득점" : "선택 선수 득점", p.Goals + "골", hint),
                     ("출전", p.Appearances + "경기", p.Minutes > 0 ? p.Minutes.ToString("N0") + "분" : p.Appearances == 0 ? "미출전" : "모든 대회"),
                     ("도움", p.Assists + "개", p.Name),
                     ("공격 포인트", (p.Goals + p.Assists) + "개", p.Appearances > 0 ? "경기당 " + RecapRcx.PlayerPage.PerGame(p) + "개" : null),
                     ("평균 평점", A3PlayerRate(p.AverageRating), p.Name),
                     ("최다 도움", creator.Assists > 0 ? creator.Assists + "개" : null, creator.Name),
-                    ("1군 선수", active.Count + "명", "임대 보낸 선수 제외"));
+                    ("1군 선수", active.Count + "명", "임대 보낸 선수 제외")), page =>
+                {
+                    if (review.Leaders.Length == 0) return;
+                    page.Grades = review.Counts.ToArray();
+                    page.GradeNote = review.Book.Pending ? "진행 중" : null;
+                });
 
                 // recap-a3-fit5 (jacob 12-23 "실제자리를 빼고 포메를 키우든가"): no 실제 자리 box here; the XI gets its room.
                 A3Grid(host,
@@ -187,6 +200,7 @@ namespace SeasonReview
                         A3ElevenModes(area, review);
                         if (A3Columns >= 3) A3PlayerSummary(area, active, p);
                     }));
+                A3PaintPart(host, "xi", area => A3XiNotes(area, review));   // xi-note-infm-v1; recap-draw-v8 paints the cards: the app's note under each best-XI player
             }
             else if (review.Loans.Length > 0) A3StatStrip(host, grades,
                 ("임대 간 선수", review.Loans.Length + "명", "임대 구단 기록"));
@@ -328,6 +342,7 @@ namespace SeasonReview
             var lines = pitch.Lines.Where(line => line != null)
                 .Select(line => line.Where(s => s != null && A3UsableName(s.Name)).OrderBy(s => s.X).ToArray())
                 .Where(line => line.Length > 0).Reverse().ToArray();
+            lines = RxPairPivot(lines, s => s.X);   // form-all-v1: 4-1-1-3-1 is five rows, so it gets the pitch, not the plain table
             if (lines.Sum(t => t.Length) < 2) return;
             var players = squad.GroupBy(p => p.Name, StringComparer.Ordinal).Where(g => g.Count() == 1)
                 .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
@@ -361,7 +376,8 @@ namespace SeasonReview
             // recap-a3-fit6 (PC 12-23: pitch still low, 'Gray'/'Fry' cut under the y): taller spots, bigger faces,
             // the name line has room for descenders.
             float height = lines.Max(t => t.Length) == 5 ? 80f : 100f;
-            var field = RxLine(card, Math.Max(4, lines.Max(t => t.Length)) * height);
+            float fieldHeight = Math.Max(4, lines.Max(t => t.Length)) * height;
+            var field = RxLine(card, fieldHeight);
             for (int i = 0; i < lines.Length; i++)
             {
                 var lane = RxStack(field);
@@ -377,6 +393,9 @@ namespace SeasonReview
                 {
                     players.TryGetValue(spot.Name, out var p);
                     var strip = RxLine(lane, height - 2f);
+                    // Attacking right, our left is on top: a man alone in his line keeps his own side.
+                    if (lines[i].Length == 1 && Math.Abs(spot.X - 50f) > 1f)
+                        strip.style.top = new StyleLength(RxUnit(Math.Clamp((spot.X - 50f) / 100f * fieldHeight, (height - fieldHeight) / 2f, (fieldHeight - height) / 2f)));
                     strip.style.backgroundColor = new StyleColor(p != null && _rcxPlayer == p ?
                         Color.Lerp(RxSurface.TitleBg, SeasonGold, .14f) : RxSurface.TitleBg);
                     strip.style.marginRight = new StyleLength(RxUnit(3f));
@@ -678,9 +697,9 @@ namespace SeasonReview
         private void A3Ledger(VisualElement area, A3DealView[] all)
         {
             if (all.Length == 0) return;
-            int limit = Math.Clamp((int)((RxHeight - (RxWide ? 341f : 215f)) / RxLedgerHeight), 5, 22);
+            int limit = _a3Rec != null ? 22 : Math.Clamp((int)((RxHeight - (RxWide ? 341f : 215f)) / RxLedgerHeight), 5, 22);   // a painted page scrolls
             if (_a3FirstDeal >= all.Length) _a3FirstDeal = 0;
-            if (all.Length > limit)
+            if (all.Length > limit && _a3Rec == null)
             {
                 var pager = RxLine(area, RxRow);
                 RxLabel(pager, "이적 내역", 16f, TextColor, true);
@@ -706,6 +725,13 @@ namespace SeasonReview
                     var art = t.Player == null ? Rx.Doc.Artwork?.Face(t.Deal.PersonId) : null;
                     A3PlayerFace(row, t.Player, 24f, art, name: t.Deal.Player);
                 }, badgeBefore: 3);
+            if (_a3Rec != null && all.Length > limit && A3RecLast(area) is { } box)   // recap-draw-v5: the pages as click slots
+            {
+                int start = _a3FirstDeal;
+                box.PagerText = $"{start + 1}~{Math.Min(all.Length, start + limit)} / {all.Length}";
+                if (start > 0) box.PagerPrev = A3RecAction(() => { _a3FirstDeal = Math.Max(0, start - limit); RxRefresh(); });
+                if (start + limit < all.Length) box.PagerNext = A3RecAction(() => { _a3FirstDeal = start + limit; RxRefresh(); });
+            }
         }
 
         private void A3CashFlow(VisualElement area, A3DealView[] incoming)
@@ -713,6 +739,24 @@ namespace SeasonReview
             var d = Rx.Data;
             if (!d.FeesPaid.HasValue || !d.FeesReceived.HasValue ||
                 !double.IsFinite(d.FeesPaid.Value) || !double.IsFinite(d.FeesReceived.Value)) return;
+            if (_a3Rec != null)   // recap-draw-v5
+            {
+                var items = new List<(char, string, string, float, bool)>();
+                double most = Math.Max(1d, Math.Max(d.FeesPaid.Value, d.FeesReceived.Value));
+                items.Add(('p', "영입 지출", A3Money(d.FeesPaid.Value), 0f, true)); items.Add(('b', null, null, (float)(d.FeesPaid.Value / most), true));
+                items.Add(('p', "방출 수입", A3Money(d.FeesReceived.Value), 0f, false)); items.Add(('b', null, null, (float)(d.FeesReceived.Value / most), false));
+                if (d.NetSpend is double n && double.IsFinite(n)) items.Add(('p', n >= 0 ? "순지출" : "순수입", A3Money(Math.Abs(n)), 0f, true));
+                var best = incoming.Where(t => t.Player != null && t.Fee > 0 && t.Points > 0).OrderBy(t => t.Fee / t.Points).FirstOrDefault();
+                if (best != null && A3Columns >= 3)
+                {
+                    string tag = best.Player.SquadNumber > 0 ? best.Player.SquadNumber.Value.ToString() : StringInfo.GetNextTextElement(best.Deal.Player.Trim());
+                    items.Add(('f', best.Player.Name, tag, 0f, false));
+                    items.Add(('t', $"{best.Apps}경기   {best.Goals}골   {best.Assists}도움", null, 0f, false));
+                    items.Add(('t', $"시즌 공격 포인트당 {A3Money(best.Fee / best.Points)}", null, 0f, true));
+                }
+                A3RecAdd(area, new BoardArt.PageBox { Kind = BoardArt.BoxKind.Lines, Title = "이적료 흐름", Hint = A3MoneyUnit, Items = items.ToArray() });
+                return;
+            }
             var card = RxCard(area, "이적료 흐름", 0f, A3MoneyUnit);
             var body = RxLine(card);
             var bars = RxStack(body, 1.4f);
@@ -754,6 +798,23 @@ namespace SeasonReview
             if (max <= 0) return;
             double bottom = Math.Max(0d, Math.Floor(points[^1].Rating.Value * 2d) / 2d - .25d);
             double top = Math.Min(10d, Math.Ceiling(points[0].Rating.Value * 2d) / 2d + .25d);
+            if (_a3Rec != null)   // recap-draw-v5: every dot, names where they do not crowd (as below)
+            {
+                var named = new List<(float X, float Y)>();
+                var dots = points.Select(t =>
+                {
+                    float px = (float)(t.Fee.Value / max), py = (float)((t.Rating.Value - bottom) / (top - bottom));
+                    bool say = named.Count < 6 && !named.Any(q => Math.Abs(q.X - px) < .22f && Math.Abs(q.Y - py) < .2f);
+                    if (say) named.Add((px, py));
+                    return (px, py, -1, say ? t.Deal.Player : null);
+                }).ToArray();
+                A3RecAdd(area, new BoardArt.PageBox
+                {
+                    Kind = BoardArt.BoxKind.Scatter, Title = "영입 이적료와 평점", Hint = points.Length + "명", Dots = dots,
+                    Foot = "이적료  0 ~ " + A3Money(max), FootRight = $"평점  {bottom:0.00} ~ {top:0.00}",
+                });
+                return;
+            }
             var card = RxCard(area, "영입 이적료와 평점", RxGap, points.Length + "명");
             var graph = RxLine(card, RxWide ? 122f : 94f);
             graph.style.backgroundColor = new StyleColor(RxSurface.TabBg);
@@ -805,6 +866,22 @@ namespace SeasonReview
             };
             var live = funds.Where(x => A3Money(x.Current) != null || A3Money(x.Total) != null).ToArray();
             if (live.Sum(x => (A3Money(x.Current) != null ? 1 : 0) + (A3Money(x.Total) != null ? 1 : 0)) < 2) return;
+            if (_a3Rec != null)   // recap-draw-v5
+            {
+                var items = new List<(char, string, string, float, bool)>();
+                foreach (var item in live)
+                {
+                    string a = A3Money(item.Current), b = A3Money(item.Total);
+                    var parts = item.Label.Split('/');
+                    bool both = a != null && b != null, scaled = both && item.Total > 0;
+                    double share = scaled ? item.Current.Value / item.Total.Value : 0;
+                    items.Add(('p', both ? item.Label : b == null ? parts[0].Trim() : parts[0].Split(' ')[0] + " " + parts[1].Trim(), scaled ? share.ToString("0.#%") : null, 0f, true));
+                    items.Add(('t', both ? a + " / " + b : a ?? b, null, 0f, false));
+                    if (scaled) items.Add(('b', null, null, (float)Math.Clamp(share, 0d, 1d), true));
+                }
+                A3RecAdd(panel, new BoardArt.PageBox { Kind = BoardArt.BoxKind.Lines, Title = "구단 예산", Hint = A3MoneyUnit, Items = items.ToArray() });
+                return;
+            }
             var card = RxCard(panel, "구단 예산", RxGap, A3MoneyUnit);
             foreach (var item in live)
             {
@@ -831,6 +908,16 @@ namespace SeasonReview
                 .OrderByDescending(x => x.Month).Take(RxWide ? 6 : 4).Reverse().ToArray();
             if (months.Length < 2) return;
             double max = months.Max(x => Math.Abs(x.Net));
+            if (_a3Rec != null)   // recap-draw-v5
+            {
+                A3RecAdd(panel, new BoardArt.PageBox
+                {
+                    Kind = BoardArt.BoxKind.Lines, Title = "월별 순지출", Hint = A3MoneyUnit,
+                    Items = months.Select(m => ('m', m.Month, (m.Net < 0 ? "수입 " : m.Net > 0 ? "지출 " : "") + A3Money(Math.Abs(m.Net)),
+                        max > 0 ? (float)(Math.Abs(m.Net) / max) : 0f, m.Net >= 0)).ToArray(),
+                });
+                return;
+            }
             var card = RxCard(panel, "월별 순지출", RxGap, A3MoneyUnit);
             foreach (var month in months)
             {

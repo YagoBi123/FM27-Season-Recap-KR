@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Il2CppInterop.Runtime;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -93,7 +94,7 @@ namespace SeasonReview
         private Action<int, string> _rxRoute;
         private void RxOpen(int page)
         {
-            if (page >= 0 && page < RxContentsPage) _rxRoute?.Invoke(page, null);
+            if (page >= 0 && page < A3Count) _rxRoute?.Invoke(page, null);
         }
         private void RxRefresh() => _rxRoute?.Invoke(-1, null);
         private void RxDetail(string id) => _rxRoute?.Invoke(-1, id);
@@ -168,6 +169,32 @@ namespace SeasonReview
             if (gap > 0f) slot.style.marginLeft = new StyleLength(RxUnit(gap));
             parent.Add(slot);
             return slot;
+        }
+
+        // form-all-v1 (jacob 12-23 "포메이션은 전수조사해서 다확인해"): FM counts one holder and one midfielder as two lines
+        // (4-1-1-3-1). When they stand on opposite sides they are one pair, so they share a row; two men who really stand
+        // one behind the other (both central) stay on two rows.
+        private static T[][] RxPairPivot<T>(T[][] lines, Func<T, float> x)
+        {
+            for (int i = 1; i + 2 < lines.Length; i++)
+            {
+                if (lines[i].Length != 1 || lines[i + 1].Length != 1) continue;
+                float a = x(lines[i][0]), b = x(lines[i + 1][0]);
+                if ((a - 50f) * (b - 50f) >= 0f) continue;
+                var rows = lines.ToList();
+                rows[i] = new[] { lines[i][0], lines[i + 1][0] }.OrderBy(x).ToArray();
+                rows.RemoveAt(i + 1);
+                return rows.ToArray();
+            }
+            return lines;
+        }
+
+        // The row spreads its men evenly, which is right for a full line. A man alone on one side, or a lopsided line,
+        // moves to the place FM gave him. Returns the shift in percent of the row for each man (left to right).
+        private static float[] RxSideShift(float[] x)
+        {
+            var shift = x.Select((at, i) => at - 100f * (i + .5f) / x.Length).ToArray();
+            return shift.Any(s => Math.Abs(s) > 16f) ? shift : new float[x.Length];
         }
 
         private void RxFixed(VisualElement element, float width)
@@ -254,6 +281,7 @@ namespace SeasonReview
         private void RxBar(VisualElement parent, float fraction, Color ink, float height = 5f)
         {
             if (!float.IsFinite(fraction)) return;
+            if (_a3Rec?.Probe is { } probe) { probe.Bar = fraction; probe.BarOurs = ink == SeasonGold; return; }   // recap-draw-v2
             var rail = new VisualElement { pickingMode = PickingMode.Ignore };
             var fill = new VisualElement { pickingMode = PickingMode.Ignore };
             rail.style.backgroundColor = new StyleColor(CardBorder);

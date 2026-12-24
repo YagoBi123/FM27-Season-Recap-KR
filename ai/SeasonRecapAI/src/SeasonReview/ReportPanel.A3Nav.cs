@@ -106,7 +106,7 @@ namespace SeasonReview
                 main.Add(button);
                 A3Hover(_a3HeaderEvents, button);
             }
-            Toggle("지난 결산 고르기", 1);
+            Toggle(A3ArchiveTitle, 1);
             Toggle("보기 설정", 2);
             main.Add(close);
             // The optional basic period bar can include the title. Keep non-button
@@ -184,14 +184,14 @@ namespace SeasonReview
             try
             {
                 var head = RxLine(page, RxRow, 4f);
-                RxLabel(head, pane == 1 ? "지난 결산 고르기" : pane == 2 ? "보기 설정" :
+                RxLabel(head, pane == 1 ? A3ArchiveTitle : pane == 2 ? "보기 설정" :
                     RxNames[_rxIndex] + "   더 보기", 18f, TextColor, true);
                 RxButton(head, "돌아가기", () => A3ClosePane(true));
                 if (pane == 3)
                 {
                     int target = RecapRcx.FindDetail(_model, id);
                     var links = new List<int>();
-                    foreach (var part in A3Parts[_rxIndex])
+                    foreach (var part in A3PartsNow)
                     {
                         int i = RecapRcx.FindDetail(_model, part);
                         if (i >= 0 && !links.Contains(i) && _model.Tabs[i].Id != "overview") links.Add(i);
@@ -223,6 +223,7 @@ namespace SeasonReview
                     foreach (int pct in new[] { 100, 125, 150, 200 })
                         RxButton(type, pct + "%", () => { _a3Zoom = pct / 100f; A3Reflow(); },
                             Math.Abs(A3Zoom * 100f - pct) < .5f);
+                    A3PaintOptions(page);   // recap-draw-v1
                     var check = Plugin.CareerCheckToast;
                     if (check != null)
                     {
@@ -278,7 +279,7 @@ namespace SeasonReview
                         float now = Time.realtimeSinceStartup;
                         if (now - _a3LastWheel < .35f) return; // trackpad inertia must not flip several chapters
                         _a3LastWheel = now;
-                        int next = A3Layout.Next(_rxIndex, e.delta.y > 0f ? 1 : -1);
+                        int next = A3Turn(e.delta.y > 0f ? 1 : -1);
                         if (next != _rxIndex) RxQueue(() => RxOpen(next));
                     }));
                 element.RegisterCallback(wheel, TrickleDown.TrickleDown);
@@ -300,15 +301,16 @@ namespace SeasonReview
                 split.Add(left);
                 // Avoid a second scroller where all seven keys already fit.
                 var rail = RxHeight >= 460f ? left : RxScroller(left).contentContainer;
-                RxLabel(RxLine(rail, RxRow), "  목차    " + (_rxIndex + 1) + " / 7", 14f, DimColor, true);
-                for (int i = 0; i < RxContentsPage; ++i)
+                RxLabel(RxLine(rail, RxRow), "  목차    " + (_rxIndex + 1) + " / " + A3Count, 14f, DimColor, true);
+                for (int i = 0; i < A3Count; ++i)
                 {
                     int page = i;
-                    RxButton(rail, RxNames[i], () => RxOpen(page), page == _rxIndex, icon: page);
+                    RxButton(rail, RxNames[i], () => RxOpen(page), page == _rxIndex, icon: A3Icon(page));
                 }
                 var nav = RxLine(rail, RxRow, RxGap);
                 if (_rxIndex > 0) RxButton(nav, "이전", () => RxOpen(_rxIndex - 1), false, 1f);
-                if (_rxIndex < 6) RxButton(nav, "다음", () => RxOpen(_rxIndex + 1), false, 1f);
+                if (_rxIndex < A3Count - 1) RxButton(nav, "다음", () => RxOpen(_rxIndex + 1), false, 1f);
+                A3MidButton(rail, true);
                 A3RailOwner(left, nav);
             }
             _rxStage = RxStack(split, 1f, _a3Rail ? RxGap : 0f);
@@ -316,11 +318,12 @@ namespace SeasonReview
             if (_a3Rail) return;
             var compact = RxLine(_rxStage);
             compact.style.flexWrap = new StyleEnum<Wrap>(Wrap.Wrap);
-            for (int i = 0; i < RxContentsPage; i++)
+            for (int i = 0; i < A3Count; i++)
             {
                 int page = i;
                 RxButton(compact, RxNames[i], () => RxOpen(page), _rxIndex == page);
             }
+            A3MidButton(compact, false);
             A3RailOwner(compact, null);
             var body = RxStack(_rxStage);
             body.style.minHeight = new StyleLength(0f);
@@ -334,7 +337,8 @@ namespace SeasonReview
             // The combined fan/press chapter leaves the seventh slot for the outlook.
             string key = _rxIndex == 6 ? "next" : ReportBuilder.ReviewKey(_rxIndex);
             var lines = Rx.Doc.RecapHeadlines;
-            if (!lines.TryGetValue(key, out string line) && key == "club") lines.TryGetValue("story", out line);
+            string line = null;
+            if (!_a3Mid && !lines.TryGetValue(key, out line) && key == "club") lines.TryGetValue("story", out line);
             bool wrap = line != null && RxWidth < 535f + line.Length * 18f;
             RxLabel(head, "  " + RxNames[_rxIndex], 18f, TextColor, true, line == null || wrap ? 1f : 0f);
             if (line != null)
@@ -344,9 +348,10 @@ namespace SeasonReview
                 lead.style.fontSize = new StyleLength(Math.Max(18f / _rxPixelsPerUnit, RxType(18f)));
             }
             // recap-a3-fit4 (PC check e22490be R1): a finished season is not a '중간' recap even before the final one opens.
-            string status = Rx.Data.ReadyForFinalReview ? "확정 결산" : Rx.Data.SeasonComplete ? "시즌 종료" : "중간 결산";
-            RxLabel(head, status + "   " + Rx.Data.Date?.ToString("yyyy.MM.dd"), 14f, SeasonGold, true, 0f);
-            if (A3Parts[_rxIndex].Any(RxHasDetail))
+            string status = _a3Mid ? "전반기 결산" : Rx.Data.ReadyForFinalReview ? "확정 결산" : Rx.Data.SeasonComplete && A3LeagueOver ? "시즌 종료" : A3LeagueOver ? "리그 종료" : "중간 결산";
+            // recap-draw-v11 (12-23 photo: '시즌 종료 2027.05.03' read as the season's end date next to '최종 결산은 6월 1일부터'): the date is when the record was read
+            RxLabel(head, status + "   " + Rx.Data.Date?.ToString("yyyy.MM.dd") + (Rx.Data.Date.HasValue ? " 기준" : ""), 14f, SeasonGold, true, 0f);
+            if (A3PartsNow.Any(RxHasDetail))
                 RxButton(head, "더 보기", () => A3ShowPane(3));
         }
     }

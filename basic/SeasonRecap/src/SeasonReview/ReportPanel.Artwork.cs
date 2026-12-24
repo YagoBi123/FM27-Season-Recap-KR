@@ -361,10 +361,10 @@ namespace SeasonReview
 
         /// <summary>True when a report page is on screen (not the loading message), so its pictures can load.</summary>
         private bool PageReady() =>
-            _box != null && _body != null && (_recapMode != RecapMode.Season ||
+            _box != null && _body != null && (!SeasonSheet(_model) ||
                 (_tabViews != null && _pageIndex >= 0 && _pageIndex < _tabViews.Length && _tabViews[_pageIndex] != null));
 
-        private Rect ArtworkViewport() => _recapMode == RecapMode.Season
+        private Rect ArtworkViewport() => SeasonSheet(_model)
             ? _tabViews[_pageIndex].contentViewport.worldBound : _box.worldBound;   // rcu-r1a: the crest sits in the period bar, outside the body
 
         private void ClearArtwork()

@@ -235,7 +235,7 @@ namespace SeasonReview
             {
                 if (A3LgKnown(value)) tiles.Add((label, value, hint));
             }
-            Add(v.Final ? "최종 순위" : "현재 순위", rank, old.Rank ?? v.League);
+            Add(v.Final || Rx.Data.SeasonComplete || A3LeagueOver ? "최종 순위" : "현재 순위", rank, old.Rank ?? v.League);
             if (v.Final)
             {
                 var titles = Rx.Data.ConfirmedTitles.Where(A3LgKnown).ToArray();
@@ -250,7 +250,7 @@ namespace SeasonReview
                 Add("경기당 승점", rate, v.League);
             }
             else Add(race.Target.Name, race.Gap, race.Hint);
-            Add(v.Final ? "최종 승점" : "승점", points, old.Points ?? A3LgRecord(r));
+            Add(v.Final || Rx.Data.SeasonComplete || A3LeagueOver ? "최종 승점" : "승점", points, old.Points ?? A3LgRecord(r));
             if (home && race.Left.HasValue) Add("남은 리그", race.Left + "경기", race.Split);
             Add("득실차", diff, old.Difference ?? goals);
             if (home) Add("홈 / 원정 승점", split, dates);
@@ -269,6 +269,30 @@ namespace SeasonReview
             var peer = race.Peer;
             if (peer == null && (race.Average == null || race.Tough == null)) return;
             var v = Rx.Cover;
+            if (_a3Rec != null)   // recap-draw-v6
+            {
+                var items = new List<(char, string, string, float, bool)>(); var clubs = new List<string>();
+                if (peer != null)
+                {
+                    float most = Math.Max(1, Math.Max(peer.Points ?? 0, v.Points ?? 0));
+                    void Team(int? rank, string name, int? played, int? score, bool ours)
+                    {
+                        items.Add(('c', rank + "위  " + name + (played > 0 ? "  ·  " + played + "경기" : ""), score + "점",
+                            A3Columns >= 3 && score >= 0 && peer.Points > 0 && v.Points > 0 ? score.Value / most : 0f, ours));
+                        clubs.Add(name);
+                    }
+                    Team(peer.Position, peer.Team, peer.Record?.Played, peer.Points, false);
+                    Team(v.Position, v.Club, v.Total?.Played, v.Points, true);
+                    if (race.Target.Gap > 0 && race.Left > 0)
+                    {
+                        items.Add(('p', "현재 " + peer.Position + "위와 동률까지", race.Target.Gap > 3L * race.Left.Value ? "남은 승점 초과" :
+                            "경기당 " + RxFlowRate((double)race.Target.Gap / race.Left.Value) + "점", 0f, true)); clubs.Add(null);
+                    }
+                }
+                if (race.Average != null) { items.Add(('p', race.AverageLabel + " " + race.Average, race.Tough != null ? "6위 이내 " + race.Tough : null, 0f, false)); clubs.Add(null); }
+                A3RecAdd(host, new BoardArt.PageBox { Kind = BoardArt.BoxKind.Lines, Title = race.Target.Name ?? "남은 상대", Hint = race.Gap, Items = items.ToArray(), ItemClub = clubs.ToArray() });
+                return;
+            }
             var card = RxCard(host, race.Target.Name ?? "남은 상대", host.childCount == 0 ? 0 : RxGap, race.Gap);
             if (peer != null)
             {
@@ -314,6 +338,19 @@ namespace SeasonReview
             if (latest != null && A3LgKnown(latest.Potm) && !d.Players.Any(p => p != null && A3LgKnown(p.Name) &&
                     string.Equals(p.Name.Trim(), latest.Potm.Trim(), StringComparison.OrdinalIgnoreCase))) latest = null;
             if (goal == null && !A3LgKnown(latest?.Potm)) return;
+            if (_a3Rec != null)   // recap-draw-v6
+            {
+                var items = new List<(char, string, string, float, bool)>();
+                if (goal != null)
+                {
+                    items.Add(('p', "이사회 목표", goal.Name, 0f, false));
+                    items.Add(('w', goal.BoardView, null, 0f, true));
+                    if (A3BoardProgress(goal.BoardView) is float value) items.Add(('b', null, null, value, true));
+                }
+                if (A3LgKnown(latest?.Potm)) items.Add(('p', "최근 경기 최우수 선수", latest.Potm, 0f, false));
+                A3RecAdd(host, new BoardArt.PageBox { Kind = BoardArt.BoxKind.Lines, Title = null, Items = items.ToArray() });
+                return;
+            }
             var body = RxCard(host, null, host.childCount == 0 ? 0 : RxGap);
             if (goal != null)
             {
@@ -560,7 +597,7 @@ namespace SeasonReview
 
         // Bars and the rank line share one game-index axis. Unknown ranks split the
         // path. The month labels and point totals survive a missing Painter2D.
-        private void A3Ribbon(VisualElement host, A3Race race, bool league)
+        private void A3Ribbon(VisualElement host, A3Race race, bool league, float tall = 0f)
         {
             var flow = Rx.Flow;
             int n = flow.Rounds.Length;
@@ -576,16 +613,42 @@ namespace SeasonReview
             float max = bars ? Math.Max(1, months.Max(m => m.Points)) : 1;
             string legend = rank ? "순위" : "누적 승점";
             if (bars) legend += "  /  월 승점";
+            var limits = new[] { race.Bands.Promotion, race.Bands.Playoff, race.Bands.Relegation };
+            string FootMarks()
+            {
+                var marks = new List<string>();
+                if (rank && limits[0] > 0) marks.Add("승격 " + limits[0] + "위");
+                if (rank && limits[1] > 0) marks.Add("플레이오프 " + limits[1] + "위");
+                if (rank && limits[2] > 0) marks.Add("강등 " + limits[2] + "위");
+                if (marks.Count == 0)
+                    marks.AddRange(flow.Rounds.Where(r => !rank || r.Position.HasValue).TakeLast(4)
+                        .Select(r => r.Round + "경기 " + (rank ? r.Position + "위" : r.Points + "점")));
+                return string.Join("  ·  ", marks);
+            }
+            if (_a3Rec != null)   // recap-draw-v2
+            {
+                var box = new BoardArt.PageBox
+                {
+                    Kind = BoardArt.BoxKind.Line, Title = league && rank ? "경기별 순위 흐름" : "시즌 흐름", Hint = legend,
+                    Points = flow.Rounds.Select(r => !rank ? 1f - r.Points / (float)high :
+                        r.Position is int q && q >= 1 && q <= high ? (q - 1f) / (high - 1) : -1f).ToArray(),
+                };
+                if (league && rank)
+                    box.Guides = limits.Select((l, i) => (l, i)).Where(t => t.l > 0 && t.l <= high).Select(t => ((t.l - 1f) / (high - 1), t.i)).ToArray();
+                if (bars) box.Months = months.Select(m => ((m.FirstRound - 1f) / n, (m.FirstRound - 1f + m.Count) / n, m.Points / max, m.Month + "월 " + m.Points)).ToArray();
+                else box.Foot = FootMarks();
+                A3RecAdd(host, box);
+                return;
+            }
             var card = RxCard(host, league && rank ? "경기별 순위 흐름" : "시즌 흐름",
                 host.childCount == 0 ? 0 : RxGap, legend);
-            float height = A3Columns <= 2 ? 75f : league ? 109f : 98f;
+            float height = tall > 0f ? tall : A3Columns <= 2 ? 75f : league ? 109f : 98f;
             var plot = RxLine(card, height);
             float px = RxUnit(1f);
             Color accent = SeasonGold, neutral = DimColor, grid = CardBorder;
             Color background = Color.Lerp(RxSurface.TitleBg, DimColor, .3f);
             var positions = flow.Rounds.Select(r => !rank ? 1f - r.Points / (float)high :
                 r.Position is int p && p >= 1 && p <= high ? (p - 1f) / (high - 1) : -1f).ToArray();
-            var limits = new[] { race.Bands.Promotion, race.Bands.Playoff, race.Bands.Relegation };
             var group = _rxBinding;
             bool failed = false;
             void Fallback()
@@ -676,17 +739,7 @@ namespace SeasonReview
                     if (_right) value.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
                 }
             }
-            else
-            {
-                var marks = new List<string>();
-                if (rank && limits[0] > 0) marks.Add("승격 " + limits[0] + "위");
-                if (rank && limits[1] > 0) marks.Add("플레이오프 " + limits[1] + "위");
-                if (rank && limits[2] > 0) marks.Add("강등 " + limits[2] + "위");
-                if (marks.Count == 0)
-                    marks.AddRange(flow.Rounds.Where(r => !rank || r.Position.HasValue).TakeLast(4)
-                        .Select(r => r.Round + "경기 " + (rank ? r.Position + "위" : r.Points + "점")));
-                RxLabel(foot, string.Join("  ·  ", marks), 14f, TextColor);
-            }
+            else RxLabel(foot, FootMarks(), 14f, TextColor);
         }
 
         private void A3Recent(VisualElement host)
@@ -698,6 +751,17 @@ namespace SeasonReview
             int n = Math.Min(matches.Length, A3Columns switch { 1 => 6, 2 => 10, 4 => 14, _ => 12 });
             var games = matches.TakeLast(n).ToArray();
             int won = games.Count(m => m.Outcome == 'W'), draw = games.Count(m => m.Outcome == 'D');
+            if (_a3Rec != null)   // recap-draw-v2
+            {
+                A3RecAdd(host, new BoardArt.PageBox
+                {
+                    Kind = BoardArt.BoxKind.Results, Title = $"최근 리그 {n}경기", Hint = "우리 팀 득점 먼저",
+                    Games = games.Select(g => (g.Outcome, g.GoalsFor, g.GoalsAgainst)).ToArray(),
+                    Total = RxFlowRecord(won, draw, n - won - draw), TotalPoints = won * 3 + draw + "점", Share = (won * 3 + draw) / (3f * n),
+                    Foot = $"득 {games.Sum(g => g.GoalsFor)}  ·  실 {games.Sum(g => g.GoalsAgainst)}  ·  무실점 {games.Count(g => g.GoalsAgainst == 0)}경기   (위 = 넣은 골 · 아래 = 내준 골)",
+                });
+                return;
+            }
             var card = RxCard(host, $"최근 리그 {n}경기", host.childCount > 0 ? RxGap : 0, "우리 팀 득점 먼저");
             var band = RxLine(card, 60f);
             foreach (var game in games)
@@ -762,15 +826,32 @@ namespace SeasonReview
             // race column is split, safety goes under the recent games, opponent tiers under the season line.
             bool over = final || Rx.Data.SeasonComplete;
             bool wide4 = A3Columns == 4;
-            A3Grid(host, (1.44f, p => { A3Ribbon(p, race, false); A3SeasonPath(p); if (wide4) A3OppTiers(p, race); }),
-                (1f, p => { A3Recent(p); if (!compact && !over) A3Safety(p, race); }),
-                (1f, compact ? null : p =>
-                {
-                    if (over) A3Venues(p); else A3TargetCard(p, race);
-                    // recap-a3-fit6 (PC 12-23: 승점 구성 box still mostly empty, no last-year data): the month-by-month
-                    // run-in moves up here from row 2.
-                    if (wide4) { A3PointsMix(p, race); A3LastYear(p); if (!over) A3MonthsAhead(p, race); }
-                }));
+            var halves = A3EndSeries(out var series, out var places) ? MidRecap.Halves(series, places) : null;
+            if (halves is { } h)
+            {
+                // A finished season opens with its two halves. They carry home and away too, so those boxes and the
+                // last games stay in chapter 2.
+                A3Grid(host, (1.2f, p => A3Halves(p, h.First, h.Second)),
+                    (compact ? 1.32f : 1.2f, p =>
+                    {
+                        A3Ribbon(p, race, false);
+                        A3SeasonPath(p, true);
+                        if (compact) A3EndForm(p); else if (wide4) A3OppTiers(p, race); else A3PointsMix(p, race);
+                    }),
+                    (1f, compact ? null : p => { A3EndForm(p); if (p.childCount == 0) A3Recent(p); if (wide4) { A3PointsMix(p, race); A3LastYear(p); } }));
+            }
+            else
+            {
+                A3Grid(host, (1.44f, p => { A3Ribbon(p, race, false); A3SeasonPath(p); if (wide4) A3OppTiers(p, race); }),
+                    (1f, p => { A3Recent(p); if (!compact && !over) A3Safety(p, race); }),
+                    (1f, compact ? null : p =>
+                    {
+                        if (over) A3Venues(p); else A3TargetCard(p, race);
+                        // recap-a3-fit6 (PC 12-23: 승점 구성 box still mostly empty, no last-year data): the month-by-month
+                        // run-in moves up here from row 2.
+                        if (wide4) { A3PointsMix(p, race); A3LastYear(p); if (!over) A3MonthsAhead(p, race); }
+                    }));
+            }
             if (compact)
             {
                 A3Grid(host,
@@ -787,18 +868,20 @@ namespace SeasonReview
             A3Grid(host, (1.2f, p =>
                 {
                     A3Standings(p, race, false);
-                    A3LgMonths(p, four ? 10 : RxHeight >= 915 ? 7 : 5);
+                    // The monthly table of a finished season is in chapters 2 and 5 of a wide window.
+                    if (halves == null || !four) A3LgMonths(p, four ? 10 : RxHeight >= 915 ? 7 : 5);
                 }),
                 (1.12f, p =>
                 {
                     if (final) A3CupLog(p, 8); else A3Fixtures(p, race, false);
                     if (!over) A3Venues(p);
                     if (!four) A3OppTiers(p, race);
+                    if (halves != null && !four) A3LastYear(p);
                     A3SeasonNotes(p);
                     // recap-a3-fit-v1: few league games left → cup results fill the column.
                     if (!final && race.Remaining.Length < 6) A3CupLog(p, four ? 6 : 4);
                 }),
-                (1f, p => { A3Leaders(p, false); if (!four) { A3Leaders(p, true); A3PointsMix(p, race); } else A3PotmBoard(p); }),
+                (1f, p => { A3Leaders(p, false); if (!four) { A3Leaders(p, true); if (halves == null) A3PointsMix(p, race); } else A3PotmBoard(p); }),
                 (1f, four ? p => { A3Leaders(p, true); if (over && !final) A3MonthsAhead(p, race); } : null));
         }
 
@@ -806,17 +889,24 @@ namespace SeasonReview
         {
             var race = new A3Race(Rx);
             A3LeagueStats(host, race, false);
-            A3Grid(host, (1.55f, p => A3Standings(p, race, true)),
+            // The report card makes the right side longer than the table, so two boxes go under the table then.
+            bool over = (Rx.Cover.Final || Rx.Data.SeasonComplete) && A3Columns > 1;
+            void Rest(VisualElement p)
+            {
+                A3CupLog(p, A3Columns == 4 ? 7 : 5);
+                if (A3Columns == 4) A3LgMonths(p, 6);
+                else A3Recent(p);
+            }
+            A3Grid(host, (1.55f, p => { A3Standings(p, race, true); if (over) Rest(p); }),
                 (1f, p =>
                 {
+                    A3EndGrades(p);
                     A3Ribbon(p, race, true);
                     A3Ladder(p, race);
                     A3Venues(p);
                     A3OppTiers(p, race);
                     A3LastYear(p);
-                    A3CupLog(p, A3Columns == 4 ? 7 : 5);
-                    if (A3Columns == 4) A3LgMonths(p, 6);
-                    else A3Recent(p);
+                    if (!over) Rest(p);
                 }));
         }
 
@@ -824,6 +914,20 @@ namespace SeasonReview
         {
             var games = race.Remaining.Skip(offset).Take(take).ToArray();
             if (games.Length == 0) return;
+            if (_a3Rec != null)   // recap-draw-v6
+            {
+                A3RecAdd(host, new BoardArt.PageBox
+                {
+                    Kind = BoardArt.BoxKind.Days, Title = $"남은 일정  ·  {offset + 1}~{offset + games.Length}경기", Hint = race.CompleteTable ? "현재 순위 기준" : null,
+                    Days = games.Select(m =>
+                    {
+                        race.Opponents.TryGetValue(m.Opponent, out var t);
+                        return (m.Date?.ToString("MM.dd"), m.Opponent, RxFlowVenue(m), t != null ? t.Position + "위" : null,
+                            t == null ? 2 : t.Position <= 6 ? 0 : t.Position <= 12 ? 1 : 2);
+                    }).ToArray(),
+                });
+                return;
+            }
             var card = RxCard(host, $"남은 일정  ·  {offset + 1}~{offset + games.Length}경기", 0f,
                 race.CompleteTable ? "현재 순위 기준" : null);
             int across = A3Columns == 1 ? 5 : 7;

@@ -127,7 +127,7 @@
     if(!has){
       const n=ctx.rejected[key];
       const why=count(n) && count(total) && n!==total ? '구역 합계 '+n+'회와 전체 슈팅 '+total+'회가 다릅니다.' :
-        total===0?'슈팅이 없습니다.':ctx.until>Date.now()?'구역 기록은 FM에서 ‘계속’을 누르면 들어옵니다.':'구역별 슈팅 기록이 없습니다.';
+        total===0?'슈팅이 없어요.':ctx.until>Date.now()?'구역 기록은 FM에서 ‘계속’을 누르면 들어와요.':'구역별 슈팅 기록이 없어요.';
       const opened=plays.length && ctx.expanded.has(key);
       const action=plays.length?'<button type="button" data-expand="'+key+'" aria-expanded="'+!!opened+'">골 위치 '+(opened?'접기':plays.length+'개 보기')+'</button>':'';
       reason='<div class="s642-gap"><span>'+e(why)+'</span>'+action+'</div>';
@@ -180,7 +180,7 @@
       half(ctx,'us',mode,hi)+half(ctx,'op',mode,hi)+
       '<div class="s642-foot">'+(all.length?'<span>'+ (mode==='n'?'구역별 슈팅':'구역별 xG')+
       (hi?' <i></i> '+(mode==='n'?hi+'회':hi<.01?'&lt;0.01':hi.toFixed(2)):'')+'</span>':'')+
-      (goals?'<span class="s642-tip" title="실선은 마지막 단독 접촉, 점선은 공의 마지막 이동, 점만 있으면 골문 위치입니다. 실제 슈팅 시작점과 다를 수 있습니다.">● 2D 골'+(trace?' · 점선은 공 궤적':'')+' · 선택 시 재생</span>':'')+
+      (goals?'<span class="s642-tip" title="실선은 마지막 단독 접촉, 점선은 공의 마지막 이동, 점만 있으면 골문 위치예요. 실제 슈팅 시작점과 다를 수 있어요.">● 2D 골'+(trace?' · 점선은 공 궤적':'')+' · 선택 시 재생</span>':'')+
       '</div>';
     field.classList.toggle('s642-off',!ctx.visible);
     fit(field);
@@ -242,6 +242,50 @@
       }
     }
   }
+  // "김민수 23, 박지훈 58, 71; Son 40 (pen)" -> home goals ; away goals
+  function scorerLine(text){
+    const og=/\bog\b|o\.\s?g\.|own goal|자책/i, pen=/\((?:pen\.?|p|penalty|페널티킥|pk)\)/i;
+    return String(text||'').split(';').slice(0,2).map(side=>{
+      const out=[]; let last='';
+      for(const raw of side.split(',')){
+        const x=raw.replace(/\([^)]*\)/g,' ').replace(og,' ').replace(/(^|\s)(페널티킥|페널티|penalty)(?=[\s\d]|$)/ig,' ').replace(/\s+/g,' ').trim();
+        const m=/^(.*?)\s*(\d+)\s*['′]?\s*(?:\+\s*(\d{1,2})\s*['′]?)?$/.exec(x);
+        const who=(m?m[1]:x).trim() || last;
+        if(!who) continue;
+        last=who;
+        out.push({who,t:m?+m[2]:null,tx:m?.[3]?m[2]+'+'+m[3]:'',og:og.test(raw),pen:pen.test(raw)});
+      }
+      return out;
+    });
+  }
+  // both-goals-v1: FM can leave out one side's goals. Fill each side up to the final score from the
+  // result line, then from the minutes the score moved, then say how many have no record.
+  function fillGoals(goals,d,r,home){
+    const short=h=>+(h?r.hs:r.as)-goals.filter(g=>(g.v.home??g.c?.home)===h).length;
+    if(goals.some(g=>(g.v.home??g.c?.home)==null)) return;
+    const near=(h,x)=>x!=null && goals.some(g=>(g.v.home??g.c?.home)===h && Math.abs(parseFloat(g.v.t??g.c?.minute)-x)<=2);
+    const sur=n=>String(Y.cleanName?.(n)||n||'').trim().split(/\s+/).pop().toLowerCase();
+    const ours=new Set([...arr(home?r.hMen:r.aMen),...arr(d.squad)].map(p=>sur(p?.name)));
+    scorerLine(r.scorers).forEach((list,i)=>list.forEach(x=>{
+      // A replayed match can list a scorer on the wrong side. With a known team, his club decides.
+      let h=!i;
+      if(ours.size>5){ const mine=ours.has(sur(x.who)); h=(mine!==x.og)===home; }
+      if(short(h)>0 && !near(h,x.t) && !(x.t==null && goals.some(g=>sur(g.v.who||g.c?.who)===sur(x.who)))) goals.push({v:{...x,home:h}});
+    }));
+    for(const h of [true,false]){
+      let was=0, prev=0; const at=[];
+      for(const p of arr(r.pts)){
+        const n=+(h?p?.hs:p?.as); if(!Number.isFinite(n)) continue;
+        if(n<was) at.length=n;                       // a cancelled goal
+        // Yagobi started late or missed a stretch: the minute is not known.
+        for(;was<n;was++) at[was]=p.t-prev<=4?p.t:null;
+        was=n; prev=p.t;
+      }
+      for(const t of at) if(short(h)>0 && t!=null && !near(h,t)) goals.push({v:{home:h,t}});
+      const left=short(h);
+      if(left>0 && left<30) goals.push({v:{home:h},left});
+    }
+  }
   function goalList(slot,ctx){
     const {d,r,clips,home}=ctx, events=arr(r.ev);
     const paired=new Map(clips.filter(c=>c.evIndex!=null).map(c=>[c.evIndex,c]));
@@ -251,9 +295,12 @@
     });
     const full=goals.length===+r.hs + +r.as;
     if(!full) clips.forEach(c=>{ if(c.evIndex==null) goals.push({v:{},c}); });
+    if((goals.length || r.scorers) && Number.isFinite(+r.hs) && Number.isFinite(+r.as)) fillGoals(goals,d,r,home);
     const t=g=>{ const n=parseFloat(g.v.t??g.c?.minute);return Number.isFinite(n)?n:999; };
-    const rows=goals.sort((a,b)=>t(a)-t(b)).map(({v,c})=>{
+    const rows=goals.sort((a,b)=>t(a)-t(b)).map(({v,c,left})=>{
       const h=v.home??c?.home, ours=h===home;
+      if(left) return '<div class="s642-row'+(ours?' us':'')+'"><span>–</span><b>'+e(h?r.home:r.away)+
+        '<small>득점 시간 기록 없음</small></b><span>'+left+'골</span></div>';
       const extra=/\+\d+/.exec(v.tx||'')?.[0]||'';
       const at=(extra && time(v.tx)) || time(v.t) || time(c?.minute) || time(v.tx);
       const who=v.who || c?.who || (h==null?'득점':h?r.home:r.away);
@@ -262,7 +309,7 @@
       const attr=c?'button type="button" data-s642="'+e(c.uid)+'" title="'+e(desc(c))+'"'+
         (ctx.old?' data-gcplay="'+e(c.uid)+'"':''):'div';
       return '<'+attr+' class="s642-row'+(c&&ctx.old?' gc-b':'')+(ours?' us':'')+'">'+
-        '<span>'+e(at)+'</span><b>'+e(who+tag)+(v.ast?'<small>도움 '+e(v.ast)+'</small>':'')+'</b><span>'+e(sc)+'</span>'+(c?'<em>▶ 2D</em>':'')+'</'+(c?'button':'div')+'>';
+        '<span>'+e(at)+'</span><b>'+e(who+tag)+(v.ast?'<small>도움 '+e(v.ast)+'</small>':'')+'</b><span>'+e(sc)+'</span>'+(c?'<em>▶ 2D</em>':clips.length?'<em class="s642-nc" title="FM이 이 골을 2D 화면으로 보여 주지 않아서 다시 볼 장면이 없어요">장면 없음</em>':'')+'</'+(c?'button':'div')+'>';
     }).join('');
     const panel=slot.querySelector('.s642-goals');
     if (!rows && !r.scorers){
@@ -321,7 +368,7 @@
     const other=deck?.querySelector('.md-graphics:not(:empty),.md-panel,.md-flowrow');
     if(field.hidden && slot.lastChild.hidden && !other) {
       if(ctx.old) slot.innerHTML='';
-      else slot.innerHTML='<div class="s642-none">이 경기는 결과만 남아 있습니다.</div>';
+      else slot.innerHTML='<div class="s642-none">이 경기는 결과만 남아 있어요.</div>';
     }
   }
   function mount(slot,d,r,old=false){
@@ -330,7 +377,7 @@
       ready.then(ok=>{
         if (!slot.isConnected || slot._s642wait!==token) return;
         if(ok) mount(slot,d,r,old);
-        else slot.textContent='슈팅 지도 스타일을 불러오지 못했습니다.';
+        else slot.textContent='슈팅 지도 스타일을 불러오지 못했어요.';
       });
       return;
     }

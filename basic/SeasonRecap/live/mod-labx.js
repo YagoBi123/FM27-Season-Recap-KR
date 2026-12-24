@@ -15,9 +15,9 @@
     + '.lx-kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px;margin:0 0 10px}.lx-k{background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:6px 10px;min-width:0}.lx-k span{display:block;font-size:11px;color:var(--faint)}.lx-k b{font-size:18px;font-weight:800}.lx-k em{font-style:normal;font-size:12px;color:var(--muted);margin-left:5px}'
     + '.lx-k b.up{color:var(--uic5_14_1, #3fbf7f)}.lx-k b.dn{color:var(--uic1_13_2, #e5604f)}html[data-theme="light"] .lx-k b.up{color:var(--uic5_9_1, #14603a)}html[data-theme="light"] .lx-k b.dn{color:var(--uic1_9_2, #a3241a)}'
     + '.lx-sel{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 8px;font-size:12px;color:var(--muted)}.lx-sel select{font:inherit;font-size:12px;padding:3px 6px;border-radius:7px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}'
-    + '.lx-lg{width:18px;height:18px;object-fit:contain;flex:none}.lx-row{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid var(--line);font-size:13px}.lx-row:first-child{border-top:0}.lx-row b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lx-row small{color:var(--faint);font-size:11.5px;white-space:nowrap}.lx-row .v{font-weight:800}'
+    + '.lx-lg{width:18px;height:18px;object-fit:contain;flex:none}.lx-row{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid var(--line);font-size:13px}.lx-row:first-child{border-top:0}.lx-row b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lx-row small{color:var(--faint);font-size:12px;white-space:nowrap}.lx-row .v{font-weight:800}'
     + '.lx-two{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(220px,1fr);gap:12px}@container (max-width:700px){.lx-two{grid-template-columns:minmax(0,1fr)}}.lx-wrap{container-type:inline-size}'
-    + '.lx-pr{display:grid;grid-template-columns:minmax(120px,1.1fr) minmax(0,1.6fr) 54px 46px;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:13px}.lx-pr:first-child{border-top:0}.lx-pr small{color:var(--faint);font-size:11.5px;margin-left:5px}'
+    + '.lx-pr{display:grid;grid-template-columns:minmax(120px,1.1fr) minmax(0,1.6fr) 54px 46px;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:13px}.lx-pr:first-child{border-top:0}.lx-pr small{color:var(--faint);font-size:12px;margin-left:5px}'
     + '.lx-pr .bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.lx-pr .bar i{display:block;height:100%;border-radius:4px}.lx-pr .up{color:var(--uic5_14_1, #3fbf7f);font-weight:750}.lx-pr .dn{color:var(--uic1_13_2, #e5604f);font-weight:750}html[data-theme="light"] .lx-pr .up{color:var(--uic5_9_1, #14603a)}html[data-theme="light"] .lx-pr .dn{color:var(--uic1_9_2, #a3241a)}'
     + '.dlg-body .dlg-chips button,.dlg-body .dlg-note,.dlg-body .dlg-meta,.dlg-body .dlg-cap,.dlg-body .dlg-sum{font-size:12px}.dlg-body #dlg-base-hint{margin-top:6px}'
     + '.lx-pm.card{width:100%;max-width:640px;min-width:0;box-sizing:border-box;margin-inline:auto;--pm-gray:#a1acbb;--pm-gold:#ffac1f;--pm-text:#e3e9f2}.lx-pm .pm-sum{font-size:13px;font-weight:700;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;margin:2px 0 10px;color:var(--ink)}'
@@ -35,7 +35,7 @@
   // Card rows are already scoped to the selected club or league. Read only the values shown,
   // never join a season total to a league denominator or re-query the current save.
   function lead(text) {
-    return text && !/추정|미확인|확인 불가/.test(text) ? '<strong class="lc-conclusion">' + esc(text) + '</strong>' : '';
+    return text && !/추정|미확인|모름|아직 없음|확인 불가/.test(text) ? '<strong class="lc-conclusion">' + esc(text) + '</strong>' : '';
   }
   const metrics = {
     ga: ['공격 포인트', '개'], rate: ['평균 평점', '점'], mins: ['출전 시간', '분'],

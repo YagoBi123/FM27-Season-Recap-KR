@@ -46,8 +46,8 @@
     };
     const rec=read('now'),value=read('value');
     const ok=Number.isFinite(rec?.total);
-    const other=ok?'비서 추천 '+rec.place+'위 · '+Number(rec.total.toFixed(1))+'점':'비서 추천 미확인';
-    const deal=value?.value?'가성비 '+value.value+'위':'가성비 미확인';
+    const other=ok?'비서 추천 '+rec.place+'위 · '+Number(rec.total.toFixed(1))+'점':'비서 추천 모름';
+    const deal=value?.value?'가성비 '+value.value+'위':'가성비 모름';
     const positive=ok&&rec.place<=5;
     const tag=positive&&r.status==='green'?'<b>둘 다 추천</b>':
       ok&&(positive&&r.status==='red'||!positive&&r.status==='green')?'<b class="diff">의견 갈림</b>':'';
@@ -79,7 +79,7 @@
     if(!active(d)||!r)return '';
     css();
     const list=contributions(r.visible,[m.roles[m.I],m.roles[m.O]]).slice(0,3);
-    const pair=x=>x.delta.map((v,i)=>(i?'수비 ':'공격 ')+(v==null?'해당 없음':v.toFixed(2))).join(' · ');
+    const pair=x=>x.delta.map((v,i)=>(i?'수비 ':'공격 ')+(v==null?'없음':v.toFixed(2))).join(' · ');
     const label=x=>esc(ko[x.k]||x.k)+' '+x.pair.join('–')+(x.core===2?' · 공통 핵심':'');
     if(list.length && list.every(x=>pair(x)===pair(list[0]))){
       const prefix=['','','두 항목 모두 같은 폭 ','세 항목 모두 같은 폭 '][list.length];
@@ -88,7 +88,7 @@
     }
     const top=Math.max(.01,...list.flatMap(x=>x.delta));
     const content=list.map(x=>'<div class="slwatch-row"><b>'+label(x)+'</b>'+
-      x.delta.map((v,i)=>'<span>'+(i?'수비':'공격')+' '+(v==null?'해당 없음':v.toFixed(2)+'점<i style="--sw:'+Math.min(100,100*v/top)+'%"></i>')+'</span>').join('')+'</div>').join('');
+      x.delta.map((v,i)=>'<span>'+(i?'수비':'공격')+' '+(v==null?'없음':v.toFixed(2)+'점<i style="--sw:'+Math.min(100,100*v/top)+'%"></i>')+'</span>').join('')+'</div>').join('');
     return '<div class="ye-box slwatch"><strong>다시 관찰할 항목 · '+esc(r.name)+'</strong><p>'+
       (list.length?'범위가 한 값으로 확정될 때 줄어드는 역할 점수 폭이에요. 공개된 항목만 반영하고 두 역할의 공통 핵심부터 보여 드려요.':
       '자료 부족 · 두 역할에 공개된 범위가 없거나 이미 한 값으로 확인됐어요.')+'</p>'+content+'</div>';

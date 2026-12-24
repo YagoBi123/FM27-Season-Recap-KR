@@ -66,6 +66,6 @@ namespace YagobiManager.Core
             catch (Exception) { }
         }
 
-        public static string Ko(Edition e) { return e == Edition.Ai ? "AI판" : e == Edition.Basic ? "기본판" : e == Edition.Recap ? "결산만" : "없음"; }
+        public static string Ko(Edition e) { return e == Edition.Ai ? "AI판" : e == Edition.Basic ? "기본판" : e == Edition.Recap ? "결산만" : e == Edition.RecapOverlay ? "결산 + 오버레이" : e == Edition.Overlay ? "오버레이만" : "없음"; }
     }
 }

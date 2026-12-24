@@ -248,3 +248,21 @@ body.v6 .match642 .md-game>.md-note:first-child{white-space:nowrap}
 }
 
 .s642-row b small{margin-left:.5em;font-weight:500;color:var(--s-muted)}
+/* own-shell-shot-v1: 깔끔 화이트와 감독 수첩에서 슈팅 요약과 득점 장면 상자를 밝게. 경기장 그림은 초록 그대로 */
+body.own-shell .s642{--s-edge:var(--line,#dedee3);--s-muted:#55555c;--s-yellow:#8a5a00;color:#1d1d1f}
+body.own-shell .s642 :is(.s642-map,.s642-goals){background:#f5f5f7;border-color:transparent;border-radius:var(--wr,18px)}
+html[data-uiskin="claude-note"] body.own-shell .s642 :is(.s642-map,.s642-goals){background:#fffef8;border-color:#ddd0b4;border-radius:5px}
+body.own-shell .s642 .s642-team{--label:#00694c}
+body.own-shell .s642 .s642-team.op{--label:#2a5f9e}
+body.own-shell .s642 .s642-rows .s642-row{background:#fff;color:#1d1d1f;--side:#2a5f9e}
+html[data-uiskin="claude-note"] body.own-shell .s642 .s642-rows .s642-row{background:#f4eedd}
+body.own-shell .s642 .s642-rows .s642-row.us{--side:#00694c}
+body.own-shell .s642 .s642-rows button.s642-row{border-color:#d2d2d7}
+body.own-shell .s642 .s642-rows button.s642-row:is(:hover,:focus-visible){background:#e8e8ed;border-color:#86868b}
+body.own-shell .s642 .s642-h button,body.own-shell .s642 .s642-gap button{background:#fff;color:#1d1d1f;border-color:#c7c7cc}
+body.own-shell .s642 .s642-h button[aria-pressed=true]{background:#1d1d1f;border-color:#1d1d1f;color:#fff}
+body.own-shell .s642 .s642-rate i{background:#d9d9de}
+body.own-shell .s642 .s642-rate i i{background:var(--label)}
+body.own-shell .s642 .s642-field{--s-muted:#c3cfdc;--s-yellow:#ffda69;color:#f6f9ff}
+body.own-shell .s642-link:after{color:#8a5a00}
+body.own-shell .match642 .md-chip.md-top{color:#00613f}

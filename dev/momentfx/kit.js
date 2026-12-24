@@ -8,6 +8,8 @@ const GO='#ffc83d',INK='#12141a',RIM='#5b3204',SKIN=['#f1c7a0','#c98d62','#8a5a3
 const BH=s=>`400 ${s}px "Black Han Sans"`,P=s=>`900 ${s}px P`,SE=s=>`900 ${s}px "Noto Serif KR"`;
 const mc=document.createElement('canvas').getContext('2d');
 function lay(word,font,maxW,maxH,gap=0){mc.font=font(100);const ls=[...word].map(c=>{const m=mc.measureText(c);return{c,a:m.width,l:-m.actualBoundingBoxLeft,r:m.actualBoundingBoxRight,u:m.actualBoundingBoxAscent,d:m.actualBoundingBoxDescent}}),u=Math.max(...ls.map(l=>l.u)),d=Math.max(...ls.map(l=>l.d));let x=0;ls.forEach(l=>{l.x=x;x+=l.a+gap});const L=ls[0].l,e=ls[ls.length-1],R=e.x+e.r,s=Math.min(maxW/(R-L),maxH/(u+d));ls.forEach(l=>{l.x=(l.x-L)*s;l.cx=l.x+(l.l+l.r)/2*s});return{font:font(100*s),ls,w:(R-L)*s,h:(u+d)*s,base:u*s}}
+// Two words left and right of a scene get one letter height.
+const even=(s,maxW,maxH)=>Array.isArray(s)?Math.min(...s.map(w=>lay(w,BH,maxW,maxH).h)):maxH;
 function gly(x,L,l,px,py,o={}){x.save();x.translate(px+(o.dx||0),py+(o.dy||0));if(o.a!=null)x.globalAlpha*=o.a;x.font=L.font;x.textBaseline='alphabetic';x.textAlign='left';x.lineJoin='round';if(o.st){x.lineWidth=o.lw;x.strokeStyle=o.st;x.strokeText(l.c,l.x,L.base)}if(o.f){x.fillStyle=o.f;x.fillText(l.c,l.x,L.base)}x.restore()}
 const word=(x,L,px,py,o)=>L.ls.forEach(l=>gly(x,L,l,px,py,o));
 function poly(x,p,f,st,lw){x.beginPath();p.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.closePath();if(f){x.fillStyle=f;x.fill()}if(st){x.strokeStyle=st;x.lineWidth=lw||2;x.lineJoin='miter';x.stroke()}}
@@ -26,6 +28,8 @@ let FXC=null;const FX={};
 function scene(id,o,make){FXC={id,dur:o.dur,size:o.size||1,foot:!!o.foot,art:{},nodes:[]};FXC.nodes=[make(t=>seg(t,o.dur-.4,.4))].flat(9).filter(Boolean);FX[id]=FXC}
 // Named sprite. o.box = [x, y, w, h] drawn, o.k = pixels per unit.
 const art=(name,draw,o={})=>{FXC.art[name]??=[draw,o];return name};
+// Two versions of the words, of which the chosen language is shown (mark en). They wrap the other marks, so a scene keeps its own.
+const SAY=(ko,en)=>[{k:'g',c:[ko],f:'!en'},{k:'g',c:[en],f:'en'}];
 const S=(n,pose,o={})=>({k:'s',n,pose,...o});
 const G=(pose,kids,o={})=>({k:'g',pose,c:kids,...o});
 const CUT=(x,y,w,h,pose,kids,o={})=>({k:'x',x,y,w,h,pose,c:kids,...o});
@@ -57,6 +61,6 @@ const STRAP=(y,a)=>CUT(640-520,y-40,1040,80,null,[G(t=>({x:-1060*(1-out(seg(t,a,
 function CONF(t0,n,cols,seed=0,mode='side',end=9){const r=[];for(let i=0;i<n;i++){const s=i+seed,d=rnd(s+500)*(mode==='rain'?2.2:.25),w=9+rnd(s+3)*10;r.push(R(-w/2,-w*.32,w,w*.64,cols[i%cols.length],t=>{const q=t-t0-d;if(q<=0||t>end)return{o:0,x:-60};let X,Y;if(mode==='side'){const L=i%2,a=.62+rnd(s+90)*.62,v=700+rnd(s+40)*1150,k=(1-Math.exp(-2.1*q))/2.1;X=(L?1300:-20)+(L?-1:1)*Math.cos(a)*v*k;Y=600-Math.sin(a)*v*k+q*q*34+q*62}else{X=rnd(s)*1320-20;Y=-30+q*(150+rnd(s+7)*130)}return{x:X+Math.sin(q*3+s)*16,y:Y,r:s%6+q*(2+rnd(s+8)*3),sy:Math.cos(q*5+s)*.8+.2,o:Y>H+30||Y<-60?0:1}},{pv:[0,0],lite:1}))}return r}
 const RING=(a,X,Y,c,r0,r1,d=.45)=>S(art('ring'+c,(x,C)=>circ(x,0,0,100,null,c==='C'?C:c,10),{box:[-108,-108,216,216],k:1.6}),t=>{const q=seg(t,a,d);return{s:(r0+out(q)*(r1-r0))/100,o:q>0&&q<1?1-q:0}},{x:X-108,y:Y-108});
 const persons=(n,row,o={})=>{const r=[],c=row?['#0c0f16','#141926']:['#1a1f2b','#28304a'],q=o.q||0,Y=o.y+(row?44:0);for(let j=0;j<3;j++)r.push(S(art('men'+row+j,(x,C)=>{for(let i=j;i<n;i+=3){const s=i+row*30,X=-300+i*82+(row?0:40);circ(x,X,Y-44,25,c[q]);rr(x,X-36,Y-22,72,150,24,c[q]);if(rnd(s+4)>.45)line(x,[[X-26,Y],[X-44,Y-86]],c[q],17),line(x,[[X+26,Y],[X+44,Y-86]],c[q],17);if(o.scarf&&rnd(s+4)>.62)line(x,[[X-42,Y-84],[X,Y-70],[X+42,Y-84]],rnd(s)>.5?C:'#fff',12)}},{box:[-360,Y-140,2000,280],k:1}),t=>({y:lerp(230,0,out(seg(t,.05+j*.08,.4)))-Math.abs(Math.sin(t*5+j*2.1+row))*16+300*o.leave(t)})));return r};
-const loadArt=async()=>{for(const f of [BH,P,SE])await document.fonts.load(f(40),'승리진출우승격확정선방MOMPK!0123456789/오늘은문닫았어요의?경기결과지감독인점평홈순위');await document.fonts.ready;for(const make of MAKERS)make()};
+const loadArt=async()=>{for(const f of [BH,P,SE])await document.fonts.load(f(40),'승리진출우승격확정선방MOMPK!0123456789/오늘은문닫았어요의?경기결과지감독인점평홈순위ABCDEFGHIJKLMNOPQRSTUVWXYZ\'');await document.fonts.ready;for(const make of MAKERS)make()};
 const TRO=(X,Y,h,pose,o={})=>({k:'c',v:'t',x:X-h*.375,y:Y-h/2,w:h*.75,h,pose,...o});   // the picture of the competition that was won
 const MAKERS=[];

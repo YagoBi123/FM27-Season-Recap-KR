@@ -51,9 +51,9 @@ html:not(.yg-live) body.v6 :is(.card:not(.paper), .dk-card):hover { box-shadow: 
 
 /* 표 = 선 없이 유리 줄 */
 body.v6 .view table:not(.paper table) :is(td, th) { border-color: transparent; }
-body.v6 .view table:not(.paper table) th { color: var(--muted); font-weight: 600; }
-body.v6 .view table:not(.paper table) tbody tr:nth-child(odd) > td { background: rgba(255, 255, 255, .045); }
-html[data-theme="light"] body.v6 .view table:not(.paper table) tbody tr:nth-child(odd) > td { background: rgba(255, 255, 255, .6); }
+body.v6 .view table:not(.paper table, .ol-it, .match642 table) th { color: var(--muted); font-weight: 600; }
+body.v6 .view table:not(.paper table, .match642 table) tbody tr:nth-child(odd) > td { background: rgba(255, 255, 255, .045); }
+html[data-theme="light"] body.v6 .view table:not(.paper table, .match642 table) tbody tr:nth-child(odd) > td { background: rgba(255, 255, 255, .6); }
 body.v6 .view table:not(.paper table) tbody tr > td:first-child { border-radius: 12px 0 0 12px; }
 body.v6 .view table:not(.paper table) tbody tr > td:last-child { border-radius: 0 12px 12px 0; }
 
@@ -96,3 +96,5 @@ html[data-theme="light"] #main { background-image: linear-gradient(180deg, rgba(
 /* ── Fable 검수 12-09 ── */
 body.v6 #v6rooms .sub.on svg { color: #ffffff; stroke: #ffffff; }
 body.v6 #v6how { background: var(--gl-pane); border: 1px solid var(--gl-hair); border-radius: 999px; padding-inline: 16px; }
+/* theme-audit-v1 */
+body.v6 #v6rooms .sub.on { background: var(--gl-pill) !important; }

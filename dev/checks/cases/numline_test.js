@@ -51,7 +51,7 @@ const srv = http.createServer((req, res) => {
     page.on('pageerror', e => { errors.push(String(e)); console.error(e); });
     await page.addInitScript(({ career, club, shirts, snaps }) => {
       const put = (name, val) => localStorage.setItem('yagobi.' + name + '.' + career, JSON.stringify(val));
-      localStorage.setItem('yagobi.v6','1'); localStorage.setItem('yagobi.v6.tour','1'); localStorage.setItem('yagobi.whatsnew','9.9.9');
+      localStorage.setItem('yagobi.v6','1'); localStorage.setItem('yagobi.v6.tour','1'); localStorage.setItem('yagobi.whatsnew','9.9.9'); localStorage.setItem('yagobi.rc.look','now');
       put('shirts', shirts); put('rvsnaps', snaps);
       put('legend.' + club, { p: { i100: { n: '에이사르 수자', id: 100, s: { '2026/27': [30, 10, 2, 7.22] } } } });
     }, { career, club, shirts, snaps });

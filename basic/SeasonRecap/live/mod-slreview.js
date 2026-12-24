@@ -20,7 +20,8 @@
   // B2. Keep the existing 10-row recommendation lock. The scorecard stores
   // only row indexes, fixed thresholds and up to three compact observations.
   const B2D=[90,180,365],B2ERR='저장하지 못했어요. 저장 공간과 백업을 확인해 주세요.';
-  let b2View={},b2Selected='',b2Span=0,b2Order=0,b2Busy=false,b2Rev='',b2Confirm='';
+  let b2View={},b2Selected='',b2Span=0,b2Order=0,b2Busy=false,b2Rev='',b2Confirm='';let b2Came=false;   // came here from '성적표 보기': show it open
+
   const b2Stamp=d=>JSON.stringify([d.career,d.club,d.season,d.gameDate]);
   const b2Id=r=>JSON.stringify([r.club,r.at,r.sk,r.purpose]);
   const b2Num=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0?x:null;
@@ -202,7 +203,7 @@
       const a=r.rows[i],x=vals?.[i],l=b2Row(d,r,i,R),pid=b2Pid(a);
       const status=x?.[0]===true?'✓ 충족':x?.[0]===false?'× 미달':vals?'? 미상':pending?'확인 전':'기록 없음';
       let why=!pid?'선수 ID 없음':!vals?'당시 평점 '+(a[6]>0?Number(a[6]).toFixed(2):'미상')+' · '+(a[7]||'구단 미상'):
-        !x?.[6]?'자료 부족 · 같은 ID의 영입 미확인':x[6]===1?'자료 부족 · 우리 선수단 관측 없음':
+        !x?.[6]?'자료 부족 · 같은 ID의 영입 모름':x[6]===1?'자료 부족 · 우리 선수단 관측 없음':
         (x[6]===3?'시즌 변경 · 확인분 ':'')+(x[1]==null?'출전 미상':b2Fmt(x[1])+'분')+' · '+
         (h===90?x[4]==null?'부상 미상':x[4]?'부상 없음':'부상 중':
          h===180?x[5]==null?'포지션 미상':x[5]?'같은 포지션':'다른 포지션':
@@ -215,15 +216,15 @@
     }).join('');
     const rule=h===90?'부상 없이 우리 팀에서 출전':h===180?'같은 포지션 · '+b.target[0]+'분 이상':
       b.target[1]+'분 이상 · 현재 평점 '+Number(b.target[2]).toFixed(1)+' 이상 · 이적료 상한 '+(b.budget==null?'미상':Y.moneyRawD(b.budget));
-    return '<section class="d10 d10-score">'+heading+periods+
+    return '<section class="d10 d10-score'+(b2View.can||b2Came?' b2-due':'')+'">'+heading+periods+
       '<p>'+esc(b.role+' · '+rule)+'</p>'+comparators+'<div>'+(list||'<p>자료 부족 · 같은 기준으로 비교할 수 없어요.</p>')+'</div>'+
       '<p class="b2-note" role="status" data-b2note>'+esc(note)+'</p>'+
-      '<details><summary>판정과 비교 기준</summary><p class="b2-note">당시 추천 '+r.rows.length+'명 중 지표별 최대 5명이에요. 평점이나 가격 하한이 없는 선수는 해당 비교에서만 빼요. 같은 선수가 여러 출처에 있으면 가격을 제외하고 통화가 다르면 가격순을 보류해요. 동률은 추천순이에요. 범위는 미상을 빼고 셌을 때와 모두 충족했을 때의 차이예요.</p>'+
+      '<details><summary>판정과 비교 기준</summary><p class="b2-note">당시 추천 '+r.rows.length+'명 중 지표별 최대 5명이에요. 평점이나 가격 하한이 없는 선수는 그 비교에서만 빼요. 같은 선수가 여러 출처에 있으면 가격을 제외하고 통화가 다르면 가격순을 보류해요. 동률은 추천순이에요. 범위는 미상을 빼고 셌을 때와 모두 충족했을 때의 차이예요.</p>'+
       '<p class="b2-note">영입 뒤 같은 선수 ID로 확인한 우리 팀 시즌 기록만 봐요. 포지션은 선수단에 표시된 자리예요. 실제 전술 역할은 확인할 수 없어요. 시즌을 넘기면 이전 장부와 지금 확인한 분만 더해요. 비용은 당시 이적 예산과 장부 이적료만 비교해요. 임대료·급여·분할 조건은 확인하지 않아요.</p></details></section>';
   }
   function b2Action(b){
     const q=b2View,d=D();
-    if(b.hasAttribute('data-b2go')){if(!b2Off(d)&&b2Rev===b2Stamp(d)){b2Selected=b.dataset.b2go;b2Span=b2Order=0;Y.navGo('desk@ledger');}return;}
+    if(b.hasAttribute('data-b2go')){if(!b2Off(d)&&b2Rev===b2Stamp(d)){b2Selected=b.dataset.b2go;b2Came=true;b2Span=b2Order=0;Y.navGo('desk@ledger');}return;}
     if(b.hasAttribute('data-b2rank')){if(!b2Off(d))Y.navGo('scout@rank');return;}
     const root=b.closest('.d10-score');
     if(!root||!q.r||b2Off(d)||q.stamp!==b2Stamp(d))return;

@@ -1000,6 +1000,15 @@
     const [no,n]=f.players[0];
     return (f.fm.length?'':'지도에 잡힌 슈팅 중 ')+'<b>'+esc(f.names.get(no)||no+'번')+'</b>의 슈팅이 '+n+'개로 가장 많았어요.';
   }
+  // shot-sum-v1 (PC 12-24: 유효 5, 득점 0, yet '키퍼가 막음 0', and the row added up to 4 of 9 shots): what FM counts for the whole match
+  // comes first, and the shots no scene showed have a place of their own, so the row adds up to the 슈팅 figure
+  function shotLegend(f,show) {
+    const goals=f.credited??f.score, saved=f.target!=null && goals!=null?Math.max(0,f.target-goals):null;
+    const n={g:f.score, p:f.wood??(f.dots.length?f.count.p:null), s:saved??(f.dots.length?f.count.s:null), m:f.dots.length?f.count.m:null, b:f.dots.length?f.count.b:null};
+    const rest=f.n!=null && f.dots.length?f.n-(goals||0)-(n.p||0)-(n.s||0)-n.m-n.b:0;
+    return Object.entries(shotKinds).map(([c,[label,color]])=>'<span><i style="background:'+color+'"></i>'+label+(show?' <b>'+show(n[c])+'</b>':n[c]!=null?' <b>'+n[c]+'</b>':'')+'</span>').join('')
+      +(rest>0?'<span title="하이라이트에 나오지 않아 어떻게 끝났는지 모르는 슈팅"><i style="background:#8b93a1"></i>장면 없음 <b>'+rest+'</b></span>':'');
+  }
   function shotBody(r,mr,k='us') {
     const all=reconcileShots(r,mr,r.shotList), us=shotSummary(r,mr,'us',all), op=shotSummary(r,mr,'op',all);
     us.label=r.club||'우리 팀'; op.label=r.opp||'상대 팀';
@@ -1007,10 +1016,7 @@
     const toggle=[us,op].map(t=>'<button type="button" data-vzteam="'+t.k+'" aria-pressed="'+(f===t)+'">'+esc(t.label)+' '+show(t.n)+'</button>').join('');
     const chips=[['슈팅',f.n],['유효 슈팅',f.target],['xG (FM)',f.xg],['박스 안',f.inside]]
       .map(([label,n])=>'<div><small>'+label+'</small><b>'+show(n)+'</b></div>').join('');
-    const legend=Object.entries(shotKinds).map(([c,[label,color]])=>{
-      const n=c==='g'?f.score:c==='p' && f.wood!=null?f.wood:f.dots.length?f.count[c]:null;
-      return '<span><i style="background:'+color+'"></i>'+label+' <b>'+show(n)+'</b></span>';
-    }).join('');
+    const legend=shotLegend(f,show);
     const table=f.players.map(([no,n,on,,goals])=>'<tr><td><span>'+no+'</span>'+esc(f.names.get(no)||no+'번')+'</td><td>'+n+'</td><td>'+show(on)+'</td><td>'+(goals?'⚽'+(goals>1?' ×'+goals:''):goals===0?'–':'?')+'</td></tr>').join('');
     const missingGoal=Math.max(0,(f.score||0)-f.count.g);
     let help=f.dots.length?'점은 슈팅 위치 · 숫자는 등번호 · 선은 공이 간 길 · 점선은 수비가 막은 슈팅':f.zones.length?'구역의 숫자는 슈팅 수예요. 색이 진할수록 슈팅이 많아요.':'';
@@ -1023,7 +1029,7 @@
     return '<div class="vz-sh"><div>'+shotPitch(f)+'<p class="vz-sh-help">'+help+'</p><p class="vz-sh-note">'+otherText+'</p></div>'
       +'<div><div class="vz-sh-switch" role="group" aria-label="슈팅 팀 선택">'+toggle+'</div><p class="vz-sh-note">'+shotComment(f)+'</p>'
       +'<div class="vz-sh-chips">'+chips+'</div><div class="vz-sh-key">'+legend+'</div>'
-      +(f.dots.length && (!f.full || missingGoal)?'<p class="vz-sh-help">득점'+(f.wood!=null?'과 골대는':'은')+' FM 전체 기록, 나머지 결과는 지도에 표시된 슈팅 기준이에요.</p>':'')
+      +(f.dots.length && (!f.full || missingGoal)?'<p class="vz-sh-help">'+['득점',f.target!=null?'선방':'',f.wood!=null?'골대':''].filter(Boolean).join(', ')+' 숫자는 FM 전체 기록, 나머지 결과는 지도에 표시된 슈팅 기준이에요.</p>':'')
       +(table?'<table class="vz-sh-table"><thead><tr><th>선수'+(f.fm.length?'':' · 지도 기준')+'</th><th>슈팅</th><th>유효</th><th>골</th></tr></thead><tbody>'+table+'</tbody></table>':'')
       +'</div></div>';
   }
@@ -1038,10 +1044,7 @@
       const facts={us:shotSummary(r,mr,'us',all),op:shotSummary(r,mr,'op',all)}, f=facts[k];
       const name=t=>(t==='us'?r.club:r.opp)||(t==='us'?'우리 팀':'상대 팀');
       const toggle=['us','op'].map(t=>'<button type="button" class="md-btn" data-md642="shots" data-value="'+t+'" aria-pressed="'+(t===k)+'">'+esc(name(t))+' '+show(facts[t].n)+'</button>').join('');
-      const legend=Object.entries(shotKinds).map(([c,[label,color]])=>{
-        const n=c==='g'?f.score:c==='p' && f.wood!=null?f.wood:f.dots.length?f.count[c]:null;
-        return '<span><i style="background:'+color+'"></i>'+label+(n!=null?' <b>'+n+'</b>':'')+'</span>';
-      }).join('');
+      const legend=shotLegend(f);
       return '<div class="vz-mini"><div class="vz-mini-h"><div class="vz-sh-switch" role="group" aria-label="슈팅 팀 선택">'+toggle+'</div>'
         +'<span>유효 '+show(f.target)+(f.xg!=null?' · xG '+f.xg:'')+(f.inside!=null?' · 박스 안 '+f.inside:'')+'</span></div>'
         +shotPitch(f)+(f.dots.length?'<div class="vz-sh-key">'+legend+'</div>':'')+'</div>';
@@ -1153,7 +1156,7 @@
 
   // ── 매치센터 › 다음 경기 › 🔍 상대 분석: where this opponent went for us last time (one line) ─────────────
   function oppLine(d, opp) {
-    var S = get(d), o = cn(opp), L0 = Object.keys(S.m).map(function (k) { return S.m[k]; }).filter(function (r) { return r && r.club === d.club && cn(r.opp) === o; }).sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
+    var S = get(d), o = cn(opp), L0 = Object.keys(S.m).map(function (k) { return S.m[k]; }).filter(function (r) { return r && r.club === d.club && cn(r.opp) === o && !(d.next || []).some(function (g) { return g && g.date && String(g.date).slice(0, 10) === String(r.date).slice(0, 10); }); }).sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });   // opp-unplayed-v1 (PC 12-24): on the match day itself the map of the same match from an earlier, unsaved run is not '지난 맞대결'
     var r = L0[0]; if (!r) return '';
     var D = dirOf(r).op, i = D ? D.indexOf(Math.max.apply(null, D)) : -1, when = esc(String(r.date).slice(5).replace('-', '/'));
     try { (Y.mcStore(d).list || []).some(function (x) { if (!x || x.id !== r.id || x.hs == null || x['as'] == null) return false; var mh = x.mineHome != null ? !!x.mineHome : !!r.home, f = mh ? +x.hs : +x['as'], a2 = mh ? +x['as'] : +x.hs; when += ' · ' + f + '-' + a2 + ' ' + (f > a2 ? '승' : f < a2 ? '패' : '무'); return true; }); } catch (e) { }
@@ -1852,7 +1855,7 @@
     var ev = engV(), sel = '<label class="vz-eng">내 FM 엔진 <select data-vzeng="1"><option value="stock"' + (ev === 'stock' ? ' selected' : '') + '>순정 27.1.1</option><option value="patch"' + (ev === 'patch' ? ' selected' : '') + '>매치엔진 패치 사용</option></select><small>야고비가 읽을 수 없어서 직접 골라요</small></label>';
     var card = function (n) { var me = '야고비 자료로는 확인 못 해요';
       if (n[4]) { var m = noteMeasure(d, n[4]), t = m.yes + m.no; me = t < 5 ? '내 경기: 아직 못 봄' + (t ? ' (' + t + '경기)' : '') : m.yes >= t * 0.6 ? '내 경기와 맞는 편 · ' + m.yes + '/' + t + '경기' : m.no >= t * 0.6 ? '내 경기와 다른 편 · ' + m.no + '/' + t + '경기' : '내 경기에선 반반 · ' + t + '경기'; }
-      var st = STOCK[n[0]], stale = st && ev === 'patch', eg = st ? (stale ? '순정 기준 · 패치 엔진에선 다시 확인 필요' : '순정 27.1.1 기준') : '엔진 구분 미확인';   /* only the claims the knowledge file tags 순정 (Fable B8) */
+      var st = STOCK[n[0]], stale = st && ev === 'patch', eg = st ? (stale ? '순정 기준 · 패치 엔진에선 다시 확인 필요' : '순정 27.1.1 기준') : '엔진 구분 모름';   /* only the claims the knowledge file tags 순정 (Fable B8) */
       return '<div class="vz-kc"><h6>' + esc(n[1]) + '</h6><p>' + esc(n[2]) + '</p>' + (n[4] && MEAS[n[4]] ? '<p class="vz-km">잰 것: ' + MEAS[n[4]] + '</p>' : '') + '<p class="vz-kt"><span class="vz-ch">' + NOTE_SRC[n[3]] + '</span><span class="vz-ch e">' + eg + '</span><span class="vz-ch m">' + me + '</span>' + (n[5] !== '모양' ? '<span class="vz-ch">' + esc(n[5]) + '</span>' : '') + '</p></div>'; };
     var A = NOTES.filter(function (n) { return n[5] === '모양'; }), Bn = NOTES.filter(function (n) { return n[5] !== '모양'; });
     return '<p class="vz-say">커뮤니티의 엔진 분석 글(FM코리아)에서 배운 것을 카드로 모았어요. <b>개발사가 확인한 내용이 아니에요.</b> 야고비가 FM 기록으로 잴 수 있는 4장은 내 경기로 채점해요 (5경기부터).</p>' + sel

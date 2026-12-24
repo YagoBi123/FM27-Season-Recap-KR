@@ -10,17 +10,19 @@ using UnityEngine.UIElements;
 
 namespace SeasonReview
 {
-    // goal-lab-v1 (jacob 12-22 "큰글자가 맘에드는데 어시가있으면 어시도나오게", "특별한것들은 추가 특별애니메이션"): the centre goal in the
-    // data-lab look. One slanted plate with the word and the score rolling beside it. FM's own strip right below names the scorer and
-    // the assister, so this scene does not (jacob 12-22 22:47 KST). Special goals play their own short scene first. It is a second
-    // face of the GOAL band: the header, the saved place, the lifetime,
-    // the VAR and the spoiler rules all stay in ReportPanel.InFmGoal.
+    // goal-lab-v1, redrawn as goal-base-v1 (jacob 12-23 17:50 KST "기본 goal도 좀더 업글해바", 17:56 KST picked "C. 가운데가 GOAL"): the free centre goal.
+    // The word on a plate in the exact middle, each team's crest and score on a wing beside it, the scorer and the assister in two equal
+    // cells below (ReportPanel.InFmGoalPair). Special goals play their own short scene on the plate first. The four broadcast looks are
+    // colours of this one shape. It is a second face of the GOAL band: the header, the saved place, the lifetime, the VAR and the
+    // spoiler rules all stay in ReportPanel.InFmGoal.
     internal sealed partial class ReportPanel
     {
-        private const float LabBoxW = 1240f, LabBoxH = 300f, LabSize = .86f, LabTop = 90f, LabSlant = .32f;
+        private const float LabBoxW = 1240f, LabBoxH = 300f, LabSize = .86f * GoalFit;
+        private const float LabTop = 112f, LabHigh = 134f, LabGap = 12f, LabSlope = .3f, LabLeast = 517f, LabMost = 640f;   // the plate: wide above, narrow below
+        private const float WingWide = 292f, WingHigh = 111f, WingUnder = 39f, LabLeave = .45f;                             // a wing starts 39 under the plate
         private const int LabLetters = 16, LabBits = 14;
 
-        private enum LabKind : byte { Goal, Against, Cancel, Hat, Many, Run, Two, Late, Back, Top, Count, Special }
+        private enum LabKind : byte { Goal, Against, Cancel, Hat, Many, Run, Two, Late, Back, Top, Count, Special, Check, Stands }
 
         private static float LabPre(LabKind k) => k switch
         {
@@ -62,13 +64,16 @@ namespace SeasonReview
         {
             internal VisualElement Root;
             internal VisualElement CoverArt;
-            internal LabPart Stage, Plate, Score, Shine, Cover, HomeCrest, AwayCrest, Dash, FoldBar, Tag, WordText, BigA, BigB, Sweep, Cut;
+            internal LabPart Stage, Plate, Shine, Wait, Cover, HomeCrest, AwayCrest, FoldBar, Tag, WordText, BigA, BigB, Sweep, Cut;
+            internal LabPart[] Wings = new LabPart[2], Flash = new LabPart[2]; internal VisualElement[] Mark = new VisualElement[2];
             internal LabPart[] Letters = new LabPart[LabLetters], Balls = new LabPart[3], Bars = new LabPart[5], Rows = new LabPart[2],
                 Mins = new LabPart[4], Bits = new LabPart[LabBits], Digits = new LabPart[2];
             internal VisualElement[] LetterArt = new VisualElement[LabLetters], DigitBox = new VisualElement[2], DigitArt = new VisualElement[2];
             internal Label[] DigitText = new Label[2], RowText = new Label[2], MinText = new Label[4];
             internal Label TagText, Word, FoldText, BigAText, BigBText;
-            internal Texture2D Red, Gold, Purple, Dark, Ball, Glint, Digit, GoalWord, WordArt, Team;
+            internal Texture2D Red, Gold, Ball, Glint, Digit, GoalWord, WordArt, Team;
+            internal readonly Texture2D[] WingArt = new Texture2D[2], FlashArt = new Texture2D[2];
+            internal LabLook Look; internal string LookKey;
             internal Texture2D HomeShown, AwayShown;
             internal int TeamInk = -1;
             internal bool Ready;
@@ -78,9 +83,9 @@ namespace SeasonReview
             internal Task<(string Text, int W, int H, byte[] Rgba, LabGlyph[] Map)> WordJob;
             internal LabGlyph[] GoalMap, WordMap;
             internal int WordW, WordH, GoalW, GoalH, Number, Letter;
-            internal float U = 1f, PlateX, PlateW, PlateH, ScoreX, ScoreW, DigitH;
+            internal float U = 1f, PlateX, PlateW, PlateH, DigitH;
             internal int OldHome = -1, OldAway = -1, Home = -1, Away = -1;
-            internal bool Settled, Folded;
+            internal bool Settled, Folded, Keep; internal int Seen;   // Keep: the plate is already up, only its word and colours change
             private readonly float[] _rolled = { float.NaN, float.NaN };
             internal long Serial = -1;
 
@@ -94,7 +99,8 @@ namespace SeasonReview
 
             internal void Release()
             {
-                DropBandTexture(ref Red); DropBandTexture(ref Gold); DropBandTexture(ref Purple); DropBandTexture(ref Dark);
+                DropBandTexture(ref Red); DropBandTexture(ref Gold);
+                for (int i = 0; i < 2; i++) { DropBandTexture(ref WingArt[i]); DropBandTexture(ref FlashArt[i]); }
                 DropBandTexture(ref Ball); DropBandTexture(ref Glint); DropBandTexture(ref Digit);
                 DropBandTexture(ref GoalWord); DropBandTexture(ref WordArt); DropBandTexture(ref Team);
                 WordJob = null; Ready = false;
@@ -104,40 +110,104 @@ namespace SeasonReview
         private struct LabGlyph { internal int X, W; }
 
         private bool GoalLabStock => GoalPlateLook && _igBand?.Styled != true;
-        private bool GoalLabOn => _igBand?.Lab?.Ready == true && (_igMode == IgMode.Moment || GoalLabStock);
+        private bool GoalLabOn => _igBand?.Lab?.Ready == true && (_igMode is IgMode.Moment or IgMode.Check || GoalLabStock);
         private long LabGoalKey => GoalEffectSerial * 10000L + _igHs * 100 + _igAs;   // one goal: fixture, rollback generation and score
-        private float GoalBaseW() => GoalPlateLook ? PpPx(LabBoxW * LabSize) : PpPx(IgBandBoxW);
-        private float GoalBaseH() => GoalPlateLook ? PpPx(LabBoxH * LabSize) : PpPx(IgBandBoxH);
+        private const float GoalFit = InFmSizeState.GoalFit;   // goal-fit-v1 (jacob 12-23 17:34 KST "goal 전체적인 사이즈도 한 10퍼", 19:21 "Goal 15퍼정도 더", and 19:22 the same for the two cells; 23:23 "goal 전체사이즈 10퍼 키우자"): plate and names together
+        private float GoalBaseW() => GoalPlateLook ? PpPx(LabBoxW * LabSize) : PpPx(IgBandBoxW * GoalFit);
+        private float GoalBaseH() => GoalPlateLook ? PpPx(LabBoxH * LabSize) : PpPx(IgBandBoxH * GoalFit);
 
         // ---- art (build queue only, except a rival colour and a special word) -----------------------------------------------
 
-        // A slanted plate: three colours from the left, a soft shade downwards, two lighter cuts near the right end.
-        private Texture2D BakeLabPlate(int a, int b, int c, int w = 420, int h = 96, float slant = LabSlant, bool cuts = true, float fade = .2f)
+        private readonly struct LabTone
         {
+            internal readonly int Deep, Main, Word, Line; internal readonly bool Calm;
+            internal LabTone(int deep, int main, int word, int line, bool calm = false) { Deep = deep; Main = main; Word = word; Line = line; Calm = calm; }
+        }
+
+        // One broadcast look: the wings and the cells (Deep, Main), the plate of an ordinary goal, and the inks.
+        private sealed class LabLook
+        {
+            internal int Deep, Main, Text, Accent, Sub; internal LabTone Goal;
+        }
+
+        // Club colour only in 클럽 임팩트; GoalFxClub is dark enough for white words.
+        private LabLook LabLookOf(string id, int club) => id switch
+        {
+            "a" => new() { Deep = 0x0a1628, Main = 0x14294a, Text = 0xffffff, Accent = 0xffd05c, Sub = 0xffd98a, Goal = new(GlassMix(club, 0x03060f, .42f), club, 0xffffff, 0xffd05c) },
+            "e" => new() { Deep = 0xf7e6cb, Main = 0xecd3ab, Text = 0x1c1a17, Accent = 0xa12a1c, Sub = 0x8f2115, Goal = new(0x741a10, 0xa12a1c, 0xfff6e6, 0x1c1a17) },
+            "c" => new() { Deep = 0x0c0b1f, Main = 0x221c48, Text = 0xffffff, Accent = 0xd2ff5e, Sub = 0xd2ff5e, Goal = new(0x8fc21a, 0xc6f53c, 0x12102a, 0xd2ff5e) },
+            _ => new() { Deep = 0x1b0c34, Main = 0x31125a, Text = 0xffffff, Accent = 0xffb13b, Sub = 0xffc266, Goal = new(0x8d0b22, 0xd8122f, 0xffffff, 0xff6d9d) }
+        };
+
+        // The one place that gives a kind its colours, the VAR steps included (goal-var-v1).
+        private static LabTone LabToneOf(LabLook look, LabKind kind) => kind switch
+        {
+            LabKind.Goal => look.Goal,
+            LabKind.Against => new(0x28303f, 0x3f4a60, 0xe6eaf2, 0x8d99b0, true),   // conceding never looks like our own goal
+            LabKind.Cancel => new(0x33373f, 0x4b515d, 0xffffff, 0x8d99b0, true),
+            LabKind.Check => new(0x173a78, 0x1f56a8, 0xffffff, 0x8fc0ff, true),
+            LabKind.Stands => new(0x0a5a38, 0x12925a, 0xffffff, 0x7fe3b0),
+            _ => new(0xc98a12, 0xffc93c, 0x2a1500, 0xffc93c)
+        };
+
+        private static Color LabInk(int rgb, float a = 1f) => new(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, a);
+        private static int LabOn(int ground) => RelLum(LabInk(ground)) > .3f ? 0x1a0c05 : 0xffffff;   // words on a small filled label
+
+        // The plate: wide above, narrow below, bright in the middle, a few faint rays from below.
+        private Texture2D BakeLabPlate(int deep, int main, bool rays)
+        {
+            float sharp = Mathf.Clamp(PpPanelScale(), .8f, 1.6f) * LabSize;
+            int w = (int)(LabLeast * sharp), h = (int)(LabHigh * sharp);
             var art = new BandBitmap(w, h);
-            var across = new int[w];
-            for (int x = 0; x < w; x++)
-            {
-                float t = x / (w - 1f);
-                across[x] = t < .6f ? GlassMix(a, b, t / .6f) : GlassMix(b, c, (t - .6f) / .4f);
-            }
+            float mid = w / 2f, low = h + 52f * sharp;
             for (int y = 0; y < h; y++)
             {
-                float left = slant * (h - 1 - y), right = w - slant * y;
-                float shade = fade * y / h;
-                for (int x = Math.Max(0, (int)left - 1); x < Math.Min(w, (int)right + 1); x++)
+                float side = LabSlope * (y + .5f);
+                for (int x = Math.Max(0, (int)side - 1); x < Math.Min(w, (int)(w - side) + 2); x++)
                 {
-                    float cover = Mathf.Clamp01(Math.Min(x + 1 - left, right - x));
+                    float cover = Mathf.Clamp01(Math.Min(x + 1 - side, w - side - x));
                     if (cover <= 0f) continue;
-                    int ink = across[x];
-                    if (cuts)
+                    float dx = x + .5f - mid, dy = low - y;
+                    int ink = GlassMix(main, deep, Math.Abs(dx) / mid);
+                    if (rays)
                     {
-                        float d = x + slant * y - w * .8f;
-                        if ((d > 0f && d < w * .035f) || (d > w * .06f && d < w * .07f)) ink = GlassMix(ink, 0xffffff, .16f);
+                        float turn = Mathf.Atan2(dx, dy) / .21f + 6.5f, off = Math.Abs(turn - Mathf.Floor(turn + .5f)) * .21f;
+                        ink = GlassMix(ink, 0xffffff, .075f * Mathf.Clamp01((.045f - off) * dy + .5f));
                     }
-                    if (y < 2) ink = GlassMix(ink, 0xffffff, .35f);
-                    art.Run(y, x, x + 1, GlassMix(ink, 0x0a0312, shade), (byte)(cover * 255f + .5f));
+                    if (y < 3f * sharp) ink = GlassMix(ink, 0xffffff, .45f);
+                    art.Run(y, x, x + 1, ink, (byte)(cover * 255f + .5f));
                 }
+            }
+            return art.Bake(this);
+        }
+
+        // side 0 = left. The outer edge leans like the plate's.
+        private Texture2D BakeLabWing(int side, int inner, int outer, float size)
+        {
+            float sharp = Mathf.Clamp(PpPanelScale(), .8f, 1.6f) * LabSize * size;
+            int w = (int)(WingWide * sharp), h = (int)(WingHigh * sharp);
+            var art = new BandBitmap(w, h);
+            for (int y = 0; y < h; y++)
+            {
+                float edge = w - LabSlope * (y + .5f);
+                for (int x = 0; x < Math.Min(w, (int)edge + 1); x++)
+                {
+                    int at = side == 0 ? w - 1 - x : x;
+                    art.Run(y, at, at + 1, GlassMix(inner, outer, x / (float)w), (byte)(Mathf.Clamp01(edge - x) * 255f + .5f));
+                }
+            }
+            return art.Bake(this);
+        }
+
+        // A light that runs over the plate.
+        private Texture2D BakeLabGlint()
+        {
+            const int W = 48, H = 80;
+            var art = new BandBitmap(W, H);
+            for (int y = 0; y < H; y++)
+            {
+                float left = 18f * (1f - y / (float)H);
+                for (int x = 0; x < W; x++) art.Run(y, x, x + 1, 0xffffff, (byte)(255f * Mathf.Clamp01(Math.Min(x + 1 - left, left + 30f - x))));
             }
             return art.Bake(this);
         }
@@ -162,10 +232,11 @@ namespace SeasonReview
             return art.Bake(this);
         }
 
-        // Pretendard Black, slanted, 4 bit coverage at 120 px. Only System code: this also runs on a worker for a special word.
+        // Pretendard Black, 4 bit coverage at 120 px, stored slanted (.17 round row 101) and drawn upright. Only System code: this also runs on a worker for a special word.
         private sealed class LabFont
         {
             internal const int H = 120, Top = 6, Low = 114;
+            private const float Lean = .17f, Foot = 101f;
             private readonly byte[] _raw;
             private readonly Dictionary<char, (int Adv, int Off, int W, int At)> _map = new();
 
@@ -207,15 +278,30 @@ namespace SeasonReview
                     (At(start, w, x0, y0 + 1) * (1 - fx) + At(start, w, x0 + 1, y0 + 1) * fx) * fy;
             }
 
+            // Where the upright letter really begins and ends.
+            private (float Lo, float Hi) Span(char c)
+            {
+                var g = _map[c];
+                float lo = g.W, hi = 0f;
+                for (int y = Top; y < Low; y++)
+                    for (int x = 0; x < g.W; x++)
+                    {
+                        if (At(g.At, g.W, x, y) < .3f) continue;
+                        float up = x - Lean * (Foot - y);
+                        lo = Math.Min(lo, up); hi = Math.Max(hi, up + 1f);
+                    }
+                return (lo, hi);
+            }
+
             private void Draw(byte[] rgba, int width, int height, char c, float left, float top, float scale, int rgb)
             {
                 var g = _map[c];
-                int x0 = Math.Max(0, (int)left), x1 = Math.Min(width, (int)(left + g.W * scale) + 2);
+                int x0 = Math.Max(0, (int)(left - 16f * scale)), x1 = Math.Min(width, (int)(left + g.W * scale) + 2);
                 int y0 = Math.Max(0, (int)top), y1 = Math.Min(height, (int)(top + (Low - Top) * scale) + 2);
                 for (int y = y0; y < y1; y++)
                     for (int x = x0; x < x1; x++)
                     {
-                        float a = Sample(g.At, g.W, (x + .5f - left) / scale - .5f, (y + .5f - top) / scale - .5f + Top);
+                        float row = (y + .5f - top) / scale - .5f + Top, a = Sample(g.At, g.W, (x + .5f - left) / scale - .5f + Lean * (Foot - row), row);
                         a = Math.Min(1f, Math.Max(0f, (a - .5f) * (.8f + .6f * scale) + .5f));   // enlarged edges stay crisp
                         if (a <= 0f) continue;
                         int i = ((height - 1 - y) * width + x) * 4;
@@ -227,10 +313,11 @@ namespace SeasonReview
                     }
             }
 
+            private static int Tight(char c) => c > 0x1100 ? 0 : 5;   // Hangul strokes would touch
             internal float Units(string text)
             {
                 float n = 0;
-                foreach (char c in text) n += c == ' ' ? 34 : _map.TryGetValue(c, out var g) ? g.Adv - 5 : 0;
+                foreach (char c in text) n += c == ' ' ? 34 : _map.TryGetValue(c, out var g) ? g.Adv - Tight(c) : 0;
                 return n;
             }
 
@@ -240,44 +327,36 @@ namespace SeasonReview
                 return text.Length is > 0 and <= LabLetters;
             }
 
-            // White letters on their own soft drop shadow. The map gives each letter's slice, so every letter can fall alone.
+            // The map gives each letter's slice, so every letter can rise alone.
             internal (string, int, int, byte[], LabGlyph[]) Word(string text, float scale, int ink)
             {
-                int w = (int)((Units(text) + 30) * scale), h = (int)((Low - Top + 9) * scale);
+                int w = (int)((Units(text) + 24) * scale), h = (int)((Low - Top) * scale);
                 var rgba = new byte[w * h * 4];
                 var map = new LabGlyph[text.Length];
-                float x = 2f;
+                float x = 12f;
                 for (int i = 0; i < text.Length; i++)
                 {
                     char c = text[i];
                     if (c == ' ') { map[i] = new LabGlyph { X = (int)(x * scale), W = 0 }; x += 34; continue; }
-                    var g = _map[c];
-                    float left = Math.Max(0f, x + g.Off - 5);
-                    map[i] = new LabGlyph { X = Math.Max(0, (int)(left * scale) - 1), W = (int)(g.W * scale) + 3 };
+                    var g = _map[c]; var (lo, hi) = Span(c);
+                    float left = x + g.Off - 5;
+                    int from = Math.Max(0, (int)((left + lo) * scale) - 1);
+                    map[i] = new LabGlyph { X = from, W = Math.Min(w, (int)((left + hi) * scale) + 2) - from };
                     Draw(rgba, w, h, c, left * scale, 0f, scale, ink);
-                    x += g.Adv - 5;
+                    x += g.Adv - Tight(c);
                 }
-                // Its own coverage pushed down, only where no letter is.
-                int drop = (int)(7 * scale);
-                for (int y = h - 1; y >= drop; y--)
-                    for (int px = 0; px < w; px++)
-                    {
-                        int i = ((h - 1 - y) * w + px) * 4, up = ((h - 1 - y + drop) * w + px) * 4;
-                        if (rgba[i + 3] != 0 || rgba[up + 3] < 128) continue;
-                        rgba[i] = 10; rgba[i + 1] = 3; rgba[i + 2] = 18; rgba[i + 3] = 96;
-                    }
                 return (text, w, h, rgba, map);
             }
 
             // 0..9 below each other, for the rolling score.
-            internal (int W, int H, byte[] Rgba) DigitStrip(float scale)
+            internal (int W, int H, byte[] Rgba) DigitStrip(float scale, int ink)
             {
                 int w = (int)(96 * scale), cell = (int)((Low - Top) * scale), h = cell * 10;
                 var rgba = new byte[w * h * 4];
                 for (int d = 0; d < 10; d++)
                 {
-                    var g = _map[(char)('0' + d)];
-                    Draw(rgba, w, h, (char)('0' + d), (w - g.W * scale) / 2f, d * cell, scale, 0xffffff);
+                    var (lo, hi) = Span((char)('0' + d));
+                    Draw(rgba, w, h, (char)('0' + d), (w - (lo + hi) * scale) / 2f, d * cell, scale, ink);
                 }
                 return (w, h, rgba);
             }
@@ -294,71 +373,110 @@ namespace SeasonReview
             return new LabPart(text);
         }
 
+        // The free plate wears the broadcast look; over another set's band (special goals and VAR only) it wears 방송 유리판.
+        private string LabLookId => PieceStock("goal") && _familyId is "a" or "c" or "e" ? _familyId : "h";
+        private string LabLookKey() { string id = LabLookId; return id == "a" ? id + GoalFxClub().ToString("x6", CultureInfo.InvariantCulture) : id; }
+
+        // Everything that carries the look's colours, in small steps. Between goals, or at once when a goal finds the wrong look.
+        private IEnumerable<string> PaintLabLook(GoalLab g)
+        {
+            g.LookKey = LabLookKey();
+            var look = g.Look = LabLookOf(LabLookId, GoalFxClub());
+            float sharp = Mathf.Clamp(PpPanelScale(), .8f, 1.6f);
+            DropBandTexture(ref g.Red);
+            g.Red = BakeLabPlate(look.Goal.Deep, look.Goal.Main, true);
+            yield return "LabPlate";
+            for (int i = 0; i < 2; i++)
+            {
+                DropBandTexture(ref g.WingArt[i]);
+                g.WingArt[i] = BakeLabWing(i, look.Deep, look.Main, 1f);
+                if (g.Wings[i] != null) BandSurface(g.Wings[i].Box, g.WingArt[i], LabInk(look.Deep));
+                if (g.DigitText[i] != null) g.DigitText[i].style.color = new StyleColor(LabInk(look.Text));
+            }
+            yield return "LabWings";
+            LabFont font = null;
+            try { font = LabFont.Load(); } catch (Exception) { }   // no sheet → the plain labels carry the word and the score
+            DropBandTexture(ref g.GoalWord); DropBandTexture(ref g.Digit); g.GoalMap = null;
+            if (font != null)
+            {
+                var (_, w, h, rgba, map) = font.Word("GOAL!", 1.1f * sharp, look.Goal.Word);
+                g.GoalWord = BakeLabPixels(w, h, rgba); g.GoalMap = map; g.GoalW = w; g.GoalH = h;
+                yield return "LabWord";
+                var (dw, dh, digits) = font.DigitStrip(.85f * sharp, look.Text);
+                g.Digit = BakeLabPixels(dw, dh, digits);
+            }
+            for (int i = 0; i < 2; i++) if (g.DigitArt[i] != null && g.Digit != null) SetPicture(g.DigitArt[i], g.Digit);
+            if (g.FoldText != null)
+            {
+                g.FoldBar.Box.style.backgroundColor = new StyleColor(LabInk(look.Main)); g.FoldText.style.color = new StyleColor(LabInk(look.Text));
+                for (int i = 0; i < 4; i++) { g.Mins[i].Box.style.backgroundColor = new StyleColor(LabInk(look.Deep)); g.MinText[i].style.color = new StyleColor(LabInk(look.Text)); }
+            }
+            yield return "LabDigits";
+        }
+
+        private void KeepLabLook()
+        {
+            var g = _igBand?.Lab;
+            if (g?.Ready != true || g.LookKey == LabLookKey()) return;
+            foreach (string _ in PaintLabLook(g)) { }
+        }
+
         private IEnumerable<string> MakeGoalLab(GoalBandView v)
         {
             var g = v.Lab = new GoalLab();
             var root = g.Root = v.Moment = BandBox(_igCard);
             SetScorerDisplay(root, false);
-            g.Red = BakeLabPlate(0x8d0b22, 0xd8122f, 0xff3b4f);
-            yield return "LabRed";
-            g.Gold = BakeLabPlate(0x5f1aa0, 0xc23291, 0xffb52e);
-            g.Purple = BakeLabPlate(0x4b1580, 0xa02a9c, 0xff4a86);
+            foreach (string step in PaintLabLook(g)) yield return step;
+            var gold = LabToneOf(g.Look, LabKind.Special);
+            g.Gold = BakeLabPlate(gold.Deep, gold.Main, true);
+            for (int i = 0; i < 2; i++) g.FlashArt[i] = BakeLabWing(i, 0xffffff, 0xffffff, .5f);
             yield return "LabPlates";
-            g.Dark = BakeLabPlate(0x1b0830, 0x2b0d46, 0x3a1259, 330, 132, .32f, false, .1f);
             g.Ball = BakeLabBall();
-            g.Glint = BakeLabPlate(0xffffff, 0xffffff, 0xffffff, 40, 96, .32f, false, 0f);
+            g.Glint = BakeLabGlint();
             yield return "LabParts";
-            LabFont font = null;
-            try { font = LabFont.Load(); } catch (Exception) { }   // no sheet → the plain labels below carry the word and the score
-            if (font != null)
-            {
-                float sharp = Mathf.Clamp(PpPanelScale(), .8f, 1.6f);
-                var (_, w, h, rgba, map) = font.Word("GOAL!", 1.25f * sharp, 0xffffff);
-                g.GoalWord = BakeLabPixels(w, h, rgba); g.GoalMap = map; g.GoalW = w; g.GoalH = h;
-                yield return "LabWord";
-                var (dw, dh, digits) = font.DigitStrip(sharp);
-                g.Digit = BakeLabPixels(dw, dh, digits);
-                yield return "LabDigits";
-            }
 
             var stage = g.Stage = LabBox(root);
             for (int i = 0; i < LabBits; i++)
             {
                 g.Bits[i] = LabBox(stage.Box);
-                g.Bits[i].Box.style.backgroundColor = new StyleColor((i % 4) switch { 0 => Pc(255, 212, 94), 1 => Pc(255, 74, 134), 2 => Color.white, _ => Pc(179, 107, 255) });
+                g.Bits[i].Box.style.backgroundColor = new StyleColor((i % 3) switch { 0 => Pc(255, 201, 60), 1 => Color.white, _ => Pc(255, 228, 140) });
             }
-            g.Score = LabBox(stage.Box);
-            if (g.Dark != null) SetPicture(g.Score.Box, g.Dark); else g.Score.Box.style.backgroundColor = new StyleColor(Pc(27, 8, 48));
+            // The wings lie under the plate and come out from behind it.
             for (int i = 0; i < 2; i++)
             {
-                var part = g.Digits[i] = LabBox(stage.Box);
-                var clip = g.DigitBox[i] = part.Box;
+                var wing = g.Wings[i] = LabBox(stage.Box);
+                BandSurface(wing.Box, g.WingArt[i], LabInk(g.Look.Deep));
+                g.Flash[i] = LabBox(wing.Box);
+                if (g.FlashArt[i] != null) SetPicture(g.Flash[i].Box, g.FlashArt[i]);
+                g.Mark[i] = BandBox(wing.Box);
+                g.Digits[i] = LabBox(wing.Box);
+                var clip = g.DigitBox[i] = g.Digits[i].Box;
                 if (_clip) clip.style.overflow = _hidden;
                 g.DigitArt[i] = BandBox(clip);
                 if (g.Digit != null) SetPicture(g.DigitArt[i], g.Digit);
-                g.DigitText[i] = BandLabel(clip, Color.white);
+                g.DigitText[i] = BandLabel(clip, LabInk(g.Look.Text));
             }
-            g.HomeCrest = LabBox(stage.Box); g.AwayCrest = LabBox(stage.Box);
-            g.Dash = LabBox(stage.Box); g.Dash.Box.style.backgroundColor = new StyleColor(Color.white);
+            g.HomeCrest = LabBox(g.Wings[0].Box); g.AwayCrest = LabBox(g.Wings[1].Box);
             yield return "LabScore";
+            // Words, covers and lights never leave the plate, so they live inside it.
             g.Plate = LabBox(stage.Box);
             if (_clip) g.Plate.Box.style.overflow = _hidden;
-            g.Shine = LabBox(g.Plate.Box);
-            if (g.Glint != null) SetPicture(g.Shine.Box, g.Glint);
             for (int i = 0; i < LabLetters; i++)
             {
-                g.Letters[i] = LabBox(stage.Box);
+                g.Letters[i] = LabBox(g.Plate.Box);
                 if (_clip) g.Letters[i].Box.style.overflow = _hidden;
                 g.LetterArt[i] = BandBox(g.Letters[i].Box);
             }
-            g.WordText = LabLabel(stage.Box, out g.Word, Color.white, true);
+            g.WordText = LabLabel(g.Plate.Box, out g.Word, Color.white);
             yield return "LabLetters";
-            // Scene parts that must never leave the plate live inside it.
             g.Cover = LabBox(g.Plate.Box);
             if (_clip) g.Cover.Box.style.overflow = _hidden;
             g.CoverArt = BandBox(g.Cover.Box);
             g.Cut = LabBox(g.Plate.Box); g.Cut.Box.style.backgroundColor = new StyleColor(Pc(255, 212, 94));
-            for (int i = 0; i < 5; i++) g.Bars[i] = LabBox(stage.Box);
+            g.Wait = LabBox(g.Plate.Box); g.Wait.Box.style.backgroundColor = new StyleColor(Pc(191, 224, 255));
+            g.Shine = LabBox(g.Plate.Box);
+            if (g.Glint != null) SetPicture(g.Shine.Box, g.Glint);
+            for (int i = 0; i < 5; i++) g.Bars[i] = LabBox(g.Plate.Box);
             for (int i = 0; i < 3; i++)
             {
                 g.Balls[i] = LabBox(stage.Box);
@@ -370,24 +488,20 @@ namespace SeasonReview
                 g.Rows[i] = LabBox(stage.Box);
                 g.RowText[i] = BandLabel(g.Rows[i].Box, Color.white, TextAnchor.MiddleLeft);
             }
-            g.BigA = LabLabel(stage.Box, out g.BigAText, Color.white, true);
-            g.BigB = LabLabel(stage.Box, out g.BigBText, Pc(255, 212, 94), true);
+            g.BigA = LabLabel(g.Plate.Box, out g.BigAText, Color.white, true);
+            g.BigB = LabLabel(g.Plate.Box, out g.BigBText, Color.white, true);
             g.Sweep = LabBox(stage.Box); g.Sweep.Box.style.backgroundColor = new StyleColor(Color.white);
             yield return "LabScenes";
             for (int i = 0; i < 4; i++)
             {
                 g.Mins[i] = LabBox(stage.Box);
-                g.Mins[i].Box.style.backgroundColor = new StyleColor(Pc(22, 8, 36));
-                var ball = BandBox(g.Mins[i].Box);
-                if (g.Ball != null) SetPicture(ball, g.Ball);
-                ball.name = "b";
-                g.MinText[i] = BandLabel(g.Mins[i].Box, Pc(255, 212, 94));
+                g.Mins[i].Box.style.backgroundColor = new StyleColor(LabInk(g.Look.Deep));
+                g.MinText[i] = BandLabel(g.Mins[i].Box, LabInk(g.Look.Text));
             }
-            g.Tag = LabLabel(stage.Box, out g.TagText, Pc(26, 6, 40));
-            g.TagText.style.backgroundColor = new StyleColor(Pc(255, 94, 148));
+            g.Tag = LabLabel(stage.Box, out g.TagText, Color.white);
             g.FoldBar = LabBox(stage.Box);
-            if (g.Dark != null) SetPicture(g.FoldBar.Box, g.Dark); else g.FoldBar.Box.style.backgroundColor = new StyleColor(Pc(27, 8, 48));
-            g.FoldText = BandLabel(g.FoldBar.Box, Color.white);
+            g.FoldBar.Box.style.backgroundColor = new StyleColor(LabInk(g.Look.Main));
+            g.FoldText = BandLabel(g.FoldBar.Box, LabInk(g.Look.Text));
             g.Ready = true;
             RestoreOrdinaryBand();
             yield return "LabFold";
@@ -431,22 +545,23 @@ namespace SeasonReview
             {
                 g.Serial = LabGoalKey;
                 bool cancel = kind == LabKind.Cancel;
-                g.Home = _igHs; g.Away = _igAs;
-                g.OldHome = Mathf.Max(0, _igHs + (_igHomeScored ? cancel ? 1 : -1 : 0));
-                g.OldAway = Mathf.Max(0, _igAs + (_igHomeScored ? 0 : cancel ? 1 : -1));
+                g.Home = GoalShownHs; g.Away = GoalShownAs;
+                g.OldHome = Mathf.Max(0, g.Home + (_igHomeScored ? cancel ? 1 : -1 : 0));
+                g.OldAway = Mathf.Max(0, g.Away + (_igHomeScored ? 0 : cancel ? 1 : -1));
             }
+            g.Keep = (kind == LabKind.Cancel || g.Kind == LabKind.Check && kind == LabKind.Stands) && unchecked(Environment.TickCount - g.Seen) < 400;
+            if (!g.Keep) KeepLabLook();
             g.Kind = kind; g.Marks = marks ?? ""; g.Settled = false;
-            g.Text = word;
             var n = Regex.Match(word, @"\d+");
             g.Number = n.Success && n.Value.Length < 4 ? int.Parse(n.Value, CultureInfo.InvariantCulture) : 0;
+            if (SceneWords.English) word = SceneWords.Big(word);   // scene-lang-v1: everything above was decided on the Korean word
+            g.Text = word;
             if (!plain && StartGoalFx(g)) { g.WordJob = null; LayoutGoalLab(); return; }   // goalfx-v1: a scene bought in the coin shop
-            Texture2D plate = kind switch
-            {
-                LabKind.Goal => g.Red, LabKind.Hat or LabKind.Many => g.Gold,
-                LabKind.Against or LabKind.Cancel => LabTeamPlate(g, kind == LabKind.Cancel ? 0x565f73 : LabAgainstInk()),
-                _ => g.Purple
-            };
-            BandSurface(g.Plate.Box, plate, kind == LabKind.Goal ? Pc(216, 18, 47) : Pc(160, 42, 156));
+            var tone = LabToneOf(g.Look, kind);
+            BandSurface(g.Plate.Box, kind == LabKind.Goal ? g.Red : tone.Main == LabToneOf(g.Look, LabKind.Special).Main ? g.Gold : LabTeamPlate(g, tone), LabInk(tone.Main));
+            g.Word.style.color = new StyleColor(LabInk(tone.Word));
+            foreach (var mark in g.Mark) mark.style.backgroundColor = new StyleColor(LabInk(tone.Line));
+            g.TagText.style.backgroundColor = new StyleColor(LabInk(tone.Line)); g.TagText.style.color = new StyleColor(LabInk(LabOn(tone.Line)));
             g.WordFor = null; g.WordMap = null;
             if (word == "GOAL!" && g.GoalWord != null) { g.WordMap = g.GoalMap; g.WordW = g.GoalW; g.WordH = g.GoalH; ShowLabWord(g, g.GoalWord); }
             else
@@ -456,7 +571,7 @@ namespace SeasonReview
                 {
                     // System only: no FM or Unity call on this thread.
                     var font = LabFont.Load();
-                    return font?.Has(word) == true ? font.Word(word, (word.Length > 6 ? 1f : 1.25f) * sharp, kind is LabKind.Hat or LabKind.Many ? 0xfff3c4 : 0xffffff) : default;
+                    return font?.Has(word) == true ? font.Word(word, (word.Length > 6 ? .9f : 1.1f) * sharp, tone.Word) : default;
                 });
             }
             for (int i = 0; i < LabLetters; i++) g.Letters[i].Hide();
@@ -464,12 +579,13 @@ namespace SeasonReview
             LayoutGoalLab();
         }
 
-        private Texture2D LabTeamPlate(GoalLab g, int ink)
+        // The plate of a rarer kind, or the cover of a special scene: one is held at a time.
+        private Texture2D LabTeamPlate(GoalLab g, LabTone tone)
         {
-            if (g.Team != null && g.TeamInk == ink) return g.Team;
+            if (g.Team != null && g.TeamInk == tone.Main) return g.Team;
             DropBandTexture(ref g.Team);
-            g.TeamInk = ink;
-            return g.Team = BakeLabPlate(GlassMix(ink, 0x05070d, .5f), ink, GlassMix(ink, 0xffffff, .2f), 300, 68);
+            g.TeamInk = tone.Main;
+            return g.Team = BakeLabPlate(tone.Deep, tone.Main, !tone.Calm);
         }
 
         private static void ShowLabWord(GoalLab g, Texture2D art)
@@ -501,9 +617,9 @@ namespace SeasonReview
             BindGoalFxCrests();
             BandImage(g.HomeCrest.Box, null, ref g.HomeShown, home);
             BandImage(g.AwayCrest.Box, null, ref g.AwayShown, away);
-            g.FoldText.text = g.Text + "  " + _igHs + " - " + _igAs;
-            string tag = moment == null && !cancel && !_igTheirs ? _smChoice is { } m && string.IsNullOrEmpty(m.Word) ? m.Label : "" : moment?.Side ?? "";
-            g.TagText.text = tag == moment?.Label ? "" : NoEmoji(tag ?? "");
+            g.FoldText.text = g.Text + "  " + GoalShownHs + " - " + GoalShownAs;
+            string tag = _igMode == IgMode.Check ? "" : moment == null && !cancel && !_igTheirs ? _smChoice is { } m && string.IsNullOrEmpty(m.Word) ? m.Label : "" : moment?.Side ?? "";
+            g.TagText.text = tag == moment?.Label ? "" : NoEmoji(SceneWords.Say(tag ?? ""));
             LayoutGoalLab();
         }
 
@@ -521,21 +637,21 @@ namespace SeasonReview
             BandRect(g.Root, 0, 0, w, visible);
             BandRect(g.Stage.Box, 0, 0, w, visible);
             if (g.Digits[1] == null || g.FoldText == null) return;
-            bool against = g.Kind is LabKind.Against or LabKind.Cancel;
-            float ph = g.PlateH = against ? 138f : g.Kind is LabKind.Hat or LabKind.Many ? 178f : 168f;
-            float sw = g.ScoreW = 484f, ch = ph * 1.1f, ratio = g.WordMap != null ? g.WordW / (float)Math.Max(1, g.WordH) : BandEm(g.Text) * .8f;
-            if (g.Text.Length > 1 && g.WordMap != null && g.Text[^2] > 0x1100) ch = ph * .92f;   // Hangul fills the whole glyph box, capitals only two thirds
-            float maxWord = LabBoxW - sw - 70f, ww = ratio * ch;
-            if (ww > maxWord - 90f) { ch *= (maxWord - 90f) / ww; ww = maxWord - 90f; }
-            float pw = g.PlateW = Mathf.Max(ww + 96f, 420f), left = g.PlateX = (LabBoxW - pw - sw + 50f) * .5f, top = LabTop + (178f - ph) * .5f;
-            foreach (var part in new[] { g.Plate, g.Score, g.HomeCrest, g.AwayCrest, g.Dash, g.Digits[0], g.Digits[1], g.Tag })
-                SetScorerDisplay(part.Box, !fold);
-            SetScorerDisplay(g.WordText.Box, !fold);
+            // The word sets the plate's width, within limits; the plate's middle is always the box's middle.
+            const float ph = LabHigh, top = LabTop, pad = 135f;
+            float ch = 111f, ratio = g.WordMap != null ? g.WordW / (float)Math.Max(1, g.WordH) : BandEm(g.Text) * .8f, ww;
+            if (g.Text.Length > 1 && g.Text[^2] > 0x1100) ch = 102f;   // Hangul fills its whole box
+            ww = ratio * ch;
+            float pw = Mathf.Clamp(ww + pad, g.Keep ? Mathf.Max(g.PlateW, LabLeast) : LabLeast, LabMost), left = (LabBoxW - pw) * .5f;
+            g.PlateH = ph; g.PlateW = pw; g.PlateX = left;
+            if (ww > pw - pad) { ch *= (pw - pad) / ww; ww = pw - pad; }
+            foreach (var part in new[] { g.Plate, g.Wings[0], g.Wings[1], g.Tag }) SetScorerDisplay(part.Box, !fold);
             BandRect(g.Plate.Box, left * u, top * u, pw * u, ph * u);
-            BandRect(g.Shine.Box, 0, 0, ph * .42f * u, ph * u);
-            BandRect(g.Word, (left + 46f) * u, top * u, (pw - 80f) * u, ph * u);
-            g.Word.style.fontSize = Mathf.Min(ph * .74f, (pw - 100f) / BandEm(g.Text)) * u;
-            float lx = left + (pw - ww) * .5f + 4f, ly = top + (ph - ch) * .5f + 3f, k = g.WordMap != null ? ch / g.WordH : 0f;
+            BandRect(g.Shine.Box, 0, 0, 80f * u, ph * u);
+            BandRect(g.Wait.Box, (pw * .5f - 65f) * u, (ph - 7f) * u, 130f * u, 7f * u);
+            BandRect(g.Word, 50f * u, 0, (pw - 100f) * u, ph * u);
+            g.Word.style.fontSize = Mathf.Min(ph * .8f, (pw - pad) / BandEm(g.Text)) * u;
+            float lx = (pw - ww) * .5f, ly = (ph - ch) * .5f + 2f, k = g.WordMap != null ? ch / g.WordH : 0f;
             for (int i = 0; i < LabLetters; i++)
             {
                 bool on = !fold && g.WordMap != null && i < g.WordMap.Length && g.WordMap[i].W > 0;
@@ -545,64 +661,72 @@ namespace SeasonReview
                 BandRect(g.Letters[i].Box, (lx + cut.X * k) * u, ly * u, cut.W * k * u, ch * u);
                 BandRect(g.LetterArt[i], -cut.X * k * u, 0, g.WordW * k * u, ch * u);
             }
-            // Score: home on the left always. The side that scored is bright, the other stays dim.
-            float sx = g.ScoreX = left + pw - 50f, st = top - 18f, sh = ph + 36f, dh = g.DigitH = sh * .62f, dw = dh * .89f, mid = sx + 249f;
-            BandRect(g.Score.Box, sx * u, st * u, sw * u, sh * u);
+            // Home on the left always: crest, score, word, score, crest. The side that scored is bright and underlined.
+            float dh = g.DigitH = 89f, dw = 79f, wy = (WingHigh - dh) * .5f + 2f;
             for (int i = 0; i < 2; i++)
             {
+                float At(float x, float w) => (i == 0 ? WingWide - x - w * .5f : x - w * .5f) * u;   // x from the inner edge to the piece's middle
+                BandRect(g.Wings[i].Box, (i == 0 ? left + WingUnder - WingWide : left + pw - WingUnder) * u, (top + (ph - WingHigh) * .5f) * u, WingWide * u, WingHigh * u);
+                BandRect(g.Flash[i].Box, 0, 0, WingWide * u, WingHigh * u);
+                float end = WingWide - LabSlope * WingHigh + 1f;
+                BandRect(g.Mark[i], At(WingUnder + (end - WingUnder) * .5f, end - WingUnder), (WingHigh - 5f) * u, (end - WingUnder) * u, 5f * u);
+                SetScorerDisplay(g.Mark[i], (i == 0) == _igHomeScored && g.Kind != LabKind.Cancel);
                 int value = i == 0 ? g.Home : g.Away, old = i == 0 ? g.OldHome : g.OldAway;
-                float cx = mid + (i == 0 ? -70f : 70f);
-                BandRect(g.DigitBox[i], (cx - dw * .5f) * u, (st + sh * .21f) * u, dw * u, dh * u);
                 bool art = g.Digit != null && value is >= 0 and < 10 && old is >= 0 and < 10;
+                float wide = art ? dw : 100f;
+                BandRect(g.DigitBox[i], At(WingUnder + 54f, wide), wy * u, wide * u, dh * u);
                 SetScorerDisplay(g.DigitArt[i], art); SetScorerDisplay(g.DigitText[i], !art);
                 BandRect(g.DigitArt[i], 0, 0, dw * u, dh * 10f * u);
-                BandRect(g.DigitText[i], 0, 0, dw * u, dh * u);
+                BandRect(g.DigitText[i], 0, 0, wide * u, dh * u);
                 g.DigitText[i].text = value >= 0 ? ScoreText(value) : "";
-                g.DigitText[i].style.fontSize = dh * (value > 9 ? .62f : .95f) * u;
-                var crest = i == 0 ? g.HomeCrest : g.AwayCrest;
-                BandRect(crest.Box, (mid + (i == 0 ? -166f : 166f) - 33f) * u, (st + sh * .5f - 33f) * u, 66f * u, 66f * u);   // score-dash-v1: crest 1 - 1 crest
+                g.DigitText[i].style.fontSize = (value > 9 ? 66f : 90f) * u;
+                BandRect((i == 0 ? g.HomeCrest : g.AwayCrest).Box, At(WingUnder + 152f, 75f), (WingHigh - 75f) * .5f * u, 75f * u, 75f * u);
             }
-            // score-dash-v1 (jacob 12-22 22:40 KST '1 - 1'): the line stands between the two digit boxes, so a rolling or a two-figure
-            // score never touches it.
-            float bar = Mathf.Clamp(136f - dw, 14f, 26f);
-            BandRect(g.Dash.Box, (mid - bar * .5f) * u, (st + sh * .5f - 5.5f) * u, bar * u, 11f * u);
-            Round(g.Dash.Box, 2f * u);
-            if (g.Home < 0 || g.Away < 0) SetScorerDisplay(g.Dash.Box, false);
             g.ForgetRoll();
             SetScorerDisplay(g.FoldBar.Box, fold);
             if (fold)
             {
                 BandRect(g.FoldBar.Box, (w - 300f * u) * .5f, 0, 300f * u, 50f * u);
+                Round(g.FoldBar.Box, 10f * u);
                 BandRect(g.FoldText, 0, 0, 300f * u, 50f * u);
                 g.FoldText.style.fontSize = Mathf.Min(25f, 250f / BandEm(g.FoldText.text)) * u;
             }
+            // One centred line above the plate: what this goal also was, then the minutes of his goals.
             bool tag = !fold && !string.IsNullOrEmpty(g.TagText.text);
             SetScorerDisplay(g.TagText, tag);
+            var marks = LabMarks(g);
+            int skip = Math.Max(0, marks.Length - 4);
+            float tw = tag ? BandEm(g.TagText.text) * 25f + 30f : 0f, line = tag ? tw + 8f : 0f;
+            for (int i = skip; i < marks.Length; i++) line += BandEm(marks[i]) * 24f + 36f;
+            float lineX = (LabBoxW - line + 8f) * .5f;
             if (tag)
             {
-                float tw = BandEm(g.TagText.text) * 25f + 40f;
-                BandRect(g.TagText, (left + 62f) * u, (top - 46f) * u, tw * u, 38f * u);
+                BandRect(g.TagText, lineX * u, (top - 43f) * u, tw * u, 35f * u);
                 g.TagText.style.fontSize = 23f * u;
-                Round(g.TagText, 6f * u);
+                Round(g.TagText, 7f * u);
+                lineX += tw + 8f;
             }
-            var marks = g.Kind is LabKind.Hat or LabKind.Many && !fold ? g.Marks.Split(' ', StringSplitOptions.RemoveEmptyEntries) : Array.Empty<string>();
-            int skip = Math.Max(0, marks.Length - 4);
             for (int i = 0; i < 4; i++)
             {
                 bool on = i + skip < marks.Length;
                 SetScorerDisplay(g.Mins[i].Box, on);
                 if (!on) continue;
-                BandRect(g.Mins[i].Box, (left + 66f + i * 146f) * u, (top - 56f) * u, 136f * u, 46f * u);
-                Round(g.Mins[i].Box, 8f * u);
-                BandRect(g.Mins[i].Box[0], 12f * u, 8f * u, 30f * u, 30f * u);
-                BandRect(g.MinText[i], 44f * u, 0, 88f * u, 46f * u);
+                float mw = BandEm(marks[i + skip]) * 24f + 28f;
+                BandRect(g.Mins[i].Box, lineX * u, (top - 43f) * u, mw * u, 35f * u);
+                Round(g.Mins[i].Box, 7f * u);
+                BandRect(g.MinText[i], 0, 0, mw * u, 35f * u);
                 g.MinText[i].text = marks[i + skip];
-                g.MinText[i].style.fontSize = 26f * u;
+                g.MinText[i].style.fontSize = 23f * u;
+                lineX += mw + 8f;
             }
             LayLabScene(g, left, top, pw, ph, u);
             g.Settled = false;
             LayoutGoalFx();
         }
+
+        private static string[] LabMarks(GoalLab g) =>
+            g.Kind is LabKind.Hat or LabKind.Many or LabKind.Two && !g.Folded ? g.Marks.Split(' ', StringSplitOptions.RemoveEmptyEntries) : Array.Empty<string>();
+        private bool LabHasLine(GoalLab g) => !string.IsNullOrEmpty(g.TagText?.text) || LabMarks(g).Length > 0;
 
         // Everything the opening scene moves is placed once; the animation only shifts, fades and scales it.
         private void LayLabScene(GoalLab g, float left, float top, float pw, float ph, float u)
@@ -614,7 +738,7 @@ namespace SeasonReview
             {
                 bool on = balls && (i < 2 || kind == LabKind.Hat);
                 Show(g.Balls[i], on);
-                float x = kind == LabKind.Hat ? left + pw * (.22f + .28f * i) : left + pw * (.2f + .44f * i);
+                float x = kind == LabKind.Hat ? left + pw * (.22f + .28f * i) : left + pw * (.21f + .42f * i);
                 if (on) BandRect(g.Balls[i].Box, (x - ph * .32f) * u, (top + ph * .18f) * u, ph * .64f * u, ph * .64f * u);
             }
             for (int i = 0; i < 5; i++)
@@ -623,8 +747,8 @@ namespace SeasonReview
                 Show(g.Bars[i], on);
                 float bw = (pw - 180f) / 5f, bh = ph * (.24f + .15f * i);
                 if (!on) continue;
-                BandRect(g.Bars[i].Box, (left + 92f + i * bw) * u, (top + ph - 10f - bh) * u, (bw - 16f) * u, bh * u);
-                g.Bars[i].Box.style.backgroundColor = new StyleColor(i == 4 ? Pc(255, 212, 94) : new Color(1f, 1f, 1f, .86f));
+                BandRect(g.Bars[i].Box, (98f + i * bw) * u, (ph - 10f - bh) * u, (bw - 16f) * u, bh * u);
+                g.Bars[i].Box.style.backgroundColor = new StyleColor(LabInk(i == 4 ? 0x2a1500 : 0xffffff, i == 4 ? 1f : .8f));
                 Round(g.Bars[i].Box, 5f * u);
             }
             bool cover = kind is LabKind.Back or LabKind.Late;
@@ -633,24 +757,24 @@ namespace SeasonReview
             {
                 BandRect(g.Cover.Box, 0, 0, pw * u, ph * u);
                 BandRect(g.CoverArt, 0, 0, pw * u, ph * u);
-                BandSurface(g.CoverArt, kind == LabKind.Back ? LabTeamPlate(g, BandRgb(CastBand(LabRival()))) : LabTeamPlate(g, 0x241036), Pc(36, 16, 54));
+                BandSurface(g.CoverArt, LabTeamPlate(g, kind == LabKind.Back ? LabRivalTone() : new LabTone(0x0e0a1c, 0x2b2347, 0xffffff, 0xffffff, true)), Pc(36, 16, 54));
             }
             Show(g.Sweep, kind == LabKind.Back);
-            BandRect(g.Sweep.Box, left * u, (top - 10f) * u, 16f * u, (ph + 20f) * u);
+            BandRect(g.Sweep.Box, (left + 44f) * u, (top + 3f) * u, 12f * u, (ph - 6f) * u);
             Show(g.Cut, kind == LabKind.Late);
-            BandRect(g.Cut.Box, 0, (ph - 12f) * u, (pw - ph * LabSlant) * u, 12f * u);
+            BandRect(g.Cut.Box, 40f * u, (ph - 9f) * u, (pw - 80f) * u, 9f * u);
             for (int i = 0; i < 2; i++)
             {
                 bool on = kind == LabKind.Top;
                 Show(g.Rows[i], on);
                 if (!on) continue;
-                BandRect(g.Rows[i].Box, (left + 70f) * u, (top + 8f) * u, (pw - 140f) * u, (ph * .5f - 12f) * u);
-                g.Rows[i].Box.style.backgroundColor = new StyleColor(i == 0 ? Pc(27, 8, 48) : Pc(255, 212, 94));
+                BandRect(g.Rows[i].Box, (left + 58f) * u, (top + 8f) * u, (pw - 116f) * u, (ph * .5f - 12f) * u);
+                g.Rows[i].Box.style.backgroundColor = new StyleColor(LabInk(i == 0 ? 0x2a1500 : 0xfff6d8));
                 Round(g.Rows[i].Box, 6f * u);
                 BandRect(g.RowText[i], 22f * u, 0, (pw - 180f) * u, (ph * .5f - 12f) * u);
                 g.RowText[i].style.fontSize = ph * .27f * u;
-                g.RowText[i].style.color = new StyleColor(i == 0 ? Pc(217, 194, 236) : Pc(26, 6, 40));
-                g.RowText[i].text = i == 0 ? "1  지금까지 1위" : "2  " + LastPersonToken(_igRawName ?? "");
+                g.RowText[i].style.color = new StyleColor(LabInk(i == 0 ? 0xffe9b8 : 0x2a1500));
+                g.RowText[i].text = i == 0 ? "1  " + SceneWords.Say("지금까지 1위") : "2  " + LastPersonToken(_igRawName ?? "");
             }
             bool big = kind is LabKind.Many or LabKind.Two or LabKind.Late or LabKind.Count && (kind != LabKind.Count || g.Number > 0);
             Show(g.BigA, big); Show(g.BigB, big && kind is LabKind.Many or LabKind.Two);
@@ -661,13 +785,13 @@ namespace SeasonReview
                 g.BigAText.text = kind == LabKind.Many ? ScoreText(n - 1) : kind == LabKind.Two ? marks.Length > 1 ? marks[^2] : "1" : kind == LabKind.Late ? "85′" : "0";
                 g.BigBText.text = kind == LabKind.Many ? ScoreText(n) : marks.Length > 1 ? marks[^1] : "2";
                 float bw = kind == LabKind.Two ? pw * .26f : pw;
-                BandRect(g.BigAText, (left + (kind == LabKind.Two ? pw * .28f : 0f)) * u, top * u, bw * u, ph * u);
-                BandRect(g.BigBText, (left + (kind == LabKind.Two ? pw * .72f : 0f)) * u, top * u, bw * u, ph * u);
-                g.BigAText.style.fontSize = g.BigBText.style.fontSize = ph * (kind == LabKind.Two ? .5f : .86f) * u;
-                g.BigAText.style.color = new StyleColor(Color.white);
+                BandRect(g.BigAText, (kind == LabKind.Two ? pw * .28f : 0f) * u, 0, bw * u, ph * u);
+                BandRect(g.BigBText, (kind == LabKind.Two ? pw * .7f : 0f) * u, 0, bw * u, ph * u);
+                g.BigAText.style.fontSize = g.BigBText.style.fontSize = ph * (kind == LabKind.Two ? .46f : .86f) * u;
+                g.BigAText.style.color = g.BigBText.style.color = new StyleColor(LabInk(kind == LabKind.Late ? 0xffffff : 0x2a1500));
                 g.Letter = -1;
             }
-            bool bits = kind is not (LabKind.Goal or LabKind.Against or LabKind.Cancel);
+            bool bits = kind is not (LabKind.Goal or LabKind.Against or LabKind.Cancel or LabKind.Check or LabKind.Stands);
             for (int i = 0; i < LabBits; i++)
             {
                 Show(g.Bits[i], bits);
@@ -675,11 +799,10 @@ namespace SeasonReview
             }
         }
 
-        // Conceding must never look like our own red GOAL! plate, so a red rival gets a quiet slate instead.
-        private int LabAgainstInk()
+        private LabTone LabRivalTone()
         {
-            int ink = BandRgb(CastBand(_igTheirColor));
-            return LiveMatch.NearColour("#" + ink.ToString("x6", CultureInfo.InvariantCulture), "#d8122f") || LiveMatch.NearColour("#" + ink.ToString("x6", CultureInfo.InvariantCulture), "#8d0b22") ? 0x46506a : ink;
+            int ink = BandRgb(CastBand(LabRival()));
+            return new LabTone(GlassMix(ink, 0x05070d, .5f), ink, 0xffffff, 0xffffff);
         }
 
         private Color LabRival()
@@ -701,47 +824,53 @@ namespace SeasonReview
             if (GoalFxActive) { AnimateGoalFx(age, total); return; }
             var g = _igBand.Lab;
             PumpLabWord(g);
-            bool leaving = age > total - .2f;
+            g.Seen = Environment.TickCount;
+            float leave = Mathf.Clamp01(1f - (total - age) / LabLeave);   // 0 until the last half second
             if (_igMode == IgMode.BandPullback) { g.Stage.Pose(0, 0, 1f - Mathf.Clamp01(age / (float)IgBandPullback)); return; }
             float pre = g.Folded ? 0f : LabPre(g.Kind), t = age - pre, u = g.U;
-            bool settled = t > 1.6f && g.WordJob == null;
-            if (g.Settled && settled && !leaving) return;   // nothing left to move: no writes until the end
+            bool settled = t > 1.9f && g.WordJob == null, wait = g.Kind == LabKind.Check && !g.Folded;
+            if (wait) g.Wait.Pose(Mathf.Sin(age * 2.4f) * (g.PlateW * .5f - 108f) * u, 0, LabSeg(age, .5f, .3f) * (1f - leave));   // one small box while the check runs
+            if (g.Settled && settled && leave <= 0f) return;   // nothing left to move: no writes until the end
             g.Settled = settled;
-            float shake = pre > 0f && age < .26f ? Mathf.Sin(age / .26f * 18f) * (1f - age / .26f) * (g.Kind is LabKind.Hat or LabKind.Many ? 13f : 8f) * u : 0f;
-            g.Stage.Pose(shake * .6f, shake, leaving ? Mathf.Clamp01((total - age) / .2f) : 1f);
+            if (!wait) g.Wait.Hide();
+            float shake = pre > 0f && age < .26f ? Mathf.Sin(age / .26f * 18f) * (1f - age / .26f) * (g.Kind is LabKind.Hat or LabKind.Many ? 11f : 7f) * u : 0f;
+            g.Stage.Pose(shake * .6f, shake, g.Folded ? 1f - leave : 1f);
             if (g.Folded) { g.FoldBar.Pose(0, 0, LabOut(LabSeg(age, 0f, .2f))); return; }
 
-            float come = LabOut(LabSeg(age, 0f, .16f)), side = LabOut(LabSeg(age, .08f, .2f));
-            g.Plate.Pose(-(1f - come) * 420f * u, 0, come);
-            g.Score.Pose(-(1f - side) * 300f * u, 0, side);
-            float show = LabOut(LabSeg(age, .18f, .2f)), roll = LabOut(LabSeg(t, .4f, .65f));
-            g.Dash.Pose(0, 0, show * .85f);
-            bool dimHome = !_igHomeScored;
+            // In: the plate pops, the wings come out from behind it, the letters rise. Out: the wings go back and the plate closes.
+            float shut = LabSeg(leave, .5f, .5f), back = LabSeg(leave, 0f, .6f), pop = g.Keep ? 1f : LabBack(LabSeg(age, 0f, .26f));
+            g.Plate.Pose(0, 0, age <= 0f && !g.Keep ? 0f : 1f - shut * shut, pop * (1f - shut * shut * shut), 0f, pop);
+            float wings = (g.Keep ? 1f : LabOut(LabSeg(age, .2f, .3f))) * (1f - back * back * back);
+            float roll = LabOut(g.Keep ? LabSeg(t, .25f, .4f) : LabSeg(t, .6f, .45f));
+            bool calm = LabToneOf(g.Look, g.Kind).Calm;
             for (int i = 0; i < 2; i++)
             {
-                (i == 0 ? g.HomeCrest : g.AwayCrest).Pose(0, 0, show);
-                g.Digits[i].Pose(0, 0, show * ((i == 0) == dimHome ? .8f : 1f));
+                bool his = (i == 0) == _igHomeScored;
+                g.Wings[i].Pose((i == 0 ? 1f : -1f) * (1f - wings) * (WingWide - WingUnder + 26f) * u, 0, wings > 0f ? 1f : 0f);
+                (i == 0 ? g.HomeCrest : g.AwayCrest).Pose(0, 0, 1f);
+                g.Digits[i].Pose(0, 0, his || g.Kind == LabKind.Cancel ? 1f : .6f);
                 float value = i == 0 ? g.OldHome + (g.Home - g.OldHome) * roll : g.OldAway + (g.Away - g.OldAway) * roll;
                 g.RollDigit(i, -value * g.DigitH * u);
+                bool rolled = i == 0 ? g.Home != g.OldHome : g.Away != g.OldAway;
+                g.Flash[i].Pose(0, 0, rolled && !calm && leave <= 0f ? .38f * LabSeg(t, .6f, .1f) * (1f - LabSeg(t, .95f, .5f)) : 0f);
             }
-            bool calm = g.Kind is LabKind.Against or LabKind.Cancel;
             int count = g.WordMap?.Length ?? 0;
             for (int i = 0; i < count && i < LabLetters; i++)
             {
                 if (g.WordMap[i].W == 0) continue;
-                float p = calm ? LabOut(LabSeg(t, .08f + i * .06f, .3f)) : LabBack(LabSeg(t, .06f + i * .3f / count, .24f));
-                g.Letters[i].Pose(0, -(1f - p) * (calm ? 26f : 130f) * u, p * 1.6f);
+                float p = LabOut(LabSeg(t, (g.Keep || pre > 0f ? .05f : .18f) + i * Mathf.Min(.03f, .3f / count), .24f));
+                g.Letters[i].Pose(0, (1f - p) * 128f * u, p > 0f ? 1f : 0f);
             }
             float word = g.WordMap == null && t > 0f && g.WordJob == null ? LabOut(LabSeg(t, .06f, .2f)) : 0f;
             g.WordText.Pose(0, 0, word);
-            float shine = calm || g.Kind == LabKind.Goal ? 0f : LabSeg(t, .45f, .6f);
-            g.Shine.Pose((shine * (g.PlateW + 60f) - 90f) * u, 0, shine is > 0f and < 1f ? .28f : 0f);
+            float shine = calm && !g.Keep ? 0f : g.Keep ? LabSeg(t, 0f, .4f) : LabSeg(t, .75f, .4f);   // it fades before the leaning ends of the plate
+            g.Shine.Pose((36f + shine * (g.PlateW - 152f)) * u, 0, shine is > 0f and < 1f ? .3f * Mathf.Min(1f, Mathf.Min(shine, 1f - shine) * 5f) : 0f);
             float tag = LabOut(LabSeg(t, .5f, .22f));
-            g.Tag.Pose(0, (1f - tag) * 14f * u, tag);
+            g.Tag.Pose(0, (1f - tag) * 14f * u, tag * (1f - back));
             for (int i = 0; i < 4; i++)
             {
-                float p = LabSeg(t, .55f + i * .16f, .22f);
-                g.Mins[i].Pose(0, 0, p * 2f, .4f + .6f * LabBack(p));
+                float p = LabSeg(t, .7f + i * .13f, .24f);
+                g.Mins[i].Pose(0, 0, p * 2f * (1f - back), .4f + .6f * LabBack(p));
             }
             if (pre <= 0f && g.Kind != LabKind.Special) return;
             PlayLabScene(g, age, pre, u);
@@ -765,7 +894,7 @@ namespace SeasonReview
                     for (int i = 0; i < 3; i++)
                     {
                         float p = LabSeg(t, .12f + i * .24f, .2f), b = LabBack(p);
-                        g.Balls[i].Pose(0, -(1f - b) * 200f * u, p * 2f * end, 1f, (1f - b) * 300f);
+                        g.Balls[i].Pose(0, -(1f - b) * 170f * u, p * 2f * end, 1f, (1f - b) * 300f);
                     }
                     break;
                 case LabKind.Two:
@@ -807,7 +936,7 @@ namespace SeasonReview
                     }
                     g.Cover.Pose(0, 0, end);
                     g.BigA.Pose(0, 0, LabSeg(t, .04f, .08f) * end, 1f + .05f * Mathf.Sin(p * 44f));
-                    g.Cut.Pose(-w * p, 0, end * (p < 1f ? 1f : 0f));
+                    g.Cut.Pose(0, 0, end * (p < 1f ? 1f : 0f), 1f - p, 0f, 1f);
                     break;
                 }
                 case LabKind.Back:
@@ -816,7 +945,7 @@ namespace SeasonReview
                     float p = LabOut(LabSeg(t, .3f, .34f));
                     g.Cover.Pose(p * w, 0, p < 1f ? LabSeg(t, .1f, .08f) : 0f);
                     BandRect(g.CoverArt, -p * w, 0, w, h);   // the art stands still while its window slides off
-                    g.Sweep.Pose(p * (w - 16f * u), 0, p is > 0f and < 1f ? .95f : 0f);
+                    g.Sweep.Pose(p * (w - 100f * u), 0, p is > 0f and < 1f ? .95f : 0f);
                     break;
                 }
                 case LabKind.Top:
@@ -828,7 +957,7 @@ namespace SeasonReview
                     if (g.Letter != tick)
                     {
                         g.Letter = tick;
-                        g.RowText[0].text = (tick == 1 ? "2" : "1") + "  지금까지 1위";
+                        g.RowText[0].text = (tick == 1 ? "2  " : "1  ") + SceneWords.Say("지금까지 1위");
                         g.RowText[1].text = (tick == 1 ? "1  " : "2  ") + LastPersonToken(_igRawName ?? "");
                     }
                     break;
@@ -841,7 +970,6 @@ namespace SeasonReview
                     if (g.Letter != tick)
                     {
                         g.Letter = tick; g.BigAText.text = tick.ToString(CultureInfo.InvariantCulture);
-                        if (tick == g.Number) g.BigAText.style.color = new StyleColor(Pc(255, 212, 94));
                     }
                     g.BigA.Pose(0, 0, LabSeg(t, .04f, .08f) * end, 1f + .12f * Mathf.Sin(LabSeg(t, .62f, .16f) * Mathf.PI));
                     break;

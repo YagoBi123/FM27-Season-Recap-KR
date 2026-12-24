@@ -77,7 +77,8 @@ namespace SeasonReview
             catch (Exception) { return "{}"; }
         }
 
-        public static bool Running => _running;
+        /// <summary>Yagobi answers here, or the overlay edition reads for itself (feed-v1).</summary>
+        public static bool Running => _running || Plugin.Overlays;
         public static string Url => "http://127.0.0.1:" + _port.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/";
 
         public static void Start()
@@ -87,6 +88,7 @@ namespace SeasonReview
                 try { TacticBook.File = System.IO.Path.Combine(BepInEx.Paths.ConfigPath, Plugin.Guid + ".tactic-book.json"); } catch (Exception) { }   // tsc-v1: the recap reads it in every mode
                 try { PreviewBook.File = System.IO.Path.Combine(BepInEx.Paths.ConfigPath, Plugin.Guid + ".preview-book.json"); } catch (Exception) { }   // prv-book-v1: the recap reads it in every mode
                 if (_running || Plugin.LiveEnabled == null || !Plugin.LiveEnabled.Value) return;
+                if (Plugin.Overlays) StartFeed();
                 if (Plugin.RecapOnly) return;   // recap-only-v1: no Yagobi, no dashboard, no in-match reads
                 _port = Math.Max(1024, Math.Min(65535, Plugin.LivePort?.Value ?? 27027));
                 LiveHub.ModVersion = Plugin.Version;
@@ -108,6 +110,58 @@ namespace SeasonReview
                 _running = false;
                 Plugin.L.LogWarning("Yagobi could not start (port " + _port + "): " + e.Message);
             }
+        }
+
+        // feed-v1: the overlay editions. No port is opened; the match scripts ask the same answers directly.
+        private static void StartFeed()
+        {
+            LiveHub.ModVersion = Plugin.Version;
+            LiveHub.BeforePictures = () => Plugin.LoadArtworkDecoder();
+            InFmCfg.ConfigFolder = BepInEx.Paths.ConfigPath;
+            InFmCfg.SeedOverlays();
+            LeagueForm.File = Path.Combine(BepInEx.Paths.ConfigPath, Plugin.Guid + ".live-form.json");
+            OverlayFeed.Picture = FeedPicture;
+            OverlayFeed.Log = text => Plugin.L.LogInfo(text);
+            OverlayFeed.SaveFile = Path.Combine(BepInEx.Paths.ConfigPath, Plugin.Guid + ".overlay-notes.json");
+            OverlayFeed.MatchOn = () => LiveMatch.LiveNow;
+            OverlayFeed.Source = LiveText;
+            OverlayFeed.Http = FeedAnswer;
+            OverlayFeed.Start();
+        }
+
+        // On the feed's thread: System and SeasonReview.Core only.
+        private static string FeedAnswer(string method, string url, string body)
+        {
+            int cut = url.IndexOf('?'); string path = cut < 0 ? url : url.Substring(0, cut);
+            switch (path)
+            {
+                case "/api/version": return "{\"version\":" + LiveHub.Version + ",\"fv\":" + LiveHub.FullVersion + (LiveHub.Flags is string flags && LiveMatch.LiveNow ? ",\"flags\":" + flags : "") + "}";
+                case "/api/live": return url.EndsWith("?m=1", StringComparison.Ordinal) && !LiveHub.NoDataYet ? LiveHub.MatchPart : LiveHub.Json ?? "{\"version\":0}";
+                case "/api/infm": return InFmPushStore.MarkPolled();
+                case "/api/infm/push": if (method == "POST" && Encoding.UTF8.GetByteCount(body) <= InFmPushStore.MaxBodyBytes) InFmPushStore.Receive(body); return "{\"ok\":true}";
+                case "/api/lab/league": return LeagueJson(url, false);
+                case "/api/moment": return method == "POST" && InFmMomentStore.Receive(body) ? "{\"ok\":true}" : "{\"ok\":false}";
+                case "/api/feed/moments": return InFmCfg.Moments;
+                case "/api/log": return "{}";
+            }
+            return null;
+        }
+
+        // The pictures a win or player of the match scene carries, as base64.
+        private static string FeedPicture(string url)
+        {
+            int cut = url.IndexOf('?'); string path = cut < 0 ? url : url.Substring(0, cut); byte[] png = null;
+            uint? Number() => uint.TryParse(path.Substring(path.LastIndexOf('/') + 1), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var n) ? n : null;
+            if (path == "/img/crest") png = LiveHub.Picture("crest", null);
+            else if (path.StartsWith("/img/face/", StringComparison.Ordinal) && Number() is { } face) png = LiveHub.Picture("face", face);
+            else if (path.StartsWith("/img/club/", StringComparison.Ordinal) && Number() is { } club) png = LiveHub.Picture("club", club);
+            return png == null || png.Length > 300_000 ? null : Convert.ToBase64String(png);
+        }
+
+        private static string LiveText(string name)
+        {
+            using var file = typeof(Plugin).Assembly.GetManifestResourceStream("SeasonReview.live." + name); if (file == null) return null;
+            using var text = new StreamReader(file, Encoding.UTF8); return text.ReadToEnd();
         }
 
         // v5.18.1: "FM 켜면 야고비도 같이 켜기" (Yagobi writes %LocalAppData%\Yagobi\fm-start.txt = 1). Opens the Yagobi

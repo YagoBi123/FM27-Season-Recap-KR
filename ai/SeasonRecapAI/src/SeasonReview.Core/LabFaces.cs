@@ -24,6 +24,7 @@ namespace SeasonReview
         private static readonly ConcurrentDictionary<uint, string> Files = new();   // "" = looked for, no picture
         private static readonly ConcurrentDictionary<uint, byte[]> Pictures = new();
         private static readonly ConcurrentDictionary<uint, byte> Wanted = new();
+        private static readonly ConcurrentDictionary<uint, ArtworkImage> Images = new();   // the men of the match being played
         private static readonly object Gate = new();
         private static string _packs;
         private static DateTime _missesFrom = DateTime.UtcNow;
@@ -40,17 +41,7 @@ namespace SeasonReview
             {
                 var folders = Folders;
                 if (folders == null) return "{\"have\":[],\"busy\":false}";
-                lock (Gate)
-                {
-                    string key = PackKey(folders);
-                    if (key != _packs) { _packs = key; Files.Clear(); Pictures.Clear(); Wanted.Clear(); _missesFrom = DateTime.UtcNow; }
-                    // A pack added while FM runs: forget the "no picture" answers now and then.
-                    else if (DateTime.UtcNow - _missesFrom > TimeSpan.FromMinutes(30))
-                    {
-                        _missesFrom = DateTime.UtcNow;
-                        foreach (var miss in Files.Where(f => f.Value.Length == 0).Select(f => f.Key).ToArray()) Files.TryRemove(miss, out _);
-                    }
-                }
+                Freshen(folders);
                 bool match = LiveHub.MatchOn;
                 int at = target.IndexOf("ids=", StringComparison.Ordinal), count = 0;
                 if (at >= 0)
@@ -71,6 +62,52 @@ namespace SeasonReview
             var json = new StringBuilder("{\"have\":[");
             for (int i = 0; i < have.Count; i++) json.Append(i > 0 ? "," : "").Append(have[i].ToString(CultureInfo.InvariantCulture));
             return json.Append("],\"busy\":").Append(busy ? "true" : "false").Append('}').ToString();
+        }
+
+        private static void Freshen(ArtworkFolders folders)
+        {
+            lock (Gate)
+            {
+                string key = PackKey(folders);
+                if (key != _packs) { _packs = key; Files.Clear(); Pictures.Clear(); Images.Clear(); Wanted.Clear(); _missesFrom = DateTime.UtcNow; }
+                // A pack added while FM runs: forget the "no picture" answers now and then.
+                else if (DateTime.UtcNow - _missesFrom > TimeSpan.FromMinutes(30))
+                {
+                    _missesFrom = DateTime.UtcNow;
+                    foreach (var miss in Files.Where(f => f.Value.Length == 0).Select(f => f.Key).ToArray()) Files.TryRemove(miss, out _);
+                }
+            }
+        }
+
+        /// <summary>
+        /// pair-face-v1 (jacob 12-23 "거기 계속 얼굴들이 안 나와", "상대팀인데"): finds the photos of one opposing side. Asked once, when its
+        /// men are first known at the start of a match, so this is the one walk that may run while a match is on. False: the packs' place
+        /// is not known yet, ask again later.
+        /// </summary>
+        internal static bool Find(IEnumerable<uint> ids)
+        {
+            var folders = Folders;
+            if (folders == null) return false;
+            Freshen(folders);
+            bool any = false;
+            foreach (var id in ids)
+                if (id != 0 && !Files.ContainsKey(id)) { Wanted[id] = 1; any = true; }
+            if (any && Interlocked.CompareExchange(ref _busy, 1, 0) == 0) Task.Run(() => Work(folders));
+            return true;
+        }
+
+        internal static bool Has(uint id) => Files.TryGetValue(id, out var file) && file.Length > 0;
+        internal static bool Looked(uint id) => Files.ContainsKey(id);
+
+        /// <summary>The photo of a man <see cref="Find"/> was asked for, or null while it is looked for and when no pack has it.</summary>
+        internal static ArtworkImage Image(uint id)
+        {
+            if (Images.TryGetValue(id, out var image)) return image;
+            if (!Files.TryGetValue(id, out var file) || file.Length == 0) return null;
+            image = ReportArtwork.PackImage(file);
+            if (image == null) { Files[id] = ""; return null; }
+            if (Images.Count >= MaxPictures) Images.Clear();
+            return Images[id] = image;
         }
 
         // Worker thread: System.* and SeasonReview.Core only, nothing of the game.

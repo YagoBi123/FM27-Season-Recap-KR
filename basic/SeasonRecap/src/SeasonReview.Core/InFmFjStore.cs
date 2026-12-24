@@ -38,6 +38,9 @@ namespace SeasonReview
         [JsonIgnore] public FjCard Card { get; private set; }
         [JsonIgnore] internal string RawCard { get; private set; }
 
+        // scorer-fm-v1: the card as the web draws it, in figures and words (labModel in mod-fjcard.js). Only carried here; BoardArt.Scorer reads it.
+        [JsonIgnore] internal string Story { get; set; }
+
         // A late goals board and late graph history can arrive independently. Keep published
         // objects immutable and RawCard as received, for diagnostics of the underlying frame.
         internal FjData WithRank(FjCard source)
@@ -46,6 +49,8 @@ namespace SeasonReview
             copy.Card = Card with { Rank = source.Rank, Score = string.IsNullOrWhiteSpace(Card.Score.Comp) ? source.Score : Card.Score };
             return copy;
         }
+
+        internal FjData WithStory(string story) { var copy = (FjData)MemberwiseClone(); copy.Story = story; return copy; }
 
         // Keep the new identity, receipt and today's column. A partial refresh
         // may still lack some of the already verified past appearances.
@@ -287,6 +292,11 @@ namespace SeasonReview
             d.NextMs = Text("nextMs", 16);
             d.FaceKey = Text("faceKey", 128);
             d.ReadCard(root, json);
+            if (root.TryGetProperty("story", out var story) && story.ValueKind == JsonValueKind.Object)
+            {
+                string text = story.GetRawText();
+                if (text.Length <= 4096) d.Story = text; else InFmFjStore.QueueTrace("[fjfeed] story dropped (over 4 KiB)");
+            }
             return d;
 
             int? Count(string name, int min) =>
@@ -487,7 +497,8 @@ namespace SeasonReview
         {
             if (old.Race == null && next.Race != null) return true;
             if (old.Matches.Length != next.Matches.Length) return next.Matches.Length > old.Matches.Length;
-            bool added = false;
+            // rate-refill-v1: today's rating follows the goal by some seconds
+            bool added = next.Matches[^1].R is double r && old.Matches[^1].R is double was && r != was;
             for (int i = 0; i < old.Matches.Length; ++i)
             {
                 static int Fields(FjEasyMatch m) => (m.G.HasValue ? 1 : 0) | (m.Sh.HasValue ? 2 : 0) |
@@ -568,7 +579,8 @@ namespace SeasonReview
                         (a.Hs != b.Hs || a.As != b.As || a.Side != b.Side)) continue;
                     // Slow web module: enrich the same slot atomically. Preserve its original
                     // timestamp/order so it cannot be borrowed by a newer goal or replayed.
-                    Recent[i] = (e.At, EnrichGoal(e.Data, d));
+                    var kept = EnrichGoal(e.Data, d);
+                    Recent[i] = (e.At, d.Story == null || kept.Story == d.Story ? kept : kept.WithStory(d.Story));
                     return true;
                 }
                 if (Recent.Count == 3) Recent.RemoveAt(0);

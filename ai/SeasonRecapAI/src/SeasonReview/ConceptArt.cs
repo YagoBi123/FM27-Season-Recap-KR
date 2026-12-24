@@ -2,7 +2,7 @@ using System;
 
 namespace SeasonReview
 {
-    // ovt-v1 (jacob 12-22 picked all five concept themes): the drawn parts of the in-FM player board.
+    // ovt-v1 (jacob 12-22 picked all five concept themes, 12-23 four more): the drawn parts of the in-FM player board.
     // Plain bytes only (System), so it can be drawn and looked at without FM. Rows run top to bottom, RGBA.
     internal static class ConceptArt
     {
@@ -11,7 +11,7 @@ namespace SeasonReview
         // Above this a shirt is pale (white, yellow, sky): dark lettering and dark thread.
         internal const double PaleClub = .32;
 
-        internal static bool Known(string id) => id is "manga" or "arcade" or "depart" or "najeon" or "jersey";
+        internal static bool Known(string id) => id is "manga" or "arcade" or "depart" or "najeon" or "jersey" or "alley" or "snack" or "bill" or "groovy";
 
         // The header band. club = 0xRRGGBB, the shirt itself (jersey only).
         internal static byte[] Header(string id, int club)
@@ -73,6 +73,38 @@ namespace SeasonReview
                         px.Rect(x, HeadH - 11, 13, 3, thread, .85);
                     }
                     break;
+                case "alley":
+                    Bricks(px, HeadW, HeadH, 78, 21);
+                    for (int x = 0; x < HeadW; x++)            // one pink tube along the foot, its light on the wall
+                        for (int y = 40; y < HeadH; y++)
+                        {
+                            double off = Math.Abs(y - 73);
+                            px.Rect(x, y, 1, 1, 0xff2d8c, .42 * Math.Max(0, 1 - off / 30));
+                            if (off < 4) px.Rect(x, y, 1, 1, off < 1.5 ? 0xffffff : 0xff5fab, 1);
+                        }
+                    break;
+                case "snack":
+                    px.Rect(0, 0, HeadW, HeadH, 0xc3170f, 1);
+                    for (int i = 0; i < 5; i++)                // plates stacked up, counted from the clock side
+                    {
+                        double x = 660 - i * 44;
+                        px.Disc(x, 42, 19, 0xffe75e, 1 - i * .17); px.Disc(x, 42, 14, 0xc3170f, 1); px.Disc(x, 42, 11, 0xffe75e, .85 - i * .15);
+                    }
+                    break;
+                case "bill":
+                    px.Rect(0, 0, HeadW, HeadH, 0xf4f1e8, 1);
+                    for (int x = 500, i = 0; x < 660; i++)     // the barcode
+                    {
+                        int w = 2 + i * 7 % 5;
+                        px.Rect(x, 20, w, 44, 0x161616, 1);
+                        x += w + 2 + i * 5 % 4;
+                    }
+                    break;
+                case "groovy":
+                    px.Rect(0, 0, HeadW, HeadH, 0x4a1d0c, 1);
+                    foreach (var (r, c) in new[] { (104, 0xf0a51f), (88, 0x4a1d0c), (83, 0xd9501e), (67, 0x4a1d0c), (62, 0xfff1cf), (46, 0x4a1d0c), (41, 0x1f6f6b) })
+                        px.Disc(570, HeadH + 14, r, c, 1);
+                    break;
             }
             return px.Data;
         }
@@ -98,8 +130,22 @@ namespace SeasonReview
                     for (int y = 0; y < BodyH; y++)
                         for (int x = 0; x < BodyW; x++) px.Set(x, y, x % 42 < 2 ? 0xeadfc6 : (x + y) % 4 < 2 ? 0xfdf7ea : 0xf8f0df);
                     return px.Data;
+                case "alley":
+                    Bricks(px, BodyW, BodyH, 60, 16);
+                    return px.Data;
+                case "bill":                                   // thermal paper, a little darker where it curls
+                    for (int x = 0; x < BodyW; x++) px.Rect(x, 0, 1, BodyH, Mix(0xf4f1e8, 0xdfdacd, Math.Max(0, Math.Abs(x - BodyW / 2.0) - 190) / 20), 1);
+                    return px.Data;
                 default: return null;
             }
+        }
+
+        private static void Bricks(Canvas px, int w, int h, int bw, int bh)
+        {
+            px.Rect(0, 0, w, h, 0x120d19, 1);
+            for (int row = 0; row * bh < h; row++)
+                for (int col = -1; col * bw < w; col++)
+                    px.Rect(col * bw + (row & 1) * bw / 2 + 1, row * bh + 1, bw - 2, bh - 2, new[] { 0x1b1424, 0x1e1628, 0x191221, 0x20182b }[(row * 7 + col * 5 + 5) & 3], 1);
         }
 
         private static double Wave(double value, double step) => value / step % 2 < 1 ? 0 : 1;

@@ -22,7 +22,7 @@ namespace SeasonReview
             {
                 switch (key)
                 {
-                    case "s": Zoom = MathF.Round(Math.Clamp(n, .8f, 2f) * 20f) / 20f; break;
+                    case "s": Zoom = MathF.Round(Math.Clamp(n, .5f, 2f) * 20f) / 20f; break;
                     case "w": Width = Math.Clamp(n, .6f, 2f); break;
                     case "h": Height = Math.Clamp(n, .6f, 2f); break;
                     case "dx": OffsetX = Math.Clamp(n, -3840f, 3840f); break;
@@ -62,6 +62,25 @@ namespace SeasonReview
             (scorer ? (Compact ? " mode=small" : " mode=big") + Small.Format("c.") : "");
 
         internal static string FileName(string id) => "yagobi-infm-" + (id == "scorer" ? "scorer7" : id) + ".txt";
+
+        // goal-fit-v1/v2/v3: 100 % of the GOAL scene became a tenth smaller, then 15 % more, then a tenth bigger again. A size somebody chose before that keeps the size it
+        // has on the screen; the mark in the file says which 100 % it was chosen against (none = the first).
+        internal const float GoalFit = .8415f;
+        internal const string GoalMark = "fit=4";
+        /// <summary>True when an older place file was brought over (once; the mark says so).</summary>
+        internal static bool GoalAsSeen(ref string[] tokens)
+        {
+            if (tokens.Length < 2 || Array.IndexOf(tokens, GoalMark) >= 0) return false;
+            int mark = Array.IndexOf(tokens, "fit=3"); float was = .765f;
+            if (mark < 0) { mark = Array.IndexOf(tokens, "fit=2"); was = mark >= 0 ? .9f : 1f; }
+            for (int i = 2; i < tokens.Length; i++)
+                if (tokens[i].StartsWith("s=", StringComparison.Ordinal) && float.TryParse(tokens[i].AsSpan(2), NumberStyles.Float, CultureInfo.InvariantCulture, out float zoom) &&
+                    float.IsFinite(zoom) && zoom != 1f)
+                    tokens[i] = FormattableString.Invariant($"s={MathF.Round(Math.Clamp(zoom * was / GoalFit, .5f, 2f) * 20f) / 20f:0.00}");
+            if (mark < 0) { Array.Resize(ref tokens, tokens.Length + 1); mark = tokens.Length - 1; }
+            tokens[mark] = GoalMark;
+            return true;
+        }
 
         internal static bool ResetToken(ref string token)
         {

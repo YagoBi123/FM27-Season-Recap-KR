@@ -2,9 +2,9 @@
 // The folder holds PretendardVariable.woff2 and @fontsource (noto-serif-kr, black-han-sans, dokdo, alfa-slab-one) as fs/. All OFL.
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), zlib = require('zlib');
 const fonts = path.resolve(process.argv[2] || '.'), root = path.resolve(__dirname, '../..'), only = (process.argv[3] || '').split(',').filter(Boolean);
-const LATIN = "GOALHTRICKSEN!-+0123456789P", HANGUL = '실점극장골역전해트포오늘도움구단통산경기연속시즌호멀티첫득위분만에우리팀번째취소이달최다헤더프킥왼발른중거바운드어스릭선제동추격상대자책개인록교체';
+const LATIN = "GOALHTRICKSEN!-+0123456789PBDFJMQUVWXYZ'", HANGUL = '실점극장골역전해트포오늘도움구단통산경기연속시즌호멀티첫득위분만에우리팀번째취소이달최다헤더프킥왼발른중거바운드어스릭선제동추격상대자책개인록교체확정';
 const page = `<!doctype html><meta charset=utf8><style>@font-face{font-family:P;src:url(PretendardVariable.woff2);font-weight:45 920}</style>
-<link rel=stylesheet href="fs/noto-serif-kr/900.css"><link rel=stylesheet href="fs/black-han-sans/400.css"><link rel=stylesheet href="fs/dokdo/400.css"><link rel=stylesheet href="fs/alfa-slab-one/400.css"><script>${fs.readFileSync(path.join(__dirname, 'art.js'), 'utf8')}</script>`;
+<link rel=stylesheet href="fs/noto-serif-kr/900.css"><link rel=stylesheet href="fs/black-han-sans/400.css"><link rel=stylesheet href="fs/dokdo/400.css"><link rel=stylesheet href="fs/alfa-slab-one/400.css"><script>${fs.readFileSync(path.join(__dirname, 'art.js'), 'utf8')}\n${fs.readFileSync(path.join(__dirname, 'rows.js'), 'utf8')}</script>`;
 const full = v => typeof v === 'string' && /^#...$/.test(v) ? v.replace(/[^#]/g, '$&$&') : Array.isArray(v) ? v.map(full) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, full(x)])) : v;   // #abc -> #aabbcc
 const FACE = { p: ['900', 'P', LATIN + HANGUL], se: ['900', '"Noto Serif KR"', LATIN + HANGUL], bh: ['400', '"Black Han Sans"', LATIN + HANGUL], dk: ['400', '"Dokdo"', LATIN + HANGUL], sl: ['400', '"Alfa Slab One"', LATIN] };
 
@@ -51,12 +51,12 @@ function palette(px) {
     list.forEach((g, i) => { const o = 5 + i * 13; head.writeUInt16LE(g.ch.charCodeAt(0), o); head[o + 2] = g.em; [g.adv, g.ox, g.top, g.w, g.h].forEach((v, k) => head.writeInt16LE(v, o + 3 + k * 2)); const q = Buffer.alloc(Math.ceil(g.px.length / 2)); g.px.forEach((v, k) => { q[k >> 1] |= k & 1 ? v : v << 4; }); body.push(q); });
     sum += save('font-' + id, Buffer.concat([head, ...body]));
   }
-  const ids = await p.evaluate(async () => { await document.fonts.load('900 40px P', '대0'); return Object.keys(FX); });
+  const ids = await p.evaluate(async () => { await document.fonts.load('900 40px P', '대0'); return [...Object.keys(FX), ...Object.keys(ROW).map(id => 'row-' + id)]; });
   for (const id of ids) {
     if (only.length && !only.includes(id)) continue;
     const r = await p.evaluate(id => {
       const b64 = a => { let s = ''; for (let i = 0; i < a.length; i += 30000) s += String.fromCharCode.apply(null, a.subarray(i, i + 30000)); return btoa(s); };
-      const fx = FX[id], sprites = [], W = 1400, H = 900, OX = 60, OY = 200;
+      const fx = id.startsWith('row-') ? rowPack(id.slice(4)) : FX[id], sprites = [], W = 1400, H = 900, OX = 60, OY = 200;
       for (const [name, draw] of Object.entries(fx.art)) {
         const tile = fx.tiles && fx.tiles[name], got = [['#000', '#000'], ['#fff', '#000'], ['#000', '#fff']].map(([C, D]) => { const c = document.createElement('canvas'); c.width = tile ? tile[0] : W; c.height = tile ? tile[1] : H; const x = c.getContext('2d', { willReadFrequently: true }); if (!tile) x.translate(OX, OY); x.save(); draw(x, C, D); return x.getImageData(0, 0, c.width, c.height).data; });
         const w = tile ? tile[0] : W, h = tile ? tile[1] : H; let l = w, r = 0, t = h, b = 0; const a = got[0];
@@ -68,14 +68,14 @@ function palette(px) {
     }, id);
     r.sprites.forEach(s => { s.px = Buffer.from(s.px, 'base64'); });
     const at = Object.fromEntries(r.sprites.map(s => [s.name, s]));
-    r.spec.nodes = r.spec.nodes.filter(n => n).map(n => {
+    if (r.spec.nodes) r.spec.nodes = r.spec.nodes.filter(n => n).map(n => {
       const name = Array.isArray(n.n) ? n.n.find(v => v) : n.n, s = at[name]; n = { ...n };
       if (n.k === 's') { if (n.x == null) { n.x = s.x + (n.dx || 0); n.y = s.y; } delete n.dx; }
       if (n.k === 'mark') { n.x = s.x; n.y = s.y; } return n;
     });
     const all = new Uint8Array(r.sprites.reduce((x, s) => x + s.px.length, 0)); let o = 0; r.sprites.forEach(s => { all.set(s.px, o); o += s.px.length; });
     const pal = palette(all), idx = Buffer.alloc(all.length / 6); for (let i = 0; i < idx.length; i++) idx[i] = pal.at(all, i * 6);
-    const json = Buffer.from(JSON.stringify({ id, ...full(r.spec), sprites: r.sprites.map(s => [s.name, s.w, s.h]) })), head = Buffer.alloc(6); head.write('GX1'); head.writeUIntLE(json.length, 3, 3);
+    const json = Buffer.from(JSON.stringify({ id, ...full(r.spec), sprites: r.sprites.map(s => r.spec.nodes ? [s.name, s.w, s.h] : [s.name, s.w, s.h, s.x, s.y]) })), head = Buffer.alloc(6); head.write('GX1'); head.writeUIntLE(json.length, 3, 3);
     sum += save(id, Buffer.concat([head, json, Buffer.from([pal.rows.length - 1]), Buffer.from(pal.rows.flat()), idx]));
   }
   console.log('total', sum); fs.unlinkSync(tmp); await b.close();

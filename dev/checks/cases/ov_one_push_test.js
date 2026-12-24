@@ -56,10 +56,11 @@ async function run() {
   say('일반'); await next(); assert(get('cap').urgent);
   await next(5000); assert.equal(get('cap').sub,'일반');
   say('다른 경고',{tipId:'card:11',tone:'r'});await next();
-  assert(!get('cap'),'45 s global cooldown');
+  assert.equal(get('cap').sub,'일반','cap-read-v1: the line being read stays');await next(6000);
+  assert(!(get('cap')||{}).urgent,'45 s global cooldown'); assert.equal(get('cap').sub,'다른 경고','said as an ordinary line instead (cap-urgent-keep-v1)');
   await next(46000);say('같은 부상',{tipId:'inj:10',tone:'r'});await next();
-  assert(!get('cap'),'300 s per risk');
-  say('추가 경고',{tipId:'card:11',tone:'r'});await next();
+  assert(!(get('cap')||{}).urgent,'300 s per risk'); assert.equal(get('cap').sub,'같은 부상');
+  say('추가 경고',{tipId:'card:11',tone:'r'});await next();assert(!get('cap').urgent,"cap-read-v1: even an urgent line waits 1.2 s");await next(1500);
   assert(get('cap').urgent);
   await next(6000);assert(!get('cap'),'no urgent replay as a plain caption');
   say('이전 경기');feed.id='old';await next();assert(!get('cap'));

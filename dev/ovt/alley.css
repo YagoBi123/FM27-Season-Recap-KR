@@ -1,0 +1,69 @@
+/* 네온 골목: a dark brick wall, tubes bent into frames. Pink = us, cyan = 비서 and the other side, yellow = what to look at. Only the figures get the tube face. */
+@font TNE tn
+@font TNEG tn-g
+:is(#stBoard,#ovCapS,#ovScorer,#ovFan,.mrcard,.ht-pop)[data-ovt=alley]{--p:#ff5fab;--c:#4fdcff;--y:#ffd95e;--brick:repeating-linear-gradient(0deg,#0c0811 0 2px,transparent 2px 20px),repeating-linear-gradient(90deg,#1d1526 0 46px,#191221 46px 92px);--gp:0 0 3px #ff5fab,0 0 11px #ff2d8c;--gc:0 0 3px #4fdcff,0 0 10px #0aa7e0;--gy:0 0 3px #ffb52e,0 0 11px #ff9d00;
+--ff:TNE,Pretendard,"Malgun Gothic",sans-serif;--fw:900;--r:14px;--foe:#4fdcff;--hotf:linear-gradient(#ff5fab,#fff 45% 55%,#ff5fab);--foef:linear-gradient(#22b4e6,#dff8ff 45% 55%,#22b4e6);--ph:#2a2036;--ring:#4fdcff}
+:is(#stBoard,#ovCapS,#ovScorer)[data-ovt=alley]{--bg:var(--brick);--bgr:repeating-linear-gradient(0deg,#0c0811 0 2px,transparent 2px 20px),repeating-linear-gradient(90deg,#34121f 0 46px,#2c0f1a 46px 92px);--ink:#f6f0ff;--sub:#cfc3df;--hot:#ff5fab;--hot2:#ffd95e;--colf:var(--foef);--tr:#0a060e;--num:#ffe9f4;
+--tagc:#8be8ff;--tagt:#8be8ff;--pn:#120c18;--cell:#2a2036;--mine:rgba(255,95,171,.24);--lit:#ffd95e;--litc:#1a1206;--ax:#6b5d7a;--hole:#15101c;--hd:transparent;--hdc:#8be8ff;--capb:rgba(12,8,17,.92);--upc:#8ff0a4;--mec:#ffd95e;--dot:#5a4d69;
+--cbg:var(--brick);--cbgr:var(--bgr);--cink:#f6f0ff;--clab:#8be8ff;--ctag:#4fdcff;--ctagc:#0b1a22;--cb:#ffd95e;--ce:#ffd95e;--cok:#8ff0a4;--dobg:transparent;--doc:#ffd95e;--ctl:#4fdcff;--ctr:#3a2e48;--ccell:#2a2036;--chole:#15101c}
+/* the tube frame sits 6px inside the piece, so nothing hangs over the window's own edge */
+#stBoard[data-ovt=alley] #ovBoard.w1 .cb:after{display:block;content:"";left:6px;top:6px;right:6px;bottom:6px;width:auto;opacity:1;z-index:5;pointer-events:none;background:none;border:3px solid var(--p);border-radius:11px;box-shadow:0 0 7px #ff2d8c,inset 0 0 7px #ff2d8c}
+#stBoard[data-ovt=alley] #ovBoard.w1 .cb.gold:after{border-color:var(--y);box-shadow:0 0 7px #ff9d00,inset 0 0 7px #ff9d00}
+#ovCapS[data-ovt=alley] .cs:after,#ovScorer[data-ovt=alley] .fjl:after{content:"";position:absolute;inset:6px;z-index:5;pointer-events:none;border:3px solid var(--p);border-radius:11px;box-shadow:0 0 7px #ff2d8c,inset 0 0 7px #ff2d8c}
+#ovCapS[data-ovt=alley] .cs:after{inset:5px;border-color:var(--c);box-shadow:0 0 6px #0aa7e0,inset 0 0 6px #0aa7e0}#ovCapS[data-ovt=alley] .urgent:after{border-color:#ff7a7a;box-shadow:0 0 6px #ff3030,inset 0 0 6px #ff3030}
+#stBoard[data-ovt=alley] #ovBoard .v2{padding:35px 152px 14px 24px}
+#stBoard[data-ovt=alley] #ovBoard .tb{left:22px;top:13px;height:22px;font-size:14px;font-weight:700}#stBoard[data-ovt=alley] #ovBoard .tb b{font:400 18px/22px TNE,Pretendard,sans-serif;text-shadow:0 0 8px #0aa7e0}
+#stBoard[data-ovt=alley] #ovBoard.w1 .pn{width:128px;right:9px;top:9px;bottom:9px;height:auto;clip-path:none;border-left:3px solid var(--c);border-radius:0 8px 8px 0;box-shadow:-3px 0 7px -3px #0aa7e0}
+#stBoard[data-ovt=alley] #ovBoard .pn .cr{right:28px}#stBoard[data-ovt=alley] #ovBoard .pn .cr.wm{display:none}#stBoard[data-ovt=alley] #ovBoard .pn .ph{width:125px;-webkit-mask:none;mask:none}
+#stBoard[data-ovt=alley] #ovBoard :is(.v2 .tx b,.lbh b){font-weight:800;letter-spacing:-.4px}
+#stBoard[data-ovt=alley] #ovBoard :is(.bn b,.vn b,.lbs b,.lbsco.on){letter-spacing:0;text-shadow:var(--gp)}#stBoard[data-ovt=alley] #ovBoard .bn b{line-height:46px}#stBoard[data-ovt=alley] #ovBoard .lbs.xl b{font-size:50px;line-height:54px}
+#stBoard[data-ovt=alley] #ovBoard .vs.la .vn>div:last-child b,#stBoard[data-ovt=alley] #ovBoard .vs.lb .vn>div:first-child b,#stBoard[data-ovt=alley] #ovBoard .lbc>.lbsco:not(.on){color:#e6faff;text-shadow:none}
+#stBoard[data-ovt=alley] #ovBoard .bn b small{text-shadow:none}
+#stBoard[data-ovt=alley] #ovBoard :is(.vr s,.lbr s,.gb s,.lbp s,.br u,.p3 u){height:11px;border-radius:6px;overflow:hidden;box-shadow:inset 0 0 0 1px #6b5d7a}#stBoard[data-ovt=alley] #ovBoard .vr s i{border-right:3px solid #15101c}
+#stBoard[data-ovt=alley] #ovBoard .p3 u i{background:linear-gradient(var(--rc),#fff 45% 55%,var(--rc));border-radius:6px}#stBoard[data-ovt=alley] #ovBoard .p3>.fc,#stBoard[data-ovt=alley] #ovBoard .v2 .fc.xl{border:2.5px solid var(--c);border-radius:50%}
+#stBoard[data-ovt=alley] #ovBoard .lt .on{box-shadow:inset 0 0 0 2px var(--y);border-radius:9px;color:var(--y)}#stBoard[data-ovt=alley] #ovBoard .lt .on :is(i,em){color:var(--y)}
+#stBoard[data-ovt=alley] #ovBoard .v2 .ld div{border-radius:9px;box-shadow:inset 0 0 0 1.5px #6b5d7a}#stBoard[data-ovt=alley] #ovBoard .v2 .ld .on{box-shadow:0 0 7px #ff9d00}
+#stBoard[data-ovt=alley] #ovBoard .lbg s{border-radius:3px;background:linear-gradient(90deg,#ff5fab,#fff 45% 55%,#ff5fab)}#stBoard[data-ovt=alley] #ovBoard .lbg s.b{background:linear-gradient(90deg,#22b4e6,#dff8ff 45% 55%,#22b4e6)}
+#stBoard[data-ovt=alley] #ovBoard :is(.lbz s i,.zn i.on u){background:linear-gradient(90deg,#ff5fab,#ffd9eb 45% 55%,#ff5fab);border-radius:4px}#stBoard[data-ovt=alley] #ovBoard .lbz u i{background:#4fdcff;border-radius:4px}
+#stBoard[data-ovt=alley] #ovBoard .lbq .ln{stroke:#ff8cc4;stroke-width:3.5;stroke-linecap:round}#stBoard[data-ovt=alley] #ovBoard .lbt{height:8px;border-radius:5px;box-shadow:inset 0 0 0 1px #6b5d7a}#stBoard[data-ovt=alley] #ovBoard .lbt u{border-radius:5px}#stBoard[data-ovt=alley] #ovBoard .lbt i{top:-3px}
+#stBoard[data-ovt=alley] #ovBoard .bt{padding:10px 13px 13px}#stBoard[data-ovt=alley] #ovBoard .br.me{border-radius:9px;box-shadow:inset 0 0 0 2px var(--p)}#stBoard[data-ovt=alley] #ovBoard .br .bf{border-radius:50%}#stBoard[data-ovt=alley] #ovBoard .br.out{border-top:2px dotted #6b5d7a}
+#stBoard[data-ovt=alley] #ovBoard .lbr{gap:1px}#stBoard[data-ovt=alley] #ovBoard .lbr>div{height:17px;line-height:17px}#stBoard[data-ovt=alley] #ovBoard .lt{gap:0}#stBoard[data-ovt=alley] #ovBoard .lt div{height:18px;line-height:18px}
+#stBoard[data-ovt=alley] #ovBoard :is(.v2 .tx b,.lbh b){font-family:Pretendard,"Malgun Gothic",sans-serif}
+#stBoard[data-ovt=alley] #ovBoard .lt .dt{min-width:10px;margin-top:4px}#stBoard[data-ovt=alley] #ovBoard .lt .cr{width:16px;height:16px;margin-top:1px}
+#stBoard[data-ovt=alley] #ovBoard .lbg{transform:translateY(-4px)}
+/* 비서 */
+#ovCapS[data-ovt=alley] .cs{gap:14px;min-height:72px;padding:0 22px 0 18px}#ovCapS[data-ovt=alley] .co-av{align-self:center;width:46px!important;height:46px!important;min-height:0;clip-path:none;border:2.5px solid var(--c)!important;border-radius:50%!important;box-shadow:0 0 6px #0aa7e0}#ovCapS[data-ovt=alley] .bd{padding:12px 0 14px}#ovCapS[data-ovt=alley] .k{letter-spacing:0}#ovCapS[data-ovt=alley] .k em{border-radius:8px}
+#ovCapS[data-ovt=alley] .do{border:2.5px solid var(--y);border-radius:18px;padding-left:14px;padding-right:14px}#ovCapS[data-ovt=alley] .do small{color:#ffe9a8}#ovCapS[data-ovt=alley] .hc span{border-radius:9px;box-shadow:inset 0 0 0 1.5px #6b5d7a}#ovCapS[data-ovt=alley] .tl{left:16px;right:16px;bottom:11px;height:3px;border-radius:2px}#ovCapS[data-ovt=alley] .pf{border-color:var(--c);border-radius:50%}
+/* 골 선수 카드: the photo in a round moon of cyan tube, the number lit under it */
+#ovScorer[data-ovt=alley] .fjl{width:640px}
+#ovScorer[data-ovt=alley] .fjl .fl-L{width:auto;margin-left:224px;padding:21px 26px 20px 0;gap:9px;min-height:244px}
+#ovScorer[data-ovt=alley] .fjl .fl-P{left:0;right:auto;width:222px;clip-path:none;background:none}
+#ovScorer[data-ovt=alley] .fjl .fl-P:before{content:"";position:absolute;left:28px;top:24px;width:170px;height:170px;border-radius:50%;border:4px solid var(--c);background:#1b2a44;box-shadow:0 0 10px #0aa7e0,inset 0 0 14px #0aa7e0}
+#ovScorer[data-ovt=alley] .fjl .fl-P img[data-p]{left:32px;top:28px;width:162px;height:162px;border-radius:50%}#ovScorer[data-ovt=alley] .fjl .fl-P span img{left:62px;top:58px;width:102px;height:102px;margin:0}
+#ovScorer[data-ovt=alley] .fjl .fl-P b{left:0;right:0;bottom:12px;font-size:64px;line-height:62px;font-style:normal;letter-spacing:0;text-align:center;color:#fff6d9;text-shadow:0 0 5px #15101c,var(--gy)}
+#ovScorer[data-ovt=alley] .fjl .fl-t>b{border:2.5px solid var(--y);border-radius:15px;background:none;color:var(--y);font-family:Pretendard,sans-serif;font-weight:800;font-size:16px}#ovScorer[data-ovt=alley] .fjl .fl-n{font-size:56px;letter-spacing:0;text-shadow:var(--gp)}#ovScorer[data-ovt=alley] .fjl .fl-n small{text-shadow:none}
+#ovScorer[data-ovt=alley] .fjl .fl-w>b{font-family:Pretendard,"Malgun Gothic",sans-serif;font-weight:800;--nb:31px;--nw:.585;line-height:37px;color:#ffe3f0;text-shadow:0 0 12px #ff2d8c}
+#stBoard[data-ovt=alley] #ovBoard .gr .tx b{font-size:17px;line-height:21px;letter-spacing:-.4px}
+/* story boxes: small tubes on the wall; the lit one is yellow */
+#ovScorer[data-ovt=alley] .fjl .fl-L .fl-b{--o:#6a5a7c;--c:rgba(10,6,14,.72)}#ovScorer[data-ovt=alley] .fjl .fl-b>div{border:1.5px solid #2b8fa6;border-radius:9px}
+#ovScorer[data-ovt=alley] .fjl .fl-bg{text-shadow:0 0 9px rgba(255,157,0,.75)}#ovScorer[data-ovt=alley] .fjl .fl-ld i{border-radius:4px 4px 0 0}#ovScorer[data-ovt=alley] .fjl :is(.fl-tw,.fl-rw,.fl-co) :is(i,u,s){border-radius:4px}#ovScorer[data-ovt=alley] .fjl :is(.fl-tw,.fl-co,.fl-ld) .on>:is(i,u){box-shadow:var(--gp)}
+#ovScorer[data-ovt=alley] .fjl .fl-bg{letter-spacing:0}#ovScorer[data-ovt=alley] .fjl .fl-rg em{font-family:Pretendard,sans-serif}
+#ovScorer[data-ovt=alley] .fjl .fl-m b{border-radius:9px;box-shadow:inset 0 0 0 1.5px #6b5d7a}
+/* motion: the tube flickers twice and stays on */
+@keyframes ovtAlOn{0%,18%,30%{opacity:.12}10%,24%{opacity:.85}42%,100%{opacity:1}}@keyframes ovtAlX{from{clip-path:inset(0 100% 0 0)}}@keyframes ovtAlY{from{clip-path:inset(100% 0 0 0)}}
+#stBoard[data-ovt=alley] #ovBoard.go .cb{animation:none}#stBoard[data-ovt=alley] #ovBoard.go .cb:after,#stBoard[data-ovt=alley] #ovBoard.go .pn{animation:ovtAlOn .7s linear both}#stBoard[data-ovt=alley] #ovBoard.go :is(.bn b,.vn b,.lbs b){animation:ovtAlOn .6s linear .15s both}#stBoard[data-ovt=alley] #ovBoard.go .v2g{animation:ovtAlX .5s ease-out .3s both}#stBoard[data-ovt=alley] #ovBoard.go :is(.lbg s,.lbz s i){animation:ovtAlY .4s ease-out .35s both}
+#ovCapS[data-ovt=alley] .cs{animation:none}#ovCapS[data-ovt=alley] .cs:after{animation:ovtAlOn .6s linear}#ovCapS[data-ovt=alley] :is(.bd,.co-av){animation:none}
+#ovScorer[data-ovt=alley] .fjl:not(.st){animation:none}#ovScorer[data-ovt=alley] .fjl:not(.st):after,#ovScorer[data-ovt=alley] .fjl:not(.st) .fl-P{animation:ovtAlOn .8s linear both}#ovScorer[data-ovt=alley] .fjl:not(.st) :is(.fl-n,.fl-t>b){animation:ovtAlOn .7s linear .25s both}
+/* 팬 채팅 */
+:is(#ovFan,.mrcard,.ht-pop)[data-ovt=alley]{--tb:var(--brick);--ti:#f6f0ff;--tis:#cfc3df;--tpad:0 17px 16px;--thm:0 -5px 6px;--th:transparent;--thc:#8be8ff;--tlv:#ff5fab;--tlvc:#1c0712;--thr2:11px;--tm0:#4b3d5c;--tm1:#ff5fab;--tbr:1.5px solid #6b5d7a;--trx:rgba(12,8,17,.9);--trow:1px solid #3a2e48;--tnm:100%;--tcr:10px;--tmg:#8ff0a4;--tmgc:#0d1a10;--tfoe:rgba(79,220,255,.13);--tfoel:#4fdcff;--tmo:#ffd95e;--tmoc:#1a1206;
+--tsy:#2a2036;--tsyl:#4fdcff;--tac:#ffd95e;--tdn:#ffd95e;--tdnc:#1a1206;--tg:#2c1022;--tgc:#fff0f7;--tgs:0 0 4px #ff5fab,0 0 14px #ff2d8c;--tg0:#142431;--tg0c:#e6faff;--tch:#1d1526;--tchc:#f6f0ff;
+--tp:#15101c;--tpi:#f6f0ff;--tps:#cfc3df;--tpa:#ffd95e;--tln:#4b3d5c;--tbt:#4fdcff;--tbtc:#0b1a22;--tc:#1d1526;--tc1:#ffd95e;--tc1c:#1a1206;--tal:#4a1524;--talc:#ffc9d2;--tlow:#ff9d9d;--tfi:5px;--tfb:3px solid #ff5fab;--tfrd:11px;--tf:0 0 7px #ff2d8c,inset 0 0 7px #ff2d8c}
+body #ovRoot #ovFan[data-ovt=alley] .ovf-h{padding:11px 12px 5px!important;min-height:48px!important;border-bottom:2px solid #4b3d5c!important}
+body #ovRoot #ovFan[data-ovt=alley] .fc-m.sys.cc-g{border:2.5px solid var(--p)!important}body #ovRoot #ovFan[data-ovt=alley] .fc-m.sys.cc-g .cc-gb{font-size:27px!important}
+body #ovRoot #ovFan[data-ovt=alley] .fc-m.sys.cc-g .cc-gb{font-family:TNEG,TNE,Pretendard,"Malgun Gothic",sans-serif!important}
+/* 경기 종료 창 */
+:is(#ovt-x,.mrcard,.ht-pop)[data-ovt=alley]{--tfi:0;--tfrd:14px;--tf:inset 0 0 7px #ff2d8c;--to:4px solid #ff5fab;--hb:linear-gradient(0deg,rgba(255,45,140,.2),transparent 60%),var(--brick);--hl:3px solid #4fdcff;--hi:#f6f0ff;--hn:#ffe9f4;--hns:0 0 4px #ff5fab,0 0 18px #ff2d8c;--hop:1;--hk:#4fdcff;--hkc:#0b1a22;--hr:#ffd95e;--hrc:#1a1206;--hs:#fff6d9;--hss:0 0 4px #ffb52e,0 0 14px #ff9d00;--hpf:0 0 0 4px #4fdcff,0 0 14px 4px #0aa7e0;--rb:#1b1424;--rh:#8be8ff;--rt0:#0a060e;--rl:#2a2036;--rg:#8ff0a4;--rf:#ff5fab;--rfo:#4fdcff;--tbt:#ff5fab;--tbtc:#1c0712}
+/* the two rings of the 홈·원정 card carry their own colours inline */
+#stBoard[data-ovt=alley] #ovBoard .rn>i{--rc:var(--hot)!important}#stBoard[data-ovt=alley] #ovBoard .rn+.rn>i{--rc:var(--foe)!important}
+/* 판 */
+#ovScorer[data-ovt=alley] .fjl .fl-q{--o:#6a5a7c;--c:rgba(10,6,14,.72);padding:6px 26px 24px;border-top:0}#ovScorer[data-ovt=alley] .fjl .fl-q .fl-g>div{border:1.5px solid #2b8fa6;border-radius:9px}#ovScorer[data-ovt=alley] .fjl .fl-q :is(s,s u){border-radius:4px}

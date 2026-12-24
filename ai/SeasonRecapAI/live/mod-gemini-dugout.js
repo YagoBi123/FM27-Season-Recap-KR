@@ -47,7 +47,7 @@
     var nx = list(d.next)[0] || {};
     var rc = list(d.recent)[0];
     var sq = list(d.squad);
-    var xi = list(d.lineup).filter(function (p) { return p && p.name; });
+    var XN = Y.xiNow(d), xi = list(XN.lineup).filter(function (p) { return p && p.name; });
 
     var kpis = [
       kpi('리그 순위', st.position > 0 ? st.position + '위' : '–'),
@@ -77,7 +77,7 @@
       strip = '<div class="gms-strip"><span class="gms-lbl">포지션 레이더</span>'
         + (weak.length
           ? weak.map(function (r) { return pill('tab', 'squad', r.k + ' 점검', (Y.DK_KO && Y.DK_KO[r.k]) || '', r.lv === 'bad' ? 'bad' : 'warn'); }).join('')
-          : pill('tab', 'squad', '전 포지션 뎁스 양호', d.formation || ''))
+          : pill('tab', 'squad', '전 포지션 뎁스 양호', (Y.formNow ? Y.formNow(d) : d.formation) || ''))
         + pill('tab', 'tactic', '전술 연구실 ↗', '')
         + '</div>';
     } else if (STYLE === 'dugout' && sq.length) {
@@ -98,7 +98,7 @@
         + pill('tab', 'records', '기록실 전체 ↗', '')
         + '</div>';
     } else if (xi.length) {
-      strip = '<div class="gms-strip"><span class="gms-lbl">선발 라인업</span>'
+      strip = '<div class="gms-strip"><span class="gms-lbl">' + (XN.xiSrc === 'fm' ? '선발 라인업' : '자주 쓴 선발') + '</span>'
         + xi.slice(0, 11).map(function (p) { return pill('player', p.name, p.name, p.pos || ''); }).join('')
         + '</div>';
     }
@@ -150,13 +150,13 @@
     var roomTitles = { match: '매치센터', squad: '선수단', buy: '이적시장', rec: '기록실', play: '클럽하우스' };
     var kpis = '';
     if (room.k === 'squad') {
-      kpis = kpi('포메이션', d.formation || '–') + kpi('등록 선수', sq.length ? sq.length + '명' : '–');
+      kpis = kpi('포메이션', (Y.formNow ? Y.formNow(d) : d.formation) || '–') + kpi('등록 선수', sq.length ? sq.length + '명' : '–');
     } else if (room.k === 'buy') {
       kpis = kpi('이적 예산', mk.transferBudget != null ? mk.transferBudget : '–') + kpi('주급 여유', mk.wageLeft || mk.wageBudget || '–');
     } else if (room.k === 'rec') {
       kpis = kpi('현재 순위', st.position > 0 ? st.position + '위' : '–') + kpi('경기 수', st.played != null ? st.played + '경기' : '–');
     } else {
-      kpis = kpi('시즌', d.season || '–') + kpi('기준일', d.gameDate || '–');
+      kpis = kpi('시즌', d.season || '–') + kpi('게임 날짜', d.gameDate || '–');
     }
     return '<div class="gms-top"><div><span class="gms-kicker">' + esc(KICKER + ' · ' + String(room.k || '').toUpperCase()) + '</span>'
       + '<h2 class="gms-title">' + esc((roomTitles[room.k] || room.n || '') + ' · ' + (d.club || '')) + '</h2>'

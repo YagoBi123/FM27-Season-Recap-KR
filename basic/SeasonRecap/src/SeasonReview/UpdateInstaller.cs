@@ -46,7 +46,7 @@ namespace SeasonReview
                     checking = UpdateNotice.Checking,
                     checkedAt = UpdateNotice.CheckedAt == DateTime.MinValue ? null : UpdateNotice.CheckedAt.ToString("o", System.Globalization.CultureInfo.InvariantCulture),
                     checkError = UpdateNotice.Error,
-                    edition = AiEdition ? "AI판" : Plugin.RecapOnly ? "결산만" : "기본판",
+                    edition = AiEdition ? "AI판" : Plugin.RecapOff ? "오버레이만" : Plugin.Overlays ? "결산 + 오버레이" : Plugin.RecapOnly ? "결산만" : "기본판",
                 };
                 return JsonSerializer.Serialize(status, new JsonSerializerOptions
                 {

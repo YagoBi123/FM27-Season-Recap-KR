@@ -7,7 +7,7 @@ var{cfg,save,DEF,C,BY,GROUPS,POS,posOf,ppLast,clubTone,numOf,f1,f2,pct}= H;
 if(Y.matchSet)Y.matchSet.board();
   // Handle an existing desk tag.
   var desk4 = H.pending;H.pending = null;
-var deskView,G4 =['골키퍼','수비','미드필드','공격','포지션 미확인','교체되어 나감'];
+var deskView,G4 =['골키퍼','수비','미드필드','공격','포지션 모름','교체되어 나감'];
 var freeBoard = ':host(:not([data-ys-pp])):host-context(body:not(.ysw-ovset,[class*="ysk-ovset-"],[data-ys-pp]))';
 var css4 = `
     :host{display:block;color-scheme:dark;text-align:left;letter-spacing:normal;width:380px;max-width:100%;min-width:0;font-family:inherit;-webkit-font-smoothing:antialiased}
@@ -194,7 +194,7 @@ var css4 = `
 
     /* Web sets. The inherited palette follows the document through the shadow
        boundary. Equipped board skins own the whole panel, including its rows. */
-    ${freeBoard}:host-context(html[data-yg-set]) .panel {
+    ${freeBoard}:host-context(:is(html[data-yg-set],body.own-shell)) .panel {
       --rt-8:#1f5aaf;--rt-7:#086845;--rt-6:var(--yg-average);--rt-5:#b73132;
       background:var(--yg-paper);color:var(--yg-ink);border-radius:var(--yg-r);
       outline:2px solid var(--yg-rim);outline-offset:-2px;
@@ -287,6 +287,27 @@ var css4 = `
       .row .rating,.stm b {font-family:var(--yg-num)}
       .row .rating {box-shadow:inset 0 0 0 1px #676b5a}
     }
+    /* own-shell-v1: 깔끔 화이트 · 감독 수첩 = the same board on light paper */
+    ${freeBoard}:host-context(body.own-shell):host-context(:is(html:not([data-yg-set]),html[data-yg-set="h"])) .panel.panel {
+      --yg-paper:var(--oslt2,#fff);--yg-ink:#1d1d1f;--yg-headink:#1d1d1f;--yg-inv:#fff;--yg-sub:#5c5c63;--yg-key:var(--acc);--yg-head:#f0f0f3;--yg-inset:#f3f3f6;--yg-alt:#f8f8fa;
+      --yg-rule:#dedee3;--yg-rim:transparent;--yg-track:#dcdce1;--yg-r:12px;--yg-average:#a85500;--yg-score:#fff;--yg-hot:#e6f4ea;--yg-hotink:#0f5c2e;
+      --yg-good:#157a3c;--yg-ok:#4d8a1f;--yg-mid:#b98900;--yg-warn:#c06000;--yg-bad:#c4001a;
+      color-scheme:light;background:var(--yg-paper);color:var(--yg-ink);border-radius:12px;outline:1px solid var(--yg-rule);outline-offset:-1px;
+      .header {box-shadow:inset 0 -1px var(--yg-rule)}
+      .live {background:var(--yg-ink);border:0;border-radius:99px;color:#fff;padding:1px 9px}
+      .rating {color:#fff}
+      .pod .rating {color:inherit}
+      .crest,.crest.opp {background:#fff;color:#1d1d1f}
+      .cols {box-shadow:inset 0 -1px var(--yg-rule)}
+      .ev.g,.ev.in,.ticker b {color:#0f5c2e;background:#dff2e6}
+      .ev.a,.ticker b.sub {color:#0b4a94;background:#e0ecfb}
+      .ev.y,.ticker b.yellow {color:#6b4700;background:#fbeec2}
+      .ev.r,.ev.down,.ticker b.red {color:#a3000f;background:#fde7e9}
+      .badges .ev.y,.f-top .ev.y {background:#f2b800}
+      .pitch {background:#2c6a3f}
+      .pitch svg>path {fill:#ffffff14}
+      .pitch svg>g {stroke:#ffffff80}
+    }
   `;
 function txt(el,value){
 value = value == null ? '':String(value);
@@ -331,7 +352,7 @@ el.style.setProperty('--st-fill',n + '%');
 arc.setAttribute('stroke-dasharray',n + ' 100');
 arc.setAttribute('stroke',condColor4(v));
 txt(el.querySelector('b'),v == null ? '–':Math.round(v));
-attr(el,'aria-label',v == null ? '체력 미확인':'체력 ' + Math.round(v)+ '%');
+attr(el,'aria-label',v == null ? '체력 모름':'체력 ' + Math.round(v)+ '%');
 }
 function meter4(el,v){
 if(el._v === v)return;
@@ -340,7 +361,7 @@ var bar = el.querySelector('i'),label = el.querySelector('b');
 bar.style.width =(v == null ? 0:Math.max(0,Math.min(100,v)))+ '%';
 bar.style.background = condColor4(v);
 if(label)txt(label,v == null ? '–':Math.round(v));
-attr(el,'aria-label',v == null ? '체력 미확인':'체력 ' + Math.round(v)+ '%');
+attr(el,'aria-label',v == null ? '체력 모름':'체력 ' + Math.round(v)+ '%');
 }
   // All incidents respect the clock, playback slice and the existing score hold.
   function events4(m,minute,score){
@@ -631,7 +652,7 @@ visible(el, on);
     // wing-row-v1 (jacob 12-16 '양쪽 원래 윙이야'): AML/AMR keep their own band above the central midfield, as FM draws them
     //   (DM + 2 CM + AML/AMR + ST = 4-1-2-2-1, not 4-1-4-1). A side midfielder (ML/MR) stays in the midfield band.
     var counts = lines.slice(1).map(function (r) { return r.length; }).filter(Boolean);
-    return { title: unknown || !lines[0].length || !lines[1].length ? '' : counts.join('-'),
+    return { title: unknown || !lines[0].length || !lines[1].length ? '' : Y.formLabel(counts.join('-'), [].concat.apply([], lines.map(function (r, i) { return r.map(function (x) { return { pos: x.pos, line: i }; }); }))),
       lines: lines.reverse().filter(function (r) { return r.length; }) };
   }
   function pitch4(view, model, shape, cols) {
@@ -650,6 +671,7 @@ visible(el, on);
       line.classList.toggle('pair', i === 0 && row.length === 2);
       line.classList.toggle('stagger', row.length === 3 && /^AM/.test(row[0].pos) && row[1].pos === 'CM' && rows.length <= 5);
       line.classList.toggle('dense', row.length > 4);
+      line.style.transform = row.length === 1 && row[0].side ? 'translateX(' + row[0].side * 18 + '%)' : '';   // form-all-v1: a man alone in his line keeps his own side
       place4(line, row.map(function (x) {
         var v = view.pins.get(x.key);
         if (!v) {
@@ -703,7 +725,7 @@ visible(el, on);
       var x = list[i]; visible(n, x);
       if (x) { txt(n, initial4(x.name)); attr(n, 'title', x.name); }
     });
-    txt(names.firstChild, !model.hasBench ? '대기 명단 미확인' : !list.length ? '대기 명단 없음' : v.fullBench ? '대기 명단 접기' : '대기 명단');
+    txt(names.firstChild, !model.hasBench ? '대기 명단 모름' : !list.length ? '대기 명단 없음' : v.fullBench ? '대기 명단 접기' : '대기 명단');
     txt(names.lastChild, list.length > 3 ? '외 ' + (list.length - 3) + '명' : '');
     if (names.disabled !== !list.length) names.disabled = !list.length;
     attr(names, 'aria-expanded', !!v.fullBench);

@@ -1,4 +1,4 @@
-/* v6-ovt.css: what the five concept themes share. Loaded with the worn theme only (mod-ovt.js). Every colour, face and line of the
+/* v6-ovt.css: what the concept themes share. Loaded with the worn theme only (mod-ovt.js). Every colour, face and line of the
    default 데이터 랩 pieces is handed to variables here; v6-ovt-<id>.css fills them in and adds its own shapes, graphs and motion. */
 :is(#stBoard,#ovCapS,#ovScorer)[data-ovt]{--foe:#8b5cc4;--ok:#1f9d61;--no:#d23b46;--even:#6b7480;--r:0px;font-synthesis:none}
 /* 정보판 */
@@ -103,23 +103,16 @@
 #ovScorer[data-ovt] .fjl .fl-t{color:var(--sub)}
 #ovScorer[data-ovt] .fjl .fl-t>b,#ovScorer[data-ovt] .fjl.big .fl-t>b{background:var(--lit);color:var(--litc)}
 #ovScorer[data-ovt] .fjl .fl-t>i{background:var(--ph)}
-#ovScorer[data-ovt] .fjl :is(.fl-n,.fl-w>b,.fl-t>b,.fl-s,.fl-P b){font-family:var(--ff);font-weight:var(--fw,900)}
+#ovScorer[data-ovt] .fjl :is(.fl-n,.fl-w>b,.fl-t>b,.fl-P b){font-family:var(--ff);font-weight:var(--fw,900)}
+/* the name fills its own space: --nb biggest size, --nw how wide one letter of this theme's face is, --n the length of the name (mod-fjcard.js) */
+#ovScorer[data-ovt] .fjl .fl-w{container-type:inline-size}#ovScorer[data-ovt] .fjl .fl-L .fl-w>b{font-size:clamp(13px,calc(100cqw/(var(--n,12)*var(--nw))),var(--nb))}
 #ovScorer[data-ovt] .fjl .fl-n{color:var(--num,var(--ink))}
 #ovScorer[data-ovt] .fjl .fl-n small{color:var(--tagc);font-family:Pretendard,"Malgun Gothic",sans-serif}
-#ovScorer[data-ovt] .fjl :is(.fl-s em,.fl-r span,.fl-r b small,.fl-c>div,.fl-c .old b){color:var(--sub)}
-#ovScorer[data-ovt] .fjl .fl-r .fl-q{color:var(--ink)}
-#ovScorer[data-ovt] .fjl .fl-r b small{font-size:13px}#ovScorer[data-ovt] .fjl .fl-r .tx small{display:inline}
-#ovScorer[data-ovt] .fjl .fl-c>div{font-size:13px}
-#ovScorer[data-ovt] .fjl .fl-c b{color:var(--ink)}
-#ovScorer[data-ovt] .fjl .fl-c .on b{color:var(--hot2,var(--hot))}
-#ovScorer[data-ovt] .fjl :is(.fl-r s,.fl-g>div){background:var(--tr)}
-#ovScorer[data-ovt] .fjl :is(.fl-r s i,.fl-g s){background:var(--hotf,var(--hot))}
-#ovScorer[data-ovt] .fjl .fl-c i{background:var(--colf,var(--foef,var(--foe)))}
-#ovScorer[data-ovt] .fjl .fl-c .on i{background:var(--hotf,var(--hot))}
-#ovScorer[data-ovt] .fjl .fl-g u{background:var(--sub)}
-#ovScorer[data-ovt] .fjl .fl-g i b{color:var(--sub);font-size:13px}
-#ovScorer[data-ovt] .fjl .fl-g i.on b{color:var(--ink)}
 #ovScorer[data-ovt] .fjl svg circle{stroke:#111;stroke-width:1.4}
+#ovScorer[data-ovt] .fjl .fl-L .fl-b{--a:var(--hot2,var(--hot));--c:var(--cell);--k:var(--sub);width:auto;color:var(--ink)}
+#ovScorer[data-ovt] .fjl :is(.fl-ld .on,.fl-tw .on i,.fl-rw .on i,.fl-co .on u){background:var(--hotf,var(--a))}
+#ovScorer[data-ovt] .fjl :is(.fl-bg,.fl-rg em,.fl-tl b,.fl-co b){font-family:var(--ff)}
+#ovScorer[data-ovt] .fjl .fl-u,#ovScorer[data-ovt] .fjl .fl-d{color:var(--sub)}#ovScorer[data-ovt] .fjl .fl-d b{color:var(--ink)}
 #ovScorer[data-ovt] .fjl .fl-m b{background:var(--cell)}
 #ovScorer[data-ovt] .fjl .fl-m b:last-child{background:var(--lit);color:var(--litc)}
 #ovScorer[data-ovt] .fjl .fl-P{background:var(--pn)}
@@ -243,3 +236,17 @@ html body .ht-pop[data-ovt] .ht-pk :is(#ovt-x,.d){color:#fff!important;text-shad
 #stBoard[data-ovt=depart]{--vn1:25px;--vn2:20px;--vn3:18px}
 #stBoard[data-ovt] #ovBoard .fm .W{background:#17804f}
 #ovCapS[data-ovt] .pf u{background:#c22f38}
+/* board-plus-v1: the figures of the newer cards (tactics columns, shapes, league steps): ours, theirs, marker, ink on ours */
+#stBoard[data-ovt=manga] #ovBoard{--pa:#e8202c;--pb:#111;--pm:#111;--pi:#fff}
+#stBoard[data-ovt=arcade] #ovBoard{--pa:#ffe24a;--pb:#ff3d8b;--pm:#fff;--pi:#111}
+#stBoard[data-ovt=depart] #ovBoard{--pa:#ffc61a;--pb:#a9b0ba;--pm:#fff;--pi:#111}
+#stBoard[data-ovt=najeon] #ovBoard{--pa:#a8dcdc;--pb:#c08a4a;--pm:#f0d38a;--pi:#1a0f08}
+#stBoard[data-ovt=jersey] #ovBoard{--pa:#ffe08a;--pb:#d5dae4;--pm:#fff;--pi:#3a0a10}
+#stBoard[data-ovt=alley] #ovBoard{--pa:#ff8cc4;--pb:#4fdcff;--pm:#fff;--pi:#111}
+#stBoard[data-ovt=snack] #ovBoard{--pa:#c3170f;--pb:#1c4fb0;--pm:#222;--pi:#fff}
+#stBoard[data-ovt=bill] #ovBoard{--pa:#111;--pb:#8a857a;--pm:#111;--pi:#fff}
+#stBoard[data-ovt=groovy] #ovBoard{--pa:#d9501e;--pb:#1f6f68;--pm:#4a1d0c;--pi:#fff}
+/* 골 선수 카드 아래 판 (fj-pane-v1): the theme's own cell, words and light; --o is the bar of the others, set by each theme */
+#ovScorer[data-ovt] .fjl .fl-q{--a:var(--hot2,var(--hot));--c:var(--cell);--k:var(--sub);color:var(--ink)}
+#ovScorer[data-ovt] .fjl .fl-q :is(.fl-g h6 b,.fl-k p){font-family:var(--ff)}#ovScorer[data-ovt] .fjl .fl-k p span{font-family:Pretendard,"Malgun Gothic",sans-serif}
+#ovScorer[data-ovt] .fjl .fl-k .on s u{background:var(--hotf,var(--a))}

@@ -304,7 +304,17 @@ assert.equal(only.model.easy.matches.length,3);
 assert.equal(home.model.easy.how,'90+2′');
 assert.equal(top.model.easy.how,'72′ · 도움 White');
 assert.equal(top.model.easy.tiles[2].value,'2골');
-assert.equal(top.model.easy.race.pct,16/19,'use league goals against league leader');
+assert.equal(top.model.easy.race.pct,18/19,'league goals with today against the league leader');
+assert.deepEqual([top.model.easy.race.left,top.model.easy.race.right],['시즌 18골','득점왕 1위 King 19골']);
+{ // race-now-v1 (PC 12-23): 14 league goals before the match, the leader on 15: one goal later both stand on 15, on every part of the card
+  const one=(own,extra)=>sample(marks,(d,s,p)=>{ race(d,s,p); s.fjIn.tdy=p.goals=s.as=d.liveMatch.match.as=1; d.squad[0].goals=15;
+    const r=d.stats.league[0].rows; r[0].value=15; r[1].value=own; r[2].value=9; if (extra) extra(d,s,p); }).model;
+  const m=one(14), e=m.easy;
+  assert.deepEqual([e.race.left,e.race.right,e.race.pct],['리그 15골','득점왕 공동 1위 King 15골',1]);
+  assert.equal(JSON.stringify(m.rank).includes('"now"'),false,'the packet stays as it was');
+  const lead=one(15).easy; assert.deepEqual([lead.race.left,lead.race.right,lead.race.pct,lead.tiles[2].value,lead.tiles[2].sub],['시즌 16골','2위 King 15골',1,'1위','2위와 1골 차']);
+  assert.equal(one(16).easy.race.left,'시즌 16골','a board that already holds the goal is not counted twice');
+}
 assert.equal(fa.model.easy.race,null,'no league race on a cup board');
 assert.equal(fa.model.easy.tiles[2].value,'1골'); assert.equal(fa.model.easy.tiles[2].label,'오늘','sce-third-v1: no league rank → today, never —');
 const isolated=sample(marks,(d,s,p)=>{
@@ -321,9 +331,9 @@ assert.equal(easy.number,'12');
 assert.equal(easy.how,'72′ 오른발 · 도움 White');
 assert.deepEqual(easy.matches.map(m=>m.sh),[0,null,6,null,4]);
 assert.deepEqual(easy.matches.map(m=>m.r),[7.3,7.8,null,7.2,8.2]);
-assert.deepEqual(easy.tiles[2],{label:'리그 득점',value:'공동 2위',sub:'1위와 3골 차'});
+assert.deepEqual(easy.tiles[2],{label:'리그 득점',value:'2위',sub:'1위와 2골 차'});
 const folded=[easy.record,...easy.tags,easy.how,easy.ribbon,...easy.tiles.flatMap(t=>[t.label,t.value,t.sub])].join(' ');
-for (const fact of ['17','공동 2위','1위와 3골 차','도움 White','26경기'])
+for (const fact of ['17','1위와 2골 차','도움 White','26경기'])
   assert.equal(folded.split(fact).length-1,1,fact+' must be shown once');
 assert.doesNotMatch(folded,/Roque|King|골 전환율|최근 평점|기대득점|오늘 1골|[?？]/);
 const sparse=fixture([7]);
@@ -332,14 +342,14 @@ assert.match(fj.goal(sparse.d,sparse.sh).html,/선제골/);
 
 // SCE2 folds the same v2 data into a ring and one stats line.
 const rankedHtml=fj.easyCard(isolated.model);
-assert.match(rankedHtml,/class="fje-ring[^"]*"[^>]*--pct:84%/);
-assert.match(rankedHtml,/링 = 득점왕 1위까지 84%/); // 16 league goals, not 17 season goals
+assert.match(rankedHtml,/class="fje-ring[^"]*"[^>]*--pct:89%/);
+assert.match(rankedHtml,/링 = 득점왕 1위까지 89%/); // race-now-v1: 16 league goals before the match and today's one
 assert.match(rankedHtml,/class="fje-photo"[^>]*>12<\//);
 assert.doesNotMatch(rankedHtml,/initials|>MB<|fje-tile/);
 assert.match(rankedHtml,/class="fje-how"[^>]*><span>72′ · 오른발 · 도움 White<\/span><small>선제골<\/small>/);
 const statsText=html=>(html.match(/class="fje-stats"[^>]*>(.*?)<\/div>/s)?.[1] || '')
   .replace(/<[^>]+>/g,'').replace(/&nbsp;|\s+/g,' ').trim();
-assert.equal(statsText(rankedHtml),'시즌 17골 · 팀 득점 1위 · 리그 득점 공동 2위');
+assert.equal(statsText(rankedHtml),'시즌 17골 · 팀 득점 1위 · 리그 득점 2위');
 assert.match(statsText(fj.easyCard(top.model)),/오늘 슈팅 4 · xG 1\.32 · 평점 8\.2$/);
 const capped=fj.easyCard({...isolated.model,easy:{...easy,race:{...easy.race,pct:1.2}}});
 assert.match(capped,/--pct:100%/);
@@ -437,6 +447,10 @@ YG.mcIncMin=i=>i.min; m.aInc=[{type:'goal',p:who,p2:'Jay White',min:72}];
 refill(d);refill(d);
 assert.equal(posts.length,3);
 assert.equal(posts[2].body.card.ast.name,'Jay White'); assert.equal(posts[2].body.card.wm,1); assert.equal(posts[2].body.goalNo,1);
+// rate-refill-v1: FM's rating for the goal comes last. A small move is not it; the real one redraws the card once and ends the watch.
+const rated=row.rating; row.rating=+(rated+.1).toFixed(1); refill(d); assert.equal(posts.length,3);
+row.rating=+(rated+.7).toFixed(1); refill(d);refill(d); assert.equal(posts.length,4);
+assert.equal(posts[3].body.card.easy.matches.at(-1).r,row.rating);
 assert.equal(g.fill,null);
 console.log('PASS fj4 '+edition+' · '+count+' v2 cards, history, league/cup, invalid inputs, POST replay and refill');
 }

@@ -82,10 +82,9 @@
       // 비서 alone = '네온 라인 알약' (jacob picked 3 of the four polished looks, 12-22 14:00 KST): a dark pill whose 2px rim runs
       // from gold into the team colour (--c1 of the card on show), a small gold-ringed photo, a tiny gradient label, the line (2 rows at most).
       '#ovCapS{color:#f4f6f9;word-break:keep-all}',
-      '#ovCapS .cs{--c1:#1d4ed8;display:flex;align-items:center;gap:12px;box-sizing:border-box;padding:0 18px 0 0;min-height:64px;overflow:hidden;border-radius:8px;' +
-        'background:#1d0a33}',
-      '#ovCapS .co-av{box-sizing:border-box;display:grid;place-items:center;flex:none;align-self:stretch;width:76px!important;height:auto!important;min-height:64px;border:0!important;border-radius:0!important;clip-path:polygon(0 0,100% 0,calc(100% - 18px) 100%,0 100%);background-color:#7a2a9a;background-size:cover;background-position:center;box-shadow:none!important;font-size:17px;font-weight:900;cursor:default}',
-      '#ovCapS .bd{min-width:0;padding:8px 0 9px}',
+      '#ovCapS .cs{--c1:#1d4ed8;display:flex;align-items:flex-end;box-sizing:border-box}',
+      '#ovCapS .co-av{box-sizing:border-box;display:grid;place-items:center;width:100%!important;height:100%!important;border:0!important;border-radius:0!important;background-color:#7a2a9a;background-size:cover;background-position:center top;box-shadow:none!important;font-size:22px;font-weight:900;cursor:default}',
+      '#ovCapS .bd{min-width:0;padding:0}',
       '#ovCapS .k{font-size:10.5px;font-weight:900;letter-spacing:1.4px;line-height:14px;color:#ff7fae}',
       // cap-up-v1: label row (kind tag, page dots), gold names / blue figures, the named player's face or a % ring, the time line
       '#ovCapS .cs{position:relative}#ovCapS .k{display:flex;align-items:center;gap:7px;background:none;-webkit-text-fill-color:currentColor}',
@@ -94,24 +93,46 @@
       '#ovCapS .pd{display:inline-flex;gap:3px}#ovCapS .pd i{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.28)}#ovCapS .pd i.on{background:#ff4a86}',
       '#ovCapS .hc{display:flex;gap:6px;margin-top:3px}#ovCapS .hc span{display:inline-flex;align-items:baseline;gap:5px;padding:1px 9px;border-radius:9px;background:rgba(255,255,255,.1);font-size:12px;line-height:18px}#ovCapS .hc i{font-style:normal;font-size:10.5px;color:#aab3c2}#ovCapS .hc b{color:#fff;font-weight:800}#ovCapS .hc u{text-decoration:none;color:#7d8796}',
       '#ovCapS .t b{color:#ffd778;font-weight:800}#ovCapS .t em{font-style:normal;color:#8fd0ff;font-weight:800}',
-      '#ovCapS .pf{position:relative;flex:none;width:38px;height:38px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:#2a3140;display:grid;place-items:center}#ovCapS .pf s{text-decoration:none;font-weight:900;font-size:14px}#ovCapS .pf i{position:absolute;inset:0;border-radius:50%;background:center/cover no-repeat}',
+      '#ovCapS .pf{position:relative;flex:none;width:38px;height:38px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:#2a3140;display:grid;place-items:center}#ovCapS .pf s{text-decoration:none;font-weight:900;font-size:14px}#ovCapS .pf s svg{position:absolute;inset:0;width:100%;height:100%;border-radius:50%}#ovCapS .pf i{position:absolute;inset:0;border-radius:50%;background:center/cover no-repeat}',
       '#ovCapS .pf u{position:absolute;right:-8px;bottom:-4px;text-decoration:none;background:#ff5a5f;color:#fff;font-size:9.5px;font-weight:900;line-height:13px;border-radius:7px;padding:0 4px}',
       '#ovCapS .rg{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#ff8a5f calc(var(--v)*1%),rgba(255,255,255,.13) 0)}#ovCapS .rg i{width:32px;height:32px;border-radius:50%;background:#0d1118;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:900;color:#ffb199}',
-      '@keyframes stCapLine{from{transform:scaleX(1)}to{transform:scaleX(0)}}#ovCapS .tl{display:block;padding:0;position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.1);overflow:hidden}#ovCapS .tl i{display:block;height:100%;transform-origin:0 0;background:#ff4a86;animation:stCapLine 15s steps(12) both}',
-      '#ovCapS .urgent .k>span{background:none;-webkit-text-fill-color:#ff8a8d;color:#ff8a8d}#ovCapS .urgent .tl i{background:#ff5a5f}',
+      '#ovCapS .urgent .k>span{background:none;-webkit-text-fill-color:#ff8a8d;color:#ff8a8d}',
       '#ovCapS .t{font-size:16px;font-weight:600;line-height:1.36;letter-spacing:-.2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}',
-      '#ovCapS .urgent{background:#4a0d1c}',
+      
       '#ovCapS .urgent .co-av{border-color:#ff5a5f!important}#ovCapS .urgent .k{background:none;-webkit-text-fill-color:#ff8a8d;color:#ff8a8d}',
       // a new line: the photo settles and the words rise (inside the pill; the pill itself appears at once)
-      '@keyframes stCapIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}@keyframes stCapAv{from{transform:scale(.82)}to{transform:none}}',
-      '#ovCapS .bd{animation:stCapIn .3s ease-out}#ovCapS .co-av{animation:stCapAv .3s ease-out}',
       // cap-more-v1: 할 일 tag, ✓ on a result line, the last lines under the pill while Alt is held
       '#ovCapS .cw{display:flex;flex-direction:column}#ovCapS .bd{flex:1 1 auto}',
-      '#ovCapS .do{flex:none;max-width:190px;border-radius:2px;padding:5px 12px 6px;background:#ff4a86;color:#1d0a33;font-size:13.5px;font-weight:900;line-height:17px;text-align:center}#ovCapS .do small{display:block;font-size:10.5px;font-weight:800;line-height:11px;letter-spacing:.2px}',
       '#ovCapS .ok{color:#3ddc84;font-weight:900}',
       '#ovCapS .hs{display:none;width:0;min-width:calc(100% - 64px);box-sizing:border-box;margin:4px 32px 0;padding:5px 12px;border-radius:12px;background:#10141d;border:1px solid rgba(255,255,255,.14);font-size:11.5px;line-height:17px;color:#aeb7c6}#ovCapS .hs div{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#ovCapS .hs b{color:#ffd778;font-weight:800}',
       '#stRoot.alt #ovCapS .hs{display:block}',
-      '@media (prefers-reduced-motion:reduce){#ovCapS .bd,#ovCapS .co-av{animation:none}#ovCapS .tl{display:none}}'
+      // cap-box-d-v1 (jacob 12-23 13:13 KST picked 'D 얼굴 크게 말풍선'): the 비서's photo stands tall at the left (.ph, 14px above
+      // the box), the words sit in a dark box with a pink top line (.pn), and one small picture at the right says the same thing
+      // as a figure (.sd: face + condition bar or figures, a % ring, the half-time figures as bars). 지금 할 일 fills the box pink.
+      '#ovCapS .ph{flex:none;width:74px;height:96px;overflow:hidden;background:linear-gradient(160deg,#ff3d9a,#8a2be2)}',
+      '#ovCapS .pn{position:relative;flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:14px;box-sizing:border-box;height:82px;padding:8px 12px 9px 14px;background:#1d0f33;border-top:2px solid #ff4fa3;overflow:hidden}',
+      '#ovCapS .pn .bd{flex:1 1 auto}#ovCapS .k em{background:rgba(255,255,255,.11);color:#d9d3ee;-webkit-text-fill-color:#d9d3ee;font-weight:700}#ovCapS .k em.b,#ovCapS .k em.g,#ovCapS .k em.r{background:rgba(255,255,255,.11);color:#d9d3ee;-webkit-text-fill-color:#d9d3ee}',
+      '#ovCapS .t{font-size:17px;font-weight:700}',
+      '#ovCapS .sd{flex:none;display:flex;align-items:center;gap:10px}#ovCapS .sd .pf{width:44px;height:44px;border-color:#ff4fa3}',
+      '#ovCapS .sv{text-align:center}#ovCapS .sv b{display:block;font-size:18px;font-weight:800;line-height:19px;color:#fff}#ovCapS .sv span{font-size:12px;line-height:15px;color:#c9c3dd}',
+      '#ovCapS .cbar b{display:block;font-size:15px;font-weight:800;line-height:18px;color:#ffb02e}#ovCapS .cbar u{display:block;width:44px;height:4px;background:rgba(255,255,255,.15)}#ovCapS .cbar i{display:block;height:4px;background:#ffb02e}',
+      '#ovCapS .cvb{display:grid;gap:3px}#ovCapS .cvb div{display:grid;grid-template-columns:34px 38px 54px 38px;align-items:center;column-gap:5px;font-size:13px;font-weight:800;line-height:16px}#ovCapS .cvb span{font-size:12px;font-weight:500;color:#c9c3dd}#ovCapS .cvb b{text-align:right;color:#fff}#ovCapS .cvb b+u+b{text-align:left;color:#b9a5ff}#ovCapS .cvb u{display:block;height:4px;background:#8f6bff}#ovCapS .cvb i{display:block;height:4px;background:#ff4fa3}',
+      '#ovCapS .rg{background:conic-gradient(#ff4fa3 calc(var(--v)*1%),rgba(255,255,255,.13) 0)}#ovCapS .rg i{background:#1d0f33;color:#fff}',
+      '#ovCapS .k{font-size:12.5px;line-height:17px}#ovCapS .k>span{font-size:12.5px}#ovCapS .k em{font-size:12.5px;line-height:17px}#ovCapS .k em.do{background:#ff4fa3;color:#1d0f33;-webkit-text-fill-color:#1d0f33;font-weight:800}#ovCapS .ar{width:0;height:0;border:5px solid transparent;border-left:7px solid #fff;border-right:0}#ovCapS .rg i{line-height:1;align-content:center}#ovCapS .rg small{display:block;font-size:11px;font-weight:500;color:#c9c3dd}',
+      '#ovCapS .urgent .pn{background:linear-gradient(90deg,#e0267f,#a01e9a);border-top-color:#fff}#ovCapS .urgent .k>span,#ovCapS .urgent .k{color:#fff;-webkit-text-fill-color:#fff}',
+      '#ovCapS .hs{min-width:0;width:auto;margin:4px 0 0 74px;border-radius:2px}',
+      // cap-base-v1: the box is a fixed base (600 x 82, photo 96); only the words and the picture fade in. The resting box says so quietly.
+      '@keyframes stCapFd{from{opacity:0}to{opacity:1}}#ovCapS .pn{animation:none}#ovCapS .co-av{animation:none}#ovCapS .bd,#ovCapS .sd{animation:stCapFd .22s ease-out}#ovCapS .k{white-space:nowrap;overflow:hidden}',
+      '#ovCapS .idle .bd{animation:none}#ovCapS .idle .t{font-size:14px;font-weight:500;color:#9d93b8}',
+      // cap-round-v1 (jacob 12-23 "디자인도 넘 투박해" → picked B "둥근 얼굴 + 얇은 판", "사진은 더 키워줘"): a round 92 face that stands
+      // out of a 68 plate. The plate keeps one size; only the words and the picture on the right change.
+      '#ovCapS .cs{align-items:center;height:92px;margin-top:-10px}',   // the box is 10 taller than the one it replaces; it grows upwards, so the place jacob chose keeps its gap to FM's bar below
+      '#ovCapS .ph{position:relative;z-index:1;width:92px;height:92px;box-sizing:border-box;padding:3px;border-radius:50%;margin-right:-46px;background:linear-gradient(135deg,#ff3d9a,#8a2be2)}#ovCapS .ph .co-av{border-radius:50%!important}',
+      '#ovCapS .pn{height:68px;padding:5px 14px 5px 60px;border-top:0;border-bottom:2px solid #ff4fa3;border-radius:0 8px 8px 0;background:linear-gradient(90deg,#160824,#241038)}',
+      '#ovCapS .t{font-size:16px;line-height:1.32}#ovCapS .sd .pf{width:40px;height:40px}#ovCapS .cvb div{line-height:15px}',
+      '#ovCapS .urgent .pn{border-bottom-color:#fff}#ovCapS .hs{margin-left:46px}',
+      '#stRoot .dots,#stRoot .pd{cursor:pointer}',
+      '@media (prefers-reduced-motion:reduce){#ovCapS .bd,#ovCapS .sd{animation:none}}'
     ].join('');
     document.head.appendChild(st);
     document.documentElement.classList.add('ovstage');
@@ -179,8 +200,18 @@
       // look it wears. A fixed corner let the dark page behind the card show.
       const first = el.querySelector('.cs,.fjl,.fjg,.cb') || el.firstElementChild, own = first ? parseFloat(getComputedStyle(first).borderTopLeftRadius) : NaN;
       let round = k === 'cap' ? Math.min((own >= 0 ? own : 8) * z, h / 2) : Math.min((own >= 0 ? own : 14) * z, h / 2);
-      boxes.push(['r', x, y, w, h, Math.round(round)].join(','));
+      // cap-box-d-v1: the caption is a tall photo beside a lower box; each gets its own outline (plus the Alt history), so the
+      // dark page never shows in the step above the box
+      const parts = k === 'cap' ? Array.prototype.slice.call(el.querySelectorAll('.ph,.pn,.hs')).map(function (n) { return n.getBoundingClientRect(); }).filter(function (q) { return q.width >= 8 && q.height >= 8; }) : [];
+      // cap-round-v1: the face is a circle ('c' in the window outline), the plate starts under its middle; this replaces the slanted photo (cap-slant-v1)
+      if (parts.length >= 2) parts.forEach(function (q, n) {
+        const qx = Math.max(0, Math.floor(q.left)), qy = Math.max(0, Math.floor(q.top)), qw = Math.ceil(q.width), qh = Math.ceil(q.height), face = n === 0 && !!el.querySelector('.ph');
+        boxes.push(face ? ['c', qx, qy, qw, qh].join(',') : ['r', qx, qy, qw, qh, Math.round(8 * z)].join(','));
+      });
+      else boxes.push(['r', x, y, w, h, Math.round(round)].join(','));
       if (alt) hots.push([x, y, w, h].join(':'));
+      // dot-back-v1: the turn dots and the page dots take a press (8 px around them); everything else stays FM's
+      else Array.prototype.forEach.call(el.querySelectorAll('.dots,.pd'), function (g) { const q = g.getBoundingClientRect(); if (q.width >= 8 && q.height >= 2 && hots.length < 8) hots.push([Math.max(0, Math.floor(q.left) - 8), Math.max(0, Math.floor(q.top) - 8), Math.ceil(q.width) + 16, Math.ceil(q.height) + 16].join(':')); });
     });
     // st-size-v1 (PC 12-22 'stage 1 box · hide'): the window is only sized to FM's picture once it is asked to show, so a page still
     // at its small starting size must ask too. It names no outline until the page is big enough (no outline = nothing visible);

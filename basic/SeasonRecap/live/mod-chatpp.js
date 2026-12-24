@@ -1,14 +1,16 @@
 // chat-pp-v1 (jacob 12-22 "이거 두개 합친버전도 잘 시안뽑아바" → "A좋은데 펼쳤을때 포지션순으로해줘"): the 선수 기록 판 inside the
 // FM-top fan chat. A slot under the head (and under the 비서 slot): one line of team numbers, today's top three, one press opens
 // the eleven in position order. It reads the match the chat window already has; nothing is fetched and there is no timer.
-// 채팅 설정 › 채팅 위 선수 기록 (기본 없음). The separate 선수 기록 판 is not touched.
+// chat-holds-v1 (jacob 12-23 '지금이 디폴트로하고 원하면 다 따로 뺄수도있게'): both parts are there by default: rec = the team numbers (경기 기록), pp = the
+// players (선수 기록). false = taken out on its own (or off) in 오버레이 설정, and that part leaves the chat, so nothing stands on the screen twice.
 (function (Y) {
   'use strict';
   if (!Y || !Y.mods || Y.mods.chatpp) return;
   var KEY = 'yagobi.chatpp', CFG = 'yagobi.fanchat', el = null, sig = '', last = null, styled = 0, kept = '';
   var POS = { GK: 'GK', SW: 'SW', CB: 'DC', LB: 'DL', RB: 'DR', LWB: 'WBL', RWB: 'WBR', CDM: 'DM', CM: 'MC', LM: 'ML', RM: 'MR', CAM: 'AMC', LW: 'AML', RW: 'AMR', ST: 'ST' };
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function on() { try { return (JSON.parse(localStorage.getItem(CFG) || '{}') || {}).pp === true; } catch (e) { return false; } }
+  function part() { var c = {}; try { c = JSON.parse(localStorage.getItem(CFG) || '{}') || {}; } catch (e) { } return { rec: c.rec !== false, pp: c.pp !== false }; }
+  function on() { var p = part(); return p.rec || p.pp; }
   function st() { var s = null; try { s = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { } s = s || {}; return { open: !!s.open, them: !!s.them, rt: !!s.rt }; }
   function put(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { } }
   function num(v) { return v != null && v !== '' && isFinite(+v) ? +v : null; }
@@ -39,7 +41,7 @@
       '.ovf-pp .pl .sb{height:5px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}.ovf-pp .pl .sb s{display:block;height:5px;background:#3fd17a}.ovf-pp .pl .w .sb s{background:#ff6b6b}.ovf-pp .pl .w>i.cn{color:#ff9a9a;font-weight:800}.ovf-pp .pl i.cn{text-align:right;padding-right:4px}',
       '.ovf-pp .pl .gp{border-top:1px solid rgba(192,132,252,.3)}.ovf-pp .yc,.ovf-pp .rc{display:inline-block;width:7px;height:10px;border-radius:1.5px;background:#ffd23f;vertical-align:-1px}.ovf-pp .rc{background:#ff4d4d}',
       '.ovf-pp .pl.two{display:grid;grid-auto-flow:column;grid-template-rows:repeat(var(--ppn,6),23px);grid-template-columns:1fr 1fr;column-gap:1px}.ovf-pp .pl.two>div{grid-template-columns:34px minmax(0,1fr) 24px 26px 38px;padding:0 5px;font-size:13.5px;background:none}.ovf-pp .pl.two .sb{display:none}.ovf-pp .pl.two .gp{border-top:0}.ovf-pp .pl.two>div:nth-child(-n+6){border-right:1px solid rgba(192,132,252,.2)}',
-      '.ovf-pp .none{padding:5px 8px;color:#b3a6d0}',
+      '.ovf-pp .none{padding:5px 8px;color:#b3a6d0}.ovf-pp .pt>.nm1{text-align:left;border:0;padding-left:8px}.ovf-pp .pt>.nm1 small{display:inline;font-size:13.5px;font-weight:700}',
       // a narrow window gives the room back to the chat: first the faces go, then the small sizes of before
       '@container (max-width:420px){.ovf-pp .p3 .pf{display:none}.ovf-pp .p3>div{height:42px;font-size:14.5px}.ovf-pp .pt small{font-size:11px;margin-right:3px}.ovf-pp .pt b{font-size:15px}}',
       '@container (max-width:330px){.ovf-pp .pt{height:26px}.ovf-pp .pt small{display:none}.ovf-pp .pt b{font-size:13.5px}.ovf-pp .p3 small{display:none}.ovf-pp .p3>div{height:26px;font-size:13px}.ovf-pp .p3 .nm{flex-direction:row;align-items:center;gap:4px}.ovf-pp .p3 .nm>span{flex:1;order:1}.ovf-pp .p3 .nm .t{order:2}.ovf-pp .p3 .pr{font-size:12.5px;line-height:18px;min-width:32px}.ovf-pp .pl>div{grid-template-columns:32px minmax(0,1fr) 26px 24px 36px;font-size:13px;height:21px}.ovf-pp .pl .sb{display:none}}'
@@ -61,7 +63,7 @@
     return o;
   }
   function html(m, d, mh, two) {
-    var s = st(), min = 0; try { min = Y.mcMinute ? (Y.mcMinute(m) || 0) : 0; } catch (e) { }
+    var s = st(), has = part(), min = 0; if (!has.pp) s.open = false; try { min = Y.mcMinute ? (Y.mcMinute(m) || 0) : 0; } catch (e) { }
     var sh = stat(m, mh, 'TotalShots'), osh = stat(m, !mh, 'TotalShots'), ps = stat(m, mh, 'TotalPossession'), ops = stat(m, !mh, 'TotalPossession'), flat;
     var sot = stat(m, mh, 'ShotsOnTarget'), osot = stat(m, !mh, 'ShotsOnTarget');
     var ours = order(mh ? m.hMen : m.aMen, d, false), rated = ours.filter(function (p) { return num(p.rating) > 0; });
@@ -80,8 +82,10 @@
     var al = alerts(ours), tg = '<button type="button" class="tg" data-ovpp="tg">' + (al.length && !s.open ? '<i>⚠' + al.length + '</i>' : '') + (s.open ? '접기 ▴' : '선수 ▾') + '</button>';
     if (ops == null && ps != null) ops = 100 - ps;
     var cell = function (t, v) { return '<span><small>' + t + '</small><b>' + v + '</b></span>'; };
-    var h = '<div class="pt">' + cell('점유율', pEarly ? '–' : pair(ps, ops)) + cell('슈팅', pair(sh || 0, osh || 0)) + (sot != null || osot != null ? cell('유효', pair(sot, osot)) : '') + cell('xG', xEarly ? '–' : pair(stat(m, mh, 'ExpectedGoals'), stat(m, !mh, 'ExpectedGoals'), 2)) + tg + '</div>'
+    if (!has.pp) tg = '';
+    var h = !has.rec ? '<div class="pt"><span class="nm1"><small>선수 기록</small></span>' + tg + '</div>' : '<div class="pt">' + cell('점유율', pEarly ? '–' : pair(ps, ops)) + cell('슈팅', pair(sh || 0, osh || 0)) + (sot != null || osot != null ? cell('유효', pair(sot, osot)) : '') + cell('xG', xEarly ? '–' : pair(stat(m, mh, 'ExpectedGoals'), stat(m, !mh, 'ExpectedGoals'), 2)) + tg + '</div>'
       + '<div class="pbar"><s style="width:' + (pEarly ? 50 : Math.max(0, Math.min(100, ps))) + '%"></s></div>';
+    if (!has.pp) return h;
     if (!s.open) {
       var top = [];
       if (!early) top = sorted.slice(0, 3).map(function (p, i) { return '<div>' + face(p) + '<div class="nm"><div class="t"><small>' + (i + 1) + '위</small>' + chip(p.rating) + '</div><span>' + esc(nm(p)) + '</span></div></div>'; });
@@ -118,7 +122,7 @@
     if (!el) { el = document.createElement('div'); el.className = 'ovf-pp'; sig = ''; }
     if (h !== sig) { sig = h; el.innerHTML = h; }
     var after = spot(fan); if (el.parentNode !== fan || el.previousElementSibling !== after) fan.insertBefore(el, after.nextSibling);
-    tell(!document.hidden && el.offsetHeight > 0);
+    tell(!document.hidden && el.offsetHeight > 0 && part().pp);
   }
   document.addEventListener('click', function (e) {
     var t = e.target && e.target.closest ? e.target.closest('.ovf-pp [data-ovpp]') : null; if (!t) return; e.preventDefault();

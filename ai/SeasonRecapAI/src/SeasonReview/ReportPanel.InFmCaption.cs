@@ -27,12 +27,14 @@ namespace SeasonReview
         {
             _deskCapAt = _deskCapUntil = _deskStripUntil = _deskStoryUntil = default;
             _deskCapKey = _deskStripKey = _deskStoryId = null;
+            _deskCapNext = _deskCapSay = null; _capStood = _capGone = false; _capHold = default;
             _deskCapPriority = _deskCapGoal = _deskStripGoal = _deskStoryNew = _deskStoryGoal = false;
         }
 
         private void ClearInfoCaption()
         {
-            if (_deskCapGoal) _deskCapUntil = default;
+            if (_deskCapGoal) { _deskCapUntil = default; _capGone = true; }
+            _deskCapNext = null;
             if (_deskStripGoal) _deskStripUntil = default;
             if (_deskStoryGoal) _deskStoryUntil = default;
             // A retracted goal can change rank, xG and live scores together.
@@ -66,18 +68,71 @@ namespace SeasonReview
             if (priority && (string.IsNullOrEmpty(key) || deadline <= now.Ticks)) return false;
             if (_deskCapKey != key || _deskCapPriority != priority)
             {
+                if (now < CapFree(priority))
+                {   // one place to wait in: the urgent line, else the newest
+                    if (_deskCapNext == null || priority || !_deskCapNextUrgent) { _deskCapNext = item.GetRawText(); _deskCapNextUrgent = priority; _deskCapNextAt = now; }
+                    return true;
+                }
+                _deskCapNext = null; _capStood = true; _capGone = false; _capHold = default; _capScore = null; _capMinute = -1;
                 _deskCapKey = key;
                 _deskCapAt = now;
-                _deskCapUntil = now.AddSeconds(DeskLife(item, priority ? 6 : 15));
+                _deskCapUntil = now.AddSeconds(DeskLife(item, priority ? 6 : 30));
             }
             if (priority && deadline < _deskCapUntil.Ticks) _deskCapUntil = new DateTime(deadline, DateTimeKind.Utc);
             _deskCapPriority = priority;
             _deskCapGoal = DeskFlag(item, "goalPin");
             _deskCapPhoto = JsonStr(item, "img") == "face:assistant";
+            _deskCapSay = item.TryGetProperty("say", out var say) && say.ValueKind == JsonValueKind.Object && say.GetRawText() is { Length: <= 4096 } raw ? raw : null;
             string next = DeskString(item, "nx");
             _deskCapText = next.Length > 0 && !text.Contains(next, StringComparison.Ordinal) ? text + " · " + next : text;
             return true;
         }
+
+        // voice-stay-v1 (jacob 12-23 14:22 KST '무슨 말 하면 1초 정도는 안 바뀌게', '읽기도 전에 다음 이야기로 넘어가'): every line stands 1.2 s whatever
+        // comes, an ordinary one long enough to be read. The page keeps the same times; this also covers an older page.
+        private string _deskCapNext;
+        private DateTime _deskCapNextAt;
+        private bool _deskCapNextUrgent, _capStood;
+        private DateTime CapFree(bool urgent)
+        {
+            if (_deskCapKey == null || _deskCapAt == default) return urgent ? default : _capHold;
+            var read = _deskCapAt.AddSeconds(urgent ? 1.2 : _deskCapPriority ? Math.Min(CapRead(_deskCapText), 6) : CapRead(_deskCapText));
+            return !urgent && _capHold > read ? _capHold : read;
+        }
+        /// <summary>Seconds a line needs to be read: the same numbers as capRead in mod-infm.js (cap-read-v1).</summary>
+        private static double CapRead(string text)
+        {
+            int len = text?.Length ?? 0, letters = 0;
+            if (len > 46) return Math.Min(3, (len + 39) / 40) * 5;
+            for (int i = 0; i < len; i++) if (!char.IsWhiteSpace(text[i])) letters++;
+            return letters <= 24 ? 4 : 6;
+        }
+        private void TakeWaitingCaption(DateTime now)
+        {
+            if (_deskCapNext == null || now < CapFree(_deskCapNextUrgent)) return;
+            string raw = _deskCapNext; _deskCapNext = null;
+            if ((now - _deskCapNextAt).TotalSeconds > (_capHold > _deskCapNextAt ? 6 + DotHold : 6)) return;   // its moment has passed
+            using var doc = JsonDocument.Parse(raw);
+            AcceptDeskCaption(doc.RootElement, now);
+        }
+        // cap-keep-v1 (jacob PC 12-23 '비서는 저러다가 한마디 하고 다시 돌아가'): the last line stays until the next one. It goes when the score is no longer the one it
+        // was said at, or after eight minutes; only then the resting words show. The web does the same (cap-keep-v1 in mod-chatboard.js).
+        // goal-old-v1 (PC match 2, 12-23: words about a 4' goal stood until 13'; a whole match can pass in eight minutes): a goal line goes after
+        // five minutes on the match clock.
+        private string _capScore; private int _capMinute = -1;
+        private bool _capGone;
+        private DateTime _capHold;   // a page of the line was called back with its dot
+        private bool CapKept(DateTime now)
+        {
+            if (!_capStood || _capGone || _deskCapSay == null) return false;
+            string score = _deskHs == null ? null : _deskHs + ":" + _deskAs;
+            bool clock = TryWholeMinute(_deskMinute, out int minute); if (clock && _capMinute < 0) _capMinute = minute;
+            if (_capScore == null || _deskCapGoal && _deskCapUntil > now) _capScore = score;
+            else if (_deskCapUntil <= now && (score != null && score != _capScore || _deskCapGoal && clock && minute - _capMinute >= 5 || (now - _deskCapAt).TotalMinutes > 8)) _capGone = true;
+            return !_capGone;
+        }
+        /// <summary>The box and the picture stand through the match once the 비서 has spoken.</summary>
+        private bool CapStands => _capStood && _voice?.Art.Art != null && _voiceBroken == null && (!_deskBreak || _deskHalf) && (PieceStock("cap") || PieceLook("cap").Concept);
 
         private void ForceHideCaption()
         {
@@ -85,6 +140,7 @@ namespace SeasonReview
             var d = _desk;
             if (d == null) return;
             if (d.Band != null) DeskShow(d.Band, false);
+            HideVoice();
             d.CaptionShown = false;
             d.FullCaption = null;
             SetSoloVisible(false);

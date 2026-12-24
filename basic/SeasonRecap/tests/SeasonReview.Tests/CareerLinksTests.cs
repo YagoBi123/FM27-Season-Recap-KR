@@ -74,6 +74,79 @@ namespace SeasonReview.Tests
         }
 
         [Fact]
+        public void ANameThatOnlyGrewCopyMarksStaysInTheCareerItCameFrom()
+        {
+            // cid-chain-v1 (PC 12-23: "… (v02) (v02) (v02)" each opened an empty archive)
+            var dir = Path.Combine(Path.GetTempPath(), "yagobi-chain-" + Guid.NewGuid().ToString("N"));
+            const string start = "잉글랜드 - 2026년/7월/1일";
+            string N(string marks) => "\"Kim - Bradford" + marks + "\"";
+            try
+            {
+                Directory.CreateDirectory(dir);
+                var state = Path.Combine(dir, "reported.txt");
+                File.WriteAllLines(state, new[] { N("") + "|" + start + "|Bradford|League Two|2026/27", N(" (v05)") + "|" + start + "|Bradford|League Two|2026/27" });
+                SeasonData Load(string marks, string st = start, string club = "Bradford")
+                {
+                    var d = new SeasonData { Career = N(marks), CareerStart = st, Club = club, Season = "2027/28" };
+                    CareerLinks.Apply(dir, state, d, _ => { });
+                    return d;
+                }
+                // no records of its own: it reads and writes the career's archive, however many marks were added
+                Assert.Equal(N(""), Load(" (v02)").Career);
+                Assert.Equal(N(""), Load(" (v02) (v02) (v02)").Career);
+                Assert.Equal(N(" (v02) (v02) (v02)"), Load(" (v02) (v02) (v02)").SaveName);
+                Assert.Equal(N(""), CareerLinks.GroupOf(dir, N(" (v02)"), start));
+                // the nearest name with records wins, and a name with records of its own keeps them
+                Assert.Equal(N(" (v05)"), Load(" (v05)").Career);
+                Assert.Equal(N(" (v05)"), Load(" (v05) (v02)").Career);
+                SeasonHistory.RecordPosition(dir, N(" (v07)"), start, "Bradford", "2027/28", new DateTime(2027, 8, 8), 3, _ => { });
+                Assert.Equal(N(" (v07)"), Load(" (v07)").Career);
+                // another start date or an unread club decides nothing
+                Assert.Equal(N(" (v03)"), Load(" (v03)", "잉글랜드 - 2025년/7월/1일").Career);
+                Assert.Equal(N(" (v04)"), Load(" (v04)", club: null).Career);
+                Assert.Equal(N(""), Load(" (v04)").Career);
+                // taken out by the person: stays out
+                CareerLinks.Act("{\"action\":\"unlink\"}", _ => { });
+                Assert.Equal(N(" (v04)"), Load(" (v04)").Career);
+                Assert.Null(CareerLinks.WithoutCopyMark(N("")));
+                // the career's restart generation goes along
+                Load("");
+                CareerLinks.Act("{\"action\":\"gen\",\"gen\":\"#r2026-07-13\"}", _ => { });
+                Assert.Equal(N("") + "#r2026-07-13", Load(" (v09)").Career);
+            }
+            finally { try { Directory.Delete(dir, true); } catch (Exception) { } }
+        }
+
+        [Fact]
+        public void EverySeasonOfALongCareerIsReadBack()
+        {
+            // season-vault-v1: only the newest 12 were read before.
+            var dir = Path.Combine(Path.GetTempPath(), "yagobi-long-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                const string start = "2026-07-01";
+                for (int y = 2026; y < 2066; y++)
+                {
+                    string season = y + "/" + ((y + 1) % 100).ToString("00");
+                    foreach (var (folder, json) in new[] { (SeasonHistory.SeasonFolder, "{\"Season\":\"" + season + "\",\"Points\":" + (y - 2000) + "}"),
+                        (SeasonHistory.PlayerFolder, "{\"Players\":[{\"Name\":\"Kim\",\"Goals\":1}]}") })
+                    {
+                        var path = SeasonHistory.FilePath(dir, folder, "Long", start, "Bradford", season);
+                        Directory.CreateDirectory(Path.GetDirectoryName(path));
+                        File.WriteAllText(path, json);
+                    }
+                }
+                var d = new SeasonData { Career = "Long", CareerStart = start, Club = "Bradford", Season = "2066/67" };
+                SeasonHistory.ReadPastSeasons(d, dir, _ => { });
+                SeasonHistory.ReadPlayerHistory(d, dir, _ => { });
+                Assert.Equal(40, d.PastSeasons.Count);
+                Assert.Equal("2026/27", d.PastSeasons[^1].Season);
+                Assert.Equal(40, d.PastPlayers.Count);
+            }
+            finally { try { Directory.Delete(dir, true); } catch (Exception) { } }
+        }
+
+        [Fact]
         public void ARestartOfTheSameClubAndNameFilesUnderItsOwnGeneration()
         {
             // cid-gen-v1 (jacob 12-08: a new 브래드퍼드 career with the same manager name got the same save name and start, and the

@@ -8,14 +8,19 @@ namespace SeasonReview
     {
         // The packet contains released, display-ready values. No JsonElement, raw HTML or
         // game object survives the delivery. Only a visible picture can request a decode.
-        private readonly record struct BoardRow(string A, string K, string B, string C1, string C2, float Share, bool Mark);
+        private readonly record struct BoardRow(string A, string K, string B, string C1, string C2, float Share, bool Mark, string Who = null, int No = 0, string More = "");   // Who, No: full name and shirt number of the player of the row
         private sealed class BoardModel
         {
             internal string Kind, Key, Tag, Top, Main, Sub, Image, A, B, C1, C2;
             internal int Rows, Samples, Revision;
-            internal bool Pair, Major, Tiles;
+            internal bool Pair, Major, Tiles, Away;
+            internal string[] Scores;   // half-fm-v1: home, away; only the half-time card has it
+            internal BoardPic Pic;      // board-plus-fm-v1: the picture of a card that brings one
             internal readonly BoardRow[] Row = new BoardRow[3];
             internal float[] Values;
+            // fm-flow-v1: number of the first five-minute column (-1 = not said) and the goals of the match so far
+            internal int From = -1;
+            internal BoardArt.Goal[] Goals;
 
             internal void Read(JsonElement card, string kind, int revision)
             {
@@ -32,6 +37,10 @@ namespace SeasonReview
                 C2 = JsonStr(card, "c2");
                 Major = DeskFlag(card, "major");
                 Tiles = DeskFlag(card, "tiles");
+                Away = DeskFlag(card, "away") || DeskFlag(card, "hf");   // hf (half-side-v1): the 경기 기록 page of a break away from home
+                Scores = card.TryGetProperty("sc", out var sc) && sc.ValueKind == JsonValueKind.Array && sc.GetArrayLength() == 2 &&
+                    sc[0].ValueKind == JsonValueKind.Number && sc[1].ValueKind == JsonValueKind.Number &&
+                    sc[0].TryGetInt32(out int home) && sc[1].TryGetInt32(out int away) && home >= 0 && away >= 0 ? new[] { ScoreText(home), ScoreText(away) } : null;
                 string image = JsonStr(card, "img");
                 Image = image != null && (image.StartsWith("face:", StringComparison.Ordinal) ||
                     image.StartsWith("crest:", StringComparison.Ordinal)) ? image : "none";
@@ -46,10 +55,40 @@ namespace SeasonReview
                         float p = r.TryGetProperty("p", out var bar) && bar.ValueKind == JsonValueKind.Number &&
                             bar.TryGetSingle(out float v) && float.IsFinite(v) ? Math.Clamp(v, 0, 100) : -1;
                         Row[Rows++] = new BoardRow(DeskString(r, "a"), DeskString(r, "k"), DeskString(r, "b"),
-                            JsonStr(r, "c1"), JsonStr(r, "c2"), p, DeskFlag(r, "on"));
+                            JsonStr(r, "c1"), JsonStr(r, "c2"), p, DeskFlag(r, "on"), JsonStr(r, "n"), r.TryGetProperty("no", out var no) && no.ValueKind == JsonValueKind.Number && no.TryGetInt32(out int number) ? number : 0, RowMore(r));
                     }
                 }
+                Pic = BoardPic.Read(card);
                 Samples = ReadSeries(card, "bars", 18);
+                From = -1;
+                Goals = Samples > 0 ? ReadGoals(card) : null;
+            }
+
+            // What the page tells about the one man of a card: "자리|AMC;평점|7.1;경고|1장". One string, so rows stay comparable.
+            private static string RowMore(JsonElement r)
+            {
+                string s = JsonStr(r, "pos") is { Length: > 0 and <= 8 } pos ? "자리|" + pos : "";
+                if (!r.TryGetProperty("x", out var list) || list.ValueKind != JsonValueKind.Array) return s;
+                int n = 0;
+                foreach (var e in list.EnumerateArray())
+                    if (n < 3 && e.ValueKind == JsonValueKind.Object && JsonStr(e, "k") is { Length: > 0 and <= 4 } k && JsonStr(e, "v") is { Length: > 0 and <= 6 } v) { s += (s != "" ? ";" : "") + k + "|" + v; n++; }
+                return s;
+            }
+
+            // [[minute, ours, player], …], at most seven: the page sends only goals that may be shown.
+            private static BoardArt.Goal[] ReadGoals(JsonElement card)
+            {
+                if (!card.TryGetProperty("goals", out var list) || list.ValueKind != JsonValueKind.Array) return null;
+                var goals = new System.Collections.Generic.List<BoardArt.Goal>(7);
+                foreach (var g in list.EnumerateArray())
+                {
+                    if (goals.Count == 7) break;
+                    if (g.ValueKind != JsonValueKind.Array || g.GetArrayLength() < 2 || g[0].ValueKind != JsonValueKind.Number || !g[0].TryGetSingle(out float minute) ||
+                        !float.IsFinite(minute) || g[1].ValueKind != JsonValueKind.Number) continue;
+                    string who = g.GetArrayLength() > 2 && g[2].ValueKind == JsonValueKind.String ? g[2].GetString() : null;
+                    goals.Add(new BoardArt.Goal { Minute = Math.Clamp(minute, 0, 200), Ours = g[1].GetRawText() == "1", Face = LiveHub.FaceByName(who) != null ? who.Trim() : null });
+                }
+                return goals.ToArray();
             }
 
             internal int ReadSeries(JsonElement data, string name, int limit, int stride = 1, int offset = 0)

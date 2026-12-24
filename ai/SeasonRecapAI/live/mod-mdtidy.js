@@ -610,7 +610,7 @@
     const hint = P.cup ? '리그 승점에 반영되지 않아요.' : P.old ? '저장된 순위표 기준' :
       before ? '리그 첫 경기 후 비교해요.' : gap ? '경기 전 두 팀의 승점 차' : '순위표가 확인되면 두 팀의 승점을 비교해요.';
     const fallback = div('mt-impact', node('b','',statement), node('small','',hint));
-    const strip = div('mt-panel mt-stake mta-stake', key('경기 결과의 영향'), stake, fallback, one(src, '.hx-swing'));
+    const strip = div('mt-panel mt-stake mta-stake', key('승점 차 · 경기 결과의 영향'), stake, fallback, one(src, '.hx-swing'));
     return [line, zone, strip];
   }
   function opposition(src, g, P, folds) {
@@ -845,27 +845,25 @@
     return /[가-힣]/.test(n) || parts.length < 2 ? n : parts[parts.length - 1];
   }
   function lineup(d) {
+    d = Y.xiNow(d);   // form-pc-v1: FM's tactics screen first, the season's most used eleven under its own name otherwise
     const list = (Array.isArray(d.lineup) ? d.lineup : []).filter(p => p && p.name).slice(0, 11);
     const hurt = (Array.isArray(d.squad) ? d.squad : []).filter(p => p && p.injured && p.name);
     const out = hurt.length ? div('mta-out', node('b', 'mt-bad', '부상 ' + hurt.length + '명'),
       hurt.slice(0, 3).map(p => surname(Y.cleanName ? Y.cleanName(p.name) : p.name)).join(' · ') + (hurt.length > 3 ? ' 외 ' + (hurt.length - 3) + '명' : '')) : null;
-    const lines = {};
-    list.forEach(p => { if (fin(p.line) != null) (lines[+p.line] || (lines[+p.line] = [])).push(p); });
-    const keys = Object.keys(lines).sort((a, b) => a - b);
-    if (!keys.length) return card('', '선발 배치', '', div('mt-empty', 'FM에 등록된 선발 정보가 없어요.'), out);
+    // form-all-v1: the one shared layout, attacking right (left of FM's tactics screen = top); this card used to flip the sides
+    // and centre every man who stood alone in his line.
+    const spots = Y.xiAcross(list.filter(p => fin(p.line) != null));
+    if (!spots.length) return card('', '선발 배치', '', div('mt-empty', 'FM에 등록된 선발 정보가 없어요.'), out);
     const pitch = div('mta-pitch');
-    keys.forEach((k, i) => {
-      const row = lines[k].sort((a, b) => (+a.index || 0) - (+b.index || 0));
-      row.forEach((p, j) => {
-        const dot = div('mta-man', node('i', '', String(p.pos || '').replace(/[^A-Za-z]/g, '').slice(0, 3) || '·'), node('span', '', surname(p.name)));
-        dot.style.left = (keys.length === 1 ? 50 : 7 + 86 * i / (keys.length - 1)) + '%';
-        dot.style.top = 100 - (j + .5) * 100 / row.length + '%';
-        dot.title = [p.pos, p.name].filter(Boolean).join(' ');
-        pitch.append(dot);
-      });
+    spots.forEach(({ it: p, at, y }) => {
+      const dot = div('mta-man', node('i', '', String(p.pos || '').replace(/[^A-Za-z]/g, '').slice(0, 3) || '·'), node('span', '', surname(p.name) + (p.away ? ' (임대)' : '')));
+      dot.style.left = 7 + 86 * at + '%';
+      dot.style.top = y + '%';
+      dot.title = [p.pos, p.name].filter(Boolean).join(' ');
+      pitch.append(dot);
     });
-    const panel = card('', '선발 배치', 'FM 등록 기준 · 우리 팀', pitch, out);
-    if (d.formation) one(panel, '.mt-title').insertBefore(node('em', 'mta-tag', String(d.formation)), one(panel, '.mt-title small'));
+    const panel = card('', '선발 배치', d.xiSay, pitch, out);
+    if (d.formation) one(panel, '.mt-title').insertBefore(node('em', 'mta-tag', Y.formNow(d)), one(panel, '.mt-title small'));
     return panel;
   }
   function meetings(d, g) {
@@ -877,16 +875,20 @@
     const sum = f => list.reduce((t, m) => t + fin(m[f]), 0);
     const head = div('mta-tally', ...[['W', '승', 'mt-good'], ['D', '무', ''], ['L', '패', 'mt-bad']].map(([k, t, c]) =>
       div('', node('b', c, String(count(k))), node('small', '', t))), node('span', '', '득점 ' + sum('gf') + ' · 실점 ' + sum('ga')));
-    const logo = g.logo != null && Y.logoSrc ? Y.logoSrc(g.logo) : '';
-    const rows = list.map(m => {
-      const crest = logo ? node('img') : node('i', 'mta-nologo');
+    const src = m => (m.logo ?? g.logo) != null && Y.logoSrc ? Y.logoSrc(m.logo ?? g.logo) : '';
+    const row = m => {
+      const logo = src(m), crest = logo ? node('img') : node('i', 'mta-nologo');
       if (logo) { crest.src = logo; crest.alt = ''; crest.onerror = () => crest.remove(); }
       const k = res(m);
       return div('mta-meet', node('time', '', String(m.date || '').slice(0, 10).replace(/-/g, '.')), crest,
-        node('span', '', [m.home == null ? '' : m.home ? '홈' : '원정', g.opp].filter(Boolean).join(' · ')),
+        node('span', '', [m.home == null ? '' : m.home ? '홈' : '원정', m.opp || g.opp].filter(Boolean).join(' · ')),
         node('em', k === 'W' ? 'mt-good' : k === 'L' ? 'mt-bad' : 'mt-dim', {W:'승',D:'무',L:'패'}[k]), node('b', '', m.gf + ' – ' + m.ga));
-    });
-    return card('', '맞대결', '최근 ' + list.length + '경기 · 점수는 우리 팀 먼저', head, ...rows);
+    };
+    // Few meetings: our latest results fill the rest of the box.
+    const last = list.length > 2 ? [] : (Array.isArray(d.recent) ? d.recent : []).filter(m => m && m.opp && fin(m.gf) != null && fin(m.ga) != null)
+      .sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 5 - list.length);
+    return card('', '맞대결', '최근 ' + list.length + '경기 · 점수는 우리 팀 먼저', head, ...list.map(row),
+      last.length ? node('h5', 'mta-sub', '우리 최근 경기') : null, ...last.map(row));
   }
   function briefing(story, run, folds) {
     const lines = many(story, '.mt-story'), strip = one(run, '.mt-strip');

@@ -14,11 +14,11 @@
     + '#view-scout .scg-first+.sc-todo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.6em}#view-scout .scg-first+.sc-todo h3{grid-column:1/-1;margin:0}'
     + '#view-scout .scg-first+.sc-todo small{white-space:normal;overflow-wrap:anywhere}'
     + '.scg-row{display:grid;grid-template-columns:minmax(150px,220px) 1fr;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line);cursor:pointer}.scg-row:first-of-type{border-top:0}.scg-row:hover{background:var(--soft)}'
-    + '.scg-who{display:flex;align-items:center;gap:8px;min-width:0}.scg-who b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.scg-who small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    + '.scg-who{display:flex;align-items:center;gap:8px;min-width:0}.scg-who b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.scg-who small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
     + '.scg-ch{display:flex;flex-wrap:wrap;gap:5px}.scg-ch em{font-style:normal;font-size:12px;padding:2px 8px;border-radius:7px;background:var(--soft);border:1px solid var(--line);white-space:nowrap}'
     + '.scg-ch em.up{color:var(--uic5_14_1, #3fbf7f)}.scg-ch em.dn{color:var(--uic1_15_1, #ff8a8f)}.scg-ch em.wa{color:var(--uic3_17_1, #f5c84b)}'
     + 'html[data-theme="light"] .scg-ch em.up{color:var(--uic5_9_1, #17643c)}html[data-theme="light"] .scg-ch em.dn{color:#b4232c}html[data-theme="light"] .scg-ch em.wa{color:#8a5a00}'
-    + '.scg-card details>summary{font-size:12.5px;color:var(--muted);cursor:pointer;margin-top:4px}.scg-note{font-size:12px;color:var(--muted);margin:4px 0 0}';
+    + '.scg-card details>summary{font-size:13px;color:var(--muted);cursor:pointer;margin-top:4px}.scg-note{font-size:12px;color:var(--muted);margin:4px 0 0}';
   function css() { if (document.getElementById('scchg-css')) return; var s = document.createElement('style'); s.id = 'scchg-css'; s.textContent = CSS; document.head.appendChild(s); }
   function key(d) { return Y.careerKey(d, 'scchg'); }
   function load(d) { try { return JSON.parse(localStorage.getItem(key(d)) || 'null') || {}; } catch (e) { return {}; } }

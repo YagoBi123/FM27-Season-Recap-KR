@@ -1498,7 +1498,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
       return Number.isSafeInteger(amount) ? '표시 주급 합계 ' + fmt(amount) + '만 원' : '';
     }
     function rows(group, index, review) {
-      var title = group.date ? group.date.replace(/-/g, '.') : '만료일 미확인';
+      var title = group.date ? group.date.replace(/-/g, '.') : '만료일 모름';
       return '<details' + (index < 2 ? ' open' : '') + '><summary><span>' + shownWageSum(group.rows) + '</span><b class="gx7-acc">' + title + '</b>　' + group.rows.length + '명</summary>'
         + group.rows.map(function (x) {
           var p = x.p, name = Y.cleanName ? Y.cleanName(p.name) : p.name;
@@ -1515,7 +1515,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
         return '<b style="--gx5-shade:' + shades[level] + '%">' + share(v, all) + '</b>';
       }).join('') + '</div>';
     }
-    api.contracts = function (d, review, expiring, soon) {
+    api.contracts = function (d, review, expiring, soon, here) {
       var list = (d && Array.isArray(d.squad) ? d.squad : []).filter(function (p) {
         return p && p.name && !p.loanedIn;
       }).map(member);
@@ -1562,7 +1562,7 @@ html[data-uiskin="claude-classic"]:not([data-theme="light"]) .gx7{--gx-line:rgba
           return '<div><small>' + p[0] + '</small><b' + (j ? '' : ' class="gx7-acc"') + '>' + p[1] + '</b></div>';
         }).join('') + '</div>' + chart + key + foot('FM 선수단 · 만료일 확인 ' + validRows.length + ' / ' + list.length + '명', ys.length + '개 연도') + '</div>';
       var due = iso(d.gameDate) && valid(expiring) && valid(soon) ? '1년 이내 ' + fmt(expiring) + '명 · 6개월 이내 ' + fmt(soon) + '명' : '';
-      var actions = review ? '' : '<div class="gx5-actions">' + due + '<button type="button" class="linkbtn" data-goto="desk" data-dktab="alert">계약 센터에서 결정하기 →</button></div>';
+      var actions = review ? '' : '<div class="gx5-actions">' + due + (here ? '' : '<button type="button" class="linkbtn" data-goto="desk" data-dktab="alert">계약 센터에서 결정하기 →</button>') + '</div>';
       var detail = '<div class="gx7-box">' + cap('곧 만료', '먼저 만료되는 계약', '만료일별 펼치기')
         + '<div class="gx5-row gx5-th"><span>번호</span><span>선수</span><span>위치</span><span>출전 (분)</span><span>주급</span></div>'
         + '<div class="gx5-list">' + byDate.map(function (g, i) { return rows(g, i, review); }).join('') + '</div>' + actions
@@ -1955,8 +1955,8 @@ ${front} :is(.pp-box,.pp-nums) b{font-weight:800;font-size:14px;color:var(--gx-i
         if (!valid(me.cutoffs[i])) return;
         var target = Math.ceil(+me.cutoffs[i]), need = Math.max(0,target-now), per = need/left, diff = per - ppg;
         var delta = Math.abs(diff) < .005 ? '동일' : (diff > 0 ? '▲ +' : '▼ −') + fmt(Math.abs(diff),2);
-        var status = need > left*3 ? '상한 초과' : !need ? '기준 충족' : delta;
-        rows += row([label, target, need?'+'+need:'0', fmt(per,2), status], status==='동일'?'gxp-same':'');
+        var status = need > left*3 ? '불가능' : !need ? '기준 충족' : delta;
+        rows += row([label, target, need?'+'+need:'0', need > left*3 ? '–' : fmt(per,2), status], status==='동일'?'gxp-same':'');
         if (need && need <= left*3 && !headline) {
           headline = '<div class="gxp-note"><strong>'+label+' 기준선까지 '+need+'점</strong>'+
             '남은 '+left+'경기에서 경기당 '+fmt(per,2)+'점이 필요해요.</div>';
@@ -2097,9 +2097,9 @@ ${front} :is(.pp-box,.pp-nums) b{font-weight:800;font-size:14px;color:var(--gx-i
         '<div class="gk-row gk-label"><span>지표</span><span class="gk-sub">세부 기록</span><span class="gk-track"><span>0</span><span>50</span><span>100%</span></span><span>본인</span><span>평균</span></div>' +
         comparison('선방률', 'svp', 'FM 기록') + comparison('패스 성공률', 'pass', own.passes) +
         comparison('무실점 비율', 'clean', own.cs == null ? '–' : fmt(own.cs) + ' / ' + fmt(+me.apps)) +
-        line(['비교 대상', '출전', '분', '선방', '선방률', '무실점'], 'gk-label gk-table') +
+        (rows.length < 2 ? '' : line(['비교 대상', '출전', '분', '선방', '선방률', '무실점'], 'gk-label gk-table') +
         rows.map(function (r) { return line(['<span title="' + esc(r.p.name || '') + '">' + esc(r.p.name || '–') + '</span>',
-          fmt(+r.p.apps), pretty(r.min), pretty(r.sv), pc(r.svp), pretty(r.cs)], 'gk-table' + (r === own ? ' gk-self' : '')); }).join('') +
+          fmt(+r.p.apps), pretty(r.min), pretty(r.sv), pc(r.svp), pretty(r.cs)], 'gk-table' + (r === own ? ' gk-self' : '')); }).join('')) +
         foot('FM 선수 기록 · 전체 대회 · GK ' + rows.length + '명', own.min > 0 && own.sv != null ? '90분당 선방 ' + fmt(90 * own.sv / own.min, 2) + '회' : '');
       return '<section class="gx7 gx7-keeper"><div class="gx7-box">' + body + '</div></section>';
     };

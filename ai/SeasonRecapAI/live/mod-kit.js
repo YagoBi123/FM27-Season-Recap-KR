@@ -204,7 +204,7 @@ function dnum(s){var t = Date.parse(String(s || '').slice(0,10));return isNaN(t)
       var rp = x.reps.length ? x.reps.map(function (q) { return (q.from === 'youth' ? '🌱 ' : '🔭 ') + esc(last(q.n)) + ' ' + Math.round(q.f); }).join(' · ') : '스카우팅 목록에 없음';
       return '<tr><th>팀 적합도</th><td><b>' + Math.round(R.team) + ' → ' + (R.team - x.drop).toFixed(1) + ' (−' + x.drop.toFixed(1) + ')</b>' + (!x.nx || x.nx.off ? ' · 원래 자리 선수 없음' : '') + '</td></tr>'
         + '<tr><th>대체 후보</th><td>' + rp + (x.first ? ' <span class="yk-tag yk-t-r">대체 먼저</span>' : '') + '</td></tr>'
-        + (x.first ? '<tr><th></th><td>팔기 전에 이 자리 후보부터 찾아요 · 이적시장 › 영입 센터</td></tr>' : '');
+        + (x.first ? '<tr><th></th><td>팔기 전에 이 자리 후보부터 찾아요 · 이적시장 › 스카우팅</td></tr>' : '');
     } catch (e) { return ''; } }
   function dealBox(i, d) {
     try {
@@ -228,7 +228,10 @@ function dnum(s){var t = Date.parse(String(s || '').slice(0,10));return isNaN(t)
   function asks(d) {
     try {
       d = d || D; var I = Y.mods.inbox, st = I && I._state && I._state.st, items = st && st.items || []; if (!items.length || !d) return [];
-      return items.filter(function (i) { return i && ((i.respond && !i.responded) || i.stop); }).map(function (i) {
+      // ask-real-v1 (PC 12-24: 'FM 답장 28건' while FM showed 2 to do): 'stop' is a guess from words in the title ('완전 회복', '금주의 팀'),
+      // so only a mail FM lets us answer counts, and an optional one (match story, scout update) only on the day it came
+      var gone = function (i) { return /\d+\s*(일|주|개월|달|day|week|month)/i.test(String(i.age || '')) && !/제안|제의|입찰|면담|요청|재계약|부상|offer|bid|injur|request/i.test((i.title || '') + ' ' + (i.task || '')); };
+      return items.filter(function (i) { return i && i.respond && !i.responded && (i.deadline || !gone(i)); }).map(function (i) {
         var c = I._cat ? I._cat(i) : { k: 'etc', l: '소식' }, t = (i.title || '') + ' ' + (i.body || '');
         return { id: String(i.id), t: String(i.title || i.task || '소식'), k: c.k, l: c.l, stop: !!i.stop, p: c.k === 'deal' || c.k === 'player' ? who(i, d) : null, fees: (t.match(FEE) || []).slice(0, 2), deal: c.k === 'deal' && /이적|임대|제안|제의|입찰|offer|bid|loan/i.test(t) };
       });

@@ -57,7 +57,7 @@
     '.yz-td b{font-size:14px;font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
     '.yz-td small{color:var(--faint);font-size:12px;white-space:nowrap}',
     '.yz-td .yz-sp{margin-left:auto;display:flex;gap:6px;flex:none}',
-    '.yz-btn{padding:5px 11px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:12.5px;font-weight:700}',
+    '.yz-btn{padding:5px 11px;border-radius:8px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:13px;font-weight:700}',
     '.yz-btn:hover{border-color:rgba(var(--acc-rgb),.7)}.yz-btn.p{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}.yz-btn:disabled{opacity:.45;cursor:default}',
     '.yz-x{width:28px;padding:5px 0;text-align:center}',
     '.yz-mini{display:grid;grid-template-columns:repeat(5,9px);gap:3px;flex:none}.yz-mini i{width:9px;height:9px;border-radius:2px;background:var(--soft)}.yz-mini i.on{background:var(--ok)}.yz-mini i.ln{background:var(--acc)}.yz-mini i.rc{background:var(--uic9_13_2, #4c8dff)}',
@@ -68,23 +68,23 @@
     '.yz-dw-body{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:0}.yz-dw-body>div{padding:12px 14px;border-right:1px solid var(--hair);min-width:0}.yz-dw-body>div:last-child{border:0}',
     '@media (max-width:1180px){.yz-dw-body{grid-template-columns:1fr 1fr}.yz-dw-body>div:nth-child(2){border-right:0}.yz-dw-body>div:last-child{grid-column:1/-1;border-top:1px solid var(--hair)}}',
     '@media (max-width:760px){.yz-dw-body{grid-template-columns:1fr}.yz-dw-body>div{border-right:0;border-top:1px solid var(--hair)}.yz-dd{display:none}}',
-    '.yz-dw h4{margin:0 0 8px;font-size:12.5px;font-weight:800}.yz-dw h4 small{color:var(--faint);font-weight:600;margin-left:6px}',
+    '.yz-dw h4{margin:0 0 8px;font-size:13px;font-weight:800}.yz-dw h4 small{color:var(--faint);font-weight:600;margin-left:6px}',
     '.yz-split{display:flex;height:20px;border-radius:5px;overflow:hidden;font-size:11px;font-weight:900;color:#fff}.yz-split span{display:grid;place-items:center;min-width:0}',
     '.yz-kv{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;margin-top:10px}.yz-kv b{display:block;font-size:20px;font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}',
     '.yz-form{display:flex;gap:3px}.yz-form i{font-style:normal;width:17px;height:17px;border-radius:4px;display:grid;place-items:center;font-size:10px;font-weight:900;color:#fff}.yz-form .W{background:var(--win)}.yz-form .D{background:var(--draw)}.yz-form .L{background:var(--loss)}',
-    '.yz-tn{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--hair);font-size:12.5px}.yz-tn:last-of-type{border:0}.yz-tn em{flex:none;font-style:normal;font-size:11px;color:var(--faint);font-weight:700;width:30px}.yz-tn b{display:block;font-size:11.5px;color:var(--uic1_16_1, #ff9d90)}',
-    '.yz-paper{margin-top:8px;padding:7px 10px;border-radius:6px;background:var(--uin38, #f2ede2);color:var(--uin9, #1b1b1b)}.yz-paper small{display:block;font:700 10.5px/1.3 Georgia,"Batang",serif;border-bottom:1px solid var(--uin9, #1b1b1b);padding-bottom:2px}.yz-paper b{display:block;font-size:14.5px;font-weight:900;margin-top:3px;letter-spacing:-.02em}',
-    '.yz-bet{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:7px 10px;margin-bottom:5px;border-radius:8px;border:1px solid var(--line);background:var(--bg2,var(--uin8, #0e1520));color:var(--ink)}.yz-bet b{font-size:12.5px}.yz-bet small{display:block;font-size:11px;color:var(--faint)}.yz-bet .m{margin-left:auto;font-size:12px;font-weight:900;color:var(--acc-t,var(--acc))}',
+    '.yz-tn{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--hair);font-size:13px}.yz-tn:last-of-type{border:0}.yz-tn em{flex:none;font-style:normal;font-size:11px;color:var(--faint);font-weight:700;width:30px}.yz-tn b{display:block;font-size:12px;color:var(--uic1_16_1, #ff9d90)}',
+    '.yz-paper{margin-top:8px;padding:7px 10px;border-radius:6px;background:var(--uin38, #f2ede2);color:var(--uin9, #1b1b1b)}.yz-paper small{display:block;font:700 11px/1.3 Georgia,"Batang",serif;border-bottom:1px solid var(--uin9, #1b1b1b);padding-bottom:2px}.yz-paper b{display:block;font-size:15px;font-weight:900;margin-top:3px;letter-spacing:-.02em}',
+    '.yz-bet{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:7px 10px;margin-bottom:5px;border-radius:8px;border:1px solid var(--line);background:var(--bg2,var(--uin8, #0e1520));color:var(--ink)}.yz-bet b{font-size:13px}.yz-bet small{display:block;font-size:11px;color:var(--faint)}.yz-bet .m{margin-left:auto;font-size:12px;font-weight:900;color:var(--acc-t,var(--acc))}',
     '.yz-bet.on{border-color:var(--acc);background:rgba(var(--acc-rgb),.08)}.yz-bet:disabled{cursor:default}',
     '.yz-near{display:grid;grid-template-columns:minmax(0,1.2fr) 70px minmax(0,1fr);gap:8px;align-items:center;padding:4px 0;border-top:1px solid var(--hair);font-size:12px}.yz-near span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.yz-near i{height:4px;border-radius:2px;background:var(--soft);overflow:hidden}.yz-near i b{display:block;height:100%;background:var(--uic9_13_2, #4c8dff)}.yz-near small{color:var(--faint);font-size:11px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.pc-q p .pc-rep{font-style:normal}.pc-rep u{text-decoration:none;color:var(--bad);margin-left:3px;font-weight:800}.pc-mem{display:inline-block;font-style:normal;font-size:11px;font-weight:800;color:var(--uic9_16_1, #9cc0ff);border:1px solid rgba(var(--uic9_13_2r, 76, 141, 255), .35);background:rgba(var(--uic9_13_2r, 76, 141, 255), .1);border-radius:5px;padding:0 6px;margin:0 6px 0 0;vertical-align:1px}',
     '.pc-fx2{display:flex;gap:10px;font-style:normal;font-size:11px;margin-top:3px;color:var(--faint);font-weight:700}.pc-fx2 b{font-weight:800;color:var(--muted)}.pc-fx2 b.up{color:var(--ok)}.pc-fx2 b.down{color:var(--bad)}.pc-fx2 i{font-style:normal}',
-    '.yz-ret{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 12px;margin:0 0 10px;border:1px solid rgba(var(--uic3_17_1r, 233, 196, 106), .35);border-radius:10px;background:rgba(var(--uic3_17_1r, 233, 196, 106), .04);font-size:12.5px}.yz-ret>b{font-size:14px}.yz-ret small{color:var(--faint)}',
+    '.yz-ret{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 12px;margin:0 0 10px;border:1px solid rgba(var(--uic3_17_1r, 233, 196, 106), .35);border-radius:10px;background:rgba(var(--uic3_17_1r, 233, 196, 106), .04);font-size:13px}.yz-ret>b{font-size:14px}.yz-ret small{color:var(--faint)}',
     '.yz-num{font-style:normal;display:inline-block;min-width:24px;margin-right:6px;padding:0 5px;border:1px solid var(--warn);border-radius:5px;color:var(--warn);text-align:center;font-weight:900}',
     '.yz-vote{flex:0 1 160px;height:4px;border-radius:2px;background:var(--hair);overflow:hidden}.yz-vote i{display:block;height:100%;background:var(--uic3_17_1, #e9c46a)}.yz-pct{font-variant-numeric:tabular-nums}',
     '.yz-retn{margin-left:auto;cursor:help;font-size:11px}.yz-ret.dec .yz-retn{margin-left:0}',
     '.yz-btn.pri{border-color:var(--warn);color:var(--warn)}',
-    '.yz-hint{color:var(--faint);font-size:11.5px;margin:6px 0 0}'
+    '.yz-hint{color:var(--faint);font-size:12px;margin:6px 0 0}'
   ].join('\n');
   function css() { if (document.getElementById('yz-css')) return; var s = document.createElement('style'); s.id = 'yz-css'; s.textContent = CSS; document.head.appendChild(s); }
   css();
@@ -408,6 +408,8 @@
     var w = L.filter(function (m) { return m.res === 'W'; }).length, dr = L.filter(function (m) { return m.res === 'D'; }).length;
     var gf = 0, ga = 0; L.forEach(function (m) { gf += m.gf; ga += m.ga; });
     var lines = (d.seasonLines || []).filter(function (s) { return s.played; });
+    // mc-now-v2 (PC 12-24 A15): a season with no line yet counts from FM's league table, so the card does not fall back to the few matches Yagobi watched
+    try { var st0 = d.status || {}; if (+st0.played && st0.goalsFor != null && !lines.some(function (s) { return s.season === d.season; })) lines = lines.concat([{ played: +st0.played, gf: +st0.goalsFor || 0, ga: +st0.goalsAgainst || 0, won: +st0.won || 0, drawn: +st0.drawn || 0 }]); } catch (e) { }
     if (lines.length) { var tp = 0, tg = 0, ta = 0, tw = 0, td = 0; lines.forEach(function (s) { tp += s.played; tg += s.gf; ta += s.ga; tw += s.won; td += s.drawn; }); if (tp > n) { n = tp; gf = tg; ga = ta; w = tw; dr = td; } }
     var gpg = n ? gf / n : 1.3, apg = n ? ga / n : 1.3, ppg = n ? (w * 3 + dr) / n : 1.3;
     var youthN = 0; try { var y = (d.youth || {}).debuts; youthN = Array.isArray(y) ? y.length : +y || 0; } catch (e) { }
@@ -416,7 +418,7 @@
     var P = press(d), pn = P.st.n || 0, hit = P.st.hit || 0, back = P.st.back || 0;
     var rv = rival(d), RL = rv ? L.filter(function (m) { return m.opp === rv; }) : [], rw = RL.filter(function (m) { return m.res === 'W'; }).length, rl = RL.filter(function (m) { return m.res === 'L'; }).length;
     var tro = +d.trophyTotal || (d.trophies || []).reduce(function (a, t) { return a + (t.seasons || []).length; }, 0);
-    var promo = (d.careerSeasons || []).filter(function (s) { return /승격/.test(s.outcome || ''); }).length;
+    var promo = Y.promoCount ? Y.promoCount(d.careerSeasons || []) : (d.careerSeasons || []).filter(function (s, i, A) { var x = A[i + 1]; return /승격/.test(s.outcome || '') || (/리그 우승/.test(s.outcome || '') && x && x.club === s.club && x.division && s.division && x.division !== s.division); }).length;   // promo-title-v1: a lower-league title goes up too, its outcome says only 리그 우승
     var st = {
       att: scale(gpg, 0.8, 2.3), def: scale(-apg, -1.9, -0.6), yth: scale(youthN * 4 + (mins ? ym / mins * 100 : 0), 0, 40),
       xfr: buys ? scale(bsum / buys, -2, 3) : 60, tlk: scale(Math.min(pn, 60) / 60 * 2 + hit - back * 0.5, 0, 5), riv: RL.length ? scale((rw - rl) / RL.length, -0.6, 0.6) : 60

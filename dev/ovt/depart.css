@@ -41,13 +41,12 @@
 #ovScorer[data-ovt=depart] .fjl .fl-t{height:46px;margin:0 -18px 2px -224px;padding:0 16px;background:#ffc61a;color:#15171a;font-size:16px}#ovScorer[data-ovt=depart] .fjl .fl-t>b{border-radius:4px;font-size:18px;line-height:30px;background:#15171a;color:#ffc61a}
 #ovScorer[data-ovt=depart] .fjl .fl-h{height:58px}#ovScorer[data-ovt=depart] .fjl .fl-n{height:58px;line-height:58px;font-size:48px;letter-spacing:0;color:#ffc61a;align-items:center}#ovScorer[data-ovt=depart] .fjl .fl-n small{color:#fff}
 #ovScorer[data-ovt=depart] .fjl .fl-o{position:relative;height:62px;margin:0 1px;padding:0 5px;border-radius:5px;background:var(--flap);box-shadow:inset 0 0 0 1px #000;line-height:62px}#ovScorer[data-ovt=depart] .fjl .fl-o:after{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:rgba(0,0,0,.8)}
-#ovScorer[data-ovt=depart] .fjl .fl-w>b{font-size:28px;line-height:34px}#ovScorer[data-ovt=depart] .fjl .fl-r>div{border-bottom:1px solid #34383f;height:21px}#ovScorer[data-ovt=depart] .fjl .fl-r{gap:4px}
-#ovScorer[data-ovt=depart] .fjl .fl-c{width:auto}#ovScorer[data-ovt=depart] .fjl .fl-c i{border-radius:2px}#ovScorer[data-ovt=depart] .fjl .fl-c .on i{background:linear-gradient(#ffd34d 0 45%,#7a5c00 45% 55%,#f2b500 55%)}#ovScorer[data-ovt=depart] .fjl .fl-g{width:auto}#ovScorer[data-ovt=depart] .fjl .fl-g>div{height:6px;background:#8b929c}#ovScorer[data-ovt=depart] .fjl .fl-g s{height:6px;background:#ffc61a}
+#ovScorer[data-ovt=depart] .fjl .fl-L .fl-b{--o:#5f666f}#ovScorer[data-ovt=depart] .fjl .fl-w>b{--nb:28px;--nw:.585;line-height:34px}
 /* motion: flaps turning over */
 @keyframes ovtDpIn{from{clip-path:inset(0 0 100% 0)}}@keyframes ovtDpFl{0%{transform:perspective(300px) rotateX(-88deg)}35%{transform:none}36%{transform:perspective(300px) rotateX(-88deg)}70%{transform:none}71%{transform:perspective(300px) rotateX(-88deg)}}@keyframes ovtDpX{from{clip-path:inset(0 100% 0 0)}}
 #stBoard[data-ovt=depart] #ovBoard.go .cb{animation:ovtDpIn .3s ease-out both}#stBoard[data-ovt=depart] #ovBoard.go :is(.lod,.ld div,.fm i){animation:ovtDpFl .55s linear .15s both}#stBoard[data-ovt=depart] #ovBoard.go .lod i{animation:none}#stBoard[data-ovt=depart] #ovBoard.go :is(.lt div,.br,.tx){animation:ovtDpFl .3s linear .12s both}#stBoard[data-ovt=depart] #ovBoard.go .v2g{animation:ovtDpX .6s steps(10) .2s both}
 #ovCapS[data-ovt=depart] .cs{animation:ovtDpIn .3s ease-out}#ovCapS[data-ovt=depart] :is(.bd,.co-av){animation:none}
-#ovScorer[data-ovt=depart] .fjl:not(.st){animation:ovtDpIn .4s ease-out both}#ovScorer[data-ovt=depart] .fjl:not(.st) :is(.fl-o,.fl-w>b,.fl-c i){animation:ovtDpFl .7s linear .3s both}#ovScorer[data-ovt=depart] .fjl:not(.st) :is(.fl-r s i,.fl-g s){animation:ovtDpX .8s steps(12) .4s both}
+#ovScorer[data-ovt=depart] .fjl:not(.st){animation:ovtDpIn .4s ease-out both}#ovScorer[data-ovt=depart] .fjl:not(.st) :is(.fl-o,.fl-w>b){animation:ovtDpFl .7s linear .3s both}
 /* 팬 채팅 */
 :is(#ovFan,.mrcard,.ht-pop)[data-ovt=depart]{--r:6px;--ff:YgLatin,Pretendard,"Malgun Gothic","Noto Sans KR",system-ui,sans-serif;--fw:800;--foe:#8b929c;--ph:#50555e;--ring:#fff;--cut:repeating-linear-gradient(90deg,transparent 0 10px,#15171a 10px 12px);--hotf:var(--cut),linear-gradient(#ffd34d 0 45%,#7a5c00 45% 55%,#f2b500 55%);--foef:var(--cut),linear-gradient(#a3aab4 0 45%,#3f444b 45% 55%,#7f8690 55%);--flap:linear-gradient(#34383f 0 48%,#08090a 48% 52%,#24272c 52%);
 --tb:#15171a;--ti:#fff;--tis:#c9ced6;--tpad:0 12px 10px;--thm:0 -12px 5px;--th:#ffc61a;--thc:#15171a;--tlv:#15171a;--tlvc:#ffc61a;--thr2:4px;--tm0:rgba(21,23,26,.25);--tm1:#15171a;--tbr:0;--trx:#15171a;--trow:1px solid #33373e;--tnm:100%;--tcr:4px;--tmg:#8ff0a4;--tmgc:#15171a;--tfoe:#23262b;--tfoel:#8b929c;--tmo:#ffc61a;--tmoc:#15171a;
@@ -64,3 +63,12 @@ body #ovRoot #ovFan[data-ovt=depart] .fc-m.sys.cc-g .cc-gb{font-weight:800!impor
 #stBoard[data-ovt=depart] #ovBoard .k-flow .tx{flex:0 0 132px;max-width:none}
 #stBoard[data-ovt=depart] #ovBoard .k-flow .tx b{font-size:16px;line-height:20px}#stBoard[data-ovt=depart] #ovBoard .k-flow .tx small{font-size:12px;letter-spacing:-.4px;overflow:visible;text-overflow:clip}
 #stBoard[data-ovt=depart] #ovBoard .lt div{gap:5px;padding:0 5px;font-size:12px}
+/* board-plus-v1: this board is narrower, so the newer pictures are too */
+#stBoard[data-ovt=depart] #ovBoard .pmo{width:136px}
+#stBoard[data-ovt=depart] #ovBoard .ppt>svg:not(.to){width:80px;height:52px}
+#stBoard[data-ovt=depart] #ovBoard .ptl{gap:5px}
+#stBoard[data-ovt=depart] #ovBoard .ptl .fc{width:38px;height:38px}
+#stBoard[data-ovt=depart] #ovBoard .avg{width:170px}
+#stBoard[data-ovt=depart] #ovBoard .k-end .pst{display:none}
+/* 판 */
+#ovScorer[data-ovt=depart] .fjl .fl-q{--o:#5f666f;padding:12px 18px 16px}#ovScorer[data-ovt=depart] .fjl .fl-q .fl-g>div{border-radius:4px}

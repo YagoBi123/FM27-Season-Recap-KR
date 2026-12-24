@@ -1,5 +1,7 @@
 using System;
 using System.Text.Json;
+using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace SeasonReview
 {
@@ -14,8 +16,8 @@ namespace SeasonReview
             _boardMatch = _boardPageKey = _boardResumeKey = null;
             _boardLead = _boardLeadDone = null;
             _boardCount = _boardIndex = 0;
-            _boardPinAsked = _deskPinned = false;
-            _boardStats = _boardFlash = _boardNote = null;
+            _boardPinAsked = _deskPinned = false; _boardDot = -1; _boardHold = default;
+            _boardStats = _boardFlash = _boardNote = _boardFlow = null;
             _deskStoryUntil = _deskStripUntil = default;
             _deskStoryId = _deskStripKey = null;
             _deskStoryNew = _deskStripGoal = _deskStoryGoal = false;
@@ -63,7 +65,7 @@ namespace SeasonReview
                 _boardMatch = null;
                 _infoHasTable = false;
             }
-            if (!cap && (!_deskCapPriority || now >= _deskCapUntil))
+            if (!cap && (!_deskCapPriority || now >= _deskCapUntil) && now >= CapFree(false))
             {
                 _deskCapUntil = default;
                 _deskCapKey = null;
@@ -77,6 +79,33 @@ namespace SeasonReview
             _deskNextPaint = default;
         }
 
+        // dot-back-v1 (jacob PC 12-23 '비서랑 정보 저거 동그란거 전에꺼 누르면 다시 돌아가게'): a press on a dot brings that card, or that page of the 비서's line, back for
+        // eight seconds; then the turn goes on from there. The band under the pointer already takes the press (it is the handle), so nothing new covers FM.
+        private const double DotHold = 8;
+        private int _boardDot = -1;
+        private DateTime _boardHold;
+
+        private void TapBoard()
+        {
+            if (TapVoice()) return;   // the 비서 under the board
+            var a = _artBoard;
+            if (a?.On == true && a.Card is { } card && a.Art.DotX(card, ArtTone(_desk.BoardLook), _deskMinute) is >= 0f and float x)
+            {
+                int dot = DotUnder(a.Root.Box, BoardArt.Width, x + 2.5f, card.Turns);
+                if (dot >= 0) { _boardDot = dot; _deskNextPaint = default; return; }
+            }
+            AskBoardPin();
+        }
+
+        // The nearest dot; -1 = the press was elsewhere. The row counts as hit well above, below and beside the dots.
+        private int DotUnder(VisualElement box, float wide, float first, int dots)
+        {
+            var r = box.worldBound; if (dots < 2 || r.width < 1f) return -1;
+            float k = wide / r.width, x = (_hoverX - r.xMin) * k, y = (_hoverY - r.yMin) * k, reach = BoardArt.DotStep * .75f;
+            if (y < 0f || y > 30f || x < first - reach || x > first + BoardArt.DotStep * (dots - 1) + reach + 7f) return -1;
+            return Mathf.Clamp(Mathf.RoundToInt((x - first) / BoardArt.DotStep), 0, dots - 1);
+        }
+
         private void AskBoardPin()
         {
             if (!_boardOn || _desk?.Strip.HasPage != true) return;
@@ -86,6 +115,12 @@ namespace SeasonReview
 
         private void InfoButtonsTick(DateTime now)
         {
+            int dot = _boardDot; _boardDot = -1;
+            if (dot >= 0 && dot < _boardCount && !_deskQuiet && !(_deskStripEnabled && _deskStripUntil > now) && BoardPage(dot, now) is { } back)
+            {
+                _boardIndex = dot; _boardPageKey = back.Key; _boardResumeKey = null;
+                _infoPageAt = now; _boardHold = now.AddSeconds(DotHold); _deskPinned = false;
+            }
             if (!_boardPinAsked) return;
             _boardPinAsked = false;
             if (_deskQuiet || _boardPageKey == null || _mvBoard.Folded ||
@@ -97,7 +132,7 @@ namespace SeasonReview
         private BoardModel BoardPage(int i, DateTime now)
         {
             if (i == _boardCount) return now < _deskStoryUntil ? _boardNote : null;
-            if (i > _boardCount) return _boardCount == 0 && _infoHasStats ? _boardStats : null;
+            if (i > _boardCount) return _boardCount > 0 ? null : i == _boardCount + 2 ? _boardFlow : _infoHasStats ? _boardStats : null;
             var page = _boardCards[i];
             return page.Kind == "rank" && (!_boardTable || !_infoHasTable) ? null : page;
         }
@@ -106,9 +141,10 @@ namespace SeasonReview
         {
             InfoButtonsTick(now);
             if (!_boardOn || GoalReplay || InFmStatsHeld) return null;
+            if (_deskBreak && !_deskHalf) return null;   // only the 비서 speaks: no card of the running match in a break
             // The 6-second incident interrupts the current view without stealing its pin.
             if (_deskStripEnabled && _deskStripUntil > now) return _boardFlash;
-            int count = _boardCount + 2;
+            int count = _boardCount + 3;   // the page's cards, the note, and without a page the two the plugin makes itself
             if (_deskQuiet)
             {
                 _deskPinned = false;
@@ -129,6 +165,7 @@ namespace SeasonReview
             }
             if (current == null) _deskPinned = false;
             if (_deskPinned) return current;
+            if (current != null && now < _boardHold && !(_deskStoryNew && _deskStoryUntil > now && _boardNote?.Major == true)) return current;
             // board-cast-v1 (jacob 12-22 picked 상황 연출): when the 비서 speaks about a number, the card
             // that shows it takes the next turn. A pin, a quiet board and the 6-second incident still win.
             if (_boardLead != null && _boardLead != _boardLeadDone)

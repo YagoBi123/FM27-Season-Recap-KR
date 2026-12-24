@@ -19,7 +19,7 @@
     const totals={played:0,won:0,drawn:0,lost:0,gf:0,ga:0};
     let mine=null, complete=!!n;
     if(Y.state.noClub||!text(d?.club)||d?.unemployed||d?.jobless||!text(d?.career))add('현재 소속 구단과 커리어를 확인할 수 없어요.');
-    if(!text(d?.division)||!text(d?.season)||!date(today(d)))add('리그·시즌·기준일을 확인해 주세요.');
+    if(!text(d?.division)||!text(d?.season)||!date(today(d)))add('리그·시즌·게임 날짜를 확인해 주세요.');
     if(d?._tableOld)add('저장된 순위표예요. 현재 리그 순위표가 필요해요.');
     if(!n)add('아직 순위표가 없어요.');
     else if(!int(s.size,128)||n<4||s.size!==n)add('리그 전체 구단 수와 순위표를 맞춰 볼 수 없어요.');
@@ -49,7 +49,7 @@
   const styles=`
     .sllab{--sl-line:var(--line,#8395a747);--sl-t:var(--accent,#4b91af);container-type:inline-size;line-height:1.55;font-size:15px;overflow-wrap:anywhere;min-width:0}
     .sllab *{box-sizing:border-box;min-width:0}
-    .sllab :is(p,button,small,label,summary){font-size:14.5px;line-height:1.55;color:inherit}
+    .sllab :is(p,button,small,label,summary){font-size:15px;line-height:1.55;color:inherit}
     .sllab .slhead,.sllab .slrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 18px}
     .sllab .slhead strong{font-size:18px}.sllab p{margin:8px 0 0}
     .sllab .slflag{padding:3px 10px;border-radius:7px;background:color-mix(in srgb,var(--sl-t) 12%,transparent);font-weight:700}
@@ -77,7 +77,7 @@
   function check(d,a){
     const t=a.t;
     // sl-chk-fold-v1 (디자인팀 12-22, 2차 28번): the sum check is one line; the three cells and the note open on a click
-    return '<details class="slchk"><summary class="slhead"><strong>리그 기록 점검</strong><small>'+[d.division||'리그 미확인',d.season,today(d),a.n+'팀'].filter(Boolean).map(esc).join(' · ')+'</small><span class="slflag'+(a.ok?'':' slhold')+'">'+
+    return '<details class="slchk"><summary class="slhead"><strong>리그 기록 점검</strong><small>'+[d.division||'리그 모름',d.season,today(d),a.n+'팀'].filter(Boolean).map(esc).join(' · ')+'</small><span class="slflag'+(a.ok?'':' slhold')+'">'+
       (a.ok?'✓ 합계 일치':'! 확인 필요')+'</span></summary>'+
       (t?'<div class="slchecks">'+cell('득점 / 실점',num(t.gf)+' / '+num(t.ga))+cell('승리 / 패배',num(t.won)+' / '+num(t.lost))+cell('경기 / 무승부',t.played%2||t.drawn%2?'확인 필요':num(t.played/2)+' / '+num(t.drawn/2))+'</div>':'')+
       (a.ok?'<p>팀별 경기 수와 승·무·패가 맞아요. 승점 이월이나 징계는 따로 판단하지 않아요.</p>':'<p class="slnote">'+a.bad.map(esc).join(' ')+' 아래 원래 기록은 그대로 볼 수 있어요.</p>')+'</details>';

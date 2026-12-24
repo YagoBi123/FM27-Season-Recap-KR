@@ -1,0 +1,175 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Threading.Tasks;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace SeasonReview
+{
+    // voice-d-v1: the 비서 line in the web's look (jacob 12-23 13:13 KST, 'D 얼굴 크게 말풍선'). BoardArt.Voice paints it on a worker; here its
+    // pictures lie on the caption's place, which keeps its own position, size grip, fold and close. The older line (InFmCaption) stays for a
+    // worn look, a line the page sent without its pieces, a letter the pack does not know, and when anything here fails.
+    internal sealed partial class ReportPanel
+    {
+        private sealed class VoiceArt
+        {
+            internal ArtBoard Art;                              // Root = the box, carrying the players' faces
+            internal LabPart Root, Photo, Words; internal VisualElement Clip, Plate;
+            internal Texture2D PhotoTex, PlateTex, WordsTex;
+            internal BoardArt.Voice Voice; internal BoardArt.Voice[] Pages; internal string Json, Wear = "", Minute, Line, LineShown, PageShown; internal DateTime At, TurnAt;
+            internal Task<VoiceMade> Job; internal bool Bottom, On, Settled, Said, Held; internal DateTime ShownAt, PageAt, EnterAt;
+        }
+        private sealed class VoiceMade { internal string Line, Page; internal BoardArt.Picture Photo, Plate, Words, Man; internal Dictionary<string, BoardArt.Picture> Sheets; }
+
+        private VoiceArt _voice;
+        private string _voiceBroken, _deskCapSay;
+
+        // Called by the 200 ms paint. False = the older line draws. y: room taken by the board above; width: the strip in panel units; tall: zoom of the dock the sizes are told in.
+        private bool StepVoice(InfoView d, DateTime now, bool bottom, float y, float width, float tall)
+        {
+            bool check = VarOn, live = check || _deskCapUntil > now, rest = !CapKept(now) && !live;
+            if (!rest && !check && _deskCapSay == null || _voiceBroken != null || !PieceStock("cap") && !d.CapLook.Concept || PieceStock("cap") && d.CapLook.Light) { HideVoice(); return false; }
+            try
+            {
+                var v = _voice ??= MakeVoice(bottom); var a = v.Art;
+                if (a.Art == null)
+                {
+                    if (!a.Loading.IsCompleted) return false;
+                    if (!a.Loading.IsCompletedSuccessfully) { FailVoice(a.Loading.Exception?.GetBaseException().Message ?? "no letters"); return false; }
+                    a.Art = a.Loading.Result; a.Loading = null;
+                }
+                string json = rest ? "" : check ? VarSaying : _deskCapSay; DateTime at = rest ? default : check ? _varSince : _deskCapAt;
+                if (v.Json != json || v.At != at)
+                {
+                    v.Json = json; v.At = at; v.Minute = rest ? "" : _deskMinute ?? "";   // the minute it was said, as on the web
+                    var said = rest ? BoardArt.Voice.Rest() : BoardArt.Voice.Read(json);
+                    v.Pages = said != null && said.Can(a.Art, v.Minute) ? said.Split(a.Art) : null;
+                    if (v.Pages != null) foreach (var one in v.Pages) one.Cloth = InFmLook.Rgb(BoardColor(d.MineHome != one.Theirs ? d.HomeHex : d.AwayHex, P4Rgb(0x7a2a9a)));
+                    v.Voice = null; v.TurnAt = rest ? now : check ? _varSince : _deskCapAt; v.Held = false; v.Wear = null;
+                }
+                if (v.Pages == null) { HideVoice(); return false; }
+                if (!rest && !live && v.Pages[0].Urgent) { for (int i = 0; i < v.Pages.Length; i++) v.Pages[i] = v.Pages[i].Calm(); v.Voice = v.Voice == null ? null : v.Pages[v.Voice.Turn]; v.Wear = null; }
+                var skin = PieceStock("cap") ? null : ArtTone(d.CapLook); string wear = skin?.Id ?? "";
+                if (v.Wear != wear) { v.Wear = wear; foreach (var one in v.Pages) one.Skin = skin; }
+                a.Art = a.Art.Faced(skin?.Wear ?? "");
+                // Every page has time to be read, the last one stays. A page that was called back stands for eight seconds.
+                int page = v.Voice?.Turn ?? 0; double each = v.Held ? DotHold : v.Pages[page].Seconds;
+                if (page < v.Pages.Length - 1 && (now - v.TurnAt).TotalSeconds >= each) { page++; v.TurnAt = now; v.Held = false; }
+                var say = v.Voice = v.Pages[page];
+                float k = width / BoardArt.Voice.W, scale = Mathf.Clamp(k * PpPanelScale(), .7f, 2.2f), h = say.H(a.Art), box = say.BoxW(a.Art, v.Minute), wide = BoardArt.Voice.PhotoW + box;
+                string line = scale.ToString("0.###", CultureInfo.InvariantCulture) + "|" + v.Wear + "|" + _ipAsstId + "|" + (_deskCapPhoto && _ipAsstPix != null) + "|" + v.Minute + "|" + v.At.Ticks + "|" + say.Shows, words = say.Stamp + "|" + line, stands = v.At.Ticks + "|" + say.Shows;
+                if (v.Job?.IsCompleted == true)
+                {
+                    var job = v.Job; v.Job = null;
+                    if (!job.IsCompletedSuccessfully) { FailVoice(job.Exception?.GetBaseException().Message ?? "painting stopped"); return false; }
+                    if (job.Result.Line == line && (job.Result.Plate.Rgba != null || v.LineShown == line)) Take(job.Result);
+                }
+                if (v.PageShown != words && v.Job == null)
+                {
+                    var art = a.Art; string minute = v.Minute; bool whole = v.LineShown != line, man = a.Set[(int)Shared.Man] == null; var pix = _deskCapPhoto ? _ipAsstPix : null;
+                    v.Job = Task.Run(() =>   // System and SeasonReview.Core only on this worker
+                    {
+                        var made = new VoiceMade { Line = line, Page = words, Words = say.Words(art, scale, minute) }; if (!whole) return made;
+                        BoardArt.Picture photo = default;
+                        if (pix != null) { photo = new BoardArt.Picture { W = pix.Width, H = pix.Height, Rgba = (byte[])pix.Rgba.Clone() }; BoardArt.Turn(photo); }   // decoded lowest row first
+                        made.Photo = say.Portrait(art, scale, photo); made.Plate = say.Plate(art, scale, minute);
+                        made.Sheets = art.Sheets(say.Parts(art, minute), scale, new HashSet<string>());
+                        if (man) made.Man = BoardArt.Man(scale * 1.2f, new BoardArt.Tone { Track = 0x2a3140, Soft = 0xa98cc2 });
+                        return made;
+                    });
+                }
+                if (v.Job != null) _deskNextPaint = now.AddMilliseconds(40);
+                d.CaptionWidth = wide * k / tall; d.CaptionHeight = h * k / tall; d.FullCaption = null;
+                if (d.CaptionShown) DeskShow(d.Band, d.CaptionShown = false);
+                if (v.LineShown != line && !(v.On && v.Line == stands)) return true;   // its pictures are a moment away: what stands stays until then
+                if (v.Bottom != bottom) { v.Bottom = bottom; v.Root.Box.RemoveFromHierarchy(); (bottom ? _capCard : _boardCard).Add(v.Root.Box); }
+                BandRect(v.Root.Box, 0f, y, wide * k, h * k);
+                if (a.K != k)
+                {
+                    a.K = k; float left = BoardArt.Voice.PhotoW * k, tallBox = say.BoxH(a.Art) * k;
+                    BandRect(v.Photo.Box, 0f, 0f, left, h * k); BandRect(v.Clip, left, 0f, box * k, tallBox);
+                    BandRect(a.Root.Box, 0f, 0f, box * k, tallBox); BandRect(v.Plate, 0f, 0f, box * k, tallBox); BandRect(v.Words.Box, 0f, 0f, box * k, tallBox);
+                    DressParts(a, say.Parts(a.Art, v.Minute), 0f); v.Settled = false;
+                }
+                PumpArtFaces(a);
+                if (!v.On) { v.On = true; DeskShow(v.Root.Box, true); }
+                if (!v.Said) { v.Said = true; Plugin.L.LogInfo("[voice-art] on"); }
+                AnimateVoice(now);
+                return true;
+
+                void Take(VoiceMade made)
+                {
+                    if (made.Plate.Rgba != null)
+                    {
+                        Swap(ref v.PhotoTex, made.Photo, v.Photo.Box); Swap(ref v.PlateTex, made.Plate, v.Plate);
+                        if (made.Man.Rgba != null) a.Set[(int)Shared.Man] = ArtTexture(made.Man);
+                        // The box comes in once. After that a new line only changes what is in it; a late photo or a new size plays nothing.
+                        if (!v.On) v.EnterAt = now;
+                        v.PageAt = now; if (!v.On || v.Line != stands) { v.Line = stands; v.ShownAt = now; }
+                        DropArtSheets(a, false); foreach (var one in made.Sheets) a.Sheets[one.Key] = ArtTexture(one.Value);
+                        foreach (var part in a.Parts) part.Id = null;   // dressed again on the new strips; what has already grown stands grown
+                        v.LineShown = made.Line; a.K = 0f;
+                    }
+                    else v.PageAt = now;
+                    Swap(ref v.WordsTex, made.Words, v.Words.Box); v.PageShown = made.Page; v.Settled = false;
+                }
+            }
+            catch (Exception e) { FailVoice(e.GetBaseException().Message); return false; }
+
+            void Swap(ref Texture2D slot, BoardArt.Picture made, VisualElement place) { var old = slot; slot = ArtTexture(made); SetPicture(place, slot); DropBandTexture(ref old); }
+        }
+
+        /// <summary>A press on a page dot of the 비서's line. False = the press was not on one.</summary>
+        private bool TapVoice()
+        {
+            var v = _voice; if (v?.On != true || v.Voice is not { Turns: > 1 } say) return false;
+            int dot = DotUnder(v.Art.Root.Box, BoardArt.Voice.Full, say.DotX(v.Art.Art, v.Minute), say.Turns); if (dot < 0) return false;
+            var now = DateTime.UtcNow;
+            v.Voice = v.Pages[dot]; v.TurnAt = now; v.Held = true; _capHold = now.AddSeconds(DotHold); _deskNextPaint = default;
+            return true;
+        }
+
+        private VoiceArt MakeVoice(bool bottom)
+        {
+            var v = new VoiceArt { Bottom = bottom, Art = new ArtBoard { Loading = ArtLetters() } };
+            v.Root = LabBox(bottom ? _capCard : _boardCard); v.Root.Box.style.overflow = _hidden; DeskShow(v.Root.Box, false);
+            v.Clip = BandBox(v.Root.Box); v.Clip.style.overflow = _hidden; v.Photo = LabBox(v.Root.Box);
+            v.Art.Root = LabBox(v.Clip); v.Plate = BandBox(v.Art.Root.Box); v.Words = LabBox(v.Art.Root.Box);
+            return v;
+        }
+
+        // The first time: the picture rises into its place and the box comes out from behind it. After that only the words change. Then no writes.
+        private void AnimateVoice(DateTime now)
+        {
+            var v = _voice; if (v == null || !v.On || v.Settled) return;
+            float t = (float)(now - v.ShownAt).TotalSeconds, turned = (float)(now - v.PageAt).TotalSeconds, came = (float)(now - v.EnterAt).TotalSeconds, k = v.Art.K;
+            float photo = BoardArt.Voice.PhotoIn(came), box = BoardArt.Voice.BoxIn(came);
+            v.Photo.Pose(0f, 24f * (1f - photo) * k, photo);
+            v.Art.Root.Pose(-(1f - box) * v.Voice.BoxW(v.Art.Art, v.Minute) * k, 0f, box > 0f ? 1f : 0f);
+            v.Words.Pose(0f, 0f, Math.Min(BoardArt.Voice.WordsIn(came), turned / .2f));
+            float end = PoseParts(v.Art, t);
+            v.Settled = came > BoardArt.Voice.Length && t > end && turned > .25f;
+        }
+
+        private void HideVoice()
+        {
+            var v = _voice; if (v == null || !v.On) return;
+            v.On = false; DeskShow(v.Root.Box, false);
+        }
+
+        private void ReleaseVoice()
+        {
+            var v = _voice; _voice = null; if (v == null) return;
+            FreeArt(v.Art); DropBandTexture(ref v.PhotoTex); DropBandTexture(ref v.PlateTex); DropBandTexture(ref v.WordsTex);
+            try { v.Root.Box.RemoveFromHierarchy(); } catch (Exception) { }
+        }
+
+        private void FailVoice(string why)
+        {
+            _voiceBroken = why;
+            try { Plugin.L.LogWarning("[voice-art] off, the older 비서 line stays: " + why); } catch (Exception) { }
+            try { ReleaseVoice(); } catch (Exception) { }
+        }
+    }
+}

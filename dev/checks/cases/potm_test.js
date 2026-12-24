@@ -139,7 +139,7 @@ async function test(page) {
     const el=document.querySelector('#view-now .pm-cand');
     return el && el.offsetHeight>0 && !el.closest('.nf');
   },null,{timeout:5000});
-  const events = await page.evaluate(()=>{
+  const events = await page.evaluate(async()=>{
     const ok = (s,c) => { if (!c) throw Error(s); log.push(s); }, log = [];
     const Y=window.YG, P=Y.potm, {d,perf,matches,votes}=pmTest, ym='2027-11', key=Y.careerKey(d,'potm');
     const read = ()=>Y.loadJson(key,{}), dialog=()=>document.querySelector('.pm-dialog[open]');
@@ -156,6 +156,17 @@ async function test(page) {
     ok('Missing league board',!team.league && team.title==='팀 안 순위' && team.rows[0].n==='Pointon');
     const nx = {...d,next:[{date:'2027-11-30',comp:'FA Cup'}]};
     ok('Later cup defers nominations', !P.isLast(nx,ym) && P.isLast({...nx,next:[{date:'2027-11-30',comp:'친선'}]},ym));
+    // PC 12-23: a start-up read with no next match, no results and no fixtures is not the end of the month
+    ok('Empty read decides nothing', !P.isLast({...d,next:[],recent:[],fixtures:null},ym) && P.isLast({...d,next:[]},ym));
+    const early={...d,career:'early',gameDate:'2027-11-16',next:[{date:'2027-11-21',opp:'Oxford',comp:d.division}],
+      recent:d.recent.filter(g=>g.date<'2027-11-16'),fixtures:d.fixtures.map(g=>g.d>'2027-11-16'?{...g,r:null}:g)};
+    Y.saveJson(Y.saveKey(early,'perf'),{games:perf.games.filter(g=>g.date<'2027-11-16')});
+    const wrong=()=>({[ym]:{ym,season:d.season,club:d.club,last:'2027-11-15',games:3,win:{...win,n:'Wrong',cs:9},cand:r.cand,at:'2027-11-15',shown:{cand:true,win:true},published:'2027-11-16'}});
+    const ek=Y.careerKey(early,'potm'); Y.saveJson(ek,wrong());
+    P.records(early); ok('Award given too early is taken back',!Y.loadJson(ek,{})[ym]);
+    const after={...d,career:'after',gameDate:'2027-12-05'}, ak=Y.careerKey(after,'potm');
+    Y.saveJson(Y.saveKey(after,'perf'),perf); Y.saveJson(ak,wrong()); P.records(after);
+    ok('Past month decided again quietly',Y.loadJson(ak,{})[ym].games===5 && Y.loadJson(ak,{})[ym].win.n!=='Wrong' && !dialog());
     const alt={...d,career:'tie',next:[],recent:[],fixtures:[],stats:{},squad:[]};
     const three = [1,2,3].map((v,i)=>({date:'2027-11-0'+v,comp:'EFL Cup',gf:1,ga:0,opp:'Test'+v,ps:[
       {n:'Aaron',pos:'ST',r:7,m:70,g:0,a:i===0?2:0},
@@ -197,7 +208,16 @@ async function test(page) {
     ok('One poster with four stats',
       dialog() && dialog().querySelectorAll('.pm-post-st>div>b+small').length===4 && read()[ym].shown.win);
     dialog().querySelector('.pm-x').click();
-    ok('Close → shelf',Y.state.view==='records' && document.querySelectorAll('#view-records .pm-shelf-row>button.pm-t').length===4);
+    ok('X only closes',!dialog() && Y.state.view==='now');
+    for (const how of ['outside','esc','shelf']) {
+      const s=read(); s[ym].shown.win=false; s[ym].published=''; Y.saveJson(key,s); P.screen(d);
+      const p=dialog(); ok('Announced again for '+how,!!p);
+      if (how==='outside') p.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+      else if (how==='esc') p.dispatchEvent(new Event('cancel',{cancelable:true}));
+      else p.querySelector('.pm-go').click();
+      ok(how+(how==='shelf'?' button → shelf':' only closes'),!dialog() && Y.state.view===(how==='shelf'?'records':'now'));
+    }
+    ok('Shelf holds four',document.querySelectorAll('#view-records .pm-shelf-row>button.pm-t').length===4);
     P.screen(d);
     ok('Only once',!dialog());
     const album=Y.loadJson(Y.careerKey(d,'cards'),{}).list||[];
@@ -223,6 +243,8 @@ async function test(page) {
     ok('No empty notes',['lgrank','mlead','potmc'].every(k=>!pmNote(k,{...alt,career:'blank'})));
     const replay={...d,career:'old',season:'2028/29',gameDate:'2028-08-01'};
     Y.saveJson(Y.saveKey({...replay,season:'2027/28'},'perf'),perf);
+    // past seasons live in the record store, which lists a key once it is on disk
+    for (let i=0;i<60 && !Y.records.names().some(k=>k===Y.saveKey({...replay,season:'2027/28'},'perf'));i++) await new Promise(r=>setTimeout(r,100));
     const h=P.records(replay); P.screen(replay);
     ok('Earlier season retained, no popup',h.includes('2027/28') && !dialog() && !P.recap(replay));
     return log;

@@ -93,7 +93,7 @@ for (const tree of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   handlers.storage({key:'yagobi.fjchat.v1'}); assert.equal(nodes.length,1,'an end time too far ahead is ignored');
 
   // goal-stay-v4: the reader's limit must let the writer's own end time through, from the first moment
-  { const src=fs.readFileSync(path.join(live,'mod-infm.js'),'utf8'), ms=+/SCORER_MS = (\d+)/.exec(src)[1]; assert.equal(ms,13000);
+  { const src=fs.readFileSync(path.join(live,'mod-infm.js'),'utf8'), ms=+/function scorerMs\(\) \{ return ovTime\('scorer', (\d+), 5, 30\) \* 1000; \}/.exec(src)[1]*1000; assert.equal(ms,15000);   // ov-time-v1: the user's time, 15 s unless set (same as the in-FM card)
     ls2.setItem('yagobi.fjchat.v1',JSON.stringify({mid:'d|H|A',at:now,until:now+ms,html:'<p>FULL</p>'}));
     handlers.storage({key:'yagobi.fjchat.v1'}); assert.equal(nodes.length,2,'a full-length card shows at once');
     now+=ms-100; handlers.storage({key:'yagobi.fjchat.v1'}); assert.ok(!nodes[1].gone,'still up just before its end');
@@ -106,7 +106,7 @@ for (const tree of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   assert.match(infm,/function fjWanted\(\) \{[^}]*scorerchat/);
   assert.match(ovck,/scorer: \{ web: true \}/); assert.match(ovck,/op\.scorer\) cfg\.pieces\.scorer/);
   const cs=fs.readFileSync(path.join(root,tree,'src/SeasonReview/ReportPanel.InFmGoal.cs'),'utf8');
-  assert.match(cs,/bool scorerChat = scorerOn && webDef && InFmCfg\.GetBool\("scorer", "web", boardChat\);\s+if \(scorerChat\) scorerOn = false;/);
+  assert.match(cs,/InFmCfg\.WebSides\(webDef, boardOn, scorerOn, ref capWhere, out bool boardChat, out bool scorerChat\);[\s\S]{0,900}?if \(scorerChat\) scorerOn = false;/);
   assert.match(cs,/AddW\(_scorerChat, "scorerchat"\)/);
   console.log('PASS sce3-glass '+tree);
 }

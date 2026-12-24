@@ -47,7 +47,7 @@
     const links=keys=>keys.map(k=>tabBtn(k,names[k]||sub[k],k===tab)).join('');
     const navigation=[['today','오늘'],['rank','자리별 추천'],['kw','찾기'],['board','내 명단 <small>'+count+'</small>']];   // 선수 비교 = 방 탭 (이적시장 › ⚖️ 선수 비교) 하나만
     const menu=navigation.map(([k,t])=>tabBtn(k,t,tab===k||(k==='kw'&&isFind)||(k==='board'&&list.includes(tab)))).join('');
-    const details=`<div class="ez-meta">${date(d.gameDate)}　·　${FO==='lab'?e(LC?.name||LC?.form):FO==='auto'?'실전 전술 '+e(d.formation):e(FO)}　·　남은 주급 ${valid(d.market?.wageLeft)}
+    const details=`<div class="ez-meta">${date(d.gameDate)}　·　${FO==='lab'?e(LC?.name||LC?.form):FO==='auto'?'실전 전술 '+e(Y.formNow(d)):e(FO)}　·　남은 주급 ${valid(d.market?.wageLeft)}
         ${action('guide','처음 사용 안내')}${action('how','이적시장 안내')}</div>
       <div class="sc-subt">${links([...find,...list])}</div>`;
     return `<div class="sc-head ez-head" data-ez-room="${tab}">
@@ -120,7 +120,7 @@
   const signs={bad:'!',warn:'△',good:'✓'};
   const needs={bad:'보강 먼저',warn:'주의',good:'탄탄'};
   const grade=v=>v==null?'–':e(Y.scGrade(v));
-  function pitch(c){
+  function field(c){
     const {d,slots,sel,site}=c;
     const pitchSvg=`<svg viewBox="0 0 300 400" preserveAspectRatio="none" aria-hidden="true" fill="none" stroke="currentColor">
       <rect x="7" y="7" width="286" height="386" rx="3"/><path d="M7 200h286M73 7v58h154V7M112 7v21h76V7M73 393v-58h154v58M112 393v-21h76v21"/>
@@ -134,14 +134,12 @@
         `title="${title}" aria-label="${title}" aria-pressed="${a===site}" style="left:${x}%;top:${y}%;--w:${w}%"`);
     }).join('');
     const list=c.urgent.map((s,i)=>action('slot',`${i+1} · ${e(s.k)}`,s.k+':0','ez-'+s.lv+(s===sel?' ez-on':''),`title="${e((s.why||[]).join(' · '))}"`)).join('');
-    return `<section class="ez-panel ez-ground">
-      ${label(1,'어디가 비었나',c.tab==='today'?tabBtn('rank','조건 바꾸기 ›'):action('conditions','조건 바꾸기 ›'))}
-      <div class="ez-pitch">${pitchSvg}${pins}</div>
+    return `<div class="ez-pitch">${pitchSvg}${pins}</div>
       <div class="ez-key"><span class="ez-bad">! 보강 먼저</span><span class="ez-warn">△ 주의</span><span class="ez-good">✓ 탄탄</span></div>
       <div class="ez-short"><b>보강 순서</b> ${list||'급한 자리 없음'}</div>
-      ${box('reason','선정 기준 · '+Y.scSlotName(d,sel.k),`<p>${e((sel.why||[]).join(' · '))}</p><p>▲는 예산과 조건에 맞고 주전보다 ${c.SC_UP}점 이상 앞서는 후보예요. 등급은 현재 주전 기준입니다.</p>`)}
-    </section>`;
+      ${box('reason','선정 기준 · '+Y.scSlotName(d,sel.k),`<p>${e((sel.why||[]).join(' · '))}</p><p>▲는 예산과 조건에 맞고 주전보다 ${c.SC_UP}점 이상 앞서는 후보예요. 등급은 현재 주전 기준이에요.</p>`)}`;
   }
+  const pitch=c=>`<section class="ez-panel ez-ground">${label(1,'어디가 비었나',action('conditions','조건 바꾸기 ›'))}${field(c)}</section>`;
   function conditions(c){
     const options=(keys,ch,name)=>keys.map(k=>`<option value="${e(k)}" ${k===ch?'selected':''}>${e(name(k))}</option>`).join('');
     const {d,sel,LC,FO,S}=c;
@@ -150,7 +148,7 @@
     const lx=c.scLabX(d);
     return `<div class="ez-controls">
       <select data-ez-slot aria-label="추천 자리">${options(c.slots.map(s=>s.k),sel.k,k=>k)}</select>
-      <select data-scform aria-label="전술">${options(forms,FO,k=>k==='lab'?'연구실 · '+(LC.name||LC.form):k==='auto'?'자동 · '+(d.formation||'현재 전술'):k)}</select>
+      <select data-scform aria-label="전술">${options(forms,FO,k=>k==='lab'?'연구실 · '+(LC.name||LC.form):k==='auto'?'자동 · '+(Y.formNow(d)||'현재 전술'):k)}</select>
       ${lx?lx.head(sel.k):`<select data-scrole="${sel.k}" aria-label="역할">${options(roles,S.roles[sel.k]||'',k=>k?Y.SC_ROLES[k][0]:'역할 자동')}</select>`}
       ${c.SC_PURPOSE.map(([k,t])=>button('scpur',e(t),k,k===c.mode?'ez-on on':'')).join('')}
       ${button('scunder','저평가만 '+c.site.under,'',state.scUnder?'ez-on':'')}${action('reset','기본값')}${action('legacy','추가 조건 ›')}</div>`;
@@ -178,19 +176,16 @@
     return [...pool.values()].sort((a,b)=>b.score-a.score||b.p.minutes-a.p.minutes);
   }
   function inside(c){
-    const options=c.inside, shown=options.slice(0,2);
-    const info=x=>e([x.tag,x.pos,x.p.age?x.p.age+'세':'',x.p.raw.injured?'부상 중':''].filter(Boolean).join(' · '));
-    return `<div class="ez-inside">${row('<b>우리 팀에서 먼저</b>',action('inside','가능한 이유 ›'))}
-      <div class="ez-two">${shown.map(x=>`<div><strong>${e(x.p.name)}</strong><small>${info(x)}</small></div>`).join('')||'내부 대안 '+miss}</div>
-      ${box('internal','내부 대안 더 보기',options.map(x=>`<p><b>${e(x.p.name)}</b> · ${info(x)} · ${term(x.p)}${x.loan?' · 복귀일 '+miss:''}</p>`).join('')+'<p>등록 자리와 유스 분류 기준입니다. FM 전술에서 익숙도와 빈자리를 확인하세요.</p>','ez-internal')}
-    </div>`;
+    const options=c.inside, info=x=>e([x.tag,x.pos,x.p.age?x.p.age+'세':'',x.p.raw.injured?'부상 중':''].filter(Boolean).join(' · '));
+    return `<div class="ez-first4"><b>우리 팀에서 먼저</b>${options.slice(0,2).map(x=>`<span><strong>${e(x.p.name)}</strong>${info(x)}</span>`).join('')||'<span>내부 대안 '+miss+'</span>'}${action('inside','가능한 이유 ›')}</div>
+      ${box('internal','내부 대안 더 보기',options.map(x=>`<p><b>${e(x.p.name)}</b> · ${info(x)} · ${term(x.p)}${x.loan?' · 복귀일 '+miss:''}</p>`).join('')+'<p>등록 자리와 유스 분류 기준이에요. FM 전술에서 익숙도와 빈자리를 확인하세요.</p>','ez-internal')}`;
   }
   function paths(c){
     const youth=c.inside.find(x=>x.p.age&&x.p.age<=23&&!x.loan);
     function path(t,p,fee){
-      return `<div><b>${e(t)} · ${p?last(p):'미확인'}</b><strong>${fee?money(p):'주급 '+wage(c,p)}</strong><small>${p?term(p):'기간 '+miss}</small></div>`;
+      return `<div><b>${e(t)} · ${p?last(p):'아직 없음'}</b><strong>${fee?money(p):'주급 '+wage(c,p)}</strong><small>${p?term(p):'기간 '+miss}</small></div>`;
     }
-    return `<div class="ez-paths" title="현 계약과 주급 기준입니다. 새 계약 조건과 육성 기간은 FM에서 확인하세요.">${path('영입',c.pick?.pl,true)}${path('재계약',c.site.mine)}${path('육성',youth?.p)}</div>`;
+    return `<div class="ez-paths" title="현 계약과 주급 기준이에요. 새 계약 조건과 육성 기간은 FM에서 확인하세요.">${path('영입',c.pick?.pl,true)}${path('재계약',c.site.mine)}${path('육성',youth?.p)}</div>`;
   }
   function portrait(p){
     const initial=t=>e((t||'').trim().split(/\s+/).map(x=>x[0]).slice(0,2).join('').toUpperCase());
@@ -223,7 +218,7 @@
     return `<span class="ez-score"><span class="ez-track"><span style="width:${score}%"></span>${mark}</span><b>${score}</b><strong>${grade(score)}</strong></span>`;
   }
   function profile(c,r,p=r?.pl){
-    if(!p)return '<p>선수 자료를 읽을 수 없습니다.</p>';
+    if(!p)return '<p>선수 자료를 읽을 수 없어요.</p>';
     const s=p.src||{},desc=s.list?'FM 영입 명단':s.scouted||s.focus?'FM 스카우트 보고':s.world?'전체 선수 훑기':s.search?'야고비 찾기':p.mine?'우리 팀':miss;
     const age=p.age,dir=a=>a<24?'↗':a>=((p.groups||[]).includes('GK')?33:30)?'↘':'→';
     const confidence=!p.attrs?'보고서 필요':p.attrR?'범위 추정':attributes(c,[p]).length===6?'핵심 6개 확인':'일부 확인';
@@ -254,7 +249,8 @@
   }
   function ranges(c,p,pay=false){
     const mk=c.d.market||{}, txt=pay?wage(c,p):money(p);
-    const cap=pay?Y.parseMoney(mk.wageLeft):c.H.scBudget(c.d);
+    let cap=pay?Y.parseMoney(mk.wageLeft):c.H.scBudget(c.d);
+    if(pay&&cap>0&&/^\s*[-−]/.test(mk.wageLeft))cap=-cap;   // over the wage limit already: parseMoney drops the sign, so '예산 안' was shown
     const a=Y.parseMoney(pay?txt:p.raw.valueMin), b=pay?a:Y.parseMoney(p.raw.valueMax);
     const lo=a??b, hi=b??a, budget=valid(pay?mk.wageLeft:mk.transferBudget);
     const known=lo!=null&&cap!=null;
@@ -274,8 +270,8 @@
     if(!r.known||r.hi<=r.cap)return '';
     const gap=r.hi-r.cap;
     const sale=mods.dbuy?.sellRows?.(c.d,true), item=sale?.rows.find(x=>x.sh<.35&&x.v!=null&&x.v>=gap&&x.lab[0]!=='renew');
-    const text=item?`${e(item.n)} · ${item.p.minutes||0}분 출전 · 예상 ${e(Y.moneyShown(item.v))}. 이 금액이 모두 예산에 반영되면 상한까지 가능합니다.`:
-      sale?.sq.some(x=>x.valueMax||x.valueMin)?'출전이 적고 차액을 채울 만한 매각 후보가 없습니다.':'우리 선수 몸값 '+miss;
+    const text=item?`${e(item.n)} · ${item.p.minutes||0}분 출전 · 예상 ${e(Y.moneyShown(item.v))}. 이 금액이 모두 예산에 반영되면 상한까지 가능해요.`:
+      sale?.sq.some(x=>x.valueMax||x.valueMin)?'출전이 적고 차액을 채울 만한 매각 후보가 없어요.':'우리 선수 몸값 '+miss;
     return box('sale-'+p.key,'팔아서 사기 · 상한 기준 '+e(Y.moneyShown(gap))+' 부족','<p>'+text+'</p>','ez-sale');
   }
   function funds(c,p){
@@ -286,12 +282,6 @@
     const name=last(p),reason=p.moved?'다른 구단으로 옮겼어요. 새 소속과 계약을 확인하세요.':p.months<0?'계약일이 지났어요. 현재 소속과 새 계약을 확인하세요.':
       'FM에서 '+Y.scSlotName(c.d,c.sel.k)+' 적응도와 예상 이적료를 확인하세요.';
     return `<div class="ez-route"><small>${e(p.name)} · ${valid(p.club)}</small><strong>FM › 선수 검색 › ${name} › 스카우트 보고서</strong>${reason}</div>`;
-  }
-  function todo(c){
-    const p=c.pick?.pl;
-    return `<section class="ez-panel ez-todo">${label(3,'지금 FM에서 할 일','<small>경로 안내</small>')}
-      ${p?route(c,p)+funds(c,p):'FM › 선수 검색에서 '+Y.scSlotName(c.d,c.sel.k)+' 후보를 찾아보세요.'}
-      ${action('stages','계약과 영입 단계 보기　→','','ez-primary')}</section>`;
   }
   function steps(c){
     const w=Y.wrWindow(c.d);
@@ -321,25 +311,11 @@
     const vs=mine?'주전 '+last(mine)+(score==null?'':' '+score+'점'):'주전 확인 필요';
     return answer(c,head+' '+msg,vs+(first?' → 후보 '+last(first.pl)+' '+Math.round(first.ev.total)+'점':'')+' · FM에서 '+spot+' 적응도와 이적료를 확인하세요.');
   }
-  function how(){
-    let was=false;
-    try{was=!!localStorage.getItem('yagobi.scout.guide')||!!JSON.parse(localStorage.getItem('yagobi.v6.how')||'{}').easyScout;}catch{}
-    return `<div class="ez-alert">
-      <div><b>알림</b><span data-ez-changes></span></div>
-      ${was&&!ui.guide?action('guide','처음 사용 안내'):'<div>① 우리 팀 확인　② 후보 비교　③ FM에서 확인 '+action('dismiss','접기')+'</div>'}
-    </div><div data-ez-toasts></div>`;
-  }
   function price(c,p){
     const {txt,cl,flag}=ranges(c,p);
     return `<span class="ez-price">${txt}<small class="ez-${cl}">${flag}</small></span>`;
   }
   function compareCall(){return '<button type="button" data-sfcmp-open>비교 창 <b data-sfcmp-count>0</b></button>';}
-  function brief(c,r,i){
-    const p=r.pl;
-    const content=`${portrait(p)}<span>${row(`<strong><small>${i+1}</small> ${e(p.name)}</strong>`,price(c,p))}${bar(c,r)}
-      <span class="ez-reason"><b>${delta(c,r)}</b> ${facts(c,p,2)}</span></span>`;
-    return `<div class="ez-choice" style="--pc:${colors[i]}">${action('pick',content,p.key,'ez-person '+(c.pick===r?'ez-active':''))}${check(p)}</div>`;
-  }
   function compareBox(c){
     const cards=c.cards.filter(Boolean), picks=cards.map(r=>r.pl);
     if(picks.length<2)return '';
@@ -348,18 +324,65 @@
     return `<section class="ez-panel ez-graph">${row('<strong>자리 핵심 능력치 <small>20점 기준</small></strong>',action('compare','이 선수들로 비교 창 열기 ›'))}
       <div class="ez-legend">${legend}</div><div class="ez-plot">${plot||miss}</div></section>`;
   }
+  // ez-lay4-v1 (jacob 12-23 '화면정리는 다하고'): one man a row (face · six attributes · money · grade), three steps for FM beside it,
+  //   contract length, the three ways to fill the place and what changed since last time below. The 훑기 · 새로고침 bar stays on top.
+  const jos=(w,a,b)=>{const n=w.charCodeAt(w.length-1)-0xac00;return w+(n>=0&&n<11172&&n%28?a:b);};
+  const h4=(t,note='',link='')=>`<div class="ez-h4"><b>${t}</b>${note?`<span>${note}</span>`:''}${link}</div>`;
+  function note(c,r,at,i){
+    if(r.ev.flags?.some(f=>f[0]==='near'))return '옆 자리에서 전환 · 적응 확인';
+    if(at.length>1&&!r.ev.wb){const own=at.find(x=>x.best===i);if(own)return jos(own.label,'이','가')+' 가장 좋아요';}
+    return '';
+  }
+  function people(c){
+    const list=c.cards.filter(Boolean), at=attributes(c,list.map(r=>r.pl));
+    const lines=at.map(x=>{const v=x.cells.map(k=>Number.isFinite(k.value)?k.value:-1),m=Math.max(...v),n=v.filter(k=>k===m).length;return {label:x.label,cells:x.cells,max:list.length>1&&n<v.length?m:null,best:list.length>1&&n===1?v.indexOf(m):-1};});
+    return list.map((r,i)=>{
+      const p=r.pl, w=ranges(c,p,true), f=ranges(c,p), score=r.ev.wb?null:Math.round(Y.scPick(r,c.mode)), say=[delta(c,r),note(c,r,lines,i)].filter(Boolean).join(' · ');
+      const attrs=lines.map(x=>{const v=x.cells[i];return `<span><i>${e(x.label)}</i><u><s style="width:${Math.min(100,Math.max(0,(v.value||0)*5))}%"></s></u><b class="${x.max!=null&&v.value===x.max?'ez-top1':''}">${e(v.text)}</b></span>`;}).join('');
+      const body=`${portrait(p)}<span class="ez-who4"><strong>${i+1}. ${e(p.name)}</strong><small>${valid(p.club)}${p.age?' · '+p.age+'세':''}</small><small class="ez-say">${say}</small></span>
+        <span class="ez-at">${attrs||'<small>핵심 능력치 '+miss+'</small>'}</span>
+        <span class="ez-mo"><b>주급 ${w.txt}</b><small class="ez-${w.known?w.cl:'info'}">${w.known?w.flag:''}</small><small>이적료 ${f.txt}${f.known?' · <em class="ez-'+f.cl+'">'+f.flag+'</em>':''}</small></span>
+        <span class="ez-gr"><b>${score==null?'–':grade(score)}</b><small>${score==null?'보류':score+'점'}</small></span>`;
+      return `<div class="ez-choice" style="--pc:${colors[i]}">${action('pick',body,p.key,'ez-person '+(c.pick===r?'ez-active':''),`aria-pressed="${c.pick===r}"`)}${check(p)}</div>`;
+    }).join('');
+  }
+  function todo(c){
+    const p=c.pick?.pl;
+    if(!p)return `<p>FM › 선수 검색에서 ${Y.scSlotName(c.d,c.sel.k)} 후보를 찾아보세요.</p>`;
+    const name=last(p), f=ranges(c,p), w=ranges(c,p,true), spot=Y.scSlotName(c.d,c.sel.k);
+    const gone=p.moved?'다른 구단으로 옮겼어요. 새 소속과 계약부터 확인하세요.':p.months<0?'계약일이 지났어요. 지금 소속과 새 계약을 확인하세요.':'스카우트 보고서를 요청해요.';
+    const fee=!f.known?'지금은 이적료를 읽을 수 없어요.':'이적료 '+f.txt+' · <em class="ez-'+f.cl+'">'+f.flag+'</em>. 이적 예산은 '+f.budget+'이에요.';
+    const pay=!w.known?'현 주급 '+w.txt+' · 남은 주급 '+w.budget:w.cap<0?'남은 주급이 '+w.budget+'이라 먼저 줄여야 해요.':'현 주급 '+w.txt+' · <em class="ez-'+w.cl+'">'+w.flag+'</em>. 남은 주급은 '+w.budget+'이에요.';
+    const li=(n,t,x)=>`<li><i>${n}</i><div><strong>${t}</strong>${x}</div></li>`;
+    return `<ol class="ez-steps4">${li(1,'선수 검색에서 '+name+' 열기',gone)}${li(2,spot+' 적응도와 예상 이적료 보기',fee)}${li(3,'주급이 예산 안인지 보기',pay)}</ol>${sale(c,p)}`;
+  }
+  function flow(c){
+    const w=Y.wrWindow(c.d), items=Object.values(c.S.board).filter(Boolean);
+    const line=(t,v)=>`<div class="ez-line"><span>${t}</span>${v}</div>`;
+    const st=Object.entries(stages).filter(([k])=>k!=='drop').map(([k,t])=>line(t,action('stage',items.filter(b=>b.st===k).length+'명',k))).join('');
+    return st+line('이적시장',`<b>${w?.left!=null?e(w.n)+' '+(w.open?'마감':'개장')+' D−'+w.left+(w.to?'':' (추정)'):miss}</b>`);
+  }
+  function contracts(c){
+    const list=c.cards.filter(Boolean).map((r,i)=>({p:r.pl,i})), top=Math.max(12,...list.map(x=>x.p.months||0));
+    return list.map(({p,i})=>`<div class="ez-ct" style="--pc:${colors[i]}" title="${term(p)} · ${preContract(p)}"><span>${e(p.name)}</span><u><s style="width:${Math.max(0,(p.months||0)/top*100)}%"></s></u><b>${p.months==null?miss:p.months<0?'계약 끝남':p.months+'개월'}</b></div>`).join('')||'<p>비교할 후보가 없어요.</p>';
+  }
   function today(c){
-    const {site,sel}=c;
-    const title=`<span class="ez-hue">${e(sel.k)} · ${Y.scSlotName(c.d,sel.k)} 3장 비교 ›</span>`;
-    const selected=box('profile','선수 자세히 · '+last(c.pick?.pl),profile(c,c.pick),'ez-expanded');
-    return hero(c)+how()+(c.slots.summer?'<div class="ez-summer">다음 시즌 기준　<button type="button" data-ndplan data-nav="nsp@plan">여름 계획에서 보기 ›</button></div>':'')+`<div class="ez-today">${pitch(c)}
-      <section class="ez-panel ez-picks">${label(2,'누구를 볼까',tabBtn('rank',title))}
-        <div class="ez-baseline">▏주전　<b>${last(site.mine)} ${grade(site.score)} · ${site.score===null?'비교 보류':site.score+'점'}</b>　지금 주전감</div>
-        ${inside(c)}<div class="ez-choices">${c.cards.map((r,i)=>brief(c,r,i)).join('')||'<p>지금 조건에 맞는 추천이 없습니다. '+tabBtn('rank','전체 후보 보기 ›')+'</p>'}</div>
-        ${row(action('profile','선수 자세히 ›'),'<small>흰 선은 주전 · 100점 기준</small>'+compareCall())}
-        ${paths(c)}${selected}</section>
-        <div class="ez-wide">${todo(c)}</div>${box('compact','③ 지금 FM에서 할 일 · 예산 확인',todo(c),'ez-compact')}
-      </div><div class="ez-below">${compareBox(c)}${steps(c)}</div>`;
+    const {site,sel}=c, spot=Y.scSlotName(c.d,sel.k), some=c.cards.some(Boolean);
+    let was=false;
+    try{was=!!localStorage.getItem('yagobi.scout.guide')||!!JSON.parse(localStorage.getItem('yagobi.v6.how')||'{}').easyScout;}catch{}
+    const guide=was&&!ui.guide?'':`<div class="ez-guide4">① 우리 팀 확인　② 후보 비교　③ FM에서 확인 ${action('dismiss','접기')}</div>`;
+    const base=site.mine?`지금 주전 <b>${last(site.mine)}</b>${site.score==null?'':' '+site.score+'점 ('+grade(site.score)+')'}`:'주전 확인 필요';
+    return hero(c)+guide+'<div data-ez-toasts></div>'+(c.slots.summer?'<div class="ez-summer">다음 시즌 기준　<button type="button" data-ndplan data-nav="nsp@plan">보강 계획에서 보기 ›</button></div>':'')+`<div class="ez-today">
+      <section class="ez-col4 ez-map4">${h4('어디가 비었나','',tabBtn('rank','조건 바꾸기 ›'))}${field(c)}</section>
+      <section class="ez-col4 ez-picks4">${h4('누구를 볼까',base+(some?'<em class="ez-more4"> · 색 숫자는 셋 중 가장 높은 값</em>':''),(c.cards.filter(Boolean).length>1?action('compare','셋을 나란히 비교 ›'):'')+tabBtn('rank',e(sel.k)+' 추천 전체 ›'))}
+        ${inside(c)}<div class="ez-choices">${people(c)||'<p>지금 조건에 맞는 추천이 없어요. '+tabBtn('rank','전체 후보 보기 ›')+'</p>'}</div>
+        ${row(action('profile','선수 자세히 · '+last(c.pick?.pl)+' ›'),compareCall(),'ez-pfoot')}
+        ${box('profile','선수 자세히 · '+last(c.pick?.pl),profile(c,c.pick),'ez-expanded')}</section>
+      <section class="ez-col4 ez-do4">${h4('지금 FM에서 할 일')}<div>${todo(c)}</div>${action('stage','계약과 영입 단계 보기　→','','ez-primary')}
+        <div class="ez-flow4">${h4('영입 진행','',tabBtn('pool','후보 명단 ›'))}${flow(c)}</div></section>
+      </div><div class="ez-under"><section>${h4('남은 계약','짧을수록 데려오기 쉬워요',tabBtn('timing','계약 시점 ›'))}${contracts(c)}</section>
+        <section>${h4('세 가지 길',spot+' 자리를 채우는 다른 방법')}${paths(c)}</section>
+        <section class="ez-news">${h4('지난번 이후')}<div class="ez-news4" data-ez-changes></div></section></div>`;
   }
   function rankCard(c,r,i,attrs){
     if(!r)return `<div class="ez-blank">${i+1}번 칸 · ${i?'아래 표에서 후보를 고르세요.':'추천할 선수 없음'}</div>`;
@@ -523,7 +546,6 @@
       case 'legacy':fold('old-'+c.tab,true);root.querySelector('.ez-old')?.scrollIntoView({block:'start'});return;
       case 'inside':return fold('internal');
       case 'profile':return fold('profile');
-      case 'stages':return root.querySelector('.ez-steps')?.scrollIntoView({block:'center'});
       case 'stage':ui.stage=v;state.scTab='board';ui.board='';window.scrollTo(0,0);break;
       case 'reset':{
         const s=Y.scStore(d);s.form='auto';delete s.roles[sel.k];Y.scSave(d,s);
@@ -572,13 +594,12 @@
       const updates=v.querySelector('.scg-card');
       if(updates)changed.appendChild(updates);
       else changed.textContent='지난번 이후 바뀐 후보 없음';
-      changed.closest('.ez-alert')?.classList.toggle('ez-has-chg',!!updates&&!updates.classList.contains('scg-first'));   // sc-alert-fit-v1
     }
     const guide=document.querySelector('[data-v6how="buy"][aria-expanded="true"]');
     if(!ui.howHandled){ui.howHandled=true;guide?.click();}
     const px=document.querySelector('body[data-px-page="scout"] #pxStage:not(.folded) [data-px="fold"]');
     if(px&&!ui.px){ui.px=true;px.click();}
-    if(tab==='today'&&changed&&!ui.visited){ui.visited=true;ui.guide=!!changed.closest('.ez-alert')?.querySelector('[data-ez="dismiss"]');saveGuide();}
+    if(tab==='today'&&changed&&!ui.visited){ui.visited=true;ui.guide=!!v.querySelector('.ez-guide4');saveGuide();}
     // Keep the confirmed transfer in this career even after the 45-day ranking filter expires.
     let update=false;
     for(const p of M.pool||M.list){

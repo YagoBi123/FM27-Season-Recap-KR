@@ -10,6 +10,7 @@ namespace SeasonReview
         public Color BoxBg, TitleBg, TileBg, TabBg, TabActiveBg, PagingActionBg, CloseBg, HeadRowBg, AltRowBg, HighlightBg, CardBorder,
             TextColor, DimColor, AccentColor, NoticeColor;
         public bool Light;
+        public Color? Gold;   // recap-look-v1: a look that brings its own 'ours' colour (else the dark/light gold)
 
         private static Color C(float r, float g, float b) => new Color(r, g, b, 1f);
 
@@ -50,6 +51,37 @@ namespace SeasonReview
             CloseBg = C(0.922f, 0.922f, 0.906f), HeadRowBg = C(0.922f, 0.922f, 0.906f), AltRowBg = C(0.937f, 0.937f, 0.922f),
             HighlightBg = C(0.945f, 0.902f, 0.800f), CardBorder = C(0.796f, 0.796f, 0.776f), TextColor = C(0.090f, 0.090f, 0.086f),
             DimColor = C(0.235f, 0.235f, 0.224f), AccentColor = C(0.604f, 0.392f, 0.000f), NoticeColor = C(0.604f, 0.392f, 0.000f),
+        };
+
+        private static Color H(int rgb) => C(((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);
+
+        /// <summary>recap-look-v1 (jacob 12-23 picked both looks): the whole recap in the Yagobi app's colours.</summary>
+        public static readonly PanelPalette RecapApp = new PanelPalette
+        {
+            BoxBg = H(0x0c1413), TitleBg = H(0x1a302e), TileBg = H(0x253e39), TabBg = H(0x1a302e), TabActiveBg = H(0x3a3422),
+            PagingActionBg = H(0xc5a46b), CloseBg = H(0x253e39), HeadRowBg = H(0x223a37), AltRowBg = H(0x1d3431),
+            HighlightBg = H(0x3a3422), CardBorder = H(0x2c4742), TextColor = H(0xf1ead8), DimColor = H(0xb9c2b8),
+            AccentColor = H(0xc5a46b), NoticeColor = H(0xc5a46b), Gold = H(0xf7d9a0),
+        };
+
+        /// <summary>recap-look-v1: the clean white look: white page, light grey cards, near-black text, warm orange for 'ours'.</summary>
+        public static readonly PanelPalette RecapClean = new PanelPalette
+        {
+            Light = true,
+            BoxBg = H(0xffffff), TitleBg = H(0xf5f5f7), TileBg = H(0xffffff), TabBg = H(0xf0f0f3), TabActiveBg = H(0xffe9d6),
+            PagingActionBg = H(0xe0592f), CloseBg = H(0xf0f0f3), HeadRowBg = H(0xebebef), AltRowBg = H(0xfafafc),
+            HighlightBg = H(0xfff1e2), CardBorder = H(0xe3e3e8), TextColor = H(0x1d1d1f), DimColor = H(0x5f5f66),
+            AccentColor = H(0xd6334a), NoticeColor = H(0xd6334a), Gold = H(0xc2541b),
+        };
+
+        /// <summary>recap-draw-v7 (coordinator 12-23): the 데이터 그래픽 look from the '시즌 결산 새 테마' thread (real2, v2 calmer):
+        /// deep purple-black, white type, coral for ours, gold for the best.</summary>
+        public static readonly PanelPalette RecapGraph = new PanelPalette
+        {
+            BoxBg = H(0x150d1f), TitleBg = H(0x1c1329), TileBg = H(0x21172f), TabBg = H(0x1c1329), TabActiveBg = H(0x2e1a33),
+            PagingActionBg = H(0xff4f64), CloseBg = H(0x21172f), HeadRowBg = H(0x21172f), AltRowBg = H(0x191024),
+            HighlightBg = H(0x2e1a33), CardBorder = H(0x3b2f4e), TextColor = H(0xffffff), DimColor = H(0xb9aecb),
+            AccentColor = H(0xff4f64), NoticeColor = H(0xffb81c), Gold = H(0xff4f64),
         };
 
         /// <summary>Dark surfaces in the club's hue with a bright accent of the same hue; black, white

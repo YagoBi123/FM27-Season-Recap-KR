@@ -187,7 +187,7 @@
     var face = Object.assign({}, word, { gap: hangul ? word.gh || 0 : word.gap || 0 });
     var mh = word.h * (kind === 2 ? .8 : 1), L = line(spec, face, o.word, word.w, mh);
     spec.nodes.forEach(function (node) {
-      if (node.only && node.only.indexOf(kind) < 0) return;
+      if (node.only && node.only.indexOf(kind) < 0 || node.lang && node.lang !== (o.en ? 'en' : 'ko')) return;
       var a, i, n = o.word.length, name = Array.isArray(node.n) ? node.n[kind] : node.n;
       if (node.k === 's') { if (node.side != null) name = node.n[(node.side === hot) ? 0 : 1]; if (!name) return; push(node, 0, 1, node.x, node.y, node.w || spec.art[name].w, node.h || spec.art[name].h, art(name)); }
       else if (node.k === 'word') {
@@ -249,10 +249,45 @@
     });
     g.restore();
   }
+  // goal-pair-v1: the scorer and the assister under the plate, as ReportPanel.InFmGoalPair.cs lays them out (a cell is 130 high, the scorer's 676 wide).
+  // o.men: [{name, no, line, crest}] , crest = draw the club's crest instead of the shirt.
+  function pairOf(spec, o, q) {
+    var kind = KIND[o.kind] || 0, T = tints(spec, kind, o.club, o.second), css = function (c) { return 'rgb(' + named(spec, c, kind, T).map(Math.round).join() + ')'; };
+    function bmp(p) { var c = document.createElement('canvas'); c.width = p.w; c.height = p.h; c.getContext('2d').putImageData(new ImageData(p.px, p.w, p.h), 0, 0); return c; }
+    var at = {}; spec.sprites.forEach(function (s) { at[s[0]] = s; });
+    return o.men.map(function (m, i) {
+      var name = i ? 'h' : 'm'; if (kind === 2 && at[name + 'c']) name += 'c';
+      var w = i ? 472 - spec.gap : 676, x = i ? 742 + spec.gap : o.men[1] ? 66 : 302, face = { fl: spec.no.fl, fh: spec.no.fl, skew: spec.no.skew };
+      var cell = { m: m, w: w, x: x, y: spec.y, img: bmp(pixels(spec, name, T)), s: at[name], hole: spec.hole[i], tx: spec.text[i], round: spec.round, big: !i, name: css(spec.ink.name), sub: css(spec.ink.sub) };
+      if (!m.crest) cell.shirt = bmp(pixels(spec, 'shirt', T));
+      if (!i) cell.no = paint(spec, [[0, 0, 0, spec.no.ink]], line(spec, face, String(m.no), 200, 42), 0, String(m.no).length, kind, T, q, spec.no.skew || 0);
+      if (cell.no) cell.noImg = bmp(cell.no);
+      return cell;
+    });
+  }
+  function drawPair(g, cells, t, total) {
+    cells.forEach(function (c, i) {
+      var p = clamp((t - 1.2 - i * .2) / .32), a = 1 - Math.pow(1 - p, 3), b = c.hole, d = b[3], x = c.tx, s;
+      if (a <= 0) return;
+      g.save(); g.globalAlpha = a * clamp((total - t) / .2); g.translate(c.x, c.y + (1 - a) * 28);
+      g.fillStyle = '#dfe4ec'; g.beginPath(); if (c.round) g.arc(b[0] + b[2] / 2, b[1] + d / 2, d / 2, 0, 7); else g.rect(b[0], b[1], b[2], d); g.fill();
+      if (c.m.crest) { s = d * .78; g.drawImage(c.m.crest, b[0] + (b[2] - s) / 2, b[1] + (d - s) / 2, s, s); }
+      else {
+        s = d * .94; g.drawImage(c.shirt, b[0] + (b[2] - s) / 2, b[1] + (d - s * .82) / 2 + d * .02, s, s * .82);
+        g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 ' + s * .32 + 'px Pretendard, sans-serif'; g.fillText(c.m.no, b[0] + b[2] / 2, b[1] + d * .47);
+      }
+      g.drawImage(c.img, c.s[3], c.s[4]);
+      g.textAlign = 'left'; g.textBaseline = 'middle';
+      if (c.noImg) { g.drawImage(c.noImg, x, 43 - c.no.uh / 2, c.no.uw, c.no.uh); x += c.no.uw + 14; }
+      g.fillStyle = c.name; g.font = '800 ' + (c.big ? 54 : 36) + 'px Pretendard, sans-serif'; g.fillText(c.m.name, x, c.big ? 47 : 50, c.w - x - 26);
+      g.fillStyle = c.sub; g.font = '800 ' + (c.big ? 35 : 28) + 'px Pretendard, sans-serif'; g.fillText(c.m.line, c.tx, c.big ? 94 : 93, c.w - c.tx - 26);
+      g.restore();
+    });
+  }
   // Plays one scene on a canvas. Stops by itself when the canvas leaves the page.
   function play(canvas, id, o) {
-    return load(id).then(function (spec) {
-      var g = canvas.getContext('2d'), z = canvas.width / 1280, list = stage(spec, o, Math.max(.5, Math.min(1.2, z))), t0 = performance.now(), rest = settle(spec, list), total = o.total || rest + 2.6, dead = false;
+    return Promise.all([load(id), o.men ? load('row-' + id).catch(function () { return null; }) : null]).then(function (both) {
+      var spec = both[0], pair = both[1] && pairOf(both[1], o, 1.2), g = canvas.getContext('2d'), z = pair ? Math.min(canvas.width / 1280, canvas.height / 500) : canvas.width / 1280, list = stage(spec, o, Math.max(.5, Math.min(1.2, z))), t0 = performance.now(), rest = Math.max(settle(spec, list), pair ? 1.8 : 0), total = o.total || rest + 2.6, dead = false;
       function step(now) {
         if (dead || !canvas.isConnected) return;
         var t = (now - t0) / 1000;
@@ -260,7 +295,7 @@
         if (o.still && t > rest && t < total - .25) { setTimeout(function () { requestAnimationFrame(step); }, 120); return; }
         paintAt(Math.max(0, t)); requestAnimationFrame(step);
       }
-      function paintAt(t) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height); g.setTransform(z, 0, 0, z, 0, (canvas.height / z / 2 - 322) * z); draw(g, spec, list, t, total); }
+      function paintAt(t) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height); g.setTransform(z, 0, 0, z, (canvas.width - 1280 * z) / 2, (canvas.height / z / 2 - (pair ? 384 : 322)) * z); draw(g, spec, list, t, total); if (pair) drawPair(g, pair, t, total); }
       if (o.at != null) paintAt(o.at); else requestAnimationFrame(step);
       return { stop: function () { dead = true; }, at: paintAt };
     });
@@ -268,10 +303,10 @@
 
   // ---- coin shop ----
   var SCENES = [
-    { kind: 'goal', word: 'GOAL!', home: 1, away: 0, oldHome: 0, oldAway: 0, head: '골 도착', minute: '34' },
-    { kind: 'special', word: '해트트릭!', home: 3, away: 1, oldHome: 2, oldAway: 1, head: '골 도착', minute: '88', marks: ['12', '34', '88'] },
-    { kind: 'calm', word: '실점', home: 3, away: 2, oldHome: 3, oldAway: 1, head: '실점', minute: '90+2' }
-  ], stills = {}, crests = null, crestOf = null, running = [], queue = Promise.resolve();
+    { kind: 'goal', word: 'GOAL!', home: 1, away: 0, oldHome: 0, oldAway: 0, head: '골 도착', minute: '34', men: [[9, '득점 선수', '시즌 3호 골'], [8, '도움 선수', '시즌 5호 도움']] },
+    { kind: 'special', word: '해트트릭!', home: 3, away: 1, oldHome: 2, oldAway: 1, head: '골 도착', minute: '88', marks: ['12', '34', '88'], men: [[9, '득점 선수', '시즌 5호 골']] },
+    { kind: 'calm', word: '실점', home: 3, away: 2, oldHome: 3, oldAway: 1, head: '실점', minute: '90+2', men: [[7, '득점 선수', '득점'], [10, '도움 선수', '도움']] }
+  ], EN = { '해트트릭!': 'HAT-TRICK!', '실점': 'CONCEDED', '골 도착': 'GOAL IN', '득점 선수': 'Scorer', '도움 선수': 'Assister', '시즌 3호 골': '3rd goal this season', '시즌 5호 골': '5th goal this season', '시즌 5호 도움': '5th assist this season', '득점': 'Goal', '도움': 'Assist' }, stills = {}, crests = null, crestOf = null, running = [], queue = Promise.resolve();
   // Same rule as GoalFxClub in C#: white letters lie on the club colour, so it is brought down; a white or grey club gets red.
   function clubInk(hex) {
     var c = /^#?[0-9a-f]{6}$/i.test(hex || '') ? rgb(hex) : [213, 18, 46], top = Math.max.apply(0, c), low = Math.min.apply(0, c);
@@ -296,7 +331,7 @@
     }));
   }
   // Tiles show one still picture, painted once and kept. Only the big preview moves: goal, special goal, conceded, and again.
-  function shop(root, d) {
+  function shop(root, d, en) {
     running.forEach(function (r) { r.stop(); }); running = [];
     var ink = clubInk(d && d.color), quiet = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     var list = [].slice.call(root.querySelectorAll('canvas[data-gx]'));
@@ -306,7 +341,7 @@
         var id = c.getAttribute('data-gx'), box = c.getBoundingClientRect(), scale = Math.min(2, window.devicePixelRatio || 1), w = Math.round(Math.min(1100, (box.width || 240) * scale)), h = Math.round(w * (box.height || 120) / (box.width || 240));
         if (!c.isConnected || !w || !h) return;
         c.width = w; c.height = h;
-        function look(n) { return Object.assign({ club: ink, second: ink.map(function (v) { return v * .76; }), crest: pair }, SCENES[n]); }
+        function look(n) { var s = SCENES[n]; return Object.assign({ club: ink, second: ink.map(function (v) { return v * .76; }), crest: pair }, s, { men: s.men.map(function (m) { return { no: m[0], name: en ? EN[m[1]] : m[1], line: en ? EN[m[2]] : m[2], crest: s.kind === 'calm' ? pair[1] : null }; }) }, en ? { en: 1, word: EN[s.word] || s.word, head: EN[s.head] } : null); }
         if (c.hasAttribute('data-live') && !quiet) {
           var n = 0, run = null, dead = false;
           running.push({ stop: function () { dead = true; if (run) run.stop(); } });
@@ -314,7 +349,7 @@
           var next = function () { if (!dead && c.isConnected) play(c, id, Object.assign(look(n), { still: true })).then(function (r) { run = r; if (dead) r.stop(); }, function () { }); };
           next(); return;
         }
-        var key = [id, ink.map(Math.round).join('.'), crestOf, w, h].join('|');
+        var key = [id, ink.map(Math.round).join('.'), crestOf, w, h, en ? 'en' : ''].join('|');
         if (stills[key]) { c.getContext('2d').drawImage(stills[key], 0, 0); return; }
         queue = queue.then(function () {   // one tile at a time, so opening the shelf never holds the page
           if (!c.isConnected) return;

@@ -131,6 +131,8 @@ namespace SeasonReview
                 player.Position = common.Key.Length > 0 ? common.Key : null;
                 player.PositionLine = common.First().Line;
                 player.LineupStarts = found.Count;
+                player.SlotStarts = found.Where(s => !string.IsNullOrEmpty(s.Position)).GroupBy(s => s.Position)
+                    .ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
             }
         }
 

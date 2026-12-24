@@ -165,7 +165,7 @@
   // Use the same yellow/red checks as the pre-match list. Never substitute the
   // season XI or infer fitness. Reject stale names, ambiguous rows and partial XIs.
   function flaggedXI(d) {
-    const xi = list((Array.isArray(d.lineup) ? d.lineup : []).slice(0,11)), squad = list(d.squad), chk = Y.state.hhChk;
+    const now = Y.xiNow(d), xi = list((now.xiSrc === 'fm' ? now.lineup : []).slice(0,11)), squad = list(d.squad), chk = Y.state.hhChk;
     if (xi.length !== 11 || !chk || !squad.length) return null;
     const alerts = list(chk.r).concat(list(chk.y)).filter(a => !a.club && a.p && a.p.name);
     const uid = p => +p.id > 0 ? String(p.id) : '';
@@ -188,17 +188,15 @@
     return flags.length ? {slots, lines, flags} : null;
   }
   function mapXI(xi) {
-    const dots = xi.lines.map((n,i) => {
-      const row = xi.slots.filter(o => +o.x.line === n).reverse(); // Attack to the right.
-      return row.map((o,j) => {
-        const x = 17 + i*126/(xi.lines.length-1), y = (j+1)*112/(row.length+1);
+    // form-all-v1: shared layout, attack to the right = our left on top (the sides were flipped here)
+    const dots = Y.xiAcross(xi.slots, o => o.x).map(({it:o, at, y:side}) => {
+        const x = 17 + at*126, y = 2 + side*1.08;
         const idx = xi.flags.indexOf(o);
         return '<g transform="translate(' + x + ',' + y + ')"><title>' + esc(o.p.name) + '</title>' +
           (idx < 0 ? '<circle r="4.1" fill="currentColor" opacity=".58"/>' :
           '<circle r="7.6" fill="currentColor" class="' + (o.bad ? 'h3-bad' : 'h3-flag') +
           '"/><text text-anchor="middle" y="3.7" font-size="10.5" font-weight="800" fill="var(--panel)">' +
           (idx+1) + '</text>') + '</g>';
-      }).join('');
     }).join('');
     const pitch = '<svg class="h3-pitch" aria-hidden="true" viewBox="0 0 160 112">' +
       '<g stroke="currentColor" opacity=".35" fill="none"><path d="M2 2H158V110H2ZM80 2V110M2 24H27V88H2M158 24H133V88H158M2 40H12V72H2M158 40H148V72H158"/><circle cx="80" cy="56" r="14"/></g>' + dots + '</svg>';
@@ -232,7 +230,7 @@
     }).join('') + '</div>';
   }
   function links(d,c) {
-    if (c.held) return action('선수단 점검','data-go="squad"',true) + action('일정 · 리포트','data-go="matches"') +
+    if (c.held) return action('선수단 점검','data-go="squad"',true) + action('일정 · 결과','data-go="matches"') +
       action('감독 체크리스트','data-bfall="1"');
     if (c.pre && !c.direct) {
       return action('선수단 보기','data-go="squad"',true) + action('훈련 확인','data-go="training"') +

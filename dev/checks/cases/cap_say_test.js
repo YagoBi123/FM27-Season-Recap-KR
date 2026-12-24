@@ -1,0 +1,55 @@
+'use strict';
+// The 비서 line as FM draws it (voice-d-v1): pages, marked names and figures, kind, what to do, and the one picture beside the words.
+// Runs the real producer of mod-infm.js for a tired man, a change, half-time figures, a share and the closing line.
+// node dev/checks/cases/cap_say_test.js <live dir>
+const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm'), assert = require('node:assert/strict');
+const folder = process.argv[2] || 'ai/SeasonRecapAI/live';
+(async () => {
+  let now = 1800000000000, feed, on = ['cap'];
+  const man = (name, id, more) => Object.assign({ name, id, rating: 0, cond: 0 }, more);
+  const m = { home: 'North', away: 'South', date: '2027-10-20', live: true, time: '60:59', period: 'SecondHalf', playing: 'True', hs: 1, as: 0,
+    hMen: [man('Jay Stansfield', '11', { cond: 64, rating: 6.9, no: 28 }), man('Tomoki Iwata', '12', { cond: 80, rating: 8.8, goals: 1 })], hBench: [man('Lyndon Dykes', '21')],
+    aMen: [man('Karim Raghouber', '31', { rating: 6.1 })], aBench: [] };
+  const d = { club: 'North', gameDate: m.date, liveMatch: { match: m, infm: true }, next: [{ date: '2027-10-24', opp: 'West' }], squad: [] };
+  const id = [m.date, m.home, m.away].join('|'), posts = [], store = new Map();
+  const Y = { mods: {}, state: {}, cleanName: s => s, lastName: s => s.split(' ').pop(), mcMinute: () => 61, spoilSc: () => ({ wait: false }), loadJson: k => k === 'yagobi.cofeed' ? feed : null,
+    raceLive: () => null, cancelledGoal: () => false, ov3: { gsTrack: () => null, gxTrack: () => null, mcId: () => id, gsLive: () => null } };
+  const ctx = { window: { YG: Y, addEventListener() {} }, TextEncoder, Date: class extends Date { constructor(...a) { a.length ? super(...a) : super(now); } static now() { return now; } }, setInterval: () => 1, clearInterval() {},
+    localStorage: { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: k => store.delete(k) },
+    fetch: async (url, o = {}) => { if (o.method === 'POST') posts.push(JSON.parse(o.body)); return { ok: true, status: 200, json: async () => ({ on: true, words: on }) }; } };
+  vm.runInNewContext(fs.readFileSync(path.join(folder, 'mod-infm.js'), 'utf8'), ctx);
+  const go = async (dt = 1000) => { now += dt; Y.mods.infm.tick(d); await new Promise(r => setImmediate(r)); };
+  const say = async (text, more = {}) => { now += 16000; /* cap-read-v1: the line before has been read */ feed = { id, at: now, ev: { text, ...more } }; await go(0); await go(300); return (posts.at(-1).items.find(i => i.id === 'cap') || {}).say; };
+  const words = s => s.p.map(p => p.map(r => r[0]).join(''));
+  await go(0);
+
+  let s = await say('Stansfield 체력이 64%까지 떨어졌어요.', { tipId: 'save:1' });
+  assert.deepEqual(words(s), ['Stansfield 체력이 64%까지 떨어졌어요.']);
+  assert.deepEqual(s.p[0].filter(r => r[1]).map(r => [...r]), [['Stansfield', 1], ['64%', 2]]);
+  assert.equal(s.g, '체력'); assert.equal(s.z.t, 'man'); assert.equal(s.z.nm, 'Jay Stansfield'); assert.equal(s.z.no, 28); assert.deepEqual([...s.z.st[0]], ['64%', '체력']);
+
+  s = await say('Stansfield가 지쳤어요. Dykes를 넣어 봐요.', { tipId: 'save:2' });
+  assert.equal(s.z.t, 'swap'); assert.equal(s.z.a.cond, 64); assert.equal(s.z.b.nm, 'Lyndon Dykes');
+
+  s = await say('패스가 잘 돌아. 성공률 88%.');
+  assert.equal(s.z.t, 'ring'); assert.equal(s.z.v, 88);
+  s = await say('조금만 더 버티면 돼요.');
+  assert.equal(s.z, undefined, 'no figure, no picture');
+  s = await say('상대가 왼쪽으로 계속 들어와요. 그쪽 수비를 한 명 더 붙이고 라인을 조금 내려 봐요. 그다음에 빠르게 역습을 나가면 기회가 와요.');
+  assert.ok(s.p.length > 1 && s.p.length <= 3 && words(s).every(w => w.length <= 60), 'a long line turns pages');
+
+  m.period = 'Half Time'; m.time = '45:00';
+  s = await say('앞선 채 전반을 마쳤어요.<span class="ht-st"><span class="ht-k"><i>xG</i> <b>0.81</b><u>:</u><b>0.89</b></span></span>', { k: 'half' });
+  assert.ok(s, 'the half-time words reach FM'); assert.equal(s.mn, '전반 끝'); assert.equal(s.g, '하프타임'); assert.deepEqual([...s.z.c[0]], ['기대 득점', '0.81', '0.89', 48]);
+
+  on = ['board', 'cap']; now += 60000; await go(0); await go(60000);
+  s = await say('이제 후반을 준비해요.<span class="ht-st"><span class="ht-k"><i>xG</i> <b>0.81</b><u>:</u><b>0.89</b></span></span>', { k: 'half' });
+  assert.ok(s && s.mn === '전반 끝' && !s.z, 'the board shows the half-time figures itself: the 비서 brings words only');
+
+  m.period = 'Full Time'; m.time = '90:00'; feed = null; now += 60000; await go(0); await go(300);
+  const end = posts.at(-1).items.find(i => i.id === 'cap');
+  assert.ok(end && end.say, 'the closing words reach FM'); assert.equal(end.say.mn, '1 : 0 승'); assert.equal(end.say.z.nm, 'Tomoki Iwata');
+  assert.deepEqual(end.say.z.st.map(x => x.join(' ')), ['8.8 평점', '1 골']);
+  await go(16000); assert.ok(!(posts.at(-1).items || []).some(i => i.id === 'cap'), 'over after its time');
+  console.log('PASS cap_say ' + folder);
+})().catch(e => { console.error(e); process.exit(1); });

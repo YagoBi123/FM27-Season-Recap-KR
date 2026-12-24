@@ -98,6 +98,8 @@ namespace SeasonReview
         public string Position;
         public int PositionLine = -1;
         public int LineupStarts;
+        /// <summary>form-pc-v1: starts by exact slot ("DL" 9, "DR" 8), so a man who plays both sides can go to either.</summary>
+        public Dictionary<string, int> SlotStarts;
 
         // v5.0, for the youth part (all as the game shows them; any may be missing).
         public string BestPosition, BestRole, Height, ScoutBest, ScoutWorst, HomeGrown, Morale;

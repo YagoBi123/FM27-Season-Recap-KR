@@ -757,6 +757,8 @@ namespace SeasonReview
                 float ringRow = Math.Clamp((RxHeight - 130f) / Math.Max(1, pitch.Lines.Count), 100f, 122f), ringBox = ringRow >= 116f ? 64f : 56f;
                 var line = RxLine(field, (_rxGraphics ? ringRow : density) * Math.Max(1f, TextScale));
                 line.style.justifyContent = new StyleEnum<Justify>(Justify.SpaceEvenly);
+                var shift = RxSideShift(team.Select(s => s.X).ToArray());   // form-all-v1: FM's own side for a lone or lopsided line
+                float share = shift.Length > 1 && shift.Any(s => s != 0f) ? 18f : Math.Min(24f, 92f / Math.Max(1, team.Length));
                 if (!_rxGraphics) line.style.alignItems = new StyleEnum<Align>(Align.Center);
                 if (grow)
                 {
@@ -781,7 +783,8 @@ namespace SeasonReview
                     var slot = RxStack(line, 1f, 0f);
                     slot.style.flexGrow = new StyleFloat(0f);
                     slot.style.flexBasis = new StyleLength(StyleKeyword.Auto);
-                    slot.style.width = new StyleLength(Length.Percent(Math.Min(24f, 92f / Math.Max(1, team.Length))));
+                    slot.style.width = new StyleLength(Length.Percent(share));
+                    if (shift[j] != 0f) slot.style.left = new StyleLength(Length.Percent(shift[j]));
                     slot.style.maxWidth = new StyleLength(RxUnit(_rxGraphics ? 170f : 210f));
                     slot.style.paddingTop = slot.style.paddingBottom = new StyleLength(RxUnit(4f));
                     slot.style.borderTopLeftRadius = slot.style.borderTopRightRadius =

@@ -72,7 +72,7 @@ namespace SeasonReview
                     break;
                 case "club" when d.StadiumCapacity is int seats && seats > 0 &&
                         d.AverageAttendance is double crowd && crowd > 0 && crowd <= seats:
-                    int filled = (int)Math.Floor(100 * crowd / seats);
+                    int filled = (int)Math.Round(100 * crowd / seats, MidpointRounding.AwayFromZero);   // same as the app and the 좌석 점유율 box
                     if (filled >= 1)
                         return $"이번 시즌 홈 관중은 평균 {Math.Round(crowd).ToString("N0", CultureInfo.InvariantCulture)}명으로 관중석의 {filled}%를 채웠다.";
                     break;

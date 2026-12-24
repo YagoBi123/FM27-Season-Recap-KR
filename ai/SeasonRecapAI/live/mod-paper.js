@@ -131,7 +131,7 @@ cupfinal:{name:'골든 에디션',tag:'결승 특별판',cls:'ed-final',tone:'gl
     });
     miles = miles.slice(0, 4);
     // the predicted XI: the game's current line-up, without the injured
-    var xi = (d.lineup || []).filter(function (x) { return x && x.name; }).slice(0, 11).map(function (x) { return { name: x.name, id: x.id, pos: x.pos, raw: x.raw, line: x.line, index: x.index, out: hurt.indexOf(x.name) >= 0 }; });
+    var XN = Y.xiNow(d), xi = (XN.lineup || []).filter(function (x) { return x && x.name; }).slice(0, 11).map(function (x) { return { name: x.name, id: x.id, pos: x.pos, raw: x.raw, line: x.line, index: x.index, out: !!x.away || hurt.indexOf(x.name) >= 0 }; });
     // opponent read: numbers they show in the table and in our last meeting
     var oppInfo = null;
     if (op || rec) {
@@ -211,7 +211,7 @@ cupfinal:{name:'골든 에디션',tag:'결승 특별판',cls:'ed-final',tone:'gl
     // short items: the game's own news lines and the transfer window
     var briefs = (d.news || []).slice(0, 3).map(function (n) { return { k: n.kicker || '단신', t: n.title || '', x: n.text || '' }; });
     var crowd = g.home && d.crowd && d.crowd.average ? '예상 관중 약 ' + Math.round(d.crowd.average / 1000) + '천 명' : (g.home ? '홈 경기' : '원정 · 원정석 매진 예상');
-    return { g: g, ed: ed, E: E, headline: headline, sub: sub, lead: lead, star: star, oppStar: oppStar, inForm: inForm, hurt: d.injuries || [], miles: miles, xi: xi, formation: (Y.formLabel ? Y.formLabel(d.formation, d.lineup) : d.formation) || '',
+    return { g: g, ed: ed, E: E, headline: headline, sub: sub, lead: lead, star: star, oppStar: oppStar, inForm: inForm, hurt: d.injuries || [], miles: miles, xi: xi, xiSay: XN.xiSay, formation: Y.formNow(XN) || '',
       odds: odds, winP: winP, oppInfo: oppInfo, around: around, me: me, op: op, takes: takes, board: board, fans: fans, briefs: briefs, crowd: crowd, rival: ed === 'derby' ? rivalOf(d) : null, meetings: g.meetings || [] };
   }
   // A guest in the studio for the big nights (invented people).
@@ -389,7 +389,7 @@ cupfinal:{name:'골든 에디션',tag:'결승 특별판',cls:'ed-final',tone:'gl
     if (P.miles.length) L.push('<h5>걸린 기록</h5>' + P.miles.slice(0, 3).map(function (m) { return row3(faceOf(m.p, 1), esc(shortName(m.p.name)), esc(m.t), '', 'np3-mile', m.p.name); }).join(''));
     var facts = [g.comp || '', P.crowd || '', wx && wx.record ? '이 날씨에 ' + wx.record : ''].filter(Boolean);
     var KNOW = box3('알아 둘 것', '', L.join(''), 'np3-know');
-    var XI = box3('예상 선발', P.formation + ' · 게임에 지금 정해진 선발', pitchHtml(P, d), 'np3-xi');
+    var XI = box3('예상 선발', P.formation + ' · ' + (P.xiSay || '자주 쓴 선발'), pitchHtml(P, d), 'np3-xi');
     var left = '<section class="np-page np-l np3">' + mast
       + '<h1 class="np-h1">' + esc(P.headline) + '</h1><p class="np-sub">' + esc(P.sub) + '</p><p class="np-lead np3-lead">' + esc(P.lead) + '</p>'
       + KEY + '<div class="np3-cols">' + XI + KNOW + '</div>'

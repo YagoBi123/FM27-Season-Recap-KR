@@ -107,8 +107,8 @@
     return (pics = Promise.all([image(d && d.hasCrest ? '/img/crest?v=' + encodeURIComponent(d.club || '') : '', shield(ink)), image('/img/trophy/' + encodeURIComponent(d && d.division || 'League One'), null)])
       .then(function (r) { return { h: r[0], u: r[0], a: shield('#78869c'), t: r[1], p: null }; }));
   }
-  function sample(id, n, d, ink, img) {
-    var club = d && d.club || '우리 팀', lg = d && d.division || '리그', year = d && d.season || '', men = d && d.squad || [], man = men.filter(function (p) { return p && p.name && !p.keeper; })[0] || { name: 'Alex Swan', number: 9 };
+  function sample(id, n, d, ink, img, en) {
+    var club = d && d.club || '우리 팀', lg = d && d.division || (en ? 'League' : '리그'), year = d && d.season || '', men = d && d.squad || [], man = men.filter(function (p) { return p && p.name && !p.keeper; })[0] || { name: 'Alex Swan', number: 9 };
     var words = String(man.name).split(' '), last = words.pop(), text = { home: club, away: '상대 팀', club: club, win: club + ' 승리', comp: lg, year: year }, on = {}, num = { h: 2, a: 1 };
     if (CUP.test(id)) {
       var up = n === 1, what = up ? '상위 리그 승격' : lg + ' 우승'; if (up) { on.up = 1; text.upper = '상위 리그'; }
@@ -120,11 +120,15 @@
     else if (n === 1) text.sub = '1차전';
     else if (n === 2) { on.thru = 1; text.sub = '합계 3 - 2'; text.win = club + ' 진출'; }
     else if (n === 3) { num = { h: 1, a: 1 }; text.sub = '승부차기 4 - 3'; }
+    if (en) { on.en = 1; for (var q in text) if (typeof text[q] === 'string') text[q] = EN.reduce(function (t, r) { return t.replace(r[0], r[1]); }, text[q]); }
     var all = {}; for (var k in img) all[k] = up && k === 't' ? null : img[k];
     return { club: ink, on: on, text: text, num: num, img: all };
   }
+  // The sample lines in English. FM says the real ones itself (SceneWords.cs).
+  var EN = [[/^상대 팀$/, 'Away'], [/^우리 팀/, 'Home'], [/^상위 리그$/, 'THE NEXT DIVISION'], [/상위 리그 승격/, 'Up to the next division'], [/(^|, )(.+) 우승/, '$1$2 champions'], [/ 승리$/, ' WIN'], [/ 진출$/, ' GO THROUGH'],
+    [/^1차전$/, 'FIRST LEG'], [/^합계/, 'AGG'], [/^승부차기/, 'PENS'], [/1골/, '1 goal'], [/키패스 3/, '3 key passes'], [/태클 5/, '5 tackles']];
   function cases(id) { return CUP.test(id) || SAVE.test(id) ? 2 : MOM.test(id) ? 1 : 4; }
-  function shop(root, d) {
+  function shop(root, d, en) {
     running.forEach(function (r) { r.dead = true; }); running = [];
     var ink = clubInk(d && d.color), quiet = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, list = [].slice.call(root.querySelectorAll('canvas[data-mo]'));
     if (Object.keys(stills).length > 60) stills = {};
@@ -136,23 +140,23 @@
         if (c.hasAttribute('data-live') && !quiet) {
           var run = { dead: false }; running.push(run);
           load(id).then(function (spec) {
-            var n = 0, from = performance.now(), data = sample(id, 0, d, ink, img);
+            var n = 0, from = performance.now(), data = sample(id, 0, d, ink, img, en);
             (function step(now) {
               if (run.dead || !c.isConnected) return;
               var t = (now - from) / 1000;
-              if (t > spec.dur + .4) { n = (n + 1) % cases(id); from = now; t = 0; var pics0 = data.pics; data = sample(id, n, d, ink, img); data.pics = pics0; }
+              if (t > spec.dur + .4) { n = (n + 1) % cases(id); from = now; t = 0; var pics0 = data.pics; data = sample(id, n, d, ink, img, en); data.pics = pics0; }
               if (t >= 0) show(c, spec, data, Math.min(t, spec.dur));
               requestAnimationFrame(step);
             })(from);
           }).catch(function () { });
           return;
         }
-        var key = [id, ink, picsOf, w, h].join('|');
+        var key = [id, ink, picsOf, w, h, en ? 'en' : ''].join('|');
         if (stills[key]) { c.getContext('2d').drawImage(stills[key], 0, 0); return; }
         queue = queue.then(function () {   // one tile at a time, so opening the shelf never holds the page
           if (!c.isConnected) return;
           return load(id).then(function (spec) {
-            show(c, spec, sample(id, 0, d, ink, img), AT[id] || 2);
+            show(c, spec, sample(id, 0, d, ink, img, en), AT[id] || 2);
             var keep = document.createElement('canvas'); keep.width = w; keep.height = h; keep.getContext('2d').drawImage(c, 0, 0); stills[key] = keep;
             return new Promise(function (r) { setTimeout(r, 16); });
           });

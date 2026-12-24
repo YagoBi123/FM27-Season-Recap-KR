@@ -235,7 +235,7 @@
         pp: (p.rows === 11 ? '선발 11명' : '교체 포함 16명') + (p.sort === 'rat' ? ' · 평점순' : ' · 포지션순') + (p.cond ? ' · 체력 표시' : ''),
         notice: (p.kinds || []).filter(k => Object.hasOwn(kinds,k)).map(k => kinds[k]).join(' · '),
         cap: p.where === 'chat' ? '팬 채팅 안에만 표시' : p.where === 'solo' ? '아래 가운데 따로 표시' : cfg.pieces.board?.on ? '정보판 아래' : '가운데 위에 자막만 표시',
-        goal: cfg.pieces.scorer?.on ? '우리 골 2.5초 → 득점 카드' : '단독 ' + ([5,7,10].includes(p.hold) ? p.hold : 7) + '초',
+        goal: cfg.pieces.scorer?.on ? '우리 골 7초쯤 → 득점 카드' : '단독 ' + ([5,7,10].includes(p.hold) ? p.hold : 7) + '초',
         scorer: p.season === false ? '시즌 기록 숨김' : '시즌 골 · 도움 표시',
         subcard: p.theirs ? '양 팀 교체 표시' : '우리 팀 교체만 표시',
         recap: '시즌 결산 아래에 표시'

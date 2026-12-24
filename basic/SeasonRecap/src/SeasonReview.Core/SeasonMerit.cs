@@ -78,7 +78,8 @@ namespace SeasonReview
         private sealed class Entry
         {
             internal MeritPlayer Card;
-            internal HashSet<string> Eligible = new(StringComparer.Ordinal);
+            internal HashSet<string> Eligible = new(StringComparer.Ordinal), Natural = new(StringComparer.Ordinal),
+                Listed = new(StringComparer.Ordinal);
             internal Dictionary<string, double> Extra;
             internal int Wins;
             internal bool Played => Card.Source.Minutes > 0 && (!Card.Loan || Card.Apps > 0 ||
@@ -130,6 +131,7 @@ namespace SeasonReview
                 }
                 var entry = new Entry { Card = card };
                 card.Group = Positions(p, entry.Eligible);
+                Naturals(p, entry.Natural, entry.Listed);
                 entries.Add(entry);
             }
             var names = entries.GroupBy(p => p.Card.Name, StringComparer.OrdinalIgnoreCase)

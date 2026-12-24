@@ -47,20 +47,20 @@
       if (g === V.fav) { var cl = f.cl && f.cl.id === C.id && f.cl.p === g;
         t = say(C, w, cl ? ['{fav} 넣는다고 했지 내가', '내가 뭐랬어 {fav} 넣는다고', '예언 적중 {fav} 고맙다'] : ['내 최애 {fav} 넣었다', '{fav} 골이다 이 맛에 응원한다', '{fav} 골은 못 참지'], V);
         return t ? { t: t, re: cl ? [w.nick, rnd(['님 또 맞혔네 ㅋㅋ', '님 예언 적중 인정', '님 다음 경기도 부탁해요'])] : null } : null; }
-      if (chance(0.2) && favOn) { t = say(C, w, ['{g} 골 좋다 {fav}도 하나 가자', '다음 골은 {fav} 차례다'], V); return t ? { t: t } : null; }
+      if (chance(0.2) && favOn) { t = say(C, w, ['{g} 골 좋다 {fav}도 하나 가자', '다음 골은 {fav} 차례다', '{g} 축하한다 이제 {fav}도', '{fav}도 골 맛 보자 오늘'], V); return t ? { t: t } : null; }
       return null;
     }
-    if (sit === 'sub') { if (x && x.p && x.p === V.fav) { t = say(C, w, ['{fav} 나온다 드디어', '{fav} 들어간다 보여 줘라'], V); return t ? { t: t } : null; } return null; }
-    if (sit === 'half') { var fp = on.filter(function (p) { return last(p.name) === V.fav; })[0]; if (fp && fp.rating >= 7.1 && chance(0.6)) { t = say(C, w, ['{fav} 전반 좋았다 역시 내 최애', '전반은 {fav} 보는 맛이었다'], V); return t ? { t: t } : null; } return null; }
+    if (sit === 'sub') { if (x && x.p && x.p === V.fav) { t = say(C, w, ['{fav} 나온다 드디어', '{fav} 들어간다 보여 줘라', '{fav} 기다렸다 지금부터 본방', '{fav} 들어온다 자세 고쳐 앉았다'], V); return t ? { t: t } : null; } return null; }
+    if (sit === 'half') { var fp = on.filter(function (p) { return last(p.name) === V.fav; })[0]; if (fp && fp.rating >= 7.1 && chance(0.6)) { t = say(C, w, ['{fav} 전반 좋았다 역시 내 최애', '전반은 {fav} 보는 맛이었다', '{fav} 전반 내내 눈에 띄었다', '하프타임 내 화제는 {fav}', '{fav} 후반에도 이대로'], V); return t ? { t: t } : null; } return null; }
     if (/^ft[WDL]$/.test(sit)) {
       if (f.cr && f.cr.id === C.id && !f.ftSaid) { f.ftSaid = C.id; V.p = f.cr.p; t = say(C, w, f.cr.hit ? ['오늘 예언 적중 통산 {h}번째', '{p} 골 내가 맞혔다 기억해 줘', '예언 적중한 날은 잠이 잘 온다'] : ['{p} 골은 다음 경기로 미룬다', '예언은 틀렸다 다음엔 맞힌다', '{p} 다음 경기엔 꼭 넣는다'], V); return t ? { t: t } : null; }
-      if (sit === 'ftW' && V.n >= 5 && chance(0.4)) { t = say(C, w, ['{n}경기째 개근 보람 있다', '{n}경기 본 중에 손꼽는 날'], V); return t ? { t: t } : null; }
+      if (sit === 'ftW' && V.n >= 5 && chance(0.4)) { t = say(C, w, ['{n}경기째 개근 보람 있다', '{n}경기 본 중에 손꼽는 날', '{n}경기째 보는데 오늘이 제일 좋다', '개근 {n}경기 이런 날 때문에 온다'], V); return t ? { t: t } : null; }
       return null;
     }
     if (/^(idle|first|hi)/.test(sit)) {
       if (!chance(0.4)) return null;
-      if (V.pal && !M.k['p' + w.nick] && mn < 30 && (C.roster || []).some(function (r) { return r.nick === V.pal; })) { M.k['p' + w.nick] = 1; t = say(C, w, ['{pal}님 오늘도 오셨네', '{pal}님이랑 오늘도 같이 본다', '{pal}님 자리 맡아 놨어요'], V); return t ? { t: t, re: [w.nick, rnd(['님도 개근이시네', '님 반가워요 오늘도 가 봅시다', '님 빠지면 섭섭하죠'])], by: V.pal } : null; }
-      if (favOn) { t = say(C, w, ['{fav}만 보고 있다 나는', '{fav} 유니폼 입고 보는 중', '{fav} 오늘 공 잡을 때마다 설렌다', '나는 {fav} 보러 온다'], V); return t ? { t: t } : null; }
+      if (V.pal && !M.k['p' + w.nick] && mn < 30 && (C.roster || []).some(function (r) { return r.nick === V.pal; })) { M.k['p' + w.nick] = 1; t = say(C, w, ['{pal}님 오늘도 오셨네', '{pal}님이랑 오늘도 같이 본다', '{pal}님 자리 맡아 놨어요', '{pal}님 안 오시면 허전해요', '{pal}님 오늘도 옆자리네요', '{pal}님 반가워요 또 뵙네요', '{pal}님 오늘은 뭐 드시면서 봐요'], V); return t ? { t: t, re: [w.nick, rnd(['님도 개근이시네', '님 반가워요 오늘도 가 봅시다', '님 빠지면 섭섭하죠', '님 오늘도 같이 소리 질러요', '님 덕에 채팅이 재밌어요'])], by: V.pal } : null; }
+      if (favOn) { t = say(C, w, ['{fav}만 보고 있다 나는', '{fav} 유니폼 입고 보는 중', '{fav} 오늘 공 잡을 때마다 설렌다', '나는 {fav} 보러 온다', '{fav} 오늘 컨디션 좋아 보인다', '{fav} 화면에 잡히면 기분 좋다', '{fav} 응원 피켓 들고 왔다', '오늘도 {fav} 이름 외친다', '{fav} 뛰는 것만 봐도 좋다', '{fav} 오늘 한 건 할 것 같다', '내 눈은 {fav}만 따라간다', '{fav} 등번호 마킹 새로 했다', '{fav} 팬 여기 손', '{fav} 볼 터치 하나하나 본다'], V); return t ? { t: t } : null; }
       return null;
     }
     return null;

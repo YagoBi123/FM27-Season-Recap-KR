@@ -68,6 +68,7 @@ namespace SeasonReview
             s.Wash.style.bottom = 0f;
             s.Wash.style.width = new StyleLength(Length.Percent(46));
             DeskShow(s.Wash, false);
+            MakeArtBoard(_boardCard);
             s.Tag = DeskBox(s.Body, 55 * u);
             s.Tag.style.justifyContent = Justify.Center;
             var timing = DeskBox(s.Tag, 20 * u, true);
@@ -173,9 +174,9 @@ namespace SeasonReview
             d.SoloDock = DeskBox(_capCard);
             yield return ("board", "Docks");
             foreach (var phase in DeskCaptionSteps(d)) yield return phase;
-            _mvBoard.AttachStrip(this, _boardHolder, _boardCard, look, u, _ => _deskNextPaint = default, AskBoardPin);
+            _mvBoard.AttachStrip(this, _boardHolder, _boardCard, look, u, _ => _deskNextPaint = default, TapBoard);
             yield return ("board", "BoardHandle");
-            _mvCap.AttachStrip(this, _capHolder, _capCard, d.CapLook, u, _ => _deskNextPaint = default);
+            _mvCap.AttachStrip(this, _capHolder, _capCard, d.CapLook, u, _ => _deskNextPaint = default, () => TapVoice());
             yield return ("board", "SubtitleHandle");
         }
 
@@ -210,22 +211,30 @@ namespace SeasonReview
             }
             bool top = BoardVisibleNow;
             var page = top ? StepInFmInfoRotation(now) : null;
+            var art = StepArtBoard(d, page, width * tall, _mvBoard.Folded, now);
+            if (art == ArtTurn.Wait) return;   // the old card is leaving or the new picture is being painted: a quarter second at most
+            bool drawn = art == ArtTurn.Show;
+            float cardHeight = drawn ? BoardArt.Height * (width / BoardArt.Width) : 58 * u;
             s.HasPage = page != null;
             bool bottom = SoloCaption;
-            bool cap = MayDrawCaption && _deskCapUntil > now && (bottom ? SoloVisibleNow : top);
+            TakeWaitingCaption(now);
+            bool cap = MayDrawCaption && (_deskCapUntil > now || CapStands) && (bottom ? SoloVisibleNow : top);
             bool show = page != null || cap && !bottom;
             bool bottomFold = bottom && _mvCap.Folded;
             bool folded = _mvBoard.Folded;
             bool attached = !bottom && page != null;
             bool paintCap = cap && !(bottom ? bottomFold : folded);
-            if (paintCap) PaintDeskCaption(d, now, attached, bottom, bottom ? 470 * u * Mathf.Max(1f, capStretch) : width, bottom ? capStretch : stretch / tall);
+            bool voice = paintCap && StepVoice(d, now, bottom, attached ? cardHeight * tall : 0f, bottom ? BoardSeat(u).Width * _mvCap.StripRatio(false) : width * tall, bottom ? capTall : tall);
+            if (!paintCap) HideVoice();
+            if (voice) { }
+            else if (paintCap) PaintDeskCaption(d, now, attached, bottom, bottom ? 470 * u * Mathf.Max(1f, capStretch) : width, bottom ? capStretch : stretch / tall);
             else if (d.CaptionShown) DeskShow(d.Band, d.CaptionShown = false);
             int state = (show ? 1 : 0) | (folded ? 2 : 0) | (page != null ? 4 : 0) |
-                (cap ? 8 : 0) | (bottom ? 16 : 0) | (bottomFold ? 32 : 0);
+                (cap ? 8 : 0) | (bottom ? 16 : 0) | (bottomFold ? 32 : 0) | (drawn ? 64 : 0);
             if (s.State != state)
             {
                 s.State = state;
-                DeskShow(s.Body, page != null && !folded);
+                DeskShow(s.Body, page != null && !folded && !drawn);
                 DeskShow(s.Fold.Box, folded);
                 DeskShow(d.SoloFold.Box, bottomFold);
                 DeskShow(d.CaptionDock, paintCap && !bottom);
@@ -244,9 +253,9 @@ namespace SeasonReview
                         s.Fold.Box.style.backgroundColor = d.BoardLook.Cell;
                     }
                 }
-                else if (page != null) PaintBoardCard(d, page);
+                else if (page != null && !drawn) PaintBoardCard(d, page);
                 float w = folded ? 100 * u : (page != null ? width : d.CaptionWidth) * tall;
-                float h = folded ? 28 * u : ((page != null ? 58 * u : 0) + (cap && !bottom ? d.CaptionHeight : 0)) * tall;
+                float h = folded ? 28 * u : ((page != null ? cardHeight : 0) + (cap && !bottom ? d.CaptionHeight : 0)) * tall;
                 if (w != s.Width || h != s.Height)
                 {
                     _boardCard.style.width = s.Width = w;

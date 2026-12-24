@@ -183,7 +183,7 @@
       area.setAttribute('aria-invalid', String(!!bad));
       status.classList.toggle('mt-error', !!bad);
       status.textContent = !result ? '답변을 기다리고 있어요.' : valid ? '20 / 20 통과 · 적용 전에 내용을 확인하세요.' :
-        result.count + ' / 20 통과 · 빨간 줄을 누르면 해당 위치로 이동해요.';
+        result.count + ' / 20 통과 · 빨간 줄을 누르면 그 위치로 이동해요.';
       errors.hidden = !bad; errors.textContent = ''; save.disabled = !valid;
       if (bad) result.errors.slice(0, 40).forEach(function (e) {
         var b = document.createElement('button');

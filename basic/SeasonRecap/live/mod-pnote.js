@@ -185,10 +185,12 @@
     function add(label, n, v) { if (n != null) (n ? stats : zero).push([label, v == null ? String(n) : v]); }
     add('슛', sh); add('태클', tk);
     add('패스', pa, pa && ok != null && ok <= pa ? ok + '/' + pa : null);
-    stats = stats.concat(zero);
+    // sub-zero-v1 (jacob PC 12-23 83', a midfielder's row read '슛 0'): a figure of 0 says nothing about a man who just came on, so
+    // it is left out; a row may be the rating alone. Without a rating a 0 fills in only to reach two figures.
     r = r >= 1 && r <= 10 ? num(r) : null;
     if (r != null) stats = stats.slice(0, 2).concat([['평점', f1(r)]]);
-    return stats.length < 2 ? null : { items: stats, tone: r >= 7 ? 'good' : r != null && r < 6.5 ? 'low' : '' };
+    else stats = stats.concat(zero);
+    return (r != null ? stats.length < 1 : stats.length < 2) ? null : { items: stats, tone: r >= 7 ? 'good' : r != null && r < 6.5 ? 'low' : '' };
   }
   function sfFeed(m, men, min, now) {
     if (!sfOn()) { S.sf = null; return; }
@@ -489,6 +491,9 @@
       if (u >= 4 && !lose) return { tag: '연속 기록', t: '안 지면', g: icon('🧱'), l1: '<em>' + (u + 1) + '경기 무패</em>', l2: '지금 ' + u + '경기 무패 중' }; return null; } },
     { id: 'gk', cat: 'num', make: function (c) { if (c.min < 25) return null; var men = (c.mh ? c.m.hMen : c.m.aMen) || [], k = men.filter(function (p) { return p && +p.saves > 0; }).sort(function (a, b) { return b.saves - a.saves; })[0]; if (!k || k.saves < 3) return null; var on = pair(c, 'ShotsOnTarget');
       return { tag: '경기 숫자', t: '오늘 우리 키퍼', g: face(c, k.name) + icon('🧤'), l1: '<em>' + E(ln(k.name)) + '</em> 선방 ' + k.saves + '개', l2: on && on[1] >= k.saves ? '상대 유효 슈팅 ' + on[1] + '개 중' : '' }; } },
+    // sit-cards-v1 ⑪ added time: what this season's games have brought after the 90th minute, for and against
+    { id: 'addedg', cat: 'sit', at: [90, 99], make: function (c) { var F = goalsT(c, 1).filter(function (t) { return t >= 90; }).length, A = goalsT(c, 0).filter(function (t) { return t >= 90; }).length; if (F + A < 2) return null;
+      return { tag: '추가 시간', t: '90분 뒤', g: icon('⏱'), l1: '90분 뒤 득점 <em>' + F + '골</em>', l2: '90분 뒤 실점 ' + A + '골 · 이번 시즌' }; } },
     { id: 'lateconc', cat: 'sit', at: [80, 89], make: function (c) { if (c.sc.us <= c.sc.th) return null; var G = goalsT(c, 0), n = G.filter(function (t) { return t >= 80; }).length; if (G.length < 5 || n < 3) return null;
       return { tag: '주의보', t: '막판 실점', g: icon('⏳'), l1: '80분 이후 실점 <em>' + n + '골</em>', l2: '본 경기 실점 ' + G.length + '골 중 · 끝까지 집중' }; } },
     { id: 'lgrank', cat: 'season', at: [12, 48], make: function (c) { return pmCard(c, 'lgrank'); } },

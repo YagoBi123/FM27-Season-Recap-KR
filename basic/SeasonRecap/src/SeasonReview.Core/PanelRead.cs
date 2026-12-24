@@ -123,6 +123,8 @@ namespace SeasonReview
                         try
                         {
                             cancellation.ThrowIfCancellationRequested();
+                            FirstUse.Rehearse(raw, _strings, _version);   // first-read-v1
+                            cancellation.ThrowIfCancellationRequested();
                             var prepared = SeasonDataBuilder.Build(raw, _warn);
                             _prepareDetails(prepared, cancellation);
                             return (prepared, null);
@@ -142,9 +144,12 @@ namespace SeasonReview
 
         private void Show(SeasonData data)
         {
+            long start = System.Diagnostics.Stopwatch.GetTimestamp();
             var document = ReportBuilder.Build(data, _loaded, _money, _version);
             LiveHub.Publish(data, document, "panel", _money);
-            _show(PanelModelBuilder.Build(document, _loaded));
+            var model = PanelModelBuilder.Build(document, _loaded);
+            FirstUse.NoteGameThread(start, "panel");
+            _show(model);
         }
 
         /// <summary>

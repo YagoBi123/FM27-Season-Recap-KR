@@ -153,7 +153,7 @@ namespace SeasonReview
             if (_ppLook.Family)
             {
                 // Include the actual frame in the 55% height budget, including after a live switch.
-                float rail = _ppLook.Id is "e" or "f" or "arcade" or "manga" ? 3 : 2;
+                float rail = _ppLook.Id is "e" or "f" or "arcade" or "manga" or "alley" ? 3 : 2;
                 float top = _ppLook.Id is "a" or "c" ? 3 : rail;
                 board.style.backgroundColor = new StyleColor(CfgBg(_ppLook.Bg, "pp"));
                 P4Border(board, rail * u, _ppLook.Rim);
@@ -254,7 +254,7 @@ namespace SeasonReview
             rt.style.color = new StyleColor(fg);
             if (restyle)
             {
-                float radius = _ppLook.Family ? _ppLook.Id is "d" or "najeon" ? 11 : Mathf.Min(5, _ppLook.Radius)
+                float radius = _ppLook.Family ? _ppLook.Id is "d" or "najeon" or "alley" or "groovy" ? 11 : Mathf.Min(5, _ppLook.Radius)
                     : tile.TableRow ? 5 : 4;
                 Round(rt, radius * _pp4.Unit);
                 ConceptChip(tile);
@@ -1042,9 +1042,10 @@ namespace SeasonReview
             {
                 "e" => look.Text, "f" => P4Rgb(0xaf8439), "orbit" => look.Assist,
                 "manga" => look.Text, "arcade" => look.Assist, "najeon" => look.Rim, "jersey" => look.Accent,
+                "alley" => look.Rim, "snack" or "bill" => look.Text, "groovy" => P4Rgb(0xf0a51f),
                 _ => P4Stock ? Set51.Gold : look.Divider
             };
-            P4Divider(_ppHeaderBand, (look.Id is "orbit" or "manga" ? 3f : look.Id is "e" or "arcade" or "jersey" || P4Stock ? 2f : 1f) * v.Unit, rule);
+            P4Divider(_ppHeaderBand, (look.Id is "orbit" or "manga" ? 3f : look.Id is "e" or "arcade" or "jersey" or "alley" or "snack" or "bill" or "groovy" || P4Stock ? 2f : 1f) * v.Unit, rule);
             P4Divider(v.HeaderLine, look.Id == "e" ? v.Unit : 0f, rule);
             v.Home.style.fontSize = (look.Id == "e" ? 18 : look.Family ? 16 : 15) * v.Unit;
             GroundHeader(ref v.GroundMark, v.HeaderLine, look, v.Unit);
@@ -1063,10 +1064,11 @@ namespace SeasonReview
             var clockBg = look.Id switch
             {
                 "a" => P4Rgb(0xa61f3a), "b" => look.Head, "f" => P4Rgb(0x23251b),
-                "manga" => P4Rgb(0xffd400), "depart" => P4Rgb(0x15171a), "arcade" or "najeon" or "jersey" => Color.clear,
+                "manga" => P4Rgb(0xffd400), "depart" => P4Rgb(0x15171a), "arcade" or "najeon" or "jersey" or "alley" => Color.clear,
+                "snack" => P4Rgb(0xffe75e), "bill" => look.Text, "groovy" => P4Rgb(0xf0a51f),
                 _ => look.Family ? look.Accent : P4Stock ? new Color(0f, 0f, 0f, .34f) : P4GreenBg
             };
-            var clockInk = look.Id == "manga" ? look.Text : look.Id == "depart" ? look.Accent : look.Id == "najeon" ? look.Assist : look.Concept || look.Id is "a" or "b" or "f" ? look.HeadAccent : look.Family ? look.OnAccent : P4Stock ? Set51.Gold : P4Green;
+            var clockInk = look.Id is "manga" or "snack" or "groovy" ? look.Text : look.Id == "bill" ? look.Bg : look.Id == "alley" ? P4Rgb(0xffd95e) : look.Id == "depart" ? look.Accent : look.Id == "najeon" ? look.Assist : look.Concept || look.Id is "a" or "b" or "f" ? look.HeadAccent : look.Family ? look.OnAccent : P4Stock ? Set51.Gold : P4Green;
             clock.style.backgroundColor = new StyleColor(clockBg);
             P4Border(clock, look.Id == "f" ? v.Unit : look.Id == "manga" ? 2 * v.Unit : 0f, look.Id == "manga" ? look.Text : P4Rgb(0x505041));
             if (look.Id == "a")
@@ -1074,7 +1076,7 @@ namespace SeasonReview
                 clock.style.borderRightWidth = 4 * v.Unit;
                 clock.style.borderRightColor = new StyleColor(look.Accent);
             }
-            Round(clock, (look.Id == "d" ? 11 : look.Id is "c" or "depart" || !look.Family ? 5 : 0) * v.Unit);
+            Round(clock, (look.Id is "d" or "groovy" ? 11 : look.Id is "c" or "depart" || !look.Family ? 5 : 0) * v.Unit);
             v.Min.style.color = new StyleColor(clockInk);
             v.Min.style.fontSize = (look.Concept ? 17 : look.Family ? 15 : P4Stock ? 14 : 12) * v.Unit;
             if (v.RatingHeading != null) v.RatingHeading.style.color = new StyleColor(look.Family ? look.Accent : look.Dim);
@@ -2414,7 +2416,7 @@ namespace SeasonReview
                 }
                 if (top < 0) continue;
                 _p4Season[found++] = (top, kind == 0 ? "시즌 최다 골" : kind == 1 ? "최다 도움" : "골+도움",
-                    most.ToString(CultureInfo.InvariantCulture) + (kind == 0 ? "골" : kind == 1 ? "도움" : "개"));
+                    most.ToString(CultureInfo.InvariantCulture) + (kind == 0 ? "골" : "개")   /* its title says 도움; "11도움" was cut to "11…" */);
             }
         }
 
@@ -3074,8 +3076,10 @@ namespace SeasonReview
         {
             // Spatial order comes from FM's IP slots, never the table's grouping,
             // current sort order, nominal player position or the OOP formation.
-            static int Side(string p) => p is "DL" or "WBL" or "ML" or "AML" ? -1 :
-                p is "DR" or "WBR" or "MR" or "AMR" ? 1 : 0;
+            // form-all-v1: the match mask also says which man of a central pair he is (0x100000 left, 0x200000 right),
+            // so two centre-backs no longer swap places by list order and a lone left holder stands left.
+            static int Side(string p, int mask) => p is "DL" or "WBL" or "ML" or "AML" ? -2 :
+                p is "DR" or "WBR" or "MR" or "AMR" ? 2 : ((mask >> 20) & 3) switch { 1 => -1, 2 => 1, _ => 0 };
             int total = d.PitchReady ? d.Total : 0;
             Array.Clear(v.Lanes);
             Array.Fill(v.Lane, -1);
@@ -3100,13 +3104,13 @@ namespace SeasonReview
             {
                 int lane = v.Lane[i];
                 if (lane < 0) continue;
-                int n = v.Lanes[lane], k = 0, side = Side(d.PitchSlot[i]);
+                int n = v.Lanes[lane], k = 0, side = Side(d.PitchSlot[i], d.Players[i].PosMask);
                 bool hasLeft = false, hasRight = false;
                 for (int j = 0; j < total; j++)
                 {
                     if (v.Lane[j] != lane) continue;
-                    int other = Side(d.PitchSlot[j]);
-                    hasLeft |= other < 0; hasRight |= other > 0;
+                    int other = Side(d.PitchSlot[j], d.Players[j].PosMask);
+                    hasLeft |= other == -2; hasRight |= other == 2;
                     if (other < side || (other == side && j < i)) k++;
                 }
                 // Preserve side lanes in asymmetric shapes (e.g. a lone RWB).
@@ -3114,8 +3118,9 @@ namespace SeasonReview
                 {
                     if (!hasLeft) { ++n; ++k; }
                     if (!hasRight) ++n;
-                    if (n == 2) { ++n; if (side > 0) ++k; }
+                    if (n == 2) { ++n; if (side == 2) ++k; }
                 }
+                else if (n == 1 && side != 0) { n = 2; k = side > 0 ? 1 : 0; }
                 var tile = v.Pitch[t++];
                 P4Show(tile.Root, true);
                 float inset = n == 2 ? 15 : 1;

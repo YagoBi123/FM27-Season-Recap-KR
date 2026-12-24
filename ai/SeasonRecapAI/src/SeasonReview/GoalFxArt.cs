@@ -7,13 +7,14 @@ using System.Text.Json;
 
 namespace SeasonReview
 {
-    // goalfx-v1 (jacob 12-22 "goal 애니메이션 여러버전 … 코인샵에서 팔게" + "애니메이션도 다 넣자"): the ten centre-goal scenes sold in the coin shop.
+    // goalfx-v1 (jacob 12-22 "goal 애니메이션 여러버전 … 코인샵에서 팔게" + "애니메이션도 다 넣자"): the centre-goal scenes sold in the coin shop.
     // This file is the art half: it reads a pack, paints letters and works out poses. System only, so all of it runs on a worker.
     // live/mod-goalfx.js plays the same packs in the shop preview. A change in the pack format or in Pose() belongs in both.
     // The packs are drawn by dev/goalfx/build.js.
     internal sealed class GoalFxArt
     {
-        internal static readonly string[] Ids = { "manga", "arcade", "depart", "najeon", "jersey", "glass", "grass", "block", "pulse", "brush" };
+        internal static readonly string[] Ids = { "manga", "arcade", "depart", "najeon", "jersey", "glass", "grass", "block", "pulse", "brush", "alley", "snack", "bill", "groovy" };
+        internal const string RowMark = "row-";   // goal-pair-v1: "row-<scene>" holds the scorer and assister cells (dev/goalfx/rows.js); the free plate draws its own
         internal static string Known(string id) => id != null && Array.IndexOf(Ids, id) >= 0 ? id : null;
 
         internal enum Ease : byte { Line, Out, In, Back, Step }
@@ -33,7 +34,7 @@ namespace SeasonReview
             internal float X, Y, W, H, D, Step, TextX, FontSize, Quant, AltTurn, AltRise, Box, FlapAt, FlapStop;
             internal float CellX, CellW, CellMax, CellH;
             internal int Side = -1, Only = 7;
-            internal bool Whole, Reverse, FromRight, Minute, AlignRight, Flap, Cells;
+            internal string Lang; internal bool Whole, Reverse, FromRight, Minute, AlignRight, Flap, Cells;
             internal int[] Ink;
             internal string[] InkName;
         }
@@ -46,7 +47,10 @@ namespace SeasonReview
             internal Layer[] Ops, Hot, Dim; internal float RollAt, RollLength; internal bool Pop, Flip;
         }
 
-        internal sealed class Sprite { internal int W, H, At; internal bool Tinted; }
+        internal sealed class Sprite { internal int W, H, At, X, Y; internal bool Tinted; }
+
+        // Cells are 130 high. Hole and Text: 0 = scorer, 1 = assister. Text is where the letters begin, X is a sprite's own offset.
+        internal sealed class RowSpec { internal float Y, Gap, NumberSkew; internal bool Round; internal float[][] Hole; internal float[] Text; internal string[] Name, Sub, Chip, Number; }
 
         // One thing on screen. Key names its picture: equal keys are the same pixels.
         internal sealed class Item
@@ -57,7 +61,7 @@ namespace SeasonReview
 
         internal sealed class Call
         {
-            internal int Kind, Home, Away, OldHome, OldAway, Club; internal string Word = "", Head = "", Minute = ""; internal string[] Marks = Array.Empty<string>(); internal float Sharp = 1f;
+            internal int Kind, Home, Away, OldHome, OldAway, Club; internal bool English; internal string Word = "", Head = "", Minute = ""; internal string[] Marks = Array.Empty<string>(); internal float Sharp = 1f;
         }
 
         internal sealed class Scene
@@ -66,7 +70,7 @@ namespace SeasonReview
         }
 
         internal readonly string Id;
-        internal Track[] Stage; internal Node[] Nodes; internal Face Word, Num;
+        internal Track[] Stage; internal Node[] Nodes; internal Face Word, Num; internal RowSpec Row;
         private readonly Dictionary<string, Sprite> _sprites = new();
         private readonly Dictionary<string, Font> _fonts = new();
         private string[][] _tint; private byte[] _raw; private int _palette; private float _pad;
@@ -95,7 +99,8 @@ namespace SeasonReview
         internal static GoalFxArt Load(string id, Func<string, byte[]> read = null)
         {
             read ??= Resource;
-            if (Known(id) == null || read(id) is not { } packed) return null;
+            bool row = id != null && id.StartsWith(RowMark, StringComparison.Ordinal);
+            if (!row && Known(id) == null || read(id) is not { } packed) return null;
             var b = Inflate(packed);
             if (b.Length < 8 || b[0] != 'G' || b[1] != 'X' || b[2] != '1') return null;
             int length = b[3] | b[4] << 8 | b[5] << 16, at = 6 + length;
@@ -107,6 +112,7 @@ namespace SeasonReview
             foreach (var s in root.GetProperty("sprites").EnumerateArray())
             {
                 var one = new Sprite { W = s[1].GetInt32(), H = s[2].GetInt32(), At = at };
+                if (row) { one.X = s[3].GetInt32(); one.Y = s[4].GetInt32(); }
                 int size = one.W * one.H;
                 for (int i = 0; i < size && !one.Tinted; i++) { int p = art._palette + b[at + i] * 6; one.Tinted = b[p + 3] > 0 && (b[p + 4] | b[p + 5]) != 0; }
                 at += size;
@@ -114,9 +120,13 @@ namespace SeasonReview
             }
             if (at > b.Length) return null;
             art._tint = root.GetProperty("tint").EnumerateArray().Select(Names).ToArray();
-            art.Stage = Tracks(root, "stage");
-            art.Word = FaceOf(root.GetProperty("word")); art.Num = FaceOf(root.GetProperty("num"));
-            art.Nodes = root.GetProperty("nodes").EnumerateArray().Select(NodeOf).ToArray();
+            if (row) art.Row = RowOf(root);
+            else
+            {
+                art.Stage = Tracks(root, "stage");
+                art.Word = FaceOf(root.GetProperty("word")); art.Num = FaceOf(root.GetProperty("num"));
+                art.Nodes = root.GetProperty("nodes").EnumerateArray().Select(NodeOf).ToArray();
+            }
             foreach (var f in root.GetProperty("fonts").EnumerateArray())
             {
                 if (read("font-" + f.GetString()) is not { } font) return null;
@@ -188,7 +198,7 @@ namespace SeasonReview
                 Part = e.GetProperty("k").GetString() switch { "word" => Part.Word, "num" => Part.Number, "crest" => Part.Crest, "mark" => Part.Mark, "text" => Part.Text, _ => Part.Sprite },
                 Name = Names(e, "n"), Tracks = Tracks(e, "tr"), Shadow = Flag(e, "shadow") ? Tracks(e, "shadow") : null,
                 X = Num1(e, "x"), Y = Num1(e, "y"), D = Num1(e, "d"), Step = Num1(e, "step"), TextX = Num1(e, "tx"), FontSize = Num1(e, "fs"), Quant = Num1(e, "q"), Box = Num1(e, "box"),
-                Side = (int)Num1(e, "side", -1f), Whole = Flag(e, "whole"), Reverse = Flag(e, "rev"), FromRight = Flag(e, "wr"), Minute = Flag(e, "min"), InkName = Names(e, "c"),
+                Side = (int)Num1(e, "side", -1f), Whole = Flag(e, "whole"), Lang = e.TryGetProperty("lang", out var lang) ? lang.GetString() : null, Reverse = Flag(e, "rev"), FromRight = Flag(e, "wr"), Minute = Flag(e, "min"), InkName = Names(e, "c"),
                 AlignRight = e.TryGetProperty("al", out var al) && al.GetString() == "right"
             };
             if (e.TryGetProperty("only", out var only)) { n.Only = 0; foreach (var k in only.EnumerateArray()) n.Only |= 1 << k.GetInt32(); }
@@ -465,6 +475,47 @@ namespace SeasonReview
             return (w, h, rgba, (l0 - line.Left) * line.S - _pad, w / q, h / q);
         }
 
+        // ---- the scorer and the assister ----
+
+        private static RowSpec RowOf(JsonElement e)
+        {
+            float[] Floats(JsonElement list) => list.EnumerateArray().Select(v => v.GetSingle()).ToArray();
+            var ink = e.GetProperty("ink"); var no = e.GetProperty("no");
+            return new RowSpec
+            {
+                Y = Num1(e, "y"), Gap = Num1(e, "gap"), Round = Num1(e, "round") > 0f, Hole = e.GetProperty("hole").EnumerateArray().Select(Floats).ToArray(), Text = Floats(e.GetProperty("text")),
+                Name = Names(ink, "name"), Sub = Names(ink, "sub"), Chip = Names(ink, "chip"), Number = new[] { no.GetProperty("ink").GetString(), no.GetProperty("fl").GetString() }, NumberSkew = Num1(no, "skew")
+            };
+        }
+
+        internal int RowInk(string name, int kind, int club) { var (c, d) = Tint(kind, club); return InkOf(name, c, d); }
+
+        // cell: 0 scorer, 1 assister, 2 the shirt of a player without a photo. A calm scene may have its own plates.
+        internal (int W, int H, float X, float Y, byte[] Rgba) RowPlate(int cell, int kind, int club, bool flip)
+        {
+            string name = cell == 2 ? "shirt" : cell == 1 ? "h" : "m";
+            if (kind == 2 && _sprites.ContainsKey(name + "c")) name += "c";
+            var s = _sprites[name]; var (c, d) = Tint(kind, club);
+            return (s.W, s.H, s.X, s.Y, SpritePixels(s, c, d, flip));
+        }
+
+        internal (float X, float Y, float W, float H) RowPlate(int cell, int kind)
+        {
+            string name = cell == 1 ? "h" : "m";
+            var s = kind == 2 && _sprites.TryGetValue(name + "c", out var calm) ? calm : _sprites[name];
+            return (s.X, s.Y, s.W, s.H);
+        }
+
+        // The shirt number in the scene's own figures, `tall` units high.
+        internal (int W, int H, byte[] Rgba, float Uw, float Uh)? RowNumber(string text, float tall, int kind, int club, float sharp, bool flip)
+        {
+            var face = new Face { Latin = Row.Number[1], Hangul = Row.Number[1], Skew = Row.NumberSkew };
+            if (Measure(face, text, 0f, 200f, tall) is not { } line) return null;
+            var (c, d) = Tint(kind, club);
+            var made = Paint(new[] { new Layer { Ink = new[] { Row.Number[0] }, Alpha = 1f } }, line, 0, text.Length, kind, c, d, sharp, face.Skew, 0, flip);
+            return made is { } a ? (a.W, a.H, a.Rgba, a.Uw, a.Uh) : null;
+        }
+
         // ---- the scene ----
 
         // `have` = pictures already on the graphics card: they are named, not painted again.
@@ -503,7 +554,7 @@ namespace SeasonReview
 
             foreach (var node in Nodes)
             {
-                if ((node.Only & 1 << kind) == 0) continue;
+                if ((node.Only & 1 << kind) == 0 || node.Lang != null && node.Lang != (call.English ? "en" : "ko")) continue;
                 switch (node.Part)
                 {
                     case Part.Sprite:

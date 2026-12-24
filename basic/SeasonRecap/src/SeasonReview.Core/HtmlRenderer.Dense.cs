@@ -273,7 +273,10 @@ table { font-size:13.5px; } th,td { padding:5px 9px; }
                             ? counterpart.OrderBy(s => s.X).ElementAt(n).Name != slot.Name
                             : !other.Lines.SelectMany(r => r).Any(s => s.Name == slot.Name);
                     }
-                    h.Append(changed ? "<div class='rd-man rd-diff'>" : "<div class='rd-man'>");
+                    // form-all-v1: a man alone in his line stands on his own side (a left holder used to be drawn dead centre)
+                    string off = slots.Count == 1 && Math.Abs(slot.X - 50f) > 1f
+                        ? " style='position:relative;left:" + (slot.X - 50f).ToString("0", CultureInfo.InvariantCulture) + "%'" : "";
+                    h.Append("<div class='rd-man").Append(changed ? " rd-diff" : "").Append('\'').Append(off).Append('>');
                     if (!string.IsNullOrEmpty(slot.Name) && faces.TryGetValue(slot.Name, out var portrait)
                         && allNames.Count(name => name == slot.Name) == 1)
                         Art(h, portrait, "rd-face");
