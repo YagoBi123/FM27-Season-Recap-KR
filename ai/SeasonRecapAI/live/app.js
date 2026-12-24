@@ -23620,7 +23620,8 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
         if (isOverlay) channel.postMessage('read');
       } catch (e) { if (isOverlay) ensure(); }
     }
-    return { names: names, normal: normal, accept: accept, board: function () { if (!isOverlay && !isMini && !labInfm()) ensure(); }, stamp: function () { return revision; }, settings: settings, tint: tint, paint: paint };
+    return { names: names, normal: normal, accept: accept, board: function () { if (!isOverlay && !isMini && !labInfm()) ensure(); }, stamp: function () { return revision; }, settings: settings, tint: tint, paint: paint,
+      tones: function () { if (!labInfm()) ensure(); return current && current.clubcol && state && state.data ? clubTones(state.data.color) : null; } };   // win-up-v1: the half-time and full-time windows
   })();
   // end match-set-web
   // jacob (the numbers row still under the fan chat): the panel windows over the game never reloaded, so after an update

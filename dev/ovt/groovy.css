@@ -56,7 +56,7 @@ body #ovRoot #ovFan[data-ovt=groovy] .ovf-pp :is(.pt b,.pr){font-family:Pretenda
 :is(#ovt-x,.mrcard,.ht-pop)[data-ovt=groovy] :is(.mra-star strong,.hta-mv strong,.mra-star>b,.hta-mv>div>b,.mra-t,.hta-t,.mra-line,.mra-star small,.mra-k){-webkit-text-stroke:6px #fff1cf;paint-order:stroke fill}
 :is(#ovt-x,.mrcard,.ht-pop)[data-ovt=groovy] :is(.mra-k b,.mra-star em,.hta-mv em){-webkit-text-stroke:0}
 :is(#ovt-x,.mrcard,.ht-pop)[data-ovt=groovy] :is(.mra-t,.hta-t,.mra-tag,.mra-k b,.ht-tag){font-family:Pretendard,"Malgun Gothic",sans-serif!important;font-weight:900!important}
-html body .ht-pop[data-ovt=groovy] #ovt-x,html body #htOv .ht-pop[data-ovt=groovy] .ht-hd.fth{background:#ffe2a0!important}
+html body .ht-pop[data-ovt=groovy] #ovt-x,html body #htOv .ht-pop[data-ovt=groovy] .ht-hd{background:#ffe2a0!important}
 :is(#ovt-x,.mrcard,.ht-pop)[data-ovt=groovy] :is(.mra-sr b,.ht-sb>b,.hta-p strong){font-family:Pretendard,"Malgun Gothic",sans-serif!important}
 /* the two rings of the 홈·원정 card carry their own colours inline */
 #stBoard[data-ovt=groovy] #ovBoard .rn>i{--rc:var(--hot)!important}#stBoard[data-ovt=groovy] #ovBoard .rn+.rn>i{--rc:var(--foe)!important}

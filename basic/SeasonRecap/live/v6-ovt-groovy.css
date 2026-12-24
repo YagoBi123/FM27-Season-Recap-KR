@@ -49,7 +49,7 @@ body #ovRoot #ovFan[data-ovt=groovy][data-ovt] .ovf-pp :is(.pt b,.pr){font-famil
 :is(#ovt-x,.mrcard,.ht-pop)[data-ovt=groovy][data-ovt] :is(.mra-star strong,.hta-mv strong,.mra-star>b,.hta-mv>div>b,.mra-t,.hta-t,.mra-line,.mra-star small,.mra-k){-webkit-text-stroke:6px #fff1cf;paint-order:stroke fill}
 :is(#ovt-x,.mrcard,.ht-pop)[data-ovt=groovy][data-ovt] :is(.mra-k b,.mra-star em,.hta-mv em){-webkit-text-stroke:0}
 :is(#ovt-x,.mrcard,.ht-pop)[data-ovt=groovy][data-ovt] :is(.mra-t,.hta-t,.mra-tag,.mra-k b,.ht-tag){font-family:Pretendard,"Malgun Gothic",sans-serif!important;font-weight:900!important}
-html body .ht-pop[data-ovt=groovy][data-ovt] #ovt-x,html body #htOv .ht-pop[data-ovt=groovy][data-ovt] .ht-hd.fth{background:#ffe2a0!important}
+html body .ht-pop[data-ovt=groovy][data-ovt] #ovt-x,html body #htOv .ht-pop[data-ovt=groovy][data-ovt] .ht-hd{background:#ffe2a0!important}
 :is(#ovt-x,.mrcard,.ht-pop)[data-ovt=groovy][data-ovt] :is(.mra-sr b,.ht-sb>b,.hta-p strong){font-family:Pretendard,"Malgun Gothic",sans-serif!important}
 #stBoard[data-ovt=groovy][data-ovt] #ovBoard .rn>i{--rc:var(--hot)!important}#stBoard[data-ovt=groovy][data-ovt] #ovBoard .rn+.rn>i{--rc:var(--foe)!important}
 #ovScorer[data-ovt=groovy][data-ovt] .fjl .fl-q{--o:#d3a95c;padding:12px 26px 20px;border-top:0}#ovScorer[data-ovt=groovy][data-ovt] .fjl .fl-q .fl-g>div{border-radius:14px}#ovScorer[data-ovt=groovy][data-ovt] .fjl .fl-q :is(s,s u){border-radius:8px}
