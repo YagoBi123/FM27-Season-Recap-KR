@@ -13416,3 +13416,11 @@ html[data-theme="light"] .mra-rts > span.hi b { color: #15803d; } html[data-them
 .mra-stats.aw .mra-sr i { background: var(--gold, #e9b949); } .mra-stats.aw .mra-sr i u { background: rgba(148,163,184,.6); border-right: 2px solid rgba(0,0,0,.55); } .mra-stats:not(.aw) .mra-sr i u { border-right: 2px solid rgba(0,0,0,.55); }
 .mra-rts > span.wf { padding: 2px 9px 2px 3px; align-items: center; gap: 7px; } .mra-rfw { width: 26px; height: 26px; border-radius: 50%; overflow: hidden; flex: 0 0 26px; display: block; background: rgba(127,127,127,.25); } .mra-rfw > * { width: 26px; height: 26px; object-fit: cover; object-position: 50% 12%; display: block; margin: 0; padding: 0; border-radius: 0; font-size: 9px; } .mra-rfw > [hidden] { display: none !important; }
 html[data-theme="light"] .mra-stats h4 b.me, html[data-theme="light"] .mra-stats.aw .mra-sr.w b:last-of-type { color: #9a6a00; }
+
+/* chat-read-a-v1 (jacob 12-24 '채팅 글을 좀더 읽기편하게', card 'A 숨 쉬는 한 줄'): in the chat over the game the words come first.
+   Bigger, white words with air between the rows; nicknames and badges small and faint; no mark after the words. The window itself is unchanged. */
+html.overlay #ovFan .ov-fan:not(.ov-fan-sample) .ovf-rl > .fc-m:not(.sys):not(.don):not(.subm) { font-size: 16px; line-height: 1.82; }
+html.overlay #ovFan .ov-fan:not(.ov-fan-sample) .ovf-rl > .fc-m:not(.sys):not(.don):not(.subm) > .fc-t { color: #fff; font-weight: 500; }
+html.overlay #ovFan .ov-fan:not(.ov-fan-sample) .ovf-rl > .fc-m:not(.don):not(.subm) > .fc-n:not(.st-bj):not(.st-mgr):not(.st-me) { font-size: 12.5px; font-weight: 600 !important; opacity: .64; margin-right: 7px; }
+html.overlay #ovFan .ov-fan:not(.ov-fan-sample) .ovf-rl > .fc-m:not(.don):not(.subm) > :is(.fc-mo, .fc-tier) { opacity: .6; background: none !important; font-weight: 600; }
+html.overlay #ovFan .ov-fan:not(.ov-fan-sample) .ovf-rl > .fc-m .cc-em { display: none !important; }

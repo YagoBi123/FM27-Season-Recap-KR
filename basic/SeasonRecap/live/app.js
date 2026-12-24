@@ -24715,7 +24715,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
     var keep = ak.length - ok; for (j = 0; j < keep; j++) if (a[ok + j].className !== b[j].className) a[ok + j].className = b[j].className;
     var add = b.slice(keep).map(e => e.cloneNode(true)); if (!add.length) return;
     if (!keep || add.length > 4 || ovCalm()) { rl.append(...add); return; }   // the first fill, or a long gap: no show
-    var step = function () { var e = add.shift(); if (!e) return; ovGlide(rl, e); if (add.length) c.__qt = setTimeout(step, 210); }; step();
+    var step = function () { var e = add.shift(); if (!e) return; ovGlide(rl, e); if (add.length) c.__qt = setTimeout(step, 460); }; step();   // chat-read-a-v1: 210 → 460 ms, one row at a time is readable
   }
   function ovFanSet(fe, html) {
     if (fe.__h === html) return; fe.__h = html;
