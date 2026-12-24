@@ -54,23 +54,31 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)), rows = [];
   const res = await pg.evaluate(async () => {
     const M = window.__M, X = window.__X, T = M._t, base = JSON.parse(JSON.stringify(YG.state.data)), out = []; let got = [];
     const sleep = ms => new Promise(r => setTimeout(r, ms)), OPP = '밀월', DAY = '2027-10-20';
-    T.hook(o => got.push(o));
+    let refuse = []; T.hook((o, no) => { got.push(o); if (o.play && refuse.includes(o.play.key[0])) { o.no = 1; setTimeout(no, 5); } });   // refuse: kinds switched off in FM
     let cur = null;
     Object.defineProperty(YG.state, 'data', { get: () => cur || base, set() { }, configurable: true });
-    const worn = 'win-scarf cup-lift mom-card save-glove';
+    let worn = 'win-scarf cup-lift mom-card save-glove';
     X.worn = () => worn;
     async function match(o) {
       T.reset(); got = []; localStorage.removeItem('yagobi.momentdone'); localStorage.removeItem('yagobi.momentup.' + (base.career || base.club));
       const mk = (m, extra) => Object.assign(JSON.parse(JSON.stringify(base)), { gameDate: DAY, trophyRooms: [], seasonComplete: false, next: [{ date: DAY, comp: o.comp || 'EFL 컵', opp: OPP, home: true, league: !!o.league, stage: o.stage || '', leg2: o.leg2 }].concat(o.after || []), recent: o.recent || [], liveMatch: { match: m && Object.assign({ date: DAY, home: base.club, away: OPP, comp: o.comp || 'EFL 컵', gcRun: 'r' + o.n, hMen: [{ name: 'Alex Swan', no: 9, goals: 2, rating: 8.4 }], aMen: [{ name: 'Away Man', rating: 9 }] }, m) } }, o.base || {}, extra || {});
       for (const s of o.steps) { cur = mk(s.m, s.x); M.tick(cur, worn, X, false); await sleep(s.wait || 30); M.tick(cur, worn, X, false); }
       await sleep(o.end || 1900); M.tick(cur, worn, X, false); await sleep(120);
-      return got.filter(g => g.play).map(g => g.play);
+      return got.filter(g => g.play && !g.no).map(g => g.play);
     }
     const live = (h, a, min, p) => ({ live: true, hs: h, as: a, time: min + ':10', period: p || 'SecondHalf' }), done = (h, a, min, p, more) => Object.assign({ live: false, done: true, hs: h, as: a, time: min + ':10', period: p || 'FullTime' }, more);
     const say = L => L.map(p => p.id + ':' + (p.text.sub || '') + (p.on.length ? '[' + p.on + ']' : '') + (p.num.h != null ? p.num.h + '-' + p.num.a : '')).join(' ');
     const run = async (name, o, want) => { o.n = name; const s = say(await match(o)); out.push([name, s === want, s === want ? s : 'got "' + s + '" want "' + want + '"']); };
     const first = { date: '2027-10-06', comp: 'EFL 컵', opp: OPP, home: false, league: false, gf: 1, ga: 2 };
-    await run('league win + our MOM', { league: 1, comp: base.division, steps: [{ m: live(2, 1, 88) }, { m: done(2, 1, 94, 'FullTime', { potm: 'Alex Swan', potmRating: 8.4 }) }] }, 'scarf:2-1 card:');
+    await run('one scene a match: a win keeps MOM away', { league: 1, comp: base.division, steps: [{ m: live(2, 1, 88) }, { m: done(2, 1, 94, 'FullTime', { potm: 'Alex Swan', potmRating: 8.4 }) }] }, 'scarf:2-1');
+    const star = { potm: 'Alex Swan', potmRating: 8.4 }, cupday = { comp: 'FA컵', stage: '결승', steps: [{ m: live(2, 0, 88) }, { m: done(2, 0, 94, 'FullTime', star) }] };
+    await run('draw with our MOM', { league: 1, comp: base.division, steps: [{ m: live(1, 1, 88) }, { m: done(1, 1, 94, 'FullTime', star) }] }, 'card:');
+    await run('defeat with our MOM', { league: 1, comp: base.division, steps: [{ m: live(1, 2, 88) }, { m: done(1, 2, 94, 'FullTime', star) }] }, 'card:');
+    await run('a title keeps win and MOM away', cupday, 'lift:');
+    refuse = ['w']; await run('win switched off: MOM', { league: 1, comp: base.division, steps: [{ m: live(2, 1, 88) }, { m: done(2, 1, 94, 'FullTime', star) }] }, 'card:');
+    refuse = ['t']; await run('title switched off: win', cupday, 'scarf:2-0');
+    refuse = ['t', 'w']; await run('title and win switched off: MOM', cupday, 'card:'); refuse = [];
+    worn = 'mom-card'; await run('win not worn: MOM', { league: 1, comp: base.division, steps: [{ m: live(2, 1, 88) }, { m: done(2, 1, 94, 'FullTime', star) }] }, 'card:'); worn = 'win-scarf cup-lift mom-card save-glove';
     await run('league draw, their MOM', { league: 1, comp: base.division, steps: [{ m: live(1, 1, 88) }, { m: done(1, 1, 94, 'FullTime', { potm: 'Away Man', potmRating: 9 }) }] }, '');
     await run('goal chalked off at the whistle', { league: 1, comp: base.division, end: 1900, steps: [{ m: live(2, 1, 93) }, { m: done(2, 1, 95), wait: 500 }, { m: done(1, 1, 95) }] }, '');
     await run('cup level at 90, still playing', { steps: [{ m: live(1, 1, 88) }, { m: live(1, 1, 91, 'FullTime') }, { m: live(1, 1, 97, 'ExtraTimeFirstHalf') }] }, '');
