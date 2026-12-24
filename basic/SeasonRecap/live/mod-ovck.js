@@ -758,7 +758,7 @@
       (!canFm() ? '<p class="ovk-note">' + need() + ' · 지금은 팬 채팅만 바꿀 수 있어요</p>' : '');
   }
   function placeHtml(v) {
-    var h = '<p class="ovk-note">' + (lookMode(v) !== 'fm' ? '야고비 창 조각은 Alt를 누른 채 끌면 자리, 가장자리 · 모서리를 끌면 크기가 바뀌어요. ' : '') + 'FM 안 조각과 팬 채팅은 그냥 끌어요.</p>' +
+    var h = '<p class="ovk-note">' + (lookMode(v) !== 'fm' ? '야고비 창 조각은 Alt를 누른 채 끌면 자리, 가장자리 · 모서리를 끌면 크기가 바뀌어요. ' : '') + 'FM 안 조각은 그냥 끌고, 팬 채팅은 맨 윗줄을 잡고 끌어요.</p>' +
       '<div class="ovk-ft"><button type="button" data-ovkmv="1" title="팬 채팅 창을 끌어 옮겨요">✥ 팬 채팅 옮기기</button><button type="button" data-ovkrs="1" title="옮긴 자리와 바꾼 크기를 처음으로 되돌려요">↺ 처음 자리 · 크기</button></div>';
     // dodge-v1: mod-ovstage moves a covered piece aside; the choice is kept on this PC
     var dg = stageGet('yagobi.stage.dodge') !== 'off';

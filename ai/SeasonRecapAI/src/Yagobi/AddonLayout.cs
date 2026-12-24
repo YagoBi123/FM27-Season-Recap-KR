@@ -274,7 +274,7 @@ namespace Yagobi
                 _addon = slot;
                 _addonScale = owner.AddonScale;
                 if (_moving) CancelMove(null);
-                _drag = _rsz = _rszFlushR = false;
+                _drag = _rsz = _rszFlushR = false; BarOff();
                 _reR = _reB = _rszMode = 0;
                 if (_rszHot) { _rszHot = false; _rszHotMode = 0; CornerHint(false); }
                 if (_hideHeld) { _hideHeld = false; MarkHidden(); ApplyOpacity(); }
