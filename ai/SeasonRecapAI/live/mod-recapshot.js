@@ -1,0 +1,157 @@
+/* rec-shot-v1 (jacob 12-24 "난 이 테마를 저장한건데"): a saved recap picture is the look on screen, not a frame of its own.
+   A hidden page of a fixed width draws the chapter with the look's own file, so the picture is the same on every monitor, and that page is
+   copied into one picture. A look needs nothing for this; RV_LOOKS can add shot = css only for the picture, vh = the window height it is drawn for. */
+(function () {
+  'use strict';
+  window.YG.mods.recapshot = function (T) {
+    const LAND = 1600, PORT = 900, K = 1.2, pics = new Map(); let F = null, faces = {};
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    const dataUrl = b => new Promise((r, j) => { const f = new FileReader(); f.onload = () => r(f.result); f.onerror = j; f.readAsDataURL(b); });
+
+    // ── the hidden page
+    function close() { sheets = null; if (F) { F.el.remove(); F = null; } }
+    function open(look, vw, vh) {
+      if (F && F.look === look && F.vw === vw) return F;
+      if (F) { F.el.remove(); F = null; }
+      const el = document.createElement('iframe'); el.setAttribute('aria-hidden', 'true'); el.tabIndex = -1;
+      el.style.cssText = 'position:fixed;left:-9999px;top:0;border:0;pointer-events:none;width:' + vw + 'px;height:' + vh + 'px';
+      document.body.appendChild(el);
+      const w = el.contentWindow, d = w.document, f = F = { el, w, d, look, vw, vh, busy: 0, again: false, kit: null, css: '' };
+      d.open(); d.write('<!DOCTYPE html><html><head><style></style></head><body><main id="main"><section id="view-review" class="view on"></section></main></body></html>'); d.close();
+      const html = document.documentElement, body = document.body;
+      for (const a of html.attributes) d.documentElement.setAttribute(a.name, a.value);
+      for (const a of body.attributes) d.body.setAttribute(a.name, a.value);
+      T.looks.forEach(l => l.body && d.body.classList.toggle(l.body, l === look)); d.body.classList.add('da-open');
+      f.v = d.getElementById('view-review'); if (vw === PORT) f.v.classList.add('sh-port'); [d.body, f.v.parentElement].forEach(e => { e.style.setProperty('min-height', '0', 'important'); e.style.setProperty('height', 'auto', 'important'); });
+      if (look.id === 'now') f.v.classList.add('da-focus');
+      // nothing moves in a picture, and what a look still has to read is counted, so the picture waits for it
+      const mm = w.matchMedia.bind(w), get = w.fetch.bind(w); w.matchMedia = q => /reduced-motion:\s*reduce/.test(q) ? { matches: true } : mm(q);
+      w.fetch = (...a) => { f.busy++; return get(...a).finally(() => setTimeout(() => f.busy--, 30)); };
+      w.YG = { mods: {} };
+      return f;
+    }
+    function script(f, name) {
+      if (f.w.YG.mods[name]) return Promise.resolve();
+      return new Promise((r, j) => { const s = f.d.createElement('script'); s.src = '/mod-' + name + '.js?b=' + encodeURIComponent(T.tag); s.onload = () => r(); s.onerror = () => j(new Error('mod ' + name)); f.d.head.appendChild(s); });
+    }
+    async function kitOf(f) {
+      if (!f.look.mod || f.kit) return;
+      const H = T.tools(() => { f.again = true; });
+      H.state = Object.create(H.state);   // what a page notes for itself stays in the hidden page
+      H.load = (name, done, bad) => { f.busy++; script(f, name).then(() => done && done(), () => bad && bad()).finally(() => setTimeout(() => f.busy--, 30)); };
+      await script(f, f.look.mod); f.kit = f.w.YG.mods[f.look.mod](H);
+    }
+
+    // ── only the rules this page uses, with the window's own size already filled in
+    const px = f => s => s.replace(/(-?[\d.]+)[dsl]?v(h|w|min|max)\b/g, (m, n, u) => +(n * ({ h: f.vh, w: f.vw, min: Math.min(f.vh, f.vw), max: Math.max(f.vh, f.vw) })[u] / 100).toFixed(2) + 'px');
+    // read from the sheets' own text: the browser's copy of a rule loses a shorthand with var() in it (the letters filled with a gradient went missing)
+    let sheets = null; const TOK = /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|url\([^)"']*\)|[{};]/g;
+    function parse(t) {
+      const out = []; t = t.replace(/\/\*[\s\S]*?\*\//g, ''); let from = 0, deep = 0, head = '', open = 0, m; TOK.lastIndex = 0;
+      while ((m = TOK.exec(t))) {
+        if (m[0] === '{') { if (!deep++) { head = t.slice(from, m.index).trim(); open = m.index + 1; } }
+        else if (m[0] === '}') { if (deep && !--deep) { out.push([head, t.slice(open, m.index)]); from = m.index + 1; } else if (!deep) from = m.index + 1; }
+        else if (m[0] === ';' && !deep) from = m.index + 1;
+      }
+      return out.map(r => /^@(media|supports)/.test(r[0]) ? [r[0], parse(r[1])] : r);
+    }
+    async function readSheets(f) {
+      if (!sheets) {
+        sheets = [];
+        for (const q of document.styleSheets) { if (q.disabled) continue; const n = q.ownerNode; let t = ''; try { t = n?.localName === 'style' && n.textContent || q.href && await (await fetch(q.href)).text() || ''; } catch (e) { } if (!t.trim()) try { t = [...q.cssRules].map(r => r.cssText).join('\n'); } catch (e) { } sheets.push({ id: n?.id || '', on: q.media.mediaText, L: parse(t) }); }
+      }
+      if (f.kit?.css && !sheets.some(q => q.id === 'rvLookCss-' + f.look.id)) sheets.push({ id: 'rvLookCss-' + f.look.id, on: '', L: parse(f.kit.css) });
+    }
+    function rulesOf(f, extra) {
+      const has = new Set(), out = [], font = []; for (const e of f.d.querySelectorAll('*')) { if (e.id) has.add('#' + e.id); e.classList.forEach(c => has.add('.' + c)); }
+      const plain = s => { let o, t = s; do { o = t; t = t.replace(/\([^()]*\)/g, ''); } while (t !== o); return t; };
+      const used = s => {
+        if (!plain(s).split(',').some(p => (p.replace(/\[[^\]]*\]/g, '').replace(/::?[\w-]+/g, '').match(/[.#][\w-]+/g) || []).every(x => has.has(x)))) return false;
+        const q = s.replace(/::[\w-]+(\([^)]*\))?|:(before|after|first-line|first-letter)\b/g, '').replace(/(^|[,(>+~]\s*)(?=$|[,)])/g, '$1*');
+        try { return !!f.d.querySelector(q); } catch (e) { return true; }
+      };
+      const walk = L => { for (const [h, b] of L) {
+        if (h[0] !== '@') { if (used(h)) out.push(h + '{' + b + '}'); }
+        else if (h.startsWith('@font-face')) font.push(b);
+        else if (h.startsWith('@media')) { if (f.w.matchMedia(h.slice(6)).matches) walk(b); }
+        else if (h.startsWith('@supports')) { if (CSS.supports(h.slice(9).trim())) walk(b); }
+        else if (/^@(container|layer)/.test(h)) out.push(h + '{' + b + '}');
+      } };
+      sheets.forEach(q => { if (!q.on || f.w.matchMedia(q.on).matches) walk(q.L); });
+      const css = out.join('\n'); return font.filter(b => css.includes((/font-family:\s*["']?([^"';]+)/.exec(b) || [, '\n\n'])[1].trim())).map(b => '@font-face{' + b + '}').join('\n') + '\n' + css + '\n' + extra;
+    }
+
+    // ── one chapter, laid out and at rest
+    const REST = '*,*::before,*::after{animation:none!important;transition:none!important;content-visibility:visible!important;caret-color:transparent}html,body{margin:0!important;height:auto!important;min-height:0!important;overflow:hidden!important}#main{padding:0!important;margin:0!important;display:block!important}' +
+      '[data-yb-share],.do-link{display:none!important}#view-review{position:relative!important;height:auto!important;min-height:0!important;max-height:none!important}.sh-foot{display:flex;justify-content:space-between;align-items:center;gap:24px;font:600 15px/1.3 "Malgun Gothic",sans-serif;opacity:.78;position:relative;z-index:3}.sh-foot b{font-weight:800}.sh-foot{box-sizing:border-box;width:100%;margin:0 auto;padding:14px 24px 18px}';
+    async function draw(S, key, title, look, shape) {
+      const port = shape === 'port', vw = port ? PORT : LAND, vh = port ? 1125 : look.vh || 900, f = open(look, vw, vh); await kitOf(f); await readSheets(f);
+      const extra = REST + (look.shot || ''), sty = f.d.querySelector('style');
+      const paint = () => {
+        f.again = false; const v = f.v;
+        v.innerHTML = '<nav class="' + (look.nav || '') + '" style="display:none!important"><div class="da-tools"></div></nav>' + (f.kit ? T.page(S, key, f.kit) : T.page(S, key));
+        if (f.kit) f.kit.run(v, 'shot'); v.querySelectorAll('.first,.dh-in,.da-wait').forEach(e => e.classList.remove('first', 'dh-in', 'da-wait'));
+        v.insertAdjacentHTML('beforeend', '<div class="sh-foot"><span><b>' + T.esc(S.club || '') + '</b>　' + T.esc([S.season, title].filter(Boolean).join(' · ')) + '</span><span>야고비</span></div>');
+        v.querySelectorAll('img[loading]').forEach(i => i.removeAttribute('loading'));   // the page is off screen, a lazy picture would never come
+        // '누르면 …' says nothing on a picture
+        const tw = f.d.createTreeWalker(v, 4), hint = []; while (tw.nextNode()) if (/누르면|눌러|카드 열기|제목으로 정렬/.test(tw.currentNode.data) && tw.currentNode.data.length < 80) hint.push(tw.currentNode);
+        hint.forEach(n => { n.data = n.data.split(/(?<=[.。])\s+|\s*·\s*/).filter(t => !/누르면|눌러|카드 열기|제목으로 정렬/.test(t)).join(' '); const q = n.parentElement; if (!q.textContent.trim() && !q.querySelector('img,svg')) q.style.display = 'none'; });
+        f.busy++; T.images(v, () => f.busy--);
+      };
+      paint(); sty.textContent = px(f)(rulesOf(f, extra)); paint();   // a look measures itself, so it is drawn again once its styles are there
+      const end = Date.now() + 6000;
+      while (Date.now() < end) {
+        await wait(40); if (T.stop()) return null; if (f.again) { paint(); continue; }
+        if (!f.busy && [...f.d.images].every(i => i.complete)) break;
+      }
+      sty.textContent = px(f)(rulesOf(f, extra)); await f.d.fonts.ready; await wait(0);
+      const art = f.v.querySelector('nav').nextElementSibling, foot = f.v.querySelector('.sh-foot'), r = art.getBoundingClientRect(); if (r.width < vw - 60) { foot.style.width = r.width + 'px'; foot.style.paddingInline = f.w.getComputedStyle(art).paddingLeft; }
+      return f;
+    }
+
+    // ── the copy: pictures and letters are put inside, because a picture may not read anything from outside
+    async function inside(url, side) {
+      if (!url || /^(data:|#)/.test(url)) return url; const u = new URL(url, location.href).href; if (pics.has(u)) return pics.get(u);
+      let r = ''; try { const q = await fetch(u); if (q.ok) { let b = await q.blob(); if (b.size > 60000 && side && !/svg/.test(b.type)) { const i = await createImageBitmap(b), k = Math.min(1, side / Math.max(i.width, i.height)), c = document.createElement('canvas'); c.width = Math.max(1, i.width * k); c.height = Math.max(1, i.height * k); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); b = await new Promise(z => c.toBlob(z, 'image/webp', .92)) || b; } r = await dataUrl(b); } } catch (e) { }
+      pics.set(u, r); if (pics.size > 160) pics.delete(pics.keys().next().value); return r;
+    }
+    async function cssIn(css) { const L = [...new Set([...css.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)].map(m => m[1]).filter(u => !/^(data:|#)/.test(u)))], M = new Map(); for (const u of L) M.set(u, await inside(u)); return css.replace(/url\(\s*["']?([^"')]+)["']?\s*\)/g, (m, u) => M.has(u) ? M.get(u) ? 'url("' + M.get(u) + '")' : 'none' : m); }
+    async function face(name) {   // a font a look reads from its own file
+      if (!name) return ''; if (faces[name]) return faces[name];
+      const t = await (await fetch('/mod-' + name[0] + '.js?b=' + encodeURIComponent(T.tag))).text(), m = /atob\("([^"]+)"\)/.exec(t);
+      return m ? faces[name] = '@font-face{font-family:' + name[1] + ';src:url(data:font/woff2;base64,' + m[1] + ')}' : '';
+    }
+    async function copy(f, port) {
+      const v = f.v, box = [f.d.body, v, ...v.children].reduce((h, e) => Math.max(h, e.getBoundingClientRect().bottom), 0), W = f.vw, H = Math.max(Math.ceil(box), port ? 0 : W * .42), k = Math.min(K, 14000 / H);
+      const cs = e => f.w.getComputedStyle(e), clear = c => /^(transparent|rgba\(.*, 0\))$/.test(c), bg = [v, f.d.getElementById('main'), f.d.body, f.d.documentElement].map(e => cs(e).backgroundColor).find(c => !clear(c)) || '#14161b';
+      const lum = (bg.match(/[\d.]+/g) || []).slice(0, 3).reduce((n, v) => n + +v, 0); v.querySelector('.sh-foot').style.color = lum > 380 ? '#1c1c1e' : '#f3f3f5';
+      const A = [...f.d.documentElement.querySelectorAll('*')], root = f.d.documentElement.cloneNode(true), B = [...root.querySelectorAll('*')];
+      await Promise.all(A.map(async (e, i) => {
+        const c = B[i], at = e.localName === 'image' ? (e.hasAttribute('href') ? 'href' : 'xlink:href') : 'src';
+        if (e.localName === 'img' || e.localName === 'image') { const r = e.getBoundingClientRect(); c.setAttribute(at, await inside(e.getAttribute(at), Math.max(64, r.width, r.height) * 2) || 'data:,'); c.removeAttribute('loading'); c.removeAttribute('srcset'); }
+        else if (e.localName === 'canvas') { const g = f.d.createElement('img'); g.src = e.toDataURL(); g.setAttribute('style', e.getAttribute('style') || ''); g.className = e.className; c.replaceWith(g); }
+        else if (e.localName === 'details' && e.open) c.setAttribute('open', '');
+        const s = c.getAttribute('style'); if (s && /v[hwm]|url\(/.test(s)) c.setAttribute('style', await cssIn(px(f)(s)));
+      }));
+      root.querySelectorAll('head,script').forEach(e => e.remove());
+      const css = (await face(f.look.font)) + (await cssIn(f.d.querySelector('style').textContent)).replace(/:root\b/g, 'html') + '\nhtml{display:block;width:' + W + 'px;height:' + H + 'px;overflow:hidden}body{display:block}';
+      const xml = new XMLSerializer().serializeToString(root).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" style="font-size:' + cs(f.d.documentElement).fontSize + '" width="' + Math.round(W * k) + '" height="' + Math.round(H * k) + '" viewBox="0 0 ' + W + ' ' + H + '"><style>' + css.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</style><foreignObject width="' + W + '" height="' + H + '">' + xml + '</foreignObject></svg>';
+      const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await img.decode();
+      return { img, w: Math.round(W * k), h: Math.round(H * k), bg };
+    }
+
+    // the canvas is there at once, its picture follows (bookReady), so the share window can show it and the save can wait for it. One at a time.
+    let line = Promise.resolve();
+    function shot(S, key, title, look, shape) {
+      const c = document.createElement('canvas'), port = shape === 'port'; c.className = 'yb-print rc3'; c.width = port ? 1080 : 1920; c.height = port ? 1350 : 1080; c.dataset.print = key;
+      c.setAttribute('role', 'img'); c.setAttribute('aria-label', [S.club, S.season, title].filter(Boolean).join(' · '));
+      c.bookReady = line = line.then(async () => {
+        if (T.stop()) return false; const f = await draw(S, key, title, look, shape); if (!f) return false;
+        const p = await copy(f, port); c.width = p.w; c.height = p.h; const g = c.getContext('2d'); g.fillStyle = p.bg; g.fillRect(0, 0, p.w, p.h); g.drawImage(p.img, 0, 0, p.w, p.h); c.dataset.ready = 'true'; return true;
+      }).catch(e => { T.note('shot ' + look.id + ' ' + key + ' ' + (e && e.message || e)); return false; });
+      return c;
+    }
+    return { shot, close };
+  };
+})();
