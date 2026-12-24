@@ -19,6 +19,19 @@ namespace SeasonReview
             return Has(line, Kept) ? Says.Stands : Says.Checking;
         }
 
+        // var-fast-v1 (jacob 12-24 "var 골인정뜨는거 좀 늦는듯?"): FM gives the call without the word VAR ("심판이 아무런 문제도 발견하지 못했습니다! 골이
+        // 인정되네요!", three checks out of three), so the plate waited out the quiet time and turned 3.5 s late. While a check runs, a sentence that
+        // plainly says the goal counts ends it at once. Anything less plain still waits, and a goal that is off is still told by the score.
+        private static readonly string[] Given = { "골이 인정되네", "골이 인정됩니다", "골이 인정됐", "골이 인정되었", "골이 인정된다", "골을 인정합니다", "골을 인정했", "골로 인정됩니다", "골로 인정됐", "골로 인정되었", "득점이 인정됩니다", "득점이 인정됐", "득점이 인정되었", "득점이 인정되네", "goal stands", "goal will stand", "goal is given", "goal is awarded", "goal is confirmed", "goal has been given", "goal has been awarded" };
+        private static readonly string[] Unsure = { "?", "않", "아니", "만약", "여부", "whether", " if ", "n't", " not " };
+
+        internal static Says ReadCall(string line)
+        {
+            var says = Read(line);
+            if (says != Says.Nothing || string.IsNullOrEmpty(line)) return says;
+            return Has(line, Given) && !Has(line, Gone) && !Has(line, Unsure) && !Has(line, Waiting) ? Says.Stands : Says.Nothing;
+        }
+
         internal static bool Waits(string words) => Has(words, Waiting);
 
         private static bool About(string line)

@@ -45,7 +45,7 @@ namespace SeasonReview
                 _varNext = ms + 150;
                 if (LiveMatch.CardNow is { } card) VarSaid(_varWatch.Score(ms, Whole(card.Hs), Whole(card.As)), now);   // FM's own score, before any spoiler hold
                 TellVarCaption(ms);
-                if (_varWatch.Listening(ms)) VarSaid(_varWatch.Line(ms, VarLine.Read(VarText())), now);
+                if (_varWatch.Listening(ms)) VarSaid(_varWatch.Line(ms, VarCall(VarText())), now);
             }
             if (_igMode is IgMode.Band or IgMode.Moment) _varScene = LabGoalKey;
             StepVarHunt();
@@ -53,6 +53,13 @@ namespace SeasonReview
             if (!_varWatch.On) return;
             if (_igMode is IgMode.Band or IgMode.Moment) { _varTheirs = _igTheirs; DismissInFmGoal("VAR check"); }
             VarCardAway(now);
+        }
+
+        // var-fast-v1: the call is read without the word VAR only while a check runs, and never as "stands" under FM's own "goal off" caption.
+        private VarLine.Says VarCall(string line)
+        {
+            var says = _varWatch.On ? VarLine.ReadCall(line) : VarLine.Read(line);
+            return says == VarLine.Says.Stands && _varOffSaid ? VarLine.Says.Nothing : says;
         }
 
         private void VarSaid(string why, DateTime now)
@@ -79,7 +86,7 @@ namespace SeasonReview
 
         // var-cap-v1: FM's own caption under the picture has a kind for a video check (4) and for a goal that is off (6), whatever the language.
         // What its number for the call means is not written anywhere, so that part is only told to the log next to the commentary line.
-        private int _varCap; private bool _varCapOff;
+        private int _varCap; private bool _varCapOff, _varOffSaid;
 
         private void TellVarCaption(long ms)
         {
@@ -88,6 +95,7 @@ namespace SeasonReview
             {
                 var state = _ngRunning && _ngUi != null ? _ngUi.m_matchUIState : null;
                 int kind = state != null && state.m_lowerThirdVisible?.Value == true ? state.m_lowerThirdType?.Value ?? 0 : 0;
+                _varOffSaid = kind == 6;
                 int call = kind is 4 or 6 ? state.m_lowerThirdVARDescription?.Value ?? -1 : 0;
                 int now = kind is 4 or 6 ? kind * 1000 + call + 1 : 0;
                 if (now == _varCap) return;
