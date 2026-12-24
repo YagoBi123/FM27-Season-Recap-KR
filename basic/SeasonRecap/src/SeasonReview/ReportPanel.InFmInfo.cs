@@ -28,7 +28,9 @@ namespace SeasonReview
         private DateTime _infoNextData, _infoPageAt, _infoRetryAt, _deskNextPaint, _deskLostAt;
         private double _infoCreateMs = -1;
         private long _deskSerial = -1;
-        private static float DeskUnit => Mathf.Max(PpPx(1f), .92f / PpPanelScale());
+        // infm-fit-small-v1 (FM코리아 12-23 laptop · jacob "비율도 맞추고"): the readable floor was .92 real px per design px, so under 1080p the
+        // board kept its pixel size and took a bigger share of FM (864p +15 %, 768p +29 %) and could not be made smaller. Floor = .8 (12.5 px text ≥ 10 real px).
+        private static float DeskUnit => Mathf.Max(PpPx(1f), .8f / PpPanelScale());
 
         private void TickInFmInfo()
         {

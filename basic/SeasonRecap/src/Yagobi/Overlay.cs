@@ -60,7 +60,76 @@ namespace Yagobi
         private double _zoom = 1; private bool _rsz, _rszHot; private Point _rszFrom; private double _rszZ0; private Size _rszS0; private Point _rszP0; private bool _rszFlushR, _rszMoved; private int _reR, _reB;   // ov-edge4-v1: a left/top drag keeps the right/bottom side where it was (screen px, 0 = none)   // ov-redge-v1b: the panel sat against the right edge when the resize began
         // ov-edge-v1 (jacob 12-12 22:41 KST "끝쪽 누르면서 드레그하면 크기 변경 · 가로세로 둘다" + "오버레이 다"): 1 = corner (zoom), 2 = right edge (width), 3 = bottom edge (height)
         private int _rszMode, _rszHotMode; private int _boxSentW, _boxSentH;
-        private float Sc { get { return (_addon == null ? DeviceDpi / 96f : _addonScale) * (float)_zoom; } }
+        private float Sc { get { return (_addon == null ? Mon * (float)Fit : _addonScale) * (float)_zoom; } }
+        // ov-mon-dpi-v1 (PC 12-23, Windows scale 125 %: the stage window's outline was cut at 80 % of the page — DeviceDpi said 96 while the
+        // WebView drew at the monitor's 120): the page's CSS px are converted with the DPI of the monitor FM is on (as the addon layout
+        // already does), not with what WinForms remembers for this form. Re-read about once a second with the fit.
+        private float _mon = -1;
+        private float Mon { get { return _mon > 0 ? _mon : DeviceDpi / 96f; } }
+        private void RefreshMon() { try { ScreenInfo(out string k, out float sc, DeviceDpi); if (sc >= 0.5f && sc <= 8f) _mon = sc; } catch (Exception) { } }
+        // ov-fit-small-v3 (FM코리아 12-23, 1920×1080 laptop: windows over FM too big · jacob 12-23 "비율도 맞추고"): the windows were sized in CSS px ×
+        // Windows scale and never looked at FM's size, so the narrower FM the bigger their share of it (정보판 25 % of a 2560 screen, 35 % of 1536).
+        // Fit = FM width / 2560 (the 2560-wide share at the user's own Windows scale), never under 0.8 real px per CSS px (text stays readable),
+        // 60 %–100 %, 5 % steps; FM 2560 wide or more = 1 (nothing changes there). It multiplies the Windows scale, so the user's own zoom
+        // (60–200 %) and the 작게 · 보통 · 크게 setting keep their meaning. Measured only while FM's window is found (not minimised) and again each time the page sends its size, so a resized FM is followed. The 배치 편집 (addon) layout has its own scale.
+        private double _fit = -1;
+        private double Fit { get { return _fit > 0 ? _fit : 1; } }
+        private void RefreshFit()
+        {
+            try
+            {
+                if (_rsz || _moving || _drag) return;
+                RefreshMon();
+                var fm = FmMain();
+                if (fm == IntPtr.Zero || IsIconic(fm)) return;
+                int w = GameArea().Width; double s = Math.Max(0.5, Mon);
+                if (w < 640) return;
+                double f = Math.Max(0.6, Math.Min(1, Math.Round(Math.Max(w / 2560.0, 0.8 / s) * 20) / 20));
+                if (Math.Abs(f - Fit) < 0.001) { _fit = f; return; }
+                _fit = f;
+                YLog.Write("오버레이 화면 맞춤: " + Kind + " FM 폭 " + w + ", 배율 " + Math.Round(s * 100) + "% → " + Math.Round(f * 100) + "%");
+            }
+            catch (Exception) { }
+        }
+        // ov-fit-small-v3c (PC 12-23: a window that was already up kept its old size and place after FM's window was resized or maximised —
+        // nothing re-measured until the page happened to send a new size, and the stage window never does): about once a second a shown window
+        // checks FM's picture. A new fit re-zooms the page and rescales the window; a moved or resized FM gets the window placed again.
+        private int _followEvery; private Rectangle _followArea;
+        private void FollowFm()
+        {
+            if (++_followEvery < 25) return;
+            _followEvery = 0;
+            try
+            {
+                if (!_shown || _moving || _drag || _rsz || _rszHot || _addon != null) return;
+                var fm = FmMain();
+                if (fm == IntPtr.Zero || IsIconic(fm)) return;
+                double old = Fit * Mon;
+                RefreshFit();
+                double now = Fit * Mon;
+                bool refit = Math.Abs(now - old) > 0.001;
+                if (refit)
+                {
+                    try { _web.ZoomFactor = WebZoom(_zoom); } catch (Exception) { }
+                    if (!_stWin) _size = new Size(Math.Max(1, (int)Math.Round(_size.Width * now / old)), Math.Max(1, (int)Math.Round(_size.Height * now / old)));
+                }
+                var area = GameArea();
+                if (_stWin) _size = area.Size;
+                if (refit || area != _followArea)
+                {
+                    bool first = _followArea.IsEmpty; _followArea = area;
+                    if (refit || !first)
+                    {
+                        Place();
+                        if (refit) Round();   // same bounds, new scale: the outline is cut again
+                        // the page's height limit follows FM too (it was pushed once, when the page was made)
+                        try { if (_web.CoreWebView2 != null) _web.CoreWebView2.ExecuteScriptAsync("window.__ovMax=" + HCap().ToString(CultureInfo.InvariantCulture) + ";"); } catch (Exception) { }
+                    }
+                }
+            }
+            catch (Exception) { }
+        }
+        private double WebZoom(double z) { return _addon == null ? z * Fit : z; }
         private Rectangle[] _hots = new Rectangle[0];   // one-hot-v1: a part of the chat window that takes clicks itself (the info board's ‹ › and dots in the combined window)
 
         // Alt held over the panel: it takes the mouse so it can be dragged; otherwise clicks go to the game.
@@ -125,6 +194,7 @@ namespace Yagobi
         private void AltTick()
         {
             if (IsDisposed || !IsHandleCreated) return;
+            FollowFm();
             if (++_fgEvery >= 6) { _fgEvery = 0; bool ok = ForegroundOk(); if (ok != _fgOk) { _fgOk = ok; ApplyOpacity(); } }
             if (_fgEvery == 0) VisPush();   // cap-once-fm-v1
             if (_fgEvery == 0) WinWhy();   // ov-why-v1
@@ -163,7 +233,7 @@ namespace Yagobi
 
         // fit-75-v1 (Fable review 12-08: the taller chat window ran over FM's bottom rows at 1080p with 150 % scaling and on 1366x768): the
         // height limit is 760 CSS px or three quarters of FM's screen, whichever is smaller; the page reads it as __ovMax and fits its lines.
-        private int HCap() { try { float sc = DeviceDpi / 96f; int h = (int)(GameArea().Height * 0.75f / sc); return Math.Max(300, Math.Min(760, h)); } catch (Exception) { return 560; } }
+        private int HCap() { try { float sc = _addon == null ? Mon * (float)Fit : DeviceDpi / 96f; int h = (int)(GameArea().Height * 0.75f / sc); return Math.Max(300, Math.Min(760, h)); } catch (Exception) { return 560; } }
 
         private bool HotAt(Point cursor)
         {
@@ -248,7 +318,7 @@ namespace Yagobi
         private void ApplyZoom(double z)
         {
             double old = _zoom; _zoom = z;
-            try { _web.ZoomFactor = z; } catch (Exception) { }
+            try { _web.ZoomFactor = WebZoom(z); } catch (Exception) { }
             if (!_shown || old <= 0) return;
             _size = new Size((int)Math.Round(_size.Width / old * z), (int)Math.Round(_size.Height / old * z));
             try { var a = ClampArea(); int x = Math.Max(a.Left, Math.Min(a.Right - _size.Width, Left)), y = Math.Max(a.Top, Math.Min(a.Bottom - _size.Height, Top)); var nb = new Rectangle(x, y, _size.Width, _size.Height); if (Bounds != nb) { Bounds = nb; Round(); } } catch (Exception) { }
@@ -471,9 +541,11 @@ namespace Yagobi
                 try { await Task.Delay(2000 * misses); if (!IsDisposed && _web.CoreWebView2 != null) _web.CoreWebView2.Navigate(_url); } catch (Exception) { }
             };
             // fan chat 12-03 (jacob: 3-4 more chat lines): the panel may be up to 560 px tall; the page reads this limit.
+            RefreshFit();
             try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovMax=" + HCap().ToString(CultureInfo.InvariantCulture) + ";"); } catch (Exception) { }
             try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovAll=1;"); } catch (Exception) { }
             try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovGrip=1;window.__ovGlass=1;window.__ovHot=1;"); } catch (Exception) { }   // grip-v1: this exe knows ov:grip   // layout-v1: this exe knows ov:alldone / ov:undo
+            try { if (WebZoom(_zoom) < 0.999) _web.ZoomFactor = WebZoom(_zoom); } catch (Exception) { }   // ov-fit-small-v3: small from the first paint
             core.Navigate(_url);
         }
 
@@ -570,6 +642,8 @@ namespace Yagobi
             _addonCss = new Size(w, h);
             // A parked overlay can first appear after the dashboard saved its layout.
             if (Main is MainForm owner && owner.AddonActive) SyncAddon(owner, false);
+            RefreshFit();
+            try { double zf = WebZoom(_zoom); if (Math.Abs(_web.ZoomFactor - zf) > 0.001) _web.ZoomFactor = zf; } catch (Exception) { }   // ov-fit-small-v3: a navigation that dropped the zoom gets it back
             float scale = Sc;   // ov-rsz-v1: × the user's zoom
             _size = new Size((int)(Math.Max(120, Math.Min(900, w)) * scale), (int)(Math.Max(24, Math.Min((int)(HCap() / _zoom), h)   /* lines-plus3b-v1: 560 → 760 (three more chat lines + the info board in one window) */) * scale));
             if (_addon != null) _size = AddonSize(GameArea(), _addonScale, _zoom);

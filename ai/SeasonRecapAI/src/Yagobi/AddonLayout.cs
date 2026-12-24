@@ -256,7 +256,7 @@ namespace Yagobi
             {
                 var core = _web.CoreWebView2;
                 if (core == null || !string.Equals(core.Source, _url, StringComparison.Ordinal)) return;
-                float scale = _addon == null ? DeviceDpi / 96f : _addonScale;
+                float scale = _addon == null ? Mon * (float)Fit : _addonScale;
                 int cap = Math.Max(300, Math.Min(760, (int)(GameArea().Height * 0.75 / scale)));
                 core.ExecuteScriptAsync(FormattableString.Invariant($"window.__ovZ={_zoom:0.####};window.__ovMax={cap};"));
             }
@@ -279,16 +279,14 @@ namespace Yagobi
                 if (_rszHot) { _rszHot = false; _rszHotMode = 0; CornerHint(false); }
                 if (_hideHeld) { _hideHeld = false; MarkHidden(); ApplyOpacity(); }
                 double z = slot?.Zoom ?? _addonOldZoom;
-                if (Math.Abs(z - _zoom) > 0.00001)
-                {
-                    _zoom = z;
-                    _web.ZoomFactor = z; // visual scale as well as native bounds
-                }
+                if (Math.Abs(z - _zoom) > 0.00001) _zoom = z;
+                // ov-fit-small-v3: the fit factor belongs to the plain layout only, so a mode flip changes the WebView zoom even at the same z
+                try { if (Math.Abs(_web.ZoomFactor - WebZoom(z)) > 0.0005) _web.ZoomFactor = WebZoom(z); } catch (Exception) { }
             }
             if (changed || redraw) PushAddonView();
             if (redraw && _shown)
             {
-                _size = AddonSize(GameArea(), slot == null ? DeviceDpi / 96f : _addonScale, _zoom);
+                _size = AddonSize(GameArea(), slot == null ? Mon * (float)Fit : _addonScale, _zoom);
                 Place();
                 Round();
             }

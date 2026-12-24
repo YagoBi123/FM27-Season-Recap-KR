@@ -63,17 +63,17 @@ namespace SeasonReview {
             internal bool Placing => _dragging || (_owner != null && ReferenceEquals(_owner._activeResize, this));
             private float LimitPp4Zoom(float scale)
             {
-                // Floor 12.5px information text at 11.5px on a 720p screen.
+                // Floor 12.5px information text at 10 real px (infm-fit-small-v1; was 11.5).
                 if (Id == "info" || IsStrip)
                 {
-                    float minimum = Mathf.Max(.8f, .92f / (DeskUnit * PpPanelScale()));
+                    float minimum = Mathf.Max(.8f, .8f / (DeskUnit * PpPanelScale()));   // infm-fit-small-v1: 1080p can shrink to 80 % (was 92 %: a corner drag did nothing)
                     float stripWidth = (Id == "board" ? 556f : Id == "cap" ? 470f : 352f) * DeskUnit;
                     return Mathf.Clamp(scale, minimum, Mathf.Max(minimum, Mathf.Min(2f, Screen.width / (PpPanelScale() * stripWidth))));
                 }
                 if (Id is "scorer" or "goal") return Mathf.Clamp(scale, BasePanelScale() < 1f ? 1f : .8f, 2f);
                 if (!IsPp4) return scale;
                 // Keep the smallest R6 text at 11.5 screen pixels, including saved resize transforms.
-                float min = Mathf.Max(.8f, 1f / (Pp4Unit() * PpPanelScale()));
+                float min = Mathf.Max(.8f, .87f / (Pp4Unit() * PpPanelScale()));   // infm-fit-small-v1: 11.5 px text ≥ 10 real px (was 11.5)
                 float width = Mathf.Max(1, _owner._pp4?.Width ?? _approxW);
                 float max = Mathf.Min(2f, Screen.width / PpPanelScale() * .5f / width);
                 // The expanded player and the full 42px detail need to fit together.
