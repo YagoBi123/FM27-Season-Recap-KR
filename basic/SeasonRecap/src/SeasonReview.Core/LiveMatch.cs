@@ -1321,6 +1321,9 @@ namespace SeasonReview
                 _leftFtKey = key; return true;
             }
         }
+        /// <summary>moment-here-v1: FM's match screen sent its flags within the last seconds, so it is in front right now.</summary>
+        internal static bool MatchScreenSeen(double seconds) => _flagsSeenAt != default && (DateTime.UtcNow - _flagsSeenAt).TotalSeconds <= seconds;
+        internal static DateTime FlagsSeenAt => _flagsSeenAt;
         internal static Detail MatchNow { get { var m = _last?.match; return m == null || !m.live || !LiveNow ? null : m; } }
 
         // othergoal: immutable value copies from the latest live read. Never expose mutable FM snapshots.

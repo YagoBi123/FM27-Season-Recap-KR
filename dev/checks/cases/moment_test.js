@@ -108,7 +108,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)), rows = [];
     await run('cup final won on penalties', { comp: 'FA컵', stage: '결승', steps: [{ m: live(1, 1, 118, 'ExtraTimeSecondHalf') }, { m: done(1, 1, 120, 'PenaltyShootout', { mscore: '1 - 1 (5 - 4)' }) }] }, 'lift:');
     await run('cup final lost', { comp: 'FA컵', stage: '결승', steps: [{ m: live(0, 1, 88) }, { m: done(0, 1, 94) }] }, '');
     await run('left at 57, no result yet', { league: 1, comp: base.division, steps: [{ m: live(3, 0, 57) }, { m: done(3, 0, 57, 'SecondHalf') }] }, '');
-    await run('left at 57, FM says won', { league: 1, comp: base.division, end: 2600, steps: [{ m: live(1, 0, 57) }, { m: null }, { m: null, wait: 1500, x: { recent: [{ date: DAY, opp: OPP, league: true, gf: 4, ga: 1 }] } }] }, 'scarf:4-1');
+    // moment-here-v1: nothing of a match comes up once its screens are gone
+    const wonLater = { recent: [{ date: DAY, opp: OPP, league: true, gf: 4, ga: 1 }] };
+    await run('left at 57, FM says won later: nothing', { league: 1, comp: base.division, end: 2600, steps: [{ m: live(1, 0, 57) }, { m: null }, { m: null, wait: 3200, x: wonLater }, { m: null, x: wonLater }] }, '');
+    await run('one lost read is not leaving', { league: 1, comp: base.division, steps: [{ m: live(2, 1, 88) }, { m: null }, { m: done(2, 1, 94) }] }, 'scarf:2-1');
+    await run('level cup tie, left before FM settled it: nothing', { steps: [{ m: live(1, 1, 88) }, { m: live(1, 1, 94, 'FullTime') }, { m: null, wait: 3200 }, { m: null, x: { recent: [{ date: DAY, comp: 'EFL 컵', opp: OPP, league: false, gf: 1, ga: 1, penWin: true }] } }] }, '');
     const T0 = (mine, next, played) => base.table.map((r, i) => Object.assign({}, r, { mine: r.team === base.club })).sort((a, b) => b.mine - a.mine).map((r, i) => Object.assign(r, { pos: i + 1, points: i ? next - i : mine, played: played == null ? 44 : played, zone: i < 2 ? 'up' : i < 6 ? 'playoff' : '' }));
     const tb = (a, b, p) => ({ table: T0(a, b, p), chart: null, status: { position: 1 } });
     const lad = tb(90, 87);

@@ -63,7 +63,7 @@ namespace SeasonReview
                 // An FM screen stood in front: the clocks skip that time.
                 double gone = _momentTick == DateTime.MinValue ? 0 : (now - _momentTick).TotalSeconds;
                 if (gone > .4) foreach (var v in new[] { _moment, _momentSave })
-                    if (v != null) { v.Began = v.Began.AddSeconds(gone); v.Asked = v.Asked.AddSeconds(gone); if (v.Playing) SetScorerDisplay(v.Root, true); }
+                    if (v != null) { v.Began = v.Began.AddSeconds(gone); v.Asked = v.Asked.AddSeconds(gone); if (v.Playing && v.AwayAt == DateTime.MinValue) SetScorerDisplay(v.Root, true); }
                 _momentTick = now;
                 bool goal = IsInFmGoalShowing;
                 if (goal) _momentGoalAt = now;
@@ -85,9 +85,15 @@ namespace SeasonReview
             _momentCom = null; StopMomentFind();
         }
 
-        // FM's tactics screen or a dialog is in front: out of sight now, on again with the time that was left.
+        // FM's tactics screen or a dialog is in front: a save is out of sight and goes on afterwards. A win, title or MOM of a match is over with
+        // it: it used to wait here and came up minutes later over another screen (moment-here-v1).
         private void MomentAside()
         {
+            if (!MomentTalk)
+            {
+                if (_moment != null && !MomentFree(_moment)) { Plugin.L.LogInfo("[moment] " + _moment.Kind + " dropped: another FM screen opened"); EndMoment(DateTime.UtcNow); }
+                InFmMomentStore.ClearMatch();
+            }
             if (!MomentTalk) foreach (var v in new[] { _moment, _momentSave }) if (v?.Playing == true) SetScorerDisplay(v.Root, false);
             _momentCom = null; StopMomentFind();
         }
@@ -119,6 +125,7 @@ namespace SeasonReview
                 _moment = StartMoment(play, false, now);
                 return;
             }
+            if (!v.Playing && MomentTooLate(v)) { Plugin.L.LogInfo("[moment] " + v.Kind + " dropped: the match was left (" + v.Play.Age.ToString("0") + " s)"); EndMoment(now); return; }
             if (!v.Ready)
             {
                 if ((now - v.Asked).TotalSeconds > 20) { Plugin.L.LogWarning("[moment] " + v.Play.Id + " was not ready in time"); DropMoment(ref _moment); return; }
@@ -127,14 +134,15 @@ namespace SeasonReview
             }
             if (!v.Playing)
             {
-                if ((now - v.Asked).TotalSeconds > 60 || MomentTooLate(v)) { EndMoment(now); return; }   // the moment has passed
-                if (goal || _open || _momentSave?.Playing == true || LiveMatch.MatchNow?.replay == "True" ||
+                if ((now - v.Asked).TotalSeconds > 60) { EndMoment(now); return; }   // the moment has passed
+                if (goal || _open || !MomentHere(v) || _momentSave?.Playing == true || LiveMatch.MatchNow?.replay == "True" ||
                     _ifDelay > 0 && _ifDelay <= 30 && v.Play.Age < _ifDelay ||   // the user's own spoiler delay for goals holds here too
                     (now - _momentGoalAt).TotalSeconds < MomentAfterGoal || (now - _momentEndAt).TotalSeconds < MomentGap) return;
                 BeginMoment(v, now);
             }
             double age = (now - v.Began).TotalSeconds;
             if (MindMoment(v)) return;
+            if (MomentGone(v, now)) { Plugin.L.LogInfo("[moment] " + v.Kind + " ended: the match was left"); EndMoment(now); return; }
             if (_open || age >= v.Length) { EndMoment(now); return; }
             if (goal)
             {
@@ -166,13 +174,16 @@ namespace SeasonReview
                 _momentArmed = armed;
                 if (v?.Playing != true) return;
             }
-            else if (v == null || !v.Playing && (_momentArmed?.Id != armed.Id || _momentArmed?.Club != armed.Club || v.English != SceneWords.English))
+            else if (v == null || !v.Playing && (_momentArmed?.Id != armed.Id || _momentArmed?.Club != armed.Club || !ReferenceEquals(_momentArmed?.Face, armed.Face) || v.English != SceneWords.English))
             {
                 _momentArmed = armed;
                 if (goal || _moment != null || R3KickHold()) return;
                 DropMoment(ref _momentSave);
                 if (!MomentArt.Exists(armed.Id)) { InFmMomentStore.Clear(); return; }
-                _momentSave = StartMoment(new InFmMomentStore.Play { Id = armed.Id, Club = armed.Club }, true, now, armed.Keeper[^1]);
+                var play = new InFmMomentStore.Play { Id = armed.Id, Club = armed.Club };
+                play.Text["gk"] = armed.Keeper[^1]; play.Marks.Add("gk");
+                if (armed.Face != null) { play.Pictures["p"] = armed.Face; play.Marks.Add("face"); }
+                _momentSave = StartMoment(play, true, now, armed.Keeper[^1]);
                 return;
             }
             if (armed != null) _momentArmed = armed;

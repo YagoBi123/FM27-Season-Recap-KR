@@ -150,6 +150,7 @@
     else if (n === 3) { num = { h: 1, a: 1 }; text.sub = '승부차기 4 - 3'; }
     if (en) { on.en = 1; for (var q in text) if (typeof text[q] === 'string') text[q] = EN.reduce(function (t, r) { return t.replace(r[0], r[1]); }, text[q]); }
     var all = {}; for (var k in img) all[k] = up && k === 't' ? null : img[k];
+    if (id === 'fcutw') ['p', 'q', 'r'].forEach(function (k) { all[k] = all[k] || all.u; });
     return { club: ink, on: on, text: text, num: num, img: all };
   }
   // The sample lines in English. FM says the real ones itself (SceneWords.cs).
