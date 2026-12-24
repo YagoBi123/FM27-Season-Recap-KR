@@ -748,6 +748,7 @@ function isHT(m){
     if (!pop || pop.hasAttribute('data-ovt')) return;
     var t = null; try { t = Y.matchSet && Y.matchSet.tones && Y.matchSet.tones(); } catch (e) { t = null; } if (!t) return;
     var V = { p0: t.bg, p1: t.bg2, p2: t.track, p3: t.row, hot: t.ac, su: t.dim, fo: t.foe2, on: t.fill, tab: t.pn, hd: t.bg2, disc: t.bg };
+    var c = /#(\w\w)(\w\w)(\w\w) 65%/.exec(t.pn); if (c && parseInt(c[1], 16) * .3 + parseInt(c[2], 16) * .59 + parseInt(c[3], 16) * .11 > 150) { V.tab = '#' + c[1] + c[2] + c[3]; V.tabc = t.bg; }   // a white or yellow club: dark letters
     Object.keys(V).forEach(function (k) { pop.style.setProperty('--' + k, V[k]); });
   }
 
@@ -1074,7 +1075,9 @@ function isHT(m){
   });
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-htk]'); if (!b || !H.k) return; H.k.gone = true; var w = b.closest('.mtc-slot-p'); if (w) w.remove(); });
   document.addEventListener('change', function (e) {
-    var s = e.target; if (!s.matches || !H.plan) return;
+    var s = e.target; if (!s.matches) return;
+    if (s.name === 'hwtab') { H.tab = +s.value; return; }   // the open page stays when new figures redraw the window
+    if (!H.plan) return;
     if (s.matches('[data-ht-grp]')) { var gk = s.getAttribute('data-ht-grp'), gv = s.value, Cg = ctx(Y.state.data, Y.state.data.liveMatch.match); if (gv === '*') return; Cg.on.forEach(function (p) { if (grpOf(p) !== gk) return; if (gv) { H.plan.per[p.name] = gv; H.plan.perLine[p.name] = 0; } else { delete H.plan.per[p.name]; delete H.plan.perLine[p.name]; } }); draw(); return; }
     if (!s.matches('[data-ht-per]')) return;
     var n = s.getAttribute('data-ht-per'), v = s.value.split(':'); if (v[0]) { H.plan.per[n] = v[0]; H.plan.perLine[n] = +(v[1] || 0); } else { delete H.plan.per[n]; delete H.plan.perLine[n]; } draw();
