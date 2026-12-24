@@ -58,7 +58,7 @@ namespace SeasonReview
                 int page = v.Voice?.Turn ?? 0; double each = v.Held ? DotHold : v.Pages[page].Seconds;
                 if (page < v.Pages.Length - 1 && (now - v.TurnAt).TotalSeconds >= each) { page++; v.TurnAt = now; v.Held = false; }
                 var say = v.Voice = v.Pages[page];
-                float k = width / (one ? place.W : BoardArt.Voice.W), scale = Mathf.Clamp(k * PpPanelScale(), .7f, 2.2f), h = say.H(a.Art), box = say.BoxW(a.Art, v.Minute), wide = say.Lead + box;
+                var mover = bottom ? _mvCap : _mvBoard; float zoom = ArtZoom(a, mover), k = width / (one ? place.W : BoardArt.Voice.W) * zoom, scale = Mathf.Clamp(k * PpPanelScale(), .7f, 2.2f), h = say.H(a.Art), box = say.BoxW(a.Art, v.Minute), wide = say.Lead + box;
                 string line = scale.ToString("0.###", CultureInfo.InvariantCulture) + "|" + v.Wear + "|" + (bare ? "bare" : FaceId + "|" + (pix != null)) + "|" + (one ? "" : v.Minute + "|" + v.At.Ticks + "|") + say.Shows, words = say.Stamp + "|" + line, stands = one ? "one" : v.At.Ticks + "|" + say.Shows;
                 if (v.Job?.IsCompleted == true)
                 {
@@ -82,36 +82,37 @@ namespace SeasonReview
                     });
                 }
                 if (v.Job != null) _deskNextPaint = now.AddMilliseconds(40);
-                d.CaptionWidth = wide * k / tall; d.CaptionHeight = h * k / tall; d.FullCaption = null;
+                d.CaptionWidth = wide * k / zoom / tall; d.CaptionHeight = h * k / zoom / tall; d.FullCaption = null;
                 if (d.CaptionShown) DeskShow(d.Band, d.CaptionShown = false);
                 if (one) { d.CaptionWidth = 0f; d.CaptionHeight = 0f; }
                 if (v.LineShown != line && !(v.On && v.Line == stands)) return true;   // its pictures are a moment away: what stands stays until then
                 if (v.Bottom != bottom) { v.Bottom = bottom; v.Root.Box.RemoveFromHierarchy(); (bottom ? _capCard : _boardCard).Add(v.Root.Box); }
-                DeskShow(v.Ground.Box, one); DeskShow(v.Photo.Box, !bare);
+                DeskShow(v.Ground.Box, one); DeskShow(v.Photo.Box, !bare); v.Root.Fit(1f / zoom); v.Ground.Fit(1f / zoom);
                 if (one)
                 {
                     if (a.K != k)
                     {
-                        a.K = k; float plate = place.PlateX * k, wider = place.PlateW * k, high = BoardArt.One.H * k;
-                        BandRect(v.Root.Box, 0f, 0f, width, high); BandRect(v.Ground.Box, plate, 0f, wider, high); v.Ground.Box.SendToBack(); v.Root.Box.BringToFront();
-                        BandRect(v.Photo.Box, 0f, BoardArt.One.PhotoY * k, BoardArt.One.Photo * k, BoardArt.One.Photo * k); v.Photo.Box.BringToFront();
+                        a.K = k; float plate = place.PlateX * k, wider = ArtPx(place.PlateW * k), high = ArtPx(BoardArt.One.H * k);
+                        BandRect(v.Root.Box, 0f, 0f, width * zoom, high); BandRect(v.Ground.Box, plate / zoom, 0f, wider, high); v.Ground.Box.SendToBack(); v.Root.Box.BringToFront();
+                        BandRect(v.Photo.Box, 0f, BoardArt.One.PhotoY * k, ArtPx(BoardArt.One.Photo * k), ArtPx(BoardArt.One.Photo * k)); v.Photo.Box.BringToFront();
                         BandRect(v.Clip, plate, 0f, wider, high); BandRect(a.Root.Box, 0f, 0f, wider, high); BandRect(v.Plate, 0f, 0f, wider, high);
-                        BandRect(v.Words.Box, 0f, BoardArt.One.RowY * k, wider, BoardArt.One.RowH * k);
+                        BandRect(v.Words.Box, 0f, BoardArt.One.RowY * k, wider, ArtPx(BoardArt.One.RowH * k));
                         DressParts(a, Array.Empty<BoardArt.Part>(), 0f); v.Settled = false;
                     }
                 }
-                else BandRect(v.Root.Box, 0f, y, wide * k, h * k);
+                else BandRect(v.Root.Box, 0f, y, ArtPx(wide * k), ArtPx(h * k));
                 if (!one && a.K != k)
                 {
-                    a.K = k; float left = say.Lead * k, tallBox = say.BoxH(a.Art) * k;
-                    BandRect(v.Photo.Box, 0f, 0f, left, h * k); BandRect(v.Clip, left, 0f, box * k, tallBox);
-                    BandRect(a.Root.Box, 0f, 0f, box * k, tallBox); BandRect(v.Plate, 0f, 0f, box * k, tallBox); BandRect(v.Words.Box, 0f, 0f, box * k, tallBox);
+                    a.K = k; float left = ArtPx(say.Lead * k), tallBox = ArtPx(say.BoxH(a.Art) * k), wideBox = ArtPx(box * k);
+                    BandRect(v.Photo.Box, 0f, 0f, left, ArtPx(h * k)); BandRect(v.Clip, left, 0f, wideBox, tallBox);
+                    BandRect(a.Root.Box, 0f, 0f, wideBox, tallBox); BandRect(v.Plate, 0f, 0f, wideBox, tallBox); BandRect(v.Words.Box, 0f, 0f, wideBox, tallBox);
                     DressParts(a, say.Parts(a.Art, v.Minute), 0f); v.Settled = false;
                 }
                 PumpArtFaces(a);
                 if (!v.On) { v.On = true; DeskShow(v.Root.Box, true); }
                 if (!v.Said) { v.Said = true; Plugin.L.LogInfo("[voice-art] on"); }
                 AnimateVoice(now);
+                if (v.Settled && !mover.Placing) { v.Root.Sit(zoom); if (one) v.Ground.Sit(zoom); }
                 return true;
 
                 void Take(VoiceMade made)

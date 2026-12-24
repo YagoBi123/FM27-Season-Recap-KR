@@ -50,14 +50,40 @@ namespace SeasonReview
                     if (_x != x || _y != y)
                     {
                         _x = x; _y = y;
-                        _style.translate = new StyleTranslate(new Translate(new Length(x), new Length(y), 0f));
+                        _style.translate = new StyleTranslate(new Translate(new Length(x * _fit + _dx), new Length(y * _fit + _dy), 0f));
                     }
-                    if (_s != scale || _sy != tall) { _s = scale; _sy = tall; _style.scale = new StyleScale(new Scale(new Vector3(scale, tall, 1f))); }
+                    if (_s != scale || _sy != tall) { _s = scale; _sy = tall; _style.scale = new StyleScale(new Scale(new Vector3(scale * _fit, tall * _fit, 1f))); }
                     if (_r != turn) { _r = turn; _style.rotate = new StyleRotate(new Rotate(new Angle(turn, AngleUnit.Degree))); }
                 }
                 catch (Exception) { Still = true; }
             }
             internal void Hide() => Pose(0f, 0f, 0f);
+
+            // crisp-v1: a piece that is laid out at its real size inside a card that is zoomed by 1/fit; dx/dy move it onto whole pixels.
+            private float _fit = 1f, _dx, _dy; private bool _cornered;
+            internal void Fit(float fit) { if (_fit != fit) Fit(fit, 0f, 0f); }   // the same zoom keeps its place on the pixels
+            private void Fit(float fit, float dx, float dy)
+            {
+                if (Still || _fit == fit && _dx == dx && _dy == dy) return;
+                _fit = fit; _dx = dx; _dy = dy;
+                try
+                {
+                    if (!_cornered) { _cornered = true; _style.transformOrigin = new StyleTransformOrigin(new TransformOrigin(new Length(0f), new Length(0f), 0f)); }
+                    float x = float.IsNaN(_x) ? 0f : _x, y = float.IsNaN(_x) ? 0f : _y, s = float.IsNaN(_s) ? 1f : _s, tall = float.IsNaN(_s) ? 1f : _sy;
+                    _style.translate = new StyleTranslate(new Translate(new Length(x * fit + dx), new Length(y * fit + dy), 0f));
+                    _style.scale = new StyleScale(new Scale(new Vector3(s * fit, tall * fit, 1f)));
+                }
+                catch (Exception) { Still = true; }
+            }
+
+            /// <summary>Moves a piece that stands still onto whole pixels of the screen; zoom = of the card around it.</summary>
+            internal void Sit(float zoom)
+            {
+                if (Still) return;
+                var r = Box.worldBound; float px = PpPanelScale(); if (!(r.width > 1f) || !float.IsFinite(r.xMin) || !float.IsFinite(r.yMin)) return;
+                float x = r.xMin * px, y = r.yMin * px, dx = Mathf.Round(x) - x, dy = Mathf.Round(y) - y;
+                if (Mathf.Abs(dx) > .03f || Mathf.Abs(dy) > .03f) Fit(1f / zoom, _dx + dx / (px * zoom), _dy + dy / (px * zoom));
+            }
         }
 
         private sealed class GoalLab
