@@ -18,7 +18,7 @@ namespace SeasonReview
             internal LabPart Root, Photo, Words, Ground; internal VisualElement Clip, Plate;   // Ground: the joined plate, under the card (board-one-v1); Plate then carries the frame of a theme
             internal Texture2D PhotoTex, PlateTex, WordsTex, GroundTex;
             internal BoardArt.Voice Voice; internal BoardArt.Voice[] Pages; internal string Json, Wear = "", Minute, Line, LineShown, PageShown; internal DateTime At, TurnAt;
-            internal Task<VoiceMade> Job; internal bool Bottom, One, On, Settled, Said, Held; internal DateTime ShownAt, PageAt, EnterAt;
+            internal Task<VoiceMade> Job; internal bool Bottom, One, Bare, On, Settled, Said, Held; internal DateTime ShownAt, PageAt, EnterAt;
         }
         private sealed class VoiceMade { internal string Line, Page; internal BoardArt.Picture Photo, Plate, Words, Man, Ground; internal Dictionary<string, BoardArt.Picture> Sheets; }
 
@@ -39,11 +39,12 @@ namespace SeasonReview
                     if (!a.Loading.IsCompletedSuccessfully) { FailVoice(a.Loading.Exception?.GetBaseException().Message ?? "no letters"); return false; }
                     a.Art = a.Loading.Result; a.Loading = null;
                 }
+                bool bare = NoFace; var place = BoardArt.One.For(bare); var pix = FacePix;
                 string json = rest ? "" : check ? VarSaying : _deskCapSay; DateTime at = rest ? default : check ? _varSince : _deskCapAt;
-                if (v.Json != json || v.At != at || v.One != one)
+                if (v.Json != json || v.At != at || v.One != one || v.Bare != bare)
                 {
-                    v.Json = json; v.At = at; v.One = one; v.Minute = rest ? "" : _deskMinute ?? "";   // the minute it was said, as on the web
-                    var said = rest ? BoardArt.Voice.Rest() : BoardArt.Voice.Read(json); if (said != null) said.Joined = one;
+                    v.Json = json; v.At = at; v.One = one; v.Bare = bare; v.Minute = rest ? "" : _deskMinute ?? "";   // the minute it was said, as on the web
+                    var said = rest ? BoardArt.Voice.Rest() : BoardArt.Voice.Read(json); if (said != null) { said.Joined = one; said.Bare = bare; }
                     v.Pages = said != null && said.Can(a.Art, v.Minute) ? said.Split(a.Art) : null;
                     if (v.Pages != null) foreach (var p in v.Pages) p.Cloth = InFmLook.Rgb(BoardColor(d.MineHome != p.Theirs ? d.HomeHex : d.AwayHex, P4Rgb(0x7a2a9a)));
                     v.Voice = null; v.TurnAt = rest ? now : check ? _varSince : _deskCapAt; v.Held = false; v.Wear = null;
@@ -57,8 +58,8 @@ namespace SeasonReview
                 int page = v.Voice?.Turn ?? 0; double each = v.Held ? DotHold : v.Pages[page].Seconds;
                 if (page < v.Pages.Length - 1 && (now - v.TurnAt).TotalSeconds >= each) { page++; v.TurnAt = now; v.Held = false; }
                 var say = v.Voice = v.Pages[page];
-                float k = width / (one ? BoardArt.One.W : BoardArt.Voice.W), scale = Mathf.Clamp(k * PpPanelScale(), .7f, 2.2f), h = say.H(a.Art), box = say.BoxW(a.Art, v.Minute), wide = BoardArt.Voice.PhotoW + box;
-                string line = scale.ToString("0.###", CultureInfo.InvariantCulture) + "|" + v.Wear + "|" + _ipAsstId + "|" + (_deskCapPhoto && _ipAsstPix != null) + "|" + (one ? "" : v.Minute + "|" + v.At.Ticks + "|") + say.Shows, words = say.Stamp + "|" + line, stands = one ? "one" : v.At.Ticks + "|" + say.Shows;
+                float k = width / (one ? place.W : BoardArt.Voice.W), scale = Mathf.Clamp(k * PpPanelScale(), .7f, 2.2f), h = say.H(a.Art), box = say.BoxW(a.Art, v.Minute), wide = say.Lead + box;
+                string line = scale.ToString("0.###", CultureInfo.InvariantCulture) + "|" + v.Wear + "|" + (bare ? "bare" : FaceId + "|" + (pix != null)) + "|" + (one ? "" : v.Minute + "|" + v.At.Ticks + "|") + say.Shows, words = say.Stamp + "|" + line, stands = one ? "one" : v.At.Ticks + "|" + say.Shows;
                 if (v.Job?.IsCompleted == true)
                 {
                     var job = v.Job; v.Job = null;
@@ -67,7 +68,7 @@ namespace SeasonReview
                 }
                 if (v.PageShown != words && v.Job == null)
                 {
-                    var art = a.Art; string minute = v.Minute; bool whole = v.LineShown != line, man = a.Set[(int)Shared.Man] == null; var pix = _deskCapPhoto ? _ipAsstPix : null;
+                    var art = a.Art; string minute = v.Minute; bool whole = v.LineShown != line, man = a.Set[(int)Shared.Man] == null;
                     v.Job = Task.Run(() =>   // System and SeasonReview.Core only on this worker
                     {
                         var made = new VoiceMade { Line = line, Page = words, Words = one ? say.RowWords(art, scale) : say.Words(art, scale, minute) }; if (!whole) return made;
@@ -86,12 +87,12 @@ namespace SeasonReview
                 if (one) { d.CaptionWidth = 0f; d.CaptionHeight = 0f; }
                 if (v.LineShown != line && !(v.On && v.Line == stands)) return true;   // its pictures are a moment away: what stands stays until then
                 if (v.Bottom != bottom) { v.Bottom = bottom; v.Root.Box.RemoveFromHierarchy(); (bottom ? _capCard : _boardCard).Add(v.Root.Box); }
-                DeskShow(v.Ground.Box, one);
+                DeskShow(v.Ground.Box, one); DeskShow(v.Photo.Box, !bare);
                 if (one)
                 {
                     if (a.K != k)
                     {
-                        a.K = k; float plate = BoardArt.One.PlateX * k, wider = BoardArt.One.PlateW * k, high = BoardArt.One.H * k;
+                        a.K = k; float plate = place.PlateX * k, wider = place.PlateW * k, high = BoardArt.One.H * k;
                         BandRect(v.Root.Box, 0f, 0f, width, high); BandRect(v.Ground.Box, plate, 0f, wider, high); v.Ground.Box.SendToBack(); v.Root.Box.BringToFront();
                         BandRect(v.Photo.Box, 0f, BoardArt.One.PhotoY * k, BoardArt.One.Photo * k, BoardArt.One.Photo * k); v.Photo.Box.BringToFront();
                         BandRect(v.Clip, plate, 0f, wider, high); BandRect(a.Root.Box, 0f, 0f, wider, high); BandRect(v.Plate, 0f, 0f, wider, high);
@@ -102,7 +103,7 @@ namespace SeasonReview
                 else BandRect(v.Root.Box, 0f, y, wide * k, h * k);
                 if (!one && a.K != k)
                 {
-                    a.K = k; float left = BoardArt.Voice.PhotoW * k, tallBox = say.BoxH(a.Art) * k;
+                    a.K = k; float left = say.Lead * k, tallBox = say.BoxH(a.Art) * k;
                     BandRect(v.Photo.Box, 0f, 0f, left, h * k); BandRect(v.Clip, left, 0f, box * k, tallBox);
                     BandRect(a.Root.Box, 0f, 0f, box * k, tallBox); BandRect(v.Plate, 0f, 0f, box * k, tallBox); BandRect(v.Words.Box, 0f, 0f, box * k, tallBox);
                     DressParts(a, say.Parts(a.Art, v.Minute), 0f); v.Settled = false;
@@ -141,7 +142,7 @@ namespace SeasonReview
         private bool TapVoice()
         {
             var v = _voice; if (v?.On != true || v.Voice is not { Turns: > 1 } say) return false;
-            int dot = say.Joined ? DotUnder(v.Words.Box, BoardArt.One.PlateW, say.RowDotX, say.Turns, BoardArt.One.RowH) : DotUnder(v.Art.Root.Box, BoardArt.Voice.Full, say.DotX(v.Art.Art, v.Minute), say.Turns); if (dot < 0) return false;
+            int dot = say.Joined ? DotUnder(v.Words.Box, say.Place.PlateW, say.RowDotX, say.Turns, BoardArt.One.RowH) : DotUnder(v.Art.Root.Box, say.Full, say.DotX(v.Art.Art, v.Minute), say.Turns); if (dot < 0) return false;
             var now = DateTime.UtcNow;
             v.Voice = v.Pages[dot]; v.TurnAt = now; v.Held = true; _capHold = now.AddSeconds(DotHold); _deskNextPaint = default;
             return true;

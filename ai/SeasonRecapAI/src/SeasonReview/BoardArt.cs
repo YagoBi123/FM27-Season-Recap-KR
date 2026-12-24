@@ -78,7 +78,7 @@ namespace SeasonReview
             var c = Canvas.Empty(Width, Height, scale); float radius = tone.Round * scale;
             for (int y = 0; y < c.H; y++) for (int x = 0; x < c.W; x++)
             {
-                float round = tone.Joined && (x < c.W / 2 || y > c.H / 2) ? 1f : Corner(x, y, c.W, c.H, radius);
+                float round = tone.Joined && (x < c.W / 2 && !tone.Alone || y > c.H / 2) ? 1f : Corner(x, y, c.W, c.H, radius);
                 if (round > 0f) c.Put(x, y, tone.Plate((x + .5f) / c.W), round);
             }
             if (tone.Wear != "") { Cloth(c, tone); if (!tone.Joined) Edge(c, 0f, tone); }

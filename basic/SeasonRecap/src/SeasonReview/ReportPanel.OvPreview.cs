@@ -111,18 +111,24 @@ namespace SeasonReview
             var frame = QuickBox(b, u, 16, 204, 272, 164); frame.style.backgroundColor = new StyleColor(P4Rgb(0x2C5A34)); frame.style.overflow = _hidden; Round(frame, 6 * u);
             bool scene = p.Piece == "goal", one = !p.Whole && (p.Piece is "board" or "cap") && OvsSeat(p) == "one";   // board-one-v1: both on one plate
             p.Want = v.Tab == 2 ? null : scene ? "ovscene-" + OvsSceneOf(p.Scene ?? InFmCfg.GetStr("goal", "scene", ""), theme) : one ? "ovone" : p.Whole || OvsCuts.ContainsKey(p.Piece) ? "ovlook-" + theme : null;
-            if (v.Tab == 2) OvsTimeline(frame, u, p.Piece);
+            bool face = p.Piece == "cap" && p.Scene == "photo";
+            if (face && OwnPhoto)
+            {
+                var ring = QuickBox(frame, u, 70, 16, 132, 132); ring.style.overflow = _hidden; Round(ring, 66 * u); P4Border(ring, 4 * u, look.Accent); SetPicture(ring, _ownFaceTex);
+            }
+            else if (face) QuickLabel(frame, u, 20, 57, 232, 50, "아직 사진이 없어요", 14, QuickText, true);
+            else if (v.Tab == 2) OvsTimeline(frame, u, p.Piece);
             else if (p.Want == null) OvsSketch(frame, u, p.Piece, look);
             else if (p.Tex != null && p.Have == p.Want)
             {
-                float w = scene ? OvsSceneW : one ? 700f : OvsPicW, h = scene ? OvsSceneH : one ? 146f : OvsPicH;
+                float w = scene ? OvsSceneW : one ? 588f : OvsPicW, h = scene ? OvsSceneH : one ? 146f : OvsPicH;
                 var cut = scene || one || p.Whole ? new Rect(0, 0, w, h) : OvsCuts[p.Piece];
                 float k = Mathf.Min((p.Whole && !scene ? 272f : 260f) / cut.width, (p.Whole && !scene ? 164f : 152f) / cut.height);
                 var clip = QuickBox(frame, u, (272f - cut.width * k) / 2f, (164f - cut.height * k) / 2f, cut.width * k, cut.height * k); clip.style.overflow = _hidden;
                 SetPicture(QuickBox(clip, u, -cut.x * k, -cut.y * k, w * k, h * k), p.Tex);
             }
             // name, state, one or two lines
-            bool on = InFmCfg.PieceOn(p.Piece); string name = p.Whole ? OvsName(OvsThemes, theme) + " 테마" : one ? "정보판 + 비서" : at.Name;
+            bool on = InFmCfg.PieceOn(p.Piece); string name = p.Whole ? OvsName(OvsThemes, theme) + " 테마" : one ? "정보판 + 비서" : p.Piece == "cap" && p.Scene == "photo" ? "비서 사진" : at.Name;
             QuickLabel(b, u, 16, 373, 190, 26, name, 15, QuickText);
             string state = p.Whole ? theme == OvsWorn ? "쓰는 중" : "" : on ? "켜짐" : "꺼짐";
             if (state != "") { var chip = QuickLabel(b, u, 236, 377, 52, 20, state, 11.5f, on || p.Whole ? QuickInk : QuickMute, true); chip.style.backgroundColor = new StyleColor(P4Rgb(on || p.Whole ? 0xFFCA64 : 0x273644)); Round(chip, 10 * u); }

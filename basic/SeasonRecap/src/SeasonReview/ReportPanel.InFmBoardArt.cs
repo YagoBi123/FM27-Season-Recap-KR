@@ -141,7 +141,7 @@ namespace SeasonReview
                 Ours = Ink(accent, 3f), Ours2 = Ink(Color.Lerp(accent, look.Bg, .25f), 2f), Theirs = Ink(look.Muted, 3f)
             };
         }
-        private BoardArt.Tone OpenTone(BoardArt.Tone tone) => _artTones.TryGetValue(tone.Id + "+", out var open) ? open : _artTones[tone.Id + "+"] = tone.Open();
+        private BoardArt.Tone OpenTone(BoardArt.Tone tone) { string id = tone.Id + (NoFace ? "-" : "+"); return _artTones.TryGetValue(id, out var open) ? open : _artTones[id] = tone.Open(NoFace); }
         private static BoardArt.Tone Named(BoardArt.Tone tone, string id) { tone.Id = id; return tone; }
         private readonly Dictionary<string, BoardArt.Tone> _artTones = new() { ["lab"] = new BoardArt.Tone() };
 

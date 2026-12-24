@@ -86,7 +86,7 @@ namespace SeasonReview
                     v.Status.text = string.IsNullOrEmpty(error) ? "저장했어요. 경기 화면에 바로 반영돼요." : error;
                 }
                 if (v.Dirty) { v.Dirty = false; PaintOvSettings(v); v.Pre.Dirty = true; }
-                TickOvsPreview(v);
+                PumpFace(DateTime.UtcNow); TickOvsPreview(v);
             }
             catch (Exception e)
             {
@@ -286,6 +286,28 @@ namespace SeasonReview
             OvsBind(v, v.Events, up, () => move(1)); OvsBind(v, v.Events, down, () => move(-1));
         }
 
+        // 비서 사진: the folder, how close the face is, and with or without it.
+        private void OvsFaceRow(OvsView v, float y)
+        {
+            float u = v.U; bool off = InFmCfg.GetStr("cap", "face", "on") == "off", some = _ownFace?.Name != null;
+            string say = _ownFace?.Trouble ?? (off && some ? "넣은 사진을 쓰지 않고 있어요. 말 상자만 나와요." : OwnPhoto ? "이 얼굴이 비서 말 옆에 나와요. 다른 사진을 넣으면 새 사진으로 바뀌어요."
+                : "사진 폴더에 jpg나 png를 넣으면 비서 얼굴로 나와요. 없으면 말 상자만 나와요.");
+            void Show(VisualElement b) => OvsHover(v, b, "cap", scene: "photo", note: say);
+            var name = QuickLabel(v.Body, u, 25, y, 170, 32, "비서 사진", 12.8f, QuickText); name.pickingMode = PickingMode.Position; Show(name);
+            var open = OvsChip(v.Body, u, 506, y, 120, 32, "사진 폴더 열기", 13); OvsBind(v, v.Events, open, () => OpenOwnFaceFolder(v)); Show(open);
+            if (!some) return;
+            var use = OvsChip(v.Body, u, 380, y, 120, 32, off ? "사진 쓰기" : "사진 빼기", 13);
+            OvsBind(v, v.Events, use, () => { _ownFaceNext = default; OvsSave(v, ("cap.face", off ? "on" : "off")); }); Show(use);
+            if (!OwnPhoto) return;
+            int zoom = Math.Clamp(InFmCfg.GetInt("cap", "facezoom", 100), 100, 400);
+            void Step(float x, string sign, int by)
+            {
+                var chip = OvsChip(v.Body, u, x, y, 32, 32, sign, 16); Show(chip);
+                OvsBind(v, v.Events, chip, () => { int next = Math.Clamp(zoom + by, 100, 400); if (next == zoom) return; _ownFaceNext = default; OvsSave(v, ("cap.facezoom", next)); });
+            }
+            Step(212, "-", -25); QuickLabel(v.Body, u, 246, y, 92, 32, "얼굴 " + zoom + "%", 12.8f, QuickMint, true); Step(340, "+", 25);
+        }
+
         private void OvsTimesPage(OvsView v)
         {
             float u = v.U;
@@ -307,10 +329,11 @@ namespace SeasonReview
                 }
             }
             string where = InFmCfg.GetStr("cap", "where", "board"); if (where is not ("solo" or "one")) where = "board";
-            Choice(228, "장면 글자", "goal.lang", InFmCfg.GetStr("goal", "lang", "ko") == "en" ? "en" : "ko", new[] { ("ko", "한국어"), ("en", "English") });
-            Choice(268, "비서 자리", "cap.where", where, new[] { ("board", "정보판 아래"), ("one", "정보판에 합치기"), ("solo", "따로") }, "cap", id => id == "one" ? "정보판과 비서 말을 한 판으로 붙여요. 가리는 자리가 줄어요." : id == "solo" ? "비서만 화면 아래쪽에 따로 떠요." : "정보판과 비서가 위아래 두 상자로 나와요.");
-            QuickLabel(v.Body, u, 25, 312, 340, 32, "창들의 자리를 처음대로", 12.8f, QuickText);
-            var reset = OvsChip(v.Body, u, 500, 312, 126, 32, "처음 자리로", 13);
+            Choice(222, "장면 글자", "goal.lang", InFmCfg.GetStr("goal", "lang", "ko") == "en" ? "en" : "ko", new[] { ("ko", "한국어"), ("en", "English") });
+            Choice(257, "비서 자리", "cap.where", where, new[] { ("board", "정보판 아래"), ("one", "정보판에 합치기"), ("solo", "따로") }, "cap", id => id == "one" ? "정보판과 비서 말을 한 판으로 붙여요. 가리는 자리가 줄어요." : id == "solo" ? "비서만 화면 아래쪽에 따로 떠요." : "정보판과 비서가 위아래 두 상자로 나와요.");
+            OvsFaceRow(v, 292);
+            QuickLabel(v.Body, u, 25, 327, 340, 32, "창들의 자리를 처음대로", 12.8f, QuickText);
+            var reset = OvsChip(v.Body, u, 506, 327, 120, 32, "처음 자리로", 13);
             OvsBind(v, v.Events, reset, () =>
             {
                 _ = System.Threading.Tasks.Task.Run(() => InFmCfg.SaveHttpJson("{\"resetPlace\":[\"board\",\"cap\",\"info\",\"pp\",\"goal\",\"scorer\",\"subcard\",\"pktrack\",\"quick\"]}"));

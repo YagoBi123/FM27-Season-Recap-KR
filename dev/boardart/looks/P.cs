@@ -17,7 +17,7 @@ foreach (string id in "muk bcast sprint folio orbit manga arcade depart najeon j
     bool concept = BoardArt.KitFor(id, 0x1d4fa8) != null && ConceptArt.Known(id);
     var tone = id == "muk" ? new BoardArt.Tone() : concept ? BoardArt.Wear(id, 0x1d4fa8) : Look.Tone(id);
     var art = plain.Faced(tone.Wear); var parts = art.Dressed(card, tone, "71′");
-    var say = BoardArt.Voice.Read(Say).Split(art)[0]; say.Skin = id == "muk" ? null : tone; var said = say.Parts(art, "71′");
+    var said0 = BoardArt.Voice.Read(Say); said0.Bare = true; var say = said0.Split(art)[0]; say.Skin = id == "muk" ? null : tone; var said = say.Parts(art, "71′");
     object goal = null;
     if (id == "muk" || concept)
     {
@@ -28,7 +28,7 @@ foreach (string id in "muk bcast sprint folio orbit manga arcade depart najeon j
     o[id] = new { still = P(art.Still(card, Sc, tone, "71′")), minute = P(art.Minute("71′", Sc, tone)), panel = P(BoardArt.Panel(Sc, tone)), bar = P(BoardArt.Bar(tone.Ours2, tone.Ours)), back = P(BoardArt.Bar(tone.Ours, tone.Ours2)),
         ours = P(BoardArt.Column(tone.Ours, tone.Ours2)), theirs = P(BoardArt.Column(tone.Theirs, tone.Theirs)), ball = P(BoardArt.Ball(Sc)), man = P(BoardArt.Man(Sc, tone)),
         sheets = art.Sheets(parts, Sc, new HashSet<string>(), tone).ToDictionary(v => v.Key, v => P(v.Value)), parts = parts.Select(p => Part(p, BoardArt.SheetCells(p))), goal,
-        photo = P(say.Portrait(art, Sc, default)), plate = P(say.Plate(art, Sc, "71′")), words = P(say.Words(art, Sc, "71′")), voiceSheets = art.Sheets(said, Sc, new HashSet<string>()).ToDictionary(v => v.Key, v => P(v.Value)),
+        plate = P(say.Plate(art, Sc, "71′")), words = P(say.Words(art, Sc, "71′")), voiceSheets = art.Sheets(said, Sc, new HashSet<string>()).ToDictionary(v => v.Key, v => P(v.Value)),
         said = said.Select(p => Part(p, BoardArt.SheetCells(p))), head = concept ? Convert.ToBase64String(ConceptArt.Header(id, 0x1d4fa8)) : null, body = concept && ConceptArt.Body(id) is { } b ? Convert.ToBase64String(b) : null };
 }
 File.WriteAllText(args[1], JsonSerializer.Serialize(o, new JsonSerializerOptions { IncludeFields = true }));

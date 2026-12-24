@@ -214,15 +214,15 @@ namespace SeasonReview
             // board-one-v1 (jacob 12-24 11:44 KST, A '얼굴 옆 두 줄'; '따로' stays the start, 11:48): the card keeps its size, the piece gets wider by the picture
             // at the left. Without a card, in a break, folded, or where it cannot be drawn, both stand as they do apart.
             float whole = JoinBoard(page, width * tall, u);
-            bool one = whole > 0f;
-            var art = StepArtBoard(d, page, one ? whole / BoardArt.One.W * BoardArt.Width * BoardArt.One.CardK : width * tall, _mvBoard.Folded, now, one);
+            bool one = whole > 0f; var place = BoardArt.One.For(NoFace);
+            var art = StepArtBoard(d, page, one ? whole / place.W * BoardArt.Width * BoardArt.One.CardK : width * tall, _mvBoard.Folded, now, one);
             if (one && art == ArtTurn.Plain) one = false;
             if (art == ArtTurn.Wait) return;   // the old card is leaving or the new picture is being painted: a quarter second at most
             bool drawn = art == ArtTurn.Show;
             float cardHeight = drawn ? BoardArt.Height * (width / BoardArt.Width) : 58 * u;
             s.HasPage = page != null;
             bool bottom = SoloCaption;
-            TakeWaitingCaption(now);
+            TakeWaitingCaption(now); PumpFace(now);
             bool cap = MayDrawCaption && (one || _deskCapUntil > now || CapStands) && (bottom ? SoloVisibleNow : top);
             bool show = page != null || cap && !bottom;
             bool bottomFold = bottom && _mvCap.Folded;
@@ -264,7 +264,7 @@ namespace SeasonReview
                 else if (page != null && !drawn) PaintBoardCard(d, page);
                 float w = folded ? 100 * u : (page != null ? width : d.CaptionWidth) * tall;
                 if (one) w = whole;
-                float h = one ? whole * BoardArt.One.H / BoardArt.One.W : folded ? 28 * u : ((page != null ? cardHeight : 0) + (cap && !bottom ? d.CaptionHeight : 0)) * tall;
+                float h = one ? whole * BoardArt.One.H / place.W : folded ? 28 * u : ((page != null ? cardHeight : 0) + (cap && !bottom ? d.CaptionHeight : 0)) * tall;
                 if (w != s.Width || h != s.Height)
                 {
                     _boardCard.style.width = s.Width = w;
@@ -288,6 +288,7 @@ namespace SeasonReview
             if ((changed || _infoBuiltPlace == null) && _infoOn) RepositionDesk();
         }
 
+        partial void PumpFace(DateTime now);   // the editions without the Yagobi window look for a picture of the 비서 themselves
         private string _joinFail; private float _joinLaid = -1f;   // the line that could not be painted in the row
         // The width of the joined piece, 0 = the two stand apart.
         private float JoinBoard(BoardModel page, float board, float u)
@@ -296,15 +297,15 @@ namespace SeasonReview
             if (_joinFail != null) { if ((_deskCapSay ?? "") == _joinFail || VarOn && VarSaying == _joinFail) return 0f; _joinFail = null; }
             var a = (_voice ??= MakeVoice(false)).Art;
             if (a.Art == null) { if (!a.Loading.IsCompletedSuccessfully) return 0f; a.Art = a.Loading.Result; a.Loading = null; }
-            float whole = board * BoardArt.One.W / BoardArt.Width, gap = BoardGapWidth();
+            float wide = BoardArt.One.For(NoFace).W, whole = board * wide / BoardArt.Width, gap = BoardGapWidth();
             if (board <= gap) whole = Mathf.Min(whole, gap);   // between FM's score and its buttons, unless the board was made wider than that
-            return whole / BoardArt.One.W * BoardArt.Width * BoardArt.One.CardK / u < ArtLeast ? 0f : whole;
+            return whole / wide * BoardArt.Width * BoardArt.One.CardK / u < ArtLeast ? 0f : whole;
         }
 
         private void PlaceJoined(float whole)
         {
             if (_joinLaid == whole || _artBoard?.Root == null) return;
-            _joinLaid = whole; _artBoard.Root.Box.style.left = whole / BoardArt.One.W * BoardArt.One.CardX;
+            var place = BoardArt.One.For(NoFace); _joinLaid = whole; _artBoard.Root.Box.style.left = whole / place.W * place.CardX;
         }
 
         private void PaintBoardCard(InfoView d, BoardModel page)

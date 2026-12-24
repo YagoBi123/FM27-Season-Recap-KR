@@ -11,7 +11,14 @@ namespace SeasonReview
     {
         internal sealed partial class Voice
         {
-            internal const float W = 600f, PhotoW = 92f, Tall = 92f, Low = 68f, Lift = (Tall - Low) / 2f, Full = W - PhotoW, TextX = 14f, Edge = 14f, Gap = 14f, Pitch = 21f / 16f;   // Low: the plate; the round picture (PhotoW) stands out above and below it
+            internal const float W = 600f, PhotoW = 92f, Tall = 92f, Low = 68f, Lift = (Tall - Low) / 2f, TextX = 14f, Edge = 14f, Gap = 14f, Pitch = 21f / 16f;   // Low: the plate; the round picture (PhotoW) stands out above and below it
+            /// <summary>voice-bare-v1 (jacob 12-24 12:06 KST, the editions without the Yagobi window: "사진을 넣을수있게하던 아예 저 비서 동그라미 저걸 없애든"): there is no picture
+            /// of the 비서, so the plate takes the whole width and the piece is only as tall as the plate, with a little room to the board above.</summary>
+            internal bool Bare;
+            internal float Lead => Bare ? 0f : PhotoW;   // room for the picture at the left
+            internal float Full => W - Lead;
+            private float Up => Bare ? 6f : Lift;        // where the plate begins
+            private float Mid => Up + Low / 2f;
             internal struct Run { internal string Text; internal int Kind; }   // 0 words, 1 a name, 2 a figure
             internal sealed class Line { internal string Name, A, B; internal float Share; }
             internal string Stamp, Kind = "", When = "", Todo = "", Look = ""; internal bool Urgent, Idle;
@@ -104,14 +111,14 @@ namespace SeasonReview
                 if (Tired) return FaceW + 10f + Drained;
                 float w = FaceW; foreach (var l in Lines) w += StatGap + StatW(art, l); return w;
             }
-            private float Room(BoardArt art) { if (Joined) return RowRoom - RowDots; float p = PictureW(art); return Full - TextX - Edge - (p > 0f ? p + Gap : 0f); }
+            private float Room(BoardArt art) { if (Joined) return RowRoom(art) - RowDots; float p = PictureW(art); return Full - TextX - Edge - (p > 0f ? p + Gap : 0f); }
             private string Tag(string minute) { if (Idle) return ""; string when = When != "" ? When : minute ?? ""; if (Urgent) return when; return Kind != "" && when != "" ? Kind + " · " + when : Kind + when; }
             private string Head => Urgent ? "긴급" : "비서";
             // voice-stay-v1 (jacob 12-23 14:21 KST '기본 베이스는 있고 안에 내용만 바뀌는걸루'): the box keeps one size and one place for the whole match.
             internal float BoxW(BoardArt art, string minute) => Full;
-            internal float BoxH(BoardArt art) => Tall;
+            internal float BoxH(BoardArt art) => H(art);
             private const float Band = 21f;
-            internal float H(BoardArt art) => Tall;
+            internal float H(BoardArt art) => Bare ? Up + Low : Tall;
 
             private const int Weight = 700;
             // ---- the pages: whole sentences, as many as two rows hold ----
@@ -151,7 +158,7 @@ namespace SeasonReview
             internal Voice[] Split(BoardArt art)
             {
                 const float size = 16f; float side = PictureW(art); foreach (var o in _others) side = Math.Max(side, o.PictureW(art));
-                float room = Joined ? RowRoom - 10f - 4f * DotStep : Full - TextX - Edge - (side > 0f ? side + Gap : 0f); int most = Joined ? 1 : 2;
+                float room = Joined ? RowRoom(art) - 10f - 4f * DotStep : Full - TextX - Edge - (side > 0f ? side + Gap : 0f); int most = Joined ? 1 : 2;
                 var all = Cut(_words); var pages = new List<List<List<Run>>>(); List<List<Run>> page = new();
                 bool Fits(List<List<Run>> words) => !Wrap(art, words, size, room, most).More;
                 if (!Wrap(art, all, size, Room(art), most).More) pages.Add(all);   // short enough for one page beside its own picture
@@ -243,7 +250,7 @@ namespace SeasonReview
             private Picture Base(BoardArt art, float scale)
             {
                 var c = Canvas.Empty(W, Low, scale); float round = (Skin == null ? 8f : Skin.Round) * scale;
-                for (int y = 0; y < c.H; y++) for (int x = 0; x < c.W; x++) c.Put(x, y, PlateAt((x + .5f) / c.W), x < c.W / 2 ? 1f : Corner(x, y, c.W, c.H, round));
+                for (int y = 0; y < c.H; y++) for (int x = 0; x < c.W; x++) c.Put(x, y, PlateAt((x + .5f) / c.W), x < c.W / 2 && !Bare ? 1f : Corner(x, y, c.W, c.H, round));
                 if (Skin == null) { int line = Urgent ? 0xffffff : Pink; c.Box(0f, Low - 2f, W, 2f, line, line); return c.Done(); }
                 float from = W - Edge - PictureW(art) - 12f;
                 if (!Urgent) { Cloth(c, Skin, Band); if (PictureW(art) > 0f && (Skin.Head >= 0 || Skin.Wear == "bill")) c.Box(from, 0f, W - from, Low, Skin.Bg, Skin.Bg); }   // the band ends before the picture
@@ -252,7 +259,7 @@ namespace SeasonReview
             }
             private Canvas On(BoardArt art, float scale, float wide, float from, float start)   // a layer with its part of the plate; start = where the plate begins to show
             {
-                var plate = Base(art, scale); var c = Canvas.Empty(wide, Tall, scale); int dx = (int)Math.Round(from * scale), dy = (int)Math.Round(Lift * scale);
+                var plate = Base(art, scale); var c = Canvas.Empty(wide, H(art), scale); int dx = (int)Math.Round(from * scale), dy = (int)Math.Round(Up * scale);
                 for (int y = 0; y < plate.H && y + dy < c.H; y++) for (int x = Math.Max(0, (int)Math.Round((start - from) * scale)); x < c.W && x + dx < plate.W; x++)
                     Buffer.BlockCopy(plate.Rgba, (y * plate.W + x + dx) * 4, c.Px, ((y + dy) * c.W + x) * 4, 4);
                 return c;
@@ -282,7 +289,7 @@ namespace SeasonReview
             /// <summary>The box with its picture; the words are a layer of their own.</summary>
             internal Picture Plate(BoardArt art, float scale, string minute)
             {
-                float w = BoxW(art, minute), mid = Tall / 2f; var c = On(art, scale, w, PhotoW, 0f);
+                float w = BoxW(art, minute), mid = Mid; var c = On(art, scale, w, Lead, 0f);
                 float left = w - Edge - PictureW(art); int quiet = Dim, rest = Rest85;
                 if (Look == "ring")
                 {
@@ -322,14 +329,14 @@ namespace SeasonReview
             /// <summary>The label row and the words of one page.</summary>
             internal Picture Words(BoardArt art, float scale, string minute)   // the label keeps its line; one row or two are centred in what is left
             {
-                float w = BoxW(art, minute), h = BoxH(art); var (size, rows) = Rows(art); float row = size * Pitch, x = TextX, y = Lift + 3f;
+                float w = BoxW(art, minute), h = BoxH(art); var (size, rows) = Rows(art); float row = size * Pitch, x = TextX, y = Up + 3f;
                 var c = Canvas.Empty(w, h, scale); c.Clear = true; float line = y + 8f + .356f * 12.5f; string tag = Tag(minute);
                 bool banded = Skin != null && Skin.Head >= 0 && !Urgent; int over = banded ? Skin.Head : PlateAt(.15f), label = Skin == null ? 0xffffff : banded ? Skin.Tag : White;
                 x = art.Text(c, Head, 800, 12.5f, x, line, Skin == null ? Urgent ? 0xffffff : 0xff7fae : Urgent ? White : banded ? Skin.Tag : Skin.Light ? Skin.Big : Skin.Tag) + 7f;
                 if (tag != "") x = Chip(tag, 700, Mix(over, label, .11f), Skin == null ? Urgent ? 0xffffff : 0xd9d3ee : label) + 6f;
                 if (Todo != "") Chip(Task(art, x), 800, Skin == null ? Pink : label, Skin == null ? Dark : over);
                 for (int i = 0; i < Turns && Turns > 1; i++) c.Disc(DotX(art, minute) + DotStep * i, y + 8f, 3f, i == Turn ? Skin == null ? Urgent ? 0xffffff : Pink : label : Mix(Skin == null ? PlateAt(.4f) : over, label, .3f));
-                y = Lift + Band + (Low - 2f - Band - rows.Length * row) / 2f;
+                y = Up + Band + (Low - 2f - Band - rows.Length * row) / 2f;
                 foreach (var runs in rows)
                 {
                     x = TextX; foreach (var r in runs) x = art.Text(c, r.Text, Weight, size, x, y + row / 2f + .356f * size, RunInk(r));
@@ -353,7 +360,7 @@ namespace SeasonReview
             internal Part[] Parts(BoardArt art, string minute)
             {
                 if (Joined) return Array.Empty<Part>();
-                float x = BoxW(art, minute) - Edge - PictureW(art), mid = Tall / 2f;
+                float x = BoxW(art, minute) - Edge - PictureW(art), mid = Mid;
                 Part Face(string id, string who, int no, float at, float when) => new() { Id = id, Face = who, Shirt = no is > 0 and < 100 ? no.ToString() : " ", Fill = Cloth, Look = BoardArt.Look.Man, Move = Move.Pop, Ink = Hot, Edge = 2f, X = at, Y = mid - FaceW / 2f, W = FaceW, H = FaceW, At = when, For = .3f };
                 Part Grow(string id, float at, float y, float w, int ink, Move move, float when) => new() { Id = id, Look = BoardArt.Look.Plain, Ink = ink, Move = move, X = at, Y = y, W = w, H = 4f, At = when, For = .55f };
                 var list = new List<Part>();
@@ -367,7 +374,7 @@ namespace SeasonReview
                     if (part > 0f) list.Add(Grow("us" + i, x + 82f, y, part, Hot, Move.Right, when));
                     if (part < Bar) list.Add(Grow("th" + i, x + 82f + part, y, Bar - part, Cool, Move.Left, when));
                 }
-                if (Urgent) { var light = Sweep(.55f, BoxW(art, minute), Low); light.Y = Lift; list.Add(light); }
+                if (Urgent) { var light = Sweep(.55f, BoxW(art, minute), Low); light.Y = Up; list.Add(light); }
                 return list.ToArray();
             }
 
