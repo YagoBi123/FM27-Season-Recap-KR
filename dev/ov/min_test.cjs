@@ -1,0 +1,18 @@
+'use strict';
+// node dev/ov/min_test.cjs   (needs acorn@8 and the esbuild named in min.cjs)
+const fs=require('node:fs'), os=require('node:os'), path=require('node:path'), assert=require('node:assert/strict');
+const {one,min,where,FEED}=require('./min.cjs'), {slim}=require('./slim.cjs');
+const R=path.join(__dirname,'../..');
+for(const live of ['ai/SeasonRecapAI/live','basic/SeasonRecap/live']){
+  const src=path.join(R,live), tmp=fs.mkdtempSync(path.join(os.tmpdir(),'ygmin-')); fs.cpSync(src,tmp,{recursive:true});
+  slim(tmp); const slimmed=f=>fs.readFileSync(path.join(tmp,f),'utf8'), feed=fs.existsSync(path.join(src,'mod-feedpart.js'));
+  const kept=[...FEED].filter(f=>fs.existsSync(path.join(tmp,f))).map(f=>[f,slimmed(f)]);
+  min(tmp);
+  // the plugin's script engine finds its files as slim.cjs left them
+  if(feed) for(const [f,t] of kept) assert.equal(slimmed(f),t,f+' must not change');
+  // --where is worked out from the repository's file, so that must give the very lines that were shipped
+  for(const f of ['app.js','mod-prs.js','mod-minilean.js']) assert.equal(one(f,fs.readFileSync(path.join(src,f),'utf8').replace(/\r\n/g,'\n')).code,slimmed(f),f+': --where would point elsewhere');
+  const out=slimmed('app.js').split('\n'), at=out.findIndex(l=>l.includes('/api/log'));   // a short text: a long one can be broken over two lines
+  assert.match(where(src,'app.js',at+1,out[at].indexOf('/api/log')+1).text,/\/api\/log/);
+  fs.rmSync(tmp,{recursive:true}); console.log('ok',live);
+}
