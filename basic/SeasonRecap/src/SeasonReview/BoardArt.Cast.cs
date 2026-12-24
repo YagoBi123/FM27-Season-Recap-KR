@@ -116,5 +116,53 @@ namespace SeasonReview
             if (!string.IsNullOrEmpty(name) && Can(name)) { float size = 11.5f * s; while (size > 8.5f * s && Measure(name, 800, size, -.4f) > 84f * s) size -= .5f; string said = Cut(name, 800, size, 84f * s, -.4f); Text(c, said, 800, size, X(50f) - Measure(said, 800, size, -.4f) / 2f, Y(106f) + .356f * size, 0xffffff, -.4f); }
             float bx0 = X(50f), by0 = Y(122f); c.Disc(bx0, by0, 6.4f * s, 0xffffff); c.Disc(bx0, by0, 5.6f * s, 0x0b1030); c.Pentagon(bx0, by0, 3.4f * s, 0xffffff);
         }
+
+        internal sealed partial class Line1
+        {
+            /// <summary>A substitution of 잉글랜드 중계, 유럽 대항전 중계 and 축구 게임 카드: who comes on the set's own plate, who goes on a second field. Same places and width as the shared line.</summary>
+            internal Picture PaintSub(BoardArt art, float scale, Tone t)
+            {
+                if (Kind != "sub" || t.Wear is not ("isle" or "nova" or "fcut")) return default;
+                float w = W(art), tab = TabW(art), mid = H / 2f, at = Start(art), leave = w; foreach (var b in Bits) { at += b.Gap; if (b.What == What.Down) leave = at - 11f; at += Wide(art, b); }
+                var c = Canvas.Empty(w, H, scale); float round = Math.Min(t.Round, H / 2f) * scale; string id = t.Wear;
+                for (int y = 0; y < c.H; y++) for (int x = 0; x < c.W; x++) { float cover = Corner(x, y, c.W, c.H, round); if (cover > 0f) c.Put(x, y, t.Plate((x + .5f) / c.W), cover); }
+                int up, down, soft, ink; float lean = id == "nova" ? 0f : 9f;
+                if (id == "isle")
+                {
+                    Slab(c, leave, w + 20f, lean, 0f, 0xeee6f0, 0xeee6f0); Slab(c, 0f, tab, 0f, lean, 0x37003c, 0x37003c); Zigs(c, 0f, 0f, tab - lean, H, 0x5a2360, 1.2f); Slab(c, tab - 1f, tab + 3f, lean, lean, 0xe4ff1a, 0xe4ff1a);
+                    ink = 0xffffff; up = 0x00a651; down = 0xe0264f; soft = 0x5c3a62;
+                }
+                else if (id == "nova")
+                {
+                    Slab(c, leave, w + 1f, 0f, 0f, 0x05024a, 0x05024a); Star(c, leave - 34f, 40f, 86f, 14f, 1.2f, 0x2f55ff, .5f); Slab(c, 0f, tab, 0f, 0f, 0xffffff, 0xffffff); c.Box(leave, 0f, 1.5f, H, 0x4a63ff, 0x4a63ff);
+                    ink = 0x0a0a50; up = 0x4fe0e8; down = 0xff8fb0; soft = 0xdfe4ff;
+                }
+                else
+                {
+                    Slab(c, leave, w + 20f, lean, 0f, 0x232838, 0x232838); Slab(c, 0f, tab, 0f, lean, 0x1fe06c, 0x35ef85); Slab(c, tab + 2f, tab + 5f, lean, lean, 0x1fe06c, 0x1fe06c);
+                    ink = 0x07150c; up = 0x1fe06c; down = 0xff6a6a; soft = 0xd6dbe6;
+                }
+                float big = id == "nova" ? 23f : 20f; art.Text(c, Tab, 900, big, (tab - lean * .8f - art.Measure(Tab, 900, big)) / 2f, Line(0f, H, big), ink);
+                at = Start(art); foreach (var b in Bits)
+                {
+                    at += b.Gap; float wide = Wide(art, b), x = at + wide / 2f;
+                    switch (b.What)
+                    {
+                        case What.Text: art.Text(c, b.Text, b.Weight, b.Size, at, Line(0f, H, b.Size), b.Tint == Tint.Ink ? t.Ink : soft); break;
+                        case What.Crest: Stamp1(c, b.Crest, at, (H - Badge) / 2f, Badge); break;
+                        case What.Up or What.Down:
+                            float f = b.What == What.Up ? 1f : -1f; int paint = f > 0f ? up : down;
+                            if (id == "nova") { c.Stroke(x - 6f, mid + 3f * f, x, mid - 3.5f * f, 3.2f, paint); c.Stroke(x, mid - 3.5f * f, x + 6f, mid + 3f * f, 3.2f, paint); }
+                            else if (id == "isle") { c.Disc(x, mid, 8.5f, paint); c.Shape(new[] { x - 4.4f, mid + 2.6f * f, x, mid - 3.8f * f, x + 4.4f, mid + 2.6f * f }, 0xffffff); }
+                            else c.Shape(new[] { x - 7f, mid + 5f * f, x, mid - 6.5f * f, x + 7f, mid + 5f * f, x, mid + 1.5f * f }, paint);
+                            break;
+                    }
+                    at += wide;
+                }
+                if (id == "nova") Edge(c, 0f, t, H, w);
+                if (id == "fcut") { Edge(c, 0f, t, H, w); for (int x = 0; x < c.W; x++) for (int y = 0; y < Math.Max(1, (int)(1.8f * scale)); y++) { float u = (x + .5f) / c.W, a = Clamp(1f - Math.Abs(u - .4f) / .22f), z = Clamp(1f - Math.Abs(u - .7f) / .2f); c.Blend(x, y, 0xc9ffe0, a); c.Blend(x, c.H - 1 - y, 0x9db4ff, z); } }
+                return c.Done();
+            }
+        }
     }
 }

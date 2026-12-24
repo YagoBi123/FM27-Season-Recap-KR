@@ -274,7 +274,7 @@ namespace SeasonReview
         {
             _deskSteps?.Dispose();
             _deskSteps = null;
-            ReleaseArtBoard(); ReleaseVoice();
+            ReleaseArtBoard(); ReleaseVoice(); FreeLine(ref _flashLine); _flashOn = false;
             _mvInfo.Detach();
             _mvBoard.Detach();
             _mvCap.Detach();

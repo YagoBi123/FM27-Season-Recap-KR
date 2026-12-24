@@ -125,6 +125,11 @@ namespace SeasonReview
         private BoardArt.Tone ArtTone(InFmLook look)
         {
             if (PieceStock("board") && !look.Light && !look.Concept) return ClubTone() ?? _artTones["lab"];
+            return LookTone(look);
+        }
+        /// <summary>The colours of a look that is worn, whatever the board itself wears.</summary>
+        private BoardArt.Tone LookTone(InFmLook look)
+        {
             string id = look.Id + InFmLook.Rgb(look.Bg) + InFmLook.Rgb(look.Accent);
             if (_artTones.TryGetValue(id, out var tone)) return tone;
             if (_artTones.Count > 24) { var lab = _artTones["lab"]; _artTones.Clear(); _artTones["lab"] = lab; }

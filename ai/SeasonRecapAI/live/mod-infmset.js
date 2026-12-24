@@ -67,7 +67,7 @@
     { title: '경기 전 · 알림 · 결산', fold: 'phase', items: [
       { id: 'mcard', ic: '🏟️', t: '경기 카드', s: '킥오프 전 상대 흐름 · 주의 인물 요약', defOn: false, defPl: 'tr', pl: ['tr', 'tc'] },
       { id: 'notice', ic: '🔔', t: '짧은 알림', s: '부상 · 이적 · 기록 · 계약 6초 알림', defOn: false, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
-      { id: 'recap', ic: '📒', t: '결산 최근 경기', s: '결산 창에서 최근 5경기를 확인해요.', defOn: false, defPl: '', pl: [] },
+      { id: 'recap', ic: '📒', t: '결산 최근 경기', s: '결산 창에서 최근 5경기를 한 줄씩 봐요. 누르면 자세히 펼쳐져요.', defOn: false, defPl: '', pl: [] },
     ] },
   ];
   var PIECES = PIECE_GROUPS.reduce(function (all, group) { return all.concat(group.items); }, []);
@@ -412,7 +412,7 @@
   }
   // Keep this preference even while a wardrobe piece overrides its own slot.
   var GOAL_LOOKS = [
-    ['h', '방송 유리판', '#0e1117', '#39404d', '#f1f3f7', '#c8ced8', '#f6b73c'],
+    ['h', '방송 유리판', '#1a0a2a', '#4a2468', '#ffffff', '#cbb9dc', '#ff4a86'],
     ['a', '클럽 임팩트', '#101e33', '#3d526d', '#f6f9ff', '#bdcee3', '#ffce59'],
     ['c', '나이트 매치', '#1b1839', '#514879', '#fcfaff', '#d0cbef', '#cefa69'],
     ['e', '골 특보', '#f3ddbc', '#bea17c', '#271e18', '#614630', '#a22a1b']
@@ -455,9 +455,9 @@
       + '<span class="ns-ic" aria-hidden="true">💬</span><span><b>팬 채팅도 스타일 맞추기</b>'
       + '<small>끄면 채팅은 원래 모습으로 돌아가요.</small></span>'
       + '<input type="checkbox" data-ifs-setchat="1"' + (CFG.setchat ? ' checked' : '') + '><i class="ns-sw"></i></label>'
-      + '<label class="ns-row st-tog" data-sttxt="정보판 비서 구단색 맡은 팀 색 보라" style="margin:0">'
-      + '<span class="ns-ic" aria-hidden="true">🎨</span><span><b>정보판·비서를 맡은 팀 색으로</b>'
-      + '<small>끄면 기본 보라색이에요. 코인샵 테마를 입힌 조각은 테마 색을 지켜요.</small></span>'
+      + '<label class="ns-row st-tog" data-sttxt="정보판 비서 GOAL 알림 교체 구단색 맡은 팀 색 보라" style="margin:0">'
+      + '<span class="ns-ic" aria-hidden="true">🎨</span><span><b>보라색 대신 맡은 팀 색으로</b>'
+      + '<small>정보판, 비서, GOAL, 교체, 알림이 함께 바뀌어요. 코인샵 테마를 입힌 조각은 테마 색을 지켜요.</small></span>'
       + '<input type="checkbox" data-ifs-clubcol="1"' + (CFG.clubcol ? ' checked' : '') + '><i class="ns-sw"></i></label>';
   }
 
