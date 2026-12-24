@@ -157,20 +157,21 @@
     const tools=S?menu('보기 방식','da-mode',option('style','gfx','그래픽형')+option('style','data','데이터형')+
       option('compare','standings','상세 비교 · 순위')+option('compare','previous','지난 시즌 대비'))+
       menu('공유/저장','da-share','<button data-yb-share>공유하기　R</button><button data-rvsaveone>이 장 저장　1280×720</button><button data-rvsaveall>전부 저장　1280×720</button><button data-rvsaveone data-shape="port">이 장 세로 저장</button><button data-rvsaveall data-shape="port">전부 세로 저장</button>'):'';
-    const looks=S&&!matchOnNow()?'<button type="button" class="da-look" data-yb-look>모양 바꾸기</button>':'';
+    const looks=S&&!matchOnNow()?'<button type="button" class="da-look" data-yb-look>모양 바꾸기</button>':'',solo=S&&active.key==='players'&&!matchOnNow()&&(S.squad||[]).some(p=>p&&p.apps>0)?'<button type="button" class="da-look da-solo" data-yb-one>한 명씩 보기</button>':'';
     const extra=menu('⋯','da-extra','<button data-yb-old>이전 리포트　0</button>'+(S?'<button data-yb-time>경기별 타임라인</button><button data-yb-edit>리캡 편집</button>':'')+
       '<button data-yb-notices>'+(state.rvNotices?'안내와 소식 접기':'안내와 소식 펼치기')+'</button>'+
       (cur.kind==='live'&&!state.noClub&&d.status?.played>=5?'<button data-rvpost>커뮤니티 글</button>':''));
     const title=state.daDetail?daLinks[page]:state.rvTimeline?'경기별 타임라인':state.rvCompare?(mode==='standings'?'순위 비교':'지난 시즌 대비'):active.title;
-    return '<div class="da-tools"><div class="da-heading"><strong>'+esc(title)+'</strong><b class="da-summary"></b><small>'+esc(S?(done?'시즌 종료':S._rvPending?(S.status?.remaining>0?'잔여 '+S.status.remaining+'경기 · 순위 잠정':'종료 확인 중'):S.gameDate||label):label)+'</small></div><select aria-label="결산 시즌" data-yb-season>'+pick+'</select>'+looks+tools+extra+'</div>';
+    return '<div class="da-tools"><div class="da-heading"><strong>'+esc(title)+'</strong><b class="da-summary"></b><small>'+esc(S?(done?'시즌 종료':S._rvPending?(S.status?.remaining>0?'잔여 '+S.status.remaining+'경기 · 순위 잠정':'종료 확인 중'):S.gameDate||label):label)+'</small></div><select aria-label="결산 시즌" data-yb-season>'+pick+'</select>'+solo+looks+tools+extra+'</div>';
   }
   // rv-looks-v1 (jacob 12-23 "시즌결산도 종류 테마 고를수있게" + "첫 화면에 이미지 나오고 누르면 그걸로"): the recap has its own looks, apart from the
   // app theme. The first visit opens on a picker with one live miniature per look; after that the chosen look opens at once and
-  // '모양 바꾸기' comes back here. A new look = one row in RV_LOOKS (mod = the file that draws it) and nothing else.
+  // '모양 바꾸기' comes back here. A new look = one row in RV_LOOKS (mod = the file that draws it, needs = a file it reads first) and nothing else.
   const RV_LOOKS=[
     {id:'now',name:'야고비 기본',note:'한 화면에 기록을 촘촘하게 모아 봐요.'},
     {id:'clean',name:'깔끔 화이트',note:'큰 글자와 넓은 여백으로, 넘겨 보는 발표처럼.',mod:'seasonclean',body:'kn-on',nav:'kn-nav',foot:'kend kn'},
-    {id:'graph',name:'데이터 그래픽',note:'차트마다 한 줄 결론. 리그 전체와 견줘 봐요.',mod:'seasongraph',body:'gd-on',nav:'gd-nav',foot:'gd-end'}];
+    {id:'graph',name:'데이터 그래픽',note:'차트마다 한 줄 결론. 리그 전체와 견줘 봐요.',mod:'seasongraph',body:'gd-on',nav:'gd-nav',foot:'gd-end'},
+    {id:'note',name:'감독 수첩',note:'손으로 적은 두 쪽. 작년 숙제도 채점해요.',mod:'seasonnote',needs:'seasondata',body:'sn-on',nav:'sn-nav',foot:'sn-end'}];
   const rvLookKits={};let rvLookS;
   function rvLookSaved(){try{return RV_LOOKS.find(l=>l.id===localStorage.getItem('yagobi.rc.look'))?.id||'';}catch(_){return state.rvLook||'now';}}
   function rvLookNow(){return matchOnNow()?'now':state.rvLook||rvLookSaved()||'now';}
@@ -184,16 +185,31 @@
     const again=()=>{if(state.mode==='report'&&v.isConnected){v.removeAttribute('data-sig');renderReview(state.data);}};
     for(const l of RV_LOOKS){
       if(!l.mod||l.gone||rvLookKits[l.id]||!rvPicking()&&l.id!==rvLookNow())continue;
-      const make=window.YG.mods[l.mod];
-      if(!make){
+      const miss=[l.needs,l.mod].find(m=>m&&!window.YG.mods[m]);
+      if(miss){
         // a missing or broken file must never leave the recap empty: the picker goes on without that look, the look itself falls back to the ordinary one for this visit
-        loadMod(l.mod,again,()=>{if(!rvPicking()||l.id==='clean'){state.rvLook='now';state.rvPick=false;}else l.gone=true;again();});
+        loadMod(miss,again,()=>{if(!rvPicking()||l.id==='clean'){state.rvLook='now';state.rvPick=false;}else l.gone=true;again();});
         return false;
       }
-      rvLookKits[l.id]=make({esc,money:(S,v)=>moneyRaw(S,v),N:daNum,league:daLeague,run:daRun,person:p=>daPerson(rvLookS,p),posKo:daPos,cleanName,lastName,bestXi,xiLayout,seasonGames,board:bdShort,merit:meritCurrent,matches:S=>S._rvArchived||S.club===state.data?.club?mcStore(S).list:[],final:window.YG.reviewFinal,state,redraw:again,note:(S,p)=>window.YG.xiNoteInfo?.(S,p),askNotes:()=>{if(!window.YG.mods.xinote&&!matchOnNow())loadMod('xinote',again);}});
+      rvLookKits[l.id]=window.YG.mods[l.mod](rvKitTools(again));
       const css=document.createElement('style');css.id='rvLookCss-'+l.id;css.textContent=rvLookKits[l.id].css;document.head.appendChild(css);
     }
     return true;
+  }
+  function rvKitTools(again){
+    const H={esc,money:(S,v)=>moneyRaw(S,v),N:daNum,league:daLeague,run:daRun,person:p=>daPerson(rvLookS,p),posKo:daPos,cleanName,lastName,bestXi,xiLayout,seasonGames,board:bdShort,merit:meritCurrent,matches:S=>S._rvArchived||S.club===state.data?.club?mcStore(S).list:[],final:window.YG.reviewFinal,state,
+    note:(S,p)=>window.YG.xiNoteInfo?.(S,p),homework:S=>seasonHomework(S),marks:S=>seasonMarks(S),months:(S,iso)=>dkMonths(S,iso),load:loadMod,toast,
+      redraw:again,askNotes:()=>{if(!window.YG.mods.xinote&&!matchOnNow())loadMod('xinote',again);}};
+    if(window.YG.mods.seasondata)H.data=window.YG.mods.seasondata(H);
+    return H;
+  }
+  // season-one-v1: '한 명씩 보기' on the players' chapter, one player's season on one screen (mod-seasonone.js, loaded on the first press)
+  function openSeasonOne(b){
+    const {S}=bookSelect(state.data);if(!S||matchOnNow())return;
+    const miss=['seasondata','seasonone'].find(m=>!window.YG.mods[m]);
+    if(miss){b.disabled=true;loadMod(miss,()=>{b.disabled=false;openSeasonOne(b);},()=>{b.disabled=false;toast('📖','화면을 불러오지 못했어요.','야고비를 다시 켠 뒤에 한 번 더 눌러 주세요.');});return;}
+    rvLookS=S;openSeasonOne.kit=openSeasonOne.kit||window.YG.mods.seasonone(rvKitTools(()=>openSeasonOne.kit?.redraw()));
+    openSeasonOne.kit.open(S,rvLookNow());
   }
   function rvLookPage(S,page,id,w){rvLookS=S;return rvLookKits[id].page(S,page,daPage(S,page,true),w);}
   function rvLookDraw(v,S,page,bar){
@@ -311,6 +327,7 @@
         return;
       }
       if(b.hasAttribute('data-yb-look')){state.rvPick=true;v.removeAttribute('data-sig');renderReview(state.data);window.scrollTo(0,0);return;}
+      if(b.hasAttribute('data-yb-one'))return openSeasonOne(b);
       if(b.hasAttribute('data-look'))return rvLookSet(v,b.dataset.look);
       if(b.hasAttribute('data-yb-share'))return openBookShare();
       if(b.hasAttribute('data-yb-old')){ state.rvPage='old';showView('report');hooks.loadReport(true);return; }
@@ -945,28 +962,16 @@
       var young = sq.filter(function (p) { return p.age && p.age <= 21 && (p.apps || 0) >= 1; }).sort(function (a, b) { return (b.rating || 0) - (a.rating || 0); });
       var G = { G: ['골키퍼', []], D: ['수비', []], M: ['미드필더', []], A: ['공격', []], X: ['포지션 미상', []] };
       sq.forEach(function (p) { G[reviewGroup(p)][1].push(p); });
-      var need = { G: 2, D: 7, M: 6, A: 5 }, thin = [];
+      var need = { G: 2, D: 7, M: 6, A: 5 };
       var depth = Object.keys(G).filter(k=>G[k][1].length || (sq.length && !G.X[1].length && k!=='X')).map(function (k) {
         var l = G[k][1], rated = l.filter(function (p) { return p.rating && p.apps >= 3; }), avgR = rated.length ? rated.reduce(function (a, p) { return a + p.rating; }, 0) / rated.length : null, ag = l.filter(function (p) { return p.age; }), avA = ag.length ? ag.reduce(function (a, p) { return a + p.age; }, 0) / ag.length : null;
         var goneSoon = l.filter(function (p) { var v = left(p); return v != null && v >= 0 && v <= 13; }).length, short = !G.X[1].length && l.length < need[k];
-        if (short) thin.push(G[k][0]);
         return '<div class="rvx-dp' + (short ? ' thin' : '') + '"><b>' + G[k][0] + '</b><strong>' + l.length + '명</strong><span>' + [avgR != null ? '평균 평점 ' + num(avgR, 2) : '', avA != null ? '평균 ' + num(avA, 1) + '세' : '', goneSoon ? '계약 임박 ' + goneSoon + '명' : ''].filter(Boolean).join(' · ') + '</span>' + (short ? '<em>인원이 적어요</em>' : '') + '</div>';
       }).join('');
       var y = S.youth || {}, yp = (y.players || []).filter(function (p) { return p && p.name; }).slice().sort(function (a, b) { return (b.ovr || 0) - (a.ovr || 0); });
-      var todo = [];
-      var keyExp = exp.filter(function (z) { return (z.p.starts || 0) >= 5 || (z.p.apps || 0) >= 8; });
-      if (keyExp.length) todo.push(['📝', '주전급 <b>' + keyExp.length + '명</b>의 계약이 1년 안에 끝나요: ' + keyExp.slice(0, 3).map(function (z) { return esc(lastName(z.p.name)); }).join(', ') + (keyExp.length > 3 ? ' 외' : '')]);
-      if (thin.length) todo.push(['🧩', '<b>' + thin.join(' · ') + '</b> 자리는 인원이 적어요']);
-      var oldKey = old.filter(function (p) { return (p.starts || 0) >= 5; });
-      if (oldKey.length) todo.push(['⏳', '31세 이상 주전이 <b>' + oldKey.length + '명</b>이에요: ' + oldKey.slice(0, 3).map(function (p) { return esc(lastName(p.name)) + '(' + p.age + ')'; }).join(', ')]);
-      var n = (st.won || 0) + (st.drawn || 0) + (st.lost || 0);
-      if (n >= 5 && st.goalsAgainst / n >= 1.5) todo.push(['🛡️', '경기당 <b>' + num(st.goalsAgainst / n, 2) + '실점</b>이에요. 수비 보강을 생각해 볼 만해요']);
-      if (n >= 5 && st.goalsFor / n < 1.1) todo.push(['⚽', '경기당 <b>' + num(st.goalsFor / n, 2) + '득점</b>이에요. 골을 넣어 줄 선수가 필요해요']);
-      if (m.wageLeftRaw != null && m.wageLeftRaw < 0) todo.push(['💸', '주급이 예산을 넘었어요']);
-      if (y.previewValid && y.previewTitle) todo.push(['🌱', esc(y.previewTitle)]);
-      if (m.loansOut) todo.push(['🔁', '임대 보낸 선수 <b>' + m.loansOut + '명</b>이 돌아올 예정이에요']);
+      var todo = seasonHomework(S);
       var html3 = k6([['계약 임박', exp.length + '명', '13개월 안에 만료'], ['평균 나이', avgAge != null ? num(avgAge, 1) + '세' : '–', '31세 이상 ' + old.length + '명'], ['21세 이하', young.length + '명', '이번 시즌 출전한 선수'], ['다음 이적 예산', esc(m.transferBudgetNext || m.transferBudget || '–'), m.transferBudgetNext ? '다음 시즌 예상' : m.transferBudget ? '지금 남은 예산' : ''], ['다음 주급 예산', esc(m.wageBudgetNext || m.wageBudget || '–'), m.wages ? '지금 주급 ' + m.wages : ''], ['임대 중', (m.loansOut || 0) + '명', '']]);
-      html3 += '<div class="rvx-grid g3"><div class="rvx-col">' + card(done ? '여름에 할 일' : '미리 보는 숙제', '기록에서 뽑은 것만', todo.length ? '<ul class="rvx-todo">' + todo.map(function (t) { return '<li><i>' + t[0] + '</i><div>' + t[1] + '</div></li>'; }).join('') + '</ul>' : note('지금은 급한 숙제가 없어요.')) + (depth ? card('포지션별 인원', go('squad', 'LIVE 스쿼드'), '<div class="rvx-dps">' + depth + '</div>') : '') + '</div>'
+      html3 += '<div class="rvx-grid g3"><div class="rvx-col">' + card(done ? '여름에 할 일' : '미리 보는 숙제', '기록에서 뽑은 것만', todo.length ? '<ul class="rvx-todo">' + todo.map(function (t) { return '<li><i>' + t.i + '</i><div>' + t.h + '</div></li>'; }).join('') + '</ul>' : note('지금은 급한 숙제가 없어요.')) + rvSafe(function () { return homeworkCard(S, card); }, S) + (depth ? card('포지션별 인원', go('squad', 'LIVE 스쿼드'), '<div class="rvx-dps">' + depth + '</div>') : '') + '</div>'
         + '<div class="rvx-col">' + card('계약이 끝나 가는 선수', exp.length + '명 · ' + go('desk', '영입 데스크'), exp.length ? '<div class="rvx-prs">' + exp.slice(0, 12).map(function (z) { return who(z.p, (z.m < 1 ? '이번 달' : Math.round(z.m) + '개월') + ' · ' + (z.p.apps || 0) + '경기' + (z.p.rating ? ' ' + num(z.p.rating, 2) : '')); }).join('') + '</div>' + (exp.length > 12 ? note('외 ' + (exp.length - 12) + '명') : '') : note('13개월 안에 계약이 끝나는 선수가 없어요.')) + '</div>'
         + '<div class="rvx-col">' + card('세대교체', '31세 이상', old.length ? '<div class="rvx-prs">' + old.slice(0, 6).map(function (p) { return who(p, (p.apps || 0) + '경기' + (p.rating ? ' · ' + num(p.rating, 2) : '')); }).join('') + '</div>' : note('31세 이상 선수가 없어요.'))
         + card('자라는 선수', '21세 이하 · ' + go('youth', '유소년'), young.length ? '<div class="rvx-prs">' + young.slice(0, 6).map(function (p) { return who(p, (p.apps || 0) + '경기' + (p.rating ? ' · ' + num(p.rating, 2) : '')); }).join('') + '</div>' : (yp.length ? '<div class="rvx-prs">' + yp.slice(0, 6).map(function (p) { return '<div class="rvx-pr"><b>' + esc(cleanName(p.name)) + '</b><span>' + esc([p.pos, p.age ? p.age + '세' : ''].filter(Boolean).join(' · ')) + '</span><em>' + (p.grade ? esc(p.grade) + ' 등급' : '') + '</em></div>'; }).join('') + '</div>' : note('이번 시즌 출전한 21세 이하 선수가 없어요.')))
@@ -993,6 +998,63 @@
     return group || ({ SW: 'D', AM: 'M', FW: 'A', CF: 'A' })[String(pos || '').trim().toUpperCase()] || 'X';
   }
   function reviewPosition(v) { return daPos(v); }
+  // season-homework-v1 (jacob 12-24 '작년 숙제'): what a recap says is still to do, as rows {k: kind, i, h: the line in 여름에 할 일, t/d: title and detail,
+  // L: players, v: the figure that is marked a year later}. One list for the present season and for a kept one, so nothing new is stored:
+  // last year's homework is read again from last year's own copy, also for seasons kept before this existed.
+  const HW_LEFT = (S, p) => { let v = null; try { v = p.contract ? dkMonths(S, p.contract) : null; } catch (_) { } return v; };
+  const HW_LINE = { G: ['골키퍼', 2], D: ['수비', 7], M: ['미드필더', 6], A: ['공격', 5] };
+  const hwSquad = S => (S.squad || []).filter(p => p && p.name), hwStart = p => (p.starts || 0) >= 5, hwOld = S => hwSquad(S).filter(p => p.age >= 31 && hwStart(p)).sort((a, b) => b.age - a.age || (b.minutes || 0) - (a.minutes || 0));
+  const hwGames = S => { const st = S.status || {}; return (st.won || 0) + (st.drawn || 0) + (st.lost || 0); };
+  function seasonHomework(S) {
+    const sq = hwSquad(S), st = S.status || {}, m = S.market || {}, y = S.youth || {}, n = hwGames(S), out = [], nm = p => esc(lastName(p.name));
+    const names = (L, f) => L.slice(0, 3).map(f || nm).join(', ');
+    const ends = sq.map(p => ({ p, m: HW_LEFT(S, p) })).filter(z => z.m != null && z.m >= 0 && z.m <= 13 && (hwStart(z.p) || (z.p.apps || 0) >= 8)).sort((a, b) => a.m - b.m || (b.p.minutes || 0) - (a.p.minutes || 0)).map(z => z.p);
+    if (ends.length) out.push({ k: 'deal', i: '📝', L: ends, t: '주전급 ' + ends.length + '명 재계약', d: names(ends) + (ends.length > 3 ? ' 외 ' + (ends.length - 3) + '명' : ''), h: '주전급 <b>' + ends.length + '명</b>의 계약이 1년 안에 끝나요: ' + names(ends) + (ends.length > 3 ? ' 외' : '') });
+    const thin = hwThin(S), old = hwOld(S);
+    if (thin.length) out.push({ k: 'thin', i: '🧩', v: thin, t: thin.map(g => HW_LINE[g][0]).join(', ') + ' 자리 채우기', d: thin.map(g => HW_LINE[g][0] + ' ' + sq.filter(p => reviewGroup(p) === g).length + '명').join(', ') + '뿐이에요', h: '<b>' + thin.map(g => HW_LINE[g][0]).join(' · ') + '</b> 자리는 인원이 적어요' });
+    if (old.length) out.push({ k: 'old', i: '⏳', L: old, t: '31세 이상 주전 ' + old.length + '명 뒤를 이을 선수', d: names(old, p => nm(p) + ' ' + p.age + '세'), h: '31세 이상 주전이 <b>' + old.length + '명</b>이에요: ' + names(old, p => nm(p) + '(' + p.age + ')') });
+    if (n >= 5 && st.goalsAgainst / n >= 1.5) out.push({ k: 'ga', i: '🛡️', v: st.goalsAgainst / n, t: '실점 줄이기', d: '경기당 ' + num(st.goalsAgainst / n, 2) + '실점', h: '경기당 <b>' + num(st.goalsAgainst / n, 2) + '실점</b>이에요. 수비 보강을 생각해 볼 만해요' });
+    if (n >= 5 && st.goalsFor / n < 1.1) out.push({ k: 'gf', i: '⚽', v: st.goalsFor / n, t: '골 넣어 줄 선수 찾기', d: '경기당 ' + num(st.goalsFor / n, 2) + '득점', h: '경기당 <b>' + num(st.goalsFor / n, 2) + '득점</b>이에요. 골을 넣어 줄 선수가 필요해요' });
+    if (m.wageLeftRaw != null && m.wageLeftRaw < 0) out.push({ k: 'wage', i: '💸', t: '주급을 예산 안으로', d: '지금은 예산을 넘었어요', h: '주급이 예산을 넘었어요' });
+    if (y.previewValid && y.previewTitle) out.push({ k: 'youth', i: '🌱', t: esc(y.previewTitle), d: '유소년 영입 소식', h: esc(y.previewTitle) });
+    if (m.loansOut) out.push({ k: 'loan', i: '🔁', t: '돌아올 임대 선수 ' + m.loansOut + '명 자리 정하기', d: '임대가 끝나면 돌아와요', h: '임대 보낸 선수 <b>' + m.loansOut + '명</b>이 돌아올 예정이에요' });
+    return out;
+  }
+  function hwThin(S) {   // no answer while any player's position is unknown
+    const G = hwSquad(S).map(reviewGroup);
+    return !G.length || G.includes('X') ? [] : Object.keys(HW_LINE).filter(g => G.filter(x => x === g).length < HW_LINE[g][1]);
+  }
+  let hwKept = {};
+  function seasonMarks(S) {   // last year's list with a mark each: ok 1 done, .5 half, 0 not done, null not known yet. {why} when there is nothing to mark
+    const d = state.data; if (!d || !S.season) return null;
+    const yr = s => seasonSortKey(s) || (parseInt(String(s || '').replace(/\D/g, '').slice(0, 2), 10) || 0) + 2000, me = rvClubKey(S.club), Y = rvSeasons(d).filter(x => x.kind !== 'live' && yr(x.season) === yr(S.season) - 1), mine = Y.filter(x => rvClubKey(x.club) === me);
+    const row = mine.find(x => x.kind === 'snap') || mine.find(x => x.kind === 'vault' && !x.page);
+    const later = S._rvArchived ? '' : ' 올해 숙제부터 내년에 채점할게요.';
+    if (!row) return { why: (!Y.length ? '작년 기록이 없어서 채점할 숙제가 없어요.' : mine.length ? '작년 결산은 요약만 남아 있어서 숙제를 알 수 없어요.' : '작년에는 ' + esc(Y[0].club || '다른 구단') + '에 있었어요.') + later };
+    const key = [d.career, row.id].join('|');
+    if (hwKept.key !== key) {
+      // a season from the vault arrives later. Only its list is kept, not the whole copy, and it is read once
+      const keep = P => { hwKept = { key, list: P ? seasonHomework(P).map(x => ({ ...x, L: (x.L || []).map(p => ({ id: p.id, name: p.name, contract: p.contract })) })) : null }; };
+      if (row.kind === 'snap') keep(row.d);
+      else { const V = window.YG.mods.rvault, got = V.open(d, row.id, () => { const g = V.open(d, row.id); if (g !== undefined) { keep(g && g.d); vaultDraw(); } }); if (got === undefined) return { why: '작년 숙제를 꺼내고 있어요.' }; keep(got && got.d); }
+    }
+    if (!hwKept.list) return { why: '작년 결산을 열지 못해서 숙제를 채점하지 못했어요.' };
+    const sq = hwSquad(S), n = hwGames(S), st = S.status || {}, done = window.YG.reviewFinal(S), m = S.market || {}, now = p => sq.find(q => p.id != null && q.id === p.id) || sq.find(q => cleanName(q.name) === cleanName(p.name));
+    const mark = {
+      deal: x => { if (!sq.length) return [null, '']; const N = x.L.length, R = x.L.filter(p => { const q = now(p); return q && Date.parse(q.contract) > Date.parse(p.contract); }).length, g = x.L.filter(p => !now(p)).length, w = N - R - g; return [R === N ? 1 : R ? .5 : g || done ? 0 : null, [R ? (R === N ? '모두' : R + '명') + ' 재계약' : '', g ? g + '명은 떠남' : '', w ? w + '명은 그대로' : ''].filter(Boolean).join(', ')]; },
+      thin: x => { if (sq.some(p => reviewGroup(p) === 'X')) return [null, '']; const left = hwThin(S).filter(g => x.v.includes(g)); return [!left.length ? 1 : left.length < x.v.length ? .5 : 0, x.v.map(g => HW_LINE[g][0] + ' ' + sq.filter(p => reviewGroup(p) === g).length + '명').join(', ')]; },
+      old: x => { if (!sq.length || !done && n < 10) return [null, '']; const a = hwOld(S).length; return [a < x.L.length ? 1 : 0, a ? x.L.length + '명에서 ' + a + '명' + (a < x.L.length ? '으로' : '') : '이제 한 명도 없음']; },
+      ga: x => n < 5 ? [null, ''] : [st.goalsAgainst / n < 1.5 ? 1 : st.goalsAgainst / n <= x.v - .1 ? .5 : 0, '경기당 ' + num(st.goalsAgainst / n, 2) + '실점'],
+      gf: x => n < 5 ? [null, ''] : [st.goalsFor / n >= 1.1 ? 1 : st.goalsFor / n >= x.v + .1 ? .5 : 0, '경기당 ' + num(st.goalsFor / n, 2) + '득점'],
+      wage: () => m.wageLeftRaw == null ? [null, ''] : m.wageLeftRaw < 0 ? [0, '아직 예산을 넘음'] : [1, '예산 안으로 들어옴'] };
+    const list = hwKept.list.filter(x => mark[x.k]).map(x => { const [ok, say] = mark[x.k](x); return { k: x.k, t: x.t, d: x.d, ok, say: say || '아직 몰라요' }; });
+    return list.length ? { season: row.season, pos: row.pos, done, list } : { why: '작년 결산에는 급한 숙제가 없었어요.' };
+  }
+  const HW_MARK = v => v === 1 ? ['up', '해냈어요'] : v === .5 ? ['', '절반'] : v === 0 ? ['dn', '못 했어요'] : ['', '아직'];
+  function homeworkCard(S, card) {
+    const K = seasonMarks(S); if (!K || !K.list) return '';
+    return card('작년 숙제', esc(K.season) + ' 결산에 적어 둔 것', K.list.map(x => { const m = HW_MARK(x.ok); return '<div class="rvx-kv"><span>' + x.t + '</span><b><em class="' + m[0] + '">' + m[1] + '</em> ' + x.say + '</b></div>'; }).join(''));
+  }
   // Reuse the shared image cache. Avoid a burst of simultaneous requests for the whole league.
   function reviewImages(root) {
     const slots=Array.from(root.querySelectorAll('[data-img]'));
