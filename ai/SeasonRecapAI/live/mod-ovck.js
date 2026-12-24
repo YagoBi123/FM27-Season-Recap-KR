@@ -734,18 +734,18 @@
   }
   // moment-band-v1 (jacob 12-24 "너무 전체화면으로나오고 · x자도없고 · 끌수도없고"): ui.mooff = the kinds that stay away (the same field "장면 끄기"
   // on a scene writes), ui.mosize = s / m / f. Shown once a scene is worn.
-  var MO = [['cup', '우승'], ['mom', 'MOM'], ['win', '승리'], ['save', '선방']], MO_ID = ['mocup', 'mowin', 'mosave'];
+  var MO = [['cup', '우승'], ['mom', 'MOM'], ['win', '승리'], ['save', '선방'], ['big', '특별한 승리'], ['live', '경기 중 순간']], MO_ID = ['mocup', 'mowin', 'mosave', 'molive'];   // big, live: moment-more-v1
   function moOff(v) { return String(v.cfg && v.cfg.ui && v.cfg.ui.mooff || '').split(',').filter(Boolean); }
   function moSize(v) { var z = v.cfg && v.cfg.ui && v.cfg.ui.mosize; return z === 's' || z === 'f' ? z : 'm'; }
   function momentHtml(v) {
     var worn = ''; try { worn = localStorage.getItem('yagobi.moments') || ''; } catch (e) { }
     if (!worn) return '';
     var off = moOff(v), size = moSize(v), no = canFm() ? '' : ' disabled';
-    return '<h4 class="ovk-sh">장면 띄우기<small>이기거나 우승하면 FM 위에 떠요</small></h4><div class="ovk-o"><span>보일 장면</span><div>' + MO.map(function (r) {
+    return '<h4 class="ovk-sh">장면 띄우기<small>그 순간이 오면 FM 위에 떠요</small></h4><div class="ovk-o"><span>보일 장면</span><div>' + MO.map(function (r) {
       var on = off.indexOf(r[0]) < 0; return '<button type="button" data-ovkmo="' + r[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '"' + no + '>' + r[1] + '</button>'; }).join('') + '</div></div>' +
       '<div class="ovk-o"><span>크기</span><div>' + [['s', '작게'], ['m', '보통'], ['f', '전체 화면']].map(function (r) {
       return '<button type="button" data-ovkmz="' + r[0] + '" class="' + (size === r[0] ? 'on' : '') + '" aria-pressed="' + (size === r[0]) + '"' + no + '>' + r[1] + '</button>'; }).join('') + '</div></div>' +
-      '<p class="ovk-note">' + (size === 'f' ? '선방은 전체 화면에서도 얇은 띠로 나와요. ' : '') + '장면은 끌어서 옮길 수 있고, X를 누르면 바로 닫혀요.</p>' +
+      '<p class="ovk-note">' + (size === 'f' ? '선방과 경기 중 순간은 전체 화면에서도 작게 나와요. ' : '') + '장면은 끌어서 옮길 수 있고, X를 누르면 바로 닫혀요.</p>' +
       '<div class="ovk-ft"><button type="button" data-ovkmr="1" title="끌어서 옮긴 장면을 처음 자리와 크기로 되돌려요"' + no + '>↺ 장면 처음 자리로</button></div>';
   }
   function lookHtml(v) {

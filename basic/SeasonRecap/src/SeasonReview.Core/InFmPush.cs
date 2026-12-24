@@ -238,7 +238,7 @@ namespace SeasonReview
                 return message.Length == 0 ? "" : ",\"panelStatus\":" + JsonSerializer.Serialize(message);
             }
         }
-        private static readonly string[] KnownPlaceIds = { "board", "cap", "info", "pp", "goal", "scorer", "push-tc", "push-tr", "push-bl", "push-br", "push-c", "subcard", "pktrack", "month", "quick", "mocup", "mowin", "mosave" };
+        private static readonly string[] KnownPlaceIds = { "board", "cap", "info", "pp", "goal", "scorer", "push-tc", "push-tr", "push-bl", "push-br", "push-c", "subcard", "pktrack", "month", "quick", "mocup", "mowin", "mosave", "molive" };
 
         // resetPlace persists in the HTTP payload. Signal only a successful request, never a disk reload.
         private static readonly HashSet<string> PlaceResets = new();
@@ -499,11 +499,14 @@ namespace SeasonReview
                 string words = "";
                 foreach (string kind in new[] { "win", "cup", "mom", "save" })
                     if (GetStr("goal", kind, null) is { Length: > 1 } id) words += (words.Length > 0 ? " " : "") + kind + "-" + id;
-                return words;
+                string more = GetStr("goal", "more", "");   // moment-more-v1: the special wins, the moments while the match is on, or both
+                if (more is "all" or "big") foreach (string id in new[] { "clean", "turn", "derby", "streak", "big", "pens", "giant", "hundred", "round", "stay", "top" }) words += " one-" + id;
+                if (more is "all" or "live") foreach (string id in new[] { "kick", "red", "late", "sub", "rank" }) words += " one-" + id;
+                return words.Trim();
             }
         }
 
-        /// <summary>moment-band-v1: ui.mooff = the coin-shop scenes switched off (win, cup, mom, save), written by "장면 끄기" on a scene and by the settings.</summary>
+        /// <summary>moment-band-v1: ui.mooff = the coin-shop scenes switched off (win, cup, mom, save, big, live), written by "장면 끄기" on a scene and by the settings.</summary>
         internal static bool MomentIsOff(string kind) => Array.IndexOf(GetStr("ui", "mooff", "").Split(','), kind) >= 0;
 
         internal static void QueueMomentOff(string kind)

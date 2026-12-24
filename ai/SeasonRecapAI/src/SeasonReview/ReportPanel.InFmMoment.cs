@@ -329,7 +329,7 @@ namespace SeasonReview
             LivePictureDecoder();
             var v = new MomentView { Play = play, Save = save, Asked = now, Marks = new HashSet<string>(play.Marks), English = SceneWords.English, Kind = MomentKind(play, save), Keeper = keeper };
             if (v.Kind == "cup") _momentTitleAt = now;
-            v.Title = v.Kind == "cup" || v.Kind == "mom" && (now - _momentTitleAt).TotalSeconds < MomentWithTitle;
+            v.Title = v.Kind == "cup" || play.Key?.StartsWith("s|", StringComparison.Ordinal) == true || v.Kind == "mom" && (now - _momentTitleAt).TotalSeconds < MomentWithTitle;
             if (v.English)   // scene-lang-v1: the art has its English letters under the mark "en"; the page sends its lines in Korean
             {
                 v.Marks.Add("en");

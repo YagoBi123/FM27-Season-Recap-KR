@@ -5154,6 +5154,15 @@
       cut: function (q) { var c = zoneCuts((q.table || []).map(function (r) { return r.zone || ''; })); return c.up ? c.up.to + 1 : 0; },
       trophies: function (q) { var R = q.trophyRooms || []; return R.length ? trophyKeyList(R[0].shelves || []) : null; },
       crest: function (q) { return q.hasCrest ? '/img/crest?v=' + encodeURIComponent(q.club || '') : ''; },
+      // moment-more-v1: the app's own goal and card list, match numbers, place in the live table, rivals and the run of wins
+      ev: function (m) { var M = state.mcLiveMem && state.mcLiveMem.L; return M && M.id === mcId(m) ? M.ev || [] : []; }, stat: mcSt, cameOn: function (p) { return mcOnAt(p) != null; },
+      place: function (q, m, mh, us, them) { try { var p = flPlace(q, m, mh, us, them); return p && p.pos || 0; } catch (e) { return 0; } },
+      derby: function (q, opp) { var r = rivalOf(q, opp); return !!r && r.tier !== 'area'; },
+      wins: function (q, day) {   // before that day: wins in a row in every competition, and the manager's league wins as FM counts them
+        var row = 0, L = recordMatches(q).filter(function (g) { return g && g.date && String(g.date).slice(0, 10) < day; }); for (var i = L.length - 1; i >= 0 && L[i].res === 'W'; i--) row++;
+        var S = q.seasonLines || [], league = S.length ? 0 : null, me = (q.table || []).filter(function (r) { return r.mine; })[0]; S.forEach(function (l) { if (!(l.season === q.season && l.club === q.club)) league += +l.won || 0; });
+        return { row: row, league: league == null || !me || me.won == null ? null : league + (+me.won || 0) };
+      },
       logo: function (q, m, side) { return m[side] === q.club && q.hasCrest ? '/img/crest?v=' + encodeURIComponent(q.club || '') : m[side + 'Logo'] != null ? logoSrc(m[side + 'Logo'], m[side]) : ''; }
     };
     loadMod('moment', function () { window.YG.mods.moment.tick(state.data || d, worn, X, quiet); });

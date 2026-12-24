@@ -64,8 +64,8 @@ namespace SeasonReview
 
         internal static void ClearPlays() { lock (Gate) { Waiting.Clear(); _count = 0; } }
 
-        /// <summary>moment-band-v1: win, cup or mom, from the page's key.</summary>
-        internal static string KindOf(string key) => string.IsNullOrEmpty(key) ? "win" : key[0] switch { 't' => "cup", 'p' => "mom", _ => "win" };
+        /// <summary>moment-band-v1: win, cup or mom, from the page's key. moment-more-v1: big = a special win, safe or first place; live = while the match is on.</summary>
+        internal static string KindOf(string key) => string.IsNullOrEmpty(key) ? "win" : key[0] switch { 't' => "cup", 'p' => "mom", 'x' or 's' => "big", 'k' or 'r' or 'l' => "live", _ => "win" };
 
         // The scene that comes first of those waiting: a win or a title before a MOM.
         internal static Play Take()

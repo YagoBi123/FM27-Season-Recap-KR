@@ -12,10 +12,10 @@ namespace SeasonReview
     // of most whistles (26 matches, 12-22 to 12-24), so there every scene becomes the thin band under the talk, clear of FM's own buttons.
     internal sealed partial class ReportPanel
     {
-        private enum MomentForm { Band, Middle, Thin, Screen }
+        private enum MomentForm { Band, Middle, Small, Thin, Screen }
 
         // Sizes as drawn in the mockup on a 2405 × 1392 screen.
-        private const float MomentShort = 3.2f, MomentIn = .3f, MomentOut = .25f, MomentShutFor = 45f, MomentWithTitle = 60f;
+        private const float MomentShort = 3.2f, MomentIn = .3f, MomentOut = .25f, MomentShutFor = 45f, MomentWithTitle = 60f, MomentLiveFor = 25f;
 
         private sealed partial class MomentView
         {
@@ -24,22 +24,24 @@ namespace SeasonReview
             internal Label Pill, Head, Sub, Figure; internal Button Close, Off; internal HoverSet Hover;
             internal readonly System.Collections.Generic.List<object> Kept = new();   // callbacks FM must not lose
             internal float Length => Title || Save ? Art.Length : Mathf.Min(Art.Length, MomentShort);
-            internal bool Title;   // a title, or the MOM of that match
+            internal bool Title;   // a title, the MOM of that match, safety or first place
+            // moment-more-v1: while the ball is in play a scene stays small: kick-off and a red card in a small frame, the rest in the thin band.
+            internal bool Strip => Kind == "live" && Play.Key[0] == 'l';
         }
 
-        private readonly InFmMover _mvTitle = new("mocup") { OnlyThis = true }, _mvWin = new("mowin") { OnlyThis = true }, _mvSave = new("mosave") { OnlyThis = true };
+        private readonly InFmMover _mvTitle = new("mocup") { OnlyThis = true }, _mvWin = new("mowin") { OnlyThis = true }, _mvSave = new("mosave") { OnlyThis = true }, _mvLive = new("molive") { OnlyThis = true };
         private MomentView _momentNext; private bool _momentCloseAsk, _momentOffAsk;
         private DateTime _momentTitleAt = DateTime.MinValue, _momentShutUntil = DateTime.MinValue;
 
         private static string MomentKind(InFmMomentStore.Play play, bool save) =>
             save ? "save" : InFmMomentStore.KindOf(play.Key);
-        private InFmMover MomentMover(MomentView v) => v.Save ? _mvSave : v.Title ? _mvTitle : _mvWin;
+        private InFmMover MomentMover(MomentView v) => v.Save || v.Strip ? _mvSave : v.Kind == "live" ? _mvLive : v.Title ? _mvTitle : _mvWin;
 
         /// <summary>FM's team talk is what the pieces stepped aside for: a scene may stay, as a thin band below it.</summary>
         private bool MomentTalk => _ifAside && !TacWatch.On && !PanelWatch.On && _fmModalOpenWhy?.Contains("talk", StringComparison.OrdinalIgnoreCase) == true;
 
         // A plain win is news of the whistle. Once the match screen is gone it is over.
-        private static bool MomentTooLate(MomentView v) => !v.Title && !v.Save &&
+        private bool MomentTooLate(MomentView v) => v.Kind == "live" ? v.Play.Age > MomentLiveFor + Math.Clamp(_ifDelay, 0, 30) || LiveMatch.MatchNow == null || IsFullTimePeriod(LiveMatch.MatchNow.period) : !v.Title && !v.Save &&
             (LiveMatch.LeftAfterFullTime || LiveMatch.MatchNow == null && LiveMatch.FullTimeNow == null);
 
         // ---- the frame ---------------------------------------------------------------------------------------------------------
@@ -106,7 +108,7 @@ namespace SeasonReview
         {
             var t = v.Play.Text;
             string Of(string key) => t.TryGetValue(key, out var text) ? text : "";
-            string tag = v.Kind switch { "cup" => v.Marks.Contains("up") ? "승격" : "우승", "mom" => "MOM", "save" => "선방", _ => v.Marks.Contains("thru") ? "진출" : "승리" };
+            string tag = Of("tag") is { Length: > 0 } named ? named : v.Kind switch { "cup" => v.Marks.Contains("up") ? "승격" : "우승", "mom" => "MOM", "save" => "선방", _ => v.Marks.Contains("thru") ? "진출" : "승리" };
             string head, sub, figure = null;
             switch (v.Kind)
             {
@@ -117,6 +119,8 @@ namespace SeasonReview
                     figure = Of("rate"); break;
                 case "save":
                     head = v.Keeper ?? ""; sub = SceneWords.Say(v.Marks.Contains("pk") ? "페널티를 막았어요" : "골문을 지켰어요"); break;
+                case "live": head = Of("line"); sub = Of("note"); break;
+                case "big" when v.Title: head = Of("line2"); sub = Of("score"); break;
                 default:
                     head = Of("score"); if (head.Length == 0) head = Of("win");
                     sub = Of("sub"); if (sub.Length == 0) sub = Of("comp"); break;
@@ -129,7 +133,8 @@ namespace SeasonReview
         private MomentForm MomentFormOf(MomentView v)
         {
             if (v.Talk) return MomentForm.Thin;
-            if (v.Save) return MomentForm.Thin;   // the match goes on under it, whatever the size chosen
+            if (v.Save || v.Strip) return MomentForm.Thin;   // the match goes on under it, whatever the size chosen
+            if (v.Kind == "live") return MomentForm.Small;
             if (InFmCfg.GetStr("ui", "mosize", "m") == "f") return MomentForm.Screen;
             return v.Title ? MomentForm.Band : MomentForm.Middle;
         }
@@ -139,7 +144,7 @@ namespace SeasonReview
             v.Form = MomentFormOf(v);
             float k = PpPanelScale(), sw = Screen.width / k, sh = Screen.height / k;
             bool screen = v.Form == MomentForm.Screen, words = v.Form is MomentForm.Band or MomentForm.Thin;
-            var (w, h, pic) = v.Form switch { MomentForm.Band => (1400f, 180f, 320f), MomentForm.Thin => (900f, 76f, 135f), _ => (800f, 450f, 800f) };
+            var (w, h, pic) = v.Form switch { MomentForm.Band => (1400f, 180f, 320f), MomentForm.Thin => (900f, 76f, 135f), MomentForm.Small => (480f, 270f, 480f), _ => (800f, 450f, 800f) };
             // One unit of the mockup. The small lines keep about twelve real pixels, whatever the size chosen.
             float small = InFmCfg.GetStr("ui", "mosize", "m") == "s" ? .78f : 1f;
             float q = Mathf.Min(Mathf.Max(.64f, Mathf.Min(Screen.width / 2405f, Screen.height / 1392f) * small) / k, sw * .94f / w);
@@ -147,7 +152,7 @@ namespace SeasonReview
             float cw = screen ? sw : w * q, ch = screen ? sh : h * q, x = (sw - cw) / 2f, y = 0f;
             if (!screen)
             {
-                y = v.Talk ? sh - ch - 14f * q : v.Save ? sh * .812f - ch : v.Form == MomentForm.Band ? sh - ch - 40f * q : (sh - ch) * .55f;
+                y = v.Talk ? sh - ch - 14f * q : v.Save || v.Strip ? sh * .812f - ch : v.Form == MomentForm.Small ? (sh - ch) * .3f : v.Form == MomentForm.Band ? sh - ch - 40f * q : (sh - ch) * .55f;
                 if (!v.Talk && !MomentMover(v).HasSavedCustomPos()) MomentClear(ref x, ref y, cw / sw, ch / sh, sw, sh);
             }
             BandRect(v.Holder, x, y, cw, ch);

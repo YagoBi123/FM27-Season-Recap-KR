@@ -6,7 +6,8 @@
 (function () {
   'use strict';
   var Y = window.YG = window.YG || {}; Y.mods = Y.mods || {};
-  var LEN = { scarf: 5.2, stamp: 5.2, fire: 5.2, bus: 5.2, flag: 5.2, magnet: 5.4, drum: 5, lift: 6.4, grave: 7.2, table: 6.4, star: 6.4, cast: 6.6, parade: 6.6, peak: 6.6, card: 5, stage: 5.4, mag: 5 };
+  var LEN = { scarf: 5.2, stamp: 5.2, fire: 5.2, bus: 5.2, flag: 5.2, magnet: 5.4, drum: 5, lift: 6.4, grave: 7.2, table: 6.4, star: 6.4, cast: 6.6, parade: 6.6, peak: 6.6, card: 5, stage: 5.4, mag: 5,
+    crstc: 6.4, hanjic: 6.6, purec: 6.4, dlabc: 6.4, metroc: 6.4, stay: 6.4, top: 5 };
   // A win and an ordinary MOM stay for three seconds (ReportPanel.InFmMomentBand.cs MomentShort); a title and the MOM after it play in full.
   var SHORT = 3.2, SETTLE = 650;
   var S = null, busyTill = 0, post = send;
@@ -54,16 +55,33 @@
   }
   // The table right after this match, before FM shows it. rows: {mine, team, points, left}. Others may still win everything they have left.
   function clinch(rows, cut, opp, us, them, included, othersLose) {
-    var me = rows.filter(function (r) { return r.mine; })[0]; if (!me || me.points == null || rows.length < 4) return '';
+    var best = lowest(rows, opp, us, them, included, othersLose);
+    return best === 1 ? 'champion' : cut && best && best <= cut ? 'up' : '';
+  }
+  // The lowest place we can still end in; 0 = not known. A team that can draw level counts as above us.
+  function lowest(rows, opp, us, them, included, othersLose) {
+    var me = rows.filter(function (r) { return r.mine; })[0]; if (!me || me.points == null || rows.length < 4) return 0;
     var gain = included ? 0 : us > them ? 3 : us === them ? 1 : 0, mine = me.points + gain, best = 1;
     for (var i = 0; i < rows.length; i++) {
-      var r = rows[i]; if (r.mine) continue; if (r.points == null || r.left == null) return '';
+      var r = rows[i]; if (r.mine) continue; if (r.points == null || r.left == null) return 0;
       var p = r.points, left = r.left;
       if (!included && r.team === opp) { p += us < them ? 3 : us === them ? 1 : 0; left = Math.max(0, left - 1); }
       else if (othersLose) left = Math.max(0, left - 1);
       if (p + 3 * left >= mine) best++;
     }
-    return best === 1 ? 'champion' : cut && best <= cut ? 'up' : '';
+    return best;
+  }
+  // Places that go down, a relegation play-off included.
+  function drops(rows) { return (rows || []).filter(function (r, i) { return r.zone === 'down' || r.zone === 'playoff' && i >= rows.length / 2; }).length; }
+  function groupStage(st) { return /그룹|조별|리그\s*(페이즈|스테이지)|예선 리그|group|league (phase|stage)/i.test(st); }
+  // moment-more-v1 (jacob 12-24 "새경기순서들좋다 더 찾아보고"): the special win of the day, the rarest one that is worn. It takes the place of the win scene.
+  // o: {us, them, sub, thru, knock, low:[us,them] at our deepest deficit, derby, place, oppPlace, played, wins (league wins with this one), run (wins in a row with this one)}
+  var RARE = ['pens', 'round', 'turn', 'derby', 'giant', 'hundred', 'big', 'streak', 'clean'];
+  function special(o, one) {
+    var yes = { pens: /^승부차기/.test(o.sub || ''), round: !!(o.thru || o.knock), turn: !!o.low && o.us > o.them, derby: !!o.derby && o.us > o.them,
+      giant: o.us > o.them && o.oppPlace > 0 && o.place - o.oppPlace >= 6 && o.played >= 8, hundred: o.wins >= 100 && o.wins % 100 === 0,
+      big: o.us - o.them >= 4, streak: o.run === 3 || o.run >= 5 && o.run % 5 === 0, clean: o.them === 0 && o.us > 0 };
+    return RARE.filter(function (k) { return one[k] && yes[k]; })[0] || '';
   }
   function upper(div) {
     var t = /스코틀|scot|아일랜드|ireland/i.test(String(div || '')) ? '' : String(div || ''), L = [[/리그\s*투|league two/i, '리그 원'], [/리그\s*원|league one/i, '챔피언십'], [/챔피언십|championship/i, '프리미어리그'], [/내셔널|national league/i, '리그 투'], [/k\s*리그\s*2|k league 2/i, 'K리그1'], [/2\.\s*분데스|2\.\s*bundes/i, '분데스리가']];
@@ -86,7 +104,7 @@
   }
 
   // ---- what is worn ----
-  function wornOf(text) { var w = {}; String(text || '').split(/\s+/).forEach(function (x) { var m = /^(win|cup|mom|save)-([a-z]{2,10})$/.exec(x); if (m) w[m[1]] = m[2]; }); return w; }
+  function wornOf(text) { var w = { one: {} }; String(text || '').split(/\s+/).forEach(function (x) { var m = /^(win|cup|mom|save|one)-([a-z]{2,10})$/.exec(x); if (m) { if (m[1] === 'one') w.one[m[2]] = 1; else w[m[1]] = m[2]; } }); return w; }
 
   // ---- every read of the live data ----
   function tick(d, worn, X, quiet) {
@@ -100,11 +118,12 @@
       if (m.live && !m.done && (!S.game || S.game.id !== id)) {
         var opp = X.clean(m.home === d.club ? m.away : m.home), next = (d.nextRaw || d.next || []).filter(function (g) { return g && X.clean(g.opp || '') === opp; });
         var fx = next.filter(function (g) { return day(g.date) === day0; })[0] || null, me = (d.table || []).filter(function (r) { return r.mine; })[0];
-        S.game = { id: id, day: day0, opp: opp, fx: fx, played: me ? +me.played || 0 : null,
+        S.game = { id: id, day: day0, opp: opp, fx: fx, played: me ? +me.played || 0 : null, place: me && me.pos || 0,
           later: !!fx && next.some(function (g) { return g.leg2 && g.comp === fx.comp && day(g.date) > day0; }) };
       }
       if (S.game && S.game.id === id) {
         var q = S.game; q.m = m;
+        if (!q.over) { try { liveTick(d, w, m, q, X); } catch (e) { } }
         if (!q.over) {
           var lg = q.fx ? !!q.fx.league : false;
           if (over(m, lg, X.minute(m), !lg && settledCup(cupNow(d, m, q, X)))) { q.over = Date.now(); setTimeout(function () { settle(q, X); }, SETTLE + 50); }   // one more read: a goal chalked off at the whistle
@@ -157,10 +176,97 @@
     if (kind && w.cup) { s.title = true; title(d, w, X, kind, comp, line); }
     else {
       if (kind) mark(d, kind, comp);   // the scene is not worn: do not bring it up later as news
-      if (v.win && w.win) play('w|' + s.id, w.win, 0, H, { h: X.logo(d, m, 'home'), a: X.logo(d, m, 'away'), u: X.crest(d) }, true);
+      var more = moment(d, w, X, s, v, kind, { us: us, them: them, league: league, st: st, sim: sim, inc: inc, comp: comp, leg: L });
+      if (!more && v.win && w.win) { extras(d, w.win, m, X, H, mine); play('w|' + s.id, w.win, 0, H, { h: X.logo(d, m, 'home'), a: X.logo(d, m, 'away'), u: X.crest(d) }, true); }
     }
     if (w.mom) mom(d, w, X, s, 0);
   }
+
+  // The numbers of the match for 데이터 분석실, our goals as stations for 노선도. Only what the page really has.
+  function extras(d, id, m, X, H, mine) {
+    if (id === 'dlabw') [['기대 득점', 'ExpectedGoals', 2], ['슈팅', 'TotalShots', 0], ['유효 슈팅', 'ShotsOnTarget', 0], ['점유율', 'TotalPossession', 0]].forEach(function (r, i) {
+      var h = X.stat(m, true, r[1]), a = X.stat(m, false, r[1]); if (h == null || a == null || !(h + a > 0)) return;
+      if (r[1] === 'TotalPossession') { h = Math.round(h / (h + a) * 100); a = 100 - h; }
+      var t = function (x) { return (+x).toFixed(r[2]) + (r[1] === 'TotalPossession' ? '%' : ''); }; H.text['x' + i] = r[0]; H.text['x' + i + 'h'] = t(h); H.text['x' + i + 'a'] = t(a);
+    });
+    if (id === 'metrow') (X.ev && X.ev(m) || []).filter(function (e) { return e && (e.k === 'goal' || e.k === 'og') && !!e.home === mine && e.t != null; }).sort(function (a, b) { return a.t - b.t; }).slice(-3).forEach(function (e, i) {
+      H.text['g' + i] = e.og || e.k === 'og' || !e.who ? '골' : X.clean(e.who).split(' ').pop(); H.text['g' + i + 'm'] = (e.tx || e.t) + '′';
+    });
+  }
+  // What else this match was. True when a scene of it plays; then the ordinary win stays away.
+  function moment(d, w, X, s, v, kind, o) {
+    var one = w.one, m = s.m, me = (d.table || []).filter(function (r) { return r.mine; })[0] || {}, rows = d.table || [], text = { us: d.club, op: s.opp, comp: o.comp }, nums = { u: o.us, o: o.them }, pics = sides(d, m, X), score = d.club + ' ' + o.us + ' : ' + o.them + ' ' + s.opp;
+    if (o.league && !kind) {
+      var down = drops(rows), n = rows.length, stayKey = 'stay|' + S.who + '|' + (d.season || '');
+      if (one.stay && down && s.place > n / 2 && s.played >= n * .7) {   // a side that was never in trouble has nothing to celebrate
+        var low = lowest(o.sim, s.opp, o.us, o.them, o.inc);
+        if (low && low <= n - down && !once(stayKey)) { play('s|' + s.id, 'stay', 0, { club: d.color, num: nums, text: Object.assign(text, { tag: '잔류 확정', line2: (d.division || '리그') + ' 잔류 확정', score: score }) }, pics); return true; }
+      }
+      if (one.top && v.win && s.place > 1 && s.played >= 6 && X.place(d, m, m.home === d.club, o.us, o.them) === 1) {
+        play('s|' + s.id, 'top', 0, { club: d.color, num: nums, text: Object.assign(text, { tag: '1위 등극', line2: (d.division || '리그') + ' 1위 등극', score: score }) }, pics); return true;
+      }
+    }
+    if (!v.win) return false;
+    var opp = rows.filter(function (r) { return !r.mine && r.team && X.clean(r.team) === s.opp; })[0] || {}, knock = !o.league && !kind && o.leg !== 1 && !!o.st && !groupStage(o.st) && /라운드|\d+\s*강|준결승|준준|round|quarter|semi|last \d|1\s*\/|play-?\s?off|플레이오프/i.test(o.st);
+    var run = X.wins ? X.wins(d, s.day) : null, f = { us: o.us, them: o.them, sub: v.sub, thru: v.thru, knock: knock, low: s.low, derby: X.derby && X.derby(d, s.opp), place: s.place, oppPlace: o.league ? +opp.pos || 0 : 0, played: s.played || 0,
+      wins: o.league && run && run.league != null ? run.league + (o.inc ? 0 : 1) : 0, run: run ? run.row + 1 : 0 };
+    var id = special(f, one); if (!id) return false;
+    var on = [], more = { pens: ['승부차기 승리', v.sub.replace(/^승부차기\s*/, '')], round: ['다음 라운드 진출', o.comp + (v.sub ? ' · ' + v.sub : '')], turn: ['역전승', s.low ? s.low[0] + ' : ' + s.low[1] + '에서 ' + o.us + ' : ' + o.them + '로' : ''], derby: ['더비 승리', ''],
+      giant: ['상위 팀 격파', opp.pos + '위를 ' + o.us + ' : ' + o.them + '로 이겼어요'], hundred: ['감독 통산 ' + f.wins + '승', ''], big: ['대승', ''], streak: [f.run + '연승', ''], clean: ['무실점 승리', ''] }[id];
+    text.tag = more[0]; text.score = score; text.sub = more[1] || o.comp; if (more[1]) text.note = more[1];
+    if (id === 'giant') text.oprank = opp.pos + '위';
+    if (id === 'hundred') { nums.n = f.wins; text.name = '리그 경기 기준'; }
+    if (id === 'streak') { nums.n = f.run; for (var i = 1; i <= Math.min(10, f.run); i++) on.push('k' + i); }
+    if (id === 'clean') { var gk = keepers(m.home === d.club ? m.hMen : m.aMen, d.squad, [], X.clean)[0]; if (gk) text.name = gk; }
+    play('x|' + s.id, id, 0, { club: d.color, num: nums, text: text, on: on }, pics, true);
+    return true;
+  }
+
+  // ---- while the ball is in play: kick-off, red card, late goal, a substitute's goal, our place in the league ----
+  // Goals and cards come from the app's own list, which never runs ahead of FM's screen. FM shows its goal first; a scene waits for that.
+  function liveTick(d, w, m, q, X) {
+    if (!m.live || m.done) return;
+    var mine = m.home === d.club, us = num(mine ? m.hs : m['as']), them = num(mine ? m['as'] : m.hs), min = X.minute(m), now = Date.now(), one = w.one;
+    if (us != null && them != null && us < them && (!q.low || them - us > q.low[1] - q.low[0] || them > q.low[1] && them - us === q.low[1] - q.low[0])) q.low = [us, them];
+    if (/full|penalt|shoot|승부|종료/i.test(String(m.period || ''))) return;
+    var ev = (X.ev && X.ev(m) || []).filter(Boolean), at = function (e) { return (+e.t || 0) + ((/\+\s*(\d+)/.exec(e.tx || '') || [])[1] / 100 || 0); };
+    var goals = ev.filter(function (e) { return e.k === 'goal' || e.k === 'og'; }).sort(function (a, b) { return at(a) - at(b); }), ours = goals.filter(function (e) { return !!e.home === mine; });
+    var reds = ev.filter(function (e) { return e.k === 'red'; }), key = function (e) { return (e.home ? 'h' : 'a') + '|' + X.clean(e.who || ''); };
+    if (!q.live) {   // what had already happened when we looked first is no news
+      q.live = { at: now, goals: ours.length, reds: {}, place: 0, shown: 0, sum: us + '-' + them }; reds.forEach(function (e) { q.live.reds[key(e)] = 1; });
+      if (one.kick && us === 0 && them === 0 && min != null && min <= 2 && !once('k|' + S.who + '|' + q.id))
+        live('k', 'kick', q, d, {}, { us: d.club, op: q.opp, tag: '킥오프', line: d.club + ' : ' + q.opp }, sides(d, m, X));
+      return;
+    }
+    var L = q.live;
+    reds.forEach(function (e) {
+      if (L.reds[key(e)]) return; L.reds[key(e)] = 1;
+      if (!one.red || !e.who) return;
+      var theirs = !!e.home !== mine, name = X.clean(e.who);
+      live('r', 'red', q, d, {}, { min: (e.tx || e.t || min) + '′', name: name, note: (theirs ? q.opp : d.club) + ' · ' + (11 - reds.filter(function (x) { return !!x.home === !!e.home; }).length) + '명', tag: '퇴장', line: name }, sides(d, m, X), theirs ? ['them'] : [], reds.length);
+    });
+    if (ours.length < L.goals) L.goals = ours.length;   // struck out
+    if (ours.length > L.goals) {
+      var g = ours[ours.length - 1];
+      if (g.who || now - (L.wait = L.wait || now) > 6000) {   // the scorer's name may come a read later
+        L.goals = ours.length; L.wait = 0;
+        var own = g.og || g.k === 'og', who = own ? '' : X.clean(g.who || ''), p = who && ((mine ? m.hMen : m.aMen) || []).filter(function (x) { return x && X.clean(x.name) === who; })[0], t = at(g) >= 88 ? g.tx || g.t : 0;
+        if (one.late && t && us != null && (us === them || us === them + 1)) live('l', 'late', q, d, {}, { min: t + '′', name: who, tag: '극장골', line: who || us + ' : ' + them, note: t + '′' }, {}, [], ours.length);
+        else if (one.sub && p && X.cameOn(p)) { var sq = (d.squad || []).filter(function (x) { return x && X.clean(x.name) === who; })[0] || {}, no = num(p.no != null ? p.no : sq.number); live('l', 'sub', q, d, { n: no }, { name: who, tag: '교체 골', line: who, note: g.t ? (g.tx || g.t) + '′' : '' }, {}, [], ours.length); }
+      }
+    }
+    if (one.rank && q.fx && q.fx.league && q.played >= 5 && us != null && them != null && min >= 5) {
+      var pl = X.place(d, m, mine, us, them); if (!pl) return;
+      if (!L.place) { L.place = pl; return; }
+      if (pl === L.place) { L.next = 0; return; }
+      if (L.next !== pl) { L.next = pl; L.nextAt = now; return; }
+      if (now - L.nextAt < 8000 || now - (L.shownAt || 0) < 90000 || L.shown >= 4) return;   // it has to hold for a while
+      var was = L.place; L.place = pl; L.next = 0; L.shownAt = now; L.shown++;
+      live('l', 'rank', q, d, { o: was, n: pl }, { tag: '순위 변동', line: was + '위 → ' + pl + '위', note: '이대로 끝나면' }, {}, pl > was ? ['down'] : [], 'r' + L.shown);
+    }
+  }
+  function sides(d, m, X) { var mine = m.home === d.club; return { u: X.crest(d) || X.logo(d, m, mine ? 'home' : 'away'), o: X.logo(d, m, mine ? 'away' : 'home') }; }
+  function live(k, id, q, d, nums, text, pics, on, n) { play(k + '|' + q.id + '|' + id + '|' + (n || 0), id, 3, { club: d.color, num: nums, text: text, on: on || [] }, pics, true); }
 
   // MOM: FM's own man of the match, when he is one of ours. FM may write him down a moment after the whistle.
   function mom(d, w, X, s, tries) {
@@ -251,6 +357,6 @@
     // The result window comes after the scenes: how long it still has to wait, 20 s at most.
     wait: function () { return Math.max(0, Math.min(20000, busyTill - Date.now())); },
     off: function () { if (S && S.save) post({ save: null }); S = null; },
-    _t: { over: over, settledCup: settledCup, leg: leg, isFinal: isFinal, verdict: verdict, clinch: clinch, keepers: keepers, upper: upper, stats: manStats, hook: function (f) { post = f || send; }, reset: function () { S = null; busyTill = 0; } }
+    _t: { over: over, settledCup: settledCup, leg: leg, isFinal: isFinal, verdict: verdict, clinch: clinch, keepers: keepers, lowest: lowest, drops: drops, special: special, worn: wornOf, upper: upper, stats: manStats, hook: function (f) { post = f || send; }, reset: function () { S = null; busyTill = 0; } }
   };
 })();

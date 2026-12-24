@@ -84,8 +84,12 @@
   // ---- coin shop ----
   // Tiles show one still picture, painted once and kept. Only the big preview moves, and it goes through the cases: a plain win, a first leg,
   // a second leg on aggregate, a shoot-out … A MOM is shown with the shirt, because most players have no photo.
-  var AT = { scarf: 3, stamp: 3, fire: 3.2, bus: 2.8, flag: 2.8, magnet: 3.6, drum: 3.2, lift: 4, grave: 5.2, table: 4.6, star: 4.4, cast: 4.6, parade: 3.6, peak: 4.4, card: 3.4, stage: 3.6, mag: 3.4, glove: 1.4, shut: 1.5, octo: 1.6 };
-  var CUP = /^(lift|grave|table|star|cast|parade|peak)$/, MOM = /^(card|stage|mag)$/, SAVE = /^(glove|shut|octo)$/;
+  var AT = { scarf: 3, stamp: 3, fire: 3.2, bus: 2.8, flag: 2.8, magnet: 3.6, drum: 3.2, lift: 4, grave: 5.2, table: 4.6, star: 4.4, cast: 4.6, parade: 3.6, peak: 4.4, card: 3.4, stage: 3.6, mag: 3.4, glove: 1.4, shut: 1.5, octo: 1.6,
+    crsts: 1.3, hanjis: 1.4, pures: 1.4, dlabs: 1.4, metros: 1.4, crstw: 2.6, hanjiw: 2.6, purew: 2.6, dlabw: 2.6, metrow: 2.6, crstc: 4, hanjic: 4.4, purec: 4, dlabc: 4, metroc: 4,
+    kick: 1.3, red: 1.6, late: 1.6, sub: 1.6, rank: 1.8, stay: 4, top: 3 };
+  var MORE = /^(kick|red|late|sub|rank|clean|turn|derby|streak|big|pens|giant|hundred|round|stay|top)$/;   // moment-more-v1
+  var CUP = /^(lift|grave|table|star|cast|parade|peak|(crst|hanji|pure|dlab|metro)c)$/, MOM = /^(card|stage|mag)$/, SAVE = /^(glove|shut|octo|(crst|hanji|pure|dlab|metro)s)$/;
+  var SETW = /^(crst|hanji|pure|dlab|metro)w$/;
   var running = [], stills = {}, queue = Promise.resolve(), pics = null, picsOf = '';
   function clubInk(hex) {   // the same colour rule as mod-goalfx.js and MomentClub() in FM
     var c = /^#?[0-9a-f]{6}$/i.test(hex || '') ? rgb(hex) : [213, 18, 46], top = Math.max.apply(0, c), low = Math.min.apply(0, c);
@@ -105,18 +109,35 @@
     if (picsOf === key && pics) return pics;
     picsOf = key;
     return (pics = Promise.all([image(d && d.hasCrest ? '/img/crest?v=' + encodeURIComponent(d.club || '') : '', shield(ink)), image('/img/trophy/' + encodeURIComponent(d && d.division || 'League One'), null)])
-      .then(function (r) { return { h: r[0], u: r[0], a: shield('#78869c'), t: r[1], p: null }; }));
+      .then(function (r) { var them = shield('#78869c'); return { h: r[0], u: r[0], a: them, o: them, t: r[1], p: null }; }));
   }
   function sample(id, n, d, ink, img, en) {
     var club = d && d.club || '우리 팀', lg = d && d.division || (en ? 'League' : '리그'), year = d && d.season || '', men = d && d.squad || [], man = men.filter(function (p) { return p && p.name && !p.keeper; })[0] || { name: 'Alex Swan', number: 9 };
     var words = String(man.name).split(' '), last = words.pop(), text = { home: club, away: '상대 팀', club: club, win: club + ' 승리', comp: lg, year: year }, on = {}, num = { h: 2, a: 1 };
-    if (CUP.test(id)) {
+    if (MORE.test(id)) {
+      text = { us: club, op: '상대 팀', comp: lg, name: man.name, min: '90+3′' }; num = { u: 2, o: 1, n: man.number || 9 };
+      if (id === 'kick') num = {};
+      else if (id === 'red') { text.min = '71′'; text.name = n ? 'Rory Grant' : man.name; text.note = (n ? '상대 팀' : club) + ' · 10명'; if (n) on.them = 1; }
+      else if (id === 'rank') { num = n ? { o: 5, n: 8 } : { o: 8, n: 5 }; if (n) on.down = 1; }
+      else if (id === 'clean') { num = { u: 2, o: 0 }; text.name = (men.filter(function (p) { return p && p.name && p.keeper; })[0] || { name: 'Jack Butler' }).name; }
+      else if (id === 'turn') { num = { u: 3, o: 2 }; text.note = '0 : 2에서 3 : 2로'; }
+      else if (id === 'streak') { num.n = 5; for (var k0 = 1; k0 < 6; k0++) on['k' + k0] = 1; }
+      else if (id === 'big') num = { u: 5, o: 0 };
+      else if (id === 'pens') text.note = '4 - 3';
+      else if (id === 'giant') { text.oprank = '2위'; text.note = '2위를 2 : 1로 이겼어요'; }
+      else if (id === 'hundred') { num.n = 100; text.name = '리그 경기 기준'; }
+      else if (id === 'round') text.note = en ? 'Cup' : '컵 대회';
+    } else if (CUP.test(id)) {
       var up = n === 1, what = up ? '상위 리그 승격' : lg + ' 우승'; if (up) { on.up = 1; text.upper = '상위 리그'; }
       text.line = club + ', ' + what; text.line2 = what + (year ? ' · ' + year : '');
       (d && d.table || []).filter(function (r) { return r.team && !r.mine; }).slice(0, 5).forEach(function (r, i) { text['r' + i] = r.team; text['p' + i] = String(r.points == null ? '' : r.points); });
     } else if (MOM.test(id)) {
       num = { no: man.number || 9 }; text = { name: man.name, first: words.join(' '), last: last, shirt: last.toUpperCase(), rate: '8.4', stats: '1골 · 키패스 3 · 태클 5', s0: '1골', s1: '키패스 3', s2: '태클 5' };
     } else if (SAVE.test(id)) { text = {}; num = {}; if (n === 1) on.pk = 1; }
+    else if (id === 'dlabw') { [['기대 득점', '1.84', '0.92'], ['슈팅', '14', '8'], ['유효 슈팅', '6', '3'], ['점유율', '57%', '43%']].forEach(function (r, i) { text['x' + i] = r[0]; text['x' + i + 'h'] = r[1]; text['x' + i + 'a'] = r[2]; }); }
+    else if (id === 'metrow') { text.g0 = last; text.g0m = '23′'; text.g1 = 'Hornby'; text.g1m = '71′'; }
+    if (/w$/.test(id) && SETW.test(id)) { if (n === 1) { on.thru = 1; text.win = club + ' 진출'; } }
+    else if (MORE.test(id) || CUP.test(id) || MOM.test(id) || SAVE.test(id)) { }
     else if (n === 1) text.sub = '1차전';
     else if (n === 2) { on.thru = 1; text.sub = '합계 3 - 2'; text.win = club + ' 진출'; }
     else if (n === 3) { num = { h: 1, a: 1 }; text.sub = '승부차기 4 - 3'; }
@@ -126,8 +147,9 @@
   }
   // The sample lines in English. FM says the real ones itself (SceneWords.cs).
   var EN = [[/^상대 팀$/, 'Away'], [/^우리 팀/, 'Home'], [/^상위 리그$/, 'THE NEXT DIVISION'], [/상위 리그 승격/, 'Up to the next division'], [/(^|, )(.+) 우승/, '$1$2 champions'], [/ 승리$/, ' WIN'], [/ 진출$/, ' GO THROUGH'],
-    [/^1차전$/, 'FIRST LEG'], [/^합계/, 'AGG'], [/^승부차기/, 'PENS'], [/1골/, '1 goal'], [/키패스 3/, '3 key passes'], [/태클 5/, '5 tackles']];
-  function cases(id) { return CUP.test(id) || SAVE.test(id) ? 2 : MOM.test(id) ? 1 : 4; }
+    [/^1차전$/, 'FIRST LEG'], [/^합계/, 'AGG'], [/^승부차기/, 'PENS'], [/1골/, '1 goal'], [/키패스 3/, '3 key passes'], [/태클 5/, '5 tackles'],
+    [/^기대 득점$/, 'xG'], [/^슈팅$/, 'Shots'], [/^유효 슈팅$/, 'On target'], [/^점유율$/, 'Possession'], [/^(\d+ : \d+)에서 (\d+ : \d+)로$/, 'From $1 to $2'], [/ · 10명$/, ' · 10 men'], [/^상대 팀 · /, 'Away · '], [/^(\d+)위를 (\d+ : \d+)로 이겼어요$/, 'Beat No. $1, $2'], [/^2위$/, '2ND'], [/^리그 경기 기준$/, 'League matches']];
+  function cases(id) { return MORE.test(id) ? id === 'red' || id === 'rank' ? 2 : 1 : SETW.test(id) || CUP.test(id) || SAVE.test(id) ? 2 : MOM.test(id) ? 1 : 4; }
   function shop(root, d, en) {
     running.forEach(function (r) { r.dead = true; }); running = [];
     var ink = clubInk(d && d.color), quiet = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, list = [].slice.call(root.querySelectorAll('canvas[data-mo]'));
