@@ -20,6 +20,7 @@
 
   function get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function saved() { try { const v = JSON.parse(get(POS) || 'null'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }
+  function own(k) { return spot(k) !== DEF[k]; }   // put there by hand
   function spot(k) {
     const p = saved()[k], d = DEF[k];
     return Array.isArray(p) && p[0] >= 0 && p[0] <= 1 && p[1] >= 0 && p[1] <= 1 ? [+p[0], +p[1], d[2]] : d;
@@ -231,7 +232,8 @@
       let x = p[0] * W - (p[2] === 'c' ? w / 2 : 0), y = p[1] * H;
       // st-ht-v1 (jacob PC 12-22, half-time): FM's half-time and full-time screens put its own scoreboard and the 팀에게 말하기
       // button in the top bar, so a piece that sits up there drops to just under that bar for as long as that screen is up.
-      if (ht && !(drag && drag.k === k) && y < 0.058 * H) y = 0.058 * H;
+      // free-place-v1 (jacob 12-24 14:09 KST "어디든 놓을수있게"): one put up there by hand stays; skins have that bar elsewhere
+      if (ht && !own(k) && !(drag && drag.k === k) && y < 0.058 * H) y = 0.058 * H;
       x = Math.max(0, Math.min(Math.max(0, W - w), x)); y = Math.max(0, Math.min(Math.max(0, H - h), y));
       if (go && w >= 8 && h >= 8 && size(el, k)) { const s = dodge(k, x, y, w, h, taken, (ht ? FMBREAK : FMUI).map(function (b) { return [b[0] * W, b[1] * H, b[2] * W, b[3] * H]; }), W, H, now); x = s[0]; y = s[1]; taken.push([x, y, x + w, y + h]); }
       else if (!alt) delete away[k];

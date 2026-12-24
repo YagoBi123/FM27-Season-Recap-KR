@@ -407,12 +407,12 @@ namespace SeasonReview
         private void PlaceQuick(QuickView q)
         {
             float sw = q.ScreenW / q.K, sh = q.ScreenH / q.K;
-            float gap = 5f / q.K, top = Mathf.Max(60 * q.U, sh * (56f / 819f));
+            float gap = 5f / q.K, top = _mvQuick.HasCustomPos ? gap : Mathf.Max(60 * q.U, sh * (56f / 819f));   // free-place-v1
             float w = (q.Open ? 322 : QuickClosedW) * q.U, h = QuickHeight(q) * q.U;
             float x = Mathf.Clamp(_mvQuick.PosX, gap, sw - gap - w);
             float y = Mathf.Clamp(_mvQuick.PosY, top, sh - gap - h);
             q.AtBreak = QuickBreak();
-            if (q.AtBreak && !q.Open)
+            if (q.AtBreak && !q.Open && !_mvQuick.HasCustomPos)
             {
                 x = Mathf.Clamp(sw * .66f, gap, sw - gap - w);
                 y = gap;

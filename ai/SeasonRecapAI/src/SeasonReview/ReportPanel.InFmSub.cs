@@ -275,13 +275,7 @@ namespace SeasonReview
             var obstacles = blocked.Slice(0, n);
             if (_mvSub.Placing || _mvSub.HasCustomPos)
             {
-                // A pinned card cannot move either. Suppress only this notice if
-                // the pinned position conflicts. Let an ongoing drag finish first.
-                if (!card.Fits(safe, obstacles))
-                {
-                    if (_mvSub.Placing) InvalidateSubPlacement(); else CloseSub();
-                    return false;
-                }
+                // free-place-v1: a card put somewhere by hand shows there, whatever lies near it (it was dropped before, without a word).
                 _subPlaceAt = _mvSub.Placing ? default : now.AddMilliseconds(80);
                 return true;
             }

@@ -392,6 +392,7 @@ namespace SeasonReview
         private void KeepStatsClear()
         {
             if (_mvInfo.Placing || _mvCap.Placing || _mvBoard.Placing || _infoCard == null) return;
+            if (_mvInfo.HasCustomPos) { _mvInfo.StandAside(0f); return; }   // free-place-v1: put there by hand, it stays there
             var box = _infoCard.worldBound;
             if (box.width < 2f || box.height < 2f) return;
             float sh = Screen.height / PpPanelScale(), gap = 6f * DeskUnit, own = _mvInfo.PosY, top = own + WebAside(box, sh, OverlayMatchKey);

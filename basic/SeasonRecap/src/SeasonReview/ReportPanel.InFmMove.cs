@@ -231,9 +231,10 @@ namespace SeasonReview {
                 _scaleHost.style.scale = new StyleScale(new Scale(new Vector3(seen, seen, 1f)));
             }
 
-            // Only these event cards reserve the top strip. No scene/scoreboard lookup.
+            // Only these event cards reserve the top strip, and only at their first place (free-place-v1): skins put FM's scoreboard elsewhere.
+            // No scene/scoreboard lookup.
             private bool EventCard => Id is "goal" or "scorer" or "subcard";
-            private float EventTop => Id == "scorer" ? ScorerSafeTopStatic() : EventCard ? Mathf.Max(PpPx(106f), 106f / PpPanelScale()) : 0f;
+            private float EventTop => HasCustomPos || _dragging ? 0f : Id == "scorer" ? ScorerSafeTopStatic() : EventCard ? Mathf.Max(PpPx(106f), 106f / PpPanelScale()) : 0f;
             private float LimitTop(float y, float room)
             {
                 float min = EventTop;
@@ -536,12 +537,12 @@ namespace SeasonReview {
                             _y = Mathf.Max(0f, wb.yMin);
                         }
                         _dragX = PosX; _dragY = PosY;
+                        if (IsStrip) { _dragX = _seatX; _dragY = _seatY; }   // from where it is seen
                     } else if (lmb && _dragging && GetCursorPos(out var q)) {
                         if (IsStrip && !_stripMoved)
                         {
                             if (Math.Abs(q.X - _dragFrom.X) < 4 && Math.Abs(q.Y - _dragFrom.Y) < 4) return;
-                            _stripMoved = true; _restMoved = _stripRest;
-                            if (_restSeat && _box != null && _box.worldBound.width > 1f) { _dragX = _box.worldBound.xMin; _dragY = _box.worldBound.yMin; }
+                            _stripMoved = true;
                         }
                         float k = PpPanelScale(), refW = Screen.width / k, refH = Screen.height / k, w = CurrentWidth();
                         float dx = (q.X - _dragFrom.X) / k, dy = (q.Y - _dragFrom.Y) / k;
@@ -573,7 +574,8 @@ namespace SeasonReview {
                     float h = (Folded ? P4FoldedH(view) : view.FixedH + view.ListHeight) * _scale;
                     float maxLeft = Mathf.Max(0f, Screen.width / PpPanelScale() - view.Width * _scale);
                     float left = Mathf.Clamp(PosX, 0f, Mathf.Max(0f, Screen.width / PpPanelScale() - view.Width * _scale));   // pp-right-v1 (jacob 12-16 '오른쪽으로 안가'): whole screen, not the left half
-                    float top = Mathf.Clamp(PosY, Pp4Top(), Mathf.Max(Pp4Top(), Screen.height / PpPanelScale() - PpPx(6f) - h));   // low-drag-v1 (jacob 12-22 "창 자체를 저 밑으로 못내려"): drag down to the screen's bottom edge; the first place still starts at the top.
+                    float least = HasCustomPos ? 0f : Pp4Top();   // free-place-v1: FM's bar is only kept clear at the first place
+                    float top = Mathf.Clamp(PosY, least, Mathf.Max(least, Screen.height / PpPanelScale() - PpPx(6f) - h));   // low-drag-v1 (jacob 12-22 "창 자체를 저 밑으로 못내려"): drag down to the screen's bottom edge; the first place still starts at the top.
                     // pp-seat-v1 (PC 12-23): the first place lay over FM's own bench box and its buttons (down to .22 of the height). Below it while the board fits.
                     if (_y < 0f) _defY = top = Mathf.Clamp(.222f * Screen.height / PpPanelScale(), Pp4Top(), Mathf.Max(Pp4Top(), Screen.height / PpPanelScale() - Pp4Bottom() - h));
                     if (_x < 0f && AutoMinX > left) left = Mathf.Min(AutoMinX, maxLeft);   // pp-clear-v1: default place steps right of FM's own left tiles
@@ -658,7 +660,7 @@ namespace SeasonReview {
                     if (Id == "goal" && InFmSizeState.GoalAsSeen(ref w)) File.WriteAllText(PlacePath, string.Join(" ", w));
                     if (w.Length >= 2 && float.TryParse(w[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var x)
                         && float.TryParse(w[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var y) && float.IsFinite(x) && float.IsFinite(y) && x >= 0f && y >= 0f) {
-                        float tk1 = InFmTextK(); _x = x / tk1; _y = EventCard ? Mathf.Max(EventTop, y / tk1) : y / tk1; HasCustomPos = true;   // fm-text-v2: file = 1920-base units
+                        float tk1 = InFmTextK(); _x = x / tk1; _y = y / tk1; HasCustomPos = true;   // fm-text-v2: file = 1920-base units
                     }
                     _size.Read(w, Id == "scorer");
                     for (int i = 2; i < w.Length; i++) if (w[i] == "min") Folded = true;

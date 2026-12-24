@@ -58,6 +58,14 @@ const ui = (W, H) => [R(0, 0, .177 * W, .055 * H), R(.655 * W, 0, W, .055 * H), 
     // half-time: pieces under FM's bar and still apart
     await p.set('yagobi.stage.want', '1' + G + '|ht'); await p.set('yagobi.stage.pos', null); await p.tick(); await p.tick(1300); o = await p.all(); free(o, at + ' ht');
     for (const k in o) assert.ok(o[k].y >= .057 * H - 1, at + ' ht ' + k);
+    // free-place-v1: put into a corner by hand, a piece stays there, in the break too
+    await p.set('yagobi.stage.goal', 'moved');
+    for (const pos of [{ board: [1, 0], cap: [0, 1] }, { board: [0, 0], cap: [1, 1] }]) for (const w of ['1|g|ht', '1|g']) {
+      await p.set('yagobi.stage.pos', JSON.stringify(pos)); await p.set('yagobi.stage.want', w); await p.tick(); await p.tick(1300); await p.tick(1300); o = await p.all();
+      assert.ok(o.board.y < 1 && (pos.board[0] ? Math.abs(o.board.r - W) < 2 : o.board.x < 1), at + ' board corner ' + w + JSON.stringify(o.board));
+      assert.ok(Math.abs(o.cap.b - H) < 2 && (pos.cap[0] ? Math.abs(o.cap.r - W) < 2 : o.cap.x < 1), at + ' cap corner ' + w + JSON.stringify(o.cap));
+    }
+    await p.set('yagobi.stage.goal', null);
     // GOAL scene switched off, or moved by the user: nothing moves on a goal
     await p.set('yagobi.stage.pos', JSON.stringify({ cap: [0.5, 0.5] })); await p.set('yagobi.stage.want', '1'); await p.evaluate(() => { score = [2, 0]; }); await p.tick(20000); await p.tick(1300); assert.deepEqual((await p.all()).cap, home);
     await p.set('yagobi.stage.want', '1|g'); await p.set('yagobi.stage.goal', 'moved'); await p.evaluate(() => { score = [3, 0]; }); await p.tick(1000); assert.deepEqual((await p.all()).cap, home);

@@ -317,7 +317,10 @@
         flight.forEach(function (op) { applyLook(payload, op.style); });
       }
       if (v.resets.length) payload.resetPlace = v.resets.length === 1 ? v.resets[0] : v.resets;
-      if (v.rsz) payload.resetSize = ['board', 'cap', 'info', 'pp', 'goal', 'scorer', 'subcard', 'pktrack'];
+      if (v.rsz) {
+        payload.resetSize = ['board', 'cap', 'info', 'pp', 'goal', 'scorer', 'subcard', 'pktrack'];
+        payload.resetPlace = payload.resetSize.concat('quick');   // free-place-v1: '처음 자리 · 크기' put back the sizes only; a piece may stand anywhere now, so its place goes back too
+      }
       else if (v.rszGoal) payload.resetSize = ['goal'];
       if (v.goalSize) payload.setSize = { goal: v.goalSize };
       if (typeof v.testGoal === 'boolean') payload.testGoal = v.testGoal;
