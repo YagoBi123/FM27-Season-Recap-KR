@@ -25,7 +25,7 @@ namespace SeasonReview
             internal readonly System.Collections.Generic.List<object> Kept = new();   // callbacks FM must not lose
             internal float Length => Title || Save ? Art.Length : Mathf.Min(Art.Length, MomentShort);
             internal bool Title;   // a title, or the MOM of that match
-            internal Rect Fit; internal DateTime FitAt;   // shares of the screen; empty = the usual frame
+            internal bool Wide; internal Rect Fit; internal DateTime FitAt;   // shares of the screen; empty = the usual frame
         }
 
         private readonly InFmMover _mvTitle = new("mocup") { OnlyThis = true }, _mvWin = new("mowin") { OnlyThis = true }, _mvSave = new("mosave") { OnlyThis = true };
@@ -163,7 +163,13 @@ namespace SeasonReview
             float pw = screen ? sw : words ? pic * q : cw;
             BandRect(v.Clip, 0f, 0f, pw, ch);
             // In a frame the scene fills it; over the whole screen it keeps the size it was drawn for.
-            float u = Mathf.Min(pw / MomentArt.Width, ch / MomentArt.Height) * (screen ? v.Art.Size : 1f);
+            v.Wide = v.Kind == "win" && v.Fit.width > 0f && cw > ch * 2.4f;
+            if (v.Kind == "win")
+            {
+                if (v.Wide) v.Marks.Add("wide"); else v.Marks.Remove("wide");
+                foreach (var box in v.Boxes) if (box.When != null) { box.Off = !MomentArt.Wanted(box.When, v.Marks); SetScorerDisplay(box.Outer.Box, !box.Off); }
+            }
+            float u = Mathf.Min(pw / (v.Wide ? MomentArt.WideWidth : MomentArt.Width), ch / MomentArt.Height) * (screen ? v.Art.Size : 1f);
             PlaceMomentArt(v, u, pw, ch, screen && v.Art.Foot);
 
             float unit = screen ? Mathf.Max(.64f, Mathf.Min(Screen.width / 2405f, Screen.height / 1392f)) / k : q;

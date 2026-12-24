@@ -32,6 +32,10 @@ const art=(name,draw,o={})=>{FXC.art[name]??=[draw,o];return name};
 const SAY=(ko,en)=>[{k:'g',c:[ko],f:'!en'},{k:'g',c:[en],f:'en'}];
 const S=(n,pose,o={})=>({k:'s',n,pose,...o});
 const G=(pose,kids,o={})=>({k:'g',pose,c:kids,...o});
+// moment-wide-v1: over FM's statistics box a win is about 3 : 1 (scene units 2160 x 720, x from -440 to 1720). CAM enlarges and moves a part there and does
+// nothing at 16 : 9, so both shapes share the art. WIDE / SLIM = only in that shape.
+const CAM=(z,dx,dy,kids,cx=640,cy=360)=>({k:'g',c:kids,pv:[cx,cy],wz:[z,dx,dy]});
+const WIDE=(...kids)=>({k:'g',c:kids,f:'wide'}),SLIM=(...kids)=>({k:'g',c:kids,f:'!wide'});
 const CUT=(x,y,w,h,pose,kids,o={})=>({k:'x',x,y,w,h,pose,c:kids,...o});
 const CR=(v,x,y,d,pose,o={})=>({k:'c',v,x:x-d/2,y:y-d/2,w:d,h:d,pose,...o});   // h home, a away, u us, p the player's face
 const T=(v,x,y,fs,c,pose,o={})=>({k:'t',v,al:o.al||'c',w:o.w||700,h:fs*1.5,x:x-(o.al==='l'?0:o.al==='r'?(o.w||700):(o.w||700)/2),y:y-fs*.75,fs,c,pose,f:o.f});

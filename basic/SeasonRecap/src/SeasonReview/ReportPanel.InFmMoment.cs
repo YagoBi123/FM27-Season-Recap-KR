@@ -351,7 +351,7 @@ namespace SeasonReview
                     try { var p = ArtworkPixels.Decode(new ArtworkImage("image/png", new Lazy<byte[]>(() => bytes)), 320); MomentArt.Bleed(p.Rgba, p.Width, p.Height); Give(("@" + name, p.Width, p.Height, p.Rgba)); }
                     catch (Exception) { }   // a scene without that crest is still a scene
                 }
-                var kinds = save ? new[] { new HashSet<string>(v.Marks), new HashSet<string>(v.Marks) { "pk" } } : new[] { v.Marks };
+                var kinds = save || v.Kind == "win" ? new[] { new HashSet<string>(v.Marks), new HashSet<string>(v.Marks) { save ? "pk" : "wide" } } : new[] { v.Marks };
                 var done = new HashSet<string>();
                 foreach (var marks in kinds)
                     foreach (var one in art.Paint(marks, play.Numbers, club)) { if (stop.IsCancellationRequested) return; if (done.Add(one.Key)) Give(one); }
@@ -402,7 +402,7 @@ namespace SeasonReview
         {
             foreach (var n in nodes)
             {
-                bool later = v.Save && n.When is "pk" or "!pk";
+                bool later = v.Save && n.When is "pk" or "!pk" || v.Kind == "win" && n.When is "wide" or "!wide";
                 if (!later && !MomentArt.Wanted(n.When, v.Marks)) continue;
                 if (n.Kind == 'c' && !v.Pictures.ContainsKey("@" + n.Value) || n.Kind == 'n' && !v.Play.Numbers.ContainsKey(n.Value) ||
                     n.Kind == 't' && !v.Play.Text.ContainsKey(n.Value)) continue;
@@ -485,7 +485,7 @@ namespace SeasonReview
             foreach (var box in v.Boxes)
             {
                 if (box.Off) continue;
-                var pose = MomentArt.At(box.Node, seconds);
+                var pose = MomentArt.At(box.Node, seconds, v.Wide);
                 if (pose.Opacity <= 0f) { box.Outer.Hide(); continue; }
                 MomentArt.Box(box.Node, pose, out float x, out float y, out float turn, out float sx, out float sy, out float inner);
                 box.Outer.Pose(x * u, y * u, pose.Opacity, sx, turn * Mathf.Rad2Deg, sy);
