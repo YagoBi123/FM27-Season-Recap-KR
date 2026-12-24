@@ -39,7 +39,8 @@ namespace SeasonReview
         private GoalFx _fx;
 
         // Worn on its own (ovgoal-glass …) or as the goal piece of a worn 중계 세트 of the same name.
-        private string GoalFxId => GoalFxArt.Known(string.IsNullOrEmpty(_skinPush.Goal) ? _skinSwitch.Goal : _skinPush.Goal)
+        private string GoalFxWord => string.IsNullOrEmpty(_skinPush.Goal) ? _skinSwitch.Goal : _skinPush.Goal;
+        private string GoalFxId => GoalFxArt.Known(GoalFxWord)
             ?? (string.IsNullOrEmpty(_skinPush.Goal) && string.IsNullOrEmpty(_skinSwitch.Goal)
                 ? GoalFxArt.Known(PieceId("goal")) ?? (_styleFeed || _setsOn ? GoalFxArt.Known(_setsPushId) : null) : null);
         private bool GoalPlateLook => PieceStock("goal") || GoalFxId != null;
@@ -185,7 +186,7 @@ namespace SeasonReview
             {
                 Kind = against || cancel || check ? 2 : g.Kind is LabKind.Goal or LabKind.Stands ? 0 : 1,
                 Home = g.Home, Away = g.Away, OldHome = g.OldHome, OldAway = g.OldAway, Word = g.Text,
-                English = SceneWords.English, Head = check ? "VAR" : SceneWords.Say(cancel ? "기록 정정" : against ? "실점" : "골 도착"), Minute = _igMinText ?? "",
+                English = SceneWords.English, Head = check ? "VAR" : SceneWords.Say(cancel ? "기록 정정" : against ? "실점" : "골 도착"), Season = GoalFxArt.SeasonOf(GoalFxWord), Minute = _igMinText ?? "",
                 Marks = g.Kind is LabKind.Hat or LabKind.Many ? g.Marks.Split(' ', StringSplitOptions.RemoveEmptyEntries) : Array.Empty<string>(),
                 Club = GoalFxClub(), Sharp = Mathf.Clamp(PpPanelScale() * LabSize, .7f, 1.4f)
             });
