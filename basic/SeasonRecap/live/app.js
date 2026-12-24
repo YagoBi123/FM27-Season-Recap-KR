@@ -2241,7 +2241,9 @@
     if (ok(s.pace) && !(ok(+pts) && s.pace<+pts)) return Math.round(s.pace);
     return played>0 && ok(left) && pts!=null && ok(+pts) ? Math.round(+pts/played*(played+left)) : null;
   }
-  function raceN3(d,aligned,rows,me,left,day,end) {
+  // home-ask-v1: `box` (optional) gets what the card found: kind 'race' (title, promotion, survival) | 'near' (table gaps) | 'end' | 'wait'
+  function raceN3(d,aligned,rows,me,left,day,end,box) {
+    box=box||{}; box.kind='wait'; box.gaps=[];
     const s=d.status||{}, n=rows.length, number=Number.isInteger;
     const table=rows.slice().sort((a,b)=>a.pos-b.pos);
     const full=aligned && n>=2 && s.size===n && table.every((r,i)=>r.pos===i+1 && number(r.points) &&
@@ -2257,7 +2259,7 @@
     }
     // home-end-v1 (PC check faa9c578: a finished season still said '14위까지 0점'): season over = the final place, no chase
     if (!end && left===0 && +s.played>0) end=true;   // qa-home3-v1: every league match played but no season-complete flag yet: no points target
-    if (end) { title='🏁 최종 순위'; big=me && me.pos?me.pos+'위':''; sub=me && number(me.points)?'최종 승점 '+me.points+'점':''; note='시즌이 끝났어요. 결산에서 최종 기록을 확인하세요.'; return card(); }
+    if (end) { box.kind='end'; title='🏁 최종 순위'; big=me && me.pos?me.pos+'위':''; sub=me && number(me.points)?'최종 승점 '+me.points+'점':''; note='시즌이 끝났어요. 결산에서 최종 기록을 확인하세요.'; return card(); }
     const pos=me.pos, pts=me.points, above=table[pos-2], below=table[pos];
     const total=me.played+left, cap=pts+3*left;
     const active=!end && !d._nxHeld && number(left) && left>0 && number(me.played) && total<=100;
@@ -2366,6 +2368,11 @@
       const goals=past.filter(r=>number(r.gf)).map(r=>r.gf);
       if (reach && goals.length && number(me.gf) && Math.max(...goals)>=me.gf) detail='구단 득점 기록 경신까지 '+(Math.max(...goals)+1-me.gf)+'골';
       if (s.unbeatenRun>0) detail+=(detail?' · ':'')+s.unbeatenRun+'경기 무패';
+      const gap=(r,n,w)=>box.gaps.push([r.pos+'위'+(n?w:'와'),n?n+'점':'동률']);
+      box.kind='near';
+      if (reach) box.gaps.push(pts>record?['구단 최고 승점','경신']:['구단 최고 승점까지',(record+1-pts)+'점']);
+      else if (locked) box.gaps.push([pos+'위','확정']);
+      else { if (above) gap(above,upper,'까지'); if (below) gap(below,lower,'와'); }
       return card();
     }
     function bar(row,sum) {
@@ -2377,7 +2384,24 @@
     bars=bar(me,schedule?next.reduce((v,g)=>v+rank.get(g.opp),0):me.oppRankSum)+bar(rival,rival.oppRankSum);
     const duel=!d._nxHeld && next.find(g=>g.opp===rival.team);
     if (duel) detail='맞대결 · '+duel.date.slice(5).replace('-','.')+' '+rival.team+(duel.home==null?'':duel.home?' 홈':' 원정');
+    Object.assign(box,{kind:'race',title,big,sub,more:detail||note});
     return card();
+  }
+  // home-ask-v1 (jacob 12-24 "이자리에 비서관련으로바꿀까" → A): 다음 목표 자리 = 비서 한마디 + 물어보기. 바로 위아래 팀과의 승점 차는 여기에만 있어서 작게 남겨요.
+  // 우승·승격·잔류 다툼이면 승점이 앞에 오고 비서 말은 '오늘 볼 것'으로 돌아가요. 비서를 껐거나 시즌이 끝나면 예전 칸 그대로예요.
+  function askLine(d) {
+    const t=coachDayTips(d)[0], plain=x=>String(x||'').replace(/<[^>]+>/g,'').replace(/&(amp|lt|gt|quot|#39);/g,(m,k)=>({amp:'&',lt:'<',gt:'>',quot:'"','#39':"'"})[k]).trim();
+    if (!t) return ['궁금한 게 있으면 편하게 물어보세요.',''];
+    const full=plain(t.text), first=(full.match(/^.{8,}?[.!?](?=\s|$)/)||[''])[0];
+    return [full.length<=34?full:first && first.length<=34?first:plain(t.short||t.text),full];
+  }
+  function askBox(d,box) {
+    const ai=aiOn(d), race=box.kind==='race', q=[['next','다음 상대 어때요?'],['form','폼 좋은 선수는?'],['goal','시즌 목표 가능할까요?']].slice(0,ai?2:3);
+    const line=race?null:askLine(d).map(coachVoice);
+    return '<div class="ha-ask'+(race?' race':'')+'"><header>'+(race?'<span>'+esc(box.title)+'</span>'+(box.more?'<em title="'+esc(box.more)+'">'+esc(box.more)+'</em>':''):
+        '<span class="co">'+esc(coachName())+'</span>'+(box.gaps.length?'<em>'+box.gaps.map(g=>esc(g[0])+' <b>'+esc(g[1])+'</b>').join(' · ')+'</em>':''))+'</header>'+
+      (race?'<p title="'+esc(box.big+' '+box.sub)+'"><b>'+esc(box.big)+'</b>'+esc(box.sub)+'</p>':'<p title="'+esc(line[1]||line[0])+'">'+esc(line[0])+'</p>')+
+      '<div>'+q.map(x=>'<button type="button" data-cochat="'+x[0]+'">'+x[1]+'</button>').join('')+(ai?'<button type="button" class="go" data-cochat="1">직접 묻기</button>':'')+'</div></div>';
   }
   // form-tip-v1 (jacob 12-22 KST "여기 마우스올려놓으면 그경기 결과나오게" + "팀이랑 스코어"): 우리 팀 최근 리그 경기의 상대와 스코어.
   // 게임이 주는 다른 팀 값은 승·무·패 글자뿐이라, 글자 순서가 우리 경기 기록과 맞을 때만 붙이고 안 맞으면 아무것도 안 붙여요.
@@ -2456,7 +2480,9 @@
         end?seasonFactsA(d):'<div class="ha-none">'+(held?'다음 일정이 확인되면 다시 나와요.':'정해진 경기 일정이 들어오면 나와요.')+'</div>';
       const line=usable?'<div class="ha-dl" style="--pass:'+elapsed+'%"><i></i><u></u><span>'+(earlier?'직전 <b>'+esc(dateStr(earlier))+'</b>':'첫 일정')+'</span><span class="n">'+(today?'<b>오늘 경기</b>':'<b>오늘 '+esc(dateStr(day))+'</b>')+'</span><span><b>'+esc(dateStr(nx.date))+'</b> '+esc(cleanName(nx.opp))+'</span></div>':'';
       // 오늘 볼 것 (jacob 12-22 KST "맞대결을 반만하고 거기에 2번"): 맞대결은 두 경기까지, 그 아래 급한 순 네 줄
-      let tipA=''; if (!end) try { const x=coachDayTips(d)[0]; if (x) tipA=String(x.short||x.text||'').replace(/<[^>]+>/g,''); } catch (_) {}
+      const n3={}, n3A=pre?'':safeCard(()=>raceN3(d,aligned,table,me,left,day,end,n3));
+      const askA=n3A && n3.kind!=='end' && coachOn('app')?safeCard(()=>askBox(d,n3)):'';
+      let tipA=''; if (!end && !(askA && n3.kind!=='race')) try { const x=coachDayTips(d)[0]; if (x) tipA=String(x.short||x.text||'').replace(/<[^>]+>/g,''); } catch (_) {}
       const todoAll=end?[]:hhRows(state.hhChk,12), tipL=tipA.length>22, todos=todoAll.slice(0,tipA?(tipL?2:3):4), shortT=t=>String(t).split(' · ').slice(0,2).join(' ');
       const todoA='<section class="ha-todo"><h5>오늘 볼 것'+(todoAll.length>todos.length?'<button type="button" data-bfall="1" class="ha-more">+'+(todoAll.length-todos.length)+'</button>':'')+'<span>'+(end?'<button data-nav="@report">시즌 결산 ↗</button>':usable?'<button data-hhone="1" class="on">경기 전 한 장 ↗</button>':'<button data-nav="squad">선수단 점검</button>')+
         (bm && usable?'<button data-bmopen="1">빅매치 특집</button>':'')+entry+'</span></h5>'+(tipA?'<p class="ha-bs'+(tipL?' l2':'')+'" title="'+esc(tipA)+'"><b>비서</b>'+esc(tipA)+'</p>':'')+
@@ -2500,7 +2526,7 @@
       const stripA=pre?'':'<div class="ha-strip'+(goalsA?' gg':'')+(flowA?' fl':'')+'">'+cell('리그 순위',current?pos+'위':'—',esc(d.division||''))+
         cell('승점',current?esc(String(pts)):'—',matches!=null?matches+'경기'+(ppgA?' · 경기당 '+ppgA+'점':''):'')+goalsA+flowA+
         (end?([status.won,status.drawn,status.lost].every(v=>Number.isInteger(+v) && v!=null)?cell('최종 승 · 무 · 패',(+status.won)+' · '+(+status.drawn)+' · '+(+status.lost),'','a'):cell('최종 승점',current?esc(String(pts)):'—','시즌 최종','a')):cell('지금 페이스면',paceA!=null?paceA+'점':'—',matches!=null && left!=null?(matches+left)+'경기를 다 치르면':'','a'))+   /* end-strip-v1: once the season is over the pace cell shows the final record instead of an empty value */
-        '<div class="ha-n3">'+safeCard(()=>raceN3(d,aligned,table,me,left,day,end))+'</div>'+
+        '<div class="ha-n3">'+(askA||n3A)+'</div>'+
         '<div class="ha-left b1642">'+ring+'<span><label>'+(end?'최종 결과':'시즌 진행')+'</label><p><b>'+(end?'종료':left!=null && matches!=null && matches+left>0?Math.round(matches/(matches+left)*100)+'%':'—')+'</b></p></span></div></div>';
       return '<div class="ha-top noks">'+heroA+'<div class="ha-ks"></div>'+fxA+'</div>'+stripA;
     })();
@@ -30170,7 +30196,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
     var busy = L.some(function (m) { return m.pend; }), inp = ov.querySelector('.cc-in input'), btn = ov.querySelector('.cc-in button');
     if (inp) inp.disabled = busy; if (btn) btn.disabled = busy;
   }
-  function openCoachChat() {
+  function openCoachChat(ask) {
     var d = state.data; if (!d) return;
     var old = document.querySelector('.cc-ov'); if (old) { old.remove(); return; }
     var tone = ccToneLabel(), ai = aiOn(d), tr = ccTrust(d), tlv = ccTrustLv(tr.v), mem = ccMem(d);
@@ -30194,6 +30220,9 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
       if (a) L.push({ w: 'co', t: ccVoice(a, L.length), at: dd.gameDate });
       ccSave(dd, L); ccRender();
     };
+    // home-ask-v1: opened from a question button on 홈 → that question is asked right away (not twice on the same day with the same answer)
+    var askT = ask && CC_TOPICS.filter(function (t) { return t[0] === ask; })[0];
+    if (askT && !ccLog(d).some(function (m) { return m.pend; })) { var qA = askT[1].replace(/^\S+\s/, ''), lA = ccLog(d).slice(-2); if (!(lA[0] && lA[0].w === 'me' && lA[0].t === qA && lA[0].at === d.gameDate)) say(qA, ask); }
     ov.addEventListener('click', function (e) {
       var b;
       if (e.target === ov || e.target.closest('.tw-x')) { ov.remove(); return; }
@@ -30231,7 +30260,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
   }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-sxrep]'); if (!b) return; e.preventDefault(); e.stopPropagation(); loadMod('scoutx', function () { try { window.YG.mods.scoutx.repPop(state.data, b.getAttribute('data-sxrep'), b); } catch (er) { modDiag('scoutx.rep', er); } }); }, true); // v5.24 🔁 대체 후보 (mod-scoutx.js)
   window.__coachChat = function () { try { openCoachChat(); } catch (e) { diagNote('cochat ' + e); } };
-  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-cochat]')) { e.preventDefault(); e.stopPropagation(); openCoachChat(); } }, true);
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-cochat]'); if (b) { e.preventDefault(); e.stopPropagation(); openCoachChat(b.getAttribute('data-cochat')); } }, true);
   setInterval(function () { if (state.data && state.fails === 0) { setLive('on'); backTick(state.data); } }, 5000);
   setMode('live', false);
   // v5.17: screens that live in their own files (mod-*.js), loaded the first time they are needed.
