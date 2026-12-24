@@ -87,7 +87,7 @@ namespace SeasonReview
                     if (!art.Can(m.Name) || !art.Can(m.Value) || !art.Can(m.Unit)) return false;
                     foreach (var x in m.Cells) if (!art.Can(x.Value) || !art.Can(x.Name)) return false;
                 }
-                foreach (var b in Bars) if (!art.Can(b.Said) || !art.Can(b.Rest)) return false;
+                foreach (var b in Bars) if (!art.Can(b.Said) || !art.Can(b.Left)) return false;
                 foreach (string w in Words) if (!art.Can(w)) return false;
                 foreach (var t in Twos) if (!art.Can(t.Name)) return false;
                 foreach (var r in Field) if (!art.Can(r.Name)) return false;
