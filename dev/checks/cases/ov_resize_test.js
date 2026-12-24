@@ -76,7 +76,7 @@ const { chromium } = require('playwright');
   // 11 settings: one button puts places and sizes back, in the window pieces and (resetSize) inside FM
   const ck = fs.readFileSync(path.join(live, 'mod-ovck.js'), 'utf8');
   assert.ok(ck.includes("stageDel(['yagobi.stage.pos', 'yagobi.stage.size']); if (canFm()) schedule({ rsz: true }, true);"));
-  assert.ok(ck.includes("payload.resetSize = ['board', 'cap', 'info', 'pp', 'goal', 'scorer', 'subcard', 'pktrack'];") && ck.includes("payload.resetPlace = payload.resetSize.concat('quick');")); assert.ok(ck.includes('↺ 처음 자리 · 크기'));
+  assert.ok(ck.includes("payload.resetSize = ['board', 'cap', 'info', 'pp', 'goal', 'scorer', 'subcard', 'pktrack'].concat(MO_ID);") && ck.includes("payload.resetPlace = payload.resetSize.concat('quick');")); assert.ok(ck.includes('↺ 처음 자리 · 크기'));
   ok('settings: 처음 자리 · 크기 clears the saved size and asks FM to reset its pieces');
   await b.close(); console.log('PASS ov_resize ' + n + '/' + n);
 })().catch(e => { console.error('FAIL', e.message); process.exit(1); });

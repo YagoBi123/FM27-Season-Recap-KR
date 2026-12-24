@@ -10,7 +10,7 @@ for (const tree of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   assert.match(ov,/_stWin = url != null && url\.IndexOf\("st=1"/);
   assert.match(ov,/var next = _stWin \? area :/);
   assert.match(ov,/if \(_stWin\) \{ var none = Region; Region = new Region\(Rectangle\.Empty\)/);
-  assert.match(ov,/bool take = _stWin \? hot : want \|\| grip \|\| hot;/);
+  assert.match(ov,/bool take = _stWin \? hot : want \|\| grip \|\| hot \|\| bar;/);
   assert.match(ov,/!_ckWin \/\* ov-ck-v1: fixed size \(no corner\/edge\) \*\/ && !_stWin/);
   assert.match(pg,/message == "ovst:on"\) SetStage\(true\)/); assert.match(pg,/message == "ovst:off"\) SetStage\(false\)/);
   assert.equal((pg.match(/OvNew\(_home \+ "\?overlay=1&st=1"\)/g)||[]).length,1);
