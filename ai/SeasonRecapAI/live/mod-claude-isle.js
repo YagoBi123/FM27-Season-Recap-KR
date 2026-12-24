@@ -95,7 +95,8 @@
     var pace = !seaEnd && OK(pts) && +played ? K.pace(d, pts, +played, +left) : null, R = (d.chart && d.chart.rounds || []).filter(function (r) { return r && OK(r.round) && OK(r.pos); });
     if (R.length && +played > R[R.length - 1].round) R = R.concat([{ round: +played, pos: +pos }]);
     var n = Math.max.apply(null, R.map(function (r) { return +r.pos; }).concat([4])), W = 300, H = 100, x0 = R.length ? R[0].round : 0, x1 = R.length ? R[R.length - 1].round : 1, svg = '';
-    if (R.length > 2) { var p = R.map(function (r, i) { return (i ? 'L' : 'M') + ((r.round - x0) / (x1 - x0 || 1) * W).toFixed(1) + ' ' + (8 + (r.pos - 1) / (n - 1 || 1) * (H - 16)).toFixed(1); }).join(''); svg = '<svg viewBox="0 0 300 100" preserveAspectRatio="none" role="img" aria-label="순위 흐름"><path class="f" d="' + p + 'V100H0z"/><path class="l" d="' + p + '"/></svg>'; }
+    if (R.length > 2) { var p = R.map(function (r, i) { return (i ? 'L' : 'M') + ((r.round - x0) / (x1 - x0 || 1) * W).toFixed(1) + ' ' + (8 + (r.pos - 1) / (n - 1 || 1) * (H - 16)).toFixed(1); }).join(''); var Y0 = function (r) { return 8 + (r.pos - 1) / (n - 1 || 1) * 84; }, best = R.reduce(function (a, r) { return r.pos < a.pos ? r : a; }), last = R[R.length - 1];
+      svg = '<span class="g"><svg viewBox="0 0 300 100" preserveAspectRatio="none" role="img" aria-label="순위 흐름"><path class="f" d="' + p + 'V100H0z"/><path class="l" d="' + p + '"/></svg><i style="top:' + Y0(last).toFixed(1) + '%"></i>' + (best.pos < last.pos ? '<em style="left:' + Math.max(14, Math.min(72, (best.round - x0) / (x1 - x0 || 1) * 100)).toFixed(1) + '%;top:' + Y0(best).toFixed(1) + '%">최고 ' + best.pos + '위</em>' : '') + '</span>'; }
     return '<article class="ix ix-pos">' + svg + '<h2><button type="button" data-v6tab="trend">지금 순위</button>' + (pace ? '<small>이 속도면 ' + pace + '점</small>' : '') + '</h2><p class="n">' + pos + '<small>위</small></p><p class="s"><b>승점 ' + pts + '</b>' + (OK(left) && +left > 0 ? '<span>' + left + '경기 남음</span>' : '') + '</p></article>';
   }
   function star(d, k, l, u, cls, fmt, c) {
@@ -111,7 +112,7 @@
     }).join('') + '</div>', 'data-v6tab="squad@xi"');
   }
   function todo(K) {
-    var L = K.rows, tip = K.tip(), max = tip ? 3 : 4;
+    var L = K.rows, tip = K.tip(), max = tip ? 4 : 5;
     return box('ix-td', '오늘 볼 것', L.length ? L.length + '건' : '', (L.length ? '<ul>' + L.slice(0, max).map(function (r) { var p = String(r.t).split(' · '); return '<li><button type="button" data-bfall="1"><em class="' + r.lv + '">' + (r.lv === 'bad' ? '급함' : '확인') + '</em><span><b>' + esc(p[0]) + '</b>' + (p[1] ? '<small>' + esc(p.slice(1).join(', ')) + '</small>' : '') + '</span></button></li>'; }).join('') + '</ul>' : '<p class="e">급한 일이 없어요. 바로 진행해도 돼요.</p>') + (tip ? '<p class="tip"><b>비서</b> ' + esc(tip) + '</p>' : ''), 'data-bfall="1"');
   }
   function fixtures(d, K, L, T) {
