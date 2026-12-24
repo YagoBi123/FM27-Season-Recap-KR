@@ -3,6 +3,20 @@
  "repo": "https://github.com/YagoBi123/FM27-Season-Recap-KR",
  "versions": [
   {
+   "v": "7.1.1",
+   "date": "2026-12-24",
+   "kind": "patch",
+   "title": "득점왕 레이스 핫픽스",
+   "items": [
+    {
+     "type": "fix",
+     "icon": "🥅",
+     "title": "득점왕 레이스에 엉뚱한 기록이 뜨던 문제",
+     "text": "득점표를 못 읽은 날 다른 기록표를 대신 읽어 골키퍼가 득점왕 레이스에 오르던 문제를 고쳤어요. 득점표가 없으면 레이스를 보여 주지 않아요."
+    }
+   ]
+  },
+  {
    "v": "7.1.0",
    "date": "2026-12-24",
    "kind": "major",
