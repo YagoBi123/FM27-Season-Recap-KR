@@ -3089,13 +3089,32 @@
     return '<div class="kpi ' + (cls || '') + '"><span>' + esc(label) + '</span><strong class="num">' + value + '</strong><em>' + (sub || '') + '</em></div>';
   }
 
+  // lgbook-v1 (big version ③ 우리 리그의 역사): when the season turns, the last full table 야고비 saw (still in 'tablelast') moves into the
+  //   league book before the new season writes over it. About 1.2 KB a season; mod-lgbook.js reads it.
+  function lgKeep(d, o) {
+    var y = seasonSortKey(o && o.season); if (!y || !(y < seasonSortKey(d.season)) || !Array.isArray(o.table) || o.table.length < 4 || !o.division) return;
+    if (!o.table.some(function (r) { return r && +r.played > 0; })) return;
+    var k = careerKey(d, 'lgbook'), b = loadJson(k, null) || {}, S = Array.isArray(b.S) ? b.S : [];
+    if (S.some(function (s) { return s.y === y && s.div === o.division && !s.fm; })) return;
+    S = S.filter(function (s) { return !(s.y === y && s.div === o.division); });
+    S.push({ s: o.season, y: y, div: o.division, club: o.club || '', top: o.top || [], T: o.table.map(function (r) { return [r.team, r.pos, r.played, r.won, r.drawn, r.lost, r.gf, r.ga, r.points, r.zone || '', r.mine ? 1 : 0]; }) });
+    S.sort(function (a, c) { return a.y - c.y; }); saveJson(k, { v: 1, S: S.slice(-40), H: b.H || {} });
+  }
+  function lgTop(d) {   // the league's top scorers right now: [name, goals, team, ours]
+    var st = d.stats, c = st && (!st.club || !d.club || st.club === d.club) && (st.league || []).filter(function (x) { return x && /^(골|득점)$/.test(x.title || ''); })[0];
+    return c ? (c.rows || []).filter(function (r) { return r && r.name && parseInt(r.text, 10) > 0; }).slice(0, 3).map(function (r) { return [r.name, parseInt(r.text, 10), r.team || '', r.mine ? 1 : 0]; }) : [];
+  }
   function tableCache(d) {
     if (!d || !(d.career || d.club)) return;
     var k = careerKey(d, 'tablelast'), rows = d.table || [];
     const size = (d.status || {}).size;
     if (rows.length >= 4 && (!size || rows.length === size) && rows.some(row => row && row.mine)) {
       const stamp = [k,d.club,d.season,d.division,d.version].join('|');
-      if (state.tblSaved !== stamp) { state.tblSaved = stamp; saveJson(k, { division: d.division, season: d.season || '', date: d.gameDate || '', club: d.club || '', table: rows }); } return; }
+      if (state.tblSaved !== stamp) {
+        state.tblSaved = stamp; const sea = [k,d.club,d.season,d.division].join('|'); let top = lgTop(d);
+        if (state.tblSea !== sea) { const o = loadJson(k, null); state.tblSea = sea; state.tblTop = o && o.season === d.season && o.division === d.division ? o.top || [] : []; try { lgKeep(d, o); } catch (e) { diagNote('lgbook ' + e); } }
+        if (top.length) state.tblTop = top; else top = state.tblTop || [];
+        saveJson(k, { division: d.division, season: d.season || '', date: d.gameDate || '', club: d.club || '', table: rows, top }); } return; }
     var c = loadJson(k, null); if (!c || !Array.isArray(c.table) || c.table.length < 4 || (c.season || '') !== (d.season || '') || (c.club || '') !== (d.club || '')) return;
     if (c.division && c.division !== d.division || size && c.table.length !== size) return;
     if (rows.length && rows.length >= c.table.length) return;
@@ -18590,7 +18609,7 @@
     var bySeason = {}; all.forEach(function (x) { (bySeason[x.season] = bySeason[x.season] || []).push(x); });
     var bestSeason = Object.keys(bySeason).sort(function (a, b) { return bySeason[b].length - bySeason[a].length; })[0];
     var top = shelves.slice().sort(function (a, b) { return (b.wins || []).length - (a.wins || []).length; })[0];
-    const tabs = [['year','커리어 연감'],['room','🏆 트로피룸'],['chron','📖 감독 연대기'],['book','📚 커리어 북'],['legend','🏛️ 레전드관'],['stat2','📊 통산 · 비교'],['lives','🧭 감독 인생'],['stamps','📍 원정 도장판']];   // lives-v1
+    const tabs = [['year','커리어 연감'],['room','🏆 트로피룸'],['league','📖 리그 연감'],['chron','📖 감독 연대기'],['book','📚 커리어 북'],['legend','🏛️ 레전드관'],['stat2','📊 통산 · 비교'],['lives','🧭 감독 인생'],['stamps','📍 원정 도장판']];   // lives-v1
     if (v6On()) tabs.push(['eleven','열한 자리'], ['kits','👕 유니폼·매치볼']);
     const tab = tabs.some(([k]) => k === state.trTab) ? state.trTab : 'room';
     var trTabs = state.trTab === 'wall' ? '' : '<div class="segs ch-tabs">' + tabs.map(([k,title]) =>
@@ -18601,6 +18620,7 @@
     if (tab === 'year') { setView(v, trTabs + modPiece('chron','yearbook',[d,recapYearStage]) + (v6On() ? modPiece('rec2', 'cmp', [d]) : '') + trail); return; }
     if (tab === 'eleven') { setView(v, trTabs + modPiece('eleven', 'page', [d])); return; }   // mod-eleven.js
     if (state.trTab === 'wall') { setView(v, trTabs + modPiece('wall', 'html', [d]) + trail); return; }
+    if (state.trTab === 'league') { setView(v, trTabs + modPiece('lgbook', 'html', [d])); return; }   // lgbook-v1
     // rooms-map-v1: under 6 연대기 and the book are one screen with two ways to read it; 구단 위키 is its own chip.
     const bookSeg = () => '<div class="segs ch-wk"><button type="button" data-trtab="chron" class="' + (state.trTab === 'book' ? '' : 'on') + '">연대기</button><button type="button" data-trtab="book" class="' + (state.trTab === 'book' ? 'on' : '') + '">책으로 보기</button></div>';
     if (state.trTab === 'book') { setView(v, trTabs + (v6On() ? bookSeg() : '') + modPiece('book', 'html', [d]) + trail); return; }
@@ -30605,6 +30625,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
       if (o && o.played) { out.push('상대는 리그 ' + o.pos + '위, 경기당 ' + num(o.gf / o.played, 1) + '골 넣고 ' + num(o.ga / o.played, 1) + '골 내줘요.'); var f = (o.form || '').slice(-5); if (f) out.push('최근 다섯 경기 ' + f.split('').map(function (c) { return { W: '승', D: '무', L: '패' }[c] || c; }).join('') + '예요.'); }
       var meets = (g.meetings || []).filter(function (m) { return m.res; }); if (meets.length) out.push('(이번 시즌 맞대결 ' + meets.map(function (m) { return m.gf + '-' + m.ga; }).join(', ') + ')');
       try { var ex = gnList(d).filter(function (x) { return x.e.now && x.e.now.c && cleanName(x.e.now.c) === cleanName(g.opp); })[0]; if (ex) out.push('참, 거기엔 우리 출신 ' + jos(ln(ex.e.n), '이', '가') + ' 있어요. 우리 약점을 잘 아니까 조심해야 해요.'); } catch (e) { }
+      try { var lgM = window.YG.mods.lgbook, lgS = lgM && lgM.full(d, g.opp); if (lgS) out.push(lgS); } catch (e) { }   // lgbook-v1
       if (o && o.played && st.played) { var me = (d.table || []).filter(function (r) { return r.mine; })[0]; if (me) out.push(me.pos < o.pos ? '순위는 우리가 위예요. 우리 축구만 하면 돼요.' : '순위는 상대가 위예요. 실점부터 줄이는 게 먼저예요.'); }
       return out.join(' ');
     }
@@ -31193,6 +31214,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
   }
   function openCoachChat(ask, host, text) {   // host (phone-8apps-v1): the phone's 비서 app holds this same chat, the same log
     var d = state.data; if (!d) return;
+    if (!matchOnNow()) loadMod('lgbook');   // lgbook-v1: '다음 상대' can tell the opponent's story
     var old = document.querySelector('.cc-ov'), kept = '', oi = old && old.querySelector('.cc-in input');
     // one-chat-v1: the phone already shows this chat: go to it, instead of closing it and opening nothing
     if (old && !host && old.closest('#ofPhone')) { if (old.getClientRects().length) { if (oi) oi.focus(); if (!ask && !text) return; } kept = oi ? oi.value : ''; host = old.getClientRects().length ? old.parentNode : null; old.remove(); }
