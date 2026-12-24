@@ -18,7 +18,7 @@ namespace SeasonReview
             // board-set-v1: one man (Cells at his right, or Goal), three of them, a bar for each side, the ways of scoring
             internal readonly record struct Someone(string Name, string Who, string Value, string Unit, int No, int Goal, bool Hot, bool Theirs, bool Lit, BoardArt.Story.Figure[] Cells);
             internal Someone[] Some = Array.Empty<Someone>();
-            internal (string Said, string Rest, float Part, bool Whole)[] Bars = Array.Empty<(string, string, float, bool)>();
+            internal (string Said, string Left, float Part, bool Whole)[] Bars = Array.Empty<(string, string, float, bool)>();
             internal string[] Words = Array.Empty<string>(); internal int CardsA, CardsB;
             internal string Kind = "", Big, Unit = "", From, To, Minute;
             internal Man[] Men = Array.Empty<Man>();
@@ -121,7 +121,7 @@ namespace SeasonReview
             {
                 case "solo": return new BoardArt.Solo { Tag = page.Tag, One = Alone(p.Some[0]), Pair = p.Some.Length > 1, Two = p.Some.Length > 1 ? Alone(p.Some[1]) : default, Cells = p.Some[0].Cells, Goal = p.Some[0].Goal is >= 2 and <= 30 ? p.Some[0].Goal : 0 };
                 case "trio": return new BoardArt.Trio { Tag = page.Tag, Theirs = p.Some[0].Theirs, Men = Array.ConvertAll(p.Some, m => new BoardArt.Trio.Man { Name = m.Name, Who = AnyFace(m.Who), Value = m.Value, Unit = m.Unit, No = ShirtNo(m.No), Lit = m.Lit, Shirt = m.Theirs ? theirs : ours }) };
-                case "sides": return new BoardArt.Sides { Tag = page.Tag, Whole = p.Bars[0].Whole, Rows = Array.ConvertAll(p.Bars, b => new BoardArt.Sides.Row { Said = b.Said, Rest = b.Rest, Part = b.Part }) };
+                case "sides": return new BoardArt.Sides { Tag = page.Tag, Whole = p.Bars[0].Whole, Rows = Array.ConvertAll(p.Bars, b => new BoardArt.Sides.Row { Said = b.Said, Rest = b.Left, Part = b.Part }) };
                 case "ways": return new BoardArt.Ways { Tag = page.Tag, Rows = Array.ConvertAll(p.Bars, b => new BoardArt.Ways.Row { Name = b.Said, Part = (int)Math.Round(b.Part) }) };
                 case "fouls": return Has(page.A) && Has(page.B) ? new BoardArt.Fouls { Tag = page.Tag, A = page.A, B = page.B, CardsA = p.CardsA, CardsB = p.CardsB } : null;
                 case "late": return new BoardArt.Late { Tag = page.Tag, Left = p.Words[0], Under1 = p.Words[1], Head = p.Words[2], Warn = p.Words[3], Score = new[] { p.Words[4], p.Words[5] } };
