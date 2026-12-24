@@ -32,12 +32,20 @@ namespace SeasonReview
             Screen.height / PpPanelScale() - Pp4Top() - Pp4Bottom());
 
         private static Color P4Rgb(int rgb) => new((rgb >> 16) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f);
-        private static readonly Color P4Paper = Set51.Panel, P4Ink = Set51.Text, P4Grey = Set51.Dim,
-            P4Muted = Set51.Muted, P4Edge = Set51.Line, P4Amber = Set51.Gold,
-            P4Hover = Set51.Cell, P4Selected = Set51.Gold, P4Green = Set51.Mint,
-            P4GreenBg = P4Rgb(0x123c40), P4Yellow = Set51.Gold, P4YellowBg = P4Rgb(0x443611),
+        private static Color P4Paper => Set51.Panel;
+        private static Color P4Ink => Set51.Text;
+        private static Color P4Grey => Set51.Dim;
+        private static Color P4Muted => Set51.Muted;
+        private static Color P4Edge => Set51.Line;
+        private static Color P4Amber => Set51.Gold;
+        private static Color P4Hover => Set51.Cell;
+        private static Color P4Selected => Set51.Gold;
+        private static Color P4Green => Set51.Mint;
+        private static Color P4Lead => Set51.Mint;
+        private static Color P4Assist => Set51.Sky;
+        private static readonly Color P4GreenBg = P4Rgb(0x123c40), P4Yellow = P4Rgb(0xffca52), P4YellowBg = P4Rgb(0x443611),
             P4TiredBg = P4Rgb(0x42252a), P4TiredInk = P4Rgb(0xff9f9f), P4Silver = P4Rgb(0xb9c3d1), P4Bronze = P4Rgb(0xc98b5b),
-            P4Lead = Set51.Mint, P4Assist = Set51.Sky, P4AssistBg = P4Rgb(0x1c3353);
+            P4AssistBg = P4Rgb(0x3a2a5c);
 
         private InFmLook _ppLook;
         private bool P4Stock => _ppLook.Id == "muk";
@@ -58,15 +66,12 @@ namespace SeasonReview
             _ => _ppLook.Divider
         };
 
-        // style-h-v1: the glass set is neutral dark like the info board and the scorer card, not the older navy.
-        private static readonly Color P4GlassSub = P4Rgb(0x171b23), P4GlassCell = P4Rgb(0x222832), P4GlassLine = P4Rgb(0x39404d);
-        private static Color P4Glass(Color stock) =>
-            stock == Set51.Sub || stock == Set51.Head ? P4GlassSub : stock == Set51.Cell ? P4GlassCell :
-            stock == Set51.Line ? P4GlassLine : stock;
+        private static Color P4GlassSub => Set51.Sub;
+        private static Color P4GlassCell => Set51.Cell;
         private void P4Paint(VisualElement box, Color stock, P4Tone role, bool register = true)
         {
             if (register) _pp4.Colours.Add((box, stock, role));
-            var value = new StyleColor(P4Stock ? P4Glass(stock) : P4Colour(role));
+            var value = new StyleColor(P4Stock ? stock : P4Colour(role));
             switch (role)
             {
                 case P4Tone.Surface: case P4Tone.Cell: case P4Tone.Head: box.style.backgroundColor = value; break;
@@ -112,9 +117,14 @@ namespace SeasonReview
             if (v == null) return; // build has not sampled the preset yet
             if (!v.Ready) { v.PendingLook = true; return; }
             P4HoverStop(v);
-            _ppLook = FamilyLook("pp");
+            _ppLook = PushLook(FamilyLook("pp"));
             Array.Clear(v.TeamSeen);
             foreach (var row in v.Alert) row.Tone = row.CondTone = -1;
+            if (!ReferenceEquals(v.Wearing, Set51.Wearing))
+            {
+                for (int i = 0; i < v.Colours.Count; i++) { var (box, stock, role) = v.Colours[i]; v.Colours[i] = (box, Set51.Now(stock, v.Wearing), role); }
+                v.Wearing = Set51.Wearing;
+            }
             foreach (var (box, stock, role) in v.Colours) P4Paint(box, stock, role, false);
             float oldHeader = v.HeaderH;
             P4Frame(v);
@@ -166,7 +176,7 @@ namespace SeasonReview
             if (P4Stock)
             {
                 // pp-set-v1: dark glass panel, hairline edge, as the info board and fan chat.
-                board.style.backgroundColor = new StyleColor(CfgBg(new Color(.063f, .075f, .102f, .96f), "pp"));
+                board.style.backgroundColor = new StyleColor(CfgBg(new Color(P4Paper.r, P4Paper.g, P4Paper.b, .96f), "pp"));
                 P4Border(board, u, new Color(1f, 1f, 1f, .14f));
                 Round(board, 10f * u);
                 v.HeaderH = (P4BandH + 2) * u;
@@ -491,6 +501,7 @@ namespace SeasonReview
             public bool CanHover;
             public long ViewMatch = long.MinValue;
             public ReportPanel Owner;
+            public Color[] Wearing = Set51.Wearing;   // set-purple-v1
             public VisualElement HeaderLine, Clock, Dot, CrestBox, GroundMark, Fade;   // pp-set-v1
             public VisualElement ConceptFrame;
             public Texture2D ConceptHead, ConceptBody;
@@ -645,7 +656,7 @@ namespace SeasonReview
         {
             foreach (var step in BakePpUiTextureSteps()) yield return step;   // pp-ring-v1: baked fitness rings (sliced, once)
             var v = _pp4 = new Pp4View { Owner = this };
-            _ppLook = FamilyLook("pp");
+            _ppLook = PushLook(FamilyLook("pp"));
             float u = v.Unit = Pp4Unit();
             v.Floor = 11.5f * u;
             // At 720p the 396px cap fits seven complete rows, even with the
@@ -1030,20 +1041,20 @@ namespace SeasonReview
             ConceptClub(v);
             var look = _ppLook;
             var edge = look.Family ? look.Accent : P4Stock ? P4Selected : look.ResolveClubEdge(pal.Left);
-            var club = pal.Valid ? pal.Left : Set51.Head;   // pp-set-v1
+            var club = Set51.Side;   // set-purple-v1: the head of the board is the panel of the info board, no longer the club's shirt
             var onClub = P4Contrast(club);
             _ppBoard.style.borderLeftColor = new StyleColor(look.Family ? look.Rim : P4Stock ? new Color(1f, 1f, 1f, .14f) : edge);
             if (look.Id == "a") _ppBoard.style.borderLeftColor = new StyleColor(pal.Left);
             _ppHeaderBand.style.backgroundColor = new StyleColor(look.Family ? look.Head : P4Stock ? club : pal.Left);
             P4Show(v.Fade, P4Stock);
             P4Show(v.Kicker, P4Stock);
-            if (P4Stock) v.Kicker.style.color = new StyleColor(onClub == Color.black ? Set51.Ink : Set51.Gold);
+            if (P4Stock) v.Kicker.style.color = new StyleColor(onClub == Color.black ? Set51.Ink : Set51.Text);
             var rule = look.Id switch
             {
                 "e" => look.Text, "f" => P4Rgb(0xaf8439), "orbit" => look.Assist,
                 "manga" => look.Text, "arcade" => look.Assist, "najeon" => look.Rim, "jersey" => look.Accent,
                 "alley" => look.Rim, "snack" or "bill" => look.Text, "groovy" => P4Rgb(0xf0a51f),
-                _ => P4Stock ? Set51.Gold : look.Divider
+                _ => P4Stock ? Set51.Edge : look.Divider
             };
             P4Divider(_ppHeaderBand, (look.Id is "orbit" or "manga" ? 3f : look.Id is "e" or "arcade" or "jersey" or "alley" or "snack" or "bill" or "groovy" || P4Stock ? 2f : 1f) * v.Unit, rule);
             P4Divider(v.HeaderLine, look.Id == "e" ? v.Unit : 0f, rule);
@@ -2437,7 +2448,7 @@ namespace SeasonReview
             bool young = P4Clock(d) < 300, noShots = d.TeamStats[1].Both && d.TeamStats[1].Home + d.TeamStats[1].Away <= 0;
             var strong = P4Stock ? P4Ink : _ppLook.Text;
             uint tone = PackPpColor32(strong);
-            var club = _ppAppliedBandPal.Valid ? _ppAppliedBandPal.Left : P4Amber;
+            var club = P4Stock ? Set51.Edge : _ppAppliedBandPal.Valid ? _ppAppliedBandPal.Left : P4Amber;
             if (RelLum(club) < .09f && !_ppLook.Light) club = Color.Lerp(club, Color.white, .42f);   // a navy or black club stays visible
             for (int i = 0; i < v.Team.Length; i++)
             {
@@ -2941,7 +2952,7 @@ namespace SeasonReview
                     if (pct >= 0)
                     {
                         r.PassBar.style.width = new StyleLength(Length.Percent(pct * .6f));
-                        r.PassBar.style.backgroundColor = new StyleColor(pct >= 85 ? P4Green : pct < 65 ? PpRedRing : Set51.Gold);
+                        r.PassBar.style.backgroundColor = new StyleColor(pct >= 85 ? P4Green : pct < 65 ? PpRedRing : P4Yellow);
                     }
                 }
             }

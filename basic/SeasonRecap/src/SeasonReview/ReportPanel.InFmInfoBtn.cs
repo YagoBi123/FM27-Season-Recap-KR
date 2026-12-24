@@ -68,7 +68,7 @@ namespace SeasonReview
                 _mvBoard.TintDeskControls(board.Accent);
                 _mvCap.TintDeskControls(cap.Accent);
             }
-            var look = PieceLook("info");
+            var look = PushLook(PieceLook("info"));   // set-purple-v1
             if (look.Id == d.Look.Id && look.Bg == d.Look.Bg) return;
             d.Look = look; DressInfo(d);
             _infoCard.style.backgroundColor = InfoGround(look);
@@ -240,7 +240,7 @@ namespace SeasonReview
             }
             _infoBuiltPlace = null;
             root.pickingMode = PickingMode.Ignore;
-            var d = _desk = new InfoView { Unit = DeskUnit, Look = PieceLook("info"), CapLook = PieceLook("cap"), BoardLook = FamilyLook("board") };
+            var d = _desk = new InfoView { Unit = DeskUnit, Look = PushLook(PieceLook("info")), CapLook = PieceLook("cap"), BoardLook = FamilyLook("board") };
             float u = d.Unit;
             yield return ("info", "CreateDocument");
             _infoHolder = DeskBox(root);

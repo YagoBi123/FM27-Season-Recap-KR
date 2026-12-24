@@ -16,13 +16,13 @@ namespace SeasonReview
 
         private sealed class PairMan
         {
-            internal LabPart Part, Number;
+            internal LabPart Part;
             internal VisualElement Base, Back, Photo, Shirt, Plate, Edge;
-            internal Label ShirtNo, Figure, Name, Sub, Chip;
-            internal Texture2D PlateArt, NumberArt, Shown;
-            internal string Who, FaceKey, No, NumberFor;
+            internal Label ShirtNo, Name, Sub, Chip;
+            internal Texture2D PlateArt, Shown;
+            internal string Who, FaceKey, No;
             internal bool Theirs, Ours;
-            internal float X, W, NumberW, NumberH;   // units
+            internal float X, W;   // units
         }
 
         private sealed class PairRow
@@ -59,7 +59,7 @@ namespace SeasonReview
 
         private static void DropPairArt(PairRow r)
         {
-            foreach (var man in r.Men) { if (man == null) continue; DropBandTexture(ref man.PlateArt); DropBandTexture(ref man.NumberArt); man.NumberFor = null; }
+            foreach (var man in r.Men) { if (man != null) DropBandTexture(ref man.PlateArt); }
             DropBandTexture(ref r.ShirtArt);
             r.PlateKind = r.PlateClub = -1; r.Art = null; r.Loading = null; r.Broken = false;
         }
@@ -141,8 +141,6 @@ namespace SeasonReview
                 m.ShirtNo = BandLabel(m.Shirt, Color.white);
                 m.Plate = BandBox(m.Part.Box);
                 m.Edge = BandBox(m.Part.Box);
-                m.Number = LabBox(m.Part.Box);
-                m.Figure = BandLabel(m.Part.Box, Color.white, TextAnchor.MiddleLeft);
                 m.Name = BandLabel(m.Part.Box, Color.white, TextAnchor.MiddleLeft);
                 m.Sub = BandLabel(m.Part.Box, Color.white, TextAnchor.MiddleLeft);
                 m.Chip = BandLabel(m.Part.Box, Color.white);
@@ -186,7 +184,6 @@ namespace SeasonReview
                 DropBandTexture(ref r.Men[i].PlateArt);
                 var p = r.Art.RowPlate(i, kind, club, true);
                 SetPicture(r.Men[i].Plate, r.Men[i].PlateArt = BakeLabPixels(p.W, p.H, p.Rgba) ?? throw new Exception("no texture"));
-                r.Men[i].NumberFor = null;
             }
             DropBandTexture(ref r.ShirtArt);
             var s = r.Art.RowPlate(2, kind, club, true);
@@ -206,26 +203,13 @@ namespace SeasonReview
             m.No = no;
             Color Ink(string[] list, int at) { int rgb = r.Art.RowInk(list[at], kind, club); return Pc((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb); }
             bool flat = spec == null; var lab = r.Pill ? _igBand.Lab.Look : null;
-            m.Figure.style.color = new StyleColor(lab != null ? LabInk(lab.Accent) : Color.white);
-            SetScorerDisplay(m.Figure, lab != null && i == 0 && no != null);
             m.Name.style.color = new StyleColor(lab != null ? LabInk(lab.Text) : flat ? r.Look.Text : Ink(spec.Name, 0));
             m.Sub.style.color = new StyleColor(lab != null ? LabInk(lab.Sub) : flat ? r.Look.Accent : Ink(spec.Sub, 0));
             m.Chip.style.color = new StyleColor(lab != null ? LabInk(LabOn(lab.Accent)) : flat ? r.Look.Bg : Ink(spec.Chip, 1));
             m.Chip.style.backgroundColor = new StyleColor(lab != null ? LabInk(lab.Accent) : flat ? r.Look.Accent : Ink(spec.Chip, 0));
             m.Sub.text = line; m.Chip.text = chip; m.ShirtNo.text = no ?? "";
             SetScorerDisplay(m.Chip, chip.Length > 0);
-            // The figure beside the scorer's name, in the scene's own numerals.
-            string figure = i == 0 && !flat && no != null ? no : null;
-            if (figure != m.NumberFor)
-            {
-                DropBandTexture(ref m.NumberArt); m.NumberW = 0f; m.NumberFor = figure;
-                if (figure != null && r.Art.RowNumber(figure, 40f, kind, club, Mathf.Clamp(PpPanelScale(), .8f, 1.6f), true) is { } a && BakeLabPixels(a.W, a.H, a.Rgba) is { } art)
-                {
-                    m.NumberArt = art; m.NumberW = a.Uw; m.NumberH = a.Uh;
-                    SetPicture(m.Number.Box, art);
-                }
-            }
-            SetScorerDisplay(m.Number.Box, m.NumberArt != null);
+            // no-plain-number-v1 (jacob 12-24, a goal scene: "저 앞 18은 머지"): the shirt number before the name read as a count of goals. It stays on the shirt.
         }
 
         // The photo, else his shirt with the number, else the crest of his club. Also called when a picture finishes loading.
@@ -289,15 +273,9 @@ namespace SeasonReview
                 SetScorerDisplay(m.Base, flat); SetScorerDisplay(m.Plate, !flat);
                 SetScorerDisplay(m.Edge, flat);
                 LayoutPairPhoto(r, m);
-                float tx = flat ? main ? 156f : 132f : spec.Text[i], room = m.W - tx - 26f, at = tx;
-                if (m.NumberW > 0f)
-                {
-                    BandRect(m.Number.Box, tx * u, (64f - 21f - m.NumberH / 2f) * u, m.NumberW * u, m.NumberH * u);
-                    at += m.NumberW + 14f;
-                }
-                string shown = PairName(m.Who, flat && main && m.No != null ? room - (BandEm(m.No) + .34f) * 44f : room - (at - tx), main ? 51.4f : 34.3f, main ? 38f : 27f, out float size);   // pair-name-v1 (jacob 12-23 17:51 KST "이름40퍼는 줄여도될듯"): with PairSize and GoalFit a name is 60 % of what it was
-                if (flat && main && m.No != null) { shown = m.No + " " + shown; size = Mathf.Min(size, room / BandEm(shown)); }
-                PairText(m.Name, shown, at, main ? 45f : 49f, room - (at - tx), size, u);
+                float tx = flat ? main ? 156f : 132f : spec.Text[i], room = m.W - tx - 26f;
+                string shown = PairName(m.Who, room, main ? 51.4f : 34.3f, main ? 38f : 27f, out float size);   // pair-name-v1 (jacob 12-23 17:51 KST "이름40퍼는 줄여도될듯"): with PairSize and GoalFit a name is 60 % of what it was
+                PairText(m.Name, shown, tx, main ? 45f : 49f, room, size, u);
                 float line = main ? 37f : 31f, em = BandEm(m.Sub.text) * 1.15f /* pair-fit-v1 (PC 12-23 "시즌 25호…"): FM's letters are wider than the estimate */, chip = m.Chip.text.Length > 0 ? BandEm(m.Chip.text) * 27f + 24f : 0f;
                 float wide = Mathf.Min(room - (chip > 0f ? chip + 16f : 0f), em * line);
                 PairText(m.Sub, m.Sub.text, tx, main ? 93f : 92f, chip > 0f ? wide + 12f : room, Mathf.Min(line, wide / em), u);
@@ -321,8 +299,8 @@ namespace SeasonReview
             {
                 if (m.Who == null) continue;
                 bool main = ReferenceEquals(m, r.Men[0]);
-                float no = main && m.No != null ? BandEm(m.No) * 44f + 14f : 0f, chip = m.Chip.text.Length > 0 ? BandEm(m.Chip.text) * 27f + 38f : 0f;
-                wide = Mathf.Max(wide, text + end + Mathf.Max(no + BandEm(NoEmoji(m.Who)) * (main ? 44f : 38f), BandEm(m.Sub.text) * 28f * 1.15f + chip));
+                float chip = m.Chip.text.Length > 0 ? BandEm(m.Chip.text) * 27f + 38f : 0f;
+                wide = Mathf.Max(wide, text + end + Mathf.Max(BandEm(NoEmoji(m.Who)) * (main ? 44f : 38f), BandEm(m.Sub.text) * 28f * 1.15f + chip));
             }
             wide = Mathf.Min(wide, PillMost);
             bool both = r.Men[1].Who != null;
@@ -335,17 +313,11 @@ namespace SeasonReview
                 BandRect(m.Base, 0, 0, wide * u, PillHigh * u);
                 m.Base.style.backgroundColor = new StyleColor(LabInk(main ? g.Look.Main : g.Look.Deep));
                 Round(m.Base, PillHigh * .5f * u);
-                SetScorerDisplay(m.Base, true); SetScorerDisplay(m.Plate, false); SetScorerDisplay(m.Edge, false); SetScorerDisplay(m.Number.Box, false);
+                SetScorerDisplay(m.Base, true); SetScorerDisplay(m.Plate, false); SetScorerDisplay(m.Edge, false);
                 LayoutPairPhoto(r, m);
-                float room = wide - text - end, at = text;
-                if (main && m.No != null)
-                {
-                    float no = BandEm(m.No) * 44f;
-                    PairText(m.Figure, m.No, at, 35f, no + 10f, 44f, u);   // pill-gap-v1 (PC 12-23): FM draws the letters taller than the preview, name and line touched
-                    at += no + 14f;
-                }
-                string shown = PairName(m.Who, room - (at - text), main ? 44f : 38f, main ? 34f : 31f, out float size);
-                PairText(m.Name, shown, at, 35f, room - (at - text), size, u);
+                float room = wide - text - end;
+                string shown = PairName(m.Who, room, main ? 44f : 38f, main ? 34f : 31f, out float size);
+                PairText(m.Name, shown, text, 35f, room, size, u);   // pill-gap-v1 (PC 12-23): FM draws the letters taller than the preview, name and line touched
                 float line = 28f, em = BandEm(m.Sub.text) * 1.15f, chip = m.Chip.text.Length > 0 ? BandEm(m.Chip.text) * 27f + 24f : 0f;
                 float free = room - (chip > 0f ? chip + 14f : 0f), sub = Mathf.Min(free, em * line);
                 PairText(m.Sub, m.Sub.text, text, 80f, free, Mathf.Min(line, free / em), u);

@@ -1474,21 +1474,23 @@ namespace SeasonReview
             string family = InFmCfg.GoalLook;
             bool changed = family != _familyId;
             bool groundChanged = changed && (family == "g" || _familyId == "g");
-            if (prev == next && !changed) return;
+            bool tinted = Set51.Wear(ClubTone());   // set-purple-v1: the club colour setting, or another club
+            if (prev == next && !changed && !tinted) return;
             _skinIds = next;
             _familyId = family;
 
             // A family change uses the normal band/scorer polls, which preserve
             // the active incident and its expiry. No cfgSig invalidation or replay.
             if (prev.Goal != next.Goal) RefreshGoalLook();
-            if (prev.Other != next.Other || (changed && PieceStock("other")))
+            if (prev.Other != next.Other || ((changed || tinted) && PieceStock("other")))
             {
                 RefreshPkLook();
             }
-            bool top = prev.Top != next.Top || (changed && PieceStock("top"));
+            bool top = prev.Top != next.Top || ((changed || tinted) && PieceStock("top"));
+            if (tinted && _subActive == null) DropSubView();   // built again in the new colours with the next substitution
             bool capChanged = prev.Cap != next.Cap || (groundChanged && PieceStock("cap"));
             if (top || capChanged) RefreshPushLook(top, capChanged);
-            if (prev.Pp != next.Pp || (changed && PieceStock("pp"))) RefreshPpLook();
+            if (prev.Pp != next.Pp || ((changed || tinted) && PieceStock("pp"))) RefreshPpLook();
             if (prev.Scorer != next.Scorer) RefreshScorerLook();
         }
 

@@ -181,6 +181,7 @@ namespace SeasonReview
                 if (Any('r')) Row("평점", m.Rate, "0.0"); if (Any('s')) Row("슈팅", m.Shots, "0"); if (Any('x')) Row("xG", m.Xg, "0.00");
                 void Row(string name, float? value, string form)
                 {
+                    if (value == null && today) { y += 20f; return; }   // pane-late-v1: FM counts it some seconds after the goal
                     string said = value is { } v ? v.ToString(form, System.Globalization.CultureInfo.InvariantCulture) : "—"; float under = Line(y, 20f, 14f);
                     art.Text(g, name, 600, 14f, x, under, quiet, -.2f); art.Text(g, said, 700, 14f, right - art.Measure(said, 700, 14f, -.2f), under, k.Ink, -.2f); y += 20f;
                 }
