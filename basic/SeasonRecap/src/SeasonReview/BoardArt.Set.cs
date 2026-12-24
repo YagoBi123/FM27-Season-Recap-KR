@@ -135,6 +135,21 @@ namespace SeasonReview
             words = 0xffffff; if (Light(ink) > .66f) { words = 0x14181f; return ink; }
             int made = ink; for (float part = .06f; part < .7f && Contrast(made, words) < 4.2; part += .06f) made = Mix(ink, 0x000000, part); return made;
         }
+        /// <summary>club-col-v1 (jacob 12-24): the stock look in the managed club's colour, same shapes. The other side is grey. The same sums as clubTones() in live/app.js: a change belongs in both.</summary>
+        internal static Tone OfClub(int club)
+        {
+            static int Until(int ink, int to, float by, Func<int, bool> ok) { for (int i = 0; i < 60 && !ok(ink); i++) ink = Mix(ink, to, by); return ink; }
+            static bool Near(int a, int b, int far = 90) => Math.Abs((a >> 16) - (b >> 16)) + Math.Abs((a >> 8 & 255) - (b >> 8 & 255)) + Math.Abs((a & 255) - (b & 255)) < far;
+            int foe = 0x818a9b, bg = Mix(0x10131b, club, .07f), bg2 = Mix(0x262b36, club, .16f);
+            int lit = Until(club, 0xffffff, .06f, c => Contrast(c, bg2) >= 4.5), side = Until(club, 0xffffff, .05f, c => Contrast(c, bg) >= 1.5), field = Until(side, 0x000000, .05f, c => Contrast(c, 0xffffff) >= 3.6);
+            lit = Until(lit, 0xffffff, .06f, c => !Near(c, foe) && (Contrast(c, foe) >= 1.6 || !Near(Mix(c, 0x000000, .25f), foe)));
+            if (Near(field, foe)) foe = 0x5f6878;
+            int own = Until(side, 0xffffff, .05f, c => Contrast(c, bg2) >= 2.4); if (Near(own, foe, 150)) own = lit;   // what is ours in a chart
+            int track = Mix(bg2, 0xffffff, .1f), dark = Mix(side, 0x000000, .35f);
+            return new Tone { Bg = bg, Bg2 = bg2, Lit = lit, Tag = 0xc9ced8, Soft = 0xc9ced8, Quiet = 0xc9ced8, Axis = 0x98a1b2, Side = dark, Side2 = side, Side3 = own, End = side,
+                Ours = lit, Ours2 = Mix(lit, bg, .4f), Theirs = foe, Track = track, Rail = track, Row = Mix(bg2, lit, .2f) };
+        }
+
         internal static double Contrast(int a, int b)
         {
             static double One(int v) { double s = (v & 255) / 255.0; return s <= .04045 ? s / 12.92 : Math.Pow((s + .055) / 1.055, 2.4); }

@@ -288,7 +288,7 @@
     WEB.forEach(function (k) { if (own(values, k)) K().set(k, !!values[k]); });
   }
   function broadcast(c) {
-    var next = { goallook: c.goallook, setchat: c.setchat === true, gAuto: c.gAuto === true };
+    var next = { goallook: c.goallook, setchat: c.setchat === true, clubcol: c.clubcol === true, gAuto: c.gAuto === true };
     gAuto(next.gAuto);
     try { if (Y.matchSet) Y.matchSet.accept(next); } catch (e) { }
     try { var bc = new BroadcastChannel('yagobi.infm.matchSet'); bc.postMessage(next); bc.close(); } catch (e) { }

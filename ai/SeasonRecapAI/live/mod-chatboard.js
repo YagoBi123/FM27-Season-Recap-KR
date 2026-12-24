@@ -121,7 +121,7 @@
     // The stage's 득점 카드 box wears the same look under its own id.
     if (ST) node.textContent += node.textContent.replace(/#ovBoard/g, '#ovScorer');
     // board-web-v2: the stage's own frame (80 px, round, team-colour rim) and the hero pictures. '#stBoard' keeps it off the scorer box.
-    if (ST) node.textContent += [
+    if (ST) node.textContent += (Y.tint || String)([
       // lab-look-v1 (jacob 12-22 18:52 KST picked 'B 데이터 랩' for 정보판 · 득점 카드 · 득점왕 레이스): dark purple plate, the moment and the
       // card's name at the top left, one large figure, plain bars in the middle, a slanted purple-to-pink panel with the crest or the photo at the right.
       '#stBoard #ovBoard.w1{--gold:#ff6fa3;--lb1:#ff4a86;--lb2:#8b5cc4;--dim:#d5c3e4}',
@@ -217,7 +217,7 @@
       '#stBoard #ovBoard.go .rn>i,#stBoard #ovBoard.go .fc.xl,#stBoard #ovBoard.go .sdt i{animation:v2Pop .4s .1s cubic-bezier(.2,1.5,.4,1) both}#stBoard #ovBoard.go .fy{animation:v2Fly .5s .1s cubic-bezier(.2,.8,.3,1) both}#stBoard #ovBoard.go .net{animation:v2Shake .3s .6s both}',
       '#stBoard #ovBoard.go .gl{animation:v2Glove .35s .3s cubic-bezier(.2,1.4,.4,1) both}#stBoard #ovBoard.go .sh{animation:v2Shot .35s .05s ease-in both}#stBoard #ovBoard.go .fp{animation:v2Flip .45s .2s both}',
       '@media (prefers-reduced-motion:reduce){#stBoard #ovBoard.go *,#stBoard #ovBoard.go .cb{animation:none!important}}'
-    ].join('');
+    ].join(''));
     document.head.appendChild(node);
   }
 
@@ -616,7 +616,7 @@
       else if (Array.isArray(gx.pie)) side = gx.pie.slice(0, 2).map((p, i) => ringHtml(+p.p, /\d/.test(p.t) ? p.t : Math.round(p.p) + '%', /\d/.test(p.t) ? '' : p.t, i ? '#8b5cc4' : '#ff4a86').replace('class="rn"', 'class="rn ck"')).join('');
       else if (fin(gx.bar)) side = '<div class="gb"><b>' + odo(Math.round(gx.bar)) + '</b><s><i class="v2g" style="width:' + Math.max(2, Math.min(100, +gx.bar)) + '%"></i>' + (fin(gx.mark) ? '<u style="left:' + Math.max(0, Math.min(100, +gx.mark)) + '%"></u>' : '') + '</s></div>';
       else if (Array.isArray(gx.top)) side = '<div class="lt gt">' + gx.top.slice(0, 3).map(r => '<div' + (r.me ? ' class="on"' : '') + '><i>' + esc(r.n) + '</i><span>' + esc(r.k) + '</span><b>' + esc(r.v) + '</b></div>').join('') + '</div>';
-      else if (/^[\d., -]{8,400}$/.test(gx.line || '')) side = '<svg class="gl2" width="180" height="54" viewBox="-5 -1 130 38" preserveAspectRatio="none"><polyline points="' + gx.line + '" fill="none" stroke="#ff4a86" stroke-width="2.4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
+      else if (/^[\d., -]{8,400}$/.test(gx.line || '')) side = '<svg class="gl2" width="180" height="54" viewBox="-5 -1 130 38" preserveAspectRatio="none"><polyline points="' + gx.line + '" fill="none" style="stroke:#ff4a86" stroke-width="2.4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
       else if (gx.ic) hero = '<div class="gi">' + esc(gx.ic) + '</div>';
       if (side) o.side = '';
     }
@@ -649,7 +649,8 @@
     return '<div class="cb v2 k-' + esc(String(key).replace(/[^a-z0-9]/gi, '')) + kin + frame + (mid && words ? ' gr' : '') + '" style="--c1:' + c1 + ';--c2:' + theirs + '">' + tbHtml(key === 'end' ? '끝' : d.min, (foe && bk ? '상대 ' : '') + (lab || tag), turn[0]) +
       hero + (words ? '<div class="tx' + (String(head).length > (mid ? 8 : side && hero ? 7 : side ? 11 : 16) ? ' w2' : (hero || c.k === 'note') && String(head).length < 11 ? ' t2' : '') + '"><b>' + esc(head) + '</b>' + under + '</div>' : '') + mid + side + signed(foe ? panel(t.lt, t.nt, t.c2, face) : panel(t.lu, t.nu, t.c1, face), key) + '</div>';
   }
-  function cardHtml(c, d) {
+  function cardHtml(...a) { const h = cardRaw(...a); return ST ? (Y.tint || String)(h) : h; }   // club-col-v1: the purples inside a card can be the club's colour
+  function cardRaw(c, d) {
     const turn = turnHtml(d, c);
     if (V2() && Array.isArray(c.boot) && c.boot.length) return bootHtml(c, d, turn);
     if (V2() && c.key === 'ace' && c.pic) return aceHtml(c, d, turn);

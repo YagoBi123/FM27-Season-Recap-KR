@@ -23466,7 +23466,43 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
     function normal(raw) {
       var key = raw && typeof raw.goallook === 'string' ? raw.goallook.trim().toLowerCase() : '';
       key = { d: 'c', g: 'c', f: 'a', b: 'e' }[key] || key;   // style-4-v1: four styles stay
-      return { goallook: /^[ace]$/.test(key) ? key : 'h', setchat: !!raw && raw.setchat === true };
+      return { goallook: /^[ace]$/.test(key) ? key : 'h', setchat: !!raw && raw.setchat === true, clubcol: !!raw && raw.clubcol === true };
+    }
+    // club-col-v1 (jacob 12-24): the stock purple of the boards over the match can become the managed club's colour. Shapes stay, the
+    // other side is always grey, a worn coin-shop look wins. tint() only names the purples; paint() fills the names in, or takes them away.
+    var purple = { bg: '160824|1c0b2d|1a0628|1d0f33', bg2: '241038', ac: 'ff4a86|ff6fa3|ff4fa3|ff7fae|ff3d9a|ffb3cd|ff8db4', fill: 'e0306f|e0267f|a01e9a|7a2a9a', half: 'a02a9c|8a2be2',
+      foe: '8b5cc4|a98cff', foe2: 'b993e0|a98cc2|7c5a99|9d93b8', track: '3a1f55|2f1846|43225f', row: '4a1740|7a1c62', dim: 'd5c3e4|e3cdf4|dccbec|c9c3dd|cbb6dc|d9d3ee' }, names2 = {}, clubKey = '';
+    Object.keys(purple).forEach(function (k) { purple[k].split('|').forEach(function (h) { names2[h] = k; }); });
+    var purples = new RegExp('#(' + Object.keys(names2).join('|') + ')(?![0-9a-f])', 'gi');
+    function tint(css) {
+      return css.replace(/linear-gradient\(115deg,#6a1fa8,#c23291 55%,#ff4a86\)/g, 'var(--k-pn,$&)').replace(/#ff4a8633/g, 'var(--k-area,$&)').replace(/rgba\(255,74,134,\.3\)/g, 'var(--k-area,$&)')
+        .split(/(var\(--k-pn,linear-gradient\([^)]*\)\)|var\(--k-area,[^)]*\)+)/).map(function (part) {
+          return /^var\(--k-/.test(part) ? part : part.replace(purples, function (m, h) { return 'var(--k-' + names2[h.toLowerCase()] + ',' + m + ')'; }); }).join('');
+    }
+    function clubTones(raw) {
+      var m = /^#?([0-9a-f]{6})$/i.exec(raw || ''); if (!m) return null;
+      function rgb(h) { var n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; }
+      function mix(a, b, t) { var x = rgb(a), y = rgb(b); return '#' + x.map(function (v, i) { return Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0'); }).join(''); }
+      function shine(h) { var l = rgb(h).map(function (v) { v /= 255; return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * l[0] + .7152 * l[1] + .0722 * l[2]; }
+      function apart(a, b) { var x = shine(a), y = shine(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }
+      function until(h, to, by, ok) { for (var i = 0; i < 60 && !ok(h); i++) h = mix(h, to, by); return h; }
+      var c = '#' + m[1].toLowerCase(), bg = mix('#10131b', c, .07), bg2 = mix('#262b36', c, .16);
+      var ac = until(c, '#ffffff', .06, function (h) { return apart(h, bg2) >= 4.5; }), pn = until(c, '#ffffff', .05, function (h) { return apart(h, bg) >= 1.5; });
+      // our side must never look like the other one: a dark club lifted to grey goes on to near white, and next to a grey field theirs is darker
+      function near(a, b) { var x = rgb(a), y = rgb(b); return Math.abs(x[0] - y[0]) + Math.abs(x[1] - y[1]) + Math.abs(x[2] - y[2]) < 90; }
+      var foe = '#818a9b', fill = until(pn, '#000000', .05, function (h) { return apart(h, '#ffffff') >= 3.6; });
+      ac = until(ac, '#ffffff', .06, function (h) { return !near(h, foe) && (apart(h, foe) >= 1.6 || !near(mix(h, '#000000', .25), foe)); });
+      if (near(fill, foe)) foe = '#5f6878';
+      return { bg: bg, bg2: bg2, ac: ac, fill: fill, half: mix(ac, bg, .4), foe: foe, foe2: '#98a1b2', track: mix(bg2, '#ffffff', .1),
+        row: mix(bg2, ac, .2), dim: '#c9ced8', area: ac + '33', pn: 'linear-gradient(135deg,' + mix(pn, '#000000', .35) + ',' + pn + ' 65%)' };
+    }
+    function paint(force) {
+      if (!isOverlay || !document.head) return;
+      var c = current && current.clubcol && state && state.data && state.data.color || '', key = String(c); if (key === clubKey && !force) return;
+      var t = key ? clubTones(key) : null, node = document.getElementById('ovClubCol'); clubKey = key;
+      if (!t) { if (node) node.remove(); return; }
+      if (!node) { node = document.createElement('style'); node.id = 'ovClubCol'; document.head.appendChild(node); }
+      node.textContent = 'body:not([data-ys-top]) #ovBoard,body:not([data-ys-cap]) #ovCapS{' + Object.keys(t).map(function (k) { return '--k-' + k + ':' + t[k]; }).join(';') + '}';
     }
     function summary() {
       var label = document.querySelector('[data-match-set-label]');
@@ -23477,8 +23513,9 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
       if (stamp != null && stamp !== revision) return;  // GET started before a newer save
       var next = normal(raw);
       revision++;
-      if (current && next.goallook === current.goallook && next.setchat === current.setchat) return;
+      if (current && next.goallook === current.goallook && next.setchat === current.setchat && next.clubcol === current.clubcol) return;
       current = next;
+      try { paint(); } catch (e) { }
       root.setAttribute('data-yg-set', next.goallook);
       root.setAttribute('data-yg-setchat', next.setchat ? '1' : '0');
       if (isOverlay && document.body && state) {
@@ -23555,7 +23592,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
         if (isOverlay) channel.postMessage('read');
       } catch (e) { if (isOverlay) ensure(); }
     }
-    return { names: names, normal: normal, accept: accept, board: function () { if (!isOverlay && !isMini && !labInfm()) ensure(); }, stamp: function () { return revision; }, settings: settings };
+    return { names: names, normal: normal, accept: accept, board: function () { if (!isOverlay && !isMini && !labInfm()) ensure(); }, stamp: function () { return revision; }, settings: settings, tint: tint, paint: paint };
   })();
   // end match-set-web
   // jacob (the numbers row still under the fan chat): the panel windows over the game never reloaded, so after an update
@@ -24780,6 +24817,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
   var ysSlots = {ovfjc:'scorer', ovpp:'pp', ovtop:'top', ovgoal:'goal', cap:'cap', ovother:'other'};
   function ysSync(raw) {
     if (!isOverlay || isCK && !isST) return;   // ovt-v1: the stage window (st=1) counts as isCK but wears the set
+    matchSet.paint();
     var b = document.body, c = state.data && state.data.color || '', parts = localStorage.getItem('yagobi.ovparts') || '';
     // ovt-v1: the five concept themes name themselves on pieces that can be drawn again at any time (chat, stage)
     if (state.ysBody === b && state.ysC === c && state.ysId === raw && state.ysParts === parts) { if (state.ysOvt) { if (YG.mods && YG.mods.ovt) YG.mods.ovt.sync(); else loadMod('ovt'); } return; }
@@ -30511,7 +30549,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
     return matchOnNow() ? '' : '<section class="card" data-slp="'+k+'"><button type="button" class="ghost" data-slp-open>'+label+' ▸</button></section>';
   }
   Object.assign(window.YG,{scGroups,scSides,slp});
-  window.YG.matchSet = matchSet;
+  window.YG.matchSet = matchSet; window.YG.tint = matchSet.tint;
   try { window.YG.ovSetCss = ovSetCss; window.YG.ovSetSync = ovSetSync; window.YG.ovtDress = ovtDress; } catch (e) { }
   window.YG.coQuestion = coQuestion;
   window.YG._coTick = function (d) { return coachMatchTick(d); }; window.YG._coFlush = function () { coSave(); };   // fv-test: the 비서's match tick, for the 3-match repeat check (dev/checks/cases/fv_test.js)

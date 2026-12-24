@@ -5,7 +5,7 @@ function grab(name){const i=src.indexOf('  function '+name+'(');if(i<0)throw new
 let ok=true;const is=(c,t)=>{if(!c){ok=false;console.log('FAIL',t);}};
 let past=[],place=null,league=false;const mcId=m=>m.date+m.home,Y={state:{},ov3:{mcId},ftPlace:()=>place,mcLeagueMatch:()=>league,mcThisSeason:()=>past,money:v=>'£'+v/1e6+'M'},cn=s=>String(s||'').trim(),ln=s=>cn(s).split(' ').pop(),boardText=(s,n)=>String(s||'').slice(0,n),matchKey=m=>m.date+m.home+m.away;
 var MEN={of:null,by:{}},DEEP={id:'',s:null},BT={c1:'#1c4fd6',c2:'#7a263a'};
-eval(/  var MIND = .*\n/.exec(src)[0].replace(/^ *var/,'var')+['squadMan','faceOf','findRow','stVal','boardPoint','boardShape','boardRo','boardSeason','boardPlusCards','boardEndCard','fmForm','fmCond','fmPic','fmCard','boardGroups','boardFmTurn'].map(grab).join('\n'));
+eval(/  var MIND = .*\n/.exec(src)[0].replace(/^ *var/,'var')+['squadMan','faceOf','picMan','picSolo','findRow','stVal','boardPoint','boardShape','boardRo','boardSeason','boardPlusCards','boardEndCard','fmForm','fmCond','fmPic','fmCard','boardGroups','boardFmTurn'].map(grab).join('\n'));
 function pnFaceSpec(){return 'none'}
 const names=['Che Adams','Jan Lund','Min Kim','Ethan Laird','Tom Fry','Alex Bird','Sam Klarer','Lee Buchanan','Kai Hall','Jay Stansfield','Ryan Allsop'];
 function mk(o={}){past=[];place=null;DEEP={id:'',s:null};MEN={of:null,by:{}};Y.state={};
