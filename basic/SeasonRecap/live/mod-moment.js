@@ -7,6 +7,8 @@
   'use strict';
   var Y = window.YG = window.YG || {}; Y.mods = Y.mods || {};
   var LEN = { scarf: 5.2, stamp: 5.2, fire: 5.2, bus: 5.2, flag: 5.2, magnet: 5.4, drum: 5, lift: 6.4, grave: 7.2, table: 6.4, star: 6.4, cast: 6.6, parade: 6.6, peak: 6.6, card: 5, stage: 5.4, mag: 5 };
+  // A win and an ordinary MOM stay for three seconds (ReportPanel.InFmMomentBand.cs MomentShort); a title and the MOM after it play in full.
+  var SHORT = 3.2, SETTLE = 650;
   var S = null, busyTill = 0, post = send;
   function day(x) { return String(x || '').slice(0, 10); }
   function num(x) { if (x == null || x === '') return null; var n = parseInt(x, 10); return isNaN(n) ? null : n; }
@@ -14,11 +16,18 @@
 
   // ---- pure rules (dev/checks/cases/moment_test.js) ----
   // Is the match over? A match left early hands over an old score, so short of 85' FM's own result is awaited.
-  function over(m, league, min) {
+  // moment-band-v1: the trophy ceremony lasts some 40 s after the whistle and most matches reach the team talk within 5 s, so a cup that is
+  // settled at full time does not wait for FM's 'done' (settled = settledCup below). A level one still does: extra time may follow.
+  function over(m, league, min, settled) {
     if (!m) return false;
     var p = String(m.period || ''), late = /full|extra|penalt|shoot|연장|승부|종료/i.test(p);
     if (m.done) return late || min == null || min >= 85;
-    return !!league && /^\s*full\s*-?\s*time\s*$/i.test(p);   // a cup's full time may only be the 90th minute
+    return !!(league || settled && (min == null || min >= 85)) && /^\s*full\s*-?\s*time\s*$/i.test(p);   // a cup's full time may only be the 90th minute
+  }
+  // o: {us, them, leg, agg}. No extra time can follow: a first leg never has it, a second leg goes by the sum, a single tie by the score.
+  function settledCup(o) {
+    if (o.us == null || o.them == null) return false;
+    return o.leg === 1 || (o.leg === 2 ? !!o.agg && o.agg.f !== o.agg.a : o.us !== o.them);
   }
   function leg(fx, st, later) {
     if (fx && fx.leg2 || /2\s*차전|(2nd|second) leg/i.test(st)) return 2;
@@ -98,7 +107,7 @@
         var q = S.game; q.m = m;
         if (!q.over) {
           var lg = q.fx ? !!q.fx.league : false;
-          if (over(m, lg, X.minute(m))) { q.over = Date.now(); setTimeout(function () { settle(q, X); }, 1500); }   // one more read: a goal chalked off at the whistle
+          if (over(m, lg, X.minute(m), !lg && settledCup(cupNow(d, m, q, X)))) { q.over = Date.now(); setTimeout(function () { settle(q, X); }, SETTLE + 50); }   // one more read: a goal chalked off at the whistle
         }
       }
     }
@@ -110,13 +119,18 @@
     S.first = false;
   }
 
+  function cupNow(d, m, q, X) {
+    var h = num(m._rawHs != null ? m._rawHs : m.hs), a = num(m._rawAs != null ? m._rawAs : m['as']), mine = m.home === d.club, L = leg(q.fx, stage(q, m, null), q.later), sum = L === 1 ? null : X.agg(d, m);
+    return { us: mine ? h : a, them: mine ? a : h, leg: sum ? 2 : L, agg: sum };
+  }
+
   function settle(s, X) {
     var d = X.data(); if (!d || !S || S.game !== s || s.told) return;
     var w = wornOf(X.worn()), m = s.m, mine = m.home === d.club, now = Date.now();
     var g = (d.recent || []).filter(function (r) { return r && day(r.date) === s.day && r.gf != null && r.ga != null && (!r.opp || X.clean(r.opp) === s.opp); })[0] || null;
     if (!s.over && !g) return;
     s.over = s.over || now;
-    if (now - s.over < 1400) return;
+    if (now - s.over < SETTLE) return;
     if (now - s.over > 600000) { s.told = true; return; }
     var hs = num(m._rawHs != null ? m._rawHs : m.hs), as = num(m._rawAs != null ? m._rawAs : m['as']), us = g ? +g.gf : mine ? hs : as, them = g ? +g.ga : mine ? as : hs;
     var league = g ? !!g.league : !!(s.fx && s.fx.league), st = stage(s, m, g), pens = X.pens(d, m), tie = g ? X.tie(d, g) : null, L = league ? 0 : leg(s.fx, st, s.later);
@@ -139,10 +153,11 @@
     s.told = true;
     if (once('m|' + S.who + '|' + s.id)) return;
     var H = { club: d.color, num: { h: mine ? us : them, a: mine ? them : us }, text: { home: m.home, away: m.away, club: d.club, win: d.club + (v.thru ? ' 진출' : ' 승리'), comp: comp, sub: v.sub || '' }, on: v.thru ? ['thru'] : [] };
-    if (kind && w.cup) title(d, w, X, kind, comp);
+    var line = us == null || them == null ? '' : m.home + ' ' + H.num.h + ' : ' + H.num.a + ' ' + m.away; H.text.score = line;
+    if (kind && w.cup) { s.title = true; title(d, w, X, kind, comp, line); }
     else {
       if (kind) mark(d, kind, comp);   // the scene is not worn: do not bring it up later as news
-      if (v.win && w.win) play('w|' + s.id, w.win, 0, H, { h: X.logo(d, m, 'home'), a: X.logo(d, m, 'away'), u: X.crest(d) });
+      if (v.win && w.win) play('w|' + s.id, w.win, 0, H, { h: X.logo(d, m, 'home'), a: X.logo(d, m, 'away'), u: X.crest(d) }, true);
     }
     if (w.mom) mom(d, w, X, s, 0);
   }
@@ -155,7 +170,7 @@
     var words = who.split(' '), last = words.pop(), st = manStats(p), t = { name: who, first: words.join(' '), last: last, shirt: last.toUpperCase(), rate: (+rate).toFixed(1), stats: st.join(' · ') };
     st.forEach(function (x, i) { t['s' + i] = x; });
     var sq = (d.squad || []).filter(function (q) { return q && X.clean(q.name) === who; })[0] || {}, no = num(p.no != null ? p.no : sq.number);
-    play('p|' + s.id, w.mom, 2, { club: d.color, num: no == null ? {} : { no: no }, text: t }, { p: sq.id != null ? '/img/face/' + sq.id : '', u: X.crest(d) });
+    play('p|' + s.id, w.mom, 2, { club: d.color, num: no == null ? {} : { no: no }, text: t }, { p: sq.id != null ? '/img/face/' + sq.id : '', u: X.crest(d) }, !s.title);
   }
 
   // ---- titles and promotions ----
@@ -168,9 +183,9 @@
   function mark(d, kind, comp) { var L = load(seenKey(d)), add = kind === 'champion' ? [tag(d, 'champion'), tag(d, 'up')] : [tag(d, kind, comp)]; add.forEach(function (t) { if (L.indexOf(t) < 0) L.push(t); }); store(seenKey(d), L); }
   function once(k) { var L = load('yagobi.momentdone'); if (L.indexOf(k) >= 0) return true; L.push(k); store('yagobi.momentdone', L); return false; }
 
-  function title(d, w, X, kind, comp) {
+  function title(d, w, X, kind, comp, score) {
     mark(d, kind, comp);
-    var up = kind === 'up' || kind === 'playoff', lg = d.division || '리그', nm = kind === 'cup' ? comp : lg, to = upper(lg), year = String(d.season || ''), t = { club: d.club, comp: nm, year: year };
+    var up = kind === 'up' || kind === 'playoff', lg = d.division || '리그', nm = kind === 'cup' ? comp : lg, to = upper(lg), year = String(d.season || ''), t = { club: d.club, comp: nm, year: year, score: score || '' };
     t.upper = up ? to || '상위 리그' : '';
     var what = up ? t.upper + ' 승격' : nm + ' 우승';
     t.line = d.club + ', ' + what; t.line2 = what + (year ? ' · ' + year : '');
@@ -219,23 +234,23 @@
       im.src = src;
     });
   }
-  function play(key, id, order, body, pics) {
-    var now = Date.now(); busyTill = Math.max(busyTill, now + 1500) + (LEN[id] || 5) * 1000 + 500;
+  function play(key, id, order, body, pics, short) {
+    var now = Date.now(), len = (short ? SHORT : LEN[id] || 5) * 1000 + 500; busyTill = Math.max(busyTill, now + 1500) + len;
     var names = Object.keys(pics || {}).filter(function (k) { return pics[k]; });
     Promise.all(names.map(function (k) { return picture(pics[k]); })).then(function (got) {
       var img = {}; names.forEach(function (k, i) { if (got[i]) img[k] = got[i]; });
       var num0 = {}, text = {}; Object.keys(body.num || {}).forEach(function (k) { if (body.num[k] != null) num0[k] = String(body.num[k]); });
       Object.keys(body.text || {}).forEach(function (k) { var v = String(body.text[k] == null ? '' : body.text[k]).replace(/[<>\u0000-\u001f]/g, '').trim(); if (v) text[k] = v.slice(0, 80); });
-      post({ play: { key: key, id: id, order: order, club: body.club || '', on: body.on || [], num: num0, text: text, img: img } });
+      post({ play: { key: key, id: id, order: order, club: body.club || '', on: body.on || [], num: num0, text: text, img: img } }, function () { busyTill -= len; });   // switched off in FM: nothing to wait for
     });
   }
-  function send(o) { try { fetch('/api/moment', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o) }).catch(function () { }); } catch (e) { } }
+  function send(o, refused) { try { fetch('/api/moment', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o) }).then(function (r) { return r.json(); }).then(function (j) { if (refused && j && j.ok === false) refused(); }).catch(function () { }); } catch (e) { } }
 
   Y.mods.moment = {
     tick: tick,
     // The result window comes after the scenes: how long it still has to wait, 20 s at most.
     wait: function () { return Math.max(0, Math.min(20000, busyTill - Date.now())); },
     off: function () { if (S && S.save) post({ save: null }); S = null; },
-    _t: { over: over, leg: leg, isFinal: isFinal, verdict: verdict, clinch: clinch, keepers: keepers, upper: upper, stats: manStats, hook: function (f) { post = f || send; }, reset: function () { S = null; busyTill = 0; } }
+    _t: { over: over, settledCup: settledCup, leg: leg, isFinal: isFinal, verdict: verdict, clinch: clinch, keepers: keepers, upper: upper, stats: manStats, hook: function (f) { post = f || send; }, reset: function () { S = null; busyTill = 0; } }
   };
 })();

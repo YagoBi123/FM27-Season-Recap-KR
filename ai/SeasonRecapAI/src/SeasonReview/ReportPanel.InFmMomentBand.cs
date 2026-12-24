@@ -1,0 +1,328 @@
+using System;
+using System.Globalization;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace SeasonReview
+{
+    // moment-band-v1 (jacob 12-24 "너무 전체화면으로나오고 · x자도없고 · 끌수도없고", picked "우승은 c버전", "승리는 goal처럼 가운데"): where a bought scene
+    // stands. A title and the MOM after it share one broadcast band at the foot of the screen, a plain win plays in the middle for three
+    // seconds, a save is a thin band over FM's row of players. The bought art is the same, drawn inside a frame. × closes, "장면 끄기" beside it
+    // (seen under the mouse) switches that kind off for good, a drag moves it and the place is kept. FM's team talk opens within five seconds
+    // of most whistles (26 matches, 12-22 to 12-24), so there every scene becomes the thin band under the talk, clear of FM's own buttons.
+    internal sealed partial class ReportPanel
+    {
+        private enum MomentForm { Band, Middle, Thin, Screen }
+
+        // Sizes as drawn in the mockup on a 2405 × 1392 screen.
+        private const float MomentShort = 3.2f, MomentIn = .3f, MomentOut = .25f, MomentShutFor = 45f, MomentWithTitle = 60f;
+
+        private sealed partial class MomentView
+        {
+            internal string Kind; internal MomentForm Form; internal bool Talk, Joined, Moved;
+            internal VisualElement Holder, Clip, Row, Crest; internal LabPart Card;
+            internal Label Pill, Head, Sub, Figure; internal Button Close, Off; internal HoverSet Hover;
+            internal readonly System.Collections.Generic.List<object> Kept = new();   // callbacks FM must not lose
+            internal float Length => Title || Save ? Art.Length : Mathf.Min(Art.Length, MomentShort);
+            internal bool Title;   // a title, or the MOM of that match
+        }
+
+        private readonly InFmMover _mvTitle = new("mocup") { OnlyThis = true }, _mvWin = new("mowin") { OnlyThis = true }, _mvSave = new("mosave") { OnlyThis = true };
+        private MomentView _momentNext; private bool _momentCloseAsk, _momentOffAsk;
+        private DateTime _momentTitleAt = DateTime.MinValue, _momentShutUntil = DateTime.MinValue;
+
+        private static string MomentKind(InFmMomentStore.Play play, bool save) =>
+            save ? "save" : InFmMomentStore.KindOf(play.Key);
+        private InFmMover MomentMover(MomentView v) => v.Save ? _mvSave : v.Title ? _mvTitle : _mvWin;
+
+        /// <summary>FM's team talk is what the pieces stepped aside for: a scene may stay, as a thin band below it.</summary>
+        private bool MomentTalk => _ifAside && !TacWatch.On && !PanelWatch.On && _fmModalOpenWhy?.Contains("talk", StringComparison.OrdinalIgnoreCase) == true;
+
+        // A plain win is news of the whistle. Once the match screen is gone it is over.
+        private static bool MomentTooLate(MomentView v) => !v.Title && !v.Save &&
+            (LiveMatch.LeftAfterFullTime || LiveMatch.MatchNow == null && LiveMatch.FullTimeNow == null);
+
+        // ---- the frame ---------------------------------------------------------------------------------------------------------
+
+        private void BuildMomentFrame(MomentView v)
+        {
+            v.Holder = BandBox(v.Root);
+            v.Card = LabBox(v.Holder);
+            var card = v.Card.Box;
+            v.Clip = BandBox(card);
+            if (_clip) v.Clip.style.overflow = _hidden;
+            v.Row = BandBox(card);
+            v.Row.style.justifyContent = Justify.Center;
+            Color ink = Set51.Text, soft = Set51.Muted;
+            Label Word(string text, Color color)
+            {
+                var label = GoalLabel(text, PpPx(16f), color, true);
+                label.style.flexShrink = new StyleFloat(0f);
+                v.Row.Add(label);
+                return label;
+            }
+            var (tag, head, sub, figure) = MomentWords(v);
+            v.Pill = Word(tag, Color.white);
+            v.Pill.style.backgroundColor = new StyleColor(MomentPill());
+            v.Head = Word(head, ink);
+            v.Sub = Word(sub, soft);
+            if (figure != null) { v.Figure = BandLabel(card, Set51.Gold, TextAnchor.MiddleRight); v.Figure.text = figure; }
+            else if (v.Kind == "cup" && v.Pictures.ContainsKey("@u")) { v.Crest = BandBox(card); SetPicture(v.Crest, v.Pictures["@u"]); }
+            v.Off = MomentButton(v, SceneWords.Say("장면 끄기"), () => _momentOffAsk = true);
+            v.Close = MomentButton(v, "×", () => _momentCloseAsk = true);
+            v.Hover = HoverReveal(card, v.Off);
+        }
+
+        // White has to read on it (4.5 : 1), whatever the club's colour is.
+        private static Color MomentPill()
+        {
+            Color c = Set51.Edge;
+            for (int i = 0; i < 24 && Mathf.Pow(c.r, 2.2f) * .2126f + Mathf.Pow(c.g, 2.2f) * .7152f + Mathf.Pow(c.b, 2.2f) * .0722f > .183f; i++) c = new Color(c.r * .93f, c.g * .93f, c.b * .93f, 1f);
+            return c;
+        }
+
+        private Button MomentButton(MomentView v, string text, Action press)
+        {
+            var b = new Button { text = text, pickingMode = PickingMode.Position };
+            var s = b.style;
+            s.position = Position.Absolute;
+            s.color = new StyleColor(Color.white);
+            s.backgroundColor = new StyleColor(new Color(.05f, .02f, .09f, .82f));
+            s.paddingLeft = s.paddingRight = s.paddingTop = s.paddingBottom = new StyleLength(0f);
+            s.marginLeft = s.marginRight = s.marginTop = s.marginBottom = new StyleLength(0f);
+            s.borderTopWidth = s.borderBottomWidth = s.borderLeftWidth = s.borderRightWidth = new StyleFloat(0f);
+            Try(() => b.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter));
+            Try(() => b.style.unityFontStyleAndWeight = new StyleEnum<FontStyle>(FontStyle.Bold));
+            if (_haveFont) Try(() => b.style.unityFontDefinition = new StyleFontDefinition(_font));
+            // The press goes down: FM may take the release (pp-btn-v2).
+            var down = Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(InFmCost.Bind<PointerDownEvent>(_ => press()));
+            b.RegisterCallback(down, TrickleDown.TrickleDown);
+            v.Kept.Add(down);
+            v.Card.Box.Add(b);
+            return b;
+        }
+
+        private static (string Tag, string Head, string Sub, string Figure) MomentWords(MomentView v)
+        {
+            var t = v.Play.Text;
+            string Of(string key) => t.TryGetValue(key, out var text) ? text : "";
+            string tag = v.Kind switch { "cup" => v.Marks.Contains("up") ? "승격" : "우승", "mom" => "MOM", "save" => "선방", _ => v.Marks.Contains("thru") ? "진출" : "승리" };
+            string head, sub, figure = null;
+            switch (v.Kind)
+            {
+                case "cup": head = Of("line2").Split(" · ")[0]; sub = Of("score"); if (sub.Length == 0) sub = Of("club"); break;
+                case "mom":
+                    head = Of("name"); if (MomentArt.Em(head) > 11f) head = Of("last");
+                    sub = Of("stats"); if (sub.Length == 0) sub = SceneWords.Say("오늘 최우수 선수");
+                    figure = Of("rate"); break;
+                case "save":
+                    head = v.Keeper ?? ""; sub = SceneWords.Say(v.Marks.Contains("pk") ? "페널티를 막았어요" : "골문을 지켰어요"); break;
+                default:
+                    head = Of("score"); if (head.Length == 0) head = Of("win");
+                    sub = Of("sub"); if (sub.Length == 0) sub = Of("comp"); break;
+            }
+            return (SceneWords.Say(tag), head, sub, string.IsNullOrEmpty(figure) ? null : figure);
+        }
+
+        // ---- where and how big -------------------------------------------------------------------------------------------------
+
+        private MomentForm MomentFormOf(MomentView v)
+        {
+            if (v.Talk) return MomentForm.Thin;
+            if (v.Save) return MomentForm.Thin;   // the match goes on under it, whatever the size chosen
+            if (InFmCfg.GetStr("ui", "mosize", "m") == "f") return MomentForm.Screen;
+            return v.Title ? MomentForm.Band : MomentForm.Middle;
+        }
+
+        private void PlaceMoment(MomentView v)
+        {
+            v.Form = MomentFormOf(v);
+            float k = PpPanelScale(), sw = Screen.width / k, sh = Screen.height / k;
+            bool screen = v.Form == MomentForm.Screen, words = v.Form is MomentForm.Band or MomentForm.Thin;
+            var (w, h, pic) = v.Form switch { MomentForm.Band => (1400f, 180f, 320f), MomentForm.Thin => (900f, 76f, 135f), _ => (800f, 450f, 800f) };
+            // One unit of the mockup. The small lines keep about twelve real pixels, whatever the size chosen.
+            float small = InFmCfg.GetStr("ui", "mosize", "m") == "s" ? .78f : 1f;
+            float q = Mathf.Min(Mathf.Max(.64f, Mathf.Min(Screen.width / 2405f, Screen.height / 1392f) * small) / k, sw * .94f / w);
+            BandRect(v.Root, 0f, 0f, sw, sh);
+            float cw = screen ? sw : w * q, ch = screen ? sh : h * q, x = (sw - cw) / 2f, y = 0f;
+            if (!screen)
+            {
+                y = v.Talk ? sh - ch - 14f * q : v.Save ? sh * .812f - ch : v.Form == MomentForm.Band ? sh - ch - 40f * q : (sh - ch) * .55f;
+                if (!v.Talk && !MomentMover(v).HasSavedCustomPos()) MomentClear(ref x, ref y, cw / sw, ch / sh, sw, sh);
+            }
+            BandRect(v.Holder, x, y, cw, ch);
+            BandRect(v.Card.Box, 0f, 0f, cw, ch);
+            v.Card.Box.style.backgroundColor = new StyleColor(screen ? Color.clear : Set51.Panel);
+            float round = screen ? 0f : 12f * q;
+            Round(v.Card.Box, round);
+            v.Clip.style.borderTopLeftRadius = v.Clip.style.borderBottomLeftRadius = new StyleLength(round);
+            v.Clip.style.borderTopRightRadius = v.Clip.style.borderBottomRightRadius = new StyleLength(words ? 0f : round);
+            float pw = screen ? sw : pic * q;
+            BandRect(v.Clip, 0f, 0f, pw, ch);
+            // In a frame the scene fills it; over the whole screen it keeps the size it was drawn for.
+            float u = Mathf.Min(pw / MomentArt.Width, ch / MomentArt.Height) * (screen ? v.Art.Size : 1f);
+            PlaceMomentArt(v, u, pw, ch, screen && v.Art.Foot);
+
+            float unit = screen ? Mathf.Max(.64f, Mathf.Min(Screen.width / 2405f, Screen.height / 1392f)) / k : q;
+            PlaceMomentWords(v, words, q, cw, ch, pw);
+            float side = Mathf.Max((v.Form == MomentForm.Thin ? 28f : 32f) * unit, 22f / k), edge = v.Form == MomentForm.Thin ? (ch - side) / 2f : 12f * unit, font = Mathf.Max(17f * unit, 12f / k);
+            float offW = Mathf.Max(96f * unit, font * (MomentArt.Em(v.Off.text) + 1.6f));
+            // The big scene keeps its cross near the middle, clear of FM's own button in the top right corner.
+            float right = screen ? sw * .16f : edge;
+            if (v.Form == MomentForm.Thin) right = 12f * unit;
+            float top = screen ? sh * .13f : edge;
+            BandRect(v.Close, cw - right - side, top, side, side);
+            BandRect(v.Off, cw - right - side - 8f * unit - offW, top, offW, side);
+            v.Close.style.fontSize = new StyleLength(side * .72f); v.Off.style.fontSize = new StyleLength(font);
+            Round(v.Close, 7f * unit); Round(v.Off, 7f * unit);
+            v.PanelW = Screen.width; v.PanelH = Screen.height;
+        }
+
+        private void PlaceMomentWords(MomentView v, bool shown, float q, float cw, float ch, float from)
+        {
+            SetScorerDisplay(v.Row, shown);
+            if (v.Figure != null) SetScorerDisplay(v.Figure, shown);
+            if (v.Crest != null) SetScorerDisplay(v.Crest, shown && v.Form == MomentForm.Band);
+            if (!shown) return;
+            bool band = v.Form == MomentForm.Band;
+            float pad = (band ? 34f : 20f) * q, end = (band ? v.Figure != null || v.Crest != null ? 240f : 70f : v.Figure != null ? 170f : 130f) * q;
+            float room = cw - from - pad - end;
+            BandRect(v.Row, from + pad, 0f, room, ch);
+            var row = v.Row.style;
+            row.flexDirection = band ? FlexDirection.Column : FlexDirection.Row;
+            row.alignItems = band ? Align.FlexStart : Align.Center;
+            row.justifyContent = band ? Justify.Center : Justify.FlexStart;
+            float k = PpPanelScale(), tag = Mathf.Max(16f * q, 12f / k), small = Mathf.Max(19f * q, 12.5f / k), big = (band ? 52f : 32f) * q;
+            float tagW = MomentArt.Em(v.Pill.text) * tag + 20f * q, subW = v.Sub.text.Length == 0 ? 0f : MomentArt.Em(v.Sub.text) * small * 1.05f + 18f * q;
+            bool sub = v.Sub.text.Length > 0;
+            float left = band ? room : room - tagW - 14f * q - subW;
+            if (!band && left < MomentArt.Em(v.Head.text) * big * .72f) { sub = false; left += subW; }   // a long name comes before the small line
+            SetScorerDisplay(v.Sub, sub);
+            v.Pill.style.fontSize = new StyleLength(tag);
+            v.Pill.style.paddingLeft = v.Pill.style.paddingRight = new StyleLength(9f * q);
+            v.Pill.style.paddingTop = v.Pill.style.paddingBottom = new StyleLength(3f * q);
+            Round(v.Pill, 6f * q);
+            v.Head.style.fontSize = new StyleLength(Mathf.Min(big, left * .95f / Mathf.Max(1f, MomentArt.Em(v.Head.text))));
+            v.Head.style.marginTop = new StyleLength(band ? 4f * q : 0f); v.Head.style.marginLeft = new StyleLength(band ? 0f : 14f * q);
+            v.Sub.style.fontSize = new StyleLength(small);
+            v.Sub.style.marginLeft = new StyleLength(band ? 0f : 16f * q);
+            if (v.Figure != null)
+            {
+                float size = (band ? 84f : 40f) * q;
+                BandRect(v.Figure, cw - (band ? 260f : 150f) * q, 0f, (band ? 190f : 96f) * q, ch);
+                v.Figure.style.fontSize = new StyleLength(size);
+            }
+            if (v.Crest != null)
+            {
+                var (iw, ih) = v.Sizes["@u"];
+                float fit = 112f * q / Mathf.Max(iw, ih), bw = iw * fit, bh = ih * fit;
+                BandRect(v.Crest, cw - 146f * q - bw / 2f, (ch - bh) / 2f, bw, bh);
+            }
+        }
+
+        // The app's own windows float over FM and the fan chat stands at the lower right: beside it first, then above it.
+        private void MomentClear(ref float x, ref float y, float wide, float high, float sw, float sh)
+        {
+            try
+            {
+                float fx = x / sw, fy = y / sh;
+                if (!GameHasFocus() || !AppWindowOver(fx, fy, wide, high)) return;
+                for (float up = 0f; up <= .42f && fy - up > .02f; up += .06f)
+                    for (float by = 0f; by <= .5f; by += .03f)
+                    {
+                        if (fx - by >= .01f && !AppWindowOver(fx - by, fy - up, wide, high)) { x = (fx - by) * sw; y = (fy - up) * sh; return; }
+                        if (fx + by + wide <= .99f && !AppWindowOver(fx + by, fy - up, wide, high)) { x = (fx + by) * sw; y = (fy - up) * sh; return; }
+                    }
+            }
+            catch (Exception) { }   // its usual place, then
+        }
+
+        /// <summary>True when any part of one of the app's small windows lies on the box (shares of FM's picture).</summary>
+        private bool AppWindowOver(float x, float y, float w, float h)
+        {
+            var fm = GetForegroundWindow();
+            if (fm == IntPtr.Zero || !GetClientRect(fm, out var area)) return false;
+            var zero = new TbPoint(); if (!ClientToScreen(fm, ref zero)) return false;
+            float sw = area.Right - area.Left, sh = area.Bottom - area.Top; if (sw < 200f || sh < 200f) return false;
+            float left = zero.X + x * sw, top = zero.Y + y * sh, right = left + w * sw, bottom = top + h * sh;
+            var window = fm;
+            for (int i = 0; i < 60 && (window = GetWindow(window, 3 /* the next one above */)) != IntPtr.Zero; i++)
+            {
+                if (!IsWindowVisible(window) || !GetWindowRect(window, out var r)) continue;
+                if ((float)(r.Right - r.Left) * (r.Bottom - r.Top) > sw * sh * .4f) continue;   // the app's own big window, or the see-through stage
+                if (r.Right <= left || r.Left >= right || r.Bottom <= top || r.Top >= bottom) continue;
+                if (GetLayeredWindowAttributes(window, out _, out byte alpha, out uint how) && (how & 2) != 0 && alpha < 40) continue;   // hidden with FM's tactics screen
+                GetWindowThreadProcessId(window, out var pid);
+                if (IsYagobi(pid)) return true;
+            }
+            return false;
+        }
+
+        // ---- on the screen -----------------------------------------------------------------------------------------------------
+
+        private void HoldMoment(MomentView v)   // drag, resize and the kept place; not in the thin band of the team talk
+        {
+            if (v.Talk || v.Form == MomentForm.Screen || !_moveOn || _moveBroken) return;
+            float w = v.Holder.style.width.value.value, x = v.Holder.style.left.value.value, y = v.Holder.style.top.value.value, k = InFmTextK();
+            var mover = MomentMover(v);
+            mover.AttachHeader(this, v.Card.Box, v.Holder, v.Card.Box, GoalChrome(), false, x * k, y * k, w, null);
+            mover.DragOnly(v.Off, v.Close);
+            v.Moved = true;
+            v.Off.BringToFront(); v.Close.BringToFront();
+        }
+
+        private void FreeMoment(MomentView v)
+        {
+            if (!v.Moved) return;
+            v.Moved = false;
+            MomentMover(v).Detach();
+            try { v.Holder.style.scale = new StyleScale(new Scale(Vector3.one)); v.Holder.style.translate = new StyleTranslate(new Translate(new Length(0f), new Length(0f), 0f)); } catch (Exception) { }
+        }
+
+        // Slides in and out; a scene that follows in the same band only changes what is in it.
+        private void PoseMomentCard(MomentView v, float age)
+        {
+            float on = v.Joined ? 1f : Mathf.Clamp01(age / MomentIn), left = _momentNext?.Ready == true && !v.Save && v.Form == MomentForm.Band ? 1f : Mathf.Clamp01((v.Length - age) / MomentOut);
+            on = 1f - (1f - on) * (1f - on) * (1f - on);
+            float seen = Mathf.Min(on, left);
+            v.Card.Pose(0f, v.Form is MomentForm.Screen or MomentForm.Middle ? 0f : (1f - on) * v.Holder.style.height.value.value * .15f, seen);
+        }
+
+        // Before the scene moves on: the two buttons, the drag, and FM's team talk opening under it. True = it is closed.
+        private bool MindMoment(MomentView v)
+        {
+            if (_momentOffAsk || _momentCloseAsk)
+            {
+                bool off = _momentOffAsk; _momentOffAsk = _momentCloseAsk = false;
+                if (off) InFmCfg.QueueMomentOff(v.Kind);
+                Plugin.L.LogInfo("[moment] " + v.Kind + (off ? " switched off by the user" : " closed (×)"));
+                _momentEndAt = DateTime.UtcNow;
+                if (v.Save) { FreeMoment(v); v.Playing = false; SetScorerDisplay(v.Root, false); return true; }
+                _momentShutUntil = DateTime.UtcNow.AddSeconds(MomentShutFor);   // the MOM that belongs to it stays away too
+                InFmMomentStore.ClearPlays();
+                DropMoment(ref _momentNext); DropMoment(ref _moment);
+                return true;
+            }
+            if (MomentTalk && !v.Talk)
+            {
+                v.Talk = true; FreeMoment(v); PlaceMoment(v);
+                Plugin.L.LogInfo("[moment] " + v.Kind + ": team talk opened, thin band");
+            }
+            else if (v.Moved) MomentMover(v).Tick(this, "", true, null);
+            return false;
+        }
+
+        private sealed partial class InFmMover
+        {
+            /// <summary>moment-band-v1: the scene has its own × and "장면 끄기", so only the drag and the corner stay.</summary>
+            internal void DragOnly(params VisualElement[] own)
+            {
+                if (_headerHover != null) _owner?._hovSets.Remove(_headerHover);
+                _headerHover = null;
+                foreach (var b in new[] { _gearBtn, _minBtn, _xBtn }) b?.RemoveFromHierarchy();
+                _gearBtn = _minBtn = _xBtn = null; _btnHot = false;
+                foreach (var b in own) RegisterHover(b, on => _btnHot = on);   // a press on them never starts a drag
+            }
+        }
+    }
+}

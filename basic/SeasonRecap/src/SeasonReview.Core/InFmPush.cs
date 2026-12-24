@@ -238,7 +238,7 @@ namespace SeasonReview
                 return message.Length == 0 ? "" : ",\"panelStatus\":" + JsonSerializer.Serialize(message);
             }
         }
-        private static readonly string[] KnownPlaceIds = { "board", "cap", "info", "pp", "goal", "scorer", "push-tc", "push-tr", "push-bl", "push-br", "push-c", "subcard", "pktrack", "month", "quick" };
+        private static readonly string[] KnownPlaceIds = { "board", "cap", "info", "pp", "goal", "scorer", "push-tc", "push-tr", "push-bl", "push-br", "push-c", "subcard", "pktrack", "month", "quick", "mocup", "mowin", "mosave" };
 
         // resetPlace persists in the HTTP payload. Signal only a successful request, never a disk reload.
         private static readonly HashSet<string> PlaceResets = new();
@@ -501,6 +501,38 @@ namespace SeasonReview
                     if (GetStr("goal", kind, null) is { Length: > 1 } id) words += (words.Length > 0 ? " " : "") + kind + "-" + id;
                 return words;
             }
+        }
+
+        /// <summary>moment-band-v1: ui.mooff = the coin-shop scenes switched off (win, cup, mom, save), written by "장면 끄기" on a scene and by the settings.</summary>
+        internal static bool MomentIsOff(string kind) => Array.IndexOf(GetStr("ui", "mooff", "").Split(','), kind) >= 0;
+
+        internal static void QueueMomentOff(string kind)
+        {
+            lock (Gate)   // from now on, whatever becomes of the file
+            {
+                string now = _vals.TryGetValue("ui.mooff", out var was) ? was : "";
+                if (Array.IndexOf(now.Split(','), kind) < 0) _vals["ui.mooff"] = now.Length == 0 ? kind : now + "," + kind;
+            }
+            _ = System.Threading.Tasks.Task.Run(() =>
+            {
+                try
+                {
+                    lock (SaveGate)
+                    {
+                        string path = JsonPath; if (path == null) return;
+                        using var doc = JsonDocument.Parse(ReadCurrentConfig(path));
+                        var fields = QuickObject(doc.RootElement);
+                        if (!fields.ContainsKey("on")) return;   // a file without the main switch would change what the other pieces do
+                        var ui = QuickChild(fields, "ui");
+                        string now = ui.TryGetValue("mooff", out var kept) && kept.ValueKind == JsonValueKind.String ? kept.GetString() ?? "" : "";
+                        if (Array.IndexOf(now.Split(','), kind) >= 0) return;
+                        ui["mooff"] = JsonSerializer.SerializeToElement(now.Length == 0 ? kind : now + "," + kind);
+                        fields["ui"] = JsonSerializer.SerializeToElement(ui);
+                        WriteConfig(path, fields);
+                    }
+                }
+                catch (Exception) { }   // an unreadable file is left as it is
+            });
         }
 
         private static void QuickCompleted(string error)

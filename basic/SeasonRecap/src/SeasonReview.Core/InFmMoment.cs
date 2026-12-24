@@ -62,6 +62,11 @@ namespace SeasonReview
 
         internal static void Clear() { lock (Gate) { Waiting.Clear(); _count = 0; } _armed = null; }
 
+        internal static void ClearPlays() { lock (Gate) { Waiting.Clear(); _count = 0; } }
+
+        /// <summary>moment-band-v1: win, cup or mom, from the page's key.</summary>
+        internal static string KindOf(string key) => string.IsNullOrEmpty(key) ? "win" : key[0] switch { 't' => "cup", 'p' => "mom", _ => "win" };
+
         // The scene that comes first of those waiting: a win or a title before a MOM.
         internal static Play Take()
         {
@@ -80,7 +85,7 @@ namespace SeasonReview
 
         private static bool Add(Play play)
         {
-            if (play == null) return false;
+            if (play == null || InFmCfg.MomentIsOff(KindOf(play.Key))) return false;   // the page hears no scene comes, so nothing waits for it
             lock (Gate)
             {
                 if (Seen.Contains(play.Key)) return true;   // two pages of ours may both decide: played once

@@ -23,6 +23,8 @@ namespace SeasonReview
             ["멀티 도움"] = "2 ASSISTS", ["같은 콤비"] = "SAME PAIR AGAIN", ["구단 최다골 타이"] = "CLUB RECORD EQUALLED", ["구단 최다골 경신"] = "CLUB RECORD BROKEN",
             ["선제골"] = "OPENER", ["동점골"] = "EQUALISER", ["앞서가는 골"] = "AHEAD", ["추가골"] = "ANOTHER ONE", ["추격골"] = "PULLED ONE BACK",
             ["1차전"] = "FIRST LEG", ["연장전"] = "EXTRA TIME", ["승부차기"] = "ON PENALTIES", ["상위 리그"] = "THE NEXT DIVISION",
+            ["우승"] = "CHAMPIONS", ["승격"] = "PROMOTED", ["승리"] = "WIN", ["진출"] = "THROUGH", ["선방"] = "SAVE", ["장면 끄기"] = "Turn off",
+            ["오늘 최우수 선수"] = "Man of the match", ["골문을 지켰어요"] = "Kept it out", ["페널티를 막았어요"] = "Penalty saved",
             ["리그 투"] = "League Two", ["리그 원"] = "League One", ["챔피언십"] = "Championship", ["프리미어리그"] = "Premier League", ["K리그1"] = "K League 1", ["분데스리가"] = "Bundesliga"
         };
 
