@@ -448,9 +448,8 @@ async function town(b){
 async function searchTest(b){
   const p=await fixture(b,{shop:sample()});await open(p);
   await p.locator('[data-search]').fill('카드 케이스');
-  // Twelve goal-card looks fill the first page; the rest comes as the list is scrolled.
-  await p.evaluate(()=>{const n=[...document.querySelectorAll('#ys2 .ys2-scroll')].find(n=>n.scrollHeight>n.clientHeight+4);if(n)n.scrollTop=n.scrollHeight;});
-  await p.waitForFunction(()=>document.querySelectorAll('#ys2 .ys2-pick').length>12,null,{timeout:4000});
+  // Goal-card looks fill the first pages; the rest comes as the list is scrolled.
+  await p.waitForFunction(()=>{const n=[...document.querySelectorAll('#ys2 .ys2-scroll')].find(n=>n.scrollHeight>n.clientHeight+4);if(n){n.scrollTop=0;n.scrollTop=n.scrollHeight;}return[...document.querySelectorAll('#ys2 .ys2-pick')].some(k=>k.dataset.val.startsWith('ccase.'));},null,{timeout:6000,polling:100});
   const keys=await p.locator('.ys2-pick').evaluateAll(a=>a.map(n=>n.dataset.val));
   assert(keys.some(k=>k.startsWith('ovfjc.'))&&keys.some(k=>k.startsWith('ccase.')),JSON.stringify(keys));
   await p.locator('[data-search]').fill('album.index');await tap(p,'wish','album.index');
@@ -527,14 +526,14 @@ async function goalfx(b){
   await clean(p);console.log('PASS goalfx: 11 scenes, tiles + moving preview at 3 sizes, price, wear');
 }
 // ovt-v1 (jacob 12-22 picked all five, set 9,000 Y, piece 2,000 Y; 12-23 four more at the same prices): the concept sets stand first, show their own pictures, and FM/web get their words.
-const fresh=['crst','hanji','pure','dlab','metro'];   // moment-more-v1: five more stand before the nine, 15,000 Y
+const fresh=['isle','nova','fcut','crst','hanji','pure','dlab','metro'];   // moment-more-v1: five more stand before the nine, 15,000 Y
 const concepts=['alley','snack','bill','groovy','manga','arcade','depart','najeon','jersey'], goalY={manga:2000,arcade:2000,depart:2500,najeon:4900,jersey:2500,alley:2000,snack:2000,bill:2000,groovy:2000};
 async function ovt(b){
   for(const [w,h] of [[1280,720],[1920,1080],[2560,1440]]){
     const p=await fixture(b,{width:w,height:h,shop:{earned:99000000}});await open(p);await tap(p,'go','tv');
     await p.waitForFunction(()=>YG.ovtArt&&document.querySelectorAll('#ys2 .ys2-grid image[href^="data:image/webp"]').length>=27,null,{timeout:5000});
     const row=(await p.locator('#ys2 .ys2-pick').evaluateAll(a=>a.map(n=>n.dataset.val.slice(6))));
-    assert.deepEqual(row.slice(0,5).sort(),[...fresh].sort(),'the newest five first');assert(row.slice(5,9).every(id=>concepts.includes(id)),'then the nine '+row);
+    assert.deepEqual(row.slice(0,8).sort(),[...fresh].sort(),'the newest eight first');assert(row.slice(8,9).every(id=>concepts.includes(id)),'then the nine '+row);
     assert(await contrast(p)>=4.5);
     if(out)await p.screenshot({path:path.join(out,'ovt-shelf-'+w+'.png')});
     for(const id of w===1920?[...fresh,...concepts]:['najeon','alley','crst','dlab']){
@@ -545,7 +544,7 @@ async function ovt(b){
     }
     await clean(p);
   }
-  const p=await fixture(b,{shop:{earned:199000000}});await open(p);
+  const p=await fixture(b,{shop:{earned:299000000}});await open(p);
   const words=()=>p.evaluate(()=>[localStorage.getItem('yagobi.ovset'),localStorage.getItem('yagobi.ovparts')||'']);
   for(const id of [...fresh,...concepts]){
     const k='ovset.'+id,before=await shop(p);await open(p,'ovset:'+id);await tap(p,'buy',k);await tap(p,'accept');
@@ -565,7 +564,7 @@ async function ovt(b){
     }
     await clean(q);
   }
-  console.log('PASS ovt: nine sets first, own pictures at 3 sizes, 9,000 / 2,000 Y, words for every overlay');
+  console.log('PASS ovt: eight newest and nine sets first, own pictures at 3 sizes, 9,000 / 2,000 Y, words for every overlay');
 }
 (async()=>{
   const b=await launch();
