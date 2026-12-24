@@ -14,11 +14,11 @@
     s.textContent = ''
       + '.tw-box.fp-box{width:min(520px,100%);padding:22px 24px 18px;display:block}.fp-box>*+*{margin-top:12px}'   /* block + under 560px: pop-fix-v1 leaves a small box at its own height */
       + '.fp-box .fp-hd{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding-right:44px}.fp-hd h2{margin:0;font-size:20px;color:var(--ink)}'
-      + '.fp-kick{color:rgba(var(--acc-rgb),1);font-size:12px;font-weight:800}.fp-hd small{color:var(--muted);font-size:12.5px;line-height:1.5}'
+      + '.fp-kick{color:rgba(var(--acc-rgb),1);font-size:12px;font-weight:800}.fp-hd small{color:var(--muted);font-size:13px;line-height:1.5}'
       + '.fp-card{border:1px solid var(--line);border-radius:12px;background:var(--soft);padding:12px 14px;display:flex;flex-direction:column;gap:6px}'
       + '.fp-lab{color:var(--muted);font-size:12px;font-weight:700}.fp-path{color:var(--ink);font-size:13px;font-family:ui-monospace,Consolas,monospace;overflow-wrap:anywhere}'
       + '.fp-num{display:flex;gap:14px;flex-wrap:wrap}.fp-num b{font-size:22px;color:var(--ink);font-variant-numeric:tabular-nums}.fp-num span{color:var(--muted);font-size:12px;margin-left:4px}'
-      + '.fp-warn{color:var(--ink);font-size:12.5px;padding:7px 10px;border-radius:8px;background:rgba(var(--uic2_15_1r, 230, 160, 40), .16);border:1px solid rgba(var(--uic2_15_1r, 230, 160, 40), .5)}'
+      + '.fp-warn{color:var(--ink);font-size:13px;padding:7px 10px;border-radius:8px;background:rgba(var(--uic2_15_1r, 230, 160, 40), .16);border:1px solid rgba(var(--uic2_15_1r, 230, 160, 40), .5)}'
       + '.fp-box .fp-btns{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.fp-box .fp-btns button{margin:0;width:auto;flex:0 0 auto;display:inline-flex;align-items:center;padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer}'
       + '.fp-btns .fp-go{border-color:rgba(var(--acc-rgb),.8);background:rgba(var(--acc-rgb),.18)}.fp-btns .fp-go:hover{background:rgba(var(--acc-rgb),.3)}'
       + '.fp-btns button:disabled{opacity:.5;cursor:default}.fp-note{color:var(--muted);font-size:12px;line-height:1.5;margin:0}';
@@ -52,7 +52,7 @@
       + '<div class="fp-hd"><span class="fp-kick">🖼️ 선수 얼굴</span><h2>얼굴 팩 폴더</h2><small>FM27 문서 폴더(graphics)에 깐 얼굴 팩은 저절로 읽어요. 다른 드라이브나 다른 곳에 깔았을 때만 골라 주세요.</small></div>'
       + '<div class="fp-card"></div>'
       + '<div class="fp-btns"><button type="button" class="fp-go" data-fp="pick">📁 폴더 고르기</button><button type="button" data-fp="clear" hidden>연결 끊기</button></div>'
-      + '<p class="fp-note">고른 폴더 안쪽 폴더도 전부 읽어요. 파일 이름이 선수 번호가 아니어도 config.xml을 따라 찾아요. FM을 다시 켤 필요 없이 다음 갱신부터 사진이 나와요.</p></div></div>').firstChild;
+      + '<p class="fp-note">고른 폴더 안쪽 폴더도 전부 읽어요. 파일 이름이 선수 번호가 아니어도 config.xml을 따라 찾아요. FM을 다시 켤 필요 없이 다음에 새로 읽을 때부터 사진이 나와요.</p></div></div>').firstChild;
     document.body.appendChild(ov); F.ov = ov;
     window.__facePack = function (st) { F.st = st || { path: null }; draw(); };
     ov.addEventListener('click', function (e) {

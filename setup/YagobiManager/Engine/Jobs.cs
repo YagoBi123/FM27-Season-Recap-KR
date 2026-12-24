@@ -148,7 +148,7 @@ namespace YagobiManager.Engine
                 Set("prepare", StepState.Active);
                 string package = Path.Combine(Shell.AppFolder, "package");
                 string edition = Editions.Package(_o.Edition);
-                bool recap = _o.Edition == Edition.Recap;
+                bool recap = Editions.Light(_o.Edition);
                 string staging = Path.Combine(Path.GetTempPath(), "yagobi-setup-" + Guid.NewGuid().ToString("N"));
                 // recap-v1: the recap-only edition carries no Yagobi.exe (its files are not even unpacked)
                 if (!recap) Payload.Extract("app.zip", Path.Combine(staging, "app"));
@@ -205,7 +205,7 @@ namespace YagobiManager.Engine
         /// <summary>Step 2: Yagobi.exe's files into Programs\Yagobi (the open window is closed first); true when one was open.</summary>
         private bool CopyApp(string staging)
         {
-            if (_o.Edition == Edition.Recap) { RemoveApp(); Shell.TryDeleteFolder(staging); return false; }
+            if (Editions.Light(_o.Edition)) { RemoveApp(); Shell.TryDeleteFolder(staging); return false; }
             Set("app", StepState.Active);
             if (_o.StageCore && SameTree(Path.Combine(staging, "app"), Shell.AppFolder))
             {
@@ -226,7 +226,7 @@ namespace YagobiManager.Engine
         /// stay, so switching back to 전부 later picks the records up again.</summary>
         private void RemoveApp()
         {
-            Set("app", StepState.Active, "결산만: 야고비 프로그램 없이");
+            Set("app", StepState.Active, "야고비 프로그램 없이");
             int removed = 0;
             if (File.Exists(Shell.AppExe))
             {
@@ -244,9 +244,9 @@ namespace YagobiManager.Engine
                 }
                 foreach (var dir in Directory.GetDirectories(Shell.AppFolder))
                     if (!KeepInRecap(Path.GetFileName(dir))) Shell.TryDeleteFolder(dir);
-                Log("결산만: 야고비 프로그램 파일 " + removed + "개를 지웠어요 (기록은 그대로).");
+                Log("야고비 프로그램 파일 " + removed + "개를 지웠어요 (기록은 그대로).");
             }
-            Set("app", StepState.Skipped, removed > 0 ? "야고비 프로그램은 지움 · 기록은 그대로" : "결산만: 필요 없음");
+            Set("app", StepState.Skipped, removed > 0 ? "야고비 프로그램은 지움 · 기록은 그대로" : "필요 없음");
         }
 
         /// <summary>What stays in Programs\Yagobi for the recap-only edition: this program and the package it installs from.</summary>
@@ -268,7 +268,7 @@ namespace YagobiManager.Engine
             var info = new ProcessStartInfo(ps,
                 "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"" + script + "\" -GameDir \"" + game + "\" -FromSetup -Quiet -ReplaceLoader " + (_o.ReplaceOldLoader ? "yes" : "no") + (_o.StageCore ? " -StageCore" : "")
                 // recap-v1: the basic script is told which of its two forms to leave (the AI script has no such switch)
-                + (_o.Edition == Edition.Ai ? "" : " -RecapOnly " + (_o.Edition == Edition.Recap ? "on" : "off")))
+                + (_o.Edition == Edition.Ai ? "" : " -RecapOnly " + (Editions.Light(_o.Edition) ? "on" : "off") + " -Overlays " + Editions.Overlays(_o.Edition)))
             {
                 UseShellExecute = false,
                 CreateNoWindow = true,
@@ -353,7 +353,7 @@ namespace YagobiManager.Engine
                         case "sdk": Set("sdk", StepState.Active, ".NET SDK 약 300MB"); break;
                         case "build": Set("mod", StepState.Active, "이 PC의 게임 파일에 맞춰 만드는 중"); break;
                         case "copy": Set("mod", StepState.Active, "파일 복사"); break;
-                        case "done": Set("mod", StepState.Done, "BepInEx\\plugins\\" + Editions.PluginFolder(_o.Edition) + (_o.Edition == Edition.Recap ? " · 결산만" : "")); break;
+                        case "done": Set("mod", StepState.Done, "BepInEx\\plugins\\" + Editions.PluginFolder(_o.Edition) + (Editions.Light(_o.Edition) ? " · " + History.Ko(_o.Edition) : "")); break;
                     }
                     break;
                 case "wait":
@@ -430,7 +430,7 @@ namespace YagobiManager.Engine
             {
                 Shell.TryDelete(Path.Combine(Shell.Desktop, "MOTTA Live.lnk"));
                 Shell.TryDelete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Yagobi.lnk"));
-                if (_o.Edition == Edition.Recap)
+                if (Editions.Light(_o.Edition))
                 {
                     // recap-v1: no program to open, so no Yagobi icons (the season review opens inside FM27 with Ctrl+F6)
                     Shell.TryDelete(Path.Combine(Shell.Desktop, "Yagobi.lnk"));
@@ -480,7 +480,7 @@ namespace YagobiManager.Engine
             catch (Exception e) { Log("앱 목록 등록 실패: " + e.Message); }
 
             History.Add(new HistoryEntry { When = DateTime.Now, Version = Releases.Show(Payload.EditionVersion(_o.Edition)), Edition = _o.Edition, Action = _o.Action, SetupCopy = keep });
-            ReopenApp = reopen && _o.Edition != Edition.Recap;
+            ReopenApp = reopen && !Editions.Light(_o.Edition);
         }
 
         public bool ReopenApp { get; private set; }

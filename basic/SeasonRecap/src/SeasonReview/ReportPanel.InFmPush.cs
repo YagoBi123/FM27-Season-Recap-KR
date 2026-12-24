@@ -66,7 +66,7 @@ namespace SeasonReview
         private ArtworkImage _ipFacePending;
         private Task<(string Id, ArtworkImage Img, ArtworkPixels Pix, Exception Err)> _ipAsstTask;
         private string _ipAsstId, _ipAsstPendingId, _ipAsstImageKey;
-        private Texture2D _ipAsstTex;
+        private Texture2D _ipAsstTex; private ArtworkPixels _ipAsstPix;   // the pixels go into the painted 비서 picture
         private long _ipCapFaceTicks, _ipCapFaceUploads;
         private bool _pushOn, _mcardOn, _noticeOn, _capOn, _ipBroken, _ipBuiltThin, _ipBuilt720;
         private bool _hasSwitchDelay;
@@ -526,7 +526,7 @@ namespace SeasonReview
                         byte[] bytes = Convert.FromBase64String(b64);
                         var aimg = new ArtworkImage("image/jpeg", new Lazy<byte[]>(() => bytes));
                         _ = aimg.Bytes;
-                        return (id, aimg, ArtworkPixels.Decode(aimg, 96), (Exception)null);
+                        return (id, aimg, ArtworkPixels.Decode(aimg, 192), (Exception)null);
                     }
                 }
                 catch (Exception e) { return (id, (ArtworkImage)null, (ArtworkPixels)null, e.GetBaseException()); }
@@ -550,7 +550,7 @@ namespace SeasonReview
             var tex = aimg != null ? UploadPicture(aimg, pix, err) : null;
             if (tex == null) return;
             if (_ipAsstTex != null) try { UnityEngine.Object.Destroy(_ipAsstTex); } catch (Exception) { }
-            _ipAsstTex = tex; _ipAsstId = id; _ipAsstImageKey = "face:assistant:" + id; _ipCapFaceUploads++;
+            _ipAsstTex = tex; _ipAsstPix = pix; _ipAsstId = id; _ipAsstImageKey = "face:assistant:" + id; _ipCapFaceUploads++;
             _ipCapFaceTicks += Stopwatch.GetTimestamp() - t0;
         }
 
@@ -902,7 +902,7 @@ namespace SeasonReview
                 _ipAsstTask = null;
                 _ipAsstPendingId = null;
                 if (_ipAsstTex != null) { try { UnityEngine.Object.Destroy(_ipAsstTex); } catch (Exception) { } }
-                _ipAsstTex = null; _ipAsstId = _ipAsstImageKey = null;
+                _ipAsstTex = null; _ipAsstPix = null; _ipAsstId = _ipAsstImageKey = null;
             }
             _ipObject = null; _ipSettings = null;
             for (int i = 0; i < IpSlotCount; i++) { _mvPush[i].Detach(); _ipSlots[i] = null; }

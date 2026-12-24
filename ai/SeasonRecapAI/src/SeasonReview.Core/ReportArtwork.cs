@@ -309,7 +309,8 @@ namespace SeasonReview
         }
 
         /// <summary>lab-face-v1: one pack file's bytes (PNG or JPEG, 8 MB at most), or null.</summary>
-        internal static byte[] PackPicture(string file) => ReadImage(file, _ => { })?.Contents?.Value;
+        internal static byte[] PackPicture(string file) => PackImage(file)?.Contents?.Value;
+        internal static ArtworkImage PackImage(string file) => ReadImage(file, _ => { });
 
         private static ArtworkImage ReadImage(string file, Action<string> warn)
         {

@@ -60,8 +60,8 @@
     if (G.css) return; G.css = true;
     var c = document.createElement('style'); c.id = 'yg-gloss-css';
     c.textContent = '.yg-gl{text-decoration:underline dotted rgba(var(--acc-rgb),.7);text-underline-offset:3px;cursor:help}'
-      + '.yg-tip{position:fixed;z-index:9200;width:280px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 34px rgba(0,0,0,.5);padding:9px 11px;font-size:12.5px;line-height:1.5;color:var(--ink);pointer-events:none}'
-      + '.yg-tip b{display:block;font-size:13px;margin-bottom:3px;color:var(--acc)}.yg-tip small{display:block;color:var(--muted);margin-top:4px;font-size:11.5px}.yg-tip em{display:block;font-style:normal;color:var(--faint);font-size:10.5px;margin-top:5px}';
+      + '.yg-tip{position:fixed;z-index:9200;width:280px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 34px rgba(0,0,0,.5);padding:9px 11px;font-size:13px;line-height:1.5;color:var(--ink);pointer-events:none}'
+      + '.yg-tip b{display:block;font-size:13px;margin-bottom:3px;color:var(--acc)}.yg-tip small{display:block;color:var(--muted);margin-top:4px;font-size:12px}.yg-tip em{display:block;font-style:normal;color:var(--faint);font-size:11px;margin-top:5px}';
     document.head.appendChild(c);
   }
   function scan() {

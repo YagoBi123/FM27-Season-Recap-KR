@@ -68,7 +68,7 @@
     // 시즌 랩
     var st = d.status || {}, me = (d.table || []).filter(function (t) { return t.mine; })[0] || {}, gf = log.reduce(function (t, m) { return t + (+m.gf || 0); }, 0), ga = log.reduce(function (t, m) { return t + (+m.ga || 0); }, 0);
     var top = (d.squad || []).slice().sort(function (a, b) { return (b.goals || 0) - (a.goals || 0); })[0];
-    S.push({ tag: '시즌 랩', nm: '숫자로', why: '시즌 리캡의 숫자', title: '숫자로 본\n' + esc(sea), sub: (me.pos ? me.pos + '위 · ' : '') + (st.played || log.length) + '경기', big: [['승점', String(me.points != null ? me.points : '–')], ['득점', String(me.gf != null ? me.gf : gf)], ['실점', String(me.ga != null ? me.ga : ga)], ['득점 1위', top && top.goals ? esc(ln(top.name)) + ' ' + top.goals : '–']], say: d.seasonComplete ? '이렇게 한 시즌이 끝났어요.' : '아직 시즌은 진행 중이에요. 지금까지의 숫자예요.' });
+    S.push({ tag: '시즌 랩', nm: '숫자로', why: '시즌 결산의 숫자', title: '숫자로 본\n' + esc(sea), sub: (me.pos ? me.pos + '위 · ' : '') + (st.played || log.length) + '경기', big: [['승점', String(me.points != null ? me.points : '–')], ['득점', String(me.gf != null ? me.gf : gf)], ['실점', String(me.ga != null ? me.ga : ga)], ['득점 1위', top && top.goals ? esc(ln(top.name)) + ' ' + top.goals : '–']], say: d.seasonComplete ? '이렇게 한 시즌이 끝났어요.' : '아직 시즌은 진행 중이에요. 지금까지의 숫자예요.' });
     // 👋 엔딩
     var dep = ((d.market && d.market.departures) || []).filter(function (t) { return t && t.player; }).slice(-1)[0];
     S.push({ tag: '👋 작별', nm: '엔딩', why: '작별 · 다음 시즌 한 줄', title: dep ? esc(ln(dep.player)) + ',\n고마웠어요' : d.seasonComplete ? '다음 시즌에\n또 만나요' : '이야기는\n계속돼요', sub: dep ? esc(dep.club ? window.YG.ro(dep.club) : '') + ' · ' + H.md(dep.date) : esc(d.club || ''), say: d.seasonComplete ? '다음 시즌 목표는 비서가 정리해 둘게요.' : '남은 경기도 같이 볼게요.' });

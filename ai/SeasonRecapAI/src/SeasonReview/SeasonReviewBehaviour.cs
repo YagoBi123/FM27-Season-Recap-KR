@@ -908,7 +908,9 @@ namespace SeasonReview
                 if (!Plugin.PanelEnabled.Value || !Plugin.MidSeasonPopup.Value || _midSeasonDue) return;
                 if (SeasonDataBuilder.SeasonStart(season) is not DateTime start) return;
                 var middle = start.AddMonths(6);
-                if (date.Date < middle || date.Date >= middle.AddDays(MidSeasonDays)) return;
+                // mid-recap-v1 (jacob 12-23 "겨울 이적시장 시작전 … 알려주는건어때"): a few days before the window, not on its first day.
+                if (date.Date < middle.AddDays(-MidRecap.Lead) || date.Date >= middle.AddDays(MidSeasonDays)) return;
+                _midSeasonWindow = MidRecap.WindowOpen(season);
                 string midKey = key + "|midseason";
                 if (_midSeasonKey == midKey || Popups.Contains(midKey)) return;
                 _midSeasonKey = midKey;
@@ -917,6 +919,24 @@ namespace SeasonReview
                 Plugin.L.LogInfo("Mid-season review due: the panel opens with the interim review.");
             }
             catch (Exception e) { Plugin.L.LogWarning($"Mid-season check failed: {e.Message}"); }
+        }
+
+        private DateTime? _midSeasonWindow;
+        /// <summary>Days until the January window for the notice, or null when this league's opening day is not known.</summary>
+        internal int? MidSeasonWindowDays => _midSeasonWindow is DateTime open && _headerDay != default ? (open - _headerDay.Date).Days : null;
+        /// <summary>One line about our own club from the last quiet read of this very save, or null.</summary>
+        internal string MidSeasonLine
+        {
+            get
+            {
+                try
+                {
+                    var d = LiveHub.LastSeasonData;
+                    return d?.Club != null && _midSeasonKey != null && ("|" + _midSeasonKey + "|").Contains("|" + d.Club + "|")
+                        ? MidRecap.NoticeLine(d, _headerDay) : null;
+                }
+                catch (Exception) { return null; }
+            }
         }
 
         /// <summary>True once, when the mid-season review should open now.</summary>
@@ -2015,6 +2035,7 @@ namespace SeasonReview
             PublishLeagueContext(raw, folder);
             _preparingReport = new PreparingReport(job, key, raw, folder, Task.Run(() =>
             {
+                FirstUse.Rehearse(raw, Plugin.LoadStrings, Plugin.Version);   // first-read-v1
                 var data = SeasonDataBuilder.Build(raw, message => Plugin.L.LogWarning(message), preparingFinalReview: job == Job.PreparePopup);
                 if (job == Job.SeasonReport && (!data.ReadyForFinalReview || SeasonEnd.KeyOf(raw) != key)) return null;
                 if (job == Job.PreparePopup && (!data.SeasonComplete || !SeasonEnd.IsReviewPreparationDay(data.Season, data.Date)
@@ -2053,11 +2074,13 @@ namespace SeasonReview
                     Plugin.L.LogWarning("The full read did not confirm the final review conditions; waiting for the next check.");
                     return;
                 }
+                long buildStart = System.Diagnostics.Stopwatch.GetTimestamp();
                 var strings = Plugin.LoadStrings();
                 var document = ReportBuilder.Build(data, strings, Money, Plugin.Version);
                 if (pending.Job != Job.PreparePopup)
                 {
                     LiveHub.Publish(data, document, pending.Job.ToString(), Money);
+                    FirstUse.NoteGameThread(buildStart, pending.Job.ToString());
                     if (ReferenceEquals(LiveHub.LastSeasonData, data))
                     {
                         _dayEnrich = false;

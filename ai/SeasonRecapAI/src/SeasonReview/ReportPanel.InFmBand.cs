@@ -115,7 +115,7 @@ namespace SeasonReview
             var v = _igBand;
             if (_igMode == IgMode.Moment && v?.Lab?.Serial == LabGoalKey) return true;   // the card found it already playing
             if (!_igOn || _igBroken || _igSteps != null || v?.Lab?.Ready != true || !v.Ready || v.Folded ||
-                _open || _igMode == IgMode.Var || _igMode == IgMode.BandPullback ||
+                _open || VarOn || _igMode == IgMode.Check || _igMode == IgMode.Var || _igMode == IgMode.BandPullback ||
                 string.IsNullOrEmpty(moment?.Word) || (!_scorerPreviewMode && GoalReplay)) return false;
             if (!_scorerPreviewMode && _scorerOn && !_scorerBroken && _scorerHs >= _igHs && _scorerAs >= _igAs)
             {
@@ -219,6 +219,7 @@ namespace SeasonReview
             if (v == null || _igBandMeta == null) return;
             v.Width = width; v.Height = height;
             LayoutGoalLab();
+            if (_igPlateUp || _gtUp) CentreGoal();   // its size changed while it stands
             if (GoalLabStock && v.Lab?.Ready == true) return;
             if (v.Styled) { LayoutR3Band(); return; }
             float x = width / IgBandBoxW, y = height / IgBandBoxH, u = Mathf.Min(x, y);
@@ -313,7 +314,7 @@ namespace SeasonReview
             text = NoEmoji(text ?? "");
             if (_igHasIncident && BandEm(text) * BandMinFs() > width)
             {
-                const string own = " (자책)";
+                string own = SceneWords.English ? " (OG)" : " (자책)";
                 text = _igBandOwnGoal && text.EndsWith(own, StringComparison.Ordinal)
                     ? LastPersonToken(text[..^own.Length]) + own : LastPersonToken(text);
             }
@@ -344,7 +345,7 @@ namespace SeasonReview
             v.Initials.text = name == null ? v.BadgeLetter.text : ScorerInitials(name);
             if (_igMode == IgMode.Band)
                 SetGoalText(_igBandMeta, ref _igBandMetaCache,
-                    BandSituation(home ? _igHs : _igAs, home ? _igAs : _igHs));
+                    SceneWords.Say(BandSituation(home ? _igHs : _igAs, home ? _igAs : _igHs)));
             UpdateBandPictures(v, home);
             if (v.Styled && _igMode == IgMode.Band) BindR3Band();
         }
@@ -368,13 +369,14 @@ namespace SeasonReview
         // Upload completion callback only, never called by the animation loop.
         private void RefreshBandArtwork()
         {
-            if (_igMode is IgMode.Band or IgMode.Moment && _igSteps == null && GoalLabOn)
+            try { RefreshPairPictures(); } catch (Exception) { }
+            if (_igMode is IgMode.Band or IgMode.Moment or IgMode.Check && _igSteps == null && GoalLabOn)
             {
                 try { BindGoalLab(_igMode == IgMode.Moment ? _smChoice : null); } catch (Exception) { }
                 return;
             }
             if (_igMode != IgMode.Band || _igBind != GoalBind.None || _igSteps != null ||
-                _igBand == null || _igBand.Player != (_igHasIncident && !_igBandOwnGoal ? _igRawName : null)) return;
+                _igBand == null || _igBand.Player != (_igHasIncident && !_igBandOwnGoal && !PairNamesHim ? _igRawName : null)) return;
             try { UpdateBandPictures(_igBand, _igHomeScored); }
             catch (Exception) { } // a detached optional band cannot break the scorer's upload queue
         }

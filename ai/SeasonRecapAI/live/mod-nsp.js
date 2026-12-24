@@ -209,7 +209,7 @@
     return slots;
   }
   function nspPlanLink(summer) {
-    return '<button type="button" class="ghost sm n1-go" data-ndplan data-nav="nsp@plan">' + (summer ? '여름 계획 보기' : '다음 시즌 기준 보기') + ' →</button>';
+    return '<button type="button" class="ghost sm n1-go" data-ndplan data-nav="nsp@plan">' + (summer ? '보강 계획 보기' : '다음 시즌 기준 보기') + ' →</button>';
   }
   function needLine(d, slots, today) {
     slots = (slots && slots.summer ? slots : scoutSlots(d)) || slots || Y.scSlots(d) || [];
@@ -264,7 +264,7 @@
     if (/^lab:/.test(f)) { var LT = labTactics(d).filter(function (t) { return 'lab:' + t.n === f; })[0]; if (LT) { ids = LT.ids; need = slotsNeed(ids); lab = LT.n; } }
     else if (/^my:/.test(f)) { var MY = (S.shapes || []).filter(function (x) { return 'my:' + x.n === f; })[0]; if (MY && MY.ids) { ids = MY.ids; need = slotsNeed(ids); lab = MY.n; } }
     else if (f !== 'auto') { try { need = Y.scFormNeed(f); } catch (e) { need = null; } lab = f; }
-    if (!need) { f = 'auto'; ids = null; try { need = Y.scAutoNeed(d); } catch (e) { need = null; } lab = d.formation || 'FM 선발 모양'; }
+    if (!need) { f = 'auto'; ids = null; try { need = Y.scAutoNeed(d); } catch (e) { need = null; } lab = Y.formNow(d) || 'FM 선발 모양'; }
     if (!need) need = { GK: 1, RB: 1, CB: 2, LB: 1, CDM: 2, RW: 1, CAM: 1, LW: 1, ST: 1 };
     var grid = !!(ids && UI.edit && /^my:/.test(f));
     var wb = f !== 'auto' ? /^\s*3/.test(f) : ((d.lineup || []).some(function (x) { return /WB/.test(String(x.pos || '')); }) || /^\s*3/.test(String(d.formation || '')));
@@ -436,7 +436,7 @@
     var ce = L.P.go.filter(function (x) { return x.kind === 'contract' && x.key; });
     if (ce.length) out.push({ id: 'ct-' + ce.map(function (x) { return x.n; }).join(','), lv: 'warn', t: '재계약 정하기 ' + ce.length + '명', s: ce.slice(0, 4).map(function (x) { return ln(x.n) + ' ' + x.age + '세'; }).join(' · ') + ' · 왼쪽에서 "재계약 예정"을 누르면 계획에 남아요', b: ['desk@alert', '계약 센터'] });
     var li = L.P.go.filter(function (x) { return x.kind === 'loanback' && x.share >= 0.35; });
-    if (li.length) out.push({ id: 'li-' + li.map(function (x) { return x.n; }).join(','), lv: 'warn', t: '임대 선수 완전 영입 검토', s: li.map(function (x) { return ln(x.n); }).join(' · ') + ' · 많이 뛰었어요. FM에서 원래 팀에 제의해 봐요', b: ['market', '시장 현황'] });
+    if (li.length) out.push({ id: 'li-' + li.map(function (x) { return x.n; }).join(','), lv: 'warn', t: '임대 선수 완전 영입 검토', s: li.map(function (x) { return ln(x.n); }).join(' · ') + ' · 많이 뛰었어요. FM에서 원래 팀에 제의해 봐요', b: ['market', '이적시장 한눈에'] });
     var lo = L.PR.filter(function (x) { return x.lv === 'out' && x.plan !== 'up' && x.plan !== 'loan' && !L.used[x.n]; });
     if (lo.length) out.push({ id: 'lo-' + lo.length, lv: 'info', t: '임대 보낼 유망주 ' + lo.length + '명', s: lo.slice(0, 4).map(function (x) { return ln(x.n) + ' ' + x.age + '세'; }).join(' · ') + ' · 뛸 자리가 없으면 임대가 성장에 좋아요', b: ['desk@loan', '임대 장부'] });
     var sur = L.bench.filter(function (x) { return x.age >= 24 && x.share < 0.2; });
@@ -518,7 +518,7 @@
   function cash(v, F) {
     if (v == null || !isFinite(v)) return '모름';
     var a = Math.abs(v), sign = v < 0 ? '−' : '';
-    if (F.unit === '원') return sign + (a >= 1e8 && a % 1e6 === 0 ? a / 1e8 + '억' : a >= 1e4 && a % 1e4 === 0 ? (a / 1e4).toLocaleString('ko-KR') + '만' : a.toLocaleString('ko-KR')) + '원';
+    if (F.unit === '원') return sign + (a >= 1e8 ? +(a / 1e8).toFixed(2) + '억' : a >= 1e4 ? Math.round(a / 1e4).toLocaleString('ko-KR') + '만' : a.toLocaleString('ko-KR')) + (a >= 1e4 ? ' 원' : '원');
     return sign + '£' + (a >= 1000000 && a % 1000 === 0 ? a / 1000000 + 'M' : a.toLocaleString('en-GB'));
   }
   function wageOf(p, F) { return cash(F.unit === '£' ? whole(p.wage) : amount(p.wageText, F.unit), F); }
@@ -551,7 +551,7 @@
     }
     return summary('남는 이적 예산', range(f.min, f.max, f)) +
       summary('최대 부족액', cash(f.shortfall, f), f.shortfall ? 'risk' : '') +
-      summary('계획 인원 ' + f.count + '명 · 주급 합계', cash(f.wages, f) + (f.unknownWages ? ' (' + f.unknownWages + '명 미확인)' : ' / 주'));
+      summary('계획 인원 ' + f.count + '명 · 주급 합계', cash(f.wages, f) + (f.unknownWages ? ' (' + f.unknownWages + '명 모름)' : ' / 주'));
   }
 
   // Summer workspace. Each action changes the existing career plan, never a game command.
@@ -560,7 +560,7 @@
       (title ? ' title="' + esc(title) + '" aria-label="' + esc(title) + '"' : '') + '>' + esc(label) + '</button>';
   }
   function spPage(k, text) { return spButton('data-sp-page', k, text, (UI.page || 'board') === k ? 'selected' : ''); }
-  function ko(k) { return DK_KO[k] || '위치 미확인'; }
+  function ko(k) { return DK_KO[k] || '위치 모름'; }
   function baseline(d) { return people(d, { keep:{}, sell:{}, pro:{} }); }
   function expired(p, tg) { return !!iso(p.contract) && p.contract < tg.g; }
   function pending(x, tg) {
@@ -569,7 +569,7 @@
   function deadlineBox(d, P) {
     var due = P.go.concat(P.stay).filter(function (x) { return pending(x, P.tg); });
     var old = P.go.filter(function (x) { return x.kind === 'verify'; });
-    return '<section class="sp-panel sp-account sp-intro"><div class="sp-between"><b>' + esc(P.tg.lab) + ' 여름 계획</b><small>' + esc(P.tg.g || '날짜 모름') + '</small></div>' +
+    return '<section class="sp-panel sp-account sp-intro"><div class="sp-between"><b>' + esc(P.tg.lab) + ' 보강 계획</b><small>' + esc(P.tg.g || '날짜 모름') + '</small></div>' +
       '<div class="sp-between sp-main"><strong>만료 ' + due.length + '명</strong>' + spButton('data-sp-page','renew','재계약 정하기 ›','plain') + '</div>' +
       '<small>계약일 지난 ' + old.length + '명은 별도 확인 · 임대 복귀 ' + P.back.length + '명 검토</small><small>야고비 계획만 변경 · FM 전송 없음</small></section>';
   }
@@ -723,7 +723,7 @@
       }).join('') + '</div>' + (days == null ? '<p>유스 합류일 모름</p>' : '') + '</section><div class="sp-stack">' +
       (staleBox(past) || '<div class="sp-panel sp-review">지난 계약일 없음</div>') +
       '<div class="sp-panel sp-review"><div class="sp-between"><b>계약 만료 예정 · ' + due.length + '명</b>' + spButton('data-sp-page','renew','판단하기 ›','plain') + '</div>' +
-      (Object.keys(dated).sort().map(function (t) { return '<span>' + t + '　' + esc(dated[t].join(' · ')) + '</span>'; }).join('') || '<small>해당 기간 계약 만료 없음</small>') + '</div></div></div>';
+      (Object.keys(dated).sort().map(function (t) { return '<span>' + t + '　' + esc(dated[t].join(' · ')) + '</span>'; }).join('') || '<small>이 기간 계약 만료 없음</small>') + '</div></div></div>';
   }
   function years(d,L,assigned) {
     var tg = L.P.tg, by = new Map(), slots = Object.keys(REC_G);
@@ -909,7 +909,7 @@
   function tabOf(d) { return UI.tab || (d.seasonComplete || target(d).pre ? 'next' : 'now'); }   // sp-fix (Fable ⑨): mid-season opens 지금 시즌 like before
   function tabs(d) {
     var t = tabOf(d), b = function (k, l) { return '<button type="button" class="' + (t === k ? 'on' : '') + '" data-nstab="' + k + '">' + l + '</button>'; };
-    return '<div class="ns-tabs">' + b('now', '지금 시즌 · 보강') + b('next', (target(d).cal ? '다음 시즌 계획 (' : '여름 계획 (') + esc(target(d).lab) + ')') + '</div>';
+    return '<div class="ns-tabs">' + b('now', '지금 시즌 · 보강') + b('next', '다음 시즌 계획 (' + esc(target(d).lab) + ')') + '</div>';
   }
   function html(d) {
     if (tabOf(d) === 'now') {
@@ -926,7 +926,7 @@
   function tacticsPanel(d,L) {
     var RU = rules(d, L), TD = todos(d, L, RU), F = L.F;
     var o1 = function (v, t) { return '<option value="' + esc(v) + '"' + (F.f === v ? ' selected' : '') + '>' + esc(t) + '</option>'; }, LT = labTactics(d), MY = L.S.shapes || [];
-    var opts = o1('auto', 'FM 지금 선발 · ' + (d.formation || 'FM 선발 모양'))
+    var opts = o1('auto', 'FM 지금 선발 · ' + (Y.formNow(d) || 'FM 선발 모양'))
       + (LT.length ? '<optgroup label="내 전술 (전술 연구실)">' + LT.map(function (t) { return o1('lab:' + t.n, t.n + (t.form && t.n.indexOf(t.form) < 0 ? ' · ' + t.form : '') + (t.now ? ' (지금 전술)' : '')); }).join('') + '</optgroup>' : '')
       + (MY.length ? '<optgroup label="이 판에 저장한 모양">' + MY.map(function (x) { return o1('my:' + x.n, x.n); }).join('') + '</optgroup>' : '')
       + '<optgroup label="기본 모양">' + (Y.SC_FORM_LIST || []).map(function (f) { return o1(f, f); }).join('') + '</optgroup>';
@@ -1033,7 +1033,7 @@
     }
     d = d || S0.d || (Y.state && Y.state.data); if (!d) return; S0.d = d; css();
     var v = document.getElementById('view-nsp'); if (!v) return;
-    var h = ''; try { h = html(d); } catch (e) { if (Y.diag) Y.diag('nsp', e); h = '<div class="card"><p>여름 계획을 그리지 못했어요. 🐞 오류 신고로 알려 주세요.</p></div>'; }
+    var h = ''; try { h = html(d); } catch (e) { if (Y.diag) Y.diag('nsp', e); h = '<div class="card"><p>보강 계획을 그리지 못했어요. 🐞 오류 신고로 알려 주세요.</p></div>'; }
     if (v._nsh !== h) { v.innerHTML = h; v._nsh = h; v._yagobiHtml = null; }
     try { var S1 = load(d); if (!S1.seen) { S1.seen = 1; save(d, S1); } } catch (e) { }
   }
@@ -1112,7 +1112,7 @@
       + '.ns-k.hero{background:linear-gradient(120deg,rgba(var(--acc-rgb,122,31,43),.35),rgba(var(--uic9_6_1r, 40, 40, 90), .35));border-color:rgba(var(--acc-rgb,122,31,43),.55)}'
       + '.ns-main{display:grid;grid-template-columns:minmax(600px,1.45fr) minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}.ns-col{display:flex;flex-direction:column;gap:14px;min-width:0}'
       + '.ns-card{margin:0}.ns-card h3{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.ns-card h3 small{font-weight:500}'
-      + '.ns-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 8px;font-size:12.5px;color:var(--muted)}.ns-bar select{margin-left:6px;background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:4px 8px;font-weight:700}'
+      + '.ns-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:2px 0 8px;font-size:13px;color:var(--muted)}.ns-bar select{margin-left:6px;background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:4px 8px;font-weight:700}'
       + '.ns-hint{color:var(--acc);font-weight:700}'
       + '.ns-pitch{position:relative;height:720px;border-radius:10px;background:repeating-linear-gradient(180deg,rgba(var(--uic5_11_1r, 46, 140, 90), .20) 0 56px,rgba(var(--uic5_11_1r, 46, 140, 90), .12) 56px 112px);border:1px solid rgba(var(--uic5_11_1r, 46, 140, 90), .45);overflow:hidden}'
       + '.ns-pitch:before{content:"";position:absolute;left:50%;top:-56px;width:140px;height:112px;margin-left:-70px;border:2px solid rgba(255,255,255,.10);border-radius:50%}.ns-pitch:after{content:"";position:absolute;left:50%;bottom:0;width:210px;height:64px;margin-left:-105px;border:2px solid rgba(255,255,255,.10);border-bottom:0}'
@@ -1122,7 +1122,7 @@
       + '.ns-dot{width:7px;height:7px;border-radius:50%;flex:none;background:var(--ok)}.ns-dot.bad{background:var(--bad)}.ns-dot.warn{background:var(--warn)}'
       + '.ns-ln{margin-top:3px;min-height:24px;border-radius:6px;display:flex;align-items:center;cursor:pointer}.ns-ln.bk{opacity:.85}.ns-ln.over{outline:2px dashed var(--acc);outline-offset:1px}.ns-ln .ns-chip{width:100%}'
       + '.ns-empty{font-size:12px;color:var(--faint);padding:0 5px}.ns-slot.lv-bad .ns-ln:not(.bk) .ns-empty{color:var(--bad);font-weight:700}'
-      + '.ns-chip{display:inline-flex;align-items:center;gap:4px;max-width:100%;min-width:0;padding:3px 7px;border-radius:6px;background:var(--soft);border:1px solid var(--line);font-size:12.5px;cursor:grab;user-select:none}'
+      + '.ns-chip{display:inline-flex;align-items:center;gap:4px;max-width:100%;min-width:0;padding:3px 7px;border-radius:6px;background:var(--soft);border:1px solid var(--line);font-size:13px;cursor:grab;user-select:none}'
       + '.ns-chip b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;font-weight:700}.ns-chip small{color:var(--muted);font-size:12px;flex:none}.ns-chip.pin{border-color:rgba(var(--acc-rgb,122,31,43),.8)}.ns-chip.sel{background:rgba(var(--acc-rgb,122,31,43),.25);border-color:var(--acc)}'
       + '.ns-chip em{font-style:normal;font-size:12px;font-weight:900;padding:0 4px;border-radius:4px;flex:none}.ns-new{background:rgba(var(--uic3_16_1r, 240, 178, 60), .2);color:var(--warn)}.ns-ret{color:var(--ok)}.ns-yo{background:rgba(var(--uic5_14_1r, 63, 191, 127), .18);color:var(--ok)}'
       + 'b.ns-new,b.ns-yo{font-size:12px;padding:0 4px;border-radius:4px}'
@@ -1136,19 +1136,19 @@
       + '.ns-lnk{color:var(--muted);border-radius:999px;font-size:12px;padding:2px 9px}.ns-grp .ns-lnk:first-of-type{margin-left:auto}'
       + '.ns-btn{display:inline-block;margin-top:5px}.ns-btn.main{background:var(--warn);border-color:var(--warn);color:var(--uin8, #1a1300)}'
       + '.ns-tag{font-size:12px;font-weight:800;padding:2px 7px;border-radius:5px;background:var(--soft);color:var(--muted);white-space:nowrap}.ns-tag.good{background:rgba(var(--uic5_14_1r, 63, 191, 127), .15);color:var(--ok)}.ns-tag.warn{background:rgba(var(--uic3_16_1r, 240, 178, 60), .15);color:var(--warn)}.ns-tag.info{background:rgba(var(--uic9_14_1r, 91, 156, 240), .15);color:var(--uic9_14_1,#5b9cf0)}'
-      + '.ns-td{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--hair)}.ns-td:last-child{border-bottom:0}.ns-td>div{min-width:0}.ns-td b{display:block;font-size:13.5px}.ns-td small{display:block;font-size:12px;color:var(--muted);line-height:1.45}.ns-td.ok b,.ns-td.ok small{text-decoration:line-through;opacity:.6}'
+      + '.ns-td{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--hair)}.ns-td:last-child{border-bottom:0}.ns-td>div{min-width:0}.ns-td b{display:block;font-size:14px}.ns-td small{display:block;font-size:12px;color:var(--muted);line-height:1.45}.ns-td.ok b,.ns-td.ok small{text-decoration:line-through;opacity:.6}'
       + 'button.ns-box[data-nsdone]{width:18px;height:18px;flex:none;border:2px solid var(--line);border-radius:5px;background:transparent;margin-top:1px;padding:0;cursor:pointer}.ns-td.ok button.ns-box[data-nsdone]{background:var(--ok);border-color:var(--ok)}'
       + '.ns-ru{display:flex;align-items:center;gap:9px;padding:6px 0;border-bottom:1px solid var(--hair)}.ns-ru:last-child{border-bottom:0}.ns-ru>div{flex:1;min-width:0}.ns-ru b{display:block;font-size:13px}.ns-ru small{display:block;font-size:12px;color:var(--muted)}.ns-ru em{font-style:normal;font-weight:800;font-size:13px;white-space:nowrap}'
       + '.ns-ri{font-style:normal;width:20px;height:20px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;background:var(--soft);color:var(--muted)}.ns-ri.good{background:rgba(var(--uic5_14_1r, 63, 191, 127), .18);color:var(--ok)}.ns-ri.warn{background:rgba(var(--uic3_16_1r, 240, 178, 60), .18);color:var(--warn)}.ns-ri.bad{background:rgba(var(--uic1_13_2r, 229, 96, 79), .18);color:var(--bad)}'
       + '.ns-prs{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:4px 16px}.ns-pr{display:grid;grid-template-columns:minmax(90px,1fr) minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--hair);min-width:0}'
       + '.ns-pw{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ns-seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}.ns-seg button{border:0;background:transparent;color:var(--muted);font-size:12px;font-weight:700;padding:3px 7px;cursor:pointer}.ns-seg button.on{background:rgba(var(--acc-rgb,122,31,43),.3);color:var(--ink)}'
-      + '.ns-add{display:flex;gap:6px;margin:4px 0 8px;flex-wrap:wrap}.ns-add input,.ns-add select{background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:4px 8px;font-size:12.5px;min-width:0}.ns-add input#nsAddN{flex:1 1 140px}.ns-add input#nsAddA{width:64px}'
+      + '.ns-add{display:flex;gap:6px;margin:4px 0 8px;flex-wrap:wrap}.ns-add input,.ns-add select{background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:4px 8px;font-size:13px;min-width:0}.ns-add input#nsAddN{flex:1 1 140px}.ns-add input#nsAddA{width:64px}'
       + '.ns-fold>button{width:100%;text-align:left;padding:10px 14px;border-radius:10px;background:var(--panel);border:1px dashed var(--line);color:var(--muted);font-weight:700;font-size:13px;cursor:pointer}.ns-fold.open>button{border-style:solid}.ns-fb{background:var(--panel);border:1px solid var(--line);border-top:0;border-radius:0 0 10px 10px;padding:10px 14px}'
-      + '.ns-3{border-collapse:collapse;width:100%;max-width:720px}.ns-3 th,.ns-3 td{font-size:12.5px;padding:5px 8px;border-bottom:1px solid var(--hair);text-align:left}.ns-3 th{color:var(--muted)}.ns-3 .c{text-align:center}'
-      + '.ns-cell{position:absolute;z-index:1;width:clamp(70px,13%,110px);height:34px;transform:translate(-50%,-50%);border:1.5px dashed rgba(255,255,255,.28);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--faint);cursor:pointer}.ns-cell.hot{border-color:var(--acc);color:var(--ink);background:rgba(var(--acc-rgb,122,31,43),.14)}.ns-cell.over,.ns-cell:hover{border-style:solid;border-color:var(--acc);color:var(--ink)}html[data-theme="light"] .ns-cell{border-color:rgba(var(--uin13r, 20, 60, 40), .35)}.ns-sp.mv{cursor:grab;border-radius:5px;margin:-2px -3px 0;padding:2px 3px;background:rgba(var(--acc-rgb,122,31,43),.18)}.ns-sp.mv.on{outline:2px solid var(--acc)}.ns-lnk.on{border-color:var(--acc);color:var(--ink)}.ns-edit{margin:0 0 8px;font-size:12.5px;color:var(--muted)}.ns-edit b{color:var(--ink)}'
+      + '.ns-3{border-collapse:collapse;width:100%;max-width:720px}.ns-3 th,.ns-3 td{font-size:13px;padding:5px 8px;border-bottom:1px solid var(--hair);text-align:left}.ns-3 th{color:var(--muted)}.ns-3 .c{text-align:center}'
+      + '.ns-cell{position:absolute;z-index:1;width:clamp(70px,13%,110px);height:34px;transform:translate(-50%,-50%);border:1.5px dashed rgba(255,255,255,.28);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--faint);cursor:pointer}.ns-cell.hot{border-color:var(--acc);color:var(--ink);background:rgba(var(--acc-rgb,122,31,43),.14)}.ns-cell.over,.ns-cell:hover{border-style:solid;border-color:var(--acc);color:var(--ink)}html[data-theme="light"] .ns-cell{border-color:rgba(var(--uin13r, 20, 60, 40), .35)}.ns-sp.mv{cursor:grab;border-radius:5px;margin:-2px -3px 0;padding:2px 3px;background:rgba(var(--acc-rgb,122,31,43),.18)}.ns-sp.mv.on{outline:2px solid var(--acc)}.ns-lnk.on{border-color:var(--acc);color:var(--ink)}.ns-edit{margin:0 0 8px;font-size:13px;color:var(--muted)}.ns-edit b{color:var(--ink)}'
       + '.ns-sp.recb{cursor:pointer;border-radius:5px}.ns-sp.recb:hover,.ns-sp.recb.on{background:rgba(var(--acc-rgb,122,31,43),.22)}.ns-recp{margin:0 0 10px;padding:10px 12px;border:1px solid var(--acc);border-radius:10px;background:var(--soft)}.ns-rh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:4px}.ns-rh b{font-size:14px}.ns-rh small{color:var(--muted);font-size:12px}.ns-rh .ns-lnk:first-of-type{margin-left:auto}.ns-rr{display:grid;grid-template-columns:22px minmax(0,1fr) 120px auto auto;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--hair)}.ns-rn{color:var(--muted);font-size:13px;text-align:center}.ns-ri2{min-width:0}.ns-ri2 b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ns-ri2 small,.ns-ri2 em{display:block;font-size:12px;color:var(--muted);font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ns-ri2 em{color:var(--warn)}.ns-rs{position:relative;height:18px;border-radius:5px;background:var(--panel);overflow:hidden}.ns-rs i{position:absolute;left:0;top:0;bottom:0;background:rgba(var(--uic5_14_1r, 63, 191, 127), .35)}.ns-rs b{position:relative;display:block;text-align:center;font-size:12px;line-height:18px}.ns-ru2{font-size:12px;font-weight:700;white-space:nowrap;color:var(--muted)}.ns-rr .ns-btn{margin:0}'
       + '.ns-msg{flex-basis:100%;font-size:12px}html[data-theme="light"] .ns-pitch:before,html[data-theme="light"] .ns-pitch:after{border-color:rgba(var(--uin13r, 20, 60, 40), .28)}html[data-theme="light"] .ns-pitch{border-color:rgba(var(--uic5_10_1r, 30, 110, 70), .55)}'
-      + '.ns-pitch.ns-w4 .ns-slot{width:clamp(124px,23%,250px)}.ns-chip{font-size:13.5px}.ns-foot{margin:6px 0 0;font-size:12px;color:var(--faint)}.ns-none{color:var(--faint);font-size:12.5px;margin:4px 0}'
+      + '.ns-pitch.ns-w4 .ns-slot{width:clamp(124px,23%,250px)}.ns-chip{font-size:14px}.ns-foot{margin:6px 0 0;font-size:12px;color:var(--faint)}.ns-none{color:var(--faint);font-size:13px;margin:4px 0}'
       + '.ns-main.n2{grid-template-columns:minmax(540px,1.3fr) minmax(0,1fr)}.ns-main.n1{grid-template-columns:1fr}@container nsp (max-width:1100px){.ns-slot .ns-chip small{display:none}}'
       + '@container nsp (max-width:1020px){.ns-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ns-k.hero{grid-column:span 2}.ns-pitch{height:620px}}';
     c.textContent += `

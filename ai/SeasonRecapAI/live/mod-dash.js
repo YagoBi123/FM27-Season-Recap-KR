@@ -212,7 +212,7 @@
     var rated = squad.filter(function (x) { return x && x.apps >= 3 && x.rating > 0; }).sort(function (a, b) { return b.rating - a.rating; });
     var rank = Y.pdRankLabel && Y.pdRankLabel(squad, p, rated.indexOf(p) + 1);
     if (rank && rank !== '시즌 평균 평점') chips.push(rank.replace(' · 시즌 평균 평점', ''));
-    var facts = [['나이', p.age > 0 ? p.age + '세' : ''], ['주발', p.foot], ['주급', p.wageText], ['계약', !p.loanedIn && p.contract]];
+    var facts = [['나이', p.age > 0 ? p.age + '세' : ''], ['주발', p.foot], ['주급', p.wageText], ['계약', !p.loanedIn && String(p.contract || '').replace(/^(\d{4})-0?(\d+)-0?(\d+)$/, '$1.$2.$3')]];
     var info = facts.filter(function (row) { return row[1]; }).map(function (row) { return '<dt>' + row[0] + '</dt><dd>' + esc(row[1]) + '</dd>'; }).join('');
     return '<section class="dp-hero"><small>' + [d.club, Y.fm642 ? Y.fm642(p.pos || p.poss || p.bestPos) : p.pos || p.bestPos].filter(Boolean).map(esc).join(' · ') + '</small>'
       + (p.number != null ? '<strong class="dp-no">#' + esc(p.number) + '</strong>' : '') + '<h2>' + esc(p.name) + '</h2>'
@@ -422,7 +422,7 @@
     }
     var goals = daNum(mh ? r.hs : r.as), conceded = daNum(mh ? r.as : r.hs);
     var score = goals != null && conceded != null ? goals + '–' + conceded : '';
-    if (!say && score) say = u.name + ' 기준 ' + score + '로 마쳤어요.';
+    if (!say && score) say = u.name + ' 기준 ' + score + (/[036]$/.test(String(score)) ? '으로' : '로') + ' 마쳤어요.';
     if (!say && (u.shots.length || o.shots.length)) {
       var team = u.shots.length ? u : o, peak = team.shots.reduce(function (a, b) { return a[1] >= b[1] ? a : b; });
       if (peak[1]) say = team.name + '의 슈팅이 가장 많았던 구역은 ' + DA_ZONES[peak[0]-1][0] + '(' + peak[1] + '회)였어요.';

@@ -2883,7 +2883,9 @@ update.toast.title = Season Recap v{version} çıktı
 update.toast.title.hotfix = Season Recap düzeltme sürümü v{version} çıktı
 update.toast.hint = Yüklemek için Yagobi penceresinin üstündeki 'Yeni sürüm' düğmesine basın. Maçtan sonra yapın.
 mid.toast.title = Sezon ortası değerlendirmen hazır
-mid.toast.hint = Açmak için {key} tuşuna bas. Kendiliğinden açılmaz.
+mid.toast.window = Ocak transfer dönemine {n} gün kaldı
+mid.toast.today = Ocak transfer dönemi bugün açılıyor
+mid.toast.hint = Sezon ortası değerlendirmesi için {key} tuşuna bas. Kendiliğinden açılmaz.
 update.button = 🔔 Yeni sürüm v{version}
 fut.guide.title = Kart puanları nasıl hesaplanır
 fut.guide.scale = Kart sayıları oyundaki özelliklerden (1-20) gelir. Bir özellik kart ölçeğinde: 25 + özellik × 3,6 (10 → 61 · 12 → 68 · 14 → 75 · 16 → 83 · 18 → 90 · 20 → 97). Her değer aşağıdaki özelliklerin ağırlıklı ortalamasıdır.
@@ -3129,6 +3131,7 @@ recap.set.art.on = Background picture: on
 recap.set.art.off = Background picture: off
 recap.set.full = ★ Turn on the whole of Yagobi
 recap.set.hint = This is the in-game season recap only. The Yagobi program is not needed, and nothing is read during matches, so it stays light. Open the recap any time with the key above (mid-season = so far, season end = the whole season). Records stay; switch to the whole of Yagobi any time.
+recap.set.hint.ov = This is the in-game season recap with the match overlays. The Yagobi program is not needed. Change what shows during matches in the overlay settings, and open the recap any time with the key above (mid-season = so far, season end = the whole season). Records stay; switch to the whole of Yagobi any time.
 recap.set.ver = Yagobi recap v{ver}
 recap.set.latest = up to date
 recap.set.newer = New version v{ver} (installs when FM is closed)

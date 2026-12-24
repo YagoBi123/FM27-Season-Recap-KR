@@ -60,7 +60,7 @@ namespace YagobiManager.Engine
                 if (!string.IsNullOrEmpty(editionArg)) edition = Editions.Parse(editionArg);
                 // recap-v1: an automatic update keeps the form that is installed (a basic "--edition basic" from an older
                 // Yagobi.exe never turns 결산만 into 야고비 전부; 결산만 has no Yagobi.exe to start one anyway)
-                if (state.Edition == Edition.Recap && edition == Edition.Basic) edition = Edition.Recap;
+                if (Editions.Light(state.Edition) && edition == Edition.Basic) edition = state.Edition;
                 to = Releases.Show(Payload.EditionVersion(edition));
                 if (!failTest && state.ModVersion != null && Payload.EditionVersion(edition) != null && Payload.EditionVersion(edition) <= state.ModVersion)
                 {
@@ -223,7 +223,7 @@ namespace YagobiManager.Engine
             if (found != edition) return "설치 뒤 모드 파일을 찾지 못했어요";
             var want = Payload.EditionVersion(edition);
             if (v != null && want != null && Releases.Show(v) != Releases.Show(want)) return "설치된 버전이 " + Releases.Show(v) + "이에요 (기대 " + Releases.Show(want) + ")";
-            if (edition == Edition.Recap) return File.Exists(Shell.AppExe) ? "결산만인데 Yagobi.exe가 남아 있어요" : null;   // recap-v1
+            if (Editions.Light(edition)) return File.Exists(Shell.AppExe) ? "야고비 프로그램 없는 판인데 Yagobi.exe가 남아 있어요" : null;   // recap-v1
             if (!File.Exists(Shell.AppExe)) return "Yagobi.exe가 없어요";
             return null;
         }

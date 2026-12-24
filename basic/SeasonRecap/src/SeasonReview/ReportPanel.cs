@@ -207,6 +207,7 @@ namespace SeasonReview
                 if (_open && Plugin.RecapOnly && _settings != null && (Screen.width != s_recapW || Screen.height != s_recapH)) { s_recapW = Screen.width; s_recapH = Screen.height; _resizeAsk = true; }
                 if (_open && Plugin.RecapOnly && PngTick()) return;
                 TickToast();
+                if (Plugin.Overlays) TickOvSettings();
                 long kickStart = System.Diagnostics.Stopwatch.GetTimestamp();
                 _inFmBudget.Begin(UnityEngine.Time.frameCount, kickStart);
                 using var scaleFrame = BeginInFmScaleFrame();
@@ -231,6 +232,8 @@ namespace SeasonReview
                 TickInFmMoment(); // momentfx-v1: win, title, MOM and save scenes from the coin shop
                 TickInFmInfo();
                 TickInFmScorer(); // infm-scorer-v1 (lab, default off)
+                TickVarCheck();   // var-down-v1: a running VAR check takes both off the screen
+                TickFmGoalLine(); // fm-line-v1: FM's own goal line gives way to our GOAL scene
                 TickNativeGoal(); // fm-popup-v1 (lab, nativegoal=on): after the normal release / VAR checks
                 TickInFmPp();     // infm-pp-v1 (lab, default off)
                 TickInFmSub();
@@ -247,6 +250,7 @@ namespace SeasonReview
                 if (_closeAsk) { _closeAsk = false; if (_open) { _openedByUser = false; Guarded("close", () => Close()); } }   // close-btn-v2
                 if (_resizeAsk) { _resizeAsk = false; if (_open && _box != null) Guarded("resize", () => { var keep = _model; int page = _pageIndex; Teardown(); CreateHost(); if (keep != null) Render(keep, page); }); }
                 if (_rxPending != null || _rxMeasure) Guarded("recap events", RxDrain);
+                if (A3PaintBusy && (_open || _a3Keep.Count > 0)) Guarded("recap paint", A3PaintTick);   // recap-draw-v1
                 if (_open || _freshBusySeen || _freshRestoreTicks > 0) Guarded("recap fresh", FreshTick);   // recap-fresh-v1 (v2: only while open)
                 if (_controller.HasCompletedPanel && GameHasFocus()
                     && _controller.TakeCompletedPanel() is { } completed)
@@ -287,7 +291,10 @@ namespace SeasonReview
                     }
                     var strings = Plugin.LoadStrings();
                     Plugin.L.LogInfo("Panel: mid-season review ready, shown as a notice (not opened).");
-                    ShowToast(new AchievementToast(strings.Get("mid.toast.title"), null,
+                    // mid-recap-v1: how many days are left, our place and the places to strengthen first; the four pages open with the key.
+                    string title = _controller.MidSeasonWindowDays is int days && days >= 0
+                        ? days == 0 ? strings.Get("mid.toast.today") : strings.Format("mid.toast.window", ("n", days)) : strings.Get("mid.toast.title");
+                    ShowToast(new AchievementToast(title, strings.Code == "ko" ? _controller.MidSeasonLine : null,
                         strings.Format("mid.toast.hint", ("key", Plugin.PanelHotkeyText.Value ?? Plugin.DefaultPanelHotkey)), new List<ToastBadge>()));
                     return;
                 }
@@ -314,6 +321,7 @@ namespace SeasonReview
                     }
                 }
                 if (!_open) PrefetchTick();
+                if (Plugin.RecapOff) { if (_hotkey.PressedThisFrame()) AskOvSettings(); return; }   // overlays only: the key opens their settings
                 if (_hotkey.PressedThisFrame())
                 {
                     if (_open) { _openedByUser = false; Guarded("close", () => Close()); }
@@ -389,6 +397,7 @@ namespace SeasonReview
         {
             int generation = ++_generation;
             var strings = Plugin.LoadStrings();
+            _partialTries = 0;
 
             CreateHost();
             _open = true;
@@ -439,6 +448,7 @@ namespace SeasonReview
                 }
                 else StartPeriod(model);
                 Render(model, stale && model != null && model.Message == null ? _pageIndex : 0);
+                PartialAgain(model);   // recap-part-v1
             });
             // recap-pre-v1: a quiet pre-read already under way is taken over, not started again.
             if (_prefetching && _controller.PanelReadPending) { Plugin.L.LogInfo("Panel: took over the pre-read in progress."); _controller.WaitOnPanelRead(show); }
@@ -467,6 +477,7 @@ namespace SeasonReview
                 if (!loaded && !LiveMatch.LiveNow) ObserveCareerCheck(null);
                 _careerLoaded = loaded;
                 if (_checkOnly) return;
+                if (Plugin.RecapOff) { if (loaded) OvSettingsHint(); return; }
                 // A quiet notice waits behind a mid-season / achievement notice and the
                 // game busy gate. Use the existing two-second check, never open a panel.
                 if (Plugin.RecapOnly && loaded && !_open && !_openWhenIdle && _toastObject == null && GameHasFocus()
@@ -496,6 +507,8 @@ namespace SeasonReview
             {
                 _prefetching = false;
                 if (model == null || model.Message != null) { _prefetchDone = false; _idleSince = DateTime.MaxValue; return; }
+                // recap-part-v1: a pre-read made before FM had the fixtures and line-ups is not kept; it is tried again later (3 times at most)
+                if (PartialRead(model) && ++_prePartial <= 3) { Plugin.L.LogInfo("Panel: pre-read was partial; trying again later."); _prefetchDone = false; _idleSince = DateTime.MaxValue; return; }
                 _lastShown = model; _lastShownAt = DateTime.Now; _lastShownPre = true;
                 Plugin.L.LogInfo("Panel: pre-read ready.");
             }), userWaiting: false);
@@ -552,6 +565,33 @@ namespace SeasonReview
             return true;
         }
         private bool _lastShownPre;
+
+        // recap-part-v1 (PC ecc8642f: Ctrl+F6 ~10 s after a load showed '리그 0경기 남음', no schedule, no line-ups, other scores, and
+        // stayed so for minutes): a read taken before FM had filled its fixtures has league games left = 0 while fewer games than
+        // a double round robin were played and nothing is upcoming. The open panel reads again a few seconds later (4 times at most).
+        private int _partialTries, _prePartial;
+        private bool _partialFix;
+
+        private static bool PartialRead(PanelModel model)
+        {
+            var d = model?.Document?.Data;
+            if (d == null || d.LeagueFixturesRemaining > 0 || d.Upcoming.Count > 0) return false;
+            int played = d.Matches.Count(m => m != null && m.League && !m.Friendly);
+            if (played < 3) return false;
+            // A finished season still has its line-ups; a read taken too early has none (the best XI says '아직 선발 기록이 없습니다')
+            bool lineups = model.Document.Sections.Where(x => x.Id == "lineup").SelectMany(x => x.Blocks).OfType<Pitch>().Any(t => t.Lines.Count > 0);
+            return !lineups;
+        }
+
+        private void PartialAgain(PanelModel model)
+        {
+            if (!_open || !PartialRead(model) || _partialTries >= 4) { _partialFix = false; return; }
+            _partialTries++;
+            _partialFix = true;
+            _freshBusySeen = true;   // FreshTick reads again at the next quiet second after this
+            _freshNextPeek = DateTime.UtcNow.AddSeconds(4 * _partialTries);
+            Plugin.L.LogInfo("Panel: the review was read before FM had its fixtures; reading again (" + _partialTries + "/4).");
+        }
         private DateTime _lastShownAt;
 
         /// <summary>panel-slot-v1 (PC 6.0.30: the 'read ahead … reading' line went away after ~10 s and the body jumped up):
@@ -664,6 +704,7 @@ namespace SeasonReview
         private void Teardown()
         {
             CancelPng();
+            A3DropPaint();   // recap-draw-v1: the painted page's texture goes with the host
             RxTearDown(!_open);
             _rxViewport = null;
             ClearArtwork();
@@ -1322,6 +1363,37 @@ namespace SeasonReview
             return true;
         }
 
+        /// <summary>font-file-v1: Malgun Gothic straight from its Windows file. Asking Unity for an installed font by name took
+        /// 0.04-2.3 s in one frame (53 logged steps, 10 of them about 1 s or more). Null when this game build or PC cannot;
+        /// the by-name way follows then.</summary>
+        private static UnityEngine.Object FileFontAsset()
+        {
+            try
+            {
+                string file = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), "malgun.ttf");
+                if (!System.IO.File.Exists(file)) return null;
+                var type = typeof(FontDefinition).Assembly.GetType("UnityEngine.TextCore.Text.FontAsset")
+                           ?? AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("UnityEngine.TextCore.Text.FontAsset")).FirstOrDefault(t => t != null);
+                // (file, face, sampling size, padding, render mode, atlas width, atlas height)
+                var make = type?.GetMethods().FirstOrDefault(m =>
+                {
+                    if (!m.IsStatic || m.Name != "CreateFontAsset") return false;
+                    var p = m.GetParameters();
+                    return p.Length == 7 && p[0].ParameterType == typeof(string) && p[4].ParameterType.IsEnum;
+                });
+                if (make == null) return null;
+                // The same numbers CreateFontAsset(Font) uses, so the text looks the same.
+                var mode = Enum.Parse(make.GetParameters()[4].ParameterType, "SDFAA");
+                var asset = make.Invoke(null, new object[] { file, 0, 90, 9, mode, 1024, 1024 }) as UnityEngine.Object;
+                if (asset == null) return null;
+                asset.hideFlags = HideFlags.HideAndDontSave;
+                if (CanDrawHangul(asset, false) == true) return asset;
+                UnityEngine.Object.Destroy(asset);
+            }
+            catch (Exception e) { Plugin.L.LogDebug("Panel: font file unavailable: " + e.Message); }
+            return null;
+        }
+
         private static bool TrySystemFontNew(out FontDefinition definition)
         {
             definition = default;
@@ -1329,6 +1401,9 @@ namespace SeasonReview
             {
                 var create = typeof(Font).GetMethod("CreateDynamicFontFromOSFont", new[] { typeof(string), typeof(int) });
                 if (create == null) return false;
+                var direct = FileFontAsset();
+                var useDirect = direct == null ? null : typeof(FontDefinition).GetMethod("FromSDFFont");
+                if (useDirect != null) { definition = (FontDefinition)useDirect.Invoke(null, new object[] { direct }); return true; }
                 foreach (var family in new[] { "Malgun Gothic", "맑은 고딕", "Gulim", "Dotum" })
                 {
                     Font font = null;
@@ -1406,11 +1481,12 @@ namespace SeasonReview
             if (!_pngRebuilding) CancelPng();
             try { Plugin.LoadArtworkDecoder(); } catch (Exception) { } // the club colour comes from the crest
             ChoosePalette(model?.Document);
+            A3LookPalette();   // recap-look-v1: 보기 설정 › 결산 모양 recolours the whole recap
             Trail.Mark("render " + (model?.Tabs.Count ?? 0) + " tabs, page " + initialPage);
             _recapStrings ??= Plugin.LoadStrings();
             // A capture started on a period sheet also needs the season page count up front.
             // Period sheets themselves continue to render the unchanged Document.Data.
-            if (!Plugin.RecapOnly || _recapMode == RecapMode.Season || Plugin.PanelPngSave?.Value == true)
+            if (!Plugin.RecapOnly || SeasonSheet(model) || Plugin.PanelPngSave?.Value == true)
             {
                 var original = model;
                 model = RecapNavigation.Project(original, _recapStrings, SeasonController.Money);
@@ -1445,7 +1521,7 @@ namespace SeasonReview
             _tabViews = new ScrollView[model.Tabs.Count];
 
             bool periods = Plugin.RecapOnly && model.Message == null && model.Document?.Data != null;
-            FitRecapHeight(periods && !_recapSettings && _recapMode != RecapMode.Season);   // Fable M-2: the settings drawer always gets the full window
+            FitRecapHeight(periods && !_recapSettings && !SeasonSheet(model));   // Fable M-2: the settings drawer always gets the full window
             if (periods)
             {
                 PeriodBar(model);
@@ -1461,7 +1537,7 @@ namespace SeasonReview
             }
             else _box.Add(StandardBar(model, drawer: false));
 
-            bool briefing = periods && _recapMode != RecapMode.Season;
+            bool briefing = periods && !SeasonSheet(model);
             if (!briefing && !_statusSlot && !string.IsNullOrEmpty(model.Notice))
                 _box.Add(Spaced(Text(model.Notice, Plugin.RecapOnly ? 12f : 15f, NoticeColor), Plugin.RecapOnly ? 2f : 4f, 0f));
 
@@ -1485,7 +1561,7 @@ namespace SeasonReview
                 else _box.Add(Spaced(_loadLine, 2f, 0f));
             }
 
-            if (periods && _recapMode != RecapMode.Season)
+            if (periods && !SeasonSheet(model))
             {
                 PeriodContent(model);
                 return;
@@ -1827,11 +1903,11 @@ namespace SeasonReview
                 }
                 return;
             }
-            if (_recapMode != RecapMode.Season) return;
+            if (!SeasonSheet(_model)) return;
             if (_rxRoot != null)
             {
                 int page = _rxIndex + step;
-                if (_rxStage != null && page >= 0 && page < RxNames.Length)
+                if (_rxStage != null && page >= 0 && page < A3Count)
                     RxQueue(() => RxOpen(page));
                 return;
             }
@@ -2637,9 +2713,9 @@ namespace SeasonReview
         }
 
         /// <summary>Season-end reports of this career (and older ones from the reports folder), newest first, without this one; at most six.</summary>
-        private static List<(string Label, string Path)> PastReports(ReportDocument document) =>
+        private static List<(string Label, string Path)> PastReports(ReportDocument document, int max = 6) =>
             ReportFiles.SeasonReports(Plugin.ReportFolder(), document.CareerFolder, document.Club,
-                ReportFiles.BaseName(document.Club, document.Season, null), 6);
+                ReportFiles.BaseName(document.Club, document.Season, null), max);
 
         private static string CareerReportFolder(ReportDocument document)
         {

@@ -5,6 +5,15 @@
   'use strict';
   var Y = window.YG; if (!Y) return;
   var esc = Y.esc;
+  // plug-ver-v1 (PC 12-24: 9 '경고' on a healthy PC): a plugin's file version and the version it names itself rarely agree (1.0.0.0 / 2.6.2), and
+  //   both of the library file inside 야고비's own two folders counted as 'the same plugin twice'. The named version is shown, no warning; 야고비's library
+  //   files are left out (turning one off would break 야고비); the loader of this page is running, so it is 정상.
+  function clean(L) {
+    return (L || []).filter(function (p) { return !(/^SeasonRecap(AI|KR)?[\\/]/i.test(p.file || '') && !/SeasonRecap(AI|KR)?\.dll(\.off)?$/i.test(p.file)); }).map(function (p) {
+      p.notes = (p.notes || []).filter(function (n) { var m = /^파일 버전 .+ 실행 중 버전 (\S+)/.exec(n); if (m) p.version = m[1]; return !m; });
+      if (p.self) p.loaded = true; return p;
+    });
+  }
   function grade(p) {
     if (p.off) return ['off', '꺼짐', '⏸️'];
     if (p.errors > 0) return ['err', '오류', '⛔'];
@@ -18,7 +27,7 @@
         '>플러그인 정보가 없습니다. FM27 연결을 확인하세요.</p>';
       return;
     }
-    var L = (S.plugins || []).map(function (p) { p.g = grade(p); return p; });
+    var L = clean(S.plugins).map(function (p) { p.g = grade(p); return p; });
     var order = { err: 0, warn: 1, idle: 2, off: 3, ok: 4 };
     L.sort(function (a, b) { return order[a.g[0]] - order[b.g[0]] || String(a.file).localeCompare(String(b.file)); });
     var cnt = function (k) { return L.filter(function (p) { return p.g[0] === k; }).length; };
@@ -60,6 +69,6 @@
     });
   }
   // A quiet check once per session: a dot on the button when something is wrong.
-  setTimeout(function () { fetch('/api/plugins', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (S) { if (!S || !S.ok) return; var bad = 0, w = 0; (S.plugins || []).forEach(function (p) { var g = grade(p)[0]; if (g === 'err') bad++; else if (g === 'warn') w++; }); var dot = document.querySelector('#plugBtn .plug-dot'); if (dot && (bad || w)) { dot.hidden = false; dot.className = 'plug-dot ' + (bad ? 'err' : 'warn'); } }).catch(function () { }); }, 100);
+  setTimeout(function () { fetch('/api/plugins', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (S) { if (!S || !S.ok) return; var bad = 0, w = 0; clean(S.plugins).forEach(function (p) { var g = grade(p)[0]; if (g === 'err') bad++; else if (g === 'warn') w++; }); var dot = document.querySelector('#plugBtn .plug-dot'); if (dot && (bad || w)) { dot.hidden = false; dot.className = 'plug-dot ' + (bad ? 'err' : 'warn'); } }).catch(function () { }); }, 100);
   Y.mods.plugins = { open: open };
 })();

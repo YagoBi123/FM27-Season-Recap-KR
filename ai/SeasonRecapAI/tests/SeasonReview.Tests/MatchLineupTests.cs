@@ -11,6 +11,57 @@ namespace SeasonReview.Tests
         private static readonly uint[] StoredPositions =
             { 0x1, 0x8, 0x100010, 0x200010, 0x4, 0x100080, 0x200080, 0x1000, 0x2000, 0x800, 0x4000 };
 
+        // form-all-v1 (jacob 12-23): the name to show, while Formation keeps FM's own count of lines.
+        [Theory]
+        [InlineData("4-1-1-3-1", "DL DCL DCR DR DMCL MCR AML AMC AMR STC", "4-2-3-1")]
+        [InlineData("4-1-2-2-1", "DL DCL DCR DR DMC MCL MCR AML AMR STC", "4-3-3")]
+        [InlineData("4-1-4-1", "DL DCL DCR DR DMC ML MCL MCR MR STC", "4-1-4-1")]
+        [InlineData("4-1-2-1-2", "DL DCL DCR DR DMC MCL MCR AMC STCL STCR", "4-1-2-1-2")]
+        [InlineData("4-4-2", "DL DCL DCR DR ML MCL MCR MR STCL STCR", "4-4-2")]
+        [InlineData("3-2-3-2", "DCL DC DCR WBL WBR MCL MC MCR STCL STCR", "3-5-2")]
+        [InlineData("5-3-2", "DCL DC DCR WBL WBR MCL MC MCR STCL STCR", "5-3-2")]
+        [InlineData("4-2-3-1 DM Wide", "DL DCL DCR DR DMCL DMCR AML AMC AMR STC", "4-2-3-1 DM Wide")]
+        public void Shown_formation_uses_the_common_name(string raw, string codes, string expected)
+        {
+            static int Line(string c) => c.StartsWith("WB") || c.StartsWith("DM") ? 2 : c.StartsWith("AM") ? 4 : c.StartsWith("ST") ? 5 : c.StartsWith("M") ? 3 : 1;
+            var lineup = new TacticalLineup { Formation = raw, Players = new List<LineupPlayer> { new() { Name = "K", Position = "GK", Line = 0 } } };
+            lineup.Players.AddRange(codes.Split(' ').Select(c => new LineupPlayer { Name = c, Position = c, Line = Line(c) }));
+            Assert.Equal(expected, lineup.ShownFormation);
+            Assert.Equal(raw, lineup.Formation);
+        }
+
+        // form-pc-v1 (PC 12-23, Birmingham): Laird had more starts at left back than at right back and the best rating, so he took DL
+        // and Lund, a left back only, stood at right back.
+        [Theory]
+        [InlineData(9, 8, "D/WB (R)")]
+        [InlineData(9, 0, "D (RL), WB (R)")]
+        [InlineData(0, 17, "D (R)")]
+        public void BestElevenPutsAFullBackWhoPlaysBothSidesWhereTheOtherCannot(int left, int right, string natural)
+        {
+            string[] codes = { "GK", "DL", "DCL", "DCR", "DR", "DMCL", "DMCR", "AML", "AMC", "AMR", "STC" };
+            int[] lines = { 0, 1, 1, 1, 1, 2, 2, 4, 4, 4, 5 };
+            int[] sides = { 0, -2, -1, 1, 2, -1, 1, -2, 0, 2, 0 };
+            var data = SeasonDataBuilder.Build(TestData.Season(), _ => { });
+            data.Players.Clear();
+            for (int i = 0; i < 11; i++)
+                data.Players.Add(new PlayerSeason { Name = "P" + codes[i], PersonId = (uint)(500 + i), Appearances = 33, Starts = 33, AverageRating = 6.98,
+                    Position = codes[i], PositionLine = lines[i], LineupStarts = 33, SlotStarts = new Dictionary<string, int> { [codes[i]] = 33 } });
+            var swing = data.Players[4];
+            swing.AverageRating = 7.36;
+            swing.Appearances = swing.Starts.Value - 15;
+            swing.Position = left > right ? "DL" : "DR";
+            swing.Positions = natural;
+            swing.LineupStarts = left + right;
+            swing.SlotStarts = new Dictionary<string, int> { ["DL"] = left, ["DR"] = right }.Where(x => x.Value > 0).ToDictionary(x => x.Key, x => x.Value);
+            data.Players[1].Positions = "D/WB (L)";
+            data.MatchLineup = new TacticalLineup { Formation = "4-2-3-1", MatchesWithLineup = 40, MatchesInFormation = 30,
+                Players = codes.Select((c, i) => new LineupPlayer { Name = "P" + c, Position = c, Line = lines[i], IndexAcrossPitch = sides[i], Starts = 33 }).ToList() };
+            var pitch = ReportBuilder.Build(data, TestData.English(), TestData.Money, "test").Sections.SelectMany(s => s.Blocks).OfType<Pitch>().First();
+            var back = pitch.Lines.Single(l => l.Any(p => p.Position == "DCL")).OrderBy(p => p.X).ToArray();
+            Assert.Equal(new[] { "PDL", "PDCL", "PDCR", "PDR" }, back.Select(p => p.Name));
+            Assert.Equal(new[] { "DL", "DCL", "DCR", "DR" }, back.Select(p => p.Position));
+        }
+
         [Fact]
         public void BestElevenUsesTheMostFrequentCompetitiveStartingShapeAndSelectsEachPlayerOnce()
         {

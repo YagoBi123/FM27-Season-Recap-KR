@@ -220,6 +220,24 @@ namespace SeasonReview.Tests
         }
 
         [Fact]
+        public void PlayersKeepTheirOwnRoleUnlessClearlyBetter()
+        {
+            var d = Snapshot();
+            foreach (string role in "GK DL DC DC DR".Split(' ')) Add(d, role);
+            var holder = Add(d, "CDM", 7.0);
+            var second = Add(d, "CDM", 6.7);
+            var ten = Add(d, "CAM", 6.9);
+            var winger = Add(d, "LW", 7.1);
+            winger.Positions = "M (LC), AM (L)";
+            Add(d, "LW", 7.2); Add(d, "RW"); Add(d, "ST");
+            var shape = SeasonMerit.For(d).Shapes.Single(s => s.Name == "4-2-3-1");
+            var pivots = shape.Slots.Where(s => s.Role == "DM").Select(s => s.Id).ToArray();
+            Assert.Contains(holder.PersonId.ToString(), pivots);
+            Assert.Contains(second.PersonId.ToString(), pivots);
+            Assert.Equal(ten.PersonId.ToString(), shape.Slots.Single(s => s.Role == "AMC").Id);
+        }
+
+        [Fact]
         public void ExactAssignmentLeavesVersatilePlayerForScarceRole()
         {
             var d = Snapshot();

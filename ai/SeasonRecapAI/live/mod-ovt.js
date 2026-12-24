@@ -1,10 +1,10 @@
 // ovt-v1 (jacob 12-22 23:08 KST "전체적으로 다른 컨셉들 5가지 테마" · "모든 오버레이" · "코인샵에넣자", picked all five 23:22): 만화 한 컷 · 오락실 대전 ·
-// 출발 안내판 · 나전칠기 · 유니폼. Fetched only while one of the five is worn. The worn id of each slot is already on <body> (app.js ysSync,
+// 출발 안내판 · 나전칠기 · 유니폼. Fetched only while one of the concept sets is worn (12-23: 네온 골목, 분식집 메뉴판, 영수증, 70년대 포스터 joined). The worn id of each slot is already on <body> (app.js ysSync,
 // data-ys-<slot>); this file fetches that theme's sheet and names the theme on the stage pieces (data-ovt), whose looks live in v6-ovt*.css.
 (function (Y) {
   'use strict';
   if (!Y || !Y.mods || Y.mods.ovt) return;
-  const IDS = /^(manga|arcade|depart|najeon|jersey)$/, PIECE = { top: '#stBoard', cap: '#ovCapS', scorer: '#ovScorer', other: '#ovFan' };
+  const IDS = /^(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy)$/, PIECE = { top: '#stBoard', cap: '#ovCapS', scorer: '#ovScorer', other: '#ovFan' };
   function sheet(name) {
     const id = 'ovtCss-' + name; if (document.getElementById(id)) return;
     const l = document.createElement('link'); l.id = id; l.rel = 'stylesheet';

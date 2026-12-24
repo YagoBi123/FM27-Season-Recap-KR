@@ -84,7 +84,7 @@ namespace SeasonReview
                 {
                     fx.Warming = true;
                     int kind = fx.Warmed + 1;
-                    PaintGoalFx(fx, new GoalFxArt.Call { Kind = kind, Home = 1, Word = kind == 2 ? "실점" : "GOAL!", Club = club, Sharp = .75f });
+                    PaintGoalFx(fx, new GoalFxArt.Call { Kind = kind, Home = 1, Word = kind == 2 ? SceneWords.Say("실점") : "GOAL!", English = SceneWords.English, Club = club, Sharp = .75f });
                     return;
                 }
                 if (!PumpGoalFx(fx)) return;
@@ -179,13 +179,13 @@ namespace SeasonReview
             if (fx == null) return false;
             fx.Active = false;
             if (fx.Broken || fx.Art == null || fx.Root == null || fx.Id != GoalFxId || !fx.Art.Has(g.Text) || g.Home < 0 || g.Away < 0) { ShowGoalFx(); return false; }
-            bool against = g.Kind == LabKind.Against, cancel = g.Kind == LabKind.Cancel;
+            bool against = g.Kind == LabKind.Against, cancel = g.Kind == LabKind.Cancel, check = g.Kind == LabKind.Check;
             fx.Warming = false; fx.Live = null; fx.Settled = false; fx.Asked = DateTime.UtcNow;
             PaintGoalFx(fx, new GoalFxArt.Call
             {
-                Kind = against || cancel ? 2 : g.Kind == LabKind.Goal ? 0 : 1,
+                Kind = against || cancel || check ? 2 : g.Kind is LabKind.Goal or LabKind.Stands ? 0 : 1,
                 Home = g.Home, Away = g.Away, OldHome = g.OldHome, OldAway = g.OldAway, Word = g.Text,
-                Head = cancel ? "기록 정정" : against ? "실점" : "골 도착", Minute = _igMinText ?? "",
+                English = SceneWords.English, Head = check ? "VAR" : SceneWords.Say(cancel ? "기록 정정" : against ? "실점" : "골 도착"), Minute = _igMinText ?? "",
                 Marks = g.Kind is LabKind.Hat or LabKind.Many ? g.Marks.Split(' ', StringSplitOptions.RemoveEmptyEntries) : Array.Empty<string>(),
                 Club = GoalFxClub(), Sharp = Mathf.Clamp(PpPanelScale() * LabSize, .7f, 1.4f)
             });

@@ -97,3 +97,18 @@ body.v6 .view .dk-card > h4:first-child, body.v6 .view .dk-card > .gm-race > h4:
 /* lead-rank-v1: 1·2·3 column in front of the leader rows */
 body.v6 .view .lead .lrow.rk{ grid-template-columns: 18px 22px minmax(0, 1fr) auto; }
 
+
+/* ink-tint-v1: 푸른빛이 돌던 글자를 이 테마의 회색 두 단계로 (바탕이 늘 어두운 칸이라 어두운 모드에서만) */
+html:not([data-theme="light"]) body.v6 .view > .match642 { --md-paper: #ededed; --md-muted: #b4b4b4; }
+html:not([data-theme="light"]) #view-records .nl-board { --nl-ink: #ededed; --nl-sub: #b4b4b4; }
+html:not([data-theme="light"]) .d642 { --fg: #ededed; --sub: #b4b4b4; }
+html:not([data-theme="light"]) #view-scout :is(.ez, .ez-old, .ez-more) { --fog: #b4b4b4; }
+html:not([data-theme="light"]) body.v6 .match642 :is(.md-btn, [data-md-filter], .md-initial):not(.md-on) { color: #ededed; }
+html:not([data-theme="light"]) body.v6 .match642 table.md-table th { color: #b4b4b4 !important; }
+html:not([data-theme="light"]) #view-youth table th:not([aria-sort]) { color: #b4b4b4 !important; }
+html:not([data-theme="light"]) :is(#view-squad td[data-fm-order], #view-youth .yroom-cols .ytable td:nth-child(3)) { color: #b4b4b4; }
+html:not([data-theme="light"]) body.v6 #view-predict td.pj { color: #ededed !important; }
+html:not([data-theme="light"]) :is(.pm-post, .pm-cand, .pm-lead, .pm-shelf, .pm-lg, .pm-chip, .pm-recap, .pm-dialog, .pm-note) { --pm-sub: #b4b4b4; }
+html:not([data-theme="light"]) .pm-t.pm-empty :is(b, small) { color: #b4b4b4; }
+html:not([data-theme="light"]) .pm-lg .pm-tabs button:not(.on, [aria-selected="true"], [aria-pressed="true"]) { color: #ededed; }
+html:not([data-theme="light"]) .d642 .d-ohero :is(small, header .d-name) { color: #ededed; }

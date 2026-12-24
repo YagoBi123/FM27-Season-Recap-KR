@@ -130,6 +130,7 @@ namespace SeasonReview
         {
             if (v.Mode == null) return;
             float w = v.Compact ? v.MiniW : v.LargeW;
+            if (GoalArtOn && !v.Compact) { w = BoardArt.Scorer.W; if (GoalArtHeight is var tall && (force || v.BaseW != w || v.BaseH != tall)) { v.BaseW = w; v.BaseH = tall; _mvScorer.BindReflow(w * v.K, tall * v.K, v.Reflow); } else ReflowScorer(v.Width, v.Height); return; }
             float h = v.Compact ? ScorerCompactH : (v.SeasonVisible || v.Model == null ? 248 : 159) + (v.HasRibbon ? 26 : 0);
             if (force || v.BaseW != w || v.BaseH != h)
             {
@@ -171,6 +172,7 @@ namespace SeasonReview
                 return;
             }
 
+            if (GoalArtOn) { LayGoalArt(width, height); SetScorerFold(ScorerFolded); return; }
             R3CardRect(v.Main, 0, 0, width, height);
             R3CardRect(v.Header, 0, 0, width, head);
             float comp = Mathf.Min(96 * x, R3Em(v.Comp.text) * Mathf.Max(floor, 14 * k) + 5 * x);
@@ -292,7 +294,7 @@ namespace SeasonReview
             {
                 if (_fjView != v) return;
                 v.Inside = false;
-                v.DetailDue = v.Expanded ? DateTime.UtcNow.AddSeconds(3) : DateTime.MinValue;
+                v.DetailDue = v.Expanded && !ScorerDetailPreference ? DateTime.UtcNow.AddSeconds(3) : DateTime.MinValue;   // opened by a press: it stays
             }));
             var click = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(InFmCost.Bind<PointerDownEvent>(evt =>
             {
@@ -318,7 +320,8 @@ namespace SeasonReview
                 v.Expanded = v.Inside;
                 ReflowScorerDetails(v, false);
             }
-            if (v.Expanded) PlaceScorerDetails(v);
+            if (v.Expanded && v.Details != null) PlaceScorerDetails(v);
+            TickPane(v, now);
         }
 
         private ScorerDetails CreateScorerDetails(ScorerFjView v)
@@ -391,18 +394,21 @@ namespace SeasonReview
         private void ReflowScorerDetails(ScorerFjView v, bool folded)
         {
             bool full = !folded && !v.Compact && v.Model != null;
-            SetScorerDisplay(v.More, full);
-            if (!full || !v.Expanded)
+            bool pane = full && PaneHere(v), drawn = GoalArtOn;   // the drawn card needs no strip of its own under it
+            SetScorerDisplay(v.More, full && !drawn);
+            if (full) WantPane(pane && v.Expanded); else HidePane();
+            if (!full || !v.Expanded || pane || drawn)
             {
                 if (v.Details != null) SetScorerDisplay(v.Details.Pane, false);
                 if (!full) { v.DetailDue = DateTime.MinValue; return; }
+                if (drawn) return;
             }
-            v.Hint.text = v.Expanded ? "마우스를 떼면 3초 뒤 접힘" :
-                v.ShowRace && v.Model.Race != null ? "최근 경기 표 · 득점왕 경쟁" : "최근 경기 표";
+            v.Hint.text = v.Expanded ? ScorerDetailPreference ? "누르면 접어요" : "마우스를 떼면 3초 뒤 접힘" :
+                v.ShowRace && v.Model.Race != null ? "최근 경기 · 득점왕 경쟁" : "최근 경기";
             v.Toggle.text = v.Expanded ? "접기 ▲" : "자세히 ▼"; // ▴▾ are not in FM's font (showed as □)
             float footer = ScorerMoreH(v);
             R3CardRect(v.More, 0, v.Height - footer, v.Width, footer);
-            if (!v.Expanded) return;
+            if (!v.Expanded || pane) return;
             v.Details ??= CreateScorerDetails(v);
             BindScorerDetails(v);
             v.Details.Positioned = false;
@@ -414,7 +420,7 @@ namespace SeasonReview
         private void PlaceScorerDetails(ScorerFjView v)
         {
             var d = v.Details;
-            if (d == null || v.Height <= 0) return;
+            if (d == null || v.Height <= 0 || GoalArtOn || PaneHere(v)) return;
             var card = _scorerCard.worldBound;
             var screen = v.Root.worldBound;
             if (!(card.height > 0 && screen.height > 0)) return;

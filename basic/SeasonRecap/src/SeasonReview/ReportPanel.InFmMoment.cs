@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Il2CppInterop.Runtime;
@@ -37,7 +38,7 @@ namespace SeasonReview
             internal readonly List<MomentBox> Boxes = new();
             internal IEnumerator<int> Building;
             internal GameObject Host; internal PanelSettings Own; internal VisualElement Root; internal LabPart Stage;
-            internal bool Ready, Playing; internal HashSet<string> Marks;
+            internal bool Ready, Playing, English; internal HashSet<string> Marks;
             internal float U, PanelW, PanelH; internal DateTime Asked, Began;
         }
 
@@ -154,7 +155,7 @@ namespace SeasonReview
                 _momentArmed = armed;
                 if (v?.Playing != true) return;
             }
-            else if (v == null || !v.Playing && (_momentArmed?.Id != armed.Id || _momentArmed?.Club != armed.Club))
+            else if (v == null || !v.Playing && (_momentArmed?.Id != armed.Id || _momentArmed?.Club != armed.Club || v.English != SceneWords.English))
             {
                 _momentArmed = armed;
                 if (goal || _moment != null || R3KickHold()) return;
@@ -300,7 +301,12 @@ namespace SeasonReview
         private MomentView StartMoment(InFmMomentStore.Play play, bool save, DateTime now)
         {
             LivePictureDecoder();
-            var v = new MomentView { Play = play, Save = save, Asked = now, Marks = new HashSet<string>(play.Marks) };
+            var v = new MomentView { Play = play, Save = save, Asked = now, Marks = new HashSet<string>(play.Marks), English = SceneWords.English };
+            if (v.English)   // scene-lang-v1: the art has its English letters under the mark "en"; the page sends its lines in Korean
+            {
+                v.Marks.Add("en");
+                foreach (var key in play.Text.Keys.ToArray()) play.Text[key] = SceneWords.En(play.Text[key]);
+            }
             int club = MomentClub(play.Club);
             var stop = v.Stop.Token;
             v.Work = Task.Run(() =>   // System and Core only on this worker

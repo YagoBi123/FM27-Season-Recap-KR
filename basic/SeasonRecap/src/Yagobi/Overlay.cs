@@ -102,6 +102,7 @@ namespace Yagobi
             try
             {
                 if (!_shown || _moving || _drag || _rsz || _rszHot || _addon != null) return;
+                if ((_reR != 0 || _reB != 0) && (DateTime.UtcNow - _reAt).TotalSeconds > 3) SavePlace();   // ov-ledge-keep-v1b: a page that never reached the dragged size does not keep the anchor
                 var fm = FmMain();
                 if (fm == IntPtr.Zero || IsIconic(fm)) return;
                 double old = Fit * Mon;
@@ -270,8 +271,9 @@ namespace Yagobi
                 if (!_rszMoved) { int d = Math.Max(L || R ? Math.Abs(dx) : 0, T || B ? Math.Abs(dy) : 0); if (d < (int)(4 * DeviceDpi / 96f)) return; _rszMoved = true; }   // ov-edge4-v1: a plain press (a click on ✕ near the edge) changes nothing
                 var a = ClampArea(); float sc = Sc;
                 int w = Width, h = Height, x = Left, y = Top, r0 = _rszP0.X + _rszS0.Width, b0 = _rszP0.Y + _rszS0.Height, minW = (int)(160 * sc), minH = (int)(60 * sc);
-                if (R) w = Math.Max(minW, Math.Min(a.Right - Left, _rszS0.Width + dx));
-                if (L) { w = Math.Max(minW, Math.Min(r0 - a.Left, _rszS0.Width - dx)); x = r0 - w; }   // the right side stays put
+                int maxW = Math.Max(minW, (int)(900 * sc));   // ov-box-900-v1: the size message is capped at 900 CSS px, so a wider box only cut the page
+                if (R) w = Math.Max(minW, Math.Min(maxW, Math.Min(a.Right - Left, _rszS0.Width + dx)));
+                if (L) { w = Math.Max(minW, Math.Min(maxW, Math.Min(r0 - a.Left, _rszS0.Width - dx))); x = r0 - w; }   // the right side stays put
                 if (B) h = Math.Max(minH, Math.Min(a.Bottom - Top, _rszS0.Height + dy));
                 if (T) { h = Math.Max(minH, Math.Min(b0 - a.Top, _rszS0.Height - dy)); y = b0 - h; }   // the bottom stays put
                 if (w != Width || h != Height || x != Left || y != Top) { _size = new Size(w, h); Bounds = new Rectangle(x, y, w, h); Round(); }
@@ -279,6 +281,17 @@ namespace Yagobi
                 if (Math.Abs(cw - _boxSentW) >= 2 || Math.Abs(ch - _boxSentH) >= 2) { _boxSentW = cw; _boxSentH = ch; BoxToPage(cw, ch, false); }
             }
             catch (Exception) { }
+        }
+        // ov-ledge-keep-v1 (PC 12-24: chat widened by its left edge slid right after release, 454x475 at 1444 → 548x475 at 1444): the first
+        // size message after the drop can still carry the old width (the 250 ms held one, or the page before it applied the box). It was
+        // placed against the kept right side, that spot (the old left) was saved and the anchor dropped, so the real new width then grew
+        // to the right. The anchor now stays until the page's size is the dragged one, or 3 s have passed.
+        private int _reW, _reH; private DateTime _reAt;
+        private bool ReSettled()
+        {
+            int t = (int)(4 * Sc) + 2;
+            bool ok = (_reW == 0 || Math.Abs(_size.Width - _reW) <= t) && (_reH == 0 || Math.Abs(_size.Height - _reH) <= t);
+            return ok || (DateTime.UtcNow - _reAt).TotalSeconds > 3;
         }
         private async void BoxToPage(int w, int h, bool fin)
         {
@@ -326,7 +339,7 @@ namespace Yagobi
         private async void EndResize()
         {
             _rsz = false; int md = _rszMode; _rszMode = 0; UiOp.Note(Kind + " resize " + md + " " + _zoom.ToString("0.00", CultureInfo.InvariantCulture));
-            if (md >= 2 && (!_rszMoved || (Size == _rszS0 && Location == _rszP0))) { _rszFlushR = false; return; }   /* ov-edge4-v1: a press on the band without dragging (a click on a button near the edge) saves no size */ if (md >= 2) { bool hz = SideL(md) || SideR(md), vt = SideT(md) || SideB(md); YLog.Write("오버레이 크기 바꿈(" + (hz && vt ? "가로·세로" : hz ? "가로" : "세로") + "): " + Kind + " " + Width + "x" + Height); SavePlace(); if (SideL(md)) _reR = _rszP0.X + _rszS0.Width; if (SideT(md)) _reB = _rszP0.Y + _rszS0.Height; BoxToPage(hz ? (int)Math.Round(Width / Sc) : 0, vt ? (int)Math.Round(Height / Sc) : 0, true); return; }
+            if (md >= 2 && (!_rszMoved || (Size == _rszS0 && Location == _rszP0))) { _rszFlushR = false; return; }   /* ov-edge4-v1: a press on the band without dragging (a click on a button near the edge) saves no size */ if (md >= 2) { bool hz = SideL(md) || SideR(md), vt = SideT(md) || SideB(md); YLog.Write("오버레이 크기 바꿈(" + (hz && vt ? "가로·세로" : hz ? "가로" : "세로") + "): " + Kind + " " + Width + "x" + Height); BoxToPage(hz ? (int)Math.Round(Width / Sc) : 0, vt ? (int)Math.Round(Height / Sc) : 0, true);   /* ov-ledge-keep-v1b: the box reaches the page before the place does, so the page's next size is already the new one */ SavePlace(); if (SideL(md)) _reR = _rszP0.X + _rszS0.Width; if (SideT(md)) _reB = _rszP0.Y + _rszS0.Height; _reW = hz ? Width : 0; _reH = vt ? Height : 0; _reAt = DateTime.UtcNow; return; }
             YLog.Write("오버레이 크기 바꿈(모서리): " + Kind + " " + Math.Round(_zoom * 100) + "%");
             SavePlace();   // the top-left stays where the user left it
             try { if (_web.CoreWebView2 != null) await _web.CoreWebView2.ExecuteScriptAsync("window.__ovZoomed&&window.__ovZoomed(" + _zoom.ToString("0.00", CultureInfo.InvariantCulture) + ")"); } catch (Exception) { }
@@ -544,7 +557,7 @@ namespace Yagobi
             RefreshFit();
             try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovMax=" + HCap().ToString(CultureInfo.InvariantCulture) + ";"); } catch (Exception) { }
             try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovAll=1;"); } catch (Exception) { }
-            try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovGrip=1;window.__ovGlass=1;window.__ovHot=1;"); } catch (Exception) { }   // grip-v1: this exe knows ov:grip   // layout-v1: this exe knows ov:alldone / ov:undo
+            try { await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__ovGrip=1;window.__ovGlass=1;window.__ovHot=2;"); } catch (Exception) { }   // grip-v1: this exe knows ov:grip   // layout-v1: this exe knows ov:alldone / ov:undo
             try { if (WebZoom(_zoom) < 0.999) _web.ZoomFactor = WebZoom(_zoom); } catch (Exception) { }   // ov-fit-small-v3: small from the first paint
             core.Navigate(_url);
         }
@@ -560,14 +573,14 @@ namespace Yagobi
             // ov-wake-v1 (jacob 12-19 BOL v LEY: 정보창·채팅 showed as empty light boxes; the page logged 'paint doc=hidden raf=0'):
             //   a shown window whose page says it is hidden gets its web view switched off and on, which makes WebView2 paint again.
             if (message == "ov:wake") { Wake(); return; }   // ov-wake-v2: logged, faster, and a window-level retry when the first switch did not help
-            if (message.StartsWith("ov:hot:", StringComparison.Ordinal))   // one-hot-v1: "ov:hot:x:y:w:h;x:y:w:h;…" (CSS px, up to 4 small spots), "ov:hot:" = none
+            if (message.StartsWith("ov:hot:", StringComparison.Ordinal))   // one-hot-v1: "ov:hot:x:y:w:h;x:y:w:h;…" (CSS px, small spots), "ov:hot:" = none   // chat-play-v1: six spots up to 480 x 60 (the manager's row under the chat); the page reads window.__ovHot = 2
             {
                 var list = new System.Collections.Generic.List<Rectangle>();
                 foreach (var part in message.Substring(7).Split(';'))
                 {
-                    var hq = part.Split(':'); if (hq.Length != 4 || list.Count >= (_ckWin || _stWin ? 8 : 4)) continue; var hn = new int[4]; bool okq = true;
+                    var hq = part.Split(':'); if (hq.Length != 4 || list.Count >= (_ckWin || _stWin ? 8 : 6)) continue; var hn = new int[4]; bool okq = true;
                     for (int i = 0; i < 4; i++) okq &= int.TryParse(hq[i], NumberStyles.None, CultureInfo.InvariantCulture, out hn[i]);
-                    if (okq && hn[2] > 0 && hn[3] > 0) list.Add(new Rectangle(hn[0], hn[1], Math.Min(_ckWin || _stWin ? 1400 : 160, hn[2]), Math.Min(_ckWin || _stWin ? 900 : 60, hn[3])));   // pp-ov-v1: the player panel's header row and its 항목 list are wide
+                    if (okq && hn[2] > 0 && hn[3] > 0) list.Add(new Rectangle(hn[0], hn[1], Math.Min(_ckWin || _stWin ? 1400 : 480, hn[2]), Math.Min(_ckWin || _stWin ? 900 : 60, hn[3])));   // pp-ov-v1: the player panel's header row and its 항목 list are wide
                 }
                 _hots = list.ToArray();
                 return;
@@ -579,6 +592,9 @@ namespace Yagobi
                 return;
             }
             if (message == "ov:fg:any" || message == "ov:fg:game") { _gameOnly = message == "ov:fg:game"; _fgOk = ForegroundOk(); ApplyOpacity(); return; }
+            // ck-title-drag-v1 (#336): the 👁 list is moved by its title — the page reports the press, the window follows the mouse like an
+            // Alt+drag (same tick, same save on release). Only that window, only while the left button is really down.
+            if (message == "ov:hold") { try { if (_ckWin && _shown && !_drag && !_moving && !_rsz && _addon == null && GetAsyncKeyState(0x01) < 0) { var cp = Cursor.Position; if (Bounds.Contains(cp)) { _drag = true; _dragOffset = new Point(cp.X - Left, cp.Y - Top); UiOp.Note(Kind + " title drag"); } } } catch (Exception) { } return; }
             if (message.StartsWith("ov:pos:", StringComparison.Ordinal))
             {
                 var d = message.Substring(7).Split(':');
@@ -645,7 +661,7 @@ namespace Yagobi
             RefreshFit();
             try { double zf = WebZoom(_zoom); if (Math.Abs(_web.ZoomFactor - zf) > 0.001) _web.ZoomFactor = zf; } catch (Exception) { }   // ov-fit-small-v3: a navigation that dropped the zoom gets it back
             float scale = Sc;   // ov-rsz-v1: × the user's zoom
-            _size = new Size((int)(Math.Max(120, Math.Min(900, w)) * scale), (int)(Math.Max(24, Math.Min((int)(HCap() / _zoom), h)   /* lines-plus3b-v1: 560 → 760 (three more chat lines + the info board in one window) */) * scale));
+            _size = new Size((int)(Math.Max(120, Math.Min(_ckWin ? 1400 : 900, w)) * scale), (int)(Math.Max(24, Math.Min((int)(HCap() / _zoom), h)   /* lines-plus3b-v1: 560 → 760 (three more chat lines + the info board in one window) */) * scale));
             if (_addon != null) _size = AddonSize(GameArea(), _addonScale, _zoom);
             if (_stWin) _size = GameArea().Size;   // ov-stage-v1: always FM's whole picture
             bool first = !_shown;
@@ -654,7 +670,7 @@ namespace Yagobi
             // ov-ck-v1: the checklist opens down over the other windows on FM, so it comes to the top of the always-on-top band (no activation)
             if (_ckWin && (first || _size.Height > Height)) { try { SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); } catch (Exception) { } }
             if ((_moving || _drag) && !first) { if (Size != _size) { Size = _size; Round(); } }
-            else { Place(); if (!_rsz && !_moving && (_reR != 0 || _reB != 0)) SavePlace();   /* ov-edge4-v1: one-shot — the page's new size is placed against the fixed side, then that spot is saved */ if (_moving && !_moveFromSet) { _moveFromSet = true; _moveFrom = Location; } }
+            else { Place(); if (!_rsz && !_moving && (_reR != 0 || _reB != 0) && ReSettled()) SavePlace();   /* ov-edge4-v1: one-shot — the page's new size is placed against the fixed side, then that spot is saved */ if (_moving && !_moveFromSet) { _moveFromSet = true; _moveFrom = Location; } }
             ApplyOpacity();
         }
 

@@ -416,7 +416,7 @@
 
       const filtered=results.filter(x=>!location||x.g===location);
       view.innerHTML='<div class="sv-kicker">FIND SETTINGS</div><h2 aria-live="polite">“'+esc(val)+'”　'+filtered.length+'건</h2><small>'+
-        (results.length?'결과를 누르면 해당 설정으로 이동해요. Esc로 목록에 돌아옵니다.':'다른 이름으로 찾아보세요. 이 PC에서 쓸 수 있는 설정만 표시해요.')+
+        (results.length?'결과를 누르면 그 설정으로 이동해요. Esc로 목록에 돌아옵니다.':'다른 이름으로 찾아보세요. 이 PC에서 쓸 수 있는 설정만 표시해요.')+
         '</small><div class="sv-locs">'+groups.map(g=>'<button type="button" aria-pressed="'+(g===location)+'">'+(g?meta[g][0]:'전체')+'　'+(g?results.filter(x=>x.g===g).length:results.length)+'</button>').join('')+
         '</div><div class="sv-well">'+filtered.map(x=>'<button type="button" class="sv-result" data-sv-at="'+x.g+'"><span>'+icon(x.g)+meta[x.g][0]+'</span><b>'+esc(x.name)+'</b><small>'+esc(effect(x))+'</small>'+icon('right')+'</button>').join('')+'</div>';
       many(view,'.sv-locs button').forEach((el,i)=>el.onclick=()=>{location=groups[i];api.search(q.value,true);one(view,'[aria-pressed=true]')?.focus()});
@@ -469,14 +469,14 @@
         if(help&&small&&!small.childElementCount){small.textContent=help;n.title=help}
       });
     };
-    rename('data-nstheme','앱 바탕색','밝은 화면과 어두운 화면 중 고릅니다. 테마마다 색이 다릅니다.');
+    rename('data-nstheme','앱 바탕색',window.YG && window.YG.ownUi && window.YG.ownUi() ? '지금 테마는 밝은 화면 하나로만 만들었어요.' : '밝은 화면과 어두운 화면 중 고릅니다. 테마마다 색이 다릅니다.');
     rename('data-nszoom','화면 배율','글자와 버튼을 함께 키웁니다. 자동은 창 크기에 맞춥니다.');
     rename('data-nsclub','구단 색 강조','버튼과 선택 표시 등에 구단 색을 씁니다.');
     rename('data-nshot','FM 실행 중 업데이트 적용','경기 중이면 끝날 때까지 기다립니다. 끄면 FM을 다시 켤 때 적용해요.');
     rename('data-nsig','FM 안 결산과 경기 표시 허용');
     rename('data-nscapa','현재·잠재 능력 공개 범위','기본은 다 끄기예요. 선수단과 이적시장 표시만 바뀌며 추천과 점수에는 쓰지 않아요.');
     rename('data-lightguard','끊길 때 효과 줄이기','끊김이 감지되면 잠시 화면 효과를 줄이에요.');
-    rename('data-nsperf','경기 기록 갱신 빈도','자주 갱신할수록 경기 중 처리할 기록이 늘어납니다.');
+    rename('data-nsperf','경기 기록 갱신 빈도','자주 갱신할수록 경기 중 처리할 기록이 늘어나요.');
     rename('data-stovt="on"','팬 채팅','경기 중 팬 반응을 야고비 창에 띄워요.');
     rename('data-stov="op"','채팅창 진하기','채팅창 배경의 진하기를 고릅니다.');
     rename('data-stov="when"','채팅창을 띄울 때','경기 전체 또는 3D 장면에만 표시해요.');
@@ -547,7 +547,7 @@
       basic: ['기본', '경기 화면과 세이브 안내만 바꿉니다. 설치·연결·단축키·창 위치와 경기 조작은 유지해요.'],
       screen: ['화면', '배율·표 간격·접근성만 바꿉니다. 테마와 꾸미기는 그대로 둬요.'],
       web: ['팬 채팅', '표시와 시간만 바꿉니다. 창 배치·장착품·채팅 참여와 예측은 유지해요.'],
-      fm: ['FM 안 그래픽', 'FM 안 설정과 위치 파일은 보호해요. 바꾸려면 해당 항목에서 직접 선택하세요.'],
+      fm: ['FM 안 그래픽', 'FM 안 설정과 위치 파일은 보호해요. 바꾸려면 그 항목에서 직접 선택하세요.'],
       noti: ['알림 · 소리', '앱 알림과 전체 음소거만 바꿉니다. 소리 장착·구매·기록과 FM 안 알림은 유지해요.'],
       ai: ['AI', '연결 정보·한도·기록은 보호해요. 작성 범위는 요청이 늘 수 있어 직접 선택해야 해요.'],
       advanced: ['고급', '전술 화면의 표시와 계산만 바꿉니다. AI·FM 설정·자동 진행·실험 기능은 유지해요.']
@@ -837,7 +837,7 @@
     if(s){
       const tip=document.createElement('p');
       tip.className='sv-load';
-      tip.textContent='실시간 평점과 순위표를 켜면 읽을 기록이 늘어납니다. 아래 수치는 지난 1분의 멈춤 기록이며 FM의 FPS는 제공되지 않아요.';
+      tip.textContent='실시간 평점과 순위표를 켜면 읽을 기록이 늘어나요. 아래 수치는 지난 1분의 멈춤 기록이며 FM의 FPS는 제공되지 않아요.';
       s.before(tip);
     }
     const art=one(b,'[data-nsart]')?.closest('label');
@@ -903,6 +903,7 @@
 .st-ov .sv2 .sv-body .st-card :is(.st-tog,.st-opt,.st-link) :is(small,b){max-height:none;display:block;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.5}
 .st-ov .sv2 .sv-body :is(.st-tog,.st-opt,.st-link) small{font-size:12px;color:var(--sv-m)}
 .st-ov .sv2 .sv-body :is(.st-tog,.st-opt,.st-link) b{font-size:14px;color:var(--sv-f)}
+.st-ov .sv2 .sv-body .st-card .st-link small :is(b,span){display:inline;font-size:inherit}
 .st-ov .sv2 .sv-body .st-card .st-opt{display:flex;flex-flow:row wrap!important;gap:8px;align-items:center;justify-content:space-between}
 .st-ov .sv2 .sv-body .st-card .st-ol{min-width:0;flex:1 1 170px;text-align:left}
 .st-ov .sv2 .sv-body .st-card .seg{max-width:100%;flex-wrap:wrap}

@@ -59,7 +59,7 @@
         + (CLI_TIER[id] ? '<div class="as-f col"><span>모델</span>' + tierBtns(CLI_TIER[id].map(function (x, i) { return { t: TIER[i], id: x }; }), c.model || '', 'data-as-clitier') + '</div>' : '')
         + '<label class="as-f"><span>' + (CLI_TIER[id] ? '직접 입력' : '모델') + '</span><input type="text" data-as-climodel list="asCliModels" spellcheck="false" value="' + esc(c.model || '') + '" placeholder="' + esc(c.toolModel ? '비워 두면 도구 설정: ' + c.toolModel : '비워 두면 도구 기본값') + '"><button type="button" class="ghost s" data-as-clisave="' + id + '">모델 저장</button></label>'
         + '<datalist id="asCliModels">' + (CLI_MODELS[id] || []).map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist>'
-        + '<p class="as-hint">모델 저장은 도구를 전환하지 않습니다. 입력 예　' + esc((CLI_MODELS[id] || []).join(' · ')) + ' (이름은 도구가 받는 그대로)</p>'
+        + '<p class="as-hint">모델 저장은 도구를 전환하지 않아요. 입력 예　' + esc((CLI_MODELS[id] || []).join(' · ')) + ' (이름은 도구가 받는 그대로)</p>'
         + '<div class="as-acts"><button type="button" class="primary" data-as-use="' + id + '"' + (c.found ? '' : ' disabled') + '>' + (using ? '현재 사용 중' : '이 도구로 전환') + '</button></div></div>';
     }
     if (id === 'auto') {
@@ -75,7 +75,7 @@
       + modelRow(p, m)
       + (t ? (t.ok ? '<div class="as-res ok"><b>연결 성공</b> <small>' + esc(t.model || '') + ' · ' + ((t.ms || 0) / 1000).toFixed(1) + '초</small><q>' + esc(t.said || '') + '</q></div>'
         : '<div class="as-res bad"><b>연결 실패</b><code>' + esc(t.error || '') + '</code><button type="button" class="ghost s" data-as-help>문제 해결</button></div>') : '')
-      + '<p class="as-hint">모델 목록은 AI를 열 때 한 번 불러와요(요금 없음). 연결 시험은 선택한 주소로 보냅니다. 시험은 사용량 표에 잡히지 않으며 요금이 발생할 수 있습니다.</p>'
+      + '<p class="as-hint">모델 목록은 AI를 열 때 한 번 불러와요(요금 없음). 연결 시험은 선택한 주소로 보냅니다. 시험은 사용량 표에 잡히지 않으며 요금이 발생할 수 있어요.</p>'
       + '<div class="as-acts"><button type="button" class="ghost" data-as-test' + (st.busy && st.busy !== 'list' ? ' disabled' : '') + '>' + (st.busy === 'test' ? '시험 중…' : '실제 요청으로 연결 시험') + '</button>'
       + '<button type="button" class="primary" data-as-save' + (st.busy && st.busy !== 'list' ? ' disabled' : '') + '>' + (using ? '현재 연결 저장' : '저장하고 이 AI로 전환') + '</button></div></div>';
   }
@@ -109,13 +109,13 @@
     var curName = cur === 'auto' ? '자동' : /^cli-/.test(cur) ? CLI[cur.slice(4)][0] : prov(cur) ? s.label : cur === 'off' ? '꺼짐' : cur === 'manual' ? '요청문 복사' : '-';
     var useName = s.using ? (s.using === 'api' ? s.label : CLI[s.using] ? CLI[s.using][0] : s.using) : '';
     return '<div class="as-now">저장된 연결 <b>' + esc(curName) + '</b>' + (s.engine === 'api' && !s.ready ? ' <em class="as-warnb">연결 확인 필요</em>' : '') + (useName ? ' <span class="as-model">실제 사용　' + esc(cur === 'auto' ? useName + ' · ' : '') + '모델 <b>' + esc(s.usingModel || '-') + '</b></span>' : '') + '</div>'
-      + '<h4>구독 도구　<small>설치 여부만 확인합니다.</small></h4><div class="as-grid">'
+      + '<h4>구독 도구　<small>설치 여부만 확인해요.</small></h4><div class="as-grid">'
       + tile('auto', '자동', '깔린 도구 → 저장한 API 순', cur === 'auto', '', 'sel-' + (st.sel === 'auto'))
       + ['claude', 'codex', 'gemini'].map(function (id) { return tile('cli-' + id, CLI[id][0], CLI[id][1], cur === 'cli-' + id, '<em class="as-b ' + (found[id] ? 'y' : 'n') + '">' + (found[id] ? '설치됨' : '없음') + '</em>', 'sel-' + (st.sel === 'cli-' + id)); }).join('') + '</div>'
       + '<h4>API 키 · 내 PC AI　<small>아래에서 저장해야 연결이 바뀝니다.</small></h4><div class="as-grid">'
       + s.providers.map(function (p) { return tile(p.id, p.label.replace(/ \(.*\)$/, ''), p.local ? '기기에서 실행' : p.id === 'custom' ? 'OpenAI 호환 주소' : p.id === 'openrouter' ? '키 하나로 여러 AI' : 'API 키', cur === p.id, p.key || !p.needsKey && p.id !== 'custom' ? '<em class="as-b y">' + (p.key ? '키 있음' : '키 필요 없음') + '</em>' : '', 'sel-' + (st.sel === p.id)); }).join('') + '</div>'
       + detail()
-      + '<p class="as-foot">입력한 키는 이 PC에 저장됩니다. API 이용료는 제공사 기준이며 내 PC에서 실행할 때는 기기 자원을 씁니다.</p>';
+      + '<p class="as-foot">입력한 키는 이 PC에 저장돼요. API 이용료는 제공사 기준이며 내 PC에서 실행할 때는 기기 자원을 씁니다.</p>';
   }
 
   // ── v5.22: 📝 내 설정 (GitHub #2) and 📊 사용량 · 한도 (jacob) ──
@@ -124,7 +124,7 @@
   function notesHtml() {
     var n = st.notes; if (!n) return '<div class="as-load">불러오는 중…</div>'; if (n.error) return '<p class="as-err">' + esc(n.error) + '</p>';
     var rows = (n.players || []).concat([{ name: '', note: '' }]);
-    return '<p class="as-hint">이 PC의 모든 커리어에서 공유합니다. 신문·칼럼·비서 대화를 요청할 때 선택한 AI에 함께 전달될 수 있으니 민감한 정보는 빼세요.</p>'
+    return '<p class="as-hint">이 PC의 모든 커리어에서 같이 써요. 신문·칼럼·비서 대화를 요청할 때 선택한 AI에 함께 전달될 수 있으니 민감한 정보는 빼세요.</p>'
       + '<label class="as-f col"><span>세계관 · 이야기 설정</span><textarea data-as-world rows="4" maxlength="' + (n.worldMax || 1500) + '" placeholder="예: 구단주는 이 팀 팬 출신이다. 감독은 은퇴한 이 팀 레전드다. 라이벌은 옆 동네 클럽이다.">' + esc(n.world || '') + '</textarea></label>'
       + '<h4>선수별 설정 <small>최대 ' + (n.playersMax || 40) + '명</small></h4><div class="as-prows">'
       + rows.map(function (r) { return '<div class="as-prow"><input type="text" data-as-pname aria-label="선수 이름" list="asSquad" maxlength="60" placeholder="선수 이름" value="' + esc(r.name) + '"><input type="text" data-as-pnote aria-label="선수 이야기" maxlength="' + (n.playerMax || 200) + '" placeholder="예: 감독의 아들이다 · 유스 출신 주장 · 팬들이 \'작은 왕\'이라 부른다" value="' + esc(r.note) + '"></div>'; }).join('') + '</div>'
@@ -141,11 +141,11 @@
     var reached = [];
     if (+u.dayLimit > 0 && u.today && +u.today.tok >= +u.dayLimit) reached.push('일간');
     if (+u.monthLimit > 0 && u.month && +u.month.tok >= +u.monthLimit) reached.push('월간');
-    var warning = reached.length ? '<p role="status" class="lv-why">' + reached.join(' · ') + ' 토큰 한도에 도달했습니다. 새 요청 전에 사용량과 한도를 확인하세요.</p>' : '';
+    var warning = reached.length ? '<p role="status" class="lv-why">' + reached.join(' · ') + ' 토큰 한도에 다 왔어요. 새 요청 전에 사용량과 한도를 확인하세요.</p>' : '';
     return warning + levelHtml(u) + '<h4>사용량　<small>이 PC에서 집계한 토큰 수 · PC 날짜 기준</small></h4><div class="as-ks">' + k('오늘', u.today) + k('이번 달', u.month) + k('누적', u.all) + '</div>'
       + '<div class="as-bars" title="최근 14일 토큰">' + (u.days || []).map(function (d) { return '<i style="height:' + Math.max(2, Math.round(d.tok / max * 100)) + '%" title="' + esc(d.day + ' · ' + num(d.tok)) + '"></i>'; }).join('') + '</div>'
-      + '<h4>토큰 한도 <small>새 요청 전에 확인합니다. 빈칸 또는 0은 제한 없음</small></h4><div class="as-lims">' + lim('dayLimit', '일간') + lim('monthLimit', '월간') + '</div>'
-      + '<h4>예상 비용 <small>100만 토큰당 단가 · 입력과 출력을 모두 적어야 양쪽이 집계됩니다.</small></h4><div class="as-lims"><label class="as-f"><span>입력</span><input type="number" min="0" step="0.01" data-as-price="priceIn" value="' + (u.priceIn || '') + '" placeholder="예: 3"></label><label class="as-f"><span>출력</span><input type="number" min="0" step="0.01" data-as-price="priceOut" value="' + (u.priceOut || '') + '" placeholder="예: 15"></label><label class="as-f"><span>단위</span><select data-as-cur><option' + (u.currency !== '₩' ? ' selected' : '') + '>$</option><option' + (u.currency === '₩' ? ' selected' : '') + '>₩</option></select></label></div>'
+      + '<h4>토큰 한도 <small>새 요청 전에 확인해요. 빈칸 또는 0은 제한 없음</small></h4><div class="as-lims">' + lim('dayLimit', '일간') + lim('monthLimit', '월간') + '</div>'
+      + '<h4>예상 비용 <small>100만 토큰당 단가 · 입력과 출력을 모두 적어야 양쪽이 계산돼요.</small></h4><div class="as-lims"><label class="as-f"><span>입력</span><input type="number" min="0" step="0.01" data-as-price="priceIn" value="' + (u.priceIn || '') + '" placeholder="예: 3"></label><label class="as-f"><span>출력</span><input type="number" min="0" step="0.01" data-as-price="priceOut" value="' + (u.priceOut || '') + '" placeholder="예: 15"></label><label class="as-f"><span>단위</span><select data-as-cur><option' + (u.currency !== '₩' ? ' selected' : '') + '>$</option><option' + (u.currency === '₩' ? ' selected' : '') + '>₩</option></select></label></div>'
       + '<div class="as-acts"><button type="button" class="primary" data-as-usesave' + (st.busy ? ' disabled' : '') + '>한도 · 단가 저장</button><button type="button" class="ghost" data-as-reset>사용량 기록만 삭제</button></div>'
       + ((u.byAi || []).length ? '<h4>AI별</h4><div class="as-list">' + u.byAi.map(function (x) { return '<div><b>' + esc(x.ai) + '</b><span>' + x.req + '번 · ' + (x.est ? '약 ' : '') + num(x.tok) + '</span></div>'; }).join('') + '</div>' : '')
       + ((u.last || []).length ? '<h4>최근 요청</h4><div class="as-list">' + u.last.slice(0, 8).map(function (x) { return '<div><span>' + esc(x.at) + '</span><b>' + esc(x.ai || '') + '</b><span>' + (x.est ? '약 ' : '') + num(x.tok) + '</span></div>'; }).join('') + '</div>' : '')
@@ -173,18 +173,18 @@
         + '<ul>' + v[3].map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul><div class="lv-pl">' + rate + '</div></button>';
     }).join('');
     var lvOk = function (f) { var lv = L.lv; return lv === 'rich' || (lv === 'normal' && f !== 'news') || (lv === 'lite' && f === 'paper'); };
-    return '<h4>AI 자동 작성 범위 <small>약 50경기 기준 예시입니다. 실제 요청 수와 비용은 달라집니다.</small></h4>'
+    return '<h4>AI 자동 작성 범위 <small>약 50경기 기준 예시예요. 실제 요청 수와 비용은 달라집니다.</small></h4>'
       + '<div class="as-now"><span>공통 <b>' + LV_KO[L.set] + '</b></span><span>이 커리어 <b>' + (LV_KO[L.career] || '공통 따름') + '</b></span><span class="as-model">현재 적용 <b>' + LV_KO[L.lv] + '</b></span></div>'
       + '<p class="as-hint">요금제는 공통 강도와 작성 항목을 함께 바꿉니다. 카드 선택은 ' + (L.career ? '이 커리어의 강도만 바꿉니다.' : '공통 강도와 작성 항목을 바꿉니다.') + ' 적용 전 차이를 확인하세요.</p>'
       + '<div class="lv-plan"><span>요금제별 추천</span>' + PLANS.map(function (p) { return '<button type="button" data-as-plan="' + p[0] + '" class="' + (c.plan === p[0] ? 'on' : '') + '">' + esc(p[1]) + '</button>'; }).join('') + '</div>'
       + (L.why ? '<p class="lv-why">지금은 ' + esc(L.why) + ' 잠깐 <b>가볍게</b>로 쓰고 있어요. 지나면 다시 <b>' + LV_KO[cur] + '</b> 단계로 돌아가요.</p>' : '')
       + '<div class="lv-cards">' + cards + '</div>'
-      + '<details class="lv-more"' + (st.lvOpen ? ' open' : '') + '><summary data-as-lvmore>공통 작성 항목 · 커리어별 강도</summary><p class="as-hint">체크는 모든 커리어에 저장됩니다. 현재 강도에서 작성하지 않는 항목은 체크해도 대기합니다.</p><div class="lv-feats">' + FEATS.map(function (f) {
+      + '<details class="lv-more"' + (st.lvOpen ? ' open' : '') + '><summary data-as-lvmore>공통 작성 항목 · 커리어별 강도</summary><p class="as-hint">체크는 모든 커리어에 저장돼요. 현재 강도에서 작성하지 않는 항목은 체크해도 기다려요.</p><div class="lv-feats">' + FEATS.map(function (f) {
         return '<label class="' + (lvOk(f[0]) ? '' : 'dim') + '"><input type="checkbox" data-as-feat="' + f[0] + '"' + (c.feats[f[0]] ? ' checked' : '') + '><span>' + f[2] + '<small>' + (lvOk(f[0]) ? '' : '대기 · ') + f[3] + '</small></span></label>';
       }).join('') + '</div>'
-      + (document.documentElement.dataset.uiskin === 'pixel-town' ? '<h4>야고비 월드 · 직접 요청</h4><div class="lv-feats">'+ [["coach", "수석 코치"], ["shape", "전술 코치"], ["scout", "스카우트"], ["player", "선수 작가"], ["fan", "팬 반응"], ["paper", "지역 기자"], ["academy", "유스 코치"], ["tv", "해설위원"], ["review", "경기 분석관"], ["contracts", "단장"], ["history", "구단 역사가"], ["film", "다큐 작가"], ["board", "구단주 회의"], ["interview", "기자회견"], ["memoir", "자서전 편집자"]].map(function(f){return '<label><input type="checkbox" data-wt-feature="'+f[0]+'" '+((c.world20||{})[f[0]]===false?'':'checked')+'><span>'+esc(f[1])+'<small>직접 누를 때만</small></span></label>'}).join('')+'</div><p class="as-foot">끄기에서는 전송하지 않습니다. 하루 또는 월 한도에 도달하면 기기 분석만 사용합니다.</p>' : '')   // 6.0.30 Fable R-1: only while 픽셀 타운 is the theme
+      + (document.documentElement.dataset.uiskin === 'pixel-town' ? '<h4>야고비 월드 · 직접 요청</h4><div class="lv-feats">'+ [["coach", "수석 코치"], ["shape", "전술 코치"], ["scout", "스카우트"], ["player", "선수 작가"], ["fan", "팬 반응"], ["paper", "지역 기자"], ["academy", "유스 코치"], ["tv", "해설위원"], ["review", "경기 분석관"], ["contracts", "단장"], ["history", "구단 역사가"], ["film", "다큐 작가"], ["board", "구단주 회의"], ["interview", "기자회견"], ["memoir", "자서전 편집자"]].map(function(f){return '<label><input type="checkbox" data-wt-feature="'+f[0]+'" '+((c.world20||{})[f[0]]===false?'':'checked')+'><span>'+esc(f[1])+'<small>직접 누를 때만</small></span></label>'}).join('')+'</div><p class="as-foot">끄기에서는 전송하지 않아요. 하루 또는 월 한도에 도달하면 기기 분석만 써요.</p>' : '')   // 6.0.30 Fable R-1: only while 픽셀 타운 is the theme
       + (d ? '<label class="as-f lv-car"><span>커리어 강도 · ' + esc(d.club || '') + '</span><select data-as-carlv><option value="">공통 강도 따르기</option>' + LVS.map(function (v) { return '<option value="' + v[0] + '"' + (L.career === v[0] ? ' selected' : '') + '>' + v[1] + '</option>'; }).join('') + '</select></label>' : '')
-      + '<p class="as-foot">직접 부탁한 글은 요청할 때만 씁니다. 자동 작성을 꺼도 연결과 시즌 말 AI 설정은 유지됩니다. 한도에 가까워지면 자동 작성을 잠시 줄입니다.</p></details>';
+      + '<p class="as-foot">직접 부탁한 글은 요청할 때만 씁니다. 자동 작성을 꺼도 연결과 시즌 말 AI 설정은 유지돼요. 한도에 가까워지면 자동 작성을 잠시 줄여요.</p></details>';
   }
   // aiLvLoad returns the memoized object. Never mutate it while comparing a plan or level.
   function previewLevel(ov, button) {
@@ -204,9 +204,9 @@
     FEATS.forEach(function (f) { diff(f[2], c.feats[f[0]] ? '켬' : '끔', next.feats[f[0]] ? '켬' : '끔'); });
     var dialog = document.createElement('dialog');
     dialog.className = 'as-change'; dialog.setAttribute('aria-label', '자동 작성 변경 확인');
-    dialog.innerHTML = '<h3>자동 작성 변경 확인</h3><p>' + (local ? '이 커리어의 강도만 바뀝니다. 공통 작성 항목은 유지됩니다.' : '모든 커리어에 적용합니다.' + (L.career ? ' 이 커리어의 개별 강도는 유지합니다.' : ''))
-      + '</p><ul>' + (rows.join('') || '<li>변경할 값이 없습니다.</li>') + '</ul>'
-      + '<p>연결, 키, 한도와 기록은 유지됩니다. 자동 작성이 늘면 사용량과 비용이 늘 수 있습니다.</p>'
+    dialog.innerHTML = '<h3>자동 작성 변경 확인</h3><p>' + (local ? '이 커리어의 강도만 바뀝니다. 공통 작성 항목은 유지돼요.' : '모든 커리어에 적용해요.' + (L.career ? ' 이 커리어의 개별 강도는 유지해요.' : ''))
+      + '</p><ul>' + (rows.join('') || '<li>변경할 값이 없어요.</li>') + '</ul>'
+      + '<p>연결, 키, 한도와 기록은 유지돼요. 자동 작성이 늘면 사용량과 비용이 늘 수 있어요.</p>'
       + '<div class="as-acts"><button autofocus type="button" class="ghost" data-as-cancel>' + (rows.length ? '취소' : '닫기') + '</button>'
       + (rows.length ? '<button type="button" class="primary" data-as-apply>' + rows.length + '개 적용</button>' : '') + '</div>';
     dialog.addEventListener('close', function () { dialog.remove(); }, { once: true });
@@ -216,7 +216,7 @@
       dialog.close();
       var now = Y.state && Y.state.data;
       if (!ov.isConnected || c !== Y.aiLvLoad() || (local && (!now || (d.career || d.club) !== (now.career || now.club)))) {
-        render(); if (Y.toast) Y.toast('AI', '설정이 바뀌었습니다. 다시 선택하세요.', ''); return;
+        render(); if (Y.toast) Y.toast('AI', '설정이 바뀌었어요. 다시 골라 주세요.', ''); return;
       }
       if (local) Y.aiLvCareerSet(d, lv);
       lvSet(next);
@@ -230,22 +230,22 @@
   function notesForm() { var box = document.querySelector('.as-ov .as-body'), out = { world: (box.querySelector('[data-as-world]') || {}).value || '', players: [] }; [].forEach.call(box.querySelectorAll('.as-prow'), function (r) { var n = r.querySelector('[data-as-pname]').value.trim(), t = r.querySelector('[data-as-pnote]').value.trim(); if (n && t) out.players.push({ name: n, note: t }); }); return out; }
   function css() {
     if (document.getElementById('asCss522')) return; var e = document.createElement('style'); e.id = 'asCss522';
-    e.textContent = '.as-box:has(.lv-cards){width:min(900px,100%)}.lv-plan{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:0 0 8px;font-size:12.5px}.lv-plan>span{color:var(--muted);font-weight:700;margin-right:4px}.lv-plan button{border:1px solid var(--line,var(--uin13, #2a3446));background:transparent;color:inherit;font:inherit;border-radius:7px;padding:3px 9px;cursor:pointer}.lv-plan button.on{border-color:var(--acc);background:rgba(var(--acc-rgb),.16);font-weight:800}'
+    e.textContent = '.as-box:has(.lv-cards){width:min(900px,100%)}.lv-plan{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:0 0 8px;font-size:13px}.lv-plan>span{color:var(--muted);font-weight:700;margin-right:4px}.lv-plan button{border:1px solid var(--line,var(--uin13, #2a3446));background:transparent;color:inherit;font:inherit;border-radius:7px;padding:3px 9px;cursor:pointer}.lv-plan button.on{border-color:var(--acc);background:rgba(var(--acc-rgb),.16);font-weight:800}'
       + '.lv-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}@media(max-width:700px){.lv-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}'
       + '.lv-c{display:flex;flex-direction:column;gap:6px;text-align:left;border:1px solid var(--line,var(--uin13, #2a3446));background:var(--soft,rgba(255,255,255,.03));color:inherit;font:inherit;border-radius:11px;padding:10px;cursor:pointer}.lv-c:hover{border-color:var(--muted)}.lv-c.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset;background:rgba(var(--acc-rgb),.08)}'
-      + '.lv-n{font-size:15px;font-weight:900}.lv-n em{font-style:normal;font-size:10.5px;font-weight:800;background:var(--acc);color:var(--uin7, #0c0e11);border-radius:4px;padding:0 5px;margin-left:3px;vertical-align:2px}.lv-big{font-size:22px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1}.lv-big small{font-size:11.5px;color:var(--muted);font-weight:600;margin-left:3px}'
+      + '.lv-n{font-size:15px;font-weight:900}.lv-n em{font-style:normal;font-size:11px;font-weight:800;background:var(--acc);color:var(--on-acc);border-radius:4px;padding:0 5px;margin-left:3px;vertical-align:2px}.lv-big{font-size:22px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1}.lv-big small{font-size:12px;color:var(--muted);font-weight:600;margin-left:3px}'
       + '.lv-m{display:block;height:5px;border-radius:3px;background:rgba(var(--uin24r, 127, 127, 127), .2);overflow:hidden}.lv-m u{display:block;height:100%;background:var(--acc)}.lv-c ul{margin:0;padding-left:15px;font-size:12px;line-height:1.45;color:var(--muted);flex:1}'
-      + '.lv-pl{border-top:1px solid var(--line,var(--uin13, #2a3446));padding-top:6px;display:grid;gap:2px;font-size:11.5px}.lv-pl div{display:flex;justify-content:space-between;gap:4px}.lv-pl span{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lv-pl b{white-space:nowrap}.lv-pl .g{color:var(--uic5_15_1, #34c38f)}.lv-pl .y{color:var(--uic2_15_1, #e8a33d)}.lv-pl .r{color:var(--uic1_13_2, #e5534b)}'
-      + '.lv-why{margin:0 0 8px;font-size:12.5px;padding:6px 9px;border-radius:8px;background:rgba(var(--uic2_15_1r, 232, 163, 61), .13);color:var(--uic3_17_1, #f2c27a)}.lv-more{margin-top:8px;font-size:13px}.lv-more summary{cursor:pointer;color:var(--muted);font-weight:700}'
+      + '.lv-pl{border-top:1px solid var(--line,var(--uin13, #2a3446));padding-top:6px;display:grid;gap:2px;font-size:12px}.lv-pl div{display:flex;justify-content:space-between;gap:4px}.lv-pl span{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lv-pl b{white-space:nowrap}.lv-pl .g{color:var(--uic5_15_1, #34c38f)}.lv-pl .y{color:var(--uic2_15_1, #e8a33d)}.lv-pl .r{color:var(--uic1_13_2, #e5534b)}'
+      + '.lv-why{margin:0 0 8px;font-size:13px;padding:6px 9px;border-radius:8px;background:rgba(var(--uic2_15_1r, 232, 163, 61), .13);color:var(--uic3_17_1, #f2c27a)}.lv-more{margin-top:8px;font-size:13px}.lv-more summary{cursor:pointer;color:var(--muted);font-weight:700}'
       + '.lv-feats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0}@media(max-width:700px){.lv-feats{grid-template-columns:repeat(2,minmax(0,1fr))}}.lv-feats label{display:flex;gap:6px;align-items:flex-start;padding:6px 8px;border-radius:8px;background:var(--soft,rgba(255,255,255,.03));cursor:pointer}.lv-feats label.dim{opacity:.5}.lv-feats small{display:block;font-size:11px;color:var(--muted)}.lv-car{display:flex!important;align-items:center;gap:8px;max-width:none}.lv-car span{white-space:nowrap}.lv-car select{width:auto}'
       + '.as-tabs{display:flex;gap:6px;margin:4px 0 12px}.as-tabs button{flex:1;padding:8px 10px;border-radius:9px;border:1px solid var(--line,var(--uin13, #2a3446));background:transparent;color:inherit;font:inherit;font-weight:800;cursor:pointer}.as-tabs button.on{background:rgba(var(--acc-rgb),.16);border-color:var(--acc)}'
-      + '.as-model{margin-left:auto;font-size:12px;opacity:.9}.as-hint{font-size:12.5px;opacity:.8;margin:6px 0}.as-f.col{flex-direction:column;align-items:stretch}.as-f.col>span{width:auto;max-width:none}.as-f textarea{width:100%;box-sizing:border-box;resize:vertical;font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line,var(--uin13, #2a3446));background:rgba(0,0,0,.15);color:inherit}'
+      + '.as-model{margin-left:auto;font-size:12px;opacity:.9}.as-hint{font-size:13px;opacity:.8;margin:6px 0}.as-f.col{flex-direction:column;align-items:stretch}.as-f.col>span{width:auto;max-width:none}.as-f textarea{width:100%;box-sizing:border-box;resize:vertical;font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line,var(--uin13, #2a3446));background:rgba(0,0,0,.15);color:inherit}'
       + '.as-prows{display:flex;flex-direction:column;gap:6px}.as-prow{display:grid;grid-template-columns:minmax(110px,.35fr) 1fr;gap:6px}.as-prow input{min-width:0;padding:7px 9px;border-radius:8px;border:1px solid var(--line,var(--uin13, #2a3446));background:rgba(0,0,0,.15);color:inherit;font:inherit}'
-      + '.as-ks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.as-k{padding:10px 12px;border-radius:10px;background:rgba(var(--acc-rgb),.08)}.as-k small,.as-k span{display:block;font-size:11.5px;opacity:.75}.as-k b{font-size:20px}'
+      + '.as-ks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.as-k{padding:10px 12px;border-radius:10px;background:rgba(var(--acc-rgb),.08)}.as-k small,.as-k span{display:block;font-size:12px;opacity:.75}.as-k b{font-size:20px}'
       + '.as-bars{display:flex;align-items:flex-end;gap:3px;height:46px;margin:10px 0}.as-bars i{flex:1;background:var(--acc);opacity:.7;border-radius:3px 3px 0 0}'
       + '.as-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.as-seg button{padding:8px;border-radius:9px;border:1px solid var(--line,var(--uin13, #2a3446));background:transparent;color:inherit;font:inherit;cursor:pointer}.as-seg button.on{background:rgba(var(--acc-rgb),.16);border-color:var(--acc)}.as-seg small{display:block;font-size:11px;opacity:.7}'
-      + '.as-tier{margin:2px 0 6px}.as-tier small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.as-tier-wait button{opacity:.55;cursor:default}.as-mrow select option{background:var(--panel,#121924);color:var(--ink,#e8ecf2)}.as-mrow{display:flex;gap:6px;align-items:center}.as-mrow select,.as-mrow input{flex:1;min-width:0;padding:7px 9px;border-radius:8px;border:1px solid var(--line,var(--uin13, #2a3446));background:rgba(0,0,0,.15);color:inherit;font:inherit}.as-mrow .as-hide{display:none}.as-mwait{flex:1;font-size:12.5px;color:var(--muted)}'
-      + '.as-lims{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px}.as-list{display:flex;flex-direction:column;gap:3px;font-size:12.5px}.as-list div{display:flex;gap:10px}.as-list div b{flex:1}';
+      + '.as-tier{margin:2px 0 6px}.as-tier small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.as-tier-wait button{opacity:.55;cursor:default}.as-mrow select option{background:var(--panel,#121924);color:var(--ink,#e8ecf2)}.as-mrow{display:flex;gap:6px;align-items:center}.as-mrow select,.as-mrow input{flex:1;min-width:0;padding:7px 9px;border-radius:8px;border:1px solid var(--line,var(--uin13, #2a3446));background:rgba(0,0,0,.15);color:inherit;font:inherit}.as-mrow .as-hide{display:none}.as-mwait{flex:1;font-size:13px;color:var(--muted)}'
+      + '.as-lims{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px}.as-list{display:flex;flex-direction:column;gap:3px;font-size:13px}.as-list div{display:flex;gap:10px}.as-list div b{flex:1}';
     e.textContent += '.as-ov .as-box{width:min(924px,100%);font-variant-numeric:tabular-nums;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}'
       + '.as-ov :is(.as-box,.as-change,.as-now,.as-tile,.as-detail,.lv-c,.lv-feats label,.as-k,.as-b,.as-acts button,.as-tabs button,.lv-plan button){border-radius:3px}'
       + '.as-ov .as-box h2,.as-ov .as-change h3{padding-left:11px;border-left:3px solid var(--acc);margin:0 0 6px}'
@@ -257,6 +257,8 @@
       + '.as-ov .as-change{width:min(460px,92vw);margin:auto;padding:22px;border:1px solid var(--line);color:var(--ink);background:var(--panel);font-size:14px}'
       + '.as-ov .as-change::backdrop{background:rgba(0,0,0,.6)}.as-ov .as-change ul{padding:0}.as-ov .as-change p{color:var(--muted);font-size:13px}'
       + '.as-ov .as-change li{display:flex;justify-content:space-between;gap:10px;border-block-start:1px solid var(--line);padding:8px 0}'
+      + '.as-ov .as-box>h2{position:sticky;top:-26px;z-index:1;margin-top:-14px;padding-block:14px;margin-bottom:0;background:var(--panel);box-shadow:-26px 0 var(--panel),26px 0 var(--panel);border-left:0;padding-left:0}'
+      + 'html[data-theme=light] .as-ov :is(input,select,textarea){background:var(--panel);color:var(--ink);border:1px solid color-mix(in srgb,var(--ink) 38%,transparent)}html[data-theme=light] .as-ov ::placeholder{color:var(--muted);opacity:1}'
       + '.as-ov :is(summary,input,button,textarea,select):focus-visible{outline:2px solid var(--acc);outline-offset:2px}';
     document.head.appendChild(e);
   }
@@ -332,7 +334,7 @@
       if (e.target.closest('[data-as-list]')) return list();
       if (e.target.closest('[data-as-test]')) { st.busy = 'test'; st.test = null; render(); post('/api/ai/test', form()).then(function (t) { t.id = st.sel; st.test = t; }).catch(function (er) { st.test = { id: st.sel, ok: false, error: String(er) }; }).then(function () { st.busy = ''; render(); }); return; }
       if (e.target.closest('[data-as-save]')) { var f = form(); f.engine = 'api'; st.busy = 'save'; render(); post('/api/ai/setup', f).then(function (s) { st.busy = ''; done(s, (prov(st.sel) || {}).label + '로 쓰도록 저장했어요'); }).catch(function () { st.busy = ''; render(); }); return; }
-      if (e.target.closest('[data-as-forget]')) { if (!window.confirm('이 PC에 저장한 키를 삭제할까요? 환경 변수는 유지됩니다.')) return; post('/api/ai/setup', { for: st.sel, clearKey: true }).then(function (s) { done(s, '저장한 키를 지웠어요'); }); return; }
+      if (e.target.closest('[data-as-forget]')) { if (!window.confirm('이 PC에 저장한 키를 삭제할까요? 환경 변수는 유지돼요.')) return; post('/api/ai/setup', { for: st.sel, clearKey: true }).then(function (s) { done(s, '저장한 키를 지웠어요'); }); return; }
       if (e.target.closest('[data-as-help]')) { var er = st.test && st.test.error; try { Y.loadMod('aihelp', function () { Y.mods.aihelp.open(er); }); } catch (x) { } return; }
     });
     render(); ov.querySelector('.as-tabs .on').focus(); load(); if (st.tab === 'notes') loadNotes(); if (st.tab === 'usage') loadUsage();

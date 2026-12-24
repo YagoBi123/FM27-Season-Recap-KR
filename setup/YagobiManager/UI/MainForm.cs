@@ -352,27 +352,33 @@ namespace YagobiManager.UI
             SideSteps(1);
             Heading(switching ? "판을 바꿀까요?" : "어떤 판으로 설치할까요?", "나중에 「야고비 설치·관리」에서 언제든 바꿀 수 있어요. 세이브와 기록은 그대로예요.");
             int tw = (ContentW - 14) / 2;
-            Btn basic = null, ai = null, recap = null;
+            Btn basic = null, ai = null, both = null, overlay = null, recap = null;
             CheckBox desk = null;
             Label optLabel = null;
             Action pick = () =>
             {
                 basic.Selected = Chosen == Edition.Basic; ai.Selected = Chosen == Edition.Ai; recap.Selected = Chosen == Edition.Recap;
-                basic.Invalidate(); ai.Invalidate(); recap.Invalidate();
+                both.Selected = Chosen == Edition.RecapOverlay; overlay.Selected = Chosen == Edition.Overlay;
+                basic.Invalidate(); ai.Invalidate(); recap.Invalidate(); both.Invalidate(); overlay.Invalidate();
                 // recap-v1: 결산만 has no program, so no desktop icon to make
                 // (hidden rather than greyed out: a disabled box read as broken in the look check)
-                if (desk != null) desk.Visible = Chosen != Edition.Recap;
-                if (optLabel != null) optLabel.Visible = Chosen != Edition.Recap || State.LoaderTooOld;
+                if (desk != null) desk.Visible = !Editions.Light(Chosen);
+                if (optLabel != null) optLabel.Visible = !Editions.Light(Chosen) || State.LoaderTooOld;
             };
             basic = B(_main, "기본판  ·  추천", BtnKind.Tile, Pad, 100, tw, 150, () => { Chosen = Edition.Basic; pick(); });
             basic.Sub = "AI 없이 바로 써요.\n\n• 실시간 대시보드 · 경기 중 화면\n• 시즌 결산 17페이지 · 카드 · 업적\n• 스카우팅 · 유소년 · 기록실\n\nv" + Releases.Show(Payload.EditionVersion(Edition.Basic));
             ai = B(_main, "AI판", BtnKind.Tile, Pad + tw + 14, 100, tw, 150, () => { Chosen = Edition.Ai; pick(); });
             ai.Sub = "기본판 전부 + 내가 쓰는 AI를 연결해요.\n\n• 비서와 데이터 근거 대화\n• 팬 게시판 · 기자회견 · 칼럼 새로 쓰기\n• AI 키는 내 PC에만 저장\n\nv" + Releases.Show(Payload.EditionVersion(Edition.Ai));
             // recap-v1 (jacob 12-06 "설치할 때 게임 안 시즌 결산만"): the first 시즌 결산 idea — only the review inside FM27
-            recap = B(_main, "게임 안 시즌 결산만  ·  가장 가벼움", BtnKind.Tile, Pad, 260, ContentW, 78, () => { Chosen = Edition.Recap; pick(); });
-            recap.Sub = "야고비 프로그램 없이 FM27 안에서 시즌 결산만 봐요. 시즌 끝과 중간에 저절로 뜨고, 언제든 Ctrl+F6.\n대시보드 · 경기 중 화면 · 스카우팅은 없어요. 처음이라면 기본판을 추천해요.   v"
-                + Releases.Show(Payload.EditionVersion(Edition.Recap));
-            int y = 352;
+            // jacob 12-23 "설치 때 고르기": the kinds that live inside FM27 only stand in one row
+            int tw3 = (ContentW - 28) / 3;
+            both = B(_main, "시즌 결산 + 오버레이", BtnKind.Tile, Pad, 260, tw3, 82, () => { Chosen = Edition.RecapOverlay; pick(); });
+            both.Sub = "야고비 프로그램 없이\n게임 안에서 결산과 정보판을 봐요";
+            overlay = B(_main, "오버레이만", BtnKind.Tile, Pad + tw3 + 14, 260, tw3, 82, () => { Chosen = Edition.Overlay; pick(); });
+            overlay.Sub = "정보판 · 골 카드 · 비서\n정보판 하나만 켤 수도 있어요";
+            recap = B(_main, "시즌 결산만", BtnKind.Tile, Pad + 2 * (tw3 + 14), 260, tw3, 82, () => { Chosen = Edition.Recap; pick(); });
+            recap.Sub = "가장 가벼워요\n경기 중에는 아무것도 안 나와요";
+            int y = 356;
             optLabel = L(_main, "설치 옵션", Pad, y, 200, Theme.F(9f, true), Theme.Text2);
             y += 26;
             desk = Check(_main, "바탕화면에 Yagobi 바로가기 만들기", DesktopShortcut, Pad, y, ContentW, v => DesktopShortcut = v);
@@ -522,8 +528,15 @@ namespace YagobiManager.UI
             L(_main, History.Ko(Chosen) + " v" + Releases.Show(Payload.EditionVersion(Chosen)) + " · 세이브와 기록은 그대로예요.", Pad + 58, 60, ContentW - 60, Theme.F(9.5f), Theme.Text2);
             var steps = C(_main, Pad, 100, ContentW, 168);
             L(steps, "이제 이렇게 하면 돼요", 16, 12, 300, Theme.F(10f, true), Theme.Text);
-            bool recapDone = Chosen == Edition.Recap;
-            var todo = recapDone ? new[]
+            bool recapDone = Editions.Light(Chosen);
+            var todo = Chosen == Edition.Overlay || Chosen == Edition.RecapOverlay ? new[]
+            {
+                new[] { "1", "FM27을 켜고 커리어를 불러오세요.", "오버레이가 게임과 함께 켜져요. 야고비 창은 따로 없어요." },
+                new[] { "2", "경기를 시작하면 정보판이 나와요", "골이 들어가면 골 장면과 득점 카드가, 중요한 순간에는 비서가 나와요." },
+                Chosen == Edition.Overlay
+                    ? new[] { "3", "게임 안에서 Ctrl+F6", "오버레이 설정이 열려요. 정보판만 켜기 · 테마 · 골 장면 · 시간을 골라요." }
+                    : new[] { "3", "게임 안에서 Ctrl+F6", "시즌 결산이 열려요. 오버레이 설정은 결산 창의 「⚙ 설정」 안에 있어요." },
+            } : recapDone ? new[]
             {
                 // recap-v1: 결산만 has no program window; everything happens inside FM27
                 new[] { "1", "FM27을 켜고 커리어를 불러오세요.", "시즌 결산 모드가 게임과 함께 켜져요. 야고비 창은 따로 없어요." },
@@ -604,7 +617,7 @@ namespace YagobiManager.UI
             Version mine = Payload.EditionVersion(ed);
             Release online = Online?.Offered;
             Version onlineEd = online == null ? null : ed == Edition.Ai ? online.Version : Payload.BasicOf(online.Version);
-            bool recapNow = ed == Edition.Recap;
+            bool recapNow = Editions.Light(ed);
 
             L(_main, "지금 설치된 버전", Pad, 24, 200, Theme.F(9f), Theme.Text3);
             L(_main, installed == null ? (st.Edition == Edition.None ? "모드 없음" : "확인 못 함") : "v" + Releases.Show(installed), Pad, 42, 200, Theme.F(22f, true), Theme.Text);
@@ -671,14 +684,14 @@ namespace YagobiManager.UI
             string[][] tiles =
             {
                 new[] { "복구", mine != null && installed != null && mine < installed ? "v" + Releases.Show(mine) + "로 다시 설치" : "같은 버전으로 다시 넣기" },
-                new[] { "판 바꾸기", recapNow ? "결산만 → 야고비 전부" : ed == Edition.Ai ? "AI판 · 기본판 · 결산만" : "기본판 · AI판 · 결산만" },
+                new[] { "판 바꾸기", "야고비 전부 · 게임 안에서만" },
                 new[] { "문제 보고", "기록 묶어 보내기" },
                 new[] { "제거", "기록 남길지 고르기" },
             };
             Action[] actions =
             {
                 () => { Action = "복구"; StartInstall("복구"); },
-                () => { Chosen = ed == Edition.Ai || recapNow ? Edition.Basic : Edition.Ai; ShowEdition(true); },
+                () => { Chosen = recapNow ? ed : ed == Edition.Ai ? Edition.Basic : Edition.Ai; ShowEdition(true); },
                 Report,
                 ShowUninstall,
             };

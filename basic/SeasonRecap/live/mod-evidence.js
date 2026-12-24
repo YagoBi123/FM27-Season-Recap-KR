@@ -416,7 +416,7 @@
         <div><span class="ye-mob">역할 범위</span><div class="ye-flex"><b>${range(f)}</b><small title="${against}">${diff}</small></div>
           ${bar(f&&f.lo,f&&f.hi,r.anchor,100,f?'':'thin',against)}</div>
         <div><span class="ye-mob">경기 지수</span><div class="ye-flex"><b>${form}</b><small>n=${r.n}</small></div>
-          ${r.formPctl==null?(r.form==null?'':small('백분위 표본 부족')):bar(0,r.formPctl,null,100,'form ye-pctl','같은 리그 · 같은 자리 · 경기 지수 산출 선수')+small('백분위 '+Math.round(r.formPctl)+' · n='+r.formN)}</div>
+          ${r.formPctl==null?(r.form==null?'':small('비교할 선수 부족')):bar(0,r.formPctl,null,100,'form ye-pctl','같은 리그 · 같은 자리 · 경기 지수 산출 선수')+small('백분위 '+Math.round(r.formPctl)+' · n='+r.formN)}</div>
         <div><span class="ye-mob">시세 · 예산</span><div class="ye-flex"><b>${esc(r.rawPrice||'시세 미상')}</b><small class="${priceTone}">${hint}</small></div>${moneyBar}</div>
       </div>
       ${Y?.modPiece?.("slwatch","compare",[ctx.d,ctx.m.k,r])||""}
@@ -499,7 +499,7 @@
       ${msg}
       <div class="pl-rows"><div class="yer ye-sort">${headers}</div>
         ${show.length?show.slice(page*size,(page+1)*size).map(r=>card(r,(c.opened||[]).includes(r.key)||r.key===ctx.jump,ctx,budget)).join(''):
-        '<p class="empty">해당 후보가 없어요. 거르기 조건과 전체 목록의 출처를 확인해 주세요. '+btn('reset','검색·조건 해제',null)+'</p>'}
+        '<p class="empty">맞는 후보가 없어요. 거르기 조건과 전체 목록의 출처를 확인해 주세요. '+btn('reset','검색·조건 해제',null)+'</p>'}
       </div>${pages>1?nav:''}
       <details class="ye-notes" data-yev-info="notes"${c.notes?' open':''}><summary>계산 기준과 제외 사유</summary>
         <p>표에는 공격 역할 범위를, 판단 근거에는 두 국면을 모두 표시해요. 소유·비소유 중 낮은 하한부터 확인해요. 역할은 공개 능력치의 하한과 상한을 100점으로 바꿔요. 핵심은 2배로 보고, 가중치의 70% 이상을 확인해야 계산해요. 전 항목이 보이면 후보 하한에서 선택한 주전의 상한을 뺀 값을 표시해요.</p>
@@ -640,7 +640,7 @@
       const mine=i===board.length;
       const meta=mine?'현재 주전':(t.club||'소속 미상')+' · '+(t.league||'리그 미상');
       return `<div class="ye-chart-line${mine?' ye-starter':''}">
-        <div class="${mine?'ye-base':'ye-person'}">${t?face(ctx,t):''}<div><b>${esc(t?.name||'주전 미확인')}</b>${small(esc(meta))}</div></div>
+        <div class="${mine?'ye-base':'ye-person'}">${t?face(ctx,t):''}<div><b>${esc(t?.name||'주전 모름')}</b>${small(esc(meta))}</div></div>
         ${grade(mine?t?.f:t.fit,m.A,mine,0,i)}${grade(mine?t?.b:t.off,m.B,mine,1,i)}
         <div><b>${fmt(t?.level)}</b>${small('낮은 하한')}</div></div>`;
     }).join('');

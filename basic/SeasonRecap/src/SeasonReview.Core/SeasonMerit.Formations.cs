@@ -9,6 +9,7 @@ namespace SeasonReview
     {
         public string Name;
         public int Total, Filled;
+        internal int Fit;   // Total less the points for men out of their role; only ranks the shapes
         public MeritSlot[] Slots = Array.Empty<MeritSlot>();
     }
 
@@ -43,7 +44,7 @@ namespace SeasonReview
             @"(?<![\p{L}0-9])(?:CB|LB|RB|CM|LW|RW|CF|LWB|RWB|CAM|CDM|LM|RM)(?![\p{L}0-9])",
             RegexOptions.CultureInvariant);
 
-        private static string Positions(PlayerSeason source, HashSet<string> eligible)
+        internal static string Positions(PlayerSeason source, HashSet<string> eligible, bool expand = true)
         {
             string group = "";
             void Add(string role)
@@ -57,6 +58,7 @@ namespace SeasonReview
                         _ => "미드"
                     };
                 eligible.Add(role);
+                if (!expand) return;
                 switch (role)
                 {
                     case "DL": eligible.Add("WBL"); break;
@@ -119,6 +121,41 @@ namespace SeasonReview
             return source.PositionLine switch { 0 => "GK", 1 => "수비", 2 or 3 or 4 => "미드", 5 => "공격", _ => "" };
         }
 
+        // Other listed roles, and roles only next to a listed one, stay open to him, but only when he
+        // is clearly better than the men of that role (a winger is no holding midfielder on points alone).
+        private const int SecondRole = 15, NextToRole = 30;
+        private static readonly string[] Wide = { "AML", "AMR", "ML", "MR" };
+
+        // Where he really plays (match role and best position) and the same job one line up or down.
+        internal static void Naturals(PlayerSeason source, HashSet<string> natural, HashSet<string> listed)
+        {
+            Positions(source, listed, false);
+            var own = new HashSet<string>(StringComparer.Ordinal);
+            Positions(new PlayerSeason { Position = source.Position, BestPosition = source.BestPosition }, own, false);
+            foreach (string role in own)
+            {
+                natural.Add(role);
+                switch (role)
+                {
+                    case "DL": natural.Add("WBL"); break;
+                    case "DR": natural.Add("WBR"); break;
+                    case "WBL": natural.Add("DL"); break;
+                    case "WBR": natural.Add("DR"); break;
+                    case "ML": natural.Add("AML"); break;
+                    case "MR": natural.Add("AMR"); break;
+                    case "AML": natural.Add("ML"); break;
+                    case "AMR": natural.Add("MR"); break;
+                    case "DM": case "AMC": natural.Add("MC"); break;
+                    // a winger who can also play inside is still no holding midfielder (PC 12-24: Millar, LW 76, at DM before a CDM on 64)
+                    case "MC": if (!own.Overlaps(Wide)) natural.Add("DM"); natural.Add("AMC"); break;
+                }
+            }
+        }
+
+        // No known role of his own: nothing to hold against him.
+        private static int Fit(Entry p, string role) => p.Natural.Count == 0 || p.Natural.Contains(role)
+            ? p.Card.Score.Value : Math.Max(0, p.Card.Score.Value - (p.Listed.Contains(role) ? SecondRole : NextToRole));
+
         private static string Preferred(SeasonData d)
         {
             foreach (string text in new[] { d.MatchLineup?.Formation, d.ShapeInPossession?.Shape, d.ShapeOutOfPossession?.Shape })
@@ -127,6 +164,7 @@ namespace SeasonReview
                 string key = Regex.Match(text.Replace(" ", "").Replace('–', '-'), @"(?<![\d-])\d(?:-\d){2,4}(?![\d-])").Value;
                 if (key is "4-1-2-3" or "4-1-2-2-1") key = "4-3-3";
                 if (key == "3-1-4-2") key = "3-5-2";
+                if (key == "4-1-1-3-1") key = "4-2-3-1";   // form-all-v1: one holder + one midfielder is a double pivot
                 if (Systems.Any(s => s[0] == key)) return key;
             }
             return null;
@@ -148,14 +186,14 @@ namespace SeasonReview
                         slots.Add(new MeritSlot
                         {
                             Role = role, Row = row - 1, Col = col++,
-                            Candidates = pool.Where(p => p.Eligible.Contains(role)).Take(3).Select(p => p.Card.Id).ToArray()
+                            Candidates = pool.Where(p => p.Eligible.Contains(role)).OrderByDescending(p => Fit(p, role)).Take(3).Select(p => p.Card.Id).ToArray()
                         });
                 }
                 var shape = new MeritXI { Name = layout[0], Slots = slots.ToArray() };
                 Assign(shape, pool);
                 systems.Add(shape);
             }
-            return systems.OrderByDescending(x => x.Total).ThenByDescending(x => x.Name == preferred)
+            return systems.OrderByDescending(x => x.Fit).ThenByDescending(x => x.Name == preferred)
                 .ThenByDescending(x => x.Filled).ToArray();
         }
 
@@ -169,7 +207,7 @@ namespace SeasonReview
             for (int i = 1; i <= n; i++)
                 for (int j = 1; j <= pool.Length; j++)
                     cost[i, j] = pool[j - 1].Eligible.Contains(shape.Slots[i - 1].Role)
-                        ? -(pool[j - 1].Card.Score.Value * (n + 1) + 1) : 1;
+                        ? -(Fit(pool[j - 1], shape.Slots[i - 1].Role) * (n + 1) + 1) : 1;
             var u = new int[n + 1];
             var v = new int[m + 1];
             var assigned = new int[m + 1];
@@ -213,6 +251,7 @@ namespace SeasonReview
                 var p = pool[j - 1].Card;
                 shape.Slots[assigned[j] - 1].Id = p.Id;
                 shape.Total += p.Score.Value;
+                shape.Fit += Fit(pool[j - 1], shape.Slots[assigned[j] - 1].Role);
                 shape.Filled++;
             }
         }

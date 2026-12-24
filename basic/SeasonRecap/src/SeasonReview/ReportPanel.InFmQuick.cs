@@ -12,19 +12,19 @@ namespace SeasonReview
         // A click asks the existing checklist host first. The local grid is still
         // usable without the desktop app or when its checklist window is disabled.
         private static readonly (string Id, string Name)[] QuickItems = {
-            ("board","정보판 (가운데 위)"), ("info","경기 기록 (오른쪽 위)"),
-            ("cap","비서 자막"), ("pp","선수 기록 판"), ("goal","GOAL!"), ("scorer","득점 카드"),
+            ("board","정보판 (가운데 위)"), ("cap","비서 자막"), ("goal","GOAL!"), ("scorer","득점 카드"),
             ("subcard","교체 카드"), ("pktrack","승부차기"),
-            ("mcard","경기 카드"), ("notice","짧은 알림"), ("recap","결산 최근 경기")
+            ("mcard","경기 카드"), ("notice","짧은 알림"), ("recap","결산 최근 경기"),
+            ("info","경기 기록 따로"), ("pp","선수 기록 따로")   // no page here: the fan chat carries both; taking them out is chosen in 오버레이 설정, which hides them in the chat too (jacob 12-23 14:28 KST)
         };
         private static readonly string[] QuickCaptionPlaces = { "board", "chat", "solo" };
         private static readonly string[] QuickCaptionLabels = { "정보판 아래", "채팅 안", "따로" };
-        private static readonly string[] QuickIdsLook = { "a", "b", "c", "d", "e", "f", "g", "h" };
-        private static readonly string[] QuickNames = { "A 클럽 임팩트", "B 데이터 데스크", "C 나이트 매치",
-            "D 터치라인", "E 골 특보", "F 홈 엔드", "G 그라운드 라이트", "H 방송 유리판" };
-        private static readonly string[] QuickShort = { "A 클럽", "B 데이터", "C 나이트", "D 터치라인", "E 골 특보", "F 홈 엔드", "G 그라운드", "H 유리판" };
+        // style-4-v1: the four of the web's 👁 panel, in its order and with its names.
+        private static readonly string[] QuickIdsLook = { "h", "a", "e", "c" };
+        private static readonly string[] QuickNames = { "방송 유리판", "클럽 임팩트", "골 특보", "나이트 매치" };
+        private static readonly string[] QuickShort = { "유리판", "클럽", "골 특보", "나이트" };
         private static readonly (int First, int Count, string Title, string Page)[] QuickPages = {
-            (0, 6, "경기 중", "1 / 2"), (6, 5, "교체 · 승부차기 · 알림 · 결산", "2 / 2")
+            (0, 6, "경기 중", "1 / 2"), (6, 3, "경기 카드 · 알림 · 결산", "2 / 2")
         };
         private static int QuickIndex(int page, int slot)
         {
@@ -38,9 +38,9 @@ namespace SeasonReview
             public PanelSettings Settings;
             public VisualElement Box, Head, Body, Min, Close, Arrow, Rule, CaptionRow;
             public readonly Label[] CaptionOptions = new Label[3];
-            public Label Look, LookKey, Group, Page, Status;
+            public Label Look, Group, Page, Status;
             public VisualElement Icon;
-            public readonly Label[] Chip = new Label[8], Names = new Label[6], State = new Label[6];
+            public readonly Label[] Chip = new Label[4], Names = new Label[6], State = new Label[6];
             public readonly VisualElement[] Cells = new VisualElement[6];
             public readonly List<object> Events = new(20);
             public int PageIndex, ScreenW, ScreenH;
@@ -52,7 +52,7 @@ namespace SeasonReview
         private QuickView _quick;
         private readonly InFmMover _mvQuick = new("quick", false, true);
         private bool _quickOn, _quickBroken, _quickLive;
-        private int _quickMask, _quickLook = 7;
+        private int _quickMask, _quickLook;
         private string _quickWhere = "board";
         private Rect _quickPpBounds;
         private const string QuickMoveHint = "제목을 끌어 이동";
@@ -78,7 +78,7 @@ namespace SeasonReview
                 if (QuickResolved(id)) bits |= 1 << i;
             }
             int look = Array.IndexOf(QuickIdsLook, InFmCfg.GoalLook);
-            if (look < 0) look = 4;
+            if (look < 0) look = 0;
             bool changed = bits != _quickMask || look != _quickLook || _quickWhere != _capWhere;
             _quickWhere = _capWhere;
             _quickLook = look;
@@ -176,7 +176,8 @@ namespace SeasonReview
                 _dragging = false;
                 if (!_quickMoved)
                 {
-                    if (q.Open || !LiveServer.TryOpenChecklist()) owner.ExpandQuick(q, !q.Open);
+                    if (Plugin.Overlays) owner.AskOvSettings();
+                    else if (q.Open || !LiveServer.TryOpenChecklist()) owner.ExpandQuick(q, !q.Open);
                     return;
                 }
                 _x = q.X; _y = q.Y;
@@ -268,12 +269,10 @@ namespace SeasonReview
             Round(q.Box, 7 * u);
             q.Head = QuickBox(q.Box, u, 0, 0, QuickClosedW, 37);
             // qk-icon-v1 (jacob 12-18 picked C '아이콘만' + '가로 좀 줄여도'): a drawn slider icon + 빠른 설정 only while folded;
-            // the style (gold keycap + name) shows in the header once it is open. Folded width 183 → 136.
+            // the style's name shows in the header once it is open. Folded width 183 → 136.
             q.Icon = QuickSliders(q.Head, u, 8, 0);
             QuickLabel(q.Head, u, 35, 0, 69, 37, "빠른 설정", 14, QuickText);
-            q.LookKey = QuickLabel(q.Head, u, 110, 9, 19, 19, "", 11.5f, QuickInk, true);
-            Round(q.LookKey, 4 * u);
-            q.Look = QuickLabel(q.Head, u, 134, 0, 112, 37, "", 12f, QuickMute);
+            q.Look = QuickLabel(q.Head, u, 112, 0, 134, 37, "", 12f, QuickMute);
             q.Arrow = QuickLabel(q.Head, u, 107, 0, 21, 37, "∨", 13, QuickText, true);
             QuickBind(q, q.Head, () => _mvQuick.PressQuick(q.X, q.Y));
             PaintQuick(q);
@@ -294,8 +293,8 @@ namespace SeasonReview
             for (int i = 0; i < q.Chip.Length; i++)
             {
                 int slot = i;
-                var chip = q.Chip[i] = QuickLabel(b, u, 12 + i * 37.5f, 33, 34, 32,
-                    QuickIdsLook[i].ToUpperInvariant(), 14, QuickText, true);
+                var chip = q.Chip[i] = QuickLabel(b, u, 12 + i * 75.5f, 33, 71.5f, 32,
+                    QuickShort[i], 12.3f, QuickText, true);
                 Round(chip, 5 * u);
                 QuickBind(q, chip, () => QuickChange(q, QuickIdsLook[slot], -1));
             }
@@ -336,15 +335,11 @@ namespace SeasonReview
 
         private void PaintQuick(QuickView q)
         {
-            bool g = _quickLook == 6;
-            Color accent = g ? P4Rgb(0xFFD786) : P4Rgb(0xFFCA64);
-            var tile = new StyleColor(g ? P4Rgb(0x26403B) : P4Rgb(0x273644));
-            q.Box.style.backgroundColor = new StyleColor(g ? P4Rgb(0x192D29) : P4Rgb(0x121C28));
-            string look = (q.Open ? QuickNames : QuickShort)[_quickLook];
-            P4Show(q.Look, q.Open); P4Show(q.LookKey, q.Open);   // qk-icon-v1: style shows only when open
-            q.LookKey.text = look.Substring(0, 1);
-            q.LookKey.style.backgroundColor = new StyleColor(accent);
-            q.Look.text = look.Length > 2 ? look.Substring(2) : look;
+            Color accent = P4Rgb(0xFFCA64);
+            var tile = new StyleColor(P4Rgb(0x273644));
+            q.Box.style.backgroundColor = new StyleColor(P4Rgb(0x121C28));
+            P4Show(q.Look, q.Open);   // qk-icon-v1: style shows only when open
+            q.Look.text = QuickNames[_quickLook];
             if (!q.Open) return;
             for (int i = 0; i < q.Chip.Length; i++)
             {
@@ -371,7 +366,7 @@ namespace SeasonReview
                 if (index < 0) continue;
                 q.Names[i].text = QuickItems[index].Name;
                 bool on = (_quickMask & (1 << index)) != 0;
-                q.Cells[i].style.backgroundColor = on ? new StyleColor(g ? P4Rgb(0x23544B) : P4Rgb(0x204443)) : tile;
+                q.Cells[i].style.backgroundColor = on ? new StyleColor(P4Rgb(0x204443)) : tile;
                 q.State[i].text = on ? "켬" : "끔";
                 q.State[i].style.color = new StyleColor(on ? QuickMint : QuickMute);
             }
@@ -444,6 +439,7 @@ namespace SeasonReview
         // win-gear-v1: a window's sliders → the web list (LiveServer relay); if no 👁 host is up, the in-FM 빠른 설정 opens instead.
         internal void OpenOverlayList()
         {
+            if (Plugin.Overlays) { AskOvSettings(); return; }
             if (LiveServer.TryOpenChecklist()) return;
             var q = _quick;
             if (q == null || q.Parked || !_quickOn) return;

@@ -29,6 +29,13 @@ const rows = []; const ok = (id, cond, msg) => { rows.push([id, !!cond, msg]); }
   ok('season', /AIP 칼럼 제목/.test(t.end) && !/쓰는 중/.test(t.end), 'season end: the AI column is the 경기 기사: ' + t.end.slice(0, 120));
   const u = await pg.evaluate(() => { const d = YG.data(); const g = d.recent[0], o = g.gf; g.gf = +g.gf + 7; const r = YG.paperParts(d).aiLast; g.gf = o; return r; });
   ok('none', /아직 없어요/.test(u) && !/쓰는 중/.test(u), 'no piece, nothing writing: one quiet line: ' + u.slice(0, 100));
+  // run-sig-v1: the same day played twice with the same score but other goals: the first run's piece does not stand in the second run's paper
+  const w = await pg.evaluate(() => { const d = YG.data(), g = d.recent[0], day = String(g.date).slice(0, 10), was = YG.mcStore, n = (+g.gf) + (+g.ga);
+    const mins = k => Array.from({ length: +g.gf }, (_, i) => 'Kim ' + (k + i) + "'").join(', ') + ';' + Array.from({ length: +g.ga }, (_, i) => 'Son ' + (k + 20 + i) + "'").join(', ');
+    let sc = mins(10); YG.mcStore = () => ({ list: [{ date: day, hs: g.gf, as: g.ga, scorers: sc }] });
+    const id0 = YG.mods.ai._runId(d); YG.mods.ai._noteRun(d, id0); const one = !!YG.mods.ai.paperPiece(d); sc = mins(30); const two = !!YG.mods.ai.paperPiece(d), id2 = YG.mods.ai._runId(d); sc = mins(10); const back = !!YG.mods.ai.paperPiece(d);
+    YG.mcStore = was; return { n, one, two, back, id0, id2 }; });
+  ok('run', w.n > 0 && w.one && !w.two && w.back && w.id2.length < 60 && w.id2.indexOf(w.id0) === 0, 'same score, other goals = another piece: ' + JSON.stringify(w));
   ok('errors', !errs.length, 'page errors: ' + errs.slice(0, 3).join(' | '));
   await b.close(); srv.kill();
   rows.forEach(x => console.log((x[1] ? '✅ ' : '❌ ') + x[0] + ' · ' + x[2]));

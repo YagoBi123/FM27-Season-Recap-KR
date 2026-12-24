@@ -1,0 +1,430 @@
+using System;
+using System.Collections.Generic;
+
+namespace SeasonReview
+{
+    /// <summary>board-plus-fm-v1: the cards of boardPlusCards() (live/mod-infm.js) drawn like the web ones (picOf(), aceHtml() in live/mod-chatboard.js; a change
+    /// belongs in both). Inside FM they also move where the web stands still: the men of a formation walk to their new places, figures roll,
+    /// goals drop on their minute one after the other.</summary>
+    internal sealed partial class BoardArt
+    {
+
+        // ---- small pictures of their own: a shirt with its number, a count on a photo, the light that crosses a big moment ----
+
+        /// <summary>The shirt a man without a photo shows: the number, on the colour of his club.</summary>
+        internal static string ShirtKey(in Part p) => p.Look == Look.Man && !string.IsNullOrEmpty(p.Shirt) ? "s" + p.Shirt + "/" + p.Fill : null;
+        private static readonly float[] ShirtLine = { 10f, 6f, 4.5f, 9f, 2.5f, 14.5f, 7f, 16f, 7f, 25f, 22f, 25f, 22f, 16f, 26.5f, 14.5f, 24.5f, 9f, 19f, 6f, 17.3f, 7.5f, 14.5f, 7.9f, 11.7f, 7.5f };
+        private Picture Shirt(in Part p, float scale, Tone tone)
+        {
+            int ink = p.Fill; var c = Canvas.Empty(64f, 64f, scale); c.Round(32f, 32f, 32f, tone.Track);
+            const float s = 58f / 29f, o = 3f; var line = new float[ShirtLine.Length]; for (int i = 0; i < line.Length; i++) line[i] = o + ShirtLine[i] * s;
+            c.Shape(line, ink);
+            Text(c, p.Shirt, 900, 10f * s, 32f - Measure(p.Shirt, 900, 10f * s) / 2f, o + 20.5f * s, Light(ink) > .6f ? 0x14181f : 0xffffff);
+            return c.Done();
+        }
+        private static float Light(int c) => (.299f * (c >> 16 & 255) + .587f * (c >> 8 & 255) + .114f * (c & 255)) / 255f;
+
+        private Picture Badge(in Part p, float scale)
+        {
+            var c = Canvas.Empty(p.W, p.H, scale); c.Clear = true; c.Disc(p.W / 2f, p.H / 2f, p.W / 2f, 0xffffff);
+            Text(c, p.Face, 900, 14f, (p.W - Measure(p.Face, 900, 14f)) / 2f, Line(0f, p.H, 14f), 0x1a0628);
+            return c.Done();
+        }
+
+        private const int Up = 0x3ddc84;
+        private float RiseW(string by) => string.IsNullOrEmpty(by) ? 0f : Measure(by, 900, 12f) + 13f;
+        private Picture Rise(in Part p, float scale, Tone tone)
+        {
+            int up = tone?.Say(Up) ?? Up;
+            var c = Canvas.Empty(p.W, p.H, scale); c.Clear = true; c.Shape(new[] { 0f, 11f, 4.5f, 3f, 9f, 11f }, up);
+            Text(c, p.Face, 900, 12f, 11f, 11.4f, up); return c.Done();
+        }
+        private Part Rising(string id, string by, float x, float baseline) => new() { Id = id, Look = Look.Rise, Face = by, Move = Move.Pop, X = x, Y = baseline - 11.4f, W = RiseW(by), H = 14f, At = .75f, For = .35f };
+
+        internal const float DotStep = 12f;
+        /// <summary>Left edge of the first dot; under 0 = no dots on this card. The name of the card is measured with every digit as a 0, so a figure in it that changes does not push the dots.</summary>
+        internal float DotX(Card c, Tone tone, string minute)
+        {
+            if (c.Turns is < 2 or > 8 || c.Turn < 0) return -1f;
+            float x = 16f + MinuteRoom(minute, tone) + 7f; x += Measure(Steady(Cut(c.Tag, 700, 13f, 436f - x)), 700, 13f) + 8f;
+            return x + DotStep * (c.Turns - 1) + 12f > 436f ? -1f : x;
+        }
+        /// <summary>The same text with every digit a 0: what has a place of its own must not move when a figure changes.</summary>
+        internal static string Steady(string s) { var made = (s ?? "").ToCharArray(); for (int i = 0; i < made.Length; i++) if (made[i] is >= '0' and <= '9') made[i] = '0'; return new string(made); }
+        /// <summary>Which card of how many: small dots after the name of the card. The lit one comes from where the last card's was.</summary>
+        internal Part[] Dressed(Card c, Tone tone, string minute)
+        {
+            var parts = c.Parts(this, tone); float x = DotX(c, tone, minute); if (x < 0f) return parts;
+            var list = new List<Part>(parts); int dim = Mix(tone.Plate(x / Width), tone.Ink, .28f);
+            for (int i = 0; i < c.Turns; i++) if (i != c.Turn) list.Add(new Part { Id = "turn" + i, Look = Look.Dot, Ink = dim, Fill = dim + 1, Move = Move.None, X = x + DotStep * i + (i > c.Turn ? 7f : 0f), Y = 14f, W = 5f, H = 5f });
+            list.Add(new Part { Id = "here", Look = Look.Dot, Ink = tone.Lit, Fill = tone.Lit + 1, Move = Move.Glide, X = x + DotStep * c.Turn, Y = 14f, W = 12f, H = 5f, Dx = c.Turn > 0 ? -DotStep : 0f, At = .15f, For = .4f });
+            return list.ToArray();
+        }
+
+        private static Picture Tip(in Part p, float scale) { var c = Canvas.Empty(p.W, p.H, scale); c.Clear = true; c.Shape(new[] { 0f, 0f, p.W, p.H / 2f, 0f, p.H }, p.Ink); return c.Done(); }
+
+        private static Picture Glint(in Part p, float scale)
+        {
+            var c = Canvas.Empty(p.W, p.H, scale); float lean = 30f * scale, half = (c.W - lean) / 2f;
+            for (int y = 0; y < c.H; y++) for (int x = 0; x < c.W; x++)
+            {
+                float mid = half + lean * (1f - (y + .5f) / c.H), far = Clamp(1f - Math.Abs(x + .5f - mid) / half);
+                c.Put(x, y, 0xffffff, .3f * far * far);
+            }
+            return c.Done();
+        }
+        /// <summary>One light that crosses the card once and ends behind the panel.</summary>
+        private static Part Sweep(float at, float to = 470f, float tall = Height) => new() { Id = "glint", Look = Look.Glint, Move = Move.Glide, X = to, Y = 0f, W = 110f, H = tall, Dx = -110f - to, At = at, For = .9f };
+
+        // ---- shared by the cards ----
+
+        /// <summary>One line and its reason. A line that is too long is set smaller, and at last on two lines.</summary>
+        private void Saying(Canvas g, string head, string sub, float x, float room, Tone tone, bool beside = false)
+        {
+            float size = beside ? 18f : 21f;
+            while (size > 16f && Measure(head, 800, size, -.4f) > room) size -= .5f;
+            var two = Measure(head, 800, size, -.4f) > room ? Break(head, 800, 17f, room, -.4f) : null;
+            if (two != null)
+            {
+                float top = sub == "" ? 40f : 31f;
+                Text(g, two[0], 800, 17f, x, Line(top, 21f, 17f), tone.Ink, -.4f);
+                Text(g, Cut(two[1], 800, 17f, room, -.4f), 800, 17f, x, Line(top + 21f, 21f, 17f), tone.Ink, -.4f);
+                float low = 13f; if (sub != "") Text(g, Fit(sub, 600, ref low, room), 600, low, x, Line(75f, 17f, low), tone.Soft);
+                return;
+            }
+            float small = 14f; while (small > 13f && Measure(sub, 600, small) > room) small -= .25f;
+            if (Measure(sub, 600, small) > room && Break(sub, 600, 13f, room, 0f) is { } said && said[1] != "")
+            {   // board-fit-v1: a reason that does not fit on one line takes two, it was cut
+                Text(g, head, 800, size, x, Line(34f, 24f, size), tone.Ink, -.4f);
+                for (int i = 0; i < 2; i++) Text(g, Cut(said[i].Trim(' ', '·'), 600, 13f, room), 600, 13f, x, Line(60f + 16f * i, 16f, 13f), tone.Soft);
+                return;
+            }
+            Text(g, head, 800, size, x, sub == "" ? Line(47.5f, 27f, size) : beside ? Line(41f, 22f, size) : Line(38.5f, 27f, size), tone.Ink, -.4f);
+            if (sub == "") return;
+            Text(g, Cut(sub, 600, small, room), 600, small, x, beside ? Line(63f, 18f, small) : Line(65.5f, 18f, small), tone.Soft);
+        }
+
+        private static float Whole(float v) => Math.Max(0f, Math.Min(100f, v));
+        private static Part Grows(string id, float x, float y, float w, float h, int ink, Move move, float at, float length = .7f) => new() { Id = id, Look = Look.Plain, Ink = ink, Move = move, X = x, Y = y, W = w, H = h, At = at, For = length };
+
+        /// <summary>One pair of figures with its bars, growing out of the middle.</summary>
+        internal struct Two { internal string Name; internal int A, B; }
+        private void PaintTwo(Canvas g, Two t, float x, float y, float size, float fig, float bar, float gap, float name, float h, Tone tone)
+        {
+            string a = Num(t.A), b = Num(t.B); float at = x + fig + gap;
+            Figure(g, a, Pair(size, t.A < t.B, tone), x + fig - Measure(a, 900, size, -.5f), Line(y, 19f, size));
+            g.Box(at, y + 9.5f - h / 2f, bar, h, tone.Rail, tone.Rail); at += bar + gap;
+            Text(g, t.Name, 700, 13f, at + (name - Measure(t.Name, 700, 13f)) / 2f, Line(y + 2f, 15f, 13f), tone.Soft); at += name + gap;
+            g.Box(at, y + 9.5f - h / 2f, bar, h, tone.Rail, tone.Rail); at += bar + gap;
+            Figure(g, b, Pair(size, t.B < t.A, tone), at, Line(y, 19f, size));
+        }
+        private static Strip Pair(float size, bool less, Tone tone) => new() { Size = size, Gap = -.5f, Ink = less ? tone.Quiet : tone.Ink };
+        private void PartsTwo(List<Part> list, string id, Two t, float x, float y, float size, float fig, float bar, float gap, float name, float h, Tone tone, float at)
+        {
+            string a = Num(t.A), b = Num(t.B); float top = Math.Max(1f, Math.Max(t.A, t.B)), l = bar * t.A / top, r = bar * t.B / top, right = x + fig + 3f * gap + bar + name;
+            Reels(list, id + "a", a, null, Pair(size, t.A < t.B, tone), x + fig - Measure(a, 900, size, -.5f), Line(y, 19f, size), at);
+            Reels(list, id + "b", b, null, Pair(size, t.B < t.A, tone), right + bar + gap, Line(y, 19f, size), at);
+            if (l >= .5f) list.Add(new Part { Id = id + "l", Look = Look.Back, Move = Move.Left, X = x + fig + gap + bar - l, Y = y + 9.5f - h / 2f, W = l, H = h, At = at, For = .7f });
+            if (r >= .5f) list.Add(Grows(id + "r", right, y + 9.5f - h / 2f, r, h, tone.Theirs, Move.Right, at));
+        }
+
+        /// <summary>에이스 대결: the best rated man of each side, and three figures between them.</summary>
+        internal sealed class Ace : Card
+        {
+            internal string A = "", B = "", NameA = "", NameB = "", WhoA, NoA, NoB; internal int InkA, InkB;
+            internal Two[] Rows = Array.Empty<Two>();
+            internal override string Stamp { get { string s = "ace|" + Tag + "|" + A + NameA + NoA + "|" + B + NameB + NoB; foreach (var r in Rows) s += "|" + r.Name + r.A + "/" + r.B; return s; } }
+
+            private static Strip Mark27(Tone tone) => new() { Size = 27f, Gap = -.6f, Ink = tone.Big };
+            private static readonly float MarkLine = Line(54.7f, 27f, 27f);
+            private float WideA(BoardArt art) => Math.Min(80f, Math.Max(art.Measure(NameA, 700, 13f), art.Measure(A, 900, 27f, -.6f)));
+            private float WideB(BoardArt art) => Math.Min(80f, Math.Max(art.Measure(NameB, 700, 13f), art.Measure(B, 900, 27f, -.6f)));
+            private (float X, float Bar) Mid(BoardArt art)
+            {
+                float x = 74f + WideA(art) + 12f, end = 378f - WideB(art) - 12f;
+                return (x, Math.Max(12f, (end - x - 32f - 20f - 44f) / 2f));
+            }
+            private float Row(int i) => 61f - (Rows.Length * 24f - 5f) / 2f + i * 24f;
+
+            internal override void Paint(BoardArt art, Canvas g, Tone tone)
+            {
+                float nameA = 13f, nameB = 13f;
+                string first = art.Fit(NameA, 700, ref nameA, 80f), name = art.Fit(NameB, 700, ref nameB, 80f);
+                art.Text(g, first, 700, nameA, 74f, Line(37.5f, 17f, 13f), tone.Soft);
+                art.Figure(g, A, Mark27(tone), 74f, MarkLine);
+                art.Text(g, name, 700, nameB, 378f - art.Measure(name, 700, nameB), Line(37.5f, 17f, 13f), tone.Soft);
+                art.Figure(g, B, Mark27(tone), 378f - art.Measure(B, 900, 27f, -.6f), MarkLine);
+                var m = Mid(art); for (int i = 0; i < Rows.Length; i++) art.PaintTwo(g, Rows[i], m.X, Row(i), 16f, 16f, m.Bar, 5f, 44f, 11f, tone);
+            }
+            internal override Part[] Parts(BoardArt art, Tone tone)
+            {
+                var one = Portrait("ours", WhoA ?? NameA, 16f, 36f, 50f, 2.5f, tone.Side3, .1f); one.Shirt = NoA; one.Fill = InkA;
+                var two = Portrait("theirs", "", 386f, 36f, 50f, 2.5f, tone.Theirs, .22f); two.Shirt = NoB; two.Fill = InkB;
+                var list = new List<Part> { one, two };
+                art.Reels(list, "a", A, null, Mark27(tone), 74f, MarkLine, .15f); art.Reels(list, "b", B, null, Mark27(tone), 378f - art.Measure(B, 900, 27f, -.6f), MarkLine, .25f);
+                var m = Mid(art); for (int i = 0; i < Rows.Length; i++) art.PartsTwo(list, "r" + i, Rows[i], m.X, Row(i), 16f, 16f, m.Bar, 5f, 44f, 11f, tone, .3f + .1f * i);
+                return list.ToArray();
+            }
+        }
+
+        /// <summary>득점왕 레이스: our man and his goals at the left, the leader and the man ahead of him at the right. The bars run up from
+        /// nothing, and what was scored today is set on the end of its bar last.</summary>
+        internal sealed class Chase : Card
+        {
+            internal struct Man { internal string Name, Who; internal int Place, Goals, Today; internal bool Ours; }
+            internal string Sub = ""; internal Man[] Men = Array.Empty<Man>();
+            internal override string Stamp { get { string s = "chase|" + Tag + "|" + Sub; foreach (var m in Men) s += "|" + m.Place + m.Name + m.Goals + "+" + m.Today + m.Ours; return s; } }
+
+            private const float Row = 22f, Text0 = 78f;
+            private static readonly float FigLine = Line(33f, 34f, 34f);
+            private static Strip Fig(Tone tone) => new() { Size = 34f, Gap = -1f, Ink = tone.Big };
+            private static Strip Small(Tone tone) => new() { Size = 15f, Ink = tone.Ink };
+            private Man Us => Array.Find(Men, m => m.Ours);
+            private float Y(int i) => 61f - Men.Length * Row / 2f + Row * i;
+            private float X(BoardArt art) => Math.Max(200f, Text0 + art.Measure(Sub, 600, 13f) + 14f);
+            private float Names(BoardArt art) { float w = 0f; foreach (var m in Men) w = Math.Max(w, art.Measure(m.Name, 700, 13f)); return Math.Min(78f, w); }
+            private (float Left, float Wide) Rail(BoardArt art) { float left = X(art) + 28f + Names(art) + 10f; return (left, 402f - left); }
+
+            internal override void Paint(BoardArt art, Canvas g, Tone tone)
+            {
+                float x = X(art); var us = Us; var rail = Rail(art);
+                float end = art.Figure(g, Num(us.Goals), Fig(tone), Text0, FigLine);
+                art.Text(g, "골", 800, 17f, end + 2f, FigLine, tone.Ink);
+                art.Text(g, Sub, 600, 13f, Text0, Line(71f, 17f, 13f), tone.Soft);
+                for (int i = 0; i < Men.Length; i++)
+                {
+                    var m = Men[i]; float y = Y(i);
+                    if (m.Ours) g.Box(x, y, 436f - x, Row, tone.Row, tone.Row);
+                    art.Text(g, Num(m.Place), 700, 13f, x + 8f, Line(y, Row, 13f), tone.Soft);
+                    float size = 13f; string name = art.Fit(m.Name, 700, ref size, 81f);
+                    art.Text(g, name, 700, size, x + 28f, Line(y, Row, size), m.Ours ? tone.Ink : tone.Quiet);
+                    g.Box(rail.Left, y + 6f, rail.Wide, 10f, tone.Rail, tone.Rail);
+                    art.Figure(g, Num(m.Goals), Small(tone), 428f - art.Measure(Num(m.Goals), 900, 15f), Line(y, Row, 15f));
+                }
+            }
+            internal override Part[] Parts(BoardArt art, Tone tone)
+            {
+                var us = Us; var rail = Rail(art); float top = 1f; foreach (var m in Men) top = Math.Max(top, m.Goals);
+                var list = new List<Part> { Portrait("man", us.Who ?? us.Name, 16f, 36f, 50f, 2.5f, tone.Side3, .1f) };
+                art.Reels(list, "g", Num(us.Goals), us.Today > 0 && us.Goals > us.Today ? Num(us.Goals - us.Today) : null, Fig(tone), Text0, FigLine, us.Today > 0 ? .85f : .15f);
+                for (int i = 0; i < Men.Length; i++)
+                {
+                    var m = Men[i]; float y = Y(i) + 6f, at = .15f + .1f * i, before = rail.Wide * Math.Max(0, m.Goals - m.Today) / top, now = rail.Wide * m.Goals / top;
+                    if (before >= .5f) list.Add(Grows("b" + i, rail.Left, y, before, 10f, m.Ours ? tone.Side3 : tone.Theirs, Move.Right, at));
+                    if (m.Today > 0) list.Add(Grows("t" + i, rail.Left + before, y, now - before, 10f, tone.Mark, Move.Right, .85f, .35f));
+                    art.Reels(list, "v" + i, Num(m.Goals), null, Small(tone), 428f - art.Measure(Num(m.Goals), 900, 15f), Line(Y(i), Row, 15f), at);
+                }
+                return list.ToArray();
+            }
+        }
+
+        /// <summary>A line and its reason at the left, after a large figure if there is one, and a picture that proves it at the right.</summary>
+        internal sealed class Proof : Card
+        {
+            internal string Head = "", Sub = "", Big, Unit = "";
+            internal View Shows;
+            internal override string Stamp => "proof|" + Tag + "|" + Head + "|" + Sub + "|" + Big + Unit + "|" + Shows.Stamp;
+            private Strip Fig(Tone tone) => new() { Size = 44f, Gap = -2f, Ink = tone.Big };
+            private static readonly float BigLine = Line(37.6f, 44f, 44f);
+            internal override void Paint(BoardArt art, Canvas g, Tone tone)
+            {
+                float x = 16f;
+                if (Big != null)
+                {
+                    x = art.Figure(g, Big, Fig(tone), 16f, BigLine);
+                    if (Unit != "") x = art.Text(g, Unit, 800, 19f, x + 3f, BigLine, tone.Ink);
+                    x += 16f;
+                }
+                art.Saying(g, Head, Sub, x, Shows.X - 16f - x, tone, Unit != "");
+                Shows.Paint(art, g, tone);
+            }
+            internal override Part[] Parts(BoardArt art, Tone tone)
+            {
+                var list = new List<Part>(); if (Big != null) art.Reels(list, "big", Big, null, Fig(tone), 16f, BigLine, .1f);
+                Shows.Parts(art, list, tone); return list.ToArray();
+            }
+        }
+
+        /// <summary>The picture of a Proof: from X to 436.</summary>
+        internal abstract class View
+        {
+            internal abstract float X { get; }
+            internal abstract string Stamp { get; }
+            internal virtual void Paint(BoardArt art, Canvas g, Tone tone) { }
+            internal abstract void Parts(BoardArt art, List<Part> list, Tone tone);
+        }
+
+        internal struct Player { internal string Name, Who, Value, Unit, No; internal int Ink; }
+        private static Part Photo(string id, Player p, float x, float y, float size, int ring, float at) { var part = Portrait(id, p.Who ?? p.Name, x, y, size, 2.5f, ring, at); part.Shirt = p.No; part.Fill = p.Ink; return part; }
+
+        /// <summary>One man and his figure.</summary>
+        internal sealed class OneMan : View
+        {
+            internal Player Man; internal override float X => 310f; internal override string Stamp => "man" + Man.Name + Man.Value + Man.Unit + Man.No;
+            private static Strip Fig(Tone tone) => new() { Size = 26f, Ink = tone.Big };
+            internal override void Paint(BoardArt art, Canvas g, Tone tone)
+            {
+                float size = 14f; string name = art.Fit(Man.Name, 700, ref size, 72f); art.Text(g, name, 700, size, 364f, Line(35.5f, 18f, 14f), tone.Ink);
+                art.Text(g, Man.Unit, 700, 17f, art.Figure(g, Man.Value, Fig(tone), 364f, Line(54.6f, 26f, 26f)) + 1f, Line(54.6f, 26f, 26f), tone.Soft);
+            }
+            internal override void Parts(BoardArt art, List<Part> list, Tone tone) { list.Add(Photo("man", Man, 310f, 38f, 46f, tone.Side3, .15f)); art.Reels(list, "v", Man.Value, null, Fig(tone), 364f, Line(54.6f, 26f, 26f), .25f); }
+        }
+
+        /// <summary>Up to three men and a count on each.</summary>
+        internal sealed class Tally : View
+        {
+            internal Player[] Men = Array.Empty<Player>(); internal override float X => 446f - 58f * Men.Length;
+            internal override string Stamp { get { string s = "tally"; foreach (var m in Men) s += "|" + m.Name + m.Value + m.No; return s; } }
+            internal override void Parts(BoardArt art, List<Part> list, Tone tone)
+            {
+                for (int i = 0; i < Men.Length; i++)
+                {
+                    float x = X + 58f * i; list.Add(Photo("m" + i, Men[i], x, 37f, 48f, tone.Side3, .1f + .1f * i));
+                    list.Add(new Part { Id = "n" + i, Look = Look.Badge, Face = Men[i].Value, Move = Move.Pop, X = x + 32f, Y = 68f, W = 21f, H = 21f, At = .35f + .1f * i, For = .3f });
+                }
+            }
+        }
+
+        /// <summary>One or two pairs: before and after.</summary>
+        internal sealed class Pairs : View
+        {
+            internal Two[] Rows = Array.Empty<Two>(); internal override float X => 210f;
+            internal override string Stamp { get { string s = "pairs"; foreach (var r in Rows) s += "|" + r.Name + r.A + "/" + r.B; return s; } }
+            private float Row(int i) => 61f - (Rows.Length * 29f - 5f) / 2f + 29f * i + 2.5f;
+            internal override void Paint(BoardArt art, Canvas g, Tone tone) { for (int i = 0; i < Rows.Length; i++) art.PaintTwo(g, Rows[i], X, Row(i), 18f, 22f, 40f, 8f, 70f, 14f, tone); }
+            internal override void Parts(BoardArt art, List<Part> list, Tone tone) { for (int i = 0; i < Rows.Length; i++) art.PartsTwo(list, "p" + i, Rows[i], X, Row(i), 18f, 22f, 40f, 8f, 70f, 14f, tone, .15f + .25f * i); }
+        }
+
+        /// <summary>The swing of the match in columns, ours upwards, with the minute of a change; what was before it is dim.</summary>
+        internal sealed class Swing : View
+        {
+            internal float[] Values = Array.Empty<float>(); internal int At; internal string Minute = "";
+            internal override float X => 240f; private const float Wide = 196f;
+            internal override string Stamp { get { string s = "swing" + At + Minute; foreach (float v in Values) s += "|" + Num(v); return s; } }
+            private float MarkX => X + Wide * At / Math.Max(1, Values.Length) - 3f;
+            internal override void Paint(BoardArt art, Canvas g, Tone tone)
+            {
+                g.Box(X, 62f, Wide, 1f, tone.Axis, tone.Axis);
+                float w = art.Measure(Minute, 800, 13f), x = MarkX - 5f - w; art.Text(g, Minute, 800, 13f, x < X ? MarkX + 7f : x, Line(26f, 16f, 13f), tone.Mark);
+            }
+            internal override void Parts(BoardArt art, List<Part> list, Tone tone)
+            {
+                float top = 1f, step = Wide / Math.Max(1, Values.Length); foreach (float v in Values) top = Math.Max(top, Math.Abs(v));
+                for (int i = 0; i < Values.Length; i++)
+                {
+                    float v = Values[i], h = (float)Math.Round(3f + 25f * Math.Abs(v) / top), at = .1f + (i < At ? .3f * i / Math.Max(1, At) : .75f + .35f * (i - At) / Math.Max(1, Values.Length - At)); if (Math.Abs(v) < .1f) continue;
+                    int ink = v > 0f ? tone.Side3 : tone.Theirs; if (i < At) ink = Mix(tone.Plate((X + i * step) / Width), ink, .45f);
+                    list.Add(Grows("c" + i, X + i * step, v > 0f ? 62f - h : 63f, step - 3f, h, ink, v > 0f ? Move.Up : Move.Down, at, .3f));
+                }
+                for (int i = 0; i < 8; i++) list.Add(Grows("d" + i, MarkX, 30f + 8f * i, 2f, 5f, tone.Mark, Move.Down, .5f + .03f * i, .12f));   // the change comes down between before and after
+            }
+        }
+
+        /// <summary>Two shapes of a side. The men of the second one start from where they stood and walk to their new places.</summary>
+        internal sealed class Shapes : View
+        {
+            internal string From = "", To = ""; internal override float X => 214f; internal override string Stamp => "shapes" + From + ">" + To;
+            private const float Second = 340f, Top = 30f;
+            private static List<(float X, float Y)> Men(string shape)
+            {
+                var lines = new List<int> { 1 }; foreach (string part in shape.Split('-')) if (int.TryParse(part, out int n) && n is > 0 and < 8) lines.Add(n);
+                var men = new List<(float, float)>();
+                for (int i = 0; i < lines.Count; i++) for (int j = 0; j < lines[i]; j++) men.Add((8f + i * 78f / Math.Max(1, lines.Count - 1), 62f * (j + 1) / (lines[i] + 1)));
+                return men;
+            }
+            private static void Pitch(Canvas g, float x, Tone tone)
+            {
+                int line = Mix(tone.Plate((x + 48f) / Width), tone.Ink, .32f), grass = Mix(tone.Plate((x + 48f) / Width), tone.Ink, .05f);
+                g.Box(x, Top, 96f, 62f, grass, grass); Frame(x, Top, 96f, 62f); g.Box(x + 47.5f, Top, 1f, 62f, line, line); Frame(x, Top + 17.5f, 12f, 27f); Frame(x + 84f, Top + 17.5f, 12f, 27f);
+                void Frame(float l, float t, float w, float h) { g.Box(l, t, w, 1f, line, line); g.Box(l, t + h - 1f, w, 1f, line, line); g.Box(l, t + 1f, 1f, h - 2f, line, line); g.Box(l + w - 1f, t + 1f, 1f, h - 2f, line, line); }
+            }
+            internal override void Paint(BoardArt art, Canvas g, Tone tone)
+            {
+                Pitch(g, X, tone); Pitch(g, Second, tone); int dim = Mix(tone.Plate(.43f), tone.Theirs, .65f);
+                foreach (var m in Men(From)) g.Disc(X + m.X, Top + m.Y, 3.6f, dim);
+                g.Stroke(318f, 61f, 329f, 61f, 2.4f, tone.Ink); g.Stroke(325f, 56f, 330f, 61f, 2.4f, tone.Ink); g.Stroke(330f, 61f, 325f, 66f, 2.4f, tone.Ink);
+            }
+            internal override void Parts(BoardArt art, List<Part> list, Tone tone)
+            {
+                var old = Men(From); var now = Men(To); int ink = Mix(tone.Theirs, 0xffffff, .55f);
+                for (int i = 0; i < now.Count; i++)
+                {
+                    var was = i < old.Count ? old[i] : now[i];
+                    list.Add(new Part { Id = "m" + i, Look = Look.Dot, Ink = ink, Fill = ink + 1, Move = Move.Glide, X = Second + now[i].X - 3.6f, Y = Top + now[i].Y - 3.6f, W = 7.2f, H = 7.2f, Dx = was.X - now[i].X, Dy = was.Y - now[i].Y, At = .55f + .02f * i, For = .75f });
+                }
+            }
+        }
+
+        /// <summary>Rows with a bar each: against the usual figure, or two sums side by side.</summary>
+        internal sealed class Rails : View
+        {
+            internal struct Row { internal string Name, Value; internal float Part, Usual; internal int Crest; }   // Usual below 0 = no mark; Crest 1 ours, 2 theirs, instead of the name
+            internal Row[] Rows = Array.Empty<Row>(); internal override float X => 226f;
+            internal override string Stamp { get { string s = "rails"; foreach (var r in Rows) s += "|" + r.Name + r.Value + "/" + Num(r.Part) + "/" + Num(r.Usual); return s; } }
+            private bool Sums => Rows.Length > 0 && Rows[0].Crest > 0;
+            private float Step => Sums ? 33f : 24f;
+            private float High => Sums ? 26f : 19f;
+            private float Thick => Sums ? 14f : 11f;
+            private float RowY(int i) => 61f - (Rows.Length * Step - (Step - High)) / 2f + Step * i;
+            private float Size => Sums ? 19f : 16f;
+            private Strip Fig(Tone tone) => new() { Size = Size, Ink = tone.Ink };
+            private float Left => Sums ? 260f : 278f;
+            private float Values(BoardArt art) { float w = Sums ? 56f : 26f; foreach (var r in Rows) w = Math.Max(w, art.Measure(r.Value, 900, Size)); return w; }
+            private float Rail(BoardArt art) => 436f - Values(art) - 8f - Left;
+            internal override void Paint(BoardArt art, Canvas g, Tone tone)
+            {
+                float rail = Rail(art);
+                for (int i = 0; i < Rows.Length; i++)
+                {
+                    float y = RowY(i); var r = Rows[i]; int track = Mix(tone.Plate(.55f), tone.Ink, .08f);
+                    if (!Sums) art.Text(g, r.Name, 600, 13f, X, Line(y, 19f, 13f), tone.Soft);
+                    g.Box(Left, y + (High - Thick) / 2f, rail, Thick, track, track);
+                    art.Figure(g, r.Value, Fig(tone), 436f - art.Measure(r.Value, 900, Size), Line(y, High, Size));
+                }
+            }
+            internal override void Parts(BoardArt art, List<Part> list, Tone tone)
+            {
+                float rail = Rail(art);
+                for (int i = 0; i < Rows.Length; i++)
+                {
+                    float y = RowY(i), at = .15f + .12f * i, w = rail * Whole(Rows[i].Part) / 100f; var r = Rows[i];
+                    if (Sums) { var c = Crest("side" + i, r.Crest == 1, X, y, 26f); list.Add(c); }
+                    if (w >= 1f) list.Add(Grows("b" + i, Left, y + (High - Thick) / 2f, w, Thick, r.Crest == 2 ? tone.Theirs : tone.Side3, Move.Right, at));
+                    if (r.Usual >= 0f) list.Add(Grows("u" + i, Left + rail * Whole(r.Usual) / 100f, y + 1f, 3f, 17f, tone.Mark, Move.Down, at + .55f, .25f));
+                    art.Reels(list, "v" + i, r.Value, null, Fig(tone), 436f - art.Measure(r.Value, 900, Size), Line(y, High, Size), at);
+                }
+            }
+        }
+
+        /// <summary>The last meeting and today up to this minute, goals on their minute.</summary>
+        internal sealed class Meeting : View
+        {
+            internal struct Row { internal string Name, Score; internal Goal[] Goals; }
+            internal Row[] Rows = Array.Empty<Row>(); internal float Now; internal override float X => 226f;
+            internal override string Stamp { get { string s = "meeting" + Num(Now); foreach (var r in Rows) { s += "|" + r.Name + r.Score; foreach (var g in r.Goals) s += "," + Num(g.Minute) + g.Ours; } return s; } }
+            private const float Left = 278f, Rail = 114f;
+            private static float RowY(int i) => 35.5f + 29f * i;
+            internal override void Paint(BoardArt art, Canvas g, Tone tone)
+            {
+                int track = Mix(tone.Plate(.55f), tone.Ink, .08f);
+                for (int i = 0; i < Rows.Length; i++)
+                {
+                    float y = RowY(i); art.Text(g, Rows[i].Name, 600, 13f, X, Line(y + 3.5f, 15f, 13f), tone.Soft);
+                    g.Box(Left, y + 8.5f, Rail, 5f, track, track);
+                    art.Text(g, Rows[i].Score, 900, 19f, 436f - art.Measure(Rows[i].Score, 900, 19f), Line(y, 22f, 19f), tone.Ink);
+                }
+            }
+            internal override void Parts(BoardArt art, List<Part> list, Tone tone)
+            {
+                for (int i = 0; i < Rows.Length; i++)
+                {
+                    float y = RowY(i), start = .1f + .35f * i;
+                    list.Add(Grows("t" + i, Left, y + 8.5f, Rail * Math.Min(1f, Now / 90f), 5f, i == 0 ? tone.Theirs : Mix(tone.Plate(.5f), tone.Side3, .55f), Move.Right, start));
+                    var goals = Rows[i].Goals;
+                    for (int j = 0; j < goals.Length; j++)
+                        list.Add(new Part { Id = "g" + i + "_" + j, Look = Look.Dot, Edge = 3f, Ink = goals[j].Ours ? tone.Side3 : tone.Theirs, Move = Move.Pop, X = Left + Rail * Math.Min(.97f, goals[j].Minute / 90f) - 6f, Y = y + 4.5f, W = 13f, H = 13f, At = start + .6f * Math.Min(1f, goals[j].Minute / Math.Max(1f, Now)), For = .3f });
+                }
+            }
+        }
+    }
+}

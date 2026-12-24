@@ -8,7 +8,8 @@ namespace SeasonReview
         // Set once per mounted document. No polling, new artwork or paint callbacks.
         private string _a3Venue;
         private bool _a3CoverStage;
-        private bool A3HasStage => _a3Venue is RecapStage.Scrap or RecapStage.Office;
+        // v13 (PC 19b77dff R3: 구단 역사 stayed office-green under 데이터 그래픽): a picked 결산 모양 has its own colours, so the stage's tint steps aside
+        private bool A3HasStage => _a3Paint == 0 && (_a3Venue is RecapStage.Scrap or RecapStage.Office);
 
         private void A3Board(VisualElement host)
         {

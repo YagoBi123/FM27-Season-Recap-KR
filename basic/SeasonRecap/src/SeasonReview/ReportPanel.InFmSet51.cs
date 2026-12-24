@@ -42,28 +42,32 @@ namespace SeasonReview
         {
             "a" => Hex(0x88233d), "b" => Hex(0xa0f1d8), "c" => Hex(0xcdff65),
             "e" => Hex(0xa52b1b), "manga" => Hex(0xffd400), "arcade" => Hex(0x2a2796),
-            "depart" => Hex(0x3b3520), "najeon" => Hex(0x14444a), "jersey" => Hex(0xffe08a), _ => Accent
+            "depart" => Hex(0x3b3520), "najeon" => Hex(0x14444a), "jersey" => Hex(0xffe08a),
+            "alley" => Hex(0x43203a), "snack" => Hex(0xffe75e), "bill" => Hex(0xd9d3c4), "groovy" => Hex(0xf0a51f), _ => Accent
         };
         internal Color HotText => Id switch
         {
             "a" => Color.white, "b" => Hex(0x073334), "d" => Head,
             "e" => Hex(0xfff3d9), "f" => Hex(0x161711), "manga" => Text, "arcade" => Accent,
-            "depart" => Accent, "najeon" => Text, "jersey" => Text, _ => OnAccent
+            "depart" => Accent, "najeon" => Text, "jersey" => Text,
+            "alley" => Hex(0xffd95e), "snack" => Text, "bill" => Text, "groovy" => Text, _ => OnAccent
         };
         internal Color Track => Id switch
         {
             "a" => Hex(0x48586b), "b" => Hex(0xcbdbdb), "c" => Hex(0x524b77),
             "d" => Hex(0x34655e), "e" => Hex(0xd7bf99), "f" => Hex(0x46514d), "g" => Hex(0x324d4f),
-            "manga" => Hex(0xffffff), "arcade" => Hex(0x2a2870), "depart" => Hex(0x3a3f47), "najeon" => Hex(0x5a4030), "jersey" => Hex(0xdccba4), _ => Divider
+            "manga" => Hex(0xffffff), "arcade" => Hex(0x2a2870), "depart" => Hex(0x3a3f47), "najeon" => Hex(0x5a4030), "jersey" => Hex(0xdccba4),
+            "alley" => Hex(0x3a2e48), "snack" => Hex(0xd9d5c8), "bill" => Hex(0xd2ccbe), "groovy" => Hex(0xe0c88f), _ => Divider
         };
         internal Color Rim => Id switch
         {
             "a" => Hex(0x13263b), "b" => Head, "c" => Hex(0x52458c),
             "d" => Hex(0x0c4b41), "e" => Text, "f" => Hex(0x111514), "g" => Hex(0x42615f),
-            "manga" => Text, "arcade" => Text, "depart" => Hex(0x15171a), "najeon" => Hex(0xb88f45), "jersey" => Accent, _ => Border
+            "manga" => Text, "arcade" => Text, "depart" => Hex(0x15171a), "najeon" => Hex(0xb88f45), "jersey" => Accent,
+            "alley" => Hex(0xff5fab), "snack" => Hex(0xb9bdc4), "bill" => Text, "groovy" => Hex(0xd9501e), _ => Border
         };
         internal Color Alt => Id switch { "b" => Hex(0xf0f6f6), "e" => Hex(0xf1d8b4),
-            "arcade" or "najeon" or "jersey" => Color.clear, _ => Cell };
+            "arcade" or "najeon" or "jersey" or "alley" or "bill" => Color.clear, _ => Cell };
     }
 
     internal sealed partial class ReportPanel
@@ -74,7 +78,8 @@ namespace SeasonReview
         // style-h-v1 (jacob 12-22 picked A 방송 유리판): H is the stock glass set itself, so it has no family palette
         // and no R3 shape. A–G keep their own look; a worn 중계 세트 still wins piece by piece.
         private bool GlassStyle => _familyId == "h";
-        private string R3Style(string piece) => PieceStock(piece) && !GlassStyle && (piece != "goal" || GoalFxId == null) ? _familyId : string.Empty;
+        // goal-base-v1: the centre goal is one shape in every broadcast look (InFmGoalLab), so its lettered bands of styles a, c and e rest.
+        private string R3Style(string piece) => piece != "goal" && PieceStock(piece) && !GlassStyle ? _familyId : string.Empty;
         private InFmLook FamilyLook(string piece) => PieceStock(piece) && !GlassStyle
             ? InFmLook.FamilyById(_familyId) : PieceLook(piece);
 

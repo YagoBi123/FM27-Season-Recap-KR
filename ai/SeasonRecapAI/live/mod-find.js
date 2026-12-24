@@ -28,26 +28,27 @@
   // ── what can be found ────────────────────────────────────
   var SETS = [['look', '🎨', '화면 · 밝기 · 테마 · 글자 크기'], ['match', '⚽', '경기 중 화면'], ['fm', '🔗', 'FM과 함께'], ['cont', '▶️', '진행'], ['player', '👤', '선수 정보'], ['noti', '🔔', '팝업 · 알림'], ['tools', '🤖', 'AI · 단축키'], ['lab', '🧪', '실험 기능'], ['about', 'ℹ️', '정보 · 도구 · 백업']];
   var ALIAS = { now: '홈 현황 대시보드 첫 화면', game: '라이브 중계 경기중', matches: '지난 경기 기록 리포트 결과', predict: '예측 전망 순위 예상', squad: '선수단 선수 목록', desk: '영입 데스크 계약 부상 메디컬', training: '훈련 트레이닝', youth: '유스 유소년 아카데미 유망주 인테이크', scout: '스카우트 스카우팅 쇼트리스트 영입 후보', market: '이적 이적시장 이적료 영입 방출', story: '뉴스 신문 칼럼 뉴스룸', fans: '팬 팬광장 서포터', diary: '다이어리 일기 감독 일지', stats: '기록 스탯 선수 기록', trophy: '트로피 트로피룸 우승 박물관 레전드', recap: '시즌 결산 리캡 요약', ach: '업적 도전 미션', cards: '카드 앨범 도감', deck: '덱 시즌 덱', shop: '상점 꾸미기 Y코인 스킨 코인' };
+  var OLD = { matches: '일정 리포트 달력', analysis: '경기 보관함', 'squad@list': '스쿼드', 'desk@check': '스쿼드 플랜 진단 메디컬', 'desk@alert': '계약 센터 만료', 'desk@value': '주급 방출 팔 선수', stats: '선수 기록 우리 팀 선수', leaders: '리그 TOP 리그 순위', records: '팀 기록 징크스 골 지도', trend: '시즌 평균 최근 5경기', market: '시장 현황 예산', nsp: '여름 계획 다음 시즌 준비', 'desk@ledger': '이적 성적표', xfer: '이적 일기 영입 센터', lobby: '기록 로비 구단 연감', '@report': '결산 리포트 결산 책', recap: '시즌 리캡 공유 보기 이미지', 'trophy@year': '커리어 연감 시즌 비교', 'trophy@room': '명예의 전당', 'trophy@wiki': '클럽 위키 백과', 'trophy@stat2': '통산 비교', 'trophy@legend': '명예의 전당 떠난 선수 근황', 'trophy@chron': '커리어 북', 'trophy@lives': '감독 인생', 'club@shirts': '등번호', club: '미디어 기자회견', fans: '미디어', ach: '목표 공약 업적 벽' };
   function screens() {
     var out = [], seen = {};
+    if (Y.mods.rooms && Y.mods.rooms.on()) {   // rooms-map-v1: the same names and places as the menu; OLD = what a screen was called before
+      Y.mods.rooms.ROOMS.forEach(function (r) {
+        r.tabs.forEach(function (tab) {
+          (tab[3] || [tab]).forEach(function (m) {
+            var key = m[0], base = key.split('@')[0]; if (seen[key]) return; seen[key] = 1;
+            var own = m[1] === '한눈에' ? r.n + ' 한눈에' : m[1];
+            out.push({ g: '화면', icon: '▦', t: own, s: r.n + (tab[3] ? ' › ' + tab[1] : ''), k: key + ' ' + (OLD[key] || '') + ' ' + (ALIAS[key] || ALIAS[base] || ''), go: function () { Y.navGo(key); } });
+          });
+        });
+      });
+      return out;
+    }
     [].forEach.call(document.querySelectorAll('#subs .sub[data-view]'), function (b) {
       var v = b.getAttribute('data-view'), sp = b.querySelector('span'), ic = b.querySelector('i'), kb = b.querySelector('kbd'), grp = '';
       for (var e = b.previousElementSibling; e; e = e.previousElementSibling) if (e.classList.contains('sub-group')) { grp = e.textContent.trim(); break; }
       if (seen[v]) return; seen[v] = 1;
       out.push({ g: '화면', icon: ic ? ic.textContent : '📄', t: sp ? sp.textContent.trim() : v, s: grp, k: v + ' ' + (ALIAS[v] || ''), kbd: kb ? kb.textContent.trim() : '', go: function () { if (v === 'shop' && Y.shop) Y.shop.open(''); else Y.navGo(v); } });
     });
-    if (Y.mods.rooms && Y.mods.rooms.on()) {
-      Y.mods.rooms.ROOMS.forEach(function (r) {
-        r.tabs.forEach(function (tab,i) {
-          var key=tab[0], title=i===0 && r.k==='data'?'분석실':tab[1];
-          if (!/^(data|match|rec)$/.test(r.k)) return;
-          var item=out.find(function (x) {return x.k.split(' ')[0]===key;});
-          var alias=({analysis:'지난 경기 기록 경기 보관함',leaders:'리그 TOP 리그 순위',stats:'선수 기록 우리 팀 선수',records:'팀과 대회',trend:'시즌 평균 최근 5경기'})[key]||'';
-          if(!item){ item={g:'화면',icon:'▦',go:function(){Y.navGo(key)}};out.push(item); }
-          item.t=title;item.s=r.n;item.k=key+' '+alias+' '+r.n+' '+(item.k||'');seen[key]=1;
-        });
-      });
-    }
     var H = Y.hubs || {};
     Object.keys(H).forEach(function (h) { (H[h] || []).forEach(function (x) { if (seen[x[0]]) return; seen[x[0]] = 1; var m = String(x[1]).match(/^(\S+)\s+(.*)$/); out.push({ g: '화면', icon: m ? m[1] : '📄', t: m ? m[2] : x[1], s: '탭', k: x[0], go: function () { Y.navGo(x[0]); } }); }); });
     return out;
@@ -232,9 +233,9 @@
       + '.yf-go{font-style:normal;font-size:12px;color:var(--muted);flex:none}'
       + '.yf-pr{font-style:normal;font-size:12px;font-weight:800;color:var(--uic3_17_1, #f2c14e);display:flex;align-items:center;gap:4px;flex:none}'
       + '.yf-empty{padding:26px 12px;text-align:center;color:var(--muted)}.yf-empty small{display:block;margin-top:4px;color:var(--faint)}'
-      + '.yf-foot{display:flex;gap:14px;margin:0;padding:8px 14px;border-top:1px solid var(--line);font-size:11.5px;color:var(--faint)}.yf-foot span{display:flex;gap:4px;align-items:center}.yf-n{margin-left:auto}'
-      + '.yf-btn{display:flex;align-items:center;gap:6px;padding:4px 8px 4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--soft);color:var(--muted);font-size:12.5px;font-weight:700}'
-      + '.yf-btn em{font-style:normal}.yf-btn kbd{font:700 10.5px/1 inherit;padding:3px 5px;border-radius:5px;border:1px solid var(--line);color:var(--faint)}.yf-btn:hover{color:var(--ink);border-color:rgba(var(--acc-rgb),.5)}'
+      + '.yf-foot{display:flex;gap:14px;margin:0;padding:8px 14px;border-top:1px solid var(--line);font-size:12px;color:var(--faint)}.yf-foot span{display:flex;gap:4px;align-items:center}.yf-n{margin-left:auto}'
+      + '.yf-btn{display:flex;align-items:center;gap:6px;padding:4px 8px 4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--soft);color:var(--muted);font-size:13px;font-weight:700}'
+      + '.yf-btn em{font-style:normal}.yf-btn kbd{font:700 11px/1 inherit;padding:3px 5px;border-radius:5px;border:1px solid var(--line);color:var(--faint)}.yf-btn:hover{color:var(--ink);border-color:rgba(var(--acc-rgb),.5)}'
       + '@media (max-width:1100px){.yf-btn em,.yf-btn kbd{display:none}}';
     document.head.appendChild(s);
   }

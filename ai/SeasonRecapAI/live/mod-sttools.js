@@ -98,8 +98,10 @@
       // keys-v6-v1 (Fable 12-12): under 6 the digits 1~6 open the rooms and [ ] step tabs (mod-rooms takes them first) — list those, not the old menu's digits
       var RM = window.YG && YG.mods && YG.mods.rooms, v6k = !!(RM && RM.on && RM.on() && RM.ROOMS);
       if (v6k) menu = menu.filter(function (e) { var mk = String(menuKeyOf(c, e)); return !RM.ROOMS.some(function (r) { return r.key === mk; }); });   // only 1~6 belong to rooms; 7 8 9 0 still open their screens
-      body.innerHTML = (v6k ? '<h4>🚪 방 이동 <small>야고비 창에서 · 키 하나</small></h4><div class="kh-grid">' + RM.ROOMS.map(function (r) { return row('<kbd>' + esc(r.key) + '</kbd>', esc(r.n)); }).join('') + row('<kbd>[</kbd> <kbd>]</kbd>', '방 안에서 이전 · 다음 탭') + '</div>' : '')
-        + (menu.length ? '<h4>📌 ' + (v6k ? '화면 바로 가기' : '메뉴 이동') + ' <small>야고비 창에서 · 키 하나</small></h4><div class="kh-grid">' + menu.map(function (e) { return row('<kbd>' + esc(menuKeyOf(c, e)) + '</kbd>', esc((e.querySelector('i') || {}).textContent || '') + ' ' + esc((e.querySelector('span') || e).textContent)); }).join('') + '</div>' : '')
+      // the screens carry their room tab names, not the old menu's (스쿼드 플랜, 뉴스룸 …)
+      var roomName = function (e) { var v = v6k && e.getAttribute('data-view'), hit = ''; if (!v) return ''; v = RM.norm(v); RM.ROOMS.forEach(function (r) { r.tabs.forEach(function (t) { (t[3] || [t]).forEach(function (m) { if (!hit && m[0] === v) hit = String(t[1] === '한눈에' ? r.n : m[0] === t[0] ? t[1] : m[1]).replace(/^[^\s가-힣A-Za-z0-9]+\s*/, ''); }); }); }); return hit; };
+      body.innerHTML = (v6k ? '<h4>🚪 방 이동 <small>야고비 창에서 · 키 하나</small></h4><div class="kh-grid">' + RM.ROOMS.map(function (r) { return row('<kbd>' + esc(r.key) + '</kbd>', esc(r.n)); }).join('') + row('<kbd>[</kbd> <kbd>]</kbd>', '이전 · 다음 탭') + '</div>' : '')
+        + (menu.length ? '<h4>📌 ' + (v6k ? '화면 바로 가기' : '메뉴 이동') + ' <small>야고비 창에서 · 키 하나</small></h4><div class="kh-grid">' + menu.map(function (e) { return row('<kbd>' + esc(menuKeyOf(c, e)) + '</kbd>', esc((e.querySelector('i') || {}).textContent || '') + ' ' + esc(roomName(e) || (e.querySelector('span') || e).textContent)); }).join('') + '</div>' : '')
         + (v6k ? '' : '<div class="kh-acts"><button type="button" class="ghost" data-khmenu>🧩 메뉴 단축키 바꾸기</button></div>')
         + '<h4>🌐 어디서나 <small>게임 안에서도 · 눌러서 바꾸기</small></h4>'
         + gl.map(function (g) { var on = listen === g[0], tk = h.taken.split(',').indexOf(g[0]) >= 0; return row('<button type="button" class="mn-key' + (on ? ' on' : '') + '" data-khset="' + g[0] + '">' + (on ? '키 누르기…' : esc(h[g[0]])) + '</button>', esc(g[1]) + (tk ? ' <em class="kh-bad">다른 프로그램이 이미 쓰고 있어서 안 돼요. 다른 키로 바꿔 주세요.</em>' : '')); }).join('')
@@ -107,8 +109,7 @@
         + '<div class="kh-acts"><button type="button" class="ghost" data-khreset>↺ 기본값 (' + HK_DEF.move + ' · ' + HK_DEF.hide + ')</button></div>'
         + '<h4>🎮 게임 안 <small>FM 화면에서 · 눌러서 바꾸기</small></h4>' + row('<button type="button" class="mn-key' + (listen === 'ig' ? ' on' : '') + '" data-khset="ig">' + (listen === 'ig' ? '키 누르기…' : esc(state.igKey || 'Ctrl+F6')) + '</button>', '시즌 결산 창 열기 · 설정(⚙️) → 게임 안 결산 창에서 켜고 끄기')
         + '<div class="kh-acts"><button type="button" class="ghost" data-khigreset>↺ 게임 안 기본값 (Ctrl+F6)</button></div>'
-        + row('<kbd>F8</kbd>', '야고비 창에서 비서 10분 조용히 · 다시 누르면 해제')
-        + '<h4>🖱️ 그 밖에</h4>' + row('<kbd>?</kbd>', '이 단축키 창') + row('<kbd>F1</kbd>', '❓ 도움말 · 자주 묻는 질문', '<button type="button" class="ghost" data-khhelp>열기</button>') + row('<kbd>Esc</kbd>', '열린 팝업 닫기') + row('<kbd>Alt</kbd> + 끌기', '경기 화면 패널 옮기기') + row('<kbd>Alt</kbd> + 오른쪽 클릭', '경기 화면 패널 설정')
+        + '<h4>🖱️ 그 밖에</h4>' + row('<kbd>F8</kbd>', '야고비 창에서 비서 10분 조용히 · 다시 누르면 해제') + row('<kbd>?</kbd>', '이 단축키 창') + row('<kbd>F1</kbd>', '❓ 도움말 · 자주 묻는 질문', '<button type="button" class="ghost" data-khhelp>열기</button>') + row('<kbd>Esc</kbd>', '열린 팝업 닫기') + row('<kbd>Alt</kbd> + 끌기', '경기 화면 패널 옮기기') + row('<kbd>Alt</kbd> + 오른쪽 클릭', '경기 화면 패널 설정')
         + '<p class="kh-tip">' + (window.chrome && window.chrome.webview ? '바꾼 키는 바로 적용되고 다음에 켜도 그대로예요.' : '어디서나 쓰는 키는 Yagobi 프로그램 안에서 열었을 때만 바꿀 수 있어요.') + '</p>';
     };
     draw();

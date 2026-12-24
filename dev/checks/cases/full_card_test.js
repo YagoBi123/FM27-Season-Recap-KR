@@ -14,23 +14,68 @@ function make(o){
   box.window.YG_COH=()=>({lgAll:()=>o.rows?[{n:N,id:9,apps:31,goals:12,rows:o.rows}]:[]}); Y.fjH.mcStore=()=>({list:o.arch||[]});
   const sh={mid:'2029-08-18|'+CRY+'|'+LEY,t:49,min:"49'",mean:'추가골',side:'a',home:CRY,away:LEY,hs:1,as:3,fjIn:{who:N,ast:A,tdy:1,tdyA:1,sh:o.sh,xg:o.xg,r:o.r,r0:o.r0,opp:CRY}},c={};
   M.data(d,sh,c); const card=M.goalModel(d,sh,c), html=M.labLease(card,d,sh,o.still).split('</style>')[1];
-  return {card,html,rows:(html.match(/<div(?: class="tx")?><span>/g)||[]).length};
+  return {card,html,d,sh,model:M.labModel(card,d,sh),kinds:[...html.matchAll(/data-[kx]="(\w+)"/g)].map(q=>q[1])};
 }
 let q=make({sh:0,xg:0,r:6.6,rows:{'2028/29':[31,12,4,7.12]}});
-ok(q.rows===4,'first goal of the season: four rows'); ok(!/6\.6/.test(q.html),'a rating from before the goal stays off the card');
-ok(/지난 시즌.*?12골/.test(q.html)&&/구단 통산.*?13골/.test(q.html),'his past fills in'); ok(q.html.includes('>'+N+'<'),'full name');
+ok(q.kinds.length===3,'first goal of the season: three boxes'); ok(!/6\.6/.test(q.html),'a rating from before the goal stays off the card'); ok(q.html.includes('>'+N+'<'),'full name');
 ok(!JSON.stringify(q.card).includes('"lab"'),'the FM packet is unchanged');
-q=make({sh:0,xg:0,r:6.6}); ok(q.rows===4&&!/지난 시즌|통산/.test(q.html),'no past known: his match so far, nothing invented');
-q=make({sh:2,xg:.31,r:7.4,r0:6.6,still:true}); ok(q.rows===4&&/6\.6<br>7\.4/.test(q.html),'the caught-up rating climbs from the old one');
-q=make({sh:0,xg:0,r:6.6,arch:[{date:'2029-02-10',home:LEY,away:'X',mineHome:true,hInc:[{p:N,p2:A},{p:N,p2:'Z'}],aInc:[]}]}); ok(/콤비.*?2골째/.test(q.html),'same assister before: counted from filed matches');
-// the figures count today, and a graph only where there is one
-q=make({sh:0,xg:0,r:6.6,rows:{'2028/29':[31,12,4,7.12]}});
-ok(/지난 시즌<\/span><s><i style="width:8%/.test(q.html),'last season: measured against now (1 of 12)'); ok(/fl-g/.test(q.html)&&!/fl-c/.test(q.html.split('fl-L')[1]),'under four ratings: the goals on the 90 minutes');
-q=make({sh:0,xg:0,r:6.6,arch:[5,4,3,2,1].map(n=>({date:'2029-05-0'+n,home:LEY,away:'X',mineHome:true,hMen:[{name:N,id:9,rating:6.5+n/10,goals:0}],aMen:[],hInc:[],aInc:[]}))});
-ok((q.html.match(/class="old"/g)||[]).length===4&&!/fl-g/.test(q.html),'last season\'s last matches stand in, dimmed'); ok(!/시즌 출전<\/span><s>/.test(q.html),'no bar for a figure with nothing to measure against');
+q=make({sh:0,xg:0,r:6.6}); ok(q.kinds.length===3&&!/지난 시즌|통산/.test(q.html),'no past known: his match so far, nothing invented');
+q=make({sh:0,xg:0,r:6.6,arch:[{date:'2029-02-10',home:LEY,away:'X',mineHome:true,hInc:[{p:N,p2:A},{p:N,p2:'Z'}],aInc:[]}]}); ok(/Kristiansen 합작.*?2번째 골/.test(q.html),'same assister before: counted from filed matches');
+// story-box-v1: which box suits which goal. The card is taken as the model gives it and its figures are set by hand.
+let store={}; box.localStorage.getItem=k=>store[k]??null; box.localStorage.setItem=(k,v)=>{store[k]=v};
+const story=(o={})=>{ const q=make({sh:0,xg:0,r:6.6}), c={...q.card}, total=o.total||8, today=o.today||1;
+  c.wm=total; c.graphs=o.g||{}; c.rank={g:o.board||[]}; c.easy={...c.easy,up:o.up||0,rankLive:!!o.up,ribbon:'',matches:(o.form||[0,0,1,0,today]).map(g=>({g}))}; c.score={...c.score,min:o.min||"49'"};
+  Object.defineProperty(c,'lab',{value:{club:0,clubApps:40,duo:0,run:0,vs:0,seasonA:0,record:{},ast:'',...o.lab}}); Object.assign(q.sh,{mid:'2029-08-18|'+(o.mid||'m1')}); Object.assign(q.d.squad[0],{goals:total-today,apps:20,...o.p});
+  if (o.months) q.d.months=o.months.map(x=>({month:x[0],players:[{name:N,id:9,goals:x[1]}]}));
+  if (o.aInc) q.d.liveMatch.match.aInc=o.aInc; if (o.hInc) q.d.liveMatch.match.hInc=o.hInc;
+  Y.flPlace=(d,m,mh,us)=>o.place?{pos:us>=3?o.place[1]:o.place[0],mv:o.mv===undefined?1:o.mv,gap:1,rows:[]}:null; Y.mcLeagueMatch=()=>true;
+  const html=M.glassLab(c,q.d,q.sh,true), all=M.glassLab(c,q.d,q.sh,true,true); return {html,all,of:k=>all.boxes.find(b=>b.kind===k),kinds:[...html.matchAll(/data-[kx]="(\w+)"/g)].map(q=>q[1])}; };
+const J=x=>JSON.stringify(x);
+q=story({place:[5,3]}); ok(q.kinds[0]==='place'&&/5 → 3위/.test(q.html),'the goal moved us in the table: that box first');
+q=story({place:[5,3],mv:null}); ok(!q.of('place')&&!q.of('gap'),'no table yet: no place claimed'); q=story({place:[3,3]}); ok(!q.of('place')&&q.of('gap'),'same place: the gap instead');
+store={}; q=story({lab:{club:50}}); ok(/50골 달성/.test(q.of('club').html)&&q.kinds[0]==='club','a round club total');
+q=story({lab:{club:1,clubApps:1},total:1}); ok(q.of('debut')&&!q.of('club'),'debut goal'); q=story({lab:{record:{player:{wait:7}}}}); ok(/7경기 만의 골/.test(q.of('wait').html),'the first goal in seven');
+q=story({g:{shots:1,onTarget:1,xg:.06}}); ok(/6%/.test(q.of('chance').html),'a hard chance: one shot, its own xG'); q=story({g:{shots:3,onTarget:2,xg:.3}}); ok(!q.of('chance'),'three shots: the sum is not this shot\'s chance');
+q=story({p:{goals:7}}); ok(!q.all.boxes.some(b=>b.group==='S'),'filed goals do not add up: no season habits'); ok(q.kinds.length===3&&new Set(q.kinds).size===3,'always three different boxes');
+const arch=Array.from({length:7},(_,i)=>({date:'2029-08-0'+(i+1),home:LEY,away:'X',mineHome:true,hs:2,as:i%2,hInc:[{type:'1',time:"70'",p:N},{type:'1',time:"80'",p:'Q'}],aInc:i%2?[{type:'1',time:"85'",p:'W'}]:[]}));
+{ const c=make({sh:0,xg:0,r:6.6,arch}); c.card.wm=8; c.d.season='2029/30'; c.card.easy={...c.card.easy,matches:[{g:1}]};
+  c.sh.mid='2029-08-18|h'; c.d.gameDate='2029-08-18'; const all=M.glassLab(c.card,c.d,c.sh,true,true).boxes, h=all.find(b=>b.kind==='half'); ok(h&&/8골 중 8골/.test(h.html)&&/7승/.test(all.find(b=>b.kind==='scored').html),'filed goals add up: when, where and with what result he scores'); }
+// one big story
+const three=[{type:'1',time:"12'",p:N},{type:'1',time:"30'",p:N},{type:'1',time:"49'",p:N,p2:A}], one=[{type:'1',time:"20'",p:'W'}];
+q=story({mid:'h1',today:3,aInc:three,hInc:one}); ok(q.kinds.join()==='hat'&&/12′.*0 - 1.*30′.*1 - 2.*49′.*1 - 3/.test(q.html),'hat-trick: his minutes and the score after each'); ok(!/fl-m/.test(q.html),'his minutes only once');
+q=story({mid:'h2',today:3,aInc:three,hInc:[]}); ok(!q.kinds.includes('hat')&&q.kinds.length===3,'a goal missing from the list: no false score line');
+q=story({mid:'h3',total:9,lab:{record:{best:8}}}); ok(q.kinds.join()==='best','a personal record: one big story'); q=story({total:10,mid:'m2',lab:{record:{best:8}}}); ok(q.kinds.length===3,'the goal after it: boxes again');
+q=story({up:2,mid:'m3',board:[{rk:'1',n:'A',v:12},{rk:'2',n:N,v:8,me:true},{rk:'3',n:'B',v:7}]}); ok(q.kinds.join()==='race','into the top three scorers');
+q=story({mid:'m4',lab:{run:6},form:[1,1,1,1,1]}); ok(q.kinds.join()==='run','six in a row'); q=story({mid:'m5',lab:{run:7},form:[1,1,1,1,1]}); ok(q.kinds.length===3,'not the same big story at the next goal');
+// story-box-v2: more kinds
+{ Y.rivalOf=()=>({tier:'derby',name:'런던 더비'}); q=story({mid:'r1',lab:{vs:2}}); ok(/런던 더비/.test(q.of('derby').html)&&!q.of('vs'),'a derby takes the place of the plain opponent box');
+  Y.rivalOf=()=>({tier:'area',name:'x'}); ok(!story({mid:'r2'}).of('derby'),'the same area only: no derby'); delete Y.rivalOf; }
+q=story({mid:'k1',min:"3'"}); ok(/3분 만에 골/.test(q.of('kickoff').html),'three minutes in'); ok(!story({mid:'k2',min:"45+2'"}).of('kickoff'),'added time of the first half is not the second half');
+const back={aInc:[{type:'1',time:"40'",p:'Q'},{type:'1',time:"44'",p:'Z'},{type:'1',time:"49'",p:N}]}; q=story({mid:'c1',...back,hInc:[{type:'1',time:"12'",p:'W'}]}); ok(q.kinds[0]!=='back'&&/오늘 3명째/.test(q.of('scorers').html),'one behind only: no comeback story');
+q=story({mid:'c2',total:20,months:[['2029-08',5],['2029-09',8],['2029-10',6]]}); ok(q.kinds.join()==='ten'&&/3달/.test(q.html),'a round season figure: month by month'); ok(!story({mid:'c3',total:20,months:[['2029-08',5],['2029-09',8],['2029-10',5]]}).kinds.includes('ten'),'months that do not add up: no such story');
+q=story({mid:'c4',lab:{club:50,seasons:[['27/28',22],['28/29',20],['올 시즌',8]]}}); ok(q.kinds.join()==='club50','fifty for the club: season by season'); ok(!story({mid:'c5',lab:{club:50,seasons:[['28/29',20],['올 시즌',8]]}}).kinds.includes('club50'),'seasons missing: the box instead');
+// the same goal drawn again, and the next one
+store={}; q=story({mid:'a',min:"62'"}); const was=J(q.kinds); q=story({mid:'a',min:"62'",g:{shots:2,onTarget:1,xg:.3}}); ok(J(q.kinds)===was&&/기대 득점/.test(q.html),'FM adds shots: same boxes, one line fuller');
+q=story({mid:'b',min:"62'"}); ok(J(q.kinds)!==was,'the next goal: not the same three'); ok(JSON.parse(store['yagobi.fjbox']).length<=4,'the memory stays four goals long');
+store={'yagobi.fjbox':'{bad'}; ok(story().kinds.length===3,'a broken memory does no harm');
 const inf=src('mod-infm.js'), i=inf.indexOf('var SCORER_UP'), j=inf.indexOf('function scorerChatLook');
-const cut=new Function('cn','ln','SCORER_MS',inf.slice(i,j)+';return {scorerUp,scorerSame,scorerCut}')(cleanName,lastName,+/SCORER_MS = (\d+)/.exec(inf)[1]), now=Date.now();
+const cut=new Function('cn','ln','scorerMs',inf.slice(i,j)+';return {scorerUp,scorerSame,scorerCut}')(cleanName,lastName,()=>15000), now=Date.now();
 const deck=[{key:'star',main:'Ugalde'},{key:'rank',main:'2위'}];
 ok(cut.scorerCut(deck,now).length===2,'no goal card: board as it was'); cut.scorerUp(N);
 ok(cut.scorerCut(deck,now).map(c=>c.key).join()==='rank','goal card up: his board card steps aside'); ok(cut.scorerCut([deck[0]],now).length===1,'never an empty board');
-ok(cut.scorerCut(deck,now+12500).length===1,'still aside at 12.5 s'); ok(cut.scorerCut(deck,now+13500).length===2,'back after the goal card');
+ok(cut.scorerCut(deck,now+14500).length===1,'still aside at 14.5 s'); ok(cut.scorerCut(deck,now+15500).length===2,'back after the goal card');
+// fj-pane-v1: one box per match and the race's three under the card
+const past=(n,g)=>[...Array(n)].map((_,i)=>({date:'2029-08-0'+(i+1),home:LEY,away:'팀'+i,mineHome:true,hs:2,as:0,hMen:[{name:N,id:9,goals:g?.[i]??0,shots:3,xg:.4,rating:7+i/10}],aMen:[],hInc:[],aInc:[]}));
+q=make({sh:1,xg:.3,r:7.1}); ok(!/fl-g"/.test(q.html),'today alone: no row of matches');
+function pane(o){
+  const before=o.g.reduce((a,b)=>a+b,0), me={name:N,id:9,goals:1,shots:2,xg:.31,rating:7.4}, match={live:true,date:'2029-08-18',home:CRY,away:LEY,hs:1,as:3,league:!o.cup,comp:o.cup||'리그',mineHome:false,hMen:[],aMen:[me,{name:A,id:2,goals:2}],hInc:[],aInc:[]};
+  const rows=o.board||[['V. Osimhen',5],['K. Lee',4],['Z. Q',3],['Y. P',3],[N,before]];
+  const d={club:LEY,season:'2029/30',division:'리그',gameDate:'2029-08-18',squad:[{name:N,id:9,goals:before,apps:o.g.length,assists:0},{name:A,id:2,goals:1,apps:3,assists:0}],liveMatch:{match},stats:{date:'2029-08-17',division:'리그',table:[],league:[{title:'골',rows:rows.map(r=>({name:r[0],value:r[1],text:String(r[1]),club:r[0]===N?LEY:'X',mine:r[0]===N}))}]}};
+  Y.fjH.mcStore=()=>({list:past(o.g.length,o.g)}); Y.fjH.perfAll=()=>({games:[]});
+  const sh={mid:'2029-08-18|'+CRY+'|'+LEY,min:"49'",mean:'추가골',side:'a',home:CRY,away:LEY,hs:1,as:3,fjIn:{who:N,tdy:1,sh:2,xg:.31,r:7.4,opp:CRY,lg:!o.cup}};
+  const card=M.goalModel(d,sh,null); return {card,q:M.labModel(card,d,sh).q,html:M.labLease(card,d,sh).split('</style>')[1]};
+}
+q=pane({g:[1,0,1,2]}); ok(q.q.g.map(m=>m.o).join()==='팀0,팀1,팀2,팀3,'+CRY&&q.q.g.map(m=>m.g).join()==='1,0,1,2,1','each match with its opponent and goals'); ok(q.q.g[4].x===.31&&q.q.g[1].s===3&&q.q.g[1].r===7.1,'rating, shots and xG stand under their own match');
+ok(JSON.stringify(q.q.k.r)===JSON.stringify([[1,'V. Osimhen',5],[1,N,5,1,2,4],[3,'K. Lee',4]])&&q.q.k.e==='공동 선두','level at the top: both first, from 2nd and 4 goals'); ok(!/"opp"/.test(JSON.stringify(q.card)),'the FM packet table is unchanged'); ok(/최근 \d경기</.test(q.html)===false,'the recent-matches box is not told twice');
+q=pane({g:[0,0,1,0]}); ok(q.q.k.r.map(r=>r[1]).join()==='V. Osimhen,Y. P,'+N||q.q.k.r.map(r=>r[1]).join()==='V. Osimhen,Z. Q,'+N,'further down: the leader, the man above, himself'); ok(q.q.k.r[2][0]===5&&q.q.k.e==='1위와 3골 차','his place and the gap');
+q=pane({g:[1,0,1,2],board:[['V. Osimhen',5],['K. Lee',4]]}); ok(q.q.k.h==='팀 득점 순위'&&q.q.k.r.some(r=>r[1]===N&&r[2]===5),'not on the league list: the club\'s own scorers');

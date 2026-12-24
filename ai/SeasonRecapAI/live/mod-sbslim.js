@@ -29,6 +29,15 @@
     [['hInc', 'h'], ['aInc', 'a']].forEach(function (x) {
       (m[x[0]] || []).forEach(function (i) { var k = kind(i && i.type); if (k === 'goal' || k === 'og') out.push({ side: k === 'og' ? (x[1] === 'h' ? 'a' : 'h') : x[1], t: minute(i), tx: i.time, p: i.p, p2: i.p2, og: k === 'og' }); });
     });
+    // sb-ev-v1 (PC 12-23, 버밍엄 2-0 번리: the board listed 'Gray 14'' only while the timeline under it had 'Fry 61'' too): FM's record list can lack a goal
+    //   (a kind not known yet, or the row comes late). When a side has fewer goal rows than its score and the app's own timeline has exactly the score,
+    //   that side is listed from the timeline, so the board and the timeline never disagree.
+    var ev = null; try { ev = Y.mcEvNow ? Y.mcEvNow(m) : null; } catch (e) { ev = null; }
+    if (ev && ev.length) ['h', 'a'].forEach(function (s) {
+      var sc = +(s === 'h' ? m.hs : m.as) || 0, have = out.filter(function (x) { return x.side === s; }).length;
+      var mine = ev.filter(function (e) { return e && e.k === 'goal' && !!e.home === (s === 'h') && e.t != null && !isNaN(e.t); });
+      if (have < sc && mine.length === sc) out = out.filter(function (x) { return x.side !== s; }).concat(mine.map(function (e) { return { side: s, t: Math.round(+e.t), tx: e.tx || String(Math.round(+e.t)), p: e.who || '', p2: e.ast || '', og: !!e.og, app: 1 }; }));
+    });
     return out.sort(function (a, b) { return (a.t || 0) - (b.t || 0); });
   }
   function cards(m, side) { var y = 0, r = 0; (m[side + 'Inc'] || []).forEach(function (i) { var k = kind(i && i.type); if (k === 'yellow') y++; else if (k === 'red') r++; }); return { y: y, r: r }; }
@@ -436,6 +445,7 @@
     if (!S.strip || (S.strip.k !== 'goal' && S.strip.k !== 'og')) S.lastW = wNow;
     var sig = [m.hs, m.as, clock(m), half(m), m.done, fin0(m) && Y.psoOf ? JSON.stringify(Y.psoOf(null, m)) : '', S.open, S.strip && S.strip.t + S.strip.k + S.strip.p, st(m, 'h', 'TotalShots'), st(m, 'a', 'TotalShots'), st(m, 'h', 'ShotsOnTarget'), st(m, 'a', 'ShotsOnTarget'), st(m, 'h', 'ExpectedGoals'), st(m, 'a', 'ExpectedGoals'), Math.round(st(m, 'h', 'TotalPossession') || 0), (m.hInc || []).length, (m.aInc || []).length, (m.hMen || []).length, (m.aMen || []).length, wNow == null ? '' : Math.round(wNow), S.col[m.homeLogo], S.col[m.awayLogo], opts && opts.hero ? 'H' + JSON.stringify(opts.tab || '') + (opts.line || '') + (opts.pause || '') + JSON.stringify(opts.co || '') + (opts.fl || '') + (opts.fr || '') + Math.round((host.clientWidth || 0) / 40) : ''].join('|');
     sig += '|' + (opts && opts.agg ? opts.agg.txt : '');   // cup-agg-v1
+    try { sig += '|' + goalsOf(m).map(function (g) { return g.side + g.t + (g.p || ''); }).join(','); } catch (e) { }   // sb-ev-v1: a goal named from the timeline redraws the board
     sig += '|' + ((opts && opts.gs) || '').length + ((opts && opts.gs) || '').slice(-60);   // gs-top-v1
     if (sig === S.sig) return; S.sig = sig;
     var H = opts && opts.hero; if (H) { hcss(); opts._w = host.clientWidth || 1200; }

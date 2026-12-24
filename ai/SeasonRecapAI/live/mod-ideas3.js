@@ -78,7 +78,7 @@
     var html = '';
     rows.forEach(function (row) {
       var rec = row.record, cup = row.cup || {}, run = row.run || {}, next = run.next;
-      var outcome = cup.outcome || run.outcome, type = '', label = outcome || '결과 미확인', extra = [];
+      var outcome = cup.outcome || run.outcome, type = '', label = outcome || '결과 모름', extra = [];
       if (row.league || (rec && rec.league)) {
         type = done && s.position === 1 ? 'won' : '';
         label = (s.position ? s.position + '위 · ' : '') + (done ? '최종' : s.played ? '진행 중' : '시작 전');
@@ -216,6 +216,9 @@
     function add(e) {
       var date = day(e.date);
       if (!date) { missing.push(e); return; }
+      // past-only-v2 (PC 12-24 A16): after an older save is loaded, results and rank changes written for days the game has not reached
+      //   are not listed (they showed under 예정 like fixtures). The manager's own notes and real fixtures stay. Nothing is deleted.
+      if (today && date > today && e.kind !== 'own' && !e.fixture) return;
       if (e.kind === 'match') seen.add(date + '|' + e.opp);
       (byDate[date] || (byDate[date] = [])).push(e);
     }
@@ -529,7 +532,7 @@
 .i3-sq .i3-title{border-bottom:1px solid var(--i3-line);font-size:13px}
 .i3-sq .i3-title b{display:block;font-size:clamp(16px,1.2vw,20px);color:var(--ink);line-height:1.45}
 .i3-sq .i3-title small{font-weight:750;letter-spacing:.12em;color:var(--i3-hi);font-size:11px}
-.i3-sq .i3-fine{padding:10px 18px;border-top:1px solid var(--i3-line);color:color-mix(in srgb,var(--muted) 76%,var(--ink));font-size:12.5px}
+.i3-sq .i3-fine{padding:10px 18px;border-top:1px solid var(--i3-line);color:color-mix(in srgb,var(--muted) 76%,var(--ink));font-size:13px}
 .i3-sq summary{cursor:pointer;list-style:none}
 .i3-sq summary:focus-visible{outline:2px solid var(--i3-hi);outline-offset:-3px}
 .i3-sq summary:hover{background:var(--soft)}
@@ -614,7 +617,7 @@
     else if (unknown.length) groups.push({name:'국적 미상', list:unknown});
     function time(list) {
       var minutes = total(list,'minutes');
-      return minutes == null ? '분 미집계' : fmt(minutes) + '분';
+      return minutes == null ? '출전 시간 아직 없음' : fmt(minutes) + '분';
     }
     function cell(k) { return '<i aria-hidden="true" class="i3-foot i3-foot-' + k + '"></i>'; }
     var legend = labels.map(function (label, k) {

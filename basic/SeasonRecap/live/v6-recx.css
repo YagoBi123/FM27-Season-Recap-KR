@@ -67,11 +67,11 @@
 .cyr-title details p{position:absolute;right:0;width:min(360px,80vw);z-index:6;padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:8px;margin:6px 0;line-height:1.7}
 .cyr-grid{display:grid;grid-template-columns:minmax(0,1.68fr) minmax(340px,1fr);gap:12px}
 .cyr-card,.cyr-note{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);min-width:0;padding:0 18px 14px;overflow-wrap:anywhere}
-.cyr-note{padding:20px}
+.cyr-note{padding:20px}.cyr-grid>.cyr-note{margin:0;width:100%;min-height:200px;display:grid;place-content:center;font-size:16px;color:var(--muted)}
 .cyr-head{min-height:44px;border-bottom:1px solid var(--line)}
 .cyr-head h3{font-size:17px;flex-shrink:0}
 .cyr-head small{text-align:right}
-.cyr-head button.rgo{font-size:13px;color:var(--acc)}
+.cyr-head button.rgo{font-size:13px;color:var(--acc);padding:4px 8px;margin-right:-8px}
 .cyr-pan,.cyr-scroll{overflow:auto;position:relative;scrollbar-width:thin}
 .cyr-pan{padding-left:36px}
 .cyr-chart{position:relative;display:flex;height:clamp(187px,26vh,296px);margin-top:7px}
@@ -84,7 +84,7 @@
 .cyr-chart button em{position:absolute;top:53%;color:var(--ink);background:var(--soft);border-radius:5px;padding:2px 6px;font-size:12px;font-style:normal;max-width:96%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cyr-chart button[aria-pressed=true] em{background:rgba(var(--acc-rgb),.16);color:var(--acc)}
 .cyr-chart button small{position:absolute;top:40%}
 .cyr-chart button i{position:absolute;transform:translateY(-50%);background:var(--panel);border:4px solid #5ed8ce;border-radius:50%;width:17px;height:17px}
-.cyr-chart button i b{position:absolute;right:calc(100% + 11px);top:50%;transform:translateY(-50%);font-size:14px;line-height:1.2;font-style:normal;white-space:nowrap;text-shadow:0 0 5px var(--panel)}
+.cyr-chart button i b{position:absolute;right:calc(100% + 11px);top:50%;transform:translateY(-50%);font-size:14px;line-height:1.2;font-style:normal;white-space:nowrap;background:var(--panel);border-radius:5px;padding:1px 4px}
 .cyr-chart button[aria-pressed=true] i{border-color:var(--acc)}
 .cyr-chart button[aria-pressed=true] i b{top:auto;bottom:calc(100% + 7px);right:50%;transform:translateX(50%)}
 .cyr-chart button[aria-pressed=true],.cyr-on td{background:rgba(90,164,214,.14);color:var(--acc)}
@@ -98,6 +98,7 @@
 .cyr-main>b+div{border-left:1px solid var(--line);padding-left:20px}
 .cyr-main span{display:block;font-size:13px;margin-top:4px}
 .cyr-detail>span{border-top:1px solid var(--line);padding-top:8px;font-size:13px}
+.cyr-actions button:not(:first-child){padding:7px 8px}
 .cyr-actions button:first-child{background:var(--acc);color:var(--on-acc);min-width:45%}
 .cyr-actions button:first-child:hover{filter:brightness(1.12)}
 .cyr-tag{display:inline-block;font-weight:650;background:var(--bg2);border-radius:5px;padding:4px 10px;color:var(--ink);white-space:nowrap}
@@ -105,7 +106,7 @@
 .cyr-scroll{max-height:clamp(186px,26vh,316px)}
 .cyr-list table{min-width:660px;width:100%;font-size:13px;border-collapse:separate;border-spacing:0}
 .cyr-list :is(td,th){text-align:left;white-space:normal;padding:5px 6px;height:clamp(37px,5.25vh,54px);border-bottom:1px solid var(--line);line-height:1.35;vertical-align:middle}
-.cyr-list th{position:sticky;top:0;background:var(--panel);z-index:2;height:30px}
+.cyr-wrap .cyr-list thead th{position:sticky;top:0;background-color:var(--bg2)!important;z-index:2;height:30px}
 .cyr-list :is(td,th):nth-child(4),.cyr-list :is(td,th):nth-child(5),.cyr-list :is(td,th):last-child{text-align:center;white-space:nowrap}
 .cyr-list td:first-child{white-space:nowrap}
 .cyr-list td button{font-weight:750;position:static}

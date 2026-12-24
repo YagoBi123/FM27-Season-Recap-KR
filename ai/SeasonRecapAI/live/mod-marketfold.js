@@ -22,7 +22,7 @@
       };
       var col = function (title, L, incoming, total) {
         var shown = sortF(L);
-        return '<div class="dl-col"><h4>' + title + ' <small>' + L.length + '건' + (total ? ' · ' + esc(total) : '') + '</small></h4>' + (shown.length ? shown.map(function (t) { return row(t, incoming); }).join('') : '<p class="empty">해당 거래가 없어요.</p>') + '</div>';
+        return '<div class="dl-col"><h4>' + title + ' <small>' + L.length + '건' + (total ? ' · ' + esc(total) : '') + '</small></h4>' + (shown.length ? shown.map(function (t) { return row(t, incoming); }).join('') : '<p class="empty">거래가 없어요.</p>') + '</div>';
       };
       var tiles = '<div class="dl-sum"><span class="dl-t out"><small>지출 · 영입 ' + ins.length + '건</small><b>' + esc(m.paid || m.arrivalsTotal || '–') + '</b></span><span class="dl-t in"><small>수입 · 방출 ' + outs.length + '건</small><b>' + esc(m.received || m.departuresTotal || '–') + '</b></span>'
         + '<span class="dl-t ' + tfNet(d, m.netRaw).cls + '" title="' + tfNet(d, m.netRaw).sub + '"><small>이적 수지</small><b>' + (m.net ? esc(tfNet(d, m.netRaw).v) : '–') + '</b></span><span class="dl-t"><small>종류</small><b class="sm">이적료 ' + (cnt(ins, 'fee') + cnt(outs, 'fee')) + ' · 임대 ' + (cnt(ins, 'loan') + cnt(outs, 'loan')) + ' · 자유 ' + (cnt(ins, 'free') + cnt(outs, 'free')) + '</b></span></div>';

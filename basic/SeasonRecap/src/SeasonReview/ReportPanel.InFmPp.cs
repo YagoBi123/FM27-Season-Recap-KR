@@ -454,6 +454,7 @@ namespace SeasonReview
 
                 _mvPp.Tick(this, ppKey, _ppVisible, _ppCloseAction ??= () => SetPpVisible(false));
                 if (_mvPp.IsClosed(ppKey)) return;
+                if (_ppVisible) KeepFromUnder(_ppCover, _mvPp, _ppBoard, ppKey);
                 TickInFmPpBench();
                 TickPpOverlapWhy(ppKey, now);   // pp-overlap-why-v1 (lab, log only)
                 if (_pp4?.RepeatScroll == true) ApplyPp4Scroll(_pp4, false);

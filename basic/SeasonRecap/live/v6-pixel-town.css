@@ -1003,7 +1003,7 @@ html.ypt200 #ptWorldBook #wtFind [type=submit]{background:#ffda72;color:#2b152c;
 html.ypt200 #ptWorldBook #wtFind [type=submit]:hover{background:#ffeeb5}
 @media(max-width:860px){html.ypt200 #ptWorldBook #wtFind{width:100%}html.ypt200 #ptWorldBook #wtFind input{flex:1}}
 
-html.ypt200{--pt-ready:7018}
+html.ypt200{--pt-ready:7025}
 /* Rematch selector scoped to the station notebook. */
 html.ypt200 #ptWorldBook .wt-recall{border-left:4px solid var(--mint);padding:.65em .9em;background:#30233f;color:#fff5e1;overflow-wrap:anywhere}
 html.ypt200 #ptWorldBook .wt-recall>div{display:flex;align-items:center;gap:.45em;flex-wrap:wrap}
@@ -4026,3 +4026,144 @@ html.ypt200 body #pt #ptDock .pt-go .pt-icon.p6{
 html.ypt200 body[data-pt=room] #ptMenu{top:calc(56px + var(--pt-sy,0px))}
 /* pt-toast-v2: home notices sit bottom-right beside the dock, off the 이적시장 label (covered it at 1280) */
 @media(max-aspect-ratio:2/1){html.ypt200 body[data-pt=map] #toasts{left:auto;right:1.85%;top:auto;bottom:3.3%!important;max-height:min(27vh,40%)}}
+/* pt-day-v1: D-day + 오늘 볼 것 band under the home ticket (reads the 홈's own numbers) */
+html.ypt200 body[data-pt=map] #pt .pt-places .pt-match #pt8Day{
+ position:absolute;left:0;right:0;top:calc(100% + max(6px,calc(8 * var(--qh-u,1px))));display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:max(10px,calc(12 * var(--qh-u,1px)));
+ padding:max(5px,calc(7 * var(--qh-u,1px))) max(10px,calc(12 * var(--qh-u,1px)));background:#14283bf2;box-shadow:0 0 0 2px #eec57d,0 0 0 4px #0b1624,3px 4px 0 3px #0007;
+ color:#fff3d6;text-align:left;pointer-events:none;font:600 max(12px,calc(14 * var(--qh-u,1px)))/1.3 var(--pt-data,sans-serif)
+}
+html.ypt200 body[data-pt=map] #pt .pt-places .pt-match #pt8Day[hidden]{display:none}
+html.ypt200 body[data-pt=map] #pt #pt8Day>b{grid-row:1/3;font:800 max(22px,calc(30 * var(--qh-u,1px)))/1 var(--pt-data,sans-serif);color:#ffcf5a;white-space:nowrap}
+html.ypt200 body[data-pt=map] #pt #pt8Day>span{display:grid;min-width:0}
+html.ypt200 body[data-pt=map] #pt #pt8Day em{font-style:normal;font-weight:800;color:#ffe69c}
+html.ypt200 body[data-pt=map] #pt #pt8Day i{font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f4ead4}
+html.ypt200 body[data-pt=map] #pt #pt8Day u{grid-column:2;height:max(4px,calc(5 * var(--qh-u,1px)));margin-top:max(4px,calc(5 * var(--qh-u,1px)));background:#0b1624;box-shadow:inset 0 0 0 1px #3a5470;display:block}
+html.ypt200 body[data-pt=map] #pt #pt8Day u[hidden]{display:none}
+html.ypt200 body[data-pt=map] #pt #pt8Day s{display:block;height:100%;background:linear-gradient(90deg,#e0a54c,#ffcf5a)}
+/* pt-lab-v1: 분석실 gets a name plate on the clock-tower hall (top-left); hidden on the red-corridor town where that hall is not drawn */
+html.ypt200 body[data-pt=map] #pt:is([data-city],.pt-alt) .pt-places button.pt-pin.pt-lab,html.ypt200 #pt .pt-places button.pt-pin.pt-lab{
+ display:inline-flex;align-items:center;position:absolute;left:7.9%;top:24.4%;transform:translate(-50%,-50%);
+ background:#102b3bef;border:1px solid #78939b;padding:.37em .78em .42em;font:750 var(--qh-14,15px)/1.2 var(--pt-data);color:#fff4da;white-space:nowrap;
+ border-radius:2px;box-shadow:1px 2px #0a1a2799;z-index:2
+}
+html.ypt200 #pt .pt-places button.pt-pin.pt-lab::before,html.ypt200 #pt .pt-places button.pt-pin.pt-lab::after{display:none}
+html.ypt200 #pt .pt-places button.pt-pin.pt-lab:is(:hover,:focus-visible){background:#224955;outline:2px solid #ffda8a;outline-offset:1px}
+html.ypt200 #pt[data-home9=red] .pt-places button.pt-pin.pt-lab{display:none}
+/* pt-dock-names-v1 (Fable 27 U-3): every dock room shows its name under the icon, not only on hover */
+html.ypt200 body[data-pt=map] #pt:is([data-city],.pt-alt) #ptDock{width:max(470px,calc(610 * var(--qh-u)));grid-template-columns:80fr repeat(6,62fr) 116fr}
+html.ypt200 body[data-pt=map] #pt:is([data-city],.pt-alt) #ptDock .pt-go:not([data-pt=today]):is(*,:not(.sel),:not(:hover)){flex-flow:column nowrap;justify-content:center;gap:max(1px,calc(2 * var(--qh-u)))}
+html.ypt200 body[data-pt=map] #pt:is([data-city],.pt-alt) #ptDock .pt-go:not([data-pt=today]) .pt-icon{width:max(19px,calc(24 * var(--qh-u)));height:max(19px,calc(24 * var(--qh-u)))}
+html.ypt200 body[data-pt=map] #pt:is([data-city],.pt-alt) #ptDock .pt-go:not([data-pt=today]) span{
+ position:static;transform:none;padding:0;background:none;box-shadow:none;opacity:.9;pointer-events:none;
+ font:600 max(11px,calc(11.5 * var(--qh-u)))/1.1 var(--pt-data);letter-spacing:-.05em
+}
+html.ypt200 body[data-pt=map] #pt:is([data-city],.pt-alt) #ptDock .pt-go:not([data-pt=today]):is(:hover,:focus-visible,.sel) span{opacity:1;color:#fff5df}
+/* pt-std-v1: stadium name plate (same look as other building plates; clicks pass to the stadium) */
+html.ypt200 #pt #pt8Std{display:none}
+html.ypt200 body[data-pt=map] #pt .pt-places #pt8Std{
+ display:block;position:absolute;left:29.6%;top:32.2%;transform:translate(-50%,-50%);z-index:2;pointer-events:none;
+ background:#102b3bef;border:1px solid #78939b;padding:.37em .78em .42em;font:750 var(--qh-14,15px)/1.2 var(--pt-data);color:#fff4da;white-space:nowrap;border-radius:2px;box-shadow:1px 2px #0a1a2799
+}
+html.ypt200 body[data-pt=map] #pt[data-home9=red] .pt-places #pt8Std{display:none}
+/* pt-race-v1: title-race pennants under 구단 본부 (last 10 games, top 3, within 6 points) */
+html.ypt200 #pt #pt8Race{display:none}
+html.ypt200 body[data-pt=map] #pt .pt-places #pt8Race:not([hidden]){
+ display:block;position:absolute;right:1.9%;top:max(74px,calc(80 * var(--qh-u,1px)));width:max(250px,calc(330 * var(--qh-u,1px)));z-index:2;pointer-events:none;
+ padding:max(6px,calc(8 * var(--qh-u,1px))) max(8px,calc(11 * var(--qh-u,1px)));background:#14283bf2;box-shadow:0 0 0 2px #eec57d,0 0 0 4px #0b1624,3px 4px 0 3px #0007;color:#fff3d6;font-family:var(--pt-data)
+}
+html.ypt200 body[data-pt=map] #pt #pt8Race>b{display:block;font:800 max(12px,calc(14 * var(--qh-u,1px)))/1.3 var(--pt-data);color:#ffe69c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.ypt200 body[data-pt=map] #pt #pt8Race>div{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:4px;align-items:end}
+html.ypt200 body[data-pt=map] #pt #pt8Race span{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0}
+html.ypt200 body[data-pt=map] #pt #pt8Race i{position:relative;width:3px;flex:none;height:calc((14 + var(--k,1) * 22) * var(--qh-u,1px));background:#c9b79a}
+html.ypt200 body[data-pt=map] #pt #pt8Race i::after{content:"";position:absolute;left:3px;top:0;width:max(20px,calc(26 * var(--qh-u,1px)));height:max(12px,calc(15 * var(--qh-u,1px)));background:#6b8aa6;clip-path:polygon(0 0,100% 0,78% 50%,100% 100%,0 100%)}
+html.ypt200 body[data-pt=map] #pt #pt8Race span[data-me] i::after{background:var(--shirt,#c8363d);box-shadow:inset 0 0 0 2px #ffe69c}
+html.ypt200 body[data-pt=map] #pt #pt8Race em{font:600 max(11px,calc(12 * var(--qh-u,1px)))/1.12 var(--pt-data);font-style:normal;white-space:pre;text-align:center;color:#e8dcc4;overflow:hidden;text-overflow:ellipsis;max-width:100%;margin-top:3px}
+html.ypt200 body[data-pt=map] #pt #pt8Race span[data-me] em{color:#ffcf5a;font-weight:800}
+/* pt-recent-v3: the 최근 경기 strip under the club plate was 12–13px on a 1920 map; scale it with the plate */
+html.ypt200 body[data-pt=map] #ptHud #q11Recent:not([hidden]){font-size:max(13px,calc(16 * var(--qh-u,1px)));padding:max(3px,calc(4 * var(--qh-u,1px))) max(5px,calc(7 * var(--qh-u,1px)))}
+/* pt-look-v1 (jacob 12-23 "1~5 전부"): one look for everything drawn over the town — gold double frame, square corners, hard shadow, PT11 on fixed names. ① building plates */
+html.ypt200 body[data-pt=map] #pt .pt-places :is(button.pt-pin:is(.pt-sq,.pt-academy,.pt-buy,.pt-pub,.pt-rc,.pt-lab),#pt8Std){
+ font:400 calc(19 * var(--qh-u,1px))/1.15 PT11,var(--pt-data)!important;letter-spacing:.02em;padding:.42em .8em .38em!important;
+ background:#173247!important;color:#fff1c9!important;border:0!important;border-radius:0!important;
+ box-shadow:inset 0 2px #4d7184,inset 0 -3px #0c1c2a,0 0 0 2px #0a1420,0 0 0 4px #e9c37c,0 0 0 6px #0a1420,4px 6px 0 5px #05091299!important;overflow:visible!important}
+html.ypt200 body[data-pt=map] #pt .pt-places :is(button.pt-pin:is(.pt-sq,.pt-academy,.pt-buy,.pt-pub,.pt-rc,.pt-lab),#pt8Std)::after{
+ content:""!important;display:block!important;position:absolute;left:50%;top:calc(100% + 5px);width:12px;height:8px;transform:translateX(-50%);
+ background:#e9c37c;clip-path:polygon(0 0,100% 0,66% 50%,50% 100%,34% 50%);border:0;filter:none}
+/* B HUD 판: 같은 금테 프레임 */
+html.ypt200 body[data-pt=map] #pt :is(#ptHud .pt-id,.pt-places .pt-match,#pt8Day,#pt8Race,#q11Recent){
+ border-radius:0!important;box-shadow:inset 0 2px #4d7184,0 0 0 2px #0a1420,0 0 0 4px #e9c37c,0 0 0 6px #0a1420,5px 7px 0 6px #05091299!important}
+html.ypt200 body[data-pt=map] #pt .pt-places .pt-match #pt8Day{top:calc(100% + 12px)}
+html.ypt200 body[data-pt=map] #pt #ptHud #q11Recent{top:calc(100% + 12px)!important}
+html.ypt200 body[data-pt=map] #pt #pt8Race>b,html.ypt200 body[data-pt=map] #pt #pt8Day em{font-family:PT11,var(--pt-data)!important;font-weight:400!important;letter-spacing:.02em}
+/* C 메뉴: 간판 */
+html.ypt200 body[data-pt=map] #pt #ptDock{border-radius:0!important;background:linear-gradient(#21405a,#152c40 55%,#10233a)!important;
+ box-shadow:inset 0 2px #5a7f92,inset 0 -3px #0b1828,0 0 0 2px #0a1420,0 0 0 4px #e9c37c,0 0 0 6px #0a1420,5px 8px 0 6px #05091299!important}
+html.ypt200 body[data-pt=map] #pt #ptDock :is(.pt-go,.pc-shop-entry) span{font-family:PT11,var(--pt-data)!important;font-weight:400!important;letter-spacing:.02em}
+html.ypt200 body[data-pt=map] #pt #ptDock .pt-go.sel{background:linear-gradient(#ffe6a4,#e9b765)!important;color:#1d1a2a!important;box-shadow:inset 0 2px #fff6d6,inset 0 -4px #b07a36!important}
+/* E 알림: 픽셀 말풍선 */
+html.ypt200 body[data-pt=map] #toasts :is(.toast,.np-toast,.co-toast){border-radius:0!important;border:0!important;background:#173247!important;
+ box-shadow:inset 0 2px #4d7184,0 0 0 2px #0a1420,0 0 0 4px #e9c37c,0 0 0 6px #0a1420,5px 7px 0 6px #05091299!important}
+html.ypt200 body[data-pt=map] #toasts .toast b{font-family:PT11,var(--pt-data)!important;font-weight:400!important;font-size:1.15em!important}
+html.ypt200 body[data-pt=map] #toasts .tf-pill{border-radius:0!important;font-family:PT11,var(--pt-data)!important;font-weight:400!important}
+/* pt-look-v1 ② room cards: same gold frame (box-shadow only, no layout change) + PT11 on fixed card titles */
+html.ypt200 body[data-pt=room] #main :is(.mt-panel,.d-panel,.card,.ol-sheet):not(:is(.mt-panel,.d-panel,.card,.ol-sheet) *){
+ border-radius:0!important;box-shadow:inset 0 2px #ffffff12,0 0 0 1px #0a1420,0 0 0 3px #b8935a,0 0 0 4px #0a1420,3px 5px 0 3px #05091270!important}
+html.ypt200 body[data-pt=room] #main :is(.mt-title>b:first-child,.d-panel>header>b:first-child,.card>h3,.mt-key){
+ font-family:PT11,var(--pt-data)!important;font-weight:400!important;letter-spacing:.02em;color:#ffe3a0!important}
+html.ypt200 body[data-pt=room] #main :is(.card>h3,.d-panel>header>b:first-child){font-size:1.1em!important}
+html.ypt200 body[data-pt=room] #main .card>h3 :is(small,em,i,u,button){font-family:var(--pt-data)!important;letter-spacing:0}
+html.ypt200 body[data-pt=room] #main #pxStage{border-radius:0!important;box-shadow:inset 0 2px #ffffff12,0 0 0 1px #0a1420,0 0 0 3px #b8935a,0 0 0 4px #0a1420,3px 5px 0 3px #05091270!important}
+html.ypt200 body[data-pt=room] #main .sc-empty{border-radius:0!important;box-shadow:0 0 0 1px #0a1420,0 0 0 3px #b8935a,0 0 0 4px #0a1420!important}
+/* pt-look-v1: 구단 본부 + date read as one framed plate */
+html.ypt200 body[data-pt=map] #pt #ptHud .pt-right:has(>#ycenter){box-shadow:inset 0 2px #4d7184,0 0 0 2px #0a1420,0 0 0 4px #e9c37c,0 0 0 6px #0a1420,5px 7px 0 6px #05091299}
+html.ypt200 body[data-pt=map] #pt #ptHud .pt-right:has(>#ycenter) :is(#ycenter,.pt-date){box-shadow:none!important;border-radius:0!important}
+/* pt-dusk-v1 (roadmap 2 · 노을빛 경기 날 = jacob's 12-19 A '노을빛 광장' look): home match eve and day, light setting 자동 only. One CSS wash over the painting, no new art, no animation. */
+html.ypt200 body[data-pt=map] #pt[data-dusk8] #ptWorld::before{
+ content:"";position:absolute;inset:0;z-index:1;pointer-events:none;mix-blend-mode:soft-light;
+ background:linear-gradient(180deg,#ff9a5a 0%,#ff7f6a 24%,#c4607a 56%,#6b3f7a 100%);opacity:.92}
+html.ypt200 body[data-pt=map] #pt[data-dusk8] #ptWorld::after{background:linear-gradient(180deg,#ffb36633 0%,#ff8a4c1f 40%,transparent 70%)!important;mix-blend-mode:screen}
+html.ypt200 body[data-pt=map] #pt[data-dusk8=eve] #ptWorld::before{opacity:.7}
+html.ypt200 body[data-pt=map] #pt .pt-places #pt8Std[data-day8]{background:#ffe6a4!important;color:#2b102a!important;box-shadow:inset 0 2px #fff6d6,inset 0 -3px #b07a36,0 0 0 2px #34122e,0 0 0 4px #ffe6a4,0 0 0 6px #34122e,4px 6px 0 5px #05091299!important}
+/* pt-road-v1 (roadmap 3 · 시즌 길): lamps along the road, result colours, static */
+html.ypt200 #pt #pt8Road{display:none}
+html.ypt200 body[data-pt=map] #pt .pt-places #pt8Road:not([hidden]){display:block;position:absolute;inset:0;pointer-events:none;z-index:1}
+html.ypt200 body[data-pt=map] #pt[data-home9=red] .pt-places #pt8Road{display:none}
+html.ypt200 body[data-pt=map] #pt #pt8Road i{position:absolute;width:max(3px,calc(3 * var(--qh-u,1px)));height:max(13px,calc(16 * var(--qh-u,1px)));transform:translate(-50%,-100%);background:#1d1826;box-shadow:1px 0 #0006}
+html.ypt200 body[data-pt=map] #pt #pt8Road i::before{content:"";position:absolute;left:50%;top:0;width:max(6px,calc(7 * var(--qh-u,1px)));aspect-ratio:1;transform:translate(-50%,-70%);border-radius:2px;background:#6a6f88;opacity:.7;box-shadow:0 0 0 1px #15121f}
+html.ypt200 body[data-pt=map] #pt #pt8Road i[data-r]::before{opacity:1}
+html.ypt200 body[data-pt=map] #pt #pt8Road i[data-r=W]::before{background:#ffd45a;box-shadow:0 0 0 1px #5a3a10,0 0 9px 3px #ffcf5a88}
+html.ypt200 body[data-pt=map] #pt #pt8Road i[data-r=D]::before{background:#f4f1e6;box-shadow:0 0 0 1px #4a4a55,0 0 7px 2px #ffffff55}
+html.ypt200 body[data-pt=map] #pt #pt8Road i[data-r=L]::before{background:#b0405a;box-shadow:0 0 0 1px #3a1020}
+html.ypt200 body[data-pt=map] #pt #pt8Road i[data-last]::before{box-shadow:0 0 0 1px #15121f,0 0 0 3px #fff6d6,0 0 10px 4px #fff3c488}
+html.ypt200 body[data-pt=map] #pt #pt8Road>b{position:absolute;left:2.1%;top:60.2%;transform:translate(0,calc(-100% - max(22px,calc(26 * var(--qh-u,1px)))));white-space:nowrap;
+ padding:.3em .6em;font:400 max(12px,calc(14 * var(--qh-u,1px)))/1.2 PT11,var(--pt-data);color:#fff1c9;background:#173247;box-shadow:inset 0 2px #4d7184,0 0 0 2px #0a1420,0 0 0 4px #e9c37c,0 0 0 6px #0a1420,3px 5px 0 4px #05091299}
+/* pt-road-v2 (roadmap 5): last seasons' lamp rows on the 연감 cover and 타임머신 prints */
+html.ypt200 .wt-print .pt8-strip{position:absolute;left:3%;right:3%;bottom:4%;display:flex;align-items:center;gap:.5em;padding:.3em .55em;background:#0f1d2bd9;box-shadow:0 0 0 1px #0a1420,0 0 0 2px #b8935a;z-index:2;pointer-events:auto}
+html.ypt200 .wt-print .pt8-strip small{font:400 .78em/1 PT11,var(--pt-data);color:#ffe3a0;white-space:nowrap}
+html.ypt200 .wt-print .pt8-strip span{display:flex;flex:1;gap:2px;min-width:0}
+html.ypt200 .wt-print .pt8-strip i{flex:1;max-width:10px;aspect-ratio:1;border-radius:2px;background:#4a4f66}
+html.ypt200 .wt-print .pt8-strip i[data-r=W]{background:#ffd45a}
+html.ypt200 .wt-print .pt8-strip i[data-r=D]{background:#f4f1e6}
+html.ypt200 .wt-print .pt8-strip i[data-r=L]{background:#b0405a}
+/* pt-live-v1 (roadmap 4, OFF by default): stadium scoreboard during a live match + one firework burst on our goal */
+html.ypt200 #pt #pt8Live{display:none}
+html.ypt200 body[data-pt=map] #pt .pt-places #pt8Live:not([hidden]){
+ display:grid;justify-items:center;gap:calc(2*var(--qh-u,1px));position:absolute;left:29.6%;top:21.5%;transform:translate(-50%,-50%);z-index:3;pointer-events:none;
+ min-width:max(150px,calc(170*var(--qh-u,1px)));padding:calc(6*var(--qh-u,1px)) calc(14*var(--qh-u,1px)) calc(8*var(--qh-u,1px));
+ background:#0b1622f2;color:#fff4da;border-radius:0;
+ box-shadow:inset 0 2px #4d7184,0 0 0 2px #0a1420,0 0 0 4px var(--shirt,#e9c37c),0 0 0 6px #0a1420,5px 7px 0 6px #05091299
+}
+html.ypt200 body[data-pt=map] #pt #pt8Live small{font:700 max(12px,calc(13*var(--qh-u,1px)))/1 var(--pt-data);letter-spacing:.08em;color:#ff6b6b}
+html.ypt200 body[data-pt=map] #pt #pt8Live b{font:900 max(26px,calc(34*var(--qh-u,1px)))/1 PT11,var(--pt-data);color:#ffd45a;font-variant-numeric:tabular-nums}
+html.ypt200 body[data-pt=map] #pt #pt8Live[data-against] b{color:#f4f1e6}
+html.ypt200 body[data-pt=map] #pt #pt8Live em{font:700 max(13px,calc(15*var(--qh-u,1px)))/1.2 var(--pt-data);font-style:normal;color:#d8e2ea;max-width:max(180px,calc(220*var(--qh-u,1px)));overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.ypt200 body[data-pt=map] #pt #pt8Live i{position:absolute;left:calc(50% - 4px);top:-38%;width:8px;height:8px;opacity:0;pointer-events:none}
+html.ypt200 body[data-pt=map] #pt #pt8Live[data-boom] i{animation:pt8Boom .85s steps(6) 3}
+html.ypt200.pt-pause body[data-pt=map] #pt #pt8Live[data-boom] i{animation-play-state:running!important}
+html.ypt200 body[data-pt=map] #pt[data-home9=red] .pt-places #pt8Live{display:none}
+@keyframes pt8Boom{
+ 0%{opacity:1;transform:scale(.3);box-shadow:0 -26px #ffd45a,18px -18px var(--shirt,#e94b5a),26px 0 #fff4da,18px 18px #ffd45a,0 26px var(--shirt,#e94b5a),-18px 18px #fff4da,-26px 0 #ffd45a,-18px -18px var(--shirt,#e94b5a),-60px 10px #ffd45a,60px 10px #ffd45a}
+ 70%{opacity:1}
+ 100%{opacity:0;transform:scale(2.6)}
+}
+@media (prefers-reduced-motion:reduce){html.ypt200 body[data-pt=map] #pt #pt8Live[data-boom] i{animation:none}}

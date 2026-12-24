@@ -455,7 +455,6 @@ T.player = function (d,m,mh,kind) {
       var lead = x.us - x.ts, late = x.min >= 80;
       if (k === 'press') {
         if (x.since == null || x.u == null || x.v == null) return line;
-        line = x.since + '분 이후 xG +' + x.u + ' 대 +' + x.v + '.';
       }
       if (!line || brief || /^var/.test(k) || (k !== 'press' && k !== 'ontop' && x.du + x.dt !== 1)) return line;
       var playKey = k === 'press' ? (lead < 0 ? 'break' : 'cover') :

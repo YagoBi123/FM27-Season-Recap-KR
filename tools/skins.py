@@ -17,8 +17,9 @@ SKINS = os.path.join(ROOT, 'skins')
 LIVES = [os.path.join(ROOT, 'ai', 'SeasonRecapAI', 'live'), os.path.join(ROOT, 'basic', 'SeasonRecap', 'live')]
 CLUB_DESIGNS = set()   # jacob 12-10 '7~11 다 없앨까': all GPT club concept skins (라커룸 · 팬진 · 매치 포스터 · 클럽 에디션 · 터치라인 다큐) removed
 ID_RE = re.compile(r'^[a-z][a-z0-9-]{1,19}$')
-MAX_SKINS = 12           # 진열장 · 작전판 · 유리 · 먹빛 · 분석실 · 클라렛 (Claude) · 제미나이 5 (중계석 · 연감 · 상황실 · 더그아웃 · 아틀리에) + 전광판 (GPT); GPT 구단 콘셉트 스킨은 CLUB_DESIGNS 로 따로
+MAX_SKINS = 14           # 진열장 · 작전판 · 유리 · 먹빛 · 분석실 · 클라렛 (Claude) · 제미나이 5 (중계석 · 연감 · 상황실 · 더그아웃 · 아틀리에) + 전광판 (GPT); GPT 구단 콘셉트 스킨은 CLUB_DESIGNS 로 따로
 MAX_CSS = 40 * 1024      # skin.css 크기 한도
+MAX_CSS_OWN = 72 * 1024  # own-look-v1: "only": "light" 테마 (메뉴 · 홈까지 제 모양인 깔끔 화이트 · 감독 수첩)
 MAX_TEX = 50 * 1024      # 질감 그림 하나 (tex-*.webp) 한도 · jacob 12-09 Magnific 질감
 MAX_TEX_ALL = 120 * 1024 # 한 스킨의 질감 그림 합계 한도
 TOKENS = ['bg', 'bg2', 'panel', 'soft', 'line', 'faint', 'muted', 'ink']
@@ -110,7 +111,10 @@ def load(d):
         if not isinstance(v, str) or not v.strip(): E.append('%s 가 비어 있어요' % k)
         elif len(v) > mx: E.append('%s 는 %d자 이하 (지금 %d자)' % (k, mx, len(v)))
     modes = s.get('modes')
-    if not isinstance(modes, dict) or 'dark' not in modes: E.append('modes 에 "dark" 가 꼭 있어야 해요 (black · light 는 선택)'); modes = {}
+    own = s.get('only') == 'light'   # own-look-v1: 밝은 모습 하나만 있는 테마 (야고비가 켜는 동안 밝기를 화이트로 고정)
+    if 'only' in s and not own: E.append('only 는 "light" 만 쓸 수 있어요')
+    if own and (not isinstance(modes, dict) or set(modes) != {'light'}): E.append('"only": "light" 이면 modes 에 "light" 하나만 있어야 해요'); modes = {}
+    elif not own and (not isinstance(modes, dict) or 'dark' not in modes): E.append('modes 에 "dark" 가 꼭 있어야 해요 (black · light 는 선택)'); modes = {}
     for m, tk in modes.items():
         if m not in ('dark', 'black', 'light'): E.append('modes 는 dark · black · light 만 (%s?)' % m); continue
         if not isinstance(tk, dict): E.append('modes.%s 는 { … } 여야 해요' % m); continue
@@ -127,6 +131,7 @@ def load(d):
         if not dark and lum(c['bg']) < 0.6: E.append('modes.light: bg 가 너무 어두워요 (밝은 테마)')
         # 바탕 → 글자 순서 (기본 모양과 같은 방향): 다크는 점점 밝게, 화이트는 점점 어둡게
         order = ['bg', 'bg2', 'panel', 'soft', 'line', 'faint', 'muted', 'ink'] if dark else ['panel', 'soft', 'bg', 'bg2', 'line', 'faint', 'muted', 'ink']
+        if own: order = order[4:]   # 흰 종이 위에 회색 카드처럼 바탕 순서가 반대인 테마도 돼요 (대비 검사는 그대로)
         L = [oklab(c[k])[0] for k in order]
         for i in range(len(L) - 1):
             if (L[i + 1] < L[i] - 0.004) if dark else (L[i + 1] > L[i] + 0.004):
@@ -183,7 +188,7 @@ def load(d):
         if sid in CLUB_DESIGNS:
             with open(os.path.join(SKINS, '_club-common.css'), encoding='utf-8') as shared:
                 css = shared.read() + '\n' + css
-        E += css_rules(css, s.get('id', sid))
+        E += css_rules(css, s.get('id', sid), own)
     used = set(re.findall(r'tex:(tex-[\w-]+\.webp)', css)); tot = 0
     for f in os.listdir(d):
         if re.fullmatch(r'tex-[\w-]+\.webp', f):
@@ -198,9 +203,9 @@ def load(d):
     s['_css'] = css; s['_dir'] = d
     return (None if E else s), E, W
 
-def css_rules(css, sid):
-    E = []
-    if len(css.encode('utf-8')) > MAX_CSS: E.append('skin.css 가 %d KB 보다 커요' % (MAX_CSS // 1024))
+def css_rules(css, sid, own=False):
+    E = []; mx = MAX_CSS_OWN if own else MAX_CSS
+    if len(css.encode('utf-8')) > mx: E.append('skin.css 가 %d KB 보다 커요' % (mx // 1024))
     body = re.sub(r'/\*.*?\*/', '', css, flags=re.S)
     if body.count('{') != body.count('}'): E.append('skin.css 의 { } 짝이 안 맞아요')
     for pat, why in ((r'@import', '@import 금지 (다른 파일을 부르지 않아요)'), (r'@font-face', '@font-face 금지 (글꼴은 내려받지 않아요 · layout.font 로 PC 글꼴만)'),
@@ -209,6 +214,7 @@ def css_rules(css, sid):
                      (r'(?<![\w-])opacity\s*:\s*0?\.?0*\s*[;}!]', 'opacity:0 금지'), (r'position\s*:\s*fixed', 'position:fixed 금지 (화면 위에 새 층을 만들지 않아요)'),
                      (r'(?<![\w-])content\s*:\s*["\'][^"\']{2,}', 'content 로 글자를 넣지 않아요 (::before/after 꾸밈은 빈 "" 만)'), (r'expression\(|javascript:|behavior\s*:', '스크립트 금지'),
                      (r'(?<![\w-])zoom\s*:', 'zoom 금지 (글자 크기는 설정 › 글자 크기가 맡아요)'), (r'\bdata-uiskin\b', 'data-uiskin 은 도구가 붙여요 · 쓰지 마세요')):
+        if own and pat.startswith('display'): continue   # 제 메뉴와 홈을 그리는 테마는 겹치는 옛 칸을 접어요
         if re.search(pat, body, re.I): E.append('skin.css: ' + why)
     for m in re.finditer(r'font-size\s*:\s*([\d.]+)px', body):
         if float(m.group(1)) < 12: E.append('skin.css: 글자 %spx 는 너무 작아요 (12px 이상)' % m.group(1))
@@ -316,8 +322,56 @@ def map_chroma(c, hm, sat):
             t = off / span; dh = a[1] + (b[1] - a[1]) * t; kr = a[2] + (b[2] - a[2]) * t
             return from_lch(L, C * kr * sat, h + dh)
     return c
+COLOR = re.compile(r'var\(--ui[nc][0-9_]+r?, ?(?:#[0-9a-fA-F]{3,6}|rgba?\([^()]*\)|\d+, \d+, \d+)\)|#[0-9a-fA-F]{3,8}\b|rgba?\([^()]*\)|(?<![\w-])(?:white|black)(?![\w-])')
+def relight(skin, live):
+    """own-look-v1: 밝은 모습에서도 어둡게 그려진 칸(옛 다크 전용 화면)을 밝은 쪽 색으로 다시 적은 규칙.
+    skin.json "relight": { "파일": ["칸 선택자", …] } — 그 칸의 색 선언만 골라 적으므로 다른 테마와 원래 파일은 그대로다."""
+    tok = skin['modes']['light']; ink, sub, line = (hex_rgb(tok[k]) for k in ('ink', 'muted', 'line'))
+    d = {k: hex_rgb(v) for k, v in DEFAULT['dark'].items()}
+    bgr = sorted([((0, 0, 0), hex_rgb(tok['panel'])), (d['panel'], hex_rgb(tok['panel'])), (d['soft'], hex_rgb(tok['soft'])), (d['line'], hex_rgb(tok['bg2'])), ((90, 98, 110), line)], key=lambda p: oklab(p[0])[0])
+    fgr = sorted([((60, 66, 76), hex_rgb(tok['faint'])), (d['faint'], hex_rgb(tok['faint'])), (d['muted'], sub), (d['ink'], ink), ((255, 255, 255), ink)], key=lambda p: oklab(p[0])[0])
+    def one(s, prop):
+        m = re.match(r'var\(--ui[nc][0-9_]+(r?), ?(.*)\)$', s); raw = bool(m and m.group(1)); s = m.group(2) if m else s
+        s = {'white': '#ffffff', 'black': '#000000'}.get(s, s); al = 1.0
+        if s[0] == '#':
+            h = s[1:]
+            if len(h) in (4, 8): al = int(h[-1] * 2 if len(h) == 4 else h[-2:], 16) / 255; h = h[:-1] if len(h) == 4 else h[:-2]
+            c = hex_rgb(h)
+        else:
+            n = [float(x) for x in re.findall(r'[\d.]+', s)]; c = tuple(int(x) for x in n[:3]); al = n[3] if len(n) > 3 else 1.0
+        L, C, h = lch(c)
+        if prop in ('color', 'fill', 'stroke'):
+            if C < 0.06: nc = map_neutral(c, fgr) if L > 0.45 else c
+            else:
+                nc = c
+                while contrast(nc, hex_rgb(tok['panel'])) < 4.6 and L > 0.2: L -= 0.02; nc = from_lch(L, min(C, 0.2), h)
+        elif prop.startswith(('border', 'outline')): nc = line if C < 0.06 else c
+        elif prop in ('box-shadow', 'text-shadow'): return s if L > 0.35 and C >= 0.06 else 'rgba(0,0,0,%g)' % min(al, 0.06)
+        elif al < 0.5 and C < 0.06: nc = ink if L > 0.6 else (255, 255, 255); al = al * (0.7 if L > 0.6 else 1)   # 흰 막 → 옅은 회색 막
+        elif C < 0.06: nc = map_neutral(c, bgr) if L < 0.5 else c
+        else: nc = from_lch(0.955, min(C, 0.028), h) if L < 0.42 else c
+        r = ','.join(str(max(0, min(255, int(round(v))))) for v in nc)
+        return r if raw else 'rgba(%s,%g)' % (r, round(al, 3)) if al < 1 else rgb_hex(nc)
+    out = []
+    for f, sels in skin['relight'].items():
+        t = open(os.path.join(live, f), encoding='utf-8').read(); hit = re.compile('|'.join('(?:%s)(?![\\w-])' % re.escape(s) for s in sels))
+        rules = parse_css(t) if f.endswith('.css') else [([], m.group(1).strip(), m.group(2)) for m in re.finditer(r'(?<![^}\'"`\n])\s*([.#:a-z][^{}\'"`;]*)\{([^{}\'"`]*)\}', re.sub(r'/\*.*?\*/', '', t, flags=re.S))]
+        for media, sel, body in rules:
+            if not hit.search(sel) or 'data-uiskin' in sel or 'data-theme' in sel or '&' in sel or sel.startswith('@'): continue
+            ds = []
+            for p, v in decls(body):
+                if p.startswith('--') or re.fullmatch(r'(color|fill|stroke|background(-color|-image)?|border(-(top|right|bottom|left))?(-color)?|outline(-color)?|box-shadow|text-shadow)', p):
+                    if 'url(' in v: continue
+                    q = p if not p.startswith('--') else 'color' if re.search(r'fg|sub|ink|tx|paper|muted|mint|gold|red|blue|mt|ye|bl|label|green|amber', p) else 'border' if re.search(r'edge|line', p) else 'background'
+                    nv = COLOR.sub(lambda m: one(m.group(0), q), v)
+                    if nv != v: ds.append('%s:%s' % (p, nv))
+            if ds:
+                r = scope(sel, skin['id']) + '{' + ';'.join(ds) + '}'
+                for m in reversed(media): r = m + '{' + r + '}'
+                out.append(r)
+    return '\n'.join(out)
 def slot_vals(skin, mode, slots, rgbs):
-    tok = skin['modes'].get(mode) or (skin['modes']['dark'] if mode == 'black' else None)
+    tok = skin['modes'].get(mode) or (skin['modes'].get('dark') if mode == 'black' else None)
     if tok is None: return None
     ramp, hm, sat = anchors(mode, tok), hue_map(skin), float(skin.get('saturation', 1.0))
     out = []
@@ -370,6 +424,7 @@ def build_css(skin, live):
     H += fonts
     dv = derived(live, sid, rad, den)
     if dv: H.append('/* 모서리 · 간격 (layout.radius %g · density %g) */\n' % (rad, den) + dv)
+    if skin.get('relight'): H.append('/* 어두운 칸을 밝게 (relight) */\n' + relight(skin, live))
     if skin.get('_css', '').strip():
         css = skin['_css']; rules = []
         # 질감 그림 (tex-*.webp) 은 CSS 안에 넣어요: 이 스킨을 고를 때만 같이 불러와요 (따로 파일 길 X)
@@ -407,7 +462,7 @@ def build_css(skin, live):
 def preview(skin):
     out = {}
     for m in ('dark', 'black', 'light'):
-        t = skin['modes'].get(m) or (skin['modes']['dark'] if m == 'black' else None)
+        t = skin['modes'].get(m) or (skin['modes'].get('dark') if m == 'black' else None)
         if t: out[m] = [t['bg'], t['panel'], t['soft'], t['line'], t['ink'], t['muted'], (lambda a: a if a != 'club' else '')(t.get('accent') or skin.get('accent', 'club'))]
     return out
 def list_js(skins):

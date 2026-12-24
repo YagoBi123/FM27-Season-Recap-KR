@@ -42,7 +42,7 @@
     var detail = x.min + '분, ' + (x.mh === false ? x.ts + '-' + x.us : x.us + '-' + x.ts);   // co-score-v1 (PC 12-22 away 0-1 said '(1-0)'): home first, like the scoreboard
     if (brief) return detail + '.';
     var text = pool[seed % pool.length];
-    return text.slice(0, -1) + ' (' + detail + ').';
+    return text;   // co-say-v1: the minute and the score are on the strip and the scoreboard
   }
   function line(k, x, seed, brief) {
     var u = x.us, t = x.ts, diff = u - t, key, detail;
@@ -71,7 +71,7 @@
     if (x.big === 'derby') detail = '더비 ' + detail;
     if (x.big === 'final') detail = '결승 ' + detail;
     if (brief && (k === 'press' || k === 'ontop')) return detail + '.';
-    return t2.slice(0, -1) + ' (' + detail + ')' + t2.slice(-1);
+    return key === 'jump' ? t2.slice(0, -1) + ' (' + detail + ')' + t2.slice(-1) : t2;   // co-say-v1: only a corrected score is spelled out
   }
   Y.mods.talk2co = { line: line, tip: tip, pools: [lines, endgame].reduce(function (o, g) { return o.concat(Object.keys(g).map(function (k) { return g[k]; })); }, []), asides: [
     '공이 없는 쪽 움직임에도 눈이 가네요.', '다음에 먼저 기회를 잡는 쪽이 궁금해요.',

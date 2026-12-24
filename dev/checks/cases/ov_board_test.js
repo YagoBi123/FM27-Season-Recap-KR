@@ -70,6 +70,7 @@ async function run(live) {
   words=['board','capchat'];speak('첫 채팅');await step();assert.equal(chat().text,'첫 채팅');assert(!get('cap'));
   assert.equal(chat().mid,mid);assert(chat().until-now===2200);
   speak('부상 경고',{tipId:'inj:10',tone:'r',nx:'상태 확인'});await step();
+  assert.equal(chat().text,'첫 채팅','cap-read-v1: a line on show keeps its first 1.2 s, an urgent one waits');await step();
   assert(chat().urgent && !get('cap'));
   speak('새 일반');await step();assert(chat().urgent && !get('cap'));
   words=['board','cap'];await step();assert(!chat() && get('cap').urgent && get('cap').ttl<=3);

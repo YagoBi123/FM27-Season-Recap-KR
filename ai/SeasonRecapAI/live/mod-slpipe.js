@@ -107,7 +107,7 @@
       !parts.length?null:parts.includes(false)?false:parts.includes(null)?null:true
     ];
     const labels=['나이','시세 한도','주급','출전 시간','필수 능력치'];
-    const hint=flags.map((v,i)=>labels[i]+' '+(v==null?'미확인':v?'충족':'미달')).join(' · ');
+    const hint=flags.map((v,i)=>labels[i]+' '+(v==null?'아직 없음':v?'충족':'미달')).join(' · ');
     return {n:flags.filter(Boolean).length,unknown:flags.filter(x=>x==null).length,hint,flags,parts};
   }
   function groupOf(c,x,k){
@@ -300,14 +300,14 @@
   const select=(n,title,opts)=>`<label>${title}<select name="${n}">${opts}</select></label>`;
   const input=(n,title,v,attrs='type="text" maxlength="35"')=>`<label>${title}<input name="${n}" value="${esc(v)}" ${attrs}></label>`;
   const num=(n,title,v,min,max)=>input(n,title,v,`type="number" min="${min}" max="${max}" required`);
-  const slotLabel=k=>k?' '+k+' · '+(Y.DK_KO[k]||Y.SC_GKO[Y.SC_DK2G[k]]):'자리 미확인';
+  const slotLabel=k=>k?' '+k+' · '+(Y.DK_KO[k]||Y.SC_GKO[Y.SC_DK2G[k]]):'자리 모름';
   const pick=k=>select('slSlot','자리',options(slots,k,slotLabel));
   const rowOf=(c,id)=>c.rows.find(t=>t.key===id);
   const cell=(s,l)=>`<div><small>${s}</small><strong>${l}</strong></div>`;
   function badge(c,x,k){
     if(!x||!k)return '<span class="slp-fit slp-missing" role="img" aria-label="선수나 자리 확인 필요" title="선수나 자리 확인 필요">ⓘ</span>';
     const m=match(c,x,k);
-    return `<span class="slp-fit" title="${esc(k+' · '+m.hint)}">${k} 조건 충족 ${m.n}/5${m.unknown?' · 미확인 '+m.unknown:''}</span>`;
+    return `<span class="slp-fit" title="${esc(k+' · '+m.hint)}">${k} 조건 충족 ${m.n}/5${m.unknown?' · 모름 '+m.unknown:''}</span>`;
   }
   function strip(c){
     const counts=slots.map(k=>[k,c.rows.filter(r=>r.k===k).length]).filter(t=>t[1]);
@@ -359,13 +359,13 @@
     }).join('');
     const rows=index.counts.filter(([t,v])=>t===k||v.some(Boolean)),max=stages.map((_,i)=>Math.max(1,...rows.map(([,v])=>v[i])));
     const bySlot=rows.map(([t,v])=>`<div class="slpf-lane${t===k?' is-current':''}">
-      ${btn('funnel',t==='?'?'자리 미확인':t,t,'aria-pressed="'+(t===k)+'"')}
+      ${btn('funnel',t==='?'?'자리 모름':t,t,'aria-pressed="'+(t===k)+'"')}
       ${v.map((a,i)=>`<span role="img" aria-label="${t} ${names[stages[i]]} ${a}명" style="--slpf-size:${ratio(a,max[i])}%">${a}</span>`).join('')}</div>`).join('');
     return `<div class="slpf-view">
-      <div class="slpf-box"><b>${k==='?'?'자리 미확인':k} · 단계별 인원</b>
-        <small>해당 단계와 다음 단계에 있는 선수까지 세요.</small>
+      <div class="slpf-box"><b>${k==='?'?'자리 모름':k} · 단계별 인원</b>
+        <small>그 단계와 다음 단계에 있는 선수까지 세요.</small>
         <div class="slpf-shape">${chart}</div>
-        <small>띠 윗변은 전체 후보 중 해당 인원의 비율이에요.</small>
+        <small>띠 윗변은 전체 후보 중 그 인원의 비율이에요.</small>
         <div class="slp-steps">${stages.map((s,i)=>btn('stage',`<span>${i+1}　${names[s]}</span><strong>${current[i]}</strong>`,s,'aria-pressed="'+(i===ix)+'"')).join('')}</div>
         <small>${info}</small>
       </div>
@@ -383,7 +383,7 @@
     const line=pair?`<path class="slpf-actual" d="M20 ${y(seen[0])} L220 ${y(seen[1])}"/>`:'';
     const dots=seen.map((v,i)=>v==null?'':`<circle cx="${20+i*200}" cy="${y(v)}" r="4"/>`).join('');
     const goal=target>0?`<path class="slpf-target" d="M5 ${y(target)} H235"/>`:'';
-    const legends=seen.map((v,i)=>`<span>${[180,365][i]}일 · ${v==null?'미확인':v+'분'}</span>`).join('');
+    const legends=seen.map((v,i)=>`<span>${[180,365][i]}일 · ${v==null?'아직 없음':v+'분'}</span>`).join('');
     return `<div class="slpf-trend">
       <div><b>결정 후 출전 시간</b><small>점 · 각 확인일의 시즌 누계</small>
       <small>${goal?'점선 · 당시 선수 조건 최소 '+target+'분':'당시 저장한 최소 출전 기준이 없어요.'}</small></div>
@@ -392,7 +392,7 @@
       <small>${pair&&items[0].season!==items[1].season?'시즌이 달라 출전 분을 합치지 않아요.':'시점별 기록을 그대로 비교해요.'} 경기 출전 예측값은 없어요.</small></div>`;
   }
 
-  const funnelNav=(c,k)=>`<div class="slp-line slpf-nav">${select('slSlot','자리',options([...slots,...(c.rows.some(t=>!t.k)?['?']:[])],k,v=>v==='?'?'자리 미확인':slotLabel(v)))}
+  const funnelNav=(c,k)=>`<div class="slp-line slpf-nav">${select('slSlot','자리',options([...slots,...(c.rows.some(t=>!t.k)?['?']:[])],k,v=>v==='?'?'자리 모름':slotLabel(v)))}
       ${tab('world','전체 선수 훑기')}${tab('kw','조건으로 찾기')}${tab('board','영입 보드')}${tab('evidence','영입 분석실')}</div>`;
   function funnel(c,k){
     const index=funnelIndex(c),groups=index.lists.get(k),stages=['wide',...active];

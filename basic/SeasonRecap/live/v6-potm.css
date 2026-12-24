@@ -71,7 +71,7 @@ dialog.pm-dialog {
 }
 .pm-post .pm-post-tag { left:5.6%; color:var(--pm-gold); display:flex; align-items:center; gap:1.7cqw }
 .pm-post-tag i { display:inline-block; width:3.9cqw; height:2.8cqw; background:currentColor; clip-path:polygon(0 10%,30% 46%,50% 0,70% 46%,100% 10%,88% 100%,12% 100%) }
-.pm-post .pm-post-mo { right:12.8%; color:#fff }
+.pm-post .pm-post-mo { right:14.2%; color:#fff }
 .pm-post .pm-post-art {
   position:absolute; width:76%; left:-8%; bottom:0; height:80%;
   background:radial-gradient(ellipse at 46% 72%,#ffffff24,transparent 61%);
@@ -80,6 +80,11 @@ dialog.pm-dialog {
   position:absolute; inset:auto 0 0 0; width:100%!important; height:100%!important; object-position:center bottom;
 }
 .pm-post-art img.pm-post-fig { mask-image:linear-gradient(180deg,transparent 0%,#000 14% 81%,#0003 100%),linear-gradient(90deg,#000 65%,transparent 100%); mask-composite:intersect }
+/* potm-x-v1: a photo with its own background fades out on the picture's own edges, not on the (taller) box */
+.pm-post .pm-post-art img.pm-post-fig.pm-solid:not([hidden]) {
+  height:auto!important; max-height:100%;
+  mask-image:linear-gradient(180deg,transparent 0%,#0009 9%,#000 21% 81%,#0003 100%),linear-gradient(90deg,#000 50%,#0007 80%,transparent 98%);
+}
 .pm-post .pm-post-art span.pm-post-fig:not([hidden]) { bottom:2%; height:72%!important; filter:drop-shadow(0 2px 0 #ffffff63) drop-shadow(0 12px 12px #09030c4a) }
 .pm-post .pm-post-tt {
   position:absolute; z-index:1; right:6.2%; top:18%; color:var(--pm-gold); text-align:right;
@@ -91,15 +96,15 @@ dialog.pm-dialog {
   text-shadow:0 1px 4px #160310;
 }
 .pm-post-nm strong { display:block; font-size:7.1cqw; font-weight:900; font-style:italic; line-height:1.04; letter-spacing:-.045em }
-.pm-post-nm small { display:block; margin-top:1.2cqw!important; font-size:2.95cqw; font-weight:600 }
+.pm-post-nm small { display:block; margin-top:1.2cqw!important; font-size:3.2cqw; font-weight:600 }
 .pm-post-cup { position:absolute; z-index:2; bottom:3%; right:40.5%; width:14%; filter:drop-shadow(0 3px 6px #16030fa3) }
 .pm-post-cup .pm-cup { display:block; width:100%; height:auto }
 .pm-post-st { position:absolute; right:4%; bottom:3.6%; width:36%; display:grid; grid-template-columns:1fr 1fr; gap:1.3cqw }
 .pm-post-st > div { background:rgba(12,5,14,.84); border-radius:1cqw; padding:1.3cqw 0 1.5cqw 1.9cqw; border-left:.8cqw solid var(--pm-gold) }
 .pm-post-st b { display:block; font-size:5.1cqw; font-weight:900 }
-.pm-post-st small { display:block; font-size:2.6cqw; font-weight:600; color:#e2d9e3 }
+.pm-post-st small { display:block; font-size:3cqw; font-weight:600; color:#e2d9e3 }
 .pm-dialog button.pm-x {
-  position:absolute; top:1.65%; right:2.2%; width:7.5%; aspect-ratio:1; padding:0;
+  position:absolute; top:1.2%; right:2%; width:9%; min-width:32px; aspect-ratio:1; padding:0;
   border-radius:50%; background:#130811a1; font:600 min(5vw,21px)/1 Arial; color:white;
 }
 .pm-dialog button.pm-go { display:block; margin:9px auto 0; height:36px; padding:0 19px; border-radius:18px; font-size:13px; font-weight:800; color:#fff; background:#242634 }
@@ -134,7 +139,7 @@ dialog.pm-dialog {
 .pm-cand .pm-c .pm-c-fig:not([hidden]) { width:100%!important; height:clamp(96px,12cqw,143px)!important; align-self:end }
 .pm-cand .pm-c span.pm-c-fig:not([hidden]) { width:72%!important; height:clamp(80px,10cqw,116px)!important }
 .pm-cand .pm-c .pm-c-n { align-self:end; padding:0 5px; color:#16141e; text-transform:uppercase; font-weight:900; font-size:13px }
-.pm-cand .pm-c small { padding:0 4px; color:var(--pm-deep); font-size:11.5px; font-weight:700 }
+.pm-cand .pm-c small { padding:0 4px; color:var(--pm-deep); font-size:12px; font-weight:700 }
 @container (max-width:720px) {
   .pm-cand { grid-template-columns:1fr }
   .pm-cand .pm-cand-l { display:flex; flex-flow:row wrap; align-items:center; justify-content:space-between; padding:12px 16px; gap:10px }
@@ -298,3 +303,5 @@ dialog.pm-dialog {
 /* pm-mvp-v1: 이달의 선수 진열장 빈 달 = 그 달 팀 평점 1위 */
 .pm-shelf-row .pm-t.pm-mvp em{display:grid;place-items:center;width:65%;aspect-ratio:1/1.15;max-height:86%;border:1px solid #70737e;border-radius:5px;background:#ffffff0d;font-style:normal;font-weight:900;font-size:clamp(11px,1.5cqw,16px);color:#e9ecf3;font-variant-numeric:tabular-nums}
 .pm-shelf .pm-t.pm-mvp b{color:#e9ecf3}
+/* pm-pair-v3: no award yet → twelve small places in four columns, the ranking gets the wider side */
+@media (min-width:1101px) { .pm-pair.pm-pair0 { grid-template-columns:minmax(0,1fr) minmax(0,1.7fr) } .pm-pair0 .pm-shelf-row { grid-template-columns:repeat(4,minmax(0,1fr)) } }

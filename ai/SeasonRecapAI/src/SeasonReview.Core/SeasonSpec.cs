@@ -268,8 +268,8 @@ namespace SeasonReview
             // v5.13.1 (seen in the real game): while our match is played, the next fixture has no stats yet; the match on
             // screen is the game's "CurrentViewedFixture" (and the clock is the root "MatchTime").
             var matchVals = new Spec().Value(MatchLiveValues);
-            spec.Global("Match", MatchSide(matchVals, true, MatchStatsHome, MatchPlayersHome), MatchView);
-            spec.Global("Match", MatchAwaySide(), MatchView + MatchAwayKey);
+            spec.Global("Match", MatchSide(matchVals, true, MatchStatsHome, MatchPlayersHome, ids: true), MatchView);
+            spec.Global("Match", MatchAwaySide(ids: true), MatchView + MatchAwayKey);
             // v5.18: the benches. During play the match's player lists hold only the players who have played; the game's
             // own match screen lists the substitutes from the pre-match line-up with "ShowingSubs" (seen in the probe tree).
             var bench = new Spec().Context("ShowingSubs", true).Value(MatchBenchValues);
@@ -504,7 +504,7 @@ namespace SeasonReview
         }
 
         /// <summary>The away half of a fixture read with <see cref="MatchDetail"/> (same fixture, the other "isHomeTeam").</summary>
-        public static Spec MatchAwaySide() => MatchSide(new Spec().Value("HasResult"), false, MatchStatsAway, MatchPlayersAway);
+        public static Spec MatchAwaySide(bool ids = false) => MatchSide(new Spec().Value("HasResult"), false, MatchStatsAway, MatchPlayersAway, ids);
         /// <summary>
         /// v5.23.1 (idle QA 12-04): the last fixture's away half also names its fixture, so a half read alone can be matched
         /// with the home half of the SAME fixture (see LiveMatch.LastPair).
@@ -518,14 +518,15 @@ namespace SeasonReview
         /// <summary>Suffix of the list key that holds every player of the match (not only those on the pitch at the end).</summary>
         public const string MatchPlayersFull = ".All", MatchAwayKey = ".Away";
 
-        private static Spec MatchSide(Spec spec, bool home, string statsKey, string playersKey)
+        private static Spec MatchSide(Spec spec, bool home, string statsKey, string playersKey, bool ids = false)
         {
+            string person = ids ? "Player" : null;   // pair-face-v1: who the men of the running match are, for the opponents' photos
             spec.Context("isHomeTeam", home)
                 // "Stats" is one small record (name -> number) handed over in one piece: asked for as a value, the reader
                 // flattens it into "Stats.TotalShots" and so on (seen in the real game: it cannot be listed).
                 .Value("Stats")
-                .List("PlayerMatchStatsOnPitch", new Spec().Context("isHomeTeam", home).Value(MatchPlayerAll()), 14, playersKey)
-                .List("PlayerMatchStats", new Spec().Context("isHomeTeam", home).Value(MatchPlayerAll()), 24, playersKey + MatchPlayersFull);
+                .List("PlayerMatchStatsOnPitch", new Spec { PlayerPath = person }.Context("isHomeTeam", home).Value(MatchPlayerAll()), 14, playersKey)
+                .List("PlayerMatchStats", new Spec { PlayerPath = person }.Context("isHomeTeam", home).Value(MatchPlayerAll()), 24, playersKey + MatchPlayersFull);
             return AddIncidents(spec, home, playersKey);
         }
 

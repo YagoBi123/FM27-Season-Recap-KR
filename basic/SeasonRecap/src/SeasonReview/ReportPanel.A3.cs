@@ -58,6 +58,7 @@ namespace SeasonReview
         private void A3StatStrip(VisualElement host, Action<VisualElement> last,
             params (string Label, string Value, string Hint)[] items)
         {
+            if (_a3Rec != null) { A3RecStrip(host, last, items); return; }   // recap-draw-v2
             // recap-a3-more-v1: the chapter's first strip sits inside its team-colour hero band.
             if (_a3Hero is { } heroText)
             {
@@ -129,6 +130,7 @@ namespace SeasonReview
 
         private void A3Grid(VisualElement host, params (float Weight, Action<VisualElement> Draw)[] columns)
         {
+            if (_a3Rec != null) { A3RecGrid(host, columns); return; }   // recap-draw-v2: recording a chapter to paint it
             VisualElement line = null;
             int used = 0;
             foreach (var (weight, draw) in columns)
@@ -166,6 +168,12 @@ namespace SeasonReview
             if (data.Length == 0) return;
             var fields = A3Layout.Fields(headers, data.Select(t => t.r).ToArray());
             if (fields.Length < 2) return;
+            if (_a3Rec != null)   // recap-draw-v2
+            {
+                A3RecTable(host, title, headers, data, fields, highlight, detail, weights, left, prefix, suffix, pick, badgeBefore,
+                    suffixHead != null || afterRow != null);
+                return;
+            }
             var card = RxCard(host, null, host.childCount > 0 ? RxGap : 0f);
             if (A3Layout.Known(title))
             {
@@ -300,6 +308,7 @@ namespace SeasonReview
         private void A3Badge(VisualElement row, string club, float size = 24f)
         {
             if (!A3Layout.Known(club)) return;
+            if (_a3Rec?.Probe is { } probe) { probe.Badge ??= club; return; }   // recap-draw-v2: a row's badge, recorded
             bool home = string.Equals(club, _model?.Club, StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(club, _model?.Document?.Club, StringComparison.OrdinalIgnoreCase);
             float side = RxUnit(size);

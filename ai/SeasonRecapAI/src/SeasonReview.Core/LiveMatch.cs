@@ -34,6 +34,7 @@ namespace SeasonReview
             /// <summary>Fable 611 FIX-1: true only while the in-FM lab channel is on (null = omitted).</summary>
             public bool? infm;
             public string ngWho;   // ng-web-v1
+            public string goalOff;   // void-now-v1
         }
 
         /// <summary>v5.13: one of our matches as the game's match-stats screens show it.</summary>
@@ -483,7 +484,7 @@ namespace SeasonReview
                         {
                             man.RatingSeen = readAt;
                             if (ReferenceEquals(men, d.mineHome ? d.hMen : d.aMen)) d.RatingSeen = readAt;
-                            var rr = Math.Round(v, 1);
+                            var rr = Math.Round(Math.Floor(v * 10 + 1e-4) / 10, 1);   // rate-floor-v1 (PC 12-23, 22 men at 21': 11 the same, 11 exactly 0.1 above FM, none below): FM's match screen drops the second decimal, it does not round; 1e-4 keeps a stored 7.3 (7.2999997 as a float) at 7.3
                             if (man.rating != rr) { man.rating = rr; n++; }
                         }
                         else if (rt is double z && z == 0 && man.rating.HasValue) { man.rating = null; n++; }   // Fable c36 FIX-3: only an answered 0 clears
@@ -604,6 +605,10 @@ namespace SeasonReview
             public int? cond;
             // Per player. Internal fields never change the live JSON contract.
             internal DateTime ConditionSeen, RatingSeen;
+            /// <summary>pair-face-v1: the person's ID, the name his photo has in the face packs.</summary>
+            internal uint? id;
+            /// <summary>pair-face-v1: the same ID, given only for an opponent whose photo is in the face packs: the page shows /img/pface/{pf}.</summary>
+            public uint? pf;
             public bool yellow, red;
             /// <summary>v5.14.2: the minute he came on or went off (null when the game gave none).</summary>
             public int? on, off;
@@ -755,6 +760,19 @@ namespace SeasonReview
             return men;
         }
 
+        // pair-face-v1: the opponents' photos are looked up once per match, on a worker, as soon as the rows say who they are.
+        private static void TheirPhotos(Detail d)
+        {
+            var men = d.mineHome ? d.aMen : d.hMen;
+            if (men == null) return;
+            try
+            {
+                LabFaces.Find(men.Where(p => p.id.HasValue).Select(p => p.id.Value));
+                foreach (var p in men) p.pf = p.id is uint id && LabFaces.Has(id) ? id : null;
+            }
+            catch (Exception) { }
+        }
+
         private static List<Man> MenOf(List<GameRecord> rows)
         {
             var list = new List<Man>(rows.Count);
@@ -766,8 +784,8 @@ namespace SeasonReview
                 var rating = Num(p.Get("TotalRating"));
                 var man = new Man
                 {
-                    name = name, no = Whole(p.Get("SquadNumber")),
-                    rating = rating is double r && r > 0 && r <= 10 ? Math.Round(r, 1) : null,
+                    name = name, no = Whole(p.Get("SquadNumber")), id = MatchLineups.ReadPersonId(p.Get(MatchLineups.PersonId)),
+                    rating = rating is double r && r > 0 && r <= 10 ? Math.Round(Math.Floor(r * 10 + 1e-4) / 10, 1) : null,   // rate-floor-v1: dropped, not rounded, as FM shows it
                     goals = Whole(p.Get("Goals")), assists = Whole(p.Get("Assists")), shots = Whole(p.Get("ShotAttempts")),
                     woodwork = Whole(p.Get("ShotHitWoodwork")),
                     onTarget = Whole(p.Get("ShotsOnTarget")), xg = Num(p.Get("ExpectedGoals")), xa = Num(p.Get("ExpectedAssists")),
@@ -1029,6 +1047,7 @@ namespace SeasonReview
                     if (det.mineHome) det.acol = ApartColour(det.hcol, det.acol, HexColour(det.AwayKit), HexColour(det.AwaySecondary));
                     else det.hcol = ApartColour(det.acol, det.hcol, HexColour(det.HomeKit), HexColour(det.HomeSecondary));
                 }
+                TheirPhotos(det);
                 XiOf(det, f);
                 return det;
             }
@@ -1250,7 +1269,7 @@ namespace SeasonReview
             if (!keepLast && result.match != null) FullReadVersion++;
             if (!keepLast) { _last = result.match != null ? result : null; _miss = 0; _lastAt = DateTime.UtcNow; }   // a kept match does not renew LiveNow (Fable 615 S-1)
             if (result.table.Count == 0 && result.scores.Count == 0 && result.match == null) return null;
-            result.infm = InFmPushStore.On ? true : null; result.ngWho = InFmPushStore.On ? InFmPushStore.NativeGoalFresh() : null;
+            result.infm = InFmPushStore.On ? true : null; result.ngWho = InFmPushStore.On ? InFmPushStore.NativeGoalFresh() : null; result.goalOff = InFmPushStore.On ? InFmPushStore.GoalOffFresh() : null;
             return serialize(DisplayResult(result));
         }
 
@@ -2145,7 +2164,7 @@ namespace SeasonReview
                     last.match.live = false; _liveEndAt = DateTime.UtcNow;
                     if (m != null && m.done && m.home == last.match.home && m.away == last.match.away) { last.match.done = true; if (!Emptied(m, last.match)) { last.match.hs = m.hs ?? last.match.hs; last.match.@as = m.@as ?? last.match.@as; }   /* ft-zero-v1 */ NoteFullTimeCandidate(m); NoteFullTimeCandidate(last.match); }
                     ReadWanted = true;
-                    last.updated = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture); last.infm = InFmPushStore.On ? true : null; last.ngWho = InFmPushStore.On ? InFmPushStore.NativeGoalFresh() : null;
+                    last.updated = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture); last.infm = InFmPushStore.On ? true : null; last.ngWho = InFmPushStore.On ? InFmPushStore.NativeGoalFresh() : null; last.goalOff = InFmPushStore.On ? InFmPushStore.GoalOffFresh() : null;
                     return serialize(DisplayResult(last));
                 }
                 _miss = 0;
@@ -2187,7 +2206,7 @@ namespace SeasonReview
                 if (m.hStats != null) d.hStats = MergeStats(d.hStats, m.hStats);
                 if (m.aStats != null) d.aStats = MergeStats(d.aStats, m.aStats);
                 TickPlayers(r, d);   // pp-fast-v1
-                last.updated = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture); last.infm = InFmPushStore.On ? true : null; last.ngWho = InFmPushStore.On ? InFmPushStore.NativeGoalFresh() : null;
+                last.updated = DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture); last.infm = InFmPushStore.On ? true : null; last.ngWho = InFmPushStore.On ? InFmPushStore.NativeGoalFresh() : null; last.goalOff = InFmPushStore.On ? InFmPushStore.GoalOffFresh() : null;
                 return serialize(DisplayResult(last));
             }
             catch (Exception) { return null; }

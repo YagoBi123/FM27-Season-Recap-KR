@@ -152,7 +152,7 @@
     if (changed) save(d, s);
   }
   function unseen(d, s) {
-    var out = [], L = { squad: ['👥', '스쿼드', '부상 · 불만'], desk: ['🩺', '스쿼드 플랜', '계약 · 메디컬'], youth: ['🌱', '아카데미', '유스 소식'], scout: ['🔭', '스카우팅', '새 후보'], market: ['💼', '이적시장', '영입 · 방출'], story: ['📰', '뉴스룸', '신문 1면'], matches: ['🗂️', '경기 리포트', '지난 경기'], trophy: ['🏆', '트로피룸', '새 트로피'], fans: ['📣', '팬', '팬 분위기'] };
+    var out = [], L = { squad: ['👥', '스쿼드', '부상 · 불만'], desk: ['🩺', '뎁스 · 계약', '계약 · 메디컬'], youth: ['🌱', '아카데미', '유스 소식'], scout: ['🔭', '스카우팅', '새 후보'], market: ['💼', '이적시장', '영입 · 방출'], story: ['📰', '뉴스룸', '신문 1면'], matches: ['🗂️', '경기 리포트', '지난 경기'], trophy: ['🏆', '트로피룸', '새 트로피'], fans: ['📣', '팬', '팬 분위기'] };
     Object.keys(SIG).forEach(function (v) { var sg = ''; try { sg = String(SIG[v](d)); } catch (e) { return; } if (s.seen[v] != null && s.seen[v] !== sg && L[v]) out.push([v].concat(L[v])); });
     return out;
   }
@@ -289,7 +289,7 @@
       + '.yb-c:hover{border-color:rgba(var(--acc-rgb),.5)}'
       + '.yb-ic{font-style:normal;font-size:26px;line-height:1;flex:none;width:38px;text-align:center}'
       + '.yb-face{width:38px;height:38px;border-radius:50%;object-fit:cover;flex:none;background:var(--panel)}'
-      + '.yb-c>span{display:flex;flex-direction:column;min-width:0}.yb-c b{font-size:15.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.yb-c small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+      + '.yb-c>span{display:flex;flex-direction:column;min-width:0}.yb-c b{font-size:16px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.yb-c small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
       + '.yb-c em,.yb-list em{font-style:normal;font-size:12px;font-weight:800;padding:1px 6px;border-radius:5px;margin-left:4px;vertical-align:2px}'
       + '.yb-c em.bad,.yb-list em.bad{background:rgba(var(--uic1_13_2r, 229, 96, 79), .16);color:var(--bad)}.yb-c em.ok,.yb-list em.ok{background:rgba(var(--uic5_14_1r, 63, 191, 127), .15);color:var(--ok)}.yb-c em.gold,.yb-list em.gold{background:rgba(var(--uic3_17_1r, 242, 193, 78), .16);color:var(--uic3_17_1, #f2c14e)}'
       + '.yb-c b.up,.yb-list b.up{color:var(--ok)}.yb-c b.dn,.yb-list b.dn{color:var(--bad)}'

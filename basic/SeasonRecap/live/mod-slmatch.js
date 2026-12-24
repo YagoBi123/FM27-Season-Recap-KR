@@ -148,7 +148,7 @@
     if(end>0)s+='<div class="slrow slsep">'+(page?button('prev','이전 기록'):'')+'<span aria-live="polite">'+(page+1)+' / '+(end+1)+'쪽</span>'+(page<end?button('next','다음 기록'):'')+'</div>';
     for(const {r,hit} of items.slice(page*size,(page+1)*size)){
       const pc=percentages(r.p);
-      const state=hit?'실제 '+pts(hit.score)+'점 · 오차 '+Math.abs(expected(r.p)-pts(hit.score)).toFixed(2)+'점':r.date<today(d)?'결과 미확인 · 일정 변경 여부를 확인해 주세요.':'경기 전 고정';
+      const state=hit?'실제 '+pts(hit.score)+'점 · 오차 '+Math.abs(expected(r.p)-pts(hit.score)).toFixed(2)+'점':r.date<today(d)?'결과 모름 · 일정 변경 여부를 확인해 주세요.':'경기 전 고정';
       s+='<div class="sldetail"><div class="slrow"><b>'+title(r)+'</b><span>'+state+'</span></div><small>'+r.at+' 기준 · 승 '+pc[0]+'% · 무 '+pc[1]+'% · 패 '+pc[2]+'% · 기대 승점 '+expected(r.p).toFixed(2)+'점'+(hit?' · 브라이어 '+brier(r.p,hit.score).toFixed(3):'')+'</small></div>';
     }
     return s+'</section>';

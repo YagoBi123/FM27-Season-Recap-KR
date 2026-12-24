@@ -35,11 +35,11 @@ for (const edition of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   assert.deepEqual([...ids].sort(),keys);
   assert.deepEqual(allowed.sort(),keys);
   const pages = Array.from(quick.match(/QuickPages = \{([^}]+)\}/)[1].matchAll(/\((\d+), (\d+),/g),m=>[+m[1],+m[2]]);
-  assert.deepEqual(pages.flatMap(([i,n])=>ids.slice(i,i+n)),ids);
+  assert.deepEqual(pages.flatMap(([i,n])=>ids.slice(i,i+n)),ids.filter(id=>id!=='info'&&id!=='pp'));   // the fan chat holds both; 오버레이 설정 takes them out
   assert(pages.every(([,count])=>count>0 && count<=6));
   assert.match(quick,/QuickResolved\(id\)/);
   assert.match(quick,/QueueQuickPlace\(/);
-  assert.match(quick,/\("board","정보판 \(가운데 위\)"\), \("info","경기 기록 \(오른쪽 위\)"\)/);
+  assert.match(quick,/\("board","정보판 \(가운데 위\)"\), \("cap","비서 자막"\)[\s\S]*\("info","경기 기록 따로"\), \("pp","선수 기록 따로"\)/);
   assert.match(quick,/QuickCaptionPlaces = \{ "board", "chat", "solo" \}/);
   assert.match(quick,/QueueQuickCaption\(where, seed\)/);
   assert.match(core,/where is "board" or "chat" or "solo"/);
@@ -49,8 +49,8 @@ for (const edition of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   assert.match(core,/map\.TryGetValue\("info\." \+ key,[^\n]+map\.TryAdd\("board\." \+ key/);
   assert.match(core,/if \(lab < 0\) return/);
   assert.doesNotMatch(core,/if \(lab == 0\) return/);
-  assert.match(core,/!map\.ContainsKey\("info\.on"\).*pcs\.Add\("info"\)/);
-  assert.match(switches,/infoOn = true/);
+  assert.match(core,/!map\.ContainsKey\("info\.on"\) && !pcs\.Contains\("board"\)\) pcs\.Add\("info"\)/);
+  assert.match(switches,/infoOn = false/);
   assert.match(switches,/InFmCfg\.GetStr\("info", "place", "tr"\)/);
   assert.match(switches,/boardOn = true/);
   assert.match(switches,/AddW\(_boardOn, "board"\)/);
@@ -86,14 +86,14 @@ for (const edition of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   assert.match(layout,/DeskEnabled => _boardOn \|\| _infoOn \|\| FmCaptionOn/);
   assert.match(layout,/FmCaptionOn => _capOn && _capWhere != "chat"/);
   assert.match(layout,/MayDrawCaption => FmCaptionOn && !InFmPushStore.ChatLeaseActive/);
-  assert.match(layout,/SoloCaption => FmCaptionOn && _capWhere == "solo"/);
+  assert.match(layout,/SoloCaption => FmCaptionOn && \(_capWhere == "solo" \|\| _deskBreak && !_mvBoard\.Folded && !_mvBoard\.IsClosed\(OverlayMatchKey\)\)/);   // ht-seat-v2: in a break it leaves the board
   assert.match(layout,/BoardVisibleNow => \(_boardOn \|\| \(FmCaptionOn && !SoloCaption\)\) && !_ifAside/);
   assert.match(layout,/!IsInFmGoalShowing && !_pkVisible && !_mvBoard.IsClosed/);
   assert.match(desk,/if \(_boardVisible && !BoardVisibleNow\) SetBoardVisible\(false\)/);
   assert.match(desk,/if \(_capVisible && !SoloVisibleNow\) SetSoloVisible\(false\)/);
   assert.match(layout,/Mathf.Max\(0f, _scaleW \* \.41f - 16f\)/);
   assert.match(layout,/_scaleW \* \.464f \/ PpPanelScale\(\) - width \* \.5f/);
-  assert.match(layout,/Mathf.Min\(556f \* unit, BoardGapWidth\(\)\)/);
+  assert.match(layout,/Mathf.Min\(Mathf.Clamp\(600f \/ PpPanelScale\(\), 450f \* unit, 556f \* unit\), BoardGapWidth\(\)\)/);
   assert.match(layout,/_headerHover.OnlyInside = true/);
   assert.match(move,/if \(!IsStrip \|\| _stripMoved\) Save\(\)/);
   assert.match(move,/_onTap\?\.Invoke\(\)/);
@@ -103,7 +103,7 @@ for (const edition of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   assert.match(build,/d.Title.Set\("경기 기록"\)/);
   assert.match(build,/BoardSteps\(root, d\)/);
   const board = fm("Board");
-  assert.match(board,/_mvBoard\.AttachStrip\(this, _boardHolder, _boardCard,[^\n]+AskBoardPin\)/);
+  assert.match(board,/_mvBoard\.AttachStrip\(this, _boardHolder, _boardCard,[^\n]+TapBoard\)/);
   assert.match(board,/_mvCap\.AttachStrip\(this, _capHolder, _capCard,/);
   assert.match(board,/_mvBoard\.PlaceStrip\(w, h, u, false\)/);
   assert.match(board,/_mvCap\.PlaceStrip\(w, h, u, true\)/);
@@ -140,8 +140,7 @@ for (const edition of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   const palette = name => quick.match(new RegExp(name+' = P4Rgb\\(0x([A-F0-9]{6})'))[1];
   let min=Infinity;
   for(const [fg,bg] of [['QuickText','273644'],['QuickText','204443'],['QuickMute','273644'],
-      ['QuickMute','121C28'],['QuickMint','204443'],['QuickInk','FFCA64'],
-      ['QuickText','23544B'],['QuickMute','26403B'],['QuickMint','23544B'],['QuickInk','FFD786']]) {
+      ['QuickMute','121C28'],['QuickMint','204443'],['QuickInk','FFCA64']]) {
     assert(quick.includes('0x'+bg),'Update contrast test for the current palette');
     min=Math.min(min,contrast(palette(fg),bg));
   }

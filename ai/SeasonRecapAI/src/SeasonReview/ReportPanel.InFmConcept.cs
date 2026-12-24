@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 namespace SeasonReview
 {
     // ovt-v1 (jacob 12-22 "모든 오버레이" · picked all five): the concept themes inside FM.
-    // 만화 한 컷, 오락실 대전, 출발 안내판, 나전칠기, 유니폼. The player board is dressed with its own header picture,
+    // 만화 한 컷, 오락실 대전, 출발 안내판, 나전칠기, 유니폼, 네온 골목, 분식집 메뉴판, 영수증, 70년대 포스터. The player board is dressed with its own header picture,
     // frame, fitness meter and rating chip; the other in-FM pieces take the palette. Pixels come from ConceptArt.
     internal readonly partial struct InFmLook
     {
@@ -18,6 +18,14 @@ namespace SeasonReview
             0xffffff, 0xccd1d8, 0xa9b0ba, 0xffc61a, 0x9ad4ff, 0xff9d8e, 5f, false);
         private static readonly InFmLook Najeon = new("najeon", 0x1b0e0d, 0x3a1613, 0x2a1a15, 0x5f4726,
             0xf8efdc, 0xdcc9a3, 0xc3ae83, 0x8fe8d4, 0xe9cf8c, 0xff9f8e, 3f, false);
+        private static readonly InFmLook Alley = new("alley", 0x17111f, 0x1d1526, 0x241a30, 0x4b3d5c,
+            0xf6f0ff, 0xcfc3df, 0xb3a5c6, 0xff7fbc, 0x8be8ff, 0xff9d9d, 8f, false);
+        private static readonly InFmLook Snack = new("snack", 0xfbfaf4, 0xc3170f, 0xf1eee2, 0xc4c0b4,
+            0x1b1b1b, 0x4c4a43, 0x5c594f, 0xb8140c, 0x1d4fa8, 0x9c1009, 4f, true);
+        private static readonly InFmLook Bill = new("bill", 0xf4f1e8, 0xf4f1e8, 0xe6e1d5, 0xa8a294,
+            0x161616, 0x4a473f, 0x5f5b52, 0x161616, 0x55514a, 0xb01218, 0f, true);
+        private static readonly InFmLook Groovy = new("groovy", 0xfff1cf, 0x4a1d0c, 0xf7dc9f, 0xdfc48a,
+            0x4a1d0c, 0x6e3d26, 0x7a4a30, 0xa3350c, 0x17605c, 0xa01c10, 10f, true);
         private static InFmLook JerseyOf(int club)
         {
             int cloth = ConceptArt.Cloth(club);
@@ -26,7 +34,8 @@ namespace SeasonReview
 
         internal static InFmLook ConceptById(string id, int club) => id switch
         {
-            "manga" => Manga, "arcade" => Arcade, "depart" => Depart, "najeon" => Najeon, _ => JerseyOf(club)
+            "manga" => Manga, "arcade" => Arcade, "depart" => Depart, "najeon" => Najeon,
+            "alley" => Alley, "snack" => Snack, "bill" => Bill, "groovy" => Groovy, _ => JerseyOf(club)
         };
 
         internal bool Concept => ConceptArt.Known(Id);
@@ -35,20 +44,24 @@ namespace SeasonReview
         private Color ConceptHeadText => Id switch
         {
             "depart" => Hex(0x15171a), "arcade" => Accent,
-            "jersey" => ConceptArt.Lum(Pack(Head)) > ConceptArt.PaleClub ? Text : Hex(0xfff6e4), _ => Hex(0xfff8ee)
+            "jersey" => ConceptArt.Lum(Pack(Head)) > ConceptArt.PaleClub ? Text : Hex(0xfff6e4),
+            "alley" => Hex(0xffe3f0), "bill" => Text, "groovy" => Hex(0xffe2a0), _ => Hex(0xfff8ee)
         };
         // A full and a tiring meter. Both stand on Track.
         internal Color Fit => Id switch
         {
-            "manga" => Hex(0x1f9140), "arcade" => Hex(0x5dff8a), "depart" => Hex(0xf4f5f7), "najeon" => Hex(0x8fe8d4), _ => Hex(0x2f8a4e)
+            "manga" => Hex(0x1f9140), "arcade" => Hex(0x5dff8a), "depart" => Hex(0xf4f5f7), "najeon" => Hex(0x8fe8d4),
+            "alley" => Hex(0x4fdcff), "snack" => Hex(0x1f8a4c), "bill" => Text, "groovy" => Hex(0x1f6f6b), _ => Hex(0x2f8a4e)
         };
         internal Color Tiring => Id switch
         {
-            "manga" => Hex(0xe6202e), "arcade" => Hex(0xff5c9e), "depart" => Hex(0xff8a78), "najeon" => Hex(0xff8f7d), _ => Hex(0xc02a33)
+            "manga" => Hex(0xe6202e), "arcade" => Hex(0xff5c9e), "depart" => Hex(0xff8a78), "najeon" => Hex(0xff8f7d),
+            "alley" => Hex(0xff7a8e), "snack" => Hex(0xc3170f), "bill" => Hex(0xc4161c), "groovy" => Hex(0xc2330f), _ => Hex(0xc02a33)
         };
         internal Color TiredRow => Id switch
         {
-            "manga" => Hex(0xffe3e1), "arcade" => Hex(0x4a1245), "depart" => Hex(0x3a2422), "najeon" => Hex(0x4c1613), _ => Hex(0xf6d3cd)
+            "manga" => Hex(0xffe3e1), "arcade" => Hex(0x4a1245), "depart" => Hex(0x3a2422), "najeon" => Hex(0x4c1613),
+            "alley" => Hex(0x46172c), "snack" => Hex(0xffd9d0), "bill" => Hex(0xf7ded4), "groovy" => Hex(0xffcfb8), _ => Hex(0xf6d3cd)
         };
     }
 
@@ -106,7 +119,7 @@ namespace SeasonReview
                 v.ConceptHead = head; v.ConceptBody = body;
                 v.ConceptFrame?.RemoveFromHierarchy();
                 v.ConceptFrame = null;
-                if (look.Id is "arcade" or "najeon" or "jersey") v.ConceptFrame = ConceptFrame(look, v.Unit);
+                if (look.Id is "arcade" or "najeon" or "jersey" or "alley") v.ConceptFrame = ConceptFrame(look, v.Unit);
             }
             if (v.ConceptFrame != null && _ppBoard[_ppBoard.childCount - 1] != v.ConceptFrame) _ppBoard.Add(v.ConceptFrame);
         }
@@ -130,9 +143,10 @@ namespace SeasonReview
             var frame = new VisualElement { pickingMode = PickingMode.Ignore };
             var s = frame.style;
             s.position = Position.Absolute;
-            float inset = (look.Id == "arcade" ? 1f : 2f) * u;
+            float inset = (look.Id is "arcade" or "alley" ? 1f : 2f) * u;
             s.left = inset; s.right = inset; s.top = inset; s.bottom = inset;
             if (look.Id == "arcade") { P4Border(frame, 2 * u, P4Rgb(0x4b49d8)); return frame; }
+            if (look.Id == "alley") { P4Border(frame, u, P4Rgb(0x8c2a5c)); Round(frame, 6 * u); return frame; }
             if (look.Id == "jersey")
             {
                 for (int side = 0; side < 2; side++)
@@ -175,6 +189,10 @@ namespace SeasonReview
                 case "manga": (back, ink) = tier switch { 4 => (0x1257b8, 0xffffff), 3 => (0x63cf79, 0x111111), 2 => (0xffffff, 0x111111), _ => (0xffb0aa, 0x111111) }; break;
                 case "depart": (back, ink) = tier switch { 4 => (0xffc61a, 0x15171a), 3 => (0xf4f5f7, 0x15171a), 2 => (0x4a4f57, 0xffffff), _ => (0x4a4f57, 0xffc0b6) }; break;
                 case "najeon": (back, ink) = tier switch { 4 => (0xbfeee6, 0x0a2420), 3 => (0x1f6b66, 0xffffff), 2 => (0x4a3a26, 0xf8efdc), _ => (0x8a221c, 0xffffff) }; break;
+                case "alley": (back, ink) = tier switch { 4 => (0xffd95e, 0x1a1206), 3 => (0x4fdcff, 0x0b1a22), 2 => (0x3a2e48, 0xffffff), _ => (0x7a2340, 0xffffff) }; break;
+                case "snack": (back, ink) = tier switch { 4 => (0x1d4fa8, 0xffffff), 3 => (0x1f7a43, 0xffffff), 2 => (0xe4e0d3, 0x1b1b1b), _ => (0xc3170f, 0xffffff) }; break;
+                case "bill": (back, ink) = tier switch { 4 => (0x161616, 0xffffff), 3 => (0x55514a, 0xffffff), 2 => (0xd9d3c4, 0x161616), _ => (0xc4161c, 0xffffff) }; break;
+                case "groovy": (back, ink) = tier switch { 4 => (0x4a1d0c, 0xffd98a), 3 => (0x1f6f6b, 0xffffff), 2 => (0xecd7a4, 0x4a1d0c), _ => (0xb83c10, 0xffffff) }; break;
                 case "arcade":
                     bg = Color.clear;
                     fg = P4Rgb(tier switch { 4 => 0xffe24a, 3 => 0x5dff8a, 2 => 0xffffff, _ => 0xff7fb0 });
@@ -213,7 +231,7 @@ namespace SeasonReview
                 var cell = r.GroundFitness = P4Box(r.FitnessSlot);
                 cell.style.width = 40 * u;
                 r.GroundNumber = P4Text(cell, "", 14, look.Text, true, true);
-                if (look.Id is "arcade" or "depart")
+                if (look.Id is "arcade" or "depart" or "snack" or "bill")
                 {
                     var bar = P4Box(cell, 7 * u, true);
                     r.MeterCells = new VisualElement[8];
@@ -222,7 +240,7 @@ namespace SeasonReview
                         var c = r.MeterCells[i] = P4Box(bar, 7 * u);
                         c.style.width = 4 * u;
                         c.style.marginRight = (i < 7 ? 1 : 0) * u;
-                        if (look.Id == "depart") Round(c, u);
+                        if (look.Id is "depart" or "snack") Round(c, (look.Id == "snack" ? 2 : 1) * u);
                     }
                 }
                 else
@@ -232,7 +250,7 @@ namespace SeasonReview
                     lane.style.backgroundColor = new StyleColor(look.Track);
                     if (look.Id == "najeon") lane.style.marginTop = 3 * u;
                     if (look.Id == "manga") P4Border(lane, 2 * u, look.Text);
-                    if (look.Id == "jersey") { Round(lane, 3 * u); lane.style.overflow = _hidden; }
+                    if (look.Id is "jersey" or "alley" or "groovy") { Round(lane, (look.Id == "jersey" ? 3 : 4) * u); lane.style.overflow = _hidden; }
                     r.GroundFill = P4Box(lane);
                     r.GroundFill.style.height = new StyleLength(Length.Percent(100));
                     if (look.Id == "najeon")

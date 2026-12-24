@@ -110,7 +110,7 @@ function isHT(m){
       return { key: b[0], text: b[1] + ' · 우리 ' + a + unit + ' / 상대 ' + t + unit + ' · ' +
         (a === t ? '동일' : +a > +t ? '우리 우세' : '상대 우세') };
     }
-    return { key: '', text: '양 팀 비교 기록 미집계' };
+    return { key: '', text: '양 팀 비교 기록 아직 없음' };
   }
   function statsBox(C, proof) {
     var rows = BARS.map(function (b) {
@@ -547,6 +547,8 @@ function isHT(m){
   function rcls(r) { return r >= 7 ? 'g' : r >= 6.5 ? 'o' : 'r'; }
   function condCol(v) { return v == null ? '#3a465a' : v >= 80 ? '#3ccf7a' : v >= 68 ? '#f0b04a' : '#ff6b6b'; }
   function face(id, name) { try { return Y.faceHtml(id, name, 'face xs', 'me'); } catch (e) { return '<i class="face xs"></i>'; } }
+  // pair-face-v1: a man of theirs with a photo in the face packs (pf); without one their crest stands in, as before
+  function oface(p, id) { var L = logo(id); return p && p.pf > 0 ? '<img class="face xs" src="/img/pface/' + (+p.pf) + '" alt="" data-f="' + esc(L) + '" onerror="this.outerHTML=this.dataset.f">' : L; }
   function logo(id) { try { return id != null ? Y.clubLogo(id) : ''; } catch (e) { return ''; } }
 
   function preStrip(C) {
@@ -630,7 +632,7 @@ function isHT(m){
     var aw = B.aw, mv = B.mvp, ours = mv && C.on.indexOf(mv) >= 0, side = function (us) { return '<div class="hta-t' + (us ? ' me' : '') + '">' + logo(us ? C.ourLogo : C.oppLogo) + '<b>' + esc((us ? C.ourName : C.oppName) || '') + '</b></div>'; };
     var hero = '<div class="ht-hd hta-hero"><span class="hta-k"><b class="ht-tag">하프타임</b>' + esc([C.m.comp || '', aw ? '원정' : '홈'].filter(Boolean).join(' · ')) + '</span>'
       + '<div class="hta-sc">' + side(!aw) + '<div class="hta-n"><b>' + (aw ? C.ts : C.us) + '</b><i>-</i><b>' + (aw ? C.us : C.ts) + '</b></div>' + side(aw) + '</div>'
-      + (mv ? '<div class="hta-mv"><div><em>' + (ours ? '전반 최고' : '전반 최고 · 상대') + '</em><b>' + esc(last(cleanName(mv.name))) + '</b><strong>' + (+mv.rating).toFixed(1) + '</strong></div><span class="hta-ph">' + (ours || mv.id != null ? face(mv.id, mv.name) : logo(C.oppLogo)) + '</span></div>' : '')
+      + (mv ? '<div class="hta-mv"><div><em>' + (ours ? '전반 최고' : '전반 최고 · 상대') + '</em><b>' + esc(last(cleanName(mv.name))) + '</b><strong>' + (+mv.rating).toFixed(1) + '</strong></div><span class="hta-ph">' + (ours || mv.id != null ? face(mv.id, mv.name) : oface(mv, C.oppLogo)) + '</span></div>' : '')
       + '<button class="ht-x" data-ht="close" aria-label="닫기" title="닫기">✕</button></div>';
     var P = null; try { if (Y.ftPlace) { var at = function (a, b) { return Y.ftPlace(C.d, C.m, C.mh, a, b); }, p0 = at(C.us, C.ts), p1 = p0 && at(C.us + 1, C.ts), p2 = p0 && at(C.us, C.ts + 1); if (p0 && p1 && p2) P = [['지금 그대로', p0], ['우리가 한 골 더', p1], ['한 골 내주면', p2]]; } } catch (e) { P = null; }
     var inj = C.on.filter(function (p) { return p.inj && !p.red; }), yc = C.on.filter(function (p) { return p.yellow && !p.red; }), nm = function (L) { return L.map(function (p) { return esc(last(p.name)); }).join(' · '); };
@@ -638,11 +640,11 @@ function isHT(m){
     var fl = P ? null : htFlat(C), stake = '<div class="ht-box hta-st"><h4>' + (P ? '이대로 끝나면 <small>지금 순위표 기준</small>' : '후반에 볼 것') + '</h4>'
       + (P ? '<div class="hta-pl">' + P.map(function (x, i) { var m = x[1].mv; return '<div class="' + (m > 0 ? 'up' : m < 0 ? 'dn' : '') + '"><span>' + x[0] + '</span><b>' + x[1].pos + '위' + (m ? ' <small>' + (m > 0 ? '▲' : '▼') + Math.abs(m) + '</small>' : '') + '</b></div>'; }).join('') + '</div>' + (note ? '<p class="hta-nt">' + note + '</p>' : '')
         : fl.length ? fl.map(function (x) { return '<div class="hti-w"><span>' + x[0] + '</span><span>' + x[1] + '</span></div>'; }).join('') : '<p class="ht-mu">크게 걱정할 건 없어요.</p>') + '</div>';
-    var who = function (p, v, cls, sub) { return '<div class="hta-p">' + '<span class="hta-f">' + (p.id != null ? face(p.id, p.name) : p._o ? logo(C.oppLogo) : face(null, p.name)) + '</span><span><b>' + esc(last(cleanName(p.name))) + '</b><small>' + sub + '</small></span><strong class="' + cls + '">' + v + '</strong></div>'; };
+    var who = function (p, v, cls, sub) { return '<div class="hta-p">' + '<span class="hta-f">' + (p.id != null ? face(p.id, p.name) : p._o ? oface(p, C.oppLogo) : face(null, p.name)) + '</span><span><b>' + esc(last(cleanName(p.name))) + '</b><small>' + sub + '</small></span><strong class="' + cls + '">' + v + '</strong></div>'; };
     var cnd = C.on.filter(function (p) { return p.cond != null && !p.red; }).sort(function (a, b) { return a.cond - b.cond; }).slice(0, 3);
     var tired = '<div class="ht-box"><h4>가장 지친 선수 <small>우리 팀 체력</small></h4>' + (cnd.length ? cnd.map(function (p) { return who(p, p.cond + '%', p.cond >= 80 ? 'g' : p.cond >= 68 ? 'o' : 'r', esc(fmtPos642(p.pos) || '')); }).join('') : '<p class="ht-mu">체력 정보를 아직 받지 못했어요.</p>') + '</div>';
     var opp = C.them.filter(function (p) { return p.rating != null && +p.rating > 0 && !p.red && okName(p.name); }).sort(function (a, b) { return b.rating - a.rating; }).slice(0, 3);
-    var them = '<div class="ht-box"><h4>눈에 띄는 상대 <small>' + esc(C.oppName || '') + '</small></h4>' + (opp.length ? opp.map(function (p) { return who({ id: p.id, name: p.name, _o: 1 }, (+p.rating).toFixed(1), rcls(+p.rating), [p.goals ? p.goals + '골' : '', p.assists ? p.assists + '도움' : '', p.shots ? '슈팅 ' + p.shots : ''].filter(Boolean).join(' · ') || '&nbsp;'); }).join('') : '<p class="ht-mu">상대 기록을 아직 받지 못했어요.</p>') + '</div>';
+    var them = '<div class="ht-box"><h4>눈에 띄는 상대 <small>' + esc(C.oppName || '') + '</small></h4>' + (opp.length ? opp.map(function (p) { return who({ id: p.id, pf: p.pf, name: p.name, _o: 1 }, (+p.rating).toFixed(1), rcls(+p.rating), [p.goals ? p.goals + '골' : '', p.assists ? p.assists + '도움' : '', p.shots ? '슈팅 ' + p.shots : ''].filter(Boolean).join(' · ') || '&nbsp;'); }).join('') : '<p class="ht-mu">상대 기록을 아직 받지 못했어요.</p>') + '</div>';
     var xg = '<div class="ht-box hta-xg"><h4>누적 xG와 흐름 <small>아래 막대: 위는 우리, 아래는 상대가 밀어붙인 때</small></h4>' + xgRace(C, { bins: B.bins, ev: B.ev }) + '</div>';
     return '<div class="ht-pop hti hta">' + hero + '<div class="ht-scroll">' + B.changes + '<div class="hta-g">' + B.xi + '<div class="hta-r">' + B.stats + xg + '</div></div><div class="hta-b">' + stake + tired + them + '</div></div></div>';
   }
@@ -808,7 +810,7 @@ function isHT(m){
       if (me && up) gap = up.pos + '위 ' + jw(esc(up.team)) + ' ' + (up.pts === me.pts ? '승점 같음' : (up.pts - me.pts) + '점 차'); else if (me && dn) gap = dn.pos + '위 ' + (dn.pts === me.pts ? jw(esc(dn.team)) + ' 승점 같음' : esc(dn.team) + '보다 ' + (me.pts - dn.pts) + '점 앞');
       t2H = tile('', '리그 순위 · ' + snapshot.label, pl.pos + '위' + mv, [me ? '승점 ' + me.pts : '', gap].filter(Boolean).join(' · '));
     } else if (snapshot.league) {
-      t2H = tile('', '리그 순위 · 현재 집계', '미집계', '순위 자료를 기다리고 있어요');
+      t2H = tile('', '리그 순위 · 현재 집계', '아직 없음', '순위 자료를 기다리고 있어요');
     } else {
       var ko = ''; try { ko = koOne(C); } catch (e) { ko = ''; }
       var kb = pk && pk.w ? (pk.w === 'W' ? '다음 라운드 진출' : '탈락') : ko === 'thru' ? '다음 라운드 진출' : ko === 'out' ? '탈락' : ko === 'final' ? (res === 'w' ? '🏆 우승' : res === 'l' ? '준우승' : '결승') : ko === 'ko' ? (res === 'w' ? '다음 라운드 진출' : res === 'l' ? '탈락' : '') : '';
@@ -1293,6 +1295,27 @@ function isHT(m){
       + '.hta-p{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:36px}.hta-f{width:32px;height:32px;border-radius:50%;overflow:hidden;background:#0005;display:grid;place-items:center}.hta-f>*{width:100%!important;height:100%!important;border-radius:0!important;object-fit:cover}.hta-p b{display:block;font-size:15px;overflow-wrap:anywhere;line-height:1.2}.hta-p small{font-size:12.5px;color:var(--mu)}.hta-p strong{font-size:20px;font-weight:900;background:none}.hta-p .g{color:#5fdc9b}.hta-p .o{color:#f2b950}.hta-p .r{color:#ff8b80}'
       + '.ht-ov.hta-in .hta-n b{animation:htaPop .55s cubic-bezier(.2,1.3,.4,1) both}.ht-ov.hta-in .hta-mv{animation:htaR .5s .15s ease-out both}.ht-ov.hta-in .hta .ht-sb i{animation:htaW .7s .1s ease-out both;transform-origin:right}.ht-ov.hta-in .hta .ht-sb .ht-r2 i{transform-origin:left}.ht-ov.hta-in .hta .ht-pk{animation:htaF .4s .2s ease-out both}@keyframes htaPop{from{opacity:0;transform:translateY(26px)}}@keyframes htaR{from{opacity:0;transform:translateX(40px)}}@keyframes htaW{from{transform:scaleX(0)}}@keyframes htaF{from{opacity:0}}@media (prefers-reduced-motion:reduce){.ht-ov.hta-in *{animation:none!important}}'
       + '@media (max-width:1100px){.hta-g,.hta-b{grid-template-columns:minmax(0,1fr)}.hta-sc{max-width:100%}.hta-mv{position:static;justify-content:flex-end;margin-top:8px}}',
+      // ht-70-v1 (jacob 12-23 '하프타임 리포트 사이즈 30퍼 줄이자'): the half-time window at 70 % of its old width and height. The margins, faces and big
+      // numbers shrink, the small letters do not (12 px or more at every window size), and all six blocks still show without scrolling.
+      '.ht-pop.hti.hta{zoom:1;width:clamp(900px,72vw,1080px);max-width:97vw}@media (min-width:1600px) and (min-height:900px){.ht-pop.hti.hta{zoom:1.2;width:1080px}}@media (min-width:2200px) and (min-height:1200px){.ht-pop.hti.hta{zoom:1.4}}@media (min-width:2500px) and (min-height:1200px){.ht-pop.hti.hta{zoom:1.5}}'
+      + '.hta .ht-scroll{padding:8px;gap:8px}.hta .ht-box{padding:6px 10px 8px}.hta .ht-box h4,.hta .ht-box .t{margin:0 0 4px;font-size:13.5px;line-height:18px;padding-top:2px;padding-bottom:2px}.hta .ht-box h4 small{font-size:12px}'
+      + '.ht-ov .hta .hta-hero{min-height:0;padding:7px 16px 8px;border-bottom-width:3px}.hta-k{font-size:12px;gap:8px}.hta-k .ht-tag{font-size:12px;padding:1px 8px}.hta-sc{margin-top:0;gap:16px;max-width:calc(100% - 250px)}.hta-t{font-size:18px;gap:8px}.hta-t .logo{width:34px;height:34px}.hta-n{font-size:50px;letter-spacing:-2px}'
+      + '.hta-mv{right:46px;bottom:7px;gap:10px}.hta-mv>div{grid-template-columns:auto auto;align-items:center;column-gap:8px}.hta-mv em{grid-column:1/-1;font-size:12px;padding:1px 7px}.hta-mv b{font-size:16px;margin-top:0}.hta-mv strong{font-size:28px}.hta-ph{width:62px;height:62px;box-shadow:0 0 0 3px #f2b134}.hta-hero .ht-x{right:8px;top:6px}'
+      + '.hta-g,.hta-b{gap:8px}.hta-r{gap:8px;grid-template-columns:minmax(0,1fr)}.hta-g>*,.hta-r>*{min-width:0}.hta .ht-box h4{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hta .ht-pitch{min-height:286px}.hta .hti-pl{transform:translateY(-7px)}.hta .ht-pk .d{width:31px;height:31px;border-width:2px}.hta .ht-pk .ht-r.br{font-size:12px;line-height:14px;right:-21px;top:-1px;padding:1px 4px}.hta .ht-pk .nm{font-size:12px;line-height:14px;padding:0 5px;max-width:92px}.hta .hti-cd{width:32px;height:3px}.hta .ht-pk .d .cd{width:8px;height:11px}.hta .ht-shape{font-size:12px}'
+      + '.hta .hti-st .ht-sbs{gap:1px}.hta .hti-st .ht-sb{height:18px;font-size:12px;gap:6px;grid-template-columns:44px minmax(0,1fr) 62px minmax(0,1fr) 44px}.hta .ht-sb>b{font-size:13.5px}.hta .ht-sb .ht-tr{height:7px}'
+      + '.hta .xgc-pl{height:58px}.hta-pl{gap:8px;align-content:start;grid-auto-rows:minmax(50px,auto)}.hta-pl>div{padding:4px 10px}.hta-pl span{font-size:13px}.hta-pl b{font-size:20px}.hta-pl small{font-size:13px}.hta-nt{margin-top:5px;font-size:12px}'
+      + '.hta-p{grid-template-columns:22px minmax(0,1fr) auto;gap:8px;min-height:24px}.hta-f{width:22px;height:22px}.hta-p>span+span{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px;min-width:0}.hta-p b{font-size:13px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hta-p small{font-size:12px;white-space:nowrap}.hta-p strong{font-size:15px}'
+      + '.hta .xgc-y em,.hta .xgc-ax,.hta .xgc-fb::before,.hta .xgc-gs small,.hta .xgc-tm>em{font-size:12px}.hta .xgc-ax{height:16px}@media (max-width:1499px){.hta-b>.ht-box:not(.hta-st) h4 small{display:none}.hta-pl>div{padding:4px 8px;gap:2px 5px}.hta-pl span{font-size:12px;letter-spacing:-.3px}}@media (min-width:930px) and (max-width:1100px){.hta-g{grid-template-columns:minmax(0,1.32fr) minmax(0,1fr)}.hta-b{grid-template-columns:minmax(0,1.32fr) minmax(0,.5fr) minmax(0,.5fr)}.hta-sc{max-width:calc(100% - 250px)}.hta-mv{position:absolute;margin-top:0}}@media (max-height:700px){.hta .ht-scroll{padding:6px;gap:6px}.hta .ht-box{padding:4px 10px 6px}.hta .ht-pitch{min-height:240px}.hta .xgc-pl{height:48px}}',
+      // ft-70-v1 (jacob 12-23 '고틴것 사이즈가좋다', after the picture of the full-time report at 70 %): the full-time window follows the half-time one
+      '.ht-pop.hti.fti2{zoom:1;width:clamp(900px,72vw,992px);max-width:97vw}@media (min-width:1600px) and (min-height:900px){.ht-pop.hti.fti2{zoom:1.12;width:992px}}@media (min-width:2200px) and (min-height:1200px){.ht-pop.hti.fti2{zoom:1.25}}@media (min-width:2500px) and (min-height:1200px){.ht-pop.hti.fti2{zoom:1.4}}'
+      + '.fti2 .ht-hd{padding:6px 14px;gap:12px}.fti2 .ht-sc{font-size:19px}.fti2 .ht-sc .n{font-size:28px;padding-top:1px;padding-bottom:1px}.fti2 .ht-sc .logo{width:30px;height:30px}.fti2 .fth-t{gap:3px 6px}.fti2 .fth-t .ht-tag{font-size:12px;padding:1px 8px}.fti2 .fth-r{font-size:12px}'
+      + '.fti2 .ht-scroll{padding:0}.fti2-m{grid-template-columns:300px minmax(0,1fr);gap:8px;padding:8px}.fti2-l,.fti2-r{gap:8px}.fti2 .ht-box{padding:6px 10px 8px}.fti2 .ht-box h4{margin:0 0 4px;font-size:13.5px;line-height:18px;padding-top:2px;padding-bottom:2px}.fti2 .ht-box h4 small{font-size:12px}'
+      + '.fti2 .ftk,.ftk-x2,.ftk-b{gap:8px}.fti2 .ftk-t{padding:7px 12px 8px;gap:1px}.fti2 .ftk-t b{font-size:20px}.fti2 .ftk-t b em{font-size:14px}.fti2 .ftk-t span{font-size:12.5px;line-height:1.35}'
+      + '.fti2 .ftk-b .fti-sl{font-size:13px;min-height:22px}.fti2 .ftk-b .fti-s3 h5{font-size:12px;margin-bottom:2px}.fti2 .hti-tr{min-height:22px;font-size:12.5px}.fti2 .ht-r{font-size:12px}.fti2 .hti-bn,.fti2 .ht-ev{font-size:12px}'
+      + '.fti2 .ftk{grid-template-columns:minmax(0,1.08fr) minmax(0,1.16fr) minmax(0,.9fr)}.ftk-x2{grid-template-columns:minmax(0,1.85fr) minmax(0,1fr)}.ftk-x2 .hti-top .hti-t2{gap:6px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}.fti2 .hti-tr{gap:5px}'
+      + '.fti2 .ht-pk .d{width:29px;height:29px;font-size:10.5px;border-width:2px}.fti2 .ht-pk .d span{font-size:10.5px;letter-spacing:-.4px}.fti2 .ht-pk .nm{font-size:12px;line-height:14px;margin-top:2px;padding:0 5px;max-width:84px}.fti2 .ht-pk .ht-r.br{font-size:12px;line-height:14px;padding:0 4px;z-index:2}.fti2 .ht-pk .ht-r.br i{font-size:12px}.fti2 .ht-shape{font-size:12px}.fti2 .ht-shape span{font-size:12px}'
+      + '.fti2 :is(.hti-offr small,.xgc-y em,.xgc-ht,.xgc-ht span,.xgc-ax span,.xgc-gs small,.fti-sl em,.hti-ax span){font-size:12px}.fti2 .hti-tr small{font-size:11px}.fti2 :is(.hti-tr span,.fti-sl span){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@media (max-width:1300px),(max-height:700px){.fti2 .hti-tr,.fti2 .ftk-b .fti-sl{font-size:12px}.fti2-m{padding:6px;gap:6px;grid-template-columns:280px minmax(0,1fr)}.fti2-l,.fti2-r{gap:6px}.fti2 .fti2-l .ht-pitch{height:382px}}'
+      + '.fti2>.ht-ft{padding:5px 12px}.fti2>.ht-ft .ht-cb{min-height:26px;font-size:12.5px;padding-top:3px;padding-bottom:3px}',
       '.ht-ft{display:flex;align-items:center;gap:12px;padding:11px 16px;border-top:1px solid var(--ln);background:color-mix(in srgb,var(--bg,var(--uin7, #0b1220)) 80%,var(--uin11, #1b2a44));flex-wrap:wrap}',
       '.ht-steps{display:flex;gap:6px}.ht-steps span{font-size:12px;border-radius:20px;padding:4px 10px;background:#8a98ad22;color:var(--mu);font-weight:700}.ht-steps span.ok{background:#3ccf7a22;color:var(--uic5_17_1, #7fe0a6)}',
       '.ht-clk{font-size:12px;color:var(--mu)}',
@@ -1338,6 +1361,46 @@ html[data-yg-set="g"] body:not(.ysw-ovset,[class*="ysk-ovset-"]) .rep-fold {
   background:var(--yg-paper);color:var(--yg-ink);border-color:var(--yg-rule);box-shadow:none
 }
 html[data-yg-set="g"] body:not(.ysw-ovset,[class*="ysk-ovset-"]) .rep-fold b {color:var(--yg-key)}
+/* own-shell-pop-v1 (jacob 12-23 "흰색테마했더니 경기중화면 이상하던데"): 깔끔 화이트 · 감독 수첩에서는 하프타임 · 경기 종료 창도 테마의 밝은 종이색 */
+html[data-theme="light"][data-uiskin]:not([data-yg-set="g"]) body.own-shell.v6 #htOv .ht-pop:not([data-ovt]) {
+  --bg:#fff;--bg2:#fff;--panel:#fff;--soft:#f5f5f7;--line:#dcdce1;--ink:#1d1d1f;--muted:#63636a;--faint:#6e6e73;--ov:0,0,0;color-scheme:light;
+  --ok:#157a3c;--warn:#8f5600;--bad:#c4001a;
+  --ln:var(--line);--mu:var(--muted);--tx:var(--ink);--cd:#fff;--cd2:var(--soft);--club-acc:var(--acc);
+  --uic1_11_2:var(--acc);--uic8_14_2:#8a8a90;--uic8_16_1:#55555c;--uin12:#e3e3e8;--uin14:#dcdce1;--uin28:#8a8a90;--uin36:var(--ink);--uic5_17_1:var(--ok);--uic1_16_1:var(--bad);--uic1_15_1:var(--acc);
+  background:var(--bg);color:var(--tx);border:0;box-shadow:0 30px 90px rgba(0,0,0,.3);
+  .ht-hd {background:var(--soft)}
+  .ht-tag {background:var(--ink);color:#fff}
+  .ht-sc .n {background:none;font-weight:700}
+  .fth-r {background:rgba(0,0,0,.08);color:var(--ink)}
+  .ht-box {background:var(--soft);border-color:transparent}
+  .ht-box>:is(h4,.t:first-child) {border-left:0;padding-left:5px;background:none}
+  .ht-kmh,.hti-cr i {background:rgba(0,0,0,.07)}
+  .ht-ev b,.ftk-xs .ht-ev b {background:none}
+  .ht-kc b,.ht-sb b.ht-ld,.ftk-ch b {color:var(--ink)}
+  .ht-cb {background:var(--acc);border-color:transparent;color:#fff}
+  .ht-cb.g {background:rgba(0,0,0,.07);color:var(--ink)}
+  .ftk-t.w,.ftk-t.l {background:var(--soft);border-color:transparent}
+  .ftk-t span,.ftk-ch {color:var(--mu)}
+  .ftk-ch {background:#fff}
+  :is(.fti-sl em,.ftk-t b em.up,.ftk-ch.up,.hti-w small.up) {color:var(--ok)}
+  :is(.ftk-t b em.dn,.ftk-ch.dn,.hti-w small.dn) {color:var(--bad)}
+  .ht-pk .nm {color:#fff!important}
+  .ht-ft {background:var(--bg)}
+  .opp,.opp * {color:#55555c}
+  .hta-hero {color:var(--ink);text-shadow:none;border-color:var(--line)}
+  .hta-hero :is(.hta-t,.hta-k,.hta-n,.hta-mv b,.ht-x) {color:var(--ink);text-shadow:none}
+  .hta-mv strong,.hta-p .o,.hta-nt .y {color:var(--warn)}
+  .hta-ph {box-shadow:0 0 0 4px #fff;background:#e3e3e8}
+  .hta-k .ht-tag {background:var(--ink);color:#fff}
+  .ht-sb.ht-proof {background:rgba(0,0,0,.05)}
+  .hta-pl>div {background:#fff}
+  .hta-pl>div.up {background:#e3f3e8}
+  .hta-pl>div.dn {background:#fde7e9}
+  .hta-pl>div,.hta-pl>div>* {color:var(--ink)}
+  .hta-pl .up small,.hta-p .g {color:var(--ok)}
+  .hta-p .r,.hta-nt .i,.hta-pl .dn small {color:var(--bad)}
+}
+html body.own-shell .ht-ov {background:rgba(0,0,0,.34)}
 `;
     document.head.appendChild(s);
   }

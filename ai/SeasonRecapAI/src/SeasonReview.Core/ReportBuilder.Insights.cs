@@ -125,7 +125,7 @@ namespace SeasonReview
                 var verdicts = TransferVerdicts();
                 var best = verdicts.Where(v => v.Player != null && v.Grade >= 3).OrderByDescending(v => v.Grade).ThenByDescending(v => v.Player.AverageRating).FirstOrDefault();
                 if (best != null) Give("signing", "✍️", best.Player, _s.Format("award.signing.detail", ("rating", Rating(best.Player)), ("apps", Apps(best.Player)),
-                    ("fee", best.Deal.Fee > 0 ? Cash(best.Deal.Fee) : _s.Get("common.free"))));
+                    ("fee", best.Deal.Loan ? _s.Get("common.loan") : best.Deal.Fee > 0 ? Cash(best.Deal.Fee) : _s.Get("common.free"))));
                 var worst = verdicts.Where(v => v.Player != null && v.Grade == 1 && !v.Deal.Loan && v.Deal.Fee > 0).OrderByDescending(v => v.Deal.Fee).FirstOrDefault();
                 if (worst != null) Give("flop", "💸", worst.Player, _s.Format("award.flop.detail", ("fee", Cash(worst.Deal.Fee)), ("apps", Apps(worst.Player)),
                     ("rating", Rating(worst.Player))));

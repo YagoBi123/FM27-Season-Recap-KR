@@ -308,7 +308,7 @@ namespace SeasonReview
                     _nextLiveCheck = DateTime.UtcNow.AddSeconds(3);
                     if (TryLiveRefresh()) return;
                 }
-                if (Plugin.AutoReport.Value) WatchSeason();
+                if (Plugin.RecapReport) WatchSeason();
 
                 // Reports had their turn on this frame; a waiting panel read may use an idle reader.
                 if (_turns.PanelWaiting && !GameBusy() && _turns.PanelTurn(_reader.Busy)) StartPanelRead();
@@ -638,12 +638,12 @@ namespace SeasonReview
         /// <summary>Called only inside the panel's existing two-second career check.</summary>
         internal bool ObservePanelMonth(Action<PanelModel> ready)
         {
-            if (!Plugin.RecapOnly || !Plugin.PanelEnabled.Value || PanelReadPending) return false;
+            if (!Plugin.RecapOnly || !Plugin.RecapPanel || PanelReadPending) return false;
             try
             {
                 // AutoReport off: WatchSeason is dormant. Only inspect the cached date at
                 // the existing career check, never start an identity read just to poll it.
-                if (!Plugin.AutoReport.Value)
+                if (!Plugin.RecapReport)
                 {
                     if (LiveMatch.LiveNow || GameBusy()) return false;
                     var source = GameReader.TryGetBindings();
@@ -678,7 +678,7 @@ namespace SeasonReview
                 string.IsNullOrWhiteSpace(data.Season)) return;
             MonthBook.Update(data);
             if (!Months.Complete(MonthReadPlan.SaveOf(data), date) || Plugin.MonthPopup?.Value != true ||
-                !Plugin.PanelEnabled.Value) return;
+                !Plugin.RecapPanel) return;
             try
             {
                 var month = Months.Month.AddMonths(-1);
@@ -775,7 +775,7 @@ namespace SeasonReview
             bool fallback = !hasDate || (earliest.HasValue && today.Date < earliest.Value);
             bool farBeforeReview = fallback && hasDate && earliest.Value - today.Date > TimeSpan.FromDays(7);
 
-            bool canPrepare = hasDate && Plugin.PanelEnabled.Value && Plugin.AutoOpenPanel.Value &&
+            bool canPrepare = hasDate && Plugin.RecapPanel && Plugin.AutoOpenPanel.Value &&
                 _preparedPopup == null && SeasonEnd.IsReviewPreparationDay(SeasonDataBuilder.Text(season), today);
             if (armed && fallback && !clockRewound && now < _nextFallbackCheck) return;
             var stamp = (Date: date, Career: GameReader.Peek(bindings, "GameName"),
@@ -955,10 +955,12 @@ namespace SeasonReview
             try
             {
                 if (Plugin.RecapOnly && _midSeasonDue && _midSeasonKey != key + "|midseason") _midSeasonDue = false;
-                if (!Plugin.PanelEnabled.Value || !Plugin.MidSeasonPopup.Value || _midSeasonDue) return;
+                if (!Plugin.RecapPanel || !Plugin.MidSeasonPopup.Value || _midSeasonDue) return;
                 if (SeasonDataBuilder.SeasonStart(season) is not DateTime start) return;
                 var middle = start.AddMonths(6);
-                if (date.Date < middle || date.Date >= middle.AddDays(MidSeasonDays)) return;
+                // mid-recap-v1 (jacob 12-23 "겨울 이적시장 시작전 … 알려주는건어때"): a few days before the window, not on its first day.
+                if (date.Date < middle.AddDays(-MidRecap.Lead) || date.Date >= middle.AddDays(MidSeasonDays)) return;
+                _midSeasonWindow = MidRecap.WindowOpen(season);
                 string midKey = key + "|midseason";
                 if (_midSeasonKey == midKey || Popups.Contains(midKey)) return;
                 _midSeasonKey = midKey;
@@ -973,6 +975,24 @@ namespace SeasonReview
         // name when several careers share an archive.
         internal bool SameCheckpoint(SeasonData data) =>
             RecapCalendar.SameCheckpoint(data, _headerDay, _midSeasonKey);
+
+        private DateTime? _midSeasonWindow;
+        /// <summary>Days until the January window for the notice, or null when this league's opening day is not known.</summary>
+        internal int? MidSeasonWindowDays => _midSeasonWindow is DateTime open && _headerDay != default ? (open - _headerDay.Date).Days : null;
+        /// <summary>One line about our own club from the last quiet read of this very save, or null.</summary>
+        internal string MidSeasonLine
+        {
+            get
+            {
+                try
+                {
+                    var d = LiveHub.LastSeasonData;
+                    return d?.Club != null && _midSeasonKey != null && ("|" + _midSeasonKey + "|").Contains("|" + d.Club + "|")
+                        ? MidRecap.NoticeLine(d, _headerDay) : null;
+                }
+                catch (Exception) { return null; }
+            }
+        }
 
         /// <summary>True once, when the mid-season review should open now.</summary>
         public bool TakeMidSeasonPopup()
@@ -1009,7 +1029,7 @@ namespace SeasonReview
         {
             try
             {
-                if (bindings == null || !Plugin.PanelEnabled.Value || !Plugin.AchievementToasts.Value) return;
+                if (bindings == null || !Plugin.RecapPanel || !Plugin.AchievementToasts.Value) return;
                 int days = Plugin.AchievementCheckDays.Value;
                 if (days <= 0) return;
                 if (SeasonDataBuilder.SeasonStart(season) is not DateTime start || date.Date < start.AddDays(14)) return;
@@ -1032,7 +1052,7 @@ namespace SeasonReview
         {
             try
             {
-                if (!Plugin.PanelEnabled.Value || !Plugin.AchievementToasts.Value || key == null || data.ArchiveMode) return;
+                if (!Plugin.RecapPanel || !Plugin.AchievementToasts.Value || key == null || data.ArchiveMode) return;
                 var shelf = document.Sections.SelectMany(s => s.Blocks).OfType<AchievementShelf>().FirstOrDefault();
                 if (shelf == null || shelf.Badges.Count == 0) return;
                 _notices ??= new AchievementNotices(Plugin.AchievementStatePath());
@@ -1080,12 +1100,12 @@ namespace SeasonReview
 
         private bool AlreadyReported(string key) => (_reported ??= new ReportedSeasons(Plugin.StatePath())).Contains(key);
 
-        private bool NeedsPopup(string key) => Plugin.PanelEnabled.Value && Plugin.AutoOpenPanel.Value &&
+        private bool NeedsPopup(string key) => Plugin.RecapPanel && Plugin.AutoOpenPanel.Value &&
             _completedPanel?.Key != key && !Popups.Contains(key);
 
         private void ObservePopupDate(string key, string season, DateTime date)
         {
-            if (!Plugin.PanelEnabled.Value || !Plugin.AutoOpenPanel.Value || SeasonEnd.FinalReviewDate(season) is not DateTime due)
+            if (!Plugin.RecapPanel || !Plugin.AutoOpenPanel.Value || SeasonEnd.FinalReviewDate(season) is not DateTime due)
                 return;
             if (date.Date < due)
             {
@@ -2039,6 +2059,7 @@ namespace SeasonReview
             PublishLeagueContext(raw, folder);
             _preparingReport = new PreparingReport(job, key, raw, folder, Task.Run(() =>
             {
+                FirstUse.Rehearse(raw, Plugin.LoadStrings, Plugin.Version);   // first-read-v1
                 var data = SeasonDataBuilder.Build(raw, message => Plugin.L.LogWarning(message), preparingFinalReview: job == Job.PreparePopup);
                 if (job == Job.SeasonReport && (!data.ReadyForFinalReview || SeasonEnd.KeyOf(raw) != key)) return null;
                 if (job == Job.PreparePopup && (!data.SeasonComplete || !SeasonEnd.IsReviewPreparationDay(data.Season, data.Date)
@@ -2077,10 +2098,12 @@ namespace SeasonReview
                     Plugin.L.LogWarning("The full read did not confirm the final review conditions; waiting for the next check.");
                     return;
                 }
+                long buildStart = System.Diagnostics.Stopwatch.GetTimestamp();
                 var strings = Plugin.LoadStrings();
                 NoteMonthRead(data);
                 var document = ReportBuilder.Build(data, strings, Money, Plugin.Version);
                 if (pending.Job != Job.PreparePopup) LiveHub.Publish(data, document, pending.Job.ToString(), Money);
+                FirstUse.NoteGameThread(buildStart, pending.Job.ToString());
                 if (ReferenceEquals(LiveHub.LastSeasonData, data))
                 {
                     _dayEnrich = false;

@@ -9,9 +9,6 @@ namespace SeasonReview
             internal readonly GoalNameDecision Name = new();
             internal long Serial;
             internal bool Logged, Against;
-            internal uint? PopupId;
-            internal string PopupName, PhotoName, PhotoKey;
-            internal ArtworkImage Photo;
             internal int Hs, As;
             internal bool Home;
             internal string Fixture, Minute, Assist, OfficialMinute, OfficialAssist;
@@ -105,12 +102,7 @@ namespace SeasonReview
             if (theirs)
             {
                 string native = NativeScorerNow(ordinal, hs, away, theirs: true);
-                if (native != null && !_ngOwnGoal && _ngPlayerId is > 0 and <= uint.MaxValue)
-                {
-                    if (v.PopupId != (uint)_ngPlayerId) v.PhotoName = null;
-                    v.PopupId = (uint)_ngPlayerId;
-                    v.PopupName = native;
-                }
+                if (native != null && !_ngOwnGoal) { KnowTheirMan(native, _ngPlayerId); if (_ngHelper != null) KnowTheirMan(_ngHelper, _ngSecond.Id); }
                 string player = !record ? null : own ? GoalPlayer(info.Value.Scorer) : OpponentPlayer(info.Value.Scorer, m);
                 v.Name.ObserveOpponent(record, own, player, native, _ngOwnGoal,
                     !record && counts.Current(delta, null) ? OpponentPlayer(delta, m) : null);

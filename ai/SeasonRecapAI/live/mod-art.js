@@ -14,7 +14,7 @@
   var A = { on: null, look: '', col: '', room: '', kind: '', obs: null, tobs: null, done: {} };
   // 칠하기 · 그림 풀기는 급하지 않아서 켠 직후 몇 초는 미루고, 그 뒤에도 한가할 때만 해요 (시작이 무거워지지 않게)
   var idle = function (f) { var w = Math.max(0, 4000 - (window.performance ? performance.now() : 4000)); setTimeout(function () { if (window.requestIdleCallback) requestIdleCallback(f, { timeout: 1500 }); else f(); }, w); };
-  function on() { try { return localStorage.getItem('yagobi.art') !== 'off'; } catch (e) { return true; } }
+  function on() { if (Y.ownUi && Y.ownUi()) return false; try { return localStorage.getItem('yagobi.art') !== 'off'; } catch (e) { return true; } }
   function v(n) { return TINT[n] ? 'var(--mgt-' + n + ',var(--mga-' + n + '))' : 'var(--mga-' + n + ')'; }
   function link(id, href, cb) {
     var l = document.getElementById(id); if (l) { if (cb) { if (l._ok) cb(); else (l._cb = l._cb || []).push(cb); } return; }

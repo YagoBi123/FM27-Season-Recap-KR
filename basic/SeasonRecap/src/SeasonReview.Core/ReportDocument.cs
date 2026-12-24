@@ -583,7 +583,8 @@ namespace SeasonReview
     }
 
     // recap-xi-v1: Goals/Assists draw the ⚽/👟 marks under the name (0 = none shown).
-    internal sealed record PitchPlayer(string Name, string Rating, float X, ArtworkImage Portrait, string Number = null, int Goals = 0, int Assists = 0);
+    internal sealed record PitchPlayer(string Name, string Rating, float X, ArtworkImage Portrait, string Number = null, int Goals = 0, int Assists = 0,
+        string Position = null);   // form-pc-v1: the slot he stands in here ("DR"), not his most used one
 
     /// <summary>
     /// The league season match by match: cumulative points, results and, where known, the

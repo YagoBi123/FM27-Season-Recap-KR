@@ -5,7 +5,7 @@
     <DefineConstants>$(DefineConstants);INFM_SCORER2</DefineConstants>
     <AssemblyName>SeasonRecapKR</AssemblyName>
     <RootNamespace>SeasonReview</RootNamespace>
-    <Version>7.0.1</Version>
+    <Version>7.1.0</Version>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
@@ -29,6 +29,7 @@
     <EmbeddedResource Include="../../assets/*" LogicalName="SeasonReview.art.%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../infm/*" LogicalName="SeasonReview.infm.%(Filename)%(Extension)" />
     <PackageReference Include="StbImageSharp" Version="2.30.16" />
+    <PackageReference Include="Jint" Version="4.18.2" />   <!-- feed-v1: only the overlay editions load it (OverlayFeed.cs) -->
   </ItemGroup>
 
   <Target Name="CheckGameReferences" BeforeTargets="ResolveAssemblyReferences">
@@ -86,10 +87,10 @@
     <ItemGroup>
       <LangFiles Include="../../lang/*.txt" />
       <!-- Optional JS defaults are embedded only. Preserve any per-install overrides. -->
-      <LiveFiles Include="../../live/*" Exclude="../../live/mod-ystatcfg.js;../../live/mod-unpark.js" />
+      <LiveFiles Include="../../live/*" Exclude="../../live/mod-ystatcfg.js;../../live/mod-unpark.js;../../live/mod-feed*.js" />
     </ItemGroup>
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(BepInExDir)/plugins/SeasonRecapKR" />
-    <Copy SourceFiles="$(TargetDir)StbImageSharp.dll" DestinationFolder="$(BepInExDir)/plugins/SeasonRecapKR" />
+    <Copy SourceFiles="$(TargetDir)StbImageSharp.dll;$(TargetDir)Jint.dll;$(TargetDir)Acornima.dll" DestinationFolder="$(BepInExDir)/plugins/SeasonRecapKR" />
     <Copy SourceFiles="@(LangFiles)" DestinationFolder="$(BepInExDir)/plugins/SeasonRecapKR/lang" />
     <Copy SourceFiles="@(LiveFiles)" DestinationFolder="$(BepInExDir)/plugins/SeasonRecapKR/live" />
     <Message Importance="high" Text="SeasonRecapKR.dll copied to $(BepInExDir)/plugins/SeasonRecapKR" />

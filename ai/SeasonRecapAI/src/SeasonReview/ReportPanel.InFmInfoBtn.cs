@@ -42,13 +42,16 @@ namespace SeasonReview
             internal int StoryRevision = -1, PortraitRetries;
             internal VisualElement Band, Face, CaptionDock, SoloDock;
             internal DeskLabel Initial, Speaker, Message, SoloFold;
-            internal Texture2D Portrait;
+            internal Texture2D Portrait, ConceptHead, ConceptBody; internal string ConceptKey; internal VisualElement ConceptFrame;
             internal bool CaptionShown, AtBottom, Attached, Urgent;
             internal float CaptionWidth, CaptionHeight, CaptionMin, CaptionLine;
             internal string FullCaption, CaptionMinute;
             internal string[] Lines;
             internal int CaptionPage = -1;
         }
+
+        // info-ground-v1 (PC 12-23): the light of the pitch and the stands came through the plate and the grey names were hard to read.
+        private static Color InfoGround(in InFmLook look) { var c = look.Bg; c.a = Mathf.Max(c.a, .985f); return c; }
 
         private void RefreshDeskLook(InfoView d)
         {
@@ -67,8 +70,8 @@ namespace SeasonReview
             }
             var look = PieceLook("info");
             if (look.Id == d.Look.Id && look.Bg == d.Look.Bg) return;
-            d.Look = look;
-            _infoCard.style.backgroundColor = look.Bg;
+            d.Look = look; DressInfo(d);
+            _infoCard.style.backgroundColor = InfoGround(look);
             d.Header.style.backgroundColor = look.Head;
             d.Clock.Box.style.backgroundColor = look.Accent;
             d.Clock.Tint(P4Contrast(look.Accent));
@@ -87,6 +90,36 @@ namespace SeasonReview
                 RefreshDeskClubs(d, d.HomeHex, d.AwayHex, d.MineHome);
             }
             d.DataChanged = true;
+        }
+
+        // info-dress-v1 (jacob 12-23 '경기 기록이랑 선수 기록도 테마마다 맞춰서'): the small records box wears what the 선수 기록 판 wears: the theme's
+        // title band, sheet, border and inner line (ConceptArt). Places and letter sizes are the same in every theme.
+        private void DressInfo(InfoView d)
+        {
+            var look = d.Look; string key = look.Concept ? look.Id + InFmLook.Rgb(look.Head) : null;
+            if (d.ConceptKey == key || _infoCard == null) return;
+            d.ConceptKey = key; float u = d.Unit;
+            Texture2D head = null, body = null;
+            if (key != null)
+                try
+                {
+                    head = InfoPicture(ConceptArt.HeadW, ConceptArt.HeadH, ConceptArt.Header(look.Id, InFmLook.Rgb(look.Head)));
+                    if (ConceptArt.Body(look.Id) is { } sheet) body = InfoPicture(ConceptArt.BodyW, ConceptArt.BodyH, sheet);
+                }
+                catch (Exception e) { Plugin.L.LogInfo("[info-concept] flat colours: " + e.GetBaseException().Message); }
+            ConceptPicture(d.Header, head); ConceptPicture(_infoCard, body);
+            DropBandTexture(ref d.ConceptHead); DropBandTexture(ref d.ConceptBody);
+            d.ConceptHead = head; d.ConceptBody = body;
+            d.ConceptFrame?.RemoveFromHierarchy(); d.ConceptFrame = null;
+            Round(_infoCard, (key != null ? look.Radius : 9f) * u);
+            P4Border(_infoCard, key != null ? 2 * u : 0f, key != null ? look.Rim : Color.clear);
+            if (look.Id is "arcade" or "najeon" or "jersey" or "alley") _infoCard.Add(d.ConceptFrame = ConceptFrame(look, u));
+        }
+        private Texture2D InfoPicture(int w, int h, byte[] rgba)
+        {
+            var tex = UploadPicture(null, new ArtworkPixels(w, h, rgba), new System.IO.InvalidDataException("info-ui"));
+            if (tex != null) tex.hideFlags = HideFlags.HideAndDontSave;
+            return tex;
         }
 
         // club-col-v1 supplies normalized FM PrimaryColour. Use the web clubTheme
@@ -215,7 +248,7 @@ namespace SeasonReview
             _infoCard = DeskBox(_infoHolder);
             _infoCard.style.width = d.Width = 352 * u;
             _infoCard.style.overflow = _hidden;
-            _infoCard.style.backgroundColor = d.Look.Bg;
+            _infoCard.style.backgroundColor = InfoGround(d.Look);
             Round(_infoCard, 9 * u);
             DeskShow(_infoCard, false);
             var header = d.Header = DeskBox(_infoCard, 32 * u, true);
@@ -277,8 +310,10 @@ namespace SeasonReview
                 d.MetricPage.style.justifyContent = Justify.SpaceAround;
                 _deskNextPaint = default;
             });
-            RepositionDesk();
             yield return ("info", "Fit");
+            DressInfo(d);
+            RepositionDesk();
+            yield return ("info", "Dress");
             foreach (var step in BoardSteps(root, d)) yield return step;
         }
 
@@ -315,6 +350,60 @@ namespace SeasonReview
                 _defY = y;
                 ApplyPlace();
             }
+
+            // stats-clear-v1: how far the box stands below its own place while another one lies there. Never saved; a drag starts from where it is seen.
+            private float _aside;
+            internal void StandAside(float down)
+            {
+                if (_dragging || _holder == null || Mathf.Abs(down - _aside) < .5f) return;
+                _aside = down;
+                _holder.style.marginTop = new StyleLength(down);
+            }
+            private bool _takenOut;
+            /// <summary>take-out-v1 (PC check 12-23: 선수 기록 was 따로 for 2 minutes and nobody saw it: a small bar saved days ago lay
+            /// behind the chat window). Being switched on ends × for this match, and a folded board opens at its default place.
+            /// One left open stays where the user put it.</summary>
+            internal void TakeOut()
+            {
+                _closedMatch = null;
+                if (!_loaded) Load();
+                if (!Folded) return;
+                Folded = HasCustomPos = false; _x = _y = -1f;
+                if (_holder == null) { _takenOut = true; return; }   // saved once the default place is known
+                ApplyPlace(); ApplyFold(); Save();
+            }
+            /// <summary>under-chat-v1: to the usual place for now; the saved one stays in the file.</summary>
+            internal void StepOut() { if (_holder == null || _dragging) return; HasCustomPos = false; _x = _y = -1f; ApplyPlace(); }
+            private void SaveTakenOut() { if (_takenOut) { _takenOut = false; Save(); } }
+            private void ForgetAside() => _aside = 0f;   // a new holder
+            private void TakeAside()
+            {
+                if (_aside == 0f || _holder == null) return;
+                _y = PosY + _aside; _aside = 0f;
+                _holder.style.marginTop = new StyleLength(0f);
+                ApplyPlace();
+            }
+        }
+
+        private bool _recSeen, _infoPicked, _ppPicked;
+
+        // stats-clear-v1 (PC 12-23: taken out of the chat, 경기 기록 came up at its old place, where the 비서 box had been put since, and lost its
+        // head under it): while the 비서 or the board lies over it, it stands right under them. Both keep the places the user gave them.
+        private void KeepStatsClear()
+        {
+            if (_mvInfo.Placing || _mvCap.Placing || _mvBoard.Placing || _infoCard == null) return;
+            var box = _infoCard.worldBound;
+            if (box.width < 2f || box.height < 2f) return;
+            float sh = Screen.height / PpPanelScale(), gap = 6f * DeskUnit, own = _mvInfo.PosY, top = own + WebAside(box, sh, OverlayMatchKey);
+            // Their places, not whether they show this second: the box must not hop when a goal scene or a silent 비서 clears the screen.
+            var cap = SoloCaption && !_mvCap.IsClosed(OverlayMatchKey) ? _mvCap.StripBounds : default;
+            var board = _boardOn && !_mvBoard.IsClosed(OverlayMatchKey) ? _mvBoard.StripBounds : default;
+            for (int turn = 0; turn < 4; turn++)
+            {
+                var other = (turn & 1) == 0 ? board : cap;
+                if (other.height > 0f && other.xMin < box.xMax && other.xMax > box.xMin && other.yMin < top + box.height && other.yMax > top) top = other.yMax + gap;
+            }
+            _mvInfo.StandAside(top + box.height <= sh ? top - own : 0f);
         }
 
         private void RepositionDesk()

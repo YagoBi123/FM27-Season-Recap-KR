@@ -71,6 +71,12 @@ namespace SeasonReview
         /// in-match read stay off; only the in-game season recap runs. Updates install themselves after FM27 closes.</summary>
         internal static bool RecapOnly { get; private set; }
         internal const string RecapMarker = "recap-only.txt";
+        /// <summary>feed-v1: overlays.txt beside recap-only.txt = an overlay edition without Yagobi: "recap" with the season recap, "only" without it.</summary>
+        internal static bool Overlays { get; private set; }
+        internal static bool RecapOff { get; private set; }
+        internal static bool RecapPanel => PanelEnabled.Value && !RecapOff;
+        internal static bool RecapReport => AutoReport.Value && !RecapOff;
+        internal const string OverlayMarker = "overlays.txt";
         internal static ConfigEntry<string> TrophyPackFolder;
         internal static ConfigEntry<string> LogoPackFolder;
         internal static ConfigEntry<string> FacePackFolder;
@@ -201,10 +207,19 @@ namespace SeasonReview
                 "결산만 (recap-only) installs only: download a newer version in the background and install it after FM27 is closed. false = only show the 'new version' button.");
             try { RecapOnly = File.Exists(Path.Combine(Path.GetDirectoryName(typeof(Plugin).Assembly.Location) ?? "", RecapMarker)); }
             catch (Exception) { RecapOnly = false; }
+            try
+            {
+                string kind = Path.Combine(Path.GetDirectoryName(typeof(Plugin).Assembly.Location) ?? "", OverlayMarker);
+                Overlays = RecapOnly && File.Exists(kind);
+                RecapOff = Overlays && File.ReadAllText(kind).Trim().Equals("only", StringComparison.OrdinalIgnoreCase);
+            }
+            catch (Exception) { }
+            LiveHub.AlwaysRead = Overlays;
             if (RecapOnly)
                 MonthPopup = Config.Bind("Panel", "MonthPopup", true,
                     "In recap-only mode, show one quiet notice after the first completed read of a new month. Never opens the panel.");
-            if (RecapOnly) L.LogInfo("결산만 (recap-only): Yagobi and its in-match reads stay off; the in-game season recap runs as usual.");
+            if (Overlays) L.LogInfo("오버레이 (" + (RecapOff ? "only" : "recap") + "): no Yagobi window; the overlays inside FM27 make their own match reads.");
+            else if (RecapOnly) L.LogInfo("결산만 (recap-only): Yagobi and its in-match reads stay off; the in-game season recap runs as usual.");
             PanelFont = Config.Bind("Panel", "Font", "system",
                 "Font of the in-game review: system (the Windows Korean font, Malgun Gothic; the default because some skins show no Korean with the game font), auto (a font the game uses for Korean, with its fallbacks) or theme (the game theme's own font).");
             // Earlier versions defaulted to auto, which shows no Korean with some skins: move those installs to system once.

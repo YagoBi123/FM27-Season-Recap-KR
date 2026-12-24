@@ -70,7 +70,10 @@ namespace SeasonReview
                 MoreLabel = _s.Get("fans.more"),
                 Note = _s.Get("fans.note"),
             };
-            try { feed.Trends.AddRange(SeasonKeywords().Take(6)); } catch (Exception) { }
+            // fan-tags-fit-v1: the web page's rule (app.js fansFit): angry fans do not boast, happy ones do not sour
+            string offMood = moodValue < 40 ? "우승|트레블|더블|독주|승격|언더독|무패|연승|득점기계|영건|반등|공격축구|철벽수비|화력폭발|짠물수비|유스|계단식|단_1패|생존|반란|기적|친정"
+                : moodValue >= 62 ? "강등|꼴찌|뒷심부족|부상병동|후유증|시동_지연|셀링클럽|버스_주차" : null;
+            try { feed.Trends.AddRange(SeasonKeywords().Where(t => offMood == null || !System.Text.RegularExpressions.Regex.IsMatch(t, offMood)).Take(6)); } catch (Exception) { }
 
             // ── Posts: (key, tone, weight, args) ──
             var events = new List<(string Key, int Tone, int Weight, (string Name, object Value)[] Args)>();

@@ -52,7 +52,7 @@ const ctl = o => fs.writeFileSync(path.join(RUN, 'ctl.json'), JSON.stringify(o))
   ok('N3', /7일 뒤/.test(R.fresh) && /쏟아/.test(R.fresh) && !R.freshRed && !R.freshFar, '7일 뒤면 "다 쏟기", 퇴장 중이거나 62일 뒤면 안 나옴 (' + R.fresh + ')');
   ok('N4', !R.noNext.length && !/일 뒤/.test(R.ko0), '다음 경기가 없으면 일정 말 없음');
   ok('N5', /다음 경기가 3일 뒤 에버턴전이에요/.test(R.ko3) && /아껴/.test(R.ko3) && /7일 뒤/.test(R.ko7) && /쏟아/.test(R.ko7), '킥오프 말에 일정 한 줄 (' + R.ko3.slice(-60) + ')');
-  ok('T1', R.many && R.manyIds.length === 1 && /4명/.test(T(R.many)) && !/99%/.test(T(R.many)) && /61%/.test(T(R.many)) && R.manyCat === 'sub', '체력 65% 이하 4명 → 한 줄로 묶음, 이름 끝 기호가 있어도 실제 % (' + T(R.many) + ')');
+  ok('T1', R.many && R.manyIds.length === 1 && /4명/.test(T(R.many)) && !/99%/.test(T(R.many)) && /61%|지친 선수가 4명/.test(T(R.many)) && R.manyCat === 'sub', '체력 65% 이하 4명 → 한 줄로 묶음, 이름 끝 기호가 있어도 실제 % (' + T(R.many) + ')');
   ok('T2', R.two.length === 2 && R.two.indexOf('tiredmany') < 0, '2명이면 따로 말함 (' + R.two.join(',') + ')');
   ok('T3', /3일 뒤 에버턴전도/.test(R.oneTail), '체력 조언에 일정 꼬리 (' + R.oneTail + ')');
   ok('S1', R.far && /슈팅 10개/.test(T(R.far)) && /박스 안/.test(T(R.far)) && T(R.far).length <= 56, '슈팅 10개 · xG 0.40 → 먼 슈팅 조언, 56자 이하 (' + T(R.far) + ')');

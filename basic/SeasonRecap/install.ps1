@@ -1,4 +1,4 @@
-﻿param([string] $GameDir, [switch] $FromSetup, [switch] $Quiet, [string] $ReplaceLoader = 'yes', [string] $RecapOnly = '')
+﻿param([string] $GameDir, [switch] $FromSetup, [switch] $Quiet, [string] $ReplaceLoader = 'yes', [string] $RecapOnly = '', [string] $Overlays = '')
 
 $ErrorActionPreference = 'Stop'
 # Build tools write their messages as UTF-8: without this their Korean text is garbled in Windows PowerShell 5.1.
@@ -204,6 +204,31 @@ function Get-RecapChoice([string] $Folder) {
     return (Test-Path -LiteralPath (Join-Path $Folder "BepInEx/plugins/SeasonRecapKR/$RecapMarkerName") -PathType Leaf)
 }
 
+# feed-v1 (jacob 12-23 "설치 때 고르기"): the two overlay kinds are the 결산만 form plus overlays.txt ("recap" = with the season
+# review, "only" = overlays alone). -Overlays off/recap/only when asked (야고비 설치·관리), else the ZIP's own overlays.txt,
+# else what is installed now, so an in-game update keeps the kind it found.
+$OverlayMarkerName = 'overlays.txt'
+function Get-OverlayChoice([string] $Folder, [bool] $Recap) {
+    if (-not $Recap -or $Overlays -eq 'off') { return '' }
+    if ($Overlays -in 'recap', 'only') { return $Overlays }
+    foreach ($at in $PSScriptRoot, (Join-Path $Folder 'BepInEx/plugins/SeasonRecapKR')) {
+        $file = Join-Path $at $OverlayMarkerName
+        if (Test-Path -LiteralPath $file -PathType Leaf) {
+            if ([IO.File]::ReadAllText($file).Trim() -eq 'only') { return 'only' } else { return 'recap' }
+        }
+    }
+    return ''
+}
+function Set-OverlayForm([string] $Folder, [string] $Kind) {
+    $marker = Join-Path $Folder "BepInEx/plugins/SeasonRecapKR/$OverlayMarkerName"
+    if ($Kind) { [IO.File]::WriteAllText($marker, $Kind, (New-Object Text.UTF8Encoding($false))) }
+    else {   # nothing else runs the match scripts, so their engine need not lie there
+        foreach ($name in $OverlayMarkerName, 'Jint.dll', 'Acornima.dll') {
+            Remove-Item -LiteralPath (Join-Path $Folder "BepInEx/plugins/SeasonRecapKR/$name") -Force -ErrorAction SilentlyContinue
+        }
+    }
+}
+
 # 결산만 after the copy: the marker in, the Yagobi screen files out (the mod carries them inside its DLL as well, so
 # turning 야고비 전부 on again needs nothing from here). 야고비 전부: the marker out.
 function Set-RecapForm([string] $Folder, [bool] $Recap) {
@@ -229,7 +254,7 @@ function Add-RecapHistory([string] $folder) {
     New-Item -ItemType Directory -Force -Path $dir | Out-Null
     $file = Join-Path $dir 'history.txt'
     $action = if ($Quiet) { '업데이트' } else { '설치' }
-    $line = (Get-Date).ToString('yyyy-MM-dd HH:mm', [Globalization.CultureInfo]::InvariantCulture) + "`t" + $ver + "`trecap`t" + $action
+    $line = (Get-Date).ToString('yyyy-MM-dd HH:mm', [Globalization.CultureInfo]::InvariantCulture) + "`t" + $ver + "`t$(if ($overlayKind -eq 'only') { 'overlay' } elseif ($overlayKind) { 'recap-overlay' } else { 'recap' })`t" + $action
     $lines = @(); if (Test-Path $file) { $lines = @([IO.File]::ReadAllLines($file, [Text.Encoding]::UTF8)) }
     $lines += $line
     [IO.File]::WriteAllLines($file, [string[]] $lines, (New-Object Text.UTF8Encoding($false)))
@@ -726,7 +751,9 @@ function Install-SeasonRecap([string] $RequestedGame) {
     $folder = Resolve-GameFolder $RequestedGame $steamGame
     Write-Host "게임 폴더  $folder"
     $recap = Get-RecapChoice $folder
-    if ($recap) { Write-Host '설치 형태  게임 안 시즌 결산만 (야고비 프로그램 없이)' }
+    $overlayKind = Get-OverlayChoice $folder $recap
+    $kindName = if ($overlayKind -eq 'only') { '오버레이만' } elseif ($overlayKind) { '시즌 결산 + 오버레이' } else { '게임 안 시즌 결산만' }
+    if ($recap) { Write-Host "설치 형태  $kindName (야고비 프로그램 없이)" }
     Mark 'step start'
     if (Get-GameProcess $folder) {
         Write-Host 'FM27을 종료하면 설치를 시작합니다.'
@@ -785,9 +812,11 @@ function Install-SeasonRecap([string] $RequestedGame) {
             'BepInEx/plugins/SeasonRecapKR/SeasonRecapKR.dll',
             'BepInEx/plugins/SeasonRecapKR/StbImageSharp.dll'
         )
+        if ($overlayKind) { $plugins += 'BepInEx/plugins/SeasonRecapKR/Jint.dll', 'BepInEx/plugins/SeasonRecapKR/Acornima.dll' }
         if (Get-MissingFiles $folder $plugins) { throw '설치된 시즌 결산 파일을 찾지 못했습니다.' }
         Disable-OtherCopies $folder 'SeasonRecapKR'
         Set-RecapForm $folder $recap
+        Set-OverlayForm $folder $overlayKind
         try { Set-QuietConsole $folder } catch { Write-Host 'BepInEx 로그 창 설정은 건너뛰었습니다.' }
         Save-GameFolder $cache $folder
         if ($recap -and -not $FromSetup) {
@@ -811,7 +840,8 @@ function Install-SeasonRecap([string] $RequestedGame) {
             }
         }
         Mark 'step done'
-        if ($recap) { Write-Host '설치 완료 (게임 안 시즌 결산만). FM27에서 커리어를 불러온 뒤 Ctrl+F6을 눌러 주세요. 시즌 끝과 시즌 중간에는 저절로 떠요.' -ForegroundColor Green }
+        if ($overlayKind) { Write-Host "설치 완료 ($kindName). FM27에서 경기를 시작하면 정보판이 나와요. Ctrl+F6으로 설정이나 결산을 열어요." -ForegroundColor Green }
+        elseif ($recap) { Write-Host '설치 완료 (게임 안 시즌 결산만). FM27에서 커리어를 불러온 뒤 Ctrl+F6을 눌러 주세요. 시즌 끝과 시즌 중간에는 저절로 떠요.' -ForegroundColor Green }
         else { Write-Host '설치 완료. FM27에서 커리어를 불러온 뒤 Ctrl+F6을 눌러 주세요.' -ForegroundColor Green }
     }
     finally {

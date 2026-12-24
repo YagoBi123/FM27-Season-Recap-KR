@@ -512,7 +512,7 @@ namespace SeasonReview
             var sides = lines.Select(line => line.Select(p => Math.Max(-2, Math.Min(2, p.IndexAcrossPitch))).ToArray()).ToArray();
             rows[0] = new[] { "GK" };
             string numeric = string.Join("-", lines.Skip(1).Select(line => line.Length));
-            string declared = lineup.Formation;
+            string declared = lineup.ShownFormation;
             string label = !string.IsNullOrWhiteSpace(declared) && declared.Any(char.IsDigit) ? declared.Trim() : numeric;
             return (label, rows, sides);
         }

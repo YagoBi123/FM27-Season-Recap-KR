@@ -141,6 +141,16 @@ jobs:
           Check 'basic plugin switched off' ((-not (Test-Path (Join-Path $game 'BepInEx/plugins/SeasonRecapKR/SeasonRecapKR.dll'))) -and (Test-Path (Join-Path $game 'BepInEx/plugins/SeasonRecapKR/SeasonRecapKR.dll.off')))
           Check 'start menu: AI 연결 도우미.lnk' (Test-Path (Join-Path $start 'AI 연결 도우미.lnk'))
           Check 'package is AI only' ((Test-Path (Join-Path $app 'package/ai')) -and -not (Test-Path (Join-Path $app 'package/basic')))
+          # setup-dedup-v1: ai.zip leaves out the files basic.zip has byte-for-byte; the install must put every one back.
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $az = [IO.Compression.ZipFile]::OpenRead((Resolve-Path setup/YagobiManager/payload/ai.zip))
+          $le = $az.Entries | Where-Object { $_.FullName -eq '_from-basic.txt' }
+          $shared = if ($le) { $r = [IO.StreamReader]::new($le.Open()); $t = $r.ReadToEnd(); $r.Dispose(); @($t -split "`r?`n" | Where-Object { $_ }) } else { @() }
+          $az.Dispose()
+          Check "dedup: ai.zip lists shared files ($($shared.Count))" ($shared.Count -gt 100)
+          $missing = @($shared | Where-Object { $f = $_.Split("`t"); $p = Join-Path $app ('package/ai/' + $f[0]); -not ((Test-Path -LiteralPath $p) -and (Get-Item -LiteralPath $p).Length -eq [long]$f[2]) })
+          Check "dedup: every shared file back in package/ai (missing $($missing.Count))" ($missing.Count -eq 0)
+          Check 'dedup: list file not left behind' (-not (Test-Path (Join-Path $app 'package/ai/_from-basic.txt')))
           $p4 = Start-Process out/test/Yagobi-Setup.exe -ArgumentList @('--selftest', "`"$game`"", '--edition', 'basic') -Wait -PassThru -RedirectStandardOutput "$ci/switch-basic-output.txt"
           Check 'switch back to basic exit code 0' ($p4.ExitCode -eq 0)
           Check 'basic plugin back' (Test-Path (Join-Path $game 'BepInEx/plugins/SeasonRecapKR/SeasonRecapKR.dll'))
@@ -261,9 +271,20 @@ jobs:
           Check 'recap zip update: manager uninstall entry not taken over' ((Get-ItemProperty $key).UninstallString -notmatch 'uninstall\.ps1')
           Check 'recap zip update: Y코인 + settings kept' ((Test-Path (Join-Path $yLs 'recap-ci.log')) -and ((Get-Content (Join-Path $game 'BepInEx/config/fm27.seasonrecap.ko.cfg') -Raw).Trim() -eq 'keep me'))
           # 결산 창 ⚙ 설정 › 야고비 전부 켜기 = the manager with basic: everything comes back, records intact
+          # feed-v1 (jacob 12-23 "설치 때 고르기"): 결산만 → 결산 + 오버레이 → 오버레이만 → the in-game update keeps the kind.
+          $ovMark = Join-Path $plug 'overlays.txt'
+          Check 'recap: no overlay marker' (-not (Test-Path $ovMark))
+          foreach ($kind in @(@('recap-overlay', 'recap'), @('overlay', 'only'))) {
+            $po = Start-Process out/test/Yagobi-Setup.exe -ArgumentList @('--selftest', "`"$game`"", '--edition', $kind[0]) -Wait -PassThru -RedirectStandardOutput "$ci/$($kind[0])-output.txt"
+            Check "$($kind[0]): exit 0" ($po.ExitCode -eq 0)
+            Check "$($kind[0]): markers" ((Test-Path $recapMark) -and (Test-Path $ovMark) -and (Get-Content $ovMark -Raw).Trim() -eq $kind[1])
+            Check "$($kind[0]): script engine beside the mod, no Yagobi.exe" ((Test-Path (Join-Path $plug 'Jint.dll')) -and (Test-Path (Join-Path $plug 'Acornima.dll')) -and -not (Test-Path (Join-Path $app 'Yagobi.exe')))
+          }
+          $zo = Start-Process powershell.exe -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$zipPkg\SeasonRecap\install.ps1`"", '-GameDir', "`"$game`"", '-Quiet', '-RecapOnly', 'on') -Wait -PassThru
+          Check 'overlay in-game update: exit 0, still 오버레이만' (($zo.ExitCode -eq 0) -and (Test-Path $ovMark) -and (Get-Content $ovMark -Raw).Trim() -eq 'only')
           $pf = Start-Process out/test/Yagobi-Setup.exe -ArgumentList @('--selftest', "`"$game`"", '--edition', 'basic') -Wait -PassThru -RedirectStandardOutput "$ci/recap-to-full-output.txt"
           Check 'recap → full: exit 0' ($pf.ExitCode -eq 0)
-          Check 'recap → full: marker removed' (-not (Test-Path $recapMark))
+          Check 'recap → full: markers removed' ((-not (Test-Path $recapMark)) -and -not (Test-Path $ovMark))
           Check 'recap → full: Yagobi.exe + live + shortcut back' ((Test-Path (Join-Path $app 'Yagobi.exe')) -and (Test-Path (Join-Path $plug 'live')) -and (Test-Path (Join-Path $start 'Yagobi.lnk')))
           Check 'recap → full: Y코인 + record book + settings kept' ((Test-Path (Join-Path $yLs 'recap-ci.log')) -and (Test-Path (Join-Path $game 'BepInEx/config/fm27.seasonrecap.ko.monthly.json')) -and ((Get-Content (Join-Path $game 'BepInEx/config/fm27.seasonrecap.ko.cfg') -Raw).Trim() -eq 'keep me'))
           Remove-Item (Join-Path $yLs 'recap-ci.log') -Force -ErrorAction SilentlyContinue

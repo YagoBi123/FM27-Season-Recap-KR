@@ -67,7 +67,7 @@ const marker = 'yagobi.ovOne.v1';
   assert.equal(x.cfg().extra,'keep');
   assert.equal(x.cfg().on,true);
   assert.deepEqual(fmKeys.filter(id => x.cfg().pieces[id].on).filter(id => id !== 'info' && id !== 'board'), ['cap','pp','goal','scorer','mcard']);
-  assert.equal(x.cfg().pieces.info.on,true);
+  assert.notEqual(x.cfg().pieces.info.on,true);   // info-rest-v1: an upgrade no longer switches the records box on
   assert.equal(x.cfg().pieces.board.on,true);
   assert.equal(x.cfg().pieces.board.gsq,true);
   assert.equal(x.cfg().pieces.board.gstrip,false);
@@ -94,7 +94,7 @@ const marker = 'yagobi.ovOne.v1';
   const off = await fixture({legacy:{pp:false,goal:false,cap:false},fm:['subcard']});
   assert.equal(off.posts.length,1);   // ov-info2-v1: web 위쪽 정보창 was still on → FM 안 정보판 on
   assert.deepEqual(fmKeys.filter(id=>off.cfg().pieces[id].on).filter(id => id !== 'info' && id !== 'board'), ['subcard']);
-  assert.equal(off.cfg().pieces.info.on,true);
+  assert.notEqual(off.cfg().pieces.info.on,true);
   assert.equal(off.cfg().pieces.board.on,true);
   const offInfo = await fixture({legacy:{pp:false,goal:false,cap:false,gslive:false},fm:['subcard']});
   assert.equal(offInfo.posts.length,0);
@@ -107,10 +107,10 @@ const marker = 'yagobi.ovOne.v1';
   const fresh = await fixture({legacy:'empty',cfg:{}});
   assert.equal(fresh.posts.length,0);
   fresh.click('fold','1');
-  assert.match(fresh.html(),/data-ovkk="info"[^>]*aria-checked="true"/);
+  assert.match(fresh.html(),/data-ovkrec="info" data-v="chat" class="on"/);   // rec-3way-v1: a clean profile has the 경기 기록 on top of the chat
   assert.match(fresh.html(),/data-ovkk="board"[^>]*aria-checked="true"/);
   const txt = await fixture({legacy,cfg:{},txt:'1 pktrack ppbody -subtheirs'});
-  assert(txt.cfg().pieces.pktrack.on && txt.cfg().pieces.info.on && txt.cfg().pieces.board.on);
+  assert(txt.cfg().pieces.pktrack.on && !(txt.cfg().pieces.info||{}).on && txt.cfg().pieces.board.on);
   assert.equal(txt.cfg().pieces.subcard.theirs,false);
   assert(txt.cfg().pieces.pp.cols.includes('body'));
 

@@ -202,7 +202,7 @@ function museum(){
  const list=people().filter(x=>x.leg).sort((a,b)=>(b.leg.apps||0)-(a.leg.apps||0)),x=list.find(v=>v.id===sel.legend)||list[0];
  return over('레전드 박물관','통산 100경기 또는 50골부터 벽화 · 300경기 또는 150골부터 동상',x?hubSteps(x,true)+options('legend',list.map(v=>[v.id,v.name+' · '+star(v.leg)]),x.id,'선수 전시관'):'')+
  (x?portrait(x,'명예의 전당　·　'+star(x.leg)):empty('통산 기록에 선수 ID가 있는 선수를 전시해요.'))+
- block('작별 인사',m.away.map((a,i)=>line(row(day(a.date),label(a),a.other||a.to||a.team||a.club||'행선지 미확인'),make('bye:'+i,'작별 카드 보관'))).join('')||empty('날짜가 확인된 이적이 없어요.'))+
+ block('작별 인사',m.away.map((a,i)=>line(row(day(a.date),label(a),a.other||a.to||a.team||a.club||'행선지 모름'),make('bye:'+i,'작별 카드 보관'))).join('')||empty('날짜가 확인된 이적이 없어요.'))+
  (p.cards.length?grid(...p.cards.slice().reverse().map(souvenir)):'')
 }
 function academy(){
@@ -211,7 +211,7 @@ function academy(){
  if(!group.length)return over('유스 졸업 앨범','확인된 입단 기수와 선수 ID가 필요해요.')+make('go:youth','야고비 아카데미 ↗');
  return over('유스 졸업 앨범','기수별 1군 데뷔와 현재까지의 구단 통산 기록',options('cohort',years.map(y=>[y,y+' 기수']),year,'입단 기수'))+
  line(metric('동기',group.length+'명'),metric('데뷔 확인',group.filter(x=>m.past(x.firstApp)).length+'명'),metric('첫 골 확인',group.filter(x=>m.past(x.firstGoal)).length+'명'))+
- block(year+' 동기',group.map(x=>{const a=m.players.get(id(x))?.leg;return line(make('who:'+id(x),x.name),row(m.past(x.firstApp)?day(x.firstApp):'데뷔 미확인',m.past(x.firstGoal)?day(x.firstGoal):'첫 골 미확인',fnum(a?.apps,'경기'),fnum(a?.goals,'골')))}).join(''))
+ block(year+' 동기',group.map(x=>{const a=m.players.get(id(x))?.leg;return line(make('who:'+id(x),x.name),row(m.past(x.firstApp)?day(x.firstApp):'데뷔 모름',m.past(x.firstGoal)?day(x.firstGoal):'첫 골 모름',fnum(a?.apps,'경기'),fnum(a?.goals,'골')))}).join(''))
 }
 function house(){
  const optionsXI=people().filter(x=>!x.archive&&!p.xi.some(z=>id(z)===x.id));
@@ -262,7 +262,7 @@ function analytics(){
  block('최근 12경기',list.slice(0,12).map(x=>'<div class="ybar"><small>'+x.date.slice(5)+'</small><b>'+esc(x.opp)+'</b><i><u style="width:'+100*x.gf/top+'%"></u></i><strong>'+x.gf+' – '+x.ga+'</strong><i><u style="width:'+100*x.ga/top+'%"></u></i></div>').join('')||empty('공식전 결과가 없어요.'),'민트 득점　/　주황 실점')+make('go:lab','야고비 데이터 랩 ↗')
 }
 function events(){
- const a=m.games.map(x=>({kind:'match',date:x.date,tag:x.comp||'공식전',title:x.opp+'전 '+x.gf+'–'+x.ga+' '+({W:'승리',D:'무승부',L:'패배'})[x.res],body:x.home===true?'홈 경기':x.home===false?'원정 경기':'장소 미확인'}));
+ const a=m.games.map(x=>({kind:'match',date:x.date,tag:x.comp||'공식전',title:x.opp+'전 '+x.gf+'–'+x.ga+' '+({W:'승리',D:'무승부',L:'패배'})[x.res],body:x.home===true?'홈 경기':x.home===false?'원정 경기':'장소 모름'}));
  for(const [k,l] of [['영입',m.arrive],['이적',m.away]])for(const x of l)a.push({date:day(x.date),tag:k,title:label(x),body:text(x.club||x.to||x.other)});
  for(const x of m.pupils.values())if(x.debut===m.season&&m.past(x.firstApp))a.push({date:day(x.firstApp),tag:'아카데미',title:x.name+' 1군 데뷔',body:text(x.cohort)});
  return a.sort((x,y)=>x.date.localeCompare(y.date))
@@ -665,7 +665,7 @@ function town(){
  '<div class="pt-townview"><div class="yscene" aria-label="구단의 성장과 계절을 반영한 픽셀 거리"></div>'+
  '<div class="pt-townfacts" style="--built:'+v.lv*20+'%">'+(sel.place?'<p>건물을 끌거나 방향키로 옮기세요. Shift와 방향키를 함께 누르면 다섯 칸씩 움직여요.</p>':'')+
  '<div class="ytalk"><b>'+esc(v.host)+'</b><span>'+esc(v.voice)+'</span>'+make('tab:press','주간지 ▶')+'</div>'+
- line(metric('마을 연출 단계 '+v.lv+' / 5',stage,'리그 성장 · 관중 · 우승 반영'),metric(text(c.stadium)||'홈구장',fnum(c.capacity,'석'),a?.cap&&num(c.capacity)!=null?'첫 기록 대비 '+(c.capacity>a.cap?'+':'')+(c.capacity-a.cap).toLocaleString('ko-KR')+'석':'수용 인원'),metric('평균 관중',fnum(c.average,'명'),n?day(n.date)+'　'+text(n.opp):'일정 미확인'))+
+ line(metric('마을 연출 단계 '+v.lv+' / 5',stage,'리그 성장 · 관중 · 우승 반영'),metric(text(c.stadium)||'홈구장',fnum(c.capacity,'석'),a?.cap&&num(c.capacity)!=null?'첫 기록 대비 '+(c.capacity>a.cap?'+':'')+(c.capacity-a.cap).toLocaleString('ko-KR')+'석':'수용 인원'),metric('평균 관중',fnum(c.average,'명'),n?day(n.date)+'　'+text(n.opp):'일정 모름'))+
  line(make('scene','도시 변경'),make('weather','계절과 조명'),make('years','구장 기록'),v.win?make('fest','우승 행사 ▶','gold'):'')+'</div></div>'
 }
 
@@ -1157,7 +1157,7 @@ function movement20(){
  }).join('')+'</svg>'+row('소유 고립',assess14(b).alone.length+'명','미소유 고립',assess14(a).alone.length+'명')+
  line(options('fixture20',g.map((x,i)=>[i,x.date+' '+x.opp]),sel.fixture20||0,'경기 선택'),g.length?make('sheet20','현재 두 배치를 이 경기에 기록','gold'):'',make('tab:scout','보강 후보'))+
  W().sheets.slice().reverse().map((t,i)=>line(row(t.date,t.opp,t.score,t.plan),make('readSheet:'+i,sel.sheet===i?'배치 두 개 불러오기 확인':'다시 보기'))).join('')+
- empty('경기별 배치는 감독이 수동으로 남긴 실험 기록이에요. 불러오면 해당 포메이션의 현재 두 배치를 교체해요.'),sel.reverse?'수비 전환':'공격 전환')
+ empty('경기별 배치는 감독이 수동으로 남긴 실험 기록이에요. 불러오면 그 포메이션의 현재 두 배치를 교체해요.'),sel.reverse?'수비 전환':'공격 전환')
 }
 function recap20(){
  const all=years20(),years=all.slice(-10),count=years.reduce((n,y)=>n+y.t.length,0),first=years[0],last=years.at(-1);
@@ -1207,7 +1207,7 @@ function world20(){
 function health20(){
  return over('성능과 기록 보호','FPS는 이 화면이 열려 있을 때만 짧게 측정해요.',make('measure20','2초 측정'))+
  line(metric('화면 갱신율',sel.fps||'—','브라우저 프레임'),metric('JS 메모리',sel.heap||'—','브라우저가 제공할 때'),metric('구단 기록','저장 공간 약 '+Math.ceil(new Blob([store.raw||'']).size/1024).toLocaleString('ko-KR')+' KB'))+
- block('안전 모드',line(make('safe20',W().safe?'안전 모드 해제':'안전 모드 켜기','gold'),make('tab:settings','설정'))+empty('안전 모드에서는 거리 움직임, 사진 불러오기, 자동 앨범 갱신과 음악을 쉬어 갑니다. 손상된 저장소는 덮어쓰지 않아요.'))+
+ block('안전 모드',line(make('safe20',W().safe?'안전 모드 해제':'안전 모드 켜기','gold'),make('tab:settings','설정'))+empty('안전 모드에서는 거리 움직임, 사진 불러오기, 자동 앨범 갱신과 음악을 쉬어 가요. 손상된 저장소는 덮어쓰지 않아요.'))+
  empty('감독의 기록은 야고비의 세이브별 백업으로 관리해요.')
 }
 function read20(){
@@ -1341,7 +1341,7 @@ function cost100(){
 }
 function controls100(){
  return '<details id="cost100"><summary>전송 자료 선택 · 역할별 사용 기록</summary>'+line(...Object.entries(buckets100).map(([k,l])=>'<label><input type="checkbox" data-scope="'+k+'" '+(sel['scope_'+k]!==false?'checked':'')+'> '+l+'</label>'))+
- '<small>부분을 선택 해제하면 해당 묶음을 뺍니다. 연감·특집에도 구단과 선수 정보가 포함될 수 있어요. 전부 해제하면 질문과 지시문만 보냅니다. 자료 확인으로 실제 내용을 보세요. 이어 묻기는 직전 답변을 포함해요.</small><p id="est100"></p><p id="meter100"></p><small>이 창에서 발송을 시도한 횟수예요. 입력은 UTF-8 바이트의 절반, 답변 여유분은 강도별 320·800·1,700토큰으로 추정해요. 실제 집계와 한도는 야고비 사용량을 확인하세요.</small></details>'
+ '<small>부분을 선택 해제하면 그 묶음을 빼요. 연감·특집에도 구단과 선수 정보가 포함될 수 있어요. 전부 해제하면 질문과 지시문만 보냅니다. 자료 확인으로 실제 내용을 보세요. 이어 묻기는 직전 답변을 포함해요.</small><p id="est100"></p><p id="meter100"></p><small>이 창에서 발송을 시도한 횟수예요. 입력은 UTF-8 바이트의 절반, 답변 여유분은 강도별 320·800·1,700토큰으로 추정해요. 실제 집계와 한도는 야고비 사용량을 확인하세요.</small></details>'
 }
 function bindAI100(){
  const field=$('#question20'),panel=$('#cost100');if(!field||!panel)return;

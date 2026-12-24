@@ -61,7 +61,7 @@
     var bench = Object.keys(byN).filter(function (n) { return !inXI[n]; }).map(best).filter(Boolean).sort(function (a, b) { return score(b) - score(a); }).slice(0, 7);
     // cab-form-v1 (PC 12-06: label 4-1-2-2-1 while the season's most-used shape is 4-2-3-1): the pitch is FM's XI now, so say so,
     // and name the most-used shape beside it when they differ (formation rule: summaries show the most-used shape).
-    var shapeTxt = esc(d.formation || ''); try { var U0 = (Y.formUse(d) || [])[0]; if (d.formation && U0 && U0.n > 0 && U0.name !== d.formation) shapeTxt = '지금 FM 전술 ' + esc(d.formation) + ' · 가장 많이 쓴 모양 ' + esc(U0.name); } catch (e) { }
+    var shapeTxt = esc(Y.formNow(d)); try { var U0 = (Y.formUse(d) || [])[0]; if (d.formation && U0 && U0.n > 0 && U0.name !== d.formation) shapeTxt = '지금 FM 전술 ' + shapeTxt + ' · 가장 많이 쓴 모양 ' + esc(Y.formLabel(U0.name, U0.slots)); } catch (e) { }
     return '<div class="cab' + (nR >= 6 ? ' r6' : '') + '"><div class="cab-hd"><h3>🏆 ' + esc(d.club || '') + ' 베스트 11 진열장</h3><small>' + shapeTxt + ' · 자리마다 그 선수의 가장 귀한 카드 (판 번호 › 희귀도 › 레벨) · 스샷 찍기 좋게</small></div>'
       + '<div class="cab-pitch"><div class="cab-ln"></div><div class="cab-ci"></div>' + spots + '</div>'
       + '<div class="cab-foot"><div class="cab-box"><b>🎞️ 판 번호 모음</b> <small>모은 카드 ' + tot + '장 중' + (nBye ? ' · 작별 카드 ' + nBye + '장은 판 번호가 없어요' : '') + '</small><div class="cab-pr">' + pr + '</div></div>'

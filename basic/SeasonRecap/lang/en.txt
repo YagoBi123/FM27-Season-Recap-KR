@@ -2791,7 +2791,9 @@ update.toast.title = Season Recap v{version} is out
 update.toast.title.hotfix = Season Recap hotfix v{version} is out
 update.toast.hint = Press the update chip at the top of the Yagobi window to install it. Best done after the match.
 mid.toast.title = Your mid-season review is ready
-mid.toast.hint = Press {key} to open it. It won't open by itself.
+mid.toast.window = {n} days to the January window
+mid.toast.today = The January window opens today
+mid.toast.hint = Press {key} for your mid-season review. It won't open by itself.
 update.button = 🔔 New version v{version}
 fut.guide.title = How the card numbers work
 fut.guide.scale = Card numbers come from the game's attributes (1-20). One attribute on the card scale: 25 + attribute × 3.6 (10 → 61 · 12 → 68 · 14 → 75 · 16 → 83 · 18 → 90 · 20 → 97). Each stat is a weighted mean of the attributes below.
@@ -3149,6 +3151,7 @@ recap.set.art.on = Background picture: on
 recap.set.art.off = Background picture: off
 recap.set.full = ★ Turn on the whole of Yagobi
 recap.set.hint = This is the in-game season recap only. The Yagobi program is not needed, and nothing is read during matches, so it stays light. Open the recap any time with the key above (mid-season = so far, season end = the whole season). Records stay; switch to the whole of Yagobi any time.
+recap.set.hint.ov = This is the in-game season recap with the match overlays. The Yagobi program is not needed. Change what shows during matches in the overlay settings, and open the recap any time with the key above (mid-season = so far, season end = the whole season). Records stay; switch to the whole of Yagobi any time.
 recap.set.ver = Yagobi recap v{ver}
 recap.set.latest = up to date
 recap.set.newer = New version v{ver} (installs when FM is closed)

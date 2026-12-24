@@ -10,9 +10,11 @@ namespace SeasonReview
         private string _capWhere = "board";
         private bool FmCaptionOn => _capOn && _capWhere != "chat";
         private bool MayDrawCaption => FmCaptionOn && !InFmPushStore.ChatLeaseActive;
-        private bool SoloCaption => FmCaptionOn && _capWhere == "solo";
+        // ht-seat-v2 (PC 12-24, half-time with nothing moved): joined to the board it hung over the badges of FM's score. In a break it leaves the board
+        // for the empty right part of FM's head; a board that was closed or folded keeps it.
+        private bool SoloCaption => FmCaptionOn && (_capWhere == "solo" || _deskBreak && !_mvBoard.Folded && !_mvBoard.IsClosed(OverlayMatchKey));
         private bool DeskEnabled => _boardOn || _infoOn || FmCaptionOn;
-        private bool StatsVisibleNow => _infoOn && !_ifAside && !_mvInfo.IsClosed(OverlayMatchKey) &&
+        private bool StatsVisibleNow => _infoOn && !_deskBreak && !_ifAside && !_mvInfo.IsClosed(OverlayMatchKey) &&
             (_mvInfo.HasCustomPos || !((IsInFmGoalShowing && _igPlace == _infoPlace) ||
                 (IsInFmScorerShowing && _scorerPlace == _infoPlace) || (_pkVisible && _infoPlace == "tc" && !_mvPk.HasCustomPos)));
         private bool BoardVisibleNow => (_boardOn || (FmCaptionOn && !SoloCaption)) && !_ifAside &&
@@ -31,7 +33,8 @@ namespace SeasonReview
         }
         private static (float Width, float X, float Y) BoardSeat(float unit)
         {
-            float width = Mathf.Min(556f * unit, BoardGapWidth());
+            // As large as the web board (600 px): on a 1440p screen it was 741 px and lay over the head of FM's data screen (PC 12-23). Never under 450 units.
+            float width = Mathf.Min(Mathf.Clamp(600f / PpPanelScale(), 450f * unit, 556f * unit), BoardGapWidth());
             return (width, _scaleW * .464f / PpPanelScale() - width * .5f, 6f * unit);
         }
 
@@ -42,7 +45,9 @@ namespace SeasonReview
             private Action _onTap;
             private float _stripWidth, _stripHeight, _stripUnit, _stripZoom;
             private int _stripScreenW, _stripScreenH;
-            private float _stripRight;
+            private bool _stripRest;   // half-time: FM's own bar with its score and buttons is at the top
+            private bool _restSeat, _restMoved;   // the 비서 stands in the empty right part of FM's half-time head; moved by hand during this break
+            private float _stripRight, _stripUnder;   // _stripUnder: lower edge of the board the last time this was placed
 
             // strip-axes-v1: height is the size of the type, width is the room the row gets. The row is laid
             // out in width / height units, so a narrow or tall strip drops to its short form instead of
@@ -100,10 +105,13 @@ namespace SeasonReview
             internal void PlaceStrip(float width, float height, float unit, bool bottom)
             {
                 if (_holder == null || width <= 0 || height <= 0) return;
-                if (_stripWidth == width && _stripHeight == height && _stripUnit == unit && _stripZoom == _scale &&
+                float under = Id == "cap" && _owner?._boardVisible == true ? _owner._mvBoard.StripBounds.yMax : 0f;
+                bool rest = _owner?._deskBreak == true;
+                if (_stripRest == rest && _stripUnder == under && _stripWidth == width && _stripHeight == height && _stripUnit == unit && _stripZoom == _scale &&
                     _stripBottom == bottom && _stripScreenW == _scaleW && _stripScreenH == _scaleH) return;
-                _stripWidth = _approxW = width;
-                _stripHeight = height;
+                _stripWidth = _approxW = width; _stripUnder = under;
+                if (!rest) _restMoved = false;
+                _stripHeight = height; _stripRest = rest;
                 _stripUnit = unit;
                 _stripBottom = bottom;
                 _stripScreenW = _scaleW;
@@ -133,6 +141,17 @@ namespace SeasonReview
                 }
                 if (HasCustomPos) { _x = x; _y = y; }
                 else { _defX = x; _defY = y; }
+                // cap-under-v1 (PC 12-23: the taller board lay under the 비서): a place saved below the old, lower board moves down with the new one.
+                if (_stripUnder > 0f)
+                {
+                    var board = _owner._mvBoard.StripBounds;
+                    if (x < board.xMax && x + w > board.xMin && y < board.yMax && y + h > board.yMin && board.yMax + 4f * _stripUnit + h <= sh) y = board.yMax + 4f * _stripUnit;
+                }
+                if (_stripRest) y = Mathf.Min(Mathf.Max(y, .058f * sh), Mathf.Max(0f, sh - h));   // drawn lower, the saved place stays (st-ht-v1 of the web stage)
+                // ht-seat-v1 (PC 12-23, half-time): it lay over the momentum graph and a player's name. FM's half-time and full-time screens leave the
+                // right part of their head (.60 to .98 of the width, .12 to .28 of the height) empty; the saved place stays for the match.
+                _restSeat = _stripRest && Id == "cap" && !_restMoved && w <= .36f * sw && h <= .14f * sh;
+                if (_restSeat) { x = .98f * sw - w; y = .2f * sh - h * .5f; }
                 _holder.style.left = x;
                 _holder.style.top = y;
                 if (Id == "board" && _owner != null) _owner._infoBuiltPlace = null;

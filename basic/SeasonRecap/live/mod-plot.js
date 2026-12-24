@@ -21,7 +21,7 @@
   function md(s) { var p = String(s || '').slice(5, 10).split('-'); return p.length === 2 ? +p[0] + '/' + +p[1] : ''; }
   function isFriendly(c) { return /친선|friendly/i.test(String(c || '')); }
   function isLg(m) { return m.lg === true || m.league === true || (m.lg !== false && m.league !== false && /리그|league|division|championship|premier|챔피언십|프리미어|분데스|라리가|세리에|에레디비시/i.test(String(m.comp || '')) && !/컵|cup|trophy|shield|플레이오프|play-?off/i.test(String(m.comp || ''))); }
-  function mlog(d) { try { return (Y.recordMatches(d) || []).filter(function (m) { return m && m.date && m.res && (!m.club || m.club === d.club) && !isFriendly(m.comp); }); } catch (e) { return []; } }
+  function mlog(d) { try { var gd = String(d.gameDate || '').slice(0, 10), dated = /^\d{4}-\d\d-\d\d$/.test(gd); return (Y.recordMatches(d) || []).filter(function (m) { return m && m.date && m.res && (!m.club || m.club === d.club) && !isFriendly(m.comp) && !(dated && String(m.date).slice(0, 10) > gd); /* past-only-v1: a match dated after the game's date (an old save loaded again) is not a past meeting for a story; the record stays */ }); } catch (e) { return []; } }
   function mcl(d) { try { var J = d.clubJoined || ''; return (Y.mcStore(d).list || []).filter(function (r) { return r && r.date && r.hs != null && !isFriendly(r.comp) && !(J && String(r.date).slice(0, 10) < J); }); } catch (e) { return []; } }   // club-join-v1: the old club's games are not this club's story
   function lgs(d) { try { return Y.lgAll ? Y.lgAll(d) || [] : []; } catch (e) { return []; } }
   function live(d) { try { if (Y.matchOn && Y.matchOn()) return true; } catch (e) { } var m = d && d.liveMatch && d.liveMatch.match; return !!(m && m.live && !m.done); }
@@ -35,8 +35,8 @@
   function rivalOf(d, opp) { try { var r = Y.rivalOf ? Y.rivalOf(d, opp) : null; return r && r.tier && r.tier !== 'area' ? r : null; } catch (e) { return null; } }
   function note(ic, t, s, go) { try { if (Y.onNote) Y.onNote(ic, t, s, go || ''); } catch (e) { } }
   function posIf(d, add) {   // where we would stand with `add` points (everybody else as the table has them now)
-    var T = d.table || [], m = me(d); if (!m || T.length < 4) return 0; var mp = (+m.points || 0) + add, mg = +m.gd || 0, p = 1;
-    T.forEach(function (r) { if (r.mine) return; if ((+r.points || 0) > mp || ((+r.points || 0) === mp && (+r.gd || 0) > mg + (add === 3 ? 1 : add === 0 ? -1 : 0))) p++; }); return p;
+    var T = d.table || [], m = me(d); if (!m || T.length < 4) return 0; var mp = (+m.points || 0) + add, mg = (+m.gd || 0) + (add === 3 ? 1 : add === 0 ? -1 : 0), mf = (+m.gf || 0) + (add === 3 ? 1 : 0), p = 1;   // pos-one-v1: 다득점 too, as 경기 날 창 counts
+    T.forEach(function (r) { if (r.mine) return; if ((+r.points || 0) > mp || ((+r.points || 0) === mp && ((+r.gd || 0) > mg || (+r.gd || 0) === mg && (+r.gf || 0) > mf))) p++; }); return p;
   }
   // plot-worst-v1 (블랙번 5/01 마지막 날: '지면 20위' while Portsmouth 51 · Southampton 50 could pass us with a win): the place a loss can
   // drop us to when every team within 3 points behind wins its own game
@@ -50,28 +50,28 @@
     '.stx-rows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));column-gap:28px}',
     '.stx-row{display:grid;grid-template-columns:24px minmax(0,1fr) 84px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--hair)}',
     '.stx-n{width:22px;height:22px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:12px;font-weight:800}',
-    '.stx-t{min-width:0}.stx-t b{display:block;font-size:14.5px;line-height:1.35}.stx-t small{display:block;color:var(--faint);font-size:12px;margin-top:1px}',
+    '.stx-t{min-width:0}.stx-t b{display:block;font-size:15px;line-height:1.35}.stx-t small{display:block;color:var(--faint);font-size:12px;margin-top:1px}',
     '.stx-tag{display:inline-block;font-size:11px;font-weight:800;border-radius:4px;padding:1px 6px;margin-right:6px;vertical-align:1px;background:var(--soft);color:var(--muted)}',
     '.stx-tag.rv{background:rgba(var(--uic1_13_2r, 239, 68, 68), .14);color:var(--bad)}.stx-tag.rc{background:rgba(var(--uic5_14_2r, 34, 197, 94), .14);color:var(--ok)}.stx-tag.ar{background:rgba(var(--uic10_12_2r, 139, 92, 246), .16);color:var(--uic10_12_2, #8b5cf6)}.stx-tag.ss{background:rgba(var(--uic3_16_2r, 234, 179, 8), .16);color:var(--warn)}.stx-tag.jx{background:rgba(var(--acc-rgb),.14);color:var(--acc-t,var(--acc))}',
     '.stx-tag.ar{color:var(--uic10_16_1, #c4b5fd)}.stx-tag.rv,.stx-no{color:var(--uic1_16_1, #fca5a5)}.stx-ok{color:var(--uic5_17_1, #86efac)}[data-theme="light"] .stx-tag.ar{color:var(--uic10_10_2, #6d28d9)}[data-theme="light"] .stx-tag.rv,[data-theme="light"] .stx-no{color:var(--uic1_10_2, #b91c1c)}[data-theme="light"] .stx-ok,[data-theme="light"] .stx-tag.rc{color:var(--uic5_9_1, #166534)}[data-theme="light"] .stx-tag.ss{color:var(--uic2_10_1, #854d0e)}',
     '.stx-pw{height:6px;border-radius:3px;background:var(--soft);position:relative}.stx-pw i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--acc)}.stx-pwl{font-size:11px;color:var(--faint);text-align:right;margin-top:3px;font-variant-numeric:tabular-nums}',
-    '.stx-wait{font-size:12.5px;color:var(--faint);margin:6px 0 0}.stx-wait b{color:var(--ink);font-weight:600}',
-    '.stx-vo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.stx-vo div{background:var(--soft);border-radius:8px;padding:7px 10px;font-size:13px;min-width:0}.stx-vo em{display:block;font-style:normal;font-size:11.5px;color:var(--faint);font-weight:700;margin-bottom:1px}',
+    '.stx-wait{font-size:13px;color:var(--faint);margin:6px 0 0}.stx-wait b{color:var(--ink);font-weight:600}',
+    '.stx-vo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.stx-vo div{background:var(--soft);border-radius:8px;padding:7px 10px;font-size:13px;min-width:0}.stx-vo em{display:block;font-style:normal;font-size:12px;color:var(--faint);font-weight:700;margin-bottom:1px}',
     '.stx-end{margin-top:12px;padding-top:8px;border-top:1px solid var(--line)}.stx-sub{font-size:12px;font-weight:800;color:var(--muted);margin:0 0 2px}',
-    '.stx-e{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--hair);font-size:13.5px}.stx-e:first-of-type{border-top:0}',
-    '.stx-e span{font-size:11.5px;font-weight:800;border-radius:4px;padding:2px 0;text-align:center}.stx-e small{color:var(--faint);font-size:12px;margin-left:4px}',
+    '.stx-e{display:grid;grid-template-columns:56px minmax(0,1fr);gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--hair);font-size:14px}.stx-e:first-of-type{border-top:0}',
+    '.stx-e span{font-size:12px;font-weight:800;border-radius:4px;padding:2px 0;text-align:center}.stx-e small{color:var(--faint);font-size:12px;margin-left:4px}',
     '.stx-ok{background:rgba(var(--uic5_14_2r, 34, 197, 94), .15);color:var(--ok)}.stx-no{background:rgba(var(--uic1_13_2r, 239, 68, 68), .15);color:var(--bad)}.stx-nx{background:rgba(var(--acc-rgb),.14);color:var(--acc-t,var(--acc))}',
     '@container (max-width:620px){.stx-row{grid-template-columns:24px minmax(0,1fr)}.stx-row>div:last-child{display:none}.stx-vo{grid-template-columns:1fr}}',
     // 용병술 장부
     '.bs-kp{display:grid;grid-template-columns:92px repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}',
     '.bs-gr{border-radius:10px;background:linear-gradient(160deg,rgba(var(--acc-rgb),.30),rgba(var(--acc-rgb),.10));display:grid;place-items:center;text-align:center;padding:6px}.bs-gr b{display:block;font-size:32px;font-weight:900;line-height:1}.bs-gr small{display:block;font-size:11px;color:var(--muted);margin-top:4px}',
-    '.bs-k{background:var(--soft);border-radius:10px;padding:8px 10px;min-width:0}.bs-k em{display:block;font-style:normal;font-size:11.5px;color:var(--faint)}.bs-k b{display:block;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}.bs-k small{display:block;font-size:11.5px;color:var(--faint)}',
+    '.bs-k{background:var(--soft);border-radius:10px;padding:8px 10px;min-width:0}.bs-k em{display:block;font-style:normal;font-size:12px;color:var(--faint)}.bs-k b{display:block;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}.bs-k small{display:block;font-size:12px;color:var(--faint)}',
     '.bs-k b.g{color:var(--ok)}.bs-k b.b{color:var(--bad)}',
     '.bs-tb{margin-top:14px;padding-top:10px;border-top:1px solid var(--line)}.bs-tb h4{margin:0 0 6px;font-size:13px;font-weight:800}.bs-tb h4 small{margin-left:8px;font-weight:400;color:var(--faint);font-size:12px}.bs-na{color:var(--faint);font-size:12px}',
     '.bs-t.bs-tt th:nth-child(1){width:48px}.bs-t.bs-tt th:nth-child(2){width:16%}.bs-t.bs-tt th:nth-child(3){width:auto}.bs-tt td{font-variant-numeric:tabular-nums}.bs-tt td.r{white-space:nowrap}.bs-t.bs-tt th.r{text-align:right}',
-    '.bs-t{width:100%;border-collapse:collapse;font-size:13px}.bs-t th:nth-child(1),.bs-t th:nth-child(3){width:64px}.bs-t th:nth-child(2){width:22%}.bs-t th{font-size:11.5px;color:var(--faint);text-align:left;font-weight:600;padding:4px 6px;border-bottom:1px solid var(--line)}.bs-t td{padding:6px;border-bottom:1px solid var(--hair)}.bs-t td.r{text-align:right;white-space:nowrap}',
-    '.bs-r{font-weight:800;font-size:12px;border-radius:4px;padding:1px 6px}.bs-ys{font-size:10.5px;font-weight:700;border-radius:3px;padding:0 4px;margin-left:5px;background:rgba(var(--uic10_12_2r, 139, 92, 246), .16);color:var(--uic10_12_2, #8b5cf6)}',
-    '.bs-vs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.bs-vs div{background:var(--soft);border-radius:8px;padding:8px 10px;font-size:13px}.bs-vs em{display:block;font-style:normal;font-size:11.5px;color:var(--faint)}.bs-vs b{font-size:14.5px}',
+    '.bs-t{width:100%;border-collapse:collapse;font-size:13px}.bs-t th:nth-child(1),.bs-t th:nth-child(3){width:64px}.bs-t th:nth-child(2){width:22%}.bs-t th{font-size:12px;color:var(--faint);text-align:left;font-weight:600;padding:4px 6px;border-bottom:1px solid var(--line)}.bs-t td{padding:6px;border-bottom:1px solid var(--hair)}.bs-t td.r{text-align:right;white-space:nowrap}',
+    '.bs-r{font-weight:800;font-size:12px;border-radius:4px;padding:1px 6px}.bs-ys{font-size:11px;font-weight:700;border-radius:3px;padding:0 4px;margin-left:5px;background:rgba(var(--uic10_12_2r, 139, 92, 246), .16);color:var(--uic10_12_2, #8b5cf6)}',
+    '.bs-vs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.bs-vs div{background:var(--soft);border-radius:8px;padding:8px 10px;font-size:13px}.bs-vs em{display:block;font-style:normal;font-size:12px;color:var(--faint)}.bs-vs b{font-size:15px}',
     '@container (max-width:700px){.bs-kp{grid-template-columns:repeat(2,minmax(0,1fr))}.bs-gr{grid-column:1/-1}.bs-vs{grid-template-columns:1fr}}'
   ].join('');
   function css() { if (document.getElementById('stx-css')) return; var s = document.createElement('style'); s.id = 'stx-css'; s.textContent = CSS; document.head.appendChild(s); }

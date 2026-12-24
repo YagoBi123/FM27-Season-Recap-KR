@@ -1990,6 +1990,34 @@ namespace SeasonReview
             section.Add(honours);
         }
 
+        private sealed record XiPick(double Score, XiPick Previous, PlayerSeason Player, int Slot);
+
+        /// <summary>How well a player fits one slot, on top of his rating: his most used slot 1.0, a slot he also started in 0.6 to 1.0
+        /// by its share, a natural position 0.5, only the same line 0.2 (never the other flank), the next line -0.4. Null = not there.</summary>
+        private static double? SlotFit(LineupPlayer slot, PlayerSeason p, HashSet<string> natural)
+        {
+            int line = slot.Line ?? -1;
+            if (line == 0 != (p.PositionLine == 0)) return null;   // keepers only in goal
+            string code = slot.Position == null ? null : new string(slot.Position.Where(char.IsLetter).ToArray()).ToUpperInvariant();
+            // Every filled slot counts for more than any rating, so no slot stays empty to keep a better sum.
+            const double filled = 20;
+            if (code != null && p.Position == code) return filled + p.AverageRating + 1.0;
+            int started = 0;
+            if (code != null) p.SlotStarts?.TryGetValue(code, out started);
+            if (started > 0) return filled + p.AverageRating + 0.6 + 0.4 * started / Math.Max(1, p.LineupStarts);
+            string plain = code switch
+            {
+                null => null, "DCL" or "DCR" => "DC", "DMC" or "DMCL" or "DMCR" => "DM", "MCL" or "MCR" => "MC",
+                "AMCL" or "AMCR" => "AMC", "STC" or "STCL" or "STCR" => "ST", _ => code
+            };
+            if (plain != null && natural.Contains(plain)) return filled + p.AverageRating + 0.5;
+            bool flank = plain != null && (plain.EndsWith('L') || plain.EndsWith('R'));
+            string mirror = !flank ? null : plain[..^1] + (plain.EndsWith('L') ? "R" : "L");
+            if (p.PositionLine == line) return filled + p.AverageRating + (mirror != null && natural.Contains(mirror) ? -0.2 : 0.2);
+            if (Math.Abs(p.PositionLine - line) == 1) return filled + p.AverageRating - 0.4;
+            return null;
+        }
+
         /// <summary>
         /// The best eleven by average rating in the shape of the most used formation: each slot
         /// takes the best-rated regular who played that position, or else that line, or else the
@@ -2002,26 +2030,33 @@ namespace SeasonReview
             var pool = _d.Squad.Where(p => p.AverageRating > 0 && p.Appearances >= regular && p.PositionLine >= 0).ToList();
             if (pool.Count < 9) return null;
             var slots = lineup.Players.ToList();
-            var pairs = new List<(LineupPlayer Slot, PlayerSeason Player, double Score)>();
-            foreach (var slot in slots)
-                foreach (var p in pool)
-                {
-                    int line = slot.Line ?? -1;
-                    if (line == 0 != (p.PositionLine == 0)) continue; // keepers only in goal
-                    double score = p.AverageRating;
-                    if (slot.Position != null && p.Position == slot.Position) score += 1.0;
-                    else if (p.PositionLine == line) score += 0.4;
-                    else if (Math.Abs(p.PositionLine - line) == 1) score -= 0.4;
-                    else continue;
-                    pairs.Add((slot, p, score));
-                }
+            // form-pc-v1 (PC 12-23: Laird, a right back who also started on the left, took DL and pushed Lund to DR): the whole eleven
+            // is chosen together. Taking the best single pair first left the last full-back on the wrong side.
             var chosen = new Dictionary<LineupPlayer, PlayerSeason>();
             var taken = new HashSet<PlayerSeason>();
-            foreach (var pair in pairs.OrderByDescending(x => x.Score))
+            var states = new XiPick[1 << slots.Count];
+            states[0] = new XiPick(0, null, null, -1);
+            foreach (var p in pool)
             {
-                if (chosen.ContainsKey(pair.Slot) || taken.Contains(pair.Player)) continue;
-                chosen[pair.Slot] = pair.Player;
-                taken.Add(pair.Player);
+                var natural = new HashSet<string>();
+                SeasonMerit.Positions(p, natural);
+                var fit = slots.Select(s => SlotFit(s, p, natural)).ToArray();
+                for (int mask = states.Length - 2; mask >= 0; mask--)
+                {
+                    if (states[mask] is not { } prior) continue;
+                    for (int i = 0; i < slots.Count; i++)
+                    {
+                        int next = mask | 1 << i;
+                        if (next == mask || fit[i] is not double worth) continue;
+                        double score = prior.Score + worth;
+                        if (states[next] == null || score > states[next].Score + 1e-9) states[next] = new XiPick(score, prior, p, i);
+                    }
+                }
+            }
+            for (var link = states.Where(s => s != null).OrderByDescending(s => s.Score).First(); link.Slot >= 0; link = link.Previous)
+            {
+                chosen[slots[link.Slot]] = link.Player;
+                taken.Add(link.Player);
             }
             // xi-pitch-v2: no keeper reached the appearance bar (keepers shared the season) → the most-used rated keeper
             PlayerSeason stand = null;
@@ -2048,7 +2083,7 @@ namespace SeasonReview
                     float x = sidesKnown ? 50 + slot.IndexAcrossPitch * 19 : 100f * (i + 0.5f) / ordered.Length;
                     return chosen.TryGetValue(slot, out var player)
                         ? new PitchPlayer(player.Name, _s.Decimal(player.AverageRating), x, _d.Artwork?.Face(player.PersonId),
-                            player.SquadNumber is int number ? N(number) : null, player.Goals, player.Assists)
+                            player.SquadNumber is int number ? N(number) : null, player.Goals, player.Assists, slot.Position)
                         : new PitchPlayer("-", null, x, null);
                 }).ToArray());
             }

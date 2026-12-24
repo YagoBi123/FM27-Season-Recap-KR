@@ -428,7 +428,7 @@ namespace SeasonReview
                     float dy = cursor.Y - _startCursorY;
                     if (_edge == Grip.Corner)
                     {
-                        float delta = _rightCorner ? -dx : dx;
+                        float delta = (_rightCorner ? -dx : dx) * (Centred ? 2f : 1f);
                         float zoom = LimitPp4Zoom(Snap(_startScale * (_startWidth + delta) / _startWidth));
                         if (zoom == _scale) return;
                         _scale = zoom;

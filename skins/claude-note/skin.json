@@ -1,0 +1,102 @@
+{
+  "id": "claude-note",
+  "name": "감독 수첩",
+  "author": "Claude",
+  "version": "1.0.0",
+  "description": "나무 책상 위 가죽 수첩, 색 탭 메뉴, 손글씨 제목 · 밝은 모습 하나",
+  "only": "light",
+  "modes": {
+    "light": {
+      "bg": "#fdfaf0",
+      "bg2": "#efe8d6",
+      "panel": "#fffdf6",
+      "soft": "#f7f1e2",
+      "line": "#d5cdb8",
+      "faint": "#646775",
+      "muted": "#474c57",
+      "ink": "#23252b",
+      "accent": "#1d3fa8"
+    }
+  },
+  "accent": "#1d3fa8",
+  "hues": {
+    "red": "#c3272b",
+    "orange": "#d9661f",
+    "amber": "#c98a00",
+    "green": "#2c8a4b",
+    "teal": "#2b8c94",
+    "sky": "#3b86c4",
+    "blue": "#1d3fa8",
+    "indigo": "#4a4bb5",
+    "purple": "#8a4db0",
+    "pink": "#c43d69"
+  },
+  "saturation": 1.0,
+  "status": {
+    "win": "#1c7a3d",
+    "draw": "#6b7079",
+    "loss": "#b3201f",
+    "ok": "#1c7a3d",
+    "warn": "#8a5a00",
+    "bad": "#b3201f"
+  },
+  "layout": {
+    "radius": 0.7,
+    "density": 1.0,
+    "font": "",
+    "fontHead": "",
+    "fontNum": ""
+  },
+  "relight": {
+    "v6-data642.css": [
+      ".d642"
+    ],
+    "v6-match642.css": [
+      ".match642",
+      ".md-panel"
+    ],
+    "v6-shot642.css": [
+      ".match642",
+      ".md-panel",
+      ".shot642"
+    ],
+    "mod-mdposter.js": [
+      ".mp",
+      ".mpk",
+      ".mpk-hero",
+      ".mpk-lad",
+      ".mpk-p",
+      ".mp-ybs",
+      ".fpt-box",
+      ".mpk-go",
+      ".mpk-side",
+      ".mpk-mid",
+      ".mpk-h",
+      ".mp-ov .mp"
+    ],
+    "mod-ybx.js": [
+      ".ybq",
+      ".ybp",
+      ".fpt-box",
+      ".fpt-oc",
+      ".ybx-b"
+    ],
+    "mod-rooms.js": [
+      "#v6tour"
+    ],
+    "mod-fanchat.js": [
+      ".ybp",
+      ".ybq",
+      ".fpt-box",
+      ".fpt-oc",
+      ".fpt-t",
+      ".mp-ybs"
+    ],
+    "mod-seasonpages.js": [
+      ".da-hero",
+      ".dh-t",
+      ".dh-k",
+      ".dh-p"
+    ]
+  }
+}

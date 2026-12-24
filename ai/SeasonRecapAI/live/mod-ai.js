@@ -57,6 +57,7 @@
     var c = CTX[id], b = c && c.build ? function () { return c.build(d); } : BUILD[family(id)]; if (!b) return;
     var r = null; try { r = b(d, id); } catch (e) { Y.diag('ai.build ' + id, e); r = null; }
     if (!r) { Y.toast('🤖', 'AI에게 줄 자료가 아직 없어요', '경기를 조금 더 치른 뒤 다시 눌러 주세요.'); return; }
+    noteRun(d, id);   // run-sig-v1
     ask(d, id, r.task, r.text, r.label || (c && c.what));
   }
   var INFLIGHT = false;
@@ -101,7 +102,7 @@
       var id = BUSY.slice(6), a = s.answers && s.answers[BUSY]; BUSY = null;
       var kept = a && a.data && d ? keep(d, id, a) : null;
       if (kept && ONDONE[family(id)]) { try { ONDONE[family(id)](d, id, kept.o); } catch (e) { Y.diag('ai.done ' + id, e); } }
-      if (kept) refreshBlocks(d, id);
+      if (kept) { noteRun(d, id); refreshBlocks(d, id); }
       if (kept && ONDONE[family(id)]) { }
       else if (kept) { Y.toast('🤖', ((CTX[id] && CTX[id].what) || LABEL[family(id)] || 'AI 글') + ' 도착', DONE[family(id)] || '화면에서 확인해 보세요.'); try { Y.playTone('up'); } catch (e) { } try { Y.rerender(); } catch (e) { } }
       else if (s.askError) { noteFail(s); failed('AI가 쓰지 못했어요', s.askError); }
@@ -196,7 +197,29 @@
   var DONE = { paper: '신문 1면 칼럼 · 스튜디오 · 루머 · 평점 · 독자 편지를 새로 실었어요.' };
   // rb-paper-v1: a match replayed after a reload (no save) with another score gets its own piece; an older piece
   // without the score in its id is kept only when its text carries this score (so the 0-1 column never sits over a 1-2).
+  // run-sig-v1 (PC 12-24: WHU-BIR replayed after a reload, 1-2 both times: 3면 and 5면 kept the first run's article, 'Millar는 골을 넣어 7.2',
+  //   beside today's Iwata 70′): two runs of a day can end alike. The minutes of the goals are noted when a piece is asked for; when the match on
+  //   record has other minutes the piece belongs to the other run and this one gets its own id. No note or half a record: as before.
+  function runSig(d, base, a, b) {
+    var day = (String(base).match(/\d{4}-\d{2}-\d{2}/) || [])[0], n = (+a || 0) + (+b || 0); if (!day || !n || !Y.mcStore) return '';
+    try { var r = Y.mcStore(d).list.filter(function (x) { return x && String(x.date || '').slice(0, 10) === day; })[0];
+      if (!r || +r.hs + +r['as'] !== n) return '';
+      var m = String(r.scorers || '').split(';').map(function (s) { return (s.match(/\d+(?=\s*['′]?\s*(?:\+|\(|,|$))/g) || []).join(','); }), k = m.join(',').split(',').filter(Boolean).length;
+      return k === n ? hash(m.join(';')) : ''; /* short: the host keeps 60 letters of an id */ } catch (e) { return ''; }
+  }
+  function sigs(d) { return Y.loadJson(Y.careerKey(d, 'aipc.run'), {}) || {}; }
+  function noteRun(d, id) {
+    var m = /^((?:paper|analysis)\..+)\.(\d+)-(\d+)(?:\.r.+)?$/.exec(String(id || '')); if (!m) return;
+    var g = runSig(d, m[1], m[2], m[3]); if (!g) return;
+    var o = sigs(d); if (o[id]) return; o[id] = g;
+    var ks = Object.keys(o); if (ks.length > 40) delete o[ks[0]];
+    Y.saveJson(Y.careerKey(d, 'aipc.run'), o);
+  }
   function scId(d, base, a, b) {
+    var id = scId0(d, base, a, b), g = a == null || b == null ? '' : runSig(d, base, a, b); if (!g || id === base) return id;
+    var was = sigs(d)[id]; return was && was !== g ? id + '.r' + g : id;
+  }
+  function scId0(d, base, a, b) {
     if (a == null || b == null) return base;
     var id = base + '.' + a + '-' + b, s = store(d);
     if (s[id] || (ST && ST.answers && ST.answers['piece:' + id])) return id;
@@ -679,6 +702,7 @@
     onStatus: function (s) { return onStatus(Y.state.data, s); }, tick: tick, ask: ask, want: want, get: get, bar: bar, on: on, BUILD: BUILD, LABEL: LABEL, DONE: DONE,
     teamLines: teamLines, topMen: topMen, rateLines: rateLines, clip: clip, tag: aiTag,
     paperColumn: function (d) { var p = paperOf(d), c = p && p.o && p.o.column, g = lastGame(d); if (!c || !g) return null; var ps = [str(c.lead)].concat(arr(c.paragraphs).map(str), [str(c.closing)]).filter(function (t) { return t && t.length > 20; }); if (ps.length < 3) return null; return { title: clip(str(c.title), 60), kick: clip(str(c.kicker), 30), dek: clip(str(c.thesis), 90), paras: ps.slice(0, 7), opp: g.opp, gf: g.gf, ga: g.ga }; },   // col-ai-v1
+    _runId: paperId, _noteRun: noteRun,   // run-sig-v1 (aip_test)
     paperPiece: function (d) { var p = paperOf(d), c = p && p.o && p.o.column; if (!c || !(c.lead || arr(c.paragraphs).length)) return null; return { title: str(c.title), text: [str(c.lead)].concat(arr(c.paragraphs).map(str)).filter(Boolean).join('\n\n'), about: (lastGame(d) || {}).opp || '', piece: 1 }; },   // ai-paper-v2
     paperBar: paperBar, paperCol: paperCol, paperStudio: paperStudio, paperRumors: paperRumors, paperRateLines: paperRateLines, paperLetters: paperLetters,
   };

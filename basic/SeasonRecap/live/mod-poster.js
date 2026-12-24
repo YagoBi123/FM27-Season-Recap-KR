@@ -148,7 +148,7 @@
   function feeText(d, r, fan) {
     if ((r.loan || r.t === 'loan') && (!knownFee(r) || isFree(r))) return '임대';
     if (isFree(r)) return r.t === 'in' ? '자유 이적' : '자유 방출';
-    if (!knownFee(r)) return r.loan || r.t === 'loan' ? '임대' : '금액 미확인';
+    if (!knownFee(r)) return r.loan || r.t === 'loan' ? '임대' : '금액 모름';
     var txt = moneyText(d, +r.amt || 0, +r.feeWon || 0, rateOf(d), fan);
     return !fan && r.compensation ? '보상금 ' + txt : txt;
   }
@@ -665,7 +665,7 @@
     var title = c.fi === -1 ? '한 장으로' : r ? r.n : t;
     var count = c.fi === -1 ? c.bundle.length + '명' : r ? n > 1 ? (c.ids.indexOf(c.fi) + 1) + ' / ' + c.ids.length : '' : n + (c.grp ? '명' : '건');
     var date = ymd(c.d.gameDate).split('.');
-    var sub = c.today ? (date.length === 3 ? date[0] + '년 ' + date[1] + '월 ' + date[2] + '일 확정' : '확정일 미확인') : c.d.season;
+    var sub = c.today ? (date.length === 3 ? date[0] + '년 ' + date[1] + '월 ' + date[2] + '일 확정' : '확정일 모름') : c.d.season;
     return '<div class="ypo-title">' + (c.fi != null && n > 1 ? btn('back', 1, '모아 보기', 'p', '\uE72B') : icon('\uE722')) +
       '<div><h3>' + esc(title) + ' <b>' + esc(count) + '</b></h3><small>' + esc(c.d.club) + (sub ? '<i></i>' + esc(sub) : '') + '</small></div></div>';
   }
