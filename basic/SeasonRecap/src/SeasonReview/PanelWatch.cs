@@ -149,13 +149,50 @@ namespace SeasonReview
             catch (Exception) { }
             return false;
         }
+        // moment-fit-v1 (jacob 12-24 "이 사이즈 맞춰서나오는건어때"): where FM's full-time report draws its match statistics, as shares of FM's screen.
+        // Found by shape, not by name (skins differ): the topmost box in the middle column, between the two line-ups. Read only, and walked
+        // only while a win scene asks for it, six times at most per report.
+        private static VisualElement _reportEl, _reportBox; private static int _reportWalks;
+        internal static bool ReportBox(out UnityEngine.Rect share)
+        {
+            share = default;
+            try
+            {
+                var root = _doc == null ? null : _doc.rootVisualElement;
+                if (!TeamReport || root == null || _reportEl == null || _reportEl.panel == null) return false;
+                var full = root.worldBound;
+                if (full.width < 200f || full.height < 200f) return false;
+                if (_reportBox != null && _reportBox.panel != null && Middle(_reportBox, full, out share)) return true;
+                _reportBox = null;
+                if (_reportWalks++ >= 6) return false;
+                var queue = new System.Collections.Generic.Queue<VisualElement>(128);
+                queue.Enqueue(_reportEl);
+                for (int seen = 0; queue.Count > 0 && seen < 1500; seen++)
+                {
+                    var el = queue.Dequeue();
+                    if (!Shown(el)) continue;
+                    if (Middle(el, full, out var at) && (_reportBox == null || at.y < share.y - .02f)) { _reportBox = el; share = at; }
+                    for (int i = 0, n = Math.Min(60, el.hierarchy.childCount); i < n; i++) queue.Enqueue(el.hierarchy.ElementAt(i));
+                }
+                if (_reportBox == null) return false;
+                Plugin.L.LogInfo("[moment] FM's statistics box: " + (_reportBox.name ?? "?") + " " + share.ToString());
+                return true;
+            }
+            catch (Exception) { _reportBox = null; return false; }   // the scene keeps its usual size
+        }
+        private static bool Middle(VisualElement el, UnityEngine.Rect full, out UnityEngine.Rect at)
+        {
+            var b = el.worldBound;
+            at = new UnityEngine.Rect((b.x - full.x) / full.width, (b.y - full.y) / full.height, b.width / full.width, b.height / full.height);
+            return at.width is >= .4f and <= .72f && at.height is >= .2f and <= .48f && at.y >= .15f && at.yMax <= .8f && Math.Abs(at.center.x - .5f) < .03f;
+        }
         private static bool HasTeamReport(VisualElement body)
         {
             int c = Math.Min(16, body.hierarchy.childCount);
             for (int j = 0; j < c; j++)
             {
                 var ch = body.hierarchy.ElementAt(j);
-                if ((ch?.name is "FullTimeTeamReport" or "HalfTimeTeamReport") && Shown(ch)) return true;
+                if ((ch?.name is "FullTimeTeamReport" or "HalfTimeTeamReport") && Shown(ch)) { if (!ReferenceEquals(ch, _reportEl) && ch.name == "FullTimeTeamReport") { _reportEl = ch; _reportBox = null; _reportWalks = 0; } return true; }
             }
             return false;
         }
