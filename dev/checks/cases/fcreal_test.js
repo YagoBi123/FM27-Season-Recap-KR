@@ -25,4 +25,6 @@ ok('S1', R._score({ us: 0, ts: 0 }) === '아직 0-0이야' && /^2-1 이기는/.t
 const fc = fs.readFileSync(path.join(LIVE, 'mod-fanchat.js'), 'utf8'), css = fs.readFileSync(path.join(LIVE, 'app.css'), 'utf8');
 ok('W1', /Y\.fcReal\.tick\(C, FC, playApi\(\)\)/.test(fc) && /Y\.fcReal\.end\(/.test(fc) && /seg\('real'/.test(fc) && /real: c\.real !== false/.test(fc), '채팅 엔진 연결과 설정 줄');
 ok('W2', /chat-read-a-v1/.test(css) && /\.cc-em \{ display: none !important; \}/.test(css), '읽기 편한 줄 모양');
+const app = fs.readFileSync(path.join(LIVE, 'app.js'), 'utf8');
+ok('W3', /chat-read-a-v1b/.test(css) && /ovf-fs-xl/.test(css) && /' ovf-fs-' \+ z/.test(app) && /seg\('fs'/.test(fc) && /k === 'fs' \? v/.test(fc), '닉네임 색 세 계열, 글씨 크기 설정');
 console.log(all ? 'OK fcreal' : 'FAIL fcreal'); process.exit(all ? 0 : 1);
