@@ -50,7 +50,7 @@ function compile(id) {
   const r1 = v => Math.round(v * 10) / 10;
   function node(n, ox, oy) {
     if (!n) return null; if (Array.isArray(n)) return n.map(q => node(q, ox, oy));
-    const o = { k: n.k, f: n.f || undefined, t: keys(n.pose, n.lite), full: n.full, wz: n.wz };
+    const o = { k: n.k, f: n.f || undefined, t: keys(n.pose, n.lite), full: n.full, wz: n.wz, hz: n.hz && n.hz.map((v, i) => i ? r1(v) : v) };
     if (n.k === 'g') { if (n.pv) o.p = [r1(n.pv[0] - ox), r1(n.pv[1] - oy)]; o.c = n.c.flat(9).map(q => node(q, ox, oy)).flat(9).filter(Boolean); return o; }
     if (n.k === 'x') { Object.assign(o, { x: r1(n.x - ox), y: r1(n.y - oy), w: r1(n.w), h: r1(n.h) }); o.c = n.c.flat(9).map(q => node(q, n.x, n.y)).flat(9).filter(Boolean); return o; }
     let { x, y, w, h } = n;

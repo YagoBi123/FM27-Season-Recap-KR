@@ -56,7 +56,7 @@
       var bx = n.x || 0, by = n.y || 0, px = bx + (n.p ? n.p[0] : (n.w || 0) / 2), py = by + (n.p ? n.p[1] : (n.k === 'n' ? 0 : (n.h || 0) / 2));
       if (n.k === 'n') px = bx;
       x.translate(px + tx, py + ty); if (r) x.rotate(r); if (sh) x.transform(1, sh, 0, 1, 0, 0); if (sx !== 1 || sy !== 1) x.scale(sx, sy); x.translate(-px, -py);
-      if (n.wz && on.wide) { x.translate(px + n.wz[1], py + n.wz[2]); x.scale(n.wz[0], n.wz[0]); x.translate(-px, -py); }   // moment-wide-v1
+      var z = on.half && n.hz || on.wide && n.wz; if (z) { x.translate(px + z[1], py + z[2]); x.scale(z[0], z[0]); x.translate(-px, -py); }   // moment-wide-v1, moment-pair-v1
       if (n.k === 'g') n.c.forEach(one);
       else if (n.k === 'x') { x.beginPath(); x.rect(bx, by, n.w, n.h); x.clip(); x.translate(bx, by); n.c.forEach(one); }
       else if (n.k === 's') {

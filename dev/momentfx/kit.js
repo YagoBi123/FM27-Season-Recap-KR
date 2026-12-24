@@ -34,9 +34,13 @@ const S=(n,pose,o={})=>({k:'s',n,pose,...o});
 const G=(pose,kids,o={})=>({k:'g',pose,c:kids,...o});
 // moment-wide-v1: over FM's result window a win is about 1.9 : 1 and must fill it (scene units 1376 x 720, x from -48 to 1328). CAM enlarges and moves a
 // part there and does nothing in the ordinary 16 : 9 frame, so both share the art. WIDE / SLIM = only in that shape.
-const CAM=(z,dx,dy,kids,cx=640,cy=360)=>({k:'g',c:kids,pv:[cx,cy],wz:[z,dx,dy]});
+const CAM=(z,dx,dy,kids,cx=640,cy=360,hz)=>({k:'g',c:kids,pv:[cx,cy],wz:[z,dx,dy],hz});
+// moment-pair-v1: a win and the MOM share FM's result window, 6 : 4 (mark half). The win then has 1280 x about 1090 units (y from -185 to 905), the MOM
+// about 1140 x 1466 (x 70 to 1210, y -373 to 1093). PUT brings the point (x, y) of its kids to (X, Y) and enlarges them z times, there and nowhere else.
+// The seventh argument of CAM is the same for a part that also has a place in the wide window. HALF = only in that shape.
+const PUT=(z,x,y,X,Y,...kids)=>({k:'g',c:kids,pv:[x,y],hz:[z,X-x,Y-y]}),HALF=(...kids)=>({k:'g',c:kids,f:'half'});
 // A win whose ground (the first `keep` parts) stays and whose drawing grows as one piece in the wide window.
-const wideWin=(id,o,keep,cam,make)=>scene(id,o,O=>{const g=make(O),[z,cy=360,cx=640]=cam;g.c=[...g.c.slice(0,keep),CAM(z,0,0,g.c.slice(keep),cx,cy)];return g});
+const wideWin=(id,o,keep,cam,make)=>scene(id,o,O=>{const g=make(O),[z,cy=360,cx=640]=cam;g.c=[...g.c.slice(0,keep),CAM(z,0,0,g.c.slice(keep),cx,cy,[1,0,0])];return g});
 const WIDE=(...kids)=>({k:'g',c:kids,f:'wide'}),SLIM=(...kids)=>({k:'g',c:kids,f:'!wide'});
 const CUT=(x,y,w,h,pose,kids,o={})=>({k:'x',x,y,w,h,pose,c:kids,...o});
 const CR=(v,x,y,d,pose,o={})=>({k:'c',v,x:x-d/2,y:y-d/2,w:d,h:d,pose,...o});   // h home, a away, u us, p the player's face
