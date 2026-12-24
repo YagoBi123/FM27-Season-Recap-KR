@@ -13,7 +13,7 @@ namespace SeasonReview
         {
             internal readonly record struct Man(string Name, string Who, string Value, string Unit, int No, float Part);
             internal readonly record struct Two(string Name, int A, int B);
-            internal readonly record struct Runner(string Name, string Who, int Place, int Goals, int Today, bool Ours);
+            internal readonly record struct Runner(string Name, string Who, uint Id, int Place, int Goals, int Today, bool Ours);
             internal readonly record struct Rail(string Name, string Value, float Is, float Usual);
             internal string Kind = "", Big, Unit = "", From, To, Minute;
             internal Man[] Men = Array.Empty<Man>();
@@ -34,8 +34,8 @@ namespace SeasonReview
                         case "crew": case "man": case "tally": case "ace": c.Men = List(p, "L", 3, e => new Man(DeskString(e, "n"), JsonStr(e, "w"), DeskString(e, "v"), DeskString(e, "u"), (int)Of(e, "no"), Of(e, "p"))); if (c.Men.Length == 0) return null; break;
                         case "tw": break;
                         case "boot":
-                            c.Field = List(p, "L", 3, e => new Runner(DeskString(e, "n"), JsonStr(e, "w"), (int)Of(e, "rk"), (int)Of(e, "v"), (int)Of(e, "td"), Of(e, "me") > 0f));
-                            if (c.Field.Length != 3 || Array.FindAll(c.Field, r => r.Ours).Length != 1) return null; break;
+                            c.Field = List(p, "L", 3, e => new Runner(DeskString(e, "n"), JsonStr(e, "w"), e.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.Number && id.TryGetUInt32(out uint one) ? one : 0, (int)Of(e, "rk"), (int)Of(e, "v"), (int)Of(e, "td"), Of(e, "me") > 0f));
+                            if (c.Field.Length != 3 || Array.FindAll(c.Field, r => r.Ours).Length > 1) return null; break;
                         case "mo":
                             c.Swing = List(p, "v", 24, e => Fine(e.GetSingle())); c.At = (int)Of(p, "at"); c.Minute = DeskString(p, "k");
                             if (c.Swing.Length < 3 || c.At < 0 || c.At > c.Swing.Length) return null; break;
@@ -89,7 +89,7 @@ namespace SeasonReview
                 return new BoardArt.Ace { Tag = page.Tag, A = page.A, B = page.B, NameA = p.Men[0].Name, NameB = p.Men[1].Name, WhoA = ArtFace(p.Men[0].Who), NoA = ShirtNo(p.Men[0].No), NoB = ShirtNo(p.Men[1].No), InkA = ours, InkB = theirs, Rows = twos };
             }
             if (p.Kind == "boot")
-                return new BoardArt.Chase { Tag = page.Tag, Sub = page.Sub ?? "", Men = Array.ConvertAll(p.Field, r => new BoardArt.Chase.Man { Name = r.Name, Who = ArtFace(r.Who), Place = r.Place, Goals = r.Goals, Today = r.Today, Ours = r.Ours }) };
+                return new BoardArt.Chase { Tag = page.Tag, Men = Array.ConvertAll(p.Field, r => new BoardArt.Chase.Man { Name = r.Name, Who = (r.Ours ? ArtFace(r.Who) : null) ?? (r.Id != 0 ? "#" + r.Id.ToString(CultureInfo.InvariantCulture) : null), Place = r.Place, Goals = r.Goals, Today = r.Today, Ours = r.Ours }) };
             if (p.Kind == "crew")
                 return new BoardArt.Squad { Tag = page.Tag, Men = Array.ConvertAll(p.Men, m => new BoardArt.Squad.Man { Name = m.Name, Who = ArtFace(m.Who) ?? m.Name, Value = m.Value, Unit = m.Unit, Part = m.Part, Ink = -1, No = ShirtNo(m.No), Shirt = ours }) };
             float Share(float v, float usual) => 100f * v / (Math.Max(1f, Math.Max(v, usual)) * 1.12f);

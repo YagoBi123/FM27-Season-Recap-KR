@@ -731,7 +731,7 @@ namespace SeasonReview
             if (men == null) return;
             try
             {
-                LabFaces.Find(men.Where(p => p.id.HasValue).Select(p => p.id.Value));
+                LabFaces.Find(men.Where(p => p.id.HasValue).Select(p => p.id.Value).Concat(LiveHub.RaceIds));   // race-face-v1: the league's top scorers in the same walk
                 foreach (var p in men) p.pf = p.id is uint id && LabFaces.Has(id) ? id : null;
             }
             catch (Exception) { }

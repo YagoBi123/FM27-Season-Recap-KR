@@ -7,14 +7,13 @@
 #stBoard[data-ovt] #ovBoard.w1 .cb{border-radius:var(--r);background:var(--bg)}
 #stBoard[data-ovt] #ovBoard.w1 .cb.gold{background:var(--bgg,var(--bg))}
 #stBoard[data-ovt] #ovBoard.w1 .cb.red{background:var(--bgr,var(--bg))}
-#stBoard[data-ovt] #ovBoard.w1 .cb.bt{background:var(--bg)}
 #stBoard[data-ovt] #ovBoard.w1 .pn,#stBoard[data-ovt] #ovBoard.w1 :is(.gold,.red) .pn{background:var(--pn)}
 #stBoard[data-ovt] #ovBoard .tb,#stBoard[data-ovt] #ovBoard :is(.gold,.red) .tb{color:var(--tagt)}
 #stBoard[data-ovt] #ovBoard .tb b,#stBoard[data-ovt] #ovBoard :is(.gold,.red) .tb b{padding:0;border-radius:0;background:none;color:var(--tagc)}
 #stBoard[data-ovt] #ovBoard .dots i{background:var(--dot,rgba(255,255,255,.35))}
 #stBoard[data-ovt] #ovBoard .dots i.on{background:var(--tagc)}
 #stBoard[data-ovt] #ovBoard .up{color:var(--upc,#3ddc84)}
-#stBoard[data-ovt] #ovBoard :is(.bn b,.vn b,.lbs b,.lbsco,.lbr b,.kp b,.v2 .tx b,.lbh b,.bh span,.br>b,.lbp b,.gb b,.lbw p b,.ld div,.lbhs b){font-family:var(--ff);font-weight:var(--fw,900)}
+#stBoard[data-ovt] #ovBoard :is(.bn b,.vn b,.lbs b,.lbsco,.lbr b,.kp b,.v2 .tx b,.k-boot .p3 b,.lbh b,.lbp b,.gb b,.lbw p b,.ld div,.lbhs b){font-family:var(--ff);font-weight:var(--fw,900)}
 #stBoard[data-ovt] #ovBoard :is(.bn b,.bn.rk small,.lbn .bn b small,.vn b,.lbs b,.lbsco.on,.lbp b,.lbw p b,.lbhs b){color:var(--num,var(--ink))}
 #stBoard[data-ovt] #ovBoard .vs.la .vn>div:last-child b,#stBoard[data-ovt] #ovBoard .vs.lb .vn>div:first-child b,#stBoard[data-ovt] #ovBoard .lbc>.lbsco:not(.on),#stBoard[data-ovt] #ovBoard .lbr b{color:var(--sub)}
 #stBoard[data-ovt] #ovBoard .lbr :is(.la b:first-child,.lb b:last-child),#stBoard[data-ovt] #ovBoard .lbr>div:not(.la):not(.lb) b{color:var(--ink)}
@@ -26,8 +25,11 @@
 #stBoard[data-ovt] #ovBoard :is(.vr s i,.gb s i,.lbr s.l i,.lbp .on s i,.aw .lbr s i){background:var(--hotf,var(--hot));border-right-color:var(--sep,transparent)}
 #stBoard[data-ovt] #ovBoard :is(.lbr s i,.lbp s i,.aw .lbr s.l i){background:var(--foef,var(--foe))}
 #stBoard[data-ovt] #ovBoard :is(.lbr s.l i,.aw .lbr s:not(.l) i,.lbp .on s i){background:var(--hotf,var(--hot))}
+#stBoard[data-ovt] #ovBoard .k-boot .p3.me{background:var(--mine);color:var(--mei,var(--ink));border-radius:var(--mer,0)}
+#stBoard[data-ovt] #ovBoard .k-boot .ps3 .p3.me b{color:var(--mec,var(--p3c,var(--ink)))}
+#stBoard[data-ovt] #ovBoard .k-boot .p3.me b small{color:inherit}
 #stBoard[data-ovt] #ovBoard .p3 u i{background:var(--manf,var(--rc))}
-#stBoard[data-ovt] #ovBoard .p3>.fc,#stBoard[data-ovt] #ovBoard .fc.xs,#stBoard[data-ovt] #ovBoard .v2 .fc.xl,#stBoard[data-ovt] #ovBoard .gi,#stBoard[data-ovt] #ovBoard .br :is(.bf,.bf img){background-color:var(--ph)}
+#stBoard[data-ovt] #ovBoard .p3>.fc,#stBoard[data-ovt] #ovBoard .fc.xs,#stBoard[data-ovt] #ovBoard .v2 .fc.xl,#stBoard[data-ovt] #ovBoard .gi{background-color:var(--ph)}
 #stBoard[data-ovt] #ovBoard .lt .on{background:var(--mine)}
 #stBoard[data-ovt] #ovBoard .lt em{color:var(--hot2,var(--hot))}
 #stBoard[data-ovt] #ovBoard .v2 .ld div{background:var(--cell);border-radius:0;color:var(--ink)}
@@ -63,15 +65,6 @@
 #stBoard[data-ovt] #ovBoard .rn>i b{background:var(--hole);color:var(--ink)}
 #stBoard[data-ovt] #ovBoard .pn>span{background:linear-gradient(90deg,transparent,var(--capb) 40%);color:var(--capc,#fff)}
 /* the race */
-#stBoard[data-ovt] #ovBoard .bt .bh{background:var(--hd);color:var(--hdc)}
-#stBoard[data-ovt] #ovBoard .br:nth-child(even){background:var(--alt,transparent)}
-#stBoard[data-ovt] #ovBoard .br.me{background:var(--mine)}
-#stBoard[data-ovt] #ovBoard .br.out{border-top-color:var(--ax)}
-#stBoard[data-ovt] #ovBoard .br u{background:var(--tr)}
-#stBoard[data-ovt] #ovBoard .br u i{background:var(--foef,var(--foe))}
-#stBoard[data-ovt] #ovBoard .br.me u i{background:var(--hotf,var(--hot))}
-#stBoard[data-ovt] #ovBoard .br.me>b{color:var(--mec,var(--ink))}
-#stBoard[data-ovt] #ovBoard .br>small em{color:var(--upc,#3ddc84)}
 /* 비서 joined under the board */
 #stBoard[data-ovt] #ovBoard.w1 .cc{border-radius:0 0 var(--r) var(--r);background:var(--cbg);color:var(--cink)}
 #stBoard[data-ovt] #ovBoard.w1.cap .cb{border-radius:var(--r) var(--r) 0 0}

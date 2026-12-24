@@ -993,9 +993,13 @@
       if (r.me) { o.me = true; if (r.out) o.out = true;
         var p = men.filter(function (x) { return x && x.name && cn(x.name) === cn(r.n); });
         if (p.length === 1 && (+p[0].goals || 0) > 0) o.today = +p[0].goals;   // shown as 'scored today' also when the board already counts it
-        var q = (d.squad || []).filter(function (x) { return x && x.name && cn(x.name) === cn(r.n); });
-        if (q.length === 1 && /^\d+$/.test(String(q[0].id))) o.f = '/img/face/' + q[0].id;
+        // race-face-v1: by his number first, for FM's board can write his name shorter than the squad list does
+        var q = (d.squad || []).filter(function (x) { return x && x.name && r.id != null && String(x.id) === String(r.id); });
+        if (q.length !== 1) q = (d.squad || []).filter(function (x) { return x && x.name && cn(x.name) === cn(r.n); });
+        if (q.length === 1) { o.w = q[0].name; if (/^\d+$/.test(String(q[0].id))) o.f = '/img/face/' + q[0].id; }
       }
+      else if (/^[1-9]\d*$/.test(String(r.id))) o.f = '/img/pface/' + r.id;   // another club: the picture the face packs have, else the plain figure
+      if (/^[1-9]\d*$/.test(String(r.id))) o.id = +r.id;
       return o;
     });
     // boot-race-v4: today's goals go on top only when the board is dated before this fixture (src.pre). A board read today may already
@@ -1847,7 +1851,7 @@
     if (c.key === 'boot' && Array.isArray(c.boot)) {
       var at = c.boot.findIndex(function (r) { return r.me; }), pick = at < 3 ? [0,1,2] : [0,at - 1,at], who = c.boot[Math.max(0,at)];
       return { k:'stake', key:'boot', tag:c.tag + (c.added ? ' · 오늘 골 포함' : c.pre ? ' · 경기 전 순위' : ''), top:'', main:c.main, sub:at < 0 ? '리그 득점 선두' : who.rk > 1 ? who.rk + '위 · ' + c.sub : c.boot.filter(function (r) { return +r.v === +who.v; }).length > 1 ? '공동 1위' : c.sub, c1:c.c1, c2:c.c2, rows:c.rows,
-        pic:fmPic({ pic:{ t:'boot', L:pick.map(function (i) { var r = c.boot[i]; return r && { n:boardText(ln(r.n),16), w:r.n, rk:+r.rk, v:+r.v, td:c.added && r.add ? r.today : 0, me:i === Math.max(0,at) ? 1 : 0 }; }).filter(Boolean) } }) };
+        pic:fmPic({ pic:{ t:'boot', L:pick.map(function (i) { var r = c.boot[i]; return r && { n:boardText(ln(r.n),16), w:r.w || r.n, id:r.id, rk:+r.rk, v:+r.v, td:c.added && r.add ? r.today : 0, me:r.me ? 1 : 0 }; }).filter(Boolean) } }) };
     }
     var list = (c.rows || c.fmr || (c.stats || []).map(function (s) { return { a:'', k:s.k, b:s.v, on:s.hi || undefined }; })
       .concat((c.cond || []).map(function (s) { return fmCond({ a:'', k:s.k, b:s.b }); }))).slice(0,3);

@@ -361,6 +361,19 @@ namespace SeasonReview
             box.style.borderTopColor = box.style.borderRightColor = box.style.borderBottomColor = box.style.borderLeftColor = ink;
         }
 
+        // race-face-v1: "#123" is a player told by his ID, of any club: our own artwork first, then what the face packs gave at the start of
+        // the match (LabFaces). looking: that walk is not over yet.
+        private static ArtworkImage ArtPhoto(string face, out bool looking)
+        {
+            looking = false;
+            if (string.IsNullOrEmpty(face) || face[0] != '#') return LiveHub.FaceByName(face);
+            if (!uint.TryParse(face.Substring(1), NumberStyles.None, CultureInfo.InvariantCulture, out uint id)) return null;
+            var art = LiveHub.LastSeasonData?.Artwork; var own = art?.Face(id);
+            if (own != null && !ReferenceEquals(own, art.Kit)) return own;
+            looking = !LabFaces.Looked(id);
+            return LabFaces.Image(id);
+        }
+
         // Photos come through the board's one decode worker, one at a time. A player without a photo keeps the ball (a goal) or the plain figure.
         private void PumpArtFaces(ArtBoard a)
         {
@@ -382,7 +395,8 @@ namespace SeasonReview
                     slot.Drawn = true;
                     continue;
                 }
-                var face = LiveHub.FaceByName(slot.Part.Face);
+                var face = ArtPhoto(slot.Part.Face, out bool looking);
+                if (looking) continue;
                 if (face == null) { slot.Drawn = true; continue; }
                 if (_ipFaces.TryGetValue(face, out var tex) && tex != null)
                 {
