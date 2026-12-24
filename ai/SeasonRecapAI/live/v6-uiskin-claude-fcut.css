@@ -1353,7 +1353,8 @@ html[data-uiskin="claude-fcut"] #fxfoot{position:sticky;bottom:0;z-index:5;displ
 html[data-uiskin="claude-fcut"] #fxfoot span{display:flex;align-items:center}html[data-uiskin="claude-fcut"] #fxfoot span:first-child{margin-right:-20px}html[data-uiskin="claude-fcut"] #fxfoot kbd{min-width:25px;height:25px;margin-right:8px;padding:0 6px;display:grid;place-items:center;border:2px solid #fff;border-radius:6px;background:none;color:#fff;font:800 13px/1 inherit;font-family:inherit;box-shadow:none}html[data-uiskin="claude-fcut"] #fxfoot em{margin-left:auto;font-style:normal;color:var(--z-mu);font-weight:600}
 @media(max-height:719px),(max-width:899px){html[data-uiskin="claude-fcut"] #fxfoot{display:none}}
 html[data-uiskin="claude-fcut"] body.reportmode #fxfoot{display:none}
-@media(max-width:1420px){html[data-uiskin="claude-fcut"] #fxsea{display:none}html[data-uiskin="claude-fcut"] body.fcut-shell #v6rooms::before,
+@media(max-width:1599px){html[data-uiskin="claude-fcut"] #fxsea{display:none}}
+@media(max-width:1420px){html[data-uiskin="claude-fcut"] body.fcut-shell #v6rooms::before,
 html[data-uiskin="claude-fcut"] body.fcut-shell #v6rooms::after{display:none}}
 @media(max-width:1180px){html[data-uiskin="claude-fcut"] body.fcut-shell header.top{grid-template-columns:auto auto minmax(0,1fr)}html[data-uiskin="claude-fcut"] body.fcut-shell header.top .who{display:none}}
 

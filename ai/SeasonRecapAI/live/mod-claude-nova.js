@@ -33,7 +33,8 @@
     if (!HOME[id]) HOME[id] = [el.parentNode, el.nextSibling];
     if (el.parentNode !== to || (before && el.nextSibling !== before)) to.insertBefore(el, before || null);
   }
-  var BALL = '<svg viewBox="-50 -50 100 100" aria-hidden="true"><path d="' + star(0, 2, 24, 0, .02, .42) + '" fill="#fff"/>' + [0, 1, 2, 3, 4].map(function (i) { return '<path transform="rotate(' + (i * 72 + 36) + ')" d="M-13-44Q0-50 13-44L6-29H-6z" fill="#fff"/>'; }).join('') + '<circle r="46" fill="none" stroke="#fff" stroke-width="2.4"/></svg>';
+  // a plain star on purpose: a ball made of stars is the competition's own mark, and 야고비 ships no official logos
+  var BALL = '<svg viewBox="-50 -50 100 100" aria-hidden="true"><path d="' + star(0, 4, 42, 0, .02, .42) + '" fill="#fff"/></svg>';
   function paint(rooms, room) {
     var top = document.querySelector('header.top'), st = top && top.querySelector('.state'); if (!st) return;
     look(); move('v6rooms', top, st);

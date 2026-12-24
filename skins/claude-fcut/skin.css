@@ -67,7 +67,8 @@ body.fcut-shell #main{flex:1 0 auto;padding-bottom:18px}
 #fxfoot span{display:flex;align-items:center}#fxfoot span:first-child{margin-right:-20px}#fxfoot kbd{min-width:25px;height:25px;margin-right:8px;padding:0 6px;display:grid;place-items:center;border:2px solid #fff;border-radius:6px;background:none;color:#fff;font:800 13px/1 inherit;font-family:inherit;box-shadow:none}#fxfoot em{margin-left:auto;font-style:normal;color:var(--z-mu);font-weight:600}
 @media(max-height:719px),(max-width:899px){#fxfoot{display:none}}
 body.reportmode #fxfoot{display:none}
-@media(max-width:1420px){#fxsea{display:none}body.fcut-shell #v6rooms::before,body.fcut-shell #v6rooms::after{display:none}}
+@media(max-width:1599px){#fxsea{display:none}}
+@media(max-width:1420px){body.fcut-shell #v6rooms::before,body.fcut-shell #v6rooms::after{display:none}}
 @media(max-width:1180px){body.fcut-shell header.top{grid-template-columns:auto auto minmax(0,1fr)}body.fcut-shell header.top .who{display:none}}
 /* ── 방 탭 ── */
 #main>#v6bar{display:flex;align-items:center;flex-wrap:wrap;gap:0 2px;height:auto;min-height:56px;margin:8px 0 12px;padding:0;border:0;border-radius:0;background:none;box-shadow:inset 0 -1px var(--z-l);overflow:visible}
