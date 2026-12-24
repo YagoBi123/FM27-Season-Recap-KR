@@ -1810,40 +1810,11 @@
   }
   window.addEventListener('resize', function () { clearTimeout(window.__fitMid); window.__fitMid = setTimeout(fitMidCol, 200); });
 
-  function gptTodayTheme() {
-    var id = document.documentElement.getAttribute('data-uiskin');
-    return v6On() ? (id === 'gpt-floodlight' ? 'broadcast' : '') : '';   // sk-five-v1: 중계석의 홈 배치 → 전광판
-  }
-  function arrangeGptToday(html, mode, cards) {
-    if (!mode) return html;
-    function take(card) {
-      if (!card) return '';
-      var at = html.indexOf(card);
-      if (at < 0) return '';
-      html = html.slice(0, at) + html.slice(at + card.length);
-      return card;
-    }
-    var alerts = take(cards.live) + take(cards.deadline);
-    var fixture = take(cards.match) || take(cards.feature) || take(cards.next);
-    var brief = take(cards.brief);
-    var form = take(cards.form);
-    var season = take(cards.season);
-    var standings = mode === 'console' ? take(cards.standings) : '';
-    var main = mode === 'broadcast' ? fixture || brief : brief || fixture;
-    var side = mode === 'broadcast' ? (main === brief ? '' : brief) : (main === fixture ? '' : fixture);
-    var summary = mode === 'broadcast' ? season + form : form + season;
-    function region(name, content) {
-      return content ? '<div class="gpt-' + name + '">' + content + '</div>' : '';
-    }
-    return '<div class="gpt-home gpt-' + mode + '">' + region('alerts', alerts)
-      + region('main', main) + region('side', side + standings) + region('summary', summary)
-      + '</div>' + html;
-  }
   window.addEventListener('yagobi:uiskin', function () {
     var now = $('view-now');
     if (now && state.data && !now.classList.contains('on')) (state.dirty || (state.dirty = {})).now = true;
     if (now && state.data && now.classList.contains('on')
-        && (gptTodayTheme() || now.querySelector('.gpt-home') || (state.view === 'now' && v6On()))) renderNow(state.data);
+        && state.view === 'now' && v6On()) renderNow(state.data);
   });
   function ownMore() { try { return localStorage.getItem('yagobi.own.more') === '1'; } catch (e) { return false; } }
   // The theme module gets the same numbers the usual 홈 uses, so nothing is worked out twice.
@@ -1997,7 +1968,7 @@
       lead = '<button type="button" class="ghost" data-nav="nsp@plan">보강 계획 열기 →</button>' + lead;
     html = lead + (otherGames ? liveToday : '') + tdHtml + thHtml + (otherGames ? '' : liveToday) + deadlineToday + html + (matchToday && !hero ? mdayHtml : '') + (hero ? '' : featureToday);   // the big-match feature opens from the hero's ① line
     // Paint the top first, then finish from the same inputs if they have not changed.
-    if (hero && !liveToday && !matchToday && !v.firstChild && !matchOnNow() && !gptTodayTheme() && !potmWorth(d) && UISK.id !== 'pixel-town') {
+    if (hero && !liveToday && !matchToday && !v.firstChild && !matchOnNow() && !potmWorth(d) && UISK.id !== 'pixel-town') {
       setView(v, html);
       v._landing=html;
       const w=innerWidth,h=innerHeight;
@@ -2021,11 +1992,6 @@
       + colA + (motmUp6 && !hero ? monthHtml : '') + (ownUp ? ' ' : safeCard(function () { return nowXiCard(d); }) || (prsH ? modPiece('prs', 'last', [d]) : '') || ('<div class="card nx-card skel sk-one"><h3>⭐ 시즌 베스트 11</h3><p class="empty" style="padding:2px 0 0">' + (skel0 ? '경기를 치르면 자리마다 최고 평점 선수가 서요' : xiEmptyLine(d)) + '</p></div>')   /* xi-one-v1 (jacob 12-08: a big box of grey dots before there is data) */   /* pr122-i */) + xiNext + (motmUp6 ? '' : monthHtml) + (formR ? '' : formToday) + kStrip + '</div><div class="stack">' + colB + infoLow + (monthUp || /bf-potm/.test(briefHtml || '') ? '' : safeCard(function () { return monthCard(d); }) || (prsH ? modPiece('prs', 'depth', [d]) : skel0 ? skelCard('motm', '이달의 선수', 'motm') : '')) + safeCard(function () { return pressNowCard(d); }) + safeCard(function () { return totwNowCard(d); }) + safeCard(function () { return fvNowCard(d); }) + safeCard(function () { return cardsNowCard(d); }) + (moneyChip || moneyKpi || v6Side ? '' : safeCard(function () { return moneyCard(d); })) + (/약속/.test(state.bfFull || '') ? '' : safeCard(function () { return roomBrief(d); })) + safeCard(function () { return notesCard(d); }) + (tacCfg().on ? safeCard(function () { return modPiece('hubx', 'tac', [d]); }) : '') + safeCard(function () { return insightsCard(d); }) + safeCard(function () { return achFeedCard(d, false); })
       + ((d.cupRuns || []).length ? '' : safeCard(function () { return cupsCard(d); })) + '</div></div>' + (cups4 ? '<div class="stack now-cups">' + cups4 + '</div>' : '') + '</div>'
       + (cups4 ? '' : safeCard(function () { return v6On() ? compsHomeLine(d) : cupRunsHtml(d); }));
-    html = arrangeGptToday(html, html.indexOf('class="h642 ha642"') >= 0 ? '' : gptTodayTheme(), {   // fl-home-v1: the new 홈 already opens with 다음 경기; the old 전광판 order left an empty hole and pushed it down
-      live: liveToday, deadline: deadlineToday, match: mdayHtml, feature: featureToday,
-      next: nextCard, brief: bfParts.main, form: formToday, season: tdHtml,
-      standings: standingsToday
-    });
     var wh = window.innerWidth + 'x' + window.innerHeight; if (state.nowWH && state.nowWH !== wh) v._yagobiHtml = '';   // clk-only-v1 (Fable R-1): a new window size draws 홈 fresh, so the folds follow it
     if (d.club && !state.noClub && !matchOnNow() && potmWorth(d)) { html = modPiece('potm', 'home', [d]) + html; var pmL = modPiece('potm', 'lead', [d]), pmAt = mdayHtml ? html.indexOf(mdayHtml) : -1; html = pmAt >= 0 ? html.slice(0, pmAt + mdayHtml.length) + pmL + html.slice(pmAt + mdayHtml.length) : html + pmL; }
     setView(v, html); try { homeKsPlace(v, d); } catch (e) { }
@@ -5675,7 +5641,7 @@
       return ['monospace', 'serif', 'sans-serif'].some(function (b) { return Math.abs(w('"' + name + '", ' + b) - w(b)) > 0.01; });
     } catch (e) { return true; }
   }
-  try { window.addEventListener('storage', function (e) { if (/^yagobi\.(zoom|theme|font|uiskin$)/.test(e.key || '')) { try { applyLook(); } catch (er) { } } }); } catch (e) { }   // ov-zoom-v1: every window follows 글자 크기 at once
+  try { window.addEventListener('storage', function (e) { if (/^yagobi\.(zoom|theme|font|uiskin$|uiink$)/.test(e.key || '')) { try { applyLook(); } catch (er) { } } }); } catch (e) { }   // ov-zoom-v1: every window follows 글자 크기 at once
   // ui-skin-v1 (jacob 12-08 'FM처럼 SKIN · 클로드 2 · GPT 2'): 화면 스킨. 고른 스킨의 파일 v6-uiskin-<id>.css 하나만 불러와 html[data-uiskin] 에 입힌다.
   //   기본(default)은 파일이 없다 = 지금 모양 그대로 · 시작 무게 그대로. 앱의 색은 var(--ui<칸>, 원래 색) 이라 스킨이 칸 값만 정하면 모든 화면 · 팝업 · 경기 중 창이 같이 바뀐다.
   //   Y코인 상점의 스코어보드 · 자막 스킨(ysk- · sbst · mod-ovuni)과는 다른 것: 그건 물건 모양이고 화면 스킨이 바꾸지 않는다 (skins/SKINS-README.md).
@@ -5704,9 +5670,25 @@
   window.addEventListener('storage', function (e) {
     if (e.key === clubLook.key && state.data) syncClubSkin(state.data, true);
   });
-  var UISK_GONE = { 'claude-desk': 'gemini-hud', 'claude-night': 'claude-glass', 'claude-studio': 'gpt-floodlight', 'gpt-today-broadcast': 'gpt-floodlight', 'gpt-monochrome': 'gpt-floodlight', 'gpt-today-console': 'gpt-floodlight', 'claude-data': 'gpt-floodlight', 'gpt-plus': 'claude-classic', 'gpt-draftdesk': 'claude-classic', 'claude-app': 'claude-classic', 'gpt-ember': 'claude-classic', 'gpt-paper': 'claude-classic', 'gpt-today-briefing': 'claude-classic', 'gpt-locker': 'claude-classic', 'gpt-fanzine': 'claude-classic', 'gpt-matchposter': 'claude-classic', 'gpt-clubedition': 'claude-classic', 'gpt-touchline': 'claude-classic' };   // sk-five-v1 (jacob 12-09 '5가지 정도만'): 지운 스킨 → 비슷한 스킨
-  // th-tidy-v1 (jacob 12-16 05:22 KST card A '7개 + 색 고르기'): 분석실 claude-desk → 분석실 · 하늘 (gemini-hud); app looks are now called '테마'
-  function uiSkinWant() { try { var v = localStorage.getItem('yagobi.uiskin') || ''; if (UISK_OWN[v] === 1 && /[?&](overlay|mini)=1/.test(location.search)) return 'claude-classic';   /* own-look-v1: windows over FM keep the dark look */ if (UISK_GONE[v]) { v = UISK_GONE[v]; localStorage.setItem('yagobi.uiskin', v); } if (!v) return 'claude-classic'; return /^[a-z][a-z0-9-]{1,19}$/.test(v) && v !== 'default' ? v : ''; } catch (e) { return ''; } }
+  // ink-v1 (jacob 12-24 21:12 KST '없애고 그냥 먹빛에 색 다르게'): the look-alike themes are gone, their colours live on as 먹빛 colours.
+  //   old theme id → 먹빛 colour ('' = 금색, no file). Ids of themes removed earlier point to where their users had been moved.
+  var UISK_GONE = { 'claude-claret': 'claret', 'gemini-hud': 'sky', 'gemini-broadcast': 'emerald', 'gemini-dugout': 'lime', 'gemini-atelier': 'indigo', 'gemini-matchbook': '', 'claude-glass': 'sky', 'claude-pitch': 'lime', 'claude-trophy': 'wood', 'gpt-floodlight': '',
+    'claude-desk': 'sky', 'claude-night': 'sky', 'claude-studio': '', 'gpt-today-broadcast': '', 'gpt-monochrome': '', 'gpt-today-console': '', 'claude-data': '', 'gpt-plus': '', 'gpt-draftdesk': '', 'claude-app': '', 'gpt-ember': '', 'gpt-paper': '', 'gpt-today-briefing': '', 'gpt-locker': '', 'gpt-fanzine': '', 'gpt-matchposter': '', 'gpt-clubedition': '', 'gpt-touchline': '' };
+  function uiSkinMove(key) { var v = localStorage.getItem(key) || ''; if (!Object.prototype.hasOwnProperty.call(UISK_GONE, v)) return v; if (key === 'yagobi.uiskin') localStorage.setItem('yagobi.uiink', UISK_GONE[v]); v = 'claude-classic'; localStorage.setItem(key, v); return v; }
+  function uiSkinWant() { try { var v = uiSkinMove('yagobi.uiskin'); if (!v) return 'claude-classic'; return /^[a-z][a-z0-9-]{1,19}$/.test(v) && v !== 'default' ? v : ''; } catch (e) { return ''; } }
+  // 먹빛 colour: one small file over the 먹빛 file, read only when a colour other than 금색 is chosen. Missing file → 금색, the choice is kept.
+  function uiInkWant() { try { var v = localStorage.getItem('yagobi.uiink') || ''; return uiSkinWant() === 'claude-classic' && /^[a-z]{1,12}$/.test(v) ? v : ''; } catch (e) { return ''; } }
+  function uiInkApply() {
+    var want = uiInkWant(), root = document.documentElement, old = $('uiinkCss'); if (want === (UISK.ink || '')) return;
+    UISK.ink = want;
+    var done = function (id) { if (old) old.remove(); if (id) root.setAttribute('data-uiink', id); else root.removeAttribute('data-uiink'); try { themeAccent(); } catch (e) { } try { window.dispatchEvent(new CustomEvent('yagobi:uiskin', { detail: { id: UISK.id, ink: id } })); } catch (e) { } };
+    if (!want) { done(''); return; }
+    if (old) old.id = '';
+    var l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'uiinkCss'; l.href = '/v6-uiink-' + want + '.css?b=' + encodeURIComponent(window.BUILD_TAG || '');
+    l.onload = function () { if (UISK.ink === want) done(want); else l.remove(); };
+    l.onerror = function () { l.remove(); if (UISK.ink === want) { done(''); diagNote('uiink ' + want + ' missing'); } };
+    document.head.appendChild(l);
+  }
   function uiSkinOff(id, why, keep) {
     var l = $('uiskinCss'); if (l) l.remove();
     if (document.documentElement.getAttribute('data-uiskin') === id) { document.documentElement.removeAttribute('data-uiskin'); document.documentElement.classList.remove('ypt200'); }
@@ -5728,7 +5710,7 @@
   }
   function lookTheme() { var t = themeNow(), r = document.documentElement; if (t === 'dark') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', t); }   // own-look-v1: a one-light-screen theme also moves the brightness, in the same step as its file
   function uiSkinApply() {
-    var want = uiSkinWant(); if (want === UISK.id || (want && want === UISK.fail)) return;
+    var want = uiSkinWant(); uiInkApply(); if (want === UISK.id || (want && want === UISK.fail)) return;
     var root = document.documentElement, old = $('uiskinCss');
     if (!want) { if (old) old.remove(); root.removeAttribute('data-uiskin'); root.classList.remove('ypt200'); UISK.id = ''; lookTheme(); try { window.dispatchEvent(new CustomEvent('yagobi:uiskin', { detail: { id: '' } })); } catch (e) { } return; }
     var auto = false; try { auto = !localStorage.getItem('yagobi.uiskin'); } catch (e) { }
@@ -30578,7 +30560,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
       });
     }, touchScoutOpen: scOpen, dkRow, dkNeeds, dkKey, scFitMine: function (d, k, group, x, rk) { var LX = scLabX(d); if (LX) { var lf = LX.fit(k, x); if (lf && lf.f != null) return lf.f; } var M = scModel(d), ev = scEval(d, M, x, group, (LX && LX.ip(k)) || rk || null, 'now'); return ev && ev.fit != null ? ev.fit : null; }, scFree, regLeague, dkUrgent, DK_KO, posName, coachName: function () { try { return coachName(); } catch (e) { return '비서'; } }, paperBack: function (d) { return [paperRatingsHtml(d), paperCartoonHtml(d), paperLettersHtml(d)]; }, esc, wxIc, el, md, ymd, faceHtml, loadJson, saveJson, saveKey, careerKey,
     PUNDITS, punditCalls, pundGameTick, pgKey, matchOdds, winRates, winAt, psoOf, winOddsFor: flOddsFor, mcIncKind, mcIncMin, strengths, myTeamName, seedOf,
-    cleanName, boardGist, autoPop, cdReset: function () { CD_MEMO.k = ''; }, resKo, mcOurSubs, mcQsKey, mcOver, xferLearn, offersOf, htDraw, htDeep, lateGear, lateTable, htXgLead, tieOf, fmPath, recentTransfers, transferNewsHtml, pendOut, topDate, mcPreview: mcPreviewCard, coachAv: function () { return coachAv(); }, mcBitPos, mcOrder: function (l, n, d) { var O = mcOrder(l, n, d || state.data); state.mcMenBy = state.mcMenBy || {}; (O.men || []).forEach(function (p) { if (p && p.name) state.mcMenBy[p.name] = p; }); return O; }, mcCardOpen: function (name, anchor) { mcCardOpen(name, anchor); }, mcCondDrop: function (d, p, c) { return mcCondDrop(d || state.data, p, c); }, mcGkMan: function (d, p) { try { return mcGkMan(d || state.data, p); } catch (e) { return false; } }, mcMarkMt, mcMarkCopy, mcOnAt, formUse, compTier, rtClass, popOn, popBusy, clubLogo, pctText, playTone, toast, pauseToggle: gmPauseToggle, bigMatchOf, openBigMatch: function (d) { try { openBigMatch(d || state.data); } catch (e) { } }, bigMatch: function (d) { return bigmOf(d); }, derbyName, rivalOf, recordMatches, teamLogo, matchOn: matchOnNow, goalSound: function (k) { sbxGoalSound(k || sbxSkin()); }, uiSkin: function (id) { if (id != null) { try { localStorage.setItem('yagobi.uiskin', id || 'default'); } catch (e) { } UISK.fail = ''; } uiSkinApply(); return UISK.id; },   // ui-skin-v1 (mod-uiskin.js)
+    cleanName, boardGist, autoPop, cdReset: function () { CD_MEMO.k = ''; }, resKo, mcOurSubs, mcQsKey, mcOver, xferLearn, offersOf, htDraw, htDeep, lateGear, lateTable, htXgLead, tieOf, fmPath, recentTransfers, transferNewsHtml, pendOut, topDate, mcPreview: mcPreviewCard, coachAv: function () { return coachAv(); }, mcBitPos, mcOrder: function (l, n, d) { var O = mcOrder(l, n, d || state.data); state.mcMenBy = state.mcMenBy || {}; (O.men || []).forEach(function (p) { if (p && p.name) state.mcMenBy[p.name] = p; }); return O; }, mcCardOpen: function (name, anchor) { mcCardOpen(name, anchor); }, mcCondDrop: function (d, p, c) { return mcCondDrop(d || state.data, p, c); }, mcGkMan: function (d, p) { try { return mcGkMan(d || state.data, p); } catch (e) { return false; } }, mcMarkMt, mcMarkCopy, mcOnAt, formUse, compTier, rtClass, popOn, popBusy, clubLogo, pctText, playTone, toast, pauseToggle: gmPauseToggle, bigMatchOf, openBigMatch: function (d) { try { openBigMatch(d || state.data); } catch (e) { } }, bigMatch: function (d) { return bigmOf(d); }, derbyName, rivalOf, recordMatches, teamLogo, matchOn: matchOnNow, goalSound: function (k) { sbxGoalSound(k || sbxSkin()); }, uiSkin: function (id, ink) { if (id != null) { try { if (ink != null) localStorage.setItem('yagobi.uiink', ink); localStorage.setItem('yagobi.uiskin', id || 'default'); } catch (e) { } UISK.fail = ''; } uiSkinApply(); return UISK.id; }, uiInk: function () { return uiInkWant(); },   // ui-skin-v1 (mod-uiskin.js)
     goalNote, cancelledNote, cancelledGoal, expiredGoalNote, mcThisSeason,
     get toon4Ready() { return !!(aiState.status && aiState.status.toon4Ready); },
     ovAllows,

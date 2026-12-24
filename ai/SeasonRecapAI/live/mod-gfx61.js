@@ -85,7 +85,7 @@
   add('now', function (root, d, K, Y) {
     var skin = document.documentElement.getAttribute('data-uiskin'), s = d.status || {}, m = d.liveMatch && d.liveMatch.match;
     if (skin === 'pixel-town' || d.phase === 'review' || d.seasonComplete || (m && m.live) ||
-        !d.club || (Y.state && Y.state.noClub) || root.querySelector('.b1642,.gpt-home,.card.livematch')) return;
+        !d.club || (Y.state && Y.state.noClub) || root.querySelector('.b1642,.card.livematch')) return;
     var at = root.querySelector(':scope > .card.hh') || root.querySelector(':scope > .gx7-today,:scope > .card.today,:scope > .cols.now3');
     var n = K.n, e = K.e, played = n(s.played), left = n(s.remaining), pos = n(s.position), pts = n(s.points);
     if (!at || !(played > 0) || !(pos > 0) || pts === null) return;

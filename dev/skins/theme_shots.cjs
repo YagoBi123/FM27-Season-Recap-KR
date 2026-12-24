@@ -16,6 +16,8 @@ const W = 1440, H = 720, OUT_W = 720, QUALITY = 0.6, MAX_FILE = 460 * 1024;
 const arg = n => { const i = process.argv.indexOf(n); return i < 0 ? null : process.argv[i + 1] || ''; };
 const skins = fs.readdirSync(path.join(ROOT, 'skins')).filter(d => /^[a-z]/.test(d) && fs.existsSync(path.join(ROOT, 'skins', d, 'skin.json')))
   .map(d => JSON.parse(fs.readFileSync(path.join(ROOT, 'skins', d, 'skin.json'), 'utf8')));
+// ink-v1: 먹빛 색 (skins/<id>/inks.json) 도 한 장씩. 이름은 claude-classic-sky 처럼.
+for (const s of skins.slice()) { const f = path.join(ROOT, 'skins', s.id, 'inks.json'); if (fs.existsSync(f)) for (const k of JSON.parse(fs.readFileSync(f, 'utf8'))) skins.push({ id: s.id + '-' + k.id, skin: s.id, ink: k.id }); }
 const modesOf = s => s.only ? [s.only] : ['dark', 'light'];
 const fileOf = m => 'v6-art-theme-' + m + '.css';
 
@@ -56,13 +58,13 @@ function serve(live) {
   const { chromium } = require('playwright');
   const srv = await serve(LIVES[0]), url = 'http://127.0.0.1:' + srv.address().port + '/', b = await chromium.launch(), got = { dark: {}, light: {} }, out = arg('--out');
   if (out) fs.mkdirSync(out, { recursive: true });
-  const jobs = []; for (const s of skins) for (const m of modesOf(s)) jobs.push([s.id, m]);
+  const jobs = []; for (const s of skins) for (const m of modesOf(s)) jobs.push([s.id, m, s.skin || s.id, s.ink || '']);
   const conv = await b.newPage();
-  const one = async ([id, m]) => {
+  const one = async ([id, m, skin, ink]) => {
     const cx = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1.5, reducedMotion: 'reduce' });
-    await cx.addInitScript(([id, m]) => { try { localStorage.setItem('yagobi.uiskin', id); localStorage.setItem('yagobi.theme', m); localStorage.setItem('yagobi.whatsnew', '99.9.9'); localStorage.setItem('yagobi.zoom', '100'); } catch (e) { } }, [id, m]);
+    await cx.addInitScript(([id, m, ink]) => { try { localStorage.setItem('yagobi.uiskin', id); localStorage.setItem('yagobi.uiink', ink); localStorage.setItem('yagobi.theme', m); localStorage.setItem('yagobi.whatsnew', '99.9.9'); localStorage.setItem('yagobi.zoom', '100'); } catch (e) { } }, [skin, m, ink]);
     const p = await cx.newPage(); await p.goto(url);
-    await p.waitForFunction(id => document.documentElement.getAttribute('data-uiskin') === id, id, { timeout: 30000 });
+    await p.waitForFunction(([id, ink]) => document.documentElement.getAttribute('data-uiskin') === id && (document.documentElement.getAttribute('data-uiink') || '') === ink, [skin, ink], { timeout: 30000 });
     await p.waitForTimeout(7000);
     for (let i = 0; i < 4; i++) { await p.keyboard.press('Escape'); await p.waitForTimeout(120); }
     await p.addStyleTag({ content: '#toasts,.toast,#v6how{display:none!important}*{caret-color:transparent!important}' });

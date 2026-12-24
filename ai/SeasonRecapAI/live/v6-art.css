@@ -7,8 +7,8 @@ body.mgart{--mgc:22,22,22;--mgp:18,26,38;--mgh:22,22,22;--mgb:16,16,16}
 body.mgart:not(.mgl) header.top{background:linear-gradient(90deg,rgb(var(--mgh)) 0,rgb(var(--mgh)) 30%,rgba(var(--mgh),.74) 55%,rgba(var(--mgh),.5) 100%),var(--mga-home1) center 58%/cover,rgb(var(--mgh))!important}
 /* ② 방 띠: 방 탭 줄 뒤에 지금 화면 그림 (mod-art 가 --mgroom · --mgy 를 정해요) */
 /*   그림은 오른쪽에 제 비율 그대로 (520px, 늘려서 흐려지지 않게) · 왼쪽 끝은 바탕으로 녹이고 오른쪽 끝 '?' 자리는 진하게 */
-body.mgart.mgband.v6:not(.mgnoband):not(.mgl) #v6bar{min-height:58px;align-items:flex-end;padding:0 10px;border-radius:10px 10px 0 0;background:linear-gradient(90deg,rgb(var(--mgb)) 0,rgba(var(--mgb),.55) 30%,rgba(var(--mgb),.08) 62%,rgba(var(--mgb),.2) 86%,rgba(var(--mgb),.82) 100%) right top/520px 100% no-repeat,linear-gradient(transparent 45%,rgba(var(--mgb),.8)),var(--mgroom,none) right var(--mgy,55%)/520px auto no-repeat}
-body.mgart.mgband.v6:not(.mgnoband):not(.mgl) #v6bar button,body.mgart.mgband.v6:not(.mgnoband):not(.mgl) #v6bar .v6room{text-shadow:0 1px 3px rgba(0,0,0,.9)}
+body.mgart.mgband.v6:not(.mgl) #v6bar{min-height:58px;align-items:flex-end;padding:0 10px;border-radius:10px 10px 0 0;background:linear-gradient(90deg,rgb(var(--mgb)) 0,rgba(var(--mgb),.55) 30%,rgba(var(--mgb),.08) 62%,rgba(var(--mgb),.2) 86%,rgba(var(--mgb),.82) 100%) right top/520px 100% no-repeat,linear-gradient(transparent 45%,rgba(var(--mgb),.8)),var(--mgroom,none) right var(--mgy,55%)/520px auto no-repeat}
+body.mgart.mgband.v6:not(.mgl) #v6bar button,body.mgart.mgband.v6:not(.mgl) #v6bar .v6room{text-shadow:0 1px 3px rgba(0,0,0,.9)}
 /* ③ 홈 · 빅매치 띠 (컵 경기 = 관중석 머플러, 팀 색) */
 body.mgart .card.bmcard{background:linear-gradient(90deg,rgba(var(--mgc),.96) 0,rgba(var(--mgc),.76) 30%,rgba(var(--mgc),.52) 100%),var(--mgbm,var(--mga-home1)) center 72%/cover,rgb(var(--mgc))!important}
 body.mgart:not(.mgl) .card.bmcard .bm-grid>div{background:rgba(0,0,0,.42)!important;border:1px solid rgba(255,255,255,.07)}

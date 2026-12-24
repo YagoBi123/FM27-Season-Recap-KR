@@ -151,7 +151,7 @@
     A.tobs = new MutationObserver(go); A.tobs.observe(box, { childList: true }); go();
   }
   function off() {
-    A.sig = ''; var b = document.body; b.classList.remove('mgart', 'mgl', 'mgnoband', 'mgband'); ['--mgroom', '--mgy', '--mgbm'].forEach(function (p) { b.style.removeProperty(p); }); try { var vb0 = document.getElementById('v6bar'); if (vb0) { vb0.style.removeProperty('--mgroom'); vb0.style.removeProperty('--mgy'); } } catch (e) { }   // art-var-v1
+    A.sig = ''; var b = document.body; b.classList.remove('mgart', 'mgl', 'mgband'); ['--mgroom', '--mgy', '--mgbm'].forEach(function (p) { b.style.removeProperty(p); }); try { var vb0 = document.getElementById('v6bar'); if (vb0) { vb0.style.removeProperty('--mgroom'); vb0.style.removeProperty('--mgy'); } } catch (e) { }   // art-var-v1
     if (A.obs) { A.obs.disconnect(); A.obs = null; } if (A.tobs) { A.tobs.disconnect(); A.tobs = null; }   // v6-art.css 링크는 그대로 둬요 (빼면 다시 켤 때 기본값 none 이 이겨요)
     [].forEach.call(document.querySelectorAll('.tw-box.mgpop'), function (x) { x.classList.remove('mgpop'); });
   }
@@ -159,14 +159,14 @@
   function room(key, rk) {
     var want = on(); if (!want) { if (A.on !== false) off(); A.on = false; return; }
     var b = document.body, first = A.on !== true; A.on = true;
-    var lk = (root.getAttribute('data-uiskin') || '') + '|' + (root.getAttribute('data-theme') || '') + '|' + (b.classList.contains('yl') ? 1 : 0);
+    var lk = (root.getAttribute('data-uiskin') || '') + '+' + (root.getAttribute('data-uiink') || '') + '|' + (root.getAttribute('data-theme') || '') + '|' + (b.classList.contains('yl') ? 1 : 0);
     if (first) { A.look = lk; look0(); link('mgArtCss', '/v6-art.css?b=' + BT); b.classList.add('mgart'); watch(); [].forEach.call(document.querySelectorAll('.tw-ov .tw-box'), pop); }   // 색 먼저 읽고 켜요 (밝은 스킨이 잠깐 어둡게 번쩍이지 않게)
     else if (lk !== A.look) { A.look = lk; setTimeout(look, 80); }
     var c = cols(); if ((c ? c.k : '') !== A.col) { A.col = c ? c.k : ''; Object.keys(LOAD).forEach(function (n) { if (TINT[n]) retint(n); }); }
-    var gem = /^gemini-/.test(root.getAttribute('data-uiskin') || ''), t = gem || b.classList.contains('mgl') ? null : band(key || '', rk || ''), bm = rk === 'today' && cupNext();
-    var sig = key + '|' + rk + '|' + gem + '|' + (t ? t.join() : '') + '|' + bm;
+    var t = b.classList.contains('mgl') ? null : band(key || '', rk || ''), bm = rk === 'today' && cupNext();
+    var sig = key + '|' + rk + '|' + (t ? t.join() : '') + '|' + bm;
     if (sig === A.sig) return;   // 4초마다 다시 그려도 바뀐 게 없으면 아무것도 안 해요
-    A.sig = sig; b.classList.toggle('mgnoband', gem);
+    A.sig = sig;
     b.classList.toggle('mgband', !!t);   // 그림 없는 방(홈)은 띠를 키우지 않아요
     // art-var-v1 (12-13 부드럽게): a custom property set on <body> makes the engine restyle EVERY element under it (it inherits),
     // which was a second full style pass on each room change. Only #v6bar reads these two, so they live on #v6bar.
