@@ -443,9 +443,9 @@ test('처음 자리 · 조각마다 FM 안 / 야고비 창 · 고른 것은 그�
     }
   }
   const all = await fixture({ host: true, web: ['on'], cfg: on, startFm: T });
-  assert.match(all.html(), /전부 FM 안<\/b><small>더 가벼움 · 기본/); assert.doesNotMatch(all.html(), /따로 뜨는 창 · 기본/);
+  for (const k of T) { assert.match(tag(all, k, 'fm'), /FM 안 · 기본/); assert.doesNotMatch(tag(all, k, 'web'), /· 기본/); }
   const none = await fixture({ host: true, web: ['on'], cfg: on, startFm: [] });
-  assert.match(none.html(), /따로 뜨는 창 · 기본/); assert.doesNotMatch(none.html(), /가벼움 · 기본/);
+  for (const k of T) { assert.match(tag(none, k, 'web'), /야고비 창 · 기본/); assert.doesNotMatch(tag(none, k, 'fm'), /· 기본/); }
   const web = copy(on); web.pieces.board.web = web.pieces.scorer.web = true; web.pieces.cap.where = 'board';
   assert.equal(sides(await fixture({ host: true, web: ['on'], cfg: web, startFm: T })), 'www', 'who pressed 전부 야고비 창 keeps it');
   const top = await fixture({ host: true, web: ['on'], cfg: on, startFm: T, storage: [['yagobi.stage.cap', 'chat']] });
