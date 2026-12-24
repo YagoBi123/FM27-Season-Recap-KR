@@ -245,6 +245,10 @@ namespace SeasonReview
             // face-dir-v1: a face pack outside the FM27 user folder (another drive); 「설치·관리」 writes it.
             FacePackFolder = Config.Bind("Artwork", "FacePackFolder", "",
                 "Optional face pack folder (several: separate with ;). Empty searches standard FM27 graphics folders only.");
+            // fm-face-v2: faces FM draws itself (newgens) for players no face pack has.
+            if (Config.Bind("Artwork", "FmFaces", true,
+                "Players no face pack has: keep a small copy of the face FM itself shows for them (read only, never during a match). false = the shirt.").Value)
+                FmFaces.Root = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Yagobi", "fmfaces");
             LiveHub.Trace = text => L.LogInfo(text);
             TrophyPack.ReverseOrder = Config.Bind("Artwork", "PackOrderReverse", true,
                 "When two face/logo/trophy packs have the same picture, use the one whose folder name sorts last (FM26/FM27 order). false = the old A to Z order.").Value;
