@@ -213,13 +213,15 @@ namespace SeasonReview
             var page = top ? StepInFmInfoRotation(now) : null;
             // board-one-v1 (jacob 12-24 11:44 KST, A '얼굴 옆 두 줄'; '따로' stays the start, 11:48): the card keeps its size, the piece gets wider by the picture
             // at the left. Without a card, in a break, folded, or where it cannot be drawn, both stand as they do apart.
-            float whole = JoinBoard(page, width * tall, u);
+            var flash = StepFlash(d, page, tall, now); if (flash.W < 0f) return;   // line-v1: on the quiet board a goal or a red card is one thin line
+            bool thinLine = flash.W > 0f;
+            float whole = thinLine ? 0f : JoinBoard(page, width * tall, u);
             bool one = whole > 0f; var place = BoardArt.One.For(NoFace);
-            var art = StepArtBoard(d, page, one ? whole / place.W * BoardArt.Width * BoardArt.One.CardK : width * tall, _mvBoard.Folded, now, one);
+            var art = StepArtBoard(d, thinLine ? null : page, one ? whole / place.W * BoardArt.Width * BoardArt.One.CardK : width * tall, _mvBoard.Folded, now, one);
             if (one && art == ArtTurn.Plain) one = false;
             if (art == ArtTurn.Wait) return;   // the old card is leaving or the new picture is being painted: a quarter second at most
-            bool drawn = art == ArtTurn.Show;
-            float cardHeight = drawn ? BoardArt.Height * (width / BoardArt.Width) : 58 * u;
+            bool drawn = thinLine || art == ArtTurn.Show;
+            float cardHeight = thinLine ? flash.H / tall : drawn ? BoardArt.Height * (width / BoardArt.Width) : 58 * u;
             s.HasPage = page != null;
             bool bottom = SoloCaption;
             TakeWaitingCaption(now); PumpFace(now);
@@ -263,6 +265,7 @@ namespace SeasonReview
                 }
                 else if (page != null && !drawn) PaintBoardCard(d, page);
                 float w = folded ? 100 * u : (page != null ? width : d.CaptionWidth) * tall;
+                if (thinLine) w = Mathf.Max(flash.W, cap && !bottom ? d.CaptionWidth * tall : 0f);
                 if (one) w = whole;
                 float h = one ? whole * BoardArt.One.H / place.W : folded ? 28 * u : ((page != null ? cardHeight : 0) + (cap && !bottom ? d.CaptionHeight : 0)) * tall;
                 if (w != s.Width || h != s.Height)

@@ -49,12 +49,16 @@ namespace SeasonReview
                     case "strip" when _boardOn:
                         string text = DeskString(item, "sub");
                         string key = JsonStr(item, "key") ?? text;
+                        if (key == _deskStripKey && _deskQuiet && _boardFlash?.Kind == "strip" && item.TryGetProperty("line", out var told) && told.GetRawText() is { } raw && raw != _flashTold)
+                        {   // the scorer's name comes a moment after the goal: the same line, its words only
+                            _flashTold = raw; _boardFlash.LineOf = FlashLine(item); _boardFlash.Line = null;
+                        }
                         if (text == "" || key == _deskStripKey || !AdmitInfoItem(item, now)) break;
-                        _deskStripKey = key;
+                        _deskStripKey = key; _flashTold = item.TryGetProperty("line", out var first) ? first.GetRawText() : null;
                         _deskStripGoal = DeskFlag(item, "goalPin");
                         _deskStripUntil = now.AddSeconds(DeskLife(item, 6));
                         _boardFlash = new BoardModel { Kind = "strip", Key = "strip", Tag = _deskStripGoal ? "골" : "경기 속보",
-                            Main = text, Top = "", Sub = "", Image = "none", Revision = ++_boardRevision };
+                            Main = text, Top = "", Sub = "", Image = "none", Revision = ++_boardRevision, LineOf = FlashLine(item) };
                         break;
                 }
             }

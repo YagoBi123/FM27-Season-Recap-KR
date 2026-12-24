@@ -15,6 +15,14 @@ namespace SeasonReview
                 | (string.IsNullOrEmpty(slot.TitleCache) ? 0 : 4)
                 | (_uiHover ? 16 : 0)
                 | (slot.CompactNotice ? 32 : 0);
+            if (slot.LineOn)
+            {   // line-v1: the size follows the picture, the shape is kept for the older card
+                bool fold = slot.Folded != folded;
+                slot.Shape = shape; slot.PushFields = fields; slot.Folded = folded;
+                if (fold) { DressPushLine(slot); slot.LineWide = 0f; }
+                LinePushShape(slot);
+                return;
+            }
             bool structure = !slot.HasShape || slot.Shape != shape || slot.NoticeDirty
                 || ((slot.PushFields ^ fields) & 32) != 0;
             slot.NoticeDirty = false;
@@ -63,6 +71,7 @@ namespace SeasonReview
         {
             slot.FrameW = width;
             slot.FrameH = height;
+            if (slot.LineOn && !slot.Folded) { LayPushLine(slot, width); return; }
             var shape = slot.Shape;
             float k = IpPx(1f);
             float floor = (slot.CompactNotice ? 12f : 11.5f) / PpPanelScale();

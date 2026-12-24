@@ -125,6 +125,11 @@ namespace SeasonReview
         private BoardArt.Tone ArtTone(InFmLook look)
         {
             if (PieceStock("board") && !look.Light && !look.Concept) return ClubTone() ?? _artTones["lab"];
+            return LookTone(look);
+        }
+        /// <summary>The colours of a look that is worn, whatever the board itself wears.</summary>
+        private BoardArt.Tone LookTone(InFmLook look)
+        {
             string id = look.Id + InFmLook.Rgb(look.Bg) + InFmLook.Rgb(look.Accent);
             if (_artTones.TryGetValue(id, out var tone)) return tone;
             if (_artTones.Count > 24) { var lab = _artTones["lab"]; _artTones.Clear(); _artTones["lab"] = lab; }
@@ -144,7 +149,7 @@ namespace SeasonReview
         // club-col-v1: null while the setting is off or the club's crest has not been read yet (then the stock purple stands).
         private BoardArt.Tone ClubTone()
         {
-            if (!InFmPush.ClubCol || LiveHub.ClubColorNow is not { } c) return null;
+            if (!InFmCfg.ClubCol || LiveHub.ClubColorNow is not { } c) return null;
             int rgb = c.R << 16 | c.G << 8 | c.B;
             if (_clubTone == null || _clubToneOf != rgb) { _clubTone = Named(BoardArt.OfClub(rgb), "club" + rgb.ToString("x6")); _clubToneOf = rgb; }
             return _clubTone;

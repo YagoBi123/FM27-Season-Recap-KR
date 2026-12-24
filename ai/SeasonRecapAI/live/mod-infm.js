@@ -132,7 +132,10 @@
     if (pt && !/확률/.test(pt)) lines.push({ t: pt, s: 'dim', b: false });
 
     // The board opens a match with both places and both forms: this card then brings only what the board does not say.
-    if (boardWord()) rows = [];
+    var said = boardWord(); if (said) rows = [];
+    // line-v1: the pieces of the thin line inside FM
+    var bits = { place: said || !(opRow && opRow.pos) ? '' : opRow.pos + '위', form: said || opForm === '-' ? '' : opForm.replace(/-/g, ''),
+      watch: watch && watch.name ? ln(watch.name) + (watch.rating ? ' ' + (+watch.rating).toFixed(1) : '') : '', note: pt && !/확률/.test(pt) ? pt : '' };
     MC.preShownId = id;
     if (!rows.length && !lines.length) { MC.preUntil = 0; return (MC.preItem = null); }
     MC.preUntil = now + 20000;
@@ -140,7 +143,7 @@
       id: 'mcard-pre-' + id, kind: 'card', place: 'tr', ttl: ovTime('mcard', 20, 8, 40), ours: true,
       title: '킥오프 · vs ' + cn(opp),
       sub: [opRow && opRow.pos ? opRow.pos + '위' : '', m.comp || ''].filter(Boolean).join(' · '),
-      rows: rows, lines: lines
+      rows: rows, lines: lines, line: bits
     });
   }
   function collectMatchCards(d, now, out) {
@@ -193,7 +196,8 @@
     return false;
   }
 
-  function ntEnqueue(d, key, title, line, tone, goalRel, faceId) {
+  // line-v1 (jacob 12-24 "C. 얇은 한 줄"): bits = the pieces of the thin line inside FM (tab, name, note, warn); title and line stay for the older card
+  function ntEnqueue(d, key, title, line, tone, goalRel, faceId, bits) {
     if (S.cfg && typeof S.cfg.notice === 'string' && S.cfg.notice.indexOf(/^(m?inj)\|/.test(key) ? 'inj' : /^(tf|trf)\|/.test(key) ? 'trf' : /^ct\|/.test(key) ? 'con' : 'rec') < 0) return;
     if (!key || !line || ntSeenToday(d, key)) return;
     for (var i = 0; i < NT.queue.length; i++) if (NT.queue[i].key === key) return;
@@ -207,7 +211,8 @@
         kind: 'notice', place: 'bl', ttl: ovTime('notice', 6, 3, 20), ours: true,
         title: title,
         img: faceId != null ? ('face:' + faceId) : 'none',
-        lines: [{ t: line, s: tone || 'text', b: false }]
+        lines: [{ t: line, s: tone || 'text', b: false }],
+        line: bits || undefined
       }
     });
   }
@@ -242,8 +247,14 @@
   window.addEventListener('yg:fjsig', function (ev) {
     if (!hasWord('notice') || !S.lastData || !ev || !ev.detail) return;
     var det = ev.detail, txt = ntFormatSig(det);
-    if (txt) ntEnqueue(S.lastData, 'sig|' + det.k + '|' + ((det.o && (det.o.key || det.o.name)) || txt), '기록 · 이정표', txt, 'accent', true, null);
+    if (txt) ntEnqueue(S.lastData, 'sig|' + det.k + '|' + ((det.o && (det.o.key || det.o.name)) || txt), '기록 · 이정표', txt, 'accent', true, null, ntRecord(det, txt));
   });
+
+  // 'Stansfield · 시즌 20골' → the man and the record apart
+  function ntRecord(s, txt) {
+    var who = s && s.o && s.o.name ? ntLn(s.o.name) : '', cut = who && txt.indexOf(who) === 0 ? txt.slice(who.length).replace(/^[\s·]+/, '') : '';
+    return cut ? { tab: '기록', name: who, note: cut } : { tab: '기록', name: '', note: txt };
+  }
 
   function ntSeedBaseline(d) {
     NT.seededKey = ntBaseKey(d); NT.queue = []; NT.active = null;
@@ -272,7 +283,7 @@
         var ik = ntCn(inc.p) + '|' + (inc.time || '');
         if (NT.incKnown[ik]) return;
         NT.incKnown[ik] = 1;
-        if (!firstSee) ntEnqueue(d, 'minj|' + mid + '|' + ik, '경기 중 부상', ntJos(ntLn(inc.p), '이', '가') + ' 경기 중 부상 신호예요 (' + minuteLabel({ time: inc.time }) + ').', 'bad', false, findPid(inc.p));
+        if (!firstSee) ntEnqueue(d, 'minj|' + mid + '|' + ik, '경기 중 부상', ntJos(ntLn(inc.p), '이', '가') + ' 경기 중 부상 신호예요 (' + minuteLabel({ time: inc.time }) + ').', 'bad', false, findPid(inc.p), { tab: '부상', warn: true, name: ntLn(inc.p), note: [minuteLabel({ time: inc.time }), '경기 중 부상 신호'].filter(Boolean).join(' ') });
       });
     }
 
@@ -285,9 +296,9 @@
     });
     if (newInj.length === 1) {
       var ix = newInj[0].x, dur = String(ix.duration || '').replace(/(\d)\s+(?=[일주개월])/g, '$1');
-      ntEnqueue(d, 'inj|' + newInj[0].ik, '부상 알림', ntJos(ntLn(ix.player), '이', '가') + ' ' + (ix.what ? ix.what + ' 부상으로 ' : '부상으로 ') + (dur ? dur + ' 정도 ' : '한동안 ') + '빠져요.', 'bad', false, findPid(ix.player));
+      ntEnqueue(d, 'inj|' + newInj[0].ik, '부상 알림', ntJos(ntLn(ix.player), '이', '가') + ' ' + (ix.what ? ix.what + ' 부상으로 ' : '부상으로 ') + (dur ? dur + ' 정도 ' : '한동안 ') + '빠져요.', 'bad', false, findPid(ix.player), { tab: '부상', warn: true, name: ntLn(ix.player), note: [ix.what || '', dur ? dur + ' 결장' : '한동안 결장'].filter(Boolean).join(', ') });
     } else if (newInj.length > 1) {
-      ntEnqueue(d, 'inj|grp|' + ntDayOf(d) + '|' + newInj.length, '부상 알림', '부상 선수 ' + newInj.length + '명: ' + ntSummaryNames(newInj.map(function (e) { return ntLn(e.x.player); })), 'bad', false, null);
+      ntEnqueue(d, 'inj|grp|' + ntDayOf(d) + '|' + newInj.length, '부상 알림', '부상 선수 ' + newInj.length + '명: ' + ntSummaryNames(newInj.map(function (e) { return ntLn(e.x.player); })), 'bad', false, null, { tab: '부상', warn: true, name: newInj.length + '명', note: ntSummaryNames(newInj.map(function (e) { return ntLn(e.x.player); })) });
     }
 
     // 2. Completed transfers & loans (same phrasing as transferNewsHtml)
@@ -300,7 +311,9 @@
       var msg = e.inbound
         ? ntCn(x.player) + ' · ' + (x.club ? x.club + '에서 ' : '') + (x.loan ? '임대로 합류했어요.' : (x.free || !x.amount ? '자유 계약으로 영입했어요.' : '이적료 ' + (x.fee || '') + '에 영입했어요.'))
         : ntCn(x.player) + ' · ' + (x.club ? window.YG.ro(x.club) + ' ' : '') + (x.loan ? '임대 떠났어요.' : '이적이 완료됐어요.');
-      ntEnqueue(d, 'tf|' + tk, ttl, msg, e.inbound ? 'good' : 'dim', false, findPid(x.player));
+      ntEnqueue(d, 'tf|' + tk, ttl, msg, e.inbound ? 'good' : 'dim', false, findPid(x.player), { tab: e.inbound ? '영입' : x.loan ? '임대' : '이적', name: ntCn(x.player),
+        note: e.inbound ? [x.club ? x.club + '에서' : '', x.loan ? '임대로 합류' : x.free || !x.amount ? '자유 계약으로 합류' : (x.fee || '') + '에 영입'].filter(Boolean).join(' ')
+          : [x.club ? window.YG.ro(x.club) : '', x.loan ? '임대 떠남' : '이적'].filter(Boolean).join(' ') });
     });
 
     // 3. Milestones & achievements (yagobi.fj.sig + newly earned achievements)
@@ -308,12 +321,12 @@
       if (!s || !s.id || NT.sigKnown[s.id]) return;
       NT.sigKnown[s.id] = 1;
       var txt = ntFormatSig(s);
-      if (txt) ntEnqueue(d, 'sig|' + s.id, '기록 · 이정표', txt, 'accent', true, null);
+      if (txt) ntEnqueue(d, 'sig|' + s.id, '기록 · 이정표', txt, 'accent', true, null, ntRecord(s, txt));
     });
     (Y.yAchGot ? Y.yAchGot(d) : []).forEach(function (a) {
       if (!a || !a.id || NT.achKnown[a.id]) return;
       NT.achKnown[a.id] = 1;
-      ntEnqueue(d, 'ach|' + a.id, '업적 달성', a.name + (a.cat ? ' (' + a.cat + ')' : ''), 'accent', !!liveMatchOf(d), null);
+      ntEnqueue(d, 'ach|' + a.id, '업적 달성', a.name + (a.cat ? ' (' + a.cat + ')' : ''), 'accent', !!liveMatchOf(d), null, { tab: '업적', name: a.name, note: a.cat || '' });
     });
 
     // 4. Imminent contract-expiry notices (<= 6 months, bundled into one card per burst)
@@ -330,8 +343,8 @@
         }
         if (ctList.length) {
           if (Y.saveJson) Y.saveJson(ck, seenCt);
-          if (ctList.length === 1) ntEnqueue(d, 'ct|' + (d.season || '') + '|' + ctList[0].pk, '계약 만료 임박', ntLn(ctList[0].pk) + ' 계약이 ' + ctList[0].mos + '개월밖에 안 남았어요.', 'accent', false, ctList[0].id);
-          else ntEnqueue(d, 'ct|grp|' + (d.season || '') + '|' + ctList[0].pk + '|' + ctList.length, '계약 만료 임박', '계약 끝나는 선수 ' + ctList.length + '명: ' + ntSummaryNames(ctList.map(function (c) { return ntLn(c.pk); })), 'accent', false, null);
+          if (ctList.length === 1) ntEnqueue(d, 'ct|' + (d.season || '') + '|' + ctList[0].pk, '계약 만료 임박', ntLn(ctList[0].pk) + ' 계약이 ' + ctList[0].mos + '개월밖에 안 남았어요.', 'accent', false, ctList[0].id, { tab: '계약', name: ntLn(ctList[0].pk), note: '끝나기까지 ' + ctList[0].mos + '개월' });
+          else ntEnqueue(d, 'ct|grp|' + (d.season || '') + '|' + ctList[0].pk + '|' + ctList.length, '계약 만료 임박', '계약 끝나는 선수 ' + ctList.length + '명: ' + ntSummaryNames(ctList.map(function (c) { return ntLn(c.pk); })), 'accent', false, null, { tab: '계약', name: ctList.length + '명', note: '곧 끝나요: ' + ntSummaryNames(ctList.map(function (c) { return ntLn(c.pk); })) });
         }
       }
     }
@@ -2462,8 +2475,12 @@
     var red = c.kind === 'red', minute = String(c.min || '').replace(/['’]/g, '′');
     var what = red ? (c.ours ? '우리' : '상대') + ' 퇴장 · ' + ln(c.who) + ' · ' + c.n + '명' :
       (c.var ? 'VAR · 득점 취소' : c.mean || (c.ours ? '득점' : '실점')) + '  ' + c.hs + ' – ' + c.as;
+    var now2 = red ? (Y.spoilSc ? Y.spoilSc(m, true) : m) : c;
     out.push({ id: 'strip', kind: 'strip', at: c.at, key: [matchKey(m), c.at, red ? 'red' : what].join('|'),
-      sub: (minute + '  ' + what).trim(), goalPin: !red && !c.var, ttl: 6 });
+      sub: (minute + '  ' + what).trim(), goalPin: !red && !c.var, ttl: 6,
+      // line-v1: the same in pieces, for the thin line of the quiet board
+      line: { tab: red ? '퇴장' : c.var ? 'VAR' : c.ours ? '골' : '실점', warn: !!(red || c.var), name: red ? ln(c.who) : c.var || !c.who || /[?？]/.test(c.who) ? '' : ln(c.who), min: minute,
+        note: red ? (c.ours ? '우리 ' : '상대 ') + c.n + '명' : c.var ? '득점 취소' : c.mean || '', score: now2.hs + ':' + now2.as, home: cn(m.home), away: cn(m.away) } });
   }
 
   // break-back-v1: the last deck of this match when it is still true (same score, at most five minutes old), else the plain match figures
