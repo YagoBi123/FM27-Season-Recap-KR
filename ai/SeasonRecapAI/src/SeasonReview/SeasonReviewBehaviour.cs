@@ -203,6 +203,7 @@ namespace SeasonReview
                     + (MatchByRead ? $"; perf {MatchPerf.Preset}{(MatchPerf.SwitchOn ? " +switch" : "")}{(MatchPerf.Pitch ? "" : " -pitch")}{(MatchPerf.Stats ? "" : " -stats")}{(MatchPerf.Table ? "" : " -table")}: {MatchPerf.TakeLine(secs)}" : "")
                     + $"; window {(LiveHub.ClientActive ? "on" : "off")}, long reads {_longReads}");   // frame-min-v1: at the end, so older log readers still match the line
             if (!MatchByRead) MatchPerf.TakeLine(secs);
+            TreeWatch.Minute();   // tree-watch-v1
             _frameLogAt = now; _frameCount = _frameSlow = _frameTicksMax = _frameTicksSum = 0; _longReads = 0; _gameFrameMax = 0; _gameFrameSlow = 0;
         }
 

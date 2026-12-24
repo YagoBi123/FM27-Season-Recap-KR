@@ -127,6 +127,7 @@ namespace SeasonReview
             if (now - _frameLogAt < TimeSpan.FromSeconds(60)) return;
             if (MatchByRead || _frameTicksMax * 1000.0 / System.Diagnostics.Stopwatch.Frequency > 25)
                 Plugin.L.LogInfo($"Yagobi frame cost (last minute{(MatchByRead ? ", match on" : "")}): {_frameCount} frames, average {_frameTicksSum * 1000.0 / System.Diagnostics.Stopwatch.Frequency / Math.Max(1, _frameCount):0.000} ms, worst {_frameTicksMax * 1000.0 / System.Diagnostics.Stopwatch.Frequency:0.0} ms, over 8 ms: {_frameSlow}");
+            TreeWatch.Minute();   // tree-watch-v1
             _frameLogAt = now; _frameCount = _frameSlow = _frameTicksMax = _frameTicksSum = 0;
         }
 
