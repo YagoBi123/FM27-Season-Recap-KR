@@ -3417,14 +3417,31 @@
       + (no ? '<text x="20" y="31" text-anchor="middle" font-size="' + (no.length > 1 ? 13 : 14) + '" font-weight="900" fill="' + ink + '" font-family="Arial,sans-serif">' + esc(no) + '</text>' : '') + '</svg>';
   }
   //   shirt; one capture listener catches failures that an inline onerror misses (a card redrawn while its picture was loading)
+  // face-retry-v1 (jacob 12-24 '게임에는있는데'): a man just signed can be drawn a moment before his picture is read. One miss used to count
+  //   until the window was closed; now it is asked again off screen (after 4 s, then ever later, 10 min at most) and the shirt gives way.
   var FACE_BAD = {};
-  function faceBad(img) { try { var m = /\/img\/face\/([^?#]+)/.exec(img.getAttribute('src') || ''); if (!m) return; FACE_BAD[m[1]] = 1; img.hidden = true; var n = img.nextElementSibling; if (n && n.classList.contains('initials')) n.hidden = false; } catch (e) { } }
+  function faceMiss(id) { var b = FACE_BAD[id]; b = FACE_BAD[id] = { n: b ? b.n + 1 : 0, at: Date.now() }; if (b.n < 4) setTimeout(faceAgain, 4100 * Math.pow(2, b.n), id); }   // four times by itself, then only when he is drawn again
+  function faceAgain(id) {
+    var b = FACE_BAD[id]; if (!b || b.ask || Date.now() - b.at < Math.min(6e5, 4000 * Math.pow(2, b.n))) return;
+    b.ask = 1; var im = new Image();
+    im.onerror = function () { faceMiss(id); };
+    im.onload = function () {
+      if (im.naturalWidth < 8) { faceMiss(id); return; }
+      delete FACE_BAD[id];
+      [].forEach.call(document.querySelectorAll('.jback[data-nf="' + id + '"]'), function (s) {
+        var n = document.createElement('img'); n.className = s.getAttribute('data-nc') || 'face'; n.alt = ''; n.src = '/img/face/' + id; s.parentNode.insertBefore(n, s); s.hidden = true; s.removeAttribute('data-nf');
+      });
+      [].forEach.call(document.querySelectorAll('img[hidden][src="/img/face/' + id + '"]'), function (g) { var n = g.nextElementSibling; g.src = '/img/face/' + id; g.hidden = false; if (n && n.classList.contains('initials')) n.hidden = true; });
+    };
+    im.src = '/img/face/' + id;
+  }
+  function faceBad(img) { try { var m = /\/img\/face\/([^?#]+)/.exec(img.getAttribute('src') || ''); if (!m) return; if (!FACE_BAD[m[1]]) faceMiss(m[1]); img.hidden = true; var n = img.nextElementSibling; if (n && n.classList.contains('initials')) n.hidden = false; } catch (e) { } }
   document.addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'IMG') faceBad(t); }, true);
   document.addEventListener('load', function (e) { var t = e.target; if (t && t.tagName === 'IMG' && t.naturalWidth < 8 && /\/img\/face\//.test(t.getAttribute('src') || '')) faceBad(t); }, true);
   function faceHtml(id, name, cls, logo) {
-    var c = cls || 'face'; if (id != null && FACE_BAD[id]) id = null;
+    var c = cls || 'face', nf = id != null && FACE_BAD[id] ? id : null; if (nf != null) { faceAgain(nf); id = null; }
     var fb = function (hid) { if (logo === 'me') logo = null;
-      return logo != null ? '<img class="' + c + ' flogo" loading="lazy" src="' + (logo === 'me' ? '/img/crest' : logoSrc(logo)) + '" alt="" onerror="this.style.visibility=\'hidden\'"' + (hid ? ' hidden' : '') + '>' : '<span class="initials jback ' + (cls || '') + '" title="' + esc(cleanName(name || '')) + '"' + (hid ? ' hidden' : '') + '>' + jerseyBack(id, name) + '</span>'; };
+      return logo != null ? '<img class="' + c + ' flogo" loading="lazy" src="' + (logo === 'me' ? '/img/crest' : logoSrc(logo)) + '" alt="" onerror="this.style.visibility=\'hidden\'"' + (hid ? ' hidden' : '') + '>' : '<span class="initials jback ' + (cls || '') + '"' + (nf != null ? ' data-nf="' + nf + '" data-nc="' + esc(c) + '"' : '') + ' title="' + esc(cleanName(name || '')) + '"' + (hid ? ' hidden' : '') + '>' + jerseyBack(id, name) + '</span>'; };
     // a picture that loads but is broken (a few px, nothing in it) goes the same way as a missing one
     return id != null ? '<img class="' + c + '" loading="lazy" src="/img/face/' + id + '" alt="" onerror="this.hidden=true;var n=this.nextElementSibling;if(n&&(n.classList.contains(\'initials\')||n.classList.contains(\'flogo\')))n.hidden=false">' + fb(true) : fb(false);
   }
