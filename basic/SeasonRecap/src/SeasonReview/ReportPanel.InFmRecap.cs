@@ -171,8 +171,10 @@ namespace SeasonReview {
                 var l = GoalLabel(text, size, ink, bold); l.style.flexShrink = new StyleFloat(0f); l.style.unityTextAlign = new StyleEnum<TextAnchor>(at);
                 if (wide > 0f) l.style.width = new StyleLength(wide); rowBtn.Add(l); return l;
             }
+            // some themes have a red accent: there a defeat is quiet, so it never looks like a win
+            bool alike = Mathf.Abs(look.Accent.r - look.CancelEdge.r) + Mathf.Abs(look.Accent.g - look.CancelEdge.g) + Mathf.Abs(look.Accent.b - look.CancelEdge.b) < .55f;
             // one letter, our goals first, the other club, where, his best man: the same place in every line
-            Cell(e.ResText, 18f, e.ResTone > 0 ? look.Accent : e.ResTone < 0 ? look.CancelEdge : look.Dim, true, 34f);
+            Cell(e.ResText, 18f, e.ResTone > 0 ? look.Accent : e.ResTone < 0 && !alike ? look.CancelEdge : look.Dim, true, 34f);
             Cell(e.Score, 21f, look.Text, true, e.Score.Length > 7 ? 0f : 64f).style.marginRight = new StyleLength(10f);
             Cell(e.OppName, 19f, look.Text, true, 0f).style.marginRight = new StyleLength(12f);
             var where = Cell((e.MineHome ? "홈" : "원정") + (e.Comp.Length > 0 ? " · " + e.Comp : ""), 17f, look.Dim, false, 0f);
