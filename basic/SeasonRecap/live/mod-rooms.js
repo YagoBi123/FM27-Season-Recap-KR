@@ -275,12 +275,12 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
   // 선택한 Gemini 스킨만 그린다.
   var geminiLoadAt = {};
   // own-look-v1: themes with their own menu and 홈 (mod-<id>.js); they take no photos, title bands or club tint.
-  function ownUi() { return /^claude-(white|note)$/.test(document.documentElement.getAttribute('data-uiskin') || '') && document.documentElement.getAttribute('data-theme') === 'light' && !document.body.classList.contains('mini'); }
+  function ownUi() { var r = document.documentElement, u = r.getAttribute('data-uiskin') || ''; return (/^claude-(white|note)$/.test(u) && r.getAttribute('data-theme') === 'light' || u === 'claude-isle' && !r.getAttribute('data-theme')) && !document.body.classList.contains('mini'); }   // isle-v1: 잉글랜드 중계 is dark (no data-theme)
   Y.ownUi = ownUi;
   function geminiSkin(room, key, live) {
     var uid = document.documentElement.getAttribute('data-uiskin') || '';
     var isGem = on() && (/^gemini-[a-z0-9-]+$/.test(uid) && !document.body.classList.contains('mini') || ownUi());
-    Object.keys(Y.mods || {}).forEach(function (k) { if (/^(gemini-|claude-(white|note)$)/.test(k) && (!isGem || k !== uid) && Y.mods[k] && Y.mods[k].close) try { Y.mods[k].close(); } catch (e) { } });
+    Object.keys(Y.mods || {}).forEach(function (k) { if (/^(gemini-|claude-(white|note|isle)$)/.test(k) && (!isGem || k !== uid) && Y.mods[k] && Y.mods[k].close) try { Y.mods[k].close(); } catch (e) { } });
     if (!isGem || !room) return;
     var api = Y.mods && Y.mods[uid];
     if (api && api.paint) { api.paint(ROOMS, room, key, live); return; }
@@ -449,7 +449,7 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
     var v = $('view-now'), bar = $('v6alerts');
     var list = [];
     if (v && S.view === 'now') {
-      var stop = v.querySelector(':scope > .pk, :scope > .wh, :scope > .nb, :scope > .own-wait, :scope > .prs-wait, :scope > .h642, :scope > .card.hh, :scope > .gx7-today, :scope > .card.today, :scope > .card.livematch, :scope > .cols, :scope > .card.brief, :scope > .gpt-home, :scope > .g61');
+      var stop = v.querySelector(':scope > .pk, :scope > .wh, :scope > .nb, :scope > .ih, :scope > .own-wait, :scope > .prs-wait, :scope > .h642, :scope > .card.hh, :scope > .gx7-today, :scope > .card.today, :scope > .card.livematch, :scope > .cols, :scope > .card.brief, :scope > .gpt-home, :scope > .g61');
       for (var e = v.firstElementChild; e && e !== stop; e = e.nextElementSibling) if (e.tagName !== 'STYLE' && e.tagName !== 'SCRIPT' && e.id !== 'ys-check' && !e.matches('[data-nav="nsp@plan"],.ycfront,.locker-home,.mp-cover,.yb-welcome,.pm-home,.cap-box') && !e.querySelector(':scope > .yb-welcome') && !e.hidden && (e.textContent || '').trim()) list.push(e);
       [].forEach.call(v.querySelectorAll(':scope > .nf'), function (x) { if (list.indexOf(x) < 0) x.classList.remove('nf'); });
       if (!NF.mo && window.MutationObserver) { NF.mo = new MutationObserver(function () { if (NF.t) return; NF.t = requestAnimationFrame(function () { NF.t = 0; nfold(); }); }); NF.mo.observe(v, { childList: true }); }

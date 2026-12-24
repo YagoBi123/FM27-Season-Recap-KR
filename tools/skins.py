@@ -17,7 +17,7 @@ SKINS = os.path.join(ROOT, 'skins')
 LIVES = [os.path.join(ROOT, 'ai', 'SeasonRecapAI', 'live'), os.path.join(ROOT, 'basic', 'SeasonRecap', 'live')]
 CLUB_DESIGNS = set()   # jacob 12-10 '7~11 다 없앨까': all GPT club concept skins (라커룸 · 팬진 · 매치 포스터 · 클럽 에디션 · 터치라인 다큐) removed
 ID_RE = re.compile(r'^[a-z][a-z0-9-]{1,19}$')
-MAX_SKINS = 14           # 진열장 · 작전판 · 유리 · 먹빛 · 분석실 · 클라렛 (Claude) · 제미나이 5 (중계석 · 연감 · 상황실 · 더그아웃 · 아틀리에) + 전광판 (GPT); GPT 구단 콘셉트 스킨은 CLUB_DESIGNS 로 따로
+MAX_SKINS = 15           # 진열장 · 작전판 · 유리 · 먹빛 · 분석실 · 클라렛 (Claude) · 제미나이 5 (중계석 · 연감 · 상황실 · 더그아웃 · 아틀리에) + 전광판 (GPT); GPT 구단 콘셉트 스킨은 CLUB_DESIGNS 로 따로
 MAX_CSS = 40 * 1024      # skin.css 크기 한도
 MAX_CSS_OWN = 72 * 1024  # own-look-v1: "only": "light" 테마 (메뉴 · 홈까지 제 모양인 깔끔 화이트 · 감독 수첩)
 MAX_TEX = 50 * 1024      # 질감 그림 하나 (tex-*.webp) 한도 · jacob 12-09 Magnific 질감
@@ -111,9 +111,9 @@ def load(d):
         if not isinstance(v, str) or not v.strip(): E.append('%s 가 비어 있어요' % k)
         elif len(v) > mx: E.append('%s 는 %d자 이하 (지금 %d자)' % (k, mx, len(v)))
     modes = s.get('modes')
-    own = s.get('only') == 'light'   # own-look-v1: 밝은 모습 하나만 있는 테마 (야고비가 켜는 동안 밝기를 화이트로 고정)
-    if 'only' in s and not own: E.append('only 는 "light" 만 쓸 수 있어요')
-    if own and (not isinstance(modes, dict) or set(modes) != {'light'}): E.append('"only": "light" 이면 modes 에 "light" 하나만 있어야 해요'); modes = {}
+    own = s.get('only') in ('light', 'dark')   # own-look-v1: 밝은 모습 하나만 있는 테마 (야고비가 켜는 동안 밝기를 화이트로 고정)
+    if 'only' in s and not own: E.append('only 는 "light" 나 "dark" 만 쓸 수 있어요')
+    if own and (not isinstance(modes, dict) or set(modes) != {s['only']}): E.append('"only" 를 쓰면 modes 에 그 밝기 하나만 있어야 해요'); modes = {}
     elif not own and (not isinstance(modes, dict) or 'dark' not in modes): E.append('modes 에 "dark" 가 꼭 있어야 해요 (black · light 는 선택)'); modes = {}
     for m, tk in modes.items():
         if m not in ('dark', 'black', 'light'): E.append('modes 는 dark · black · light 만 (%s?)' % m); continue
@@ -371,7 +371,7 @@ def relight(skin, live):
                 out.append(r)
     return '\n'.join(out)
 def slot_vals(skin, mode, slots, rgbs):
-    tok = skin['modes'].get(mode) or (skin['modes'].get('dark') if mode == 'black' else None)
+    tok = skin['modes'].get(mode) or (skin['modes'].get('dark') if mode == 'black' and not skin.get('only') else None)
     if tok is None: return None
     ramp, hm, sat = anchors(mode, tok), hue_map(skin), float(skin.get('saturation', 1.0))
     out = []
@@ -462,7 +462,7 @@ def build_css(skin, live):
 def preview(skin):
     out = {}
     for m in ('dark', 'black', 'light'):
-        t = skin['modes'].get(m) or (skin['modes'].get('dark') if m == 'black' else None)
+        t = skin['modes'].get(m) or (skin['modes'].get('dark') if m == 'black' and not skin.get('only') else None)
         if t: out[m] = [t['bg'], t['panel'], t['soft'], t['line'], t['ink'], t['muted'], (lambda a: a if a != 'club' else '')(t.get('accent') or skin.get('accent', 'club'))]
     return out
 def list_js(skins):
