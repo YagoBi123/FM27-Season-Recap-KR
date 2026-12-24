@@ -2049,7 +2049,7 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
     // a climb: every place between, or the first and the last three
     climb:(a,b)=>{ const n=a-b+1, at=n>4?[a,b+2,b+1,b]:Array.from({length:n},(_,i)=>a-i); return pic('<div class="fl-ld">'+at.map((q,i)=>'<i'+(i===at.length-1?' class="on"':'')+' style="height:'+Math.round(5+21*i/(at.length-1))+'px"><em>'+q+'</em></i>').join('')+'</div>','climb',at); },
     ring:(p,t)=>{ const v=Math.max(2,Math.min(100,Math.round(p))); return pic('<div class="fl-rg" style="--p:'+v+'%"><em>'+t+'</em></div>','ring',v,plain(t)); },
-    two:(a,b,ta,tb)=>{ const top=Math.max(a,b,1); return pic('<div class="fl-tw"><s><i style="width:'+pct(a,top)+'%"></i><em>'+ta+'</em></s><s class="on"><i style="width:'+pct(b,top)+'%"></i><em>'+tb+'</em></s></div>','two',pct(a,top),pct(b,top),plain(ta),plain(tb)); },
+    two:(a,b,ta,tb)=>{ const top=Math.max(a,b,1)*(Math.max(fjUnits(ta),fjUnits(tb))>3?1.4:1); return pic('<div class="fl-tw"><s><i style="width:'+pct(a,top)+'%"></i><em>'+ta+'</em></s><s class="on"><i style="width:'+pct(b,top)+'%"></i><em>'+tb+'</em></s></div>','two',pct(a,top),pct(b,top),plain(ta),plain(tb)); },
     big:t=>{ const q=/^(.*?)<small>(.*)<\/small>$/.exec(t); return pic('<div class="fl-bg">'+t+'</div>','big',plain(q?q[1]:t),q?plain(q[2]):''); },
     crest:h=>h?pic('<div class="fl-cr">'+h+'</div>','crest'):'',
     faces:(html,...names)=>pic('<div class="fl-fw">'+html+'</div>','faces',names),
@@ -2068,7 +2068,7 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
   function seasonGoals(d,k,before,day) {
     const y=/^(\d{4})(?:$|[/-])/.exec(d.season||''), start=y?y[1]+(y[0].length>4?'-07-01':'-01-01'):'';
     if (!start || !day || !(before>=1)) return null;
-    const out={n:0,first:0,half:[0,0],home:[0,0],late:0,opener:0,multi:0,fast:999,win:0,kinds:{},wdl:[0,0,0],opps:new Set(),comps:{}}, seen=new Set();
+    const out={n:0,first:0,half:[0,0],home:[0,0],late:0,opener:0,multi:0,fast:999,win:0,kinds:{},wdl:[0,0,0],opps:new Set(),comps:{},games:[]}, seen=new Set();
     for (const r of list(((H().mcStore || Y.mcStore)?.(d) || {}).list)) {
       const when=r && fjDay(r.date);
       if (!when || when<start || when>=day || r.replay || r.multi || /친선|friendl/i.test(r.comp||'') || seen.has(when)) continue;
@@ -2079,6 +2079,7 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
       if (!his.length) continue;
       const theirs=sm2Goals(r,!home), gf=r7Count(home?r.hs:r.as), ga=r7Count(home?r.as:r.hs);
       if (gf==null || ga==null || his.some(e=>!minuteNo(e.min))) return null;
+      out.games.push({when,n:his.length,gf,ga,comp:cn(r.comp),opp:cn(home?r.away:r.home)});
       out.n+=his.length; out.home[home?0:1]+=his.length; if (his.length>1) out.multi++; out.opps.add(cn(home?r.away:r.home)); out.comps[cn(r.comp)]=(out.comps[cn(r.comp)]||0)+his.length;
       out.wdl[gf>ga?0:gf===ga?1:2]++;
       for (const e of his) { const q=minuteNo(e.min); out.half[q>45?1:0]++; if (q>=75) out.late++; out.fast=Math.min(out.fast,q); const t=e.kind || '?'; out.kinds[t]=(out.kinds[t]||0)+1; }
@@ -2087,6 +2088,14 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
     }
     return out.n===before?out:null;
   }
+  // story-box-v4: what 야고비 itself has written down for this career (the managers met, the signings of every season, the days back from injury)
+  function careerNote(d,name) { try { const c=window.YG_COH?.(); return (c && c.loadJson(c.careerKey(d,name),null)) || {}; } catch (_) { return {}; } }
+  const HOWTO={'헤더':['Heading','헤딩'],'중거리':['LongShots','중거리 슛'],'프리킥':['FreeKicks','프리킥'],PK:['PenaltyTaking','페널티킥'],'왼발':['Finishing','결정력'],'오른발':['Finishing','결정력']};
+  function cash(t) { // the middle of FM's own words, "£3.8M - £4.6M" or "£900K"; other ways of writing money are left alone
+    const q=/^(\D{0,3})([\d.,]+)\s*([MK])?$/i.exec(cn(t)); if (!q) return null;
+    const v=parseFloat(q[2].replace(/,/g,''))*(/m/i.test(q[3]||'')?1e6:/k/i.test(q[3]||'')?1e3:1); return v>0?{sign:q[1].trim(),v}:null;
+  }
+  const cashText=(sign,v)=>esc(sign)+(v>=1e6?(v>=1e7?Math.round(v/1e6):+(v/1e6).toFixed(1))+'M':Math.round(v/1e3)+'K');
   function storyBoxes(o) {
     const {d,sh,m,e,s,X,k,total,today,minute,shots,on,xg,live,men,player,mine,first,place,headTeam,face}=o, B=[];
     const add=(kind,group,score,label,pic,value)=>B.push({kind,group,score,label,pic,value});
@@ -2244,9 +2253,10 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
       if (won>=4) add('work','M',39,'수비도 열심히',BOX.big(won+'번'),'공 빼앗음');
       if (co>0 && co<=100) add('cond','M',co<=60?43:9,'남은 체력',BOX.ring(co,Math.round(co)+'%'),co<=60?'지쳐도 골':'골 순간 체력');
     }
+    const past=total>1?tryGet(()=>seasonGoals(d,k,total-today,day)):null;
     // ── 시즌 골 모음 (모든 골을 야고비가 봤을 때만)
     tryBox(()=>{
-      const A=total>=2?seasonGoals(d,k,total-today,day):null; if (!A || !now) return;
+      const A=past; if (!A || !now) return;
       // story-box-v3: the first one before our own crowd, a side he had not scored against, a third competition
       if (ours && !A.home[0] && today===1 && !/^결승/.test(cn(m.stage))) add('homefirst','S',73,'우리 구장',BOX.pic(GROUND,'ground'),'시즌 첫 홈 골');
       const T=list(d.table).map(r=>r && !r.mine && cn(r.team)).filter(Boolean), met=T.filter(t=>A.opps.has(t)).length;
@@ -2264,6 +2274,69 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
       if (us===them+1 && now>=60 && A.win>=1) add('winner','S',66,'이대로면 결승골',BOX.big(A.win+1+'번'),'이번 시즌');
       const type=['헤더','프리킥','중거리','PK'].find(t=>String(e.how||'').split(' · ').includes(t)); if (type && !A.kinds['?'] && A.kinds[type]>=1) add('kind','S',62,'시즌 '+type,BOX.ball(Math.min(5,A.kinds[type]+1),Math.min(5,A.kinds[type]+1)),A.kinds[type]+1+'번째 골');
       if (today===2 && A.multi>=1) add('multi','S',67,'한 경기 2골',BOX.big(A.multi+1+'번'),'이번 시즌');
+    });
+    // ── 발 · 능력치 · 결정력 · 부상 · 몸값 · 유스 · 상대 감독 · 다음 상대 (story-box-v4, jacob 12-25 '14가지 다 넣기')
+    const how=String(e.how||'').split(/ · | /);
+    tryBox(()=>{
+      const hit=how.find(t=>t==='왼발' || t==='오른발'), foot=cn(player && player.foot), l=/왼|left/i.test(foot), r=/오른|right/i.test(foot);
+      if (!hit || l===r || /양발|either|both/i.test(foot) || (hit==='왼발')===l) return;
+      if (/강|strong|자연|natural/i.test(cn(hit==='왼발'?player.footL:player.footR)) ) return;
+      add('foot','M',82,(l?'왼발':'오른발')+'잡이가',BOX.big(hit+'<small>로</small>'),'약한 발로 골');
+    });
+    tryBox(()=>{
+      const type=['헤더','프리킥','PK','중거리','왼발','오른발'].find(t=>how.includes(t)), [key,name]=HOWTO[type] || [], v=key && player && player.attrs && +player.attrs[key]; if (!(v>=13 && v<=20)) return;
+      const all=list(d.squad).filter(p=>p && p!==player && !/^GK$/i.test(p.pos||'')).map(p=>p.attrs && +p.attrs[key]).filter(q=>q>0), up=all.filter(q=>q>v).length, tie=all.includes(v);
+      if (all.length>=8 && up<3) add('attr','P',(up?40:52)+(key==='Finishing'?0:8),name+' 능력치',BOX.big(v+'<small>/20</small>'),tie?'팀 공동 '+(up+1)+'위':'팀에서 '+(up+1)+'위');
+    });
+    tryBox(()=>{
+      const rt=live && +live.rating, all=list(m.hMen).concat(list(m.aMen)).filter(p=>p && p!==live).map(p=>+p.rating).filter(q=>q>0 && q<=10);
+      if (now>=20 && rt>=7.5 && rt<=10 && all.length>=18 && all.every(q=>q<rt)) add('toprate','M',60,'오늘 평점',BOX.big(rt.toFixed(1)),'양 팀에서 1위');
+    });
+    tryBox(()=>{ // FM's season figures are from before this match: today's are added when FM has given them, else the label says so
+      const row=player && player.id!=null && list(d.stats?.players).filter(p=>p && p.id===player.id), q=row && row.length===1 && row[0].s, was=total-today; if (!q || was<4 || r7Count(player.goals)!==was) return;
+      const ex=xg!=null, x=+q.xg+(ex?xg:0), g=ex?total:was; if (+q.xg>0 && g-x>=2) add('over','P',Math.min(66,46+4*Math.floor(g-x)),ex?'기대 득점':'오늘 전 기대 득점',BOX.two(x,g,x.toFixed(1),g),Math.floor(g-x)+'골 더 넣었어요');
+      const sx=shots!=null && shots>=today, n=r7Count(q.shots), sh2=n+(sx?shots:0), sg=sx?total:was; if (n>=sg && sh2>=20 && sg>=5) { const pc=Math.round(100*sg/sh2); if (pc>=12) add('rate','P',pc>=20?56:43,sx?'슈팅 성공률':'오늘 전 성공률',BOX.ring(pc,pc+'%'),sh2+'번 중 '+sg+'골'); }
+    });
+    tryBox(()=>{
+      const won=list(d.awards).filter(a=>a && cn(a.winner)===k && /이\s?달의|of the month/i.test(a.name||'') && !/감독|manager|베스트|골|goal/i.test(a.name) && fjDay(a.date) && fjDay(a.date)<=day).sort((a,b)=>a.date<b.date?1:-1)[0];
+      if (!won || !past || Date.parse(day)-Date.parse(fjDay(won.date))>62*864e5) return;
+      const on=fjDay(won.date), mon=+(/(\d{1,2})월/.exec(won.detail||'') || [])[1] || (+on.slice(5,7)+10)%12+1, n=past.games.filter(g=>g.when>=on).reduce((v,g)=>v+g.n,0)+today;
+      add('potm','P',n===today?75:59,/영|젊은|young/i.test(won.name)?'이달의 영플레이어':mon+'월 이달의 선수',BOX.big(n+'<small>골</small>'),n===today?'상 받고 첫 골':'상 받은 뒤');
+    });
+    tryBox(()=>{ // back from an injury of two weeks or more, and the first goal since that day
+      const hurt=list(d.medical?.log).filter(x=>x && cn(x.player)===k && fjDay(x.date) && fjDay(x.date)<day).sort((a,b)=>a.date<b.date?1:-1)[0]; if (!hurt || hurt.active || !(total===today || past)) return;
+      if (past && past.games.some(g=>g.when>=fjDay(hurt.date))) return;
+      const from=Date.parse(fjDay(hurt.date)), note=careerNote(d,'medret').back?.[hurt.player], back=note && fjDay(note.from)===fjDay(hurt.date) && fjDay(note.d), len=back?Math.round((Date.parse(back)-from)/864e5):r7Count(hurt.days);
+      if (len>=14 && (Date.parse(day)-from)/864e5-len<=60) add('hurt','P',85,'부상 복귀',BOX.big('첫 골'),(len>=60?'약 '+Math.round(len/30)+'달':'약 '+Math.round(len/7)+'주')+' 쉬었어요');
+    });
+    tryBox(()=>{
+      const book=Object.values(careerNote(d,'buys.'+(d.club||'')).b || {}), deal=list(d.market?.arrivals).map(a=>a && {...a,n:a.player}).concat(book).find(a=>a && (a.id!=null && player?.id!=null?a.id===player.id:cn(a.n)===k) && fjDay(a.date)<=day);
+      const fee=deal && !deal.loan && !deal.free && cash(deal.fee), lo=player && cash(player.valueMin), hi=player && cash(player.valueMax), v=lo && hi?(lo.v+hi.v)/2:(lo||hi||{}).v;
+      if (!fee || !v || (lo||hi).sign!==fee.sign || fee.v<1e5 || v<fee.v*1.5) return;
+      const t=Math.round(10*v/fee.v)/10; add('worth','P',t>=2?63:45,'몸값',BOX.two(fee.v,v,cashText(fee.sign,fee.v),cashText(fee.sign,v)),'산 값의 '+(t>=3?Math.round(t):t)+'배');
+    });
+    tryBox(()=>{ // only one the youth book saw come through as a boy; "~" = the season the book was opened, so no years are claimed
+      const y=player && list(d.youth?.players).find(p=>p && (p.id!=null && player.id!=null?p.id===player.id:cn(p.name)===k)), t=y && y.track; if (!t || !t.cohort || !(X.club>=1)) return;
+      const on=fjDay(t.joined), years=on?Math.floor((Date.parse(day)-Date.parse(on))/31557600000)+1:0;
+      add('homegrown','P',X.club<=10?67:41,'우리 유스 출신',BOX.big(years?years+'<small>년째</small>':X.club+'<small>골</small>'),years?'1군 통산 '+X.club+'골':'1군 통산');
+    });
+    tryBox(()=>{
+      const T=list(d.table).filter(r=>r && r.team), row=T.find(r=>cn(r.team)===opp); if (!league() || T.length<12 || !row || !(row.played>=8) || T.some(r=>r7Count(r.ga)==null || !(r.played>0))) return;
+      const n=T.filter(r=>r.ga/r.played<row.ga/row.played).length+1; if (n<=3) add('wall','T',n===1?74:63,'리그 최소 실점',BOX.big(n+'<small>위</small>'),'단단한 팀에 골');
+    });
+    tryBox(()=>{
+      const boss=cn(ours?m.aMgr:m.hMgr), G=boss?list(careerNote(d,'mgrh2h').list).filter(g=>g && cn(g.mgr)===boss && fjDay(g.date)<day):[], n=f=>G.filter(f).length; if (G.length<3) return;
+      const w=n(g=>g.gf>g.ga), l=n(g=>g.gf<g.ga), dr=G.length-w-l, who=ln(boss); add('boss','T',l>w && us>them?64:49,fjUnits(who)<=9?esc(who)+' 감독과':'상대 감독과',BOX.wdl(w,dr,l),[w&&w+'승',dr&&dr+'무',l&&l+'패'].filter(Boolean).join(' '));
+    });
+    tryBox(()=>{
+      const nx2=list(d.next).filter(g=>g && fjDay(g.date)>day).sort((a,b)=>a.date<b.date?-1:1)[0], to=nx2 && cn(nx2.opp); if (!to || to===opp) return;
+      const seen=new Set(); let n=0;
+      for (const r of list(((H().mcStore || Y.mcStore)?.(d) || {}).list)) {
+        const when=r && fjDay(r.date), home=r && (r.mineHome!=null?!!r.mineHome:cn(r.home)===cn(d.club));
+        if (!when || when>=day || r.replay || r.multi || seen.has(when) || cn(home?r.home:r.away)!==cn(d.club) || cn(home?r.away:r.home)!==to || /친선|friendl/i.test(r.comp||'')) continue;
+        seen.add(when); n+=sm2Goals(r,home).filter(g=>!g.og && cn(g.p)===k).length;
+      }
+      if (n>=1) add('nextup','T',n>=3?62:47,fjUnits(to)<=9?'다음은 '+esc(to):'다음 상대에게',BOX.big(n+'<small>골</small>'),'이 팀에 넣은 골');
     });
     // ── 언제나 있는 것
     if (player) { const sr=+player.rating, ap=r7Count(player.apps);
@@ -2305,6 +2378,14 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
         if (down>=2 && all[all.length-1][1]) add('back','<b>'+down+'골 차</b>를 '+(us>th?'뒤집었어요':'따라잡았어요'),'',steps(path.slice(from).slice(-5)));
       }
     } catch (_) { /* the three boxes instead */ }
+    try { // the second leg of a cup tie, with the first one added
+      const us=+(ours?s.hs:s.as), th=+(ours?s.as:s.hs), day=fjDay(m.date) || fjDay(String(sh.mid||'').split('|')[0]), opp=cn(ours?m.away:m.home), comp=cn(m.comp), near=x=>x && cn(x.opp)===opp && cn(x.comp)===comp;
+      const fix=list(d.next).find(x=>near(x) && fjDay(x.date)===day), first=list(d.recent).filter(x=>near(x) && x.league!==true && fjDay(x.date)<day && Date.parse(day)-Date.parse(fjDay(x.date))<31*864e5 && r7Count(x.gf)!=null && r7Count(x.ga)!=null).pop();
+      if (comp && first && !first.penWin && !first.penLoss && m.league!==true && (fix?.leg2 || /2\s*차전|(2nd|second) leg/i.test(cn(m.stage)+' '+cn(fix?.stage)))) {
+        const a=+first.gf+us, b=+first.ga+th, was=a-today-b, gap=a-b;
+        add('agg','합계 <b>'+a+'-'+b+'</b>'+(gap>0?(was<=0?(first.gf<first.ga?'로 뒤집었어요':'로 앞서요'):'로 달아나요'):gap?', '+-gap+'골 남았어요':', 이제 동점'),'1차전 '+first.gf+'-'+first.ga,bars([[cn(ours?m.home:m.away),a,1],[opp,b]]));
+      }
+    } catch (_) { /* the three boxes instead */ }
     const pass=(v,by)=>[...Array(20)].map((_,i)=>by*(i+1)).find(q=>v>=q && v-today<q);
     const club=X.club && pass(X.club,50), years=list(X.seasons).slice(-5);
     if (club && years.length>=2 && X.seasons.reduce((a,b)=>a+b[1],0)===X.club) add('club50','구단 통산 <b>'+club+'골</b>',X.clubApps>0?X.clubApps+'경기 만에':'',cols(years));
@@ -2327,6 +2408,18 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
       add('run','<b>'+X.run+'경기</b> 연속 골','최근 5경기 '+known.reduce((a,b)=>a+b,0)+'골',cols(known.map((g,i)=>[i===4?'오늘':i===3?'직전':4-i+'경기 전',g]))); }
     if (X.ast && X.duo>=5 && X.duo%5===0) { const a=face(X.ast), b=face(e.name);
       if (a && b) add('duo','둘이 만든 <b>'+X.duo+'번째 골</b>',esc(ln(X.ast))+' 도움',pic('<div class="fl-du">'+a+BOX.ball(Math.min(10,X.duo),Math.min(10,X.duo))+b+'</div>','duo',Math.min(10,X.duo),[X.ast,e.name])); }
+    try { // what his league goals were worth: the table without them (every match filed, and they add up to FM's own count)
+      const lg=o.leagueGoals, day=fjDay(m.date) || fjDay(String(sh.mid||'').split('|')[0]), row=list(d.table).find(q=>q && q.mine), us=+(ours?s.hs:s.as), th=+(ours?s.as:s.hs), pt=(a,b)=>a>b?3:a===b?1:0;
+      if (lg>=10 && pass(lg,5) && lg%5<today && total>today && row && r7Count(row.points)!=null && Y.mcLeagueMatch && Y.mcLeagueMatch(d,m)) {
+        const A=seasonGoals(d,cn(e.name),total-today,day), G=A?A.games.filter(g=>g.comp===cn(m.comp)):[];
+        if (A && G.reduce((n,g)=>n+g.n,0)===lg-today) {
+          G.push({n:today,gf:us,ga:th,opp:cn(ours?m.away:m.home)}); const more={}; let won=0;
+          for (const g of G) { won+=pt(g.gf,g.ga)-pt(g.gf-g.n,g.ga); more[g.opp]=(more[g.opp]||0)+pt(g.ga,g.gf-g.n)-(g===G[G.length-1]?0:pt(g.ga,g.gf)); }
+          const now=row.points+pt(us,th), without=now-won, at=(p,x)=>list(d.table).filter(q=>q && !q.mine && q.points+(x[cn(q.team)]||0)>p).length+1, place=at(without,more);
+          if (won>=5) add('pts','이 선수 골로 <b>승점 '+won+'점</b>',place>at(now,{})?'없었다면 '+place+'위':'리그 '+lg+'골',bars([['이대로면',now,1],['골이 없다면',without]]));
+        }
+      }
+    } catch (_) { /* the three boxes instead */ }
     return out;
   }
   // Three boxes: the best fact first, a second one of the same group counts 25 less, and one told at the last goals counts less
