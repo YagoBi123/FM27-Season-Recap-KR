@@ -353,6 +353,22 @@ test('조각마다 창 / FM · 하나씩 따로 · 정보판을 옮겨도 나머
   assert.equal(fresh.cfg().pieces.pp.on, true);
 });
 
+test('정보판에 합치기 · FM 안에서만 고를 수 있고 기본은 정보판 아래', async () => {
+  const x = await fixture({ web: ['on'], fm: ['board', 'cap', 'scorer'] });
+  x.cfg().pieces.board.web = false;
+  x.click('x', '1'); await x.advance(100); await x.open(); x.click('d', 'cap');
+  assert.match(x.html(), /data-ovkcap="board" class="on"/); assert.match(x.html(), /data-ovkcap="one" class=""/);
+  x.click('cap', 'one'); await x.advance();
+  assert.equal(x.cfg().pieces.cap.where, 'one'); assert.equal(x.cfg().pieces.board.web, false);
+  assert.match(x.html(), /data-ovkcap="one" class="on"/); assert.match(x.html(), /data-ovkcap="board" class=""/); assert.match(x.html(), /data-ovkcap="solo" class=""/);
+  assert.match(x.html(), /data-ovkm="cap"[^>]*top:19%/);
+  x.click('mode', 'fm'); await x.advance(); assert.equal(x.cfg().pieces.cap.where, 'one', 'pressing the look it already has keeps it');
+  x.click('mode', 'web'); await x.advance();
+  assert.equal(x.cfg().pieces.cap.where, 'board'); assert.doesNotMatch(x.html(), /data-ovkcap="one"/, 'the web look has no joined plate');
+  x.click('mode', 'fm'); await x.advance(); x.click('cap', 'one'); await x.advance(); x.click('cap', 'board'); await x.advance();
+  assert.equal(x.cfg().pieces.cap.where, 'board'); assert.match(x.html(), /data-ovkcap="board" class="on"/);
+});
+
 test('비서 자리 · 두 모양에서 정보판 아래 / 따로 · 모양을 바꿔도 따라감', async () => {
   const x = await fixture({ web: ['on'], fm: ['board', 'cap', 'scorer'] });
   x.cfg().pieces.board.web = false;

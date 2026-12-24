@@ -295,7 +295,7 @@ namespace SeasonReview
                 int now = Math.Clamp(InFmCfg.GetInt(key.Substring(0, dot), key.Substring(dot + 1), start), least, most);
                 OvsStep(v, 14, 2 + i * 36, 612, name, now + "초", 70, 380, by => { int next = Math.Clamp(now + by, least, most); if (next != now) OvsSave(v, (key, next)); }, "-", "+", key.Substring(0, dot), OvsTimeSay[i]);
             }
-            void Choice(float y, string name, string key, string now, (string Id, string Name)[] items)
+            void Choice(float y, string name, string key, string now, (string Id, string Name)[] items, string piece = null, Func<string, string> say = null)
             {
                 QuickLabel(v.Body, u, 25, y, 200, 32, name, 12.8f, QuickText);
                 for (int i = 0; i < items.Length; i++)
@@ -303,11 +303,12 @@ namespace SeasonReview
                     string id = items[i].Id;
                     var chip = OvsChip(v.Body, u, 632 - (items.Length - i) * 126, y, 120, 32, items[i].Name, 13); OvsPick(chip, id == now);
                     OvsBind(v, v.Events, chip, () => OvsSave(v, (key, id)));
+                    if (piece != null) OvsHover(v, chip, piece, note: say(id), seat: id);
                 }
             }
-            string where = InFmCfg.GetStr("cap", "where", "board"); if (where != "solo") where = "board";
+            string where = InFmCfg.GetStr("cap", "where", "board"); if (where is not ("solo" or "one")) where = "board";
             Choice(228, "장면 글자", "goal.lang", InFmCfg.GetStr("goal", "lang", "ko") == "en" ? "en" : "ko", new[] { ("ko", "한국어"), ("en", "English") });
-            Choice(268, "비서 자리", "cap.where", where, new[] { ("board", "정보판 아래"), ("solo", "따로") });
+            Choice(268, "비서 자리", "cap.where", where, new[] { ("board", "정보판 아래"), ("one", "정보판에 합치기"), ("solo", "따로") }, "cap", id => id == "one" ? "정보판과 비서 말을 한 판으로 붙여요. 가리는 자리가 줄어요." : id == "solo" ? "비서만 화면 아래쪽에 따로 떠요." : "정보판과 비서가 위아래 두 상자로 나와요.");
             QuickLabel(v.Body, u, 25, 312, 340, 32, "창들의 자리를 처음대로", 12.8f, QuickText);
             var reset = OvsChip(v.Body, u, 500, 312, 126, 32, "처음 자리로", 13);
             OvsBind(v, v.Events, reset, () =>

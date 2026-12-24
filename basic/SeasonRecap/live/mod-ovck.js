@@ -451,6 +451,8 @@
   function stageCap(split) { try { if (split) localStorage.removeItem('yagobi.stage.cap'); else localStorage.setItem('yagobi.stage.cap', 'board'); } catch (e) { } }
   // start-fm-v1: '팬 채팅 맨 위' is a web place, so a 비서 line put inside FM gives it up
   function leaveChat() { if (stageGet('yagobi.stage.cap') === 'chat') stageDel(['yagobi.stage.cap']); }
+  // board-one-v1 (jacob 12-24 '정보+비서 말', A 얼굴 옆 두 줄): cap.where 'one' = 정보판 and 비서 on one plate, FM only; a web board reads it as 'board'
+  function capOne(v) { return piece(v.cfg, 'cap').where === 'one' && side(v, 'cap') === 'fm' && side(v, 'board') === 'fm'; }
   // 'board' in cap.where means "where the board is", so the board and the scorer card are pinned where they are now
   function pinned(v, where) { return { board: { web: side(v, 'board') === 'web' }, scorer: { web: side(v, 'scorer') === 'web' }, where: where }; }
   function modeHtml(v) {
@@ -483,6 +485,7 @@
   }
   function themeId() { var id = stageGet('yagobi.ovset'); return THEMED.test(id) ? id : ''; }
   function picOf(v, k) {
+    if ((k === 'board' || k === 'cap') && capOne(v) && Y.ovckArt && Y.ovckArt.one) return [Y.ovckArt.one, '', ''];
     var th = themeId(), at = own(REC, k) ? recAt(v, k) : '', part = TPART[k];
     if (th && part && !(own(REC, k) && at !== 'solo')) {
       var set = Y.ovtArt && Y.ovtArt[th];
@@ -511,10 +514,10 @@
       (tr ? '<em>' + timeOf(v, tr) + '초' + (k === 'board' ? '마다' : '') + '</em>' : '') + (k === 'goal' && goalZoom() !== 100 ? '<em>크기 ' + goalZoom() + '%</em>' : '') + (th && TPART[k] && at !== 'chat' ? '<em>테마</em>' : '') + '</b>' + esc(txt) +
       (at === 'chat' ? ' 팬 채팅이 켜져 있을 때 채팅 위에 보여요.' : at === 'solo' ? ' 지금은 FM 안에 따로 떠요.' : GHOST.indexOf(k) >= 0 ? ' 그때만 잠깐 떠요.' :
         k === 'board' || k === 'cap' ? ' 상자는 그대로 있고 안의 내용만 바뀌어요.' : '') +
-      (fmSide && TWIN.indexOf(k) >= 0 ? ' FM 안에서도 거의 같은 모양이에요.' : '');
+      ((k === 'board' || k === 'cap') && capOne(v) ? ' 정보판과 비서 말이 한 판으로 붙어 나와요.' : fmSide && TWIN.indexOf(k) >= 0 ? ' FM 안에서도 거의 같은 모양이에요.' : '');
   }
   function mapHtml(v, t, play) {
-    var capBox = capSplit(v) ? [27, 78, 46, 16] : [33, 23.5, 34, 12], infoSolo = recAt(v, 'info') === 'solo', mx = t ? Math.max(t.goal, t.scorer, t.cap) + 3 : 0, kf = '';
+    var capBox = capOne(v) ? [33, MAP.board[1] + MAP.board[3], 34, 14] : capSplit(v) ? [27, 78, 46, 16] : [33, 23.5, 34, 12], infoSolo = recAt(v, 'info') === 'solo', mx = t ? Math.max(t.goal, t.scorer, t.cap) + 3 : 0, kf = '';
     var h = '<div class="ovk-map' + (play ? ' play' : '') + '" aria-label="뜨는 자리"><i style="left:2%">FM 점수판</i><i style="right:2%">FM 버튼</i>';
     Object.keys(MAP).concat('cap').forEach(function (k) {
       var b = k === 'cap' ? capBox.concat('비서 말') : MAP[k].slice(), ghost = GHOST.indexOf(k) >= 0, on = checked(v, k), no = own(FM, k) && !canFm();
@@ -556,8 +559,8 @@
       var split = capSplit(v), only = side(v, 'cap') !== side(v, 'board');   // nothing to sit under when the board is on the other side
       // cap-chat-v1 (jacob 12-22 '채팅에 비서합치는 시안' → picked A 채팅 맨 위 비서 자리): a third place in the web look
       var inChat = side(v, 'cap') === 'web' && stageGet('yagobi.stage.cap') === 'chat';
-      capOpt = '<div class="ovk-o"><span>자리</span><div>' + [['board', '정보판 아래'], ['solo', '따로']].concat(side(v, 'cap') === 'web' ? [['chat', '팬 채팅 맨 위']] : []).map(function (row) {
-        var on = row[0] === 'chat' ? inChat : !inChat && split === (row[0] === 'solo');
+      capOpt = '<div class="ovk-o"><span>자리</span><div>' + [['board', '정보판 아래']].concat(side(v, 'cap') === 'fm' && !only ? [['one', '정보판에 합치기']] : [], [['solo', '따로']], side(v, 'cap') === 'web' ? [['chat', '팬 채팅 맨 위']] : []).map(function (row) {
+        var on = row[0] === 'chat' ? inChat : !inChat && (capOne(v) ? row[0] === 'one' : row[0] !== 'one' && split === (row[0] === 'solo'));
         return '<button type="button" data-ovkcap="' + row[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '"' +
           (row[0] === 'chat' ? '' : !canFm() || (only && row[0] === 'board') ? ' disabled title="정보판과 같은 쪽일 때 붙일 수 있어요"' : '') + '>' + row[1] + '</button>';
       }).join('') + '</div></div>';
@@ -771,7 +774,7 @@
         if (el.getAttribute('data-ovkmode') === 'web') {
           stageDel(['yagobi.stage.where', 'yagobi.boardchat.look']); stageCap(split);
           schedule({ board: { web: true }, scorer: { web: true }, where: 'board', fm: { info: false } }, true);
-        } else { leaveChat(); schedule({ board: { web: false }, scorer: { web: false }, where: split ? 'solo' : 'board' }, true); }
+        } else { leaveChat(); schedule({ board: { web: false }, scorer: { web: false }, where: capOne(v) ? 'one' : split ? 'solo' : 'board' }, true); }
       }
     }
     else if ((el = t.closest('[data-ovkpc]'))) {
@@ -802,7 +805,7 @@
       if (canFm() && side(v, 'cap') === side(v, 'board')) {
         var solo = el.getAttribute('data-ovkcap') === 'solo';
         if (side(v, 'cap') === 'web') stageCap(solo);
-        else schedule(pinned(v, solo ? 'solo' : 'board'), true);
+        else schedule(pinned(v, solo ? 'solo' : el.getAttribute('data-ovkcap') === 'one' ? 'one' : 'board'), true);
       }
     }
     else if ((el = t.closest('[data-ovkrec]'))) recSet(v, el.getAttribute('data-ovkrec'), el.getAttribute('data-v'));

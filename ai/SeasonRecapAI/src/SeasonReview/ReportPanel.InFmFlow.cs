@@ -98,11 +98,11 @@ namespace SeasonReview
         }
 
         // The nearest dot; -1 = the press was elsewhere. The row counts as hit well above, below and beside the dots.
-        private int DotUnder(VisualElement box, float wide, float first, int dots)
+        private int DotUnder(VisualElement box, float wide, float first, int dots, float high = 30f)
         {
             var r = box.worldBound; if (dots < 2 || r.width < 1f) return -1;
             float k = wide / r.width, x = (_hoverX - r.xMin) * k, y = (_hoverY - r.yMin) * k, reach = BoardArt.DotStep * .75f;
-            if (y < 0f || y > 30f || x < first - reach || x > first + BoardArt.DotStep * (dots - 1) + reach + 7f) return -1;
+            if (y < 0f || y > high || x < first - reach || x > first + BoardArt.DotStep * (dots - 1) + reach + 7f) return -1;
             return Mathf.Clamp(Mathf.RoundToInt((x - first) / BoardArt.DotStep), 0, dots - 1);
         }
 

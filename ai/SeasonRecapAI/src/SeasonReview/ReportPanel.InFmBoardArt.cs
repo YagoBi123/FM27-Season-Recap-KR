@@ -52,7 +52,7 @@ namespace SeasonReview
         private void MakeArtBoard(VisualElement card)
         {
             ReleaseArtBoard();
-            var a = _artBoard = new ArtBoard();
+            var a = _artBoard = new ArtBoard(); _joinLaid = -1f;
             a.Root = LabBox(card);
             a.Root.Box.style.position = Position.Relative;
             a.Root.Box.style.flexShrink = 0f;
@@ -141,6 +141,7 @@ namespace SeasonReview
                 Ours = Ink(accent, 3f), Ours2 = Ink(Color.Lerp(accent, look.Bg, .25f), 2f), Theirs = Ink(look.Muted, 3f)
             };
         }
+        private BoardArt.Tone OpenTone(BoardArt.Tone tone) => _artTones.TryGetValue(tone.Id + "+", out var open) ? open : _artTones[tone.Id + "+"] = tone.Open();
         private static BoardArt.Tone Named(BoardArt.Tone tone, string id) { tone.Id = id; return tone; }
         private readonly Dictionary<string, BoardArt.Tone> _artTones = new() { ["lab"] = new BoardArt.Tone() };
 
@@ -160,7 +161,7 @@ namespace SeasonReview
         private enum ArtTurn { Plain, Wait, Show }
 
         // Called by the 200 ms paint. Wait = keep what is on screen for a moment (a picture is being painted, or the old card is leaving).
-        private ArtTurn StepArtBoard(InfoView d, BoardModel page, float width, bool folded, DateTime now)
+        private ArtTurn StepArtBoard(InfoView d, BoardModel page, float width, bool folded, DateTime now, bool one = false)
         {
             var a = _artBoard;
             if (a == null || a.Broken != null) return ArtTurn.Plain;
@@ -188,7 +189,7 @@ namespace SeasonReview
                     return ArtTurn.Plain;
                 }
                 PumpArtCrests(a, d.MineHome);
-                var tone = ArtTone(d.BoardLook); a.Art = a.Art.Faced(tone.Wear);
+                var tone = ArtTone(d.BoardLook); if (one) tone = OpenTone(tone); a.Art = a.Art.Faced(tone.Wear);
                 float k = width / BoardArt.Width, scale = Mathf.Clamp(k * PpPanelScale(), .7f, 2.2f);
                 string set = tone.Id + "|" + scale.ToString("0.###", CultureInfo.InvariantCulture);
                 string minute = _deskMinute, stamp = set + "|" + Mathf.RoundToInt(a.Art.MinuteRoom(minute, tone)) + "|" + card.Stamp;
@@ -207,7 +208,7 @@ namespace SeasonReview
                         foreach (var part in a.Parts) part.Id = null;
                         a.Dressed = false;
                     }
-                    foreach (var one in made.Sheets) if (!a.Sheets.ContainsKey(one.Key)) { a.Sheets[one.Key] = ArtTexture(one.Value); a.Dressed = false; }
+                    foreach (var strip in made.Sheets) if (!a.Sheets.ContainsKey(strip.Key)) { a.Sheets[strip.Key] = ArtTexture(strip.Value); a.Dressed = false; }
                     if (made.Still.Rgba != null && a.On && !a.Leaving && a.Key != key && !LabPart.Still)
                     {   // board-stay-v1 (jacob 12-23 14:24 KST '베이스 사이즈는 그냥 두고 안에 내용이 바뀌는 느낌'): the plate never leaves, the next card fades in on it
                         DropBandTexture(ref a.UnderTex); a.UnderTex = a.StillTex; a.StillTex = null;
@@ -224,7 +225,7 @@ namespace SeasonReview
                     var have = all ? new HashSet<string>() : new HashSet<string>(a.Sheets.Keys);
                     a.Job = Task.Run(() =>   // System only on this worker
                     {
-                        var sheets = art.Sheets(art.Dressed(card, tone, minute), scale, have, tone); foreach (string one in new List<string>(sheets.Keys)) sheets[one] = BoardArt.Lay(sheets[one]);
+                        var sheets = art.Sheets(art.Dressed(card, tone, minute), scale, have, tone); foreach (string id in new List<string>(sheets.Keys)) sheets[id] = BoardArt.Lay(sheets[id]);
                         return (stamp, set, scale, still ? BoardArt.Lay(art.Still(card, scale, tone, minute)) : default, BoardArt.Lay(art.Minute(minute, scale, tone)),
                             all ? Array.ConvertAll(new[] { BoardArt.Panel(scale, tone), BoardArt.Ball(scale * 1.5f), BoardArt.Column(tone.Ours, tone.Ours2), BoardArt.Column(tone.Theirs, tone.Theirs),
                                 BoardArt.Bar(tone.Ours2, tone.Ours), BoardArt.Man(scale, tone), BoardArt.Booking(scale * 1.2f), BoardArt.Bar(tone.Ours, tone.Ours2) }, BoardArt.Lay) : null,   // in the order of Shared

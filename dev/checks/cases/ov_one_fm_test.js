@@ -40,9 +40,9 @@ for (const edition of ['ai/SeasonRecapAI','basic/SeasonRecap']) {
   assert.match(quick,/QuickResolved\(id\)/);
   assert.match(quick,/QueueQuickPlace\(/);
   assert.match(quick,/\("board","정보판 \(가운데 위\)"\), \("cap","비서 자막"\)[\s\S]*\("info","경기 기록 따로"\), \("pp","선수 기록 따로"\)/);
-  assert.match(quick,/QuickCaptionPlaces = \{ "board", "chat", "solo" \}/);
+  assert.match(quick,/QuickCaptionPlaces = \{ "board", "one", "chat", "solo" \}/);
   assert.match(quick,/QueueQuickCaption\(where, seed\)/);
-  assert.match(core,/where is "board" or "chat" or "solo"/);
+  assert.match(core,/where is "board" or "one" or "chat" or "solo"/);
   assert.match(core,/pc\["where"\] = JsonSerializer\.SerializeToElement\(where\)/);
   assert.match(core,/KnownPlaceIds = \{ "board", "cap", "info"/);
   assert.match(core,/!map\.ContainsKey\("board\.on"\).*pcs\.Add\("board"\)/);

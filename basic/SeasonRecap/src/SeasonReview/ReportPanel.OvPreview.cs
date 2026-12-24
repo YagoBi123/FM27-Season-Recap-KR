@@ -36,19 +36,19 @@ namespace SeasonReview
         private sealed class OvsPreview
         {
             internal VisualElement Box; internal readonly List<object> Events = new();
-            internal string Piece = "board", Theme, Scene, Note;   // Theme, Scene: what the pointer is on, null = what is worn
+            internal string Piece = "board", Theme, Scene, Note, Seat;   // Theme, Scene, Seat (cap.where): what the pointer is on, null = what is worn
             internal bool Dirty = true, Whole;
             internal string Want, Have; internal Texture2D Tex; internal Task<ArtworkPixels> Job; internal string JobFor;
         }
 
         /// <summary>The pointer came over a control: show what it is about. Nothing is saved.</summary>
-        private void OvsHover(OvsView v, VisualElement b, string piece, string theme = null, string scene = null, bool whole = false, string note = null)
+        private void OvsHover(OvsView v, VisualElement b, string piece, string theme = null, string scene = null, bool whole = false, string note = null, string seat = null)
         {
             var cb = DelegateSupport.ConvertDelegate<EventCallback<PointerEnterEvent>>(new Action<PointerEnterEvent>(_ =>
             {
                 var p = v.Pre;
-                if (!ReferenceEquals(_ovs, v) || p.Piece == piece && p.Theme == theme && p.Scene == scene && p.Whole == whole && p.Note == note) return;
-                p.Piece = piece; p.Theme = theme; p.Scene = scene; p.Whole = whole; p.Note = note; p.Dirty = true;
+                if (!ReferenceEquals(_ovs, v) || p.Piece == piece && p.Theme == theme && p.Scene == scene && p.Whole == whole && p.Note == note && p.Seat == seat) return;
+                p.Piece = piece; p.Theme = theme; p.Scene = scene; p.Whole = whole; p.Note = note; p.Seat = seat; p.Dirty = true;
             }));
             b.RegisterCallback(cb, TrickleDown.NoTrickleDown);
             v.Events.Add(cb);
@@ -56,9 +56,11 @@ namespace SeasonReview
 
         private void OvsPreviewStart(OvsView v)
         {
-            v.Pre.Piece = "board"; v.Pre.Theme = v.Pre.Scene = v.Pre.Note = null; v.Pre.Whole = v.Tab == 1;
+            v.Pre.Piece = "board"; v.Pre.Theme = v.Pre.Scene = v.Pre.Note = v.Pre.Seat = null; v.Pre.Whole = v.Tab == 1;
         }
 
+        /// <summary>Where the 비서 stands (cap.where): the place the pointer is on, else the saved one.</summary>
+        private static string OvsSeat(OvsPreview p) => p.Seat ?? InFmCfg.GetStr("cap", "where", "board");
         private static string OvsWorn => InFmCfg.SetId ?? "muk";
         /// <summary>The scene that plays: the picked one, else the theme's own, else the first look.</summary>
         private static string OvsSceneOf(string scene, string theme) => !string.IsNullOrEmpty(scene) ? scene : ConceptArt.Known(theme) ? theme : "muk";
@@ -107,24 +109,24 @@ namespace SeasonReview
             var at = Array.Find(OvsMap, m => m.Id == p.Piece);
             // the picture
             var frame = QuickBox(b, u, 16, 204, 272, 164); frame.style.backgroundColor = new StyleColor(P4Rgb(0x2C5A34)); frame.style.overflow = _hidden; Round(frame, 6 * u);
-            bool scene = p.Piece == "goal";
-            p.Want = v.Tab == 2 ? null : scene ? "ovscene-" + OvsSceneOf(p.Scene ?? InFmCfg.GetStr("goal", "scene", ""), theme) : p.Whole || OvsCuts.ContainsKey(p.Piece) ? "ovlook-" + theme : null;
+            bool scene = p.Piece == "goal", one = !p.Whole && (p.Piece is "board" or "cap") && OvsSeat(p) == "one";   // board-one-v1: both on one plate
+            p.Want = v.Tab == 2 ? null : scene ? "ovscene-" + OvsSceneOf(p.Scene ?? InFmCfg.GetStr("goal", "scene", ""), theme) : one ? "ovone" : p.Whole || OvsCuts.ContainsKey(p.Piece) ? "ovlook-" + theme : null;
             if (v.Tab == 2) OvsTimeline(frame, u, p.Piece);
             else if (p.Want == null) OvsSketch(frame, u, p.Piece, look);
             else if (p.Tex != null && p.Have == p.Want)
             {
-                float w = scene ? OvsSceneW : OvsPicW, h = scene ? OvsSceneH : OvsPicH;
-                var cut = scene || p.Whole ? new Rect(0, 0, w, h) : OvsCuts[p.Piece];
+                float w = scene ? OvsSceneW : one ? 700f : OvsPicW, h = scene ? OvsSceneH : one ? 146f : OvsPicH;
+                var cut = scene || one || p.Whole ? new Rect(0, 0, w, h) : OvsCuts[p.Piece];
                 float k = Mathf.Min((p.Whole && !scene ? 272f : 260f) / cut.width, (p.Whole && !scene ? 164f : 152f) / cut.height);
                 var clip = QuickBox(frame, u, (272f - cut.width * k) / 2f, (164f - cut.height * k) / 2f, cut.width * k, cut.height * k); clip.style.overflow = _hidden;
                 SetPicture(QuickBox(clip, u, -cut.x * k, -cut.y * k, w * k, h * k), p.Tex);
             }
             // name, state, one or two lines
-            bool on = InFmCfg.PieceOn(p.Piece); string name = p.Whole ? OvsName(OvsThemes, theme) + " 테마" : at.Name;
+            bool on = InFmCfg.PieceOn(p.Piece); string name = p.Whole ? OvsName(OvsThemes, theme) + " 테마" : one ? "정보판 + 비서" : at.Name;
             QuickLabel(b, u, 16, 373, 190, 26, name, 15, QuickText);
             string state = p.Whole ? theme == OvsWorn ? "쓰는 중" : "" : on ? "켜짐" : "꺼짐";
             if (state != "") { var chip = QuickLabel(b, u, 236, 377, 52, 20, state, 11.5f, on || p.Whole ? QuickInk : QuickMute, true); chip.style.backgroundColor = new StyleColor(P4Rgb(on || p.Whole ? 0xFFCA64 : 0x273644)); Round(chip, 10 * u); }
-            string say = p.Note ?? (p.Whole ? "모든 창이 한 번에 이 모양으로 바뀌어요. 글자 크기와 자리는 그대로예요." : at.Say);
+            string say = p.Note ?? (p.Whole ? "모든 창이 한 번에 이 모양으로 바뀌어요. 글자 크기와 자리는 그대로예요." : one ? "정보판과 비서 말이 한 판에 나와요. 테마를 쓰면 그 색으로 바뀌어요." : at.Say);
             var words = QuickLabel(b, u, 16, 399, 272, 50, say, 12.2f, QuickMute);
             words.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.Normal); words.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.UpperLeft);
             QuickLabel(b, u, 16, 457, 272, 24, p.Whole ? "이름과 숫자는 예시예요" : at.When + "  ·  이름과 숫자는 예시예요", 11.2f, QuickMute);
@@ -135,7 +137,7 @@ namespace SeasonReview
         // A small screen with every piece where it first stands. The one meant is lit; a press switches a piece, as its row does.
         private void OvsScreen(OvsView v, VisualElement b, InFmLook look)
         {
-            const float W = 272f, H = 153f; float u = v.U; var p = v.Pre;
+            const float W = 272f, H = 153f; float u = v.U; var p = v.Pre; string seat = OvsSeat(p);
             var map = QuickBox(b, u, 16, 42, W, H); map.style.backgroundColor = new StyleColor(P4Rgb(0x2D7243)); map.style.overflow = _hidden; Round(map, 6 * u);
             QuickBox(map, u, 0, 0, W, H * .13f).style.backgroundColor = new StyleColor(P4Rgb(0x2A3342));
             QuickLabel(map, u, 6, 2, 60, 15, "FM 점수판", 9f, QuickMute); QuickLabel(map, u, W - 50, 2, 46, 15, "FM 버튼", 9f, QuickMute);
@@ -144,7 +146,8 @@ namespace SeasonReview
                 bool lit = !p.Whole && m.Id == p.Piece, on = InFmCfg.PieceOn(m.Id);
                 if (m.Rare && !lit || m.Id == "info" && p.Piece == "mcard") continue;
                 float x = m.X / 100f * W, y = m.Y / 100f * H, w = m.W / 100f * W, h = m.H / 100f * H;
-                if (m.Id == "cap" && InFmCfg.GetStr("cap", "where", "board") == "solo") { x = .27f * W; y = .8f * H; w = .46f * W; }
+                if (m.Id == "cap" && seat == "one") y = .19f * H;   // joined: right under the board, one plate
+                else if (m.Id == "cap" && seat == "solo") { x = .27f * W; y = .8f * H; w = .46f * W; }
                 var box = QuickBox(map, u, x, y, w, h); Color ground = look.Bg; ground.a = 1f;
                 box.style.backgroundColor = new StyleColor(ground); box.style.opacity = new StyleFloat(on || lit ? 1f : .38f); Round(box, 3 * u);
                 P4Border(box, (lit ? 2.4f : 1f) * u, lit ? Color.white : on ? look.Accent : look.Dim);
@@ -155,7 +158,7 @@ namespace SeasonReview
                 var cb = DelegateSupport.ConvertDelegate<EventCallback<PointerDownEvent>>(new Action<PointerDownEvent>(e =>
                 {
                     if (e.button != 0 || !ReferenceEquals(_ovs, v) || !GameHasFocus()) return;
-                    e.StopPropagation(); p.Piece = id; p.Theme = p.Scene = p.Note = null; p.Whole = false; p.Dirty = true;
+                    e.StopPropagation(); p.Piece = id; p.Theme = p.Scene = p.Note = p.Seat = null; p.Whole = false; p.Dirty = true;
                     if (v.Tab == 0) OvsSave(v, (id + ".on", !InFmCfg.PieceOn(id)));
                 }));
                 box.RegisterCallback(cb, TrickleDown.TrickleDown); p.Events.Add(cb);

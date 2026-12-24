@@ -400,7 +400,7 @@ namespace SeasonReview
             Array.IndexOf(QuickIds, id) >= 0 && QueueQuick(id, on, legacyOn);
 
         internal static bool QueueQuickCaption(string where, string[] legacyOn = null) =>
-            (where is "board" or "chat" or "solo") && QueueQuick("cap", null, legacyOn, where);
+            (where is "board" or "one" or "chat" or "solo") && QueueQuick("cap", null, legacyOn, where);
 
         private static bool QueueQuick(string id, bool? on, string[] legacyOn, string where = null)
         {

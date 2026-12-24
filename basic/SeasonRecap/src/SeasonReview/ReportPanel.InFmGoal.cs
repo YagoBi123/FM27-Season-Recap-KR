@@ -604,6 +604,7 @@ namespace SeasonReview
             Say(goalOn, _igOn, "goal", "c");
             string scorerPlace = InFmCfg.HasJson ? (InFmCfg.GetStr("scorer", "place7", null) ?? "tl") : "tl";   // scorer-tl-v1 (c20 PC: old json place "tc" from the small card put the R7 card top-centre): the R7 card reads its own key, default tl
             string capWhere = InFmCfg.GetStr("cap", "where", "board");
+            _capOne = capWhere == "one";
             if (capWhere is not ("chat" or "solo")) capWhere = "board";
             // board-web-v1 (jacob 12-22): 정보판 자리 = 야고비 채팅 창. The page keeps building the deck (word
             // "boardchat") and the chat window draws it; nothing of the board is drawn in FM.

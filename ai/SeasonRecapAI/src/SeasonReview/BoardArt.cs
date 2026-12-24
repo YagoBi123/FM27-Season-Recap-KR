@@ -27,7 +27,7 @@ namespace SeasonReview
         }
 
         /// <summary>The colours of a card. The stock look is the web card's; a worn look brings its own.</summary>
-        internal sealed class Tone
+        internal sealed partial class Tone
         {
             internal int Bg = 0x160824, Bg2 = 0x241038, Lit = 0xff6fa3, Tag = 0xe3cdf4, Ink = 0xf4f6f9, Soft = 0xd5c3e4, Axis = 0x7c5a99,
                 Side = 0x6a1fa8, Side2 = 0xc23291, Side3 = 0xff4a86, Ours = 0xff4a86, Ours2 = 0xa02a9c, Theirs = 0x8b5cc4,
@@ -78,10 +78,10 @@ namespace SeasonReview
             var c = Canvas.Empty(Width, Height, scale); float radius = tone.Round * scale;
             for (int y = 0; y < c.H; y++) for (int x = 0; x < c.W; x++)
             {
-                float round = Corner(x, y, c.W, c.H, radius);
+                float round = tone.Joined && (x < c.W / 2 || y > c.H / 2) ? 1f : Corner(x, y, c.W, c.H, radius);
                 if (round > 0f) c.Put(x, y, tone.Plate((x + .5f) / c.W), round);
             }
-            if (tone.Wear != "") { Cloth(c, tone); Edge(c, 0f, tone); }
+            if (tone.Wear != "") { Cloth(c, tone); if (!tone.Joined) Edge(c, 0f, tone); }
             return c;
         }
 
@@ -95,12 +95,12 @@ namespace SeasonReview
                 float edge = slant * (1f - (y + .5f) / c.H);
                 for (int x = 0; x < c.W; x++)
                 {
-                    float cover = Clamp(x + 1f - edge) * (x > c.W / 2 ? Corner(x, y, c.W, c.H, radius) : 1f); if (cover <= 0f) continue;
+                    float cover = Clamp(x + 1f - edge) * (x > c.W / 2 && !(tone.Joined && y > c.H / 2) ? Corner(x, y, c.W, c.H, radius) : 1f); if (cover <= 0f) continue;
                     float t = Clamp((float)((((x + .5) / scale - PanelW / 2) * sx + ((y + .5) / scale - Height / 2) * sy) / run + .5));
                     c.Put(x, y, tone.Wear != "" ? tone.Side : t < .55f ? Mix(tone.Side, tone.Side2, t / .55f) : Mix(tone.Side2, tone.Side3, (t - .55f) / .45f), cover);
                 }
             }
-            if (tone.Wear != "") { Field(c, tone); Edge(c, Width - PanelW, tone); }
+            if (tone.Wear != "") { Field(c, tone); if (!tone.Joined) Edge(c, Width - PanelW, tone); }
             return c.Done();
         }
 

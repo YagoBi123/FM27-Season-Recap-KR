@@ -8,6 +8,7 @@ namespace SeasonReview
     {
         private bool _boardOn, _boardChat, _scorerChat;
         private string _capWhere = "board";
+        private bool _capOne;   // board-one-v1: cap.where "one" = "board", and both on one plate
         private bool FmCaptionOn => _capOn && _capWhere != "chat";
         private bool MayDrawCaption => FmCaptionOn && !InFmPushStore.ChatLeaseActive;
         // ht-seat-v2 (PC 12-24, half-time with nothing moved): joined to the board it hung over the badges of FM's score. In a break it leaves the board
