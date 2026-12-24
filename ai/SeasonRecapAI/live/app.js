@@ -5252,7 +5252,7 @@
     saveJson(shownKey, shown);
     // A new first-team signing or sale: a notice that opens the article in the paper (each one once).
     try {
-      var trKey = saveKey(d, 'trseen'), trSeen = loadJson(trKey, null), trFirst = !trSeen; trSeen = trSeen || {};
+      var trKey = saveKey(d, 'trseen'), trSeen = loadJson(trKey, null), trOld = !trSeen && prev.club === d.club && prev.career === d.career && prev.season && d.season && prev.season !== d.season ? loadJson(saveKey(prev, 'trseen'), null) : null, trFirst = !trSeen && !trOld; trSeen = trSeen || Object.assign({}, trOld);   /* tf-old-v1: the first read of a new season knows last season's moves, so one completed that very day is still told */
       // wf-burst-v1 (popup rule): every move is marked once; moves of the last 3 days are told, several at once as ONE notice.
       var trNew = [];
       recentTransfers(d, true).forEach(function (e) {
@@ -9619,14 +9619,18 @@
       var x = e.x; if (x.pending) return;
       var t = e.inbound ? 'in' : x.loan ? 'loan' : 'out', n = cleanName(x.player), ti = tfpTitle(x, e.inbound);
       if (!e.inbound && !x.loan && tfpApps(d, x) >= 150) ti = 'LEGEND';
-      if (st.list.some(function (y) { return y.n === n && y.t === t; })) return;
-      st.list.push({ n: n, t: t, ti: ti, day: String(x.date || d.gameDate || '').slice(0, 10) });
+      var dy = String(x.date || d.gameDate || '').slice(0, 10);
+      if (st.list.some(function (y) { var a = daysBetween(y.day, dy); return y.n === n && y.t === t && (a == null || Math.abs(a) <= 30); })) return;   // tf-old-v1: the same man on loan again next window is a new move
+      st.list.push({ n: n, t: t, ti: ti, day: dy });
       (big = big || []).push({ n: n, t: t, id: x.id, date: x.date, club: d.club });
     });
-    if (big && popOn('tfpost')) st.big = (st.big || []).concat(big).slice(-12);
+    if (big && popOn('tfpost')) st.big = tfpFresh(st.big, d.gameDate).concat(big).slice(-12);
     st.list = st.list.slice(-8); saveJson(k, st);
   }
-  function tfpLive(d) { var g = Date.parse(d.gameDate || ''), st = loadJson(careerKey(d, 'tfpost'), null); if (!st || !g) return null; st.list = (st.list || []).filter(function (y) { var t = Date.parse(y.day); return !y.x && t && g - t <= 3 * 864e5 && g - t >= 0; }); return st; }
+  // tf-old-v1 (jacob 12-25: five January moves came up on 29 March as '오늘 확정된 이적'): a poster that could not open in time is let go after
+  //   3 game days, like its chip; one from after FM's date (an older save was loaded) too. The ledger keeps every move.
+  function tfpFresh(L, gd) { return (L || []).filter(function (y) { var a = y && y.date ? daysBetween(y.date, gd) : null; return a != null && a >= 0 && a <= 3; }); }
+  function tfpLive(d) { var g = Date.parse(d.gameDate || ''), st = loadJson(careerKey(d, 'tfpost'), null); if (!st || !g) return null; st.list = (st.list || []).filter(function (y) { var t = Date.parse(y.day); return !y.x && t && g - t <= 3 * 864e5 && g - t >= 0; }); st.big = tfpFresh(st.big, d.gameDate); return st; }
   function tfpShot(d, n, t, list) {
     loadMod('ledger', function () { var m = window.YG.mods.ledger; if (!(m && m.shot && m.shot(d, n, t, list)) && n) navGo('desk@ledger'); });
   }

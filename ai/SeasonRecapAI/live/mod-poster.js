@@ -173,6 +173,14 @@
     var m = /^(\d{4})[-.](\d{1,2})[-.](\d{1,2})/.exec(String(s || ''));
     return m ? m[1] + '.' + (+m[2]) + '.' + (+m[3]) : '';
   }
+  // The days the moves were completed, not the day the window opened.
+  function sureDays(items) {
+    var L = items.map(function (r) { return ymd(r.date); }).filter(Boolean).map(function (s) { return s.split('.').map(Number); })
+      .sort(function (a, b) { return a[0] - b[0] || a[1] - b[1] || a[2] - b[2]; });
+    if (!L.length) return '확정일 모름';
+    var a = L[0], b = L[L.length - 1], md = function (x) { return x[1] + '월 ' + x[2] + '일'; };
+    return a[0] + '년 ' + md(a) + (a.join() === b.join() ? '' : ' ~ ' + (a[0] === b[0] ? '' : b[0] + '년 ') + md(b)) + ' 확정';
+  }
   function moveDate(r) {
     var dt = ymd(r.date).split('.');
     return dt.length === 3 ? dt[1] + '월 ' + dt[2] + '일 ' + (r.t === 'in' ? '합류' : r.t === 'loan' ? '임대' : '이적') : '일정 미정';
@@ -661,11 +669,10 @@
   }
   function headline(c) {
     var n = c.items.length, r = c.fi == null ? null : itemAt(c.fi);
-    var t = c.today ? '오늘 확정된 이적' : c.grp ? '이번 시즌 영입' : '이적 포스터';
+    var t = c.today ? (c.late ? '새로 확정된 이적' : '오늘 확정된 이적') : c.grp ? '이번 시즌 영입' : '이적 포스터';
     var title = c.fi === -1 ? '한 장으로' : r ? r.n : t;
     var count = c.fi === -1 ? c.bundle.length + '명' : r ? n > 1 ? (c.ids.indexOf(c.fi) + 1) + ' / ' + c.ids.length : '' : n + (c.grp ? '명' : '건');
-    var date = ymd(c.d.gameDate).split('.');
-    var sub = c.today ? (date.length === 3 ? date[0] + '년 ' + date[1] + '월 ' + date[2] + '일 확정' : '확정일 모름') : c.d.season;
+    var sub = c.today ? sureDays(c.items) : c.d.season;
     return '<div class="ypo-title">' + (c.fi != null && n > 1 ? btn('back', 1, '모아 보기', 'p', '\uE72B') : icon('\uE722')) +
       '<div><h3>' + esc(title) + ' <b>' + esc(count) + '</b></h3><small>' + esc(c.d.club) + (sub ? '<i></i>' + esc(sub) : '') + '</small></div></div>';
   }
@@ -691,7 +698,7 @@
     if (pages > 1) h += '<div class="ypo-pages">' + btn('pg', -1, '‹', 'p', null, !c.pg, null, '이전 페이지') +
       esc((c.pg + 1) + ' / ' + pages) + btn('pg', 1, '›', 'p', null, c.pg + 1 >= pages, null, '다음 페이지') + '</div>';
     var m = c.money;
-    return h + '<div class="ypo-sum"><strong>' + (c.today ? '오늘' : '시즌') + ' 이적료</strong>' +
+    return h + '<div class="ypo-sum"><strong>' + (c.today ? c.late ? '이번' : '오늘' : '시즌') + ' 이적료</strong>' +
       '<span>지출<b class="ypo-spend">' + esc(m[0]) + '</b></span><span>수입<b class="ypo-get">' + esc(m[1]) + '</b></span>' +
       '<span>' + esc(m[2]) + '<b>' + esc(m[3]) + '</b></span>' + (m[4] ? '<span>미확인 ' + esc(m[4]) + '건 제외</span>' : '') + '</div></div>';
   }
@@ -817,7 +824,7 @@
     var w = document.createElement('div'); w.className = 'ypo-wrap ypo-ov'; w.id = 'ypo';
     w.innerHTML = '<div class="ypo" role="dialog" aria-modal="true" tabindex="-1" aria-label="이적 포스터"></div>';
     var ids = items.map(function (_, i) { return i; });
-    CUR = { d: d, items: items, all: all, today: today, grp: grp, wrap: w, fi: items.length === 1 ? 0 : null,
+    CUR = { d: d, items: items, all: all, today: today, late: today && items.some(function (r) { return ymd(r.date) !== ymd(d.gameDate); }), grp: grp, wrap: w, fi: items.length === 1 ? 0 : null,
       pg: Math.floor(Math.max(0, items.indexOf(initial)) / PER), indices: ids, ids: ids, filter: 'all', fmt: 'base',
       sel: new Set(), pick: false, bundle: [], side: false, money: totals(d, items), reactions: assignReactions(d, items, all, cfg()),
       ver: 0, revision: 0, tiles: new Map(), queue: Promise.resolve(), ro: window.ResizeObserver ? new ResizeObserver(onResize) : null };
