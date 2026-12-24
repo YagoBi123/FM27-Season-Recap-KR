@@ -58,13 +58,7 @@ namespace SeasonReview
 
         private void A3PaintOptions(VisualElement page)
         {
-            var row = RxLine(page, RxRow, RxGap);
-            RxLabel(row, "결산 모양", 16f, DimColor);
-            for (int i = 0; i < A3PaintNames.Length; i++)
-            {
-                int look = i;
-                RxButton(row, A3PaintNames[i], () => { _a3Paint = look; _a3PaintBroken = false; if (_model != null) Render(_model, _pageIndex); else A3Reflow(); }, _a3Paint == look);
-            }
+            // look-top-v1: 결산 모양 moved to the top bar (A3LookKeys); only the picture size stays here
             if (_a3Paint != 0) A3GraphSizeOptions(page);   // v11
         }
 

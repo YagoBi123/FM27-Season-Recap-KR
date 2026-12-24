@@ -552,7 +552,10 @@ namespace SeasonReview
         /// when a panel opens on the earlier review, the notice and the reading line share one fixed line that keeps its
         /// place after the read ends (then it says the review is up to date), so nothing below it moves.</summary>
         private bool _statusSlot;
-        private static float StatusSlotHeight => Plugin.RecapOnly ? 22f : 26f;
+        // in-FM look-top-v1 (PC 7.1.0 / jacob 12-24 photo: the bottom of '중간 결산 · 리그 N경기 남음' was cut): Unity's default Label
+        // margins and padding plus a Korean line (~1.45× the size) did not fit the fixed line, so the line is a little taller and
+        // its labels lose their insets and sit in the middle.
+        private static float StatusSlotHeight => Plugin.RecapOnly ? 24f : 28f;
 
         private VisualElement StatusSlot(PanelModel model, float size)
         {
@@ -566,6 +569,13 @@ namespace SeasonReview
             row.Add(SlotLabel(string.IsNullOrEmpty(model.Notice) ? "" : model.Notice.Replace("\n", " · "), size, NoticeColor, grow: true));
             if (_loading) { _loadLine = SlotLabel(LoadingLine(), size, AccentColor, grow: false); row.Add(_loadLine); }
             else row.Add(SlotLabel(Plugin.LoadStrings().Format("panel.fresh", ("when", _lastShownAt.ToString("HH:mm"))), size, DimColor, grow: false));
+            for (int i = 0; i < row.childCount; i++)
+            {
+                var l = row.ElementAt(i);
+                l.style.marginTop = l.style.marginBottom = new StyleLength(0f);
+                l.style.paddingTop = l.style.paddingBottom = new StyleLength(0f);
+                if (_right) l.style.unityTextAlign = new StyleEnum<TextAnchor>(i == 0 ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight);
+            }
             return row;
         }
 
