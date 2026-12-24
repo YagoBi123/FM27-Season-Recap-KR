@@ -1,9 +1,9 @@
-  | 야고비 설치 프로그램 v7.0.1 · 설치 · 결산만 · Microsoft Windows NT 10.0.26100.0
+  | 야고비 설치 프로그램 v7.1.0 · 설치 · 결산만 · Microsoft Windows NT 10.0.26100.0
   | 게임 폴더: D:\a\_temp\Football Manager 27
 prepare:Active app:Pending loader:Pending firstrun:Pending sdk:Pending mod:Pending finish:Pending
 prepare:Done app:Pending loader:Pending firstrun:Pending sdk:Pending mod:Pending finish:Pending
 prepare:Done app:Active loader:Pending firstrun:Pending sdk:Pending mod:Pending finish:Pending
-  | 결산만: 야고비 프로그램 파일 8개를 지웠어요 (기록은 그대로).
+  | 야고비 프로그램 파일 8개를 지웠어요 (기록은 그대로).
 prepare:Done app:Skipped loader:Pending firstrun:Pending sdk:Pending mod:Pending finish:Pending
 prepare:Done app:Skipped loader:Active firstrun:Pending sdk:Pending mod:Pending finish:Pending
   | PowerShell 5.1.26100.34029 · Microsoft Windows NT 10.0.26100.0 · C:\Users\runneradmin\AppData\Local\Programs\Yagobi\package\basic\SeasonRecap
@@ -18,4 +18,4 @@ prepare:Done app:Skipped loader:Done firstrun:Skipped sdk:Skipped mod:Done finis
 prepare:Done app:Skipped loader:Done firstrun:Skipped sdk:Skipped mod:Done finish:Done
   | 완료
 OK
-log: C:\Users\runneradmin\AppData\Local\Yagobi\setup\logs\setup-20261224-001158.log
+log: C:\Users\runneradmin\AppData\Local\Yagobi\setup\logs\setup-20261224-024942.log

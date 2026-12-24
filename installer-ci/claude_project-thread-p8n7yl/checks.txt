@@ -10,7 +10,7 @@ PASS  live files copied
 PASS  other mod untouched
 PASS  game folder remembered
 PASS  Apps & Features entry
-      DisplayName            DisplayVersion UninstallString | -----------            -------------- --------------- | Yagobi · 야고비 (FM27) 7.0.1          "C:\Users\runneradmin\AppData\Local\Programs\Yagobi\Yagobi-Setup.exe" --uninstall
+      DisplayName            DisplayVersion UninstallString | -----------            -------------- --------------- | Yagobi · 야고비 (FM27) 7.1.0          "C:\Users\runneradmin\AppData\Local\Programs\Yagobi\Yagobi-Setup.exe" --uninstall
 PASS  start menu: Yagobi.lnk
 PASS  start menu: 야고비 설치·관리.lnk
 PASS  history written
@@ -21,6 +21,9 @@ PASS  AI plugin copied
 PASS  basic plugin switched off
 PASS  start menu: AI 연결 도우미.lnk
 PASS  package is AI only
+PASS  dedup: ai.zip lists shared files (958)
+PASS  dedup: every shared file back in package/ai (missing 0)
+PASS  dedup: list file not left behind
 PASS  switch back to basic exit code 0
 PASS  basic plugin back
 PASS  AI plugin switched off
@@ -72,8 +75,16 @@ PASS  recap zip update: exit 0
 PASS  recap zip update: still 결산만, no Yagobi.exe, manager kept
 PASS  recap zip update: manager uninstall entry not taken over
 PASS  recap zip update: Y코인 + settings kept
+PASS  recap: no overlay marker
+PASS  recap-overlay: exit 0
+PASS  recap-overlay: markers
+PASS  recap-overlay: script engine beside the mod, no Yagobi.exe
+PASS  overlay: exit 0
+PASS  overlay: markers
+PASS  overlay: script engine beside the mod, no Yagobi.exe
+PASS  overlay in-game update: exit 0, still 오버레이만
 PASS  recap → full: exit 0
-PASS  recap → full: marker removed
+PASS  recap → full: markers removed
 PASS  recap → full: Yagobi.exe + live + shortcut back
 PASS  recap → full: Y코인 + record book + settings kept
 PASS  recap again: exit 0
