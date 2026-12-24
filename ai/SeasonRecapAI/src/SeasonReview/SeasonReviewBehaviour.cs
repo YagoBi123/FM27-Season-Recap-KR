@@ -173,7 +173,7 @@ namespace SeasonReview
 
         // v5.13.1: how much of each frame Yagobi itself uses (for "does it make the game stutter?"): logged once a minute
         // while a match is on, and whenever a single frame cost more than 25 ms.
-        private long _frameCount, _frameSlow, _frameTicksMax, _frameTicksSum, _gameFrameSlow;
+        private long _frameCount, _frameSlow, _frameTicksMax, _frameTicksSum, _gameFrameSlow, _longReads;
         private float _gameFrameMax;
         private DateTime _frameLogAt = DateTime.UtcNow;
         private long _prevTicks;
@@ -197,11 +197,13 @@ namespace SeasonReview
             var now = DateTime.UtcNow;
             if (now - _frameLogAt < TimeSpan.FromSeconds(60)) return;
             double secs = Math.Max(1, (now - _frameLogAt).TotalSeconds);
-            if (MatchByRead || _frameTicksMax * 1000.0 / System.Diagnostics.Stopwatch.Frequency > 25)
+            // frame-min-v1: the line is written every minute, quiet ones too, so minutes with the Yagobi window open can be compared
+            // with minutes with it closed (one line a minute; the numbers were already being counted)
                 Plugin.L.LogInfo($"Yagobi frame cost (last minute{(MatchByRead ? ", match on" : "")}): {_frameCount} frames ({_frameCount / secs:0} fps, game frame worst {_gameFrameMax * 1000:0} ms, over 33 ms: {_gameFrameSlow}), Yagobi average {_frameTicksSum * 1000.0 / System.Diagnostics.Stopwatch.Frequency / Math.Max(1, _frameCount):0.000} ms, worst {_frameTicksMax * 1000.0 / System.Diagnostics.Stopwatch.Frequency:0.0} ms, over 8 ms: {_frameSlow}"
-                    + (MatchByRead ? $"; perf {MatchPerf.Preset}{(MatchPerf.SwitchOn ? " +switch" : "")}{(MatchPerf.Pitch ? "" : " -pitch")}{(MatchPerf.Stats ? "" : " -stats")}{(MatchPerf.Table ? "" : " -table")}: {MatchPerf.TakeLine(secs)}" : ""));
-            else MatchPerf.TakeLine(secs);
-            _frameLogAt = now; _frameCount = _frameSlow = _frameTicksMax = _frameTicksSum = 0; _gameFrameMax = 0; _gameFrameSlow = 0;
+                    + (MatchByRead ? $"; perf {MatchPerf.Preset}{(MatchPerf.SwitchOn ? " +switch" : "")}{(MatchPerf.Pitch ? "" : " -pitch")}{(MatchPerf.Stats ? "" : " -stats")}{(MatchPerf.Table ? "" : " -table")}: {MatchPerf.TakeLine(secs)}" : "")
+                    + $"; window {(LiveHub.ClientActive ? "on" : "off")}, long reads {_longReads}");   // frame-min-v1: at the end, so older log readers still match the line
+            if (!MatchByRead) MatchPerf.TakeLine(secs);
+            _frameLogAt = now; _frameCount = _frameSlow = _frameTicksMax = _frameTicksSum = 0; _longReads = 0; _gameFrameMax = 0; _gameFrameSlow = 0;
         }
 
         public void Update()
@@ -1523,6 +1525,7 @@ namespace SeasonReview
                     LiveHub.GameDate is DateTime shown && nowDay.Date >= shown.Date)
                     return TryDayRefresh(bindings, false);
                 if (!_reader.Start(bindings, _owner, SeasonSpec.BuildHeader(), OnLiveHeader)) return false;
+                _longReadAt = Environment.TickCount64; _longReads++;   // enrich-calm-v1
                 LiveHub.RefreshStarted();
                 _bindings = bindings;
                 _job = Job.LiveHeader;

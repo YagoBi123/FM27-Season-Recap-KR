@@ -1547,6 +1547,7 @@ namespace SeasonReview
                     LiveHub.GameDate is DateTime shown && nowDay.Date >= shown.Date)
                     return TryDayRefresh(bindings, false);
                 if (!_reader.Start(bindings, _owner, SeasonSpec.BuildHeader(), OnLiveHeader)) return false;
+                _longReadAt = Environment.TickCount64;   // enrich-calm-v1
                 LiveHub.RefreshStarted();
                 _bindings = bindings;
                 _job = Job.LiveHeader;
