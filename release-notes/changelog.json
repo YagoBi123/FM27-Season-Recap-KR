@@ -3,6 +3,20 @@
  "repo": "https://github.com/YagoBi123/FM27-Season-Recap-KR",
  "versions": [
   {
+   "v": "7.1.2",
+   "date": "2026-12-24",
+   "kind": "patch",
+   "title": "채팅창 핫픽스",
+   "items": [
+    {
+     "type": "fix",
+     "icon": "💬",
+     "title": "하이라이트 때만 채팅이 전술 화면에 남던 문제",
+     "text": "팬 채팅을 '하이라이트 때만'으로 둔 경우 전술 화면 같은 FM의 다른 경기 화면에서는 채팅이 다시 물러나요. '경기 중 계속'은 그대로예요."
+    }
+   ]
+  },
+  {
    "v": "7.1.1",
    "date": "2026-12-24",
    "kind": "patch",
