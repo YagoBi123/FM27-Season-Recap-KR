@@ -199,7 +199,7 @@ namespace SeasonReview
                     var rating = Num(p.Get("TotalRating"));
                     if (rating is double r && r > 0) continue; // played and went off
                     if (Minute(p, "Player.CameOnMinute", "CameOnMinute") != null) continue;
-                    list.Add(new Bench { name = name, no = Whole(p.Get("SquadNumber")), cond = CondOf(p) });
+                    list.Add(new Bench { name = name, no = Shirt(p.Get("SquadNumber")), cond = CondOf(p) });
                     if (list.Count >= 14) break;
                 }
                 return list.Count > 0 ? list : null;
@@ -584,7 +584,7 @@ namespace SeasonReview
                     var sharp = Num(p.Get("Player.Sharpness"));
                     list.Add(new Bench
                     {
-                        name = name, no = Whole(p.Get("Player.SquadNumber")),
+                        name = name, no = Shirt(p.Get("Player.SquadNumber")),
                         cond = CondOf(p, "Player.ConditionString", "Player.Condition"),
                         sharp = sharp is double v && v > 0 ? (int?)Math.Round(v > 100 ? v / 100 : v) : null,
                     });
@@ -642,6 +642,7 @@ namespace SeasonReview
             return double.TryParse(chars[..count], NumberStyles.Float, CultureInfo.InvariantCulture, out var n) && double.IsFinite(n) ? n : null;
         }
 
+        private static int? Shirt(string raw) => Whole(raw) is int n && n > 0 ? n : null;   // -1 = no number chosen yet
         private static int? Whole(string raw) { var n = Num(raw); return n == null ? null : (int?)Math.Round(n.Value); }
 
         private static readonly (string name, string home, string away)[] StatPaths =
@@ -784,7 +785,7 @@ namespace SeasonReview
                 var rating = Num(p.Get("TotalRating"));
                 var man = new Man
                 {
-                    name = name, no = Whole(p.Get("SquadNumber")), id = MatchLineups.ReadPersonId(p.Get(MatchLineups.PersonId)),
+                    name = name, no = Shirt(p.Get("SquadNumber")), id = MatchLineups.ReadPersonId(p.Get(MatchLineups.PersonId)),
                     rating = rating is double r && r > 0 && r <= 10 ? Math.Round(Math.Floor(r * 10 + 1e-4) / 10, 1) : null,   // rate-floor-v1: dropped, not rounded, as FM shows it
                     goals = Whole(p.Get("Goals")), assists = Whole(p.Get("Assists")), shots = Whole(p.Get("ShotAttempts")),
                     woodwork = Whole(p.Get("ShotHitWoodwork")),

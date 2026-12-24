@@ -66,6 +66,7 @@
     if (!nx) return '';
     var opR = T.filter(function (r) { return Y.cleanName(r.team) === Y.cleanName(nx.opp); })[0];
     if (!me || nx.league === false || !opR) return nx.comp ? esc(nx.comp) + '에서 만나요.' : '';
+    if (me.played === 0) return '리그 첫 경기예요.';   // prs-day-v1: a 0-point table has no real places
     var p = +me.points + 3, wg = (+me.gd || 0) + 1, wf = (+me.gf || 0) + 1, up = T.filter(function (r) { var g = +r.gd || 0; return !r.mine && +r.pos < +me.pos && (+r.points < p || +r.points === p && (g < wg || g === wg && (+r.gf || 0) <= wf)); }) /* pos-one-v1b (PC 12-23 A6: 10위 here, 11위 on the pre-match card): level on points is settled by 골득실 (a win +1) then 다득점, as everywhere else */, near = T.filter(function (r) { return +r.pos === +me.pos - 1; })[0], und = T.filter(function (r) { return +r.pos === 2; })[0];
     if (+me.pos === 1) return und ? '이기면 2위 ' + esc(und.team) + '보다 ' + (p - und.points) + '점 앞서요.' : '선두를 지키는 경기예요.';
     if (up.length) return '이기면 ' + (+me.pos - up.length) + '위까지 올라갈 수 있어요.';
@@ -93,12 +94,12 @@
     links.push('<button type="button" class="wh-pill" data-hhone="1">경기 전 한 장</button>');
     if (K.big) links.push('<button type="button" class="wh-lk" data-bmopen="1">빅매치 특집</button>');
     links.push('<button type="button" class="wh-lk" data-v6tab="game">상대 분석</button>');
-    var side = function (nm, row, cls) { return '<div class="wh-s ' + cls + '">' + crest(d, K, nm, 'wh-cr') + '<b title="' + esc(nm) + '">' + esc(nm) + '</b><span>' + (row && row.pos ? row.pos + '위 · ' + row.points + '점' : esc(nm === d.club ? d.division || '' : nx.comp || '')) + '</span>' + (row ? dots(K, row) : '') + '</div>'; };
+    var side = function (nm, row, cls) { return '<div class="wh-s ' + cls + '">' + crest(d, K, nm, 'wh-cr') + '<b title="' + esc(nm) + '">' + esc(nm) + '</b><span>' + (row && row.pos && row.played !== 0 ? row.pos + '위 · ' + row.points + '점' : esc(nm === d.club ? d.division || '' : nx.comp || '')) + '</span>' + (row ? dots(K, row) : '') + '</div>'; };
     var C = [], od = K.odds(nx), per = function (r, f) { return r && r.played > 0 && OK(r[f]) ? r[f] / r.played : null; };
     var cmp = function (l, a, b, x) { C.push('<div><dt>' + l + '</dt><dd><b>' + a + '</b>' + (b == null ? '' : '<i>' + b + '</i>') + '</dd>' + (x || '') + '</div>'); };
     if (me && opR) {
       if (per(me, 'gf') != null && per(opR, 'gf') != null) { cmp('경기당 득점', n1(per(me, 'gf'), 2), n1(per(opR, 'gf'), 2)); cmp('경기당 실점', n1(per(me, 'ga'), 2), n1(per(opR, 'ga'), 2)); }
-      if (OK(me.won) && OK(opR.won)) cmp('승 · 무 · 패', [me.won, me.drawn, me.lost].join(' · '), [opR.won, opR.drawn, opR.lost].join(' · '));
+      if (OK(me.won) && OK(opR.won) && (me.played !== 0 || opR.played !== 0)) cmp('승 · 무 · 패', [me.won, me.drawn, me.lost].join(' · '), [opR.won, opR.drawn, opR.lost].join(' · '));
     }
     if (od && OK(od.xg) && OK(od.xga)) cmp('예상 득점', n1(od.xg, 1), n1(od.xga, 1));
     var mt = (nx.meetings || []).filter(function (m) { return m && m.res; }).slice().sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); })[0];
@@ -184,7 +185,8 @@
     if (me && OK(me.won) && +played) R.push({ l: '이긴 경기', s: me.won + ' / ' + played, v: me.won / played, c: '#34c759', t: '#1a7f43' });
     if (f5) R.push({ l: '최근 ' + f5.length + '경기', s: fp + ' / ' + f5.length * 3, v: fp / (f5.length * 3), c: '#ff9f0a', t: '#8f5200' });
     var rg = R.length ? card('rg', '시즌 고리', OK(left) && +played ? played + ' / ' + (+played + +left) + '경기' : '', rings(R)) : '';
-    return '<div class="wh' + (K.more ? ' more' : '') + '">' + hero(d, K, T, me, L ? L[0] : null) + '<section class="wh-bt' + (T.length ? '' : ' notb') + '"><div class="wh-l"><div class="r1">' + pc + rg + '</div><div class="r2">' + todo(K) + xiCard(K) + '<div class="wh-st">' + lastCard(d, K) + nextCard(d, K, L || []) + '</div></div></div>' + table(d, K, T) + '</section><section class="wh-b2">' + menCard(d) + boardCard(d) + moneyCard(d) + '</section>'
+    var up = pc || rg ? '' : boardCard(d) + moneyCard(d);   // prs-day-v1: no league game yet = no points and rings, so 이사회 · 예산 stand there
+    return '<div class="wh' + (K.more ? ' more' : '') + '">' + hero(d, K, T, me, L ? L[0] : null) + '<section class="wh-bt' + (T.length ? '' : ' notb') + '"><div class="wh-l"><div class="r1">' + (up || pc + rg) + '</div><div class="r2">' + todo(K) + xiCard(K) + '<div class="wh-st">' + lastCard(d, K) + nextCard(d, K, L || []) + '</div></div></div>' + table(d, K, T) + '</section><section class="wh-b2">' + menCard(d) + (up ? '' : boardCard(d) + moneyCard(d)) + '</section>'
       + '<p class="wh-mr"><button type="button" class="wh-lk" data-ownmore="' + (K.more ? 0 : 1) + '">' + (K.more ? '홈 카드 접기' : '홈 카드 더 보기') + '</button></p></div>';
   }
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-ownmore]'); if (!b) return; try { localStorage.setItem('yagobi.own.more', b.getAttribute('data-ownmore')); } catch (er) { } if (S.data && Y.redrawNow) Y.redrawNow(); });
