@@ -227,7 +227,7 @@ namespace YagobiManager.UI
             else
             {
                 var rows = new[] { "상태 · 업데이트", "복구", "판 바꾸기", "문제 보고", "제거" };
-                var tips = new[] { "버전 확인과 새 버전 받기", "빠진 파일 다시 넣기", "AI판 ↔ 기본판", "기록 묶어 보내기", "야고비 지우기" };
+                var tips = new[] { "버전 확인과 새 버전 받기", "빠진 파일 다시 넣기", "다섯 가지 중에서 고르기", "기록 묶어 보내기", "야고비 지우기" };
                 for (int i = 0; i < rows.Length; i++)
                 {
                     L(_side, rows[i], 22, 86 + i * 40, Side - 40, Theme.F(9.5f, i == 0), i == 0 ? Theme.Text : Theme.Text2);
@@ -398,7 +398,7 @@ namespace YagobiManager.UI
                     : "처음 설치할 때 FM27이 한 번 저절로 켜져요(1~3분). 메인 메뉴가 나오면 게임을 끄면 이어서 설치해요.",
                 14, 32, ContentW - 28, Theme.F(9f), Theme.Text2, true);
             B(_main, "이전", BtnKind.Secondary, Pad, H - 66, 90, 38, () => { if (_managing) ShowManage(); else ShowCheck(); });
-            B(_main, switching ? "판 바꾸기" : "설치 시작", BtnKind.Primary, W - Side - Pad - 130, H - 66, 130, 38, () => StartInstall(switching ? "판 바꾸기" : Action));
+            B(_main, switching ? "판 바꾸기" : "설치 시작", BtnKind.Primary, W - Side - Pad - 130, H - 66, 130, 38, () => { if (switching) SwitchOrRepair("판 바꾸기"); else StartInstall(Action); });
         }
 
         // ───────────────────────── ③ 설치 진행 ─────────────────────────
@@ -423,7 +423,7 @@ namespace YagobiManager.UI
                 // Repair, update, going back: no options screen, so use what was chosen before. A desktop icon the
                 // person deleted is not brought back.
                 ReplaceLoader = Settings.ReplaceLoader;
-                DesktopShortcut = Settings.DesktopShortcut && File.Exists(Path.Combine(Shell.Desktop, "Yagobi.lnk"));
+                DesktopShortcut = Settings.DesktopShortcut && (action == "판 바꾸기" || File.Exists(Path.Combine(Shell.Desktop, "Yagobi.lnk")));   // 판 바꾸기 without the options screen = handed over from an older program (mgr-fresh-v1)
             }
             Job = new InstallJob(new InstallOptions
             {
@@ -683,14 +683,14 @@ namespace YagobiManager.UI
             int tw = (ContentW - 3 * 10) / 4;
             string[][] tiles =
             {
-                new[] { "복구", mine != null && installed != null && mine < installed ? "v" + Releases.Show(mine) + "로 다시 설치" : "같은 버전으로 다시 넣기" },
+                new[] { "복구", mine != null && installed != null && mine < installed ? "v" + Releases.Show(installed) + "로 다시 넣기" : "같은 버전으로 다시 넣기" },
                 new[] { "판 바꾸기", "야고비 전부 · 게임 안에서만" },
                 new[] { "문제 보고", "기록 묶어 보내기" },
                 new[] { "제거", "기록 남길지 고르기" },
             };
             Action[] actions =
             {
-                () => { Action = "복구"; StartInstall("복구"); },
+                () => SwitchOrRepair("복구"),
                 () => { Chosen = recapNow ? ed : ed == Edition.Ai ? Edition.Basic : Edition.Ai; ShowEdition(true); },
                 Report,
                 ShowUninstall,
@@ -750,11 +750,36 @@ namespace YagobiManager.UI
             });
         }
 
-        private async void UpdateFromOnline(Release release)
+        /// <summary>mgr-fresh-v1 (PC check 12-24): 야고비 was updated from inside the app, so this program carries an older version than
+        /// the one installed. 판 바꾸기 · 복구 would put the old version back: the newer setup program is fetched and does it instead.
+        /// Without internet the person is told it goes down and decides.</summary>
+        private async void SwitchOrRepair(string action)
+        {
+            Version mine = Payload.EditionVersion(Chosen), installed = State.ModVersion;
+            if (!Releases.WouldGoDown(mine, installed)) { StartInstall(action); return; }
+            Edition chosen = Chosen;
+            if (_choicesShown)
+            {
+                Settings.DesktopShortcut = DesktopShortcut;
+                if (State.LoaderTooOld) Settings.ReplaceLoader = ReplaceLoader;
+            }
+            Clear("야고비 설치·관리");
+            Heading("새 설치 프로그램을 찾고 있어요", "지금 설치된 v" + Releases.Show(installed) + "에 맞는 것으로 이어서 할게요.");
+            if (Releases.NotOlder(Online?.Offered, installed) == null) Online = await Updates.CheckAsync(Settings.Previews);
+            if (IsDisposed) return;
+            Chosen = chosen;
+            var release = Releases.NotOlder(Online?.Offered, installed);
+            if (release != null) { UpdateFromOnline(release, action); return; }
+            if (MessageBox.Show(this, "새 설치 프로그램을 찾지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.\n\n이대로 하면 v" + Releases.Show(installed) + "에서 v" + Releases.Show(mine) + "로 내려가요. 그래도 할까요?", "야고비",
+                    MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == DialogResult.Yes) StartInstall(action);
+            else ShowManage();
+        }
+
+        private async void UpdateFromOnline(Release release, string action = "업데이트")
         {
             if (release.SetupAsset == null) { Shell.Open(release.Page); return; }
             Clear("야고비 업데이트");
-            Heading("새 설치 프로그램을 받고 있어요", "v" + Releases.Show(release.Version) + " · 다 받으면 새 설치 프로그램이 이어서 업데이트해요.");
+            Heading("새 설치 프로그램을 받고 있어요", "v" + Releases.Show(release.Version) + " · 다 받으면 새 설치 프로그램이 이어서 해요.");
             var bar = new Bar { Value = 0 };
             bar.SetBounds(S(Pad), S(110), S(ContentW), S(8));
             _main.Controls.Add(bar);
@@ -762,7 +787,7 @@ namespace YagobiManager.UI
             try
             {
                 string file = await Updates.DownloadSetupAsync(release, p => { try { BeginInvoke((Action)(() => { bar.Value = p / 100.0; pct.Text = p + "%"; })); } catch (Exception) { } });
-                Process.Start(new ProcessStartInfo(file, "--install --edition " + Editions.Arg(Chosen) + " --action 업데이트") { UseShellExecute = true });
+                Process.Start(new ProcessStartInfo(file, "--install --edition " + Editions.Arg(Chosen) + " --action \"" + action + "\"") { UseShellExecute = true });
                 Close();
             }
             catch (Exception e)
