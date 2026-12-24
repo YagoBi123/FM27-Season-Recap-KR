@@ -42,7 +42,15 @@ namespace SeasonReview
 
         /// <summary>The new card is on, or a few frames from being on: the older one must not flash first.</summary>
         private bool GoalArtOn => _goalArt?.Wanted == true && _artGoal != null;
-        private bool GoalArtFor(FjData fj) => fj?.Story != null && _goalArtBroken == null && GoalKitNow() != null;
+        private bool GoalArtReady => _goalArtBroken == null && GoalKitNow() != null;
+        private bool GoalArtFor(FjData fj) => fj?.Story != null && GoalArtReady;
+        /// <summary>scorer-whole-v1: a goal the page has told nothing about, or told before its last count, gets the same card from what the game knows.</summary>
+        private FjData GoalArtStory(FjData fj, FjCard sent, FjCard shown)
+        {
+            if (!GoalArtReady || _fjView?.Model == null || fj?.Story != null && (ReferenceEquals(sent, shown) || sent == null)) return fj;
+            string own = FjStoryKit.Own(_fjView.Model, shown.Score, _scorerActiveFaceKey, shown.Ast?.Name, ShowScorerSeason() ? FjSeasonCount(shown, fj) : null, fj?.Sea?.Apps);
+            return (fj ?? new FjData { Who = _scorerActiveName }).WithStory(own);
+        }
 
         // The first card of a session cost one frame of 34 ms (PC 12-23), the next ones 3: everything it runs for the first time runs here, a step a
         // frame, when the overlays are built and nothing is happening yet.

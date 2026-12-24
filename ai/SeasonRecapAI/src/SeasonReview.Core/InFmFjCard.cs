@@ -619,7 +619,8 @@ namespace SeasonReview
     {
         [JsonPropertyName("n")] public int N { get; init; }
         [JsonPropertyName("g")] public List<FjRankRow> G { get; init; }
-        [JsonPropertyName("a")] public List<FjRankRow> A { get; init; }
+        [JsonPropertyName("a")] public List<FjRankRow> A { get; set; }
+        internal FjRank WithoutAssists() { var copy = (FjRank)MemberwiseClone(); copy.A = null; return copy; }
         [JsonPropertyName("league")] public string League { get; init; }
         [JsonPropertyName("cup")] public bool Cup { get; init; }
 
