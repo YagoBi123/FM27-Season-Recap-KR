@@ -132,7 +132,7 @@ namespace SeasonReview
         private void RefreshInFmInfoData(
             (string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) c, DateTime now)
         {
-            _deskMinute = DeskMinute(c.Min);
+            _deskMinute = DeskMinute(c.Min, c.Period);
             _deskQuiet = InFmCfg.GetBool("board", "gsq", false);
             _deskStripEnabled = InFmCfg.GetBool("board", "gstrip", true);
             _deskPeriod = Math.Clamp(InFmCfg.GetInt("board", "rot", 8), 4, 30);
@@ -180,9 +180,13 @@ namespace SeasonReview
             }
         }
 
-        private static string DeskMinute(string time)
+        // one-minute-v1 (jacob 12-24: the same goal read 81′ here and 82′ in the chat): while the clock runs, 81:47 is the 82nd minute,
+        // as on the goal scene, the scorer card and the chat. At a break the clock's own minute stays.
+        private static string DeskMinute(string time, string period)
         {
             int colon = time?.IndexOf(':') ?? -1;
+            if (colon > 0 && MatchEnd.Running(period) && time.AsSpan(colon + 1).Trim("' ′") is { Length: > 0 } sec && !sec.SequenceEqual("00"))
+                return CardMinute(time.Trim('\'', '′', ' '), period);
             return FormatMinute(colon > 0 ? time.Substring(0, colon) : time);
         }
 
