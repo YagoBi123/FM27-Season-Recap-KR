@@ -814,6 +814,8 @@ function isHT(m){
     } else {
       var ko = ''; try { ko = koOne(C); } catch (e) { ko = ''; }
       var kb = pk && pk.w ? (pk.w === 'W' ? '다음 라운드 진출' : '탈락') : ko === 'thru' ? '다음 라운드 진출' : ko === 'out' ? '탈락' : ko === 'final' ? (res === 'w' ? '🏆 우승' : res === 'l' ? '준우승' : '결승') : ko === 'ko' ? (res === 'w' ? '다음 라운드 진출' : res === 'l' ? '탈락' : '') : '';
+      // cup-day-v1 (jacob 12-24, 유로파 결승 4-0: this tile only said '승'): what the stored cup results prove comes first
+      try { var cr = Y.cup && Y.cup.result(C.d, C.m); kb = cr && { title: '🏆 우승', second: '준우승', up: '플레이오프 우승', thru: '다음 라운드 진출', out: '탈락' }[cr.kind] || kb; } catch (e) { }
       t2H = tile('', esc(cleanName(C.m.comp || '대회')), kb || rw, kb ? '' : pk && !pk.w ? '결과는 FM 결과 화면에서 봐요' : '대회 결과 기준');
     }
     // ③ 다음 경기 · 회복: the next opponent, then hurt / tired players
