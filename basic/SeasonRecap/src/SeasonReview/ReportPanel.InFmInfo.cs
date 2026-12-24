@@ -144,7 +144,7 @@ namespace SeasonReview
             var m = LiveMatch.MatchNow;
             if (m == null) return;
             RefreshDeskClubs(_desk, m.hcol, m.acol, c.MineHome);
-            if (_boardOn && !_deskQuiet) SampleBoardFlow(m, c.MineHome); else _boardFlow = null;
+            SampleBoardFlow(m, c.MineHome); _sheetMine = c.MineHome;
             // The score is on the drawn cards too: with the strip off and pages from Yagobi it stood at the first one read (PC 12-23, 0:1 until the end).
             if (_deskHs != c.Hs || _deskAs != c.As || _deskScore == null)
             {
@@ -193,7 +193,8 @@ namespace SeasonReview
         private void PaintDesk(DateTime now)
         {
             var d = _desk;
-            if (StatsVisibleNow && _infoHasStats)
+            var sheet = StatsVisibleNow && _infoHasStats ? StepStatsSheet(d, now) : LineTurn.Wait;
+            if (StatsVisibleNow && _infoHasStats && (sheet != LineTurn.Wait || d.SheetOn))
             {
                 if (d.Minute != _deskMinute)
                 {
@@ -207,7 +208,7 @@ namespace SeasonReview
                     DeskShow(d.MetricPage, !_mvInfo.Folded);
                     d.DataChanged = true;
                 }
-                if ((d.DataChanged || !_infoVisible) && !_mvInfo.Folded) PaintDeskStats(d);
+                if ((d.DataChanged || !_infoVisible) && !_mvInfo.Folded && !d.SheetOn) PaintDeskStats(d);
                 SetStatsVisible(true);
             }
             else SetStatsVisible(false);
@@ -278,7 +279,7 @@ namespace SeasonReview
         {
             _deskSteps?.Dispose();
             _deskSteps = null;
-            ReleaseArtBoard(); ReleaseVoice(); FreeLine(ref _flashLine); _flashOn = false;
+            ReleaseArtBoard(); ReleaseVoice(); FreeLine(ref _flashLine); _flashOn = false; FreeSheet(ref _infoSheet);
             _mvInfo.Detach();
             _mvBoard.Detach();
             _mvCap.Detach();

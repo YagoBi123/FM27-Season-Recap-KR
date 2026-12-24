@@ -80,7 +80,7 @@ namespace SeasonReview
         private static readonly Color PpSubOffFg = new Color(1.000f, 0.541f, 0.478f, 1f);        // #ff8a7a
 
         private float PpWidthNow => _ppBuiltFour
-            ? 380f * Pp4Unit()
+            ? 430f * Pp4Unit()
             : (PpPanelScale() < .74f ? PpWidth720 / PpPanelScale() : PpPx(PpWidth1080));
 
         private static float PpPx(float px1080) => px1080 / InFmTextK();
@@ -458,6 +458,7 @@ namespace SeasonReview
                 TickInFmPpBench();
                 TickPpOverlapWhy(ppKey, now);   // pp-overlap-why-v1 (lab, log only)
                 if (_pp4?.RepeatScroll == true) ApplyPp4Scroll(_pp4, false);
+                if (_pp4 != null) TickPp4Head(_pp4, now);
 
                 var c = HoldForSpoiler(now, raw);
                 bool spoilerHeld = InFmStatsHeld;
@@ -568,6 +569,7 @@ namespace SeasonReview
             {
                 int colon = minute?.IndexOf(':') ?? -1;
                 string text = colon > 0 ? minute.Substring(0, colon) : minute;
+                v.HeadMinute = FormatMinute(text) ?? "";
                 SetPpText(v.Min, ref v.MinCache, PpTabDigits(FormatMinute(text)?.Replace("<", "").Replace(">", "")));
                 return;
             }
@@ -2564,6 +2566,7 @@ namespace SeasonReview
             ResetInFmPpBenchRefs();
             ClearPpMatchTextures();
             ClearPpUiTextures();
+            if (_pp4 != null) FreeSheet(ref _pp4.Head);
             _pp4 = null; _ppBuiltFour = false;
             try { if (_ppObject != null) UnityEngine.Object.Destroy(_ppObject); } catch (Exception) { }
             try { if (_ppSettings != null) UnityEngine.Object.Destroy(_ppSettings); } catch (Exception) { }

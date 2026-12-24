@@ -274,13 +274,7 @@ body.v6 #main#main .cbp-w{background:repeating-linear-gradient(90deg,#5d1666 0 1
 body.v6 #main#main :is(.dk-ltab,.gr-sw)>button.on{background:#fff;border-color:#fff;color:#37003c}
 body.v6 #main#main .gm-rr.mine{background:#6a1f74;box-shadow:inset 0 0 0 1px #00ff87}
 /* 하프타임 · 경기 끝 창 */
-.hti.hti{--club-acc:#00ff87}
-.hti.hti .hta-hero{background:linear-gradient(112deg,#7a1fd1 0 4%,transparent 4.1%),linear-gradient(112deg,transparent 0 78%,rgba(255,58,120,.55) 78.1%),linear-gradient(100deg,#5a0f78,#37003c 55%,#6b0c5e)!important;border-bottom:4px solid #00ff87}
-.hti.hti .ht-box>:is(h4,.t:first-child){background:#fff;color:#37003c;border-left-color:#00ff87;font-weight:900}
-.hti.hti .ht-box>:is(h4,.t:first-child) :is(small,span,em,b){color:#6a3a71}
-.hti.hti .ht-pitch{background:repeating-linear-gradient(90deg,#5d1666 0 10%,#551160 10% 20%)}
-.hti.hti .ht-tag{background:#e6ff1f;color:#37003c}
-.hti.hti .ht-sb .ht-tr.ht-r2 i{background:#ff5c93}
+.hti.hti{--p0:#2b0030;--p1:#450f4e;--p2:#5d1666;--p3:#1b6b52;--hot:#00ff87;--su:#e6d3ea;--fo:#ff5c93;--wn:#ffb26b;--on:#00ff87;--onc:#2b0030;--hd:linear-gradient(112deg,transparent 0 78%,rgba(255,58,120,.4) 78.1%),linear-gradient(100deg,#5a0f78,#37003c 55%,#6b0c5e);--tab:#e6ff1f;--tabc:#37003c;--pt:repeating-linear-gradient(90deg,#5d1666 0 10%,#551160 10% 20%)}
 /* 작은 고침 */
 body.v6 #main#main .match642 .md-table tr.md-on :is(td,th){background:#6a1f74}
 body.v6 #main#main .view .d642 select{background:#5a1d63;color:#fff;border-color:#7d3f87}

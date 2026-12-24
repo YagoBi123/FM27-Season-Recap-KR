@@ -106,7 +106,7 @@ namespace SeasonReview
             return _jerseyLook;
         }
 
-        private bool P4Meter => _ppLook.Id == "g" || _ppLook.Concept;
+        private static bool P4Meter => true;   // pp-why-v1: a bar and the per cent in every look; the ring stays on the 포메이션 tab
 
         // FM hands over the club colour a little after the board is built.
         private void ConceptClub(Pp4View v)

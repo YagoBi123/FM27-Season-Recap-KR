@@ -606,17 +606,22 @@ namespace SeasonReview
         // ---- the card without the Yagobi page --------------------------------------------------------------------------------
 
         // Reads the figures already read for this match; one sample a minute.
-        private void SampleBoardFlow(LiveMatch.Detail m, bool mineHome)
+        private void ReadFlow(LiveMatch.Detail m, bool mineHome, int minute)
         {
-            if (!TryWholeMinute(_deskMinute, out int minute)) { _boardFlow = null; return; }
             double? Of(string key, string other, bool ours)
             {
                 var s = LiveMatch.ReadStat(m.hStats, m.aStats, key, other);
                 return ours == mineHome ? s.HasHome ? s.Home : null : s.HasAway ? s.Away : null;
             }
             _flowBook.Add(m.date + "|" + m.home + "|" + m.away, minute, Of("ExpectedGoals", null, true), Of("ExpectedGoals", null, false),
-                Of("TotalShots", "Shots", true), Of("TotalShots", "Shots", false));
-            if (_boardCount > 0 || !_flowBook.Lately(minute, out var turn)) { _boardFlow = null; return; }
+                Of("TotalShots", "Shots", true), Of("TotalShots", "Shots", false), Of("ShotsOnTarget", null, true), Of("ShotsOnTarget", null, false));
+        }
+
+        private void SampleBoardFlow(LiveMatch.Detail m, bool mineHome)
+        {
+            if (!TryWholeMinute(_deskMinute, out int minute)) { _boardFlow = null; return; }
+            ReadFlow(m, mineHome, minute);
+            if (!_boardOn || _deskQuiet || _boardCount > 0 || !_flowBook.Lately(minute, out var turn)) { _boardFlow = null; return; }
             var p = _boardFlow ??= new BoardModel { Kind = "flow", Key = "flow", Tag = "경기 흐름", Image = "none", Sub = "" };
             string top = "최근 " + turn.Span + "분 · " + (turn.Lean > 0 ? "우리 쪽 흐름" : turn.Lean < 0 ? "상대 쪽 흐름" : "팽팽한 흐름");
             string main = turn.Shots ? "슈팅" : "기대 득점", form = turn.Shots ? "0" : "0.00";

@@ -263,13 +263,7 @@ body.v6 #main#main .cbp-w{background:var(--z-pit)}
 body.v6 #main#main :is(.dk-ltab,.gr-sw)>button.on{background:var(--z-hb);border-color:var(--z-hb);color:var(--z-hi)}
 body.v6 #main#main .gm-rr.mine{background:var(--z-hl);box-shadow:inset 0 0 0 1px var(--z-ac)}
 /* 하프타임 · 경기 끝 창 */
-.hti.hti{--club-acc:var(--z-ac)}
-.hti.hti .hta-hero{background:var(--z-hero)!important;border-bottom:4px solid var(--z-ac)}
-.hti.hti .ht-box>:is(h4,.t:first-child){background:var(--z-hb);color:var(--z-hi);border-left-color:var(--z-ac);font-weight:800}
-.hti.hti .ht-box>:is(h4,.t:first-child) :is(small,span,em,b){color:var(--z-hs)}
-.hti.hti .ht-pitch{background:var(--z-pit)}
-.hti.hti .ht-tag{background:var(--z-c3);color:var(--z-ai)}
-.hti.hti .ht-sb .ht-tr.ht-r2 i{background:var(--z-lo)}
+.hti.hti{--p0:var(--z-p0,var(--bg));--p1:var(--card);--p2:var(--z-p2,var(--soft));--p3:var(--z-p3,var(--soft));--hot:var(--z-ac);--su:var(--muted);--fo:var(--z-lo);--on:var(--z-ac);--onc:var(--z-ai);--hd:var(--z-hero);--tab:var(--z-c3);--tabc:var(--z-ai);--pt:var(--z-pit);--tx:var(--text)}
 /* 작은 고침 */
 body.v6 #main#main .match642 .md-table tr.md-on :is(td,th){background:var(--z-hl)}
 body.v6 #main#main .view .d642 select{background:var(--z-bt);color:#fff;border-color:var(--z-bl)}

@@ -61,12 +61,12 @@
     { title: '골 · 큰 순간', goals: true, items: [
       { id: 'goal', ic: '⚽', t: '골 연출 (GOAL!)', s: '득점자 카드도 켜면 우리 골은 7초쯤 뒤 카드로 넘어가요.', defOn: false, defPl: 'tc', pl: ['tc', 'tr', 'bl'] },
       { id: 'scorer', ic: '🌟', t: '득점자 카드', s: '득점 시각과 선수 이름을 보여 주고, 사진과 시즌 기록이 있으면 함께 표시해요.', defOn: false, defPl: 'tl', pl: ['tl', 'tc', 'tr', 'bl'] },
-      { id: 'subcard', ic: '🔄', t: '교체 카드', s: '교체 시각과 들어온 선수, 나간 선수를 6초간 보여 줘요.', defOn: false, pl: [] },
+      { id: 'subcard', ic: '🔄', t: '교체 카드', s: '들어온 선수와 나간 선수, 그 아래 시즌 평점과 체력을 8초간 보여 줘요.', defOn: false, pl: [] },
       { id: 'pktrack', ic: '🥅', t: '승부차기', s: '승부차기 점수와 성공 · 실패 (기본 꺼짐: FM 경기 화면에 이미 나와요)', defOn: false, pl: [] },
     ] },
     { title: '경기 전 · 알림 · 결산', fold: 'phase', items: [
       { id: 'mcard', ic: '🏟️', t: '경기 카드', s: '킥오프 전 상대 흐름 · 주의 인물 요약', defOn: false, defPl: 'tr', pl: ['tr', 'tc'] },
-      { id: 'notice', ic: '🔔', t: '짧은 알림', s: '부상 · 이적 · 기록 · 계약 6초 알림', defOn: false, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
+      { id: 'notice', ic: '🔔', t: '짧은 알림', s: '부상 · 이적 · 계약 · 기록, 교체 10분 뒤와 다른 구장 골 8초 알림', defOn: false, defPl: 'tr', pl: ['tr', 'tc', 'bl'] },
       { id: 'recap', ic: '📒', t: '결산 최근 경기', s: '결산 창에서 최근 5경기를 한 줄씩 봐요. 누르면 자세히 펼쳐져요.', defOn: false, defPl: '', pl: [] },
     ] },
   ];
@@ -97,7 +97,7 @@
   var PP_UI_ORDER = PP_COLS.map(function (c) { return c[0]; });
   var PP_DRAG_KEY = '';
 
-  var NOTICE_K = [['inj', '부상'], ['trf', '이적'], ['rec', '기록'], ['con', '계약']];
+  var NOTICE_K = [['inj', '부상'], ['trf', '이적'], ['rec', '경기·기록'], ['con', '계약']];
 
   var CFG = null, MOVED = {}, SAVE_T = 0, HOST_EL = null, OV_EL = null, OPEN_MAP = {};
   function gAuto(v) { try { if (v === undefined) return localStorage.getItem('yagobi.infm.gchat') === '1'; if (v) localStorage.setItem('yagobi.infm.gchat', '1'); else localStorage.removeItem('yagobi.infm.gchat'); } catch (e) { } return false; }
