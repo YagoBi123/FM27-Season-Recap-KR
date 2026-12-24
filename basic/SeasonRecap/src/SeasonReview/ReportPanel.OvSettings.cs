@@ -212,12 +212,12 @@ namespace SeasonReview
                 QuickLabel(cell, u, 12, 4, 226, 22, name, 14, QuickText);
                 QuickLabel(cell, u, 12, 24, 226, 19, note, 11.8f, QuickMute);
                 QuickLabel(cell, u, 246, 0, 46, 47, on ? "켬" : "끔", 14, on ? QuickMint : QuickMute, true);
-                OvsBind(v, v.Events, cell, act); OvsHover(v, cell, id, note: id == "goal" && note != OvsPieceRows[2].Note ? "끄면 상대가 넣은 골에는 골 장면과 득점 카드가 나오지 않아요." : null);
+                OvsBind(v, v.Events, cell, act); OvsHover(v, cell, id, note: id == "goal" && note != OvsPieceRows[2].Note ? "끄면 상대가 넣은 골에는 골 장면이 나오지 않아요." : null);
             }
             foreach (var (id, name, note) in OvsPieceRows)
                 Row(id, name, note, InFmCfg.PieceOn(id), () => OvsSave(v, (id + ".on", !InFmCfg.PieceOn(id))));
             bool theirs = InFmCfg.GetBool("goal", "theirs", true);
-            Row("goal", "상대 팀 골도", "실점해도 골 장면과 득점 카드가 나와요", theirs, () => OvsSave(v, ("goal.theirs", !theirs), ("scorer.theirs", !theirs)));
+            Row("goal", "상대 팀 골도", "실점해도 골 장면이 나와요", theirs, () => OvsSave(v, ("goal.theirs", !theirs), ("scorer.theirs", !theirs)));
         }
 
         private static readonly (string Id, string Name, string Note)[] OvsPieceRows = {
