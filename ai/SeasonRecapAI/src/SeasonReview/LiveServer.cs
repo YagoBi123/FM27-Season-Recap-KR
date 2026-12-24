@@ -561,7 +561,8 @@ namespace SeasonReview
                     if (method == "POST" && path == "/api/ai/ask")
                     {
                         // AI edition: a short piece on request (a diary, advice on a note, a briefing on the next opponent).
-                        string body = ReadBody(stream, rest, length);
+                        // Korean text is three bytes a letter (12,000 letters pass 32 KB), and shot-v1 may add one picture.
+                        string body = ReadBody(stream, rest, length, 1536 * 1024);
                         Send(stream, 200, "application/json; charset=utf-8", AiAsk?.Invoke(body) ?? NoAi);
                         return;
                     }

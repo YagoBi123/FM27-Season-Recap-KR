@@ -119,7 +119,7 @@
   }
 
   // ── v5.22: 📝 내 설정 (GitHub #2) and 📊 사용량 · 한도 (jacob) ──
-  function tabs() { return '<div class="as-tabs">' + [['ai', '연결 · 모델'], ['notes', '공통 이야기 메모'], ['usage', '자동 작성 · 사용량']].map(function (t) { return '<button type="button" data-as-tab="' + t[0] + '" aria-pressed="' + (st.tab === t[0]) + '" class="' + (st.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>'; }
+  function tabs() { return '<div class="as-tabs">' + [['hub', 'AI가 하는 일'], ['ai', '연결 · 모델'], ['notes', '공통 이야기 메모'], ['usage', '자동 작성 · 사용량']].map(function (t) { return '<button type="button" data-as-tab="' + t[0] + '" aria-pressed="' + (st.tab === t[0]) + '" class="' + (st.tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>'; }
   function squadNames() { try { var d = Y.data && Y.data(); return ((d && d.squad) || []).map(function (p) { return p.name; }).filter(Boolean); } catch (e) { return []; } }
   function notesHtml() {
     var n = st.notes; if (!n) return '<div class="as-load">불러오는 중…</div>'; if (n.error) return '<p class="as-err">' + esc(n.error) + '</p>';
@@ -130,6 +130,12 @@
       + rows.map(function (r) { return '<div class="as-prow"><input type="text" data-as-pname aria-label="선수 이름" list="asSquad" maxlength="60" placeholder="선수 이름" value="' + esc(r.name) + '"><input type="text" data-as-pnote aria-label="선수 이야기" maxlength="' + (n.playerMax || 200) + '" placeholder="예: 감독의 아들이다 · 유스 출신 주장 · 팬들이 \'작은 왕\'이라 부른다" value="' + esc(r.note) + '"></div>'; }).join('') + '</div>'
       + '<datalist id="asSquad">' + squadNames().map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist>'
       + '<div class="as-acts"><button type="button" class="ghost" data-as-prow>선수 추가</button><button type="button" class="primary" data-as-notesave' + (st.busy ? ' disabled' : '') + '>공통 메모 저장</button></div>';
+  }
+  // ai-hub-v1 (12-24): what the AI does, in one list (mod-aihub.js, loaded with this tab only)
+  function hubHtml() {
+    var m = Y.mods.aihub;
+    if (!m) { Y.loadMod('aihub', function () { if (st.tab === 'hub') { st.redraw = true; render(); } }, function () { st.tab = 'ai'; render(); }); return '<div class="as-load">불러오는 중…</div>'; }
+    return m.html(st.setup, st.usage && st.usage.error ? {} : st.usage);
   }
   function num(n) { n = +n || 0; return n >= 1e6 ? (n / 1e6).toFixed(2).replace(/\.?0+$/, '') + 'M' : n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : String(n); }
   function money(x, cur) { return x == null ? '' : cur === '₩' ? '≈ ₩' + Math.round(x).toLocaleString() : '≈ $' + (x < 1 ? x.toFixed(3) : x.toFixed(2)); }
@@ -275,7 +281,7 @@
     var box = document.querySelector('.as-ov .as-body'); if (!box) return;
     css();
     var tb = document.querySelector('.as-ov .as-tabwrap'); if (tb) tb.innerHTML = tabs();
-    if (st.tab !== 'ai') { if (box.getAttribute('data-tab') === st.tab && st.tab === 'notes' && box.querySelector('[data-as-world]') && !st.redraw) return; st.redraw = false; box.setAttribute('data-tab', st.tab); box.innerHTML = st.tab === 'notes' ? notesHtml() : usageHtml(); return; }
+    if (st.tab !== 'ai') { if (box.getAttribute('data-tab') === st.tab && st.tab === 'notes' && box.querySelector('[data-as-world]') && !st.redraw) return; st.redraw = false; box.setAttribute('data-tab', st.tab); box.innerHTML = st.tab === 'hub' ? hubHtml() : st.tab === 'notes' ? notesHtml() : usageHtml(); return; }
     box.setAttribute('data-tab', 'ai');
     var keep = {}; ['key', 'url', 'model'].forEach(function (k) { var el = box.querySelector('[data-as-' + k + ']'); if (el) keep[k] = el.value; });
     var sel0 = box.getAttribute('data-sel');
@@ -318,7 +324,7 @@
       if ((b = e.target.closest('[data-as-tier]'))) { st.cur[st.sel] = b.getAttribute('data-as-tier'); st.typed[st.sel] = false; var mi2 = ov.querySelector('[data-as-model]'); if (mi2) mi2.value = st.cur[st.sel]; render(); return; }
       if ((b = e.target.closest('[data-as-clitier]'))) { var ci = ov.querySelector('[data-as-climodel]'), cid = (st.sel || '').slice(4); if (ci) ci.value = b.getAttribute('data-as-clitier'); post('/api/ai/setup', { for: 'cli-' + cid, model: ci ? ci.value : '' }).then(function (s2) { if (s2.error) { try { Y.toast && Y.toast('⚠️', s2.error, ''); } catch (x) { } return; } done(s2, '모델을 저장했어요' + (ci && ci.value ? ' · ' + ci.value : '')); }); return; }
       if (e.target === ov || e.target.closest('.tw-x')) return close();
-      if ((b = e.target.closest('[data-as-tab]'))) { st.tab = b.getAttribute('data-as-tab'); st.redraw = true; render(); if (st.tab === 'notes' && !st.notes) loadNotes(); if (st.tab === 'usage') loadUsage(); return; }
+      if ((b = e.target.closest('[data-as-tab]'))) { st.tab = b.getAttribute('data-as-tab'); st.redraw = true; render(); if (st.tab === 'notes' && !st.notes) loadNotes(); if (st.tab === 'usage' || st.tab === 'hub') loadUsage(); return; }
       if ((b = e.target.closest('[data-as-clisave]'))) { var cm = document.querySelector('.as-ov [data-as-climodel]'); post('/api/ai/setup', { for: 'cli-' + b.getAttribute('data-as-clisave'), model: cm ? cm.value.trim() : '' }).then(function (s) { if (s.error) { try { Y.toast && Y.toast('⚠️', s.error, ''); } catch (x) { } return; } done(s, '모델을 저장했어요'); }); return; }
       if (e.target.closest('[data-as-prow]')) { var nf = notesForm(); nf.players.push({ name: '', note: '' }); st.notes.world = nf.world; st.notes.players = nf.players.filter(function (p) { return p.name; }).concat([{ name: '', note: '' }]); st.redraw = true; render(); return; }
       if (e.target.closest('[data-as-notesave]')) { st.busy = 'notes'; post('/api/ai/notes', notesForm()).then(function (n) { st.busy = ''; st.notes = n; st.redraw = true; render(); try { Y.toast && Y.toast('📝', n.error || '내 설정을 저장했어요', n.error ? '' : '다음 AI 글부터 반영돼요'); } catch (x) { } }); return; }
@@ -337,7 +343,7 @@
       if (e.target.closest('[data-as-forget]')) { if (!window.confirm('이 PC에 저장한 키를 삭제할까요? 환경 변수는 유지돼요.')) return; post('/api/ai/setup', { for: st.sel, clearKey: true }).then(function (s) { done(s, '저장한 키를 지웠어요'); }); return; }
       if (e.target.closest('[data-as-help]')) { var er = st.test && st.test.error; try { Y.loadMod('aihelp', function () { Y.mods.aihelp.open(er); }); } catch (x) { } return; }
     });
-    render(); ov.querySelector('.as-tabs .on').focus(); load(); if (st.tab === 'notes') loadNotes(); if (st.tab === 'usage') loadUsage();
+    render(); ov.querySelector('.as-tabs .on').focus(); load(); if (st.tab === 'notes') loadNotes(); if (st.tab === 'usage' || st.tab === 'hub') loadUsage();
   }
   function list() {
     var f = form(); st.busy = 'list'; render();

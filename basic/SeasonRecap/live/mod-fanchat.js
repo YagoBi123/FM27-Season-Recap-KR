@@ -2772,17 +2772,21 @@
       + '규칙: 한 줄은 2~25자, 실제 인터넷 생방송 채팅처럼 짧고 구어체로(ㅋㅋ, ㄷㄷ, ㅠ 같은 표현 OK). 실존 인물 이름·욕설·정치·혐오 표현 금지. {g}는 득점자, {s}는 점수, {o}는 상대 팀, {c}는 우리 팀 자리표시자로 쓸 수 있어.\n'
       + 'JSON만 답해: {"lines":{"jjin":{"kick":[..],"goal":[..],"conc":[..],"half":[..],"late":[..],"ftW":[..],"ftL":[..],"idle":[..]},"troll":{..},"rival":{..},"tac":{..},"doom":{..},"stat":{..},"newb":{..},"old":{..},"joke":{..}}} 각 칸 3~6줄.';
   }
+  // memo-v1: the regulars remember the season (시즌 수첩). Two or three lines may look back; the rest stay about today.
+  var memoTry = 0;
+  function memoText(A, d) { var t = A.memo ? A.memo(d, 8) : ''; return t ? '\n' + t + '\n(팬들도 이 일을 기억해. idle, half, ftW, ftL 가운데 두세 줄만 이 일을 짧게 떠올리고, 나머지는 평소처럼 써.)' : ''; }
   function aiAsk(d, m, mh) {
     var A = aiApi(d); if (!A || !d.gameDate) return; var id = aiKey(m.date || d.gameDate, mh ? m.away : m.home); C.aiId = id;
     if (A.get(d, id)) return; if (Y.aiFeat && !Y.aiFeat('chat', d)) return;   // v5.24 AI 강도
-    var opp = mh ? m.away : m.home; A.ask(d, id, aiTask(opp, mh, C.ctx.cs), '[오늘 경기] ' + (m.home || '') + ' vs ' + (m.away || '') + ' · ' + (m.comp || '') + '\n[우리 순위] ' + ((d.status || {}).position || '?') + '위 · 최근 ' + ((d.status || {}).form || ''), '💬 팬 채팅 대사');
+    var opp = mh ? m.away : m.home; A.ask(d, id, aiTask(opp, mh, C.ctx.cs), '[오늘 경기] ' + (m.home || '') + ' vs ' + (m.away || '') + ' · ' + (m.comp || '') + '\n[우리 순위] ' + ((d.status || {}).position || '?') + '위 · 최근 ' + ((d.status || {}).form || '') + memoText(A, d), '💬 팬 채팅 대사');
   }
   // The day before (or the day of) a match, ask early so the lines are ready at kick-off.
   function aiPre(d) {
     var A = aiApi(d), nx = d && (d.next || [])[0]; if (!A || !nx || !nx.date || !d.gameDate || !cfg().on) return; if (Y.aiFeat && !Y.aiFeat('chat', d)) return;
     var dd = Math.round((Date.parse(nx.date) - Date.parse(d.gameDate)) / 864e5); if (!(dd >= 0 && dd <= 1)) return;
     var id = aiKey(nx.date, nx.opp); if (A.get(d, id)) return;
-    A.ask(d, id, aiTask(nx.opp, !!nx.home, shortName(Y.myTeamName ? Y.myTeamName(d) : d.club)), '[다음 경기] ' + nx.date + ' vs ' + nx.opp + ' · ' + (nx.comp || ''), '💬 팬 채팅 대사');
+    if (!Y.mods.memo && !memoTry) { memoTry = 1; Y.loadMod('recq', function () { Y.loadMod('memo'); }); return; }   // the next tick asks, with the notebook
+    A.ask(d, id, aiTask(nx.opp, !!nx.home, shortName(Y.myTeamName ? Y.myTeamName(d) : d.club)), '[다음 경기] ' + nx.date + ' vs ' + nx.opp + ' · ' + (nx.comp || '') + memoText(A, d), '💬 팬 채팅 대사');
   }
   // ht-ai-v1 (패치 ③ C5): AI 강도 '풍부' only. At half-time ask the person's AI once more, with the first half in it
   // (score, scorers, xG, shots, cards), for the second half's lines. One request a match; the answer replaces those

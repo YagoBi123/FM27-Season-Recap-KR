@@ -69,6 +69,7 @@ namespace SeasonReview
                     state,
                     engine = AiEdition.EngineLabel(_task != null ? _engine : engine),
                     ready = engine != null,
+                    sees = AiEngines.Sees(engine), // shot-v1: the picked AI can read a pasted screenshot
                     toon4Ready = engine == "api",
                     error = _error,
                     started = _started == default ? null : _started.ToString("o", CultureInfo.InvariantCulture),
@@ -201,7 +202,7 @@ namespace SeasonReview
         /// <summary>From the dashboard (server thread): {"kind":"diary|note|scout","id":"…","text":"…"}. Runs in the background.</summary>
         private static string Ask(string body)
         {
-            string kind = null, id = null, text = null, pieceTask = null; int wait = 0;
+            string kind = null, id = null, text = null, pieceTask = null; int wait = 0; byte[] image = null; bool badImage = false;
             try
             {
                 using var json = JsonDocument.Parse(string.IsNullOrWhiteSpace(body) ? "{}" : body);
@@ -214,9 +215,16 @@ namespace SeasonReview
                     if (root.TryGetProperty("task", out var tk) && tk.ValueKind == JsonValueKind.String) pieceTask = tk.GetString();
                     // ai-wait-v1 (6.1 pack ②): "⏱ 더 기다리며 다시" asks once with a longer limit (1–15 min); the setting stays as it is
                     if (root.TryGetProperty("timeout", out var to) && to.ValueKind == JsonValueKind.Number && to.TryGetInt32(out var tv)) wait = Math.Clamp(tv, 60, 900);
+                    // shot-v1: one screenshot the manager pasted into the chat (base64 JPEG or PNG, made small by the page)
+                    if (root.TryGetProperty("image", out var im) && im.ValueKind == JsonValueKind.String) { image = AiEngines.Picture(im.GetString()); badImage = image == null; }
                 }
             }
             catch (Exception) { }
+            if (badImage)
+            {
+                lock (Gate) _askError = "붙여 넣은 그림을 읽지 못했어요. 다시 찍어서 붙여 넣어 주세요.";
+                return Status();
+            }
             if (kind is not ("diary" or "note" or "scout" or "training" or "coach" or "toon" or "colines" or "piece") || string.IsNullOrWhiteSpace(text)
                 || (kind == "piece" && string.IsNullOrWhiteSpace(pieceTask)))
             {
@@ -232,6 +240,7 @@ namespace SeasonReview
             {
                 if (_askTask != null || _toonBusy) return Status(); // one at a time
                 if (engine == null) { _askError = "이 PC에서 AI 도구를 찾지 못했어요. AI_연결_도우미.cmd를 실행하거나, 야고비의 ⚙️ AI 고르기에서 API 키(Claude · ChatGPT · Gemini · Grok 등)나 내 PC의 AI(Ollama · LM Studio)를 연결해 주세요."; _askErrorCode = "notfound"; _askFailed = kind + ":" + id; return Status(); }
+                if (image != null && !AiEngines.Sees(engine)) { _askError = AiEdition.EngineLabel(engine) + "은(는) 그림을 읽지 못해요. ⚙️ AI 고르기에서 그림을 읽는 AI를 골라 주세요."; return Status(); }
                 _askError = null;
                 _askKey = kind + ":" + id;
                 _askStarted = DateTime.UtcNow;
@@ -240,15 +249,15 @@ namespace SeasonReview
                 if (wait > timeout) timeout = wait;
                 _askErrorCode = null;
                 string key = _askKey, askKind = kind, askId = id;
-                _askTask = Task.Run(() => RunAsk(engine, prompt, timeout, askKind, askId));
+                _askTask = Task.Run(() => RunAsk(engine, prompt, timeout, askKind, askId, image));
                 _askTask.ContinueWith(task => FinishAsk(task, key));
             }
             return Status();
         }
 
-        private static Answer RunAsk(string engine, string prompt, int timeout, string kind, string id)
+        private static Answer RunAsk(string engine, string prompt, int timeout, string kind, string id, byte[] image)
         {
-            string answer = AiEngines.Run(engine, prompt, timeout);
+            string answer = AiEngines.Run(engine, prompt, timeout, image: image);
             int start = answer.IndexOf('{'), end = answer.LastIndexOf('}');
             var result = new Answer { kind = kind, id = id, engine = AiEdition.EngineLabel(engine), at = GameDateOfSnapshot() };
             if (start >= 0 && end > start)
