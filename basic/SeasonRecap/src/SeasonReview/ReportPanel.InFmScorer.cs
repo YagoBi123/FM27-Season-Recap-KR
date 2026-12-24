@@ -523,7 +523,7 @@ namespace SeasonReview
             double elapsed = since < 90 ? since - _scorerReplayHeld : since;
             if (_scorerPendingGoal && !_scorerRepair && elapsed > ScorerIncidentWaitMax && _scorerWaitWho == null) { SkipScorer(); return; }
             var info = LiveMatch.LastGoalNow(scoringHome);
-            if (info is { } ev && IsMatchFinished(ev.Done, c.Period, c.Min))
+            if (info is { } ev && LiveMatchOver(ev.Done, c.Period, c.Min))
             { DismissInFmScorer(); return; }
 
             var verdict = ResolveGoalVerdict(now, scoringHome, hs, @as, info, delta, c.Scorers, counts, _scorerTheirs);

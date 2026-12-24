@@ -423,7 +423,7 @@ namespace SeasonReview
                 _releaseFullTime = IsFullTimePeriod(m.period);
             }
             bool final = _ifDelay > 0 && !replay && !_releaseHalfTime &&
-                (_releaseFullTime || (m.done && IsMatchFinished(true, m.period, m.time)));
+                (_releaseFullTime || LiveMatchOver(m.done, m.period, m.time));
             int priorH = _igSpoilH, priorA = _igSpoilA;
             _releaseGate.Observe(Whole(m.hs), Whole(m.@as), Environment.TickCount64, now,
                 _ifDelay, final, LiveMatch.FullReadVersion, replay);
@@ -800,7 +800,7 @@ namespace SeasonReview
             var counts = theirs ? _igTheirCounts : _igCounts;
             string delta = counts.ScorerDelta(theirs ? opposing : ours, _scorerMenBuf, 0, theirs);
             var info = LiveMatch.LastGoalNow(home);
-            if (info.HasValue && IsMatchFinished(info.Value.Done, c.Period, c.Min))
+            if (info.HasValue && LiveMatchOver(info.Value.Done, c.Period, c.Min))
             {
                 DropUnseenGoal("match over");
                 return;
@@ -821,7 +821,7 @@ namespace SeasonReview
             if (match == null || match.date != date || match.home != home || match.away != away ||
                 match.mineHome != mineHome || string.Equals(match.replay, "True", StringComparison.OrdinalIgnoreCase) ||
                 GoalShootout(match.period, match.time) || IsHalfTimePeriod(match.period) || IsFullTimePeriod(match.period) ||
-                IsMatchFinished(match.done, match.period, match.time) ||
+                LiveMatchOver(match.done, match.period, match.time) ||
                 LiveMatch.CardNow is not { } card) return false;
             var released = HoldForSpoiler(now, card);
             return Whole(released.Hs) == hs && Whole(released.As) == awayScore;
@@ -1750,6 +1750,10 @@ namespace SeasonReview
                 || p.Equals("경기 종료", StringComparison.Ordinal)
                 || p.Equals("경기종료", StringComparison.Ordinal);
         }
+
+        // late-goal-v1: for a match still on the screen. A finished one (FullTimeNow) keeps the plain rule below.
+        private static bool LiveMatchOver(bool done, string period, string clock) =>
+            IsMatchFinished(done && !MatchEnd.Running(period), period, clock);
 
         private static bool IsMatchFinished(bool done, string period, string clock)
         {
