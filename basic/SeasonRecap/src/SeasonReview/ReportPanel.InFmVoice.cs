@@ -51,7 +51,7 @@ namespace SeasonReview
                 }
                 if (v.Pages == null) { HideVoice(); return false; }
                 if (!rest && !live && v.Pages[0].Urgent) { for (int i = 0; i < v.Pages.Length; i++) v.Pages[i] = v.Pages[i].Calm(); v.Voice = v.Voice == null ? null : v.Pages[v.Voice.Turn]; v.Wear = null; }
-                var skin = one ? ArtTone(d.BoardLook) : PieceStock("cap") ? null : ArtTone(d.CapLook); if (one && skin.Id == "lab") skin = null; string wear = skin?.Id ?? "";
+                var skin = one ? ArtTone(d.BoardLook) : PieceStock("cap") ? ClubTone() : ArtTone(d.CapLook); if (one && skin.Id == "lab") skin = null; string wear = skin?.Id ?? "";
                 if (v.Wear != wear) { v.Wear = wear; foreach (var p in v.Pages) p.Skin = skin; }
                 a.Art = a.Art.Faced(skin?.Wear ?? "");
                 // Every page has time to be read, the last one stays. A page that was called back stands for eight seconds.

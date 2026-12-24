@@ -32,6 +32,12 @@ const art=(name,draw,o={})=>{FXC.art[name]??=[draw,o];return name};
 const SAY=(ko,en)=>[{k:'g',c:[ko],f:'!en'},{k:'g',c:[en],f:'en'}];
 const S=(n,pose,o={})=>({k:'s',n,pose,...o});
 const G=(pose,kids,o={})=>({k:'g',pose,c:kids,...o});
+// moment-wide-v1: over FM's result window a win is about 1.9 : 1 and must fill it (scene units 1376 x 720, x from -48 to 1328). CAM enlarges and moves a
+// part there and does nothing in the ordinary 16 : 9 frame, so both share the art. WIDE / SLIM = only in that shape.
+const CAM=(z,dx,dy,kids,cx=640,cy=360)=>({k:'g',c:kids,pv:[cx,cy],wz:[z,dx,dy]});
+// A win whose ground (the first `keep` parts) stays and whose drawing grows as one piece in the wide window.
+const wideWin=(id,o,keep,cam,make)=>scene(id,o,O=>{const g=make(O),[z,cy=360,cx=640]=cam;g.c=[...g.c.slice(0,keep),CAM(z,0,0,g.c.slice(keep),cx,cy)];return g});
+const WIDE=(...kids)=>({k:'g',c:kids,f:'wide'}),SLIM=(...kids)=>({k:'g',c:kids,f:'!wide'});
 const CUT=(x,y,w,h,pose,kids,o={})=>({k:'x',x,y,w,h,pose,c:kids,...o});
 const CR=(v,x,y,d,pose,o={})=>({k:'c',v,x:x-d/2,y:y-d/2,w:d,h:d,pose,...o});   // h home, a away, u us, p the player's face
 const T=(v,x,y,fs,c,pose,o={})=>({k:'t',v,al:o.al||'c',w:o.w||700,h:fs*1.5,x:x-(o.al==='l'?0:o.al==='r'?(o.w||700):(o.w||700)/2),y:y-fs*.75,fs,c,pose,f:o.f});
@@ -43,7 +49,7 @@ const DIM=(a,pose)=>R(0,0,W,H,'#060810',t=>({...pose?.(t),o:a*seg(t,0,.3)*(pose?
 const GLOW=(X,Y,r,c,pose,o={})=>({k:'s',n:art('glow'+c,x=>{const q=x.createRadialGradient(64,64,0,64,64,64),h=c==='C'?null:c,n=parseInt((h||'#ffffff').slice(1),16),f=a=>`rgba(${n>>16},${n>>8&255},${n&255},${a})`;q.addColorStop(0,f(1));q.addColorStop(.35,f(.5));q.addColorStop(.7,f(.13));q.addColorStop(1,f(0));x.fillStyle=q;x.fillRect(0,0,128,128)},{box:[0,0,128,128],k:1}),x:X-r,y:Y-r,w:2*r,h:2*r,pose,...o});
 const RAYS=(X,Y,n,c,pose,o={})=>({k:'s',n:art('rays'+n+c,x=>{x.fillStyle=c;for(let i=0;i<n;i++){const q=i*TAU/n,w=TAU/n*.26;poly(x,[[0,0],[Math.cos(q-w)*840,Math.sin(q-w)*840],[Math.cos(q+w)*840,Math.sin(q+w)*840]],c)}},{box:[-845,-845,1690,1690],k:.42}),x:X-845,y:Y-845,w:1690,h:1690,pose,...o});
 // Letters, one sprite each so they can land one by one. pose(i, t). mk = layers painted for every letter.
-function LET(s,font,cx,cy,maxW,maxH,gap,layers,pose,o={}){const L=lay(s,font,maxW,maxH,gap),px=cx-(o.al==='l'?0:L.w/2),py=cy-L.h/2;return L.ls.map((l,i)=>l.c===' '?null:S(art('w'+(o.id||'')+s+i,(x,C,D)=>layers.forEach(q=>gly(x,L,l,px,py,{...q,f:q.f==='C'?C:q.f==='D'?D:typeof q.f==='function'?q.f(x,py,py+L.h):q.f,st:q.st==='C'?C:q.st==='D'?D:q.st})),{k:o.k||1.6}),t=>pose(i,t),{f:o.f}))}
+function LET(s,font,cx,cy,maxW,maxH,gap,layers,pose,o={}){const L=lay(s,font,maxW,maxH,gap),px=cx-(o.al==='l'?0:L.w/2),py=cy-L.h/2;return L.ls.map((l,i)=>l.c===' '?null:S(art('w'+(o.id||'')+s+i,(x,C,D)=>layers.forEach(q=>gly(x,L,l,px,py,{...q,f:q.f==='C'?C:q.f==='D'?D:typeof q.f==='function'?q.f(x,py,py+L.h):q.f,st:q.st==='C'?C:q.st==='D'?D:q.st})),{k:o.k||1.6}),pose&&(t=>pose(i,t)),{f:o.f}))}
 const GOLD=(f=(x,a,b)=>vg(x,a,b,'#fff6cf',GO,'#e08f0c'),rim=RIM,lw=16)=>[{dy:10,f:'rgba(0,0,0,.5)',st:'rgba(0,0,0,.5)',lw},{f:rim,st:rim,lw},{f}];
 const FLAT=(f,sd='rgba(0,0,0,.35)')=>[{dx:6,dy:8,f:sd},{f}];
 const slam=(t,a)=>{const p=seg(t,a,.2);return{s:lerp(2,1,out(p)),o:cl(p*2.2)}};
@@ -61,6 +67,6 @@ const STRAP=(y,a)=>CUT(640-520,y-40,1040,80,null,[G(t=>({x:-1060*(1-out(seg(t,a,
 function CONF(t0,n,cols,seed=0,mode='side',end=9){const r=[];for(let i=0;i<n;i++){const s=i+seed,d=rnd(s+500)*(mode==='rain'?2.2:.25),w=9+rnd(s+3)*10;r.push(R(-w/2,-w*.32,w,w*.64,cols[i%cols.length],t=>{const q=t-t0-d;if(q<=0||t>end)return{o:0,x:-60};let X,Y;if(mode==='side'){const L=i%2,a=.62+rnd(s+90)*.62,v=700+rnd(s+40)*1150,k=(1-Math.exp(-2.1*q))/2.1;X=(L?1300:-20)+(L?-1:1)*Math.cos(a)*v*k;Y=600-Math.sin(a)*v*k+q*q*34+q*62}else{X=rnd(s)*1320-20;Y=-30+q*(150+rnd(s+7)*130)}return{x:X+Math.sin(q*3+s)*16,y:Y,r:s%6+q*(2+rnd(s+8)*3),sy:Math.cos(q*5+s)*.8+.2,o:Y>H+30||Y<-60?0:1}},{pv:[0,0],lite:1}))}return r}
 const RING=(a,X,Y,c,r0,r1,d=.45)=>S(art('ring'+c,(x,C)=>circ(x,0,0,100,null,c==='C'?C:c,10),{box:[-108,-108,216,216],k:1.6}),t=>{const q=seg(t,a,d);return{s:(r0+out(q)*(r1-r0))/100,o:q>0&&q<1?1-q:0}},{x:X-108,y:Y-108});
 const persons=(n,row,o={})=>{const r=[],c=row?['#0c0f16','#141926']:['#1a1f2b','#28304a'],q=o.q||0,Y=o.y+(row?44:0);for(let j=0;j<3;j++)r.push(S(art('men'+row+j,(x,C)=>{for(let i=j;i<n;i+=3){const s=i+row*30,X=-300+i*82+(row?0:40);circ(x,X,Y-44,25,c[q]);rr(x,X-36,Y-22,72,150,24,c[q]);if(rnd(s+4)>.45)line(x,[[X-26,Y],[X-44,Y-86]],c[q],17),line(x,[[X+26,Y],[X+44,Y-86]],c[q],17);if(o.scarf&&rnd(s+4)>.62)line(x,[[X-42,Y-84],[X,Y-70],[X+42,Y-84]],rnd(s)>.5?C:'#fff',12)}},{box:[-360,Y-140,2000,280],k:1}),t=>({y:lerp(230,0,out(seg(t,.05+j*.08,.4)))-Math.abs(Math.sin(t*5+j*2.1+row))*16+300*o.leave(t)})));return r};
-const loadArt=async()=>{for(const f of [BH,P,SE])await document.fonts.load(f(40),'승리진출우승격확정선방MOMPK!0123456789/오늘은문닫았어요의?경기결과지감독인점평홈순위ABCDEFGHIJKLMNOPQRSTUVWXYZ\'');await document.fonts.ready;for(const make of MAKERS)make()};
+const loadArt=async()=>{for(const f of [BH,P,SE,DK,BS,FG,MO,HI,AN])await document.fonts.load(f(40),'승리진출우승격확정선방전정상철벽MOMPK!0123456789/오늘은문닫았어요의?경기결과지감독인점평홈순위ABCDEFGHIJKLMNOPQRSTUVWXYZ\'');await document.fonts.ready;for(const make of MAKERS)make()};
 const TRO=(X,Y,h,pose,o={})=>({k:'c',v:'t',x:X-h*.375,y:Y-h/2,w:h*.75,h,pose,...o});   // the picture of the competition that was won
 const MAKERS=[];

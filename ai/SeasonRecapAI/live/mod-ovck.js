@@ -242,6 +242,8 @@
         var f = k === 'board' ? 'rot' : 'hold', p = cfg.pieces[k] = Object.assign({}, cfg.pieces[k]);
         if (op.time[k] == null) delete p[f]; else p[f] = op.time[k];
       });
+      if (op.mo) cfg.ui = Object.assign({}, cfg.ui, op.mo);
+      if (op.moReset) { view.rszMo = true; MO_ID.forEach(function (k) { if (view.resets.indexOf(k) < 0) view.resets.push(k); }); }
       if (op.lang) cfg.pieces.goal = Object.assign({}, cfg.pieces.goal, { lang: op.lang });
       // goal-size-v1 (jacob 12-23 "가운데 goal 이거도 위치조정이나 사이즈 조절 가능하게"): nothing of it is kept in the config. The size
       // goes as a one-shot setSize {goal: percent} (the core writes it where a drag inside FM writes too, and reports it back as
@@ -288,7 +290,7 @@
     WEB.forEach(function (k) { if (own(values, k)) K().set(k, !!values[k]); });
   }
   function broadcast(c) {
-    var next = { goallook: c.goallook, setchat: c.setchat === true, gAuto: c.gAuto === true };
+    var next = { goallook: c.goallook, setchat: c.setchat === true, clubcol: c.clubcol === true, gAuto: c.gAuto === true };
     gAuto(next.gAuto);
     try { if (Y.matchSet) Y.matchSet.accept(next); } catch (e) { }
     try { var bc = new BroadcastChannel('yagobi.infm.matchSet'); bc.postMessage(next); bc.close(); } catch (e) { }
@@ -318,9 +320,9 @@
       }
       if (v.resets.length) payload.resetPlace = v.resets.length === 1 ? v.resets[0] : v.resets;
       if (v.rsz) {
-        payload.resetSize = ['board', 'cap', 'info', 'pp', 'goal', 'scorer', 'subcard', 'pktrack'];
+        payload.resetSize = ['board', 'cap', 'info', 'pp', 'goal', 'scorer', 'subcard', 'pktrack'].concat(MO_ID);
         payload.resetPlace = payload.resetSize.concat('quick');   // free-place-v1: '처음 자리 · 크기' put back the sizes only; a piece may stand anywhere now, so its place goes back too
-      }
+      } else if (v.rszMo) payload.resetSize = MO_ID;
       else if (v.rszGoal) payload.resetSize = ['goal'];
       if (v.goalSize) payload.setSize = { goal: v.goalSize };
       if (typeof v.testGoal === 'boolean') payload.testGoal = v.testGoal;
@@ -546,7 +548,7 @@
   // ov-set-real-v1 (12-23, after jacob's "누르면 어떤식으로 바뀌는지 보여주는 화면"): under the map the piece the pointer is on is shown as it
   // really looks: photographs of the real web pieces (mod-ovckart.js, read once when first needed), the worn concept theme's own
   // pictures (mod-ovtart*.js, the shop's), and a drawing only where no photograph exists yet (pieces only FM draws).
-  var artAsk = {}, THEMED = /^(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy)$/, TPART = { scorer: 'ovfjc', board: 'ovtop', cap: 'cap', on: 'ovother', pp: 'ovpp' };
+  var artAsk = {}, THEMED = /^(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut)$/, TPART = { scorer: 'ovfjc', board: 'ovtop', cap: 'cap', on: 'ovother', pp: 'ovpp' };
   function artLoad(name) {
     if (artAsk[name] || !Y.loadMod) return; artAsk[name] = 1;
     Y.loadMod(name, function () { var pv = document.querySelector('.ovk-pv .ovk-tell'); if (pv && S.hk) pv.innerHTML = tellHtml(current(), S.hk); }, function () { artAsk[name] = 0; });
@@ -558,7 +560,7 @@
     if (th && part && !(own(REC, k) && at !== 'solo')) {
       var set = Y.ovtArt && Y.ovtArt[th];
       if (set && set[part]) return [set[part], th];
-      if (!set) artLoad(/^(alley|snack|bill|groovy)$/.test(th) ? 'ovtart2' : 'ovtart');
+      if (!set) artLoad(/^(isle|nova|fcut)$/.test(th) ? 'ovtart4' : /^(crst|hanji|pure|dlab|metro|isle|nova|fcut)$/.test(th) ? 'ovtart3' : /^(alley|snack|bill|groovy)$/.test(th) ? 'ovtart2' : 'ovtart');
     }
     var A = Y.ovckArt; if (!A) { artLoad('ovckart'); return null; }
     var n = k === 'on' ? 'chat' : k === 'info' ? (at === 'solo' ? '' : 'rec') : k === 'pp' ? (at === 'solo' ? '' : 'pp') : k;
@@ -730,13 +732,29 @@
     });
     return h + '<div class="ovk-ft"><button type="button" data-ovkshop="1">🛒 코인 상점에서 더 보기</button></div>';
   }
+  // moment-band-v1 (jacob 12-24 "너무 전체화면으로나오고 · x자도없고 · 끌수도없고"): ui.mooff = the kinds that stay away (the same field "장면 끄기"
+  // on a scene writes), ui.mosize = s / m / f. Shown once a scene is worn.
+  var MO = [['cup', '우승'], ['mom', 'MOM'], ['win', '승리'], ['save', '선방'], ['big', '특별한 승리'], ['live', '경기 중 순간']], MO_ID = ['mocup', 'mowin', 'mosave', 'molive'];   // big, live: moment-more-v1
+  function moOff(v) { return String(v.cfg && v.cfg.ui && v.cfg.ui.mooff || '').split(',').filter(Boolean); }
+  function moSize(v) { var z = v.cfg && v.cfg.ui && v.cfg.ui.mosize; return z === 's' || z === 'f' ? z : 'm'; }
+  function momentHtml(v) {
+    var worn = ''; try { worn = localStorage.getItem('yagobi.moments') || ''; } catch (e) { }
+    if (!worn) return '';
+    var off = moOff(v), size = moSize(v), no = canFm() ? '' : ' disabled';
+    return '<h4 class="ovk-sh">장면 띄우기<small>그 순간이 오면 FM 위에 떠요</small></h4><div class="ovk-o"><span>보일 장면</span><div>' + MO.map(function (r) {
+      var on = off.indexOf(r[0]) < 0; return '<button type="button" data-ovkmo="' + r[0] + '" class="' + (on ? 'on' : '') + '" aria-pressed="' + on + '"' + no + '>' + r[1] + '</button>'; }).join('') + '</div></div>' +
+      '<div class="ovk-o"><span>크기</span><div>' + [['s', '작게'], ['m', '보통'], ['f', '전체 화면']].map(function (r) {
+      return '<button type="button" data-ovkmz="' + r[0] + '" class="' + (size === r[0] ? 'on' : '') + '" aria-pressed="' + (size === r[0]) + '"' + no + '>' + r[1] + '</button>'; }).join('') + '</div></div>' +
+      '<p class="ovk-note">경기가 끝나면 우승, 특별한 승리, 승리, MOM 순서로 하나만 나와요. ' + (size === 'f' ? '선방과 경기 중 순간은 전체 화면에서도 작게 나와요. ' : '') + '장면은 끌어서 옮길 수 있고, X를 누르면 바로 닫혀요.</p>' +
+      '<div class="ovk-ft"><button type="button" data-ovkmr="1" title="끌어서 옮긴 장면을 처음 자리와 크기로 되돌려요"' + no + '>↺ 장면 처음 자리로</button></div>';
+  }
   function lookHtml(v) {
     var lang = piece(v.cfg, 'goal').lang === 'en' ? 'en' : 'ko', no = !canFm() ? ' disabled' : '';
     return '<h4 class="ovk-sh">중계 모양<small>하나만 골라요</small></h4>' + styleHtml(v) +
       '<p class="ovk-note ovk-stn">' + (themesMine().some(function (it) { return it.wear; }) ? '내 테마를 입고 있어요. 스타일을 누르면 테마를 벗고 그 스타일로 바뀌어요.' : '스타일은 FM 안 조각의 색과 모서리를 바꿔요.' + (shopMod() ? '' : ' 산 테마는 야고비 창의 👁 설정에서 같이 보여요.')) + '</p>' +
       '<h4 class="ovk-sh">장면 글자<small>GOAL · 승리 같은 큰 글자</small></h4><div class="ovk-o"><span>글자</span><div>' + [['ko', '한국어'], ['en', 'English']].map(function (r) {
         return '<button type="button" data-ovklang="' + r[0] + '" class="' + (lang === r[0] ? 'on' : '') + '" aria-pressed="' + (lang === r[0]) + '"' + no + '>' + r[1] + '</button>'; }).join('') + '</div></div>' +
-      wearHtml() +
+      wearHtml() + momentHtml(v) +
       (!canFm() ? '<p class="ovk-note">' + need() + ' · 지금은 팬 채팅만 바꿀 수 있어요</p>' : '');
   }
   function placeHtml(v) {
@@ -828,6 +846,11 @@
     }
     else if ((el = t.closest('[data-ovktp]'))) { var one = {}; one[el.getAttribute('data-ovktp')] = +el.getAttribute('data-v'); setTime(one); }
     else if ((el = t.closest('[data-ovklang]'))) schedule({ lang: el.getAttribute('data-ovklang') }, true);
+    else if ((el = t.closest('[data-ovkmo]'))) {
+      if (canFm()) { var mk = el.getAttribute('data-ovkmo'), ml = moOff(v); ml = ml.indexOf(mk) < 0 ? ml.concat(mk) : ml.filter(function (x) { return x !== mk; }); schedule({ mo: { mooff: ml.join(',') } }, true); }
+    }
+    else if ((el = t.closest('[data-ovkmz]'))) { if (canFm()) schedule({ mo: { mosize: el.getAttribute('data-ovkmz') } }, true); }
+    else if (t.closest('[data-ovkmr]')) { if (canFm()) schedule({ moReset: true }, true); }
     else if ((el = t.closest('[data-ovkgz]'))) {
       if (canFm()) { if (el.getAttribute('data-ovkgz') === 'test') { S.tg = !goalTest(); schedule({ testGoal: S.tg }, true); } else { S.gz = 100; schedule({ goalReset: true }, true); } }
     }

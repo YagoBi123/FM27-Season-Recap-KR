@@ -239,6 +239,8 @@ namespace SeasonReview
                     // Hide immediately. On close, let FM finish its own layout first.
                     _inFmBudget.Hold();
                     StopKickWindow();
+                    if (!MomentTalk) { if (_moment != null || InFmMomentStore.Count > 0) MomentAside(); }   // one screen may replace another, or a scene arrive, while it is open
+                    else TickInFmMoment();   // moment-band-v1: a scene goes on as a thin band under FM's team talk
                 }
                 else   // infm-aside-v1: FM's in-match tactics screen (and its dialogs) wins
                 {

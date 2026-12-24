@@ -151,6 +151,7 @@ namespace SeasonReview
                 if (ppDrag) return;
                 _mvSub.Tick(this, _subH, true, _subClose ??= CloseSub);
                 if (!_subVisible) return;
+                if (!StepSubLine(now)) return;
                 if (!PlaceSub(now)) return;
                 if (_subDecode?.IsCompleted == true) EnqueueBuild("subcard", _subUpload ??= UploadSubFace, true);
                 float f = Mathf.Clamp01((float)Math.Min((now - _subStart).TotalSeconds, (_subEnd - now).TotalSeconds) / 0.4f);
@@ -336,7 +337,7 @@ namespace SeasonReview
         {
             bool stock = look.Id == "muk";
             box.style.backgroundColor = new StyleColor(stock ? Set51.Panel : look.Bg);
-            Set51.Frame(box, look.ClubEdge, u);
+            Set51.Frame(box, stock ? Set51.Edge : look.ClubEdge, u);
             if (!stock)
             {
                 box.style.borderLeftColor = box.style.borderBottomColor = box.style.borderRightColor = new StyleColor(look.Border);
@@ -400,7 +401,7 @@ namespace SeasonReview
             box.Add(tab);
             yield return ("subcard", "ClubTab");
 
-            var mid = MakeFtCol();
+            var mid = _subMid = MakeFtCol();
             mid.style.flexGrow = mid.style.flexShrink = new StyleFloat(1f);
             mid.style.minWidth = new StyleLength(0f);
             if (_clip) mid.style.overflow = _hidden;
@@ -435,7 +436,7 @@ namespace SeasonReview
             mid.Add(off); mid.Add(entry); box.Add(mid);
             yield return ("subcard", "PlayerRows");
 
-            var slot = MakeFtRow(); slot.style.width = new StyleLength(117f * u);
+            var slot = _subSlot = MakeFtRow(); slot.style.width = new StyleLength(117f * u);
             StyleNoticeSlot(slot, look, u);
             BuildFtFace(look, 48f * u, out _subRing, out _subFace, out _subInit);
             _subInit.style.fontSize = new StyleLength(Fs(15f));
@@ -446,17 +447,14 @@ namespace SeasonReview
             head.style.left = head.style.top = head.style.right = new StyleLength(0f);
             head.style.justifyContent = new StyleEnum<Justify>(Justify.FlexEnd);
             Pad(head, 3f * u, 2f * u); box.Add(head);
-            _mvSub.AttachHeader(this, head, holder, box, look, true, 24f, 148f, 480f * u, folded => {
-                SetFtDisplay(mid, !folded); SetFtDisplay(slot, !folded);
-                box.style.width = new StyleLength((folded ? 160f : 480f) * u);
-                box.style.height = new StyleLength(folded ? Mathf.Max(38f * u, floor * 2.8f) : 64f * u);
-            });
+            _mvSub.AttachHeader(this, head, holder, box, look, true, 24f, 148f, 480f * u, ShapeSub);
         }
 
         private void BindSub(LiveMatch.Detail d, SubBatch q)
         {
             var (outgoing, incoming) = q.Pairs[0];
-            var edge = q.Home == d.mineHome ? _igLook.ResolveClubEdge(TryGetOurClubColor())
+            bool ours = q.Home == d.mineHome;
+            var edge = _igLook.Id == "muk" ? ours ? Set51.Edge : Set51.Sky : ours ? _igLook.ResolveClubEdge(TryGetOurClubColor())
                 : BoardColor(q.Home ? d.HomePrimary : d.AwayPrimary, OppClubRing(_igLook));
             TintTeamNotice(_subBox, _subTab, _subClub, edge);
             _subClub.text = NoEmoji(ShortClub(q.Home ? d.home : d.away));
@@ -473,7 +471,7 @@ namespace SeasonReview
             SetFtDisplay(_subPos, showPosition);
             BindFtFace(_subRing, _subFace, _subInit, incoming.name, edge);
             // Substitution avatars stay square and use only the uncropped source.
-            if (ResolveLiveHubFace(incoming.name).Image is { } img)
+            if (_lineBroken != null && ResolveLiveHubFace(incoming.name).Image is { } img)   // the thin line has no photo
             {
                 try
                 {
@@ -483,6 +481,9 @@ namespace SeasonReview
                 }
                 catch (Exception) { _subImage = null; _subDecode = null; }
             }
+            string rated = !InFmStatsHeld && outgoing.rating is double mark && mark > 0 && double.IsFinite(mark) ? mark.ToString("0.0", CultureInfo.InvariantCulture) : "";
+            string minute = FormatMinute(ScoreText(q.Minute)), comes = _subInName.text, goes = NoEmoji(FtName(outgoing.name)), club = ours ? "" : NoEmoji(ShortClub(q.Home ? d.home : d.away));
+            _subLine = null; _subLineOf = badge => BoardArt.Line1.Sub(minute, comes, goes, rated, ours ? default : badge, club);
             if (_subStart == default) { _subStart = DateTime.UtcNow; _subEnd = _subStart.AddSeconds(6); }
             _subAlpha = 0f; _subBox.style.opacity = new StyleFloat(0f);
             _subBox.style.display = DisplayStyle.Flex; _subVisible = true;
@@ -529,7 +530,7 @@ namespace SeasonReview
         {
             _mvSub.ClearHot();
             if (_subBox != null && _subVisible) _subBox.style.display = DisplayStyle.None;
-            _subVisible = _subWaitingForDrag = false; _subDecode = null; _subImage = null;
+            _subVisible = _subWaitingForDrag = false; _subDecode = null; _subImage = null; _subLine = null; _subLineOf = null;
             try { if (_subTexture != null) UnityEngine.Object.Destroy(_subTexture); } catch (Exception) { }
             _subTexture = null;
         }
@@ -546,6 +547,7 @@ namespace SeasonReview
             _subSteps?.Dispose(); _subSteps = null;
             try { if (_subObject != null) UnityEngine.Object.Destroy(_subObject); } catch (Exception) { }
             try { if (_subSettings != null) UnityEngine.Object.Destroy(_subSettings); } catch (Exception) { }
+            FreeLine(ref _subLineView); _subLineOn = false; _subLineWide = 0f; _subMid = _subSlot = null;
             _subObject = null; _subSettings = null;
             _subHolder = _subBox = _subTab = _subRing = _subFace = null;
             _subClub = _subTitle = _subOutName = _subInName = _subPos = _subInit = null;

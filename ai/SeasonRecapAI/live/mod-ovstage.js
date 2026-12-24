@@ -64,7 +64,7 @@
     // st-font-v1 (jacob PC 12-22: the pieces came out in the Windows fallback font): the stage brings its own font file
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fit(); });
     const st = document.createElement('style');
-    st.textContent = [
+    st.textContent = (Y.tint || String)([
       'html.ovstage,html.ovstage body{margin:0;width:100%;height:100%;overflow:hidden;background:#0d121c!important}',
       'html.ovstage body>*:not(#stRoot){display:none!important}',
       'html.overlay.ovstage body>#stRoot{display:block!important}',
@@ -136,7 +136,7 @@
       '#ovCapS .bare{height:68px;margin-top:2px}#ovCapS .bare .pn{padding-left:16px;border-radius:8px}#ovCapS .bare+.hs{margin-left:0}',
       '#stRoot .dots,#stRoot .pd{cursor:pointer}',
       '@media (prefers-reduced-motion:reduce){#ovCapS .bd,#ovCapS .sd{animation:none}}'
-    ].join('');
+    ].join(''));
     document.head.appendChild(st);
     document.documentElement.classList.add('ovstage');
     root = document.createElement('div'); root.id = 'stRoot';

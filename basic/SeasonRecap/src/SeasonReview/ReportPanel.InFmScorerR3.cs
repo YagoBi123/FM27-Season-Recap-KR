@@ -378,6 +378,14 @@ namespace SeasonReview
                 d.Cells[3, col].text = m.Xg.HasValue ? FjDecimal(m.Xg.Value) : "—";
                 d.Cells[4, col].text = m.R.HasValue ? FjDecimal(m.R.Value, "0.0") : "—";
             }
+            // scorer-whole-v1: a row in which no match has a figure is not shown at all
+            d.Rows = 0;
+            for (int row = 0; row < 5; ++row)
+            {
+                bool some = row < 2 || Array.Exists(matches, m => row == 2 ? m.Sh.HasValue : row == 3 ? m.Xg.HasValue : m.R.HasValue);
+                d.At[row] = some ? d.Rows++ : -1; SetScorerDisplay(d.Cells[row, 0], some);
+                if (!some) for (int col = 1; col <= 5; ++col) SetScorerDisplay(d.Cells[row, col], false);
+            }
             var race = v.ShowRace ? v.Model.Race : null;
             SetScorerDisplay(d.Left, race != null);
             SetScorerDisplay(d.Right, race != null);
@@ -427,7 +435,7 @@ namespace SeasonReview
             float local = v.Height / card.height;
             float above = Mathf.Max(0, card.yMin - screen.yMin) * local;
             float below = Mathf.Max(0, screen.yMax - card.yMax) * local;
-            float wanted = 150 * v.LayoutK;
+            float wanted = (d.Rows * 28 + 10) * v.LayoutK;
             bool up = below < wanted && above > below;
             float span = Mathf.Min(wanted, up ? above : below);
             if (d.Positioned && d.Above == up && Mathf.Abs(d.Span - span) < .25f) return;
@@ -439,10 +447,11 @@ namespace SeasonReview
             float pad = 10 * k, usable = v.Width - 2 * pad;
             float key = .22f * usable, col = (usable - key) / Mathf.Max(1, v.Model.Matches.Length);
             bool race = v.ShowRace && v.Model.Race != null;
-            float rowH = span / (race ? 6.35f : 5.3f);
+            float rowH = span / (d.Rows + (race ? 1.35f : .3f));
             for (int row = 0; row < 5; ++row)
             {
-                float top = rowH * (row + .12f);
+                if (d.At[row] < 0) continue;
+                float top = rowH * (d.At[row] + .12f);
                 R3CardRect(d.Cells[row, 0], pad, top, key, rowH);
                 d.Cells[row, 0].style.fontSize = f;
                 for (int i = 6 - v.Model.Matches.Length; i <= 5; ++i)
@@ -456,7 +465,7 @@ namespace SeasonReview
             {
                 float left = Mathf.Min(.25f * usable, R3Em(d.Left.text) * f + pad);
                 float right = Mathf.Min(.54f * usable, R3Em(d.Right.text) * f + pad);
-                float y = rowH * 5.2f;
+                float y = rowH * (d.Rows + .2f);
                 R3CardRect(d.Left, pad, y, left, rowH);
                 R3CardRect(d.Right, pad + usable - right, y, right, rowH);
                 d.Left.style.fontSize = d.Right.style.fontSize = f;

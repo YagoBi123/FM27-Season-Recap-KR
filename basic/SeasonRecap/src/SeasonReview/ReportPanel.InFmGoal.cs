@@ -94,6 +94,8 @@ namespace SeasonReview
                 case "orbit": canonical = "orbit"; return Orbit;
                 case "manga": case "arcade": case "depart": case "najeon": case "jersey":
                 case "alley": case "snack": case "bill": case "groovy":
+                case "crst": case "hanji": case "pure": case "dlab": case "metro":
+                case "isle": case "nova": case "fcut":
                     canonical = id.Trim().ToLowerInvariant(); return ConceptById(canonical, 0x9a142c);
                 case "night": canonical = "night"; return Night;
                 case "hall": canonical = "hall"; return Hall;
@@ -1414,6 +1416,8 @@ namespace SeasonReview
             "bcast" => "bcast", "sprint" => "sprint", "folio" => "folio", "orbit" => "orbit",
             "manga" => "manga", "arcade" => "arcade", "depart" => "depart", "najeon" => "najeon", "jersey" => "jersey",
             "alley" => "alley", "snack" => "snack", "bill" => "bill", "groovy" => "groovy",
+            "crst" => "crst", "hanji" => "hanji", "pure" => "pure", "dlab" => "dlab", "metro" => "metro",
+            "isle" => "isle", "nova" => "nova", "fcut" => "fcut",
             "muk" => "muk", _ => null
         };
 
@@ -1428,7 +1432,8 @@ namespace SeasonReview
             "bcast" => InFmLook.Bcast, "sprint" => InFmLook.Sprint,
             "folio" => InFmLook.Folio, "orbit" => InFmLook.Orbit,
             "manga" or "arcade" or "depart" or "najeon" or "jersey"
-                or "alley" or "snack" or "bill" or "groovy" => ConceptLook(PieceId(part)), _ => _igLook
+                or "alley" or "snack" or "bill" or "groovy"
+                or "crst" or "hanji" or "pure" or "dlab" or "metro" or "isle" or "nova" or "fcut" => ConceptLook(PieceId(part)), _ => _igLook
         };
 
         private string ResolveSkinPart(string part)
@@ -1474,21 +1479,23 @@ namespace SeasonReview
             string family = InFmCfg.GoalLook;
             bool changed = family != _familyId;
             bool groundChanged = changed && (family == "g" || _familyId == "g");
-            if (prev == next && !changed) return;
+            bool tinted = Set51.Wear(ClubTone());   // set-purple-v1: the club colour setting, or another club
+            if (prev == next && !changed && !tinted) return;
             _skinIds = next;
             _familyId = family;
 
             // A family change uses the normal band/scorer polls, which preserve
             // the active incident and its expiry. No cfgSig invalidation or replay.
             if (prev.Goal != next.Goal) RefreshGoalLook();
-            if (prev.Other != next.Other || (changed && PieceStock("other")))
+            if (prev.Other != next.Other || ((changed || tinted) && PieceStock("other")))
             {
                 RefreshPkLook();
             }
-            bool top = prev.Top != next.Top || (changed && PieceStock("top"));
+            bool top = prev.Top != next.Top || ((changed || tinted) && PieceStock("top"));
+            if (tinted && _subActive == null) DropSubView();   // built again in the new colours with the next substitution
             bool capChanged = prev.Cap != next.Cap || (groundChanged && PieceStock("cap"));
             if (top || capChanged) RefreshPushLook(top, capChanged);
-            if (prev.Pp != next.Pp || (changed && PieceStock("pp"))) RefreshPpLook();
+            if (prev.Pp != next.Pp || ((changed || tinted) && PieceStock("pp"))) RefreshPpLook();
             if (prev.Scorer != next.Scorer) RefreshScorerLook();
         }
 

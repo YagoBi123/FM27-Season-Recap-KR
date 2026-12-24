@@ -356,7 +356,7 @@ namespace SeasonReview {
                 bar.Add(_foldLbl); bar.Add(_grip);
                 // thin-head-v1 (jacob 12-14 15:16–15:18 '헤더 대신 얇게' + '그만큼 더 크게'): the header row takes no height; a 10 px drag edge lies over
                 // the top of the piece and –/× float in its top-right corner (shown on hover), so the content gets the whole frame.
-                bool thin = p._uiThin;
+                bool thin = p._uiThin || Id == "pktrack" || Id.StartsWith("push-", StringComparison.Ordinal);   // line-v1: one line has no header row
                 if (thin) { _grip.style.height = new StyleLength(3f); _grip.style.marginRight = new StyleLength(0f); }
                 var grip = _grip; var foldLbl = _foldLbl;
                 AttachHeader(p, bar, holder, box, look, useRight, defX, defY, approxW, onFold);
@@ -847,6 +847,7 @@ namespace SeasonReview {
             InFmPerf.SetEnabled(lab && InFmExtraOn("perf"));   // Fable P-1: lab testers only, never for ordinary users (PC 1e5: AnyInFmActive flicker kept resetting the table to "첫 1분")
             _resizeOn = InFmExtraOn("resize");
             _mvSub.CheckSizeReset(); _mvPk.CheckSizeReset();
+            _mvTitle.CheckPlaceReset(); _mvWin.CheckPlaceReset(); _mvSave.CheckPlaceReset();
             _mvInfo.CheckPlaceReset(); _mvGoal.CheckPlaceReset();
             _mvBoard.CheckPlaceReset(); _mvCap.CheckPlaceReset();
             _mvScorer.CheckPlaceReset(); _mvPp.CheckPlaceReset();

@@ -646,7 +646,7 @@
       // Version flags drive the FM/Yagobi switch.
       try { if (v.flags && window.YG && window.YG.mods && window.YG.mods.pitch && window.YG.mods.pitch.flags) window.YG.mods.pitch.flags(v.flags); } catch (e) { }
       try { if (v.rb) state.fmRbAt = Date.now(); } catch (e) { }   // flag-busy-v1
-      try { state.fmTcAt = v.tc || v.fp ? Date.now() : 0; } catch (e) { } try { if (!!v.fp !== !!state.fpWas) { state.fpWas = !!v.fp; if (v.fp && isOverlay && /[?&]overlay=1/.test(location.search) && !/[?&](note|cap|pp|fj|goal)=1/.test(location.search) && (state.fpLogN = (state.fpLogN || 0) + 1) <= 12) fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[ovaside] fp on (FM card) tc=' + (v.tc ? 1 : 0) + ' min=' + (((state.data || {}).liveMatch || {}).match || {}).time }).catch(function () { }); } } catch (e) { }   // tac-hide-v1 / fp-hide-v1: yield to FM cards (chat logs at most 12 times)
+      try { state.fmTr = v.tr == null ? null : !!v.tr; state.fmTcAt = v.tc || v.fp ? Date.now() : 0; } catch (e) { } try { if (!!v.fp !== !!state.fpWas) { state.fpWas = !!v.fp; if (v.fp && isOverlay && /[?&]overlay=1/.test(location.search) && !/[?&](note|cap|pp|fj|goal)=1/.test(location.search) && (state.fpLogN = (state.fpLogN || 0) + 1) <= 12) fetch('/api/log', { method: 'POST', cache: 'no-store', body: '[ovaside] fp on (FM card) tc=' + (v.tc ? 1 : 0) + ' min=' + (((state.data || {}).liveMatch || {}).match || {}).time }).catch(function () { }); } } catch (e) { }   // tac-hide-v1 / fp-hide-v1: yield to FM cards (chat logs at most 12 times)
       try { if (v.flags && v.flags.n !== state.fmFlN) { state.fmFlN = v.flags.n; state.fmFl = v.flags; state.fmFlAt = Date.now(); gmPauseSync(); try { fmFlTick(); } catch (e2) { } } else if (isOverlay && state.fmFl) fmFlTick(1); gmStallTick(); } catch (e) { } // gm-pause-v1 / flag-stale-v1: expire quiet flags after 1.8s
       state.problem = v.problem || '';
       try { mvTick(v); } catch (e) { }   // hot-v1
@@ -5148,11 +5148,21 @@
     if (!worn || !d) { if (M) M.off(); return; }
     var X = {
       data: function () { return state.data; }, worn: function () { try { return localStorage.getItem('yagobi.moments') || ''; } catch (e) { return ''; } },
+      final: function (q, m) { try { var o = window.YG.cup && window.YG.cup.fact(q, m); return !!(o && o.final); } catch (e) { return false; } },   // cup-day-v1
       clean: cleanName, minute: mcMinute, pens: psoOf, agg: cupAggOf, tie: tieOf, sim: getSim, zone: zoneSure, zoneName: zoneLabel,
       sane: function (q, add) { if (q.seasonComplete) return true; var rows = (q.table || []).filter(function (r) { return r.team; }), me = rows.filter(function (r) { return r.mine; })[0]; return !!me && rows.length >= 4 && (+((q.status || {}).position) || 0) <= rows.length && (+me.played || 0) + add > rows.length - 1; },
       cut: function (q) { var c = zoneCuts((q.table || []).map(function (r) { return r.zone || ''; })); return c.up ? c.up.to + 1 : 0; },
       trophies: function (q) { var R = q.trophyRooms || []; return R.length ? trophyKeyList(R[0].shelves || []) : null; },
       crest: function (q) { return q.hasCrest ? '/img/crest?v=' + encodeURIComponent(q.club || '') : ''; },
+      // moment-more-v1: the app's own goal and card list, match numbers, place in the live table, rivals and the run of wins
+      ev: function (m) { var M = state.mcLiveMem && state.mcLiveMem.L; return M && M.id === mcId(m) ? M.ev || [] : []; }, stat: mcSt, cameOn: function (p) { return mcOnAt(p) != null; },
+      place: function (q, m, mh, us, them) { try { var p = flPlace(q, m, mh, us, them); return p && p.pos || 0; } catch (e) { return 0; } },
+      derby: function (q, opp) { var r = rivalOf(q, opp); return !!r && r.tier !== 'area'; },
+      wins: function (q, day) {   // before that day: wins in a row in every competition, and the manager's league wins as FM counts them
+        var row = 0, L = recordMatches(q).filter(function (g) { return g && g.date && String(g.date).slice(0, 10) < day; }); for (var i = L.length - 1; i >= 0 && L[i].res === 'W'; i--) row++;
+        var S = q.seasonLines || [], league = S.length ? 0 : null, me = (q.table || []).filter(function (r) { return r.mine; })[0]; S.forEach(function (l) { if (!(l.season === q.season && l.club === q.club)) league += +l.won || 0; });
+        return { row: row, league: league == null || !me || me.won == null ? null : league + (+me.won || 0) };
+      },
       logo: function (q, m, side) { return m[side] === q.club && q.hasCrest ? '/img/crest?v=' + encodeURIComponent(q.club || '') : m[side + 'Logo'] != null ? logoSrc(m[side + 'Logo'], m[side]) : ''; }
     };
     loadMod('moment', function () { window.YG.mods.moment.tick(state.data || d, worn, X, quiet); });
@@ -20799,12 +20809,18 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
       if (!op) return false;
       var fx = [].concat((d && d.next) || [], (d && d.recent) || []).filter(function (f) { var o = nm(f && f.opp); return o && (o === op || o.indexOf(op) >= 0 || op.indexOf(o) >= 0); });
       var f0 = fx.filter(function (f) { return day && String(f.date || '').slice(0, 10) === day; })[0] || (fx[0] && fx[0] === ((d && d.next) || [])[0] ? fx[0] : null);   // no date match → only the very next fixture, never a later meeting
-      return !!f0 && f0.league !== false && !/컵|cup|trophy|트로피|챔피언스\s*리그|유로파|컨퍼런스|슈퍼컵|플레이\s*오프|play[\s-]?off|shield|실드|친선|friendl/i.test(String(f0.comp || ''));
+      return !!f0 && f0.league !== false && !/uefa|europa|champions\s*league|conference\s*league|컵|cup|trophy|트로피|챔피언스\s*리그|유로파|컨퍼런스|슈퍼컵|플레이\s*오프|play[\s-]?off|shield|실드|친선|friendl/i.test(String(f0.comp || ''));
     }
     var div = String(((d && d.liveMatch) || {}).division || (d && d.division) || '').trim(), n = function (x) { return x.replace(/\s+/g, '').toLowerCase(); };
     if (div && n(c) === n(div)) return true; // exact name, including leagues named Conference
     // A playoff or a league cup can contain the complete league name.
     if (/컵|cup|trophy|트로피|챔피언스\s*리그|유로파|컨퍼런스|슈퍼컵|플레이\s*오프|play[\s-]?off|shield|실드|친선|friendl/i.test(c)) return false;
+    // cup-day-v1 (jacob 12-24: '2위로 올라가요' after the Europa League final): the other names of Europe's cups, then FM's own word.
+    // A name FM files as a cup, or any name while the league is known under another one, is no league match.
+    if (/uefa|europa|champions\s*league|conference\s*league|libertadores|sudamericana|리베르타도레스|수다메리카나|유러피언|대륙/i.test(c)) return false;
+    if (((d && d.cupRuns) || []).some(function (r) { return r && n(String(r.name || '')) === n(c); })) return false;
+    var L = [].concat((d && d.next) || [], (d && d.recent) || []).filter(function (f) { return f && f.comp && f.league === true; });
+    if (L.length && !L.some(function (f) { return n(String(f.comp)) === n(c); })) return false;
     return true;   // race-pc-v1: a comp that is not a cup / europe / friendly is our league even when FM names the division differently
   }
   // racelive: same observer for each consumer. Hold only this fixture's scores,
@@ -23467,7 +23483,43 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
     function normal(raw) {
       var key = raw && typeof raw.goallook === 'string' ? raw.goallook.trim().toLowerCase() : '';
       key = { d: 'c', g: 'c', f: 'a', b: 'e' }[key] || key;   // style-4-v1: four styles stay
-      return { goallook: /^[ace]$/.test(key) ? key : 'h', setchat: !!raw && raw.setchat === true };
+      return { goallook: /^[ace]$/.test(key) ? key : 'h', setchat: !!raw && raw.setchat === true, clubcol: !!raw && raw.clubcol === true };
+    }
+    // club-col-v1 (jacob 12-24): the stock purple of the boards over the match can become the managed club's colour. Shapes stay, the
+    // other side is always grey, a worn coin-shop look wins. tint() only names the purples; paint() fills the names in, or takes them away.
+    var purple = { bg: '160824|1c0b2d|1a0628|1d0f33', bg2: '241038', ac: 'ff4a86|ff6fa3|ff4fa3|ff7fae|ff3d9a|ffb3cd|ff8db4', fill: 'e0306f|e0267f|a01e9a|7a2a9a', half: 'a02a9c|8a2be2',
+      foe: '8b5cc4|a98cff', foe2: 'b993e0|a98cc2|7c5a99|9d93b8', track: '3a1f55|2f1846|43225f', row: '4a1740|7a1c62', dim: 'd5c3e4|e3cdf4|dccbec|c9c3dd|cbb6dc|d9d3ee' }, names2 = {}, clubKey = '';
+    Object.keys(purple).forEach(function (k) { purple[k].split('|').forEach(function (h) { names2[h] = k; }); });
+    var purples = new RegExp('#(' + Object.keys(names2).join('|') + ')(?![0-9a-f])', 'gi');
+    function tint(css) {
+      return css.replace(/linear-gradient\(115deg,#6a1fa8,#c23291 55%,#ff4a86\)/g, 'var(--k-pn,$&)').replace(/#ff4a8633/g, 'var(--k-area,$&)').replace(/rgba\(255,74,134,\.3\)/g, 'var(--k-area,$&)')
+        .split(/(var\(--k-pn,linear-gradient\([^)]*\)\)|var\(--k-area,[^)]*\)+)/).map(function (part) {
+          return /^var\(--k-/.test(part) ? part : part.replace(purples, function (m, h) { return 'var(--k-' + names2[h.toLowerCase()] + ',' + m + ')'; }); }).join('');
+    }
+    function clubTones(raw) {
+      var m = /^#?([0-9a-f]{6})$/i.exec(raw || ''); if (!m) return null;
+      function rgb(h) { var n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; }
+      function mix(a, b, t) { var x = rgb(a), y = rgb(b); return '#' + x.map(function (v, i) { return Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0'); }).join(''); }
+      function shine(h) { var l = rgb(h).map(function (v) { v /= 255; return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * l[0] + .7152 * l[1] + .0722 * l[2]; }
+      function apart(a, b) { var x = shine(a), y = shine(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); }
+      function until(h, to, by, ok) { for (var i = 0; i < 60 && !ok(h); i++) h = mix(h, to, by); return h; }
+      var c = '#' + m[1].toLowerCase(), bg = mix('#10131b', c, .07), bg2 = mix('#262b36', c, .16);
+      var ac = until(c, '#ffffff', .06, function (h) { return apart(h, bg2) >= 4.5; }), pn = until(c, '#ffffff', .05, function (h) { return apart(h, bg) >= 1.5; });
+      // our side must never look like the other one: a dark club lifted to grey goes on to near white, and next to a grey field theirs is darker
+      function near(a, b) { var x = rgb(a), y = rgb(b); return Math.abs(x[0] - y[0]) + Math.abs(x[1] - y[1]) + Math.abs(x[2] - y[2]) < 90; }
+      var foe = '#818a9b', fill = until(pn, '#000000', .05, function (h) { return apart(h, '#ffffff') >= 3.6; });
+      ac = until(ac, '#ffffff', .06, function (h) { return !near(h, foe) && (apart(h, foe) >= 1.6 || !near(mix(h, '#000000', .25), foe)); });
+      if (near(fill, foe)) foe = '#5f6878';
+      return { bg: bg, bg2: bg2, ac: ac, fill: fill, half: mix(ac, bg, .4), foe: foe, foe2: '#98a1b2', track: mix(bg2, '#ffffff', .1),
+        row: mix(bg2, ac, .2), dim: '#c9ced8', area: ac + '33', pn: 'linear-gradient(135deg,' + mix(pn, '#000000', .35) + ',' + pn + ' 65%)' };
+    }
+    function paint(force) {
+      if (!isOverlay || !document.head) return;
+      var c = current && current.clubcol && state && state.data && state.data.color || '', key = String(c); if (key === clubKey && !force) return;
+      var t = key ? clubTones(key) : null, node = document.getElementById('ovClubCol'); clubKey = key;
+      if (!t) { if (node) node.remove(); return; }
+      if (!node) { node = document.createElement('style'); node.id = 'ovClubCol'; document.head.appendChild(node); }
+      node.textContent = 'body:not([data-ys-top]) #ovBoard,body:not([data-ys-cap]) #ovCapS{' + Object.keys(t).map(function (k) { return '--k-' + k + ':' + t[k]; }).join(';') + '}';
     }
     function summary() {
       var label = document.querySelector('[data-match-set-label]');
@@ -23478,8 +23530,9 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
       if (stamp != null && stamp !== revision) return;  // GET started before a newer save
       var next = normal(raw);
       revision++;
-      if (current && next.goallook === current.goallook && next.setchat === current.setchat) return;
+      if (current && next.goallook === current.goallook && next.setchat === current.setchat && next.clubcol === current.clubcol) return;
       current = next;
+      try { paint(); } catch (e) { }
       root.setAttribute('data-yg-set', next.goallook);
       root.setAttribute('data-yg-setchat', next.setchat ? '1' : '0');
       if (isOverlay && document.body && state) {
@@ -23556,7 +23609,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
         if (isOverlay) channel.postMessage('read');
       } catch (e) { if (isOverlay) ensure(); }
     }
-    return { names: names, normal: normal, accept: accept, board: function () { if (!isOverlay && !isMini && !labInfm()) ensure(); }, stamp: function () { return revision; }, settings: settings };
+    return { names: names, normal: normal, accept: accept, board: function () { if (!isOverlay && !isMini && !labInfm()) ensure(); }, stamp: function () { return revision; }, settings: settings, tint: tint, paint: paint };
   })();
   // end match-set-web
   // jacob (the numbers row still under the fan chat): the panel windows over the game never reloaded, so after an update
@@ -24781,17 +24834,18 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
   var ysSlots = {ovfjc:'scorer', ovpp:'pp', ovtop:'top', ovgoal:'goal', cap:'cap', ovother:'other'};
   function ysSync(raw) {
     if (!isOverlay || isCK && !isST) return;   // ovt-v1: the stage window (st=1) counts as isCK but wears the set
+    matchSet.paint();
     var b = document.body, c = state.data && state.data.color || '', parts = localStorage.getItem('yagobi.ovparts') || '';
     // ovt-v1: the five concept themes name themselves on pieces that can be drawn again at any time (chat, stage)
     if (state.ysBody === b && state.ysC === c && state.ysId === raw && state.ysParts === parts) { if (state.ysOvt) { if (YG.mods && YG.mods.ovt) YG.mods.ovt.sync(); else loadMod('ovt'); } return; }
     // Unworn and reset slots inherit e74e803d's native 먹빛 DOM, including the 96 counters.
-    var base = /^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy)$/.test(raw) ? raw : '';
+    var base = /^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut)$/.test(raw) ? raw : '';
     var wear = Object.create(null), active = false, old = false, ovt = false;
     var legacy = [];
     parts.split(/\s+/).forEach(function (word) {
       var m = /^(ovfjc|ovpp|ovtop|ovgoal|cap|ovother)-([a-z0-9]{2,10})$/.exec(word);
-      if (word && (!m || !/^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy)$/.test(m[2]))) legacy.push(word);
-      if (m) wear[m[1]] = /^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy)$/.test(m[2]) ? m[2] : '';
+      if (word && (!m || !/^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut)$/.test(m[2]))) legacy.push(word);
+      if (m) wear[m[1]] = /^(bcast|sprint|folio|orbit|manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut)$/.test(m[2]) ? m[2] : '';
     });
     state.ysLegacy = legacy.join(" ");
     Object.keys(ysSlots).forEach(function (key) {
@@ -24823,7 +24877,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
     try {
       if (!el || isOverlay) return;
       var m = /(?:^| )ovother-([a-z0-9]+)/.exec(localStorage.getItem('yagobi.ovparts') || ''), id = m ? m[1] : localStorage.getItem('yagobi.ovset') || '';
-      if (!/^(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy)$/.test(id)) return;
+      if (!/^(manga|arcade|depart|najeon|jersey|alley|snack|bill|groovy|crst|hanji|pure|dlab|metro|isle|nova|fcut)$/.test(id)) return;
       document.body.style.setProperty('--ys-club', state.data && state.data.color || '');
       el.setAttribute('data-ovt', id);
       loadMod('ovt', function () { try { YG.mods.ovt.need(id); } catch (e) { } });
@@ -24900,6 +24954,9 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
     var near3d = on3d || (live && c.when === 'match' && ovRun) || (live && m.overview !== 'True' && now - (state.ov3dAt || 0) < 4000);
     // v5.18.0 (jacob): after the final whistle (FM's full-time screens) the bar would cover FM's own panels: it goes.
     if (live && state.coPrev && state.coPrev.over && !(m.hInc || []).concat(m.aInc || []).some(function (q) { return q && (String(q.type) === '7' || String(q.type) === '8'); })) near3d = false;
+    // cup-day-v1 (jacob 12-24 "저거나올때 채팅도 나오게하고"): a cup is won and FM shows the trophy being lifted: the chat stays until FM opens its report
+    // (team talk) or leaves the match. The plugin says when that report is open ("tr"); an older one does not, and then only FM's 3D scene counts.
+    var cup = false; try { if (live && !mv && /^(FullTime|AfterExtraTime|AfterPenalties)$/i.test(String(m.period || ''))) { var Fc = loadJson('yagobi.fcfeed', null); cup = !!(Fc && Fc.cup > now && Fc.id === mcId(m) && now - (state.fmFlAt || 0) < 7000 && !fmTac(now) && (state.fmTr != null ? !state.fmTr : on3d)); } } catch (e) { cup = false; }
     // …and it never sits over Yagobi's own window (the main window says when it is in front).
     var set = function (el, html) { if (el.__h !== html) { el.__h = html; el.innerHTML = html; } };
     // legends QA r56: the number strip sat over FM's team-talk screen; it now steps away like the fan chat and the 비서.
@@ -24922,6 +24979,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
     // counts here: its flags stand still (minimised, frozen) or the match has ended.
     var goneFm = !!(live && !mv && (fmFtLeft(now) || (!fmTac(now) && !fmPause3d(now) && fmFlStale(now))));
     var chatStay = !!(live && m && !mv && !goneFm && !preKo && !talkNow && !m.done && !spoilHt(m) && !/full\s*-?\s*time|^FT$|^HT$|종료|하프타임/i.test(String(m.period || '')) && !(state.coPrev && state.coPrev.over));
+    if (cup) { talkNow = false; chatStay = true; }
     var fanWant = c.on && live && (near3d || (c.when === 'match' && ovRun) || chatStay); try { fanWant = ovFanSteady(fanWant, live, mv, now, m, { away: away, run: ovRun, n3: near3d }); } catch (e) { }   /* chat-steady-v1 (jacob 12-16 '채팅창이 깜박깜박'): a short drop of the show rule keeps the chat 2.5 s + [ovchat] flip log */
     var fanHtml = ''; try { fanHtml = mv ? (window.__ovAll ? ovFanSample() : '') : talkNow ? '' : fanOvHtml(fanWant, m, !near3d && !chatStay && !(state.fanSt && state.fanSt.held)); var fcOff = (function () { var q = loadJson('yagobi.fanchat', null) || {}; return q.on === false || q.ov === false; })(); if (fcOff) state.fanLast = null;   /* Fable c54 FIX-1: chat switched off = gone at once, never the held copy */ if (fanHtml && !mv) { state.fanLast = fanHtml; state.fanLastAt = now; } else if (!fanHtml && !fcOff && fanWant && !mv && !talkNow && live && state.fanLast && now - (state.fanLastAt || 0) < 60000) fanHtml = state.fanLast;   /* chat-hold-v1: a stale feed or an empty pass keeps the last drawn chat (≤60 s) instead of a blank */   /* Fable C1 */ if (!fanHtml && !mv && !(live && (near3d || (c.when === 'match' && ovRun)))) ovChatWhy('show off live=' + !!live + ' near3d=' + !!near3d + ' when=' + c.when + ' run=' + !!ovRun); else if (!fanHtml && talkNow) ovChatWhy('talk'); } catch (e) { fanHtml = ''; }
     // steps away, and never before the clock has run
@@ -30512,7 +30570,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
     return matchOnNow() ? '' : '<section class="card" data-slp="'+k+'"><button type="button" class="ghost" data-slp-open>'+label+' ▸</button></section>';
   }
   Object.assign(window.YG,{scGroups,scSides,slp});
-  window.YG.matchSet = matchSet;
+  window.YG.matchSet = matchSet; window.YG.tint = matchSet.tint;
   try { window.YG.ovSetCss = ovSetCss; window.YG.ovSetSync = ovSetSync; window.YG.ovtDress = ovtDress; } catch (e) { }
   window.YG.coQuestion = coQuestion;
   window.YG._coTick = function (d) { return coachMatchTick(d); }; window.YG._coFlush = function () { coSave(); };   // fv-test: the 비서's match tick, for the 3-match repeat check (dev/checks/cases/fv_test.js)

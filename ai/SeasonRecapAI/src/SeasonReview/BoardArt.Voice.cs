@@ -253,7 +253,7 @@ namespace SeasonReview
                 for (int y = 0; y < c.H; y++) for (int x = 0; x < c.W; x++) c.Put(x, y, PlateAt((x + .5f) / c.W), x < c.W / 2 && !Bare ? 1f : Corner(x, y, c.W, c.H, round));
                 if (Skin == null) { int line = Urgent ? 0xffffff : Pink; c.Box(0f, Low - 2f, W, 2f, line, line); return c.Done(); }
                 float from = W - Edge - PictureW(art) - 12f;
-                if (!Urgent) { Cloth(c, Skin, Band); if (PictureW(art) > 0f && (Skin.Head >= 0 || Skin.Wear == "bill")) c.Box(from, 0f, W - from, Low, Skin.Bg, Skin.Bg); }   // the band ends before the picture
+                if (!Urgent && Skin.Wear != "isle") { Cloth(c, Skin, Band); if (PictureW(art) > 0f && (Skin.Head >= 0 || Skin.Wear == "bill")) c.Box(from, 0f, W - from, Low, Skin.Bg, Skin.Bg); }   // the band ends before the picture
                 BoardArt.Edge(c, 0f, Skin, Low);
                 return c.Done();
             }
@@ -268,6 +268,7 @@ namespace SeasonReview
             /// <summary>The 비서 in a ring from pink to violet, larger than the plate.</summary>
             internal Picture Portrait(BoardArt art, float scale, Picture photo)
             {
+                if (Skin != null && Skin.Wear is "isle" or "nova" or "fcut") return Square(art, scale, photo);
                 const float mid = PhotoW / 2f, rim = 3f; return Round(art, On(art, scale, PhotoW, 0f, mid), PhotoW, rim, 26f, photo);
             }
             private Picture Round(BoardArt art, Canvas c, float wide, float rim, float letters, Picture photo)
@@ -331,7 +332,7 @@ namespace SeasonReview
             {
                 float w = BoxW(art, minute), h = BoxH(art); var (size, rows) = Rows(art); float row = size * Pitch, x = TextX, y = Up + 3f;
                 var c = Canvas.Empty(w, h, scale); c.Clear = true; float line = y + 8f + .356f * 12.5f; string tag = Tag(minute);
-                bool banded = Skin != null && Skin.Head >= 0 && !Urgent; int over = banded ? Skin.Head : PlateAt(.15f), label = Skin == null ? 0xffffff : banded ? Skin.Tag : White;
+                bool banded = Skin != null && Skin.Head >= 0 && Skin.Wear != "isle" && !Urgent; int over = banded ? Skin.Head : PlateAt(.15f), label = Skin == null ? 0xffffff : banded ? Skin.Tag : White;
                 x = art.Text(c, Head, 800, 12.5f, x, line, Skin == null ? Urgent ? 0xffffff : 0xff7fae : Urgent ? White : banded ? Skin.Tag : Skin.Light ? Skin.Big : Skin.Tag) + 7f;
                 if (tag != "") x = Chip(tag, 700, Mix(over, label, .11f), Skin == null ? Urgent ? 0xffffff : 0xd9d3ee : label) + 6f;
                 if (Todo != "") Chip(Task(art, x), 800, Skin == null ? Pink : label, Skin == null ? Dark : over);

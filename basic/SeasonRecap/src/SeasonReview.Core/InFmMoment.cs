@@ -25,7 +25,7 @@ namespace SeasonReview
             internal readonly Dictionary<string, byte[]> Pictures = new();
         }
 
-        internal sealed class Armed { internal string Id; internal string[] Keeper; internal int Club; internal long Until; }
+        internal sealed class Armed { internal string Id; internal string[] Keeper; internal int Club; internal long Until; internal byte[] Face; }
 
         private static readonly object Gate = new();
         private static readonly List<Play> Waiting = new();
@@ -62,6 +62,14 @@ namespace SeasonReview
 
         internal static void Clear() { lock (Gate) { Waiting.Clear(); _count = 0; } _armed = null; }
 
+        internal static void ClearPlays() { lock (Gate) { Waiting.Clear(); _count = 0; } }
+
+        /// <summary>moment-here-v1: everything of the match that was left. A title settled on another day (no score) stays.</summary>
+        internal static void ClearMatch() { if (_count == 0) return; lock (Gate) { Waiting.RemoveAll(p => KindOf(p.Key) != "cup" || p.Text.ContainsKey("score")); _count = Waiting.Count; } }
+
+        /// <summary>moment-band-v1: win, cup or mom, from the page's key. moment-more-v1: big = a special win, safe or first place; live = while the match is on.</summary>
+        internal static string KindOf(string key) => string.IsNullOrEmpty(key) ? "win" : key[0] switch { 't' => "cup", 'p' => "mom", 'x' or 's' => "big", 'k' or 'r' or 'l' => "live", _ => "win" };
+
         // The scene that comes first of those waiting: a win or a title before a MOM.
         internal static Play Take()
         {
@@ -80,7 +88,7 @@ namespace SeasonReview
 
         private static bool Add(Play play)
         {
-            if (play == null) return false;
+            if (play == null || InFmCfg.MomentIsOff(KindOf(play.Key))) return false;   // the page hears no scene comes, so nothing waits for it
             lock (Gate)
             {
                 if (Seen.Contains(play.Key)) return true;   // two pages of ours may both decide: played once
@@ -101,7 +109,11 @@ namespace SeasonReview
             if (e.TryGetProperty("gk", out var gk) && gk.ValueKind == JsonValueKind.Array)
                 foreach (var one in gk.EnumerateArray())
                     if (names.Count < 4 && Line(one, 60) is { Length: >= 2 } name) names.Add(name);
-            return names.Count == 0 ? null : new Armed { Id = id, Keeper = names.ToArray(), Club = Colour(e), Until = Environment.TickCount64 + ArmedMs };
+            if (names.Count == 0) return null;
+            var was = _armed;   // his photo is sent once: a refresh of the same keeper keeps it
+            byte[] face = e.TryGetProperty("img", out var img) && img.ValueKind == JsonValueKind.String && img.TryGetBytesFromBase64(out var bytes) && bytes.Length is > 60 and < 600_000 ? bytes
+                : was != null && was.Id == id && was.Keeper[^1] == names[^1] ? was.Face : null;
+            return new Armed { Id = id, Keeper = names.ToArray(), Club = Colour(e), Until = Environment.TickCount64 + ArmedMs, Face = face };
         }
 
         private static Play ReadPlay(JsonElement e)
@@ -120,6 +132,8 @@ namespace SeasonReview
                     if (play.Pictures.Count < 6 && one.Name.Length <= 2 && one.Value.ValueKind == JsonValueKind.String &&
                         one.Value.TryGetBytesFromBase64(out var bytes) && bytes.Length is > 60 and < 600_000) play.Pictures[one.Name] = bytes;
             if (play.Pictures.ContainsKey("p")) play.Marks.Add("face");
+            if (play.Pictures.ContainsKey("l")) play.Marks.Add("logo");
+            if (play.Pictures.ContainsKey("t")) play.Marks.Add("tro");
             return play;
         }
 

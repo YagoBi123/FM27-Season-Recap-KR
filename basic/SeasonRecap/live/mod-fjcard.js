@@ -2355,6 +2355,9 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
   function paneOf(e,rank,team,solo) {
     const num=v=>Number.isFinite(v)?v:null, g=list(e.matches).slice(-5), out={};
     if (g.length>=2 && g.every(q=>q.opp && fjCount(q.g))) out.g=g.map(q=>({o:q.opp,g:q.g,r:num(q.r),s:num(q.sh),x:num(q.xg)}));
+    // pane-late-v1 (12-24, a card right after a goal said '슈팅 —' and 'xG 0.00'): FM counts the shot and its xG some seconds after the goal. A figure of today that
+    // cannot be true yet is not said at all; it comes with the next look of the card. Older matches keep their '—' for a figure nobody has.
+    if (out.g) { const q=out.g[out.g.length-1]; if (q.g>0) { if (q.s!=null && q.s<q.g) q.s=null; if (q.x!=null && q.x<=0) q.x=null; } }
     const now=rank?.now, r=now?.three, best=r && Math.max(...r.filter(q=>!q[3]).map(q=>q[2]));
     if (!solo && r?.length>=2) out.k={h:'득점왕 순위',e:now.place===1?(now.tie?'공동 선두':'단독 선두'):'1위와 '+(best-now.v)+'골 차',r};
     else if (!solo && team.length>=2 && team.some(q=>q.me)) {
@@ -2366,9 +2369,9 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
   }
   function paneHtml(q) {
     if (!q) return '';
-    const row=(t,key,n)=>q.g.some(m=>m[key]!=null)?m=>'<p><i>'+t+'</i>'+(m[key]==null?'—':m[key].toFixed(n))+'</p>':()=>'', rows=q.g?[row('평점','r',1),row('슈팅','s',0),row('xG','x',2)]:[];
+    const row=(t,key,n)=>q.g.some(m=>m[key]!=null)?(m,last)=>m[key]==null && last?'<p>&nbsp;</p>':'<p><i>'+t+'</i>'+(m[key]==null?'—':m[key].toFixed(n))+'</p>':()=>'', rows=q.g?[row('평점','r',1),row('슈팅','s',0),row('xG','x',2)]:[];
     const roll=(a,b)=>a>0 && a!==b?'<span class="rl" style="flex:none;font:inherit"><q>'+a+'</q><q>'+b+'</q></span>':b, top=q.k?Math.max(...q.k.r.map(r=>r[2]),1):1, w=v=>Math.round(100*v/top)+'%';
-    return '<div class="fl-q">'+(q.g?'<div class="fl-g">'+q.g.map((m,i)=>{ const last=i===q.g.length-1; return '<div'+(last?' class="on"':'')+' style="--i:'+i+'"><span'+(fjUnits(m.o)>14?' class="ln"':'')+'>'+esc(m.o)+'</span><h6'+(m.g?'':' class="z"')+'><b>'+m.g+'</b>골'+(last?'<em>오늘</em>':'')+'</h6>'+rows.map(f=>f(m)).join('')+'</div>'; }).join('')+'</div>':'')+
+    return '<div class="fl-q">'+(q.g?'<div class="fl-g">'+q.g.map((m,i)=>{ const last=i===q.g.length-1; return '<div'+(last?' class="on"':'')+' style="--i:'+i+'"><span'+(fjUnits(m.o)>14?' class="ln"':'')+'>'+esc(m.o)+'</span><h6'+(m.g?'':' class="z"')+'><b>'+m.g+'</b>골'+(last?'<em>오늘</em>':'')+'</h6>'+rows.map(f=>f(m,last)).join('')+'</div>'; }).join('')+'</div>':'')+
       (q.k?'<div class="fl-k"><h6>'+q.k.h+'<em>'+q.k.e+'</em></h6>'+q.k.r.map(r=>'<div'+(r[3]?' class="on"':'')+'><p><i>'+(r[3]?roll(r[4],r[0]):r[0])+'</i><span>'+esc(ln(r[1]))+'</span>'+(r[3]?roll(r[5],r[2]):r[2])+'</p><s><u style="--w:'+w(r[2])+(r[3]?';--f:'+w(r[5]):'')+'"></u></s></div>').join('')+'</div>':'')+'</div>';
   }
   function glassLab(card,d={},sh={},still=false,all=false) {
@@ -2424,7 +2427,7 @@ if (mineM && them === 0 && /gk|df/.test(p._g || '')) b.push('무실점'); return
       '<div class="fl-h"><div class="fl-n"><small class="fl-pr">'+pre+'</small>'+count+'<small>'+under+'</small></div><div class="fl-w" style="--n:'+fjWide(fjUnits(e.name)>28?fjHelper(e.name):e.name).toFixed(1)+'"><b'+(fjUnits(e.name)>19?' class="ln"':'')+'>'+esc(fjUnits(e.name)>28?fjHelper(e.name):e.name)+'</b><div class="fl-u">'+sub+'</div></div></div>'+
       (mins.length>=2 && mins.length===today && one?.kind!=='hat'?'<div class="fl-m">'+mins.slice(-5).map(t=>'<b>'+BALLV+t+'′</b>').join('')+'</div>':'')+
       (one?one.html:three.length?'<div class="fl-b">'+three.map(box).join('')+'</div>':'')+'<div class="fl-d">오늘 '+(line.slice(0,3).join(' · ') || '<b>'+today+'골</b>')+'</div></div>'+
-      '<div class="fl-P">'+'<span>'+logo(s.side==='a'?m.awayLogo:m.homeLogo)+'</span>'+(/<img\b/i.test(img)?img.replace('<img','<img data-p'):'')+(e.number?'<b>'+esc(e.number)+'</b>':'')+'</div></div>'+paneHtml(pane)+'</div>';
+      '<div class="fl-P" data-n="'+esc(total>0?total:today)+'" data-lv="'+(total>10?3:total>7?2:total>4?1:0)+'" data-w="'+esc(fjUnits(e.name)>16?fjHelper(e.name):e.name)+'">'+'<span>'+logo(s.side==='a'?m.awayLogo:m.homeLogo)+'</span>'+(/<img\b/i.test(img)?img.replace('<img','<img data-p'):'')+(e.number?'<b>'+esc(e.number)+'</b>':'')+'</div></div>'+paneHtml(pane)+'</div>';
   }
   function labModel(card,d,sh) { try { return glassLab(card,d,sh,true,'model') || null; } catch (_) { return null; } }
   function labLease(card,d,sh,still) { const html=glassLab(card,d,sh,still); return html?'<style>'+labCSS+'</style>'+html:''; }
