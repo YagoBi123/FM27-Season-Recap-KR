@@ -3162,7 +3162,7 @@
           + (s ? '<s class="' + (ST[s[0]] || 'b') + '">' + esc(s[0]) + '</s>' : '')
           + '<span class="sqw-t"><b>' + esc(lastName(n)) + '</b><small><span>' + (p.apps || 0) + '경기</span>' + (p.goals ? '<span>⚽' + p.goals + '</span>' : '') + (p.assists ? '<span>👟' + p.assists + '</span>' : '') + '</small><u><i style="width:' + Math.round((+p.minutes || 0) / mx * 100) + '%"></i></u></span></button>';
       }).join('') + '</div></section>';
-    }).join('') + '<p class="sqw-k">아래 줄은 출전 시간 · ' + ({ 'claude-white': '파란 평점은', 'claude-note': '파란 테두리는' }[document.documentElement.getAttribute('data-uiskin')] || '금색 테두리는') + ' 우리 팀 평점 1위 · 최근 8경기 평점표는 <button type="button" class="linkish" data-nav="squad@list">선수 탭</button>에 있어요</p></div>';
+    }).join('') + '<p class="sqw-k">아래 줄은 출전 시간 · ' + ({ 'claude-white': '파란 평점은', 'claude-note': '파란 테두리는', 'claude-isle': '하얀 테두리는' }[document.documentElement.getAttribute('data-uiskin')] || '금색 테두리는') + ' 우리 팀 평점 1위 · 최근 8경기 평점표는 <button type="button" class="linkish" data-nav="squad@list">선수 탭</button>에 있어요</p></div>';
   }
   function sqLocker(d, room) {
     return '<section class="card sq-locker"><h3>라커룸 · 자리별 사기</h3>' + modPiece('mood', 'positions', [d, room])
@@ -5630,9 +5630,9 @@
   }
   // Themes (dark / black / light) and text size. On a light page the club colour is darkened for text.
   // own-look-v1 (jacob 12-23 '1번은 완전 애플꺼처럼'): a theme listed here is drawn as one light look with its own menu and 홈 (mod-<id>.js); 밝기 is fixed to 화이트 while it is on.
-  var UISK_OWN = { 'claude-white': 1, 'claude-note': 1 };
-  function uiSkinOwn() { var w = uiSkinWant(); return UISK_OWN[w] === 1 && UISK.fail !== w; }
-  function themeNow() { if (UISK && uiSkinOwn()) return 'light'; try { var t = localStorage.getItem('yagobi.theme'); return t === 'black' || t === 'light' ? t : 'dark'; } catch (e) { return 'dark'; } }
+  var UISK_OWN = { 'claude-white': 'light', 'claude-note': 'light', 'claude-isle': 'dark' };   // isle-v1: 잉글랜드 중계 is one dark (purple) look
+  function uiSkinOwn() { var w = uiSkinWant(); return !!UISK_OWN[w] && UISK.fail !== w; }
+  function themeNow() { if (UISK && uiSkinOwn()) return UISK_OWN[uiSkinWant()]; try { var t = localStorage.getItem('yagobi.theme'); return t === 'black' || t === 'light' ? t : 'dark'; } catch (e) { return 'dark'; } }
   // fit-v1 (jacob 12-08 14:26–14:29 KST '큰화면들은 양쪽가로를 다 줄여서 … 모두 디폴트화면으로 보게'): under 야고비 6 the 글자 크기 default is 자동 —
   //   so wide/fullscreen windows no longer stretch boxes edge to edge with tiny text. A fixed 90–130% choice still wins.
   var FITZ = { cur: 100, t: 0 };
@@ -18400,7 +18400,7 @@
       var cur = 'claude-classic', prev = ''; try { cur = localStorage.getItem('yagobi.uiskin') || cur; prev = localStorage.getItem('yagobi.uiskin.prev') || ''; } catch (e) { }
       var m = window.YG.mods.uiskin, all = m && m.list ? m.list() : [];
       var nm = function (id) { if (id === 'default') return '기존 야고비'; var s = all.filter(function (x) { return x.id === id; })[0]; return s ? s.name : ''; };
-      var ids = ['claude-classic', 'pixel-town', 'claude-white', 'claude-note', 'default']; [cur, prev].forEach(function (id) { if (id && ids.indexOf(id) < 0) ids.push(id); });
+      var ids = ['claude-classic', 'pixel-town', 'claude-white', 'claude-note', 'claude-isle', 'default']; [cur, prev].forEach(function (id) { if (id && ids.indexOf(id) < 0) ids.push(id); });
       ids = ids.filter(function (id) { return nm(id); }).slice(0, 7);
       var p = document.createElement('div'); p.id = 'thqPop'; p.className = 'thq-pop'; p.setAttribute('role', 'menu');
       p.innerHTML = '<b>화면 테마</b>' + ids.map(function (id) { return '<button type="button" role="menuitem" data-thq="' + esc(id) + '"' + (id === cur ? ' class="on" aria-current="true"' : '') + '>' + (id === cur ? '✓ ' : '') + esc(nm(id)) + '</button>'; }).join('') + '<button type="button" role="menuitem" class="all" data-thq="*">전체 테마 · 색 고르기 →</button>';

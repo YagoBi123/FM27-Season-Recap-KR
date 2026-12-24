@@ -7,23 +7,23 @@
  *   node dev/skins/theme_shots.cjs --check         모든 테마의 그림이 있는지만 본다 (찍지 않음)
  *
  * 연습용 기록 = dev/skins/theme_shots.json (지어낸 구단 · 선수). 엠블럼은 색 방패, 얼굴은 그림자: 실제 로고 · 얼굴이 들어가지 않는다.
- * 앱은 설정 › 테마를 열 때, 고른 밝기에 맞는 파일 하나만 읽는다. 블랙은 다크 그림을 같이 쓰고, 밝은 모습만 있는 테마는 두 파일에 다 들어간다. */
+ * 앱은 설정 › 테마를 열 때, 고른 밝기에 맞는 파일 하나만 읽는다. 블랙은 다크 그림을 같이 쓰고, 화면 색이 하나인 테마는 두 파일에 다 들어간다. */
 'use strict';
 const fs = require('fs'), path = require('path'), http = require('http');
 const ROOT = path.join(__dirname, '..', '..');
 const LIVES = ['basic/SeasonRecap/live', 'ai/SeasonRecapAI/live'].map(p => path.join(ROOT, p));
-const W = 1440, H = 720, OUT_W = 720, QUALITY = 0.6, MAX_FILE = 420 * 1024;
+const W = 1440, H = 720, OUT_W = 720, QUALITY = 0.6, MAX_FILE = 460 * 1024;
 const arg = n => { const i = process.argv.indexOf(n); return i < 0 ? null : process.argv[i + 1] || ''; };
 const skins = fs.readdirSync(path.join(ROOT, 'skins')).filter(d => /^[a-z]/.test(d) && fs.existsSync(path.join(ROOT, 'skins', d, 'skin.json')))
   .map(d => JSON.parse(fs.readFileSync(path.join(ROOT, 'skins', d, 'skin.json'), 'utf8')));
-const modesOf = s => s.only === 'light' ? ['light'] : ['dark', 'light'];
+const modesOf = s => s.only ? [s.only] : ['dark', 'light'];
 const fileOf = m => 'v6-art-theme-' + m + '.css';
 
 function check() {
   const bad = [];
   for (const live of LIVES) for (const m of ['dark', 'light']) {
     const f = path.join(live, fileOf(m)), css = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '';
-    for (const s of skins) if (modesOf(s).includes(m) && !css.includes('--ths-' + s.id + '-' + m[0] + ':url(')) bad.push(path.relative(ROOT, f) + ' : ' + s.id);
+    for (const s of skins) if (!css.includes('--ths-' + s.id + '-' + (s.only || m)[0] + ':url(')) bad.push(path.relative(ROOT, f) + ' : ' + s.id);
   }
   console.log(bad.length ? '❌ 그림이 없는 테마:\n' + bad.join('\n') + '\n→ node dev/skins/theme_shots.cjs' : '✅ 테마 ' + skins.length + '개 그림 있음');
   process.exit(bad.length ? 1 : 0);

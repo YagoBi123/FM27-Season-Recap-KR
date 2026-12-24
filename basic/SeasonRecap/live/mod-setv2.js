@@ -469,7 +469,7 @@
         if(help&&small&&!small.childElementCount){small.textContent=help;n.title=help}
       });
     };
-    rename('data-nstheme','앱 바탕색',window.YG && window.YG.ownUi && window.YG.ownUi() ? '지금 테마는 밝은 화면 하나로만 만들었어요.' : '밝은 화면과 어두운 화면 중 고릅니다. 테마마다 색이 다릅니다.');
+    rename('data-nstheme','앱 바탕색',window.YG && window.YG.ownUi && window.YG.ownUi() ? '지금 테마는 화면 색이 하나예요.' : '밝은 화면과 어두운 화면 중 고릅니다. 테마마다 색이 다릅니다.');
     rename('data-nszoom','화면 배율','글자와 버튼을 함께 키웁니다. 자동은 창 크기에 맞춥니다.');
     rename('data-nsclub','구단 색 강조','버튼과 선택 표시 등에 구단 색을 씁니다.');
     rename('data-nshot','FM 실행 중 업데이트 적용','경기 중이면 끝날 때까지 기다립니다. 끄면 FM을 다시 켤 때 적용해요.');
