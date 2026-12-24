@@ -159,6 +159,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)), rows = [];
     out.push(['match numbers', txt()[0].x0h === '1.84' && txt()[0].x1a === '8' && txt()[0].x3h === '57%' && Object.keys(txt()[0]).length <= 24, JSON.stringify(txt())]);
     await run('노선도 win carries the goals', { worn: 'win-metrow', steps: [{ m: live(2, 1, 88) }, { m: done(2, 1, 94, 'FullTime', { _ev: [G(23, 'Alex Swan'), G(40, 'Away Man', false), G(90, 'Tom Hill', true, { tx: '90+1' })] }) }] }, 'metrow:2-1');
     out.push(['goals as stations', txt()[0].g0 === 'Swan' && txt()[0].g1m === '90+1′' && !txt()[0].g2, JSON.stringify(txt())]);
+    // cast-v1: 잉글랜드 중계, 유럽 대항전 중계, 축구 게임 카드 tell the win from our side
+    const men = [{ name: 'Alex Swan', rating: 8.4, goals: 2 }, { name: 'Tom Hill', rating: 7.6 }], cast = { hMen: men, _ev: [G(23, 'Alex Swan'), G(40, 'Away Man', false), G(90, 'Alex Swan', true, { tx: '90+1' })], hStats: { TotalShots: 14, ExpectedGoals: 1.84, TotalPossession: 57 }, aStats: { TotalShots: 8, ExpectedGoals: .92, TotalPossession: 43 } };
+    const castRun = id => run(id + ' plays', { worn: 'win-' + id, league: 1, comp: base.division, wins: { row: 2, league: 5 }, steps: [{ m: live(2, 1, 88) }, { m: done(2, 1, 94, 'FullTime', Object.assign({}, star, cast)) }] }, id + ':');
+    const more = (name, ok) => { let r = false, e = ''; try { r = skipped || ok(txt()[0]); } catch (x) { e = x.message; } out.push([name, !!r, e || JSON.stringify(txt()[0])]); };
+    await castRun('islew'); more('one man, one line, both sides named', t => t.g0 === 'Swan 23′, 90+1′' && !t.g1 && t.o0 === 'Man 40′' && t.us === base.club && t.op === OPP && t.mom === 'Swan' && t.rate === '8.4');
+    await castRun('novaw'); more('goals in one line and the numbers', t => t.goals === 'Swan 23′, 90+1′ / Man 40′' && t.x0h === '1.84' && t.x1a === '8' && t.x2h === '57%');
+    await castRun('fcutw'); more('three cards at most, only our men', t => t.mom === 'Swan' && t.nq === 'Hill' && t.rq === '7.6' && !t.nr && t.rn === '3');
     worn = usual; Date.now = real; skipped = false;
     // saves: armed with our keeper's name, disarmed after
     T.reset(); got = []; const gk = (base.squad || []).filter(p => p.keeper)[0];
