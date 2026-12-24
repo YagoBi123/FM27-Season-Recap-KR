@@ -131,6 +131,8 @@
       '#ovCapS .pn{height:68px;padding:5px 14px 5px 60px;border-top:0;border-bottom:2px solid #ff4fa3;border-radius:0 8px 8px 0;background:linear-gradient(90deg,#160824,#241038)}',
       '#ovCapS .t{font-size:16px;line-height:1.32}#ovCapS .sd .pf{width:40px;height:40px}#ovCapS .cvb div{line-height:15px}',
       '#ovCapS .urgent .pn{border-bottom-color:#fff}#ovCapS .hs{margin-left:46px}',
+      // voice-bare-v2 (jacob 12-24 12:21 KST): no picture of the 비서 = the plate alone, where it stood beside the face, over the whole width
+      '#ovCapS .bare{height:68px;margin-top:2px}#ovCapS .bare .pn{padding-left:16px;border-radius:8px}#ovCapS .bare+.hs{margin-left:0}',
       '#stRoot .dots,#stRoot .pd{cursor:pointer}',
       '@media (prefers-reduced-motion:reduce){#ovCapS .bd,#ovCapS .sd{animation:none}}'
     ].join('');
@@ -202,11 +204,13 @@
       let round = k === 'cap' ? Math.min((own >= 0 ? own : 8) * z, h / 2) : Math.min((own >= 0 ? own : 14) * z, h / 2);
       // cap-box-d-v1: the caption is a tall photo beside a lower box; each gets its own outline (plus the Alt history), so the
       // dark page never shows in the step above the box
-      const parts = k === 'cap' ? Array.prototype.slice.call(el.querySelectorAll('.ph,.pn,.hs')).map(function (n) { return n.getBoundingClientRect(); }).filter(function (q) { return q.width >= 8 && q.height >= 8; }) : [];
+      // cap-wear-v3: under a worn look (coin shop) the whole box is one plate, picture included; without a picture there is the plate alone (voice-bare-v2)
+      const worn = k === 'cap' && !!(el.getAttribute('data-ovt') || root.getAttribute('data-cap'));
+      const parts = k === 'cap' ? Array.prototype.slice.call(el.querySelectorAll(worn ? '.cs,.hs' : '.ph,.pn,.hs')).map(function (n) { return n.getBoundingClientRect(); }).filter(function (q) { return q.width >= 8 && q.height >= 8; }) : [];
       // cap-round-v1: the face is a circle ('c' in the window outline), the plate starts under its middle; this replaces the slanted photo (cap-slant-v1)
-      if (parts.length >= 2) parts.forEach(function (q, n) {
-        const qx = Math.max(0, Math.floor(q.left)), qy = Math.max(0, Math.floor(q.top)), qw = Math.ceil(q.width), qh = Math.ceil(q.height), face = n === 0 && !!el.querySelector('.ph');
-        boxes.push(face ? ['c', qx, qy, qw, qh].join(',') : ['r', qx, qy, qw, qh, Math.round(8 * z)].join(','));
+      if (parts.length) parts.forEach(function (q, n) {
+        const qx = Math.max(0, Math.floor(q.left)), qy = Math.max(0, Math.floor(q.top)), qw = Math.ceil(q.width), qh = Math.ceil(q.height), face = !worn && n === 0 && !!el.querySelector('.ph');
+        boxes.push(face ? ['c', qx, qy, qw, qh].join(',') : ['r', qx, qy, qw, qh, Math.round(worn && n === 0 ? round : 8 * z)].join(','));
       });
       else boxes.push(['r', x, y, w, h, Math.round(round)].join(','));
       if (alt) hots.push([x, y, w, h].join(':'));

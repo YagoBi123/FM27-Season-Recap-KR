@@ -670,9 +670,10 @@
       '<div class="tx"><span class="chip' + (c.urgent ? ' ur' : '') + '">' + esc(mnt(d.min)) + ' · ' + esc(c.tag || '정보') + '</span>' + turn[0] +
       '<b>' + esc(head) + '</b>' + (pp || '<small>' + esc(c.k === 'rank' && side.indexOf('class="ld"') >= 0 ? top : under) + '</small>') + '</div>' + side + turn[1] + '</div>';
   }
+  // voice-bare-v2 (jacob 12-24 12:21 KST): no picture chosen for the 비서 = no circle; the label over the words already says who speaks
+  const capFace = av => av && av.includes('co-ph') ? av : '';
   function capHtml(c) {
-    const av = Y.coachAv && Y.coachAv('');
-    return '<div class="cc' + (c.urgent ? ' urgent' : '') + '">' + (av && av.includes('co-ph') ? av : '<span class="co-av">비</span>') +
+    return '<div class="cc' + (c.urgent ? ' urgent' : '') + '">' + capFace(Y.coachAv && Y.coachAv('')) +
       '<div><div class="k">' + (c.urgent ? '긴급' : '비서') + (c.minute ? ' · ' + esc(mnt(c.minute)) : '') + '</div><div class="t">' + esc(c.text) + '</div></div></div>';
   }
 
@@ -747,7 +748,7 @@
     const pg = Array.isArray(pgs) && pgs.length ? pgs : pages(c.text), each = (end - from) / pg.length, at = Number.isFinite(page) ? Math.max(0, Math.min(pg.length - 1, page)) : Math.max(0, Math.min(pg.length - 1, Math.floor((now - from) / each)));
     recall(c);
     const av = sharpAv(Y.coachAv && Y.coachAv(''));   // cap-face-v1 (jacob PC 12-22, 2': the letter '비' stayed after the picture had loaded): the picture arriving redraws the strip
-    const key = [c.text, at, c.urgent ? 1 : 0, look(), c.todo || '', av && av.includes('co-ph') ? 1 : 0].join('|');
+    const key = [c.text, at, c.urgent ? 1 : 0, look(), c.todo || '', capFace(av) ? 1 : 0].join('|');
     if (key === capKey) return capOut;   // the same markup while nothing changed, so the entrance and the time line are not restarted
     const cat = !c.urgent && CATS[c.cat], pl = c.pl, pct = /(\d{1,3})%/.exec(pg[at]);
     const dots = pg.length > 1 ? '<span class="pd">' + pg.map((x, n) => '<i' + (n === at ? ' class="on"' : '') + '></i>').join('') + '</span>' : '';
@@ -777,8 +778,8 @@
     capKey = key;
     const todo = !c.urgent && typeof c.todo === 'string' && c.todo.length <= 22 ? c.todo : '';
     const old = said.filter(x => x.mid === c.mid && x.t !== c.text).slice(0, 3).map(x => '<div>' + (x.m ? '<b>' + esc(x.m) + '</b> ' : '') + esc(x.t) + '</div>').join('');
-    capOut = '<div class="cw"><div class="cs' + (c.urgent ? ' urgent' : '') + '" style="--c1:' + hex(card && card.c1, '#1d4ed8') + '">' +
-      '<div class="ph">' + (av && av.includes('co-ph') ? av : '<span class="co-av">비</span>') + '</div><div class="pn"><div class="bd"><div class="k"><span>' + (c.urgent ? '긴급' : '비서') + '</span>' +
+    capOut = '<div class="cw"><div class="cs' + (c.urgent ? ' urgent' : '') + (capFace(av) ? '' : ' bare') + '" style="--c1:' + hex(card && card.c1, '#1d4ed8') + '">' +
+      (capFace(av) && '<div class="ph">' + av + '</div>') + '<div class="pn"><div class="bd"><div class="k"><span>' + (c.urgent ? '긴급' : '비서') + '</span>' +
       ((cat || c.minute) ? '<em>' + [cat ? cat[0] : '', typeof c.mn === 'string' && c.mn && c.mn.length <= 14 ? esc(c.mn) : c.minute ? esc(mnt(c.minute)) : ''].filter(Boolean).join(' · ') + '</em>' : '') + (todo ? '<em class="do">할 일 · ' + esc(todo) + '</em>' : '') + dots + '</div><div class="t">' + mark(pg[at], c.names) + (at === 0 && !bars ? cellsHtml(c.cells) : '') + (c.cat === 'res' ? ' <span class="ok">✓</span>' : '') + '</div></div>' + side +
       '</div></div>' + (old ? '<div class="hs">' + old + '</div>' : '') + '</div>';
     return capOut;
@@ -844,7 +845,7 @@
   function capSig() { const t = deck && deck.mid === mid && deck.tm; return t && Array.isArray(t.sc) ? t.sc.join(':') : ''; }
   function capRest(text) {
     const av = sharpAv(Y.coachAv && Y.coachAv(''));
-    return '<div class="cw"><div class="cs idle"><div class="ph">' + (av && av.includes('co-ph') ? av : '<span class="co-av">비</span>') + '</div><div class="pn"><div class="bd"><div class="k"><span>비서</span></div><div class="t">' + esc(text) + '</div></div></div></div></div>';
+    return '<div class="cw"><div class="cs idle' + (capFace(av) ? '' : ' bare') + '">' + (capFace(av) && '<div class="ph">' + av + '</div>') + '<div class="pn"><div class="bd"><div class="k"><span>비서</span></div><div class="t">' + esc(text) + '</div></div></div></div></div>';
   }
   let restText = '경기를 보고 있어요';
   function capBase(say, card, now) {

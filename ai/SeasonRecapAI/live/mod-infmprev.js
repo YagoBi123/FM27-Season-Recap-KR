@@ -160,7 +160,7 @@
     const short = width < 89;
     if (id === 'board' || id === 'cap') {
       const board = id === 'board', strip = board ? row('<b class="ifp-clock">61′</b>', text(short ? '흐름' : '경기 흐름'), cell(p.gsq ? '득점' : short ? '3–1' : '슈팅 3–1')) : '';
-      return strip + (board && !withCap ? '' : '<div class="ifp-caption"><i>비</i><div>' + b(board ? '비서' : '비서 · 61′') + (short ? '체력 확인' : '체력 확인해요') + '</div></div>');
+      return strip + (board && !withCap ? '' : '<div class="ifp-caption">' + (String(Y.coachAv && Y.coachAv('')).indexOf('co-ph') < 0 ? '' : '<i>비</i>') + '<div>' + b(board ? '비서' : '비서 · 61′') + (short ? '체력 확인' : '체력 확인해요') + '</div></div>');
     }
     if (id === 'info') {
       const list = ['xg', 'poss', 'shots', 'sot'];

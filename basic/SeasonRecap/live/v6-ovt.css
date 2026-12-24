@@ -72,6 +72,18 @@
 #stBoard[data-ovt] #ovBoard .cc .k{color:var(--clab)}
 #ovCapS[data-ovt] .cs{border-radius:var(--r);background:var(--cbg);color:var(--cink)}
 #ovCapS[data-ovt] .urgent{background:var(--cbgr,var(--cbg))}
+#ovCapS[data-ovt] .cs{height:84px;margin-top:-6px}
+#ovCapS[data-ovt] .cs .ph{align-self:stretch;display:flex;align-items:center;width:auto;height:auto;margin:0;padding:0;border-radius:0;background:none;overflow:visible}
+#ovCapS[data-ovt] .cs .pn{align-self:stretch;height:auto;padding:0;border:0;border-radius:0;background:none}
+#ovCapS[data-ovt] .cs.bare .pn{padding-left:6px}
+#ovCapS[data-ovt] .cs.idle .t{color:inherit;opacity:.8}
+#ovCapS[data-ovt] .sd :is(b,b+u+b){color:inherit}
+#ovCapS[data-ovt] .sd span{color:inherit;opacity:.85}
+#ovCapS[data-ovt] .cvb u{background:var(--foe)}
+#ovCapS[data-ovt] .cbar u{background:var(--ctr,rgba(255,255,255,.18))}
+#ovCapS[data-ovt] :is(.cvb,.cbar) i{background:var(--ctl)}
+#ovCapS[data-ovt] .ar{border-left-color:currentColor;opacity:.85}
+#ovCapS[data-ovt] .cs .hs{margin-left:0}
 #ovCapS[data-ovt] :is(.k,.k>span),#ovCapS[data-ovt] .urgent :is(.k,.k>span){color:var(--clab);-webkit-text-fill-color:currentColor}
 #ovCapS[data-ovt] .k em{background:var(--ctag);color:var(--ctagc);-webkit-text-fill-color:currentColor;font-size:12.5px;line-height:16px}
 #ovCapS[data-ovt] .k>span{font-size:13px}

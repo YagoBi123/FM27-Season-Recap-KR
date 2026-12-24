@@ -9,7 +9,8 @@ namespace SeasonReview
     {
         // voice-bare-v1 (jacob 12-24 12:06 KST, 오버레이만: "사진을 넣을수있게하던 아예 저 비서 동그라미 저걸 없애든"). With the Yagobi window the picture of the 비서 is
         // the one of 비서 설정, sent by the page. The editions without that window take the newest picture lying in a folder of their own; until there is
-        // one, nothing stands in for it: the pieces are drawn without the ring (NoFace).
+        // one, nothing stands in for it: the pieces are drawn without the ring (NoFace). Since voice-bare-v2 (jacob 12-24 12:21 KST) the same goes for the edition
+        // with the window when no picture is chosen there: the line says whether there is one, and a picture still being read keeps the ring.
         private const int FaceSide = 256;
         private static readonly string[] FaceTypes = { ".jpg", ".jpeg", ".png", ".bmp" };
         private sealed class OwnFace { internal string Id, Name, Trouble; internal ArtworkPixels Pix; }
@@ -17,7 +18,7 @@ namespace SeasonReview
         private Task<OwnFace> _ownFaceJob; private DateTime _ownFaceNext;
 
         private bool OwnPhoto => _ownFaceTex != null;
-        private bool NoFace => Plugin.Overlays && !OwnPhoto;
+        private bool NoFace => Plugin.Overlays ? !OwnPhoto : !(_deskCapPhoto || !_capStood && _ipAsstId != null);
         private string FaceId => Plugin.Overlays ? _ownFace?.Id : _ipAsstId;
         private ArtworkPixels FacePix => Plugin.Overlays ? OwnPhoto ? _ownFace.Pix : null : _deskCapPhoto ? _ipAsstPix : null;
         private Texture2D FaceTex => Plugin.Overlays ? _ownFaceTex : _deskCapPhoto ? _ipAsstTex : null;
