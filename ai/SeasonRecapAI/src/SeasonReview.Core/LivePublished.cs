@@ -254,7 +254,7 @@ namespace SeasonReview
                 var image = kind switch
                 {
                     "crest" => art.Crest,
-                    "face" => art.Face(id),
+                    "face" => art.OwnFace(id) ?? FmFaces.Image(id) ?? art.Kit,   // fm-face-v2: FM's own face counts at once, not only from the next read
                     "club" => art.ClubLogo(id),
                     "league" => art.Trophy(division),
                     "comp" => art.Trophy(name),
@@ -270,7 +270,7 @@ namespace SeasonReview
                 }
             }
             catch (Exception) { png = null; }
-            if (pictures.Count < 400) pictures[key] = png;
+            if (pictures.Count < 400 && (png != null || kind != "face")) pictures[key] = png;   // a missing face may still come (fm-face-v2)
             return png;
         }
     }
