@@ -2830,6 +2830,17 @@
     return res;
   }
 
+  // arrange-v1: '배치 바꾸기' opened or closed inside FM; the web pieces and the fan chat follow (and the other way round, see mod-ovck.js)
+  function arrangeSeen(on) {
+    if (on === !!S.arr) return;
+    S.arr = on;
+    try {
+      if (!on) { localStorage.removeItem('yagobi.arrange'); return; }
+      if (Date.now() - (+localStorage.getItem('yagobi.arrange') || 0) < 300000) return;   // it was started from here
+      localStorage.setItem('yagobi.arrange', String(Date.now()));
+      if (Y.arrangeChat) Y.arrangeChat();
+    } catch (e) { }
+  }
   function sendIfNeeded(d) {
     if (!S.on || S.pushBusy || !d) return;
     if (S.words.length === 1 && hasWord('scorer')) return;
@@ -3180,6 +3191,7 @@
     // The word must keep arriving (the core forgets it after 8 s), so the slow poll comes down to 3 s meanwhile; one last poll says it stopped.
     var cpp = false; try { cpp = cppWant(d, now); } catch (e) { }
     if (cpp || S.cpp) gap = Math.min(gap, cpp ? 3000 : 0);
+    try { if (Date.now() - (+localStorage.getItem('yagobi.arrange') || 0) < 300000) gap = Math.min(gap, 900); } catch (e) { }   // arrange-v1: '다 됐어요' in FM ends the web side at once
     if (S.pollBusy || now - S.pollAt < gap) { sendIfNeeded(d); return; }
     S.cpp = cpp;
     S.pollBusy = true;
@@ -3200,6 +3212,7 @@
           PN.deck = PN.source = null; PN.calcAt = 0;
         }
         relayChatCaption(S.lastData || d, j && j.capChatUntil);
+        if (inHost && j && typeof j.arrange === 'boolean') arrangeSeen(j.arrange);
         S.cfg = (j && j.cfg) || null;
         if (S.cfg) ovTimeMirror(S.cfg.times);
         S.ngWho = (j && typeof j.ngWho === 'string') ? j.ngWho : '';   // ng-web-v2

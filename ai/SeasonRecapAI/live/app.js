@@ -23751,6 +23751,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
   };
   function ovMvBtns() { return (window.__ovAll ? '<button type="button" class="ov-undo" data-ovundo="1">되돌리기</button>' : '') + '<button type="button" data-ovdone="1">' + (window.__ovAll ? '모두 완료' : '완료') + '</button>'; }
   function ovMoveAll() { return !!(window.__ovAll && !isOverlay && hostMessage('overlay:moveall')); }
+  setTimeout(function () { window.YG = window.YG || {}; YG.arrangeChat = function () { if (!isOverlay && ovCfg().on) ovMoveAll(); }; }, 0);   // arrange-v1
   window.__ovPlaces = function () { return ovPlaceMsg(ovCfg()); };
   function ovChatLines(fc) { return +fc.ovn >= 3 && +fc.ovn <= 28 ? Math.round(+fc.ovn) : 24; }
   function ovFanSample() { var fc = loadJson('yagobi.fanchat', null) || {}; if (fc.on === false || fc.ov === false) return ''; var n = ovLook() === 'c' ? 2 : ovChatLines(fc), L = [['골목대장', '오늘 분위기 좋다 ㅋㅋ'], ['원정석7', '역습 한 번이면 된다'], ['북쪽스탠드', '감독님 교체 언제 함'], ['직관러', '여기서 한 골만!!'], ['🎙 캐스터', '점유율은 우리가 앞서요'], ['응원단장', '다 같이 박수!!'], ['FM10년차', '이 전술 좋네']].slice(0, n === 2 ? 2 : Math.max(3, Math.min(7, Math.round(n * 19 / 27))));
@@ -25041,7 +25042,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
     var preKo = !!(m && live && /^\s*0?0:0\d/.test(String(m.time || '')) && !(m.ev || []).length);
     var headHtml = '';
     if (mv) {
-      headHtml = '<div class="ov-move"><span>✥ ' + (window.__ovAll ? '팬 채팅' : '여기를 잡고 끌어서 옮기세요') + '</span>' + (window.__ovGrip && ovLook() !== 'c' ? '<span class="ov-lines" title="팬 채팅 줄 수 (Alt+휠과 같아요)"><button type="button" data-ovlines="-1">−</button><b>줄</b><button type="button" data-ovlines="1">+</button></span>' : '') + ovMvBtns() + '</div>';   // grip-v1: Alt+wheel as buttons
+      headHtml = '<div class="ov-move"><span>✥ ' + (window.__ovAll ? '팬 채팅' : '여기를 잡고 끌어서 옮기세요') + '</span>' + (window.__ovGrip && ovLook() !== 'c' ? '<span class="ov-lines" title="팬 채팅 줄 수 (Alt+휠과 같아요)"><button type="button" data-ovlines="-1">−</button><b>줄</b><button type="button" data-ovlines="1">+</button></span>' : '') + (window.__ovGrip && ovLook() !== 'c' ? '<span class="ov-lines" title="창을 통째로 크게 · 작게 (모서리를 끌어도 돼요)"><button type="button" data-ovsz="-1">−</button><b>크기</b><button type="button" data-ovsz="1">+</button></span>' : '') + ovMvBtns() + '</div>';   // grip-v1: Alt+wheel as buttons
     }
     set(head, headHtml);
     if (mv) ovEditMeter();
@@ -25129,7 +25130,13 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
       }
       try { overlayTick(state.data); } catch (e) { }
     };
-    var ovDrag = null, ovEnd = function () { ovDrag = null; if (window.__ovAll) hostMessage('ov:alldone'); hostMessage('ov:movedone'); };   // layout-v1: 모두 완료
+    // arrange-v1: the chat's '모두 완료' ends '배치 바꾸기' for every piece, and the other way round
+    var ovArrEnd = function () {
+      try { if (!localStorage.getItem('yagobi.arrange')) return; localStorage.removeItem('yagobi.arrange'); } catch (e) { return; }
+      fetch('/api/infm/config', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { if (j && j.arrangeUp === true) return fetch('/api/infm/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"arrange":false}' }); }).catch(function () { });
+    };
+    window.addEventListener('storage', function (e) { if (e.key === 'yagobi.arrange' && !e.newValue && state.ovMove) ovEnd(); });
+    var ovDrag = null, ovEnd = function () { ovDrag = null; ovArrEnd(); if (window.__ovAll) hostMessage('ov:alldone'); hostMessage('ov:movedone'); };   // layout-v1: 모두 완료
     // ov-rsz-v1 (jacob 12-12 "모서리쪽 누르면서 움직이면 크기조정" · "그런건 모든 오버레이 다 적용"): every window over FM grows or shrinks
     // as a whole by dragging its bottom-right corner (Yagobi.exe zooms the window); the size is kept per window and sent back on start
     var ovzKind = isST ? 'st' : isCK ? 'ck' : 'chat', ovzDef = 1;
@@ -25162,7 +25169,9 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
     window.addEventListener('storage', function (e) { if (e.key === 'yagobi.ovzoom') ovzSend(); if (e.key === 'yagobi.ovbox' || e.key === null) { ovBoxApply(); try { overlayTick(state.data); } catch (er) { } } });   // 설정 › 크기 되돌리기 reaches every open window
     window.__ovMoveCancel = function () { state.ovMove = false; ovPreview = null; ovBoxApply(); window.__ovCorner(false); state.ovMoveAt = Date.now(); try { overlayTick(state.data); } catch (e) { } };
     try { var lySt = document.createElement('style'); lySt.textContent = '#ovRoot .ov-undo{background:var(--uin13, #2a3344)!important;color:#fff!important;border:1px solid var(--uin20, #56627a)!important;margin-right:6px}html.overlay #ovRoot .ov-fan-sample{outline:2px dashed var(--uic3_17_1, #f2c94c);outline-offset:-2px}'; document.head.appendChild(lySt); } catch (e) { }
-    document.addEventListener('pointerdown', function (e) { if (!state.ovMove) return; var lb = e.target.closest('[data-ovlines]'); if (lb) { ovDrag = null; var fc = loadJson('yagobi.fanchat', null) || {}, n = ovChatLines(fc); fc.ovn = Math.max(3, Math.min(28, n + 2 * (+lb.getAttribute('data-ovlines')))); saveJson('yagobi.fanchat', fc); state.ovMoveAt = Date.now(); try { overlayTick(state.data); } catch (er) { } e.preventDefault(); return; } if (e.target.closest('[data-ovundo]')) { ovDrag = null; hostMessage('ov:undo'); return; } if (e.target.closest('[data-ovdone]')) { ovEnd(); return; } ovDrag = { x: e.screenX, y: e.screenY }; try { document.documentElement.setPointerCapture(e.pointerId); } catch (er) { } e.preventDefault(); });
+    document.addEventListener('pointerdown', function (e) { if (!state.ovMove) return; var sb = e.target.closest('[data-ovsz]');
+      if (sb) { ovDrag = null; state.ovMoveAt = Date.now(); window.__ovZoomed(Math.max(.6, Math.min(2, Math.round((window.__ovZ + .1 * sb.getAttribute('data-ovsz')) * 10) / 10))); ovzSend(); e.preventDefault(); return; }   // arrange-v1: the size as buttons
+      var lb = e.target.closest('[data-ovlines]'); if (lb) { ovDrag = null; var fc = loadJson('yagobi.fanchat', null) || {}, n = ovChatLines(fc); fc.ovn = Math.max(3, Math.min(28, n + 2 * (+lb.getAttribute('data-ovlines')))); saveJson('yagobi.fanchat', fc); state.ovMoveAt = Date.now(); try { overlayTick(state.data); } catch (er) { } e.preventDefault(); return; } if (e.target.closest('[data-ovundo]')) { ovDrag = null; hostMessage('ov:undo'); return; } if (e.target.closest('[data-ovdone]')) { ovEnd(); return; } ovDrag = { x: e.screenX, y: e.screenY }; try { document.documentElement.setPointerCapture(e.pointerId); } catch (er) { } e.preventDefault(); });
     document.addEventListener('pointermove', function (e) { if (!ovDrag || !state.ovMove) return; var dx = Math.round(e.screenX - ovDrag.x), dy = Math.round(e.screenY - ovDrag.y); if (!dx && !dy) return; ovDrag.x += dx; ovDrag.y += dy; state.ovMoveAt = Date.now(); hostMessage('ov:pos:' + dx + ':' + dy); });
     document.addEventListener('pointerup', function () { ovDrag = null; });
     document.addEventListener('keydown', function (e) { if (state.ovMove && e.key === 'Escape') ovEnd(); });

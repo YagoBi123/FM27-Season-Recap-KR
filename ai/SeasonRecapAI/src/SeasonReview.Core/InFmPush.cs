@@ -800,7 +800,7 @@ namespace SeasonReview
                     catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException) { }
                 }
             lock (Gate) { foreach (string id in SizeResets) scales[id] = 1; foreach (var set in SizeSets) scales[set.Key] = set.Value; }
-            sb.Append("],\"sizes\":").Append(JsonSerializer.Serialize(scales)).Append(",\"testGoal\":").Append(GoalTestUp ? "true" : "false").Append(",\"arrange\":").Append(ArrangeUp ? "true" : "false");
+            sb.Append("],\"sizes\":").Append(JsonSerializer.Serialize(scales)).Append(",\"testGoal\":").Append(GoalTestUp ? "true" : "false").Append(",\"arrangeUp\":").Append(ArrangeUp ? "true" : "false");
             // infmset-txt-v1 (PC 2bac4658): the settings screen starts from the txt lab switch when no json exists yet
             string txt = "";
             try { if (!string.IsNullOrEmpty(ConfigFolder)) { string tp = System.IO.Path.Combine(ConfigFolder, "yagobi-infm.txt"); if (System.IO.File.Exists(tp)) { txt = System.IO.File.ReadAllText(tp); if (txt.Length > 400) txt = txt.Substring(0, 400); } } } catch (Exception) { txt = ""; }
@@ -835,6 +835,7 @@ namespace SeasonReview
                 fields.Remove("setSize");
                 fields.Remove("testGoal");
                 fields.Remove("arrange");
+                fields.Remove("arrangeUp");
                 if (fields.TryGetValue("goallook", out var look))
                     fields["goallook"] = JsonSerializer.SerializeToElement(ParseGoalLook(look));
                 if (fields.TryGetValue("setchat", out var chat))

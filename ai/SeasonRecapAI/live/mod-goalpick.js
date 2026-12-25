@@ -127,7 +127,7 @@
       var cfg = j && (j.cfg || (typeof j.on === 'boolean' ? j : null));
       if (!cfg || typeof cfg !== 'object' || j.ok === false || typeof cfg.on !== 'boolean') throw Error('read');   // a profile never saved yet keeps its text settings
       cfg = JSON.parse(JSON.stringify(cfg));
-      ['resetPlace', 'resetSize', 'setSize', 'testGoal', 'baseCfgTag', 'cfgTag', 'moved', 'sizes', 'txt', 'panelStatus', 'ok'].forEach(function (k) { delete cfg[k]; });
+      ['resetPlace', 'resetSize', 'setSize', 'testGoal', 'arrangeUp', 'baseCfgTag', 'cfgTag', 'moved', 'sizes', 'txt', 'panelStatus', 'ok'].forEach(function (k) { delete cfg[k]; });
       var next = change(cfg); if (!next) return false;
       apply(cfg, next);
       if (/^[a-f0-9]{64}$/i.test(j.cfgTag || '')) cfg.baseCfgTag = j.cfgTag;
