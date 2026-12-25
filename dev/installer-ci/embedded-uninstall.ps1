@@ -61,8 +61,24 @@ Start-Sleep -Milliseconds 800
 function Gone([string] $path) { if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force } }
 
 # unbep-v1 (FM코리아 12-06 "야고비 지웠는데 BepInEx 창이 계속 떠요"): the same rule as the manager (Jobs.cs Uninstaller.Loader).
-# No other plugin/patcher dll -> BepInEx goes (winhttp.dll first, then doorstop, dotnet, the BepInEx folder; with records kept
+# No other plugin/patcher dll -> BepInEx goes (its start file first, then doorstop, dotnet, the BepInEx folder; with records kept
 # only the mod's .json record books stay in BepInEx\config). Other mods -> BepInEx stays, its log window off.
+# ver-proxy-v1 (FM코리아 12-25 "winhttp.dll은 없고 version.dll로 고쳐 써요"): BepInEx is started by one small file (Doorstop) next to
+# fm.exe. It ships as winhttp.dll, and BepInEx's own help says to rename it to version.dll when that does not work, so both
+# names count here (same rule as install.ps1 and Game.LoaderProxies). Other programs also use these names: only a file that
+# holds Doorstop's settings file name is ours, anything else is never removed.
+function Test-Doorstop([string] $File) {
+    try {
+        if (-not (Test-Path -LiteralPath $File -PathType Leaf)) { return $false }
+        $size = (New-Object IO.FileInfo $File).Length
+        if ($size -eq 0 -or $size -gt 4MB) { return $false }
+        $text = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes($File))
+        return $text.IndexOf(('doorstop_config.ini'.ToCharArray() -join "`0"), [StringComparison]::Ordinal) -ge 0   # UTF-16 in the DLL
+    }
+    catch { return $false }
+}
+function Get-Proxies([string] $g) { @('winhttp.dll', 'version.dll') | ForEach-Object { Join-Path $g $_ } | Where-Object { Test-Doorstop $_ } }
+
 function Remove-Loader([string] $g, [bool] $keepRec) {
     $bep = Join-Path $g 'BepInEx'
     if (-not (Test-Path -LiteralPath $bep -PathType Container)) { return }
@@ -89,8 +105,8 @@ function Remove-Loader([string] $g, [bool] $keepRec) {
     }
     $ini = Join-Path $g 'doorstop_config.ini'
     if ((Test-Path -LiteralPath $ini) -and ((Get-Content -LiteralPath $ini -Raw) -notmatch '(?im)^\s*target_assembly\s*=.*BepInEx')) { return }
-    Gone (Join-Path $g 'winhttp.dll')
-    if (Test-Path -LiteralPath (Join-Path $g 'winhttp.dll')) { return }
+    foreach ($p in @(Get-Proxies $g)) { Gone $p }
+    if (@(Get-Proxies $g).Count) { return }
     Gone $ini; Gone (Join-Path $g '.doorstop_version')
     if (Test-Path -LiteralPath (Join-Path $g 'dotnet\coreclr.dll')) { Gone (Join-Path $g 'dotnet') }
     if (-not $keepRec) { Gone $bep }
@@ -159,7 +175,7 @@ foreach ($p in @($app, (Join-Path $programs 'Yagobi'), (Join-Path $desktop 'Yago
 foreach ($g in $games) { foreach ($n in @('plugins\SeasonRecapKR', 'plugins\SeasonRecapAI', 'SeasonRecap-logs')) { $p = Join-Path $g ('BepInEx\' + $n); if (Test-Path -LiteralPath $p) { $left += $p } } }
 if (-not $keep -and (Test-Path -LiteralPath $yag)) { $left += $yag }
 $left += @(Traces)
-foreach ($g in $games) { if ((Test-Path -LiteralPath (Join-Path $g 'winhttp.dll')) -and -not @(@('plugins', 'patchers') | ForEach-Object { Get-ChildItem -LiteralPath (Join-Path $g ('BepInEx\' + $_)) -Recurse -File -Filter '*.dll' } | Where-Object { $_.Name -notlike 'SeasonRecap*' -and $_.Name -notlike 'SeasonReview*' }).Count -and ((Get-Content -LiteralPath (Join-Path $g 'doorstop_config.ini') -Raw) -match '(?im)^\s*target_assembly\s*=.*BepInEx')) { $left += (Join-Path $g 'winhttp.dll') } }
+foreach ($g in $games) { if (@(Get-Proxies $g).Count -and -not @(@('plugins', 'patchers') | ForEach-Object { Get-ChildItem -LiteralPath (Join-Path $g ('BepInEx\' + $_)) -Recurse -File -Filter '*.dll' } | Where-Object { $_.Name -notlike 'SeasonRecap*' -and $_.Name -notlike 'SeasonReview*' }).Count -and ((Get-Content -LiteralPath (Join-Path $g 'doorstop_config.ini') -Raw) -match '(?im)^\s*target_assembly\s*=.*BepInEx')) { $left += @(Get-Proxies $g) } }
 Write-Host ''
 if ($left.Count -eq 0) { Write-Host '  야고비를 지웠어요. 남은 야고비 파일 0개.' -ForegroundColor Green; if ($keep) { Write-Host '  다시 설치하면 남겨 둔 기록부터 이어져요.' } }
 else { Write-Host ('  남은 파일 ' + $left.Count + '개 (FM27 · 야고비를 끄고 다시 해 주세요):') -ForegroundColor Yellow; $left | ForEach-Object { Write-Host ('   ' + $_) } }

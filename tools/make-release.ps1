@@ -70,7 +70,7 @@ try {
     $core = @($refs | Where-Object { $_ -like 'BepInEx/core/*' })
     $interop = @($refs | Where-Object { $_ -like 'BepInEx/interop/*' })
     if (@(Get-MissingFiles $folder $core).Count -gt 0 -or
-        ((Get-MissingFiles $folder $interop) -and (Get-MissingFiles $folder @('winhttp.dll', 'doorstop_config.ini')))) {
+        ((Get-MissingFiles $folder $interop) -and (Get-MissingFiles $folder @((Get-LoaderProxy $folder), 'doorstop_config.ini')))) {
         Install-Loader $folder $work
     }
     Initialize-Game $folder $steamGame $interop

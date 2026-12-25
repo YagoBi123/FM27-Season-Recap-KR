@@ -323,10 +323,32 @@ function Receive-VerifiedZip([string] $Uri, [string] $SaveAs, [string] $Algorith
     }
 }
 
+# ver-proxy-v1 (FM코리아 12-25 "winhttp.dll은 없고 version.dll로 고쳐 써요"): BepInEx is started by one small file (Doorstop) next to
+# fm.exe. It ships as winhttp.dll, and BepInEx's own help says to rename it to version.dll when that does not work, so both
+# names count here. Other programs also use the name version.dll: only a file that holds Doorstop's settings file name is ours.
+function Test-Doorstop([string] $File) {
+    try {
+        if (-not (Test-Path -LiteralPath $File -PathType Leaf)) { return $false }
+        $size = (New-Object IO.FileInfo $File).Length
+        if ($size -eq 0 -or $size -gt 4MB) { return $false }
+        $text = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes($File))
+        return $text.IndexOf(('doorstop_config.ini'.ToCharArray() -join "`0"), [StringComparison]::Ordinal) -ge 0   # UTF-16 in the DLL
+    }
+    catch { return $false }
+}
+
+# The name BepInEx's start file has in this game folder (winhttp.dll when there is none yet).
+function Get-LoaderProxy([string] $Folder) {
+    if (Test-Doorstop (Join-Path $Folder 'version.dll')) { return 'version.dll' }
+    return 'winhttp.dll'
+}
+
 function Copy-LoaderFiles([string] $Source, [string] $Destination) {
+    $proxy = Get-LoaderProxy $Destination   # a second start file under the other name is never added
     $filesToCopy = foreach ($file in (Get-ChildItem -LiteralPath $Source -File -Force -Recurse)) {
         $relative = $file.FullName.Substring($Source.Length + 1)
         if ($relative -eq 'changelog.txt') { continue }
+        if ($relative -eq 'winhttp.dll') { $relative = $proxy }
         $target = Join-Path $Destination $relative
         if (Test-Path -LiteralPath $target) {
             if ($relative -eq 'doorstop_config.ini' -and
@@ -337,7 +359,7 @@ function Copy-LoaderFiles([string] $Source, [string] $Destination) {
             }
             continue
         }
-        [pscustomobject]@{ From = $file.FullName; To = $target; IsBootstrap = $relative -eq 'winhttp.dll' }
+        [pscustomobject]@{ From = $file.FullName; To = $target; IsBootstrap = $relative -eq $proxy }
     }
 
     # Copy the proxy last. A retry can reuse files already copied from the verified archive.
@@ -584,6 +606,7 @@ function Update-OldLoader([string] $Folder, [string] $WorkFolder) {
         return
     }
     Mark 'step loader-update'
+    $proxy = Get-LoaderProxy $Folder   # ver-proxy-v1: the new loader keeps the name this person uses
     $zip = Join-Path $WorkFolder 'bepinex-update.zip'
     $staged = Join-Path $WorkFolder 'loader-update'
     Receive-VerifiedZip $LoaderUri $zip 'SHA256' $LoaderHash
@@ -596,17 +619,21 @@ function Update-OldLoader([string] $Folder, [string] $WorkFolder) {
         $path = Join-Path $Folder "BepInEx/$name"
         if (Test-Path -LiteralPath $path) { Move-Item -LiteralPath $path -Destination (Join-Path $backup $name) }
     }
-    foreach ($name in @('winhttp.dll', 'doorstop_config.ini', '.doorstop_version')) {
+    foreach ($name in (@('winhttp.dll', $proxy, 'doorstop_config.ini', '.doorstop_version') | Select-Object -Unique)) {
         $path = Join-Path $Folder $name
         if (Test-Path -LiteralPath $path) { Copy-Item -LiteralPath $path -Destination (Join-Path $backup $name) -Force }
     }
     foreach ($file in (Get-ChildItem -LiteralPath $staged -File -Force -Recurse)) {
         $relative = $file.FullName.Substring($staged.Length + 1)
         if ($relative -eq 'changelog.txt') { continue }
+        if ($relative -eq 'winhttp.dll') { $relative = $proxy }
         $target = Join-Path $Folder $relative
         [void] [IO.Directory]::CreateDirectory((Split-Path -Parent $target))
         Copy-Item -LiteralPath $file.FullName -Destination $target -Force
     }
+    # Both names held a start file: one is enough, the old winhttp.dll is in the backup folder.
+    $second = Join-Path $Folder 'winhttp.dll'
+    if ($proxy -ne 'winhttp.dll' -and (Test-Doorstop $second)) { Remove-Item -LiteralPath $second -Force }
     Write-Host "BepInEx를 be.793으로 바꿨습니다. (예전 파일: $backup)" -ForegroundColor Green
     Write-Host 'FM27 첫 실행은 준비 작업 때문에 평소보다 1~3분 더 걸립니다. 멈춘 게 아니니 기다려 주세요.' -ForegroundColor Yellow
 }
@@ -634,7 +661,7 @@ function Disable-OtherCopies([string] $Folder, [string] $Keep) {
 
 # Release ZIPs carry the plugin already built in bin/: no build tools are needed then.
 function Install-Prebuilt([string] $Folder, [string] $WorkFolder, [string] $Prebuilt, [string] $Name) {
-    $loader = @('BepInEx/core/BepInEx.Core.dll', 'BepInEx/core/BepInEx.Unity.IL2CPP.dll', 'winhttp.dll', 'doorstop_config.ini')
+    $loader = @('BepInEx/core/BepInEx.Core.dll', 'BepInEx/core/BepInEx.Unity.IL2CPP.dll', (Get-LoaderProxy $Folder), 'doorstop_config.ini')
     $fresh = @(Get-MissingFiles $Folder $loader).Count -gt 0
     if ($fresh) { Install-Loader $Folder $WorkFolder }
     if (Get-GameProcess $Folder) {
@@ -834,7 +861,7 @@ function Install-SeasonRecap([string] $RequestedGame) {
             if ($core.Count -eq 0 -or $interop.Count -eq 0) { throw '설치 ZIP을 폴더에 모두 풀고 다시 실행해 주세요.' }
             $needsCore = @(Get-MissingFiles $folder $core).Count -gt 0
             $needsBootstrap = (Get-MissingFiles $folder $interop) -and
-                (Get-MissingFiles $folder @('winhttp.dll', 'doorstop_config.ini'))
+                (Get-MissingFiles $folder @((Get-LoaderProxy $folder), 'doorstop_config.ini'))
             if ($needsCore -or $needsBootstrap) { Install-Loader $folder $work }
             Initialize-Game $folder $steamGame $interop
 
