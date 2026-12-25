@@ -409,6 +409,23 @@
     }
   }
 
+  // pause-keep-v1: while the user has stopped FM, what is on show keeps the time it had left, and nothing new takes its place.
+  var HOLD = { ms: null, on: false };
+  function holdPieces(now) {
+    var V = Y.ov3, ms = V && V.ovHeld ? V.ovHeld(now) : 0, dt = HOLD.ms == null ? 0 : ms - HOLD.ms;
+    HOLD.ms = ms; HOLD.on = !!(V && V.ovPaused && V.ovPaused(now));
+    if (!(dt > 0)) return;
+    if (NT.active) NT.active.until += dt; NT.nextShowAt += dt;
+    if (CAP.item) { CAP.until += dt; CAP.shownAt += dt; CAP.slack = (CAP.slack || 0) + dt; } if (CAP.waitSince) CAP.waitSince += dt;
+    if (ALERT.item) ALERT.until += dt;
+    if (PN.item) PN.until += dt; if (PN.events) PN.events.forEach(function (r) { if (r.until > now - dt) r.until += dt; });
+    if (SCORER_UP.until > now - dt) SCORER_UP.until += dt;
+    if (scorerLease) try {
+      var v = JSON.parse(localStorage.getItem(SCORER_KEY) || 'null');
+      if (v && v.until > now - dt) { v.until += dt; localStorage.setItem(SCORER_KEY, JSON.stringify(v)); }
+    } catch (_) {}
+  }
+
   function collectNotices(d, now, out) {
     if (!hasWord('notice') || !d) { NT.active = null; return; }
     if (now - NT.scanAt >= 1000) { NT.scanAt = now; ntScanSources(d); }
@@ -597,7 +614,8 @@
     if (txt) txt = txt.replace(/^\d{1,3}(?:\+\d+)?['′]\s*,?\s*(?=\S)/, '');   // the caption's own label already says the minute
     // cap-read-v1: the line on show is still being read: it stays, whatever the feed now holds
     var same = at === CAP.lastBeatAt && txt === CAP.lastText;
-    if (capBusy(now, capRead(CAP.lastText)) && (!same || now - at >= 15000)) {
+    var spent = now - at >= 15000 + (same ? CAP.slack || 0 : 0);
+    if ((capBusy(now, capRead(CAP.lastText)) && (!same || spent)) || (HOLD.on && CAP.item && !same)) {
       if (!same && txt && CAP.waitAt !== at) { CAP.waitAt = at; CAP.waitSince = now; }
       CAP.until = Math.max(CAP.until, CAP.shownAt + capRead(CAP.lastText));
       CAP.item.img = syncCapPhoto() ? 'face:assistant' : 'none';
@@ -608,12 +626,12 @@
     if (txt && CAP.dropAt === at && !same) txt = '';
     if (!txt || fd.id !== [m.date || '', m.home || '', m.away || ''].join('|') ||
         obsoleteGoal(ev.goal, m) || ALERT.skip.has(txt) || !Number.isSafeInteger(at) ||
-        at > now || now - at >= 15000 || /승리\s*확률/.test(txt)) {
+        at > now || spent || /승리\s*확률/.test(txt)) {
       CAP.item = null;
       return;
     }
     if (!CAP.item || at !== CAP.lastBeatAt || txt !== CAP.lastText) {
-      CAP.lastBeatAt = at; CAP.lastText = txt; CAP.goal = ev.goal; CAP.until = Math.max(at + ovTime('cap', 15, 5, 30) * 1000, now + capRead(txt)); CAP.local = ''; CAP.cells = cells; CAP.shownAt = now;
+      CAP.lastBeatAt = at; CAP.lastText = txt; CAP.goal = ev.goal; CAP.until = Math.max(at + ovTime('cap', 15, 5, 30) * 1000, now + capRead(txt)); CAP.local = ''; CAP.cells = cells; CAP.shownAt = now; CAP.slack = 0;
       CAP.item = { id: 'cap', kind: 'caption', title: (Y.coachName && Y.coachName()) || '비서',
         sub: txt, ours: true, ttl: ovTime('cap', 15, 5, 30), goalPin: !!ev.goal, urgent: false };
     }
@@ -3186,6 +3204,7 @@
     // merge 12-14: with the lab switch off and no live match, ask /api/infm only every 15 s (one tiny GET), not every second
     // Fable 611 FIX-1: 1 s only while the lab channel is on; 30 s otherwise (also in a match); an old DLL (404) stops asking this session
     if (S.dead) return;
+    holdPieces(now);
     var gap = S.on || (d && d.liveMatch && d.liveMatch.infm === true && liveMatchOf(d)) ? 900 : 30000;
     // chat-pp-v1: while the chat window shows its 선수 기록 strip (a beat every 2 s) the poll says so, and FM leaves its own board out.
     // The word must keep arriving (the core forgets it after 8 s), so the slow poll comes down to 3 s meanwhile; one last poll says it stopped.
