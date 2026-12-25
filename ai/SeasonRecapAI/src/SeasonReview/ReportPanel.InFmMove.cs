@@ -504,7 +504,7 @@ namespace SeasonReview {
                 return true;
             }
 
-            private static void FloatBtn(Button b, float right, float up) {
+            private static void FloatBtn(Button b, float right, float up = 0f) {
                 if (b == null) return;
                 b.style.position = new StyleEnum<Position>(Position.Absolute); b.style.top = new StyleLength(2f + up); b.style.right = new StyleLength(right);
                 b.style.marginLeft = new StyleLength(0f); b.style.width = b.style.height = new StyleLength(Mathf.Max(24f, 20f / PpPanelScale()));   // btn-see-v1: ≥20 real px; Fable small: ≥16 real px at 720p
