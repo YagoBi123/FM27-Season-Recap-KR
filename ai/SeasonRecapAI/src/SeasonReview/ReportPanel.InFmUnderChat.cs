@@ -111,6 +111,49 @@ namespace SeasonReview
             finally { DeleteObject(region); }
         }
 
+        // goal-room-v1 (jacob 12-24 picked "옆 빈자리로 비키기", GOAL shrinks in the middle): on a small screen the fan chat window reaches the GOAL
+        // scene. Between goals, every 3 s, the room from the middle to that window is measured and the next scene is drawn just small enough.
+        // Only in its first place, never under the size its names can be read at, and not when the window stands in the very middle.
+        private int _roomAt; private bool _roomOff;
+        private void GoalRoom(GoalBandView v)
+        {
+            if (_roomOff || unchecked(Environment.TickCount - _roomAt) < 3000) return;
+            _roomAt = Environment.TickCount;
+            try
+            {
+                if (!GameHasFocus()) return;
+                float k = 1f, wide = Screen.width / PpPanelScale(), half = wide > 100f ? v.Width * _mvGoal.R3Zoom / wide / 2f : 0f;
+                if (_igPlace != "tr" && half is > 0f and < .5f)
+                {
+                    float room = SideRoom(.5f - .13f * _mvGoal.R3Zoom, .5f + .13f * _mvGoal.R3Zoom) - .006f;
+                    if (room < half) k = Mathf.Min(1f, Mathf.Max(room / half, Mathf.Max(.6f, GoalLeastZoom / _mvGoal.R3Zoom)));
+                }
+                _mvGoal.Squeeze(k);
+            }
+            catch (Exception e) { _roomOff = true; Plugin.L.LogInfo("[goal-room] off: " + e.GetType().Name); }
+        }
+
+        /// <summary>From the middle of FM's picture to the nearest side of an app window that stands in the band y0..y1 (shares of the picture); 1 = nothing there.</summary>
+        private float SideRoom(float y0, float y1)
+        {
+            var fm = GetForegroundWindow();
+            if (fm == IntPtr.Zero || !GetClientRect(fm, out var area)) return 1f;
+            var zero = new TbPoint(); if (!ClientToScreen(fm, ref zero)) return 1f;
+            float sw = area.Right - area.Left, sh = area.Bottom - area.Top, room = 1f; if (sw < 200f || sh < 200f) return 1f;
+            var window = fm;
+            for (int i = 0; i < 60 && (window = GetWindow(window, 3)) != IntPtr.Zero; i++)
+            {
+                if (!IsWindowVisible(window) || !GetWindowRect(window, out var r)) continue;
+                if ((float)(r.Right - r.Left) * (r.Bottom - r.Top) > sw * sh * .4f) continue;   // the app's own big window, or the see-through stage
+                if (GetLayeredWindowAttributes(window, out _, out byte alpha, out uint how) && (how & 2) != 0 && alpha < 40) continue;
+                float left = (r.Left - zero.X) / sw, right = (r.Right - zero.X) / sw, top = (r.Top - zero.Y) / sh, down = (r.Bottom - zero.Y) / sh;
+                if (down <= y0 || top >= y1 || right <= 0f || left >= 1f || left <= .5f && right >= .5f) continue;
+                GetWindowThreadProcessId(window, out var pid); if (!IsYagobi(pid)) continue;
+                room = Mathf.Min(room, left > .5f ? left - .5f : .5f - right);
+            }
+            return room;
+        }
+
         private bool IsYagobi(uint pid)
         {
             if (pid == 0 || pid == _otherPid) return false;

@@ -40,20 +40,29 @@
     return a ? keep(d, id, a) : null;
   }
   function on(d) { return !!(d && Y.aiOn(d) && ST && ST.pieces); }
+  function sees(d) { return on(d) && ST.sees === true; }   // …and it reads pictures
+  function can(d) { return on(d) && ST.ready !== false; }   // an AI is really connected on this PC
   function family(id) { return String(id || '').split('.')[0]; }
   function queuedAt(id) { for (var i = 0; i < Q.length; i++) if (Q[i].id === id) return i; return -1; }
   function writing(id) { return !!(ST && ST.asking === 'piece:' + id); }
 
   // ── queue ──
-  function ask(d, id, task, text, label, eligible) {
+  function ask(d, id, task, text, label, eligible, img) {
     if (!d || !id || !task || !text) return;
     if (writing(id) || queuedAt(id) >= 0) return;
     var LV = Y.aiLevel ? Y.aiLevel(d).lv : 'normal';   // v5.24 AI 강도
-    if (LV === 'rich' && !/^wt20[.]/.test(id)) task += '\n[강도: 풍부하게] 진짜 언론·커뮤니티가 쓴 것처럼 생생하게. 장면·말투·숫자를 살리고, 뻔한 표현과 이전 글에서 쓴 표현은 피하고, 읽는 사람이 "오" 할 만한 디테일을 하나 넣어.';
-    Q.push({ id: id, eligible: eligible, task: task, text: String(text).slice(0, 11500), label: label || LABEL[family(id)] || 'AI 글' });
+    if (LV === 'rich' && !/^(wt20|look|mytab)[.]/.test(id)) task += '\n[강도: 풍부하게] 진짜 언론·커뮤니티가 쓴 것처럼 생생하게. 장면·말투·숫자를 살리고, 뻔한 표현과 이전 글에서 쓴 표현은 피하고, 읽는 사람이 "오" 할 만한 디테일을 하나 넣어.';
+    Q.push({ id: id, eligible: eligible, task: task, text: String(text).slice(0, 11500), label: label || LABEL[family(id)] || 'AI 글', image: img || undefined });
     paint(); pump();
   }
+  // The season notebook (mod-memo.js) the paper, the 비서 and the fan chat read. '' while it is not loaded: nothing waits for it for ever.
+  function memo(d, n) { try { return Y.mods.memo && Y.mods.recq ? Y.mods.memo.lines(d, n) : ''; } catch (e) { Y.diag('ai.memo', e); return ''; } }
+  function memos(d) { var s = store(d), o = {}, t = {}; Object.keys(s).forEach(function (k) { var m = /^paper\.(\d{4}-\d\d-\d\d)/.exec(k), e = m && withObj(s[k]); if (e && str(e.o.memo) && !(t[m[1]] > (e.t || 0))) { o[m[1]] = str(e.o.memo); t[m[1]] = e.t || 0; } }); return o; }
   function want(d, id) {
+    if (family(id) === 'paper' && !Y.mods.memo) { var go = function () { want2(d, id); }; Y.loadMod('recq', function () { Y.loadMod('memo', go, go); }, go); return; }
+    want2(d, id);
+  }
+  function want2(d, id) {
     var c = CTX[id], b = c && c.build ? function () { return c.build(d); } : BUILD[family(id)]; if (!b) return;
     var r = null; try { r = b(d, id); } catch (e) { Y.diag('ai.build ' + id, e); r = null; }
     if (!r) { Y.toast('🤖', 'AI에게 줄 자료가 아직 없어요', '경기를 조금 더 치른 뒤 다시 눌러 주세요.'); return; }
@@ -78,7 +87,7 @@
     while (Q.length && Q[0].eligible && !Q[0].eligible()) Q.shift();
     if (!Q.length) return;
     var j = Q[0]; BUSY = 'piece:' + j.id; INFLIGHT = true; if (family(j.id) !== 'wt20') SENT[j.id] = j; delete FAIL[j.id]; // v5.18.0: a status poll that lands before the server took the request must not count as done
-    fetch('/api/ai/ask', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(j.wait ? { kind: 'piece', id: j.id, task: j.task, text: j.text, timeout: j.wait } : { kind: 'piece', id: j.id, task: j.task, text: j.text }) })
+    fetch('/api/ai/ask', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'piece', id: j.id, task: j.task, text: j.text, timeout: j.wait, image: j.image }) })
       .then(function (r) { return r.json(); })
       .then(function (s) {
         INFLIGHT = false;
@@ -147,7 +156,7 @@
   }
   document.addEventListener('click', function (e) {
     var wb = e.target.closest && e.target.closest('[data-aipwait]');
-    if (wb) { e.preventDefault(); e.stopPropagation(); var wid = wb.getAttribute('data-aipwait'), fj = FAIL[wid] && FAIL[wid].j; delete FAIL[wid]; if (fj && queuedAt(wid) < 0 && !writing(wid)) { Q.unshift({ id: fj.id, eligible: null, task: fj.task, text: fj.text, label: fj.label, wait: 600 }); } paint(); pump(); return; }
+    if (wb) { e.preventDefault(); e.stopPropagation(); var wid = wb.getAttribute('data-aipwait'), fj = FAIL[wid] && FAIL[wid].j; delete FAIL[wid]; if (fj && queuedAt(wid) < 0 && !writing(wid)) { Q.unshift({ id: fj.id, eligible: null, task: fj.task, text: fj.text, label: fj.label, image: fj.image, wait: 600 }); } paint(); pump(); return; }
     var b = e.target.closest && e.target.closest('[data-aipgo]'); if (!b) return;
     if (FAIL[b.getAttribute('data-aipgo')]) delete FAIL[b.getAttribute('data-aipgo')];
     e.preventDefault(); e.stopPropagation();
@@ -253,16 +262,18 @@
     /* qa522-v1: all injured, not 3 */
     (d.injuries || []).slice(0, 10).forEach(function (x) { if (x && x.player) text.push('- 부상: ' + x.player + (x.what ? ' (' + x.what + (x.duration ? ', ' + x.duration : '') + ')' : '')); });
     text.push('[스튜디오 출연진] ' + P.map(function (p, i) { return i + '=' + p.name + '(' + p.role + ')'; }).join(', '));
+    var mm = memo(d, 12); if (mm) text.push(mm);
+    var MEMO1 = '시즌 수첩에 남길 이 경기 한 줄 (40자 안팎, 시즌 이야기로 남을 것 하나만, ~했다)';
     var LV = Y.aiLevel ? Y.aiLevel(d).lv : 'normal';
     if (LV === 'lite') return { task: '스포츠 신문 "FM 스포츠 데일리"의 이번 호 1면 칼럼과 4면 평점 한 줄 평만 짧게 써.\n'
       + '1면 칼럼: 직전 경기로 시작해서 시즌 흐름과 다음 경기로 끝맺는 2~3문단. 이름·숫자를 살려서.\n'
       + '4면 평점 한 줄 평: [직전 경기 우리 선수 평점]의 선수마다 한 줄(20~40자). name은 자료의 이름 그대로.' + JSON_ONLY
-      + '{ "column": { "kicker": "칼럼 머리말 짧게", "title": "제목", "lead": "첫 문단", "paragraphs": ["둘째 문단"], "quote": "", "closing": "마지막 한 줄" },\n  "ratings": [ { "name": "선수 이름", "line": "한 줄 평" } ] }', text: text.join('\n'), label: '이번 호 신문 (가볍게)' };
+      + '{ "column": { "kicker": "칼럼 머리말 짧게", "title": "제목", "lead": "첫 문단", "paragraphs": ["둘째 문단"], "quote": "", "closing": "마지막 한 줄" },\n  "ratings": [ { "name": "선수 이름", "line": "한 줄 평" } ],\n  "memo": "' + MEMO1 + '" }', text: text.join('\n'), label: '이번 호 신문 (가볍게)' };
     if (LV === 'rich') { // the last edition, so this one can follow it up like a running story
       var me = paperId(d), st0 = store(d), prev = Object.keys(st0).filter(function (k) { return /^paper\./.test(k) && k !== me; }).sort(function (a, b) { return (st0[b].t || 0) - (st0[a].t || 0); })[0], po = prev ? withObj(st0[prev]) : null;
       if (po && po.o) { var pc = po.o.column || {}; text.push('[지난 호] 1면 제목: ' + clip(str(pc.title), 60) + (arr(po.o.rumors).length ? ' · 루머: ' + arr(po.o.rumors).slice(0, 3).map(function (r) { return clip(str(r && r.head), 40); }).join(' / ') : '')); }
     }
-    var task = '스포츠 신문 "FM 스포츠 데일리"의 이번 호(직전 경기 다음 날)를 만들어. 네 면이 있어.\n'
+    var task = '스포츠 신문 "FM 스포츠 데일리"의 이번 호(직전 경기 다음 날)를 만들어. 네 면이 있어.' + (mm ? ' [시즌 수첩]에 이번 경기와 이어지는 일이 있으면 칼럼이나 편지 한 곳에서 자연스럽게 되짚어.' : '') + '\n'
       + '1면 칼럼: 칼럼니스트가 이 팀을 두고 쓰는 칼럼. 직전 경기 얘기로 시작해서 시즌 흐름, 눈에 띄는 선수(이름·숫자), 짚고 넘어갈 문제, 다음 경기로 끝맺어. 진짜 신문처럼 생생하고 개성 있게, 같은 말 반복 없이. 4~5문단.\n'
       + '2면 스튜디오: [스튜디오 출연진] 중 4명이 이 팀 얘기를 한 마디씩(각 1~2문장). 사람마다 성격이 뚜렷하게(독설, 전술 분석, 공격수 편, 유튜버, 유쾌한 진행). who는 출연진 번호.\n'
       + '3면 루머: 자료에 근거한 그럴듯한 가상 소문 3~4개(재계약·관심·영입·불만·예산 같은 것). 확정된 이적처럼 쓰지 말고 "~라는 얘기가 돈다" 식으로. rel은 신뢰도 1~3.\n'
@@ -274,7 +285,7 @@
       + '  "studio": [ { "who": 0, "text": "…" } ],\n'
       + '  "rumors": [ { "tag": "재계약|관심|영입|불만|예산|기타 중 하나", "head": "제목", "body": "본문 1~2문장", "rel": 2 } ],\n'
       + '  "ratings": [ { "name": "선수 이름", "line": "한 줄 평" } ],\n'
-      + '  "letters": [ { "nick": "독자 별명", "text": "편지", "reply": "편집자 한마디" } ] }';
+      + '  "letters": [ { "nick": "독자 별명", "text": "편지", "reply": "편집자 한마디" } ],\n  "memo": "' + MEMO1 + '" }';
     return { task: task, text: text.join('\n'), label: '이번 호 신문' };
   };
   function aiTag() { return ' <span class="aip-tag" title="내 PC에 연결된 AI가 이번 호를 위해 쓴 글">AI</span>'; }
@@ -514,15 +525,56 @@
     ['squad', 'fixtures'].forEach(function (k) { if (on2.indexOf(k) < 0) on2.push(k); }); // the coach always knows his players and the next games
     return on2;
   }
-  function chat(d, id, q, hist, who, extra) {
+  // look-v1 (jacob 12-24 "1"): a question about results or records first gets a short plan from the AI ("which records do you
+  // need"), 야고비 counts them itself (mod-recq.js), and the answer is written from those lines. Other questions stay one request.
+  var LOOK = {}, LOOKQ = /기록|통계|비교|(못 ?)?이긴 (경기|날|때)|(진|비긴|못 이긴) (경기|날|때)|승률|차이|(몇|최근|첫|처음) ?\d* ?(경기|골|점|승|번|분)|없(을|었을|이) ?(때|뛴|이긴)?|있(을|었을) ?때|같이 (뛰|나|선발)|함께 (뛰|나|선발)|나란히|선제|먼저 (넣|실점|골)|(전반|후반|막판|마지막 \d+ ?분).{0,12}(골|실점|득점|어때|약|강)|(홈|원정)(에서|이랑|과|경기).{0,16}(어때|약|강|성적|승|졌|이겼|못)|지난 ?시즌|작년|시즌 ?초|상대로|맞대결|상대 ?전적|교체로|역전|한 골 차|연승|연패|무실점|나아졌|늘었|줄었/;
+  function look(d, id, q, hist, who, extra) {
+    if (!can(d) || !LOOKQ.test(q)) return false;
+    LOOK[id] = { q: q, hist: hist, who: who, extra: extra };
+    Y.loadMod('recq', function () {
+      var j = LOOK[id], R = Y.mods.recq; if (!j) return;
+      if (!R || !R.rows(d).length) { delete LOOK[id]; answer(d, id, q, hist, who, extra); return; }
+      ask(d, 'look.' + id.slice(5), '감독의 마지막 질문에 답하려면 어떤 경기 기록을 세어 봐야 하는지만 정해. 답은 쓰지 말고 숫자도 세지 마(야고비가 세서 돌려줘). 비교하는 질문이면 비교할 두 쪽을 각각 하나씩, 아니면 하나만. 최대 3개. 아래 조건으로 셀 수 없거나 경기 기록이 필요 없는 질문이면 queries를 빈 배열로. 이름은 자료의 철자 그대로 써.\n출력은 JSON 하나만.\n{ "queries": [' + R.shape(d).replace(/\n/, '] }\n'),
+        '[지난 대화]\n' + (hist || '(없음)') + '\n[오늘] ' + d.gameDate + '\n[우리 선수] ' + sq(d).map(function (p) { return p.name; }).join(', ') + '\n[상대 팀] ' + R.rows(d).map(function (x) { return x.opp; }).filter(function (x, i, a) { return a.indexOf(x) === i; }).join(', ') + '\n[감독의 질문]\n' + q, '비서가 볼 기록 고르기');
+      try { Y.ccDraw(); } catch (e) { }
+    });
+    return true;
+  }
+  LABEL.look = '비서가 볼 기록 고르기';
+  ONDONE.look = function (d, lid, o) {
+    var id = 'chat.' + lid.slice(5), j = LOOK[id], R = Y.mods.recq; if (!j) return; delete LOOK[id];
+    var got = arr(o.queries).slice(0, 3).map(function (q) { try { return R.run(d, q); } catch (e) { Y.diag('ai.look', e); return null; } }).filter(Boolean);
+    if (got.length) R.keep(d, id, got);
+    answer(d, id, j.q, j.hist, j.who, j.extra, got.length ? got.map(function (g) { return R.lines(g).join('\n').slice(0, 2400); }).join('\n') : '');
+    try { Y.ccDraw(); } catch (e) { }
+  };
+  function chat(d, id, q, hist, who, extra, shot) {
     if (!on(d)) return false;
+    if (shot) return answer(d, id, q, hist, who, extra, '', shot);
+    return look(d, id, q, hist, who, extra) || answer(d, id, q, hist, who, extra);
+  }
+  // The meeting before this match (mod-prebrief.js): the chat must not contradict what was agreed there.
+  function weekText(d) {
+    var g = (d.next || [])[0], p = g && get(d, weekId(g)); if (!p) return '';
+    return '[감독과 본 경기 전 회의 · ' + g.opp + '전] ' + ['top', 'opp', 'xi', 'train', 'market'].map(function (k) { return str(p.o[k]); }).filter(Boolean).join(' ') + '\n';
+  }
+  function weekId(g) { return 'week.' + String(g.date || '').replace(/\D/g, '') + '.' + hash(g.opp || ''); }
+  function answer(d, id, q, hist, who, extra, found, shot) {
     var keys = chatPick(q), parts = [], used = [];
     DRAWERS.forEach(function (x) { if (keys.indexOf(x[0]) < 0) return; var L2 = []; try { L2 = x[3](d, q) || []; } catch (e) { L2 = []; } if (L2.length > 1 || (L2.length && x[0] === 'live')) { parts.push(L2.join('\n')); used.push(x[1]); } });
-    var text = '[비서] 이름: ' + who.name + ' · 말투: ' + who.tone + '\n[지난 대화]\n' + (hist || '(없음)') + '\n' + (extra ? '[더 아는 것]\n' + extra + '\n' : '') + parts.join('\n') + '\n[감독의 질문]\n' + q;
+    if (memo(d, 1)) used.push('시즌 수첩');
+    if (found) used.unshift('세어 본 경기 기록');
+    var text = '[비서] 이름: ' + who.name + ' · 말투: ' + who.tone + '\n[지난 대화]\n' + (hist || '(없음)') + '\n' + (found ? '[찾은 기록 (야고비가 전부 센 것)]\n' + found + '\n' : '') + weekText(d) + (memo(d, 14) ? memo(d, 14) + '\n' : '') + (extra ? '[더 아는 것]\n' + extra + '\n' : '') + parts.join('\n') + '\n[감독의 질문]\n' + q;
     if (text.length > 11400) text = text.slice(0, 11000) + '\n…(자료가 길어 뒤는 줄였어요)\n[감독의 질문]\n' + q;
     var task = '너는 감독의 전속 비서이자 오른팔이야(구단 스태프가 아니라 감독을 따라 클럽을 옮겨 다니는 개인 비서). 감독이 사무실에서 말을 걸었어. [지난 대화]를 이어서 마지막 질문에 비서로서 직접 대답해. 자료의 이름과 숫자를 근거로 구체적으로 짚고, 의견을 물으면 분명하게 네 의견을 말해. 자료에 없는 건 모른다고 하고 지어내지 마. [비서]의 말투를 끝까지 지켜. 감독 생각이 자료와 안 맞으면 근거를 들어 정중하게 반대해도 돼(무조건 맞장구치지 마). [비서가 기억하는 것]이 있으면 지켜. 감독이 앞으로 기억해 달라고 하거나 방침을 정하면 remember에 한 줄로 적어. 감독이 영입 보드 추가·선수 비교·화면 열기를 부탁하면 actions에 넣어(실제 실행은 감독이 버튼을 눌러야 돼). 대답은 2~6문장(필요하면 짧은 목록). 선수·팀 이름은 자료에 적힌 철자 그대로 써.'
       + JSON_ONLY + '{ "text": "비서의 대답 (문단 사이는 빈 줄)", "points": ["바로 할 일이 있으면 1~3개, 없으면 빈 배열"], "players": ["대답에 나온 우리 선수 이름 (자료 철자 그대로)"], "teams": ["대답에 나온 팀 이름"], "follow": ["감독이 이어서 물어볼 만한 짧은 질문 2~3개"], "open": "관련 화면 하나: ' + Object.keys(VIEWS).join('|') + ' 또는 빈 문자열", "remember": "기억할 방침 한 줄 또는 빈 문자열", "actions": [{ "do": "shortlist|compare", "names": ["선수 이름"] }], "mood": "좋음|보통|걱정 (비서의 기분)" }';
-    ask(d, id, task, text, '비서 대답');
+    if (found) task = task.replace('대답은 2~6문장', '[찾은 기록]이 있으면 그 숫자를 근거로 첫 문장에서 바로 결론을 말하고, 그 숫자를 만든 이유까지 짚어. 숫자는 적힌 그대로 쓰고 새로 계산하지 마. 표는 화면에 따로 나오니 숫자를 줄줄이 옮기지 마. 경기 수가 적거나 조건이 달라서 단정하기 어려우면 그렇게 말해. 대답은 2~6문장');
+    if (shot) {   // shot-v1: a pasted FM screen
+      used.unshift('붙여 넣은 화면');
+      task = task.replace('대답은 2~6문장', '감독이 FM 화면을 찍어 함께 보냈어. 그림에 또렷이 보이는 글자와 숫자만 읽고, 흐리거나 안 보이는 값은 빼. 읽은 값은 read에 그대로 적고 대답도 그 값으로 해. 우리 선수와 견줄 만하면 vs에 우리 선수 이름 하나를 적어. 대답은 2~6문장')
+        .replace('"mood":', '"read": { "name": "화면 속 선수나 팀 이름", "values": [{ "k": "능력치면 FM 영어 이름 붙여쓰기 (Pace, Acceleration, WorkRate…), 아니면 빈 문자열", "name": "화면에 적힌 이름", "v": "값" }] }, "vs": "견줄 우리 선수 이름 또는 빈 문자열", "mood":');
+    }
+    ask(d, id, task, text, '비서 대답', null, shot);
     CHATSRC[id] = used;
     return true;
   }
@@ -548,7 +600,11 @@
   }
   var CHATSRC = {};
   ONDONE.chat = function () { try { Y.ccSync && Y.ccSync(); } catch (e) { } };
-  function chatState(id) { return writing(id) || BUSY === 'piece:' + id ? 'writing' : queuedAt(id) >= 0 ? 'queued' : ''; }
+  function chatState(id) {
+    var lk = 'look.' + String(id).slice(5);
+    if (LOOK[id]) return writing(lk) || BUSY === 'piece:' + lk || !Y.mods.recq ? 'look' : queuedAt(lk) >= 0 ? 'queued' : '';
+    return writing(id) || BUSY === 'piece:' + id ? 'writing' : queuedAt(id) >= 0 ? 'queued' : '';
+  }
   // The answer bubble: player/team names become links, faces for the players named, follow-up questions and the screen to open.
   function chatHtml(d, o, id) {
     if (!o) return '';
@@ -564,7 +620,10 @@
     };
     var ps = paras(o.text), pts = arr(o.points).map(str).filter(Boolean).slice(0, 3), fol = arr(o.follow).map(str).filter(Boolean).slice(0, 3), op = VIEWS[str(o.open)] ? str(o.open) : '';
     var src = CHATSRC[id] || [], acts = chatActs(o);
-    return ps.map(function (t) { return '<p>' + link(t) + '</p>'; }).join('')
+    var seen = Y.mods.recq ? Y.mods.recq.shown(d, id) : '';
+    if (!Y.mods.recq && Y.loadJson(Y.careerKey(d, 'aipc.look'), null)) Y.loadMod('recq', function () { try { Y.ccDraw(); } catch (e) { } });
+    if (o.read) { if (Y.mods.shot) seen += Y.mods.shot.seen(d, o, id); else Y.loadMod('shot', function () { try { Y.ccDraw(); } catch (e) { } }); }
+    return ps.map(function (t) { return '<p>' + link(t) + '</p>'; }).join('') + seen
       + (pts.length ? '<ul class="cc-pts">' + pts.map(function (t) { return '<li>' + link(t) + '</li>'; }).join('') + '</ul>' : '')
       + (pl.length ? '<div class="cc-faces">' + pl.slice(0, 6).map(function (p) { return '<span data-pid="' + esc(p.name) + '" title="' + esc(Y.cleanName(p.name) + ' · ' + (p.pos || '') + ' · ' + (p.apps || 0) + '경기 ' + (p.goals || 0) + '골 · 평점 ' + n1(p.rating, 2)) + '">' + Y.faceHtml(p.id, p.name, 'face xs', 'me') + '<b>' + esc(L(p.name)) + '</b><i>' + n1(p.rating, 1) + '</i></span>'; }).join('') + '</div>' : '')
       + (fol.length || op ? '<div class="cc-next">' + (op ? '<button type="button" class="cc-go" data-ccgo="' + op + '">' + VIEWS[op] + ' 열기 →</button>' : '') + fol.map(function (t) { return '<button type="button" class="cc-fq" data-ccq="' + esc(clip(t, 80)) + '">' + esc(clip(t, 60)) + '</button>'; }).join('') + '</div>' : '')
@@ -699,7 +758,7 @@
 
   Y.mods.ai = { worldIdle: function(){return !!ST&&!ST.asking&&!BUSY&&!Q.length&&!INFLIGHT;}, preview: preview, chat: chat, chatDo: chatDo, chatHtml: chatHtml, chatState: chatState, VIEWS: VIEWS,
     analysis: analysis, bookChapter: bookChapter, warroom: warroom, mood: mood, legendStory: legendStory, searchBox: searchBox, block: block, generic: generic,
-    onStatus: function (s) { return onStatus(Y.state.data, s); }, tick: tick, ask: ask, want: want, get: get, bar: bar, on: on, BUILD: BUILD, LABEL: LABEL, DONE: DONE,
+    onDone: ONDONE, onStatus: function (s) { return onStatus(Y.state.data, s); }, tick: tick, ask: ask, want: want, get: get, bar: bar, on: on, can: can, sees: sees, weekId: weekId, memo: memo, memos: memos, paperTitle: function (d) { var p = paperOf(d); return p && p.o.column ? str(p.o.column.title) : ''; }, BUILD: BUILD, LABEL: LABEL, DONE: DONE,
     teamLines: teamLines, topMen: topMen, rateLines: rateLines, clip: clip, tag: aiTag,
     _runId: paperId, _noteRun: noteRun,   // run-sig-v1 (aip_test)
     paperPiece: function (d) { var p = paperOf(d), c = p && p.o && p.o.column; if (!c || !(c.lead || arr(c.paragraphs).length)) return null; return { title: str(c.title), text: [str(c.lead)].concat(arr(c.paragraphs).map(str)).filter(Boolean).join('\n\n'), about: (lastGame(d) || {}).opp || '', piece: 1 }; },   // ai-paper-v2

@@ -11,7 +11,21 @@ namespace SeasonReview
         // Above this a shirt is pale (white, yellow, sky): dark lettering and dark thread.
         internal const double PaleClub = .32;
 
-        internal static bool Known(string id) => id is "manga" or "arcade" or "depart" or "najeon" or "jersey" or "alley" or "snack" or "bill" or "groovy";
+        internal static bool Known(string id) => id is "manga" or "arcade" or "depart" or "najeon" or "jersey" or "alley" or "snack" or "bill" or "groovy"
+            or "crst" or "hanji" or "pure" or "dlab" or "metro"
+            or "isle" or "nova" or "fcut";
+        // The looks that are cut from the shirt: 유니폼, 엠블럼 and 잉글랜드 중계.
+        internal static bool OfClub(string id) => id is "jersey" or "crst" or "isle";
+
+        // 엠블럼: the club colour, taken down until white letters read on it at 6 to 1; a pale one stays and takes dark letters.
+        internal static bool Pale(int club) => Lum(club) > .35;
+        internal static int Badge(int club)
+        {
+            if (Pale(club)) return club;
+            int c = club;
+            for (int i = 1; i <= 20 && Contrast(c, 0xffffff) < 6; i++) c = Mix(club, 0, i * .05);
+            return c;
+        }
 
         // The header band. club = 0xRRGGBB, the shirt itself (jersey only).
         internal static byte[] Header(string id, int club)
@@ -105,6 +119,47 @@ namespace SeasonReview
                     foreach (var (r, c) in new[] { (104, 0xf0a51f), (88, 0x4a1d0c), (83, 0xd9501e), (67, 0x4a1d0c), (62, 0xfff1cf), (46, 0x4a1d0c), (41, 0x1f6f6b) })
                         px.Disc(570, HeadH + 14, r, c, 1);
                     break;
+                case "crst":                                   // one large badge behind the title, only its lines
+                {
+                    int ground = Badge(club), line = Pale(club) ? Mix(ground, 0, .1) : Mix(ground, 0xffffff, .15);
+                    px.Rect(0, 0, HeadW, HeadH, Pale(club) ? Mix(ground, 0, .1) : Mix(ground, 0, .28), 1);
+                    px.Shield(560, 40, 150, 9, line); px.Shield(560, 40, 112, 5, line); px.Shield(560, 40, 66, 5, line);
+                    break;
+                }
+                case "hanji":                                  // one stroke of the brush under the title, and the red seal
+                    Paper(px, HeadW, HeadH);
+                    px.Stroke(20, 73, 690, 9, 0x17130f);
+                    break;
+                case "pure": px.Rect(0, 0, HeadW, HeadH, 0xffffff, 1); break;
+                case "dlab":                                   // a heat map that runs out towards the clock
+                    px.Rect(0, 0, HeadW, HeadH, 0x1c0e2f, 1);
+                    for (int row = 0; row < 3; row++)
+                        for (int col = 0; col < 12; col++)
+                            px.Rect(410 + col * 28, row * 28 + 1, 26, 26, Mix(0x1c0e2f, 0xf7478f, .05 + ((col * 7 + row * 11 + col * row) % 10) * .055), 1);
+                    break;
+                case "metro":
+                    px.Rect(0, 0, HeadW, HeadH, 0x1f4fd8, 1);
+                    px.Rect(400, 38, 290, 8, 0xffffff, 1);
+                    for (int i = 0; i < 4; i++) { px.Disc(420 + i * 78, 42, 14, 0xffffff, 1); px.Disc(420 + i * 78, 42, 8, 0x1f4fd8, 1); }
+                    break;
+                case "isle":                                   // the club's strip with its slanted pieces
+                {
+                    int strip = Badge(club), lit = Mix(strip, Pale(club) ? 0 : 0xffffff, Pale(club) ? .12 : .16);
+                    px.Rect(0, 0, HeadW, HeadH, strip, 1); px.Bolt(-60, -10, 1.1, lit, 1); px.Bolt(260, -46, 1.35, lit, .8); px.Bolt(470, 8, 1.1, lit, .7);
+                    px.Rect(0, HeadH - 5, HeadW, 5, 0x37003c, 1);
+                    break;
+                }
+                case "nova":                                   // deep blue, star-shaped lines of light at the end, a rainbow along the top
+                    for (int x = 0; x < HeadW; x++) px.Rect(x, 0, 1, HeadH, Mix(0x0b0aa8, 0x07077c, Math.Abs(x - HeadW * .7) / HeadW), 1);
+                    for (int i = 0; i < Light.Length; i++) px.Star(HeadW - 20, HeadH + 40, 190 - i * 9, 6, i is >= 4 and <= 9 ? 3 : 2, Light[i]);
+                    for (int x = 0; x < HeadW; x++) { double u = x / (double)HeadW * 3.999; px.Rect(x, 0, 1, 5, Mix(Bow[(int)u], Bow[(int)u + 1], u - (int)u), 1); }
+                    break;
+                case "fcut":                                   // black bar, purple light at the end, green line below
+                    px.Rect(0, 0, HeadW, HeadH, 0x12141c, 1);
+                    for (int x = 0; x < 330; x++) px.Rect(HeadW - 330 + x, 0, 1, HeadH, Mix(0x12141c, 0x5a2fb0, x / 330.0 * .8), 1);
+                    for (int i = 0; i < 22; i++) { double at = HeadW - 20 - i * 53 % 300, y = 8 + i * 29 % 66; for (int k = 0; k < 12 + i % 5 * 5; k++) px.Disc(at + k, y - k * .35, 1.1, i % 4 == 0 ? 0xffffff : 0xb79dff, .8 * (at - HeadW + 330) / 330); }
+                    px.Rect(0, HeadH - 5, HeadW, 5, 0x1fe06c, 1);
+                    break;
             }
             return px.Data;
         }
@@ -136,7 +191,22 @@ namespace SeasonReview
                 case "bill":                                   // thermal paper, a little darker where it curls
                     for (int x = 0; x < BodyW; x++) px.Rect(x, 0, 1, BodyH, Mix(0xf4f1e8, 0xdfdacd, Math.Max(0, Math.Abs(x - BodyW / 2.0) - 190) / 20), 1);
                     return px.Data;
+                case "hanji": Paper(px, BodyW, BodyH); return px.Data;
                 default: return null;
+            }
+        }
+
+        private static readonly int[] Light = { 0x5a49c8, 0xc9b8ff, 0x6a35d8, 0xb79dff, 0xff3f8e, 0xffce54, 0x8dff7a, 0x45ffd2, 0x35d5ff, 0x2f8dff, 0x1e55f0, 0x1536b8 };
+        private static readonly int[] Bow = { 0xff7a4a, 0xffd84a, 0x37e6a4, 0x27d8ff, 0x4b6bff };
+
+        // Korean paper: a warm ground with a few long fibres, always in the same places.
+        private static void Paper(Canvas px, int w, int h)
+        {
+            px.Rect(0, 0, w, h, 0xefe6d2, 1);
+            for (int i = 0; i < w * h / 1100; i++)
+            {
+                double x = i * 7919 % w, y = i * 104729 % h, turn = i * 2.4;
+                for (int k = 0; k < 16; k++) { px.Disc(x, y, .55, (i & 1) == 0 ? 0xcdbf9f : 0xfbf5e6, .5); x += Math.Cos(turn); y += Math.Sin(turn); turn += .07; }
             }
         }
 
@@ -210,6 +280,63 @@ namespace SeasonReview
                 for (int j = (int)(y - r - 1); j <= y + r + 1; j++)
                     for (int i = (int)(x - r - 1); i <= x + r + 1; i++)
                         Blend(i, j, rgb, a * Math.Clamp(r + .5 - Math.Sqrt((i - x) * (i - x) + (j - y) * (j - y)), 0, 1));
+            }
+
+            // The outline of a badge: a flat top, straight sides, a point below. r = half its height.
+            internal void Shield(double x, double y, double r, double thick, int rgb)
+            {
+                double w = r * .82, a = y - r, b = y + r * .2;
+                void Run(double x0, double y0, double x1, double y1) { int n = (int)(Math.Sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0)) * 1.5) + 1; for (int i = 0; i <= n; i++) Disc(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, thick / 2, rgb, 1); }
+                Run(x - w, a, x + w, a);
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    Run(x + side * w, a, x + side * w, b);
+                    double lx = x + side * w, ly = b;
+                    for (int i = 1; i <= 24; i++) { double t = i / 24.0, s = 1 - t, qx = s * s * (x + side * w) + 2 * s * t * (x + side * w) + t * t * x, qy = s * s * b + 2 * s * t * (y + r * .72) + t * t * (y + r); Run(lx, ly, qx, qy); lx = qx; ly = qy; }
+                }
+            }
+
+            // A slanted piece of a mane; s = its size.
+            internal void Bolt(double x, double y, double s, int rgb, double a)
+            {
+                double[] p = { 0, 0, 36, 0, 86, 62, 68, 60, 122, 128, 78, 128, 22, 58, 42, 60 };
+                for (int j = Math.Max(0, (int)y); j < Math.Min(_h, y + 128 * s); j++) for (int i = Math.Max(0, (int)x); i < Math.Min(_w, x + 123 * s); i++)
+                {
+                    int hit = 0;
+                    for (int k = 0; k < 4; k++)
+                    {
+                        double u = (i + (k % 2 == 0 ? .25 : .75) - x) / s, v = (j + (k < 2 ? .25 : .75) - y) / s; bool on = false;
+                        for (int n = 0, q = p.Length - 2; n < p.Length; q = n, n += 2) if (p[n + 1] > v != p[q + 1] > v && u < p[n] + (v - p[n + 1]) / (p[q + 1] - p[n + 1]) * (p[q] - p[n])) on = !on;
+                        if (on) hit++;
+                    }
+                    if (hit > 0) Blend(i, j, rgb, a * hit / 4);
+                }
+            }
+
+            // The outline of a star with round corners.
+            internal void Star(double x, double y, double r, double turn, double thick, int rgb)
+            {
+                var p = new double[20]; for (int i = 0; i < 10; i++) { double g = (turn - 90 + i * 36) * Math.PI / 180, q = i % 2 == 1 ? r * .52 : r; p[i * 2] = x + Math.Cos(g) * q; p[i * 2 + 1] = y + Math.Sin(g) * q; }
+                void Run(double x0, double y0, double x1, double y1) { int n = (int)(Math.Sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0)) * 1.5) + 1; for (int i = 0; i <= n; i++) { double a = x0 + (x1 - x0) * i / n, b = y0 + (y1 - y0) * i / n; if (a > -4 && b > -4 && a < _w + 4 && b < _h + 4) Disc(a, b, thick / 2, rgb, 1); } }
+                double lx = 0, ly = 0;
+                for (int i = 0; i <= 10; i++)
+                {
+                    int o = i % 10 * 2, b = (i + 9) % 10 * 2, e = (i + 1) % 10 * 2; double f = i % 2 == 1 ? .22 : .16, sx = p[o] + (p[b] - p[o]) * f, sy = p[o + 1] + (p[b + 1] - p[o + 1]) * f, ex = p[o] + (p[e] - p[o]) * f, ey = p[o + 1] + (p[e + 1] - p[o + 1]) * f;
+                    if (i > 0) Run(lx, ly, sx, sy); lx = sx; ly = sy; if (i == 10) break;
+                    for (int k = 1; k <= 6; k++) { double t = k / 6.0, s = 1 - t, qx = s * s * sx + 2 * s * t * p[o] + t * t * ex, qy = s * s * sy + 2 * s * t * p[o + 1] + t * t * ey; Run(lx, ly, qx, qy); lx = qx; ly = qy; }
+                }
+            }
+
+            // One pull of a brush: full where it starts, dry and split where it ends.
+            internal void Stroke(int x, int y, int wide, double tall, int rgb)
+            {
+                for (int i = 0; i < wide; i++)
+                    for (int j = -(int)tall; j <= tall; j++)
+                    {
+                        double t = i / (double)wide, half = tall * .5 * (1 - .35 * t) + Math.Sin(i * .021) * 1.1, dry = Math.Max(0, t - .35) / .65;
+                        double hair = Math.Sin(j * 2.9 + 1.3) * .5 + .5 + Math.Sin(i * .013 + j * 1.7) * .25;
+                        Blend(x + i, y + j, rgb, Math.Clamp(half - Math.Abs(j) + .5, 0, 1) * (hair < dry * .9 ? .08 : 1));
+                    }
             }
 
             internal void Branch(double x0, double y0, double x1, double y1, double x2, double y2)

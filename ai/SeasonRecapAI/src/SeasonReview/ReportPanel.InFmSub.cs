@@ -22,85 +22,6 @@ namespace SeasonReview
         private static Color ColorForCondTier(byte tier, InFmLook look) =>
             tier == 4 ? PpGreen : tier == 3 ? PpLime : tier == 2 ? PpYellow : tier == 1 ? PpOrangeRed : look.Dim;
 
-        private sealed class SubSide
-        {
-            private readonly HashSet<string> _entered = new(), _left = new(), _xi = new();
-            private readonly List<LiveMatch.Man> _out = new(), _in = new();
-            private bool _ready;
-            public void Reset() { _entered.Clear(); _left.Clear(); _xi.Clear(); _out.Clear(); _in.Clear(); _ready = false; }
-            public void Read(List<LiveMatch.Man> men, bool home, bool enabled, bool restart, List<SubBatch> queue)
-            {
-                if (men == null || men.Count == 0) return;
-                if (!enabled) { _out.Clear(); _in.Clear(); }
-                // sub-ghost-v1 (FM코리아 12-17 '교체 안 한 선수가 교체로 뜸'): FM's on-pitch list can come back short for a moment
-                // (treatment, a half-read), which marks men on the pitch as gone. A man seen back on the pitch is not off: forget
-                // him, so he can't be paired with the next real sub. Only when the read has at most 11 men on counting the sent-off
-                // (gone marks applied; an unmarked full list has 11 + subs - reds men 'on').
-                int onNow = 0;
-                foreach (var p in men) if (p != null && (p.red || (!(p.off > 0) && p.gone != true))) ++onNow;
-                if (onNow <= 11)
-                    foreach (var p in men)
-                    {
-                        if (p == null || p.red || p.off > 0 || p.gone == true || string.IsNullOrWhiteSpace(p.name) || !_left.Remove(p.name)) continue;
-                        for (int j = _out.Count - 1; j >= 0; --j) if (_out[j].name == p.name) _out.RemoveAt(j);
-                    }
-                foreach (var p in men)
-                {
-                    if (p == null || string.IsNullOrWhiteSpace(p.name)) continue;
-                    if (p.red)
-                    {
-                        _left.Add(p.name); _entered.Add(p.name);
-                        for (int j = _out.Count - 1; j >= 0; --j) if (_out[j].name == p.name) _out.RemoveAt(j);
-                        for (int j = _in.Count - 1; j >= 0; --j) if (_in[j].name == p.name) _in.RemoveAt(j);
-                        continue;
-                    }
-                    if ((p.off > 0 || p.gone == true) && _left.Add(p.name) && _ready && enabled) _out.Add(p);
-                    if (!_ready && !(p.on > 0)) _xi.Add(p.name);
-                    if (p.on > 0 && !_xi.Contains(p.name) && _entered.Add(p.name) && _ready && enabled && !_left.Contains(p.name)) _in.Add(p);   // sub-ghost-v1: a starter's stale 'came on' minute is no sub
-                }
-                _ready = true;
-                bool Pair(int j, int pass)
-                {
-                    var a = _out[j];
-                    for (int k = 0; k < _in.Count; ++k)
-                    {
-                        var b = _in[k]; int minute = b.on.Value;
-                        bool ht = restart && minute is 45 or 46 && (a.off == null || a.off is 45 or 46);
-                        if (a.name == b.name || (pass == 0 ? a.off != minute : a.off > 0 && !ht)) continue;
-                        if (ht) minute = 46;
-                        SubBatch batch = null;
-                        foreach (var q in queue) if (q.Home == home && q.Minute == minute) { batch = q; break; }
-                        if (batch == null) queue.Add(batch = new SubBatch { Home = home, Minute = minute, Restart = ht });
-                        batch.Pairs.Add((a, b)); _out.RemoveAt(j); _in.RemoveAt(k); return true;
-                    }
-                    return false;
-                }
-                for (int j = 0; j < _out.Count; ++j) if (Pair(j, 0)) --j;
-                for (int j = _out.Count - 1; j >= 0; --j) Pair(j, 1);   // sub-ghost-v1: no minute off → the newest gone man first (a man off for treatment went earlier)
-            }
-        }
-
-        private sealed class SubBatch
-        {
-            public bool Home, Restart;
-            public int Minute;
-            public readonly List<(LiveMatch.Man Out, LiveMatch.Man In)> Pairs = new(3);
-            public bool Due(LiveMatch.Detail d)
-            {
-                int at = Math.Min(d.cs ?? int.MaxValue, d.lcs ?? int.MaxValue);
-                var incidents = Home ? d.hInc : d.aInc;
-                if (at >= 0 && at < int.MaxValue && incidents != null)
-                    foreach (var i in incidents)
-                        if (i != null && Whole(i.slice) > at)
-                            foreach (var (a, b) in Pairs)
-                                if ((i.p == a.name && i.p2 == b.name) || (i.p == b.name && i.p2 == a.name)
-                                    || ((i.p == a.name || i.p == b.name) && (i.type?.Contains("Sub", StringComparison.OrdinalIgnoreCase) == true || i.type?.Contains("교체") == true))) return false;
-                int m = FirstMinuteNumber(d.time), plus = d.time?.IndexOf('+') ?? -1;
-                if (plus > 0) m += Math.Max(0, FirstMinuteNumber(d.time.Substring(plus + 1)));
-                return Restart || m < 0 || m >= Minute;
-            }
-        }
-
         private readonly SubSide _subHome = new(), _subAway = new();
         private readonly List<SubBatch> _subQueue = new();
         private SubBatch _subActive;
@@ -151,6 +72,7 @@ namespace SeasonReview
                 if (ppDrag) return;
                 _mvSub.Tick(this, _subH, true, _subClose ??= CloseSub);
                 if (!_subVisible) return;
+                if (!StepSubLine(now)) return;
                 if (!PlaceSub(now)) return;
                 if (_subDecode?.IsCompleted == true) EnqueueBuild("subcard", _subUpload ??= UploadSubFace, true);
                 float f = Mathf.Clamp01((float)Math.Min((now - _subStart).TotalSeconds, (_subEnd - now).TotalSeconds) / 0.4f);
@@ -180,14 +102,15 @@ namespace SeasonReview
         private void LookSub()
         {
             var d = LiveMatch.MatchNow;
-            if (d?.home == null || d.away == null || IsMatchFinished(d.done, d.period, d.time)) { if (_subH != null) ResetSub(); return; }
+            if (d?.home == null || d.away == null || LiveMatchOver(d.done, d.period, d.time)) { if (_subH != null) ResetSub(); return; }
             if (_subH != d.home || _subA != d.away || (_subDate != null && d.date != null && d.date != _subDate))
             { ResetSub(); _subH = d.home; _subA = d.away; }
             _subDate ??= d.date;
             bool ht = IsHalfTimePeriod(d.period), both = _subTheirs;
             if (ht && !_subHt) { CloseSub(); _subQueue.Clear(); }
-            _subHome.Read(d.hMen, true, d.mineHome || both, ht || _subHt, _subQueue);
-            _subAway.Read(d.aMen, false, !d.mineHome || both, ht || _subHt, _subQueue);
+            int clock = d.time == null ? -1 : FirstMinuteNumber(d.time);
+            _subHome.Read(d.hMen, true, d.mineHome || both, ht || _subHt, clock, d.hInc, _subQueue);
+            _subAway.Read(d.aMen, false, !d.mineHome || both, ht || _subHt, clock, d.aInc, _subQueue);
             _subHt = ht || (_subHt && FirstMinuteNumber(d.time) is 45 or 46);
             if (!both)
             {
@@ -204,7 +127,7 @@ namespace SeasonReview
                     q.Pairs.RemoveAt(0);
                     if (q.Pairs.Count == 0) _subQueue.RemoveAt(i);
                     _subActive = new SubBatch { Home = q.Home, Minute = q.Minute, Restart = q.Restart };
-                    _subActive.Pairs.Add(pair);
+                    _subActive.Pairs.Add(pair); Plugin.L.LogInfo($"[sub] {q.Minute} {pair.Out.name} > {pair.In.name} (place {SubSide.Spot(pair.Out)} > {SubSide.Spot(pair.In)})");
                     break;
                 }
             }
@@ -275,13 +198,7 @@ namespace SeasonReview
             var obstacles = blocked.Slice(0, n);
             if (_mvSub.Placing || _mvSub.HasCustomPos)
             {
-                // A pinned card cannot move either. Suppress only this notice if
-                // the pinned position conflicts. Let an ongoing drag finish first.
-                if (!card.Fits(safe, obstacles))
-                {
-                    if (_mvSub.Placing) InvalidateSubPlacement(); else CloseSub();
-                    return false;
-                }
+                // free-place-v1: a card put somewhere by hand shows there, whatever lies near it (it was dropped before, without a word).
                 _subPlaceAt = _mvSub.Placing ? default : now.AddMilliseconds(80);
                 return true;
             }
@@ -317,7 +234,7 @@ namespace SeasonReview
                 var d = LiveMatch.MatchNow;
                 if (d == null || d.home != _subH || d.away != _subA || d.replay == "True" ||
                     (_subDate != null && d.date != null && _subDate != d.date) ||
-                    IsHalfTimePeriod(d.period) || IsMatchFinished(d.done, d.period, d.time) ||
+                    IsHalfTimePeriod(d.period) || LiveMatchOver(d.done, d.period, d.time) ||
                     (!_subTheirs && d.mineHome != _subActive.Home)) { CloseSub(); return; }
                 using var timer = InFmPerf.Enabled ? new InFmPerf.Timer(PerfPart.Subcard, true) : default;
                 if (_subObject == null || _subSteps != null)
@@ -342,7 +259,7 @@ namespace SeasonReview
         {
             bool stock = look.Id == "muk";
             box.style.backgroundColor = new StyleColor(stock ? Set51.Panel : look.Bg);
-            Set51.Frame(box, look.ClubEdge, u);
+            Set51.Frame(box, stock ? Set51.Edge : look.ClubEdge, u);
             if (!stock)
             {
                 box.style.borderLeftColor = box.style.borderBottomColor = box.style.borderRightColor = new StyleColor(look.Border);
@@ -406,7 +323,7 @@ namespace SeasonReview
             box.Add(tab);
             yield return ("subcard", "ClubTab");
 
-            var mid = MakeFtCol();
+            var mid = _subMid = MakeFtCol();
             mid.style.flexGrow = mid.style.flexShrink = new StyleFloat(1f);
             mid.style.minWidth = new StyleLength(0f);
             if (_clip) mid.style.overflow = _hidden;
@@ -441,7 +358,7 @@ namespace SeasonReview
             mid.Add(off); mid.Add(entry); box.Add(mid);
             yield return ("subcard", "PlayerRows");
 
-            var slot = MakeFtRow(); slot.style.width = new StyleLength(117f * u);
+            var slot = _subSlot = MakeFtRow(); slot.style.width = new StyleLength(117f * u);
             StyleNoticeSlot(slot, look, u);
             BuildFtFace(look, 48f * u, out _subRing, out _subFace, out _subInit);
             _subInit.style.fontSize = new StyleLength(Fs(15f));
@@ -452,17 +369,14 @@ namespace SeasonReview
             head.style.left = head.style.top = head.style.right = new StyleLength(0f);
             head.style.justifyContent = new StyleEnum<Justify>(Justify.FlexEnd);
             Pad(head, 3f * u, 2f * u); box.Add(head);
-            _mvSub.AttachHeader(this, head, holder, box, look, true, 24f, 148f, 480f * u, folded => {
-                SetFtDisplay(mid, !folded); SetFtDisplay(slot, !folded);
-                box.style.width = new StyleLength((folded ? 160f : 480f) * u);
-                box.style.height = new StyleLength(folded ? Mathf.Max(38f * u, floor * 2.8f) : 64f * u);
-            });
+            _mvSub.AttachHeader(this, head, holder, box, look, true, 24f, 148f, 480f * u, ShapeSub);
         }
 
         private void BindSub(LiveMatch.Detail d, SubBatch q)
         {
             var (outgoing, incoming) = q.Pairs[0];
-            var edge = q.Home == d.mineHome ? _igLook.ResolveClubEdge(TryGetOurClubColor())
+            bool ours = q.Home == d.mineHome;
+            var edge = _igLook.Id == "muk" ? ours ? Set51.Edge : Set51.Sky : ours ? _igLook.ResolveClubEdge(TryGetOurClubColor())
                 : BoardColor(q.Home ? d.HomePrimary : d.AwayPrimary, OppClubRing(_igLook));
             TintTeamNotice(_subBox, _subTab, _subClub, edge);
             _subClub.text = NoEmoji(ShortClub(q.Home ? d.home : d.away));
@@ -479,7 +393,7 @@ namespace SeasonReview
             SetFtDisplay(_subPos, showPosition);
             BindFtFace(_subRing, _subFace, _subInit, incoming.name, edge);
             // Substitution avatars stay square and use only the uncropped source.
-            if (ResolveLiveHubFace(incoming.name).Image is { } img)
+            if (_lineBroken != null && ResolveLiveHubFace(incoming.name).Image is { } img)   // the thin line has no photo
             {
                 try
                 {
@@ -489,10 +403,34 @@ namespace SeasonReview
                 }
                 catch (Exception) { _subImage = null; _subDecode = null; }
             }
-            if (_subStart == default) { _subStart = DateTime.UtcNow; _subEnd = _subStart.AddSeconds(6); }
+            string rated = !InFmStatsHeld && outgoing.rating is double mark && mark > 0 && double.IsFinite(mark) ? mark.ToString("0.0", CultureInfo.InvariantCulture) : "";
+            string minute = FormatMinute(ScoreText(q.Minute)), comes = _subInName.text, goes = NoEmoji(FtName(outgoing.name)), club = ours ? "" : NoEmoji(ShortClub(q.Home ? d.home : d.away));
+            string under = SubUnder(incoming, outgoing, ours, showPosition ? _subPos.text : "");
+            _subLine = null; _subLineOf = badge => BoardArt.Line1.Sub(minute, comes, goes, rated, ours ? default : badge, club).Below(under);
+            if (_subStart == default) { _subStart = DateTime.UtcNow; _subEnd = _subStart.AddSeconds(under == "" ? 6 : 8); }
             _subAlpha = 0f; _subBox.style.opacity = new StyleFloat(0f);
             _subBox.style.display = DisplayStyle.Flex; _subVisible = true;
             InvalidateSubPlacement();
+        }
+
+        // under-v1: who he is this season, and what the man he replaces did today. What is not known is left out; while the figures are held back none of today's are told.
+        private string SubUnder(LiveMatch.Man comes, LiveMatch.Man goes, bool ours, string pos)
+        {
+            string up = pos == "" ? "" : "*" + pos + "*", down = "";
+            void Up(string part) => up += (up == "" ? "" : "|") + part;
+            void Down(string part) => down += (down == "" ? "" : "|") + part;
+            if (ours && P4FindPlayer(LiveHub.LastSeasonData, comes.name.Trim(), (LiveHub.FullName(comes.name.Trim()) ?? comes.name).Trim(), comes.no ?? 0) is { } p)
+            {
+                if (p.Appearances >= 3 && p.AverageRating > 0 && double.IsFinite(p.AverageRating)) Up("시즌 *" + p.AverageRating.ToString("0.00", CultureInfo.InvariantCulture) + "*");
+                if (p.Goals > 0) Up("*" + ScoreText(p.Goals) + "골*");
+                else if (p.Assists > 0) Up("도움 *" + ScoreText(p.Assists) + "*");
+            }
+            if (!InFmStatsHeld)
+            {
+                if (goes.shots is int s && s > 0) Down("슈팅 *" + ScoreText(s) + "*");
+                if (goes.cond is int c && c > 0 && c <= 100) Down("체력 *" + ScoreText(c) + "%*");
+            }
+            return (up == "" ? "" : "▲" + up) + (up != "" && down != "" ? "|" : "") + (down == "" ? "" : "▼" + down);
         }
 
         private static ArtworkPixels DecodeSubFace(ArtworkImage image)
@@ -535,7 +473,7 @@ namespace SeasonReview
         {
             _mvSub.ClearHot();
             if (_subBox != null && _subVisible) _subBox.style.display = DisplayStyle.None;
-            _subVisible = _subWaitingForDrag = false; _subDecode = null; _subImage = null;
+            _subVisible = _subWaitingForDrag = false; _subDecode = null; _subImage = null; _subLine = null; _subLineOf = null;
             try { if (_subTexture != null) UnityEngine.Object.Destroy(_subTexture); } catch (Exception) { }
             _subTexture = null;
         }
@@ -552,6 +490,7 @@ namespace SeasonReview
             _subSteps?.Dispose(); _subSteps = null;
             try { if (_subObject != null) UnityEngine.Object.Destroy(_subObject); } catch (Exception) { }
             try { if (_subSettings != null) UnityEngine.Object.Destroy(_subSettings); } catch (Exception) { }
+            FreeLine(ref _subLineView); _subLineOn = false; _subLineWide = _subLineHigh = 0f; _subMid = _subSlot = null;
             _subObject = null; _subSettings = null;
             _subHolder = _subBox = _subTab = _subRing = _subFace = null;
             _subClub = _subTitle = _subOutName = _subInName = _subPos = _subInit = null;

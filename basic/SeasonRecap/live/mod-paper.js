@@ -175,7 +175,7 @@ cupfinal:{name:'골든 에디션',tag:'결승 특별판',cls:'ed-final',tone:'gl
             if (sh3 >= 12 && strong.length < 2) strong.push('지난 맞대결 슈팅 ' + sh3 + '개'); }
           if (strong.length < 2 && g && g.opp && Y.recordMatches) { var H3 = (Y.recordMatches(d) || []).filter(function (m) { return m && m.opp === g.opp && m.ga != null && !/친선|friendly/i.test(m.comp || ''); });
             var ga3 = H3.reduce(function (t, m) { return t + (+m.ga || 0); }, 0); if (H3.length >= 2 && ga3 / H3.length >= 1.4) strong.push('우리 상대로 경기당 ' + (ga3 / H3.length).toFixed(1) + '골 (' + H3.length + '경기)'); }
-          if (!strong.length && op && +op.played > 0 && +op.played < 4) strong.push('시즌 초반 ' + op.played + '경기 · 경기당 ' + gfp.toFixed(1) + '골 (아직 표본이 적어요)');
+          if (!strong.length && op && +op.played > 0 && +op.played < 4) strong.push('시즌 초반 ' + op.played + '경기 · 경기당 ' + gfp.toFixed(1) + '골 (아직 본 경기가 적어요)');
           if (!strong.length && !op) strong.push('다른 리그 팀이라 순위표 기록이 없어요 · 주의할 선수를 보세요');
           if (!strong.length && op && !(+op.played > 0)) strong.push('아직 리그 경기가 없어요 · 주의할 선수를 보세요');   // opp-zero-v1
         } catch (eM) { }

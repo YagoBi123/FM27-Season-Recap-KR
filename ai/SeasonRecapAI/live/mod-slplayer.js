@@ -925,7 +925,7 @@
       '<s style="left:'+pct(f.prior)+'"></s><b style="left:'+pct(f.mean)+'"></b></div>';
     const summary='<div class="slp-num">'+amount(f.mean)+'</div>'+axis+'<div>90% 구간 '+range+'</div>'+
       row('직전 기록',amount(f.raw))+row('비교군 평균 · '+f.n+'명',amount(f.prior))+
-      note('표본 '+f.exposure.toLocaleString('ko-KR')+(f.rate?'회 시도':'분 출전'));
+      note('기록 '+f.exposure.toLocaleString('ko-KR')+(f.rate?'회 시도':'분 출전'));
     const result=v.pass?'<b class="slp-good">✓ 비교에 사용</b>':'<b>검증 보류</b>';
     const error=(n)=>n==null?'—':f.rate?(100*n).toFixed(2)+'%p':n.toFixed(3);
     const scores=(key,t,rank=false)=>row(t+' '+v[key].n+'건',v[key].n?
@@ -959,7 +959,7 @@
     if(!p||!p.age||!(p.minutes>=900))return missing('경로 자료 부족 · 나이와 900분 이상의 관측이 필요해요.');
     const a=stats.routeCounts(p,hist),paths=stats.routes(p,hist);
     return '<div><b>이적 경로와 성장 · '+esc(p.name)+'</b>'+
-      note('비슷한 이적 '+a.movers+'명 · 잔류 '+a.stayers+'명 · 추적 실패 '+a.miss+'명 · 비교 불가 '+a.unused+'명')+'</div>'+
+      note('비슷한 이적 '+a.movers+'명 · 잔류 '+a.stayers+'명 · 추적 실패 '+a.miss+'명 · 비교 못 함 '+a.unused+'명')+'</div>'+
       (paths.length?grid(paths.map(z=>card(esc(p.lg)+' → '+esc(z.to)+' · '+esc(z.label)+'/90',
         row('잔류 '+z.stayers+'명',metric(z.stay)+' ('+metric(z.lo)+'–'+metric(z.hi)+')')+
         row('이적 '+z.movers+'명',metric(z.move)+' ('+metric(z.mlo)+'–'+metric(z.mhi)+')')+

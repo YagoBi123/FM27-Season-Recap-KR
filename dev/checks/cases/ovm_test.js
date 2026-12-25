@@ -353,6 +353,22 @@ test('조각마다 창 / FM · 하나씩 따로 · 정보판을 옮겨도 나머
   assert.equal(fresh.cfg().pieces.pp.on, true);
 });
 
+test('정보판에 합치기 · FM 안에서만 고를 수 있고 기본은 정보판 아래', async () => {
+  const x = await fixture({ web: ['on'], fm: ['board', 'cap', 'scorer'] });
+  x.cfg().pieces.board.web = false;
+  x.click('x', '1'); await x.advance(100); await x.open(); x.click('d', 'cap');
+  assert.match(x.html(), /data-ovkcap="board" class="on"/); assert.match(x.html(), /data-ovkcap="one" class=""/);
+  x.click('cap', 'one'); await x.advance();
+  assert.equal(x.cfg().pieces.cap.where, 'one'); assert.equal(x.cfg().pieces.board.web, false);
+  assert.match(x.html(), /data-ovkcap="one" class="on"/); assert.match(x.html(), /data-ovkcap="board" class=""/); assert.match(x.html(), /data-ovkcap="solo" class=""/);
+  assert.match(x.html(), /data-ovkm="cap"[^>]*top:19%/);
+  x.click('mode', 'fm'); await x.advance(); assert.equal(x.cfg().pieces.cap.where, 'one', 'pressing the look it already has keeps it');
+  x.click('mode', 'web'); await x.advance();
+  assert.equal(x.cfg().pieces.cap.where, 'board'); assert.doesNotMatch(x.html(), /data-ovkcap="one"/, 'the web look has no joined plate');
+  x.click('mode', 'fm'); await x.advance(); x.click('cap', 'one'); await x.advance(); x.click('cap', 'board'); await x.advance();
+  assert.equal(x.cfg().pieces.cap.where, 'board'); assert.match(x.html(), /data-ovkcap="board" class="on"/);
+});
+
 test('비서 자리 · 두 모양에서 정보판 아래 / 따로 · 모양을 바꿔도 따라감', async () => {
   const x = await fixture({ web: ['on'], fm: ['board', 'cap', 'scorer'] });
   x.cfg().pieces.board.web = false;
@@ -427,9 +443,9 @@ test('처음 자리 · 조각마다 FM 안 / 야고비 창 · 고른 것은 그�
     }
   }
   const all = await fixture({ host: true, web: ['on'], cfg: on, startFm: T });
-  assert.match(all.html(), /전부 FM 안<\/b><small>더 가벼움 · 기본/); assert.doesNotMatch(all.html(), /따로 뜨는 창 · 기본/);
+  for (const k of T) { assert.match(tag(all, k, 'fm'), /FM 안 · 기본/); assert.doesNotMatch(tag(all, k, 'web'), /· 기본/); }
   const none = await fixture({ host: true, web: ['on'], cfg: on, startFm: [] });
-  assert.match(none.html(), /따로 뜨는 창 · 기본/); assert.doesNotMatch(none.html(), /가벼움 · 기본/);
+  for (const k of T) { assert.match(tag(none, k, 'web'), /야고비 창 · 기본/); assert.doesNotMatch(tag(none, k, 'fm'), /· 기본/); }
   const web = copy(on); web.pieces.board.web = web.pieces.scorer.web = true; web.pieces.cap.where = 'board';
   assert.equal(sides(await fixture({ host: true, web: ['on'], cfg: web, startFm: T })), 'www', 'who pressed 전부 야고비 창 keeps it');
   const top = await fixture({ host: true, web: ['on'], cfg: on, startFm: T, storage: [['yagobi.stage.cap', 'chat']] });

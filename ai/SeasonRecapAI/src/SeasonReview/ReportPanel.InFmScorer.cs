@@ -523,7 +523,7 @@ namespace SeasonReview
             double elapsed = since < 90 ? since - _scorerReplayHeld : since;
             if (_scorerPendingGoal && !_scorerRepair && elapsed > ScorerIncidentWaitMax && _scorerWaitWho == null) { SkipScorer(); return; }
             var info = LiveMatch.LastGoalNow(scoringHome);
-            if (info is { } ev && IsMatchFinished(ev.Done, c.Period, c.Min))
+            if (info is { } ev && LiveMatchOver(ev.Done, c.Period, c.Min))
             { DismissInFmScorer(); return; }
 
             var verdict = ResolveGoalVerdict(now, scoringHome, hs, @as, info, delta, c.Scorers, counts, _scorerTheirs);
@@ -585,7 +585,7 @@ namespace SeasonReview
                 }
                 // photo-cap-v1 (jacob 12-16 '확인 중 너무 오래 · 왼쪽 위 안 나와'): a known name never waits more than 2.5 s for its photo;
                 //   the card shows now and the face binds when it lands (late-bind path in TickScorerFace). Never skip a named goal.
-                if (!GoalArtFor(fj) && !_scorerTheirs && !_scorerRepair && elapsed < ScorerIncidentWaitMax && (_scorerPreloadTask != null || _scorerUploadQueue != null) && (now - _scorerNameAt).TotalSeconds < 2.5)
+                if (!GoalArtReady && !_scorerTheirs && !_scorerRepair && elapsed < ScorerIncidentWaitMax && (_scorerPreloadTask != null || _scorerUploadQueue != null) && (now - _scorerNameAt).TotalSeconds < 2.5)
                     return;
             }
             if (!_scorerTheirs && !_scorerRepair && fj?.Card == null && (now - _scorerNameAt).TotalSeconds < ScorerFjWaitMax && elapsed < ScorerIncidentWaitMax) return;
@@ -1186,7 +1186,7 @@ namespace SeasonReview
             var corrected = FjLiveFix(next.Card);
             ResolveScorerMoment(corrected, next, _momentPeriod);
             BindScorerFj(corrected, next, newGoal: false);
-            StartGoalArt(next, newGoal: false);
+            StartGoalArt(GoalArtStory(next, next.Card, corrected), newGoal: false);
             RefreshActiveScorerFace(DateTime.UtcNow);
             yield break;
         }
@@ -1383,7 +1383,7 @@ namespace SeasonReview
             }
             // The goal band owns the first beat. Keep the existing cancellation and replay checks alive above.
             // scorer-fm-v1: the new card stands at the side like the web one, so it comes with the goal scene instead of after it.
-            if (!GoalArtFor(_scorerWaitFj) && !_scorerPreviewMode && !_scorerShowing && _igOn && !_igBroken && !_igTheirs &&
+            if (!GoalArtReady && !_scorerPreviewMode && !_scorerShowing && _igOn && !_igBroken && !_igTheirs &&
                     _igMode == IgMode.Band && _igHs == _scorerHs && _igAs == _scorerAs) return;
             if (!TryInFmWork(InFmWork.Scorer)) return;
             bool reveal = _momentUntil != DateTime.MinValue && _momentBodyReady;
@@ -1431,7 +1431,7 @@ namespace SeasonReview
                 ResolveScorerMoment(corrected, fj, c.Period);
             var now = DateTime.UtcNow;
             BindScorerFj(corrected, fj, newGoal: true);
-            StartGoalArt(fj, newGoal: !resume);
+            StartGoalArt(GoalArtStory(fj, model, corrected), newGoal: !resume);
             RefreshActiveScorerFace(now);
             if (!resume)   // sm2-fix4: a special goal opens a folded card like an ordinary goal
             {
@@ -1701,6 +1701,7 @@ namespace SeasonReview
             public VisualElement Pane, Track, Fill;
             public Label Left, Right;
             public readonly Label[,] Cells = new Label[5, 6];
+            public readonly int[] At = new int[5]; public int Rows = 5;   // which line a row stands on, -1 = not shown
             public FjEasy Bound;
             public bool Above, Positioned;
             public float Span;
@@ -2045,7 +2046,7 @@ namespace SeasonReview
                 return label.Replace(' ', '\u00a0') + "\u00a0<color=#" + ink + "><b>" +
                     value.Replace(' ', '\u00a0') + "</b></color>";
             }
-            string line = Fact("시즌", FjCount(season, "골")) + " · " + Fact("팀 득점", FjPlain(tiles[1].Value));
+            string team = FjPlain(tiles[1].Value), line = Fact("시즌", FjCount(season, "골")) + (team is "" or "—" ? "" : " · " + Fact("팀 득점", team));   // a figure nobody has is not said
             var third = tiles[2];
             if (third.Label == "오늘")
             {

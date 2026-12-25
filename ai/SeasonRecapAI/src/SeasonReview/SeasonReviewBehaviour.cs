@@ -173,7 +173,7 @@ namespace SeasonReview
 
         // v5.13.1: how much of each frame Yagobi itself uses (for "does it make the game stutter?"): logged once a minute
         // while a match is on, and whenever a single frame cost more than 25 ms.
-        private long _frameCount, _frameSlow, _frameTicksMax, _frameTicksSum, _gameFrameSlow;
+        private long _frameCount, _frameSlow, _frameTicksMax, _frameTicksSum, _gameFrameSlow, _longReads;
         private float _gameFrameMax;
         private DateTime _frameLogAt = DateTime.UtcNow;
         private long _prevTicks;
@@ -197,11 +197,14 @@ namespace SeasonReview
             var now = DateTime.UtcNow;
             if (now - _frameLogAt < TimeSpan.FromSeconds(60)) return;
             double secs = Math.Max(1, (now - _frameLogAt).TotalSeconds);
-            if (MatchByRead || _frameTicksMax * 1000.0 / System.Diagnostics.Stopwatch.Frequency > 25)
+            // frame-min-v1: the line is written every minute, quiet ones too, so minutes with the Yagobi window open can be compared
+            // with minutes with it closed (one line a minute; the numbers were already being counted)
                 Plugin.L.LogInfo($"Yagobi frame cost (last minute{(MatchByRead ? ", match on" : "")}): {_frameCount} frames ({_frameCount / secs:0} fps, game frame worst {_gameFrameMax * 1000:0} ms, over 33 ms: {_gameFrameSlow}), Yagobi average {_frameTicksSum * 1000.0 / System.Diagnostics.Stopwatch.Frequency / Math.Max(1, _frameCount):0.000} ms, worst {_frameTicksMax * 1000.0 / System.Diagnostics.Stopwatch.Frequency:0.0} ms, over 8 ms: {_frameSlow}"
-                    + (MatchByRead ? $"; perf {MatchPerf.Preset}{(MatchPerf.SwitchOn ? " +switch" : "")}{(MatchPerf.Pitch ? "" : " -pitch")}{(MatchPerf.Stats ? "" : " -stats")}{(MatchPerf.Table ? "" : " -table")}: {MatchPerf.TakeLine(secs)}" : ""));
-            else MatchPerf.TakeLine(secs);
-            _frameLogAt = now; _frameCount = _frameSlow = _frameTicksMax = _frameTicksSum = 0; _gameFrameMax = 0; _gameFrameSlow = 0;
+                    + (MatchByRead ? $"; perf {MatchPerf.Preset}{(MatchPerf.SwitchOn ? " +switch" : "")}{(MatchPerf.Pitch ? "" : " -pitch")}{(MatchPerf.Stats ? "" : " -stats")}{(MatchPerf.Table ? "" : " -table")}: {MatchPerf.TakeLine(secs)}" : "")
+                    + $"; window {(LiveHub.ClientActive ? "on" : "off")}, long reads {_longReads}");   // frame-min-v1: at the end, so older log readers still match the line
+            if (!MatchByRead) MatchPerf.TakeLine(secs);
+            TreeWatch.Minute();   // tree-watch-v1
+            _frameLogAt = now; _frameCount = _frameSlow = _frameTicksMax = _frameTicksSum = 0; _longReads = 0; _gameFrameMax = 0; _gameFrameSlow = 0;
         }
 
         public void Update()
@@ -266,6 +269,7 @@ namespace SeasonReview
                 if (!Compat.Checked) CompatCheckTick();
                 GameBindings.LangSpyTick(); // test only: developer flag file probe-lang.flag
                 if (!GameBusy()) { Probe.FlagTick(); Probe.ScoutSpy(); GameBindings.AbilityProbeTick(); /* capa-probe-v1: only after 🔍 CA/PA 보기 was turned on */ } // v5.19.2: scoutspy.txt once; probe-now.flag runs the full probe
+                if (FaceGrab.Due() && !LiveMatch.LiveNow && !GameBusy()) FaceGrab.Tick();   // fm-face-v2
                 ParseHotkeys();
                 if (_panelRead is { InFlight: true, ReadingGame: false } && !GameBusy()) _panelRead.Tick();
                 FinishDayRefresh();
@@ -317,6 +321,15 @@ namespace SeasonReview
                 if (_flagReader.Busy) { long f0 = MatchPerf.Start(); using (LiveAlloc.Measure(LiveAlloc.Flags)) _flagReader.Tick(); if (LiveMatch.LiveNow) MatchPerf.Stop(MatchPerf.FlagsK, f0); }
                 else if (_reader.Busy && _job == Job.LiveMatch && LiveServer.Running && LiveMatch.LiveNow && LiveHub.ClientActive && Plugin.LiveMatchTable?.Value != false && DateTime.UtcNow >= _nextSideFlags)
                 { _nextSideFlags = DateTime.UtcNow.AddMilliseconds(MatchPerf.FlagsMs); TrySideFlags(); }
+                // recap-wait-v1 (jacob 12-24 photo, 7.1.1: Ctrl+F6 sat on '읽을 차례를 기다리는 중 · 14초' on an empty page): the panel
+                // waited for whatever background read held the one reader (the dashboard's career refresh, past seasons, the league
+                // walk…), which can take tens of seconds. When the player is waiting, such a read is cut short (each of them is read
+                // again later on its own) and the recap goes first. Match reads, reports and season checks are never cut.
+                if (_reader.Busy && _panelUserWaiting && _turns.PanelWaiting && PanelMayCut(_job) && !GameBusy())
+                {
+                    Plugin.L.LogInfo("Panel: cut short a background read (" + _job + ") so the recap goes first.");
+                    DeferActiveRead();
+                }
                 if (_reader.Busy)
                 {
                     // Busy for the panel: still watch the report hotkey, so the report is not lost and goes next.
@@ -549,10 +562,17 @@ namespace SeasonReview
             answered = requested = 0;
             if (_panelShow == null) return null;
             if (GameBusy()) return "busy";
+            // recap-wait-v1: say what the turn waits for: a match read (never cut) or a background read being stopped
+            if (_panelRead == null && _reader.Busy) return _job is Job.LiveMatch or Job.LiveProbe or Job.LiveTick or Job.LiveFlags or Job.VizHt
+                or Job.WhistleResult or Job.LastFixture ? "wait.match" : PanelMayCut(_job) ? "wait.cut" : "wait";
             if (_panelRead == null || !_panelRead.InFlight) return _panelRead == null ? "wait" : _panelRead.Step;
             if (_panelRead.ReadingGame) { answered = _reader.Answered; requested = _reader.Requested; }
             return _panelRead.Step;
         }
+
+        private static bool PanelMayCut(Job job) => job is Job.LiveHeader or Job.LiveRefresh or Job.LiveStats
+            or Job.LiveTactic or Job.LivePreview or Job.LivePast or Job.ScoutDeep or Job.ScoutWorld or Job.PiProbe or Job.LabProbe
+            or Job.LabChunk or Job.StatTypes or Job.VizFm;
 
         internal bool GameBusy()
         {
@@ -1507,6 +1527,7 @@ namespace SeasonReview
                     LiveHub.GameDate is DateTime shown && nowDay.Date >= shown.Date)
                     return TryDayRefresh(bindings, false);
                 if (!_reader.Start(bindings, _owner, SeasonSpec.BuildHeader(), OnLiveHeader)) return false;
+                _longReadAt = Environment.TickCount64; _longReads++;   // enrich-calm-v1
                 LiveHub.RefreshStarted();
                 _bindings = bindings;
                 _job = Job.LiveHeader;

@@ -12,7 +12,7 @@ namespace SeasonReview
     // Only the picked tab exists as elements, and nothing exists while the window is closed.
     internal sealed partial class ReportPanel
     {
-        private const float OvsW = 640f, OvsH = 494f;
+        private const float OvsW = 640f, OvsH = 562f;
 
         private sealed class OvsView
         {
@@ -31,18 +31,23 @@ namespace SeasonReview
         private static readonly (string Id, string Name)[] OvsThemes = {
             ("muk", "기본"), ("bcast", "방송"), ("sprint", "스프린트"), ("folio", "폴리오"), ("orbit", "오비트"),
             ("manga", "만화 한 컷"), ("arcade", "오락실 대전"), ("depart", "출발 안내판"), ("najeon", "나전칠기"), ("jersey", "유니폼"),
-            ("alley", "네온 골목"), ("snack", "분식집 메뉴판"), ("bill", "영수증"), ("groovy", "70년대 포스터")
+            ("alley", "네온 골목"), ("snack", "분식집 메뉴판"), ("bill", "영수증"), ("groovy", "70년대 포스터"), ("crst", "엠블럼"),
+            ("hanji", "먹과 한지"), ("pure", "깔끔 화이트"), ("dlab", "데이터 분석실"), ("metro", "노선도"),
+            ("isle", "잉글랜드 중계"), ("nova", "유럽 대항전 중계"), ("fcut", "축구 게임 카드")
         };
         private static readonly (string Id, string Name)[] OvsScenes = {
             ("", "테마 따라"), ("muk", "기본"), ("glass", "유리 와장창"), ("pulse", "심장박동"), ("grass", "잔디 페인트"), ("block", "입체 글자"),
             ("brush", "붓글씨"), ("manga", "만화"), ("arcade", "오락실"), ("depart", "안내판"), ("najeon", "나전칠기"), ("jersey", "유니폼"),
-            ("alley", "네온"), ("snack", "분식집"), ("bill", "영수증"), ("groovy", "70년대")
+            ("alley", "네온"), ("snack", "분식집"), ("bill", "영수증"), ("groovy", "70년대"), ("crst", "엠블럼"), ("hanji", "먹과 한지"), ("pure", "화이트"), ("dlab", "분석실"), ("metro", "노선도"), ("isle", "잉글랜드"), ("nova", "유럽 대항전"), ("fcut", "게임 카드"),
+            ("net", "골망 출렁"), ("flood", "조명 번쩍"), ("mosaic", "카드섹션"), ("smoke", "연막 기둥"), ("shutter", "LED 셔터"), ("chant", "응원 띠"),
+            ("wcup", "세계 대회"), ("kleague", "한국 리그"), ("news", "뉴스 속보"), ("arena", "e스포츠"), ("gift", "방송 알림"), ("variety", "예능 자막")
         };
         private static readonly (string Kind, string Name, (string Id, string Name)[] Items)[] OvsMoments = {
-            ("win", "승리", new[] { ("", "없음"), ("scarf", "머플러"), ("stamp", "결과지 도장"), ("fire", "불꽃놀이"), ("bus", "승리 버스"), ("flag", "큰 깃발"), ("magnet", "작전판 자석"), ("drum", "응원 북") }),
-            ("cup", "우승 · 승격", new[] { ("", "없음"), ("lift", "트로피 들기"), ("grave", "이름 새기기"), ("table", "순위표 돌파"), ("star", "별 하나 더"), ("cast", "황금 주조"), ("parade", "퍼레이드"), ("peak", "정상에 깃발") }),
+            ("win", "승리", new[] { ("", "없음"), ("scarf", "머플러"), ("stamp", "결과지 도장"), ("fire", "불꽃놀이"), ("bus", "승리 버스"), ("flag", "큰 깃발"), ("magnet", "작전판 자석"), ("drum", "응원 북"), ("crstw", "엠블럼"), ("hanjiw", "먹과 한지"), ("purew", "깔끔 화이트"), ("dlabw", "데이터 분석실"), ("metrow", "노선도"), ("islew", "잉글랜드 중계"), ("novaw", "유럽 대항전 중계"), ("fcutw", "축구 게임 카드") }),
+            ("cup", "우승 · 승격", new[] { ("", "없음"), ("lift", "트로피 들기"), ("grave", "이름 새기기"), ("table", "순위표 돌파"), ("star", "별 하나 더"), ("cast", "황금 주조"), ("parade", "퍼레이드"), ("peak", "정상에 깃발"), ("crstc", "엠블럼"), ("hanjic", "먹과 한지"), ("purec", "깔끔 화이트"), ("dlabc", "데이터 분석실"), ("metroc", "노선도"), ("islec", "잉글랜드 중계"), ("novac", "유럽 대항전 중계"), ("fcutc", "축구 게임 카드") }),
             ("mom", "MOM", new[] { ("", "없음"), ("card", "카드 뒤집기"), ("stage", "무대 주인공"), ("mag", "잡지 표지") }),
-            ("save", "선방", new[] { ("", "없음"), ("glove", "철벽 장갑"), ("shut", "골문 셔터"), ("octo", "문어 골키퍼") })
+            ("save", "선방", new[] { ("", "없음"), ("glove", "철벽 장갑"), ("shut", "골문 셔터"), ("octo", "문어 골키퍼"), ("crsts", "엠블럼"), ("hanjis", "먹과 한지"), ("pures", "깔끔 화이트"), ("dlabs", "데이터 분석실"), ("metros", "노선도"), ("isles", "잉글랜드 중계"), ("novas", "유럽 대항전 중계"), ("fcuts", "축구 게임 카드") }),
+            ("more", "그 밖의 순간", new[] { ("", "없음"), ("all", "모두 켜기"), ("big", "특별한 승리만"), ("live", "경기 중만") })
         };
         // The limits are those of InFmCfg.TimeKeys, so a value picked here is the value used. The start value is what the pieces use without one.
         private static readonly (string Key, string Name, int Start, int Least, int Most)[] OvsTimes = {
@@ -57,7 +62,8 @@ namespace SeasonReview
         };
         private static readonly string[] OvsMomentSay = {
             "이기면 경기 끝에 나와요. 없음이면 나오지 않아요.", "우승하거나 승격하면 나와요. 없음이면 나오지 않아요.",
-            "우리 선수가 경기 최우수 선수가 되면 나와요. 없음이면 나오지 않아요.", "우리 골키퍼가 크게 막으면 나와요. 없음이면 나오지 않아요."
+            "우리 선수가 경기 최우수 선수가 되면 나와요. 없음이면 나오지 않아요.", "우리 골키퍼가 크게 막으면 나와요. 없음이면 나오지 않아요.",
+            "역전승, 더비, 연승, 극장골, 퇴장, 순위 변동 같은 16가지예요. 특별한 승리는 그날 승리 장면 대신 나와요."
         };
 
         internal void AskOvSettings() => _ovsAsk = true;
@@ -86,7 +92,7 @@ namespace SeasonReview
                     v.Status.text = string.IsNullOrEmpty(error) ? "저장했어요. 경기 화면에 바로 반영돼요." : error;
                 }
                 if (v.Dirty) { v.Dirty = false; PaintOvSettings(v); v.Pre.Dirty = true; }
-                TickOvsPreview(v);
+                PumpFace(DateTime.UtcNow); TickOvsPreview(v);
             }
             catch (Exception e)
             {
@@ -212,12 +218,12 @@ namespace SeasonReview
                 QuickLabel(cell, u, 12, 4, 226, 22, name, 14, QuickText);
                 QuickLabel(cell, u, 12, 24, 226, 19, note, 11.8f, QuickMute);
                 QuickLabel(cell, u, 246, 0, 46, 47, on ? "켬" : "끔", 14, on ? QuickMint : QuickMute, true);
-                OvsBind(v, v.Events, cell, act); OvsHover(v, cell, id, note: id == "goal" && note != OvsPieceRows[2].Note ? "끄면 상대가 넣은 골에는 골 장면과 득점 카드가 나오지 않아요." : null);
+                OvsBind(v, v.Events, cell, act); OvsHover(v, cell, id, note: id == "goal" && note != OvsPieceRows[2].Note ? "끄면 상대가 넣은 골에는 골 장면이 나오지 않아요." : null);
             }
             foreach (var (id, name, note) in OvsPieceRows)
                 Row(id, name, note, InFmCfg.PieceOn(id), () => OvsSave(v, (id + ".on", !InFmCfg.PieceOn(id))));
             bool theirs = InFmCfg.GetBool("goal", "theirs", true);
-            Row("goal", "상대 팀 골도", "실점해도 골 장면과 득점 카드가 나와요", theirs, () => OvsSave(v, ("goal.theirs", !theirs), ("scorer.theirs", !theirs)));
+            Row("goal", "상대 팀 골도", "실점해도 골 장면이 나와요", theirs, () => OvsSave(v, ("goal.theirs", !theirs), ("scorer.theirs", !theirs)));
         }
 
         private static readonly (string Id, string Name, string Note)[] OvsPieceRows = {
@@ -237,18 +243,18 @@ namespace SeasonReview
             {
                 var (id, name) = OvsThemes[i]; var look = InFmLook.FromName(id, out _);
                 // A small piece of the theme itself: its own ground, line and letters. The picked one wears a gold rim.
-                var tile = QuickBox(b, u, 14 + i % 5 * 123, 24 + i / 5 * 46, 117, 40);
+                var tile = QuickBox(b, u, 14 + i % 5 * 123, 24 + i / 5 * 38, 117, 34);
                 Color ground = look.Bg; ground.a = 1f;
                 tile.style.backgroundColor = new StyleColor(ground); Round(tile, 6 * u);
                 bool on = id == worn; float rim = (on ? 3f : 1f) * u; var edge = new StyleColor(on ? P4Rgb(0xFFCA64) : P4Rgb(0x3A4A5A));
                 tile.style.borderTopWidth = tile.style.borderBottomWidth = tile.style.borderLeftWidth = tile.style.borderRightWidth = new StyleFloat(rim);
                 tile.style.borderTopColor = tile.style.borderBottomColor = tile.style.borderLeftColor = tile.style.borderRightColor = edge;
-                var bar = QuickBox(tile, u, 7, 9, 4, 18); bar.style.backgroundColor = new StyleColor(look.Accent);
-                QuickLabel(tile, u, 16, 0, 96, 36, name, 12.5f, look.Text);
+                var bar = QuickBox(tile, u, 7, 8, 4, 16); bar.style.backgroundColor = new StyleColor(look.Accent);
+                QuickLabel(tile, u, 16, 0, 96, 31, name, 12.5f, look.Text);
                 OvsBind(v, v.Events, tile, () => OvsSave(v, ("set", id))); OvsHover(v, tile, "board", theme: id, whole: true);
             }
-            QuickLabel(b, u, 14, 164, 500, 22, "골 장면", 12.5f, QuickMute);
-            var place = OvsChip(b, u, 454, 162, 172, 22, "골 장면 자리 · 크기 맞추기", 11.8f);
+            QuickLabel(b, u, 14, 180, 500, 22, "골 장면", 12.5f, QuickMute);
+            var place = OvsChip(b, u, 454, 178, 172, 22, "골 장면 자리 · 크기 맞추기", 11.8f);
             place.style.color = new StyleColor(QuickMint);
             OvsHover(v, place, "goal", note: "시험 골 장면을 띄워요. 끌어서 옮기고 모서리로 크기를 바꾼 뒤 다 됐어요를 누르면 여기로 돌아와요.");
             OvsBind(v, v.Events, place, () =>
@@ -260,16 +266,16 @@ namespace SeasonReview
             for (int i = 0; i < OvsScenes.Length; i++)
             {
                 string id = OvsScenes[i].Id;
-                var chip = OvsChip(b, u, 14 + i % 6 * 102.4f, 187 + i / 6 * 33, 98, 28, OvsScenes[i].Name, 12.2f); OvsPick(chip, id == scene);
+                var chip = OvsChip(b, u, 14 + i % 8 * 76.8f, 203 + i / 8 * 33, 73, 28, OvsScenes[i].Name, 11.6f); OvsPick(chip, id == scene);
                 OvsBind(v, v.Events, chip, () => OvsSave(v, ("goal.scene", id)));
                 OvsHover(v, chip, "goal", scene: id, note: id == "" ? "고른 테마에 맞는 골 장면이 나와요." : "골이 들어가면 이 장면이 나와요. 아래에 득점 선수와 도움 선수가 붙어요.");
             }
-            QuickLabel(b, u, 14, 288, 500, 22, "특별한 순간 장면", 12.5f, QuickMute);
+            QuickLabel(b, u, 14, 337, 500, 22, "특별한 순간 장면", 12.5f, QuickMute);
             for (int i = 0; i < OvsMoments.Length; i++)
             {
                 var (kind, name, items) = OvsMoments[i]; string now = InFmCfg.GetStr("goal", kind, "");
                 int at = Math.Max(0, Array.FindIndex(items, x => x.Id == now));
-                OvsStep(v, 14 + i % 2 * 308, 311 + i / 2 * 32, 302, name, items[at].Name, 118, 120,
+                OvsStep(v, 14 + i % 2 * 308, 359 + i / 2 * 32, 302, name, items[at].Name, 118, 120,
                     by => OvsSave(v, ("goal." + kind, items[(at + by + items.Length) % items.Length].Id)), "‹", "›", "goal", OvsMomentSay[i]);
             }
         }
@@ -286,6 +292,28 @@ namespace SeasonReview
             OvsBind(v, v.Events, up, () => move(1)); OvsBind(v, v.Events, down, () => move(-1));
         }
 
+        // 비서 사진: the folder, how close the face is, and with or without it.
+        private void OvsFaceRow(OvsView v, float y)
+        {
+            float u = v.U; bool off = InFmCfg.GetStr("cap", "face", "on") == "off", some = _ownFace?.Name != null;
+            string say = _ownFace?.Trouble ?? (off && some ? "넣은 사진을 쓰지 않고 있어요. 말 상자만 나와요." : OwnPhoto ? "이 얼굴이 비서 말 옆에 나와요. 다른 사진을 넣으면 새 사진으로 바뀌어요."
+                : "사진 폴더에 jpg나 png를 넣으면 비서 얼굴로 나와요. 없으면 말 상자만 나와요.");
+            void Show(VisualElement b) => OvsHover(v, b, "cap", scene: "photo", note: say);
+            var name = QuickLabel(v.Body, u, 25, y, 170, 32, "비서 사진", 12.8f, QuickText); name.pickingMode = PickingMode.Position; Show(name);
+            var open = OvsChip(v.Body, u, 506, y, 120, 32, "사진 폴더 열기", 13); OvsBind(v, v.Events, open, () => OpenOwnFaceFolder(v)); Show(open);
+            if (!some) return;
+            var use = OvsChip(v.Body, u, 380, y, 120, 32, off ? "사진 쓰기" : "사진 빼기", 13);
+            OvsBind(v, v.Events, use, () => { _ownFaceNext = default; OvsSave(v, ("cap.face", off ? "on" : "off")); }); Show(use);
+            if (!OwnPhoto) return;
+            int zoom = Math.Clamp(InFmCfg.GetInt("cap", "facezoom", 100), 100, 400);
+            void Step(float x, string sign, int by)
+            {
+                var chip = OvsChip(v.Body, u, x, y, 32, 32, sign, 16); Show(chip);
+                OvsBind(v, v.Events, chip, () => { int next = Math.Clamp(zoom + by, 100, 400); if (next == zoom) return; _ownFaceNext = default; OvsSave(v, ("cap.facezoom", next)); });
+            }
+            Step(212, "-", -25); QuickLabel(v.Body, u, 246, y, 92, 32, "얼굴 " + zoom + "%", 12.8f, QuickMint, true); Step(340, "+", 25);
+        }
+
         private void OvsTimesPage(OvsView v)
         {
             float u = v.U;
@@ -295,7 +323,7 @@ namespace SeasonReview
                 int now = Math.Clamp(InFmCfg.GetInt(key.Substring(0, dot), key.Substring(dot + 1), start), least, most);
                 OvsStep(v, 14, 2 + i * 36, 612, name, now + "초", 70, 380, by => { int next = Math.Clamp(now + by, least, most); if (next != now) OvsSave(v, (key, next)); }, "-", "+", key.Substring(0, dot), OvsTimeSay[i]);
             }
-            void Choice(float y, string name, string key, string now, (string Id, string Name)[] items)
+            void Choice(float y, string name, string key, string now, (string Id, string Name)[] items, string piece = null, Func<string, string> say = null)
             {
                 QuickLabel(v.Body, u, 25, y, 200, 32, name, 12.8f, QuickText);
                 for (int i = 0; i < items.Length; i++)
@@ -303,13 +331,15 @@ namespace SeasonReview
                     string id = items[i].Id;
                     var chip = OvsChip(v.Body, u, 632 - (items.Length - i) * 126, y, 120, 32, items[i].Name, 13); OvsPick(chip, id == now);
                     OvsBind(v, v.Events, chip, () => OvsSave(v, (key, id)));
+                    if (piece != null) OvsHover(v, chip, piece, note: say(id), seat: id);
                 }
             }
-            string where = InFmCfg.GetStr("cap", "where", "board"); if (where != "solo") where = "board";
-            Choice(228, "장면 글자", "goal.lang", InFmCfg.GetStr("goal", "lang", "ko") == "en" ? "en" : "ko", new[] { ("ko", "한국어"), ("en", "English") });
-            Choice(268, "비서 자리", "cap.where", where, new[] { ("board", "정보판 아래"), ("solo", "따로") });
-            QuickLabel(v.Body, u, 25, 312, 340, 32, "창들의 자리를 처음대로", 12.8f, QuickText);
-            var reset = OvsChip(v.Body, u, 500, 312, 126, 32, "처음 자리로", 13);
+            string where = InFmCfg.GetStr("cap", "where", "board"); if (where is not ("solo" or "one")) where = "board";
+            Choice(222, "장면 글자", "goal.lang", InFmCfg.GetStr("goal", "lang", "ko") == "en" ? "en" : "ko", new[] { ("ko", "한국어"), ("en", "English") });
+            Choice(257, "비서 자리", "cap.where", where, new[] { ("board", "정보판 아래"), ("one", "정보판에 합치기"), ("solo", "따로") }, "cap", id => id == "one" ? "정보판과 비서 말을 한 판으로 붙여요. 가리는 자리가 줄어요." : id == "solo" ? "비서만 화면 아래쪽에 따로 떠요." : "정보판과 비서가 위아래 두 상자로 나와요.");
+            OvsFaceRow(v, 292);
+            QuickLabel(v.Body, u, 25, 327, 340, 32, "창들의 자리를 처음대로", 12.8f, QuickText);
+            var reset = OvsChip(v.Body, u, 506, 327, 120, 32, "처음 자리로", 13);
             OvsBind(v, v.Events, reset, () =>
             {
                 _ = System.Threading.Tasks.Task.Run(() => InFmCfg.SaveHttpJson("{\"resetPlace\":[\"board\",\"cap\",\"info\",\"pp\",\"goal\",\"scorer\",\"subcard\",\"pktrack\",\"quick\"]}"));

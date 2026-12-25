@@ -337,6 +337,11 @@ table.predict td.lo { color: var(--faint); }
 .pd-grid > div { padding: 9px 10px; border-radius: 8px; background: var(--soft); }
 .pd-grid span { display: block; color: var(--muted); font-size: 12px; font-weight: 700; }
 .pd-grid b { display: block; margin-top: 2px; font-size: 16px; }
+/* num-why-v1: a season number that opens its matches */
+.pd-grid .nw-b { all: unset; display: block; margin-top: 2px; font-size: 16px; font-weight: 700; cursor: pointer; }
+.pd-grid .nw-b i { margin-left: 6px; font-style: normal; font-size: 12px; font-weight: 600; color: var(--acc-t, var(--acc)); }
+.pd-grid .nw-b:hover i, .pd-grid .nw-b:focus-visible i { text-decoration: underline; }
+.pd-grid .nw-b:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 
 /* ── Transfers & contracts ───────────────── */
 .deals { display: grid; gap: 6px; }
@@ -9554,6 +9559,12 @@ html[data-theme="light"] .pm-bar { background: rgba(0, 0, 0, .04); border-color:
 .fw-nb { display: flex; justify-content: center; gap: 9px; font-size: 10px; } .fw-nb b { display: block; font-size: 13px; }
 .fw-sp { display: block; width: 110px; height: 30px; margin: 2px auto 0; color: var(--uic3_10_1, #7c5a24); }
 .fw-q { font-size: 10px; font-style: italic; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* fw-fit-v1 (jacob 12-25: the last line, the stamp and the story list lay on each other): the card is one column, the last line keeps its own
+   place and the list shows only the whole rows that fit; the ribbon already says LEGEND, so the stamp goes */
+.ycard.fwcard:not(.sm) > .fw-ls:not(#_) { flex: 1 1 0; min-height: 0; display: flex; flex-flow: column wrap; justify-content: flex-start; align-self: stretch; overflow: hidden; gap: 3px 40px; }
+.ycard.fwcard:not(.sm) > .fw-ls:not(#_) > li { width: 100%; flex: none; }
+.ycard.fwcard > .fw-to:not(#_) { position: static; align-self: stretch; margin-top: auto; flex: none; }
+.ycard.fwcard > .fw-seal { display: none; }
 .fw-seal { position: absolute; right: 8px; bottom: 34px; width: 32px; height: 32px; border-radius: 50%; background: radial-gradient(circle, var(--uic1_10_2, #b91c1c) 55%, var(--uic1_8_1, #7f1d1d)); color: var(--uic3_18_1, #fde68a); font: normal 900 7px/32px inherit; text-align: center; transform: rotate(-12deg); }
 .fw-to { position: absolute; left: 10px; right: 10px; bottom: 7px; font-size: 10px; font-weight: 800; border-top: 1px dashed rgba(var(--uin10r, 43, 33, 18), .45); padding-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fwcard.sm .fw-sp, .fwcard.sm .fw-q, .fwcard.sm .fw-nb { display: none; } .fwcard.sm .fw-ph .face, .fwcard.sm .fwcard.sm .fw-ph .initials { width: 40px; height: 40px; } .fwcard.sm .fw-yr { font-size: 12px; }
@@ -13334,7 +13345,7 @@ html[data-yg-set="g"] {
 .nx-note .xi-lg i.xl-ln { width: 9px; height: 9px; border-radius: 2px; background-image: none; vertical-align: 0; }
 
 /* ft-pop-a-v1 (jacob 12-22 경기 종료 창, 시안 A 결과 발표): big announcement on top, four tiles, vote, buttons */
-.matchres .cb-card.mrcard.mra { width: min(1180px, 96vw) !important; padding: 0; overflow: hidden auto; max-height: 94vh; text-align: left; }
+.matchres .cb-card.mrcard.mra { width: min(1180px, 96vw) !important; padding: 0; overflow: hidden; max-height: 94vh; text-align: left; display: flex; flex-direction: column; }
 .mra .cb-x { z-index: 3; }
 .mra-hero { --hc: var(--club-acc, var(--acc, #c81e2e)); position: relative; overflow: hidden; padding: 20px 28px 22px; min-height: 344px; color: #fff; background: linear-gradient(100deg, color-mix(in srgb, var(--hc) 78%, #000) 0, color-mix(in srgb, var(--hc) 42%, #000) 34%, #1a1416 64%, #15161a 100%); }
 .mra.res-D .mra-hero { background: linear-gradient(100deg, #4a4f58 0, #2d3138 34%, #191a1d 64%, #15161a 100%); }
@@ -13380,6 +13391,26 @@ html[data-yg-set="g"] {
 .mra-b2:hover { background: rgba(127,127,127,.24); }
 /* mra-fit-v1 (PC 12-24, app window 1146 high): after a loss the three buttons sat just under the edge; a lower window gets a lower banner */
 @media (max-height: 1240px) { .mra-hero { min-height: 296px; } .mra-ph { width: 180px; height: 180px; } .mra-ph .mra-f { width: 170px; height: 170px; } }
+/* mra-foot-v1 (1920x1080 user view, 12-25): the buttons are a fixed foot, the record scrolls between; the best player keeps his own right-hand place,
+   so a long club name wraps instead of running under his name. The three overlay looks with their own banner grid keep it. */
+.mra > .mra-hero { flex: 0 0 auto; } .mra > .mra-b { flex: 0 1 auto; min-height: 0; overflow: hidden auto; } .mra > .mra-btn { flex: 0 0 auto; padding: 12px 22px 16px; border-top: 1px solid rgba(127,127,127,.26); }
+@media (min-width: 761px) {
+  .mrcard.mra:not([data-ovt=fcut], [data-ovt=isle], [data-ovt=nova]) > .mra-hero { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: space-between; justify-items: start; min-height: 272px; }
+  .mrcard.mra:not([data-ovt=fcut], [data-ovt=isle], [data-ovt=nova]) > .mra-hero > :is(.mra-k, .mra-sc) { grid-column: 1 / -1; }
+  .mrcard.mra:not([data-ovt=fcut], [data-ovt=isle], [data-ovt=nova]) .mra-sc { flex-wrap: nowrap; max-width: 100%; }
+  .mrcard.mra:not([data-ovt=fcut], [data-ovt=isle], [data-ovt=nova]) .hs > .mra-sc { max-width: calc(100% - 430px); }
+  .mrcard.mra:not([data-ovt=fcut], [data-ovt=isle], [data-ovt=nova]) .mra-num { font-size: clamp(72px, 8vw, 118px); flex: 0 0 auto; }
+  .mrcard.mra:not([data-ovt=fcut], [data-ovt=isle], [data-ovt=nova]) .mra-line { align-self: center; margin: 14px 0 0 18px; max-width: calc(100% - 400px); }
+  .mra-t b { min-width: 0; line-height: 1.15; word-break: keep-all; overflow-wrap: anywhere; } .mra-t img { flex: 0 0 auto; }
+  .mrcard.mra:not([data-ovt=fcut], [data-ovt=isle], [data-ovt=nova]) .mra-star { max-width: 190px; } .mrcard.mra:not([data-ovt=fcut], [data-ovt=isle], [data-ovt=nova]) .mra-star b { font-size: 26px; line-height: 1.1; }
+}
+@media (min-width: 761px) and (max-height: 1000px) {
+  .mrcard.mra:not([data-ovt=fcut], [data-ovt=isle], [data-ovt=nova]) > .mra-hero { min-height: 206px; padding: 14px 24px 18px; }
+  .mrcard.mra:not([data-ovt=fcut], [data-ovt=isle], [data-ovt=nova]) .mra-num { font-size: clamp(64px, 6vw, 88px); }
+  .mrcard.mra:not([data-ovt=fcut], [data-ovt=isle], [data-ovt=nova]) .mra-sc { margin-top: 4px; } .mrcard.mra:not([data-ovt=fcut], [data-ovt=isle], [data-ovt=nova]) .mra-dr { margin-top: 8px; }
+  .mrcard.mra:not([data-ovt=fcut], [data-ovt=isle], [data-ovt=nova]) .mra-t { font-size: 22px; } .mrcard.mra:not([data-ovt=fcut], [data-ovt=isle], [data-ovt=nova]) .mra-t img { height: 48px; } .mrcard.mra:not([data-ovt=fcut], [data-ovt=isle], [data-ovt=nova]) .mra-star strong { font-size: 50px; } .mrcard.mra:not([data-ovt=fcut], [data-ovt=isle], [data-ovt=nova]) .mra-star { bottom: 18px; }
+  .mrcard.mra:not([data-ovt=fcut], [data-ovt=isle], [data-ovt=nova]) .mra-ph { width: 164px; height: 164px; } .mrcard.mra:not([data-ovt=fcut], [data-ovt=isle], [data-ovt=nova]) .mra-ph .mra-f { width: 154px; height: 154px; } .mra-sr { padding: 1px 0 2px; } .mra-box { padding: 8px 14px 9px; } .mra-b { padding: 12px 22px; } .mra-tile { padding: 8px 14px; }
+}
 .mra-pic:not([hidden]) { display: block; max-width: 760px; }
 @media (max-width: 1040px) { .mra-star { right: 190px; } .mra-star b { font-size: 24px; } .mra-star strong { font-size: 52px; } .mra-ph { width: 150px; height: 150px; } .mra-ph .mra-f { width: 140px; height: 140px; } .mra-t { font-size: 20px; } .mra-t img { height: 44px; } .mra-tiles, .mra-tiles.n3 { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 760px) { .mra-hero { min-height: 0; padding: 16px; } .mra-star { position: static; text-align: left; justify-items: start; margin-top: 12px; } .mra-ph { display: none; } .mra-line { max-width: none; } .mra-sc { gap: 12px; } .mra-tiles, .mra-tiles.n2, .mra-tiles.n3 { grid-template-columns: 1fr; } }
@@ -13416,3 +13447,18 @@ html[data-theme="light"] .mra-rts > span.hi b { color: #15803d; } html[data-them
 .mra-stats.aw .mra-sr i { background: var(--gold, #e9b949); } .mra-stats.aw .mra-sr i u { background: rgba(148,163,184,.6); border-right: 2px solid rgba(0,0,0,.55); } .mra-stats:not(.aw) .mra-sr i u { border-right: 2px solid rgba(0,0,0,.55); }
 .mra-rts > span.wf { padding: 2px 9px 2px 3px; align-items: center; gap: 7px; } .mra-rfw { width: 26px; height: 26px; border-radius: 50%; overflow: hidden; flex: 0 0 26px; display: block; background: rgba(127,127,127,.25); } .mra-rfw > * { width: 26px; height: 26px; object-fit: cover; object-position: 50% 12%; display: block; margin: 0; padding: 0; border-radius: 0; font-size: 9px; } .mra-rfw > [hidden] { display: none !important; }
 html[data-theme="light"] .mra-stats h4 b.me, html[data-theme="light"] .mra-stats.aw .mra-sr.w b:last-of-type { color: #9a6a00; }
+
+/* chat-read-a-v1 (jacob 12-24 '채팅 글을 좀더 읽기편하게', card 'A 숨 쉬는 한 줄'): in the chat over the game the words come first.
+   Bigger, white words with air between the rows; nicknames and badges small and faint; no mark after the words. The window itself is unchanged. */
+html.overlay #ovFan .ov-fan:not(.ov-fan-sample) .ovf-rl > .fc-m:not(.sys):not(.don):not(.subm) { font-size: 16px; line-height: 1.82; }
+html.overlay #ovFan .ov-fan:not(.ov-fan-sample) .ovf-rl > .fc-m:not(.sys):not(.don):not(.subm) > .fc-t { color: #fff; font-weight: 500; }
+html.overlay #ovFan .ov-fan:not(.ov-fan-sample) .ovf-rl > .fc-m:not(.don):not(.subm) > .fc-n:not(.st-bj):not(.st-mgr):not(.st-me) { font-size: 12.5px; font-weight: 600 !important; opacity: .64; margin-right: 7px; }
+html.overlay #ovFan .ov-fan:not(.ov-fan-sample) .ovf-rl > .fc-m:not(.don):not(.subm) > :is(.fc-mo, .fc-tier) { opacity: .6; background: none !important; font-weight: 600; }
+html.overlay #ovFan .ov-fan:not(.ov-fan-sample) .ovf-rl > .fc-m .cc-em { display: none !important; }
+
+/* chat-read-a-v1b: nicknames in three families only (fans cool grey, members with a badge warm, staff keep their own colour); words size by the setting 채팅 설정 › FM 위 채팅 글씨 */
+html.overlay #ovFan .ov-fan:not(.ov-fan-sample) .ovf-rl > .fc-m:not(.don):not(.subm) > .fc-n:not(.st-bj):not(.st-mgr):not(.st-me):not(.st-pl) { color: var(--uin33, #b9c6da) !important; }
+html.overlay #ovFan .ov-fan:not(.ov-fan-sample) .ovf-rl > .fc-m:not(.don):not(.subm):has(> .fc-mo) > .fc-n:not(.st-bj):not(.st-mgr):not(.st-me):not(.st-pl) { color: var(--uic3_18_1, #fde68a) !important; }
+html.overlay #ovFan .ov-fan.ovf-fs-l:not(.ov-fan-sample) .ovf-rl > .fc-m:not(.sys):not(.don):not(.subm) { font-size: 17.5px; }
+html.overlay #ovFan .ov-fan.ovf-fs-xl:not(.ov-fan-sample) .ovf-rl > .fc-m:not(.sys):not(.don):not(.subm) { font-size: 19px; }
+html.overlay #ovFan .ov-fan.ovf-fs-xl:not(.ov-fan-sample) .ovf-rl > .fc-m:not(.don):not(.subm) > .fc-n:not(.st-bj):not(.st-mgr):not(.st-me) { font-size: 13.5px; }

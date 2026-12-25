@@ -17,8 +17,8 @@ namespace SeasonReview
             ("mcard","경기 카드"), ("notice","짧은 알림"), ("recap","결산 최근 경기"),
             ("info","경기 기록 따로"), ("pp","선수 기록 따로")   // no page here: the fan chat carries both; taking them out is chosen in 오버레이 설정, which hides them in the chat too (jacob 12-23 14:28 KST)
         };
-        private static readonly string[] QuickCaptionPlaces = { "board", "chat", "solo" };
-        private static readonly string[] QuickCaptionLabels = { "정보판 아래", "채팅 안", "따로" };
+        private static readonly string[] QuickCaptionPlaces = { "board", "one", "chat", "solo" };
+        private static readonly string[] QuickCaptionLabels = { "정보판 아래", "합치기", "채팅 안", "따로" };
         // style-4-v1: the four of the web's 👁 panel, in its order and with its names.
         private static readonly string[] QuickIdsLook = { "h", "a", "e", "c" };
         private static readonly string[] QuickNames = { "방송 유리판", "클럽 임팩트", "골 특보", "나이트 매치" };
@@ -77,10 +77,11 @@ namespace SeasonReview
                 string id = QuickItems[i].Id;
                 if (QuickResolved(id)) bits |= 1 << i;
             }
+            string capWhere = _capOne && _capWhere == "board" ? "one" : _capWhere;
             int look = Array.IndexOf(QuickIdsLook, InFmCfg.GoalLook);
             if (look < 0) look = 0;
-            bool changed = bits != _quickMask || look != _quickLook || _quickWhere != _capWhere;
-            _quickWhere = _capWhere;
+            bool changed = bits != _quickMask || look != _quickLook || _quickWhere != capWhere;
+            _quickWhere = capWhere;
             _quickLook = look;
             _quickMask = bits;
             _quickOn = Screen.width >= 480 && Screen.height >= 300 && InFmCfg.QuickEnabledFor(bits != 0);
@@ -320,8 +321,8 @@ namespace SeasonReview
             for (int i = 0; i < QuickCaptionPlaces.Length; i++)
             {
                 string where = QuickCaptionPlaces[i];
-                float x = i == 0 ? 65 : i == 1 ? 159 : 235;
-                float w = i == 0 ? 90 : i == 1 ? 72 : 63;
+                float x = i == 0 ? 65 : i == 1 ? 145 : i == 2 ? 200 : 255;   // board-one-v1: four places in one row
+                float w = i == 0 ? 77 : i == 3 ? 43 : 52;
                 var option = q.CaptionOptions[i] = QuickLabel(q.CaptionRow, u, x, 0, w, 32,
                     QuickCaptionLabels[i], 12f, QuickText, true);
                 Round(option, 5 * u);
@@ -405,12 +406,12 @@ namespace SeasonReview
         private void PlaceQuick(QuickView q)
         {
             float sw = q.ScreenW / q.K, sh = q.ScreenH / q.K;
-            float gap = 5f / q.K, top = Mathf.Max(60 * q.U, sh * (56f / 819f));
+            float gap = 5f / q.K, top = _mvQuick.HasCustomPos ? gap : Mathf.Max(60 * q.U, sh * (56f / 819f));   // free-place-v1
             float w = (q.Open ? 322 : QuickClosedW) * q.U, h = QuickHeight(q) * q.U;
             float x = Mathf.Clamp(_mvQuick.PosX, gap, sw - gap - w);
             float y = Mathf.Clamp(_mvQuick.PosY, top, sh - gap - h);
             q.AtBreak = QuickBreak();
-            if (q.AtBreak && !q.Open)
+            if (q.AtBreak && !q.Open && !_mvQuick.HasCustomPos)
             {
                 x = Mathf.Clamp(sw * .66f, gap, sw - gap - w);
                 y = gap;

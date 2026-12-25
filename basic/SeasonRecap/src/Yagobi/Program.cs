@@ -1165,7 +1165,7 @@ namespace Yagobi
             Task.Run(() =>
             {
                 string json = null;
-                try { if (tick) { if (!YStat.Pending) return; YStat.Tick(); } json = YStat.Json(); } catch (Exception error) { YLog.Write("[Yagobi Stat] 확인 실패: " + error.Message); }   // nothing waiting = no process list, no report
+                try { if (tick) { if (!YStat.Pending) { YStat.KeepCfg(); return; } YStat.Tick(); } json = YStat.Json(); } catch (Exception error) { YLog.Write("[Yagobi Stat] 확인 실패: " + error.Message); }   // nothing waiting = no process list, no report
                 finally { Interlocked.Exchange(ref _ysBusy, 0); }
                 if (json == null || (tick && json == _ysLast)) return;
                 _ysLast = json;

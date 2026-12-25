@@ -53,6 +53,7 @@ namespace SeasonReview
             var v = _igBand;
             if (v?.Ready != true) return;
             SyncGoalFx();
+            if (_igMode == IgMode.None && !_gtOn) GoalRoom(v);   // goal-room-v1
             if (_igMode == IgMode.None && GoalFxId == null && !R3KickHold()) KeepLabLook();   // goal-base-v1: a new look or club is painted between goals
             string want = R3Style("goal");
             if (want != (v.R3?.Style ?? "") && (want.Length == 0 || !R3KickHold()))

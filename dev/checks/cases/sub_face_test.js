@@ -14,5 +14,5 @@ assert.equal(ctx.faceOf(d, { name: 'constructor' }), undefined);
 assert.equal(ctx.faceOf({ squad: [{ name: 'Che Adams', id: 5 }] }, { name: 'Che Adams' }), '/img/face/5');   // a new squad list replaces the table
 assert.equal(ctx.faceOf({}, { name: 'Che Adams' }), undefined); assert.equal(ctx.faceOf(null, null), undefined);
 assert.ok(!/\.test\(String\([\w[\].]+\.id\)\) \? '\/img\/face\/' \+ [\w[\].]+\.id : undefined/.test(src.replace(/var face = function \(n, id\).*|if \(q\.length === 1.*/g, '')), 'a card still reads the photo from the live id only');
-assert.ok(/mid = c\.sf\.slice\(0, 2\)\.map\(r => '<div class="p3 sf"/.test(cb) && /shirt\(nm\) \+ \(okFace\(f\)/.test(cb));
+assert.ok(/mid = c\.sf\.slice\(0, 2\)\.map\(r => '<div class="p3 sf"/.test(cb) && /\(sh \|\| shirt\(nm\)\) \+ \(okFace\(f\)/.test(cb));
 console.log('PASS sub_face ' + path.relative(process.cwd(), live));

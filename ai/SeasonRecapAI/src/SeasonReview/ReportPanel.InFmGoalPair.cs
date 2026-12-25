@@ -11,25 +11,25 @@ namespace SeasonReview
     internal sealed partial class ReportPanel
     {
         private const float PairCell = 130f, PairMain = 676f, PairLeft = 66f, PairWide = 1148f;
-        private const float PillHigh = 107f, PillGap = 15f, PillLeast = 300f, PillMost = 710f, PillRoom = 1440f;   // goal-base-v1: the free plate's two equal cells
+        private const float RowHigh = 92f, RowFace = 72f, RowText = 88f, RowCut = 593f;   // goal-one-v1: the free scene's names, a row of the sheet itself (units of the sheet)
         private const float PairSize = .7f;   // pair-small-v1 (jacob 12-23 17:16 KST "저 네모들 좀더 작게", "30퍼까지도 괜찮을듯"): the two cells beside the plate's own size
 
         private sealed class PairMan
         {
-            internal LabPart Part, Number;
+            internal LabPart Part;
             internal VisualElement Base, Back, Photo, Shirt, Plate, Edge;
-            internal Label ShirtNo, Figure, Name, Sub, Chip;
-            internal Texture2D PlateArt, NumberArt, Shown;
-            internal string Who, FaceKey, No, NumberFor;
+            internal Label ShirtNo, Name, Sub, Chip;
+            internal Texture2D PlateArt, Shown;
+            internal string Who, FaceKey, No, Line, Note, Min;   // Line, Note, Min: the words of the sheet's row, put together in LayoutSheetRow
             internal bool Theirs, Ours;
-            internal float X, W, NumberW, NumberH;   // units
+            internal float X, W;   // units
         }
 
         private sealed class PairRow
         {
-            internal VisualElement Root; internal LabPart Stage;
+            internal VisualElement Root; internal LabPart Stage, Ground, Split;
             internal readonly PairMan[] Men = new PairMan[2];
-            internal string Style;                 // "row-<scene>", "pill" under the free plate, or "" for the flat cells of the other bands
+            internal string Style;                 // "row-<scene>", "pill" for the row of the free sheet, or "" for the flat cells of the other bands
             internal bool Pill => Style == "pill";
             internal GoalFxArt Art; internal Task<GoalFxArt> Loading; internal Texture2D ShirtArt;
             internal int PlateKind = -1, PlateClub = -1;
@@ -43,7 +43,7 @@ namespace SeasonReview
         private PairRow _pair;
 
         // True only while the names really are on screen, so FM's own caption stays whenever ours could not come.
-        internal bool GoalPeopleShowing => _pair?.Up == true ||
+        internal bool GoalPeopleShowing => _pair?.Up == true || FoeLineNamed ||
             _igBand?.Styled == true && _igMode == IgMode.Band && _igBind is GoalBind.None or GoalBind.Refresh && _igHasIncident;
 
         // The usual band writes the scorer itself. With the row under it, it names the club, so nobody is on screen twice.
@@ -59,7 +59,7 @@ namespace SeasonReview
 
         private static void DropPairArt(PairRow r)
         {
-            foreach (var man in r.Men) { if (man == null) continue; DropBandTexture(ref man.PlateArt); DropBandTexture(ref man.NumberArt); man.NumberFor = null; }
+            foreach (var man in r.Men) { if (man != null) DropBandTexture(ref man.PlateArt); }
             DropBandTexture(ref r.ShirtArt);
             r.PlateKind = r.PlateClub = -1; r.Art = null; r.Loading = null; r.Broken = false;
         }
@@ -70,6 +70,7 @@ namespace SeasonReview
             if (r == null || !r.Up && r.Bound < 0) return;
             r.Up = false; r.Bound = -1; r.Goal = -1;
             SetScorerDisplay(r.Root, false);
+            if (r.Pill && _igBand?.Lab is { Ready: true } sheet) { ShapeSheet(sheet); PlaceLabLine(sheet); }
         }
 
         // After the plate's own frame. Costs a few comparisons while nothing changes.
@@ -78,7 +79,7 @@ namespace SeasonReview
             var g = _goalPair; var v = _igBand;
             if (v == null) return;
             bool plate = _igMode is IgMode.Band or IgMode.Moment or IgMode.Check && _igBind is GoalBind.None or GoalBind.Refresh && !v.Folded;
-            if (!plate || g?.Scorer?.Name is not { Length: > 0 }) { HideGoalPair(); return; }
+            if (!plate || FoeLineUp || g?.Scorer?.Name is not { Length: > 0 }) { HideGoalPair(); return; }
             bool lab = GoalLabOn, scene = lab && _fx?.Active == true, letters = !lab && v.Styled;
             if (scene && _fx.Live == null) return;                                   // the clock starts with the first picture
             if (letters && (g.Assist == null || v.R3?.Style == "g")) { HideGoalPair(); return; }   // those bands write the scorer, one of them both
@@ -97,7 +98,7 @@ namespace SeasonReview
                     r.Art = done.IsCompletedSuccessfully ? done.Result : null;
                     if (r.Art == null) { FailGoalPair(done.Exception?.GetBaseException().Message ?? "no art"); return; }
                 }
-                float start = _igMode == IgMode.Check ? scene ? 1.2f : .5f : _igMode != IgMode.Moment ? lab ? 1.2f : .7f : scene ? 1.6f : LabPre(v.Lab.Kind) + 1.2f;
+                float start = _igMode == IgMode.Check ? scene ? 1.2f : .5f : _igMode != IgMode.Moment ? lab ? scene ? 1.2f : 1.05f : .7f : scene ? 1.6f : LabPre(v.Lab.Kind) + 1.05f;
                 if (age < start || total - age < .8f && !r.Up) return;               // a name in the last moment stays away
                 if (r.Goal != LabGoalKey) { HideGoalPair(); r.Goal = LabGoalKey; }
                 if (r.Bound != _goalPairSerial) BindGoalPair(r, g, now, letters);
@@ -120,7 +121,7 @@ namespace SeasonReview
             HideGoalPair(); DropPairArt(r);
             r.Style = style;
             if (r.Root == null) MakeGoalPair(r);
-            if (_clip) r.Root.style.overflow = r.Pill ? _hidden : new StyleEnum<Overflow>(Overflow.Visible);   // the free cells drop out from under the plate
+            if (_clip) r.Root.style.overflow = r.Pill ? _hidden : new StyleEnum<Overflow>(Overflow.Visible);   // the row drops out from under the sheet
             if (style.Length > 0 && !r.Pill) r.Loading = Task.Run(() => GoalFxArt.Load(style));   // System only on this worker
         }
 
@@ -128,6 +129,7 @@ namespace SeasonReview
         {
             r.Root = BandBox(_igCard);
             r.Stage = LabBox(r.Root);
+            r.Ground = LabBox(r.Stage.Box); r.Split = LabBox(r.Stage.Box);
             SetScorerDisplay(r.Root, false);
             for (int i = 1; i >= 0; i--)
             {
@@ -141,8 +143,6 @@ namespace SeasonReview
                 m.ShirtNo = BandLabel(m.Shirt, Color.white);
                 m.Plate = BandBox(m.Part.Box);
                 m.Edge = BandBox(m.Part.Box);
-                m.Number = LabBox(m.Part.Box);
-                m.Figure = BandLabel(m.Part.Box, Color.white, TextAnchor.MiddleLeft);
                 m.Name = BandLabel(m.Part.Box, Color.white, TextAnchor.MiddleLeft);
                 m.Sub = BandLabel(m.Part.Box, Color.white, TextAnchor.MiddleLeft);
                 m.Chip = BandLabel(m.Part.Box, Color.white);
@@ -160,10 +160,11 @@ namespace SeasonReview
             if (!flat && (r.PlateKind != kind || r.PlateClub != club)) PaintPairPlates(r, kind, club);
             FillPairMan(r, 0, g.Scorer, g.Theirs != own, kind, club,
                 VarOn ? SceneWords.Say("판정을 기다려요") : own ? SceneWords.OwnGoal(g.Theirs) : SceneWords.Season(true, g.Scorer.SeasonGoals), g.Kind == GoalPair.GoalKind.Penalty ? SceneWords.Say("페널티") : "");
+            string min = g.Minute?.Trim().TrimEnd('\'', '′') ?? ""; r.Men[0].Min = min.Length > 0 ? min + "′" : "";
             var helper = own || string.IsNullOrWhiteSpace(g.Assist?.Name) ? null : g.Assist;
-            FillPairMan(r, 1, helper, g.Theirs, kind, club, helper == null ? "" : VarOn ? SceneWords.Say("판정을 기다려요") : SceneWords.Season(false, helper.SeasonAssists), "");
+            FillPairMan(r, 1, helper, g.Theirs, kind, club, helper == null ? "" : VarOn && !r.Pill ? SceneWords.Say("판정을 기다려요") : SceneWords.Season(false, VarOn ? null : helper.SeasonAssists), "");
             r.Bound = _goalPairSerial; r.Settled = false; r.Up = true;
-            if (first) { r.In = now; r.HelperIn = now.AddSeconds(letters ? 0 : r.Pill ? .18 : .2); }
+            if (first) { r.In = now; r.HelperIn = now.AddSeconds(letters ? 0 : r.Pill ? .1 : .2); }
             else if (!had && helper != null) r.HelperIn = now.AddSeconds(.12);      // the scorer moves over, then the assister comes in
             LayoutGoalPair(r);
             RefreshPairPictures();
@@ -186,7 +187,6 @@ namespace SeasonReview
                 DropBandTexture(ref r.Men[i].PlateArt);
                 var p = r.Art.RowPlate(i, kind, club, true);
                 SetPicture(r.Men[i].Plate, r.Men[i].PlateArt = BakeLabPixels(p.W, p.H, p.Rgba) ?? throw new Exception("no texture"));
-                r.Men[i].NumberFor = null;
             }
             DropBandTexture(ref r.ShirtArt);
             var s = r.Art.RowPlate(2, kind, club, true);
@@ -206,26 +206,15 @@ namespace SeasonReview
             m.No = no;
             Color Ink(string[] list, int at) { int rgb = r.Art.RowInk(list[at], kind, club); return Pc((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb); }
             bool flat = spec == null; var lab = r.Pill ? _igBand.Lab.Look : null;
-            m.Figure.style.color = new StyleColor(lab != null ? LabInk(lab.Accent) : Color.white);
-            SetScorerDisplay(m.Figure, lab != null && i == 0 && no != null);
             m.Name.style.color = new StyleColor(lab != null ? LabInk(lab.Text) : flat ? r.Look.Text : Ink(spec.Name, 0));
-            m.Sub.style.color = new StyleColor(lab != null ? LabInk(lab.Sub) : flat ? r.Look.Accent : Ink(spec.Sub, 0));
+            m.Sub.style.color = new StyleColor(lab != null ? LabInk(lab.Dim) : flat ? r.Look.Accent : Ink(spec.Sub, 0));
             m.Chip.style.color = new StyleColor(lab != null ? LabInk(LabOn(lab.Accent)) : flat ? r.Look.Bg : Ink(spec.Chip, 1));
             m.Chip.style.backgroundColor = new StyleColor(lab != null ? LabInk(lab.Accent) : flat ? r.Look.Accent : Ink(spec.Chip, 0));
+            m.Line = line; m.Note = chip.Length > 0 ? "PK" : "";
+            if (r.Pill) line = chip = "";
             m.Sub.text = line; m.Chip.text = chip; m.ShirtNo.text = no ?? "";
             SetScorerDisplay(m.Chip, chip.Length > 0);
-            // The figure beside the scorer's name, in the scene's own numerals.
-            string figure = i == 0 && !flat && no != null ? no : null;
-            if (figure != m.NumberFor)
-            {
-                DropBandTexture(ref m.NumberArt); m.NumberW = 0f; m.NumberFor = figure;
-                if (figure != null && r.Art.RowNumber(figure, 40f, kind, club, Mathf.Clamp(PpPanelScale(), .8f, 1.6f), true) is { } a && BakeLabPixels(a.W, a.H, a.Rgba) is { } art)
-                {
-                    m.NumberArt = art; m.NumberW = a.Uw; m.NumberH = a.Uh;
-                    SetPicture(m.Number.Box, art);
-                }
-            }
-            SetScorerDisplay(m.Number.Box, m.NumberArt != null);
+            // no-plain-number-v1 (jacob 12-24, a goal scene: "저 앞 18은 머지"): the shirt number before the name read as a count of goals. It stays on the shirt.
         }
 
         // The photo, else his shirt with the number, else the crest of his club. Also called when a picture finishes loading.
@@ -256,7 +245,8 @@ namespace SeasonReview
 
         private void LayoutGoalPair(PairRow r)
         {
-            if (r.Pill) { LayoutPills(r); return; }
+            if (r.Pill) { LayoutSheetRow(r); return; }
+            SetScorerDisplay(r.Ground.Box, false); SetScorerDisplay(r.Split.Box, false);
             var v = _igBand; var spec = r.Art?.Row;
             bool flat = spec == null;
             float w = v.Width, h = v.Height, plate = flat ? w / PairWide : v.Lab.U, u = r.U = plate * PairSize, gap = flat ? 12f : spec.Gap;
@@ -289,15 +279,9 @@ namespace SeasonReview
                 SetScorerDisplay(m.Base, flat); SetScorerDisplay(m.Plate, !flat);
                 SetScorerDisplay(m.Edge, flat);
                 LayoutPairPhoto(r, m);
-                float tx = flat ? main ? 156f : 132f : spec.Text[i], room = m.W - tx - 26f, at = tx;
-                if (m.NumberW > 0f)
-                {
-                    BandRect(m.Number.Box, tx * u, (64f - 21f - m.NumberH / 2f) * u, m.NumberW * u, m.NumberH * u);
-                    at += m.NumberW + 14f;
-                }
-                string shown = PairName(m.Who, flat && main && m.No != null ? room - (BandEm(m.No) + .34f) * 44f : room - (at - tx), main ? 51.4f : 34.3f, main ? 38f : 27f, out float size);   // pair-name-v1 (jacob 12-23 17:51 KST "이름40퍼는 줄여도될듯"): with PairSize and GoalFit a name is 60 % of what it was
-                if (flat && main && m.No != null) { shown = m.No + " " + shown; size = Mathf.Min(size, room / BandEm(shown)); }
-                PairText(m.Name, shown, at, main ? 45f : 49f, room - (at - tx), size, u);
+                float tx = flat ? main ? 156f : 132f : spec.Text[i], room = m.W - tx - 26f;
+                string shown = PairName(m.Who, room, main ? 51.4f : 34.3f, main ? 38f : 27f, out float size);   // pair-name-v1 (jacob 12-23 17:51 KST "이름40퍼는 줄여도될듯"): with PairSize and GoalFit a name is 60 % of what it was
+                PairText(m.Name, shown, tx, main ? 45f : 49f, room, size, u);
                 float line = main ? 37f : 31f, em = BandEm(m.Sub.text) * 1.15f /* pair-fit-v1 (PC 12-23 "시즌 25호…"): FM's letters are wider than the estimate */, chip = m.Chip.text.Length > 0 ? BandEm(m.Chip.text) * 27f + 24f : 0f;
                 float wide = Mathf.Min(room - (chip > 0f ? chip + 16f : 0f), em * line);
                 PairText(m.Sub, m.Sub.text, tx, main ? 93f : 92f, chip > 0f ? wide + 12f : room, Mathf.Min(line, wide / em), u);
@@ -307,52 +291,54 @@ namespace SeasonReview
             }
         }
 
-        // Under the free plate: two cells of one width that meet in the exact middle, as wide as the longer name needs. One alone stands in the middle.
-        private void LayoutPills(PairRow r)
+        // The row of the free sheet: face, name and minute on the left, the season's count large on the right. A slanted line parts the two men;
+        // a scorer alone has his count right behind the name, so it does not stand a whole row away.
+        private void LayoutSheetRow(PairRow r)
         {
-            var g = _igBand.Lab; float plate = g.U, u = r.U = plate * PairSize;
+            var g = _igBand.Lab; float u = r.U = g.U;
             r.Over = PairOver(r);
-            float y = r.Over ? LabTop - LabGap - PillHigh * PairSize - (LabHasLine(g) ? 46f : 0f) : LabTop + LabHigh + LabGap;
-            BandRect(r.Root, (LabBoxW - PillRoom * PairSize) * .5f * plate, y * plate, PillRoom * u, PillHigh * u);
-            BandRect(r.Stage.Box, 0, 0, PillRoom * u, PillHigh * u);
-            const float text = 122f, end = 40f, mid = PillRoom * .5f;
-            float wide = PillLeast;
-            foreach (var m in r.Men)
-            {
-                if (m.Who == null) continue;
-                bool main = ReferenceEquals(m, r.Men[0]);
-                float no = main && m.No != null ? BandEm(m.No) * 44f + 14f : 0f, chip = m.Chip.text.Length > 0 ? BandEm(m.Chip.text) * 27f + 38f : 0f;
-                wide = Mathf.Max(wide, text + end + Mathf.Max(no + BandEm(NoEmoji(m.Who)) * (main ? 44f : 38f), BandEm(m.Sub.text) * 28f * 1.15f + chip));
-            }
-            wide = Mathf.Min(wide, PillMost);
+            BandRect(r.Root, SheetLeft * u, (r.Over ? LabTop - RowHigh : LabTop + LabHigh) * u, SheetWide * u, RowHigh * u);
+            BandRect(r.Stage.Box, 0, 0, SheetWide * u, RowHigh * u);
+            BandRect(r.Ground.Box, 0, 0, SheetWide * u, RowHigh * u);
+            var ground = r.Ground.Box.style; ground.backgroundColor = new StyleColor(LabInk(g.Look.Main));
+            StyleLength round = new StyleLength(SheetRound * u), none = new StyleLength(0f);
+            ground.borderTopLeftRadius = ground.borderTopRightRadius = r.Over ? round : none;
+            ground.borderBottomLeftRadius = ground.borderBottomRightRadius = r.Over ? none : round;
+            BandRect(r.Split.Box, (RowCut - 1.25f) * u, 14f * u, 2.5f * u, (RowHigh - 28f) * u);
+            r.Split.Box.style.backgroundColor = new StyleColor(LabInk(g.Look.Text, .22f));
             bool both = r.Men[1].Who != null;
+            SetScorerDisplay(r.Ground.Box, true); SetScorerDisplay(r.Split.Box, both);
+            string Ink(int rgb) => "<color=#" + rgb.ToString("x6") + ">";
+            string Size(float size) => FormattableString.Invariant($"<size={size * u:0.##}>");
             for (int i = 0; i < 2; i++)
             {
                 var m = r.Men[i]; bool main = i == 0;
-                m.W = wide; m.X = !both ? mid - wide * .5f : main ? mid - PillGap * .5f - wide : mid + PillGap * .5f;
-                BandRect(m.Part.Box, m.X * u, 0, wide * u, PillHigh * u);
+                m.X = main ? 20f : 628f; m.W = !main ? 536f : both ? 530f : SheetWide - 40f;
+                BandRect(m.Part.Box, m.X * u, 0, m.W * u, RowHigh * u);
                 if (m.Who == null) continue;
-                BandRect(m.Base, 0, 0, wide * u, PillHigh * u);
-                m.Base.style.backgroundColor = new StyleColor(LabInk(main ? g.Look.Main : g.Look.Deep));
-                Round(m.Base, PillHigh * .5f * u);
-                SetScorerDisplay(m.Base, true); SetScorerDisplay(m.Plate, false); SetScorerDisplay(m.Edge, false); SetScorerDisplay(m.Number.Box, false);
+                SetScorerDisplay(m.Base, false); SetScorerDisplay(m.Plate, false); SetScorerDisplay(m.Edge, false);
                 LayoutPairPhoto(r, m);
-                float room = wide - text - end, at = text;
-                if (main && m.No != null)
+                m.Name.enableRichText = m.Sub.enableRichText = true;
+                var (count, unit) = GoalCount.Split(m.Line);
+                string figure = count.Length == 0 ? Size(26f) + Ink(g.Look.Dim) + PanelText.Escape(unit) + "</color></size>"
+                    : Size(46f) + Ink(main && !m.Theirs ? g.Look.Accent : g.Look.Text) + count + "</color></size>" + Size(22f) + Ink(g.Look.Dim) + " " + unit + "</color></size>";
+                float wide = count.Length == 0 ? BandEm(unit) * 27f : BandEm(count) * 48f + BandEm(unit) * 24f + 8f;
+                bool alone = main && !both;
+                float room = m.W - RowText - wide - 18f, more = 0f, size = 0f; string name = "", after = "";
+                // A long name comes before what stands behind it: the penalty mark goes first, then the minute.
+                for (int keep = 2; keep >= 0 && size < 28f; keep--)
                 {
-                    float no = BandEm(m.No) * 44f;
-                    PairText(m.Figure, m.No, at, 35f, no + 10f, 44f, u);   // pill-gap-v1 (PC 12-23): FM draws the letters taller than the preview, name and line touched
-                    at += no + 14f;
+                    after = ""; more = 0f;
+                    void Behind(string text, int ink) { after += "  " + Size(24f) + Ink(ink) + PanelText.Escape(text) + "</color></size>"; more += BandEm(text) * 25f + 22f; }
+                    if (keep > 0 && !string.IsNullOrEmpty(m.Min)) Behind(m.Min, g.Look.Dim);
+                    if (keep > 1 && !string.IsNullOrEmpty(m.Note)) Behind(m.Note, g.Look.Accent);
+                    name = PairName(m.Who, room - more, 35f, 28f, out size);
                 }
-                string shown = PairName(m.Who, room - (at - text), main ? 44f : 38f, main ? 34f : 31f, out float size);
-                PairText(m.Name, shown, at, 35f, room - (at - text), size, u);
-                float line = 28f, em = BandEm(m.Sub.text) * 1.15f, chip = m.Chip.text.Length > 0 ? BandEm(m.Chip.text) * 27f + 24f : 0f;
-                float free = room - (chip > 0f ? chip + 14f : 0f), sub = Mathf.Min(free, em * line);
-                PairText(m.Sub, m.Sub.text, text, 80f, free, Mathf.Min(line, free / em), u);
-                if (chip <= 0f) continue;
-                BandRect(m.Chip, (text + sub + 14f) * u, 64f * u, chip * u, 33f * u);
-                m.Chip.style.fontSize = 24f * u; Round(m.Chip, 9f * u);
+                m.Sub.style.unityTextAlign = new StyleEnum<TextAnchor>(alone ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight);
+                PairText(m.Name, PanelText.Escape(name) + after, RowText, RowHigh * .5f, room, size, u);
+                PairText(m.Sub, figure, alone ? RowText + BandEm(name) * size + more + 26f : m.W - wide - 40f, RowHigh * .5f, wide + 40f, 34f, u);
             }
+            ShapeSheet(g); PlaceLabLine(g);
         }
 
         // No room below the plate: measured against the screen, since a moved scene's holder is only as tall as the scene.
@@ -360,16 +346,16 @@ namespace SeasonReview
         {
             r.Looked = Environment.TickCount;
             var v = _igBand; var spec = r.Art?.Row; bool flat = spec == null;
-            float u = flat && !r.Pill ? v.Width / PairWide : v.Lab.U, y = r.Pill ? LabTop + LabHigh + LabGap : flat ? v.Height / u + 10f : spec.Y - FxTop;
+            float u = flat && !r.Pill ? v.Width / PairWide : v.Lab.U, y = r.Pill ? LabTop + LabHigh : flat ? v.Height / u + 10f : spec.Y - FxTop;
             var card = _igCard.worldBound;
-            return card.height > 1f && card.y + (y + (r.Pill ? PillHigh : PairCell) * PairSize) * u * card.height / v.Height > Screen.height / PpPanelScale() + 1f;
+            return card.height > 1f && card.y + (y + (r.Pill ? RowHigh : PairCell * PairSize)) * u * card.height / v.Height > Screen.height / PpPanelScale() + 1f;
         }
 
         private void LayoutPairPhoto(PairRow r, PairMan m)
         {
             int i = ReferenceEquals(m, r.Men[0]) ? 0 : 1; float u = r.U; var spec = r.Art?.Row;
-            float d = r.Pill ? 97f : i == 0 ? 106f : 90f;
-            float[] box = spec?.Hole[i] ?? (r.Pill ? new[] { 5f, 5f, d, d } : new[] { i == 0 ? 28f : 22f, (PairCell - d) / 2f, d, d });
+            float d = r.Pill ? RowFace : i == 0 ? 106f : 90f;
+            float[] box = spec?.Hole[i] ?? (r.Pill ? new[] { 0f, (RowHigh - d) / 2f, d, d } : new[] { i == 0 ? 28f : 22f, (PairCell - d) / 2f, d, d });
             float bw = box[2] * u, bh = box[3] * u;
             BandRect(m.Back, box[0] * u, box[1] * u, bw, bh);
             m.Back.style.backgroundColor = new StyleColor(Pc(223, 228, 236));
@@ -414,18 +400,28 @@ namespace SeasonReview
 
         private void AnimateGoalPair(PairRow r, DateTime now, float left)
         {
-            float leave = Mathf.Clamp01(r.Pill ? (left - LabLeave * .55f) / (LabLeave * .45f) : left / .2f);   // the free cells go up first, then the plate closes
+            float leave = Mathf.Clamp01(r.Pill ? (left - LabLeave * .55f) / (LabLeave * .45f) : left / .2f);   // the row goes up first, then the sheet closes
             if (r.Settled && leave >= 1f) return;
-            r.Stage.Pose(0, r.Pill ? (1f - leave) * (1f - leave) * (r.Over ? 1f : -1f) * PillHigh * r.U : 0f, r.Pill ? leave > 0f ? 1f : 0f : leave);
+            r.Stage.Pose(0, r.Pill ? (1f - leave) * (1f - leave) * (r.Over ? 1f : -1f) * RowHigh * r.U : 0f, r.Pill ? leave > 0f ? 1f : 0f : leave);
             if (r.Settled) return;
             float u = r.U;
             float In(DateTime at, float length) { float p = 1f - Mathf.Clamp01((float)(now - at).TotalSeconds / length); return 1f - p * p * p; }
             float main = In(r.In, .32f), help = r.Men[1].Who == null ? 0f : In(r.HelperIn, .32f);
+            if (r.Pill)
+            {
+                float down = In(r.In, .38f), him = In(r.In.AddSeconds(.15), .32f), her = r.Men[1].Who == null ? 0f : In(r.HelperIn.AddSeconds(.15), .32f);
+                r.Ground.Pose(0, (1f - down) * (r.Over ? 1f : -1f) * RowHigh * u, down > 0f ? 1f : 0f);
+                r.Men[0].Part.Pose(0, (1f - him) * 16f * u, him);
+                r.Men[1].Part.Pose(0, (1f - her) * 16f * u, her);
+                r.Split.Pose(0, 0, her, 1f, 29f);
+                r.Settled = down >= 1f && him >= 1f && (r.Men[1].Who == null || her >= 1f);
+                return;
+            }
             // Alone the scorer stands in the middle. With an assister he is on the left, at once or by sliding there.
             bool together = (r.HelperIn - r.In).TotalSeconds < .3;
-            float over = r.Men[1].Who == null ? 1f : together ? 0f : 1f - In(r.HelperIn.AddSeconds(-.12), .3f), middle = (r.Pill ? PillRoom / 2f : 640f) - r.Men[0].W / 2f - r.Men[0].X, deep = r.Pill ? r.Over ? PillHigh : -PillHigh : 28f;
-            r.Men[0].Part.Pose(over * middle * u, (1f - main) * deep * u, r.Pill ? main > 0f ? 1f : 0f : main);
-            r.Men[1].Part.Pose(r.Pill ? 0f : (1f - help) * 24f * u, together || r.Pill ? (1f - help) * deep * u : 0f, r.Pill ? help > 0f ? 1f : 0f : help);
+            float over = r.Men[1].Who == null ? 1f : together ? 0f : 1f - In(r.HelperIn.AddSeconds(-.12), .3f), middle = 640f - r.Men[0].W / 2f - r.Men[0].X, deep = 28f;
+            r.Men[0].Part.Pose(over * middle * u, (1f - main) * deep * u, main);
+            r.Men[1].Part.Pose((1f - help) * 24f * u, together ? (1f - help) * deep * u : 0f, help);
             r.Settled = main >= 1f && (r.Men[1].Who == null || help >= 1f && over <= 0f);
         }
     }

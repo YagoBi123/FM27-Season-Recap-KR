@@ -39,6 +39,24 @@
 .s2a-art .s2a-static.sh-goal { border-radius:5px; }
 .s2a-art .s2a-static.sh-goal b { font-size:22px; font-weight:900; }
 .s2a-art .s2a-static.sh-rts b { padding:3px; font-size:11px; font-weight:900; }
+/* shop-real-v1: an item's own live CSS on its card, 178 x 89 */
+.s2a-art .s2a-real { white-space:nowrap; text-align:center; }
+.s2a-real > .ovpv { width:178px; height:89px; border-radius:5px; }
+.s2a-real > .sh9 { display:grid; place-items:center; width:170px; max-width:none; height:auto; max-height:85px; overflow:visible; }
+.s2a-real > .sh9 > * { min-width:0; }
+.s2a-real.r-mcsay > .sh9,.s2a-real.r-mcst > .sh9,.s2a-real.r-mctl > .sh9,.s2a-real.r-mcsub > .sh9 { display:block; }
+.s2a-real.r-ovfjc .fjc { height:auto!important; min-height:56px; }
+.s2a-real.r-cback .ovpv > span,.s2a-real.r-cpack .ovpv > span,.s2a-real.r-nplate .ovpv > span { display:grid; place-items:center; position:static; width:178px; height:89px; transform:none; }
+.s2a-real .ovpv .packpop { display:grid; place-items:center; position:static; width:178px; height:89px; padding:0; transform:none; background:none; }
+.s2a-art .s2a-real.s2a-real.s2a-real .ovpv .ynp-plate { box-sizing:border-box; width:156px!important; min-width:0!important; max-width:none; margin:0!important; padding:8px 6px!important; }
+.s2a-real .ovpv .gs.gt { grid-template-columns:46px minmax(0,1fr); width:164px; }
+.s2a-real .ovpv .gs .gt-tab { padding-left:5px; min-width:0; }
+.s2a-real .ovpv .gs .gt-tab s { font-size:6px!important; }
+.s2a-real .ovpv .gs .gt-mid { min-width:0; overflow:visible; }
+.s2a-real :is(.r-ovko,.r-ovwh,.r-ovft) .gt-v,.s2a-real.r-ovko .ovpv .gs .gt-v { font-size:10px!important; }
+.s2a-real.r-cback .yflip-back { position:static; width:58px; height:80px; }
+.s2a-art .s2a-real.r-cpack .ovpv .packpop .pack-box { position:static; box-sizing:border-box; width:132px!important; height:72px!important; min-width:0!important; min-height:0!important; max-width:none; margin:0!important; padding:0!important; display:grid; place-items:center; transform:none; }
+.s2a-real.r-cpack .cb-kicker { position:static; }
 .s2a-art .s2a-static,.s2a-art .s2a-static *,.s2a-art .s2a-static ::after,.s2a-art .s2a-static ::before,.s2a-art .sh-flow .ln { animation:none!important; }
 
 
@@ -200,12 +218,21 @@
 #ys2 .ys2-big .ys2-pick { gap:1em; padding:.58em .58em .95em }
 #ys2 .ys2-big .ys2-pick .ys2-flex { font-size:1.32em }
 #ys2 .ys2-big .ys2-pick .ys2-flex strong { font-size:1em }
-#ys2 .ys2-tilewrap :is(.ys2-heart,.ys2-eye) { position:absolute; z-index:2; width:2.1em; height:2.1em; border-radius:50%; background:#111315dc; top:1em; right:1em }
-#ys2 .ys2-tilewrap .ys2-eye { left:1em; right:auto; opacity:0 }
-#ys2 .ys2-tilewrap:focus-within .ys2-eye,#ys2 .ys2-tilewrap:hover .ys2-eye { opacity:1 }
-#ys2 .ys2-big .ys2-eye { inset:auto .85em .6em auto; opacity:1; background:none; color:var(--sub) }
+/* shop-real-v1: heart and eye stand on the caption line, never on the picture */
+#ys2 .ys2-tilewrap :is(.ys2-heart,.ys2-eye) { position:absolute; z-index:2; width:1.75em; height:1.75em; border-radius:50%; background:none; color:var(--sub); bottom:.55em; right:.35em }
+#ys2 .ys2-tilewrap .ys2-eye { right:2.05em }
+#ys2 .ys2-homecards .ys2-tilewrap :is(.ys2-heart,.ys2-eye) { bottom:2.75em }
+#ys2 .ys2-tilewrap :is(.ys2-heart,.ys2-eye):hover { color:var(--gold); background:#ffffff14 }
+#ys2 .ys2-tilewrap .ys2-pick .ys2-caption { padding:0 4.1em 0 .6em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#ys2 .ys2-pick .ys2-name { display:block; padding:0 .5em; font-size:var(--prominent); text-align:left }
+#ys2 .ys2-pick .ys2-name b { display:block }
+#ys2 .ys2-pick .ys2-name.ys2-long { font-size:calc(var(--prominent)*.9) }
+#ys2 .ys2-pick .ys2-caption strong { font-size:var(--base); font-weight:900; margin-right:.5em; color:var(--paper) }
+#ys2 .ys2-pick .ys2-caption strong.ys2-gold { color:var(--gold) }
+#ys2 .ys2-pick .ys2-caption strong.ys2-mint { color:var(--mint) }
+#ys2 .ys2-pick .ys2-name b,#ys2 .ys2-pick .ys2-flex b { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#ys2 .ys2-pick .ys2-long b { font-size:.86em }
 #ys2 .ys2-big .ys2-selected .ys2-eye,#ys2 .ys2-heart[aria-pressed=true] { color:var(--gold) }
-#ys2 .ys2-big .ys2-caption { padding-right:2.2em }
 #ys2 .ys2-big .ys2-caption.ys2-mint { color:var(--mint) }
 #ys2 .ys2-aside { display:flex; flex-direction:column; gap:var(--space) }
 #ys2 .ys2-mini-panel { margin-top:max(54px,9.2vh); gap:1.75vh }
@@ -228,6 +255,8 @@
 #ys2 .ys2-scene { flex:1 }
 #ys2 .ys2-stage-panel>.ys2-caption { padding:.25em .16em 0 }
 #ys2 .ys2-scenes { display:grid; gap:.65em; grid-template-columns:repeat(6,minmax(0,1fr)) }
+#ys2 .ys2-scenes.ys2-nine { grid-template-columns:repeat(9,minmax(0,1fr)); gap:.4em }
+#ys2 .ys2-nine button { padding-inline:.15em; text-align:center; word-break:keep-all }
 #ys2 .ys2-scenes button { flex-direction:column; gap:.7em; background:#212428; border:1px solid #373b40; font-weight:700; min-height:8.65vh }
 #ys2 .ys2-scenes button[aria-pressed=false] .ys2-i { color:var(--sub) }
 #ys2 .ys2-detail-panel .ys2-receipt-body { display:flex; flex-direction:column; gap:1.38vh; flex:1 }
@@ -303,7 +332,6 @@
   #ys2 .ys2-grid:not(.ys2-big) { grid-template-columns:repeat(2,minmax(0,1fr)) }
   #ys2 .ys2-big .ys2-pick { gap:.55em; padding:.5em .5em .7em }
   #ys2 .ys2-big .ys2-pick .ys2-flex { font-size:1.18em }
-  #ys2 .ys2-big .ys2-eye { inset:auto .7em .32em auto }
   #ys2 .ys2-after>.ys2-note:last-child { margin-bottom:.8vh }
   #ys2 .ys2-change { padding-top:.61em; gap:.45em }
   #ys2 .ys2-nowrow { gap:.65em }
@@ -319,6 +347,7 @@
   #ys2 .ys2-hero .ys2-pitch { font-size:1em }
   #ys2 .ys2-homecards .ys2-pick { padding:.4em .4em .6em; gap:.35em }
   #ys2 .ys2-homecards .ys2-pick .ys2-flex { font-size:1em }
+  #ys2 .ys2-homecards .ys2-tilewrap :is(.ys2-heart,.ys2-eye) { bottom:2.2em }
   #ys2 .ys2-dialog { max-height:min(680px,94vh) }
   #ys2 .ys2-dialog .ys2-row { padding:.38em 0 }
   #ys2 .ys2-dialog .ys2-total { margin-top:.5em }
@@ -453,3 +482,6 @@
 /* buy-read-v1: the name over an item picture sits on a dark side panel, so it reads on white art (PC check e22490be S1; themes, single parts and every other item, also with scene-side-v1) */
 #ys2 .ys2-receipt .ys2-overlay, #ys2 .ys2-compare .ys2-overlay { background:linear-gradient(90deg, rgba(8,10,14,.9) 0, rgba(8,10,14,.9) 86%, rgba(8,10,14,0)); text-shadow:0 1px 2px rgba(0,0,0,.9) }
 #ys2 .ys2-receipt .ys2-overlay h3, #ys2 .ys2-receipt .ys2-overlay b, #ys2 .ys2-compare .ys2-overlay b, #ys2 .ys2-compare .ys2-overlay .ys2-note { color:#f4f5f3 }
+/* goal-foe-v1: where a bought goal scene is used */
+#ys2 .ys2-goalfor { display:flex; flex-wrap:wrap; gap:8px; margin-top:9px }
+#ys2 .ys2-goalfor button { flex:1 1 84px; display:flex; align-items:center; justify-content:center; min-height:40px; padding:6px 10px; font-size:14px; font-weight:700; white-space:nowrap }

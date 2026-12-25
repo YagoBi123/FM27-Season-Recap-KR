@@ -15,7 +15,7 @@ namespace SeasonReview
         public int? GoalNo { get; init; } // our score, including the goal (also on the early envelope)
         public long? Review { get; init; } // changes on a VAR rollback, even if player, minute and score repeat
         public string Who { get; init; }
-        public string Ast { get; init; }
+        public string Ast { get; set; }
         public IReadOnlyList<string> Tags { get; init; }
         public League Lg { get; init; }
         public Season Sea { get; init; }
@@ -50,6 +50,7 @@ namespace SeasonReview
             return copy;
         }
 
+        internal FjData With(FjCard card, string assist, string story) { var copy = (FjData)MemberwiseClone(); copy.Card = card; copy.Ast = assist; copy.Story = story; return copy; }
         internal FjData WithStory(string story) { var copy = (FjData)MemberwiseClone(); copy.Story = story; return copy; }
 
         // Keep the new identity, receipt and today's column. A partial refresh

@@ -1,0 +1,42 @@
+/* 먹빛 색 (ink-v1): 어두운 색을 직접 적어 둔 화면(홈 다음 경기, 매치센터, 데이터, 스카우팅, 월간 보고, 결산 기록)도 고른 색을 따라가게.
+   모든 색이 이 파일 하나를 같이 쓰고, 금색(기본)은 읽지 않는다. 색 값은 inks.json. */
+html:not([data-theme="light"]) body.v6 .view > .match642 { --md-panel: var(--panel); --md-edge: var(--line); --md-paper: var(--ink); --md-muted: var(--muted); }
+html:not([data-theme="light"]) .d642 { --base: var(--panel); --row: var(--soft); --edge: var(--line); --fg: var(--ink); --sub: var(--muted); }
+html:not([data-theme="light"]) .d642 .d-title { background: var(--bg2); }
+html:not([data-theme="light"]) #view-scout :is(.ez, .ez-old, .ez-more) { --paper: var(--panel); --coal: var(--bg2); --rule: var(--line); --fog: var(--muted); }
+html:not([data-theme="light"]) .mon-ov .mon-box { --mon-bg: var(--bg2); --mon-card: var(--panel); --mon-gold: var(--acc); }
+html:not([data-theme="light"]) .yu5-pro {
+  --yp-h1: color-mix(in srgb, var(--panel) 88%, var(--acc)); --yp-h2: color-mix(in srgb, var(--panel) 74%, var(--acc)); --yp-h3: color-mix(in srgb, var(--panel) 60%, var(--acc));
+  --yp-h4: color-mix(in srgb, var(--panel) 18%, var(--acc)); --yp-h5: color-mix(in srgb, var(--acc) 78%, #ffffff);
+}
+html:not([data-theme]) body.da-open { --da-bg: var(--bg); --da-card: var(--panel); --da-edge: var(--line); --da-text: var(--ink); --da-dim: var(--muted); --da-gold: var(--acc); }
+html:not([data-theme="light"]) #view-now .h642 { --h1: color-mix(in srgb, var(--acc) 82%, var(--ink)); --hm: var(--muted); }
+html:not([data-theme="light"]) #view-now .ha642 .ha-hero {
+  border-color: var(--line);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--club-acc, #d2203a) 78%, #000) 0, color-mix(in srgb, var(--club-acc, #d2203a) 26%, var(--bg)) 24%, var(--bg2) 46%, var(--bg2) 60%, var(--soft) 80%, color-mix(in srgb, var(--line) 80%, var(--ink)) 100%);
+}
+html:not([data-theme="light"]) .pm-shelf, html:not([data-theme="light"]) .pm-lead, html:not([data-theme="light"]) .pm-lg { --pm-night: var(--panel); }
+html:not([data-theme="light"]) #view-now .ha642 :is(.ha-card, .ha-strip) { border-color: var(--line); background: linear-gradient(180deg, var(--panel), var(--bg2)); }
+html:not([data-theme="light"]) #view-now .ha642 .ha-strip > div { border-color: var(--line); }
+html:not([data-theme="light"]) #view-now .ha642 .ha-card > header { border-color: var(--line); background: linear-gradient(90deg, color-mix(in srgb, var(--acc) 15%, transparent), transparent 45%); }
+html:not([data-theme="light"]) #view-now .ha642 .ha-card > header::before { background: var(--acc); }
+html:not([data-theme="light"]) #view-now .ha642 :is(.ha-card > header button, .ha-todo h5 button):not(.on) { background: var(--soft); }
+html:not([data-theme="light"]) #view-now .ha642 :is(.ha-card > header button.on, .ha-todo h5 button.on, .ha-dl > u) { background: var(--acc); }
+html:not([data-theme="light"]) #view-now .ha642 .ha-ask button.go { background: var(--acc); border-color: var(--acc); color: var(--on-acc); }
+html:not([data-theme="light"]) #view-now .ha642 :is(.ha-strip .a p b, .ha-n3 .b1total strong, .ha-ask > header > em b, .ha-ask > p b) { color: var(--acc); }
+html:not([data-theme="light"]) #view-now .ha642 :is(.ha-td, .ha-fx .ha-body > div, .ha-fx .sf-wx > span) { background: var(--soft); border-color: var(--line); }
+html:not([data-theme="light"]) #view-now .ha642 .ha-fx .td-wxf { border-color: var(--line); }
+html:not([data-theme="light"]) #view-now .ha642 .ha-fx .ha-body > .td-wxf { background: none; }
+html:not([data-theme="light"]) #view-now .ha642 .ha-fx .ha-body > div.on { background: linear-gradient(90deg, color-mix(in srgb, var(--acc) 22%, var(--soft)), var(--soft)); box-shadow: inset 3px 0 0 var(--acc); }
+html:not([data-theme="light"]) body.v6 #main > #view-squad[data-sqt=now] > .kpis { background: repeating-linear-gradient(115deg, rgba(255,255,255,.035) 0 2px, transparent 2px 20px), linear-gradient(100deg, color-mix(in srgb, var(--club-acc,#b8433e) 74%, #000), color-mix(in srgb, var(--club-acc,#b8433e) 34%, var(--bg)) 45%, var(--bg2)); }
+html:not([data-theme="light"]) #view-squad .sqw-c { border-color: var(--line); }
+html:not([data-theme="light"]) #view-squad .sqw-c:is(.top, :hover, :focus-visible) { border-color: var(--acc); }
+html:not([data-theme="light"]) #view-squad .sqw-c.top { box-shadow: 0 0 0 1px var(--acc); }
+html:not([data-theme="light"]) body.v6 .match642 .tf-hero { background: repeating-linear-gradient(115deg, rgba(255,255,255,.04) 0 2px, transparent 2px 22px), linear-gradient(100deg, color-mix(in srgb, var(--club-acc,#b8433e) 78%, #000), color-mix(in srgb, var(--club-acc,#b8433e) 32%, var(--bg)) 48%, var(--bg2)); }
+html:not([data-theme="light"]) body.v6 .match642 .md-score { border-color: var(--line); background: linear-gradient(110deg, var(--soft), color-mix(in srgb, var(--acc) 14%, var(--panel)) 35%, var(--soft) 65%, var(--panel)); }
+html:not([data-theme="light"]) body.v6 .match642 :is(.md-period, .md-group) { background: var(--bg2); }
+html:not([data-theme="light"]) .d642 .d-hero { background: linear-gradient(115deg, color-mix(in srgb, var(--acc) 20%, var(--panel)), var(--panel) 53%, var(--soft)); }
+html:not([data-theme="light"]) #view-club .shw-h { background: repeating-linear-gradient(115deg, rgba(255,255,255,.045) 0 14px, transparent 14px 46px), linear-gradient(100deg, color-mix(in srgb, var(--club-acc,#b8433e) 66%, #000), var(--bg2) 72%); }
+html:not([data-theme="light"]) .wk-hero { background: linear-gradient(105deg, color-mix(in srgb, var(--wkc) 62%, var(--bg)) 0%, color-mix(in srgb, var(--wkc) 34%, var(--bg)) 60%, var(--panel) 100%); }
+html:not([data-theme="light"]) #view-now .ha642 .ha-dd p b { color: var(--ink); }
+html:not([data-theme="light"]) #view-now .ha642 .ha-ask button:not(.go) { background: var(--soft); border-color: var(--line); color: var(--ink); }

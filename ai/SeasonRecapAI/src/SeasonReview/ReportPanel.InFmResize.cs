@@ -64,7 +64,7 @@ namespace SeasonReview
                 if (IsPp4 && !height && _owner._pp4 is { } v && v.NaturalWidth > 0)
                 {
                     float cap = Screen.width / (PpPanelScale() * _scale) * .5f;
-                    float floor = (_owner._ppColBody ? 364 : 334) * v.Unit;
+                    float floor = P4Least(_owner._ppColBody) * v.Unit;
                     return Mathf.Clamp(value, Mathf.Min(cap, floor) / v.NaturalWidth, cap / v.NaturalWidth);
                 }
                 if (IsStrip) return BoundStrip(value, height);

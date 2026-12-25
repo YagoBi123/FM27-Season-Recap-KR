@@ -169,7 +169,7 @@ namespace SeasonReview
         // LOOK-A. This is the sole style and sizing rule for attached and standalone subtitles.
         private static void StyleCaption(InfoView d, bool attached, bool urgent, float available, string text, float stretch)
         {
-            float u = d.Unit, face = attached ? 32 : 40, gutter = 4 + 10 + face + 11 + 16;
+            float u = d.Unit, face = attached ? 32 : 40, gutter = 4 + 10 + (d.NoFace ? 0 : face + 11) + 16;   // voice-bare-v1: no picture, no circle
             float size = attached ? 15 : 16.5f;
             float width = attached ? available : Mathf.Min(available, Mathf.Max(230, Math.Clamp(gutter + 4 + CaptionEm(text) * size, 230, 470) * stretch) * u);
             d.Attached = attached;
@@ -224,10 +224,11 @@ namespace SeasonReview
                 d.AtBottom = bottom;
                 d.FullCaption = null;
             }
+            if (d.NoFace != NoFace) { d.NoFace = NoFace; DeskShow(d.Face, !d.NoFace); d.FullCaption = null; }
             if (d.FullCaption != _deskCapText || d.Attached != attached || d.Urgent != _deskCapPriority ||
                 (attached && d.CaptionWidth != available))
                 StyleCaption(d, attached, _deskCapPriority, available, _deskCapText, stretch);
-            var portrait = _deskCapPhoto ? _ipAsstTex : null;
+            var portrait = FaceTex;
             if (!ReferenceEquals(d.Portrait, portrait))
             {
                 d.Portrait = portrait;

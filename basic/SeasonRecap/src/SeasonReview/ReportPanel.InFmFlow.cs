@@ -49,12 +49,16 @@ namespace SeasonReview
                     case "strip" when _boardOn:
                         string text = DeskString(item, "sub");
                         string key = JsonStr(item, "key") ?? text;
+                        if (key == _deskStripKey && _deskQuiet && _boardFlash?.Kind == "strip" && item.TryGetProperty("line", out var told) && told.GetRawText() is { } raw && raw != _flashTold)
+                        {   // the scorer's name comes a moment after the goal: the same line, its words only
+                            _flashTold = raw; _boardFlash.LineOf = FlashLine(item); _boardFlash.Line = null;
+                        }
                         if (text == "" || key == _deskStripKey || !AdmitInfoItem(item, now)) break;
-                        _deskStripKey = key;
+                        _deskStripKey = key; _flashTold = item.TryGetProperty("line", out var first) ? first.GetRawText() : null;
                         _deskStripGoal = DeskFlag(item, "goalPin");
                         _deskStripUntil = now.AddSeconds(DeskLife(item, 6));
                         _boardFlash = new BoardModel { Kind = "strip", Key = "strip", Tag = _deskStripGoal ? "골" : "경기 속보",
-                            Main = text, Top = "", Sub = "", Image = "none", Revision = ++_boardRevision };
+                            Main = text, Top = "", Sub = "", Image = "none", Revision = ++_boardRevision, LineOf = FlashLine(item) };
                         break;
                 }
             }
@@ -98,11 +102,11 @@ namespace SeasonReview
         }
 
         // The nearest dot; -1 = the press was elsewhere. The row counts as hit well above, below and beside the dots.
-        private int DotUnder(VisualElement box, float wide, float first, int dots)
+        private int DotUnder(VisualElement box, float wide, float first, int dots, float high = 30f)
         {
             var r = box.worldBound; if (dots < 2 || r.width < 1f) return -1;
             float k = wide / r.width, x = (_hoverX - r.xMin) * k, y = (_hoverY - r.yMin) * k, reach = BoardArt.DotStep * .75f;
-            if (y < 0f || y > 30f || x < first - reach || x > first + BoardArt.DotStep * (dots - 1) + reach + 7f) return -1;
+            if (y < 0f || y > high || x < first - reach || x > first + BoardArt.DotStep * (dots - 1) + reach + 7f) return -1;
             return Mathf.Clamp(Mathf.RoundToInt((x - first) / BoardArt.DotStep), 0, dots - 1);
         }
 

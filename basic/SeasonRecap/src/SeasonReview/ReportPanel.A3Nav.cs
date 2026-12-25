@@ -119,6 +119,7 @@ namespace SeasonReview
                 main.Add(button);
                 A3Hover(_a3HeaderEvents, button);
             }
+            A3LookKeys(main);
             Toggle(A3ArchiveTitle, 1);
             Toggle("보기 설정", 2);
             main.Add(close);
@@ -126,6 +127,57 @@ namespace SeasonReview
             // title content in place; only its actions are folded into the two drawers.
             if (!periods) side.Clear();
             side.Add(main);
+        }
+
+        // look-top-v1 (jacob 12-24 "여기서 보기설정 들어가야 결산모양 바꿀수있는데 그거는 여기위로뺴자"): the four looks sit in the top
+        // bar as one group, the picked one lit; one press repaints. A narrow bar gets the short names and no "결산 모양" label,
+        // so the bar never runs over at 125/150% or on a small window.
+        private static readonly string[] A3PaintShort = { "지금", "앱", "화이트", "그래픽" };
+
+        private void A3LookKeys(VisualElement main)
+        {
+            // The bar's letters are 14–20 px (A3 sizing, 16 × scale ≤ 1.25); with 20 px the whole bar (title, this group, 구단 역사,
+            // 보기 설정, 닫기) needs ≈1520 px with the label, ≈1430 px without, ≈1180 px with the short names. The header is built
+            // before the panel's own layout is known, so the screen's pixel width decides, with ~10% to spare.
+            float px = Math.Max(1f, Screen.width);
+            bool full = px >= 1580f, label = px >= 1700f;
+            var group = new VisualElement();
+            group.style.flexDirection = _rowDirection;
+            group.style.alignItems = new StyleEnum<Align>(Align.Center);
+            group.style.flexShrink = new StyleFloat(0f);
+            group.style.marginRight = new StyleLength(full ? 18f : 10f);
+            group.style.marginBottom = new StyleLength(4f);
+            if (label)
+            {
+                var name = Text("결산 모양", 15f, DimColor, wrap: false);
+                name.style.marginRight = new StyleLength(8f);
+                name.pickingMode = PickingMode.Ignore;
+                group.Add(name);
+            }
+            for (int i = 0; i < A3PaintNames.Length; i++)
+            {
+                int look = i;
+                bool on = _a3Paint == look;
+                var key = MakeButton(full ? A3PaintNames[i] : A3PaintShort[i], on ? TabActiveBg : TileBg, () => RxQueue(() =>
+                {
+                    if (_a3Paint == look) return;
+                    _a3Paint = look; _a3PaintBroken = false;
+                    if (_model != null) Render(_model, _pageIndex); else A3Reflow();
+                }));
+                key.style.fontSize = new StyleLength(full ? 15f : 14f);
+                if (on) key.style.color = new StyleColor(SeasonGold);
+                Pad(key, full ? 11f : 8f, 5f);
+                // one joined group: only the outer corners round, a hairline between keys
+                float r = 6f;
+                key.style.borderTopLeftRadius = key.style.borderBottomLeftRadius = new StyleLength(i == 0 ? r : 0f);
+                key.style.borderTopRightRadius = key.style.borderBottomRightRadius = new StyleLength(i == A3PaintNames.Length - 1 ? r : 0f);
+                key.style.marginLeft = new StyleLength(i == 0 ? 0f : 1f);
+                key.style.marginRight = new StyleLength(0f);
+                _a3HeaderKeys.Add(key);
+                group.Add(key);
+                A3Hover(_a3HeaderEvents, key);
+            }
+            main.Add(group);
         }
 
         private void A3Remember()

@@ -110,7 +110,39 @@ namespace SeasonReview
             {
                 _running = false;
                 Plugin.L.LogWarning("Yagobi could not start (port " + _port + "): " + e.Message);
+                if (e is SocketException) RetryBind();   // port-retry-v1
             }
+        }
+
+        // port-retry-v1 (FM코리아 12-16, queue A7: FM closed on its loading screen and started again, and Yagobi never saw the new
+        // FM): the FM that is going away can hold the port a little longer, and the one try at load was the only one. The port is
+        // asked again every 3 s for two minutes on a worker (System.* only), and the server starts the moment it is free.
+        private static int _bindTry;
+        private static void RetryBind()
+        {
+            int gen = Interlocked.Increment(ref _bindTry);
+            var t = new Thread(() =>
+            {
+                for (int i = 1; i <= 40; i++)
+                {
+                    Thread.Sleep(3000);
+                    if (_running || gen != Volatile.Read(ref _bindTry)) return;
+                    TcpListener l = null;
+                    try { l = new TcpListener(IPAddress.Loopback, _port); l.Start(); }
+                    catch (Exception) { try { l?.Stop(); } catch (Exception) { } continue; }
+                    if (_running || gen != Volatile.Read(ref _bindTry)) { try { l.Stop(); } catch (Exception) { } return; }
+                    _listener = l;
+                    Interlocked.Increment(ref _toonSession);
+                    LivePublished.GameGone = false;
+                    _running = true;
+                    new Thread(Loop) { IsBackground = true, Name = "Yagobi" }.Start();
+                    Plugin.L.LogInfo("Yagobi ready: " + Url + " (the port was busy for " + (i * 3) + " s)");
+                    AutoOpen();
+                    return;
+                }
+                Plugin.L.LogWarning("Yagobi gave up on port " + _port + " after 2 minutes: another program keeps it");
+            }) { IsBackground = true, Name = "Yagobi-port" };
+            t.Start();
         }
 
         // v5.18.1: "FM 켜면 야고비도 같이 켜기" (Yagobi writes %LocalAppData%\Yagobi\fm-start.txt = 1). Opens the Yagobi
@@ -145,6 +177,7 @@ namespace SeasonReview
             Interlocked.Exchange(ref _checklistHostAt, 0);
             Interlocked.Exchange(ref _checklistAsk, 0);
             _running = false;
+            Interlocked.Increment(ref _bindTry);   // port-retry-v1: a waiting retry ends here
             try { _listener?.Stop(); } catch (Exception) { }
         }
 
@@ -561,7 +594,8 @@ namespace SeasonReview
                     if (method == "POST" && path == "/api/ai/ask")
                     {
                         // AI edition: a short piece on request (a diary, advice on a note, a briefing on the next opponent).
-                        string body = ReadBody(stream, rest, length);
+                        // Korean text is three bytes a letter (12,000 letters pass 32 KB), and shot-v1 may add one picture.
+                        string body = ReadBody(stream, rest, length, 1536 * 1024);
                         Send(stream, 200, "application/json; charset=utf-8", AiAsk?.Invoke(body) ?? NoAi);
                         return;
                     }
@@ -676,6 +710,12 @@ namespace SeasonReview
                 case "/pt-street9.webp": SendFile(stream, "pt-street9.webp", "image/webp", inm); return;
                 case "/pt-crafts9.webp": SendFile(stream, "pt-crafts9.webp", "image/webp", inm); return;
                 case "/pt-deco10.webp": SendFile(stream, "pt-deco10.webp", "image/webp", inm); return;
+            }
+            // paper-new-v1: the newspaper's photos.
+            if (path.StartsWith("/np-", StringComparison.Ordinal) && System.Text.RegularExpressions.Regex.IsMatch(path, "^/np-(?:net|stad|glove|spot|rain|day|bench|boots|scarf|tunnel|board)\\.webp$"))
+            {
+                SendFile(stream, path.Substring(1), "image/webp", inm);
+                return;
             }
             if (path.StartsWith("/mod-", StringComparison.Ordinal) && path.EndsWith(".js", StringComparison.Ordinal)
                 && System.Text.RegularExpressions.Regex.IsMatch(path, "^/mod-[a-z0-9-]{1,40}\\.js$"))

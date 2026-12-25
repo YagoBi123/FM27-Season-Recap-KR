@@ -20,6 +20,7 @@
 
   function get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function saved() { try { const v = JSON.parse(get(POS) || 'null'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }
+  function own(k) { return spot(k) !== DEF[k]; }   // put there by hand
   function spot(k) {
     const p = saved()[k], d = DEF[k];
     return Array.isArray(p) && p[0] >= 0 && p[0] <= 1 && p[1] >= 0 && p[1] <= 1 ? [+p[0], +p[1], d[2]] : d;
@@ -63,7 +64,7 @@
     // st-font-v1 (jacob PC 12-22: the pieces came out in the Windows fallback font): the stage brings its own font file
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fit(); });
     const st = document.createElement('style');
-    st.textContent = [
+    st.textContent = (Y.tint || String)([
       'html.ovstage,html.ovstage body{margin:0;width:100%;height:100%;overflow:hidden;background:#0d121c!important}',
       'html.ovstage body>*:not(#stRoot){display:none!important}',
       'html.overlay.ovstage body>#stRoot{display:block!important}',
@@ -131,9 +132,11 @@
       '#ovCapS .pn{height:68px;padding:5px 14px 5px 60px;border-top:0;border-bottom:2px solid #ff4fa3;border-radius:0 8px 8px 0;background:linear-gradient(90deg,#160824,#241038)}',
       '#ovCapS .t{font-size:16px;line-height:1.32}#ovCapS .sd .pf{width:40px;height:40px}#ovCapS .cvb div{line-height:15px}',
       '#ovCapS .urgent .pn{border-bottom-color:#fff}#ovCapS .hs{margin-left:46px}',
+      // voice-bare-v2 (jacob 12-24 12:21 KST): no picture of the 비서 = the plate alone, where it stood beside the face, over the whole width
+      '#ovCapS .bare{height:68px;margin-top:2px}#ovCapS .bare .pn{padding-left:16px;border-radius:8px}#ovCapS .bare+.hs{margin-left:0}',
       '#stRoot .dots,#stRoot .pd{cursor:pointer}',
       '@media (prefers-reduced-motion:reduce){#ovCapS .bd,#ovCapS .sd{animation:none}}'
-    ].join('');
+    ].join(''));
     document.head.appendChild(st);
     document.documentElement.classList.add('ovstage');
     root = document.createElement('div'); root.id = 'stRoot';
@@ -146,7 +149,7 @@
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
     window.addEventListener('resize', fit);
-    window.addEventListener('storage', function (e) { if (e.key === POS || e.key === SIZE || e.key === 'yagobi.stage.want') fit(); });
+    window.addEventListener('storage', function (e) { if (e.key === POS || e.key === SIZE || e.key === 'yagobi.stage.want' || e.key === 'yagobi.stage.dodge') fit(); });
     // st-wear-v1 (jacob 12-22 15:25 KST "웹 창에 다시 입히기"): coin-shop looks bought for the old web windows dress these pieces again.
     // mod-stwear.js (the 37 looks) is fetched only while one of them is worn; nothing loads for everyone else.
     let worn = null;
@@ -158,6 +161,10 @@
     };
     wear(); window.addEventListener('storage', function (e) { if (e.key === 'yagobi.ovparts') { wear(); fit(); } });
     // Alt held anywhere over FM: the host tells the page, the pieces show a dashed frame and take the mouse.
+    // dodge-v1: Yagobi.exe names the fan chat window's place in shares of FM's picture ('' = not shown)
+    window.__ovChat = function (t) {
+      const v = String(t || '').split(',').map(Number); chat = v.length === 4 && v.every(isFinite) && v[2] > 0 && v[3] > 0 ? v : null; fit();
+    };
     window.__ovAlt = function (on) { alt = !!on; root.classList.toggle('alt', alt); if (!alt) up(); fit(); };
   }
 
@@ -170,17 +177,66 @@
     return (r.width >= 8 && r.height >= 8) || window.innerWidth < 200 || window.innerHeight < 120 ? r : null;
   }
 
+  // dodge-v1 (jacob 12-24 09:25 KST picked A "옆 빈자리로 비키기"): a piece that would lie on another one, on the fan chat window or on the
+  // GOAL scene stands in the nearest free spot instead and goes back once its own place has been free for a moment. The saved place is
+  // never changed; while Alt is held every piece shows its own place. yagobi.stage.dodge = 'off' switches it off.
+  const ORDER = ['board', 'scorer', 'cap'], GAP = 8, HOME = 1200;
+  // FM's own things (shares of its picture) a spot we pick must not cover: scoreboard, top buttons, player bar. The user's own place may.
+  const FMUI = [[0, 0, 0.177, 0.055], [0.655, 0, 1, 0.055], [0.1, 0.815, 0.9, 1]], FMBREAK = [[0, 0, 1, 0.055], [0.1, 0.815, 0.9, 1]];
+  let chat = null, goalSc = '', goalTo = 0;
+  const away = {};   // piece → { x, y, free: since when its own place is free }
+  function dodges() { return get('yagobi.stage.dodge') !== 'off'; }
+  function hit(a, b) { return a[0] < b[2] - 2 && b[0] < a[2] - 2 && a[1] < b[3] - 2 && b[1] < a[3] - 2; }
+  // the GOAL scene in the middle of FM's picture (InFmGoalLab: 897 of 1920 wide; shop scenes 266 of 1080 high), at the user's size; 'moved' = somewhere we do not know
+  function goalBox(W, H, now) {
+    const g = get('yagobi.stage.goal'); if (now >= goalTo || g === 'moved') return null;
+    const k = Math.max(0.5, Math.min(2, (+g || 100) / 100)), w = 0.25 * k * W, h = 0.13 * k * H;
+    return [W / 2 - w, H / 2 - h, W / 2 + w, H / 2 + h];
+  }
+  // nearest free spot for a w × h box that wants to stand at (x, y); null = none. Only the edges of the things in the way are tried.
+  function freeSpot(x, y, w, h, taken, ui, W, H) {
+    const xs = [x], ys = [y], no = taken.concat(ui); let best = null, far = Infinity;
+    no.forEach(function (b) { xs.push(b[2] + GAP, b[0] - w - GAP); ys.push(b[3] + GAP, b[1] - h - GAP); });
+    xs.forEach(function (cx) {
+      if (cx < 0 || cx + w > W) return;
+      ys.forEach(function (cy) {
+        if (cy < 0 || cy + h > H) return;
+        const d = Math.hypot(cx - x, cy - y);
+        if (d < far && !no.some(function (b) { return hit([cx, cy, cx + w, cy + h], b); })) { far = d; best = [cx, cy]; }
+      });
+    });
+    return best;
+  }
+  function dodge(k, x, y, w, h, taken, ui, W, H, now) {
+    const on = function (cx, cy) { return taken.some(function (b) { return hit([cx, cy, cx + w, cy + h], b); }); };
+    const a = away[k], home = !on(x, y);
+    if (home && !a) return [x, y];
+    if (home) { a.free = a.free || now; if (now - a.free >= HOME) { delete away[k]; return [x, y]; } } else if (a) a.free = 0;
+    // stay where it already stepped to while that spot is free, so it moves once, not every time something small changes
+    if (a && a.x + w <= W && a.y + h <= H && !on(a.x, a.y)) return [a.x, a.y];
+    if (home) { delete away[k]; return [x, y]; }
+    const s = freeSpot(x, y, w, h, taken, ui, W, H);
+    if (!s) { delete away[k]; return [x, y]; }
+    away[k] = { x: s[0], y: s[1], free: 0 };
+    return s;
+  }
+
   function place() {
-    const W = window.innerWidth, H = window.innerHeight;
+    const W = window.innerWidth, H = window.innerHeight, now = Date.now();
     const ht = /\|ht$/.test(get('yagobi.stage.want'));
-    Object.keys(IDS).forEach(function (k) {
+    const go = dodges() && !alt && !drag && W >= 200 && H >= 120, taken = [];
+    if (go) { const g = goalBox(W, H, now); if (g) taken.push(g); if (chat) taken.push([chat[0] * W, chat[1] * H, (chat[0] + chat[2]) * W, (chat[1] + chat[3]) * H]); }
+    ORDER.forEach(function (k) {
       const el = document.getElementById(IDS[k]); if (!el) return;
       const d = dim(k), z = d ? d[1] : 1, p = drag && drag.k === k ? drag.at : spot(k), w = el.offsetWidth * z, h = el.offsetHeight * z;
       let x = p[0] * W - (p[2] === 'c' ? w / 2 : 0), y = p[1] * H;
       // st-ht-v1 (jacob PC 12-22, half-time): FM's half-time and full-time screens put its own scoreboard and the 팀에게 말하기
       // button in the top bar, so a piece that sits up there drops to just under that bar for as long as that screen is up.
-      if (ht && !(drag && drag.k === k) && y < 0.058 * H) y = 0.058 * H;
+      // free-place-v1 (jacob 12-24 14:09 KST "어디든 놓을수있게"): one put up there by hand stays; skins have that bar elsewhere
+      if (ht && !own(k) && !(drag && drag.k === k) && y < 0.058 * H) y = 0.058 * H;
       x = Math.max(0, Math.min(Math.max(0, W - w), x)); y = Math.max(0, Math.min(Math.max(0, H - h), y));
+      if (go && w >= 8 && h >= 8 && size(el, k)) { const s = dodge(k, x, y, w, h, taken, (ht ? FMBREAK : FMUI).map(function (b) { return [b[0] * W, b[1] * H, b[2] * W, b[3] * H]; }), W, H, now); x = s[0]; y = s[1]; taken.push([x, y, x + w, y + h]); }
+      else if (!alt) delete away[k];
       el.style.left = Math.round(x) + 'px'; el.style.top = Math.round(y) + 'px';
       // st-inside-v1 (jacob PC 12-22: the board's top line was cut by the top of the screen): whatever made the piece's real box
       // start above or left of the window, it is pushed back in
@@ -202,11 +258,13 @@
       let round = k === 'cap' ? Math.min((own >= 0 ? own : 8) * z, h / 2) : Math.min((own >= 0 ? own : 14) * z, h / 2);
       // cap-box-d-v1: the caption is a tall photo beside a lower box; each gets its own outline (plus the Alt history), so the
       // dark page never shows in the step above the box
-      const parts = k === 'cap' ? Array.prototype.slice.call(el.querySelectorAll('.ph,.pn,.hs')).map(function (n) { return n.getBoundingClientRect(); }).filter(function (q) { return q.width >= 8 && q.height >= 8; }) : [];
+      // cap-wear-v3: under a worn look (coin shop) the whole box is one plate, picture included; without a picture there is the plate alone (voice-bare-v2)
+      const worn = k === 'cap' && !!(el.getAttribute('data-ovt') || root.getAttribute('data-cap'));
+      const parts = k === 'cap' ? Array.prototype.slice.call(el.querySelectorAll(worn ? '.cs,.hs' : '.ph,.pn,.hs')).map(function (n) { return n.getBoundingClientRect(); }).filter(function (q) { return q.width >= 8 && q.height >= 8; }) : [];
       // cap-round-v1: the face is a circle ('c' in the window outline), the plate starts under its middle; this replaces the slanted photo (cap-slant-v1)
-      if (parts.length >= 2) parts.forEach(function (q, n) {
-        const qx = Math.max(0, Math.floor(q.left)), qy = Math.max(0, Math.floor(q.top)), qw = Math.ceil(q.width), qh = Math.ceil(q.height), face = n === 0 && !!el.querySelector('.ph');
-        boxes.push(face ? ['c', qx, qy, qw, qh].join(',') : ['r', qx, qy, qw, qh, Math.round(8 * z)].join(','));
+      if (parts.length) parts.forEach(function (q, n) {
+        const qx = Math.max(0, Math.floor(q.left)), qy = Math.max(0, Math.floor(q.top)), qw = Math.ceil(q.width), qh = Math.ceil(q.height), face = !worn && n === 0 && !!el.querySelector('.ph');
+        boxes.push(face ? ['c', qx, qy, qw, qh].join(',') : ['r', qx, qy, qw, qh, Math.round(worn && n === 0 ? round : 8 * z)].join(','));
       });
       else boxes.push(['r', x, y, w, h, Math.round(round)].join(','));
       if (alt) hots.push([x, y, w, h].join(':'));
@@ -231,7 +289,7 @@
     try {
       const B = Y.mods.chatboard, dg = boxes.length + ' box · ' + vis + (document.hidden ? ' · hidden' : '') + ' | page ' + window.innerWidth + 'x' + window.innerHeight +
         ' dpr ' + (window.devicePixelRatio || 1) + ' | ' + (mid ? 'live' : 'no live match') + ' | ' + (B ? B.why() : loading ? 'board loading' : 'board not loaded') +
-        ' | where ' + (get('yagobi.stage.where') || 'top') + ' | ' + (boxes.length ? boxes.join(';').slice(0, 90) : 'no outline');
+        ' | where ' + (get('yagobi.stage.where') || 'top') + (Object.keys(away).length ? ' | aside ' + Object.keys(away).join(',') : '') + ' | ' + (boxes.length ? boxes.join(';').slice(0, 90) : 'no outline');
       if (dg !== dbg) { dbg = dg; localStorage.setItem('yagobi.stage.dbg', dg); }
     } catch (e) { }
   }
@@ -299,6 +357,16 @@
     const m = d && d.liveMatch && d.liveMatch.match, live = !!(m && m.live && !m.done);
     mid = live ? [m.date || '', m.home || '', m.away || ''].join('|') : '';
     const now = Date.now();
+    // dodge-v1: a new goal puts FM's GOAL scene in the middle for its set time ('|g' = that scene is switched on)
+    const sc = live ? mid + '|' + (+m.hs || 0) + ':' + (+m.as || 0) : '';
+    if (sc !== goalSc) {
+      const was = goalSc.split(/[|:]/).slice(-2), is = sc.split(/[|:]/).slice(-2);
+      if (live && goalSc.indexOf(mid + '|') === 0 && +is[0] + +is[1] > +was[0] + +was[1] && /\|g/.test(get('yagobi.stage.want'))) {
+        let t = 0; try { t = +(JSON.parse(get('yagobi.ovtime') || '{}') || {}).goal; } catch (e) { }
+        goalTo = now + (t >= 3 && t <= 20 ? t : 7) * 1000 + 1500;
+      } else if (!live) goalTo = 0;
+      goalSc = sc;
+    }
     // The heartbeat tells the chat window that this window draws the board (see mod-chatboard.js stageUp).
     if (now - beat > 2000) { beat = now; try { localStorage.setItem(ALIVE, String(now)); } catch (e) { } }
     const B = Y.mods.chatboard;

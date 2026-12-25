@@ -7,7 +7,8 @@ namespace SeasonReview
     {
         private bool _dayAtWhistle, _dayEnrich;
         private IntPtr _dayGame;
-        private long _dayStarted, _dayNext, _dayIdle;
+        private long _dayStarted, _dayNext, _dayIdle, _longReadAt;
+        private bool _dayEnrichSoon;
         private Task<LiveHub.DayPacket> _dayWork;
         private int _dayMisses, _dayAnswered, _dayRequested;
         private GameRecord _dayForRetry;
@@ -116,8 +117,9 @@ namespace SeasonReview
                 }
                 _dayMisses = 0;
                 _dayIdle = Environment.TickCount64;
-                _dayEnrich = packet.Enrich || LiveHub.LastSeasonData?.Date is not DateTime full ||
-                    (packet.Day - full.Date).TotalDays >= 7;
+                bool stale = LiveHub.LastSeasonData?.Date is not DateTime full || (packet.Day - full.Date).TotalDays >= 7;
+                _dayEnrich = packet.Enrich || stale;
+                _dayEnrichSoon = stale || _dayAtWhistle;   // enrich-calm-v1: nothing full yet, a week behind, or a match just ended
                 LiveHub.NoClub(null, null, false);
                 Plugin.L.LogInfo($"Yagobi: full read day {packet.Day:yyyy-MM-dd} [day] {(_dayAtWhistle ? "FT" : "refresh")} " +
                     $"{_dayIdle - _dayStarted} ms, {_dayAnswered}/{_dayRequested} values, " +
@@ -135,6 +137,11 @@ namespace SeasonReview
             if (_dayAtWhistle || _dayMisses >= 2) LiveHub.RequestTableRefresh();
         }
 
-        private bool EnrichmentDue => _dayEnrich && Environment.TickCount64 - _dayIdle >= 10000;
+        // enrich-calm-v1 (jacob 12-24 'FM 렉이 많아진거같은데 … 메세지 넘길떄'): since 7 the long read (about 50 s) started 10 s after
+        // nearly every game day, right while the manager reads the day's messages. An ordinary day now waits for 30 s without a new
+        // day and at least 2 minutes since the last long read began; the three cases above keep the old 10 s.
+        private bool EnrichmentDue => _dayEnrich && (_dayEnrichSoon
+            ? Environment.TickCount64 - _dayIdle >= 10000
+            : Environment.TickCount64 - _dayIdle >= 30000 && Environment.TickCount64 - _longReadAt >= 120000);
     }
 }

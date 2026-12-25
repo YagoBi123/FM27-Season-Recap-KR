@@ -8,6 +8,7 @@ namespace SeasonReview
     {
         private bool _boardOn, _boardChat, _scorerChat;
         private string _capWhere = "board";
+        private bool _capOne;   // board-one-v1: cap.where "one" = "board", and both on one plate
         private bool FmCaptionOn => _capOn && _capWhere != "chat";
         private bool MayDrawCaption => FmCaptionOn && !InFmPushStore.ChatLeaseActive;
         // ht-seat-v2 (PC 12-24, half-time with nothing moved): joined to the board it hung over the badges of FM's score. In a break it leaves the board
@@ -46,7 +47,7 @@ namespace SeasonReview
             private float _stripWidth, _stripHeight, _stripUnit, _stripZoom;
             private int _stripScreenW, _stripScreenH;
             private bool _stripRest;   // half-time: FM's own bar with its score and buttons is at the top
-            private bool _restSeat, _restMoved;   // the 비서 stands in the empty right part of FM's half-time head; moved by hand during this break
+            private float _seatX, _seatY;   // free-place-v1: where the strip is drawn; the user's own place (_x, _y) changes by a pull only
             private float _stripRight, _stripUnder;   // _stripUnder: lower edge of the board the last time this was placed
 
             // strip-axes-v1: height is the size of the type, width is the room the row gets. The row is laid
@@ -70,7 +71,7 @@ namespace SeasonReview
                 return Mathf.Clamp(value, min, Mathf.Max(min, max));
             }
 
-            internal Rect StripBounds => new Rect(PosX, PosY, _stripWidth * _scale, _stripHeight * _scale);
+            internal Rect StripBounds => new Rect(_seatX, _seatY, _stripWidth * _scale, _stripHeight * _scale);
 
             // The whole band is the handle. Keep its controls out of flex layout
             // and reveal them only inside the band, even if normal headers stay open.
@@ -99,7 +100,16 @@ namespace SeasonReview
                     b.style.width = b.style.height = 19 * unit;
                     b.style.fontSize = 14 * unit;
                 }
-                _headerHover.RightPad = 26 * unit;
+                _headerHover.RightPad = 26 * unit; _btnsInside = null;
+            }
+
+            // free-place-v1: at the right edge of the screen the column of buttons would lie outside it; it comes in over the strip's end.
+            private bool? _btnsInside;
+            private void SeatStripButtons(bool inside)
+            {
+                if (_btnsInside == inside || _xBtn == null || _minBtn == null || _gearBtn == null) return;
+                _btnsInside = inside;
+                _xBtn.style.right = _minBtn.style.right = _gearBtn.style.right = (inside ? 3 : -23) * _stripUnit;
             }
 
             internal void PlaceStrip(float width, float height, float unit, bool bottom)
@@ -110,7 +120,6 @@ namespace SeasonReview
                 if (_stripRest == rest && _stripUnder == under && _stripWidth == width && _stripHeight == height && _stripUnit == unit && _stripZoom == _scale &&
                     _stripBottom == bottom && _stripScreenW == _scaleW && _stripScreenH == _scaleH) return;
                 _stripWidth = _approxW = width; _stripUnder = under;
-                if (!rest) _restMoved = false;
                 _stripHeight = height; _stripRest = rest;
                 _stripUnit = unit;
                 _stripBottom = bottom;
@@ -128,30 +137,35 @@ namespace SeasonReview
                 var seat = BoardSeat(_stripUnit);
                 _defX = _stripBottom ? (sw - w) * .5f : seat.X + (seat.Width - w) * .5f;
                 _defY = _stripBottom ? sh * .75f - h - 8f * _stripUnit : seat.Y;
-                bool pullLeft = HasCustomPos && _edge == Grip.Left && ReferenceEquals(_owner?._activeResize, this);
+                // free-place-v1 (a player on FM코리아 12-24: the board put into a corner came back to the middle; jacob 14:09 KST "그냥 어디든 놓을수있게바꿀까",
+                // "사람마다 스킨도달라서 위치도다르고하니까"): a place given by hand is kept anywhere on the screen, over FM's own bar and in a break too. What
+                // follows about FM's bar fits its usual skin and only serves the first place.
+                bool free = HasCustomPos, held = _dragging || ReferenceEquals(_owner?._activeResize, this);
+                bool pullLeft = free && _edge == Grip.Left && ReferenceEquals(_owner?._activeResize, this);
                 float x = Mathf.Clamp(pullLeft ? _stripRight - w : PosX, 0f, Mathf.Max(0f, sw - w));
                 float y = Mathf.Clamp(PosY, 0f, Mathf.Max(0f, sh - h));
                 // The free subtitle may sit right under FM's toolbar (jacob 12-22 "더 위로안올라가져").
                 float belowHeader = Id == "cap" ? Mathf.Max(50f / k, 54f * _stripUnit) : Mathf.Max(72f / k, 92f * _stripUnit);
-                if (y < belowHeader)
+                if (!free && y < belowHeader)
                 {
                     float left = sw * .259f + 8f / k, gap = BoardGapWidth();
                     if (w > gap + .001f) y = Mathf.Min(belowHeader, Mathf.Max(0f, sh - h));
                     else x = Mathf.Clamp(x, left, Mathf.Max(left, left + gap - w));
                 }
-                if (HasCustomPos) { _x = x; _y = y; }
-                else { _defX = x; _defY = y; }
+                if (!free) { _defX = x; _defY = y; }
+                else if (held) { _x = x; _y = y; }   // a wider card or a smaller window moves only the drawing, so the corner is not lost for good
                 // cap-under-v1 (PC 12-23: the taller board lay under the 비서): a place saved below the old, lower board moves down with the new one.
-                if (_stripUnder > 0f)
+                if (!free && _stripUnder > 0f)
                 {
                     var board = _owner._mvBoard.StripBounds;
                     if (x < board.xMax && x + w > board.xMin && y < board.yMax && y + h > board.yMin && board.yMax + 4f * _stripUnit + h <= sh) y = board.yMax + 4f * _stripUnit;
                 }
-                if (_stripRest) y = Mathf.Min(Mathf.Max(y, .058f * sh), Mathf.Max(0f, sh - h));   // drawn lower, the saved place stays (st-ht-v1 of the web stage)
+                if (_stripRest && !free) y = Mathf.Min(Mathf.Max(y, .058f * sh), Mathf.Max(0f, sh - h));   // drawn lower for the break (st-ht-v1 of the web stage)
                 // ht-seat-v1 (PC 12-23, half-time): it lay over the momentum graph and a player's name. FM's half-time and full-time screens leave the
-                // right part of their head (.60 to .98 of the width, .12 to .28 of the height) empty; the saved place stays for the match.
-                _restSeat = _stripRest && Id == "cap" && !_restMoved && w <= .36f * sw && h <= .14f * sh;
-                if (_restSeat) { x = .98f * sw - w; y = .2f * sh - h * .5f; }
+                // right part of their head (.60 to .98 of the width, .12 to .28 of the height) empty.
+                if (_stripRest && Id == "cap" && !free && w <= .36f * sw && h <= .14f * sh) { x = .98f * sw - w; y = .2f * sh - h * .5f; }
+                _seatX = x; _seatY = y;
+                SeatStripButtons(x + w + 26 * _stripUnit * _scale > sw);
                 _holder.style.left = x;
                 _holder.style.top = y;
                 if (Id == "board" && _owner != null) _owner._infoBuiltPlace = null;

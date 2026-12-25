@@ -114,7 +114,7 @@ namespace SeasonReview
         {
             var v = _igBand;
             if (_igMode == IgMode.Moment && v?.Lab?.Serial == LabGoalKey) return true;   // the card found it already playing
-            if (!_igOn || _igBroken || _igSteps != null || v?.Lab?.Ready != true || !v.Ready || v.Folded ||
+            if (!_igOn || !_goalOurs || _igBroken || _igSteps != null || v?.Lab?.Ready != true || !v.Ready || v.Folded ||
                 _open || VarOn || _igMode == IgMode.Check || _igMode == IgMode.Var || _igMode == IgMode.BandPullback ||
                 string.IsNullOrEmpty(moment?.Word) || (!_scorerPreviewMode && GoalReplay)) return false;
             if (!_scorerPreviewMode && _scorerOn && !_scorerBroken && _scorerHs >= _igHs && _scorerAs >= _igAs)

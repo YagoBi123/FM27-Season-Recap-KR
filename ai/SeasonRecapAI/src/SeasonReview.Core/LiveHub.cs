@@ -581,6 +581,10 @@ namespace SeasonReview
             }
         }
 
+        /// <summary>race-face-v1: the men at the top of the league's scorers' board, whose photos the 득점왕 레이스 shows. Most are at clubs
+        /// the artwork load never looks at, so <see cref="LiveMatch"/> asks for them together with the opponents.</summary>
+        internal static volatile uint[] RaceIds = Array.Empty<uint>();
+
         private static Dictionary<string, (string Name, int Goals)> ParseScorerBoards(
             string json, out Dictionary<string, ScorerBoards> byComp, out string division)
         {
@@ -636,6 +640,7 @@ namespace SeasonReview
                     if ((g ? group.Goals : group.Assists) != null) continue;
 
                     var list = new List<ScorerEntry>();
+                    var race = g && key.Length == 0 ? new List<(uint Id, int Goals)>() : null;
                     foreach (var r in rows.EnumerateArray())
                     {
                         if (r.ValueKind != JsonValueKind.Object) continue;
@@ -651,6 +656,7 @@ namespace SeasonReview
                             if (!int.TryParse(raw, NumberStyles.Integer | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out v)) continue;
                         }
                         if (v < 0) continue;
+                        if (race != null && r.TryGetProperty("id", out var who) && who.ValueKind == JsonValueKind.Number && who.TryGetUInt32(out uint person) && person != 0) race.Add((person, v));
                         bool mine = r.TryGetProperty("mine", out var m) && m.ValueKind == JsonValueKind.True;
                         string code = Code(r);
                         if (code == null && !string.IsNullOrEmpty(team)) codes.TryGetValue(team, out code);
@@ -663,6 +669,7 @@ namespace SeasonReview
                     if (list.Count == 0 || rows.GetArrayLength() > 30 || list.Count != rows.GetArrayLength()) continue;
                     if (key.Length == 0 && (g || group.Goals == null))
                         division = Text(b, "leagueName") ?? Text(b, "division") ?? division;
+                    if (race != null) RaceIds = race.OrderByDescending(row => row.Goals).Take(8).Select(row => row.Id).ToArray();
                     // Rank the complete valid board once, before selecting the visible rows.
                     list = list.OrderByDescending(row => row.Value).ToList();
                     for (int i = 0; i < list.Count;)

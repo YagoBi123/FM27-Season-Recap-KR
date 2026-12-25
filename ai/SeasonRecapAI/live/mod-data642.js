@@ -141,7 +141,7 @@
     }
     // who scores (A)
     const top=totals(d).slice(0,5), teamGoals=Math.max(list(d.squad).reduce((n,p)=>n+(count(p.goals)?+p.goals:0),0),list(d.records&&d.records.comps).reduce((n,c)=>n+(c&&c.gf>0?+c.gf:0),0)) /* share-all-v1: every competition, own goals and men who left included when FM's records give it */, tg=list(d.squad).filter(p=>count(p.goals)).sort((a,b)=>b.goals-a.goals)[0];
-    const who=panel('골은 누가 넣나','<span class="d-key">득점　<strong>도움</strong></span>',top.length?top.map(p=>`<div class="d-owho" data-pid="${e(p.name)}" ${p.id?'data-puid="'+e(p.id)+'"':''}><button type="button" aria-label="${e(p.name)} 선수 정보">${name(p)}</button>${bar(p.goals,top[0].sum,p.assists)}<span><b>${e(p.goals)}</b>골 ${e(p.assists)}도움</span></div>`).join(''):hint('공격 기록 대기'),
+    const who=panel('골은 누가 넣나','<span class="d-key d-ga">득점　<strong>도움</strong></span>',top.length?top.map(p=>`<div class="d-owho" data-pid="${e(p.name)}" ${p.id?'data-puid="'+e(p.id)+'"':''}><button type="button" aria-label="${e(p.name)} 선수 정보">${name(p)}</button>${bar(p.goals,top[0].sum,p.assists)}<span><b>${e(p.goals)}</b>골 ${e(p.assists)}도움</span></div>`).join(''):hint('공격 기록 대기'),
       label(tg&&teamGoals>=5&&+tg.goals/teamGoals>=.3?tg.name+' 한 명이 팀 골의 '+Math.round(tg.goals/teamGoals*100)+'%':d.club+' · 전체 대회')+go('stats','선수 지표'),'d-o');
     // our players on the league boards (A)
     const mineRows=categories(d).map(c=>{const i=list(c.rows).findIndex(r=>r.mine);return i<0?null:{t:c.title,r:c.rows[i],rank:i+1};}).filter(Boolean).sort((a,b)=>a.rank-b.rank).slice(0,5);
@@ -205,7 +205,7 @@
       race.length?table(['순위','구단','경기','득실차','승점 비교','승점','최근 5경기'],race.map(r=>`<tr class="${r.mine?'mine':''}"><td>${e(r.pos)}</td><td>${club(r)}</td><td>${e(r.played)}</td><td>${e(r.gd)}</td><td>${ok(r.points)?bar(r.points-low+1,high-low+1):'—'}</td><td><b>${e(r.points)}</b></td><td>${form(r)}</td></tr>`).join('')):hint('순위표 수집 대기'),
       label(me&&up&&ok(me.points)&&ok(up.points)?up.pos+'위와 승점 차 '+Math.abs(up.points-me.points)+'점':'시즌 순위표')+go('records','팀 지표'),'race');
     const top=totals(d).slice(0,6);
-    const goals=Y.preLeague(d)&&!top.some(p=>p.sum)?panel('공격 포인트',label(d.club),hint('이번 시즌 첫 공격 포인트를 기다리고 있어요.'),go('stats','선수 지표')):panel('공격 포인트','<span class="d-key">득점　<strong>도움</strong></span>',
+    const goals=Y.preLeague(d)&&!top.some(p=>p.sum)?panel('공격 포인트',label(d.club),hint('이번 시즌 첫 공격 포인트를 기다리고 있어요.'),go('stats','선수 지표')):panel('공격 포인트','<span class="d-key d-ga">득점　<strong>도움</strong></span>',
       top.length?table(['선수','골 + 도움','골','도움','합계'],top.map(p=>`<tr data-pid="${e(p.name)}" ${p.id?'data-puid="'+e(p.id)+'"':''}><td><button type="button" aria-label="${e(p.name)} 선수 정보">${name(p)}</button></td><td>${bar(p.goals,top[0].sum,p.assists)}</td><td>${e(p.goals)}</td><td>${e(p.assists)}</td><td><b>${p.sum}</b></td></tr>`).join('')):hint('공격 기록 대기'),label(d.club+' · 전체 대회')+go('stats','선수 지표'),'attack');
     const cats=categories(d),c=cats.find(x=>x.title==='평균 평점')||cats[0], rows=list(c?.rows).slice(0,5);
     // in-diag-r4 (jacob 12-22 시안 R4): one diagnosis line on top (what we do best / worst in this league, from the table only)
@@ -330,8 +330,8 @@
       if(y==null || y==='')return -1;
       return dir*(typeof x==='number'?x-y:String(x).localeCompare(String(y),'ko'));
     });
-    const pages=Math.max(1,Math.ceil(rows.length/10)), page=q.page=Math.min(Math.max(q.page,0),pages-1);
-    const shown=rows.slice(page*10,page*10+10);
+    const per=innerHeight>=1200?14:10, pages=Math.max(1,Math.ceil(rows.length/per)), page=q.page=Math.min(Math.max(q.page,0),pages-1);
+    const shown=rows.slice(page*per,page*per+per);
     const pick=shown.find(p=>p.idInTable===q.pick)||shown[0];
     const ctrl=`<div class="d-filters"><b>선수 순위</b><span>${rows.length}명</span>
       ${select('col','순위 지표',boards.map((x,j)=>[j,x.title]),ci)}

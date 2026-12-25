@@ -1,0 +1,36 @@
+{
+  "id": "claude-nova",
+  "name": "유럽 대항전 중계",
+  "author": "Claude",
+  "version": "1.0.0",
+  "description": "남색 별 무대와 무지개 띠 · 큰 경기 전 중계처럼",
+  "only": "dark",
+  "modes": {
+    "dark": {
+      "bg": "#03023a",
+      "bg2": "#05055e",
+      "panel": "#0b0b9c",
+      "soft": "#1520b8",
+      "line": "#3443d0",
+      "faint": "#a3b0ff",
+      "muted": "#c3ccff",
+      "ink": "#ffffff"
+    }
+  },
+  "accent": "#5fe8f0",
+  "hues": {
+    "red": "#ff8db2",
+    "orange": "#ff9a5a",
+    "amber": "#ffd84a",
+    "green": "#37e6a4",
+    "teal": "#5fe8f0",
+    "sky": "#4fcfff",
+    "blue": "#a6c0ff",
+    "indigo": "#b4baff",
+    "purple": "#c39bff",
+    "pink": "#ff8fc4"
+  },
+  "saturation": 1.0,
+  "status": { "win": "#5fe8f0", "draw": "#c3ccff", "loss": "#ff8fb8", "ok": "#5fe8f0", "warn": "#ffd84a", "bad": "#ff8fb8" },
+  "layout": { "radius": 0, "density": 1.0, "font": "", "fontHead": "", "fontNum": "" }
+}

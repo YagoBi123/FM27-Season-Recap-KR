@@ -416,37 +416,68 @@ namespace SeasonReview
             var lines = slots.Select((slot, at) => (slot, at)).GroupBy(t => t.slot.Row).OrderBy(g => g.Key)
                 .Select(g => g.OrderBy(t => t.slot.Col).ToArray()).ToArray();
             int deepest = lines.Max(t => t.Length);
-            var pitch = RxLine(card, Math.Max(4, deepest) * (A3MeritRow + 5f), 6f);
-            for (int i = 0; i < lines.Length; i++)
+            if (A3Columns >= 2 && deepest <= 5 && A3PitchLane(lines.Length) >= 92f)
             {
-                var lane = RxStack(pitch);
-                lane.style.alignSelf = new StyleEnum<Align>(Align.Stretch);
-                lane.style.justifyContent = new StyleEnum<Justify>(Justify.SpaceEvenly);
-                lane.style.backgroundColor = new StyleColor(i % 2 == 0 ? PitchStripeA : PitchStripeB);
-                foreach (var (slot, at) in lines[i])
-                {
-                    var player = slot.Id == null ? null : review.ById[slot.Id];
-                    var strip = RxLine(lane, A3MeritRow);
-                    bool chosen = review.Slot == at;
-                    strip.style.marginRight = new StyleLength(RxUnit(3f));
-                    strip.style.backgroundColor = new StyleColor(chosen ?
-                        Color.Lerp(RxSurface.TitleBg, SeasonGold, .18f) : RxSurface.TitleBg);
-                    if (chosen) A3Mark(strip);
-                    if (player != null && RxWidth >= lines.Length * 325f)
-                        A3PlayerFace(strip, player.Source, 24f);
-                    var text = RxStack(strip, 1f, 3f);
-                    var stat = RxLine(text, 16f);
-                    RxLabel(stat, slot.Role, 14f, DimColor, true);
-                    if (player != null) RxLabel(stat, A3MeritScore(player), 14f, A3GradeColor(player.Grade),
-                        true, 0f, true);
-                    RxLabel(RxLine(text, 16f), player?.Name ?? "빈자리", 14f,
-                        player == null ? DimColor : TextColor, true);
-                    strip.tooltip = slot.Role + "   " + (player?.Name ?? "빈자리");
-                    RxAction(strip, () =>
+                // xi-grass-v1: the same pitch as 결산 베스트 11; the pill says the position and the score.
+                var lanes = A3Grass(card, lines.Length, deepest, out float height, out _);
+                for (int i = 0; i < lines.Length; i++)
+                    for (int j = 0; j < lines[i].Length; j++)
                     {
-                        review.Slot = review.Slot == at ? -1 : at;
-                        RxRefresh();
-                    });
+                        var (slot, at) = lines[i][j];
+                        var player = slot.Id == null ? null : review.ById[slot.Id];
+                        // On the grass in every look, so the paper looks' dark grade inks are not used here.
+                        var ink = player == null || string.IsNullOrEmpty(player.Grade) ? new Color(.72f, .76f, .74f) : player.Grade[0] switch
+                        {
+                            'S' => new Color(.95f, .69f, .20f), 'A' => new Color(.79f, .85f, .94f),
+                            'B' => new Color(.93f, .69f, .48f), _ => new Color(.72f, .76f, .74f)
+                        };
+                        var tile = A3GrassSpot(lanes[i], player == null ? "빈자리" : A3ShortName(player.Name),
+                            player == null ? slot.Role : slot.Role + " " + A3MeritScore(player), ink, null, height,
+                            A3PitchLane(lines.Length), review.Slot == at,
+                            player == null ? null : clip => A3PlayerFace(clip, player.Source, 48f, name: player.Name));
+                        tile.tooltip = slot.Role + "   " + (player?.Name ?? "빈자리");
+                        A3GrassWide(tile, j, lines[i].Length);
+                        RxAction(tile, () =>
+                        {
+                            review.Slot = review.Slot == at ? -1 : at;
+                            RxRefresh();
+                        });
+                    }
+            }
+            else
+            {
+                var pitch = RxLine(card, Math.Max(4, deepest) * (A3MeritRow + 5f), 6f);
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    var lane = RxStack(pitch);
+                    lane.style.alignSelf = new StyleEnum<Align>(Align.Stretch);
+                    lane.style.justifyContent = new StyleEnum<Justify>(Justify.SpaceEvenly);
+                    lane.style.backgroundColor = new StyleColor(i % 2 == 0 ? PitchStripeA : PitchStripeB);
+                    foreach (var (slot, at) in lines[i])
+                    {
+                        var player = slot.Id == null ? null : review.ById[slot.Id];
+                        var strip = RxLine(lane, A3MeritRow);
+                        bool chosen = review.Slot == at;
+                        strip.style.marginRight = new StyleLength(RxUnit(3f));
+                        strip.style.backgroundColor = new StyleColor(chosen ?
+                            Color.Lerp(RxSurface.TitleBg, SeasonGold, .18f) : RxSurface.TitleBg);
+                        if (chosen) A3Mark(strip);
+                        if (player != null && RxWidth >= lines.Length * 325f)
+                            A3PlayerFace(strip, player.Source, 24f);
+                        var text = RxStack(strip, 1f, 3f);
+                        var stat = RxLine(text, 16f);
+                        RxLabel(stat, slot.Role, 14f, DimColor, true);
+                        if (player != null) RxLabel(stat, A3MeritScore(player), 14f, A3GradeColor(player.Grade),
+                            true, 0f, true);
+                        RxLabel(RxLine(text, 16f), player?.Name ?? "빈자리", 14f,
+                            player == null ? DimColor : TextColor, true);
+                        strip.tooltip = slot.Role + "   " + (player?.Name ?? "빈자리");
+                        RxAction(strip, () =>
+                        {
+                            review.Slot = review.Slot == at ? -1 : at;
+                            RxRefresh();
+                        });
+                    }
                 }
             }
             if (review.Slot < 0 || review.Slot >= slots.Length)

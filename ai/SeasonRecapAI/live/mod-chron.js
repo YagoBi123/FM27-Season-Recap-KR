@@ -361,7 +361,7 @@
   }
   // Optional, on the Ink chronicle only. Read dated observations without loading the town.
   function groundMemo(d) {
-    if(!d || !d.career || !d.club || d.archive || !/^claude-(classic|claret)$/.test(document.documentElement.dataset.uiskin) || live(d))return '';
+    if(!d || !d.career || !d.club || d.archive || document.documentElement.dataset.uiskin !== 'claude-classic' || live(d))return '';
     try {
       const valid=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&+s.slice(0,4)>0&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
       const now=String(d.gameDate||'').slice(0,10);

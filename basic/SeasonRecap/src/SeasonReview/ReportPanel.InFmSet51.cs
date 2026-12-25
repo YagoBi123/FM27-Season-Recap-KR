@@ -36,35 +36,40 @@ namespace SeasonReview
         {
             "a" => Head, "c" => Hex(0x161135), "d" => Hex(0x032e26),
             "e" => Hex(0xfff5e0), "f" => Hex(0x1a180d), "g" => Hex(0x0a2324),
-            "arcade" => Hex(0x14104a), "depart" => Hex(0x15171a), "najeon" => Hex(0x0a2420), _ => Light ? Color.white : Bg
+            "arcade" => Hex(0x14104a), "depart" => Hex(0x15171a), "najeon" => Hex(0x0a2420),
+            "crst" => Light ? Color.white : Hex(0x10224f), "dlab" => Hex(0x1c0e2f), "nova" => Hex(0x05024a), "fcut" => Hex(0x07150c), _ => Light ? Color.white : Bg
         };
         internal Color Hot => Id switch
         {
             "a" => Hex(0x88233d), "b" => Hex(0xa0f1d8), "c" => Hex(0xcdff65),
             "e" => Hex(0xa52b1b), "manga" => Hex(0xffd400), "arcade" => Hex(0x2a2796),
             "depart" => Hex(0x3b3520), "najeon" => Hex(0x14444a), "jersey" => Hex(0xffe08a),
-            "alley" => Hex(0x43203a), "snack" => Hex(0xffe75e), "bill" => Hex(0xd9d3c4), "groovy" => Hex(0xf0a51f), _ => Accent
+            "alley" => Hex(0x43203a), "snack" => Hex(0xffe75e), "bill" => Hex(0xd9d3c4), "groovy" => Hex(0xf0a51f),
+            "crst" => Light ? Hex(0x15171c) : Hex(0xffe08a), "hanji" => Hex(0xb3261e), "pure" => Hex(0x0a6fe0), "dlab" => Hex(0xf7478f), "metro" => Hex(0x1f4fd8), "isle" => Hex(0xe4ff1a), "nova" => Hex(0x1a35ff), "fcut" => Hex(0x1fe06c), _ => Accent
         };
         internal Color HotText => Id switch
         {
             "a" => Color.white, "b" => Hex(0x073334), "d" => Head,
             "e" => Hex(0xfff3d9), "f" => Hex(0x161711), "manga" => Text, "arcade" => Accent,
             "depart" => Accent, "najeon" => Text, "jersey" => Text,
-            "alley" => Hex(0xffd95e), "snack" => Text, "bill" => Text, "groovy" => Text, _ => OnAccent
+            "alley" => Hex(0xffd95e), "snack" => Text, "bill" => Text, "groovy" => Text,
+            "hanji" => Hex(0xfff4e2), "isle" => Text, "nova" => Color.white, _ => OnAccent
         };
         internal Color Track => Id switch
         {
             "a" => Hex(0x48586b), "b" => Hex(0xcbdbdb), "c" => Hex(0x524b77),
             "d" => Hex(0x34655e), "e" => Hex(0xd7bf99), "f" => Hex(0x46514d), "g" => Hex(0x324d4f),
             "manga" => Hex(0xffffff), "arcade" => Hex(0x2a2870), "depart" => Hex(0x3a3f47), "najeon" => Hex(0x5a4030), "jersey" => Hex(0xdccba4),
-            "alley" => Hex(0x3a2e48), "snack" => Hex(0xd9d5c8), "bill" => Hex(0xd2ccbe), "groovy" => Hex(0xe0c88f), _ => Divider
+            "alley" => Hex(0x3a2e48), "snack" => Hex(0xd9d5c8), "bill" => Hex(0xd2ccbe), "groovy" => Hex(0xe0c88f),
+            "hanji" => Hex(0xd3c6a9), "pure" => Hex(0xd9dde5), "dlab" => Hex(0x3d2460), "metro" => Hex(0xd9dee6), "isle" => Hex(0xe6dde8), "nova" => Hex(0x1a2190), "fcut" => Hex(0x31364a), _ => Divider
         };
         internal Color Rim => Id switch
         {
             "a" => Hex(0x13263b), "b" => Head, "c" => Hex(0x52458c),
             "d" => Hex(0x0c4b41), "e" => Text, "f" => Hex(0x111514), "g" => Hex(0x42615f),
             "manga" => Text, "arcade" => Text, "depart" => Hex(0x15171a), "najeon" => Hex(0xb88f45), "jersey" => Accent,
-            "alley" => Hex(0xff5fab), "snack" => Hex(0xb9bdc4), "bill" => Text, "groovy" => Hex(0xd9501e), _ => Border
+            "alley" => Hex(0xff5fab), "snack" => Hex(0xb9bdc4), "bill" => Text, "groovy" => Hex(0xd9501e),
+            "hanji" => Hex(0x17130f), "pure" => Hex(0xf5f5f7), "dlab" => Hex(0x3d2460), "metro" => Hex(0x1f4fd8), "isle" => Color.white, "nova" => Hex(0x2f45e0), "fcut" => Hex(0x2c7c72), _ => Border
         };
         internal Color Alt => Id switch { "b" => Hex(0xf0f6f6), "e" => Hex(0xf1d8b4),
             "arcade" or "najeon" or "jersey" or "alley" or "bill" => Color.clear, _ => Cell };
@@ -125,25 +130,64 @@ namespace SeasonReview
             return last != 0 && unchecked((uint)(System.Environment.TickCount - last)) < 2000u;
         }
 
-        // GPT-110 broadcast family. Value types only. No stylesheet, font, texture
-        // or per-panel settings lookup is needed to paint a row.
+        // set-purple-v1 (jacob 12-24, all in-match pieces as one set, "A. 지금 보라판으로 모두 맞추기"): the substitution, the notices, the shootout,
+        // the player board and the match record wear the colours of the info board. Colours only: no size, place or line of text changes here.
+        // With the club colour setting on they take the managed club's tone, the same one the board has (BoardArt.OfClub).
         private static class Set51
         {
-            internal static readonly Color Panel = Pc(11, 24, 43);
-            internal static readonly Color Head = Pc(20, 35, 56);
-            internal static readonly Color Cell = Pc(23, 44, 69);
-            internal static readonly Color Sub = Pc(16, 31, 51);
-            internal static readonly Color Line = Pc(51, 72, 96);
-            internal static readonly Color Text = Pc(247, 250, 255);
-            internal static readonly Color Muted = Pc(189, 205, 224);
-            internal static readonly Color Dim = Pc(133, 147, 171);
-            internal static readonly Color Gold = Pc(255, 202, 82);
-            internal static readonly Color Mint = Pc(120, 234, 207);
-            internal static readonly Color Sky = Pc(132, 222, 248);
-            internal static readonly Color Red = Pc(255, 139, 134);
-            internal static readonly Color Ink = Pc(10, 22, 42);
-            internal static readonly InFmLook Standard = new(Panel, Line, Line, Text, Muted,
-                Gold, Gold, Sky, Red, Cell, stock: true);
+            private static readonly Color[] Purple =
+            {
+                Pc(28, 12, 46), Pc(42, 20, 68), Pc(53, 25, 79), Pc(36, 16, 56), Pc(76, 45, 104),
+                Pc(244, 246, 249), Pc(213, 195, 228), Pc(171, 148, 192), Pc(255, 127, 174), Pc(111, 227, 165),
+                Pc(184, 155, 232), Pc(255, 157, 77), Pc(27, 11, 44), Pc(255, 74, 134), Pc(106, 31, 168)
+            };
+            private static Color[] _wear = Purple;
+            private static string _of = "";
+            private static InFmLook? _standard;
+            internal static Color[] Wearing => _wear;   // a painted piece keeps this to find its colours again after a change
+            internal static Color Panel => _wear[0];
+            internal static Color Head => _wear[1];
+            internal static Color Cell => _wear[2];
+            internal static Color Sub => _wear[3];
+            internal static Color Line => _wear[4];
+            internal static Color Text => _wear[5];
+            internal static Color Muted => _wear[6];
+            internal static Color Dim => _wear[7];
+            internal static Color Gold => _wear[8];   // the accent of the set: pink, or the club's own
+            internal static Color Mint => _wear[9];
+            internal static Color Sky => _wear[10];
+            internal static Color Red => _wear[11];
+            internal static Color Ink => _wear[12];
+            internal static Color Edge => _wear[13];
+            internal static Color Side => _wear[14];   // the board's slanted panel, one flat colour
+            internal static InFmLook Standard => _standard ??= new InFmLook(Panel, Line, Line, Text, Muted,
+                Gold, Edge, Sky, Red, Cell, stock: true);
+
+            /// <summary>null = the stock purple. True when the colours changed, so what is on the screen has to be painted again.</summary>
+            internal static bool Wear(BoardArt.Tone tone)
+            {
+                string of = tone?.Id ?? "";
+                if (of == _of) return false;
+                _of = of; _standard = null;
+                if (tone == null) { _wear = Purple; return true; }
+                static Color C(int rgb) => P4Rgb(rgb);
+                Color bg = C(tone.Bg), bg2 = C(tone.Bg2), track = C(tone.Track), panel = Color.Lerp(bg, bg2, .4f), soft = C(tone.Soft);
+                _wear = new[]
+                {
+                    panel, Color.Lerp(bg2, track, .4f), track, bg2, Color.Lerp(track, soft, .18f),
+                    C(tone.Ink), soft, Color.Lerp(soft, bg, .24f), C(tone.Lit), Purple[9],
+                    C(tone.Theirs), Purple[11], bg, C(tone.Ours), C(tone.Side2)
+                };
+                return true;
+            }
+
+            /// <summary>The same part of the set in the colours worn now; a colour that is not of the set stays.</summary>
+            internal static Color Now(Color old, Color[] was)
+            {
+                if (ReferenceEquals(was, _wear)) return old;
+                for (int i = 0; i < was.Length; i++) if (was[i] == old) return _wear[i];
+                return old;
+            }
 
             // Existing match snapshot only. Club colour is an accent, never a text colour.
             internal static Color Club(Color fallback)
@@ -159,7 +203,7 @@ namespace SeasonReview
                 s.borderTopColor = new StyleColor(edge);
                 s.borderLeftWidth = s.borderRightWidth = s.borderBottomWidth = new StyleFloat(unit);
                 s.borderLeftColor = s.borderRightColor = s.borderBottomColor = new StyleColor(Line);
-                Round(box, 8f * unit);
+                Round(box, 10f * unit);
             }
         }
     }

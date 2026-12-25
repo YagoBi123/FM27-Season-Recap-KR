@@ -23,6 +23,12 @@ namespace SeasonReview
             ["멀티 도움"] = "2 ASSISTS", ["같은 콤비"] = "SAME PAIR AGAIN", ["구단 최다골 타이"] = "CLUB RECORD EQUALLED", ["구단 최다골 경신"] = "CLUB RECORD BROKEN",
             ["선제골"] = "OPENER", ["동점골"] = "EQUALISER", ["앞서가는 골"] = "AHEAD", ["추가골"] = "ANOTHER ONE", ["추격골"] = "PULLED ONE BACK",
             ["1차전"] = "FIRST LEG", ["연장전"] = "EXTRA TIME", ["승부차기"] = "ON PENALTIES", ["상위 리그"] = "THE NEXT DIVISION",
+            ["우승"] = "CHAMPIONS", ["승격"] = "PROMOTED", ["승리"] = "WIN", ["진출"] = "THROUGH", ["선방"] = "SAVE", ["장면 끄기"] = "Turn off",
+            ["오늘 최우수 선수"] = "Man of the match", ["골문을 지켰어요"] = "Kept it out", ["페널티를 막았어요"] = "Penalty saved",
+            // moment-more-v1
+            ["킥오프"] = "KICK-OFF", ["퇴장"] = "RED CARD", ["교체 골"] = "SUPER SUB", ["순위 변동"] = "TABLE", ["이대로 끝나면"] = "As it stands", ["잔류 확정"] = "SAFE", ["1위 등극"] = "TOP SPOT",
+            ["승부차기 승리"] = "WON ON PENS", ["다음 라운드 진출"] = "THROUGH", ["역전승"] = "COMEBACK WIN", ["더비 승리"] = "DERBY WIN", ["상위 팀 격파"] = "GIANT KILLING", ["대승"] = "BIG WIN", ["무실점 승리"] = "CLEAN SHEET",
+            ["리그 경기 기준"] = "League matches", ["기대 득점"] = "xG", ["슈팅"] = "Shots", ["유효 슈팅"] = "On target", ["점유율"] = "Possession", ["골"] = "Goal",
             ["리그 투"] = "League Two", ["리그 원"] = "League One", ["챔피언십"] = "Championship", ["프리미어리그"] = "Premier League", ["K리그1"] = "K League 1", ["분데스리가"] = "Bundesliga"
         };
 
@@ -49,6 +55,15 @@ namespace SeasonReview
             On(@"^(\S*′) (동점|역전|선제|앞서가는 골) (.+)$", m => m.Groups[1].Value + " " + (m.Groups[2].Value switch { "동점" => "LEVEL", "역전" => "COMEBACK", "선제" => "OPENER", _ => "AHEAD" }) + " " + m.Groups[3].Value),
             On(@"^(.+) \(자책골?\)$", m => m.Groups[1].Value + " (OG)"),
             On(@"^(.+) 득점$", m => m.Groups[1].Value + " SCORE"),
+            On(@"^감독 통산 (\d+)승$", m => m.Groups[1].Value + " WINS AS MANAGER"),
+            On(@"^(\d+)연승$", m => m.Groups[1].Value + " WINS IN A ROW"),
+            On(@"^(\d+)위$", Nth),
+            On(@"^(\d+)위 → (\d+)위$", m => "No. " + m.Groups[1].Value + " → No. " + m.Groups[2].Value),
+            On(@"^(\d+)위를 (\d+ : \d+)로 이겼어요$", m => "Beat No. " + m.Groups[1].Value + ", " + m.Groups[2].Value),
+            On(@"^(\d+ : \d+)에서 (\d+ : \d+)로$", m => "From " + m.Groups[1].Value + " to " + m.Groups[2].Value),
+            On(@"^(\d+)명$", m => m.Groups[1].Value + " men"),
+            On(@"^(.+) 잔류 확정$", m => "Staying in " + Name(m.Groups[1].Value)),
+            On(@"^(.+) 1위 등극$", m => "Top of " + Name(m.Groups[1].Value)),
             // the win, title and MOM scenes
             On(@"^승부차기 (.+)$", m => "PENS " + m.Groups[1].Value),
             On(@"^합계 (.+)$", m => "AGG " + m.Groups[1].Value),

@@ -75,7 +75,7 @@ namespace SeasonReview {
                     _pkDelay.Clear(); _pkObserved = _pkLogged = default; _mvPk.Folded = false;
                 }
 
-                bool wantThin = _uiThin && !_moveBroken;
+                bool wantThin = !_moveBroken;   // line-v1: one line has no header row
                 bool want720 = PpPanelScale() < 0.74f;
                 if (_pkObject != null && (_pkBuiltThin != wantThin || _pkBuilt720 != want720))
                     HideInFmPk("thin/scale switch");
@@ -316,7 +316,9 @@ namespace SeasonReview {
             if (_pkEnded && (now - _pkEndAt).TotalSeconds >= PkEndHoldSec) { SetPkVisible(false); return; }
             if (_pkCard == null) return;
 
-            var look = FamilyLook("other");
+            var look = PushLook(FamilyLook("other"));
+            if (!StepPkLine(m, FamilyLook("other"), now)) return;
+            if (_pkLineOn) { SetPkVisible(true); return; }
             SetPkClub(_pkHomeClub, ref _pkHomeCache, ref _pkHomeFull, m.home);
             SetPkClub(_pkAwayClub, ref _pkAwayCache, ref _pkAwayFull, m.away);
             SetPkText(_pkHomeScoreLbl, ref _pkHomeScCache, ScoreText(Math.Max(0, _pkSpoilPh)));
@@ -494,12 +496,12 @@ namespace SeasonReview {
             var (host, root, _) = CreateDocument(OwnName + "InFmPk", 2.15f, out var own);
             _pkObject = host; _pkSettings = own; root.pickingMode = PickingMode.Ignore;
             _pkBuilt720 = PpPanelScale() < 0.74f;
-            bool thin = _pkBuiltThin = _uiThin && !_moveBroken;
+            bool thin = _pkBuiltThin = !_moveBroken;
             yield return ("pktrack", "CreateDocument");
             BakePkDotTextures();
             yield return ("pktrack", "BakeDots");
 
-            var look = FamilyLook("other");   // Re-resolve after the final warm-up yield.
+            var look = PushLook(FamilyLook("other"));   // Re-resolve after the final warm-up yield.
             _pkUnit = Mathf.Max(PpPx(1f), 12f / (14f * PpPanelScale())) * InFmCfg.ScaleFactor("pktrack");
             float headFs = 15f * _pkUnit;
             float topY = PpPx(PkTopY1080);
@@ -523,8 +525,7 @@ namespace SeasonReview {
             _pkWrap.style.flexGrow = new StyleFloat(1f);
             if (thin) {
                 var bar = _mvPk.BuildHandleBar(this, _pkHolder, _pkCard, look, "승부차기", false, CentreX(baseW), topY * InFmTextK(), baseW,
-                    f => { _pkWrap.style.display = f ? DisplayStyle.None : DisplayStyle.Flex;
-                           _pkCard.style.minHeight = f ? 0f : _pkOpenHeight; });
+                    f => { DressPk(f); _pkCard.style.minHeight = f ? 0f : _pkOpenHeight; });
                 if (bar.childCount > 0 && bar.ElementAt(0)?.TryCast<Label>() is { } fl) {
                     _pkFoldLabel = fl;
                     fl.style.fontSize = new StyleLength(headFs);
@@ -621,6 +622,12 @@ namespace SeasonReview {
         // Width grows by one natural column per sudden-death pair. Keep the mover’s
         // saved ratios and corner zoom instead of pinning a fresh width over them.
         private void BindPkSize() {
+            if (_pkLineOn)
+            {
+                if (!_moveBroken) _mvPk.BindReflow(_pkLineWide, _pkLineHigh, _pkReflow ??= LayoutPkCard);
+                else LayoutPkCard(_pkLineWide, _pkLineHigh);
+                return;
+            }
             float w = (PkBaseW1080 + (_pkAppliedCols - 5) * PkExtraColW1080) * _pkUnit;
             float h = PkBaseH1080 * _pkUnit;
             if (!_moveBroken) _mvPk.BindReflow(w, h, _pkReflow ??= LayoutPkCard);
@@ -640,6 +647,14 @@ namespace SeasonReview {
 
         private void LayoutPkCard(float w, float h) {
             if (_pkCard == null || _pkAppliedCols < 5) return;
+            if (_pkLineOn && _pkLineView != null)
+            {   // the line keeps its proportions; a drag of the edge makes all of it larger
+                float k = w / _pkLineView.W; LayLine(_pkLineView, k);
+                _pkOpenHeight = _pkLineView.High * k;
+                _pkCard.style.width = _pkCard.style.minWidth = _pkCard.style.maxWidth = new StyleLength(w);
+                _pkCard.style.minHeight = _mvPk.Folded ? 0f : _pkOpenHeight;
+                return;
+            }
             _pkOpenHeight = h;
             _pkCard.style.width = _pkCard.style.minWidth = _pkCard.style.maxWidth = new StyleLength(w);
             _pkCard.style.minHeight = _mvPk.Folded ? 0f : h;
@@ -690,16 +705,16 @@ namespace SeasonReview {
         // Paint existing controls only. Never inspect the match or rebuild the tracker
         // when a style changes mid-shootout, including during the post-result hold.
         private void RefreshPkLook() {
-            if (_pkCard == null || _pkAwayScoreLbl == null) return;
-            var look = FamilyLook("other");
+            if (_pkCard == null || _pkAwayScoreLbl == null || _pkLineOn && !_mvPk.Folded) return;
+            var look = PushLook(FamilyLook("other"));
             float u = _pkUnit;
             var bg = CfgBg(look.Bg, "pktrack");
             bg.a = Mathf.Max(bg.a, .95f);
             if (look.Family) ApplyCompactFrame(_pkCard, look, u);
             else {
-                Set51.Frame(_pkCard, Set51.Club(look.ClubEdge), u);
+                Set51.Frame(_pkCard, look.Id == "muk" ? Set51.Edge : Set51.Club(look.ClubEdge), u);
                 _pkCard.style.borderLeftColor = _pkCard.style.borderRightColor = _pkCard.style.borderBottomColor = new StyleColor(look.Border);
-                Round(_pkCard, u * look.Radius);
+                Round(_pkCard, u * (look.Id == "muk" ? 10f : look.Radius));
             }
             _pkCard.style.backgroundColor = new StyleColor(bg);
             GroundHeader(ref _pkGroundMark, _pkHead, look, u);
@@ -746,6 +761,7 @@ namespace SeasonReview {
             _pkSteps = null;
             bool had = _pkObject != null;
             DestroyPkDotTextures();
+            FreeLine(ref _pkLineView); _pkLine = null; _pkLineKey = null; _pkLineOn = false; _pkLineWide = _pkLineHigh = 0f;
             try { if (_pkObject != null) UnityEngine.Object.Destroy(_pkObject); } catch (Exception) { }
             try { if (_pkSettings != null) UnityEngine.Object.Destroy(_pkSettings); } catch (Exception) { }
             if (had) Plugin.L.LogInfo("In-FM pktrack (lab): removed (" + why + ").");

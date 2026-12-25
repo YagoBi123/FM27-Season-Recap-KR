@@ -109,7 +109,37 @@ namespace SeasonReview
             {
                 _running = false;
                 Plugin.L.LogWarning("Yagobi could not start (port " + _port + "): " + e.Message);
+                if (e is SocketException) RetryBind();   // port-retry-v1
             }
+        }
+
+        // port-retry-v1 (FM코리아 12-16, queue A7: FM closed on its loading screen and started again, and Yagobi never saw the new
+        // FM): the FM that is going away can hold the port a little longer, and the one try at load was the only one. The port is
+        // asked again every 3 s for two minutes on a worker (System.* only), and the server starts the moment it is free.
+        private static int _bindTry;
+        private static void RetryBind()
+        {
+            int gen = Interlocked.Increment(ref _bindTry);
+            var t = new Thread(() =>
+            {
+                for (int i = 1; i <= 40; i++)
+                {
+                    Thread.Sleep(3000);
+                    if (_running || gen != Volatile.Read(ref _bindTry)) return;
+                    TcpListener l = null;
+                    try { l = new TcpListener(IPAddress.Loopback, _port); l.Start(); }
+                    catch (Exception) { try { l?.Stop(); } catch (Exception) { } continue; }
+                    if (_running || gen != Volatile.Read(ref _bindTry)) { try { l.Stop(); } catch (Exception) { } return; }
+                    _listener = l;
+                    _running = true;
+                    new Thread(Loop) { IsBackground = true, Name = "Yagobi" }.Start();
+                    Plugin.L.LogInfo("Yagobi ready: " + Url + " (the port was busy for " + (i * 3) + " s)");
+                    AutoOpen();
+                    return;
+                }
+                Plugin.L.LogWarning("Yagobi gave up on port " + _port + " after 2 minutes: another program keeps it");
+            }) { IsBackground = true, Name = "Yagobi-port" };
+            t.Start();
         }
 
         // feed-v1: the overlay editions. No port is opened; the match scripts ask the same answers directly.
@@ -195,6 +225,7 @@ namespace SeasonReview
             Interlocked.Exchange(ref _checklistHostAt, 0);
             Interlocked.Exchange(ref _checklistAsk, 0);
             _running = false;
+            Interlocked.Increment(ref _bindTry);   // port-retry-v1: a waiting retry ends here
             try { _listener?.Stop(); } catch (Exception) { }
         }
 
@@ -641,6 +672,12 @@ namespace SeasonReview
                 case "/pt-crafts9.webp": SendFile(stream, "pt-crafts9.webp", "image/webp", inm); return;
                 case "/pt-deco10.webp": SendFile(stream, "pt-deco10.webp", "image/webp", inm); return;
             }
+            // paper-new-v1: the newspaper's photos.
+            if (path.StartsWith("/np-", StringComparison.Ordinal) && System.Text.RegularExpressions.Regex.IsMatch(path, "^/np-(?:net|stad|glove|spot|rain|day|bench|boots|scarf|tunnel|board)\\.webp$"))
+            {
+                SendFile(stream, path.Substring(1), "image/webp", inm);
+                return;
+            }
             if (path.StartsWith("/mod-", StringComparison.Ordinal) && path.EndsWith(".js", StringComparison.Ordinal)
                 && System.Text.RegularExpressions.Regex.IsMatch(path, "^/mod-[a-z0-9-]{1,40}\\.js$"))
             {
@@ -682,7 +719,7 @@ namespace SeasonReview
                         + ",\"report\":" + (LiveHub.Html != null ? "true" : "false")
                         + ",\"html\":" + LiveHub.HtmlVersion.ToString(System.Globalization.CultureInfo.InvariantCulture) + LiveHub.ProblemField() + Compat.VersionField()
                         + ",\"fv\":" + LiveHub.FullVersion.ToString(System.Globalization.CultureInfo.InvariantCulture)   // live-part-v1
-                        + (LiveHub.Flags is string fl && LiveMatch.LiveNow ? ",\"flags\":" + fl + (SeasonController.ReadOtherAt != 0 && unchecked((uint)(Environment.TickCount - SeasonController.ReadOtherAt)) < 800u ? ",\"rb\":1" : "") + (TacWatch.On ? ",\"tc\":1" : "") + (PanelWatch.On ? ",\"fp\":1" : "") : "") + "}";   // flag-busy-v1
+                        + (LiveHub.Flags is string fl && LiveMatch.LiveNow ? ",\"flags\":" + fl + (SeasonController.ReadOtherAt != 0 && unchecked((uint)(Environment.TickCount - SeasonController.ReadOtherAt)) < 800u ? ",\"rb\":1" : "") + (TacWatch.On ? ",\"tc\":1" : "") + (PanelWatch.On ? ",\"fp\":1" : "") + (PanelWatch.TeamReport ? ",\"tr\":1" : ",\"tr\":0") /* cup-day-v1 */ : "") + "}";   // flag-busy-v1
                     if (target == "/api/version?ovck=1")
                     {
                         Volatile.Write(ref _checklistHostAt, Environment.TickCount64);

@@ -7,14 +7,13 @@
 #stBoard[data-ovt] #ovBoard.w1 .cb{border-radius:var(--r);background:var(--bg)}
 #stBoard[data-ovt] #ovBoard.w1 .cb.gold{background:var(--bgg,var(--bg))}
 #stBoard[data-ovt] #ovBoard.w1 .cb.red{background:var(--bgr,var(--bg))}
-#stBoard[data-ovt] #ovBoard.w1 .cb.bt{background:var(--bg)}
 #stBoard[data-ovt] #ovBoard.w1 .pn,#stBoard[data-ovt] #ovBoard.w1 :is(.gold,.red) .pn{background:var(--pn)}
 #stBoard[data-ovt] #ovBoard .tb,#stBoard[data-ovt] #ovBoard :is(.gold,.red) .tb{color:var(--tagt)}
 #stBoard[data-ovt] #ovBoard .tb b,#stBoard[data-ovt] #ovBoard :is(.gold,.red) .tb b{padding:0;border-radius:0;background:none;color:var(--tagc)}
 #stBoard[data-ovt] #ovBoard .dots i{background:var(--dot,rgba(255,255,255,.35))}
 #stBoard[data-ovt] #ovBoard .dots i.on{background:var(--tagc)}
 #stBoard[data-ovt] #ovBoard .up{color:var(--upc,#3ddc84)}
-#stBoard[data-ovt] #ovBoard :is(.bn b,.vn b,.lbs b,.lbsco,.lbr b,.kp b,.v2 .tx b,.lbh b,.bh span,.br>b,.lbp b,.gb b,.lbw p b,.ld div,.lbhs b){font-family:var(--ff);font-weight:var(--fw,900)}
+#stBoard[data-ovt] #ovBoard :is(.bn b,.vn b,.lbs b,.lbsco,.lbr b,.kp b,.v2 .tx b,.k-boot .p3 b,.lbh b,.lbp b,.gb b,.lbw p b,.ld div,.lbhs b){font-family:var(--ff);font-weight:var(--fw,900)}
 #stBoard[data-ovt] #ovBoard :is(.bn b,.bn.rk small,.lbn .bn b small,.vn b,.lbs b,.lbsco.on,.lbp b,.lbw p b,.lbhs b){color:var(--num,var(--ink))}
 #stBoard[data-ovt] #ovBoard .vs.la .vn>div:last-child b,#stBoard[data-ovt] #ovBoard .vs.lb .vn>div:first-child b,#stBoard[data-ovt] #ovBoard .lbc>.lbsco:not(.on),#stBoard[data-ovt] #ovBoard .lbr b{color:var(--sub)}
 #stBoard[data-ovt] #ovBoard .lbr :is(.la b:first-child,.lb b:last-child),#stBoard[data-ovt] #ovBoard .lbr>div:not(.la):not(.lb) b{color:var(--ink)}
@@ -26,8 +25,11 @@
 #stBoard[data-ovt] #ovBoard :is(.vr s i,.gb s i,.lbr s.l i,.lbp .on s i,.aw .lbr s i){background:var(--hotf,var(--hot));border-right-color:var(--sep,transparent)}
 #stBoard[data-ovt] #ovBoard :is(.lbr s i,.lbp s i,.aw .lbr s.l i){background:var(--foef,var(--foe))}
 #stBoard[data-ovt] #ovBoard :is(.lbr s.l i,.aw .lbr s:not(.l) i,.lbp .on s i){background:var(--hotf,var(--hot))}
+#stBoard[data-ovt] #ovBoard .k-boot .p3.me{background:var(--mine);color:var(--mei,var(--ink));border-radius:var(--mer,0)}
+#stBoard[data-ovt] #ovBoard .k-boot .ps3 .p3.me b{color:var(--mec,var(--p3c,var(--ink)))}
+#stBoard[data-ovt] #ovBoard .k-boot .p3.me b small{color:inherit}
 #stBoard[data-ovt] #ovBoard .p3 u i{background:var(--manf,var(--rc))}
-#stBoard[data-ovt] #ovBoard .p3>.fc,#stBoard[data-ovt] #ovBoard .fc.xs,#stBoard[data-ovt] #ovBoard .v2 .fc.xl,#stBoard[data-ovt] #ovBoard .gi,#stBoard[data-ovt] #ovBoard .br :is(.bf,.bf img){background-color:var(--ph)}
+#stBoard[data-ovt] #ovBoard .p3>.fc,#stBoard[data-ovt] #ovBoard .fc.xs,#stBoard[data-ovt] #ovBoard .v2 .fc.xl,#stBoard[data-ovt] #ovBoard .gi{background-color:var(--ph)}
 #stBoard[data-ovt] #ovBoard .lt .on{background:var(--mine)}
 #stBoard[data-ovt] #ovBoard .lt em{color:var(--hot2,var(--hot))}
 #stBoard[data-ovt] #ovBoard .v2 .ld div{background:var(--cell);border-radius:0;color:var(--ink)}
@@ -63,15 +65,6 @@
 #stBoard[data-ovt] #ovBoard .rn>i b{background:var(--hole);color:var(--ink)}
 #stBoard[data-ovt] #ovBoard .pn>span{background:linear-gradient(90deg,transparent,var(--capb) 40%);color:var(--capc,#fff)}
 /* the race */
-#stBoard[data-ovt] #ovBoard .bt .bh{background:var(--hd);color:var(--hdc)}
-#stBoard[data-ovt] #ovBoard .br:nth-child(even){background:var(--alt,transparent)}
-#stBoard[data-ovt] #ovBoard .br.me{background:var(--mine)}
-#stBoard[data-ovt] #ovBoard .br.out{border-top-color:var(--ax)}
-#stBoard[data-ovt] #ovBoard .br u{background:var(--tr)}
-#stBoard[data-ovt] #ovBoard .br u i{background:var(--foef,var(--foe))}
-#stBoard[data-ovt] #ovBoard .br.me u i{background:var(--hotf,var(--hot))}
-#stBoard[data-ovt] #ovBoard .br.me>b{color:var(--mec,var(--ink))}
-#stBoard[data-ovt] #ovBoard .br>small em{color:var(--upc,#3ddc84)}
 /* 비서 joined under the board */
 #stBoard[data-ovt] #ovBoard.w1 .cc{border-radius:0 0 var(--r) var(--r);background:var(--cbg);color:var(--cink)}
 #stBoard[data-ovt] #ovBoard.w1.cap .cb{border-radius:var(--r) var(--r) 0 0}
@@ -79,6 +72,20 @@
 /* 비서 alone */
 #ovCapS[data-ovt] .cs{border-radius:var(--r);background:var(--cbg);color:var(--cink)}
 #ovCapS[data-ovt] .urgent{background:var(--cbgr,var(--cbg))}
+/* cap-wear-v3: the box with the round face (12-23) brought a dark plate and a pink ring of its own; under a theme they covered its ground and its words could not be read.
+   The theme's ground is the plate, the picture keeps the theme's own frame. */
+#ovCapS[data-ovt] .cs{height:84px;margin-top:-6px}
+#ovCapS[data-ovt] .cs .ph{align-self:stretch;display:flex;align-items:center;width:auto;height:auto;margin:0;padding:0;border-radius:0;background:none;overflow:visible}
+#ovCapS[data-ovt] .cs .pn{align-self:stretch;height:auto;padding:0;border:0;border-radius:0;background:none}
+#ovCapS[data-ovt] .cs.bare .pn{padding-left:6px}
+#ovCapS[data-ovt] .cs.idle .t{color:inherit;opacity:.8}
+#ovCapS[data-ovt] .sd :is(b,b+u+b){color:inherit}
+#ovCapS[data-ovt] .sd span{color:inherit;opacity:.85}
+#ovCapS[data-ovt] .cvb u{background:var(--foe)}
+#ovCapS[data-ovt] .cbar u{background:var(--ctr,rgba(255,255,255,.18))}
+#ovCapS[data-ovt] :is(.cvb,.cbar) i{background:var(--ctl)}
+#ovCapS[data-ovt] .ar{border-left-color:currentColor;opacity:.85}
+#ovCapS[data-ovt] .cs .hs{margin-left:0}
 #ovCapS[data-ovt] :is(.k,.k>span),#ovCapS[data-ovt] .urgent :is(.k,.k>span){color:var(--clab);-webkit-text-fill-color:currentColor}
 #ovCapS[data-ovt] .k em{background:var(--ctag);color:var(--ctagc);-webkit-text-fill-color:currentColor;font-size:12.5px;line-height:16px}
 #ovCapS[data-ovt] .k>span{font-size:13px}
@@ -237,16 +244,33 @@ html body .ht-pop[data-ovt] .ht-pk :is(#ovt-x,.d){color:#fff!important;text-shad
 #stBoard[data-ovt] #ovBoard .fm .W{background:#17804f}
 #ovCapS[data-ovt] .pf u{background:#c22f38}
 /* board-plus-v1: the figures of the newer cards (tactics columns, shapes, league steps): ours, theirs, marker, ink on ours */
-#stBoard[data-ovt=manga] #ovBoard{--pa:#e8202c;--pb:#111;--pm:#111;--pi:#fff}
-#stBoard[data-ovt=arcade] #ovBoard{--pa:#ffe24a;--pb:#ff3d8b;--pm:#fff;--pi:#111}
-#stBoard[data-ovt=depart] #ovBoard{--pa:#ffc61a;--pb:#a9b0ba;--pm:#fff;--pi:#111}
-#stBoard[data-ovt=najeon] #ovBoard{--pa:#a8dcdc;--pb:#c08a4a;--pm:#f0d38a;--pi:#1a0f08}
-#stBoard[data-ovt=jersey] #ovBoard{--pa:#ffe08a;--pb:#d5dae4;--pm:#fff;--pi:#3a0a10}
-#stBoard[data-ovt=alley] #ovBoard{--pa:#ff8cc4;--pb:#4fdcff;--pm:#fff;--pi:#111}
-#stBoard[data-ovt=snack] #ovBoard{--pa:#c3170f;--pb:#1c4fb0;--pm:#222;--pi:#fff}
-#stBoard[data-ovt=bill] #ovBoard{--pa:#111;--pb:#8a857a;--pm:#111;--pi:#fff}
-#stBoard[data-ovt=groovy] #ovBoard{--pa:#d9501e;--pb:#1f6f68;--pm:#4a1d0c;--pi:#fff}
+#stBoard[data-ovt=manga] #ovBoard{--pa:#e8202c;--pb:#111;--pm:#111;--pi:#fff;--pj:#fff}
+#stBoard[data-ovt=arcade] #ovBoard{--pa:#ffe24a;--pb:#ff3d8b;--pm:#fff;--pi:#111;--pj:#111}
+#stBoard[data-ovt=depart] #ovBoard{--pa:#ffc61a;--pb:#a9b0ba;--pm:#fff;--pi:#111;--pj:#111}
+#stBoard[data-ovt=najeon] #ovBoard{--pa:#a8dcdc;--pb:#c08a4a;--pm:#f0d38a;--pi:#1a0f08;--pj:#111}
+#stBoard[data-ovt=jersey] #ovBoard{--pa:#ffe08a;--pb:#d5dae4;--pm:#fff;--pi:#3a0a10;--pj:#111}
+#stBoard[data-ovt=alley] #ovBoard{--pa:#ff8cc4;--pb:#4fdcff;--pm:#fff;--pi:#111;--pj:#111}
+#stBoard[data-ovt=snack] #ovBoard{--pa:#c3170f;--pb:#1c4fb0;--pm:#222;--pi:#fff;--pj:#fff}
+#stBoard[data-ovt=bill] #ovBoard{--pa:#111;--pb:#8a857a;--pm:#111;--pi:#fff;--pj:#111}
+#stBoard[data-ovt=groovy] #ovBoard{--pa:#d9501e;--pb:#1f6f68;--pm:#4a1d0c;--pi:#fff;--pj:#fff}
+/* board-set-v1: one man, both teams, three shares, fouls, the last minutes */
+#stBoard[data-ovt] #ovBoard :is(.ac span,.acr .lb b:last-child,.acr>div:not(.la):not(.lb) b,.solo.hot b small,.ways span,.k-late .lbs.xl em,.sds [data-w] em){color:var(--ink)}
+#stBoard[data-ovt] #ovBoard .v2 .tx small.wrn{color:var(--ink);font-weight:800}
+#stBoard[data-ovt] #ovBoard .sds b{background:var(--pb);color:var(--pj)}#stBoard[data-ovt] #ovBoard .sds .on b{background:var(--pa);color:var(--pi)}#stBoard[data-ovt] #ovBoard .sds [data-w] em{background:none;box-shadow:inset 0 0 0 1.5px var(--ax)}
+#stBoard[data-ovt] #ovBoard .sds{gap:5px}#stBoard[data-ovt] #ovBoard .sds p{height:23px;line-height:23px}#stBoard[data-ovt] #ovBoard .sds .cr{width:23px;height:23px}
+#stBoard[data-ovt] #ovBoard .ways{gap:0}#stBoard[data-ovt] #ovBoard .ways>div{height:18px}#stBoard[data-ovt] #ovBoard .ways b{font-size:16px;line-height:18px}#stBoard[data-ovt] #ovBoard .ways span{font-size:14px;line-height:18px}
+#stBoard[data-ovt] #ovBoard .solo>.fc.fc,#stBoard[data-ovt] #ovBoard .ac .fc.fc{width:52px;height:52px}#stBoard[data-ovt] #ovBoard .v2.v2 .solo b{font-size:27px;line-height:29px;letter-spacing:-.4px}#stBoard[data-ovt] #ovBoard .v2 .solo span{font-size:14px;line-height:18px}#stBoard[data-ovt] #ovBoard .v2 .solo .ln{font-size:13px}
+#stBoard[data-ovt] #ovBoard .acr{gap:0}#stBoard[data-ovt] #ovBoard .acr>div{line-height:18px}#stBoard[data-ovt] #ovBoard .acr b{font-size:15px}
 /* 골 선수 카드 아래 판 (fj-pane-v1): the theme's own cell, words and light; --o is the bar of the others, set by each theme */
+/* board-far-v1: small plates and sums */
+#stBoard[data-ovt] #ovBoard .cls>div{height:56px;padding-top:5px;border-radius:var(--mer,0);background:none;box-shadow:inset 0 0 0 1.5px var(--ax)}#stBoard[data-ovt] #ovBoard .cls>.on{background:var(--mine);box-shadow:none;color:var(--mei,var(--ink))}#stBoard[data-ovt] #ovBoard .cls .on :is(span,em){color:inherit}#stBoard[data-ovt] #ovBoard .cls em{color:var(--ink)}#stBoard[data-ovt] #ovBoard .cls.five span{color:var(--ink)}#stBoard[data-ovt] #ovBoard .cls.five>div{padding-top:4px}#stBoard[data-ovt] #ovBoard .fgs>.hi>b{color:inherit}#stBoard[data-ovt] #ovBoard .fgs>div>b{font-size:27px;line-height:31px;letter-spacing:-.4px}#stBoard[data-ovt] #ovBoard .fgs>.fgt b{font-size:16px;line-height:21px}
 #ovScorer[data-ovt] .fjl .fl-q{--a:var(--hot2,var(--hot));--c:var(--cell);--k:var(--sub);color:var(--ink)}
 #ovScorer[data-ovt] .fjl .fl-q :is(.fl-g h6 b,.fl-k p){font-family:var(--ff)}#ovScorer[data-ovt] .fjl .fl-k p span{font-family:Pretendard,"Malgun Gothic",sans-serif}
 #ovScorer[data-ovt] .fjl .fl-k .on s u{background:var(--hotf,var(--a))}
+/* win-up-v1: the half-time and full-time windows name their colours; a worn set fills the names in */
+html body .ht-pop.hta[data-ovt]{--p0:var(--tb);--p1:var(--rb,var(--tp));--p2:var(--rl);--p3:var(--tc1);--hot:var(--rh);--su:var(--tps);--fo:var(--rfo);--wn:var(--tlow);--on:var(--tbt);--onc:var(--tbtc);--hd:var(--hb);--tab:var(--hk);--tabc:var(--hkc);--tx:var(--tpi)}
+html body .ht-pop[data-ovt] .hta-mv small{color:var(--hi)}html body .ht-pop[data-ovt] .hta-k small{color:var(--hkc)}html body .ht-pop[data-ovt] .hw-b .hw-r.g{color:var(--rg)!important}html body .ht-pop[data-ovt] .hw-b .hw-r.r{color:var(--tlow)!important}html body .ht-pop[data-ovt] .hw-xa .u{color:var(--rh)!important}
+html body .ht-pop[data-ovt] .hw-tb :is(label,button){background:var(--rb,var(--tp))!important;color:var(--tpi)!important;border:var(--rbr,var(--tbr))!important;border-radius:var(--tcr,0)!important}html body .ht-pop[data-ovt] .hw-tb label:has(:checked){background:var(--tbt)!important;color:var(--tbtc)!important}
+/* the three league sets keep their own score bar: it is taller than the plain header and carries the title under or beside it */
+html body .ht-pop:is([data-ovt="isle"],[data-ovt="nova"],[data-ovt="fcut"]){.hta-hero{position:relative;height:auto}.hta-k{min-width:0;clip-path:none;background:none}.hta-k .ht-tag{padding:3px 16px 4px}.hta-k small{display:none}.ht-x{position:absolute;right:10px;top:15px}}
+html body .ht-pop.hta[data-ovt="nova"]{.hta-sc.hta-sc.hta-sc{padding:0 40px}.hta-mv.hta-mv{position:static;text-align:center;padding-bottom:5px}.hta-mv b{display:inline;font-size:15px}.hta-mv small{display:inline;margin-left:8px}}

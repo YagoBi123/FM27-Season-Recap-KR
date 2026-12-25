@@ -16,6 +16,9 @@ const OPP = ['밀월', '선덜랜드', '리즈', '노리치', '왓포드', '스�
   ctl({ mode: 'idle', res: [2, 1] }); await sleep(7000);
   for (const v of ['matches', 'squad', 'cards', 'story', 'now']) { await pg.evaluate(v => { const e = document.querySelector('[data-view="' + v + '"]'); if (e) e.click(); }, v); await sleep(700); }
   const ls = await pg.evaluate(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k); } return o; });
+  // since 7 the match reports live in the app's record store (IndexedDB), not in localStorage: read this one back through the app
+  const mkey = 'yagobi.matches.' + CAREER;
+  if (!ls[mkey]) { const v = await pg.evaluate(async k => { const R = window.YG && YG.records; if (!R) return null; await R.need(k); return R.get(k) || null; }, mkey); if (v) ls[mkey] = typeof v === 'string' ? v : JSON.stringify(v); }
   await b.close();
   // 2) the active career gets 60 full match reports (per-minute points, events, line-ups)
   const mk = 'yagobi.matches.' + CAREER, S = JSON.parse(ls[mk] || '{"list":[]}'); const r0 = S.list[0];

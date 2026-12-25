@@ -104,6 +104,8 @@ async function newPage(ctx, vp) { const pg = await ctx.newPage(); if (vp) await 
         const sync = await pg.evaluate(v => { const b = document.querySelector('[data-view="' + v + '"]'); if (!b) return -1; const t = performance.now(); b.click(); return performance.now() - t; }, v);
         await sleep(1200);
         const lt = await pg.evaluate(n => window.__lt.slice(n).map(e => e[1]), n0);
+        // the 'recap' entry opens the share window, which draws a picture in a hidden page: nobody can leave the room with that window open, so it is closed as a person would
+        await pg.evaluate(() => { const d = document.querySelector('#yb-share-panel[open]'); if (d) d.close(); });
         (per[v] = per[v] || []).push({ sync, lt: lt.reduce((a, b) => a + b, 0), worst: Math.max(0, ...lt) });
       }
       await cdp.send('HeapProfiler.collectGarbage'); heaps.push((await metrics(cdp)).JSHeapUsedSize / 1e6);

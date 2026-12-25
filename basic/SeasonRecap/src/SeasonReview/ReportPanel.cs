@@ -218,6 +218,8 @@ namespace SeasonReview
                     // Hide immediately. On close, let FM finish its own layout first.
                     _inFmBudget.Hold();
                     StopKickWindow();
+                    if (!MomentTalk) { if (_moment != null || InFmMomentStore.Count > 0) MomentAside(); }   // one screen may replace another, or a scene arrive, while it is open
+                    else TickInFmMoment();   // moment-band-v1: a scene goes on as a thin band under FM's team talk
                 }
                 else   // infm-aside-v1: FM's in-match tactics screen (and its dialogs) wins
                 {
@@ -507,9 +509,11 @@ namespace SeasonReview
             {
                 _prefetching = false;
                 if (model == null || model.Message != null) { _prefetchDone = false; _idleSince = DateTime.MaxValue; return; }
-                // recap-part-v1: a pre-read made before FM had the fixtures and line-ups is not kept; it is tried again later (3 times at most)
-                if (PartialRead(model) && ++_prePartial <= 3) { Plugin.L.LogInfo("Panel: pre-read was partial; trying again later."); _prefetchDone = false; _idleSince = DateTime.MaxValue; return; }
+                // recap-part-v1: a pre-read made before FM had the fixtures and line-ups is tried again later (3 times at most)
+                // recap-wait-v1 (jacob 12-24: an empty page for the whole read): it is still kept meanwhile, so Ctrl+F6 opens on it at
+                // once (with the '미리 읽어 둔 결산' line) instead of an empty page; the panel's own fresh read replaces it as before
                 _lastShown = model; _lastShownAt = DateTime.Now; _lastShownPre = true;
+                if (PartialRead(model) && ++_prePartial <= 3) { Plugin.L.LogInfo("Panel: pre-read was partial; kept for now, trying again later."); _prefetchDone = false; _idleSince = DateTime.MaxValue; return; }
                 Plugin.L.LogInfo("Panel: pre-read ready.");
             }), userWaiting: false);
         }
@@ -598,7 +602,10 @@ namespace SeasonReview
         /// when a panel opens on the earlier review, the notice and the reading line share one fixed line that keeps its
         /// place after the read ends (then it says the review is up to date), so nothing below it moves.</summary>
         private bool _statusSlot;
-        private static float StatusSlotHeight => Plugin.RecapOnly ? 22f : 26f;
+        // in-FM look-top-v1 (PC 7.1.0 / jacob 12-24 photo: the bottom of '중간 결산 · 리그 N경기 남음' was cut): Unity's default Label
+        // margins and padding plus a Korean line (~1.45× the size) did not fit the fixed line, so the line is a little taller and
+        // its labels lose their insets and sit in the middle.
+        private static float StatusSlotHeight => Plugin.RecapOnly ? 24f : 28f;
 
         private VisualElement StatusSlot(PanelModel model, float size)
         {
@@ -612,6 +619,13 @@ namespace SeasonReview
             row.Add(SlotLabel(string.IsNullOrEmpty(model.Notice) ? "" : model.Notice.Replace("\n", " · "), size, NoticeColor, grow: true));
             if (_loading) { _loadLine = SlotLabel(LoadingLine(), size, AccentColor, grow: false); row.Add(_loadLine); }
             else row.Add(SlotLabel(Plugin.LoadStrings().Format("panel.fresh", ("when", _lastShownAt.ToString("HH:mm"))), size, DimColor, grow: false));
+            for (int i = 0; i < row.childCount; i++)
+            {
+                var l = row.ElementAt(i);
+                l.style.marginTop = l.style.marginBottom = new StyleLength(0f);
+                l.style.paddingTop = l.style.paddingBottom = new StyleLength(0f);
+                if (_right) l.style.unityTextAlign = new StyleEnum<TextAnchor>(i == 0 ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight);
+            }
             return row;
         }
 

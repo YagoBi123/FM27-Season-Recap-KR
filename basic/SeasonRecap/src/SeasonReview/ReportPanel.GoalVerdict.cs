@@ -13,7 +13,7 @@ namespace SeasonReview
             internal bool Home;
             internal string Fixture, Minute, Assist, OfficialMinute, OfficialAssist;
             internal DateTime At, Since, SlowAt;
-            internal FjData Candidate, Feed;
+            internal FjData Candidate, Feed, FixFrom, Fixed; internal string FixAst;
         }
 
         private GoalVerdict _goalVerdict;
@@ -155,12 +155,16 @@ namespace SeasonReview
                 GoalPayloadMatches(v.Candidate, who) ? v.Candidate : null;
             if (v.Name.Official && v.Feed != null)
             {
-                // Do not let a stale web assist overwrite the official helper or
-                // its removal. Fall back to the native model until they agree.
+                // Do not let a stale web assist overwrite the official helper or its removal.
+                // scorer-whole-v1: only the helper is put right, everything else the page told about this goal stays.
                 string ast = v.Feed.Card?.Ast?.Name ?? v.Feed.Ast;
                 if (string.IsNullOrWhiteSpace(ast) != string.IsNullOrWhiteSpace(v.OfficialAssist) ||
                     (!string.IsNullOrWhiteSpace(ast) && !SameScorer(ast.Trim(), v.OfficialAssist)))
-                    v.Feed = null;
+                {
+                    if (!ReferenceEquals(v.FixFrom, v.Feed) || v.FixAst != v.OfficialAssist)
+                    { v.FixFrom = v.Feed; v.FixAst = v.OfficialAssist; v.Fixed = FjStoryKit.WithAssist(v.Feed, v.OfficialAssist); }
+                    v.Feed = v.Fixed;
+                }
             }
             v.Assist = who == null ? null : v.Name.Official ? v.OfficialAssist :
                 v.Feed?.Ast?.Trim() ?? (popup != null && SameScorer(popup, who) ? _ngHelper : null);

@@ -1,23 +1,24 @@
 // node dev/checks/cases/potm_look_test.js <live directory> [screenshot folder]
 const fs=require('node:fs'),path=require('node:path'),{run}=require('./potm_test');
 const dest=process.argv[3] && path.resolve(process.argv[3]);
-const skins = ['claude-classic','claude-claret','claude-glass','claude-pitch','claude-trophy',
-  'gemini-atelier','gemini-broadcast','gemini-dugout','gemini-hud','gemini-matchbook','gpt-floodlight'];
+const inks = require('../../../skins/claude-classic/inks.json');
+const skins = ['claude-classic', ...inks.map(i => 'claude-classic+' + i.id)];   // a theme, or 'theme+colour'
 
 async function useSkin(page, name) {
-  await page.evaluate(id => window.YG.uiSkin(id), name);
-  await page.waitForFunction(id => {
+  const [skin, ink = ''] = name.split('+');
+  await page.evaluate(([id, k]) => window.YG.uiSkin(id, k), [skin, ink]);
+  await page.waitForFunction(([id, k]) => {
     const root = document.documentElement, link = document.getElementById('uiskinCss');
-    return root.dataset.uiskin === id && link && !!link.sheet &&
+    return root.dataset.uiskin === id && (root.dataset.uiink || '') === k && link && !!link.sheet &&
       !document.querySelector('link[data-uiskin-old]') &&
       getComputedStyle(root).getPropertyValue('--uiskin-ok').trim() === id;
-  }, name, {timeout: 7000});
+  }, [skin, ink], {timeout: 7000});
   // The app runs its own safety check 60 ms after the link loads.
   await page.waitForTimeout(90);
   await page.evaluate(async id => {
     await document.fonts.ready;
     if (document.documentElement.dataset.uiskin !== id) throw Error('Skin fallback: ' + id);
-  }, name);
+  }, skin);
 }
 
 
@@ -118,7 +119,7 @@ function audit() {
 }
 async function checks(page) {
   await setup(page);
-  await useSkin(page,'claude-claret');
+  await useSkin(page,'claude-classic+claret');
   for(const [width,height] of [[1280,720],[1920,1080]]) {
     await page.setViewportSize({width,height});
     if(dest) {
@@ -173,7 +174,7 @@ async function checks(page) {
       });
       console.log(width,name,result.pairs+varied.pairs,'pairs',Math.min(result.min,varied.min).toFixed(2));
     }
-    await useSkin(page,'claude-claret');
+    await useSkin(page,'claude-classic+claret');
   }
   await page.evaluate(()=>putPanel('fallback',620));
   await page.waitForFunction(()=>document.querySelectorAll('#pm-scene span.pm-l-fig:not([hidden])').length===8);

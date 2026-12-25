@@ -633,7 +633,7 @@
     }).join('');
     footSheet();
     return card('i3-map','선수단 구성', '국적 ' + by.size + '개 · 주발 지도',
-      esc(d.season || '') + '　·　' + rows.length + '명' + (rows.length < d.squad.length ? ' · 식별 불가 ' + (d.squad.length-rows.length) + '명 제외' : ''),
+      esc(d.season || '') + '　·　' + rows.length + '명' + (rows.length < d.squad.length ? ' · 못 알아본 선수 ' + (d.squad.length-rows.length) + '명 제외' : ''),
       '<div class="i3-legend">' + legend + '</div><div class="i3-atlas">' + body + '</div>',
       '<span>한 칸에 한 명 · 국적을 열면 선수별 주발과 출전 시간이 나옵니다.</span><span>'
       + (recap ? '인원 상위 ' + groups.length + '개 국적 · ' : '') + '국적 미상 ' + unknown.length + '명은 국적 수에서 제외</span>');
