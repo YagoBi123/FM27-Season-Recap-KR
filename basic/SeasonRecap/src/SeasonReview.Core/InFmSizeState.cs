@@ -82,6 +82,8 @@ namespace SeasonReview
             return true;
         }
 
+        internal const string OutMark = "out";   // edge-free-v1: a place below zero is meant (without it -1 -1 says 'never moved')
+
         internal static bool ResetToken(ref string token)
         {
             int split = token.IndexOf('=');

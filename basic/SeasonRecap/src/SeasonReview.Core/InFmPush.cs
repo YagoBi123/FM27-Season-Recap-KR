@@ -819,8 +819,8 @@ namespace SeasonReview
                     {
                         var tokens = System.IO.File.ReadAllText(fp).Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
                         if (tokens.Length < 2) continue;
-                        if (float.TryParse(tokens[0], NumberStyles.Float, CultureInfo.InvariantCulture, out float x) && x >= 0 &&
-                            float.TryParse(tokens[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float y) && y >= 0)
+                        if (float.TryParse(tokens[0], NumberStyles.Float, CultureInfo.InvariantCulture, out float x) &&
+                            float.TryParse(tokens[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float y) && (x >= 0 && y >= 0 || Array.IndexOf(tokens, InFmSizeState.OutMark) > 1))
                         {
                             if (!first) sb.Append(',');
                             first = false;

@@ -212,7 +212,7 @@ namespace SeasonReview
             if (p.Live) return p.Drawn;
             var r = p.First(); float sw = _arW / _arK, sh = _arH / _arK;
             float x = r.x, y = r.y;
-            if (p.Mover.HasSavedCustomPos()) { x = p.Right ? sw - p.Mover.PosX - r.width : p.Mover.PosX; y = p.Mover.PosY; }
+            if (p.Mover.HasSavedCustomPos()) { x = p.Right ? sw - p.Mover.PosX - r.width : p.Mover.SeenLeft(r.width); y = p.Mover.SeenTop(r.height); }
             return new Rect(Mathf.Clamp(x, 0f, Mathf.Max(0f, sw - r.width)), Mathf.Clamp(y, 0f, Mathf.Max(0f, sh - r.height)), r.width, r.height);
         }
 
@@ -298,7 +298,7 @@ namespace SeasonReview
             x = Mathf.Clamp(toX, 0f, Mathf.Max(0f, sw - w)); y = Mathf.Clamp(toY, 0f, Mathf.Max(0f, sh - h));
             P4Show(_arLineX, lineX >= 0f); if (lineX >= 0f) _arLineX.style.left = lineX;
             P4Show(_arLineY, lineY >= 0f); if (lineY >= 0f) _arLineY.style.top = lineY;
-            p.Mover.PlaceAt(p.Rect.width, x, y, !p.Right);
+            p.Mover.PlaceAt(p.Rect.width, p.Rect.height, x, y, !p.Right);
             if (p.Id == "subcard") InvalidateSubPlacement();
         }
 
@@ -400,12 +400,12 @@ namespace SeasonReview
                 r = default;
                 if (IsStrip) { r = StripBounds; return _holder != null && r.width > 0f; }
                 var box = SeenBox; if (box == null) return false;
-                r = box.worldBound;
+                r = SeenPart(box.worldBound);
                 return float.IsFinite(r.x) && float.IsFinite(r.y) && float.IsFinite(r.width) && float.IsFinite(r.height);
             }
 
             /// <summary>Puts the piece's upper left corner there, as a pull does. Kept in the file by KeepPlace.</summary>
-            internal void PlaceAt(float seenWidth, float left, float top, bool fromLeft)
+            internal void PlaceAt(float seenWidth, float seenHeight, float left, float top, bool fromLeft)
             {
                 if (!_loaded) Load();
                 bool first = Centred;
@@ -415,8 +415,8 @@ namespace SeasonReview
                     if (_scaleHost != null && (_nudgeX != 0f || _nudgeY != 0f)) Nudge(0f, 0f);
                     Axes.OffsetX = Axes.OffsetY = 0;
                 }
-                _x = Mathf.Max(0f, fromLeft ? left : Screen.width / PpPanelScale() - left - seenWidth);
-                _y = Mathf.Max(0f, top);
+                _x = Edged ? left - _blank.x * seenWidth / (1f - _blank.x - _blank.z) : Mathf.Max(0f, fromLeft ? left : Screen.width / PpPanelScale() - left - seenWidth);
+                _y = Edged ? top - _blank.y * seenHeight / (1f - _blank.y - _blank.w) : Mathf.Max(0f, top);
                 HasCustomPos = true;
                 if (_holder == null) return;
                 ApplyPlace();

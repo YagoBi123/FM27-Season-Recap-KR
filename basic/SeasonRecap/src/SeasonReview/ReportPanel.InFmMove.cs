@@ -34,7 +34,7 @@ namespace SeasonReview {
             private bool _loaded, _hdrHot, _btnHot, _lmbWas, _dragging, _minAsk, _closeAsk, _gearAsk;
             private int _fitAt;
             private string _closedMatch;
-            private float _x = -1f, _y = -1f, _defX, _defY, _approxW, _dragX, _dragY;
+            private float _x = NoPlace, _y = NoPlace, _defX, _defY, _approxW, _dragX, _dragY;
             private PpPoint _dragFrom;
 
             private ReportPanel _owner;
@@ -89,6 +89,45 @@ namespace SeasonReview {
             private int _startCursorX;
             private bool _fitResize, _pivotPending;
             private float _nudgeX, _nudgeY;
+
+            // edge-free-v1: the empty part of the box on each side (left, top, right, bottom) as a share of it, and in its own units.
+            private const float NoPlace = -1e6f;
+            private static bool Placed(float at) => at > NoPlace;
+            private Vector4 _blank, _blankIn;
+            private bool Edged => Id == "goal";
+            private float LeastX(float w) => -(UseRight ? _blank.z : _blank.x) * w;
+            private float LeastY(float h) => EventTop > 0f ? EventTop : -_blank.y * h;
+            private float LimitX(float x, float w)
+            {
+                float least = LeastX(w);
+                return Mathf.Clamp(x, least, Mathf.Max(least, Screen.width / PpPanelScale() - w + (UseRight ? _blank.x : _blank.z) * w));
+            }
+            private float LimitY(float y, float h)
+            {
+                float least = LeastY(h);
+                return Mathf.Clamp(y, least, Mathf.Max(least, Screen.height / PpPanelScale() - h + _blank.w * h));
+            }
+            // The kept place stays as it was given; a scene with other margins is only drawn inside the screen.
+            private float SeatX(float w) => Edged ? LimitX(PosX, w) : PosX;
+            private float SeatY(float h) => Edged ? LimitY(PosY, h) : PosY;
+            internal float SeenLeft(float w) => PosX + _blank.x * w / (1f - _blank.x - _blank.z);
+            internal float SeenTop(float h) => PosY + _blank.y * h / (1f - _blank.y - _blank.w);
+            private Rect SeenPart(Rect r) => Edged
+                ? new Rect(r.x + _blank.x * r.width, r.y + _blank.y * r.height, r.width * (1f - _blank.x - _blank.z), r.height * (1f - _blank.y - _blank.w)) : r;
+
+            /// <summary>Tells how much of a box of this size is empty round what is seen. True when that changed or the piece is new.</summary>
+            internal bool SetBlank(float w, float h, float left, float top, float right, float bottom)
+            {
+                var inside = new Vector4(left, top, right, bottom);
+                if (_blankSeated && inside == _blankIn) return false;
+                _blankIn = inside; _blank = w > 1f && h > 1f ? new Vector4(left / w, top / h, right / w, bottom / h) : Vector4.zero;
+                _blankSeated = true;
+                for (int i = 0; i < _handles.Length; ++i) SeatGrip((Grip)i);
+                if (!_docked && _xBtn?.parent != null && _xBtn.parent.Pointer == _box?.Pointer) PlaceButtons(_box);
+                if (HasCustomPos && !_dragging) ApplyPlace();
+                return true;
+            }
+            private bool _blankSeated;
 
             private float Snap(float value) =>
                 Mathf.Round(Mathf.Clamp(value, Id == "goal" ? .5f : 0.8f, 2f) * 20f) / 20f;   // Fable R-2: 60 % gave ~6 px text (under the 10 px floor) → 80 %
@@ -235,12 +274,6 @@ namespace SeasonReview {
             // No scene/scoreboard lookup.
             private bool EventCard => Id is "goal" or "scorer" or "subcard";
             private float EventTop => HasCustomPos || _dragging ? 0f : Id == "scorer" ? ScorerSafeTopStatic() : EventCard ? Mathf.Max(PpPx(106f), 106f / PpPanelScale()) : 0f;
-            private float LimitTop(float y, float room)
-            {
-                float min = EventTop;
-                return Mathf.Clamp(y, min, Mathf.Max(min, room));
-            }
-
             private void FinishResizeLayout()
             {
                 try {
@@ -262,8 +295,8 @@ namespace SeasonReview {
                     float left = r.xMin - _nudgeX, top = r.yMin - _nudgeY;
                     float desired = left + PpPx(Axes.OffsetX);
                     float wantedTop = top + PpPx(Axes.OffsetY);
-                    float x = r.width > sw && _rightCorner ? sw - r.width : Mathf.Clamp(desired, 0f, Mathf.Max(0f, sw - r.width));
-                    Nudge(x - left, LimitTop(wantedTop, sh - r.height) - top);
+                    float x = r.width > sw && _rightCorner ? sw - r.width : Mathf.Clamp(desired, -_blank.x * r.width, Mathf.Max(-_blank.x * r.width, sw - r.width + _blank.z * r.width));
+                    Nudge(x - left, LimitY(wantedTop, r.height) - top);
                     if (_saveAfterFit && !_pin) { _saveAfterFit = false; SaveResize(); }
                 } catch (Exception ex) { FailResize(ex); }
             }
@@ -285,8 +318,8 @@ namespace SeasonReview {
 
             public InFmMover(string id, bool defaultRight = false, bool alwaysPlace = false) { Id = id; UseRight = defaultRight; AlwaysPlace = alwaysPlace; }
             internal float AutoMinX;   // pp-clear-v1 (panel units; 0 = none)
-            public float PosX => _x >= 0f ? _x : _defX;
-            public float PosY => _y >= 0f ? _y : _defY;
+            public float PosX => Placed(_x) ? _x : _defX;
+            public float PosY => Placed(_y) ? _y : _defY;
             private string PlacePath => Path.Combine(BepInEx.Paths.ConfigPath, InFmSizeState.FileName(Id));
             public bool HasSavedCustomPos() { if (!_loaded) Load(); return HasCustomPos; }
             public bool IsClosed(string matchKey) => !string.IsNullOrEmpty(matchKey) && _closedMatch == matchKey;
@@ -319,7 +352,7 @@ namespace SeasonReview {
             public void ForgetPlace() {
                 EndResize(false); _savedScale = false;
                 try { ResetDimensions(true); } catch (Exception ex) { FailResize(ex); }
-                ClearHot(); _x = _y = -1f; _loaded = HasCustomPos = Folded = false;
+                ClearHot(); _x = _y = NoPlace; _loaded = HasCustomPos = Folded = false;
             }
             public void ClearHot() { UndockEdit(); EndResize(true); _hdrHot = _btnHot = _dragging = _lmbWas = false; }   // Fable S-2
 
@@ -378,10 +411,11 @@ namespace SeasonReview {
             private void PlaceButtons(VisualElement host)
             {
                 host.Add(_gearBtn); host.Add(_minBtn); host.Add(_xBtn);
-                float bw = Mathf.Max(24f, 20f / PpPanelScale());
-                FloatBtn(_xBtn, 3f);
-                FloatBtn(_minBtn, 8f + bw);
-                FloatBtn(_gearBtn, 13f + 2f * bw);   // win-gear-v1
+                float bw = Mathf.Max(24f, 20f / PpPanelScale()), side = 0f, up = 0f;
+                if (Edged && host.Pointer == _box?.Pointer) { side = _blankIn.z; up = _blankIn.y; }
+                FloatBtn(_xBtn, 3f + side, up);
+                FloatBtn(_minBtn, 8f + bw + side, up);
+                FloatBtn(_gearBtn, 13f + 2f * bw + side, up);   // win-gear-v1
             }
 
             private void UndockEdit()
@@ -412,7 +446,7 @@ namespace SeasonReview {
             {
                 if (!have || Folded || _holder == null || _box == null)
                 { UndockEdit(); return false; }
-                Rect r = ReferenceEquals(measured, _box) ? bounds : _box.worldBound;
+                Rect r = SeenPart(ReferenceEquals(measured, _box) ? bounds : _box.worldBound);
                 float k = PpPanelScale(), u = Mathf.Max(.1f, _scale);
                 float band = Mathf.Max(24f, 20f / k) + 5f;
                 float h = band * u, gap = 3f * u, screenH = Screen.height / k;
@@ -429,7 +463,7 @@ namespace SeasonReview {
                 { UndockEdit(); return false; }
                 float font = Mathf.Max(14f, 12f / (k * u));
                 float inset = 13f + 2f * (band - 5f);
-                Rect local = _box.layout;
+                Rect local = SeenPart(_box.layout);
                 float above = r.yMin - gap - h, below = r.yMax + gap;
                 bool top = StripClear(r, above, h, screenH);
                 if (!float.IsFinite(local.width) || !float.IsFinite(local.height) ||
@@ -470,9 +504,9 @@ namespace SeasonReview {
                 return true;
             }
 
-            private static void FloatBtn(Button b, float right) {
+            private static void FloatBtn(Button b, float right, float up) {
                 if (b == null) return;
-                b.style.position = new StyleEnum<Position>(Position.Absolute); b.style.top = new StyleLength(2f); b.style.right = new StyleLength(right);
+                b.style.position = new StyleEnum<Position>(Position.Absolute); b.style.top = new StyleLength(2f + up); b.style.right = new StyleLength(right);
                 b.style.marginLeft = new StyleLength(0f); b.style.width = b.style.height = new StyleLength(Mathf.Max(24f, 20f / PpPanelScale()));   // btn-see-v1: ≥20 real px; Fable small: ≥16 real px at 720p
             }
 
@@ -505,7 +539,7 @@ namespace SeasonReview {
                 if (visible && _fitResize && _scaleBox != null) FinishResizeLayout();
                 if (_holder != null && _scaleHost != null && !_resizeFailed && ((_corner != null) != _resizeOn))
                     SyncResize(p, _holder, _box, UseRight);
-                if (_holder == null || !visible) { if (!visible) ClearHot(); _minAsk = _closeAsk = _gearAsk = false; return; }
+                if (_holder == null || !visible) { if (!visible) { if (_dragging && HasCustomPos && !IsStrip) Save(); ClearHot(); } _minAsk = _closeAsk = _gearAsk = false; return; }
                 if (_gearBtn != null && (Id == "pp" || Id == "info")) p._gearSeenAt = Environment.TickCount;   // A visible settings control takes the place of the quick chip.
                 if (_corner != null && Environment.TickCount - _gripTopAt > 500) { _gripTopAt = Environment.TickCount; KeepGripsOnTop(); }   // grip-top-v1
                 if (!_dragging && (AlwaysPlace || HasCustomPos) && Environment.TickCount - _fitAt > 500) { _fitAt = Environment.TickCount; FitOnScreen(); }   // pp-fit-v1
@@ -522,8 +556,8 @@ namespace SeasonReview {
                         {
                             if (HasCustomPos || AlwaysPlace)
                             {
-                                _x = Mathf.Max(0, PosX + (UseRight ? -_nudgeX : _nudgeX));
-                                _y = Mathf.Max(0, PosY + _nudgeY);
+                                _x = Mathf.Max(LeastX(CurrentWidth()), PosX + (UseRight ? -_nudgeX : _nudgeX));
+                                _y = Mathf.Max(LeastY(CurrentHeight()), PosY + _nudgeY);
                             }
                             Axes.OffsetX = Axes.OffsetY = 0;
                             Nudge(0f, 0f);
@@ -533,10 +567,10 @@ namespace SeasonReview {
                         float k = PpPanelScale(), refW = Screen.width / k;
                         if (!HasCustomPos && !AlwaysPlace && _box != null && _box.worldBound.width > 1f) {
                             var wb = _box.worldBound;
-                            _x = UseRight ? Mathf.Max(0f, refW - wb.xMax) : Mathf.Max(0f, wb.xMin);
-                            _y = Mathf.Max(0f, wb.yMin);
+                            _x = Mathf.Max(LeastX(wb.width), UseRight ? refW - wb.xMax : wb.xMin);
+                            _y = Mathf.Max(-_blank.y * wb.height, wb.yMin);
                         }
-                        _dragX = PosX; _dragY = PosY;
+                        _dragX = SeatX(CurrentWidth()); _dragY = SeatY(CurrentHeight());   // from where it is seen
                         if (IsStrip) { _dragX = _seatX; _dragY = _seatY; }   // from where it is seen
                     } else if (lmb && _dragging && GetCursorPos(out var q)) {
                         if (IsStrip && !_stripMoved)
@@ -546,8 +580,8 @@ namespace SeasonReview {
                         }
                         float k = PpPanelScale(), refW = Screen.width / k, refH = Screen.height / k, w = CurrentWidth();
                         float dx = (q.X - _dragFrom.X) / k, dy = (q.Y - _dragFrom.Y) / k;
-                        _x = Mathf.Clamp(UseRight ? _dragX - dx : _dragX + dx, 0f, Mathf.Max(0f, refW - w));
-                        _y = LimitTop(_dragY + dy, refH - CurrentHeight());
+                        _x = LimitX(UseRight ? _dragX - dx : _dragX + dx, w);
+                        _y = LimitY(_dragY + dy, CurrentHeight());
                         bool first = Centred;
                         HasCustomPos = true; ApplyPlace();
                         if (first) ApplyResize();
@@ -577,35 +611,36 @@ namespace SeasonReview {
                     float least = HasCustomPos ? 0f : Pp4Top();   // free-place-v1: FM's bar is only kept clear at the first place
                     float top = Mathf.Clamp(PosY, least, Mathf.Max(least, Screen.height / PpPanelScale() - PpPx(6f) - h));   // low-drag-v1 (jacob 12-22 "창 자체를 저 밑으로 못내려"): drag down to the screen's bottom edge; the first place still starts at the top.
                     // pp-seat-v1 (PC 12-23): the first place lay over FM's own bench box and its buttons (down to .22 of the height). Below it while the board fits.
-                    if (_y < 0f) _defY = top = Mathf.Clamp(.222f * Screen.height / PpPanelScale(), Pp4Top(), Mathf.Max(Pp4Top(), Screen.height / PpPanelScale() - Pp4Bottom() - h));
-                    if (_x < 0f && AutoMinX > left) left = Mathf.Min(AutoMinX, maxLeft);   // pp-clear-v1: default place steps right of FM's own left tiles
-                    if (_x >= 0f) _x = left;
-                    if (_y >= 0f) _y = top;
+                    if (!Placed(_y)) _defY = top = Mathf.Clamp(.222f * Screen.height / PpPanelScale(), Pp4Top(), Mathf.Max(Pp4Top(), Screen.height / PpPanelScale() - Pp4Bottom() - h));
+                    if (!Placed(_x) && AutoMinX > left) left = Mathf.Min(AutoMinX, maxLeft);   // pp-clear-v1: default place steps right of FM's own left tiles
+                    if (Placed(_x)) _x = left;
+                    if (Placed(_y)) _y = top;
                     _holder.style.left = left; _holder.style.top = top;
                     try { _owner.QuickPpMoved(left, top, view.Width * _scale, h); }
                     catch (Exception e) { _owner.QuickFailure(e); }
                     return;
                 }
                 float k = PpPanelScale(), refW = Screen.width / k, refH = Screen.height / k, w = CurrentWidth();
-                if (_x >= 0f) _x = Mathf.Clamp(_x, 0f, Mathf.Max(0f, refW - w));   // Fable S-1: clamp saved place into current screen
-                if (_y >= 0f) _y = LimitTop(_y, refH - CurrentHeight());
+                if (Placed(_x) && !Edged) _x = LimitX(_x, w);   // Fable S-1: clamp saved place into current screen
+                if (Placed(_y) && !Edged) _y = LimitY(_y, CurrentHeight());
                 if (EventCard && _nudgeY != 0f && Axes.OffsetY == 0f) Nudge(_nudgeX, 0f);
+                if (Edged && _nudgeX != 0f && Axes.OffsetX == 0f) Nudge(0f, _nudgeY);
                 if (!AlwaysPlace) {
                     _holder.style.position = new StyleEnum<Position>(Position.Absolute); _holder.style.bottom = new StyleLength(StyleKeyword.Auto);
                     _holder.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
                     _holder.style.alignItems = new StyleEnum<Align>(UseRight ? Align.FlexEnd : Align.FlexStart);
                 }
-                if (UseRight) { if (!AlwaysPlace || Id == "info") _holder.style.left = new StyleLength(StyleKeyword.Auto); _holder.style.right = new StyleLength(PosX); }
-                else { _holder.style.right = new StyleLength(StyleKeyword.Auto); _holder.style.left = new StyleLength(PosX); }
-                _holder.style.top = new StyleLength(EventCard ? Mathf.Max(EventTop, PosY) : PosY);
+                if (UseRight) { if (!AlwaysPlace || Id == "info") _holder.style.left = new StyleLength(StyleKeyword.Auto); _holder.style.right = new StyleLength(SeatX(w)); }
+                else { _holder.style.right = new StyleLength(StyleKeyword.Auto); _holder.style.left = new StyleLength(SeatX(w)); }
+                _holder.style.top = new StyleLength(EventCard ? Mathf.Max(LeastY(CurrentHeight()), SeatY(CurrentHeight())) : PosY);
             }
 
             private void FitOnScreen() {
                 if (_box == null || Folded || IsStrip) return;
-                if (IsPp4) { ApplyPlace(); return; }
+                if (IsPp4 || Edged) { ApplyPlace(); return; }
                 float h = CurrentHeight(); if (float.IsNaN(h) || h <= 0f) return;
                 float refH = Screen.height / PpPanelScale(), top = PosY;
-                if (_x >= 0f && _x + CurrentWidth() > Screen.width / PpPanelScale()) ApplyPlace();
+                if (Placed(_x) && _x + CurrentWidth() > Screen.width / PpPanelScale()) ApplyPlace();
                 if (EventCard && top < EventTop) { ApplyPlace(); return; }
                 if (top + h <= refH) return;
                 _y = Mathf.Max(0f, refH - h); ApplyPlace();
@@ -643,7 +678,7 @@ namespace SeasonReview {
                 _editStrip?.RemoveFromHierarchy();
                 _editStrip = null; _editSize = null; _readW = _readH = 0;
                 _headerHover = _gripHover = null;
-                DropCorner(); ClearMeasured(); _scaleHost = _scaleBox = null;
+                _blankSeated = false; DropCorner(); ClearMeasured(); _scaleHost = _scaleBox = null;
                 _reflow = null; _naturalW = _naturalH = 0;
                 _onTap = null; _stripWidth = _stripHeight = 0;
                 _holder = _box = _grip = _bar = null; _gearBtn = _minBtn = _xBtn = null; _thin = false; _foldLbl = null; _onFold = null;
@@ -659,7 +694,7 @@ namespace SeasonReview {
                     var w = File.ReadAllText(PlacePath).Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
                     if (Id == "goal" && InFmSizeState.GoalAsSeen(ref w)) File.WriteAllText(PlacePath, string.Join(" ", w));
                     if (w.Length >= 2 && float.TryParse(w[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var x)
-                        && float.TryParse(w[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var y) && float.IsFinite(x) && float.IsFinite(y) && x >= 0f && y >= 0f) {
+                        && float.TryParse(w[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var y) && float.IsFinite(x) && float.IsFinite(y) && (x >= 0f && y >= 0f || Array.IndexOf(w, InFmSizeState.OutMark) > 1)) {
                         float tk1 = InFmTextK(); _x = x / tk1; _y = y / tk1; HasCustomPos = true;   // fm-text-v2: file = 1920-base units
                     }
                     _size.Read(w, Id == "scorer");
@@ -677,7 +712,7 @@ namespace SeasonReview {
                     sy = _owner._moTop >= 0 ? _owner._moTop : (_owner._moBuiltSeason ? MoSeasonTopY : MoMonthTopY);
                     Folded = _owner._moMin;
                 }
-                try { File.WriteAllText(PlacePath, sx.ToString("0", CultureInfo.InvariantCulture) + " " + sy.ToString("0", CultureInfo.InvariantCulture) + (Folded ? " min" : "") + _size.Format(Id == "scorer") + (Id == "goal" ? " " + InFmSizeState.GoalMark : "")); _savedScale = true; return true; }
+                try { File.WriteAllText(PlacePath, sx.ToString("0", CultureInfo.InvariantCulture) + " " + sy.ToString("0", CultureInfo.InvariantCulture) + (Folded ? " min" : "") + (HasCustomPos && (sx < 0f || sy < 0f) ? " " + InFmSizeState.OutMark : "") + _size.Format(Id == "scorer") + (Id == "goal" ? " " + InFmSizeState.GoalMark : "")); _savedScale = true; return true; }
                 catch (Exception) { return false; }
             }
         }

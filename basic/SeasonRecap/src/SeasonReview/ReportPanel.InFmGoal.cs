@@ -195,7 +195,7 @@ namespace SeasonReview
 
         private GameObject _igObject;
         private PanelSettings _igSettings;
-        private VisualElement _igHolder, _igCard, _igBandClip, _igBandInner, _igMainRow;
+        private VisualElement _igHolder, _igCard, _igDrag, _igBandClip, _igBandInner, _igMainRow;
         private Label _igBandHero, _igBandWho, _igBandMeta, _igBandScore, _igMinute, _igSideH, _igSideA;
         private string _igSideHCache, _igSideACache;
         private GoalBandView _igBand;
@@ -1199,7 +1199,7 @@ namespace SeasonReview
 
             if ((_moveOn || _uiThin) && !_moveBroken)
             {
-                var drag = new VisualElement();
+                var drag = _igDrag = new VisualElement();
                 drag.style.position = Position.Absolute;
                 drag.style.left = new StyleLength(PpPx(6f));
                 drag.style.right = new StyleLength(PpPx(4f));
@@ -1391,7 +1391,7 @@ namespace SeasonReview
             _igObject = null;
             _igSettings = null;
             _mvGoal.Detach();
-            _igHolder = _igCard = _igMainRow = _igBandClip = _igBandInner = _igPartLayer = null;
+            _igHolder = _igCard = _igDrag = _igMainRow = _igBandClip = _igBandInner = _igPartLayer = null;
             _igBandHero = _igBandWho = _igBandMeta = _igBandScore = _igMinute = _igSideH = _igSideA = null;
             _igBandHeroCache = _igBandWhoCache = _igBandMetaCache = _igBandScoreCache = _igMinText = null;
             _igRawName = _igRawAssist = _igRawMin = _igGoalPeriod = null;

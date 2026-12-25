@@ -146,7 +146,7 @@ namespace SeasonReview
             internal void ResetQuick()
             {
                 ClearHot();
-                _x = _y = -1f;
+                _x = _y = NoPlace;
                 _savedScale = HasCustomPos = false;
             }
             internal void PressQuick(float x, float y)
