@@ -137,7 +137,7 @@ namespace SeasonReview
             string t = time == null ? "null" : "\"" + time.Replace("\\", "").Replace("\"", "") + "\"";
             long seq = System.Threading.Interlocked.Increment(ref _flagsSeq);
             Slice = long.TryParse(cs, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var sl) ? (int)sl : -1;
-            LiveMatch.ObserveFlags(time, play, rep);
+            LiveMatch.ObserveFlags(time, play, rep, ovw);
             Flags = "{\"n\":" + seq + ",\"t\":" + t + ",\"o\":" + B(ovw) + ",\"h\":" + B(hl) + ",\"r\":" + B(rep) + ",\"p\":" + B(play)
                 + ",\"c\":" + B(com) + ",\"b\":" + B(ban) + ",\"cs\":" + N(cs) + ",\"ms\":" + N(ms) + (Lead != null ? ",\"ld\":" + Lead : "") + "}";
         }

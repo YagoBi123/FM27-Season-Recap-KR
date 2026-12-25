@@ -75,9 +75,10 @@ namespace SeasonReview
                 }
                 _deskCapNext = null; _capStood = true; _capGone = false; _capHold = default; _capScore = null; _capMinute = -1;
                 _deskCapKey = key;
-                _deskCapAt = now;
+                _deskCapAt = now; _deskCapHeld = default;
                 _deskCapUntil = now.AddSeconds(DeskLife(item, priority ? 6 : 30));
             }
+            deadline += _deskCapHeld.Ticks;   // pause-keep-v1: the sender's end time does not know of the stop
             if (priority && deadline < _deskCapUntil.Ticks) _deskCapUntil = new DateTime(deadline, DateTimeKind.Utc);
             _deskCapPriority = priority;
             _deskCapGoal = DeskFlag(item, "goalPin");
@@ -96,6 +97,7 @@ namespace SeasonReview
         private DateTime CapFree(bool urgent)
         {
             if (_deskCapKey == null || _deskCapAt == default) return urgent ? default : _capHold;
+            if (_pauseHold && !urgent && _deskCapUntil > DateTime.UtcNow) return DateTime.MaxValue;   // pause-keep-v1: the line on show stays while FM stands
             var read = _deskCapAt.AddSeconds(urgent ? 1.2 : _deskCapPriority ? Math.Min(CapRead(_deskCapText), 6) : CapRead(_deskCapText));
             return !urgent && _capHold > read ? _capHold : read;
         }

@@ -24381,7 +24381,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
   // pause-3d-v1 (jacob 12-12 22:41 KST "3d중에 스페이스바 눌러서 멈출떄 사라지지않게 기본값"): Space pressed during a 3D clip stops FM on the same 3D
   // half-time and full time. The hold starts only when the stop comes straight out of a playing 3D clip.
   function fmPause3d(now) { if (!state.fmPzOn || fmTac(now)) return false; var f = state.fmFl || {}; if (f.o === 1 || f.p === 1 || f.r === 1) return false; var m = state.data && state.data.liveMatch && state.data.liveMatch.match; return !(m && /^(HalfTime|FullTime)$/i.test(String(m.period || ''))); }
-  function fmFlTick(same) { var f = state.fmFl || {}, now = Date.now(); if (f.h === 1 && f.o !== 1 && f.p === 1) state.fm3dRunAt = now; if (f.p === 0 && f.o !== 1) { if (!state.fmPzOn && state.fm3dRunAt && now - state.fm3dRunAt < 3000) state.fmPzOn = true; } else state.fmPzOn = false; if (fmTac(now)) state.fmPzOn = false;   /* pause-3d-v1 */ if (!same) state.fmAwN = f.h === 0 && f.p === 0 && f.r !== 1 ? (state.fmAwN || 0) + 1 : 0; if (!isOverlay) return; var sig = [f.h, f.o, f.p, fmAway(now) ? 1 : 0].join('/'); if (sig !== state.fmSig) { state.fmSig = sig; if (state.data) overlayTick(state.data); } }
+  function fmFlTick(same) { var f = state.fmFl || {}, now = Date.now(); if (f.t !== state.fmClk) { state.fmClk = f.t; state.fmClkAt = now; } ovHeld(now); if (f.h === 1 && f.o !== 1 && f.p === 1) state.fm3dRunAt = now; if (f.p === 0 && f.o !== 1) { if (!state.fmPzOn && state.fm3dRunAt && now - state.fm3dRunAt < 3000) state.fmPzOn = true; } else state.fmPzOn = false; if (fmTac(now)) state.fmPzOn = false;   /* pause-3d-v1 */ if (!same) state.fmAwN = f.h === 0 && f.p === 0 && f.r !== 1 ? (state.fmAwN || 0) + 1 : 0; if (!isOverlay) return; var sig = [f.h, f.o, f.p, fmAway(now) ? 1 : 0].join('/'); if (sig !== state.fmSig) { state.fmSig = sig; if (state.data) overlayTick(state.data); } }
   // glass-v1 (jacob 12-08 "왼쪽 뜨는 것처럼 불투명도 맞출 수 있어? 내 팝업들도"): 진하기 '유리처럼'. The host (an exe that sets __ovGlass) keys
   // the window and puts a 72 % dark sheet behind it; the page then paints no panel background, so only the panel is see-through.
   function ovGlassSync() { try { if (!isOverlay) return; var on = !!window.__ovGlass && ovCfg().glass === true; if (state.ovGl === on) return; state.ovGl = on; document.documentElement.classList.toggle('ov-glass', on); hostMessage('ov:glass:' + (on ? 72 : 0)); } catch (e) { } }
@@ -25727,6 +25727,21 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
   // v5.20 (jacob "야고비에서 경기 멈출수"): FM's match pause from 야고비, same as FM's own pause button. P toggles it.
   // gm-pause-v1 (idle QA 12-04: kick-off with 재개, FM stopped again at 00:10 but the button said 일시정지): FM's own IsPlaying from the
   // fast flags (every 0.2-1 s) decides; the 20 s match read only when they are missing. The button follows them, not our guess.
+  // pause-keep-v1 (jacob 12-26 '스페이스바 누르면 계속 떠있게'): the same rule as LiveMatch.PausedNow in the plugin. True while the user has stopped a
+  // running match; never at a break, the whistle, a shoot-out, a replay, before kick-off, or with FM's tactics or report screen up.
+  function ovPaused(now) {
+    var f = state.fmFl, m = state.data && state.data.liveMatch && state.data.liveMatch.match;
+    if (!f || f.p !== 0 || f.r === 1 || now - (state.fmFlAt || 0) > 8000 || !m || !m.live || m.done || state.fmTr || fmTac(now)) return false;
+    var per = String(m.period || ''), t = String(f.t || '');
+    if (/half\s*-?\s*time|full\s*-?\s*time|^(HT|FT)$|after|break|pen|shoot|하프타임|종료|승부차기/i.test(per) || !/[1-9]/.test(t) || /^\s*(45|90|105):00/.test(t)) return false;
+    return f.o !== 1 || now - (state.fmClkAt || 0) >= 1500;
+  }
+  // How long FM has stood stopped since this page opened, in ms. A piece adds the growth to its own end time.
+  function ovHeld(now) {
+    var P = state.pzk || (state.pzk = { on: false, at: 0, ms: 0 }), on = ovPaused(now);
+    if (on && P.on) P.ms += Math.max(0, Math.min(10000, now - P.at));
+    P.on = on; P.at = now; return P.ms;
+  }
   function gmPaused(d) { var f = state.fmFl; if (f && f.p != null && Date.now() - (state.fmFlAt || 0) < 4000) return f.p === 0 && f.o !== 1; var m = d && d.liveMatch && d.liveMatch.match; return !!(m && String(m.playing) === 'False' && m.overview !== 'True'); }
   // fm-wait-v1 (PC 12-05 볼턴 75': FM stopped on its own '조정 확정 (예/아니요)' question and 야고비 said nothing): FM paused mid-play
   // for 12 s, not at a break and not by our own pause button, gets one note per stop. FM's dialogs themselves are not read.
@@ -30668,7 +30683,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
     gxTrack, gsTrack, gsBusy, shapeOf: oppShapeOf, shapeTip: oppShapeTip, cat: coCat, catOf: coCatOf,
     cfg: ovCfg, fanSet: ovFanSet, rb: function () { state.fmRbAt = Date.now(); }, tc: function (on) { state.fmTcAt = on ? Date.now() : 0; fmFlTick(1); },
     fl: function (f) { state.fmFl = f; state.fmFlN = f.n; state.fmFlAt = Date.now(); fmFlTick(); return { away: fmAway(Date.now()), on3d: fmOn3d(Date.now()) }; },
-    rest: function () { return { rest: ovrRest(), vis: OVR.vis }; }, wrap: coachWrap, tips: coachTips, ko: coachKickoff, gcol: gsGoalCol, gtone: gsTone, fanOv: fanOvHtml, mcId };
+    rest: function () { return { rest: ovrRest(), vis: OVR.vis }; }, wrap: coachWrap, ovPaused, ovHeld, tips: coachTips, ko: coachKickoff, gcol: gsGoalCol, gtone: gsTone, fanOv: fanOvHtml, mcId };
   window.YG.clubLook = function () { return clubLook.profile; };
   // viz-ht-v1: the half-time sheet (mod-htcheck) asks for 🗺️ 전반 자리 + 패스맵 boxes; FM's first-half maps come as d.vizHt (read once at
   // half-time). The map module loads on first ask; until it (and the read) is there the answer is '' and the sheet draws nothing.

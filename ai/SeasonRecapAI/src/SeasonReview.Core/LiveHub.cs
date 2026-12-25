@@ -69,7 +69,7 @@ namespace SeasonReview
             long seq = System.Threading.Interlocked.Increment(ref _flagsSeq);
             bool parsed = long.TryParse(cs, NumberStyles.Integer, CultureInfo.InvariantCulture, out var sl);
             Slice = parsed ? (int)sl : -1;
-            LiveMatch.ObserveFlags(time, play, rep);
+            LiveMatch.ObserveFlags(time, play, rep, ovw);
             var b = _flagsBuffer ??= new System.Text.StringBuilder(256);
             b.Clear().Append("{\"n\":").Append(seq).Append(",\"t\":");
             if (time == null) b.Append("null");

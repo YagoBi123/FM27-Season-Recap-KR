@@ -254,14 +254,14 @@ namespace SeasonReview
         public static bool TickCondNow;
         /// <summary>pp-fast-v1: whether this tick also asks the ratings on the pitch and the live condition: every 5 s while a match is live.</summary>
         // These observations are taken on the same main thread as the existing web feed.
-        private static string _flagHome, _flagAway, _flagDate, _flagTime, _flagPlay, _flagReplay;
+        private static string _flagHome, _flagAway, _flagDate, _flagTime, _flagPlay, _flagReplay, _flagOver;
         private static DateTime _flagAt, _clockMovedAt, _lastPlayerAsk;
         private static bool _freshPlayersWanted;
         private static string _lagHome, _lagAway, _lagDate;
         private static int _lagLines, _lastLag;
         private static DateTime _nextLagLog;
 
-        internal static void ObserveFlags(string time, string playing, string replay)
+        internal static void ObserveFlags(string time, string playing, string replay, string overview = null)
         {
             var m = _last?.match;
             var now = DateTime.UtcNow;
@@ -269,7 +269,7 @@ namespace SeasonReview
             bool same = m != null && _flagHome == m.home && _flagAway == m.away && _flagDate == m.date;
             if (!same || ClockSeconds(time) < 0) _clockMovedAt = default;
             else if (time != _flagTime && ClockSeconds(_flagTime) >= 0) _clockMovedAt = now;
-            _flagAt = now; _flagTime = time; _flagPlay = playing; _flagReplay = replay;
+            _flagAt = now; _flagTime = time; _flagPlay = playing; _flagReplay = replay; _flagOver = overview;
             _flagHome = m?.home; _flagAway = m?.away; _flagDate = m?.date;
         }
 
@@ -406,6 +406,24 @@ namespace SeasonReview
             }
             return _flagTime;
         }
+
+        /// <summary>pause-keep-v1 (jacob 12-26 '스페이스바 누르면 계속 떠있게'): the user stopped a running match. Read only, from the same flags the
+        /// window switch uses. Not a break, the whistle, a shoot-out, a replay or the wait before kick-off: there Space means 'go on' and FM shows
+        /// its own screens. On the overview the flag alone may be false for a moment between clips, so the clock has to stand still too.
+        /// A full read can hold the flags up for some seconds, so the last word counts for 8 s.</summary>
+        internal static bool PausedNow(DateTime now)
+        {
+            if (_flagPlay != "False" || _flagReplay == "True" || now < _flagAt || (now - _flagAt).TotalSeconds > 8) return false;
+            var m = _last?.match;
+            if (m == null || !m.live || m.done || _flagHome != m.home || _flagAway != m.away || _flagDate != m.date) return false;
+            string p = m.period ?? "";
+            foreach (string stop in PauseNot) if (p.IndexOf(stop, StringComparison.OrdinalIgnoreCase) >= 0) return false;
+            if (p == "HT" || p == "FT") return false;
+            int s = ClockSeconds(_flagTime);
+            if (s <= 0 || s == 45 * 60 || s == 90 * 60 || s == 105 * 60) return false;   // the period can lag behind the whistle of a half
+            return _flagOver != "True" || _clockMovedAt == default || (now - _clockMovedAt).TotalSeconds >= 1.5;
+        }
+        private static readonly string[] PauseNot = { "halftime", "half time", "half-time", "fulltime", "full time", "full-time", "after", "break", "pen", "shoot", "하프타임", "종료", "승부차기" };
 
         private static bool RunningForPlayers(Detail m, DateTime now)
         {

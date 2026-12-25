@@ -30,6 +30,7 @@ namespace SeasonReview
             if (_quickOn || _quick != null)
                 try { ServiceQuick(quickLive); } catch (Exception ex) { QuickFailure(ex); }
             SampleInFmSpoiler(start);
+            TickPauseHold(start);   // pause-keep-v1
             using (InFmPerf.Enabled && (_moveOn || _activeResize != null || _hovSets.Count > 0) ? new InFmPerf.Timer(PerfPart.Move) : default)
             {
                 TickInFmMove(start);

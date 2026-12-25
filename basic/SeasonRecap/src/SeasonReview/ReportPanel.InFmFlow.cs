@@ -74,7 +74,7 @@ namespace SeasonReview
                 _deskCapUntil = default;
                 _deskCapKey = null;
             }
-            if (!note)
+            if (!note && !(_pauseHold && _deskStoryUntil > now))   // pause-keep-v1
             {
                 _deskStoryUntil = default;
                 _deskStoryId = null;
@@ -169,6 +169,7 @@ namespace SeasonReview
             }
             if (current == null) _deskPinned = false;
             if (_deskPinned) return current;
+            if (_pauseHold && current != null) return current;   // pause-keep-v1: no turn while the user has stopped FM; a dot still works
             if (current != null && now < _boardHold && !(_deskStoryNew && _deskStoryUntil > now && _boardNote?.Major == true)) return current;
             // board-cast-v1 (jacob 12-22 picked 상황 연출): when the 비서 speaks about a number, the card
             // that shows it takes the next turn. A pin, a quiet board and the 6-second incident still win.
@@ -189,7 +190,7 @@ namespace SeasonReview
             }
             // The web producer selects one story at a time. Give an ordinary note
             // the next turn before it expires, then continue the previous sequence.
-            bool due = current == null || (now - _infoPageAt).TotalSeconds >= _deskPeriod;
+            bool due = current == null || (now - _infoPageAt).TotalSeconds - PageHeld >= _deskPeriod;
             if (_deskStoryNew && _deskStoryUntil > now &&
                 (_boardNote.Major || due || (_deskStoryUntil - now).TotalSeconds <= 4))
             {
