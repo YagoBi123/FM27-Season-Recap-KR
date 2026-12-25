@@ -199,10 +199,10 @@ PASS  ver: first install exit code 0
 PASS  ver: install over version.dll exit code 0
 PASS  ver: version.dll as it was, no winhttp.dll
 PASS  ver: auto update exit 0, still only version.dll
-FAIL  ver: stand-in reads as be.780
+PASS  ver: stand-in reads as be.780
 PASS  ver: old loader install exit code 0
-FAIL  ver: old loader now be.793
-FAIL  ver: old loader replaced under version.dll, no winhttp.dll, old one in backup
+PASS  ver: old loader now be.793
+PASS  ver: old loader replaced under version.dll, no winhttp.dll, old one in backup
 PASS  ver-all: uninstall exit code 0, 0 leftovers
 PASS  ver-all: version.dll removed
 PASS  ver-all: winhttp.dll removed
