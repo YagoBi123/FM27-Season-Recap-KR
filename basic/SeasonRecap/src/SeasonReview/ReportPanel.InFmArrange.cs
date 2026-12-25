@@ -32,7 +32,7 @@ namespace SeasonReview
         private ArPiece[] _arPieces; private ArPiece _arSel;
         private float _arU = 1f, _arK, _arPx, _arPy, _arStartZoom, _arBarTop = -1f, _arAx, _arAy;
         private int _arW, _arH, _arPull;             // _arPull: 0 none, 1 moving, 2 sizing
-        private bool _arMoved;
+        private bool _arMoved, _arSort;
         private Rect _arFrom;
         private string _arEnd;                       // asked from inside a press: closed on the next frame, never in the middle of the event
         private readonly List<object> _arEvents = new();
@@ -149,7 +149,18 @@ namespace SeasonReview
                 else SizeArrange(px, py);
             }
             foreach (var p in _arPieces) DrawArrangeFrame(p);
+            if (_arSort && _arPull == 0) SortArrange();
             PlaceArrangeBar();
+        }
+
+        // The larger ones underneath: a small piece that lies inside the GOAL scene can always be taken.
+        private void SortArrange()
+        {
+            _arSort = false;
+            var order = (ArPiece[])_arPieces.Clone();
+            Array.Sort(order, (a, b) => (b.Rect.width * b.Rect.height).CompareTo(a.Rect.width * a.Rect.height));
+            foreach (var p in order) { p.Frame.BringToFront(); p.Corner.BringToFront(); }
+            _arBar.BringToFront();
         }
 
         private bool PanelPointer(out float x, out float y)
@@ -214,7 +225,9 @@ namespace SeasonReview
             if (Mathf.Abs(r.x - p.Rect.x) > .4f || Mathf.Abs(r.y - p.Rect.y) > .4f || Mathf.Abs(r.width - p.Rect.width) > .4f || Mathf.Abs(r.height - p.Rect.height) > .4f)
             {
                 p.Rect = r; var s = p.Frame.style; s.left = r.x; s.top = r.y; s.width = r.width; s.height = r.height;
-                p.Corner.style.left = (p.Right ? r.xMin : r.xMax) - p.Side * .65f; p.Corner.style.top = r.yMax - p.Side * .65f;
+                // the corner stays whole at the edge of the screen
+                p.Corner.style.left = Mathf.Clamp((p.Right ? r.xMin : r.xMax) - p.Side * (p.Right ? .35f : .65f), 0f, _arW / _arK - p.Side);
+                p.Corner.style.top = Mathf.Min(r.yMax - p.Side * .65f, _arH / _arK - p.Side);
                 bool low = r.y < (ArTag + 4f) * _arU;
                 if (low != p.TagLow) { p.TagLow = low; var t = p.Tag.style; t.top = low ? new StyleLength(StyleKeyword.Auto) : new StyleLength((-ArTag - 2f) * _arU); t.bottom = low ? new StyleLength((-ArTag - 2f) * _arU) : new StyleLength(StyleKeyword.Auto); }
             }
@@ -235,7 +248,7 @@ namespace SeasonReview
         private void SelectArrange(ArPiece p)
         {
             _arSel = p;
-            p.Frame.BringToFront(); p.Corner.BringToFront(); _arBar?.BringToFront();
+            _arSort = true;
             SayArrange();
         }
 
@@ -260,7 +273,7 @@ namespace SeasonReview
         private void FinishArrangePull()
         {
             if (_arMoved && _arPull == 1) _arSel.Mover.KeepPlace();   // a size is kept by the mover itself
-            _arPull = 0; P4Show(_arLineX, false); P4Show(_arLineY, false);
+            _arPull = 0; _arSort = true; P4Show(_arLineX, false); P4Show(_arLineY, false);
         }
 
         private void PullArrange(float px, float py)
