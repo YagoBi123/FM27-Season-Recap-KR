@@ -246,6 +246,34 @@ namespace YagobiManager.Core
             return null;
         }
 
+        /// <summary>ver-proxy-v1 (FM코리아 12-25 "winhttp.dll은 없고 version.dll로 고쳐 써요"): BepInEx is started by one small file
+        /// (Doorstop) next to fm.exe. It ships as winhttp.dll, and BepInEx's own help says to rename it to version.dll when that
+        /// does not work. Other programs also use these names: only a file that holds Doorstop's settings file name counts.</summary>
+        internal static bool IsDoorstop(string file)
+        {
+            try
+            {
+                var info = new FileInfo(file);
+                if (!info.Exists || info.Length == 0 || info.Length > 4 * 1024 * 1024) return false;
+                string text = Encoding.GetEncoding(28591).GetString(File.ReadAllBytes(file));
+                return text.IndexOf(string.Join("\0", "doorstop_config.ini".ToCharArray()), StringComparison.Ordinal) >= 0;   // UTF-16 in the DLL
+            }
+            catch (Exception) { return false; }
+        }
+
+        /// <summary>BepInEx's start files in this folder, under either name (normally one; none = BepInEx is not started).</summary>
+        internal static List<string> LoaderProxies(string gameDir)
+        {
+            return new[] { "winhttp.dll", "version.dll" }.Select(n => Path.Combine(gameDir, n)).Where(IsDoorstop).ToList();
+        }
+
+        /// <summary>The same question install.ps1 asks: BepInEx's files and its start file are here.</summary>
+        internal static bool HasLoader(string gameDir)
+        {
+            return File.Exists(Path.Combine(gameDir, "BepInEx", "core", "BepInEx.Unity.IL2CPP.dll")) &&
+                   (File.Exists(Path.Combine(gameDir, "winhttp.dll")) || IsDoorstop(Path.Combine(gameDir, "version.dll")));
+        }
+
         public static int LoaderBuildOf(string gameDir)
         {
             try
@@ -481,7 +509,7 @@ namespace YagobiManager.Core
                 s.GameProblem = folder == null ? "Steam · 게임패스에서 FM27을 찾지 못했어요" : CheckFolder(folder, s.FoundBySteam);
                 if (s.GameProblem == null)
                 {
-                    s.LoaderInstalled = File.Exists(Path.Combine(folder, "BepInEx", "core", "BepInEx.Unity.IL2CPP.dll")) && File.Exists(Path.Combine(folder, "winhttp.dll"));
+                    s.LoaderInstalled = HasLoader(folder);
                     s.LoaderBuild = LoaderBuildOf(folder);
                     s.InteropReady = Directory.Exists(Path.Combine(folder, "BepInEx", "interop")) &&
                                      Directory.EnumerateFiles(Path.Combine(folder, "BepInEx", "interop"), "*.dll").Any();

@@ -18,6 +18,7 @@ on:
       - 'basic/SeasonRecap/src/Yagobi/**'
       - 'ai/SeasonRecapAI/src/Yagobi/**'
       - 'ai/SeasonRecapAI/src/YagobiLoader/**'
+      - 'dev/checks/loader_proxy.ps1'
       - '.github/workflows/setup-manager.yml'
   workflow_dispatch:
 
@@ -68,6 +69,14 @@ jobs:
           Check 'prebuilt: core folder cleared' (-not (Test-Path $c))
           Check 'prebuilt: no loader any more' (-not (Test-HotLoader $g))
           if ($fail) { exit 1 }
+
+      # ver-proxy-v1: BepInEx's start file as winhttp.dll or version.dll (stand-in files; also in the PowerShell 5.1 that users have).
+      - name: 모드 로더 이름 시험 (winhttp.dll · version.dll)
+        shell: pwsh
+        run: |
+          ./dev/checks/loader_proxy.ps1; $a = $LASTEXITCODE
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File dev/checks/loader_proxy.ps1; $b = $LASTEXITCODE
+          if ($a -or $b) { exit 1 }
 
       - name: Yagobi.exe 빌드
         shell: pwsh
@@ -494,6 +503,38 @@ jobs:
           Check 'nomod-zip-keep: uninstall.ps1 exit code 0' ($uz.ExitCode -eq 0)
           Check 'nomod-zip-keep: only the mod record book left in BepInEx' ((Test-Path (Join-Path $game 'BepInEx/config/fm27.seasonrecap.ko.monthly.json')) -and @(Get-ChildItem (Join-Path $game 'BepInEx') -Recurse -File -Force).Count -eq 1)
           & $loaderGone 'nomod-zip-keep'
+          # ver-proxy-v1 (FM코리아 12-25 "winhttp.dll은 없고 version.dll로 고쳐 써요"): the real BepInEx with its start file renamed.
+          $wh = Join-Path $game 'winhttp.dll'; $ver = Join-Path $game 'version.dll'; $coreDll = Join-Path $game 'BepInEx/core/BepInEx.Core.dll'
+          function VerInstall([string] $out) { $x = Start-Process out/test/Yagobi-Setup.exe -ArgumentList @('--selftest', "`"$game`"", '--edition', 'basic') -Wait -PassThru -RedirectStandardOutput "$ci/$out"; return $x.ExitCode }
+          Check 'ver: first install exit code 0' ((VerInstall 'ver-first-output.txt') -eq 0)
+          Move-Item $wh $ver
+          $vHash = (Get-FileHash $ver).Hash
+          Check 'ver: install over version.dll exit code 0' ((VerInstall 'ver-install-output.txt') -eq 0)
+          Check 'ver: version.dll as it was, no winhttp.dll' (((Get-FileHash $ver).Hash -eq $vHash) -and -not (Test-Path $wh))
+          Check 'ver: auto update exit 0, still only version.dll' (((Auto @()) -eq 0) -and ((Get-FileHash $ver).Hash -eq $vHash) -and -not (Test-Path $wh))
+          # an old BepInEx (a stand-in core that says be.780) is replaced under the name in use
+          Remove-Item $coreDll -Force
+          Add-Type -OutputAssembly $coreDll -TypeDefinition '[assembly: System.Reflection.AssemblyInformationalVersion("6.0.0-be.780")] public class OldCore { }'
+          Check 'ver: stand-in reads as be.780' ([Diagnostics.FileVersionInfo]::GetVersionInfo($coreDll).ProductVersion -match 'be\.780')
+          Check 'ver: old loader install exit code 0' ((VerInstall 'ver-old-output.txt') -eq 0)
+          Check 'ver: old loader now be.793' ([Diagnostics.FileVersionInfo]::GetVersionInfo($coreDll).ProductVersion -match 'be\.793')
+          Check 'ver: old loader replaced under version.dll, no winhttp.dll, old one in backup' ((Test-Path $ver) -and (-not (Test-Path $wh)) -and (Test-Path (Join-Path $game 'BepInEx/backup-be780/version.dll')))
+          Seed
+          $uv = Start-Process (Join-Path $app 'Yagobi-Setup.exe') -ArgumentList @('--uninstall', '--quiet', '--all', '--report', "`"$ci\leftovers-ver.txt`"") -Wait -PassThru
+          Start-Sleep -Seconds 6
+          Check 'ver-all: uninstall exit code 0, 0 leftovers' (($uv.ExitCode -eq 0) -and ((ProgramLeftovers "$ci\leftovers-ver.txt") -eq 0))
+          Check 'ver-all: version.dll removed' (-not (Test-Path $ver))
+          & $loaderGone 'ver-all'
+          # another program's version.dll (here Windows' own file) stays through install and uninstall
+          Copy-Item (Join-Path $env:WINDIR 'System32/version.dll') $ver
+          $vHash = (Get-FileHash $ver).Hash
+          Check 'ver-foreign: install exit code 0, BepInEx as winhttp.dll' (((VerInstall 'ver-foreign-output.txt') -eq 0) -and (Test-Path $wh))
+          Seed
+          $uf = Start-Process powershell.exe -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PWD\basic\SeasonRecap\uninstall.ps1`"", '-All', '-Quiet', '-GameDir', "`"$game`"") -Wait -PassThru -RedirectStandardOutput "$ci/ver-foreign-uninstall.txt"
+          Check 'ver-foreign: uninstall.ps1 exit code 0' ($uf.ExitCode -eq 0)
+          Check "ver-foreign: the other program's version.dll kept" ((Test-Path $ver) -and ((Get-FileHash $ver).Hash -eq $vHash))
+          & $loaderGone 'ver-foreign'
+          Remove-Item $ver -Force
           $report | Set-Content "$ci/checks.txt" -Encoding UTF8
           $report
           if ($failed) { throw 'some checks failed' }

@@ -1,0 +1,8 @@
+⚽ 야고비 v7.1.3 업데이트 — version.dll 설치 핫픽스
+🛠️ 수정 1
+
+[🛠️ 수정]
+• 🧩 이름을 바꿔 쓰는 BepInEx도 알아봐요
+
+👉 쓰던 분: 야고비 위쪽 '업데이트' 버튼 (패치 노트는 📋 버튼)
+👉 처음이면: https://github.com/YagoBi123/FM27-Season-Recap-KR/releases/latest

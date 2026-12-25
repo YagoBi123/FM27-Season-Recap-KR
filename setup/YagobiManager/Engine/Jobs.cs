@@ -567,10 +567,10 @@ namespace YagobiManager.Engine
         }
 
         /// <summary>unbep-v1 (FM코리아 12-06 "야고비 지웠는데 BepInEx 창이 계속 떠요", jacob "저런것도 다 지워져야"): with 야고비
-        /// gone, a BepInEx that loads nothing else is taken out too (winhttp.dll first, so FM never starts a half loader;
+        /// gone, a BepInEx that loads nothing else is taken out too (its start file first, so FM never starts a half loader;
         /// then doorstop_config.ini, .doorstop_version, its dotnet runtime and the BepInEx folder). Any other plugin or patcher
         /// dll keeps BepInEx for that mod, with only its log window turned off. With records kept, the mod's .json record
-        /// books stay in BepInEx\config (inert without winhttp.dll); a reinstall puts the loader back next to them.</summary>
+        /// books stay in BepInEx\config (inert without the start file); a reinstall puts the loader back next to them.</summary>
         internal static void Loader(string dir, bool keepRecords, List<string> notes)
         {
             string bep = Path.Combine(dir, "BepInEx");
@@ -589,9 +589,11 @@ namespace YagobiManager.Engine
                 { notes.Add("남김: BepInEx (doorstop_config.ini가 다른 로더를 가리켜요)"); return; }
             }
             catch (Exception) { return; }
-            string proxy = Path.Combine(dir, "winhttp.dll");
-            Shell.TryDelete(proxy);
-            if (File.Exists(proxy)) { notes.Add("남음: winhttp.dll · BepInEx (FM27을 끈 뒤 다시 지워 주세요)"); return; }
+            // ver-proxy-v1: winhttp.dll or version.dll, whichever is BepInEx's; another program's file of that name stays.
+            var proxies = Game.LoaderProxies(dir);
+            foreach (var p in proxies) Shell.TryDelete(p);
+            var held = Game.LoaderProxies(dir);
+            if (held.Count > 0) { notes.Add("남음: " + string.Join(" · ", held.Select(Path.GetFileName)) + " · BepInEx (FM27을 끈 뒤 다시 지워 주세요)"); return; }
             Shell.TryDelete(ini);
             Shell.TryDelete(Path.Combine(dir, ".doorstop_version"));
             string runtime = Path.Combine(dir, "dotnet");
@@ -613,7 +615,7 @@ namespace YagobiManager.Engine
                 }
                 try { if (Directory.Exists(cfg) && !Directory.EnumerateFileSystemEntries(cfg).Any()) Shell.TryDeleteFolder(bep); } catch (Exception) { }
             }
-            notes.Add("지움: BepInEx (야고비 말고 쓰는 모드가 없어서 · winhttp.dll · doorstop · dotnet" + (keepRecords && Directory.Exists(bep) ? " · 기록 파일만 BepInEx\\config에 남김)" : ")"));
+            notes.Add("지움: BepInEx (야고비 말고 쓰는 모드가 없어서" + string.Concat(proxies.Select(p => " · " + Path.GetFileName(p))) + " · doorstop · dotnet" + (keepRecords && Directory.Exists(bep) ? " · 기록 파일만 BepInEx\\config에 남김)" : ")"));
         }
 
         /// <summary>trace-v1: what 야고비 writes outside the game folder, %LOCALAPPDATA%\\Yagobi and the program: 🐞 오류 신고 zips
@@ -785,7 +787,7 @@ namespace YagobiManager.Engine
                 {
                     // unbep-v1: a BepInEx that only 야고비 used should be gone too
                     string bep = Path.Combine(dir, "BepInEx");
-                    if (Directory.Exists(bep) && OtherLoaderMods(bep).Count == 0) file(Path.Combine(dir, "winhttp.dll"));
+                    if (Directory.Exists(bep) && OtherLoaderMods(bep).Count == 0) left.AddRange(Game.LoaderProxies(dir));
                 }
             }
             catch (Exception e) { left.Add("(확인 실패: " + e.Message + ")"); }
