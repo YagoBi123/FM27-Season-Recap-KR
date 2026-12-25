@@ -346,14 +346,24 @@ namespace SeasonReview
             ArrangePress(b, act);
         }
 
-        // At the bottom of the screen, or at the top while the piece in hand stands there.
+        // At the bottom of the screen while nothing stands there; otherwise where it covers the least, and never over the piece in hand if that can be helped.
         private void PlaceArrangeBar()
         {
             if (_arPull != 0 || _arSel == null) return;
-            float sw = _arW / _arK, sh = _arH / _arK, w = ArBarW * _arU, h = ArBarH * _arU, gap = 8f * _arU;
-            float low = sh * .97f - h, high = 60f * _arU, left = (sw - w) * .5f;
-            bool Hit(float y) { var r = _arSel.Rect; return r.xMax > left && r.xMin < left + w && r.yMax > y - gap && r.yMin < y + h + gap; }
-            float top = Hit(low) && !Hit(high) ? high : low;
+            float sw = _arW / _arK, sh = _arH / _arK, w = ArBarW * _arU, h = ArBarH * _arU, gap = 8f * _arU, left = (sw - w) * .5f;
+            float top = 0f, best = float.MaxValue;
+            for (int i = 0; i < 5; i++)
+            {
+                float y = i == 0 ? sh * .97f - h : i == 1 ? 60f * _arU : i == 2 ? sh * .16f : i == 3 ? sh * .7f : sh * .55f, cost = i * gap;
+                foreach (var p in _arPieces)
+                {
+                    if (!p.Up) continue;
+                    var r = p.Rect;
+                    float wide = Mathf.Min(r.xMax, left + w) - Mathf.Max(r.xMin, left), high = Mathf.Min(r.yMax, y + h + gap) - Mathf.Max(r.yMin, y - gap);
+                    if (wide > 0f && high > 0f) cost += wide * high * (ReferenceEquals(p, _arSel) ? 20f : 1f);
+                }
+                if (cost < best) { best = cost; top = y; }
+            }
             if (Mathf.Abs(top - _arBarTop) > .5f) { _arBarTop = top; _arBar.style.top = top; }
         }
 
