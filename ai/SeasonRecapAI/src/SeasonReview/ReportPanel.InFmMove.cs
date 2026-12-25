@@ -743,6 +743,7 @@ namespace SeasonReview {
             _dlgAsideAt = dlg ? DateTime.UtcNow : DateTime.MinValue; _goalAsideAt = DateTime.UtcNow;
             _activeResize?.CancelDrag();
             try { ParkQuick(); } catch (Exception e) { QuickFailure(e); }
+            EndArrange(tac ? "FM tactics screen" : "FM dialog");
             string why = tac ? "FM tactics screen" : "FM dialog";
             Plugin.L.LogInfo("In-FM (lab): " + why + " open, pieces step aside.");
             // TickInFm is bypassed during the entire dialog. Invalidate the old
@@ -896,6 +897,7 @@ namespace SeasonReview {
                     if (ClientToScreen(GetForegroundWindow(), ref o)) { float k = PpPanelScale(); cx = (pt.X - o.X) / k; cy = (pt.Y - o.Y) / k; have = true; }
                 }
             } catch (Exception) { have = false; }
+            if (_arOn) have = false;   // arrange-v1: its frames take the mouse; the pieces' own buttons stay away
             // A stationary pointer still notices moving UI within 240 ms. Motion,
             // focus changes, new controls and resizing retain the normal cadence.
             if (_activeResize == null && _hoverCount == _hovSets.Count && _hoverMode == _uiHover &&

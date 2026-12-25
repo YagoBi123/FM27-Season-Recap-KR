@@ -685,6 +685,7 @@ namespace SeasonReview
             _skinSwitch = partsOn ? new SkinParts(partScorer, partPp, partTopWord, partGoalWord, partCap, partOther) : default;
             UpdateInFmSet(setsOn);
             UpdateInFmParts(partsOn, EffectWord(partGoalWord), EffectWord(partTopWord));
+            if (InFmCfg.TakeArrange() is bool arrange) AskArrange(arrange);   // arrange-v1
             InFmPushStore.SetState(IsInFmPushChannelOn() || _boardOn || _boardChat || _scorerChat || _capOn || _scorerOn || _igOn, BuildInFmWordsJson());
             if (wlChanged) { RebuildInFmForSet(); if (_igObject != null) HideInFmGoal("weblook switch"); if (_ipObject != null) HideInFmPush("weblook switch"); }
             if (_setsOn) { _setsChecks++; _setsTicks += Stopwatch.GetTimestamp() - st0; }

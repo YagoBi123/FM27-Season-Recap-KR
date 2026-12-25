@@ -338,7 +338,11 @@ namespace SeasonReview
             Choice(222, "장면 글자", "goal.lang", InFmCfg.GetStr("goal", "lang", "ko") == "en" ? "en" : "ko", new[] { ("ko", "한국어"), ("en", "English") });
             Choice(257, "비서 자리", "cap.where", where, new[] { ("board", "정보판 아래"), ("one", "정보판에 합치기"), ("solo", "따로") }, "cap", id => id == "one" ? "정보판과 비서 말을 한 판으로 붙여요. 가리는 자리가 줄어요." : id == "solo" ? "비서만 화면 아래쪽에 따로 떠요." : "정보판과 비서가 위아래 두 상자로 나와요.");
             OvsFaceRow(v, 292);
-            QuickLabel(v.Body, u, 25, 327, 340, 32, "창들의 자리를 처음대로", 12.8f, QuickText);
+            QuickLabel(v.Body, u, 25, 327, 340, 32, "창들의 자리와 크기", 12.8f, QuickText);
+            var arrange = OvsChip(v.Body, u, 380, 327, 120, 32, "배치 바꾸기", 13);   // arrange-v1
+            arrange.style.color = new StyleColor(QuickMint);
+            OvsHover(v, arrange, "board", note: "켜 둔 창이 모두 테두리와 함께 떠요. 끌어서 옮기고 노란 모서리로 크기를 바꾼 뒤 다 됐어요를 누르면 여기로 돌아와요.");
+            OvsBind(v, v.Events, arrange, () => { _arBack = true; InFmCfg.AskArrange(true); _ovsAsk = true; });   // this window makes room
             var reset = OvsChip(v.Body, u, 506, 327, 120, 32, "처음 자리로", 13);
             OvsBind(v, v.Events, reset, () =>
             {

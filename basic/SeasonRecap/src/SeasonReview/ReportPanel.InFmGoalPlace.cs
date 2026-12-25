@@ -34,6 +34,7 @@ namespace SeasonReview
         {
             if (!_gtOn) return;
             _gtOn = false; InFmCfg.GoalTestUp = false;
+            if (why == "a goal") ArrangeSeesGoal();
             if (_gtUp) DismissInFmGoal("sample " + why);
             try { Plugin.L.LogInfo("[goal-place] closed: " + why); } catch (Exception) { }
             if (_gtBack) { _gtBack = false; if (why == "done") AskOvSettingsBack(); }
@@ -186,7 +187,7 @@ namespace SeasonReview
                 GoalBarButton(u, 454, 96, "처음 값으로", 12.6f, () => _ = System.Threading.Tasks.Task.Run(() => InFmCfg.SaveHttpJson("{\"resetPlace\":[\"goal\"]}")));
                 GoalBarButton(u, 558, 88, "다 됐어요", 12.6f, () => EndGoalTest("done"), true);
             }
-            SetScorerDisplay(_gtBar, true); SetScorerDisplay(_gtFrame, true);
+            SetScorerDisplay(_gtBar, !_arOn); SetScorerDisplay(_gtFrame, !_arOn);   // arrange-v1 has its own frames and bar
             _gtFrame.BringToFront(); _mvGoal.HeaderToFront();
             _gtTop = -1000f; _gtBar.style.top = new StyleLength(_gtTop);
         }

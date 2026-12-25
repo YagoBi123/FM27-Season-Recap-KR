@@ -26,11 +26,13 @@ namespace SeasonReview
                 try { QuickSwitches(); } catch (Exception ex) { QuickFailure(ex); }
                 _ifNextSwitch = start.AddSeconds(LiveMatch.LiveNow || _open || AnyInFmActive() ? 3 : 30);
             }
+            TickArrange(start);   // arrange-v1: one field read while it is closed
             // The quick controller must outlive the last piece it switched off.
             if (_quickOn || _quick != null)
                 try { ServiceQuick(quickLive); } catch (Exception ex) { QuickFailure(ex); }
             if (InFmCost.AllOff) return;
             SampleInFmSpoiler(start);
+            TickInFmHold(start);   // hold-v1: what the user is adjusting does not run out of time
             using (LiveAlloc.Measure(LiveAlloc.Move))
             using (InFmPerf.Enabled && (_moveOn || _activeResize != null || _hovSets.Count > 0) ? new InFmPerf.Timer(PerfPart.Move) : default)
             {
