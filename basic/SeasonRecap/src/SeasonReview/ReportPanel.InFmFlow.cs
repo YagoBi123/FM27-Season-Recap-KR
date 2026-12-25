@@ -17,7 +17,7 @@ namespace SeasonReview
             _boardLead = _boardLeadDone = null;
             _boardCount = _boardIndex = 0;
             _boardPinAsked = _deskPinned = false; _boardDot = -1; _boardHold = default;
-            _boardStats = _boardFlash = _boardNote = _boardFlow = null;
+            _boardStats = _boardFlash = _boardNote = _boardFlow = _boardHeld = null;
             _deskStoryUntil = _deskStripUntil = default;
             _deskStoryId = _deskStripKey = null;
             _deskStoryNew = _deskStripGoal = _deskStoryGoal = false;
@@ -144,10 +144,10 @@ namespace SeasonReview
         private BoardModel StepInFmInfoRotation(DateTime now)
         {
             InfoButtonsTick(now);
-            if (!_boardOn || GoalReplay || InFmStatsHeld) return null;
+            if (!_boardOn || InFmStatsHeld) return null;
             if (_deskBreak && !_deskHalf) return null;   // only the 비서 speaks: no card of the running match in a break
             // The 6-second incident interrupts the current view without stealing its pin.
-            if (_deskStripEnabled && _deskStripUntil > now) return _boardFlash;
+            if (_deskStripEnabled && _deskStripUntil > now && !(_deskStripGoal && GoalPlateUp)) return _boardFlash;   // the plate itself says it
             int count = _boardCount + 3;   // the page's cards, the note, and without a page the two the plugin makes itself
             if (_deskQuiet)
             {

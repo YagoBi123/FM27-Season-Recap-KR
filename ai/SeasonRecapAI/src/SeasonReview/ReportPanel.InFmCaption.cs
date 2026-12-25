@@ -40,7 +40,7 @@ namespace SeasonReview
             // A retracted goal can change rank, xG and live scores together.
             _boardCount = 0;
             _boardMatch = null;
-            _boardStats = null;
+            _boardStats = _boardHeld = null;
             _infoNextData = _deskNextPaint = default;
         }
 

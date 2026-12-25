@@ -210,7 +210,8 @@ namespace SeasonReview
                 StripScale(d.SoloDock, capTall);
             }
             bool top = BoardVisibleNow;
-            var page = top ? StepInFmInfoRotation(now) : null;
+            if (_goalAhead && !SoloCaption) return;   // goal-beside-v1: board and 비서 stand still until the plate has told it
+            var page = top ? StepBoardPage(now) : null;
             // board-one-v1 (jacob 12-24 11:44 KST, A '얼굴 옆 두 줄'; '따로' stays the start, 11:48): the card keeps its size, the piece gets wider by the picture
             // at the left. Without a card, in a break, folded, or where it cannot be drawn, both stand as they do apart.
             var flash = StepFlash(d, page, tall, now); if (flash.W < 0f) return;   // line-v1: on the quiet board a goal or a red card is one thin line

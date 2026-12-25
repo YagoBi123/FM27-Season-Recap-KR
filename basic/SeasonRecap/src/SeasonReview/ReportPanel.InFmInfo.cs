@@ -70,11 +70,12 @@ namespace SeasonReview
                     return;
                 }
                 if (_infoBuiltPlace != _infoPlace) RepositionDesk();
+                SampleGoalAhead(now, Whole(raw.Hs), Whole(raw.As));
                 // Visibility gates precede the time budget, including the first goal frame.
                 if (_infoVisible && !StatsVisibleNow) SetStatsVisible(false);
                 if (_boardVisible && !BoardVisibleNow) SetBoardVisible(false);
                 if (_capVisible && !SoloVisibleNow) SetSoloVisible(false);
-                if (_desk.CaptionShown && (!MayDrawCaption || now >= _deskCapUntil && !CapStands)) ForceHideCaption();
+                if (_desk.CaptionShown && (!MayDrawCaption || now >= _deskCapUntil && !CapStands && !(_goalAhead && !SoloCaption))) ForceHideCaption();
                 if (now >= _infoNextData && InFmTimeLeft())
                 {
                     using (TimeHitch("info", "data"))
@@ -132,7 +133,8 @@ namespace SeasonReview
         private void RefreshInFmInfoData(
             (string Home, string Away, string Hs, string As, string Min, string Period, bool MineHome, string Scorers) c, DateTime now)
         {
-            _deskMinute = DeskMinute(c.Min, c.Period);
+            bool still = _goalAhead || GoalReplay;   // goal-beside-v1
+            if (!still || _deskMinute == null) _deskMinute = DeskMinute(c.Min, c.Period);
             _deskQuiet = InFmCfg.GetBool("board", "gsq", false);
             _deskStripEnabled = InFmCfg.GetBool("board", "gstrip", true);
             _deskPeriod = Math.Clamp(InFmCfg.GetInt("board", "rot", 8), 4, 30);
@@ -140,19 +142,15 @@ namespace SeasonReview
             if (!_boardOn || _deskQuiet) _boardStats = null;
             RepositionDesk();
             RefreshDeskLook(_desk);
-            if ((!_infoOn && !_boardOn) || InFmStatsHeld || GoalReplay) return;
+            if (still && !_goalAhead && !InFmStatsHeld && _igOn && _igHs >= 0 && _igAs >= 0 && _deskHs != null && c.Home == _igHomeRaw && (Whole(_deskHs) != _igHs || Whole(_deskAs) != _igAs))
+                TakeScore(ScoreText(_igHs), ScoreText(_igAs));   // the replay of a goal whose plate has been seen
+            if ((!_infoOn && !_boardOn) || InFmStatsHeld || still) return;
             var m = LiveMatch.MatchNow;
             if (m == null) return;
             RefreshDeskClubs(_desk, m.hcol, m.acol, c.MineHome);
             SampleBoardFlow(m, c.MineHome); _sheetMine = c.MineHome;
             // The score is on the drawn cards too: with the strip off and pages from Yagobi it stood at the first one read (PC 12-23, 0:1 until the end).
-            if (_deskHs != c.Hs || _deskAs != c.As || _deskScore == null)
-            {
-                _deskHs = c.Hs;
-                _deskAs = c.As;
-                _deskScore = string.IsNullOrWhiteSpace(c.Hs) || string.IsNullOrWhiteSpace(c.As) ? "·" : c.Hs + " – " + c.As;
-                _desk.DataChanged = true;
-            }
+            if (_deskHs != c.Hs || _deskAs != c.As || _deskScore == null) TakeScore(c.Hs, c.As);
             if (!_infoOn && _boardCount > 0) return;
             _desk.DataChanged |= _infoHomeRaw != c.Home || _infoAwayRaw != c.Away;
             _infoHomeRaw = c.Home;
@@ -168,6 +166,14 @@ namespace SeasonReview
             _desk.DataChanged |= hadStats != _infoHasStats;
             if (_boardOn && !_deskQuiet && _infoHasStats && _boardCount == 0 && (_desk.DataChanged || _boardStats == null))
                 SampleBoardStats(c.MineHome);
+
+            void TakeScore(string home, string away)
+            {
+                _deskHs = home;
+                _deskAs = away;
+                _deskScore = string.IsNullOrWhiteSpace(home) || string.IsNullOrWhiteSpace(away) ? "·" : home + " – " + away;
+                _desk.DataChanged = true;
+            }
 
             void Read(int index, LiveMatch.StatSnap next)
             {
