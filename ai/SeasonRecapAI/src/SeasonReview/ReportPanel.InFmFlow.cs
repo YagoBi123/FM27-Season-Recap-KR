@@ -74,7 +74,7 @@ namespace SeasonReview
                 _deskCapUntil = default;
                 _deskCapKey = null;
             }
-            if (!note && !(_pauseHold && _deskStoryUntil > now))   // pause-keep-v1
+            if (!note && !(_deskHold && _deskStoryUntil > now))   // pause-keep-v1
             {
                 _deskStoryUntil = default;
                 _deskStoryId = null;
@@ -169,7 +169,7 @@ namespace SeasonReview
             }
             if (current == null) _deskPinned = false;
             if (_deskPinned) return current;
-            if (_pauseHold && current != null) return current;   // pause-keep-v1: no turn while the user has stopped FM; a dot still works
+            if (_deskHold && current != null) return current;   // pause-keep-v1: no turn while the user has stopped FM; a dot still works
             if (current != null && now < _boardHold && !(_deskStoryNew && _deskStoryUntil > now && _boardNote?.Major == true)) return current;
             // board-cast-v1 (jacob 12-22 picked 상황 연출): when the 비서 speaks about a number, the card
             // that shows it takes the next turn. A pin, a quiet board and the 6-second incident still win.

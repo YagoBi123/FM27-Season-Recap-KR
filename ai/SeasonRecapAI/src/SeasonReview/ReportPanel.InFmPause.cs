@@ -8,20 +8,24 @@ namespace SeasonReview
         // while the user has stopped a running match, what is on the screen stays there and the board and the 비서 do not turn to the next thing.
         // When FM goes on, every piece has the time it had left. Nothing is sent to FM: its own flags are read. A break, the whistle and FM's
         // tactics or report screens end the hold, so nothing is left standing over a screen that waits for 계속.
-        private bool _pauseHold;
+        // _pauseHold is declared in ReportPanel.InFmHold.cs, which keeps GOAL, the scorer card, the notices and the scenes; the board and the 비서 are kept here.
+        private bool _deskHold;
         private DateTime _pauseAt, _pageHeldFor;
         private TimeSpan _deskCapHeld;
         private double _pageHeld;
         private int _pauseLogs;
 
-        // Every frame. In a running match this is one string comparison.
+        // Every frame. In a running match this is one string comparison and three flags.
         private void TickPauseHold(DateTime now)
         {
-            bool on = LiveMatch.LiveNow && !_open && !PanelWatch.TeamReport && LiveMatch.PausedNow(now);
+            bool may = LiveMatch.LiveNow && !_open && !PanelWatch.TeamReport, on = may && LiveMatch.PausedNow(now);
+            // They wait as well while they are being arranged or pulled, also when the match runs.
+            bool desk = on || may && (_arOn || _mvBoard.Placing || _mvCap.Placing);
             // A long gap (an FM screen stood in front) is not our time to give back.
             double gone = _pauseAt == default ? 0 : Math.Clamp((now - _pauseAt).TotalSeconds, 0, .5);
             _pauseAt = now;
-            if (on && _pauseHold) HoldDeskClocks(TimeSpan.FromSeconds(gone));
+            if (desk && _deskHold) HoldDeskClocks(TimeSpan.FromSeconds(gone));
+            _deskHold = desk;
             if (on == _pauseHold) return;
             _pauseHold = on;
             if (_pauseLogs++ < 20) try { Plugin.L.LogInfo(on ? "[pause] FM stopped: the pieces on screen stay." : "[pause] FM goes on."); } catch (Exception) { }

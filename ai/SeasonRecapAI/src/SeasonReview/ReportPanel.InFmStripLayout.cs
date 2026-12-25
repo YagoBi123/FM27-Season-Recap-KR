@@ -19,7 +19,7 @@ namespace SeasonReview
             (_mvInfo.HasCustomPos || !((IsInFmGoalShowing && _igPlace == _infoPlace) ||
                 (IsInFmScorerShowing && _scorerPlace == _infoPlace) || (_pkVisible && _infoPlace == "tc" && !_mvPk.HasCustomPos)));
         private bool BoardVisibleNow => (_boardOn || (FmCaptionOn && !SoloCaption)) && !_ifAside &&
-            !IsInFmGoalShowing && !_pkVisible && !_mvBoard.IsClosed(OverlayMatchKey) &&
+            (!IsInFmGoalShowing || _arOn) && !_pkVisible && !_mvBoard.IsClosed(OverlayMatchKey) &&
             BoardGapWidth() >= 180f * DeskUnit;
         private bool SoloVisibleNow => SoloCaption && MayDrawCaption && !_ifAside && !_mvCap.IsClosed(OverlayMatchKey);
         private readonly InFmMover _mvBoard = new("board", false, true), _mvCap = new("cap", false, true);
