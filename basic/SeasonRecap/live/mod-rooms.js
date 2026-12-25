@@ -743,7 +743,7 @@ html:not([data-theme="light"]):is([data-uiskin="claude-classic"],[data-uiskin="p
       '<span class="v6-next-label">다음 경기</span> <time>' + esc(when) + '</time> · <strong>' + esc(game.opp) + '</strong>' + (where ? ' <small>' + where + '</small>' : ''));
   }
   // 메뉴로 옮길 때 원본 버튼과 연결을 보존한다.
-  var MORE = ['yqNav', 'soundBtn', 'coachOn', 'pinBtn', 'miniOn', 'rfBtn', 'helpBtn', 'wnBtn', 'fbBtn', 'lvBtn', 'verPill', 'aiChip', 'achPopBtn', 'ybDoor'], PH = {};
+  var MORE = ['yqNav', 'soundBtn', 'coachOn', 'pinBtn', 'miniOn', 'sideOn', 'rfBtn', 'helpBtn', 'wnBtn', 'fbBtn', 'lvBtn', 'verPill', 'aiChip', 'achPopBtn', 'ybDoor'], PH = {};
   function closeMore(focus) {
     var p = $('v6morep'), b = $('v6moreb'); if (!p || p.hidden) return;
     p.hidden = true; b.setAttribute('aria-expanded', 'false');

@@ -126,8 +126,8 @@
     if (!c) return rest();
     if (!box && Date.now() - moved < 900) { late = setTimeout(() => show(cur), 300); return; }
     css(); if (!box) { box = document.createElement('aside'); box.id = 'fmlink'; box.setAttribute('aria-label', 'FM에서 보는 중'); const m = document.getElementById('main'); m.parentNode.insertBefore(box, m); }
-    box.classList.remove('old'); box.innerHTML = '<small>FM에서 보는 중</small><div class="fml-m">' + c.html + '</div>' + (c.act && c.go ? btn('go', c.go) : '') + '<button type="button" class="fml-x" data-fml="x" aria-label="닫기" title="닫기 (다른 걸 열면 다시 나와요)">✕</button>';
-    box.onclick = e => { const b = e.target.closest('[data-fml]'); if (!b) return; shut = k; hide(); if (b.dataset.fml === 'go') c.act(); };
+    box.classList.remove('old'); box.innerHTML = '<small>FM에서 보는 중</small><div class="fml-m">' + c.html + '</div>' + (c.act && c.go ? btn('go', c.go) : '') + (Y.sideOpen ? '<button type="button" class="fml-x" data-fml="side" title="FM 옆에 좁은 창으로 띄워요">옆 창으로</button>' : '') + '<button type="button" class="fml-x" data-fml="x" aria-label="닫기" title="닫기 (다른 걸 열면 다시 나와요)">✕</button>';
+    box.onclick = e => { const b = e.target.closest('[data-fml]'); if (!b) return; if (b.dataset.fml === 'side') { Y.sideOpen(); return; } shut = k; hide(); if (b.dataset.fml === 'go') c.act(); };
   }
 
   function css() {

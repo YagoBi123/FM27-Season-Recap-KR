@@ -673,12 +673,15 @@
   function fmFollowSet(on) { try { localStorage.setItem('yagobi.fmfollow', on ? '1' : '0'); } catch (e) { } FML.at = 0; if (!on) { fmFollowAsk(false); FML.k = ''; if (window.YG.mods.fmlink) window.YG.mods.fmlink.show(null, true); } }
   function fmFollowAsk(on) { fetch('/api/fm/follow', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ on: on }) }).catch(function () { }); }
   function fmLinkTick(v) {
-    if (isOverlay || isMini || /[?&]win=/.test(location.search) || !fmFollowOn()) return;
+    if (isOverlay || isMini && !isSide || /[?&]win=/.test(location.search) || !isSide && !fmFollowOn()) return;
     var live = matchOnNow();
     if (!live && v.version > 0 && v.offline == null && Date.now() - FML.at > 45000) { FML.at = Date.now(); fmFollowAsk(true); }
-    var now = live || !state.data ? null : v.fm || null, k = now ? JSON.stringify(now) : '';
+    var now = live || !state.data ? null : v.fm || null;
+    if (!isSide && now && /^[tl]$/.test(now.k)) now = null;   // side-v1: menu tabs and competitions are for the side window
+    var k = now ? JSON.stringify(now) : '';
     if (k === FML.k) return;
     FML.k = k; FML.v = now;
+    if (isSide) { if (PANES.sidewin && state.data) PANES.sidewin.draw(state.data); return; }
     if (window.YG.mods.fmlink) window.YG.mods.fmlink.show(now); else if (now) loadMod('fmlink', function () { window.YG.mods.fmlink.show(FML.v); }, function () { FML.k = ''; });
   }
   // A small button that opens FM at that place: fmGo('screen', 'training', 'FM 훈련 열기') · fmGo('player', id, …). Nothing during a match or without FM.
@@ -1897,9 +1900,10 @@
       var pdAe = document.activeElement, pdTyp = pdAe && pdAe !== document.body && $('drawer').contains(pdAe) && /^(input|textarea|select)$/i.test(pdAe.tagName), pdLm = d.liveMatch && d.liveMatch.match, pdNow = Date.now();
       if (!pdTyp && (first || phaseChanged || !(pdLm && pdLm.live && !pdLm.done) || pdNow - (state.pdAt || 0) >= 5000)) { state.pdAt = pdNow; try { openPlayer(state.player); } catch (e) { closePlayer(); } }
     }
-    if (isMini) { try { renderMini(d); } catch (e) { } try { miniGhostTick(d); } catch (e) { } }
+    if (isMini) { try { renderMini(d); } catch (e) { } if (!isSide) try { miniGhostTick(d); } catch (e) { } }
     if (window.YG && YG.mods && YG.mods.gfx61) YG.mods.gfx61.sync();
     else if (state.view === 'now' && !state.userChose && !state.gfxAuto && !state.gfxAutoT && !isMini && !isOverlay) state.gfxAutoT = gfx61Auto(0);   // Fable S-2: save loaded late / theme switched → arm again
+    if (first && !isMini && !isOverlay) try { sideArrive(); } catch (e) { modDiag('side.go', e); }
     if (first) setMode('live', false); // Completion changes the lobby card, never the active room.
     else if (state.mode === 'report') { if (state.rvPage === 'old' || !$('view-review')) loadReport(false); }
   }
@@ -6504,7 +6508,7 @@
   }
 
   // ── Mini window ────────────────────────────────────────────
-  var isMini = /[?&]mini=1/.test(location.search);
+  var isMini = /[?&]mini=1/.test(location.search), isSide = isMini && /[?&]side=1/.test(location.search);
   // Inside the Yagobi window without a Windows title bar: the top bar moves the window and carries its buttons.
   try {
     if (window.__yagobiFrameless && window.chrome && window.chrome.webview) {
@@ -6637,7 +6641,34 @@
     }; }, run, failed);
   }
   function resetMiniOff() { miniOff = 0; }
+  // side-v1 (jacob 12-26 "A에 B의 1면만 더하기"): the slim window beside FM. The mini page with another body (mod-sidewin.js): it follows the
+  // screen open in FM. The window itself is SideWindow.cs. sideOpen() from the big window, sideLeave() back to it, at one place if asked.
+  function sideCfg() { var c = loadJson('yagobi.side', null); c = c && typeof c === 'object' ? c : {}; return { size: /^(full|slim|fold)$/.test(c.size) ? c.size : 'full', last: c.last === 'slim' ? 'slim' : 'full', place: /^(right|left|other)$/.test(c.place) ? c.place : 'right', pin: c.pin || null, start: c.start === 'side' ? 'side' : 'main' }; }
+  function sideSet(p) { var c = sideCfg(); for (var k in p) c[k] = p[k]; saveJson('yagobi.side', c); return c; }
+  function sideAsk(w, h) { return hostMessage('side:on:' + sideCfg().place + ':' + Math.round(w) + ':' + Math.round(h)); }
+  function sideOpen() { if (!sideAsk(372, 560)) window.open('/?mini=1&side=1', 'yagobiSide', 'width=372,height=720'); }
+  function sideLeave(to) {
+    try { if (to) localStorage.setItem('yagobi.side.go', JSON.stringify(Object.assign({ at: Date.now() }, to))); else localStorage.removeItem('yagobi.side.go'); } catch (e) { }
+    if (!hostMessage('mini:off')) window.open('/', 'yagobiMain');
+  }
+  // The big window opens at the place the side window's button named: a player, a kept match or a room. Once, and only right after the press.
+  function sideArrive() {
+    var g = null; try { g = JSON.parse(localStorage.getItem('yagobi.side.go') || 'null'); if (g) localStorage.removeItem('yagobi.side.go'); } catch (e) { }
+    if (!g || !(Date.now() - g.at < 90000) || !state.data) return;
+    if (g.player) { openPlayer(g.player); return; }
+    if (g.scout) { scOpen(g.scout); return; }
+    if (!g.attr) return;
+    var b = document.createElement('button'); b.setAttribute(g.attr, g.val); b.hidden = true; document.body.appendChild(b); b.click(); b.remove();
+  }
+  function renderSide(d) {
+    pane('sidewin', function () { return {
+      state, isAi: !!(d && d.ai && d.ai.edition), sideCfg, sideSet, sideAsk, sideLeave, loadMod, $, esc, num, md, jos, cleanName, lastName, daysBetween, topDate, careerKey, loadJson, posName, fm642, faceHtml, teamLogo,
+      perfAll, recordMatches, mcStore, mcReview, mcSt, mcOnPitch, mcMinute, mnMineHome, matchOnNow, spoilSc, isFriendlyComp, strengths, matchOdds, getSim, zoneLabel, cdItems, coachDayTips, hhRows,
+      scModel, scStore, scSave, scBlocked, trPlayers, trTips, trAvg, seasonGrowth, attrKo, myTeamName, fmGo, matchId: function (r) { return r.id || mcId(r); }, fm: function () { return FML.v || null; }
+    }; }, function (m) { if (state.data) m.draw(state.data); });
+  }
   function renderMini(d) {
+    if (isSide) { if (d) renderSide(d); return; }
     if (PANES.miniwin) return PANES.miniwin.renderMini(d);
     miniWin(function (m) { if (isMini) m.renderMini(state.data || d); });
   }
@@ -16773,7 +16804,7 @@
     try { if (d && d.club && d.gameDate && state.rvDay !== d.gameDate && !isMini && !/[?&]overlay=1/.test(location.search) && !matchOnNow()) { state.rvDay = d.gameDate; if (rvCache(d).day !== String(d.gameDate).slice(0, 10)) setTimeout(function () { if (matchOnNow()) { state.rvDay = null; return; } loadMod('rival', function () { var m = window.YG.mods.rival; if (m && state.data) m.tick(state.data); }); }, 20000); } } catch (e) { } // rival-v1: once per new FM day, 20 s after (startup stays light)
     try { var lmF = d && d.liveMatch; if (lmF && lmF.infm === true) { localStorage.setItem('yagobi.infm', '1'); localStorage.setItem('yagobi.infm.seen', '1'); } else if (lmF && lmF.match && lmF.match.live && lmF.infm !== true) localStorage.removeItem('yagobi.infm'); } catch (e) { }   /* Fable 611 FIX-1: mod-infm.js only for lab testers (the DLL says infm:true while its switch is on) */
     if (d && d.club && !isMini && !isOverlay && !state.ovMigrationQueued) queueOverlayMigration();
-    try { if (d && d.club && !isMini && !/[?&]overlay=1/.test(location.search) && localStorage.getItem('yagobi.infm') === '1') { if (MODS.infm === true && !(window.YG.mods && window.YG.mods.infm) && Date.now() - (MOD_RE.infm || 0) > 60000) { MOD_RE.infm = Date.now(); delete MODS.infm; }   /* infm-reload-v1 (PC 12-14): a mod-infm.js read while it was 0 B (restored PC) is fetched again, once a minute, past the cache */
+    try { if (d && d.club && (!isMini || isSide) && !/[?&]overlay=1/.test(location.search) && localStorage.getItem('yagobi.infm') === '1') { if (MODS.infm === true && !(window.YG.mods && window.YG.mods.infm) && Date.now() - (MOD_RE.infm || 0) > 60000) { MOD_RE.infm = Date.now(); delete MODS.infm; }   /* infm-reload-v1 (PC 12-14): a mod-infm.js read while it was 0 B (restored PC) is fetched again, once a minute, past the cache */
       loadMod('infm', function () { var m = window.YG.mods.infm; if (m && state.data) m.tick(state.data); }); } } catch (e) { } // infm-notice-v1: off-match too
 
     try { var lmc = d && d.liveMatch && d.liveMatch.match; if (!isMini && !/[?&]overlay=1/.test(location.search) && (MODS.goalclip === true || (lmc && lmc.live && !lmc.done && popOn('gclip')))) loadMod('goalclip', function () { var m = window.YG.mods.goalclip; if (m && state.data) m.tick(state.data); }); } catch (e) { }
@@ -18902,6 +18933,7 @@
   };
   $('reportReload').onclick = function () { loadReport(true); };
   $('miniOn').onclick = function () { toggleMini(true); };
+  if ($('sideOn')) $('sideOn').onclick = function () { sideOpen(); };
   if ($('achPopBtn')) { achPopButton(); $('achPopBtn').onclick = function () { try { localStorage.setItem('yagobi.achpop', achPopOn() ? 'off' : 'on'); } catch (e) { } achPopButton(); toast(achPopOn() ? '🏅' : '🚫', achPopOn() ? 'Yagobi 업적 알림 켜짐' : 'Yagobi 업적 알림 꺼짐', '게임 안 결산 창의 업적 알림과는 따로 설정돼요. 업적은 꺼져 있어도 계속 기록돼요.', false); }; }
   if ($('diagBtn')) $('diagBtn').onclick = openDiag;
   if ($('fbBtn')) { if (isOverlay || isMini) $('fbBtn').hidden = true; else $('fbBtn').onclick = function () { var b = this; loadMod('feedback', function () { var m = window.YG.mods.feedback; if (m) m.open(b); }); }; }   // fb-v1 (jacob 2026-12-04 "위쪽 보기쉽게")
@@ -19031,7 +19063,7 @@
   soundButton();
   $('verPill').onclick = function () { if (state.upd && state.upd.available) showUpdate(state.upd); else askUpdateCheck(true); };
   if (!isMini && !/[?&]overlay=1/.test(location.search)) { var mainFgSet = function () { try { localStorage.setItem('yagobi.mainfg', JSON.stringify({ on: document.hasFocus() && !document.hidden, at: Date.now() })); } catch (e) { } }; window.addEventListener('focus', mainFgSet); window.addEventListener('blur', mainFgSet); document.addEventListener('visibilitychange', mainFgSet); setInterval(mainFgSet, 60000); mainFgSet(); }
-  if (isMini) { document.body.classList.add('mini'); if (miniOpacity() !== 100) hostMessage('opacity:' + miniOpacity()); }
+  if (isMini) { document.body.classList.add('mini'); if (isSide) document.body.classList.add('sidew'); else if (miniOpacity() !== 100) hostMessage('opacity:' + miniOpacity()); }
   // Number keys 1-8 switch the LIVE tabs (not while typing in a search box).
   document.addEventListener('keydown', function (e) {
     if (isMini || e.ctrlKey || e.altKey || e.metaKey || /input|textarea|select/i.test((e.target && e.target.tagName) || '')) return;
@@ -31503,7 +31535,7 @@ if (ch) { if (saveJson(mk0, S)) state.mcUnsaved = null; else { state.mcUnsaved =
   function esCss(id, f) { if (document.getElementById(id)) return; var l = document.createElement('link'); l.rel = 'stylesheet'; l.id = id; l.href = '/' + f + '?b=' + encodeURIComponent(String((state.data && state.data.version) || '')); document.head.appendChild(l); }
   function esArt(k) { if (/^(note|rival|mic|net|trend|log)$/.test(k)) esCss('yesCss2', 'v6-es2.css'); else esCss('yesCss', 'v6-es.css'); return '<i class="yes-art yes-' + k + '" aria-hidden="true"></i>'; }
   try { $('liveDot').addEventListener('click', function () { if (!this.classList.contains('fmw')) { if (window.chrome && window.chrome.webview) whyOpen(); return; } try { if (window.YG && YG.fmFront && window.chrome && window.chrome.webview) YG.fmFront(); else if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage('pop:fm'); } catch (e) { } }); } catch (e) { }   // fm-chip-v1: only FM's window comes to the front; nothing is sent to FM
-  window.YG = { fmGo: fmGo, zoomPick: function (v) { if (v) { try { localStorage.setItem('yagobi.zoom', v); } catch (e) { } applyLook(); } return zoomAuto() ? 'auto' : String(zoomNow()); }, coachVoice: function (t) { return coachVoice(t); }, redrawNow: function () { if (state.data && state.view === 'now') renderNow(state.data); }, fm642, fmRank642, mods: {}, reviewOpen, reviewFinal, reviewChapters, gx7Slot, fresh: efFresh, freshTag: efStamp, bmiKick, ovClubVars, zeroMute: function (v) { try { zeroMute(v); } catch (e) { } }, esArt, esCss, liveRepaint: function () { if (state.data && state.fails === 0) setLive('on'); }, checkRows: function (d, max) { try { return checkRows(d, max); } catch (e) { return { pre: [], now: [] }; } }, tasksSync: function (d) { try { return tasksSync(d); } catch (e) { return null; } }, sqName, yic, evIc, moIc, deadlineOf: function (d) { try { return deadlineOf(d); } catch (e) { return null; } }, morphInto: function (host, html) { var t = document.createElement('div'); t.innerHTML = html; try { morphKids(host, t); } catch (e) { host.innerHTML = html; } },   /* sb-morph-v1 */ liveSlot: function (name, fn, where) { var at = -1; LIVE_SLOTS.forEach(function (x, i) { if (x.name === name) at = i; }); var ent = typeof fn === 'function' ? { name, fn, where: where === 'flow' ? 'flow' : 'stats' } : null; if (at >= 0) { if (ent) LIVE_SLOTS[at] = ent; else LIVE_SLOTS.splice(at, 1); } else if (ent) LIVE_SLOTS.push(ent);   /* re-registering keeps its place: a card that redraws never jumps below a newer one (PC QA s9: 전술 조정 → 전술판) */ try { if (state.data && state.view === 'game') renderGame(state.data); } catch (e) { } }, matchReview, rateOrder, aiParas, aiFeed: function (s) { if (s) { aiState.status = s; aiStatusChanged(s); } }, aiOn, aiAuto, aiLevel, aiFeat, aiLvLoad, aiLvSave, aiLvPreset, aiLvCareerSet, aiX, held, dkCheck, mcLay: mcLayPick, preLay, schLay, logoSrc, dkPosition: dkPos, touchScout: function (d, key) {
+  window.YG = { fmGo: fmGo, sideOpen: function () { sideOpen(); }, sideCfg: function () { return sideCfg(); }, sideSet: function (p) { return sideSet(p); }, zoomPick: function (v) { if (v) { try { localStorage.setItem('yagobi.zoom', v); } catch (e) { } applyLook(); } return zoomAuto() ? 'auto' : String(zoomNow()); }, coachVoice: function (t) { return coachVoice(t); }, redrawNow: function () { if (state.data && state.view === 'now') renderNow(state.data); }, fm642, fmRank642, mods: {}, reviewOpen, reviewFinal, reviewChapters, gx7Slot, fresh: efFresh, freshTag: efStamp, bmiKick, ovClubVars, zeroMute: function (v) { try { zeroMute(v); } catch (e) { } }, esArt, esCss, liveRepaint: function () { if (state.data && state.fails === 0) setLive('on'); }, checkRows: function (d, max) { try { return checkRows(d, max); } catch (e) { return { pre: [], now: [] }; } }, tasksSync: function (d) { try { return tasksSync(d); } catch (e) { return null; } }, sqName, yic, evIc, moIc, deadlineOf: function (d) { try { return deadlineOf(d); } catch (e) { return null; } }, morphInto: function (host, html) { var t = document.createElement('div'); t.innerHTML = html; try { morphKids(host, t); } catch (e) { host.innerHTML = html; } },   /* sb-morph-v1 */ liveSlot: function (name, fn, where) { var at = -1; LIVE_SLOTS.forEach(function (x, i) { if (x.name === name) at = i; }); var ent = typeof fn === 'function' ? { name, fn, where: where === 'flow' ? 'flow' : 'stats' } : null; if (at >= 0) { if (ent) LIVE_SLOTS[at] = ent; else LIVE_SLOTS.splice(at, 1); } else if (ent) LIVE_SLOTS.push(ent);   /* re-registering keeps its place: a card that redraws never jumps below a newer one (PC QA s9: 전술 조정 → 전술판) */ try { if (state.data && state.view === 'game') renderGame(state.data); } catch (e) { } }, matchReview, rateOrder, aiParas, aiFeed: function (s) { if (s) { aiState.status = s; aiStatusChanged(s); } }, aiOn, aiAuto, aiLevel, aiFeat, aiLvLoad, aiLvSave, aiLvPreset, aiLvCareerSet, aiX, held, dkCheck, mcLay: mcLayPick, preLay, schLay, logoSrc, dkPosition: dkPos, touchScout: function (d, key) {
       var slot = scSlots(d).find(function (s) { return s.k === key; });
       if (!slot) return [];
       return scWorldNarrow(d, scRank(d, slot, 'now')).filter(function (r) { return !scBlocked(r.pl); }).slice(0, 3).map(function (r) {
