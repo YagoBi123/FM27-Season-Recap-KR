@@ -514,7 +514,11 @@ jobs:
           Check 'ver: auto update exit 0, still only version.dll' (((Auto @()) -eq 0) -and ((Get-FileHash $ver).Hash -eq $vHash) -and -not (Test-Path $wh))
           # an old BepInEx (a stand-in core that says be.780) is replaced under the name in use
           Remove-Item $coreDll -Force
-          Add-Type -OutputAssembly $coreDll -TypeDefinition '[assembly: System.Reflection.AssemblyInformationalVersion("6.0.0-be.780")] public class OldCore { }'
+          # compiled by Windows PowerShell 5.1: pwsh's Add-Type writes no version stamp into the DLL, so it would not read as be.780
+          $stub = Join-Path $env:TEMP 'old-core.ps1'
+          Set-Content $stub -Encoding UTF8 -Value 'param($o) Add-Type -OutputAssembly $o -TypeDefinition ''[assembly: System.Reflection.AssemblyInformationalVersion("6.0.0-be.780")] public class OldCore { }'''
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File $stub $coreDll
+          Remove-Item $stub -Force
           Check 'ver: stand-in reads as be.780' ([Diagnostics.FileVersionInfo]::GetVersionInfo($coreDll).ProductVersion -match 'be\.780')
           Check 'ver: old loader install exit code 0' ((VerInstall 'ver-old-output.txt') -eq 0)
           Check 'ver: old loader now be.793' ([Diagnostics.FileVersionInfo]::GetVersionInfo($coreDll).ProductVersion -match 'be\.793')
